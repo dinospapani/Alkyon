@@ -422,3 +422,13 @@ html.nightred .hero .hsun1 .mj{color:inherit}
 .splive2 .spfact{color:var(--ink-2)}
 .sppage .spk.splive2 .sprow .tx small.spfact.bad{color:var(--poor-ink,var(--poor));font-weight:600}
 .sppage:not(.splight) .splive2 .sprow{color:var(--ink)}
+
+/* στάδιο 3: «απάντηση πρώτα» κάτω από τον βαθμό (βεβαιότητα, γιατί, σημείο) */
+.spans{margin:-6px 0 12px;padding:2px 4px;display:flex;flex-direction:column;gap:2px}
+.spans .spa{margin:0;font:400 12.5px/1.35 var(--font);color:rgba(255,255,255,.86);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spans .spa i{font-style:normal;font-size:12px;color:rgba(255,255,255,.66);margin-right:6px}
+.spans .spa b{font-weight:600}
+.spans .spa.conf.high b{color:#7fd9a0}.spans .spa.conf.medium b{color:#f2c46b}.spans .spa.conf.low b{color:#ff9a7a}
+.spans .spa .up{color:#9fe3b8}.spans .spa .dn{color:#ffb39c}
+.sppage.splight .spans .spa{color:var(--ink-2)}.sppage.splight .spans .spa i{color:var(--ink-3,var(--ink-2))}
+.sppage.splight .spans .spa.conf.high b,.sppage.splight .spans .spa .up{color:#1f7a45}.sppage.splight .spans .spa.conf.medium b{color:#8a6100}.sppage.splight .spans .spa.conf.low b,.sppage.splight .spans .spa .dn{color:#a8361f}

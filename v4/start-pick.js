@@ -64,7 +64,7 @@ B.startPick=function(){ try{ sessionStorage.setItem('alkyon-sp-seen','1'); }catc
   function lab(){ go.replaceChildren(h('span',{text:T('Συνέχεια · ','Continue · ')+label(st.p,st.s)}),h('i',{html:CHEV})); try{ var hi=pg&&pg.querySelector('.sphero'); if(hi&&!hi.classList.contains('day')) hi.style.backgroundImage='url('+heroImg()+')'; }catch(e){} }
   /* 1.12.22: το «πίσω» του κινητού κλείνει τη σελίδα χωρίς αλλαγή (όπως το «Παράλειψη»), αντί να βγάζει από την εφαρμογή ή τη σελίδα.
      Μπαίνει μία εγγραφή στο ιστορικό· αν κλείσει με κουμπί, την αφαιρούμε εμείς (δεν αλλάζει η διεύθυνση, άρα δεν μπλέκει με την πλοήγηση). */
-  function title(){ return h('div',{class:'sptitle'},h('p',{class:'sphi',text:hello()}),(function(){ var c=todayChip(); return c?[c,h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')})]:[h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')}),h('p',{text:T('Διάλεξε πού και πώς ψαρεύεις','Choose where and how you fish')})]; })()); }
+  function title(){ return h('div',{class:'sptitle'},h('p',{class:'sphi',text:hello()}),(function(){ var c=todayChip(); return c?[c,dayAnswer(),h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')})]:[h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')}),h('p',{text:T('Διάλεξε πού και πώς ψαρεύεις','Choose where and how you fish')})]; })()); }
   var hist=false, gone=false;
   function onPop(){ if(!hist) return; hist=false; close(true); }
   function close(fromPop){ if(gone) return; gone=true; pg.classList.add('out'); cover(false); document.removeEventListener('keydown',key); setTimeout(function(){ pg.remove(); window.removeEventListener('popstate',onPop); },260); try{ prev&&prev.focus&&prev.focus(); }catch(e){}
@@ -197,6 +197,28 @@ function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
     h('span',{class:'stsc',text:d.safe&&d.best!=null?String(d.best):'!'}),
     h('span',{class:'sttx'},h('i',{class:'stlab',text:T('Βαθμός','Fishing score')}) /* 28/11/2026: «Βαθμός» στα ελληνικά, για να χωρά «Καλύτερο σήμερα · σημείο» σε μία γραμμή */,h('b',{text:(d.safe&&d.best!=null?lab2:lab)+(nm?' · '+nm:'')}),h('small',{text:d.safe&&d.win?(past?T('η καλύτερη ώρα πέρασε','the best time has passed'):T('καλύτερη ώρα ','best time ')+B.pad(d.win.s)+':00–'+B.pad((d.win.e+1)%24)+':00')+(wx?' · '+wx:''):T('εκτός ορίων ασφαλείας σου','outside your safety limits')+(wx?' · '+wx:'')})));
   return ch; }catch(e){ return null; } }
+/* στάδιο 3 (28/11/2026): «απάντηση πρώτα» κάτω από τον βαθμό: πόσο σίγουρη είναι η πρόγνωση, γιατί, και το καλύτερο σημείο σου για αυτόν τον άνεμο.
+   Βεβαιότητα: ο ίδιος κανόνας του πυρήνα (score-core confidence: πληρότητα δεδομένων, ορίζοντας, διαφωνία μοντέλων), στην καλύτερη ώρα.
+   Γιατί: οι 3 μεγαλύτεροι παράγοντες της καλύτερης ώρας (PF.explainHour, όπως στο «Γιατί;» της Πρόγνωσης), μόνο με κατεύθυνση ▲/▼.
+   Σημείο: μόνο από τα δικά σου ψάρια με παρόμοιο άνεμο (B.mySpots, στη συσκευή). Δεν αλλάζει κανέναν βαθμό. */
+function dayAnswer(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+  var d0=new Date(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
+  var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }
+  if(!d.safe||!d.win||!d.hours||!window.PF) return null;
+  var pt=fcPt(c), nh=tom?-1:d0.getHours(), pk=null;
+  d.hours.forEach(function(q){ if(q.hr>=d.win.s&&q.hr<=d.win.e&&(!pk||(q.score||0)>(pk.score||0))) pk=q; });
+  if(!pk) return null;
+  var rows=[], sm=null, tz=c.fc.tz!=null?c.fc.tz:-d0.getTimezoneOffset();
+  try{ if(pt) sm=PF.sunMoon(d.date,+pt.lat,+pt.lon,tz); }catch(e){}
+  if(sm&&PF.scoreHour){ try{ var e=PF.scoreHour(sm,pk,{dayOffset:tom?1:0,unc:d.unc,prof:cur()}), lv=e&&e.confidence&&e.confidence.level;
+    var LV={high:T('Υψηλή','High'),medium:T('Μέτρια','Medium'),low:T('Χαμηλή','Low')};
+    if(LV[lv]) rows.push(h('p',{class:'spa conf '+lv},h('i',{text:T('Βεβαιότητα','Confidence')}),h('b',{text:LV[lv]}),d.unc&&d.unc.bad?h('span',{text:T(' · τα μοντέλα διαφωνούν',' · models disagree')}):null)); }catch(e){} }
+  if(sm&&PF.explainHour&&pk.hr>=nh){ try{ var ex=PF.explainHour(sm,pk), LB={pt:T('πίεση','pressure'),wind:T('άνεμος','wind'),wave:T('κύμα','waves'),sky:T('ουρανός','sky'),water:T('νερό','water'),time:T('ώρα & σελήνη','time & moon'),learn:T('ευρήματα','findings')};
+    var pp=(ex&&ex.parts||[]).filter(function(x){ return LB[x.k]&&Math.abs(x.d)>=2; }).slice(0,3);
+    if(pp.length) rows.push(h('p',{class:'spa why'},h('i',{text:T('Γιατί','Why')}),pp.map(function(x,i){ return h('span',{class:x.d>0?'up':'dn',text:(i?' · ':'')+(x.d>0?'▲ ':'▼ ')+LB[x.k]}); }))); }catch(e){} }
+  if(B.mySpots){ try{ var wh=d.hours.filter(function(q){ return q.hr>=d.win.s&&q.hr<=d.win.e; }), mw=B.mySpots.meanWind(wh), s1=mw?B.mySpots.find(mw.dir,mw.kn)[0]:null;
+    if(s1) rows.push(h('p',{class:'spa spot'},h('i',{text:T('Σημείο','Spot')}),h('b',{text:s1.name||T('το σημείο σου','your spot')}),h('span',{text:' · '+s1.n+T(' ψάρια με ',' fish with ')+B.mySpots.dirName(mw.dir)+' '+mw.kn+' kn'}))); }catch(e){} }
+  return rows.length?h('div',{class:'spans'},rows):null; }catch(e){ return null; } }
 function wanted(){ if(!raw('alkyon-onboard')) return false; try{ if(sessionStorage.getItem('alkyon-sp-seen')) return false; }catch(e){} /* 1.14.17: όχι ξανά στην ίδια καρτέλα (π.χ. όταν η κάμερα του κινητού ξαναφόρτωσε τη σελίδα) */ if(raw('alkyon-askfp')==='0'&&raw('alkyon-fprof-done')) return false; var s=ls.get('alkyon-safe',null); if(s&&s.active) return false; if(/#(new|trip|addfriend)/.test(location.hash)) return false; return true; }
 
 /* ---------- καλωσόρισμα πρώτου ανοίγματος (όπως η κλασική: alkyon-onboard). Δεν εμφανίζεται αν υπάρχουν ήδη δεδομένα. ---------- */

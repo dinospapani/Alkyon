@@ -1899,6 +1899,27 @@ with sync_playwright() as p:
     check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
     check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
+    print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
+    import datetime as _dt
+    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el'):
+        _sc=[52,50,49,50,53,55,62,78,66,58,56,57,55,52,58,66,79,64,56,54,56,55,53,52]
+        _h=[{'hr':x,'t':'2026-11-28T%02d:00'%x,'score':_sc[x],'bite':_sc[x],'safe':safe,'wave':0.3,'wind':9,'gust':13,'dir':315,'ptrend':'fast' if x>12 else 'rise','pres':1012,'cloud':'part','sst':21.5,'temp':19,'rain':10} for x in range(24)]
+        _d={'date':'2026-11-28','best':79,'safe':safe,'win':{'s':16,'e':16},'rise':394,'set':998,'avgWind':9,'avgWave':0.3,'hours':_h,'f':0.45}
+        if unc: _d['unc']={'bad':True,'spread':6}
+        if not safe: _d['why']='wind'
+        _t=_dt.datetime.fromisoformat('2026-11-28T'+hm+':00+02:00'); _f={'id':'p1','t':int((_t.timestamp()-2*3600)*1000),'fc':{'tz':120,'days':[_d]}}
+        _b=[{'id':'x%d'%i,'date':'2026-10-%02d'%(10+i),'time':'16:00','species':'Λαβράκι','cnt':2,'lat':34.6701,'lon':33.0402,'wdeg':320,'wind':10,'_u':1} for i in range(3)] if bites else []
+        _p=[{'id':'p1','name':'Λεμεσός','lat':34.67,'lon':33.04}]; _s=[{'id':'s1','name':'Πέτρα του Λιμανιού','lat':34.6703,'lon':33.0405,'_u':1}]
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Asia/Nicosia'); c.add_init_script(init(lang=lang))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.add_init_script("if(!sessionStorage.s3){sessionStorage.s3=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fc7',%s);localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots',%s);}"%(json.dumps(json.dumps(_f)),json.dumps(json.dumps(_p)),json.dumps(json.dumps(_b)),json.dumps(json.dumps(_s))))
+        pg=c.new_page(); pg.clock.install(time=_t.timestamp()); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
+        r=pg.evaluate("()=>{ const a=document.querySelector('.sppage .spans'); const f=a?[...a.querySelectorAll('*')].map(e=>parseFloat(getComputedStyle(e).fontSize)):[]; return {txt:a?a.innerText.replace(/\\n+/g,' | '):null, conf:a&&a.querySelector('.spa.conf')?a.querySelector('.spa.conf').className:'', why:!!(a&&a.querySelector('.spa.why')), spot:!!(a&&a.querySelector('.spa.spot')), minf:f.length?Math.min(...f):0, after:!!(a&&a.previousElementSibling&&a.previousElementSibling.classList.contains('sptoday')), score:(document.querySelector('.sptoday .stsc')||{}).textContent }; }")
+        c.close(); return r
+    r=s3(); check('Αρχική: κάτω από τον βαθμό «Βεβαιότητα Υψηλή», «Γιατί» με ▲/▼ και το καλύτερο σημείο σου για αυτόν τον άνεμο (stage3)', r['after'] and 'high' in r['conf'] and 'Υψηλή' in (r['txt'] or '') and r['why'] and ('▲' in r['txt'] or '▼' in r['txt']) and r['spot'] and 'Πέτρα του Λιμανιού' in r['txt'] and 'ΒΔ 9 kn' in r['txt'] and r['minf']>=12 and r['score']=='79', r)
+    r=s3(unc=True,lang='en'); check('Αρχική: όταν τα μοντέλα διαφωνούν η βεβαιότητα πέφτει σε «Medium» και το λέει (stage3)', 'medium' in r['conf'] and 'Medium' in (r['txt'] or '') and 'models disagree' in r['txt'], r)
+    r=s3(hm='18:30',bites=False); check('Αρχική: χωρίς δικά σου ψάρια δεν δείχνει σημείο· όταν η καλύτερη ώρα πέρασε δεν δείχνει «Γιατί»· η βεβαιότητα μένει (stage3)', r['txt'] is not None and not r['spot'] and not r['why'] and 'high' in r['conf'], r)
+    r=s3(safe=False); check('Αρχική: μέρα εκτός ορίων: καμία «απάντηση» κάτω από το «!» (stage3)', r['txt'] is None and r['score']=='!', r)
     print('# stage2: φίλοι (μόνο τα πεδία της οθόνης, κοινή χρήση όχι αυτόματα αμοιβαία) και συγκατάθεση στιγμιοτύπων')
     FRJS="""window.__fr=[]; const J=(o,st)=>Promise.resolve({ok:(st||200)<300,status:st||200,json:()=>Promise.resolve(o),text:()=>Promise.resolve(JSON.stringify(o))});
       AK.cloud.session=function(){ return {name:'Εγώ',token:'t',uid:'me1'}; };
