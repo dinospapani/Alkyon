@@ -37,5 +37,12 @@ function card(b){ try{
   c.append(h('p',{class:'foot',text:(ok?T('Το προσωπικό σου μοντέλο προβλέπει τις εξόδους σου καλύτερα από τον μέσο όρο. ','Your personal model predicts your trips better than average. '):T('Το προσωπικό σου μοντέλο δεν έχει αποδειχθεί ακόμα καλύτερο από τον μέσο όρο: δες τα ως ένδειξη. ','Your personal model has not yet proved better than average: treat this as a hint. '))+
     T('Από ','From ')+M.S+T(' εξόδους, ',' trips, ')+Math.round(M.H)+T(' ώρες και ',' hours and ')+M.C+T(' ψάρια. Συσχέτιση, όχι αιτία.',' catches. Correlation, not cause.')}));
   return c; }catch(e){ return null; } }
-B.whyCatch={card:card,_idx:idx};
+/* στάδιο 7: ποιότητα των συνθηκών του ψαριού: από πού ήρθαν (μέτρηση / πρόγνωση / εκτίμηση) και τι λείπει. Το «λείπει» δεν γίνεται ποτέ μηδέν. */
+function qual(b){ try{ if(!b||b.gear) return null; var K=[['wind',T('άνεμος','wind')],['wave',T('κύμα','waves')],['press',T('πίεση','pressure')],['sst',T('νερό','water temp')],['cloud',T('νέφωση','cloud')]];
+  var has=K.filter(function(k){ return b[k[0]]!=null&&b[k[0]]!==''; }), miss=K.filter(function(k){ return !(b[k[0]]!=null&&b[k[0]]!==''); }), parts=[];
+  if(b.pb&&b.pb.hpa) parts.push(h('span',{class:'dq meas',text:T('μέτρηση: πίεση από το βαρόμετρο του κινητού','measured: pressure from the phone barometer')}));
+  if(has.length) parts.push(h('span',{class:'dq '+(b.hist?'est':'model'),text:(b.hist?T('εκτίμηση από ιστορικά δεδομένα (~25 km): ','estimate from historical data (~25 km): '):T('πρόγνωση της ώρας (μοντέλο): ','forecast for that hour (model): '))+has.map(function(k){ return k[1]; }).join(', ')}));
+  if(miss.length) parts.push(h('span',{class:'dq miss',text:T('λείπει: ','missing: ')+miss.map(function(k){ return k[1]; }).join(', ')}));
+  return parts.length?h('p',{class:'dqline'},h('b',{text:T('Δεδομένα: ','Data: ')}),parts):null; }catch(e){ return null; } }
+B.whyCatch={card:card,qual:qual,_idx:idx};
 })();

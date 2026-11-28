@@ -1899,6 +1899,19 @@ with sync_playwright() as p:
     check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
     check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
+    print('# stage7: ποιότητα δεδομένων (μέτρηση / πρόγνωση / εκτίμηση / λείπει) και χαμένο ψάρι με τα ίδια δεδομένα')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__s7){sessionStorage.__s7=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'q1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',lat:35.1,lon:32.5,wind:7,wave:0.4,_u:1},{id:'q2',date:'2026-10-21',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,wind:9,wave:0.5,press:1013,sst:22,cloud:30,hist:1,_u:1},{id:'q3',date:'2026-10-22',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,press:1011,pb:{hpa:1011.2},_u:1}]));}")
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out={};
+      for(const id of ['q1','q2','q3']){ AK.closeSheet&&AK.closeSheet(); await W(300); AK.biteDetail(AK.store.get('bites',id)); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const d=sh&&sh.querySelector('.dqline'); out[id]=d?[...d.querySelectorAll('.dq')].map(e=>e.className.replace('dq ','')+':'+e.textContent):[]; }
+      AK.closeSheet&&AK.closeSheet();
+      const d0=new Date(), td=d0.getFullYear()+'-'+String(d0.getMonth()+1).padStart(2,'0')+'-'+String(d0.getDate()).padStart(2,'0');
+      localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'X',lat:35.0,lon:33.3}])); localStorage.setItem('alkyon-fc7',JSON.stringify({id:'p1',t:Date.now(),fc:{days:[{date:td,best:70,safe:true,win:{s:6,e:8},hours:[...Array(24).keys()].map(hr=>({hr,score:60,wind:8,wave:0.3,gust:12,temp:20,sst:22,ptrend:'rise',cloud:'part',pres:1014,dir:300}))}]}}));
+      AK.lastPos=()=>({lat:35.0,lon:33.3}); const a=AK.quickRec(false,null,null,true), m=AK.quickRec(true,null,null,true); await W(3000); /* η νέφωση % έρχεται από την ουρά του bitewx, ένα-ένα */
+      const ra=AK.store.get('bites',a), rm=AK.store.get('bites',m); const K=['wind','wave','gust','temp','sst','ptrend','cloud','press','wdeg']; out.same=K.map(k=>[k,ra[k],rm[k]]); out.miss=!!rm.miss; return out; }""")
+    check('Ψάρι: «Δεδομένα:» λέει από πού ήρθαν οι συνθήκες (πρόγνωση / εκτίμηση ~25 km / μέτρηση βαρομέτρου) και τι λείπει, χωρίς να γίνεται μηδέν (stage7)',
+      any(x.startswith('model:') and 'άνεμος, κύμα' in x for x in r['q1']) and any(x.startswith('miss:') and 'πίεση' in x for x in r['q1']) and any(x.startswith('est:') for x in r['q2']) and not any(x.startswith('miss:') for x in r['q2']) and any(x.startswith('meas:') for x in r['q3']), r)
+    check('Χαμένο ψάρι (#25): ίδιες συνθήκες με το πιασμένο της ίδιας στιγμής (άνεμος, κύμα, ριπή, θερμοκρασία, νερό, πίεση, κατεύθυνση…) (stage7)', r['miss'] and all(x[1] is not None and x[1]==x[2] for x in r['same']) and not pg._errs, [r['same'],pg._errs]); c.close()
     print('# stage6: «Γιατί έπιασα εδώ;» (προσωπικό μοντέλο, με πλήθος δειγμάτων)')
     def s6(seed):
         c=ctx(b); c.add_init_script("if(!sessionStorage.__s6){sessionStorage.__s6=1;"+seed+"}"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
