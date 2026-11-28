@@ -1,5 +1,5 @@
 /* Alkyon 4 · Μεγάλα κουμπιά κατά την έξοδο (v31z545)
-   Για βρεγμένα χέρια, γάντια και κύμα: μία οθόνη με 4 μεγάλα κουμπιά (Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB) και τα βασικά
+   Για βρεγμένα χέρια, γάντια και κύμα: μία οθόνη με 4 μεγάλα κουμπιά (Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB), 2 μεσαία (Σημείο, Άγκυρα· στάδιο 5) και τα βασικά
    (ώρα, ώρα επιστροφής, απόσταση από το λιμάνι, άνεμος). Το «Ψάρι» καταγράφεται αμέσως· το είδος συμπληρώνεται μετά από το Ημερολόγιο.
    Το MOB θέλει παρατεταμένο πάτημα (1 δευτ.), για να μη γίνεται κατά λάθος. */
 (function(){
@@ -20,6 +20,7 @@ function counts(){ try{ return B.tripCounts(); }catch(e){ return {n:0,miss:0,pes
 function hold(btn,ms,fn){ var t=null; btn.addEventListener('pointerdown',function(){ btn.classList.add('hold'); clearTimeout(t); t=setTimeout(function(){ btn.classList.remove('hold'); fn(); },ms); });
   ['pointerup','pointerleave','pointercancel'].forEach(function(e){ btn.addEventListener(e,function(){ clearTimeout(t); btn.classList.remove('hold'); }); }); btn.addEventListener('contextmenu',function(e){ e.preventDefault(); }); }
 function paint(){ if(!el) return; var c=counts(), ib=el.querySelector('.btinfo'); ib.replaceChildren.apply(ib,info().map(function(x){ return h('div',null,h('b',{text:x[0]}),h('small',{text:x[1]})); }));
+  var ab=el.querySelector('.bt-anc'), an=null; try{ an=B.anchor&&B.anchor(); }catch(e){} if(ab){ ab.classList.toggle('on',!!an); ab.querySelector('.btal').textContent=an?T('Άγκυρα ✓ ','Anchor ✓ ')+an.r+' m':T('Άγκυρα','Anchor'); }
   el.querySelector('.bt-fish b').textContent=c.n; el.querySelector('.bt-miss b').textContent=c.miss; el.querySelector('.bt-pest b').textContent=c.pest||0; }
 function flash(btn){ btn.classList.add('ok'); setTimeout(function(){ btn.classList.remove('ok'); },500); setTimeout(paint,300); }
 function open(){
@@ -33,9 +34,18 @@ function open(){
   miss.addEventListener('click',function(){ B.quickRec(true,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(miss); });
   pest.addEventListener('click',function(){ if(B.quickPest) B.quickPest('fish',null); flash(pest); });
   hold(mob,900,function(){ if(B.mob) B.mob(); flash(mob); });
+  /* στάδιο 5 (28/11/2026): «Σημείο» (αποθήκευση εδώ με ένα πάτημα, όνομα με την ώρα) και «Άγκυρα» (συναγερμός άγκυρας του χάρτη) */
+  var spot=h('button',{type:'button',class:'btb btm bt-spot'},h('span',{class:'bti',text:'📍'}),h('span',{text:T('Σημείο εδώ','Spot here')}));
+  var anc=h('button',{type:'button',class:'btb btm bt-anc'},h('span',{class:'bti',text:'⚓'}),h('span',{class:'btal',text:T('Άγκυρα','Anchor')}));
+  spot.addEventListener('click',function(){ var p=null; try{ p=B.lastPos(); }catch(e){}
+    if(!p||typeof p.lat!=='number'){ B.toast(T('Δεν υπάρχει ακόμα θέση GPS. Δοκίμασε σε λίγο.','No GPS position yet. Try again shortly.')); return; }
+    var nm=T('Σημείο ','Spot ')+hm(Date.now()); B.store.save('spots',{name:nm,type:'',lat:+(+p.lat).toFixed(6),lon:+(+p.lon).toFixed(6),depth:null,notes:''});
+    try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(spot); B.toast(T('Αποθηκεύτηκε «','Saved “')+nm+T('». Όνομα και λεπτομέρειες από τον Χάρτη.','”. Name and details from the Map.'),5000); });
+  anc.addEventListener('click',function(){ close(); var go=function(){ var b=document.querySelector('.ancbtn'); if(b) b.click(); else B.toast(T('Άνοιξε τον Χάρτη για την άγκυρα.','Open the Map for the anchor.')); };
+    if(!/^#map/.test(location.hash||'')){ location.hash='#map'; setTimeout(go,1200); } else go(); });
   el=h('div',{class:'bigtrip',role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
     h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
-    h('div',{class:'btinfo'}),h('div',{class:'btgrid'},fish,miss,pest,mob),
+    h('div',{class:'btinfo'}),h('div',{class:'btgrid'},fish,miss,pest,mob),h('div',{class:'btrow'},spot,anc),
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
     h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή. Κράτα πατημένο το MOB για 1 δευτερόλεπτο.','Species and details are added later from the Logbook or by voice. Hold MOB for 1 second.')}));

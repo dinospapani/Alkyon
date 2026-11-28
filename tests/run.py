@@ -1899,6 +1899,19 @@ with sync_playwright() as p:
     check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
     check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
+    print('# stage5: Λειτουργία ψαρέματος (μεγάλα κουμπιά: Σημείο, Άγκυρα)')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__s5){sessionStorage.__s5=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-s5',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.bigTrip.open(); await W(500); const el=document.querySelector('.bigtrip'); if(!el) return {err:'no bigtrip'};
+      const names=[...el.querySelectorAll('.btb')].map(b=>b.textContent.replace(/\\d+$/,'').trim()); const big=[...el.querySelectorAll('.btgrid .btb, .btrow .btb')].map(b=>{ const q=b.getBoundingClientRect(); return Math.min(q.width,q.height); });
+      AK.lastPos=()=>({lat:34.70123,lon:32.40456}); const n0=AK.store.raw('spots').length; el.querySelector('.bt-spot').click(); await W(400); const sp=AK.store.raw('spots'); const last=sp[sp.length-1];
+      const fits=el.scrollHeight<=el.clientHeight+1;
+      localStorage.setItem('alkyon-anchor',JSON.stringify({lat:34.7,lon:32.4,r:30})); AK.bigTrip.close(); AK.bigTrip.open(); await W(400); const el2=document.querySelector('.bigtrip'); const al=el2.querySelector('.bt-anc').textContent, aon=el2.querySelector('.bt-anc').classList.contains('on');
+      localStorage.removeItem('alkyon-anchor'); el2.querySelector('.bt-anc').click(); await W(600); const closed=!document.querySelector('.bigtrip');
+      return {names, minBig:Math.min(...big), added:sp.length-n0, last:last&&[last.name,last.lat,last.lon], fits, al, aon, closed}; }""")
+    check('Μεγάλα κουμπιά: Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB + «Σημείο εδώ» και «Άγκυρα»· όλα ≥ 64 px· χωρούν χωρίς κύλιση (stage5)', [x.replace('✕','') for x in r.get('names',[])[:6]]==['Ψάρι','Χάθηκε','Λαγοκέφαλος','MOBΚράτα πατημένο','Σημείο εδώ','Άγκυρα'] and r['minBig']>=64 and r['fits'], r)
+    check('Μεγάλα κουμπιά: «Σημείο εδώ» αποθηκεύει με ένα πάτημα σημείο στη θέση GPS με όνομα την ώρα (stage5)', r['added']==1 and r['last'][1]==34.70123 and r['last'][2]==32.40456 and r['last'][0].startswith('Σημείο '), r)
+    check('Μεγάλα κουμπιά: «Άγκυρα» δείχνει αν είναι ενεργή (ακτίνα) και ανοίγει τον συναγερμό του χάρτη (stage5)', r['aon'] and 'Άγκυρα ✓ 30 m' in r['al'] and r['closed'] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage4: χάρτης (μεγάλες περιοχές μόνο με περίγραμμα) και Καλύτερα σημεία (βαθμός τόπου, βεβαιότητα, περιορισμοί)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bn=document.getElementById('bNav'); if(bn&&bn.getAttribute('aria-pressed')!=='true') bn.click(); await AlkyonNav.load(34.9,33.0);
