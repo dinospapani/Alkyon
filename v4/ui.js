@@ -108,7 +108,8 @@ function sheet(o){
   else if(openSheet){ back=openSheet; back._hide(); }
   else if(limbo&&Date.now()-limbo.t<600){ back=limbo.api; clearTimeout(limbo.tm); limbo=null; }
   else dropLimbo();
-  var scrim=h('div',{class:'scrim'+(parent?' stk':'')}), box=h('section',{class:'sheet'+(parent?' stk':''),role:'dialog','aria-modal':'true','aria-label':o.title});
+  var xc=o.cls?' '+o.cls:''; /* στάδιο 3: o.cls = επιπλέον κλάση (π.χ. 'onsp': πάνω από τη σελίδα έναρξης) */
+  var scrim=h('div',{class:'scrim'+(parent?' stk':'')+xc}), box=h('section',{class:'sheet'+(parent?' stk':'')+xc,role:'dialog','aria-modal':'true','aria-label':o.title});
   var x=h('button',{class:'iconbtn',type:'button','aria-label':T('Κλείσιμο','Close'),html:iconSvg('close')});
   var bk=back?h('button',{class:'iconbtn shback',type:'button','aria-label':T('Πίσω','Back'),html:iconSvg('back')}):null;
   box.append(h('div',{class:'grab'}),h('header',null,bk?h('div',{class:'shtl'},bk,h('h2',{text:o.title})):h('h2',{text:o.title}),x),h('div',{class:'body'},o.body));

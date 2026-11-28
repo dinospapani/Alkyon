@@ -205,7 +205,7 @@ function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
   return ch; }catch(e){ return null; } }
 function answerSheet(an){ var body=h('div',{class:'spans sheet-ans'},an.rows.map(function(r){ return r.cloneNode(true); }),
     h('p',{class:'sub',text:T('Βεβαιότητα: από την πληρότητα των δεδομένων, πόσο μακριά είναι η μέρα και αν συμφωνούν τα μοντέλα καιρού. Γιατί: οι μεγαλύτεροι παράγοντες στην καλύτερη ώρα. Σημείο: μόνο από τα δικά σου ψάρια με παρόμοιο άνεμο, στη συσκευή σου.','Confidence: from data completeness, how far ahead the day is and whether the weather models agree. Why: the biggest factors at the best time. Spot: only from your own catches in similar wind, on your device.')}));
-  B.sheet({title:T('Γιατί αυτός ο βαθμός','Why this score'),body:body}); }
+  B.sheet({title:T('Γιατί αυτός ο βαθμός','Why this score'),body:body,cls:'onsp'}); }
 /* στάδιο 3 (28/11/2026): «απάντηση πρώτα» κάτω από τον βαθμό: πόσο σίγουρη είναι η πρόγνωση, γιατί, και το καλύτερο σημείο σου για αυτόν τον άνεμο.
    Βεβαιότητα: ο ίδιος κανόνας του πυρήνα (score-core confidence: πληρότητα δεδομένων, ορίζοντας, διαφωνία μοντέλων), στην καλύτερη ώρα.
    Γιατί: οι 3 μεγαλύτεροι παράγοντες της καλύτερης ώρας (PF.explainHour, όπως στο «Γιατί;» της Πρόγνωσης), μόνο με κατεύθυνση ▲/▼.
