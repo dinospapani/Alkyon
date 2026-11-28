@@ -1916,6 +1916,19 @@ with sync_playwright() as p:
     check('Χάρτης: με πάτημα στην «Ωκεανίδα» οι κανόνες της φαίνονται όπως πριν, με εξήγηση για το περίγραμμα (stage4)', r['ocp'] and r['note'], r)
     check('Καλύτερα σημεία: σημείο μέσα σε περιοχή όπου απαγορεύεται το ψάρεμα δεν προτείνεται και μετριέται (stage4)', r['res']['banned']==1 and not r['inBan'] and r['res']['navOk'], r)
     check('Καλύτερα σημεία: βεβαιότητα από τα δεδομένα του σημείου (με κύμα, νερό, χλωροφύλλη χωρίς βυθό: μέτρια· χωρίς αυτά: χαμηλή) (stage4)', sorted(x[0] for x in r['res']['top'])==['low','medium'], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.closeSheet&&AK.closeSheet(); await W(400); document.querySelector('button[aria-label="Στρώματα"]').click(); await W(1200);
+      const sh=[...document.querySelectorAll('.sheet.on')].pop(); const P=k=>sh.querySelector('.lprb[data-pre="'+k+'"]'); const on=k=>{ const t=sh.querySelector('.ltile[data-fk="l:'+k+'"]'); return t?t.getAttribute('aria-pressed'):'none'; };
+      const keys=['sst','chl','cur','depth','relief','wave','wind','shoal','rainfc','nav','best']; const st=()=>keys.map(k=>k+'='+on(k)).join(' ');
+      P('troll').click(); await W(1500); const a=st(), ap=P('troll').getAttribute('aria-pressed');
+      P('clean').click(); await W(1500); const b=st(), bp=P('clean').getAttribute('aria-pressed');
+      return {names:[...sh.querySelectorAll('.lprb')].map(x=>x.textContent), a, ap, b, bp}; }""")
+    check('Χάρτης: «Έτοιμοι συνδυασμοί» (Συρτή, Βυθός, Ακτή, Ασφάλεια, Καθαρός)· «Συρτή» ανοίγει νερό, τροφή, ρεύματα και τίποτα άλλο· «Καθαρός» τα κλείνει (stage4)',
+      r['names']==['Συρτή','Βυθός, καθετή','Ακτή','Ασφάλεια','Καθαρός'] and all(x in r['a'] for x in ['sst=true','chl=true','cur=true','depth=false','wave=false','best=false']) and r['ap']=='true' and 'true' not in r['b'].replace('none','') and r['bp']=='true', r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out=[]; const m=AlkyonCore.map();
+      for(const dv of [35,6,200]){ AK.closeSheet&&AK.closeSheet(); await W(300); AK.depthAt=()=>Promise.resolve(dv); AK.lastDepthSrc=null; m.fire('contextmenu',{latlng:L.latLng(34.6,33.0)}); await W(700);
+        const sh=[...document.querySelectorAll('.sheet.on')].pop(); const n=sh&&sh.querySelector('.pmnote'); out.push(n?n.textContent:''); }
+      AK.closeSheet&&AK.closeSheet(); const R=AK.seafloor&&AK.seafloor.range(); return {out, R}; }""")
+    check('Σημείο χάρτη: το βάθος ερμηνεύεται μόνο με κανόνα της εφαρμογής (ζώνη βάθους· «ρηχά» κάτω από 10 m σε σκάφος) (stage4)', r['R'] and 'μέσα στη ζώνη βάθους' in r['out'][0] and 'έξω από τη ζώνη' in r['out'][1] and 'ρηχά' in r['out'][1] and 'έξω από τη ζώνη' in r['out'][2] and 'ρηχά' not in r['out'][2], r)
     check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
     import datetime as _dt

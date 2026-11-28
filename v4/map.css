@@ -1223,3 +1223,8 @@ html.night body.mapon .snm span{color:#c9d6de}
 .sbleg.sfleg>b::after{content:" ⓘ";font-weight:600;opacity:.7}
 /* 1.14.13: σε έξοδο τα υπομνήματα «Ρηχά & ξέρες» / «Ζώνη βάθους» δεν φαίνονται καθόλου (καθαρή οθόνη)· εκτός εξόδου φαίνονται λίγο όταν ανοίγει το επίπεδο και μετά κρύβονται */
 body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body.maptrip .sbleg.sfleg,.sbleg.shleg.gone,.sbleg.sfleg.gone{display:none!important}
+
+/* στάδιο 4: έτοιμοι συνδυασμοί στρωμάτων */
+.lpre{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
+.lpre .lprb{min-height:40px;padding:0 14px;font:600 14px var(--font)}
+.lpre .lprb[aria-pressed="true"]{background:var(--accent,#c8452c);color:#fff;border-color:transparent}
