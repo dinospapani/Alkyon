@@ -1899,6 +1899,24 @@ with sync_playwright() as p:
     check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
     check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
+    print('# stage4: χάρτης (μεγάλες περιοχές μόνο με περίγραμμα) και Καλύτερα σημεία (βαθμός τόπου, βεβαιότητα, περιορισμοί)')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bn=document.getElementById('bNav'); if(bn&&bn.getAttribute('aria-pressed')!=='true') bn.click(); await AlkyonNav.load(34.9,33.0);
+      const D=AlkyonNav.data(); const f=n=>D.find(x=>(x.n||'').indexOf(n)>=0);
+      const oc=f('Ωκεανίς'), ak=f('Χερσόνησος Ακάμα (Chersonisos'), la=f('Θαλάσσια Προστατευόμενη Περιοχή Λάρνακας'), lt=f('Λάρα - Τοξεύτρα (Lara Toxeftra)');
+      let ban=null; for(let y=la.b[0];y<=la.b[2]&&!ban;y+=0.002) for(let x=la.b[1];x<=la.b[3];x+=0.002){ if(AlkyonNav.hits(y,x).some(q=>q===la)){ ban=[y,x]; break; } }
+      let ocp=null; for(let y=34.5;y<=35.2&&!ocp;y+=0.05) for(let x=31.8;x<=32.6;x+=0.05){ const hs=AlkyonNav.hits(y,x); if(hs.length===1&&hs[0]===oc){ ocp=[y,x]; break; } }
+      let det=''; if(ocp){ const box=AlkyonNavInfo(ocp[0],ocp[1]); const ln=box&&[...box.querySelectorAll('.navln')].find(e=>/Ωκεανίς|Oceanid/.test(e.textContent)); const bt=ln&&ln.querySelector('button'); if(bt){ bt.click(); det=box.textContent; } }
+      const mk=(a,o,full)=>({la:a,lo:o,sst:full?22:null,chl:full?0.12:0,d:[{w:6,v:full?0.3:null,g:9,date:'2026-11-28'}]});
+      AK.ls.set('alkyon-v4-boatrange',50);
+      const res=AK.bestSpots._score({sp:4,r:10,pts:[mk(ban[0],ban[1],true),mk(34.90,33.75,true),mk(34.80,33.70,false)]},null,0,{lat:34.92,lon:33.75});
+      return {faint:[AlkyonNav.faint(oc),AlkyonNav.faint(ak),AlkyonNav.faint(la),AlkyonNav.faint(lt)], big:D.filter(AlkyonNav.faint).length, ocp:!!ocp, note:/διακεκομμένο περίγραμμα/.test(det),
+        res:{n:res.n,banned:res.banned,navOk:res.navOk,top:res.top.map(a=>[a.conf,a.rs&&a.rs.k])}, inBan:res.top.some(a=>Math.abs(a.p.la-ban[0])<1e-6)}; }""")
+    check('Χάρτης: η «Ωκεανίς» (δυτικά/νότια Κύπρου) και οι άλλες μεγάλες περιοχές χωρίς ρητό κανόνα για καλάμι: μόνο διακεκομμένο περίγραμμα· Ακάμας, Λάρνακα, Λάρα όπως πριν (stage4, #7)', r['faint']==[True,False,False,False] and r['big']>=50, r)
+    check('Χάρτης: με πάτημα στην «Ωκεανίδα» οι κανόνες της φαίνονται όπως πριν, με εξήγηση για το περίγραμμα (stage4)', r['ocp'] and r['note'], r)
+    check('Καλύτερα σημεία: σημείο μέσα σε περιοχή όπου απαγορεύεται το ψάρεμα δεν προτείνεται και μετριέται (stage4)', r['res']['banned']==1 and not r['inBan'] and r['res']['navOk'], r)
+    check('Καλύτερα σημεία: βεβαιότητα από τα δεδομένα του σημείου (με κύμα, νερό, χλωροφύλλη χωρίς βυθό: μέτρια· χωρίς αυτά: χαμηλή) (stage4)', sorted(x[0] for x in r['res']['top'])==['low','medium'], r)
+    check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
     import datetime as _dt
     def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el'):

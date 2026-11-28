@@ -237,11 +237,12 @@ function phName(f){ return MPH[Math.floor(((f%1)+1)%1*8+0.5)%8]; }
 function bHour(b){ var m=/^(\d{1,2})/.exec(b.time||''); return m?Math.min(23,+m[1]):7; }
 function bMs(b){ var hr=bHour(b); return Date.UTC(+b.date.slice(0,4),+b.date.slice(5,7)-1,+b.date.slice(8,10),hr-2); }
 function circ(a,b,p){ var d=Math.abs(a-b)%p; return Math.min(d,p-d); }
-function simScore(b,x,f){ var parts=[], add=function(w,v){ if(v!=null&&!isNaN(v)) parts.push([w,Math.max(0,Math.min(1,v))]); }, bf=null; try{ bf=PF.moonPhase(bMs(b)).f; }catch(e){}
-  if(bf!=null&&f!=null) add(0.25,1-circ(bf,f,1)/0.125); if(b.wind!=null&&x.wind!=null) add(0.2,1-Math.abs(b.wind-x.wind)/6);
-  if(b.wdeg!=null&&x.dir!=null&&(b.wind||0)>=4&&(x.wind||0)>=4) add(0.15,1-circ(b.wdeg,x.dir,360)/90); if(b.wave!=null&&x.wave!=null) add(0.15,1-Math.abs(b.wave-x.wave)/0.5);
-  if(b.ptrend&&x.ptrend) add(0.15,b.ptrend===x.ptrend?1:((b.ptrend==='slow'||b.ptrend==='stable')&&(x.ptrend==='slow'||x.ptrend==='stable'))?0.6:0); if(b.sst!=null&&x.sst!=null) add(0.1,1-Math.abs(b.sst-x.sst)/2);
-  var W=parts.reduce(function(a,q){ return a+q[0]; },0); if(W<0.55) return null; return parts.reduce(function(a,q){ return a+q[0]*q[1]; },0)/W; }
+/* στάδιο 4: ο υπολογισμός γίνεται στο κοινό similar.js (AlkyonSim)· ίδιες μεταβλητές, βάρη και κλίμακες με πριν */
+function simScore(b,x,f){ var S=window.AlkyonSim, bf=null; try{ bf=PF.moonPhase(bMs(b)).f; }catch(e){}
+  var pt=(b.ptrend&&x.ptrend)?(b.ptrend===x.ptrend?1:((b.ptrend==='slow'||b.ptrend==='stable')&&(x.ptrend==='slow'||x.ptrend==='stable'))?0.6:0):null;
+  var r=S.combine([[0.25,f!=null?S.circ(bf,f,1,0.125):null],[0.2,S.lin(b.wind,x.wind,6)],
+    [0.15,(b.wind||0)>=4&&(x.wind||0)>=4?S.circ(b.wdeg,x.dir,360,90):null],[0.15,S.lin(b.wave,x.wave,0.5)],[0.15,pt],[0.1,S.lin(b.sst,x.sst,2)]],{minW:0.55});
+  return r?r.p:null; }
 function simText(x){
   var b=x.b, hh0=x.h, DN=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Κυρ','Δευ','Τρι','Τετ','Πέμ','Παρ','Σάβ'], dt=new Date(x.d.date+'T12:00:00Z'), bd=new Date(b.date+'T12:00:00Z');
   var dLab=DN[dt.getUTCDay()]+' '+dt.getUTCDate()+'/'+(dt.getUTCMonth()+1), bLab=DN[bd.getUTCDay()]+' '+bd.getUTCDate()+'/'+(bd.getUTCMonth()+1)+'/'+b.date.slice(0,4);
