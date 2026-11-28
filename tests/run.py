@@ -1928,7 +1928,7 @@ with sync_playwright() as p:
     r=s6("")
     check('Λεπτομέρειες ψαριού: με λίγα δεδομένα «Δεν έχουμε ακόμα αρκετά δικά σου δεδομένα» και τι χρειάζεται (stage6)', r['has'] and 'Δεν έχουμε ακόμα αρκετά δικά σου δεδομένα' in r['txt'] and '/6 έξοδοι' in r['txt'] and not r['errs'], r)
     # 8 έξοδοι 05:00–08:00 (3 ώρες), 2 ψάρια η καθεμία γύρω στην αυγή με πίεση που ανεβαίνει και ήπιο άνεμο
-    seed=("const T=[],B=[];for(let i=0;i<8;i++){const d='2026-10-'+String(10+i).padStart(2,'0');const s=Date.parse(d+'T03:00:00Z');T.push({id:'t'+i,date:d,startMs:s,endMs:s+3*3600e3,lat:34.7,lon:32.4,count:2,cond0:{ptrend:i<4?'rise':'stable',wind:5},_u:1});"
+    seed=("const T=[],B=[];for(let i=0;i<8;i++){const d='2026-10-'+String(10+i).padStart(2,'0');const s=new Date(d+'T05:00:00').getTime(); /* τοπική ώρα 05:00–08:00, όποια κι αν είναι η ζώνη ώρας του μηχανήματος (το CI τρέχει σε UTC) */T.push({id:'t'+i,date:d,startMs:s,endMs:s+3*3600e3,lat:34.7,lon:32.4,count:2,cond0:{ptrend:i<4?'rise':'stable',wind:5},_u:1});"
           "B.push({id:i===0?'w1':'b'+i+'a',date:d,time:'06:10',species:'Λαβράκι',lat:34.7,lon:32.4,ptrend:'rise',wind:5,trip:'t'+i,_u:1},{id:'b'+i+'b',date:d,time:'06:40',species:'Λαβράκι',lat:34.7,lon:32.4,ptrend:'rise',wind:5,trip:'t'+i,_u:1});}"
           "localStorage.setItem('alkyon-trips',JSON.stringify(T));localStorage.setItem('alkyon-bites',JSON.stringify(B));")
     r=s6(seed)
