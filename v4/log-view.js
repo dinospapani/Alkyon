@@ -32,9 +32,11 @@ function draw(){
   var page=h('div',{class:'page'+(quiet?' quiet':'')});
   page.append(h('div',{class:'top'},h('h1',{class:'lt',text:T('Ημερολόγιο','Logbook')}),h('div',{class:'topacts'},h('a',{class:'iconbtn',href:'#guide','aria-label':T('Οδηγός: είδη, μεγέθη, νόμοι','Guide: species, sizes, laws'),title:T('Οδηγός','Guide'),html:B.iconSvg('book')}),syncBtn()))); /* 1.14.35: ο Οδηγός εδώ, όπου γράφεις ψάρια */
   page.append(B.seg([['trips',T('Έξοδοι','Trips')],['spots',T('Σημεία','Spots')],['fish',T('Ψάρια','Catches')],['gear',T('Εργαλεία','Gear')],['stats',T('Στατιστικά','Stats')]],st.tab,function(v){ st.tab=v; ls.set('alkyon-v4-logtab',v); draw(); },T('Όψη ημερολογίου','Logbook view'))); page.lastChild.classList.add('lseg'); /* 1.9.15: χωράνε και οι 5 */
-  var chips=h('div',{class:'chips rng',role:'group','aria-label':T('Διάστημα','Period')});
-  RANGES.forEach(function(r){ chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(st.range===r[0]),text:r[1],onclick:function(){ st.range=r[0]; ls.set('alkyon-v4-logrange',r[0]); draw(); }})); });
-  chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(st.range==='custom'),text:T('Από–Έως','From–To'),onclick:function(){ st.range='custom'; ls.set('alkyon-v4-logrange','custom'); draw(); }}));
+  /* στάδιο 8 (#46, 29/11/2026): το διάστημα ως μενού (μία γραμμή σε κάθε οθόνη), όχι 5 κουμπιά που έβγαιναν εκτός οθόνης */
+  var rsel=h('select',{class:'select rngsel','aria-label':T('Διάστημα','Period')});
+  RANGES.concat([['custom',T('Από–Έως','From–To')]]).forEach(function(r){ rsel.append(h('option',{value:r[0],text:r[1],selected:st.range===r[0]})); });
+  rsel.value=st.range; rsel.addEventListener('change',function(){ st.range=rsel.value; ls.set('alkyon-v4-logrange',st.range); draw(); });
+  var chips=h('div',{class:'rngrow'},h('span',{class:'rnglab',text:T('Διάστημα','Period')}),rsel);
   if(st.tab!=='spots') page.append(chips);
   if(st.range==='custom'){ var cr=ls.get('alkyon-v4-logcr',{})||{}, ia=h('input',{type:'date',value:cr.a||'','aria-label':T('Από','From')}), ib=h('input',{type:'date',value:cr.b||'','aria-label':T('Έως','To')});
     function upd(){ ls.set('alkyon-v4-logcr',{a:ia.value||null,b:ib.value||null}); draw(); } ia.addEventListener('change',upd); ib.addEventListener('change',upd);

@@ -445,3 +445,8 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .dqline{margin:8px 0 0;font:400 12.5px/1.5 var(--font);color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 8px}
 .dqline .dq{padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
 .dqline .dq.meas{border-color:var(--good)}.dqline .dq.est{border-style:dashed}.dqline .dq.miss{opacity:.85}
+
+/* στάδιο 8 (#46): διάστημα Ημερολογίου ως μενού */
+.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
+.rngrow .rngsel{flex:1;min-height:44px;max-width:240px}
