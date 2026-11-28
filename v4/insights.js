@@ -40,7 +40,9 @@ var VARS=[['press',6,'hPa'],['wind',8,'kn'],['wave',0.8,'m'],['sst',3,'°C'],['t
 function dayTable(){ var D={}; bites().forEach(function(b){ if(!b.date||b.miss) return; var o=D[b.date]||(D[b.date]={date:b.date,n:0,kg:0,v:{}}); o.n++; o.kg+=b.rel?0:(+b.kg||0);
     VARS.forEach(function(x){ var k=x[0]; if(b[k]!=null&&!isNaN(+b[k])) (o.v[k]=o.v[k]||[]).push(+b[k]); }); });
   return Object.keys(D).map(function(k){ var o=D[k], m={}; Object.keys(o.v).forEach(function(q){ m[q]=o.v[q].reduce(function(a,b){ return a+b; },0)/o.v[q].length; }); o.m=m; o.nv=Object.keys(m).length; o.score=o.n+o.kg*0.5; return o; }).filter(function(o){ return o.nv>=2; }); }
-function simScore(now,m){ var s=0,n=0,diff=[]; VARS.forEach(function(x){ var k=x[0]; if(now[k]==null||m[k]==null) return; var d=Math.min(1,Math.abs(now[k]-m[k])/x[1]); s+=1-d; n++; diff.push({k:k,d:d,a:now[k],b:m[k],u:x[2]}); }); return n>=2?{p:s/n,diff:diff}:null; }
+/* στάδιο 4: ίδιος κανόνας με πριν (ίσα βάρη, κλίμακα ανά μεταβλητή, τουλάχιστον 2 μεταβλητές), υπολογισμός στο κοινό similar.js */
+function simScore(now,m){ var S=window.AlkyonSim, diff=[], parts=[]; VARS.forEach(function(x){ var k=x[0]; if(now[k]==null||m[k]==null) return; var v=S.lin(now[k],m[k],x[1]); parts.push([1,v]); diff.push({k:k,d:1-v,a:now[k],b:m[k],u:x[2]}); });
+  var r=S.combine(parts,{minN:2}); return r?{p:r.p,diff:diff}:null; }
 /* now = {press,wind,wave,sst,temp} της ώρας που βλέπεις */
 B.bestDaysCard=function(now){
   var days=dayTable(); if(!now||days.length<5) return null;

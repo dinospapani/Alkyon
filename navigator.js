@@ -62,6 +62,10 @@ function relevant(f){
 }
 var FISHTXT=/\b(fish\w*|angl\w*|rod|hook\w*|line|nets?|trawl\w*|troll\w*|spear\w*|anchor\w*|vessels?|boats?|div(e|es|ing))\b|ψάρ|αλιε|δίχτ|άγκυρ|σκάφ|κατάδυ/i;
 /* 0 = χωρίς γνωστό περιορισμό για καλάμι, 1 = περιορισμοί, 2 = απαγορεύεται (ψάρεμα αναψυχής ή καλάμι) */
+/* στάδιο 4: έκταση από το πλαίσιο (b = [lat0, lon0, lat1, lon1]) σε km² (υπερεκτίμηση, αρκεί για όριο) */
+function bboxKm2(f){ var b=f&&f.b; if(!b) return 0; return Math.abs(b[2]-b[0])*111*Math.abs(b[3]-b[1])*111*Math.cos((b[0]+b[2])/2*Math.PI/180); }
+/* μόνο περίγραμμα: μεγάλη περιοχή όπου το καλάμι δεν απαγορεύεται/περιορίζεται ρητά και η προστασία δεν είναι αυστηρή */
+function faint(f){ return bboxKm2(f)>500&&!(f.l>=4||f.rf===1||f.hl===1||f.hl===2); }
 function sev(f){
   if(f.rf===1||f.hl===1) return 2;
   if(f.rf===2||f.hl===2||f.tr===1||f.tr===2) return 1;
@@ -137,6 +141,7 @@ function details(f){
     if(/^https?:\/\//i.test(f.rs||'')){ var a=el('a',null,T('Κανονισμός','Regulation')); a.href=f.rs; a.target='_blank'; a.rel='noopener'; r.appendChild(a); }
     d.appendChild(r);
   }
+  if(faint(f)) d.appendChild(el('div','meta',T('Μεγάλη περιοχή χωρίς ρητό κανόνα για το καλάμι: στον χάρτη φαίνεται μόνο με διακεκομμένο περίγραμμα.','Large area with no explicit rule for rod fishing: shown on the map with a dashed outline only.')));
   d.appendChild(el('div','note',T('Ενδεικτικά, όχι νομική πληροφορία. Ισχύει ο επίσημος κανονισμός και ο νόμος. Τα όρια είναι απλοποιημένα και οι κανόνες μπορεί να έχουν εποχές ή εξαιρέσεις.','Indicative only, not legal information. The official regulation applies. Boundaries are simplified and rules may have seasons or exceptions.')));
   var row2=el('div','row'); row2.style.marginTop='6px';
   var a2=el('a','btn sm ghost',T('Αναφορά λάθους','Report an error')); a2.href=mailLink(f); row2.appendChild(a2); d.appendChild(row2);
@@ -148,7 +153,9 @@ function details(f){
 function draw(list){
   list.slice().sort(function(a,c){ return (a.l||0)-(c.l||0); }).forEach(function(f){
     /* 1.12.8: όπως στο Navigator: περίγραμμα και γέμισμα με το χρώμα του επιπέδου προστασίας (LFP). Τι ισχύει για καλάμι φαίνεται με πάτημα. */
-    var fc=LFPCOL[f.l]||LFPCOL[1], hi=f.l>=4, p=L.polygon(f.g,{renderer:rend,color:fc.o,weight:hi?2.2:1.4,opacity:.95,fillColor:fc.f,fillOpacity:hi?.42:.26,interactive:false});
+    /* στάδιο 4 (28/11/2026, αίτημα #7): μεγάλες περιοχές (> 500 km²) χωρίς σαφή κανόνα για το καλάμι (π.χ. «Ωκεανίς» δυτικά/νότια της Κύπρου)
+       σχεδιάζονται μόνο με διακεκομμένο περίγραμμα, χωρίς γέμισμα, ώστε να μη «βάφουν» όλη τη θάλασσα. Οι κανόνες τους φαίνονται με πάτημα, όπως πριν. */
+    var fc=LFPCOL[f.l]||LFPCOL[1], hi=f.l>=4, lt=faint(f), p=L.polygon(f.g,{renderer:rend,color:fc.o,weight:lt?1.2:hi?2.2:1.4,opacity:lt?.8:.95,dashArray:lt?'6 5':null,fillColor:fc.f,fillOpacity:lt?0:hi?.42:.26,interactive:false});
     p.addTo(group);
   });
 }
@@ -262,5 +269,5 @@ function onPos(lat,lon){
   }).catch(function(){});
 }
 window.addEventListener('alkyon-pos',function(e){ var d=e&&e.detail; if(d) onPos(d.lat,d.lon); });
-window.AlkyonNav={hits:hits,load:load,tap:tapSheet,waters:watersAt,loadWaters:loadWaters,on:function(){ return on; },data:function(){ return DATA; }};
+window.AlkyonNav={faint:faint,hits:hits,load:load,tap:tapSheet,waters:watersAt,loadWaters:loadWaters,on:function(){ return on; },data:function(){ return DATA; }};
 })();

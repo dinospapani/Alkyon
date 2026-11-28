@@ -698,7 +698,11 @@ function pointMenu(ll){
   if(tapMk) map.removeLayer(tapMk); tapMk=L.marker([lat,lon],{icon:icon('tapdot','<i></i>'),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map);
   var me=fixNow||B.lastPos(), info=h('small',{class:'pmsub'}), dep=h('small',{class:'pmsub'});
   if(me){ var d=hav(me,{lat:lat,lon:lon}), bb=brg(me,{lat:lat,lon:lon}); info.textContent=T('Από εσένα: ','From you: ')+dtFmt(d)+' · '+Math.round(bb)+'° '+COMP[Math.round(bb/45)%8]; }
-  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m (EMODnet)':T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)'); }); }
+  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m (EMODnet)':T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)');
+      /* στάδιο 4 (28/11/2026): ερμηνεία μόνο όπου υπάρχει κανόνας της εφαρμογής: η «Ζώνη βάθους» του είδους/τρόπου σου και τα «Ρηχά» (< 10 m) */
+      if(v!=null&&v>0){ var nt=[]; try{ var R=B.seafloor&&B.seafloor.range&&B.seafloor.range(); if(R&&R.a!=null&&R.b!=null) nt.push(v>=R.a&&v<=R.b?T('μέσα στη ζώνη βάθους ','inside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':''):T('έξω από τη ζώνη βάθους ','outside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':'')); }catch(e){}
+        if(v<10&&(B.prof?B.prof():'boat')==='boat') nt.push(T('ρηχά: προσοχή στην πλοήγηση','shallow: navigate with care'));
+        if(nt.length) dep.append(h('span',{class:'pmnote',text:' · '+nt.join(' · ')})); } }); }
   var sh, at={lat:lat,lon:lon};
   function a(ic,lab,fn,cls){ return h('button',{type:'button',class:'ltile'+(cls?' '+cls:''),onclick:function(){ sh.close(true); fn(); }},h('span',{class:'lic',html:ic}),h('b',{text:lab})); }
   var FI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/></svg>', MI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/><path d="M5 22L27 2"/></svg>';
@@ -862,8 +866,19 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
   var body=h('div',{class:'lyr'}), ready=!!window.AlkyonWindMap, tiles=[];
   /* πλακίδιο: icon, τίτλος, υπότιτλος, get() → ενεργό, set(v) */
   function tile(ic,lab,sub,get,set,dis){ var b=h('button',{type:'button',class:'ltile','data-fk':'l:'+ic,disabled:!!dis,onclick:function(){ set(!get()); setTimeout(paint,60); setTimeout(paint,600); }},h('span',{class:'lic',html:LIC[ic]}),h('b',{text:lab}),sub?h('small',{text:sub}):null);
-    var t={b:b,get:get}; tiles.push(t); return b; }
-  function paint(){ tiles.forEach(function(t){ var on=false; try{ on=!!t.get(); }catch(e){} t.b.setAttribute('aria-pressed',String(on)); }); if(B.qpaint) B.qpaint(); }
+    var t={b:b,get:get,set:set,k:ic,dis:!!dis}; tiles.push(t); return b; }
+  function paint(){ tiles.forEach(function(t){ var on=false; try{ on=!!t.get(); }catch(e){} t.b.setAttribute('aria-pressed',String(on)); }); prePaint(); if(B.qpaint) B.qpaint(); }
+  /* στάδιο 4 (28/11/2026): έτοιμοι συνδυασμοί στρωμάτων ανά τρόπο ψαρέματος. Ανοίγουν ό,τι χρειάζεται και κλείνουν τα υπόλοιπα στρώματα καιρού/θάλασσας·
+     δεν αγγίζουν τον χάρτη βάσης, τα βάθη, τα «Δικά μου» και την «Απαγόρευση». */
+  var PREM=['best','wind','wave','cur','sst','chl','depth','relief','band','shoal','rain','rainfc','cloudfc','cloudsat','srep','st','nav'];
+  var PRE=[['troll',T('Συρτή','Trolling'),['sst','chl','cur']],['bottom',T('Βυθός, καθετή','Bottom, jigging'),['depth','relief','cur']],['shore',T('Ακτή','Shore'),['wave','wind','shoal']],
+    ['safe',T('Ασφάλεια','Safety'),['wind','wave','rainfc','nav']],['clean',T('Καθαρός','Clean'),[]]];
+  var pre=h('div',{class:'lpre',role:'group','aria-label':T('Έτοιμοι συνδυασμοί','Presets')});
+  function preOn(keys){ return tiles.filter(function(t){ return PREM.indexOf(t.k)>=0&&!t.dis; }).every(function(t){ var on=false; try{ on=!!t.get(); }catch(e){} return on===(keys.indexOf(t.k)>=0); }); }
+  function prePaint(){ if(!pre) return; [].forEach.call(pre.children,function(b){ b.setAttribute('aria-pressed',String(preOn(b._keys))); }); }
+  function preSet(keys){ tiles.forEach(function(t){ if(PREM.indexOf(t.k)<0||t.dis) return; var want=keys.indexOf(t.k)>=0, on=false; try{ on=!!t.get(); }catch(e){} if(on!==want){ try{ t.set(want); }catch(e){} } });
+    setTimeout(paint,80); setTimeout(paint,700); }
+  PRE.forEach(function(x){ var b=h('button',{type:'button',class:'chip lprb','data-pre':x[0],text:x[1],onclick:function(){ preSet(x[2]); }}); b._keys=x[2]; pre.append(b); });
   function grid(title,items){ body.append(h('h3',{class:'lyh',text:title}),h('div',{class:'lgrid'},items.filter(Boolean))); }
   /* χάρτης βάσης: δύο μεγάλα πλακίδια με προεπισκόπηση */
   var bases=h('div',{class:'lbase'});
@@ -872,6 +887,7 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     [].forEach.call(bases.children,function(bt){ var k=bt.classList.contains('sat')?'sat':'osm', u=TILES[k].replace('{z}',zz).replace('{x}',tx).replace('{y}',ty).replace('{s}','a'), pv=bt.querySelector('.lprev'), im=new Image();
       im.onload=function(){ pv.style.backgroundImage='url("'+u+'")'; pv.classList.add('real'); }; im.src=u; }); }catch(e){}
   body.append(h('h3',{class:'lyh',text:T('Χάρτης','Map type')}),bases);
+  body.append(h('h3',{class:'lyh',text:T('Έτοιμοι συνδυασμοί','Presets')}),pre);
   /* 1.7.4: αέρας πάνω στη στεριά */
   if(B.landWx){ var lwb=h('div',{class:'ldepth'}); lwb.append(B.seg([['faint',T('Αχνός','Faint')],['mid',T('Κανονικός','Normal')],['full',T('Πλήρης','Full')]],B.landWx(),function(v){ B.landWx(v); },T('Άνεμος πάνω από τη στεριά','Wind over land')),h('small',{class:'wn',text:T('Πόσο φαίνεται το χρώμα του ανέμου πάνω από τη στεριά. «Πλήρης» = όπως το Windy.','How much wind colour shows over land. “Full” = like Windy.')}));
     body.append(h('h3',{class:'lyh',text:T('Άνεμος πάνω από τη στεριά','Wind over land')}),lwb); }

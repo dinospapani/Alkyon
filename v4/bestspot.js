@@ -44,6 +44,20 @@ var TECHN=[['all',T('Όλες','All')],['bottom',T('Βυθού','Bottom')],['jig
 var WIN=[['day',T('Όλη μέρα','All day'),6,18],['dawn',T('Πρωί','Morning'),5,10],['mid',T('Μεσημέρι','Midday'),10,15],['eve',T('Απόγευμα','Afternoon'),15,20],['night',T('Βράδυ','Evening'),17,22]];
 function tech(){ var v=ls.get('alkyon-v4-bstech','all'); return TECH[v]?v:'all'; }
 function win(){ var w=ls.get('alkyon-v4-bswin',null); if(w&&w.h0!=null&&w.h1!=null) return w; return {k:'day',h0:6,h1:18}; }
+/* στάδιο 4 (28/11/2026): περιορισμοί αλιείας (ProtectedSeas, AlkyonNav) στο σημείο, για τον τρόπο που ψαρεύεις.
+   'ban': απαγορεύεται (το σημείο δεν προτείνεται) · 'rst': περιορισμένο (προτείνεται με προειδοποίηση) · null: τίποτα / δεν ελέγχθηκε */
+function rule(f){ var sp=(B.prof?B.prof():'boat')==='spear'; return sp?f.sp:(f.hl===1||f.rf===1)?1:(f.hl===2||f.rf===2)?2:null; }
+function navName(f){ var n=f.n||'', m=/^(.*?)\s*\(([^)]+)\)\s*$/.exec(n); return m&&/[Ͱ-Ͽ]/.test(m[1])?(EN?m[2]:m[1]):n; }
+function restr(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var hs=[]; try{ hs=N.hits(la,lo); }catch(e){ return null; }
+  var ban=null, rst=null; hs.forEach(function(f){ var r=rule(f); if(r===1&&!ban) ban=f; else if(r===2&&!rst) rst=f; });
+  return ban?{k:'ban',n:navName(ban)}:rst?{k:'rst',n:navName(rst)}:{k:null}; }
+/* στάδιο 4: βεβαιότητα του βαθμού τόπου = πόσα από τα βασικά δεδομένα υπάρχουν στο σημείο (βυθός, κύμα, θερμοκρασία νερού, χλωροφύλλη).
+   Ένα 82 με λίγα δεδομένα δεν φαίνεται ίδιο με ένα 82 με πολλά. */
+function confOf(a){ var p=a.p, d=a.d, n=(a.bed&&a.bed.depth>0?1:0)+(d&&d.v!=null?1:0)+(p.sst!=null?1:0)+(p.chl>0?1:0); return n>=4?'high':n===3?'medium':'low'; }
+var CONFN={high:T('υψηλή','high'),medium:T('μέτρια','medium'),low:T('χαμηλή (λίγα δεδομένα)','low (little data)')};
+function pick(pts,minKm){ var top=[], banned=0; pts.forEach(function(a){ if(top.length>=5||top.some(function(t){ return km(t.p.la,t.p.lo,a.p.la,a.p.lo)<minKm; })) return;
+    var r=restr(a.p.la,a.p.lo); if(r&&r.k==='ban'){ banned++; return; } a.rs=r; a.conf=confOf(a); top.push(a); });
+  return {top:top,banned:banned,navOk:!!(window.AlkyonNav&&window.AlkyonNav.data&&window.AlkyonNav.data())}; }
 function maxDepth(){ var pr=B.prof?B.prof():'boat'; return pr==='spear'?30:pr==='shore'?50:300; }
 /* πιθανά ψάρια: βάθος, βυθός (δομή = κλίση / ύφαλος, επίπεδος = άμμος), θερμοκρασία νερού, εποχή, ανοιχτή θάλασσα (μέτωπα).
    Ενδεικτικά όρια για Κύπρο / ανατολική Μεσόγειο. Τα δικά σου ψάρια στο σημείο μετράνε περισσότερο από όλα. */
@@ -111,8 +125,8 @@ function shoreScore(data,sb,di,center){
     a.score=Math.round(clamp(s,0,100)); a.dk=dk; a.why=why.sort(function(x,y){ return y[0]-x[0]; }).slice(0,3).map(function(x){ return x[1]; }); });
   pts.sort(function(x,y){ return y.score-x.score; });
   pts.slice(0,25).forEach(function(a){ a.fish=fishFor(a,a.d.date); });
-  var top=[]; pts.forEach(function(a){ if(top.length<5&&!top.some(function(t){ return km(t.p.la,t.p.lo,a.p.la,a.p.lo)<1.5; })) top.push(a); });
-  return {top:top,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:false,shore:true,gps:hm.gps,hasBed:true,hasChl:data.pts.some(function(p){ return p.chl>0; })};
+  var pk=pick(pts,1.5);
+  return {top:pk.top,banned:pk.banned,navOk:pk.navOk,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:false,shore:true,gps:hm.gps,hasBed:true,hasChl:data.pts.some(function(p){ return p.chl>0; })};
 }
 function score(data,sb,di,center){
   if((B.prof?B.prof():'boat')==='shore') return shoreScore(data,sb,di,center);
@@ -147,8 +161,8 @@ function score(data,sb,di,center){
     a.score=Math.round(clamp(s/1.05,0,100)); a.dk=dk; a.why=why.sort(function(x,y){ return y[0]-x[0]; }).slice(0,3).map(function(x){ return x[1]; }); });
   pts.sort(function(x,y){ return y.score-x.score; });
   pts.slice(0,25).forEach(function(a){ a.fish=fishFor(a,a.d.date); if(tk==='squid') a.fish=[{n:T('Καλαμάρι','Squid')}].concat((a.fish||[]).filter(function(f){ return !/καλαμ|squid/i.test(f.n); }).slice(0,2)); });
-  var top=[]; pts.forEach(function(a){ if(top.length<5&&!top.some(function(t){ return km(t.p.la,t.p.lo,a.p.la,a.p.lo)<Math.max(3,sp*0.9); })) top.push(a); });
-  return {top:top,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:boat,gps:hm.gps,hasBed:!!sb,hasChl:data.pts.some(function(p){ return p.chl>0; })};
+  var pk=pick(pts,Math.max(3,sp*0.9));
+  return {top:pk.top,banned:pk.banned,navOk:pk.navOk,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:boat,gps:hm.gps,hasBed:!!sb,hasChl:data.pts.some(function(p){ return p.chl>0; })};
 }
 
 function techMatch(b,tk){ var t=(b.tech||'')+' '+(b.species||''); return {bottom:/βυθ|bottom/i,jig:/καθετ|jig/i,spin:/spin|πεταχτ/i,trollb:/συρτή βυθ|bottom troll|deep/i,trolls:/συρτή αφρ|surface|τρόλ|troll/i,squid:/καλαμ|squid|eging/i}[tk].test(t); }
@@ -172,11 +186,13 @@ function refineWin(res){ var w=win(), tk=tech(), cand=res.top.slice(0,5); if(!ca
     keep.sort(function(x,y){ return y.score-x.score; }); res.top=keep.slice(0,3); res.win=w; return res; }); }
 function clear(){ var m=M(); if(grp&&m) m.removeLayer(grp); grp=null; }
 function draw(res){ var m=M(); if(!m) return; clear(); grp=L.layerGroup().addTo(m);
-  res.top.forEach(function(a,i){ L.marker([a.p.la,a.p.lo],{icon:L.divIcon({className:'mk best',iconSize:null,html:'<i>'+(i+1)+'</i><b>'+a.score+'</b>'})}).on('click',function(){ detail(a,i); }).addTo(grp); }); }
+  res.top.forEach(function(a,i){ L.marker([a.p.la,a.p.lo],{icon:L.divIcon({className:'mk best c-'+(a.conf||'medium')+(a.rs&&a.rs.k==='rst'?' rst':''),iconSize:null,html:'<i>'+(i+1)+'</i><b>'+(a.conf==='low'?'~':'')+a.score+'</b>'})}).on('click',function(){ detail(a,i); }).addTo(grp); }); }
 function dayName(ds){ try{ return new Date(ds+'T12:00:00').toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'long',day:'numeric',month:'short'}); }catch(e){ return ds; } }
 function detail(a,i){ var p=a.p, d=a.d, body=h('div',null,
-    h('p',{class:'sub',text:T('Βαθμός ','Score ')+a.score+' · '+B.num(a.dk,1)+(last&&lastRes&&lastRes.gps?T(' km από σένα',' km from you'):T(' km από το κέντρο',' km from the centre'))}),
+    h('p',{class:'sub',text:T('Βαθμός τόπου ','Place score ')+a.score+' · '+T('βεβαιότητα ','confidence ')+(CONFN[a.conf]||CONFN.medium)+' · '+B.num(a.dk,1)+(last&&lastRes&&lastRes.gps?T(' km από σένα',' km from you'):T(' km από το κέντρο',' km from the centre'))}),
     h('ul',{class:'bsw'},a.why.map(function(w){ return h('li',{text:w}); })),
+    a.rs&&a.rs.k==='rst'?h('p',{class:'bsrst',text:'⚠ '+T('Περιορισμοί αλιείας εδώ: ','Fishing restrictions here: ')+a.rs.n+T('. Δες τους κανόνες στον χάρτη (Περιορισμοί).','. Check the rules on the map (Restrictions).')}):null,
+    h('p',{class:'sub',text:T('Ο βαθμός τόπου λέει πόσο κατάλληλο είναι το σημείο (βυθός, τροφή, θάλασσα)· διαφέρει από τον βαθμό ψαρέματος ώρα-ώρα της Πρόγνωσης.','The place score says how suitable the spot is (seabed, food, sea); it is different from the hour-by-hour fishing score in the Forecast.')}),
     a.fish&&a.fish.length?h('p',{class:'bsf'},h('b',{text:'🐟 '+T('Πιθανά ψάρια: ','Likely fish: ')}),a.fish.map(function(f){ return f.n+(f.own?T(' (έπιασες εδώ ',' (you caught ')+f.own+')':''); }).join(', ')):null,
     a.bed&&a.bed.depth?h('p',{class:'sub',text:T('Βάθος ~','Depth ~')+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(Math.round(a.bed.depth)):Math.round(a.bed.depth)+' m')}):null,
     h('p',{class:'sub',text:[T('Άνεμος έως ','Wind up to ')+Math.round(d.w)+' kn',d.v!=null?T('κύμα έως ','waves up to ')+B.num(d.v,1)+' m':'',p.sst!=null?B.num(p.sst,1)+' °C':'',p.chl>0?T('χλωροφύλλη ','chlorophyll ')+B.num(p.chl,2)+' mg/m³':''].filter(Boolean).join(' · ')}),
@@ -202,8 +218,8 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
   body.append(list);
   if(res.win) body.insertBefore(h('p',{class:'sub',text:T('Οι 3 καλύτερες για ','The best 3 for ')+B.pad(res.win.h0)+':00–'+B.pad(res.win.h1)+':00, '+T('με τον καιρό ώρα-ώρα.','with hour-by-hour weather.')}),list);
   res.top.forEach(function(a,i){ list.append(h('button',{type:'button',class:'opr',onclick:function(){ sh.close(); var m=M(); if(m) m.setView([a.p.la,a.p.lo],Math.max(m.getZoom(),12)); detail(a,i); }},
-    h('span',{class:'ops '+(a.score>=70?'hi':a.score>=50?'mid':'lo'),text:String(a.score)}),h('span',{class:'opt'},h('b',{text:'#'+(i+1)+' · '+B.num(a.dk,1)+' km'}),h('small',{text:(a.why.join(' · ')||T('Καλές συνθήκες','Good conditions'))+(a.fish&&a.fish.length?' · 🐟 '+a.fish.map(function(f){ return f.n; }).join(', '):'')+(a.bed&&a.bed.depth?' · '+Math.round(a.bed.depth)+' m':'')})),B.icon?B.icon('chev'):null)); });
-  var notes=[]; if(!res.hasChl) notes.push(T('χωρίς χλωροφύλλη (δεν υπάρχει δορυφορική εικόνα εδώ)','no chlorophyll (no satellite image here)')); if(!res.hasBed) notes.push(T('χωρίς βυθό (χρειάζεται σύνδεση)','no seabed (needs a connection)'));
+    h('span',{class:'ops '+(a.score>=70?'hi':a.score>=50?'mid':'lo')+(a.conf==='low'?' lowc':''),text:(a.conf==='low'?'~':'')+a.score,title:T('Βαθμός τόπου','Place score')}),h('span',{class:'opt'},h('b',{text:'#'+(i+1)+' · '+B.num(a.dk,1)+' km'+(a.conf==='low'?T(' · λίγα δεδομένα',' · little data'):'')+(a.rs&&a.rs.k==='rst'?' · ⚠ '+T('περιορισμοί','restrictions'):'')}),h('small',{text:(a.why.join(' · ')||T('Καλές συνθήκες','Good conditions'))+(a.fish&&a.fish.length?' · 🐟 '+a.fish.map(function(f){ return f.n; }).join(', '):'')+(a.bed&&a.bed.depth?' · '+Math.round(a.bed.depth)+' m':'')})),B.icon?B.icon('chev'):null)); });
+  var notes=[]; if(res.banned) notes.push(res.banned+T(' σημεία παραλείφθηκαν: απαγορεύεται εκεί το ψάρεμα που κάνεις',' spots skipped: your kind of fishing is prohibited there')); if(res.navOk===false) notes.push(T('οι περιορισμοί αλιείας δεν ελέγχθηκαν (άνοιξε μία φορά τους Περιορισμούς στον χάρτη)','fishing restrictions were not checked (open Restrictions on the map once)')); if(!res.hasChl) notes.push(T('χωρίς χλωροφύλλη (δεν υπάρχει δορυφορική εικόνα εδώ)','no chlorophyll (no satellite image here)')); if(!res.hasBed) notes.push(T('χωρίς βυθό (χρειάζεται σύνδεση)','no seabed (needs a connection)'));
   body.append(h('p',{class:'sub',text:T('Έλεγξα ','Checked ')+res.n+(res.shore?T(' σημεία ακτής σε ακτίνα ',' shore points within '):T(' σημεία θάλασσας σε ακτίνα ',' sea points within '))+data.r+' km'+(res.unsafe?T(' · ',' · ')+res.unsafe+T(' πάνω από τα όρια ασφαλείας σου',' over your safety limits'):'')+(res.far?' · '+res.far+T(' πιο μακριά από ',' further than ')+res.rg+' km':'')+(notes.length?' · '+notes.join(' · '):'')+'.'}),
     h('p',{class:'sub',text:T('Από: καιρό και κύμα (Open-Meteo), χλωροφύλλη (Copernicus, δορυφόρος ','From: weather and waves (Open-Meteo), chlorophyll (Copernicus satellite ')+(data.chlDay||'')+T('), θερμοκρασία και ρεύματα, βυθό (EMODnet), τα ψάρια σου.','), temperature and currents, seabed (EMODnet), your catches.')}),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Ψάξε εδώ ξανά','Search here again'),onclick:function(){ sh.close(); run(true); }}),h('button',{class:'btn',type:'button',text:T('Κλείσιμο προτάσεων','Hide suggestions'),onclick:function(){ sh.close(); set(false); }})));
@@ -225,7 +241,7 @@ function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   busy=true; lastC={lat:c.lat,lon:c.lng,r:r,z:z}; if(quiet) paintPill(lastRes); else B.toast(T('Ψάχνω τα καλύτερα σημεία σε ακτίνα ','Searching the best spots within ')+r+' km…',4000);
   var dLa=r/111*1.15, dLo=dLa/Math.cos(c.lat*Math.PI/180), bb={w:c.lng-dLo,e:c.lng+dLo,s:c.lat-dLa,n:c.lat+dLa};
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
-  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb)]).then(function(rr){ busy=false; var data=rr[0];
+  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
     last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; show(quiet); });
 }

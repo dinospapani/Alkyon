@@ -1899,6 +1899,60 @@ with sync_playwright() as p:
     check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
     check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
+    print('# stage4: χάρτης (μεγάλες περιοχές μόνο με περίγραμμα) και Καλύτερα σημεία (βαθμός τόπου, βεβαιότητα, περιορισμοί)')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bn=document.getElementById('bNav'); if(bn&&bn.getAttribute('aria-pressed')!=='true') bn.click(); await AlkyonNav.load(34.9,33.0);
+      const D=AlkyonNav.data(); const f=n=>D.find(x=>(x.n||'').indexOf(n)>=0);
+      const oc=f('Ωκεανίς'), ak=f('Χερσόνησος Ακάμα (Chersonisos'), la=f('Θαλάσσια Προστατευόμενη Περιοχή Λάρνακας'), lt=f('Λάρα - Τοξεύτρα (Lara Toxeftra)');
+      let ban=null; for(let y=la.b[0];y<=la.b[2]&&!ban;y+=0.002) for(let x=la.b[1];x<=la.b[3];x+=0.002){ if(AlkyonNav.hits(y,x).some(q=>q===la)){ ban=[y,x]; break; } }
+      let ocp=null; for(let y=34.5;y<=35.2&&!ocp;y+=0.05) for(let x=31.8;x<=32.6;x+=0.05){ const hs=AlkyonNav.hits(y,x); if(hs.length===1&&hs[0]===oc){ ocp=[y,x]; break; } }
+      let det=''; if(ocp){ const box=AlkyonNavInfo(ocp[0],ocp[1]); const ln=box&&[...box.querySelectorAll('.navln')].find(e=>/Ωκεανίς|Oceanid/.test(e.textContent)); const bt=ln&&ln.querySelector('button'); if(bt){ bt.click(); det=box.textContent; } }
+      const mk=(a,o,full)=>({la:a,lo:o,sst:full?22:null,chl:full?0.12:0,d:[{w:6,v:full?0.3:null,g:9,date:'2026-11-28'}]});
+      AK.ls.set('alkyon-v4-boatrange',50);
+      const res=AK.bestSpots._score({sp:4,r:10,pts:[mk(ban[0],ban[1],true),mk(34.90,33.75,true),mk(34.80,33.70,false)]},null,0,{lat:34.92,lon:33.75});
+      return {faint:[AlkyonNav.faint(oc),AlkyonNav.faint(ak),AlkyonNav.faint(la),AlkyonNav.faint(lt)], big:D.filter(AlkyonNav.faint).length, ocp:!!ocp, note:/διακεκομμένο περίγραμμα/.test(det),
+        res:{n:res.n,banned:res.banned,navOk:res.navOk,top:res.top.map(a=>[a.conf,a.rs&&a.rs.k])}, inBan:res.top.some(a=>Math.abs(a.p.la-ban[0])<1e-6)}; }""")
+    check('Χάρτης: η «Ωκεανίς» (δυτικά/νότια Κύπρου) και οι άλλες μεγάλες περιοχές χωρίς ρητό κανόνα για καλάμι: μόνο διακεκομμένο περίγραμμα· Ακάμας, Λάρνακα, Λάρα όπως πριν (stage4, #7)', r['faint']==[True,False,False,False] and r['big']>=50, r)
+    check('Χάρτης: με πάτημα στην «Ωκεανίδα» οι κανόνες της φαίνονται όπως πριν, με εξήγηση για το περίγραμμα (stage4)', r['ocp'] and r['note'], r)
+    check('Καλύτερα σημεία: σημείο μέσα σε περιοχή όπου απαγορεύεται το ψάρεμα δεν προτείνεται και μετριέται (stage4)', r['res']['banned']==1 and not r['inBan'] and r['res']['navOk'], r)
+    check('Καλύτερα σημεία: βεβαιότητα από τα δεδομένα του σημείου (με κύμα, νερό, χλωροφύλλη χωρίς βυθό: μέτρια· χωρίς αυτά: χαμηλή) (stage4)', sorted(x[0] for x in r['res']['top'])==['low','medium'], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.closeSheet&&AK.closeSheet(); await W(400); document.querySelector('button[aria-label="Στρώματα"]').click(); await W(1200);
+      const sh=[...document.querySelectorAll('.sheet.on')].pop(); const P=k=>sh.querySelector('.lprb[data-pre="'+k+'"]'); const on=k=>{ const t=sh.querySelector('.ltile[data-fk="l:'+k+'"]'); return t?t.getAttribute('aria-pressed'):'none'; };
+      const keys=['sst','chl','cur','depth','relief','wave','wind','shoal','rainfc','nav','best']; const st=()=>keys.map(k=>k+'='+on(k)).join(' ');
+      P('troll').click(); await W(1500); const a=st(), ap=P('troll').getAttribute('aria-pressed');
+      P('clean').click(); await W(1500); const b=st(), bp=P('clean').getAttribute('aria-pressed');
+      return {names:[...sh.querySelectorAll('.lprb')].map(x=>x.textContent), a, ap, b, bp}; }""")
+    check('Χάρτης: «Έτοιμοι συνδυασμοί» (Συρτή, Βυθός, Ακτή, Ασφάλεια, Καθαρός)· «Συρτή» ανοίγει νερό, τροφή, ρεύματα και τίποτα άλλο· «Καθαρός» τα κλείνει (stage4)',
+      r['names']==['Συρτή','Βυθός, καθετή','Ακτή','Ασφάλεια','Καθαρός'] and all(x in r['a'] for x in ['sst=true','chl=true','cur=true','depth=false','wave=false','best=false']) and r['ap']=='true' and 'true' not in r['b'].replace('none','') and r['bp']=='true', r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out=[]; const m=AlkyonCore.map();
+      for(const dv of [35,6,200]){ AK.closeSheet&&AK.closeSheet(); await W(300); AK.depthAt=()=>Promise.resolve(dv); AK.lastDepthSrc=null; m.fire('contextmenu',{latlng:L.latLng(34.6,33.0)}); await W(700);
+        const sh=[...document.querySelectorAll('.sheet.on')].pop(); const n=sh&&sh.querySelector('.pmnote'); out.push(n?n.textContent:''); }
+      AK.closeSheet&&AK.closeSheet(); const R=AK.seafloor&&AK.seafloor.range(); return {out, R}; }""")
+    check('Σημείο χάρτη: το βάθος ερμηνεύεται μόνο με κανόνα της εφαρμογής (ζώνη βάθους· «ρηχά» κάτω από 10 m σε σκάφος) (stage4)', r['R'] and 'μέσα στη ζώνη βάθους' in r['out'][0] and 'έξω από τη ζώνη' in r['out'][1] and 'ρηχά' in r['out'][1] and 'έξω από τη ζώνη' in r['out'][2] and 'ρηχά' not in r['out'][2], r)
+    check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
+    import datetime as _dt
+    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el'):
+        _sc=[52,50,49,50,53,55,62,78,66,58,56,57,55,52,58,66,79,64,56,54,56,55,53,52]
+        _h=[{'hr':x,'t':'2026-11-28T%02d:00'%x,'score':_sc[x],'bite':_sc[x],'safe':safe,'wave':0.3,'wind':9,'gust':13,'dir':315,'ptrend':'fast' if x>12 else 'rise','pres':1012,'cloud':'part','sst':21.5,'temp':19,'rain':10} for x in range(24)]
+        _d={'date':'2026-11-28','best':79,'safe':safe,'win':{'s':16,'e':16},'rise':394,'set':998,'avgWind':9,'avgWave':0.3,'hours':_h,'f':0.45}
+        if unc: _d['unc']={'bad':True,'spread':6}
+        if not safe: _d['why']='wind'
+        _t=_dt.datetime.fromisoformat('2026-11-28T'+hm+':00+02:00'); _f={'id':'p1','t':int((_t.timestamp()-2*3600)*1000),'fc':{'tz':120,'days':[_d]}}
+        _b=[{'id':'x%d'%i,'date':'2026-10-%02d'%(10+i),'time':'16:00','species':'Λαβράκι','cnt':2,'lat':34.6701,'lon':33.0402,'wdeg':320,'wind':10,'_u':1} for i in range(3)] if bites else []
+        _p=[{'id':'p1','name':'Λεμεσός','lat':34.67,'lon':33.04}]; _s=[{'id':'s1','name':'Πέτρα του Λιμανιού','lat':34.6703,'lon':33.0405,'_u':1}]
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Asia/Nicosia'); c.add_init_script(init(lang=lang))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.add_init_script("if(!sessionStorage.s3){sessionStorage.s3=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fc7',%s);localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots',%s);}"%(json.dumps(json.dumps(_f)),json.dumps(json.dumps(_p)),json.dumps(json.dumps(_b)),json.dumps(json.dumps(_s))))
+        pg=c.new_page(); pg.clock.install(time=_t.timestamp()); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
+        r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const p=document.querySelector('.sppage'), ch=p&&p.querySelector('.sptoday'); const small=ch?(ch.querySelector('small')||{}).textContent||'':''; const tap=!!(ch&&ch.classList.contains('tap')&&ch.getAttribute('role')==='button');"
+          " const fits=p.scrollHeight<=p.clientHeight+1, under=!!p.querySelector('.sptitle > .spans'); if(tap){ ch.click(); await W(600); } const sh=[...document.querySelectorAll('.sheet.on')].pop(), a=sh&&sh.querySelector('.spans'); let vis=false; if(sh){ const q=sh.getBoundingClientRect(), e=document.elementFromPoint(q.left+q.width/2,Math.min(innerHeight-5,q.top+40)); vis=!!(e&&sh.contains(e)); }"
+          " const f=a?[...a.querySelectorAll('*')].map(e=>parseFloat(getComputedStyle(e).fontSize)):[]; return {small, tap, fits, under, vis, txt:a?[...a.querySelectorAll('.spa')].map(e=>e.textContent).join(' | '):null, conf:a&&a.querySelector('.spa.conf')?a.querySelector('.spa.conf').className:'', why:!!(a&&a.querySelector('.spa.why')), spot:!!(a&&a.querySelector('.spa.spot')), minf:f.length?Math.min(...f):0, score:(document.querySelector('.sptoday .stsc')||{}).textContent }; }")
+        c.close(); return r
+    r=s3(); check('Αρχική: στη γραμμή του βαθμού «καλύτερη ώρα … · βεβαιότητα υψηλή» χωρίς νέες γραμμές (χωρά στην οθόνη)· πάτημα → «Γιατί» με ▲/▼ και το καλύτερο σημείο σου για αυτόν τον άνεμο (stage3)', r['tap'] and r['fits'] and not r['under'] and r['vis'] and 'καλύτερη ώρα 16:00–17:00 · βεβαιότητα υψηλή' in r['small'] and 'high' in r['conf'] and 'Υψηλή' in (r['txt'] or '') and r['why'] and ('▲' in r['txt'] or '▼' in r['txt']) and r['spot'] and 'Πέτρα του Λιμανιού' in r['txt'] and 'ΒΔ 9 kn' in r['txt'] and r['minf']>=12 and r['score']=='79', r)
+    r=s3(unc=True,lang='en'); check('Αρχική: όταν τα μοντέλα διαφωνούν η βεβαιότητα πέφτει σε «Medium» και το λέει (stage3)', 'confidence medium' in r['small'] and 'medium' in r['conf'] and 'Medium' in (r['txt'] or '') and 'models disagree' in r['txt'], r)
+    r=s3(hm='18:30',bites=False); check('Αρχική: χωρίς δικά σου ψάρια δεν δείχνει σημείο· όταν η καλύτερη ώρα πέρασε δεν δείχνει «Γιατί»· η βεβαιότητα μένει (stage3)', r['txt'] is not None and not r['spot'] and not r['why'] and 'high' in r['conf'], r)
+    r=s3(safe=False); check('Αρχική: μέρα εκτός ορίων: καμία «απάντηση» και ο βαθμός «!» δεν ανοίγει φύλλο (stage3)', r['txt'] is None and not r['tap'] and r['score']=='!' and 'εκτός ορίων' in r['small'], r)
     print('# stage2: φίλοι (μόνο τα πεδία της οθόνης, κοινή χρήση όχι αυτόματα αμοιβαία) και συγκατάθεση στιγμιοτύπων')
     FRJS="""window.__fr=[]; const J=(o,st)=>Promise.resolve({ok:(st||200)<300,status:st||200,json:()=>Promise.resolve(o),text:()=>Promise.resolve(JSON.stringify(o))});
       AK.cloud.session=function(){ return {name:'Εγώ',token:'t',uid:'me1'}; };

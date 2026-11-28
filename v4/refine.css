@@ -422,3 +422,15 @@ html.nightred .hero .hsun1 .mj{color:inherit}
 .splive2 .spfact{color:var(--ink-2)}
 .sppage .spk.splive2 .sprow .tx small.spfact.bad{color:var(--poor-ink,var(--poor));font-weight:600}
 .sppage:not(.splight) .splive2 .sprow{color:var(--ink)}
+
+/* στάδιο 3: «απάντηση πρώτα»: βεβαιότητα στη γραμμή του βαθμού, «Γιατί» και σημείο σε φύλλο με πάτημα στον βαθμό */
+.sptoday.tap{cursor:pointer}.sptoday .stgo{margin-left:auto;font-style:normal;font-size:20px;line-height:1;opacity:.6;padding-left:4px}
+.spans{padding:2px 0;display:flex;flex-direction:column;gap:6px}
+.spans .spa{margin:0;font:400 14px/1.4 var(--font);color:var(--ink)}
+.spans .spa i{font-style:normal;font-size:13px;color:var(--ink-2);margin-right:8px}
+.spans .spa b{font-weight:600}
+.spans .spa.conf.high b,.spans .spa .up{color:var(--good)}.spans .spa.conf.medium b{color:var(--fair,#c08a00)}.spans .spa.conf.low b,.spans .spa .dn{color:var(--poor)}
+
+/* στάδιο 3: το φύλλο «Γιατί αυτός ο βαθμός» ανοίγει από τη σελίδα έναρξης (z-index 500, και η app.css κρύβει ό,τι άλλο υπάρχει στο body), άρα μπαίνει πάνω της και φαίνεται */
+html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible}
+.scrim.onsp{z-index:510}.sheet.onsp{z-index:511}
