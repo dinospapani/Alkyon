@@ -32,9 +32,11 @@ function draw(){
   var page=h('div',{class:'page'+(quiet?' quiet':'')});
   page.append(h('div',{class:'top'},h('h1',{class:'lt',text:T('Ημερολόγιο','Logbook')}),h('div',{class:'topacts'},h('a',{class:'iconbtn',href:'#guide','aria-label':T('Οδηγός: είδη, μεγέθη, νόμοι','Guide: species, sizes, laws'),title:T('Οδηγός','Guide'),html:B.iconSvg('book')}),syncBtn()))); /* 1.14.35: ο Οδηγός εδώ, όπου γράφεις ψάρια */
   page.append(B.seg([['trips',T('Έξοδοι','Trips')],['spots',T('Σημεία','Spots')],['fish',T('Ψάρια','Catches')],['gear',T('Εργαλεία','Gear')],['stats',T('Στατιστικά','Stats')]],st.tab,function(v){ st.tab=v; ls.set('alkyon-v4-logtab',v); draw(); },T('Όψη ημερολογίου','Logbook view'))); page.lastChild.classList.add('lseg'); /* 1.9.15: χωράνε και οι 5 */
-  var chips=h('div',{class:'chips rng',role:'group','aria-label':T('Διάστημα','Period')});
-  RANGES.forEach(function(r){ chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(st.range===r[0]),text:r[1],onclick:function(){ st.range=r[0]; ls.set('alkyon-v4-logrange',r[0]); draw(); }})); });
-  chips.append(h('button',{type:'button',class:'chip','aria-pressed':String(st.range==='custom'),text:T('Από–Έως','From–To'),onclick:function(){ st.range='custom'; ls.set('alkyon-v4-logrange','custom'); draw(); }}));
+  /* στάδιο 8 (#46, 29/11/2026): το διάστημα ως μενού (μία γραμμή σε κάθε οθόνη), όχι 5 κουμπιά που έβγαιναν εκτός οθόνης */
+  var rsel=h('select',{class:'select rngsel','aria-label':T('Διάστημα','Period')});
+  RANGES.concat([['custom',T('Από–Έως','From–To')]]).forEach(function(r){ rsel.append(h('option',{value:r[0],text:r[1],selected:st.range===r[0]})); });
+  rsel.value=st.range; rsel.addEventListener('change',function(){ st.range=rsel.value; ls.set('alkyon-v4-logrange',st.range); draw(); });
+  var chips=h('div',{class:'rngrow'},h('span',{class:'rnglab',text:T('Διάστημα','Period')}),rsel);
   if(st.tab!=='spots') page.append(chips);
   if(st.range==='custom'){ var cr=ls.get('alkyon-v4-logcr',{})||{}, ia=h('input',{type:'date',value:cr.a||'','aria-label':T('Από','From')}), ib=h('input',{type:'date',value:cr.b||'','aria-label':T('Έως','To')});
     function upd(){ ls.set('alkyon-v4-logcr',{a:ia.value||null,b:ib.value||null}); draw(); } ia.addEventListener('change',upd); ib.addEventListener('change',upd);
@@ -87,6 +89,8 @@ function detail(b){
     /* 1.14.64: η νέφωση της ώρας που πιάστηκε το ψάρι (αποθηκεύεται ήδη με κάθε ψάρι) */
     [T('Νέφωση','Cloud'),b.cloud!=null&&isFinite(+b.cloud)?Math.round(+b.cloud)+'% · '+(+b.cloud<25?T('καθαρός ουρανός','clear sky'):+b.cloud<70?T('λίγα σύννεφα','partly cloudy'):T('συννεφιά','overcast')):'–']];
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.filter(function(r,i){ return r&&(i<3||r[1]!=='–'); }).map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
+  /* στάδιο 7: από πού ήρθαν οι συνθήκες και τι λείπει */
+  if(B.whyCatch&&B.whyCatch.qual){ var dqx=B.whyCatch.qual(b); if(dqx) body.lastChild.append(dqx); }
   if(b.tk&&b.tk.length){ var tkn=b.tk.map(function(id){ var x=S().get('tackle',id); return x?x.name:null; }).filter(Boolean); if(tkn.length) body.append(h('div',{class:'card'},h('h2',{text:T('Εξοπλισμός','Tackle')}),h('p',{class:'p',text:tkn.join(', ')}))); }
   if(b.notes) body.append(h('div',{class:'card'},h('p',{class:'p',text:b.notes})));
   if(b.win&&B.biteWin){ try{ var wc=B.biteWin.card(b); if(wc) body.append(wc); }catch(e){} } /* 1.11.6 */
@@ -94,6 +98,8 @@ function detail(b){
     /* 1.13.8: μέτρηση από το βαρόμετρο του κινητού */
     if(b.pb&&b.pb.hpa){ var UP=window.AlkyonUnits, pf=function(v){ return UP&&UP.press?UP.press(v):B.num(v,1)+' hPa'; } /* 1.14.9: όχι «var U» εδώ· έκρυβε το U της αρχής και τα ψάρια με καιρό δεν άνοιγαν */, sg=function(v){ return (v>0?'+':v<0?'−':'±')+B.num(Math.abs(v),1); };
       wx.append(h('p',{class:'foot pbline',text:'📱 '+T('Βαρόμετρο κινητού: ','Phone barometer: ')+pf(b.pb.hpa)+(b.pb.d1!=null?' · '+sg(b.pb.d1)+T(' την 1η ώρα',' in 1 h'):'')+(b.pb.d3!=null?' · '+sg(b.pb.d3)+T(' στις 3 ώρες',' in 3 h'):'')})); } }
+  /* στάδιο 6: «Γιατί έπιασα εδώ;» από το προσωπικό μοντέλο, με πλήθος δειγμάτων */
+  if(B.whyCatch){ var wcd=B.whyCatch.card(b); if(wcd) body.append(wcd); }
   var acts=h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Επεξεργασία','Edit'),onclick:function(){ sh.close(true); B.biteForm(b); }}));
   /* Γ+ (26/11/2026): «Στον χάρτη» ανοίγει τις τρεις κινήσεις της θέσης (Δες στον χάρτη, Πήγαινε εκεί, Διόρθωση σημείου)· λιγότερα κουμπιά στο φύλλο, καμία λειτουργία δεν χάνεται */
   var goMap=function(){ sh.close(true); B.mapGo(b.lat,b.lon,15); };

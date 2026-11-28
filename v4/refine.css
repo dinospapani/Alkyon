@@ -434,3 +434,19 @@ html.nightred .hero .hsun1 .mj{color:inherit}
 /* στάδιο 3: το φύλλο «Γιατί αυτός ο βαθμός» ανοίγει από τη σελίδα έναρξης (z-index 500, και η app.css κρύβει ό,τι άλλο υπάρχει στο body), άρα μπαίνει πάνω της και φαίνεται */
 html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible}
 .scrim.onsp{z-index:510}.sheet.onsp{z-index:511}
+
+/* στάδιο 6: «Γιατί έπιασα εδώ;» */
+.whyc .whyl{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.whyc .whyl li{font:400 14px/1.4 var(--font)}
+.whyc .whyl li.up b{color:var(--good)}.whyc .whyl li.dn b{color:var(--poor)}
+.whyc .whyl li span{color:var(--ink-2)}
+
+/* στάδιο 7: ποιότητα δεδομένων του ψαριού */
+.dqline{margin:8px 0 0;font:400 12.5px/1.5 var(--font);color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 8px}
+.dqline .dq{padding:1px 8px;border-radius:999px;border:1px solid var(--line)}
+.dqline .dq.meas{border-color:var(--good)}.dqline .dq.est{border-style:dashed}.dqline .dq.miss{opacity:.85}
+
+/* στάδιο 8 (#46): διάστημα Ημερολογίου ως μενού */
+.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
+.rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
+.rngrow .rngsel{flex:1;min-height:44px;max-width:240px}

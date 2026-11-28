@@ -567,6 +567,11 @@ body:has(.mapbar .nightb:not([hidden])):has(.mapbar .gearbtn:not([hidden])) .att
 .bt-mob.hold{background:#7a1d10}
 .btb.ok::after{content:'✓';position:absolute;inset:0;display:grid;place-items:center;font-size:90px;background:rgba(0,0,0,.25);border-radius:24px}
 .btfoot{margin:0;font-size:12.5px;color:var(--ink-2);text-align:center}
+/* στάδιο 5: δεύτερη σειρά μεσαίων κουμπιών (Σημείο, Άγκυρα) */
+.btrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btb.btm{min-height:78px;flex-direction:row;gap:10px;font-size:18px;background:var(--surface);color:var(--ink)}
+.btb.btm .bti{font-size:30px}
+.btb.bt-anc.on{background:#0A2633;color:#fff;box-shadow:0 0 0 3px #3fa7ff inset}
 /* v31z545 · φίλοι σε έξοδο */
 .mk.frlive{display:flex;align-items:center;gap:4px;transform:translate(-17px,-17px)}
 .mk.frlive i{width:34px;height:34px;border-radius:50%;background:#6c4fa3;color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 15px/1 var(--font);font-style:normal;box-shadow:0 2px 6px rgba(0,0,0,.4)}
