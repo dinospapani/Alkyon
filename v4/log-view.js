@@ -94,6 +94,8 @@ function detail(b){
     /* 1.13.8: μέτρηση από το βαρόμετρο του κινητού */
     if(b.pb&&b.pb.hpa){ var UP=window.AlkyonUnits, pf=function(v){ return UP&&UP.press?UP.press(v):B.num(v,1)+' hPa'; } /* 1.14.9: όχι «var U» εδώ· έκρυβε το U της αρχής και τα ψάρια με καιρό δεν άνοιγαν */, sg=function(v){ return (v>0?'+':v<0?'−':'±')+B.num(Math.abs(v),1); };
       wx.append(h('p',{class:'foot pbline',text:'📱 '+T('Βαρόμετρο κινητού: ','Phone barometer: ')+pf(b.pb.hpa)+(b.pb.d1!=null?' · '+sg(b.pb.d1)+T(' την 1η ώρα',' in 1 h'):'')+(b.pb.d3!=null?' · '+sg(b.pb.d3)+T(' στις 3 ώρες',' in 3 h'):'')})); } }
+  /* στάδιο 6: «Γιατί έπιασα εδώ;» από το προσωπικό μοντέλο, με πλήθος δειγμάτων */
+  if(B.whyCatch){ var wcd=B.whyCatch.card(b); if(wcd) body.append(wcd); }
   var acts=h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Επεξεργασία','Edit'),onclick:function(){ sh.close(true); B.biteForm(b); }}));
   /* Γ+ (26/11/2026): «Στον χάρτη» ανοίγει τις τρεις κινήσεις της θέσης (Δες στον χάρτη, Πήγαινε εκεί, Διόρθωση σημείου)· λιγότερα κουμπιά στο φύλλο, καμία λειτουργία δεν χάνεται */
   var goMap=function(){ sh.close(true); B.mapGo(b.lat,b.lon,15); };

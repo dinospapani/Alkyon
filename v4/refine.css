@@ -434,3 +434,9 @@ html.nightred .hero .hsun1 .mj{color:inherit}
 /* στάδιο 3: το φύλλο «Γιατί αυτός ο βαθμός» ανοίγει από τη σελίδα έναρξης (z-index 500, και η app.css κρύβει ό,τι άλλο υπάρχει στο body), άρα μπαίνει πάνω της και φαίνεται */
 html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible}
 .scrim.onsp{z-index:510}.sheet.onsp{z-index:511}
+
+/* στάδιο 6: «Γιατί έπιασα εδώ;» */
+.whyc .whyl{list-style:none;margin:6px 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.whyc .whyl li{font:400 14px/1.4 var(--font)}
+.whyc .whyl li.up b{color:var(--good)}.whyc .whyl li.dn b{color:var(--poor)}
+.whyc .whyl li span{color:var(--ink-2)}
