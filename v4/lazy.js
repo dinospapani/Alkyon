@@ -33,6 +33,17 @@ if(!B.bestSpots){ var bs={ on:function(){ return false; }, go:function(){ var a=
 if(!B.tileTpl) B.tileTpl={sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',sea:'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'};
 /* σελίδες */
 B.lazyView('map',T('Χάρτης','Map'),MAP);
+/* στάδιο 8 (29/11/2026, ταχύτητα): Προφίλ και Κοινότητα φορτώνονται όταν τις ανοίξεις (~51 KB gz λιγότερα στην πρώτη φόρτωση).
+   Γέφυρες για ό,τι καλούν άλλες σελίδες: ασύγχρονες (φορτώνουν το αρχείο και καλούν την πραγματική) και σύγχρονες με την ίδια λογική με το πραγματικό αρχείο. */
+B.lazyView('profile',T('Προφίλ','Profile'),['profile-view.js']);
+B.lazyView('community',T('Κοινότητα','Community'),['community-view.js']);
+function lbridge(name,file){ if(B[name]) return; var self=function(){ var a=arguments; B.loadScripts([file]).then(function(){ var f=B[name]; if(typeof f==='function'&&f!==self) f.apply(null,a); }).catch(function(){ B.toast&&B.toast(T('Δεν φορτώθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Could not load. Check your connection and try again.')); }); }; B[name]=self; }
+['openMessages','msgThread'].forEach(function(n){ lbridge(n,'profile-view.js'); });
+lbridge('commShare','community-view.js');
+if(!B.commShared) B.commShared=function(id){ var s=B.ls.get('alkyon-comm-shared',{})||{}; return !!s[id]; };
+if(!B.commFollows) B.commFollows=function(){ var a=B.ls.get('alkyon-comm-follow',[]); return (Array.isArray(a)?a:[]).filter(function(x){ return x&&x.u; }).map(function(x){ return x.u; }); };
+if(!B.commSpEnt) B.commSpEnt=function(name,la){ var K=window.SPKB||[]; if(la){ var l=String(la).toLowerCase(), e=K.filter(function(k){ return k.l.toLowerCase()===l; })[0]; if(e) return e; }
+  var n=String(name||'').trim().toLowerCase(); if(!n) return null; return K.filter(function(k){ return k.n.toLowerCase()===n||(k.en||'').toLowerCase()===n||(k.a||[]).some(function(a){ return String(a).toLowerCase()===n; }); })[0]||null; };
 B.lazyView('help',T('Πώς δουλεύει','How it works'),['help.js']);
 B.lazyView('boat',T('Σκάφος','Boat'),['boat-view.js']);
 B.lazyView('friends',T('Φίλοι','Friends'),['friends-view.js']);
