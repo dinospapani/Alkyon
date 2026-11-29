@@ -1978,6 +1978,16 @@ with sync_playwright() as p:
       AK.closeSheet&&AK.closeSheet(); const R=AK.seafloor&&AK.seafloor.range(); return {out, R}; }""")
     check('Σημείο χάρτη: το βάθος ερμηνεύεται μόνο με κανόνα της εφαρμογής (ζώνη βάθους· «ρηχά» κάτω από 10 m σε σκάφος) (stage4)', r['R'] and 'μέσα στη ζώνη βάθους' in r['out'][0] and 'έξω από τη ζώνη' in r['out'][1] and 'ρηχά' in r['out'][1] and 'έξω από τη ζώνη' in r['out'][2] and 'ρηχά' not in r['out'][2], r)
     check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# depth-list: Ζώνη βάθους με τα είδη του οδηγού Κύπρου, τα δικά σου και αναζήτηση')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-bites',JSON.stringify([1,2,3].map(i=>({id:'g'+i,date:'2026-10-0'+i,time:'07:00',species:'Γλαύκος',depth:30+i*5,lat:34.7,lon:32.4,_u:1}))));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); if(!AK.seafloor) return {err:'no seafloor'}; const nkb=(window.SPKB||[]).filter(s=>s.d&&s.d[1]>0).length; AK.seafloor.pick(); await W(700);
+      const sh=[...document.querySelectorAll('.sheet.on')].pop(); const chips=[...sh.querySelectorAll('.sfsp .chip')]; const txt=chips.map(c=>c.textContent);
+      const q=sh.querySelector('.sfq'); q.value='ασπροβλ'; q.dispatchEvent(new Event('input')); await W(100); const vis=chips.filter(c=>!c.hidden).map(c=>c.textContent);
+      const kbAll=(window.SPKB||[]).filter(s=>s.d&&s.d[1]>0).every(s=>txt.some(t=>t.startsWith(s.n)));
+      return {nkb, n:chips.length, kbAll, asp:txt.find(t=>t.startsWith('Ασπρόβλαχος')), own:txt.find(t=>t.startsWith('Γλαύκος')), vis, h4:(sh.querySelector('h4')||{}).textContent}; }""")
+    check('Ζώνη βάθους: η λίστα κρατά όλα τα είδη του SPKB και προσθέτει τα είδη του οδηγού Κύπρου (π.χ. Ασπρόβλαχος 40–400 m) (depth-list)', r.get('kbAll') and r['n']>=r['nkb']+50 and r['asp']=='Ασπρόβλαχος 40–400 m', r)
+    check('Ζώνη βάθους: δικό σου ψάρι με 3+ πιασίματα με βάθος φαίνεται ως «δικά σου»· αναζήτηση χωρίς τόνους (depth-list)', r['own'] and 'δικά σου' in r['own'] and r['vis']==['Ασπρόβλαχος 40–400 m'] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
     import datetime as _dt
     def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el'):

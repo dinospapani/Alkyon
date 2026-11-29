@@ -450,3 +450,6 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
 .rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
 .rngrow .rngsel{flex:1;min-height:44px;max-width:240px}
+
+/* depth-list: αναζήτηση στη λίστα της Ζώνης βάθους */
+.sfpick .sfq{width:100%;min-height:44px;margin:4px 0 8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 15px var(--font)}
