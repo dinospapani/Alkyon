@@ -55,6 +55,8 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
         <service android:name=".AlkTripService" android:exported="false" android:foregroundServiceType="location" />
+        <!-- lock-actions (θέλει έγκριση): κουμπιά «Ψάρι» / «Άλλαξα» της ειδοποίησης εξόδου, μόνο από την ίδια την εφαρμογή (exported=false) -->
+        <receiver android:name=".AlkActReceiver" android:exported="false" />
     </application>
 
     <!-- Permissions -->

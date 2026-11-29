@@ -27,6 +27,10 @@ OVR = {
  'HBack': ('undo', 'αναίρεση'), 'HUp': ('got away', 'χάθηκε'), 'HDown': ('species', 'είδος'),
 }
 EXTRA = {
+ 'LureChg': ('Changed lure', 'Άλλαξα τεχνητό'),   # watch-lure (θέλει έγκριση)
+ 'LureSubX': ('next: $1$', 'επόμενο: $1$'),
+ 'LureNow': ('In the water: $1$', 'Στο νερό: $1$'),
+ 'LureOk': ('Lure changed', 'Άλλαξα τεχνητό'),
  'TripResumed': ('Trip resumed|it was left open', 'Η έξοδος συνεχίζεται|είχε μείνει ανοιχτή'),   # 1.14.88
  'Settings': ('Settings', 'Ρυθμίσεις'),
  'Refresh': ('Refresh forecast', 'Ανανέωση πρόγνωσης'),

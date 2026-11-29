@@ -468,6 +468,19 @@ final class Engine: ObservableObject {
         if Double(nowS()) >= Double(tg.0) - eta - 600 { homeWarned = true; vib(.notification, 2); sayK(L.t("HeadBack", si(eta / 60 + 1)), "home", 4) }
     }
 
+    /* ---------- watch-lure (29/11/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): τεχνητό στο νερό και «Άλλαξα» ----------
+       Το κινητό γράφει στις ρυθμίσεις του τι είναι στο νερό και το επόμενο (lw), το ρολόι το δείχνει· «Άλλαξα» στέλνει kind 'lure'
+       και το κινητό βάζει στο νερό το επόμενο του κουτιού της βραδιάς. Τα ψάρια από το ρολόι παίρνουν μόνα τους το τεχνητό στο κινητό. */
+    var lureNow: String? { guard let lw = fc?["lw"] as? JO else { return nil }; let n = js(lw, "n"); return n.isEmpty ? nil : n }
+    var lureNext: String? { guard let lw = fc?["lw"] as? JO else { return nil }; let x = js(lw, "x"); return x.isEmpty ? nil : x }
+    func logLure() {
+        Sender.add(["ts": nowS(), "tz": Geo.tzMin(), "k": "lure", "act": "next"])
+        vib(.success)
+        if !P.linked { sayK(L.t("NoCode"), "x", 1); return }
+        sayK(L.t("LureOk"), "refresh", 0)
+        Sender.flushBg()
+    }
+
     /* ---------- καταγραφή ---------- */
     func logCatch(_ kind: String) {
         var p = cur ?? realPos()

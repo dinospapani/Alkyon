@@ -91,6 +91,7 @@ fun LogMenu(nav: NavHostController) {
         item { Item(L.t("Fish"), L.t("SubFish"), "fish", hx(0x3DDC97)) { nav.popBackStack(); E.logCatch("fish") } }
         if (E.trip.active && E.troll == "b") item { Item(L.t("Drop"), L.t("SubDrop"), "down", hx(0xFFB020)) { nav.go("depth/0") } }
         item { Item(L.t("Lost"), L.t("SubLost"), "x", hx(0xE0583A)) { nav.popBackStack(); E.logCatch("miss") } }
+        if (E.trip.active && E.lureNow != null) item { Item(L.t("LureChg"), E.lureNext?.let { L.t("LureSubX", it) } ?: L.t("LureNow", E.lureNow ?: ""), "refresh", hx(0xFF8A2B)) { nav.popBackStack(); E.logLure() } }   // watch-lure
         item { Item(L.t("Pest"), L.t("SubPest"), "pest", hx(0xFFD23A)) { nav.popBackStack(); E.logCatch("pest") } }
         item { Item(L.t("GearT"), E.gearSub(), "net", hx(0x2EC8C0)) { nav.go("gear") } }
         if (E.trip.active) item { Item(L.t("Troll"), E.troll?.let { L.t(if (it == "b") "TrollB" else "TrollS") }, "speed", hx(0x3DDC97)) { nav.go("troll") } }
