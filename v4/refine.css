@@ -481,3 +481,5 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .lstart .lbox>small{flex:1 1 100%;display:block}
 /* το .tstart .chips είναι πλέγμα 5 στηλών (για άλλα κουμπιά): τα τεχνητά της βραδιάς είναι λίστα που αναδιπλώνεται */
 .tstart .lstart .lbox{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;overflow:visible}
+/* 29/11/2026: μεγάλη λέξη θάλασσας: τιμή κάτω από την ετικέτα και στα δύο κουτιά (η ίδια διάταξη μένει) */
+.hero2 .hsplit.stk .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible}
