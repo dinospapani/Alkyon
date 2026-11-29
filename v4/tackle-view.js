@@ -25,7 +25,7 @@ function artOf(type,kind,cols){ return B.tkArt?B.tkArt(type||'other',type==='lur
 function artHtml(x){ return artOf(x.type,x.kind,artCols(x)); }
 function pickGrid(selEl,opts,art,more){ var g=h('div',{class:'tkpick',role:'radiogroup'});
   function paint(){ [].forEach.call(g.querySelectorAll('.tkpk'),function(b){ var on=b.getAttribute('data-v')===selEl.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); }); }
-  function tile(o){ return h('button',{type:'button',class:'tkpk',role:'radio','data-v':o[0],onclick:function(){ selEl.value=o[0]; selEl.dispatchEvent(new Event('change',{bubbles:true})); paint(); }},h('span',{class:'tkpa',html:art(o[0])}),h('small',{text:o[1]})); }
+  function tile(o){ return h('button',{type:'button',class:'tkpk',role:'radio','data-v':o[0],title:o[2]||o[1],'aria-label':o[2]||o[1],onclick:function(){ selEl.value=o[0]; selEl.dispatchEvent(new Event('change',{bubbles:true})); paint(); }},h('span',{class:'tkpa',html:art(o[0])}),h('small',{text:o[1]})); }
   opts.forEach(function(o){ g.append(tile(o)); });
   if(more&&more.opts.length){ var mg=h('div',{class:'tkpick tkpick2',hidden:!more.open}), mb=h('button',{type:'button',class:'tkpkmore',text:more.label+(more.open?' ▾':' ▸'),onclick:function(){ mg.hidden=!mg.hidden; mb.textContent=more.label+(mg.hidden?' ▸':' ▾'); }});
     more.opts.forEach(function(o){ mg.append(tile(o)); }); g=h('div',{},g,mb,mg); }
@@ -274,7 +274,9 @@ function form(it){
   /* πλέγματα επιλογής με τα σχέδια (το select μένει κρυφό: ίδια λογική και αποθήκευση) */
   var spearNow=B.prof()==='spear'||SPEARTY.indexOf(ty.value)>=0, TYF=TY.filter(function(t){ return SPEARTY.indexOf(t[0])<0; }), TYS=TY.filter(function(t){ return SPEARTY.indexOf(t[0])>=0; });
   var tyPick=pickGrid(ty,(spearNow?TYS.concat(TYF):TYF).map(function(t){ return [t[0],t[2].replace(/ \(leader\)/,'')]; }),function(k){ return artOf(k,k==='lure'?'minnow':'',null); },spearNow?null:{label:T('Ψαροντούφεκο','Spearfishing'),opts:TYS.map(function(t){ return [t[0],t[2]]; }),open:false});
-  var kdPick=pickGrid(kd,KINDS.map(function(k){ return [k[0],k[1].replace(/\s*\((?:jig|egi|soft plastic|spoon|επιφάνειας|κεφαλή)\)/,'').replace(' / jig head','')]; }),function(k){ return artOf('lure',k,kd.value===k?curCols():null); });
+  /* σύντομα ονόματα στα πλακίδια (το πλήρες όνομα μένει στη λίστα, στις κάρτες και στο title του πλακιδίου) */
+  var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather')};
+  var kdPick=pickGrid(kd,KINDS.map(function(k){ return [k[0],SHK[k[0]]||k[1].replace(/\s*\((?:jig|egi|soft plastic|spoon|επιφάνειας|surface|κεφαλή)\)/,'').replace(' / jig head',''),k[1]]; }),function(k){ return artOf('lure',k,kd.value===k?curCols():null); });
   var akPick=pickGrid(ak,ACCK.map(function(k){ return [k[0],k[1].replace(/\s*\(swivel\)/,'')]; }),function(k){ return artOf('acc',k,null); });
   L.kd.appendChild(kdPick); L.ak.appendChild(akPick);
   function curCols(){ var o={type:'lure',kind:kd.value,color:co.value}; try{ if(lx) lx.read(o); }catch(x){} return artCols(o); }

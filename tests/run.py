@@ -986,6 +986,15 @@ with sync_playwright() as p:
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
+    r=pg.evaluate("""()=>{ const kd=document.createElement('select'); ['minnow','soft','trsq','jig','egi','octo','skirt','feather','head'].forEach(k=>kd.append(new Option(k,k)));
+      const L=AK.lureFields({kind:'soft',cl:'pink',cl2:'white',len:12,tail:'curly'},kd), miss=[];
+      L.el.querySelectorAll('.lfg .fld').forEach(f=>{ if(!f.querySelector('input,select')) miss.push(f.closest('.lfg').dataset.g+':'+f.textContent); });
+      const soft=L.read({kind:'octo'}); const t=L.el.querySelector('[data-g=trsq]'); t.querySelector('select').value='blue'; t.querySelector('input').value='15';
+      const tr=L.read({kind:'feather'}); const p=L.el.querySelector('[data-g=plug]'); p.querySelectorAll('input')[0].value='11'; const pl=L.read({kind:'minnow'});
+      return {miss:miss, soft:[soft.cl,soft.cl2,soft.len,soft.tail], tr:[tr.cl,tr.len], pl:pl.len}; }""")
+    check('Τεχνητά: κάθε είδος έχει τα δικά του κουτιά (Χρώμα, Δεύτερο χρώμα, Μήκος) και αποθηκεύονται (χταποδιέρα, φτερό, minnow)', not r['miss'] and r['soft']==['pink','white',12,'curly'] and r['tr']==['blue',15] and r['pl']==11 and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-advsp',JSON.stringify('Καλαμάρι'))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const q=document.querySelector('.hero .sqb'); const D=[{date:'2026-11-10',set:1004,hours:[{t:'2026-11-10T16:00',hr:16,score:80,wind:4,wave:.3,safe:true},{t:'2026-11-10T17:00',hr:17,score:75,wind:9,wave:.2,safe:true}]},{date:'2026-11-14',set:1003,hours:[{t:'2026-11-14T16:00',hr:16,score:90,wind:2,wave:.1,safe:true}]}]; const a=PF.squidEves(D,Date.parse('2026-11-09T06:11Z'),{}); return [q?q.textContent:'', a.length, a[0]&&a[0].hr]}")
     check('καλαμάρι: καλύτερο βράδυ κοντά στη νέα σελήνη (1.9.47)', 'καλαμάρι' in r[0].lower() and r[1]==1 and r[2]==16 and not pg._errs, [r,pg._errs]); c.close()

@@ -25,6 +25,8 @@ function colorKeys(txt){ var out=[]; String(txt||'').split(/[\/,+&·\-]|\s+κα�
 var GRP={egi:'egi',minnow:'plug',crank:'plug',jerk:'plug',pencil:'plug',popper:'plug',troll:'plug',soft:'soft',head:'soft',trsq:'trsq',skirt:'trsq',feather:'trsq',octo:'soft',jig:'jig',slow:'jig',micro:'jig',inch:'jig',tai:'jig',spoon:'jig'};
 var MANAGED=['cloth','foil','sizeEgi','back','belly','len','dive','buoy','cl','tail','kn','glow','cl2','sink'];
 function grpOf(kind){ return GRP[kind]||null; }
+/* ομάδα πεδίων στη φόρμα: όπως το GRP, και spinner / vibration / σαβίκι / άλλο με «Χρώμα» και «Δεύτερο χρώμα» (29/11). Το GRP μένει ίδιο για τις προτάσεις. */
+function fgOf(kind){ return GRP[kind]||(kind==='spin'||kind==='vib'||kind==='sabiki'||kind==='other'?'col':null); }
 /* πεδία στη φόρμα του εξοπλισμού: επιστρέφει {el, read(o), sync(kind)} */
 B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   function palSel(v,lab){ var s=h('select',{class:'select'}); s.append(h('option',{value:'',text:T('— δεν ορίζω —','— not set —')})); PAL.forEach(function(p){ s.append(h('option',{value:p[0],text:p[1],selected:v===p[0]})); }); s.value=v||''; return [lab,s]; }
@@ -32,27 +34,36 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   function num(v,ph){ var i=h('input',{type:'number',inputmode:'decimal',step:'any',min:'0',value:v==null?'':String(v),placeholder:ph||''}); return i; }
   function fld(lab,el){ return h('label',{class:'fld'},h('span',{text:lab}),el); }
   var old=colorKeys(e.color);
-  var f={cloth:palSel(e.cloth||(e.kind==='egi'?old[0]:''),T('Πανί','Cloth'))[1],foil:sel(FOIL,e.foil||(e.kind==='egi'&&old[1]&&FOIL.some(function(x){ return x[0]===old[1]; })?old[1]:'')),sizeEgi:sel([['1.8','1.8'],['2.0','2.0'],['2.2','2.2'],['2.5','2.5'],['3.0','3.0'],['3.5','3.5'],['4.0','4.0']],e.sizeEgi),
-    back:palSel(e.back||(grpOf(e.kind)==='plug'?old[0]:''),'')[1],belly:palSel(e.belly||(grpOf(e.kind)==='plug'?old[1]:''),'')[1],len:num(e.len,T('cm','cm')),dive:num(e.dive,T('m','m')),
-    buoy:sel([['float',T('επιπλέει','floating')],['sink',T('βυθίζεται','sinking')],['susp',T('αιωρείται','suspending')]],e.buoy),
-    cl:palSel(e.cl||((['soft','trsq','jig'].indexOf(grpOf(e.kind))>=0)?old[0]:''),'')[1],cl2:palSel(e.cl2||((['soft','trsq','jig'].indexOf(grpOf(e.kind))>=0)?old[1]:''),'')[1],
-    tail:sel([['paddle',T('paddle','paddle')],['curly',T('curly (σπιράλ)','curly')],['straight',T('ίσια','straight')],['split',T('διχαλωτή','split')]],e.tail),kn:num(e.kn,T('kn','kn')),
-    glow:h('input',{type:'checkbox',checked:!!e.glow}),sink:num(e.sink,T('δευτ./m','s/m')),sink2:num(e.sink,T('δευτ./m','s/m'))};
-  var rows={egi:[fld(T('Πανί','Cloth'),f.cloth),fld(T('Ταινία (foil)','Foil'),f.foil),fld(T('Μέγεθος (#)','Size (#)'),f.sizeEgi),fld(T('Βύθιση (δευτ. ανά μέτρο)','Sink rate (seconds per metre)'),f.sink)],
-    plug:[fld(T('Χρώμα πλάτης','Back colour'),f.back),fld(T('Χρώμα κοιλιάς','Belly colour'),f.belly),fld(T('Μήκος (cm)','Length (cm)'),f.len),fld(T('Βάθος που πιάνει (m)','Diving depth (m)'),f.dive),fld(T('Επίπλευση','Buoyancy'),f.buoy)],
-    soft:[fld(T('Χρώμα','Colour'),f.cl),fld(T('Δεύτερο χρώμα','Second colour'),f.cl2),fld(T('Μήκος (cm)','Length (cm)'),f.len),fld(T('Ουρά','Tail'),f.tail)],
-    trsq:[fld(T('Χρώμα','Colour'),f.cl),fld(T('Δεύτερο χρώμα','Second colour'),f.cl2),fld(T('Μήκος (cm)','Length (cm)'),f.len),fld(T('Ταχύτητα συρτής (kn)','Trolling speed (kn)'),f.kn)],
-    jig:[fld(T('Χρώμα','Colour'),f.cl),fld(T('Δεύτερο χρώμα','Second colour'),f.cl2),h('label',{class:'tg'},f.glow,h('span',{text:T('Φωσφοριζέ (glow)','Glow')})),fld(T('Βύθιση (δευτ. ανά μέτρο)','Sink rate (seconds per metre)'),f.sink2)]};
+  /* κάθε ομάδα έχει τα δικά της κουτιά: ένα στοιχείο DOM μπαίνει μόνο σε ένα σημείο (πριν, τα κοινά Χρώμα / Δεύτερο χρώμα / Μήκος
+     μετακινούνταν στην τελευταία ομάδα και η σιλικόνη, η ζόκα, η σουπιά συρτής και το minnow έμεναν χωρίς κουτί) */
+  function inG(g){ return fgOf(e.kind)===g; }
+  function lenF(g){ return num(inG(g)?e.len:null,T('cm','cm')); }
+  function clF(g,i){ return palSel(inG(g)?(i?e.cl2:e.cl)||old[i]||'':'','')[1]; }
+  var F={egi:{cloth:palSel(e.cloth||(e.kind==='egi'?old[0]:''),T('Πανί','Cloth'))[1],foil:sel(FOIL,e.foil||(e.kind==='egi'&&old[1]&&FOIL.some(function(x){ return x[0]===old[1]; })?old[1]:'')),sizeEgi:sel([['1.8','1.8'],['2.0','2.0'],['2.2','2.2'],['2.5','2.5'],['3.0','3.0'],['3.5','3.5'],['4.0','4.0']],e.sizeEgi),sink:num(inG('egi')?e.sink:null,T('δευτ./m','s/m'))},
+    plug:{back:palSel(e.back||(inG('plug')?old[0]:''),'')[1],belly:palSel(e.belly||(inG('plug')?old[1]:''),'')[1],len:lenF('plug'),dive:num(e.dive,T('m','m')),
+      buoy:sel([['float',T('επιπλέει','floating')],['sink',T('βυθίζεται','sinking')],['susp',T('αιωρείται','suspending')]],e.buoy)},
+    soft:{cl:clF('soft',0),cl2:clF('soft',1),len:lenF('soft'),tail:sel([['paddle',T('paddle','paddle')],['curly',T('curly (σπιράλ)','curly')],['straight',T('ίσια','straight')],['split',T('διχαλωτή','split')]],e.tail)},
+    trsq:{cl:clF('trsq',0),cl2:clF('trsq',1),len:lenF('trsq'),kn:num(e.kn,T('kn','kn'))},
+    col:{cl:clF('col',0),cl2:clF('col',1)},
+    jig:{cl:clF('jig',0),cl2:clF('jig',1),glow:h('input',{type:'checkbox',checked:!!e.glow}),sink:num(inG('jig')?e.sink:null,T('δευτ./m','s/m'))}};
+  var CL=T('Χρώμα','Colour'), CL2=T('Δεύτερο χρώμα','Second colour'), LEN=T('Μήκος (cm)','Length (cm)'), SNK=T('Βύθιση (δευτ. ανά μέτρο)','Sink rate (seconds per metre)');
+  var rows={egi:[fld(T('Πανί','Cloth'),F.egi.cloth),fld(T('Ταινία (foil)','Foil'),F.egi.foil),fld(T('Μέγεθος (#)','Size (#)'),F.egi.sizeEgi),fld(SNK,F.egi.sink)],
+    plug:[fld(T('Χρώμα πλάτης','Back colour'),F.plug.back),fld(T('Χρώμα κοιλιάς','Belly colour'),F.plug.belly),fld(LEN,F.plug.len),fld(T('Βάθος που πιάνει (m)','Diving depth (m)'),F.plug.dive),fld(T('Επίπλευση','Buoyancy'),F.plug.buoy)],
+    soft:[fld(CL,F.soft.cl),fld(CL2,F.soft.cl2),fld(LEN,F.soft.len),fld(T('Ουρά','Tail'),F.soft.tail)],
+    trsq:[fld(CL,F.trsq.cl),fld(CL2,F.trsq.cl2),fld(LEN,F.trsq.len),fld(T('Ταχύτητα συρτής (kn)','Trolling speed (kn)'),F.trsq.kn)],
+    col:[fld(CL,F.col.cl),fld(CL2,F.col.cl2)],
+    jig:[fld(CL,F.jig.cl),fld(CL2,F.jig.cl2),h('label',{class:'tg'},F.jig.glow,h('span',{text:T('Φωσφοριζέ (glow)','Glow')})),fld(SNK,F.jig.sink)]};
   var groups={}; Object.keys(rows).forEach(function(g){ groups[g]=h('div',{class:'lfg','data-g':g,hidden:true},rows[g]); box.append(groups[g]); });
-  function sync(){ var g=grpOf(kindSel?kindSel.value:e.kind); Object.keys(groups).forEach(function(k){ groups[k].hidden=k!==g; }); }
+  function sync(){ var g=fgOf(kindSel?kindSel.value:e.kind); Object.keys(groups).forEach(function(k){ groups[k].hidden=k!==g; }); }
   if(kindSel) kindSel.addEventListener('change',sync); sync();
-  function read(o){ MANAGED.forEach(function(k){ delete o[k]; }); var g=grpOf(o.kind); if(!g) return o; var cols=[];
-    function v(k){ var x=f[k]; if(x.type==='checkbox') return x.checked; return x.value; }
-    function n(k){ var x=parseFloat(String(f[k].value).replace(',','.')); return x>0?x:null; }
+  function read(o){ MANAGED.forEach(function(k){ delete o[k]; }); var g=fgOf(o.kind); if(!g) return o; var cols=[];
+    var f=F[g];
+    function v(k){ var x=f[k]; if(!x) return ''; if(x.type==='checkbox') return x.checked; return x.value; }
+    function n(k){ var x=f[k]?parseFloat(String(f[k].value).replace(',','.')):0; return x>0?x:null; }
     if(g==='egi'){ if(v('cloth')){ o.cloth=v('cloth'); cols.push(o.cloth); } if(v('foil')){ o.foil=v('foil'); if(o.foil!=='none') cols.push(o.foil); } if(v('sizeEgi')) o.sizeEgi=v('sizeEgi'); }
     if(g==='plug'){ if(v('back')){ o.back=v('back'); cols.push(o.back); } if(v('belly')){ o.belly=v('belly'); cols.push(o.belly); } if(n('len')) o.len=n('len'); if(n('dive')) o.dive=n('dive'); if(v('buoy')) o.buoy=v('buoy'); }
-    if(g==='soft'||g==='trsq'||g==='jig'){ if(v('cl')){ o.cl=v('cl'); cols.push(o.cl); } if(v('cl2')){ o.cl2=v('cl2'); cols.push(o.cl2); } if(g!=='jig'&&n('len')) o.len=n('len'); }
-    var sk=g==='egi'?'sink':g==='jig'?'sink2':null; if(sk){ var sv=parseFloat(String(f[sk].value).replace(',','.')); if(sv>0) o.sink=sv; } /* Φάση 3α: βύθιση για τη φωνητική αντίστροφη μέτρηση */
+    if(g==='soft'||g==='trsq'||g==='jig'||g==='col'){ if(v('cl')){ o.cl=v('cl'); cols.push(o.cl); } if(v('cl2')){ o.cl2=v('cl2'); cols.push(o.cl2); } if(n('len')) o.len=n('len'); }
+    if(g==='egi'||g==='jig'){ var sv=n('sink'); if(sv) o.sink=sv; } /* Φάση 3α: βύθιση για τη φωνητική αντίστροφη μέτρηση */
     if(g==='soft'&&v('tail')) o.tail=v('tail'); if(g==='trsq'&&n('kn')) o.kn=n('kn'); if(g==='jig'&&v('glow')) o.glow=true;
     /* συμβατότητα: το παλιό ελεύθερο «color» μένει συμπληρωμένο (το διαβάζουν παλιές εκδόσεις και «Τι δουλεύει τώρα») */
     if(!o.color&&cols.length) o.color=cols.map(palName).join('/');

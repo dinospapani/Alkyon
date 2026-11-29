@@ -15,6 +15,11 @@ var HEX={pink:'#ff6fae',orange:'#ff8a2b',red:'#d6332b',purple:'#7b4bb7',blue:'#2
 var DEF={lure:['#5b7d91','#e7eef2'],rod:['#2d3a45','#c9a477'],reel:['#3b4954','#9fb0bc'],line:['#3f9a5c','#d4dadf'],leader:['#bfe1ec','#d4dadf'],hook:['#6d7883','#6d7883'],
   acc:['#8b96a0','#c0c6cc'],set:['#2d3a45','#9fb0bc'],other:['#7b8a96','#c4ccd2'],gun:['#33414c','#9aa7b1'],shaft:['#8b96a0','#8b96a0'],band:['#c9563d','#33414c'],
   float:['#ff8a2b','#f4f4f4'],fins:['#2f3c47','#5b7d91'],mask:['#2f3c47','#bfe1ec'],suit:['#2f3c47','#5b7d91'],weights:['#7d858c','#2f3c47'],knife:['#c0c6cc','#2f3c47'],watch:['#2f3c47','#5b7d91']};
+/* τυπικά χρώματα ανά είδος τεχνητού (29/11, δεύτερο πέρασμα): το πλέγμα να μη βγαίνει μονότονο και κάθε είδος να ξεχωρίζει.
+   Όταν ο χρήστης διαλέξει χρώμα, το σχέδιο παίρνει το δικό του. */
+var DEFL={jig:['blue','silver'],slow:['red','gold'],micro:['purple','silver'],minnow:['blue','white'],popper:['red','white'],pencil:['#2f9c95','white'],
+  crank:['orange','yellow'],jerk:['black','silver'],soft:['chart','white'],spoon:['gold','silver'],egi:['orange','gold'],octo:['red','white'],tai:['orange','red'],
+  inch:['pink','gold'],troll:['green','yellow'],trsq:['natural','#f1e3cf'],skirt:['pink','white'],feather:['red','white'],spin:['red','silver'],vib:['yellow','silver'],sabiki:['pink','white']};
 var uid=0;
 function mix(hx,t){ var n=parseInt(hx.slice(1),16), r=n>>16, g=n>>8&255, b=n&255, f=function(v){ return Math.round(v+(255-v)*t); }; return '#'+((1<<24)+(f(r)<<16)+(f(g)<<8)+f(b)).toString(16).slice(1); }
 
@@ -79,11 +84,13 @@ var LURE={
       '<path d="M18 20C18 17.4 20 16 22.6 16C24.6 16 25.4 18 25.4 20C25.4 22 24.6 24 22.6 24C20 24 18 22.6 18 20Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1"/>'+body2(d,20,c,id,gloss('M36 17.6C42 16 50 15.8 56 17C50 17.4 42 18 36 19Z'))+eye(56,19,1.5)+assist(21,24,1)+assist(23,24); },
   troll:function(c,id){ var d='M6 20C10 11.5 30 10.5 46 12.6C52 13.6 55 16.4 55 20C55 23.6 52 26.4 46 27.4C30 29.5 10 28.5 6 20Z';
     return '<path d="M7 20L1.5 14.6L3 20L1.5 25.4Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/>'+lip('M53.4 22.8L63 32.4L58.6 36.4L49.4 26.6Z')+body2(d,20,c,id,gloss('M14 15.4C26 12.6 38 12.4 46 14C38 14.6 26 15.2 14 17.4Z'))+eye(48.4,17.6,2.3)+treble(22,28.2)+treble(38,28); },
-  trsq:function(c,id){ var d='M26 20C30 14 44 13 56 17L62 20L56 23C44 27 30 26 26 20Z';
-    return '<g fill="none" stroke="'+c[0]+'" stroke-width="1.7" stroke-linecap="round"><path d="M27 18C20 16 14 18 6 14M27 19.4C20 18.6 12 20 4 18.6M27 20.6C20 21.4 12 20 4 21.6M27 22C20 24 14 22.4 6 26.4"/></g>'+
-      '<g fill="none" stroke="'+INK+'" stroke-width=".7" stroke-opacity=".5"><path d="M27 18C20 16 14 18 6 14M27 22C20 24 14 22.4 6 26.4"/></g>'+
-      '<g fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1" stroke-linejoin="round"><path d="M53 16.4L60 11.4L61.2 20Z"/><path d="M53 23.6L60 28.6L61.2 20Z"/></g>'+body2(d,20,c,id)+eye(30,18.4,1.8)+
-      '<path d="M10 20.4C8 20.4 6.6 22 6.6 24.6C6.6 28 11 28.4 11.4 25l-1.4 .8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/><path d="M26 20.2H10" stroke="'+INK+'" stroke-width=".8" stroke-dasharray="1.6 1.2"/>'; },
+  trsq:function(c,id){ /* σουπιά / καλαμάρι συρτής: φαρδύς μανδύας με φτερό γύρω γύρω, δύο μάτια, πλοκάμια προς τα πίσω και αγκίστρι ανάμεσά τους */
+    var t='';
+    [[-5,1.9],[-2.6,2.1],[0,2.2],[2.6,2.1],[5,1.9]].forEach(function(q,i){ var y=20+q[0]; t+='<path d="M27 '+(20+q[0]*0.4)+'C19 '+y+' 13 '+(y+(i%2?1.4:-1.4))+' 3 '+(y*1.05-1)+'" fill="none" stroke="'+c[0]+'" stroke-width="'+q[1]+'" stroke-linecap="round"/>'; });
+    var m='M26 20C26 13.6 36 11 48 11.6C56 12 61 15.6 61 20C61 24.4 56 28 48 28.4C36 29 26 26.4 26 20Z', f='M28 15C34 9.4 46 8.2 56 10.4C60 11.4 62.6 14.4 63 17.6V22.4C62.6 25.6 60 28.6 56 29.6C46 31.8 34 30.6 28 25Z';
+    return t+'<path d="M12 21.2c-2.8 0-4.2 1.8-4.2 4.2c0 3.4 4.4 3.6 4.8.4l-1.4.8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/><path d="M26 20.4H12" stroke="'+INK+'" stroke-width=".8" stroke-dasharray="1.6 1.2"/>'+
+      '<path d="'+f+'" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/><path d="'+m+'" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+
+      '<g fill="'+INK+'" fill-opacity=".22"><circle cx="40" cy="16" r="1.3"/><circle cx="47" cy="22.6" r="1.5"/><circle cx="53" cy="16.4" r="1.1"/><circle cx="36" cy="23.4" r="1"/></g>'+gloss('M34 14.4C40 12.6 48 12.4 54 13.8C48 14.4 40 15 34 16.6Z')+eye(30,16.6,1.9)+eye(30,23.4,1.9); },
   octo:function(c,id){ /* χταποδιέρα: σώμα πάνω σε μολυβένια βάση, στεφάνι από αγκίστρια από κάτω */
     var d='M10 16C10 11 18 9 32 9.6C44 10.2 52 12.6 54 16.4C52 20 44 21.6 32 21.8C18 22 10 20.6 10 16Z';
     var s='<path d="M8 26H54" stroke="'+INK+'" stroke-width="1"/>';
@@ -108,8 +115,10 @@ var LURE={
   sabiki:function(c,id){ var s='<path d="M3 9H56" stroke="'+INK+'" stroke-width="1.1"/><path d="M56 9V24" stroke="'+INK+'" stroke-width="1"/><path d="M53 24.4C53 23 54.6 22.6 56 22.6C57.4 22.6 59 23 59 24.4L58 31.6C57.6 33 54.4 33 54 31.6Z" fill="#7d858c" stroke="'+INK+'" stroke-width="1.1"/>';
     [10,20,30,40,49].forEach(function(x){ s+='<path d="M'+x+' 9V14" stroke="'+INK+'" stroke-width=".9"/><ellipse cx="'+x+'" cy="17" rx="1.6" ry="3.2" fill="'+c[0]+'" stroke="'+INK+'" stroke-width=".8"/><path d="M'+(x-.6)+' 18.6l-1.6 4.4" stroke="'+c[1]+'" stroke-width="1.2"/>'+
       '<path d="M'+x+' 20.2v3.4c0 2.2-2.8 2.2-2.8 0l.7.5" fill="none" stroke="'+INK+'" stroke-width="1" stroke-linecap="round"/>'; }); return s; },
-  other:function(c,id){ var d='M10 20C14 12.6 30 11.6 44 13.4C50 14.2 54 16.6 54 20C54 23.4 50 25.8 44 26.6C30 28.4 14 27.4 10 20Z';
-    return '<path d="M11 20L4 15L6 20L4 25Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/>'+body2(d,20,c,id)+eye(48,18.4,2)+'<circle cx="55.4" cy="20" r="1.2" fill="none" stroke="'+INK+'" stroke-width="1"/>'+treble(26,27)+treble(40,26.6); }
+  other:function(c,id){ /* άλλο: γενικό τεχνητό με διακεκομμένο περίγραμμα και «?» */
+    var d='M10 20C14 12.6 30 11.6 44 13.4C50 14.2 54 16.6 54 20C54 23.4 50 25.8 44 26.6C30 28.4 14 27.4 10 20Z';
+    return '<path d="M11 20L4 15L6 20L4 25Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1" stroke-dasharray="2 1.6" stroke-linejoin="round"/><path d="'+d+'" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.4" stroke-dasharray="3 2"/>'+
+      '<text x="32" y="25" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="700" fill="'+c[0]+'">?</text><circle cx="55.6" cy="20" r="1.2" fill="none" stroke="'+INK+'" stroke-width="1"/>'; }
 };
 
 /* ---------- αξεσουάρ ---------- */
@@ -174,12 +183,14 @@ var GEAR={
     '<path d="M32 20V14.6M32 20L36 22" stroke="'+INK+'" stroke-width="1.3" stroke-linecap="round"/><path d="M43 18.6H45V21.4H43" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/>'; }
 };
 
-function tkArt(type,kind,cols){ var id='tka'+(++uid), defs=[], dflt=DEF[type]||DEF.lure, c0=(cols&&cols[0])||null, c1=(cols&&cols[1])||null;
+function tkArt(type,kind,cols){ var id='tka'+(++uid), defs=[], dflt=type==='lure'&&DEFL[kind]?[paint(DEFL[kind][0],'#5b7d91',defs,id+'d'),paint(DEFL[kind][1],'#e7eef2',defs,id+'e')]:(DEF[type]||DEF.lure), c0=(cols&&cols[0])||null, c1=(cols&&cols[1])||null;
   if(c1==='none') c1=null; var c=[paint(c0,dflt[0],defs,id+'a'),paint(c1,c0&&!c1?paint(c0,dflt[0],defs,id+'c'):dflt[1],defs,id+'b')];
   /* ένα μόνο χρώμα σε τεχνητό: η κοιλιά λίγο πιο ανοιχτή, για να φαίνεται το σχήμα */
   if(c0&&!c1&&type==='lure'&&/^#[0-9a-f]{6}$/i.test(c[0])) c[1]=mix(c[0],0.45);
   if(type==='lure'&&kind==='head'){ if(!c0) c[0]='#8d969e'; if(!c1) c[1]='#7fd0e8'; } /* ζόκα χωρίς χρώμα: μολύβι με γαλάζιο μάτι */
   var body=type==='lure'?(LURE[kind]||LURE.other)(c,id):type==='acc'?(ACC[kind]||ACC.swivel)(c,id):(GEAR[type]||GEAR.other)(c,id);
+  /* πιο χοντρές γραμμές (29/11): στο μικρό πλακίδιο του κινητού οι λεπτές λεπτομέρειες χάνονταν */
+  body=body.replace(/stroke-width="([\d.]+)"/g,function(m,v){ v=+v; return 'stroke-width="'+(v<=2.2?Math.round(v*1.25*100)/100:v)+'"'; });
   return '<svg class="tkart" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+(defs.length?'<defs>'+defs.join('')+'</defs>':'')+body+'</svg>'; }
 B.tkArt=tkArt; B.tkArt.LURE=Object.keys(LURE); B.tkArt.ACC=Object.keys(ACC); B.tkArt.GEAR=Object.keys(GEAR);
 })();

@@ -705,7 +705,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* 29/11/2026: σχέδια εξοπλισμού (tackle-art.js) στη λίστα, στις κάρτες και στη φόρμα */
 .art svg{fill:initial;stroke:initial;stroke-width:initial;stroke-linecap:initial;stroke-linejoin:initial}
 .tkth.art{background:#e9f0f4!important;padding:3px}.tkth.art svg{width:100%;height:auto}
-.tkcov.art{background:#e9f0f4!important}.tkcov.art svg{width:auto;height:62px}
+.tkcov.art{background:#e9f0f4!important;height:88px}.tkcov.art svg{width:auto;height:82px}
 .tkpick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:2px}
 .tkpk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px 6px;border-radius:12px;background:var(--surface-2);border:2px solid transparent;color:var(--ink-2);font:inherit;cursor:pointer;min-width:0}
 .tkpk .tkpa{display:block;width:100%;background:#e9f0f4;border-radius:8px}.tkpk .tkpa svg{display:block;width:100%;height:auto}
@@ -714,3 +714,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkpkmore{margin:8px 0 2px;background:none;border:0;color:var(--accent,#3aa0ff);font:inherit;font-size:13px;padding:2px 0;cursor:pointer}
 .tkpick2{margin-top:4px}
 .tkprev{display:block;width:150px;border-radius:12px;background:#e9f0f4;padding:4px;margin:4px 0}.tkprev svg{display:block;width:100%;height:auto}
+
+/* 29/11 δεύτερο πέρασμα: σε σκούρο θέμα πιο απαλό φόντο πίσω από τα σχέδια, για να μη «φωτίζουν» οι κάρτες */
+:root[data-theme=dark] .tkpk .tkpa,:root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkpk .tkpa,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa,:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
