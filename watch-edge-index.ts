@@ -968,6 +968,8 @@ globalThis.__ALKYON_EL = {"african sailfin flyingfish": "Χελιδονόψαρ�
 //   GET  /functions/v1/watch?grid=1&lat=..&lon=..[&code=..]  → 1.9.72: χάρτης βυθού γύρω από το σημείο (συρτή βυθού στο ρολόι)
 //   POST /functions/v1/watch  {code, kind:'undo'|'upd', cid[, miss, sp]}  → 1.9.75: αναίρεση/αλλαγή ψαριού από το ρολόι
 //   POST /functions/v1/watch  {code, kind:'trip', ts, te, tz, tid, n, pts:[[lat,lon,ts],…]}  → 1.1.0: έξοδος από το ρολόι
+//   POST /functions/v1/watch  {code, kind:'lure', ts, act:'next'}  → watch-lure (29/11/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): «Άλλαξα» από το ρολόι, ιδιωτική εγγραφή kind 'wact' που την περνά το κινητό στην έξοδο και τη σβήνει
+//   GET  …&code=…  → και lw:{n, s, x} (τι είναι στο νερό, πρόταση, επόμενο) από τις ρυθμίσεις του κινητού (alkyon-lure-watch), μόνο για τον ίδιο χρήστη
 // Τα ρολόγια Apple Watch και Wear OS χρησιμοποιούν την ίδια function και στέλνουν επιπλέον dev = 'applewatch' | 'wearos'.
 // Το «code» είναι ο κωδικός σύνδεσης ρολογιού (Προφίλ › Ρολόι Garmin στην εφαρμογή, πίνακας watch_links, βλ. watch-link.sql).
 // Χρειάζεται: Verify JWT = off. Τα SUPABASE_URL και SUPABASE_SERVICE_ROLE_KEY υπάρχουν ήδη σε κάθε Edge Function.
@@ -1265,6 +1267,9 @@ export async function handle(req, F = fetch, now = Date.now()) {
         try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.bites&deleted=eq.false&select=sp:data->>species,tech:data->>tech,w:data->wtr,m:data->>miss,la:data->>lat,lo:data->>lon&order=updated_at.desc&limit=1500'); const a = r.ok ? await r.json() : [];
           const tsp = trollSpecies(a || []); if (tsp.length) o = { ...o, tsp }; if (tsp.length && !en) { const M = await elNames(F, now); const tspl = tsp.map(n => elName(M, n)); if (tspl.some((x, i) => x !== tsp[i])) o = { ...o, tspl }; }   /* 1.10.10: όνομα στη γλώσσα του ρολογιού, η τιμή μένει ίδια */
           const tc = trollSpots(a || [], lat, lon); if (tc.length) o = { ...o, tc }; } catch (e) {}
+        /* watch-lure: τεχνητό στο νερό / πρόταση / επόμενο, όπως τα έγραψε το κινητό του ίδιου χρήστη στις ρυθμίσεις του (μόνο όσο η έξοδος είναι ενεργή) */
+        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch&limit=1'); const a = r.ok ? await r.json() : [];
+          const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } }; } catch (e) {}
         return o; };
       const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(small(await withDue(hit.v)), 200, 'private, max-age=300');
       const reg = env('SB_REGION') || '';
@@ -1333,6 +1338,13 @@ export async function handle(req, F = fetch, now = Date.now()) {
         return J({ ok: 1, id: gid });
       }
       /* 1.9.75: αναίρεση ή αλλαγή ψαριού από το ρολόι (οθόνη 6″ μετά το START στη συρτή): cid = ο κωδικός που έδωσε το ρολόι στο ψάρι */
+      /* watch-lure (ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): «Άλλαξα» → ιδιωτική εγγραφή που διαβάζει μόνο το κινητό του χρήστη (δεν τη βλέπουν φίλοι· ο κανόνας φίλων δίνει μόνο bites/spots) */
+      if (b.kind === 'lure') {
+        const id = 'wa' + Math.round(t) + Math.floor(Math.random() * 1000);
+        const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wact', id, data: { id, t, act: 'next', src: 'watch' }, deleted: false, updated_at: new Date(now).toISOString() }]) });
+        if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status }, 502);
+        return J({ ok: 1, id });
+      }
       if (b.kind === 'undo' || b.kind === 'upd') {
         const cid = tripId(b.cid); if (!cid) return J({ ok: 0, err: 'cid' }, 400);
         const q = 'records?user_id=eq.' + us.user_id + '&kind=eq.bites&id=eq.' + cid;
