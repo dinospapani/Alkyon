@@ -45,7 +45,7 @@ function open(){
     if(!/^#map/.test(location.hash||'')){ location.hash='#map'; setTimeout(go,1200); } else go(); });
   el=h('div',{class:'bigtrip',role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
     h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
-    h('div',{class:'btinfo'}),h('div',{class:'btgrid'},fish,miss,pest,mob),h('div',{class:'btrow'},spot,anc),
+    h('div',{class:'btinfo'}),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,mob),h('div',{class:'btrow'},spot,anc),
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
     h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή. Κράτα πατημένο το MOB για 1 δευτερόλεπτο.','Species and details are added later from the Logbook or by voice. Hold MOB for 1 second.')}));

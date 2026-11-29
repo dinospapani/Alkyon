@@ -410,6 +410,9 @@ B.biteForm=function(edit,opt){
       if(lures.length&&hooks.length) lures.forEach(function(l){ h2[l]=(e&&e.tkh&&e.tkh[l]&&hooks.indexOf(e.tkh[l])>=0)?e.tkh[l]:hooks[0]; });
       if(Object.keys(w2).length) rec.tkw=w2; else delete rec.tkw; if(Object.keys(s2).length) rec.tks=s2; else delete rec.tks; if(Object.keys(h2).length) rec.tkh=h2; else delete rec.tkh; }
     else { delete rec.tk; delete rec.tkw; delete rec.tkh; delete rec.tks; }
+    /* Φάση 1 τεχνητών: νέο ψάρι σε έξοδο: αν διάλεξες τεχνητό, αυτό· αλλιώς όποιο είναι στο νερό (ένα καλάμι) */
+    if(!e&&!rec.lure&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
+      if(pick){ var rr=ar.filter(function(r){ return an[r].tk===pick; })[0]; rec.lure={tk:pick,r:+rr}; } else if(ar.length===1){ rec.lure={tk:an[ar[0]].tk,r:+ar[0]}; if(!miss.checked&&!(rec.tk&&rec.tk.length)) rec.tk=[an[ar[0]].tk]; } }catch(x){} }
     if(rel.checked) rec.rel=true; else delete rec.rel;
     if(priv.checked) rec.priv=true; else delete rec.priv;
     /* συνθήκες: για νέο ψάρι κοντά στην τρέχουσα ώρα */
@@ -468,7 +471,9 @@ B.quickRec=function(miss,at,tms,quiet){
   var c=condFor(rec.lat,rec.lon,date,time); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }
   if(!miss&&B.gearTag) B.gearTag(rec);
+  var lask=B.lureAssign?B.lureAssign(rec,miss,tms||null):null; /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
   var id=S.save('bites',rec); rec.id=id;
+  if(lask&&lask.ask&&B.lureAsk) setTimeout(function(){ B.lureAsk(id,lask.ask,miss); },quiet?150:900); /* δύο καλάμια: «Με ποια;» */
   try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e){}
   if(rec.trip){ var t=S.raw('trips').filter(function(x){ return x.sid===rec.trip; })[0]; if(t){ var bs=S.raw('bites').filter(function(b){ return b.trip===rec.trip&&!b.miss&&!b.deleted&&!B.pest(b); }); S.save('trips',Object.assign({},t,{count:bs.reduce(function(s2,b){ return s2+Math.max(1,Math.floor(+b.cnt)||1); },0)})); } }
   B.emit('store','alkyon-bites'); B.emit('trip');

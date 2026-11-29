@@ -1978,6 +1978,55 @@ with sync_playwright() as p:
       AK.closeSheet&&AK.closeSheet(); const R=AK.seafloor&&AK.seafloor.range(); return {out, R}; }""")
     check('Σημείο χάρτη: το βάθος ερμηνεύεται μόνο με κανόνα της εφαρμογής (ζώνη βάθους· «ρηχά» κάτω από 10 m σε σκάφος) (stage4)', r['R'] and 'μέσα στη ζώνη βάθους' in r['out'][0] and 'έξω από τη ζώνη' in r['out'][1] and 'ρηχά' in r['out'][1] and 'έξω από τη ζώνη' in r['out'][2] and 'ρηχά' not in r['out'][2], r)
     check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# lure-phase1: τεχνητά (πεδία ανά τύπο, κουτί της βραδιάς, στο νερό τώρα, με ποια, σύνοψη, διόρθωση)')
+    seedT="localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Yamashita',kind:'egi',color:'ροζ/ασημί',water:'sea',zzz:'future',_u:1},{id:'L2',type:'lure',name:'Yo-Zuri',kind:'egi',cloth:'orange',foil:'gold',sizeEgi:'3.0',color:'πορτοκαλί/χρυσό',_u:1},{id:'P1',type:'lure',name:'Rapala X',kind:'minnow',back:'blue',belly:'white',dive:4,len:12,_u:1}]));"
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__lp){sessionStorage.__lp=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+      /* 1) εξοπλισμός: παλιό χρώμα → παλέτα, αποθήκευση κρατά άγνωστο πεδίο */
+      o.keys=AK.lure.colorKeys('ροζ/ασημί'); location.hash='#tackle'; await W(1800);
+      const row=[...document.querySelectorAll('#main button, #main .li')].find(x=>/Yamashita/.test(x.textContent)); row&&row.click(); await W(900);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(); const g=sh&&sh.querySelector('.lfg[data-g=egi]'); o.egiShown=!!(g&&!g.hidden); const sels=g?[...g.querySelectorAll('select')]:[]; o.pre=sels.map(x=>x.value);
+      if(sels[2]){ sels[2].value='2.5'; } const sv=sh&&[...sh.querySelectorAll('button[type=submit]')].pop(); sv&&sv.click(); await W(700);
+      const L1=AK.store.get('tackle','L1'); o.saved=[L1.cloth,L1.foil,L1.sizeEgi,L1.zzz,L1.color];
+      /* 2) έναρξη εξόδου με κουτί 2 τεχνητών, ένα καλάμι */
+      AK.closeSheet&&AK.closeSheet(); location.hash='#map'; await W(2500); AK.tripStart(); await W(900); sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const det=sh.querySelector('details.tlure'); if(det) det.open=true; const md=[...sh.querySelectorAll('.lstart .seg button')].find(x=>/Κάθετο/.test(x.textContent)); md&&md.click();
+      for(const n of ['Yamashita','Yo-Zuri']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(n)); ch&&ch.click(); await W(150); }
+      const go=sh.querySelector('.tgo'); go.click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.trip=[sf.active, sf.lure&&sf.lure.mode, sf.lure&&sf.lure.box, sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk)];
+      AK.closeSheet&&AK.closeSheet(); await W(300);
+      const b1=AK.quickRec(false,null,null,true); await W(200); o.b1=(x=>[x.lure,x.tk])(AK.store.get('bites',b1));
+      /* «Άλλαξα» από τα μεγάλα κουμπιά */
+      AK.bigTrip.open(); await W(500); const ln=document.querySelector('.bigtrip .lnow'); o.strip=ln?ln.textContent:''; ln&&ln.click(); await W(600);
+      const pb=[...document.querySelectorAll('.sheet.on .lpb')].find(x=>x.textContent.includes('Yo-Zuri')); const vis=pb?(q=>{ const e=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); return pb.contains(e); })(pb.getBoundingClientRect()):false; o.pickVisible=vis; pb&&pb.click(); await W(400);
+      const b2=AK.quickRec(true,null,null,true); await W(200); o.b2=(x=>[x.lure,x.tk||null,x.miss])(AK.store.get('bites',b2)); AK.bigTrip.close();
+      o.usage=JSON.parse(localStorage.getItem('alkyon-lure-usage')||'{}');
+      return o; }""")
+    check('Τεχνητά: παλιό ελεύθερο χρώμα «ροζ/ασημί» → παλέτα· η φόρμα δείχνει πεδία καλαμαριέρας (πανί, ταινία, μέγεθος) και η αποθήκευση κρατά άγνωστα πεδία και το παλιό χρώμα (lure-phase1)', r['keys']==['pink','silver'] and r['egiShown'] and r['pre'][:2]==['pink','silver'] and r['saved']==['pink','silver','2.5','future','ροζ/ασημί'], r)
+    check('Έξοδος: τρόπος «Κάθετο / drift» και «Τεχνητά της βραδιάς»· το πρώτο μπαίνει στο νερό και το ψάρι το παίρνει μόνο του (lure-phase1)', r['trip'][:3]==[True,'drift',['L1','L2']] and r['trip'][3]==['L1'] and r['b1'][0]=={'tk':'L1','r':1} and r['b1'][1]==['L1'], r)
+    check('Μεγάλα κουμπιά: «Στο νερό τώρα · Άλλαξα» → μεγάλα κουμπιά τεχνητών (ορατά πάνω από την οθόνη)· το χαμένο μετά την αλλαγή παίρνει το νέο, χωρίς εξοπλισμό στα στατιστικά (lure-phase1)', 'Yamashita' in r['strip'] and r['pickVisible'] and r['b2']==[{'tk':'L2','r':1},None,True] and r['usage'].get('changes')==1, r)
+    # δύο καλάμια, τέλος εξόδου, σύνοψη, διόρθωση
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const sf=JSON.parse(localStorage.getItem('alkyon-safe'));
+      sf.lure.rods=2; sf.lure.seg.push({r:2,tk:'P1',t:Date.now()}); localStorage.setItem('alkyon-safe',JSON.stringify(sf));
+      const b3=AK.quickRec(false,null,null,true); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.ask=sh?[...sh.querySelectorAll('.lpb')].map(x=>x.textContent):[];
+      const p=sh&&[...sh.querySelectorAll('.lpb')].find(x=>/Καλάμι 2/.test(x.textContent)); p&&p.click(); await W(300); o.b3=AK.store.get('bites',b3).lure;
+      AK.closeSheet&&AK.closeSheet(); return o; }""")
+    check('Δύο καλάμια: το ψάρι ρωτά «Με ποια;» με τα δύο τεχνητά και κρατά την επιλογή (lure-phase1)', len(r['ask'])==2 and r['b3']=={'tk':'P1','r':2}, r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AK.trip.back(); await W(1200);
+      for(let i=0;i<4;i++){ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) break; const k=[...s.querySelectorAll('button')].find(x=>/Κράτα|Ναι|Παράλειψη|Αργότερα|Όχι τώρα|Κλείσιμο/.test(x.textContent)); if(k) k.click(); else AK.closeSheet(); await W(500); }
+      const t=AK.store.raw('trips').filter(x=>!x.deleted).pop(); o.tl=t&&t.lure?[t.lure.mode,t.lure.box,t.lure.seg.length]:null; if(!t) return o;
+      const st=AK.lure.stats(t); o.stats=st.map(x=>[x.tk,x.n,x.miss]);
+      localStorage.setItem('alkyon-v4-logtab',JSON.stringify('trips')); location.hash='#log'; await W(1800); const tr=[...document.querySelectorAll('#main .li, #main button')].find(x=>x.classList.contains('li')&&!/Νέ/.test(x.textContent)); tr&&tr.click(); await W(900);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(); const card=sh&&sh.querySelector('.ltrip'); o.card=card?card.textContent.slice(0,160):'';
+      const fx=card&&[...card.querySelectorAll('button')].find(x=>/Διόρθωση/.test(x.textContent)); fx&&fx.click(); await W(600); sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const sel=[...sh.querySelectorAll('select')].pop(); if(sel){ sel.value='L2'; } const svb=[...sh.querySelectorAll('button')].find(x=>/Αποθήκευση/.test(x.textContent)); svb&&svb.click(); await W(600);
+      const t2=AK.store.get('trips',t.id); o.fixSeg=t2.lure.seg.filter(x=>x.fix).length; o.after=AK.lure.stats(t2).map(x=>[x.tk,x.n,x.miss]); o.usageFix=(JSON.parse(localStorage.getItem('alkyon-lure-usage')||'{}')).fixes;
+      return o; }""")
+    check('Τέλος εξόδου: τα τεχνητά μένουν μέσα στην ιδιωτική εγγραφή της εξόδου· σύνοψη ψάρια/χαμένα ανά τεχνητό (lure-phase1)', r.get('tl') and r['tl'][0]=='drift' and r['tl'][2]==3 and ['L1',1,0] in r['stats'] and ['L2',0,1] in r['stats'] and ['P1',1,0] in r['stats'], r)
+    check('Σύνοψη στην έξοδο: κάρτα «Τεχνητά σε αυτή την έξοδο»· «Διόρθωση: από την αρχή είχα Yo-Zuri» ξαναμοιράζει τα τσιμπήματα του καλαμιού 1 (lure-phase1)', 'Τεχνητά σε αυτή την έξοδο' in r.get('card','') and r['fixSeg']==1 and ['L2',1,1] in r['after'] and ['P1',1,0] in r['after'] and r['usageFix']==1 and not pg._errs, [r,pg._errs]); c.close()
+    # ψαροντούφεκο: χωρίς τεχνητά
+    c=ctx(b,prof='spear'); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); return {lure:!!(sh&&sh.querySelector('.tlure,.lstart')), lit:AK.lureLit({sunAlt:40,cloud:0,depth:10}).k, night:AK.lureLit({sunAlt:-30,moonAlt:50,moonIll:100,cloud:0,depth:5}).k}; }")
+    check('Ψαροντούφεκο: χωρίς τεχνητά στη φόρμα εξόδου· φως στο βάθος: μέρα 10 m «φωτεινά», νύχτα με πανσέληνο 5 m «πολύ σκοτάδι» (lure-phase1)', not r['lure'] and r['lit']=='bright' and r['night'] in ('dark','vdark'), r); c.close()
     print('# depth-list: Ζώνη βάθους με τα είδη του οδηγού Κύπρου, τα δικά σου και αναζήτηση')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-bites',JSON.stringify([1,2,3].map(i=>({id:'g'+i,date:'2026-10-0'+i,time:'07:00',species:'Γλαύκος',depth:30+i*5,lat:34.7,lon:32.4,_u:1}))));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)

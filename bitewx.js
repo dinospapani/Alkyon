@@ -138,6 +138,8 @@ function pump(){
       if(wx.c){ pt.cloud=wx.c.t; if(wx.c.lo!=null){ pt.cloudLo=wx.c.lo; pt.cloudMid=wx.c.mi; pt.cloudHi=wx.c.hi; } }
       if(wx.s){ pt.satCloud=wx.s.pt; pt.satCloudPct=wx.s.f; if(wx.s.ray!=null) pt.moonRay=wx.s.ray; }
       if(wx.m){ pt.moonAlt=wx.m.alt; pt.moonAz=wx.m.az; pt.moonIll=wx.m.ill; pt.sunAlt=wx.m.sun; if(wx.m.light!=null) pt.moonLight=wx.m.sun>-6?0:wx.m.light; if(wx.m.cov!=null) pt.moonCov=wx.m.cov; }
+      /* Φάση 1 τεχνητών: φως στο βάθος, υπολογισμένο μία φορά και κρατημένο με το ψάρι (όχι για δίχτυα/παραγάδια) */
+      try{ var AKx=window.AK; if(AKx&&AKx.lureLit&&!b.gear){ var lt=AKx.lureLit(Object.assign({},b,pt)); if(lt) pt.lit=lt; } }catch(e){}
       return save(b,pt); }
     return save(b,{wxNA:true});
   }).then(function(){ refresh(b.id); }).catch(function(){ tried[b.id]=0; refresh(b.id); }).then(function(){ running=false; setTimeout(pump,350); });
