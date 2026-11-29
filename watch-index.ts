@@ -231,6 +231,8 @@ function distM(a1, o1, a2, o2) { const R = 6371000, dl = (a2 - a1) * Math.PI / 1
 /* ίδιος τύπος με το corrAt της εφαρμογής (v4/troll.js): σταθμισμένος μέσος των διορθώσεων ως 2 km, που σβήνει μακριά από τις μετρήσεις */
 export function corrAt(cs, lat, lon) { let sw = 0, sv = 0; for (const c of cs) { const d = distM(lat, lon, c[0], c[1]); if (d > 2000) continue; const w = 1 / Math.max(d, 60) ** 2; sw += w; sv += w * c[2]; }
   if (!sw) return 0; return sv / sw * Math.min(1, sw * 300 ** 2); }
+/* έκταση του EMODnet DTM: 36°Δ–43°Α, 15°Β–90°Β */
+export const emodCovers = (lat, lon) => lat >= 15 && lat <= 90 && lon >= -36 && lon <= 43;
 export async function depthGrid(F, lat, lon, cs = [], rad = 1300) {
   const dla = rad / 111320, dlo = rad / (111320 * Math.cos(lat * Math.PI / 180));
   const b = { w: +(lon - dlo).toFixed(4), e: +(lon + dlo).toFixed(4), s: +(lat - dla).toFixed(4), n: +(lat + dla).toFixed(4) };
@@ -273,9 +275,17 @@ export async function handle(req, F = fetch, now = Date.now()) {
         if (q.get('code')) { const us = await user(q.get('code'));
           if (us) try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=data&limit=1'); const a = r.ok ? await r.json() : [];
             const dc = a && a[0] && a[0].data ? a[0].data['alkyon-dcorr'] : null; if (Array.isArray(dc)) cs = dc.filter(c => Array.isArray(c) && Number.isFinite(+c[0]) && Number.isFinite(+c[1]) && Number.isFinite(+c[2]) && Math.abs(+c[2]) <= 60 && distM(lat, lon, +c[0], +c[1]) < 4000).map(c => [+c[0], +c[1], +c[2]]); } catch (e) {} }
+        /* 29/11/2026 (v34: 7 × 502 από 37.42,-122.08): το EMODnet καλύπτει μόνο ευρωπαϊκές θάλασσες. Έξω από την κάλυψη (ή αν δεν έρθει πλέγμα) απαντά
+           404 «nodata» αντί για 502: τα ρολόγια το χειρίζονται όπως πριν (χωρίς χάρτη βυθού), χωρίς προώθηση/επανάληψη και χωρίς ψεύτικο σφάλμα server. */
+        if (!emodCovers(lat, lon)) return J({ ok: 0, err: 'nodata' }, 404, 'private, max-age=3600');
         const gk = 'g' + lat.toFixed(3) + ',' + lon.toFixed(3) + ':' + JSON.stringify(cs).length + ':' + cs.length;
-        const gh = mem.fc.get(gk); if (gh && now - gh.at < 6 * 3600e3) return J(gh.v, 200, 'private, max-age=3600');
-        const v = await depthGrid(F, lat, lon, cs); mem.fc.set(gk, { at: now, v });
+        const gh = mem.fc.get(gk); if (gh && now - gh.at < 6 * 3600e3) return gh.none ? J({ ok: 0, err: 'nodata' }, 404, 'private, max-age=3600') : J(gh.v, 200, 'private, max-age=3600');
+        let v;
+        try { v = await depthGrid(F, lat, lon, cs); }
+        catch (e) { const m = String(e && e.message || e); if (!/^tiff|^wcs 4/.test(m)) throw e;
+          try { console.log('watch grid none ' + lat.toFixed(1) + ',' + lon.toFixed(1) + ' ' + m.slice(0, 30)); } catch (x) {}
+          mem.fc.set(gk, { at: now, none: 1 }); return J({ ok: 0, err: 'nodata' }, 404, 'private, max-age=3600'); }
+        mem.fc.set(gk, { at: now, v });
         return J(v, 200, 'private, max-age=3600');
       }
       let en = q.get('lang') === 'en', lim = null, us = null;
