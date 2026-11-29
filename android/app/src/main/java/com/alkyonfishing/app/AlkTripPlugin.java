@@ -5,7 +5,11 @@ package com.alkyonfishing.app;
      start({id, key, url, apikey, interval, title, text}) → {ok}   (μόνο αν υπάρχει άδεια θέσης· αλλιώς {ok:false, err:'perm'})
      stop() → {ok}
      fixes({since}) → {fixes:[[lat, lon, t, acc], …]}  σημεία που κατέγραψε η υπηρεσία μετά το since (ms)
-     status() → {running} */
+     status() → {running}
+   lock-actions (29/11/2026, θέλει έγκριση):
+     label({fish, change, text}) → κουμπιά της μόνιμης ειδοποίησης («🐟 Ψάρι», «Άλλαξα → ροζ») και κείμενο («Στο νερό: …»)· κενά = χωρίς κουμπιά
+     actions({clear}) → {acts:[[act, t, lat, lon], …]} τα πατήματα από την οθόνη κλειδώματος (clear: σβήνει την ουρά)
+     event «tripAction» {act, t} όσο τρέχει η εφαρμογή */
 
 import android.Manifest;
 import android.content.Context;
@@ -27,6 +31,29 @@ import org.json.JSONArray;
 
 @CapacitorPlugin(name = "AlkTrip")
 public class AlkTripPlugin extends Plugin {
+    private static AlkTripPlugin inst;
+    @Override public void load() { inst = this; }
+    static void emit(String act, long t) { AlkTripPlugin p = inst; if (p == null) return; JSObject o = new JSObject(); o.put("act", act); o.put("t", t); try { p.notifyListeners("tripAction", o, true); } catch (Exception e) { } }
+
+    @PluginMethod
+    public void label(PluginCall call) {
+        Context c = getContext();
+        c.getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE).edit()
+            .putString("aFish", call.getString("fish", "")).putString("aChange", call.getString("change", ""))
+            .putString("text", call.getString("text", "")).apply();
+        AlkTripService.refresh(c);
+        JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
+    }
+
+    @PluginMethod
+    public void actions(PluginCall call) {
+        SharedPreferences p = getContext().getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE);
+        JSArray out = new JSArray();
+        try { JSONArray a = new JSONArray(p.getString("acts", "[]")); for (int i = 0; i < a.length(); i++) out.put(a.getJSONArray(i)); } catch (Exception e) { }
+        if (Boolean.TRUE.equals(call.getBoolean("clear", false))) p.edit().putString("acts", "[]").apply();
+        JSObject r = new JSObject(); r.put("acts", out); call.resolve(r);
+    }
+
     private boolean hasLoc() {
         Context c = getContext();
         return ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -55,7 +82,7 @@ public class AlkTripPlugin extends Plugin {
     public void stop(PluginCall call) {
         Context c = getContext();
         c.stopService(new Intent(c, AlkTripService.class));
-        c.getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE).edit().remove("id").remove("key").apply();
+        c.getSharedPreferences(AlkTripService.PREFS, Context.MODE_PRIVATE).edit().remove("id").remove("key").remove("aFish").remove("aChange").remove("acts").apply();
         JSObject r = new JSObject(); r.put("ok", true); call.resolve(r);
     }
 

@@ -123,7 +123,35 @@ public class AlkTripService extends Service implements LocationListener {
             .setContentTitle(title == null || title.isEmpty() ? "Alkyon" : title).setContentText(text == null ? "" : text)
             .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_NAVIGATION).setPriority(NotificationCompat.PRIORITY_LOW);
         if (pi != null) b.setContentIntent(pi);
+        addActions(this, b);
         return b.build();
+    }
+
+    /* lock-actions (29/11/2026, θέλει έγκριση): κουμπιά στην οθόνη κλειδώματος όταν η εφαρμογή έχει δώσει ετικέτες (AlkTripPlugin.label).
+       Χωρίς ετικέτες (π.χ. ψαροντούφεκο ή χωρίς τεχνητά) η ειδοποίηση μένει όπως πριν. */
+    static void addActions(Context c, NotificationCompat.Builder b) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String fish = p.getString("aFish", ""), change = p.getString("aChange", "");
+        int fl = PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT;
+        if (!fish.isEmpty()) b.addAction(0, fish, PendingIntent.getBroadcast(c, 41, new Intent(c, AlkActReceiver.class).setAction(AlkActReceiver.ACTION).putExtra("act", "fish"), fl));
+        if (!change.isEmpty()) b.addAction(0, change, PendingIntent.getBroadcast(c, 42, new Intent(c, AlkActReceiver.class).setAction(AlkActReceiver.ACTION).putExtra("act", "change"), fl));
+    }
+
+    /* ξαναδείχνει τη μόνιμη ειδοποίηση με νέο κείμενο/κουμπιά (π.χ. «Άλλαξα → ροζ» μετά από αλλαγή) */
+    static void refresh(Context c) {
+        if (!running) return;
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+        Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
+        PendingIntent pi = open == null ? null : PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String title = p.getString("title", "Alkyon"), text = p.getString("text", "");
+        NotificationCompat.Builder b = new NotificationCompat.Builder(c, CH).setSmallIcon(R.drawable.ic_stat_alkyon)
+            .setContentTitle(title == null || title.isEmpty() ? "Alkyon" : title).setContentText(text == null ? "" : text)
+            .setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_NAVIGATION).setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        if (pi != null) b.setContentIntent(pi);
+        addActions(c, b);
+        try { nm.notify(NOTE_ID, b.build()); } catch (Exception e) { }
     }
 
     @Override public void onLocationChanged(Location l) {
@@ -131,6 +159,7 @@ public class AlkTripService extends Service implements LocationListener {
         long now = System.currentTimeMillis();
         if (dT1 > 0 && now - dT1 > 60000) { dGaps++; dGapMax = Math.max(dGapMax, (now - dT1) / 1000); }
         dRaw++; dT1 = now;
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("lastLat", Double.doubleToRawLongBits(l.getLatitude())).putLong("lastLon", Double.doubleToRawLongBits(l.getLongitude())).apply();   // lock-actions: θέση για τα κουμπιά
         if (l.hasAccuracy() && l.getAccuracy() > 60) { dAcc++; if (dRaw % 6 == 0) saveDiag(); return; }
         boolean moved = last == null || last.distanceTo(l) >= 12 || l.getTime() - last.getTime() >= 60000;
         if (moved) { addFix(l); last = l; dKept++; } else dNear++;
