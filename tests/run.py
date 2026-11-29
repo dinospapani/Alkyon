@@ -2132,6 +2132,51 @@ with sync_playwright() as p:
       AK.lureWorks(); await W(500); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.works=sh?sh.textContent:''; AK.closeSheet(); o.arr=AK.squidArrivalText(AK.squidArrival({sst:22.9,today:'2026-11-29'}));
       o.gr=[o.cal,o.works,o.arr].filter(x=>GR.test(x.replace(/Ξέρα/g,''))); return o; }""")
     check('Αγγλικά: ημερολόγιο καλαμαριού, «What works for me» με τις νέες ενότητες και «squid» χωρίς ελληνικά (lure-phase3a)', 'Monthly squid calendar' in r['cal'] and 'Missing from your box' in r['works'] and not r['gr'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# species-spots: σημεία ανά είδος, ετικέτες, πιθανός βιότοπος, ψαρεύεται σήμερα, ζώνες ανά προφίλ, άδειες έξοδοι, για ποιο ψάρι')
+    seedS=r"""(()=>{ const bs=[]; let n=0; const add=(o)=>bs.push(Object.assign({id:'s'+(n++),tz:120,species:'Συναγρίδα',latin:'Dentex dentex',_u:1},o));
+      add({date:'2026-10-05',time:'07:00',lat:34.6001,lon:32.9001,wdeg:300,wind:10,depth:45}); add({date:'2026-10-12',time:'07:30',lat:34.6003,lon:32.9002,wdeg:310,wind:12,depth:50}); add({date:'2026-11-02',time:'06:50',lat:34.6002,lon:32.9004,wdeg:290,wind:8,depth:120});
+      add({date:'2026-09-01',time:'08:00',lat:34.70,lon:33.20,species:'Λαβράκι',latin:'Dicentrarchus labrax',depth:5});
+      const tr=[0,1,2].map(i=>({id:'e'+i,sid:'te'+i,date:'2026-11-0'+(i+1),startMs:Date.UTC(2026,10,i+1,6),endMs:Date.UTC(2026,10,i+1,9),fish0:'none',count:0,track:[[34.75,33.40],[34.751,33.401]],_u:1}));
+      const sp=[{id:'p1',name:'Ξέρα Συναγρίδας',lat:34.62,lon:32.95,sptags:['Συναγρίδα'],_u:1}];
+      localStorage.setItem('alkyon-bites',JSON.stringify(bs)); localStorage.setItem('alkyon-trips',JSON.stringify(tr)); localStorage.setItem('alkyon-spots',JSON.stringify(sp)); })();"""
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__ss){sessionStorage.__ss=1;"+seedS+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+      const L=AK.speciesSpotsOf('Συναγρίδα'); o.spots=L.map(x=>[x.n,x.days,x.months,x.wind,!!x.tag,x.name]);
+      const f=AK.spotTagField({sptags:['Λαβράκι']}); f.add('Συναγρίδα'); const rec={}; f.apply(rec); o.tags=rec.sptags;
+      o.mys=AK.mySpots.find(300,10,'Συναγρίδα').length; o.mysOther=AK.mySpots.find(300,10,'Λαβράκι').length;
+      o.empty=AK.emptySpots().map(x=>x.trips);
+      const r1=AK.habRange(['Καλαμάρι'],{night:true}), r2=AK.habRange(['Λαβράκι','Καλαμάρι'],{night:false}), r2b=AK.habRange(['Συναγρίδα','Λαβράκι'],{night:false}), r3=AK.habRange(['Συναγρίδα'],{night:false}); o.r1=[r1.a,r1.b,r1.why.length]; o.r2=[r2.a,r2.b,r2.overlap]; o.r2b=[r2b.a,r2b.b,r2b.overlap]; o.r3=[r3.a,r3.b];
+      o.hits=AK.habHits('Συναγρίδα',r3);
+      const W1=AK.habWhy(['Συναγρίδα'],{month:6,sst:26,night:false}); o.why=W1.rows.join(' | ');
+      localStorage.setItem('alkyon-limits',JSON.stringify({wind:1,wave:0.1,gust:2})); const ft=await AK.fishableToday(34.6,32.9,{h0:0,h1:23}); o.ft=ft.rows.map(x=>[x.k,x.ok]); o.ftTxt=ft.rows.map(x=>x.t).join(' | '); o.over=ft.over;
+      localStorage.removeItem('alkyon-limits');
+      /* βιότοπος στα πλακίδια: ψαροντούφεκο ως το βάθος κατάδυσης, κλίση πιο έντονα, κοντά στην ακτή πιο αχνά */
+      AK.seafloor.setRange(20,80,'Συναγρίδα'); AK.habSet({sp:['Συναγρίδα'],dive:15,on:true}); const w=12,hh=6, data=new Float32Array(w*hh); for(let y=0;y<hh;y++) for(let x=0;x<w;x++) data[y*w+x]= x<2?0 : (x<6?30: (x<9?60:200));
+      const g={w:w,h:hh,data:data,x0:32.9,y0:34.6,dx:0.00104,dy:-0.00104};
+      const px=(arr,x,y)=>{ const i=(y*w+x)*4; return [arr[i],arr[i+1],arr[i+2],arr[i+3]]; };
+      localStorage.setItem('alkyon-fprof','boat'); const a=AK.seafloor._band(g,20,80); o.boat=[px(a,3,3),px(a,5,3),px(a,7,3),px(a,10,3)];
+      localStorage.setItem('alkyon-fprof','spear'); const s2=AK.seafloor._band(g,20,80); o.spear=[px(s2,3,3),px(s2,7,3)]; localStorage.setItem('alkyon-fprof','boat');
+      AK.habSet({sp:[],on:true}); AK.seafloor.setRange(20,80,''); const plain=AK.seafloor._band(g,20,80); o.plain=px(plain,7,3);
+      localStorage.setItem('alkyon-v4-bssp',JSON.stringify('Συναγρίδα')); o.note=AK.bsSpNote({p:{la:34.6,lo:32.9,sst:20},bed:{depth:50}}); o.note2=AK.bsSpNote({p:{la:34.6,lo:32.9,sst:28},bed:{depth:5}}); localStorage.removeItem('alkyon-v4-bssp');
+      return o; }""")
+    check('Σημεία ανά είδος: συστάδα με 3 ψάρια σε 3 μέρες (Οκτ/Νοέ, άνεμος ΒΔ) και σημείο με ετικέτα· φίλτρο είδους στα σημεία ανά άνεμο· ετικέτες στη φόρμα σημείου (species-spots §1)', o_ok:=(r['spots'][0][:4]==[3,3,[10,11],'ΒΔ'] and any(x[4] and x[5]=='Ξέρα Συναγρίδας' for x in r['spots']) and r['tags']==['Λαβράκι','Συναγρίδα'] and r['mys']==1 and r['mysOther']==0), r)
+    check('Άδειες έξοδοι (ιδιωτικά): 3 έξοδοι με 0 ψάρια στο ίδιο σημείο (species-spots 2c-4)', r['empty']==[3], r)
+    check('Βιότοπος: καλαμάρι τη νύχτα ανεβαίνει (0–40 m, με το γιατί)· λαβράκι + καλαμάρι → κοινό 3–30 m· συναγρίδα (45–120 m από τα δικά σου) + λαβράκι → καμία επικάλυψη, ένωση· 3 από τα 3 ψάρια μέσα (species-spots §2, 2b-2, 2b-6, 2b-7)', r['r1'][0]==0 and r['r1'][2]==1 and r['r2']==[3,30,True] and r['r2b']==[0,120,False] and r['r3']==[45,120] and r['hits']=={'n':3,'in':3,'pct':100}, r)
+    check('Βιότοπος · γιατί: βάθος από τα δικά σου ψάρια, κλίση, νερό έξω από το εύρος (26 °C), εκτός εποχής (Ιούλιος), 3 από τα 3 ψάρια σου μέσα με «λίγα δεδομένα», χαμηλή λεπτομέρεια κοντά στην ακτή (species-spots §2)', all(x in r['why'] for x in ['Βάθος 45–120 m (από τα δικά σου ψάρια)','κλίση','έξω από το εύρος του','εκτός εποχής','3 από τα 3','λίγα δεδομένα','χαμηλή λεπτομέρεια']), r)
+    check('Ψαρεύεται σήμερα: άνεμος, ριπές, κύμα, swell με περίοδο, ρεύμα, καταιγίδα· με πολύ χαμηλά όρια λέει «πάνω από το όριό σου» αλλά δεν κόβει τίποτα (species-spots 2b-1)', {'wind','gust','wave','swell','cur','storm'}<=set(x[0] for x in r['ft']) and r['over']>=2 and 'πάνω από το όριό σου' in r['ftTxt'] and 'περίοδος' in r['ftTxt'], r)
+    check('Πλακίδια βιοτόπου: κλίση πιο έντονη, επίπεδο πιο αχνό· ψαροντούφεκο: όχι πέρα από το βάθος κατάδυσης (15 m)· χωρίς είδος ίδια ζώνη βάθους όπως πριν (species-spots §2, 2b-3)', r['boat'][1][0]==255 and r['boat'][0][0]==228 and r['boat'][3][0]==20 and r['spear'][1][0]==20 and r['plain'][:4]==[228,87,46,150], r)
+    check('Καλύτερα σημεία — για ποιο ψάρι: σημείωση ✓ βάθος/νερό/εποχή ή ✕ όταν δεν ταιριάζει, χωρίς αλλαγή βαθμού (species-spots §3)', r['note'] and '✓ βάθος 50 m' in r['note']['txt'] and r['note2'] and '✕ βάθος 5 m' in r['note2']['txt'] and '✕ νερό' in r['note2']['txt'], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; localStorage.setItem('alkyon-v4-logtab',JSON.stringify('spots')); location.hash='#log'; await W(1800); o.btn=!!document.querySelector('#main .spspbtn');
+      AK.speciesSpots('Συναγρίδα'); await W(400); let sh=[...document.querySelectorAll('.sheet.on')].pop(); o.ss=sh?sh.textContent:''; AK.closeSheet(); await W(200);
+      AK.seafloor.setRange(20,80,'Συναγρίδα'); AK.habSet({sp:['Συναγρίδα']}); AK.habSheet(); await W(500); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.hab=sh?sh.textContent:''; AK.closeSheet();
+      return o; }""")
+    check('Ημερολόγιο › Σημεία › «Σημεία ανά είδος» και φύλλο «Πιθανός βιότοπος» με «Δεν σημαίνει «ψάρια εδώ»», κανονισμούς και «Ψαρεύεται σήμερα εδώ;» (species-spots)', r['btn'] and 'Ξέρα Συναγρίδας' in r['ss'] and 'Δεν σημαίνει «ψάρια εδώ»' in r['hab'] and 'Οδηγό › Νόμοι' in r['hab'] and 'Ψαρεύεται σήμερα εδώ;' in r['hab'], r)
+    check('species-spots: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__sse){sessionStorage.__sse=1;"+seedS+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const GR=/[\\u0370-\\u03ff\\u1f00-\\u1fff]/; const o={}; AK.seafloor.setRange(20,80,'Common dentex'); AK.habSet({sp:['Common dentex']}); AK.habSheet(); await W(500);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(); o.hab=sh?sh.textContent:''; AK.closeSheet(); const ft=await AK.fishableToday(34.6,32.9,{h0:0,h1:23}); o.ft=ft.rows.map(x=>x.t).join(' ');
+      o.gr=[o.hab,o.ft].filter(x=>GR.test(x.replace(/Συναγρίδα|Λαβράκι/g,''))); return o; }""")
+    check('Αγγλικά: «Likely habitat» και «Fishable today» χωρίς ελληνικά (species-spots)', 'Likely habitat' in r['hab'] and 'Wind up to' in r['ft'] and not r['gr'] and not pg._errs, [r,pg._errs]); c.close()
     print('# depth-list: Ζώνη βάθους με τα είδη του οδηγού Κύπρου, τα δικά σου και αναζήτηση')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-bites',JSON.stringify([1,2,3].map(i=>({id:'g'+i,date:'2026-10-0'+i,time:'07:00',species:'Γλαύκος',depth:30+i*5,lat:34.7,lon:32.4,_u:1}))));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)

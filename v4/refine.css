@@ -499,3 +499,10 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .sqcal .sqd small{font:400 12px var(--font);min-height:14px}.sqcal .sqd.good{outline:2px solid var(--good);outline-offset:-2px}.sqcal .sqd.maybe{outline:2px dashed var(--good);outline-offset:-2px}
 .sqcal .sqd.rough{opacity:.6}.sqcal .sqd.past{opacity:.45}
 .lwextra{margin-top:6px}
+
+/* species-spots */
+.bssp{display:block;font:400 12px var(--font);opacity:.85;margin-top:2px}.bssp.ok{color:var(--good);opacity:1}
+.habsh .hlist li.warn{color:var(--warn,#b26a00)}
+.sfed.sfwhy{margin-left:6px}
+.spspbtn{margin:8px 0}
+.sptags{flex-wrap:wrap}

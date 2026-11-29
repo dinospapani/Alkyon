@@ -253,6 +253,8 @@ function trips(page){
 function spots(page){
   var q=h('input',{type:'search',placeholder:T('Αναζήτηση σημείου','Search spots'),'aria-label':T('Αναζήτηση','Search'),value:st.sq||''}), list=h('div');
   q.addEventListener('input',function(){ st.sq=q.value; fill(); });
+  /* species-spots §1: «Σημεία ανά είδος» από τα δικά σου ψάρια και τις ετικέτες των σημείων */
+  if(B.speciesSpots&&B.speciesPick) page.append(h('button',{type:'button',class:'btn full spspbtn',text:'🐟 '+T('Σημεία ανά είδος','Spots by species'),onclick:function(){ B.speciesPick(function(nm){ if(nm) B.speciesSpots(nm); }); }}));
   /* 1.9.42: «+» νέο σημείο: διαλέγεις στον χάρτη (ή γράφεις συντεταγμένες) και μετά όνομα, τύπο, βάθος */
   var addS=h('button',{class:'iconbtn sm addfish',type:'button','aria-label':T('Νέο σημείο','New spot'),title:T('Νέο σημείο','New spot'),html:B.iconSvg('plus'),onclick:function(){ var me=B.lastPos&&B.lastPos();
     B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:'#log',title:T('Πού είναι το σημείο;','Where is the spot?'),saveLabel:T('Συνέχεια','Continue'),onPick:function(la,lo){ setTimeout(function(){ if(B.spotFormAt) B.spotFormAt(la,lo); },450); }}); }});
