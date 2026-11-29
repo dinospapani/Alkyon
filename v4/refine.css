@@ -489,3 +489,13 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .lwsec{margin:10px 0}.lwr{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font:400 14px var(--font)}.lwr span{opacity:.8;text-align:right}
 .lhist{margin:8px 0;display:flex;flex-direction:column;gap:3px}.lhist p{margin:2px 0;font:400 14px/1.4 var(--font)}.lhist small{font:400 13px var(--font);opacity:.85}
 .lworksbtn{margin:8px 0}
+
+/* Φάση 3α τεχνητών */
+.lrig{margin:8px 0;display:flex;flex-direction:column;gap:6px}.lrig[hidden]{display:none}.lrig .lsl{font:700 12px var(--font);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.lstrip .lsink{min-height:48px}
+.sqcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:6px 0}
+.sqcal .sqh{font:700 12px var(--font);text-align:center;opacity:.7}
+.sqcal .sqd{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--surface-2);font:600 14px var(--font)}
+.sqcal .sqd small{font:400 12px var(--font);min-height:14px}.sqcal .sqd.good{outline:2px solid var(--good);outline-offset:-2px}.sqcal .sqd.maybe{outline:2px dashed var(--good);outline-offset:-2px}
+.sqcal .sqd.rough{opacity:.6}.sqcal .sqd.past{opacity:.45}
+.lwextra{margin-top:6px}

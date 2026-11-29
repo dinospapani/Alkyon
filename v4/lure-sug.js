@@ -182,6 +182,7 @@ B.lureSugSheet=function(sg){ sg=sg||suggest({}); var lt=sg.ctx.lt, body=h('div',
   body.append(h('small',{class:'lsl',text:T('Σε τέτοιες συνθήκες σου δούλεψαν','In conditions like these, what worked for you')}),cardBody(sg,null));
   if(sg.q&&sg.q.near) body.append(h('p',{class:'sub',text:T('Με λίγα δεδομένα, μετράνε και οι έξοδοι με κοντινό φως. Όσο γράφεις, μετράνε περισσότερο τα δικά σου.','With little data, trips with nearby light count too. The more you log, the more your own count.')}));
   if(sg.q) body.append(h('p',{class:'sub',text:sg.q.bites+T(' τσιμπήματα · ',' bites · ')+sg.q.trips+T(' έξοδοι · ',' trips · ')+n1(sg.q.hours)+T(' ώρες · ',' h · ')+CONFN[sg.conf]}));
+  if(sg.targets.some(function(t){ return groupOf(t.latin,t.name)==='ceph'; })&&B.squidCalendar){ var sa=B.squidArrival&&B.squidArrival(); if(sa) body.append(h('p',{class:'lsadv',text:'🦑 '+B.squidArrivalText(sa)})); body.append(h('button',{type:'button',class:'btn full',text:'🦑 '+T('Ημερολόγιο μήνα για καλαμάρι','Monthly squid calendar'),onclick:function(){ sh.close(); B.squidCalendar(); }})); } /* Φάση 3α */
   body.append(h('p',{class:'foot',text:T('Μόνο από τα δικά σου δεδομένα, στη συσκευή σου. Δεν αλλάζει τον βαθμό. Η «Συνήθης πρακτική» δεν είναι δικό σου εύρημα.','Only from your own data, on your device. It does not change the score. «Common practice» is not a finding of yours.')}),
     h('button',{type:'button',class:'btn full',text:T('Τι μου δουλεύει','What works for me'),onclick:function(){ sh.close(); B.lureWorks(); }}));
   var sh=B.sheet({title:T('Τεχνητό: λεπτομέρειες','Lure: details'),body:body}); return sh; };
@@ -205,6 +206,7 @@ B.lureWorks=function(){ var rows=collect(), sp={}, modes={};
   if(spl.length>1) body.append(B.seg(spl.map(function(o,i){ return [String(i),o.name]; }),'0',function(v){ st.sp=spl[+v]; draw(); },T('Είδος','Species')));
   var ml=Object.keys(modes); if(ml.length>1) body.append(B.seg(ml.map(function(m){ return [m,MODEN[m]||m]; }),st.mode,function(v){ st.mode=v; draw(); },T('Τρόπος','Mode')));
   body.append(B.seg([['',T('Όλα','All')],['day',T('Μέρα','Day')],['night',T('Νύχτα','Night')]],'',function(v){ st.dn=v; draw(); },T('Φως','Light')),out); draw();
+  if(B.lureWorksExtra){ var ex=B.lureWorksExtra(); if(ex) body.append(ex); } /* Φάση 3α: λείπει από το κουτί, μέγεθος ↔ ψάρι, πού χάνω τεχνητά, ημερολόγιο καλαμαριού */
   return B.sheet({title:T('Τι μου δουλεύει','What works for me'),body:body}); };
 /* 5) ιστορικό ανά τεχνητό (Εξοπλισμός) */
 B.lureHistory=function(t){ try{ if(!t||!t.id) return null; var rows=collect().filter(function(r){ return r.tk===t.id; }); if(!rows.length) return null;

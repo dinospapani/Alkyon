@@ -391,6 +391,8 @@ function vcHandle(alts){ var now=Date.now(); if(now<VC.pauseTo||now-VC.last<4000
   var t=alts.map(vcN).join(' | ');
   /* 1.9.68: «ακύρωση» → σβήνει το τελευταίο· ερώτηση → απάντηση με φωνή· «συναγρίδα τρία κιλά» → ψάρι με είδος και βάρος */
   if(UNDO.test(t)){ VC.last=now; undoLast(); return; }
+  /* Φάση 3α τεχνητών: «άλλαξα ροζ» / «changed to pink» → αλλαγή τεχνητού στο νερό */
+  if(B.lureVoice){ var lv=null; alts.some(function(a){ lv=B.lureVoice(a); return !!(lv&&lv.ok); }); if(lv&&lv.ok){ VC.last=now; return; } if(lv&&lv.ok===false){ VC.last=now; if(B.say) B.say(T('Δεν βρήκα τέτοιο τεχνητό','I did not find that lure'),null,'vlc0',0); return; } }
   var r=best(alts), q=null; alts.some(function(a){ q=qOf(a); return !!q; });
   if(q&&!(r&&r.species)){ VC.last=now; answer(q); return; }
   if(r&&r.species&&(r.kg!=null||r.len!=null||r.cnt||VC_CATCH.test(t))){ VC.last=now; logParsed(r,false); var sp=spoken(r); if(B.say) B.say(sp+T('. Το έγραψα.','. Logged.'),null,'vcs',0); B.toast('🎤 '+sp+T(' · γράφτηκε. Πες «ακύρωση» αν είναι λάθος.',' · logged. Say “cancel” if wrong.')); return; }
