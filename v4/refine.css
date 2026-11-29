@@ -450,3 +450,6 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
 .rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
 .rngrow .rngsel{flex:1;min-height:44px;max-width:240px}
+
+/* στάδιο 8: η τιμή «Θάλασσα» είναι λέξη (Καλή, Ψηλό κύμα, Εκτός ορίων): μικρότερη και σε δύο γραμμές αν χρειαστεί, όχι κομμένη με «…» */
+.hero .hsb b.wd{font-size:17px!important;line-height:1.15;white-space:normal;overflow:visible;text-overflow:clip}

@@ -527,7 +527,7 @@ function dayView(page,fc,d){
   if(d.bite!=null&&d.bite>0){ var sx=seaState(d), bw=d.biteWin;
     hero.append(h('div',{class:'hsplit'},
       h('div',{class:'hsb lv-'+lvl(d.bite)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(d.bite)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
-      h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{text:sx[1]}),h('span',{text:sx[2]})))); }
+      h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{class:'wd',text:sx[1]}), /* στάδιο 8: λέξη, όχι αριθμός: χωρά χωρίς «…» (π.χ. «Εκτός ορίων» σε 360 px) */h('span',{text:sx[2]})))); }
   /* 1.14.28: «Γιατί 72;» (ανάλυση του βαθμού στην καλύτερη ώρα) και βεβαιότητα (διαφωνία μοντέλων για τον άνεμο) */
   try{ var bw=d.biteWin||d.win, fh=bw?(d.hours||[]).filter(function(q){ return q.hr>=bw.s&&q.hr<=bw.e; }):focusHours(d), pk=fh.slice().sort(function(a,b){ return (b.bite||0)-(a.bite||0); })[0], pl0=st.place||current();
     if(pk&&PF.explainHour&&pl0&&pl0.lat!=null&&!(isToday&&pk.hr<nh)){ /* όχι για ώρα που πέρασε */ var smx=PF.sunMoon(d.date,+pl0.lat,+pl0.lon,st.fc&&st.fc.tz!=null?st.fc.tz:-new Date().getTimezoneOffset()), ex=PF.explainHour(smx,pk,spCfg());
