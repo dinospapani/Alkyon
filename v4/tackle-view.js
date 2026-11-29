@@ -1,6 +1,6 @@
 /* Alkyon 4 · Εξοπλισμός (#tackle) και αντίγραφο ασφαλείας. Ίδια μορφή και ίδια λειτουργία με την κλασική tackle.js (alkyon-tackle):
    στοιχεία ανά είδος (βάρος και PE καλαμιού, drag και χωρητικότητα μουλινέ, βάρη ζόκας, μεγέθη αγκιστριών…), σετ με έλεγχο
-   καλάμι/μουλινέ/νήμα, προτάσεις μοντέλων από τη βιβλιοθήκη (../tackle-lib.js), «Τι να χρησιμοποιήσω για…» (../tackle-guide.js),
+   καλάμι/μουλινέ/νήμα, προτάσεις μοντέλων από τη βιβλιοθήκη (../tackle-lib-<είδος>.js), «Τι να χρησιμοποιήσω για…» (../tackle-guide.js),
    υπενθυμίσεις αλλαγής/συντήρησης, λίστα αγορών (alkyon-tk-shop), μονάδες (alkyon-tk-units), φωτογραφία και αρχείο εξοπλισμού. */
 (function(){
 'use strict';
@@ -31,7 +31,13 @@ function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth(
 function days(a,b){ return Math.round((Date.parse(b)-Date.parse(a))/86400000); }
 function put(o){ S().save('tackle',o); }
 function load(src){ return new Promise(function(res){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
-var libP=null; function lib(){ return libP||(libP=Promise.all([window.TACKLE_LIB?0:load('../tackle-lib.js'),window.TACKLE_GUIDE?0:load('../tackle-guide.js')])); }
+var libP=null; function lib(){ return libP||(libP=window.TACKLE_GUIDE?Promise.resolve():load('../tackle-guide.js')); }
+/* 29/11/2026: η βιβλιοθήκη είναι ένα αρχείο ανά είδος (../tackle-lib-<είδος>.js, χτίζεται από το tools/build-tackle-lib.mjs).
+   Η φόρμα φορτώνει μόνο το είδος που διάλεξε ο χρήστης· τα είδη ψαροντούφεκου και «άλλο» δεν έχουν βιβλιοθήκη. */
+var LIBK=['rod','reel','line','leader','hook','lure','acc'], libKP={};
+function libK(k){ if(LIBK.indexOf(k)<0) return Promise.resolve([]); var K=window.TACKLE_LIB_K||{}; if(K[k]) return Promise.resolve(K[k]);
+  return libKP[k]||(libKP[k]=load('../tackle-lib-'+k+'.js').then(function(){ var R=(window.TACKLE_LIB_K||{})[k]; if(!R) delete libKP[k]; return R||[]; })); }
+function libRows(k){ return (window.TACKLE_LIB_K||{})[k]||[]; }
 
 /* ---------- μονάδες (αποθήκευση πάντα σε g / kg / m) ---------- */
 var num=function(s){ var v=parseFloat(String(s).replace(',','.')); return isFinite(v)?v:null; };
@@ -223,12 +229,12 @@ function form(it){
   var sug=h('div',{class:'tksug',role:'listbox',hidden:true}), dl=null;
   function nS(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
   function showSug(){ var q=nS(nm.value.trim()); if(q.length<2){ sug.hidden=true; return; } var out=[];
-    (window.TACKLE_LIB||[]).forEach(function(r){ if(out.length>=8||r[0]!==ty.value) return; var v=(r[1]+' '+r[2]).trim(); if(nS(v).indexOf(q)>=0&&out.indexOf(v)<0) out.push(v); });
+    libRows(ty.value).forEach(function(r){ if(out.length>=8||r[0]!==ty.value) return; var v=(r[1]+' '+r[2]).trim(); if(nS(v).indexOf(q)>=0&&out.indexOf(v)<0) out.push(v); });
     sug.replaceChildren.apply(sug,out.map(function(v){ return h('button',{type:'button',role:'option',class:'tksgo',text:v,onmousedown:function(e){ e.preventDefault(); },onclick:function(){ nm.value=v; sug.hidden=true; nm.dispatchEvent(new Event('change',{bubbles:true})); }}); }));
     sug.hidden=!out.length||(out.length===1&&nS(out[0])===q); }
-  lib().then(function(){ if(document.activeElement===nm) showSug(); });
-  nm.setAttribute('autocomplete','off'); nm.addEventListener('input',showSug); nm.addEventListener('focus',showSug); nm.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); }); ty.addEventListener('change',function(){ sug.hidden=true; });
-  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(); (window.TACKLE_LIB||[]).some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(!br.value) br.value=(d&&d.model)||r[1];
+  function needLib(){ var k=ty.value; libK(k).then(function(){ if(ty.value===k&&document.activeElement===nm) showSug(); }); } needLib();
+  nm.setAttribute('autocomplete','off'); nm.addEventListener('input',showSug); nm.addEventListener('focus',showSug); nm.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); }); ty.addEventListener('change',function(){ sug.hidden=true; needLib(); });
+  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(); libRows(ty.value).some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(!br.value) br.value=(d&&d.model)||r[1];
     if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; } };
       set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); }
       if(r[0]==='hook'&&d.sz) set(hs,d.sz.join(', ')); if(r[0]==='rod'){ set(rw,fr(wr(d.lw))); set(rp,fr(d.pe)); set(rt,d.tech); } if(r[0]==='reel'){ set(ha,d.hand); set(dr,d.drag!=null?D(d.drag):null); set(cp,pairStr((d.cap||[]).map(function(c){ return [c[0],Lm(c[1])]; }))); }
