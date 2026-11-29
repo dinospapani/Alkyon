@@ -56,11 +56,13 @@ var LURE={
     return body2(d,20,c,id,'<path d="M22 20H46" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>')+eye(49,18.8,1.5)+'<circle cx="55.3" cy="20" r="1" fill="none" stroke="'+INK+'" stroke-width="1"/>'+assist(54.4,21.4)+'<path d="M16 20H13" stroke="'+INK+'" stroke-width="1.1"/>'+treble(12,20,90); },
   soft:function(c,id){ var d='M58 20C58 14 50 12 42 12.4C32 13 22 16 14 19.2L9.4 20.4V23.6L14 24.2C22 26 32 28 42 28C50 28 58 26 58 20Z';
     return '<ellipse cx="7" cy="22" rx="2.2" ry="6.4" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.2"/>'+body2(d,20,c,id,'<g fill="none" stroke="'+INK+'" stroke-opacity=".35" stroke-width=".8"><path d="M24 17.4C25 20 25 22 24 25M30 15.6C31 19 31 22 30 26.4M36 14.4C37 18 37 22 36 27.4"/></g>')+eye(52,18,1.9); },
-  head:function(c,id){ /* ζόκα: στρογγυλό μολυβένιο κεφάλι με μεγάλο μάτι και μεγάλο αγκίστρι */
-    var hk='M30 18.5L52 12C60 10 62.5 19.5 58.5 25.5C55 30.5 47.5 30 45.5 24.5';
-    return '<path d="'+hk+'" fill="none" stroke="'+INK+'" stroke-width="3.4" stroke-linecap="round"/><path d="'+hk+'" fill="none" stroke="#9aa5ae" stroke-width="1.8" stroke-linecap="round"/><path d="M44 28.4l4 .8" stroke="'+INK+'" stroke-width="1.8" stroke-linecap="round"/>'+
-    '<circle cx="19" cy="4.6" r="2.2" fill="none" stroke="'+INK+'" stroke-width="1.4"/><circle cx="19" cy="20" r="12.6" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.5"/>'+gloss('M10.5 15C12.4 10.4 16.6 8.4 20.6 8.8C16.8 10.6 13.8 13 12.4 17Z')+
-    '<circle cx="23" cy="17.6" r="5.2" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/><circle cx="23" cy="17.6" r="3" fill="#fff" stroke="'+INK+'" stroke-width=".7"/><circle cx="23.6" cy="17.6" r="1.6" fill="'+INK+'"/>'; },
+  head:function(c,id){ /* ζόκα: στρογγυλό μολυβένιο κεφάλι, μεγάλο μάτι, δύο κρικάκια (πάνω και μπροστά κάτω) και αγκίστρι με τη μύτη προς τα πάνω και πίσω */
+    var hk='M27 21.5L47 16C54.5 14 58 9 56.2 5C54.6 1.4 49.4 1.2 43.6 3.2';
+    return '<path d="'+hk+'" fill="none" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="'+hk+'" fill="none" stroke="#a7b1b9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M43.6 3.2l3.2 2.6" stroke="'+INK+'" stroke-width="1.6" stroke-linecap="round"/>'+
+    '<circle cx="11.6" cy="10.4" r="2.3" fill="none" stroke="'+INK+'" stroke-width="2.6"/><circle cx="11.6" cy="10.4" r="2.3" fill="none" stroke="'+c[0]+'" stroke-width="1.2"/>'+
+    '<circle cx="27.4" cy="32" r="2.3" fill="none" stroke="'+INK+'" stroke-width="2.6"/><circle cx="27.4" cy="32" r="2.3" fill="none" stroke="'+c[0]+'" stroke-width="1.2"/>'+
+    '<circle cx="18" cy="23" r="11.6" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.5"/>'+gloss('M10 18.4C11.8 14 15.6 12 19.4 12.4C15.8 14.2 13 16.6 11.8 20.4Z')+
+    '<ellipse cx="21" cy="24.6" rx="4.6" ry="4.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/><path d="M19.4 28.2C20.6 26 21.6 23.2 22.4 21" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/>'; },
   spoon:function(c,id){ var d='M10 20C10 13 22 10 38 12C50 13.5 56 17 56 20C56 23 50 26.5 38 28C22 30 10 27 10 20Z';
     return '<path d="'+d+'" fill="'+c[0]+'"/><path d="M14 20C14 16.6 24 15.2 38 16.2C48 17 52 18.6 52 20C52 21.4 48 23 38 23.8C24 24.8 14 23.4 14 20Z" fill="'+c[1]+'" fill-opacity=".9"/>'+gloss('M18 16.4C26 14.4 38 14.2 46 15.6C38 15.8 28 16.4 18 17.8Z')+'<path d="'+d+'" fill="none" stroke="'+INK+'" stroke-width="1.4"/>'+
     '<circle cx="58.4" cy="20" r="2" fill="none" stroke="'+INK+'" stroke-width="1.1"/><circle cx="8" cy="20" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1.1"/>'+treble(6.6,20,90); },
@@ -159,7 +161,7 @@ function tkArt(type,kind,cols){ var id='tka'+(++uid), defs=[], dflt=DEF[type]||D
   if(c1==='none') c1=null; var c=[paint(c0,dflt[0],defs,id+'a'),paint(c1,c0&&!c1?paint(c0,dflt[0],defs,id+'c'):dflt[1],defs,id+'b')];
   /* ένα μόνο χρώμα σε τεχνητό: η κοιλιά λίγο πιο ανοιχτή, για να φαίνεται το σχήμα */
   if(c0&&!c1&&type==='lure'&&/^#[0-9a-f]{6}$/i.test(c[0])) c[1]=mix(c[0],0.45);
-  if(type==='lure'&&kind==='head'){ if(!c0) c[0]='#8d969e'; if(!c1) c[1]='#f5d33a'; } /* ζόκα χωρίς χρώμα: μολύβι με κίτρινο μάτι */
+  if(type==='lure'&&kind==='head'){ if(!c0) c[0]='#8d969e'; if(!c1) c[1]='#7fd0e8'; } /* ζόκα χωρίς χρώμα: μολύβι με γαλάζιο μάτι */
   var body=type==='lure'?(LURE[kind]||LURE.other)(c,id):type==='acc'?(ACC[kind]||ACC.swivel)(c,id):(GEAR[type]||GEAR.other)(c,id);
   return '<svg class="tkart" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+(defs.length?'<defs>'+defs.join('')+'</defs>':'')+body+'</svg>'; }
 B.tkArt=tkArt; B.tkArt.LURE=Object.keys(LURE); B.tkArt.ACC=Object.keys(ACC); B.tkArt.GEAR=Object.keys(GEAR);
