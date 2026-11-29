@@ -315,6 +315,7 @@ B.biteForm=function(edit,opt){
       depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart; change it if you know the real one'); }).catch(function(){}); }
   dep.addEventListener('input',function(){ depAuto=false; depNote.hidden=true; });
   /* εξοπλισμός σε μία γραμμή (τα επιλεγμένα· πάτα για αλλαγή) */
+  var lbf=B.lureBiteFields?B.lureBiteFields(e):null;
   var tkWrap=h('div',{class:'bftk',hidden:true},tkBox,tkDet,tkLostBox,tkSug), tkTx=h('span',{class:'bflt'});
   function tkPaint(){ var nm=tkSel.map(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type==='set'?x.name:null; }).filter(Boolean);
     var other=tkSel.filter(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type!=='set'; }).length;
@@ -359,6 +360,7 @@ B.biteForm=function(edit,opt){
     h('section',{class:'bfcard'},
     h('div',{class:'fld spfld'},spLbl,h('div',{class:'spwrap'},sp,spSug),spChips,h('small',{class:'spopt',text:T('Για χαμένο ψάρι είναι προαιρετικό.','Optional for a lost fish.')})),
     (sizeRow=h('div',{class:'g3',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),field(T('Μήκος (cm)','Length (cm)'),len),field(T('Βάθος','Depth')+' ('+(window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m')+')',dep))),
+    lbf?lbf.el:null, /* Φάση 3α τεχνητών: βάθος τεχνητού/αρματωσιάς στο τσίμπημα */
     lawNote,depNote,measBtn,camIn,kgEst, /* 1.14.51: η σημείωση του βάθους ακριβώς κάτω από το βάθος, σύντομη και δεξιά */ /* 1.14.12: το ελάχιστο μήκος κάτω από βάρος/μήκος */
     /* 1.12.7: «Πολλά ψάρια μαζί» αμέσως κάτω από βάρος/μήκος */
     (manyRow=h('div',{class:'bfmany',hidden:miss.checked},h('label',{class:'tg'},many,h('span',{text:T('Πολλά ψάρια μαζί (μία εγγραφή)','Several fish together (one entry)')})),cntRow)),
@@ -411,6 +413,7 @@ B.biteForm=function(edit,opt){
       if(Object.keys(w2).length) rec.tkw=w2; else delete rec.tkw; if(Object.keys(s2).length) rec.tks=s2; else delete rec.tks; if(Object.keys(h2).length) rec.tkh=h2; else delete rec.tkh; }
     else { delete rec.tk; delete rec.tkw; delete rec.tkh; delete rec.tks; }
     /* Φάση 1 τεχνητών: νέο ψάρι σε έξοδο: αν διάλεξες τεχνητό, αυτό· αλλιώς όποιο είναι στο νερό (ένα καλάμι) */
+    if(lbf) lbf.apply(rec);
     if(!e&&!rec.lure&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
       if(pick){ var rr=ar.filter(function(r){ return an[r].tk===pick; })[0]; rec.lure={tk:pick,r:+rr}; } else if(ar.length===1){ rec.lure={tk:an[ar[0]].tk,r:+ar[0]}; if(!miss.checked&&!(rec.tk&&rec.tk.length)) rec.tk=[an[ar[0]].tk]; } }catch(x){} }
     if(rel.checked) rec.rel=true; else delete rec.rel;

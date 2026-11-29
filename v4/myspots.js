@@ -9,8 +9,9 @@ function adiff(a,b){ var d=Math.abs(((a-b)%360+360)%360); return d>180?360-d:d; 
 function dirName(deg){ return DIRS[Math.round((((deg%360)+360)%360)/45)%8]; }
 function raw(k){ try{ return (B.store.raw(k)||[]).filter(function(x){ return x&&!x.deleted; }); }catch(e){ return []; } }
 /* dir: από πού φυσά (μοίρες), kn: ένταση. Επιστρέφει τα 2 καλύτερα σημεία ή [] */
-function find(dir,kn){ if(typeof dir!=='number') return [];
-  var bs=raw('bites').filter(function(b){ return !b.miss&&typeof b.lat==='number'&&typeof b.lon==='number'&&typeof b.wdeg==='number'; });
+/* species-spots §1: sp (προαιρετικό) = μόνο ψάρια αυτού του είδους */
+function find(dir,kn,sp){ if(typeof dir!=='number') return []; var spn=sp?String(sp).toLowerCase():null;
+  var bs=raw('bites').filter(function(b){ return !b.miss&&typeof b.lat==='number'&&typeof b.lon==='number'&&typeof b.wdeg==='number'&&(!spn||String(b.species||'').toLowerCase()===spn||String(b.latin||'').toLowerCase()===spn); });
   var cl=[]; bs.forEach(function(b){ var c=null; for(var i=0;i<cl.length;i++){ if(km(cl[i].lat,cl[i].lon,b.lat,b.lon)<=0.5){ c=cl[i]; break; } }
     if(!c){ c={lat:b.lat,lon:b.lon,all:0,n:0,days:{},sp:{},k:0}; cl.push(c); } c.k++; c.lat+=(b.lat-c.lat)/c.k; c.lon+=(b.lon-c.lon)/c.k;
     var w=Math.max(1,Math.min(20,b.cnt||1)); c.all+=w;

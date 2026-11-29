@@ -81,7 +81,7 @@ function fish(page){
 function detail(b){
   var body=h('div',{class:'det'});
   if(B.pest(b)) body.append(h('p',{class:'lawnote warn pestw',text:PEST_W()}));
-  var keys=S().phKeys(b); if(keys.length){ var gal=h('div',{class:'gal'}); keys.forEach(function(k){ S().Photos.get(k).then(function(bl){ if(bl) gal.append(h('img',{src:URL.createObjectURL(bl),alt:b.species||''})); }).catch(function(){}); }); body.append(gal); }
+  var keys=S().phKeys(b); if(B.lureDetailExtras) setTimeout(function(){ B.lureDetailExtras(b,body,S()); },0); /* Φάση 3α: τεχνητό από τη φωτογραφία, με επιβεβαίωση */ if(keys.length){ var gal=h('div',{class:'gal'}); keys.forEach(function(k){ S().Photos.get(k).then(function(bl){ if(bl) gal.append(h('img',{src:URL.createObjectURL(bl),alt:b.species||''})); }).catch(function(){}); }); body.append(gal); }
   var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?b.lat.toFixed(5)+', '+b.lon.toFixed(5):'–')],[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
     [T('Δόλωμα','Bait'),DN(b.bait)||'–'],[T('Τεχνική','Technique'),DN(b.tech)||'–'],
     /* Φάση 1 τεχνητών: το τεχνητό που ήταν στο νερό, φως στο βάθος, ταχύτητα, στρώμα (μόνο όταν υπάρχουν) */
@@ -253,6 +253,8 @@ function trips(page){
 function spots(page){
   var q=h('input',{type:'search',placeholder:T('Αναζήτηση σημείου','Search spots'),'aria-label':T('Αναζήτηση','Search'),value:st.sq||''}), list=h('div');
   q.addEventListener('input',function(){ st.sq=q.value; fill(); });
+  /* species-spots §1: «Σημεία ανά είδος» από τα δικά σου ψάρια και τις ετικέτες των σημείων */
+  if(B.speciesSpots&&B.speciesPick) page.append(h('button',{type:'button',class:'btn full spspbtn',text:'🐟 '+T('Σημεία ανά είδος','Spots by species'),onclick:function(){ B.speciesPick(function(nm){ if(nm) B.speciesSpots(nm); }); }}));
   /* 1.9.42: «+» νέο σημείο: διαλέγεις στον χάρτη (ή γράφεις συντεταγμένες) και μετά όνομα, τύπο, βάθος */
   var addS=h('button',{class:'iconbtn sm addfish',type:'button','aria-label':T('Νέο σημείο','New spot'),title:T('Νέο σημείο','New spot'),html:B.iconSvg('plus'),onclick:function(){ var me=B.lastPos&&B.lastPos();
     B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:'#log',title:T('Πού είναι το σημείο;','Where is the spot?'),saveLabel:T('Συνέχεια','Continue'),onPick:function(la,lo){ setTimeout(function(){ if(B.spotFormAt) B.spotFormAt(la,lo); },450); }}); }});
@@ -339,6 +341,8 @@ function stats(page){
   var n=bs.reduce(function(s,b){ return s+bc(b); },0), kg=bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0), hrs=ts.reduce(function(s,t){ return s+(dur(t)||0); },0), rel=bs.filter(function(b){ return b.rel; }).reduce(function(s,b){ return s+bc(b); },0);
   /* 1.9.15: σύνοψη → ρεκόρ → «Πότε πιάνεις» → είδη/σημεία/δολώματα → πτυσσόμενα */
   var lostN=S().misses().filter(function(b){ return inRange(b.date||''); }).length;
+  /* Φάση 2 τεχνητών: «Τι μου δουλεύει» (ανά είδος, τρόπο, μέρα/νύχτα· μόνο προσωπικά) */
+  if(B.lureWorks&&B.prof()!=='spear'&&B.lureSug&&B.lureSug.collect().length) page.append(h('button',{type:'button',class:'btn full lworksbtn',text:T('🎣 Τι μου δουλεύει (τεχνητά)','🎣 What works for me (lures)'),onclick:function(){ B.lureWorks(); }}));
   /* 1.9.16: το «ψάρια ανά ώρα» φαίνεται μόνο όταν οι έξοδοι έχουν διάρκεια */
   var K=[[String(n),T('ψάρια','catches')],[B.num(kg,1),T('κιλά','kilos')],[String(ts.length),T('έξοδοι','trips')]];
   if(hrs) K.push([B.num(n/hrs,2),T('ψάρια ανά ώρα','catches per hour')]);

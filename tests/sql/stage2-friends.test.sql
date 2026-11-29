@@ -15,11 +15,11 @@ insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0
 
 set role authenticated; select pg_temp.as_user(:P);
 insert into public.records (kind, id, data) values
-  ('bites', 'sb1', '{"species":"Συναγρίδα","cnt":2,"kg":3.4,"len":61,"date":"2026-11-20","time":"07:15","lat":34.71234,"lon":32.40111,"place":"Ξέρα Πωμού","notes":"μυστικό","photo":"sb1.jpg","scoreH":[[1,70]],"tk":["x"],"lure":{"tk":"L1","r":1},"spd":1.4,"lay":"bottom","lit":{"v":-1.2,"z":8,"k":"dark"},"_u":1}'),
+  ('bites', 'sb1', '{"species":"Συναγρίδα","cnt":2,"kg":3.4,"len":61,"date":"2026-11-20","time":"07:15","lat":34.71234,"lon":32.40111,"place":"Ξέρα Πωμού","notes":"μυστικό","photo":"sb1.jpg","scoreH":[[1,70]],"tk":["x"],"lure":{"tk":"L1","r":1},"spd":1.4,"lay":"bottom","lit":{"v":-1.2,"z":8,"k":"dark"},"clr":"clear","_u":1}'),
   ('bites', 'sb2', '{"species":"Ροφός","date":"2026-11-19","priv":true,"_u":1}'),
   ('bites', 'sb3', '{"species":"Χαμένο","date":"2026-11-18","miss":true,"_u":1}'),
   ('bites', 'sb4', '{"species":"Σβησμένο","date":"2026-11-17","_u":1}'),
-  ('trips', 'st1', '{"startMs":1,"endMs":2,"track":[[34.7,32.4]],"notes":"x","lure":{"mode":"drift","box":["L1"],"rods":1,"seg":[{"r":1,"tk":"L1","t":1}]},"_u":1}'),
+  ('trips', 'st1', '{"startMs":1,"endMs":2,"track":[[34.7,32.4]],"notes":"x","lure":{"mode":"drift","box":["L1"],"rods":1,"seg":[{"r":1,"tk":"L1","t":1,"test":1}],"light":"green","clr":"mid"},"_u":1}'),
   ('spots', 'ss1', '{"name":"Σημείο","lat":34.7,"lon":32.4,"_u":1}');
 update public.records set deleted = true, data = '{"species":"Σβησμένο","_u":2}' where id = 'sb4';
 select pg_temp.ok((select count(*) = 6 from public.records where user_id = :P), 'owner still sees all of their own records');
@@ -36,6 +36,7 @@ select pg_temp.ok((select (j->'bites'->0) = '{"species":"Συναγρίδα","cn
 select pg_temp.ok((select j::text !~ '(lat|lon|place|notes|photo|scoreH|track|"tk")' from fv), 'no location, place name, notes, photo, scores, track or gear in what the friend gets');
 select pg_temp.ok((select (j->>'trips')::int = 1 and (j->>'spots')::int = 1 from fv), 'trips and spots only as counts');
 select pg_temp.ok((select j::text !~ '(lure|spd|"lay"|"lit"|"mode"|"box"|"seg")' from fv), 'lure phase 1: no lure, speed, layer, light or trip lure segments in what the friend gets');
+select pg_temp.ok((select j::text !~ '("clr"|"light"|"test"|green|clear)' from fv), 'lure phase 2: no clarity band, boat light or test marker in what the friend gets');
 
 -- άγνωστος και κλειστή κοινή χρήση: τίποτα
 select pg_temp.as_user(:R);
