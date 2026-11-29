@@ -1740,5 +1740,35 @@
 "model": "Sufix Advance Fluorocarbon 30 lb",
 "spec": "Advance Fluorocarbon · 30 lb (13.6 kg)"
 }
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 12",
+{
+"model": "Sufix 832 Advanced Lead Core 12",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 18",
+{
+"model": "Sufix 832 Advanced Lead Core 18",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 27",
+{
+"model": "Sufix 832 Advanced Lead Core 27",
+"spec": "lure",
+"kind": "other"
+}
 ]
 ]

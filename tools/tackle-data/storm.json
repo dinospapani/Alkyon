@@ -812,5 +812,187 @@
 3.5
 ]
 }
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer SBS35",
+{
+"model": "Storm 360GT Searchbait Swimmer SBS35",
+"spec": "soft plastic · 89 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer SBS45",
+{
+"model": "Storm 360GT Searchbait Swimmer SBS45",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"ThunderCraw CW07",
+{
+"model": "Storm ThunderCraw CW07",
+"spec": "lure · 70 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThinFin TF06",
+{
+"model": "Storm Original ThinFin TF06",
+"spec": "lure · 64 mm · runs 0.9–2.4 m",
+"kind": "other",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThinFin TF08",
+{
+"model": "Storm Original ThinFin TF08",
+"spec": "lure · 76 mm · runs 1.2–3 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Hot 'N Tot AH",
+{
+"model": "Storm Original Hot 'N Tot AH",
+"spec": "lure · 64 mm · runs 2.1–6.1 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Hot 'N Tot H",
+{
+"model": "Storm Original Hot 'N Tot H",
+"spec": "lure · 51 mm · runs 1.5–4.3 m",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick Deep DAJ",
+{
+"model": "Storm Original ThunderStick Deep DAJ",
+"spec": "stickbait / pencil · 111 mm · runs 3–7.3 m",
+"kind": "pencil",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick Deep DJ",
+{
+"model": "Storm Original ThunderStick Deep DJ",
+"spec": "stickbait / pencil · 89 mm · runs 1.8–4.6 m",
+"kind": "pencil",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"Swimmin' Stick SST12",
+{
+"model": "Storm Swimmin' Stick SST12",
+"spec": "stickbait / pencil · 127 mm",
+"kind": "pencil",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Chug Bug CB06",
+{
+"model": "Storm Rattlin' Chug Bug CB06",
+"spec": "popper · 64 mm",
+"kind": "popper",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Chug Bug CB08",
+{
+"model": "Storm Rattlin' Chug Bug CB08",
+"spec": "popper · 83 mm",
+"kind": "popper",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Hopper Popper HP04",
+{
+"model": "Storm Hopper Popper HP04",
+"spec": "popper · 38 mm",
+"kind": "popper",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"Arashi Cover Pop ACP08",
+{
+"model": "Storm Arashi Cover Pop ACP08",
+"spec": "lure · 79 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
 ]
 ]

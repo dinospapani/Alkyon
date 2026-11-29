@@ -7821,5 +7821,1338 @@
 "5/0"
 ]
 }
+],
+[
+"lure",
+"VMC",
+"BTS Boot Tail Spinnerbait 1/16 oz.",
+{
+"model": "VMC BTS Boot Tail Spinnerbait 1/16 oz.",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"BTS Boot Tail Spinnerbait 1/8 oz.",
+{
+"model": "VMC BTS Boot Tail Spinnerbait 1/8 oz.",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"TLM Titanium Leader Multi-Strand 6",
+{
+"model": "VMC TLM Titanium Leader Multi-Strand 6",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"TLM Titanium Leader Multi-Strand 12",
+{
+"model": "VMC TLM Titanium Leader Multi-Strand 12",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"Swingin' Ned Rig 1/16 oz.",
+{
+"model": "VMC Swingin' Ned Rig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"Swingin' Ned Rig 1/8 oz.",
+{
+"model": "VMC Swingin' Ned Rig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"Swingin' Ned Rig 3/16 oz.",
+{
+"model": "VMC Swingin' Ned Rig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"Swingin' Ned Rig 1/4 oz.",
+{
+"model": "VMC Swingin' Ned Rig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"Swingin' Ned Rig 3/8 oz.",
+{
+"model": "VMC Swingin' Ned Rig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSFNK RedLine Series Finesse Neko 6",
+{
+"model": "VMC RSFNK RedLine Series Finesse Neko",
+"spec": "RSFNK RedLine Series Finesse Neko · size 6",
+"sz": [
+"6"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSFNK RedLine Series Finesse Neko 4",
+{
+"model": "VMC RSFNK RedLine Series Finesse Neko",
+"spec": "RSFNK RedLine Series Finesse Neko · size 4",
+"sz": [
+"4"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSFNK RedLine Series Finesse Neko 2",
+{
+"model": "VMC RSFNK RedLine Series Finesse Neko",
+"spec": "RSFNK RedLine Series Finesse Neko · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSFNK RedLine Series Finesse Neko 1",
+{
+"model": "VMC RSFNK RedLine Series Finesse Neko",
+"spec": "RSFNK RedLine Series Finesse Neko · size 1",
+"sz": [
+"1"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSFNK RedLine Series Finesse Neko 1/0",
+{
+"model": "VMC RSFNK RedLine Series Finesse Neko",
+"spec": "RSFNK RedLine Series Finesse Neko · size 1/0",
+"sz": [
+"1/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 6",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 6",
+"sz": [
+"6"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 4",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 4",
+"sz": [
+"4"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 2",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 1",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 1",
+"sz": [
+"1"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 1/0",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 1/0",
+"sz": [
+"1/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 2/0",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 2/0",
+"sz": [
+"2/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120R Ringed Pinhead 3/0",
+{
+"model": "VMC 7120R Ringed Pinhead",
+"spec": "7120R Ringed Pinhead · size 3/0",
+"sz": [
+"3/0"
+]
+}
+],
+[
+"lure",
+"VMC",
+"HDSJ Heavy Duty Swim Jig 3/8 oz.",
+{
+"model": "VMC HDSJ Heavy Duty Swim Jig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"VMC",
+"HDSJ Heavy Duty Swim Jig 1/2 oz.",
+{
+"model": "VMC HDSJ Heavy Duty Swim Jig 1/2 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"VMC",
+"TME Tungsten Mooneye Jig 1/16 oz.",
+{
+"model": "VMC TME Tungsten Mooneye Jig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"TME Tungsten Mooneye Jig 1/8 oz.",
+{
+"model": "VMC TME Tungsten Mooneye Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"TME Tungsten Mooneye Jig 3/16 oz.",
+{
+"model": "VMC TME Tungsten Mooneye Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"TME Tungsten Mooneye Jig 1/4 oz.",
+{
+"model": "VMC TME Tungsten Mooneye Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"TME Tungsten Mooneye Jig 3/8 oz.",
+{
+"model": "VMC TME Tungsten Mooneye Jig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"VMC",
+"MFJ Moon Fly Jig 1/32 oz.",
+{
+"model": "VMC MFJ Moon Fly Jig 1/32 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+0.9
+]
+}
+],
+[
+"lure",
+"VMC",
+"MFJ Moon Fly Jig 1/16 oz.",
+{
+"model": "VMC MFJ Moon Fly Jig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"FJ Finesse Jig 1/8 oz.",
+{
+"model": "VMC FJ Finesse Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"FJ Finesse Jig 3/16 oz.",
+{
+"model": "VMC FJ Finesse Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"FJ Finesse Jig 1/4 oz.",
+{
+"model": "VMC FJ Finesse Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"hook",
+"VMC",
+"5580 Inline Treble Black Nickel",
+{
+"model": "VMC 5580 Inline Treble",
+"spec": "5580 Inline Treble · size Black Nickel",
+"sz": [
+"Black Nickel"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5580 Inline Treble 6",
+{
+"model": "VMC 5580 Inline Treble",
+"spec": "5580 Inline Treble · size 6",
+"sz": [
+"6"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5580 Inline Treble 4",
+{
+"model": "VMC 5580 Inline Treble",
+"spec": "5580 Inline Treble · size 4",
+"sz": [
+"4"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5580 Inline Treble 2",
+{
+"model": "VMC 5580 Inline Treble",
+"spec": "5580 Inline Treble · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5580 Inline Treble Tin Red",
+{
+"model": "VMC 5580 Inline Treble",
+"spec": "5580 Inline Treble · size Tin Red",
+"sz": [
+"Tin Red"
+]
+}
+],
+[
+"lure",
+"VMC",
+"LF Lighted Slip Float 1/16 oz.",
+{
+"model": "VMC LF Lighted Slip Float 1/16 oz.",
+"spec": "lure · 114 mm",
+"kind": "other",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"LF Lighted Slip Float 1/8 oz.",
+{
+"model": "VMC LF Lighted Slip Float 1/8 oz.",
+"spec": "lure · 121 mm",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"LF Lighted Slip Float 3/16 oz.",
+{
+"model": "VMC LF Lighted Slip Float 3/16 oz.",
+"spec": "lure · 133 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"DSH Shaky Head Jig 1/8 oz.",
+{
+"model": "VMC DSH Shaky Head Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"DSH Shaky Head Jig 3/16 oz.",
+{
+"model": "VMC DSH Shaky Head Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"DSH Shaky Head Jig 1/4 oz.",
+{
+"model": "VMC DSH Shaky Head Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"Flash Champ Spoon 1/32 oz.",
+{
+"model": "VMC Flash Champ Spoon 1/32 oz.",
+"spec": "spoon · 19 mm",
+"kind": "spoon",
+"w": [
+0.9
+]
+}
+],
+[
+"lure",
+"VMC",
+"Flash Champ Spoon 1/16 oz.",
+{
+"model": "VMC Flash Champ Spoon 1/16 oz.",
+"spec": "spoon · 25 mm",
+"kind": "spoon",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"Flash Champ Spoon 1/8 oz.",
+{
+"model": "VMC Flash Champ Spoon 1/8 oz.",
+"spec": "spoon · 32 mm",
+"kind": "spoon",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"BTJ Boot Tail Jig 1/32 oz.",
+{
+"model": "VMC BTJ Boot Tail Jig 1/32 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+0.9
+]
+}
+],
+[
+"lure",
+"VMC",
+"BTJ Boot Tail Jig 1/16 oz.",
+{
+"model": "VMC BTJ Boot Tail Jig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"FL Fluorocarbon Leader 18",
+{
+"model": "VMC FL Fluorocarbon Leader 18",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"FL Fluorocarbon Leader 12",
+{
+"model": "VMC FL Fluorocarbon Leader 12",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"DHJ Darter Head Jig 1/8 oz.",
+{
+"model": "VMC DHJ Darter Head Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"DHJ Darter Head Jig 3/16 oz.",
+{
+"model": "VMC DHJ Darter Head Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"DHJ Darter Head Jig 1/4 oz.",
+{
+"model": "VMC DHJ Darter Head Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"DHJ Darter Head Jig 3/8 oz.",
+{
+"model": "VMC DHJ Darter Head Jig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"hook",
+"VMC",
+"5789 Tournament Circle Hook 18/0",
+{
+"model": "VMC 5789 Tournament Circle Hook",
+"spec": "5789 Tournament Circle Hook · size 18/0",
+"sz": [
+"18/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5789 Tournament Circle Hook 12/0",
+{
+"model": "VMC 5789 Tournament Circle Hook",
+"spec": "5789 Tournament Circle Hook · size 12/0",
+"sz": [
+"12/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5789 Tournament Circle Hook 14/0",
+{
+"model": "VMC 5789 Tournament Circle Hook",
+"spec": "5789 Tournament Circle Hook · size 14/0",
+"sz": [
+"14/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"5789 Tournament Circle Hook 16/0",
+{
+"model": "VMC 5789 Tournament Circle Hook",
+"spec": "5789 Tournament Circle Hook · size 16/0",
+"sz": [
+"16/0"
+]
+}
+],
+[
+"lure",
+"VMC",
+"BSSR Black Stainless Steel Split Ring 4",
+{
+"model": "VMC BSSR Black Stainless Steel Split Ring 4",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"BSSR Black Stainless Steel Split Ring 6",
+{
+"model": "VMC BSSR Black Stainless Steel Split Ring 6",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"BSSR Black Stainless Steel Split Ring 3",
+{
+"model": "VMC BSSR Black Stainless Steel Split Ring 3",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"BSSR Black Stainless Steel Split Ring 5",
+{
+"model": "VMC BSSR Black Stainless Steel Split Ring 5",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"VMC",
+"SWRJ Swinging Rugby Jig 1/4 oz.",
+{
+"model": "VMC SWRJ Swinging Rugby Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"SWRJ Swinging Rugby Jig 5/16 oz.",
+{
+"model": "VMC SWRJ Swinging Rugby Jig 5/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"VMC",
+"SWRJ Swinging Rugby Jig 3/8 oz.",
+{
+"model": "VMC SWRJ Swinging Rugby Jig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"VMC",
+"SWRJ Swinging Rugby Jig 1/2 oz.",
+{
+"model": "VMC SWRJ Swinging Rugby Jig 1/2 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"VMC",
+"SWRJ Swinging Rugby Jig 3/4 oz.",
+{
+"model": "VMC SWRJ Swinging Rugby Jig 3/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"BDQST Bladed Hybrid Quik Strike Trailer Hook 10",
+{
+"model": "VMC BDQST Bladed Hybrid Quik Strike Trailer Hook 10",
+"spec": "vibration / blade",
+"kind": "vib"
+}
+],
+[
+"lure",
+"VMC",
+"SPJ Spin Jig 1/4 oz.",
+{
+"model": "VMC SPJ Spin Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"SPJ Spin Jig 3/8 oz.",
+{
+"model": "VMC SPJ Spin Jig 3/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"VMC",
+"SPJ Spin Jig 1/2 oz.",
+{
+"model": "VMC SPJ Spin Jig 1/2 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"VMC",
+"SPJ Spin Jig 3/4 oz.",
+{
+"model": "VMC SPJ Spin Jig 3/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+21.3
+]
+}
+],
+[
+"hook",
+"VMC",
+"TFNK Tokyo Rig Finesse Neko 2",
+{
+"model": "VMC TFNK Tokyo Rig Finesse Neko",
+"spec": "TFNK Tokyo Rig Finesse Neko · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"TFNK Tokyo Rig Finesse Neko 1",
+{
+"model": "VMC TFNK Tokyo Rig Finesse Neko",
+"spec": "TFNK Tokyo Rig Finesse Neko · size 1",
+"sz": [
+"1"
+]
+}
+],
+[
+"hook",
+"VMC",
+"TFNK Tokyo Rig Finesse Neko 1/0",
+{
+"model": "VMC TFNK Tokyo Rig Finesse Neko",
+"spec": "TFNK Tokyo Rig Finesse Neko · size 1/0",
+"sz": [
+"1/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"TFNK Tokyo Rig Finesse Neko 2/0",
+{
+"model": "VMC TFNK Tokyo Rig Finesse Neko",
+"spec": "TFNK Tokyo Rig Finesse Neko · size 2/0",
+"sz": [
+"2/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead Black Nickel",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size Black Nickel",
+"sz": [
+"Black Nickel"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 6",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 6",
+"sz": [
+"6"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 4",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 4",
+"sz": [
+"4"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 2",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 1",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 1",
+"sz": [
+"1"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 1/0",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 1/0",
+"sz": [
+"1/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 2/0",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 2/0",
+"sz": [
+"2/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead 3/0",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size 3/0",
+"sz": [
+"3/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"7120 Pinhead Coastal Black",
+{
+"model": "VMC 7120 Pinhead",
+"spec": "7120 Pinhead · size Coastal Black",
+"sz": [
+"Coastal Black"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSWNK RedLine Series Wacky Neko 6",
+{
+"model": "VMC RSWNK RedLine Series Wacky Neko",
+"spec": "RSWNK RedLine Series Wacky Neko · size 6",
+"sz": [
+"6"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSWNK RedLine Series Wacky Neko 4",
+{
+"model": "VMC RSWNK RedLine Series Wacky Neko",
+"spec": "RSWNK RedLine Series Wacky Neko · size 4",
+"sz": [
+"4"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSWNK RedLine Series Wacky Neko 2",
+{
+"model": "VMC RSWNK RedLine Series Wacky Neko",
+"spec": "RSWNK RedLine Series Wacky Neko · size 2",
+"sz": [
+"2"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSWNK RedLine Series Wacky Neko 1",
+{
+"model": "VMC RSWNK RedLine Series Wacky Neko",
+"spec": "RSWNK RedLine Series Wacky Neko · size 1",
+"sz": [
+"1"
+]
+}
+],
+[
+"hook",
+"VMC",
+"RSWNK RedLine Series Wacky Neko 1/0",
+{
+"model": "VMC RSWNK RedLine Series Wacky Neko",
+"spec": "RSWNK RedLine Series Wacky Neko · size 1/0",
+"sz": [
+"1/0"
+]
+}
+],
+[
+"lure",
+"VMC",
+"RSS Redline Series Spinnerbait 3/8 oz.",
+{
+"model": "VMC RSS Redline Series Spinnerbait 3/8 oz.",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"VMC",
+"RSS Redline Series Spinnerbait 1/2 oz.",
+{
+"model": "VMC RSS Redline Series Spinnerbait 1/2 oz.",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"VMC",
+"CRS Crankbait Snap 2",
+{
+"model": "VMC CRS Crankbait Snap 2",
+"spec": "crankbait",
+"kind": "crank"
+}
+],
+[
+"lure",
+"VMC",
+"CRS Crankbait Snap 1",
+{
+"model": "VMC CRS Crankbait Snap 1",
+"spec": "crankbait",
+"kind": "crank"
+}
+],
+[
+"lure",
+"VMC",
+"CRS Crankbait Snap 00",
+{
+"model": "VMC CRS Crankbait Snap 00",
+"spec": "crankbait",
+"kind": "crank"
+}
+],
+[
+"lure",
+"VMC",
+"CRS Crankbait Snap 0",
+{
+"model": "VMC CRS Crankbait Snap 0",
+"spec": "crankbait",
+"kind": "crank"
+}
+],
+[
+"lure",
+"VMC",
+"CRS Crankbait Snap 3",
+{
+"model": "VMC CRS Crankbait Snap 3",
+"spec": "crankbait",
+"kind": "crank"
+}
+],
+[
+"lure",
+"VMC",
+"NRJ Ned Rig Jig 1/16 oz.",
+{
+"model": "VMC NRJ Ned Rig Jig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"NRJ Ned Rig Jig 1/8 oz.",
+{
+"model": "VMC NRJ Ned Rig Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"NRJ Ned Rig Jig 3/16 oz.",
+{
+"model": "VMC NRJ Ned Rig Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"NRJ Ned Rig Jig 1/4 oz.",
+{
+"model": "VMC NRJ Ned Rig Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"VMC",
+"WWJ Wacky Weedless Jig 1/16 oz.",
+{
+"model": "VMC WWJ Wacky Weedless Jig 1/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"VMC",
+"WWJ Wacky Weedless Jig 1/8 oz.",
+{
+"model": "VMC WWJ Wacky Weedless Jig 1/8 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"VMC",
+"WWJ Wacky Weedless Jig 3/16 oz.",
+{
+"model": "VMC WWJ Wacky Weedless Jig 3/16 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"VMC",
+"WWJ Wacky Weedless Jig 1/4 oz.",
+{
+"model": "VMC WWJ Wacky Weedless Jig 1/4 oz.",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"hook",
+"VMC",
+"8357 TechSet Bait 5/0",
+{
+"model": "VMC 8357 TechSet Bait",
+"spec": "8357 TechSet Bait · size 5/0",
+"sz": [
+"5/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"8357 TechSet Bait 7/0",
+{
+"model": "VMC 8357 TechSet Bait",
+"spec": "8357 TechSet Bait · size 7/0",
+"sz": [
+"7/0"
+]
+}
+],
+[
+"hook",
+"VMC",
+"8357 TechSet Bait 9/0",
+{
+"model": "VMC 8357 TechSet Bait",
+"spec": "8357 TechSet Bait · size 9/0",
+"sz": [
+"9/0"
+]
+}
 ]
 ]

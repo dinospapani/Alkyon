@@ -2840,5 +2840,127 @@
 10.6
 ]
 }
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SubWalk SXRSB07",
+{
+"model": "Rapala X-Rap Saltwater SubWalk SXRSB07",
+"spec": "stickbait / pencil · 70 mm · runs 0–0.6 m",
+"kind": "pencil",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SubWalk SXRSB09",
+{
+"model": "Rapala X-Rap Saltwater SubWalk SXRSB09",
+"spec": "stickbait / pencil · 89 mm · runs 0–0.6 m",
+"kind": "pencil",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Janitor 6\"",
+{
+"model": "Rapala Janitor 6\"",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Glass Shad SCRGS07",
+{
+"model": "Rapala Scatter Rap Glass Shad SCRGS07",
+"spec": "minnow / jerkbait · 70 mm · runs 3–4.3 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"HedgeHog 4\"",
+{
+"model": "Rapala HedgeHog 4\"",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 2-1/2\"",
+{
+"model": "Rapala The Mayor 2-1/2\"",
+"spec": "lure · 64 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 3\"",
+{
+"model": "Rapala The Mayor 3\"",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 3-1/2\"",
+{
+"model": "Rapala The Mayor 3-1/2\"",
+"spec": "lure · 89 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 4\"",
+{
+"model": "Rapala The Mayor 4\"",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Ned BLT 3\"",
+{
+"model": "Rapala Ned BLT 3\"",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Surge Craw SCW03",
+{
+"model": "Rapala Surge Craw SCW03",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
 ]
 ]

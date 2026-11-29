@@ -778,5 +778,148 @@
 5.3
 ]
 }
+],
+[
+"lure",
+"Blue Fox",
+"Pixee Spoon 01-20",
+{
+"model": "Blue Fox Pixee Spoon 01-20",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Pixee Spoon 01-30",
+{
+"model": "Blue Fox Pixee Spoon 01-30",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Pixee Spoon 01-40",
+{
+"model": "Blue Fox Pixee Spoon 01-40",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-00",
+{
+"model": "Blue Fox Classic Vibrax 60-00",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-10",
+{
+"model": "Blue Fox Classic Vibrax 60-10",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-20",
+{
+"model": "Blue Fox Classic Vibrax 60-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-30",
+{
+"model": "Blue Fox Classic Vibrax 60-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-40",
+{
+"model": "Blue Fox Classic Vibrax 60-40",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-50",
+{
+"model": "Blue Fox Classic Vibrax 60-50",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax 60-60",
+{
+"model": "Blue Fox Classic Vibrax 60-60",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Glow Skirt Kit BFGS116K",
+{
+"model": "Blue Fox Glow Skirt Kit BFGS116K",
+"spec": "lure",
+"kind": "other",
+"w": [
+1.8
+]
+}
 ]
 ]
