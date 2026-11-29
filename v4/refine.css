@@ -468,3 +468,24 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .scrim.onbt{z-index:3100}.sheet.onbt{z-index:3101}
 .ltrip .lstat{list-style:none;margin:6px 0;padding:0;display:flex;flex-direction:column;gap:6px;font:400 14px/1.4 var(--font)}
 .ltrip .ltl{margin:6px 0;padding-left:18px;font:400 13px/1.5 var(--font)}.ltrip .ltl time{font-variant-numeric:tabular-nums;font-weight:600}
+
+/* Φάση 2 τεχνητών: προτάσεις */
+.lsug{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.lsi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.lsi .lsw{width:26px;height:26px;margin:0}
+.lsi .lst{display:flex;flex-direction:column;flex:1;min-width:0;gap:2px}
+.lsi .lst b{font:700 15px/1.3 var(--font)}.lsi .lst small{font:400 13px/1.35 var(--font);color:var(--ink-2,var(--ink));opacity:.85}
+.lsi .lev.little{color:var(--warn,#b26a00);opacity:1}
+.lsi.lpr{background:transparent;border:1px dashed var(--line)}.lsi .lprb{display:inline-flex;align-items:center;justify-content:center;font:800 10px var(--font);background:var(--surface);color:var(--ink)}
+.lsi.ltest{background:transparent;border:1px solid var(--line)}
+.lsi .lgo{flex:none;min-height:40px}
+.lsadv{font:400 13px/1.4 var(--font);margin:4px 0}
+.lsugb[hidden]{display:none}
+.card.lstoday{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;position:relative;padding:12px 34px 12px 14px;margin:8px 0;border:0;color:var(--ink);font:inherit;cursor:pointer}
+.card.lstoday .lsl,.lsugsh .lsl,.lworks .lsl,.lhist .lsl{font:700 11px var(--font);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.card.lstoday b{font:700 16px var(--font)}.card.lstoday small{font:400 13px var(--font);opacity:.8}
+.card.lstoday .stgo{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;font-size:22px;opacity:.5}
+.lslight{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}.lslight b{font:800 18px var(--font)}.lslight small{font:400 13px var(--font);opacity:.85}
+.lwsec{margin:10px 0}.lwr{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font:400 14px var(--font)}.lwr span{opacity:.8;text-align:right}
+.lhist{margin:8px 0;display:flex;flex-direction:column;gap:3px}.lhist p{margin:2px 0;font:400 14px/1.4 var(--font)}.lhist small{font:400 13px var(--font);opacity:.85}
+.lworksbtn{margin:8px 0}

@@ -339,6 +339,8 @@ function stats(page){
   var n=bs.reduce(function(s,b){ return s+bc(b); },0), kg=bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0), hrs=ts.reduce(function(s,t){ return s+(dur(t)||0); },0), rel=bs.filter(function(b){ return b.rel; }).reduce(function(s,b){ return s+bc(b); },0);
   /* 1.9.15: σύνοψη → ρεκόρ → «Πότε πιάνεις» → είδη/σημεία/δολώματα → πτυσσόμενα */
   var lostN=S().misses().filter(function(b){ return inRange(b.date||''); }).length;
+  /* Φάση 2 τεχνητών: «Τι μου δουλεύει» (ανά είδος, τρόπο, μέρα/νύχτα· μόνο προσωπικά) */
+  if(B.lureWorks&&B.prof()!=='spear'&&B.lureSug&&B.lureSug.collect().length) page.append(h('button',{type:'button',class:'btn full lworksbtn',text:T('🎣 Τι μου δουλεύει (τεχνητά)','🎣 What works for me (lures)'),onclick:function(){ B.lureWorks(); }}));
   /* 1.9.16: το «ψάρια ανά ώρα» φαίνεται μόνο όταν οι έξοδοι έχουν διάρκεια */
   var K=[[String(n),T('ψάρια','catches')],[B.num(kg,1),T('κιλά','kilos')],[String(ts.length),T('έξοδοι','trips')]];
   if(hrs) K.push([B.num(n/hrs,2),T('ψάρια ανά ώρα','catches per hour')]);
