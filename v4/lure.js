@@ -22,7 +22,7 @@ function palName(k){ var p=pal(k); if(p) return p[1]; for(var i=0;i<FOIL.length;
 /* παλιό ελεύθερο κείμενο → κλειδιά (π.χ. «ροζ/ασημί» → ['pink','silver']) */
 function colorKeys(txt){ var out=[]; String(txt||'').split(/[\/,+&·\-]|\s+και\s+|\s+and\s+/i).forEach(function(part){ for(var i=0;i<PAL.length;i++){ if(PAL[i][3].test(part)&&out.indexOf(PAL[i][0])<0){ out.push(PAL[i][0]); break; } } }); return out; }
 /* ---------- ομάδες πεδίων ανά τύπο ---------- */
-var GRP={egi:'egi',minnow:'plug',crank:'plug',jerk:'plug',pencil:'plug',popper:'plug',troll:'plug',soft:'soft',head:'soft',trsq:'trsq',jig:'jig',slow:'jig',micro:'jig',inch:'jig',tai:'jig',spoon:'jig'};
+var GRP={egi:'egi',minnow:'plug',crank:'plug',jerk:'plug',pencil:'plug',popper:'plug',troll:'plug',soft:'soft',head:'soft',trsq:'trsq',skirt:'trsq',feather:'trsq',octo:'soft',jig:'jig',slow:'jig',micro:'jig',inch:'jig',tai:'jig',spoon:'jig'};
 var MANAGED=['cloth','foil','sizeEgi','back','belly','len','dive','buoy','cl','tail','kn','glow','cl2','sink'];
 function grpOf(kind){ return GRP[kind]||null; }
 /* πεδία στη φόρμα του εξοπλισμού: επιστρέφει {el, read(o), sync(kind)} */

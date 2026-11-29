@@ -84,6 +84,23 @@ var LURE={
       '<g fill="none" stroke="'+INK+'" stroke-width=".7" stroke-opacity=".5"><path d="M27 18C20 16 14 18 6 14M27 22C20 24 14 22.4 6 26.4"/></g>'+
       '<g fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1" stroke-linejoin="round"><path d="M53 16.4L60 11.4L61.2 20Z"/><path d="M53 23.6L60 28.6L61.2 20Z"/></g>'+body2(d,20,c,id)+eye(30,18.4,1.8)+
       '<path d="M10 20.4C8 20.4 6.6 22 6.6 24.6C6.6 28 11 28.4 11.4 25l-1.4 .8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/><path d="M26 20.2H10" stroke="'+INK+'" stroke-width=".8" stroke-dasharray="1.6 1.2"/>'; },
+  octo:function(c,id){ /* χταποδιέρα: σώμα πάνω σε μολυβένια βάση, στεφάνι από αγκίστρια από κάτω */
+    var d='M10 16C10 11 18 9 32 9.6C44 10.2 52 12.6 54 16.4C52 20 44 21.6 32 21.8C18 22 10 20.6 10 16Z';
+    var s='<path d="M8 26H54" stroke="'+INK+'" stroke-width="1"/>';
+    [12,19,26,33,40,47,52].forEach(function(x){ s+='<path d="M'+x+' 26.6v4c0 3 3.4 3 3.4 .4" fill="none" stroke="'+INK+'" stroke-width="1.15" stroke-linecap="round"/>'; });
+    return s+'<path d="M12 21.4L52 20.6L50 26H14Z" fill="#7d858c" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="round"/>'+body2(d,15.5,c,id,gloss('M16 12.8C26 11 40 11 48 12.8C40 13.2 26 13.6 16 14.6Z'))+eye(47.5,15,1.8)+
+      '<circle cx="57.4" cy="16.6" r="1.3" fill="none" stroke="'+INK+'" stroke-width="1"/><path d="M54 16.5H56" stroke="'+INK+'" stroke-width="1"/>'; },
+  skirt:function(c,id){ /* καλαμαράκι σιλικόνης συρτής: κεφαλή σφαίρα/κουκούλα δεξιά, φούστα με πλοκάμια αριστερά */
+    var st='';
+    [[-6,1.8],[-3.4,2],[-1,2.1],[1.2,2.1],[3.6,2],[6,1.8]].forEach(function(t,i){ var y=20+t[0]; st+='<path d="M40 '+(20+t[0]*0.45)+'C30 '+y+' 22 '+(y+(i%2?1.6:-1.6))+' 6 '+(y*1.06-1.2)+'" fill="none" stroke="'+(i%2?c[1]:c[0])+'" stroke-width="'+t[1]+'" stroke-linecap="round"/>'; });
+    return '<path d="M62 20H50" stroke="'+INK+'" stroke-width="1"/>'+st+'<path d="M40 14.6C40 14.6 34 15.6 31 20C34 24.4 40 25.4 40 25.4Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/>'+
+      '<path d="M40 14C46 13.4 51 16 51 20C51 24 46 26.6 40 26Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/>'+gloss('M42 15.8C45.4 15.6 48 16.8 49 18.6C46.6 17.6 44.2 17.2 42 17.4Z')+eye(46,19,1.7)+
+      '<path d="M14 22.6c-3 0-4.4 2-4.4 4.6c0 3.6 4.6 3.8 5 .4l-1.4 .8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/>'; },
+  feather:function(c,id){ /* φτερό συρτής: μικρή μεταλλική κεφαλή, φτερά προς τα πίσω */
+    var f='';
+    [[-5.5,c[0]],[-2.6,c[1]],[0,c[0]],[2.6,c[1]],[5.5,c[0]]].forEach(function(t){ var y=20+t[0]; f+='<path d="M41 20C34 '+(20+t[0]*0.5)+' 22 '+(y-1.4)+' 9 '+(y+t[0]*0.25)+'C20 '+(y+1.4)+' 33 '+(20+t[0]*0.3)+' 41 20Z" fill="'+t[1]+'" stroke="'+INK+'" stroke-width=".7" stroke-linejoin="round"/>'; });
+    return '<path d="M62 20H50" stroke="'+INK+'" stroke-width="1"/>'+f+'<path d="M40 16.4C44 15.4 49 16.4 51 20C49 23.6 44 24.6 40 23.6Z" fill="#c0c6cc" stroke="'+INK+'" stroke-width="1.3" stroke-linejoin="round"/>'+gloss('M42 17.4C45 17 48 17.8 49.4 19.4C46.8 18.8 44.4 18.6 42 18.8Z')+eye(46,19.2,1.5)+
+      '<path d="M16 21.6c-2.6 0-3.8 1.8-3.8 4c0 3.2 4 3.4 4.4.4l-1.3.7" fill="none" stroke="'+INK+'" stroke-width="1.4" stroke-linecap="round"/>'; },
   spin:function(c,id){ return '<path d="M62 20H12" stroke="'+INK+'" stroke-width="1.1"/><circle cx="62" cy="20" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1"/>'+
     '<ellipse cx="47" cy="14.6" rx="8" ry="4.2" transform="rotate(-18 47 14.6)" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.2"/>'+gloss('M42 15C43 12.6 46 11.2 50 11.4C47 12.4 44.6 13.6 43.4 15.6Z')+'<path d="M54 20L54.6 17.2" stroke="'+INK+'" stroke-width="1"/>'+
     '<circle cx="40" cy="20" r="2" fill="'+c[1]+'" stroke="'+INK+'" stroke-width=".9"/><circle cx="36.4" cy="20" r="1.5" fill="'+c[0]+'" stroke="'+INK+'" stroke-width=".9"/>'+

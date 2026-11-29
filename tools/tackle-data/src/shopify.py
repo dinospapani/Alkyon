@@ -42,7 +42,7 @@ def m_txt(v): return ('%.2f' % v).rstrip('0').rstrip('.').replace('.', ',') + ' 
 def lb_kg(lb): return round(lb * 0.45359, 1)
 def yd_m(yd): return round(yd * 0.9144)
 
-KN = {'egi': 'squid jig (egi)', 'trsq': 'trolling squid / cuttlefish lure', 'minnow': 'minnow', 'crank': 'crankbait', 'jerk': 'jerkbait',
+KN = {'egi': 'squid jig (egi)', 'trsq': 'trolling squid / cuttlefish lure', 'skirt': 'trolling skirt (octopus)', 'feather': 'trolling feather', 'octo': 'octopus jig', 'minnow': 'minnow', 'crank': 'crankbait', 'jerk': 'jerkbait',
       'pencil': 'stickbait / pencil', 'popper': 'popper', 'jig': 'metal jig', 'slow': 'slow pitch jig', 'micro': 'casting / micro jig',
       'soft': 'soft plastic', 'head': 'jig head', 'spoon': 'spoon', 'tai': 'tai rubber / tenya', 'inch': 'inchiku', 'troll': 'trolling lure',
       'spin': 'spinner / spinnerbait', 'vib': 'vibration / blade', 'sabiki': 'sabiki', 'other': 'lure'}
