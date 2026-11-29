@@ -1,0 +1,1285 @@
+[
+[
+"lure",
+"Luhr-Jensen",
+"Coyote Spoon 5841-035",
+{
+"model": "Luhr-Jensen Coyote Spoon 5841-035",
+"spec": "spoon · 76 mm",
+"kind": "spoon"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Coyote Spoon 5841-040",
+{
+"model": "Luhr-Jensen Coyote Spoon 5841-040",
+"spec": "spoon · 89 mm",
+"kind": "spoon"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Coyote Spoon 5841-050",
+{
+"model": "Luhr-Jensen Coyote Spoon 5841-050",
+"spec": "spoon · 95 mm",
+"kind": "spoon"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Coyote Spoon 5841-060",
+{
+"model": "Luhr-Jensen Coyote Spoon 5841-060",
+"spec": "spoon · 114 mm",
+"kind": "spoon"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Whole Bait Head 2320-000",
+{
+"model": "Luhr-Jensen Whole Bait Head 2320-000",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Pet Spoon 4981 (no feather)",
+{
+"model": "Luhr-Jensen Pet Spoon 4981 (no feather)",
+"spec": "spoon · 35 mm",
+"kind": "spoon",
+"w": [
+1.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Pet Spoon 4984 (white feather)",
+{
+"model": "Luhr-Jensen Pet Spoon 4984 (white feather)",
+"spec": "spoon · 35 mm",
+"kind": "spoon",
+"w": [
+1.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Pet Spoon 4985 (yellow feather)",
+{
+"model": "Luhr-Jensen Pet Spoon 4985 (yellow feather)",
+"spec": "spoon · 35 mm",
+"kind": "spoon",
+"w": [
+1.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Pet Spoon 4987 (chartreuse feather)",
+{
+"model": "Luhr-Jensen Pet Spoon 4987 (chartreuse feather)",
+"spec": "spoon · 44 mm",
+"kind": "spoon",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Cast Champ 4953-012",
+{
+"model": "Luhr-Jensen Cast Champ 4953-012",
+"spec": "lure · 51 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Cast Champ 4953-034",
+{
+"model": "Luhr-Jensen Cast Champ 4953-034",
+"spec": "lure · 57 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Hot Shot (non-rattle) 5433-030",
+{
+"model": "Luhr-Jensen Hot Shot (non-rattle) 5433-030",
+"spec": "vibration / blade · 68 mm",
+"kind": "vib"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Hot Shot (non-rattle) 5433-050",
+{
+"model": "Luhr-Jensen Hot Shot (non-rattle) 5433-050",
+"spec": "vibration / blade · 51 mm",
+"kind": "vib"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Hot Shot (non-rattle) 5433-070",
+{
+"model": "Luhr-Jensen Hot Shot (non-rattle) 5433-070",
+"spec": "vibration / blade · 38 mm",
+"kind": "vib"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Jensen Flash Fly Twinkie Rig 2260-001",
+{
+"model": "Luhr-Jensen Jensen Flash Fly Twinkie Rig 2260-001",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Jensen Flash Fly 2240-004",
+{
+"model": "Luhr-Jensen Jensen Flash Fly 2240-004",
+"spec": "lure · 105 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish 5414-014",
+{
+"model": "Luhr-Jensen Kwikfish 5414-014",
+"spec": "lure · 108 mm · runs 4.3–4.9 m",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish 5414-015",
+{
+"model": "Luhr-Jensen Kwikfish 5414-015",
+"spec": "lure · 127 mm · runs 4.6–5.2 m",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish 5414-016",
+{
+"model": "Luhr-Jensen Kwikfish 5414-016",
+"spec": "lure · 141 mm · runs 4.6–5.2 m",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-100",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-100",
+"spec": "lure · 67 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-112",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-112",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-200",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-200",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+56.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-300",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-300",
+"spec": "lure · 89 mm",
+"kind": "other",
+"w": [
+85.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-400",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-400",
+"spec": "lure · 95 mm",
+"kind": "other",
+"w": [
+113.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-500",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-500",
+"spec": "lure · 108 mm",
+"kind": "other",
+"w": [
+141.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-012",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-012",
+"spec": "lure · 41 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Crippled Herring 4751-034",
+{
+"model": "Luhr-Jensen Crippled Herring 4751-034",
+"spec": "lure · 57 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Jensen Flash Fly Unrigged 2240-002",
+{
+"model": "Luhr-Jensen Jensen Flash Fly Unrigged 2240-002",
+"spec": "lure · 64 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-014",
+{
+"model": "Luhr-Jensen Super Duper 1303-014",
+"spec": "lure · 38 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-500",
+{
+"model": "Luhr-Jensen Super Duper 1303-500",
+"spec": "lure · 25 mm",
+"kind": "other",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-501",
+{
+"model": "Luhr-Jensen Super Duper 1303-501",
+"spec": "lure · 29 mm",
+"kind": "other",
+"w": [
+2.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-502",
+{
+"model": "Luhr-Jensen Super Duper 1303-502",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-503",
+{
+"model": "Luhr-Jensen Super Duper 1303-503",
+"spec": "lure · 38 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Super Duper 1303-506",
+{
+"model": "Luhr-Jensen Super Duper 1303-506",
+"spec": "lure · 44 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish Xtreme 5414-013",
+{
+"model": "Luhr-Jensen Kwikfish Xtreme 5414-013",
+"spec": "lure · 97 mm · runs 4.6 m",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish Xtreme 5414-14X",
+{
+"model": "Luhr-Jensen Kwikfish Xtreme 5414-14X",
+"spec": "lure · 108 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish Xtreme 5414-15X",
+{
+"model": "Luhr-Jensen Kwikfish Xtreme 5414-15X",
+"spec": "lure · 127 mm · runs 4.6–5.2 m",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Hus-Lure 112 (1-3/8\")",
+{
+"model": "Luhr-Jensen Hus-Lure 112 (1-3/8\")",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Hus-Lure 18 (1-3/4\")",
+{
+"model": "Luhr-Jensen Hus-Lure 18 (1-3/4\")",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Cut Bait Head 2230-001",
+{
+"model": "Luhr-Jensen Cut Bait Head 2230-001",
+"spec": "lure · 63.5 mm",
+"kind": "other",
+"w": [
+4.54
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Cut Bait Head with Rigging 2215-001",
+{
+"model": "Luhr-Jensen Cut Bait Head with Rigging 2215-001",
+"spec": "lure · 1219 mm",
+"kind": "other",
+"w": [
+4.54
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Bang Tail 2584-012",
+{
+"model": "Luhr-Jensen Bang Tail 2584-012",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Bang Tail 2584-014",
+{
+"model": "Luhr-Jensen Bang Tail 2584-014",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Bang Tail 2584-018",
+{
+"model": "Luhr-Jensen Bang Tail 2584-018",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Needlefish 1051-001",
+{
+"model": "Luhr-Jensen Needlefish 1051-001",
+"spec": "lure · 38 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Needlefish 1051-002",
+{
+"model": "Luhr-Jensen Needlefish 1051-002",
+"spec": "lure · 51 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Needlefish 1051-003",
+{
+"model": "Luhr-Jensen Needlefish 1051-003",
+"spec": "lure · 64 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish (non-rattle) 5413-015",
+{
+"model": "Luhr-Jensen Kwikfish (non-rattle) 5413-015",
+"spec": "vibration / blade · 127 mm · runs 4.6–5.2 m",
+"kind": "vib"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Kwikfish (non-rattle) 5413-014",
+{
+"model": "Luhr-Jensen Kwikfish (non-rattle) 5413-014",
+"spec": "vibration / blade · 108 mm · runs 4.3–4.9 m",
+"kind": "vib"
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-012-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-012-2205",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-012-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-012-2208",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-012-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-012-2212",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-012-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-012-7004",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-014-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-014-2205",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-014-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-014-2208",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-014-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-014-2212",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-014-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-014-7004",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-016-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-016-2205",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-016-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-016-2208",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-016-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-016-2212",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-016-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-016-7004",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-034-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-034-2205",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-034-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-034-2208",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-034-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-034-2212",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-034-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-034-7004",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-038-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-038-2205",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-038-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-038-2208",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-038-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-038-2212",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-038-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-038-7004",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-058-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-058-2205",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-058-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-058-2208",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-058-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-058-2212",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-058-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-058-7004",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-100-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-100-2205",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-100-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-100-2208",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-100-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-100-2212",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-100-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-100-7004",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-112-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-112-2205",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-112-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-112-2208",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-112-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-112-2212",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-112-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-112-7004",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-212-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-212-2205",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-212-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-212-2208",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-212-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-212-2212",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-212-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-212-7004",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-214-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-214-2205",
+"spec": "lure · 110 mm",
+"kind": "other",
+"w": [
+63.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-214-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-214-2208",
+"spec": "lure · 110 mm",
+"kind": "other",
+"w": [
+63.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-214-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-214-2212",
+"spec": "lure · 110 mm",
+"kind": "other",
+"w": [
+63.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-214-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-214-7004",
+"spec": "lure · 110 mm",
+"kind": "other",
+"w": [
+63.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-316-2205",
+{
+"model": "Luhr-Jensen Krocodile 1003-316-2205",
+"spec": "lure · 40 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-316-2208",
+{
+"model": "Luhr-Jensen Krocodile 1003-316-2208",
+"spec": "lure · 40 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-316-2212",
+{
+"model": "Luhr-Jensen Krocodile 1003-316-2212",
+"spec": "lure · 40 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-316-7004",
+{
+"model": "Luhr-Jensen Krocodile 1003-316-7004",
+"spec": "lure · 40 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-112",
+{
+"model": "Luhr-Jensen Krocodile 1003-112",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-212",
+{
+"model": "Luhr-Jensen Krocodile 1003-212",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-214",
+{
+"model": "Luhr-Jensen Krocodile 1003-214",
+"spec": "lure · 110 mm",
+"kind": "other",
+"w": [
+63.8
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-316",
+{
+"model": "Luhr-Jensen Krocodile 1003-316",
+"spec": "lure · 40 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-016",
+{
+"model": "Luhr-Jensen Krocodile 1003-016",
+"spec": "lure · 32 mm",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-014",
+{
+"model": "Luhr-Jensen Krocodile 1003-014",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-038",
+{
+"model": "Luhr-Jensen Krocodile 1003-038",
+"spec": "lure · 54 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-058",
+{
+"model": "Luhr-Jensen Krocodile 1003-058",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-012",
+{
+"model": "Luhr-Jensen Krocodile 1003-012",
+"spec": "lure · 68 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-034",
+{
+"model": "Luhr-Jensen Krocodile 1003-034",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Luhr-Jensen",
+"Krocodile 1003-100",
+{
+"model": "Luhr-Jensen Krocodile 1003-100",
+"spec": "lure · 84 mm",
+"kind": "other",
+"w": [
+28.4
+]
+}
+]
+]

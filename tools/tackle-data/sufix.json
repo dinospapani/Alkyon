@@ -1,0 +1,1774 @@
+[
+[
+"line",
+"Sufix",
+"832 Advanced Superline 6 lb",
+{
+"model": "Sufix 832 Advanced Superline 6 lb",
+"spec": "832 Advanced Superline · 6 lb (2.7 kg) · 0.15 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 8 lb",
+{
+"model": "Sufix 832 Advanced Superline 8 lb",
+"spec": "832 Advanced Superline · 8 lb (3.6 kg) · 0.18 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 10 lb",
+{
+"model": "Sufix 832 Advanced Superline 10 lb",
+"spec": "832 Advanced Superline · 10 lb (4.5 kg) · 0.2 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 15 lb",
+{
+"model": "Sufix 832 Advanced Superline 15 lb",
+"spec": "832 Advanced Superline · 15 lb (6.8 kg) · 0.22 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 20 lb",
+{
+"model": "Sufix 832 Advanced Superline 20 lb",
+"spec": "832 Advanced Superline · 20 lb (9.1 kg) · 0.23 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 30 lb",
+{
+"model": "Sufix 832 Advanced Superline 30 lb",
+"spec": "832 Advanced Superline · 30 lb (13.6 kg) · 0.28 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 40 lb",
+{
+"model": "Sufix 832 Advanced Superline 40 lb",
+"spec": "832 Advanced Superline · 40 lb (18.1 kg) · 0.33 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 50 lb",
+{
+"model": "Sufix 832 Advanced Superline 50 lb",
+"spec": "832 Advanced Superline · 50 lb (22.7 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 65 lb",
+{
+"model": "Sufix 832 Advanced Superline 65 lb",
+"spec": "832 Advanced Superline · 65 lb (29.5 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 80 lb",
+{
+"model": "Sufix 832 Advanced Superline 80 lb",
+"spec": "832 Advanced Superline · 80 lb (36.3 kg) · 0.46 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 100 lb",
+{
+"model": "Sufix 832 Advanced Superline 100 lb",
+"spec": "832 Advanced Superline · 100 lb (45.4 kg) · 0.56 mm"
+}
+],
+[
+"line",
+"Sufix",
+"832 Advanced Superline 130 lb",
+{
+"model": "Sufix 832 Advanced Superline 130 lb",
+"spec": "832 Advanced Superline · 130 lb (59.0 kg) · 0.66 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 4 lb",
+{
+"model": "Sufix Revolve 4 lb",
+"spec": "Revolve · 4 lb (1.8 kg) · 0.08 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 6 lb",
+{
+"model": "Sufix Revolve 6 lb",
+"spec": "Revolve · 6 lb (2.7 kg) · 0.1 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 8 lb",
+{
+"model": "Sufix Revolve 8 lb",
+"spec": "Revolve · 8 lb (3.6 kg) · 0.13 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 10 lb",
+{
+"model": "Sufix Revolve 10 lb",
+"spec": "Revolve · 10 lb (4.5 kg) · 0.15 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 12 lb",
+{
+"model": "Sufix Revolve 12 lb",
+"spec": "Revolve · 12 lb (5.4 kg) · 0.18 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Revolve 14 lb",
+{
+"model": "Sufix Revolve 14 lb",
+"spec": "Revolve · 14 lb (6.4 kg) · 0.2 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 20 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 20 lb",
+"spec": "Wind-On Premium Monofilament Leader · 20 lb (9.1 kg) · 0.46 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 30 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 30 lb",
+"spec": "Wind-On Premium Monofilament Leader · 30 lb (13.6 kg) · 0.51 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 50 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 50 lb",
+"spec": "Wind-On Premium Monofilament Leader · 50 lb (22.7 kg) · 0.64 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 80 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 80 lb",
+"spec": "Wind-On Premium Monofilament Leader · 80 lb (36.3 kg) · 0.79 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 100 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 100 lb",
+"spec": "Wind-On Premium Monofilament Leader · 100 lb (45.4 kg) · 0.89 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 150 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 150 lb",
+"spec": "Wind-On Premium Monofilament Leader · 150 lb (68.0 kg) · 1.19 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 200 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 200 lb",
+"spec": "Wind-On Premium Monofilament Leader · 200 lb (90.7 kg) · 1.4 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 300 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 300 lb",
+"spec": "Wind-On Premium Monofilament Leader · 300 lb (136.1 kg) · 1.6 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 400 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 400 lb",
+"spec": "Wind-On Premium Monofilament Leader · 400 lb (181.4 kg) · 1.8 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On Premium Monofilament Leader 500 lb",
+{
+"model": "Sufix Wind-On Premium Monofilament Leader 500 lb",
+"spec": "Wind-On Premium Monofilament Leader · 500 lb (226.8 kg) · 2.01 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 8 lb",
+{
+"model": "Sufix Tritanium Plus 8 lb",
+"spec": "Tritanium Plus · 8 lb (3.6 kg) · 0.28 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 10 lb",
+{
+"model": "Sufix Tritanium Plus 10 lb",
+"spec": "Tritanium Plus · 10 lb (4.5 kg) · 0.3 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 12 lb",
+{
+"model": "Sufix Tritanium Plus 12 lb",
+"spec": "Tritanium Plus · 12 lb (5.4 kg) · 0.33 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 14 lb",
+{
+"model": "Sufix Tritanium Plus 14 lb",
+"spec": "Tritanium Plus · 14 lb (6.4 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 17 lb",
+{
+"model": "Sufix Tritanium Plus 17 lb",
+"spec": "Tritanium Plus · 17 lb (7.7 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 20 lb",
+{
+"model": "Sufix Tritanium Plus 20 lb",
+"spec": "Tritanium Plus · 20 lb (9.1 kg) · 0.46 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 25 lb",
+{
+"model": "Sufix Tritanium Plus 25 lb",
+"spec": "Tritanium Plus · 25 lb (11.3 kg) · 0.51 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 30 lb",
+{
+"model": "Sufix Tritanium Plus 30 lb",
+"spec": "Tritanium Plus · 30 lb (13.6 kg) · 0.56 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 40 lb",
+{
+"model": "Sufix Tritanium Plus 40 lb",
+"spec": "Tritanium Plus · 40 lb (18.1 kg) · 0.61 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 50 lb",
+{
+"model": "Sufix Tritanium Plus 50 lb",
+"spec": "Tritanium Plus · 50 lb (22.7 kg) · 0.64 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 80 lb",
+{
+"model": "Sufix Tritanium Plus 80 lb",
+"spec": "Tritanium Plus · 80 lb (36.3 kg) · 0.79 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Tritanium Plus 100 lb",
+{
+"model": "Sufix Tritanium Plus 100 lb",
+"spec": "Tritanium Plus · 100 lb (45.4 kg) · 0.99 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 4 lb",
+{
+"model": "Sufix Siege 4 lb",
+"spec": "Siege · 4 lb (1.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 6 lb",
+{
+"model": "Sufix Siege 6 lb",
+"spec": "Siege · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 8 lb",
+{
+"model": "Sufix Siege 8 lb",
+"spec": "Siege · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 10 lb",
+{
+"model": "Sufix Siege 10 lb",
+"spec": "Siege · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 12 lb",
+{
+"model": "Sufix Siege 12 lb",
+"spec": "Siege · 12 lb (5.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 14 lb",
+{
+"model": "Sufix Siege 14 lb",
+"spec": "Siege · 14 lb (6.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 17 lb",
+{
+"model": "Sufix Siege 17 lb",
+"spec": "Siege · 17 lb (7.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 20 lb",
+{
+"model": "Sufix Siege 20 lb",
+"spec": "Siege · 20 lb (9.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 25 lb",
+{
+"model": "Sufix Siege 25 lb",
+"spec": "Siege · 25 lb (11.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Siege 30 lb",
+{
+"model": "Sufix Siege 30 lb",
+"spec": "Siege · 30 lb (13.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 4 lb",
+{
+"model": "Sufix Defcon 4 lb",
+"spec": "Defcon · 4 lb (1.8 kg) · 0.2 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 6 lb",
+{
+"model": "Sufix Defcon 6 lb",
+"spec": "Defcon · 6 lb (2.7 kg) · 0.25 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 8 lb",
+{
+"model": "Sufix Defcon 8 lb",
+"spec": "Defcon · 8 lb (3.6 kg) · 0.28 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 10 lb",
+{
+"model": "Sufix Defcon 10 lb",
+"spec": "Defcon · 10 lb (4.5 kg) · 0.3 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 12 lb",
+{
+"model": "Sufix Defcon 12 lb",
+"spec": "Defcon · 12 lb (5.4 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 14 lb",
+{
+"model": "Sufix Defcon 14 lb",
+"spec": "Defcon · 14 lb (6.4 kg) · 0.38 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 17 lb",
+{
+"model": "Sufix Defcon 17 lb",
+"spec": "Defcon · 17 lb (7.7 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Defcon 20 lb",
+{
+"model": "Sufix Defcon 20 lb",
+"spec": "Defcon · 20 lb (9.1 kg) · 0.46 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 4 lb",
+{
+"model": "Sufix Elite 4 lb",
+"spec": "Elite · 4 lb (1.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 6 lb",
+{
+"model": "Sufix Elite 6 lb",
+"spec": "Elite · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 8 lb",
+{
+"model": "Sufix Elite 8 lb",
+"spec": "Elite · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 10 lb",
+{
+"model": "Sufix Elite 10 lb",
+"spec": "Elite · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 12 lb",
+{
+"model": "Sufix Elite 12 lb",
+"spec": "Elite · 12 lb (5.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 14 lb",
+{
+"model": "Sufix Elite 14 lb",
+"spec": "Elite · 14 lb (6.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 17 lb",
+{
+"model": "Sufix Elite 17 lb",
+"spec": "Elite · 17 lb (7.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 20 lb",
+{
+"model": "Sufix Elite 20 lb",
+"spec": "Elite · 20 lb (9.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 25 lb",
+{
+"model": "Sufix Elite 25 lb",
+"spec": "Elite · 25 lb (11.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Elite 30 lb",
+{
+"model": "Sufix Elite 30 lb",
+"spec": "Elite · 30 lb (13.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 6 lb",
+{
+"model": "Sufix 131 Braid 6 lb",
+"spec": "131 Braid · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 10 lb",
+{
+"model": "Sufix 131 Braid 10 lb",
+"spec": "131 Braid · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 20 lb",
+{
+"model": "Sufix 131 Braid 20 lb",
+"spec": "131 Braid · 20 lb (9.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 30 lb",
+{
+"model": "Sufix 131 Braid 30 lb",
+"spec": "131 Braid · 30 lb (13.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 40 lb",
+{
+"model": "Sufix 131 Braid 40 lb",
+"spec": "131 Braid · 40 lb (18.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 50 lb",
+{
+"model": "Sufix 131 Braid 50 lb",
+"spec": "131 Braid · 50 lb (22.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 65 lb",
+{
+"model": "Sufix 131 Braid 65 lb",
+"spec": "131 Braid · 65 lb (29.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"131 Braid 80 lb",
+{
+"model": "Sufix 131 Braid 80 lb",
+"spec": "131 Braid · 80 lb (36.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 2 lb",
+{
+"model": "Sufix NanoBraid 2 lb",
+"spec": "NanoBraid · 2 lb (0.9 kg) · 0.03 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 3 lb",
+{
+"model": "Sufix NanoBraid 3 lb",
+"spec": "NanoBraid · 3 lb (1.4 kg) · 0.05 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 4 lb",
+{
+"model": "Sufix NanoBraid 4 lb",
+"spec": "NanoBraid · 4 lb (1.8 kg) · 0.08 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 6 lb",
+{
+"model": "Sufix NanoBraid 6 lb",
+"spec": "NanoBraid · 6 lb (2.7 kg) · 0.1 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 8 lb",
+{
+"model": "Sufix NanoBraid 8 lb",
+"spec": "NanoBraid · 8 lb (3.6 kg) · 0.13 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 10 lb",
+{
+"model": "Sufix NanoBraid 10 lb",
+"spec": "NanoBraid · 10 lb (4.5 kg) · 0.15 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 12 lb",
+{
+"model": "Sufix NanoBraid 12 lb",
+"spec": "NanoBraid · 12 lb (5.4 kg) · 0.18 mm"
+}
+],
+[
+"line",
+"Sufix",
+"NanoBraid 14 lb",
+{
+"model": "Sufix NanoBraid 14 lb",
+"spec": "NanoBraid · 14 lb (6.4 kg) · 0.2 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 6 lb",
+{
+"model": "Sufix Superior 6 lb",
+"spec": "Superior · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 8 lb",
+{
+"model": "Sufix Superior 8 lb",
+"spec": "Superior · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 10 lb",
+{
+"model": "Sufix Superior 10 lb",
+"spec": "Superior · 10 lb (4.5 kg) · 0.3 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 12 lb",
+{
+"model": "Sufix Superior 12 lb",
+"spec": "Superior · 12 lb (5.4 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 15 lb",
+{
+"model": "Sufix Superior 15 lb",
+"spec": "Superior · 15 lb (6.8 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 20 lb",
+{
+"model": "Sufix Superior 20 lb",
+"spec": "Superior · 20 lb (9.1 kg) · 0.46 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 25 lb",
+{
+"model": "Sufix Superior 25 lb",
+"spec": "Superior · 25 lb (11.3 kg) · 0.51 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 30 lb",
+{
+"model": "Sufix Superior 30 lb",
+"spec": "Superior · 30 lb (13.6 kg) · 0.56 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 40 lb",
+{
+"model": "Sufix Superior 40 lb",
+"spec": "Superior · 40 lb (18.1 kg) · 0.61 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 50 lb",
+{
+"model": "Sufix Superior 50 lb",
+"spec": "Superior · 50 lb (22.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 60 lb",
+{
+"model": "Sufix Superior 60 lb",
+"spec": "Superior · 60 lb (27.2 kg) · 0.81 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 80 lb",
+{
+"model": "Sufix Superior 80 lb",
+"spec": "Superior · 80 lb (36.3 kg) · 0.91 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 100 lb",
+{
+"model": "Sufix Superior 100 lb",
+"spec": "Superior · 100 lb (45.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 130 lb",
+{
+"model": "Sufix Superior 130 lb",
+"spec": "Superior · 130 lb (59.0 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 150 lb",
+{
+"model": "Sufix Superior 150 lb",
+"spec": "Superior · 150 lb (68.0 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 200 lb",
+{
+"model": "Sufix Superior 200 lb",
+"spec": "Superior · 200 lb (90.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 250 lb",
+{
+"model": "Sufix Superior 250 lb",
+"spec": "Superior · 250 lb (113.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 300 lb",
+{
+"model": "Sufix Superior 300 lb",
+"spec": "Superior · 300 lb (136.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 400 lb",
+{
+"model": "Sufix Superior 400 lb",
+"spec": "Superior · 400 lb (181.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 500 lb",
+{
+"model": "Sufix Superior 500 lb",
+"spec": "Superior · 500 lb (226.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Superior 650 lb",
+{
+"model": "Sufix Superior 650 lb",
+"spec": "Superior · 650 lb (294.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 4 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 4 lb",
+"spec": "Advance Fluorocarbon Leader · 4 lb (1.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 6 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 6 lb",
+"spec": "Advance Fluorocarbon Leader · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 8 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 8 lb",
+"spec": "Advance Fluorocarbon Leader · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 10 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 10 lb",
+"spec": "Advance Fluorocarbon Leader · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 12 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 12 lb",
+"spec": "Advance Fluorocarbon Leader · 12 lb (5.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 14 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 14 lb",
+"spec": "Advance Fluorocarbon Leader · 14 lb (6.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 17 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 17 lb",
+"spec": "Advance Fluorocarbon Leader · 17 lb (7.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 20 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 20 lb",
+"spec": "Advance Fluorocarbon Leader · 20 lb (9.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 25 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 25 lb",
+"spec": "Advance Fluorocarbon Leader · 25 lb (11.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 30 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 30 lb",
+"spec": "Advance Fluorocarbon Leader · 30 lb (13.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 40 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 40 lb",
+"spec": "Advance Fluorocarbon Leader · 40 lb (18.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 50 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 50 lb",
+"spec": "Advance Fluorocarbon Leader · 50 lb (22.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 60 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 60 lb",
+"spec": "Advance Fluorocarbon Leader · 60 lb (27.2 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 80 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 80 lb",
+"spec": "Advance Fluorocarbon Leader · 80 lb (36.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon Leader 100 lb",
+{
+"model": "Sufix Advance Fluorocarbon Leader 100 lb",
+"spec": "Advance Fluorocarbon Leader · 100 lb (45.4 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 20 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 20 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 20 lb (9.1 kg) · 0.43 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 30 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 30 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 30 lb (13.6 kg) · 0.51 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 50 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 50 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 50 lb (22.7 kg) · 0.71 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 80 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 80 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 80 lb (36.3 kg) · 0.91 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 100 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 100 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 100 lb (45.4 kg) · 1.07 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 150 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 150 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 150 lb (68.0 kg) · 1.17 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 200 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 200 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 200 lb (90.7 kg) · 1.6 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 300 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 300 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 300 lb (136.1 kg) · 2.03 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"Wind-On 100% Fluorocarbon Leader 400 lb",
+{
+"model": "Sufix Wind-On 100% Fluorocarbon Leader 400 lb",
+"spec": "Wind-On 100% Fluorocarbon Leader · 400 lb (181.4 kg) · 2.29 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 2 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 2 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 2 lb (0.9 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 4 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 4 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 4 lb (1.8 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 6 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 6 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 6 lb (2.7 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 8 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 8 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 8 lb (3.6 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 10 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 10 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 10 lb (4.5 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 12 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 12 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 12 lb (5.4 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 15 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 15 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 15 lb (6.8 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 20 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 20 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 20 lb (9.1 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 25 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 25 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 25 lb (11.3 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 30 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 30 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 30 lb (13.6 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 40 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 40 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 40 lb (18.1 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 50 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 50 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 50 lb (22.7 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 60 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 60 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 60 lb (27.2 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 80 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 80 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 80 lb (36.3 kg)"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 100 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 100 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 100 lb (45.4 kg) · 1.07 mm"
+}
+],
+[
+"leader",
+"Sufix",
+"100% Fluorocarbon Invisiline Leaders 150 lb",
+{
+"model": "Sufix 100% Fluorocarbon Invisiline Leaders 150 lb",
+"spec": "100% Fluorocarbon Invisiline Leaders · 150 lb (68.0 kg) · 1.17 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 6 lb",
+{
+"model": "Sufix Performance Braid 6 lb",
+"spec": "Performance Braid · 6 lb (2.7 kg) · 0.15 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 10 lb",
+{
+"model": "Sufix Performance Braid 10 lb",
+"spec": "Performance Braid · 10 lb (4.5 kg) · 0.2 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 20 lb",
+{
+"model": "Sufix Performance Braid 20 lb",
+"spec": "Performance Braid · 20 lb (9.1 kg) · 0.23 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 30 lb",
+{
+"model": "Sufix Performance Braid 30 lb",
+"spec": "Performance Braid · 30 lb (13.6 kg) · 0.28 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 40 lb",
+{
+"model": "Sufix Performance Braid 40 lb",
+"spec": "Performance Braid · 40 lb (18.1 kg) · 0.33 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 50 lb",
+{
+"model": "Sufix Performance Braid 50 lb",
+"spec": "Performance Braid · 50 lb (22.7 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 65 lb",
+{
+"model": "Sufix Performance Braid 65 lb",
+"spec": "Performance Braid · 65 lb (29.5 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Performance Braid 80 lb",
+{
+"model": "Sufix Performance Braid 80 lb",
+"spec": "Performance Braid · 80 lb (36.3 kg) · 0.46 mm"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 4 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 4 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 4 lb (1.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 6 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 6 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 8 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 8 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 10 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 10 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 12 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 12 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 12 lb (5.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 14 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 14 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 14 lb (6.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 17 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 17 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 17 lb (7.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Castable Invisiline 100% Fluorocarbon 20 lb",
+{
+"model": "Sufix Castable Invisiline 100% Fluorocarbon 20 lb",
+"spec": "Castable Invisiline 100% Fluorocarbon · 20 lb (9.1 kg)"
+}
+],
+[
+"lure",
+"Sufix",
+"Performance Lead Core 12",
+{
+"model": "Sufix Performance Lead Core 12",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"Performance Lead Core 15",
+{
+"model": "Sufix Performance Lead Core 15",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"Performance Lead Core 18",
+{
+"model": "Sufix Performance Lead Core 18",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"Performance Lead Core 27",
+{
+"model": "Sufix Performance Lead Core 27",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"Performance Lead Core 36",
+{
+"model": "Sufix Performance Lead Core 36",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 4 lb",
+{
+"model": "Sufix ProMix 4 lb",
+"spec": "ProMix · 4 lb (1.8 kg) · 0.2 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 6 lb",
+{
+"model": "Sufix ProMix 6 lb",
+"spec": "ProMix · 6 lb (2.7 kg) · 0.25 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 8 lb",
+{
+"model": "Sufix ProMix 8 lb",
+"spec": "ProMix · 8 lb (3.6 kg) · 0.28 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 10 lb",
+{
+"model": "Sufix ProMix 10 lb",
+"spec": "ProMix · 10 lb (4.5 kg) · 0.3 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 12 lb",
+{
+"model": "Sufix ProMix 12 lb",
+"spec": "ProMix · 12 lb (5.4 kg) · 0.33 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 14 lb",
+{
+"model": "Sufix ProMix 14 lb",
+"spec": "ProMix · 14 lb (6.4 kg) · 0.36 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 17 lb",
+{
+"model": "Sufix ProMix 17 lb",
+"spec": "ProMix · 17 lb (7.7 kg) · 0.41 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix 20 lb",
+{
+"model": "Sufix ProMix 20 lb",
+"spec": "ProMix · 20 lb (9.1 kg) · 0.43 mm"
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 6 lb",
+{
+"model": "Sufix ProMix Braid 6 lb",
+"spec": "ProMix Braid · 6 lb · 0.006\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 10 lb",
+{
+"model": "Sufix ProMix Braid 10 lb",
+"spec": "ProMix Braid · 10 lb · 0.008\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 15 lb",
+{
+"model": "Sufix ProMix Braid 15 lb",
+"spec": "ProMix Braid · 15 lb · 0.0085\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 20 lb",
+{
+"model": "Sufix ProMix Braid 20 lb",
+"spec": "ProMix Braid · 20 lb · 0.009\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 30 lb",
+{
+"model": "Sufix ProMix Braid 30 lb",
+"spec": "ProMix Braid · 30 lb · 0.011\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 40 lb",
+{
+"model": "Sufix ProMix Braid 40 lb",
+"spec": "ProMix Braid · 40 lb · 0.013\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 50 lb",
+{
+"model": "Sufix ProMix Braid 50 lb",
+"spec": "ProMix Braid · 50 lb · 0.014\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 65 lb",
+{
+"model": "Sufix ProMix Braid 65 lb",
+"spec": "ProMix Braid · 65 lb · 0.016\""
+}
+],
+[
+"line",
+"Sufix",
+"ProMix Braid 80 lb",
+{
+"model": "Sufix ProMix Braid 80 lb",
+"spec": "ProMix Braid · 80 lb · 0.018\""
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 4 lb",
+{
+"model": "Sufix Advance Fluorocarbon 4 lb",
+"spec": "Advance Fluorocarbon · 4 lb (1.8 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 6 lb",
+{
+"model": "Sufix Advance Fluorocarbon 6 lb",
+"spec": "Advance Fluorocarbon · 6 lb (2.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 8 lb",
+{
+"model": "Sufix Advance Fluorocarbon 8 lb",
+"spec": "Advance Fluorocarbon · 8 lb (3.6 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 10 lb",
+{
+"model": "Sufix Advance Fluorocarbon 10 lb",
+"spec": "Advance Fluorocarbon · 10 lb (4.5 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 12 lb",
+{
+"model": "Sufix Advance Fluorocarbon 12 lb",
+"spec": "Advance Fluorocarbon · 12 lb (5.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 14 lb",
+{
+"model": "Sufix Advance Fluorocarbon 14 lb",
+"spec": "Advance Fluorocarbon · 14 lb (6.4 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 17 lb",
+{
+"model": "Sufix Advance Fluorocarbon 17 lb",
+"spec": "Advance Fluorocarbon · 17 lb (7.7 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 20 lb",
+{
+"model": "Sufix Advance Fluorocarbon 20 lb",
+"spec": "Advance Fluorocarbon · 20 lb (9.1 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 25 lb",
+{
+"model": "Sufix Advance Fluorocarbon 25 lb",
+"spec": "Advance Fluorocarbon · 25 lb (11.3 kg)"
+}
+],
+[
+"line",
+"Sufix",
+"Advance Fluorocarbon 30 lb",
+{
+"model": "Sufix Advance Fluorocarbon 30 lb",
+"spec": "Advance Fluorocarbon · 30 lb (13.6 kg)"
+}
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 12",
+{
+"model": "Sufix 832 Advanced Lead Core 12",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 18",
+{
+"model": "Sufix 832 Advanced Lead Core 18",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Sufix",
+"832 Advanced Lead Core 27",
+{
+"model": "Sufix 832 Advanced Lead Core 27",
+"spec": "lure",
+"kind": "other"
+}
+]
+]

@@ -1,0 +1,36 @@
+@brand Williamson
+# rapala.com official spec tables
+jig|Vortex Speed Jig 200|200||speed jig · rotating fall
+jig|Vortex Speed Jig 150|150||speed jig · rotating fall
+jig|Vortex Speed Jig 100|100|120|speed jig · rotating fall
+jig|Abyss Speed Jig 250|250|210|speed jig
+jig|Abyss Speed Jig 200|200|195|speed jig
+jig|Abyss Speed Jig 150|150|175|speed jig
+jig|Benthos Speed Jig 200|200||speed jig
+jig|Benthos Speed Jig 150|150||speed jig
+jig|Benthos Speed Jig 100|100|155|speed jig
+slow|Kensaki Jig 120|120|133|slow pitch
+slow|Kensaki Jig 170|170|152|slow pitch
+slow|Kensaki Jig 220|220|171|slow pitch
+slow|Kensaki Jig 280|280|184|slow pitch
+micro|Gomame Jig 25|24|76|casting jig · treble hook
+micro|Gomame Jig 35|35|82|casting jig · treble hook
+micro|Gomame Jig 50|50|95|casting jig · treble hook
+jig|Slide Dancer 240||155|one pitch jerk
+jig|Slide Dancer 200||141|one pitch jerk
+jig|Slide Dancer 160||126|one pitch jerk
+jig|Slide Dancer 130||115|one pitch jerk
+jig|Slide Dancer 100||105|one pitch jerk
+micro|Thunder Jig Bladed 40|40|80|casting jig · blade
+micro|Thunder Jig Bladed 28|28|75|casting jig · blade
+troll|High Speed Sailfish Catcher 65||165|skirted · up to 12 knots
+troll|High Speed Sailfish Catcher 45||115|skirted · up to 12 knots
+troll|High Speed Sailfish Catcher 25||65|skirted · up to 12 knots
+troll|Sailfish Catcher 4||111|skirted · up to 7 knots · rigged
+troll|Sailfish Catcher 5||140|skirted · up to 7 knots · rigged
+troll|Dorado Catcher 4||111|skirted · up to 7 knots · rigged
+troll|Dorado Catcher 6||140|skirted · up to 7 knots · rigged
+troll|Soft Dorado Catcher 6||150|skirted · rigged
+troll|Wahoo Catcher 6||150|jet head · rigged
+other|Exciter Bird 7||190|trolling bird / teaser
+other|Exciter Bird 10||205|trolling bird / teaser

@@ -1,0 +1,998 @@
+[
+[
+"lure",
+"Storm",
+"WildEye Live Goby WLG02",
+{
+"model": "Storm WildEye Live Goby WLG02",
+"spec": "soft plastic · 64 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSS02",
+{
+"model": "Storm WildEye Swim Shad WSS02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSB09",
+{
+"model": "Storm WildEye Swim Shad WSB09",
+"spec": "soft plastic · 229 mm",
+"kind": "soft",
+"w": [
+78
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSS03",
+{
+"model": "Storm WildEye Swim Shad WSS03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSS04",
+{
+"model": "Storm WildEye Swim Shad WSS04",
+"spec": "soft plastic · 102 mm",
+"kind": "soft",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSS05",
+{
+"model": "Storm WildEye Swim Shad WSS05",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Swim Shad WSS06",
+{
+"model": "Storm WildEye Swim Shad WSS06",
+"spec": "soft plastic · 152 mm",
+"kind": "soft",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Walleye WLWE02",
+{
+"model": "Storm WildEye Live Walleye WLWE02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Walleye WLWE03",
+{
+"model": "Storm WildEye Live Walleye WLWE03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Walleye WLWE04",
+{
+"model": "Storm WildEye Live Walleye WLWE04",
+"spec": "soft plastic · 102 mm",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Stocker Trout WLST05",
+{
+"model": "Storm WildEye Live Stocker Trout WLST05",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Shiner WLSH02",
+{
+"model": "Storm WildEye Live Shiner WLSH02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Shiner WLSH03",
+{
+"model": "Storm WildEye Live Shiner WLSH03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Shiner WLSH04",
+{
+"model": "Storm WildEye Live Shiner WLSH04",
+"spec": "soft plastic · 102 mm",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Sunfish WLSF02",
+{
+"model": "Storm WildEye Live Sunfish WLSF02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Sunfish WLSF03",
+{
+"model": "Storm WildEye Live Sunfish WLSF03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Sand Eel WLSE06",
+{
+"model": "Storm WildEye Live Sand Eel WLSE06",
+"spec": "soft plastic · 152 mm",
+"kind": "soft",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Rainbow Trout WLRT02",
+{
+"model": "Storm WildEye Live Rainbow Trout WLRT02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Rainbow Trout WLRT03",
+{
+"model": "Storm WildEye Live Rainbow Trout WLRT03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Rainbow Trout WLRT04",
+{
+"model": "Storm WildEye Live Rainbow Trout WLRT04",
+"spec": "soft plastic · 102 mm",
+"kind": "soft",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"Largo Shad LGS35",
+{
+"model": "Storm Largo Shad LGS35",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Storm",
+"Largo Shad LGS3",
+{
+"model": "Storm Largo Shad LGS3",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Storm",
+"Largo Shad LGS4",
+{
+"model": "Storm Largo Shad LGS4",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait SBM25",
+{
+"model": "Storm 360GT Searchbait SBM25",
+"spec": "soft plastic · 64 mm",
+"kind": "soft",
+"w": [
+2.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait SBM35",
+{
+"model": "Storm 360GT Searchbait SBM35",
+"spec": "soft plastic · 89 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait SBM45",
+{
+"model": "Storm 360GT Searchbait SBM45",
+"spec": "soft plastic · 114 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait SBM55",
+{
+"model": "Storm 360GT Searchbait SBM55",
+"spec": "soft plastic · 140 mm",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Shad SBD35",
+{
+"model": "Storm 360GT Searchbait Shad SBD35",
+"spec": "soft plastic · 89 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Shad SBD45",
+{
+"model": "Storm 360GT Searchbait Shad SBD45",
+"spec": "soft plastic · 114 mm",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Minnow WLMN01",
+{
+"model": "Storm WildEye Live Minnow WLMN01",
+"spec": "soft plastic · 25 mm",
+"kind": "soft",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Minnow WLMN02",
+{
+"model": "Storm WildEye Live Minnow WLMN02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Minnow WLMN03",
+{
+"model": "Storm WildEye Live Minnow WLMN03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Shrimp WLSP03",
+{
+"model": "Storm WildEye Live Shrimp WLSP03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Herring WLHE05",
+{
+"model": "Storm WildEye Live Herring WLHE05",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Bodies SBB35",
+{
+"model": "Storm 360GT Searchbait Bodies SBB35",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Bodies SBB45",
+{
+"model": "Storm 360GT Searchbait Bodies SBB45",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Anchovy WLSAN03",
+{
+"model": "Storm WildEye Live Anchovy WLSAN03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Anchovy WLSAN05",
+{
+"model": "Storm WildEye Live Anchovy WLSAN05",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Storm",
+"ThunderStick MadFlash AJM",
+{
+"model": "Storm ThunderStick MadFlash AJM",
+"spec": "stickbait / pencil · 111 mm · runs 0.6–2.1 m",
+"kind": "pencil",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Storm",
+"ThunderStick MadFlash JM",
+{
+"model": "Storm ThunderStick MadFlash JM",
+"spec": "stickbait / pencil · 89 mm · runs 0.3–1.5 m",
+"kind": "pencil",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Mag Wart AV",
+{
+"model": "Storm Original Mag Wart AV",
+"spec": "lure · 70 mm · runs 4–7.3 m",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Deep Wiggle Wart DV",
+{
+"model": "Storm Original Deep Wiggle Wart DV",
+"spec": "crankbait · 51 mm · runs 3–6.1 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Crappie WLCP02",
+{
+"model": "Storm WildEye Live Crappie WLCP02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Crappie WLCP03",
+{
+"model": "Storm WildEye Live Crappie WLCP03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer Jig SJS35-18J",
+{
+"model": "Storm 360GT Searchbait Swimmer Jig SJS35-18J",
+"spec": "jig · 127 mm",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer Jig SJS45-14J",
+{
+"model": "Storm 360GT Searchbait Swimmer Jig SJS45-14J",
+"spec": "jig · 127 mm",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Arashi Glide Bait AGB19",
+{
+"model": "Storm Arashi Glide Bait AGB19",
+"spec": "lure · 191 mm",
+"kind": "other",
+"w": [
+88.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick AJ",
+{
+"model": "Storm Original ThunderStick AJ",
+"spec": "stickbait / pencil · 111 mm · runs 0.6–2.1 m",
+"kind": "pencil",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick J",
+{
+"model": "Storm Original ThunderStick J",
+"spec": "stickbait / pencil · 89 mm · runs 0.3–1.5 m",
+"kind": "pencil",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Jointed ThunderStick JBJ",
+{
+"model": "Storm Original Jointed ThunderStick JBJ",
+"spec": "stickbait / pencil · 140 mm · runs 0.6–1.2 m",
+"kind": "pencil",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"Wiggle Wart MadFlash VM",
+{
+"model": "Storm Wiggle Wart MadFlash VM",
+"spec": "crankbait · 51 mm · runs 2.1–5.5 m",
+"kind": "crank"
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Bluegill WLBG02",
+{
+"model": "Storm WildEye Live Bluegill WLBG02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Live Bluegill WLBG03",
+{
+"model": "Storm WildEye Live Bluegill WLBG03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Saltwater Chug Bug CBS08",
+{
+"model": "Storm Rattlin' Saltwater Chug Bug CBS08",
+"spec": "popper · 83 mm",
+"kind": "popper",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Saltwater Chug Bug CBS11",
+{
+"model": "Storm Rattlin' Saltwater Chug Bug CBS11",
+"spec": "popper · 111 mm",
+"kind": "popper",
+"w": [
+26.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Wiggle Wart V",
+{
+"model": "Storm Original Wiggle Wart V",
+"spec": "crankbait · 51 mm · runs 2.1–5.5 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"ThunderStick MadFlash Deep DJM",
+{
+"model": "Storm ThunderStick MadFlash Deep DJM",
+"spec": "stickbait / pencil · 89 mm · runs 1.8–4.6 m",
+"kind": "pencil",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"Hot 'N Tot MadFlash AHM",
+{
+"model": "Storm Hot 'N Tot MadFlash AHM",
+"spec": "lure · 64 mm · runs 2.1–6.1 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"FlatStick Jointed FSJ16",
+{
+"model": "Storm FlatStick Jointed FSJ16",
+"spec": "stickbait / pencil · 159 mm · runs 0.5–2.4 m",
+"kind": "pencil",
+"w": [
+49.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Jig SJG35-14J",
+{
+"model": "Storm 360GT Searchbait Jig SJG35-14J",
+"spec": "jig · 127 mm",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Jig SJG35-18J",
+{
+"model": "Storm 360GT Searchbait Jig SJG35-18J",
+"spec": "jig · 127 mm",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Jig SJG45-14J",
+{
+"model": "Storm 360GT Searchbait Jig SJG45-14J",
+"spec": "jig · 127 mm",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Curl Tail Minnow WCM02",
+{
+"model": "Storm WildEye Curl Tail Minnow WCM02",
+"spec": "soft plastic · 51 mm",
+"kind": "soft",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"WildEye Curl Tail Minnow WCM03",
+{
+"model": "Storm WildEye Curl Tail Minnow WCM03",
+"spec": "soft plastic · 76 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer SBS35",
+{
+"model": "Storm 360GT Searchbait Swimmer SBS35",
+"spec": "soft plastic · 89 mm",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Storm",
+"360GT Searchbait Swimmer SBS45",
+{
+"model": "Storm 360GT Searchbait Swimmer SBS45",
+"spec": "soft plastic · 127 mm",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"ThunderCraw CW07",
+{
+"model": "Storm ThunderCraw CW07",
+"spec": "lure · 70 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThinFin TF06",
+{
+"model": "Storm Original ThinFin TF06",
+"spec": "lure · 64 mm · runs 0.9–2.4 m",
+"kind": "other",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThinFin TF08",
+{
+"model": "Storm Original ThinFin TF08",
+"spec": "lure · 76 mm · runs 1.2–3 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Hot 'N Tot AH",
+{
+"model": "Storm Original Hot 'N Tot AH",
+"spec": "lure · 64 mm · runs 2.1–6.1 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original Hot 'N Tot H",
+{
+"model": "Storm Original Hot 'N Tot H",
+"spec": "lure · 51 mm · runs 1.5–4.3 m",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick Deep DAJ",
+{
+"model": "Storm Original ThunderStick Deep DAJ",
+"spec": "stickbait / pencil · 111 mm · runs 3–7.3 m",
+"kind": "pencil",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Storm",
+"Original ThunderStick Deep DJ",
+{
+"model": "Storm Original ThunderStick Deep DJ",
+"spec": "stickbait / pencil · 89 mm · runs 1.8–4.6 m",
+"kind": "pencil",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Storm",
+"Swimmin' Stick SST12",
+{
+"model": "Storm Swimmin' Stick SST12",
+"spec": "stickbait / pencil · 127 mm",
+"kind": "pencil",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Chug Bug CB06",
+{
+"model": "Storm Rattlin' Chug Bug CB06",
+"spec": "popper · 64 mm",
+"kind": "popper",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Storm",
+"Rattlin' Chug Bug CB08",
+{
+"model": "Storm Rattlin' Chug Bug CB08",
+"spec": "popper · 83 mm",
+"kind": "popper",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Storm",
+"Hopper Popper HP04",
+{
+"model": "Storm Hopper Popper HP04",
+"spec": "popper · 38 mm",
+"kind": "popper",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Storm",
+"Arashi Cover Pop ACP08",
+{
+"model": "Storm Arashi Cover Pop ACP08",
+"spec": "lure · 79 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+]
+]
