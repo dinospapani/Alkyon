@@ -506,3 +506,19 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .sfed.sfwhy{margin-left:6px}
 .spspbtn{margin:8px 0}
 .sptags{flex-wrap:wrap}
+
+/* 29/11/2026: προτάσεις βιβλιοθήκης κάτω από το «Όνομα» (αντί για datalist που άνοιγε προς τα πάνω στο Android) */
+.tksw{position:relative}
+.tksug{display:flex;flex-direction:column;margin-top:4px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;max-height:290px;overflow-y:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.tksug[hidden]{display:none}
+.tksug .tksgo{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:11px 14px;font:500 15px/1.3 var(--font);color:var(--ink);border-top:1px solid var(--line);cursor:pointer}
+.tksug .tksgo:first-child{border-top:0}.tksug .tksgo:active,.tksug .tksgo:focus-visible{background:var(--surface-2,rgba(0,0,0,.05))}
+/* 29/11/2026 (Dinos): ο διακόπτης «Δύο καλάμια» έπαιρνε το στυλ των πεδίων (.fld input: ύψος 48, περίγραμμα, κόκκινο focus) και γινόταν κύκλος·
+   και το «Πρόσθεσε τεχνητά…» στριμωχνόταν σε στενή στήλη μέσα στη σειρά των chips */
+.lstart .tg input{width:46px;min-height:0;height:28px;padding:0;border:0;border-radius:99px;outline:none}
+.lstart .tg input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.lstart .lbox>small{flex:1 1 100%;display:block}
+/* το .tstart .chips είναι πλέγμα 5 στηλών (για άλλα κουμπιά): τα τεχνητά της βραδιάς είναι λίστα που αναδιπλώνεται */
+.tstart .lstart .lbox{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;overflow:visible}
+/* 29/11/2026: μεγάλη λέξη θάλασσας: τιμή κάτω από την ετικέτα και στα δύο κουτιά (η ίδια διάταξη μένει) */
+.hero2 .hsplit.stk .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible}
