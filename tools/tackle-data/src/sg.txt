@@ -1,0 +1,90 @@
+@brand Savage Gear
+@note savagegear.com (US); lengths and weights converted from inches/oz
+other|3D 4Play Herring|swimbait|L:133,165
+soft|3D Line Thru Soft Shine Glide|swimbait|L:178,229
+soft|3D Whitefish Weedless Paddle Tail|swimbait|L:127,152
+soft|3D Pulse Tail Bluegill Line Thru Pro|swimbait|L:114,140
+soft|3D Whitefish Weedless Pulse Tail|swimbait|L:127,152
+other|Scandal Resident|swimbait|L:203,254
+soft|3D Whitefish RTF|swimbait|L:229,279,330
+other|Scandal Predator|swimbait|L:203,254
+other|3D Line Thru Trout Pro|swimbait|L:152,203,254
+soft|3D Line Thru Pulse Tail Trout Pro|swimbait|L:152,203
+pencil|Tough Frog|topwater frog|L:89,102
+jerk|Sucker Flanker|jerkbait|L:229,279
+jig|Slim Jig Minnow Fresh|vertical jig|L:58,69,76,84
+other|Scandal|glide bait|L:198,249
+pencil|Sucker Prop|topwater prop bait|
+other|Shine Glide Pro|glide bait|L:133,159,184,229
+pencil|RevMag Walker Salt|topwater walker|L:95,121,152
+other|3D Line Thru Bluegill OG|swimbait|
+spin|Savage Blade Single|bucktail spinner|S:8.5,9.5,10.5
+spin|Savage Blade Double|bucktail spinner|S:7.5/8.5,8.5/9.5,9.5/10.5
+other|3D Sucker X-Tail|swimbait|L:229,279
+other|3D Line Thru Mullet Pro|swimbait|L:127,152,178,203
+jerk|Gravity Twitch|jerkbait|L:114,146
+SINKER|Clip Weight|sinker|W:9.5,14.2
+SINKER|Disc Weight|sinker|W:18.9,28.4
+soft|Pulse Tail Shiner Loose Body|swimbait|L:102,127
+other|4D Line Thru Pike|swimbait|L:356,483
+jerk|3D Mackstick|twitch bait|L:127,178
+pencil|Pike Smash Tail|topwater bait|L:171,229
+soft|3D Burbot Tube|tube|
+soft|Toughtec NED Craw|ned bait|
+soft|Pulse Tail Bluegill Line Thru|swimbait|W:85.1,94.5
+soft|Toughtec NED Minnow|ned bait|
+jerk|Twitch Reaper Offshore|twitch bait|W:113.4,127.6
+soft|Pulse Tail Baitfish RTF|swimbait|L:76,102
+jig|Needle Jig|vertical jig|W:141.8,170.1,226.8,283.5,340.2,453.6
+other|Structure Gill|swimbait|L:61,76,102
+other|3D Rat|wakebait|L:165,197
+other|3D Gizzard|swimbait|L:178,254
+other|Freestyler V2|glide bait|L:102,127,152
+soft|Pulse Tail Bluegill RTF|swimbait|L:76,102
+other|3D Line Thru Pike|swimbait|L:203
+jig|Long Cast Minnow|casting jig|W:37.8,56.7
+soft|Sandeel|soft sandeel|L:127,152,178,191,203
+jig|Glass Minnow|casting jig|W:17.7,24.8,35.4
+soft|Manic Shrimp Weedless V2|soft shrimp|L:76,89
+soft|Pulse Tail Mullet Loose Body|swimbait|L:102,127
+soft|Real Eel Jig|ribbontail jig|W:66.2,151.2
+vib|VIB Blade|blade bait|L:44,57
+other|Deviator Swim|swimbait|L:102,127,140
+other|3D Wake Snake|wakebait|L:203,305
+pencil|SD Smash Tail|topwater bait|
+other|3D Hollow Body Fruck|topwater duck|L:76,102
+soft|3D Real Eel|soft eel|L:203,305
+popper|Panic Popper V2|popper|L:89,140,165,191
+soft|Cannibal Shad|paddle tail shad|L:64,76,102,127
+soft|3D Crab TPE|soft crab|L:25,51,76
+soft|4D Craw|soft craw|L:76,102
+other|Hybrid Pike|hybrid bait|L:171,254
+other|4D Yellow Perch|swimbait|L:171,229
+soft|DS Minnow|dropshot|
+other|4Play Pro|swimbait|L:127,159,203
+soft|Pulse Tail Mullet RTF|swimbait|L:76,102,127
+soft|3D Crab PVC|soft crab|L:25,76
+jig|Magnum Squish Jig|vertical jig|
+soft|Pulse Tail Bluegill Loose Body|swimbait|
+soft|Toughtec Crab|soft crab|L:19,25,38
+head|NED Jig Head|jig head|W:3.5,4.7,5.3
+jig|Slim Jig Minnow|vertical jig|W:141.8,170.1,226.8,340.2,396.9
+spin|Fat Tail Spin|spinnerbait|W:8.5,17,22.7
+jig|Squish Erratic Jig|vertical jig|W:78,113.4,141.8,160.7
+other|3D Hard Pike|swimbait|L:197,260
+soft|Pulse Tail Pinfish RTF|swimbait|L:76,102
+soft|3D Bluegill RTF|swimbait|
+other|3D Sucker|swimbait|L:229,305
+soft|Toughtec NED Dragon Tail|ned bait|
+soft|Toughtec NED Salamander|ned bait|
+soft|Manic Shrimp RTF V2|soft shrimp|L:76,89,108
+other|3D Glide Swimmer|glide bait|L:133,165,203
+other|4D Line Thru Perch|swimbait|
+soft|Toughtec NED Goby|ned bait|
+head|Sandeel Jig Head|jig head|S:1/0,4/0,6/0,7/0,8/0
+soft|Alien Eel|soft eel|
+pencil|3D Duck|topwater duck|L:108,152
+jerk|Twitch Reaper|twitch bait|L:76,89,114
+popper|Panic Pencil Popper|pencil popper|L:146,165
+soft|3D Burbot|soft creature|L:254,356
+soft|Fat T-Tail Minnow|soft t-tail|L:76,89,102,127

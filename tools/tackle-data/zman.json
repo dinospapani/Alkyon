@@ -1,0 +1,5465 @@
+[
+[
+"lure",
+"Z-Man",
+"BareBoneZ ChatterBait 1/4 oz 4/0",
+{
+"model": "Z-Man BareBoneZ ChatterBait 1/4 oz 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BareBoneZ ChatterBait 3/8 oz 4/0",
+{
+"model": "Z-Man BareBoneZ ChatterBait 3/8 oz 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BareBoneZ ChatterBait 1/2 oz 4/0",
+{
+"model": "Z-Man BareBoneZ ChatterBait 1/2 oz 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flats Class JigheadZ 1/8 oz 2/0 hook (3-pack)",
+{
+"model": "Z-Man Flats Class JigheadZ 1/8 oz 2/0 hook (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flats Class JigheadZ 3/16 oz 2/0 hook (3-pack)",
+{
+"model": "Z-Man Flats Class JigheadZ 3/16 oz 2/0 hook (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flats Class JigheadZ 1/4 oz 3/0 hook (3-pack)",
+{
+"model": "Z-Man Flats Class JigheadZ 1/4 oz 3/0 hook (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flats Class JigheadZ 3/8 oz 3/0 hook (3-pack)",
+{
+"model": "Z-Man Flats Class JigheadZ 3/8 oz 3/0 hook (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flats Class JigheadZ 1/2 oz 4/0 hook (2-pack)",
+{
+"model": "Z-Man Flats Class JigheadZ 1/2 oz 4/0 hook (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ChatterBait 1/16 oz",
+{
+"model": "Z-Man Micro Finesse ChatterBait 1/16 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ChatterBait 1/8 oz",
+{
+"model": "Z-Man Micro Finesse ChatterBait 1/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ChatterBait 3/16 oz",
+{
+"model": "Z-Man Micro Finesse ChatterBait 3/16 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait PZ2 3/8 oz",
+{
+"model": "Z-Man ChatterBait PZ2 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait PZ2 1/2 oz",
+{
+"model": "Z-Man ChatterBait PZ2 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Sling PackZ *Available Fall 2026* Standard",
+{
+"model": "Z-Man Sling PackZ *Available Fall 2026* Standard",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BinderZ *Available Fall 2026* Standard",
+{
+"model": "Z-Man Bait BinderZ *Available Fall 2026* Standard",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BagZ *Available Fall 2026*",
+{
+"model": "Z-Man Bait BagZ *Available Fall 2026*",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BlockZ *Available Fall 2026* Small",
+{
+"model": "Z-Man Bait BlockZ *Available Fall 2026* Small",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BlockZ *Available Fall 2026* Medium",
+{
+"model": "Z-Man Bait BlockZ *Available Fall 2026* Medium",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BlockZ *Available Fall 2026* Large",
+{
+"model": "Z-Man Bait BlockZ *Available Fall 2026* Large",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 1/8 oz (6-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 1/8 oz (6-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 3/16 oz (5-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 3/16 oz (5-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 1/4 oz (4-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 1/4 oz (4-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 5/16 oz (4-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 5/16 oz (4-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 3/8 oz (3-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 3/8 oz (3-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Forge Premium Alloy Flipping Weights 1/2 oz (2-pack)",
+{
+"model": "Z-Man Forge Premium Alloy Flipping Weights 1/2 oz (2-pack)",
+"spec": "lure",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Gaff Worm Hook 3/0 (4-pack)",
+{
+"model": "Z-Man ZWG Gaff Worm Hook 3/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Gaff Worm Hook 4/0 (4-pack)",
+{
+"model": "Z-Man ZWG Gaff Worm Hook 4/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Gaff Worm Hook 5/0 (4-pack)",
+{
+"model": "Z-Man ZWG Gaff Worm Hook 5/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD Finesse Jig 1/4 oz",
+{
+"model": "Z-Man TRD Finesse Jig 1/4 oz",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD Finesse Jig 3/8 oz",
+{
+"model": "Z-Man TRD Finesse Jig 3/8 oz",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD Finesse Jig 1/2 oz",
+{
+"model": "Z-Man TRD Finesse Jig 1/2 oz",
+"spec": "jig",
+"kind": "jig",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #1 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Ball HeadZ #1 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #1/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Ball HeadZ #1/0 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #1/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Ball HeadZ #1/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #1/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man Ball HeadZ #1/0 (3-pack) 1/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #2/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Ball HeadZ #2/0 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #2/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Ball HeadZ #2/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #2/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man Ball HeadZ #2/0 (3-pack) 1/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #3/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Ball HeadZ #3/0 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #3/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Ball HeadZ #3/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #3/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man Ball HeadZ #3/0 (3-pack) 1/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #3/0 (3-pack) 3/8 oz",
+{
+"model": "Z-Man Ball HeadZ #3/0 (3-pack) 3/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #3/0 (3-pack) 1/2 oz",
+{
+"model": "Z-Man Ball HeadZ #3/0 (3-pack) 1/2 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #4/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Ball HeadZ #4/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #4/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man Ball HeadZ #4/0 (3-pack) 1/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #4/0 (3-pack) 3/8 oz",
+{
+"model": "Z-Man Ball HeadZ #4/0 (3-pack) 3/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Ball HeadZ #4/0 (3-pack) 1/2 oz",
+{
+"model": "Z-Man Ball HeadZ #4/0 (3-pack) 1/2 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"MudStudZ 2.75\"",
+{
+"model": "Z-Man MudStudZ 2.75\"",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"MudStudZ 3.25\"",
+{
+"model": "Z-Man MudStudZ 3.25\"",
+"spec": "soft plastic · 83 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Octane MinnowZ 2.8\" (6-pack)",
+{
+"model": "Z-Man Octane MinnowZ 2.8\" (6-pack)",
+"spec": "jerkbait / minnow · 71 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Octane MinnowZ 3.3\" (5-pack)",
+{
+"model": "Z-Man Octane MinnowZ 3.3\" (5-pack)",
+"spec": "jerkbait / minnow · 84 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Octane MinnowZ 3.8\" (5-pack)",
+{
+"model": "Z-Man Octane MinnowZ 3.8\" (5-pack)",
+"spec": "jerkbait / minnow · 97 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Elite EVO HD 3/8 oz",
+{
+"model": "Z-Man ChatterBait Elite EVO HD 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Elite EVO HD 1/2 oz",
+{
+"model": "Z-Man ChatterBait Elite EVO HD 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Stuntman 5\" (5-pack)",
+{
+"model": "Z-Man Stuntman 5\" (5-pack)",
+"spec": "lure · 127 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Stuntman 4\" (5-pack)",
+{
+"model": "Z-Man Stuntman 4\" (5-pack)",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Kingpin 5\" (6-pack)",
+{
+"model": "Z-Man Kingpin 5\" (6-pack)",
+"spec": "lure · 127 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Kingpin 3\" (8-pack)",
+{
+"model": "Z-Man Kingpin 3\" (8-pack)",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"EVO Swim Jig 1/4 oz",
+{
+"model": "Z-Man EVO Swim Jig 1/4 oz",
+"spec": "jig",
+"kind": "jig",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"EVO Swim Jig 3/8 oz",
+{
+"model": "Z-Man EVO Swim Jig 3/8 oz",
+"spec": "jig",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterTail 1/16 oz",
+{
+"model": "Z-Man ChatterTail 1/16 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterTail 1/8 oz",
+{
+"model": "Z-Man ChatterTail 1/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterTail 1/4 oz",
+{
+"model": "Z-Man ChatterTail 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 5\" (5-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 5\" (5-pack)",
+"spec": "jerkbait / minnow · 127 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 4\" (5-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 4\" (5-pack)",
+"spec": "jerkbait / minnow · 102 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 3.5\" (5-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 3.5\" (5-pack)",
+"spec": "jerkbait / minnow · 89 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 3\" (8-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 3\" (8-pack)",
+"spec": "jerkbait / minnow · 76 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 6\" (4-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 6\" (4-pack)",
+"spec": "jerkbait / minnow · 152 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Jerk ShadZ 7\" (4-pack)",
+{
+"model": "Z-Man Scented Jerk ShadZ 7\" (4-pack)",
+"spec": "jerkbait / minnow · 178 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"FattyZ Thick StickZ 6\" 6\" (6-pack)",
+{
+"model": "Z-Man FattyZ Thick StickZ 6\" 6\" (6-pack)",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse WormZ 4\" (10-pack)",
+{
+"model": "Z-Man Finesse WormZ 4\" (10-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse WormZ 7\" (8-pack)",
+{
+"model": "Z-Man Finesse WormZ 7\" (8-pack)",
+"spec": "soft plastic · 178 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SWAG LT 5\" (3/4oz)",
+{
+"model": "Z-Man SWAG LT 5\" (3/4oz)",
+"spec": "lure · 127 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SWAG LT 6\" (1.25oz)",
+{
+"model": "Z-Man SWAG LT 6\" (1.25oz)",
+"spec": "lure · 152 mm",
+"kind": "other",
+"w": [
+35.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ LB (Loose Body) 3\" (3-pack) *NEW SIZE*",
+{
+"model": "Z-Man PrawnstarZ LB (Loose Body) 3\" (3-pack) *NEW SIZE*",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ LB (Loose Body) 3.5\" (3-pack)",
+{
+"model": "Z-Man PrawnstarZ LB (Loose Body) 3.5\" (3-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Fuzzy TRD 2.75\" (4-pack)",
+{
+"model": "Z-Man Fuzzy TRD 2.75\" (4-pack)",
+"spec": "lure · 70 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Fuzzy BugZ 1.75\" (4-pack)",
+{
+"model": "Z-Man Fuzzy BugZ 1.75\" (4-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Fuzzy NuggetZ 1/2\" (4-pack)",
+{
+"model": "Z-Man Fuzzy NuggetZ 1/2\" (4-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Llama TubeZ 2\" (6-pack)",
+{
+"model": "Z-Man Llama TubeZ 2\" (6-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Llama TubeZ Jighead 1/16 oz (3-pack)",
+{
+"model": "Z-Man Llama TubeZ Jighead 1/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Llama TubeZ Jighead 1/8 oz (3-pack)",
+{
+"model": "Z-Man Llama TubeZ Jighead 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Llama TubeZ Jighead 3/16 oz (3-pack)",
+{
+"model": "Z-Man Llama TubeZ Jighead 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Llama TubeZ Jighead 1/4 oz (3-pack)",
+{
+"model": "Z-Man Llama TubeZ Jighead 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel KickerZ 4.5\" (3-pack)",
+{
+"model": "Z-Man DieZel KickerZ 4.5\" (3-pack)",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel KickerZ 3.25\" (5-pack)",
+{
+"model": "Z-Man DieZel KickerZ 3.25\" (5-pack)",
+"spec": "soft plastic · 83 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Graph ShadZ 1.75\" (8-pack)",
+{
+"model": "Z-Man Micro Graph ShadZ 1.75\" (8-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Trick Thick Trick 3.75\" (6-pack)",
+{
+"model": "Z-Man Trout Trick Thick Trick 3.75\" (6-pack)",
+"spec": "lure · 95 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait MicroMax 3/16 oz",
+{
+"model": "Z-Man ChatterBait MicroMax 3/16 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait MicroMax 1/4 oz",
+{
+"model": "Z-Man ChatterBait MicroMax 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer Baby Jack 1/4 oz",
+{
+"model": "Z-Man ChatterBait JackHammer Baby Jack 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer Baby Jack 3/8 oz",
+{
+"model": "Z-Man ChatterBait JackHammer Baby Jack 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer Baby Jack 1/2 oz",
+{
+"model": "Z-Man ChatterBait JackHammer Baby Jack 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ Foamie HatZ",
+{
+"model": "Z-Man PrawnstarZ Foamie HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD FattyZ 3.25\" (8-pack)",
+{
+"model": "Z-Man TRD FattyZ 3.25\" (8-pack)",
+"spec": "soft plastic · 83 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Guppy GrubZ 2\" (8-pack)",
+{
+"model": "Z-Man Guppy GrubZ 2\" (8-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Shadtron LT Fast Sink (ROF 12) 4.5\"",
+{
+"model": "Z-Man Shadtron LT Fast Sink (ROF 12) 4.5\"",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Shadtron LT Fast Sink (ROF 12) 6\"",
+{
+"model": "Z-Man Shadtron LT Fast Sink (ROF 12) 6\"",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Shadtron LT Slow Sink (ROF 5) 4.5\"",
+{
+"model": "Z-Man Shadtron LT Slow Sink (ROF 5) 4.5\"",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Shadtron LT Slow Sink (ROF 5) 6\"",
+{
+"model": "Z-Man Shadtron LT Slow Sink (ROF 5) 6\"",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Graph ShadZ 1/4oz",
+{
+"model": "Z-Man Graph ShadZ 1/4oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Graph ShadZ 3/16oz",
+{
+"model": "Z-Man Graph ShadZ 3/16oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Graph ShadZ 3/8oz",
+{
+"model": "Z-Man Graph ShadZ 3/8oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Tungsten ChatterBait Elite EVO 1/2 oz",
+{
+"model": "Z-Man Tungsten ChatterBait Elite EVO 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Tungsten ChatterBait Elite EVO 3/8 oz",
+{
+"model": "Z-Man Tungsten ChatterBait Elite EVO 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye X Jighead 1/8 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye X Jighead 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye X Jighead 3/16 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye X Jighead 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye X Jighead 1/4 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye X Jighead 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Big BallerZ 4\" (5-pack)",
+{
+"model": "Z-Man Big BallerZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Big BallerZ 5\" (4-pack)",
+{
+"model": "Z-Man Big BallerZ 5\" (4-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Worm Hook 3/0 (4-pack)",
+{
+"model": "Z-Man ZWG Worm Hook 3/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Worm Hook 4/0 (4-pack)",
+{
+"model": "Z-Man ZWG Worm Hook 4/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Worm Hook 5/0 (4-pack)",
+{
+"model": "Z-Man ZWG Worm Hook 5/0 (4-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterShad 3.5\" (5-pack)",
+{
+"model": "Z-Man ChatterShad 3.5\" (5-pack)",
+"spec": "spinner / spinnerbait · 89 mm",
+"kind": "spin"
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterShad 4.5\" (4-pack)",
+{
+"model": "Z-Man ChatterShad 4.5\" (4-pack)",
+"spec": "spinner / spinnerbait · 114 mm",
+"kind": "spin"
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ 2.5\" (2-pack) *NEW*",
+{
+"model": "Z-Man PrawnstarZ 2.5\" (2-pack) *NEW*",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ 3\" (2-pack) *NEW*",
+{
+"model": "Z-Man PrawnstarZ 3\" (2-pack) *NEW*",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ 3.5\" (2-pack)",
+{
+"model": "Z-Man PrawnstarZ 3.5\" (2-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"PrawnstarZ 5\" (1-pack)",
+{
+"model": "Z-Man PrawnstarZ 5\" (1-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Rattle-Snaker Replacement Rattles (10-pack)",
+{
+"model": "Z-Man Rattle-Snaker Replacement Rattles (10-pack)",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Drop KickerZ 2.75\" (6-pack)",
+{
+"model": "Z-Man Drop KickerZ 2.75\" (6-pack)",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Drop KickerZ 3.5\" (5-pack)",
+{
+"model": "Z-Man Drop KickerZ 3.5\" (5-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro WormZ 2\" (8-pack)",
+{
+"model": "Z-Man Micro WormZ 2\" (8-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"LT Line-Through Replacements Hooks 3/0",
+{
+"model": "Z-Man LT Line-Through Replacements Hooks 3/0",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"LT Line-Through Replacements Hooks 5/0",
+{
+"model": "Z-Man LT Line-Through Replacements Hooks 5/0",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Vintage Rope HatZ",
+{
+"model": "Z-Man Vintage Rope HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Trucker HatZ",
+{
+"model": "Z-Man Redfish Trucker HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Red Z Tech HatZ",
+{
+"model": "Z-Man Red Z Tech HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Perforated Logo Rope HatZ",
+{
+"model": "Z-Man Perforated Logo Rope HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Camo Bass Trucker HatZ",
+{
+"model": "Z-Man Camo Bass Trucker HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bad Azz Bass Trucker HatZ",
+{
+"model": "Z-Man Bad Azz Bass Trucker HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron Loose Body 3.3\" (4-pack)",
+{
+"model": "Z-Man Mulletron Loose Body 3.3\" (4-pack)",
+"spec": "lure · 84 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron Loose Body 4\" (3-pack)",
+{
+"model": "Z-Man Mulletron Loose Body 4\" (3-pack)",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Rattle-Snaker Kit (Tool + 10 Rattles)",
+{
+"model": "Z-Man Rattle-Snaker Kit (Tool + 10 Rattles)",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Gobius 3\" 1/2 oz",
+{
+"model": "Z-Man Gobius 3\" 1/2 oz",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Gobius 3\" 3/4 oz",
+{
+"model": "Z-Man Gobius 3\" 3/4 oz",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Gobius 3\" 3/8 oz",
+{
+"model": "Z-Man Gobius 3\" 3/8 oz",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron LT Moderate Sink 4.5\"",
+{
+"model": "Z-Man Mulletron LT Moderate Sink 4.5\"",
+"spec": "lure · 114 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron LT Moderate Sink 6\"",
+{
+"model": "Z-Man Mulletron LT Moderate Sink 6\"",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron LT Fast Sink 4.5\"",
+{
+"model": "Z-Man Mulletron LT Fast Sink 4.5\"",
+"spec": "lure · 114 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mulletron LT Fast Sink 6\"",
+{
+"model": "Z-Man Mulletron LT Fast Sink 6\"",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Shad HeadZ 1/32oz (4-pack)",
+{
+"model": "Z-Man Micro Shad HeadZ 1/32oz (4-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+0.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Shad HeadZ 1/16oz (4-pack)",
+{
+"model": "Z-Man Micro Shad HeadZ 1/16oz (4-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Shad HeadZ 1/8oz (4-pack)",
+{
+"model": "Z-Man Micro Shad HeadZ 1/8oz (4-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Shad HeadZ 3/16oz (4-pack)",
+{
+"model": "Z-Man Micro Shad HeadZ 3/16oz (4-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Elite EVO 1/2 oz",
+{
+"model": "Z-Man ChatterBait Elite EVO 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Elite EVO 3/8 oz",
+{
+"model": "Z-Man ChatterBait Elite EVO 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ S",
+{
+"model": "Z-Man Redfish TeeZ S",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ M",
+{
+"model": "Z-Man Redfish TeeZ M",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ L",
+{
+"model": "Z-Man Redfish TeeZ L",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ XL",
+{
+"model": "Z-Man Redfish TeeZ XL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ XXL",
+{
+"model": "Z-Man Redfish TeeZ XXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish TeeZ XXXL",
+{
+"model": "Z-Man Redfish TeeZ XXXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 3/0 (3-pack) 1/16 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 3/0 (3-pack) 1/16 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 3/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 3/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 3/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 3/0 (3-pack) 3/16 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 4/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 4/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 4/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 4/0 (3-pack) 3/16 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 4/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 4/0 (3-pack) 1/4 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 5/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 5/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 5/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 5/0 (3-pack) 3/16 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ZWG Weighted Swimbait Hook 5/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man ZWG Weighted Swimbait Hook 5/0 (3-pack) 1/4 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterSpike 4.5\" (5-pack)",
+{
+"model": "Z-Man ChatterSpike 4.5\" (5-pack)",
+"spec": "spinner / spinnerbait · 114 mm",
+"kind": "spin"
+}
+],
+[
+"lure",
+"Z-Man",
+"Baby BallerZ 2\" (8-pack)",
+{
+"model": "Z-Man Baby BallerZ 2\" (8-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD GobyZ 2.4\" (6-pack)",
+{
+"model": "Z-Man TRD GobyZ 2.4\" (6-pack)",
+"spec": "soft plastic · 61 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Drew's Ultimate Ned Rig Rod 5ft 10in Medium Light",
+{
+"model": "Z-Man Drew's Ultimate Ned Rig Rod 5ft 10in Medium Light",
+"spec": "lure · 254 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Drew's Ultimate Ned Rig Rod 5ft 4in Medium Light",
+{
+"model": "Z-Man Drew's Ultimate Ned Rig Rod 5ft 4in Medium Light",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro GOAT 1.75\" (8-pack)",
+{
+"model": "Z-Man Micro GOAT 1.75\" (8-pack)",
+"spec": "lure · 44 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Gremlin 4.5\" (4-pack)",
+{
+"model": "Z-Man Gremlin 4.5\" (4-pack)",
+"spec": "lure · 114 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait LockerZ",
+{
+"model": "Z-Man Bait LockerZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BlockZ",
+{
+"model": "Z-Man Bait BlockZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bait BinderZ Doublewide",
+{
+"model": "Z-Man Bait BinderZ Doublewide",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ Curly TailZ 4\" (5-pack)",
+{
+"model": "Z-Man StreakZ Curly TailZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ Curly TailZ 5\" (4-pack)",
+{
+"model": "Z-Man StreakZ Curly TailZ 5\" (4-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ Curly TailZ 7\" (3-pack)",
+{
+"model": "Z-Man StreakZ Curly TailZ 7\" (3-pack)",
+"spec": "soft plastic · 178 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Billy GOAT 4.25\" (3-pack)",
+{
+"model": "Z-Man Billy GOAT 4.25\" (3-pack)",
+"spec": "lure · 108 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 1/4 oz (3-pack) 3/0",
+{
+"model": "Z-Man Pro BulletZ 1/4 oz (3-pack) 3/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 1/8 oz (3-pack) 3/0",
+{
+"model": "Z-Man Pro BulletZ 1/8 oz (3-pack) 3/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 3/16 oz (3-pack) 3/0",
+{
+"model": "Z-Man Pro BulletZ 3/16 oz (3-pack) 3/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 3/8 oz (3-pack) 3/0",
+{
+"model": "Z-Man Pro BulletZ 3/8 oz (3-pack) 3/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 1/4 oz (3-pack) 4/0",
+{
+"model": "Z-Man Pro BulletZ 1/4 oz (3-pack) 4/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 1/8 oz (3-pack) 4/0",
+{
+"model": "Z-Man Pro BulletZ 1/8 oz (3-pack) 4/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 3/16 oz (3-pack) 4/0",
+{
+"model": "Z-Man Pro BulletZ 3/16 oz (3-pack) 4/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro BulletZ 3/8 oz (3-pack) 4/0",
+{
+"model": "Z-Man Pro BulletZ 3/8 oz (3-pack) 4/0",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 1/4 oz (3-pack) 3/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 1/4 oz (3-pack) 3/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 1/8 oz (3-pack) 3/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 1/8 oz (3-pack) 3/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 3/16 oz (3-pack) 3/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 3/16 oz (3-pack) 3/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 3/8 oz (3-pack) 3/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 3/8 oz (3-pack) 3/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 1/2 oz (3-pack) 5/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 1/2 oz (3-pack) 5/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 1/4 oz (3-pack) 5/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 1/4 oz (3-pack) 5/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimbait Eye Jigheads 3/8 oz (3-pack) 5/0",
+{
+"model": "Z-Man Swimbait Eye Jigheads 3/8 oz (3-pack) 5/0",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez L",
+{
+"model": "Z-Man SpeckZ Logo Teez L",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez M",
+{
+"model": "Z-Man SpeckZ Logo Teez M",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez S",
+{
+"model": "Z-Man SpeckZ Logo Teez S",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez XL",
+{
+"model": "Z-Man SpeckZ Logo Teez XL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez XXL",
+{
+"model": "Z-Man SpeckZ Logo Teez XXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SpeckZ Logo Teez XXXL",
+{
+"model": "Z-Man SpeckZ Logo Teez XXXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ L",
+{
+"model": "Z-Man Z-Badge Logo TeeZ L",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ M",
+{
+"model": "Z-Man Z-Badge Logo TeeZ M",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ S",
+{
+"model": "Z-Man Z-Badge Logo TeeZ S",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ XL",
+{
+"model": "Z-Man Z-Badge Logo TeeZ XL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ XXL",
+{
+"model": "Z-Man Z-Badge Logo TeeZ XXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Z-Badge Logo TeeZ XXXL",
+{
+"model": "Z-Man Z-Badge Logo TeeZ XXXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ L",
+{
+"model": "Z-Man Tournament JerseyZ L",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ M",
+{
+"model": "Z-Man Tournament JerseyZ M",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ S",
+{
+"model": "Z-Man Tournament JerseyZ S",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ XL",
+{
+"model": "Z-Man Tournament JerseyZ XL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ XXL",
+{
+"model": "Z-Man Tournament JerseyZ XXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tournament JerseyZ XXXL",
+{
+"model": "Z-Man Tournament JerseyZ XXXL",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Structured Trucker HatZ",
+{
+"model": "Z-Man Structured Trucker HatZ",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Banded SkirtZ 4.5\" (5-pack)",
+{
+"model": "Z-Man Banded SkirtZ 4.5\" (5-pack)",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"EZ Skirt 3\" (3-pack)",
+{
+"model": "Z-Man EZ Skirt 3\" (3-pack)",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD TubeZ 2.75\" (6-pack)",
+{
+"model": "Z-Man TRD TubeZ 2.75\" (6-pack)",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Swimmin' Trout Trick 3.5\" (6-pack)",
+{
+"model": "Z-Man Swimmin' Trout Trick 3.5\" (6-pack)",
+"spec": "lure · 89 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD TicklerZ 2.75\" (8-pack)",
+{
+"model": "Z-Man TRD TicklerZ 2.75\" (8-pack)",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Trick 5\" (6-pack)",
+{
+"model": "Z-Man Trout Trick 5\" (6-pack)",
+"spec": "lure · 127 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Trick ShotZ 3.5\" (6-pack)",
+{
+"model": "Z-Man Trick ShotZ 3.5\" (6-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Trick ShotZ 4.2\" (5-pack)",
+{
+"model": "Z-Man Trick ShotZ 4.2\" (5-pack)",
+"spec": "soft plastic · 107 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD CrawZ 2.5\" (6-pack)",
+{
+"model": "Z-Man TRD CrawZ 2.5\" (6-pack)",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Giant TRD 6\" (6-pack)",
+{
+"model": "Z-Man Giant TRD 6\" (6-pack)",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Big TRD 4\" (6-pack)",
+{
+"model": "Z-Man Big TRD 4\" (6-pack)",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse TRD 2.75\" (8-pack)",
+{
+"model": "Z-Man Finesse TRD 2.75\" (8-pack)",
+"spec": "lure · 70 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD MinnowZ 3.5\" (6-pack)",
+{
+"model": "Z-Man TRD MinnowZ 3.5\" (6-pack)",
+"spec": "jerkbait / minnow · 89 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD HogZ 3\" (6-pack)",
+{
+"model": "Z-Man TRD HogZ 3\" (6-pack)",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Turbo CrawZ 4\" (6-pack)",
+{
+"model": "Z-Man Turbo CrawZ 4\" (6-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD BugZ 2.75\" (6-pack)",
+{
+"model": "Z-Man TRD BugZ 2.75\" (6-pack)",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SwimmerZ 4\" (4-pack)",
+{
+"model": "Z-Man SwimmerZ 4\" (4-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SwimmerZ 6\" (3-pack)",
+{
+"model": "Z-Man SwimmerZ 6\" (3-pack)",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ XL 8\" (2-pack)",
+{
+"model": "Z-Man StreakZ XL 8\" (2-pack)",
+"spec": "soft plastic · 203 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ 3.75 3.75\" (6-pack)",
+{
+"model": "Z-Man StreakZ 3.75 3.75\" (6-pack)",
+"spec": "soft plastic · 95 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StreakZ 5\" (5-pack)",
+{
+"model": "Z-Man StreakZ 5\" (5-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ST GrubZ 2.5\" (8-pack)",
+{
+"model": "Z-Man ST GrubZ 2.5\" (8-pack)",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented Curly TailZ 4\" (5-pack)",
+{
+"model": "Z-Man Scented Curly TailZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"ZinkerZ 5\" (6-pack)",
+{
+"model": "Z-Man ZinkerZ 5\" (6-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented ShrimpZ 3\" (5-pack)",
+{
+"model": "Z-Man Scented ShrimpZ 3\" (5-pack)",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented ShrimpZ 4\" (5-pack)",
+{
+"model": "Z-Man Scented ShrimpZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented PaddlerZ 4\" (5-pack)",
+{
+"model": "Z-Man Scented PaddlerZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Scented PaddlerZ 5\" (5-pack)",
+{
+"model": "Z-Man Scented PaddlerZ 5\" (5-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Salty Ned ShrimpZ 2.5\" (6-pack)",
+{
+"model": "Z-Man Salty Ned ShrimpZ 2.5\" (6-pack)",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SMH WormZ 6.5\" (7-pack)",
+{
+"model": "Z-Man SMH WormZ 6.5\" (7-pack)",
+"spec": "soft plastic · 165 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Slim SwimZ 2.5\" (8-pack)",
+{
+"model": "Z-Man Slim SwimZ 2.5\" (8-pack)",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Slim SwimZ 3\" (6-pack)",
+{
+"model": "Z-Man Slim SwimZ 3\" (6-pack)",
+"spec": "soft plastic · 76 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"RaZor ShadZ 4.5\" (4-pack)",
+{
+"model": "Z-Man RaZor ShadZ 4.5\" (4-pack)",
+"spec": "soft plastic · 114 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro CrawZ 3.5\" (3-pack)",
+{
+"model": "Z-Man Pro CrawZ 3.5\" (3-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Pop ShadZ 4\" (3-pack)",
+{
+"model": "Z-Man Pop ShadZ 4\" (3-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Pop ShadZ 5\" (3-pack)",
+{
+"model": "Z-Man Pop ShadZ 5\" (3-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Pop FrogZ 4\" (4-pack)",
+{
+"model": "Z-Man Pop FrogZ 4\" (4-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Palmetto BugZ 4\" (5-pack)",
+{
+"model": "Z-Man Palmetto BugZ 4\" (5-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro TRD 1.75\" (8-pack)",
+{
+"model": "Z-Man Micro TRD 1.75\" (8-pack)",
+"spec": "lure · 44 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Tiny TicklerZ 1.75\" (8-pack)",
+{
+"model": "Z-Man Tiny TicklerZ 1.75\" (8-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"StingerZ 1.75\" (8-pack)",
+{
+"model": "Z-Man StingerZ 1.75\" (8-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Shad FryZ 1.75\" (8-pack)",
+{
+"model": "Z-Man Shad FryZ 1.75\" (8-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"LarvaZ 1.75\" (8-pack)",
+{
+"model": "Z-Man LarvaZ 1.75\" (8-pack)",
+"spec": "soft plastic · 44 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag SwimZ 8\" (3-pack)",
+{
+"model": "Z-Man Mag SwimZ 8\" (3-pack)",
+"spec": "soft plastic · 203 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"LizardZ 6\" (6-pack)",
+{
+"model": "Z-Man LizardZ 6\" (6-pack)",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Ned Rig Kit",
+{
+"model": "Z-Man Ned Rig Kit",
+"spec": "lure",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Kicker CrabZ 3.5\" (3-pack)",
+{
+"model": "Z-Man Kicker CrabZ 3.5\" (3-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Hula StickZ 4\" (6-pack)",
+{
+"model": "Z-Man Hula StickZ 4\" (6-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"HeroZ 10\" (3-pack)",
+{
+"model": "Z-Man HeroZ 10\" (3-pack)",
+"spec": "soft plastic · 254 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Hella CrawZ 3.75\" (3-pack)",
+{
+"model": "Z-Man Hella CrawZ 3.75\" (3-pack)",
+"spec": "soft plastic · 95 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Hard Leg FrogZ 4\" (3-pack)",
+{
+"model": "Z-Man Hard Leg FrogZ 4\" (3-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"GOAT ToadZ 4\" (3-pack)",
+{
+"model": "Z-Man GOAT ToadZ 4\" (3-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"GOAT 3.75\" (4-pack)",
+{
+"model": "Z-Man GOAT 3.75\" (4-pack)",
+"spec": "lure · 95 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"Baby GOAT 3\" (6-pack)",
+{
+"model": "Z-Man Baby GOAT 3\" (6-pack)",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"GrubZ 2\" (8-pack)",
+{
+"model": "Z-Man GrubZ 2\" (8-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"GrubZ 2.5\" (8-pack)",
+{
+"model": "Z-Man GrubZ 2.5\" (8-pack)",
+"spec": "soft plastic · 64 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"GrubZ 3.5\" (6-pack)",
+{
+"model": "Z-Man GrubZ 3.5\" (6-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"GrubZ 9\" (3-pack)",
+{
+"model": "Z-Man GrubZ 9\" (3-pack)",
+"spec": "soft plastic · 229 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"MinnowZ 3\" (6-pack)",
+{
+"model": "Z-Man MinnowZ 3\" (6-pack)",
+"spec": "jerkbait / minnow · 76 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShadZ 4\" (8-pack)",
+{
+"model": "Z-Man Finesse ShadZ 4\" (8-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse FrogZ 2.75\" (4-pack)",
+{
+"model": "Z-Man Finesse FrogZ 2.75\" (4-pack)",
+"spec": "soft plastic · 70 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Floating WormZ 7\" (8-pack)",
+{
+"model": "Z-Man Floating WormZ 7\" (8-pack)",
+"spec": "soft plastic · 178 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag FattyZ 7.25\" (6-pack)",
+{
+"model": "Z-Man Mag FattyZ 7.25\" (6-pack)",
+"spec": "soft plastic · 184 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"FattyZ 5\" (6-pack)",
+{
+"model": "Z-Man FattyZ 5\" (6-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"EZ TubeZ 4\" (6-pack)",
+{
+"model": "Z-Man EZ TubeZ 4\" (6-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"EZ ShrimpZ Unrigged 3.5\" (4-pack)",
+{
+"model": "Z-Man EZ ShrimpZ Unrigged 3.5\" (4-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"EZ ShrimpZ Rigged 3.5\" (2-pack)",
+{
+"model": "Z-Man EZ ShrimpZ Rigged 3.5\" (2-pack)",
+"spec": "soft plastic · 89 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"EZ EggZ 4\" (6-pack)",
+{
+"model": "Z-Man EZ EggZ 4\" (6-pack)",
+"spec": "soft plastic · 102 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel MinnowZ 4\" (5-pack)",
+{
+"model": "Z-Man DieZel MinnowZ 4\" (5-pack)",
+"spec": "jerkbait / minnow · 102 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel MinnowZ 5\" (4-pack)",
+{
+"model": "Z-Man DieZel MinnowZ 5\" (4-pack)",
+"spec": "jerkbait / minnow · 127 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel MinnowZ 6\" (3-pack)",
+{
+"model": "Z-Man DieZel MinnowZ 6\" (3-pack)",
+"spec": "jerkbait / minnow · 152 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel MinnowZ 7\" (3-pack)",
+{
+"model": "Z-Man DieZel MinnowZ 7\" (3-pack)",
+"spec": "jerkbait / minnow · 178 mm",
+"kind": "jerk"
+}
+],
+[
+"lure",
+"Z-Man",
+"DoormatadorZ 5\" (4-pack)",
+{
+"model": "Z-Man DoormatadorZ 5\" (4-pack)",
+"spec": "soft plastic · 127 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"DoormatadorZ 6\" (3-pack)",
+{
+"model": "Z-Man DoormatadorZ 6\" (3-pack)",
+"spec": "soft plastic · 152 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"CrusteaZ 2\" (6-pack)",
+{
+"model": "Z-Man CrusteaZ 2\" (6-pack)",
+"spec": "soft plastic · 51 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Bang StickZ Size: 5.75\" (6-pack)",
+{
+"model": "Z-Man Bang StickZ Size: 5.75\" (6-pack)",
+"spec": "soft plastic · 146 mm",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"Neko ShroomZ 1/10 oz (4-pack)",
+{
+"model": "Z-Man Neko ShroomZ 1/10 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Neko ShroomZ 1/15 oz (4-pack)",
+{
+"model": "Z-Man Neko ShroomZ 1/15 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Neko ShroomZ 1/20 oz (4-pack)",
+{
+"model": "Z-Man Neko ShroomZ 1/20 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Neko ShroomZ 1/6 oz (4-pack)",
+{
+"model": "Z-Man Neko ShroomZ 1/6 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Football NedZ 1/4 oz (3-pack)",
+{
+"model": "Z-Man Football NedZ 1/4 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Football NedZ 1/8 oz (3-pack)",
+{
+"model": "Z-Man Football NedZ 1/8 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Football NedZ 3/16 oz (3-pack)",
+{
+"model": "Z-Man Football NedZ 3/16 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ Weedless 1/4 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ Weedless 1/4 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ Weedless 1/8 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ Weedless 1/8 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ Weedless 3/16 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ Weedless 3/16 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ Weedless 3/8 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ Weedless 3/8 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ 1/4 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ 1/4 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ 1/8 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ 1/8 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ 3/16 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ 3/16 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Mag ShroomZ 3/8 oz (3-pack)",
+{
+"model": "Z-Man Mag ShroomZ 3/8 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ Weedless 1/10 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ Weedless 1/10 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ Weedless 1/5 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ Weedless 1/5 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ Weedless 1/6 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ Weedless 1/6 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ 1/10 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ 1/10 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ 1/5 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ 1/5 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Power Finesse ShroomZ 1/6 oz (3-pack)",
+{
+"model": "Z-Man Power Finesse ShroomZ 1/6 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ Weedless 1/10 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ Weedless 1/10 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ Weedless 1/6 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ Weedless 1/6 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ Weedless 1/5 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ Weedless 1/5 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ Weedless 1/4 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ Weedless 1/4 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ Weedless 1/3 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ Weedless 1/3 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+9.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ 1/10 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ 1/10 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ 1/6 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ 1/6 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ 1/5 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ 1/5 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ 1/4 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ 1/4 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Pro ShroomZ 1/3 oz (4-pack)",
+{
+"model": "Z-Man Pro ShroomZ 1/3 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+9.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ Weedless 1/10 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ Weedless 1/10 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ Weedless 1/5 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ Weedless 1/5 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ Weedless 1/6 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ Weedless 1/6 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ 1/10 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ 1/10 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ 1/15 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ 1/15 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ 1/20 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ 1/20 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ 1/5 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ 1/5 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse ShroomZ 1/6 oz (5-pack)",
+{
+"model": "Z-Man Finesse ShroomZ 1/6 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ShroomZ 1/10 oz (5-pack)",
+{
+"model": "Z-Man Micro Finesse ShroomZ 1/10 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ShroomZ 1/15 oz (5-pack)",
+{
+"model": "Z-Man Micro Finesse ShroomZ 1/15 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ShroomZ 1/20 oz (5-pack)",
+{
+"model": "Z-Man Micro Finesse ShroomZ 1/20 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Micro Finesse ShroomZ 1/30 oz (5-pack)",
+{
+"model": "Z-Man Micro Finesse ShroomZ 1/30 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+0.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse BulletZ 1/10 oz (3-pack)",
+{
+"model": "Z-Man Finesse BulletZ 1/10 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse BulletZ 1/15 oz (3-pack)",
+{
+"model": "Z-Man Finesse BulletZ 1/15 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse BulletZ 1/5 oz (3-pack)",
+{
+"model": "Z-Man Finesse BulletZ 1/5 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse BulletZ 1/6 oz (3-pack)",
+{
+"model": "Z-Man Finesse BulletZ 1/6 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SMH Jigheads 1/4 oz (3-pack)",
+{
+"model": "Z-Man SMH Jigheads 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SMH Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man SMH Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SMH Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man SMH Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ EWG 1/15 oz (4-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ EWG 1/15 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ EWG 1/10 oz (4-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ EWG 1/10 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ EWG 1/6 oz (4-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ EWG 1/6 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ EWG 1/5 oz (4-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ EWG 1/5 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ HD 1/15 oz (5-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ HD 1/15 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ HD 1/10 oz (5-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ HD 1/10 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ HD 1/6 oz (5-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ HD 1/6 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures NedlockZ HD 1/5 oz (5-pack)",
+{
+"model": "Z-Man TT Lures NedlockZ HD 1/5 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+5.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 2/0 (3-pack) 1/12 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 2/0 (3-pack) 1/12 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 2/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 2/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 3/0 (3-pack) 1/12 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 3/0 (3-pack) 1/12 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+2.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 3/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 3/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 4/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 4/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 4/0 (3-pack) 1/6 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 4/0 (3-pack) 1/6 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 6/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 6/0 (3-pack) 1/8 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 6/0 (3-pack) 1/6 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 6/0 (3-pack) 1/6 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 8/0 (2-pack) 1/4 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 8/0 (2-pack) 1/4 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 8/0 (2-pack) 1/2 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 8/0 (2-pack) 1/2 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 10/0 (2-pack) 1/2 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 10/0 (2-pack) 1/2 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 12/0 (2-pack) 1/2 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 12/0 (2-pack) 1/2 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 10/0 (2-pack) 3/4 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 10/0 (2-pack) 3/4 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 12/0 (2-pack) 3/4 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 12/0 (2-pack) 3/4 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 10/0 (2-pack) 1 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 10/0 (2-pack) 1 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures ChinlockZ SWS 12/0 (2-pack) 1 oz",
+{
+"model": "Z-Man TT Lures ChinlockZ SWS 12/0 (2-pack) 1 oz",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 3/0 1/8 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 3/0 1/8 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 3/0 1/4 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 3/0 1/4 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 3/0 3/8 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 3/0 3/8 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 4/0 1/8 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 4/0 1/8 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 4/0 1/4 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 4/0 1/4 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 4/0 3/8 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 4/0 3/8 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 4/0 1/2 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 4/0 1/2 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 6/0 1/4 oz (4-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 6/0 1/4 oz (4-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 6/0 3/8 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 6/0 3/8 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 6/0 1/2 oz (5-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 6/0 1/2 oz (5-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 6/0 3/4 oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 6/0 3/4 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 6/0 1 oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 6/0 1 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 3/4 oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 3/4 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 1 oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 1 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 1/2oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 1/2oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 1-1/2 oz (3-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 1-1/2 oz (3-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 2 oz (2-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 2 oz (2-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+56.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TT Lures HeadlockZ HD 8/0 3 oz (2-pack)",
+{
+"model": "Z-Man TT Lures HeadlockZ HD 8/0 3 oz (2-pack)",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+85.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 3/0 (3-pack) 1/4 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 3/0 (3-pack) 1/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 3/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 3/0 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 3/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 3/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 3/0 (3-pack) 3/8 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 3/0 (3-pack) 3/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 1/0 (3-pack) 1/8 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 1/0 (3-pack) 1/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 1/0 (3-pack) 3/16 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 1/0 (3-pack) 3/16 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Finesse EyeZ Jigheads 1/0 (3-pack) 1/12 oz",
+{
+"model": "Z-Man Finesse EyeZ Jigheads 1/0 (3-pack) 1/12 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+2.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye TeXL Jigheads 1/2 oz (2-pack)",
+{
+"model": "Z-Man Texas Eye TeXL Jigheads 1/2 oz (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye TeXL Jigheads 3/8 oz (2-pack)",
+{
+"model": "Z-Man Texas Eye TeXL Jigheads 3/8 oz (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Finesse Jigheads 1/10 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Finesse Jigheads 1/10 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Finesse Jigheads 1/15 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Finesse Jigheads 1/15 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+1.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Finesse Jigheads 1/6 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Finesse Jigheads 1/6 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Finesse Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Finesse Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Jigheads 1/4 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Jigheads 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Texas Eye Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man Texas Eye Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Weedless Eye Jigheads 1/4 oz (3-pack)",
+{
+"model": "Z-Man Weedless Eye Jigheads 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Weedless Eye Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Weedless Eye Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Weedless Eye Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man Weedless Eye Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 1 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 1 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 1/2 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 1/2 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 3/4 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 3/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 3/8 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 3/8 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 1.5 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 1.5 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 8/0 (2-pack) 1 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 8/0 (2-pack) 1 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 8/0 (2-pack) 3/4 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 8/0 (2-pack) 3/4 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 8/0 (2-pack) 2 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 8/0 (2-pack) 2 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+56.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 8/0 (2-pack) 3 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 8/0 (2-pack) 3 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+85.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 8/0 (2-pack) 1.5 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 8/0 (2-pack) 1.5 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel Eye Jigheads 6/0 (2-pack) 2 oz",
+{
+"model": "Z-Man DieZel Eye Jigheads 6/0 (2-pack) 2 oz",
+"spec": "jig head",
+"kind": "head",
+"w": [
+56.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Striper Eye Jigheads 1 oz (2-pack)",
+{
+"model": "Z-Man Striper Eye Jigheads 1 oz (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Striper Eye Jigheads 1/2 oz (2-pack)",
+{
+"model": "Z-Man Striper Eye Jigheads 1/2 oz (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Striper Eye Jigheads 3/4 oz (2-pack)",
+{
+"model": "Z-Man Striper Eye Jigheads 3/4 oz (2-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Eye Jigheads 1/2 oz (3-pack)",
+{
+"model": "Z-Man Redfish Eye Jigheads 1/2 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Eye Jigheads 1/4 oz (3-pack)",
+{
+"model": "Z-Man Redfish Eye Jigheads 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Eye Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Redfish Eye Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Eye Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man Redfish Eye Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Redfish Eye Jigheads 3/8 oz (3-pack)",
+{
+"model": "Z-Man Redfish Eye Jigheads 3/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye Finesse Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye Finesse Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye Finesse Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye Finesse Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye Jigheads 1/4 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye Jigheads 1/4 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye Jigheads 1/8 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye Jigheads 1/8 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Trout Eye Jigheads 3/16 oz (3-pack)",
+{
+"model": "Z-Man Trout Eye Jigheads 3/16 oz (3-pack)",
+"spec": "jig head",
+"kind": "head",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ShroomZ Micro Finesse Jig 1/8 oz (2-pack)",
+{
+"model": "Z-Man ShroomZ Micro Finesse Jig 1/8 oz (2-pack)",
+"spec": "jig",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ShroomZ Micro Finesse Jig 3/16 oz (2-pack)",
+{
+"model": "Z-Man ShroomZ Micro Finesse Jig 3/16 oz (2-pack)",
+"spec": "jig",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD SpinZ Colorado (3-pack)",
+{
+"model": "Z-Man TRD SpinZ Colorado (3-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"TRD SpinZ Willow (3-pack)",
+{
+"model": "Z-Man TRD SpinZ Willow (3-pack)",
+"spec": "soft plastic",
+"kind": "soft"
+}
+],
+[
+"lure",
+"Z-Man",
+"SlingBladeZ Double Willow 1/2 oz",
+{
+"model": "Z-Man SlingBladeZ Double Willow 1/2 oz",
+"spec": "vib",
+"kind": "vib",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SlingBladeZ Double Willow 3/8 oz",
+{
+"model": "Z-Man SlingBladeZ Double Willow 3/8 oz",
+"spec": "vib",
+"kind": "vib",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SlingBladeZ Willow Colorado 1/2 oz",
+{
+"model": "Z-Man SlingBladeZ Willow Colorado 1/2 oz",
+"spec": "vib",
+"kind": "vib",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"SlingBladeZ Willow Colorado 3/8 oz",
+{
+"model": "Z-Man SlingBladeZ Willow Colorado 3/8 oz",
+"spec": "vib",
+"kind": "vib",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.5 1/4 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.5 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+134.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.5 1/8 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.5 1/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+131.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.5 3/16 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.5 3/16 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+132.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.0 1/4 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.0 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+120.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.0 1/8 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.0 1/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+116.9
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"BullZEye Spinnerbait 4.0 1/6 oz",
+{
+"model": "Z-Man BullZEye Spinnerbait 4.0 1/6 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+118.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"HellraiZer 5 inch",
+{
+"model": "Z-Man HellraiZer 5 inch",
+"spec": "lure · 127 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"HellraiZer 4 inch",
+{
+"model": "Z-Man HellraiZer 4 inch",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait WillowVibe 1/4 oz (2-pack)",
+{
+"model": "Z-Man ChatterBait WillowVibe 1/4 oz (2-pack)",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait WillowVibe 3/8 oz (2-pack)",
+{
+"model": "Z-Man ChatterBait WillowVibe 3/8 oz (2-pack)",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer StealthBlade 1/2 oz",
+{
+"model": "Z-Man ChatterBait JackHammer StealthBlade 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer StealthBlade 3/8 oz",
+{
+"model": "Z-Man ChatterBait JackHammer StealthBlade 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait MiniMax 1/2 oz",
+{
+"model": "Z-Man ChatterBait MiniMax 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait MiniMax 1/4 oz",
+{
+"model": "Z-Man ChatterBait MiniMax 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait MiniMax 3/8 oz",
+{
+"model": "Z-Man ChatterBait MiniMax 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Mini 1/4 oz",
+{
+"model": "Z-Man ChatterBait Mini 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait Micro 1/8 oz",
+{
+"model": "Z-Man ChatterBait Micro 1/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer 3/8 oz",
+{
+"model": "Z-Man ChatterBait JackHammer 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer 1/2 oz",
+{
+"model": "Z-Man ChatterBait JackHammer 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer 3/4 oz",
+{
+"model": "Z-Man ChatterBait JackHammer 3/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"ChatterBait JackHammer 1.25 oz",
+{
+"model": "Z-Man ChatterBait JackHammer 1.25 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+35.4
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flashback Mini 1/16 oz",
+{
+"model": "Z-Man Flashback Mini 1/16 oz",
+"spec": "lure",
+"kind": "other",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Flashback Mini 1/8 oz",
+{
+"model": "Z-Man Flashback Mini 1/8 oz",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 1/2 oz (2-pack) 4/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 1/2 oz (2-pack) 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 1/4 oz (2-pack) 4/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 1/4 oz (2-pack) 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 3/8 oz (2-pack) 4/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 3/8 oz (2-pack) 4/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 1/2 oz (2-pack 5/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 1/2 oz (2-pack 5/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 1/4 oz (2-pack) 5/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 1/4 oz (2-pack) 5/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Eye Strike ChatterBait 3/8 oz (2-pack) 5/0",
+{
+"model": "Z-Man Eye Strike ChatterBait 3/8 oz (2-pack) 5/0",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"DieZel ChatterBait",
+{
+"model": "Z-Man DieZel ChatterBait",
+"spec": "spinner / spinnerbait",
+"kind": "spin"
+}
+],
+[
+"lure",
+"Z-Man",
+"Big Blade ChatterBait 1/2oz",
+{
+"model": "Z-Man Big Blade ChatterBait 1/2oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Big Blade ChatterBait 3/4oz",
+{
+"model": "Z-Man Big Blade ChatterBait 3/4oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Big Blade ChatterBait 5/8 oz",
+{
+"model": "Z-Man Big Blade ChatterBait 5/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Original ChatterBait 1/4 oz",
+{
+"model": "Z-Man Original ChatterBait 1/4 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Original ChatterBait 3/8 oz",
+{
+"model": "Z-Man Original ChatterBait 3/8 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Z-Man",
+"Original ChatterBait 1/2 oz",
+{
+"model": "Z-Man Original ChatterBait 1/2 oz",
+"spec": "spinner / spinnerbait",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+]
+]

@@ -1,0 +1,782 @@
+[
+[
+"lure",
+"Blue Fox",
+"Gilded Classic Vibrax 60-50",
+{
+"model": "Blue Fox Gilded Classic Vibrax 60-50",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Gilded Classic Vibrax 60-60",
+{
+"model": "Blue Fox Gilded Classic Vibrax 60-60",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Whip Tail Deep Runner BFWT1",
+{
+"model": "Blue Fox Whip Tail Deep Runner BFWT1",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Whip Tail Deep Runner BFWT2",
+{
+"model": "Blue Fox Whip Tail Deep Runner BFWT2",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 61-10",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 61-10",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 61-20",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 61-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 61-30",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 61-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 61-40",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 61-40",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 62-10",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 62-10",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 62-20",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 62-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 62-30",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 62-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 62-40",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 62-40",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 69-20",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 69-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 69-30",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 69-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-10",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-10",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-15",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-15",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-20",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-25",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-25",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-30",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-35",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-35",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-40",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-40",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Foxtail 70-45",
+{
+"model": "Blue Fox Classic Vibrax Foxtail 70-45",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Vibrax Tri-Pack 60-50-900IC",
+{
+"model": "Blue Fox Super Vibrax Tri-Pack 60-50-900IC",
+"spec": "vibration / blade",
+"kind": "vib",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Vibrax Tri-Pack 60-00-900IC",
+{
+"model": "Blue Fox Super Vibrax Tri-Pack 60-00-900IC",
+"spec": "vibration / blade",
+"kind": "vib",
+"w": [
+3.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Vibrax Tri-Pack 60-10-900IC",
+{
+"model": "Blue Fox Super Vibrax Tri-Pack 60-10-900IC",
+"spec": "vibration / blade",
+"kind": "vib",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Vibrax Tri-Pack 60-20-900IC",
+{
+"model": "Blue Fox Super Vibrax Tri-Pack 60-20-900IC",
+"spec": "vibration / blade",
+"kind": "vib",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Chaser BFVCH2",
+{
+"model": "Blue Fox Vibrax Chaser BFVCH2",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+8.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Chaser BFVCH3",
+{
+"model": "Blue Fox Vibrax Chaser BFVCH3",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Strobe Spoon Kit SSP2K5",
+{
+"model": "Blue Fox Strobe Spoon Kit SSP2K5",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Strobe Spoon Kit SSP3K4",
+{
+"model": "Blue Fox Strobe Spoon Kit SSP3K4",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Shallow VSS0",
+{
+"model": "Blue Fox Vibrax Shallow VSS0",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Shallow VSS1",
+{
+"model": "Blue Fox Vibrax Shallow VSS1",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Shallow VSS2",
+{
+"model": "Blue Fox Vibrax Shallow VSS2",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Cast Champ Kit CC18K3",
+{
+"model": "Blue Fox Cast Champ Kit CC18K3",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Cast Champ Kit CC18K5",
+{
+"model": "Blue Fox Cast Champ Kit CC18K5",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Blue Fox Flash Series Kit WBFF1K5-1",
+{
+"model": "Blue Fox Blue Fox Flash Series Kit WBFF1K5-1",
+"spec": "lure",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Blue Fox Flash Series Kit WBFF2K5-1",
+{
+"model": "Blue Fox Blue Fox Flash Series Kit WBFF2K5-1",
+"spec": "lure",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Minnow Spin 68-20",
+{
+"model": "Blue Fox Minnow Spin 68-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Minnow Spin 68-30",
+{
+"model": "Blue Fox Minnow Spin 68-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Minnow Spin 68-50",
+{
+"model": "Blue Fox Minnow Spin 68-50",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Bullet Fly VBF0",
+{
+"model": "Blue Fox Vibrax Bullet Fly VBF0",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Bullet Fly VBF1",
+{
+"model": "Blue Fox Vibrax Bullet Fly VBF1",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Bullet Fly VBF2",
+{
+"model": "Blue Fox Vibrax Bullet Fly VBF2",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Vibrax Bullet Fly VBF3",
+{
+"model": "Blue Fox Vibrax Bullet Fly VBF3",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Whip Tail Kit BFWT0K5",
+{
+"model": "Blue Fox Whip Tail Kit BFWT0K5",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Whip Tail Kit BFWT1K5",
+{
+"model": "Blue Fox Whip Tail Kit BFWT1K5",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Whip Tail Kit BFWT2K5",
+{
+"model": "Blue Fox Whip Tail Kit BFWT2K5",
+"spec": "soft plastic",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Duper Lure Kit Prism SDP110",
+{
+"model": "Blue Fox Super Duper Lure Kit Prism SDP110",
+"spec": "lure",
+"kind": "other",
+"w": [
+2.8
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Super Duper Lure Kit Prism SDP16",
+{
+"model": "Blue Fox Super Duper Lure Kit Prism SDP16",
+"spec": "lure",
+"kind": "other",
+"w": [
+4.7
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Strobe Tear Drop Spoon SSP1",
+{
+"model": "Blue Fox Strobe Tear Drop Spoon SSP1",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Strobe Tear Drop Spoon SSP2",
+{
+"model": "Blue Fox Strobe Tear Drop Spoon SSP2",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Strobe Tear Drop Spoon SSP3",
+{
+"model": "Blue Fox Strobe Tear Drop Spoon SSP3",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Glow 64-20",
+{
+"model": "Blue Fox Classic Vibrax Glow 64-20",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Glow 64-30",
+{
+"model": "Blue Fox Classic Vibrax Glow 64-30",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Glow 64-40",
+{
+"model": "Blue Fox Classic Vibrax Glow 64-40",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Classic Vibrax Glow 64-50",
+{
+"model": "Blue Fox Classic Vibrax Glow 64-50",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Rattlin' Pixee Spoon 01-30R",
+{
+"model": "Blue Fox Rattlin' Pixee Spoon 01-30R",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Rattlin' Pixee Spoon 01-40R",
+{
+"model": "Blue Fox Rattlin' Pixee Spoon 01-40R",
+"spec": "spoon",
+"kind": "spoon",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Flash Spinner BFFS1",
+{
+"model": "Blue Fox Flash Spinner BFFS1",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Blue Fox",
+"Flash Spinner BFFS2",
+{
+"model": "Blue Fox Flash Spinner BFFS2",
+"spec": "spinner",
+"kind": "spin",
+"w": [
+5.3
+]
+}
+]
+]

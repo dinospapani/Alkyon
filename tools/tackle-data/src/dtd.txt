@@ -1,0 +1,619 @@
+# kind|model|size|g|mm|sink|note   (source dtd.hr official spec tables)
+egi|Real Fish New Generation|1.5|5.5|55||cloth
+egi|Real Fish New Generation|2.0|7.9|65|suspending|cloth
+egi|Real Fish New Generation|2.5|9.8|70|6,5 s/m|cloth
+egi|Neon|1.5|5.5|55||cloth
+egi|Neon|2.0|7.9|65|suspending|
+egi|Neon|2.5|9.8|70|6,5 s/m|
+egi|Projectile Diamond|3.0|17|90|3 s/m|long cast
+egi|Ball Zebra|3.0|14.6|90|7 s/m|long cast
+egi|Double Color Glavoc|1.5|5.5|55||
+egi|Double Color Glavoc|2.0|7.9|65|suspending|
+egi|Double Color Glavoc|2.5|9.8|70|6,5 s/m|
+egi|Double Color Glavoc|3.0|13|80|6 s/m|
+egi|Zebra|2.0|7.9|65|suspending|
+egi|Zebra|2.5|9.8|70|6,5 s/m|
+egi|Projectile Full Color|3.0|17|90|3 s/m|long cast
+egi|Trlja Pink Body|1.5|5.5|55||
+egi|Trlja Pink Body|2.0|8|65|suspending|
+egi|Trlja Pink Body|2.5|9.8|70|6,5 s/m|
+egi|Nano|1.5|5.5|55||flash cloth
+egi|Nano|2.0|7.9|65|suspending|flash cloth
+egi|Nano|2.5|9.8|70|6,5 s/m|flash cloth
+egi|Ball Red Killer|3.0B|14.2|90|6,5 s/m|long cast · red glow
+egi|Ball Real Fish|3.0B|14.2|90|6,5 s/m|long cast
+egi|Ball White Killer|3.0B|14.2|90|7 s/m|long cast
+egi|Red Killer|1.5|5.5|55||red glow
+egi|Red Killer|2.0|7.9|65|suspending|red glow
+egi|Red Killer|2.5|9.8|70|6,5 s/m|red glow
+egi|X Fish|1.5|5.5|55||
+egi|X Fish|2.0|8.1|65|suspending|
+egi|X Fish|2.5|9.8|70|6,5 s/m|
+egi|Bloody Fish|1.5|5.5|55||fish skin · red glow
+egi|Bloody Fish|2.0|8.1|65|suspending|fish skin · red glow
+egi|Bloody Fish|2.5|9.8|70|6,5 s/m|fish skin · red glow
+egi|Bloody Fish|3.0|13|80|6 s/m|fish skin · red glow
+egi|Toro|1.5|5.5|55||pink
+egi|Toro|2.0||65|suspending|pink
+egi|Toro|2.5|9.8|70|6,5 s/m|pink
+egi|Toro|3.0|12.9|80|6 s/m|pink
+egi|Panic Fish|2.5|10.2|70|7 s/m (6,5 without tail)|fish tail
+egi|Panic Fish|3.0|13.4|80|8 s/m (6 without tail)|fish tail
+egi|Weak Fish|1.5|5.5|55||
+egi|Weak Fish|2.0|8.1|65||
+egi|Weak Fish|2.5|9.8|70|6,5 s/m|
+egi|Weak Fish|3.0|13|80|6 s/m|
+egi|Wounded Fish|1.0|4.7|47|7 s/m|
+egi|Wounded Fish|1.5|5.5|55||
+egi|Wounded Fish|2.0|8.1|65|suspending|
+egi|Wounded Fish|2.5|9.8|70|6,5 s/m|
+egi|Wounded Fish|3.0|13|80|6 s/m|
+egi|Real Fish|1.0|4.7|47|7 s/m|
+egi|Real Fish|1.5|5.5|55||
+egi|Real Fish|2.0|8.1|65|suspending|
+egi|Real Fish|2.5|9.8|70|6,5 s/m|
+egi|Real Fish|3.0|13|80|6 s/m|
+egi|White Killer|1.5|5.5|55||
+egi|White Killer|2.0|7.9|65|suspending|
+egi|White Killer|2.5|9.8|70|6,5 s/m|
+egi|White Killer|3.0|12.9|80|6 s/m|
+egi|Retro Bukva|1.0|4.7|47|7 s/m|flash cloth
+egi|Retro Bukva|1.5|5.5|55||flash cloth
+egi|Retro Bukva|2.0|8|65|suspending|flash cloth
+egi|Retro Bukva|2.5|9.8|70|6,5 s/m|flash cloth
+egi|Retro Bukva|3.0|12.9|80|6 s/m|flash cloth
+egi|Hybrid Kanjac|1.0|5.2|47|7 s/m|
+egi|Hybrid Kanjac|1.5|6.2|55||
+egi|Hybrid Kanjac|2.0|8.7|65|suspending|
+egi|Hybrid Kanjac|2.5|11|70|6,5 s/m|
+egi|Hybrid Kanjac|3.0|14.8|80|6 s/m|
+egi|Premium Bukva|1.0|4.7|47|7 s/m|
+egi|Premium Bukva|1.5|5.5|55||
+egi|Premium Bukva|2.0|8|65|suspending|
+egi|Premium Bukva|2.5|9.8|70|6,5 s/m|
+egi|Premium Bukva|3.0|12.9|80|6 s/m|
+egi|Premium Gira|1.0|4.7|47|7 s/m|
+egi|Premium Gira|1.5|5.5|55||
+egi|Premium Gira|2.0|8|65|suspending|
+egi|Premium Gira|2.5|9.8|70|6,5 s/m|
+egi|Premium Gira|3.0|12.9|80|6 s/m|
+egi|Premium Pirka|1.0|4.7|47|7 s/m|
+egi|Premium Pirka|1.5|5.5|55||
+egi|Premium Pirka|2.0|8|65|suspending|
+egi|Premium Pirka|2.5|9.8|70|6,5 s/m|
+egi|Premium Pirka|3.0|12.9|80|6 s/m|
+egi|Trlja|1.0|4.7|47|7 s/m|cloth
+egi|Trlja|1.5|5.5|55||cloth
+egi|Trlja|2.0|8|65|suspending|cloth
+egi|Trlja|2.5|9.8|70|6,5 s/m|cloth
+egi|Trlja|3.0|12.9|80|6 s/m|cloth
+egi|Diamond Glavoc|1.0|4.7|47|7 s/m|cloth
+egi|Diamond Glavoc|1.5|5.5|55||cloth
+egi|Diamond Glavoc|2.0|8.1|65|suspending|cloth
+egi|Diamond Glavoc|2.5|9.8|70|6,5 s/m|cloth
+egi|Diamond Glavoc|3.0|13|80|6 s/m|cloth
+egi|Flash Color Glavoc|1.0|4.5|47|7 s/m|
+egi|Flash Color Glavoc|1.5|5.6|55||
+egi|Flash Color Glavoc|2.0|8.2|65|suspending|
+egi|Flash Color Glavoc|2.5|10.1|70|6,5 s/m|
+egi|Flash Color Glavoc|3.0|13.4|80|6 s/m|
+egi|Color Glavoc|1.0|4.5|47|7 s/m|
+egi|Color Glavoc|1.5|5.6|55||
+egi|Color Glavoc|2.0|8.2|65|suspending|
+egi|Color Glavoc|2.5|10.1|70|6,5 s/m|
+egi|Color Glavoc|3.0|13.4|80|6 s/m|
+egi|Full Color Glavoc|1.0|4.5|47|7 s/m|
+egi|Full Color Glavoc|1.5|5.6|55||
+egi|Full Color Glavoc|2.0|8.2|65|suspending|
+egi|Full Color Glavoc|2.5|10.1|70|6,5 s/m|
+egi|Full Color Glavoc|3.0|13.4|80|6 s/m|
+egi|Pauk|1.0|4.8|47|7 s/m|
+egi|Pauk|1.5|5.5|55||
+egi|Pauk|2.0|7.9|65|suspending|
+egi|Pauk|2.5|9.8|70|6,5 s/m|
+egi|Kanjac|1.0|4.8|45|7 s/m|
+egi|Kanjac|1.5|5.5|55||
+egi|Kanjac|2.0|7.9|65|suspending|
+egi|Kanjac|2.5|9.8|70|6,5 s/m|
+egi|Kanjac|3.0|12.9|80|6 s/m|
+# from search snippets of dtd.hr (official): egi range
+egi|Panic Egi|3.0|14.6|96|6,5 s/m (5,5 without tail)|cloth · fish tail
+egi|Panic Egi|3.5|17.7|105|6,5 s/m (5 without tail)|cloth · fish tail
+egi|Real Fish Egi|1.8|5.2|57|7,5 s/m|fish skin
+egi|Real Fish Egi|2.2|7.7|65|6,5 s/m|fish skin
+egi|Real Fish Egi|2.5|9.3|78|6,5 s/m|fish skin
+egi|Real Fish Egi|3.0|14.4|96|5,5 s/m|fish skin
+egi|Retro Oita|1.8|5.2|57|6 s/m|flash cloth
+egi|Retro Oita|2.2|7.7|68|7,5 s/m|flash cloth
+egi|Retro Oita|2.5|9.1|78|6,5 s/m|flash cloth
+egi|Full Color Egi Tip Run|3.0|30|96|1 s/m|tip-run from boat
+egi|Color Oita|2.5|9.6|78|6,5 s/m|
+egi|Color Oita|3.0|14.8|96|5,5 s/m|
+egi|Color Oita|3.5|18.3|105|5 s/m|
+egi|Color Oita|4.0|27|120|3,8 s/m|
+minnow|Incun 50||2.5|50|dives 2,5 m|sinking
+minnow|Incun 70||5|70|dives 1,5 m|floating
+egi|Full Flash Glavoc|1.0|4.5|47|7 s/m|
+egi|Full Flash Glavoc|1.5|5.5|55||
+egi|Full Flash Glavoc|2.0|8.2|65|suspending|
+egi|Full Flash Glavoc|2.5|10.1|70|6,5 s/m|
+egi|Full Flash Glavoc|3.0|13.4|80|6 s/m|
+egi|Arbun|1.0|4.8|47|7 s/m|
+egi|Arbun|1.5|5.5|55||
+egi|Arbun|2.0|7.9|65|suspending|
+egi|Arbun|2.5|9.8|70|6,5 s/m|
+egi|Arbun|3.0|12.9|80|6 s/m|
+egi|Bijela Gira|1.0|4.8|47|7 s/m|
+egi|Bijela Gira|1.5|5.5|55||
+egi|Bijela Gira|2.0|7.9|65|suspending|
+egi|Bijela Gira|2.5|9.8|70|6,5 s/m|
+egi|Bijela Gira|3.0|12.9|80|6 s/m|
+egi|Smeda Gira|1.0|4.8|47|7 s/m|
+egi|Smeda Gira|1.5|5.5|55||
+egi|Smeda Gira|2.0|7.9|65|suspending|
+egi|Smeda Gira|2.5|9.8|70|6,5 s/m|
+egi|Smeda Gira|3.0|12.9|80|6 s/m|
+egi|Pirka|1.0|4.8|47|7 s/m|
+egi|Pirka|3.0|12.9|80|6 s/m|
+egi|Profi Bukva|1.0|4.8|47|7 s/m|cloth
+egi|Profi Bukva|1.5|5.5|55||cloth
+egi|Profi Bukva|2.0|7.9|65|suspending|cloth
+egi|Profi Bukva|2.5|9.8|70|6,5 s/m|cloth
+egi|Profi Bukva|3.0|12.9|80|6 s/m|cloth
+egi|Ball Barbone X|3.0|16.7|95|3 s/m|long cast
+egi|Ball White Killer Egi|3.0|16.5|96|3,5 s/m|long cast
+egi|Ball White Killer Egi|3.5|18.8|105|4,5 s/m|long cast
+egi|White Killer Egi|2.2|7.2|68|7,5 s/m|
+egi|White Killer Egi|2.5|9.2|78|6,5 s/m|
+egi|White Killer Egi|3.0|14.2|96|5,5 s/m|
+egi|White Killer Egi|3.5|17.8|105|5 s/m|
+egi|White Killer Egi|4.0|27|120|3,8 s/m|
+egi|Ball Full Color Egi|2.8|13.3|88|3,5 s/m|long cast
+egi|Ball Full Color Egi|3.0|16.5|100|4,5 s/m|long cast
+egi|Ball Full Color Egi|3.5|18.8|108|4,5 s/m|long cast
+egi|Ball Egi|2.8B|12.4|88|4 s/m|long cast
+egi|Ball Egi|3.0B|16|100|4,5 s/m|long cast
+egi|Ball Egi|3.5B|17.7|108|4,5 s/m|long cast
+egi|Red Killer Egi Deep|2.2|7.5|65|3,3 s/m|deep · red glow
+egi|Red Killer Egi Deep|2.5|10.5|78|3,3 s/m|deep · red glow
+egi|Red Killer Egi Deep|3.0|16|96|3 s/m|deep · red glow
+egi|Red Killer Egi Deep|3.5|17.4|105|3 s/m|deep · red glow
+egi|Real Fish Egi Tip Run|3.0|30|96|1 s/m|tip-run from boat
+egi|X Egi|3.0|14.3|96|5,5 s/m|
+egi|Gamberino|3.0|14.3|96|6,5 s/m|blue glow
+egi|Cro Egi|3.0|14.4|78|5,5 s/m|
+egi|Red Shrimp|3.0|14.3|96|6,5 s/m|red glow
+egi|Weak Fish Egi|2.5|9.3|78|6,5 s/m|
+egi|Weak Fish Egi|3.0|14.4|96|5,5 s/m|
+egi|Weak Fish Egi|3.5|17.5|105|5 s/m|
+egi|Wounded Fish Egi|1.8|5.2|57|6 s/m|
+egi|Wounded Fish Egi|2.2|7.7|68|7,5 s/m|
+egi|Wounded Fish Egi|2.5|9.3|78|6,5 s/m|
+egi|Wounded Fish Egi|3.0|14.4|96|5,5 s/m|
+egi|Wounded Fish Egi|3.5|17.5|105|5 s/m|
+egi|Wounded Fish Egi|4.0|23|120|3,8 s/m|
+egi|Premium Oita|2.2|7.2|68|7,5 s/m|
+egi|Premium Oita|2.5|9.1|78|6,5 s/m|
+egi|Premium Oita|3.0|14.1|96|5,5 s/m|
+egi|Premium Oita|3.5|17.2|105|5 s/m|
+egi|Premium Oita|4.0|22.6|120|3,8 s/m|
+egi|Premium Auri|1.8|5.2|57|6 s/m|
+egi|Premium Auri|2.2|7.2|68|7,5 s/m|
+egi|Premium Auri|2.5|9.1|78|6,5 s/m|
+egi|Premium Auri|3.0|14.1|96|5,5 s/m|
+egi|Premium Auri|3.5|17.2|105|5 s/m|
+egi|Premium Auri|4.0|22.6|120|3,8 s/m|
+egi|Diamond Oita|2.2|7.7|68|8,5 s/m|
+egi|Diamond Oita|2.5|9.3|78|6,5 s/m|
+egi|Diamond Oita|3.0|14.4|96|5 s/m|
+egi|Diamond Oita|3.5|18.3|105|5 s/m|
+egi|Diamond Oita|4.0|27|120|3,8 s/m|
+egi|Flash Color Oita|2.2|7.7|68|7,5 s/m|
+egi|Flash Color Oita|2.5|9.3|78|6,5 s/m|
+egi|Flash Color Oita|3.0|14.4|96|5,5 s/m|
+egi|Flash Color Oita|3.5|17.5|105|5 s/m|
+egi|Flash Color Oita|4.0|27|120|3,8 s/m|
+egi|Full Flash Oita|1.8|5.2|60|6 s/m|
+egi|Full Flash Oita|2.2|7.7|68|7,5 s/m|
+egi|Full Flash Oita|2.5|9.6|78|6,5 s/m|
+egi|Full Flash Oita|3.0|14.8|96|5,5 s/m|
+egi|Full Flash Oita|3.5|18.3|105|5 s/m|
+egi|Full Flash Oita|4.0|27|120|3,8 s/m|
+egi|Full Color Oita|2.5|9.6|78|6,5 s/m|
+egi|Full Color Oita|3.0|14.8|96|5,5 s/m|
+egi|Full Color Oita|3.5|18.3|105|5 s/m|
+egi|Full Color Oita|4.0|27|120|3,8 s/m|
+egi|Special Oita|2.2|7.2|68|7,5 s/m|
+egi|Special Oita|2.5|9.1|78|6,5 s/m|
+egi|Special Oita|3.0|14.1|96|5,5 s/m|
+egi|Special Oita|3.5|17.4|105|5 s/m|
+egi|Special Oita|4.0|27|120|3,8 s/m|
+egi|Shrimp Oita|2.2|7.2|68|7,5 s/m|
+egi|Shrimp Oita|2.5|9.1|78|6,5 s/m|
+egi|Shrimp Oita|3.0|14.1|96|5,5 s/m|
+egi|Shrimp Oita|3.5|17.4|105|5 s/m|
+egi|Classic Oita|2.2|7.2|68|7,5 s/m|
+egi|Classic Oita|2.5|9.1|78|6,5 s/m|
+egi|Classic Oita|3.0|14.1|96|5,5 s/m|
+egi|Classic Oita|3.5|17.4|105|5 s/m|
+egi|Classic Oita|4.0|27|120|3,8 s/m|
+egi|Bijela Oita|2.2|7.2|68|7,5 s/m|
+egi|Bijela Oita|2.5|9.1|78|6,5 s/m|
+egi|Bijela Oita|3.0|14.1|96|5,5 s/m|
+egi|Bijela Oita|3.5|17.4|105|5 s/m|
+egi|Bijela Oita|4.0|27|120|3,8 s/m|
+egi|Retro Oita|3.0|14.1|96|5,5 s/m|flash cloth
+egi|Retro Oita|3.5|17.2|105|5 s/m|flash cloth
+egi|Retro Oita|4.0|22.6|120|3,8 s/m|flash cloth
+egi|Real Fish Egi|3.5|17.5|105||fish skin
+rod|Calamari Hunter||||spec:2,46 m · 110 g · eging rod|
+egi|Soft Double Color|1.5|3.2|55||soft body
+egi|Soft Double Color|2.0|4.9|65||soft body
+egi|Soft Double Color|2.5|7|70||soft body
+egi|Soft Real Fish|1.5|3.2|55||soft body
+egi|Soft Real Fish|2.0|4.9|65||soft body
+egi|Soft Real Fish|2.5|7|70||soft body
+egi|Black Diablo|1.5|3.2|55||soft body
+egi|Black Diablo|2.0|4.9|65||soft body
+egi|Black Diablo|2.5|7|70||soft body
+egi|Soft Mini|0.8|2|40||soft body
+egi|Soft Wounded Fish|1.5|3.2|55||soft body
+egi|Soft Wounded Fish|2.0|4.9|65||soft body
+egi|Soft Wounded Fish|2.5|7|70||soft body
+egi|Red Devil|1.5|3.2|55||soft body
+egi|Red Devil|2.0|5.2|65||soft body
+egi|Red Devil|2.5|7.4|70||soft body
+egi|Soft Diamond|1.0|3|45||soft body
+egi|Soft Diamond|1.5|3.2|55||soft body
+egi|Soft Diamond|2.0|5.2|65||soft body
+egi|Soft Diamond|2.5|7.4|70||soft body
+egi|Soft Flash Glavoc|1.0|3|45||soft body
+egi|Soft Flash Glavoc|1.5|3.2|55||soft body
+egi|Soft Flash Glavoc|2.0|5.2|65||soft body
+egi|Soft Flash Glavoc|2.5|7.4|70||soft body
+egi|Soft Color Glavoc|1.0|3|45||soft body
+egi|Soft Color Glavoc|1.5|3.2|55||soft body
+egi|Soft Color Glavoc|2.0|5.2|65||soft body
+egi|Soft Color Glavoc|2.5|7.4|70||soft body
+egi|Tataki Set|1.5/2.0||||set of 3 soft jigs: 1.5, 1.5 and 2.0 · tataki
+egi|Tataki Set|2.0/2.5||||set of 3 soft jigs: 2.0, 2.0 and 2.5 · tataki
+egi|Tataki Set|Mini||||set of 3 soft jigs: 0.8, 1.0 and 1.5 · tataki
+egi|Tataki Set Old School|small|35|||set of 2 jigs 1.5 + 1.5 · tataki
+egi|Tataki Set Old School|big|50|||set of 2 jigs 2.0 + 2.0 · tataki
+egi|Soft Natural Kanjac|1.0|3|45||soft body
+egi|Soft Natural Kanjac|1.5|3.2|55||soft body
+egi|Soft Natural Kanjac|2.0|4.9|65||soft body
+egi|Soft Natural Kanjac|2.5|7|70||soft body
+egi|Soft Pauk|1.0|3|45||soft body
+egi|Soft Pauk|1.5|3.2|55||soft body
+egi|Soft Pauk|2.0|4.9|65||soft body
+egi|Soft Pauk|2.5|7|70||soft body
+egi|Soft Gira|1.0|3|45||soft body
+egi|Soft Gira|1.5|3.2|55||soft body
+egi|Soft Gira|2.0|4.9|65||soft body
+egi|Soft Gira|2.5|7|70||soft body
+egi|Soft Galeb|1.0|3|45||soft body
+egi|Soft Galeb|1.5|3.2|55||soft body
+egi|Soft Galeb|2.0|4.9|65||soft body
+egi|Soft Galeb|2.5|7|70||soft body
+egi|Soft Full Flash Glavoc|1.0|3|45||soft body
+egi|Soft Full Flash Glavoc|1.5|3.2|55||soft body
+egi|Soft Full Flash Glavoc|2.0|5.2|65||soft body
+egi|Soft Full Flash Glavoc|2.5|7.4|70||soft body
+egi|Soft Full Glavoc|1.0|3|45||soft body
+egi|Soft Full Glavoc|1.5|3.2|55||soft body
+egi|Soft Full Glavoc|2.0|5.2|65||soft body
+egi|Soft Full Glavoc|2.5|7.4|70||soft body
+trsq|Calamari Hunter|130|18|130||jointed · trolling squid jig
+trsq|Deep Calamari|120|32|120||deep · trolling squid jig
+trsq|Sardina Calamari|100|9.1|100||trolling squid jig
+trsq|Sardina Calamari|130|16.4|130||trolling squid jig
+trsq|Gira Calamari|100|9.1|100||trolling squid jig
+trsq|Gira Calamari|130|16.4|130||trolling squid jig
+trsq|Diamond Glavoc Trolling|90|12.5|90||trolling squid jig
+trsq|Diamond Glavoc Trolling|110|16|110||trolling squid jig
+trsq|Trlja Trolling|90|11.2|90||trolling squid jig
+trsq|Trlja Trolling|110|15|110||trolling squid jig
+trsq|Trlja Platno|90|12.2|90||cloth · red glow · trolling squid jig
+trsq|Trlja Platno|110|15.6|110||cloth · red glow · trolling squid jig
+trsq|Flash Glavoc Trolling|90|12.5|90||trolling squid jig
+trsq|Flash Glavoc Trolling|110|16|110||trolling squid jig
+trsq|Full Flash Glavoc Trolling|90|12.5|90||trolling squid jig
+trsq|Full Flash Glavoc Trolling|110|16|110||trolling squid jig
+trsq|Gavun Calamari|100|11|100||trolling squid jig
+trsq|Gavun Calamari|120|10.8|120||trolling squid jig
+trsq|Gavun Calamari|130|10.2|130||trolling squid jig
+trsq|Turbo Gavun DD|90|8.9|90||diving lip · trolling squid jig
+trsq|Turbo Gavun DD|110|17.5|110||diving lip · trolling squid jig
+trsq|Turbo Skusa DD|90|8.9|90||diving lip · trolling squid jig
+trsq|Turbo Skusa DD|110|17.5|110||diving lip · trolling squid jig
+trsq|Jumbo Calamari|130|17.5|130||trolling squid jig
+trsq|Srdela Trolling|90|11.2|90||trolling squid jig
+trsq|Srdela Trolling|110|15|110||trolling squid jig
+trsq|Skusa Trolling|90|11.2|90||trolling squid jig
+trsq|Skusa Trolling|110|15|110||trolling squid jig
+lead|Red Devil Gavun|14 g|14|40||red glow
+lead|Red Devil Gavun|18 g|18|50||red glow
+lead|Red Devil Gavun|27 g|27|55||red glow
+lead|Red Devil Gavun|35 g|35|65||red glow
+lead|Red Devil Gavun|45 g|45|70||red glow
+lead|Red Devil Gavun|55 g|55|80||red glow
+lead|Red Devil Gavun|70 g|70|90||red glow
+lead|Red Devil Gavun|100 g|100|100||red glow
+lead|Red Devil Gavun|70 g 2H|70|90||red glow · 2 crowns
+lead|Red Devil Gavun|100 g 2H|100|100||red glow · 2 crowns
+lead|Silicone Lignjic|18 g|18|45||red glow
+lead|Silicone Lignjic|27 g|27|50||red glow
+lead|Silicone Lignjic|35 g|35|55||red glow
+lead|Silicone Lignjic|50 g|50|70||red glow
+lead|Silicone Lignjic|70 g|70|80||red glow
+lead|Silicone Lignjic|100 g|100|100||red glow
+lead|Silicone Real Fish|35 g|35|55||
+lead|Silicone Real Fish|45 g|45|65||
+lead|Silicone Real Fish|55 g|55|70||
+lead|Diamond Gavun|18 g|18|50||
+lead|Diamond Gavun|27 g|27|55||
+lead|Diamond Gavun|35 g|35|65||
+lead|Diamond Gavun|45 g|45|70||
+lead|Diamond Gavun|55 g|55|80||
+lead|Diamond Gavun|70 g|70|90||
+lead|Diamond Gavun|100 g|100|100||
+lead|Diamond Gavun|70 g 2H|70|90||2 crowns
+lead|Diamond Gavun|100 g 2H|100|100||2 crowns
+lead|Diamond Gavun|150 g 2H|150|110||2 crowns
+lead|Silicone Papalina|20 g|20|50||
+lead|Silicone Papalina|30 g|30|65||
+lead|Silicone Papalina|45 g|45|75||
+lead|Silicone Papalina|60 g|60|80||
+lead|Silicone Papalina|100 g|100|95||
+lead|Silicone Papalina|60 g 2H|60|80||2 crowns
+lead|Silicone Papalina|100 g 2H|100|95||2 crowns
+lead|Silicone Papalina|140 g 2H|140|110||2 crowns
+trsq|Knez Trolling|90|11.2|90||trolling squid jig
+trsq|Knez Trolling|110|15|110||trolling squid jig
+lead|Meka Papalina|20 g|20|50||
+lead|Meka Papalina|30 g|30|65||
+lead|Meka Papalina|45 g|45|75||
+lead|Meka Papalina|60 g|60|80||
+lead|Meka Papalina|100 g|100|95||
+lead|Meka Papalina|60 g 2H|60|80||2 crowns
+lead|Meka Papalina|100 g 2H|100|95||2 crowns
+lead|Meka Papalina|140 g 2H|140|110||2 crowns
+lead|Flash Gavun|10 g|10|30||
+lead|Flash Gavun|14 g|14|40||
+lead|Flash Gavun|18 g|18|50||
+lead|Flash Gavun|27 g|27|55||
+lead|Flash Gavun|35 g|35|65||
+lead|Flash Gavun|45 g|45|70||
+lead|Flash Gavun|55 g|55|80||
+lead|Flash Gavun|70 g|70|90||
+lead|Flash Gavun|100 g|100|100||
+lead|Flash Gavun|70 g 2H|70|90||2 crowns
+lead|Flash Gavun|100 g 2H|100|100||2 crowns
+lead|Flash Gavun|150 g 2H|150|110||2 crowns
+lead|Flash Gavun|210 g 2H|210|120||2 crowns
+lead|Gavun Soft Flash|10 g|10|30||
+lead|Gavun Soft Flash|14 g|14|40||
+lead|Gavun Soft Flash|18 g|18|50||
+lead|Gavun Soft Flash|27 g|27|55||
+lead|Gavun Soft Flash|35 g|35|65||
+lead|Gavun Soft Flash|45 g|45|70||
+lead|Gavun Soft Flash|55 g|55|80||
+lead|Gavun Soft Flash|70 g|70|90||
+lead|Gavun Soft Flash|100 g|100|100||
+lead|Gavun Soft Flash|70 g 2H|70|90||2 crowns
+lead|Gavun Soft Flash|100 g 2H|100|100||2 crowns
+lead|Gavun Soft Flash|150 g 2H|150|110||2 crowns
+lead|Gavun Lead|10 g|10|30||
+lead|Gavun Lead|14 g|14|40||
+lead|Gavun Lead|18 g|18|50||
+lead|Gavun Lead|27 g|27|55||
+lead|Gavun Lead|35 g|35|65||
+lead|Gavun Lead|45 g|45|70||
+lead|Gavun Lead|55 g|55|80||
+lead|Gavun Lead|70 g|70|90||
+lead|Gavun Lead|100 g|100|100||
+lead|Gavun Lead|70 g 2H|70|90||2 crowns
+lead|Gavun Lead|100 g 2H|100|100||2 crowns
+lead|Gavun Lead|150 g 2H|150|110||2 crowns
+lead|Gavun Lead|210 g 2H|210|120||2 crowns
+lead|Shrimp Lead|14 g 2H|14|40||shrimp · 2 crowns
+lead|Shrimp Lead|20 g 2H|20|45||shrimp · 2 crowns
+lead|Shrimp Lead|30 g 2H|30|50||shrimp · 2 crowns
+lead|Shrimp Lead|40 g 2H|40|60||shrimp · 2 crowns
+lead|Shrimp Lead|60 g 2H|60|70||shrimp · 2 crowns
+lead|Shrimp Lead|75 g 2H|75|75||shrimp · 2 crowns
+lead|Shrimp Lead|100 g 2H|100|80||shrimp · 2 crowns
+lead|Pauk Lead|10 g|10|40||
+lead|Pauk Lead|14 g|14|45||
+lead|Pauk Lead|18 g|18|50||
+lead|Pauk Lead|27 g|27|60||
+lead|Pauk Lead|35 g|35|70||
+lead|Pauk Lead|45 g|45|75||
+lead|Pauk Lead|55 g|55|80||
+lead|Pauk Lead|70 g|70|85||
+lead|Pauk Lead|100 g|100|100||
+lead|Pauk Lead|70 g 2H|70|85||2 crowns
+lead|Pauk Lead|100 g 2H|100|100||2 crowns
+lead|Pauk Lead|150 g 2H|150|110||2 crowns
+lead|Kanjac Lead|10 g|10|40||
+lead|Kanjac Lead|14 g|14|45||
+lead|Kanjac Lead|18 g|18|50||
+lead|Kanjac Lead|27 g|27|60||
+lead|Kanjac Lead|35 g|35|70||
+lead|Kanjac Lead|45 g|45|75||
+lead|Kanjac Lead|55 g|55|80||
+lead|Kanjac Lead|70 g|70|85||
+lead|Kanjac Lead|100 g|100|100||
+lead|Kanjac Lead|70 g 2H|70|80||2 crowns
+lead|Kanjac Lead|100 g 2H|100|100||2 crowns
+lead|Kanjac Lead|150 g 2H|150|110||2 crowns
+lead|Glavoc Glow|10 g|10|40||glow
+lead|Glavoc Glow|14 g|14|45||glow
+lead|Glavoc Glow|18 g|18|50||glow
+lead|Glavoc Glow|27 g|27|60||glow
+lead|Glavoc Glow|35 g|35|70||glow
+lead|Glavoc Glow|45 g|45|75||glow
+lead|Glavoc Glow|55 g|55|80||glow
+lead|Glavoc Glow|70 g|70|85||glow
+lead|Glavoc Glow|100 g|100|100||glow
+lead|Glavoc Glow|70 g 2H|70|85||glow · 2 crowns
+lead|Glavoc Glow|100 g 2H|100|100||glow · 2 crowns
+lead|Glavoc Glow|150 g 2H|150|110||glow · 2 crowns
+lead|Glavoc Lead|10 g|10|40||
+lead|Glavoc Lead|14 g|14|45||
+lead|Glavoc Lead|18 g|18|50||
+lead|Glavoc Lead|27 g|27|60||
+lead|Glavoc Lead|35 g|35|70||
+lead|Glavoc Lead|45 g|45|75||
+lead|Glavoc Lead|55 g|55|80||
+lead|Glavoc Lead|70 g|70|85||
+lead|Glavoc Lead|100 g|100|100||
+lead|Glavoc Lead|35 g 2H|35|70||2 crowns
+lead|Glavoc Lead|45 g 2H|45|75||2 crowns
+lead|Glavoc Lead|55 g 2H|55|80||2 crowns
+lead|Glavoc Lead|70 g 2H|70|85||2 crowns
+lead|Glavoc Lead|100 g 2H|100|100||2 crowns
+lead|Glavoc Lead|150 g 2H|150|110||2 crowns
+lead|Lignjic Soft Flash|10 g|10|40||
+lead|Lignjic Soft Flash|18 g|18|45||
+lead|Lignjic Soft Flash|27 g|27|50||
+lead|Lignjic Soft Flash|35 g|35|55||
+lead|Lignjic Soft Flash|50 g|50|70||
+lead|Lignjic Soft Flash|75 g|75|80||
+lead|Lignjic Soft Flash|100 g|100|100||
+lead|Lignjic Soft Flash|75 g 2H|75|80||2 crowns
+lead|Lignjic Soft Flash|100 g 2H|100|100||2 crowns
+lead|Lignjic Soft Flash|120 g 2H|120|105||2 crowns
+lead|Lignjic Soft Flash|150 g 2H|150|110||2 crowns
+lead|Lignjic|10 g|10|40||
+lead|Lignjic|18 g|18|45||
+lead|Lignjic|27 g|27|50||
+lead|Lignjic|35 g|35|55||
+lead|Lignjic|50 g|50|70||
+lead|Lignjic|75 g|75|80||
+lead|Lignjic|100 g|100|100||
+lead|Lignjic|75 g 2H|75|80||2 crowns
+lead|Lignjic|100 g 2H|100|100||2 crowns
+lead|Lignjic|120 g 2H|120|105||2 crowns
+lead|Lignjic|150 g 2H|150|110||2 crowns
+lead|Debela Spanjolka|20 g|20|55||
+lead|Debela Spanjolka|35 g|35|65||
+lead|Debela Spanjolka|55 g|55|70||
+lead|Debela Spanjolka|75 g|75|80||
+lead|Debela Spanjolka|100 g|100|90||
+lead|Debela Spanjolka|75 g 2H|75|80||2 crowns
+lead|Debela Spanjolka|100 g 2H|100|90||2 crowns
+lead|Poseidon|20 g|20|45||
+lead|Poseidon|35 g|35|55||
+lead|Poseidon|55 g|55|65||
+lead|Poseidon|75 g|75|70||
+lead|Poseidon|100 g|100|80||
+lead|Poseidon|120 g|120|90||
+lead|Poseidon Glow|20 g|20|45||glow
+lead|Poseidon Glow|35 g|35|55||glow
+lead|Poseidon Glow|55 g|55|65||glow
+lead|Poseidon Glow|75 g|75|70||glow
+lead|Poseidon Glow|100 g|100|80||glow
+lead|Poseidon Glow|120 g|120|90||glow
+lead|Spanjolac|14 g|14|45||
+lead|Spanjolac|20 g|20|55||
+lead|Spanjolac|35 g|35|65||
+lead|Spanjolac|55 g|55|70||
+lead|Spanjolac|75 g|75|80||
+lead|Spanjolac|100 g|100|90||
+lead|Spanjolac|75 g 2H|75|80||2 crowns
+lead|Spanjolac|100 g 2H|100|90||2 crowns
+lead|Spanjolac|120 g 2H|120|100||2 crowns
+lead|Silicone Gavun|10 g|10|30||
+lead|Silicone Gavun|14 g|14|40||
+lead|Silicone Gavun|18 g|18|50||
+lead|Silicone Gavun|27 g|27|55||
+lead|Silicone Gavun|35 g|35|65||
+lead|Silicone Gavun|45 g|45|70||
+lead|Silicone Gavun|55 g|55|80||
+lead|Silicone Gavun|70 g|70|90||
+lead|Silicone Gavun|100 g|100|100||
+lead|Silicone Gavun|55 g 2H|55|80||2 crowns
+lead|Silicone Gavun|70 g 2H|70|90||2 crowns
+lead|Silicone Gavun|100 g 2H|100|100||2 crowns
+lead|Silicone Gavun|150 g 2H|150|110||2 crowns
+soft|Panic Shad 120|16 g combo|16|120|sink 0,5–0,7 s/m|soft shad · jig head + body
+soft|Panic Shad 120|bodies|||120||3 spare soft bodies
+minnow|Deep Gira 120||30|120|sinking|
+minnow|Max Papalina 130||18.2|130|floating|
+minnow|Realistic Fish 100||13|100|floating|
+pencil|Pencil Popper 140||20|140|floating|
+minnow|Crazy Prey 105||11|105|floating|
+minnow|Crazy Prey 140||27|140|floating|
+minnow|Mini Barracuda 95||10|95|dives 1,5 m|floating · hologram
+minnow|Barracuda 175||26|175|dives 2 m|floating
+minnow|Barracuda 200||25|200|dives 0,5 m|floating
+minnow|Ball 110||35|110|sinking|long cast
+minnow|Ball 90||31|90|sinking|long cast
+other|Dog 90||13|90|floating|
+other|Dog 110||18|110|floating|
+minnow|Sardina 90||8|90|floating|
+minnow|Sardina 110||13|110|floating|
+popper|Popper 105||24|105|floating|
+minnow|Turbo Papalina 110||13|110|dives 2–3,5 m|
+minnow|Turbo Papalina 90||8.5|90|dives 1,5–2 m|
+crank|Turbo Papalina Mini||2|40|deep diver|
+minnow|Max Gavun 100||8|100|floating|
+minnow|Max Gavun 130||11.1|130|floating|
+minnow|Max Gira 130||13.4|130||
+trsq|Liganj 125||14.4|125||squid-shaped plug
+trsq|Liganj 160||28|160||squid-shaped plug
+crank|Turbo Gavun DD 60||3.6|60|deep diver|floating
+crank|Turbo Gavun DD 75||6.3|75|deep diver|floating
+crank|Crystal Gavun DD 90||9.4|90|deep diver|floating
+crank|Crystal Gavun DD 110||17.7|110|deep diver|floating
+minnow|Gavun 110||11|110|floating|
+minnow|Gavun 50 Hologram||3.1|50||hologram
+minnow|Gavun 60 Hologram||3.2|60||hologram
+minnow|Gavun 70 Hologram||4.4|70|floating|hologram
+minnow|Gavun 90 Hologram||10.1|90|floating|hologram
+minnow|Gavun 50F||2.4|50|floating|
+minnow|Gavun 50S||2.6|50|sinking|
+minnow|Gavun 70F||4.3|70|floating|
+minnow|Gavun 70S||4.6|70|sinking|
+minnow|Gavun 80F||5.1|80|floating|
+minnow|Gavun 80S||5.9|80|sinking|
+minnow|Gavun 90F||7.8|90|floating|
+minnow|Gavun 90S||8.5|90|sinking|
+minnow|Skusica 50F||2.4|50|floating|
+minnow|Skusica 50S||2.6|50|sinking|
+minnow|Skusica 70F||4.3|70|floating|
+minnow|Skusica 70S||4.6|70|sinking|
+minnow|Skusica 80F||5.1|80|floating|
+minnow|Skusica 80S||5.9|80|sinking|
+minnow|Skusica 90S|||90|sinking|
+minnow|Skusa 100 Hologram||10.8|100||hologram
+other|Gira 70||5.5|70||hologram
+other|Gira 100||15.2|100||hologram
+other|Gira 120||25.8|120||hologram
+minnow|Srdela 70 Hologram||4.2|70||hologram
+minnow|Srdela 90 Hologram||7.1|90||hologram
+jig|Predator Jig|20 g|20|62||metal jig
+jig|Predator Jig|30 g|30|71||metal jig
+jig|Predator Jig|40 g|40|78||metal jig
+jig|Natural Jig|21 g|21|60||metal jig
+jig|Natural Jig|30 g|30|67||metal jig
+jig|Natural Jig|50 g|50|80||metal jig
+jig|Realistic Jig|40 g|40|80||metal jig
+jig|Realistic Jig|60 g|60|90||metal jig
+jig|Little Tuna Jig|30 g|30|67||metal jig
+jig|Little Tuna Jig|40 g|40|70||metal jig
+jig|Little Tuna Jig|60 g|60|80||metal jig
+jig|Calamari Jig|40 g|40|70||metal jig
+jig|Calamari Jig|60 g|60|80||metal jig
+micro|Micro Jig|3 g|3|28||micro jig
+micro|Micro Jig|5 g|5|33||micro jig
+micro|Micro Jig|8 g|8|38||micro jig
+egi|Sepia Kabura|50 g|50|150|sinking|lead body · hologram
+other|Octopus Jig|XL||||octopus jig
+other|Octopus Jig|XXL||||octopus jig
+other|Crab|XL|||110||octopus crab lure
+other|Crab|XXL|||130||octopus crab lure
+other|Crab|Jumbo|||170||octopus crab lure
+egi|Octopus Kabura|80 g|80|140||octopus · lead body
