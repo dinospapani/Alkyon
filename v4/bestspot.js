@@ -226,8 +226,14 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
     h('p',{class:'sub',text:T('Από: καιρό και κύμα (Open-Meteo), χλωροφύλλη (Copernicus, δορυφόρος ','From: weather and waves (Open-Meteo), chlorophyll (Copernicus satellite ')+(data.chlDay||'')+T('), θερμοκρασία και ρεύματα, βυθό (EMODnet), τα ψάρια σου.','), temperature and currents, seabed (EMODnet), your catches.')}),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Ψάξε εδώ ξανά','Search here again'),onclick:function(){ sh.close(); run(true); }}),h('button',{class:'btn',type:'button',text:T('Κλείσιμο προτάσεων','Hide suggestions'),onclick:function(){ sh.close(); set(false); }})));
   var sh=B.sheet({title:T('Καλύτερα σημεία','Best spots'),body:body}); }
-function show(quiet){ if(!last) return; var res=score(last.data,last.sb,dayIx,last.c); lastRes=res; draw(res); paintPill(res);
-  refineWin(res).then(function(r2){ if(r2!==lastRes) return; draw(r2); paintPill(r2); if(!quiet) summary(r2,last.data); }).catch(function(){ if(!quiet) summary(res,last.data); }); }
+/* §0.4 (29/11/2026): τα «Καλύτερα σημεία» που μόλις υπολογίστηκαν κρατιούνται στη συσκευή (alkyon-bs-top), με την ίδια σειρά και τον ίδιο βαθμό τόπου,
+   χωρίς τα σημεία όπου απαγορεύεται το ψάρεμά σου (τα έχει βγάλει ήδη το pick). Τα διαβάζει το «Γιατί αυτός ο βαθμός» της Αρχικής όταν δεν έχεις
+   δικό σου σημείο για τον άνεμο της μέρας. Δεν αλλάζει κανέναν βαθμό ούτε τη σειρά. */
+function keep(res){ try{ if(!res||!res.top||!res.top.length) return;
+  ls.set('alkyon-bs-top',{at:Date.now(),date:res.top[0].d.date,prof:B.prof?B.prof():'boat',rg:res.rg||range(),c:last?last.c:null,
+    top:res.top.filter(function(a){ return !(a.rs&&a.rs.k==='ban'); }).slice(0,5).map(function(a){ return {la:+a.p.la.toFixed(4),lo:+a.p.lo.toFixed(4),s:a.score,cf:a.conf||'medium',rs:a.rs&&a.rs.k==='rst'?(a.rs.n||'1'):''}; })}); }catch(e){} }
+function show(quiet){ if(!last) return; var res=score(last.data,last.sb,dayIx,last.c); lastRes=res; draw(res); paintPill(res); keep(res);
+  refineWin(res).then(function(r2){ if(r2!==lastRes) return; draw(r2); paintPill(r2); keep(r2); if(!quiet) summary(r2,last.data); }).catch(function(){ if(!quiet) summary(res,last.data); }); }
 /* 1.2.6: μικρό κουμπί στον χάρτη όσο είναι ανοιχτό: πόσα σημεία, και πάτημα για τη λίστα */
 function paintPill(res){ if(!active){ if(pill) pill.hidden=true; return; }
   if(!pill){ pill=h('button',{type:'button',class:'bsPill',onclick:function(){ if(last&&lastRes) summary(lastRes,last.data); }}); document.body.append(pill); }
@@ -253,5 +259,5 @@ function set(v){ active=!!v; if(active) run(true); else { clear(); last=null; la
 function go(lat,lon){ var first=!/^#map/.test(location.hash||'');
   if(lat!=null&&B.mapGo) B.mapGo(lat,lon,11,null,{lab:T('Κέντρο αναζήτησης','Search centre'),sea:true}); else if(first) location.hash='#map';
   active=true; setTimeout(function(){ run(true); },first?1500:200); }
-B.bestSpots={on:isOn,set:set,run:run,go:go,_score:score,_lastData:function(){ return last&&last.data; },_summary:function(){ if(last&&lastRes) summary(lastRes,last.data); }};
+B.bestSpots={on:isOn,set:set,run:run,go:go,_score:score,_keep:keep,_lastData:function(){ return last&&last.data; },_summary:function(){ if(last&&lastRes) summary(lastRes,last.data); }};
 })();
