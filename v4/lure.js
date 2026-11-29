@@ -160,5 +160,5 @@ function fixSheet(t){ var box=((t.lure&&t.lure.box)||[]).map(tk).filter(Boolean)
       /* τα τσιμπήματα από εκείνη την ώρα παίρνουν το σωστό τεχνητό */
       bitesOf(cur).forEach(function(b){ var bm=bMs(b); if(bm==null||bm<ms) return; var a=activeAt(L,bm), x=a[+rod.value||1]; if(!x) return; if(L.rods===2&&b.lure&&b.lure.r&&b.lure.r!==(+rod.value||1)) return; var n=Object.assign({},b,{lure:{tk:x.tk,r:x.r}}); if(!b.miss) n.tk=[x.tk]; layer(n); B.store.save('bites',n); });
       usage('fixes'); sh.close(); B.toast(T('Διορθώθηκε.','Fixed.')); }}))}); }
-B.lure={PAL:PAL,FOIL:FOIL,colorKeys:colorKeys,label:label,stats:stats,active:active,activeAt:activeAt,lit:B.lureLit,LITN:LITN,grpOf:grpOf};
+B.lure={PAL:PAL,FOIL:FOIL,colorKeys:colorKeys,colors:lureColors,label:label,stats:stats,active:active,activeAt:activeAt,lit:B.lureLit,LITN:LITN,grpOf:grpOf};
 })();

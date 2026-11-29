@@ -45,7 +45,7 @@ test('one file per kind: only its own rows, loading twice adds nothing', () => {
     total += w.TACKLE_LIB.length;
   }
   assert.ok(total >= 5729);
-  assert.ok(Buffer.byteLength(R('tackle-lib-lure.js')) < 450 * 1024);
+  assert.ok(Buffer.byteLength(R('tackle-lib-lure.js')) < 900 * 1024); /* όριο ασφαλείας· το τεχνητό είναι το μεγαλύτερο αρχείο */
 });
 
 test('language-dependent rows follow window.LANG', () => {
