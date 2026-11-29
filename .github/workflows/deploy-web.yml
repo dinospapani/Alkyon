@@ -56,6 +56,14 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}   # για το apple-app-site-association (Universal Links του iOS)
         run: node tools/build-web.mjs dist/web
+      # 1.14.107: μικρότερα .js μόνο στο αντίγραφο ανεβάσματος (το repo μένει αναγνώσιμο) — μέτρηση A1: πρώτη εικόνα ~5,1 → ~4,6 s
+      - name: Minify .js (terser) στο dist/web
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          npm i --no-save --no-audit --no-fund terser@5.51.4
+          node tools/minify-web.mjs dist/web
+          # έλεγχος σύνταξης όλων των .js μετά το minify — αν κάτι χάλασε, δεν ανεβαίνει
+          find dist/web -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Ανέβασμα στο Cloudflare
         if: steps.chk.outputs.skip != '1'
         run: npx wrangler deploy
