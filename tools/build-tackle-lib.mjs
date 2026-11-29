@@ -69,7 +69,9 @@ if (errs.length) { console.error(errs.slice(0, 40).join('\n')); console.error(`$
 
 /* ένα αρχείο ανά είδος: η φόρμα (v4/tackle-view.js) φορτώνει μόνο το είδος που διάλεξε ο χρήστης.
    Οι λίγες γραμμές του base.js που αλλάζουν με τη γλώσσα γράφονται ως E?[en]:[el]. */
-const pairs = baseEl.map((r, i) => [r, baseEn[i]]).concat(rows.map((r) => [r, r]));
+/* 29/11: το «model» παραλείπεται όταν είναι απλώς «μάρκα + όνομα» (η φόρμα το ξαναφτιάχνει), για μικρότερα αρχεία */
+const slim = (r) => { if (!r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()) return r; const d = { ...r[3] }; delete d.model; return Object.keys(d).length ? [r[0], r[1], r[2], d] : [r[0], r[1], r[2]]; };
+const pairs = baseEl.map((r, i) => [slim(r), slim(baseEn[i])]).concat(rows.map((r) => [slim(r), slim(r)]));
 const outs = {}, check2 = process.argv.includes('--check');
 let bad = 0, total = 0;
 for (const k of KINDS) {

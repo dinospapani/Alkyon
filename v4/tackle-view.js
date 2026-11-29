@@ -246,7 +246,7 @@ function form(it){
     sug.hidden=!out.length||(out.length===1&&nS(out[0])===q); }
   function needLib(){ var k=ty.value; libK(k).then(function(){ if(ty.value===k&&document.activeElement===nm) showSug(); }); } needLib();
   nm.setAttribute('autocomplete','off'); nm.addEventListener('input',showSug); nm.addEventListener('focus',showSug); nm.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); }); ty.addEventListener('change',function(){ sug.hidden=true; needLib(); });
-  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(); libRows(ty.value).some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(!br.value) br.value=(d&&d.model)||r[1];
+  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(); libRows(ty.value).some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(!br.value) br.value=(d&&d.model)||(r[1]+' '+r[2]).trim(); /* 29/11: το model λείπει όταν είναι «μάρκα + όνομα» */
     if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; } };
       set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); }
       if(r[0]==='hook'&&d.sz) set(hs,d.sz.join(', ')); if(r[0]==='rod'){ set(rw,fr(wr(d.lw))); set(rp,fr(d.pe)); set(rt,d.tech); } if(r[0]==='reel'){ set(ha,d.hand); set(dr,d.drag!=null?D(d.drag):null); set(cp,pairStr((d.cap||[]).map(function(c){ return [c[0],Lm(c[1])]; }))); }

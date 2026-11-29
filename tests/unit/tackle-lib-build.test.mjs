@@ -61,3 +61,11 @@ test('form loads only the chosen kind; sw.js caches every kind file', () => {
   assert.ok(!/'\.\.\/tackle-lib\.js'/.test(sw));
   for (const k of KINDS) assert.ok(sw.includes(`'../tackle-lib-${k}.js'`), k);
 });
+
+test('model is omitted when it is just «brand + name» and the form rebuilds it (29/11)', () => {
+  const w = load('el', ['lure']);
+  const rows = w.TACKLE_LIB_K.lure;
+  assert.ok(rows.every((r) => !r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()));
+  assert.ok(rows.some((r) => r[1] === 'Tailwalk' || r[1] === 'Jackall'));
+  assert.match(R('v4/tackle-view.js'), /br\.value=\(d&&d\.model\)\|\|\(r\[1\]\+' '\+r\[2\]\)\.trim\(\)/);
+});
