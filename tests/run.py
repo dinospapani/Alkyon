@@ -2189,6 +2189,19 @@ with sync_playwright() as p:
       const t2=Date.now()-300; window.__lq.push(['change',t2,34.6,32.9]); AK.lockActions.drain(); await W(400); const sf=JSON.parse(localStorage.getItem('alkyon-safe')); const last=sf.lure.seg[sf.lure.seg.length-1]; o.change=[last.tk,last.t===t2,!!last.lock];
       o.lbl2=window.__lbl[window.__lbl.length-1]; return o; }""")
     check('Οθόνη κλειδώματος (native): ετικέτες «🐟 Ψάρι» / «Άλλαξα → ροζ» και «Στο νερό: πορτοκαλί»· «Ψάρι» γράφει ψάρι με την ώρα του πατήματος και το τεχνητό στο νερό· «Άλλαξα» από την ουρά βάζει το επόμενο από την ώρα του πατήματος (lock-actions)', r['called'] and r['lbl']['fish']=='🐟 Ψάρι' and 'ροζ' in r['lbl']['change'] and 'πορτοκαλί' in r['lbl']['text'] and r['bite'] and r['bite'][0]=={'tk':'A1','r':1} and r['change']==['A2',True,True] and 'πορτοκαλί' in r['lbl2']['change'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# watch-lure: «Άλλαξα» από το ρολόι, τι βλέπει το ρολόι, ψάρια ρολογιού με τεχνητό (θέλει έγκριση/deploy)')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__wl){sessionStorage.__wl=1;"+seedL+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+      AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const det=sh.querySelector('details.tlure'); if(det) det.open=true;
+      for(const nm of ['Ora','Rosa']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(nm)); ch&&ch.click(); await W(120); }
+      sh.querySelector('.tgo').click(); await W(1200); AK.closeSheet&&AK.closeSheet(); await W(1500);
+      o.lw=AK.lureWatchSync(); o.lwStored=JSON.parse(localStorage.getItem('alkyon-lure-watch')||'null');
+      const d=new Date(); const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const bid=AK.store.save('bites',{date:ds,time:hm,tz:-d.getTimezoneOffset(),species:'',src:'watch'}); await W(500); o.wb=AK.store.get('bites',bid).lure;
+      const calls=[]; const S0=AK.cloud.session, R0=AK.cloud.rest; AK.cloud.session=()=>({uid:'u1'}); AK.cloud.rest=(p,opt)=>{ calls.push([p,opt&&opt.method||'GET']); return Promise.resolve({json:()=>Promise.resolve(/kind=eq.wact&deleted/.test(p)?[{id:'wa1',data:{t:Date.now()-200,act:'next'}}]:[])}); };
+      o.n=await AK.lureWatchPoll(); AK.cloud.session=S0; AK.cloud.rest=R0; const sf=JSON.parse(localStorage.getItem('alkyon-safe')); o.now=AK.lure.active(sf)[1].tk; o.calls=calls.map(x=>x[1]);
+      o.lw2=JSON.parse(localStorage.getItem('alkyon-lure-watch')||'null'); return o; }""")
+    check('Ρολόι (θέλει έγκριση): το κινητό γράφει «στο νερό: πορτοκαλί / επόμενο: ροζ» για το ρολόι· ψάρι από το ρολόι παίρνει μόνο του το τεχνητό· «Άλλαξα» από το ρολόι βάζει το επόμενο και σβήνει την εγγραφή (watch-lure)', r['lwStored'] and 'πορτοκαλί' in r['lwStored']['n'] and 'ροζ' in r['lwStored']['x'] and r['wb']=={'tk':'A1','r':1,'w':1} and r['n']==1 and r['now']=='A2' and r['calls']==['GET','PATCH'] and 'ροζ' in r['lw2']['n'] and not pg._errs, [r,pg._errs]); c.close()
     print('# depth-list: Ζώνη βάθους με τα είδη του οδηγού Κύπρου, τα δικά σου και αναζήτηση')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-bites',JSON.stringify([1,2,3].map(i=>({id:'g'+i,date:'2026-10-0'+i,time:'07:00',species:'Γλαύκος',depth:30+i*5,lat:34.7,lon:32.4,_u:1}))));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)

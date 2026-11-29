@@ -572,6 +572,17 @@ object Engine {
     }
 
     /* ---------- καταγραφή ---------- */
+    /* watch-lure (29/11/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): τεχνητό στο νερό (lw από το κινητό) και «Άλλαξα» (kind 'lure' → το κινητό βάζει το επόμενο του κουτιού) */
+    val lureNow: String? get() = fc?.optJSONObject("lw")?.optString("n")?.takeIf { it.isNotEmpty() }
+    val lureNext: String? get() = fc?.optJSONObject("lw")?.optString("x")?.takeIf { it.isNotEmpty() }
+    fun logLure() {
+        Sender.add(JSONObject().put("ts", nowS()).put("tz", Geo.tzMin()).put("k", "lure").put("act", "next"))
+        vib(60)
+        if (!P.linked()) { sayK(L.t("NoCode"), "x", 1); return }
+        sayK(L.t("LureOk"), "refresh", 0)
+        Sender.flush()
+    }
+
     fun logCatch(kind: String) {
         var p = cur ?: realPos()
         val ts = nowS()
