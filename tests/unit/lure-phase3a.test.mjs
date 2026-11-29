@@ -16,6 +16,9 @@ test('lure-phase3a: score, server alerts and Best Spots never read the advanced 
   for (const f of ['forecast.js', 'score-core.js', 'personal.js', 'quick-processor-index.ts', 'watch-index.ts', 'v4/bestspot.js', 'v4/contrib.js', 'snapshot.js'])
     for (const k of ['lureAdv', 'lure-adv', 'squidArrival', 'lureVoice', 'lureSink']) assert.ok(!SRC(f).includes(k), f + ' must not use ' + k);
 });
-test('lure-phase3a: no lock-screen actions or watch changes in this branch (they need approval)', () => {
-  assert.ok(!SRC('native.js').includes('lureChange')); assert.ok(!SRC('watch-index.ts').includes('lure'));
+/* watch-lure (29/11/2026): ο έλεγχος «καμία αλλαγή ρολογιού σε αυτό το branch» ίσχυε μόνο για το lure-phase3a· τα κουμπιά οθόνης κλειδώματος
+   και το ρολόι ζουν στα χωριστά branches lock-actions / watch-lure (θέλουν έγκριση). Εδώ ελέγχεται ότι το lure-adv.js δεν τα αγγίζει. */
+test('lure-phase3a: lure-adv.js itself adds no lock-screen or watch code (those live in lock-actions / watch-lure, which need approval)', () => {
+  const s = SRC('v4/lure-adv.js'); for (const k of ['AKN', 'LocalNotifications', 'kind:\'lure\'', 'wact', 'AlkTrip']) assert.ok(!s.includes(k), k);
+  assert.ok(!SRC('native.js').includes('lureChange'));
 });

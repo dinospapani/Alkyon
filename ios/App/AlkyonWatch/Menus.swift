@@ -32,6 +32,7 @@ struct LogMenu: View {
             ItemV(label: L.t("Fish"), sub: L.t("SubFish"), ic: "fish", col: hx(0x3DDC97)) { pop($path); e.logCatch("fish") }
             if e.trip.active && e.troll == "b" { ItemV(label: L.t("Drop"), sub: L.t("SubDrop"), ic: "down", col: hx(0xFFB020)) { go($path, .depth(false)) } }
             ItemV(label: L.t("Lost"), sub: L.t("SubLost"), ic: "x", col: hx(0xE0583A)) { pop($path); e.logCatch("miss") }
+            if e.trip.active, e.lureNow != nil { ItemV(label: L.t("LureChg"), sub: e.lureNext.map { L.t("LureSubX", $0) } ?? L.t("LureNow", e.lureNow ?? ""), ic: "refresh", col: hx(0xFF8A2B)) { pop($path); e.logLure() } }   /* watch-lure */
             ItemV(label: L.t("Pest"), sub: L.t("SubPest"), ic: "pest", col: hx(0xFFD23A)) { pop($path); e.logCatch("pest") }
             ItemV(label: L.t("GearT"), sub: e.gearSub(), ic: "net", col: hx(0x2EC8C0)) { go($path, .gear) }
             if e.trip.active {
