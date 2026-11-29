@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alkyon · σχέδια εξοπλισμού (προεπισκόπηση)</title>
+<style>body{font:14px system-ui,sans-serif;margin:16px;background:#f3f6f8;color:#1d2a33}h2{margin:22px 0 8px;font-size:16px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.c{background:#fff;border-radius:12px;padding:8px;box-shadow:0 1px 2px #0002}
+.c svg{width:100%;height:auto;display:block;background:#eaf1f5;border-radius:8px}.c b{display:block;margin-top:5px;font-size:12.5px}.c small{color:#5b6b77;font-size:11.5px}
+.row{display:flex;gap:6px}.row svg{flex:1}</style></head><body>
+<h1 style="font-size:19px">Σχέδια εξοπλισμού Alkyon · για έγκριση</h1>
+<p>Δικά μας σχέδια, χωρίς φωτογραφίες και χωρίς αντιγραφή προϊόντων. Πάνω: ουδέτερα χρώματα (χωρίς χρώμα από τον χρήστη). Κάτω: δείγματα με χρώματα της παλέτας.</p>
+<div id="o"></div>
+<script src="../../v4/tackle-art.js"></script>
+<script>
+var A=AK.tkArt, o=document.getElementById('o');
+var LN={jig:'Ζόκα (jig)',slow:'Slow pitch jig',micro:'Casting / micro jig',minnow:'Minnow',popper:'Popper',pencil:'Stickbait / pencil',crank:'Crankbait',jerk:'Jerkbait',soft:'Σιλικόνη (shad)',head:'Jig head',spoon:'Κουτάλι',egi:'Καλαμαριέρα',tai:'Tai rubber',inch:'Inchiku',troll:'Πλάνο συρτής',trsq:'Σουπιά / καλαμάρι συρτής',spin:'Spinner',vib:'Vibration',sabiki:'Σαβίκι',other:'Άλλο τεχνητό'};
+var GN={rod:'Καλάμι',reel:'Μουλινέ',line:'Νήμα',leader:'Πετονιά (leader)',hook:'Αγκίστρι',set:'Σετ',other:'Άλλο',gun:'Ψαροντούφεκο',shaft:'Ακόντιο',band:'Λάστιχο',float:'Σημαδούρα',fins:'Βατραχοπέδιλα',mask:'Μάσκα',suit:'Στολή',weights:'Βάρη',knife:'Μαχαίρι',watch:'Ρολόι'};
+var AN={swivel:'Στριφτάρι',snap:'Παραμάνα',ring:'Κρίκος',sinker:'Μολύβι',beads:'Χάντρες',led:'Φωτάκι',rig:'Αρματωσιά'};
+var SAMP=[['pink','silver'],['orange','gold'],['chart','white'],['blue','holo'],['black','red'],['natural',null],['glow',null]];
+function sec(t,list){ var h='<h2>'+t+'</h2><div class="g">'; list.forEach(function(x){ h+='<div class="c">'+x[0]+'<b>'+x[1]+'</b>'+(x[2]?'<small>'+x[2]+'</small>':'')+'</div>'; }); o.insertAdjacentHTML('beforeend',h+'</div>'); }
+sec('Τεχνητά',A.LURE.map(function(k){ return [A('lure',k),LN[k]||k]; }));
+sec('Εξοπλισμός',A.GEAR.map(function(k){ return [A(k),GN[k]||k]; }).concat([[A('lure','other'),'Τεχνητό (γενικό)']]));
+sec('Αξεσουάρ',A.ACC.filter(function(k){return k!=='other';}).map(function(k){ return [A('acc',k),AN[k]||k]; }));
+sec('Με χρώματα χρήστη',A.LURE.map(function(k,i){ var s=SAMP[i%SAMP.length]; return [A('lure',k,s),LN[k]||k,s.filter(Boolean).join(' / ')]; }));
+sec('Ίδιο σχέδιο, άλλα χρώματα (καλαμαριέρα)',SAMP.map(function(s){ return [A('lure','egi',s),'Καλαμαριέρα',s.filter(Boolean).join(' / ')]; }));
+</script></body></html>
