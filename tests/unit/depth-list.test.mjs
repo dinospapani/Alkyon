@@ -20,3 +20,12 @@ test('depth-list: with SPDEPTH present the score (getForecast, all hours) is exa
   const run = async extra => { const U = loadNew({ now: NOW, storage: { 'alkyon-fprof': 'boat' }, extra }); const fc = await U.PF.getForecast(34.66, 33.04, fakeMeteo(321, { holes: true }), { days: 3 }); return plain(fc.days.map(d => [d.date, d.best, d.win, d.bite, d.hours.map(h => [h.hr, h.score, h.bite])])); };
   const a = await run({}), b = await run({ SPDEPTH: spdepth() }); assert.deepStrictEqual(b, a);
 });
+test('spdepth-fb (29/11/2026): FishBase range kept for reference only; Latin names fixed; the four decided species keep the guide depth', () => {
+  const D = spdepth();
+  for (const [k, o] of Object.entries(D)) { if (k.endsWith(' sp.')) continue; assert.ok(Array.isArray(o.fb) && o.fb[1] > o.fb[0] && o.fb[0] >= 0, k + ' fb'); if (o.fbu) assert.ok(o.fbu[1] <= o.fb[1], k + ' fbu inside fb'); }
+  assert.ok(D['sparisoma cretense'] && D['scyliorhinus canicula'] && !D['sparisome cretense'] && !D['schyliorhinus canicula'], 'Latin names fixed');
+  assert.equal(D['helicolenus dactylopterus'].n, 'Σκορπιός βαθέων');
+  const names = Object.values(D).map(o => o.n); assert.equal(new Set(names).size, names.length, 'Greek names unique');
+  const J = x => JSON.stringify(x); assert.equal(J(D['sarda sarda'].d), '[0,50]'); assert.equal(J(D['spicara maena'].u), '[5,150]'); assert.equal(J(D['siganus rivulatus'].d), '[1,60]'); assert.equal(J(D['solea solea'].d), '[0,200]');
+  assert.ok(!/\.fbu?\b/.test(SRC('v4/seafloor.js')), 'the map reads only the guide depth');
+});
