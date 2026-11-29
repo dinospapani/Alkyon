@@ -246,7 +246,7 @@ function form(it){
     var c=catches(e,setMem(e,m)), info=[]; if(c.f) info.push(T('Ψάρια με αυτό: ','Catches with it: ')+c.f+(c.kg?' · '+B.num(c.kg,1)+' kg':'')); if(e.lost) info.push(T('Χάθηκαν: ','Lost: ')+e.lost);
     if(e.since&&(e.type==='line'||e.type==='leader')) info.push(T('Από την αλλαγή: ','Since change: ')+days(e.since,td)+T(' ημέρες',' days')); if(e.svc&&e.type==='reel') info.push(T('Συντήρηση πριν ','Serviced ')+days(e.svc,td)+T(' ημέρες',' days ago'));
     if(qa.length||info.length) quick=h('div',{class:'card',style:{margin:'0'}},info.length?h('p',{class:'sub',style:{margin:'0 0 8px'},text:info.join(' · ')}):null,qa.length?h('div',{class:'acts'},qa):null); }
-  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),ty),L.nm,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,L.ak,L.wt,L.co,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
+  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),ty),L.nm,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(e.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(e.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',e.id); if(e.photo){ try{ S().Photos.del('tk-'+e.id); }catch(x){} } sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}):null);
   vis();

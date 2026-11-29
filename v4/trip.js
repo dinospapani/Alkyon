@@ -364,13 +364,14 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     tgs.forEach(function(o){ tgChips.append(h('button',{type:'button',class:'chip sm',text:o.name,'aria-pressed':'true',onclick:function(){ tgDel(o); }})); });
     var have={}; tgs.forEach(function(o){ have[tgKey(o)]=1; });
     sugg.forEach(function(o){ if(have[tgKey(o)]) return; tgChips.append(h('button',{type:'button',class:'chip sm',text:o.name,'aria-pressed':'false',onclick:function(){ tgAdd(o); }})); });
-    tgN.textContent=tgs.length?' · '+tgs.length+T(' επιλεγμένα',' selected'):''; tgChips.scrollLeft=0; }
+    tgN.textContent=tgs.length?' · '+tgs.length+T(' επιλεγμένα',' selected'):''; tgChips.scrollLeft=0; if(lsg) lsg.refresh(tgs); /* Φάση 2 τεχνητών: η πρόταση ακολουθεί τους στόχους */ }
   try{ var tops={}, seen={}; B.store.raw('bites').forEach(function(b){ if(b.deleted||b.miss||!b.species) return; var k=String(b.latin||b.species).toLowerCase(); (tops[k]=tops[k]||{n:0,name:b.species,latin:b.latin||''}).n++; });
     Object.keys(tops).sort(function(a,b){ return tops[b].n-tops[a].n; }).forEach(function(k){ var nm=String(tops[k].name).toLowerCase(); if(seen[nm]||seen[k]||sugg.length>=8) return; seen[nm]=seen[k]=1; sugg.push(tops[k]); });
     if(sugg.length<8){ var mi=new Date().getMonth(), REG=window.SPECIES_REG||{}, pp=B.lastPos?B.lastPos():null, cur=(B.prof&&B.prof()==='lake')?'f':(pp&&window.regionAt?window.regionAt(pp.lat,pp.lon):'m'), DB={};
       (window.SPECIES_DB||[]).forEach(function(r){ if(r[2]) DB[String(r[2]).toLowerCase()]=r; });
       (window.SPKB||[]).filter(function(x){ return x.l&&x.m&&(x.m[mi]||0)>=2&&DB[x.l.toLowerCase()]&&(REG[x.l.toLowerCase()]||'m').indexOf(cur)>=0; }).sort(function(a,b){ return (b.m[mi]||0)-(a.m[mi]||0); }).forEach(function(x){ var k=x.l.toLowerCase(), r=DB[k]; if(seen[k]||sugg.length>=8) return; var el=r[0]?String(r[0]).split('/')[0].trim():'', nm=EN_?(r[1]||el):(el||r[1]); if(!nm||seen[nm.toLowerCase()]) return; seen[k]=seen[nm.toLowerCase()]=1; sugg.push({name:nm,latin:r[2]}); }); }
   }catch(e){}
+  var lsg=lb&&B.lureSugBlock?B.lureSugBlock(lb):null; if(lsg){ lsg.refresh(tgs); if(lb.onChange) lb.onChange(function(){ lsg.draw(); }); }
   tgDraw();
   var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Τι ψάχνεις; (προαιρετικό, έως 4)','What are you after? (optional, up to 4)'),tgN),tgChips);
   var more=h('details',{class:'tmore'},h('summary',{text:T('Περισσότερες ρυθμίσεις','More settings')}),
@@ -381,7 +382,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); start({due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
   var body=h('div',{class:'bform tstart'},info,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
-    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null,more,go);
+    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn) body.insertBefore(h('p',{class:'pesthint',text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}),go); }catch(e){}
   var sh=B.sheet({title:T('Έξοδος για ψάρεμα','Fishing trip'),body:body});

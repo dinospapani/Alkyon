@@ -2027,6 +2027,64 @@ with sync_playwright() as p:
     c=ctx(b,prof='spear'); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); return {lure:!!(sh&&sh.querySelector('.tlure,.lstart')), lit:AK.lureLit({sunAlt:40,cloud:0,depth:10}).k, night:AK.lureLit({sunAlt:-30,moonAlt:50,moonIll:100,cloud:0,depth:5}).k}; }")
     check('Ψαροντούφεκο: χωρίς τεχνητά στη φόρμα εξόδου· φως στο βάθος: μέρα 10 m «φωτεινά», νύχτα με πανσέληνο 5 m «πολύ σκοτάδι» (lure-phase1)', not r['lure'] and r['lit']=='bright' and r['night'] in ('dark','vdark'), r); c.close()
+    print('# lure-phase2: προτάσεις τεχνητού (μόνο προσωπικά): πίνακας, blending, ειλικρίνεια, συνήθης πρακτική, κάρτες, ειδοποιήσεις')
+    seed2=r"""(()=>{ const tk=[{id:'L1',type:'lure',name:'Yo-Zuri A',kind:'egi',cloth:'orange',foil:'red',sizeEgi:'2.5',_u:1},{id:'L2',type:'lure',name:'Yamashita B',kind:'egi',cloth:'pink',foil:'silver',sizeEgi:'3.0',_u:1},{id:'L3',type:'lure',name:'Natural C',kind:'egi',cloth:'natural',foil:'gold',sizeEgi:'3.0',_u:1}];
+      const trips=[], bites=[]; const base=Date.UTC(2026,10,10,18,0); let n=0;
+      for(let d=0; d<3; d++){ const s=base+d*86400000, sid='trip-'+d; trips.push({id:'t'+d,sid:sid,date:new Date(s).toISOString().slice(0,10),startMs:s,endMs:s+3*3600000,lat:34.66,lon:33.05,prof:'boat',lure:{mode:'drift',box:['L1','L2'],rods:1,seg:[{r:1,tk:'L1',t:s},{r:1,tk:'L2',t:s+5400000}]},_u:1});
+        for(let k=0;k<2;k++){ const ms=s+(20+k*30)*60000, dt=new Date(ms); bites.push({id:'b'+(n++),trip:sid,date:dt.toISOString().slice(0,10),time:dt.toISOString().slice(11,16),tz:0,species:'Καλαμάρι',latin:'Loligo vulgaris',lat:34.66,lon:33.05,prof:'boat',lure:{tk:'L1',r:1},tk:['L1'],lit:{k:'__B__',v:-1,z:10},spd:0.6,lay:'bottom',_u:1}); } }
+      const s0=base; bites.push({id:'bs',trip:'trip-0',date:'2026-11-10',time:'18:40',tz:0,species:'Σουπιά',latin:'Sepia officinalis',lat:34.66,lon:33.05,prof:'boat',lure:{tk:'L1',r:1},tk:['L1'],lit:{k:'__B__',v:-1,z:10},_u:1});
+      bites.push({id:'bp',trip:'trip-1',date:'2026-11-11',time:'19:40',tz:0,species:'Καλαμάρι',latin:'Loligo vulgaris',lat:34.66,lon:33.05,prof:'boat',lure:{tk:'L2',r:1},tk:['L2'],lit:{k:'__B__',v:-1,z:10},_u:1});
+      bites.push({id:'bg',date:'2026-11-12',time:'06:00',species:'Καλαμάρι',latin:'Loligo vulgaris',gear:'g1',tech:'Δίχτυ',tk:['L2'],_u:1});
+      bites.push({id:'bsp',date:'2026-11-12',time:'06:00',species:'Καλαμάρι',latin:'Loligo vulgaris',prof:'spear',tk:['L2'],_u:1});
+      localStorage.setItem('alkyon-tackle',JSON.stringify(tk)); localStorage.setItem('alkyon-trips',JSON.stringify(trips)); localStorage.setItem('alkyon-bites',JSON.stringify(bites)); })();"""
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__l2){sessionStorage.__l2=1;"+seed2.replace('__B__','dark')+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const S=AK.lureSug, o={}; S.reset(); const LV={name:'Καλαμάρι',latin:'Loligo vulgaris'}, SO={name:'Σουπιά',latin:'Sepia officinalis'};
+      const q=S.query(LV,{mode:'drift',light:'dark',dayNight:true}); o.top=q.list.map(x=>[x.tk,Math.round(x.fish)]); o.bites=q.bites; o.conf=q.bites>=5;
+      const qh=S.query(LV,{mode:'drift'}); o.hours=qh.list.map(x=>[x.tk,Math.round(x.h*10)/10]);
+      const qs=S.query(SO,{mode:'drift',light:'dark',dayNight:true}); o.sepia=qs.list.map(x=>[x.tk,Math.round(x.fish),x.rate!=null&&x.rate>0]); o.sepiaBites=qs.bites;
+      const qt=S.query(LV,{mode:'troll',light:'dark'}); o.troll=qt.list.length;
+      const sg=S.suggest({targets:[LV,SO],ctx:{mode:'drift',light:'dark',clr:null,lt:{k:'dark',sun:-30}},allowTest:true,box:['L1','L2','L3']}); o.items=sg.items.map(x=>[x.tk,x.cover,x.little]); o.pr=sg.practice.map(x=>x.t+' | '+x.src); o.test=sg.test&&sg.test.tk;
+      const sg2=S.suggest({targets:[{name:'Χταπόδι',latin:'Octopus vulgaris'}],ctx:{mode:'drift',light:'bright',lt:{k:'bright',sun:40}},allowTest:false}); o.pr2=sg2.practice.map(x=>x.t); o.items2=sg2.items.length;
+      o.adv=S.sizeAdvice('egi',12,0.8); o.adv2=S.sizeAdvice('jig',60,0.2);
+      return o; }""")
+    check('Πίνακας τεχνητών: ανά είδος/τρόπο/φως, ψάρια ανά τεχνητό (6 στο πορτοκαλί, 1 στο ροζ), ώρες από τα τμήματα (4,5 και 4,5), εργαλεία και ψαροντούφεκο έξω, άλλος τρόπος = κανένα εύρημα (lure-phase2)', r['top'][:2]==[['L1',6],['L2',1]] and r['bites']==7 and r['conf'] and sorted(r['hours'])==[['L1',4.5],['L2',4.5]] and r['troll']==0, r)
+    check('Blending είδος ← ομάδα: η σουπιά (1 ψάρι) παίρνει ρυθμό από τα κεφαλόποδα· κάτω από 5 τσιμπήματα «λίγα δεδομένα» (lure-phase2)', r['sepiaBites']==1 and ['L1',1,True] in r['sepia'] and any(x[0]=='L2' and x[2] for x in r['sepia']), r)
+    check('Πρόταση με δύο στόχους: πρώτα το τεχνητό που καλύπτει και τα δύο· «Συνήθης πρακτική» με πηγή για τον στόχο με λίγα δεδομένα· «Δοκίμασε για να μάθουμε» με τεχνητό χωρίς ώρες σε αυτό το φως (lure-phase2)', r['items'][0][:2]==['L1',2] and r['items'][0][2]==False and any('Νύχτα' in x and 'FAO' in x for x in r['pr']) and r['test']=='L3', r)
+    check('Χωρίς δικά του δεδομένα: μόνο «Συνήθης πρακτική» (μέρα: κοντά στον βυθό, drift, βάρος)· μέγεθος από βάθος/ρεύμα με το γιατί (lure-phase2)', r['items2']==0 and any('κοντά στον βυθό' in x for x in r['pr2']) and r['adv']['t'].startswith('Καλαμαριέρα #3.5') and 'ρεύμα' in r['adv']['why'] and 'Jig ~' in r['adv2']['t'], r)
+    # UI: κάρτα στο Σήμερα, φύλλο, Τι μου δουλεύει, ιστορικό τεχνητού, φόρμα εξόδου με «Ξεκίνα με αυτό»
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const S=AK.lureSug;
+      /* τα τσιμπήματα στο φως της ώρας που κοιτά η κάρτα, ώστε η κάρτα να βρει δικά του δεδομένα όποια ώρα κι αν τρέχει το test */
+      const relit=k=>{ const bs=JSON.parse(localStorage.getItem('alkyon-bites')); bs.forEach(x=>{ if(x.lit) x.lit.k=k; }); AK.store.save&&0; localStorage.setItem('alkyon-bites',JSON.stringify(bs)); };
+      relit(S.todayCtx(null).light||'dark'); location.reload(); }"""); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AK.lureSug.reset(); location.hash='#map'; await W(1200); location.hash='#forecast'; await W(2500);
+      const card=document.querySelector('#main .lstoday'); o.card=card?card.textContent:''; card&&card.click(); await W(700); let sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.textContent.slice(0,400):'';
+      const wb=sh&&[...sh.querySelectorAll('button')].find(x=>/Τι μου δουλεύει/.test(x.textContent)); wb&&wb.click(); await W(700); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.works=sh?sh.textContent:'';
+      AK.closeSheet&&AK.closeSheet(); await W(300);
+      localStorage.setItem('alkyon-v4-logtab',JSON.stringify('stats')); location.hash='#log'; await W(1800); o.logBtn=!!document.querySelector('#main .lworksbtn');
+      location.hash='#tackle'; await W(1800); const row=[...document.querySelectorAll('#main button, #main .li')].find(x=>/Yo-Zuri/.test(x.textContent)); row&&row.click(); await W(900);
+      sh=[...document.querySelectorAll('.sheet.on')].pop(); const hi=sh&&sh.querySelector('.lhist'); o.hist=hi?hi.textContent:''; o.row=!!row; o.tsh=sh?sh.textContent.slice(0,120):(document.querySelector('#main')||{}).textContent.slice(0,300); AK.closeSheet&&AK.closeSheet(); await W(300);
+      { const k=AK.lureSug.ctxNow().light||'dark'; const bs=AK.store.raw('bites'); bs.forEach(x=>{ if(x.lit) AK.store.save('bites',Object.assign({},x,{lit:Object.assign({},x.lit,{k:k})})); }); AK.lureSug.reset(); }
+      location.hash='#map'; await W(2200); AK.tripStart(); await W(1000); sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const tc=[...sh.querySelectorAll('.tgchips .chip')].find(x=>x.textContent==='Καλαμάρι'); tc&&tc.click(); await W(400);
+      const sb=sh.querySelector('.lsugb'); o.sug=sb&&!sb.hidden?sb.textContent:''; const go=sb&&[...sb.querySelectorAll('.lgo')].find(x=>/Ξεκίνα/.test(x.textContent)); go&&go.click(); await W(300);
+      sh.querySelector('.tgo').click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.seg=sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk); o.targets=(sf.targets||[]).map(x=>x.latin);
+      AK.closeSheet&&AK.closeSheet(); return o; }""")
+    check('Σήμερα: μικρή κάρτα «Καλαμαριέρα σήμερα/απόψε» με εμπιστοσύνη και πλήθος· πάτημα → φύλλο λεπτομερειών → «Τι μου δουλεύει» με 1 τύπος, 2 μέγεθος, 3 χρώμα (lure-phase2)', ('Καλαμαριέρα σήμερα' in r['card'] or 'Καλαμαριέρα απόψε' in r['card']) and 'Μέτρια εμπιστοσύνη' in r['card'] and 'ψάρια' in r['card'] and 'Σε τέτοιες συνθήκες' in r['sheet'] and all(x in r['works'] for x in ['1 · Τύπος τεχνητού','2 · Μέγεθος','3 · Χρώμα','πορτοκαλί']), r)
+    check('Ημερολόγιο › «Τι μου δουλεύει» και ιστορικό τεχνητού στον Εξοπλισμό (6 ψάρια, ώρες, είδη) (lure-phase2)', r['logBtn'] and '7 ψάρια' in r['hist'] and 'ώρες στο νερό' in r['hist'] and 'Καλαμάρι' in r['hist'], r)
+    check('Έναρξη εξόδου: «Ξεκίνα με αυτό» βάζει το τεχνητό της πρότασης στο νερό (lure-phase2)', r.get('seg') and r['seg'][0]=='L1' and 'Loligo vulgaris' in r['targets'] and 'Ξεκίνα με αυτό' in r['sug'], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const sf=JSON.parse(localStorage.getItem('alkyon-safe')); sf.lure.box=['L1','L2','L3']; sf.start=Date.now()-40*60000; sf.lure.seg=[{r:1,tk:'L1',t:Date.now()-40*60000}]; localStorage.setItem('alkyon-safe',JSON.stringify(sf));
+      AK.lureNtCfg({nobite:25,light:false}); localStorage.removeItem('alkyon-lure-nt'); const a=AK.lureTick(); const b2=AK.lureTick(); o.a=a; o.b=b2;
+      AK.lureNtCfg({nobite:0,light:true}); const c0=AK.lureSug.ctxNow(); localStorage.setItem('alkyon-lure-nt',JSON.stringify({id:sf.id,band:c0.light==='bright'?'vdark':'bright',moon:null})); o.c=AK.lureTick(); o.band=c0.light;
+      AK.lureNtCfg({nobite:25,light:true}); AK.trip.back(); await W(1000); for(let i=0;i<4;i++){ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) break; const k=[...s.querySelectorAll('button')].find(x=>/Κράτα|Ναι|Παράλειψη|Αργότερα|Όχι τώρα|Κλείσιμο/.test(x.textContent)); if(k) k.click(); else AK.closeSheet(); await W(400); }
+      return o; }""")
+    check('Στην έξοδο: «40′ χωρίς τσίμπημα» → πρόταση σε αντίθεση από το κουτί (φυσικό μετά το πορτοκαλί), μία φορά ανά διάστημα (lure-phase2)', r['a'] and r['a']['kind']=='nobite' and r['a']['next']=='L3' and 'χωρίς τσίμπημα' in r['a']['msg'] and r['b'] is None, r)
+    check('Στην έξοδο: αλλαγή φωτός → ειδοποίηση με ό,τι δούλεψε ή «Συνήθης πρακτική»· χωρίς σφάλματα JS (lure-phase2)', (r['band'] is None) or (r['c'] and r['c']['kind']=='light'), [r,pg._errs]); check('lure-phase2: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__l2e){sessionStorage.__l2e=1;"+seed2.replace('__B__','dark')+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const GR=/[\\u0370-\\u03ff\\u1f00-\\u1fff]/; const o={}; const card=document.querySelector('#main .lstoday'); o.card=card?card.textContent:''; card&&card.click(); await W(700);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.textContent:''; AK.closeSheet&&AK.closeSheet(); await W(200); AK.lureWorks(); await W(500); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.works=sh?sh.textContent:'';
+      AK.closeSheet&&AK.closeSheet(); const sg=AK.lureSug.suggest({targets:[{name:'Octopus',latin:'Octopus vulgaris'}],ctx:{mode:'drift',light:'dark',lt:{k:'dark',sun:-30}}}); o.pr=sg.practice.map(x=>x.t+x.src).join(' ');
+      o.gr=[o.card,o.sheet,o.works,o.pr].filter(x=>GR.test(x.replace(/Καλαμάρι|Σουπιά/g,''))); return o; }""")
+    check('Αγγλικά: κάρτα, φύλλο, «What works for me» και «Common practice» χωρίς ελληνικά (εκτός από ονόματα ειδών του χρήστη) (lure-phase2)', ('Squid jig today' in r['card'] or 'Squid jig tonight' in r['card']) and 'What works for me' in r['works'] and not r['gr'] and not pg._errs, [r,pg._errs]); c.close()
     print('# depth-list: Ζώνη βάθους με τα είδη του οδηγού Κύπρου, τα δικά σου και αναζήτηση')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-bites',JSON.stringify([1,2,3].map(i=>({id:'g'+i,date:'2026-10-0'+i,time:'07:00',species:'Γλαύκος',depth:30+i*5,lat:34.7,lon:32.4,_u:1}))));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
