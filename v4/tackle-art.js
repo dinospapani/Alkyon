@@ -33,7 +33,7 @@ function body2(d,y,c,id,extra){ return '<clipPath id="'+id+'b"><path d="'+d+'"/>
 function eye(x,y,r){ r=r||2; return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff" stroke="'+INK+'" stroke-width=".8"/><circle cx="'+(x+r*0.15)+'" cy="'+y+'" r="'+(r*0.5)+'" fill="'+INK+'"/>'; }
 function gloss(d){ return '<path d="'+d+'" fill="#fff" opacity=".35"/>'; }
 /* τριπλό αγκίστρι που κρέμεται από (x,y)· rot σε μοίρες */
-function treble(x,y,rot){ return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+')" fill="none" stroke="'+INK+'" stroke-width="1.1" stroke-linecap="round">'+
+function treble(x,y,rot){ return '<g transform="translate('+x+' '+y+') rotate('+(rot||0)+') scale(1.1)" fill="none" stroke="'+INK+'" stroke-width="1.1" stroke-linecap="round">'+
   '<circle cx="0" cy="1" r="1"/><path d="M0 2v4.2M0 6.2c0 2.6-3.2 2.6-3.2 0l.7.6M0 6.2c0 2.6 3.2 2.6 3.2 0l-.7.6M0 6.2c0 1.6.9 2.4.9 2.4"/></g>'; }
 /* μονό αγκίστρι assist από (x,y) */
 function assist(x,y,flip){ var s=flip?-1:1; return '<g fill="none" stroke="'+INK+'" stroke-width="1.2" stroke-linecap="round"><path d="M'+x+' '+y+'c'+(2*s)+' 0 '+(2.6*s)+' 2 '+(2.6*s)+' 4.5v2.5c0 2.8-'+(3.6*s)+' 2.8-'+(3.6*s)+' .2l'+(0.9*s)+' .3"/></g>'; }
@@ -70,7 +70,7 @@ var LURE={
     '<ellipse cx="21" cy="24.6" rx="4.6" ry="4.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/><path d="M19.4 28.2C20.6 26 21.6 23.2 22.4 21" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/>'; },
   spoon:function(c,id){ var d='M10 20C10 13 22 10 38 12C50 13.5 56 17 56 20C56 23 50 26.5 38 28C22 30 10 27 10 20Z';
     return '<path d="'+d+'" fill="'+c[0]+'"/><path d="M14 20C14 16.6 24 15.2 38 16.2C48 17 52 18.6 52 20C52 21.4 48 23 38 23.8C24 24.8 14 23.4 14 20Z" fill="'+c[1]+'" fill-opacity=".9"/>'+gloss('M18 16.4C26 14.4 38 14.2 46 15.6C38 15.8 28 16.4 18 17.8Z')+'<path d="'+d+'" fill="none" stroke="'+INK+'" stroke-width="1.4"/>'+
-    '<circle cx="58.4" cy="20" r="2" fill="none" stroke="'+INK+'" stroke-width="1.1"/><circle cx="8" cy="20" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1.1"/>'+treble(6.6,20,90); },
+    '<circle cx="58.4" cy="20" r="2" fill="none" stroke="'+INK+'" stroke-width="1.1"/><circle cx="8" cy="21.4" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1.1"/>'+treble(8,22.4,0); },
   egi:function(c,id){ var d='M14 20C14 14 24 12 40 13C48 13.5 54 15.5 56 18L57 20C54 23 48 25 40 25.5C26 26 14 25 14 20Z';
     return '<g fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1" stroke-linejoin="round"><path d="M28 13.4L24 6.6L33 12.8Z"/><path d="M37 13L34 7.6L42 13.2Z"/></g>'+
       '<path d="'+d+'" fill="'+c[0]+'"/><path d="M16 19C24 18 40 18 54.5 18.6L55.4 20.6C40 21.4 24 21.2 16 21.2Z" fill="'+c[1]+'"/>'+'<g fill="none" stroke="'+INK+'" stroke-opacity=".3" stroke-width=".7"><path d="M20 15.4L22 24.4M26 14.4L28 25M32 13.8L34 25.2M38 13.6L40 25.2M44 14L46 24.6"/></g>'+
@@ -84,19 +84,19 @@ var LURE={
       '<path d="M18 20C18 17.4 20 16 22.6 16C24.6 16 25.4 18 25.4 20C25.4 22 24.6 24 22.6 24C20 24 18 22.6 18 20Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1"/>'+body2(d,20,c,id,gloss('M36 17.6C42 16 50 15.8 56 17C50 17.4 42 18 36 19Z'))+eye(56,19,1.5)+assist(21,24,1)+assist(23,24); },
   troll:function(c,id){ var d='M6 20C10 11.5 30 10.5 46 12.6C52 13.6 55 16.4 55 20C55 23.6 52 26.4 46 27.4C30 29.5 10 28.5 6 20Z';
     return '<path d="M7 20L1.5 14.6L3 20L1.5 25.4Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/>'+lip('M53.4 22.8L63 32.4L58.6 36.4L49.4 26.6Z')+body2(d,20,c,id,gloss('M14 15.4C26 12.6 38 12.4 46 14C38 14.6 26 15.2 14 17.4Z'))+eye(48.4,17.6,2.3)+treble(22,28.2)+treble(38,28); },
-  trsq:function(c,id){ /* σουπιά / καλαμάρι συρτής: φαρδύς μανδύας με φτερό γύρω γύρω, δύο μάτια, πλοκάμια προς τα πίσω και αγκίστρι ανάμεσά τους */
+  trsq:function(c,id){ /* σουπιά / καλαμάρι συρτής: μυτερός μανδύας μπροστά με δύο τριγωνικά πτερύγια, κεφάλι με μεγάλα μάτια, πλοκάμια πίσω και αγκίστρι ανάμεσά τους */
     var t='';
-    [[-5,1.9],[-2.6,2.1],[0,2.2],[2.6,2.1],[5,1.9]].forEach(function(q,i){ var y=20+q[0]; t+='<path d="M27 '+(20+q[0]*0.4)+'C19 '+y+' 13 '+(y+(i%2?1.4:-1.4))+' 3 '+(y*1.05-1)+'" fill="none" stroke="'+c[0]+'" stroke-width="'+q[1]+'" stroke-linecap="round"/>'; });
-    var m='M26 20C26 13.6 36 11 48 11.6C56 12 61 15.6 61 20C61 24.4 56 28 48 28.4C36 29 26 26.4 26 20Z', f='M28 15C34 9.4 46 8.2 56 10.4C60 11.4 62.6 14.4 63 17.6V22.4C62.6 25.6 60 28.6 56 29.6C46 31.8 34 30.6 28 25Z';
-    return t+'<path d="M12 21.2c-2.8 0-4.2 1.8-4.2 4.2c0 3.4 4.4 3.6 4.8.4l-1.4.8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/><path d="M26 20.4H12" stroke="'+INK+'" stroke-width=".8" stroke-dasharray="1.6 1.2"/>'+
-      '<path d="'+f+'" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"/><path d="'+m+'" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+
-      '<g fill="'+INK+'" fill-opacity=".22"><circle cx="40" cy="16" r="1.3"/><circle cx="47" cy="22.6" r="1.5"/><circle cx="53" cy="16.4" r="1.1"/><circle cx="36" cy="23.4" r="1"/></g>'+gloss('M34 14.4C40 12.6 48 12.4 54 13.8C48 14.4 40 15 34 16.6Z')+eye(30,16.6,1.9)+eye(30,23.4,1.9); },
-  octo:function(c,id){ /* χταποδιέρα: σώμα πάνω σε μολυβένια βάση, στεφάνι από αγκίστρια από κάτω */
-    var d='M10 16C10 11 18 9 32 9.6C44 10.2 52 12.6 54 16.4C52 20 44 21.6 32 21.8C18 22 10 20.6 10 16Z';
-    var s='<path d="M8 26H54" stroke="'+INK+'" stroke-width="1"/>';
-    [12,19,26,33,40,47,52].forEach(function(x){ s+='<path d="M'+x+' 26.6v4c0 3 3.4 3 3.4 .4" fill="none" stroke="'+INK+'" stroke-width="1.15" stroke-linecap="round"/>'; });
-    return s+'<path d="M12 21.4L52 20.6L50 26H14Z" fill="#7d858c" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="round"/>'+body2(d,15.5,c,id,gloss('M16 12.8C26 11 40 11 48 12.8C40 13.2 26 13.6 16 14.6Z'))+eye(47.5,15,1.8)+
-      '<circle cx="57.4" cy="16.6" r="1.3" fill="none" stroke="'+INK+'" stroke-width="1"/><path d="M54 16.5H56" stroke="'+INK+'" stroke-width="1"/>'; },
+    [[-5.4,1.9],[-3,2.1],[-1,2.2],[1,2.2],[3,2.1],[5.4,1.9]].forEach(function(q,i){ var y=20+q[0]; t+='<path d="M22 '+(20+q[0]*0.35)+'C15 '+y+' 10 '+(y+(i%2?1.5:-1.5))+' 2 '+(y*1.06-1.2)+'" fill="none" stroke="'+c[0]+'" stroke-width="'+q[1]+'" stroke-linecap="round"/>'; });
+    var m='M27 14.6C36 12.6 47 12.8 54 15.6L63 20L54 24.4C47 27.2 36 27.4 27 25.4Z';
+    return t+'<path d="M11 21.2c-2.8 0-4.2 1.8-4.2 4.2c0 3.4 4.4 3.6 4.8.4l-1.4.8" fill="none" stroke="'+INK+'" stroke-width="1.5" stroke-linecap="round"/><path d="M22 20.4H11" stroke="'+INK+'" stroke-width=".8" stroke-dasharray="1.6 1.2"/>'+
+      '<g fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1" stroke-linejoin="round"><path d="M47 14.4L58 7.6L60 18.4Z"/><path d="M47 25.6L58 32.4L60 21.6Z"/></g>'+
+      body2(m,20,c,id,'<g fill="'+INK+'" fill-opacity=".2"><circle cx="38" cy="16.4" r="1.1"/><circle cx="44" cy="17" r="1.3"/><circle cx="50" cy="17.6" r="1"/><circle cx="41" cy="22.6" r=".9"/></g>'+gloss('M31 15.6C38 14 46 14 52 15.8C46 16.2 38 16.6 31 17.6Z'))+
+      '<path d="M20.4 20C20.4 15.6 23.4 14 27.4 14.6V25.4C23.4 26 20.4 24.4 20.4 20Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/>'+eye(24.4,17.4,2)+eye(24.4,22.6,2); },
+  octo:function(c,id){ /* χταποδιέρα: πλαστικό σώμα πάνω σε μολυβένια βάση και στεφάνι από αγκίστρια πίσω-κάτω, με τις μύτες προς τα πάνω */
+    var d='M18 15C18 10.4 28 8.6 40 9.2C50 9.8 57 12.4 58.4 16C57 19.6 50 21.2 40 21.4C28 21.6 18 20 18 15Z', cr='';
+    [0,22,44,66,88,110,132].forEach(function(a){ cr+='<g transform="translate(17 26) rotate('+a+')"><path d="M0 1.2V9.4C0 12.6 3.8 12.6 3.8 9.6l-1 .6" fill="none" stroke="'+INK+'" stroke-width="1.15" stroke-linecap="round"/></g>'; });
+    return cr+'<circle cx="17" cy="26" r="2.4" fill="#7d858c" stroke="'+INK+'" stroke-width="1.1"/><path d="M15 21.4L56 20.6C56 24.6 52 27 46 27H20C17 27 15 25 15 21.4Z" fill="#7d858c" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="round"/>'+
+      body2(d,15,c,id,gloss('M24 12C32 10.6 44 10.6 52 12.2C44 12.6 32 13 24 14Z'))+eye(52,14.8,1.9)+'<circle cx="61.6" cy="16" r="1.3" fill="none" stroke="'+INK+'" stroke-width="1"/><path d="M58.4 16H60.3" stroke="'+INK+'" stroke-width="1"/>'; },
   skirt:function(c,id){ /* καλαμαράκι σιλικόνης συρτής: κεφαλή σφαίρα/κουκούλα δεξιά, φούστα με πλοκάμια αριστερά */
     var st='';
     [[-6,1.8],[-3.4,2],[-1,2.1],[1.2,2.1],[3.6,2],[6,1.8]].forEach(function(t,i){ var y=20+t[0]; st+='<path d="M40 '+(20+t[0]*0.45)+'C30 '+y+' 22 '+(y+(i%2?1.6:-1.6))+' 6 '+(y*1.06-1.2)+'" fill="none" stroke="'+(i%2?c[1]:c[0])+'" stroke-width="'+t[1]+'" stroke-linecap="round"/>'; });
@@ -143,10 +143,14 @@ var GEAR={
     '<rect x="2" y="18.4" width="13" height="6" rx="2.6" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.2"/><rect x="14.6" y="18.8" width="7.4" height="5" rx="1.2" fill="#3b4954" stroke="'+INK+'" stroke-width="1.1"/>'+
     [[28,20.6,2.2],[38,19.8,1.8],[47,19.1,1.5],[55,18.5,1.2]].map(function(g){ return '<path d="M'+g[0]+' '+(g[1]+.4)+'v2.4" stroke="'+INK+'" stroke-width="1"/><circle cx="'+g[0]+'" cy="'+(g[1]+2.8+g[2])+'" r="'+g[2]+'" fill="none" stroke="'+INK+'" stroke-width="1"/>'; }).join('')+
     '<circle cx="62.4" cy="17.6" r="1.1" fill="none" stroke="'+INK+'" stroke-width="1"/>'; },
-  reel:function(c){ return '<path d="M26 5H44M35 5V12" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><path d="M26 12H44C47 12 48 14 48 17V25C48 29 45 31 41 31H29C25 31 22 29 22 25V17C22 14 23 12 26 12Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+
-    gloss('M25 15C30 14 38 14 44 14.6C38 15.2 31 15.6 25 17Z')+'<rect x="8" y="13" width="14" height="16" rx="2" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/><rect x="11" y="15" width="8" height="12" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/>'+
-    '<g stroke="'+INK+'" stroke-opacity=".35" stroke-width=".7"><path d="M11 18H19M11 21H19M11 24H19"/></g><path d="M4 21H8" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>'+
-    '<path d="M48 21L56 14" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/><circle cx="57.4" cy="12.6" r="3.2" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.2"/><circle cx="35" cy="21" r="3.4" fill="none" stroke="'+INK+'" stroke-width="1.2"/>'; },
+  reel:function(c){ /* μουλινέ spinning από το πλάι: πέλμα πάνω (εκεί κουμπώνει στο καλάμι), σώμα, ρότορας, καρούλι με πετονιά, μανιβέλα με πόμολο */
+    return '<rect x="22" y="2.6" width="22" height="3.6" rx="1.8" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.2"/><path d="M31 6.2L30 14.6H36L35 6.2Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.2" stroke-linejoin="round"/>'+
+      '<path d="M50 23L55.4 31.6" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="56.6" cy="33.4" rx="3.2" ry="4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.2"/>'+
+      '<path d="M29 14C40 12.6 48 15 50.4 21C52 27 47 31.6 39 31.6C33 31.6 28.6 29 27.6 24Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4" stroke-linejoin="round"/>'+gloss('M31 16C38 15 44 16.4 47 19.4C42 18 36 17.6 31.4 18.4Z')+'<circle cx="41.4" cy="23" r="3" fill="none" stroke="'+INK+'" stroke-width="1.2"/><circle cx="41.4" cy="23" r="1" fill="'+INK+'"/>'+
+      '<path d="M18 14.6L28.4 16.6V28.4L18 30.4Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3" stroke-linejoin="round"/>'+
+      '<rect x="7" y="16" width="11.4" height="13" rx="1.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.2"/><g stroke="#000" stroke-opacity=".2" stroke-width=".8"><path d="M7.4 19.4H18M7.4 22.4H18M7.4 25.4H18"/></g>'+
+      '<ellipse cx="6.6" cy="22.5" rx="2" ry="7.6" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.2"/>'+
+      '<path d="M8 14.4C10 9.6 18 8.6 24 13.6" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/><path d="M8 14.4C10 9.6 18 8.6 24 13.6" fill="none" stroke="#c0c6cc" stroke-width="1.1" stroke-linecap="round"/>'; },
   line:function(c){ return '<path d="M46 20C52 20 54 12 58 12S62 16 62 18" fill="none" stroke="'+c[0]+'" stroke-width="1.4" stroke-linecap="round"/>'+
     '<rect x="17" y="9" width="30" height="22" fill="'+c[0]+'"/><g stroke="#000" stroke-opacity=".18" stroke-width=".8"><path d="M17 13L47 11M17 17L47 15M17 21L47 19M17 25L47 23M17 29L47 27"/></g><rect x="17" y="9" width="30" height="22" fill="none" stroke="'+INK+'" stroke-width="1.2"/>'+
     '<ellipse cx="16" cy="20" rx="3.4" ry="14" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/><ellipse cx="48" cy="20" rx="3.4" ry="14" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/><ellipse cx="16" cy="20" rx="1.3" ry="4" fill="'+INK+'" fill-opacity=".5"/>'; },
@@ -155,10 +159,9 @@ var GEAR={
     '<ellipse cx="21" cy="20" rx="3" ry="12" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/><ellipse cx="45" cy="20" rx="3" ry="12" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/><ellipse cx="21" cy="20" rx="1.1" ry="3.4" fill="'+INK+'" fill-opacity=".5"/>'; },
   hook:function(c){ var p='M36 8V25C36 33 24 33 23.4 25.6L23 20.6'; return '<circle cx="36" cy="5.4" r="2.6" fill="none" stroke="'+INK+'" stroke-width="3.6"/><circle cx="36" cy="5.4" r="2.6" fill="none" stroke="'+c[0]+'" stroke-width="2"/>'+
     '<path d="'+p+'" fill="none" stroke="'+INK+'" stroke-width="3.6" stroke-linecap="round"/><path d="'+p+'" fill="none" stroke="'+c[0]+'" stroke-width="2" stroke-linecap="round"/><path d="M23 20.6L26.4 24.4" stroke="'+INK+'" stroke-width="1.6" stroke-linecap="round"/>'; },
-  set:function(c){ return '<path d="M20 15L62 11.6" stroke="'+c[0]+'" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="12.4" width="13" height="6" rx="2.6" fill="#c9a477" stroke="'+INK+'" stroke-width="1.2"/><rect x="14.6" y="12.8" width="7.4" height="5" rx="1.2" fill="#3b4954" stroke="'+INK+'" stroke-width="1.1"/>'+
-    [[32,14,1.8],[44,13,1.5],[54,12.3,1.2]].map(function(g){ return '<path d="M'+g[0]+' '+(g[1]+.4)+'v2.2" stroke="'+INK+'" stroke-width="1"/><circle cx="'+g[0]+'" cy="'+(g[1]+2.6+g[2])+'" r="'+g[2]+'" fill="none" stroke="'+INK+'" stroke-width="1"/>'; }).join('')+
-    '<path d="M18 18V21" stroke="'+INK+'" stroke-width="1.8"/><path d="M12 21H24C26 21 26.6 22.6 26.6 24.6V30C26.6 32.6 24.6 34 22 34H14C11.4 34 9.4 32.6 9.4 30V24.6C9.4 22.6 10 21 12 21Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/>'+
-    '<rect x="3" y="22.6" width="6.4" height="9.4" rx="1.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1"/><path d="M26.6 27.4L32 23" stroke="'+INK+'" stroke-width="1.8" stroke-linecap="round"/><circle cx="33" cy="22" r="2.2" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1"/>'; },
+  set:function(c){ return '<path d="M20 12.6L62 9.2" stroke="'+c[0]+'" stroke-width="2.4" stroke-linecap="round"/><rect x="2" y="10" width="13" height="6" rx="2.6" fill="#c9a477" stroke="'+INK+'" stroke-width="1.2"/><rect x="14.6" y="10.4" width="7.4" height="5" rx="1.2" fill="#3b4954" stroke="'+INK+'" stroke-width="1.1"/>'+
+    [[34,11.4,1.8],[45,10.6,1.5],[55,9.8,1.2]].map(function(g){ return '<path d="M'+g[0]+' '+(g[1]+.4)+'v2.2" stroke="'+INK+'" stroke-width="1"/><circle cx="'+g[0]+'" cy="'+(g[1]+2.6+g[2])+'" r="'+g[2]+'" fill="none" stroke="'+INK+'" stroke-width="1"/>'; }).join('')+
+    '<g transform="translate(4.6 14.4) scale(.66)">'+GEAR.reel([DEF.reel[0],c[1]])+'</g>'; },
   other:function(c){ return '<path d="M26 9V6.4C26 5 27 4 28.4 4H35.6C37 4 38 5 38 6.4V9" fill="none" stroke="'+INK+'" stroke-width="1.8"/><rect x="8" y="9" width="48" height="26" rx="3" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+
     '<path d="M8 17H56" stroke="'+INK+'" stroke-width="1.2"/><rect x="28" y="14.6" width="8" height="5" rx="1" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/>'+gloss('M11 11H53V13H11Z'); },
   gun:function(c){ return '<path d="M4 13H62" stroke="'+INK+'" stroke-width="1.3"/><path d="M60.6 11.4L63.4 13L60.6 14.6Z" fill="'+INK+'"/><rect x="10" y="15" width="46" height="5.4" rx="2.6" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/>'+
@@ -169,8 +172,10 @@ var GEAR={
     '<path d="M48 16.6C52 17 54 18.4 56 20C54 21.6 52 23 48 23.4" fill="none" stroke="'+c[1]+'" stroke-width="2" stroke-linecap="round"/><rect x="5" y="9.6" width="6" height="5" rx="1.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/><rect x="5" y="25.4" width="6" height="5" rx="1.4" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/>'; },
   float:function(c){ return '<path d="M4 30C10 28 14 32 20 30S30 28 36 30S46 32 52 30S60 28 62 30" fill="none" stroke="#5b9bd5" stroke-width="1.4"/><path d="M33 8V18" stroke="'+INK+'" stroke-width="1.2"/><path d="M33 8L42 10.6L33 13.2Z" fill="#d6332b" stroke="'+INK+'" stroke-width=".9"/>'+
     '<path d="M16 24C16 20 22 18 33 18C44 18 50 20 50 24C50 28 44 30 33 30C22 30 16 28 16 24Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/><path d="M16.8 25.4C24 27.4 42 27.4 49.2 25.4" fill="none" stroke="'+c[1]+'" stroke-width="2.2"/>'+gloss('M20 21.6C26 20 40 20 46 21.6C40 22 26 22.4 20 23Z'); },
-  fins:function(c){ return '<path d="M6 20C6 15 10 13 16 13H22C24 13 26 14 27 15.6L60 17.4C62 17.6 62 22.4 60 22.6L27 24.4C26 26 24 27 22 27H16C10 27 6 25 6 20Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3"/>'+
-    '<path d="M6 20C6 15 10 13 16 13H22C24 13 26 14 27 15.6V24.4C26 26 24 27 22 27H16C10 27 6 25 6 20Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/><g stroke="'+INK+'" stroke-opacity=".3" stroke-width=".8"><path d="M30 18.4L58 19.4M30 21.6L58 20.6"/></g>'; },
+  fins:function(c){ /* βατραχοπέδιλα: δύο πτερύγια το ένα πίσω από το άλλο, τσέπη ποδιού και μακριά λάμα */
+    function fin(dy,op){ return '<g transform="translate(0 '+dy+')" opacity="'+op+'"><path d="M20 14.6L58 9.4C61.6 14 61.6 22 58 26.6L20 25.4Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.3" stroke-linejoin="round"/><g stroke="'+INK+'" stroke-opacity=".3" stroke-width=".9"><path d="M24 17L56 13.4M24 23L56 22.6"/></g>'+
+      '<path d="M6 15C6 12.6 8 11.6 11 11.6H21V28.4H11C8 28.4 6 27.4 6 25Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/><ellipse cx="11" cy="20" rx="2.4" ry="4.4" fill="'+INK+'" fill-opacity=".55"/></g>'; }
+    return fin(-5.4,1)+fin(5.4,1); },
   mask:function(c){ return '<path d="M4 18C10 12 18 12 18 12M60 18C54 12 46 12 46 12" fill="none" stroke="'+INK+'" stroke-width="3"/><path d="M14 11H50C54 11 56 13.6 55 17.4L53 25C52 28 49.6 29 47 29H38C36 29 35 27.4 32 27.4S28 29 26 29H17C14.4 29 12 28 11 25L9 17.4C8 13.6 10 11 14 11Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+
     '<path d="M15 14H29.6V24.6C28 24.6 27 25.6 26 25.6H18C16.4 25.6 15 24.4 14.6 22.8L13.6 17C13.4 15.4 14 14 15 14ZM49 14H34.4V24.6C36 24.6 37 25.6 38 25.6H46C47.6 25.6 49 24.4 49.4 22.8L50.4 17C50.6 15.4 50 14 49 14Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1.1"/>'+gloss('M16 15.4H24L18 21Z')+gloss('M36 15.4H44L38 21Z'); },
   suit:function(c){ return '<path d="M24 6C26 8 29 9 32 9S38 8 40 6L50 9L58 26L52 28.4L46 18V36H18V18L12 28.4L6 26L14 9Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4" stroke-linejoin="round"/>'+
