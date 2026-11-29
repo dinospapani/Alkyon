@@ -66,7 +66,7 @@ var R=[
  ["lure","Abu Garcia","Toby"],
  ["lure","Abu Garcia","Hi-Lo"],
  ["lure","Abu Garcia","Droppen"],
- ["lure","Μεταλλικό","Ζόκα"],
+ ["lure","Μεταλλικό","Jig"],
  ["lure","Μεταλλικό","Slow jig"],
  ["lure","Μεταλλικό","Casting jig"],
  ["lure","Μεταλλικό","Κουτάλι"],
