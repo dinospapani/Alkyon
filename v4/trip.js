@@ -221,7 +221,7 @@ function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; 
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 
 function start(o){
-  var d=load(), s=Object.assign({},d,{active:true,id:'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:Date.now(),startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,synced:undefined});
+  var d=load(), s=Object.assign({},d,{active:true,id:'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:Date.now(),startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   save(s); ls.set('alkyon-track',null); watch(); startTimer();
   /* 1.6.1: με την έναρξη κατεβαίνουν χάρτης και πρόγνωση γύρω από τη θέση σου (αν υπάρχει σήμα και το επιτρέπει η ρύθμιση), για να δουλεύουν χωρίς σήμα */
   try{ var pp=B.lastPos(); if(B.prefetch&&pp){ var pl0={date:s.startDate||new Date().toISOString().slice(0,10),lat:pp.lat,lon:pp.lon};
@@ -269,6 +269,7 @@ function back(endAt,merged){
     var pos=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null);
     var rec={prof:B.prof?B.prof():'boat',target:s.target||null,targets:s.targets||null,sid:s.id,date:s.startDate||todayStr(),spot:s.route||'',tech:'',species:sm.species,count:sm.n,miss:sm.miss,kg:sm.kg,pn:sm.pn||0,pkg:sm.pkg||0,startMs:s.start,endMs:NOW,cond0:s.cond0||null,lat:pos?pos.lat:null,lon:pos?pos.lon:null,notes:T('Καταγράφηκε από Έναρξη/Τέλος εξόδου','Recorded from Start/End trip')};
     if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
+    var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure; /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
     var id=B.store.save('trips',rec), gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
     /* 1.6.1: πρώτα τα ψάρια χωρίς είδος (ένα πάτημα το καθένα), μετά η ερώτηση για τη θάλασσα */
@@ -345,7 +346,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var rt=h('input',{type:'text',maxlength:'80',value:rv,placeholder:T('Πού πας; (προαιρετικό) π.χ. Πωμός','Where? (optional) e.g. Pomos'),autocomplete:'off',autocapitalize:'sentences',name:'alk-trip-where',enterkeyhint:'done',spellcheck:'false'});
   var sil=h('select',{class:'select'}); [[0,T('Χωρίς','Off')],[30,T('Μετά από 30 λεπτά','After 30 minutes')],[60,T('Μετά από 60 λεπτά','After 60 minutes')],[90,T('Μετά από 90 λεπτά','After 90 minutes')]].forEach(function(o){ sil.append(h('option',{value:String(o[0]),text:o[1]})); }); sil.value=String(d.sil!=null?d.sil:60);
   var nt=h('input',{type:'checkbox',checked:true}), gpAuto=ls.get('alkyon-gps-auto','0')==='1', gp=h('input',{type:'checkbox',checked:gpsOn()||gpAuto});
-  var c=hasContact(d), logged=!!Cl(), ex=B.tripStartExtras?B.tripStartExtras(rt):null;
+  var c=hasContact(d), logged=!!Cl(), ex=B.tripStartExtras?B.tripStartExtras(rt):null, lb=B.lureStartBlock?B.lureStartBlock():null;
   /* απλή μορφή: επαφή σε μία γραμμή, πότε γυρνάς, πού πας, ειδοποίηση· τα υπόλοιπα στο «Περισσότερα» */
   var SH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
   var info=h('button',{type:'button',class:'tcontact'+(c&&logged?' ok':' warn'),onclick:function(){ if(B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }},h('span',{class:'tci',html:SH}),
@@ -378,9 +379,9 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   /* 1.8.31: έξω από τις «Περισσότερες ρυθμίσεις», για να φαίνεται */
   var gpRow=h('div',null,h('label',{class:'tg'},gp,h('span',{text:T('Καταγραφή διαδρομής GPS (περισσότερη μπαταρία)','Record GPS route (uses more battery)')})),gpAuto?h('p',{class:'trhint warn',text:T('Την προηγούμενη φορά το κινητό δεν έδωσε άδεια θέσης και η καταγραφή έκλεισε. Την άνοιξα ξανά: αν σε ρωτήσει το κινητό, πάτα «Να επιτρέπεται».','Last time the phone did not allow location and recording turned off. Ticked again: if the phone asks, tap “Allow”.')}):null);
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
-    ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); start({due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
+    ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); start({due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
   var body=h('div',{class:'bform tstart'},info,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
-    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,more,go);
+    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn) body.insertBefore(h('p',{class:'pesthint',text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}),go); }catch(e){}
   var sh=B.sheet({title:T('Έξοδος για ψάρεμα','Fishing trip'),body:body});

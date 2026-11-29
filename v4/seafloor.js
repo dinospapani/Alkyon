@@ -66,14 +66,25 @@ function myDepths(sp){ var out=[]; try{ var all=(B.store&&B.store.bites?B.store.
 function spRange(s){ var mine=myDepths(s.n).concat(s.en?myDepths(s.en):[]); mine.sort(function(a,b){ return a-b; });
   if(mine.length>=3){ var a=mine[Math.floor(mine.length*0.15)], b=mine[Math.ceil(mine.length*0.85)-1]; if(b-a<6){ a=Math.max(1,a-3); b=b+3; } return {a:Math.round(a),b:Math.round(b),mine:mine.length}; }
   return s.d?{a:s.d[0],b:s.d[1],mine:0}:null; }
-function spList(){ return (window.SPKB||[]).filter(function(s){ return s.d&&s.d[1]>0; }).map(function(s){ var r=spRange(s); return {n:EN?(s.en||s.n):s.n,s:s,r:r}; }).filter(function(x){ return x.r; }).sort(function(a,b){ return (b.r.mine-a.r.mine)||a.n.localeCompare(b.n); }); }
+/* 29/11/2026 (depth-list): η λίστα παίρνει (1) το SPKB όπως πριν, (2) τα είδη του οδηγού Κύπρου από το χωριστό SPDEPTH (spdepth.js· το SPKB ΔΕΝ αλλάζει,
+   γιατί το διαβάζει ο βαθμός), με το «συνήθως» βάθος όταν υπάρχει, και (3) όποιο δικό σου ψάρι έχει 3+ πιασίματα με βάθος («δικά σου»). */
+function ownSpecies(){ var c={}; try{ ((B.store&&B.store.bites?B.store.bites():[])||[]).forEach(function(r){ if(r&&r.depth>0&&r.species&&!r.miss){ var k=nrm(r.species); (c[k]=c[k]||{n:r.species,k:0}).k++; } }); }catch(e){} return Object.keys(c).filter(function(k){ return c[k].k>=3; }).map(function(k){ return c[k].n; }); }
+function spList(){ var seenL={}, seenN={}, out=[];
+  function add(s,src){ var r=spRange(s); if(!r) return; out.push({n:EN?(s.en||s.n):s.n,s:s,r:r,src:src}); seenN[nrm(s.n)]=1; if(s.en) seenN[nrm(s.en)]=1; }
+  (window.SPKB||[]).filter(function(s){ return s.d&&s.d[1]>0; }).forEach(function(s){ if(s.l) seenL[String(s.l).toLowerCase()]=1; add(s,'kb'); });
+  var D=window.SPDEPTH||{}; Object.keys(D).forEach(function(l){ if(seenL[l]) return; var o=D[l], d=o.u||o.d; if(!d||!(d[1]>0)) return; if(seenN[nrm(o.n)]||(o.e&&seenN[nrm(o.e)])) return; add({n:o.n,en:o.e,l:l,d:d},'cy'); });
+  ownSpecies().forEach(function(n){ if(seenN[nrm(n)]) return; var r=spRange({n:n}); if(r&&r.mine) { out.push({n:n,s:{n:n},r:r,src:'own'}); seenN[nrm(n)]=1; } });
+  return out.sort(function(a,b){ return (b.r.mine-a.r.mine)||a.n.localeCompare(b.n,EN?'en':'el'); }); }
 function setBand(a,b,sp){ a=Math.max(0,Math.round(+a||0)); b=Math.max(a+1,Math.round(+b||0)); BR={a:a,b:b,sp:sp||''}; ls.set(KBR,BR); IMG={}; if(!bnd){ bnd=true; ls.set(KB,true); } refresh(); }
 function pick(){ var fa=h('input',{type:'number',inputmode:'numeric',min:'0',max:'2000',value:String(BR.a),'aria-label':T('Από (m)','From (m)')}), fb=h('input',{type:'number',inputmode:'numeric',min:'1',max:'2000',value:String(BR.b),'aria-label':T('Έως (m)','To (m)')});
-  var sh2, list=h('div',{class:'sfsp'}, spList().map(function(x){ return h('button',{type:'button',class:'chip'+(BR.sp===x.n?' on':''),onclick:function(){ setBand(x.r.a,x.r.b,x.n); sh2.close(); }},h('b',{text:x.n}),h('small',{text:' '+x.r.a+'–'+x.r.b+' m'+(x.r.mine?T(' · δικά σου',' · yours'):'')})); }));
+  var all=spList(), sh2, list=h('div',{class:'sfsp'}, all.map(function(x){ var b=h('button',{type:'button',class:'chip'+(BR.sp===x.n?' on':''),onclick:function(){ setBand(x.r.a,x.r.b,x.n); sh2.close(); }},h('b',{text:x.n}),h('small',{text:' '+x.r.a+'–'+x.r.b+' m'+(x.r.mine?T(' · δικά σου',' · yours'):'')})); b._k=nrm(x.n+' '+(x.s.en||'')+' '+(x.s.l||'')); return b; }));
+  /* αναζήτηση όταν η λίστα είναι μεγάλη (> 25) */
+  var q=all.length>25?h('input',{type:'search',class:'sfq',placeholder:T('Αναζήτηση ψαριού','Search fish'),'aria-label':T('Αναζήτηση ψαριού','Search fish')}):null;
+  if(q) q.addEventListener('input',function(){ var v=nrm(q.value.trim()); [].forEach.call(list.children,function(b){ b.hidden=!!v&&b._k.indexOf(v)<0; }); });
   sh2=B.sheet({title:T('Ζώνη βάθους','Depth band'),body:h('div',{class:'sfpick'},
     h('p',{class:'wn',text:T('Ο χάρτης βάφει μόνο αυτά τα βάθη. Διάλεξε ψάρι (από τα δικά σου ψάρια όταν έχεις 3+, αλλιώς γενικά) ή γράψε όρια.','The map paints only these depths. Pick a fish (from your own catches when you have 3+, otherwise general) or type limits.')}),
     h('div',{class:'sfrow'},h('label',{},T('Από','From'),fa,'m'),h('label',{},T('Έως','To'),fb,'m'),h('button',{type:'button',class:'btn',text:T('Εφαρμογή','Apply'),onclick:function(){ setBand(fa.value,fb.value,''); sh2.close(); }})),
-    h('h4',{text:T('Ψάρια','Fish')}),list)}); }
+    h('h4',{text:T('Ψάρια','Fish')+' ('+all.length+')'}),q,list,h('p',{class:'wn',text:T('Βάθη από τον οδηγό του Τμήματος Αλιείας Κύπρου και τη γενική γνώση· ενδεικτικά.','Depths from the Cyprus Fisheries Department guide and general knowledge; indicative.')}))}); }
 /* ---------- υπόμνημα ---------- */
 var lgShown=0, lgGone=0;
 function legend(note){
