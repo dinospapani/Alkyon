@@ -460,7 +460,7 @@ function seaState(d){
   var mx=function(k){ var a=hs.map(function(q){ return q[k]; }).filter(function(v){ return typeof v==='number'; }); return a.length?Math.max.apply(null,a):null; };
   var wv=mx('wave'), wd=mx('wind'), gs=mx('gust'), L=LIM(), lake=B.prof()==='lake', uns=hs.some(function(q){ return q.safe===false; });
   var det=[wd!=null?U.wind(wd)+(gs!=null&&gs-wd>=6?T(', ριπές ',', gusts ')+U.wind(gs):''):null,(!lake&&wv!=null)?U.wave(wv):null].filter(Boolean).join(' · ');
-  if(uns) return ['bad',T('Εκτός ορίων','Over limits'),det+(!lake&&wv!=null&&wv>Math.min(1,L.wave||1)&&!(wd!=null&&wd>L.wind)?T(' · ψάξε απάνεμο κόλπο',' · find a sheltered bay'):'')];
+  if(uns) return ['bad',T('Επικίνδυνο','Over limits') /* 29/11 (Dinos): «Εκτός ορίων» κοβόταν σε «Εκτός ορ…» στα 360 px */,det+(!lake&&wv!=null&&wv>Math.min(1,L.wave||1)&&!(wd!=null&&wd>L.wind)?T(' · ψάξε απάνεμο κόλπο',' · find a sheltered bay'):'')];
   if(!lake&&wv!=null&&wv>Math.min(1,L.wave||1)) return ['mid',T('Ψηλό κύμα','High waves'),det+T(' · ψάξε απάνεμο',' · find shelter')];
   if((wd!=null&&wd>12)||(!lake&&wv!=null&&wv>0.6)) return ['mid',T('Μέτρια','Moderate'),det];
   return ['good',T('Καλή','Good'),det];
@@ -525,7 +525,8 @@ function dayView(page,fc,d){
   if(sec) hero.append(h('p',{class:'hwhy hsec',text:sec.charAt(0).toUpperCase()+sec.slice(1).toLowerCase().replace(/bft/g,'Bft')}));
   /* 1.9.32: χωριστά «Τσίμπημα» (μόνο τα ψάρια: φως, σελήνη, πίεση, νερό) και «Θάλασσα» (άνεμος/κύμα σε σχέση με τα όριά σου) */
   if(d.bite!=null&&d.bite>0){ var sx=seaState(d), bw=d.biteWin;
-    hero.append(h('div',{class:'hsplit'},
+    /* 29/11 (Dinos): μεγάλη λέξη θάλασσας («Επικίνδυνο», «Ψηλό κύμα») δεν χωρά δίπλα στην ετικέτα σε στενό κινητό: και τα δύο κουτιά βάζουν την τιμή από κάτω (ίδια διάταξη) */
+    hero.append(h('div',{class:'hsplit'+(sx[1].length>6?' stk':'')},
       h('div',{class:'hsb lv-'+lvl(d.bite)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(d.bite)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
       h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{text:sx[1]}),h('span',{text:sx[2]})))); }
   /* 1.14.28: «Γιατί 72;» (ανάλυση του βαθμού στην καλύτερη ώρα) και βεβαιότητα (διαφωνία μοντέλων για τον άνεμο) */
