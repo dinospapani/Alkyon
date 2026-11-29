@@ -12,7 +12,10 @@ function uget(){ var v=String(ls.get('alkyon-tk-units','g|kg|m')||'').split('|')
 function rnd(x,n){ var p=Math.pow(10,n); return Math.round(x*p)/p; }
 function Wu(){ return uget().w; } function W(g){ g=+g; return Wu()==='oz'?rnd(g/28.3495,2):rnd(g,1); }
 B.tkCore={KINDS:KINDS,ACCK:ACCK,kname:kname,b2u:function(bl){ return b2u(bl); }};
-B.tackleKind=function(k){ return kname(k)||k; }; B.tackleW=function(g){ return W(g)+' '+Wu(); };
+B.tackleKind=function(k){ return kname(k)||k; };
+/* σύντομο όνομα είδους (πλακίδια της φόρμας, ρολόι): χωρίς παρενθέσεις και δεύτερα ονόματα (29/11) */
+var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',head:T('Ζόκα','Jig head'),trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};
+B.tackleKindShort=function(k){ return SHK[k]||String(kname(k)||k||'').replace(/\s*\([^)]*\)/g,'').trim(); }; B.tackleW=function(g){ return W(g)+' '+Wu(); };
 /* ---------- αντίγραφο ασφαλείας (ίδια μορφή αρχείου με την κλασική) ---------- */
 function b2u(bl){ return new Promise(function(res){ var r=new FileReader(); r.onload=function(){ res(r.result); }; r.readAsDataURL(bl); }); }
 /* v31z550: και οι ρυθμίσεις (σκάφος, όρια, πλάνα, στόχοι, συντήρηση, τοποθεσίες, ειδοποιήσεις, ασφάλεια) */

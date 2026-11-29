@@ -137,7 +137,7 @@ function suggest(o){ o=o||{}; var ctx=o.ctx||ctxNow({mode:o.mode}), tg=(o.target
     var G=window.TACKLE_GUIDE||{}, kinds=[]; tg.forEach(function(t){ var g=t.latin&&G[t.latin]; if(g&&g.k) kinds=kinds.concat(g.k); });
     cand.sort(function(a,b){ return (kinds.indexOf(b.kind)>=0)-(kinds.indexOf(a.kind)>=0)||(used[a.id]||0)-(used[b.id]||0); });
     if(cand[0]&&(items.length||kinds.indexOf(cand[0].kind)>=0||!tg.length)) test={tk:cand[0].id,t:cand[0],min:Math.round((used[cand[0].id]||0)/60000)}; }
-  var adv=null; try{ var p=ctx.pos; if(p&&o.depth>0){ var grp=null; items.concat(test?[test]:[]).some(function(x){ grp=kindGroupOf(x.t); return grp==='egi'||grp==='jig'; }); if(!grp&&tg.some(function(t){ return groupOf(t.latin,t.name)==='ceph'; })) grp='egi'; adv=sizeAdvice(grp,o.depth,curNow(p)); } }catch(e){}
+  var adv=null; try{ var p=ctx.pos; if(p&&o.depth>0){ var grp=null; items.concat(test?[test]:[]).some(function(x){ grp=kindGroupOf(x.t); return grp==='egi'||grp==='jig'; }); if(!grp&&tg.some(function(t){ return groupOf(t.latin,t.name)==='ceph'&&!/^(octopus|eledone)\b/i.test(String(t.latin||''))&&!/χταπ|octopus/i.test(String(t.name||'')); })) grp='egi'; /* 29/11: χταπόδι → όχι μέγεθος καλαμαριέρας */ adv=sizeAdvice(grp,o.depth,curNow(p)); } }catch(e){}
   return {items:items,practice:pr,ctx:ctx,targets:tg,test:test,conf:best?conf(best.q):'low',q:best?best.q:null,adv:adv}; }
 /* ---------- εμφάνιση ---------- */
 function sw(t){ var c=colOf(t), P=(B.lure&&B.lure.PAL)||[], p0=null, p1=null; P.forEach(function(p){ if(p[0]===c[0]) p0=p; if(p[0]===c[1]) p1=p; }); var col=function(p){ return p&&p[2].indexOf('gradient')<0?p[2]:'#ccc'; };

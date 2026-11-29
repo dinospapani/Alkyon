@@ -995,6 +995,37 @@ with sync_playwright() as p:
       const tr=L.read({kind:'feather'}); const p=L.el.querySelector('[data-g=plug]'); p.querySelectorAll('input')[0].value='11'; const pl=L.read({kind:'minnow'});
       return {miss:miss, soft:[soft.cl,soft.cl2,soft.len,soft.tail], tr:[tr.cl,tr.len], pl:pl.len}; }""")
     check('Τεχνητά: κάθε είδος έχει τα δικά του κουτιά (Χρώμα, Δεύτερο χρώμα, Μήκος) και αποθηκεύονται (χταποδιέρα, φτερό, minnow)', not r['miss'] and r['soft']==['pink','white',12,'curly'] and r['tr']==['blue',15] and r['pl']==11 and not pg._errs, [r,pg._errs]); c.close()
+    # 1.14.111 σχέδια εξοπλισμού: πλέγματα στη φόρμα, προεπισκόπηση με τα χρώματα, σχέδιο στη λίστα, νέα είδη, ελληνικά/αγγλικά, σκούρο θέμα
+    for lang,theme in (('el',None),('en',None),('el','dark')):
+        c=ctx(b,lang=lang)
+        c.add_init_script("if(!sessionStorage.__tk){sessionStorage.__tk=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'O1',type:'lure',kind:'octo',name:'Χταποδιέρα',cl:'red',cl2:'white',_u:1},{id:'S1',type:'lure',kind:'skirt',name:'Skirt',_u:1},{id:'P1',type:'lure',kind:'egi',name:'Egi',photo:false,_u:1}]));localStorage.setItem('alkyon-v4-tkview',JSON.stringify('grid'));"+("localStorage.setItem('alkyon-theme',JSON.stringify('dark'));" if theme else "")+"}")
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
+          o.cards=[...document.querySelectorAll('#main .tkcov.art svg.tkart')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
+          [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&x.querySelector('svg.tkart')).length; sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
+          const kg=sh.querySelectorAll('.tkpickw')[1]; o.kinds=[...kg.querySelectorAll('.tkpk')].map(x=>x.dataset.v);
+          o.lab=[...kg.querySelectorAll('.tkpk')].filter(x=>['octo','skirt','feather','head','jig'].includes(x.dataset.v)).map(x=>x.querySelector('small').textContent+'|'+x.title);
+          kg.querySelector('.tkpk[data-v=octo]').click(); await W(300); o.on=kg.querySelector('.tkpk.on').dataset.v;
+          const g=sh.querySelector('[data-g=soft]'); const ss=g.querySelectorAll('select'); ss[0].value='pink'; ss[0].dispatchEvent(new Event('change',{bubbles:true})); ss[1].value='white'; ss[1].dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+          const pv=sh.querySelector('.tkprev'); o.prev=!!pv&&!pv.hidden&&/#ff6fae/i.test(pv.innerHTML); o.tile=/#ff6fae/i.test(kg.querySelector('.tkpk[data-v=octo]').innerHTML);
+          sh.querySelector('.tkpk[data-v=spin]').click(); await W(300); o.spinCol=!sh.querySelector('[data-g=col]').hidden&&sh.querySelector('[data-g=col]').querySelectorAll('select').length===2;
+          o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundColor; return o; }""")
+        want_bg='rgb(195, 207, 215)' if theme else 'rgb(233, 240, 244)'
+        L=r['lab']
+        okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό jig|') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Trolling skirt|Trolling skirt (octopus)') for x in L))
+        check('Εξοπλισμός σχέδια (%s%s): σχέδιο στις κάρτες, πλέγμα είδους (9) και τεχνητού (23 με χταποδιέρα/καλαμαράκι/φτερό), σύντομα ονόματα, προεπισκόπηση και πλακίδιο στο χρώμα, χρώματα στο spinner (1.14.111)'%(lang,' dark' if theme else ''),
+              r['cards']==3 and r['redCard'] and r['types']==9 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and r['bg']==want_bg and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
+    r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
+      out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];
+      out.short=['octo','skirt','head'].map(AK.tackleKindShort); return out; }""")
+    check('Σχέδια: όλα τα είδη βγάζουν SVG, όλα αλλάζουν με το χρώμα, η χταποδιέρα έχει τυπικά χρώματα, χωρίς «συνήθη» βύθιση σιλικόνης· σύντομα ονόματα (1.14.111)', r['all'] and r['cols']==[] and r['def'] and r['sink']==[None,1.5] and r['short']==['Χταποδιέρα','Καλαμαράκι συρτής','Ζόκα'] and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2000)
+    r=pg.evaluate("""()=>{ localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'W1',type:'lure',kind:'octo',name:'Brand X',cl:'red',cl2:'white',_u:1},{id:'W2',type:'lure',kind:'egi',name:'Y',cloth:'orange',sizeEgi:'3.0',_u:1}]));
+      localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'tw',start:Date.now()-60000,lure:{box:['W1','W2'],rods:1,seg:[{t:Date.now()-60000,r:1,tk:'W1'}]}}));
+      AK.store.reload&&AK.store.reload(); const o=AK.lureWatchSync(); return o&&[o.n,o.x]; }""")
+    check('Ρολόι: το τεχνητό στο νερό γράφει και το είδος («Χταποδιέρα κόκκινο/άσπρο», «Καλαμαριέρα πορτοκαλί…») (1.14.111)', bool(r) and r[0].startswith('Χταποδιέρα κόκκινο/άσπρο') and r[1].startswith('Καλαμαριέρα πορτοκαλί') and len(r[0])<=24 and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-advsp',JSON.stringify('Καλαμάρι'))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const q=document.querySelector('.hero .sqb'); const D=[{date:'2026-11-10',set:1004,hours:[{t:'2026-11-10T16:00',hr:16,score:80,wind:4,wave:.3,safe:true},{t:'2026-11-10T17:00',hr:17,score:75,wind:9,wave:.2,safe:true}]},{date:'2026-11-14',set:1003,hours:[{t:'2026-11-14T16:00',hr:16,score:90,wind:2,wave:.1,safe:true}]}]; const a=PF.squidEves(D,Date.parse('2026-11-09T06:11Z'),{}); return [q?q.textContent:'', a.length, a[0]&&a[0].hr]}")
     check('καλαμάρι: καλύτερο βράδυ κοντά στη νέα σελήνη (1.9.47)', 'καλαμάρι' in r[0].lower() and r[1]==1 and r[2]==16 and not pg._errs, [r,pg._errs]); c.close()
