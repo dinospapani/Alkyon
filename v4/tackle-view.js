@@ -218,16 +218,23 @@ function form(it){
     return h('label',{class:'btn sm'},label,i); }
   if(e&&e.photo) thumb(e.id).then(function(u){ if(u&&!newBlob){ pv.src=u; pv.hidden=false; rmB.hidden=false; } });
   var msg=h('p',{class:'sub',role:'status'}), err=h('p',{class:'err',role:'alert'});
-  var dl=h('datalist',{id:'tkDL'}); nm.setAttribute('list','tkDL');
-  function fillDL(){ dl.replaceChildren(); (window.TACKLE_LIB||[]).forEach(function(r){ if(r[0]===ty.value) dl.append(h('option',{value:(r[1]+' '+r[2]).trim()})); }); }
-  lib().then(fillDL);
+  /* 29/11/2026 (Dinos): προτάσεις της βιβλιοθήκης σε δική μας λίστα ΚΑΤΩ από το «Όνομα» (το datalist του Android ανοίγει προς τα πάνω, πάνω από τον τίτλο).
+     Ψάχνει μέσα στο όνομα (όχι μόνο στην αρχή), χωρίς τόνους· έως 8 προτάσεις· το πάτημα συμπληρώνει όπως πριν (change). */
+  var sug=h('div',{class:'tksug',role:'listbox',hidden:true}), dl=null;
+  function nS(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+  function showSug(){ var q=nS(nm.value.trim()); if(q.length<2){ sug.hidden=true; return; } var out=[];
+    (window.TACKLE_LIB||[]).forEach(function(r){ if(out.length>=8||r[0]!==ty.value) return; var v=(r[1]+' '+r[2]).trim(); if(nS(v).indexOf(q)>=0&&out.indexOf(v)<0) out.push(v); });
+    sug.replaceChildren.apply(sug,out.map(function(v){ return h('button',{type:'button',role:'option',class:'tksgo',text:v,onmousedown:function(e){ e.preventDefault(); },onclick:function(){ nm.value=v; sug.hidden=true; nm.dispatchEvent(new Event('change',{bubbles:true})); }}); }));
+    sug.hidden=!out.length||(out.length===1&&nS(out[0])===q); }
+  lib().then(function(){ if(document.activeElement===nm) showSug(); });
+  nm.setAttribute('autocomplete','off'); nm.addEventListener('input',showSug); nm.addEventListener('focus',showSug); nm.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); }); ty.addEventListener('change',function(){ sug.hidden=true; });
   nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(); (window.TACKLE_LIB||[]).some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(!br.value) br.value=(d&&d.model)||r[1];
     if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; } };
       set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); }
       if(r[0]==='hook'&&d.sz) set(hs,d.sz.join(', ')); if(r[0]==='rod'){ set(rw,fr(wr(d.lw))); set(rp,fr(d.pe)); set(rt,d.tech); } if(r[0]==='reel'){ set(ha,d.hand); set(dr,d.drag!=null?D(d.drag):null); set(cp,pairStr((d.cap||[]).map(function(c){ return [c[0],Lm(c[1])]; }))); }
       if(did) msg.textContent=T('Συμπληρώθηκαν τα στοιχεία του μοντέλου. Έλεγξέ τα πριν την αποθήκευση.','Model details filled in. Check them before saving.'); }
     return true; }); });
-  var L={nm:fld(T('Όνομα','Name'),nm,T('Γράψε μάρκα και μοντέλο: θα σου προτείνει από τη βιβλιοθήκη.','Type brand and model: suggestions come from the library.')),br:fld(T('Μάρκα / μοντέλο','Brand / model'),br),sp:fld(T('Χαρακτηριστικά','Specs'),sp),
+  var L={nm:fld(T('Όνομα','Name'),h('div',{class:'tksw'},nm,sug),T('Γράψε μάρκα και μοντέλο: θα σου προτείνει από τη βιβλιοθήκη.','Type brand and model: suggestions come from the library.')),br:fld(T('Μάρκα / μοντέλο','Brand / model'),br),sp:fld(T('Χαρακτηριστικά','Specs'),sp),
     rw:fld(T('Βάρος δολώματος καλαμιού (','Rod lure weight (')+Wu()+')',rw),rp:fld(T('PE καλαμιού','Rod PE rating'),rp),rt:fld(T('Τεχνική καλαμιού','Rod technique'),rt),
     ha:fld(T('Χέρι μουλινέ','Reel handle'),ha),dr:fld(T('Drag max (','Max drag (')+Du()+')',dr),cp:fld(T('Χωρητικότητα: PE-','Capacity: PE-')+(Lu()==='yd'?T('γιάρδες','yards'):T('μέτρα','metres')),cp),sv:fld(T('Τελευταία συντήρηση','Last service'),sv),
     qt:fld(T('Ποσότητα','Quantity'),qt),kd:fld(T('Είδος τεχνητού','Lure kind'),kd),ak:fld(T('Είδος αξεσουάρ','Accessory kind'),ak),wt:fld(T('Διαθέσιμα βάρη (','Available weights (')+Wu()+T('), με κόμμα','), comma separated'),wt),co:fld(T('Χρώμα','Colour'),co),
@@ -238,7 +245,7 @@ function form(it){
     L.qt.hidden=s; L.qt.firstChild.textContent=ln?(Lu()==='yd'?T('Γιάρδες (yd)','Yards (yd)'):T('Μέτρα (m)','Metres (m)')):T('Ποσότητα','Quantity');
     L.wt.hidden=L.co.hidden=L.kd.hidden=v!=='lure'; if(lx){ lx.el.hidden=v!=='lure'; lx.sync(); } L.ak.hidden=v!=='acc'; L.hs.hidden=L.hc.hidden=v!=='hook'; L.sn.hidden=!ln; L.sv.hidden=L.ha.hidden=L.dr.hidden=L.cp.hidden=v!=='reel'; L.rw.hidden=L.rp.hidden=L.rt.hidden=v!=='rod';
     L.wa.hidden=s||SPEARTY.indexOf(v)>=0; memBox.hidden=!s; if(s) chk(); nm.placeholder=s?T('Όνομα σετ (προαιρετικό)','Set name (optional)'):T('π.χ. Shimano Vanquish 4000','e.g. Shimano Vanquish 4000'); }
-  ty.addEventListener('change',function(){ vis(); fillDL(); }); 
+  ty.addEventListener('change',function(){ vis(); }); 
   var quick=null; if(e){ var qa=[];
     if(e.type==='reel') qa.push(h('button',{class:'btn sm',type:'button',text:T('✔ Συντηρήθηκε σήμερα','✔ Serviced today'),onclick:function(){ put(Object.assign({},e,{svc:td})); sh.close(); draw(); B.toast(T('Καταγράφηκε.','Recorded.')); }}));
     if(e.type==='line'||e.type==='leader') qa.push(h('button',{class:'btn sm',type:'button',text:T('✔ Το άλλαξα σήμερα','✔ Changed today'),onclick:function(){ put(Object.assign({},e,{since:td})); sh.close(); draw(); B.toast(T('Καταγράφηκε.','Recorded.')); }}));

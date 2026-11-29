@@ -1978,6 +1978,21 @@ with sync_playwright() as p:
       AK.closeSheet&&AK.closeSheet(); const R=AK.seafloor&&AK.seafloor.range(); return {out, R}; }""")
     check('Σημείο χάρτη: το βάθος ερμηνεύεται μόνο με κανόνα της εφαρμογής (ζώνη βάθους· «ρηχά» κάτω από 10 m σε σκάφος) (stage4)', r['R'] and 'μέσα στη ζώνη βάθους' in r['out'][0] and 'έξω από τη ζώνη' in r['out'][1] and 'ρηχά' in r['out'][1] and 'έξω από τη ζώνη' in r['out'][2] and 'ρηχά' not in r['out'][2], r)
     check('stage4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# 29/11 διορθώσεις από τη συσκευή του Dinos (προτάσεις βιβλιοθήκης, διακόπτης «Δύο καλάμια»)')
+    c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+      document.querySelector('button[aria-label="New item"]').click(); await W(900); let sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const ty=sh.querySelector('select.select'); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+      const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='zebra'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(1500);
+      const sg=sh.querySelector('.tksug'); const a=nm.getBoundingClientRect(), q=sg.getBoundingClientRect(); o.sug=[!sg.hidden, q.top>=a.bottom-1, [...sg.querySelectorAll('.tksgo')].map(x=>x.textContent)];
+      o.list=!!nm.getAttribute('list'); const opt=sg.querySelector('.tksgo'); opt&&opt.click(); await W(400); o.picked=nm.value; o.hidden=sg.hidden;
+      AK.closeSheet&&AK.closeSheet(); location.hash='#map'; await W(2500); AK.tripStart(); await W(900); sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const det=sh.querySelector('details.tlure'); if(det) det.open=true; await W(200);
+      const tg=sh.querySelector('.lstart .tg input'), sm=sh.querySelector('.lstart .lbox > small'), bx=sh.querySelector('.lstart .lbox');
+      o.tg=tg?[Math.round(tg.getBoundingClientRect().height), Math.round(tg.getBoundingClientRect().width)]:null; o.sm=sm&&bx?[Math.round(sm.getBoundingClientRect().width), Math.round(bx.getBoundingClientRect().width)]:null;
+      return o; }""")
+    check('Εξοπλισμός: οι προτάσεις της βιβλιοθήκης ανοίγουν ΚΑΤΩ από το «Όνομα» (όχι datalist), βρίσκουν «zebra» μέσα στο όνομα και το πάτημα συμπληρώνει (29/11)', r['sug'][0] and r['sug'][1] and any('Zebra' in x for x in r['sug'][2]) and not r['list'] and 'Zebra' in r['picked'] and r['hidden'] and not pg._errs, [r,pg._errs])
+    check('Έξοδος: ο διακόπτης «Two rods» είναι κανονικός διακόπτης (28×46) και το «Add lures in Tackle…» πιάνει όλο το πλάτος (29/11)', r['tg']==[28,46] and r['sm'] and r['sm'][0]>=r['sm'][1]-2 and not pg._errs, [r,pg._errs]); c.close()
     print('# lure-phase1: τεχνητά (πεδία ανά τύπο, κουτί της βραδιάς, στο νερό τώρα, με ποια, σύνοψη, διόρθωση)')
     seedT="localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Yamashita',kind:'egi',color:'ροζ/ασημί',water:'sea',zzz:'future',_u:1},{id:'L2',type:'lure',name:'Yo-Zuri',kind:'egi',cloth:'orange',foil:'gold',sizeEgi:'3.0',color:'πορτοκαλί/χρυσό',_u:1},{id:'P1',type:'lure',name:'Rapala X',kind:'minnow',back:'blue',belly:'white',dive:4,len:12,_u:1}]));"
     c=ctx(b); c.add_init_script("if(!sessionStorage.__lp){sessionStorage.__lp=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
@@ -2039,7 +2054,7 @@ with sync_playwright() as p:
     check('Ζώνη βάθους: δικό σου ψάρι με 3+ πιασίματα με βάθος φαίνεται ως «δικά σου»· αναζήτηση χωρίς τόνους (depth-list)', r['own'] and 'δικά σου' in r['own'] and r['vis']==['Ασπρόβλαχος 40–400 m'] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
     import datetime as _dt
-    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el',tzid='Asia/Nicosia',probe=False):
+    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el',tzid='Asia/Nicosia',probe=False,after=False):
         _sc=[52,50,49,50,53,55,62,78,66,58,56,57,55,52,58,66,79,64,56,54,56,55,53,52]
         _h=[{'hr':x,'t':'2026-11-28T%02d:00'%x,'score':_sc[x],'bite':_sc[x],'safe':safe,'wave':0.3,'wind':9,'gust':13,'dir':315,'ptrend':'fast' if x>12 else 'rise','pres':1012,'cloud':'part','sst':21.5,'temp':19,'rain':10} for x in range(24)]
         _d={'date':'2026-11-28','best':79,'safe':safe,'win':{'s':16,'e':16},'rise':394,'set':998,'avgWind':9,'avgWave':0.3,'hours':_h,'f':0.45}
@@ -2052,6 +2067,8 @@ with sync_playwright() as p:
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         c.add_init_script("if(!sessionStorage.s3){sessionStorage.s3=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fc7',%s);localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots',%s);}"%(json.dumps(json.dumps(_f)),json.dumps(json.dumps(_p)),json.dumps(json.dumps(_b)),json.dumps(json.dumps(_s))))
         pg=c.new_page(); pg.clock.install(time=_t.timestamp()); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
+        if after:
+            r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.sppage .sptoday').click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const open=!!sh; sh.querySelector('.iconbtn[aria-label]').click(); await W(1200); return {open, page:!!document.querySelector('.sppage:not(.out)'), hash:location.hash, done:localStorage.getItem('alkyon-fprof-done')}; }"); c.close(); return r
         if probe:
             r=pg.evaluate("()=>{ const p=document.querySelector('.sppage .spday'); if(!p) return null; const past=p.querySelector('rect.past'); const now=[...p.querySelectorAll('*')].map(e=>e.textContent).find(t=>/^(τώρα|now) \\d+$/.test(t)); return {pastW:past?+past.getAttribute('width'):null, now, chip:(document.querySelector('.sptoday b')||{}).textContent, dev:new Date().getHours()}; }"); c.close(); return r
         r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const p=document.querySelector('.sppage'), ch=p&&p.querySelector('.sptoday'); const small=ch?(ch.querySelector('small')||{}).textContent||'':''; const tap=!!(ch&&ch.classList.contains('tap')&&ch.getAttribute('role')==='button');"
@@ -2063,6 +2080,7 @@ with sync_playwright() as p:
     r=s3(hm='18:30',bites=False); check('Αρχική: χωρίς δικά σου ψάρια δεν δείχνει σημείο· όταν η καλύτερη ώρα πέρασε δεν δείχνει «Γιατί»· η βεβαιότητα μένει (stage3)', r['txt'] is not None and not r['spot'] and not r['why'] and 'high' in r['conf'], r)
     r=s3(tzid='America/New_York',probe=True)
     check('Αρχική: κινητό σε άλλη ζώνη ώρας (Νέα Υόρκη 06:30) με σημείο στην Κύπρο (13:30): «τώρα» και περασμένες ώρες στην ώρα του σημείου (stage8, ζώνες ώρας)', r and r['dev']==6 and r['now']=='τώρα 52' and abs(r['pastW']-400*13.5/24)<0.6 and r['chip'].startswith('Καλύτερο σήμερα'), r)
+    r=s3(after=True); check('Αρχική: κλείνοντας το «Γιατί αυτός ο βαθμός» κλείνει και η αρχική ερώτηση (όπως «Παράλειψη», χωρίς αποθήκευση επιλογής) και ανοίγει η Πρόγνωση (29/11)', r['open'] and not r['page'] and r['hash']=='#forecast' and r['done'] is None, r)
     r=s3(safe=False); check('Αρχική: μέρα εκτός ορίων: καμία «απάντηση» και ο βαθμός «!» δεν ανοίγει φύλλο (stage3)', r['txt'] is None and not r['tap'] and r['score']=='!' and 'εκτός ορίων' in r['small'], r)
     print('# stage2: φίλοι (μόνο τα πεδία της οθόνης, κοινή χρήση όχι αυτόματα αμοιβαία) και συγκατάθεση στιγμιοτύπων')
     FRJS="""window.__fr=[]; const J=(o,st)=>Promise.resolve({ok:(st||200)<300,status:st||200,json:()=>Promise.resolve(o),text:()=>Promise.resolve(JSON.stringify(o))});
