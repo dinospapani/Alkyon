@@ -2095,6 +2095,25 @@ with sync_playwright() as p:
       return o; }""")
     check('Τέλος εξόδου: τα τεχνητά μένουν μέσα στην ιδιωτική εγγραφή της εξόδου· σύνοψη ψάρια/χαμένα ανά τεχνητό (lure-phase1)', r.get('tl') and r['tl'][0]=='drift' and r['tl'][2]==3 and ['L1',1,0] in r['stats'] and ['L2',0,1] in r['stats'] and ['P1',1,0] in r['stats'], r)
     check('Σύνοψη στην έξοδο: κάρτα «Τεχνητά σε αυτή την έξοδο»· «Διόρθωση: από την αρχή είχα Yo-Zuri» ξαναμοιράζει τα τσιμπήματα του καλαμιού 1 (lure-phase1)', 'Τεχνητά σε αυτή την έξοδο' in r.get('card','') and r['fixSeg']==1 and ['L2',1,1] in r['after'] and ['P1',1,0] in r['after'] and r['usageFix']==1 and not pg._errs, [r,pg._errs]); c.close()
+    # 30/11/2026 (A3): η αιτία του ασταθούς «Διόρθωση … Yo-Zuri»: ακρίβεια λεπτού. Ντετερμινιστικά, χωρίς να εξαρτάται από τα δευτερόλεπτα του ρολογιού:
+    # (α) έξοδος στις 10:00:58, ψάρι στις 10:01, αλλαγή στις 10:02:03 και χαμένο στις 10:02 → «από τις 10:00 είχα L2»
+    # (β) έξοδος στις 10:00:10, ψάρι στις 10:00 (ίδιο λεπτό) → ίδια διόρθωση
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__lf){sessionStorage.__lf=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out={}; const tz=-new Date().getTimezoneOffset();
+      const d=new Date(); d.setDate(d.getDate()-1); const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const at=(h,m,s)=>{ const x=new Date(d); x.setHours(h,m,s,0); return x.getTime(); };
+      async function one(k,start,segs,bites){
+        const t={id:'TF'+k,sid:'TS'+k,startMs:start,endMs:start+20*60000,date:ds,lure:{mode:'drift',box:['L1','L2'],rods:1,seg:segs},_u:1}; AK.store.save('trips',t);
+        bites.forEach((x,i)=>AK.store.save('bites',Object.assign({id:'BF'+k+i,trip:t.sid,date:ds,tz:tz,species:'',_u:1},x)));
+        const card=AK.lureTripCard(AK.store.get('trips',t.id)); document.body.append(card); const fx=[...card.querySelectorAll('button')].find(x=>/Διόρθωση/.test(x.textContent)); fx.click(); await W(500);
+        const sh=[...document.querySelectorAll('.sheet.on')].pop(); const tm=sh.querySelector('input[type=time]').value; const sel=[...sh.querySelectorAll('select')].pop(); sel.value='L2';
+        [...sh.querySelectorAll('button')].find(x=>/Αποθήκευση/.test(x.textContent)).click(); await W(500); card.remove();
+        const t2=AK.store.get('trips',t.id); return {tm:tm, bites:bites.map((x,i)=>{ const q=AK.store.get('bites','BF'+k+i); return [q.lure.tk,q.miss?1:0,(q.tk||[]).join()]; }),
+          stats:AK.lure.stats(t2).map(x=>[x.tk,x.n,x.miss]).sort(), sup:t2.lure.seg.filter(x=>x.sup).map(x=>x.tk), nseg:t2.lure.seg.length}; }
+      out.a=await one('a',at(10,0,58),[{r:1,tk:'L1',t:at(10,0,58)},{r:1,tk:'L2',t:at(10,2,3)}],[{time:'10:01',lure:{tk:'L1',r:1},tk:['L1']},{time:'10:02',lure:{tk:'L2',r:1},miss:true}]);
+      out.b=await one('b',at(10,0,10),[{r:1,tk:'L1',t:at(10,0,10)}],[{time:'10:00',lure:{tk:'L1',r:1},tk:['L1']}]);
+      return out; }""")
+    check('Διόρθωση τεχνητού με ακρίβεια λεπτού: έξοδος 10:00:58, ψάρι 10:01, αλλαγή 10:02:03 / χαμένο 10:02 → «από τις 10:00 είχα Yo-Zuri» δίνει το ψάρι στο Yo-Zuri, το χαμένο μένει Yo-Zuri, το αυτόματο Yamashita του ίδιου λεπτού αντικαθίσταται και κρατιέται ως ιστορικό· ίδιο και μέσα στο ίδιο λεπτό (αιτία του ασταθούς lure-phase1, A3 30/11)', r['a']['tm']=='10:00' and r['a']['bites']==[['L2',0,'L2'],['L2',1,'']] and r['a']['stats']==[['L2',1,1]] and r['a']['sup']==['L1'] and r['a']['nseg']==3 and r['b']['bites']==[['L2',0,'L2']] and r['b']['stats']==[['L2',1,0]] and r['b']['sup']==['L1'] and not pg._errs, [r,pg._errs]); c.close()
     # ψαροντούφεκο: χωρίς τεχνητά
     c=ctx(b,prof='spear'); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); return {lure:!!(sh&&sh.querySelector('.tlure,.lstart')), lit:AK.lureLit({sunAlt:40,cloud:0,depth:10}).k, night:AK.lureLit({sunAlt:-30,moonAlt:50,moonIll:100,cloud:0,depth:5}).k}; }")
