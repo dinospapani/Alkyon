@@ -23,7 +23,7 @@ var R=[
 ["Okuma","Azores",{"spec":"σειρά (Boat, Spin/Jig, Surf) · 1,70–4,30 m · 40–250 g"}],
 ["Okuma","Solitron"],
 ["Okuma","Tundra",{"spec":"σειρά surf (Tundra, Tundra Pro) · 2,13–4,57 m · 7–227 g"}],
-["Abu Garcia","Black Max"],
+["Abu Garcia","Black Max",{"spec":"σειρά (combo ΕΕ spinning, ΗΠΑ casting) · 1,83–2,44 m · casting 7–21 g"}],
 ["Abu Garcia","Veritas",{"spec":"σειρά · 1,98–2,29 m · 0,9–42,5 g (70 μοντέλα)"}],
 ["Abu Garcia","Salty Stage"],
 ["Savage Gear","SG2",{"spec":"σειρά (Ultra-Light, Light, Medium, Fast, Power, Boat Game) · 1,90–2,82 m · 1–250 g"}],

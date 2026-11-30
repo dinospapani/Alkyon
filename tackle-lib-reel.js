@@ -52,7 +52,7 @@ var R=[
 ["Abu Garcia","Revo",{"spec":"σειρά · 5,4–10,1:1 · drag 5–11,3 kg (19 μοντέλα)"}],
 ["Abu Garcia","Ambassadeur",{"spec":"σειρά · 4,1–6,3:1 · drag 5–9,1 kg (24 μοντέλα)"}],
 ["Abu Garcia","Orra"],
-["Abu Garcia","Cardinal"],
+["Abu Garcia","Cardinal",{"spec":"σειρά (Cardinal X 1000–5000, Cardinal 50–56) · 4,4–5,2:1 · drag 4–7,2 kg"}],
 ["Ryobi","Ecusima"],
 ["Ryobi","Zauber"],
 ["Mitchell","300"],
