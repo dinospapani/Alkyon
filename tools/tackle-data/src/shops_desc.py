@@ -83,7 +83,7 @@ def opts_patch(kind, name, opts):
     nn = norm(name)
     mine = [v for v in vs if norm(v) and re.search(r'(?<!\w)' + re.escape(norm(v)) + r'(?!\w)', nn)]
     if mine: vs = mine
-    W, L, R, SZ, EG = [], [], [], [], []
+    W, L, R, SZ, EG, LS = [], [], [], [], [], []
     for v in vs:
         m = re.fullmatch(r'(?:max\.?\s*)?' + N + r'\s*(?:γρ|gr|g)\.?', v, re.I)
         if m: W.append(f(m[1])); continue
@@ -92,7 +92,9 @@ def opts_patch(kind, name, opts):
         m = re.search(N + r'\s*(mm|cm|m)\b', v, re.I)
         if m and not re.search(r'γρ|gr\b', v, re.I):
             x = f(m[1]); u = m[2].lower(); L.append(x / 1000 if u == 'mm' else x / 100 if u == 'cm' else x); continue
-        if kind == 'hook' and re.fullmatch(r'#?\d+(?:/0)?', v): SZ.append(v.lstrip('#')); continue
+        m = re.fullmatch(r'(?:No\.?\s*|#|Νο\.?\s*)?(\d+(?:/0)?)', v, re.I)
+        if kind == 'hook' and m: SZ.append(m[1]); continue   # στα τεχνητά τα «#01» είναι συνήθως κωδικοί χρωμάτων
+        if kind == 'hook' and re.fullmatch(r'(?:SSS|SS|S|M|L|LL|XL|XXL|3L|Small|Medium|Large|X-?Large)', v, re.I): LS.append(v); continue
         if kind == 'lure' and re.fullmatch(r'#?[1-4][.,][05]', v): EG.append('#' + v.lstrip('#').replace(',', '.'))
     p, add = {}, []
     srt = lambda a: sorted(set(a))
@@ -109,12 +111,17 @@ def opts_patch(kind, name, opts):
         L = srt(L)
         if kind == 'rod' and all(1.2 <= x <= 15 for x in L): add.append('/'.join(cm(x) for x in L) + ' m')
         elif all(0.003 <= x <= 2 for x in L): add.append('/'.join('%g' % round(x * 1000) for x in L) + ' mm')
-    if SZ: p['sz'] = srt(SZ) if len(SZ) > 1 else SZ
+    order = lambda v: (v.endswith('/0'), int(v.split('/')[0]) * (1 if v.endswith('/0') else -1))
+    if SZ and kind == 'hook': p['sz'] = sorted(set(SZ), key=order)
+    if LS and kind == 'hook' and not SZ:
+        rank = {k: i for i, k in enumerate('sss ss s small m medium l large ll xl x-large xxl 3l'.split())}
+        p['sz'] = sorted(set(LS), key=lambda v: rank.get(v.lower(), 99))
     if EG and not re.search(r'#\s?[1-4]', name): add.append('/'.join(srt(EG)))
     if add: p['add'] = ' · '.join(add)
     return p
 
 KEYS = {'rod': ('len_m', 'cw', 'pe'), 'reel': ('ratio', 'weight', 'drag'), 'lure': ('lenmm', 'weight'), 'acc': ('weight',), 'hook': (), 'line': (), 'leader': ()}
+PACK = re.compile(r'συσκευασία\s*(?:των\s*)?(\d+)\s*τεμ|(?:pack\s*of|σετ\s*των)\s*(\d+)', re.I)
 CODE = re.compile(r'^(?=.*\d)[A-Za-z0-9][\w./-]{1,}$')
 
 def main(src_dir, td):
@@ -162,6 +169,10 @@ def main(src_dir, td):
                     else: v = None
                     if v is not None: got[k] = v
                 p = patch(kind, got) or opts_patch(kind, r[2], prod[4])
+                pk = PACK.findall(text) if len(rs) == 1 or seg is not None else []
+                pk = sorted(set(int(x or y) for x, y in pk))
+                if len(pk) == 1 and 1 < pk[0] <= 500 and kind in ('hook', 'lure', 'acc'):
+                    p = dict(p); p['add'] = (p['add'] + ' · ' if p.get('add') else '') + 'συσκευασία %d τεμ.' % pk[0]
                 if p: out['%s|%s|%s' % (r[0], r[1], r[2])] = p
     with open(os.path.join(td, 'fill', 'shops.json'), 'w', encoding='utf-8') as fo:
         fo.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
