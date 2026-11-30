@@ -13,7 +13,7 @@
 import glob, json, os, re, sys
 from collections import Counter
 
-SKIP = re.compile('Κατάδυση|Camping|Μάσκες|Εξοπλισμός|Εργαλεία|Καλάμια|Μηχανισμοί|Ρούχα|Ένδυση|Τσάντες|Κουτιά|Αρματωσιές|Αναλώσιμα')
+SKIP = re.compile('Κατάδυση|Camping|Μάσκες|Ρούχα|Ρουχισμός|Ένδυση|Τσάντες|Κουτιά|Θήκες|Ψαροντούφεκα|Βατραχοπέδιλα|Αναπνευστήρες|Combo|Bundles|Ανταλλακτικά|Αξεσουάρ Μηχανισμών|Αξεσουάρ Καλαμιών|Σκηνές|Ψυγεία|Σακίδια|Φακοί|Μαχαίρια|Ζυγαριές|Fish Grips|Απόχες|Δολώματα-Μαλάγρες|Ενισχυτικά')
 # ζεύγη (g, mm) από τις παραλλαγές· 21312: η παραλλαγή γράφει «155gr», το χαρακτηριστικό «15,5gr»
 PAIRS = {21105: [(100, 200), (60, 170), (40, 150)], 21167: [(10, 100), (6, 80)], 21312: [(15.5, 80), (8, 66), (6, 55)],
          21359: [(100, 158), (80, 146), (60, 133)], 21415: [(6, 95), (5, 70)], 21609: [(19, 125), (13, 90)]}
@@ -23,7 +23,7 @@ KN = {'egi': 'squid jig (egi)', 'octo': 'octopus jig', 'tai': 'tai rubber / teny
 CATK = [('Καλαμαριέρ|Θραψαλ', 'egi'), ('Χταποδ', 'octo'), ('Tai Rubber', 'tai'), ('Inchiku', 'inch'), ('Slow Jigging', 'slow'),
         ('Πλάνοι LRF', 'micro'), ('Πλάνοι', 'jig'), ('Μολυβοκεφ', 'head'), ('Popper', 'popper'), ('Pencil|Top Water', 'pencil'),
         ('Minnow', 'minnow'), ('Σιλικόν', 'soft'), ('Jerk', 'jerk'), ('Vibration|Blade', 'vib'), ('Κουτάλ|Spoon', 'spoon')]
-GENERIC = r'^(Πλάνοι|Πλάνος|Νήμα|Νημα|Νήματα|Πετονιά|Πετονιές|Καλαμαριέρα|Καλαμαριέρες|Θραψαλιέρα|Χταποδιέρα|Μολυβοκεφαλές|Μολυβοκεφαλή|Αγκίστρια|Αγκίστρι|Σιλικόνες|Σιλικόνη|Τεχνητό)\s+'
+GENERIC = r'^(Καλάμι|Καλάμια|Μηχανισμός|Μηχανισμοί|ΜΟΛΥΒΟΚΕΦΑΛΕΣ|ΚΑΛΑΜΑΡΙΕΡΑ|ΚΑΛΑΜΑΡΙΕΡΕΣ|Καλαμαριέρες|Πλάνοι|Πλάνος|Νήμα|Νημα|Νήματα|Πετονιά|Πετονιές|Καλαμαριέρα|Καλαμαριέρες|Θραψαλιέρα|Χταποδιέρα|Μολυβοκεφαλές|Μολυβοκεφαλή|Αγκίστρια|Αγκίστρι|Σιλικόνες|Σιλικόνη|Τεχνητό)\s+'
 ROWS, SEEN = [], set()
 
 
@@ -76,19 +76,99 @@ def hook_size(s):
     return None
 
 
+def desc_spec(p):
+    """«Τεχνικά χαρακτηριστικά» της περιγραφής: «Βάρος: 10,5 g», «Μήκος: 9,5 cm» (μόνο αν εμφανίζονται μία φορά)"""
+    d = p.get('d', '')
+    W = re.findall(r'Βάρος\s*:\s*(\d+(?:[.,]\d+)?)\s*(?:g|gr|γρ)\b', d, re.I)
+    L = re.findall(r'Μήκος\s*:\s*(\d+(?:[.,]\d+)?)\s*(cm|mm)\b', d, re.I)
+    w = float(W[0].replace(',', '.')) if len(set(W)) == 1 else None
+    l = None
+    if len(set(L)) == 1:
+        v = float(L[0][0].replace(',', '.'))
+        l = round(v * 10) if L[0][1].lower() == 'cm' else round(v)
+    return w, l
+
+
+ROD = [('Eging', 'egi', 'eging rod'), ('LRF', 'cast', 'LRF rod'), ('Slow Jigging', 'slow', 'slow jigging rod'), ('Shore Jigging', 'jig', 'shore jigging rod'),
+       ('Tai Rubber', 'bottom', 'tai rubber rod'), ('Καθετής - Συρτής', 'bottom', 'boat rod'), ('Φύλακας|Kabura', 'bottom', 'bottom rod'),
+       ('Surf', 'any', 'surf casting rod'), ('Spinning', 'cast', 'spinning rod')]
+REEL = [('Eging', 'spinning reel (eging)'), ('LRF', 'spinning reel (LRF)'), ('Slow Jig', 'jigging reel'), ('Shore Jigging', 'spinning reel (shore jigging)'),
+        ('Tai Rubber', 'baitcasting reel (tai rubber)'), ('Surf', 'surf casting reel'), ('Συρτής', 'trolling reel'), ('Ηλεκτρικοί', 'electric reel'),
+        ('Καθετής', 'bottom reel'), ('Εγγλέζικο', 'match reel'), ('Spinning', 'spinning reel')]
+
+
+def extra(p, a, cats, C, brand, name):
+    """καλάμια, μηχανισμοί και αξεσουάρ· True αν το προϊόν μπήκε ή απορρίφθηκε εδώ"""
+    if re.search(r'Καλάμια', C):
+        tech, label = next(((t, l) for pat, t, l in ROD if re.search(pat, C)), ('any', 'rod'))
+        mdl = a.get('Μοντέλο', [])
+        mt = re.search(r'(\d+[.,]\d{1,2})\s*m\b', p['n'])
+        if len(mdl) > 1:
+            for m in mdl:
+                add('rod', brand, name + ' ' + m, {'spec': label, 'tech': tech})
+        else:
+            sp = ([g(float(mt[1].replace(',', '.'))) + ' m'] if mt and not re.search(r'\d[.,]\d+\s*-\s*\d', p['n']) else []) + [label]
+            add('rod', brand, (name + ' ' + mdl[0]) if mdl and mdl[0] not in name else name, {'spec': ' · '.join(sp), 'tech': tech})
+        return True
+    if re.search(r'Μηχανισμοί', C):
+        label = next((l for pat, l in REEL if re.search(pat, C)), 'reel')
+        szs = [x for x in a.get('Μέγεθος', []) if re.search(r'\d', x)]
+        if szs:
+            for sz in szs:
+                add('reel', brand, name if sz in name else name + ' ' + sz, {'spec': label})
+        else:
+            add('reel', brand, name, {'spec': label})
+        return True
+    N = p['n']
+    acc = None
+    if re.search(r'Στριφτάρ|Swivel', N, re.I): acc = 'swivel'
+    elif re.search(r'Παραμάν|Snap|Κλιπ', N, re.I): acc = 'snap'
+    elif re.search(r'Split Ring|Solid Ring|Κρικ', N + ' ' + C, re.I): acc = 'ring'
+    elif re.search(r'Χάντρ|Bead', N, re.I): acc = 'beads'
+    elif re.search(r'Φωτάκι|LED|Starlight|Cyalume', N, re.I): acc = 'led'
+    elif re.search(r'Μολύβ|Βαρίδ|Sinker|Κοντοφύλακ|Ζόκα', N + ' ' + C, re.I) and not re.search('Τεχνητά|Πλάνοι|Μολυβοκεφ|Καλαμαρ', C): acc = 'sinker'
+    elif re.search(r'Αρματωσι|Αρματωμένες Κεφαλές|Παράμαλα|Πολυάγκιστρα', C) and not re.search(r'Tai Rubber|Inchiku', C): acc = 'rig'
+    if acc:
+        label = {'swivel': 'swivel', 'snap': 'snap', 'ring': 'split / solid ring', 'beads': 'beads', 'led': 'LED light', 'sinker': 'sinker', 'rig': 'rig'}[acc]
+        szs = [x for x in a.get('Μέγεθος', []) + a.get('Βάρος', []) if re.search(r'\d', x)]
+        if szs:
+            for sz in szs:
+                hs = hook_size(sz)
+                t = hs if hs else sz.replace('gr', ' g').replace('No', '#')
+                add('acc', brand, name + ' ' + clean(t), {'spec': label + ' · ' + clean(t), 'kind': acc})
+        else:
+            add('acc', brand, name, {'spec': label, 'kind': acc})
+        return True
+    if re.search(r'Τσαπαρί|Sabiki', C + ' ' + N, re.I):
+        add('lure', brand, name, {'spec': 'sabiki', 'kind': 'sabiki'})
+        return True
+    return False
+
+
 def main(src, dst, ddir):
     bm = brand_map(ddir)
-    for p in json.load(open(src, encoding='utf-8')):
+    global KNOWN
+    data = json.load(open(src, encoding='utf-8'))
+    KNOWN = sorted({v[0] for p in data for v in [p['attrs'].get('Κατασκευαστής', [''])] if v and v[0]} | set(bm.values()) | {'Kendozo', 'Tsuriken', 'Tsurinoya', 'Tubertini', 'Cultiva', 'Oceanic Team'}, key=len, reverse=True)
+    for p in data:
         cats = p['cats']
         if any(SKIP.search(c) for c in cats):
             continue
         a = {k: [clean(x) for x in v] for k, v in p['attrs'].items()}
         braw = (a.get('Κατασκευαστής') or [''])[0]
-        if not braw or braw in ('OEM',):
+        if not braw:
+            m = re.search(r'Μάρκα\s*:\s*([^\n/]+)', p.get('d', ''))
+            braw = clean(m[1]) if m else ''
+        if not braw:
+            low = ' ' + clean(p['n']).lower() + ' '
+            braw = next((b for b in KNOWN if (' ' + b.lower() + ' ') in low), '')
+        if not braw or braw.upper() in ('OEM',):
             continue
         brand = bm.get(braw.lower().replace(' ', ''), ' '.join(w.capitalize() for w in braw.split()))
         name = base_name(p, brand)
         C = ' '.join(cats)
+        if extra(p, a, cats, C, brand, name):
+            continue
         if re.search('Αγκίστρ|Assist Hook', C) and not re.search('Τεχνητά', C):
             szs = [s for s in (hook_size(x) for x in a.get('Μέγεθος', []) + a.get('Μέγεθος Αγκιστριού', [])) if s]
             spec = 'assist hook' if 'Assist' in C else 'hook'
@@ -120,6 +200,9 @@ def main(src, dst, ddir):
         kind = next((k for pat, k in CATK if re.search(pat, C)), 'other')
         ws = sorted({num(x) for x in a.get('Βάρος Τεχνητού', []) + a.get('Βάρος', []) if num(x)})
         ls = sorted({num(x) for x in a.get('Μήκος Τεχνητού', []) if num(x)})
+        dw, dl = desc_spec(p)
+        if not ws and dw: ws = [dw]
+        if not ls and dl: ls = [dl]
         if not ws:
             ws = sorted({float(m.replace(',', '.')) for m in re.findall(r'(\d+(?:[.,]\d+)?)\s*(?:g|gr|γρ)\b', p['n'], re.I)})
         sink = [x for x in a.get('Ρυθμός Βύθισης', []) if num(x)]
