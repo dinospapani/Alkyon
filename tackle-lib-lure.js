@@ -29,7 +29,7 @@ var R=[
 ["Illex","Squirrel",{"spec":"σειρά minnow (Squirrel 61 / 76, DD 67 / 79, Super DD 79, Flat DD 79, SDD 115) · 61–115 mm · 4,5–22 g"}],
 ["Illex","Chubby",{"spec":"σειρά crankbait (Micro 30, Bug 35, Minnow 35, 38 F / Diving / Deep Diving, 41 SR / SSR, Magnum 50, Pencil 55) · 30–55 mm · 2–8,3 g"}],
 ["Illex","Dexter Wedge"],
-["Daiwa","Emeraldas Egi"],
+["Daiwa","Emeraldas Egi",{"spec":"σειρά egi (Nude, Rattle, Dart LC, Omorig, Dropper) · #1,8–4,0 · 5–23,5 g"}],
 ["Daiwa","Shoreline Shiner",{"spec":"σειρά · 17,5/31,5 g · 97–140 mm (2 μοντέλα)"}],
 ["Shimano","Colt Sniper",{"spec":"σειρά (Rock Splash, Rock POP, Rock Walk, Rock Dive κ.ά.) · 58–200 mm · 19–170 g"}],
 ["Shimano","Bantam",{"spec":"σειρά · 0,4–21 g · 20–115 mm (42 μοντέλα)"}],

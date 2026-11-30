@@ -3,10 +3,10 @@
 var R=[
 ["PowerPro","Super 8 Slick",{"spec":"σειρά (V2) · 8–80 lb (3,6–36,3 kg) · 135 / 274 / 1371 / 2743 m"}],
 ["Daiwa","J-Braid",{"spec":"σειρά · 0,06–0,51 mm · 135–500 m (416 μοντέλα)"}],
-["Daiwa","UVF Saltiga"],
+["Daiwa","UVF Saltiga",{"spec":"σειρά braid x12 (Saltiga 12 EX+Si, Dura Sensor 12EX+Si3) · PE #0,5–10 · 4,5–59 kg (9,9–130 lb) · 200 / 300 / 400 m"}],
 ["Shimano","Kairiki",{"spec":"σειρά · 0,06–0,42 mm · 150–300 m (86 μοντέλα)"}],
 ["Sunline","Siglon PE",{"spec":"σειρά braid (x4, x8, ADV, AMZ) · 1,4–45,4 kg (3–100 lb) · 151 / 604 / 1811 m"}],
-["Sunline","PE Jigger"],
+["Sunline","PE Jigger",{"spec":"σειρά braid (PE Jigger ULT) · PE #0,6–6 · 4,5–40 kg (10–90 lb) · 200 / 300 / 600 m"}],
 ["YGK","X-Braid Upgrade",{"spec":"σειρά · 150–200 m · 14–30 lb · 0,07–0,296 mm (57 μοντέλα)"}],
 ["Varivas","Avani Jigging",{"spec":"σειρά · 14–160 lb · 0,29–0,41 mm · 10–600 m (43 μοντέλα)"}],
 ["Berkley","FireLine",{"spec":"σειρά · 0,12–0,2 mm (4 μοντέλα)"}],
