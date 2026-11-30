@@ -209,13 +209,21 @@ function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
     var op=function(e){ if(e&&e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; if(e) e.preventDefault(); answerSheet(an); }; ch.addEventListener('click',op); ch.addEventListener('keydown',op); }
   return ch; }catch(e){ return null; } }
 function answerSheet(an){ var body=h('div',{class:'spans sheet-ans'},an.rows.map(function(r){ return r.cloneNode(true); }),
-    h('p',{class:'sub',text:T('Βεβαιότητα: από την πληρότητα των δεδομένων, πόσο μακριά είναι η μέρα και αν συμφωνούν τα μοντέλα καιρού. Γιατί: οι μεγαλύτεροι παράγοντες στην καλύτερη ώρα. Σημείο: μόνο από τα δικά σου ψάρια με παρόμοιο άνεμο, στη συσκευή σου.','Confidence: from data completeness, how far ahead the day is and whether the weather models agree. Why: the biggest factors at the best time. Spot: only from your own catches in similar wind, on your device.')}));
+    h('p',{class:'sub',text:T('Βεβαιότητα: από την πληρότητα των δεδομένων, πόσο μακριά είναι η μέρα και αν συμφωνούν τα μοντέλα καιρού. Γιατί: οι μεγαλύτεροι παράγοντες στην καλύτερη ώρα. Σημείο: από τα δικά σου ψάρια με παρόμοιο άνεμο, στη συσκευή σου· αλλιώς το κορυφαίο κοντινό από τα «Καλύτερα σημεία» της μέρας (βαθμός τόπου, όχι από τα ψάρια σου).','Confidence: from data completeness, how far ahead the day is and whether the weather models agree. Why: the biggest factors at the best time. Spot: from your own catches in similar wind, on your device; otherwise the top nearby «Best spots» result for the day (place score, not from your catches).')}));
   /* 29/11/2026 (Dinos): μετά το «Γιατί» η αρχική ερώτηση δεν μένει ανοιχτή: κλείνει όπως το «Παράλειψη» (χωρίς να αποθηκεύσει επιλογή) και ανοίγει η Πρόγνωση */
   B.sheet({title:T('Γιατί αυτός ο βαθμός','Why this score'),body:body,cls:'onsp',onclose:function(){ var c=spClose; if(!c) return; c(); setTimeout(function(){ location.hash='#forecast'; },320); }}); }
 /* στάδιο 3 (28/11/2026): «απάντηση πρώτα» κάτω από τον βαθμό: πόσο σίγουρη είναι η πρόγνωση, γιατί, και το καλύτερο σημείο σου για αυτόν τον άνεμο.
    Βεβαιότητα: ο ίδιος κανόνας του πυρήνα (score-core confidence: πληρότητα δεδομένων, ορίζοντας, διαφωνία μοντέλων), στην καλύτερη ώρα.
    Γιατί: οι 3 μεγαλύτεροι παράγοντες της καλύτερης ώρας (PF.explainHour, όπως στο «Γιατί;» της Πρόγνωσης), μόνο με κατεύθυνση ▲/▼.
    Σημείο: μόνο από τα δικά σου ψάρια με παρόμοιο άνεμο (B.mySpots, στη συσκευή). Δεν αλλάζει κανέναν βαθμό. */
+/* §0.4: το κορυφαίο κοντινό από τα αποθηκευμένα «Καλύτερα σημεία» (alkyon-bs-top, γράφεται από το bestspot.js με την ίδια σειρά).
+   Μόνο αν είναι της ίδιας μέρας, για τον ίδιο τρόπο ψαρέματος, όχι παλιότερα από 12 ώρες, και μέσα στην απόσταση που πας (ρύθμιση των Καλύτερων σημείων). */
+var BS_MAX=12*3600e3;
+function bsKm(a,b,c,d){ var r=Math.PI/180, x=Math.sin((c-a)*r/2), y=Math.sin((d-b)*r/2), q=x*x+Math.cos(a*r)*Math.cos(c*r)*y*y; return 12742*Math.asin(Math.min(1,Math.sqrt(q))); }
+function bsNear(pt,date,prof){ var c=ls.get('alkyon-bs-top',null); if(!pt||!c||!Array.isArray(c.top)||c.date!==date||(c.prof&&prof&&c.prof!==prof)||!(Date.now()-(c.at||0)<BS_MAX)) return null;
+  var rg=+c.rg>0?+c.rg:30;
+  for(var i=0;i<c.top.length;i++){ var a=c.top[i]; if(!a||a.ban||!isFinite(a.la)||!isFinite(a.lo)||!isFinite(a.s)) continue; var k=bsKm(+pt.lat,+pt.lon,a.la,a.lo); if(k<=rg) return {a:a,i:i+1,km:k}; }
+  return null; }
 function dayAnswer(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
   var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }
@@ -234,6 +242,11 @@ function dayAnswer(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
     if(pp.length) rows.push(h('p',{class:'spa why'},h('i',{text:T('Γιατί','Why')}),pp.map(function(x,i){ return h('span',{class:x.d>0?'up':'dn',text:(i?' · ':'')+(x.d>0?'▲ ':'▼ ')+LB[x.k]}); }))); }catch(e){} }
   if(B.mySpots){ try{ var wh=d.hours.filter(function(q){ return q.hr>=d.win.s&&q.hr<=d.win.e; }), mw=B.mySpots.meanWind(wh), s1=mw?B.mySpots.find(mw.dir,mw.kn)[0]:null;
     if(s1) rows.push(h('p',{class:'spa spot'},h('i',{text:T('Σημείο','Spot')}),h('b',{text:s1.name||T('το σημείο σου','your spot')}),h('span',{text:' · '+s1.n+T(' ψάρια με ',' fish with ')+B.mySpots.dirName(mw.dir)+' '+mw.kn+' kn'}))); }catch(e){} }
+  /* §0.4 (29/11/2026): χωρίς δικό σου σημείο (≥ 3 ψάρια σε 2 μέρες με παρόμοιο άνεμο), το κορυφαίο κοντινό από τα «Καλύτερα σημεία» που υπολογίστηκαν
+     για αυτή τη μέρα: ίδια σειρά, ίδιος βαθμός τόπου, χωρίς σημεία όπου απαγορεύεται το ψάρεμά σου, με ετικέτα ότι δεν είναι από τα ψάρια σου. Κανένας βαθμός δεν αλλάζει. */
+  if(!rows.some(function(r){ return /\bspot\b/.test(r.className); })){ try{ var bn=bsNear(pt,d.date,cur());
+    if(bn) rows.push(h('p',{class:'spa spot bsn'},h('i',{text:T('Σημείο','Spot')}),h('b',{text:T('Καλύτερα σημεία #','Best spots #')+bn.i}),h('span',{text:' · '+T('βαθμός τόπου ','place score ')+(bn.a.cf==='low'?'~':'')+bn.a.s+' · '+B.num(bn.km,1)+' km'+(bn.a.rs?' · ⚠ '+T('περιορισμοί','restrictions'):'')}),
+      h('small',{class:'bsnote',text:T('Όχι από τα δικά σου ψάρια: από τον βυθό, την τροφή και τη θάλασσα (Χάρτης › Καλύτερα σημεία).','Not from your own catches: from seabed, food and sea (Map › Best spots).')}))); }catch(e){} }
   return {rows:rows,lv:lvS,lvn:lvS?LVN[lvS]:''}; }catch(e){ return null; } }
 function wanted(){ if(!raw('alkyon-onboard')) return false; try{ if(sessionStorage.getItem('alkyon-sp-seen')) return false; }catch(e){} /* 1.14.17: όχι ξανά στην ίδια καρτέλα (π.χ. όταν η κάμερα του κινητού ξαναφόρτωσε τη σελίδα) */ if(raw('alkyon-askfp')==='0'&&raw('alkyon-fprof-done')) return false; var s=ls.get('alkyon-safe',null); if(s&&s.active) return false; if(/#(new|trip|addfriend)/.test(location.hash)) return false; return true; }
 

@@ -2008,10 +2008,12 @@ with sync_playwright() as p:
       AK.ls.set('alkyon-v4-boatrange',50);
       const res=AK.bestSpots._score({sp:4,r:10,pts:[mk(ban[0],ban[1],true),mk(34.90,33.75,true),mk(34.80,33.70,false)]},null,0,{lat:34.92,lon:33.75});
       return {faint:[AlkyonNav.faint(oc),AlkyonNav.faint(ak),AlkyonNav.faint(la),AlkyonNav.faint(lt)], big:D.filter(AlkyonNav.faint).length, ocp:!!ocp, note:/διακεκομμένο περίγραμμα/.test(det),
-        res:{n:res.n,banned:res.banned,navOk:res.navOk,top:res.top.map(a=>[a.conf,a.rs&&a.rs.k])}, inBan:res.top.some(a=>Math.abs(a.p.la-ban[0])<1e-6)}; }""")
+        res:{n:res.n,banned:res.banned,navOk:res.navOk,top:res.top.map(a=>[a.conf,a.rs&&a.rs.k])}, inBan:res.top.some(a=>Math.abs(a.p.la-ban[0])<1e-6),
+        kept:(()=>{ localStorage.removeItem('alkyon-bs-top'); AK.bestSpots._keep(res); const k=AK.ls.get('alkyon-bs-top',null); return k&&{same:JSON.stringify(k.top.map(a=>[a.s,a.cf]))===JSON.stringify(res.top.map(a=>[a.score,a.conf])), inBan:k.top.some(a=>Math.abs(a.la-ban[0])<1e-4&&Math.abs(a.lo-ban[1])<1e-4), date:k.date, rg:k.rg}; })()}; }""")
     check('Χάρτης: η «Ωκεανίς» (δυτικά/νότια Κύπρου) και οι άλλες μεγάλες περιοχές χωρίς ρητό κανόνα για καλάμι: μόνο διακεκομμένο περίγραμμα· Ακάμας, Λάρνακα, Λάρα όπως πριν (stage4, #7)', r['faint']==[True,False,False,False] and r['big']>=50, r)
     check('Χάρτης: με πάτημα στην «Ωκεανίδα» οι κανόνες της φαίνονται όπως πριν, με εξήγηση για το περίγραμμα (stage4)', r['ocp'] and r['note'], r)
     check('Καλύτερα σημεία: σημείο μέσα σε περιοχή όπου απαγορεύεται το ψάρεμα δεν προτείνεται και μετριέται (stage4)', r['res']['banned']==1 and not r['inBan'] and r['res']['navOk'], r)
+    check('Καλύτερα σημεία: κρατιούνται στη συσκευή για το «Γιατί» της Αρχικής με την ίδια σειρά και τον ίδιο βαθμό τόπου, χωρίς το απαγορευμένο σημείο (§0.4)', r['kept'] and r['kept']['same'] and not r['kept']['inBan'] and r['kept']['date']=='2026-11-28' and r['kept']['rg']==50, r.get('kept'))
     check('Καλύτερα σημεία: βεβαιότητα από τα δεδομένα του σημείου (με κύμα, νερό, χλωροφύλλη χωρίς βυθό: μέτρια· χωρίς αυτά: χαμηλή) (stage4)', sorted(x[0] for x in r['res']['top'])==['low','medium'], r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.closeSheet&&AK.closeSheet(); await W(400); document.querySelector('button[aria-label="Στρώματα"]').click(); await W(1200);
       const sh=[...document.querySelectorAll('.sheet.on')].pop(); const P=k=>sh.querySelector('.lprb[data-pre="'+k+'"]'); const on=k=>{ const t=sh.querySelector('.ltile[data-fk="l:'+k+'"]'); return t?t.getAttribute('aria-pressed'):'none'; };
@@ -2284,7 +2286,7 @@ with sync_playwright() as p:
     check('Ζώνη βάθους: δικό σου ψάρι με 3+ πιασίματα με βάθος φαίνεται ως «δικά σου»· αναζήτηση χωρίς τόνους (depth-list)', r['own'] and 'δικά σου' in r['own'] and r['vis']==['Ασπρόβλαχος 40–400 m'] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage3: «απάντηση πρώτα» στην Αρχική (βεβαιότητα, γιατί, καλύτερο σημείο σου)')
     import datetime as _dt
-    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el',tzid='Asia/Nicosia',probe=False,after=False):
+    def s3(hm='13:30',unc=False,safe=True,bites=True,lang='el',tzid='Asia/Nicosia',probe=False,after=False,bs=None,vp=(390,844)):
         _sc=[52,50,49,50,53,55,62,78,66,58,56,57,55,52,58,66,79,64,56,54,56,55,53,52]
         _h=[{'hr':x,'t':'2026-11-28T%02d:00'%x,'score':_sc[x],'bite':_sc[x],'safe':safe,'wave':0.3,'wind':9,'gust':13,'dir':315,'ptrend':'fast' if x>12 else 'rise','pres':1012,'cloud':'part','sst':21.5,'temp':19,'rain':10} for x in range(24)]
         _d={'date':'2026-11-28','best':79,'safe':safe,'win':{'s':16,'e':16},'rise':394,'set':998,'avgWind':9,'avgWave':0.3,'hours':_h,'f':0.45}
@@ -2293,7 +2295,8 @@ with sync_playwright() as p:
         _t=_dt.datetime.fromisoformat('2026-11-28T'+hm+':00+02:00'); _f={'id':'p1','t':int((_t.timestamp()-2*3600)*1000),'fc':{'tz':120,'days':[_d]}}
         _b=[{'id':'x%d'%i,'date':'2026-10-%02d'%(10+i),'time':'16:00','species':'Λαβράκι','cnt':2,'lat':34.6701,'lon':33.0402,'wdeg':320,'wind':10,'_u':1} for i in range(3)] if bites else []
         _p=[{'id':'p1','name':'Λεμεσός','lat':34.67,'lon':33.04}]; _s=[{'id':'s1','name':'Πέτρα του Λιμανιού','lat':34.6703,'lon':33.0405,'_u':1}]
-        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id=tzid); c.add_init_script(init(lang=lang))
+        c=b.new_context(viewport={'width':vp[0],'height':vp[1]},service_workers='block',timezone_id=tzid); c.add_init_script(init(lang=lang))
+        if bs is not None: c.add_init_script("if(!sessionStorage.s3b){sessionStorage.s3b=1;localStorage.setItem('alkyon-bs-top',%s);}"%json.dumps(json.dumps(bs)))
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         c.add_init_script("if(!sessionStorage.s3){sessionStorage.s3=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fc7',%s);localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots',%s);}"%(json.dumps(json.dumps(_f)),json.dumps(json.dumps(_p)),json.dumps(json.dumps(_b)),json.dumps(json.dumps(_s))))
         pg=c.new_page(); pg.clock.install(time=_t.timestamp()); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
@@ -2311,6 +2314,17 @@ with sync_playwright() as p:
     r=s3(tzid='America/New_York',probe=True)
     check('Αρχική: κινητό σε άλλη ζώνη ώρας (Νέα Υόρκη 06:30) με σημείο στην Κύπρο (13:30): «τώρα» και περασμένες ώρες στην ώρα του σημείου (stage8, ζώνες ώρας)', r and r['dev']==6 and r['now']=='τώρα 52' and abs(r['pastW']-400*13.5/24)<0.6 and r['chip'].startswith('Καλύτερο σήμερα'), r)
     r=s3(after=True); check('Αρχική: κλείνοντας το «Γιατί αυτός ο βαθμός» κλείνει και η αρχική ερώτηση (όπως «Παράλειψη», χωρίς αποθήκευση επιλογής) και ανοίγει η Πρόγνωση (29/11)', r['open'] and not r['page'] and r['hash']=='#forecast' and r['done'] is None, r)
+    # §0.4 (29/11/2026): χωρίς δικό σου σημείο, το κορυφαίο κοντινό από τα «Καλύτερα σημεία» της μέρας (ίδια σειρά, ίδιος βαθμός τόπου, χωρίς απαγορευμένα)
+    _T0=int(_dt.datetime.fromisoformat('2026-11-28T13:00:00+02:00').timestamp()*1000)
+    def _bs(date='2026-11-28',prof='boat',at=_T0,top=None,rg=30): return {'at':at,'date':date,'prof':prof,'rg':rg,'c':{'lat':34.67,'lon':33.04},'top':top if top is not None else [{'la':34.62,'lo':33.10,'s':74,'cf':'high','rs':''},{'la':34.70,'lo':33.00,'s':66,'cf':'medium','rs':''}]}
+    _bstxt=lambda r: (r['txt'] or '')
+    for _vp in [(390,844),(360,640)]:
+        r=s3(bites=False,bs=_bs(),vp=_vp); check('Αρχική %dx%d: χωρίς δικά σου ψάρια το «Γιατί» δείχνει το #1 των «Καλύτερων σημείων» με τον ίδιο βαθμό τόπου και ετικέτα «όχι από τα δικά σου ψάρια»· ο βαθμός μένει 79 και η Αρχική χωρά (§0.4)'%_vp, r['tap'] and r['fits'] and r['vis'] and r['spot'] and 'Καλύτερα σημεία #1' in _bstxt(r) and 'βαθμός τόπου 74' in _bstxt(r) and 'Όχι από τα δικά σου ψάρια' in _bstxt(r) and 'Πέτρα' not in _bstxt(r) and r['score']=='79' and r['minf']>=12, r)
+    r=s3(bites=True,bs=_bs()); check('Αρχική: με δικό σου σημείο δείχνει μόνο αυτό, όχι τα «Καλύτερα σημεία» (§0.4)', r['spot'] and 'Πέτρα του Λιμανιού' in _bstxt(r) and 'Καλύτερα σημεία' not in _bstxt(r), r)
+    r=s3(bites=False,bs=_bs(top=[{'la':35.60,'lo':33.10,'s':90,'cf':'high','rs':''},{'la':34.70,'lo':33.00,'s':66,'cf':'low','rs':'Ζώνη Χ'}])); check('Αρχική: το #1 πέρα από την απόσταση που πας παραλείπεται· δείχνει το επόμενο στη σειρά (#2, ~66, ⚠ περιορισμοί) (§0.4)', r['spot'] and 'Καλύτερα σημεία #2' in _bstxt(r) and 'βαθμός τόπου ~66' in _bstxt(r) and '⚠ περιορισμοί' in _bstxt(r) and '90' not in _bstxt(r), r)
+    _no=[s3(bites=False,bs=_bs(date='2026-11-27')),s3(bites=False,bs=_bs(prof='spear')),s3(bites=False,bs=_bs(at=_T0-13*3600000)),s3(bites=False,bs=_bs(top=[]))]
+    check('Αρχική: «Καλύτερα σημεία» άλλης μέρας, άλλου τρόπου ψαρέματος, παλιότερα από 12 ώρες ή κενά δεν δείχνονται (§0.4)', all(x['txt'] is not None and not x['spot'] for x in _no), _no)
+    r=s3(bites=False,bs=_bs(),lang='en'); check('Αρχική (EN): «Best spots #1 · place score 74» και «Not from your own catches» (§0.4)', r['spot'] and 'Best spots #1' in _bstxt(r) and 'place score 74' in _bstxt(r) and 'Not from your own catches' in _bstxt(r), r)
     r=s3(safe=False); check('Αρχική: μέρα εκτός ορίων: καμία «απάντηση» και ο βαθμός «!» δεν ανοίγει φύλλο (stage3)', r['txt'] is None and not r['tap'] and r['score']=='!' and 'εκτός ορίων' in r['small'], r)
     print('# stage2: φίλοι (μόνο τα πεδία της οθόνης, κοινή χρήση όχι αυτόματα αμοιβαία) και συγκατάθεση στιγμιοτύπων')
     FRJS="""window.__fr=[]; const J=(o,st)=>Promise.resolve({ok:(st||200)<300,status:st||200,json:()=>Promise.resolve(o),text:()=>Promise.resolve(JSON.stringify(o))});
