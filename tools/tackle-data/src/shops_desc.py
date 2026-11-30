@@ -76,22 +76,60 @@ def patch(kind, got):
     if add: p['add'] = ' · '.join(add)
     return p
 
-KEYS = {'rod': ('len_m', 'cw', 'pe'), 'reel': ('ratio', 'weight', 'drag'), 'lure': ('lenmm', 'weight'), 'acc': ('weight',), 'hook': ()}
+def opts_patch(kind, name, opts):
+    """Οι επιλογές (παραλλαγές) του προϊόντος στο κατάστημα: βάρη, μήκη, μεγέθη, εκδόσεις καλαμιών.
+    Αν το όνομα της γραμμής περιέχει μία από τις επιλογές, κρατιέται μόνο αυτή."""
+    vs = [clean(v).strip() for v in opts if v]
+    nn = norm(name)
+    mine = [v for v in vs if norm(v) and re.search(r'(?<!\w)' + re.escape(norm(v)) + r'(?!\w)', nn)]
+    if mine: vs = mine
+    W, L, R, SZ, EG = [], [], [], [], []
+    for v in vs:
+        m = re.fullmatch(r'(?:max\.?\s*)?' + N + r'\s*(?:γρ|gr|g)\.?', v, re.I)
+        if m: W.append(f(m[1])); continue
+        m = re.fullmatch(N + r'\s*-\s*' + N + r'\s*(?:γρ|gr|g)\.?', v, re.I)
+        if m: R.append((f(m[1]), f(m[2]))); continue
+        m = re.search(N + r'\s*(mm|cm|m)\b', v, re.I)
+        if m and not re.search(r'γρ|gr\b', v, re.I):
+            x = f(m[1]); u = m[2].lower(); L.append(x / 1000 if u == 'mm' else x / 100 if u == 'cm' else x); continue
+        if kind == 'hook' and re.fullmatch(r'#?\d+(?:/0)?', v): SZ.append(v.lstrip('#')); continue
+        if kind == 'lure' and re.fullmatch(r'#?[1-4][.,][05]', v): EG.append('#' + v.lstrip('#').replace(',', '.'))
+    p, add = {}, []
+    srt = lambda a: sorted(set(a))
+    if W:
+        W = srt(W)
+        if kind == 'lure' and all(0.3 <= x <= 1500 for x in W): p['w'] = W
+        elif kind == 'rod' and len(W) == 1: p['lw'] = [0, W[0]]
+        else: add.append('/'.join('%g' % x for x in W) + ' g')
+    if R:
+        R = srt(R)
+        if kind == 'rod' and len(R) == 1: p['lw'] = list(R[0])
+        else: add.append('/'.join('%g-%g' % x for x in R) + ' g')
+    if L:
+        L = srt(L)
+        if kind == 'rod' and all(1.2 <= x <= 15 for x in L): add.append('/'.join(cm(x) for x in L) + ' m')
+        elif all(0.003 <= x <= 2 for x in L): add.append('/'.join('%g' % round(x * 1000) for x in L) + ' mm')
+    if SZ: p['sz'] = srt(SZ) if len(SZ) > 1 else SZ
+    if EG and not re.search(r'#\s?[1-4]', name): add.append('/'.join(srt(EG)))
+    if add: p['add'] = ' · '.join(add)
+    return p
+
+KEYS = {'rod': ('len_m', 'cw', 'pe'), 'reel': ('ratio', 'weight', 'drag'), 'lure': ('lenmm', 'weight'), 'acc': ('weight',), 'hook': (), 'line': (), 'leader': ()}
 CODE = re.compile(r'^(?=.*\d)[A-Za-z0-9][\w./-]{1,}$')
 
 def main(src_dir, td):
     U = lambda n: os.path.join(src_dir, n)
     S = {}
     g = json.load(open(U('tk-gouras.json'), encoding='utf-8'))
-    S['gouras.json'] = [(p['n'], (p.get('sd') or '') + '\n' + (p.get('d') or ''), ' '.join(v for vs in (p.get('attrs') or {}).values() for v in vs)) for p in g]
+    S['gouras.json'] = [(p['n'], (p.get('sd') or '') + '\n' + (p.get('d') or ''), [v for vs in (p.get('attrs') or {}).values() for v in vs]) for p in g]
     e = json.load(open(U('tk-exelixsea.json'), encoding='utf-8'))
-    S['exelixsea-all.json'] = S['exelixsea.json'] = [(p['name'], (p.get('sd') or '') + '\n' + (p.get('d') or ''), ' '.join(v for a in (p.get('attrs') or []) for v in a[1])) for p in e]
+    S['exelixsea-all.json'] = S['exelixsea.json'] = [(p['name'], (p.get('sd') or '') + '\n' + (p.get('d') or ''), [v for a in (p.get('attrs') or []) for v in a[1]]) for p in e]
     t = json.load(open(U('tk-tsouros.json'), encoding='utf-8'))['out']
-    S['tsouros.json'] = [(p['title'], (p.get('desc') or '') + '\n' + '\n'.join(a + ': ' + b for a, b in (p.get('feat') or [])), ' '.join(p.get('opts') or [])) for p in t]
+    S['tsouros.json'] = [(p['title'], (p.get('desc') or '') + '\n' + '\n'.join(a + ': ' + b for a, b in (p.get('feat') or [])), list(p.get('opts') or [])) for p in t]
     out, n_rows = {}, 0
     for fname, prods in S.items():
         rows = json.load(open(os.path.join(td, fname), encoding='utf-8'))
-        idx = [(set(norm(n + ' ' + a).split()), n, clean(txt), norm(n).split()) for n, txt, a in prods]
+        idx = [(set(norm(n + ' ' + ' '.join(a)).split()), n, clean(txt), norm(n).split(), a) for n, txt, a in prods]
         todo = [r for r in rows if not has(r[3] if len(r) > 3 else None) and r[0] in KEYS]
         n_rows += len(todo)
         bymatch = {}
@@ -123,7 +161,7 @@ def main(src_dir, td):
                         v = one(vals(LBL[k], text, k))
                     else: v = None
                     if v is not None: got[k] = v
-                p = patch(kind, got)
+                p = patch(kind, got) or opts_patch(kind, r[2], prod[4])
                 if p: out['%s|%s|%s' % (r[0], r[1], r[2])] = p
     with open(os.path.join(td, 'fill', 'shops.json'), 'w', encoding='utf-8') as fo:
         fo.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
