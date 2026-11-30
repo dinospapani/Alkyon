@@ -19,7 +19,7 @@ var R=[
 ["Spiderwire","Ultracast",{"spec":"σειρά braid · 1,8–45,4 kg (4–100 lb) · 150–2000 m"}],
 ["Sufix","832",{"spec":"σειρά Advanced Superline · 0,15–0,66 mm · 6–130 lb (2,7–59 kg) · Lead Core 0,55–0,74 mm · 12–27 lb (5,4–12,2 kg)"}],
 ["Piscifun","Armor X8"],
-["Kastking","Superpower"],
+["Kastking","Superpower",{"spec":"σειρά braid (SuperPower ColorShield) · 3,6–36,3 kg (8–80 lb) · 137 / 274 m"}],
 ["Seaguar","Blue Label",{"spec":"σειρά · 2–400 lb · 0,117–2,13 mm · 91–101 m (23 μοντέλα)"}],
 ["Maxima","Ultragreen"],
 ["Momoi","Hi-Catch"],

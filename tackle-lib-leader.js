@@ -4,7 +4,7 @@ var R=[
 ["Seaguar","Blue Label",{"spec":"σειρά · 2–400 lb · 0,117–2,13 mm · 23–46 m (48 μοντέλα)"}],
 ["Seaguar","Red Label",{"spec":"σειρά fluorocarbon · 0,165–0,405 mm · 4–20 lb (1,8–9,1 kg) · 160 / 183 / 914 m"}],
 ["Seaguar","Grand Max",{"spec":"σειρά · 2–40 lb · 0,104–0,52 mm (32 μοντέλα)"}],
-["Seaguar","InvisiX"],
+["Seaguar","InvisiX",{"spec":"σειρά InvizX fluorocarbon · 0,165–0,435 mm · 1,8–11,3 kg (4–25 lb) · 183 / 549 / 914 m"}],
 ["Sunline","FC Sniper",{"spec":"σειρά fluorocarbon · 0,9–13,6 kg (2–30 lb) · 151–1097 m"}],
 ["Berkley","Vanish",{"spec":"σειρά fluorocarbon leader · 0,23–0,74 mm · 1,8–22,7 kg (4–50 lb) · 23–46 m"}],
 ["Berkley","Trilene Fluorocarbon",{"spec":"σειρά fluorocarbon leader · 0,15–0,60 mm · 1,8–21,9 kg · 25 / 50 / 150 m"}],
