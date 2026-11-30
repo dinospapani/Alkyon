@@ -19,7 +19,16 @@ for (const file of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()
       else if ((g = name.match(/\bmax\.?\s*(\d+(?:[.,]\d+)?)\s*(?:gr|g)\b/i))) p.lw = [0, f(g[1])];
       const l = name.match(/[\s(](\d{1,2}[.,]\d{1,2})\s?m\b/);
       if (l && f(l[1]) >= 1.2 && f(l[1]) <= 15) add.push(fmt(f(l[1])) + ' m');
+      /* πόδια/ίντσες (7'1", 6'8"): μετατροπή σε m */
+      const fi = !add.length && name.match(/(?<![\d.])(\d{1,2})\s*['’]\s*(\d{1,2})?\s*(?:"|”|'')?/);
+      if (fi && +fi[1] >= 4 && +fi[1] <= 16 && !(fi[2] && +fi[2] >= 12)) add.push(fmt((+fi[1] * 12 + +(fi[2] || 0)) * 0.0254) + ` m (${fi[1]}'${fi[2] ? fi[2] + '"' : ''})`);
     } else {
+      /* μέγεθος αγκιστριού / κρίκου / στριφταριού: 3/0, #4, No.6 */
+      if (k !== 'line' && k !== 'leader') {
+        const kw = k === 'hook' || k === 'acc' || /hook|ring|swivel|snap|gap|αγκίστρ|στριφτ|παραμάν|κρίκ/i.test(name);
+        const hz = name.match(/(?<![\w/.])(\d{1,2}\/0)(?![\w/])/) || (kw && name.match(/(?:#|\bno\.?\s?|\bsize\s?)(\d{1,2})(?![\d.,])/i));
+        if (hz) { if (k === 'hook') p.sz = [hz[1]]; else add.push('size ' + hz[1]); }
+      }
       const mm = [...name.matchAll(/[\s(](\d+(?:[.,]\d+)?)\s?(mm|cm)\b/g)];
       const gg = [...name.matchAll(/[\s(](\d+(?:[.,]\d+)?)\s?(gr|g)\b/gi)];
       if (mm.length === 1) { const v = f(mm[0][1]) * (mm[0][2] === 'cm' ? 10 : 1); if (v >= 3 && v <= 2000) add.push(Math.round(v) + ' mm'); }
@@ -28,6 +37,8 @@ for (const file of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()
       if (eg) { const v = eg[1].replace(',', '.'); add.push('#' + (v.includes('.') ? v : v + '.0')); }
       if (gg.length === 1) { const v = f(gg[0][1]); if (v > 0 && v <= 3000) { if (k === 'lure') p.w = [v]; else add.push(fmt(v) + ' g'); } }
     }
+    /* VMC (Rapala VMC κατάλογος): ο τελευταίος αριθμός του ονόματος είναι η παραλλαγή «μέγεθος» του κατασκευαστή */
+    if (!add.length && !Object.keys(p).length && file === 'vmc.json') { const z = m.match(/\s(\d{1,3}(?:\/0)?)$/); if (z) add.push('size ' + z[1]); }
     if (add.length) p.add = add.join(' · ');
     if (Object.keys(p).length) out[`${k}|${b}|${m}`] = p;
   }

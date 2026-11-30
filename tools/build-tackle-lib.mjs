@@ -58,9 +58,10 @@ if (fs.existsSync(fillDir)) for (const f of fs.readdirSync(fillDir).filter((x) =
   let o; try { o = JSON.parse(fs.readFileSync(path.join(fillDir, f), 'utf8')); } catch (e) { errs.push(`fill/${f}: bad JSON ${e.message}`); continue; }
   for (const [k, v] of Object.entries(o)) fill.set(k, { ...(fill.get(k) || {}), ...v });
 }
-let filled = 0;
+let filled = 0, dropped = 0;
 function applyFill(r) {
   const p = fill.get(r[0] + '|' + r[1] + '|' + r[2]); if (!p) return r;
+  if (p.drop) return null;   /* όχι εξοπλισμός ψαρέματος (ρούχα, καπέλα, τσάντες) */
   const d = { ...(r[3] || {}) };
   for (const [k, v] of Object.entries(p)) {
     if (k === 'add') d.spec = d.spec ? (d.spec.includes(v) ? d.spec : d.spec + ' · ' + v) : v;
@@ -77,6 +78,7 @@ for (const f of files) {
   try { arr = JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')); } catch (e) { errs.push(`${f}: bad JSON ${e.message}`); continue; }
   for (const r0 of arr) {
     const r = applyFill(r0);
+    if (!r) { dropped++; continue; }
     check(r, f);
     const key = r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase();
     if (have.has(key) || seen.has(key)) { dup++; continue; }
@@ -106,4 +108,4 @@ for (const k of KINDS) {
 if (fs.existsSync(path.join(root, 'tackle-lib.js'))) { console.error('tackle-lib.js should not exist any more (split per kind)'); bad++; }
 if (bad) process.exit(1);
 if (check2) console.log('tackle-lib-*.js up to date');
-console.log(`${total} rows (${rows.length} generated, ${dup} skipped as duplicates, ${filled} with filled specs), ${Object.keys(stats).length} generated brands · ` + KINDS.map((k) => `${k} ${outs[k]}`).join(', '));
+console.log(`${total} rows (${rows.length} generated, ${dup} skipped as duplicates, ${filled} with filled specs, ${dropped} dropped), ${Object.keys(stats).length} generated brands · ` + KINDS.map((k) => `${k} ${outs[k]}`).join(', '));

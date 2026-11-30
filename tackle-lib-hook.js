@@ -569,7 +569,7 @@ var R=[
  ["hook","Mikado","Βελόνα αρματώματος",{"spec":"assist hook"}],
  ["hook","Decoy","AS-03 Pike Slow Jigging Hooks 2/0",{"spec":"hook","sz":["2/0"]}],
  ["hook","Decoy","AS-03 Pike Slow Jigging Hooks 3/0",{"spec":"hook","sz":["3/0"]}],
- ["hook","Vanfook","Assist Deco Twin DT-30 #4",{"spec":"assist hook"}],
+ ["hook","Vanfook","Assist Deco Twin DT-30 #4",{"spec":"assist hook","sz":["4"]}],
  ["hook","Vanfook","Assist hooks Jigen Light Twin JL-45 1/0",{"spec":"assist hook","sz":["1/0"]}],
  ["hook","Vanfook","Assist hooks Jigen Light Twin JL-45 2/0",{"spec":"assist hook","sz":["2/0"]}],
  ["hook","Vanfook","Assist hooks Jigen Light Twin JL-45 3/0",{"spec":"assist hook","sz":["3/0"]}],
