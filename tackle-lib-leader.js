@@ -102,7 +102,7 @@ var R=[
  ["leader","Varivas","για Assists Avani Ocean Works Assist Leader SMP 3 lb",{"spec":"braided · 3 lb (1,4 kg)"}],
  ["leader","Varivas","για Assists Avani Ocean Works Assist Leader SMP 4 lb",{"spec":"braided · 4 lb (1,8 kg)"}],
  ["leader","Varivas","για Assists Avani Ocean Works Assist Leader SMP 5 lb",{"spec":"braided · 5 lb (2,3 kg)"}],
- ["leader","BKK","Solid Assist",{"spec":"braided"}],
+ ["leader","BKK","Solid Assist",{"spec":"braided · 140 lb · 5 m","qty":5}],
  ["leader","Pregio","Tempered Braid Οκτάκλωνο 0.80",{"spec":"braided"}],
  ["leader","Varivas","Avani SS Assist Line",{"spec":"braided"}],
  ["leader","Pregio","Σχοινάκι Assist για Tenya & Tai Rubber SK310 0,8 mm",{"spec":"monofilament · 0,8 mm"}],

@@ -296,7 +296,7 @@ var R=[
  ["acc","Primus","Στριφτάρι Ρουλεμάν με κρίκο #6",{"spec":"swivel · #6","kind":"swivel"}],
  ["acc","Oceanic Team","Οπτικός Ειδοποιητής LED",{"spec":"LED light · 30 g","kind":"led"}],
  ["acc","Yamashita","Παραμάνες YS Snap SB",{"spec":"snap · συσκευασία 10 τεμ.","kind":"snap"}],
- ["acc","Yamashita","Παραμάνες YS Snap",{"spec":"snap","kind":"snap"}],
+ ["acc","Yamashita","Παραμάνες YS Snap",{"spec":"snap · συσκευασία 10 τεμ.","kind":"snap"}],
  ["acc","BKK","Παραμάνες Fast Snap-41 #0",{"spec":"snap · #0","kind":"snap"}],
  ["acc","BKK","Παραμάνες Fast Snap-41 #1",{"spec":"snap · #1","kind":"snap"}],
  ["acc","BKK","Παραμάνες Fast Snap-41 #2",{"spec":"snap · #2","kind":"snap"}],
