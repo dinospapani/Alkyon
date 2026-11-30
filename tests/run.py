@@ -9,6 +9,8 @@
 Βγαίνει με κωδικό 1 αν αποτύχει κάτι, ώστε το GitHub να στείλει ειδοποίηση."""
 import time, sys, os, json, subprocess, time, socket, threading, http.server, functools
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); sys.path.insert(0,HERE)
+try: sys.stdout.reconfigure(line_buffering=True)  # 30/11/2026: γραμμή-γραμμή στο log του CI (αν κολλήσει κάτι, φαίνεται πού)
+except Exception: pass
 from fakeom import respond
 from playwright.sync_api import sync_playwright
 
@@ -114,6 +116,7 @@ with sync_playwright() as p:
         c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.92,'longitude':33.63}); c.add_init_script(init(lang=lang))
         if lang=='en': c.add_init_script(ENSEED)
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        print('  · A4',lang,tz)
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
         for v in FULL+LIGHT:
             pg.evaluate("h=>{AK.closeSheet&&AK.closeSheet(); location.hash=h}",'#'+v); pg.wait_for_timeout(1800)
