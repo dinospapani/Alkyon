@@ -126,7 +126,7 @@ def main(src_dir, td):
                 p = patch(kind, got)
                 if p: out['%s|%s|%s' % (r[0], r[1], r[2])] = p
     with open(os.path.join(td, 'fill', 'shops.json'), 'w', encoding='utf-8') as fo:
-        fo.write(json.dumps(out, ensure_ascii=False).replace('},"', '},\n"') + '\n')
+        fo.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
     print('%d of %d rows without specs filled from shop texts' % (len(out), n_rows))
 
 if __name__ == '__main__': main(*sys.argv[1:3])

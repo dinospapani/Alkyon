@@ -17,9 +17,12 @@ def fnum(s):
 def comma(x, d=2): return ('%.*f' % (d, x)).rstrip('0').rstrip('.').replace('.', ',')
 
 def length_m(s):
-    m = re.fullmatch(r"\s*(\d+)\s*'\s*(?:(\d+(?:\.\d+)?)\s*(?:\"|'')?)?\s*", s)
+    # 7'  7'6"  και τα λάθη πληκτρολόγησης της σελίδας: 6'6'  7"3"  10" (ράβδος 10 ποδιών, όχι ιντσών)
+    m = re.fullmatch(r"\s*(\d+)\s*['\"]\s*(?:(\d+(?:\.\d+)?)\s*(?:\"|''|')?)?\s*", s)
     if not m: return None
-    return (int(m[1]) * 12 + float(m[2] or 0)) * 0.0254
+    ft, inch = int(m[1]), float(m[2] or 0)
+    if not 4 <= ft <= 16 or inch >= 12: return None
+    return (ft * 12 + inch) * 0.0254
 
 def rng(s):
     s = s.replace('–', '-').strip()
@@ -59,13 +62,14 @@ def main(src, out_dir):
             if pc.isdigit(): add.append(pc + ' pc')
             lw = rng(t.get('LURE WEIGHT', ''))
             if lw and lw[1] > 0:
-                g = [round(x * 28.3495, 1) for x in lw]
+                # η στήλη είναι σε oz· κάποιες σειρές (slow jigging) γράφουν γραμμάρια (π.χ. 150-250)
+                g = [round(x, 1) for x in lw] if lw[1] > 24 else [round(x * 28.3495, 1) for x in lw]
                 if g[0] <= g[1]: p['lw'] = [g[0] if g[0] else 0, g[1]]
             li = rng(t.get('LINE WEIGHT', ''))
             if li: add.append('line %s–%s lb' % (comma(li[0], 1), comma(li[1], 1)) if li[0] != li[1] else 'line %s lb' % comma(li[0], 1))
         elif k == 'reel':
-            gr = t.get('GEAR RATIO', '').strip()
-            if re.fullmatch(r'\d+(\.\d+)?:1', gr): add.append(gr.replace('.', ','))
+            gr = re.fullmatch(r'(\d+(?:\.\d+)?)(?:\s*:\s*1)?', t.get('GEAR RATIO', '').strip())
+            if gr and 2.5 <= float(gr[1]) <= 10: add.append(gr[1].replace('.', ',') + ':1')
             w = fnum(t.get('WEIGHT (OZ)', '') or '')
             if w: add.append('%d g' % round(w * 28.3495))
             lpc = fnum(t.get('LINE PER CRANK (IN)', '') or '')
@@ -86,7 +90,7 @@ def main(src, out_dir):
         if add: p['add'] = ' · '.join(add)
         if p: out['%s|%s|%s' % (k, b, m)] = p
     with open(os.path.join(out_dir, 'fill', 'daiwa-us.json'), 'w', encoding='utf-8') as f:
-        f.write(json.dumps(out, ensure_ascii=False).replace('},"', '},\n"') + '\n')
+        f.write(json.dumps(out, ensure_ascii=False, separators=(',', ':')).replace('},"', '},\n"') + '\n')
     print('%d rows filled, %d codes not on daiwa.us pages, %d models read' % (len(out), miss, len(table)))
 
 if __name__ == '__main__': main(*sys.argv[1:3])
