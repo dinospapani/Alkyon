@@ -2,7 +2,7 @@
 (function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.leader) return;
 var R=[
 ["Seaguar","Blue Label",{"spec":"σειρά · 2–400 lb · 0,117–2,13 mm · 23–46 m (48 μοντέλα)"}],
-["Seaguar","Red Label"],
+["Seaguar","Red Label",{"spec":"σειρά fluorocarbon · 0,165–0,405 mm · 4–20 lb (1,8–9,1 kg) · 160 / 183 / 914 m"}],
 ["Seaguar","Grand Max",{"spec":"σειρά · 2–40 lb · 0,104–0,52 mm (32 μοντέλα)"}],
 ["Seaguar","InvisiX"],
 ["Sunline","FC Sniper"],

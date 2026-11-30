@@ -47,9 +47,9 @@ for (const x of rows) {
     if (L.length) parts.push(rng(L, ' m', 2)); if (lw.length) parts.push(rng(lw.flat(), ' g', 1));
   } else if (x.r[0] === 'lure') {
     const W = [...new Set(cand.flatMap((y) => y.d.w || []))].sort((a, b) => a - b);
-    const L = sp.flatMap((s) => [...s.matchAll(/(\d+) mm\b/g)].map((m) => +m[1]));
+    const L = sp.flatMap((s) => [...s.matchAll(/(?<![\d,.])(\d+(?:,\d+)?) mm\b/g)].map((m) => fnum(m[1]))).filter((v) => v >= 10);   /* μήκος τεχνητού· όχι διάμετρος πετονιάς (0,30 mm) */
     if (W.length) parts.push(W.length <= 8 ? W.map((v) => String(v).replace('.', ',')).join('/') + ' g' : rng(W, ' g'));
-    if (L.length) parts.push(rng(L, ' mm', 0));
+    if (L.length) parts.push(rng(L, ' mm', 1));
   } else {
     const nums = sp.flatMap((s) => [...s.matchAll(/(\d+(?:[.,]\d+)?)\s*(lb|mm|g|m)\b/g)]).slice(0, 40);
     const by = {}; for (const m of nums) (by[m[2]] = by[m[2]] || []).push(fnum(m[1]));
