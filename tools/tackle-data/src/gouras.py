@@ -23,7 +23,7 @@ KN = {'egi': 'squid jig (egi)', 'octo': 'octopus jig', 'tai': 'tai rubber / teny
 CATK = [('Καλαμαριέρ|Θραψαλ', 'egi'), ('Χταποδ', 'octo'), ('Tai Rubber', 'tai'), ('Inchiku', 'inch'), ('Slow Jigging', 'slow'),
         ('Πλάνοι LRF', 'micro'), ('Πλάνοι', 'jig'), ('Μολυβοκεφ', 'head'), ('Popper', 'popper'), ('Pencil|Top Water', 'pencil'),
         ('Minnow', 'minnow'), ('Σιλικόν', 'soft'), ('Jerk', 'jerk'), ('Vibration|Blade', 'vib'), ('Κουτάλ|Spoon', 'spoon')]
-GENERIC = r'^(Καλάμι|Καλάμια|Μηχανισμός|Μηχανισμοί|ΜΟΛΥΒΟΚΕΦΑΛΕΣ|ΚΑΛΑΜΑΡΙΕΡΑ|ΚΑΛΑΜΑΡΙΕΡΕΣ|Καλαμαριέρες|Πλάνοι|Πλάνος|Νήμα|Νημα|Νήματα|Πετονιά|Πετονιές|Καλαμαριέρα|Καλαμαριέρες|Θραψαλιέρα|Χταποδιέρα|Μολυβοκεφαλές|Μολυβοκεφαλή|Αγκίστρια|Αγκίστρι|Σιλικόνες|Σιλικόνη|Τεχνητό)\s+'
+GENERIC = r'^(Καλάμι|Καλάμια|Μηχανισμός|Μηχανισμοί|ΜΟΛΥΒΟΚΕΦΑΛΕΣ|ΜΟΛΥΒΟΚΕΦΑΛΗ|ΚΑΛΑΜΑΡΙΕΡΑ|ΚΑΛΑΜΑΡΙΕΡΕΣ|ΠΛΑΝΟΙ|ΠΛΑΝΟΣ|ΑΓΚΙΣΤΡΙΑ|ΝΗΜΑ|Καλαμαριέρες|Πλάνοι|Πλάνος|Νήμα|Νημα|Νήματα|Πετονιά|Πετονιές|Καλαμαριέρα|Καλαμαριέρες|Θραψαλιέρα|Χταποδιέρα|Μολυβοκεφαλές|Μολυβοκεφαλή|Αγκίστρια|Αγκίστρι|Σιλικόνες|Σιλικόνη|Τεχνητό)\s+'
 ROWS, SEEN = [], set()
 
 
@@ -61,12 +61,16 @@ def add(kind, brand, name, d):
 
 def base_name(p, brand):
     n = clean(p['n'])
-    n = re.sub(GENERIC, '', n, flags=re.I)
-    n = re.sub(r'^(Ψαρέματος|Ψαρεματος)\s+', '', n, flags=re.I)
     for b in {brand, brand.replace(' ', ''), brand.upper()}:
         n = re.sub(r'(^|\s)' + re.escape(b) + r'(\s|$)', ' ', n, flags=re.I)
+    n = clean(n)
+    for _ in range(2):
+        n = re.sub(GENERIC, '', n, flags=re.I)
+        n = re.sub(r'^(Ψαρέματος|Ψαρεματος)\s+', '', n, flags=re.I)
     n = re.sub(r'^(Oceanic\s+)?Team\s+', '', clean(n)) if brand == 'Oceanic Team' else n
     n = re.sub(r'\s+-\s*[A-Z]\d{3,5}$', '', clean(n))  # κωδικός καταστήματος στο τέλος
+    # ολόκληρες λέξεις με κεφαλαία (π.χ. «JIGPARA BUNTA DART») → «Jigpara Bunta Dart»· οι σύντομοι κωδικοί μένουν
+    n = ' '.join(w.capitalize() if (w.isupper() and len(w) > 3 and not re.search(r'\d', w)) else w for w in n.split())
     return clean(n).strip(' –-') or clean(p['n'])
 
 
