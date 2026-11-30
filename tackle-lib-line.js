@@ -183,7 +183,7 @@ E?["YGK","X-Braid Upgrade X8 PE 3",{"model":"YGK X-Braid Upgrade X8","spec":"bra
 ["Daiwa","Samurai Braided Line Ruby Pink DSB8X8-330RP",{"spec":"Samurai Braided Line Ruby Pink · 8 lb (3,8 kg) · 0,155 mm · 302 m (330 yd)","qty":302}],
 ["Daiwa","Samurai Braided Line Ruby Pink DSB8X9-330RP",{"spec":"Samurai Braided Line Ruby Pink · 9 lb (4,1 kg) · 0,175 mm · 302 m (330 yd)","qty":302}],
 ["Daiwa","Samurai Braided Line Ruby Pink DSB8X10-330RP",{"spec":"Samurai Braided Line Ruby Pink · 10 lb (4,8 kg) · 0,195 mm · 302 m (330 yd)","qty":302}],
-["Daiwa","Samurai Braided Line Ruby Pink DSB8X15-330RP",{"spec":"Samurai Braided Line Ruby Pink"}],
+["Daiwa","Samurai Braided Line Ruby Pink DSB8X15-330RP",{"spec":"Samurai Braided Line Ruby Pink · 8 κλώνοι · 15 lb (6,8 kg) · 300 m (330 yd)","qty":300}],
 ["Daiwa","Samurai Braided Line Ruby Pink DSB8X20-330RP",{"spec":"Samurai Braided Line Ruby Pink · 20 lb (9,5 kg) · 0,27 mm · 302 m (330 yd)","qty":302}],
 ["Daiwa","J-Fluoro Leader JFL2-100",{"spec":"J-Fluoro Leader · 2 lb (0,9 kg) · 0,14 mm · 91 m","qty":91}],
 ["Daiwa","J-Fluoro Leader JFL4-100",{"spec":"J-Fluoro Leader · 4 lb (1,8 kg) · 0,18 mm · 91 m","qty":91}],

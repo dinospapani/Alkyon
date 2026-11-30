@@ -788,7 +788,7 @@ var R=[
 ["Savage Gear","Clip Weight 14.2 g",{"spec":"sinker · 14,2 g","kind":"sinker"}],
 ["Savage Gear","Disc Weight 18.9 g",{"spec":"sinker · 18,9 g","kind":"sinker"}],
 ["Savage Gear","Disc Weight 28.4 g",{"spec":"sinker · 28,4 g","kind":"sinker"}],
-["Seaspin","Triangle Snap",{"spec":"snap","kind":"snap"}],
+["Seaspin","Triangle Snap",{"spec":"snap · ένα μέγεθος · συσκευασία 6 τεμ.","kind":"snap","qty":6}],
 ["Jatsui","Lumo X TKBR 125g",{"spec":"sinker (kontofylakas) · 125 g","kind":"sinker"}],
 ["Jatsui","Lumo X TKBR 150g",{"spec":"sinker (kontofylakas) · 150 g","kind":"sinker"}],
 ["Jatsui","Stoned 150g",{"spec":"sinker (kontofylakas) · 150 g","kind":"sinker"}],
