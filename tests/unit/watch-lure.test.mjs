@@ -21,3 +21,13 @@ test('watch-lure apps: Apple Watch and Wear OS have «Changed lure» that queues
   assert.match(SRC('android/wear/src/main/java/com/alkyonfishing/app/wear/Engine.kt'), /put\("k", "lure"\)/); assert.match(SRC('android/wear/src/main/java/com/alkyonfishing/app/wear/ui/Menus.kt'), /E\.logLure\(\)/);
   for (const f of ['ios/App/AlkyonShared/Strings.swift', 'android/wear/src/main/java/com/alkyonfishing/app/wear/S.kt']) assert.ok(SRC(f).includes('LureChg'), f);
 });
+test('B1 (30/11/2026): Garmin 1.12.26 has the same «Changed lure» texts as Apple Watch / Wear OS (strings-garmin.json mirrors the Garmin strings.xml)', () => {
+  const g = JSON.parse(SRC('watch/strings-garmin.json')), gen = SRC('watch/gen-strings.py');
+  const want = { en: ['Changed lure', 'next: $1$', 'In the water: $1$', 'Lure changed'], el: ['Άλλαξα τεχνητό', 'επόμενο: $1$', 'Στο νερό: $1$', 'Άλλαξα τεχνητό'] };
+  ['LureChg', 'LureSubX', 'LureNow', 'LureOk'].forEach((k, i) => {
+    for (const l of ['en', 'el']) assert.equal(g[l][k], want[l][i], l + ' ' + k);
+    assert.ok(gen.includes(`'${k}': ('${want.en[i]}', '${want.el[i]}')`), 'gen-strings ' + k);
+  });
+  /* ο server δέχεται το kind 'lure' χωρίς dev (Garmin) και γράφει μόνο act:'next' */
+  assert.match(SRC('watch-index.ts'), /data: \{ id, t, act: 'next', src: 'watch' \}/);
+});

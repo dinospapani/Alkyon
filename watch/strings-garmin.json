@@ -239,7 +239,11 @@
 "GearCountT": "How many fish",
 "LnStep": "Step: $1$ m",
 "LnStepSub": "1 > 5 > 10 m",
-"KeysLn": "UP/DOWN = line out"
+"KeysLn": "UP/DOWN = line out",
+"LureChg": "Changed lure",
+"LureSubX": "next: $1$",
+"LureNow": "In the water: $1$",
+"LureOk": "Lure changed"
 },
 "el": {
 "AppName": "Alkyon",
@@ -481,6 +485,10 @@
 "GearCountT": "Πόσα ψάρια",
 "LnStep": "Βήμα: $1$ m",
 "LnStepSub": "1 > 5 > 10 m",
-"KeysLn": "UP/DOWN = πετονιά"
+"KeysLn": "UP/DOWN = πετονιά",
+"LureChg": "Άλλαξα τεχνητό",
+"LureSubX": "επόμενο: $1$",
+"LureNow": "Στο νερό: $1$",
+"LureOk": "Άλλαξα τεχνητό"
 }
 }
