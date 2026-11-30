@@ -104,8 +104,9 @@ let bad = 0, total = 0;
 for (const k of KINDS) {
   const mine = pairs.filter((p) => p[0][0] === k);
   total += mine.length;
-  const body = mine.map(([el, en]) => { const a = JSON.stringify(el), b = JSON.stringify(en); return ' ' + (a === b ? a : `E?${b}:${a}`); }).join(',\n');
-  const out = `/* Βιβλιοθήκη εξοπλισμού · ${k} (${mine.length} εγγραφές). ${GEN} */\n(function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.${k}) return;\nvar R=[\n${body}\n];\nK.${k}=R; var L=window.TACKLE_LIB=window.TACKLE_LIB||[]; R.forEach(function(r){ L.push(r); });\n})(window.LANG==='en');\n`;
+  /* 30/11/2026: χωρίς το είδος σε κάθε γραμμή (το προσθέτει ο φορτωτής) · ~75 KB λιγότερα στο τεχνητό */
+  const body = mine.map(([el, en]) => { const a = JSON.stringify(el.slice(1)), b = JSON.stringify(en.slice(1)); return a === b ? a : `E?${b}:${a}`; }).join(',\n');
+  const out = `/* Βιβλιοθήκη εξοπλισμού · ${k} (${mine.length} εγγραφές). ${GEN} */\n(function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.${k}) return;\nvar R=[\n${body}\n];\nK.${k}=R; var L=window.TACKLE_LIB=window.TACKLE_LIB||[]; R.forEach(function(r){ r.unshift('${k}'); L.push(r); });\n})(window.LANG==='en');\n`;
   const f = path.join(root, `tackle-lib-${k}.js`);
   outs[k] = (out.length / 1024).toFixed(0) + ' KB';
   if (check2) { if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== out) { console.error(`tackle-lib-${k}.js is out of date: run node tools/build-tackle-lib.mjs`); bad++; } }
