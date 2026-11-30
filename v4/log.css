@@ -718,3 +718,8 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* 29/11 δεύτερο πέρασμα: σε σκούρο θέμα πιο απαλό φόντο πίσω από τα σχέδια, για να μη «φωτίζουν» οι κάρτες */
 :root[data-theme=dark] .tkpk .tkpa,:root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkpk .tkpa,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa,:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
+
+/* 30/11/2026: φωτογραφία κατασκευαστή από τη βιβλιοθήκη (μόνο DTD, με άδεια): ολόκληρη η εικόνα σε λευκό φόντο */
+.tkth.lib,.tkcov.lib{background-color:#fff!important;background-size:contain!important;background-repeat:no-repeat}
+.tkprev.lib{background:#fff;padding:6px}.tkprev.lib img{display:block;width:100%;height:auto;border-radius:8px}.tkprev.lib small{display:block;margin-top:4px;font-size:11px;color:#5b6b78}
+.tksgo.im{display:flex;align-items:center;gap:8px}.tksgo.im img{flex:none;width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px}

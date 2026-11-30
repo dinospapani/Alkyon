@@ -16,8 +16,11 @@ const KINDS = ['rod', 'reel', 'line', 'leader', 'hook', 'lure', 'acc'];
 const LURE_K = ['jig','slow','micro','minnow','popper','pencil','crank','jerk','soft','head','spoon','egi','tai','inch','troll','trsq','skirt','feather','octo','spin','vib','sabiki','other'];
 const ACC_K = ['swivel','snap','ring','sinker','beads','led','rig','other'];
 const TECH = ['slow','jig','cast','pop','egi','bottom','troll','any'];
-const FIELDS = { rod: ['model','spec','lw','pe','tech'], reel: ['model','spec','hand','drag','cap'], line: ['model','spec','qty'], leader: ['model','spec','qty'],
-  hook: ['model','spec','sz'], lure: ['model','spec','kind','w'], acc: ['model','spec','kind','qty'] };
+const FIELDS = { rod: ['model','spec','lw','pe','tech','img'], reel: ['model','spec','hand','drag','cap','img'], line: ['model','spec','qty','img'], leader: ['model','spec','qty','img'],
+  hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img'], acc: ['model','spec','kind','qty','img'] };
+/* 30/11/2026: φωτογραφία κατασκευαστή μόνο με γραπτή άδεια. Σήμερα μόνο η DTD (email 30/11/2026: «μόνο για προϊόντα DTD, όχι άλλες μάρκες»).
+   Αρχεία στο img/tackle/<μάρκα>/…webp, από το dtd.hr (όχι από το dtdshop.eu, που είναι άλλη εταιρεία). */
+const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/ };
 
 const errs = [];
 const num = (x) => typeof x === 'number' && isFinite(x) && x > 0;
@@ -42,6 +45,7 @@ function check(r, f) {
   if (d.cap != null && !(Array.isArray(d.cap) && d.cap.every((c) => Array.isArray(c) && c.length === 2 && num(c[0]) && num(c[1])))) errs.push('cap ' + at);
   if (d.qty != null && !num(d.qty)) errs.push('qty ' + at);
   if (d.sz != null && !(Array.isArray(d.sz) && d.sz.length)) errs.push('sz ' + at);
+  if (d.img != null && !(typeof d.img === 'string' && IMG_OK[b] && IMG_OK[b].test(d.img) && fs.existsSync(path.join(root, 'img', 'tackle', d.img)))) errs.push('img (μόνο μάρκες με άδεια, υπαρκτό αρχείο) ' + at);
 }
 
 const base = fs.readFileSync(basePath, 'utf8');
@@ -86,14 +90,14 @@ for (const f of files) {
     const s = (stats[r[1]] = stats[r[1]] || {}); s[r[0]] = (s[r[0]] || 0) + 1;
   }
 }
+/* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
+const baseF = baseEl.map((r, i) => { const a = applyFill(r), b = applyFill(baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; if (a && a[3] && a[3].img) check(a, 'base.js'); return [a || r, b || baseEn[i]]; });
 if (errs.length) { console.error(errs.slice(0, 40).join('\n')); console.error(`${errs.length} errors`); process.exit(1); }
 
 /* ένα αρχείο ανά είδος: η φόρμα (v4/tackle-view.js) φορτώνει μόνο το είδος που διάλεξε ο χρήστης.
    Οι λίγες γραμμές του base.js που αλλάζουν με τη γλώσσα γράφονται ως E?[en]:[el]. */
 /* 29/11: το «model» παραλείπεται όταν είναι απλώς «μάρκα + όνομα» (η φόρμα το ξαναφτιάχνει), για μικρότερα αρχεία */
 const slim = (r) => { if (!r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()) return r; const d = { ...r[3] }; delete d.model; return Object.keys(d).length ? [r[0], r[1], r[2], d] : [r[0], r[1], r[2]]; };
-/* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
-const baseF = baseEl.map((r, i) => { const a = applyFill(r), b = applyFill(baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; return [a || r, b || baseEn[i]]; });
 const pairs = baseF.map(([a, b]) => [slim(a), slim(b)]).concat(rows.map((r) => [slim(r), slim(r)]));
 const outs = {}, check2 = process.argv.includes('--check');
 let bad = 0, total = 0;
