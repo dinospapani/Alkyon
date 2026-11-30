@@ -2,7 +2,7 @@
 (function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.hook) return;
 var R=[
 ["Owner","Cutting Point",{"spec":"σειρά (SSW 5111/5311 κ.ά.) · #8–10/0"}],
-["Owner","Mutu Light Circle"],
+["Owner","Mutu Light Circle",{"spec":"σειρά circle (Mutu Light #10–7/0, Tournament Mutu Light #4–9/0) · #10–9/0"}],
 ["Gamakatsu","Octopus",{"spec":"σειρά (Octopus, Straight Eye, 4X Strong, UV κ.ά.) · #14–10/0"}],
 ["Gamakatsu","Circle",{"spec":"σειρά (18 τύποι circle: Octopus Circle, Kraken κ.ά.) · #8–16/0"}],
 ["Gamakatsu","Worm 325"],
@@ -19,8 +19,8 @@ var R=[
 ["Decoy","Pike Assist"],
 ["Eagle Claw","Lazer Sharp",{"spec":"σειρά (αγκίστρια Lazer Sharp) · #16–20/0"}],
 ["Eagle Claw","Circle",{"spec":"σειρά (circle) · #12–20/0"}],
-["Kamasan","B940"],
-["Kamasan","B775"],
+["Kamasan","B940",{"spec":"σειρά Aberdeen μακρύ στέλεχος · #6–6/0 (B940S / B940M #4–4/0)"}],
+["Kamasan","B775",{"spec":"σειρά (B775 Barbed) · #2–10"}],
 ["Sabiki","Rig (σαβίκι)"],
 ["Decoy","Pike Single Hook AS-03",{"model":"Decoy Pike AS-03","spec":"single hook · light jigging · thin shaft, wide gap · tin plated","sz":["1","1/0","2/0","3/0","4/0"]}],
 ["Decoy","Pike JS-3 Type R",{"spec":"assist hook · up-eye · thicker wire · flat-hammered bend","sz":["1","1/0","2/0","3/0","4/0","5/0","6/0","8/0"]}],
@@ -65,7 +65,7 @@ var R=[
 ["BKK","Harpax Inshore jig head",{"model":"BKK Harpax Inshore","spec":"jig head · short shank 2X wire · bait keeper · 1/8 - 1.5 oz","sz":["1/0","2/0","3/0","4/0","5/0","6/0"]}],
 ["VMC","7237 Light Inline Single",{"spec":"inline single for hard baits · light wire","sz":["8","6","4","2","1","1/0","2/0","3/0","4/0"]}],
 ["VMC","Redentex Front 7232",{"model":"VMC 7232 Redentex Front","spec":"45° eye · slides on leader · resin tip · Coastal PTFE · slow fishing / Stewart rig","sz":["2/0","3/0","4/0","5/0","6/0"]}],
-["BKK","Red Octopus Beak"],
+["BKK","Red Octopus Beak",{"spec":"σειρά octopus beak · 1/0–7/0"}],
 ["Decoy","JS-3 Pike Type R"],
 ["BKK","Spear Double-61 SS #2",{"spec":"double hook","sz":["#2"]}],
 ["BKK","Spear Double-61 SS #1",{"spec":"double hook","sz":["#1"]}],

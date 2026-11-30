@@ -21,7 +21,7 @@ var R=[
 ["Piscifun","Armor X8"],
 ["Kastking","Superpower",{"spec":"σειρά braid (SuperPower ColorShield) · 3,6–36,3 kg (8–80 lb) · 137 / 274 m"}],
 ["Seaguar","Blue Label",{"spec":"σειρά · 2–400 lb · 0,117–2,13 mm · 91–101 m (23 μοντέλα)"}],
-["Maxima","Ultragreen"],
+["Maxima","Ultragreen",{"spec":"σειρά monofilament · 0,45–81,6 kg (1–180 lb) · leader wheels / one shot / service spools"}],
 ["Momoi","Hi-Catch"],
 E?["YGK","X-Braid Super Jigman X8 PE 1",{"model":"YGK X-Braid Super Jigman X8","spec":"braided PE 1 · 20 lb · 8 strands · 300 m · 10 m colour marks","qty":300}]:["YGK","X-Braid Super Jigman X8 PE 1",{"model":"YGK X-Braid Super Jigman X8","spec":"πλεκτό PE 1 · 20 lb · 8 κλωστές · 300 m · σήμανση ανά 10 m","qty":300}],
 E?["YGK","X-Braid Super Jigman X8 PE 1.5",{"model":"YGK X-Braid Super Jigman X8","spec":"braided PE 1.5 · 30 lb · 8 strands · 300 m · 10 m colour marks","qty":300}]:["YGK","X-Braid Super Jigman X8 PE 1.5",{"model":"YGK X-Braid Super Jigman X8","spec":"πλεκτό PE 1.5 · 30 lb · 8 κλωστές · 300 m · σήμανση ανά 10 m","qty":300}],
