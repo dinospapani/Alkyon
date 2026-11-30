@@ -1,0 +1,10 @@
+[
+["lure", "Ocean Born", "Flying Popper 140 FL", {"model": "Ocean Born Flying Popper 140 FL", "spec": "popper · 140 mm · floating", "kind": "popper", "w": [56.0]}],
+["lure", "Ocean Born", "Flying Popper 140 SK", {"model": "Ocean Born Flying Popper 140 SK", "spec": "popper · 140 mm · sinking", "kind": "popper", "w": [80.0]}],
+["lure", "Ocean Born", "Flying Popper 140 SLD", {"model": "Ocean Born Flying Popper 140 SLD", "spec": "popper · 140 mm · sinking · super long distance", "kind": "popper", "w": [112.0]}],
+["lure", "Ocean Born", "Flying Pencil 160 FL", {"model": "Ocean Born Flying Pencil 160 FL", "spec": "stickbait / pencil · 160 mm · floating", "kind": "pencil", "w": [68.0]}],
+["lure", "Ocean Born", "Flying Pencil 160 SK", {"model": "Ocean Born Flying Pencil 160 SK", "spec": "stickbait / pencil · 160 mm · sinking", "kind": "pencil", "w": [90.0]}],
+["lure", "Ocean Born", "Flying Pencil 160 SLD", {"model": "Ocean Born Flying Pencil 160 SLD", "spec": "stickbait / pencil · 160 mm · sinking · super long distance", "kind": "pencil", "w": [126.0]}],
+["lure", "Ocean Born", "Flying Popper 100 FL", {"model": "Ocean Born Flying Popper 100 FL", "spec": "popper · 100 mm · floating", "kind": "popper", "w": [21.0]}],
+["lure", "Ocean Born", "Flying Pencil 110 SP", {"model": "Ocean Born Flying Pencil 110 SP", "spec": "stickbait / pencil · 110 mm · sinking", "kind": "pencil", "w": [46.0]}]
+]
