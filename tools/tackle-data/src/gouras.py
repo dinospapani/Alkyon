@@ -13,7 +13,7 @@
 import glob, json, os, re, sys
 from collections import Counter
 
-SKIP = re.compile('Κατάδυση|Camping|Μάσκες|Ρούχα|Ρουχισμός|Ένδυση|Τσάντες|Κουτιά|Θήκες|Ψαροντούφεκα|Βατραχοπέδιλα|Αναπνευστήρες|Combo|Bundles|Ανταλλακτικά|Αξεσουάρ Μηχανισμών|Αξεσουάρ Καλαμιών|Σκηνές|Ψυγεία|Σακίδια|Φακοί|Μαχαίρια|Ζυγαριές|Fish Grips|Απόχες|Δολώματα-Μαλάγρες|Ενισχυτικά')
+SKIP = re.compile('Κασετίνες|Βυθόμετρα|Πένσες|Εξοπλισμός Σκάφους|Κατάδυση|Camping|Μάσκες|Ρούχα|Ρουχισμός|Ένδυση|Τσάντες|Κουτιά|Θήκες|Ψαροντούφεκα|Βατραχοπέδιλα|Αναπνευστήρες|Combo|Bundles|Ανταλλακτικά|Αξεσουάρ Μηχανισμών|Αξεσουάρ Καλαμιών|Σκηνές|Ψυγεία|Σακίδια|Φακοί|Μαχαίρια|Ζυγαριές|Fish Grips|Απόχες|Δολώματα-Μαλάγρες|Ενισχυτικά')
 # ζεύγη (g, mm) από τις παραλλαγές· 21312: η παραλλαγή γράφει «155gr», το χαρακτηριστικό «15,5gr»
 PAIRS = {21105: [(100, 200), (60, 170), (40, 150)], 21167: [(10, 100), (6, 80)], 21312: [(15.5, 80), (8, 66), (6, 55)],
          21359: [(100, 158), (80, 146), (60, 133)], 21415: [(6, 95), (5, 70)], 21609: [(19, 125), (13, 90)]}
@@ -62,6 +62,7 @@ def add(kind, brand, name, d):
 def base_name(p, brand):
     n = clean(p['n'])
     n = re.sub(GENERIC, '', n, flags=re.I)
+    n = re.sub(r'^(Ψαρέματος|Ψαρεματος)\s+', '', n, flags=re.I)
     for b in {brand, brand.replace(' ', ''), brand.upper()}:
         n = re.sub(r'(^|\s)' + re.escape(b) + r'(\s|$)', ' ', n, flags=re.I)
     n = re.sub(r'^(Oceanic\s+)?Team\s+', '', clean(n)) if brand == 'Oceanic Team' else n
@@ -89,12 +90,13 @@ def desc_spec(p):
     return w, l
 
 
-ROD = [('Eging', 'egi', 'eging rod'), ('LRF', 'cast', 'LRF rod'), ('Slow Jigging', 'slow', 'slow jigging rod'), ('Shore Jigging', 'jig', 'shore jigging rod'),
+ROD = [('Συρτής', 'troll', 'trolling rod'), ('Vertical Jigging|Micro', 'jig', 'jigging rod'), ('Ζόκα|Φύλακα', 'bottom', 'bottom rod'), ('Eging', 'egi', 'eging rod'), ('LRF', 'cast', 'LRF rod'), ('Slow Jigging', 'slow', 'slow jigging rod'), ('Shore Jigging', 'jig', 'shore jigging rod'),
        ('Tai Rubber', 'bottom', 'tai rubber rod'), ('Καθετής - Συρτής', 'bottom', 'boat rod'), ('Φύλακας|Kabura', 'bottom', 'bottom rod'),
-       ('Surf', 'any', 'surf casting rod'), ('Spinning', 'cast', 'spinning rod')]
+       ('Surf', 'any', 'surf casting rod'), ('Spinning|Σιλικόνες', 'cast', 'spinning rod'), ('Καθετής', 'bottom', 'boat rod')]
 REEL = [('Eging', 'spinning reel (eging)'), ('LRF', 'spinning reel (LRF)'), ('Slow Jig', 'jigging reel'), ('Shore Jigging', 'spinning reel (shore jigging)'),
         ('Tai Rubber', 'baitcasting reel (tai rubber)'), ('Surf', 'surf casting reel'), ('Συρτής', 'trolling reel'), ('Ηλεκτρικοί', 'electric reel'),
-        ('Καθετής', 'bottom reel'), ('Εγγλέζικο', 'match reel'), ('Spinning', 'spinning reel')]
+        ('Tenya', 'baitcasting reel (tenya)'), ('Καθετής', 'bottom reel'), ('Εγγλέζικο', 'match reel'), ('Spinning', 'spinning reel'),
+        ('Καθέτου Τυμπάνου', 'baitcasting / conventional reel'), ('Οριζοντίου Τυμπάνου', 'spinning reel')]
 
 
 def extra(p, a, cats, C, brand, name):
@@ -146,10 +148,20 @@ def extra(p, a, cats, C, brand, name):
 
 
 def main(src, dst, ddir):
+    convert(json.load(open(src, encoding='utf-8')), ddir)
+    write(dst)
+
+
+def write(dst):
+    with open(dst, 'w', encoding='utf-8') as fo:
+        fo.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in ROWS) + '\n]\n')
+    print(len(ROWS), dict(Counter(r[0] for r in ROWS)), 'with w:', sum(1 for r in ROWS if r[3].get('w')))
+
+
+def convert(data, ddir, extra_known=()):
     bm = brand_map(ddir)
     global KNOWN
-    data = json.load(open(src, encoding='utf-8'))
-    KNOWN = sorted({v[0] for p in data for v in [p['attrs'].get('Κατασκευαστής', [''])] if v and v[0]} | set(bm.values()) | {'Kendozo', 'Tsuriken', 'Tsurinoya', 'Tubertini', 'Cultiva', 'Oceanic Team'}, key=len, reverse=True)
+    KNOWN = sorted({v[0] for p in data for v in [p['attrs'].get('Κατασκευαστής', [''])] if v and v[0]} | set(bm.values()) | {'Kendozo', 'Tsuriken', 'Tsurinoya', 'Tubertini', 'Cultiva', 'Oceanic Team'} | set(extra_known), key=len, reverse=True)
     for p in data:
         cats = p['cats']
         if any(SKIP.search(c) for c in cats):
@@ -205,6 +217,9 @@ def main(src, dst, ddir):
         if not ls and dl: ls = [dl]
         if not ws:
             ws = sorted({float(m.replace(',', '.')) for m in re.findall(r'(\d+(?:[.,]\d+)?)\s*(?:g|gr|γρ)\b', p['n'], re.I)})
+        if not ws and a.get('Μοντέλο'):
+            mw = [re.search(r'\((\d+(?:[.,]\d+)?)\s*(?:g|gr)\)', x) for x in a['Μοντέλο']]
+            if all(mw): ws = sorted({float(m[1].replace(',', '.')) for m in mw})
         sink = [x for x in a.get('Ρυθμός Βύθισης', []) if num(x)]
         egi = re.search(r'#\s*(\d(?:[.,]\d)?)\b', p['n'])
         egisz = [num(x) for x in a.get('Μέγεθος', []) if re.fullmatch(r'(No|#)?\s*\d(?:[.,]\d)?', x)] if kind == 'egi' else []
@@ -228,10 +243,6 @@ def main(src, dst, ddir):
         else:
             mm = ls[0] if len(ls) == 1 else None
             add('lure', brand, name, {'spec': spec(mm, ('#' + g(num(egi[1]))) if egi and kind == 'egi' else None), 'kind': kind, 'w': ws})
-    with open(dst, 'w', encoding='utf-8') as fo:
-        fo.write('[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in ROWS) + '\n]\n')
-    print(len(ROWS), dict(Counter(r[0] for r in ROWS)), 'with w:', sum(1 for r in ROWS if r[3].get('w')))
-
 
 if __name__ == '__main__':
     main(sys.argv[1], sys.argv[2], sys.argv[3])
