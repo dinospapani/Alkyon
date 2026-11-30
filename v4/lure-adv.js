@@ -33,7 +33,7 @@ B.lureBiteFields=function(e){ var s=safe(), deep=!!(s.active&&s.lure&&s.lure.mod
   return {el:el,apply:function(rec){ var v=parseFloat(String(lz.value).replace(',','.')); if(v>0){ rec.lz=v; if(rec.depth>0){ var f=v/rec.depth; rec.lay=f>=0.8?'bottom':f>=0.35?'mid':'top'; } } else delete rec.lz; }}; };
 /* ---------- 2) αντίστροφη μέτρηση μέχρι τον βυθό ---------- */
 /* βύθιση (δευτ. ανά μέτρο): ό,τι έγραψε ο χρήστης στο τεχνητό· αλλιώς συνήθης τιμή ανά τύπο (καλαμαριέρα ~3, jig ~1)· με βαρίδι αρματωσιάς ~0,8 */
-function sinkRate(t,rig){ if(t&&+t.sink>0) return {r:+t.sink,src:'own'}; if(rig&&rig.sink>=100) return {r:0.8,src:'usual'}; var g=t&&B.lure?B.lure.grpOf(t.kind):null; if(g==='egi') return {r:3,src:'usual'}; if(g==='jig') return {r:1,src:'usual'}; if(g==='soft') return {r:1.5,src:'usual'}; return null; }
+function sinkRate(t,rig){ if(t&&+t.sink>0) return {r:+t.sink,src:'own'}; if(rig&&rig.sink>=100) return {r:0.8,src:'usual'}; if(t&&t.kind==='octo') return null; /* χταποδιέρα: μολυβένια βάση, όχι σιλικόνη· χωρίς «συνήθη» τιμή */ var g=t&&B.lure?B.lure.grpOf(t.kind):null; if(g==='egi') return {r:3,src:'usual'}; if(g==='jig') return {r:1,src:'usual'}; if(g==='soft') return {r:1.5,src:'usual'}; return null; }
 var cd=null;
 function stopCd(){ if(cd){ cd.tm.forEach(clearTimeout); cd=null; } }
 B.lureSink=function(depth,rate,opt){ opt=opt||{}; stopCd(); if(!(depth>0)||!(rate>0)) return null; var sec=Math.round(depth*rate), tm=[], say=opt.say||B.say||function(){};

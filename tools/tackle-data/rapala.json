@@ -1,0 +1,2966 @@
+[
+[
+"lure",
+"Rapala",
+"PXR Mavrik 110 PXRM110",
+{
+"model": "Rapala PXR Mavrik 110 PXRM110",
+"spec": "minnow / jerkbait · 111 mm · runs 1.5–1.8 m",
+"kind": "minnow",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT Metal 20 DTMSS20",
+{
+"model": "Rapala DT Metal 20 DTMSS20",
+"spec": "crankbait · 70 mm · runs 6.1 m",
+"kind": "crank",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"OG Deep Tiny 7 OGT07",
+{
+"model": "Rapala OG Deep Tiny 7 OGT07",
+"spec": "crankbait · 57 mm · runs 2.1 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"OG Tiny 4 OGT04",
+{
+"model": "Rapala OG Tiny 4 OGT04",
+"spec": "soft plastic · 57 mm · runs 1.2 m",
+"kind": "soft",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rippin' Blade RPB07",
+{
+"model": "Rapala Rippin' Blade RPB07",
+"spec": "vibration / blade · 70 mm",
+"kind": "vib",
+"w": [
+15.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Fat Rap FR05",
+{
+"model": "Rapala Fat Rap FR05",
+"spec": "minnow / jerkbait · 51 mm · runs 2.1–4.3 m",
+"kind": "minnow",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Countdown Elite CDE55",
+{
+"model": "Rapala Countdown Elite CDE55",
+"spec": "minnow / jerkbait · 57 mm · runs 0.9–1.2 m",
+"kind": "minnow",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Countdown Elite CDE75",
+{
+"model": "Rapala Countdown Elite CDE75",
+"spec": "minnow / jerkbait · 76 mm · runs 1.2 m",
+"kind": "minnow",
+"w": [
+9.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Long Cast SXRL12",
+{
+"model": "Rapala X-Rap Long Cast SXRL12",
+"spec": "minnow / jerkbait · 121 mm · runs 1.2–1.5 m",
+"kind": "minnow",
+"w": [
+35.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Long Cast SXRL14",
+{
+"model": "Rapala X-Rap Long Cast SXRL14",
+"spec": "minnow / jerkbait · 140 mm · runs 1.2–1.5 m",
+"kind": "minnow",
+"w": [
+53.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Mid Brat BXMB05",
+{
+"model": "Rapala BX Mid Brat BXMB05",
+"spec": "lure · 64 mm · runs 1.5 m",
+"kind": "other",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SXR08",
+{
+"model": "Rapala X-Rap Saltwater SXR08",
+"spec": "minnow / jerkbait · 79 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SXR10",
+{
+"model": "Rapala X-Rap Saltwater SXR10",
+"spec": "minnow / jerkbait · 102 mm · runs 1.2–1.8 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SXR12",
+{
+"model": "Rapala X-Rap Saltwater SXR12",
+"spec": "minnow / jerkbait · 121 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SXR14",
+{
+"model": "Rapala X-Rap Saltwater SXR14",
+"spec": "minnow / jerkbait · 140 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Flat Rap FLR08",
+{
+"model": "Rapala Flat Rap FLR08",
+"spec": "minnow / jerkbait · 79 mm · runs 0.6–1.2 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap SubWalk XRSB09",
+{
+"model": "Rapala X-Rap SubWalk XRSB09",
+"spec": "stickbait / pencil · 89 mm · runs 0–0.6 m",
+"kind": "pencil",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap SubWalk XRSB15",
+{
+"model": "Rapala X-Rap SubWalk XRSB15",
+"spec": "stickbait / pencil · 152 mm · runs 0.3–1.2 m",
+"kind": "pencil",
+"w": [
+56.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rap-V Blade RVB05",
+{
+"model": "Rapala Rap-V Blade RVB05",
+"spec": "vibration / blade · 51 mm",
+"kind": "vib",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rap-V Blade RVB06",
+{
+"model": "Rapala Rap-V Blade RVB06",
+"spec": "vibration / blade · 64 mm",
+"kind": "vib",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"OG Slim 6 OGS06",
+{
+"model": "Rapala OG Slim 6 OGS06",
+"spec": "lure · 70 mm · runs 1.8 m",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap XR04",
+{
+"model": "Rapala X-Rap XR04",
+"spec": "minnow / jerkbait · 38 mm · runs 0.6–0.9 m",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap XR06",
+{
+"model": "Rapala X-Rap XR06",
+"spec": "minnow / jerkbait · 64 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap XR08",
+{
+"model": "Rapala X-Rap XR08",
+"spec": "minnow / jerkbait · 79 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap XR10",
+{
+"model": "Rapala X-Rap XR10",
+"spec": "minnow / jerkbait · 102 mm · runs 1.2–1.8 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap XR12",
+{
+"model": "Rapala X-Rap XR12",
+"spec": "minnow / jerkbait · 121 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Shad XRS06",
+{
+"model": "Rapala X-Rap Shad XRS06",
+"spec": "minnow / jerkbait · 64 mm · runs 1.8–3.4 m",
+"kind": "minnow",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Floating Magnum FMAG18",
+{
+"model": "Rapala Floating Magnum FMAG18",
+"spec": "lure · 178 mm · runs 2.7–3.4 m",
+"kind": "other",
+"w": [
+42.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Jointed Shad XJS13",
+{
+"model": "Rapala X-Rap Jointed Shad XJS13",
+"spec": "minnow / jerkbait · 133 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+46.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDBSCD",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDBSCD",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDBSRD",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDBSRD",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDBTO",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDBTO",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDD",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDD",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDFFU",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDFFU",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDLLU",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDLLU",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDRHU",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDRHU",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDRRB",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDRRB",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDSBM",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDSBM",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDSFU",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDSFU",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDSQ",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDSQ",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160HDWHU",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160HDWHU",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xtreme XRMAGXT160RH",
+{
+"model": "Rapala X-Rap Magnum Xtreme XRMAGXT160RH",
+"spec": "minnow / jerkbait · 159 mm · runs 2.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Deep XRD08",
+{
+"model": "Rapala X-Rap Deep XRD08",
+"spec": "crankbait · 79 mm · runs 1.5–3 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Deep XRD10",
+{
+"model": "Rapala X-Rap Deep XRD10",
+"spec": "crankbait · 102 mm · runs 1.8–4.6 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F03",
+{
+"model": "Rapala Original Floating F03",
+"spec": "lure · 38 mm · runs 0.6–1.2 m",
+"kind": "other",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F05",
+{
+"model": "Rapala Original Floating F05",
+"spec": "lure · 51 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F07",
+{
+"model": "Rapala Original Floating F07",
+"spec": "lure · 70 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F09",
+{
+"model": "Rapala Original Floating F09",
+"spec": "lure · 89 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F11",
+{
+"model": "Rapala Original Floating F11",
+"spec": "lure · 111 mm · runs 1.2–1.8 m",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F13",
+{
+"model": "Rapala Original Floating F13",
+"spec": "lure · 133 mm · runs 1.2–1.8 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Original Floating F18",
+{
+"model": "Rapala Original Floating F18",
+"spec": "lure · 178 mm · runs 1.8–3.4 m",
+"kind": "other",
+"w": [
+19.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter Pop Saltwater SSP12",
+{
+"model": "Rapala Skitter Pop Saltwater SSP12",
+"spec": "lure · 121 mm",
+"kind": "other",
+"w": [
+40.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap CountDown XRCD05",
+{
+"model": "Rapala X-Rap CountDown XRCD05",
+"spec": "minnow / jerkbait · 51 mm · runs 0.6–1.2 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap CountDown XRCD07",
+{
+"model": "Rapala X-Rap CountDown XRCD07",
+"spec": "minnow / jerkbait · 70 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD01",
+{
+"model": "Rapala CountDown CD01",
+"spec": "minnow / jerkbait · 25 mm · runs 0.3–0.9 m",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD03",
+{
+"model": "Rapala CountDown CD03",
+"spec": "minnow / jerkbait · 38 mm · runs 0.6–0.9 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD05",
+{
+"model": "Rapala CountDown CD05",
+"spec": "minnow / jerkbait · 51 mm · runs 0.9–1.8 m",
+"kind": "minnow",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD07",
+{
+"model": "Rapala CountDown CD07",
+"spec": "minnow / jerkbait · 70 mm · runs 1.5–2.4 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD09",
+{
+"model": "Rapala CountDown CD09",
+"spec": "minnow / jerkbait · 89 mm · runs 2.1–3 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown CD11",
+{
+"model": "Rapala CountDown CD11",
+"spec": "minnow / jerkbait · 111 mm · runs 2.7–4 m",
+"kind": "minnow",
+"w": [
+15.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap Elite SRE55",
+{
+"model": "Rapala Shad Rap Elite SRE55",
+"spec": "crankbait · 57 mm · runs 2.4–2.7 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap Elite SRE75",
+{
+"model": "Rapala Shad Rap Elite SRE75",
+"spec": "crankbait · 76 mm · runs 2.7–3.4 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Mini Fat Rap MFR03",
+{
+"model": "Rapala Mini Fat Rap MFR03",
+"spec": "minnow / jerkbait · 38 mm · runs 0.9–1.8 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shallow Shad Rap SSR05",
+{
+"model": "Rapala Shallow Shad Rap SSR05",
+"spec": "crankbait · 51 mm · runs 0.9–1.8 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shallow Shad Rap SSR07",
+{
+"model": "Rapala Shallow Shad Rap SSR07",
+"spec": "crankbait · 70 mm · runs 1.2–1.8 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shallow Shad Rap SSR09",
+{
+"model": "Rapala Shallow Shad Rap SSR09",
+"spec": "crankbait · 89 mm · runs 1.8–2.4 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum XRMAG10",
+{
+"model": "Rapala X-Rap Magnum XRMAG10",
+"spec": "minnow / jerkbait · 111 mm · runs 3 m",
+"kind": "minnow",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum XRMAG15",
+{
+"model": "Rapala X-Rap Magnum XRMAG15",
+"spec": "minnow / jerkbait · 121 mm · runs 4.6 m",
+"kind": "minnow",
+"w": [
+31.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum XRMAG20",
+{
+"model": "Rapala X-Rap Magnum XRMAG20",
+"spec": "minnow / jerkbait · 140 mm · runs 6.1 m",
+"kind": "minnow",
+"w": [
+46.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum XRMAG30",
+{
+"model": "Rapala X-Rap Magnum XRMAG30",
+"spec": "minnow / jerkbait · 159 mm · runs 9.1 m",
+"kind": "minnow",
+"w": [
+70.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum XRMAG40",
+{
+"model": "Rapala X-Rap Magnum XRMAG40",
+"spec": "minnow / jerkbait · 178 mm · runs 12.2 m",
+"kind": "minnow",
+"w": [
+95.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Super Shad Rap SSR14",
+{
+"model": "Rapala Super Shad Rap SSR14",
+"spec": "crankbait · 140 mm · runs 1.5–2.7 m",
+"kind": "crank",
+"w": [
+46.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Super Shadow Rap SSDR16",
+{
+"model": "Rapala Super Shadow Rap SSDR16",
+"spec": "minnow / jerkbait · 161 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+78
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap RS SRRS04",
+{
+"model": "Rapala Shad Rap RS SRRS04",
+"spec": "crankbait · 38 mm · runs 1.5–3.4 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap RS SRRS05",
+{
+"model": "Rapala Shad Rap RS SRRS05",
+"spec": "crankbait · 51 mm · runs 2.1–3.4 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap RS SRRS07",
+{
+"model": "Rapala Shad Rap RS SRRS07",
+"spec": "crankbait · 70 mm · runs 2.1–4.6 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Swimmer BXS12",
+{
+"model": "Rapala BX Swimmer BXS12",
+"spec": "lure · 121 mm · runs 1.2–1.8 m",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"RipStop Deep RPSD09",
+{
+"model": "Rapala RipStop Deep RPSD09",
+"spec": "crankbait · 89 mm · runs 1.5–1.8 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"RipStop Deep RPSD12",
+{
+"model": "Rapala RipStop Deep RPSD12",
+"spec": "crankbait · 121 mm · runs 1.2–2.4 m",
+"kind": "crank",
+"w": [
+15.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Jointed Shad BXJSD06",
+{
+"model": "Rapala BX Jointed Shad BXJSD06",
+"spec": "lure · 64 mm · runs 1.2–1.8 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Minnow BXM07",
+{
+"model": "Rapala BX Minnow BXM07",
+"spec": "minnow / jerkbait · 70 mm · runs 0.6–1.2 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Minnow BXM10",
+{
+"model": "Rapala BX Minnow BXM10",
+"spec": "minnow / jerkbait · 102 mm · runs 0.9–1.5 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Jointed Minnow BXJM09",
+{
+"model": "Rapala BX Jointed Minnow BXJM09",
+"spec": "minnow / jerkbait · 89 mm · runs 1.8–2.4 m",
+"kind": "minnow",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum CDMAG11",
+{
+"model": "Rapala CountDown Magnum CDMAG11",
+"spec": "minnow / jerkbait · 111 mm · runs 4–4.6 m",
+"kind": "minnow",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum CDMAG14",
+{
+"model": "Rapala CountDown Magnum CDMAG14",
+"spec": "minnow / jerkbait · 140 mm · runs 4.6–5.5 m",
+"kind": "minnow",
+"w": [
+35.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum CDMAG18",
+{
+"model": "Rapala CountDown Magnum CDMAG18",
+"spec": "minnow / jerkbait · 178 mm · runs 5.5–6.4 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum CDMAG22",
+{
+"model": "Rapala CountDown Magnum CDMAG22",
+"spec": "minnow / jerkbait · 229 mm · runs 5.5–7.6 m",
+"kind": "minnow",
+"w": [
+99.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"RipStop RPS09",
+{
+"model": "Rapala RipStop RPS09",
+"spec": "lure · 89 mm · runs 0.9–1.2 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"RipStop RPS12",
+{
+"model": "Rapala RipStop RPS12",
+"spec": "lure · 121 mm · runs 1.2–1.5 m",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap Magnum JRM07",
+{
+"model": "Rapala Jigging Rap Magnum JRM07",
+"spec": "jig · 70 mm",
+"kind": "jig",
+"w": [
+31.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Big Brat BXBB06",
+{
+"model": "Rapala BX Big Brat BXBB06",
+"spec": "lure · 70 mm · runs 1.8 m",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT12",
+{
+"model": "Rapala DT (Dives-To) Series DT12",
+"spec": "crankbait · 57 mm · runs 3.7 m",
+"kind": "crank",
+"w": [
+17
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT04",
+{
+"model": "Rapala DT (Dives-To) Series DT04",
+"spec": "crankbait · 51 mm · runs 1.2 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT06",
+{
+"model": "Rapala DT (Dives-To) Series DT06",
+"spec": "crankbait · 51 mm · runs 1.8 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT08",
+{
+"model": "Rapala DT (Dives-To) Series DT08",
+"spec": "crankbait · 51 mm · runs 2.4 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT10",
+{
+"model": "Rapala DT (Dives-To) Series DT10",
+"spec": "crankbait · 57 mm · runs 3 m",
+"kind": "crank",
+"w": [
+17
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT14",
+{
+"model": "Rapala DT (Dives-To) Series DT14",
+"spec": "crankbait · 70 mm · runs 4.3 m",
+"kind": "crank",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"DT (Dives-To) Series DT16",
+{
+"model": "Rapala DT (Dives-To) Series DT16",
+"spec": "crankbait · 70 mm · runs 4.9 m",
+"kind": "crank",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR04",
+{
+"model": "Rapala Shad Rap SR04",
+"spec": "crankbait · 38 mm · runs 1.2–2.1 m",
+"kind": "crank",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR05",
+{
+"model": "Rapala Shad Rap SR05",
+"spec": "crankbait · 51 mm · runs 1.2–2.7 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR06",
+{
+"model": "Rapala Shad Rap SR06",
+"spec": "crankbait · 64 mm · runs 1.5–3 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR07",
+{
+"model": "Rapala Shad Rap SR07",
+"spec": "crankbait · 70 mm · runs 1.5–3.4 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR08",
+{
+"model": "Rapala Shad Rap SR08",
+"spec": "crankbait · 79 mm · runs 2.4–4.6 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Rap SR09",
+{
+"model": "Rapala Shad Rap SR09",
+"spec": "crankbait · 89 mm · runs 2.4–4.6 m",
+"kind": "crank",
+"w": [
+15.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Brat BXB03",
+{
+"model": "Rapala BX Brat BXB03",
+"spec": "lure · 51 mm · runs 0.9 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"BX Brat BXB06",
+{
+"model": "Rapala BX Brat BXB06",
+"spec": "lure · 51 mm · runs 1.8 m",
+"kind": "other",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rattlin' Rapala RNR04",
+{
+"model": "Rapala Rattlin' Rapala RNR04",
+"spec": "vibration / blade · 38 mm",
+"kind": "vib",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rattlin' Rapala RNR05",
+{
+"model": "Rapala Rattlin' Rapala RNR05",
+"spec": "vibration / blade · 51 mm",
+"kind": "vib",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rattlin' Rapala RNR07",
+{
+"model": "Rapala Rattlin' Rapala RNR07",
+"spec": "vibration / blade · 70 mm",
+"kind": "vib",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rattlin' Rapala RNR08",
+{
+"model": "Rapala Rattlin' Rapala RNR08",
+"spec": "vibration / blade · 79 mm",
+"kind": "vib",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Shallow Shad Rap JSSR05",
+{
+"model": "Rapala Jointed Shallow Shad Rap JSSR05",
+"spec": "crankbait · 51 mm · runs 0.6–1.2 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Shallow Shad Rap JSSR07",
+{
+"model": "Rapala Jointed Shallow Shad Rap JSSR07",
+"spec": "crankbait · 70 mm · runs 0.9–1.5 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Pop XRP07",
+{
+"model": "Rapala X-Rap Pop XRP07",
+"spec": "minnow / jerkbait · 70 mm",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Shad Rap JSR04",
+{
+"model": "Rapala Jointed Shad Rap JSR04",
+"spec": "crankbait · 38 mm · runs 1.2–1.8 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Shad Rap JSR05",
+{
+"model": "Rapala Jointed Shad Rap JSR05",
+"spec": "crankbait · 51 mm · runs 1.8–4 m",
+"kind": "crank",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Shad Rap JSR07",
+{
+"model": "Rapala Jointed Shad Rap JSR07",
+"spec": "crankbait · 70 mm · runs 2.1–4.6 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Prop XRPR11",
+{
+"model": "Rapala X-Rap Prop XRPR11",
+"spec": "minnow / jerkbait · 111 mm",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Slab Rap SLR04",
+{
+"model": "Rapala Slab Rap SLR04",
+"spec": "minnow / jerkbait · 38 mm",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Slab Rap SLR05",
+{
+"model": "Rapala Slab Rap SLR05",
+"spec": "minnow / jerkbait · 51 mm",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Slab Rap SLR06",
+{
+"model": "Rapala Slab Rap SLR06",
+"spec": "minnow / jerkbait · 64 mm",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rippin' Rap RPR05",
+{
+"model": "Rapala Rippin' Rap RPR05",
+"spec": "minnow / jerkbait · 51 mm",
+"kind": "minnow",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rippin' Rap RPR06",
+{
+"model": "Rapala Rippin' Rap RPR06",
+"spec": "minnow / jerkbait · 64 mm",
+"kind": "minnow",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Rippin' Rap RPR07",
+{
+"model": "Rapala Rippin' Rap RPR07",
+"spec": "minnow / jerkbait · 70 mm",
+"kind": "minnow",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed J05",
+{
+"model": "Rapala Jointed J05",
+"spec": "lure · 51 mm · runs 0.9–1.5 m",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed J07",
+{
+"model": "Rapala Jointed J07",
+"spec": "lure · 70 mm · runs 1.2–1.8 m",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed J09",
+{
+"model": "Rapala Jointed J09",
+"spec": "lure · 89 mm · runs 1.5–2.1 m",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed J11",
+{
+"model": "Rapala Jointed J11",
+"spec": "lure · 111 mm · runs 1.2–2.4 m",
+"kind": "other",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed J13",
+{
+"model": "Rapala Jointed J13",
+"spec": "lure · 133 mm · runs 1.2–4.3 m",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Shad ULS04",
+{
+"model": "Rapala Ultra Light Shad ULS04",
+"spec": "lure · 38 mm · runs 1.2–1.5 m",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Minnow ULM04",
+{
+"model": "Rapala Ultra Light Minnow ULM04",
+"spec": "minnow / jerkbait · 38 mm · runs 0.6–0.9 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Minnow ULM06",
+{
+"model": "Rapala Ultra Light Minnow ULM06",
+"spec": "minnow / jerkbait · 64 mm · runs 0.6–0.9 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Deep Husky Jerk JDHJ08",
+{
+"model": "Rapala Jointed Deep Husky Jerk JDHJ08",
+"spec": "crankbait · 79 mm · runs 1.2–2.4 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jointed Deep Husky Jerk JDHJ12",
+{
+"model": "Rapala Jointed Deep Husky Jerk JDHJ12",
+"spec": "crankbait · 121 mm · runs 2.4–4 m",
+"kind": "crank",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Crank ULC03",
+{
+"model": "Rapala Ultra Light Crank ULC03",
+"spec": "crankbait · 38 mm · runs 1.2–2.4 m",
+"kind": "crank",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Jerk HJ06",
+{
+"model": "Rapala Husky Jerk HJ06",
+"spec": "minnow / jerkbait · 64 mm · runs 1.2–1.8 m",
+"kind": "minnow",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Jerk HJ08",
+{
+"model": "Rapala Husky Jerk HJ08",
+"spec": "minnow / jerkbait · 79 mm · runs 1.2–1.8 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Jerk HJ10",
+{
+"model": "Rapala Husky Jerk HJ10",
+"spec": "minnow / jerkbait · 102 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Jerk HJ12",
+{
+"model": "Rapala Husky Jerk HJ12",
+"spec": "minnow / jerkbait · 121 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Jerk HJ14",
+{
+"model": "Rapala Husky Jerk HJ14",
+"spec": "minnow / jerkbait · 140 mm · runs 1.2–2.4 m",
+"kind": "minnow",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shadow Rap Shad Deep SDRSD09",
+{
+"model": "Rapala Shadow Rap Shad Deep SDRSD09",
+"spec": "crankbait · 89 mm · runs 1.5–1.8 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shadow Rap Shad SDRS09",
+{
+"model": "Rapala Shadow Rap Shad SDRS09",
+"spec": "minnow / jerkbait · 89 mm · runs 0.9–1.2 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Snare 50 SN50",
+{
+"model": "Rapala Snare 50 SN50",
+"spec": "lure · 57 mm",
+"kind": "other",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shadow Rap Deep SDRD11",
+{
+"model": "Rapala Shadow Rap Deep SDRD11",
+"spec": "crankbait · 111 mm · runs 1.2–2.4 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Magnum HMAG15",
+{
+"model": "Rapala Husky Magnum HMAG15",
+"spec": "minnow / jerkbait · 140 mm · runs 4.6 m",
+"kind": "minnow",
+"w": [
+35.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Husky Magnum HMAG25",
+{
+"model": "Rapala Husky Magnum HMAG25",
+"spec": "minnow / jerkbait · 159 mm · runs 7.6 m",
+"kind": "minnow",
+"w": [
+67.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W11",
+{
+"model": "Rapala Jigging Rap W11",
+"spec": "jig · 111 mm",
+"kind": "jig",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W2",
+{
+"model": "Rapala Jigging Rap W2",
+"spec": "jig · 32 mm",
+"kind": "jig",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W3",
+{
+"model": "Rapala Jigging Rap W3",
+"spec": "jig · 38 mm",
+"kind": "jig",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W5",
+{
+"model": "Rapala Jigging Rap W5",
+"spec": "jig · 51 mm",
+"kind": "jig",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W7",
+{
+"model": "Rapala Jigging Rap W7",
+"spec": "jig · 70 mm",
+"kind": "jig",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Rap W9",
+{
+"model": "Rapala Jigging Rap W9",
+"spec": "jig · 89 mm",
+"kind": "jig",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"ClapTail CT110",
+{
+"model": "Rapala ClapTail CT110",
+"spec": "soft plastic · 111 mm",
+"kind": "soft",
+"w": [
+24.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Glass Shad Rap GSR04",
+{
+"model": "Rapala Glass Shad Rap GSR04",
+"spec": "crankbait · 38 mm · runs 1.5–3.4 m",
+"kind": "crank",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Glass Shad Rap GSR05",
+{
+"model": "Rapala Glass Shad Rap GSR05",
+"spec": "crankbait · 51 mm · runs 2.1–3.4 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Glass Shad Rap GSR07",
+{
+"model": "Rapala Glass Shad Rap GSR07",
+"spec": "crankbait · 70 mm · runs 2.1–4.6 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Sarda SD22",
+{
+"model": "Rapala Sarda SD22",
+"spec": "lure · 216 mm",
+"kind": "other",
+"w": [
+386.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Sarda SD18",
+{
+"model": "Rapala Sarda SD18",
+"spec": "lure · 178 mm",
+"kind": "other",
+"w": [
+198.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02CH",
+{
+"model": "Rapala Nano Rap NR02CH",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02CHB",
+{
+"model": "Rapala Nano Rap NR02CHB",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GHP",
+{
+"model": "Rapala Nano Rap NR02GHP",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GHSP",
+{
+"model": "Rapala Nano Rap NR02GHSP",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GJLC",
+{
+"model": "Rapala Nano Rap NR02GJLC",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GL",
+{
+"model": "Rapala Nano Rap NR02GL",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GLPC",
+{
+"model": "Rapala Nano Rap NR02GLPC",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GMRBW",
+{
+"model": "Rapala Nano Rap NR02GMRBW",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GT",
+{
+"model": "Rapala Nano Rap NR02GT",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GVDH",
+{
+"model": "Rapala Nano Rap NR02GVDH",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02GYP",
+{
+"model": "Rapala Nano Rap NR02GYP",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02PNKD",
+{
+"model": "Rapala Nano Rap NR02PNKD",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02PTU",
+{
+"model": "Rapala Nano Rap NR02PTU",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Nano Rap NR02WT",
+{
+"model": "Rapala Nano Rap NR02WT",
+"spec": "minnow / jerkbait · 19 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shadow Rap SDR11",
+{
+"model": "Rapala Shadow Rap SDR11",
+"spec": "minnow / jerkbait · 111 mm · runs 0.6–1.2 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Down Deep Husky Jerk DHJ10",
+{
+"model": "Rapala Down Deep Husky Jerk DHJ10",
+"spec": "crankbait · 102 mm · runs 2.1–4.9 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Down Deep Husky Jerk DHJ12",
+{
+"model": "Rapala Down Deep Husky Jerk DHJ12",
+"spec": "crankbait · 121 mm · runs 2.4–5.8 m",
+"kind": "crank",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Down Deep Husky Jerk DHJ14",
+{
+"model": "Rapala Down Deep Husky Jerk DHJ14",
+"spec": "crankbait · 140 mm · runs 3–6.1 m",
+"kind": "crank",
+"w": [
+23
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xplode XRMAGXP130",
+{
+"model": "Rapala X-Rap Magnum Xplode XRMAGXP130",
+"spec": "minnow / jerkbait · 133 mm",
+"kind": "minnow",
+"w": [
+62
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Magnum Xplode XRMAGXP170",
+{
+"model": "Rapala X-Rap Magnum Xplode XRMAGXP170",
+"spec": "minnow / jerkbait · 171 mm",
+"kind": "minnow",
+"w": [
+141.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Gold Miner 30 GM30",
+{
+"model": "Rapala Gold Miner 30 GM30",
+"spec": "lure · 121 mm · runs 9.1 m",
+"kind": "other",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Harvest Shad HVSD05",
+{
+"model": "Rapala Harvest Shad HVSD05",
+"spec": "lure · 51 mm · runs 2.4–3 m",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Harvest Shad HVSD07",
+{
+"model": "Rapala Harvest Shad HVSD07",
+"spec": "lure · 70 mm · runs 3.4–4 m",
+"kind": "other",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Shadow Rap JSDR07",
+{
+"model": "Rapala Jigging Shadow Rap JSDR07",
+"spec": "jig · 70 mm",
+"kind": "jig",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Jigging Shadow Rap JSDR09",
+{
+"model": "Rapala Jigging Shadow Rap JSDR09",
+"spec": "jig · 89 mm",
+"kind": "jig",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Dancer SDD04",
+{
+"model": "Rapala Shad Dancer SDD04",
+"spec": "soft plastic · 38 mm · runs 2.1–3 m",
+"kind": "soft",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Dancer SDD05",
+{
+"model": "Rapala Shad Dancer SDD05",
+"spec": "soft plastic · 51 mm · runs 2.1–3 m",
+"kind": "soft",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Shad Dancer SDD07",
+{
+"model": "Rapala Shad Dancer SDD07",
+"spec": "soft plastic · 70 mm · runs 2.7–4.3 m",
+"kind": "soft",
+"w": [
+15.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Twitchin' Rap TW08",
+{
+"model": "Rapala Twitchin' Rap TW08",
+"spec": "minnow / jerkbait · 79 mm · runs 0.6–0.6 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum Elite CDMAGE145",
+{
+"model": "Rapala CountDown Magnum Elite CDMAGE145",
+"spec": "minnow / jerkbait · 146 mm · runs 4.6–5.5 m",
+"kind": "minnow",
+"w": [
+40.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"CountDown Magnum Elite CDMAGE185",
+{
+"model": "Rapala CountDown Magnum Elite CDMAGE185",
+"spec": "minnow / jerkbait · 178 mm · runs 5.5–6.4 m",
+"kind": "minnow",
+"w": [
+78
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Tail Dancer SCRTD09",
+{
+"model": "Rapala Scatter Rap Tail Dancer SCRTD09",
+"spec": "soft plastic · 89 mm · runs 3.4–5.8 m",
+"kind": "soft",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter Walk SW08",
+{
+"model": "Rapala Skitter Walk SW08",
+"spec": "stickbait / pencil · 79 mm",
+"kind": "pencil",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Shad SCRS07",
+{
+"model": "Rapala Scatter Rap Shad SCRS07",
+"spec": "minnow / jerkbait · 70 mm · runs 1.5–2.4 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Saltwater Skitter Walk SSW11",
+{
+"model": "Rapala Saltwater Skitter Walk SSW11",
+"spec": "stickbait / pencil · 111 mm",
+"kind": "pencil",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap CountDown SCRCD07",
+{
+"model": "Rapala Scatter Rap CountDown SCRCD07",
+"spec": "minnow / jerkbait · 70 mm · runs 1.8–2.7 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter Prop SPR07",
+{
+"model": "Rapala Skitter Prop SPR07",
+"spec": "lure · 70 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Minnow SCRM11",
+{
+"model": "Rapala Scatter Rap Minnow SCRM11",
+"spec": "minnow / jerkbait · 111 mm · runs 1.8–2.7 m",
+"kind": "minnow",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"The Jerk 3-3/4\"",
+{
+"model": "Rapala The Jerk 3-3/4\"",
+"spec": "minnow / jerkbait · 95 mm",
+"kind": "minnow"
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Crank SCRC05",
+{
+"model": "Rapala Scatter Rap Crank SCRC05",
+"spec": "crankbait · 51 mm · runs 1.8–2.4 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter Pop SP05",
+{
+"model": "Rapala Skitter Pop SP05",
+"spec": "lure · 51 mm",
+"kind": "other",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter Pop SP07",
+{
+"model": "Rapala Skitter Pop SP07",
+"spec": "lure · 70 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter V SKV10",
+{
+"model": "Rapala Skitter V SKV10",
+"spec": "stickbait / pencil · 102 mm",
+"kind": "pencil",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Skitter V SKV13",
+{
+"model": "Rapala Skitter V SKV13",
+"spec": "stickbait / pencil · 133 mm",
+"kind": "pencil",
+"w": [
+28.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Jointed SCRJ09",
+{
+"model": "Rapala Scatter Rap Jointed SCRJ09",
+"spec": "minnow / jerkbait · 89 mm · runs 1.5–2.1 m",
+"kind": "minnow",
+"w": [
+7.1
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Rippin' Rap ULRPR03",
+{
+"model": "Rapala Ultra Light Rippin' Rap ULRPR03",
+"spec": "minnow / jerkbait · 29 mm",
+"kind": "minnow",
+"w": [
+1.8
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Rippin' Rap ULRPR04",
+{
+"model": "Rapala Ultra Light Rippin' Rap ULRPR04",
+"spec": "minnow / jerkbait · 38 mm",
+"kind": "minnow",
+"w": [
+5.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"OG Big Rocco 6 OGBR06",
+{
+"model": "Rapala OG Big Rocco 6 OGBR06",
+"spec": "lure · 70 mm · runs 1.8 m",
+"kind": "other",
+"w": [
+17.7
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Twitchin' Mullet SXRTM06",
+{
+"model": "Rapala X-Rap Twitchin' Mullet SXRTM06",
+"spec": "minnow / jerkbait · 64 mm · runs 0.3–0.6 m",
+"kind": "minnow",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Twitchin' Mullet SXRTM08",
+{
+"model": "Rapala X-Rap Twitchin' Mullet SXRTM08",
+"spec": "minnow / jerkbait · 79 mm · runs 0.3–0.6 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Ultra Light Pop ULP04",
+{
+"model": "Rapala Ultra Light Pop ULP04",
+"spec": "lure · 38 mm",
+"kind": "other",
+"w": [
+3.5
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Deep Husky Jerk SCRDHJ10",
+{
+"model": "Rapala Scatter Rap Deep Husky Jerk SCRDHJ10",
+"spec": "crankbait · 102 mm · runs 2.7–3.7 m",
+"kind": "crank",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"VOID Spinning Combo VOIDSC66M-2pc-2.5",
+{
+"model": "Rapala VOID Spinning Combo VOIDSC66M-2pc-2.5",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Mooch Minnow 2-1/2\"",
+{
+"model": "Rapala Mooch Minnow 2-1/2\"",
+"spec": "minnow / jerkbait · 64 mm",
+"kind": "minnow"
+}
+],
+[
+"lure",
+"Rapala",
+"Mooch Minnow 3-1/2\"",
+{
+"model": "Rapala Mooch Minnow 3-1/2\"",
+"spec": "minnow / jerkbait · 89 mm",
+"kind": "minnow"
+}
+],
+[
+"lure",
+"Rapala",
+"Mooch Minnow 4-1/2\"",
+{
+"model": "Rapala Mooch Minnow 4-1/2\"",
+"spec": "minnow / jerkbait · 114 mm",
+"kind": "minnow"
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Twitchin' Minnow SXRT10",
+{
+"model": "Rapala X-Rap Twitchin' Minnow SXRT10",
+"spec": "minnow / jerkbait · 102 mm · runs 0.3–0.6 m",
+"kind": "minnow",
+"w": [
+14.2
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Pigstick 5\"",
+{
+"model": "Rapala Pigstick 5\"",
+"spec": "stickbait / pencil · 127 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"Rapala",
+"Deep Tail Dancer TDD07",
+{
+"model": "Rapala Deep Tail Dancer TDD07",
+"spec": "crankbait · 70 mm · runs 4.6 m",
+"kind": "crank",
+"w": [
+8.9
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Deep Tail Dancer TDD09",
+{
+"model": "Rapala Deep Tail Dancer TDD09",
+"spec": "crankbait · 89 mm · runs 6.1 m",
+"kind": "crank",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Deep Tail Dancer TDD11",
+{
+"model": "Rapala Deep Tail Dancer TDD11",
+"spec": "crankbait · 111 mm · runs 9.1 m",
+"kind": "crank",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Floater Elite FE120",
+{
+"model": "Rapala Floater Elite FE120",
+"spec": "minnow / jerkbait · 121 mm · runs 1.2–1.8 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Floater Elite FE85",
+{
+"model": "Rapala Floater Elite FE85",
+"spec": "minnow / jerkbait · 83 mm · runs 0.9–1.2 m",
+"kind": "minnow",
+"w": [
+10.6
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SubWalk SXRSB07",
+{
+"model": "Rapala X-Rap Saltwater SubWalk SXRSB07",
+"spec": "stickbait / pencil · 70 mm · runs 0–0.6 m",
+"kind": "pencil",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"X-Rap Saltwater SubWalk SXRSB09",
+{
+"model": "Rapala X-Rap Saltwater SubWalk SXRSB09",
+"spec": "stickbait / pencil · 89 mm · runs 0–0.6 m",
+"kind": "pencil",
+"w": [
+21.3
+]
+}
+],
+[
+"lure",
+"Rapala",
+"Janitor 6\"",
+{
+"model": "Rapala Janitor 6\"",
+"spec": "lure · 152 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Scatter Rap Glass Shad SCRGS07",
+{
+"model": "Rapala Scatter Rap Glass Shad SCRGS07",
+"spec": "minnow / jerkbait · 70 mm · runs 3–4.3 m",
+"kind": "minnow",
+"w": [
+12.4
+]
+}
+],
+[
+"lure",
+"Rapala",
+"HedgeHog 4\"",
+{
+"model": "Rapala HedgeHog 4\"",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 2-1/2\"",
+{
+"model": "Rapala The Mayor 2-1/2\"",
+"spec": "lure · 64 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 3\"",
+{
+"model": "Rapala The Mayor 3\"",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 3-1/2\"",
+{
+"model": "Rapala The Mayor 3-1/2\"",
+"spec": "lure · 89 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"The Mayor 4\"",
+{
+"model": "Rapala The Mayor 4\"",
+"spec": "lure · 102 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Ned BLT 3\"",
+{
+"model": "Rapala Ned BLT 3\"",
+"spec": "lure · 76 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"Rapala",
+"Surge Craw SCW03",
+{
+"model": "Rapala Surge Craw SCW03",
+"spec": "lure · 76 mm",
+"kind": "other",
+"w": [
+7.1
+]
+}
+]
+]

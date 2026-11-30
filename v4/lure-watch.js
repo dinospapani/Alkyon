@@ -8,7 +8,8 @@
 var B=window.AK, T=B.T, ls=B.ls, KEY='alkyon-lure-watch';
 function safe(){ return ls.get('alkyon-safe',{})||{}; }
 function tk(id){ try{ return B.store.get('tackle',id); }catch(e){ return null; } }
-function lab(t){ if(!t) return ''; var c=B.lure&&B.lure.label?B.lure.label(Object.assign({},t,{name:''})).replace(/^ · /,''):''; return (c||t.name||'').slice(0,24); }
+function lab(t){ if(!t) return ''; var c=B.lure&&B.lure.label?B.lure.label(Object.assign({},t,{name:''})).replace(/^ · /,''):'', k=t.kind&&B.tackleKindShort?B.tackleKindShort(t.kind):''; /* 29/11: με το είδος (π.χ. «Χταποδιέρα κόκκινο/άσπρο»), για να ξέρει στο ρολόι τι είναι */
+  return ((k&&t.kind!=='other'?k+(c?' ':''):'')+(c||(!k?t.name||'':''))||t.name||'').slice(0,24); }
 function nextOf(s){ return B.lockActions&&B.lockActions.nextOf?B.lockActions.nextOf(s):null; }
 /* 1) τι βλέπει το ρολόι */
 B.lureWatchSync=function(){ try{ var s=safe(), on=s.active&&s.lure&&(s.lure.box||[]).length&&!(B.prof&&B.prof()==='spear'), cur=ls.get(KEY,null);

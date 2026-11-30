@@ -1,0 +1,887 @@
+[
+[
+"reel",
+"13 Fishing",
+"Concept A3 Baitcast Reel CA3-6.3-LH",
+{
+"model": "13 Fishing Concept A3 Baitcast Reel CA3-6.3-LH",
+"spec": "Concept A3 Baitcast Reel"
+}
+],
+[
+"reel",
+"13 Fishing",
+"Concept A3 Baitcast Reel CA3-6.3-RH",
+{
+"model": "13 Fishing Concept A3 Baitcast Reel CA3-6.3-RH",
+"spec": "Concept A3 Baitcast Reel"
+}
+],
+[
+"reel",
+"13 Fishing",
+"Concept A3 Baitcast Reel CA3-8.1-RH",
+{
+"model": "13 Fishing Concept A3 Baitcast Reel CA3-8.1-RH",
+"spec": "Concept A3 Baitcast Reel"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Full Grip Casting Rod 7'1\"",
+{
+"model": "13 Fishing JINX Full Grip Casting Rod 7'1\"",
+"spec": "JINX Full Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'1\" (2pc)",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'1\" (2pc)",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'3\" (2pc)",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'3\" (2pc)",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 6'8\"",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 6'8\"",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'1\"",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'1\"",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'3\"",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'3\"",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'4\"",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'4\"",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Casting Rod 7'6\"",
+{
+"model": "13 Fishing JINX Split Grip Casting Rod 7'6\"",
+"spec": "JINX Split Grip Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Shaker Spinning Rod 6'9\"",
+{
+"model": "13 Fishing OATH Shaker Spinning Rod 6'9\"",
+"spec": "OATH Shaker Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Shaker Spinning Rod 7'2\"",
+{
+"model": "13 Fishing OATH Shaker Spinning Rod 7'2\"",
+"spec": "OATH Shaker Spinning Rod"
+}
+],
+[
+"reel",
+"13 Fishing",
+"FreeFall Ghost Maverick Ice Reel BBFFGWUSA-2.5-LH",
+{
+"model": "13 Fishing FreeFall Ghost Maverick Ice Reel BBFFGWUSA-2.5-LH",
+"spec": "FreeFall Ghost Maverick Ice Reel"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 6'9\" (2pc)",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 6'9\" (2pc)",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 7' (2pc)",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 7' (2pc)",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 6'3\"",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 6'3\"",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 6'9\"",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 6'9\"",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 7'",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 7'",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 7'6\"",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 7'6\"",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Ultra Finesse Spinning Rod 8'",
+{
+"model": "13 Fishing OATH Ultra Finesse Spinning Rod 8'",
+"spec": "OATH Ultra Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Crank Rod 7'0\"",
+{
+"model": "13 Fishing OATH Crank Rod 7'0\"",
+"spec": "OATH Crank Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Crank Rod 7'3\"",
+{
+"model": "13 Fishing OATH Crank Rod 7'3\"",
+"spec": "OATH Crank Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Crank Rod 7'9\"",
+{
+"model": "13 Fishing OATH Crank Rod 7'9\"",
+"spec": "OATH Crank Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 6'8\"",
+{
+"model": "13 Fishing OATH Casting Rod 6'8\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 7'1\"",
+{
+"model": "13 Fishing OATH Casting Rod 7'1\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 7'3\"",
+{
+"model": "13 Fishing OATH Casting Rod 7'3\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 7'4\"",
+{
+"model": "13 Fishing OATH Casting Rod 7'4\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 7'6\"",
+{
+"model": "13 Fishing OATH Casting Rod 7'6\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Casting Rod 7'11\"",
+{
+"model": "13 Fishing OATH Casting Rod 7'11\"",
+"spec": "OATH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Shaker Spinning Rod 6'9\"",
+{
+"model": "13 Fishing MYTH Shaker Spinning Rod 6'9\"",
+"spec": "MYTH Shaker Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Shaker Spinning Rod 7'2\"",
+{
+"model": "13 Fishing MYTH Shaker Spinning Rod 7'2\"",
+"spec": "MYTH Shaker Spinning Rod"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-BG",
+{
+"model": "13 Fishing Micro Joystick MJS-BG",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-BM",
+{
+"model": "13 Fishing Micro Joystick MJS-BM",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-CB",
+{
+"model": "13 Fishing Micro Joystick MJS-CB",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-PP",
+{
+"model": "13 Fishing Micro Joystick MJS-PP",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-PR",
+{
+"model": "13 Fishing Micro Joystick MJS-PR",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-RP",
+{
+"model": "13 Fishing Micro Joystick MJS-RP",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-S",
+{
+"model": "13 Fishing Micro Joystick MJS-S",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-W",
+{
+"model": "13 Fishing Micro Joystick MJS-W",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-WB",
+{
+"model": "13 Fishing Micro Joystick MJS-WB",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Micro Joystick MJS-WS",
+{
+"model": "13 Fishing Micro Joystick MJS-WS",
+"spec": "stickbait / pencil · 24 mm",
+"kind": "pencil"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Panfish/Trout Spinning Rod 6'9\" (2pc)",
+{
+"model": "13 Fishing JINX Panfish/Trout Spinning Rod 6'9\" (2pc)",
+"spec": "JINX Panfish/Trout Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Panfish/Trout Spinning Rod 7' (2pc)",
+{
+"model": "13 Fishing JINX Panfish/Trout Spinning Rod 7' (2pc)",
+"spec": "JINX Panfish/Trout Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Panfish/Trout Spinning Rod 5'6\"",
+{
+"model": "13 Fishing JINX Panfish/Trout Spinning Rod 5'6\"",
+"spec": "JINX Panfish/Trout Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Panfish/Trout Spinning Rod 6'9\"",
+{
+"model": "13 Fishing JINX Panfish/Trout Spinning Rod 6'9\"",
+"spec": "JINX Panfish/Trout Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Panfish/Trout Spinning Rod 7'",
+{
+"model": "13 Fishing JINX Panfish/Trout Spinning Rod 7'",
+"spec": "JINX Panfish/Trout Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 6'8\"",
+{
+"model": "13 Fishing MYTH Casting Rod 6'8\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'1\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'1\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'2\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'2\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'3\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'3\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'4\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'4\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'5\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'5\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'6\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'6\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'8\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'8\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 7'11\"",
+{
+"model": "13 Fishing MYTH Casting Rod 7'11\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Casting Rod 8'0\"",
+{
+"model": "13 Fishing MYTH Casting Rod 8'0\"",
+"spec": "MYTH Casting Rod"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Sneak Panfish Plastics SN-WB",
+{
+"model": "13 Fishing Sneak Panfish Plastics SN-WB",
+"spec": "lure · 25 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Sneak Panfish Plastics SN",
+{
+"model": "13 Fishing Sneak Panfish Plastics SN",
+"spec": "lure · 25 mm",
+"kind": "other"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Full Grip Spinning Rod 6'7\"",
+{
+"model": "13 Fishing JINX Full Grip Spinning Rod 6'7\"",
+"spec": "JINX Full Grip Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Full Grip Spinning Rod 6'10\"",
+{
+"model": "13 Fishing JINX Full Grip Spinning Rod 6'10\"",
+"spec": "JINX Full Grip Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Full Grip Spinning Rod 7'1\"",
+{
+"model": "13 Fishing JINX Full Grip Spinning Rod 7'1\"",
+"spec": "JINX Full Grip Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-25L",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-25L",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-25UL",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-25UL",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-29L",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-29L",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-29UL",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-29UL",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-35L",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-35L",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Tickle Stick Carbon Pro TSCP-35UL",
+{
+"model": "13 Fishing Tickle Stick Carbon Pro TSCP-35UL",
+"spec": "Tickle Stick Carbon Pro"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Paralyzer PL-WB",
+{
+"model": "13 Fishing Paralyzer PL-WB",
+"spec": "lure · 25 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Paralyzer PL",
+{
+"model": "13 Fishing Paralyzer PL",
+"spec": "lure · 25 mm",
+"kind": "other"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Split Grip Spinning Rod 7'1\"",
+{
+"model": "13 Fishing JINX Split Grip Spinning Rod 7'1\"",
+"spec": "JINX Split Grip Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Finesse Spinning Rod 6'9\"",
+{
+"model": "13 Fishing JINX Finesse Spinning Rod 6'9\"",
+"spec": "JINX Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Finesse Spinning Rod 6'10\"",
+{
+"model": "13 Fishing JINX Finesse Spinning Rod 6'10\"",
+"spec": "JINX Finesse Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"JINX Finesse Spinning Rod 7'1\"",
+{
+"model": "13 Fishing JINX Finesse Spinning Rod 7'1\"",
+"spec": "JINX Finesse Spinning Rod"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Jeffrey JF",
+{
+"model": "13 Fishing Jeffrey JF",
+"spec": "lure · 38 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Coconut Crab CC-WB",
+{
+"model": "13 Fishing Coconut Crab CC-WB",
+"spec": "lure · 32 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Coconut Crab CC",
+{
+"model": "13 Fishing Coconut Crab CC",
+"spec": "lure · 32 mm",
+"kind": "other"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Jigging Rap Spinning Rod 6'10\"",
+{
+"model": "13 Fishing OATH Jigging Rap Spinning Rod 6'10\"",
+"spec": "OATH Jigging Rap Spinning Rod"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Bernie BN-WB",
+{
+"model": "13 Fishing Bernie BN-WB",
+"spec": "lure · 32 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"Bernie BN",
+{
+"model": "13 Fishing Bernie BN",
+"spec": "lure · 32 mm",
+"kind": "other"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Power Cork Spinning Rod 7'9\"",
+{
+"model": "13 Fishing MYTH Power Cork Spinning Rod 7'9\"",
+"spec": "MYTH Power Cork Spinning Rod"
+}
+],
+[
+"lure",
+"13 Fishing",
+"BAMF BA-WB",
+{
+"model": "13 Fishing BAMF BA-WB",
+"spec": "lure · 29 mm",
+"kind": "other"
+}
+],
+[
+"lure",
+"13 Fishing",
+"BAMF BA",
+{
+"model": "13 Fishing BAMF BA",
+"spec": "lure · 29 mm",
+"kind": "other"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 6'7\"",
+{
+"model": "13 Fishing Defy Black Casting Rod 6'7\"",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'1\"",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'1\"",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'3\"",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'3\"",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'4\"",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'4\"",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'5\"",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'5\"",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 7'9''",
+{
+"model": "13 Fishing Defy Black Casting Rod 7'9''",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"Defy Black Casting Rod 8'",
+{
+"model": "13 Fishing Defy Black Casting Rod 8'",
+"spec": "Defy Black Casting Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"MYTH Jigging Rap Spinning Rod 6'10\"",
+{
+"model": "13 Fishing MYTH Jigging Rap Spinning Rod 6'10\"",
+"spec": "MYTH Jigging Rap Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Spinning Rod 6'9\"",
+{
+"model": "13 Fishing OATH Spinning Rod 6'9\"",
+"spec": "OATH Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Spinning Rod 6'10\"",
+{
+"model": "13 Fishing OATH Spinning Rod 6'10\"",
+"spec": "OATH Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Spinning Rod 7'1\"",
+{
+"model": "13 Fishing OATH Spinning Rod 7'1\"",
+"spec": "OATH Spinning Rod"
+}
+],
+[
+"rod",
+"13 Fishing",
+"OATH Spinning Rod 7'6\"",
+{
+"model": "13 Fishing OATH Spinning Rod 7'6\"",
+"spec": "OATH Spinning Rod"
+}
+]
+]
