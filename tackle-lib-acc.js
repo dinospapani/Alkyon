@@ -11,7 +11,7 @@ var R=[
 ["DTD","LED Glow Profi red",{"spec":"immersion lamp · 900 lm · 30 W","kind":"led"}],
 ["DTD","LED Lamp 360° white",{"spec":"immersion lamp · 360° · 1500 lm · 25 W","kind":"led"}],
 ["DTD","LED Lamp Profi green 10 W",{"spec":"12 V · 10 W · 6 m cable","kind":"led"}],
-["DTD","Halogen Classic lamp",{"spec":"halogen immersion lamp","kind":"led"}],
+["DTD","Halogen Classic lamp",{"spec":"halogen immersion lamp · 12 V · 50 W · 700 lm · λευκό φως","kind":"led"}],
 ["Daiwa","Tournament Snap Small",{"spec":"snap · Small · 30 lb (13,6 kg)","kind":"snap"}],
 ["Daiwa","Tournament Snap Medium",{"spec":"snap · Medium · 45 lb (20,4 kg)","kind":"snap"}],
 ["Daiwa","Tournament Snap Large",{"spec":"snap · Large · 55 lb (24,9 kg)","kind":"snap"}],
