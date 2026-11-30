@@ -96,6 +96,37 @@ with sync_playwright() as p:
             check('%s #%s'%(lang,r), not s['fail'] and not s['loading'] and (s['n']>15 or r in LIGHT), s)
         check('%s χωρίς σφάλματα JS'%lang, not pg._errs, pg._errs); c.close()
 
+    # A4 (30/11/2026): όλες οι σελίδες και τα βασικά φύλλα στα αγγλικά, σε 3 ζώνες ώρας μακριά από την Κύπρο: 0 ελληνικά στην οθόνη
+    # (κείμενο, placeholder, title, aria-label), κανένα «undefined» / «NaN» / «Invalid Date», κανένα σφάλμα JS. Και στα ελληνικά: κανένα «undefined».
+    print('# A4: γλώσσα και ζώνες ώρας σε όλες τις οθόνες')
+    GRAB=r"""()=>{ const GR=/[Ͱ-Ͽἀ-῿]/, BAD=/\bNaN\b|Invalid Date|\bundefined\b/; const o={gr:[],bad:[]}; const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+      while((n=w.nextNode())){ const t=n.nodeValue.trim(), e=n.parentElement; if(!t||!e||e.closest('script,style,noscript,[hidden]')) continue; const r=e.getBoundingClientRect(); if(!r.width&&!r.height) continue;
+        const cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') continue; if(GR.test(t)) o.gr.push(t.slice(0,60)); if(BAD.test(t)) o.bad.push(t.slice(0,60)); }
+      ['placeholder','title','aria-label'].forEach(a=>document.querySelectorAll('['+a+']').forEach(e=>{ const v=e.getAttribute(a)||''; if(GR.test(v)&&!e.closest('[hidden]')) o.gr.push('@'+a+':'+v.slice(0,50)); }));
+      return o; }"""
+    ENSEED=("if(!sessionStorage.__a4){sessionStorage.__a4=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'European seabass',kg:1.2,lat:34.95,lon:33.65,_u:1},"
+            "{id:'b2',date:'2026-11-02',time:'19:30',species:'European squid',kg:0.4,lat:34.96,lon:33.66,_u:1}]));"
+            "localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Yamashita',kind:'egi',cloth:'pink',foil:'silver',sizeEgi:'3.0',_u:1}]));}")
+    SHEETS=[('trip-start',"AK.tripStart&&AK.tripStart()"),('new-catch',"location.hash='#new'"),('whats-new',"AK.whatsNew&&AK.whatsNew(true)")]
+    a4={}
+    for lang,tz in (('en','America/New_York'),('en','Pacific/Auckland'),('en','UTC'),('el','Asia/Nicosia')):
+        c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', timezone_id=tz)
+        c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.92,'longitude':33.63}); c.add_init_script(init(lang=lang))
+        if lang=='en': c.add_init_script(ENSEED)
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+        for v in FULL+LIGHT:
+            pg.evaluate("h=>{AK.closeSheet&&AK.closeSheet(); location.hash=h}",'#'+v); pg.wait_for_timeout(1800)
+            g=pg.evaluate(GRAB)
+            if (lang=='en' and g['gr']) or g['bad']: a4['%s/%s #%s'%(lang,tz,v)]=g if lang=='en' else {'bad':g['bad']}
+        for k,js in SHEETS:
+            pg.evaluate("()=>{AK.closeSheet&&AK.closeSheet(); location.hash='#forecast'}"); pg.wait_for_timeout(1500); pg.evaluate("()=>{"+js+"}"); pg.wait_for_timeout(2200)
+            g=pg.evaluate(GRAB)
+            if (lang=='en' and g['gr']) or g['bad']: a4['%s/%s %s'%(lang,tz,k)]=g if lang=='en' else {'bad':g['bad']}
+        if pg._errs: a4['%s/%s JS'%(lang,tz)]=pg._errs
+        c.close()
+    check('A4: όλες οι σελίδες (%d) και φύλλα (έναρξη εξόδου, νέο ψάρι, Τι νέο) στα αγγλικά σε New York / Auckland / UTC: 0 ελληνικά, κανένα undefined/NaN/Invalid Date, κανένα σφάλμα JS· στα ελληνικά κανένα undefined (π.χ. ο σύνδεσμος «Εξοπλισμός ›» στο Πώς δουλεύει) (30/11)'%len(FULL+LIGHT), not a4, a4)
+
     print('# bridges (από Πρόγνωση, πριν ανοίξει ο χάρτης)')
     T={'mapGo':("AK.mapGo(35.0,33.3,12,null,{lab:'Δοκιμή',sea:true})",'map'),
        'goTo':("AK.goTo(35.0,33.3,'Δοκιμή')",'map'),
