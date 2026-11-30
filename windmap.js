@@ -182,20 +182,27 @@ function agree(lat,lon){
   var lv=(dsp>=6||dd>=60)?2:(dsp>=3||dd>=30)?1:0;
   return {vs:vs,dsp:dsp,dd:dd,lv:lv};
 }
-async function fetchGrid(url){
-  var ac=new AbortController(), tm=setTimeout(function(){ ac.abort(); },20000);
-  try{ var r=await fetch(url,{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); } finally{ clearTimeout(tm); }
+/* 1.14.112: κοινό AbortController με όριο χρόνου και σύνδεση με το σήμα του φορτώματος (νέο φόρτωμα ή κλείσιμο ακυρώνει τα παλιά αιτήματα).
+   Όταν λήγει ο χρόνος, το σφάλμα είναι «timeout» (όχι AbortError), ώστε να ξεχωρίζει από την ακύρωση. */
+function acFor(ms,sig){ var ac=new AbortController(); ac.tm=setTimeout(function(){ ac.to=true; ac.abort(); },ms);
+  if(sig){ if(sig.aborted) ac.abort(); else sig.addEventListener('abort',function(){ ac.abort(); },{once:true}); } return ac; }
+function acErr(ac,e){ clearTimeout(ac.tm); return ac.to?new Error('timeout'):e; }
+/* σφάλμα δικτύου (δεν έφτασε στον server ή άργησε): τα επόμενα σετ μοντέλων θα πάθουν το ίδιο, οπότε δεν τα δοκιμάζουμε */
+function netErr(e){ var m=String(e&&e.message||''); return (e&&e.name==='TypeError')||/timeout|Failed to fetch|NetworkError|Load failed|network|offline/i.test(m); }
+async function fetchGrid(url,sig){
+  var ac=acFor(20000,sig);
+  try{ var r=await fetch(url,{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); } catch(e){ throw acErr(ac,e); } finally{ clearTimeout(ac.tm); }
 }
 /* Μοντέλα: δοκιμάζει σετ από πιο λεπτομερή σε πιο απλά. Τα ονόματα προέρχονται από τα κλειδιά της απάντησης, όχι από το αίτημα. */
 var SETS=[['ecmwf_ifs','icon_eu','icon_global','gfs_global'],['ecmwf_ifs025','icon_global','gfs_global'],[]];
 var LABEL={ecmwf_ifs:'ECMWF 9 km',ecmwf_ifs025:'ECMWF 25 km',icon_eu:'ICON-EU 7 km',icon_global:'ICON 11 km',gfs_global:'GFS 25 km',dwd_icon_eu:'ICON-EU 7 km'};
 /* Κοινή μνήμη στο Supabase (συνάρτηση wind-grid): το πλέγμα έρχεται από εκεί, όχι από το Open-Meteo απευθείας, ώστε να μη γεμίζει το όριο αιτημάτων. */
-async function fetchPx(px,set){
+async function fetchPx(px,set,sig){
   var u=(window.ALKYON_WIND_URL||(SUPA+'/functions/v1/wind-grid'))+'?s='+px.s.toFixed(3)+'&n='+px.n.toFixed(3)+'&w='+px.w.toFixed(3)+'&e='+px.e.toFixed(3)+'&N='+N+'&models='+set.join(',');
   /* 1.14.62: η ίδια απάντηση μένει 10′ στη μνήμη (και η προφόρτωση τη μοιράζεται με το πρώτο άνοιγμα του στρώματος) */
   var mm=pxMem[u]; if(mm&&Date.now()-mm.t<600e3) return mm.p;
-  var pr=(async function(){ var ac=new AbortController(), tm=setTimeout(function(){ ac.abort(); },30000);
-    try{ var r=await fetch(u,{signal:ac.signal,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}); if(!r.ok) throw new Error('HTTP '+r.status); var j=await r.json(); if(!j||!Array.isArray(j.data)||!Array.isArray(j.lat)||!Array.isArray(j.lon)||j.N!==N) throw new Error('badproxy'); return j; } finally{ clearTimeout(tm); } })();
+  var pr=(async function(){ var ac=acFor(25000,sig);
+    try{ var r=await fetch(u,{signal:ac.signal,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}); if(!r.ok) throw new Error('HTTP '+r.status); var j=await r.json(); if(!j||!Array.isArray(j.data)||!Array.isArray(j.lat)||!Array.isArray(j.lon)||j.N!==N) throw new Error('badproxy'); return j; } catch(e){ throw acErr(ac,e); } finally{ clearTimeout(ac.tm); } })();
   pxMem[u]={t:Date.now(),p:pr}; pr.catch(function(){ if(pxMem[u]&&pxMem[u].p===pr) delete pxMem[u]; }); return pr;
 }
 var pxMem={};
@@ -205,29 +212,35 @@ function qBounds(){ var b=map.getBounds().pad(0.6), s=b.getSouth(), n=b.getNorth
    χωρίς όριο αιτημάτων όσο κι αν μεγαλώσουν οι χρήστες. Αν λείπει ή είναι παλιό (> 8 ώρες), πάμε στον παλιό δρόμο. */
 var ST_URL=window.ALKYON_WIND_STATIC||'https://raw.githubusercontent.com/dinospapani/alkyon/wind-data/cy-wind.json', ST_BOX=[33.0,36.4,31.0,35.8], stMem=null;
 function stInside(s,n,w,e){ return s>=ST_BOX[0]&&n<=ST_BOX[1]&&w>=ST_BOX[2]&&e<=ST_BOX[3]; }
-async function stFetch(){
+async function stFetch(sig){
   if(stMem&&Date.now()-stMem.t<20*60e3) return stMem.j;
-  var ac=new AbortController(), tm=setTimeout(function(){ ac.abort(); },15000);
+  var ac=acFor(12000,sig);
   try{ var r=await fetch(ST_URL+'?h='+new Date().toISOString().slice(0,13),{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); var j=await r.json();
     if(!j||j.v!==1||!Array.isArray(j.data)||j.data.length!==j.N*j.N||!j.data[0].hourly||!j.data[0].hourly.time) throw new Error('badstatic');
     if(Date.now()-Date.parse(j.fetched_at)>8*3600e3) throw new Error('oldstatic');
-    stMem={t:Date.now(),j:j}; return j; } finally{ clearTimeout(tm); } }
+    stMem={t:Date.now(),j:j}; return j; } catch(e){ throw acErr(ac,e); } finally{ clearTimeout(ac.tm); } }
 function namesOf(arr){ var H=arr[0].hourly, names=[]; Object.keys(H).forEach(function(k){ var m=k.match(/^wind_speed_10m_(.+)$/); if(m&&H['wind_direction_10m_'+m[1]]){ var ok=arr.every(function(p){ var a=p.hourly['wind_speed_10m_'+m[1]]; return a&&a.some(function(x){ return typeof x==='number'; }); }); if(ok) names.push({id:m[1],name:LABEL[m[1]]||m[1],sfx:'_'+m[1]}); } }); return names; }
-async function modelFetch(base,px){
-  var err=null;
+async function modelFetch(base,px,sig){
+  var err=null, again=false;
   for(var i=0;i<SETS.length;i++){
     try{
-      var arr; if(px){ var pj=await fetchPx(px,SETS[i]); arr=pj.data; px.meta=pj; } else { var url=SETS[i].length?base+'&models='+SETS[i].join(','):base; arr=await fetchGrid(url); }
+      var arr; if(px){ var pj=await fetchPx(px,SETS[i],sig); arr=pj.data; px.meta=pj; } else { var url=SETS[i].length?base+'&models='+SETS[i].join(','):base; arr=await fetchGrid(url,sig); }
       arr=Array.isArray(arr)?arr:[arr];
       var H=arr[0]&&arr[0].hourly; if(!H) throw new Error('nodata');
       var names=[]; Object.keys(H).forEach(function(k){ var m=k.match(/^wind_speed_10m_(.+)$/); if(m&&H['wind_direction_10m_'+m[1]]){ var ok=arr.every(function(p){ var a=p.hourly['wind_speed_10m_'+m[1]]; return a&&a.some(function(x){ return typeof x==='number'; }); }); if(ok) names.push({id:m[1],name:LABEL[m[1]]||m[1],sfx:'_'+m[1]}); } });
       if(!names.length){ if(H.wind_speed_10m) names=[{id:'auto',name:T('Μοντέλο','Model'),sfx:''}]; else throw new Error('nodata'); }
       return {arr:arr,names:names};
-    }catch(e){ err=e; if(/429/.test(String(e&&e.message))) break; }
+    }catch(e){ err=e; if(sig&&sig.aborted&&!netErr(e)) throw e;
+      /* κοινή απάντηση (pxMem) από φόρτωμα που ακυρώθηκε: ξανά το ίδιο σετ μία φορά, όχι το επόμενο */
+      if(e&&e.name==='AbortError'&&!again){ again=true; i--; continue; } if(/429/.test(String(e&&e.message))||netErr(e)) break; }
   }
   throw err||new Error('fail');
 }
+var curAC=null, slowT=null;
+function slowOff(){ clearTimeout(slowT); slowT=null; }
 async function load(){
+  /* 1.14.112: το προηγούμενο φόρτωμα ακυρώνεται (πριν απλώς αγνοούνταν και τα αιτήματα έτρεχαν όλα μαζί σε αδύναμο σήμα) */
+  if(curAC) try{ curAC.abort(); }catch(e){} var lac=new AbortController(); curAC=lac; slowOff();
   var id=++loadId, b=map.getBounds().pad(0.6), /* 1.14.5: 0.6 (ήταν 0.3), για το χρώμα με περιθώριο στο σύρσιμο · 1.12.10: πλέγμα μεγαλύτερο από την οθόνη, ώστε μικρή μετακίνηση να μη θέλει νέο φόρτωμα */ s=b.getSouth(), n=b.getNorth(), w=b.getWest(), e=b.getEast();
   /* 1.12.7: όρια «κουμπωμένα» σε σταθερό πλέγμα: μικρή μετακίνηση ή ζουμ ξαναχρησιμοποιεί το ίδιο αίτημα (cache στον server)
      αντί για νέο αίτημα στο Open-Meteo κάθε φορά, που γέμιζε το όριο (429) και ο άνεμος χανόταν */
@@ -236,13 +249,16 @@ async function load(){
   var la=[], lo=[]; for(var j=0;j<N;j++) for(var i=0;i<N;i++){ la.push(lat[j].toFixed(3)); lo.push(lon[i].toFixed(3)); }
   var base='https://api.open-meteo.com/v1/forecast?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=1&forecast_hours=120&timezone=UTC';
   var keepT=hours.length?hours[hi]:null, keepSc=panel?panel.scrollTop:0;
-  if(!grid) drawPanel(T('Φόρτωση ανέμου…','Loading wind…'));
+  if(!grid){ drawPanel(T('Φόρτωση ανέμου…','Loading wind…'));
+    /* 1.14.112: αν αργεί, λέμε ότι η σύνδεση είναι αργή αντί για ατελείωτο «Φόρτωση» */
+    slowT=setTimeout(function(){ if(id===loadId&&on&&!grid){ window.AlkyonWindErr='slow'; drawPanel(T('Αργή σύνδεση, ακόμα προσπαθώ…','Slow connection, still trying…')); try{ window.dispatchEvent(new CustomEvent('alkyon-wxchange')); }catch(e){} } },12000); }
   try{
+    if(navigator.onLine===false) throw new Error('offline'); /* χωρίς σύνδεση: όχι αιτήματα που θα κρεμάσουν */
     var px={s:s,n:n,w:w,e:e,meta:null}, mf=null, viaPx=false, st=null;
-    if(stInside(s,n,w,e)){ try{ st=await stFetch(); var sn=namesOf(st.data); if(!sn.length) throw new Error('nodata'); mf={arr:st.data,names:sn}; }catch(se){ st=null; try{ console.warn('wind-static',se&&se.message); }catch(e1){} } }
-    if(!mf) try{ mf=await modelFetch(base,px); viaPx=true; }catch(pe){ try{ console.warn('wind-grid',pe&&pe.message); }catch(e0){} px=null; } /* 1.7.4: αν η κοινή μνήμη απαντά 429 (κοινή IP του server), δοκιμάζουμε απευθείας από το κινητό, που έχει δικό του όριο */
+    if(stInside(s,n,w,e)){ try{ st=await stFetch(lac.signal); var sn=namesOf(st.data); if(!sn.length) throw new Error('nodata'); mf={arr:st.data,names:sn}; }catch(se){ st=null; try{ console.warn('wind-static',se&&se.message); }catch(e1){} } }
+    if(!mf) try{ mf=await modelFetch(base,px,lac.signal); viaPx=true; }catch(pe){ try{ console.warn('wind-grid',pe&&pe.message); }catch(e0){} px=null; } /* 1.7.4: αν η κοινή μνήμη απαντά 429 (κοινή IP του server), δοκιμάζουμε απευθείας από το κινητό, που έχει δικό του όριο */
     if(id!==loadId||!on) return;
-    if(!mf) mf=await modelFetch(base);
+    if(!mf) mf=await modelFetch(base,null,lac.signal);
     if(id!==loadId||!on) return;
     var NN=N; if(st){ lat=st.lat; lon=st.lon; NN=st.N; wxSrc='cache'; wxAt=st.fetched_at; }
     else if(viaPx&&px&&px.meta){ lat=px.meta.lat; lon=px.meta.lon; wxSrc=px.meta.cached?(px.meta.stale?'stale':'cache'):'live'; wxAt=px.meta.fetched_at; } else { wxSrc='direct'; wxAt=null; }
@@ -263,9 +279,9 @@ async function load(){
     if(SEL>ms.length) SEL=0;
     var nowK=new Date().toISOString().slice(0,13); hi=0; for(var z2=0;z2<hours.length;z2++){ if(hours[z2].slice(0,13)<=nowK) hi=z2; } nowIdx=hi;
     if(keepT){ var ki=hours.indexOf(keepT); if(ki>=0) hi=ki; }
-    window.AlkyonWindErr=null; drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); loadStations();
-  }catch(err){ if(id===loadId&&on){
-    var m=String(err&&err.message||''), lim=/429/.test(m);
+    slowOff(); var hadErr=!!window.AlkyonWindErr; window.AlkyonWindErr=null; if(hadErr) try{ window.dispatchEvent(new CustomEvent('alkyon-wxchange')); }catch(e4){} drawPanel(); if(panel&&keepSc) panel.scrollTop=keepSc; seed(); if(!raf) loop(0); loadStations();
+  }catch(err){ if(id===loadId&&on){ slowOff();
+    var m=String(err&&err.message||''), lim=/429/.test(m), net=!lim&&netErr(err);
     /* 1.12.7: αν υπάρχει ήδη άνεμος (πριν το ζουμ/μετακίνηση), μένει αυτός· όχι κενός χάρτης και «δοκίμασε ξανά» */
     /* 1.12.10: αν το παλιό πλέγμα δεν καλύπτει το σημείο που κοιτάς, νέα προσπάθεια σε 15″ (όχι 1–3 λεπτά) */
     var cc=map.getCenter(), cov=grid&&cc.lat>=grid.lat[0]&&cc.lat<=grid.lat[grid.lat.length-1]&&cc.lng>=grid.lon[0]&&cc.lng<=grid.lon[grid.lon.length-1];
@@ -273,7 +289,9 @@ async function load(){
     if(grid&&cov){ coolUntil=Date.now()+(lim?180000:60000); seed(); if(!raf) loop(0); label(); drawPanel();
       if(window.AK&&window.AK.toast) window.AK.toast(T('Δεν ήρθε νεότερος άνεμος για εδώ. Δείχνω τον προηγούμενο.','Could not refresh the wind here. Showing the previous one.'));
       clearTimeout(window._wRetry); window._wRetry=setTimeout(function(){ coolUntil=0; if(on){ loadId++; load(); } },lim?180000:60000); return; }
-    if(N>7&&!lim&&!(err&&err.message==='nodata')){ N=7; grid=null; loadId++; return load(); }
+    if(N>7&&!lim&&!net&&!(err&&err.message==='nodata')){ N=7; grid=null; loadId++; return load(); } /* 1.14.112: όχι για σφάλμα δικτύου (θα διπλασίαζε την αναμονή) */
+    if(net){ grid=null; window.AlkyonWindErr='offline'; try{ window.dispatchEvent(new CustomEvent('alkyon-wxchange')); }catch(e3){} drawPanel(T('Χωρίς σύνδεση. Ο άνεμος θα φορτώσει μόλις έρθει σήμα.','No connection. The wind will load as soon as there is signal.')); clear();
+      clearTimeout(window._wRetry); window._wRetry=setTimeout(function(){ if(on&&!grid){ loadId++; load(); } },45000); return; }
     var why=lim?T(' Το όριο της πηγής (Open-Meteo) εξαντλήθηκε, δοκίμασε ξανά σε λίγα λεπτά.',' The data source (Open-Meteo) rate limit was reached. Try again in a few minutes.'):(/abort/i.test(m)?T(' Η πηγή άργησε να απαντήσει.',' The source was too slow.'):(m?' ('+m+')':''));
     grid=null; window.AlkyonWindErr=lim?'429':'fail'; try{ window.dispatchEvent(new CustomEvent('alkyon-wxchange')); }catch(e2){} drawPanel(T('Ο άνεμος δεν φορτώθηκε.','Wind did not load.')+why); clear();
     /* 1.7.4: νέα προσπάθεια μόνη της σε 3′ (όχι πιο συχνά, για να μη γεμίζει το όριο) */ clearTimeout(window._wRetry); window._wRetry=setTimeout(function(){ if(on&&!grid){ loadId++; load(); } },180000); } }
@@ -350,7 +368,7 @@ function loop(ts){
 function moved(){ if(!on) return; clear(); clearTimeout(mvT); mvT=setTimeout(function(){ if(!on) return; var b=map.getBounds(); var L1=grid?grid.lat.length-1:0, O1=grid?grid.lon.length-1:0; if(grid&&Date.now()<coolUntil){ seed(); label(); return; } var bp=b.pad(0.15); if(!grid||!(bp.getSouth()>=grid.lat[0]-0.001&&bp.getNorth()<=grid.lat[L1]+0.001&&bp.getWest()>=grid.lon[0]-0.001&&bp.getEast()<=grid.lon[O1]+0.001)||(!grid.st&&map.getBounds().getNorth()-map.getBounds().getSouth()<(grid.lat[L1]-grid.lat[0])/4.5)) load(); else{ seed(); label(); } },450); }
 function onUnits(){ if(!on) return; drawPanel(); drawStations(); label(); }
 function start(opt){ if(on) return; on=true; shown=!(opt&&opt.hidden); document.body.classList.add('ndwind'); ensure(); cv.style.display=shown?'block':'none'; btn.setAttribute('aria-pressed',String(shown)); btn.classList.toggle('on',shown); fit(); map.on('moveend zoomend resize',moved); map.getContainer().addEventListener('click',onTap,true); window.addEventListener('alkyon-units',onUnits); window.addEventListener('resize',fit); load(); }
-function stop(){ pause(); on=false; try{ window.dispatchEvent(new Event('alkyon-windstop')); }catch(e){} document.body.classList.remove('ndwind'); document.documentElement.style.removeProperty('--ndwh'); loadId++; btn.setAttribute('aria-pressed','false'); btn.classList.remove('on'); map.off('moveend zoomend resize',moved); try{ map.getContainer().removeEventListener('click',onTap,true); }catch(e){} window.removeEventListener('alkyon-units',onUnits); clearTap(); if(raf){ cancelAnimationFrame(raf); raf=0; } if(cv) cv.style.display='none'; if(panel){ panel.remove(); panel=null; } shown=false; clear(); parts=[]; var D=document.getElementById('ndMapDock'); if(D&&D._sync) D._sync(); }
+function stop(){ pause(); on=false; slowOff(); if(curAC) try{ curAC.abort(); }catch(e){} try{ window.dispatchEvent(new Event('alkyon-windstop')); }catch(e){} document.body.classList.remove('ndwind'); document.documentElement.style.removeProperty('--ndwh'); loadId++; btn.setAttribute('aria-pressed','false'); btn.classList.remove('on'); map.off('moveend zoomend resize',moved); try{ map.getContainer().removeEventListener('click',onTap,true); }catch(e){} window.removeEventListener('alkyon-units',onUnits); clearTap(); if(raf){ cancelAnimationFrame(raf); raf=0; } if(cv) cv.style.display='none'; if(panel){ panel.remove(); panel=null; } shown=false; clear(); parts=[]; var D=document.getElementById('ndMapDock'); if(D&&D._sync) D._sync(); }
 /* Κουμπί «Άνεμος στον χάρτη»: ανοίγει/κλείνει τα βελάκια. Αν είναι ανοιχτή η κατάσταση θάλασσας, ο άνεμος συνεχίζει να υπολογίζεται για αυτήν. */
 function seaOn(){ return document.body.classList.contains('ndsea'); }
 function show(v){ if(!on) return; shown=!!v; if(cv){ cv.style.display=shown?'block':'none'; if(!shown) clear(); } btn.setAttribute('aria-pressed',String(shown)); btn.classList.toggle('on',shown); if(!shown) clearTap(); if(shown){ seed(); if(!raf) loop(0); } drawPanel(); }
@@ -372,5 +390,7 @@ function sampleAll(lat,lon){ if(!grid) return []; var o=[]; grid.m.forEach(funct
 /* 1.14.62: προφόρτωση του πλέγματος ανέμου μόλις ανοίξει ο Χάρτης, πριν πατηθεί «Άνεμος» ή «Κύμα» */
 setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return;
   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
+/* 1.14.112: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
+window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr){ clearTimeout(window._wRetry); loadId++; load(); } });
 window.AlkyonWindMap={start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt};
 })();
