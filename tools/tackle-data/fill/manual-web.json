@@ -1,5 +1,5 @@
 {
- "_src": "Αναζήτηση 30/11/2026: Shimano κατάλογος 2022 (Alivio FX), καταστήματα (kapitalac.com, skroutz, tsourosmarine.gr, compleatanglernedlands.com.au), rapala.com/sufix + κατάλογος Sufix 2026; maguro-pro-shop.com (Molix), leurredelapeche.fr / ardent-peche.com (Lucky Craft), compleatanglernedlands.com.au (Yamashita), tsourosmarine.gr (Crony, Hayabusa EX120), Halco κατάλογος 2021-22 (C-Gar), bunnings.com.au / marine-deals.co.nz (Halco), tomostackle.com / campsaver.com (Hayabusa EX128), kitterytradingpost.com (EX126)",
+ "_src": "Αναζήτηση 30/11/2026: Shimano κατάλογος 2022 (Alivio FX), καταστήματα (kapitalac.com, skroutz, tsourosmarine.gr, compleatanglernedlands.com.au), rapala.com/sufix + κατάλογος Sufix 2026; maguro-pro-shop.com (Molix), leurredelapeche.fr / ardent-peche.com (Lucky Craft), compleatanglernedlands.com.au (Yamashita), tsourosmarine.gr (Crony, Hayabusa EX120), Halco κατάλογος 2021-22 (C-Gar), bunnings.com.au / marine-deals.co.nz (Halco), tomostackle.com / campsaver.com (Hayabusa EX128), kitterytradingpost.com (EX126); tsourosmarine.gr (Crony Gundog Boat), darivianakis-fishingstore.gr (Crony Tai Rubber II), gourasfishing.gr (Crony Galaxy II); knfishing.com / matchfishing.hr / gourasfishing.gr (Savage Gear Gravity Pencil), ottostackleworld.com.au (Yamashita Egi Sutte R), kingfish.pro (Cultiva Savoy Shad, Zip'n Ziggy)",
  "rod|Shimano|Alivio FX Surf ALFXSFTE4010": {"add": "4 m · 5 pc · 540 g", "lw": [0, 100]},
  "rod|Shimano|Alivio FX Surf ALFXSFTE4215": {"add": "4,2 m · 5 pc · 570 g", "lw": [0, 150]},
  "rod|Shimano|Alivio FX Surf ALFXSFTE4220": {"add": "4,2 m · 5 pc · 616 g", "lw": [0, 200]},
@@ -29,5 +29,19 @@
  "lure|Halco|Barra Spoon": {"add": "3 / 4 / 5 / 6 in", "w": [11, 20, 32, 54]},
  "lure|Hayabusa|Τσαπαρί EX-120": {"add": "6 hooks · #8 / #10 · total 2,1 m · main 0,29 mm"},
  "lure|Hayabusa|Τσαπαρί EX-128": {"add": "6 hooks · #10 / #12 / #14 · main 21 / 24 / 28 lb"},
- "lure|Hayabusa|Τσαπαρί EX-126": {"add": "6 hooks · #14: main 0,44 mm, branch 0,29 mm"}
+ "lure|Hayabusa|Τσαπαρί EX-126": {"add": "6 hooks · #14: main 0,44 mm, branch 0,29 mm"},
+ "rod|Crony|Gundog Boat GUBS-702": {"add": "2,1 m · 2 pc · 189 g", "lw": [80, 220]},
+ "rod|Crony|Gundog Tai Rubber II GUTR2-C702(120g)": {"add": "2,14 m", "lw": [0, 120], "pe": [0.6, 1.2]},
+ "rod|Crony|Gundog Tai Rubber II GUTR2-C702(160g)": {"add": "2,14 m", "lw": [0, 160], "pe": [0.8, 1.5]},
+ "rod|Crony|Galaxy II GAS2-802M": {"add": "2,44 m · 2 pc"},
+ "rod|Crony|Galaxy II GAS2-802ML": {"add": "2,44 m · 2 pc"},
+ "rod|Crony|Galaxy II GAS2-902M": {"add": "2,74 m · 2 pc"},
+ "rod|Crony|Galaxy II GAS2-902ML": {"add": "2,74 m · 2 pc"},
+ "lure|Savage Gear|Gravity Pencil 50": {"add": "50 mm · sinking", "w": [8]},
+ "lure|Savage Gear|Gravity Pencil 60": {"add": "60 mm · sinking", "w": [12]},
+ "lure|Savage Gear|Gravity Pencil 70": {"add": "70 mm · sinking", "w": [18]},
+ "lure|Yamashita|Egi Sutte R #1.8": {"add": "size 1.8 · 54 mm · sink 8–9 s/m", "w": [5]},
+ "lure|Yamashita|Egi Sutte R #2.2": {"add": "size 2.2 · 66 mm · sink 8–9 s/m", "w": [6.5]},
+ "lure|Cultiva|Savoy Shad 80S": {"add": "80 mm · sinking · 1,5 m", "w": [15]},
+ "lure|Cultiva|Zip'n Ziggy": {"add": "80 mm · floating · topwater", "w": [7.5]}
 }
