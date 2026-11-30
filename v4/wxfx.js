@@ -172,7 +172,7 @@ function readout(){
       parts2.push('<span class="rgi"><small>'+T('Κύμα','Waves')+'</small><span class="rv">'+(dd!=null?arrowSvg((dd+180)%360,'#9fdcff',18):'')+'<b>'+(U&&U.wave?U.wave(hh):B.num(hh,1)+' m')+'</b>'+(dd!=null?'<em>'+COMPn(dd)+'</em>':'')+(tp>=2?'<em>'+Math.round(tp)+' s</em>':tp>0?'<em>'+T('κυματάκι','chop')+'</em>':'') /* 1.6.8: κάτω από 2 s δεν λέει κάτι */+'<i style="background:'+gc+'"></i></span></span>'); }
     else if(land(c.lat,c.lng)===1) parts2.push('<span class="rgi"><small>'+T('Κύμα','Waves')+'</small><span class="rv"><em>'+T('στεριά','land')+'</em></span></span>'); }
   var sv=B.sstAt?B.sstAt(c.lat,c.lng):null; if(sv!=null) parts2.push('<span class="rgi"><small>'+T('Νερό','Water')+'</small><span class="rv"><b>'+(U&&U.temp?U.temp(sv,1):B.num(sv,1)+'°')+'</b></span></span>');
-  roEl.innerHTML=parts2.join('<span class="rsep"></span>')||'<span class="rgi"><em>'+(window.AlkyonWindErr?(window.AlkyonWindErr==='429'?T('Ο άνεμος δεν ήρθε (όριο της υπηρεσίας) · ξανά σε 3′','No wind data (source limit) · retry in 3′'):T('Ο άνεμος δεν ήρθε · ξανά σε 3′','No wind data · retry in 3′')):T('Φόρτωση…','Loading…'))+'</em></span>';
+  roEl.innerHTML=parts2.join('<span class="rsep"></span>')||'<span class="rgi"><em>'+(window.AlkyonWindErr==='slow'?T('Αργή σύνδεση, ακόμα προσπαθώ…','Slow connection, still trying…'):window.AlkyonWindErr==='offline'?T('Χωρίς σύνδεση · ο άνεμος θα φορτώσει μόλις έρθει σήμα','No connection · wind will load when there is signal'):window.AlkyonWindErr?(window.AlkyonWindErr==='429'?T('Ο άνεμος δεν ήρθε (όριο της υπηρεσίας) · ξανά σε 3′','No wind data (source limit) · retry in 3′'):T('Ο άνεμος δεν ήρθε · ξανά σε 3′','No wind data · retry in 3′')):T('Φόρτωση…','Loading…'))+'</em></span>';
   if(B.mcBarNow) try{ B.mcBarNow(); }catch(e){} /* 1.8.2: η μπάρα του καθαρού χάρτη μαζί με τον σταυρό, χωρίς καθυστέρηση (και όταν τρέχει η ώρα) */
   var nb=document.createElement('button'); nb.type='button'; nb.className='rnum'; nb.setAttribute('aria-pressed',String(numsOn)); nb.setAttribute('aria-label',T('Αριθμοί πάνω στον χάρτη','Numbers on the map')); nb.textContent='123';
   nb.addEventListener('click',function(){ numsOn=!numsOn; B.ls.set('alkyon-v4-wxnums',numsOn); drawLabels(); }); roEl.append(nb);
@@ -381,7 +381,7 @@ function markDay(){ var sl=document.getElementById('ndWindSl'), box=document.que
 function sync(){ var k=[mapOn(),seaOn(),windOn()].join(); if(k!==sig){ sig=k; later(80); if(sstOn){ if(mapOn()) sstLoad(false); else sstDraw(); } } days(); }
 window.addEventListener('alkyon-windhour',function(){ markDay(); later(60); if(sstOn&&sstG){ var h=sstHour(); if(h!==sstHr){ sstHr=h; clearTimeout(sstDraw._t); sstDraw._t=setTimeout(sstDraw,150); } } });
 window.addEventListener('alkyon-windstop',function(){ later(60); });
-window.addEventListener('alkyon-wxchange',function(){ if(window.AlkyonWindErr) later(30); }); /* 1.7.4: να φύγει το «Φόρτωση…» όταν ο άνεμος αποτύχει */
+window.addEventListener('alkyon-wxchange',function(){ later(30); }); /* 1.7.4: να φύγει το «Φόρτωση…» όταν ο άνεμος αποτύχει */
 window.addEventListener('alkyon-seareg',function(){ later(60); roLater(); });
 window.addEventListener('alkyon-curs',function(){ if(numsOn) setTimeout(drawLabels,50); });
 new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
