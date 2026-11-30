@@ -84,6 +84,8 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.113',[T('Αρχική: στο «Γιατί αυτός ο βαθμός», αν δεν έχεις ακόμα δικά σου ψάρια, δείχνει το κορυφαίο κοντινό από τα «Καλύτερα σημεία» της μέρας (με σαφή ένδειξη ότι δεν είναι από τα ψάρια σου). Ο βαθμός δεν αλλάζει.','Home: in «Why this score», if you have no catches of your own yet, it shows the top nearby «Best spots» result for the day (clearly marked as not from your catches). The score does not change.'),
+   T('Χάρτης: ο άνεμος χωρίς σήμα δεν μένει πια σε ατελείωτο «Φόρτωση». Δείχνει «Χωρίς σύνδεση» ή «Αργή σύνδεση» και ξαναφορτώνει μόνος του μόλις έρθει σήμα.','Map: wind with no signal no longer stays on endless «Loading». It shows «No connection» or «Slow connection» and reloads by itself as soon as there is signal.')]],
  ['1.14.112',[T('Βιβλιοθήκη εξοπλισμού: πάνω από 27.000 μοντέλα και μεγέθη. Νέες μάρκες και κατάλογοι: Daiwa (Ευρώπη), Jaxon, Misaki, BKK, YGK, Major Craft (τεχνητά), Ocean Born, και οι κατάλογοι των GourasFishing.gr και Exelixsea.','Tackle library: over 27,000 models and sizes. New brands and catalogues: Daiwa (Europe), Jaxon, Misaki, BKK, YGK, Major Craft (lures), Ocean Born, plus the GourasFishing.gr and Exelixsea catalogues.'),
    T('Η βιβλιοθήκη έχει πλέον και καλάμια, μηχανισμούς και αξεσουάρ (στριφτάρια, παραμάνες, κρίκοι, χάντρες, βαρίδια, rigs) ανά μέγεθος.','The library now also has rods, reels and accessories (swivels, snaps, rings, beads, sinkers, rigs) by size.'),
    T('Διόρθωση: οι προτάσεις με μεγάλο όνομα δεν πέφτουν πια η μία πάνω στην άλλη.','Fix: suggestions with long names no longer overlap.')]],
