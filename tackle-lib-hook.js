@@ -11,7 +11,7 @@ var R=[
  ["hook","Gamakatsu","Assist Hook"],
  ["hook","VMC","Inline Single"],
  ["hook","VMC","Cone Cut Treble"],
- ["hook","Mustad","Demon Circle"],
+ ["hook","Mustad","Demon Circle",{"spec":"σειρά · 1,07–54,3 mm (52 μοντέλα)"}],
  ["hook","Mustad","Ultrapoint"],
  ["hook","Mustad","92553"],
  ["hook","Mustad","3407"],

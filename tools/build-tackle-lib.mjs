@@ -92,7 +92,9 @@ if (errs.length) { console.error(errs.slice(0, 40).join('\n')); console.error(`$
    Οι λίγες γραμμές του base.js που αλλάζουν με τη γλώσσα γράφονται ως E?[en]:[el]. */
 /* 29/11: το «model» παραλείπεται όταν είναι απλώς «μάρκα + όνομα» (η φόρμα το ξαναφτιάχνει), για μικρότερα αρχεία */
 const slim = (r) => { if (!r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()) return r; const d = { ...r[3] }; delete d.model; return Object.keys(d).length ? [r[0], r[1], r[2], d] : [r[0], r[1], r[2]]; };
-const pairs = baseEl.map((r, i) => [slim(r), slim(baseEn[i])]).concat(rows.map((r) => [slim(r), slim(r)]));
+/* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
+const baseF = baseEl.map((r, i) => { const a = applyFill(r), b = applyFill(baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; return [a || r, b || baseEn[i]]; });
+const pairs = baseF.map(([a, b]) => [slim(a), slim(b)]).concat(rows.map((r) => [slim(r), slim(r)]));
 const outs = {}, check2 = process.argv.includes('--check');
 let bad = 0, total = 0;
 for (const k of KINDS) {

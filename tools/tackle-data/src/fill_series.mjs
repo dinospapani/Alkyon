@@ -3,7 +3,7 @@
    παίρνει σύνοψη από τα μοντέλα της ίδιας σειράς που έχουν specs στη βιβλιοθήκη (ίδια μάρκα, ίδιο είδος, όλες οι λέξεις
    της σειράς στο όνομα του μοντέλου, τουλάχιστον 2 μοντέλα). Π.χ. «σειρά · 5,2–6,2:1 · 205–365 g · drag 5–12 kg».
    Γράφει tools/tackle-data/fill/series.json. Τρέχει τελευταίο (διαβάζει όλα τα άλλα fill). */
-import fs from 'node:fs'; import path from 'node:path';
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
 const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const NUMK = ['w','lw','pe','drag','cap','sz','qty'];
 const fill = {};
@@ -18,6 +18,9 @@ const words = (s) => s.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').r
 const rows = [];
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort())
   for (const r of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))) { const d = merged(r); if (d !== 'drop') rows.push({ r, d, w: new Set(words(r[2])) }); }
+/* και τα ονόματα σειρών του χειρόγραφου base.js (30/11) */
+{ const ctx = { window: { LANG: 'el' } }; vm.runInNewContext(fs.readFileSync(path.join(dir, 'base.js'), 'utf8'), ctx);
+  for (const r of ctx.window.TACKLE_LIB) { const d = merged(r); if (d !== 'drop') rows.push({ r, d, w: new Set(words(r[2])), base: true }); } }
 const byBK = new Map();
 for (const x of rows) if (has(x.d)) { const k = x.r[0] + '|' + x.r[1].toLowerCase(); (byBK.get(k) || byBK.set(k, []).get(k)).push(x); }
 const fnum = (s) => parseFloat(s.replace(',', '.'));
