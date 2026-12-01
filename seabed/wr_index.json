@@ -1,7 +1,7 @@
 {
 "v": 1,
 "src": "EMODnet Human Activities wwshipwrecks (UKHO)",
-"n": 25008,
+"n": 23781,
 "all": 67391,
 "tiles": [
 "-10_-180",
@@ -165,8 +165,9 @@
 "Wreck showing mast/masts": 605
 },
 "dropped": {
-"depth": 29895,
+"depth": 28818,
 "level": 12440,
+"military": 2304,
 "protected": 48
 }
 }
