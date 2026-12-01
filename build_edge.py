@@ -41,6 +41,20 @@ m = re.search(r"var M=(\{[\s\S]*?\}), G=", el)
 if not m:
     raise SystemExit("v4/data-el.js: δεν βρέθηκε ο πίνακας M")
 M = json.loads(m.group(1))
+# watch-sync (1/12/2026): η αποστολή ειδοποιήσεων (FCM / APNs / web push) από τον quick-processor, ίδιος κώδικας, για την ειδοποίηση
+# «η έξοδος ξεκίνησε/τελείωσε από το ρολόι». Το web-push φορτώνεται μόνο όταν χρειαστεί (το ρολόι δεν περιμένει την αποστολή).
+H0 = open("edge-handler.ts", encoding="utf-8").read()
+a = H0.find("let fcmTok = ''"); b = H0.find("function pushx(wp) {")
+e = H0.find("\n}\n", b)
+if a < 0 or b < 0 or e < 0:
+    raise SystemExit("edge-handler.ts: δεν βρέθηκε το τμήμα των ειδοποιήσεων (fcmTok … pushx)")
+PUSH = (H0[a:e + 3] +
+    "const __wpLazy = { sendNotification: async (sub, payload, opts) => {\n"
+    "  const V = (k) => (Deno.env.get(k) || '').trim().replace(/^[\"']|[\"']$/g, '').replace(/\\s+/g, '').replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');\n"
+    "  if (!V('VAPID_PUBLIC') || !V('VAPID_PRIVATE')) { const e = new Error('VAPID secrets missing'); e.statusCode = 500; throw e; }\n"
+    "  const wp = (await import('npm:web-push@3.6.7')).default; if (!globalThis.__wpSet) { wp.setVapidDetails('https://dinospapani.github.io/Alkyon/', V('VAPID_PUBLIC'), V('VAPID_PRIVATE')); globalThis.__wpSet = 1; }\n"
+    "  return wp.sendNotification(sub, payload, opts); } };\n"
+    "globalThis.__ALKYON_PUSH = pushx(__wpLazy);\n")
 wout = (
     "// @ts-nocheck\n"
     "// Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.\n"
@@ -48,6 +62,7 @@ wout = (
     + SCORE +
     "// ---- forecast.js ----\n" + fc.rstrip() + "\n\nglobalThis.__ALKYON_PF = self.PF;\n"
     "globalThis.__ALKYON_EL = " + json.dumps(M, ensure_ascii=False, sort_keys=True) + ";\n"
+    "// ---- ειδοποιήσεις (από το edge-handler.ts) ----\n" + PUSH +
     "// ---- watch-index.ts ----\n" + re.sub(r"^// @ts-nocheck\n", "", wi)
 )
 

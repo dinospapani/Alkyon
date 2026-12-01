@@ -110,7 +110,9 @@ function fix(){ try{
 }catch(e){} }
 B.on&&B.on('sync',function(s){ if(s&&!/…$/.test(s.msg||'')) setTimeout(fix,300); });
 /* κατά την έξοδο: συχνότερος συγχρονισμός για να φαίνονται γρήγορα τα ψάρια του ρολογιού */
-setInterval(function(){ try{ var a=ls.get('alkyon-safe',{})||{}; if(a.active&&B.garmin.code()&&!document.hidden&&C()&&C().sync) C().sync(); }catch(e){} },120000);
+/* watch-sync (1/12/2026): και με κλειδωμένη οθόνη όσο τρέχει έξοδος, ώστε να φτάνουν στο ρολόι η έξοδος (alkyon-trip-live) και το τεχνητό στο νερό (alkyon-lure-watch).
+   Πριν σταματούσε με σβηστή οθόνη (!document.hidden) και το «Άλλαξα τεχνητό» δεν εμφανιζόταν στο ρολόι. */
+setInterval(function(){ try{ var a=ls.get('alkyon-safe',{})||{}; if(a.active&&B.garmin.code()&&C()&&C().sync) C().sync(); }catch(e){} },120000);
 setTimeout(fix,4000);
 /* Apple Watch / Wear OS: σε κάθε άνοιγμα της εφαρμογής του κινητού ο κωδικός ξαναστέλνεται (π.χ. νέο ή επανεγκατεστημένο ρολόι) */
 setTimeout(function(){ var c=B.garmin.code(); if(c) push(c); },6000);

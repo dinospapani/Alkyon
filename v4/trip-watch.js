@@ -3,7 +3,8 @@
    1) Το κινητό γράφει στις ρυθμίσεις του λογαριασμού (alkyon-trip-live) την ενεργή του έξοδο. Το ρολόι τη βλέπει στην πρόγνωση (pt) και, όταν ανοίξεις το Alkyon,
       ξεκινά την καταγραφή του με τον ίδιο κωδικό εξόδου. Τα ψάρια του ρολογιού μπαίνουν έτσι κατευθείαν στην έξοδο του κινητού.
    2) Αν ξεκινήσεις από το ρολόι, ο server γράφει ιδιωτική εγγραφή kind 'wlive'. Το κινητό, όταν ανοίξει, ξεκινά την ίδια έξοδο (B.tripJoin), χωρίς ειδοποίηση επαφής.
-      Όταν τελειώσει η έξοδος στο ρολόι, τελειώνει και η έξοδος του κινητού που ξεκίνησε από το ρολόι.
+      watch-sync (1/12/2026): όταν τελειώσει η έξοδος στο ρολόι, τελειώνει και η έξοδος του κινητού με τον ίδιο κωδικό (όπου κι αν ξεκίνησε), με «Αναίρεση» 3′.
+      Όταν τελειώσει στο κινητό, ο server το δίνει στο ρολόι (pe) και το ρολόι σταματά με δόνηση.
    3) Ό,τι κι αν γίνει (ρολόι χωρίς σύνδεση, παλιά έκδοση), η έξοδος του ρολογιού που επικαλύπτεται χρονικά με έξοδο του κινητού ενώνεται μαζί της:
       η διαδρομή του ρολογιού μπαίνει μόνο αν το κινητό δεν έχει δική του, τα ψάρια του ρολογιού δείχνουν την έξοδο του κινητού, η εγγραφή του ρολογιού σβήνεται.
    Τίποτα από αυτά δεν πάει στους φίλους ή στα ανώνυμα δεδομένα (οι φίλοι βλέπουν μόνο bites/spots με τα πεδία της λίστας). */
@@ -18,7 +19,8 @@ function kick(){ clearTimeout(kickT); kickT=setTimeout(function(){ try{ if(C()&&
 /* 1) η ενεργή έξοδος του κινητού, για το ρολόι */
 B.tripLiveSync=function(){ try{ var s=safe(), cur=ls.get(KEY,null);
   if(!s.active||!s.id){ if(cur&&cur.on){ ls.set(KEY,{id:cur.id,on:0,t:Date.now()}); kick(); } return null; }
-  if(!cur||cur.id!==s.id||!cur.on){ var o={id:String(s.id),s:+s.start||Date.now(),on:1,t:Date.now()}; ls.set(KEY,o); kick(); return o; }
+  /* watch-sync: ws:1 = αυτό το κινητό ξέρει να κλείνει την έξοδο όταν τελειώσει στο ρολόι· μόνο τότε ο server κλείνει την ασφάλεια */
+  if(!cur||cur.id!==s.id||!cur.on||!cur.ws){ var o={id:String(s.id),s:+s.start||Date.now(),on:1,ws:1,t:Date.now()}; ls.set(KEY,o); kick(); return o; }
   return cur; }catch(e){ return null; } };
 
 /* 3) ένωση: η έξοδος του ρολογιού μέσα στην έξοδο του κινητού */
@@ -48,14 +50,30 @@ B.tripWatchPoll=function(){ var cl=C(); if(busy||!cl||!cl.session||!cl.session()
     var d=rows&&rows[0]&&rows[0].data, s=safe(), now=Date.now(); if(!d||!d.tid) return null;
     var done=ls.get(DONE,[])||[];
     if(d.on&&now-(+d.s||0)<12*3600e3&&!s.active&&done.indexOf(d.tid)<0){ ls.set(DONE,done.concat([d.tid]).slice(-20)); if(B.tripJoin&&B.tripJoin(d.tid,+d.s||now)) return 'join'; }
-    /* τέλος στο ρολόι → τέλος και εδώ, μόνο για έξοδο που ξεκίνησε από το ρολόι */
-    if(!d.on&&s.active&&s.fromWatch&&s.id===d.tid&&B.trip&&B.trip.back){ B.trip.back(+d.e>s.start?+d.e:undefined); return 'end'; }
+    /* watch-sync (1/12/2026, απόφαση Dinos): τέλος στο ρολόι → τέλος και εδώ, για ΚΑΘΕ έξοδο με τον ίδιο κωδικό (και αν ξεκίνησε στο κινητό),
+       με «Αναίρεση» για λίγα λεπτά. Μία φορά ανά έξοδο (μετά την αναίρεση δεν ξαναρωτά). */
+    if(!d.on&&s.active&&s.id===d.tid&&done.indexOf('e:'+d.tid)<0){ ls.set(DONE,done.concat(['e:'+d.tid]).slice(-20)); B.tripWatchEnd(+d.e>s.start?+d.e:Date.now()); return 'end'; }
     return null; }).catch(function(){ return null; }).then(function(x){ busy=false; return x; }); };
 
+/* watch-sync: λήξη από το ρολόι με «Αναίρεση». Η έξοδος κλείνει οριστικά μετά από UNDO_MS (ή με το επόμενο άνοιγμα της εφαρμογής, αν έχει περάσει).
+   Ο server έκλεισε ήδη την ασφάλεια της εξόδου· η αναίρεση την ξανανοίγει (B.trip.reopen → safety_trips 'active'). */
+var WEND='alkyon-trip-wend', UNDO_MS=3*60000, wT=null;
+function pend(){ var p=ls.get(WEND,null), s=safe(); if(p&&(!s.active||s.id!==p.id)){ ls.set(WEND,null); return null; } return p; }
+function finish(){ clearTimeout(wT); wT=null; var p=pend(); if(!p) return false; ls.set(WEND,null); if(B.trip&&B.trip.back) B.trip.back(p.e); return true; }
+function undo(){ clearTimeout(wT); wT=null; var p=pend(); if(!p) return; ls.set(WEND,null); try{ if(B.trip&&B.trip.reopen) B.trip.reopen(); }catch(e){}
+  ls.set(KEY,null); B.tripLiveSync(); B.toast(T('Η έξοδος συνεχίζει στο κινητό. Το ρολόι έχει σταματήσει την καταγραφή του.','The trip continues on the phone. The watch has stopped its own recording.'),6000); }
+function nag(){ var p=pend(); if(!p) return; var left=Math.max(0,p.until-Date.now()); if(!left){ finish(); return; }
+  B.toast(T('⌚ Η έξοδος τελείωσε από το ρολόι. Κλείνει και εδώ σε ','⌚ The trip ended on the watch. It closes here too in ')+Math.max(1,Math.ceil(left/60000))+T('′.','′.'),Math.min(left,60000),{label:T('Αναίρεση','Undo'),fn:undo});
+  clearTimeout(wT); wT=setTimeout(finish,left); }
+B.tripWatchEnd=function(endAt){ var s=safe(); if(!s.active||!s.id) return false; ls.set(WEND,{id:s.id,e:endAt||Date.now(),until:Date.now()+UNDO_MS}); nag(); return true; };
+B.tripWatchPending=function(){ return pend(); };
+B.tripWatchUndo=undo; B.tripWatchFinish=finish;
+
 B.on&&B.on('trip',function(){ setTimeout(B.tripLiveSync,300); });
-B.on&&B.on('tripend',function(){ setTimeout(B.tripLiveSync,300); setTimeout(B.tripWatchMerge,1500); });
+B.on&&B.on('tripend',function(){ clearTimeout(wT); wT=null; ls.set(WEND,null); setTimeout(B.tripLiveSync,300); setTimeout(B.tripWatchMerge,1500); });
 B.on&&B.on('sync',function(x){ if(x&&!/…$/.test(x.msg||'')) setTimeout(B.tripWatchMerge,800); });
-document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') setTimeout(B.tripWatchPoll,1200); });
-setInterval(function(){ if(document.visibilityState==='visible') B.tripWatchPoll(); B.tripLiveSync(); },60000);
-setTimeout(function(){ B.tripLiveSync(); B.tripWatchPoll(); B.tripWatchMerge(); },5000);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible'){ setTimeout(nag,800); setTimeout(B.tripWatchPoll,1200); } });
+/* watch-sync: σε έξοδο ο έλεγχος τρέχει και με κλειδωμένη οθόνη (όσο το σύστημα αφήνει την εφαρμογή να τρέχει, foreground service της εξόδου) */
+setInterval(function(){ if(document.visibilityState==='visible'||safe().active) B.tripWatchPoll(); B.tripLiveSync(); },60000);
+setTimeout(function(){ B.tripLiveSync(); nag(); B.tripWatchPoll(); B.tripWatchMerge(); },5000);
 })();
