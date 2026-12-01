@@ -216,7 +216,7 @@ window.addEventListener('alkyon-worldland',function(){ try{ if(ov.chl&&ov.chl.re
 B.satWaterInfo=function(){ var c=ls.get(SATK,null); return c&&c.v&&c.v.sst||null; };
 function satNote(k){ var c=ls.get(SATK,null), d=c&&c.v&&c.v[k]; var day=d&&d.day?' · '+d.day.slice(8,10)+'/'+d.day.slice(5,7):'';
   B.toast(k==='chl'?T('Χλωροφύλλη (πλαγκτόν)','Chlorophyll (plankton)')+day+': '+T('ανοιχτό = λίγη τροφή, σκούρο πράσινο = πολλή. Εκεί που αλλάζει απότομα το χρώμα (μέτωπο) μαζεύεται η τροφή και τα ψάρια.','light = little food, dark green = a lot. Where the colour changes sharply (a front), food and fish gather.'):T('Θερμοκρασία νερού από δορυφόρο','Satellite water temperature')+day+': '+T('σκούρο = πιο κρύο, κίτρινο = πιο ζεστό','dark = colder, yellow = warmer')+(d&&d.range?' ('+d.range[0]+'–'+d.range[1]+'°C)':'')+T('. Ψάξε τα σημεία όπου αλλάζει απότομα το χρώμα (θερμικό μέτωπο).','. Look for places where the colour changes sharply (a thermal front).'),7000); }
-/* 1.9.8: ραντάρ βροχής (RainViewer, δωρεάν: οι τελευταίες 2 ώρες ανά 10′, ζουμ έως 7) · παίζει σαν ταινία, μπάρα με ώρα και ▶/❚❚ */
+/* 1.9.8: ραντάρ βροχής · παίζει σαν ταινία, μπάρα με ώρα και ▶/❚❚. 1.14.118: μόνο ραντάρ ΤΜ Κύπρου (το RainViewer αφαιρέθηκε, άδεια χρήσης) */
 var rainL=[], rainT=null, rainI=0, rainBar=null, rainPlay=true, rainHost='', rainFr=[];
 /* 1.14.88: στην αλλαγή πηγής («⇄») η μπάρα μένει στη θέση της μέχρι να έρθει η νέα (keep): αλλιώς για ένα-δυο δευτερόλεπτα δεν υπήρχε μπάρα χρόνου
    και το κύριο μενού (που μαζεύεται όσο είναι ανοιχτό το ραντάρ) εμφανιζόταν και ξαναμαζευόταν. */
@@ -225,7 +225,7 @@ function rainStop(keep){ clearInterval(rainT); rainT=null; rainL.forEach(functio
 function rainBarDrop(){ if(rainBar&&!rainL.length){ rainBar.remove(); rainBar=null; } }
 function rainShow(i){ rainI=i; rainL.forEach(function(l,j){ l.setOpacity(j===i?.75:0); }); if(rainBar){ var f=rainFr[i], d=new Date(f.time*1000), ago=Math.round((Date.now()-d)/60000); rainBar.querySelector('b').textContent=B.pad(d.getHours())+':'+B.pad(d.getMinutes()); rainBar.querySelector('small').textContent=ago<=12?T('τώρα','now'):T('πριν ','')+ago+T('′','′ ago'); var r=rainBar.querySelector('input'); if(r) r.value=String(i); } }
 /* 1.9.20: στην Κύπρο πρώτα το ραντάρ του Τμήματος Μετεωρολογίας (2 ραντάρ, ανά ~10′, ανάλυση ~0,6 km· radar_build.py → κλαδί radar-data).
-   Αλλού, ή αν δεν είναι φρέσκο (πάνω από 45′), το RainViewer. Στη μπάρα «⇄» αλλάζει πηγή. */
+   Αλλού δεν υπάρχει ραντάρ (1.14.118). */
 var DOMR=window.ALKYON_RADAR_URL||'https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/', DOMBOX=[33.6,30.9,36.15,35.25], rainSrc='rv';
 /* 1.13.8: και όταν η Κύπρος απλώς φαίνεται στον χάρτη (π.χ. ζουμ έξω με κέντρο στην Τουρκία), όχι μόνο όταν είναι στο κέντρο */
 function inCyR(){ var c=map.getCenter(); if(c.lat>DOMBOX[0]&&c.lat<DOMBOX[2]&&c.lng>DOMBOX[1]&&c.lng<DOMBOX[3]) return true; try{ return map.getZoom()>=6&&map.getBounds().contains([35.05,33.2]); }catch(e){ return false; } }
@@ -234,24 +234,20 @@ function rainBarMake(){ var oldBar=rainBar;
     h('button',{type:'button',class:'rbp','aria-label':T('Αναπαραγωγή/παύση','Play/pause'),text:'❚❚',onclick:function(){ rainPlay=!rainPlay; this.textContent=rainPlay?'❚❚':'▶'; }}),
     h('span',{class:'rbt'},h('i',{text:rainSrc==='dom'?T('Ραντάρ ΤΜ Κύπρου','DoM Cyprus radar'):T('Ραντάρ βροχής','Rain radar')}),h('b',{text:''}),h('small',{text:''})),
     h('input',{type:'range',min:'0',max:String(rainFr.length-1),value:String(rainFr.length-1),'aria-label':T('Ώρα ραντάρ','Radar time'),oninput:function(){ rainPlay=false; rainBar.querySelector('.rbp').textContent='▶'; rainShow(+this.value); }}),
-    inCyR()?h('button',{type:'button',class:'rbs','aria-label':T('Αλλαγή πηγής ραντάρ','Switch radar source'),title:rainSrc==='dom'?T('Πήγαινε στο RainViewer','Switch to RainViewer'):T('Πήγαινε στο ραντάρ ΤΜ Κύπρου','Switch to DoM Cyprus radar'),text:'⇄',onclick:function(){ ls.set('alkyon-v4-rainsrc',rainSrc==='dom'?'rv':'dom'); drawRain(true); }}):null,
     h('button',{type:'button',class:'rbx','aria-label':T('Κλείσιμο ραντάρ','Close radar'),text:'✕',onclick:function(){ cfg.rain=false; saveCfg(); rainStop(); }}));
   document.body.append(rainBar); if(oldBar&&oldBar!==rainBar) oldBar.remove(); rainShow(rainFr.length-1);
   rainT=setInterval(function(){ if(!rainPlay||!rainL.length) return; rainShow((rainI+1)%rainL.length); },700); }
-function rainRV(){ rainSrc='rv';
-  fetch('https://api.rainviewer.com/public/weather-maps.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(!cfg.rain||!map){ rainBarDrop(); return; }
-    rainHost=j.host||'https://tilecache.rainviewer.com'; rainFr=(j.radar&&j.radar.past||[]).slice(-12); if(!rainFr.length) throw 0;
-    rainL=rainFr.map(function(f){ return L.tileLayer(rainHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:0,maxZoom:19,maxNativeZoom:7,zIndex:260,className:'raintile',attribution:'RainViewer'}).addTo(map); });
-    rainBarMake();
-  }).catch(function(){ rainBarDrop(); B.toast(T('Το ραντάρ βροχής δεν είναι διαθέσιμο τώρα (χρειάζεται σύνδεση).','The rain radar isn’t available right now (needs a connection).')); }); }
+/* worldwide (1.14.118, απόφαση Dinos 1/12, audit §2.7): το δωρεάν API του RainViewer είναι πλέον μόνο για προσωπική/εκπαιδευτική χρήση.
+   Το ραντάρ φαίνεται ΜΟΝΟ στην Κύπρο (ραντάρ ΤΜ). Αλλού (και ως εφεδρεία στην Κύπρο) δεν υπάρχει ραντάρ: μένει η «Βροχή, καταιγίδες» (πρόγνωση Open-Meteo). */
+function rainNone(msg){ rainStop(); rainBarDrop(); if(msg) B.toast(msg,7000); }
 function rainDom(force){
   return fetch(DOMR+'radar.json?t='+Math.floor(Date.now()/120000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
     var fr=(j.frames||[]).slice(-12); if(!fr.length) throw 0;
     var tm=function(t){ return Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12))/1000; };
     if(j.tz!=='utc'){ var tm0=tm, lead=tm0(fr[fr.length-1].t)-Date.now()/1000, sh=lead>300?Math.ceil(lead/3600)*3600:0; tm=function(t){ return tm0(t)-sh; }; } /* 1.14.59: τα παλιά αρχεία είχαν ώρα Κύπρου αντί για UTC (έδειχνε 08:33 στις 07:21) */
     var age=Math.round((Date.now()/1000-tm(fr[fr.length-1].t))/60);
-    if(force&&age>360) throw 0;
-    if(!force&&age>100){ rainDom.stale=Date.now(); if(!rainDom.told){ rainDom.told=1; B.toast(T('Το ραντάρ ΤΜ Κύπρου δεν έχει πρόσφατη εικόνα (τελευταία πριν ','The DoM Cyprus radar has no recent image (last one ')+(age>=120?Math.floor(age/60)+T(' ώρ.',' h'):age+'′')+T('). Δείχνω RainViewer· με «⇄» βλέπεις την τελευταία του ΤΜ.',' ago). Showing RainViewer; «⇄» shows the latest DoM image.')); } throw 0; } /* 1.9.23: έως 100′ (το ραντάρ Πάφου στέλνει αραιά και το GitHub καθυστερεί) */
+    if(age>360) throw 0;   /* πάνω από 6 ώρες: όχι ραντάρ */
+    if(age>100&&!rainDom.told){ rainDom.told=1; B.toast(T('Το ραντάρ ΤΜ Κύπρου δεν έχει πρόσφατη εικόνα (τελευταία πριν ','The DoM Cyprus radar has no recent image (last one ')+(age>=120?Math.floor(age/60)+T(' ώρ.',' h'):age+'′')+T('). Δείχνω την τελευταία.',' ago). Showing the latest one.')); } /* 1.9.23 / 1.14.118: χωρίς RainViewer δείχνει την τελευταία του ΤΜ ως 6 ώρες */
     if(!cfg.rain||!map){ rainBarDrop(); return true; } rainStop(true); rainSrc='dom';
     rainFr=fr.map(function(f){ return {time:tm(f.t)}; });
     rainL=fr.map(function(f){ return L.imageOverlay(DOMR+f.img,j.bounds,{opacity:0,interactive:false,className:'raintile domradar',attribution:T('Ραντάρ: Τμήμα Μετεωρολογίας Κύπρου','Radar: Cyprus Department of Meteorology')}).addTo(map); });
@@ -391,10 +387,11 @@ function csatMoved(){ if(!cfg.cloudsat||!map||!csat.bar) return; clearTimeout(cs
 function barOnly(k){ ['rain','rainfc','cloudfc','cloudsat'].forEach(function(x){ if(x!==k) cfg[x]=false; }); if(k!=='rain') rainStop(); if(k!=='rainfc'&&k!=='cloudfc') drawRainFc(); if(k!=='cloudsat') csatStop(); }
 function drawCloudSat(){ if(!cfg.cloudsat||!map){ csatStop(); return; } if(csat.ov&&csat.bar) return; csatMake(); }
 /* 1.12.11: η πηγή ραντάρ αλλάζει όταν μετακινείς τον χάρτη μέσα ή έξω από την Κύπρο (πριν έμενε αυτή που διαλέχτηκε στο άνοιγμα) */
-var rainSrcT=0; function rainAuto(){ if(!cfg.rain||!map) return; clearTimeout(rainSrcT); rainSrcT=setTimeout(function(){ var rs=ls.get('alkyon-v4-rainsrc','auto'), want=(rs!=='rv'&&inCyR())?'dom':'rv'; if(want!==rainSrc&&!(want==='dom'&&rainDom.stale&&Date.now()-rainDom.stale<600000)) drawRain(); },800); }
+/* 1.14.118: όταν φεύγεις από την Κύπρο το ραντάρ κρύβεται (η ρύθμιση μένει)· όταν γυρνάς, ξαναφαίνεται */
+var rainSrcT=0; function rainAuto(){ if(!cfg.rain||!map) return; clearTimeout(rainSrcT); rainSrcT=setTimeout(function(){ var inCy=inCyR(); if(inCy&&!rainL.length&&!(rainDom.stale&&Date.now()-rainDom.stale<600000)) drawRain(); else if(!inCy&&rainL.length) rainNone(T('Το ραντάρ βροχής υπάρχει μόνο για την Κύπρο. Αλλού: «Βροχή, καταιγίδες» (πρόγνωση).','Rain radar is available for Cyprus only. Elsewhere: “Rain, thunder” (forecast).')); },800); }
 function drawRain(sw){ rainStop(sw===true); if(!cfg.rain||!map){ rainBarDrop(); return; }
-  var rsrc=ls.get('alkyon-v4-rainsrc','auto'); if(rsrc!=='rv'&&inCyR()) rainDom(rsrc==='dom').catch(function(){ rainDom.stale=Date.now(); if(cfg.rain&&map&&!rainL.length) rainRV(); else rainBarDrop(); });
-  else rainRV(); }
+  if(!inCyR()){ rainNone(T('Το ραντάρ βροχής υπάρχει μόνο για την Κύπρο. Αλλού: «Βροχή, καταιγίδες» (πρόγνωση).','Rain radar is available for Cyprus only. Elsewhere: “Rain, thunder” (forecast).')); return; }
+  rainDom(true).catch(function(){ rainDom.stale=Date.now(); rainBarDrop(); rainNone(T('Το ραντάρ ΤΜ Κύπρου δεν έχει εικόνα τις τελευταίες 6 ώρες. Δες «Βροχή, καταιγίδες» (πρόγνωση).','The DoM Cyprus radar has no image in the last 6 hours. See “Rain, thunder” (forecast).')); }); }
 function drawOverlays(){
   if(!map) return;
   Object.keys(ov).forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } });
@@ -440,7 +437,13 @@ function damSheet(d,lv){
     h('p',{class:'foot',text:(LV&&LV.date?T('Στάθμη: ','Level: ')+LV.date+T(', Τμήμα Αναπτύξεως Υδάτων. ',', Water Development Department. '):'')+T('Η κατάσταση ανοιχτό/κλειστό αλλάζει· επιβεβαίωσε στο Τμήμα Αλιείας.','Open/closed status changes; confirm with the Department of Fisheries.')}))});
 }
 /* ---------- βάθη: ίδιες καταστάσεις με την κλασική (alkyon-depth 0 κλειστά / 1 χρώματα / 2 γραμμές, alkyon-dl πυκνότητα) ---------- */
-var depthC=null, depthK=null;
+var depthC=null, depthK=null, depthG=null;
+/* worldwide (1.14.118, audit §2.6): έξω από τις ευρωπαϊκές θάλασσες (όπου το EMODnet είναι κενό) τα χρώματα βάθους από το GEBCO (παγκόσμιο, ~450 m,
+   χαμηλότερη ανάλυση). Μόνο όταν το κέντρο του χάρτη είναι εκτός EMODnet· στην Ευρώπη δεν αλλάζει τίποτα. */
+function depthGeb(){ if(!map) return; try{ var c=map.getCenter(), want=dmode()===1&&B.inEmod&&!B.inEmod(c.lat,c.lng);
+  if(want&&!depthG) depthG=L.tileLayer.wms('https://wms.gebco.net/mapserv',{layers:'gebco_latest_2',format:'image/png',transparent:true,opacity:.45,version:'1.3.0',maxZoom:19,attribution:T('GEBCO (χαμηλότερη ανάλυση)','GEBCO (lower resolution)')});
+  if(want&&!map.hasLayer(depthG)) depthG.addTo(map); else if(!want&&depthG&&map.hasLayer(depthG)) map.removeLayer(depthG);
+  if(!depthGeb._on){ depthGeb._on=1; map.on('moveend',depthGeb); } }catch(e){} }
 function dmode(){ var v=+ls.get('alkyon-depth',0)||0; return v>=0&&v<=2?v:0; }
 function applyDepth(){
   if(!map) return; var WM='https://ows.emodnet-bathymetry.eu/wms';
@@ -452,7 +455,7 @@ function applyDepth(){
       t.src=WM+'?service=WMS&request=GetMap&version=1.3.0&layers=emodnet:mean_multicolour&styles=&format=image/png&transparent=true&width=256&height=256&crs=EPSG:3857&bbox='+[x0,y1-sz,x0+sz,y1].map(function(v){ return v.toFixed(1); }).join(','); });
     depthK=L.tileLayer.wms(WM,{layers:'emodnet:contours',format:'image/png',transparent:true,opacity:.7,version:'1.3.0',tileSize:512,zoomOffset:-1,attribution:'EMODnet Bathymetry'}); }
   var dm=dmode(); [depthC,depthK].forEach(function(l){ if(map.hasLayer(l)) map.removeLayer(l); });
-  if(dm===1) depthC.addTo(map); if(dm===2&&!(window.AlkyonDense&&AlkyonDense.on())) depthK.addTo(map); if(sea) sea.bringToFront(); depthFade();
+  if(dm===1) depthC.addTo(map); depthGeb(); if(dm===2&&!(window.AlkyonDense&&AlkyonDense.on())) depthK.addTo(map); if(sea) sea.bringToFront(); depthFade();
   try{ window.dispatchEvent(new CustomEvent('alkyon-depthmode',{detail:{dm:dm}})); }catch(e){}
 }
 /* 1.5.3: από μακριά οι γραμμές βάθους γίνονταν λευκό «κουβάρι» πάνω στο κύμα· τώρα είναι αχνές και δυναμώνουν με το ζουμ */
@@ -722,7 +725,7 @@ function pointMenu(ll){
   if(tapMk) map.removeLayer(tapMk); tapMk=L.marker([lat,lon],{icon:icon('tapdot','<i></i>'),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map);
   var me=fixNow||B.lastPos(), info=h('small',{class:'pmsub'}), dep=h('small',{class:'pmsub'});
   if(me){ var d=hav(me,{lat:lat,lon:lon}), bb=brg(me,{lat:lat,lon:lon}); info.textContent=T('Από εσένα: ','From you: ')+dtFmt(d)+' · '+Math.round(bb)+'° '+COMP[Math.round(bb/45)%8]; }
-  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m (EMODnet)':T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)');
+  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m'+(sr==='gebco'?T(' (GEBCO, χαμηλότερη ανάλυση)',' (GEBCO, lower resolution)'):' (EMODnet)'):T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)');
       /* στάδιο 4 (28/11/2026): ερμηνεία μόνο όπου υπάρχει κανόνας της εφαρμογής: η «Ζώνη βάθους» του είδους/τρόπου σου και τα «Ρηχά» (< 10 m) */
       if(v!=null&&v>0){ var nt=[]; try{ var R=B.seafloor&&B.seafloor.range&&B.seafloor.range(); if(R&&R.a!=null&&R.b!=null) nt.push(v>=R.a&&v<=R.b?T('μέσα στη ζώνη βάθους ','inside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':''):T('έξω από τη ζώνη βάθους ','outside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':'')); }catch(e){}
         if(v<10&&(B.prof?B.prof():'boat')==='boat') nt.push(T('ρηχά: προσοχή στην πλοήγηση','shallow: navigate with care'));
@@ -926,7 +929,7 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     tile('chl',T('Τροφή','Food'),T('χλωροφύλλη, δορυφόρος','chlorophyll, satellite'),function(){ return !!cfg.chl; },function(v){ cfg.chl=v; saveCfg(); drawSat(); if(v) setTimeout(function(){ satNote('chl'); },900); }),
     B.mydepth||B.sounder?tile('mydepth',T('Ο βυθός μου','My depths'),T('από το βυθόμετρό σου','from your sounder'),function(){ return !!(B.mydepth&&B.mydepth.on()); },function(v){ if(B.mydepth) B.mydepth.set(v); }):null, /* 1.10.12 */
     tile('depth',T('Δομή βυθού','Seabed'),T('drop-offs, υψώματα','drop-offs, rises'),function(){ return !!(B.seabed&&B.seabed.on()); },function(v){ if(B.seabed) B.seabed.set(v); }),
-    tile('rain',T('Βροχή (ραντάρ)','Rain (radar)'),T('τελευταίες 2 ώρες, κινούμενο','last 2 hours, animated'),function(){ return !!cfg.rain; },function(v){ cfg.rain=v; if(v) barOnly('rain'); saveCfg(); drawRain(); }),
+    (function(){ try{ return map&&inCyR(); }catch(e){ return false; } })()?tile('rain',T('Βροχή (ραντάρ)','Rain (radar)'),T('τελευταίες 2 ώρες, κινούμενο','last 2 hours, animated'),function(){ return !!cfg.rain; },function(v){ cfg.rain=v; if(v) barOnly('rain'); saveCfg(); drawRain(); }):null,
     tile('rainfc',T('Βροχή, καταιγίδες','Rain, thunder'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.rainfc; },function(v){ cfg.rainfc=v; if(v) barOnly('rainfc'); saveCfg(); drawRainFc(); }),
     tile('cloudfc',T('Σύννεφα','Clouds'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.cloudfc; },function(v){ cfg.cloudfc=v; if(v) barOnly('cloudfc'); saveCfg(); drawRainFc(); }),
     tile('cloudsat',T('Σύννεφα (δορυφόρος)','Clouds (satellite)'),T('πραγματικά, ανά 10′','actual, every 10 min'),function(){ return !!cfg.cloudsat; },function(v){ cfg.cloudsat=v; if(v) barOnly('cloudsat'); saveCfg(); drawCloudSat(); }),

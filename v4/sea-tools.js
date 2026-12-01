@@ -15,8 +15,17 @@ function emodDepth(lat,lon){
     .catch(function(){ var d=0.004, q='SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=emodnet:mean&QUERY_LAYERS=emodnet:mean&STYLES=&INFO_FORMAT='+encodeURIComponent('application/json')+'&CRS=EPSG:4326&BBOX='+[lat-d,lon-d,lat+d,lon+d].join(',')+'&WIDTH=101&HEIGHT=101&I=50&J=50';
       return fetch('https://ows.emodnet-bathymetry.eu/wms?'+q,{signal:to(9000)}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var p=j&&j.features&&j.features[0]&&j.features[0].properties; if(p){ for(var k in p){ var v=num(p[k]); if(v!=null&&v<0) return Math.round(-v); } } return null; }).catch(function(){ return null; }); });
 }
+/* worldwide (1.14.118, audit §2.6): έξω από τις ευρωπαϊκές θάλασσες το EMODnet δεν έχει βάθος. Εκεί (μόνο εκεί) εφεδρεία GEBCO (παγκόσμιο πλέγμα, ~450 m,
+   χαμηλότερη ανάλυση): GetFeatureInfo στο στρώμα gebco_latest_2 του WMS της GEBCO. Αρνητική τιμή = θάλασσα. Μέσα στην Ευρώπη δεν αλλάζει τίποτα. */
+function inEmod(lat,lon){ return lat>=15&&lat<=90&&lon>=-36&&lon<=43; }
+B.inEmod=inEmod;
+function gebcoDepth(lat,lon){ var d=0.002, q='SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=gebco_latest_2&QUERY_LAYERS=gebco_latest_2&STYLES=&CRS=EPSG:4326&BBOX='+[lat-d,lon-d,lat+d,lon+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=3&HEIGHT=3&I=1&J=1&INFO_FORMAT=text/plain';
+  return fetch('https://wms.gebco.net/mapserv?'+q,{signal:to(9000)}).then(function(r){ return r.ok?r.text():''; }).then(function(t){ var m=/value(?:_0)?\s*=\s*'?\s*(-?\d+(?:\.\d+)?)/i.exec(t||''); var v=m?num(m[1]):null; return v!=null&&v<0?Math.round(-v):null; }).catch(function(){ return null; }); }
+B.gebcoDepth=gebcoDepth;
+var dsrc={};
+B.depthSrcAt=function(lat,lon){ return dsrc[lat.toFixed(4)+','+lon.toFixed(4)]||null; };
 var dcache={};
-B.depthAt=function(lat,lon){ /* 1.8.33: στη στεριά το EMODnet δίνει το υψόμετρο (π.χ. 150 στην Πάφο) σαν «βάθος» → κανένα βάθος */ try{ if(B.landExact&&B.landExact(lat,lon)===true) return Promise.resolve(null); }catch(e){} var k=lat.toFixed(4)+','+lon.toFixed(4); if(dcache[k]!=null) return Promise.resolve(dcache[k]); return emodDepth(lat,lon).then(function(d){ if(d!=null) dcache[k]=d; return d; }).catch(function(){ return null; }); };
+B.depthAt=function(lat,lon){ /* 1.8.33: στη στεριά το EMODnet δίνει το υψόμετρο (π.χ. 150 στην Πάφο) σαν «βάθος» → κανένα βάθος */ try{ if(B.landExact&&B.landExact(lat,lon)===true) return Promise.resolve(null); }catch(e){} var k=lat.toFixed(4)+','+lon.toFixed(4); if(dcache[k]!=null) return Promise.resolve(dcache[k]); return emodDepth(lat,lon).then(function(d){ if(d!=null){ dcache[k]=d; dsrc[k]='emodnet'; return d; } if(inEmod(lat,lon)) return d; return gebcoDepth(lat,lon).then(function(g){ if(g!=null){ dcache[k]=g; dsrc[k]='gebco'; } return g; }); }).catch(function(){ return null; }); };
 
 /* βάθος στα ψάρια με θέση και χωρίς βάθος: στο παρασκήνιο, λίγα κάθε φορά */
 var dBusy=false, dTm=null, tried={};
@@ -24,7 +33,7 @@ function fillDepths(){
   if(dBusy||navigator.onLine===false) return; dBusy=true;
   var list=B.store.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(b.depth==null||b.depth==='')&&!tried[b.id]; }).slice(0,12), i=0;
   (function next(){ if(i>=list.length){ dBusy=false; return; } var b=list[i++];
-    B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
+    B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:B.depthSrcAt&&B.depthSrcAt(b.lat,b.lon)==='gebco'?'gebco':'chart'})); })
       .catch(function(){}).then(function(){ setTimeout(next,1200); }); })();
 }
 setTimeout(fillDepths,25000);

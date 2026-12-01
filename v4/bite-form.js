@@ -250,11 +250,16 @@ B.biteForm=function(edit,opt){
   function latinOf(name){ var n=String(name||'').trim().toLowerCase(); if(!n) return ''; try{ var sl=window.spLatin&&window.spLatin(n); if(sl) return sl.charAt(0).toUpperCase()+sl.slice(1); }catch(x){} var kb=(window.SPKB||[]).filter(function(k){ return k.n.toLowerCase()===n||(k.en||'').toLowerCase()===n; })[0]; if(kb) return kb.l;
     var r=(window.SPECIES_DB||[]).filter(function(x){ return (x[0]&&String(x[0]).toLowerCase().split(/\s*\/\s*/).indexOf(n)>=0)||(x[1]&&x[1].toLowerCase()===n); })[0]; return r?r[2]:''; }
   function minOf(la){ var M=window.MIN_SIZES||{}; if(!la) return 0; if(M[la]) return M[la]; var g=la.split(' ')[0]; if(g==='Chelon'||g==='Liza'||g==='Oedalechilus') return M['Mugil spp.']||0; return M[g+' spp.']||M[g+' sp.']||0; }
-  function law(){ var la=pickLa||latinOf(sp.value), L=+len.value||0, mn=minOf(la), t='', warn=false, ok=false;
-    if(la==='Thunnus thynnus'||la==='Xiphias gladius'){ t=T('Απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).','Not allowed to keep (recreational).'); warn=true; }
+  /* worldwide (1.14.118, audit §2.1): οι κανόνες της φόρμας ισχύουν μόνο εκεί που τους ξέρουμε. Από τη θέση του ψαριού (αλλιώς τη χώρα του χρήστη):
+     Κύπρος: ελάχιστα μεγέθη, τόνος/ξιφίας, καρχαρίες/σαλάχια. Ελλάδα: μόνο τα ελάχιστα μεγέθη της ΕΕ (Μεσόγειος). Αλλού: μόνο «έλεγξε τους τοπικούς κανόνες»,
+     χωρίς προειδοποίηση και χωρίς αυτόματο «Το άφησα ελεύθερο». Ο τοξικός λαγοκέφαλος μένει παντού. */
+  function lawReg(){ var g=null; try{ g=curLL(); }catch(x){} if(g&&B.region) return B.region(g.lat,g.lon)||'other'; var c=''; try{ c=B.country?B.country():''; }catch(x){} return c==='cy'||c==='gr'?c:'other'; }
+  function law(){ var la=pickLa||latinOf(sp.value), L=+len.value||0, rg=lawReg(), mn=rg==='other'?0:minOf(la), t='', warn=false, ok=false;
+    if(rg==='other'&&(B.PEST_L||[]).indexOf(la)<0&&!B.pest({species:sp.value})){ if(String(sp.value||'').trim()) t=T('Μέγεθος, ποσότητα και προστατευόμενα είδη: έλεγξε τους επίσημους κανόνες της περιοχής σου.','Size, bag limits and protected species: check the official rules where you fish.'); }
+    else if(rg==='cy'&&(la==='Thunnus thynnus'||la==='Xiphias gladius')){ t=T('Απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).','Not allowed to keep (recreational).'); warn=true; }
     else if((B.PEST_L||[]).indexOf(la)>=0||B.pest({species:sp.value})){ t=(B.pestWarn?B.pestWarn():T('⚠ Τοξικός. Μην τον φας και μην τον δώσεις.','⚠ Toxic. Do not eat it or give it away.'))+' '+T('Δεν μετράει στα ψάρια σου. Αν έκοψε αγκίστρι ή τεχνητό, πάτα το παρακάτω.','It does not count in your catches. If it cut a hook or lure, tap it below.'); warn=true; }
     else if(mn){ t=T('Ελάχιστο νόμιμο μήκος: ','Minimum legal length: ')+mn+' cm'; if(L&&L<mn){ t='⚠ '+t+T(' · κάτω από το όριο, ελευθέρωσέ το.',' · under the limit, release it.'); warn=true; } else if(L){ t='✓ '+t+T(' · εντάξει, πάνω από το όριο.',' · OK, at or above the limit.'); ok=true; } } /* 1.14.12: πράσινο ≥ όριο, κόκκινο κάτω */
-    if(/καρχαρ|γαλεο|σκυλοψαρ|σαλαχ|τρυγον|βατοσ|βατος|shark|\bray\b|skate|stingray/i.test(sp.value||'')){ t=T('⚠ Καρχαρίες και σαλάχια δεν επιτρέπονται ως ερασιτεχνικό αλίευμα: ελευθέρωσέ τα.','⚠ Sharks and rays are not allowed as a recreational catch: release them.'); warn=true; }
+    if(rg==='cy'&&/καρχαρ|γαλεο|σκυλοψαρ|σαλαχ|τρυγον|βατοσ|βατος|shark|\bray\b|skate|stingray/i.test(sp.value||'')){ t=T('⚠ Καρχαρίες και σαλάχια δεν επιτρέπονται ως ερασιτεχνικό αλίευμα: ελευθέρωσέ τα.','⚠ Sharks and rays are not allowed as a recreational catch: release them.'); warn=true; }
     /* 1.14.31: κάτω από το όριο / δεν κρατιέται → σημειώνει «Το άφησα ελεύθερο» (αν δεν το άλλαξες εσύ)· δεν μετρά στο όριο ποσότητας */
     if(warn&&!miss.checked&&!relTouched&&!rel.checked){ rel.checked=true; relAuto=true; } else if(!warn&&relAuto&&!relTouched){ rel.checked=false; relAuto=false; }
     if(relAuto&&rel.checked&&warn) t+=T(' Σημειώθηκε «Το άφησα ελεύθερο».',' Marked «I released it».');
@@ -263,7 +268,7 @@ B.biteForm=function(edit,opt){
       if(B.bag&&tid&&!miss.checked){ var br=B.bag.of(tid,{kg:+kg.value||0,latin:la,species:sp.value,rel:rel.checked},e&&e.id), bt=B.bag.text(br); if(bt){ t=t?t+'\n'+bt:bt; if(br.over||br.near||br.oneOver.length) warn=true; } } }catch(er){}
     lawNote.textContent=t; lawNote.hidden=!t||miss.checked; lawNote.classList.toggle('warn',warn); lawNote.classList.toggle('ok',ok&&!warn); }
   var relTouched=!!e, relAuto=false; rel.addEventListener('change',function(){ relTouched=true; relAuto=false; law(); }); kg.addEventListener('input',law);
-  sp.addEventListener('input',law); sp.addEventListener('change',sugTk); if(!window.TACKLE_GUIDE&&prof!=='spear'){ var gs=document.createElement('script'); gs.src='../tackle-guide.js'; gs.onload=sugTk; document.head.appendChild(gs); } len.addEventListener('input',law); miss.addEventListener('change',law);
+  sp.addEventListener('input',law); sp.addEventListener('change',sugTk); if(!window.TACKLE_GUIDE&&prof!=='spear'){ var gs=document.createElement('script'); gs.src='../tackle-guide.js'; gs.onload=sugTk; document.head.appendChild(gs); } len.addEventListener('input',law); miss.addEventListener('change',law); where.addEventListener('change',function(){ try{ law(); }catch(x){} });
   /* v31z521: αναγνώριση από φωτογραφία. Με κλειδί AI τρέχει μόνη της μόλις βάλεις φωτογραφία (αν δεν έχεις γράψει είδος)· χωρίς κλειδί, σύνδεσμος για ρύθμιση */
   var aiSlot=h('div',{class:'aislot'}), aiBox=null;
   function aiPaint(){ aiSlot.replaceChildren(); aiBox=null; if(prof==='lake'&&false) return;
@@ -317,7 +322,7 @@ B.biteForm=function(edit,opt){
     if(depAuto||(!first&&!dep.value)){ dep.value=''; depAuto=false; depNote.hidden=true; } if(p) autoDepth(); }
   function autoDepth(){ var p=effPos(); if((e&&where.value==='keep')||dep.value||!p||!B.depthAt||prof==='lake'||prof==='shore') return; var k=depKey; B.depthAt(p.lat,p.lon).then(function(v){ if(v==null||v<1||dep.value||k!==depKey) return; var U=window.AlkyonUnits, o=U&&U.depthOut?U.depthOut(v):Math.round(v);
       dep.value=String(Math.round(o)); depAuto=true; depNote.hidden=false; var src=B.lastDepthSrc; /* 1.10.12: από το βυθόμετρο ή τον «Βυθό μου» όταν υπάρχουν */
-      depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart; change it if you know the real one'); }).catch(function(){}); }
+      depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη'+(src==='gebco'?' (GEBCO, χαμηλότερη ανάλυση)':'')+'· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart'+(src==='gebco'?' (GEBCO, lower resolution)':'')+'; change it if you know the real one'); }).catch(function(){}); }
   dep.addEventListener('input',function(){ depAuto=false; depNote.hidden=true; });
   /* εξοπλισμός σε μία γραμμή (τα επιλεγμένα· πάτα για αλλαγή) */
   var lbf=B.lureBiteFields?B.lureBiteFields(e):null;
