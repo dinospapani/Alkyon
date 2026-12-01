@@ -17,7 +17,7 @@ const LURE_K = ['jig','slow','micro','minnow','popper','pencil','crank','jerk','
 const ACC_K = ['swivel','snap','ring','sinker','beads','led','rig','other'];
 const TECH = ['slow','jig','cast','pop','egi','bottom','troll','any'];
 const FIELDS = { rod: ['model','spec','lw','pe','tech','img'], reel: ['model','spec','hand','drag','cap','img'], line: ['model','spec','qty','img'], leader: ['model','spec','qty','img'],
-  hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img'], acc: ['model','spec','kind','qty','img'] };
+  hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img','cols'], acc: ['model','spec','kind','qty','img'] };
 /* 30/11/2026: φωτογραφία κατασκευαστή μόνο με γραπτή άδεια. Σήμερα μόνο η DTD (email 30/11/2026: «μόνο για προϊόντα DTD, όχι άλλες μάρκες»).
    Αρχεία στο img/tackle/<μάρκα>/…webp, από το dtd.hr (όχι από το dtdshop.eu, που είναι άλλη εταιρεία). */
 const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/ };
@@ -45,6 +45,13 @@ function check(r, f) {
   if (d.cap != null && !(Array.isArray(d.cap) && d.cap.every((c) => Array.isArray(c) && c.length === 2 && num(c[0]) && num(c[1])))) errs.push('cap ' + at);
   if (d.qty != null && !num(d.qty)) errs.push('qty ' + at);
   if (d.sz != null && !(Array.isArray(d.sz) && d.sz.length)) errs.push('sz ' + at);
+  /* 1.14.115: χρώματα του κατασκευαστή «B*,G,R*» (* = φωτογραφία χρώματος img/tackle/dtd/c/<σειρά>-<κωδ>.webp, μόνο DTD, από τον κατάλογο με άδεια) */
+  if (d.cols != null) {
+    if (typeof d.cols !== 'string' || !/^[A-Z]{1,3}\*?(,[A-Z]{1,3}\*?)*$/.test(d.cols)) errs.push('cols ' + at);
+    else if (/\*/.test(d.cols)) { const m = b === 'DTD' && /^dtd\/(\d+)\.webp$/.exec(d.img || '');
+      if (!m) errs.push('cols * χωρίς φωτογραφία σειράς DTD ' + at);
+      else d.cols.split(',').filter((c) => c.endsWith('*')).forEach((c) => { if (!fs.existsSync(path.join(root, 'img', 'tackle', 'dtd', 'c', m[1] + '-' + c.slice(0, -1).toLowerCase() + '.webp'))) errs.push('cols εικόνα ' + c + ' ' + at); }); }
+  }
   if (d.img != null && !(typeof d.img === 'string' && IMG_OK[b] && IMG_OK[b].test(d.img) && fs.existsSync(path.join(root, 'img', 'tackle', d.img)))) errs.push('img (μόνο μάρκες με άδεια, υπαρκτό αρχείο) ' + at);
 }
 

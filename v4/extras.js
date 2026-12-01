@@ -73,12 +73,14 @@ B.navTiles=function(lat,lon,pad){ if(lat==null||lon==null) return Promise.resolv
 var NWZ=[];
 B.navWorldZones=function(){ return NWZ; };
 function nwZonesFor(lat,lon){ if(B.region&&B.region(lat,lon)) { NWZ=[]; return Promise.resolve(NWZ); }
-  return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1}; }); return NWZ; }); }
+  return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1,i:f.i,se:f.se==='Seasonal'?1:0}; }); return NWZ; }); }
 B.navWorldZonesFor=nwZonesFor;
 B.zoneCheck=function(lat,lon){ var Z=(window.ZONES||[]).concat(window.ZONES_GR||[]).concat(NWZ.filter(function(z){ var b=z.b; return !b||(lat>b[0]-0.05&&lat<b[2]+0.05&&lon>b[1]-0.06&&lon<b[3]+0.06); })), pt=[lat,lon], best=null; /* 1.11.0: και Ελλάδα· 1.11.3: και ο υπόλοιπος κόσμος */
-  Z.forEach(function(z){ var rs=rings(z.p), inside=rs.some(function(r){ return inRing(pt,r); }), d=1e9;
+  /* 1.14.115: περιοχή με κανόνα εποχής/τρόπου (zone-rules.js) που σήμερα δεν αφορά αυτό που κάνεις → δεν μετρά */
+  var md=B.zoneMode?B.zoneMode():null;
+  Z.forEach(function(z){ var ru=B.zoneRule?B.zoneRule(z,md):null; if(ru&&ru.k==='ok') return; var rs=rings(z.p), inside=rs.some(function(r){ return inRing(pt,r); }), d=1e9;
     if(!inside) rs.forEach(function(r){ for(var i=0;i<r.length;i++){ var dd=segDist(pt,r[i],r[(i+1)%r.length]); if(dd<d) d=dd; } });
-    var o={z:z,inside:inside,d:inside?0:d}; if(!best||o.d<best.d) best=o; });
+    var o={z:z,inside:inside,d:inside?0:d,rule:ru}; if(!best||o.d<best.d||(o.d===best.d&&best.rule&&best.rule.k==='info'&&!(ru&&ru.k==='info'))) best=o; });
   return best; };
 /* 1.13.3: τοπικές απαγορεύσεις των Λιμενικών Αρχών της Ελλάδας (gr-local.js): γεωμετρίες με συντεταγμένες και λιμάνια */
 function gwIn(w,d){ if(!w) return true; d=d||new Date(); var md=('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); return w[0]<=w[1]?(md>=w[0]&&md<=w[1]):(md>=w[0]||md<=w[1]); }
@@ -105,7 +107,7 @@ B.grLocal={
 };
 var grlSeen={};
 function grlTick(f){ return B.grLocal.load().then(function(){ var r=B.grLocal.check(f.lat,f.lon); if(!r) return;
-  r.hits.forEach(function(x){ if(x.g.s===0) return; var k='g:'+x.a.k+':'+x.g.n, now=x.d===0?'in':'near', prev=grlSeen[k]||'out'; if(now===prev) return; grlSeen[k]=now;
+  r.hits.forEach(function(x){ if(x.g.s===0) return; if(x.g.s===1&&!/^spear/.test(B.zoneMode?B.zoneMode():'')) return; /* 1.14.115: απαγόρευση μόνο για ψαροντούφεκο → μόνο σε όποιον ψαρεύει με ψαροντούφεκο */ var k='g:'+x.a.k+':'+x.g.n, now=x.d===0?'in':'near', prev=grlSeen[k]||'out'; if(now===prev) return; grlSeen[k]=now;
     if(now==='in') zNotify(x.g.s===1?T('Εδώ απαγορεύεται το ψαροντούφεκο','Spearfishing prohibited here'):T('Μέσα σε τοπική απαγόρευση','Inside a local prohibition'),B.grLocal.gn(x.g)+' · '+B.grLocal.gd(x.g));
     else if(prev==='out') zNotify(T('Πλησιάζεις τοπική απαγόρευση','Approaching a local prohibition'),B.grLocal.gn(x.g)+' · '+Math.round(x.d)+' m'); });
   if(r.port&&r.port.d<=1500&&!grlSeen['p:'+r.port.a.k]){ grlSeen['p:'+r.port.a.k]=1; var a=r.port.a, x=a.r.filter(function(y){ return y[0]==='x'||y[0]==='ok'; })[0]||a.r[0];
@@ -124,8 +126,12 @@ function zTick(){
   grlTick(f);
   loadZones().then(function(){ return nwZonesFor(f.lat,f.lon).catch(function(){}); }).then(function(){ var r=B.zoneCheck(f.lat,f.lon); if(!r) return; var k=r.z.n, prev=zState[k]||'out', now=r.inside?'in':r.d<=300?'near':'out';
     if(now===prev) return; zState[k]=now;
-    if(now==='in') zNotify(T('Μέσα σε απαγορευμένη περιοχή','Inside a restricted area'),r.z.n+(r.z.d?' · '+r.z.d:''));
-    else if(now==='near'&&prev==='out') zNotify(T('Πλησιάζεις απαγορευμένη περιοχή','Approaching a restricted area'),r.z.n+' · '+Math.round(r.d)+' m');
+    /* 1.14.115: «επιτρέπεται με όρους» (π.χ. καλάμι από την ακτή στη Λάρα) = υπενθύμιση μία φορά μέσα, όχι «απαγορευμένη»·
+       εποχική περιοχή χωρίς ημερομηνίες = «έλεγξε τις ημερομηνίες»· ο κανόνας του τρόπου σου αντί για τη γενική περιγραφή */
+    var ru=r.rule, sea=B.zoneSeasonal&&B.zoneSeasonal(r.z), body=r.z.n+(ru?' · '+ru.t:(r.z.d?' · '+r.z.d:''))+(sea?T(' · εποχική απαγόρευση, έλεγξε τις ημερομηνίες',' · seasonal restriction, check the dates'):'');
+    if(ru&&ru.k==='info'){ if(now==='in'){ if(B.inboxAdd) B.inboxAdd(T('Κανόνες περιοχής','Area rules'),body,'zone'); B.toast('ℹ️ '+ru.t,10000); } return; }
+    if(now==='in') zNotify(sea?T('Μέσα σε περιοχή με εποχική απαγόρευση','Inside an area with a seasonal restriction'):T('Μέσα σε απαγορευμένη περιοχή','Inside a restricted area'),body);
+    else if(now==='near'&&prev==='out') zNotify(sea?T('Πλησιάζεις περιοχή με εποχική απαγόρευση','Approaching an area with a seasonal restriction'):T('Πλησιάζεις απαγορευμένη περιοχή','Approaching a restricted area'),r.z.n+' · '+Math.round(r.d)+' m'+(ru?' · '+ru.t:''));
     else if(now==='out'&&prev==='in') B.toast(T('Βγήκες από την περιοχή «','You left the area “')+r.z.n+T('».','”.'),6000); });
 }
 setInterval(function(){ try{ zTick(); }catch(e){} },20000);

@@ -243,7 +243,8 @@
 "LureChg": "Changed lure",
 "LureSubX": "next: $1$",
 "LureNow": "In the water: $1$",
-"LureOk": "Lure changed"
+"LureOk": "Lure changed",
+"TripJoin": "Same trip as phone|recording GPS"
 },
 "el": {
 "AppName": "Alkyon",
@@ -489,6 +490,7 @@
 "LureChg": "Άλλαξα τεχνητό",
 "LureSubX": "επόμενο: $1$",
 "LureNow": "Στο νερό: $1$",
-"LureOk": "Άλλαξα τεχνητό"
+"LureOk": "Άλλαξα τεχνητό",
+"TripJoin": "Ίδια έξοδος με κινητό|καταγραφή GPS"
 }
 }

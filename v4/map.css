@@ -263,9 +263,17 @@ body.maptrip.hasdt .mapwx{top:calc(var(--safe-t) + 186px)}
 .mk.spot.grp{translate:-14px -14px}
 .mk.spot.grp i{width:28px;height:28px;display:grid;place-items:center;font:800 12px var(--font);font-style:normal;color:#fff}
 .mk.fish.many{box-shadow:0 0 0 4px rgba(47,182,232,.3),0 1px 3px rgba(0,0,0,.5)}
-/* σταυρός κέντρου: μόνο όταν μετράς απόσταση (εκεί προστίθενται τα σημεία της μέτρησης) */
-.cross{display:none}
-body:has(#bRuler[aria-pressed=true]) .cross{display:block;opacity:.8}
+/* 1.14.115 (Dinos 1/12): ο σταυρός φαίνεται πάντα, λεπτός και ημιδιάφανος, στο κέντρο του ελεύθερου χάρτη (map-view.js crossSync).
+   Κρύβεται με τον διακόπτη «Σταυρός» (body.nocross) και όταν ο χάρτης ακολουθεί τη θέση σου στην έξοδο (body.ontrip.mapfol).
+   Με στρώμα καιρού φαίνεται ο σταυρός του καιρού (.wxcross) στο ίδιο σημείο. Στον χάρακα και στην επιλογή σημείου φαίνεται πάντα. */
+.cross{display:block;opacity:.6;transform:translateZ(0)}
+.cross::before,.cross::after{box-shadow:0 0 2px #000,0 0 1px #000}
+.crossb{position:fixed;left:50%;top:50%;width:36px;height:36px;margin:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(12,22,32,.55);color:#fff;font:800 18px/1 var(--font);display:grid;place-items:center;z-index:11;opacity:.85;-webkit-tap-highlight-color:transparent}
+.crossb:active{opacity:1;transform:scale(.94)}
+body.nocross .cross,body.nocross .crossb,body.nocross .wxcross,body.ontrip.mapfol .cross,body.ontrip.mapfol .crossb,body.ontrip.mapfol .wxcross{display:none}
+body.wxro .cross{display:none}
+body.mappick .crossb,body:has(#bRuler[aria-pressed=true]) .crossb{display:none!important}
+body:has(#bRuler[aria-pressed=true]) .cross{display:block!important;opacity:.8}
 /* έναρξη εξόδου: απλή μορφή */
 .tstart{gap:14px}
 .tcontact{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:16px;background:var(--surface-2);color:var(--ink);text-align:left;font-family:var(--font)}
@@ -1233,3 +1241,11 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 .lpre{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
 .lpre .lprb{min-height:40px;padding:0 14px;font:600 14px var(--font)}
 .lpre .lprb[aria-pressed="true"]{background:var(--accent,#c8452c);color:#fff;border-color:transparent}
+/* 1.14.115: «Σήμερα» στο φύλλο περιοχής (κανόνες ανά εποχή και τρόπο ψαρέματος) */
+.ztoday{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.ztoday b{display:block;margin-bottom:4px}
+.ztoday .zt{margin:4px 0;font-size:14px;line-height:1.35}.ztoday .zt span{font-weight:700}.ztoday .zt.ban span{color:#d63a2f}
+/* 1.14.115 (Dinos 1/12, screenshots iPhone «Αντιγραφή» στον χάρτη και Android «Copy · Select all» στην οθόνη εξόδου):
+   το παρατεταμένο πάτημα στον χάρτη και στα μεγάλα κουμπιά της εξόδου δεν επιλέγει κείμενο ούτε ανοίγει το μενού αντιγραφής του συστήματος.
+   Τα αναδυόμενα (συντεταγμένες κ.λπ.) και τα πεδία μένουν επιλέξιμα. */
+#v4map,#v4map *,.bigtrip,.bigtrip *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#v4map .leaflet-popup-content,#v4map .leaflet-popup-content *,.bigtrip input,.bigtrip textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
