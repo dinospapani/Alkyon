@@ -1020,6 +1020,12 @@ with sync_playwright() as p:
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # 1/12/2026 no-select: το παρατεταμένο πάτημα στον χάρτη και στην οθόνη εξόδου δεν επιλέγει κείμενο (iPhone «Αντιγραφή», Android «Copy · Select all»)
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""()=>{ const m=document.querySelector('#v4map'), s=x=>{ const c=getComputedStyle(x); return [c.userSelect||c.webkitUserSelect, c.webkitTouchCallout||null]; };
+      const bt=document.createElement('div'); bt.className='bigtrip'; bt.innerHTML='<div class="btinfo"><b>13:23</b></div><input>'; document.body.append(bt);
+      const o={map:m?s(m):null, tile:m&&m.querySelector('.leaflet-pane')?s(m.querySelector('.leaflet-pane')):null, trip:s(bt.querySelector('b')), inp:s(bt.querySelector('input'))}; bt.remove(); return o; }""")
+    check('Χάρτης και οθόνη εξόδου: χωρίς επιλογή κειμένου στο παρατεταμένο πάτημα (τα πεδία επιλέγονται) — 1.14.115', r['map'] and r['map'][0]=='none' and r['trip'][0]=='none' and r['inp'][0]!='none' and not pg._errs, [r,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
