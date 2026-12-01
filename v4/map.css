@@ -263,9 +263,17 @@ body.maptrip.hasdt .mapwx{top:calc(var(--safe-t) + 186px)}
 .mk.spot.grp{translate:-14px -14px}
 .mk.spot.grp i{width:28px;height:28px;display:grid;place-items:center;font:800 12px var(--font);font-style:normal;color:#fff}
 .mk.fish.many{box-shadow:0 0 0 4px rgba(47,182,232,.3),0 1px 3px rgba(0,0,0,.5)}
-/* σταυρός κέντρου: μόνο όταν μετράς απόσταση (εκεί προστίθενται τα σημεία της μέτρησης) */
-.cross{display:none}
-body:has(#bRuler[aria-pressed=true]) .cross{display:block;opacity:.8}
+/* 1.14.115 (Dinos 1/12): ο σταυρός φαίνεται πάντα, λεπτός και ημιδιάφανος, στο κέντρο του ελεύθερου χάρτη (map-view.js crossSync).
+   Κρύβεται με τον διακόπτη «Σταυρός» (body.nocross) και όταν ο χάρτης ακολουθεί τη θέση σου στην έξοδο (body.ontrip.mapfol).
+   Με στρώμα καιρού φαίνεται ο σταυρός του καιρού (.wxcross) στο ίδιο σημείο. Στον χάρακα και στην επιλογή σημείου φαίνεται πάντα. */
+.cross{display:block;opacity:.6;transform:translateZ(0)}
+.cross::before,.cross::after{box-shadow:0 0 2px #000,0 0 1px #000}
+.crossb{position:fixed;left:50%;top:50%;width:36px;height:36px;margin:0;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(12,22,32,.55);color:#fff;font:800 18px/1 var(--font);display:grid;place-items:center;z-index:11;opacity:.85;-webkit-tap-highlight-color:transparent}
+.crossb:active{opacity:1;transform:scale(.94)}
+body.nocross .cross,body.nocross .crossb,body.nocross .wxcross,body.ontrip.mapfol .cross,body.ontrip.mapfol .crossb,body.ontrip.mapfol .wxcross{display:none}
+body.wxro .cross{display:none}
+body.mappick .crossb,body:has(#bRuler[aria-pressed=true]) .crossb{display:none!important}
+body:has(#bRuler[aria-pressed=true]) .cross{display:block!important;opacity:.8}
 /* έναρξη εξόδου: απλή μορφή */
 .tstart{gap:14px}
 .tcontact{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:16px;background:var(--surface-2);color:var(--ink);text-align:left;font-family:var(--font)}
