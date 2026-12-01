@@ -195,7 +195,7 @@ window.AlkyonNavInfo=function(lat,lon,closeFn){
   var box=el('div','navbox'); box.style.margin='2px 0 6px';
   /* 1.12.8: στην Κύπρο πρώτα το επίσημο κείμενο του Τμήματος Αλιείας (Cy-FIS), με την ΚΔΠ */
   (window.ZONES||[]).forEach(function(z){ if(z.p&&inPoly(lat,lon,z.p)){ var o=el('div','note'); o.style.cssText='margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:rgba(237,113,115,.14);border-left:5px solid #ed7173;font-size:13px;line-height:1.4';
-    var bb=el('b',null,z.n); o.appendChild(bb); o.appendChild(el('div',null,z.d||'')); var sm=el('small',null,T('Τμήμα Αλιείας (Cy-FIS)','Department of Fisheries (Cy-FIS)')); sm.style.opacity='.75'; o.appendChild(sm); box.appendChild(o); } });
+    var bb=el('b',null,z.n); o.appendChild(bb); o.appendChild(el('div',null,z.d||'')); var AKz=window.AK, ru=AKz&&AKz.zoneRule?AKz.zoneRule(z):null; if(ru){ var rr=el('div',null,(ru.k==='ban'?'⛔ ':ru.k==='info'?'ℹ️ ':'✅ ')+T('Σήμερα για σένα: ','Today for you: ')+ru.t); rr.style.cssText='margin-top:4px;font-weight:600'; o.appendChild(rr); } /* 1.14.115: κανόνας εποχής/τρόπου (zone-rules.js) */ var sm=el('small',null,T('Τμήμα Αλιείας (Cy-FIS)','Department of Fisheries (Cy-FIS)')); sm.style.opacity='.75'; o.appendChild(sm); box.appendChild(o); } });
   hs.slice(0,3).forEach(function(f){
     var line=el('div','note navln'); line.style.fontWeight='700'; line.style.borderLeft='5px solid '+lfpCol(f.l); line.style.paddingLeft='8px'; line.style.margin='6px 0';
     line.appendChild(document.createTextNode(title(f)));
