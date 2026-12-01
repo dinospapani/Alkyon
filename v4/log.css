@@ -759,3 +759,8 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkcol .tkcolsw{width:56px;height:56px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--ink-3);background:repeating-linear-gradient(45deg,#eef,#eef 6px,#f8f8fc 6px,#f8f8fc 12px)}
 .tkcol small{font-size:10.5px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 .tkcol[aria-pressed="true"]{border-color:var(--acc,#0a7);box-shadow:0 0 0 2px var(--acc,#0a7) inset}
+/* 1.14.115 βήμα 5: «Πρότεινέ το για τη βιβλιοθήκη» */
+.tksugb{margin-top:8px}.tksugd{text-align:center;margin:10px 0 0}
+.tsglist{display:grid;gap:4px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.tsgrow{display:flex;gap:10px;align-items:baseline;font-size:14px}.tsgrow span{flex:0 0 34%;color:var(--ink-3)}.tsgrow b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}
+.tsgform textarea{width:100%}.tsgr .tsglist{margin:6px 0}

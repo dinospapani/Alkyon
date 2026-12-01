@@ -42,6 +42,15 @@ function bc(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function days(a,b){ return Math.round((Date.parse(b)-Date.parse(a))/86400000); }
 function put(o){ S().save('tackle',o); }
+/* 1.14.115 (βήμα 5): «Πρότεινέ το για τη βιβλιοθήκη» σε αποθηκευμένο κομμάτι που δεν είναι από τη βιβλιοθήκη (χωρίς σετ και ψαροντούφεκο).
+   Στέλνει μόνο αφού το δει ο χρήστης (v4/tackle-suggest.js)· μετά το κομμάτι κρατά sug = ημερομηνία και το κουμπί γίνεται «Προτάθηκε ✓». */
+function sugBtn(e){ if(!e||LIBK.indexOf(e.type)<0||e.img) return null;
+  if(e.sug) return h('p',{class:'sub tksugd',text:'✓ '+T('Το πρότεινες για τη βιβλιοθήκη','You suggested it for the library')});
+  var b=h('button',{class:'btn full tksugb',type:'button',text:'📚 '+T('Πρότεινέ το για τη βιβλιοθήκη','Suggest it for the library'),onclick:function(){ b.disabled=true;
+    Promise.all([B.loadScripts(['tackle-suggest.js']),libK(e.type).catch(function(){ return []; })]).then(function(){ b.disabled=false; var cur=items().filter(function(y){ return y.id===e.id; })[0]||e;
+      B.tkSuggest.sheet(cur,function(){ var o=Object.assign({},cur,{sug:new Date().toISOString().slice(0,10)}); put(o); e.sug=o.sug; b.replaceWith(h('p',{class:'sub tksugd',text:'✓ '+T('Το πρότεινες για τη βιβλιοθήκη','You suggested it for the library')})); }); })
+    .catch(function(){ b.disabled=false; B.toast(T('Δεν φόρτωσε. Έλεγξε τη σύνδεση.','Did not load. Check the connection.')); }); }});
+  return b; }
 function load(src){ return new Promise(function(res){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
 var libP=null; function lib(){ return libP||(libP=window.TACKLE_GUIDE?Promise.resolve():load('../tackle-guide.js')); }
 /* 29/11/2026: η βιβλιοθήκη είναι ένα αρχείο ανά είδος (../tackle-lib-<είδος>.js, χτίζεται από το tools/build-tackle-lib.mjs).
@@ -348,6 +357,7 @@ function form(it){
   var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),L.nm,brwRow,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
   var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),L.nm,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,colBox,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
+    sugBtn(e),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(e.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(e.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',e.id); if(e.photo){ try{ S().Photos.del('tk-'+e.id); }catch(x){} } sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}):null);
   vis(); upd(); f.addEventListener('input',upd); f.addEventListener('change',upd);
   f.addEventListener('submit',function(ev){ ev.preventDefault(); var v=ty.value, isSet=v==='set', name=nm.value.trim(), mm=byId();
@@ -398,6 +408,7 @@ function advise(qs,out){
   out.append(h('p',{class:'foot',text:T('Ενδεικτικά: γενικές πρακτικές και τα δικά σου δεδομένα, όχι εγγύηση.','Indicative: general practice plus your data, not a guarantee.')}));
 }
 B.tackleAdvise=advise;
+B.tackleEdit=function(id){ var x=items().filter(function(y){ return y.id===id; })[0]; if(x) form(x); }; /* 1.14.115: άνοιγμα της φόρμας ενός κομματιού (tests, συνδέσμοι) */
 var advQ='';
 function advisor(){ var qi=h('input',{type:'search',list:'tkSpDL',maxlength:'40',value:advQ,placeholder:T('π.χ. Παλαμίδα','e.g. Bonito'),enterkeyhint:'search'}), dl=h('datalist',{id:'tkSpDL'}), out=h('div');
   (window.SPECIES_DB||[]).forEach(function(r){ var n=EN?(r[1]||r[0]):(r[0]||r[1]); if(n) dl.append(h('option',{value:n})); });
