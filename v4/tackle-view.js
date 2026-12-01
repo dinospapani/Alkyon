@@ -279,12 +279,20 @@ function form(it){
     ha:fld(T('Χέρι μουλινέ','Reel handle'),ha),dr:fld(T('Drag max (','Max drag (')+Du()+')',dr),cp:fld(T('Χωρητικότητα: PE-','Capacity: PE-')+(Lu()==='yd'?T('γιάρδες','yards'):T('μέτρα','metres')),cp),sv:fld(T('Τελευταία συντήρηση','Last service'),sv),
     qt:fld(T('Ποσότητα','Quantity'),qt),kd:fld(T('Είδος τεχνητού','Lure kind'),kd),ak:fld(T('Είδος αξεσουάρ','Accessory kind'),ak),wt:fld(T('Διαθέσιμα βάρη (','Available weights (')+Wu()+T('), με κόμμα','), comma separated'),wt),co:fld(T('Χρώμα','Colour'),co),
     hs:fld(T('Διαθέσιμα μεγέθη, με κόμμα','Available sizes, comma separated'),hs),hc:fld(T('Νήμα assist (προαιρετικό)','Assist cord (optional)'),hc),sn:fld(T('Τελευταία αλλαγή','Last changed'),sn),wa:fld(T('Νερό','Water'),wa),nt:fld(T('Σημειώσεις','Notes'),nt)};
+  /* 1.14.115 (Dinos 1/12/2026): «Περιήγηση» της βιβλιοθήκης ανά κατηγορία με κάρτες (tackle-browse.js, φορτώνεται μόνο όταν πατηθεί)·
+     το «Αυτό είναι» γράφει το όνομα και συμπληρώνει τη φόρμα ακριβώς όπως μια πρόταση κάτω από το Όνομα */
+  var brw=h('button',{type:'button',class:'btn sm tkbrbtn',onclick:function(){ var k=ty.value; brw.disabled=true;
+    Promise.all([B.tkBrowse?Promise.resolve():load('tackle-browse.js'),libK(k)]).then(function(){ brw.disabled=false; if(!B.tkBrowse||ty.value!==k) return;
+      B.tkBrowse.open({type:k,typeName:tyN(k),rows:libRows(k),img:libImg,credit:libCredit,art:function(t,kind){ return artOf(t,kind,null); },spec:function(v,t){ return B.tkUnits.specText(v,t); },
+        pick:function(r){ nm.value=(r[1]+' '+r[2]).trim(); sug.hidden=true; nm.dispatchEvent(new Event('change',{bubbles:true})); }}); }); }},
+    T('Περιήγηση βιβλιοθήκης','Browse the library'));
+  var brwRow=h('div',{class:'tkbrw'},brw,h('small',{class:'sub',text:T('Κατηγορίες, φίλτρα και κάρτες, αν δεν ξέρεις το ακριβές όνομα.','Categories, filters and cards, if you do not know the exact name.')}));
   var phRow=h('div',{class:'fld'},h('span',{text:T('Φωτογραφία','Photo')}),pv,h('div',{class:'acts'},picker(T('Κάμερα','Camera'),true),picker(T('Συλλογή','Gallery'),false),rmB));
   function vis(){ var v=ty.value, s=v==='set', ln=v==='line'||v==='leader';
     L.br.hidden=L.sp.hidden=s; L.nm.querySelector('small').hidden=s||v==='set'; sp.placeholder=tyPh(v);
     L.qt.hidden=s; L.qt.firstChild.textContent=ln?(Lu()==='yd'?T('Γιάρδες (yd)','Yards (yd)'):T('Μέτρα (m)','Metres (m)')):T('Ποσότητα','Quantity');
     L.wt.hidden=L.co.hidden=L.kd.hidden=v!=='lure'; if(lx){ lx.el.hidden=v!=='lure'; lx.sync(); } L.ak.hidden=v!=='acc'; L.hs.hidden=L.hc.hidden=v!=='hook'; L.sn.hidden=!ln; L.sv.hidden=L.ha.hidden=L.dr.hidden=L.cp.hidden=v!=='reel'; L.rw.hidden=L.rp.hidden=L.rt.hidden=v!=='rod';
-    L.wa.hidden=s||SPEARTY.indexOf(v)>=0; memBox.hidden=!s; if(s) chk(); nm.placeholder=s?T('Όνομα σετ (προαιρετικό)','Set name (optional)'):T('π.χ. Shimano Vanquish 4000','e.g. Shimano Vanquish 4000'); }
+    L.wa.hidden=s||SPEARTY.indexOf(v)>=0; memBox.hidden=!s; brwRow.hidden=LIBK.indexOf(v)<0; if(s) chk(); nm.placeholder=s?T('Όνομα σετ (προαιρετικό)','Set name (optional)'):T('π.χ. Shimano Vanquish 4000','e.g. Shimano Vanquish 4000'); }
   ty.addEventListener('change',function(){ vis(); }); 
   var quick=null; if(e){ var qa=[];
     if(e.type==='reel') qa.push(h('button',{class:'btn sm',type:'button',text:T('✔ Συντηρήθηκε σήμερα','✔ Serviced today'),onclick:function(){ put(Object.assign({},e,{svc:td})); sh.close(); draw(); B.toast(T('Καταγράφηκε.','Recorded.')); }}));
@@ -308,7 +316,7 @@ function form(it){
     prev.hidden=!pv.hidden||v==='set';
     var t=kdPick.querySelector('.tkpk.on .tkpa'); if(t&&v==='lure') t.innerHTML=artOf('lure',kd.value,artCols(o)); }
   phRow.insertBefore(prev,pv);
-  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),L.nm,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
+  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),L.nm,brwRow,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(e.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(e.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',e.id); if(e.photo){ try{ S().Photos.del('tk-'+e.id); }catch(x){} } sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}):null);
   vis(); upd(); f.addEventListener('input',upd); f.addEventListener('change',upd);
