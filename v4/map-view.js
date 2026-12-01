@@ -437,7 +437,13 @@ var depthC=null, depthK=null;
 function dmode(){ var v=+ls.get('alkyon-depth',0)||0; return v>=0&&v<=2?v:0; }
 function applyDepth(){
   if(!map) return; var WM='https://ows.emodnet-bathymetry.eu/wms';
-  if(!depthC){ depthC=L.tileLayer.wms(WM,{layers:'emodnet:mean_multicolour',format:'image/png',transparent:true,opacity:.6,version:'1.3.0',attribution:'EMODnet Bathymetry'}); depthK=L.tileLayer.wms(WM,{layers:'emodnet:contours',format:'image/png',transparent:true,opacity:.7,version:'1.3.0',attribution:'EMODnet Bathymetry'}); }
+  /* 1.14.115 (Dinos 1/12: «γιατί αργεί να φορτώσει»): τα χρώματα βάθους από τα έτοιμα πλακίδια WMTS της EMODnet (ίδιο στυλ, ~0,2 s ανά πλακίδιο
+     και μνήμη 10 ετών), όχι από το WMS που ζωγραφίζει κάθε πλακίδιο επί τόπου (1–3 s, γέμιζε τετράγωνο-τετράγωνο). Πάνω από το ζουμ 12 μεγαλώνει το 12
+     (το πλέγμα είναι ~115 m). Αν ένα πλακίδιο αποτύχει, το ίδιο κομμάτι από το WMS. Οι γραμμές μένουν WMS (δεν υπάρχουν σε WMTS), σε πλακίδια 512 = ¼ των αιτημάτων. */
+  if(!depthC){ depthC=L.tileLayer('https://tiles.emodnet-bathymetry.eu/latest/mean_multicolour/web_mercator/{z}/{x}/{y}.png',{maxNativeZoom:12,maxZoom:19,opacity:.6,keepBuffer:4,attribution:'EMODnet Bathymetry'});
+    depthC.on('tileerror',function(e){ var t=e.tile, c=e.coords; if(!t||t._wms) return; t._wms=1; var E=40075016.686, n=Math.pow(2,c.z), sz=E/n, x0=-E/2+c.x*sz, y1=E/2-c.y*sz;
+      t.src=WM+'?service=WMS&request=GetMap&version=1.3.0&layers=emodnet:mean_multicolour&styles=&format=image/png&transparent=true&width=256&height=256&crs=EPSG:3857&bbox='+[x0,y1-sz,x0+sz,y1].map(function(v){ return v.toFixed(1); }).join(','); });
+    depthK=L.tileLayer.wms(WM,{layers:'emodnet:contours',format:'image/png',transparent:true,opacity:.7,version:'1.3.0',tileSize:512,zoomOffset:-1,attribution:'EMODnet Bathymetry'}); }
   var dm=dmode(); [depthC,depthK].forEach(function(l){ if(map.hasLayer(l)) map.removeLayer(l); });
   if(dm===1) depthC.addTo(map); if(dm===2&&!(window.AlkyonDense&&AlkyonDense.on())) depthK.addTo(map); if(sea) sea.bringToFront(); depthFade();
   try{ window.dispatchEvent(new CustomEvent('alkyon-depthmode',{detail:{dm:dm}})); }catch(e){}
