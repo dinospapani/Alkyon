@@ -136,7 +136,7 @@ B.biteForm=function(edit,opt){
   S.raw('spots').filter(function(x){ return typeof x.lat==='number'; }).forEach(function(x){ where.append(h('option',{value:'s:'+x.id,text:'★ '+(x.name||T('Σημείο','Spot'))})); });
   if(e) where.value=typeof e.lat==='number'?'keep':'none';
   function locNow(){ whereNote.textContent=T('Βρίσκω τη θέση σου…','Finding your position…'); return B.locate(8000).then(function(p){ pos=p; if(!p){ whereNote.textContent=T('Δεν βρέθηκε θέση. Διάλεξε σημείο ή «Χωρίς θέση».','No position found. Pick a spot or “No position”.'); return; }
-    var ns=nearSpot(p.lat,p.lon); whereNote.textContent=ns?T('Κοντά στο σημείο σου «','Near your spot “')+ns.name+T('». Θα αποθηκευτεί εκεί.','”. It will be saved there.'):p.lat.toFixed(5)+', '+p.lon.toFixed(5); }); }
+    var ns=nearSpot(p.lat,p.lon); whereNote.textContent=ns?T('Κοντά στο σημείο σου «','Near your spot “')+ns.name+T('». Θα αποθηκευτεί εκεί.','”. It will be saved there.'):fmtLL(p.lat,p.lon); try{ paintW(); }catch(x){} }); }
   /* v31z521: θέση με συντεταγμένες ή διαλέγοντας στον χάρτη, όπως στην κλασική */
   var cwrap=h('div',{class:'cpwrap',hidden:true}), cbx=null; var cwT=0; cwrap.addEventListener('input',function(){ clearTimeout(cwT); cwT=setTimeout(function(){ try{ paintW(); }catch(x){} },500); }); cwrap.addEventListener('change',function(){ try{ paintW(); }catch(x){} });
   function showCoord(pp){ if(!cbx&&B.coordBox){ var p0=pp||((e&&typeof e.lat==='number')?{lat:e.lat,lon:e.lon}:(opt&&opt.at)||pos||B.lastPos()); cbx=B.coordBox(p0?p0.lat:undefined,p0?p0.lon:undefined); cwrap.append(cbx.el); } cwrap.hidden=false; }
@@ -145,6 +145,9 @@ B.biteForm=function(edit,opt){
   /* 1.9.43: «Πού» πιο εύκολο: τρία μεγάλα κουμπιά (Εδώ / Στον χάρτη / Σημείο μου), μεγάλος χάρτης σε όλη την οθόνη για να το διαλέξεις,
      και οι συντεταγμένες μόνο αν τις ζητήσεις. Ο αποθηκευμένος τρόπος (where.value) μένει ο ίδιος. */
   var wSum=h('div',{class:'wps'}), wBtns={};
+  function curLL(){ var v=where.value, g=null;
+    if(v==='gps') g=pos; else if(v==='coord') g=cbx&&cbx.get(); else if(v.slice(0,2)==='s:') g=S.get('spots',v.slice(2)); else if(v==='keep') g=e; else if(v==='at') g=opt&&opt.at;
+    return g&&typeof g.lat==='number'&&typeof g.lon==='number'&&isFinite(g.lat)&&isFinite(g.lon)?{lat:g.lat,lon:g.lon}:null; }
   function fmtLL(a,b){ return window.AlkyonCoord&&AlkyonCoord.fmt?AlkyonCoord.fmt(a,b):a.toFixed(5)+', '+b.toFixed(5); }
   function setW(v,fromMap){ where.value=v; where.dispatchEvent(new Event('change')); if(fromMap) cwrap.hidden=true; paintW(); try{ wwPaint(); }catch(x){} }
   function paintW(){ var v=where.value, t='', sub='';
@@ -154,7 +157,9 @@ B.biteForm=function(edit,opt){
     else if(v==='keep'){ t=T('Όπως ήταν','As it was'); sub=e&&typeof e.lat==='number'?fmtLL(e.lat,e.lon):''; }
     else if(v==='at'){ t=T('Το σημείο που διάλεξες στον χάρτη','The point you picked on the map'); sub=opt&&opt.at?fmtLL(opt.at.lat,opt.at.lon):''; }
     else { t=T('Χωρίς θέση','No position'); }
-    wSum.replaceChildren(h('b',{text:t}),sub?h('small',{text:sub}):null);
+    /* 1.14.114: 📋 αντιγραφή των συντεταγμένων στη μορφή του χρήστη */
+    var ll=curLL();
+    wSum.replaceChildren(h('b',{text:t}),sub?h('small',{text:sub}):null,ll&&B.copyCoordBtn?B.copyCoordBtn(curLL):null);
     var k=v==='gps'?'gps':(v==='coord'&&cwrap.hidden)||v==='at'?'map':v.slice(0,2)==='s:'?'spot':v==='coord'?'type':v;
     Object.keys(wBtns).forEach(function(n){ wBtns[n].setAttribute('aria-pressed',String(n===k)); }); try{ depFollow(); }catch(x){} }
   function bigMap(){ var g0=(cbx&&cbx.get())||(where.value.slice(0,2)==='s:'&&S.get('spots',where.value.slice(2)))||pos||(e&&typeof e.lat==='number'?{lat:e.lat,lon:e.lon}:null)||(opt&&opt.at)||B.lastPos()||{lat:35.0,lon:33.2};
