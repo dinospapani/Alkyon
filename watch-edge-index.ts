@@ -961,6 +961,74 @@ g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreR
 
 globalThis.__ALKYON_PF = self.PF;
 globalThis.__ALKYON_EL = {"african sailfin flyingfish": "Χελιδονόψαρο", "albacore": "Τονάκι", "ambush (hovering)": "Αναμονή", "american eel": "Χέλι", "angler (monkfish)": "Πεσκανδρίτσα", "annular seabream": "Σπάρος", "atlantic bluefin tuna": "Τόνος", "atlantic bonito": "Παλαμίδα", "atlantic chub mackerel": "Κολιός", "atlantic cod": "Μπακαλιάρος", "atlantic herring": "Ρέγγα", "atlantic horse mackerel": "Σαφρίδι", "atlantic mackerel": "Σκουμπρί", "atlantic pomfret": "Μπράμα", "atlantic salmon": "Σολομός", "axillary seabream": "Φατσούκλι", "banded dye-murex": "Μούρεξ", "big-scale sand smelt": "Αθερίνα", "bigfin reef squid": "Σουπιοκαλάμαρο", "black goby": "Γωβιός", "black scorpionfish": "Σκορπίνα", "black seabream": "Σκαθάρι", "black-bellied angler": "Πεσκαντρίτσα", "blackbelly rosefish": "Σκορπιός", "blackchin guitarfish": "Βιόλα", "blackspot seabream": "Μπαλάς", "blotched picarel": "Μένουλα", "blue runner": "Σούρος", "blue shark": "Γαλάζιος καρχαρίας", "blue swimmer crab": "Γαλάζιο καβούρι", "bluefish": "Λουφάρι", "bluespotted cornetfish": "Πιθκιαύλι", "bluestriped lizardfish": "Σκαρμός", "bogue": "Γόπα", "bottom fishing": "Βυθού", "bottom with bait": "Βυθού με δόλωμα", "bread": "ψωμί", "brown meagre": "Σιακός", "brown trout": "Πέστροφα", "butterfly blenny": "Σάλιαρος", "caramote prawn": "Γαρίδα", "cardinal fish": "Κρομμύδι", "chub mackerel": "Σκουμπρί", "comber": "Χάννος", "common carp": "Κυπρίνος", "common cuttlefish": "Σουπιά", "common dentex": "Συναγρίδα", "common dolphinfish": "Κυνηγός", "common eagle ray": "Πεζουνόψαρο", "common octopus": "Χταπόδι", "common pandora": "Λιθρίνι", "common smooth-hound": "Γαλέος", "common sole": "Γλώσσα", "common spiny lobster": "Καραβίδα", "common stingray": "Τρυγόνα", "curled picarel": "Μαρίδα αμερικάνα", "current / open water": "Ρεύμα / ανοιχτά", "cuttlefish": "Σουπιά", "damselfish": "Παπαθκιά", "date mussel": "Θαλάσσιος χουρμάς", "deep / bottom trolling": "Συρτή βυθού", "deep dive": "Βαθιά κατάδυση", "deep vertical": "Καθετή βαθιά", "dentex": "Συναγρίδα", "derbio": "Λιτσούι", "dogtooth grouper": "Ασπρόβλαχος", "dusky grouper": "Ροφός", "dusky spinefoot": "Σιγανός", "european anchovy": "Γαύρος", "european barracuda": "Λούτσος", "european conger": "Μουγκρί", "european eel": "Χέλι", "european flat oyster": "Στρείδι", "european flying squid": "Θράψαλο", "european hake": "Μερλούτσο", "european lobster": "Αστακός", "european perch": "Πέρκα", "european pilchard": "Σαρδέλα", "european seabass": "Λαβράκι / Λαυράκι", "european sprat": "Παπαλίνα", "european squid": "Καλαμάρι", "fishing": "Ψάρεμα", "flathead grey mullet": "Κέφαλος", "float fishing": "Με πλωτήρα", "flying gurnard": "Όρνιθα", "forkbeard": "Γάρος", "garfish": "Ζαργάνα", "gilthead seabream": "Τσιπούρα", "goldband goatfish": "Τουρκομπάρμπουνο", "goldblotch grouper": "Στήρα", "gray triggerfish": "Γουρουνόψαρο", "great mediterranean scallop": "Χτένι", "greater amberjack": "Μαγιάτικο", "greater weever": "Δρακαίνα", "grey triggerfish": "Γουρουνόψαρο", "harbour / pier": "Λιμάνι / μώλος", "hardyhead silverside": "Αθερίνα", "holes and ledges": "Τρύπες και φωλιές", "horse mackerel": "Σαυρίδι", "japanese eel": "Χέλι", "john dory": "Χριστόψαρο", "ledge / drop-off": "Ταμπλά / κατωφλι", "leerfish": "Λίτσα", "lesser spotted dogfish": "Σκυλοψαράκι", "limpet": "Πεταλίδα", "live bait": "Ζωντανό δόλωμα", "live baitfish": "Ζωντανό ψαράκι", "live sardine": "ζωντανή σαρδέλα", "live shrimp": "ζωντανή γαρίδα", "live squid": "ζωντανό καλαμάρι", "live squid / cuttlefish": "Ζωντανό καλαμάρι / σουπιά", "longspine spinefish": "Ξιφιούδι", "map point": "Σημείο χάρτη", "marbled electric ray": "Νάρκη", "marbled spinefoot": "Κουρκούνα άσπρη", "mediterranean horse mackerel": "Σαφρίδι", "mediterranean moray": "Σμέρνα", "mediterranean mussel": "Μύδι", "mediterranean parrotfish": "Σκάρος", "mediterranean slipper lobster": "Αρκούδα", "mediterranean spearfish": "Ζαργάνα", "mediterranean triton": "Τρίτωνας", "mottled grouper": "Πίγγα", "musky octopus": "Μοσχιός", "my location": "Η θέση μου", "narrow-barred spanish mackerel": "Μάκερελ", "nile tilapia": "Τιλάπια", "noble pen shell": "Πίνα", "northern pike": "Λούτσος", "octopus": "χταπόδι", "oilfish": "Τσιρίτζι", "other": "Άλλο", "painted comber": "Πέρκα", "parrotfish": "Σκάρος", "peacock wrasse": "Χειλού", "pearly razorfish": "Ποντικός", "picarel": "Μαρίδα", "pilotfish": "Πιλότος", "pink dentex": "Φαγκρί κορωνάτο", "point": "Σημείο", "point from the logbook": "Σημείο από το Ημερολόγιο", "rainbow wrasse": "Γύλος", "red bandfish": "Κορδέλα", "red lionfish": "Λεοντόψαρο", "red mullet": "Κουτσομούρα", "red porgy": "Φαγκρί", "red scorpionfish": "Σκορπίνα", "red soldier fish": "Ρώσσος", "rocks / reef": "Βράχια / ύφαλος", "roughtail stingray": "Βατί", "round herring": "Στρογγυλόρεγγα", "round sardinella": "Φρίσσα", "saddled seabream": "Μελανούρι", "salema porgy": "Σάλπα", "sand": "Άμμος", "sardine": "σαρδέλα", "scorpionfish": "Σκορπίνα", "searching / roaming": "Περιπλάνηση", "shallow vertical": "Καθετή ρηχή", "sharpsnout seabream": "Ούγενα", "shi drum": "Μυλοκόπι", "shore bottom fishing": "Βυθού από στεριά", "shore float fishing": "Με πλωτήρα από στεριά", "shore spinning": "Spinning από στεριά", "shortnose greeneye": "Γουρλομάτης", "shrimp": "γαρίδα", "silver-cheeked toadfish": "Λαγοκέφαλος", "spiny dogfish": "Σκυλόψαρο", "spiny spider crab": "Αράχνη (καβούρι)", "spot": "Σημείο", "squid": "καλαμάρι", "squid jigging": "Καλαμαριέρα", "stargazer": "Λύχνος", "streaked gurnard": "Καπόνι", "striped red mullet": "Μπαρμπούνι", "striped seabream": "Μουρμούρα", "surface trolling": "Συρτή αφρού", "swallowtail seaperch": "Κοκκινόχαννος", "swordfish": "Ξιφίας", "thornback ray": "Ράζα", "trolling": "Τρόλινγκ", "turbot": "Καλκάνι", "two-banded seabream": "Χαρατζίδα", "vanikoro sweeper": "Φατσούι", "warty crab": "Καβούρι πέτρας", "warty venus": "Αχιβάδα", "wels catfish": "Γουλιανός", "white grouper": "Σφυρίδα", "white seabream": "Σαργός", "white trevally": "Καραγκίδα", "worm": "σκουλήκι", "wreck": "Ναυάγιο", "wreckfish": "Κολαούζος", "zebra seabream": "Σορκός φαραώ"};
+// ---- ειδοποιήσεις (από το edge-handler.ts) ----
+let fcmTok = '', fcmExp = 0;
+function fcmSA() { try { const s = (Deno.env.get('FCM_SERVICE_ACCOUNT') || '').trim(); const j = s ? JSON.parse(s) : null; return j && j.client_email && j.private_key && j.project_id ? j : null; } catch (e) { return null; } }
+function b64u(b) { let s = ''; const u = new Uint8Array(b); for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+async function fcmAccess(sa) {
+  if (fcmTok && Date.now() < fcmExp - 120000) return fcmTok;
+  const now = Math.floor(Date.now() / 1000), te = new TextEncoder();
+  const head = b64u(te.encode(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
+  const claim = b64u(te.encode(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 })));
+  const pem = String(sa.private_key).replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, te.encode(head + '.' + claim));
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + claim + '.' + b64u(sig) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw new Error('FCM auth ' + r.status + ' ' + (j.error_description || j.error || ''));
+  fcmTok = j.access_token; fcmExp = Date.now() + (j.expires_in || 3600) * 1000; return fcmTok;
+}
+async function fcmSend(sa, token, payload, ttl) {
+  let p = {}; try { p = typeof payload === 'string' ? JSON.parse(payload) : (payload || {}); } catch (e) { p = { body: String(payload) }; }
+  const data = {}; for (const k of Object.keys(p)) { const v = p[k]; if (v == null) continue; data[k] = typeof v === 'string' ? v : JSON.stringify(v); }
+  const tag = p.tag ? String(p.tag).slice(0, 60) : undefined;
+  const msg = { message: { token, notification: { title: String(p.title || 'Alkyon').slice(0, 200), body: String(p.body || '').slice(0, 1000) }, data,
+    android: { priority: 'HIGH', ttl: Math.max(60, Math.min(2419200, Math.round(ttl || 86400))) + 's', notification: { channel_id: 'alkyon', icon: 'ic_stat_alkyon', color: '#FF7A4D', sound: 'default', tag } } } };
+  const r = await fetch('https://fcm.googleapis.com/v1/projects/' + sa.project_id + '/messages:send', { method: 'POST', headers: { Authorization: 'Bearer ' + await fcmAccess(sa), 'Content-Type': 'application/json' }, body: JSON.stringify(msg) });
+  if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error('FCM ' + r.status + ' ' + t.slice(0, 200)); e.statusCode = (r.status === 404 || /UNREGISTERED|registration-token-not-registered/i.test(t)) ? 410 : r.status; e.body = t; throw e; }
+  return { statusCode: 200 };
+}
+/* 1.13.0: ειδοποιήσεις στο iPhone/iPad κατευθείαν μέσω Apple Push Notification service (APNs, HTTP/2, κλειδί .p8 με JWT ES256).
+   Η εφαρμογή iOS γράφει {endpoint:'apns:…', apns:'<device token hex>', apns_env:'production'|'sandbox'}.
+   Secrets: APNS_KEY_P8 (όλο το .p8), APNS_KEY_ID, APNS_TEAM_ID· προαιρετικά APNS_TOPIC (αλλιώς com.alkyonfishing.app). */
+let apnsJwt = '', apnsAt = 0;
+function apnsCfg() { const k = (Deno.env.get('APNS_KEY_P8') || '').trim(), id = (Deno.env.get('APNS_KEY_ID') || '').trim(), team = (Deno.env.get('APNS_TEAM_ID') || '').trim();
+  return k && id && team ? { k, id, team, topic: (Deno.env.get('APNS_TOPIC') || 'com.alkyonfishing.app').trim() } : null; }
+async function apnsToken(c) {
+  if (apnsJwt && Date.now() - apnsAt < 45 * 60000) return apnsJwt;   /* η Apple δέχεται το ίδιο token 20′–60′ */
+  const te = new TextEncoder(), now = Math.floor(Date.now() / 1000);
+  const head = b64u(te.encode(JSON.stringify({ alg: 'ES256', kid: c.id }))), claim = b64u(te.encode(JSON.stringify({ iss: c.team, iat: now })));
+  const pem = c.k.replace(/\\n/g, '\n').replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), ch => ch.charCodeAt(0)), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, te.encode(head + '.' + claim));   /* r||s, όπως θέλει το JWT */
+  apnsJwt = head + '.' + claim + '.' + b64u(sig); apnsAt = Date.now(); return apnsJwt;
+}
+async function apnsSend(c, sub, payload, ttl) {
+  let p = {}; try { p = typeof payload === 'string' ? JSON.parse(payload) : (payload || {}); } catch (e) { p = { body: String(payload) }; }
+  const body = Object.assign({}, p, { aps: { alert: { title: String(p.title || 'Alkyon').slice(0, 200), body: String(p.body || '').slice(0, 1000) }, sound: 'default', 'thread-id': p.tag ? String(p.tag).slice(0, 60) : undefined } });
+  const host = sub.apns_env === 'sandbox' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
+  const exp = Math.floor(Date.now() / 1000) + Math.max(60, Math.min(2419200, Math.round(ttl || 86400)));
+  const h = { authorization: 'bearer ' + await apnsToken(c), 'apns-topic': c.topic, 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': String(exp), 'content-type': 'application/json' };
+  if (p.tag) h['apns-collapse-id'] = String(p.tag).slice(0, 60);
+  const r = await fetch('https://' + host + '/3/device/' + encodeURIComponent(String(sub.apns)), { method: 'POST', headers: h, body: JSON.stringify(body) });
+  if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error('APNs ' + r.status + ' ' + t.slice(0, 200)); e.statusCode = (r.status === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(t)) ? 410 : r.status; e.body = t; throw e; }
+  return { statusCode: 200 };
+}
+function pushx(wp) {
+  return { sendNotification: async (sub, payload, opts) => {
+    if (sub && sub.apns) { const c = apnsCfg(); if (!c) { const e = new Error('APNS secrets missing'); e.statusCode = 500; throw e; } return apnsSend(c, sub, payload, opts && opts.TTL); }
+    if (sub && sub.fcm) { const sa = fcmSA(); if (!sa) { const e = new Error('FCM_SERVICE_ACCOUNT missing'); e.statusCode = 500; throw e; } return fcmSend(sa, String(sub.fcm), payload, opts && opts.TTL); }
+    if (!wp) { const e = new Error('VAPID secrets missing'); e.statusCode = 500; throw e; }
+    return wp.sendNotification(sub, payload, opts);
+  } };
+}
+const __wpLazy = { sendNotification: async (sub, payload, opts) => {
+  const V = (k) => (Deno.env.get(k) || '').trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  if (!V('VAPID_PUBLIC') || !V('VAPID_PRIVATE')) { const e = new Error('VAPID secrets missing'); e.statusCode = 500; throw e; }
+  const wp = (await import('npm:web-push@3.6.7')).default; if (!globalThis.__wpSet) { wp.setVapidDetails('https://dinospapani.github.io/Alkyon/', V('VAPID_PUBLIC'), V('VAPID_PRIVATE')); globalThis.__wpSet = 1; }
+  return wp.sendNotification(sub, payload, opts); } };
+globalThis.__ALKYON_PUSH = pushx(__wpLazy);
 // ---- watch-index.ts ----
 // Supabase Edge Function «watch» (v31z552, v31z553): η εφαρμογή Alkyon στο ρολόι Garmin.
 //   GET  /functions/v1/watch?lat=34.9&lon=32.4[&code=ABC123]  → σύντομη πρόγνωση (ίδιος βαθμός με την εφαρμογή, από το forecast.js)
@@ -971,6 +1039,7 @@ globalThis.__ALKYON_EL = {"african sailfin flyingfish": "Χελιδονόψαρ�
 //   POST /functions/v1/watch  {code, kind:'lure', ts, act:'next'}  → watch-lure (29/11/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): «Άλλαξα» από το ρολόι, ιδιωτική εγγραφή kind 'wact' που την περνά το κινητό στην έξοδο και τη σβήνει
 //   POST /functions/v1/watch  {code, kind:'tstart', tid, ts}  → trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή kind 'wlive' (id 'main'), για να την ξεκινήσει και το κινητό
 //   GET  …&code=…  → και pt:{id, s} (trip-one): η ενεργή έξοδος του κινητού (alkyon-trip-live), για να μπει το ρολόι στην ίδια έξοδο
+//   GET  …&code=…  → και pe:{id} (watch-sync): η έξοδος του κινητού που τελείωσε (12 ώρες), για να σταματήσει και το ρολόι
 //   GET  …&code=…  → και lw:{n, s, x} (τι είναι στο νερό, πρόταση, επόμενο) από τις ρυθμίσεις του κινητού (alkyon-lure-watch), μόνο για τον ίδιο χρήστη
 // Τα ρολόγια Apple Watch και Wear OS χρησιμοποιούν την ίδια function και στέλνουν επιπλέον dev = 'applewatch' | 'wearos'.
 // Το «code» είναι ο κωδικός σύνδεσης ρολογιού (Προφίλ › Ρολόι Garmin στην εφαρμογή, πίνακας watch_links, βλ. watch-link.sql).
@@ -1228,6 +1297,18 @@ export function trollSpots(rows, lat, lon) {
     .sort((p, q) => p.d - q.d).slice(0, 40)
     .map(x => [Math.round(x.la * 1e5) / 1e5, Math.round(x.lo * 1e5) / 1e5, Number.isFinite(+x.w.n) && +x.w.n > 0 ? Math.round(+x.w.n) : null, Number.isFinite(+x.w.bd) && +x.w.bd > 0 ? Math.round(+x.w.bd) : null]);
 }
+/* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): ειδοποίηση στις συσκευές του χρήστη (push_subs), όπως ο quick-processor.
+   Η αποστολή (web push / FCM / APNs) μπαίνει στη function από το build_edge.py (globalThis.__ALKYON_PUSH)· χωρίς αυτήν δεν στέλνεται τίποτα.
+   Τρέχει μετά την απάντηση στο ρολόι (EdgeRuntime.waitUntil), ώστε το ρολόι να μην περιμένει. */
+export async function notifyPhone(F, uid, msg, ttl) {
+  const px = globalThis.__ALKYON_PUSH; if (!px || !uid) return 0; let n = 0;
+  try { const r = await sb(F, 'push_subs?user_id=eq.' + encodeURIComponent(uid) + '&select=id,sub'); const subs = r.ok ? await r.json() : [];
+    for (const x of subs || []) { try { await px.sendNotification(x.sub, JSON.stringify(msg), { TTL: ttl || 3600, urgency: 'high' }); n++; }
+      catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) await sb(F, 'push_subs?id=eq.' + encodeURIComponent(x.id), { method: 'DELETE' }).catch(() => {}); } } } catch (e) {}
+  try { console.log('watch push ' + (msg && msg.id || '') + ' ' + n); } catch (x) {}
+  return n;
+}
+function later(p) { try { if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime && typeof EdgeRuntime.waitUntil === 'function') { EdgeRuntime.waitUntil(p); return Promise.resolve(); } } catch (e) {} return p; }
 export async function handle(req, F = fetch, now = Date.now()) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const via = await regionProxy(req, F); if (via) return via;
@@ -1285,7 +1366,9 @@ export async function handle(req, F = fetch, now = Date.now()) {
         /* trip-one (1/12/2026): και η ενεργή έξοδος του κινητού (pt), ώστε το ρολόι να γράφει στην ίδια έξοδο και όχι σε δεύτερη */
         try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch,pt:data->alkyon-trip-live&limit=1'); const a = r.ok ? await r.json() : [];
           const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } };
-          const pt = a && a[0] && a[0].pt; if (pt && typeof pt === 'object' && pt.on && tripId(pt.id) && +pt.s > now - 24 * 3600e3 && +pt.s < now + 600e3) o = { ...o, pt: { id: tripId(pt.id), s: Math.round(+pt.s / 1000) } }; } catch (e) {}
+          const pt = a && a[0] && a[0].pt; if (pt && typeof pt === 'object' && pt.on && tripId(pt.id) && +pt.s > now - 24 * 3600e3 && +pt.s < now + 600e3) o = { ...o, pt: { id: tripId(pt.id), s: Math.round(+pt.s / 1000) } };
+          /* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): pe = η έξοδος του κινητού που μόλις τελείωσε (on:0, τελευταίες 12 ώρες). Το ρολόι που γράφει στην ίδια έξοδο τη σταματά με δόνηση («Τέλος από το κινητό») */
+          else if (pt && typeof pt === 'object' && !pt.on && tripId(pt.id) && +pt.t > now - 12 * 3600e3) o = { ...o, pe: { id: tripId(pt.id) } }; } catch (e) {}
         return o; };
       const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(small(await withDue(hit.v)), 200, 'private, max-age=300');
       const reg = env('SB_REGION') || '';
@@ -1311,10 +1394,17 @@ export async function handle(req, F = fetch, now = Date.now()) {
       const t = t0 > 1.5e12 && t0 < now + 600e3 ? t0 : now;
       /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): η έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή που διαβάζει μόνο το κινητό του χρήστη και ξεκινά την ίδια έξοδο */
       const wlive = async (d) => { try { await sb(F, 'records', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wlive', id: 'main', data: { ...d, t: now }, deleted: false, updated_at: new Date(now).toISOString() }]) }); } catch (e) {} };
+      /* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): η ενεργή έξοδος του κινητού (alkyon-trip-live), για να ξέρουμε αν αξίζει ειδοποίηση στο κινητό */
+      const phoneLive = async () => { try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=pt:data->alkyon-trip-live&limit=1'); const a = r.ok ? await r.json() : []; const pt = a && a[0] && a[0].pt; return pt && typeof pt === 'object' ? pt : null; } catch (e) { return null; } };
       if (b.kind === 'tstart') {
         const tid = tripId(b.tid); const s0 = Number.isFinite(+b.ts) ? +b.ts * 1000 : now;
         if (!tid || !(s0 > 1.5e12) || s0 > now + 600e3) return J({ ok: 1, skip: 1 });   // ποτέ 4xx: το ρολόι κρατά στην ουρά ό,τι δεν πάρει 200
-        if (now - s0 < 12 * 3600e3) await wlive({ tid, s: s0, on: 1 });
+        if (now - s0 < 12 * 3600e3) {
+          await wlive({ tid, s: s0, on: 1 });
+          /* watch-sync: ειδοποίηση στο κινητό, ώστε να ξεκινήσει την ίδια έξοδο και με κλειστή εφαρμογή (με το πάτημα). Όχι αν το κινητό έχει ήδη δική του έξοδο */
+          const pl = await phoneLive(); const en = us.lang === 'en';
+          if (!(pl && pl.on)) await later(notifyPhone(F, us.user_id, { title: en ? '⌚ Trip started on the watch' : '⌚ Η έξοδος ξεκίνησε από το ρολόι', body: en ? 'Tap to continue the same trip on the phone.' : 'Πάτα για να συνεχίσει η ίδια έξοδος και στο κινητό.', kind: 'info', id: 'wts:' + tid, tag: 'alk-wtrip', url: '#map', at: new Date(now).toISOString() }, 3 * 3600));
+        }
         return J({ ok: 1, id: tid });
       }
       /* 1.1.0: έξοδος από το ρολόι (δραστηριότητα «Ψάρεμα»): αρχή/τέλος, διαδρομή, πόσα ψάρια → μία έξοδος στο Ημερολόγιο */
@@ -1331,7 +1421,18 @@ export async function handle(req, F = fetch, now = Date.now()) {
           notes: recNote(en, b.dev), src: 'watch', _u: now };
         const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'trips', id: tid, data, deleted: false, updated_at: new Date(now).toISOString() }]) });
         if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status, detail: (await r.text()).slice(0, 200) }, 502);
-        await wlive({ tid, s: s0, e: e0, on: 0 });   /* trip-one: τέλος στο ρολόι → το κινητό κλείνει την έξοδο που ξεκίνησε από το ρολόι */
+        await wlive({ tid, s: s0, e: e0, on: 0 });   /* trip-one: τέλος στο ρολόι → το κινητό κλείνει την ίδια έξοδο */
+        /* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY, απόφαση Dinos): τέλος στο ρολόι = τέλος και στο κινητό, και για έξοδο που ξεκίνησε στο κινητό.
+           Η ασφάλεια της ίδιας εξόδου κλείνει αμέσως εδώ (ώστε να μην ειδοποιηθεί η επαφή αν το κινητό μείνει κλειστό), και το κινητό παίρνει ειδοποίηση.
+           Αν πατήσεις «Αναίρεση» στο κινητό, η ασφάλεια ξανανοίγει από το κινητό (safety_trips status 'active'). */
+        if (r.status !== 409 && now - e0 < 12 * 3600e3) {   // 409 = ξαναστάλθηκε: έγινε ήδη
+          const pl = await phoneLive();
+          /* μόνο κινητό με watch-sync (ws): ένα παλιό κινητό δεν κλείνει την έξοδο, άρα ούτε η ασφάλεια κλείνει εδώ */
+          if (pl && pl.on && pl.ws && tripId(pl.id) === tid) {
+            try { await sb(F, 'safety_trips?user_id=eq.' + us.user_id + '&id=eq.' + encodeURIComponent(tid) + '&status=eq.active', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'done' }) }); } catch (e) {}
+            await later(notifyPhone(F, us.user_id, { title: en ? '⌚ Trip ended on the watch' : '⌚ Η έξοδος τελείωσε από το ρολόι', body: en ? 'It ended on the phone too. Open Alkyon to undo.' : 'Τελείωσε και στο κινητό. Άνοιξε το Alkyon για «Αναίρεση».', kind: 'info', id: 'wte:' + tid, tag: 'alk-wtrip', url: '#map', at: new Date(now).toISOString() }, 6 * 3600));
+          }
+        }
         return J({ ok: 1, id: tid });   // 409 = υπάρχει ήδη (το ρολόι το ξανάστειλε)
       }
       /* 1.10.4: δίχτυ / παραγάδι / κλουβί από το ρολόι. st 'out' = ρίχτηκε (φαίνεται «Στη θάλασσα» στην εφαρμογή), 'done' = ανέβηκε με n ψάρια.

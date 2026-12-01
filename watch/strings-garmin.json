@@ -244,7 +244,8 @@
 "LureSubX": "next: $1$",
 "LureNow": "In the water: $1$",
 "LureOk": "Lure changed",
-"TripJoin": "Same trip as phone|recording GPS"
+"TripJoin": "Same trip as phone|recording GPS",
+"PhoneEnd": "Trip ended|on the phone"
 },
 "el": {
 "AppName": "Alkyon",
@@ -491,6 +492,7 @@
 "LureSubX": "επόμενο: $1$",
 "LureNow": "Στο νερό: $1$",
 "LureOk": "Άλλαξα τεχνητό",
-"TripJoin": "Ίδια έξοδος με κινητό|καταγραφή GPS"
+"TripJoin": "Ίδια έξοδος με κινητό|καταγραφή GPS",
+"PhoneEnd": "Τέλος από|το κινητό"
 }
 }
