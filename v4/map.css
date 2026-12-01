@@ -1244,3 +1244,8 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 /* 1.14.115: «Σήμερα» στο φύλλο περιοχής (κανόνες ανά εποχή και τρόπο ψαρέματος) */
 .ztoday{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.ztoday b{display:block;margin-bottom:4px}
 .ztoday .zt{margin:4px 0;font-size:14px;line-height:1.35}.ztoday .zt span{font-weight:700}.ztoday .zt.ban span{color:#d63a2f}
+/* 1.14.115 (Dinos 1/12, screenshots iPhone «Αντιγραφή» στον χάρτη και Android «Copy · Select all» στην οθόνη εξόδου):
+   το παρατεταμένο πάτημα στον χάρτη και στα μεγάλα κουμπιά της εξόδου δεν επιλέγει κείμενο ούτε ανοίγει το μενού αντιγραφής του συστήματος.
+   Τα αναδυόμενα (συντεταγμένες κ.λπ.) και τα πεδία μένουν επιλέξιμα. */
+#v4map,#v4map *,.bigtrip,.bigtrip *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#v4map .leaflet-popup-content,#v4map .leaflet-popup-content *,.bigtrip input,.bigtrip textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
