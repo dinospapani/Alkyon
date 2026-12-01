@@ -322,7 +322,7 @@ B.biteForm=function(edit,opt){
     if(depAuto||(!first&&!dep.value)){ dep.value=''; depAuto=false; depNote.hidden=true; } if(p) autoDepth(); }
   function autoDepth(){ var p=effPos(); if((e&&where.value==='keep')||dep.value||!p||!B.depthAt||prof==='lake'||prof==='shore') return; var k=depKey; B.depthAt(p.lat,p.lon).then(function(v){ if(v==null||v<1||dep.value||k!==depKey) return; var U=window.AlkyonUnits, o=U&&U.depthOut?U.depthOut(v):Math.round(v);
       dep.value=String(Math.round(o)); depAuto=true; depNote.hidden=false; var src=B.lastDepthSrc; /* 1.10.12: από το βυθόμετρο ή τον «Βυθό μου» όταν υπάρχουν */
-      depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη'+(src==='gebco'?' (GEBCO, χαμηλότερη ανάλυση)':'')+'· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart'+(src==='gebco'?' (GEBCO, lower resolution)':'')+'; change it if you know the real one'); }).catch(function(){}); }
+      depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart; change it if you know the real one'); }).catch(function(){}); }
   dep.addEventListener('input',function(){ depAuto=false; depNote.hidden=true; });
   /* εξοπλισμός σε μία γραμμή (τα επιλεγμένα· πάτα για αλλαγή) */
   var lbf=B.lureBiteFields?B.lureBiteFields(e):null;

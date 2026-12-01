@@ -3029,7 +3029,7 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>[(document.querySelector('#spRegs [aria-pressed=true]')||{}).textContent, (document.getElementById('spCount')||{}).textContent]")
     check('Φλόριντα: ο Οδηγός › Είδη ανοίγει στην περιοχή της θέσης, όχι στα «100 είδη Κύπρου» (1.14.118)', r[0] and 'Κύπρος' not in r[0] and 'κυπριακών' not in (r[1] or ''), r)
     r=pg.evaluate("()=>AK.depthAt(25.6,-80.0).then(v=>[v,AK.inEmod(25.6,-80.0),AK.inEmod(34.7,32.4)])")
-    check('Βάθος εκτός Ευρώπης: εκτός EMODnet πάει στο GEBCO (εδώ χωρίς δίκτυο → κανένα βάθος, χωρίς σφάλμα) (1.14.118)', r==[None,False,True] and not pg._errs, [r,pg._errs])
+    check('Βάθος εκτός Ευρώπης: εκτός EMODnet κανένα αίτημα, κανένα βάθος, χωρίς σφάλμα (1.14.118)', r==[None,False,True] and not pg._errs, [r,pg._errs])
     check('1.14.118 Φλόριντα: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=wctx(37.9,23.6); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate(LAWJS,[['Ροφός','30'],['Καρχαρίας','80']])

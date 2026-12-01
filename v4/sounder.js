@@ -136,7 +136,7 @@ function liveAt(lat,lon,maxM){ var d=live(); if(d==null) return null; var p=boat
 
 /* ---------- B.depthAt: βυθόμετρο → ο βυθός μου → χάρτης ---------- */
 function wrap(){ var base=B.depthAt; if(!base||base._snd) return; var f=function(lat,lon){ var lv=liveAt(lat,lon,60); if(lv!=null){ B.lastDepthSrc='sounder'; return Promise.resolve(lv); }
-    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; } return base(lat,lon).then(function(x){ B.lastDepthSrc=B.depthSrcAt&&B.depthSrcAt(lat,lon)==='gebco'?'gebco':'chart'; return x; }); }); };
+    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; } return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); }); };
   f._snd=true; f._base=base; B.depthAt=f; }
 wrap(); setTimeout(wrap,0); document.addEventListener('DOMContentLoaded',wrap);
 
