@@ -13,6 +13,8 @@ def num(v):
     try: x=float(str(v).replace(',','.')); return x if math.isfinite(x) else None
     except Exception: return None
 BAD=re.compile(r'war ?grave|maritime grave|protected|designated|monument|military remains|heritage', re.I)
+# πολεμικά πλοία: συχνά τάφοι ή προστατευόμενα· έξω για σιγουριά
+MIL=re.compile(r'\b(HMS|USS|HMAS|HMCS|HMNZS|SMS|KMS|HMT|HMY)\b|warship|war ship|submarine|u-?boat|destroyer|cruiser|frigate|corvette|minesweeper|mine sweeper|gunboat|battleship|aircraft carrier|naval|torpedo boat|landing craft|military', re.I)
 feats=[]; i=0
 while True:
     j=get(U%(PAGE,i)); f=j.get('features') or []; feats+=f; print('page',i,len(f), flush=True)
@@ -28,6 +30,7 @@ for f in feats:
     if not re.search(r'always under water|submerged', str(p.get('water_leve') or ''), re.I): no('level'); continue
     txt=' '.join(str(p.get(k) or '') for k in ('status','circumstan','surveying_','markers','name','type'))
     if BAD.search(txt): no('protected'); continue
+    if MIL.search(' '.join(str(p.get(k) or '') for k in ('name','type','flag'))): no('military'); continue
     d=num(p.get('depth')); wd=num(p.get('water_dept'))
     if d is None or d<=0 or d>300: no('depth'); continue
     try: lon,lat=g['coordinates'][:2]
