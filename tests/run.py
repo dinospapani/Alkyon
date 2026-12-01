@@ -3012,6 +3012,19 @@ with sync_playwright() as p:
     check('Μονάδες εξοπλισμού: μετρικές στην Κύπρο, καλάμι σε ft όταν το διαλέξεις, κείμενο spec μόνο στην οθόνη (1.14.114)', r and r[1]=='ft' and r[2].startswith("7'10\"") and '"r":"m"' in r[0], r)
     check('1.14.114: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# design-pass 2/12: Τσίμπημα/Θάλασσα και το βράδυ, «Μέτρια» χωρίς κόψιμο, «Β↑» στην πυξίδα')
+    import datetime as _dtp
+    c=ctx(b, sw=False); c.set_geolocation({'latitude':34.75,'longitude':32.42}); pg=page(c)
+    pg.clock.install(time=_dtp.datetime.now(_dtp.timezone.utc).replace(hour=19,minute=5,second=0,microsecond=0))
+    pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""()=>{ const hr=document.querySelector('.hero'); const sp=hr&&hr.querySelector('.hsplit'); const bx=sp?[...sp.querySelectorAll('.hsb')]:[];
+      const v=bx[1]&&bx[1].querySelector('b'); return {next:!!(hr&&hr.classList.contains('isnext')), n:bx.length, stk:sp?sp.classList.contains('stk'):null, sea:v?v.textContent:'', fit:v?v.scrollWidth<=v.clientWidth+1:null}; }""")
+    check('Πρόγνωση το βράδυ («Επόμενη καλή ώρα»): φαίνονται τα κουτιά Τσίμπημα/Θάλασσα της επόμενης μέρας, και η λέξη της θάλασσας χωρά (design-pass)', r['n']==2 and (r['sea'] in ('Καλή',) or r['stk']) and r['fit'] is not False, r)
+    pg.evaluate("()=>{location.hash='#map'}"); pg.wait_for_timeout(3500)
+    r=pg.evaluate("()=>{ const o=document.getElementById('bOrient'); return o?(o.querySelector('b')||{}).textContent:null }")
+    check("Χάρτης: η πυξίδα γράφει «Β↑» (βορράς πάνω), όχι «NU» (design-pass)", r=="Β↑", r)
+    check('design-pass: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
