@@ -1020,6 +1020,30 @@ with sync_playwright() as p:
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # 1/12/2026 tackle-suggest (βήμα 5): «Πρότεινέ το για τη βιβλιοθήκη» σε δικό σου κομμάτι· τι στέλνει· μετά «Το πρότεινες»· όχι σε κομμάτι της βιβλιοθήκης· χωρίς λογαριασμό μήνυμα
+    TSI=[{'id':'U1','type':'lure','name':'Kalamaro Egi 3.0','brand':'Kalamaro','spec':'15 g','w':[15],'kind':'egi','color':'ροζ','notes':'μυστικό','qty':2,'_u':1},
+         {'id':'U2','type':'lure','name':'DTD Neon 2.0','kind':'egi','img':'dtd/289.webp','_u':1}]
+    for lg,sess in (('el',True),('en',True),('el',False)):
+        TSP=[]
+        def supts(route):
+            rq=route.request; u=rq.url
+            if 'tackle_suggest' in u and rq.method=='POST': TSP.append(rq.post_data); return route.fulfill(status=201,body='')
+            return route.fulfill(json=[])
+        c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__ts){sessionStorage.__ts=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-v4-tkview',JSON.stringify('list'));%s}"%(json.dumps(json.dumps(TSI)),"localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));" if sess else ""))
+        c.route('**/*supabase.co/**',supts); pg=page(c); pg.set_viewport_size({'width':360,'height':640}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const open=async id=>{ AK.tackleEdit(id); await W(700); return [...document.querySelectorAll('.sheet.on')].pop(); };
+          let sh=await open('U2'); o.libBtn=!!(sh&&sh.querySelector('.tksugb'));
+          sh=await open('U1'); const b=sh&&sh.querySelector('.tksugb'); o.btn=b?b.textContent:null; b&&b.click(); await W(900);
+          const s2=[...document.querySelectorAll('.sheet.on')].pop(); o.tbl=s2&&s2.querySelector('.tsglist')?s2.querySelector('.tsglist').textContent:null; o.toast=(document.querySelector('.toast')||{}).textContent||'';
+          if(o.tbl){ const r=s2.querySelector('.tsglist').getBoundingClientRect(); o.fit=r.right<=innerWidth+1; s2.querySelector('textarea').value='από το κατάστημα'; [...s2.querySelectorAll('.btn.pri')].pop().click(); await W(900);
+            o.done=!!document.querySelector('.tksugd'); o.saved=(JSON.parse(localStorage.getItem('alkyon-tackle'))||[]).find(x=>x.id==='U1').sug||null; }
+          return o; }""")
+        if sess:
+            pl=json.loads(TSP[0]) if TSP else {}
+            ok=r['btn'] and ('Πρότεινέ το' in r['btn'] if lg=='el' else 'Suggest it' in r['btn']) and not r['libBtn'] and r['tbl'] and 'Kalamaro Egi 3' in r['tbl'] and ('Βάρος' in r['tbl'] or 'Weight' in r['tbl']) and r['fit'] and len(TSP)==1 and pl.get('data')=={'kind':'egi','w':[15]} and pl.get('note')=='από το κατάστημα' and pl.get('lang')==lg and 'notes' not in pl and 'qty' not in json.dumps(pl) and r['done'] and r['saved'] and not pg._errs
+        else:
+            ok=r['btn'] and not r['tbl'] and 'λογαριασμός' in r['toast'] and not TSP and not pg._errs
+        check('Εξοπλισμός: «Πρότεινέ το για τη βιβλιοθήκη» (%s, %s, 360×640) — 1.14.115 βήμα 5'%(lg,'λογαριασμός' if sess else 'χωρίς λογαριασμό'), ok, [r,TSP,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
