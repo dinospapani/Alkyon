@@ -1026,6 +1026,12 @@ with sync_playwright() as p:
       const bt=document.createElement('div'); bt.className='bigtrip'; bt.innerHTML='<div class="btinfo"><b>13:23</b></div><input>'; document.body.append(bt);
       const o={map:m?s(m):null, tile:m&&m.querySelector('.leaflet-pane')?s(m.querySelector('.leaflet-pane')):null, trip:s(bt.querySelector('b')), inp:s(bt.querySelector('input'))}; bt.remove(); return o; }""")
     check('Χάρτης και οθόνη εξόδου: χωρίς επιλογή κειμένου στο παρατεταμένο πάτημα (τα πεδία επιλέγονται) — 1.14.115', r['map'] and r['map'][0]=='none' and r['trip'][0]=='none' and r['inp'][0]!='none' and not pg._errs, [r,pg._errs]); c.close()
+    # 1/12/2026: η μπάρα «Νέα έκδοση» δεν πατά πάνω στο πορτοκαλί κουμπί της εξόδου (360×640, 390×844, 412×915)
+    for w,hh in ((360,640),(390,844),(412,915)):
+        c=ctx(b); pg=page(c); pg.set_viewport_size({'width':w,'height':hh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""()=>{ const bar=AK.h('div',{class:'updbar',role:'status'},AK.h('span',null,AK.h('b',{text:'New version 1.14.115'}),AK.h('small',{text:' · from Google Play'})),AK.h('button',{type:'button',class:'btn sm pri',text:'Update'})); document.body.append(bar);
+          const f=document.querySelector('.fabtrip'), a=bar.getBoundingClientRect(), q=f.getBoundingClientRect(); const sh=parseFloat((getComputedStyle(f).boxShadow.match(/(\\d+)px\\s+(-?\\d+)px\\s+(\\d+)px\\s+(\\d+)px/)||[0,0,0,0,0])[4])||0; bar.remove(); return [Math.round(a.bottom), Math.round(q.top-sh), a.top>0]; }""")
+        check('Μπάρα «Νέα έκδοση» πάνω από το κουμπί της εξόδου (%dx%d) — 1.14.115'%(w,hh), r[0]<=r[1] and r[2] and not pg._errs, [r,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},

@@ -244,11 +244,12 @@ body.mapon .sbbg{background:linear-gradient(color-mix(in srgb,var(--bg) 80%,tran
 .mtrow.bad .mtname small{color:var(--poor)}
 .mtrow.warn .mtname small{color:var(--fair)}
 .linkbtn.danger{color:var(--poor);margin:14px auto 0;display:block;align-self:center}
-.updbar{position:fixed;left:12px;right:12px;bottom:calc(var(--nav-h) + var(--safe-b) + 16px);z-index:60;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font:600 14px var(--font);box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(var(--nav-h) + var(--safe-b) + 40px);z-index:60;max-width:536px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font:600 14px var(--font);box-shadow:0 8px 22px rgba(0,0,0,.3)}
 .updbar span{flex:1}
 .updbar .x{width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:15px}
 /* 1.14.102: καμία μπάρα ενημέρωσης μέσα σε έξοδο (ούτε αυτή που είχε βγει πριν ξεκινήσει η έξοδος) */
 body.ontrip .updbar{display:none}
+/* 1.14.115 (Dinos 1/12): η μπάρα ενημέρωσης πατούσε πάνω στο πορτοκαλί κουμπί της εξόδου (εξέχει από την κάτω μπάρα)· τώρα στέκεται πάνω από αυτό */
 /* καλωσόρισμα */
 .obd{display:flex;justify-content:center;gap:8px;margin:8px 0}
 .obd i{width:8px;height:8px;border-radius:50%;background:var(--line)}
@@ -1180,3 +1181,6 @@ details.fold[open]>:last-child{margin-bottom:0}
 .sppage.splight:not(.tour) .sphero{flex:1 1 auto;max-height:340px}
 @media (max-height:740px){.sppage:not(.tour) .sphero{min-height:166px}.sppage .sprow{min-height:58px;padding:6px 12px}.sppage .sprow .tx b{font-size:15px;line-height:1.2}.sppage .sph3{margin:10px 2px 6px}.sppage .spask{margin:10px 4px}}
 @media (max-width:380px){.spbrand small{letter-spacing:.7px;font-size:9px}.spbrand{right:118px}}
+/* 1.14.115: όσο φαίνεται η μπάρα ενημέρωσης, τα μηνύματα βγαίνουν πάνω από αυτήν (πριν τη σκέπαζαν) */
+body:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 124px)}
+body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)}
