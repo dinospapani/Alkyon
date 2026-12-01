@@ -25,25 +25,23 @@ for u in (HA+'wfs?service=WFS&request=GetCapabilities', HA+'geoserver/ows?servic
     p('##',u,st,len(b),'CORS=',h.get('Access-Control-Allow-Origin'))
     for n in names(x):
         if re.search(r'wreck|shipwreck', n, re.I): p('  ',n)
-# GEBCO GetFeatureInfo v3: GEBCO_Grid (queryable) και μεγαλύτερη εικόνα
-def gfi(layer, ver, lat, lon, fmt, W=101):
-    d=0.05; c=W//2
-    if ver=='1.3.0': q='VERSION=1.3.0&CRS=EPSG:4326&BBOX=%.4f,%.4f,%.4f,%.4f&I=%d&J=%d'%(lat-d,lon-d,lat+d,lon+d,c,c)
-    else: q='VERSION=1.1.1&SRS=EPSG:4326&BBOX=%.4f,%.4f,%.4f,%.4f&X=%d&Y=%d'%(lon-d,lat-d,lon+d,lat+d,c,c)
-    return 'https://wms.gebco.net/mapserv?SERVICE=WMS&REQUEST=GetFeatureInfo&LAYERS=%s&QUERY_LAYERS=%s&STYLES=&WIDTH=%d&HEIGHT=%d&INFO_FORMAT=%s&FEATURE_COUNT=1&'%(layer,layer,W,W,fmt)+q
-for layer in ('GEBCO_Grid','GEBCO_LATEST_2','GEBCO_LATEST_3','GEBCO_LATEST_TID'):
-    for ver in ('1.3.0','1.1.1'):
-        for fmt in ('text/plain','application/vnd.ogc.gml'):
-            st,h,b=get(gfi(layer,ver,25.5,-79.5,fmt)); t=b.decode('utf-8','replace').strip().replace('\n',' | ')[:500]
-            p('## GEBCO',layer,ver,fmt,st,'::',t)
+# παγκόσμιο βάθος με CORS: NOAA ERDDAP (ETOPO)
+for u in ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.json?altitude[(25.5)][(-79.5)]',
+          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.json?z[(25.5)][(-79.5)]',
+          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.json?z[(25.5)][(-79.5)]',
+          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo360.json?altitude[(25.5)][(280.5)]'):
+    st,h,b=get(u); p('## ERDDAP',u.split('griddap/')[1][:40],st,'CORS=',h.get('Access-Control-Allow-Origin'),'::',b.decode('utf-8','replace').replace('\n',' ')[:400])
+st,h,b=get('https://ows.emodnet-seabedhabitats.eu/geoserver/emodnet_view_maplibrary/wms?service=WMS&request=GetCapabilities', n=60_000_000); x=b.decode('utf-8','replace')
+k=x.find('<Name>cy005001</Name>'); p('## cy005001 caps ::', re.sub(r'\s+',' ',x[k-200:k+1500]))
+k=x.find('<Name>eusm2025_eunis2019_full</Name>')
 # EUSeaMap / Κύπρος / ναυάγια: δείγματα GetFeatureInfo και WFS
 def sbgfi(path, layer, lat, lon):
     d=0.01
     return 'https://ows.emodnet-seabedhabitats.eu/geoserver/%s/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=%s&QUERY_LAYERS=%s&STYLES=&CRS=EPSG:4326&BBOX=%.5f,%.5f,%.5f,%.5f&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/json'%(path,layer,layer,lat-d,lon-d,lat+d,lon+d)
-for path,layer,lat,lon in (('emodnet_view','eusm2025_eunis2019_full',34.66,32.70),('emodnet_view','eusm2025_eunis2019_full',43.3,5.2),('emodnet_view','eusm2025_eunis2019_200',37.80,23.90),('emodnet_view_maplibrary','cy005001',34.66,32.70),('emodnet_view_maplibrary','cy005001',34.98,34.05),('emodnet_view_maplibrary','mediseh_posidonia',37.80,23.90)):
+for path,layer,lat,lon in (('emodnet_view','eusm2025_eunis2019_full',34.66,32.70),('emodnet_view','eusm2025_eunis2019_full',43.3,5.2),('emodnet_view','eusm2025_eunis2019_200',37.80,23.90),('emodnet_view_maplibrary','cy005001',34.66,32.70),('emodnet_view_maplibrary','cy005001',34.98,34.05),('emodnet_view_maplibrary','cy005001',34.70,33.10),('emodnet_view_maplibrary','cy005001',34.92,32.32),('emodnet_view','eusm2025_eunis2019_full',37.80,23.90),('emodnet_view','eusm2025_eunis2019_full',35.5,33.0),('emodnet_view_maplibrary','mediseh_posidonia',37.80,23.90)):
     st,h,b=get(sbgfi(path,layer,lat,lon)); p('## GFI',layer,lat,lon,st,'::',b.decode('utf-8','replace')[:900])
 u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&count=3&outputFormat=application/json'
 st,h,b=get(u); p('## wrecks sample',st,'::',b.decode('utf-8','replace')[:2500])
-u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&resultType=hits'
+u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&resultType=hits&bbox=30,-6,46,37,EPSG:4326'
 st,h,b=get(u); p('## wrecks hits',st,'::',b.decode('utf-8','replace')[:400])
 open('tools/seabed_probe.txt','w').write('\n'.join(OUT)+'\n')
