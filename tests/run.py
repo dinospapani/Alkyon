@@ -3020,7 +3020,7 @@ with sync_playwright() as p:
       AK.biteForm(); await W(1500); const q=s=>document.querySelector(s), o=[];
       for(const [n,l] of sp){ const i=q('.bf2 .spwrap input'); i.value=n; i.dispatchEvent(new Event('input')); const L=q('.bf2 .g3 .fld:nth-child(2) input'); L.value=l; L.dispatchEvent(new Event('input')); await W(200);
         const nt=q('.bf2 .lawnote'), rel=[...document.querySelectorAll('.bf2 label.tg')].find(x=>/άφησα ελεύθερο/.test(x.textContent)).querySelector('input'); o.push([nt.hidden?'':nt.textContent,nt.classList.contains('warn'),rel.checked]); }
-      return {c:AK.country(),o:o,card:AK.commCardWhere?AK.commCardWhere():null,u:[AlkyonUnits.cfg.wind,AlkyonUnits.cfg.temp,AlkyonUnits.cfg.depth]}; }"""
+      location.hash='#community'; for(let i=0;i<40&&!AK.commCardWhere;i++) await W(150); return {c:AK.country(),o:o,card:AK.commCardWhere?AK.commCardWhere():null,u:[AlkyonUnits.cfg.wind,AlkyonUnits.cfg.temp,AlkyonUnits.cfg.depth]}; }"""
     c=wctx(25.76,-80.13); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate(LAWJS,[['Ροφός','30'],['Καρχαρίας','80']])
     check('Φλόριντα: η χώρα βγαίνει ΗΠΑ· η φόρμα ψαριού δεν δείχνει κυπριακά όρια/«καρχαρίες απαγορεύονται», μόνο «έλεγξε τους επίσημους κανόνες», χωρίς αυτόματο «Το άφησα ελεύθερο» (1.14.118)',
@@ -3042,6 +3042,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{location.hash='#guide'}"); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>(document.querySelector('#spRegs [aria-pressed=true]')||{}).textContent")
     check('Κύπρος: ο Οδηγός › Είδη ανοίγει όπως πριν στα είδη του Τμήματος Αλιείας (1.14.118)', r and 'Κύπρος' in r, r)
+    pg.evaluate("()=>{location.hash='#community'}"); pg.wait_for_timeout(2500)
     r=pg.evaluate("()=>{ AK.ls.set('alkyon-country','it'); const a=AK.commCardWhere(); AK.ls.set('alkyon-country','auto'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:30,lon:-40,t:Date.now()})); const b=AK.commCardWhere(); return [a,b]; }")
     check('Κάρτα κοινοποίησης: «Ψάρεμα · Ιταλία» για Ιταλία, «alkyonfishing.com» χωρίς χώρα (ανοιχτή θάλασσα) (1.14.118)', r==['Ψάρεμα · Ιταλία','alkyonfishing.com'], r)
     check('1.14.118 Κύπρος/Ελλάδα: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
