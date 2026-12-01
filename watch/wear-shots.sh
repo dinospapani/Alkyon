@@ -5,11 +5,6 @@ P=com.alkyonfishing.app
 APK=$(ls apk/*.apk | head -1)
 mkdir -p shots
 adb install -r "$APK" || exit 1
-# μεσημέρι στον προσομοιωτή (αλλιώς το βράδυ η εφαρμογή γυρίζει σε κόκκινο νυχτερινό)
-adb root; sleep 3
-adb shell settings put global auto_time 0
-adb shell date $(date -u +%m%d)1000$(date -u +%Y).00 || adb shell "date -s $(date -u +%Y%m%d).100000"
-adb shell date
 adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell wm size
@@ -18,6 +13,19 @@ shot(){ sleep "${2:-3}"; adb exec-out screencap -p > "shots/$1.png"; }
 adb shell input keyevent KEYCODE_WAKEUP; sleep 3
 for t in 1 2 3 4 5 6; do adb shell am start -W -n $P/com.alkyonfishing.app.wear.ui.MainActivity; sleep 8
   adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q alkyonfishing && break; done
+# στιγμιότυπα για προβολή: χωρίς το κόκκινο νυχτερινό (ρύθμιση nightRed=false), μέσω run-as (debug)
+adb shell am force-stop $P; sleep 2
+cat > /tmp/nr.sh <<'SH'
+f=shared_prefs/alk.xml
+mkdir -p shared_prefs
+if [ -f $f ]; then grep -q nightRed $f || sed -i 's#</map>#    <boolean name="nightRed" value="false" />\n</map>#' $f
+else printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n    <boolean name="nightRed" value="false" />\n</map>\n' > $f; fi
+cat $f
+SH
+adb push /tmp/nr.sh /data/local/tmp/nr.sh
+adb shell chmod 755 /data/local/tmp/nr.sh
+adb shell run-as $P sh /data/local/tmp/nr.sh
+adb shell am start -W -n $P/com.alkyonfishing.app.wear.ui.MainActivity; sleep 8
 shot 00-welcome 8
 # OK στο καλωσόρισμα (κουμπί κάτω-κέντρο) και STEM_1 ως εφεδρεία
 adb shell input tap $CX $((H*84/100)); sleep 2
