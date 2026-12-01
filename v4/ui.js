@@ -187,5 +187,25 @@ function copyCoord(lat,lon){ if(typeof lat!=='number'||typeof lon!=='number'||!i
   return copyText(t).then(function(ok){ toast(ok?T('Αντιγράφηκε: ','Copied: ')+t:t); return ok; }); }
 /* κουμπί 📋· get() επιστρέφει {lat,lon} ή null τη στιγμή του πατήματος */
 function copyCoordBtn(get){ return h('button',{type:'button',class:'chip sm cpcopy',text:'📋 '+T('Αντιγραφή','Copy'),'aria-label':T('Αντιγραφή συντεταγμένων','Copy coordinates'),onclick:function(ev){ if(ev) ev.stopPropagation(); var g=get(); if(g) copyCoord(g.lat,g.lon); else toast(T('Δεν υπάρχει θέση ακόμα.','No position yet.')); }}); }
-Object.assign(B,{icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
+/* 1.14.115 (Dinos 1/12/2026): οι λίστες προτάσεων (<datalist>) ανοίγουν στο Android προς τα πάνω και σκεπάζουν τον τίτλο και το ίδιο το πεδίο
+   (π.χ. «Τι να χρησιμοποιήσω για…»). Σε κάθε πεδίο με list="…", μόλις πάρει focus, η λίστα γίνεται δική μας, ΚΑΤΩ από το πεδίο, όπως οι προτάσεις
+   του «Όνομα» στον Εξοπλισμό (1.14.109). Οι επιλογές διαβάζονται ζωντανά από το <datalist> (μένει κρυφό ως πηγή), ώστε οι φόρμες να μην αλλάζουν. */
+function slN(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+function slOpts(id){ var d=document.getElementById(id); if(!d) return []; var o=[]; [].forEach.call(d.querySelectorAll('option'),function(x){ var v=(x.value||x.textContent||'').trim(); if(v&&o.indexOf(v)<0) o.push(v); }); return o; }
+function suggestList(inp){ if(!inp||inp._sl) return; var id=inp.getAttribute('list'); if(!id) return; inp._sl=id; inp.removeAttribute('list'); inp.setAttribute('autocomplete','off');
+  var box=h('div',{class:'tksug sgl',role:'listbox',hidden:true}), anchor=inp.closest('.search')||inp, mute=false;
+  anchor.parentNode.insertBefore(box,anchor.nextSibling);
+  function pick(v){ mute=true; inp.value=v; box.hidden=true; try{ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} mute=false; }
+  function show(){ if(mute) return; var q=slN(inp.value.trim()), all=slOpts(id), a=[], b=[];
+    if(!q&&all.length>20){ box.hidden=true; return; }
+    all.forEach(function(v){ var n=slN(v); if(!q||n.indexOf(q)===0) a.push(v); else if(n.indexOf(q)>0) b.push(v); });
+    var out=a.concat(b).slice(0,8);
+    box.replaceChildren.apply(box,out.map(function(v){ return h('button',{type:'button',role:'option',class:'tksgo',text:v,onmousedown:function(e){ e.preventDefault(); },onclick:function(){ pick(v); }}); }));
+    box.hidden=!out.length||(out.length===1&&slN(out[0])===q); }
+  inp.addEventListener('input',show); inp.addEventListener('focus',show); inp.addEventListener('blur',function(){ setTimeout(function(){ box.hidden=true; },160); });
+  inp.addEventListener('keydown',function(e){ if(e.key==='Escape'||e.key==='Enter') box.hidden=true; });
+  if(document.activeElement===inp) show(); }
+document.addEventListener('focusin',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true);
+document.addEventListener('pointerdown',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true); /* πριν ανοίξει η λίστα του συστήματος */
+Object.assign(B,{suggestList:suggestList,icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
 })();
