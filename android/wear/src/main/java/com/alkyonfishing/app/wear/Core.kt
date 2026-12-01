@@ -155,6 +155,8 @@ class Track {
     fun begin() {
         active = true; start = nowS(); tid = "wt$start"; n = 0; pts.clear(); lastT = 0; km = 0.0; spd = null; fixAt = 0; p0 = null; lastFix = null; lastHd = null
     }
+    /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η καταγραφή του ρολογιού μπαίνει στην ενεργή έξοδο του κινητού (ίδιος κωδικός και ώρα έναρξης) */
+    fun join(id: String, s: Long) { begin(); tid = id; if (s in 1..nowS()) start = s }
     fun onPos(lat: Double, lon: Double, speedMs: Float?, headingDeg: Float?, accM: Float?) {
         val t = nowS(); fixAt = t
         if (speedMs != null) spd = speedMs * 1.94384

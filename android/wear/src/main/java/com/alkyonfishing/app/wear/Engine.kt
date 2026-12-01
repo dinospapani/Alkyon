@@ -147,7 +147,8 @@ object Engine {
     fun load(force: Boolean) {
         if (loading) return
         val f = fc
-        if (!force && f != null && nowS() - f.optLong("got", 0) < 1800) return
+        /* trip-one (όπως το Garmin 1.12.27): σε έξοδο ανανέωση κάθε 5′ (για το τεχνητό στο νερό), εκτός εξόδου όταν είναι παλιότερη από 2′ */
+        if (!force && f != null && nowS() - f.optLong("got", 0) < (if (trip.active) 300 else 120)) { tryJoin(); return }
         val p = pos()
         P.put("loc", JSONArray().put(p[0]).put(p[1]))
         loading = true; bump()
@@ -158,6 +159,7 @@ object Engine {
                 if (d != null) {
                     d.put("got", nowS()); fc = d; P.put("fc", d)
                     Surfaces.update(ctx)
+                    tryJoin()
                 }
                 bump()
             }
@@ -614,16 +616,39 @@ object Engine {
         Sender.flush { ok -> if (ok == null) h.post { sayK(L.t("NoCode"), "x", 1) } else bump() }
     }
 
+    /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η ενεργή έξοδος του κινητού (pt από τον server, πρόγνωση ≤10′ παλιά).
+       Όχι έξοδος που τελείωσε ήδη σε αυτό το ρολόι (ptDone). */
+    fun phoneTrip(): Pair<String, Long>? {
+        val f = fc ?: return null
+        if (nowS() - f.optLong("got", 0) > 600) return null
+        val pt = f.optJSONObject("pt") ?: return null
+        val id = pt.optString("id"); val s = pt.optLong("s", 0)
+        if (id.isEmpty() || s <= 0 || id == P.s("ptDone")) return null
+        return Pair(id, s)
+    }
+    /** με το άνοιγμα της εφαρμογής: αν τρέχει έξοδος στο κινητό, το ρολόι γράφει στην ίδια έξοδο */
+    fun tryJoin() {
+        if (!visible || trip.active || !P.linked() || !hasLoc()) return
+        val pt = phoneTrip() ?: return
+        tripBegin(pt)
+    }
     fun tripStart() {
         if (!hasLoc()) { sayK(L.t("PermLoc"), "pin", 7); return }
-        trip.begin(); catchTs = ArrayList(); homeWarned = false
+        tripBegin(phoneTrip())
+    }
+    private fun tripBegin(pt: Pair<String, Long>?) {
+        if (pt != null) trip.join(pt.first, pt.second) else trip.begin()
+        catchTs = ArrayList(); homeWarned = false
         vib(400); page = 1; pageReq = 1
         gpsUpdate()
         Health.start(ctx)
-        sayK(L.t("TripStarted"), "play", 13)
+        /* έξοδος που ξεκίνησε στο ρολόι: το λέμε στον server (μόνο αν τον ξέρει, tv) για να την ξεκινήσει και το κινητό */
+        if (pt == null && fc?.optInt("tv", 0) == 1) { Sender.add(JSONObject().put("ts", trip.start).put("tz", Geo.tzMin()).put("k", "tstart").put("tid", trip.tid)); Sender.flush() }
+        sayK(L.t(if (pt != null) "TripJoin" else "TripStarted"), "play", 13)
     }
     fun tripEnd(save: Boolean) {
         troll = null; trLeads = null; drop = null
+        if (trip.active && !trip.tid.startsWith("wt")) P.setS("ptDone", trip.tid)   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
         val it = trip.finish(save)
         gpsUpdate()
         Health.stop(ctx, save)
@@ -634,6 +659,7 @@ object Engine {
         checkHome()
         if (troll != null && trip.active && page != 1 && System.currentTimeMillis() - pageAt > 60000) toTroll()
         if (trip.active) GpsService.refreshNote(ctx)
+        if (visible) load(false)   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός) και είσοδος στην έξοδο του κινητού
         bump()
     }
     fun goPage(p: Int) { if (p == page) return; page = p; pageAt = System.currentTimeMillis(); gpsUpdate(); bump() }
