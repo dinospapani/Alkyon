@@ -333,7 +333,9 @@ function staleCheck(){ var s=load(); if(!s.active||!s.start) return; var hrs=(Da
   sh=B.sheet({title:T('Τελείωσε η έξοδος;','Has the trip ended?'),body:body}); }
 setTimeout(staleCheck,4000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(staleCheck,1500); });
 B.tripStaleCheck=staleCheck;
-B.trip={state:load,active:function(){ return !!load().active; },back:back,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+/* watch-sync (1/12/2026): «Αναίρεση» μετά τη λήξη από το ρολόι: ο server είχε κλείσει την ασφάλεια (status 'done'), εδώ ξαναστέλνεται ενεργή */
+function reopen(){ var s=load(); if(!s.active) return Promise.resolve(); s.synced=undefined; save(s); return pushTrip(); }
+B.trip={state:load,active:function(){ return !!load().active; },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
 /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
    Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
 B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;

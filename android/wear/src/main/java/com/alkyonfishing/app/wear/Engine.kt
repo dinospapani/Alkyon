@@ -148,7 +148,7 @@ object Engine {
         if (loading) return
         val f = fc
         /* trip-one (όπως το Garmin 1.12.27): σε έξοδο ανανέωση κάθε 5′ (για το τεχνητό στο νερό), εκτός εξόδου όταν είναι παλιότερη από 2′ */
-        if (!force && f != null && nowS() - f.optLong("got", 0) < (if (trip.active) 300 else 120)) { tryJoin(); return }
+        if (!force && f != null && nowS() - f.optLong("got", 0) < (if (trip.active) 300 else 120)) { phoneEnded(); tryJoin(); return }
         val p = pos()
         P.put("loc", JSONArray().put(p[0]).put(p[1]))
         loading = true; bump()
@@ -159,6 +159,7 @@ object Engine {
                 if (d != null) {
                     d.put("got", nowS()); fc = d; P.put("fc", d)
                     Surfaces.update(ctx)
+                    phoneEnded()
                     tryJoin()
                 }
                 bump()
@@ -626,6 +627,18 @@ object Engine {
         if (id.isEmpty() || s <= 0 || id == P.s("ptDone")) return null
         return Pair(id, s)
     }
+    /* watch-sync (1/12/2026, απόφαση Dinos): η έξοδος τελείωσε στο κινητό (pe από τον server) → τέλος και εδώ, με δόνηση και «Τέλος από το κινητό».
+       Μόνο για την ίδια έξοδο (ίδιος κωδικός) και από πρόσφατη πρόγνωση. */
+    fun phoneEnded() {
+        val f = fc ?: return
+        if (!trip.active || nowS() - f.optLong("got", 0) > 600) return
+        val id = f.optJSONObject("pe")?.optString("id") ?: return
+        if (id.isEmpty() || id != trip.tid) return
+        P.setS("ptDone", trip.tid)
+        tripEnd(true)
+        vib(500, 200, 500, 200, 500)
+        sayK(L.t("PhoneEnd"), "stop", 13, 6000)
+    }
     /** με το άνοιγμα της εφαρμογής: αν τρέχει έξοδος στο κινητό, το ρολόι γράφει στην ίδια έξοδο */
     fun tryJoin() {
         if (!visible || trip.active || !P.linked() || !hasLoc()) return
@@ -659,7 +672,7 @@ object Engine {
         checkHome()
         if (troll != null && trip.active && page != 1 && System.currentTimeMillis() - pageAt > 60000) toTroll()
         if (trip.active) GpsService.refreshNote(ctx)
-        if (visible) load(false)   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός) και είσοδος στην έξοδο του κινητού
+        if (visible || trip.active) load(false)   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός)· watch-sync: σε έξοδο και με σβηστή οθόνη, για να δει τη λήξη από το κινητό
         bump()
     }
     fun goPage(p: Int) { if (p == page) return; page = p; pageAt = System.currentTimeMillis(); gpsUpdate(); bump() }
