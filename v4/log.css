@@ -732,3 +732,22 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkth.lib,.tkcov.lib{background-color:#fff!important;background-size:contain!important;background-repeat:no-repeat}
 .tkprev.lib{background:#fff;padding:6px}.tkprev.lib img{display:block;width:100%;height:auto;border-radius:8px}.tkprev.lib small{display:block;margin-top:4px;font-size:11px;color:#5b6b78}
 .tksgo.im{display:flex;align-items:center;gap:8px}.tksgo.im img{flex:none;width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px}
+
+/* 1.14.115: «Περιήγηση βιβλιοθήκης» (tackle-browse.js): chips κατηγορίας, φίλτρα, πλέγμα καρτών, λεπτομέρειες */
+.tkbrw{display:flex;flex-direction:column;gap:4px;margin:-4px 0 2px}.tkbrw .tkbrbtn{align-self:flex-start}
+.tkbr .search{margin:0 0 10px}.tkbrc{margin:0 0 8px;padding:0;flex-wrap:nowrap}
+.tkbrf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 6px}.tkbrf .select{width:100%;min-width:0}
+.tkbrn{margin:4px 0 8px}
+.tkbrg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.tkbrk{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:6px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0}
+.tkbrk b{font-size:13.5px;line-height:1.2;overflow-wrap:anywhere}.tkbrk small{color:var(--ink-2);font-size:12px}
+.tkbrs{color:var(--ink-3);font-size:11.5px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tkbri{display:grid;place-items:center;height:92px;border-radius:9px;background:#e9f0f4;margin-bottom:4px;overflow:hidden}
+.tkbri svg{width:auto;height:84px;max-width:100%}.tkbri.tkbph{background:#fff}.tkbri img{width:100%;height:92px;object-fit:contain}
+.tkbrbig{display:grid;place-items:center;border-radius:12px;background:#e9f0f4;padding:8px;margin:8px 0}.tkbrbig svg{width:auto;height:150px;max-width:100%}
+.tkbrbig.tkbph{background:#fff;display:flex;flex-direction:column;align-items:center;gap:4px}.tkbrbig img{width:100%;max-height:240px;object-fit:contain}.tkbrbig small{color:#555;font-size:11.5px}
+.tkbrrs{display:flex;flex-direction:column;gap:6px;margin:8px 0}.tkbrr{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.tkbrr span{color:var(--ink-2);flex:none}.tkbrr b{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.tkbrback{margin:0 0 4px}
+:root[data-theme=dark] .tkbri.tkbart,:root[data-theme=dark] .tkbrbig.tkbart,html.night .tkbri.tkbart,html.night .tkbrbig.tkbart{background:#c3cfd7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkbri.tkbart,:root:not([data-theme=light]) .tkbrbig.tkbart{background:#c3cfd7}}

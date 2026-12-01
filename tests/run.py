@@ -1020,6 +1020,25 @@ with sync_playwright() as p:
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
+    for lg,vw,vh in (('el',390,844),('en',360,640)):
+        c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async(EN)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          document.querySelector('.top .iconbtn[aria-label="'+(EN?'New item':'Νέο κομμάτι')+'"]').click(); await W(700); const sh=top();
+          const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); const set=v=>{ ty.value=v; ty.dispatchEvent(new Event('change',{bubbles:true})); };
+          set('lure'); await W(200); sh.querySelector('.tkbrbtn').click(); await W(1500); let br=top(); o.stack=br!==sh&&document.body.contains(sh);
+          o.chips=[...br.querySelectorAll('.tkbrc .chip')].length; o.cards=br.querySelectorAll('.tkbrk').length; o.wide=document.documentElement.scrollWidth>innerWidth||br.scrollWidth>br.clientWidth+1;
+          br.querySelector('.tkbrc .chip[data-c=egi]').click(); const bs=br.querySelector('.tkbrf select'); bs.value='DTD'; bs.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+          o.imgs=br.querySelectorAll('.tkbrk img').length; br.querySelector('.tkbrk').click(); await W(200); o.det=!br.querySelector('.tkbrd').hidden&&!!br.querySelector('.tkbrbig img');
+          br.querySelector('.tkbrok').click(); await W(600); o.name=sh.querySelector('.tksw input').value; o.kind=[...sh.querySelectorAll('select')].some(x=>x.value==='egi'); o.msg=sh.querySelector('p.sub[role=status]').textContent;
+          set('reel'); await W(200); sh.querySelector('.tkbrbtn').click(); await W(1500); br=top(); o.reel=[...br.querySelectorAll('.tkbrc .chip')].map(x=>x.getAttribute('data-c')).filter(Boolean).join();
+          br.querySelector('.tkbrc .chip[data-c=elec]').click(); await W(150); o.elec=[...br.querySelectorAll('.tkbrk b')].map(x=>x.textContent).join('|');
+          br.querySelector('header .iconbtn:last-child').click(); await W(500); set('set'); await W(100); o.setHidden=sh.querySelector('.tkbrw').hidden; set('gun'); await W(100); o.gunHidden=sh.querySelector('.tkbrw').hidden;
+          return o; }""", lg=='en')
+        check('Εξοπλισμός ('+lg+'): Περιήγηση βιβλιοθήκης: κατηγορία, μάρκα, κάρτα με φωτογραφία DTD, «Αυτό είναι» συμπληρώνει, μηχανισμοί ανά τύπο, χωρά σε '+str(vw)+'×'+str(vh),
+              r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'])
+              and r['reel']=='spin,bait,conv,elec,other' and 'Tanacom' in r['elec'] and r['setHidden'] and r['gunHidden'] and not pg._errs, [r,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
