@@ -1020,6 +1020,21 @@ with sync_playwright() as p:
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # 1/12/2026 dtd-colours: χρώματα του μοντέλου με φωτογραφία ανά χρώμα (DTD Neon 2.0), το πάτημα γράφει το «Χρώμα» και κρατά τη φωτογραφία του χρώματος· μοντέλο χωρίς cols → κρυφό
+    for lg in ('el','en'):
+        c=ctx(b,lang=lg); pg=page(c); pg.set_viewport_size({'width':360,'height':640}); bad=[]; pg.on('response',lambda q: bad.append(q.url) if '/img/tackle/' in q.url and q.status>=400 else None); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+          [...document.querySelectorAll('.top .iconbtn')].find(x=>/Νέο κομμάτι|New item/.test(x.getAttribute('aria-label')||'')).click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+          const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
+          const nm=sh.querySelector('.tksw input'); const pick=async(q,re)=>{ nm.focus(); nm.value=q; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const hit=[...sh.querySelectorAll('.tksgo')].find(x=>re.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400); return !!hit; };
+          o.hit=await pick('neon 2.0',/^DTD Neon 2[.,]0$/); const bx=sh.querySelector('.tkcols'); o.shown=!!bx&&!bx.hidden; const bs=bx?[...bx.querySelectorAll('.tkcol')]:[];
+          o.codes=bs.map(b=>b.dataset.c).join(); o.imgs=bs.filter(b=>b.querySelector('img')).length; await W(1200); o.loaded=bs.filter(b=>{const i=b.querySelector('img'); return i&&i.complete&&i.naturalWidth>0;}).length;
+          const pb=bs.find(b=>b.dataset.c==='R'); pb&&pb.click(); await W(200); const co=[...sh.querySelectorAll('input')].find(x=>/κόκκινο|^red$/.test(x.value)); o.co=co?co.value:null; o.pressed=pb&&pb.getAttribute('aria-pressed'); const pi=sh.querySelector('.tkprev.lib img'); o.prev=pi?pi.getAttribute('src'):null;
+          const r=bx.getBoundingClientRect(); o.fit=r.right<=innerWidth+1&&r.left>=-1; o.title=bx.querySelector('.sub').textContent;
+          o.hit2=await pick('arbun 1.0',/^DTD Arbun 1[.,]0$/); o.noimg=[...bx.querySelectorAll('.tkcol')].filter(b=>!b.querySelector('img')).length; o.n2=bx.querySelectorAll('.tkcol').length;
+          return o; }""")
+        ok=r['hit'] and r['shown'] and r['codes']=='B,G,R,O,P,Y' and r['imgs']==5 and r['loaded']==5 and r['co']==('κόκκινο' if lg=='el' else 'red') and r['pressed']=='true' and (r['prev'] or '').endswith('dtd/c/289-r.webp') and r['fit'] and (('Χρώματα' in r['title']) if lg=='el' else ('Colours' in r['title'])) and r['hit2'] and r['n2']==6 and r['noimg']==6 and not bad and not pg._errs
+        check('Εξοπλισμός: χρώματα του μοντέλου με φωτογραφία ανά χρώμα (DTD Neon 2.0, %s, 360×640) — 1.14.115'%lg, ok, [r,bad,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},

@@ -1,0 +1,1830 @@
+{
+"_src": "dtd.hr (κωδικοί χρωμάτων) + DTD_2026.pdf (φωτογραφία ανά χρώμα)· άδεια DTD 30/11/2026· src/dtd_colours.py",
+"lure|DTD|Arbun 1.0": {
+"cols": "B,G,R,O,P,W"
+},
+"lure|DTD|Arbun 1.5": {
+"cols": "B,G,R,O,P,W"
+},
+"lure|DTD|Arbun 2.0": {
+"cols": "B,G,R,O,P,W"
+},
+"lure|DTD|Arbun 2.5": {
+"cols": "B,G,R,O,P,W"
+},
+"lure|DTD|Arbun 3.0": {
+"cols": "B,G,R,O,P,W"
+},
+"lure|DTD|Ball 110": {
+"cols": "B,S,BK,TB"
+},
+"lure|DTD|Ball 90": {
+"cols": "S*,BK,TB"
+},
+"lure|DTD|Ball Barbone X 3.0": {
+"cols": "B,G,R*,O,P*,BK*,W"
+},
+"lure|DTD|Ball Egi 2.8B": {
+"cols": "B*,G,R*,O*,P,Y*,BK,W*,RH"
+},
+"lure|DTD|Ball Egi 3.0B": {
+"cols": "B*,G,R*,O*,P,Y*,BK,W*,RH"
+},
+"lure|DTD|Ball Egi 3.5B": {
+"cols": "B*,G,R*,O*,P,Y*,BK,W*,RH"
+},
+"lure|DTD|Ball Full Color Egi 2.8": {
+"cols": "B*,R*,O*,W*,RH*,BK*"
+},
+"lure|DTD|Ball Full Color Egi 3.0": {
+"cols": "B*,R*,O*,W*,RH*,BK*"
+},
+"lure|DTD|Ball Full Color Egi 3.5": {
+"cols": "B*,R*,O*,W*,RH*,BK*"
+},
+"lure|DTD|Ball Real Fish 3.0B": {
+"cols": "SO*,M*,SG*,PO*,T*,ST*,BO*,YT*,PC*,OM*"
+},
+"lure|DTD|Ball Red Killer 3.0B": {
+"cols": "G,R*,O*,P,W*,FB*"
+},
+"lure|DTD|Ball White Killer 3.0B": {
+"cols": "B,G,R,O,P,W,BK"
+},
+"lure|DTD|Ball White Killer Egi 3.0": {
+"cols": "G,R,O,P,W,FB"
+},
+"lure|DTD|Ball White Killer Egi 3.5": {
+"cols": "G,R,O,P,W,FB"
+},
+"lure|DTD|Ball Zebra 3.0": {
+"cols": "B*,G,R,O*,P*,DG*,BK,BN*,W*,V*"
+},
+"lure|DTD|Barracuda 175": {
+"cols": "BA*,MT*,S*,RH*,TB*,TS*"
+},
+"lure|DTD|Barracuda 200": {
+"cols": "BA*,MT*,S*,RH*,TB*,TS*"
+},
+"lure|DTD|Bijela Gira 1.0": {
+"cols": "W"
+},
+"lure|DTD|Bijela Gira 1.5": {
+"cols": "W"
+},
+"lure|DTD|Bijela Gira 2.0": {
+"cols": "W"
+},
+"lure|DTD|Bijela Gira 2.5": {
+"cols": "W"
+},
+"lure|DTD|Bijela Gira 3.0": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita #2.5/#3.0/#3.5": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita 2.2": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita 2.5": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita 3.0": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita 3.5": {
+"cols": "W"
+},
+"lure|DTD|Bijela Oita 4.0": {
+"cols": "W"
+},
+"lure|DTD|Black Diablo 1.5": {
+"cols": "RA*,RH*,RS*,RT*"
+},
+"lure|DTD|Black Diablo 2.0": {
+"cols": "RA*,RH*,RS*,RT*"
+},
+"lure|DTD|Black Diablo 2.5": {
+"cols": "RA*,RH*,RS*,RT*"
+},
+"lure|DTD|Bloody Fish 1.5": {
+"cols": "YT*,BT*,BO*,NP*,M*,SR*"
+},
+"lure|DTD|Bloody Fish 2.0": {
+"cols": "YT*,BT*,BO*,NP*,M*,SR*"
+},
+"lure|DTD|Bloody Fish 2.5": {
+"cols": "YT*,BT*,BO*,NP*,M*,SR*"
+},
+"lure|DTD|Bloody Fish 3.0": {
+"cols": "YT*,BT*,BO*,NP*,M*,SR*"
+},
+"lure|DTD|Calamari Hunter 130": {
+"cols": "FO,OY,GY,PL,P,BK"
+},
+"lure|DTD|Calamari Jig 40 g": {
+"cols": "O,R,P"
+},
+"lure|DTD|Calamari Jig 60 g": {
+"cols": "O,R,P"
+},
+"lure|DTD|Classic Oita 2.2": {
+"cols": "B,O,YR,P,R,G"
+},
+"lure|DTD|Classic Oita 2.5": {
+"cols": "B,O,YR,P,R,G"
+},
+"lure|DTD|Classic Oita 3.0": {
+"cols": "B,O,YR,P,R,G"
+},
+"lure|DTD|Classic Oita 3.5": {
+"cols": "B,O,YR,P,R,G"
+},
+"lure|DTD|Classic Oita 4.0": {
+"cols": "B,O,YR,P,R,G"
+},
+"lure|DTD|Color Glavoc 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Glavoc 1.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Glavoc 2.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Glavoc 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Glavoc 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Oita 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Oita 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Oita 3.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Color Oita 4.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Crazy Prey 105": {
+"cols": "TB,TM,H,W,BG"
+},
+"lure|DTD|Crazy Prey 140": {
+"cols": "TB,TM,H,W,BG"
+},
+"lure|DTD|Cro Egi 3.0": {
+"cols": "CR,CF,CB,CN"
+},
+"lure|DTD|Cro Egi Oita 3.0 Limited Edition": {
+"cols": "CF,CN,CB,CR"
+},
+"lure|DTD|Crystal Gavun DD 110": {
+"cols": "PL,B"
+},
+"lure|DTD|Crystal Gavun DD 90": {
+"cols": "PL,B"
+},
+"lure|DTD|Debela Spanjolka 100 g": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 100 g 2H": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 20 g": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 35 g": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 55 g": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 75 g": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Debela Spanjolka 75 g 2H": {
+"cols": "R,O,Y,G"
+},
+"lure|DTD|Deep Calamari 120": {
+"cols": "FO,OY,GY,PL,BK"
+},
+"lure|DTD|Deep Gira 120": {
+"cols": "NS,B,BK,RH"
+},
+"lure|DTD|Diamond Gavun 100 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 100 g 2H": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 150 g 2H": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 18 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 27 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 35 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 45 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 55 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 70 g": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Gavun 70 g 2H": {
+"cols": "B,G*,R,O*,P"
+},
+"lure|DTD|Diamond Glavoc 1.0": {
+"cols": "B*,G*,R*,O*,P*,BK,Y*"
+},
+"lure|DTD|Diamond Glavoc 1.5": {
+"cols": "B*,G*,R*,O*,P*,BK,Y*"
+},
+"lure|DTD|Diamond Glavoc 2.0": {
+"cols": "B*,G*,R*,O*,P*,BK,Y*"
+},
+"lure|DTD|Diamond Glavoc 2.5": {
+"cols": "B*,G*,R*,O*,P*,BK,Y*"
+},
+"lure|DTD|Diamond Glavoc 3.0": {
+"cols": "B*,G*,R*,O*,P*,BK,Y*"
+},
+"lure|DTD|Diamond Glavoc Trolling 110": {
+"cols": "B,O,P,R,G"
+},
+"lure|DTD|Diamond Glavoc Trolling 90": {
+"cols": "B,O,P,R,G"
+},
+"lure|DTD|Diamond Oita 2.2": {
+"cols": "B*,G*,R*,O*,P*,BK"
+},
+"lure|DTD|Diamond Oita 2.5": {
+"cols": "B*,G*,R*,O*,P*,BK"
+},
+"lure|DTD|Diamond Oita 3.0": {
+"cols": "B*,G*,R*,O*,P*,BK"
+},
+"lure|DTD|Diamond Oita 3.5": {
+"cols": "B*,G*,R*,O*,P*,BK"
+},
+"lure|DTD|Diamond Oita 4.0": {
+"cols": "B*,G*,R*,O*,P*,BK"
+},
+"lure|DTD|Dog 110": {
+"cols": "MT,S,TW,TS"
+},
+"lure|DTD|Dog 90": {
+"cols": "MT,S,TW,TS"
+},
+"lure|DTD|Double Color Glavoc 1.5": {
+"cols": "B,G,R*,O*,P*,Y*,BK*,OH,PH,YH"
+},
+"lure|DTD|Double Color Glavoc 2.0": {
+"cols": "B,G,R*,O*,P*,Y*,BK*,OH,PH,YH"
+},
+"lure|DTD|Double Color Glavoc 2.5": {
+"cols": "B,G,R*,O*,P*,Y*,BK*,OH,PH,YH"
+},
+"lure|DTD|Double Color Glavoc 3.0": {
+"cols": "B,G,R*,O*,P*,Y*,BK*,OH,PH,YH"
+},
+"lure|DTD|Flash Color Glavoc 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Glavoc 1.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Glavoc 2.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Glavoc 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Glavoc 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Oita 2.2": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Oita 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Oita 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Oita 3.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Color Oita 4.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Flash Gavun 10 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 100 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 100 g 2H": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 14 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 150 g 2H": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 18 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 210 g 2H": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 27 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 35 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 45 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 55 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 70 g": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Gavun 70 g 2H": {
+"cols": "B,G,R,O"
+},
+"lure|DTD|Flash Glavoc Trolling 110": {
+"cols": "B,O,P,R,G"
+},
+"lure|DTD|Flash Glavoc Trolling 90": {
+"cols": "B,O,P,R,G"
+},
+"lure|DTD|Full Color Egi Tip Run 3.0": {
+"cols": "RH*,W*,O*,BK*,R*"
+},
+"lure|DTD|Full Color Glavoc 1.0": {
+"cols": "G,O,R,Y,GY,W,RH,BK,B,FG"
+},
+"lure|DTD|Full Color Glavoc 1.5": {
+"cols": "G,O,R,Y,GY,W,RH,BK,B,FG"
+},
+"lure|DTD|Full Color Glavoc 2.0": {
+"cols": "G,O,R,Y,GY,W,RH,BK,B,FG"
+},
+"lure|DTD|Full Color Glavoc 2.5": {
+"cols": "G,O,R,Y,GY,W,RH,BK,B,FG"
+},
+"lure|DTD|Full Color Glavoc 3.0": {
+"cols": "G,O,R,Y,GY,W,RH,BK,B,FG"
+},
+"lure|DTD|Full Color Oita 2.5": {
+"cols": "R,O,Y,W,RH,BK,FG"
+},
+"lure|DTD|Full Color Oita 3.0": {
+"cols": "R,O,Y,W,RH,BK,FG"
+},
+"lure|DTD|Full Color Oita 3.5": {
+"cols": "R,O,Y,W,RH,BK,FG"
+},
+"lure|DTD|Full Color Oita 4.0": {
+"cols": "R,O,Y,W,RH,BK,FG"
+},
+"lure|DTD|Full Flash Glavoc 1.0": {
+"cols": "G,R,O,GY,Y,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Glavoc 1.5": {
+"cols": "G,R,O,GY,Y,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Glavoc 2.0": {
+"cols": "G,R,O,GY,Y,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Glavoc 2.5": {
+"cols": "G,R,O,GY,Y,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Glavoc 3.0": {
+"cols": "G,R,O,GY,Y,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Glavoc Trolling 110": {
+"cols": "RH,W,Y,O,BN,R,G"
+},
+"lure|DTD|Full Flash Glavoc Trolling 90": {
+"cols": "RH,W,Y,O,BN,R,G"
+},
+"lure|DTD|Full Flash Oita 1.8": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Oita 2.2": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Oita 2.5": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Oita 3.0": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Oita 3.5": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Full Flash Oita 4.0": {
+"cols": "G,R,O,Y,GY,BN,W,RH,B,FG"
+},
+"lure|DTD|Gamberino 3.0": {
+"cols": "B*,G,R,O,P,Y,BK,W"
+},
+"lure|DTD|Gavun 110": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 50 Hologram": {
+"cols": "B,OL,BK,PL"
+},
+"lure|DTD|Gavun 50F": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 50S": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 60 Hologram": {
+"cols": "B,OL,BK,PL"
+},
+"lure|DTD|Gavun 70 Hologram": {
+"cols": "OL,BK,B,PL"
+},
+"lure|DTD|Gavun 70F": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 70S": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 80F": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 80S": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 90 Hologram": {
+"cols": "B,BK,OL,PL"
+},
+"lure|DTD|Gavun 90F": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun 90S": {
+"cols": "NS,B"
+},
+"lure|DTD|Gavun Calamari": {
+"cols": "OY,NS,GY,PL"
+},
+"lure|DTD|Gavun Calamari 100": {
+"cols": "OY,NS,GY,PL"
+},
+"lure|DTD|Gavun Calamari 120": {
+"cols": "OY,NS,GY,PL"
+},
+"lure|DTD|Gavun Calamari 130": {
+"cols": "OY,NS,GY,PL"
+},
+"lure|DTD|Gavun Lead 10 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 100 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 100 g 2H": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 14 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 150 g 2H": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 18 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 210 g 2H": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 27 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 35 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 45 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 55 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 70 g": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Lead 70 g 2H": {
+"cols": "RH,BK,GH,OH,Y,O,R,W"
+},
+"lure|DTD|Gavun Soft Flash 10 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 100 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 100 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 14 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 150 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 18 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 27 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 35 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 45 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 55 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 70 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gavun Soft Flash 70 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Gira 100": {
+"cols": "NS,BK,PL"
+},
+"lure|DTD|Gira 120": {
+"cols": "NS,BK,PL"
+},
+"lure|DTD|Gira 70": {
+"cols": "NS,BK,PL"
+},
+"lure|DTD|Gira Calamari 100": {
+"cols": "BK,O*,P,PL"
+},
+"lure|DTD|Gira Calamari 130": {
+"cols": "BK,O*,P,PL"
+},
+"lure|DTD|Glavoc Glow 10 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 100 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 100 g 2H": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 14 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 150 g 2H": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 18 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 27 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 35 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 45 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 55 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 70 g": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Glow 70 g 2H": {
+"cols": "L"
+},
+"lure|DTD|Glavoc Lead 10 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 100 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 100 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 14 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 150 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 18 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 27 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 35 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 35 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 45 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 45 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 55 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 55 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 70 g": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Glavoc Lead 70 g 2H": {
+"cols": "W,Y,O,S,R,G"
+},
+"lure|DTD|Hybrid Kanjac 1.0": {
+"cols": "B,G,O*,BN*,GY*,NC*"
+},
+"lure|DTD|Hybrid Kanjac 1.5": {
+"cols": "B,G,O*,BN*,GY*,NC*"
+},
+"lure|DTD|Hybrid Kanjac 2.0": {
+"cols": "B,G,O*,BN*,GY*,NC*"
+},
+"lure|DTD|Hybrid Kanjac 2.5": {
+"cols": "B,G,O*,BN*,GY*,NC*"
+},
+"lure|DTD|Hybrid Kanjac 3.0": {
+"cols": "B,G,O*,BN*,GY*,NC*"
+},
+"lure|DTD|Incun 50": {
+"cols": "B*,NI,TW"
+},
+"lure|DTD|Incun 70": {
+"cols": "B*,NI,TW"
+},
+"lure|DTD|Jumbo Calamari 130": {
+"cols": "B,OY,NS,GY,PL,P,O"
+},
+"lure|DTD|Kanjac 1.0": {
+"cols": "B,G,O,BN,GY,NC"
+},
+"lure|DTD|Kanjac 1.5": {
+"cols": "B,G,O,BN,GY,NC"
+},
+"lure|DTD|Kanjac 2.0": {
+"cols": "B,G,O,BN,GY,NC"
+},
+"lure|DTD|Kanjac 2.5": {
+"cols": "B,G,O,BN,GY,NC"
+},
+"lure|DTD|Kanjac 3.0": {
+"cols": "B,G,O,BN,GY,NC"
+},
+"lure|DTD|Kanjac Lead 10 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 100 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 100 g 2H": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 14 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 150 g 2H": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 18 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 27 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 35 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 45 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 55 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 70 g": {
+"cols": "NC"
+},
+"lure|DTD|Kanjac Lead 70 g 2H": {
+"cols": "NC"
+},
+"lure|DTD|Knez Trolling 110": {
+"cols": "BO"
+},
+"lure|DTD|Knez Trolling 90": {
+"cols": "BO"
+},
+"lure|DTD|Liganj 125": {
+"cols": "R,H"
+},
+"lure|DTD|Liganj 160": {
+"cols": "R,H"
+},
+"lure|DTD|Lignjic 10 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 100 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 100 g 2H": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 120 g 2H": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 150 g 2H": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 18 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 27 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 35 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 50 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 75 g": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic 75 g 2H": {
+"cols": "WR,W,R"
+},
+"lure|DTD|Lignjic Soft Flash 10 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 100 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 100 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 120 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 150 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 18 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 27 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 35 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 50 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 75 g": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Lignjic Soft Flash 75 g 2H": {
+"cols": "W,R,O,Y"
+},
+"lure|DTD|Little Tuna Jig 30 g": {
+"cols": "TU,M,NC"
+},
+"lure|DTD|Little Tuna Jig 40 g": {
+"cols": "TU,M,NC"
+},
+"lure|DTD|Little Tuna Jig 60 g": {
+"cols": "TU,M,NC"
+},
+"lure|DTD|Max Gavun 100": {
+"cols": "NS,B,OL,P"
+},
+"lure|DTD|Max Gavun 130": {
+"cols": "NS,B,OL,P"
+},
+"lure|DTD|Max Gira 130": {
+"cols": "B,PL,OL,NS"
+},
+"lure|DTD|Max Papalina 130": {
+"cols": "B,OL,MT,RH"
+},
+"lure|DTD|Meka Papalina 100 g": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 100 g 2H": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 140 g 2H": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 20 g": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 30 g": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 45 g": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 60 g": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Meka Papalina 60 g 2H": {
+"cols": "W*,B*,G,R*,O"
+},
+"lure|DTD|Micro Jig 3 g": {
+"cols": "B,P,PL"
+},
+"lure|DTD|Micro Jig 5 g": {
+"cols": "B,P,PL"
+},
+"lure|DTD|Micro Jig 8 g": {
+"cols": "B,P,PL"
+},
+"lure|DTD|Mini Barracuda 95": {
+"cols": "MT,S,RH,TB,TS"
+},
+"lure|DTD|Nano 1.5": {
+"cols": "B*,G,R*,O*,P,Y,BK,RH*,OH*,PH*"
+},
+"lure|DTD|Nano 2.0": {
+"cols": "B*,G,R*,O*,P,Y,BK,RH*,OH*,PH*"
+},
+"lure|DTD|Nano 2.5": {
+"cols": "B*,G,R*,O*,P,Y,BK,RH*,OH*,PH*"
+},
+"lure|DTD|Natural Jig 21 g": {
+"cols": "SO,M,MT,BO,NP,PO,T,PC"
+},
+"lure|DTD|Natural Jig 30 g": {
+"cols": "SO,M,MT,BO,NP,PO,T,PC"
+},
+"lure|DTD|Natural Jig 50 g": {
+"cols": "SO,M,MT,BO,NP,PO,T,PC"
+},
+"lure|DTD|Neon 1.5": {
+"cols": "B*,G*,R*,O*,P,Y*"
+},
+"lure|DTD|Neon 2.0": {
+"cols": "B*,G*,R*,O*,P,Y*"
+},
+"lure|DTD|Neon 2.5": {
+"cols": "B*,G*,R*,O*,P,Y*"
+},
+"lure|DTD|Octopus Kabura 80 g": {
+"cols": "B*,O,P*"
+},
+"lure|DTD|Panic Egi 3.0": {
+"cols": "B*,G,R,O,P*,BK,RH"
+},
+"lure|DTD|Panic Egi 3.5": {
+"cols": "B*,G,R,O,P*,BK,RH"
+},
+"lure|DTD|Panic Fish 2.5": {
+"cols": "B,G,R,O,P,BK,RH"
+},
+"lure|DTD|Panic Fish 3.0": {
+"cols": "B,G,R,O,P,BK,RH"
+},
+"lure|DTD|Panic Shad 120 16 g combo": {
+"cols": "B*,TW*,K*"
+},
+"lure|DTD|Panic Shad 120 bodies": {
+"cols": "B*,TW*,K*"
+},
+"lure|DTD|Pauk 1.0": {
+"cols": "NW"
+},
+"lure|DTD|Pauk 1.5": {
+"cols": "NW"
+},
+"lure|DTD|Pauk 2.0": {
+"cols": "NW"
+},
+"lure|DTD|Pauk 2.5": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 10 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 100 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 100 g 2H": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 14 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 150 g 2H": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 18 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 27 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 35 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 45 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 55 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 70 g": {
+"cols": "NW"
+},
+"lure|DTD|Pauk Lead 70 g 2H": {
+"cols": "NW"
+},
+"lure|DTD|Pencil Popper 140": {
+"cols": "B,MT,PW"
+},
+"lure|DTD|Pirka 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Pirka 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Popper 105": {
+"cols": "AB,B,OL,RG"
+},
+"lure|DTD|Poseidon 100 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon 120 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon 20 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon 35 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon 55 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon 75 g": {
+"cols": "GY,OY,PW,W"
+},
+"lure|DTD|Poseidon Glow 100 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Poseidon Glow 120 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Poseidon Glow 20 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Poseidon Glow 35 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Poseidon Glow 55 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Poseidon Glow 75 g": {
+"cols": "GL,BL,RL"
+},
+"lure|DTD|Predator Jig 20 g": {
+"cols": "B,BK,P,PL"
+},
+"lure|DTD|Predator Jig 30 g": {
+"cols": "B,BK,P,PL"
+},
+"lure|DTD|Predator Jig 40 g": {
+"cols": "B,BK,P,PL"
+},
+"lure|DTD|Premium Auri 1.8": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Auri 2.2": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Auri 2.5": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Auri 3.0": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Auri 3.5": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Auri 4.0": {
+"cols": "B*,G*,R*,O,P,BK,BN,W"
+},
+"lure|DTD|Premium Bukva 1.0": {
+"cols": "B,G,R*,O*,P,BK,BN*"
+},
+"lure|DTD|Premium Bukva 1.5": {
+"cols": "B,G,R*,O*,P,BK,BN*"
+},
+"lure|DTD|Premium Bukva 2.0": {
+"cols": "B,G,R*,O*,P,BK,BN*"
+},
+"lure|DTD|Premium Bukva 2.5": {
+"cols": "B,G,R*,O*,P,BK,BN*"
+},
+"lure|DTD|Premium Bukva 3.0": {
+"cols": "B,G,R*,O*,P,BK,BN*"
+},
+"lure|DTD|Premium Gira 1.0": {
+"cols": "YR*,B*,G*,R*,O,P*,S,BK,BN*,W"
+},
+"lure|DTD|Premium Gira 1.5": {
+"cols": "YR*,B*,G*,R*,O,P*,S,BK,BN*,W"
+},
+"lure|DTD|Premium Gira 2.0": {
+"cols": "YR*,B*,G*,R*,O,P*,S,BK,BN*,W"
+},
+"lure|DTD|Premium Gira 2.5": {
+"cols": "YR*,B*,G*,R*,O,P*,S,BK,BN*,W"
+},
+"lure|DTD|Premium Gira 3.0": {
+"cols": "YR*,B*,G*,R*,O,P*,S,BK,BN*,W"
+},
+"lure|DTD|Premium Oita 2.2": {
+"cols": "B*,G,R*,O*,P*,BK,BN*"
+},
+"lure|DTD|Premium Oita 2.5": {
+"cols": "B*,G,R*,O*,P*,BK,BN*"
+},
+"lure|DTD|Premium Oita 3.0": {
+"cols": "B*,G,R*,O*,P*,BK,BN*"
+},
+"lure|DTD|Premium Oita 3.5": {
+"cols": "B*,G,R*,O*,P*,BK,BN*"
+},
+"lure|DTD|Premium Oita 4.0": {
+"cols": "B*,G,R*,O*,P*,BK,BN*"
+},
+"lure|DTD|Premium Pirka 1.0": {
+"cols": "B,G,R,O,P,BN"
+},
+"lure|DTD|Premium Pirka 1.5": {
+"cols": "B,G,R,O,P,BN"
+},
+"lure|DTD|Premium Pirka 2.0": {
+"cols": "B,G,R,O,P,BN"
+},
+"lure|DTD|Premium Pirka 2.5": {
+"cols": "B,G,R,O,P,BN"
+},
+"lure|DTD|Premium Pirka 3.0": {
+"cols": "B,G,R,O,P,BN"
+},
+"lure|DTD|Profi Bukva 1.0": {
+"cols": "YR,B*,G,R,O*,P*,OL,V*"
+},
+"lure|DTD|Profi Bukva 1.5": {
+"cols": "YR,B*,G,R,O*,P*,OL,V*"
+},
+"lure|DTD|Profi Bukva 2.0": {
+"cols": "YR,B*,G,R,O*,P*,OL,V*"
+},
+"lure|DTD|Profi Bukva 2.5": {
+"cols": "YR,B*,G,R,O*,P*,OL,V*"
+},
+"lure|DTD|Profi Bukva 3.0": {
+"cols": "YR,B*,G,R,O*,P*,OL,V*"
+},
+"lure|DTD|Projectile Diamond 3.0": {
+"cols": "B*,G*,R*,O*,P*,Y*,BK*"
+},
+"lure|DTD|Projectile Full Color 3.0": {
+"cols": "B*,FG*,R*,Y*,P,O*,W*,RH*,BK*"
+},
+"lure|DTD|Real Fish 1.0": {
+"cols": "SO*,M*,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish 1.5": {
+"cols": "SO*,M*,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish 2.0": {
+"cols": "SO*,M*,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish 2.5": {
+"cols": "SO*,M*,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish 3.0": {
+"cols": "SO*,M*,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi 1.8": {
+"cols": "SO*,M,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi 2.2": {
+"cols": "SO*,M,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi 2.5": {
+"cols": "SO*,M,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi 3.0": {
+"cols": "SO*,M,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi 3.5": {
+"cols": "SO*,M,SG*,PO*,T*,SH*,ST*"
+},
+"lure|DTD|Real Fish Egi Tip Run 3.0": {
+"cols": "ST*,PO*,SG*,SO*,T*,M*"
+},
+"lure|DTD|Real Fish New Generation 1.5": {
+"cols": "KZ,PO,LK,SO,T,BO,SM,PB"
+},
+"lure|DTD|Real Fish New Generation 2.0": {
+"cols": "KZ,PO,LK,SO,T,BO,SM,PB"
+},
+"lure|DTD|Real Fish New Generation 2.5": {
+"cols": "KZ,PO,LK,SO,T,BO,SM,PB"
+},
+"lure|DTD|Realistic Fish 100": {
+"cols": "S,MT,M"
+},
+"lure|DTD|Realistic Jig 40 g": {
+"cols": "S,NS,M"
+},
+"lure|DTD|Realistic Jig 60 g": {
+"cols": "S,NS,M"
+},
+"lure|DTD|Red Devil 1.5": {
+"cols": "BH,GH,RH,OH,PH"
+},
+"lure|DTD|Red Devil 2.0": {
+"cols": "BH,GH,RH,OH,PH"
+},
+"lure|DTD|Red Devil 2.5": {
+"cols": "BH,GH,RH,OH,PH"
+},
+"lure|DTD|Red Devil Gavun 100 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 100 g 2H": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 14 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 18 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 27 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 35 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 45 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 55 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 70 g": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Devil Gavun 70 g 2H": {
+"cols": "BH*,GH*,OH*,PH*,RH*"
+},
+"lure|DTD|Red Killer 1.5": {
+"cols": "B*,G,R*,O,P,BK,W*"
+},
+"lure|DTD|Red Killer 2.0": {
+"cols": "B*,G,R*,O,P,BK,W*"
+},
+"lure|DTD|Red Killer 2.5": {
+"cols": "B*,G,R*,O,P,BK,W*"
+},
+"lure|DTD|Red Killer Egi Deep 2.2": {
+"cols": "B,W,O,BK,P,R*,G"
+},
+"lure|DTD|Red Killer Egi Deep 2.5": {
+"cols": "B,W,O,BK,P,R*,G"
+},
+"lure|DTD|Red Killer Egi Deep 3.0": {
+"cols": "B,W,O,BK,P,R*,G"
+},
+"lure|DTD|Red Killer Egi Deep 3.5": {
+"cols": "B,W,O,BK,P,R*,G"
+},
+"lure|DTD|Red Shrimp 3.0": {
+"cols": "B*,G*,R*,O*,P*,BR,BW"
+},
+"lure|DTD|Retro Bukva 1.0": {
+"cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
+},
+"lure|DTD|Retro Bukva 1.5": {
+"cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
+},
+"lure|DTD|Retro Bukva 2.0": {
+"cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
+},
+"lure|DTD|Retro Bukva 2.5": {
+"cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
+},
+"lure|DTD|Retro Bukva 3.0": {
+"cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
+},
+"lure|DTD|Retro Oita 1.8": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Retro Oita 2.2": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Retro Oita 2.5": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Retro Oita 3.0": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Retro Oita 3.5": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Retro Oita 4.0": {
+"cols": "B*,G,R*,O,P*,DG,BK,BN,W"
+},
+"lure|DTD|Sardina 110": {
+"cols": "B,BK,H*"
+},
+"lure|DTD|Sardina 90": {
+"cols": "B,BK,H*"
+},
+"lure|DTD|Sardina Calamari 100": {
+"cols": "B*,G,O*,PL,FO,Y,GY"
+},
+"lure|DTD|Sardina Calamari 130": {
+"cols": "B*,G,O*,PL,FO,Y,GY"
+},
+"lure|DTD|Sepia Kabura 50 g": {
+"cols": "R,O,P,BN"
+},
+"lure|DTD|Shrimp Lead 100 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 14 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 20 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 30 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 40 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 60 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Lead 75 g 2H": {
+"cols": "NS"
+},
+"lure|DTD|Shrimp Oita 2.2": {
+"cols": "G,NS,O,GY"
+},
+"lure|DTD|Shrimp Oita 2.5": {
+"cols": "G,NS,O,GY"
+},
+"lure|DTD|Shrimp Oita 3.0": {
+"cols": "G,NS,O,GY"
+},
+"lure|DTD|Shrimp Oita 3.5": {
+"cols": "G,NS,O,GY"
+},
+"lure|DTD|Silicone Gavun 10 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 100 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 100 g 2H": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 14 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 150 g 2H": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 18 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 27 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 35 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 45 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 55 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 55 g 2H": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 70 g": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Gavun 70 g 2H": {
+"cols": "W*,B*,G*,R*,O*"
+},
+"lure|DTD|Silicone Lignjic 100 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Lignjic 18 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Lignjic 27 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Lignjic 35 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Lignjic 50 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Lignjic 70 g": {
+"cols": "WR*,W*,RH*"
+},
+"lure|DTD|Silicone Papalina 100 g": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 100 g 2H": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 140 g 2H": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 20 g": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 30 g": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 45 g": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 60 g": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Papalina 60 g 2H": {
+"cols": "W,B,G*,R*,O*"
+},
+"lure|DTD|Silicone Real Fish 35 g": {
+"cols": "SO*,M*,SG*,PO*,T*"
+},
+"lure|DTD|Silicone Real Fish 45 g": {
+"cols": "SO*,M*,SG*,PO*,T*"
+},
+"lure|DTD|Silicone Real Fish 55 g": {
+"cols": "SO*,M*,SG*,PO*,T*"
+},
+"lure|DTD|Skusa 100 Hologram": {
+"cols": "B,BK,NS"
+},
+"lure|DTD|Skusa Trolling 110": {
+"cols": "BW,GY"
+},
+"lure|DTD|Skusa Trolling 90": {
+"cols": "BW,GY"
+},
+"lure|DTD|Skusica 50F": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 50S": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 70F": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 70S": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 80F": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 80S": {
+"cols": "NM,RH"
+},
+"lure|DTD|Skusica 90S": {
+"cols": "NM,RH"
+},
+"lure|DTD|Smeda Gira 1.0": {
+"cols": "BN"
+},
+"lure|DTD|Smeda Gira 1.5": {
+"cols": "BN"
+},
+"lure|DTD|Smeda Gira 2.0": {
+"cols": "BN"
+},
+"lure|DTD|Smeda Gira 2.5": {
+"cols": "BN"
+},
+"lure|DTD|Smeda Gira 3.0": {
+"cols": "BN"
+},
+"lure|DTD|Soft Color Glavoc 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Color Glavoc 1.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Color Glavoc 2.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Color Glavoc 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Diamond 1.0": {
+"cols": "B,G,R,O,P,Y"
+},
+"lure|DTD|Soft Diamond 1.5": {
+"cols": "B,G,R,O,P,Y"
+},
+"lure|DTD|Soft Diamond 2.0": {
+"cols": "B,G,R,O,P,Y"
+},
+"lure|DTD|Soft Diamond 2.5": {
+"cols": "B,G,R,O,P,Y"
+},
+"lure|DTD|Soft Double Color 1.5": {
+"cols": "B*,G*,R*,O*,P,Y*,BK*"
+},
+"lure|DTD|Soft Double Color 2.0": {
+"cols": "B*,G*,R*,O*,P,Y*,BK*"
+},
+"lure|DTD|Soft Double Color 2.5": {
+"cols": "B*,G*,R*,O*,P,Y*,BK*"
+},
+"lure|DTD|Soft Flash Glavoc 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Flash Glavoc 1.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Flash Glavoc 2.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Flash Glavoc 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Full Flash Glavoc 1.0": {
+"cols": "G,R,O,GY,Y,BN,W,RH,FG"
+},
+"lure|DTD|Soft Full Flash Glavoc 1.5": {
+"cols": "G,R,O,GY,Y,BN,W,RH,FG"
+},
+"lure|DTD|Soft Full Flash Glavoc 2.0": {
+"cols": "G,R,O,GY,Y,BN,W,RH,FG"
+},
+"lure|DTD|Soft Full Flash Glavoc 2.5": {
+"cols": "G,R,O,GY,Y,BN,W,RH,FG"
+},
+"lure|DTD|Soft Full Glavoc 1.0": {
+"cols": "G,O,R,Y,GY,W,RH,BK,FG"
+},
+"lure|DTD|Soft Full Glavoc 1.5": {
+"cols": "G,O,R,Y,GY,W,RH,BK,FG"
+},
+"lure|DTD|Soft Full Glavoc 2.0": {
+"cols": "G,O,R,Y,GY,W,RH,BK,FG"
+},
+"lure|DTD|Soft Full Glavoc 2.5": {
+"cols": "G,O,R,Y,GY,W,RH,BK,FG"
+},
+"lure|DTD|Soft Galeb 1.0": {
+"cols": "RH,RT,W"
+},
+"lure|DTD|Soft Galeb 1.5": {
+"cols": "RH,RT,W"
+},
+"lure|DTD|Soft Galeb 2.0": {
+"cols": "RH,RT,W"
+},
+"lure|DTD|Soft Galeb 2.5": {
+"cols": "RH,RT,W"
+},
+"lure|DTD|Soft Gira 1.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Gira 1.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Gira 2.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Gira 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Soft Mini 0.8": {
+"cols": "R*,O*,Y,BH*,GH*,RH*,OH*,PH*"
+},
+"lure|DTD|Soft Natural Kanjac 1.0": {
+"cols": "B,G,NC,O,GY"
+},
+"lure|DTD|Soft Natural Kanjac 1.5": {
+"cols": "B,G,NC,O,GY"
+},
+"lure|DTD|Soft Natural Kanjac 2.0": {
+"cols": "B,G,NC,O,GY"
+},
+"lure|DTD|Soft Natural Kanjac 2.5": {
+"cols": "B,G,NC,O,GY"
+},
+"lure|DTD|Soft Pauk 1.0": {
+"cols": "B,G,R,O,NW"
+},
+"lure|DTD|Soft Pauk 1.5": {
+"cols": "B,G,R,O,NW"
+},
+"lure|DTD|Soft Pauk 2.0": {
+"cols": "B,G,R,O,NW"
+},
+"lure|DTD|Soft Pauk 2.5": {
+"cols": "B,G,R,O,NW"
+},
+"lure|DTD|Soft Real Fish 1.5": {
+"cols": "SO*,M*,SG*,PO*,T*,PB*,WO*,NP*,KI*,LK*,KZ*"
+},
+"lure|DTD|Soft Real Fish 2.0": {
+"cols": "SO*,M*,SG*,PO*,T*,PB*,WO*,NP*,KI*,LK*,KZ*"
+},
+"lure|DTD|Soft Wounded Fish 1.5": {
+"cols": "OM*,MT*,NW*,NC*,PB*"
+},
+"lure|DTD|Soft Wounded Fish 2.0": {
+"cols": "OM*,MT*,NW*,NC*,PB*"
+},
+"lure|DTD|Soft Wounded Fish 2.5": {
+"cols": "OM*,MT*,NW*,NC*,PB*"
+},
+"lure|DTD|Spanjolac 100 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 100 g 2H": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 120 g 2H": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 14 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 20 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 35 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 55 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 75 g": {
+"cols": "RT,RH"
+},
+"lure|DTD|Spanjolac 75 g 2H": {
+"cols": "RT,RH"
+},
+"lure|DTD|Special Oita 2.2": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Special Oita 2.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Special Oita 3.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Special Oita 3.5": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Special Oita 4.0": {
+"cols": "B,G,R,O,P"
+},
+"lure|DTD|Srdela": {
+"cols": "NP"
+},
+"lure|DTD|Srdela 70 Hologram": {
+"cols": "NS,BK,NP"
+},
+"lure|DTD|Srdela 90 Hologram": {
+"cols": "NS,BK,NP"
+},
+"lure|DTD|Srdela Trolling 110": {
+"cols": "NP"
+},
+"lure|DTD|Srdela Trolling 90": {
+"cols": "NP"
+},
+"lure|DTD|Toro 1.5": {
+"cols": "R*,BK,BR*,BW*"
+},
+"lure|DTD|Toro 2.0": {
+"cols": "R*,BK,BR*,BW*"
+},
+"lure|DTD|Toro 2.5": {
+"cols": "R*,BK,BR*,BW*"
+},
+"lure|DTD|Toro 3.0": {
+"cols": "R*,BK,BR*,BW*"
+},
+"lure|DTD|Trlja 1.0": {
+"cols": "YR,B,G,R,O,P"
+},
+"lure|DTD|Trlja 1.5": {
+"cols": "YR,B,G,R,O,P"
+},
+"lure|DTD|Trlja 2.0": {
+"cols": "YR,B,G,R,O,P"
+},
+"lure|DTD|Trlja 2.5": {
+"cols": "YR,B,G,R,O,P"
+},
+"lure|DTD|Trlja 3.0": {
+"cols": "YR,B,G,R,O,P"
+},
+"lure|DTD|Trlja Pink Body 1.5": {
+"cols": "YR*,B,G,R*,O,P"
+},
+"lure|DTD|Trlja Pink Body 2.0": {
+"cols": "YR*,B,G,R*,O,P"
+},
+"lure|DTD|Trlja Pink Body 2.5": {
+"cols": "YR*,B,G,R*,O,P"
+},
+"lure|DTD|Trlja Platno 110": {
+"cols": "NS,P"
+},
+"lure|DTD|Trlja Platno 90": {
+"cols": "NS,P"
+},
+"lure|DTD|Trlja Trolling 110": {
+"cols": "P,NS"
+},
+"lure|DTD|Trlja Trolling 90": {
+"cols": "P,NS"
+},
+"lure|DTD|Turbo Gavun DD 110": {
+"cols": "RH,NS,RP"
+},
+"lure|DTD|Turbo Gavun DD 60": {
+"cols": "OL,BK,B"
+},
+"lure|DTD|Turbo Gavun DD 75": {
+"cols": "OL,BK,B"
+},
+"lure|DTD|Turbo Gavun DD 90": {
+"cols": "RH,NS,RP"
+},
+"lure|DTD|Turbo Papalina 110": {
+"cols": "B,OL,BK,PL"
+},
+"lure|DTD|Turbo Papalina 90": {
+"cols": "B,OL,BK,PL"
+},
+"lure|DTD|Turbo Papalina Mini": {
+"cols": "B,OL,BK,PL"
+},
+"lure|DTD|Turbo Skusa DD 110": {
+"cols": "BP,OG,GY"
+},
+"lure|DTD|Turbo Skusa DD 90": {
+"cols": "BP,OG,GY"
+},
+"lure|DTD|Weak Fish 1.5": {
+"cols": "PC,BO,C,OR,SO,M,PO,T"
+},
+"lure|DTD|Weak Fish 2.0": {
+"cols": "PC,BO,C,OR,SO,M,PO,T"
+},
+"lure|DTD|Weak Fish 2.5": {
+"cols": "PC,BO,C,OR,SO,M,PO,T"
+},
+"lure|DTD|Weak Fish 3.0": {
+"cols": "PC,BO,C,OR,SO,M,PO,T"
+},
+"lure|DTD|Weak Fish Egi 2.5": {
+"cols": "PC,BO*,C*,OR*,SO,M*,PO*,T*"
+},
+"lure|DTD|Weak Fish Egi 3.0": {
+"cols": "PC,BO*,C*,OR*,SO,M*,PO*,T*"
+},
+"lure|DTD|Weak Fish Egi 3.5": {
+"cols": "PC,BO*,C*,OR*,SO,M*,PO*,T*"
+},
+"lure|DTD|White Killer 1.5": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer 2.0": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer 2.5": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer 3.0": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer Egi 2.2": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer Egi 2.5": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer Egi 3.0": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer Egi 3.5": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|White Killer Egi 4.0": {
+"cols": "G,R*,O,P*,W*"
+},
+"lure|DTD|Wounded Fish 1.0": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish 1.5": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish 2.0": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish 2.5": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish 3.0": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 1.8": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 2.2": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 2.5": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 3.0": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 3.5": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|Wounded Fish Egi 4.0": {
+"cols": "OM,SF*,DX*,MT*,NW,NC*,PB*,PG*"
+},
+"lure|DTD|X Egi 3.0": {
+"cols": "B*,G,R*,O*,P*,RH*,BK,RW"
+},
+"lure|DTD|X Fish 1.5": {
+"cols": "B*,G,R*,O*,P*,RH*,BK,RW"
+},
+"lure|DTD|X Fish 2.0": {
+"cols": "B*,G,R*,O*,P*,RH*,BK,RW"
+},
+"lure|DTD|X Fish 2.5": {
+"cols": "B*,G,R*,O*,P*,RH*,BK,RW"
+},
+"lure|DTD|Zebra 2.0": {
+"cols": "B*,G,R*,O*,P*,DG*,BK,BN*,W*,V*"
+},
+"lure|DTD|Zebra 2.5": {
+"cols": "B*,G,R*,O*,P*,DG*,BK,BN*,W*,V*"
+}
+}
