@@ -1063,6 +1063,15 @@ with sync_playwright() as p:
         tch('touchEnd'); pg.wait_for_timeout(700); n2=pg.evaluate("()=>document.querySelectorAll('.sheet.on').length")
         ok=(th and n1==['Σε αυτό το σημείο']) if ua=='ios' else (not th and n1==[])
         check('Χάρτης: παρατεταμένο πάτημα '+ua+(' ανοίγει μία φορά «Σε αυτό το σημείο» (tapHold)' if ua=='ios' else ': χωρίς tapHold (το ανοίγει το εγγενές contextmenu, όχι δύο φορές)')+' · σύρσιμο δεν ανοίγει τίποτα', ok and n2==0 and not pg._errs, [th,n1,n2,pg._errs]); c.close()
+    # 1.14.115 (zone-rules): Λάρα στον χάρτη: «Σήμερα» ανά τρόπο ψαρέματος (Δεκέμβριος: τίποτα δεν απαγορεύεται), ελληνικά και αγγλικά
+    for lg in ('el','en'):
+        c=ctx(b,lang=lg); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([34.920,32.316],14,{animate:false}); await W(1500);
+          const pt=m.latLngToContainerPoint([34.920,32.316]), R=m.getContainer().getBoundingClientRect(), el=document.elementFromPoint(R.left+pt.x,R.top+pt.y);
+          if(el) el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:R.left+pt.x,clientY:R.top+pt.y})); await W(600);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(), z=sh&&sh.querySelector('.ztoday'); const D=new Date(); const sum=D.getMonth()>=5&&D.getMonth()<=8;
+          return {rows:z?z.querySelectorAll('.zt').length:0, ban:z?z.querySelectorAll('.zt.ban').length:-1, sum:sum, shore:z?/ακτή|shore/i.test(z.textContent):false}; }""")
+        check('Χάρτης ('+lg+'): Λάρα «Σήμερα» για σκάφος / ακτή / ψαροντούφεκο (zone-rules)', r['rows']==3 and r['shore'] and (r['ban']>=1 if r['sum'] else True) and not pg._errs, [r,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},

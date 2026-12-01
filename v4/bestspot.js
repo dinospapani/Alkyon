@@ -46,7 +46,10 @@ function tech(){ var v=ls.get('alkyon-v4-bstech','all'); return TECH[v]?v:'all';
 function win(){ var w=ls.get('alkyon-v4-bswin',null); if(w&&w.h0!=null&&w.h1!=null) return w; return {k:'day',h0:6,h1:18}; }
 /* στάδιο 4 (28/11/2026): περιορισμοί αλιείας (ProtectedSeas, AlkyonNav) στο σημείο, για τον τρόπο που ψαρεύεις.
    'ban': απαγορεύεται (το σημείο δεν προτείνεται) · 'rst': περιορισμένο (προτείνεται με προειδοποίηση) · null: τίποτα / δεν ελέγχθηκε */
-function rule(f){ var sp=(B.prof?B.prof():'boat')==='spear'; return sp?f.sp:(f.hl===1||f.rf===1)?1:(f.hl===2||f.rf===2)?2:null; }
+/* 1.14.115: περιοχές με κανόνα εποχής/τρόπου (zone-rules.js, π.χ. Λάρα): ο κανόνας για σήμερα και για τον τρόπο σου αντί για τα σταθερά πεδία·
+   εποχικές του ProtectedSeas χωρίς ημερομηνίες: όχι αποκλεισμός, αλλά προειδοποίηση */
+function rule(f){ var ru=B.zoneRule?B.zoneRule(f):null; if(ru) return ru.k==='ban'?1:ru.k==='info'?2:null;
+  var sp=(B.prof?B.prof():'boat')==='spear', r=sp?f.sp:(f.hl===1||f.rf===1)?1:(f.hl===2||f.rf===2)?2:null; return r===1&&f.se==='Seasonal'?2:r; }
 function navName(f){ var n=f.n||'', m=/^(.*?)\s*\(([^)]+)\)\s*$/.exec(n); return m&&/[Ͱ-Ͽ]/.test(m[1])?(EN?m[2]:m[1]):n; }
 function restr(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var hs=[]; try{ hs=N.hits(la,lo); }catch(e){ return null; }
   var ban=null, rst=null; hs.forEach(function(f){ var r=rule(f); if(r===1&&!ban) ban=f; else if(r===2&&!rst) rst=f; });

@@ -1241,3 +1241,6 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 .lpre{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 6px}
 .lpre .lprb{min-height:40px;padding:0 14px;font:600 14px var(--font)}
 .lpre .lprb[aria-pressed="true"]{background:var(--accent,#c8452c);color:#fff;border-color:transparent}
+/* 1.14.115: «Σήμερα» στο φύλλο περιοχής (κανόνες ανά εποχή και τρόπο ψαρέματος) */
+.ztoday{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.ztoday b{display:block;margin-bottom:4px}
+.ztoday .zt{margin:4px 0;font-size:14px;line-height:1.35}.ztoday .zt span{font-weight:700}.ztoday .zt.ban span{color:#d63a2f}
