@@ -73,6 +73,8 @@ final class Track {
     var lastHd: Double? = nil
 
     func begin() { active = true; start = nowS(); tid = "wt\(start)"; n = 0; pts = []; lastT = 0; km = 0; spd = nil; fixAt = 0; p0 = nil; lastFix = nil; lastHd = nil }
+    /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η καταγραφή του ρολογιού μπαίνει στην ενεργή έξοδο του κινητού (ίδιος κωδικός και ώρα έναρξης) */
+    func join(_ id: String, _ s: Int) { begin(); tid = id; if s > 0 && s <= nowS() { start = s } }
     func onPos(_ lat: Double, _ lon: Double, _ speed: Double?, _ heading: Double?, _ acc: Double?) {
         let t = nowS(); fixAt = t
         if let s = speed { spd = s * 1.94384 }
