@@ -1180,3 +1180,9 @@ details.fold[open]>:last-child{margin-bottom:0}
 .sppage.splight:not(.tour) .sphero{flex:1 1 auto;max-height:340px}
 @media (max-height:740px){.sppage:not(.tour) .sphero{min-height:166px}.sppage .sprow{min-height:58px;padding:6px 12px}.sppage .sprow .tx b{font-size:15px;line-height:1.2}.sppage .sph3{margin:10px 2px 6px}.sppage .spask{margin:10px 4px}}
 @media (max-width:380px){.spbrand small{letter-spacing:.7px;font-size:9px}.spbrand{right:118px}}
+/* 1.14.115 (Dinos 1/12, iPhone σε φωτεινή εμφάνιση): το καλωσόρισμα είναι πάντα σκούρο, όπως σχεδιάστηκε. Πριν, σε φωτεινή εμφάνιση το φόντο γινόταν ανοιχτό
+   ενώ τα κείμενα, τα κουμπιά και η χώρα έμεναν λευκά (δεν φαίνονταν) και το «Alkyon» πάνω στη φωτογραφία σκούρο. */
+.sppage.tour{--bg:#041219;--surface:#0D2A36;--surface-2:#143848;--surface-3:#1D4A5D;--ink:#EAF3F4;--ink-2:#B6CCD4;--ink-3:#8DA8B2;--line:#234B5C;--line-strong:#55808F;background:#041219;color:#fff;color-scheme:dark}
+.sppage.tour .spheroshade{background:linear-gradient(180deg,rgba(6,23,31,.5) 0%,rgba(6,23,31,0) 30%,rgba(6,23,31,.25) 58%,#041219 100%)}
+.sppage.tour .sptitle h1{color:#fff}
+.sppage .spbrand{color:#fff}

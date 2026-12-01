@@ -1096,6 +1096,16 @@ with sync_playwright() as p:
           return o; }""")
         ok=r['hit'] and r['shown'] and r['codes']=='B,G,R,O,P,Y' and r['imgs']==5 and r['loaded']==5 and r['co']==('κόκκινο' if lg=='el' else 'red') and r['pressed']=='true' and (r['prev'] or '').endswith('dtd/c/289-r.webp') and r['fit'] and (('Χρώματα' in r['title']) if lg=='el' else ('Colours' in r['title'])) and r['hit2'] and r['n2']==6 and r['noimg']==6 and not bad and not pg._errs
         check('Εξοπλισμός: χρώματα του μοντέλου με φωτογραφία ανά χρώμα (DTD Neon 2.0, %s, 360×640) — 1.14.115'%lg, ok, [r,bad,pg._errs]); c.close()
+    # 1/12/2026 tour-depth: το καλωσόρισμα σε φωτεινή εμφάνιση (iPhone) μένει σκούρο και τα κείμενα φαίνονται· χρώματα βάθους από WMTS
+    c=b.new_context(viewport={'width':390,'height':844},color_scheme='light',service_workers='block'); c.add_init_script(init(lang='en')); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const L=c=>{ const m=c.match(/\\d+(\\.\\d+)?/g).map(Number); return (0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255; };
+      AK.tour(); await W(900); const pgE=document.querySelector('.sppage.tour'), o={bg:L(getComputedStyle(pgE).backgroundColor)};
+      o.ctry=L(getComputedStyle(document.querySelector('.spctry')).color); o.p=L(getComputedStyle(document.querySelector('.sptitle p')).color); o.brand=L(getComputedStyle(document.querySelector('.spbrand')).color);
+      for(let i=0;i<5;i++){ document.querySelector('.sppage .spgo').click(); await W(350); } const sec=document.querySelector('.sppage .spsec'); o.sec=sec?L(getComputedStyle(sec).color):null; o.h1=L(getComputedStyle(document.querySelector('.sptitle h1')).color);
+      return o; }""")
+    js=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','v4','map-view.js'),encoding='utf8').read()
+    check('Καλωσόρισμα σε φωτεινή εμφάνιση: σκούρο φόντο, ανοιχτά κείμενα (χώρα, περιγραφή, Alkyon, κουμπιά λογαριασμού) — 1.14.115', r['bg']<0.1 and r['ctry']>0.6 and r['p']>0.6 and r['brand']>0.9 and r['sec'] and r['sec']>0.6 and r['h1']>0.9 and not pg._errs, [r,pg._errs]); c.close()
+    check('Χρώματα βάθους από τα έτοιμα πλακίδια WMTS της EMODnet (με WMS όταν αποτύχει πλακίδιο) — 1.14.115', 'tiles.emodnet-bathymetry.eu/latest/mean_multicolour/web_mercator/{z}/{x}/{y}.png' in js and "on('tileerror'" in js and 'layers:\'emodnet:mean_multicolour\'' not in js, None)
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
