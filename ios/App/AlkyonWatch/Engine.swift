@@ -128,7 +128,8 @@ final class Engine: ObservableObject {
     func pos() -> (Double, Double) { realPos() ?? (P.d("homeLat"), P.d("homeLon")) }
     func load(_ force: Bool) {
         if loading { return }
-        if !force, let f = fc, nowS() - (ji(f, "got") ?? 0) < 1800 { return }
+        /* trip-one (όπως το Garmin 1.12.27): σε έξοδο ανανέωση κάθε 5′ (για το τεχνητό στο νερό), εκτός εξόδου όταν είναι παλιότερη από 2′ */
+        if !force, let f = fc, nowS() - (ji(f, "got") ?? 0) < (trip.active ? 300 : 120) { tryJoin(); return }
         let p = pos()
         P.put("loc", [p.0, p.1])
         loading = true; bump()
@@ -136,7 +137,7 @@ final class Engine: ObservableObject {
             let d = await Api.forecast(p.0, p.1)
             await MainActor.run {
                 self.loading = false
-                if var d = d { d["got"] = nowS(); self.fc = d; P.put("fc", d); WidgetCenter.shared.reloadAllTimelines() }
+                if var d = d { d["got"] = nowS(); self.fc = d; P.put("fc", d); WidgetCenter.shared.reloadAllTimelines(); self.tryJoin() }
                 self.bump()
             }
         }
@@ -514,16 +515,34 @@ final class Engine: ObservableObject {
             if r == nil { s.sayK(L.t("NoCode"), "x", 1) } else if r == false { s.lastQ = true; s.bump() } else { s.bump() }
         }
     }
-    func tripStart() {
-        trip.begin(); catchTs = []; homeWarned = false; resumed = false
+    /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η ενεργή έξοδος του κινητού (pt από τον server, πρόγνωση ≤10′ παλιά).
+       Όχι έξοδος που τελείωσε ήδη σε αυτό το ρολόι (ptDone). */
+    func phoneTrip() -> (String, Int)? {
+        guard let f = fc, nowS() - (ji(f, "got") ?? 0) <= 600, let pt = f["pt"] as? JO else { return nil }
+        let id = js(pt, "id"), s = ji(pt, "s") ?? 0
+        if id.isEmpty || s <= 0 || id == (P.ud.string(forKey: "ptDone") ?? "") { return nil }
+        return (id, s)
+    }
+    /** με το άνοιγμα της εφαρμογής: αν τρέχει έξοδος στο κινητό, το ρολόι γράφει στην ίδια έξοδο */
+    func tryJoin() {
+        guard visible, !trip.active, P.linked, Loc.shared.allowed(), let pt = phoneTrip() else { return }
+        tripBegin(pt)
+    }
+    func tripStart() { tripBegin(phoneTrip()) }
+    private func tripBegin(_ pt: (String, Int)?) {
+        if let pt = pt { trip.join(pt.0, pt.1) } else { trip.begin() }
+        catchTs = []; homeWarned = false; resumed = false
         tripPersist(true)
         vib(.start); page = 1; pageSel = 1
         Health.shared.start()
         gpsUpdate()
-        sayK(L.t("TripStarted"), "play", 13)
+        /* έξοδος που ξεκίνησε στο ρολόι: το λέμε στον server (μόνο αν τον ξέρει, tv) για να την ξεκινήσει και το κινητό */
+        if pt == nil, ji(fc, "tv") == 1 { Sender.add(["ts": trip.start, "tz": Geo.tzMin(), "k": "tstart", "tid": trip.tid]); Sender.flushBg() }
+        sayK(L.t(pt != nil ? "TripJoin" : "TripStarted"), "play", 13)
     }
     func tripEnd(_ save: Bool) {
         troll = nil; trLeads = nil; drop = nil
+        if trip.active && !trip.tid.hasPrefix("wt") { P.ud.set(trip.tid, forKey: "ptDone") }   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
         let it = trip.finish(save)
         P.put("tripSt", nil); tripSavedN = -1; tripSavedAt = 0; resumed = false
         gpsUpdate()
@@ -533,6 +552,7 @@ final class Engine: ObservableObject {
     }
     private func onTick() {
         checkHome(); tripPersist()
+        if visible { load(false) }   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός) και είσοδος στην έξοδο του κινητού
         if troll != nil && trip.active && page != 1 && ms() - pageAt > 60000 { toTroll() }
         bump()
     }

@@ -53,6 +53,6 @@ drop trigger if exists tackle_suggest_before on public.tackle_suggest;
 create trigger tackle_suggest_before before insert or update on public.tackle_suggest for each row execute function public.tackle_suggest_before();
 revoke execute on function public.tackle_suggest_before() from public, anon, authenticated;
 
-revoke all on public.tackle_suggest from anon;
+revoke all on public.tackle_suggest from anon, authenticated;  -- το Supabase δίνει από προεπιλογή όλα τα δικαιώματα στους νέους πίνακες
 grant select, insert, delete on public.tackle_suggest to authenticated;
 grant update (status) on public.tackle_suggest to authenticated;
