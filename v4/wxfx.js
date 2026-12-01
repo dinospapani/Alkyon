@@ -189,8 +189,11 @@ function crossAt(mc){ if(roMoving&&roXY){ var ll0; try{ ll0=roXY.rot?map.getCent
   if(document.body.classList.contains('mapclean')) ['.mcbar','.mcpanel','.mcmode'].forEach(function(s2){ var r=vis(document.querySelector(s2)); if(r&&r.bottom>top&&r.bottom<R.top+R.height*0.5) top=r.bottom; });
   var dk=vis(document.getElementById('ndMapDock')), nv=vis(document.querySelector('.nav')); if(dk&&dk.top<bot) bot=dk.top; else if(nv&&nv.top<bot) bot=nv.top;
   var rot=mc.classList.contains('mrot'), x=R.width/2, y=(top+bot)/2-R.top; if(rot||bot-top<120){ x=R.width/2; y=R.height/2; }
-  crEl.style.left=Math.round(x)+'px'; crEl.style.top=Math.round(y)+'px'; if(roMoving) roXY={x:x,y:y,rot:rot};
+  if(crEl){ crEl.style.left=Math.round(x)+'px'; crEl.style.top=Math.round(y)+'px'; } if(roMoving) roXY={x:x,y:y,rot:rot};
+  B.crossXY={x:x,y:y,rot:rot}; /* 1.14.115: η θέση του σταυρού στο πλαίσιο του χάρτη, για τον μόνιμο σταυρό (.cross) του map-view.js */
   var ll; try{ ll=rot?map.getCenter():map.containerPointToLatLng([x,y]); }catch(e){ ll=map.getCenter(); } B.crossLL=ll; return ll; }
+/* 1.14.115: ο σταυρός υπολογίζεται και χωρίς στρώμα καιρού (μόνιμος σταυρός, «Σημείο στον σταυρό») */
+B.crossAt=function(){ if(!map){ try{ ensure(); }catch(e){} } if(!map) return null; var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; try{ return crossAt(mc); }catch(e){ return null; } };
 /* 1.14.1: στο σύρσιμο η ένδειξη του σταυρού ανανεώνεται το πολύ ~6 φορές το δευτερόλεπτο και χωρίς να ξαναμετρά τη σελίδα (πριν σε κάθε καρέ: «κολλούσε» ο χάρτης στο κινητό) */
 var roLast=0, roT=0, roMoving=false, roXY=null;
 /* 1.14.4: το μοντέλο κύματος (~5 km) δεν έχει τιμή δίπλα στην ακτή, οπότε έμενε σκούρα λωρίδα ανάμεσα στο χρώμα και την ακτογραμμή.
