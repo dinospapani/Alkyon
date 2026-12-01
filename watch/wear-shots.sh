@@ -14,11 +14,17 @@ adb shell input keyevent KEYCODE_WAKEUP; sleep 3
 for t in 1 2 3 4 5 6; do adb shell am start -W -n $P/com.alkyonfishing.app.wear.ui.MainActivity; sleep 8
   adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q alkyonfishing && break; done
 shot 00-welcome 8
-adb shell input tap $CX $CY
+# OK στο καλωσόρισμα (κουμπί κάτω-κέντρο) και STEM_1 ως εφεδρεία
+adb shell input tap $CX $((H*72/100)); sleep 2
+adb shell dumpsys window | grep -q alkyonfishing || adb shell am start -W -n $P/com.alkyonfishing.app.wear.ui.MainActivity
 shot 01-today 10
-for i in 2 3 4 5 6; do adb shell input swipe $CX $((H*3/4)) $CX $((H/4)) 250; shot 0$i-page 4; done
+# όλες οι σελίδες: αργό σύρσιμο προς τα πάνω, 2 στιγμιότυπα ανά σελίδα (0 Σήμερα · 1 Έξοδος · 2 Σημείο · 3 Μέρες · 4 Πίεση · 5 Καλαμάρι)
+for i in 1 2 3 4 5 6 7; do
+  adb shell input swipe $CX $((H*80/100)) $CX $((H*20/100)) 600; shot p$i-a 3; shot p$i-b 2
+done
 # πίσω στη σελίδα «Έξοδος» και έναρξη εξόδου
-for i in 1 2 3 4; do adb shell input swipe $CX $((H/4)) $CX $((H*3/4)) 250; sleep 1; done
+for i in 1 2 3 4 5 6; do adb shell input swipe $CX $((H*20/100)) $CX $((H*80/100)) 600; sleep 2; done
+adb shell input swipe $CX $((H*80/100)) $CX $((H*20/100)) 600; sleep 2
 shot 07-trip-idle 3
 adb shell input tap $CX $((H*58/100))
 shot 08-trip-started 3
