@@ -25,13 +25,28 @@ for u in (HA+'wfs?service=WFS&request=GetCapabilities', HA+'geoserver/ows?servic
     p('##',u,st,len(b),'CORS=',h.get('Access-Control-Allow-Origin'))
     for n in names(x):
         if re.search(r'wreck|shipwreck', n, re.I): p('  ',n)
-# GEBCO GetFeatureInfo (Φλόριντα) + CORS
-d=0.002; lat,lon=25.6,-80.0
-u='https://wms.gebco.net/mapserv?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=gebco_latest_2&QUERY_LAYERS=gebco_latest_2&STYLES=&CRS=EPSG:4326&BBOX=%.5f,%.5f,%.5f,%.5f&WIDTH=3&HEIGHT=3&I=1&J=1&INFO_FORMAT=text/plain'%(lat-d,lon-d,lat+d,lon+d)
-st,h,b=get(u); p('## GEBCO GFI',st,'CORS=',h.get('Access-Control-Allow-Origin'),'CT=',h.get('Content-Type')); p(b.decode('utf-8','replace')[:600])
-u2=u.replace('25.6','34.5').replace('-80.0','33.5')
-st,h,b=get(u.replace('%.5f'%(lat-d),'%.5f'%(34.5-d))); 
-# GEBCO GetMap CORS (εικόνα)
-st,h,b=get('https://wms.gebco.net/mapserv?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=gebco_latest_2&STYLES=&CRS=EPSG:3857&BBOX=-8961000,2900000,-8900000,2960000&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=true')
-p('## GEBCO GetMap',st,h.get('Content-Type'),len(b))
+# GEBCO GetFeatureInfo: παραλλαγές (ποια δίνει τιμή)
+def gfi(layer, ver, lat, lon, fmt):
+    d=0.01
+    if ver=='1.3.0': q='VERSION=1.3.0&CRS=EPSG:4326&BBOX=%.4f,%.4f,%.4f,%.4f&I=1&J=1'%(lat-d,lon-d,lat+d,lon+d)
+    else: q='VERSION=1.1.1&SRS=EPSG:4326&BBOX=%.4f,%.4f,%.4f,%.4f&X=1&Y=1'%(lon-d,lat-d,lon+d,lat+d)
+    return 'https://wms.gebco.net/mapserv?SERVICE=WMS&REQUEST=GetFeatureInfo&LAYERS=%s&QUERY_LAYERS=%s&STYLES=&WIDTH=3&HEIGHT=3&INFO_FORMAT=%s&'%(layer,layer,fmt)+q
+st,h,b=get('https://wms.gebco.net/mapserv?service=WMS&request=GetCapabilities', n=3_000_000); x=b.decode('utf-8','replace')
+p('## GEBCO caps',st,len(b)); p('  layers:',names(x)[:40])
+p('  queryable:',re.findall(r'<Layer queryable="1"[^>]*>\s*<Name>([^<]+)',x)[:20]); p('  formats:',re.findall(r'<Format>([^<]+)</Format>',x[x.find('GetFeatureInfo'):x.find('GetFeatureInfo')+1500]))
+for layer in ('gebco_latest_2','GEBCO_LATEST_2','gebco_latest','gebco_latest_sub_ice_topo'):
+    for ver in ('1.3.0','1.1.1'):
+        for fmt in ('text/plain','application/json','text/html'):
+            st,h,b=get(gfi(layer,ver,25.5,-79.5,fmt)); t=b.decode('utf-8','replace').strip().replace('\n',' | ')[:300]
+            if 'no results' not in t: p('## GEBCO',layer,ver,fmt,st,'CORS=',h.get('Access-Control-Allow-Origin'),'::',t)
+# EUSeaMap / Κύπρος / ναυάγια: δείγματα GetFeatureInfo και WFS
+def sbgfi(path, layer, lat, lon):
+    d=0.002
+    return 'https://ows.emodnet-seabedhabitats.eu/geoserver/%s/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=%s&QUERY_LAYERS=%s&STYLES=&CRS=EPSG:4326&BBOX=%.5f,%.5f,%.5f,%.5f&WIDTH=3&HEIGHT=3&I=1&J=1&INFO_FORMAT=application/json'%(path,layer,layer,lat-d,lon-d,lat+d,lon+d)
+for path,layer,lat,lon in (('emodnet_view','eusm2025_eunis2019_200',34.66,32.70),('emodnet_view','eusm2025_eunis2019_200',37.80,23.90),('emodnet_view_maplibrary','cy005001',34.66,32.70),('emodnet_view_maplibrary','cy005001',34.98,34.05),('emodnet_view_maplibrary','mediseh_posidonia',37.80,23.90)):
+    st,h,b=get(sbgfi(path,layer,lat,lon)); p('## GFI',layer,lat,lon,st,'::',b.decode('utf-8','replace')[:900])
+u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&count=3&outputFormat=application/json'
+st,h,b=get(u); p('## wrecks sample',st,'::',b.decode('utf-8','replace')[:2500])
+u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&resultType=hits'
+st,h,b=get(u); p('## wrecks hits',st,'::',b.decode('utf-8','replace')[:400])
 open('tools/seabed_probe.txt','w').write('\n'.join(OUT)+'\n')

@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "bitecast-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add tools/seabed_probe.txt seabed/ 2>/dev/null || true
+          git add tools/seabed_probe.txt; [ -d seabed ] && git add seabed/ || true
           git diff --cached --quiet || git commit -m "Seabed sources: probe/build (B3)"
           git pull --rebase --autostash
           git push
