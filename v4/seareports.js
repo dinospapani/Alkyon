@@ -31,14 +31,15 @@ function form(at){
   var wseg=h('div',{class:'srw'},WD.map(function(w,i){ return h('button',{type:'button',class:'chip','aria-pressed':'false',text:w,onclick:function(){ wind=wind===i?null:i; [].forEach.call(wseg.children,function(x,j){ x.setAttribute('aria-pressed',String(j===wind)); }); }}); }));
   function go(){ if(sel==null||busy) return; busy=true; send.disabled=true; send.textContent=T('Αποστολή…','Sending…');
     C().rest('sea_reports',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({lat:+(+at.lat).toFixed(5),lon:+(+at.lon).toFixed(5),state:sel,wind:wind,note:(note.value||'').trim().slice(0,80)||null})})
-      .then(function(){ busy=false; sh.close(true); ls.set('alkyon-v4-srlast',Date.now()); B.toast(T('Ευχαριστούμε! Η αναφορά φαίνεται σε όλους για 6 ώρες.','Thanks! Your report is visible to everyone for 6 hours.'));
+      .then(function(){ busy=false; sh.close(true); ls.set('alkyon-v4-srlast',Date.now()); try{ if(B.seaCal) B.seaCal.record(at,sel); }catch(e){} /* B7: μόνο στο κινητό */ B.toast(T('Ευχαριστούμε! Η αναφορά φαίνεται σε όλους για 6 ώρες.','Thanks! Your report is visible to everyone for 6 hours.'));
         if(!on()) set(true); else refresh(); })
       .catch(function(e){ busy=false; send.disabled=false; send.textContent=T('Αποστολή','Send'); var m=String(e&&e.message);
         B.toast(missing(e)?T('Οι αναφορές θάλασσας δεν έχουν ενεργοποιηθεί ακόμη.','Sea reports are not enabled yet.'):/wait a few/i.test(m)?T('Μόλις έστειλες αναφορά. Περίμενε λίγα λεπτά.','You just sent a report. Wait a few minutes.'):/rate/i.test(m)?T('Πολλές αναφορές σήμερα.','Too many reports today.'):T('Δεν στάλθηκε. Έλεγξε τη σύνδεση.','Not sent. Check the connection.')); }); }
   var PC=window.AlkyonCoord;
+  var calT=B.seaCal?h('small',{class:'sub srcal',text:B.seaCal.text()}):null; /* B7: η θάλασσα για σένα, με πλήθος δειγμάτων */
   sh=B.sheet({title:T('Πώς είναι η θάλασσα εδώ;','How is the sea here?'),body:h('div',{class:'srform'},
     h('p',{class:'sub',text:(at.gps?T('Στη θέση σου','At your position'):T('Στο σημείο','At')+' '+(PC?PC.fmt(at.lat,at.lon):(+at.lat).toFixed(3)+', '+(+at.lon).toFixed(3)))+T(' · φαίνεται σε όλους για 6 ώρες, χωρίς όνομα και με θέση στρογγυλεμένη στα ~1,5 km.',' · visible to everyone for 6 hours, without your name and with the position rounded to ~1.5 km.')}),
-    opts,h('h3',{class:'lyh',text:T('Άνεμος (προαιρετικά)','Wind (optional)')}),wseg,note,h('div',{class:'acts'},send))});
+    opts,h('h3',{class:'lyh',text:T('Άνεμος (προαιρετικά)','Wind (optional)')}),wseg,note,h('div',{class:'acts'},send),calT)});
 }
 
 /* ---------- στρώμα στον χάρτη ---------- */
