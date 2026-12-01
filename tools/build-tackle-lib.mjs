@@ -16,8 +16,11 @@ const KINDS = ['rod', 'reel', 'line', 'leader', 'hook', 'lure', 'acc'];
 const LURE_K = ['jig','slow','micro','minnow','popper','pencil','crank','jerk','soft','head','spoon','egi','tai','inch','troll','trsq','skirt','feather','octo','spin','vib','sabiki','other'];
 const ACC_K = ['swivel','snap','ring','sinker','beads','led','rig','other'];
 const TECH = ['slow','jig','cast','pop','egi','bottom','troll','any'];
-const FIELDS = { rod: ['model','spec','lw','pe','tech'], reel: ['model','spec','hand','drag','cap'], line: ['model','spec','qty'], leader: ['model','spec','qty'],
-  hook: ['model','spec','sz'], lure: ['model','spec','kind','w'], acc: ['model','spec','kind','qty'] };
+const FIELDS = { rod: ['model','spec','lw','pe','tech','img'], reel: ['model','spec','hand','drag','cap','img'], line: ['model','spec','qty','img'], leader: ['model','spec','qty','img'],
+  hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img'], acc: ['model','spec','kind','qty','img'] };
+/* 30/11/2026: φωτογραφία κατασκευαστή μόνο με γραπτή άδεια. Σήμερα μόνο η DTD (email 30/11/2026: «μόνο για προϊόντα DTD, όχι άλλες μάρκες»).
+   Αρχεία στο img/tackle/<μάρκα>/…webp, από το dtd.hr (όχι από το dtdshop.eu, που είναι άλλη εταιρεία). */
+const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/ };
 
 const errs = [];
 const num = (x) => typeof x === 'number' && isFinite(x) && x > 0;
@@ -42,6 +45,7 @@ function check(r, f) {
   if (d.cap != null && !(Array.isArray(d.cap) && d.cap.every((c) => Array.isArray(c) && c.length === 2 && num(c[0]) && num(c[1])))) errs.push('cap ' + at);
   if (d.qty != null && !num(d.qty)) errs.push('qty ' + at);
   if (d.sz != null && !(Array.isArray(d.sz) && d.sz.length)) errs.push('sz ' + at);
+  if (d.img != null && !(typeof d.img === 'string' && IMG_OK[b] && IMG_OK[b].test(d.img) && fs.existsSync(path.join(root, 'img', 'tackle', d.img)))) errs.push('img (μόνο μάρκες με άδεια, υπαρκτό αρχείο) ' + at);
 }
 
 const base = fs.readFileSync(basePath, 'utf8');
@@ -51,13 +55,34 @@ if (baseEl.length !== baseEn.length) errs.push('base.js: el/en row count differs
 /* keys already present in the hand-written part of the library */
 const have = new Set(baseEl.map((r) => r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase()));
 
+/* Συμπληρώσεις specs (tools/tackle-data/fill/*.json): { "είδος|μάρκα|μοντέλο": { add?: κείμενο στο τέλος του spec, spec?: νέο spec, w/lw/pe/drag/cap/qty/sz/hand... } }.
+   Εφαρμόζονται μόνο σε πεδία που λείπουν, ώστε οι converters να ξανατρέχουν χωρίς να χάνονται. */
+const fillDir = path.join(dataDir, 'fill'), fill = new Map();
+if (fs.existsSync(fillDir)) for (const f of fs.readdirSync(fillDir).filter((x) => x.endsWith('.json')).sort()) {
+  let o; try { o = JSON.parse(fs.readFileSync(path.join(fillDir, f), 'utf8')); } catch (e) { errs.push(`fill/${f}: bad JSON ${e.message}`); continue; }
+  for (const [k, v] of Object.entries(o)) fill.set(k, { ...(fill.get(k) || {}), ...v });
+}
+let filled = 0, dropped = 0;
+function applyFill(r) {
+  const p = fill.get(r[0] + '|' + r[1] + '|' + r[2]); if (!p) return r;
+  if (p.drop) return null;   /* όχι εξοπλισμός ψαρέματος (ρούχα, καπέλα, τσάντες) */
+  const d = { ...(r[3] || {}) };
+  for (const [k, v] of Object.entries(p)) {
+    if (k === 'add') d.spec = d.spec ? (d.spec.includes(v) ? d.spec : d.spec + ' · ' + v) : v;
+    else if (k === 'spec') d.spec = v;
+    else if (d[k] == null) d[k] = v;
+  }
+  filled++; return [r[0], r[1], r[2], d];
+}
 const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.endsWith('.json')).sort() : [];
 const rows = [], seen = new Set(), stats = {};
 let dup = 0;
 for (const f of files) {
   let arr;
   try { arr = JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')); } catch (e) { errs.push(`${f}: bad JSON ${e.message}`); continue; }
-  for (const r of arr) {
+  for (const r0 of arr) {
+    const r = applyFill(r0);
+    if (!r) { dropped++; continue; }
     check(r, f);
     const key = r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase();
     if (have.has(key) || seen.has(key)) { dup++; continue; }
@@ -65,20 +90,23 @@ for (const f of files) {
     const s = (stats[r[1]] = stats[r[1]] || {}); s[r[0]] = (s[r[0]] || 0) + 1;
   }
 }
+/* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
+const baseF = baseEl.map((r, i) => { const a = applyFill(r), b = applyFill(baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; if (a && a[3] && a[3].img) check(a, 'base.js'); return [a || r, b || baseEn[i]]; });
 if (errs.length) { console.error(errs.slice(0, 40).join('\n')); console.error(`${errs.length} errors`); process.exit(1); }
 
 /* ένα αρχείο ανά είδος: η φόρμα (v4/tackle-view.js) φορτώνει μόνο το είδος που διάλεξε ο χρήστης.
    Οι λίγες γραμμές του base.js που αλλάζουν με τη γλώσσα γράφονται ως E?[en]:[el]. */
 /* 29/11: το «model» παραλείπεται όταν είναι απλώς «μάρκα + όνομα» (η φόρμα το ξαναφτιάχνει), για μικρότερα αρχεία */
 const slim = (r) => { if (!r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()) return r; const d = { ...r[3] }; delete d.model; return Object.keys(d).length ? [r[0], r[1], r[2], d] : [r[0], r[1], r[2]]; };
-const pairs = baseEl.map((r, i) => [slim(r), slim(baseEn[i])]).concat(rows.map((r) => [slim(r), slim(r)]));
+const pairs = baseF.map(([a, b]) => [slim(a), slim(b)]).concat(rows.map((r) => [slim(r), slim(r)]));
 const outs = {}, check2 = process.argv.includes('--check');
 let bad = 0, total = 0;
 for (const k of KINDS) {
   const mine = pairs.filter((p) => p[0][0] === k);
   total += mine.length;
-  const body = mine.map(([el, en]) => { const a = JSON.stringify(el), b = JSON.stringify(en); return ' ' + (a === b ? a : `E?${b}:${a}`); }).join(',\n');
-  const out = `/* Βιβλιοθήκη εξοπλισμού · ${k} (${mine.length} εγγραφές). ${GEN} */\n(function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.${k}) return;\nvar R=[\n${body}\n];\nK.${k}=R; var L=window.TACKLE_LIB=window.TACKLE_LIB||[]; R.forEach(function(r){ L.push(r); });\n})(window.LANG==='en');\n`;
+  /* 30/11/2026: χωρίς το είδος σε κάθε γραμμή (το προσθέτει ο φορτωτής) · ~75 KB λιγότερα στο τεχνητό */
+  const body = mine.map(([el, en]) => { const a = JSON.stringify(el.slice(1)), b = JSON.stringify(en.slice(1)); return a === b ? a : `E?${b}:${a}`; }).join(',\n');
+  const out = `/* Βιβλιοθήκη εξοπλισμού · ${k} (${mine.length} εγγραφές). ${GEN} */\n(function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.${k}) return;\nvar R=[\n${body}\n];\nK.${k}=R; var L=window.TACKLE_LIB=window.TACKLE_LIB||[]; R.forEach(function(r){ r.unshift('${k}'); L.push(r); });\n})(window.LANG==='en');\n`;
   const f = path.join(root, `tackle-lib-${k}.js`);
   outs[k] = (out.length / 1024).toFixed(0) + ' KB';
   if (check2) { if (!fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== out) { console.error(`tackle-lib-${k}.js is out of date: run node tools/build-tackle-lib.mjs`); bad++; } }
@@ -87,4 +115,4 @@ for (const k of KINDS) {
 if (fs.existsSync(path.join(root, 'tackle-lib.js'))) { console.error('tackle-lib.js should not exist any more (split per kind)'); bad++; }
 if (bad) process.exit(1);
 if (check2) console.log('tackle-lib-*.js up to date');
-console.log(`${total} rows (${rows.length} generated, ${dup} skipped as duplicates), ${Object.keys(stats).length} generated brands · ` + KINDS.map((k) => `${k} ${outs[k]}`).join(', '));
+console.log(`${total} rows (${rows.length} generated, ${dup} skipped as duplicates, ${filled} with filled specs, ${dropped} dropped), ${Object.keys(stats).length} generated brands · ` + KINDS.map((k) => `${k} ${outs[k]}`).join(', '));
