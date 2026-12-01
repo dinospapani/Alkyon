@@ -969,6 +969,8 @@ globalThis.__ALKYON_EL = {"african sailfin flyingfish": "Χελιδονόψαρ�
 //   POST /functions/v1/watch  {code, kind:'undo'|'upd', cid[, miss, sp]}  → 1.9.75: αναίρεση/αλλαγή ψαριού από το ρολόι
 //   POST /functions/v1/watch  {code, kind:'trip', ts, te, tz, tid, n, pts:[[lat,lon,ts],…]}  → 1.1.0: έξοδος από το ρολόι
 //   POST /functions/v1/watch  {code, kind:'lure', ts, act:'next'}  → watch-lure (29/11/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): «Άλλαξα» από το ρολόι, ιδιωτική εγγραφή kind 'wact' που την περνά το κινητό στην έξοδο και τη σβήνει
+//   POST /functions/v1/watch  {code, kind:'tstart', tid, ts}  → trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή kind 'wlive' (id 'main'), για να την ξεκινήσει και το κινητό
+//   GET  …&code=…  → και pt:{id, s} (trip-one): η ενεργή έξοδος του κινητού (alkyon-trip-live), για να μπει το ρολόι στην ίδια έξοδο
 //   GET  …&code=…  → και lw:{n, s, x} (τι είναι στο νερό, πρόταση, επόμενο) από τις ρυθμίσεις του κινητού (alkyon-lure-watch), μόνο για τον ίδιο χρήστη
 // Τα ρολόγια Apple Watch και Wear OS χρησιμοποιούν την ίδια function και στέλνουν επιπλέον dev = 'applewatch' | 'wearos'.
 // Το «code» είναι ο κωδικός σύνδεσης ρολογιού (Προφίλ › Ρολόι Garmin στην εφαρμογή, πίνακας watch_links, βλ. watch-link.sql).
@@ -984,6 +986,8 @@ export function elName(M, n) { const s = String(n || ''); if (!/[A-Za-z]{3}/.tes
   if (v) return /^[A-Z]/.test(s.trim()) ? v.charAt(0).toUpperCase() + v.slice(1) : v;
   const g = k.match(/^(longline|net|pot|trap) (\d+)$/); return g ? ({ longline: 'Παραγάδι', net: 'Δίχτυ', pot: 'Κλουβί', trap: 'Κλουβί' })[g[1]] + ' ' + g[2] : s; }
 const env = (k) => (typeof Deno !== 'undefined' ? Deno.env.get(k) : (globalThis.process && process.env[k])) || '';
+/* κωδικός εξόδου/ψαριού: γράμματα, αριθμοί και «-» (trip-one: οι έξοδοι του κινητού είναι «trip-…») */
+export const tripId = (v) => String(v || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 32);
 
 export async function loadPF(F = fetch, now = Date.now()) {
   if (globalThis.__ALKYON_PF) return globalThis.__ALKYON_PF;
@@ -1263,7 +1267,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
       const bg = q.get('bg') === '1';   // από το παρασκήνιο του ρολογιού: μόνο οι καμπές πίεσης (λίγη μνήμη)
       const small = (v) => bg ? { ok: 1, tn: v.tn || [], p: v.now ? v.now.p : null, s: v.days && v.days[0] ? v.days[0].s : null, w: v.days && v.days[0] ? v.days[0].w : '', bw: v.bw || null } : v;
       /* 1.2.0: ώρα επιστροφής από το πλάνο εξόδου του κινητού (αν υπάρχει ενεργό), για το δαχτυλίδι της εξόδου στο ρολόι */
-      const withDue = async (v) => { if (bg || !us) return v; let o = v;
+      const withDue = async (v) => { if (bg || !us) return v; let o = { ...v, tv: 1 };   /* trip-one: tv = ο server ξέρει το kind 'tstart' (το Garmin 1.12.27 το στέλνει μόνο τότε) */
         try { const r = await sb(F, 'safety_trips?user_id=eq.' + us.user_id + '&status=eq.active&select=due_at&order=due_at.desc&limit=1'); const a = r.ok ? await r.json() : [];
           const ms = a && a[0] ? Date.parse(a[0].due_at) : NaN; if (Number.isFinite(ms) && ms > now - 12 * 3600e3) o = { ...o, due: Math.round(ms / 1000) }; } catch (e) {}
         /* 1.2.2: τα 12 κοντινότερα αποθηκευμένα σημεία του χρήστη, για τη σελίδα «Σημείο» του ρολογιού: [όνομα, lat, lon] */
@@ -1278,8 +1282,10 @@ export async function handle(req, F = fetch, now = Date.now()) {
           const tsp = trollSpecies(a || []); if (tsp.length) o = { ...o, tsp }; if (tsp.length && !en) { const M = await elNames(F, now); const tspl = tsp.map(n => elName(M, n)); if (tspl.some((x, i) => x !== tsp[i])) o = { ...o, tspl }; }   /* 1.10.10: όνομα στη γλώσσα του ρολογιού, η τιμή μένει ίδια */
           const tc = trollSpots(a || [], lat, lon); if (tc.length) o = { ...o, tc }; } catch (e) {}
         /* watch-lure: τεχνητό στο νερό / πρόταση / επόμενο, όπως τα έγραψε το κινητό του ίδιου χρήστη στις ρυθμίσεις του (μόνο όσο η έξοδος είναι ενεργή) */
-        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch&limit=1'); const a = r.ok ? await r.json() : [];
-          const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } }; } catch (e) {}
+        /* trip-one (1/12/2026): και η ενεργή έξοδος του κινητού (pt), ώστε το ρολόι να γράφει στην ίδια έξοδο και όχι σε δεύτερη */
+        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch,pt:data->alkyon-trip-live&limit=1'); const a = r.ok ? await r.json() : [];
+          const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } };
+          const pt = a && a[0] && a[0].pt; if (pt && typeof pt === 'object' && pt.on && tripId(pt.id) && +pt.s > now - 24 * 3600e3 && +pt.s < now + 600e3) o = { ...o, pt: { id: tripId(pt.id), s: Math.round(+pt.s / 1000) } }; } catch (e) {}
         return o; };
       const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(small(await withDue(hit.v)), 200, 'private, max-age=300');
       const reg = env('SB_REGION') || '';
@@ -1303,7 +1309,14 @@ export async function handle(req, F = fetch, now = Date.now()) {
       let wp = null; const wprof = async () => { if (wp == null) { let PFw = null; try { PFw = await loadPF(F, now); } catch (e) {} wp = (await prefsOf(F, us, PFw)).prof || 'boat'; } return wp; };
       const t0 = Number.isFinite(+b.t) ? +b.t : Number.isFinite(+b.ts) ? +b.ts * 1000 : NaN;   // το ρολόι στέλνει ts σε δευτερόλεπτα
       const t = t0 > 1.5e12 && t0 < now + 600e3 ? t0 : now;
-      const tripId = (v) => String(v || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+      /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): η έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή που διαβάζει μόνο το κινητό του χρήστη και ξεκινά την ίδια έξοδο */
+      const wlive = async (d) => { try { await sb(F, 'records', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wlive', id: 'main', data: { ...d, t: now }, deleted: false, updated_at: new Date(now).toISOString() }]) }); } catch (e) {} };
+      if (b.kind === 'tstart') {
+        const tid = tripId(b.tid); const s0 = Number.isFinite(+b.ts) ? +b.ts * 1000 : now;
+        if (!tid || !(s0 > 1.5e12) || s0 > now + 600e3) return J({ ok: 1, skip: 1 });   // ποτέ 4xx: το ρολόι κρατά στην ουρά ό,τι δεν πάρει 200
+        if (now - s0 < 12 * 3600e3) await wlive({ tid, s: s0, on: 1 });
+        return J({ ok: 1, id: tid });
+      }
       /* 1.1.0: έξοδος από το ρολόι (δραστηριότητα «Ψάρεμα»): αρχή/τέλος, διαδρομή, πόσα ψάρια → μία έξοδος στο Ημερολόγιο */
       if (b.kind === 'trip') {
         const tz = Number.isFinite(+b.tz) ? +b.tz : null;
@@ -1318,6 +1331,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
           notes: recNote(en, b.dev), src: 'watch', _u: now };
         const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'trips', id: tid, data, deleted: false, updated_at: new Date(now).toISOString() }]) });
         if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status, detail: (await r.text()).slice(0, 200) }, 502);
+        await wlive({ tid, s: s0, e: e0, on: 0 });   /* trip-one: τέλος στο ρολόι → το κινητό κλείνει την έξοδο που ξεκίνησε από το ρολόι */
         return J({ ok: 1, id: tid });   // 409 = υπάρχει ήδη (το ρολόι το ξανάστειλε)
       }
       /* 1.10.4: δίχτυ / παραγάδι / κλουβί από το ρολόι. st 'out' = ρίχτηκε (φαίνεται «Στη θάλασσα» στην εφαρμογή), 'done' = ανέβηκε με n ψάρια.

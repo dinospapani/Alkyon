@@ -221,7 +221,7 @@ function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; 
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 
 function start(o){
-  var d=load(), s=Object.assign({},d,{active:true,id:'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:Date.now(),startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
+  var d=load(), s=Object.assign({},d,{active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   save(s); ls.set('alkyon-track',null); watch(); startTimer();
   /* 1.6.1: με την έναρξη κατεβαίνουν χάρτης και πρόγνωση γύρω από τη θέση σου (αν υπάρχει σήμα και το επιτρέπει η ρύθμιση), για να δουλεύουν χωρίς σήμα */
   try{ var pp=B.lastPos(); if(B.prefetch&&pp){ var pl0={date:s.startDate||new Date().toISOString().slice(0,10),lat:pp.lat,lon:pp.lon};
@@ -235,7 +235,8 @@ function start(o){
   try{ if(B.pushSync) B.pushSync(); }catch(e){}
   pushContact().then(trackPos).then(pushTrip).then(function(){ nativeStart(load()); });
   B.emit('tripstart',s);
-  if(s.noAlert) B.toast(T('Καλή έξοδος! Η επαφή σου δεν θα ειδοποιηθεί σε αυτή την έξοδο (το SOS λειτουργεί).','Have a good trip! Your contact will not be notified on this trip (SOS still works).'));
+  if(s.fromWatch) B.toast(T('⌚ Η έξοδος ξεκίνησε από το ρολόι· συνεχίζει και εδώ ως μία έξοδος.','⌚ The trip was started on the watch; it continues here as one trip.'),6000);   /* trip-one (1/12/2026) */
+  else if(s.noAlert) B.toast(T('Καλή έξοδος! Η επαφή σου δεν θα ειδοποιηθεί σε αυτή την έξοδο (το SOS λειτουργεί).','Have a good trip! Your contact will not be notified on this trip (SOS still works).'));
   else B.toast(hasContact(d)?T('Καλή έξοδος! Η επαφή σου ενημερώθηκε.','Have a good trip! Your contact has been notified.'):T('Καλή έξοδος! Δεν έχεις επαφή ασφαλείας, θα έχεις μόνο υπενθύμιση στο κινητό.','Have a good trip! You have no safety contact, so you only get a reminder on your phone.'));
 }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
@@ -333,6 +334,12 @@ function staleCheck(){ var s=load(); if(!s.active||!s.start) return; var hrs=(Da
 setTimeout(staleCheck,4000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(staleCheck,1500); });
 B.tripStaleCheck=staleCheck;
 B.trip={state:load,active:function(){ return !!load().active; },back:back,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+/* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
+   Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
+B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;
+  try{ var L=ls.get('alkyon-lure-last',{})||{}, ok=function(id){ try{ return !!B.store.get('tackle',id); }catch(e){ return false; } }, box=(L.box||[]).filter(ok).slice(0,5), r=L.rods===2&&box.length>1?2:1, t0=startMs>0?startMs:Date.now();
+    if(box.length&&!(B.prof&&B.prof()==='spear')) lure={mode:L.mode||null,box:box,rods:r,seg:[{r:1,tk:box[0],t:t0}].concat(r===2?[{r:2,tk:box[1],t:t0}]:[])}; }catch(e){}
+  start({id:String(tid),start:startMs,fromWatch:1,due:Date.now()+8*3600e3,notify:false,lure:lure}); return true; };
 B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = σημείο από την αυτόματη ερώτηση */
   var d=load();
   if(d.active){ B.tripSheet(); return; }
