@@ -1190,3 +1190,17 @@ details.fold[open]>:last-child{margin-bottom:0}
 /* 1.14.115: όσο φαίνεται η μπάρα ενημέρωσης, τα μηνύματα βγαίνουν πάνω από αυτήν (πριν τη σκέπαζαν) */
 body:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 124px)}
 body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)}
+/* B6 1.14.118: πλαϊνό μενού (edge.js). Η λαβή απέχει από την άκρη για να μην μπερδεύεται με το «Πίσω» του Android· δεν σκεπάζει φύλλα (z 79 < 80) */
+.edgetab{position:fixed;right:0;top:44%;z-index:49;width:16px;height:64px;padding:0;border:0;border-radius:12px 0 0 12px;background:color-mix(in srgb,var(--ink-2) 32%,transparent);cursor:pointer;touch-action:none}
+.edgetab::after{content:'';position:absolute;left:6px;top:20px;width:3px;height:24px;border-radius:2px;background:var(--bg)}
+.edgetab[hidden]{display:none}
+body:has(.sppage) .edgetab,body.mapon.ontrip .edgetab{display:none}
+.edgebd{position:fixed;inset:0;z-index:78;background:rgba(3,14,19,.4);opacity:0;transition:opacity .2s}
+.edgebd.on{opacity:1}
+.edgepan{position:fixed;top:0;right:0;bottom:0;z-index:79;width:min(250px,72vw);padding:calc(var(--safe-t,0px) + 18px) 10px 18px;background:var(--bg);box-shadow:-8px 0 24px rgba(0,0,0,.25);transform:translateX(105%);transition:transform .2s ease;display:flex;flex-direction:column;gap:4px;overflow-y:auto}
+.edgepan.on{transform:none}
+.edgeh{font:800 18px var(--font);color:var(--ink);padding:4px 10px 10px}
+.edgei{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:700 15px var(--font);text-align:left;cursor:pointer}
+.edgei:active,.edgei:focus-visible{background:var(--surface-2)}
+.edgeic{font-size:20px;width:28px;text-align:center}
+@media (prefers-reduced-motion:reduce){.edgepan,.edgebd{transition:none}}
