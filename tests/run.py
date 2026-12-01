@@ -1072,6 +1072,15 @@ with sync_playwright() as p:
           const sh=[...document.querySelectorAll('.sheet.on')].pop(), z=sh&&sh.querySelector('.ztoday'); const D=new Date(); const sum=D.getMonth()>=5&&D.getMonth()<=8;
           return {rows:z?z.querySelectorAll('.zt').length:0, ban:z?z.querySelectorAll('.zt.ban').length:-1, sum:sum, shore:z?/ακτή|shore/i.test(z.textContent):false}; }""")
         check('Χάρτης ('+lg+'): Λάρα «Σήμερα» για σκάφος / ακτή / ψαροντούφεκο (zone-rules)', r['rows']==3 and r['shore'] and (r['ban']>=1 if r['sum'] else True) and not pg._errs, [r,pg._errs]); c.close()
+    # 1.14.115 (suggest-lists): οι προτάσεις (datalist) ανοίγουν ΚΑΤΩ από το πεδίο, σε δική μας λίστα (Android: πριν σκέπαζαν τίτλο και πεδίο)· «Τι να βάλω;»
+    for lg in ('el','en'):
+        c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__sg){sessionStorage.__sg=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'X',kind:'jig',_u:1}]));}")
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bt=document.querySelector('button[aria-label="What to use?"],button[aria-label="Τι να βάλω;"]'); if(!bt) return {err:'nobtn'}; bt.click(); await W(700);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(), qi=sh.querySelector('input[type=search]'); qi.focus(); qi.value='amber'; qi.dispatchEvent(new Event('input',{bubbles:true})); await W(200);
+          const box=sh.querySelector('.sgl'); if(!box) return {err:'nobox'}; const opts=[...box.querySelectorAll('.tksgo')].map(x=>x.textContent), ib=qi.getBoundingClientRect(), bb=box.getBoundingClientRect();
+          const o={list:qi.getAttribute('list'),n:opts.length,below:bb.top>=ib.bottom-1,shown:!box.hidden}; box.querySelector('.tksgo').click(); await W(900); o.val=qi.value; o.ran=sh.querySelectorAll('.card, .hcard, p').length>0&&qi.value.length>3; o.closed=box.hidden; return o; }""")
+        check('Προτάσεις κάτω από το πεδίο ('+lg+'): «Τι να βάλω;» amberjack → λίστα κάτω, πάτημα γράφει και τρέχει', not r.get('err') and r['list'] is None and r['n']>=2 and r['below'] and r['shown'] and r['closed'] and 'amberjack' in r['val'].lower() and not pg._errs, [r,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
     # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
     TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
