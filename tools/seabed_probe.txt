@@ -1,0 +1,109 @@
+## emodnet_view/wms 200 1454592 bytes CORS= *
+   carib_eusm2025_bio_800
+   carib_eusm2025_bio_400
+   carib_eusm2025_bio_200
+   carib_eusm2025_bio_full
+   carib_eusm2025_800
+   carib_eusm2025_400
+   carib_eusm2025_200
+   carib_eusm2025_full
+   carib_eusm2025_subs_800
+   carib_eusm2025_subs_400
+   carib_eusm2025_subs_200
+   carib_eusm2025_subs_full
+   casp_eusm2025_msfd_800
+   casp_eusm2025_msfd_400
+   casp_eusm2025_msfd_200
+   casp_eusm2025_msfd_full
+   casp_eusm2025_bio_800
+   casp_eusm2025_bio_400
+   casp_eusm2025_bio_200
+   casp_eusm2025_bio_full
+   casp_eusm2025_800
+   casp_eusm2025_400
+   casp_eusm2025_200
+   casp_eusm2025_full
+   casp_eusm2025_subs_800
+   casp_eusm2025_subs_400
+   casp_eusm2025_subs_200
+   casp_eusm2025_subs_full
+   seagrass_eov_points_2025
+   seagrass_eov_poly_2025
+   eusm2023_eunis2019_group
+   default-style-eusm2023_eunis2019_group
+   eusm2025_barcconv_200
+   eusm2025_barcconv_400
+   eusm2025_barcconv_800
+   eusm2025_barcconv_full
+   eusm2025_bio_800
+   eusm2025_bio_400
+   eusm2025_bio_200
+   eusm2025_bio_full
+   eusm2025_ene_800
+   eusm2025_ene_400
+   eusm2025_ene_200
+   eusm2025_ene_full
+   eusm2025_eunis2007_800
+   eusm2025_eunis2007_400
+   eusm2025_eunis2007_200
+   eusm2025_eunis2007_full
+   eusm2025_eunis2019_full
+   eusm2025_eunis2019_200
+   eusm2025_eunis2019_400
+   eusm2025_eunis2019_800
+   eusm2025_helcom_800
+   eusm2025_helcom_400
+   eusm2025_helcom_200
+   eusm2025_helcom_full
+   eusm2025_msfd_800
+   eusm2025_msfd_400
+   eusm2025_msfd_200
+   eusm2025_msfd_full
+   carib_eusm2025_msfd_200
+   carib_eusm2025_msfd_400
+   carib_eusm2025_msfd_800
+   carib_eusm2025_msfd_full
+   eusm2025_eunis_2007_conf
+   eusm2025_msfd_bbht_and_eunis2019_conf
+   eusm2025_salinity_based_classification_conf
+   eusm2025_subs_conf
+## emodnet_view_maplibrary/wms 200 5752854 bytes CORS= *
+   cy005001
+   mediseh_posidonia
+## emodnet_open_maplibrary/wfs 200 96739 bytes CORS= *
+## emodnet_open/wfs 200 97487 bytes CORS= *
+## https://ows.emodnet-humanactivities.eu/wfs?service=WFS&request=GetCapabilities 200 451190 CORS= *
+   emodnet:heritageshipwrecks
+   emodnet:wwshipwrecks
+## https://ows.emodnet-humanactivities.eu/geoserver/ows?service=WFS&request=GetCapabilities 200 513 CORS= *
+## GEBCO caps 200 24420
+  layers: ['WMS', 'GEBCO_Grid', 'GEBCO_LATEST_SUB_ICE_TOPO', 'default', 'GEBCO_LATEST_SUB_ICE_TOPO', 'GEBCO_LATEST', 'default', 'GEBCO_LATEST', 'GEBCO_LATEST_2_sub_ice_topo', 'default', 'GEBCO_LATEST_2_sub_ice_topo', 'GEBCO_LATEST_2', 'default', 'GEBCO_LATEST_2', 'GEBCO_LATEST_3', 'GEBCO_LATEST_TID_2', 'GEBCO_LATEST_TID']
+  queryable: ['GEBCO_Grid', 'GEBCO_LATEST_2_sub_ice_topo', 'GEBCO_LATEST_2_sub_ice_topo', 'GEBCO_LATEST_2', 'GEBCO_LATEST_2', 'GEBCO_LATEST_3', 'GEBCO_LATEST_TID_2', 'GEBCO_LATEST_TID']
+  formats: ['text/html', 'application/vnd.ogc.gml', 'text/plain', 'text/xml', 'image/png; mode=8bit', 'image/png', 'image/vnd.jpeg-png', 'image/vnd.jpeg-png8', 'text/xml']
+## GEBCO gebco_latest_2 1.3.0 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest_2 1.3.0 text/html 200 CORS= * :: 
+## GEBCO gebco_latest_2 1.1.1 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException> | msWMSFeatureInfo(): WMS server error. Unsupported INFO_FORMAT value (applica
+## GEBCO gebco_latest_2 1.1.1 text/html 200 CORS= * :: 
+## GEBCO GEBCO_LATEST_2 1.3.0 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO GEBCO_LATEST_2 1.3.0 text/html 200 CORS= * :: 
+## GEBCO GEBCO_LATEST_2 1.1.1 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException> | msWMSFeatureInfo(): WMS server error. Unsupported INFO_FORMAT value (applica
+## GEBCO GEBCO_LATEST_2 1.1.1 text/html 200 CORS= * :: 
+## GEBCO gebco_latest 1.3.0 text/plain 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest 1.3.0 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest 1.3.0 text/html 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest 1.1.1 text/plain 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GEBCO gebco_latest 1.1.1 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GEBCO gebco_latest 1.1.1 text/html 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GEBCO gebco_latest_sub_ice_topo 1.3.0 text/plain 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest_sub_ice_topo 1.3.0 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest_sub_ice_topo 1.3.0 text/html 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd"> | <Ser
+## GEBCO gebco_latest_sub_ice_topo 1.1.1 text/plain 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GEBCO gebco_latest_sub_ice_topo 1.1.1 application/json 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GEBCO gebco_latest_sub_ice_topo 1.1.1 text/html 200 CORS= * :: <?xml version='1.0' encoding="UTF-8" standalone="no" ?> | <!DOCTYPE ServiceExceptionReport SYSTEM "http://schemas.opengis.net/wms/1.1.1/exception_1_1_1.dtd"> | <ServiceExceptionReport version="1.1.1"> | <ServiceException code="LayerNotDefined"> | msWMSFeatureInfo(): WMS server error. Layer(s) specif
+## GFI eusm2025_eunis2019_200 34.66 32.7 200 :: {"type":"FeatureCollection","features":[],"totalFeatures":"unknown","numberReturned":0,"timeStamp":"2026-12-01T23:08:05.644Z","crs":null}
+## GFI eusm2025_eunis2019_200 37.8 23.9 200 :: {"type":"FeatureCollection","features":[],"totalFeatures":"unknown","numberReturned":0,"timeStamp":"2026-12-01T23:08:09.122Z","crs":null}
+## GFI cy005001 34.66 32.7 200 :: {"type":"FeatureCollection","features":[],"totalFeatures":"unknown","numberReturned":0,"timeStamp":"2026-12-01T23:08:12.308Z","crs":null}
+## GFI cy005001 34.98 34.05 200 :: {"type":"FeatureCollection","features":[],"totalFeatures":"unknown","numberReturned":0,"timeStamp":"2026-12-01T23:08:12.807Z","crs":null}
+## GFI mediseh_posidonia 37.8 23.9 200 :: {"type":"FeatureCollection","features":[{"type":"Feature","id":"","geometry":null,"properties":{"Probability_occurrence":-9999}}],"totalFeatures":"unknown","numberReturned":1,"timeStamp":"2026-12-01T23:08:13.208Z","crs":null}
+## wrecks sample 200 :: {"type":"FeatureCollection","features":[{"type":"Feature","id":"wwshipwrecks.41338","geometry":{"type":"Point","coordinates":[-4.0084626,53.9521268]},"geometry_name":"the_geom","properties":{"wreck_id":"7458","wreck_cate":"Non-dangerous wreck","status":"n/a","position":"53 57.128 N,4 0.508 W","latitude":"53 57.128 N","longitude":"4 0.508 W","horizontal":"WGD 2","position_m":"Electronic Distance Measuring System","depth":"34","depth_meth":"found by echo-sounder","depth_qual":"least depth known","depth_accu":"n/a","water_dept":"38","water_leve":"always under water/submerged","vertical_d":"Approximate Lowest Astronomical Tide","name":"HIBERNIAN","type":"steam ship","flag":"GB","length":"44.2","width":"7","draught":"3.7","sonar_leng":"n/a","sonar_widt":"n/a","shadow_hei":"3.6","orientatio":"10","tonnage":"334","tonnage_ty":"gross","cargo":"coal","conspic_vi":"not visually conspicuous","conspic_ra":"not radar conspicuous","date_sunk":"18940812","bottom_tex":"n/a","scour_dime":",,000.5,","debris_fie":"n/a","original_s":"acoustic sensor","last_senso":"diver sighting","original_d":"1991","last_detec":"1996","original00":"survey vessel","markers":"n/a","circumstan":"BUILT IN 1875 BY H MURRAY & CO, PORT GLASGOW. OWNED AT TIME OF LOSS BY DAVID MACBRAYNE. COMPOUND ENGINES BY KEMP & HUME, GLASGOW OF 47NHP. 204 NET TONS. SANK FOLLOWING A COLLISION WITH BRI","surveying_":"SANK 20 MILES OFF DOUGLAS. (LLOYDS). H3944/88. 7.2.91. WK EXAM'D 22.11.90 IN 535707N, 040026W [OGB] USING TRISPONDER AND HIFIX/6. LEAST E/S DEPTH 34.4 IN GEN DEPTH 38MTRS. SCOUR","general_co":"WELL BROKEN UP, POSSIBLY ON ITS SIDE","last_amend":"19990615"}},{"type":"Feature","id":"wwshipwrecks.41339","geometry":{"type":"Point","coordinates":[-5.0617167,54.1776]},"geometry_name":"the_geom","properties":{"wreck_id":"5058","wreck_cate":"Non-dangerous wreck","status":"n/a","position":"54 10.656 N,5 3.703 W","latitude":"54 10.656 N","longitude":"5 3.703 W","horizontal":"WGD 2","position_m":"Differential Global Positioning System","depth":"86","depth_meth":"found by side scan sonar","depth_qual":"least depth known","depth_accu":"n/a","water_dept":"99","water_leve":"always under water/submerged","vertical_d":"Approximate Lowest Astronomical Tide","name":"n/a","type":"n/a","flag":"n/a","length":"n/a","width":"n/a","draught":"n/a","sonar_leng":"83","sonar_widt":"15","shadow_hei":"12","orientatio":"n/a","tonnage":"n/a","tonnage_ty":"n/a","cargo":"n/a","conspic_vi":"not visually conspicuous","conspic_ra":"not radar
+## wrecks hits 200 :: <?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:fes="http://www.opengis.net/fes/2.0" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:ows="http://www.opengis.net/ows/1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" next="https://ows.emodnet-
