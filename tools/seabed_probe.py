@@ -25,21 +25,15 @@ for u in (HA+'wfs?service=WFS&request=GetCapabilities', HA+'geoserver/ows?servic
     p('##',u,st,len(b),'CORS=',h.get('Access-Control-Allow-Origin'))
     for n in names(x):
         if re.search(r'wreck|shipwreck', n, re.I): p('  ',n)
-# παγκόσμιο βάθος με CORS: NOAA ERDDAP (ETOPO)
-for u in ('https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo180.json?altitude[(25.5)][(-79.5)]',
-          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_15s.json?z[(25.5)][(-79.5)]',
-          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/ETOPO_2022_v1_30s.json?z[(25.5)][(-79.5)]',
-          'https://coastwatch.pfeg.noaa.gov/erddap/griddap/etopo360.json?altitude[(25.5)][(280.5)]'):
-    st,h,b=get(u); p('## ERDDAP',u.split('griddap/')[1][:40],st,'CORS=',h.get('Access-Control-Allow-Origin'),'::',b.decode('utf-8','replace').replace('\n',' ')[:400])
-st,h,b=get('https://ows.emodnet-seabedhabitats.eu/geoserver/emodnet_view_maplibrary/wms?service=WMS&request=GetCapabilities', n=60_000_000); x=b.decode('utf-8','replace')
-k=x.find('<Name>cy005001</Name>'); p('## cy005001 caps ::', re.sub(r'\s+',' ',x[k-200:k+1500]))
-k=x.find('<Name>eusm2025_eunis2019_full</Name>')
 # EUSeaMap / Κύπρος / ναυάγια: δείγματα GetFeatureInfo και WFS
 def sbgfi(path, layer, lat, lon):
     d=0.01
     return 'https://ows.emodnet-seabedhabitats.eu/geoserver/%s/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=%s&QUERY_LAYERS=%s&STYLES=&CRS=EPSG:4326&BBOX=%.5f,%.5f,%.5f,%.5f&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/json'%(path,layer,layer,lat-d,lon-d,lat+d,lon+d)
 for path,layer,lat,lon in (('emodnet_view','eusm2025_eunis2019_full',34.66,32.70),('emodnet_view','eusm2025_eunis2019_full',43.3,5.2),('emodnet_view','eusm2025_eunis2019_200',37.80,23.90),('emodnet_view_maplibrary','cy005001',34.66,32.70),('emodnet_view_maplibrary','cy005001',34.98,34.05),('emodnet_view_maplibrary','cy005001',34.70,33.10),('emodnet_view_maplibrary','cy005001',34.92,32.32),('emodnet_view','eusm2025_eunis2019_full',37.80,23.90),('emodnet_view','eusm2025_eunis2019_full',35.5,33.0),('emodnet_view_maplibrary','mediseh_posidonia',37.80,23.90)):
-    st,h,b=get(sbgfi(path,layer,lat,lon)); p('## GFI',layer,lat,lon,st,'::',b.decode('utf-8','replace')[:900])
+    st,h,b=get(sbgfi(path,layer,lat,lon), n=5_000_000)
+    try: fs=json.loads(b)['features']; p('## GFI',layer,lat,lon,st,len(b),'bytes ::',json.dumps([f.get('properties') for f in fs],ensure_ascii=False)[:1500])
+    except Exception as e: p('## GFI',layer,lat,lon,st,'::',b[:300])
+    st,h,b=get(sbgfi(path,layer,lat,lon)+'&propertyName=hab_type,eunis2019c,eunis2019d,All2019D,All2019DL2,Allcomb,AllcombD,Energy,Biozone,Substrate', n=5_000_000); p('   propertyName ->',st,len(b),'bytes',b[:400])
 u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&count=3&outputFormat=application/json'
 st,h,b=get(u); p('## wrecks sample',st,'::',b.decode('utf-8','replace')[:2500])
 u='https://ows.emodnet-humanactivities.eu/wfs?service=WFS&version=2.0.0&request=GetFeature&typeNames=emodnet:wwshipwrecks&resultType=hits&bbox=30,-6,46,37,EPSG:4326'
