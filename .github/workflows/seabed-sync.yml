@@ -1,0 +1,36 @@
+# Alkyon B3 · πηγές βυθού (EMODnet Seabed Habitats, ναυάγια EMODnet Human Activities): έλεγχος υπηρεσιών και χτίσιμο στατικών αρχείων.
+# Τρέχει μόνο όταν αλλάζουν τα εργαλεία του (ή με το χέρι). Δεν ανεβάζει τίποτα στο site και δεν αγγίζει το main.
+name: Seabed sources (B3)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/seabed_probe.py"
+      - "tools/seabed_build.py"
+      - ".github/workflows/seabed-sync.yml"
+permissions:
+  contents: write
+concurrency:
+  group: seabed-sync-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Probe
+        run: python3 tools/seabed_probe.py
+      - name: Build
+        run: if [ -f tools/seabed_build.py ]; then pip install shapely==2.0.6 && python3 tools/seabed_build.py; fi
+      - name: Commit if changed
+        run: |
+          git config user.name "bitecast-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add tools/seabed_probe.txt seabed/ 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Seabed sources: probe/build (B3)"
+          git pull --rebase --autostash
+          git push
