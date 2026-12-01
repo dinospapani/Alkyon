@@ -1021,6 +1021,18 @@ with sync_playwright() as p:
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
+    # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
+    TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
+         {'id':'N1','type':'line','name':'X8','spec':'PE 0.8 · 16 lb','qty':150,'_u':1},{'id':'N3','type':'line','name':'Slick','spec':'PE 1.5 · 30 lb','qty':300,'_u':1},
+         {'id':'S1','type':'set','name':'Good','members':['R1','M1','N1'],'_u':1},{'id':'S3','type':'set','name':'Bad','members':['R1','M1','N3'],'tech':'egi','_u':1}]
+    for lg in ('el','en'):
+        c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__tkm){sessionStorage.__tkm=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-v4-tkview',JSON.stringify('list'));}"%json.dumps(json.dumps(TKM)))
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=t=>new Promise(r=>setTimeout(r,t)), o={}; o.lib=!!AK.tackleMatch; o.txt=document.getElementById('main').textContent;
+          const row=[...document.querySelectorAll('#main .li, #main button')].find(x=>x.textContent.includes('Bad')); row&&row.click(); await W(900);
+          const m=document.querySelector('.sheet .tkmatch'); o.rows=m?[...m.querySelectorAll('.tkmr')].map(x=>x.className.replace('tkmr st-','')):[]; o.head=m?m.querySelector('.tkmh').textContent:''; return o; }""")
+        okL=('Ταιριάζει για Eging' if lg=='el' else 'Matches for Eging') in r['txt'] and ('εκτός ορίων' if lg=='el' else 'outside the rod range') in r['txt']
+        check('Εξοπλισμός ('+lg+'): έλεγχος σετ ανά τεχνική (tackle-match) στη λίστα και στη φόρμα', r['lib'] and okL and r['rows'][:3]==['warn','warn','warn'] and 'Eging' in r['head'] and not pg._errs, [r['rows'],r['head'],pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const kd=document.createElement('select'); ['minnow','soft','trsq','jig','egi','octo','skirt','feather','head'].forEach(k=>kd.append(new Option(k,k)));
       const L=AK.lureFields({kind:'soft',cl:'pink',cl2:'white',len:12,tail:'curly'},kd), miss=[];
