@@ -179,5 +179,13 @@ function ask(q,okText,danger,stack){ return new Promise(function(res){ var done=
   ok.addEventListener('click',function(){ done=true; sh.close(); res(true); }); no.addEventListener('click',function(){ sh.close(); });
 }); }
 
-Object.assign(B,{icon:icon,iconSvg:iconSvg,toast:toast,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
+/* 1.14.114: αντιγραφή συντεταγμένων στη μορφή του χρήστη (Ρυθμίσεις › Μονάδες: dm / dd / dms) */
+function coordText(lat,lon){ var P=window.AlkyonCoord; return P&&P.fmt?P.fmt(lat,lon):lat.toFixed(5)+', '+lon.toFixed(5); }
+function copyText(t){ try{ if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(function(){ return true; },function(){ return legacyCopy(t); }); }catch(e){} return Promise.resolve(legacyCopy(t)); }
+function legacyCopy(t){ try{ var ta=document.createElement('textarea'); ta.value=t; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.opacity='0'; document.body.append(ta); ta.select(); var ok=document.execCommand('copy'); ta.remove(); return !!ok; }catch(e){ return false; } }
+function copyCoord(lat,lon){ if(typeof lat!=='number'||typeof lon!=='number'||!isFinite(lat)||!isFinite(lon)) return Promise.resolve(false); var t=coordText(lat,lon);
+  return copyText(t).then(function(ok){ toast(ok?T('Αντιγράφηκε: ','Copied: ')+t:t); return ok; }); }
+/* κουμπί 📋· get() επιστρέφει {lat,lon} ή null τη στιγμή του πατήματος */
+function copyCoordBtn(get){ return h('button',{type:'button',class:'chip sm cpcopy',text:'📋 '+T('Αντιγραφή','Copy'),'aria-label':T('Αντιγραφή συντεταγμένων','Copy coordinates'),onclick:function(ev){ if(ev) ev.stopPropagation(); var g=get(); if(g) copyCoord(g.lat,g.lon); else toast(T('Δεν υπάρχει θέση ακόμα.','No position yet.')); }}); }
+Object.assign(B,{icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
 })();

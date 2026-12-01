@@ -2802,6 +2802,26 @@ with sync_playwright() as p:
     check('ανέβασμα: χωρίς λογαριασμό δεν φεύγει τίποτα· σε αποτυχία μένει στην ουρά· σε επιτυχία ένα POST στον trip_snaps (ignore-duplicates) με user_id, trip_id, snap και η ουρά αδειάζει (1.14.93)', r.get('up0')==[0,1] and r.get('up1')==[1,1,1] and r.get('up2')==[2,0,'trip_snaps?on_conflict=user_id,trip_id','POST','resolution=ignore-duplicates,return=minimal',1,'user-1',True,True,'snap,trip_id,user_id'] and r.get('up3')==2, [r.get('up0'),r.get('up1'),r.get('up2'),r.get('up3')])
     check('1.14.93: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# 1.14.114 αντιγραφή συντεταγμένων και μονάδες εξοπλισμού')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); window.__cp=[]; try{ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{ window.__cp.push(t); return Promise.resolve(); }}}); }catch(e){}
+      const o={}; AK.biteDetail({id:'cp1',date:'2026-11-10',time:'07:00',species:'Λαβράκι',lat:34.70123,lon:33.01234}); await W(500);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(), row=sh&&sh.querySelector('.cprow');
+      o.det=row?[row.querySelector('b').textContent, row.querySelector('b').textContent===AlkyonCoord.fmt(34.70123,33.01234), !!row.querySelector('.cpcopy')]:null;
+      o.noDupWhere=!![...sh.querySelectorAll('.row span')].every(s=>s.textContent!=='Πού');
+      row.querySelector('.cpcopy').click(); await W(200); o.c1=window.__cp.slice();
+      AK.closeSheet&&AK.closeSheet(); await W(300);
+      AK.biteForm(null,{at:{lat:35.1,lon:33.2}}); await W(800);
+      const f=[...document.querySelectorAll('.bform')].pop(), bt=f&&f.querySelector('.wps .cpcopy'); o.form=!!bt; if(bt){ bt.click(); await W(200); } o.c2=window.__cp.slice(1);
+      return o; }""")
+    check('Σελίδα ψαριού: γραμμή «Συντεταγμένες» στη μορφή του χρήστη με 📋 (1.14.114)', r['det'] and r['det'][1] and r['det'][2], r)
+    check('Σελίδα ψαριού χωρίς όνομα σημείου: όχι διπλό «Πού» (1.14.114)', r['noDupWhere'], r)
+    check('📋 αντιγράφει στη μορφή του χρήστη (λεπτομέρειες και φόρμα) (1.14.114)', r['c1']==[r['det'][0]] and r['form'] and len(r['c2'])==1 and '35' in r['c2'][0], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const U=AK.tkUnits; if(!U) return null; AK.ls.set('alkyon-country','cy'); U.reset(); const a=JSON.stringify(U.get());
+      U.set('r','ft'); const b=U.get().r, t=U.specText('2,40 m · 10-40 g','rod'); U.reset(); return [a,b,t]; }""")
+    check('Μονάδες εξοπλισμού: μετρικές στην Κύπρο, καλάμι σε ft όταν το διαλέξεις, κείμενο spec μόνο στην οθόνη (1.14.114)', r and r[1]=='ft' and r[2].startswith("7'10\"") and '"r":"m"' in r[0], r)
+    check('1.14.114: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
