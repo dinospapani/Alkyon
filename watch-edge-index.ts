@@ -1427,7 +1427,8 @@ export async function handle(req, F = fetch, now = Date.now()) {
            Αν πατήσεις «Αναίρεση» στο κινητό, η ασφάλεια ξανανοίγει από το κινητό (safety_trips status 'active'). */
         if (r.status !== 409 && now - e0 < 12 * 3600e3) {   // 409 = ξαναστάλθηκε: έγινε ήδη
           const pl = await phoneLive();
-          if (pl && pl.on && tripId(pl.id) === tid) {
+          /* μόνο κινητό με watch-sync (ws): ένα παλιό κινητό δεν κλείνει την έξοδο, άρα ούτε η ασφάλεια κλείνει εδώ */
+          if (pl && pl.on && pl.ws && tripId(pl.id) === tid) {
             try { await sb(F, 'safety_trips?user_id=eq.' + us.user_id + '&id=eq.' + encodeURIComponent(tid) + '&status=eq.active', { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'done' }) }); } catch (e) {}
             await later(notifyPhone(F, us.user_id, { title: en ? '⌚ Trip ended on the watch' : '⌚ Η έξοδος τελείωσε από το ρολόι', body: en ? 'It ended on the phone too. Open Alkyon to undo.' : 'Τελείωσε και στο κινητό. Άνοιξε το Alkyon για «Αναίρεση».', kind: 'info', id: 'wte:' + tid, tag: 'alk-wtrip', url: '#map', at: new Date(now).toISOString() }, 6 * 3600));
           }

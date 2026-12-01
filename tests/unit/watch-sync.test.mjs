@@ -34,7 +34,7 @@ function pushMock() { const sent = []; globalThis.__ALKYON_PUSH = { sendNotifica
 
 test('server: watch ends the phone’s trip (same id) → safety closed at once + push to the phone; other trips untouched', async () => {
   const W = await load('watch-index.ts'); const t = Date.parse('2026-12-01T12:00:00Z'), sent = pushMock();
-  const d = srv(t, { id: 'trip-abc', s: t - 3600e3, on: 1, t: t - 3600e3 });
+  const d = srv(t, { id: 'trip-abc', s: t - 3600e3, on: 1, ws: 1, t: t - 3600e3 });
   const r = await post(W, d.F, t, { kind: 'trip', tid: 'trip-abc', ts: Math.round(t / 1000) - 3600, te: Math.round(t / 1000), tz: 120, n: 1, pts: [] });
   assert.equal(r.status, 200);
   assert.equal(d.patches.length, 1); assert.match(d.patches[0].q, /id=eq\.trip-abc/); assert.match(d.patches[0].q, /status=eq\.active/); assert.equal(d.patches[0].body.status, 'done');
@@ -44,6 +44,10 @@ test('server: watch ends the phone’s trip (same id) → safety closed at once 
   const sent2 = pushMock(); const d2 = srv(t, { id: 'trip-other', s: t - 3600e3, on: 1, t: t });
   await post(W, d2.F, t, { kind: 'trip', tid: 'wt1796', ts: Math.round(t / 1000) - 3600, te: Math.round(t / 1000), n: 0, pts: [] });
   assert.equal(d2.patches.length, 0); assert.equal(sent2.length, 0);
+  /* παλιό κινητό (1.14.116, χωρίς ws): η ασφάλεια ΔΕΝ κλείνει, γιατί το κινητό δεν θα έκλεινε την έξοδο */
+  const sent3 = pushMock(); const d3 = srv(t, { id: 'trip-abc', s: t - 3600e3, on: 1, t: t });
+  await post(W, d3.F, t, { kind: 'trip', tid: 'trip-abc', ts: Math.round(t / 1000) - 3600, te: Math.round(t / 1000), n: 0, pts: [] });
+  assert.equal(d3.patches.length, 0); assert.equal(sent3.length, 0);
   delete globalThis.__ALKYON_PUSH;
 });
 
@@ -93,7 +97,7 @@ test('phone: «Αναίρεση» keeps the trip, reopens safety, and the same w
   const now = Date.now(), p = phone({ safe: { active: true, id: 'trip-abc', start: now - 3600e3 }, wlive: { tid: 'trip-abc', e: now - 60e3, on: 0 } });
   await p.B.tripWatchPoll(); p.toasts.pop().act.fn();
   assert.deepEqual(p.ended, ['reopen']); assert.equal(p.B.tripWatchPending(), null);
-  assert.equal(p.L.get('alkyon-trip-live').on, 1, 'the watch sees the phone trip again (it does not rejoin: ptDone)');
+  assert.equal(p.L.get('alkyon-trip-live').on, 1, 'the watch sees the phone trip again (it does not rejoin: ptDone)'); assert.equal(p.L.get('alkyon-trip-live').ws, 1);
   assert.equal(await p.B.tripWatchPoll(), null);
 });
 

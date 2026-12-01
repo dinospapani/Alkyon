@@ -19,7 +19,8 @@ function kick(){ clearTimeout(kickT); kickT=setTimeout(function(){ try{ if(C()&&
 /* 1) η ενεργή έξοδος του κινητού, για το ρολόι */
 B.tripLiveSync=function(){ try{ var s=safe(), cur=ls.get(KEY,null);
   if(!s.active||!s.id){ if(cur&&cur.on){ ls.set(KEY,{id:cur.id,on:0,t:Date.now()}); kick(); } return null; }
-  if(!cur||cur.id!==s.id||!cur.on){ var o={id:String(s.id),s:+s.start||Date.now(),on:1,t:Date.now()}; ls.set(KEY,o); kick(); return o; }
+  /* watch-sync: ws:1 = αυτό το κινητό ξέρει να κλείνει την έξοδο όταν τελειώσει στο ρολόι· μόνο τότε ο server κλείνει την ασφάλεια */
+  if(!cur||cur.id!==s.id||!cur.on||!cur.ws){ var o={id:String(s.id),s:+s.start||Date.now(),on:1,ws:1,t:Date.now()}; ls.set(KEY,o); kick(); return o; }
   return cur; }catch(e){ return null; } };
 
 /* 3) ένωση: η έξοδος του ρολογιού μέσα στην έξοδο του κινητού */
