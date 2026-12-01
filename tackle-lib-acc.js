@@ -2,7 +2,7 @@
 (function(E){ var K=window.TACKLE_LIB_K=window.TACKLE_LIB_K||{}; if(K.acc) return;
 var R=[
 ["Top One","Glow beads 6x8 mm",{"model":"Top One TOP25001-6S","spec":"luminous beads · 6 x 8 mm · rigging","qty":20,"kind":"beads"}],
-["Shinka","Underwater LED lamp (green)",{"model":"Shinka Underwater LED Lamp Green","spec":"underwater LED lamp · green · for squid/night rigs","kind":"led"}],
+["Shinka","Underwater LED lamp (green)",{"model":"Shinka Underwater LED Lamp Green","spec":"underwater LED lamp · green · for squid/night rigs · WR-513B · ανάβει στο νερό · έως 600 m · μπαταρία 700 h","kind":"led"}],
 ["DTD","LED Lamp 360° green",{"model":"DTD LED Lamp 360 green","spec":"immersion lamp · 360° · green · 1500 lm · 25 W","kind":"led"}],
 ["DTD","LED Glow Classic white",{"spec":"immersion lamp · 800 lm · 8 W","kind":"led"}],
 ["DTD","LED Glow Profi white",{"spec":"immersion lamp · 2400 lm · 30 W","kind":"led"}],

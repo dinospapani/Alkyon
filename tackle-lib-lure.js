@@ -176,7 +176,7 @@ var R=[
 ["KZ Lures","Devilman Trolling Squid Jig 130 mm",{"spec":"130 mm · 14 g · slow sinking · squid jig for trolling","kind":"troll","w":[14]}],
 ["KZ Lures","Devilman Eel Silicone Jig Head",{"spec":"silicone eel on jig head · deep fishing · 90-130 g","kind":"soft","w":[90,130]}],
 ["KZ Lures","Devilman Zoka Ball Jig Head",{"spec":"zoka ball jig head · live bait fishing · 65-150 g","kind":"head","w":[65,100,150]}],
-["KZ Lures","Xibia MonsterFishing Cuttlefish",{"spec":"handmade cuttlefish imitation silicone · boat deep fishing · glow colours","kind":"other"}],
+["KZ Lures","Xibia MonsterFishing Cuttlefish",{"spec":"handmade cuttlefish imitation silicone · boat deep fishing · glow colours · σειρά Xibia (χειροποίητη σουπιά σιλικόνης) · 110/145/190 g","kind":"other"}],
 ["DUEL","EZ-Q Cast Rattle #2.5",{"spec":"squid jig (egi) · size #2.5 · sink 3,9 s/m · rattle","kind":"egi","w":[10]}],
 ["DUEL","EZ-Q Cast Rattle #3.0",{"spec":"squid jig (egi) · size #3.0 · sink 3,2 s/m · rattle","kind":"egi","w":[14]}],
 ["DUEL","EZ-Q Cast Rattle #3.5",{"spec":"squid jig (egi) · size #3.5 · sink 3,2 s/m · rattle","kind":"egi","w":[17]}],
