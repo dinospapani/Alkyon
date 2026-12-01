@@ -1,0 +1,7 @@
+{
+ "_src": "DTD κατάλογος 2026 (dtd.hr/content/DTD_2026.pdf), σελίδες LURES/JIGS, src/dtd_pdf.py",
+ "lure|DTD|Deep Gira 120": {"add": "depth 5,0 m"},
+ "lure|DTD|Octopus Jig XL": {"add": "150 mm · optional casting lead 150 g · hooks ø 2,5 mm"},
+ "lure|DTD|Octopus Jig XXL": {"add": "185 mm · optional casting lead 150 g · hooks ø 2,5 mm"},
+ "lure|DTD|Pencil Popper 140": {"add": "depth 0,8 m"}
+}

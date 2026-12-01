@@ -109,8 +109,9 @@ B.lureStartBlock=function(){ if(spear()) return null;
     try{ var p=B.lastPos?B.lastPos():null, d=new Date(); if(p&&B.lureClr){ var c=B.lureClr(p.lat,p.lon,d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()),B.pad(d.getHours())+':00'); if(c) o.clr=c; } }catch(e){}
     return o; }}; };
 /* τι είναι στο νερό τώρα: {1:seg, 2:seg} */
-function active(s){ s=s||safe(); var L=s.lure, out={}; if(!s.active||!L||!L.seg) return out; L.seg.forEach(function(x){ if(!out[x.r]||x.t>=out[x.r].t) out[x.r]=x; }); return out; }
-function activeAt(L,ms){ var out={}; ((L&&L.seg)||[]).forEach(function(x){ if(x.t<=ms&&(!out[x.r]||x.t>=out[x.r].t)) out[x.r]=x; }); return out; }
+/* 30/11/2026 (A3): x.sup = διάστημα που αντικαταστάθηκε από «Διόρθωση» στο ίδιο λεπτό· δεν μετρά πουθενά (μένει στην εγγραφή ως ιστορικό) */
+function active(s){ s=s||safe(); var L=s.lure, out={}; if(!s.active||!L||!L.seg) return out; L.seg.forEach(function(x){ if(x.sup) return; if(!out[x.r]||x.t>=out[x.r].t) out[x.r]=x; }); return out; }
+function activeAt(L,ms){ var out={}; ((L&&L.seg)||[]).forEach(function(x){ if(x.sup) return; if(x.t<=ms&&(!out[x.r]||x.t>=out[x.r].t)) out[x.r]=x; }); return out; }
 B.lureNow=function(){ return active(); };
 B.lureChange=function(rod,tkid){ var s=safe(); if(!s.active||!s.lure) return; var L=Object.assign({},s.lure); L.seg=(L.seg||[]).concat([{r:rod||1,tk:tkid,t:Date.now()}]); setSafe({lure:L}); usage('changes'); B.emit&&B.emit('trip'); };
 /* «Στο νερό τώρα» + «Άλλαξα» για την οθόνη με τα μεγάλα κουμπιά */
@@ -148,7 +149,7 @@ var LITN={bright:T('φωτεινά','bright'),dim:T('λίγο φως','dim'),dar
 /* ---------- σύνοψη εξόδου ---------- */
 function bitesOf(t){ try{ return B.store.raw('bites').filter(function(b){ return !b.deleted&&b.trip===t.sid; }); }catch(e){ return []; } }
 function bMs(b){ var a=(b.date||'').split('-').map(Number), m=/^(\d{1,2}):(\d{2})/.exec(b.time||''); if(!m||a.length<3) return null; return new Date(a[0],a[1]-1,a[2],+m[1],+m[2]).getTime()-((b.tz!=null?b.tz:-new Date().getTimezoneOffset())-(-new Date().getTimezoneOffset()))*60000; }
-function stats(t){ var L=t.lure, segs=(L&&L.seg||[]).slice().sort(function(a,b){ return a.t-b.t; }), end=t.endMs||Date.now(), per={};
+function stats(t){ var L=t.lure, segs=(L&&L.seg||[]).filter(function(s){ return !s.sup; }).sort(function(a,b){ return a.t-b.t; }), end=t.endMs||Date.now(), per={};
   segs.forEach(function(s,i){ var nx=segs.slice(i+1).filter(function(q){ return q.r===s.r; })[0], e=nx?nx.t:end; if(s.u) return; var k=s.tk, o=per[k]||(per[k]={tk:k,ms:0,n:0,miss:0}); o.ms+=Math.max(0,e-s.t); });
   bitesOf(t).forEach(function(b){ var l=b.lure; if(!l||l.u||!l.tk) return; var o=per[l.tk]||(per[l.tk]={tk:l.tk,ms:0,n:0,miss:0}); if(b.miss) o.miss++; else o.n+=Math.max(1,+b.cnt||1); });
   return Object.keys(per).map(function(k){ var o=per[k]; o.h=o.ms/3600000; o.rate=o.h>=0.25?o.n/o.h:null; return o; }).sort(function(a,b){ return (b.rate||0)-(a.rate||0)||b.n-a.n; }); }
@@ -157,7 +158,7 @@ B.lureTripCard=function(t){ try{ if(!t||!t.lure||!(t.lure.seg||[]).length) retur
   if(L.rig&&B.lureRigText) c.append(h('p',{class:'sub',text:T('Αρματωσιά: ','Rig: ')+B.lureRigText(L.rig)}));
   var ul=h('ul',{class:'lstat'}); stats(t).forEach(function(o){ var x=tk(o.tk); ul.append(h('li',null,x?swatch(x):null,h('b',{text:label(x)}),h('span',{text:' · '+o.n+T(' ψάρια',' fish')+(o.miss?' + '+o.miss+T(' χαμένα',' lost'):'')+' · '+B.num(o.h,1)+T(' ώρες',' h')+(o.rate!=null?' · '+B.num(o.rate,1)+T(' ανά ώρα',' per hour'):'')}))); });
   c.append(ul);
-  var tl=h('ol',{class:'ltl'}); (L.seg||[]).slice().sort(function(a,b){ return a.t-b.t; }).forEach(function(s){ var x=tk(s.tk), d=new Date(s.t); tl.append(h('li',null,h('time',{text:B.pad(d.getHours())+':'+B.pad(d.getMinutes())}),(L.rods===2?' '+T('καλάμι ','rod ')+s.r+' · ':' ')+label(x)+(s.fix?T(' (διόρθωση)',' (fixed)'):'')+(s.test?T(' (δοκιμή)',' (test)'):''))); });
+  var tl=h('ol',{class:'ltl'}); (L.seg||[]).filter(function(s){ return !s.sup; }).sort(function(a,b){ return a.t-b.t; }).forEach(function(s){ var x=tk(s.tk), d=new Date(s.t); tl.append(h('li',null,h('time',{text:B.pad(d.getHours())+':'+B.pad(d.getMinutes())}),(L.rods===2?' '+T('καλάμι ','rod ')+s.r+' · ':' ')+label(x)+(s.fix?T(' (διόρθωση)',' (fixed)'):'')+(s.test?T(' (δοκιμή)',' (test)'):''))); });
   c.append(h('details',{class:'ltld'},h('summary',{text:T('Γραμμή χρόνου','Timeline')}),tl));
   c.append(h('button',{type:'button',class:'btn full',text:T('Διόρθωση: «από τις … είχα …»','Fix: “from … I had …”'),onclick:function(){ fixSheet(t); }}));
   c.append(h('p',{class:'foot',text:T('Τα διαστήματα που δεν ήταν σίγουρα δεν μετρούν στα «ανά ώρα». Μόνο για σένα· δεν τα βλέπουν φίλοι ούτε η κοινότητα.','Uncertain stretches do not count in “per hour”. Only for you; not seen by friends or the community.')}));
@@ -167,9 +168,17 @@ function fixSheet(t){ var box=((t.lure&&t.lure.box)||[]).map(tk).filter(Boolean)
   var lsel=h('select',{class:'select'},box.map(function(x){ return h('option',{value:x.id,text:label(x)}); }));
   var sh=B.sheet({title:T('Διόρθωση τεχνητού','Fix lure'),body:h('div',{class:'bform'},h('label',{class:'fld'},h('span',{text:T('Από τις','From')}),tm),t.lure.rods===2?h('label',{class:'fld'},h('span',{text:T('Καλάμι','Rod')}),rod):null,h('label',{class:'fld'},h('span',{text:T('Είχα','I had')}),lsel),
     h('button',{type:'button',class:'btn pri full',text:T('Αποθήκευση','Save'),onclick:function(){ var cur=B.store.get('trips',t.id); if(!cur||!tm.value) return; var p=tm.value.split(':'), dd=new Date(cur.startMs); dd.setHours(+p[0],+p[1],0,0); var ms=dd.getTime(); if(ms<cur.startMs-43200000) ms+=86400000;
-      var L=Object.assign({},cur.lure); L.seg=(L.seg||[]).concat([{r:+rod.value||1,tk:lsel.value,t:ms,fix:1}]); B.store.save('trips',Object.assign({},cur,{lure:L}));
+      /* 30/11/2026 (A3): η ώρα της διόρθωσης και των τσιμπημάτων έχει ακρίβεια λεπτού, ενώ τα διαστήματα έχουν ακρίβεια ms.
+         Πριν, ένα διάστημα που ξεκίνησε μέσα στο ίδιο λεπτό (π.χ. το αυτόματο της έναρξης στις 10:00:58) νικούσε τη διόρθωση «από τις 10:00»,
+         και τα τσιμπήματα του επόμενου λεπτού έμεναν στο παλιό τεχνητό. Τώρα: η διόρθωση αντικαθιστά τα διαστήματα του ίδιου καλαμιού στο ίδιο λεπτό (sup),
+         και ένα τσίμπημα στο ίδιο λεπτό με μια μεταγενέστερη αλλαγή κρατά την αρχική απόδοση (έγινε με ακρίβεια δευτερολέπτου). */
+      var rr=+rod.value||1, L=Object.assign({},cur.lure);
+      L.seg=(L.seg||[]).map(function(s){ return (!s.fix&&!s.sup&&s.r===rr&&Math.floor(s.t/60000)===Math.floor(ms/60000))?Object.assign({},s,{sup:1}):s; }).concat([{r:rr,tk:lsel.value,t:ms,fix:1}]);
+      B.store.save('trips',Object.assign({},cur,{lure:L}));
       /* τα τσιμπήματα από εκείνη την ώρα παίρνουν το σωστό τεχνητό */
-      bitesOf(cur).forEach(function(b){ var bm=bMs(b); if(bm==null||bm<ms) return; var a=activeAt(L,bm), x=a[+rod.value||1]; if(!x) return; if(L.rods===2&&b.lure&&b.lure.r&&b.lure.r!==(+rod.value||1)) return; var n=Object.assign({},b,{lure:{tk:x.tk,r:x.r}}); if(!b.miss) n.tk=[x.tk]; layer(n); B.store.save('bites',n); });
+      bitesOf(cur).forEach(function(b){ var bm=bMs(b); if(bm==null||bm<ms) return; if(L.rods===2&&b.lure&&b.lure.r&&b.lure.r!==rr) return;
+        if(b.lure&&b.lure.tk&&L.seg.some(function(s){ return !s.sup&&!s.fix&&s.r===rr&&s.tk===b.lure.tk&&s.t>=bm&&s.t<bm+60000; })) return;
+        var x=activeAt(L,bm)[rr]; if(!x) return; var n=Object.assign({},b,{lure:{tk:x.tk,r:x.r}}); if(!b.miss) n.tk=[x.tk]; layer(n); B.store.save('bites',n); });
       usage('fixes'); sh.close(); B.toast(T('Διορθώθηκε.','Fixed.')); }}))}); }
 B.lure={PAL:PAL,FOIL:FOIL,colorKeys:colorKeys,colors:lureColors,label:label,stats:stats,active:active,activeAt:activeAt,lit:B.lureLit,LITN:LITN,grpOf:grpOf};
 })();

@@ -57,7 +57,7 @@ test('form loads only the chosen kind; sw.js caches every kind file', () => {
   const v = R('v4/tackle-view.js'), sw = R('v4/sw.js');
   assert.ok(!/tackle-lib\.js/.test(v) && !/TACKLE_LIB\|\|/.test(v));
   assert.match(v, /load\('\.\.\/tackle-lib-'\+k\+'\.js'\)/);
-  assert.match(v, /ty\.addEventListener\('change',function\(\)\{ sug\.hidden=true; needLib\(\); \}\)/);
+  assert.match(v, /ty\.addEventListener\('change',function\(\)\{ sug\.hidden=true; (?:libI=null; )?needLib\(\); \}\)/);
   assert.ok(!/'\.\.\/tackle-lib\.js'/.test(sw));
   for (const k of KINDS) assert.ok(sw.includes(`'../tackle-lib-${k}.js'`), k);
 });
@@ -68,4 +68,14 @@ test('model is omitted when it is just «brand + name» and the form rebuilds it
   assert.ok(rows.every((r) => !r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()));
   assert.ok(rows.some((r) => r[1] === 'Tailwalk' || r[1] === 'Jackall'));
   assert.match(R('v4/tackle-view.js'), /br\.value=\(d&&d\.model\)\|\|\(r\[1\]\+' '\+r\[2\]\)\.trim\(\)/);
+});
+
+/* 30/11/2026: φωτογραφίες κατασκευαστή μόνο με γραπτή άδεια (σήμερα μόνο DTD) */
+test('library photos only for brands with written permission (DTD)', () => {
+  const b = fs.readFileSync(new URL('../../tools/build-tackle-lib.mjs', import.meta.url), 'utf8');
+  const m = b.match(/const IMG_OK = \{([^}]*)\}/); assert.ok(m, 'IMG_OK');
+  assert.deepEqual([...m[1].matchAll(/(\w+):/g)].map((x) => x[1]), ['DTD']);
+  const v = fs.readFileSync(new URL('../../v4/tackle-view.js', import.meta.url), 'utf8');
+  assert.match(v, /function libImg\(x\)\{ return x&&typeof x\.img==='string'&&\/\^dtd/);
+  assert.match(v, /if\(!x\.photo&&libImg\(x\)\)/, 'η φωτογραφία του χρήστη έχει προτεραιότητα');
 });

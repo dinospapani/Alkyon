@@ -82,7 +82,7 @@ function detail(b){
   var body=h('div',{class:'det'});
   if(B.pest(b)) body.append(h('p',{class:'lawnote warn pestw',text:PEST_W()}));
   var keys=S().phKeys(b); if(B.lureDetailExtras) setTimeout(function(){ B.lureDetailExtras(b,body,S()); },0); /* Φάση 3α: τεχνητό από τη φωτογραφία, με επιβεβαίωση */ if(keys.length){ var gal=h('div',{class:'gal'}); keys.forEach(function(k){ S().Photos.get(k).then(function(bl){ if(bl) gal.append(h('img',{src:URL.createObjectURL(bl),alt:b.species||''})); }).catch(function(){}); }); body.append(gal); }
-  var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?b.lat.toFixed(5)+', '+b.lon.toFixed(5):'–')],[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
+  var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?(B.coordText?null:b.lat.toFixed(5)+', '+b.lon.toFixed(5)):'–')],[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
     [T('Δόλωμα','Bait'),DN(b.bait)||'–'],[T('Τεχνική','Technique'),DN(b.tech)||'–'],
     /* Φάση 1 τεχνητών: το τεχνητό που ήταν στο νερό, φως στο βάθος, ταχύτητα, στρώμα (μόνο όταν υπάρχουν) */
     [T('Τεχνητό στο νερό','Lure in the water'),b.lure&&b.lure.tk&&B.lure?B.lure.label(S().get('tackle',b.lure.tk))+(b.lure.r===2?T(' (καλάμι 2)',' (rod 2)'):''):(b.lure&&b.lure.u?T('δεν ξέρω','not sure'):'–')],
@@ -93,7 +93,9 @@ function detail(b){
     [T('Άνεμος','Wind'),b.wind!=null?U.wind(b.wind)+(b.hist?' ('+T('εκτίμηση','estimate')+')':''):'–'],[T('Κύμα','Waves'),b.wave!=null?U.wave(b.wave):'–'],[T('Πίεση','Pressure'),b.press!=null?U.press(b.press):'–'],[T('Θάλασσα','Sea temp'),b.sst!=null?U.temp(b.sst):'–'],
     /* 1.14.64: η νέφωση της ώρας που πιάστηκε το ψάρι (αποθηκεύεται ήδη με κάθε ψάρι) */
     [T('Νέφωση','Cloud'),b.cloud!=null&&isFinite(+b.cloud)?Math.round(+b.cloud)+'% · '+(+b.cloud<25?T('καθαρός ουρανός','clear sky'):+b.cloud<70?T('λίγα σύννεφα','partly cloudy'):T('συννεφιά','overcast')):'–']];
-  body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.filter(function(r,i){ return r&&(i<3||r[1]!=='–'); }).map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
+  body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.filter(function(r,i){ return r&&r[1]!=null&&(i<3||r[1]!=='–'); }) /* 1.14.114: «Πού» χωρίς όνομα → μόνο η γραμμή «Συντεταγμένες» */.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
+  /* 1.14.114: συντεταγμένες στη μορφή του χρήστη με 📋 αντιγραφή */
+  if(typeof b.lat==='number'&&typeof b.lon==='number'&&B.coordText){ body.lastChild.firstChild.append(h('div',{class:'row cprow'},h('span',{text:T('Συντεταγμένες','Coordinates')}),h('b',{text:B.coordText(b.lat,b.lon)}),B.copyCoordBtn(function(){ return {lat:b.lat,lon:b.lon}; }))); }
   /* στάδιο 7: από πού ήρθαν οι συνθήκες και τι λείπει */
   if(B.whyCatch&&B.whyCatch.qual){ var dqx=B.whyCatch.qual(b); if(dqx) body.lastChild.append(dqx); }
   if(b.tk&&b.tk.length){ var tkn=b.tk.map(function(id){ var x=S().get('tackle',id); return x?x.name:null; }).filter(Boolean); if(tkn.length) body.append(h('div',{class:'card'},h('h2',{text:T('Εξοπλισμός','Tackle')}),h('p',{class:'p',text:tkn.join(', ')}))); }

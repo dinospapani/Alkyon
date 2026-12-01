@@ -718,3 +718,17 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* 29/11 δεύτερο πέρασμα: σε σκούρο θέμα πιο απαλό φόντο πίσω από τα σχέδια, για να μη «φωτίζουν» οι κάρτες */
 :root[data-theme=dark] .tkpk .tkpa,:root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkpk .tkpa,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa,:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
+
+/* 30/11 tackle-match: έλεγχος σετ ανά τεχνική (✔ ταιριάζει · ⚠ θέμα · ℹ συμβουλή · — χωρίς στοιχεία) */
+.tkmatch{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:2px 0 4px;display:grid;gap:6px}
+.tkmh{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 13.5px/1.3 var(--font)}
+.tkmsum{font:700 11.5px/1 var(--font);padding:5px 8px;border-radius:999px;white-space:nowrap}
+.tkmsum.good{background:var(--good-bg);color:var(--good-ink)}.tkmsum.bad{background:var(--fair-bg);color:var(--fair-ink)}
+.tkmr{display:grid;grid-template-columns:20px minmax(0,1fr);gap:6px;font:500 13px/1.4 var(--font)}
+.tkmr i{font-style:normal;font-weight:800;text-align:center}
+.tkmr.st-ok i{color:var(--good)}.tkmr.st-warn i{color:var(--fair)}.tkmr.st-warn span{color:var(--fair-ink)}.tkmr.st-info i{color:var(--sea,#2b7bb9)}.tkmr.st-na{opacity:.6}
+.tkmatch small.sub{margin-top:2px;font-size:11.5px}
+/* 30/11/2026: φωτογραφία κατασκευαστή από τη βιβλιοθήκη (μόνο DTD, με άδεια): ολόκληρη η εικόνα σε λευκό φόντο */
+.tkth.lib,.tkcov.lib{background-color:#fff!important;background-size:contain!important;background-repeat:no-repeat}
+.tkprev.lib{background:#fff;padding:6px}.tkprev.lib img{display:block;width:100%;height:auto;border-radius:8px}.tkprev.lib small{display:block;margin-top:4px;font-size:11px;color:#5b6b78}
+.tksgo.im{display:flex;align-items:center;gap:8px}.tksgo.im img{flex:none;width:34px;height:34px;object-fit:contain;background:#fff;border-radius:6px}

@@ -9,6 +9,8 @@
 Βγαίνει με κωδικό 1 αν αποτύχει κάτι, ώστε το GitHub να στείλει ειδοποίηση."""
 import time, sys, os, json, subprocess, time, socket, threading, http.server, functools
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); sys.path.insert(0,HERE)
+try: sys.stdout.reconfigure(line_buffering=True)  # 30/11/2026: γραμμή-γραμμή στο log του CI (αν κολλήσει κάτι, φαίνεται πού)
+except Exception: pass
 from fakeom import respond
 from playwright.sync_api import sync_playwright
 
@@ -95,6 +97,38 @@ with sync_playwright() as p:
             s=go(pg,'#'+r)
             check('%s #%s'%(lang,r), not s['fail'] and not s['loading'] and (s['n']>15 or r in LIGHT), s)
         check('%s χωρίς σφάλματα JS'%lang, not pg._errs, pg._errs); c.close()
+
+    # A4 (30/11/2026): όλες οι σελίδες και τα βασικά φύλλα στα αγγλικά, σε 3 ζώνες ώρας μακριά από την Κύπρο: 0 ελληνικά στην οθόνη
+    # (κείμενο, placeholder, title, aria-label), κανένα «undefined» / «NaN» / «Invalid Date», κανένα σφάλμα JS. Και στα ελληνικά: κανένα «undefined».
+    print('# A4: γλώσσα και ζώνες ώρας σε όλες τις οθόνες')
+    GRAB=r"""()=>{ const GR=/[Ͱ-Ͽἀ-῿]/, BAD=/\bNaN\b|Invalid Date|\bundefined\b/; const o={gr:[],bad:[]}; const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT); let n;
+      while((n=w.nextNode())){ const t=n.nodeValue.trim(), e=n.parentElement; if(!t||!e||e.closest('script,style,noscript,[hidden]')) continue; const r=e.getBoundingClientRect(); if(!r.width&&!r.height) continue;
+        const cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') continue; if(GR.test(t)) o.gr.push(t.slice(0,60)); if(BAD.test(t)) o.bad.push(t.slice(0,60)); }
+      ['placeholder','title','aria-label'].forEach(a=>document.querySelectorAll('['+a+']').forEach(e=>{ const v=e.getAttribute(a)||''; if(GR.test(v)&&!e.closest('[hidden]')) o.gr.push('@'+a+':'+v.slice(0,50)); }));
+      return o; }"""
+    ENSEED=("if(!sessionStorage.__a4){sessionStorage.__a4=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'European seabass',kg:1.2,lat:34.95,lon:33.65,_u:1},"
+            "{id:'b2',date:'2026-11-02',time:'19:30',species:'European squid',kg:0.4,lat:34.96,lon:33.66,_u:1}]));"
+            "localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Yamashita',kind:'egi',cloth:'pink',foil:'silver',sizeEgi:'3.0',_u:1}]));}")
+    SHEETS=[('trip-start',"AK.tripStart&&AK.tripStart()"),('new-catch',"location.hash='#new'"),('whats-new',"AK.whatsNew&&AK.whatsNew(true)")]
+    a4={}
+    for lang,tz in (('en','America/New_York'),('en','Pacific/Auckland'),('en','UTC'),('el','Asia/Nicosia')):
+        c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', timezone_id=tz)
+        c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.92,'longitude':33.63}); c.add_init_script(init(lang=lang))
+        if lang=='en': c.add_init_script(ENSEED)
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        print('  · A4',lang,tz)
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+        for v in FULL+LIGHT:
+            pg.evaluate("h=>{AK.closeSheet&&AK.closeSheet(); location.hash=h}",'#'+v); pg.wait_for_timeout(1800)
+            g=pg.evaluate(GRAB)
+            if (lang=='en' and g['gr']) or g['bad']: a4['%s/%s #%s'%(lang,tz,v)]=g if lang=='en' else {'bad':g['bad']}
+        for k,js in SHEETS:
+            pg.evaluate("()=>{AK.closeSheet&&AK.closeSheet(); location.hash='#forecast'}"); pg.wait_for_timeout(1500); pg.evaluate("()=>{"+js+"}"); pg.wait_for_timeout(2200)
+            g=pg.evaluate(GRAB)
+            if (lang=='en' and g['gr']) or g['bad']: a4['%s/%s %s'%(lang,tz,k)]=g if lang=='en' else {'bad':g['bad']}
+        if pg._errs: a4['%s/%s JS'%(lang,tz)]=pg._errs
+        c.close()
+    check('A4: όλες οι σελίδες (%d) και φύλλα (έναρξη εξόδου, νέο ψάρι, Τι νέο) στα αγγλικά σε New York / Auckland / UTC: 0 ελληνικά, κανένα undefined/NaN/Invalid Date, κανένα σφάλμα JS· στα ελληνικά κανένα undefined (π.χ. ο σύνδεσμος «Εξοπλισμός ›» στο Πώς δουλεύει) (30/11)'%len(FULL+LIGHT), not a4, a4)
 
     print('# bridges (από Πρόγνωση, πριν ανοίξει ο χάρτης)')
     T={'mapGo':("AK.mapGo(35.0,33.3,12,null,{lab:'Δοκιμή',sea:true})",'map'),
@@ -987,6 +1021,18 @@ with sync_playwright() as p:
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 29/11: κάθε ομάδα πεδίων τεχνητού έχει τα δικά της κουτιά (πριν, Χρώμα / Δεύτερο χρώμα / Μήκος έλειπαν από σιλικόνη, ζόκα, χταποδιέρα, συρτή και minnow)
+    # 30/11/2026 tackle-match: έλεγχος σετ ανά τεχνική στη λίστα και στη φόρμα (ελληνικά και αγγλικά)
+    TKM=[{'id':'R1','type':'rod','name':'Emeraldas','pe':[0.4,1.0],'tech':'egi','_u':1},{'id':'M1','type':'reel','name':'Vanquish 2500','drag':9,'cap':[[0.6,200],[0.8,150]],'_u':1},
+         {'id':'N1','type':'line','name':'X8','spec':'PE 0.8 · 16 lb','qty':150,'_u':1},{'id':'N3','type':'line','name':'Slick','spec':'PE 1.5 · 30 lb','qty':300,'_u':1},
+         {'id':'S1','type':'set','name':'Good','members':['R1','M1','N1'],'_u':1},{'id':'S3','type':'set','name':'Bad','members':['R1','M1','N3'],'tech':'egi','_u':1}]
+    for lg in ('el','en'):
+        c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__tkm){sessionStorage.__tkm=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-v4-tkview',JSON.stringify('list'));}"%json.dumps(json.dumps(TKM)))
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=t=>new Promise(r=>setTimeout(r,t)), o={}; o.lib=!!AK.tackleMatch; o.txt=document.getElementById('main').textContent;
+          const row=[...document.querySelectorAll('#main .li, #main button')].find(x=>x.textContent.includes('Bad')); row&&row.click(); await W(900);
+          const m=document.querySelector('.sheet .tkmatch'); o.rows=m?[...m.querySelectorAll('.tkmr')].map(x=>x.className.replace('tkmr st-','')):[]; o.head=m?m.querySelector('.tkmh').textContent:''; return o; }""")
+        okL=('Ταιριάζει για Eging' if lg=='el' else 'Matches for Eging') in r['txt'] and ('εκτός ορίων' if lg=='el' else 'outside the rod range') in r['txt']
+        check('Εξοπλισμός ('+lg+'): έλεγχος σετ ανά τεχνική (tackle-match) στη λίστα και στη φόρμα', r['lib'] and okL and r['rows'][:3]==['warn','warn','warn'] and 'Eging' in r['head'] and not pg._errs, [r['rows'],r['head'],pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const kd=document.createElement('select'); ['minnow','soft','trsq','jig','egi','octo','skirt','feather','head'].forEach(k=>kd.append(new Option(k,k)));
       const L=AK.lureFields({kind:'soft',cl:'pink',cl2:'white',len:12,tail:'curly'},kd), miss=[];
@@ -2095,6 +2141,25 @@ with sync_playwright() as p:
       return o; }""")
     check('Τέλος εξόδου: τα τεχνητά μένουν μέσα στην ιδιωτική εγγραφή της εξόδου· σύνοψη ψάρια/χαμένα ανά τεχνητό (lure-phase1)', r.get('tl') and r['tl'][0]=='drift' and r['tl'][2]==3 and ['L1',1,0] in r['stats'] and ['L2',0,1] in r['stats'] and ['P1',1,0] in r['stats'], r)
     check('Σύνοψη στην έξοδο: κάρτα «Τεχνητά σε αυτή την έξοδο»· «Διόρθωση: από την αρχή είχα Yo-Zuri» ξαναμοιράζει τα τσιμπήματα του καλαμιού 1 (lure-phase1)', 'Τεχνητά σε αυτή την έξοδο' in r.get('card','') and r['fixSeg']==1 and ['L2',1,1] in r['after'] and ['P1',1,0] in r['after'] and r['usageFix']==1 and not pg._errs, [r,pg._errs]); c.close()
+    # 30/11/2026 (A3): η αιτία του ασταθούς «Διόρθωση … Yo-Zuri»: ακρίβεια λεπτού. Ντετερμινιστικά, χωρίς να εξαρτάται από τα δευτερόλεπτα του ρολογιού:
+    # (α) έξοδος στις 10:00:58, ψάρι στις 10:01, αλλαγή στις 10:02:03 και χαμένο στις 10:02 → «από τις 10:00 είχα L2»
+    # (β) έξοδος στις 10:00:10, ψάρι στις 10:00 (ίδιο λεπτό) → ίδια διόρθωση
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__lf){sessionStorage.__lf=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out={}; const tz=-new Date().getTimezoneOffset();
+      const d=new Date(); d.setDate(d.getDate()-1); const ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+      const at=(h,m,s)=>{ const x=new Date(d); x.setHours(h,m,s,0); return x.getTime(); };
+      async function one(k,start,segs,bites){
+        const t={id:'TF'+k,sid:'TS'+k,startMs:start,endMs:start+20*60000,date:ds,lure:{mode:'drift',box:['L1','L2'],rods:1,seg:segs},_u:1}; AK.store.save('trips',t);
+        bites.forEach((x,i)=>AK.store.save('bites',Object.assign({id:'BF'+k+i,trip:t.sid,date:ds,tz:tz,species:'',_u:1},x)));
+        const card=AK.lureTripCard(AK.store.get('trips',t.id)); document.body.append(card); const fx=[...card.querySelectorAll('button')].find(x=>/Διόρθωση/.test(x.textContent)); fx.click(); await W(500);
+        const sh=[...document.querySelectorAll('.sheet.on')].pop(); const tm=sh.querySelector('input[type=time]').value; const sel=[...sh.querySelectorAll('select')].pop(); sel.value='L2';
+        [...sh.querySelectorAll('button')].find(x=>/Αποθήκευση/.test(x.textContent)).click(); await W(500); card.remove();
+        const t2=AK.store.get('trips',t.id); return {tm:tm, bites:bites.map((x,i)=>{ const q=AK.store.get('bites','BF'+k+i); return [q.lure.tk,q.miss?1:0,(q.tk||[]).join()]; }),
+          stats:AK.lure.stats(t2).map(x=>[x.tk,x.n,x.miss]).sort(), sup:t2.lure.seg.filter(x=>x.sup).map(x=>x.tk), nseg:t2.lure.seg.length}; }
+      out.a=await one('a',at(10,0,58),[{r:1,tk:'L1',t:at(10,0,58)},{r:1,tk:'L2',t:at(10,2,3)}],[{time:'10:01',lure:{tk:'L1',r:1},tk:['L1']},{time:'10:02',lure:{tk:'L2',r:1},miss:true}]);
+      out.b=await one('b',at(10,0,10),[{r:1,tk:'L1',t:at(10,0,10)}],[{time:'10:00',lure:{tk:'L1',r:1},tk:['L1']}]);
+      return out; }""")
+    check('Διόρθωση τεχνητού με ακρίβεια λεπτού: έξοδος 10:00:58, ψάρι 10:01, αλλαγή 10:02:03 / χαμένο 10:02 → «από τις 10:00 είχα Yo-Zuri» δίνει το ψάρι στο Yo-Zuri, το χαμένο μένει Yo-Zuri, το αυτόματο Yamashita του ίδιου λεπτού αντικαθίσταται και κρατιέται ως ιστορικό· ίδιο και μέσα στο ίδιο λεπτό (αιτία του ασταθούς lure-phase1, A3 30/11)', r['a']['tm']=='10:00' and r['a']['bites']==[['L2',0,'L2'],['L2',1,'']] and r['a']['stats']==[['L2',1,1]] and r['a']['sup']==['L1'] and r['a']['nseg']==3 and r['b']['bites']==[['L2',0,'L2']] and r['b']['stats']==[['L2',1,0]] and r['b']['sup']==['L1'] and not pg._errs, [r,pg._errs]); c.close()
     # ψαροντούφεκο: χωρίς τεχνητά
     c=ctx(b,prof='spear'); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); return {lure:!!(sh&&sh.querySelector('.tlure,.lstart')), lit:AK.lureLit({sunAlt:40,cloud:0,depth:10}).k, night:AK.lureLit({sunAlt:-30,moonAlt:50,moonIll:100,cloud:0,depth:5}).k}; }")
@@ -2192,13 +2257,16 @@ with sync_playwright() as p:
       sh=AK.lureConfirm(bid,r1); await W(300); let yes=[...document.querySelectorAll('.sheet.on button')].find(x=>x.textContent==='Ναι'); yes&&yes.click(); await W(300); const bb=AK.store.get('bites',bid); o.afterYes=[bb.lure,bb.tk];
       o.miss=AK.lureMissing().map(x=>[x.t.id,x.fish]); o.size=AK.lureFishSize().map(x=>[x.sp,x.big.k]); o.lost=AK.lureLostSpots().map(x=>[x.n,x.place]);
       o.arr=AK.squidArrival({sst:22.9,today:'2026-11-29'}); o.arrTxt=AK.squidArrivalText(o.arr); o.arrFar=AK.squidArrival({sst:24.5,today:'2026-11-29'}).near;
-      const M=AK.squidMonth({now:Date.UTC(2026,10,15)}); o.mdays=M.days.length; o.mhour=M.hour; AK.squidCalendar(); await W(400); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.cal=sh?sh.querySelectorAll('.sqd').length:0; o.calTxt=sh?sh.textContent.slice(0,300):'';
+      const M=AK.squidMonth({now:Date.UTC(2026,10,15)}); o.mdays=M.days.length; o.mhour=M.hour; AK.squidCalendar(); await W(400); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.cal=sh?sh.querySelectorAll('.sqd').length:0; const _n=new Date(); o.calExp=new Date(_n.getFullYear(),_n.getMonth()+1,0).getDate(); o.calTxt=sh?sh.textContent.slice(0,300):'';
       AK.closeSheet&&AK.closeSheet(); await W(200); AK.lureWorks(); await W(500); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.works=sh?sh.textContent:''; AK.closeSheet&&AK.closeSheet();
       return o; }""")
     check('Τεχνητό από φωτογραφία: η υπάρχουσα αναγνώριση (δικό σου κλειδί) προτείνει «Pinky»· «Όχι» δεν γράφει τίποτα, «Ναι» το γράφει στο ψάρι (lure-phase3a)', r['r1']==['L2',0.8] and r['sentHasNames'] and r['r0'] is None and r['afterNo'] is None and r['afterYes'][0]=={'tk':'L2','r':1,'ph':1} and r['afterYes'][1][0]=='L2' and 'J1' not in r['afterYes'][1], r)
     check('«Λείπει από το κουτί σου» (σβησμένο πορτοκαλί #2.5 με 3 ψάρια), μέγεθος τεχνητού ↔ ψαριού (τα μεγαλύτερα στο #3.0), «Πού χάνω τεχνητά» (2 στην «Ξέρα») (lure-phase3a)', r['miss']==[['L1',3]] and r['size']==[['Καλαμάρι','#3.0']] and r['lost']==[[2,'Ξέρα']], r)
     check('«Ήρθαν τα καλαμάρια»: όριο 23,1 °C από 2 σεζόν (το πρώτο καλαμάρι κάθε σεζόν), τώρα 22,9 °C → κοντά· 24,5 °C → όχι ακόμα (lure-phase3a)', r['arr'] and r['arr']['seasons']==2 and r['arr']['thr']==23.1 and r['arr']['near'] and not r['arrFar'] and '2 σεζόν' in r['arrTxt'], r)
-    check('Ημερολόγιο μήνα για καλαμάρι (30 μέρες Νοεμβρίου, συνήθης ώρα από τα ψάρια σου) και ενότητες στο «Τι μου δουλεύει» (lure-phase3a)', r['mdays']==30 and r['cal']==30 and abs(r['mhour']-21.17)<0.2 and 'Λείπει από το κουτί σου' in r['works'] and 'Πού χάνω τεχνητά' in r['works'] and 'Ημερολόγιο μήνα για καλαμάρι' in r['works'] and not pg._errs, [r,pg._errs]); c.close()
+    # 1/12/2026 (1.14.114): ΑΛΛΑΓΗ TEST (δηλωμένη). Το AK.squidCalendar() δείχνει τον ΤΡΕΧΟΝΤΑ μήνα· το test περίμενε πάντα 30 κελιά
+    # και πέρναγε μόνο τον Νοέμβριο (1/12 έπεσε σε 31). Το squidMonth μένει με σταθερή ημερομηνία (30 μέρες Νοεμβρίου)· τα κελιά συγκρίνονται
+    # ακριβώς με τις μέρες του τρέχοντος μήνα. Τίποτα δεν χαλάρωσε.
+    check('Ημερολόγιο μήνα για καλαμάρι (30 μέρες Νοεμβρίου, συνήθης ώρα από τα ψάρια σου) και ενότητες στο «Τι μου δουλεύει» (lure-phase3a)', r['mdays']==30 and r['cal']==r['calExp'] and abs(r['mhour']-21.17)<0.2 and 'Λείπει από το κουτί σου' in r['works'] and 'Πού χάνω τεχνητά' in r['works'] and 'Ημερολόγιο μήνα για καλαμάρι' in r['works'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__l3e){sessionStorage.__l3e=1;"+seed3+"}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const GR=/[\\u0370-\\u03ff\\u1f00-\\u1fff]/; const o={}; AK.squidCalendar(); await W(400); let sh=[...document.querySelectorAll('.sheet.on')].pop(); o.cal=sh?sh.textContent:''; AK.closeSheet(); await W(200);
       AK.lureWorks(); await W(500); sh=[...document.querySelectorAll('.sheet.on')].pop(); o.works=sh?sh.textContent:''; AK.closeSheet(); o.arr=AK.squidArrivalText(AK.squidArrival({sst:22.9,today:'2026-11-29'}));
@@ -2801,6 +2869,26 @@ with sync_playwright() as p:
     check('στιγμιότυπο: μία φορά ανά έξοδο (δεύτερο τέλος δεν το αλλάζει)· ο βαθμός στην οθόνη δεν αλλάζει (1.14.93)', r.get('once')==[True,True] and r.get('score') is True, [r.get('once'),r.get('score')])
     check('ανέβασμα: χωρίς λογαριασμό δεν φεύγει τίποτα· σε αποτυχία μένει στην ουρά· σε επιτυχία ένα POST στον trip_snaps (ignore-duplicates) με user_id, trip_id, snap και η ουρά αδειάζει (1.14.93)', r.get('up0')==[0,1] and r.get('up1')==[1,1,1] and r.get('up2')==[2,0,'trip_snaps?on_conflict=user_id,trip_id','POST','resolution=ignore-duplicates,return=minimal',1,'user-1',True,True,'snap,trip_id,user_id'] and r.get('up3')==2, [r.get('up0'),r.get('up1'),r.get('up2'),r.get('up3')])
     check('1.14.93: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# 1.14.114 αντιγραφή συντεταγμένων και μονάδες εξοπλισμού')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); window.__cp=[]; try{ Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{ window.__cp.push(t); return Promise.resolve(); }}}); }catch(e){}
+      const o={}; AK.biteDetail({id:'cp1',date:'2026-11-10',time:'07:00',species:'Λαβράκι',lat:34.70123,lon:33.01234}); await W(500);
+      let sh=[...document.querySelectorAll('.sheet.on')].pop(), row=sh&&sh.querySelector('.cprow');
+      o.det=row?[row.querySelector('b').textContent, row.querySelector('b').textContent===AlkyonCoord.fmt(34.70123,33.01234), !!row.querySelector('.cpcopy')]:null;
+      o.noDupWhere=!![...sh.querySelectorAll('.row span')].every(s=>s.textContent!=='Πού');
+      row.querySelector('.cpcopy').click(); await W(200); o.c1=window.__cp.slice();
+      AK.closeSheet&&AK.closeSheet(); await W(300);
+      AK.biteForm(null,{at:{lat:35.1,lon:33.2}}); await W(800);
+      const f=[...document.querySelectorAll('.bform')].pop(), bt=f&&f.querySelector('.wps .cpcopy'); o.form=!!bt; if(bt){ bt.click(); await W(200); } o.c2=window.__cp.slice(1);
+      return o; }""")
+    check('Σελίδα ψαριού: γραμμή «Συντεταγμένες» στη μορφή του χρήστη με 📋 (1.14.114)', r['det'] and r['det'][1] and r['det'][2], r)
+    check('Σελίδα ψαριού χωρίς όνομα σημείου: όχι διπλό «Πού» (1.14.114)', r['noDupWhere'], r)
+    check('📋 αντιγράφει στη μορφή του χρήστη (λεπτομέρειες και φόρμα) (1.14.114)', r['c1']==[r['det'][0]] and r['form'] and len(r['c2'])==1 and '35' in r['c2'][0], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const U=AK.tkUnits; if(!U) return null; AK.ls.set('alkyon-country','cy'); U.reset(); const a=JSON.stringify(U.get());
+      U.set('r','ft'); const b=U.get().r, t=U.specText('2,40 m · 10-40 g','rod'); U.reset(); return [a,b,t]; }""")
+    check('Μονάδες εξοπλισμού: μετρικές στην Κύπρο, καλάμι σε ft όταν το διαλέξεις, κείμενο spec μόνο στην οθόνη (1.14.114)', r and r[1]=='ft' and r[2].startswith("7'10\"") and '"r":"m"' in r[0], r)
+    check('1.14.114: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

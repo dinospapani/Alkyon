@@ -1,0 +1,14 @@
+[
+["lure", "DTD", "Zebra 1.5", {"model": "DTD Zebra 1.5", "spec": "squid jig (egi) · size 1.5 · 55 mm", "kind": "egi", "w": [5.5], "img": "dtd/283.webp"}],
+["lure", "DTD", "Pauk 3.0", {"model": "DTD Pauk 3.0", "spec": "squid jig (egi) · size 3.0 · 80 mm · sink 6 s/m", "kind": "egi", "w": [12.9], "img": "dtd/254.webp"}],
+["lure", "DTD", "Pirka 1.5", {"model": "DTD Pirka 1.5", "spec": "squid jig (egi) · size 1.5 · 55 mm", "kind": "egi", "w": [5.5], "img": "dtd/258.webp"}],
+["lure", "DTD", "Pirka 2.0", {"model": "DTD Pirka 2.0", "spec": "squid jig (egi) · size 2.0 · 65 mm · suspending", "kind": "egi", "w": [7.9], "img": "dtd/258.webp"}],
+["lure", "DTD", "Pirka 2.5", {"model": "DTD Pirka 2.5", "spec": "squid jig (egi) · size 2.5 · 70 mm · sink 6,5 s/m", "kind": "egi", "w": [9.8], "img": "dtd/258.webp"}],
+["line", "DTD", "Eging Line X8 PE 0.6", {"model": "DTD Eging Line X8 PE 0.6", "spec": "PE braid X8 · PE 0.6 · 0,098 mm · 6 kg", "img": "dtd/6.webp"}],
+["line", "DTD", "Eging Line X8 PE 0.8", {"model": "DTD Eging Line X8 PE 0.8", "spec": "PE braid X8 · PE 0.8 · 0,125 mm · 7,7 kg", "img": "dtd/6.webp"}],
+["line", "DTD", "Eging Line X8 PE 1.0", {"model": "DTD Eging Line X8 PE 1.0", "spec": "PE braid X8 · PE 1.0 · 0,148 mm · 9,5 kg", "img": "dtd/6.webp"}],
+["lure", "DTD", "Real Fish Egi 4.0", {"model": "DTD Real Fish Egi 4.0", "spec": "squid jig (egi) · size 4.0 · 120 mm · sink 3,8 s/m", "kind": "egi", "w": [23.0], "img": "dtd/69.webp"}],
+["lure", "DTD", "Octopus Jig XL + Crab XL", {"model": "DTD Octopus Jig XL + Crab XL", "spec": "octopus jig · set: octopus jig XL + crab XL (110 × 60 mm)", "kind": "other", "img": "dtd/142.webp"}],
+["lure", "DTD", "Octopus Jig XXL + Crab XXL", {"model": "DTD Octopus Jig XXL + Crab XXL", "spec": "octopus jig · set: octopus jig XXL + crab XXL (130 × 80 mm)", "kind": "other", "img": "dtd/143.webp"}],
+["lure", "DTD", "Octopus Jig XXL + Crab Jumbo", {"model": "DTD Octopus Jig XXL + Crab Jumbo", "spec": "octopus jig · set: octopus jig XXL + crab Jumbo (170 × 130 mm)", "kind": "other", "img": "dtd/144.webp"}]
+]

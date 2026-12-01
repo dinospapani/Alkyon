@@ -8,8 +8,48 @@ function S(){ return B.store; }
 var KINDS=[['jig',T('Μεταλλικό jig','Metal jig')],['slow',T('Slow pitch jig','Slow pitch jig')],['micro',T('Casting / micro jig','Casting / micro jig')],['minnow',T('Minnow','Minnow')],['popper',T('Popper (επιφάνειας)','Popper (surface)')],['pencil',T('Stickbait / pencil','Stickbait / pencil')],['crank',T('Crankbait / diving','Crankbait / diving')],['jerk',T('Jerkbait','Jerkbait')],['soft',T('Σιλικόνη (soft plastic)','Soft plastic')],['head',T('Ζόκα / jig head','Jig head')],['spoon',T('Κουτάλι (spoon)','Spoon')],['egi',T('Καλαμαριέρα (egi)','Squid jig (egi)')],['octo',T('Χταποδιέρα','Octopus jig')],['tai',T('Tai rubber / tenya','Tai rubber / tenya')],['inch',T('Inchiku','Inchiku')],['troll',T('Πλάνο συρτής','Trolling plug')],['trsq',T('Σουπιά / καλαμάρι συρτής','Trolling squid / cuttlefish')],['skirt',T('Καλαμαράκι σιλικόνης συρτής','Trolling skirt (octopus)')],['feather',T('Φτερό / πούπουλο συρτής','Trolling feather')],['spin',T('Spinner / spinnerbait','Spinner / spinnerbait')],['vib',T('Vibration / blade','Vibration / blade')],['sabiki',T('Σαβίκι','Sabiki')],['other',T('Άλλο','Other')]];
 var ACCK=[['swivel',T('Στριφτάρι (swivel)','Swivel')],['snap',T('Κλιπ / snap','Snap / clip')],['ring',T('Split ring / solid ring','Split / solid ring')],['sinker',T('Βαρίδι','Sinker')],['beads',T('Glow beads / χάντρες','Glow beads')],['led',T('Φωτάκι / λάμπα LED','LED light / lamp')],['rig',T('Έτοιμο rig / σύνδεσμος','Ready rig / connector')],['other',T('Άλλο','Other')]];
 var kname=function(k){ if(k&&k.indexOf('c:')===0) return k.slice(2); for(var i=0;i<KINDS.length;i++) if(KINDS[i][0]===k) return KINDS[i][1]; for(var j=0;j<ACCK.length;j++) if(ACCK[j][0]===k) return ACCK[j][1]; return ''; };
-function uget(){ var v=String(ls.get('alkyon-tk-units','g|kg|m')||'').split('|'); return {w:v[0]==='oz'?'oz':'g',d:v[1]==='lb'?'lb':'kg',l:v[2]==='yd'?'yd':'m'}; }
+/* ---------- μονάδες εξοπλισμού (1.14.114) ----------
+   Πέντε μονάδες, η καθεμία επιλέγεται χωριστά από τον χρήστη: w βάρος g/oz · d drag και αντοχή kg/lb · l μήκος νήματος m/yd ·
+   r μήκος καλαμιού m/ft · s μήκος τεχνητού mm/in. Τα δεδομένα μένουν ΠΑΝΤΑ σε g / kg / m / mm.
+   Η χώρα δίνει μόνο την αρχική προεπιλογή, για όσες μονάδες ο χρήστης δεν έχει αλλάξει ποτέ (alkyon-tk-units-set).
+   Μόλις αλλάξει μία, κρατιέται, ακόμη κι αν αλλάξει χώρα ή θέση. ΗΠΑ (και περιοχές της), Λιβερία, Μιανμάρ: oz/lb/yd/ft/in.
+   Ηνωμένο Βασίλειο (απόφαση Dinos 1/12/2026): μικτό, g και mm για τεχνητά, ft για καλάμια, lb για drag/αντοχή, m για νήμα. */
+var UK=['w','d','l','r','s'], UOPT={w:['g','oz'],d:['kg','lb'],l:['m','yd'],r:['m','ft'],s:['mm','in']};
+var IMP=['us','lr','mm','pr','vi','gu','as','mp','um'];
+function ctryNow(){ var c=''; try{ c=B.country?B.country():''; }catch(e){}
+  /* «άλλη χώρα» (θέση έξω από Κύπρο/Ελλάδα): η γλώσσα της συσκευής (en-US → ΗΠΑ). Χωρίς καμία θέση ακόμα: μετρικά */
+  if(c==='xx'){ c=''; try{ var L=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||'']); for(var i=0;i<L.length;i++){ var m=/[-_]([A-Za-z]{2})\b/.exec(L[i]||''); if(m){ c=m[1].toLowerCase(); break; } } }catch(e){} }
+  return c||''; }
+function udef(c){ if(IMP.indexOf(c)>=0) return {w:'oz',d:'lb',l:'yd',r:'ft',s:'in'}; if(c==='gb') return {w:'g',d:'lb',l:'m',r:'ft',s:'mm'}; return {w:'g',d:'kg',l:'m',r:'m',s:'mm'}; }
+function uraw(){ var v=String(ls.get('alkyon-tk-units','')||'').split('|'), o={}; UK.forEach(function(k,i){ if(UOPT[k].indexOf(v[i])>=0) o[k]=v[i]; }); return o; }
+function uset(){ var st=ls.get('alkyon-tk-units-set',null);
+  /* παλιά έκδοση: το alkyon-tk-units γραφόταν μόνο όταν ο χρήστης πατούσε μονάδα (και τις τρεις μαζί) → τις κρατάμε ως δικές του */
+  if(st==null){ var r=uraw(); st=Object.keys(r).join(','); if(st) ls.set('alkyon-tk-units-set',st); }
+  return String(st||'').split(',').filter(function(k){ return UK.indexOf(k)>=0; }); }
+function uget(c){ var r=uraw(), mine=uset(), d=udef(c!=null?c:ctryNow()), o={}; UK.forEach(function(k){ o[k]=mine.indexOf(k)>=0&&r[k]?r[k]:d[k]; }); return o; }
+function uput(k,v){ if(UK.indexOf(k)<0||UOPT[k].indexOf(v)<0) return; var cur=uget(), mine=uset(); cur[k]=v; if(mine.indexOf(k)<0) mine.push(k);
+  ls.set('alkyon-tk-units',UK.map(function(x){ return cur[x]; }).join('|')); ls.set('alkyon-tk-units-set',mine.join(',')); }
+function ureset(){ ls.set('alkyon-tk-units',''); ls.set('alkyon-tk-units-set',''); }
 function rnd(x,n){ var p=Math.pow(10,n); return Math.round(x*p)/p; }
+/* κείμενο χαρακτηριστικών (βιβλιοθήκη ή του χρήστη) στις μονάδες του χρήστη, ΜΟΝΟ για την οθόνη.
+   Αλλάζει μόνο μετρικές μονάδες· ό,τι είναι ήδη σε oz/lb/ft/in μένει όπως είναι. Κρατά το δεκαδικό κόμμα αν το έχει το κείμενο.
+   Λίστες και εύρη: «1,85–3,43 m», «7/10/14 g», «10-30g», «7, 10, 14 g». Όχι «PE2-200m» ως εύρος (μόνο το 200 m). */
+var NUM='\\d+(?:[.,]\\d+)?', SEP='(?:\\s*[-–—~～/]\\s*|,\\s+)';
+function grpRe(unit){ return new RegExp('(?<![\\w#.,])('+NUM+'(?:'+SEP+NUM+')*)\\s*('+unit+')(?![A-Za-z\\u0370-\\u03ff\\u0400-\\u04ff])','g'); }
+function fnum(x,dec,comma){ var t=String(rnd(x,dec)); return comma?t.replace('.',','):t; }
+function ftin(m){ var tin=Math.round(m/0.0254), f=Math.floor(tin/12), i=tin-f*12; return f+"'"+i+'"'; }
+var CMA=false; /* δεκαδικό κόμμα αν το έχει όλο το κείμενο */
+function conv(grp,fn){ var comma=CMA||/\d,\d/.test(grp); return grp.replace(new RegExp(NUM,'g'),function(n){ return fn(parseFloat(n.replace(',','.')),comma); }); }
+function specText(s,type,U){ if(!s) return s||''; U=U||uget(); var t=String(s), lu=type==='line'||type==='leader'||type==='reel'; CMA=/\d,\d/.test(t);
+  if(U.d==='lb') t=t.replace(new RegExp('(?<![\\w#.,])('+NUM+'(?:'+SEP+NUM+')*)\\s*kg\\s*(?:\\(\\s*|/\\s*)('+NUM+'(?:'+SEP+NUM+')*)\\s*lbs?\\)?','gi'),function(a,k,l){ return l+' lb'; });
+  if(U.d==='lb') t=t.replace(grpRe('kg'),function(a,g){ return conv(g,function(v,c){ return fnum(v*2.20462,v*2.20462>=100?0:1,c); })+' lb'; });
+  if(type==='lure'&&U.s==='in'){ t=t.replace(grpRe('mm'),function(a,g){ return conv(g,function(v,c){ var i=v/25.4; return fnum(i,i<1?2:1,c); })+' in'; });
+    t=t.replace(grpRe('cm'),function(a,g){ return conv(g,function(v,c){ var i=v/2.54; return fnum(i,i<1?2:1,c); })+' in'; }); }
+  if(type==='rod'&&U.r==='ft') t=t.replace(grpRe('m'),function(a,g){ return g.replace(new RegExp(NUM,'g'),function(n){ return ftin(parseFloat(n.replace(',','.'))); }); });
+  else if(lu&&U.l==='yd') t=t.replace(grpRe('m'),function(a,g){ return conv(g,function(v){ return String(Math.round(v*1.09361)); })+' yd'; });
+  if(U.w==='oz') t=t.replace(grpRe('gr?'),function(a,g){ return conv(g,function(v,c){ var o=v/28.3495; return fnum(o,o<10?2:1,c); })+' oz'; });
+  return t; }
+B.tkUnits={keys:UK,opts:UOPT,get:uget,set:uput,reset:ureset,mine:uset,defaults:udef,country:ctryNow,specText:specText};
 function Wu(){ return uget().w; } function W(g){ g=+g; return Wu()==='oz'?rnd(g/28.3495,2):rnd(g,1); }
 B.tkCore={KINDS:KINDS,ACCK:ACCK,kname:kname,b2u:function(bl){ return b2u(bl); }};
 B.tackleKind=function(k){ return kname(k)||k; };
