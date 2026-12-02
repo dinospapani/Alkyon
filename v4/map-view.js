@@ -490,15 +490,19 @@ function restoreWx(){ if(!map) return; var w=cfg.wind; if(cfg.seast) setSeaSt(tr
 function hookBtns(){ document.addEventListener('click',function(e){ var t=e.target; if(t&&t.closest&&t.closest('#bWind,#bSeaState,#ndMapDock')) saveWx(); }); }
 
 /* η θέση μου */
+/* map-pin (Dinos 2/12/2026): κατάσταση θέσης για την πάνω μπάρα όταν δεν έχει τιμές: άδεια (permissions) και τελευταίο σφάλμα GPS (1 = άρνηση) */
+var geoPerm=null, geoErr=null;
+try{ if(navigator.permissions&&navigator.permissions.query) navigator.permissions.query({name:'geolocation'}).then(function(p){ geoPerm=p.state; try{ p.onchange=function(){ geoPerm=p.state; if(p.state==='granted'){ geoErr=null; locate(false); } setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }; }catch(e){} setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); },function(){}); }catch(e){}
+try{ ['online','offline'].forEach(function(ev){ window.addEventListener(ev,function(){ setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }); }); }catch(e){}
 function locate(fly){
-  if(!navigator.geolocation) return;
+  if(!navigator.geolocation){ geoErr=2; return; }
   if(watch==null) watch=navigator.geolocation.watchPosition(function(p){ var ll=[p.coords.latitude,p.coords.longitude];
     ls.set('alkyon-v4-pos',{lat:+ll[0].toFixed(5),lon:+ll[1].toFixed(5),t:Date.now()});
     fixNow={lat:ll[0],lon:ll[1],t:Date.now(),spd:p.coords.speed,acc:p.coords.accuracy}; drawDirect(); modeTick();
-    headFix(ll[0],ll[1],p.coords.heading,p.coords.speed); followMe(ll[0],ll[1]); try{ window.dispatchEvent(new CustomEvent('alkyon-pos',{detail:{lat:ll[0],lon:ll[1]}})); }catch(e){}
+    headFix(ll[0],ll[1],p.coords.heading,p.coords.speed); followMe(ll[0],ll[1]); if(geoErr!=null){ geoErr=null; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); } try{ window.dispatchEvent(new CustomEvent('alkyon-pos',{detail:{lat:ll[0],lon:ll[1]}})); }catch(e){}
     if(!me){ me=L.marker(ll,{icon:icon('me','<i></i>'),interactive:false,zIndexOffset:1000}).addTo(map); meAcc=L.circle(ll,{radius:p.coords.accuracy,className:'meacc',interactive:false}).addTo(map); }
     else { me.setLatLng(ll); meAcc.setLatLng(ll).setRadius(p.coords.accuracy); }
-    if(fly){ map.setView(ll,Math.max(map.getZoom(),14)); fly=false; } },function(){ if(fly) B.toast(T('Δεν βρέθηκε η θέση σου.','Your position was not found.')); },{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+    if(fly){ map.setView(ll,Math.max(map.getZoom(),14)); fly=false; } },function(er){ geoErr=er&&er.code||2; if(er&&er.code===1){ try{ navigator.geolocation.clearWatch(watch); }catch(x){} watch=null; } setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); if(fly) B.toast(T('Δεν βρέθηκε η θέση σου.','Your position was not found.')); },{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
   else { var p=B.lastPos(); if(p&&fly) map.setView([p.lat,p.lon],Math.max(map.getZoom(),14)); }
 }
 
@@ -1148,14 +1152,35 @@ function mcBarHTML(){ if(!map) return ''; meMode=false;
   return '<span class="mbw" title="'+(me?T('Στη θέση σου','At your position'):T('Στον σταυρό στο κέντρο','At the centre cross'))+'">'+(me?'📍':'✛')+'</span>'+out.join(''); }
 var mcBarT=null, mcBarRaf=0;
 B.mcBarNow=function(){ if(mcBarRaf||!mcBar||!document.body.classList.contains('mapclean')) return; mcBarRaf=requestAnimationFrame(function(){ mcBarRaf=0; var tx=mcBar&&mcBar.querySelector('.mct'); if(!tx) return; var bh=mcBarHTML(); mcBar.classList.toggle('mcme',meMode); if(bh&&tx.innerHTML!==bh) tx.innerHTML=bh; }); };
+/* map-pin (Dinos 2/12/2026): άδεια μπάρα → (1) χωρίς θέση: «📍 Άνοιξε τη θέση σου ›» (μένει, χωρίς ✕), (2) φορτώνει, (3) χωρίς σύνδεση */
+function mcState(){ var sel=ls.get('alkyon-fcsel','gps'), gps=!sel||sel==='gps';
+  if(gps&&(geoPerm==='denied'||geoErr===1||geoErr===2||(geoPerm!=='granted'&&!fixNow&&!B.lastPos()))) return {t:T('📍 Άνοιξε τη θέση σου ›','📍 Turn on your location ›'),ask:true};
+  if(navigator.onLine===false) return {t:mcPlace()+T(' · χωρίς σύνδεση',' · offline'),ask:false};
+  /* η πρόγνωση φορτώνει στο παρασκήνιο (ίδια κλήση με τη σελίδα Πρόγνωση)· όταν έρθει, η μπάρα ξαναγράφεται (store alkyon-fc7) */
+  var hasPos=!!(fixNow||B.lastPos()); if(B.fcBg&&(!fcKick||Date.now()-fcKick>60000||(!fcKickPos&&hasPos))){ fcKick=Date.now(); fcKickPos=hasPos; B.fcBg().then(function(c){ fcFail=!c&&hasPos; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }); }
+  if(fcFail) return {t:mcPlace(),ask:false};
+  return {t:mcPlace()+T(' · φορτώνει…',' · loading…'),ask:false}; }
+var fcKick=0, fcKickPos=false, fcFail=false;
+function askLoc(){ var den=geoPerm==='denied'||geoErr===1, sh;
+  var again=function(){ if(sh) sh.close(true); geoErr=null; if(watch!=null){ try{ navigator.geolocation.clearWatch(watch); }catch(e){} watch=null; } locate(true); setTimeout(function(){ try{ mcPaint(); }catch(e){} },300); };
+  if(!den&&navigator.geolocation){ again(); return; }
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''), nat=!!window.AKN;
+  var how=nat?(ios?T('Ρυθμίσεις του iPhone › Alkyon › Τοποθεσία › «Κατά τη χρήση της εφαρμογής».','iPhone Settings › Alkyon › Location › “While Using the App”.'):T('Ρυθμίσεις του κινητού › Εφαρμογές › Alkyon › Άδειες › Τοποθεσία › «Να επιτρέπεται μόνο όσο χρησιμοποιείται η εφαρμογή».','Phone Settings › Apps › Alkyon › Permissions › Location › “Allow only while using the app”.'))
+    :T('Ρυθμίσεις του browser › Ιστότοποι › Τοποθεσία › επίτρεψε για αυτή τη σελίδα.','Browser settings › Site settings › Location › allow for this site.');
+  sh=B.sheet({title:T('Η θέση σου είναι κλειστή','Your location is off'),body:h('div',{class:'bform locask'},
+    h('p',{class:'sub',text:T('Με τη θέση σου βλέπεις την πρόγνωση εκεί που είσαι, την απόσταση ως κάθε σημείο, και η έξοδος έχει ασφάλεια με διαδρομή. Η θέση μένει στο κινητό σου· δεν τη βλέπει κανείς αν δεν τη μοιραστείς.','With your location you see the forecast where you are and the distance to every point, and trips get safety tracking. Your location stays on your phone; nobody sees it unless you share it.')}),
+    h('p',{class:'note',text:how}),
+    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Δοκίμασε ξανά','Try again'),onclick:again}),
+      B.fcMapPick?h('button',{class:'btn',type:'button',text:T('Διάλεξε τόπο στον χάρτη','Pick a place on the map'),onclick:function(){ sh.close(true); location.hash='#forecast'; setTimeout(function(){ if(B.fcMapPick) B.fcMapPick(); },400); }}):null))}); }
+B.askLoc=askLoc;
 function mcPaint(){ if(!mcBar||!mcRefs) return; var ic=mcBar.querySelector('.mci'), tx=mcBar.querySelector('.mct'); ic.replaceChildren();
   [].forEach.call(mcRefs.qc.children,function(b){ var on=false; try{ on=!!b._g(); }catch(e){} if(on){ var sp=b.querySelector('span'); if(sp) ic.append(h('span',{html:sp.innerHTML})); } });
-  if(!ic.children.length) ic.append(h('span',{class:'mcl',text:T('Στρώματα','Layers')})); var bh=document.body.classList.contains('mapclean')?mcBarHTML():''; mcBar.classList.toggle('mcme',!!bh&&meMode); crossLabel(); if(bh) tx.innerHTML=bh; else { var sm=mcSum(); tx.textContent=sm&&document.body.classList.contains('mapclean')?mcPlace()+' · '+sm:sm; } if(mcDr&&!mcBuilding){ var sg=mcSigNow(); if(sg!==mcSig){ mcSig=sg; clearTimeout(mcRT); mcRT=setTimeout(mcDrFill,120); } } }
+  if(!ic.children.length) ic.append(h('span',{class:'mcl',text:T('Στρώματα','Layers')})); var bh=document.body.classList.contains('mapclean')?mcBarHTML():''; mcBar.classList.toggle('mcme',!!bh&&meMode); crossLabel(); if(bh) tx.innerHTML=bh; else { var sm=mcSum(), cl=document.body.classList.contains('mapclean'), ms=(!sm&&cl)?mcState():null; mcBar.classList.toggle('mcask',!!(ms&&ms.ask)); tx.textContent=ms?ms.t:(sm&&cl?mcPlace()+' · '+sm:sm); } if(bh) mcBar.classList.remove('mcask'); if(mcDr&&!mcBuilding){ var sg=mcSigNow(); if(sg!==mcSig){ mcSig=sg; clearTimeout(mcRT); mcRT=setTimeout(mcDrFill,120); } } }
 /* 1.9.6: το μενού ξαναχτίζεται μόνο αν άλλαξε κάποιο στρώμα (όχι σε κάθε μετακίνηση του χάρτη) */
 var mcSig='';
 function mcSigNow(){ try{ return [].map.call(mcRefs.qc.children,function(b){ var on=false; try{ on=!!b._g(); }catch(e){} return on?1:0; }).join('')+'|'+(B.night&&B.night.active&&B.night.active()?1:0)+'|'+(B.troll&&B.troll.on&&B.troll.on()?1:0)+'|'+JSON.stringify(cfg); }catch(e){ return String(Math.random()); } }
 function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.body.classList.toggle('mapclean',mapUI()==='clean');
-  mcBar=h('button',{class:'mcbar',type:'button',hidden:mapUI()!=='clean','aria-label':T('Στρώματα και εργαλεία (πάτα ή σύρε αριστερά)','Layers and tools (tap or swipe left)'),onclick:function(){ if(!mcBar._sw){ if(!(mcBar.classList.contains('mcme')&&meSheet())) mcOpen(); } mcBar._sw=false; }},
+  mcBar=h('button',{class:'mcbar',type:'button',hidden:mapUI()!=='clean','aria-label':T('Στρώματα και εργαλεία (πάτα ή σύρε αριστερά)','Layers and tools (tap or swipe left)'),onclick:function(){ if(mcBar.classList.contains('mcask')&&!mcBar._sw){ askLoc(); return; } if(!mcBar._sw){ if(!(mcBar.classList.contains('mcme')&&meSheet())) mcOpen(); } mcBar._sw=false; }},
     h('span',{class:'mci'}),h('span',{class:'mct'}),h('span',{class:'mcv',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'}));
   var y0=null, x0=null; mcBar.addEventListener('pointerdown',function(e){ y0=e.clientY; x0=e.clientX; try{ mcBar.setPointerCapture(e.pointerId); }catch(x){} });
   mcBar.addEventListener('pointermove',function(e){ if(y0!=null&&(e.clientY-y0>24||x0-e.clientX>24)){ y0=null; mcBar._sw=true; mcOpen(); } });
@@ -1543,6 +1568,6 @@ B.view('map',{title:T('Χάρτης','Map'),mount:mount,unmount:unmount,resume:f
 var ddF=0; B.on('store',function(k){ if(map&&/^alkyon-(bites|spots|gear)$/.test(k)&&!ddF) ddF=requestAnimationFrame(function(){ ddF=0; if(map) drawData(); }); });
 B.on('gear-pos',function(){ if(map) drawGear(); });
 ['track','anchor','mob','trip'].forEach(function(n){ B.on(n,function(){ if(map) drawSea(); fishCounts(); }); });
-B.on('store',function(k){ if(k==='alkyon-bites') fishCounts(); if(k==='alkyon-fc7'||k==='alkyon-units') drawMw(); });
+B.on('store',function(k){ if(k==='alkyon-bites') fishCounts(); if(k==='alkyon-fc7'||k==='alkyon-units') drawMw(); if(k==='alkyon-fc7'){ fcFail=false; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); } });
 setInterval(function(){ if(root) drawMw(); },10*60000);
 })();

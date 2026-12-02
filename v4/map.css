@@ -1270,3 +1270,7 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 .pmcrow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pmcrow .pmadj{flex:none}
 .pmhead .pmhint{display:block;color:var(--ink-3);font:500 12.5px/1.35 var(--font);margin-top:2px}
+/* map-pin: πάνω μπάρα χωρίς θέση: προτροπή «📍 Άνοιξε τη θέση σου ›» (μένει ως να ανοίξει η θέση) */
+body.mapclean .mcbar.mcask .mct{color:var(--accent)!important;font-weight:800}
+body.mapclean .mcbar.mcask{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent),0 4px 14px rgba(0,0,0,.18)}
+.locask .note{font:600 14px/1.45 var(--font);color:var(--ink)}
