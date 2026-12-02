@@ -52,7 +52,7 @@ def rows(res):
         sz = sorted(set(r['sz']), key=key)
         if not sz: continue
         nm = r.get('name') or k
-        parts = ['hook', r.get('note'), 'sizes ' + ', '.join(sz), ('ref. ' + r['ref']) if r.get('ref') else None]
+        parts = ['bait hook', r.get('note'), 'sizes ' + ', '.join(sz), ('ref. ' + r['ref']) if r.get('ref') else None]
         out.append(['hook', 'Yuki', nm, {'model': 'Yuki ' + nm, 'spec': ' · '.join(p for p in parts if p), 'sz': sz}])
     return out
 

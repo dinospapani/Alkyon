@@ -4,13 +4,13 @@
 # Χρήση: python3 yuki_rigs.py <yuki.pdf> <out.json>
 import pymupdf as fitz, re, json, sys
 TIED = [
- ('YM01 Tied CX01 Seaguar', ['6', '5', '4', '2'], 'tied hook · CX01 on Seaguar fluorocarbon 0,26-0,28 mm · 2 m · ref. YM01'),
- ('YM15 Tied CX01', ['10', '8', '6', '5', '4', '3', '2', '1', '1/0'], 'tied hook · CX01 on Invisible 0,26-0,35 mm · 2 m · ref. YM15'),
- ('YM16 Tied CX01', ['10', '8', '6', '4'], 'tied hook · CX01 on Invisible 0,18-0,26 mm · 2 m · ref. YM16'),
- ('YM20 Tied NR Black', ['20', '18', '16', '14', '12'], 'tied hook · NR black · 0,12 mm · 1 m · ref. YM20'),
- ('YM21 Tied NR Nickel', ['20', '18', '12'], 'tied hook · NR nickel · 0,10-0,18 mm · 1 m · ref. YM21'),
- ('YM22 Tied', ['18', '16', '14', '12'], 'tied hook · 0,10-0,16 mm · 1 m · ref. YM22'),
- ('Chinu Black Nickel Tied', ['12', '10', '8', '6', '4', '2', '1', '1/0', '2/0', '3/0'], 'tied hook · chinu · black nickel · 0,22-0,40 mm · 2 m · ref. SSMEC'),
+ ('YM01 Tied CX01 Seaguar', ['6', '5', '4', '2'], 'bait hook · tied · CX01 on Seaguar fluorocarbon 0,26-0,28 mm · 2 m · ref. YM01'),
+ ('YM15 Tied CX01', ['10', '8', '6', '5', '4', '3', '2', '1', '1/0'], 'bait hook · tied · CX01 on Invisible 0,26-0,35 mm · 2 m · ref. YM15'),
+ ('YM16 Tied CX01', ['10', '8', '6', '4'], 'bait hook · tied · CX01 on Invisible 0,18-0,26 mm · 2 m · ref. YM16'),
+ ('YM20 Tied NR Black', ['20', '18', '16', '14', '12'], 'bait hook · tied · NR black · 0,12 mm · 1 m · ref. YM20'),
+ ('YM21 Tied NR Nickel', ['20', '18', '12'], 'bait hook · tied · NR nickel · 0,10-0,18 mm · 1 m · ref. YM21'),
+ ('YM22 Tied', ['18', '16', '14', '12'], 'bait hook · tied · 0,10-0,16 mm · 1 m · ref. YM22'),
+ ('Chinu Black Nickel Tied', ['12', '10', '8', '6', '4', '2', '1', '1/0', '2/0', '3/0'], 'bait hook · tied · chinu · black nickel · 0,22-0,40 mm · 2 m · ref. SSMEC'),
  ('Jig Oshi Assist', ['3/0', '5/0'], 'assist hook for jigs · ref. JS-OS'),
 ]
 SER = [(r'^SSAT0\d', 'Atlantic Surf Rig'), (r'^SSS\d', 'Surf Rig Seaguar'), (r'^SSSH', 'Shore Rig'), (r'^MI\d', 'Squid Jig Rig'),
