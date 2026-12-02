@@ -356,7 +356,7 @@ B.biteForm=function(edit,opt){
     if(v){ szV=v; szPaint(); } }
   function cephSync(){ var k=cephKind(), on=!!k&&!miss.checked; szBox.hidden=!on; form.classList.toggle('bfceph',on);
     if(baitCol) baitCol.hidden=on&&!(e&&e.bait)&&!bait.value.trim();
-    if(lenFld){ var ls0=lenFld.querySelector('span'); if(ls0) ls0.textContent=on&&k==='squid'?T('Μήκος σώματος (cm)','Body length (cm)'):T('Μήκος (cm)','Length (cm)'); }
+    /* Dinos 2/12 13:30: η ετικέτα μένει «Μήκος (cm)» για να είναι στην ίδια ευθεία με Βάρος/Βάθος· το «μήκος σώματος» το λέει η γραμμή κάτω από το Μέγεθος */
     szHint.textContent=on?(k==='squid'?T('Μικρό < 15 cm · Μεσαίο 15–25 · Μεγάλο > 25 (μήκος σώματος)','Small < 15 cm · Medium 15–25 · Large > 25 (body length)'):k==='cuttle'?T('Μικρό < 0,3 kg · Μεσαίο 0,3–1 · Μεγάλο > 1','Small < 0.3 kg · Medium 0.3–1 · Large > 1'):T('Μικρό < 0,5 kg · Μεσαίο 0,5–1,5 · Μεγάλο > 1,5','Small < 0.5 kg · Medium 0.5–1.5 · Large > 1.5')):'';
     if(on) szAuto(); }
   ['input','change'].forEach(function(ev){ sp.addEventListener(ev,function(){ setTimeout(cephSync,0); }); len.addEventListener(ev,function(){ szAuto(); }); kg.addEventListener(ev,function(){ szAuto(); }); });
