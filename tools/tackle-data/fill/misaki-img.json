@@ -10,10 +10,12 @@
 "img": "misaki/egi-tune.webp"
 },
 "lure|Misaki|Egi Tune Kaname #3.0": {
-"img": "misaki/egi-tune-kaname.webp"
+"img": "misaki/egi-tune-kaname.webp",
+"cols": "GG*,OG*,OSA*,PG*,PKS*,RW*,WS*"
 },
 "lure|Misaki|Egi Tune Kaname #3.5": {
-"img": "misaki/egi-tune-kaname.webp"
+"img": "misaki/egi-tune-kaname.webp",
+"cols": "BS*,GG*,GS*,NS,OG*,OSA*,OSH*,PG*,PKS*,PST*,WS*"
 },
 "lure|Misaki|Ebi Kaji #2.5": {
 "img": "misaki/ebi-kaji.webp"
@@ -22,64 +24,84 @@
 "img": "misaki/ebi-kaji.webp"
 },
 "lure|Misaki|Ebi Madani #1.8": {
-"img": "misaki/ebi-madani.webp"
+"img": "misaki/ebi-madani.webp",
+"cols": "A*,BG*,BS*,GG*,NS*,OG*,OSA*,PG*,PKS*,PST*"
 },
 "lure|Misaki|Elochibi 70": {
-"img": "misaki/elochibi-70.webp"
+"img": "misaki/elochibi-70.webp",
+"cols": "10*,11*,12*,16*,17*,18*,20*"
 },
 "lure|Misaki|Elochibi Soft 80": {
-"img": "misaki/elochibi-soft-80.webp"
+"img": "misaki/elochibi-soft-80.webp",
+"cols": "12*,17*"
 },
 "lure|Misaki|Elochibi Soft 2H 80": {
-"img": "misaki/elochibi-soft-2h-80.webp"
+"img": "misaki/elochibi-soft-2h-80.webp",
+"cols": "09*,12*,16*,17*,18*,20*,22*,24*"
 },
 "lure|Misaki|Elochibi Fat Soft 2H 75": {
-"img": "misaki/elochibi-fat-soft-2h-75.webp"
+"img": "misaki/elochibi-fat-soft-2h-75.webp",
+"cols": "16*,18*,SG*,SP*,SR*"
 },
 "lure|Misaki|Elochibi 4Eyes Soft 2H 75": {
-"img": "misaki/elochibi-4eyes-soft-2h-75.webp"
+"img": "misaki/elochibi-4eyes-soft-2h-75.webp",
+"cols": "16*,18*,SG*,SP*,SR*"
 },
 "lure|Misaki|Squid Minnow 125": {
-"img": "misaki/squid-minnow.webp"
+"img": "misaki/squid-minnow.webp",
+"cols": "GS*,GH*,LC*,MA*,MO*,PS*,SD*,TC*,YS*,RT*"
 },
 "lure|Misaki|Squid Minnow 160": {
-"img": "misaki/squid-minnow.webp"
+"img": "misaki/squid-minnow.webp",
+"cols": "GS*,GH*,LC*,MA*,MO*,PS*,SD*,TC*,YS*,RT*"
 },
 "lure|Misaki|Egi Tune Shallow Jisshoku #3.5": {
-"img": "misaki/egi-tune-shallow-jisshoku.webp"
+"img": "misaki/egi-tune-shallow-jisshoku.webp",
+"cols": "MO*,RBS*,SD*"
 },
 "lure|Misaki|Egi Tune Shallow Seitaiika #3.5": {
-"img": "misaki/egi-tune-shallow-seitaiika.webp"
+"img": "misaki/egi-tune-shallow-seitaiika.webp",
+"cols": "G*,R*,P*"
 },
 "lure|Misaki|Egi Tune Shallow Sunao Iwashi #3.5": {
-"img": "misaki/egi-tune-shallow-sunao-iwashi.webp"
+"img": "misaki/egi-tune-shallow-sunao-iwashi.webp",
+"cols": "IG*,IO*,IP*,IY*"
 },
 "lure|Misaki|Egi Tune Shallow Sunao #3.5": {
-"img": "misaki/egi-tune-shallow-sunao.webp"
+"img": "misaki/egi-tune-shallow-sunao.webp",
+"cols": "RB*,RG*,RO*,RP*"
 },
 "lure|Misaki|Egi Tune Jisshoku #3.0": {
-"img": "misaki/egi-tune-jisshoku.webp"
+"img": "misaki/egi-tune-jisshoku.webp",
+"cols": "NS*,SD*"
 },
 "lure|Misaki|Egi Tune Sunao #2.5": {
-"img": "misaki/egi-tune-sunao.webp"
+"img": "misaki/egi-tune-sunao.webp",
+"cols": "IG*,IO*,IP*,IY*,RB*,RG*,RO*,RP*"
 },
 "lure|Misaki|Egi Tune Sunao #3.0": {
-"img": "misaki/egi-tune-sunao.webp"
+"img": "misaki/egi-tune-sunao.webp",
+"cols": "IG*,IO*,IP*,IY*,RB*,RG*,RO*,RP*"
 },
 "lure|Misaki|Ebi Kaji Red Head / Stripe Tiger #1.8": {
-"img": "misaki/ebi-kaji-redhead-stripe.webp"
+"img": "misaki/ebi-kaji-redhead-stripe.webp",
+"cols": "RHB*,RHG*,RHO*,RHP*,RHR*,STG*,STO*,STP*,STY*"
 },
 "lure|Misaki|Ebi Kaji Kaname #2.5": {
-"img": "misaki/ebi-kaji-kaname.webp"
+"img": "misaki/ebi-kaji-kaname.webp",
+"cols": "A*,BG*,BS*,GG*,OG*,OSA*,PG*,PKS*,PST*,RS*"
 },
 "lure|Misaki|Ebi Kaji Kaname #1.8": {
-"img": "misaki/ebi-kaji-kaname.webp"
+"img": "misaki/ebi-kaji-kaname.webp",
+"cols": "A*,BG*,GG*,OG*,OSA*,PG*,PKS*,WS*"
 },
 "lure|Misaki|Ebi Kaji Sunao #2.5": {
-"img": "misaki/ebi-kaji-sunao.webp"
+"img": "misaki/ebi-kaji-sunao.webp",
+"cols": "NS*"
 },
 "lure|Misaki|Ebi Kaji Jisshoku #1.8": {
-"img": "misaki/ebi-kaji-jisshoku.webp"
+"img": "misaki/ebi-kaji-jisshoku.webp",
+"cols": "SD*"
 },
 "acc|Misaki|Egi Stocker": {
 "img": "misaki/egi-stocker.webp"

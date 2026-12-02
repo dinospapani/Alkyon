@@ -47,10 +47,11 @@ function check(r, f) {
   if (d.sz != null && !(Array.isArray(d.sz) && d.sz.length)) errs.push('sz ' + at);
   /* 1.14.115: χρώματα του κατασκευαστή «B*,G,R*» (* = φωτογραφία χρώματος img/tackle/dtd/c/<σειρά>-<κωδ>.webp, μόνο DTD, από τον κατάλογο με άδεια) */
   if (d.cols != null) {
-    if (typeof d.cols !== 'string' || !/^[A-Z]{1,3}\*?(,[A-Z]{1,3}\*?)*$/.test(d.cols)) errs.push('cols ' + at);
-    else if (/\*/.test(d.cols)) { const m = b === 'DTD' && /^dtd\/(\d+)\.webp$/.exec(d.img || '');
-      if (!m) errs.push('cols * χωρίς φωτογραφία σειράς DTD ' + at);
-      else d.cols.split(',').filter((c) => c.endsWith('*')).forEach((c) => { if (!fs.existsSync(path.join(root, 'img', 'tackle', 'dtd', 'c', m[1] + '-' + c.slice(0, -1).toLowerCase() + '.webp'))) errs.push('cols εικόνα ' + c + ' ' + at); }); }
+    /* 2/12/2026: και Misaki (κωδικοί και με αριθμούς, π.χ. Elochibi 09/12) · img/tackle/misaki/c/<σειρά>-<κωδ>.webp, άδεια ArtFishing 30/11 */
+    if (typeof d.cols !== 'string' || !/^[A-Z0-9]{1,3}\*?(,[A-Z0-9]{1,3}\*?)*$/.test(d.cols)) errs.push('cols ' + at);
+    else if (/\*/.test(d.cols)) { const m = (b === 'DTD' && /^(dtd)\/(\d+)\.webp$/.exec(d.img || '')) || (b === 'Misaki' && /^(misaki)\/([a-z0-9-]+)\.webp$/.exec(d.img || ''));
+      if (!m) errs.push('cols * χωρίς φωτογραφία σειράς (DTD/Misaki) ' + at);
+      else d.cols.split(',').filter((c) => c.endsWith('*')).forEach((c) => { if (!fs.existsSync(path.join(root, 'img', 'tackle', m[1], 'c', m[2] + '-' + c.slice(0, -1).toLowerCase() + '.webp'))) errs.push('cols εικόνα ' + c + ' ' + at); }); }
   }
   if (d.img != null && !(typeof d.img === 'string' && IMG_OK[b] && IMG_OK[b].test(d.img) && fs.existsSync(path.join(root, 'img', 'tackle', d.img)))) errs.push('img (μόνο μάρκες με άδεια, υπαρκτό αρχείο) ' + at);
 }
