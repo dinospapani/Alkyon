@@ -3086,6 +3086,22 @@ with sync_playwright() as p:
     check('Εξοπλισμός: κουμπί «📷 Ετικέτα» στη φόρμα, πεδίο «Υπενθύμιση κάθε (ψάρια / ώρες)» στο μουλινέ, όχι στο αγκίστρι (B5)', r['lbl'] and 'Ετικέτα' in r['lbl'][0] and r['lbl'][1] and r['mi'] and not r['miHook'], r)
     check('Εξοπλισμός: μουλινέ με δικό του όριο 3 ψάρια → υπενθύμιση συντήρησης μετά από 4 ψάρια (προεπιλογή θα ήταν 50) (B5)', r['rem'] and any(x.startswith('R1 ') and '4 ψάρια' in x for x in r['rem']), r['rem'])
     check('B5: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# B6 1.14.118: πλαϊνό μενού από τη δεξιά άκρη')
+    c=ctx(b, touch=True); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const t=document.querySelector('.edgetab'); o.tab=!!t&&getComputedStyle(t).display!=='none';
+      const rc=t.getBoundingClientRect(); o.edge=Math.round(innerWidth-rc.right); o.w=Math.round(rc.width);
+      t.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:rc.left+8,pointerId:1})); t.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:rc.left+8,pointerId:1})); await W(400);
+      const p=document.querySelector('.edgepan'); o.open=AK.edge.isOpen()&&p&&!p.hidden; o.items=[...p.querySelectorAll('.edgei b')].map(x=>x.textContent);
+      [...p.querySelectorAll('.edgei')].find(x=>/Χάρτης/.test(x.textContent)).click(); await W(1200); o.hash=location.hash; o.closed=!AK.edge.isOpen();
+      AK.edge.open(); await W(300); document.querySelector('.edgebd').click(); await W(400); o.bdClose=!AK.edge.isOpen();
+      AK.edge.set(false); await W(100); o.off=document.querySelector('.edgetab').hidden; AK.edge.set(true); return o; }""")
+    check('Πλαϊνό μενού: λαβή στη δεξιά άκρη, ανοίγει με πάτημα, Νέο ψάρι/Χάρτης/Πρόγνωση/…, «Χάρτης» πάει στον χάρτη και κλείνει, κλείνει με πάτημα έξω, σβήνει από τη ρύθμιση (B6)',
+          r['tab'] and r['edge']==0 and r['w']<=20 and r['open'] and 'Νέο ψάρι' in r['items'] and 'Χάρτης' in r['items'] and r['hash']=='#map' and r['closed'] and r['bdClose'] and r['off'], r)
+    pg.evaluate("()=>{location.hash='#profile'}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)).click()"); pg.wait_for_timeout(600)
+    r=pg.evaluate("()=>!![...document.querySelectorAll('main .li')].find(x=>/Πλαϊνό μενού/.test(x.textContent))")
+    check('Ρυθμίσεις › Εμφάνιση: «Πλαϊνό μενού» (B6)', r, r)
+    check('B6: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
