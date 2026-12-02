@@ -3238,6 +3238,17 @@ with sync_playwright() as p:
           r['n']>=1 and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα και απόδοση ΤΑΘΕ/EMODnet (B3)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; const lay=()=>{ const u=[]; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) u.push(l.wmsParams.layers); }); return u.sort().join(); };
+      AK.habitat.set(true); m.setView([34.77,32.40],13,{animate:false}); await W(800); o.cy=lay(); const lg=document.querySelector('.hableg'); o.cySw=lg.querySelectorAll('.sbk').length; o.cyTxt=lg.innerText;
+      lg.querySelector('.habi').click(); await W(150); o.full=(document.querySelector('.hableg .habfull')||{}).textContent||'';
+      m.setView([36.95,22.2],11,{animate:false}); await W(800); o.eu=lay(); o.euSw=document.querySelectorAll('.hableg .sbk').length; o.euTxt=document.querySelector('.hableg').innerText;
+      o.name=AK.habitatEuName(252,146,114); o.mud=AK.habitatEuName(0xE9,0x81,0x36); o.none=AK.habitatEuName(10,10,10);
+      AK.habitat.set(false); await W(300); o.off=lay(); return o; }""")
+    check('Βιότοπος βυθού: στην Κύπρο ΜΟΝΟ ο χάρτης ΤΑΘΕ, έξω ΜΟΝΟ EUSeaMap· υπόμνημα με χρώματα (4 Κύπρος / 6 Ευρώπη) και πηγή, πλήρης απόδοση στο ⓘ· όνομα βυθού από το χρώμα (hab-fix)',
+          r['cy']=='cy005001' and r['eu']=='eusm2025_eunis2019_200' and r['off']=='' and r['cySw']==4 and r['euSw']==6 and 'ΤΑΘΕ' in r['cyTxt'] and 'EUSeaMap' in r['euTxt'] and 'Department' not in r['cyTxt'] and 'Τμήμα Αλιείας' in r['full']
+          and r['name'].startswith('Άμμος ή λάσπη') and 'παράκτια' in r['name'] and r['mud'].startswith('Λάσπη') and 'βαθιά' in r['mud'] and r['none'] is None and not pg._errs, [r,pg._errs]); c.close()
     print('# design-pass 2/12: Τσίμπημα/Θάλασσα και το βράδυ, «Μέτρια» χωρίς κόψιμο, «Β↑» στην πυξίδα')
     import datetime as _dtp
     c=ctx(b, sw=False); c.set_geolocation({'latitude':34.75,'longitude':32.42}); pg=page(c)
