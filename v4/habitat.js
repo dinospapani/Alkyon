@@ -14,7 +14,8 @@ var HAB={'1120':[T('Λιβάδι ποσειδωνίας','Posidonia meadow'),T('
   '1170':[T('Ύφαλος (βραχώδης βυθός)','Reef (rocky seabed)'),T('Βράχια και ύφαλοι: ροφοί, συναγρίδες, σαργοί. Προσοχή στα αγκίστρια που κολλάνε.','Rocks and reefs: groupers, dentex, sea bream. Watch for snagged hooks.')]};
 function inCy(la,lo){ return la>CYB[0]&&la<CYB[2]&&lo>CYB[1]&&lo<CYB[3]; }
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
-function layers(){ if(!eu){ eu=L.tileLayer.wms(SB+'emodnet_view/wms',{layers:'eusm2025_eunis2019_200',format:'image/png8',tiled:true,transparent:true,opacity:.45,version:'1.3.0',maxZoom:19,attribution:'EUSeaMap 2025 · EMODnet Seabed Habitats (CC-BY 4.0)'});
+/* hab-fix: το EUSeaMap το ζωγραφίζει ο server μόνο σε ζουμ ~9–10 (πιο κοντά έβγαινε άδειο)· maxNativeZoom:10 = πιο κοντά μεγεθύνονται τα πλακίδια του 10 (κελιά ~100 m έτσι κι αλλιώς) */
+function layers(){ if(!eu){ eu=L.tileLayer.wms(SB+'emodnet_view/wms',{layers:'eusm2025_eunis2019_200',format:'image/png8',tiled:true,transparent:true,opacity:.45,version:'1.3.0',maxZoom:19,maxNativeZoom:10,attribution:'EUSeaMap 2025 · EMODnet Seabed Habitats (CC-BY 4.0)'});
     cy=L.tileLayer.wms(SB+'emodnet_view_maplibrary/wms',{layers:'cy005001',format:'image/png',transparent:true,opacity:.65,version:'1.3.0',maxZoom:19,attribution:T('ΤΑΘΕ Κύπρου · EMODnet Seabed Habitats (CC-BY 4.0)','DFMR Cyprus · EMODnet Seabed Habitats (CC-BY 4.0)')}); } }
 /* hab-fix (Dinos 2/12 20:48): υπόμνημα με τα χρώματα (πριν έδειχνε μόνο την πηγή)· η πλήρης απόδοση πίσω από το «ⓘ» (CC-BY: η πηγή μένει πάντα ορατή) */
 var LEG_CY=[['#007926',T('Ποσειδωνία','Posidonia')],['#F2F200',T('Άμμος με κυμοδόκεα','Sand with Cymodocea')],['#919191',T('Ύφαλος, βράχια','Reef, rock')],['#88E3B6',T('Ανοιχτή θάλασσα','Open sea')]];
@@ -27,8 +28,8 @@ function legend(show){ if(!show){ if(legEl) legEl.hidden=true; return; } var c=m
   legEl.hidden=false; legEl.replaceChildren(); legEl.append(B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}));
   L2.forEach(function(x){ legEl.append(B.h('span',{class:'sbk'},B.h('i',{style:'background:'+x[0]}),x[1])); });
   legEl.append(
-    B.h('small',{class:'habs'},(cyn?T('Πάτα στη θάλασσα για να δεις τι είναι. Πηγή: ΤΑΘΕ Κύπρου · CC-BY 4.0 ','Tap the sea to see what it is. Source: DFMR Cyprus · CC-BY 4.0 '):T('Πάτα στη θάλασσα για να δεις τι είναι. Πιο σκούρο = πιο βαθιά. Πηγή: EUSeaMap 2025 (μοντέλο) · CC-BY 4.0 ','Tap the sea to see what it is. Darker = deeper. Source: EUSeaMap 2025 (model) · CC-BY 4.0 ')),info),
-    attrOpen?B.h('small',{class:'habfull',text:full}):''); }
+    B.h('small',{class:'habs nodec'},(cyn?T('Πάτα στη θάλασσα για να δεις τι είναι. Πηγή: ΤΑΘΕ Κύπρου · CC-BY 4.0 ','Tap the sea to see what it is. Source: DFMR Cyprus · CC-BY 4.0 '):T('Πάτα στη θάλασσα για να δεις τι είναι. Πιο σκούρο = πιο βαθιά. Πηγή: EUSeaMap 2025 (μοντέλο) · CC-BY 4.0 ','Tap the sea to see what it is. Darker = deeper. Source: EUSeaMap 2025 (model) · CC-BY 4.0 ')),info),
+    attrOpen?B.h('small',{class:'habfull nodec',text:full}):''); }
 function tap(e){ if(!on||!e||!e.latlng) return; var la=e.latlng.lat, lo=e.latlng.lng; if(!inCy(la,lo)){ tapEu(la,lo); return; } var my=++q, d=0.0008;
   var u=SB+'emodnet_view_maplibrary/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=cy005001&QUERY_LAYERS=cy005001&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=21&HEIGHT=21&I=10&J=10&INFO_FORMAT=application/json&FEATURE_COUNT=1';
   fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(my!==q) return; var p=j&&j.features&&j.features[0]&&j.features[0].properties, x=p&&HAB[String(p.hab_type||'')];
@@ -41,10 +42,10 @@ var EC={D9D9D9:'B1',C7E9C0:'B2',C6DBEF:'B3',DADAEB:'B4',FCBBA1:'B56',FEE391:'B6'
 function euName(r,g,b){ var best=null, bd=1e9; Object.keys(EC).forEach(function(hx){ var R=parseInt(hx.slice(0,2),16), G=parseInt(hx.slice(2,4),16), Bb=parseInt(hx.slice(4,6),16), dd=(R-r)*(R-r)+(G-g)*(G-g)+(Bb-b)*(Bb-b); if(dd<bd){ bd=dd; best=hx; } });
   if(!best||bd>900) return null; var c=EC[best]; return ES[+c.slice(1)]+' · '+EZ[c.charAt(0)]; }
 B.habitatEuName=euName;
-function tapEu(la,lo){ var my=++q, d=0.0004, u=SB+'emodnet_view/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=eusm2025_eunis2019_200&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=3&HEIGHT=3&FORMAT=image/png&TRANSPARENT=true';
+function tapEu(la,lo){ var my=++q, d=0.1, u=SB+'emodnet_view/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=eusm2025_eunis2019_200&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=101&HEIGHT=101&FORMAT=image/png&TRANSPARENT=true'; /* ο server ζωγραφίζει το EUSeaMap μόνο σε ~70–200 m/εικονοστοιχείο (ζουμ 9–10): ζητάμε ~110 m/px και διαβάζουμε το κέντρο */
   B.toast(T('Βιότοπος: …','Habitat: …'),2500);
   fetch(u).then(function(r){ return r.ok?r.blob():null; }).then(function(bl){ return bl&&window.createImageBitmap?createImageBitmap(bl):null; }).then(function(bm){ if(my!==q||!bm) return;
-    var cv=document.createElement('canvas'); cv.width=3; cv.height=3; var x=cv.getContext('2d'); x.drawImage(bm,0,0); var p=x.getImageData(1,1,1,1).data;
+    var cv=document.createElement('canvas'); cv.width=101; cv.height=101; var x=cv.getContext('2d'); x.drawImage(bm,0,0); var p=x.getImageData(50,50,1,1).data;
     var nm=p[3]>0?euName(p[0],p[1],p[2]):null;
     B.toast(nm?nm+'. '+T('Μοντέλο EUSeaMap, όχι μέτρηση.','EUSeaMap model, not a survey.'):T('Δεν υπάρχει βιότοπος στον χάρτη εδώ.','No habitat mapped here.'),7000); }).catch(function(){ if(my===q) B.toast(T('Ο βιότοπος δεν απάντησε. Δοκίμασε ξανά σε λίγο.','The habitat service did not answer. Try again shortly.'),4000); }); }
 /* hab-fix (Dinos 2/12 20:48, Android): στην Κύπρο ΜΟΝΟ ο χάρτης του ΤΑΘΕ. Οι εικόνες του EUSeaMap αργούν (έως ~80″ η καθεμία) και, από τον ίδιο server,
