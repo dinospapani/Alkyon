@@ -567,3 +567,7 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .card.empty .inrow>.btn{white-space:nowrap;flex:0 1 auto}
 /* 11. φύλλο Ρολογιού χωρίς λογαριασμό: 43 px ανάμεσα στις δύο παραγράφους (περιθώρια + gap του flex) → μόνο το gap */
 .gmn>p.sub,.gmn>p.wn{margin:0}
+/* period-focus (Dinos 2/12 20:29): το «Διάστημα» δεν δείχνει δεύτερο πορτοκαλί πλαίσιο γύρω από το select (έβγαινε έξω από το κουτί).
+   Η εστίαση φαίνεται στο ίδιο το κουτί, μόνο όσο είναι ενεργό. */
+.rngrow .rngsel:focus,.rngrow .rngsel:focus-visible{outline:none}
+.rngrow:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}

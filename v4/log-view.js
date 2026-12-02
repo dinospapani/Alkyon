@@ -37,7 +37,7 @@ function draw(){
   /* στάδιο 8 (#46, 29/11/2026): το διάστημα ως μενού (μία γραμμή σε κάθε οθόνη), όχι 5 κουμπιά που έβγαιναν εκτός οθόνης */
   var rsel=h('select',{class:'select rngsel','aria-label':T('Διάστημα','Period')});
   RANGES.concat([['custom',T('Από–Έως','From–To')]]).forEach(function(r){ rsel.append(h('option',{value:r[0],text:r[1],selected:st.range===r[0]})); });
-  rsel.value=st.range; rsel.addEventListener('change',function(){ st.range=rsel.value; ls.set('alkyon-v4-logrange',st.range); draw(); });
+  rsel.value=st.range; rsel.addEventListener('change',function(){ try{ rsel.blur(); }catch(x){} /* period-focus (Dinos 2/12 20:29): στο Android το select κρατούσε το πορτοκαλί πλαίσιο εστίασης μετά την επιλογή */ st.range=rsel.value; ls.set('alkyon-v4-logrange',st.range); draw(); });
   var chips=h('label',{class:'rngrow'},h('span',{class:'rngic','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" class="rngic"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>'}),h('span',{class:'rnglab',text:T('Διάστημα','Period')}),rsel); /* 2/12: σε κουτί σαν την αναζήτηση */
   if(st.tab!=='spots') page.append(chips);
   if(st.range==='custom'){ var cr=ls.get('alkyon-v4-logcr',{})||{}, ia=h('input',{type:'date',value:cr.a||'','aria-label':T('Από','From')}), ib=h('input',{type:'date',value:cr.b||'','aria-label':T('Έως','To')});

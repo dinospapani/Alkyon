@@ -2144,6 +2144,11 @@ with sync_playwright() as p:
       const v=[s2.value, localStorage.getItem('alkyon-v4-logrange')]; s2.value='custom'; s2.dispatchEvent(new Event('change')); await W(500);
       return {opts, fits:row.right<=innerWidth+1&&row.height<60, v, custom:document.querySelectorAll('.crange input[type=date]').length, chips:document.querySelectorAll('.chips.rng').length}; }""")
     check('Ημερολόγιο: το διάστημα είναι μενού σε μία γραμμή (Όλα, 7 μέρες, 30 μέρες, Φέτος, Από–Έως)· η επιλογή κρατιέται· «Από–Έως» δείχνει ημερομηνίες (stage8, #46)', r.get('opts')==['Όλα','7 μέρες','30 μέρες','Φέτος','Από–Έως'] and r['fits'] and r['v'][0]=='30' and '30' in (r['v'][1] or '') and r['custom']==2 and r['chips']==0 and not pg._errs, [r,pg._errs]); c.close()
+    # period-focus (Dinos 2/12 20:29, Android): χωρίς δεύτερο πορτοκαλί πλαίσιο γύρω από το select του «Διαστήματος»· μετά την επιλογή δεν μένει εστίαση
+    c=ctx(b); pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; let s=document.querySelector('.rngsel'); s.focus(); await W(100); const cs=getComputedStyle(s); o.outline=cs.outlineStyle; o.ring=getComputedStyle(s.closest('.rngrow')).boxShadow;
+      s.value='30'; s.dispatchEvent(new Event('change')); await W(500); s=document.querySelector('.rngsel'); o.after=document.activeElement===s; o.ring2=getComputedStyle(s.closest('.rngrow')).boxShadow; return o; }""")
+    check('Ημερολόγιο «Διάστημα»: όταν είναι ενεργό, το πλαίσιο είναι στο ίδιο το κουτί (όχι δεύτερο πλαίσιο γύρω από το select)· μετά την επιλογή δεν μένει ενεργό (period-focus, Android 2/12)', r['outline']=='none' and '2px' in r['ring'] and not r['after'] and '2px' not in r['ring2'] and not pg._errs, [r,pg._errs]); c.close()
     print('# 2/12/2026 (Dinos): Διάστημα σε κουτί, φόρμα εξοπλισμού χωρίς autofocus και καθάρισμα στοιχείων βιβλιοθήκης, «Εδώ ›» κάτω από τον σταυρό')
     c=ctx(b); pg=page(c); pg.set_viewport_size({'width':360,'height':740}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ const row=document.querySelector('.rngrow'), s=row&&row.querySelector('.rngsel'), q=document.querySelector('.search'); if(!row||!s) return {err:'norow'};
