@@ -26,7 +26,8 @@ function thumb(b){ var w=h('span',{class:'th'}), k=b.id+':'+(b._u||0);
 /* πολλές αλλαγές μαζί (διαγραφή + ενημέρωση εξόδου + συγχρονισμός) → μία ζωγραφική, χωρίς να χάνεται η θέση της λίστας */
 /* 26/11/2026: ξαναζωγράφισμα (νέα καταγραφή, συγχρονισμός, καρτέλα) χωρίς το «σβήσιμο-άναμμα» της είσοδου σελίδας */
 var quiet=0, rdF=0; function redraw(){ if(rdF) return; rdF=requestAnimationFrame(function(){ rdF=0; var y=window.scrollY; quiet=1; try{ draw(); } finally{ quiet=0; } if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); }); }
-function sizeTxt(b){ var n=bc(b), a=[]; if(+b.kg) a.push(B.num(b.kg,+b.kg<10?2:1).replace(/([.,]\d)0$/,'$1')+' kg'+(n>1?T(' σύνολο',' total'):'')); if(+b.len) a.push(b.len+' cm'); return a.join(', '); }
+/* ceph-size-fix: και το μέγεθος Μικρό/Μεσαίο/Μεγάλο των κεφαλόποδων (rec.sz, forms-1202) */
+function sizeTxt(b){ var n=bc(b), a=[]; if(b.sz&&{s:1,m:1,l:1}[b.sz]) a.push({s:T('Μικρό','Small'),m:T('Μεσαίο','Medium'),l:T('Μεγάλο','Large')}[b.sz]); if(+b.kg) a.push(B.num(b.kg,+b.kg<10?2:1).replace(/([.,]\d)0$/,'$1')+' kg'+(n>1?T(' σύνολο',' total'):'')); if(+b.len) a.push(b.len+' cm'); return a.join(', '); }
 
 function draw(){
   if(!root) return;
@@ -79,6 +80,11 @@ function fish(page){
   }
   fill();
 }
+function moonRow(b){ try{ if(!window.PF||!PF.moonPhase||!B.biteMs) return null; var ms=B.biteMs(b); if(!isFinite(ms)) return null; var ph=PF.moonPhase(ms), i=Math.floor(ph.f*8+0.5)%8;
+  var nm=[T('νέα σελήνη','new moon'),T('αύξουσα ημισέληνος','waxing crescent'),T('πρώτο τέταρτο','first quarter'),T('αύξων αμφίκυρτος','waxing gibbous'),T('πανσέληνος','full moon'),T('φθίνων αμφίκυρτος','waning gibbous'),T('τελευταίο τέταρτο','last quarter'),T('φθίνουσα ημισέληνος','waning crescent')][i];
+  var t=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][i]+' '+nm+' · '+Math.round(ph.illum*100)+'%';
+  if(typeof b.lat==='number'&&typeof b.lon==='number'&&PF.moonAlt){ var al=PF.moonAlt(ms,b.lat,b.lon); if(isFinite(al)) t+=' · '+(al>0?T('πάνω από τον ορίζοντα','above the horizon'):T('κάτω από τον ορίζοντα','below the horizon')); }
+  return [T('Σελήνη','Moon'),t]; }catch(e){ return null; } }
 function detail(b){
   var body=h('div',{class:'det'});
   if(B.pest(b)) body.append(h('p',{class:'lawnote warn pestw',text:PEST_W()}));
@@ -93,6 +99,8 @@ function detail(b){
     b.troll?[T('Συρτή','Trolling'),[b.troll.kn!=null?B.num(b.troll.kn,1)+' kn':'',b.troll.hd!=null?b.troll.hd+'°':'',b.troll.lead?b.troll.lead+' g':'',b.troll.leads?b.troll.leads+T(' μολύβια',' leads')+(b.troll.auto?T(' (αυτόματα)',' (auto)'):'')+(b.troll.dl!=null?' · ~'+Math.round(b.troll.dl/1.83)+T(' οργ.',' fm'):''):'',b.troll.lb!=null?T('δόλωμα ~','lure ~')+b.troll.lb+T(' m πίσω από τη βάρκα',' m behind the boat'):''].filter(Boolean).join(' · ')||'✓']:null,
     [T('Άνεμος','Wind'),b.wind!=null?U.wind(b.wind)+(b.hist?' ('+T('εκτίμηση','estimate')+')':''):'–'],[T('Κύμα','Waves'),b.wave!=null?U.wave(b.wave):'–'],[T('Πίεση','Pressure'),b.press!=null?U.press(b.press):'–'],[T('Θάλασσα','Sea temp'),b.sst!=null?U.temp(b.sst):'–'],
     /* 1.14.64: η νέφωση της ώρας που πιάστηκε το ψάρι (αποθηκεύεται ήδη με κάθε ψάρι) */
+    /* Dinos 2/12 19:47: η σελήνη τη στιγμή του ψαριού: φάση, φωτισμός και αν ήταν πάνω ή κάτω από τον ορίζοντα (υπολογισμός, όχι μέτρηση) */
+    moonRow(b),
     [T('Νέφωση','Cloud'),b.cloud!=null&&isFinite(+b.cloud)?Math.round(+b.cloud)+'% · '+(+b.cloud<25?T('καθαρός ουρανός','clear sky'):+b.cloud<70?T('λίγα σύννεφα','partly cloudy'):T('συννεφιά','overcast')):'–']];
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.filter(function(r,i){ return r&&r[1]!=null&&(i<3||r[1]!=='–'); }) /* 1.14.114: «Πού» χωρίς όνομα → μόνο η γραμμή «Συντεταγμένες» */.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
   /* 1.14.114: συντεταγμένες στη μορφή του χρήστη με 📋 αντιγραφή */
