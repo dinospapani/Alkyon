@@ -526,3 +526,19 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .tstart .lstart .lbox{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;overflow:visible}
 /* 29/11/2026: μεγάλη λέξη θάλασσας: τιμή κάτω από την ετικέτα και στα δύο κουτιά (η ίδια διάταξη μένει) */
 .hero2 .hsplit.stk .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible}
+/* forms-1202: ο κύκλος του προφίλ πατιέται (φωτογραφία)· μικρό σημάδι κάμερας */
+.phid .av.avtap{position:relative;cursor:pointer;overflow:visible}
+.phid .av.avtap img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.phid .av.avtap::after{content:'';position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23CC4521' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-2.5h6L17 8h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.4'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 0 0 2px var(--surface),0 1px 4px rgba(0,0,0,.25)}
+/* forms-1202: μέγεθος κεφαλόποδου (Μικρό / Μεσαίο / Μεγάλο) */
+.bf2 .bfsz .bfszc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.bf2 .bfsz .bfszc .chip{min-height:44px;justify-content:center;font-weight:650}
+.bf2 .bfsz .bfszc .chip[aria-pressed=true]{background:var(--surface-3);box-shadow:inset 0 0 0 2px var(--line-strong);color:var(--ink);font-weight:800}
+.bf2 .bfsz .bfszh{display:block;margin-top:4px;color:var(--ink-3);font-size:12.5px}
+.bf2 .bfbt2 .bfbtc[hidden]{display:none}
+.bf2.bfceph .bfbt2{grid-template-columns:1fr}
+/* forms-1202: «Ψάρεμα» για αυτό το ψάρι (Σκάφος / Ακτή / Λίμνη / Ψαροντούφεκο), κάτω από Ψάρι/Χάθηκε */
+.bf2 .bfpf{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.bf2 .bfpf>span{flex:none;font:650 13px var(--font);color:var(--ink-3)}
+.bf2 .bfpf .bfpfs{flex:1;min-height:44px}
+.bf2 .g3 input::placeholder{font-size:13px}

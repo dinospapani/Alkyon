@@ -27,11 +27,17 @@ B.depthAt=function(lat,lon){ /* 1.8.33: στη στεριά το EMODnet δίν�
 var dBusy=false, dTm=null, tried={};
 function fillDepths(){
   if(dBusy||navigator.onLine===false) return; dBusy=true;
-  var list=B.store.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(b.depth==null||b.depth==='')&&!tried[b.id]; }).slice(0,12), i=0;
+  /* forms-1202 (Dinos 2/12/2026): βάθος χάρτη ΜΟΝΟ σε ψάρια σκάφους. Ακτή/λίμνη/ψαροντούφεκο: μένει ό,τι έγραψες ή κενό (το τετράγωνο ~115 m του χάρτη
+     δίνει 8–20 m εκεί που η βολή ήταν 2–4 m). Παλιά ψάρια χωρίς τρόπο: μόνο αν το προφίλ σου είναι «Σκάφος». */
+  var boatOf=function(b){ return b.prof?b.prof==='boat':(B.prof?B.prof():'boat')==='boat'; };
+  var list=B.store.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(b.depth==null||b.depth==='')&&!tried[b.id]&&boatOf(b)&&!b.gear; }).slice(0,12), i=0;
   (function next(){ if(i>=list.length){ dBusy=false; return; } var b=list[i++];
     B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
       .catch(function(){}).then(function(){ setTimeout(next,1200); }); })();
 }
+/* forms-1202: μία φορά: ψάρια ακτής/λίμνης/ψαροντούφεκου που είχαν πάρει βάθος ΧΑΡΤΗ στο παρασκήνιο (depthSrc 'chart') → χωρίς βάθος.
+   Μόνο όσα ξέρουμε σίγουρα τον τρόπο (b.prof)· ό,τι έγραψε ο χρήστης (χωρίς depthSrc) δεν αγγίζεται. */
+setTimeout(function(){ try{ if(B.ls.get('alkyon-depfix-1202',false)) return; var n=0; B.store.raw('bites').forEach(function(b){ if(b.deleted||!b.prof||b.prof==='boat'||b.depthSrc!=='chart') return; var c=Object.assign({},b); c.depth=null; delete c.depthSrc; B.store.save('bites',c); n++; }); B.ls.set('alkyon-depfix-1202',true); }catch(e){} },20000);
 setTimeout(fillDepths,25000);
 B.on('store',function(k){ if(k==='alkyon-bites'){ clearTimeout(dTm); dTm=setTimeout(fillDepths,8000); } });
 
