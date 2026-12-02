@@ -386,9 +386,8 @@ B.biteForm=function(edit,opt){
     h('section',{class:'bfcard'},
     h('div',{class:'fld spfld'},spLbl,h('div',{class:'spwrap'},sp,spSug),spChips,h('small',{class:'spopt',text:T('Για χαμένο ψάρι είναι προαιρετικό.','Optional for a lost fish.')})),
     (sizeRow=h('div',{class:'g3',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),(lenFld=field(T('Μήκος (cm)','Length (cm)'),len)),field(T('Βάθος','Depth')+' ('+(window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m')+')',dep))),
-    szBox, /* forms-1202: κεφαλόποδα: Μικρό / Μεσαίο / Μεγάλο */
     lbf?lbf.el:null, /* Φάση 3α τεχνητών: βάθος τεχνητού/αρματωσιάς στο τσίμπημα */
-    lawNote,depNote,measBtn,camIn,kgEst, /* 1.14.51: η σημείωση του βάθους ακριβώς κάτω από το βάθος, σύντομη και δεξιά */ /* 1.14.12: το ελάχιστο μήκος κάτω από βάρος/μήκος */
+    lawNote,depNote,measBtn,camIn,kgEst,szBox, /* forms-1202: κεφαλόποδα Μικρό/Μεσαίο/Μεγάλο (μετά τις σημειώσεις μεγέθους· το ελάχιστο μήκος μένει ακριβώς κάτω από βάρος/μήκος) */ /* 1.14.51: η σημείωση του βάθους ακριβώς κάτω από το βάθος, σύντομη και δεξιά */ /* 1.14.12: το ελάχιστο μήκος κάτω από βάρος/μήκος */
     /* 1.12.7: «Πολλά ψάρια μαζί» αμέσως κάτω από βάρος/μήκος */
     (manyRow=h('div',{class:'bfmany',hidden:miss.checked},h('label',{class:'tg'},many,h('span',{text:T('Πολλά ψάρια μαζί (μία εγγραφή)','Several fish together (one entry)')})),cntRow)),
     prof==='spear'?h('label',{class:'fld'},h('span',{text:T('Ορατότητα νερού (m)','Water visibility (m)')}),vis,h('small',{text:T('Πόσα μέτρα έβλεπες. Έτσι η Πρόγνωση μαθαίνει τα νερά σου.','How many metres you could see. This teaches the Forecast your waters.')})):null),
