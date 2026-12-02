@@ -2219,6 +2219,16 @@ with sync_playwright() as p:
     check('Φόρμες από ΠΑΝΩ χωρίς πληκτρολόγιο σε κινητό (σημείο, ψάρι)· «Πού είναι το σημείο;» → το όνομα περνά στη φόρμα (forms-1202)', r['spotTitle']=='Νέο σημείο' and r['spotName']=='Ύφαλος Δοκιμής' and r['spotTop']==0 and r['focus']!='INPUT' and r['bfFocus']!='INPUT' and r['bfTop']==0, r)
     check('Νέο ψάρι › «Σημείο μου»: η λίστα ανοίγει πάνω από τη φόρμα και η επιλογή ΔΕΝ βγάζει από τη φόρμα· το ψάρι γράφεται στο σημείο (forms-1202)', r['list'] and r['formStill'] and r['saved'] and r['saved'][1]=='Ξέρα Τεστ', r)
     check('Κεφαλόποδα: «Μέγεθος» Μικρό/Μεσαίο/Μεγάλο, χωρίς δόλωμα, Βάρος/Μήκος/Βάθος στην ίδια ευθεία· 20 cm σώμα → Μεσαίο αυτόματα και αποθήκευση sz (forms-1202)', r['sz'] and r['baitHidden'] and r['aligned'] and r['auto']==['m'] and r['saved'] and r['saved'][0]=='m' and not pg._errs, [r,pg._errs]); c.close()
+    # ceph-size-fix (Dinos 2/12 19:38, iPhone): είδος από «Λίστα ειδών» / κουμπάκι (χωρίς συμβάν input) → πρέπει να φανεί το «Μέγεθος»
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+      const keep=AK.speciesPick; AK.speciesPick=function(cb){ cb('Cuttlefish'); };
+      AK.biteForm(); await W(900); let s=top(); const btn=[...s.querySelectorAll('.bfspl button')][0]; btn.click(); await W(300);
+      const sz=s.querySelector('.bfsz'); o.sz=!!sz&&!sz.hidden; o.hint=(s.querySelector('.bfszh')||{}).textContent||''; const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitHidden=!!bc&&bc.hidden;
+      AK.speciesPick=function(cb){ cb('Σαργός'); }; btn.click(); await W(300); o.szOff=!!sz&&sz.hidden; o.baitBack=!!bc&&!bc.hidden;
+      AK.speciesPick=keep; return o; }""")
+    check('Κεφαλόποδα: είδος από «Λίστα ειδών» (χωρίς πληκτρολόγηση) → φαίνεται «Μέγεθος» με τα όρια σουπιάς και κρύβεται το δόλωμα· άλλο είδος → φεύγει (ceph-size-fix, iPhone 2/12)', r['sz'] and '0.3' in r['hint'].replace(',','.') and r['baitHidden'] and r['szOff'] and r['baitBack'] and not pg._errs, [r,pg._errs]); c.close()
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'supabase.co' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const av=document.querySelector('.phid .av.avtap'); o.av=!!av; av.click(); await W(500); o.toast=(document.querySelector('.toast')||{}).textContent||''; o.tab=JSON.parse(localStorage.getItem('alkyon-v4-ptab')||'null'); return o; }""")
