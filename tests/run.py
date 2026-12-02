@@ -649,7 +649,10 @@ with sync_playwright() as p:
 
     print('# 1.9.8: ραντάρ βροχής, πίσω του κινητού')
     c=ctx(b); c.add_init_script("if(!sessionStorage.mr){sessionStorage.mr=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}")
-    c.route('**/api.rainviewer.com/**',lambda r: r.fulfill(status=200,content_type='application/json',body=json.dumps({'host':BASE,'radar':{'past':[{'time':int(time.time())-600,'path':'/rv/1'},{'time':int(time.time()),'path':'/rv/2'}]}})))
+    import datetime as _dt0   # 1.14.118: το ραντάρ είναι μόνο του ΤΜ Κύπρου (το RainViewer αφαιρέθηκε)
+    _k0=(_dt0.datetime.now(_dt0.timezone.utc)-_dt0.timedelta(minutes=12)).strftime('%Y%m%d%H%M')
+    _png0=bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')
+    c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',lambda r: r.fulfill(json={'frames':[{'t':_k0,'img':'radar_'+_k0+'.png'}],'bounds':[[33.6,30.9],[36.15,35.25]]},headers={'Access-Control-Allow-Origin':'*'}) if 'radar.json' in r.request.url else r.fulfill(body=_png0,content_type='image/png'))
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>document.querySelector('.mclay').click()"); pg.wait_for_timeout(700)
     pg.evaluate("()=>{const d=[...document.querySelectorAll('.mcpan details.mcacc')].find(x=>/Καιρός/.test(x.textContent)); if(d) d.open=true; const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βροχή/.test(x.textContent)); t&&t.click()}"); pg.wait_for_timeout(1500)
@@ -770,23 +773,21 @@ with sync_playwright() as p:
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radr); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
     r=pg.evaluate("()=>[document.querySelectorAll('.domradar').length, /ΤΜ ΚΥΠΡΟΥ|ΤΜ Κύπρου/i.test((document.querySelector('.rainbar')||{}).innerText||'')]")
     check('ραντάρ ΤΜ Κύπρου στη Βροχή (1.9.20)', r[0]==1 and r[1] and not pg._errs, [r,pg._errs]); c.close()
-    print('# 1.14.88 ραντάρ: αλλαγή πηγής χωρίς να φεύγει η μπάρα · έξοδος με 0 ψάρια · φίλτρο ακινησίας')
+    print('# 1.14.88 / 1.14.118 ραντάρ: μόνο ΤΜ Κύπρου, χωρίς RainViewer και χωρίς «⇄» · έξοδος με 0 ψάρια · φίλτρο ακινησίας')
+    RVQ=[]
     def rvr(route):
-        u=route.request.url
-        if 'weather-maps.json' in u:
-            import time as _tm; _tm.sleep(1.2)
-            return route.fulfill(json={'host':'https://tilecache.rainviewer.com','radar':{'past':[{'time':int(_t.timestamp()),'path':'/v2/radar/x'}]}},headers={'Access-Control-Allow-Origin':'*'})
-        return route.fulfill(body=_png,content_type='image/png')
+        RVQ.append(route.request.url); return route.fulfill(body=_png,content_type='image/png')
     c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radr); c.route('**/*rainviewer.com/**',rvr); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={before:[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid'),(document.querySelector('.rainbar .rbt i')||{}).textContent], gone:0, nav:0, wait:false};
-      const iv=setInterval(()=>{ if(!document.querySelector('.rainbar')) o.gone++; if(!document.body.classList.contains('navslid')) o.nav++; if(document.querySelector('.rainbar.rbwait')) o.wait=true; },20);
-      const mo=new MutationObserver(()=>{ if(!document.querySelector('.rainbar')) o.gone++; }); mo.observe(document.body,{childList:true});
-      document.querySelector('.rainbar .rbs').click(); await W(3200); clearInterval(iv); mo.disconnect();
-      o.after=[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid'),(document.querySelector('.rainbar .rbt i')||{}).textContent,!!document.querySelector('.rainbar.rbwait'),document.querySelectorAll('.domradar').length];
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
+      o.cy=[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid'),(document.querySelector('.rainbar .rbt i')||{}).textContent,!!document.querySelector('.rainbar .rbs'),document.querySelectorAll('.domradar').length];
+      AlkyonCore.map().setView([25.76,-80.13],8,{animate:false}); await W(2500);
+      o.miami=[document.querySelectorAll('.rainbar').length,document.querySelectorAll('.domradar').length,JSON.parse(localStorage.getItem('alkyon-v4-map')).rain];
+      AlkyonCore.map().setView([34.75,32.42],8,{animate:false}); await W(3500);
+      o.back=[document.querySelectorAll('.rainbar').length,document.querySelectorAll('.domradar').length];
       document.querySelector('.rainbar .rbx').click(); await W(600); o.closed=[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid')]; return o; }""")
-    check('ραντάρ: στην αλλαγή πηγής «⇄» η μπάρα μένει και το κύριο μενού δεν εμφανίζεται ενδιάμεσα· με ✕ κλείνει και το μενού επιστρέφει (1.14.88)',
-          r['before'][0]==1 and r['before'][1] and r['gone']==0 and r['nav']==0 and r['wait'] and r['after'][0]==1 and r['after'][1] and not r['after'][3] and r['after'][4]==0 and r['after'][2]!=r['before'][2] and r['closed']==[0,False] and not pg._errs, [r,pg._errs]); c.close()
+    check('ραντάρ: στην Κύπρο μόνο ΤΜ, χωρίς «⇄»· έξω από την Κύπρο κρύβεται (η ρύθμιση μένει) και ξαναφαίνεται όταν γυρίσεις· με ✕ κλείνει, χωρίς κανένα αίτημα στο RainViewer (1.14.118)',
+          r['cy'][0]==1 and r['cy'][1] and 'ΤΜ' in (r['cy'][2] or '') and not r['cy'][3] and r['cy'][4]==1 and r['miami']==[0,0,True] and r['back']==[1,1] and r['closed']==[0,False] and not RVQ and not pg._errs, [r,RVQ,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("if(!sessionStorage.__z){sessionStorage.__z=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-z1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'Z',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
@@ -816,7 +817,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{AK.troll.landHere(34.80,32.45); AK.troll.landHere(34.70,32.45);}"); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>[AK.troll.landHere(34.80,32.45), AK.troll.landHere(34.70,32.45)]")
     check('συρτή: αναγνωρίζει στεριά/θάλασσα (Πάφος / ανοιχτά) (1.9.22)', r==[True,False] and not pg._errs, [r,pg._errs]); c.close()
-    for _mins,_want in ((70,1),(200,0)):
+    for _mins,_want in ((70,1),(200,1),(400,0)):   # 1.14.118: χωρίς RainViewer η τελευταία εικόνα του ΤΜ ως 6 ώρες
         _t2=(_dt.datetime.now(_dt.timezone.utc)-_dt.timedelta(minutes=_mins)).strftime('%Y%m%d%H%M')
         def _mk(_t2):
           def radr2(route):
@@ -827,7 +828,7 @@ with sync_playwright() as p:
         c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
         c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',_mk(_t2)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
         n=pg.evaluate("()=>document.querySelectorAll('.domradar').length")
-        check('ραντάρ ΤΜ: εικόνα %d′ → %s (1.9.23)'%(_mins,'ΤΜ' if _want else 'RainViewer'), n==_want and not pg._errs, [n,pg._errs]); c.close()
+        check('ραντάρ ΤΜ: εικόνα %d′ → %s (1.9.23 / 1.14.118)'%(_mins,'ΤΜ' if _want else 'χωρίς ραντάρ'), n==_want and not pg._errs, [n,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)).click()"); pg.wait_for_timeout(600)
     r=pg.evaluate("()=>{const a=[...document.querySelectorAll('a.li')].find(x=>/mailto:info@alkyonfishing.com/.test(x.href)); return a?a.textContent:null}")
@@ -1695,8 +1696,8 @@ with sync_playwright() as p:
     check('Καλωσόρισμα: διαλέγεις οποιαδήποτε χώρα (Ιταλία) (1.11.4)', r==['it','Ιταλία'], r)
     r=pg.evaluate("()=>{ document.querySelector('.sppage').remove(); localStorage.setItem('alkyon-country',JSON.stringify('auto')); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:37.94,lon:23.64,t:Date.now()})); AK.tour(); return document.querySelector('.spctry').textContent }")
     check('Καλωσόρισμα: με γνωστή θέση δείχνει «Χώρα: Ελλάδα (από τη θέση σου) · Αλλαγή» (1.11.3)', 'Ελλάδα (από τη θέση σου)' in r and 'Αλλαγή' in r, r)
-    r=pg.evaluate("()=>{ document.querySelector('.sppage').remove(); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:43.3,lon:5.3,t:Date.now()})); return [AK.country(), AK.countryName(AK.country())] }")
-    check('Χώρα: αυτόματα εκτός Κύπρου/Ελλάδας δίνει «Άλλη χώρα», όχι Κύπρο (1.11.4)', r==['xx','Άλλη χώρα'], r)
+    r=pg.evaluate("async()=>{ document.querySelector('.sppage').remove(); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:43.3,lon:5.3,t:Date.now()})); AK.country(); for(let i=0;i<40&&!(window.AlkyonCountry&&AlkyonCountry.ready());i++) await new Promise(z=>setTimeout(z,100)); const a=[AK.country(), AK.countryName(AK.country())]; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:30,lon:-40,t:Date.now()})); a.push(AK.country()); return a }")
+    check('Χώρα: αυτόματα εκτός Κύπρου/Ελλάδας από τη θέση (Μασσαλία → Γαλλία), όχι Κύπρο· ανοιχτός Ατλαντικός → «Άλλη χώρα» (1.11.4 / 1.14.118)', r==['fr','Γαλλία','xx'], r)
     check('1.11.3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# 1.11.5: νόμοι ανά χώρα')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000)
@@ -3011,6 +3012,40 @@ with sync_playwright() as p:
       U.set('r','ft'); const b=U.get().r, t=U.specText('2,40 m · 10-40 g','rod'); U.reset(); return [a,b,t]; }""")
     check('Μονάδες εξοπλισμού: μετρικές στην Κύπρο, καλάμι σε ft όταν το διαλέξεις, κείμενο spec μόνο στην οθόνη (1.14.114)', r and r[1]=='ft' and r[2].startswith("7'10\"") and '"r":"m"' in r[0], r)
     check('1.14.114: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# 1.14.118 worldwide: φόρμα ψαριού, κάρτα, χώρα, είδη, βάθος, μονάδες')
+    def wctx(lat,lon,extra=''):
+        c=ctx(b); c.set_geolocation({'latitude':lat,'longitude':lon}); c.add_init_script("if(!sessionStorage.__w){sessionStorage.__w=1;localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:%s,lon:%s,t:Date.now()}));%s}"%(lat,lon,extra)); return c
+    LAWJS="""async(sp)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); for(let i=0;i<40&&!(window.AlkyonCountry&&AlkyonCountry.ready());i++){ AK.country(); await W(100); }
+      AK.biteForm(); await W(1500); const q=s=>document.querySelector(s), o=[];
+      for(const [n,l] of sp){ const i=q('.bf2 .spwrap input'); i.value=n; i.dispatchEvent(new Event('input')); const L=q('.bf2 .g3 .fld:nth-child(2) input'); L.value=l; L.dispatchEvent(new Event('input')); await W(200);
+        const nt=q('.bf2 .lawnote'), rel=[...document.querySelectorAll('.bf2 label.tg')].find(x=>/άφησα ελεύθερο/.test(x.textContent)).querySelector('input'); o.push([nt.hidden?'':nt.textContent,nt.classList.contains('warn'),rel.checked]); }
+      location.hash='#community'; for(let i=0;i<40&&!AK.commCardWhere;i++) await W(150); return {c:AK.country(),o:o,card:AK.commCardWhere?AK.commCardWhere():null,u:[AlkyonUnits.cfg.wind,AlkyonUnits.cfg.temp,AlkyonUnits.cfg.depth]}; }"""
+    c=wctx(25.76,-80.13); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate(LAWJS,[['Ροφός','30'],['Καρχαρίας','80']])
+    check('Φλόριντα: η χώρα βγαίνει ΗΠΑ· η φόρμα ψαριού δεν δείχνει κυπριακά όρια/«καρχαρίες απαγορεύονται», μόνο «έλεγξε τους επίσημους κανόνες», χωρίς αυτόματο «Το άφησα ελεύθερο» (1.14.118)',
+          r['c']=='us' and all('επίσημους κανόνες' in x[0] and not x[1] and not x[2] for x in r['o']) and 'Ελάχιστο' not in r['o'][0][0] and r['card']=='Ψάρεμα · Ηνωμένες Πολιτείες' and r['u']==['mph','f','ft'] and not pg._errs, [r,pg._errs])
+    pg.evaluate("()=>{location.hash='#guide'}"); pg.wait_for_timeout(3000)
+    r=pg.evaluate("()=>[(document.querySelector('#spRegs [aria-pressed=true]')||{}).textContent, (document.getElementById('spCount')||{}).textContent]")
+    check('Φλόριντα: ο Οδηγός › Είδη ανοίγει στην περιοχή της θέσης, όχι στα «100 είδη Κύπρου» (1.14.118)', r[0] and 'Κύπρος' not in r[0] and 'κυπριακών' not in (r[1] or ''), r)
+    r=pg.evaluate("()=>AK.depthAt(25.6,-80.0).then(v=>[v,AK.inEmod(25.6,-80.0),AK.inEmod(34.7,32.4)])")
+    check('Βάθος εκτός Ευρώπης: εκτός EMODnet κανένα αίτημα, κανένα βάθος, χωρίς σφάλμα (1.14.118)', r==[None,False,True] and not pg._errs, [r,pg._errs])
+    check('1.14.118 Φλόριντα: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=wctx(37.9,23.6); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate(LAWJS,[['Ροφός','30'],['Καρχαρίας','80']])
+    check('Ελλάδα: ελάχιστο μέγεθος ΕΕ (ροφός 30 < 45 → ⚠ και «Το άφησα ελεύθερο»), χωρίς τον κυπριακό κανόνα για καρχαρίες· κάρτα «Ψάρεμα στην Ελλάδα»· μονάδες όπως πριν (1.14.118)',
+          r['c']=='gr' and r['o'][0][1] and r['o'][0][2] and 'Ελάχιστο' in r['o'][0][0] and 'δεν επιτρέπονται' not in r['o'][1][0] and r['card']=='Ψάρεμα στην Ελλάδα' and r['u']==['bft','c','m'] and not pg._errs, [r,pg._errs]); c.close()
+    c=wctx(34.75,32.42); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate(LAWJS,[['Ροφός','30'],['Καρχαρίας','80']])
+    check('Κύπρος: όπως πριν (ελάχιστο μέγεθος, καρχαρίες δεν επιτρέπονται, αυτόματο «Το άφησα ελεύθερο»)· κάρτα «Ψάρεμα στην Κύπρο» (1.14.118)',
+          r['c']=='cy' and r['o'][0][1] and r['o'][0][2] and 'δεν επιτρέπονται' in r['o'][1][0] and r['o'][1][2] and r['card']=='Ψάρεμα στην Κύπρο' and r['u']==['bft','c','m'] and not pg._errs, [r,pg._errs])
+    pg.evaluate("()=>{location.hash='#guide'}"); pg.wait_for_timeout(3000)
+    r=pg.evaluate("()=>(document.querySelector('#spRegs [aria-pressed=true]')||{}).textContent")
+    check('Κύπρος: ο Οδηγός › Είδη ανοίγει όπως πριν στα είδη του Τμήματος Αλιείας (1.14.118)', r and 'Κύπρος' in r, r)
+    pg.evaluate("()=>{location.hash='#community'}"); pg.wait_for_timeout(2500)
+    r=pg.evaluate("()=>{ AK.ls.set('alkyon-country','it'); const a=AK.commCardWhere(); AK.ls.set('alkyon-country','auto'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:30,lon:-40,t:Date.now()})); const b=AK.commCardWhere(); return [a,b]; }")
+    check('Κάρτα κοινοποίησης: «Ψάρεμα · Ιταλία» για Ιταλία, «alkyonfishing.com» χωρίς χώρα (ανοιχτή θάλασσα) (1.14.118)', r==['Ψάρεμα · Ιταλία','alkyonfishing.com'], r)
+    check('1.14.118 Κύπρος/Ελλάδα: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

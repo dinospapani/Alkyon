@@ -197,7 +197,13 @@ function spItem(sp){
 }
 let enP=null;
 function loadEN(){ if(window.LANG!=='en'||window.CY100EN) return Promise.resolve(); if(!enP) enP=new Promise(r=>{const s=document.createElement('script');s.src='../cy100-en.js';s.onload=()=>r(true);s.onerror=()=>{enP=null;r(false);};document.head.append(s);}); return enP; }
-let spReg='cy';
+let spReg=null;
+/* worldwide (1.14.118, audit §2.5): η αρχική περιοχή ειδών από τη θέση/χώρα. «100 είδη Κύπρου» μόνο στην Κύπρο (και ως κουμπί για όλους).
+   Λίμνη → Γλυκά νερά. Χωρίς θέση: Κύπρος/Ελλάδα από τη χώρα, αλλιώς «Όλα». */
+function spRegDef(){ try{ const A=window.AK, p=A&&A.lastPos?A.lastPos():null, c=A&&A.country?A.country():'';
+  if(A&&A.prof&&A.prof()==='lake') return 'f';
+  if(p&&typeof p.lat==='number'){ if(A.region&&A.region(p.lat,p.lon)==='cy') return 'cy'; if(window.regionAt){ const r=window.regionAt(p.lat,p.lon); if(r) return r; } }
+  if(c==='cy') return 'cy'; if(c==='gr') return 'm'; }catch(e){} return '*'; }
 /* 1.12.15: φίλτρα και ετικέτες: ελάχιστο μέγεθος (rules.js), εποχή και βάθος (knowledge.js), δεν κρατιούνται */
 let spF='all';
 function kbOf(la){ const l=(la||'').toLowerCase(); return (window.SPKB||[]).find(k=>(k.l||'').toLowerCase()===l)||null; }
@@ -217,10 +223,11 @@ function spRegBar(){
   try{ const on=bar.querySelector('[aria-pressed=true]'); if(on) bar.scrollLeft=Math.max(0,on.offsetLeft-12); }catch(e){}
 }
 function renderSpecies(extra){
+  if(spReg==null) spReg=spRegDef();
   spRegBar();
   if(window.LANG==='en'&&!window.CY100EN&&!renderSpecies._w){ renderSpecies._w=1; loadEN().then(()=>{ renderSpecies._w=0; renderSpecies(extra); }); }
   const q=$('spQ').value.trim(); const L=$('spList'); L.replaceChildren();
-  $('spCount').textContent=(q?'':'Τα 100 είδη των κυπριακών θαλασσών (Τμήμα Αλιείας). ')+'Στη βάση: '+DB.length+' είδη, ενδεικτική λίστα.';
+  { const en=window.LANG==='en'; $('spCount').textContent=(q?'':(en?'The 100 species of Cyprus waters (Dept. of Fisheries). ':'Τα 100 είδη των κυπριακών θαλασσών (Τμήμα Αλιείας). '))+(en?'In the database: '+DB.length+' species, indicative list.':'Στη βάση: '+DB.length+' είδη, ενδεικτική λίστα.'); }
   let list;
   if(!q&&(spReg==='mol'||spReg==='cr')){
     const en=window.LANG==='en'; list=(spReg==='mol'?MOLL:CRUS).map(x=>({el:x.n,en:x.e||'',la:x.l}));
