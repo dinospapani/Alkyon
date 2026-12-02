@@ -255,7 +255,9 @@ B.biteForm=function(edit,opt){
      Κύπρος: ελάχιστα μεγέθη, τόνος/ξιφίας, καρχαρίες/σαλάχια. Ελλάδα: μόνο τα ελάχιστα μεγέθη της ΕΕ (Μεσόγειος). Αλλού: μόνο «έλεγξε τους τοπικούς κανόνες»,
      χωρίς προειδοποίηση και χωρίς αυτόματο «Το άφησα ελεύθερο». Ο τοξικός λαγοκέφαλος μένει παντού. */
   function lawReg(){ var g=null; try{ g=curLL(); }catch(x){} if(g&&B.region) return B.region(g.lat,g.lon)||'other'; var c=''; try{ c=B.country?B.country():''; }catch(x){} return c==='cy'||c==='gr'?c:'other'; }
-  function law(){ var la=pickLa||latinOf(sp.value), L=+len.value||0, rg=lawReg(), mn=rg==='other'?0:minOf(la), t='', warn=false, ok=false;
+  /* ceph-size-fix (Dinos 2/12 19:38, iPhone): όταν το είδος μπαίνει από «Λίστα ειδών», προτάσεις, κουμπάκια, φωτογραφία ή φωνή, η τιμή γράφεται
+     χωρίς συμβάν input, οπότε το «Μέγεθος» των κεφαλόποδων δεν εμφανιζόταν. Όλοι αυτοί οι δρόμοι καλούν law(), άρα και το cephSync. */
+  function law(){ if(typeof cephSync==='function') setTimeout(function(){ try{ cephSync(); }catch(x){} },0); var la=pickLa||latinOf(sp.value), L=+len.value||0, rg=lawReg(), mn=rg==='other'?0:minOf(la), t='', warn=false, ok=false;
     if(rg==='other'&&(B.PEST_L||[]).indexOf(la)<0&&!B.pest({species:sp.value})){ if(String(sp.value||'').trim()) t=T('Μέγεθος, ποσότητα και προστατευόμενα είδη: έλεγξε τους επίσημους κανόνες της περιοχής σου.','Size, bag limits and protected species: check the official rules where you fish.'); }
     else if(rg==='cy'&&(la==='Thunnus thynnus'||la==='Xiphias gladius')){ t=T('Απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).','Not allowed to keep (recreational).'); warn=true; }
     else if((B.PEST_L||[]).indexOf(la)>=0||B.pest({species:sp.value})){ t=(B.pestWarn?B.pestWarn():T('⚠ Τοξικός. Μην τον φας και μην τον δώσεις.','⚠ Toxic. Do not eat it or give it away.'))+' '+T('Δεν μετράει στα ψάρια σου. Αν έκοψε αγκίστρι ή τεχνητό, πάτα το παρακάτω.','It does not count in your catches. If it cut a hook or lure, tap it below.'); warn=true; }
@@ -365,7 +367,7 @@ B.biteForm=function(edit,opt){
     if(k==='squid'&&L>0) v=L<15?'s':L<=25?'m':'l'; else if(k==='cuttle'&&W>0) v=W<0.3?'s':W<=1?'m':'l'; else if(k==='octo'&&W>0) v=W<0.5?'s':W<=1.5?'m':'l';
     else if(k==='squid'&&W>0) v=W<0.1?'s':W<=0.3?'m':'l';
     if(v){ szV=v; szPaint(); } }
-  function cephSync(){ var k=cephKind(), on=!!k&&!miss.checked; szBox.hidden=!on; form.classList.toggle('bfceph',on);
+  function cephSync(){ if(!szBox) return; var k=cephKind(), on=!!k&&!miss.checked; szBox.hidden=!on; form.classList.toggle('bfceph',on);
     if(baitCol) baitCol.hidden=(on||prof==='spear')&&!(e&&e.bait)&&!bait.value.trim(); /* κεφαλόποδα και ψαροντούφεκο: χωρίς δόλωμα */
     /* Dinos 2/12 13:30: η ετικέτα μένει «Μήκος (cm)» για να είναι στην ίδια ευθεία με Βάρος/Βάθος· το «μήκος σώματος» το λέει η γραμμή κάτω από το Μέγεθος */
     szHint.textContent=on?(k==='squid'?T('Μικρό < 15 cm · Μεσαίο 15–25 · Μεγάλο > 25 (μήκος σώματος)','Small < 15 cm · Medium 15–25 · Large > 25 (body length)'):k==='cuttle'?T('Μικρό < 0,3 kg · Μεσαίο 0,3–1 · Μεγάλο > 1','Small < 0.3 kg · Medium 0.3–1 · Large > 1'):T('Μικρό < 0,5 kg · Μεσαίο 0,5–1,5 · Μεγάλο > 1,5','Small < 0.5 kg · Medium 0.5–1.5 · Large > 1.5')):'';
@@ -504,7 +506,7 @@ B.biteForm=function(edit,opt){
       if(B.cloud&&B.cloud.session()) B.cloud.sync(false); });
   }
   /* φωνή: συμπληρώνει είδος, κιλά, εκατοστά και την ώρα που πάτησες το μικρόφωνο */
-  function applyVoice(r){ if(r.species) sp.value=r.species.disp; if(r.kg!=null) kg.value=r.kg; if(r.len!=null) len.value=r.len;
+  function applyVoice(r){ if(r.species){ sp.value=r.species.disp; setTimeout(function(){ try{ cephSync(); }catch(x){} },0); } if(r.kg!=null) kg.value=r.kg; if(r.len!=null) len.value=r.len;
     /* v31z550: πόσα, δόλωμα, απελευθέρωση */ if(r.cnt>1){ many.checked=true; cnt.value=r.cnt; try{ many.dispatchEvent(new Event('change')); }catch(x){} } if(r.bait) bait.value=r.bait; if(r.rel){ rel.checked=true; try{ rel.dispatchEvent(new Event('change')); }catch(x){} } law();
     if(r.t0&&Date.now()-r.t0<30*60000){ var d=new Date(r.t0); when.value=d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'T'+B.pad(d.getHours())+':'+B.pad(d.getMinutes()); } }
   var sh=B.sheet({title:e?T('Επεξεργασία ψαριού','Edit catch'):T('Νέο ψάρι','New catch'),body:form,focus:e||(opt&&opt.auto)?null:'input[list=bfSp]'});

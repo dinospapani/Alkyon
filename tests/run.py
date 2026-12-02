@@ -1043,6 +1043,33 @@ with sync_playwright() as p:
         check('Εξοπλισμός ('+lg+'): Περιήγηση βιβλιοθήκης: κατηγορία, μάρκα, κάρτα με φωτογραφία DTD, «Αυτό είναι» συμπληρώνει, μηχανισμοί ανά τύπο, χωρά σε '+str(vw)+'×'+str(vh),
               r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'])
               and r['reel']=='spin,bait,conv,elec,other' and 'Tanacom' in r['elec'] and r['setHidden'] and r['gunHidden'] and not pg._errs, [r,pg._errs]); c.close()
+    # brand-az (Dinos 2/12 20:36): μάρκες A→Z, χωρίς ελληνικές λέξεις ως «μάρκες» στα αγγλικά («No brand», «Handmade» στο τέλος), Lemax σωστά
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init(lang='en')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      document.querySelector('.top .iconbtn[aria-label="New item"]').click(); await W(700); const sh=top();
+      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); const set=v=>{ ty.value=v; ty.dispatchEvent(new Event('change',{bubbles:true})); };
+      const brands=async v=>{ set(v); await W(200); sh.querySelector('.tkbrbtn').click(); await W(1500); const br=top(); const bs=br.querySelector('.tkbrf select'); const L=[...bs.options].slice(1).map(x=>x.textContent.replace(/ · \d+$/,'')); return [br,bs,L]; };
+      let [br,bs,L]=await brands('lure'); o.n=L.length; const core=L.filter(x=>x!=='No brand'&&x!=='Handmade'); const col=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+      o.sorted=core.every((x,i)=>i===0||col.compare(core[i-1],x)<=0); o.tail=L.slice(-2); o.greek=L.filter(x=>/[\u0370-\u03ff]/.test(x));
+      bs.value='~gen'; bs.dispatchEvent(new Event('change',{bubbles:true})); await W(300); o.gen=[...br.querySelectorAll('.tkbrk small')].map(x=>x.textContent); o.genN=br.querySelectorAll('.tkbrk').length;
+      br.querySelector('header .iconbtn:last-child').click(); await W(500); [br,bs,L]=await brands('rod'); o.rod=L.filter(x=>/lemax|λεμαχ/i.test(x)); br.querySelector('header .iconbtn:last-child').click(); await W(300); return o; }""")
+    check('Βιβλιοθήκη (EN): μάρκες με αλφαβητική σειρά· καμία ελληνική λέξη ως μάρκα («No brand», «Handmade» στο τέλος)· «No brand» δείχνει τα γενικά· καλάμια: «Lemax» (όχι «Lεμαχ») (brand-az)', r['sorted'] and r['tail']==['No brand','Handmade'] and r['greek']==[] and r['genN']>=10 and set(r['gen'])=={'No brand'} and r['rod']==['Lemax'] and not pg._errs, [r,pg._errs]); c.close()
+    # tkback (Dinos 2/12 19:58): στις λεπτομέρειες της βιβλιοθήκης το ✕ και το «Πίσω» του κινητού γυρίζουν στη λίστα (ίδια φίλτρα), όχι στη «Νέα καταχώριση»
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(700); const sh=top(); window.__sh=sh;
+      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+      sh.querySelector('.tkbrbtn').click(); await W(1500); const br=top(); window.__br=br;
+      br.querySelector('.tkbrc .chip[data-c=egi]').click(); const bs=br.querySelector('.tkbrf select'); bs.value='DTD'; bs.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+      br.querySelector('.tkbrk').click(); await W(200); o.det=!br.querySelector('.tkbrd').hidden;
+      br.querySelector('header .iconbtn:last-child').click(); await W(400); o.x1=[top()===br, br.querySelector('.tkbrd').hidden, !br.querySelector('.tkbrl, .tkbrlist') || true, bs.value];
+      br.querySelector('.tkbrk').click(); await W(200); o.det2=!br.querySelector('.tkbrd').hidden; return o; }""")
+    pg.go_back(); pg.wait_for_timeout(500)
+    r2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), br=window.__br, o={};
+      o.back=[top()===br, br.querySelector('.tkbrd').hidden]; br.querySelector('header .iconbtn:last-child').click(); await W(500); o.closed=[!document.body.contains(br)||!br.classList.contains('on'), top()===window.__sh]; return o; }""")
+    check('Βιβλιοθήκη: στις λεπτομέρειες το ✕ και το «Πίσω» του κινητού γυρίζουν στη λίστα με τα ίδια φίλτρα (DTD)· ✕ στη λίστα → πίσω στη «Νέα καταχώριση» (tkback)', r['det'] and r['x1'][0] and r['x1'][1] and r['x1'][3]=='DTD' and r['det2'] and r2['back']==[True,True] and r2['closed']==[True,True] and not pg._errs, [r,r2,pg._errs]); c.close()
     # 1.14.115 (cross-longpress): μόνιμος σταυρός στον καθαρό χάρτη, «Σημείο στον σταυρό» σώζει κάτω από τον σταυρό (όχι στο κέντρο του πλαισίου),
     # ⋯ δίπλα στον σταυρό ανοίγει «Σε αυτό το σημείο», διακόπτης «Σταυρός» θυμάται την επιλογή, κρύβεται στο follow της εξόδου· iPhone: παρατεταμένο πάτημα (tapHold) μία φορά
     CXJS='async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), A=window.AK, o={}, q=s=>document.querySelector(s), disp=s=>{const e=q(s); return e?getComputedStyle(e).display:null;};\n  o.cross=disp(\'.cross\'); o.btn=disp(\'.crossb\'); const m=AlkyonCore.map(); m.setView([34.95,32.35],13,{animate:false}); await W(600);\n  if(!q(\'[data-fk="a:spot"]\')){ const lb=[...document.querySelectorAll(\'button\')].find(b=>/Στρώματα|Layers/i.test(b.getAttribute(\'aria-label\')||\'\')); o.lb=lb&&lb.className; if(lb) lb.click(); await W(800); }\n  const sp=q(\'[data-fk="a:spot"]\'); o.spotLab=sp&&sp.querySelector(\'b\').textContent; sp.click(); await W(600); const ll=A.crossLL; o.ll=ll;\n  const sh=[...document.querySelectorAll(\'.sheet.on\')].pop(); sh.querySelector(\'input[type=text]\').value=\'Σταυρός τεστ\'; sh.querySelector(\'form\').dispatchEvent(new Event(\'submit\',{cancelable:true,bubbles:true})); await W(500);\n  const s=A.store.raw(\'spots\').find(x=>x.name===\'Σταυρός τεστ\'); const c=m.getCenter(); o.s=s&&[s.lat,s.lon];\n  o.saved=!!s&&Math.abs(s.lat-ll.lat)<2e-5&&Math.abs(s.lon-ll.lng)<2e-5; o.notCentre=!!s&&Math.abs(s.lat-c.lat)>1e-5;\n  const R=m.getContainer().getBoundingClientRect(), cp=m.latLngToContainerPoint([s.lat,s.lon]), cr=q(\'.cross\').getBoundingClientRect(); o.under=Math.abs(R.left+cp.x-(cr.left+cr.width/2))<2&&Math.abs(R.top+cp.y-(cr.top+cr.height/2))<2;\n  await W(300); o.nb=document.querySelectorAll(\'.crossb\').length; o.sheets=[...document.querySelectorAll(\'.sheet.on\')].map(x=>x.querySelector(\'h2\').textContent); const cl=A.crossLL||m.getCenter(); m.fire(\'contextmenu\',{latlng:L.latLng(cl.lat,cl.lng),originalEvent:{preventDefault(){}}}); await W(600); o.pin=document.querySelectorAll(\'.mk.mpin .mpgrab\').length; const pm=[...document.querySelectorAll(\'.sheet.on\')].pop(); o.menu=pm&&pm.querySelector(\'h2\').textContent; if(pm) pm.querySelector(\'header .iconbtn:last-child\').click(); await W(400);\n  if(!q(\'[data-fk="l:cross"]\')){ const lb=[...document.querySelectorAll(\'button\')].find(b=>/Στρώματα|Layers/i.test(b.getAttribute(\'aria-label\')||\'\')); if(lb) lb.click(); await W(800); }\n  q(\'[data-fk="l:cross"]\').click(); await W(200); o.offCross=disp(\'.cross\'); o.offBtn=disp(\'.crossb\'); o.cfg=JSON.parse(localStorage.getItem(\'alkyon-v4-map\')).cross;\n  q(\'[data-fk="l:cross"]\').click(); await W(200); o.onAgain=disp(\'.cross\');\n  document.body.classList.add(\'ontrip\'); o.follow=disp(\'.cross\'); document.body.classList.remove(\'ontrip\');\n  return o; }\n'
@@ -2129,6 +2156,11 @@ with sync_playwright() as p:
       const v=[s2.value, localStorage.getItem('alkyon-v4-logrange')]; s2.value='custom'; s2.dispatchEvent(new Event('change')); await W(500);
       return {opts, fits:row.right<=innerWidth+1&&row.height<60, v, custom:document.querySelectorAll('.crange input[type=date]').length, chips:document.querySelectorAll('.chips.rng').length}; }""")
     check('Ημερολόγιο: το διάστημα είναι μενού σε μία γραμμή (Όλα, 7 μέρες, 30 μέρες, Φέτος, Από–Έως)· η επιλογή κρατιέται· «Από–Έως» δείχνει ημερομηνίες (stage8, #46)', r.get('opts')==['Όλα','7 μέρες','30 μέρες','Φέτος','Από–Έως'] and r['fits'] and r['v'][0]=='30' and '30' in (r['v'][1] or '') and r['custom']==2 and r['chips']==0 and not pg._errs, [r,pg._errs]); c.close()
+    # period-focus (Dinos 2/12 20:29, Android): χωρίς δεύτερο πορτοκαλί πλαίσιο γύρω από το select του «Διαστήματος»· μετά την επιλογή δεν μένει εστίαση
+    c=ctx(b); pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; let s=document.querySelector('.rngsel'); s.focus(); await W(100); const cs=getComputedStyle(s); o.outline=cs.outlineStyle; o.ring=getComputedStyle(s.closest('.rngrow')).boxShadow;
+      s.value='30'; s.dispatchEvent(new Event('change')); await W(500); s=document.querySelector('.rngsel'); o.after=document.activeElement===s; o.ring2=getComputedStyle(s.closest('.rngrow')).boxShadow; return o; }""")
+    check('Ημερολόγιο «Διάστημα»: όταν είναι ενεργό, το πλαίσιο είναι στο ίδιο το κουτί (όχι δεύτερο πλαίσιο γύρω από το select)· μετά την επιλογή δεν μένει ενεργό (period-focus, Android 2/12)', r['outline']=='none' and '2px' in r['ring'] and not r['after'] and '2px' not in r['ring2'] and not pg._errs, [r,pg._errs]); c.close()
     print('# 2/12/2026 (Dinos): Διάστημα σε κουτί, φόρμα εξοπλισμού χωρίς autofocus και καθάρισμα στοιχείων βιβλιοθήκης, «Εδώ ›» κάτω από τον σταυρό')
     c=ctx(b); pg=page(c); pg.set_viewport_size({'width':360,'height':740}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ const row=document.querySelector('.rngrow'), s=row&&row.querySelector('.rngsel'), q=document.querySelector('.search'); if(!row||!s) return {err:'norow'};
@@ -2152,6 +2184,49 @@ with sync_playwright() as p:
       return o; }""")
     check('Εξοπλισμός: νέο κομμάτι χωρίς πληκτρολόγιο (τα «Είδος» φαίνονται)· σβήσιμο/αλλαγή μοντέλου σβήνει ό,τι έβαλε η βιβλιοθήκη, όχι ό,τι γράφτηκε με το χέρι (2/12)',
           r['focus']!='INPUT' and r['pickTop']<400 and r['filled'] and r['cleared'] and r['kept'] and r['manualKept'] and not pg._errs, [r,pg._errs]); c.close()
+    # pin-fit (Dinos 2/12 20:23): «Σε αυτό το σημείο» χωρίς κύλιση σε κινητό ~384×832 (Galaxy) και 390×844, ΕΛ/EN· 4 πλακίδια ανά σειρά, γράμματα ≥ 12 px, αφή ≥ 44 px
+    for lg,vw,vh in (('en',384,832),('el',390,844)):
+        c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block',has_touch=True); c.add_init_script(init(lang=lg)); c.add_init_script("if(!sessionStorage.__pf){sessionStorage.__pf=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; m.setView([34.57,32.42],12,{animate:false}); await W(400); const R=m.getContainer().getBoundingClientRect();
+          const open=async()=>{ m.fire('contextmenu',{latlng:m.containerPointToLatLng([R.width/2,R.height*0.5]),originalEvent:{preventDefault(){}}}); await W(1500); return [...document.querySelectorAll('.sheet.on')].pop(); };
+          let sh=await open(); const bd=sh.querySelector('.body'); o.fit=bd.scrollHeight<=bd.clientHeight+1; o.sh=[bd.scrollHeight,bd.clientHeight,Math.round(sh.getBoundingClientRect().height)];
+          const t=[...sh.querySelectorAll('.pmgrid .ltile')]; o.n=t.length; o.cols=new Set(t.map(x=>Math.round(x.getBoundingClientRect().top))).size; o.minH=Math.min(...t.map(x=>x.getBoundingClientRect().height));
+          o.minF=Math.min(...[...sh.querySelectorAll('.pmgrid .ltile b, .pmsub, .pmhint')].map(x=>parseFloat(getComputedStyle(x).fontSize))); o.adj=!!sh.querySelector('.pmgrid .pmadj'); o.hint=!!sh.querySelector('.pmhint');
+          const pin=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); o.pinAbove=pin.bottom<sh.getBoundingClientRect().top;
+          localStorage.setItem('alkyon-pin-dragged','1'); AK.closeSheet&&AK.closeSheet(); await W(400); sh=await open(); o.hint2=!!sh.querySelector('.pmhint'); return o; }""")
+        pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
+        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
+              r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
+    # one-cross (Dinos 2/12 21:19): ένας σταυρός παντού, ίδιο σχήμα με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία)· πιο διάφανος χωρίς στρώμα, πλήρης στην επιλογή σημείου
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__oc){sessionStorage.__oc=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""()=>{ const x=document.querySelector('.cross'); const cs=getComputedStyle(x), a=getComputedStyle(x,'::after'); const w=document.createElement('div'); w.className='wxcross'; document.body.append(w); const ws=getComputedStyle(w);
+      const o={w:cs.width,op:cs.opacity,same:cs.backgroundImage===ws.backgroundImage&&cs.backgroundSize===ws.backgroundSize&&cs.width===ws.width,dot:a.width,before:getComputedStyle(x,'::before').content,vis:cs.display}; w.remove();
+      document.body.classList.add('mappick'); const c2=getComputedStyle(x); o.pick=[c2.width,c2.opacity]; document.body.classList.remove('mappick'); return o; }""")
+    check('Χάρτης: ένας σταυρός παντού, ίδιος με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία στο κέντρο)· χωρίς στρώμα 75% ορατός, στην επιλογή σημείου πλήρης (one-cross)', r['same'] and r['w']=='44px' and r['op']=='0.75' and r['dot']=='4px' and r['before']=='none' and r['vis']=='block' and r['pick']==['44px','1'] and not pg._errs, [r,pg._errs]); c.close()
+    # pin-hold (Dinos 2/12 21:00, Android): κράτα πατημένο και ΣΥΝΕΧΙΣΕ να σέρνεις: κινείται το σημάδι, όχι ο χάρτης· και το σύρσιμο από τη λαβή δεν κινεί τον χάρτη
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__ph){sessionStorage.__ph=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
+    def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
+    pg.evaluate("()=>{ AlkyonCore.map().setView([34.62,32.95],13,{animate:false}); }"); pg.wait_for_timeout(500)
+    px,py=192,260; tch('touchStart',px,py); pg.wait_for_timeout(100)
+    r=pg.evaluate("""async(P)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); const R=m.getContainer().getBoundingClientRect(); m.fire('contextmenu',{latlng:m.containerPointToLatLng([P[0]-R.left,P[1]-R.top]),originalEvent:{preventDefault(){}}}); await W(700);
+      const c=m.getCenter(), mk=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); return {c:[c.lat,c.lng], dot:[mk.left+mk.width/2,mk.top+mk.height/2], c0:(document.querySelector('.sheet.on .pmc')||{}).textContent}; }""",[px,py])
+    for k in range(1,16): tch('touchMove',px+k*4,py+k*3); pg.wait_for_timeout(30)
+    tch('touchEnd'); pg.wait_for_timeout(800)
+    r2=pg.evaluate("""()=>{ const m=AlkyonCore.map(), c=m.getCenter(), mk=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); return {c:[c.lat,c.lng], dot:[mk.left+mk.width/2,mk.top+mk.height/2], c1:(document.querySelector('.sheet.on .pmc')||{}).textContent, drag:m.dragging.enabled()}; }""")
+    g=pg.evaluate("()=>{ const g=document.querySelector('.mk.mpin .mpgrab').getBoundingClientRect(); const c=AlkyonCore.map().getCenter(); return [g.left+g.width/2,g.top+g.height/2,c.lat,c.lng]; }")
+    tch('touchStart',g[0],g[1]); pg.wait_for_timeout(80)
+    for k in range(1,13): tch('touchMove',g[0]+k*5,g[1]-k*3); pg.wait_for_timeout(30)
+    tch('touchEnd'); pg.wait_for_timeout(600)
+    g2=pg.evaluate("()=>{ const c=AlkyonCore.map().getCenter(); return [c.lat,c.lng]; }")
+    moved=lambda a,b2: abs(a[0]-b2[0])>1e-6 or abs(a[1]-b2[1])>1e-6
+    check('Χάρτης (Android): κράτα πατημένο και σύρε χωρίς να σηκώσεις το δάχτυλο → κινείται ΜΟΝΟ το σημάδι (όσο το δάχτυλο), ο χάρτης μένει, το φύλλο ξαναγράφεται· και από τη λαβή ο χάρτης δεν κινείται (pin-hold)',
+          not moved(r['c'],r2['c']) and abs((r2['dot'][0]-r['dot'][0])-60)<=3 and abs((r2['dot'][1]-r['dot'][1])-45)<=3 and r2['c1']!=r['c0'] and r2['drag'] and not moved(g[2:],g2) and not pg._errs, [r,r2,g,g2,pg._errs]); c.close()
     # map-pin (Dinos 2/12/2026): ΑΝΤΙΚΑΤΑΣΤΑΣΗ του ελέγχου «Εδώ ›» (η ετικέτα αφαιρέθηκε με απόφασή του): παρατεταμένο πάτημα = σημάδι με λαβή κάτω από τη μύτη,
     # σύρσιμο με το δάχτυλο (CDP touch) μετακινεί το σημείο και ξαναγράφει το φύλλο, «Ρύθμιση θέσης» με τον σταυρό, πάτημα αλλού κλείνει, διπλό πάτημα στο κέντρο = ζουμ
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__pn){sessionStorage.__pn=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
@@ -2219,6 +2294,16 @@ with sync_playwright() as p:
     check('Φόρμες από ΠΑΝΩ χωρίς πληκτρολόγιο σε κινητό (σημείο, ψάρι)· «Πού είναι το σημείο;» → το όνομα περνά στη φόρμα (forms-1202)', r['spotTitle']=='Νέο σημείο' and r['spotName']=='Ύφαλος Δοκιμής' and r['spotTop']==0 and r['focus']!='INPUT' and r['bfFocus']!='INPUT' and r['bfTop']==0, r)
     check('Νέο ψάρι › «Σημείο μου»: η λίστα ανοίγει πάνω από τη φόρμα και η επιλογή ΔΕΝ βγάζει από τη φόρμα· το ψάρι γράφεται στο σημείο (forms-1202)', r['list'] and r['formStill'] and r['saved'] and r['saved'][1]=='Ξέρα Τεστ', r)
     check('Κεφαλόποδα: «Μέγεθος» Μικρό/Μεσαίο/Μεγάλο, χωρίς δόλωμα, Βάρος/Μήκος/Βάθος στην ίδια ευθεία· 20 cm σώμα → Μεσαίο αυτόματα και αποθήκευση sz (forms-1202)', r['sz'] and r['baitHidden'] and r['aligned'] and r['auto']==['m'] and r['saved'] and r['saved'][0]=='m' and not pg._errs, [r,pg._errs]); c.close()
+    # ceph-size-fix (Dinos 2/12 19:38, iPhone): είδος από «Λίστα ειδών» / κουμπάκι (χωρίς συμβάν input) → πρέπει να φανεί το «Μέγεθος»
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+      const keep=AK.speciesPick; AK.speciesPick=function(cb){ cb('Cuttlefish'); };
+      AK.biteForm(); await W(900); let s=top(); const btn=[...s.querySelectorAll('.bfspl button')][0]; btn.click(); await W(300);
+      const sz=s.querySelector('.bfsz'); o.sz=!!sz&&!sz.hidden; o.hint=(s.querySelector('.bfszh')||{}).textContent||''; const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitHidden=!!bc&&bc.hidden;
+      AK.speciesPick=function(cb){ cb('Σαργός'); }; btn.click(); await W(300); o.szOff=!!sz&&sz.hidden; o.baitBack=!!bc&&!bc.hidden;
+      AK.speciesPick=keep; return o; }""")
+    check('Κεφαλόποδα: είδος από «Λίστα ειδών» (χωρίς πληκτρολόγηση) → φαίνεται «Μέγεθος» με τα όρια σουπιάς και κρύβεται το δόλωμα· άλλο είδος → φεύγει (ceph-size-fix, iPhone 2/12)', r['sz'] and '0.3' in r['hint'].replace(',','.') and r['baitHidden'] and r['szOff'] and r['baitBack'] and not pg._errs, [r,pg._errs]); c.close()
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'supabase.co' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const av=document.querySelector('.phid .av.avtap'); o.av=!!av; av.click(); await W(500); o.toast=(document.querySelector('.toast')||{}).textContent||''; o.tab=JSON.parse(localStorage.getItem('alkyon-v4-ptab')||'null'); return o; }""")
@@ -3181,6 +3266,17 @@ with sync_playwright() as p:
           r['n']>=1 and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα και απόδοση ΤΑΘΕ/EMODnet (B3)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; const lay=()=>{ const u=[]; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) u.push(l.wmsParams.layers); }); return u.sort().join(); };
+      AK.habitat.set(true); m.setView([34.77,32.40],13,{animate:false}); await W(800); o.cy=lay(); const lg=document.querySelector('.hableg'); o.cySw=lg.querySelectorAll('.sbk').length; o.cyTxt=lg.innerText;
+      lg.querySelector('.habi').click(); await W(150); o.full=(document.querySelector('.hableg .habfull')||{}).textContent||'';
+      m.setView([36.95,22.2],11,{animate:false}); await W(800); o.eu=lay(); o.euSw=document.querySelectorAll('.hableg .sbk').length; o.euTxt=document.querySelector('.hableg').innerText;
+      o.name=AK.habitatEuName(252,146,114); o.mud=AK.habitatEuName(0xE9,0x81,0x36); o.none=AK.habitatEuName(10,10,10);
+      AK.habitat.set(false); await W(300); o.off=lay(); return o; }""")
+    check('Βιότοπος βυθού: στην Κύπρο ΜΟΝΟ ο χάρτης ΤΑΘΕ, έξω ΜΟΝΟ EUSeaMap· υπόμνημα με χρώματα (4 Κύπρος / 6 Ευρώπη) και πηγή, πλήρης απόδοση στο ⓘ· όνομα βυθού από το χρώμα (hab-fix)',
+          r['cy']=='cy005001' and r['eu']=='eusm2025_eunis2019_200' and r['off']=='' and r['cySw']==4 and r['euSw']==6 and 'ΤΑΘΕ' in r['cyTxt'] and 'EUSeaMap' in r['euTxt'] and 'Department' not in r['cyTxt'] and 'Τμήμα Αλιείας' in r['full']
+          and r['name'].startswith('Άμμος ή λάσπη') and 'παράκτια' in r['name'] and r['mud'].startswith('Λάσπη') and 'βαθιά' in r['mud'] and r['none'] is None and not pg._errs, [r,pg._errs]); c.close()
     print('# design-pass 2/12: Τσίμπημα/Θάλασσα και το βράδυ, «Μέτρια» χωρίς κόψιμο, «Β↑» στην πυξίδα')
     import datetime as _dtp
     c=ctx(b, sw=False); c.set_geolocation({'latitude':34.75,'longitude':32.42}); pg=page(c)
@@ -3209,6 +3305,15 @@ with sync_playwright() as p:
       o.before=vis(); const sb=[...sh.querySelectorAll('.acts .mapmore')].find(x=>/Μοιράσου/.test(x.textContent)); sb&&sb.click(); await W(200); o.after=vis(); AK.closeSheet(); await W(300);
       AK.speciesSpots('Συναγρίδα'); await W(500); const s2=[...document.querySelectorAll('.sheet.on')].pop(); o.ll=s2?s2.textContent:''; o.bg=s2?getComputedStyle(s2.querySelector('.opr')).borderTopStyle:''; AK.closeSheet(); return o; }""")
     check('Φύλλο ψαριού: «Κάρτα» και «Κοινότητα» κάτω από «Μοιράσου ▾» (κρυφά ως το πάτημα)· «Πού έπιασες» με «34,600° Β · 32,900° Α» σε γραμμές λίστας (design-pass-2)', 'Μοιράσου' in r['before'] and 'Κάρτα' not in r['before'] and 'Κάρτα' in r['after'] and '° Β · ' in r['ll'] and '° Α' in r['ll'] and r['bg']=='solid' and not pg._errs, [r,pg._errs]); c.close()
+    print('# catch-moon (Dinos 2/12 19:47): «Σελήνη» στο φύλλο ψαριού· μέγεθος Μικρό/Μεσαίο/Μεγάλο κεφαλόποδων')
+    seedM=r"""(()=>{ localStorage.setItem('alkyon-bites',JSON.stringify([{id:'m1',date:'2026-11-18',time:'17:30',tz:120,species:'Σουπιοκαλάμαρο',latin:'Sepioteuthis lessoniana',lat:34.745,lon:32.423,sz:'m',_u:1},{id:'m2',date:'2026-11-19',time:'08:00',tz:120,species:'Σαργός',latin:'Diplodus sargus',_u:1}])); })();"""
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__cm){sessionStorage.__cm=1;"+seedM+"}"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const open=async re=>{ const row=[...document.querySelectorAll('#main .li, #main li, #main button')].find(x=>re.test(x.textContent)); row&&row.click(); await W(900); return [...document.querySelectorAll('.sheet.on')].pop(); };
+      const rows=sh=>Object.fromEntries([...sh.querySelectorAll('.rows .row')].map(x=>[(x.querySelector('span')||{}).textContent,(x.querySelector('b')||{}).textContent]));
+      let sh=await open(/Σουπιοκαλάμαρο/); let R=rows(sh); o.moon=R['Σελήνη']||''; o.size=R['Μέγεθος']||'';
+      const ms=AK.biteMs(AK.store.raw('bites').find(x=>x.id==='m1')); const ph=PF.moonPhase(ms); o.pct=Math.round(ph.illum*100)+'%'; o.up=PF.moonAlt(ms,34.745,32.423)>0; AK.closeSheet(); await W(300);
+      sh=await open(/Σαργός/); R=rows(sh); o.moon2=R['Σελήνη']||''; AK.closeSheet(); return o; }""")
+    check('Φύλλο ψαριού: «Σελήνη» = φάση · % φωτισμού · πάνω/κάτω από τον ορίζοντα στο σημείο (χωρίς θέση: μόνο φάση και %)· «Μέγεθος» γράφει «Μεσαίο» για σουπιοκαλάμαρο με sz (catch-moon)', r['pct'] in r['moon'] and (('πάνω από τον ορίζοντα' if r['up'] else 'κάτω από τον ορίζοντα') in r['moon']) and 'Μεσαίο' in r['size'] and '%' in r['moon2'] and 'ορίζοντα' not in r['moon2'] and not pg._errs, [r,pg._errs]); c.close()
     print('# B5 1.14.118: ετικέτα με φωτογραφία, συντήρηση ανά ψάρια / ώρες')
     td_=time.strftime('%Y-%m-%d'); old_=time.strftime('%Y-%m-%d',time.localtime(time.time()-20*86400))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__b5){sessionStorage.__b5=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stradic',svc:'%s',mi:{f:3},ts:1,_u:1}]));localStorage.setItem('alkyon-bites',JSON.stringify([{id:'f1',date:'%s',time:'08:00',species:'Σαργός',tk:['R1'],cnt:4,_u:1}]));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t1',date:'%s',startMs:Date.now()-5*3600e3,endMs:Date.now()-2*3600e3,_u:1}]));}"%(old_,td_,td_))
