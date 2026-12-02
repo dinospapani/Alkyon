@@ -61,3 +61,12 @@
 - Yuki (324 σελ.):
   - μοιρασμένος ανά ενότητα: καλάμια ~5-80, μηχανές ~80-125, νήματα ~130-165, terminal tackle ~165-324
   - έξω μένουν ρούχα, καρέκλες και τσάντες
+
+## Yuki photos: lines, hooks, terminal tackle, floats (2/12)
+`yuki_photo_maps.json` holds the hand-checked map from series name (or swivel/snap code) to image.
+Every pick was checked against a contact sheet of the catalogue pages.
+- Lines/leaders: the longest series-name prefix of the row name → `yuki/l-*.webp` (659 rows).
+- Hooks: series prefix → `yuki/h-*.webp` (43 series). Pictures showing only a shank were left out.
+- Swivels/snaps/rings: the code as a whole word in the name (EYRD, EYB, AEF …) → `yuki/t-<code>.webp`.
+- Sinkers, beads, floats: exact series name → `yuki/t-*.webp`.
+Not every row has a photo. Some have no clear picture in the catalogue (e.g. EYSQ-C, several floats, rigs, IGFA Orange), and a wrong photo is worse than none.
