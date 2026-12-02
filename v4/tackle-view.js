@@ -115,7 +115,7 @@ function shopSave(a){ ls.set(SHOPK,a.slice(0,200)); }
 var urls={};
 /* 30/11/2026: φωτογραφία του κατασκευαστή από τη βιβλιοθήκη, μόνο όπου υπάρχει γραπτή άδεια (σήμερα μόνο DTD).
    Μπαίνει μόνο όταν ο χρήστης δεν έχει δική του φωτογραφία. Αρχεία στο ../img/tackle/, φορτώνουν όταν χρειάζονται. */
-function libImg(x){ return x&&typeof x.img==='string'&&/^dtd\/(c\/)?[a-z0-9-]+\.webp$/.test(x.img)?'../img/tackle/'+x.img:null; }
+function libImg(x){ return x&&typeof x.img==='string'&&(/^dtd\/(c\/)?[a-z0-9-]+\.webp$/.test(x.img)||/^kz\/[a-z0-9-]+\.webp$/.test(x.img))?'../img/tackle/'+x.img:null; } /* 2/12/2026: και KZ Lures (άδεια) */
 /* 1.14.115 (Dinos 1/12): χρώματα του κατασκευαστή· ονόματα από τα υπομνήματα του DTD_2026.pdf (κωδικοί χωρίς υπόμνημα, π.χ. SM, CR, KI: «χρώμα SM») (πεδίο cols της βιβλιοθήκης, «B*,G,R*»· * = φωτογραφία χρώματος DTD από τον κατάλογο).
    Ονόματα στη γλώσσα της εφαρμογής, ώστε το «Χρώμα» να το καταλαβαίνουν η φωνή και το «Τι μου δουλεύει» (lure.js colorKeys). */
 var COLN={B:T('μπλε','blue'),G:T('πράσινο','green'),R:T('κόκκινο','red'),O:T('πορτοκαλί','orange'),P:T('ροζ','pink'),Y:T('κίτρινο','yellow'),BK:T('μαύρο','black'),W:T('άσπρο','white'),
@@ -137,7 +137,7 @@ var COLN={B:T('μπλε','blue'),G:T('πράσινο','green'),R:T('κόκκιν
   KZ:T('φυσικό (γύλος)','natural (rainbow wrasse)'),LK:T('φυσικό (χειλού)','natural (peacock wrasse)')};
 function colList(d){ var m=d&&typeof d.cols==='string'?d.cols:'', sid=d&&/^dtd\/(\d+)\.webp$/.exec(d.img||''); return m?m.split(',').map(function(c){ var ph=/\*$/.test(c); c=c.replace('*','');
   return {c:c,n:COLN[c]||T('χρώμα ','colour ')+c,img:ph&&sid?'dtd/c/'+sid[1]+'-'+c.toLowerCase()+'.webp':null}; }):[]; }
-function libCredit(x){ return x&&/^dtd\//.test(x.img||'')?'DTD':''; }
+function libCredit(x){ var i=x&&x.img||''; return /^dtd\//.test(i)?'DTD':/^kz\//.test(i)?'KZ Lures':''; }
 function thumb(id){ var k='tk-'+id; if(urls[k]) return Promise.resolve(urls[k]); return S().Photos.get(k).then(function(bl){ if(!bl) return null; urls[k]=URL.createObjectURL(bl); return urls[k]; }).catch(function(){ return null; }); }
 
 /* ---------- λίστα ---------- */
