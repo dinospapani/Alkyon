@@ -3101,6 +3101,22 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{ const o=document.getElementById('bOrient'); return o?(o.querySelector('b')||{}).textContent:null }")
     check("Χάρτης: η πυξίδα γράφει «Β↑» (βορράς πάνω), όχι «NU» (design-pass)", r=="Β↑", r)
     check('design-pass: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# design-pass-2 2/12: Τσίμπημα ίδια ώρα με την κορυφή, στοίβαξη <390 px, «Μοιράσου ▾», συντεταγμένες «° Β»')
+    import datetime as _dt2
+    c=ctx(b); c.set_geolocation({'latitude':34.75,'longitude':32.42}); pg=page(c); pg.set_viewport_size({'width':360,'height':780})
+    pg.clock.install(time=_dt2.datetime.now(_dt2.timezone.utc).replace(hour=19,minute=5,second=0,microsecond=0))
+    pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""()=>{ const hr=document.querySelector('.hero'); const bx=hr?[...hr.querySelectorAll('.hsplit .hsb')]:[]; const pw=hr&&hr.querySelector('.hpw');
+      const t=e=>Math.round(e.getBoundingClientRect().top);
+      return {n:bx.length, win:pw?pw.textContent:'', bite:bx[0]?(bx[0].querySelector('span')||{}).textContent:'', below:bx.every(x=>t(x.querySelector('b'))>t(x.querySelector('small'))), out:(hr&&hr.querySelector('.hbout')||{}).textContent||''}; }""")
+    check('Πρόγνωση: το κουτί «Τσίμπημα» δείχνει την ίδια ώρα με την κορυφή· στα 360 px η τιμή κάτω από την ετικέτα και στα δύο κουτιά· η γραμμή «εκτός ορίων» μόνο όταν χρειάζεται (design-pass-2)', r['n']==2 and r['win'] and r['bite']==r['win'] and r['below'] and (r['out']=='' or 'εκτός ορίων' in r['out']), r); c.close()
+    seedD=r"""(()=>{ localStorage.setItem('alkyon-bites',JSON.stringify([{id:'d1',date:'2026-10-05',time:'07:00',tz:120,species:'Συναγρίδα',latin:'Dentex dentex',lat:34.6001,lon:32.9001,kg:2,_u:1},{id:'d2',date:'2026-10-12',time:'07:30',tz:120,species:'Συναγρίδα',latin:'Dentex dentex',lat:34.6003,lon:32.9002,_u:1}])); })();"""
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__dp2){sessionStorage.__dp2=1;"+seedD+"}"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const row=[...document.querySelectorAll('#main .li, #main li, #main button')].find(x=>/Συναγρίδα/.test(x.textContent)); row&&row.click(); await W(900);
+      const sh=[...document.querySelectorAll('.sheet.on')].pop(); const vis=()=>[...sh.querySelectorAll('.acts button')].filter(x=>x.offsetParent).map(x=>x.textContent.trim());
+      o.before=vis(); const sb=[...sh.querySelectorAll('.acts .mapmore')].find(x=>/Μοιράσου/.test(x.textContent)); sb&&sb.click(); await W(200); o.after=vis(); AK.closeSheet(); await W(300);
+      AK.speciesSpots('Συναγρίδα'); await W(500); const s2=[...document.querySelectorAll('.sheet.on')].pop(); o.ll=s2?s2.textContent:''; o.bg=s2?getComputedStyle(s2.querySelector('.opr')).borderTopStyle:''; AK.closeSheet(); return o; }""")
+    check('Φύλλο ψαριού: «Κάρτα» και «Κοινότητα» κάτω από «Μοιράσου ▾» (κρυφά ως το πάτημα)· «Πού έπιασες» με «34,600° Β · 32,900° Α» σε γραμμές λίστας (design-pass-2)', 'Μοιράσου' in r['before'] and 'Κάρτα' not in r['before'] and 'Κάρτα' in r['after'] and '° Β · ' in r['ll'] and '° Α' in r['ll'] and r['bg']=='solid' and not pg._errs, [r,pg._errs]); c.close()
     print('# B5 1.14.118: ετικέτα με φωτογραφία, συντήρηση ανά ψάρια / ώρες')
     td_=time.strftime('%Y-%m-%d'); old_=time.strftime('%Y-%m-%d',time.localtime(time.time()-20*86400))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__b5){sessionStorage.__b5=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stradic',svc:'%s',mi:{f:3},ts:1,_u:1}]));localStorage.setItem('alkyon-bites',JSON.stringify([{id:'f1',date:'%s',time:'08:00',species:'Σαργός',tk:['R1'],cnt:4,_u:1}]));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t1',date:'%s',startMs:Date.now()-5*3600e3,endMs:Date.now()-2*3600e3,_u:1}]));}"%(old_,td_,td_))
