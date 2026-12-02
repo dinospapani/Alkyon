@@ -3,13 +3,13 @@
 # CRKE18C και του CRKB18C, γι' αυτό διορθώνονται (το 0,18-0,33 πάει ως 14,62 kg, όπως το CRKB16C).
 # Χρήση: python3 yuki_shock.py <yuki.pdf> <out.json>
 import pymupdf as fitz, re, json, sys
-S = [('CRSTL', 'Saikou Taper Line', 'tapered line · multicolor, change every 25 m · 250 m'),
-     ('CRTL5', 'Taper Line Cast', 'tapered line · multicolor, change every 25 m · 220 m'),
-     ('CRTL', 'Taper Line Cast', 'tapered line · multicolor, change every 25 m · 220 m'),
-     ('CRSS', 'Saikou Shock Leader', 'tapered shock leader · 15 m × 10 pcs'),
-     ('CR5S', 'Saikou Shock Leader Compact', 'tapered shock leader · 15 m × 5 pcs'),
-     ('CRSA', 'Safu Cast', 'tapered shock leader · bicolor (7,5 m colour + 7,5 m clear) · 15 m × 10 pcs'),
-     ('CRKE', 'Kei Cast', 'tapered shock leader · 15 m × 10 pcs'), ('CRKB', 'Kei Cast', 'tapered shock leader · 15 m × 10 pcs')]
+S = [('CRSTL', 'Saikou Taper Line', 'monofilament · tapered line · multicolor, change every 25 m · 250 m'),
+     ('CRTL5', 'Taper Line Cast', 'monofilament · tapered line · multicolor, change every 25 m · 220 m'),
+     ('CRTL', 'Taper Line Cast', 'monofilament · tapered line · multicolor, change every 25 m · 220 m'),
+     ('CRSS', 'Saikou Shock Leader', 'monofilament · tapered shock leader · 15 m × 10 pcs'),
+     ('CR5S', 'Saikou Shock Leader Compact', 'monofilament · tapered shock leader · 15 m × 5 pcs'),
+     ('CRSA', 'Safu Cast', 'monofilament · tapered shock leader · bicolor (7,5 m colour + 7,5 m clear) · 15 m × 10 pcs'),
+     ('CRKE', 'Kei Cast', 'monofilament · tapered shock leader · 15 m × 10 pcs'), ('CRKB', 'Kei Cast', 'monofilament · tapered shock leader · 15 m × 10 pcs')]
 FIX = {'CRKE18C': ('4,62-35,00', '9,9-77,36'), 'CRKB18C': ('4,62-14,62', '9,9-31,96')}
 RNG = re.compile(r'^\d+[.,]\d+-\d+[.,]?\d*$')
 if __name__ == '__main__':
