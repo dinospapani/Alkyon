@@ -50,4 +50,6 @@ test('Ημερολόγιο: το «Διάστημα» μέσα σε κουτί �
   assert.match(rd('v4/refine.css'), /\.rngrow\{[^}]*box-shadow:inset 0 0 0 1px var\(--line-strong\)/);
   const m = rd('v4/map-view.js');
   assert.doesNotMatch(m, /text:'⋯',onclick/); assert.match(m, /function crossLabel\(\)/); assert.match(m, /function mcPlace\(\)/);
+  /* map-pin (Dinos 2/12/2026): η ετικέτα «Εδώ ›» αφαιρέθηκε· το σημείο ανοίγει με παρατεταμένο πάτημα και σημάδι που σέρνεται */
+  assert.doesNotMatch(m, /class:'crossb'/); assert.match(m, /draggable:true/); assert.match(m, /function pinRender\(/); assert.match(m, /noName:true/);
 });
