@@ -9,6 +9,9 @@ function grNote(){ try{ if(B.country&&B.country()==='gr') return T(' Ελλάδ�
 var KEY='alkyon-gear', sortK=ls.get('alkyon-sort-gear','new');
 var TYPES={ll:{el:'Παραγάδι',en:'Longline',pt:false,c:'#3aa0ff'},net:{el:'Δίχτυ',en:'Net',pt:false,c:'#35c9a7'},trap:{el:'Ζεμπίλι / παγίδα',en:'Trap / pot',pt:true,c:'#b98cff'}};
 function tn(t){ var x=TYPES[t]||TYPES.net; return EN?x.en:x.el; }
+/* B4 (1.14.118): μέγεθος εργαλείου: παραγάδι = αγκίστρια, δίχτυ = μέτρα, κλουβιά = κομμάτια. Απόδοση και ανά 100 αγκίστρια / 100 m / κλουβί. */
+var SZ={ll:[T('Αγκίστρια','Hooks'),100,T(' ανά 100 αγκίστρια',' per 100 hooks')],net:[T('Μήκος δικτυού (m)','Net length (m)'),100,T(' ανά 100 m',' per 100 m')],trap:[T('Κλουβιά (κομμάτια)','Pots (pieces)'),1,T(' ανά κλουβί',' per pot')]};
+function szOf(it){ var v=+(it&&it.sz); return v>0&&v<100000?v:null; }
 function G(){ var g=ls.get(KEY,null); if(!g||!Array.isArray(g.items)) g={items:[],seq:{}}; if(!g.seq) g.seq={}; return g; }
 function put(g){ ls.set(KEY,g); B.emit('store',KEY); watch(); }
 /* 1.10.4: εργαλείο από το ρολόι που το άλλαξες στο κινητό: μένει η αλλαγή του κινητού (δεν το ξαναγράφει ο συγχρονισμός) */
@@ -216,6 +219,26 @@ function gsFillWx(list){
     AlkyonHist.range(g.pos[0],g.pos[1],g.t0,g.t1).then(function(r){ var ww=ls.get(WXK,{})||{}; ww[g.id]=r?{x:1,w:r.w,wm:r.wm,v:r.v,p:r.p,pd:r.pd}:{x:0,at:Date.now()}; ls.set(WXK,ww);
       var n=gsHost&&gsHost.querySelector('.gsnote'); if(n) n.textContent=T('Φέρνω καιρό… ','Fetching weather… ')+i+'/'+Math.min(todo.length,12); }).catch(function(){}).then(function(){ setTimeout(next,250); }); })();
 }
+/* B4 (1.14.118): συνθήκες στις ώρες του εργαλείου (ριξιές με ψάρια) σε σύγκριση με τα τσιμπήματα στο καλάμι.
+   Μόνο για να τα δεις δίπλα-δίπλα· τα ψάρια από εργαλεία μένουν ΕΞΩ από τη μάθηση του καλαμιού (insights/whycatch/«Πότε τσιμπάνε» φιλτράρουν b.gear).
+   Κανόνας ειλικρίνειας: ≥ 3 ριξιές με ψάρια και καιρό, ≥ 10 τσιμπήματα καλαμιού με καιρό· αλλιώς λέει πόσα λείπουν. */
+function med(a){ a=a.filter(function(v){ return typeof v==='number'&&isFinite(v); }).sort(function(x,y){ return x-y; }); var n=a.length; return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):null; }
+function share(a,k){ var n=a.filter(function(x){ return x!=null; }).length; return n?Math.round(a.filter(function(x){ return x===k; }).length/n*100):null; }
+function rodBites(){ return B.store.raw('bites').filter(function(b){ return !b.deleted&&!b.gear&&!b.miss&&!B.pest(b)&&(typeof b.wind==='number'||typeof b.wave==='number'); }); }
+function vsRod(host,list,wx){
+  var gw=list.filter(function(g){ return g.n>0&&wx[g.id]&&wx[g.id].x===1; }).map(function(g){ return wx[g.id]; }), rb=rodBites(), U=window.AlkyonUnits;
+  var c=h('section',{class:'card gvsrod'},h('h2',{text:T('Εργαλεία και καλάμι: σε τι συνθήκες έπιασες','Gear and rod: conditions when you caught')}));
+  if(gw.length<3||rb.length<10){ c.append(h('p',{class:'sub',text:T('Χρειάζονται τουλάχιστον 3 ριξιές με ψάρια (έχεις ','At least 3 sets with fish (you have ')+gw.length+T(') και 10 ψάρια στο καλάμι με καιρό (έχεις ',') and 10 rod catches with weather (you have ')+rb.length+T(') για σύγκριση.',') are needed for a comparison.')})); host.append(c); return; }
+  var pdK=function(v){ return v==null?null:v<=-2?'f':v>=2?'r':'s'; }, ptK=function(t){ return t==='fast'||t==='slow'?'f':t==='rise'?'r':t==='stable'?'s':null; }; /* forecast.js ptrendOf: fast/slow = πέφτει, rise = ανεβαίνει, stable */
+  var W=function(v){ return v==null?'—':(U&&U.wind?U.wind(v):Math.round(v)+' kn'); }, V=function(v){ return v==null?'—':(U&&U.wave?U.wave(v,1):B.num(v,1)+' m'); }, P=function(v){ return v==null?'—':v+'%'; };
+  var rows=[[T('Άνεμος (διάμεσος)','Wind (median)'),W(med(gw.map(function(x){ return x.w; }))),W(med(rb.map(function(b){ return b.wind; })))],
+    [T('Κύμα (διάμεσος)','Waves (median)'),V(med(gw.map(function(x){ return x.v; }))),V(med(rb.map(function(b){ return b.wave; })))],
+    [T('Πίεση πέφτει','Pressure falling'),P(share(gw.map(function(x){ return pdK(x.pd); }),'f')),P(share(rb.map(function(b){ return ptK(b.ptrend); }),'f'))],
+    [T('Πίεση ανεβαίνει','Pressure rising'),P(share(gw.map(function(x){ return pdK(x.pd); }),'r')),P(share(rb.map(function(b){ return ptK(b.ptrend); }),'r'))]];
+  var tb=h('table',{class:'gvt'},h('thead',null,h('tr',null,h('th',{text:''}),h('th',{text:T('Εργαλεία','Gear')+' ('+gw.length+')'}),h('th',{text:T('Καλάμι','Rod')+' ('+rb.length+')'}))),h('tbody',null,rows.map(function(r){ return h('tr',null,h('td',{text:r[0]}),h('td',{text:r[1]}),h('td',{text:r[2]})); })));
+  c.append(tb,h('p',{class:'foot',text:T('Εργαλεία: ο καιρός όσο ήταν στο νερό (ριξιές με ψάρια). Καλάμι: ο καιρός τη στιγμή του τσιμπήματος. Ενδεικτικό, από τα δικά σου μόνο· δεν μπαίνει στη μάθηση του καλαμιού.','Gear: the weather while in the water (sets with fish). Rod: the weather at the bite. Indicative, from your own data only; it does not enter the rod learning.')}));
+  host.append(c); }
+B.gearVsRod=function(host){ var wx=ls.get(WXK,{})||{}; vsRod(host,gsItems(),wx); };
 function gsPaint(first){
   if(!gsHost||(!first&&!gsHost.isConnected)) return; var host=gsHost; host.replaceChildren();
   var sel=ls.get(GSK,'all'), wx=ls.get(WXK,{})||{};
@@ -235,6 +258,7 @@ function gsPaint(first){
     ws(T('Κύμα (μέγιστο)','Waves (max)'),function(c){ return c.v==null?null:c.v<0.5?'a':c.v<=1?'b':'c'; },{a:T('Κάτω από 0,5 m','Under 0.5 m'),b:T('0,5–1 m','0.5–1 m'),c:T('Πάνω από 1 m','Over 1 m')});
     ws(T('Πίεση όσο ήταν μέσα','Pressure while in the water'),function(c){ return c.pd==null?null:c.pd<=-2?'a':c.pd>=2?'c':'b'; },{a:T('Πέφτει','Falling'),b:T('Σταθερή','Steady'),c:T('Ανεβαίνει','Rising')}); }
   gsSection(host,T('Μήνας','Month'),gsGroup(list,function(g){ return new Date(g.t0).getMonth(); },[0,1,2,3,4,5,6,7,8,9,10,11]),function(k){ return MON12[k]; });
+  try{ vsRod(host,list,wx); }catch(e){}
   var pend=list.filter(function(g){ return g.pos&&!wx[g.id]; }).length, failed=list.filter(function(g){ return wx[g.id]&&wx[g.id].x===0; }).length;
   host.append(h('p',{class:'foot gsnote',text:wl.length?T('Ο καιρός είναι εκτίμηση μοντέλου (Open-Meteo) και αφορά ','Weather is a model estimate (Open-Meteo) for ')+wl.length+T(' από ',' of ')+list.length+T(' ριξιές.',' sets.'):(pend?T('Φέρνω τον καιρό…','Fetching weather…'):(failed?T('Δεν βρέθηκε καιρός (χρειάζεται σύνδεση).','Weather not found (needs internet).'):''))}));
   gsFillWx(list);
@@ -274,6 +298,7 @@ function detail(id){
   if(sk) rows.push([T('Χρόνος στη θάλασσα','Time in water'),dur(sk)]);
   rows.push([T('Ψάρια','Catches'),f.n+(f.kg?' · '+B.num(f.kg,1)+' kg':'')]);
   if(sk&&f.n) rows.push([T('Απόδοση','Catch rate'),B.num(f.n/(sk/3600000),1)+T(' ψάρια/ώρα',' catches/hour')]);
+  var z=szOf(it), zt=SZ[it.type]; if(z&&zt){ rows.push([zt[0].replace(/ \(.*\)$/,''),String(z)+(it.type==='net'?' m':'')]); if(f.n) rows.push([T('Ψάρια','Catches')+zt[2],B.num(f.n/z*zt[1],1)]); }
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
   if(it.notes) body.append(h('div',{class:'card'},h('p',{class:'p',text:it.notes})));
   var bs=B.store.raw('bites').filter(function(b){ return b.gear===it.id&&!b.miss&&!B.pest(b); });
@@ -297,13 +322,16 @@ function edit(id){
   var nmI=h('input',{type:'text',maxlength:'40',value:it.name||'',placeholder:tn(it.type)}), ty=h('select',{class:'select'}); Object.keys(TYPES).forEach(function(k){ ty.append(h('option',{value:k,text:tn(k)})); }); ty.value=it.type;
   var st=h('input',{type:'datetime-local',value:dtv(it.set&&it.set.ta)}), ht=it.haul&&it.haul.ta?h('input',{type:'datetime-local',value:dtv(it.haul.ta)}):null, nt=h('textarea',{rows:'2',maxlength:'300'}); nt.value=it.notes||'';
   var err=h('p',{class:'err',role:'alert'});
-  var f=h('form',{class:'bform',novalidate:true},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nmI),h('label',{class:'fld'},h('span',{text:T('Τύπος','Type')}),ty),h('label',{class:'fld'},h('span',{text:T('Ώρα ρίψης','Set time')}),st),ht?h('label',{class:'fld'},h('span',{text:T('Ώρα ανεβάσματος','Haul time')}),ht):null,h('label',{class:'fld'},h('span',{text:T('Σημειώσεις','Notes')}),nt),err,h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}));
+  var szI=h('input',{type:'number',min:'1',max:'99999',inputmode:'numeric',value:szOf(it)||''}), szL=h('span',{text:(SZ[it.type]||SZ.net)[0]});
+  ty.addEventListener('change',function(){ szL.textContent=(SZ[ty.value]||SZ.net)[0]; });
+  var f=h('form',{class:'bform',novalidate:true},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nmI),h('label',{class:'fld'},szL,szI),h('label',{class:'fld'},h('span',{text:T('Τύπος','Type')}),ty),h('label',{class:'fld'},h('span',{text:T('Ώρα ρίψης','Set time')}),st),ht?h('label',{class:'fld'},h('span',{text:T('Ώρα ανεβάσματος','Haul time')}),ht):null,h('label',{class:'fld'},h('span',{text:T('Σημειώσεις','Notes')}),nt),err,h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}));
   f.addEventListener('submit',function(ev){ ev.preventDefault(); var sv=st.value?Date.parse(st.value):0, hv=ht&&ht.value?Date.parse(ht.value):0;
     if(hv&&sv&&hv<sv){ err.textContent=T('Το ανέβασμα δεν μπορεί να είναι πριν τη ρίψη.','The haul cannot be before the set.'); return; }
     var g=G(), x=g.items.filter(function(i){ return i.id===id; })[0]; if(!x) return; mine(x);
     var n=nmI.value.trim().slice(0,40); if(n) x.name=n; else delete x.name; x.type=ty.value;
     if(sv){ x.set=x.set||{}; x.set.ta=sv; delete x.set.unknown; } if(hv&&x.haul) x.haul.ta=hv;
     var tt=nt.value.trim().slice(0,300); if(tt) x.notes=tt; else delete x.notes;
+    var zv=parseInt(szI.value,10); if(zv>0&&zv<100000) x.sz=zv; else delete x.sz;
     put(g); sh.close(); B.toast(T('Αποθηκεύτηκε.','Saved.')); });
   var sh=B.sheet({title:T('Επεξεργασία εργαλείου','Edit gear'),body:f});
 }

@@ -764,3 +764,8 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tsglist{display:grid;gap:4px;margin:8px 0 12px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
 .tsgrow{display:flex;gap:10px;align-items:baseline;font-size:14px}.tsgrow span{flex:0 0 34%;color:var(--ink-3)}.tsgrow b{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:650}
 .tsgform textarea{width:100%}.tsgr .tsglist{margin:6px 0}
+/* B4 1.14.118: εργαλεία και καλάμι δίπλα-δίπλα */
+.gvsrod .gvt{width:100%;border-collapse:collapse;font:600 13.5px/1.35 var(--font);font-variant-numeric:tabular-nums}
+.gvsrod .gvt th{font:700 12.5px var(--font);color:var(--ink-2);text-align:right;padding:4px 6px}
+.gvsrod .gvt th:first-child,.gvsrod .gvt td:first-child{text-align:left;color:var(--ink-2)}
+.gvsrod .gvt td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;color:var(--ink)}
