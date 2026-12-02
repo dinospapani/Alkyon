@@ -2232,16 +2232,16 @@ with sync_playwright() as p:
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
-      AK.biteForm(); await W(900); const s=top(); const sel=s.querySelector('.bfpfs'); o.sel=sel&&sel.value; const dl=()=>[...s.querySelectorAll('.g3 .fld > span')][2].textContent; o.dShore=dl();
+      AK.biteForm(); await W(900); const s=top(); const sel=s.querySelector('.bfpfs'); o.sel=sel&&sel.value; const ins=()=>[...s.querySelectorAll('.g3 input')]; const dl=()=>ins()[2].placeholder; const al=()=>{ const t=ins().slice(0,3).map(x=>Math.round(x.getBoundingClientRect().top)); return t[0]===t[1]&&t[1]===t[2]; }; o.dShore=dl(); o.alShore=al();
       const vis=()=>{ const v=[...s.querySelectorAll('.fld')].find(x=>/Ορατότητα/.test(x.textContent)); return !!v&&!v.hidden; }; o.visShore=vis();
-      sel.value='spear'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(200); o.dSpear=dl(); o.visSpear=vis(); const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitSpear=!!bc&&bc.hidden;
+      sel.value='spear'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(200); o.dSpear=dl(); o.alSpear=al(); o.visSpear=vis(); const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitSpear=!!bc&&bc.hidden;
       sel.value='shore'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
       const sp=s.querySelector('.spwrap input'); sp.value='Σαργός'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(100); s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900);
       const nb=AK.store.raw('bites').filter(x=>x.species==='Σαργός'&&!['o1','o3'].includes(x.id)).pop(); o.saved=nb?[nb.prof,nb.depth]:null; return o; }""")
     pg.wait_for_timeout(21000)
     r['clean']=pg.evaluate("()=>{ const g=id=>AK.store.raw('bites').find(x=>x.id===id); return [g('o1').depth, g('o1').depthSrc||null, g('o2').depth, g('o3').depth]; }")
-    check('Νέο ψάρι: τα πεδία ακολουθούν το ψάρεμα (Ακτή: «Βάθος (αν το ξέρεις)», Ψαροντούφεκο: «Βάθος κατάδυσης» + ορατότητα, χωρίς δόλωμα)· το ψάρι κρατά prof· παλιά βάθη ΧΑΡΤΗ σε ψάρια ακτής σβήνονται, σκάφους και γραμμένα από τον χρήστη μένουν (forms-1202)',
-          r['sel']=='shore' and r['dShore'].startswith('Βάθος (αν το ξέρεις)') and not r['visShore'] and r['dSpear'].startswith('Βάθος κατάδυσης') and r['visSpear'] and r['baitSpear'] and r['saved'] and r['saved'][0]=='shore' and r['saved'][1] is None and r['clean']==[None,None,60,3] and not pg._errs, [r,pg._errs]); c.close()
+    check('Νέο ψάρι: τα πεδία ακολουθούν το ψάρεμα (Ακτή: βάθος «αν το ξέρεις», Ψαροντούφεκο: «κατάδυσης» + ορατότητα, χωρίς δόλωμα· Βάρος/Μήκος/Βάθος στην ίδια ευθεία)· το ψάρι κρατά prof· παλιά βάθη ΧΑΡΤΗ σε ψάρια ακτής σβήνονται, σκάφους και γραμμένα από τον χρήστη μένουν (forms-1202)',
+          r['sel']=='shore' and r['dShore']=='αν το ξέρεις' and r['alShore'] and r['alSpear'] and not r['visShore'] and r['dSpear']=='κατάδυσης' and r['visSpear'] and r['baitSpear'] and r['saved'] and r['saved'][0]=='shore' and r['saved'][1] is None and r['clean']==[None,None,60,3] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage7: ποιότητα δεδομένων (μέτρηση / πρόγνωση / εκτίμηση / λείπει) και χαμένο ψάρι με τα ίδια δεδομένα')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__s7){sessionStorage.__s7=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'q1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',lat:35.1,lon:32.5,wind:7,wave:0.4,_u:1},{id:'q2',date:'2026-10-21',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,wind:9,wave:0.5,press:1013,sst:22,cloud:30,hist:1,_u:1},{id:'q3',date:'2026-10-22',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,press:1011,pb:{hpa:1011.2},_u:1}]));}")
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
