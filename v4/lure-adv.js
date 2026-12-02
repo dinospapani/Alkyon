@@ -85,7 +85,8 @@ B.lureConfirm=function(id,r){ var sh=B.sheet({title:T('Είναι αυτό το 
       h('button',{type:'button',class:'btn',text:T('Όχι','No'),onclick:function(){ sh.close(); }})))}); return sh; };
 /* ---------- 5) «Λείπει από το κουτί σου», μέγεθος τεχνητού ↔ ψαριού, «πού χάνω τεχνητά» ---------- */
 function combo(t){ var c=lureColorsKeys(t); return [t.kind||'',(c[0]||''),(c[1]||''),t.sizeEgi||(t.len>0?Math.round(t.len):'')].join('|'); }
-function comboName(t){ return label(Object.assign({},t,{name:''})).replace(/^ · /,'')||t.kind; }
+/* design-pass-2 (2/12/2026): ίδιο διαχωριστικό με το «Τι μου δουλεύει» (πορτοκαλί · κόκκινο, όχι πορτοκαλί/κόκκινο) */
+function comboName(t){ return label(Object.assign({},t,{name:''})).replace(/^ · /,'').replace(/\//g,' · ')||t.kind; }
 B.lureMissing=function(){ if(!B.lureSug) return []; var have={}; raw('tackle').forEach(function(t){ if(t.type==='lure'&&!(t.qty!=null&&+t.qty<=0)) have[combo(t)]=1; });
   var allT={}; raw('tackle',true).forEach(function(t){ if(t.type==='lure') allT[t.id]=t; }); var per={};
   raw('bites').forEach(function(b){ if(b.miss||b.gear||b.prof==='spear') return; var id=b.lure&&b.lure.tk&&!b.lure.u?b.lure.tk:(b.tk||[]).filter(function(x){ return allT[x]; })[0]; var t=id&&allT[id]; if(!t) return;

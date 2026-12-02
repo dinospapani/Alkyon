@@ -37,10 +37,12 @@ B.speciesSpotsOf=function(name){ var info=spInfo(name), cl=[], spots=raw('spots'
     var wi=c.wd.indexOf(Math.max.apply(null,c.wd)), mi=c.moon.indexOf(Math.max.apply(null,c.moon)), em=empty.filter(function(e){ return km(e.lat,e.lon,c.lat,c.lon)<=0.5; })[0];
     return {lat:c.lat,lon:c.lon,name:nm,n:c.n,days:Object.keys(c.days).length,months:Object.keys(c.mon).map(Number).sort(function(a,b){ return a-b; }),wind:c.wd[wi]>0?DIRS[wi]:null,moon:c.moon[mi]>0?MOONN[mi]:null,tag:!!c.tag,empty:em||null}; })
     .sort(function(a,b){ return b.n-a.n; }); };
+/* design-pass-2 (2/12/2026): «34,600, 32,900» με δεκαδικό κόμμα διαβαζόταν σαν τέσσερις αριθμοί → «34,600° Β · 32,900° Α» */
+function llTxt(la,lo){ var n=function(v){ return B.num?B.num(Math.abs(v),3):Math.abs(v).toFixed(3); }; return n(la)+'° '+(la>=0?T('Β','N'):T('Ν','S'))+' · '+n(lo)+'° '+(lo>=0?T('Α','E'):T('Δ','W')); }
 B.speciesSpots=function(name){ var list=B.speciesSpotsOf(name), body=h('div',{class:'bform spsp'});
   if(!list.length) body.append(h('p',{class:'sub',text:T('Δεν έχεις ακόμα ψάρια ή σημεία με ετικέτα για αυτό το είδος.','You have no catches or tagged spots for this species yet.')}));
-  list.slice(0,12).forEach(function(s){ body.append(h('button',{type:'button',class:'opr',onclick:function(){ B.closeSheet&&B.closeSheet(); if(B.mapGo) B.mapGo(s.lat,s.lon,14,null,{lab:s.name||name}); }},
-    h('span',{class:'opt'},h('b',{text:(s.name||(s.lat.toFixed(3)+', '+s.lon.toFixed(3)))+(s.tag?T(' · ετικέτα',' · tagged'):'')}),
+  list.slice(0,12).forEach(function(s){ body.append(h('button',{type:'button',class:'opr',onclick:function(){ B.closeSheet&&B.closeSheet(); if(B.mapGo) B.mapGo(s.lat,s.lon,14,null,{lab:s.name||name}); }},B.icon?B.icon('pin'):null,
+    h('span',{class:'opt'},h('b',{text:(s.name||llTxt(s.lat,s.lon))+(s.tag?T(' · ετικέτα',' · tagged'):'')}),
       h('small',{text:[s.n?s.n+T(' ψάρια σε ',' fish on ')+s.days+T(' μέρες',' days'):'',s.months.length?s.months.map(function(m){ return MON[m-1]; }).join(', '):'',s.wind?T('άνεμος ','wind ')+s.wind:'',s.moon||'',s.empty?'⚠ '+s.empty.trips+T(' άδειες έξοδοι εδώ',' empty trips here'):''].filter(Boolean).join(' · ')})))); });
   body.append(h('p',{class:'foot',text:T('Μόνο από τα δικά σου ψάρια και σημεία, στη συσκευή σου. Δεν τα βλέπουν φίλοι ούτε η κοινότητα.','Only from your own catches and spots, on your device. Friends and the community do not see them.')}));
   return B.sheet({title:T('Πού έπιασες: ','Where you caught: ')+name,body:body}); };

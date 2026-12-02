@@ -152,7 +152,7 @@ function open(o){
   function paintFilt(list){ filt.replaceChildren();
     var bc={}; list.forEach(function(r){ bc[r[1]]=(bc[r[1]]||0)+1; }); var brs=Object.keys(bc).sort(function(a,b){ return bc[b]-bc[a]||a.localeCompare(b); });
     if(st.brand&&!bc[st.brand]) st.brand='';
-    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα: όλες','Brand: any')+' ('+brs.length+')'})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:b+' · '+bc[b]})); }); bs.value=st.brand;
+    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα','Brand')+' · '+brs.length /* design-pass-2: «Μάρκα: όλες (174)» κοβόταν στα 360 px· ίδια μορφή με «DTD · 538» */})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:b+' · '+bc[b]})); }); bs.value=st.brand;
     bs.addEventListener('change',function(){ st.brand=bs.value; st.n=PAGE; paint(); });
     filt.append(bs);
     var K=BK[type]; if(K&&!(type==='line'&&st.cat&&st.cat!=='pe')&&!(type==='leader'&&st.cat!=='pe')&&!(type==='reel'&&st.cat&&st.cat!=='spin')){
