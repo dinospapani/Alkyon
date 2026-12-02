@@ -44,6 +44,23 @@ function parseCsv(text){ var lines=text.replace(/^﻿/,'').split(/\r?\n/).filter
     if(ok(la,lo)) out.wp.push({name:iN>=0?c[iN]||'':'',notes:iNo>=0?c[iNo]||'':'',lat:la,lon:lo,depth:iD>=0&&num(c[iD])!=null?Math.abs(num(c[iD])):null}); });
   return out; }
 
+/* 2/12/2026 (Dinos): Furuno. Τα TZtouch / TZtouch2 / TZtouch3 / GP-1871F βγάζουν GPX (προτιμάται, το διαβάζει το parseGpx) ή «CSV» μορφής NavNet 3D:
+   πρώτη γραμμή «WP,<major>,<minor>», μετά ID, ομάδα, εμφάνιση, πλάτος (DD-MM.mmmmN), μήκος (DDD-MM.mmmmE), όνομα, σχόλιο, θερμ. (0,1 °C), βάθος (0,01 m), …
+   Τα παλιά GP (π.χ. GP-33/39) γράφουν γραμμές NMEA «$PFEC,GPwpl,ddmm.mm,N,dddmm.mm,E,ΟΝΟΜΑ,…». Το «_rte.csv» έχει μόνο αριθμούς σημείων, όχι θέσεις. */
+function furLL(s,neg){ s=String(s||'').trim().toUpperCase(); if(!s) return null; var m=/^(\d{1,3})-(\d{1,2}(?:\.\d+)?)-?([NSEW])?$/.exec(s), v;
+  if(m) v=+m[1]+(+m[2])/60; else { var n=num(s.replace(/[NSEW]$/,'')); if(n==null) return null; v=n; m=[0,0,0,(/[NSEW]$/.exec(s)||[''])[0]]; }
+  if(m[3]==='S'||m[3]==='W'||neg) v=-v; return v; }
+function nmeaLL(v,h){ var n=num(v); if(n==null) return null; var d=Math.floor(n/100), r=d+(n-d*100)/60; return (h==='S'||h==='W')?-r:r; }
+function isFuruno(t){ var l=t.replace(/^﻿/,'').split(/\r?\n/).filter(function(x){ return x.trim()&&!/^\s*#/.test(x); }); return !!l.length&&(/^\s*(WP|RT)\s*,\s*\d+/i.test(l[0])||/\$PFEC,GPwpl/i.test(t)); }
+function parseFuruno(text){ var out={wp:[],tr:[]}, L=text.replace(/^﻿/,'').split(/\r?\n/);
+  if(/\$PFEC,GPwpl/i.test(text)){ L.forEach(function(l){ var c=l.split('*')[0].split(','); if(!/GPwpl/i.test(c[1]||'')) return; var la=nmeaLL(c[2],(c[3]||'').trim().toUpperCase()), lo=nmeaLL(c[4],(c[5]||'').trim().toUpperCase());
+    if(ok(la,lo)) out.wp.push({name:(c[6]||'').trim(),notes:(c[8]||'').replace(/^@./,'').trim(),lat:la,lon:lo,depth:null}); }); return out; }
+  var data=L.filter(function(x){ return x.trim()&&!/^\s*#/.test(x); }); if(!data.length) return out;
+  if(/^\s*RT\s*,/i.test(data[0])){ var e=new Error('furuno-rte'); throw e; }
+  data.slice(1).forEach(function(l){ var c=l.split(',').map(function(x){ return x.replace(/^"|"$/g,'').trim(); }); var la=furLL(c[3]), lo=furLL(c[4]);
+    if(!ok(la,lo)) return; var dp=num(c[8]); out.wp.push({name:c[5]||'',notes:c[6]||'',lat:la,lon:lo,depth:dp!=null&&dp>0&&dp<300000?Math.round(dp/10)/10:null}); });
+  return out; }
+
 /* ---------- αποθήκευση ---------- */
 function existsSpot(w){ return S().raw('spots').some(function(s){ return !s.deleted&&typeof s.lat==='number'&&km(s.lat,s.lon,w.lat,w.lon)<0.03&&(!w.name||!s.name||String(s.name).toLowerCase()===String(w.name).toLowerCase()); }); }
 function existsTrip(t){ return S().raw('trips').some(function(x){ return !x.deleted&&t.t0&&x.startMs&&Math.abs(x.startMs-t.t0)<60000; }); }
@@ -79,24 +96,24 @@ function handle(file,msg,sh0){
         msg.textContent=T('Εισήχθησαν ','Imported ')+res.dives.length+T(' καταδύσεις. Φαίνονται στο Ημερολόγιο › Έξοδοι, με τύπο ψαρέματος «Ψαροντούφεκο».',' dives. They show in Logbook › Trips with the Spearfishing type.'); }
       catch(e){ msg.textContent=(e&&e.message==='nodives')?T('Δεν βρέθηκαν καταδύσεις (χρειάζονται δεδομένα βάθους). Αν είναι διαδρομή GPS από ρολόι, εξήγαγέ την ως GPX.','No dives found (depth data needed). If it is a GPS route from a watch, export it as GPX.'):T('Το αρχείο δεν αναγνωρίστηκε.','The file was not recognised.'); } };
     if(fit) r.readAsArrayBuffer(file); else r.readAsText(file); return; }
-  if(/\.(kmz|usr|adm|fsh|gdb)$/.test(n)){ msg.textContent=T('Αυτή η μορφή είναι κλειστή του κατασκευαστή. Από το plotter ή την εφαρμογή του κάνε εξαγωγή σε GPX και φέρε αυτό το αρχείο.','This is a closed manufacturer format. Export to GPX from the plotter or its app and import that file.'); return; }
-  file.text().then(function(t){ var res=/\.kml$/.test(n)||/<kml[\s>]/i.test(t.slice(0,500))?parseKml(t):/\.csv$|\.txt$/.test(n)?parseCsv(t):parseGpx(t);
+  if(/\.(kmz|usr|adm|fsh|gdb|tzd|tzx)$/.test(n)){ msg.textContent=T('Αυτή η μορφή είναι κλειστή του κατασκευαστή. Από το plotter ή την εφαρμογή του κάνε εξαγωγή σε GPX και φέρε αυτό το αρχείο.','This is a closed manufacturer format. Export to GPX from the plotter or its app and import that file.'); return; }
+  file.text().then(function(t){ var res=/\.kml$/.test(n)||/<kml[\s>]/i.test(t.slice(0,500))?parseKml(t):/\.csv$|\.txt$/.test(n)?(isFuruno(t)?parseFuruno(t):parseCsv(t)):parseGpx(t);
     if(!res.wp.length&&!res.tr.length){ msg.textContent=T('Δεν βρέθηκαν σημεία ή διαδρομές στο αρχείο.','No waypoints or tracks found in the file.'); return; }
-    msg.textContent=''; preview(res,file,sh0); }).catch(function(){ msg.textContent=T('Το αρχείο δεν διαβάστηκε. Υποστηρίζονται GPX, KML, CSV, FIT και UDDF.','The file could not be read. GPX, KML, CSV, FIT and UDDF are supported.'); });
+    msg.textContent=''; preview(res,file,sh0); }).catch(function(e){ msg.textContent=e&&e.message==='furuno-rte'?T('Αυτό είναι αρχείο διαδρομών Furuno (_rte.csv) και δεν έχει θέσεις. Φέρε το αρχείο σημείων (_wpt.csv) ή κάνε εξαγωγή σε GPX.','This is a Furuno routes file (_rte.csv) and has no positions. Bring the waypoints file (_wpt.csv) or export to GPX.'):T('Το αρχείο δεν διαβάστηκε. Υποστηρίζονται GPX, KML, CSV (και Furuno), FIT και UDDF.','The file could not be read. GPX, KML, CSV (including Furuno), FIT and UDDF are supported.'); });
 }
 B.importSheet=function(){
-  var msg=h('p',{class:'sub',role:'status'}), sh, f=h('input',{type:'file',accept:'.gpx,.kml,.kmz,.csv,.txt,.fit,.uddf,.usr,.adm,application/gpx+xml,application/vnd.google-earth.kml+xml,text/csv',hidden:true});
+  var msg=h('p',{class:'sub',role:'status'}), sh, f=h('input',{type:'file',accept:'.gpx,.kml,.kmz,.csv,.txt,.fit,.uddf,.usr,.adm,.tzd,application/gpx+xml,application/vnd.google-earth.kml+xml,text/csv',hidden:true});
   f.addEventListener('change',function(){ var x=f.files&&f.files[0]; f.value=''; if(x) handle(x,msg,sh); });
   function src(ic,t,d){ return h('div',{class:'imsrc'},h('span',{class:'imi',html:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>'}),h('span',{class:'tx'},h('b',{text:t}),h('small',{text:d}))); }
   var PL='<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10M12 17v4M7 12l3-3 3 2 4-4"/>', WA='<circle cx="12" cy="12" r="6"/><path d="M9 3h6l1 3H8zM9 21h6l1-3H8zM12 9v3l2 1"/>', MP='<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', TB='<path d="M4 5h16v14H4zM4 10h16M10 5v14"/>';
   sh=B.sheet({title:T('Εισαγωγή από plotter ή ρολόι','Import from plotter or watch'),body:h('div',{class:'bform'},
-    src(PL,T('Plotter / GPS · GPX','Plotter / GPS · GPX'),T('Garmin, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Σημεία → Τα σημεία μου, διαδρομές → Έξοδοι.','Garmin, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Waypoints → My spots, tracks → Trips.')),
+    src(PL,T('Plotter / GPS · GPX','Plotter / GPS · GPX'),T('Garmin, Furuno, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Σημεία → Τα σημεία μου, διαδρομές → Έξοδοι.','Garmin, Furuno, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Waypoints → My spots, tracks → Trips.')),
     src(WA,T('Ρολόι κατάδυσης · FIT, UDDF','Dive watch · FIT, UDDF'),T('Garmin Descent, Suunto, Shearwater, Mares κ.ά. Βάθος και χρόνος κάθε κατάδυσης.','Garmin Descent, Suunto, Shearwater, Mares and others. Depth and time of each dive.')),
     src(MP,T('Google Earth / My Maps · KML','Google Earth / My Maps · KML'),T('Σημεία και γραμμές.','Points and lines.')),
-    src(TB,T('Πίνακας · CSV','Spreadsheet · CSV'),T('Στήλες: πλάτος, μήκος, όνομα, βάθος (σε οποιαδήποτε σειρά).','Columns: latitude, longitude, name, depth (any order).')),
+    src(TB,T('Πίνακας · CSV','Spreadsheet · CSV'),T('Στήλες: πλάτος, μήκος, όνομα, βάθος (σε οποιαδήποτε σειρά). Και το CSV σημείων της Furuno (NavNet 3D / TZtouch, «_wpt.csv»).','Columns: latitude, longitude, name, depth (any order). Also Furuno waypoint CSV (NavNet 3D / TZtouch, “_wpt.csv”).')),
     h('label',{class:'btn pri full'},T('Διάλεξε αρχείο','Choose a file'),f),msg,
     B.plotterScan?h('button',{class:'btn full',type:'button',text:T('Φωτογραφία οθόνης plotter (AI)','Photo of a plotter screen (AI)'),onclick:function(){ sh.close(true); B.plotterScan(); }}):null,
-    h('p',{class:'foot',text:T('Τα αρχεία διαβάζονται μόνο στο κινητό σου. Αν το plotter σώζει σε δική του μορφή (π.χ. Lowrance .usr, Garmin .adm), κάνε εξαγωγή σε GPX από το μενού του ή από την εφαρμογή του (ActiveCaptain, Navico, RayConnect).','Files are read only on your phone. If the plotter saves its own format (e.g. Lowrance .usr, Garmin .adm), export to GPX from its menu or app (ActiveCaptain, Navico, RayConnect).')}))});
+    h('p',{class:'foot',text:T('Τα αρχεία διαβάζονται μόνο στο κινητό σου. Αν το plotter σώζει σε δική του μορφή (π.χ. Lowrance .usr, Garmin .adm, Furuno .tzd), κάνε εξαγωγή σε GPX από το μενού του ή από την εφαρμογή του (ActiveCaptain, Navico, RayConnect). Furuno TZtouch: Files › Export File Format › GPX.','Files are read only on your phone. If the plotter saves its own format (e.g. Lowrance .usr, Garmin .adm, Furuno .tzd), export to GPX from its menu or app (ActiveCaptain, Navico, RayConnect). Furuno TZtouch: Files › Export File Format › GPX.')}))});
 };
-B.importParse={gpx:parseGpx,kml:parseKml,csv:parseCsv};
+B.importParse={gpx:parseGpx,kml:parseKml,csv:parseCsv,furuno:parseFuruno,isFuruno:isFuruno};
 })();
