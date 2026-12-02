@@ -29,7 +29,7 @@ B.lockSync=function(){ try{ var on=wanted(), t=trip();
     regd=false; /* οι τίτλοι αλλάζουν με το επόμενο τεχνητό: ξαναγράφεται η κατηγορία */ return L2; }
   return null; }catch(e){ return null; } };
 /* εφαρμογή ενός πατήματος (από οθόνη κλειδώματος, ζωντανά ή από την ουρά) */
-B.lockAct=function(act,t){ try{ var s=safe(); if(!s.active) return null; t=+t||Date.now();
+B.lockAct=function(act,t,src){ try{ var s=safe(); if(!s.active) return null; t=+t||Date.now(); try{ if(B.lureUsage) B.lureUsage(src==='watch'?'watchActs':'lockActs'); }catch(e){} /* B9: μόνο μετρητής */
   if(act==='fish'){ var id=B.quickRec?B.quickRec(false,null,t,true):null; if(B.say) B.say(T('Το έγραψα','Logged'),null,'lockf',0); return {fish:id}; }
   if(act==='change'){ var nx=nextOf(s); if(!nx) return null; B.lureChange(1,nx); /* η αλλαγή μετρά από την ώρα του πατήματος */ var s2=safe(), L=s2.lure, last=L&&L.seg&&L.seg[L.seg.length-1], prev=L&&L.seg.slice(0,-1).filter(function(x){ return x.r===1; }).pop(); if(last&&last.tk===nx&&t<last.t){ last.t=Math.max(t,prev?prev.t+1000:t); last.lock=1; ls.set('alkyon-safe',s2); } /* όχι πριν από το προηγούμενο τμήμα */
     B.lockSync(); return {change:nx}; }

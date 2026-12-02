@@ -20,7 +20,7 @@ B.lureWatchSync=function(){ try{ var s=safe(), on=s.active&&s.lure&&(s.lure.box|
 var busy=false;
 B.lureWatchPoll=function(){ var s=safe(); if(busy||!s.active||!s.lure||!B.cloud||!B.cloud.session||!B.cloud.session()) return Promise.resolve(0); busy=true;
   return B.cloud.rest('records?kind=eq.wact&deleted=eq.false&select=id,data&order=updated_at.asc&limit=20').then(function(r){ return r.json(); }).then(function(rows){ var n=0;
-    return (rows||[]).reduce(function(p,row){ return p.then(function(){ var d=row.data||{}; if(+d.t>=(s.start||0)&&B.lockAct){ B.lockAct('change',+d.t); n++; }
+    return (rows||[]).reduce(function(p,row){ return p.then(function(){ var d=row.data||{}; if(+d.t>=(s.start||0)&&B.lockAct){ B.lockAct('change',+d.t,'watch'); n++; }
       return B.cloud.rest('records?kind=eq.wact&id=eq.'+encodeURIComponent(row.id),{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({deleted:true,updated_at:new Date().toISOString()})}).catch(function(){}); }); },Promise.resolve()).then(function(){ return n; }); })
     .catch(function(){ return 0; }).then(function(n){ busy=false; if(n) B.lureWatchSync(); return n; }); };
 /* 3) ψάρια από το ρολόι → τεχνητό στο νερό εκείνη την ώρα */
