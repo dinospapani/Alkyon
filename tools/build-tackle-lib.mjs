@@ -20,7 +20,7 @@ const FIELDS = { rod: ['model','spec','lw','pe','tech','img'], reel: ['model','s
   hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img','cols','cn'], acc: ['model','spec','kind','qty','img'] };
 /* 30/11/2026: φωτογραφία κατασκευαστή μόνο με γραπτή άδεια. Σήμερα μόνο η DTD (email 30/11/2026: «μόνο για προϊόντα DTD, όχι άλλες μάρκες»).
    Αρχεία στο img/tackle/<μάρκα>/…webp, από το dtd.hr (όχι από το dtdshop.eu, που είναι άλλη εταιρεία). */
-const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/, 'KZ Lures': /^kz\/[a-z0-9-]+\.webp$/, Misaki: /^misaki\/[a-z0-9-]+\.webp$/, Fishus: /^fishus\/[a-z0-9-]+\.webp$/ }; /* Misaki: άδεια ArtFishing 30/11/2026 */ /* 2/12/2026: KZ με άδεια (ο Dinos μίλησε με την KZ), από το kzlures.com */
+const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/, 'KZ Lures': /^kz\/[a-z0-9-]+\.webp$/, Misaki: /^misaki\/[a-z0-9-]+\.webp$/, Fishus: /^fishus\/[a-z0-9-]+\.webp$/, Yuki: /^yuki\/[a-z0-9-]+\.webp$/ }; /* 2/12/2026: Yuki (ArtFishing, ίδια άδεια 30/11: «photos for all our articles») */ /* Misaki: άδεια ArtFishing 30/11/2026 */ /* 2/12/2026: KZ με άδεια (ο Dinos μίλησε με την KZ), από το kzlures.com */
 
 const errs = [];
 const num = (x) => typeof x === 'number' && isFinite(x) && x > 0;
