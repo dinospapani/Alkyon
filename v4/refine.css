@@ -449,9 +449,11 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .dqline .dq.meas{border-color:var(--good)}.dqline .dq.est{border-style:dashed}.dqline .dq.miss{opacity:.85}
 
 /* στάδιο 8 (#46): διάστημα Ημερολογίου ως μενού */
-.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
-.rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
-.rngrow .rngsel{flex:1;min-height:44px;max-width:240px}
+/* 2/12/2026 (Dinos): το «Διάστημα» μέσα σε κουτί, ίδιο με την αναζήτηση (όχι ετικέτα έξω + μενού) */
+.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px;background:var(--surface);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-strong);padding:0 0 0 14px;min-height:48px}
+.rngrow .rngic{width:19px;height:19px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rngrow .rnglab{font:500 15px var(--font);color:var(--ink-3);flex:none}
+.rngrow .rngsel{flex:1;min-width:0;min-height:46px;max-width:none;border:0;background-color:transparent;box-shadow:none;font-size:16px;font-weight:600;color:var(--ink);padding-left:0;text-align:right;text-align-last:right}
 
 /* depth-list: αναζήτηση στη λίστα της Ζώνης βάθους */
 .sfpick .sfq{width:100%;min-height:44px;margin:4px 0 8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 15px var(--font)}
