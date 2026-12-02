@@ -873,6 +873,7 @@ var LIC={cloudsat:'<svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 1 1 1.4-8.8
   cur:'<svg viewBox="0 0 24 24"><path d="M4 17c4-1 6-5 9-9"/><path d="M9 7h4v4"/><path d="M11 20c4-1 6-4 8-8"/><path d="M15 12h4v4"/></svg>',
   st:'<svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-3 3.5 3 3.5H6"/><path d="M3 21h6"/></svg>',
   card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4M7 14h7M15 10h2"/></svg>',
+  hab:'<svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M7 20c0-5 2-8 2-12M12 20c0-6-2-9 0-14M17 20c0-4-2-7-1-10"/></svg>',
   depth:'<svg viewBox="0 0 24 24"><path d="M3 6c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/><path d="M12 11v9M8 16l4 4 4-4"/></svg>',
   marks:'<svg viewBox="0 0 24 24"><path d="M12 3v14"/><path d="M8 7h8l-2 4h-4z"/><path d="M5 21h14"/></svg>',
   zone:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
@@ -928,7 +929,8 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     tile('sst',T('Νερό','Water'),T('θερμοκρ., μέτωπα','temp., fronts'),function(){ return !!(B.sst&&B.sst.on()); },function(v){ if(B.sst) B.sst.set(v); }),
     tile('chl',T('Τροφή','Food'),T('χλωροφύλλη, δορυφόρος','chlorophyll, satellite'),function(){ return !!cfg.chl; },function(v){ cfg.chl=v; saveCfg(); drawSat(); if(v) setTimeout(function(){ satNote('chl'); },900); }),
     B.mydepth||B.sounder?tile('mydepth',T('Ο βυθός μου','My depths'),T('από το βυθόμετρό σου','from your sounder'),function(){ return !!(B.mydepth&&B.mydepth.on()); },function(v){ if(B.mydepth) B.mydepth.set(v); }):null, /* 1.10.12 */
-    tile('depth',T('Δομή βυθού','Seabed'),T('drop-offs, υψώματα','drop-offs, rises'),function(){ return !!(B.seabed&&B.seabed.on()); },function(v){ if(B.seabed) B.seabed.set(v); }),
+    tile('depth',T('Δομή βυθού','Seabed'),T('drop-offs, υψώματα, ναυάγια','drop-offs, rises, wrecks'),function(){ return !!(B.seabed&&B.seabed.on()); },function(v){ if(B.seabed) B.seabed.set(v); }),
+    B.habitat?tile('hab',T('Βιότοπος βυθού','Seabed habitat'),T('ποσειδωνία, ύφαλοι, άμμος','Posidonia, reef, sand'),function(){ return !!B.habitat.on(); },function(v){ B.habitat.set(v); }):null,
     (function(){ try{ return map&&inCyR(); }catch(e){ return false; } })()?tile('rain',T('Βροχή (ραντάρ)','Rain (radar)'),T('τελευταίες 2 ώρες, κινούμενο','last 2 hours, animated'),function(){ return !!cfg.rain; },function(v){ cfg.rain=v; if(v) barOnly('rain'); saveCfg(); drawRain(); }):null,
     tile('rainfc',T('Βροχή, καταιγίδες','Rain, thunder'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.rainfc; },function(v){ cfg.rainfc=v; if(v) barOnly('rainfc'); saveCfg(); drawRainFc(); }),
     tile('cloudfc',T('Σύννεφα','Clouds'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.cloudfc; },function(v){ cfg.cloudfc=v; if(v) barOnly('cloudfc'); saveCfg(); drawRainFc(); }),

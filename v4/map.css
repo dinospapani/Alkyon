@@ -423,6 +423,9 @@ body:not(.mapon) .sstleg,.sstleg[hidden]{display:none}
 /* v31z525: δομή βυθού */
 .mk.peak{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-70%);pointer-events:auto}
 .mk.peak i{font-style:normal;color:#ffd23f;font-size:16px;line-height:1;text-shadow:0 0 3px #000,0 0 6px #000}
+.mk.wreck{display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-70%);pointer-events:auto;cursor:pointer}
+.mk.wreck i{font-style:normal;color:#9fd3ff;font-size:16px;line-height:1;text-shadow:0 0 3px #000,0 0 6px #000}
+.mk.wreck b{font:800 10.5px var(--font);color:#fff;background:rgba(12,22,32,.8);border-radius:6px;padding:1px 5px;margin-top:1px;white-space:nowrap}
 .mk.peak b{font:800 10.5px var(--font);color:#fff;background:rgba(12,22,32,.8);border-radius:6px;padding:1px 5px;margin-top:1px;white-space:nowrap}
 .sbleg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 30px + var(--ndwh,0px) + 60px);z-index:18;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:calc(100vw - 24px);padding:7px 12px;border-radius:14px;background:color-mix(in srgb,var(--surface) 92%,transparent);color:var(--ink);box-shadow:0 6px 18px rgba(0,0,0,.25);font:600 11px var(--font)}
 .sbleg b{font:800 11.5px var(--font)}
@@ -1249,3 +1252,6 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
    Τα αναδυόμενα (συντεταγμένες κ.λπ.) και τα πεδία μένουν επιλέξιμα. */
 #v4map,#v4map *,.bigtrip,.bigtrip *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #v4map .leaflet-popup-content,#v4map .leaflet-popup-content *,.bigtrip input,.bigtrip textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+/* B3 1.14.118: υπόμνημα «Βιότοπος βυθού» πάνω από το υπόμνημα της «Δομής βυθού» όταν είναι ανοιχτά και τα δύο */
+.sbleg.hableg{transform:translate(-50%,calc(-100% - 8px))}
