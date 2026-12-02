@@ -49,8 +49,8 @@ function check(r, f) {
   if (d.cols != null) {
     /* 2/12/2026: και Misaki (κωδικοί και με αριθμούς, π.χ. Elochibi 09/12) · img/tackle/misaki/c/<σειρά>-<κωδ>.webp, άδεια ArtFishing 30/11 */
     if (typeof d.cols !== 'string' || !/^[A-Z0-9]{1,4}\*?(,[A-Z0-9]{1,4}\*?)*$/.test(d.cols)) errs.push('cols ' + at);
-    else if (/\*/.test(d.cols)) { const m = (b === 'DTD' && /^(dtd)\/(\d+)\.webp$/.exec(d.img || '')) || (b === 'Misaki' && /^(misaki)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Fishus' && /^(fishus)\/([a-z0-9-]+)\.webp$/.exec(d.img || ''));
-      if (!m) errs.push('cols * χωρίς φωτογραφία σειράς (DTD/Misaki/Fishus) ' + at);
+    else if (/\*/.test(d.cols)) { const m = (b === 'DTD' && /^(dtd)\/(\d+)\.webp$/.exec(d.img || '')) || (b === 'Misaki' && /^(misaki)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Fishus' && /^(fishus)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Yuki' && /^(yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img || ''));
+      if (!m) errs.push('cols * χωρίς φωτογραφία σειράς (DTD/Misaki/Fishus/Yuki) ' + at);
       else d.cols.split(',').filter((c) => c.endsWith('*')).forEach((c) => { if (!fs.existsSync(path.join(root, 'img', 'tackle', m[1], 'c', m[2] + '-' + c.slice(0, -1).toLowerCase() + '.webp'))) errs.push('cols εικόνα ' + c + ' ' + at); }); }
   }
   /* 2/12/2026: ονόματα χρωμάτων του κατασκευαστή «CP=Chrome Pilchard|MA=Mackerel» (μόνο κωδικοί που υπάρχουν στο cols) */

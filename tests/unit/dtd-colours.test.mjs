@@ -12,14 +12,14 @@ const L = ctx.window.TACKLE_LIB_K.lure;
 const withCols = L.filter((r) => r[3] && r[3].cols);
 
 /* 2/12/2026: φωτογραφία ανά χρώμα και στη Misaki (άδεια ArtFishing 30/11), κωδικοί και με αριθμούς (Elochibi) */
-test('cols: μορφή, φωτογραφίες μόνο σε DTD/Misaki/Fishus, κάθε * έχει αρχείο', () => {
+test('cols: μορφή, φωτογραφίες μόνο σε DTD/Misaki/Fishus/Yuki, κάθε * έχει αρχείο', () => {
   assert.ok(withCols.length >= 500, 'μοντέλα με χρώματα ' + withCols.length);
   let n = 0, nm = 0;
   for (const r of withCols) {
     assert.match(r[3].cols, /^[A-Z0-9]{1,4}\*?(,[A-Z0-9]{1,4}\*?)*$/);
     if (!/\*/.test(r[3].cols)) continue;
-    assert.ok(['DTD', 'Misaki', 'Fishus'].includes(r[1]), r[1]);
-    const m = r[1] === 'DTD' ? /^(dtd)\/(\d+)\.webp$/.exec(r[3].img) : /^(misaki|fishus)\/([a-z0-9-]+)\.webp$/.exec(r[3].img);
+    assert.ok(['DTD', 'Misaki', 'Fishus', 'Yuki'].includes(r[1]), r[1]);
+    const m = r[1] === 'DTD' ? /^(dtd)\/(\d+)\.webp$/.exec(r[3].img) : /^(misaki|fishus|yuki)\/([a-z0-9-]+)\.webp$/.exec(r[3].img);
     for (const c of r[3].cols.split(',').filter((x) => x.endsWith('*'))) { if (r[1] === 'DTD') n++; else nm++; assert.ok(fs.existsSync(path.join(ROOT, 'img/tackle', m[1], 'c', m[2] + '-' + c.slice(0, -1).toLowerCase() + '.webp')), r[2] + ' ' + c); }
   }
   assert.ok(n >= 900, 'φωτογραφίες DTD ' + n); assert.ok(nm >= 130, 'φωτογραφίες Misaki ' + nm);
