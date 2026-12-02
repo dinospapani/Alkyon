@@ -9,13 +9,16 @@ package com.alkyonfishing.app;
    lock-actions (29/11/2026, θέλει έγκριση):
      label({fish, change, text}) → κουμπιά της μόνιμης ειδοποίησης («🐟 Ψάρι», «Άλλαξα → ροζ») και κείμενο («Στο νερό: …»)· κενά = χωρίς κουμπιά
      actions({clear}) → {acts:[[act, t, lat, lon], …]} τα πατήματα από την οθόνη κλειδώματος (clear: σβήνει την ουρά)
-     event «tripAction» {act, t} όσο τρέχει η εφαρμογή */
+     event «tripAction» {act, t} όσο τρέχει η εφαρμογή
+   map-pin (2/12/2026): appSettings() → {ok} ανοίγει τις ρυθμίσεις της εφαρμογής στο σύστημα (άδεια θέσης μετά από άρνηση) */
 
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Build;
 
 import androidx.core.content.ContextCompat;
@@ -34,6 +37,19 @@ public class AlkTripPlugin extends Plugin {
     private static AlkTripPlugin inst;
     @Override public void load() { inst = this; }
     static void emit(String act, long t) { AlkTripPlugin p = inst; if (p == null) return; JSObject o = new JSObject(); o.put("act", act); o.put("t", t); try { p.notifyListeners("tripAction", o, true); } catch (Exception e) { } }
+
+    /* map-pin (2/12/2026): «Άνοιγμα ρυθμίσεων» από το φύλλο «Η θέση σου είναι κλειστή» */
+    @PluginMethod
+    public void appSettings(PluginCall call) {
+        try {
+            Intent it = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getContext().getPackageName(), null));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(it);
+            JSObject o = new JSObject(); o.put("ok", true); call.resolve(o);
+        } catch (Exception e) {
+            JSObject o = new JSObject(); o.put("ok", false); call.resolve(o);
+        }
+    }
 
     @PluginMethod
     public void label(PluginCall call) {

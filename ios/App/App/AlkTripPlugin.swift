@@ -38,7 +38,8 @@ public class AlkTripPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
         CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "fixes", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "status", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "appSettings", returnType: CAPPluginReturnPromise)
     ]
     private let lm = CLLocationManager()
     private let ud = UserDefaults.standard
@@ -50,6 +51,14 @@ public class AlkTripPlugin: CAPPlugin, CAPBridgedPlugin, CLLocationManagerDelega
     private var acked = false, n404 = 0
     private var born: TimeInterval = 0
     private let maxFixes = 4000
+
+    // map-pin (2/12/2026): «Άνοιγμα ρυθμίσεων» → Ρυθμίσεις › Alkyon (άδεια θέσης μετά από άρνηση)
+    @objc func appSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let u = URL(string: UIApplication.openSettingsURLString), UIApplication.shared.canOpenURL(u) else { call.resolve(["ok": false]); return }
+            UIApplication.shared.open(u, options: [:]) { ok in call.resolve(["ok": ok]) }
+        }
+    }
 
     override public func load() {
         lm.delegate = self
