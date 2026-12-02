@@ -1043,6 +1043,18 @@ with sync_playwright() as p:
         check('Εξοπλισμός ('+lg+'): Περιήγηση βιβλιοθήκης: κατηγορία, μάρκα, κάρτα με φωτογραφία DTD, «Αυτό είναι» συμπληρώνει, μηχανισμοί ανά τύπο, χωρά σε '+str(vw)+'×'+str(vh),
               r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'])
               and r['reel']=='spin,bait,conv,elec,other' and 'Tanacom' in r['elec'] and r['setHidden'] and r['gunHidden'] and not pg._errs, [r,pg._errs]); c.close()
+    # brand-az (Dinos 2/12 20:36): μάρκες A→Z, χωρίς ελληνικές λέξεις ως «μάρκες» στα αγγλικά («No brand», «Handmade» στο τέλος), Lemax σωστά
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init(lang='en')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      document.querySelector('.top .iconbtn[aria-label="New item"]').click(); await W(700); const sh=top();
+      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); const set=v=>{ ty.value=v; ty.dispatchEvent(new Event('change',{bubbles:true})); };
+      const brands=async v=>{ set(v); await W(200); sh.querySelector('.tkbrbtn').click(); await W(1500); const br=top(); const bs=br.querySelector('.tkbrf select'); const L=[...bs.options].slice(1).map(x=>x.textContent.replace(/ · \d+$/,'')); return [br,bs,L]; };
+      let [br,bs,L]=await brands('lure'); o.n=L.length; const core=L.filter(x=>x!=='No brand'&&x!=='Handmade'); const col=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+      o.sorted=core.every((x,i)=>i===0||col.compare(core[i-1],x)<=0); o.tail=L.slice(-2); o.greek=L.filter(x=>/[\u0370-\u03ff]/.test(x));
+      bs.value='~gen'; bs.dispatchEvent(new Event('change',{bubbles:true})); await W(300); o.gen=[...br.querySelectorAll('.tkbrk small')].map(x=>x.textContent); o.genN=br.querySelectorAll('.tkbrk').length;
+      br.querySelector('header .iconbtn:last-child').click(); await W(500); [br,bs,L]=await brands('rod'); o.rod=L.filter(x=>/lemax|λεμαχ/i.test(x)); br.querySelector('header .iconbtn:last-child').click(); await W(300); return o; }""")
+    check('Βιβλιοθήκη (EN): μάρκες με αλφαβητική σειρά· καμία ελληνική λέξη ως μάρκα («No brand», «Handmade» στο τέλος)· «No brand» δείχνει τα γενικά· καλάμια: «Lemax» (όχι «Lεμαχ») (brand-az)', r['sorted'] and r['tail']==['No brand','Handmade'] and r['greek']==[] and r['genN']>=10 and set(r['gen'])=={'No brand'} and r['rod']==['Lemax'] and not pg._errs, [r,pg._errs]); c.close()
     # tkback (Dinos 2/12 19:58): στις λεπτομέρειες της βιβλιοθήκης το ✕ και το «Πίσω» του κινητού γυρίζουν στη λίστα (ίδια φίλτρα), όχι στη «Νέα καταχώριση»
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)

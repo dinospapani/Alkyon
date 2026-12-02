@@ -149,10 +149,16 @@ function open(o){
     var tot=0; Object.keys(n).forEach(function(k){ tot+=n[k]; });
     chips.replaceChildren(h('button',{type:'button',class:'chip sm','aria-pressed':String(!st.cat),text:T('Όλα','All')+' · '+tot,onclick:function(){ st.cat=''; st.n=PAGE; st.bk=-1; paint(); }}));
     (CATS[type]||[]).forEach(function(c){ if(!n[c[0]]) return; chips.append(h('button',{type:'button',class:'chip sm','aria-pressed':String(st.cat===c[0]),'data-c':c[0],text:T(c[1],c[2])+' · '+n[c[0]],onclick:function(){ st.cat=st.cat===c[0]?'':c[0]; st.n=PAGE; st.bk=-1; st.brand=''; paint(); }})); }); }
+  var GENB={'Μεταλλικό':1,'Σιλικόνη':1,'Ψεύτικο':1,'Πλάνο':1,'Ατσαλόσυρμα':1}, COLL=(window.Intl&&Intl.Collator)?new Intl.Collator('en',{numeric:true,sensitivity:'base'}):null;
+  function bKey(b){ return GENB[b]?'~gen':b==='Χειροποίητη'?'~hand':b; }
+  function bLab(k){ return k==='~gen'?T('Χωρίς μάρκα','No brand'):k==='~hand'?T('Χειροποίητα','Handmade'):k; }
+  function bSort(a,b){ var sa=a.charAt(0)==='~', sb=b.charAt(0)==='~'; if(sa!==sb) return sa?1:-1; return COLL?COLL.compare(a,b):a.localeCompare(b); }
   function paintFilt(list){ filt.replaceChildren();
-    var bc={}; list.forEach(function(r){ bc[r[1]]=(bc[r[1]]||0)+1; }); var brs=Object.keys(bc).sort(function(a,b){ return bc[b]-bc[a]||a.localeCompare(b); });
+    /* brand-az (Dinos 2/12 20:36): οι μάρκες με αλφαβητική σειρά (A→Z, αριθμοί πρώτοι)· οι γενικές γραμμές χωρίς μάρκα (Μεταλλικό, Σιλικόνη, Ψεύτικο, Πλάνο,
+       Ατσαλόσυρμα) μαζί ως «Χωρίς μάρκα» και τα χειροποίητα ως «Χειροποίητα», στο τέλος, μεταφρασμένα. */
+    var bc={}; list.forEach(function(r){ var k=bKey(r[1]); bc[k]=(bc[k]||0)+1; }); var brs=Object.keys(bc).sort(bSort);
     if(st.brand&&!bc[st.brand]) st.brand='';
-    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα','Brand')+' · '+brs.length /* design-pass-2: «Μάρκα: όλες (174)» κοβόταν στα 360 px· ίδια μορφή με «DTD · 538» */})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:b+' · '+bc[b]})); }); bs.value=st.brand;
+    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα','Brand')+' · '+brs.length /* design-pass-2: «Μάρκα: όλες (174)» κοβόταν στα 360 px· ίδια μορφή με «DTD · 538» */})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:bLab(b)+' · '+bc[b]})); }); bs.value=st.brand;
     bs.addEventListener('change',function(){ st.brand=bs.value; st.n=PAGE; paint(); });
     filt.append(bs);
     var K=BK[type]; if(K&&!(type==='line'&&st.cat&&st.cat!=='pe')&&!(type==='leader'&&st.cat!=='pe')&&!(type==='reel'&&st.cat&&st.cat!=='spin')){
@@ -160,9 +166,9 @@ function open(o){
       ks.addEventListener('change',function(){ st.bk=+ks.value; st.n=PAGE; paint(); }); filt.append(ks); } else st.bk=-1; }
   function card(r){ var d=r[3]||{}, im=o.img(d), sp=d.spec?o.spec(d.spec,type):'';
     var pic=h('span',{class:'tkbri'+(im?' tkbph':' tkbart art')}); if(im) pic.append(h('img',{src:im,alt:'',loading:'lazy'})); else pic.innerHTML=o.art(type,d.kind);
-    return h('button',{type:'button',class:'tkbrk',onclick:function(){ detail(r); }},pic,h('b',{text:r[2]}),h('small',{text:r[1]}),sp?h('span',{class:'tkbrs',text:sp}):null); }
+    return h('button',{type:'button',class:'tkbrk',onclick:function(){ detail(r); }},pic,h('b',{text:r[2]}),h('small',{text:bLab(bKey(r[1]))}),sp?h('span',{class:'tkbrs',text:sp}):null); }
   function paint(){ paintChips(); var list=base(); paintFilt(list);
-    if(st.brand) list=list.filter(function(r){ return r[1]===st.brand; });
+    if(st.brand) list=list.filter(function(r){ return bKey(r[1])===st.brand; });
     if(st.bk>=0&&BK[type]){ var K=BK[type], b=K.b[st.bk]; list=list.filter(function(r){ return inB(K.v(r,r[3]||{}),b,K.inc); }); }
     cnt.textContent=list.length?(list.length+' '+(list.length===1?T('μοντέλο','model'):T('μοντέλα','models'))+(st.cat?' · '+catName(type,st.cat):'')):T('Δεν βρέθηκε κάτι. Άλλαξε φίλτρα ή γράψε το όνομα στη φόρμα.','Nothing found. Change the filters or type the name in the form.');
     grid.replaceChildren.apply(grid,list.slice(0,st.n).map(card));
