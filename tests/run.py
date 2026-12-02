@@ -2199,6 +2199,14 @@ with sync_playwright() as p:
         pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
         check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
               r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
+    # one-cross (Dinos 2/12 21:19): ένας σταυρός παντού, ίδιο σχήμα με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία)· πιο διάφανος χωρίς στρώμα, πλήρης στην επιλογή σημείου
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__oc){sessionStorage.__oc=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""()=>{ const x=document.querySelector('.cross'); const cs=getComputedStyle(x), a=getComputedStyle(x,'::after'); const w=document.createElement('div'); w.className='wxcross'; document.body.append(w); const ws=getComputedStyle(w);
+      const o={w:cs.width,op:cs.opacity,same:cs.backgroundImage===ws.backgroundImage&&cs.backgroundSize===ws.backgroundSize&&cs.width===ws.width,dot:a.width,before:getComputedStyle(x,'::before').content,vis:cs.display}; w.remove();
+      document.body.classList.add('mappick'); const c2=getComputedStyle(x); o.pick=[c2.width,c2.opacity]; document.body.classList.remove('mappick'); return o; }""")
+    check('Χάρτης: ένας σταυρός παντού, ίδιος με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία στο κέντρο)· χωρίς στρώμα 75% ορατός, στην επιλογή σημείου πλήρης (one-cross)', r['same'] and r['w']=='44px' and r['op']=='0.75' and r['dot']=='4px' and r['before']=='none' and r['vis']=='block' and r['pick']==['44px','1'] and not pg._errs, [r,pg._errs]); c.close()
     # pin-hold (Dinos 2/12 21:00, Android): κράτα πατημένο και ΣΥΝΕΧΙΣΕ να σέρνεις: κινείται το σημάδι, όχι ο χάρτης· και το σύρσιμο από τη λαβή δεν κινεί τον χάρτη
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__ph){sessionStorage.__ph=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
     c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
