@@ -34,6 +34,7 @@
 .th{flex:none;width:48px;height:48px;border-radius:12px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--ink-3)}
 .th img{width:100%;height:100%;object-fit:cover}
 .th svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.th.thmiss{position:relative;background:var(--poor-bg);color:var(--poor)}.th.thmiss svg{opacity:.55}.th .thx{position:absolute;right:5px;bottom:3px;font-style:normal;font-weight:800;font-size:14px;line-height:1;color:var(--poor)}
 .li .when{flex:none;color:var(--ink-2);font-size:12.5px;text-align:right;max-width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .relb{flex:none;color:var(--good);font-weight:800}
 .tc{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--good-bg);color:var(--good);font-weight:780;font-size:18px}

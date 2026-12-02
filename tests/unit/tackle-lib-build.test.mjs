@@ -45,7 +45,7 @@ test('one file per kind: only its own rows, loading twice adds nothing', () => {
     total += w.TACKLE_LIB.length;
   }
   assert.ok(total >= 5729);
-  assert.ok(Buffer.byteLength(R('tackle-lib-lure.js')) < 900 * 1024); /* όριο ασφαλείας· το τεχνητό είναι το μεγαλύτερο αρχείο */
+  assert.ok(Buffer.byteLength(R('tackle-lib-lure.js')) < 1200 * 1024); /* 2/12/2026: 1,2 MB (Dinos, για τα τεχνητά Yuki)· όριο ασφαλείας· το τεχνητό είναι το μεγαλύτερο αρχείο */
 });
 
 test('language-dependent rows follow window.LANG', () => {
@@ -71,10 +71,10 @@ test('model is omitted when it is just «brand + name» and the form rebuilds it
 });
 
 /* 30/11/2026: φωτογραφίες κατασκευαστή μόνο με άδεια (DTD 30/11· KZ Lures 2/12, ο Dinos μίλησε με την KZ· Misaki/ArtFishing 30/11) */
-test('library photos only for brands with permission (DTD, KZ Lures, Misaki, Fishus)', () => {
+test('library photos only for brands with permission (DTD, KZ Lures, Misaki, Fishus, Yuki)', () => {
   const b = fs.readFileSync(new URL('../../tools/build-tackle-lib.mjs', import.meta.url), 'utf8');
   const m = b.match(/const IMG_OK = \{([^}]*)\}/); assert.ok(m, 'IMG_OK');
-  assert.deepEqual([...m[1].matchAll(/(?:'([^']+)'|(\w+)):/g)].map((x) => x[1] || x[2]), ['DTD', 'KZ Lures', 'Misaki', 'Fishus']);
+  assert.deepEqual([...m[1].matchAll(/(?:'([^']+)'|(\w+)):/g)].map((x) => x[1] || x[2]), ['DTD', 'KZ Lures', 'Misaki', 'Fishus', 'Yuki']);
   const v = fs.readFileSync(new URL('../../v4/tackle-view.js', import.meta.url), 'utf8');
   assert.match(v, /function libImg\(x\)\{ return x&&typeof x\.img==='string'&&\(?\/\^dtd/);
   assert.match(v, /if\(!x\.photo&&libImg\(x\)\)/, 'η φωτογραφία του χρήστη έχει προτεραιότητα');
