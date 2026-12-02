@@ -70,11 +70,11 @@ test('model is omitted when it is just «brand + name» and the form rebuilds it
   assert.match(R('v4/tackle-view.js'), /br\.value=\(d&&d\.model\)\|\|\(r\[1\]\+' '\+r\[2\]\)\.trim\(\)/);
 });
 
-/* 30/11/2026: φωτογραφίες κατασκευαστή μόνο με άδεια (DTD 30/11· KZ Lures 2/12, ο Dinos μίλησε με την KZ) */
-test('library photos only for brands with permission (DTD, KZ Lures)', () => {
+/* 30/11/2026: φωτογραφίες κατασκευαστή μόνο με άδεια (DTD 30/11· KZ Lures 2/12, ο Dinos μίλησε με την KZ· Misaki/ArtFishing 30/11) */
+test('library photos only for brands with permission (DTD, KZ Lures, Misaki)', () => {
   const b = fs.readFileSync(new URL('../../tools/build-tackle-lib.mjs', import.meta.url), 'utf8');
   const m = b.match(/const IMG_OK = \{([^}]*)\}/); assert.ok(m, 'IMG_OK');
-  assert.deepEqual([...m[1].matchAll(/(?:'([^']+)'|(\w+)):/g)].map((x) => x[1] || x[2]), ['DTD', 'KZ Lures']);
+  assert.deepEqual([...m[1].matchAll(/(?:'([^']+)'|(\w+)):/g)].map((x) => x[1] || x[2]), ['DTD', 'KZ Lures', 'Misaki']);
   const v = fs.readFileSync(new URL('../../v4/tackle-view.js', import.meta.url), 'utf8');
   assert.match(v, /function libImg\(x\)\{ return x&&typeof x\.img==='string'&&\(?\/\^dtd/);
   assert.match(v, /if\(!x\.photo&&libImg\(x\)\)/, 'η φωτογραφία του χρήστη έχει προτεραιότητα');
