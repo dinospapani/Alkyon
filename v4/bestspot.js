@@ -159,6 +159,9 @@ function scoreCore(data,sb,di,center){
     if(p.ck!=null){ part=p.ck>=0.15&&p.ck<=0.8?8:(p.ck>=0.05&&p.ck<=1.2?4:0); s+=part; if(part>=8) why.push([part,T('ήπιο ρεύμα ','gentle current ')+B.num(p.ck,1)+' kn']); }
     var bed=a.bed; if(bed){ part=(bed.depth>200&&!TP.deepOk?0:bed.slope>=12?20:bed.slope>=5?10:0)*TP.sl; s+=part; if(part>=10) why.push([part,(bed.slope>=12?T('απότομος βυθός (drop-off)','steep seabed (drop-off)'):T('κλίση βυθού','sloping seabed'))+' · '+Math.round(bed.depth)+' m']);
       part=bed.depth>=TP.d[0]&&bed.depth<=TP.d[1]?12:bed.depth>TP.d[1]&&bed.depth<=TP.d[2]?5:bed.depth<TP.d[0]?3:0; s+=part; if(part>=12&&(!(bed.slope>=5)||tk!=='all')) why.push([part,T('βάθος ','depth ')+Math.round(bed.depth)+' m'+(tk!=='all'?T(' (καλό για ',' (good for ')+TECHN.filter(function(x){ return x[0]===tk; })[0][1].toLowerCase()+')':'')]); }
+    /* B3 (1.14.118, έγκριση Dinos 1/12 20:55): ναυάγιο ως δομή. Το κοντινότερο ≤ 1 km, σε βάθος που ταιριάζει στην τεχνική (ελάχιστο βάθος ≤ όριο τεχνικής). */
+    var wr=B.wrecks&&B.wrecks.nearSync?B.wrecks.nearSync(p.la,p.lo,1).filter(function(w){ return w.d<=TP.d[2]&&(w.d>=TP.d[0]*0.5||tk==='all'); })[0]:null;
+    if(wr){ part=10*TP.sl; s+=part; a.wreck=wr; if(part>=5) why.push([part+1,T('ναυάγιο ','wreck ')+(wr.name?'«'+wr.name+'» ':'')+'· ~'+Math.round(wr.d)+' m · '+B.num(wr.km,1)+' km']); }
     var near=bs.filter(function(b){ return km(b.lat,b.lon,p.la,p.lo)<1.5; }), n=near.length, nt=tk==='all'?0:near.filter(function(b){ return techMatch(b,tk); }).length; part=Math.min(15,5*n)+Math.min(10,5*nt); s+=part;
     if(n) why.push([part+5,T('εδώ έχεις πιάσει ','you’ve caught here ')+n+(n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish'))+(nt?T(', τα ',', ')+nt+T(' με αυτή την τεχνική',' with this technique'):'')]);
     if(a.deep) why.push([1,T('ανοιχτά βαθιά νερά: για συρτή','open deep water: for trolling')]);
@@ -255,7 +258,7 @@ function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   busy=true; lastC={lat:c.lat,lon:c.lng,r:r,z:z}; if(quiet) paintPill(lastRes); else B.toast(T('Ψάχνω τα καλύτερα σημεία σε ακτίνα ','Searching the best spots within ')+r+' km…',4000);
   var dLa=r/111*1.15, dLo=dLa/Math.cos(c.lat*Math.PI/180), bb={w:c.lng-dLo,e:c.lng+dLo,s:c.lat-dLa,n:c.lat+dLa};
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
-  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
+  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
     last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; show(quiet); });
 }
