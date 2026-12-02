@@ -84,8 +84,7 @@ for lb in (50, 80, 100, 150, 300):
     rows.append(('line', 'Assist PE Line %d lb 5 m' % lb, {'spec': 'assist line, hollow braid with inner core · %d lb · 5 m · ref. NYPL05/%03d' % (lb, lb), 'qty': 5.0}, 'Assist PE Line'))
 
 TOOLS = {'Jigging Pro Knotter','Spin Pro Knotter','Braid Scissors Lux','Smart Split Pliers','Alu Pliers','Pro Pliers','SW Care Lip Grip','Floating Lip Grip'}
-# 2/12: τα εργαλεία ΔΕΝ μπαίνουν ακόμα. Στη βιβλιοθήκη θα έπεφταν στα «Άλλα» και το test κρατά τα «Άλλα» ≤1% (σπάει).
-# Χρειάζεται απόφαση Dinos για νέα κατηγορία «Εργαλεία». Με --tools μπαίνουν.
+# 2/12: τα εργαλεία ΔΕΝ μπαίνουν στη βιβλιοθήκη (απόφαση Dinos 2/12: «δεν τα χρειαζόμαστε»).
 ORDER = {'hook': ('model','spec','sz','img'), 'lure': ('model','spec','kind','w','img'), 'acc': ('model','spec','kind','qty','img'), 'line': ('model','spec','qty','img')}
 
 # X-Lure Snap: μόνο φωτογραφία συσκευασίας με «FIXS02 · 20 kg», που δεν ισχύει για όλα τα μεγέθη → εικονίδιο.
