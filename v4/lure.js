@@ -81,6 +81,21 @@ var MODES=[['shore',T('Ακτή','Shore')],['drift',T('Κάθετο / drift','Ve
 function safe(){ return ls.get('alkyon-safe',{})||{}; }
 function setSafe(patch){ var s=safe(); if(!s.active) return null; var n=Object.assign({},s,patch); ls.set('alkyon-safe',n); return n; }
 function usage(k){ var u=ls.get('alkyon-lure-usage',{})||{}; u[k]=(u[k]||0)+1; ls.set('alkyon-lure-usage',u); }
+B.lureUsage=usage;
+/* B9 (1.14.118, ΠΡΟΣΧΕΔΙΟ για έγκριση Dinos): μία φορά τη μέρα, ΜΟΝΟ με τον διακόπτη «Βοήθησε την πρόγνωση» ανοιχτό και με λογαριασμό,
+   στέλνει τη διαφορά των μετρητών από την προηγούμενη αποστολή στον πίνακα lure_usage_daily: μέρα, έκδοση, πλατφόρμα, 6 αριθμοί.
+   Χωρίς όνομα, θέση, ψάρι ή τεχνητό. Αν ο πίνακας δεν υπάρχει ακόμα (πριν το migration), απλώς δεν στέλνεται τίποτα. */
+var UK=[['trips','trips'],['tripsLure','trips_lure'],['changes','changes'],['fixes','fixes'],['lockActs','lock_acts'],['watchActs','watch_acts']], USENT='alkyon-lure-usage-sent';
+function usageRow(cur,sent,day,app,plat){ var o={day:day,app:app,plat:plat}, any=false; UK.forEach(function(k){ var d=Math.max(0,(+(cur||{})[k[0]]||0)-(+(sent||{})[k[0]]||0)), lim=k[1]==='trips'||k[1]==='trips_lure'?50:k[1]==='fixes'?200:500; o[k[1]]=Math.min(lim,d); if(d>0) any=true; }); return any?o:null; }
+B.lureUsageRow=usageRow;
+function usageSend(){ try{ if(ls.get('alkyon-contrib',null)!==true||!B.cloud||!B.cloud.session||!B.cloud.session()) return Promise.resolve(false);
+    var d=new Date(), day=d.toISOString().slice(0,10), st=ls.get(USENT,null)||{}; if(st.day===day) return Promise.resolve(false);
+    var cur=ls.get('alkyon-lure-usage',{})||{}, plat=window.AKN?(/iphone|ipad|ipod/i.test(navigator.userAgent)?'ios':'android'):'web', app=String(window.ALKYON_VERSION||'0.0.0').replace(/[^0-9.]/g,'');
+    var row=usageRow(cur,st.c,day,app,plat); if(!row){ ls.set(USENT,{day:day,c:cur}); return Promise.resolve(false); }
+    return B.cloud.rest('lure_usage_daily',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(row)})
+      .then(function(r){ if(r&&r.ok===false) return false; ls.set(USENT,{day:day,c:cur}); return true; }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); } }
+B.lureUsageSend=usageSend;
+setTimeout(usageSend,30000);
 B.lureStartBlock=function(){ if(spear()) return null;
   var last=ls.get('alkyon-lure-last',{})||{}, mode=last.mode||((B.prof&&B.prof()==='shore')?'shore':''), box=(last.box||[]).filter(function(id){ return !!tk(id); }), rods=last.rods===2?2:1;
   var wrap=h('div',{class:'fld lstart'});

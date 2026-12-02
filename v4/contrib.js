@@ -56,6 +56,8 @@ function explain(){ return h('div',null,
   h('ul',{class:'sub',style:'margin:6px 0 0;padding-left:18px'},
     h('li',{text:T('Στέλνεται: είδος, ώρα, καιρός εκείνη την ώρα, τεχνική, πόσα ψάρια, και περιοχή στρογγυλεμένη στα ~10 km.','Sent: species, time, the weather at that time, technique, how many fish, and an area rounded to ~10 km.')}),
     h('li',{text:T('Ποτέ: όνομα, ακριβές σημείο, σημειώσεις, φωτογραφίες. Κανείς άλλος δεν βλέπει τα δικά σου.','Never: your name, exact spot, notes or photos. Nobody else sees yours.')}),
+    /* B9 (ΠΡΟΣΧΕΔΙΟ κειμένου, για έγκριση Dinos) */
+    h('li',{text:T('Επίσης, μία φορά τη μέρα, μόνο αριθμοί για τα τεχνητά (π.χ. 2 έξοδοι, 5 αλλαγές, 1 από το ρολόι), χωρίς όνομα, θέση, ψάρια ή ποιο τεχνητό. Μας λένε αν η λειτουργία είναι εύκολη στη θάλασσα. Επειδή δεν συνδέονται με σένα, δεν σβήνονται μαζί με τα υπόλοιπα.','Also, once a day, only numbers about lures (e.g. 2 trips, 5 changes, 1 from the watch), without name, position, catches or which lure. They tell us whether the feature is easy at sea. Because they are not linked to you, they are not deleted with the rest.')}),
     h('li',{text:T('Το κλείνεις όποτε θέλεις από Προφίλ › Ρυθμίσεις· τότε σβήνονται όλα από τον server.','Turn it off any time in Profile › Settings; everything is then deleted from the server.')}))); }
 /* 1.14.29: αν είπες «Όχι τώρα», ξαναρωτά ΜΙΑ φορά, όταν έχεις ≥ 5 ψάρια και έχει περάσει μήνας */
 function again(){ var a=ls.get(ASKED,0); if(ls.get(K,null)!==false||ls.get(ASKED+'2',0)||!(a>1)||Date.now()-a<30*864e5) return false; var n=0; try{ n=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){} return n>=5; }

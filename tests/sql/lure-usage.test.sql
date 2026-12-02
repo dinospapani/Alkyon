@@ -1,0 +1,25 @@
+-- B9: η εφαρμογή γράφει μόνο συνολικούς αριθμούς, δεν διαβάζει/αλλάζει/σβήνει, δεν γράφει ταυτότητα ή σκουπίδια.
+set role anon;
+insert into public.lure_usage_daily (day, app, plat, trips, trips_lure, changes, fixes, lock_acts, watch_acts) values ((now() at time zone 'utc')::date, '1.14.118', 'android', 1, 1, 3, 0, 2, 1);
+select 'ok   anon can add one day of counts';
+do $$ begin perform 1 from public.lure_usage_daily; raise notice 'FAIL: anon can read';
+exception when insufficient_privilege then raise notice 'ok   anon cannot read'; end $$;
+do $$ begin update public.lure_usage_daily set trips=9; raise notice 'FAIL: anon can update';
+exception when insufficient_privilege then raise notice 'ok   anon cannot update'; end $$;
+do $$ begin delete from public.lure_usage_daily; raise notice 'FAIL: anon can delete';
+exception when insufficient_privilege then raise notice 'ok   anon cannot delete'; end $$;
+do $$ begin insert into public.lure_usage_daily (day, app, plat, created_at) values (current_date, '1.14.118', 'ios', '2000-01-01'); raise notice 'FAIL: anon can set created_at';
+exception when insufficient_privilege then raise notice 'ok   anon cannot set created_at'; end $$;
+do $$ begin insert into public.lure_usage_daily (day, app, plat, changes) values (current_date, '1.14.118', 'ios', 9999); raise notice 'FAIL: huge count accepted';
+exception when check_violation then raise notice 'ok   out-of-range counts rejected'; end $$;
+do $$ begin insert into public.lure_usage_daily (day, app, plat) values (current_date, 'hello', 'ios'); raise notice 'FAIL: bad version accepted';
+exception when check_violation then raise notice 'ok   bad version rejected'; end $$;
+do $$ begin insert into public.lure_usage_daily (day, app, plat) values (current_date, '1.14.118', 'mars'); raise notice 'FAIL: bad platform accepted';
+exception when check_violation then raise notice 'ok   unknown platform rejected'; end $$;
+reset role;
+set role authenticated;
+do $$ begin perform 1 from public.lure_usage_daily; raise notice 'FAIL: signed-in user can read';
+exception when insufficient_privilege then raise notice 'ok   signed-in users cannot read'; end $$;
+reset role;
+select case when not exists (select 1 from information_schema.columns where table_name='lure_usage_daily' and column_name in ('user_id','lat','lon','species','lure','email')) then 'ok   no identity / position / catch columns' else 'FAIL: identifying column' end;
+select case when (select count(*) from public.lure_usage_daily)=1 then 'ok   exactly one row stored' else 'FAIL: row count' end;
