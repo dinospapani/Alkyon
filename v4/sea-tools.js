@@ -15,8 +15,13 @@ function emodDepth(lat,lon){
     .catch(function(){ var d=0.004, q='SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=emodnet:mean&QUERY_LAYERS=emodnet:mean&STYLES=&INFO_FORMAT='+encodeURIComponent('application/json')+'&CRS=EPSG:4326&BBOX='+[lat-d,lon-d,lat+d,lon+d].join(',')+'&WIDTH=101&HEIGHT=101&I=50&J=50';
       return fetch('https://ows.emodnet-bathymetry.eu/wms?'+q,{signal:to(9000)}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var p=j&&j.features&&j.features[0]&&j.features[0].properties; if(p){ for(var k in p){ var v=num(p[k]); if(v!=null&&v<0) return Math.round(-v); } } return null; }).catch(function(){ return null; }); });
 }
+/* worldwide (1.14.118, audit §2.6): το EMODnet έχει βάθος μόνο στις ευρωπαϊκές θάλασσες. Αλλού δεν γίνεται αίτημα τιμής βάθους
+   (το GetFeatureInfo του GEBCO δεν επιστρέφει τιμές· ελέγχθηκε 2/12/2026 από το GitHub Actions) και το μήνυμα λέει ότι δεν υπάρχουν δεδομένα για την περιοχή.
+   Τα χρώματα βάθους εκεί έρχονται από τις εικόνες του GEBCO (map-view.js). */
+function inEmod(lat,lon){ return lat>=15&&lat<=90&&lon>=-36&&lon<=43; }
+B.inEmod=inEmod;
 var dcache={};
-B.depthAt=function(lat,lon){ /* 1.8.33: στη στεριά το EMODnet δίνει το υψόμετρο (π.χ. 150 στην Πάφο) σαν «βάθος» → κανένα βάθος */ try{ if(B.landExact&&B.landExact(lat,lon)===true) return Promise.resolve(null); }catch(e){} var k=lat.toFixed(4)+','+lon.toFixed(4); if(dcache[k]!=null) return Promise.resolve(dcache[k]); return emodDepth(lat,lon).then(function(d){ if(d!=null) dcache[k]=d; return d; }).catch(function(){ return null; }); };
+B.depthAt=function(lat,lon){ /* 1.8.33: στη στεριά το EMODnet δίνει το υψόμετρο (π.χ. 150 στην Πάφο) σαν «βάθος» → κανένα βάθος */ try{ if(B.landExact&&B.landExact(lat,lon)===true) return Promise.resolve(null); }catch(e){} var k=lat.toFixed(4)+','+lon.toFixed(4); if(dcache[k]!=null) return Promise.resolve(dcache[k]); if(!inEmod(lat,lon)) return Promise.resolve(null); return emodDepth(lat,lon).then(function(d){ if(d!=null) dcache[k]=d; return d; }).catch(function(){ return null; }); };
 
 /* βάθος στα ψάρια με θέση και χωρίς βάθος: στο παρασκήνιο, λίγα κάθε φορά */
 var dBusy=false, dTm=null, tried={};

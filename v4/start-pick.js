@@ -266,7 +266,7 @@ function country(){
   var box=h('div',{class:'spctry'}), open=false, busy=false, failed=false;
   /* 1.13.8: όταν γυρνάς από τις ρυθμίσεις του κινητού (π.χ. άνοιξες την τοποθεσία), ξαναδοκιμάζει μόνο του και μένεις στο ίδιο σημείο */
   document.addEventListener('visibilitychange',function(){ if(document.hidden||!failed||!box.isConnected) return; var p0=ls.get('alkyon-v4-pos',null); if(p0&&typeof p0.lat==='number') return; busy=true; paint(); B.locate(9000).then(function(p){ busy=false; if(p){ failed=false; open=false; ls.set('alkyon-country','auto'); } paint(); }); });
-  function paint(){ var set=ls.get('alkyon-country','auto'), p=ls.get('alkyon-v4-pos',null), known=p&&typeof p.lat==='number', reg=known&&B.region?(B.region(p.lat,p.lon)||'xx'):null;
+  function paint(){ var set=ls.get('alkyon-country','auto'), p=ls.get('alkyon-v4-pos',null), known=p&&typeof p.lat==='number', reg=known&&B.region?((B.countryAt&&B.countryAt(p.lat,p.lon))||B.region(p.lat,p.lon)||'xx'):null;   /* 1.14.118: και οι άλλες χώρες από τη θέση */
     box.replaceChildren(); if(langRow.paint) langRow.paint();
     if(!open&&(set!=='auto'||known)){ var nm=set!=='auto'?B.countryName(set):reg==='xx'?T('αυτόματα, από τη θέση σου','automatic, from your location'):B.countryName(reg)+T(' (από τη θέση σου)',' (from your location)');
       box.append(h('span',{text:T('Χώρα: ','Country: ')+nm+' '}),h('button',{type:'button',class:'lnk',text:T('Αλλαγή','Change'),onclick:function(){ open=true; paint(); }})); return; }
