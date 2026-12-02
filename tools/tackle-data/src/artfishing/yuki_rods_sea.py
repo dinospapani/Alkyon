@@ -202,7 +202,7 @@ def rows():
             if m: pe = [float(m.group(1).replace(',', '.')), float(m.group(2).replace(',', '.'))]
             line = line.replace('-PE', '-')
         secs = sec.replace('TIPS', 'tips').replace('TIP', 'tips').replace('Handle', 'handle').replace(' + ', '+').replace('+', ' + ') if sec else None
-        parts = [Ls + ' m', cws, (g(w) + ' g') if w else None, act, line, (secs if ('tips' in secs or 'handle' in secs) else '1 section' if secs == '1' else secs + ' sections') if secs else None,
+        parts = [Ls + ' m', cws, (g(w) + ' g') if w else None, act, line, (secs if ('tip' in secs or 'handle' in secs) else '1 section' if secs == '1' else secs + ' sections') if secs else None,
                  ('closed %s cm' % g(cl)) if cl else None,
                  'telescopic surf casting' if any(ser.startswith(s) for s in SURF) else None, 'ref. ' + ref]
         dd = {'model': 'Yuki ' + name, 'spec': ' · '.join(p for p in parts if p), 'tech': tech}
