@@ -1068,7 +1068,7 @@ with sync_playwright() as p:
     # 1.14.115 (zone-rules): Λάρα στον χάρτη: «Σήμερα» ανά τρόπο ψαρέματος (Δεκέμβριος: τίποτα δεν απαγορεύεται), ελληνικά και αγγλικά
     for lg in ('el','en'):
         c=ctx(b,lang=lg); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
-        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([34.920,32.316],14,{animate:false}); document.body.classList.add('nocross'); await W(1500); /* 2/12 ux-fixes: το «Εδώ ›» κάτω από τον σταυρό πιάνει το κέντρο· το κρύβουμε για να πατηθεί ο χάρτης */
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([34.920,32.316],14,{animate:false}); await W(1500); /* 2/12 ux-fixes: το «Εδώ ›» κάτω από τον σταυρό πιάνει το κέντρο· το κρύβουμε για να πατηθεί ο χάρτης */
           const pt=m.latLngToContainerPoint([34.920,32.316]), R=m.getContainer().getBoundingClientRect(), el=document.elementFromPoint(R.left+pt.x,R.top+pt.y);
           if(el) el.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:R.left+pt.x,clientY:R.top+pt.y})); await W(600);
           const sh=[...document.querySelectorAll('.sheet.on')].pop(), z=sh&&sh.querySelector('.ztoday'); const D=new Date(); const sum=D.getMonth()>=5&&D.getMonth()<=8;
@@ -1281,7 +1281,7 @@ with sync_playwright() as p:
     cdp=c.new_cdp_session(pg)
     def touch(kind,pts): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
     def tap(x,y): touch('touchStart',[(x,y)]); touch('touchEnd',[]); pg.wait_for_timeout(60)
-    pg.evaluate("()=>{ AlkyonCore.map().setZoom(10,{animate:false}); document.body.classList.add('nocross'); }"); pg.wait_for_timeout(300)  # 2/12 ux-fixes: το «Εδώ ›» κάτω από τον σταυρό θα έπιανε τα πατήματα στο (200,420)
+    pg.evaluate("()=>AlkyonCore.map().setZoom(10,{animate:false})"); pg.wait_for_timeout(300)  # map-pin: χωρίς «Εδώ ›» ο έλεγχος πατά τον πραγματικό χάρτη (επαναφορά του 726aed2)
     tap(200,420); tap(200,420); pg.wait_for_timeout(700); z1=pg.evaluate("()=>AlkyonCore.map().getZoom()")
     touch('touchStart',[(200,420)]); touch('touchEnd',[]); pg.wait_for_timeout(60); touch('touchStart',[(200,420)])
     for k in range(1,10): touch('touchMove',[(200,420+k*20)]); pg.wait_for_timeout(20)
