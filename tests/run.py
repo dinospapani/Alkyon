@@ -2199,6 +2199,26 @@ with sync_playwright() as p:
         pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
         check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
               r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
+    # pin-hold (Dinos 2/12 21:00, Android): κράτα πατημένο και ΣΥΝΕΧΙΣΕ να σέρνεις: κινείται το σημάδι, όχι ο χάρτης· και το σύρσιμο από τη λαβή δεν κινεί τον χάρτη
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__ph){sessionStorage.__ph=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
+    def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
+    pg.evaluate("()=>{ AlkyonCore.map().setView([34.62,32.95],13,{animate:false}); }"); pg.wait_for_timeout(500)
+    px,py=192,260; tch('touchStart',px,py); pg.wait_for_timeout(100)
+    r=pg.evaluate("""async(P)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); const R=m.getContainer().getBoundingClientRect(); m.fire('contextmenu',{latlng:m.containerPointToLatLng([P[0]-R.left,P[1]-R.top]),originalEvent:{preventDefault(){}}}); await W(700);
+      const c=m.getCenter(), mk=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); return {c:[c.lat,c.lng], dot:[mk.left+mk.width/2,mk.top+mk.height/2], c0:(document.querySelector('.sheet.on .pmc')||{}).textContent}; }""",[px,py])
+    for k in range(1,16): tch('touchMove',px+k*4,py+k*3); pg.wait_for_timeout(30)
+    tch('touchEnd'); pg.wait_for_timeout(800)
+    r2=pg.evaluate("""()=>{ const m=AlkyonCore.map(), c=m.getCenter(), mk=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); return {c:[c.lat,c.lng], dot:[mk.left+mk.width/2,mk.top+mk.height/2], c1:(document.querySelector('.sheet.on .pmc')||{}).textContent, drag:m.dragging.enabled()}; }""")
+    g=pg.evaluate("()=>{ const g=document.querySelector('.mk.mpin .mpgrab').getBoundingClientRect(); const c=AlkyonCore.map().getCenter(); return [g.left+g.width/2,g.top+g.height/2,c.lat,c.lng]; }")
+    tch('touchStart',g[0],g[1]); pg.wait_for_timeout(80)
+    for k in range(1,13): tch('touchMove',g[0]+k*5,g[1]-k*3); pg.wait_for_timeout(30)
+    tch('touchEnd'); pg.wait_for_timeout(600)
+    g2=pg.evaluate("()=>{ const c=AlkyonCore.map().getCenter(); return [c.lat,c.lng]; }")
+    moved=lambda a,b2: abs(a[0]-b2[0])>1e-6 or abs(a[1]-b2[1])>1e-6
+    check('Χάρτης (Android): κράτα πατημένο και σύρε χωρίς να σηκώσεις το δάχτυλο → κινείται ΜΟΝΟ το σημάδι (όσο το δάχτυλο), ο χάρτης μένει, το φύλλο ξαναγράφεται· και από τη λαβή ο χάρτης δεν κινείται (pin-hold)',
+          not moved(r['c'],r2['c']) and abs((r2['dot'][0]-r['dot'][0])-60)<=3 and abs((r2['dot'][1]-r['dot'][1])-45)<=3 and r2['c1']!=r['c0'] and r2['drag'] and not moved(g[2:],g2) and not pg._errs, [r,r2,g,g2,pg._errs]); c.close()
     # map-pin (Dinos 2/12/2026): ΑΝΤΙΚΑΤΑΣΤΑΣΗ του ελέγχου «Εδώ ›» (η ετικέτα αφαιρέθηκε με απόφασή του): παρατεταμένο πάτημα = σημάδι με λαβή κάτω από τη μύτη,
     # σύρσιμο με το δάχτυλο (CDP touch) μετακινεί το σημείο και ξαναγράφει το φύλλο, «Ρύθμιση θέσης» με τον σταυρό, πάτημα αλλού κλείνει, διπλό πάτημα στο κέντρο = ζουμ
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__pn){sessionStorage.__pn=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")

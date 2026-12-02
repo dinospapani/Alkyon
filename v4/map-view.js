@@ -734,7 +734,7 @@ function pinClose(){ var s0=pinSh; pinKeep=false; if(s0) s0.close(true); pinGone
 B.pinClose=pinClose;
 function pointMenu(ll){
   if(!map) return; var lat=+ll.lat.toFixed(5), lon=+ll.lng.toFixed(5), PC=window.AlkyonCoord; try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
-  if(!tapMk){ tapMk=L.marker([lat,lon],{icon:pinIcon(),draggable:true,autoPan:true,keyboard:false,zIndexOffset:1500,title:T('Σύρε το σημάδι','Drag the marker')}).addTo(map);
+  if(!tapMk){ tapMk=L.marker([lat,lon],{icon:pinIcon(),draggable:true,autoPan:false,keyboard:false,zIndexOffset:1500,title:T('Σύρε το σημάδι','Drag the marker')}).addTo(map);
     tapMk.on('dragstart',function(){ var e=tapMk&&tapMk.getElement(); if(e) e.classList.add('drag'); });
     tapMk.on('drag',function(){ var e=tapMk&&tapMk.getElement(), q=e&&e.querySelector('.mpll'), c=tapMk.getLatLng(); if(q){ q.hidden=false; q.textContent=PC&&PC.fmt?PC.fmt(c.lat,c.lng):c.lat.toFixed(5)+', '+c.lng.toFixed(5); } });
     tapMk.on('dragend',function(){ try{ localStorage.setItem('alkyon-pin-dragged','1'); }catch(x){} var e=tapMk&&tapMk.getElement(); if(e){ e.classList.remove('drag'); var q=e.querySelector('.mpll'); if(q) q.hidden=true; } if(tapMk) pinRender(tapMk.getLatLng()); }); }
@@ -1437,7 +1437,19 @@ function mount(el){
     map.on('click',function(){ if(pinSh) pinClose(); });
     /* map-pin: μία φορά, για όσους δεν ξέρουν το παρατεταμένο πάτημα (όχι στα αυτόματα tests, όχι σε έξοδο) */
     setTimeout(function(){ try{ if(ls.get('alkyon-pin-hint',false)||ls.get('alkyon-v4-mapui-test',false)||!localStorage.getItem('alkyon-onboard')||document.body.classList.contains('ontrip')||!/^#map|^$/.test(location.hash||'')) return; ls.set('alkyon-pin-hint',true); B.toast(T('Συμβουλή: κράτα πατημένο στον χάρτη για σημάδι. Σύρε το σημάδι για να το βάλεις ακριβώς στο σημείο.','Tip: press and hold on the map for a marker. Drag the marker to place it exactly.'),6000); }catch(e){} },5000); /* map-pin: πάτημα αλλού στον χάρτη κλείνει το σημάδι */
-    map.on('contextmenu',function(e){ try{ e.originalEvent&&e.originalEvent.preventDefault(); }catch(x){} pointMenu(e.latlng); });
+    map.on('contextmenu',function(e){ try{ e.originalEvent&&e.originalEvent.preventDefault(); }catch(x){} pointMenu(e.latlng); holdStart(); });
+    /* pin-hold (Dinos 2/12 21:00, Android): «κράτα και σύρε» χωρίς να σηκώσεις το δάχτυλο: μετά το παρατεταμένο πάτημα το δάχτυλο σέρνει το ΣΗΜΑΔΙ, όχι τον χάρτη
+       (πριν, η κίνηση πήγαινε στον χάρτη και έμοιαζε σαν να κινούνται μαζί). Το σημάδι ακολουθεί την κίνηση του δαχτύλου (η μύτη μένει ορατή). */
+    var fing=0, fx=0, fy=0, hold=null;
+    function holdStart(){ if(!fing||!tapMk) return; hold={x:fx,y:fy}; try{ map.dragging.disable(); }catch(x){} }
+    function holdEnd(){ if(!hold) return; var moved=hold.mv; hold=null; try{ map.dragging.enable(); }catch(x){} var e=tapMk&&tapMk.getElement(); if(e){ e.classList.remove('drag'); var q=e.querySelector('.mpll'); if(q) q.hidden=true; } if(moved&&tapMk){ try{ localStorage.setItem('alkyon-pin-dragged','1'); }catch(x){} pinRender(tapMk.getLatLng()); } }
+    lmEl.addEventListener('touchstart',function(e){ fing=e.touches.length; if(e.touches[0]){ fx=e.touches[0].clientX; fy=e.touches[0].clientY; } if(fing>1) holdEnd(); },{passive:true});
+    lmEl.addEventListener('touchmove',function(e){ var t=e.touches[0]; if(!t) return; if(hold&&tapMk&&e.touches.length===1){ e.preventDefault(); e.stopPropagation();
+        var dx=t.clientX-hold.x, dy=t.clientY-hold.y; hold.x=t.clientX; hold.y=t.clientY; if(!hold.mv&&Math.abs(dx)+Math.abs(dy)<1) return; hold.mv=true;
+        var p0=map.latLngToContainerPoint(tapMk.getLatLng()), ll=map.containerPointToLatLng([p0.x+dx,p0.y+dy]); tapMk.setLatLng(ll);
+        var el=tapMk.getElement(), q=el&&el.querySelector('.mpll'); if(el) el.classList.add('drag'); if(q){ q.hidden=false; q.textContent=window.AlkyonCoord&&AlkyonCoord.fmt?AlkyonCoord.fmt(ll.lat,ll.lng):ll.lat.toFixed(5)+', '+ll.lng.toFixed(5); } }
+      fx=t.clientX; fy=t.clientY; },{passive:false,capture:true});
+    ['touchend','touchcancel'].forEach(function(k){ lmEl.addEventListener(k,function(e){ fing=e.touches.length; if(!fing) holdEnd(); },{passive:true}); });
     try{ tapZoom(map,lmEl); }catch(e){}
     try{ new MutationObserver(function(){ var n=document.documentElement.classList.contains('night'); if(n!==!!drawBase.night) drawBase(); }).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); }catch(e){}
     try{ drawSos(); window.addEventListener('alkyon-sos',drawSos); if(B.sosNear) B.sosNear.poll(); }catch(e){}
