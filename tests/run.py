@@ -3086,6 +3086,10 @@ with sync_playwright() as p:
     check('Εξοπλισμός: κουμπί «📷 Ετικέτα» στη φόρμα, πεδίο «Υπενθύμιση κάθε (ψάρια / ώρες)» στο μουλινέ, όχι στο αγκίστρι (B5)', r['lbl'] and 'Ετικέτα' in r['lbl'][0] and r['lbl'][1] and r['mi'] and not r['miHook'], r)
     check('Εξοπλισμός: μουλινέ με δικό του όριο 3 ψάρια → υπενθύμιση συντήρησης μετά από 4 ψάρια (προεπιλογή θα ήταν 50) (B5)', r['rem'] and any(x.startswith('R1 ') and '4 ψάρια' in x for x in r['rem']), r['rem'])
     check('B5: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# B7 1.14.118: η θάλασσα για σένα')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__b7){sessionStorage.__b7=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("()=>AK.seaCal?[AK.seaCal.text(),AK.seaCal.summary().ready]:null")
+    check('Θάλασσα για σένα: φορτώνεται με τον χάρτη, χωρίς δεδομένα λέει πόσα χρειάζονται, χωρίς συμπέρασμα (B7)', r and 'Χρειάζονται τουλάχιστον 8' in r[0] and r[1] is False and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
