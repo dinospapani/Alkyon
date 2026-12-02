@@ -82,3 +82,11 @@ $P -f "$ROOT/sql/2026-12-01-tackle-suggest-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-01-tackle-suggest-rollback.sql" >/dev/null   # idempotent
 $P -t -A -c "select case when to_regclass('public.tackle_suggest') is null and to_regprocedure('public.tackle_suggest_before()') is null then 'ok   tackle-suggest rollback removes the table and trigger' else 'FAIL: tackle-suggest rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-01-tackle-suggest.sql" >/dev/null
+# 2/12/2026 B9 · μέτρηση χρήσης τεχνητών, μόνο αριθμοί (sql/2026-12-02-lure-usage.sql)
+$P -f "$ROOT/sql/2026-12-02-lure-usage.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-02-lure-usage.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/lure-usage.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-02-lure-usage-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-02-lure-usage-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when to_regclass('public.lure_usage_daily') is null then 'ok   lure-usage rollback removes the table' else 'FAIL: lure-usage rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-02-lure-usage.sql" >/dev/null
