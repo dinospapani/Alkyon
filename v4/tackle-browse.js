@@ -185,7 +185,8 @@ function open(o){
     listEl.hidden=true; detEl.hidden=false; if(sc) sc.scrollTop=0; }
   function back(){ detEl.hidden=true; listEl.hidden=false; var sc=sh&&sh.el&&sh.el.querySelector('.body'); if(sc) sc.scrollTop=top; }
   paint();
-  sh=B.sheet({title:T('Βιβλιοθήκη: ','Library: ')+(o.typeName||''),body:h('div',{},listEl,detEl),stack:true});
+  /* tkback (Dinos 2/12): ✕ ή «Πίσω» στις λεπτομέρειες → πίσω στη λίστα (με τα ίδια φίλτρα και την ίδια θέση), όχι στη «Νέα καταχώριση» */
+  sh=B.sheet({title:T('Βιβλιοθήκη: ','Library: ')+(o.typeName||''),body:h('div',{},listEl,detEl),stack:true,inner:function(){ if(!detEl.hidden){ back(); return true; } return false; }});
   return sh;
 }
 
