@@ -43,7 +43,7 @@ function euName(r,g,b){ var best=null, bd=1e9; Object.keys(EC).forEach(function(
   if(!best||bd>900) return null; var c=EC[best]; return ES[+c.slice(1)]+' · '+EZ[c.charAt(0)]; }
 B.habitatEuName=euName;
 function tapEu(la,lo){ var my=++q, d=0.1, u=SB+'emodnet_view/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=eusm2025_eunis2019_200&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=101&HEIGHT=101&FORMAT=image/png&TRANSPARENT=true'; /* ο server ζωγραφίζει το EUSeaMap μόνο σε ~70–200 m/εικονοστοιχείο (ζουμ 9–10): ζητάμε ~110 m/px και διαβάζουμε το κέντρο */
-  B.toast(T('Βιότοπος: …','Habitat: …'),2500);
+  B.toast(T('Βιότοπος: ψάχνω… (ο server της ΕΕ αργεί)','Habitat: looking… (the EU server is slow)'),20000);
   fetch(u).then(function(r){ return r.ok?r.blob():null; }).then(function(bl){ return bl&&window.createImageBitmap?createImageBitmap(bl):null; }).then(function(bm){ if(my!==q||!bm) return;
     var cv=document.createElement('canvas'); cv.width=101; cv.height=101; var x=cv.getContext('2d'); x.drawImage(bm,0,0); var p=x.getImageData(50,50,1,1).data;
     var nm=p[3]>0?euName(p[0],p[1],p[2]):null;
