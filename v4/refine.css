@@ -449,9 +449,11 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .dqline .dq.meas{border-color:var(--good)}.dqline .dq.est{border-style:dashed}.dqline .dq.miss{opacity:.85}
 
 /* στάδιο 8 (#46): διάστημα Ημερολογίου ως μενού */
-.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
-.rngrow .rnglab{font:500 13px var(--font);color:var(--ink-2)}
-.rngrow .rngsel{flex:1;min-height:44px;max-width:240px}
+/* 2/12/2026 (Dinos): το «Διάστημα» μέσα σε κουτί, ίδιο με την αναζήτηση (όχι ετικέτα έξω + μενού) */
+.rngrow{display:flex;align-items:center;gap:10px;margin:2px 0 10px;background:var(--surface);border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-strong);padding:0 0 0 14px;min-height:48px}
+.rngrow .rngic{width:19px;height:19px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rngrow .rnglab{font:500 15px var(--font);color:var(--ink-3);flex:none}
+.rngrow .rngsel{flex:1;min-width:0;min-height:46px;max-width:none;border:0;background-color:transparent;box-shadow:none;font-size:16px;font-weight:600;color:var(--ink);padding-left:0;text-align:right;text-align-last:right}
 
 /* depth-list: αναζήτηση στη λίστα της Ζώνης βάθους */
 .sfpick .sfq{width:100%;min-height:44px;margin:4px 0 8px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 15px var(--font)}
@@ -524,3 +526,44 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .tstart .lstart .lbox{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;overflow:visible}
 /* 29/11/2026: μεγάλη λέξη θάλασσας: τιμή κάτω από την ετικέτα και στα δύο κουτιά (η ίδια διάταξη μένει) */
 .hero2 .hsplit.stk .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible}
+/* forms-1202: ο κύκλος του προφίλ πατιέται (φωτογραφία)· μικρό σημάδι κάμερας */
+.phid .av.avtap{position:relative;cursor:pointer;overflow:visible}
+.phid .av.avtap img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.phid .av.avtap::after{content:'';position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23CC4521' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-2.5h6L17 8h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.4'/%3E%3C/svg%3E") center/13px no-repeat;box-shadow:0 0 0 2px var(--surface),0 1px 4px rgba(0,0,0,.25)}
+/* forms-1202: μέγεθος κεφαλόποδου (Μικρό / Μεσαίο / Μεγάλο) */
+.bf2 .bfsz .bfszc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.bf2 .bfsz .bfszc .chip{min-height:44px;justify-content:center;font-weight:650}
+.bf2 .bfsz .bfszc .chip[aria-pressed=true]{background:var(--surface-3);box-shadow:inset 0 0 0 2px var(--line-strong);color:var(--ink);font-weight:800}
+.bf2 .bfsz .bfszh{display:block;margin-top:4px;color:var(--ink-3);font-size:12.5px}
+.bf2 .bfbt2 .bfbtc[hidden]{display:none}
+.bf2.bfceph .bfbt2{grid-template-columns:1fr}
+/* forms-1202: «Ψάρεμα» για αυτό το ψάρι (Σκάφος / Ακτή / Λίμνη / Ψαροντούφεκο), κάτω από Ψάρι/Χάθηκε */
+.bf2 .bfpf{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.bf2 .bfpf>span{flex:none;font:650 13px var(--font);color:var(--ink-3)}
+.bf2 .bfpf .bfpfs{flex:1;min-height:44px}
+.bf2 .g3 input::placeholder{font-size:13px}
+/* ===== design-pass-2 (Γ+ βήμα 4, Dinos 2/12/2026) ===== */
+/* 1. Τσίμπημα/Θάλασσα: σε στενό κινητό (<390 px) η τιμή πάντα κάτω από την ετικέτα και στα δύο κουτιά (το «Καλή» κοβόταν σε «Κα…» στα 360 px) */
+@media (max-width:389px){ .hero2 .hsplit .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible} }
+/* 15. «Καλύτερο τσίμπημα …, αλλά εκτός ορίων» κάτω από τα κουτιά */
+.hero .hbout{margin:0 -16px;padding:8px 16px 10px;border-top:1px solid var(--line);font:500 13px/1.35 var(--font);color:var(--ink-2)}
+/* 2. «Πού έπιασες»: γραμμές λίστας αντί για γκρι/άσπρα κουμπιά χωρίς στυλ */
+.spsp .opr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);text-align:left;font-family:var(--font);cursor:pointer}
+.spsp .opr>svg{width:20px;height:20px;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spsp .opr .opt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.spsp .opr .opt b{font:650 15px/1.3 var(--font);color:var(--ink)}
+.spsp .opr .opt small{font:500 13px/1.35 var(--font);color:var(--ink-2)}
+.spsp .opr:active{background:var(--surface-2)}
+/* 3. «Τι μου δουλεύει» › ενότητες: όνομα πάνω, λεπτομέρεια κάτω (στα 360/393 το «#2,5» και το «πια» έπεφταν μόνα τους σε γραμμή) */
+.lwextra .lwr:not(:has(button)){flex-direction:column;align-items:flex-start;gap:2px}
+.lwextra .lwr:not(:has(button)) span{text-align:left}
+/* 4. φύλλο πάνω σε φύλλο (π.χ. Βιβλιοθήκη πάνω στο «Νέο κομμάτι»): σκεπάζει όλο το ύψος, όχι δεύτερη λαβή/✕ από πίσω */
+.sheet.stk{min-height:88dvh}
+/* 6. Λειτουργία ψαρέματος: μονό τελευταίο κουτάκι σε όλο το πλάτος· «Σημείο εδώ» σε μία γραμμή */
+.btinfo>div:last-child:nth-child(odd){grid-column:1/-1}
+.btrow .btb.btm{font-size:clamp(15px,4.6vw,18px);white-space:nowrap;padding:0 10px}
+/* 8. άδειες Έξοδοι: τα κουμπιά δεν σπάνε σε δύο γραμμές· αν δεν χωρούν, πάνε το ένα κάτω από το άλλο */
+.card.empty .inrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.card.empty .inrow>.btn{white-space:nowrap;flex:0 1 auto}
+/* 11. φύλλο Ρολογιού χωρίς λογαριασμό: 43 px ανάμεσα στις δύο παραγράφους (περιθώρια + gap του flex) → μόνο το gap */
+.gmn>p.sub,.gmn>p.wn{margin:0}

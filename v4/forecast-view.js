@@ -524,11 +524,24 @@ function dayView(page,fc,d){
   var sec=nxt&&tn?(tn[1]+(tn[2]?' · '+tn[2]:'')):(nxt&&wpast?T('Σήμερα ήταν ','Today was ')+win(d)+' ('+T('δείκτης ','index ')+d.best+')':(tn&&tn[2]?tn[2]:''));
   if(sec) hero.append(h('p',{class:'hwhy hsec',text:sec.charAt(0).toUpperCase()+sec.slice(1).toLowerCase().replace(/bft/g,'Bft')}));
   /* 1.9.32: χωριστά «Τσίμπημα» (μόνο τα ψάρια: φως, σελήνη, πίεση, νερό) και «Θάλασσα» (άνεμος/κύμα σε σχέση με τα όριά σου) */
-  if(d.bite!=null&&d.bite>0){ var sx=seaState(d), bw=d.biteWin;
-    /* 29/11 (Dinos): μεγάλη λέξη θάλασσας («Επικίνδυνο», «Ψηλό κύμα») δεν χωρά δίπλα στην ετικέτα σε στενό κινητό: και τα δύο κουτιά βάζουν την τιμή από κάτω (ίδια διάταξη) */
-    hero.append(h('div',{class:'hsplit'+(sx[1].length>6?' stk':'')},
-      h('div',{class:'hsb lv-'+lvl(d.bite)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(d.bite)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
-      h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{text:sx[1]}),h('span',{text:sx[2]})))); }
+  /* design-pass (2/12/2026, εκκρεμότητα 28/11): όταν η κορυφή δείχνει την «Επόμενη καλή ώρα» (π.χ. το βράδυ για αύριο), τα κουτιά Τσίμπημα/Θάλασσα
+     δείχνουν εκείνη τη μέρα· πριν δεν έβγαιναν καθόλου. */
+  var bd=(nxt&&nxt.bite!=null&&nxt.bite>0)?nxt:d;
+  /* design-pass-2 (Dinos 2/12/2026): το κουτί «Τσίμπημα» δείχνει την ΙΔΙΑ ώρα με την κορυφή (πριν: «62 · 06–09» πάνω και «80 · 04–05» από κάτω).
+     Ο βαθμός δεν αλλάζει (ίδια q.bite ανά ώρα)· αλλάζει μόνο ποια ώρα δείχνει το κουτί. Αν καλύτερο τσίμπημα πέφτει σε ώρες εκτός ορίων, μία γραμμή το λέει. */
+  var bVal=bd.bite, bWin=bd.biteWin, bOut='';
+  if(pday===bd&&bd.win&&bd.hours&&bd.hours.length){ var inW=bd.hours.filter(function(q){ return q.hr>=bd.win.s&&q.hr<=bd.win.e&&q.bite!=null; });
+    if(inW.length){ var mb=Math.max.apply(null,inW.map(function(q){ return q.bite; }));
+      if(bd.biteWin&&bd.bite>mb&&(bd.biteWin.e<bd.win.s||bd.biteWin.s>bd.win.e)){ var oh=bd.hours.filter(function(q){ return q.hr>=bd.biteWin.s&&q.hr<=bd.biteWin.e; });
+        if(oh.length&&oh.some(function(q){ return q.safe===false; })) bOut=T('Καλύτερο τσίμπημα ','Best bite ')+B.pad(bd.biteWin.s)+':00 ('+bd.bite+T('), αλλά εκτός ορίων θάλασσας','), but over your sea limits'); }
+      bVal=mb; bWin=bd.win; } }
+  if(bd.bite!=null&&bd.bite>0){ var sx=seaState(bd), bw=bWin;
+    /* 29/11 (Dinos): μεγάλη λέξη θάλασσας («Επικίνδυνο», «Ψηλό κύμα») δεν χωρά δίπλα στην ετικέτα σε στενό κινητό: και τα δύο κουτιά βάζουν την τιμή από κάτω (ίδια διάταξη).
+       design-pass: και το «Μέτρια» κοβόταν σε «Μέτ…» στα 390 px → κάτω από την ετικέτα ό,τι είναι πάνω από 4 γράμματα (μόνο το «Καλή» / «Good» μένει δίπλα) */
+    hero.append(h('div',{class:'hsplit'+(sx[1].length>4?' stk':'')},
+      h('div',{class:'hsb lv-'+lvl(bVal)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(bVal)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
+      h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{text:sx[1]}),h('span',{text:sx[2]}))));
+    if(bOut) hero.append(h('p',{class:'hbout',text:bOut})); }
   /* 1.14.28: «Γιατί 72;» (ανάλυση του βαθμού στην καλύτερη ώρα) και βεβαιότητα (διαφωνία μοντέλων για τον άνεμο) */
   try{ var bw=d.biteWin||d.win, fh=bw?(d.hours||[]).filter(function(q){ return q.hr>=bw.s&&q.hr<=bw.e; }):focusHours(d), pk=fh.slice().sort(function(a,b){ return (b.bite||0)-(a.bite||0); })[0], pl0=st.place||current();
     if(pk&&PF.explainHour&&pl0&&pl0.lat!=null&&!(isToday&&pk.hr<nh)){ /* όχι για ώρα που πέρασε */ var smx=PF.sunMoon(d.date,+pl0.lat,+pl0.lon,st.fc&&st.fc.tz!=null?st.fc.tz:-new Date().getTimezoneOffset()), ex=PF.explainHour(smx,pk,spCfg());
@@ -968,6 +981,8 @@ function placeSheet(){
 }
 
 /* v31z545: επιλογή σημείου: πρώτα μεγάλος χάρτης με σταυρό, από κάτω οι συντεταγμένες του κέντρου· πληκτρολόγηση/επικόλληση σε αναδιπλούμενο πεδίο */
+/* map-pin (2/12/2026): και από την πάνω μπάρα του Χάρτη, όταν δεν υπάρχει θέση («Διάλεξε τόπο») */
+B.fcMapPick=function(){ mapPick(); };
 function mapPick(){
   /* 1.5.3: στον κανονικό Χάρτη (όχι μικρός χάρτης σε παράθυρο) */
   var c=current(), st0=(c&&c.lat!=null)?c:(B.lastPos()||null);

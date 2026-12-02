@@ -1,0 +1,28 @@
+# Alkyon · φωτογραφίες KZ Lures για τη βιβλιοθήκη (άδεια Dinos/KZ 2/12/2026). Τρέχει μόνο όταν αλλάζει το εργαλείο. Δεν αγγίζει το main.
+name: KZ images
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/kz_images.py"
+      - ".github/workflows/kz-images.yml"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install pillow==11.0.0 && python3 tools/kz_images.py
+      - name: Commit if changed
+        run: |
+          git config user.name "bitecast-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add img/tackle/kz tools/kz_images.txt
+          git diff --cached --quiet || git commit -m "KZ images (βιβλιοθήκη)"
+          git pull --rebase --autostash
+          git push

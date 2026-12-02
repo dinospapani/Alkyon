@@ -160,7 +160,7 @@ test('account settings: the fishing profile (plain text in storage) now syncs bo
 test('map: switching radar source keeps the time bar in place (the main menu no longer flashes in between)', () => {
   const m = rd('v4/map-view.js'), mk = fn(m, 'rainBarMake'), st = fn(m, 'rainStop');
   assert.ok(st.includes("if(keep){ rainBar.classList.add('rbwait')") && st.includes('else { rainBar.remove(); rainBar=null; }'));
-  assert.ok(mk.includes('drawRain(true)'), 'the switch button keeps the bar'); assert.ok(mk.indexOf('document.body.append(rainBar)') < mk.indexOf('oldBar.remove()') && mk.indexOf('oldBar.remove()') > 0, 'the new bar is added before the old one is removed');
+  assert.ok(!mk.includes("class:'rbs'") && !/rainviewer/i.test(m.replace(/\/\*[\s\S]*?\*\//g, '')), '1.14.118 (Dinos 1/12): RainViewer removed, so there is no source switch any more'); assert.ok(mk.indexOf('document.body.append(rainBar)') < mk.indexOf('oldBar.remove()') && mk.indexOf('oldBar.remove()') > 0, 'the new bar is added before the old one is removed');
   assert.ok(fn(m, 'drawRain').includes('rainStop(sw===true)') && (m.match(/rainBarDrop\(\)/g) || []).length >= 5, 'if the new source fails, the waiting bar is removed');
   assert.ok(m.includes("onclick:function(){ cfg.rain=false; saveCfg(); rainStop(); }"), 'closing the radar still removes the bar at once');
 });

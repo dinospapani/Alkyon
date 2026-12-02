@@ -4,6 +4,15 @@
 import { pathToFileURL } from 'node:url';
 
 const TZ = 'Asia/Nicosia';
+/* 1.14.118 (worldwide, audit §2.2): ώρα του χρήστη για ώρες ησυχίας, σύνοψη εβδομάδας, πρωί/βράδυ, ώρες μέσα στα μηνύματα.
+   Η εφαρμογή στέλνει places[].tz (ζώνη ώρας IANA της συσκευής, π.χ. 'America/New_York'). Χωρίς έγκυρη ζώνη: ώρα Κύπρου, όπως πριν (καμία αλλαγή στην Κύπρο). */
+export const tzValid = z => { if (typeof z !== 'string' || !z || z.length > 64) return false; try { new Intl.DateTimeFormat('en-US', { timeZone: z }).format(0); return true; } catch (e) { return false; } };
+export const userTz = rows => { for (const r of [].concat(rows || [])) for (const p of ((r && r.places) || [])) if (p && tzValid(p.tz)) return p.tz; return TZ; };
+export const nowIn = (z, ms = Date.now()) => new Date(new Date(ms).toLocaleString('en-US', { timeZone: z }));
+export const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export const quietAt = (z, ms = Date.now()) => { const h = nowIn(z, ms).getHours(); return h >= 23 || h < 7; };
+/* σε κάποια ζώνη ώρας του κόσμου (UTC−12…+14) είναι Κυριακή 20:xx μόνο από Κυριακή 06:00 ως Δευτέρα 09:00 UTC */
+export const sunEveAnywhere = (ms = Date.now()) => { const d = new Date(ms), w = d.getUTCDay() * 24 + d.getUTCHours(); return w >= 6 && w < 24 + 9; };
 const hm = iso => new Intl.DateTimeFormat('el-GR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
 const hash32 = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.com/?q=${(+la).toFixed(5)},${(+lo).toFixed(5)}` : '';
@@ -320,11 +329,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       const coms = (await sb(`community_comments?created_at=gt.${enc}&hidden=eq.false&select=id,post_id,user_id,author,body,created_at`).catch(() => [])) || [];
       // 1.9.65: νέες αναφορές (→ διαχειριστές) και η περίληψη της εβδομάδας (Κυριακή 20:00–20:59 Κύπρου)
       const repsNew = (await sb(`community_reports?created_at=gt.${enc}&select=id,post_id,comment_id,reason,created_at`).catch(() => [])) || [];
-      const cyNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' }));
-      const wkDue = cyNow.getDay() === 0 && cyNow.getHours() === 20;
+      // 1.14.118: Κυριακή 20:00–20:59 στην ώρα του κάθε χρήστη. Σε κάποια ζώνη ώρας του κόσμου είναι Κυριακή 20:xx μόνο από Κυριακή 06:00 ως Δευτέρα 09:00 UTC.
+      const wkDue = sunEveAnywhere();
       if (postsAll.length || likes.length || coms.length || repsNew.length || wkDue) {
-        const cyH = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }).slice(0, 2);
-        const quietNow = cyH >= 23 || cyH < 7;
+        const quietFor = rows => quietAt(userTz(rows));
         const subsAll = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [];
         const byUser = {}; for (const r of subsAll) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
         const flag = (rows, k) => !(rows.find(r => (r.places || []).find(p => p && p[k] === 'off')));
@@ -358,7 +366,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           const spSent = {};
           for (const uid of Object.keys(byUser)) {
             const rows = byUser[uid]; const keys = new Set(); for (const r of rows) for (const pl of (r.places || [])) if (pl && Array.isArray(pl.wsp)) pl.wsp.forEach(k => keys.add(String(k).toLowerCase()));
-            if (!keys.size || (quietNow && quietOn(rows))) continue;
+            if (!keys.size || (quietFor(rows) && quietOn(rows))) continue;
             const en = isEn(rows);
             for (const p of postsAll) {
               if (p.user_id === uid || (p.cond && (p.cond.k === 'q' || p.cond.k === 'id'))) continue;
@@ -372,7 +380,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           }
           const lastAt = {}; for (const x of recent) if (!lastAt[x.user_id] || x.at > lastAt[x.user_id]) lastAt[x.user_id] = x.at;
           for (const uid of Object.keys(byUser)) {
-            const rows = byUser[uid]; if (!flag(rows, 'comm') || (quietNow && quietOn(rows))) continue;
+            const rows = byUser[uid]; if (!flag(rows, 'comm') || (quietFor(rows) && quietOn(rows))) continue;
             const la = lastAt[uid] ? Date.parse(lastAt[uid]) : 0;
             if (la && Date.now() - la < 30 * 60000) continue;                 // όριο: μία φορά ανά 30′ (τα ψάρια περιμένουν, δεν χάνονται)
             const from = la ? new Date(la).toISOString() : since;              // από την τελευταία ειδοποίηση, αλλιώς τα 6′ όπως πριν
@@ -393,9 +401,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         if (pids.length) {
           const own = (await sb(`community_posts?id=in.(${pids.join(',')})&select=id,user_id,species`).catch(() => [])) || [];
           const po = {}; for (const p of own) po[p.id] = p;
-          for (const l of likes) { const p = po[l.post_id]; if (!p || p.user_id === l.user_id) continue; const rows = byUser[p.user_id] || []; if (rows.length && (!flag(rows, 'commre') || (quietNow && quietOn(rows)))) continue;
+          for (const l of likes) { const p = po[l.post_id]; if (!p || p.user_id === l.user_id) continue; const rows = byUser[p.user_id] || []; if (rows.length && (!flag(rows, 'commre') || (quietFor(rows) && quietOn(rows)))) continue;
             const en = isEn(rows); await send(p.user_id, 'cl:' + l.post_id.slice(0, 8) + ':' + l.user_id.slice(0, 8), 'commre', en ? '❤️ Someone liked your catch' : '❤️ Άρεσε σε κάποιον το ψάρι σου', p.species || ''); }
-          for (const c of coms) { const p = po[c.post_id]; if (!p || p.user_id === c.user_id) continue; const rows = byUser[p.user_id] || []; if (rows.length && (!flag(rows, 'commre') || (quietNow && quietOn(rows)))) continue;
+          for (const c of coms) { const p = po[c.post_id]; if (!p || p.user_id === c.user_id) continue; const rows = byUser[p.user_id] || []; if (rows.length && (!flag(rows, 'commre') || (quietFor(rows) && quietOn(rows)))) continue;
             const en = isEn(rows); await send(p.user_id, 'cc:' + c.id, 'commre', (en ? '💬 New comment on your ' : '💬 Νέο σχόλιο στο ') + (p.species || (en ? 'catch' : 'ψάρι σου')), (c.author ? c.author + ': ' : '') + String(c.body || '').slice(0, 120)); }
           // 1.9.62: απάντηση σε σχόλιο («@Όνομα …») → ειδοποίηση σε αυτόν που απάντησαν (αν δεν είναι ο ίδιος ή ο κάτοχος, που ήδη ειδοποιείται)
           const reps = coms.filter(c => /^@\S/.test(String(c.body || '')));
@@ -407,7 +415,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
               let to = null, name = '';
               for (const o of prev) { if (o.post_id !== c.post_id || !o.author || o.user_id === c.user_id) continue; if (body.startsWith('@' + o.author) && o.author.length > name.length) { name = o.author; to = o.user_id; } }
               if (!to || (p && to === p.user_id)) continue;
-              const rows = byUser[to] || []; if (rows.length && (!flag(rows, 'commre') || (quietNow && quietOn(rows)))) continue;
+              const rows = byUser[to] || []; if (rows.length && (!flag(rows, 'commre') || (quietFor(rows) && quietOn(rows)))) continue;
               const en = isEn(rows);
               await send(to, 'cr:' + c.id, 'commre', (c.author || (en ? 'Someone' : 'Κάποιος')) + (en ? ' replied to you' : ' σου απάντησε'), body.slice(name.length + 1).trim().slice(0, 120) || (p && p.species) || '');
             }
@@ -432,12 +440,13 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         if (wkDue) {
           const wk = ((await sb(`community_posts?created_at=gt.${encodeURIComponent(new Date(Date.now() - 7 * 864e5).toISOString())}&hidden=eq.false&select=user_id,author,species,kg,cond,day`).catch(() => [])) || []).filter(p => !(p.cond && (p.cond.k === 'q' || p.cond.k === 'id')) && p.species && (!p.day || Date.parse(p.day + 'T12:00:00Z') >= Date.now() - 7.5 * 864e5)); // 1.9.66: μόνο ψάρια που πιάστηκαν αυτή την εβδομάδα
           if (wk.length) {
-            const day = cyNow.getFullYear() + '-' + String(cyNow.getMonth() + 1).padStart(2, '0') + '-' + String(cyNow.getDate()).padStart(2, '0');
             const cnt = {}; let big = null; const who = new Set();
             for (const p of wk) { who.add(p.user_id); const items = [{ s: p.species, kg: p.kg }].concat((p.cond && Array.isArray(p.cond.more) ? p.cond.more : []).filter(x => x && x.s)); for (const x of items) { cnt[x.s] = (cnt[x.s] || 0) + 1; if (+x.kg > 0 && (!big || +x.kg > big.kg)) big = { s: x.s, kg: +x.kg, a: p.author }; } }
             const n = Object.values(cnt).reduce((a, b) => a + b, 0), top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 3);
             for (const uid of Object.keys(byUser)) {
               const rows = byUser[uid]; if (!flag(rows, 'comm')) continue;
+              const ln = nowIn(userTz(rows)); if (ln.getDay() !== 0 || ln.getHours() !== 20) continue;
+              const day = dayKey(ln);
               const en = isEn(rows), kg = v => String(v).replace('.', en ? '.' : ',') + ' kg';
               const body = en ? `${n} catches from ${who.size} anglers. Most: ${top.map(k => k + ' (' + cnt[k] + ')').join(', ')}.` + (big ? ` Biggest: ${big.s} ${kg(big.kg)} (${big.a || ''}).` : '')
                 : `${n} ψάρια από ${who.size} ψαράδες. Περισσότερα: ${top.map(k => k + ' (' + cnt[k] + ')').join(', ')}.` + (big ? ` Μεγαλύτερο: ${big.s} ${kg(big.kg)} (${big.a || ''}).` : '');
@@ -600,7 +609,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         try { const tr = await sb(`safety_trips?user_id=eq.${r.user_id}&status=eq.active&last_lat=not.is.null&select=last_lat,last_lon&limit=1`); if (tr && tr[0]) { onTrip = true; area = { id: 'trip', name: lang === 'en' ? 'Trip now' : 'Έξοδος τώρα', lat: +tr[0].last_lat, lon: +tr[0].last_lon }; } } catch (e) { /* χωρίς έξοδο */ }
         // v31z539: ώρες ησυχίας 23:00–07:00 (ώρα Κύπρου), εκτός αν ο χρήστης τις έκλεισε ή είναι σε έξοδο. Δεν αλλάζει το checked_at, οπότε στις 07:00 ελέγχεται αμέσως.
         const quietOn = !((r.places || []).find(p => p && p.quiet === 'off'));
-        let cyH = new Date().getUTCHours(); try { cyH = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }) % 24; } catch (e) { /* UTC */ }
+        const uz = userTz(r);   // 1.14.118: η ώρα του χρήστη (Κύπρος αν η εφαρμογή δεν έστειλε ζώνη)
+        let cyH = new Date().getUTCHours(); try { cyH = nowIn(uz).getHours(); } catch (e) { /* UTC */ }
         // v31z544: πλάνα εξόδου (από την εφαρμογή, μέσα στις τοποθεσίες) · στις ώρες ησυχίας ελέγχονται μόνο αυτά (π.χ. «ώρα να ξεκινήσεις» στις 05:00)
         const plans = ((r.places || []).find(p => p && Array.isArray(p.plans)) || {}).plans || [];
         const quietNow = quietOn && !onTrip && (cyH >= 23 || cyH < 7);
@@ -613,7 +623,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         let gone = false, sent = 0, failed = 0;
         // v31z542: εβδομαδιαία σύνοψη, Κυριακή 19:00–22:59 (ώρα Κύπρου), μία φορά: έξοδοι, ψάρια (χωρίς λαγοκέφαλους), καλύτερη μέρα, επόμενη καλή μέρα
         try {
-          const cyNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' })), wd = cyNow.getDay(), hh = cyNow.getHours();
+          const cyNow = nowIn(uz), wd = cyNow.getDay(), hh = cyNow.getHours();
           const dkey = cyNow.getFullYear() + '-' + String(cyNow.getMonth() + 1).padStart(2, '0') + '-' + String(cyNow.getDate()).padStart(2, '0'), wk = 'wk:' + dkey;
           if (wd === 0 && hh >= 19 && hh <= 22 && !(res.notified || {})[wk]) {
             res.notified = res.notified || {}; res.notified[wk] = 1;
@@ -639,7 +649,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         } catch (e) { log('weekly: ' + e.message); }
         // 1.14.13: Πέμπτη 18:00–21:59 (ώρα Κύπρου), μία φορά: η καλύτερη ευκαιρία του Σαββατοκύριακου στα σημεία σου, με τον δικό σου στόχο
         try {
-          const cyNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' })), wd = cyNow.getDay(), hh = cyNow.getHours();
+          const cyNow = nowIn(uz), wd = cyNow.getDay(), hh = cyNow.getHours();
           const dkey = cyNow.getFullYear() + '-' + String(cyNow.getMonth() + 1).padStart(2, '0') + '-' + String(cyNow.getDate()).padStart(2, '0'), wk = 'wke:' + dkey;
           if (wd === 4 && hh >= 18 && hh <= 21 && !(res.notified || {})[wk]) {
             res.notified = res.notified || {}; res.notified[wk] = 1;
@@ -655,7 +665,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         try {
           const mv = ((r.places || []).find(p => p && p.morning) || {}).morning || 'eve';
           const mode = mv === 'on' ? 'morn' : mv;
-          const cyNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' })), hh = cyNow.getHours();
+          const cyNow = nowIn(uz), hh = cyNow.getHours();
           const dkey = cyNow.getFullYear() + '-' + String(cyNow.getMonth() + 1).padStart(2, '0') + '-' + String(cyNow.getDate()).padStart(2, '0');
           const en = lang === 'en', pad = x => String(x).padStart(2, '0');
           res.notified = res.notified || {};
@@ -701,7 +711,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         stats.fc += sent;
         // η κατάσταση «στάλθηκε» αποθηκεύεται πάντα, ώστε να μην ξαναβγαίνουν τα ίδια σε κάθε έλεγχο
         // v31z544: με πλάνο για σήμερα ξαναελέγχεται σε ~10 λεπτά (για το «ώρα να ξεκινήσεις»), αλλιώς σε ~3 ώρες
-        const cyD = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Nicosia' }), planToday = plans.some(p => p && p.date === cyD);
+        const cyD = new Date().toLocaleDateString('en-CA', { timeZone: uz }), planToday = plans.some(p => p && p.date === cyD);
         await upd({ checked_at: new Date(Date.now() - (planToday ? 170 * 60e3 : 0)).toISOString(), state: res.notified });
       } catch (e) { log('Forecast job: ' + e.message); try { await upd({ checked_at: new Date().toISOString() }); } catch (e2) { /* τίποτα */ } }
     }
@@ -747,15 +757,17 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   if (webpush && late()) skip('squid');
   else if (webpush) {
     try {
-      const nowD = new Date(), cyHs = +nowD.toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }).slice(0, 2), mon = +nowD.toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', month: 'numeric' });
       const nm = PF.nextMoon(Date.now() - 2 * 86400000); /* η νέα σελήνη που δεν έχει περάσει πάνω από 2 μέρες */
-      if (cyHs === 9 && (mon >= 10 || mon <= 4) && nm && nm.nw && nm.nw - Date.now() <= 3 * 86400000) {
+      /* 1.14.118: 09:00 στην ώρα του κάθε χρήστη (όχι πάντα Κύπρου), και εποχή ανά ημισφαίριο: Οκτ–Απρ στο βόρειο, Απρ–Οκτ στο νότιο (από το πρώτο μέρος του) */
+      if (nm && nm.nw && nm.nw - Date.now() <= 3 * 86400000) {
         const nmKey = new Date(nm.nw).toISOString().slice(0, 10);
         const subsS = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [];
         const byU = {}; for (const r of subsS) (byU[r.user_id] = byU[r.user_id] || []).push(r);
         const fcMem = {};
         for (const uid of Object.keys(byU)) {
           const rows = byU[uid]; const pls = rows.flatMap(r => r.places || []); if (!pls.find(p => p && p.squid === 'on')) continue;
+          const uz = userTz(rows), ln = nowIn(uz), mon = ln.getMonth() + 1, south = (pls.find(p => p && typeof p.lat === 'number') || {}).lat < 0;
+          if (ln.getHours() !== 9 || !(south ? (mon >= 4 && mon <= 10) : (mon >= 10 || mon <= 4))) continue;
           // 1.9.48: όλα τα μέρη του χρήστη (έως 6), όχι μόνο το πρώτο· το καλύτερο βράδυ από όλα, με το όνομα του μέρους
           const seen = {}, plist = [];
           for (const p of pls) { if (!p || typeof p.lat !== 'number' || typeof p.lon !== 'number') continue; const k = (+p.lat).toFixed(2) + ',' + (+p.lon).toFixed(2); if (seen[k]) continue; seen[k] = 1; plist.push({ p, k }); if (plist.length >= 6) break; }
@@ -776,7 +788,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           const at_ = (g) => multi && g.name ? (en ? ' at ' : ' στο ') + g.name : '';
           const slot = (g) => PF.dayLabel(g.date) + ' ' + pad(g.hr) + ':00–' + pad((g.hr + 1) % 24) + ':00' + at_(g);
           const b0 = good[0], rest = good.slice(1, 4).map((g) => PF.dayLabel(g.date) + ' ' + pad(g.hr) + ':00' + at_(g));
-          const nmTxt = new Date(nm.nw).toLocaleDateString(en ? 'en-GB' : 'el-GR', { timeZone: 'Asia/Nicosia', weekday: 'long', day: 'numeric', month: 'long' });
+          const nmTxt = new Date(nm.nw).toLocaleDateString(en ? 'en-GB' : 'el-GR', { timeZone: uz, weekday: 'long', day: 'numeric', month: 'long' });
           const title = en ? '🦑 Squid: new moon ' + nmTxt : '🦑 Καλαμάρια: νέα σελήνη ' + nmTxt;
           const body = (en ? 'Best: ' : 'Καλύτερο: ') + slot(b0) + (en ? ' (score ' : ' (βαθμός ') + b0.score + ')' + (b0.dark && PF.darkTxt ? ' · ' + PF.darkTxt(b0.dark, en) : '') + (rest.length ? (en ? ' · also ' : ' · επίσης ') + rest.join(', ') : '') + (!multi && b0.name ? ' · ' + b0.name : '');
           const at = new Date().toISOString();
@@ -802,7 +814,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         const pl = [].concat(...subs.map(x => x.places || [])), cfg = pl.find(p => p && (p.lim || p.home)) || pl[0] || {};
         const en = cfg.lang === 'en', tx = (a, b) => en ? b : a, L = Object.assign({ wind: 14, gust: 24, wave: 0.9 }, cfg.lim || {});
         const lat = +t.last_lat, lon = +t.last_lon, now = Date.now(), msgs = [];
-        const hm = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', minute: '2-digit' });
+        const uz = userTz(subs);   // 1.14.118: ώρες στα μηνύματα στην ώρα του χρήστη
+        const hm = ms => new Date(ms).toLocaleTimeString('en-GB', { timeZone: uz, hour: '2-digit', minute: '2-digit' });
         /* (α) καιρός */
         try {
           const q = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&forecast_hours=4&timezone=UTC`;
@@ -824,7 +837,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           if (nm >= 0.5) {
             const name = hm0.name || tx('το λιμάνι', 'the port'), due = t.due_at ? Date.parse(t.due_at) : null;
             if (due && due > now && due - now <= (eta + 10) * 60e3) msgs.push({ k: 'due:' + t.due_at, title: tx('🏠 Ώρα να γυρίσεις', '🏠 Time to head back'), body: tx('Για να είσαι πίσω στις ', 'To be back by ') + hm(due) + tx(' που δήλωσες, ξεκίνα τώρα: ~', ' as planned, leave now: ~') + Math.round(eta) + tx('′ για ', ' min to ') + name + ' (' + nm.toFixed(1) + ' nm).' });
-            try { if (PF && PF.sunMoon) { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Nicosia' }), tz = Math.round((Date.parse(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' })) - Date.parse(new Date().toLocaleString('en-US', { timeZone: 'UTC' }))) / 60000);
+            try { if (PF && PF.sunMoon) { const d = new Date().toLocaleDateString('en-CA', { timeZone: uz }), tz = Math.round((Date.parse(new Date().toLocaleString('en-US', { timeZone: uz })) - Date.parse(new Date().toLocaleString('en-US', { timeZone: 'UTC' }))) / 60000);
               const sm = PF.sunMoon(d, lat, lon, tz), set = Date.parse(d + 'T00:00:00Z') - tz * 60e3 + sm.set * 60e3;
               if (set > now && set - now <= (eta + 15) * 60e3) msgs.push({ k: 'sunset:' + d, title: tx('🌅 Η δύση πλησιάζει', '🌅 Sunset is near'), body: tx('Δύση στις ', 'Sunset at ') + hm(set) + tx('. Χρειάζεσαι ~', '. You need ~') + Math.round(eta) + tx('′ για ', ' min to ') + name + ' (' + nm.toFixed(1) + ' nm).' }); } } catch (e) { /* χωρίς δύση */ }
             const wx = msgs.find(x => x.ms); if (wx && wx.ms - now <= (eta + 30) * 60e3) msgs.push({ k: 'back:' + new Date(wx.ms).toISOString().slice(0, 13), title: tx('🏠 Ώρα να γυρίσεις', '🏠 Time to head back'), body: tx('Ο καιρός χαλάει γύρω στις ', 'The weather turns around ') + hm(wx.ms) + tx(' και η επιστροφή θέλει ~', ' and the trip home takes ~') + Math.round(eta) + tx('′ (', ' min (') + nm.toFixed(1) + ' nm).' });
@@ -1238,12 +1251,15 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
     // (δ) 1.14.28: «Ανεβαίνουν/Εμφανίστηκαν … κοντά σου» (09:00–20:00 Κύπρου, μία φορά την εβδομάδα το πολύ)
         // ειδοποίηση «ανεβαίνουν…» σε όσους έχουν σημείο σε αυτό το κελί (μία φορά την εβδομάδα το πολύ)
-    try { const cyH2 = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }).slice(0, 2);
-      const trendNew = []; if (webpush && cyH2 >= 9 && cyH2 < 20) for (const x of ((await sb('bite_stats?key=like.trend:*&select=key,data').catch(() => [])) || [])) if (x.data && x.data.day >= isoD(Date.now() - 2 * DAY)) for (const it of ((x.data && x.data.items) || [])) if (it.up) trendNew.push(Object.assign({ cell: x.key.slice(6) }, it));
+    /* 1.14.118: η ζώνη ώρας κάθε χρήστη με push (μία ανάγνωση ανά κύκλο, μόνο όταν χρειαστεί) */
+    let tzU = null; const tzUsers = async () => { if (tzU) return tzU; tzU = {}; const by = {}; for (const r of ((await sb('push_subs?select=user_id,places').catch(() => [])) || [])) (by[r.user_id] = by[r.user_id] || []).push(r); for (const u of Object.keys(by)) tzU[u] = userTz(by[u]); return tzU; };
+    try { /* 1.14.118: 09:00–20:00 στην ώρα του κάθε χρήστη (πριν: ώρα Κύπρου για όλους) */
+      const trendNew = []; if (webpush) for (const x of ((await sb('bite_stats?key=like.trend:*&select=key,data').catch(() => [])) || [])) if (x.data && x.data.day >= isoD(Date.now() - 2 * DAY)) for (const it of ((x.data && x.data.items) || [])) if (it.up) trendNew.push(Object.assign({ cell: x.key.slice(6) }, it));
         if (webpush && trendNew.length) try {
           const subsT = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [], wk = isoD(Date.now() - (new Date().getUTCDay() * DAY));
           const byUser = {}; for (const r of subsT) (byUser[r.user_id] = byUser[r.user_id] || []).push(r);
           for (const [u, subs] of Object.entries(byUser)) {
+            { const hh = nowIn(userTz(subs)).getHours(); if (hh < 9 || hh >= 20) continue; }
             const cells = new Set(); subs.forEach(r => (r.places || []).forEach(p => { if (p && typeof p.lat === 'number' && typeof p.lon === 'number' && p.trend !== false) cells.add(Math.floor(p.lat) + '_' + Math.floor(p.lon)); }));
             const hit = trendNew.filter(x => cells.has(x.cell)).sort((a, b) => b.ratio - a.ratio)[0]; if (!hit) continue;
             const recent = (await sb(`notif_log?user_id=eq.${encodeURIComponent(u)}&kind=eq.trend&at=gt.${encodeURIComponent(new Date(Date.now() - 6 * DAY).toISOString())}&select=id`)) || []; if (recent.length) continue;
@@ -1256,9 +1272,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     } catch (e) { log('bite stats: trend push ' + e.message); }
     // (γ) «🎯 Αύριο … μοιάζει με τις καλύτερες ώρες σου»
     try {
-      const cyH = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }).slice(0, 2);
-      if (webpush && cyH >= 17 && cyH < 19) {
-        const tom = isoD(Date.now() + DAY), us = (await sb('user_bite_stats?select=user_id,n,data').catch(() => [])) || [];
+      /* 1.14.118: 17:00–18:59 στην ώρα του κάθε χρήστη· «αύριο» και οι ώρες του μηνύματος επίσης στη δική του ώρα */
+      const TZB = webpush ? await tzUsers() : {}, dueB = new Set(Object.keys(TZB).filter(u => { const hh = nowIn(TZB[u]).getHours(); return hh >= 17 && hh < 19; }));
+      if (webpush && dueB.size) {
+        const us = ((await sb('user_bite_stats?select=user_id,n,data').catch(() => [])) || []).filter(u => dueB.has(u.user_id));
         const LBL = { sun: ['νύχτα', 'αυγή', 'πρωί', 'μεσημέρι', 'απόγευμα', 'σούρουπο'], pt: ['πίεση πέφτει', 'πίεση σταθερή', 'πίεση ανεβαίνει'], sol: ['κύρια σεληνιακή περίοδος', 'δευτερεύουσα περίοδος', 'εκτός περιόδων'],
           pl: ['πίεση <1010', 'πίεση 1010–15', 'πίεση 1015–20', 'πίεση >1020'], wind: ['άνεμος 0–4 kn', 'άνεμος 5–9 kn', 'άνεμος 10–14 kn', 'άνεμος 15+ kn'], wave: ['κύμα <0,3 m', 'κύμα 0,3–0,6 m', 'κύμα 0,6–1 m', 'κύμα >1 m'],
           tide: ['στάθμη ανεβαίνει', 'στάθμη κατεβαίνει', 'στάθμη στάσιμη'], cloud: ['καθαρός ουρανός', 'λίγα σύννεφα', 'συννεφιά'], rain: ['χωρίς βροχή', 'βροχή'], cur: ['ρεύμα ασθενές', 'ρεύμα μέτριο', 'ρεύμα δυνατό'] };
@@ -1268,6 +1285,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           tide: ['tide rising', 'tide falling', 'slack tide'], cloud: ['clear sky', 'a few clouds', 'overcast'], rain: ['no rain', 'rain'], cur: ['weak current', 'moderate current', 'strong current'] };
         for (const u of us) {
           const good = ((u.data && u.data.ins) || []).filter(x => x.lift >= 1.3 && x.f !== 'moon'); if (good.length < 2) continue;
+          const uz = TZB[u.user_id] || TZ, tom = dayKey(new Date(nowIn(uz).getTime() + DAY));
           const nid = 'best:' + u.user_id + ':' + tom; if (((await sb(`notif_log?id=eq.${encodeURIComponent(nid)}&select=id`)) || []).length) continue;
           const subs = (await sb(`push_subs?user_id=eq.${encodeURIComponent(u.user_id)}&select=id,sub,places`)) || []; if (!subs.length) continue;
           const pl = (subs.map(s => (s.places || []).find(p => p && typeof p.lat === 'number' && typeof p.lon === 'number')).find(Boolean)); if (!pl) continue;
@@ -1276,8 +1294,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           const sc = hrs.map(t => { const f = feat(H, t); if (!f) return { t, s: 0, m: [] }; const bb = bins(f, t, la, lo), m = good.filter(x => bb[x.f] === x.b); return { t, s: m.reduce((a, x) => a + Math.log(x.lift), 0), m }; });
           let best = null; for (let i = 0; i < sc.length; i++) { if (sc[i].m.length < 2) continue; let j = i; while (j + 1 < sc.length && sc[j + 1].m.length >= 2 && j - i < 3) j++; const s = sc.slice(i, j + 1).reduce((a, x) => a + x.s, 0); if (!best || s > best.s) best = { i, j, s }; }
           if (!best) continue;
-          const tz = new Date(sc[best.i].t).toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', minute: '2-digit', hour12: false });
-          const tz2 = new Date(sc[best.j].t + HR).toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', minute: '2-digit', hour12: false });
+          const tz = new Date(sc[best.i].t).toLocaleString('en-GB', { timeZone: uz, hour: '2-digit', minute: '2-digit', hour12: false });
+          const tz2 = new Date(sc[best.j].t + HR).toLocaleString('en-GB', { timeZone: uz, hour: '2-digit', minute: '2-digit', hour12: false });
           const en = !!subs.find(r => (r.places || []).find(p => p && p.lang === 'en')), LB = en ? LBL_EN : LBL;
           const why = [...new Set(sc[best.i].m.map(x => LB[x.f] && LB[x.f][x.b]).filter(Boolean))].slice(0, 3).join(' · ');
           // 1.14.30: «Το σχέδιο για αύριο»: και τι να δοκιμάσεις: ό,τι δούλεψε σε αυτές τις συνθήκες (προσωπικά ευρήματα), αλλιώς «τι δουλεύει τώρα» στην περιοχή
@@ -1296,12 +1314,14 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     } catch (e) { log('bite stats: best ' + e.message); }
     // (ε) 1.14.30: Κυριακή 18:00–20:00 Κύπρου: «📅 Η εβδομάδα σου»: ψάρια/έξοδοι της εβδομάδας (αν συμμετέχεις), πόσο έπεσε μέσα ο δείκτης, η καλύτερη μέρα της επόμενης εβδομάδας
     try {
-      const nowCy = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Nicosia' })), cyH3 = nowCy.getHours();
-      if (webpush && nowCy.getDay() === 0 && cyH3 >= 18 && cyH3 < 20) {
-        const subsW = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [], byUw = {}; for (const r of subsW) (byUw[r.user_id] = byUw[r.user_id] || []).push(r);
-        const DNW = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'], todayW = isoD(Date.now()); let sent = 0;
+      /* 1.14.118: Κυριακή 18:00–19:59 στην ώρα του κάθε χρήστη */
+      const TZW = webpush ? await tzUsers() : {}, dueW = Object.keys(TZW).filter(u => { const n = nowIn(TZW[u]); return n.getDay() === 0 && n.getHours() >= 18 && n.getHours() < 20; });
+      if (webpush && dueW.length) {
+        const subsW = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [], byUw = {}; for (const r of subsW) if (dueW.includes(r.user_id)) (byUw[r.user_id] = byUw[r.user_id] || []).push(r);
+        const DNW = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο']; let sent = 0;
         for (const [u, subs] of Object.entries(byUw)) {
           if (sent >= 40) break;
+          const todayW = dayKey(nowIn(TZW[u] || TZ));
           const nid = 'week:' + u + ':' + todayW; if (((await sb(`notif_log?id=eq.${encodeURIComponent(nid)}&select=id`)) || []).length) continue;
           const pl = subs.map(x => (x.places || []).find(p => p && typeof p.lat === 'number' && typeof p.lon === 'number')).find(Boolean); if (!pl) continue;
           const mine = (await sb(`catch_obs?user_id=eq.${encodeURIComponent(u)}&day=gte.${isoD(Date.now() - 7 * DAY)}&select=kind,cnt`).catch(() => [])) || [];

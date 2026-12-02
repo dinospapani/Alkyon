@@ -216,7 +216,7 @@ window.addEventListener('alkyon-worldland',function(){ try{ if(ov.chl&&ov.chl.re
 B.satWaterInfo=function(){ var c=ls.get(SATK,null); return c&&c.v&&c.v.sst||null; };
 function satNote(k){ var c=ls.get(SATK,null), d=c&&c.v&&c.v[k]; var day=d&&d.day?' · '+d.day.slice(8,10)+'/'+d.day.slice(5,7):'';
   B.toast(k==='chl'?T('Χλωροφύλλη (πλαγκτόν)','Chlorophyll (plankton)')+day+': '+T('ανοιχτό = λίγη τροφή, σκούρο πράσινο = πολλή. Εκεί που αλλάζει απότομα το χρώμα (μέτωπο) μαζεύεται η τροφή και τα ψάρια.','light = little food, dark green = a lot. Where the colour changes sharply (a front), food and fish gather.'):T('Θερμοκρασία νερού από δορυφόρο','Satellite water temperature')+day+': '+T('σκούρο = πιο κρύο, κίτρινο = πιο ζεστό','dark = colder, yellow = warmer')+(d&&d.range?' ('+d.range[0]+'–'+d.range[1]+'°C)':'')+T('. Ψάξε τα σημεία όπου αλλάζει απότομα το χρώμα (θερμικό μέτωπο).','. Look for places where the colour changes sharply (a thermal front).'),7000); }
-/* 1.9.8: ραντάρ βροχής (RainViewer, δωρεάν: οι τελευταίες 2 ώρες ανά 10′, ζουμ έως 7) · παίζει σαν ταινία, μπάρα με ώρα και ▶/❚❚ */
+/* 1.9.8: ραντάρ βροχής · παίζει σαν ταινία, μπάρα με ώρα και ▶/❚❚. 1.14.118: μόνο ραντάρ ΤΜ Κύπρου (το RainViewer αφαιρέθηκε, άδεια χρήσης) */
 var rainL=[], rainT=null, rainI=0, rainBar=null, rainPlay=true, rainHost='', rainFr=[];
 /* 1.14.88: στην αλλαγή πηγής («⇄») η μπάρα μένει στη θέση της μέχρι να έρθει η νέα (keep): αλλιώς για ένα-δυο δευτερόλεπτα δεν υπήρχε μπάρα χρόνου
    και το κύριο μενού (που μαζεύεται όσο είναι ανοιχτό το ραντάρ) εμφανιζόταν και ξαναμαζευόταν. */
@@ -225,7 +225,7 @@ function rainStop(keep){ clearInterval(rainT); rainT=null; rainL.forEach(functio
 function rainBarDrop(){ if(rainBar&&!rainL.length){ rainBar.remove(); rainBar=null; } }
 function rainShow(i){ rainI=i; rainL.forEach(function(l,j){ l.setOpacity(j===i?.75:0); }); if(rainBar){ var f=rainFr[i], d=new Date(f.time*1000), ago=Math.round((Date.now()-d)/60000); rainBar.querySelector('b').textContent=B.pad(d.getHours())+':'+B.pad(d.getMinutes()); rainBar.querySelector('small').textContent=ago<=12?T('τώρα','now'):T('πριν ','')+ago+T('′','′ ago'); var r=rainBar.querySelector('input'); if(r) r.value=String(i); } }
 /* 1.9.20: στην Κύπρο πρώτα το ραντάρ του Τμήματος Μετεωρολογίας (2 ραντάρ, ανά ~10′, ανάλυση ~0,6 km· radar_build.py → κλαδί radar-data).
-   Αλλού, ή αν δεν είναι φρέσκο (πάνω από 45′), το RainViewer. Στη μπάρα «⇄» αλλάζει πηγή. */
+   Αλλού δεν υπάρχει ραντάρ (1.14.118). */
 var DOMR=window.ALKYON_RADAR_URL||'https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/', DOMBOX=[33.6,30.9,36.15,35.25], rainSrc='rv';
 /* 1.13.8: και όταν η Κύπρος απλώς φαίνεται στον χάρτη (π.χ. ζουμ έξω με κέντρο στην Τουρκία), όχι μόνο όταν είναι στο κέντρο */
 function inCyR(){ var c=map.getCenter(); if(c.lat>DOMBOX[0]&&c.lat<DOMBOX[2]&&c.lng>DOMBOX[1]&&c.lng<DOMBOX[3]) return true; try{ return map.getZoom()>=6&&map.getBounds().contains([35.05,33.2]); }catch(e){ return false; } }
@@ -234,24 +234,20 @@ function rainBarMake(){ var oldBar=rainBar;
     h('button',{type:'button',class:'rbp','aria-label':T('Αναπαραγωγή/παύση','Play/pause'),text:'❚❚',onclick:function(){ rainPlay=!rainPlay; this.textContent=rainPlay?'❚❚':'▶'; }}),
     h('span',{class:'rbt'},h('i',{text:rainSrc==='dom'?T('Ραντάρ ΤΜ Κύπρου','DoM Cyprus radar'):T('Ραντάρ βροχής','Rain radar')}),h('b',{text:''}),h('small',{text:''})),
     h('input',{type:'range',min:'0',max:String(rainFr.length-1),value:String(rainFr.length-1),'aria-label':T('Ώρα ραντάρ','Radar time'),oninput:function(){ rainPlay=false; rainBar.querySelector('.rbp').textContent='▶'; rainShow(+this.value); }}),
-    inCyR()?h('button',{type:'button',class:'rbs','aria-label':T('Αλλαγή πηγής ραντάρ','Switch radar source'),title:rainSrc==='dom'?T('Πήγαινε στο RainViewer','Switch to RainViewer'):T('Πήγαινε στο ραντάρ ΤΜ Κύπρου','Switch to DoM Cyprus radar'),text:'⇄',onclick:function(){ ls.set('alkyon-v4-rainsrc',rainSrc==='dom'?'rv':'dom'); drawRain(true); }}):null,
     h('button',{type:'button',class:'rbx','aria-label':T('Κλείσιμο ραντάρ','Close radar'),text:'✕',onclick:function(){ cfg.rain=false; saveCfg(); rainStop(); }}));
   document.body.append(rainBar); if(oldBar&&oldBar!==rainBar) oldBar.remove(); rainShow(rainFr.length-1);
   rainT=setInterval(function(){ if(!rainPlay||!rainL.length) return; rainShow((rainI+1)%rainL.length); },700); }
-function rainRV(){ rainSrc='rv';
-  fetch('https://api.rainviewer.com/public/weather-maps.json').then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(!cfg.rain||!map){ rainBarDrop(); return; }
-    rainHost=j.host||'https://tilecache.rainviewer.com'; rainFr=(j.radar&&j.radar.past||[]).slice(-12); if(!rainFr.length) throw 0;
-    rainL=rainFr.map(function(f){ return L.tileLayer(rainHost+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:0,maxZoom:19,maxNativeZoom:7,zIndex:260,className:'raintile',attribution:'RainViewer'}).addTo(map); });
-    rainBarMake();
-  }).catch(function(){ rainBarDrop(); B.toast(T('Το ραντάρ βροχής δεν είναι διαθέσιμο τώρα (χρειάζεται σύνδεση).','The rain radar isn’t available right now (needs a connection).')); }); }
+/* worldwide (1.14.118, απόφαση Dinos 1/12, audit §2.7): το δωρεάν API του RainViewer είναι πλέον μόνο για προσωπική/εκπαιδευτική χρήση.
+   Το ραντάρ φαίνεται ΜΟΝΟ στην Κύπρο (ραντάρ ΤΜ). Αλλού (και ως εφεδρεία στην Κύπρο) δεν υπάρχει ραντάρ: μένει η «Βροχή, καταιγίδες» (πρόγνωση Open-Meteo). */
+function rainNone(msg){ rainStop(); rainBarDrop(); if(msg) B.toast(msg,7000); }
 function rainDom(force){
   return fetch(DOMR+'radar.json?t='+Math.floor(Date.now()/120000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
     var fr=(j.frames||[]).slice(-12); if(!fr.length) throw 0;
     var tm=function(t){ return Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12))/1000; };
     if(j.tz!=='utc'){ var tm0=tm, lead=tm0(fr[fr.length-1].t)-Date.now()/1000, sh=lead>300?Math.ceil(lead/3600)*3600:0; tm=function(t){ return tm0(t)-sh; }; } /* 1.14.59: τα παλιά αρχεία είχαν ώρα Κύπρου αντί για UTC (έδειχνε 08:33 στις 07:21) */
     var age=Math.round((Date.now()/1000-tm(fr[fr.length-1].t))/60);
-    if(force&&age>360) throw 0;
-    if(!force&&age>100){ rainDom.stale=Date.now(); if(!rainDom.told){ rainDom.told=1; B.toast(T('Το ραντάρ ΤΜ Κύπρου δεν έχει πρόσφατη εικόνα (τελευταία πριν ','The DoM Cyprus radar has no recent image (last one ')+(age>=120?Math.floor(age/60)+T(' ώρ.',' h'):age+'′')+T('). Δείχνω RainViewer· με «⇄» βλέπεις την τελευταία του ΤΜ.',' ago). Showing RainViewer; «⇄» shows the latest DoM image.')); } throw 0; } /* 1.9.23: έως 100′ (το ραντάρ Πάφου στέλνει αραιά και το GitHub καθυστερεί) */
+    if(age>360) throw 0;   /* πάνω από 6 ώρες: όχι ραντάρ */
+    if(age>100&&!rainDom.told){ rainDom.told=1; B.toast(T('Το ραντάρ ΤΜ Κύπρου δεν έχει πρόσφατη εικόνα (τελευταία πριν ','The DoM Cyprus radar has no recent image (last one ')+(age>=120?Math.floor(age/60)+T(' ώρ.',' h'):age+'′')+T('). Δείχνω την τελευταία.',' ago). Showing the latest one.')); } /* 1.9.23 / 1.14.118: χωρίς RainViewer δείχνει την τελευταία του ΤΜ ως 6 ώρες */
     if(!cfg.rain||!map){ rainBarDrop(); return true; } rainStop(true); rainSrc='dom';
     rainFr=fr.map(function(f){ return {time:tm(f.t)}; });
     rainL=fr.map(function(f){ return L.imageOverlay(DOMR+f.img,j.bounds,{opacity:0,interactive:false,className:'raintile domradar',attribution:T('Ραντάρ: Τμήμα Μετεωρολογίας Κύπρου','Radar: Cyprus Department of Meteorology')}).addTo(map); });
@@ -391,10 +387,11 @@ function csatMoved(){ if(!cfg.cloudsat||!map||!csat.bar) return; clearTimeout(cs
 function barOnly(k){ ['rain','rainfc','cloudfc','cloudsat'].forEach(function(x){ if(x!==k) cfg[x]=false; }); if(k!=='rain') rainStop(); if(k!=='rainfc'&&k!=='cloudfc') drawRainFc(); if(k!=='cloudsat') csatStop(); }
 function drawCloudSat(){ if(!cfg.cloudsat||!map){ csatStop(); return; } if(csat.ov&&csat.bar) return; csatMake(); }
 /* 1.12.11: η πηγή ραντάρ αλλάζει όταν μετακινείς τον χάρτη μέσα ή έξω από την Κύπρο (πριν έμενε αυτή που διαλέχτηκε στο άνοιγμα) */
-var rainSrcT=0; function rainAuto(){ if(!cfg.rain||!map) return; clearTimeout(rainSrcT); rainSrcT=setTimeout(function(){ var rs=ls.get('alkyon-v4-rainsrc','auto'), want=(rs!=='rv'&&inCyR())?'dom':'rv'; if(want!==rainSrc&&!(want==='dom'&&rainDom.stale&&Date.now()-rainDom.stale<600000)) drawRain(); },800); }
+/* 1.14.118: όταν φεύγεις από την Κύπρο το ραντάρ κρύβεται (η ρύθμιση μένει)· όταν γυρνάς, ξαναφαίνεται */
+var rainSrcT=0; function rainAuto(){ if(!cfg.rain||!map) return; clearTimeout(rainSrcT); rainSrcT=setTimeout(function(){ var inCy=inCyR(); if(inCy&&!rainL.length&&!(rainDom.stale&&Date.now()-rainDom.stale<600000)) drawRain(); else if(!inCy&&rainL.length) rainNone(T('Το ραντάρ βροχής υπάρχει μόνο για την Κύπρο. Αλλού: «Βροχή, καταιγίδες» (πρόγνωση).','Rain radar is available for Cyprus only. Elsewhere: “Rain, thunder” (forecast).')); },800); }
 function drawRain(sw){ rainStop(sw===true); if(!cfg.rain||!map){ rainBarDrop(); return; }
-  var rsrc=ls.get('alkyon-v4-rainsrc','auto'); if(rsrc!=='rv'&&inCyR()) rainDom(rsrc==='dom').catch(function(){ rainDom.stale=Date.now(); if(cfg.rain&&map&&!rainL.length) rainRV(); else rainBarDrop(); });
-  else rainRV(); }
+  if(!inCyR()){ rainNone(T('Το ραντάρ βροχής υπάρχει μόνο για την Κύπρο. Αλλού: «Βροχή, καταιγίδες» (πρόγνωση).','Rain radar is available for Cyprus only. Elsewhere: “Rain, thunder” (forecast).')); return; }
+  rainDom(true).catch(function(){ rainDom.stale=Date.now(); rainBarDrop(); rainNone(T('Το ραντάρ ΤΜ Κύπρου δεν έχει εικόνα τις τελευταίες 6 ώρες. Δες «Βροχή, καταιγίδες» (πρόγνωση).','The DoM Cyprus radar has no image in the last 6 hours. See “Rain, thunder” (forecast).')); }); }
 function drawOverlays(){
   if(!map) return;
   Object.keys(ov).forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } });
@@ -440,7 +437,13 @@ function damSheet(d,lv){
     h('p',{class:'foot',text:(LV&&LV.date?T('Στάθμη: ','Level: ')+LV.date+T(', Τμήμα Αναπτύξεως Υδάτων. ',', Water Development Department. '):'')+T('Η κατάσταση ανοιχτό/κλειστό αλλάζει· επιβεβαίωσε στο Τμήμα Αλιείας.','Open/closed status changes; confirm with the Department of Fisheries.')}))});
 }
 /* ---------- βάθη: ίδιες καταστάσεις με την κλασική (alkyon-depth 0 κλειστά / 1 χρώματα / 2 γραμμές, alkyon-dl πυκνότητα) ---------- */
-var depthC=null, depthK=null;
+var depthC=null, depthK=null, depthG=null;
+/* worldwide (1.14.118, audit §2.6): έξω από τις ευρωπαϊκές θάλασσες (όπου το EMODnet είναι κενό) τα χρώματα βάθους από το GEBCO (παγκόσμιο, ~450 m,
+   χαμηλότερη ανάλυση). Μόνο όταν το κέντρο του χάρτη είναι εκτός EMODnet· στην Ευρώπη δεν αλλάζει τίποτα. */
+function depthGeb(){ if(!map) return; try{ var c=map.getCenter(), want=dmode()===1&&B.inEmod&&!B.inEmod(c.lat,c.lng);
+  if(want&&!depthG) depthG=L.tileLayer.wms('https://wms.gebco.net/mapserv',{layers:'GEBCO_LATEST_2',format:'image/png',transparent:true,opacity:.45,version:'1.3.0',maxZoom:19,attribution:T('GEBCO (χαμηλότερη ανάλυση)','GEBCO (lower resolution)')});
+  if(want&&!map.hasLayer(depthG)) depthG.addTo(map); else if(!want&&depthG&&map.hasLayer(depthG)) map.removeLayer(depthG);
+  if(!depthGeb._on){ depthGeb._on=1; map.on('moveend',depthGeb); } }catch(e){} }
 function dmode(){ var v=+ls.get('alkyon-depth',0)||0; return v>=0&&v<=2?v:0; }
 function applyDepth(){
   if(!map) return; var WM='https://ows.emodnet-bathymetry.eu/wms';
@@ -452,7 +455,7 @@ function applyDepth(){
       t.src=WM+'?service=WMS&request=GetMap&version=1.3.0&layers=emodnet:mean_multicolour&styles=&format=image/png&transparent=true&width=256&height=256&crs=EPSG:3857&bbox='+[x0,y1-sz,x0+sz,y1].map(function(v){ return v.toFixed(1); }).join(','); });
     depthK=L.tileLayer.wms(WM,{layers:'emodnet:contours',format:'image/png',transparent:true,opacity:.7,version:'1.3.0',tileSize:512,zoomOffset:-1,attribution:'EMODnet Bathymetry'}); }
   var dm=dmode(); [depthC,depthK].forEach(function(l){ if(map.hasLayer(l)) map.removeLayer(l); });
-  if(dm===1) depthC.addTo(map); if(dm===2&&!(window.AlkyonDense&&AlkyonDense.on())) depthK.addTo(map); if(sea) sea.bringToFront(); depthFade();
+  if(dm===1) depthC.addTo(map); depthGeb(); if(dm===2&&!(window.AlkyonDense&&AlkyonDense.on())) depthK.addTo(map); if(sea) sea.bringToFront(); depthFade();
   try{ window.dispatchEvent(new CustomEvent('alkyon-depthmode',{detail:{dm:dm}})); }catch(e){}
 }
 /* 1.5.3: από μακριά οι γραμμές βάθους γίνονταν λευκό «κουβάρι» πάνω στο κύμα· τώρα είναι αχνές και δυναμώνουν με το ζουμ */
@@ -490,15 +493,19 @@ function restoreWx(){ if(!map) return; var w=cfg.wind; if(cfg.seast) setSeaSt(tr
 function hookBtns(){ document.addEventListener('click',function(e){ var t=e.target; if(t&&t.closest&&t.closest('#bWind,#bSeaState,#ndMapDock')) saveWx(); }); }
 
 /* η θέση μου */
+/* map-pin (Dinos 2/12/2026): κατάσταση θέσης για την πάνω μπάρα όταν δεν έχει τιμές: άδεια (permissions) και τελευταίο σφάλμα GPS (1 = άρνηση) */
+var geoPerm=null, geoErr=null;
+try{ if(navigator.permissions&&navigator.permissions.query) navigator.permissions.query({name:'geolocation'}).then(function(p){ geoPerm=p.state; try{ p.onchange=function(){ geoPerm=p.state; if(p.state==='granted'){ geoErr=null; locate(false); } setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }; }catch(e){} setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); },function(){}); }catch(e){}
+try{ ['online','offline'].forEach(function(ev){ window.addEventListener(ev,function(){ setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }); }); }catch(e){}
 function locate(fly){
-  if(!navigator.geolocation) return;
+  if(!navigator.geolocation){ geoErr=2; return; }
   if(watch==null) watch=navigator.geolocation.watchPosition(function(p){ var ll=[p.coords.latitude,p.coords.longitude];
     ls.set('alkyon-v4-pos',{lat:+ll[0].toFixed(5),lon:+ll[1].toFixed(5),t:Date.now()});
     fixNow={lat:ll[0],lon:ll[1],t:Date.now(),spd:p.coords.speed,acc:p.coords.accuracy}; drawDirect(); modeTick();
-    headFix(ll[0],ll[1],p.coords.heading,p.coords.speed); followMe(ll[0],ll[1]); try{ window.dispatchEvent(new CustomEvent('alkyon-pos',{detail:{lat:ll[0],lon:ll[1]}})); }catch(e){}
+    headFix(ll[0],ll[1],p.coords.heading,p.coords.speed); followMe(ll[0],ll[1]); if(geoErr!=null){ geoErr=null; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); } try{ window.dispatchEvent(new CustomEvent('alkyon-pos',{detail:{lat:ll[0],lon:ll[1]}})); }catch(e){}
     if(!me){ me=L.marker(ll,{icon:icon('me','<i></i>'),interactive:false,zIndexOffset:1000}).addTo(map); meAcc=L.circle(ll,{radius:p.coords.accuracy,className:'meacc',interactive:false}).addTo(map); }
     else { me.setLatLng(ll); meAcc.setLatLng(ll).setRadius(p.coords.accuracy); }
-    if(fly){ map.setView(ll,Math.max(map.getZoom(),14)); fly=false; } },function(){ if(fly) B.toast(T('Δεν βρέθηκε η θέση σου.','Your position was not found.')); },{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+    if(fly){ map.setView(ll,Math.max(map.getZoom(),14)); fly=false; } },function(er){ geoErr=er&&er.code||2; if(er&&er.code===1){ try{ navigator.geolocation.clearWatch(watch); }catch(x){} watch=null; } setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); if(fly) B.toast(T('Δεν βρέθηκε η θέση σου.','Your position was not found.')); },{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
   else { var p=B.lastPos(); if(p&&fly) map.setView([p.lat,p.lon],Math.max(map.getZoom(),14)); }
 }
 
@@ -558,13 +565,13 @@ var crossBtn=null;
 function crossLLNow(){ var o=B.crossXY; if(!map) return null; if(!o||o.rot) return map.getCenter(); try{ return map.containerPointToLatLng([o.x,o.y]); }catch(e){ return map.getCenter(); } }
 function crossSync(){ if(!map||!root||pk) return; try{ if(B.crossAt) B.crossAt(); }catch(e){} var o=B.crossXY, cr=document.querySelector('.cross'); if(!o||!cr) return;
   var mc=map.getContainer(); mc=mc.parentNode&&mc.parentNode.classList.contains('mapbox')?mc.parentNode:mc; var R=mc.getBoundingClientRect(), x=Math.round(R.left+o.x), y=Math.round(R.top+o.y);
-  cr.style.left=x+'px'; cr.style.top=y+'px'; if(crossBtn){ crossBtn.style.left=(x+16)+'px'; crossBtn.style.top=(y+16)+'px'; } }
+  cr.style.left=x+'px'; cr.style.top=y+'px'; if(crossBtn){ crossBtn.style.left=x+'px'; crossBtn.style.top=(y+24)+'px'; } }
 function crossNow(){ crossSync(); var ll=crossLLNow()||map.getCenter(); B.crossLL=ll; return ll; } /* φρέσκο τη στιγμή της αποθήκευσης */
 B.crossNow=function(){ return map?crossNow():null; };
 function crossShow(){ document.body.classList.toggle('nocross',cfg.cross===false); }
 function setFollow(v){ follow=!!v; document.body.classList.toggle('mapfol',follow); /* 1.14.115: στο follow (με έξοδο) ο σταυρός κρύβεται (map.css) */ if(gpsBtn){ gpsBtn.classList.toggle('fol',follow&&document.body.classList.contains('ontrip')); gpsBtn.setAttribute('aria-pressed',String(follow)); } }
 window.AlkyonFollowStop=function(){ setFollow(false); };
-try{ var wasTrip=document.body.classList.contains('ontrip'); new MutationObserver(function(){ var t=document.body.classList.contains('ontrip'); if(t&&!wasTrip) setFollow(true); wasTrip=t; setFollow(follow); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
+try{ var wasTrip=document.body.classList.contains('ontrip'); new MutationObserver(function(){ var t=document.body.classList.contains('ontrip'); if(t&&!wasTrip) setFollow(true); if(t!==wasTrip) setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); /* design-pass-2: η πάνω μπάρα ξαναγράφεται (χωρίς «Η θέση μου» σε έξοδο) */ wasTrip=t; setFollow(follow); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 function headFix(lat,lon,gh,gs){
   if(gh!=null&&isFinite(gh)&&gs!=null&&isFinite(gs)&&gs>0.8) youHead=gh;
   else if(youPrev){ var R6=6371000, dy=(lat-youPrev[0])*Math.PI/180*R6, dx=(lon-youPrev[1])*Math.PI/180*R6*Math.cos(lat*Math.PI/180), d=Math.hypot(dx,dy); if(d>15){ youHead=(Math.atan2(dx,dy)*180/Math.PI+360)%360; youPrev=[lat,lon]; } }
@@ -716,19 +723,41 @@ window.addEventListener('alkyon-windhour',function(e){ wcHr=e.detail&&e.detail.t
 window.addEventListener('alkyon-windstop',function(){ setTimeout(wcDraw,80); });
 
 /* ---------- παρατεταμένο πάτημα στον χάρτη: ενέργειες για εκείνο το σημείο (όπως η κλασική) ---------- */
-var tapMk=null;
+var tapMk=null, pinSh=null, pinKeep=false, pinLyr=null;
+/* map-pin (Dinos 2/12/2026): παρατεταμένο πάτημα = ΣΗΜΑΔΙ που σέρνεται (όπως Apple Maps / Navionics), αντί για την ετικέτα «Εδώ ›» στον σταυρό.
+   Το σημάδι έχει λαβή ~40 px ΚΑΤΩ από τη μύτη, ώστε όσο το σέρνεις το δάχτυλο να μην κρύβει το σημείο. Όσο σέρνεις: συντεταγμένες ζωντανά.
+   Όταν το αφήνεις: δόνηση και το φύλλο ξαναγράφεται για το νέο σημείο. «Ρύθμιση θέσης»: το σημάδι σταθερό στον σταυρό και κινείς τον χάρτη (B.mapPick).
+   Το φύλλο δεν σκοτεινιάζει τον χάρτη (pmsheet): πάτημα στον χάρτη ή ✕ = κλείσιμο, και το σημάδι φεύγει. */
+function pinIcon(){ return L.divIcon({className:'mk mpin',html:'<i class="mpdot"></i><i class="mpstem"></i><i class="mpgrab" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></i><b class="mpll" hidden></b>',iconSize:[0,0],iconAnchor:[0,0]}); }
+function pinGone(){ if(tapMk&&map){ map.removeLayer(tapMk); } tapMk=null; pinSh=null; pinLyr=null; document.body.classList.remove('haspin'); }
+function pinClose(){ var s0=pinSh; pinKeep=false; if(s0) s0.close(true); pinGone(); }
+B.pinClose=pinClose;
 function pointMenu(ll){
   if(!map) return; var lat=+ll.lat.toFixed(5), lon=+ll.lng.toFixed(5), PC=window.AlkyonCoord; try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
-  if(tapMk) map.removeLayer(tapMk); tapMk=L.marker([lat,lon],{icon:icon('tapdot','<i></i>'),interactive:false,keyboard:false,zIndexOffset:1500}).addTo(map);
+  if(!tapMk){ tapMk=L.marker([lat,lon],{icon:pinIcon(),draggable:true,autoPan:true,keyboard:false,zIndexOffset:1500,title:T('Σύρε το σημάδι','Drag the marker')}).addTo(map);
+    tapMk.on('dragstart',function(){ var e=tapMk&&tapMk.getElement(); if(e) e.classList.add('drag'); });
+    tapMk.on('drag',function(){ var e=tapMk&&tapMk.getElement(), q=e&&e.querySelector('.mpll'), c=tapMk.getLatLng(); if(q){ q.hidden=false; q.textContent=PC&&PC.fmt?PC.fmt(c.lat,c.lng):c.lat.toFixed(5)+', '+c.lng.toFixed(5); } });
+    tapMk.on('dragend',function(){ var e=tapMk&&tapMk.getElement(); if(e){ e.classList.remove('drag'); var q=e.querySelector('.mpll'); if(q) q.hidden=true; } if(tapMk) pinRender(tapMk.getLatLng()); }); }
+  else tapMk.setLatLng([lat,lon]);
+  document.body.classList.add('haspin');
+  /* το σημάδι πάνω από το φύλλο: στο πάνω ~30% της οθόνης */
+  try{ var H=map.getSize().y, pt=map.latLngToContainerPoint([lat,lon]), want=Math.round(H*0.3); if(Math.abs(pt.y-want)>30) map.panBy([0,pt.y-want],{animate:true,duration:.3}); }catch(e){}
+  if(pinSh&&pinLyr&&document.body.contains(pinLyr)){ pinRender({lat:lat,lng:lon},true); return; }
+  pinLyr=h('div',{class:'lyr'}); pinKeep=true;
+  pinSh=B.sheet({title:T('Σε αυτό το σημείο','At this point'),body:pinLyr,cls:'pmsheet',onclose:function(){ if(pinKeep) pinGone(); else { pinSh=null; pinLyr=null; if(tapMk&&map){ map.removeLayer(tapMk); tapMk=null; } document.body.classList.remove('haspin'); } }});
+  pinRender({lat:lat,lng:lon},true);
+}
+function pinRender(ll,quiet){ if(!pinLyr) return; var lat=+ll.lat.toFixed(5), lon=+ll.lng.toFixed(5), PC=window.AlkyonCoord, sh=pinSh;
+  if(!quiet){ try{ navigator.vibrate&&navigator.vibrate(15); }catch(e){} }
   var me=fixNow||B.lastPos(), info=h('small',{class:'pmsub'}), dep=h('small',{class:'pmsub'});
   if(me){ var d=hav(me,{lat:lat,lon:lon}), bb=brg(me,{lat:lat,lon:lon}); info.textContent=T('Από εσένα: ','From you: ')+dtFmt(d)+' · '+Math.round(bb)+'° '+COMP[Math.round(bb/45)%8]; }
-  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m (EMODnet)':T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)');
+  if(B.depthAt){ dep.textContent=T('Βάθος: …','Depth: …'); B.depthAt(lat,lon).then(function(v){ var sr=B.lastDepthSrc; /* 1.10.12 */ dep.textContent=v!=null&&(sr==='sounder'||sr==='mine')?(sr==='sounder'?T('Βάθος βυθομέτρου: ','Sounder depth: '):T('Ο βυθός μου: ','My depths: '))+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(v):v+' m'):v!=null?T('Βάθος χάρτη: ~','Chart depth: ~')+(window.AlkyonUnits&&AlkyonUnits.depth&&AlkyonUnits.cfg.depth!=='m'?AlkyonUnits.depth(v)+' · ':'')+v+' m (EMODnet)':(B.inEmod&&!B.inEmod(lat,lon)?T('Βάθος: δεν υπάρχουν δεδομένα για αυτή την περιοχή (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες)','Depth: no data for this area (EMODnet covers European seas only)'):T('Βάθος: δεν βρέθηκε (ξηρά ή χωρίς δεδομένα)','Depth: not found (land or no data)'));
       /* στάδιο 4 (28/11/2026): ερμηνεία μόνο όπου υπάρχει κανόνας της εφαρμογής: η «Ζώνη βάθους» του είδους/τρόπου σου και τα «Ρηχά» (< 10 m) */
       if(v!=null&&v>0){ var nt=[]; try{ var R=B.seafloor&&B.seafloor.range&&B.seafloor.range(); if(R&&R.a!=null&&R.b!=null) nt.push(v>=R.a&&v<=R.b?T('μέσα στη ζώνη βάθους ','inside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':''):T('έξω από τη ζώνη βάθους ','outside the depth band ')+R.a+'–'+R.b+' m'+(R.sp?' ('+R.sp+')':'')); }catch(e){}
         if(v<10&&(B.prof?B.prof():'boat')==='boat') nt.push(T('ρηχά: προσοχή στην πλοήγηση','shallow: navigate with care'));
         if(nt.length) dep.append(h('span',{class:'pmnote',text:' · '+nt.join(' · ')})); } }); }
-  var sh, at={lat:lat,lon:lon};
-  function a(ic,lab,fn,cls){ return h('button',{type:'button',class:'ltile'+(cls?' '+cls:''),onclick:function(){ sh.close(true); fn(); }},h('span',{class:'lic',html:ic}),h('b',{text:lab})); }
+  var at={lat:lat,lon:lon};
+  function a(ic,lab,fn,cls){ return h('button',{type:'button',class:'ltile'+(cls?' '+cls:''),onclick:function(){ pinKeep=false; if(sh) sh.close(true); fn(); }},h('span',{class:'lic',html:ic}),h('b',{text:lab})); }
   var FI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/></svg>', MI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/><path d="M5 22L27 2"/></svg>';
   var grid=h('div',{class:'lgrid pmgrid'},
     a(FI,T('Ψάρι εδώ','Catch here'),function(){ B.quickRec(false,at); },'go'),
@@ -741,8 +770,11 @@ function pointMenu(ll){
     window.AlkyonRuler?a('<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>',T('Μέτρηση από εδώ','Measure from here'),function(){ map.setView([lat,lon],map.getZoom(),{animate:false}); if(!pressed('bRuler')) cbtn('bRuler').click(); setTimeout(function(){ var b=document.getElementById('ndRulAdd'); if(b) b.click(); },150); }):null,
     a('<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',T('Αντιγραφή θέσης','Copy position'),function(){ var t=(PC?PC.fmt(lat,lon):lat+', '+lon); try{ navigator.clipboard.writeText(t).then(function(){ B.toast(T('Αντιγράφηκε: ','Copied: ')+t); }); }catch(e){ B.toast(t); } }),
     B.gearPanel?a('<svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18M7 4v16M12 4v16M17 4v16"/></svg>',T('Εργαλείο','Gear'),function(){ B.gearPanel(); }):null);
-  var head=h('div',{class:'pmhead'},h('b',{class:'pmc',text:PC?PC.fmt(lat,lon):lat.toFixed(5)+', '+lon.toFixed(5)}),info,dep,window.AlkyonNavInfo?window.AlkyonNavInfo(lat,lon):null); /* 1.11.4: και οι περιοχές του Navigator εδώ */
-  sh=B.sheet({title:T('Σε αυτό το σημείο','At this point'),body:h('div',{class:'lyr'},head,grid),onclose:function(){ if(tapMk&&map){ map.removeLayer(tapMk); tapMk=null; } }});
+  var adj=h('button',{type:'button',class:'btn sm pmadj',onclick:function(){ pinKeep=false; if(sh) sh.close(true); pinGone();
+      B.mapPick({lat:lat,lon:lon,z:Math.max(map.getZoom(),15),back:'#map',noName:true,title:T('Ρύθμιση θέσης','Adjust position'),saveLabel:T('Εδώ','Here'),onPick:function(la,lo){ setTimeout(function(){ pointMenu({lat:la,lng:lo}); },120); },onCancel:function(){ setTimeout(function(){ pointMenu({lat:lat,lng:lon}); },120); }}); }},
+    T('✥ Ρύθμιση θέσης','✥ Adjust position'));
+  var head=h('div',{class:'pmhead'},h('div',{class:'pmcrow'},h('b',{class:'pmc',text:PC?PC.fmt(lat,lon):lat.toFixed(5)+', '+lon.toFixed(5)}),adj),info,dep,h('small',{class:'pmhint',text:T('Σύρε το σημάδι για να το βάλεις ακριβώς στο σημείο.','Drag the marker to place it exactly.')}),window.AlkyonNavInfo?window.AlkyonNavInfo(lat,lon):null); /* 1.11.4: και οι περιοχές του Navigator εδώ */
+  pinLyr.replaceChildren(head,grid);
 }
 
 /* ---------- φύλλα ---------- */
@@ -772,9 +804,9 @@ function spotSheet(sp){
 function fcHere(name,lat,lon){ var a=ls.get('alkyon-places',[])||[], id='p'+Math.round(lat*100)+'_'+Math.round(lon*100);
   if(!a.some(function(p){ return p.id===id; })){ a.unshift({id:id,name:name,lat:+lat.toFixed(4),lon:+lon.toFixed(4),watch:false,map:1});   /* 1.2.2: χωρίς ειδοποιήσεις, εκτός αν τις ανοίξεις στις Ειδοποιήσεις */ ls.set('alkyon-places',a.slice(0,10)); }
   ls.set('alkyon-fcsel',id); location.hash='#forecast'; }
-B.spotFormAt=function(lat,lon){ spotForm(null,{lat:lat,lng:lon}); };
+B.spotFormAt=function(lat,lon,name){ spotForm(null,{lat:lat,lng:lon,name:name||''}); }; /* forms-1202: και το όνομα από το «Πού είναι το σημείο;» */
 function spotForm(sp,ll){
-  var e=sp||null, nm=h('input',{type:'text',maxlength:'60',value:e?e.name||'':'',placeholder:T('π.χ. Ύφαλος Πωμού','e.g. Pomos reef')});
+  var e=sp||null, nm=h('input',{type:'text',maxlength:'60',value:e?e.name||'':(ll&&ll.name)||'',placeholder:T('π.χ. Ύφαλος Πωμού','e.g. Pomos reef')});
   var ty=h('select',{class:'select'}); SPT.forEach(function(t){ ty.append(h('option',{value:t,text:t})); }); if(e&&e.type) { if(SPT.indexOf(e.type)<0) ty.append(h('option',{value:e.type,text:e.type})); ty.value=e.type; }
   var dp=h('input',{type:'number',min:'0',max:'2000',step:'1',inputmode:'numeric',value:e&&e.depth!=null?e.depth:''}), nt=h('textarea',{rows:'2',maxlength:'400'}); nt.value=e?e.notes||'':'';
   var pv=h('input',{type:'checkbox',checked:!!(e&&e.priv)}), la=e?e.lat:ll.lat, lo=e?e.lon:ll.lng, stg=B.spotTagField?B.spotTagField(e):null; /* species-spots §1: ετικέτες ειδών */
@@ -870,6 +902,7 @@ var LIC={cloudsat:'<svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 1 1 1.4-8.8
   cur:'<svg viewBox="0 0 24 24"><path d="M4 17c4-1 6-5 9-9"/><path d="M9 7h4v4"/><path d="M11 20c4-1 6-4 8-8"/><path d="M15 12h4v4"/></svg>',
   st:'<svg viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4h11l-3 3.5 3 3.5H6"/><path d="M3 21h6"/></svg>',
   card:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4M7 14h7M15 10h2"/></svg>',
+  hab:'<svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="M7 20c0-5 2-8 2-12M12 20c0-6-2-9 0-14M17 20c0-4-2-7-1-10"/></svg>',
   depth:'<svg viewBox="0 0 24 24"><path d="M3 6c3 0 3 2 6 2s3-2 6-2 3 2 6 2"/><path d="M12 11v9M8 16l4 4 4-4"/></svg>',
   marks:'<svg viewBox="0 0 24 24"><path d="M12 3v14"/><path d="M8 7h8l-2 4h-4z"/><path d="M5 21h14"/></svg>',
   zone:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>',
@@ -925,8 +958,9 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     tile('sst',T('Νερό','Water'),T('θερμοκρ., μέτωπα','temp., fronts'),function(){ return !!(B.sst&&B.sst.on()); },function(v){ if(B.sst) B.sst.set(v); }),
     tile('chl',T('Τροφή','Food'),T('χλωροφύλλη, δορυφόρος','chlorophyll, satellite'),function(){ return !!cfg.chl; },function(v){ cfg.chl=v; saveCfg(); drawSat(); if(v) setTimeout(function(){ satNote('chl'); },900); }),
     B.mydepth||B.sounder?tile('mydepth',T('Ο βυθός μου','My depths'),T('από το βυθόμετρό σου','from your sounder'),function(){ return !!(B.mydepth&&B.mydepth.on()); },function(v){ if(B.mydepth) B.mydepth.set(v); }):null, /* 1.10.12 */
-    tile('depth',T('Δομή βυθού','Seabed'),T('drop-offs, υψώματα','drop-offs, rises'),function(){ return !!(B.seabed&&B.seabed.on()); },function(v){ if(B.seabed) B.seabed.set(v); }),
-    tile('rain',T('Βροχή (ραντάρ)','Rain (radar)'),T('τελευταίες 2 ώρες, κινούμενο','last 2 hours, animated'),function(){ return !!cfg.rain; },function(v){ cfg.rain=v; if(v) barOnly('rain'); saveCfg(); drawRain(); }),
+    tile('depth',T('Δομή βυθού','Seabed'),T('drop-offs, υψώματα, ναυάγια','drop-offs, rises, wrecks'),function(){ return !!(B.seabed&&B.seabed.on()); },function(v){ if(B.seabed) B.seabed.set(v); }),
+    B.habitat?tile('hab',T('Βιότοπος βυθού','Seabed habitat'),T('ποσειδωνία, ύφαλοι, άμμος','Posidonia, reef, sand'),function(){ return !!B.habitat.on(); },function(v){ B.habitat.set(v); }):null,
+    (function(){ try{ return map&&inCyR(); }catch(e){ return false; } })()?tile('rain',T('Βροχή (ραντάρ)','Rain (radar)'),T('τελευταίες 2 ώρες, κινούμενο','last 2 hours, animated'),function(){ return !!cfg.rain; },function(v){ cfg.rain=v; if(v) barOnly('rain'); saveCfg(); drawRain(); }):null,
     tile('rainfc',T('Βροχή, καταιγίδες','Rain, thunder'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.rainfc; },function(v){ cfg.rainfc=v; if(v) barOnly('rainfc'); saveCfg(); drawRainFc(); }),
     tile('cloudfc',T('Σύννεφα','Clouds'),T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!cfg.cloudfc; },function(v){ cfg.cloudfc=v; if(v) barOnly('cloudfc'); saveCfg(); drawRainFc(); }),
     tile('cloudsat',T('Σύννεφα (δορυφόρος)','Clouds (satellite)'),T('πραγματικά, ανά 10′','actual, every 10 min'),function(){ return !!cfg.cloudsat; },function(v){ cfg.cloudsat=v; if(v) barOnly('cloudsat'); saveCfg(); drawCloudSat(); }),
@@ -1055,6 +1089,14 @@ B.mapMode=function(){ return md.m; };
    Ο κλασικός μένει ΜΟΝΟ για τα αυτόματα tests (alkyon-v4-mapui-test), που πατάνε τα κουμπιά του απευθείας. */
 function mapUI(){ var v=ls.get('alkyon-v4-mapui',''); if(v==='classic'&&ls.get('alkyon-v4-mapui-test',false)) return 'classic'; if(v!=='clean') ls.set('alkyon-v4-mapui','clean'); return 'clean'; }
 B.setMapUI=function(v){ v=(v==='classic'&&ls.get('alkyon-v4-mapui-test',false))?'classic':'clean'; ls.set('alkyon-v4-mapui',v); document.body.classList.toggle('mapclean',v==='clean'); if(mcBar) mcBar.hidden=v!=='clean'; mcPaint(); };
+/* 2/12/2026 (Dinos): χωρίς στρώμα ανέμου/κύματος η μπάρα δείχνει την πρόγνωση του τόπου της Πρόγνωσης (τώρα), όχι του σταυρού·
+   γράφει ποιο είναι το σημείο, για να μη μοιάζει με τιμή που «κόλλησε» όταν κουνάς τον χάρτη */
+function crossLabel(){ if(!crossBtn||!map||!B.wxAt) return; var b=crossBtn.querySelector('.crossbt'); if(!b) return; var t=T('Εδώ','Here');
+  try{ var c=crossLLNow(), v=B.wxAt(c.lat,c.lng), U=window.AlkyonUnits, o=[];
+    if(v.wsp!=null) o.push((v.wdir!=null?COMP[Math.round((((v.wdir%360)+360)%360)/45)%8]+' ':'')+(U&&U.wind?U.wind(v.wsp):Math.round(v.wsp)+' kn'));
+    if(v.hs!=null&&!isLandAt(c.lat,c.lng)) o.push(U&&U.wave?U.wave(v.hs):B.num(v.hs,1)+' m'); if(o.length) t=o.join(' · '); }catch(e){}
+  if(b.textContent!==t) b.textContent=t; }
+function mcPlace(){ try{ var id=ls.get('alkyon-fcsel','gps'); if(id&&id!=='gps'){ var p=(ls.get('alkyon-places',[])||[]).filter(function(x){ return x.id===id; })[0]; if(p&&p.name) return String(p.name).slice(0,22); } }catch(e){} /* design-pass-2 (2/12/2026): σε έξοδο το «Η θέση μου» είναι αυτονόητο και έκοβε τις τιμές στα 360 px */ if(document.body.classList.contains('ontrip')) return ''; return T('Η θέση μου','My location'); }
 function mcSum(){ var c=nowCond(), U=window.AlkyonUnits, out=[]; var wr=document.querySelector('.wxread'); if(wr&&wr.offsetParent!==null||wr&&document.body.classList.contains('mapclean')){ var bs=[].map.call(wr.querySelectorAll('.rgi b'),function(x){ return x.textContent.trim(); }).filter(Boolean); if(bs.length) return bs.slice(0,2).join(' · '); } if(!c) return '';
   if(c.wind!=null) out.push((c.dir!=null?COMP[Math.round((((c.dir%360)+360)%360)/45)%8]+' ':'')+(U?U.wind(c.wind):Math.round(c.wind)+' kn')+(c.gust!=null&&c.gust>=c.wind+5?' ('+(U?U.wind(c.gust):Math.round(c.gust))+')':''));
   if(c.wave!=null) out.push(U?U.wave(c.wave):B.num(c.wave,1)+' m'); if(c.sst!=null&&out.length<2) out.push(U?U.temp(c.sst):Math.round(c.sst)+'°'); return out.join(' · '); }
@@ -1115,14 +1157,41 @@ function mcBarHTML(){ if(!map) return ''; meMode=false;
   return '<span class="mbw" title="'+(me?T('Στη θέση σου','At your position'):T('Στον σταυρό στο κέντρο','At the centre cross'))+'">'+(me?'📍':'✛')+'</span>'+out.join(''); }
 var mcBarT=null, mcBarRaf=0;
 B.mcBarNow=function(){ if(mcBarRaf||!mcBar||!document.body.classList.contains('mapclean')) return; mcBarRaf=requestAnimationFrame(function(){ mcBarRaf=0; var tx=mcBar&&mcBar.querySelector('.mct'); if(!tx) return; var bh=mcBarHTML(); mcBar.classList.toggle('mcme',meMode); if(bh&&tx.innerHTML!==bh) tx.innerHTML=bh; }); };
+/* map-pin (Dinos 2/12/2026): άδεια μπάρα → (1) χωρίς θέση: «📍 Άνοιξε τη θέση σου ›» (μένει, χωρίς ✕), (2) φορτώνει, (3) χωρίς σύνδεση */
+function mcState(){ var sel=ls.get('alkyon-fcsel','gps'), gps=!sel||sel==='gps';
+  if(gps&&(geoPerm==='denied'||geoErr===1||geoErr===2||(geoPerm!=='granted'&&!fixNow&&!B.lastPos()))) return {t:T('📍 Άνοιξε τη θέση σου ›','📍 Turn on your location ›'),ask:true};
+  if(navigator.onLine===false) return {t:mcPlace()+T(' · χωρίς σύνδεση',' · offline'),ask:false};
+  /* η πρόγνωση φορτώνει στο παρασκήνιο (ίδια κλήση με τη σελίδα Πρόγνωση)· όταν έρθει, η μπάρα ξαναγράφεται (store alkyon-fc7) */
+  var hasPos=!!(fixNow||B.lastPos()); if(B.fcBg&&(!fcKick||Date.now()-fcKick>60000||(!fcKickPos&&hasPos))){ fcKick=Date.now(); fcKickPos=hasPos; B.fcBg().then(function(c){ fcFail=!c&&hasPos; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); }); }
+  if(fcFail) return {t:mcPlace(),ask:false};
+  return {t:mcPlace()+T(' · φορτώνει…',' · loading…'),ask:false}; }
+var fcKick=0, fcKickPos=false, fcFail=false;
+function askLoc(){ var den=geoPerm==='denied'||geoErr===1, sh;
+  var again=function(){ if(sh) sh.close(true); geoErr=null; if(watch!=null){ try{ navigator.geolocation.clearWatch(watch); }catch(e){} watch=null; } locate(true); setTimeout(function(){ try{ mcPaint(); }catch(e){} },300); };
+  if(!den&&navigator.geolocation){ again(); return; }
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''), nat=!!window.AKN;
+  var how=nat?(ios?T('Ρυθμίσεις του iPhone › Alkyon › Τοποθεσία › «Κατά τη χρήση της εφαρμογής».','iPhone Settings › Alkyon › Location › “While Using the App”.'):T('Ρυθμίσεις του κινητού › Εφαρμογές › Alkyon › Άδειες › Τοποθεσία › «Να επιτρέπεται μόνο όσο χρησιμοποιείται η εφαρμογή».','Phone Settings › Apps › Alkyon › Permissions › Location › “Allow only while using the app”.'))
+    :T('Ρυθμίσεις του browser › Ιστότοποι › Τοποθεσία › επίτρεψε για αυτή τη σελίδα.','Browser settings › Site settings › Location › allow for this site.');
+  /* map-pin (Dinos 2/12/2026): στις εφαρμογές κουμπί «Άνοιγμα ρυθμίσεων» (AlkTrip.appSettings, νέο build)· παλιό build χωρίς τη μέθοδο → μένουν οι οδηγίες.
+     Όταν γυρίσεις από τις ρυθμίσεις, ξαναδοκιμάζει μόνο του. */
+  var tp=nat&&window.AKN.trip, ovis=function(){ if(document.hidden) return; document.removeEventListener('visibilitychange',ovis); if(sh&&sh.el&&document.body.contains(sh.el)) again(); };
+  var setB=tp?h('button',{class:'btn pri',type:'button',text:T('Άνοιγμα ρυθμίσεων','Open settings'),onclick:function(){ var me=this;
+      Promise.resolve().then(function(){ return tp.appSettings(); }).then(function(r){ if(r&&r.ok===false) throw 0; document.addEventListener('visibilitychange',ovis); },function(){ throw 0; })
+        .catch(function(){ me.hidden=true; B.toast(how,7000); }); }}):null;
+  sh=B.sheet({title:T('Η θέση σου είναι κλειστή','Your location is off'),onclose:function(){ document.removeEventListener('visibilitychange',ovis); },body:h('div',{class:'bform locask'},
+    h('p',{class:'sub',text:T('Με τη θέση σου βλέπεις την πρόγνωση εκεί που είσαι, την απόσταση ως κάθε σημείο, και η έξοδος έχει ασφάλεια με διαδρομή. Η θέση μένει στο κινητό σου· δεν τη βλέπει κανείς αν δεν τη μοιραστείς.','With your location you see the forecast where you are and the distance to every point, and trips get safety tracking. Your location stays on your phone; nobody sees it unless you share it.')}),
+    h('p',{class:'note',text:how}),
+    h('div',{class:'acts'},setB,h('button',{class:'btn'+(setB?'':' pri'),type:'button',text:T('Δοκίμασε ξανά','Try again'),onclick:again}),
+      B.fcMapPick?h('button',{class:'btn',type:'button',text:T('Διάλεξε τόπο στον χάρτη','Pick a place on the map'),onclick:function(){ sh.close(true); location.hash='#forecast'; setTimeout(function(){ if(B.fcMapPick) B.fcMapPick(); },400); }}):null))}); }
+B.askLoc=askLoc;
 function mcPaint(){ if(!mcBar||!mcRefs) return; var ic=mcBar.querySelector('.mci'), tx=mcBar.querySelector('.mct'); ic.replaceChildren();
   [].forEach.call(mcRefs.qc.children,function(b){ var on=false; try{ on=!!b._g(); }catch(e){} if(on){ var sp=b.querySelector('span'); if(sp) ic.append(h('span',{html:sp.innerHTML})); } });
-  if(!ic.children.length) ic.append(h('span',{class:'mcl',text:T('Στρώματα','Layers')})); var bh=document.body.classList.contains('mapclean')?mcBarHTML():''; mcBar.classList.toggle('mcme',!!bh&&meMode); if(bh) tx.innerHTML=bh; else tx.textContent=mcSum(); if(mcDr&&!mcBuilding){ var sg=mcSigNow(); if(sg!==mcSig){ mcSig=sg; clearTimeout(mcRT); mcRT=setTimeout(mcDrFill,120); } } }
+  if(!ic.children.length) ic.append(h('span',{class:'mcl',text:T('Στρώματα','Layers')})); var bh=document.body.classList.contains('mapclean')?mcBarHTML():''; mcBar.classList.toggle('mcme',!!bh&&meMode); crossLabel(); if(bh) tx.innerHTML=bh; else { var sm=mcSum(), cl=document.body.classList.contains('mapclean'), ms=(!sm&&cl)?mcState():null; mcBar.classList.toggle('mcask',!!(ms&&ms.ask)); var mpl=mcPlace(); tx.textContent=ms?ms.t.replace(/^ · /,''):(sm&&cl&&mpl?mpl+' · '+sm:sm); /* σε έξοδο χωρίς «Η θέση μου» (design-pass-2) */ } if(bh) mcBar.classList.remove('mcask'); if(mcDr&&!mcBuilding){ var sg=mcSigNow(); if(sg!==mcSig){ mcSig=sg; clearTimeout(mcRT); mcRT=setTimeout(mcDrFill,120); } } }
 /* 1.9.6: το μενού ξαναχτίζεται μόνο αν άλλαξε κάποιο στρώμα (όχι σε κάθε μετακίνηση του χάρτη) */
 var mcSig='';
 function mcSigNow(){ try{ return [].map.call(mcRefs.qc.children,function(b){ var on=false; try{ on=!!b._g(); }catch(e){} return on?1:0; }).join('')+'|'+(B.night&&B.night.active&&B.night.active()?1:0)+'|'+(B.troll&&B.troll.on&&B.troll.on()?1:0)+'|'+JSON.stringify(cfg); }catch(e){ return String(Math.random()); } }
 function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.body.classList.toggle('mapclean',mapUI()==='clean');
-  mcBar=h('button',{class:'mcbar',type:'button',hidden:mapUI()!=='clean','aria-label':T('Στρώματα και εργαλεία (πάτα ή σύρε αριστερά)','Layers and tools (tap or swipe left)'),onclick:function(){ if(!mcBar._sw){ if(!(mcBar.classList.contains('mcme')&&meSheet())) mcOpen(); } mcBar._sw=false; }},
+  mcBar=h('button',{class:'mcbar',type:'button',hidden:mapUI()!=='clean','aria-label':T('Στρώματα και εργαλεία (πάτα ή σύρε αριστερά)','Layers and tools (tap or swipe left)'),onclick:function(){ if(mcBar.classList.contains('mcask')&&!mcBar._sw){ askLoc(); return; } if(!mcBar._sw){ if(!(mcBar.classList.contains('mcme')&&meSheet())) mcOpen(); } mcBar._sw=false; }},
     h('span',{class:'mci'}),h('span',{class:'mct'}),h('span',{class:'mcv',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'}));
   var y0=null, x0=null; mcBar.addEventListener('pointerdown',function(e){ y0=e.clientY; x0=e.clientX; try{ mcBar.setPointerCapture(e.pointerId); }catch(x){} });
   mcBar.addEventListener('pointermove',function(e){ if(y0!=null&&(e.clientY-y0>24||x0-e.clientX>24)){ y0=null; mcBar._sw=true; mcOpen(); } });
@@ -1304,7 +1373,8 @@ function mount(el){
   var trip=h('button',{class:'tripbtn',type:'button',onclick:function(){ B.tripStart(); }},h('span',{class:'tbic',html:B.profBadge?B.profBadge(B.prof()):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h18l-2.5 4.5h-13z"/><path d="M12 3v12"/><path d="M12 4l6 9h-6"/></svg>'}),h('span',{text:B.prof()==='boat'||(B.fishSide&&B.fishSide()==='boat')?T('Έναρξη εξόδου','Start a trip'):T('Ξεκινάω ψάρεμα','Start fishing')}));
   var seab=h('div',{class:'seabar'},h('button',{class:'mobbtn',type:'button','aria-label':'MOB',text:'MOB',onclick:function(){ B.mob(); }}),B.voice&&B.voice.ok?h('button',{class:'iconbtn micmap',type:'button','aria-label':T('Φωνητική καταγραφή ψαριού','Voice catch log'),html:B.voice.MIC,onclick:function(){ B.voice.log(); }}):null,B.trollBtn?B.trollBtn():null,h('button',{class:'iconbtn ancbtn',type:'button','aria-label':T('Συναγερμός άγκυρας','Anchor alarm'),text:'⚓',onclick:function(){ if(B.anchor()) B.ask(T('Να σταματήσει ο συναγερμός άγκυρας;','Turn off the anchor alarm?'),T('Σταμάτημα','Turn off')).then(function(y){ if(y) B.anchorOff(); }); else B.anchorOn(); }}));
   var cross=h('div',{class:'cross','aria-hidden':'true'});
-  crossBtn=h('button',{type:'button',class:'crossb','aria-label':T('Σε αυτό το σημείο (στον σταυρό)','At this point (the crosshair)'),title:T('Σε αυτό το σημείο','At this point'),text:'⋯',onclick:function(){ var ll=crossNow(); if(ll) pointMenu(ll); }});
+  /* map-pin (Dinos 2/12/2026): η ετικέτα «Εδώ ›» κάτω από τον σταυρό ΦΕΥΓΕΙ (έκλεβε το διπλό πάτημα/ζουμ και τα πατήματα σε ζώνες στο κέντρο).
+     Το «Σε αυτό το σημείο» ανοίγει με παρατεταμένο πάτημα, με σημάδι που σέρνεται (pointMenu). crossBtn μένει null. */
   /* κατά την έξοδο: πράσινο ψάρι = έπιασα (φόρμα), κόκκινο = τσίμπησε και χάθηκε (καταγράφεται αμέσως). Κράτα πατημένο = διαγραφή του τελευταίου. */
   var FB='<path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/>';
   var bCatch=h('button',{class:'fb fbc',type:'button','aria-label':T('Έπιασα ψάρι (κράτα για διαγραφή του τελευταίου)','Caught a fish (hold to delete the last one)'),html:'<svg viewBox="0 0 32 24" aria-hidden="true" fill="currentColor">'+FB+'</svg><b>0</b>'});
@@ -1349,7 +1419,7 @@ function mount(el){
       if(lf){ col.style.right='auto'; col.style.left=Math.max(12,r.left)+'px'; col.style.alignItems='flex-start'; } else col.style.right=Math.max(12,window.innerWidth-r.right)+'px'; }
     document.body.append(ov); requestAnimationFrame(function(){ ov.classList.add('on'); }); }
   fishb=h('div',{class:'fishbtns'},bPest,bMiss,bCatch,bBig); fishCounts(); setTimeout(function(){ fishPos(); },0); window.addEventListener('resize',function(){ if(fishb&&fishb.isConnected) fishPos(); });
-  el.replaceChildren(box,cross,crossBtn,bar,qc,heatPill,trip,seab,dtBarEl(),fishb,mwBox()); crossShow(); placeOrient(); setTimeout(placeOrient,1500); cleanSetup(el,qc,seab,bar);
+  el.replaceChildren(box,cross,bar,qc,heatPill,trip,seab,dtBarEl(),fishb,mwBox()); crossShow(); placeOrient(); setTimeout(placeOrient,1500); cleanSetup(el,qc,seab,bar);
   if(B.smartChip){ var rc=h('div',{class:'rtwrap'}); B.smartChip().forEach(function(n){ rc.append(n); }); el.append(rc); }
   if(map){ setTimeout(function(){ if(!map) return; map.invalidateSize(); drawData(); applyPend(); drawDirect(); pickUI(); },30); locate(false); return; }
   leaflet().then(function(){
@@ -1362,6 +1432,9 @@ function mount(el){
     drawBase(); drawData(); drawOverlays(); applyDepth(); applyPend(); locate(false); drawDirect(); if(cfg.cur) currents(true);
     map.on('moveend zoomend resize',crossSync); setTimeout(crossSync,120); setTimeout(crossSync,900);
     map.on('zoomend',function(){ drawData(); depthFade(); }); map.on('zoomend moveend',posCheckSoon); map.on('moveend',rainAuto); map.on('moveend',rfcMoved); map.on('moveend',csatMoved); setTimeout(rfcPre,2500); map.on('moveend',function(){ declutterSoon(); if(cfg.zones){ clearTimeout(zwT); zwT=setTimeout(drawWorldZones,400); } if(cfg.cur) currents(false); var c=map.getCenter(); ls.set('alkyon-v4-mapview',{lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5),z:map.getZoom()}); });
+    map.on('click',function(){ if(pinSh) pinClose(); });
+    /* map-pin: μία φορά, για όσους δεν ξέρουν το παρατεταμένο πάτημα (όχι στα αυτόματα tests, όχι σε έξοδο) */
+    setTimeout(function(){ try{ if(ls.get('alkyon-pin-hint',false)||ls.get('alkyon-v4-mapui-test',false)||!localStorage.getItem('alkyon-onboard')||document.body.classList.contains('ontrip')||!/^#map|^$/.test(location.hash||'')) return; ls.set('alkyon-pin-hint',true); B.toast(T('Συμβουλή: κράτα πατημένο στον χάρτη για σημάδι. Σύρε το σημάδι για να το βάλεις ακριβώς στο σημείο.','Tip: press and hold on the map for a marker. Drag the marker to place it exactly.'),6000); }catch(e){} },5000); /* map-pin: πάτημα αλλού στον χάρτη κλείνει το σημάδι */
     map.on('contextmenu',function(e){ try{ e.originalEvent&&e.originalEvent.preventDefault(); }catch(x){} pointMenu(e.latlng); });
     try{ tapZoom(map,lmEl); }catch(e){}
     try{ new MutationObserver(function(){ var n=document.documentElement.classList.contains('night'); if(n!==!!drawBase.night) drawBase(); }).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); }catch(e){}
@@ -1463,6 +1536,7 @@ function pickUI(){ if(!pk||pk.bar||!map||!root) return; var q=pk, o=q.o, PC=wind
     q.bar.querySelector('.mpkh small').textContent=T('Μετακίνησε τον χάρτη και πάτα «+ Σημείο» σε κάθε σημείο της διαδρομής, από την αρχή ως το τέλος.','Move the map and tap «+ Point» at each point of the line, from start to end.');
     q.bar.insertBefore(h('div',{class:'acts mplrow'},un,add,cnt),q.bar.querySelector('.acts')); drawL();
     if(typeof o.lat!=='number'&&q.pts.length){ o.lat=q.pts[q.pts.length-1][0]; o.lon=q.pts[q.pts.length-1][1]; } }
+  if(o.noName) q.nm.hidden=true; /* map-pin: «Ρύθμιση θέσης» χωρίς όνομα */
   document.body.append(q.bar); document.body.classList.add('mappick');
   if(typeof o.lat==='number'&&typeof o.lon==='number'){ setFollow(false); followPause=Date.now()+600000; var z0=Math.max(map.getZoom(),o.z||12); pickGo(q,o.lat,o.lon,z0);
     /* η κάρτα παίρνει το τελικό της ύψος λίγο μετά: ξανά, ώστε το σημείο να είναι ακριβώς κάτω από τον σταυρό (αν δεν έχεις κουνήσει τον χάρτη) */
@@ -1505,6 +1579,6 @@ B.view('map',{title:T('Χάρτης','Map'),mount:mount,unmount:unmount,resume:f
 var ddF=0; B.on('store',function(k){ if(map&&/^alkyon-(bites|spots|gear)$/.test(k)&&!ddF) ddF=requestAnimationFrame(function(){ ddF=0; if(map) drawData(); }); });
 B.on('gear-pos',function(){ if(map) drawGear(); });
 ['track','anchor','mob','trip'].forEach(function(n){ B.on(n,function(){ if(map) drawSea(); fishCounts(); }); });
-B.on('store',function(k){ if(k==='alkyon-bites') fishCounts(); if(k==='alkyon-fc7'||k==='alkyon-units') drawMw(); });
+B.on('store',function(k){ if(k==='alkyon-bites') fishCounts(); if(k==='alkyon-fc7'||k==='alkyon-units') drawMw(); if(k==='alkyon-fc7'){ fcFail=false; setTimeout(function(){ try{ mcPaint(); }catch(e){} },0); } });
 setInterval(function(){ if(root) drawMw(); },10*60000);
 })();

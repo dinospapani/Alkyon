@@ -131,7 +131,9 @@ function shoreScore(data,sb,di,center){
   var pk=pick(pts,1.5);
   return {top:pk.top,banned:pk.banned,navOk:pk.navOk,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:false,shore:true,gps:hm.gps,hasBed:true,hasChl:data.pts.some(function(p){ return p.chl>0; })};
 }
-function score(data,sb,di,center){
+/* worldwide (1.14.118, audit §2.6): ο βαθμός δεν αλλάζει. Σημειώνεται μόνο αν ο βυθός λείπει επειδή η περιοχή είναι έξω από το EMODnet (για σωστό μήνυμα). */
+function score(data,sb,di,center){ var r=scoreCore(data,sb,di,center); try{ var la=center&&center.lat, lo=center&&(center.lng!=null?center.lng:center.lon); if(r&&!r.hasBed&&la!=null&&lo!=null&&B.inEmod&&!B.inEmod(la,lo)) r.noBedArea=true; }catch(e){} return r; }
+function scoreCore(data,sb,di,center){
   if((B.prof?B.prof():'boat')==='shore') return shoreScore(data,sb,di,center);
   var L=lims(), X=window.AlkyonExposure, bs=bites(), pts=[], unsafe=0, far=0, sp=data.sp||4, boat=(B.prof?B.prof():'boat')==='boat', hm=home(center), rg=range(), tk=tech(), TP=TECH[tk];
   data.pts.forEach(function(p){ var d=p.d&&p.d[di]; if(!d||d.w==null) return;
@@ -157,6 +159,9 @@ function score(data,sb,di,center){
     if(p.ck!=null){ part=p.ck>=0.15&&p.ck<=0.8?8:(p.ck>=0.05&&p.ck<=1.2?4:0); s+=part; if(part>=8) why.push([part,T('ήπιο ρεύμα ','gentle current ')+B.num(p.ck,1)+' kn']); }
     var bed=a.bed; if(bed){ part=(bed.depth>200&&!TP.deepOk?0:bed.slope>=12?20:bed.slope>=5?10:0)*TP.sl; s+=part; if(part>=10) why.push([part,(bed.slope>=12?T('απότομος βυθός (drop-off)','steep seabed (drop-off)'):T('κλίση βυθού','sloping seabed'))+' · '+Math.round(bed.depth)+' m']);
       part=bed.depth>=TP.d[0]&&bed.depth<=TP.d[1]?12:bed.depth>TP.d[1]&&bed.depth<=TP.d[2]?5:bed.depth<TP.d[0]?3:0; s+=part; if(part>=12&&(!(bed.slope>=5)||tk!=='all')) why.push([part,T('βάθος ','depth ')+Math.round(bed.depth)+' m'+(tk!=='all'?T(' (καλό για ',' (good for ')+TECHN.filter(function(x){ return x[0]===tk; })[0][1].toLowerCase()+')':'')]); }
+    /* B3 (1.14.118, έγκριση Dinos 1/12 20:55): ναυάγιο ως δομή. Το κοντινότερο ≤ 1 km, σε βάθος που ταιριάζει στην τεχνική (ελάχιστο βάθος ≤ όριο τεχνικής). */
+    var wr=B.wrecks&&B.wrecks.nearSync?B.wrecks.nearSync(p.la,p.lo,1).filter(function(w){ return w.d<=TP.d[2]&&(w.d>=TP.d[0]*0.5||tk==='all'); })[0]:null;
+    if(wr){ part=10*TP.sl; s+=part; a.wreck=wr; if(part>=5) why.push([part+1,T('ναυάγιο ','wreck ')+(wr.name?'«'+wr.name+'» ':'')+'· ~'+Math.round(wr.d)+' m · '+B.num(wr.km,1)+' km']); }
     var near=bs.filter(function(b){ return km(b.lat,b.lon,p.la,p.lo)<1.5; }), n=near.length, nt=tk==='all'?0:near.filter(function(b){ return techMatch(b,tk); }).length; part=Math.min(15,5*n)+Math.min(10,5*nt); s+=part;
     if(n) why.push([part+5,T('εδώ έχεις πιάσει ','you’ve caught here ')+n+(n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish'))+(nt?T(', τα ',', ')+nt+T(' με αυτή την τεχνική',' with this technique'):'')]);
     if(a.deep) why.push([1,T('ανοιχτά βαθιά νερά: για συρτή','open deep water: for trolling')]);
@@ -218,7 +223,8 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
   if(B.bsForWhich) body.append(B.bsForWhich()); /* species-spots §3: «για ποιο ψάρι» (σημειώσεις μόνο· ίδιος βαθμός, ίδια σειρά) */
   if(res.boat||res.shore) body.append(B.seg([['10','10 km'],['20','20 km'],['30','30 km'],['50','50 km']],String(range()),function(v){ ls.set('alkyon-v4-boatrange',+v); sh.close(); show(); },T('Πόσο μακριά πας','How far you go')),
     h('p',{class:'sub',text:(res.shore?T('Πόσο μακριά πας με το αυτοκίνητο ','How far you drive '):T('Πόσο μακριά πας με τη βάρκα ','How far you go by boat '))+(res.gps?T('(από τη θέση σου)','(from your position)'):T('(από το κέντρο του χάρτη)','(from the map centre)'))}));
-  if(res.shore&&!res.hasBed) body.append(h('p',{class:'sub',text:T('Για ψάρεμα από ακτή χρειάζεται ο βυθός (EMODnet). Δεν φορτώθηκε: έλεγξε τη σύνδεση και ξαναδοκίμασε.','Shore fishing needs the seabed (EMODnet). It did not load: check the connection and try again.')}));
+  if(res.shore&&!res.hasBed) body.append(h('p',{class:'sub',text:res.noBedArea?T('Για ψάρεμα από ακτή χρειάζεται λεπτομερής χάρτης βυθού. Για αυτή την περιοχή δεν υπάρχουν τέτοια δεδομένα (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες).','Shore fishing needs a detailed seabed map. There is no such data for this area (EMODnet covers European seas only).'):T('Για ψάρεμα από ακτή χρειάζεται ο βυθός (EMODnet). Δεν φορτώθηκε: έλεγξε τη σύνδεση και ξαναδοκίμασε.','Shore fishing needs the seabed (EMODnet). It did not load: check the connection and try again.')}));
+  else if(!res.shore&&!res.hasBed&&res.noBedArea) body.append(h('p',{class:'sub',text:T('Βάθος και κλίση βυθού: δεν υπάρχουν λεπτομερή δεδομένα για αυτή την περιοχή (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες). Τα σημεία βγαίνουν από τον καιρό, το νερό και τα ψάρια σου.','Depth and seabed slope: no detailed data for this area (EMODnet covers European seas only). Spots come from the weather, the water and your catches.')}));
   if(!res.top.length) body.append(h('p',{class:'sub',text:res.unsafe?T('Όλα τα σημεία εδώ είναι πάνω από τα όρια ασφαλείας σου αυτή τη μέρα.','All spots here are over your safety limits that day.'):T('Δεν βρέθηκαν σημεία θάλασσας εδώ. Μετακίνησε τον χάρτη πάνω από θάλασσα.','No sea points found here. Move the map over the sea.')}));
   body.append(list);
   if(res.win) body.insertBefore(h('p',{class:'sub',text:T('Οι 3 καλύτερες για ','The best 3 for ')+B.pad(res.win.h0)+':00–'+B.pad(res.win.h1)+':00, '+T('με τον καιρό ώρα-ώρα.','with hour-by-hour weather.')}),list);
@@ -252,7 +258,7 @@ function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   busy=true; lastC={lat:c.lat,lon:c.lng,r:r,z:z}; if(quiet) paintPill(lastRes); else B.toast(T('Ψάχνω τα καλύτερα σημεία σε ακτίνα ','Searching the best spots within ')+r+' km…',4000);
   var dLa=r/111*1.15, dLo=dLa/Math.cos(c.lat*Math.PI/180), bb={w:c.lng-dLo,e:c.lng+dLo,s:c.lat-dLa,n:c.lat+dLa};
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
-  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
+  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
     last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; show(quiet); });
 }

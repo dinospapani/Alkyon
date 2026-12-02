@@ -147,5 +147,5 @@ map.on('zoomend',lowZoom); lowZoom();
 map.on('moveend zoomend',function(){ clearTimeout(tm); tm=setTimeout(refresh,350); });
 setTimeout(refresh,600);
 /* φόρτωση Κύπρου στο παρασκήνιο από την αρχή, ώστε να είναι έτοιμα όταν τα χρειαστείς */
-setTimeout(function(){ if(!on||!inCY(map.getBounds())) return; if(on&&!(tiles.CY&&Date.now()-tiles.CY.t<DAYS*86400000)){ C.toast(T('Φορτώνω λιμάνια και ράμπες Κύπρου (μία φορά)…','Loading Cyprus ports and ramps (once)…')); } loadCY().then(function(l){ if(on) l.forEach(add); },function(){}); },900);
+setTimeout(function(){ if(!on||!inCY(map.getBounds())) return; if(on&&!(tiles.CY&&Date.now()-tiles.CY.t<DAYS*86400000)&&(!location.hash||/^#map/.test(location.hash))){ /* design-pass-2 (2/12/2026): το μήνυμα μόνο όταν φαίνεται ο Χάρτης (έβγαινε και πάνω από το Ημερολόγιο)· η φόρτωση γίνεται έτσι κι αλλιώς */ C.toast(T('Φορτώνω λιμάνια και ράμπες Κύπρου (μία φορά)…','Loading Cyprus ports and ramps (once)…')); } loadCY().then(function(l){ if(on) l.forEach(add); },function(){}); },900);
 })();

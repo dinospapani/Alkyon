@@ -18,7 +18,7 @@ var CATS={
   leader:[['fluoro','Fluorocarbon','Fluorocarbon'],['mono','Νάιλον','Nylon'],['wire','Σύρμα / τιτάνιο','Wire / titanium'],['pe','PE / πλεχτό','PE / braid'],['other','Άλλα','Other']],
   hook:[['single','Μονά για δόλωμα','Single bait hooks'],['circle','Circle','Circle'],['treble','Τριπλά','Trebles'],['double','Διπλά','Doubles'],['assist','Assist (jig)','Assist (jig)'],['inline','Μονά για τεχνητά','Inline singles for lures'],['worm','Worm / offset','Worm / offset'],['fly','Μύγας','Fly'],['other','Άλλα','Other']],
   lure:[['jig','Jig','Jigs'],['slow','Slow jig','Slow jigs'],['micro','Micro jig','Micro jigs'],['minnow','Minnow / jerkbait','Minnows / jerkbaits'],['top','Επιφάνειας (popper, pencil)','Topwater (popper, pencil)'],['crank','Crank / vib','Crank / vib'],['soft','Σιλικόνες','Soft plastics'],['head','Μολυβοκεφαλές','Jig heads'],['egi','Καλαμαριέρες (egi)','Squid jigs (egi)'],['tai','Tai rubber / inchiku','Tai rubber / inchiku'],['spoon','Κουτάλια / spinners','Spoons / spinners'],['troll','Συρτής','Trolling'],['sabiki','Sabiki / τσαπαρί','Sabiki'],['other','Άλλα','Other']],
-  acc:[['swivel','Στριφτάρια','Swivels'],['snap','Παραμάνες','Snaps'],['ring','Κρίκοι','Split / solid rings'],['sinker','Μολύβια','Sinkers'],['rig','Αρματωσιές','Rigs'],['beads','Χάντρες','Beads'],['led','Φώτα','Lights'],['other','Άλλα','Other']]
+  acc:[['swivel','Στριφτάρια','Swivels'],['snap','Παραμάνες','Snaps'],['ring','Κρίκοι','Split / solid rings'],['sinker','Μολύβια','Sinkers'],['rig','Αρματωσιές','Rigs'],['beads','Χάντρες','Beads'],['float','Φελλοί','Floats'],['led','Φώτα','Lights'],['other','Άλλα','Other']]
 };
 var LURE_G={jig:'jig',slow:'slow',micro:'micro',minnow:'minnow',jerk:'minnow',popper:'top',pencil:'top',crank:'crank',vib:'crank',soft:'soft',head:'head',egi:'egi',tai:'tai',inch:'tai',spoon:'spoon',spin:'spoon',troll:'troll',trsq:'troll',skirt:'troll',feather:'troll',octo:'troll',sabiki:'sabiki'};
 var ROD_T={cast:'cast',jig:'jig',slow:'slow',egi:'egi',bottom:'bottom',pop:'pop',troll:'troll',any:'any'};
@@ -152,7 +152,7 @@ function open(o){
   function paintFilt(list){ filt.replaceChildren();
     var bc={}; list.forEach(function(r){ bc[r[1]]=(bc[r[1]]||0)+1; }); var brs=Object.keys(bc).sort(function(a,b){ return bc[b]-bc[a]||a.localeCompare(b); });
     if(st.brand&&!bc[st.brand]) st.brand='';
-    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα: όλες','Brand: any')+' ('+brs.length+')'})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:b+' · '+bc[b]})); }); bs.value=st.brand;
+    var bs=h('select',{class:'select','aria-label':T('Μάρκα','Brand')}); bs.append(h('option',{value:'',text:T('Μάρκα','Brand')+' · '+brs.length /* design-pass-2: «Μάρκα: όλες (174)» κοβόταν στα 360 px· ίδια μορφή με «DTD · 538» */})); brs.forEach(function(b){ bs.append(h('option',{value:b,text:b+' · '+bc[b]})); }); bs.value=st.brand;
     bs.addEventListener('change',function(){ st.brand=bs.value; st.n=PAGE; paint(); });
     filt.append(bs);
     var K=BK[type]; if(K&&!(type==='line'&&st.cat&&st.cat!=='pe')&&!(type==='leader'&&st.cat!=='pe')&&!(type==='reel'&&st.cat&&st.cat!=='spin')){
