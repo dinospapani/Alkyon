@@ -1167,10 +1167,16 @@ function askLoc(){ var den=geoPerm==='denied'||geoErr===1, sh;
   var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''), nat=!!window.AKN;
   var how=nat?(ios?T('Ρυθμίσεις του iPhone › Alkyon › Τοποθεσία › «Κατά τη χρήση της εφαρμογής».','iPhone Settings › Alkyon › Location › “While Using the App”.'):T('Ρυθμίσεις του κινητού › Εφαρμογές › Alkyon › Άδειες › Τοποθεσία › «Να επιτρέπεται μόνο όσο χρησιμοποιείται η εφαρμογή».','Phone Settings › Apps › Alkyon › Permissions › Location › “Allow only while using the app”.'))
     :T('Ρυθμίσεις του browser › Ιστότοποι › Τοποθεσία › επίτρεψε για αυτή τη σελίδα.','Browser settings › Site settings › Location › allow for this site.');
-  sh=B.sheet({title:T('Η θέση σου είναι κλειστή','Your location is off'),body:h('div',{class:'bform locask'},
+  /* map-pin (Dinos 2/12/2026): στις εφαρμογές κουμπί «Άνοιγμα ρυθμίσεων» (AlkTrip.appSettings, νέο build)· παλιό build χωρίς τη μέθοδο → μένουν οι οδηγίες.
+     Όταν γυρίσεις από τις ρυθμίσεις, ξαναδοκιμάζει μόνο του. */
+  var tp=nat&&window.AKN.trip, ovis=function(){ if(document.hidden) return; document.removeEventListener('visibilitychange',ovis); if(sh&&sh.el&&document.body.contains(sh.el)) again(); };
+  var setB=tp?h('button',{class:'btn pri',type:'button',text:T('Άνοιγμα ρυθμίσεων','Open settings'),onclick:function(){ var me=this;
+      Promise.resolve().then(function(){ return tp.appSettings(); }).then(function(r){ if(r&&r.ok===false) throw 0; document.addEventListener('visibilitychange',ovis); },function(){ throw 0; })
+        .catch(function(){ me.hidden=true; B.toast(how,7000); }); }}):null;
+  sh=B.sheet({title:T('Η θέση σου είναι κλειστή','Your location is off'),onclose:function(){ document.removeEventListener('visibilitychange',ovis); },body:h('div',{class:'bform locask'},
     h('p',{class:'sub',text:T('Με τη θέση σου βλέπεις την πρόγνωση εκεί που είσαι, την απόσταση ως κάθε σημείο, και η έξοδος έχει ασφάλεια με διαδρομή. Η θέση μένει στο κινητό σου· δεν τη βλέπει κανείς αν δεν τη μοιραστείς.','With your location you see the forecast where you are and the distance to every point, and trips get safety tracking. Your location stays on your phone; nobody sees it unless you share it.')}),
     h('p',{class:'note',text:how}),
-    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Δοκίμασε ξανά','Try again'),onclick:again}),
+    h('div',{class:'acts'},setB,h('button',{class:'btn'+(setB?'':' pri'),type:'button',text:T('Δοκίμασε ξανά','Try again'),onclick:again}),
       B.fcMapPick?h('button',{class:'btn',type:'button',text:T('Διάλεξε τόπο στον χάρτη','Pick a place on the map'),onclick:function(){ sh.close(true); location.hash='#forecast'; setTimeout(function(){ if(B.fcMapPick) B.fcMapPick(); },400); }}):null))}); }
 B.askLoc=askLoc;
 function mcPaint(){ if(!mcBar||!mcRefs) return; var ic=mcBar.querySelector('.mci'), tx=mcBar.querySelector('.mct'); ic.replaceChildren();

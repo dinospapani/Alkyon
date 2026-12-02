@@ -2185,6 +2185,19 @@ with sync_playwright() as p:
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); m2=pg.evaluate(MBQ); c.set_offline(True); pg.evaluate("()=>{ localStorage.removeItem('alkyon-fc7'); window.dispatchEvent(new Event('offline')); }"); pg.wait_for_timeout(800); m3=pg.evaluate(MBQ)
     check('Χάρτης: πάνω μπάρα χωρίς θέση = «Άνοιξε τη θέση σου ›» (χωρίς ✕) → φύλλο «Η θέση σου είναι κλειστή» με «Δοκίμασε ξανά» και «Διάλεξε τόπο»· με θέση = τιμές (όχι κενή)· χωρίς σύνδεση = «χωρίς σύνδεση» (map-pin)',
           m1 and 'Άνοιξε τη θέση σου' in m1[0] and m1[1] and not m1[2] and m1s==['Η θέση σου είναι κλειστή',2] and m2 and m2[0].startswith('Η θέση μου · ') and 'Bft' in m2[0] and not m2[1] and m3 and m3[0]=='Η θέση μου · χωρίς σύνδεση' and not pg._errs, [m1,m1s,m2,m3,pg._errs]); c.close()
+    # map-pin (Dinos 2/12/2026): στην εφαρμογή «Άνοιγμα ρυθμίσεων» (AlkTrip.appSettings)· παλιό build χωρίς τη μέθοδο → το κουμπί κρύβεται και βγαίνουν οι οδηγίες
+    AKS="window.AKN={platform:'android',site:location.origin+'/',openExternal:function(){},trip:{start:function(){return Promise.resolve({ok:true});},stop:function(){return Promise.resolve({ok:true});},status:function(){return Promise.resolve({running:false});},fixes:function(){return Promise.resolve({fixes:[]});},actions:function(){return Promise.resolve({acts:[]});},label:function(){return Promise.resolve({});},appSettings:function(){ window.__set=(window.__set||0)+1; return window.__old?Promise.reject(new Error('not implemented')):Promise.resolve({ok:true}); }}};"
+    ST=[]
+    for old in (False,True):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.add_init_script(MBI); c.add_init_script(AKS+("window.__old=1;" if old else ""))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        ST.append(pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); document.querySelector('.mcbar').click(); await W(700);
+          if(!top()){ await W(1500); document.querySelector('.mcbar').click(); await W(700); } const s=top(); const bs=s?[...s.querySelectorAll('.acts .btn')]:[]; const sb=bs.find(x=>/ρυθμίσεων/.test(x.textContent));
+          const o={btns:bs.map(x=>x.textContent), pri:!!(sb&&sb.classList.contains('pri'))}; if(sb){ sb.click(); await W(500); o.hidden=sb.hidden; } o.calls=window.__set||0; o.toast=(document.querySelector('.toast')||{}).textContent||''; return o; }"""))
+        c.close()
+    check('Χάρτης › «Η θέση σου είναι κλειστή» στην εφαρμογή: «Άνοιγμα ρυθμίσεων» (κύριο) καλεί AlkTrip.appSettings· σε παλιό build χωρίς τη μέθοδο το κουμπί κρύβεται και βγαίνουν οι οδηγίες (map-pin)',
+          ST[0]['btns'][0]=='Άνοιγμα ρυθμίσεων' and ST[0]['pri'] and ST[0]['calls']==1 and ST[0]['hidden'] is False and ST[1]['calls']==1 and ST[1]['hidden'] is True and 'Ρυθμίσεις του κινητού' in ST[1]['toast'], ST)
     print('# stage7: ποιότητα δεδομένων (μέτρηση / πρόγνωση / εκτίμηση / λείπει) και χαμένο ψάρι με τα ίδια δεδομένα')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__s7){sessionStorage.__s7=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'q1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',lat:35.1,lon:32.5,wind:7,wave:0.4,_u:1},{id:'q2',date:'2026-10-21',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,wind:9,wave:0.5,press:1013,sst:22,cloud:30,hist:1,_u:1},{id:'q3',date:'2026-10-22',time:'07:00',species:'Σαργός',lat:35.1,lon:32.5,press:1011,pb:{hpa:1011.2},_u:1}]));}")
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
