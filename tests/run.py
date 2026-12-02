@@ -2218,7 +2218,7 @@ with sync_playwright() as p:
         pg.evaluate("()=>{const bs=[...document.querySelectorAll('#main button')].filter(b=>/^(Σάβ|Κυρ|Δευ|Τρί|Τετ|Πέμ|Παρ)/.test(b.textContent.trim())&&/\\d\\d–\\d\\d/.test(b.textContent)); bs[0]&&bs[0].click();}"); pg.wait_for_timeout(600)
     r=pg.evaluate("()=>{ const sp=document.querySelector('.hero .hsplit'); if(!sp) return null; const bx=[...sp.querySelectorAll('.hsb')], v=bx[1].querySelector('b'); v.textContent='Επικίνδυνο'; sp.classList.add('stk'); const t=e=>Math.round(e.getBoundingClientRect().top); const box=bx[1].getBoundingClientRect(), vr=v.getBoundingClientRect(); return [vr.right<=box.right-4 && v.scrollWidth<=Math.ceil(vr.width)+1, t(bx[0].querySelector('small'))===t(bx[1].querySelector('small')) && t(bx[0].querySelector('b'))===t(v), Math.round(vr.width), Math.round(box.width)]; }")
     fv=open(os.path.join(ROOT,'v4','forecast-view.js'),encoding='utf-8').read()
-    check('Πρόγνωση: η θάλασσα εκτός ορίων λέγεται «Επικίνδυνο» και χωρά ολόκληρη στα 360 px (πριν «Εκτός ορ…»)· με μεγάλη λέξη και τα δύο κουτιά βάζουν την τιμή από κάτω, ίδια στοίχιση (29/11)', r and r[0] and r[1] and "sx[1].length>6?' stk'" in fv and "T('Επικίνδυνο','Over limits')" in fv and "T('Εκτός ορίων','Over limits')" not in fv and not pg._errs, [r,pg._errs]); c.close()
+    check('Πρόγνωση: η θάλασσα εκτός ορίων λέγεται «Επικίνδυνο» και χωρά ολόκληρη στα 360 px (πριν «Εκτός ορ…»)· με μεγάλη λέξη και τα δύο κουτιά βάζουν την τιμή από κάτω, ίδια στοίχιση (29/11)', r and r[0] and r[1] and "sx[1].length>4?' stk'" in fv and "T('Επικίνδυνο','Over limits')" in fv and "T('Εκτός ορίων','Over limits')" not in fv and not pg._errs, [r,pg._errs]); c.close()
     print('# lure-phase1: τεχνητά (πεδία ανά τύπο, κουτί της βραδιάς, στο νερό τώρα, με ποια, σύνοψη, διόρθωση)')
     seedT="localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Yamashita',kind:'egi',color:'ροζ/ασημί',water:'sea',zzz:'future',_u:1},{id:'L2',type:'lure',name:'Yo-Zuri',kind:'egi',cloth:'orange',foil:'gold',sizeEgi:'3.0',color:'πορτοκαλί/χρυσό',_u:1},{id:'P1',type:'lure',name:'Rapala X',kind:'minnow',back:'blue',belly:'white',dive:4,len:12,_u:1}]));"
     c=ctx(b); c.add_init_script("if(!sessionStorage.__lp){sessionStorage.__lp=1;"+seedT+"}"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
@@ -3062,6 +3062,18 @@ with sync_playwright() as p:
           r['n']>=1 and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα και απόδοση ΤΑΘΕ/EMODnet (B3)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# design-pass 2/12: Τσίμπημα/Θάλασσα και το βράδυ, «Μέτρια» χωρίς κόψιμο, «Β↑» στην πυξίδα')
+    import datetime as _dtp
+    c=ctx(b, sw=False); c.set_geolocation({'latitude':34.75,'longitude':32.42}); pg=page(c)
+    pg.clock.install(time=_dtp.datetime.now(_dtp.timezone.utc).replace(hour=19,minute=5,second=0,microsecond=0))
+    pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""()=>{ const hr=document.querySelector('.hero'); const sp=hr&&hr.querySelector('.hsplit'); const bx=sp?[...sp.querySelectorAll('.hsb')]:[];
+      const v=bx[1]&&bx[1].querySelector('b'); return {next:!!(hr&&hr.classList.contains('isnext')), n:bx.length, stk:sp?sp.classList.contains('stk'):null, sea:v?v.textContent:'', fit:v?v.scrollWidth<=v.clientWidth+1:null}; }""")
+    check('Πρόγνωση το βράδυ («Επόμενη καλή ώρα»): φαίνονται τα κουτιά Τσίμπημα/Θάλασσα της επόμενης μέρας, και η λέξη της θάλασσας χωρά (design-pass)', r['n']==2 and (r['sea'] in ('Καλή',) or r['stk']) and r['fit'] is not False, r)
+    pg.evaluate("()=>{location.hash='#map'}"); pg.wait_for_timeout(3500)
+    r=pg.evaluate("()=>{ const o=document.getElementById('bOrient'); return o?(o.querySelector('b')||{}).textContent:null }")
+    check("Χάρτης: η πυξίδα γράφει «Β↑» (βορράς πάνω), όχι «NU» (design-pass)", r=="Β↑", r)
+    check('design-pass: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
