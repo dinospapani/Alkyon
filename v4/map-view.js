@@ -737,7 +737,7 @@ function pointMenu(ll){
   if(!tapMk){ tapMk=L.marker([lat,lon],{icon:pinIcon(),draggable:true,autoPan:true,keyboard:false,zIndexOffset:1500,title:T('Σύρε το σημάδι','Drag the marker')}).addTo(map);
     tapMk.on('dragstart',function(){ var e=tapMk&&tapMk.getElement(); if(e) e.classList.add('drag'); });
     tapMk.on('drag',function(){ var e=tapMk&&tapMk.getElement(), q=e&&e.querySelector('.mpll'), c=tapMk.getLatLng(); if(q){ q.hidden=false; q.textContent=PC&&PC.fmt?PC.fmt(c.lat,c.lng):c.lat.toFixed(5)+', '+c.lng.toFixed(5); } });
-    tapMk.on('dragend',function(){ var e=tapMk&&tapMk.getElement(); if(e){ e.classList.remove('drag'); var q=e.querySelector('.mpll'); if(q) q.hidden=true; } if(tapMk) pinRender(tapMk.getLatLng()); }); }
+    tapMk.on('dragend',function(){ try{ localStorage.setItem('alkyon-pin-dragged','1'); }catch(x){} var e=tapMk&&tapMk.getElement(); if(e){ e.classList.remove('drag'); var q=e.querySelector('.mpll'); if(q) q.hidden=true; } if(tapMk) pinRender(tapMk.getLatLng()); }); }
   else tapMk.setLatLng([lat,lon]);
   document.body.classList.add('haspin');
   /* το σημάδι πάνω από το φύλλο: στο πάνω ~30% της οθόνης */
@@ -759,23 +759,25 @@ function pinRender(ll,quiet){ if(!pinLyr) return; var lat=+ll.lat.toFixed(5), lo
   var at={lat:lat,lon:lon};
   function a(ic,lab,fn,cls){ return h('button',{type:'button',class:'ltile'+(cls?' '+cls:''),onclick:function(){ pinKeep=false; if(sh) sh.close(true); fn(); }},h('span',{class:'lic',html:ic}),h('b',{text:lab})); }
   var FI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/></svg>', MI='<svg viewBox="0 0 32 24"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/><path d="M5 22L27 2"/></svg>';
+  /* pin-fit (Dinos 2/12 20:23): «Ρύθμιση θέσης» ως πλακίδιο του πλέγματος (όχι κουμπί δίπλα στις συντεταγμένες), για να χωρά το μενού χωρίς κύλιση */
+  function adjFn(){ pinGone(); B.mapPick({lat:lat,lon:lon,z:Math.max(map.getZoom(),15),back:'#map',noName:true,title:T('Ρύθμιση θέσης','Adjust position'),saveLabel:T('Εδώ','Here'),onPick:function(la,lo){ setTimeout(function(){ pointMenu({lat:la,lng:lo}); },120); },onCancel:function(){ setTimeout(function(){ pointMenu({lat:lat,lng:lon}); },120); }}); }
+  var ADJ='<svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   var grid=h('div',{class:'lgrid pmgrid'},
     a(FI,T('Ψάρι εδώ','Catch here'),function(){ B.quickRec(false,at); },'go'),
     a(MI,T('Χαμένο εδώ','Lost here'),function(){ B.quickRec(true,at); },'bad'),
     a('<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',T('Πλήρης καταγραφή','Full catch form'),function(){ B.biteForm(null,{at:at}); }),
     a(LIC.spot,T('Σημείο εδώ','Spot here'),function(){ spotForm(null,{lat:lat,lng:lon}); }),
+    a(ADJ,T('Ρύθμιση θέσης','Adjust position'),adjFn,'pmadj'),
     B.seaRep?a(LIC.srep,T('Πώς είναι η θάλασσα','How is the sea'),function(){ B.seaRep.form(at); }):null, /* 1.9.17 */
     a('<svg viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></svg>',T('Πήγαινε εκεί','Go there'),function(){ B.goTo(lat,lon,PC?PC.fmt(lat,lon):''); }),
     a('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',T('Πρόγνωση εδώ','Forecast here'),function(){ fcHere(T('Σημείο χάρτη','Map point'),lat,lon); }),
     window.AlkyonRuler?a('<svg viewBox="0 0 24 24"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>',T('Μέτρηση από εδώ','Measure from here'),function(){ map.setView([lat,lon],map.getZoom(),{animate:false}); if(!pressed('bRuler')) cbtn('bRuler').click(); setTimeout(function(){ var b=document.getElementById('ndRulAdd'); if(b) b.click(); },150); }):null,
     a('<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',T('Αντιγραφή θέσης','Copy position'),function(){ var t=(PC?PC.fmt(lat,lon):lat+', '+lon); try{ navigator.clipboard.writeText(t).then(function(){ B.toast(T('Αντιγράφηκε: ','Copied: ')+t); }); }catch(e){ B.toast(t); } }),
     B.gearPanel?a('<svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18M7 4v16M12 4v16M17 4v16"/></svg>',T('Εργαλείο','Gear'),function(){ B.gearPanel(); }):null);
-  var adj=h('button',{type:'button',class:'btn sm pmadj',onclick:function(){ pinKeep=false; if(sh) sh.close(true); pinGone();
-      B.mapPick({lat:lat,lon:lon,z:Math.max(map.getZoom(),15),back:'#map',noName:true,title:T('Ρύθμιση θέσης','Adjust position'),saveLabel:T('Εδώ','Here'),onPick:function(la,lo){ setTimeout(function(){ pointMenu({lat:la,lng:lo}); },120); },onCancel:function(){ setTimeout(function(){ pointMenu({lat:lat,lng:lon}); },120); }}); }},
-    T('✥ Ρύθμιση θέσης','✥ Adjust position'));
-  var head=h('div',{class:'pmhead'},h('div',{class:'pmcrow'},h('b',{class:'pmc',text:PC?PC.fmt(lat,lon):lat.toFixed(5)+', '+lon.toFixed(5)}),adj),info,dep,h('small',{class:'pmhint',text:T('Σύρε το σημάδι για να το βάλεις ακριβώς στο σημείο.','Drag the marker to place it exactly.')}),window.AlkyonNavInfo?window.AlkyonNavInfo(lat,lon):null); /* 1.11.4: και οι περιοχές του Navigator εδώ */
+  var head=h('div',{class:'pmhead'},h('div',{class:'pmcrow'},h('b',{class:'pmc',text:PC?PC.fmt(lat,lon):lat.toFixed(5)+', '+lon.toFixed(5)})),info,dep,dragged()?null:h('small',{class:'pmhint',text:T('Σύρε το σημάδι για να το βάλεις ακριβώς στο σημείο.','Drag the marker to place it exactly.')}),window.AlkyonNavInfo?window.AlkyonNavInfo(lat,lon):null); /* 1.11.4: και οι περιοχές του Navigator εδώ */
   pinLyr.replaceChildren(head,grid);
 }
+function dragged(){ try{ return localStorage.getItem('alkyon-pin-dragged')==='1'; }catch(e){ return false; } }
 
 /* ---------- φύλλα ---------- */
 function fishSheet(a){

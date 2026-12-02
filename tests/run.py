@@ -2167,6 +2167,21 @@ with sync_playwright() as p:
       return o; }""")
     check('Εξοπλισμός: νέο κομμάτι χωρίς πληκτρολόγιο (τα «Είδος» φαίνονται)· σβήσιμο/αλλαγή μοντέλου σβήνει ό,τι έβαλε η βιβλιοθήκη, όχι ό,τι γράφτηκε με το χέρι (2/12)',
           r['focus']!='INPUT' and r['pickTop']<400 and r['filled'] and r['cleared'] and r['kept'] and r['manualKept'] and not pg._errs, [r,pg._errs]); c.close()
+    # pin-fit (Dinos 2/12 20:23): «Σε αυτό το σημείο» χωρίς κύλιση σε κινητό ~384×832 (Galaxy) και 390×844, ΕΛ/EN· 4 πλακίδια ανά σειρά, γράμματα ≥ 12 px, αφή ≥ 44 px
+    for lg,vw,vh in (('en',384,832),('el',390,844)):
+        c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block',has_touch=True); c.add_init_script(init(lang=lg)); c.add_init_script("if(!sessionStorage.__pf){sessionStorage.__pf=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; m.setView([34.57,32.42],12,{animate:false}); await W(400); const R=m.getContainer().getBoundingClientRect();
+          const open=async()=>{ m.fire('contextmenu',{latlng:m.containerPointToLatLng([R.width/2,R.height*0.5]),originalEvent:{preventDefault(){}}}); await W(1500); return [...document.querySelectorAll('.sheet.on')].pop(); };
+          let sh=await open(); const bd=sh.querySelector('.body'); o.fit=bd.scrollHeight<=bd.clientHeight+1; o.sh=[bd.scrollHeight,bd.clientHeight,Math.round(sh.getBoundingClientRect().height)];
+          const t=[...sh.querySelectorAll('.pmgrid .ltile')]; o.n=t.length; o.cols=new Set(t.map(x=>Math.round(x.getBoundingClientRect().top))).size; o.minH=Math.min(...t.map(x=>x.getBoundingClientRect().height));
+          o.minF=Math.min(...[...sh.querySelectorAll('.pmgrid .ltile b, .pmsub, .pmhint')].map(x=>parseFloat(getComputedStyle(x).fontSize))); o.adj=!!sh.querySelector('.pmgrid .pmadj'); o.hint=!!sh.querySelector('.pmhint');
+          const pin=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); o.pinAbove=pin.bottom<sh.getBoundingClientRect().top;
+          localStorage.setItem('alkyon-pin-dragged','1'); AK.closeSheet&&AK.closeSheet(); await W(400); sh=await open(); o.hint2=!!sh.querySelector('.pmhint'); return o; }""")
+        pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
+        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
+              r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
     # map-pin (Dinos 2/12/2026): ΑΝΤΙΚΑΤΑΣΤΑΣΗ του ελέγχου «Εδώ ›» (η ετικέτα αφαιρέθηκε με απόφασή του): παρατεταμένο πάτημα = σημάδι με λαβή κάτω από τη μύτη,
     # σύρσιμο με το δάχτυλο (CDP touch) μετακινεί το σημείο και ξαναγράφει το φύλλο, «Ρύθμιση θέσης» με τον σταυρό, πάτημα αλλού κλείνει, διπλό πάτημα στο κέντρο = ζουμ
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__pn){sessionStorage.__pn=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
