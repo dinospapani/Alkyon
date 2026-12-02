@@ -79,7 +79,7 @@ function locate(timeout){
     var done=false, fin=function(p){ if(done) return; done=true; res(p); };
     setTimeout(function(){ fin(lastPos()); },(timeout||9000)+500);
     navigator.geolocation.getCurrentPosition(function(p){
-      var v={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),t:Date.now()}; ls.set('alkyon-v4-pos',v); fin(v);
+      var v={lat:+p.coords.latitude.toFixed(5),lon:+p.coords.longitude.toFixed(5),t:Date.now()}; ls.set('alkyon-v4-pos',v); try{ if(window.AK&&window.AK.unitsCountry) window.AK.unitsCountry(); }catch(e){} fin(v);
     },function(){ fin(lastPos()); },{enableHighAccuracy:false,maximumAge:10*60000,timeout:timeout||9000});
   });
 }
@@ -107,7 +107,20 @@ window.AK.region=function(lat,lon){ if(lat==null||lon==null||isNaN(lat)||isNaN(l
   return 'gr'; };
 /* η χώρα του χρήστη. 1.11.4: ρύθμιση alkyon-country = 'auto' ή κωδικός ISO (cy, gr, it, …) από όλες τις χώρες.
    «Αυτόματα»: από την τελευταία θέση (cy, gr ή 'xx' = άλλη χώρα), αλλιώς η τελευταία γνωστή, αλλιώς '' (άγνωστη: ο Οδηγός ρωτάει). */
-window.AK.country=function(){ var c=ls.get('alkyon-country','auto'); if(c&&c!=='auto'&&/^[a-z]{2}$/.test(c)) return c; var p=lastPos(); if(p&&typeof p.lat==='number'){ var r=window.AK.region(p.lat,p.lon)||'xx'; ls.set('alkyon-country-last',r); return r; } return ls.get('alkyon-country-last','')||''; };
+/* worldwide (1.14.118, audit §2.4): έξω από ΚΥ/ΕΛ, η χώρα της θέσης από το offline πλέγμα AlkyonCountry (country.js / country.bin).
+   Μέχρι να φορτωθεί (μόνο την πρώτη φορά), η τελευταία χώρα που βρέθηκε για την ίδια περιοχή, αλλιώς 'xx'. Ανοιχτή θάλασσα: 'xx'. */
+function autoCountry(lat,lon){ var r=window.AK.region(lat,lon); if(r) return r; var key=Math.round(lat*10)+','+Math.round(lon*10), C=window.AlkyonCountry, v=C&&C.at?C.at(lat,lon):null;
+  if(v==null){ var m=ls.get('alkyon-country-at',null); return m&&m.k===key&&/^[a-z]{2}$/.test(m.c)?m.c:'xx'; }
+  v=/^[a-z]{2}$/.test(v)?v:'xx'; ls.set('alkyon-country-at',{k:key,c:v}); return v; }
+window.AK.country=function(){ var c=ls.get('alkyon-country','auto'); if(c&&c!=='auto'&&/^[a-z]{2}$/.test(c)) return c; var p=lastPos(); if(p&&typeof p.lat==='number'){ var r=autoCountry(p.lat,p.lon); ls.set('alkyon-country-last',r); return r; } return ls.get('alkyon-country-last','')||''; };
+/* η χώρα όπου βρίσκεται ένα σημείο (π.χ. το ψάρι), ανεξάρτητα από τη ρύθμιση: 'cy', 'gr', κωδικός ISO, 'xx' (ανοιχτή θάλασσα / άγνωστη) ή null (δεν φορτώθηκε ακόμα) */
+window.AK.countryAt=function(lat,lon){ if(lat==null||lon==null||isNaN(lat)||isNaN(lon)) return null; var r=window.AK.region(+lat,+lon); if(r) return r; var C=window.AlkyonCountry, v=C&&C.at?C.at(+lat,+lon):null; return v==null?null:(/^[a-z]{2}$/.test(v)?v:'xx'); };
+/* μονάδες καιρού: η χώρα δίνει την αρχική προεπιλογή (units.js). Ξαναελέγχεται όταν φορτωθεί το πλέγμα χωρών ή αλλάξει η χώρα/θέση. */
+function unitsCountry(){ try{ var U=window.AlkyonUnits; if(U&&U.country&&U.country(window.AK.country())) emit('store','alkyon-units'); }catch(e){} }
+window.AK.unitsCountry=unitsCountry;
+window.addEventListener('alkyon-country',unitsCountry);
+on('store',function(k){ if(k==='alkyon-country'||k==='alkyon-v4-pos') unitsCountry(); });
+unitsCountry();
 /* όλες οι χώρες (ISO 3166-1), με ονόματα από τον browser (Intl.DisplayNames) στη γλώσσα της εφαρμογής */
 window.AK.COUNTRIES='ad ae af ag ai al am ao ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hn hr ht hu id ie il im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw'.split(' ');
 /* 1.14.62: η επιλογή γλώσσας (Ελληνικά/English) φαίνεται μόνο σε όποιον ψαρεύει στην Κύπρο ή την Ελλάδα (χώρα που διάλεξε ή θέση),
@@ -121,7 +134,7 @@ window.AK.countryName=function(c){ if(!c) return ''; if(c==='xx') return EN?'Ano
 window.AK.countrySelect=function(cur,fn){ var A=window.AK, s=document.createElement('select'); s.className='ctrysel'; s.setAttribute('aria-label',EN?'Country':'Χώρα');
   var o=document.createElement('option'); o.value='auto'; o.textContent=EN?'Automatic (from your location)':'Αυτόματα (από τη θέση σου)'; s.appendChild(o);
   A.COUNTRIES.map(function(c){ return [c,A.countryName(c)]; }).sort(function(a,b){ return a[1].localeCompare(b[1],EN?'en':'el'); }).forEach(function(x){ var q=document.createElement('option'); q.value=x[0]; q.textContent=x[1]; s.appendChild(q); });
-  s.value=cur&&cur!=='xx'?cur:'auto'; s.addEventListener('change',function(){ fn(s.value); }); return s; };
+  s.value=cur&&cur!=='xx'?cur:'auto'; s.addEventListener('change',function(){ fn(s.value); unitsCountry(); }); return s; };
 /* 1.10.11: υποδιαστολή στα ελληνικά. Ό,τι εμφανίζεται (κείμενο σελίδας και γραφήματα σε canvas) γράφει «1,5 m» αντί «1.5 m».
    Δεν αλλάζουν: αποθηκευμένα δεδομένα, πεδία που γράφεις (input/textarea), εκδόσεις (1.10.11), συντεταγμένες με 4+ δεκαδικά,
    λεπτά μοιρών (42.071′), ό,τι έχει κλάση .nodec. Τα αγγλικά μένουν με τελεία. */

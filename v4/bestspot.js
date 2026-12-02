@@ -131,7 +131,9 @@ function shoreScore(data,sb,di,center){
   var pk=pick(pts,1.5);
   return {top:pk.top,banned:pk.banned,navOk:pk.navOk,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:false,shore:true,gps:hm.gps,hasBed:true,hasChl:data.pts.some(function(p){ return p.chl>0; })};
 }
-function score(data,sb,di,center){
+/* worldwide (1.14.118, audit §2.6): ο βαθμός δεν αλλάζει. Σημειώνεται μόνο αν ο βυθός λείπει επειδή η περιοχή είναι έξω από το EMODnet (για σωστό μήνυμα). */
+function score(data,sb,di,center){ var r=scoreCore(data,sb,di,center); try{ var la=center&&center.lat, lo=center&&(center.lng!=null?center.lng:center.lon); if(r&&!r.hasBed&&la!=null&&lo!=null&&B.inEmod&&!B.inEmod(la,lo)) r.noBedArea=true; }catch(e){} return r; }
+function scoreCore(data,sb,di,center){
   if((B.prof?B.prof():'boat')==='shore') return shoreScore(data,sb,di,center);
   var L=lims(), X=window.AlkyonExposure, bs=bites(), pts=[], unsafe=0, far=0, sp=data.sp||4, boat=(B.prof?B.prof():'boat')==='boat', hm=home(center), rg=range(), tk=tech(), TP=TECH[tk];
   data.pts.forEach(function(p){ var d=p.d&&p.d[di]; if(!d||d.w==null) return;
@@ -218,7 +220,8 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
   if(B.bsForWhich) body.append(B.bsForWhich()); /* species-spots §3: «για ποιο ψάρι» (σημειώσεις μόνο· ίδιος βαθμός, ίδια σειρά) */
   if(res.boat||res.shore) body.append(B.seg([['10','10 km'],['20','20 km'],['30','30 km'],['50','50 km']],String(range()),function(v){ ls.set('alkyon-v4-boatrange',+v); sh.close(); show(); },T('Πόσο μακριά πας','How far you go')),
     h('p',{class:'sub',text:(res.shore?T('Πόσο μακριά πας με το αυτοκίνητο ','How far you drive '):T('Πόσο μακριά πας με τη βάρκα ','How far you go by boat '))+(res.gps?T('(από τη θέση σου)','(from your position)'):T('(από το κέντρο του χάρτη)','(from the map centre)'))}));
-  if(res.shore&&!res.hasBed) body.append(h('p',{class:'sub',text:T('Για ψάρεμα από ακτή χρειάζεται ο βυθός (EMODnet). Δεν φορτώθηκε: έλεγξε τη σύνδεση και ξαναδοκίμασε.','Shore fishing needs the seabed (EMODnet). It did not load: check the connection and try again.')}));
+  if(res.shore&&!res.hasBed) body.append(h('p',{class:'sub',text:res.noBedArea?T('Για ψάρεμα από ακτή χρειάζεται λεπτομερής χάρτης βυθού. Για αυτή την περιοχή δεν υπάρχουν τέτοια δεδομένα (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες).','Shore fishing needs a detailed seabed map. There is no such data for this area (EMODnet covers European seas only).'):T('Για ψάρεμα από ακτή χρειάζεται ο βυθός (EMODnet). Δεν φορτώθηκε: έλεγξε τη σύνδεση και ξαναδοκίμασε.','Shore fishing needs the seabed (EMODnet). It did not load: check the connection and try again.')}));
+  else if(!res.shore&&!res.hasBed&&res.noBedArea) body.append(h('p',{class:'sub',text:T('Βάθος και κλίση βυθού: δεν υπάρχουν λεπτομερή δεδομένα για αυτή την περιοχή (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες). Τα σημεία βγαίνουν από τον καιρό, το νερό και τα ψάρια σου.','Depth and seabed slope: no detailed data for this area (EMODnet covers European seas only). Spots come from the weather, the water and your catches.')}));
   if(!res.top.length) body.append(h('p',{class:'sub',text:res.unsafe?T('Όλα τα σημεία εδώ είναι πάνω από τα όρια ασφαλείας σου αυτή τη μέρα.','All spots here are over your safety limits that day.'):T('Δεν βρέθηκαν σημεία θάλασσας εδώ. Μετακίνησε τον χάρτη πάνω από θάλασσα.','No sea points found here. Move the map over the sea.')}));
   body.append(list);
   if(res.win) body.insertBefore(h('p',{class:'sub',text:T('Οι 3 καλύτερες για ','The best 3 for ')+B.pad(res.win.h0)+':00–'+B.pad(res.win.h1)+':00, '+T('με τον καιρό ώρα-ώρα.','with hour-by-hour weather.')}),list);
