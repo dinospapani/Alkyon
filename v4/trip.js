@@ -274,7 +274,8 @@ function back(endAt,merged){
     var id=B.store.save('trips',rec), gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
     /* 1.6.1: πρώτα τα ψάρια χωρίς είδος (ένα πάτημα το καθένα), μετά η ερώτηση για τη θάλασσα */
-    var sea=function(){ seaQuestion(id,pos); }, rate=function(){ rateQuestion(id,sea); };
+    /* trip-summary (§16): στο τέλος των ερωτήσεων, η «Σύνοψη εξόδου» (Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις) */
+    var sum=function(){ if(B.tripSum) B.tripSum.show(id); }, sea=function(){ seaQuestion(id,pos,sum); }, rate=function(){ rateQuestion(id,sea); };
     /* 1.14.88: έξοδος με 0 ψάρια → πρώτα «έπιασες;», για να ξέρουμε αν το 0 είναι αληθινό */
     var next=(sm.n>0||(sm.pn||0)>0)?rate:function(){ zeroQuestion(id,s.id,pos,rate,sea); };
     if(B.speciesFill) B.speciesFill(s.id,next); else next();
@@ -305,10 +306,11 @@ function zeroQuestion(id,sid,pos,rate,sea){ var body=h('div',{class:'bform zeroq
 B.tripZero=zeroQuestion;
 B.tripRate=rateQuestion; B.RATE=RATE;
 /* «Πώς ήταν η θάλασσα;» (διορθώνει την πρόγνωση κύματος της περιοχής, alkyon-seaobs) */
-function seaQuestion(id,pos){ if(B.prof()==='lake'||!pos) return; var body=h('div',{class:'bform'}), sh;
+function seaQuestion(id,pos,next){ var done=false, fin=function(){ if(done) return; done=true; if(next) setTimeout(next,250); };
+  if(B.prof()==='lake'||!pos){ fin(); return; } var body=h('div',{class:'bform'}), sh;
   [[-1,T('Πιο ήρεμη','Calmer')],[0,T('Όπως έλεγε','As forecast')],[1,T('Πιο άγρια','Rougher')]].forEach(function(o){ body.append(h('button',{class:'btn full',type:'button',text:o[1],onclick:function(){
     var a=(ls.get('alkyon-seaobs',[])||[]).filter(function(x){ return x.trip!==id; }); a.push({t:Date.now(),lat:+pos.lat.toFixed(4),lon:+pos.lon.toFixed(4),f:o[0],trip:id}); ls.set('alkyon-seaobs',a.slice(-200)); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }})); });
-  sh=B.sheet({title:T('Πώς ήταν η θάλασσα σε σχέση με την πρόγνωση;','How was the sea compared with the forecast?'),body:body}); }
+  sh=B.sheet({title:T('Πώς ήταν η θάλασσα σε σχέση με την πρόγνωση;','How was the sea compared with the forecast?'),body:body,onclose:fin}); }
 function ext(){ var s=load(); s.due=Math.max(s.due,Date.now())+30*60000; save(s); pushTrip(); B.toast(T('Η ώρα επιστροφής έγινε ','Return time is now ')+hm(s.due)+'.'); }
 function sos(){
   var s=load(); s.due=Date.now()-60000; s.sosAt=Date.now(); save(s);
