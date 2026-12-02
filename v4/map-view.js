@@ -801,9 +801,9 @@ function spotSheet(sp){
 function fcHere(name,lat,lon){ var a=ls.get('alkyon-places',[])||[], id='p'+Math.round(lat*100)+'_'+Math.round(lon*100);
   if(!a.some(function(p){ return p.id===id; })){ a.unshift({id:id,name:name,lat:+lat.toFixed(4),lon:+lon.toFixed(4),watch:false,map:1});   /* 1.2.2: χωρίς ειδοποιήσεις, εκτός αν τις ανοίξεις στις Ειδοποιήσεις */ ls.set('alkyon-places',a.slice(0,10)); }
   ls.set('alkyon-fcsel',id); location.hash='#forecast'; }
-B.spotFormAt=function(lat,lon){ spotForm(null,{lat:lat,lng:lon}); };
+B.spotFormAt=function(lat,lon,name){ spotForm(null,{lat:lat,lng:lon,name:name||''}); }; /* forms-1202: και το όνομα από το «Πού είναι το σημείο;» */
 function spotForm(sp,ll){
-  var e=sp||null, nm=h('input',{type:'text',maxlength:'60',value:e?e.name||'':'',placeholder:T('π.χ. Ύφαλος Πωμού','e.g. Pomos reef')});
+  var e=sp||null, nm=h('input',{type:'text',maxlength:'60',value:e?e.name||'':(ll&&ll.name)||'',placeholder:T('π.χ. Ύφαλος Πωμού','e.g. Pomos reef')});
   var ty=h('select',{class:'select'}); SPT.forEach(function(t){ ty.append(h('option',{value:t,text:t})); }); if(e&&e.type) { if(SPT.indexOf(e.type)<0) ty.append(h('option',{value:e.type,text:e.type})); ty.value=e.type; }
   var dp=h('input',{type:'number',min:'0',max:'2000',step:'1',inputmode:'numeric',value:e&&e.depth!=null?e.depth:''}), nt=h('textarea',{rows:'2',maxlength:'400'}); nt.value=e?e.notes||'':'';
   var pv=h('input',{type:'checkbox',checked:!!(e&&e.priv)}), la=e?e.lat:ll.lat, lo=e?e.lon:ll.lng, stg=B.spotTagField?B.spotTagField(e):null; /* species-spots §1: ετικέτες ειδών */

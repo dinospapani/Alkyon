@@ -118,7 +118,12 @@ function sheet(o){
   document.body.append(scrim,box);
   var prevFocus=document.activeElement, cbDone=false;
   function cb(){ if(cbDone) return; cbDone=true; if(o.onclose) try{ o.onclose(); }catch(e){} }
-  requestAnimationFrame(function(){ scrim.classList.add('on'); box.classList.add('on'); var f=box.querySelector(o.focus||'.body button,.body input'); if(f&&o.focus) f.focus(); });
+  requestAnimationFrame(function(){ scrim.classList.add('on'); box.classList.add('on'); var f=box.querySelector(o.focus||'.body button,.body input');
+    /* forms-1202 (Dinos 2/12/2026): κάθε φόρμα ανοίγει από ΠΑΝΩ. Σε κινητό (αφή) κανένα αυτόματο πεδίο: το πληκτρολόγιο έσπρωχνε τη φόρμα και κρυβόταν το πάνω μέρος.
+       Σε υπολογιστή (ποντίκι) μένει η αυτόματη εστίαση, χωρίς κύλιση. */
+    var coarse=false; try{ coarse=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0); }catch(x){}
+    if(f&&o.focus&&!coarse){ try{ f.focus({preventScroll:true}); }catch(x){ f.focus(); } }
+    var bd=box.querySelector('.body'); if(bd) bd.scrollTop=0; });
   function out(quick){ scrim.classList.remove('on'); box.classList.remove('on'); setTimeout(function(){ scrim.remove(); box.remove(); },quick?0:260); }
   var api={close:function(quick,how){
     if(openSheet!==api) return; openSheet=parent; document.removeEventListener('keydown',key);

@@ -59,9 +59,21 @@ function head(s){ var st=C().state(), nm=s?((s.name||'').trim()||s.email||''):''
   var top=Object.keys(pl).sort(function(a,b){ return pl[b]-pl[a]; })[0];
   var cls=!s?'off':st.err?'bad':(st.t&&Date.now()-st.t<86400000)?'ok':'warn', stx=!s?(function(){ var nn=0; try{ nn=B.store.raw('bites').filter(function(b){ return !b.deleted; }).length+B.store.raw('trips').filter(function(t){ return !t.deleted; }).length; }catch(e){} return nn>=3?T('Χωρίς λογαριασμό · '+nn+' ψάρια και έξοδοι μόνο σε αυτό το κινητό. Πάτα για να μη χαθούν.','No account · '+nn+' catches and trips on this phone only. Tap so they are never lost.'):T('Χωρίς λογαριασμό · μόνο σε αυτό το κινητό','No account · this phone only'); })():st.err?T('Πρόβλημα συγχρονισμού','Sync problem'):st.t?T('Συγχρονίστηκε ','Synced ')+new Date(st.t).toLocaleString(EN?'en-GB':'el-GR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):T('Δεν έχει συγχρονιστεί ακόμα','Not synced yet');
   var c=h('section',{class:'card phead'});
-  c.append(h('button',{type:'button',class:'phid','aria-label':T('Λογαριασμός και συγχρονισμός','Account and sync'),onclick:function(){ tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); setTimeout(function(){ var t=document.querySelector('.bseg,.seg'); if(t&&t.scrollIntoView) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }},(function(){ var av=h('span',{class:'av'}), u=s&&B.commAvatar?B.commAvatar():''; if(u) av.append(h('img',{src:u,alt:''})); else av.textContent=(nm||'?').charAt(0).toUpperCase(); return av; })(),h('span',{class:'tx'},h('b',{text:nm||T('Σύνδεση ή εγγραφή','Sign in or sign up')}),h('small',null,h('i',{class:'sdot '+cls}),stx)),(tab==='acc'||nm)?null:B.icon('chev'))); /* 1.9.8: συνδεδεμένος → χωρίς βελάκι (υπάρχει ήδη η καρτέλα «Λογαριασμός» από κάτω)· v31z545: το βελάκι ανοίγει τον Λογαριασμό· όταν είσαι ήδη εκεί, δεν φαίνεται */
+  c.append(h('button',{type:'button',class:'phid','aria-label':T('Λογαριασμός και συγχρονισμός','Account and sync'),onclick:function(){ tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); setTimeout(function(){ var t=document.querySelector('.bseg,.seg'); if(t&&t.scrollIntoView) t.scrollIntoView({behavior:'smooth',block:'start'}); },60); }},(function(){ var av=h('span',{class:'av avtap',role:'button',tabindex:'0','aria-label':T('Φωτογραφία προφίλ','Profile photo')}), u=s&&B.commAvatar?B.commAvatar():''; if(u) av.append(h('img',{src:u,alt:''})); else av.textContent=(nm||'?').charAt(0).toUpperCase();
+    /* forms-1202 (Dinos 2/12/2026): πάτημα στον κύκλο = φωτογραφία προφίλ (κάμερα ή συλλογή, ή αφαίρεση)· το υπόλοιπο της γραμμής ανοίγει τον Λογαριασμό όπως πριν */
+    var go=function(ev){ ev.preventDefault(); ev.stopPropagation(); avSheet(s); }; av.addEventListener('click',go); av.addEventListener('keydown',function(ev){ if(ev.key==='Enter'||ev.key===' ') go(ev); });
+    if(s&&!B.commAvatar&&ls.get('alkyon-comm-avatar','')&&B.loadScripts) B.loadScripts(['community-view.js']).then(function(){ if(root&&B.commAvatar&&B.commAvatar()) draw(); }).catch(function(){});
+    return av; })(),h('span',{class:'tx'},h('b',{text:nm||T('Σύνδεση ή εγγραφή','Sign in or sign up')}),h('small',null,h('i',{class:'sdot '+cls}),stx)),(tab==='acc'||nm)?null:B.icon('chev'))); /* 1.9.8: συνδεδεμένος → χωρίς βελάκι (υπάρχει ήδη η καρτέλα «Λογαριασμός» από κάτω)· v31z545: το βελάκι ανοίγει τον Λογαριασμό· όταν είσαι ήδη εκεί, δεν φαίνεται */
   /* 1.14.32: τα στατιστικά της χρονιάς έφυγαν από εδώ (είναι στο Ημερολόγιο › Στατιστικά), για να φαίνονται αμέσως οι καρτέλες του προφίλ */
   return c; }
+/* forms-1202: φωτογραφία προφίλ από το Προφίλ (ίδια αποθήκευση με την Κοινότητα: community_profiles.avatar, 320×320 JPEG) */
+function avSheet(s){ if(!s){ B.toast(T('Για φωτογραφία προφίλ χρειάζεται λογαριασμός.','A profile photo needs an account.')); tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); return; }
+  (B.commAvatarPick?Promise.resolve():B.loadScripts(['community-view.js'])).then(function(){ var has=!!(B.commAvatar&&B.commAvatar()), sh;
+    sh=B.sheet({title:T('Φωτογραφία προφίλ','Profile photo'),body:h('div',{class:'bform avsh'},
+      h('p',{class:'sub',text:T('Τη βλέπουν οι φίλοι σου και όσοι βλέπουν τις αναρτήσεις σου στην Κοινότητα. Στο κινητό διαλέγεις κάμερα ή συλλογή.','Your friends see it, and so does anyone who sees your Community posts. On the phone you choose camera or gallery.')}),
+      h('button',{class:'btn pri full',type:'button',text:has?T('Άλλαξε φωτογραφία','Change photo'):T('Βάλε φωτογραφία','Add photo'),onclick:function(){ sh.close(true); B.commAvatarPick(); }}),
+      has&&B.commAvatarRemove?h('button',{class:'btn full del',type:'button',text:T('Αφαίρεση φωτογραφίας','Remove photo'),onclick:function(){ sh.close(true); B.commAvatarRemove(); }}):null)}); })
+  .catch(function(){ B.toast(T('Δεν φορτώθηκε. Έλεγξε τη σύνδεση.','Did not load. Check the connection.')); }); }
 function draw(){
   if(!root) return;
   var s=C().session(), page=h('div',{class:'page'+(quiet?' quiet':'')}), y=window.scrollY;
@@ -327,7 +339,9 @@ function privGroup(page,s){ var nbl=(ls.get('alkyon-comm-block',[])||[]).length;
 function accountCard(s){
   var c=h('section',{class:'card acc'}), st=C().state();
   var nm=(s.name||'').trim(), ch=(nm||s.email||'?').charAt(0).toUpperCase();
-  c.append(h('h2',{text:T('Λογαριασμός','Account')}),h('p',{class:'sub accmail',text:s.email||''}));
+  /* forms-1202: «Sign in with Apple» με απόκρυψη email δίνει …@privaterelay.appleid.com· γράφουμε τι είναι αντί για τη διεύθυνση */
+  var relay=/@privaterelay\.appleid\.com$/i.test(s.email||'');
+  c.append(h('h2',{text:T('Λογαριασμός','Account')}),h('p',{class:'sub accmail',title:s.email||'',text:relay?T('Σύνδεση με Apple · κρυφό email (η Apple προωθεί τα μηνύματα στο δικό σου)','Signed in with Apple · hidden email (Apple forwards messages to yours)'):(s.email||'')}));
   var ni=h('input',{type:'text',maxlength:'40',value:nm,placeholder:T('Το όνομά σου','Your name'),autocomplete:'name','aria-label':T('Όνομα','Name')});
   if(!nm) c.append(h('p',{class:'nmwarn',text:T('Βάλε το όνομά σου: έτσι σε βλέπουν οι φίλοι σου (αλλιώς φαίνεσαι «Φίλος»).','Add your name: this is how your friends see you (otherwise you show as “Friend”).')})); /* 1.14.13 */
   c.append(h('div',{class:'inrow'},ni,h('button',{class:'btn',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ C().setName(ni.value.trim()).then(function(){ B.toast(T('Το όνομα αποθηκεύτηκε.','Name saved.')); draw(); }).catch(function(e){ B.toast(C().errText(e)); }); }})));
@@ -364,5 +378,6 @@ B.view('profile',{title:T('Προφίλ','Profile'),mount:function(el){ root=el;
 B.on('sync',function(){ if(!root) return; var st=C().state(), busy=/…$/.test(st.msg||''), m=root.querySelector('.syncmsg');
   if(m){ m.hidden=!(busy||st.err); m.textContent=(busy||st.err)?st.msg:''; m.classList.toggle('bad',!!st.err); }
   if(!busy){ var hd=root.querySelector('.phead'); if(hd) try{ hd.replaceWith(head(C().session())); }catch(e){} } });
+B.on('store',function(k){ if(root&&k==='alkyon-comm-avatar') try{ draw(); }catch(e){} }); /* forms-1202 */
 var quiet=0; B.on('store',function(k){ if(root&&k==='alkyon-sess'){ quiet=1; try{ draw(); } finally{ quiet=0; } } });   /* 26/11/2026: χωρίς «σβήσιμο-άναμμα» στον συγχρονισμό */
 })();
