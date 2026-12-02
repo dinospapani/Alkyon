@@ -3,7 +3,7 @@
    Βάφεται με τα χρώματα του χρήστη (κλειδιά της παλέτας του lure.js: pink, orange, … holo, glow, clear):
      c1 = πλάτη / κύριο χρώμα, c2 = κοιλιά / foil / δεύτερο χρώμα. Χωρίς χρώματα παίρνει ουδέτερα.
    AK.tkArt(type, kind, [c1, c2]) → string <svg>. type: rod, reel, line, leader, hook, lure, acc, set, other, gun, shaft, band, float,
-   fins, mask, suit, weights, knife, watch. kind: είδος τεχνητού (jig, slow, … egi, trsq …) ή αξεσουάρ (swivel, snap, ring, sinker, beads, led, rig). */
+   fins, mask, suit, weights, knife, watch. kind: είδος τεχνητού (jig, slow, … egi, trsq …) ή αξεσουάρ (swivel, snap, ring, sinker, beads, float, led, rig). */
 (function(){
 'use strict';
 var W=window, B=W.AK=W.AK||{};
@@ -130,6 +130,8 @@ var ACC={
   ring:function(c){ return '<circle cx="29" cy="20" r="9" fill="none" stroke="'+INK+'" stroke-width="3.6"/><circle cx="29" cy="20" r="9" fill="none" stroke="'+c[0]+'" stroke-width="2.2"/><circle cx="35" cy="20" r="9" fill="none" stroke="'+INK+'" stroke-width="3.6" stroke-dasharray="40 17" stroke-dashoffset="-8"/><circle cx="35" cy="20" r="9" fill="none" stroke="'+c[0]+'" stroke-width="2.2" stroke-dasharray="40 17" stroke-dashoffset="-8"/>'; },
   sinker:function(c){ return '<circle cx="32" cy="7" r="2.2" fill="none" stroke="'+INK+'" stroke-width="1.3"/><path d="M32 9.2C24 18 22 24 22 27C22 32.6 26.6 35 32 35C37.4 35 42 32.6 42 27C42 24 40 18 32 9.2Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.4"/>'+gloss('M27 26C27.4 22 29.4 18 31.6 14.6C30.6 19 29.6 23 29.6 27Z'); },
   beads:function(c){ return '<path d="M4 20H60" stroke="'+INK+'" stroke-width="1"/>'+[20,32,44].map(function(x,i){ return '<circle cx="'+x+'" cy="20" r="5" fill="'+(i===1?c[1]:c[0])+'" stroke="'+INK+'" stroke-width="1.2"/>'+gloss('M'+(x-3)+' 18.4C'+(x-2.4)+' 16.4 '+(x-.6)+' 15.6 '+(x+1)+' 15.6C'+(x-.6)+' 16.6 '+(x-1.8)+' 17.6 '+(x-2)+' 19.4Z'); }).join(''); },
+  float:function(c){ return '<path d="M4 20H18M46 20H60" stroke="'+INK+'" stroke-width="1"/><path d="M18 20C18 15 25 12.6 32 12.6C39 12.6 46 15 46 20C46 25 39 27.4 32 27.4C25 27.4 18 25 18 20Z" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/>'+
+    '<path d="M32 12.6C39 12.6 46 15 46 20H32Z" fill="'+c[1]+'" stroke="'+INK+'" stroke-width="1"/><path d="M18 20C18 15 25 12.6 32 12.6V20Z" fill="#e85d4a" stroke="'+INK+'" stroke-width="1"/>'+gloss('M22 18.4C23.6 16 27 14.8 30.6 14.6C27.6 15.6 25 17 23.6 19Z'); }, /* 2/12/2026: φελλός */
   led:function(c){ return '<circle cx="32" cy="20" r="15" fill="'+c[0]+'" opacity=".22"/><rect x="14" y="15" width="36" height="10" rx="5" fill="'+c[0]+'" stroke="'+INK+'" stroke-width="1.3"/><rect x="40" y="15" width="10" height="10" rx="4" fill="#2f3c47" stroke="'+INK+'" stroke-width="1.3"/>'+gloss('M17 17.4C24 16.6 32 16.6 38 17.2C32 17.8 24 18.4 17 19.2Z')+'<circle cx="52.4" cy="20" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1"/>'; },
   rig:function(c){ return '<path d="M32 3V29" stroke="'+INK+'" stroke-width="1.1"/><circle cx="32" cy="3" r="1.4" fill="none" stroke="'+INK+'" stroke-width="1"/>'+
     '<g fill="none" stroke="'+INK+'" stroke-width="1" stroke-linecap="round"><path d="M32 10H42v4.4c0 3-3.6 3-3.6 0l.8.6"/><path d="M32 19H22v4.4c0 3 3.6 3 3.6 0l-.8.6"/></g><circle cx="32" cy="10" r="1.3" fill="'+c[1]+'" stroke="'+INK+'" stroke-width=".7"/><circle cx="32" cy="19" r="1.3" fill="'+c[1]+'" stroke="'+INK+'" stroke-width=".7"/>'+
