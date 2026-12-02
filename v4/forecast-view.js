@@ -524,10 +524,14 @@ function dayView(page,fc,d){
   var sec=nxt&&tn?(tn[1]+(tn[2]?' · '+tn[2]:'')):(nxt&&wpast?T('Σήμερα ήταν ','Today was ')+win(d)+' ('+T('δείκτης ','index ')+d.best+')':(tn&&tn[2]?tn[2]:''));
   if(sec) hero.append(h('p',{class:'hwhy hsec',text:sec.charAt(0).toUpperCase()+sec.slice(1).toLowerCase().replace(/bft/g,'Bft')}));
   /* 1.9.32: χωριστά «Τσίμπημα» (μόνο τα ψάρια: φως, σελήνη, πίεση, νερό) και «Θάλασσα» (άνεμος/κύμα σε σχέση με τα όριά σου) */
-  if(d.bite!=null&&d.bite>0){ var sx=seaState(d), bw=d.biteWin;
-    /* 29/11 (Dinos): μεγάλη λέξη θάλασσας («Επικίνδυνο», «Ψηλό κύμα») δεν χωρά δίπλα στην ετικέτα σε στενό κινητό: και τα δύο κουτιά βάζουν την τιμή από κάτω (ίδια διάταξη) */
-    hero.append(h('div',{class:'hsplit'+(sx[1].length>6?' stk':'')},
-      h('div',{class:'hsb lv-'+lvl(d.bite)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(d.bite)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
+  /* design-pass (2/12/2026, εκκρεμότητα 28/11): όταν η κορυφή δείχνει την «Επόμενη καλή ώρα» (π.χ. το βράδυ για αύριο), τα κουτιά Τσίμπημα/Θάλασσα
+     δείχνουν εκείνη τη μέρα· πριν δεν έβγαιναν καθόλου. */
+  var bd=(nxt&&nxt.bite!=null&&nxt.bite>0)?nxt:d;
+  if(bd.bite!=null&&bd.bite>0){ var sx=seaState(bd), bw=bd.biteWin;
+    /* 29/11 (Dinos): μεγάλη λέξη θάλασσας («Επικίνδυνο», «Ψηλό κύμα») δεν χωρά δίπλα στην ετικέτα σε στενό κινητό: και τα δύο κουτιά βάζουν την τιμή από κάτω (ίδια διάταξη).
+       design-pass: και το «Μέτρια» κοβόταν σε «Μέτ…» στα 390 px → κάτω από την ετικέτα ό,τι είναι πάνω από 4 γράμματα (μόνο το «Καλή» / «Good» μένει δίπλα) */
+    hero.append(h('div',{class:'hsplit'+(sx[1].length>4?' stk':'')},
+      h('div',{class:'hsb lv-'+lvl(bd.bite)},h('small',null,ik('fish'),T('Τσίμπημα','Bite')),h('b',{text:String(bd.bite)}),h('span',{text:bw?B.pad(bw.s)+':00–'+B.pad((bw.e+1)%24)+':00':''})),
       h('div',{class:'hsb sea-'+sx[0]},h('small',null,ik('wave'),T('Θάλασσα','Sea')),h('b',{text:sx[1]}),h('span',{text:sx[2]})))); }
   /* 1.14.28: «Γιατί 72;» (ανάλυση του βαθμού στην καλύτερη ώρα) και βεβαιότητα (διαφωνία μοντέλων για τον άνεμο) */
   try{ var bw=d.biteWin||d.win, fh=bw?(d.hours||[]).filter(function(q){ return q.hr>=bw.s&&q.hr<=bw.e; }):focusHours(d), pk=fh.slice().sort(function(a,b){ return (b.bite||0)-(a.bite||0); })[0], pl0=st.place||current();

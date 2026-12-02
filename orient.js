@@ -9,6 +9,8 @@ var EN=window.LANG==='en', T=function(el,en){ return EN?en:el; };
 var KEY='alkyon-orient', MODES=['NU','CU','HU'];
 var mode=(function(){ var v=C.lsGet(KEY,'NU'); return MODES.indexOf(v)>=0?v:'NU'; })();
 var head=null, comp=null, rot=0, shown=0, paused=0, swallowUntil=0, lastApply=0;
+/* design-pass (2/12/2026, ερώτηση Dinos 30/11): «NU» κάτω από την πυξίδα → «Β↑» / «N↑» (βορράς πάνω)· οι άλλες δύο μένουν */
+var SHORT={NU:T('Β↑','N↑')};
 var NAMES={NU:T('Βορράς πάνω','North up'),CU:T('Πορεία πάνω (GPS)','Course up (GPS)'),HU:T('Πυξίδα πάνω (κινητό)','Heading up (phone compass)')};
 function getMap(){ try{ return C.map?C.map():null; }catch(e){ return null; } }
 function norm(a){ return ((a%360)+360)%360; }
@@ -57,7 +59,7 @@ var btn=document.createElement('button'); btn.type='button'; btn.id='bOrient'; b
 btn.addEventListener('click',function(){ setMode(MODES[(MODES.indexOf(mode)+1)%3],true); });
 box.appendChild(btn);
 function updBtn(){
-  var rt=isOn&&Date.now()>=paused; if(btn.getAttribute('data-m')!==mode){ btn.setAttribute('data-m',mode); btn.innerHTML='<svg class="moi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="mon" d="M12 4.5l2.6 7.5h-5.2z"/><path d="M12 19.5l-2.6-7.5h5.2z"/></svg><b>'+mode+'</b>'; } btn.setAttribute('aria-label',T('Προσανατολισμός χάρτη: ','Map orientation: ')+NAMES[mode]); btn.title=NAMES[mode];
+  var rt=isOn&&Date.now()>=paused; if(btn.getAttribute('data-m')!==mode){ btn.setAttribute('data-m',mode); btn.innerHTML='<svg class="moi" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path class="mon" d="M12 4.5l2.6 7.5h-5.2z"/><path d="M12 19.5l-2.6-7.5h5.2z"/></svg><b>'+(SHORT[mode]||mode)+'</b>'; } btn.setAttribute('aria-label',T('Προσανατολισμός χάρτη: ','Map orientation: ')+NAMES[mode]); btn.title=NAMES[mode];
   btn.classList.toggle('on',mode!=='NU'); btn.classList.toggle('wait',mode!=='NU'&&!rt&&Date.now()>=paused);
   if(typeof updN==='function') try{ updN(); }catch(e){}
 }
