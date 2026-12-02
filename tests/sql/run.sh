@@ -82,3 +82,11 @@ $P -f "$ROOT/sql/2026-12-01-tackle-suggest-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-01-tackle-suggest-rollback.sql" >/dev/null   # idempotent
 $P -t -A -c "select case when to_regclass('public.tackle_suggest') is null and to_regprocedure('public.tackle_suggest_before()') is null then 'ok   tackle-suggest rollback removes the table and trigger' else 'FAIL: tackle-suggest rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-01-tackle-suggest.sql" >/dev/null
+# 2/12/2026 B8 · κοινό κουτί τεχνητών με φίλους (sql/2026-12-02-friend-box.sql), μετά το stage2
+$P -f "$ROOT/sql/2026-12-02-friend-box.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-02-friend-box.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/friend-box.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //'
+$P -f "$ROOT/sql/2026-12-02-friend-box-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-02-friend-box-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when to_regprocedure('public.friend_box(uuid)') is null and not exists (select 1 from information_schema.columns where table_name='friends' and column_name='box') then 'ok   friend-box rollback removes the function and the column' else 'FAIL: friend-box rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-02-friend-box.sql" >/dev/null

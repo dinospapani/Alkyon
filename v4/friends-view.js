@@ -7,13 +7,28 @@ function C(){ return B.cloud; }
 function me(){ var s=C().session(); return s&&s.uid; }
 function code(){ var A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s='', a=new Uint32Array(8); try{ crypto.getRandomValues(a); }catch(e){ for(var i=0;i<8;i++) a[i]=Math.random()*1e9; } for(var j=0;j<8;j++) s+=A[a[j]%A.length]; return s; }
 
+var boxOk=false;
+/* B8 (1.14.118, ΠΡΟΣΧΕΔΙΟ για έγκριση): κοινό κουτί τεχνητών. Ανά φίλο, εξ ορισμού κλειστό· όχι αυτόματα αμοιβαίο.
+   Ο φίλος βλέπει μόνο όνομα/μάρκα/είδος/χρώματα/μέγεθος/βάρη των τεχνητών (friend_box)· ποτέ ποσότητες, σημειώσεις, φωτογραφίες, ψάρια ή θέσεις. */
+function norm(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+function showBox(f){ var body=h('div',null,h('div',{class:'sk',style:{height:'90px'}})), sh=B.sheet({title:T('Το κουτί του/της ','Box of ')+f.name,body:body});
+  C().rest('rpc/friend_box',{method:'POST',body:JSON.stringify({p_owner:f.uid})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(L){
+    L=Array.isArray(L)?L:[]; var mine={}; (B.store?B.store.raw('tackle'):[]).forEach(function(t){ if(!t.deleted&&t.type==='lure') mine[norm(t.name)]=1; });
+    var miss=L.filter(function(x){ return x.name&&!mine[norm(x.name)]; });
+    body.replaceChildren(h('p',{class:'sub',text:L.length+T(' τεχνητά',' lures')+(miss.length?T(' · ',' · ')+miss.length+T(' που δεν έχεις',' you do not have'):'')}),
+      h('div',{class:'list'},L.map(function(x){ var col=[x.color,x.cloth,x.foil,x.back,x.belly].filter(Boolean).join(' / '), sz=[x.sizeEgi?'#'+x.sizeEgi:'',x.len?x.len+' mm':'',Array.isArray(x.w)&&x.w.length?x.w.join(', ')+' g':''].filter(Boolean).join(' · ');
+        return h('div',{class:'li'+(mine[norm(x.name)]?'':' frmiss')},h('span',{class:'tx'},h('b',{text:(x.name||'—')+(mine[norm(x.name)]?'':' · '+T('σου λείπει','you lack'))}),h('small',{text:[x.brand,col,sz].filter(Boolean).join(' · ')}))); })),
+      h('p',{class:'foot',text:T('Μόνο όνομα, χρώματα και μέγεθος. Ποτέ ποσότητες, σημειώσεις, φωτογραφίες, ψάρια ή θέσεις.','Only name, colours and size. Never quantities, notes, photos, catches or positions.')})); })
+    .catch(function(){ body.replaceChildren(h('p',{class:'err',text:T('Το κουτί δεν φορτώθηκε.','The box did not load.')})); }); }
 function load(){
   err=''; list=null; draw();
-  C().rest('friends?select=owner,viewer,owner_name,viewer_name,share').then(function(r){ return r.json(); }).then(function(rows){
+  /* B8 (1.14.118): και η στήλη box (κοινό κουτί). Πριν από το migration δεν υπάρχει → ξανά χωρίς αυτήν (όλα όπως πριν, χωρίς κουτί) */
+  var sel=function(cols){ return C().rest('friends?select='+cols).then(function(r){ if(r&&r.ok===false) throw new Error('HTTP '+r.status); return r.json(); }); };
+  sel('owner,viewer,owner_name,viewer_name,share,box').then(function(rows){ boxOk=true; return rows; },function(){ boxOk=false; return sel('owner,viewer,owner_name,viewer_name,share'); }).then(function(rows){
     var u=me(), M={};
     rows.forEach(function(x){
-      if(x.viewer===u){ var f=M[x.owner]||(M[x.owner]={uid:x.owner}); f.name=x.owner_name||f.name; f.theyShare=!!x.share; }
-      if(x.owner===u){ var g=M[x.viewer]||(M[x.viewer]={uid:x.viewer}); g.name=g.name||x.viewer_name; g.mine=!!x.share; }
+      if(x.viewer===u){ var f=M[x.owner]||(M[x.owner]={uid:x.owner}); f.name=x.owner_name||f.name; f.theyShare=!!x.share; f.theyBox=!!x.box; }
+      if(x.owner===u){ var g=M[x.viewer]||(M[x.viewer]={uid:x.viewer}); g.name=g.name||x.viewer_name; g.mine=!!x.share; g.myBox=!!x.box; }
     });
     var NK=ls.get('alkyon-fnick',{})||{}; /* 1.14.13: ψευδώνυμο που βάζεις εσύ (μόνο στο κινητό σου) */
     list=Object.keys(M).map(function(k){ var f=M[k]; f.real=f.name||''; if(NK[k]) f.name=NK[k]; if(!f.name) f.name=T('Φίλος','Friend'); if(f.mine==null) f.mine=true; return f; });
@@ -26,6 +41,9 @@ function clearPend(){ try{ localStorage.removeItem('alk-friend-code'); }catch(e)
 function nick(f){ var inp=h('input',{class:'input',type:'text',maxlength:'40',value:(ls.get('alkyon-fnick',{})||{})[f.uid]||f.real||'',placeholder:T('π.χ. Αντρέας – βάρκα','e.g. Andreas – boat')});
   var sh=B.sheet({title:T('Όνομα φίλου','Friend name'),body:h('div',{class:'bform'},h('p',{class:'sub',text:T('Το βλέπεις μόνο εσύ. Άφησέ το κενό για το όνομα του λογαριασμού του.','Only you see it. Leave it empty for their account name.')}),inp,
     h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ var m=ls.get('alkyon-fnick',{})||{}, v=inp.value.trim(); if(v&&v!==f.real) m[f.uid]=v; else delete m[f.uid]; ls.set('alkyon-fnick',m); sh.close(); load(); }}))}); }
+function boxSw(f){ var cb=h('input',{type:'checkbox',checked:!!f.myBox}); cb.addEventListener('change',function(){ var v=cb.checked;
+    C().rest('friends?owner=eq.'+me()+'&viewer=eq.'+f.uid,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({box:v})}).then(function(r){ if(r&&r.ok===false) throw 0; f.myBox=v; B.toast(v?f.name+T(' βλέπει το κουτί τεχνητών σου.',' can see your lure box.'):f.name+T(' δεν βλέπει πια το κουτί σου.',' can no longer see your box.')); }).catch(function(){ cb.checked=!v; B.toast(T('Δεν αποθηκεύτηκε.','Not saved.')); }); });
+  return h('label',{class:'tg'},cb,h('span',{text:T('Βλέπει το κουτί τεχνητών μου (όνομα, χρώματα, μέγεθος· όχι ποσότητες, σημειώσεις, φωτογραφίες)','Can see my lure box (name, colours, size; no quantities, notes or photos)')})); }
 function draw(){
   if(!root) return;
   var page=h('div',{class:'page'});
@@ -61,7 +79,8 @@ function draw(){
         C().rest('friends?owner=eq.'+me()+'&viewer=eq.'+f.uid,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({share:v})}).then(function(){ f.mine=v; B.toast(v?f.name+T(' βλέπει ξανά τα δικά σου.',' can see yours again.'):f.name+T(' δεν βλέπει πια τα δικά σου.',' no longer sees yours.')); }).catch(function(e){ sw.checked=!v; B.toast(C().errText(e)); }); });
       var card=h('section',{class:'card fr'},h('div',{class:'idr'},h('span',{class:'av',text:(f.name||'?').charAt(0).toUpperCase()}),h('div',{class:'tx'},h('button',{class:'frname',type:'button',title:T('Άλλαξε το όνομα που βλέπεις','Change the name you see'),onclick:function(){ nick(f); }},h('b',{text:f.name}),h('span',{class:'frpen',text:' ✎'})),h('small',{text:f.theyShare?T('Μοιράζεται μαζί σου','Shares with you'):T('Δεν μοιράζεται μαζί σου','Not sharing with you')}))),
         h('label',{class:'tg'},sw,h('span',{text:T('Βλέπει τα ψάρια μου (είδος, βάρος, ημερομηνία· όχι θέσεις, διαδρομές, φωτογραφίες)','Can see my catches (species, weight, date; no positions, tracks or photos)')})),
-        h('div',{class:'acts'},f.theyShare?h('button',{class:'btn pri',type:'button',text:T('Τα ψάρια του','Their catches'),onclick:function(){ showFriend(f); }}):null,
+        boxOk?boxSw(f):null,
+        h('div',{class:'acts'},f.theyShare?h('button',{class:'btn pri',type:'button',text:T('Τα ψάρια του','Their catches'),onclick:function(){ showFriend(f); }}):null,boxOk&&f.theyBox?h('button',{class:'btn',type:'button',text:T('Το κουτί του','Their lure box'),onclick:function(){ showBox(f); }}):null,
           h('button',{class:'btn del',type:'button',text:T('Αφαίρεση','Remove'),onclick:function(){ B.ask(T('Αφαίρεση του/της ','Remove ')+f.name+T(' από τους φίλους; Σταματάτε να βλέπετε ο ένας τα του άλλου.',' from friends? You both stop seeing each other’s data.'),T('Αφαίρεση','Remove'),true).then(function(y){ if(!y) return;
             C().rest('friends?owner=eq.'+me()+'&viewer=eq.'+f.uid,{method:'DELETE',headers:{Prefer:'return=minimal'}}).then(function(){ return C().rest('friends?owner=eq.'+f.uid+'&viewer=eq.'+me(),{method:'DELETE',headers:{Prefer:'return=minimal'}}); }).then(function(){ B.toast(T('Αφαιρέθηκε.','Removed.')); load(); }).catch(function(e){ B.toast(C().errText(e)); }); }); }})));
       page.append(card); });
