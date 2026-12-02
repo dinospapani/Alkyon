@@ -127,8 +127,13 @@ function detail(b){
       acts.append(mbtn,msub); }
   }
   /* 1.14.35: το είδος στον Οδηγό (μέγεθος, νόμοι, πού και πώς) */ if(!b.miss&&b.species&&B.guideGo) acts.append(h('button',{class:'btn',type:'button',text:'📖 '+T('Στον Οδηγό','In the Guide'),onclick:function(){ sh.close(true); B.guideGo('species',DN(b.species)||b.species); }}));
-  if(!b.miss&&B.cards) acts.append(h('button',{class:'btn',type:'button',text:T('Κάρτα','Card'),onclick:function(){ B.cards.fish(b); }}));
-  if(!b.miss&&B.commShare) acts.append(h('button',{class:'btn',type:'button',disabled:B.commShared(b.id),text:B.commShared(b.id)?T('✓ Στην κοινότητα','✓ Shared'):T('Κοινότητα','Community'),onclick:function(){ sh.close(true); B.commShare(b); }}));
+  /* design-pass-2 (Dinos 2/12/2026): «Κάρτα» και «Κοινότητα» κάτω από ένα «Μοιράσου ▾» (όπως το «Στον χάρτη»)· καμία λειτουργία δεν χάνεται */
+  var shs=[]; if(!b.miss&&B.cards) shs.push(h('button',{class:'btn',type:'button',text:T('Κάρτα','Card'),onclick:function(){ B.cards.fish(b); }}));
+  if(!b.miss&&B.commShare) shs.push(h('button',{class:'btn',type:'button',disabled:B.commShared(b.id),text:B.commShared(b.id)?T('✓ Στην κοινότητα','✓ Shared'):T('Κοινότητα','Community'),onclick:function(){ sh.close(true); B.commShare(b); }}));
+  if(shs.length===1) acts.append(shs[0]);
+  else if(shs.length){ var ssub=h('div',{class:'mapsub sharesub',role:'group','aria-label':T('Μοιράσου','Share'),hidden:true},shs);
+    var sbtn=h('button',{class:'btn mapmore',type:'button','aria-expanded':'false',text:T('Μοιράσου','Share'),onclick:function(){ var op=ssub.hidden; ssub.hidden=!op; sbtn.setAttribute('aria-expanded',String(op)); }});
+    acts.append(sbtn,ssub); }
   /* 1.9.68: φωνητική σημείωση από τη θάλασσα (χωρίς σήμα) */
   if(b.vnote&&B.vnote){ var vb=h('div',{class:'vnplay'}); vb.append(h('button',{class:'btn full',type:'button',text:T('▶ Άκου τη φωνητική σημείωση','▶ Play the voice note'),onclick:function(){ var me=this; B.vnote.get(b.id).then(function(bl){ if(!bl){ B.toast(T('Η ηχογράφηση δεν βρέθηκε σε αυτό το κινητό.','The recording is not on this phone.')); return; }
       var au=h('audio',{controls:true,src:URL.createObjectURL(bl)}); me.replaceWith(au); try{ au.play(); }catch(e){} }); }})); body.append(vb); }

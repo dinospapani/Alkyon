@@ -542,3 +542,28 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .bf2 .bfpf>span{flex:none;font:650 13px var(--font);color:var(--ink-3)}
 .bf2 .bfpf .bfpfs{flex:1;min-height:44px}
 .bf2 .g3 input::placeholder{font-size:13px}
+/* ===== design-pass-2 (Γ+ βήμα 4, Dinos 2/12/2026) ===== */
+/* 1. Τσίμπημα/Θάλασσα: σε στενό κινητό (<390 px) η τιμή πάντα κάτω από την ετικέτα και στα δύο κουτιά (το «Καλή» κοβόταν σε «Κα…» στα 360 px) */
+@media (max-width:389px){ .hero2 .hsplit .hsb b{grid-column:1/-1;white-space:nowrap;overflow:visible} }
+/* 15. «Καλύτερο τσίμπημα …, αλλά εκτός ορίων» κάτω από τα κουτιά */
+.hero .hbout{margin:0 -16px;padding:8px 16px 10px;border-top:1px solid var(--line);font:500 13px/1.35 var(--font);color:var(--ink-2)}
+/* 2. «Πού έπιασες»: γραμμές λίστας αντί για γκρι/άσπρα κουμπιά χωρίς στυλ */
+.spsp .opr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 14px;margin:0 0 8px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--ink);text-align:left;font-family:var(--font);cursor:pointer}
+.spsp .opr>svg{width:20px;height:20px;flex:none;color:var(--accent);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spsp .opr .opt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.spsp .opr .opt b{font:650 15px/1.3 var(--font);color:var(--ink)}
+.spsp .opr .opt small{font:500 13px/1.35 var(--font);color:var(--ink-2)}
+.spsp .opr:active{background:var(--surface-2)}
+/* 3. «Τι μου δουλεύει» › ενότητες: όνομα πάνω, λεπτομέρεια κάτω (στα 360/393 το «#2,5» και το «πια» έπεφταν μόνα τους σε γραμμή) */
+.lwextra .lwr:not(:has(button)){flex-direction:column;align-items:flex-start;gap:2px}
+.lwextra .lwr:not(:has(button)) span{text-align:left}
+/* 4. φύλλο πάνω σε φύλλο (π.χ. Βιβλιοθήκη πάνω στο «Νέο κομμάτι»): σκεπάζει όλο το ύψος, όχι δεύτερη λαβή/✕ από πίσω */
+.sheet.stk{min-height:88dvh}
+/* 6. Λειτουργία ψαρέματος: μονό τελευταίο κουτάκι σε όλο το πλάτος· «Σημείο εδώ» σε μία γραμμή */
+.btinfo>div:last-child:nth-child(odd){grid-column:1/-1}
+.btrow .btb.btm{font-size:clamp(15px,4.6vw,18px);white-space:nowrap;padding:0 10px}
+/* 8. άδειες Έξοδοι: τα κουμπιά δεν σπάνε σε δύο γραμμές· αν δεν χωρούν, πάνε το ένα κάτω από το άλλο */
+.card.empty .inrow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.card.empty .inrow>.btn{white-space:nowrap;flex:0 1 auto}
+/* 11. φύλλο Ρολογιού χωρίς λογαριασμό: 43 px ανάμεσα στις δύο παραγράφους (περιθώρια + gap του flex) → μόνο το gap */
+.gmn>p.sub,.gmn>p.wn{margin:0}
