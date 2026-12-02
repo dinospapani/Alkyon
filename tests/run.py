@@ -3012,6 +3012,21 @@ with sync_playwright() as p:
     check('Μονάδες εξοπλισμού: μετρικές στην Κύπρο, καλάμι σε ft όταν το διαλέξεις, κείμενο spec μόνο στην οθόνη (1.14.114)', r and r[1]=='ft' and r[2].startswith("7'10\"") and '"r":"m"' in r[0], r)
     check('1.14.114: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# B4 1.14.118: εργαλεία Φάση 2 (μέγεθος, σύγκριση με το καλάμι)')
+    _now=int(time.time()*1000); _H=3600000
+    _G={'items':[{'id':'g%d'%i,'type':'ll','name':'Παραγάδι %d'%i,'state':'done','sz':100,'set':{'ta':_now-(30+i)*24*_H,'tb':_now-(30+i)*24*_H+_H,'pts':[[34.7,32.4]],'a':[34.7,32.4]},'haul':{'ta':_now-(30+i)*24*_H+8*_H,'tb':_now-(30+i)*24*_H+9*_H,'pts':[[34.7,32.4]]}} for i in range(4)],'seq':{'ll':4}}
+    _WX={('g%d'%i):{'x':1,'w':6+i,'wm':10,'v':0.4,'p':1012,'pd':-3} for i in range(4)}
+    _BI=[{'id':'gb%d'%i,'date':time.strftime('%Y-%m-%d',time.localtime(_now/1000-(30+i)*86400)),'time':'08:00','species':'Σαργός','gear':'g%d'%i,'gt':'ll','cnt':3,'_u':1} for i in range(4)]+[{'id':'rb%d'%i,'date':'2026-10-%02d'%(i+1),'time':'07:00','species':'Λαβράκι','wind':10+i%3,'wave':0.6,'ptrend':'rise','_u':1} for i in range(12)]
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__b4){sessionStorage.__b4=1;localStorage.setItem('alkyon-gear',%s);localStorage.setItem('alkyon-gearwx',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-v4-gearview',JSON.stringify('stats'));}"%(json.dumps(json.dumps(_G)),json.dumps(json.dumps(_WX)),json.dumps(json.dumps(_BI))))
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>{const b=[...document.querySelectorAll('main .seg button')].find(x=>/Εργαλεία/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{const s=document.querySelector('main select'); if(s){ s.value=s.options[s.options.length-1].value; s.dispatchEvent(new Event('change',{bubbles:true})); }}"); pg.wait_for_timeout(1200)
+    r=pg.evaluate("()=>{ const c=document.querySelector('.gvsrod'); return c?[...c.querySelectorAll('tr')].map(t=>t.innerText.replace(/\\s+/g,' ').trim()):null }")
+    check('Εργαλεία › Στατιστικά: «Εργαλεία και καλάμι» δίπλα-δίπλα (άνεμος, κύμα, πίεση) με πλήθη (B4)', r and any('Εργαλεία (4)' in x and 'Καλάμι (12)' in x for x in r) and any('Πίεση πέφτει' in x and '100%' in x for x in r), r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const g=AK.gearOf('g0'); return g?[g.sz]:null }""")
+    check('Εργαλείο: το μέγεθος (100 αγκίστρια) κρατιέται στην εγγραφή (B4)', r==[100], r)
+    check('B4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
