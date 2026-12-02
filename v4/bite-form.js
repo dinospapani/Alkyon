@@ -368,7 +368,7 @@ B.biteForm=function(edit,opt){
   ['input','change'].forEach(function(ev){ sp.addEventListener(ev,function(){ setTimeout(cephSync,0); }); len.addEventListener(ev,function(){ szAuto(); }); kg.addEventListener(ev,function(){ szAuto(); }); });
   function applyProf(changed){ var boat=prof==='boat', U=window.AlkyonUnits, du=' ('+(U&&U.depthUnit?U.depthUnit():'m')+')';
     /* η ετικέτα μένει «Βάθος (m)» (ίδια ευθεία με Βάρος/Μήκος, Dinos 2/12)· το «αν το ξέρεις» / «κατάδυσης» μπαίνει μέσα στο πεδίο */
-    dep.placeholder=prof==='spear'?T('κατάδυσης','dive'):(prof==='shore'||prof==='lake')?T('αν το ξέρεις','if known'):(U&&U.depthUnit?U.depthUnit():'m');
+    dep.placeholder=prof==='spear'?T('κατάδυσης','dive'):(prof==='shore'||prof==='lake')?T('αν ξέρεις','if known'):(U&&U.depthUnit?U.depthUnit():'m');
     if(!boat&&depAuto){ dep.value=''; depAuto=false; depNote.hidden=true; }   /* βάθος από χάρτη μόνο για σκάφος */
     if(boat&&changed) autoDepth();
     if(visFld) visFld.hidden=prof!=='spear';

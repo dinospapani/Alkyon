@@ -541,3 +541,4 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .bf2 .bfpf{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
 .bf2 .bfpf>span{flex:none;font:650 13px var(--font);color:var(--ink-3)}
 .bf2 .bfpf .bfpfs{flex:1;min-height:44px}
+.bf2 .g3 input::placeholder{font-size:13px}
