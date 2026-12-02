@@ -100,7 +100,7 @@ function sheetHistChk(){ if(openSheet||limbo){ hChk=setTimeout(sheetHistChk,800)
 window.addEventListener('popstate',function(ev){ if(selfBack){ selfBack=false; return; }
   if(!hEntry&&!openSheet&&!limbo&&ev.state&&(ev.state.alks||(ev.state.mcd&&!document.querySelector('.mcdrw.open')))&&history.length>1){ selfBack=true; try{ history.back(); }catch(e){ selfBack=false; } return; }
   if(!hEntry) return; hEntry=false;
-  if(openSheet){ var o=openSheet; try{ o.close(false,o._back&&o._back()?'back':'user'); }catch(e){} if(openSheet){ try{ history.pushState({alks:1},''); hEntry=true; }catch(e){} } } });
+  if(openSheet){ var o=openSheet; if(o._inner&&o._inner()){ try{ history.pushState({alks:1},''); hEntry=true; }catch(e){} return; } try{ o.close(false,o._back&&o._back()?'back':'user'); }catch(e){} if(openSheet){ try{ history.pushState({alks:1},''); hEntry=true; }catch(e){} } } });
 function dropLimbo(){ if(!limbo) return; clearTimeout(limbo.tm); var a=limbo.api; limbo=null; a._kill(); }
 function sheet(o){
   var parent=null, back=null;
@@ -140,9 +140,12 @@ function sheet(o){
     _show:function(){ box.classList.remove('shhid'); scrim.classList.remove('shhid'); document.addEventListener('keydown',key); cbDone=false; requestAnimationFrame(function(){ scrim.classList.add('on'); box.classList.add('on'); }); },
     _kill:function(){ cb(); document.removeEventListener('keydown',key); scrim.remove(); box.remove(); if(back){ var b=back; back=null; b._kill(); } }};
   sheetHist(); api._back=function(){ return !!back; };
-  function key(e){ if(e.key==='Escape') api.close(false,back?'back':'user'); }
+  /* tkback (Dinos 2/12 19:58): o.inner = «πίσω μέσα στο ίδιο φύλλο» (π.χ. από λεπτομέρειες στη λίστα). Το ✕, το Esc και το «Πίσω» του κινητού
+     ρωτούν πρώτα αυτό· αν επιστρέψει true, το φύλλο μένει ανοιχτό. Το σύρσιμο προς τα κάτω και το πάτημα έξω κλείνουν όπως πριν. */
+  api._inner=o.inner?function(){ try{ return !!o.inner(); }catch(e){ return false; } }:null;
+  function key(e){ if(e.key==='Escape'){ if(api._inner&&api._inner()) return; api.close(false,back?'back':'user'); } }
   document.addEventListener('keydown',key);
-  scrim.addEventListener('click',function(){ api.close(false,'user'); }); x.addEventListener('click',function(){ api.close(false,'user'); });
+  scrim.addEventListener('click',function(){ api.close(false,'user'); }); x.addEventListener('click',function(){ if(api._inner&&api._inner()) return; api.close(false,'user'); });
   if(bk) bk.addEventListener('click',function(){ api.close(false,'back'); });
   /* κλείσιμο σέρνοντας τη λαβή προς τα κάτω */
   var y0=null, dy=0, grab=box.querySelector('.grab'), hd=box.querySelector('header');
