@@ -120,7 +120,7 @@ B.biteForm=function(edit,opt){
     if(fm!=='spear') commonBaits(fm).forEach(function(w){ if(nb>=8||sb[w]||Object.keys(sb).some(function(k){ return k.toLowerCase()===w.toLowerCase(); })) return; sb[w]=1; nb++; baitChips.append(h('button',{type:'button',class:'chip sm cb',data:{v:w},text:w,onclick:function(){ bait.value=w; }})); });
     spChips.hidden=!n; baitChips.hidden=!nb; })();
   var many=h('input',{type:'checkbox'}), cnt=h('input',{type:'number',min:'2',max:'999',inputmode:'numeric',placeholder:'2'});
-  var lenFld=null, baitCol=null; /* forms-1202 */
+  var lenFld=null, baitCol=null, depFld=null, visFld=null; /* forms-1202 */
   var kg=h('input',{type:'number',step:'0.01',min:'0',inputmode:'decimal',placeholder:'0,0'}), len=h('input',{type:'number',step:'0.5',min:'0',inputmode:'decimal',placeholder:'cm'}), dep=h('input',{type:'number',step:'0.5',min:'0',inputmode:'decimal',placeholder:window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m'});
   /* ψαροντούφεκο: ορατότητα που είδες (μαθαίνει την εκτίμηση της Πρόγνωσης) */
   var vis=h('input',{type:'number',step:'1',min:'0',max:'60',inputmode:'numeric',placeholder:'m'});
@@ -288,6 +288,12 @@ B.biteForm=function(edit,opt){
   var micB=!e&&B.voice&&B.voice.ok?h('button',{class:'bfic',type:'button','aria-label':T('Πες το','Say it'),title:T('Πες το','Say it'),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',onclick:function(){ B.voice.fill(applyVoice); }}):null;
   var camB=h('button',{class:'bfic',type:'button','aria-label':T('Φωτογραφία','Photo'),title:T('Φωτογραφία','Photo'),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',onclick:function(){ more.open=true; B.camera({onPhotos:addFiles,fallback:function(){ camTop.click(); }}); }});
   var top=h('div',{class:'bftop'},h('div',{class:'bfseg',role:'group','aria-label':T('Ψάρι ή χαμένο','Fish or lost')},segF,segM,h('label',{class:'vh'},miss,T('Χάθηκε','Lost'))),micB,camB);
+  /* forms-1202 (Dinos 2/12/2026 13:38): τα πεδία ακολουθούν το ψάρεμα που διάλεξες (είσοδος ή Προφίλ)· το ψάρι το κρατά (rec.prof).
+     Αν ξέχασες να αλλάξεις, το «Ψάρεμα» εδώ αλλάζει μόνο αυτό το ψάρι. Παλιό ψάρι: φορτώνει με το ψάρεμα που είχε. */
+  var PFN={boat:T('Σκάφος','Boat'),shore:T('Ακτή','Shore'),lake:T('Λίμνη / φράγμα','Lake / dam'),spear:T('Ψαροντούφεκο','Spearfishing')};
+  var pfSel=h('select',{class:'select bfpfs','aria-label':T('Ψάρεμα για αυτό το ψάρι','Fishing type for this catch')},['boat','shore','lake','spear'].map(function(k){ return h('option',{value:k,text:PFN[k]}); }));
+  pfSel.value=PFN[prof]?prof:'boat'; var pfRow=h('label',{class:'bfpf'},h('span',{text:T('Ψάρεμα','Fishing')}),pfSel);
+  pfSel.addEventListener('change',function(){ prof=pfSel.value; applyProf(true); });
   /* πότε / πού σε μία γραμμή */
   /* 1.11.7: με «Ώρες που τσιμπούσαν» η ώρα του ψαριού = «Από» (δεν γράφεται δεύτερη ώρα)· μένει μόνο η ημερομηνία */
   var whenDate=h('input',{type:'date','aria-label':T('Ημερομηνία','Date')}), whenFld=field(T('Πότε','When'),when), dateFld=field(T('Ημερομηνία','Date'),whenDate,T('Η ώρα παίρνεται από τις «Ώρες που τσιμπούσαν».','The time comes from “Hours they were biting”.')); dateFld.hidden=true;
@@ -316,7 +322,7 @@ B.biteForm=function(edit,opt){
   var depKey='';
   function depFollow(){ var p=effPos(), k=p?p.lat.toFixed(4)+','+p.lon.toFixed(4):''; if(k===depKey) return; var first=!depKey; depKey=k; if(e&&where.value==='keep') return;
     if(depAuto||(!first&&!dep.value)){ dep.value=''; depAuto=false; depNote.hidden=true; } if(p) autoDepth(); }
-  function autoDepth(){ var p=effPos(); if((e&&where.value==='keep')||dep.value||!p||!B.depthAt||prof==='lake'||prof==='shore') return; var k=depKey; B.depthAt(p.lat,p.lon).then(function(v){ if(v==null||v<1||dep.value||k!==depKey) return; var U=window.AlkyonUnits, o=U&&U.depthOut?U.depthOut(v):Math.round(v);
+  function autoDepth(){ var p=effPos(); if((e&&where.value==='keep')||dep.value||!p||!B.depthAt||prof!=='boat') return; /* forms-1202: αυτόματο βάθος μόνο για σκάφος (όχι ακτή, λίμνη, ψαροντούφεκο) */ var k=depKey; B.depthAt(p.lat,p.lon).then(function(v){ if(v==null||v<1||dep.value||k!==depKey) return; var U=window.AlkyonUnits, o=U&&U.depthOut?U.depthOut(v):Math.round(v);
       dep.value=String(Math.round(o)); depAuto=true; depNote.hidden=false; var src=B.lastDepthSrc; /* 1.10.12: από το βυθόμετρο ή τον «Βυθό μου» όταν υπάρχουν */
       depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart; change it if you know the real one'); }).catch(function(){}); }
   dep.addEventListener('input',function(){ depAuto=false; depNote.hidden=true; });
@@ -355,11 +361,20 @@ B.biteForm=function(edit,opt){
     else if(k==='squid'&&W>0) v=W<0.1?'s':W<=0.3?'m':'l';
     if(v){ szV=v; szPaint(); } }
   function cephSync(){ var k=cephKind(), on=!!k&&!miss.checked; szBox.hidden=!on; form.classList.toggle('bfceph',on);
-    if(baitCol) baitCol.hidden=on&&!(e&&e.bait)&&!bait.value.trim();
+    if(baitCol) baitCol.hidden=(on||prof==='spear')&&!(e&&e.bait)&&!bait.value.trim(); /* κεφαλόποδα και ψαροντούφεκο: χωρίς δόλωμα */
     /* Dinos 2/12 13:30: η ετικέτα μένει «Μήκος (cm)» για να είναι στην ίδια ευθεία με Βάρος/Βάθος· το «μήκος σώματος» το λέει η γραμμή κάτω από το Μέγεθος */
     szHint.textContent=on?(k==='squid'?T('Μικρό < 15 cm · Μεσαίο 15–25 · Μεγάλο > 25 (μήκος σώματος)','Small < 15 cm · Medium 15–25 · Large > 25 (body length)'):k==='cuttle'?T('Μικρό < 0,3 kg · Μεσαίο 0,3–1 · Μεγάλο > 1','Small < 0.3 kg · Medium 0.3–1 · Large > 1'):T('Μικρό < 0,5 kg · Μεσαίο 0,5–1,5 · Μεγάλο > 1,5','Small < 0.5 kg · Medium 0.5–1.5 · Large > 1.5')):'';
     if(on) szAuto(); }
   ['input','change'].forEach(function(ev){ sp.addEventListener(ev,function(){ setTimeout(cephSync,0); }); len.addEventListener(ev,function(){ szAuto(); }); kg.addEventListener(ev,function(){ szAuto(); }); });
+  function applyProf(changed){ var boat=prof==='boat', U=window.AlkyonUnits, du=' ('+(U&&U.depthUnit?U.depthUnit():'m')+')';
+    if(depFld){ var dl=depFld.querySelector('span'); if(dl) dl.textContent=(prof==='shore'?T('Βάθος (αν το ξέρεις)','Depth (if known)'):prof==='spear'?T('Βάθος κατάδυσης','Dive depth'):prof==='lake'?T('Βάθος (αν το ξέρεις)','Depth (if known)'):T('Βάθος','Depth'))+du; }
+    if(!boat&&depAuto){ dep.value=''; depAuto=false; depNote.hidden=true; }   /* βάθος από χάρτη μόνο για σκάφος */
+    if(boat&&changed) autoDepth();
+    if(visFld) visFld.hidden=prof!=='spear';
+    if(changed){ try{ var o1=form.querySelector('#bfTech'), o2=form.querySelector('#bfBait');
+      if(o1) o1.replaceWith(techList(prof,uniq(all.map(function(b){ return b.tech; }))));
+      if(o2) o2.replaceWith(datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof)))))); }catch(x){} }
+    cephSync(); }
   var spLbl=h('div',{class:'bfspl'},h('span',{text:T('Είδος','Species')}),B.speciesPick?h('button',{class:'linkbtn sm',type:'button',text:'📖 '+T('Λίστα ειδών','Species list'),onclick:function(){ B.speciesPick(function(nm){ sp.value=nm; law(); }); }}):null);
   /* 1.11.6: παράθυρο τσιμπήματος: από–έως ποια ώρα τσιμπούσαν. Στη σελίδα του ψαριού: «Τι άλλαξε όταν σταμάτησαν;» */
   var wA=h('input',{type:'time','aria-label':T('Τσιμπούσαν από','Biting from'),value:e&&e.win?e.win.a:''}), wB=h('input',{type:'time','aria-label':T('Τσιμπούσαν έως','Biting until'),value:e&&e.win?e.win.b:''}), wErr=h('small',{class:'wn'});
@@ -381,16 +396,16 @@ B.biteForm=function(edit,opt){
       h('label',{class:'tg'},priv,h('span',{text:T('Ιδιωτικό: δεν το βλέπουν οι φίλοι','Private: friends cannot see it')})));
   var form=h('form',{class:'bform bf2',novalidate:true},
     datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof))))),techList(prof,uniq(all.map(function(b){ return b.tech; }))),
-    top,
+    top,pfRow,
     gearIt?h('p',{class:'gearnote',text:T('Εργαλείο: ','Gear: ')+(gearIt.name||'')}):null,
     h('section',{class:'bfcard'},
     h('div',{class:'fld spfld'},spLbl,h('div',{class:'spwrap'},sp,spSug),spChips,h('small',{class:'spopt',text:T('Για χαμένο ψάρι είναι προαιρετικό.','Optional for a lost fish.')})),
-    (sizeRow=h('div',{class:'g3',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),(lenFld=field(T('Μήκος (cm)','Length (cm)'),len)),field(T('Βάθος','Depth')+' ('+(window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m')+')',dep))),
+    (sizeRow=h('div',{class:'g3',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),(lenFld=field(T('Μήκος (cm)','Length (cm)'),len)),(depFld=field(T('Βάθος','Depth')+' ('+(window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m')+')',dep)))),
     lbf?lbf.el:null, /* Φάση 3α τεχνητών: βάθος τεχνητού/αρματωσιάς στο τσίμπημα */
     lawNote,depNote,measBtn,camIn,kgEst,szBox, /* forms-1202: κεφαλόποδα Μικρό/Μεσαίο/Μεγάλο (μετά τις σημειώσεις μεγέθους· το ελάχιστο μήκος μένει ακριβώς κάτω από βάρος/μήκος) */ /* 1.14.51: η σημείωση του βάθους ακριβώς κάτω από το βάθος, σύντομη και δεξιά */ /* 1.14.12: το ελάχιστο μήκος κάτω από βάρος/μήκος */
     /* 1.12.7: «Πολλά ψάρια μαζί» αμέσως κάτω από βάρος/μήκος */
     (manyRow=h('div',{class:'bfmany',hidden:miss.checked},h('label',{class:'tg'},many,h('span',{text:T('Πολλά ψάρια μαζί (μία εγγραφή)','Several fish together (one entry)')})),cntRow)),
-    prof==='spear'?h('label',{class:'fld'},h('span',{text:T('Ορατότητα νερού (m)','Water visibility (m)')}),vis,h('small',{text:T('Πόσα μέτρα έβλεπες. Έτσι η Πρόγνωση μαθαίνει τα νερά σου.','How many metres you could see. This teaches the Forecast your waters.')})):null),
+    (visFld=h('label',{class:'fld',hidden:prof!=='spear'},h('span',{text:T('Ορατότητα νερού (m)','Water visibility (m)')}),vis,h('small',{text:T('Πόσα μέτρα έβλεπες. Έτσι η Πρόγνωση μαθαίνει τα νερά σου.','How many metres you could see. This teaches the Forecast your waters.')})))),
     /* 1.12.8: ενότητες σε κάρτες, με τίτλο */
     h('p',{class:'bfsec',text:T('Πότε και πού','When and where')}),
     h('section',{class:'bfcard bflist'},wwLine,wwBox),
@@ -401,7 +416,7 @@ B.biteForm=function(edit,opt){
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή ψαριού','Delete catch'),onclick:function(){ B.ask(T('Να διαγραφεί αυτό το ψάρι;','Delete this catch?'),T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;
       S.phKeys(e).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(e.tkLost||[],1,null); S.remove('bites',e.id); recount(e.trip); sh.close(); B.toast(T('Το ψάρι διαγράφηκε.','Catch deleted.')); }); }}):null);
   form.addEventListener('submit',function(ev){ ev.preventDefault(); submit(); });
-  setTimeout(cephSync,0); miss.addEventListener('change',function(){ setTimeout(cephSync,0); }); /* forms-1202 */
+  setTimeout(function(){ applyProf(false); },0); miss.addEventListener('change',function(){ setTimeout(cephSync,0); }); /* forms-1202 */
   function recount(sid){ if(!sid) return; var t=S.raw('trips').filter(function(x){ return x.sid===sid; })[0]; if(!t) return;
     var bs=S.raw('bites').filter(function(b){ return b.trip===sid&&!b.miss&&!B.pest(b); }); S.save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
   function num(i){ return i.value===''?null:+i.value; }
@@ -429,7 +444,9 @@ B.biteForm=function(edit,opt){
     /* 1.13.8: βαρόμετρο κινητού τη στιγμή του ψαριού (μόνο στις εφαρμογές, αν υπάρχει μέτρηση < 20′) */
     try{ if(B.baro&&B.baro.ok()&&!(e&&e.pb)){ var pbm=new Date(date+'T'+(time||'12:00')).getTime(), pbv=B.baro.forCatch(pbm); if(pbv) rec.pb=pbv; } }catch(x){}
     if(many.checked) rec.cnt=Math.floor(+cnt.value); else delete rec.cnt;
-    if(cephKind()&&szV&&!miss.checked) rec.sz=szV; else delete rec.sz; /* forms-1202: μέγεθος κεφαλόποδου s/m/l */
+    if(cephKind()&&szV&&!miss.checked) rec.sz=szV; else delete rec.sz;
+    rec.prof=PFN[prof]?prof:'boat'; /* forms-1202: ο τρόπος ψαρέματος μένει πάνω στο ψάρι (πριν: μόνο η γρήγορη καταγραφή) */
+    if(rec.prof!=='boat'&&rec.depthSrc==='chart'){ delete rec.depthSrc; } /* forms-1202: μέγεθος κεφαλόποδου s/m/l */
     var vv=num(vis); if(prof==='spear'&&vv!=null&&vv>0){ rec.vis=vv; if(!(e&&e.vis===vv&&e.visEst)){ var ve=B.clarityEst&&lat!=null?B.clarityEst(lat,lon,date,time):null; if(ve) rec.visEst=ve; else delete rec.visEst; } } else { delete rec.vis; delete rec.visEst; }
     if(miss.checked){ rec.miss=true; if(!e) rec.src='miss'; } else delete rec.miss;
     if(!e&&opt&&opt.gear){ rec.gear=opt.gear.id; rec.gearName=opt.gear.name||''; if(!rec.tech) rec.tech={ll:T('Παραγάδι','Longline'),net:T('Δίχτυ','Net'),trap:T('Ζεμπίλι / παγίδα','Trap / pot')}[opt.gear.type]||''; }

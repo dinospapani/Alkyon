@@ -537,3 +537,7 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .bf2 .bfsz .bfszh{display:block;margin-top:4px;color:var(--ink-3);font-size:12.5px}
 .bf2 .bfbt2 .bfbtc[hidden]{display:none}
 .bf2.bfceph .bfbt2{grid-template-columns:1fr}
+/* forms-1202: «Ψάρεμα» για αυτό το ψάρι (Σκάφος / Ακτή / Λίμνη / Ψαροντούφεκο), κάτω από Ψάρι/Χάθηκε */
+.bf2 .bfpf{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
+.bf2 .bfpf>span{flex:none;font:650 13px var(--font);color:var(--ink-3)}
+.bf2 .bfpf .bfpfs{flex:1;min-height:44px}
