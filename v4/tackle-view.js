@@ -121,7 +121,7 @@ function shopSave(a){ ls.set(SHOPK,a.slice(0,200)); }
 var urls={};
 /* 30/11/2026: φωτογραφία του κατασκευαστή από τη βιβλιοθήκη, μόνο όπου υπάρχει γραπτή άδεια (σήμερα μόνο DTD).
    Μπαίνει μόνο όταν ο χρήστης δεν έχει δική του φωτογραφία. Αρχεία στο ../img/tackle/, φορτώνουν όταν χρειάζονται. */
-function libImg(x){ return x&&typeof x.img==='string'&&/^dtd\/(c\/)?[a-z0-9-]+\.webp$/.test(x.img)?'../img/tackle/'+x.img:null; }
+function libImg(x){ return x&&typeof x.img==='string'&&(/^dtd\/(c\/)?[a-z0-9-]+\.webp$/.test(x.img)||/^kz\/[a-z0-9-]+\.webp$|^(misaki|fishus)\/(c\/)?[a-z0-9-]+\.webp$|^yuki\/(c\/)?[a-z0-9-]+\.webp$/.test(x.img))?'../img/tackle/'+x.img:null; } /* 2/12/2026: και KZ Lures (άδεια)· και Yuki (ArtFishing 30/11) */
 /* 1.14.115 (Dinos 1/12): χρώματα του κατασκευαστή· ονόματα από τα υπομνήματα του DTD_2026.pdf (κωδικοί χωρίς υπόμνημα, π.χ. SM, CR, KI: «χρώμα SM») (πεδίο cols της βιβλιοθήκης, «B*,G,R*»· * = φωτογραφία χρώματος DTD από τον κατάλογο).
    Ονόματα στη γλώσσα της εφαρμογής, ώστε το «Χρώμα» να το καταλαβαίνουν η φωνή και το «Τι μου δουλεύει» (lure.js colorKeys). */
 var COLN={B:T('μπλε','blue'),G:T('πράσινο','green'),R:T('κόκκινο','red'),O:T('πορτοκαλί','orange'),P:T('ροζ','pink'),Y:T('κίτρινο','yellow'),BK:T('μαύρο','black'),W:T('άσπρο','white'),
@@ -141,9 +141,17 @@ var COLN={B:T('μπλε','blue'),G:T('πράσινο','green'),R:T('κόκκιν
   NC:T('φυσικό (χάνος)','natural (comber)'),C:T('φυσικό (καλογριά)','natural (damselfish)'),OM:T('φυσικό (μελανούρι)','natural (saddled bream)'),DX:T('φυσικό (συναγρίδα)','natural (dentex)'),
   PB:T('φυσικό (μαρίδα, μπλε)','natural (picarel, blue)'),PG:T('φυσικό (μαρίδα, πράσινο)','natural (picarel, green)'),NW:T('φυσικό (δράκαινα)','natural (weever)'),
   KZ:T('φυσικό (γύλος)','natural (rainbow wrasse)'),LK:T('φυσικό (χειλού)','natural (peacock wrasse)')};
-function colList(d){ var m=d&&typeof d.cols==='string'?d.cols:'', sid=d&&/^dtd\/(\d+)\.webp$/.exec(d.img||''); return m?m.split(',').map(function(c){ var ph=/\*$/.test(c); c=c.replace('*','');
-  return {c:c,n:COLN[c]||T('χρώμα ','colour ')+c,img:ph&&sid?'dtd/c/'+sid[1]+'-'+c.toLowerCase()+'.webp':null}; }):[]; }
-function libCredit(x){ return x&&/^dtd\//.test(x.img||'')?'DTD':''; }
+/* 2/12/2026: ονόματα χρωμάτων Misaki ανά σειρά (οι κωδικοί διαφέρουν από σειρά σε σειρά, π.χ. GS)· μόνο όσα φαίνονται καθαρά στις φωτογραφίες του καταλόγου */
+var MG=T('πράσινο','green'), MO=T('πορτοκαλί','orange'), MP=T('ροζ','pink'), MY=T('κίτρινο','yellow'), MB=T('μπλε','blue'), MR=T('κόκκινο','red');
+var MSUN={IG:MG,IO:MO,IP:MP,IY:MY,RB:MB,RG:MG,RO:MO,RP:MP}, MKAN={GG:T('πράσινο (glow)','green (glow)'),OG:T('πορτοκαλί-χρυσό','orange-gold'),PG:T('ροζ-χρυσό','pink-gold'),PKS:T('ροζ ριγέ','pink stripes'),PST:T('μωβ ριγέ','purple stripes'),RW:T('ουράνιο τόξο','rainbow')};
+var MCOLN={'egi-tune-sunao':MSUN,'egi-tune-shallow-sunao':MSUN,'egi-tune-shallow-sunao-iwashi':MSUN,'egi-tune-shallow-seitaiika':{G:MG,P:MP,R:MR},
+  'ebi-kaji-redhead-stripe':{RHB:T('κόκκινο κεφάλι, μπλε','red head, blue'),RHG:T('κόκκινο κεφάλι, πράσινο','red head, green'),RHO:T('κόκκινο κεφάλι, πορτοκαλί','red head, orange'),RHP:T('κόκκινο κεφάλι, ροζ','red head, pink'),RHR:T('κόκκινο κεφάλι, κόκκινο','red head, red'),
+    STG:T('τίγρης, πράσινο','tiger stripes, green'),STO:T('τίγρης, πορτοκαλί','tiger stripes, orange'),STP:T('τίγρης, ροζ','tiger stripes, pink'),STY:T('τίγρης, κίτρινο','tiger stripes, yellow')},
+  'egi-tune-kaname':MKAN,'ebi-kaji-kaname':MKAN,'ebi-madani':MKAN,'squid-minnow':{LC:T('λάιμ','lime'),MA:T('σκουμπρί','mackerel'),PS:T('ροζ','pink')}};
+function colList(d){ var m=d&&typeof d.cols==='string'?d.cols:'', sid=d&&(/^(dtd)\/(\d+)\.webp$/.exec(d.img||'')||/^(misaki|fishus|yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img||'')), CN={}; if(d&&typeof d.cn==='string') d.cn.split('|').forEach(function(x){ var p=x.split('='); if(p[1]) CN[p[0]]=p[1]; }); return m?m.split(',').map(function(c){ var ph=/\*$/.test(c); c=c.replace('*','');
+  /* 2/12/2026: και Misaki (φωτογραφία ανά χρώμα από τον κατάλογο)· τα ονόματα COLN είναι της DTD, στη Misaki μένει ο κωδικός */
+  return {c:c,n:CN[c]||(sid&&sid[1]==='dtd'&&COLN[c])||(sid&&sid[1]==='misaki'&&MCOLN[sid[2]]&&MCOLN[sid[2]][c])||(!sid&&COLN[c])||T('χρώμα ','colour ')+c,img:ph&&sid?sid[1]+'/c/'+sid[2]+'-'+c.toLowerCase()+'.webp':null}; }):[]; }
+function libCredit(x){ var i=x&&x.img||''; return /^dtd\//.test(i)?'DTD':/^kz\//.test(i)?'KZ Lures':/^misaki\//.test(i)?'Misaki':/^fishus\//.test(i)?'Fishus':/^yuki\//.test(i)?'Yuki':''; }
 function thumb(id){ var k='tk-'+id; if(urls[k]) return Promise.resolve(urls[k]); return S().Photos.get(k).then(function(bl){ if(!bl) return null; urls[k]=URL.createObjectURL(bl); return urls[k]; }).catch(function(){ return null; }); }
 
 /* ---------- λίστα ---------- */
