@@ -6,7 +6,8 @@ import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'
 const ROOT = process.cwd();
 const any = () => { const f = function () { return P; }; const P = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : P, apply: () => P, construct: () => P }); return P; };
 const store = {};
-const realFetch = globalThis.fetch;
+const UA = 'Alkyon-route-check/1.0 (+https://alkyonfishing.com; info@alkyonfishing.com)';
+const realFetch = (u, o = {}) => globalThis.fetch(u, Object.assign({}, o, { headers: Object.assign({ 'User-Agent': UA }, o.headers || {}) }));  /* οι browsers στέλνουν User-Agent μόνοι τους· το Node όχι */
 const win = { LANG: 'el', AlkyonCore: { map: () => any(), lsGet: (k, d) => (k in store ? store[k] : d), lsSet: (k, v) => { store[k] = v; } }, addEventListener() {} };
 const ctx = { window: win, L: any(), document: any(), console, setTimeout, clearTimeout, Response, TextDecoder, AbortController, navigator: {},
   fetch: (u, o) => { u = String(u); if (/^https?:/.test(u)) return realFetch(u, o); const f = path.join(ROOT, u.replace(/^(\.\.\/|\.\/)+/, '').split('?')[0]); return Promise.resolve(new Response(fs.readFileSync(f))); } };
