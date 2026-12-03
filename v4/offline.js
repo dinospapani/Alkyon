@@ -1,0 +1,115 @@
+/* Alkyon 4 · §20 Offline περιοχές (offline-areas, 3/12/2026).
+   - «Χάρτες offline»: λίστα των περιοχών που κατέβηκαν (alkyon-offl), ημερομηνία, πλακίδια, ~MB, «παλιά» > 30 μέρες,
+     «Δείξε», διαγραφή ανά περιοχή (σβήνει μόνο πλακίδια που δεν τα χρειάζεται άλλη περιοχή), διαγραφή παλαιότερων.
+   - Όριο χώρου χαρτών (alkyon-offl-cap, προεπιλογή 500 MB) + ελεύθερος χώρος συσκευής. Τίποτα δεν σβήνεται χωρίς επιβεβαίωση.
+   - «Έλεγχος πριν βγεις»: χάρτης, πρόγνωση, βάθη, κανόνες, επαφή ασφαλείας, μπαταρία + «Κατέβασε ό,τι λείπει».
+   Η αποθήκη των χαρτών (cache alkyon-tiles) και ο τρόπος κατεβάσματος ΔΕΝ αλλάζουν. */
+(function(){
+'use strict';
+var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
+var CN='alkyon-tiles', CAP_DEF=500, OLD_D=30, DAY=864e5, MB=1048576;
+function recs(){ return (ls.get('alkyon-offl',[])||[]).filter(function(r){ return r&&isFinite(r.s)&&isFinite(r.w)&&isFinite(r.nn)&&isFinite(r.e); }); }
+function cap(){ var c=+ls.get('alkyon-offl-cap',CAP_DEF); return isFinite(c)&&c>0?c:CAP_DEF; }
+function old(r){ return Date.now()-(r.t||0)>OLD_D*DAY; }
+function dt(t){ try{ return new Date(t).toLocaleDateString(EN?'en-GB':'el-GR',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
+function num(v,d){ return B.num?B.num(v,d):String(v); }
+function mbTxt(b){ var m=b/MB; return m>=1024?num(m/1024,1)+' GB':(m>=10?Math.round(m):num(m,1))+' MB'; }
+function nameOf(r){ if(r.name) return r.name; var la=(r.s+r.nn)/2, lo=(r.w+r.e)/2; return num(Math.abs(la),3)+'°'+(la>=0?T('Β','N'):T('Ν','S'))+' '+num(Math.abs(lo),3)+'°'+(lo>=0?T('Α','E'):T('Δ','W')); }
+
+/* ---------- πλακίδιο → περιοχή (lat/lon) από τη διεύθυνση ---------- */
+function m2ll(x,y){ var R=6378137; return [(2*Math.atan(Math.exp(y/R))-Math.PI/2)*180/Math.PI,x/R*180/Math.PI]; }
+function tileBox(u){ var m=/\/tile\/(\d+)\/(\d+)\/(\d+)/.exec(u), z,x,y;
+  if(m){ z=+m[1]; y=+m[2]; x=+m[3]; } else if((m=/\/(\d+)\/(\d+)\/(\d+)\.(?:png|jpe?g|webp)/i.exec(u))){ z=+m[1]; x=+m[2]; y=+m[3]; }
+  else if((m=/[?&]bbox=(-?[\d.e+]+),(-?[\d.e+]+),(-?[\d.e+]+),(-?[\d.e+]+)/i.exec(u))){ var a=+m[1],b=+m[2],c=+m[3],d=+m[4];
+    if(Math.abs(a)>180||Math.abs(c)>180){ var p=m2ll(a,b), q=m2ll(c,d); return [p[0],p[1],q[0],q[1]]; } return [b,a,d,c]; }
+  else return null;
+  var n=Math.pow(2,z), lon=function(v){ return v/n*360-180; }, lat=function(v){ var k=Math.PI-2*Math.PI*v/n; return 180/Math.PI*Math.atan(0.5*(Math.exp(k)-Math.exp(-k))); };
+  return [lat(y+1),lon(x),lat(y),lon(x+1)]; } /* [s,w,n,e] */
+function hit(b,r){ return b[0]<=r.nn&&b[2]>=r.s&&b[1]<=r.e&&b[3]>=r.w; }
+/* σάρωση της αποθήκης: όλα τα πλακίδια με την περιοχή τους και μέσο μέγεθος από δείγμα */
+function scan(){ if(!window.caches) return Promise.resolve({tiles:[],avg:0});
+  return caches.open(CN).then(function(c){ return c.keys().then(function(ks){ var tiles=ks.map(function(rq){ return {u:rq.url,b:tileBox(rq.url)}; }), smp=ks.slice(0,40);
+    return Promise.all(smp.map(function(rq){ return c.match(rq).then(function(r){ return r?r.clone().blob().then(function(b){ return b.size; }):0; }).catch(function(){ return 0; }); })).then(function(sz){
+      var s=sz.reduce(function(a,b){ return a+b; },0); return {tiles:tiles,avg:sz.length?s/sz.length:0}; }); }); }).catch(function(){ return {tiles:[],avg:0}; }); }
+function areaStats(S){ return recs().map(function(r,i){ var n=0; S.tiles.forEach(function(t){ if(t.b&&hit(t.b,r)) n++; }); return {r:r,i:i,n:n,bytes:n*S.avg}; }); }
+function usage(){ return scan().then(function(S){ return {tiles:S.tiles.length,bytes:S.tiles.length*S.avg,avg:S.avg}; }); }
+/* διαγραφή περιοχών (δείκτες στο alkyon-offl): σβήνει τα πλακίδια τους που δεν ακουμπούν σε καμία από τις περιοχές που μένουν */
+function remove(idx){ var all=recs(), keep=all.filter(function(r,i){ return idx.indexOf(i)<0; }), gone=all.filter(function(r,i){ return idx.indexOf(i)>=0; });
+  if(!gone.length) return Promise.resolve(0);
+  return (window.caches?caches.open(CN).then(function(c){ return c.keys().then(function(ks){ var del=ks.filter(function(rq){ var b=tileBox(rq.url); return b&&gone.some(function(r){ return hit(b,r); })&&!keep.some(function(r){ return hit(b,r); }); });
+    return Promise.all(del.map(function(rq){ return c.delete(rq); })).then(function(){ return del.length; }); }); }):Promise.resolve(0))
+    .then(function(n){ ls.set('alkyon-offl',keep); return n; }); }
+/* πριν από χειροκίνητο κατέβασμα: αν ξεπερνά το όριο, ρωτά (ποτέ δεν σβήνει μόνο του) */
+function capCheck(newTiles){ return usage().then(function(u){ var avg=u.avg||20000, after=(u.bytes+(newTiles||0)*avg)/MB, c=cap(); if(after<=c) return true;
+  return B.ask(T('Οι χάρτες offline θα φτάσουν ~','Offline maps will reach ~')+Math.round(after)+' MB'+T(', πάνω από το όριο των ',', over the limit of ')+c+' MB. '+T('Μπορείς να σβήσεις παλιές περιοχές στο «Χάρτες offline». Να συνεχίσει το κατέβασμα;','You can delete old areas in “Offline maps”. Continue the download?'),T('Συνέχεια','Continue'),false,true); }); }
+
+/* ---------- οθόνη «Χάρτες offline» ---------- */
+function open(){ var body=h('div',{class:'bform offl'}), sh;
+  function draw(){ body.replaceChildren(h('p',{class:'sub',text:T('Υπολογίζω…','Calculating…')}));
+    Promise.all([scan(),navigator.storage&&navigator.storage.estimate?navigator.storage.estimate().catch(function(){ return null; }):Promise.resolve(null)]).then(function(a){ var S=a[0], E=a[1], st=areaStats(S), tot=S.tiles.length*S.avg, c=cap(), over=tot/MB>c;
+      body.replaceChildren();
+      body.append(h('div',{class:'offsum'+(over?' over':'')},h('b',{text:T('Χάρτες: ~','Maps: ~')+mbTxt(tot)+' · '+S.tiles.length+T(' πλακίδια',' tiles')}),
+        h('span',{text:T('Όριο ','Limit ')+c+' MB'+(E&&E.quota?' · '+T('ελεύθερα στη συσκευή ~','free on the device ~')+mbTxt(Math.max(0,E.quota-(E.usage||0))):'')}),
+        over?h('span',{class:'w',text:T('⚠ Πάνω από το όριο. Σβήσε παλιές περιοχές.','⚠ Over the limit. Delete old areas.')}):null));
+      if(!st.length) body.append(h('p',{class:'note',text:T('Δεν έχεις κατεβάσει περιοχές. Χάρτης › Στρώσεις › «Χάρτης εκτός σύνδεσης» › «Κατέβασμα», ή «Θα βγω» για μια μέρα.','No areas downloaded. Map › Layers › “Offline map” › “Download”, or “I’ll go out” for a day.')}));
+      st.slice().sort(function(x,y){ return (y.r.t||0)-(x.r.t||0); }).forEach(function(o){ var r=o.r, ol=old(r);
+        body.append(h('div',{class:'offrow'+(ol?' old':'')},h('div',{class:'offtx'},h('b',{text:nameOf(r)}),h('small',{text:dt(r.t)+' · '+o.n+T(' πλακίδια · ~',' tiles · ~')+mbTxt(o.bytes)+(ol?T(' · παλιά (πάνω από 30 μέρες)',' · old (over 30 days)'):'')})),
+          h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Δείξε','Show'),onclick:function(){ sh.close(); show(r); }}),
+            h('button',{class:'btn del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί η περιοχή «','Delete the area “')+nameOf(r)+T('»; Τα κοινά πλακίδια με άλλες περιοχές μένουν.','”? Tiles shared with other areas are kept.'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return; remove([o.i]).then(function(){ B.toast(T('Διαγράφηκε.','Deleted.')); draw(); }); }); }})))); });
+      var olds=st.filter(function(o){ return old(o.r); });
+      if(over&&st.length>1||olds.length) body.append(h('button',{class:'btn full',type:'button',text:over?T('Σβήσε τις παλαιότερες ώσπου να χωρέσουν','Delete the oldest until they fit'):T('Σβήσε τις παλιές περιοχές (','Delete the old areas (')+olds.length+')',onclick:function(){
+        var ord=st.slice().sort(function(x,y){ return (x.r.t||0)-(y.r.t||0); }), pick=[], left=tot;
+        if(over){ for(var k=0;k<ord.length-1&&left/MB>c;k++){ pick.push(ord[k].i); left-=ord[k].bytes; } } else pick=olds.map(function(o){ return o.i; });
+        if(!pick.length) return;
+        B.ask(T('Να διαγραφούν ','Delete ')+pick.length+T(' περιοχές (οι παλαιότερες);',' areas (the oldest)?'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return; remove(pick).then(function(){ B.toast(T('Διαγράφηκαν.','Deleted.')); draw(); }); }); }}));
+      var cs=h('select',{class:'select'}); [200,500,1000,2000].forEach(function(v){ cs.append(h('option',{value:String(v),text:(v>=1000?(v/1000)+' GB':v+' MB')+(v===CAP_DEF?T(' (προεπιλογή)',' (default)'):'')})); }); cs.value=String(c); if(cs.selectedIndex<0) cs.value=String(CAP_DEF);
+      cs.addEventListener('change',function(){ ls.set('alkyon-offl-cap',+cs.value); draw(); });
+      body.append(h('label',{class:'fld'},h('span',{text:T('Όριο χώρου για χάρτες','Space limit for maps')}),cs,h('small',{class:'wn',text:T('Αν ένα κατέβασμα το ξεπερνά, ρωτάει πρώτα. Τίποτα δεν σβήνεται μόνο του.','If a download would exceed it, it asks first. Nothing is deleted by itself.')})));
+      body.append(h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); }); }
+  draw(); sh=B.sheet({title:T('Χάρτες offline','Offline maps'),body:body}); }
+function show(r){ location.hash='#map'; setTimeout(function(){ try{ var m=window.AlkyonCore&&AlkyonCore.map&&AlkyonCore.map(); if(m) m.fitBounds([[r.s,r.w],[r.nn,r.e]]); }catch(e){} },900); }
+
+/* ---------- Έλεγχος πριν βγεις ---------- */
+function hav(a,b){ var R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(x))); }
+function where(){ try{ var pl=B.prefetch&&B.prefetch.due&&B.prefetch.due(); if(pl&&pl.lat!=null) return {lat:+pl.lat,lon:+pl.lon,name:pl.name||'',plan:pl}; }catch(e){}
+  try{ var f=B.trip&&B.trip.fix&&B.trip.fix(); if(f&&f.lat!=null) return {lat:f.lat,lon:f.lon}; }catch(e){} var p=B.lastPos&&B.lastPos(); return p&&p.lat!=null?{lat:p.lat,lon:p.lon}:null; }
+function battery(){ try{ if(!navigator.getBattery) return Promise.resolve(null); return navigator.getBattery().then(function(b){ return {pct:Math.round(b.level*100),ch:!!b.charging}; }).catch(function(){ return null; }); }catch(e){ return Promise.resolve(null); } }
+function shallowCached(p){ try{ if(!window.caches) return Promise.resolve(false); return caches.open('alkyon-shallow-v1').then(function(c){ return c.match('/__sh/'+Math.floor(p.lon/0.25)+'_'+Math.floor(p.lat/0.25)); }).then(function(r){ return !!r; }).catch(function(){ return false; }); }catch(e){ return Promise.resolve(false); } }
+function depthTiles(p){ if(!window.caches) return Promise.resolve(0); return caches.open(CN).then(function(c){ return c.keys(); }).then(function(ks){ var n=0; ks.forEach(function(rq){ if(!/emodnet/i.test(rq.url)) return; var b=tileBox(rq.url); if(b&&p.lat>=b[0]&&p.lat<=b[2]&&p.lon>=b[1]&&p.lon<=b[3]) n++; }); return n; }).catch(function(){ return 0; }); }
+function native(){ try{ return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()); }catch(e){ return false; } }
+/* γραμμές: [{k, lv:'ok'|'warn'|'bad'|'off', txt}] */
+function precheck(){ var p=where();
+  return Promise.all([p?shallowCached(p):false,p?depthTiles(p):0,battery()]).then(function(a){ var rows=[], now=Date.now();
+    if(!p) rows.push({k:'pos',lv:'warn',txt:T('Δεν ξέρω πού θα πας: άνοιξε τη θέση σου ή βάλε «Θα βγω» με σημείο.','I don’t know where you are going: turn on location or set “I’ll go out” with a spot.')});
+    /* χάρτης */
+    var cov=p?recs().filter(function(r){ return p.lat>=r.s&&p.lat<=r.nn&&p.lon>=r.w&&p.lon<=r.e; }).sort(function(x,y){ return (y.t||0)-(x.t||0); })[0]:null;
+    rows.push(!p?{k:'map',lv:'off',txt:T('Χάρτης offline: –','Offline map: –')}:cov?{k:'map',lv:old(cov)?'warn':'ok',txt:T('Χάρτης offline: ναι, από ','Offline map: yes, from ')+dt(cov.t)+(old(cov)?T(' (παλιός)',' (old)'):'')}:{k:'map',lv:'bad',txt:T('Χάρτης offline: όχι για αυτή την περιοχή','Offline map: not for this area')});
+    /* πρόγνωση */
+    var fc=ls.get('alkyon-v4-planfc',null), fok=p&&fc&&fc.t&&fc.lat!=null&&hav(p,{lat:fc.lat,lon:fc.lon})<=25, age=fok?now-fc.t:0;
+    rows.push(!fok?{k:'fc',lv:'bad',txt:T('Πρόγνωση χωρίς σήμα: όχι για αυτή την περιοχή','Forecast without signal: not for this area')}:{k:'fc',lv:age<=DAY?'ok':age<=7*DAY?'warn':'bad',txt:T('Πρόγνωση χωρίς σήμα: αποθηκεύτηκε ','Forecast without signal: saved ')+dt(fc.t)+T(', ισχύει έως ',', covers until ')+dt(fc.t+6*DAY)});
+    /* βάθη */
+    rows.push(!p?{k:'depth',lv:'off',txt:T('Βάθη: –','Depths: –')}:a[0]||a[1]?{k:'depth',lv:'ok',txt:T('Βάθη: αποθηκευμένα για την περιοχή','Depths: saved for the area')}:{k:'depth',lv:'warn',txt:T('Βάθη: μόνο με σήμα (άνοιξε «Ρηχά & ξέρες» ή τα βάθη στον χάρτη με σήμα για να αποθηκευτούν)','Depths: only with signal (open “Shallows & rocks” or depths on the map while online to save them)')});
+    /* κανόνες */
+    var rk=native()||!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+    rows.push({k:'rules',lv:rk?'ok':'warn',txt:rk?T('Κανόνες ψαρέματος: μέσα στην εφαρμογή, δουλεύουν χωρίς σήμα','Fishing rules: inside the app, they work without signal'):T('Κανόνες ψαρέματος: θέλουν σήμα σε αυτόν τον browser','Fishing rules: need signal in this browser')});
+    /* επαφή ασφαλείας */
+    var d=B.trip&&B.trip.state?B.trip.state():{}, con=!!(d&&(d.phone||d.email||d.tgLinked));
+    rows.push({k:'contact',lv:con?'ok':'warn',txt:con?T('Επαφή ασφαλείας: ','Safety contact: ')+(d.name||d.phone||d.email||'Telegram'):T('Επαφή ασφαλείας: δεν έχει οριστεί','Safety contact: not set')});
+    /* μπαταρία */
+    var bt=a[2]; rows.push(!bt?{k:'batt',lv:'off',txt:T('Μπαταρία: το κινητό δεν τη δίνει εδώ','Battery: not available here')}:{k:'batt',lv:bt.ch||bt.pct>=50?'ok':bt.pct>=20?'warn':'bad',txt:T('Μπαταρία: ','Battery: ')+bt.pct+'%'+(bt.ch?T(' (φορτίζει)',' (charging)'):'')});
+    return {p:p,rows:rows}; }); }
+function missing(R){ return R.p&&R.rows.some(function(r){ return (r.k==='map'||r.k==='fc')&&r.lv!=='ok'; }); }
+function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
+function precheckCard(){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}),h('p',{class:'sub',text:T('Ελέγχω…','Checking…')}));
+  function draw(){ precheck().then(function(R){ box.replaceChildren(h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}));
+    var ul=h('ul',{class:'pcl'}); R.rows.forEach(function(r){ ul.append(h('li',{class:r.lv},h('i',{text:r.lv==='ok'?'✓':r.lv==='off'?'–':'⚠','aria-hidden':'true'}),h('span',{text:r.txt}))); }); box.append(ul);
+    if(missing(R)){ var on=navigator.onLine!==false;
+      box.append(h('button',{class:'btn full',type:'button',disabled:!on||!B.prefetch,text:on?T('Κατέβασε ό,τι λείπει (χάρτης και πρόγνωση)','Download what is missing (map and forecast)'):T('Χωρίς σήμα τώρα: κατέβασέ τα όταν έχεις σύνδεση','No signal now: download them when online'),onclick:function(ev){ var bt=ev.currentTarget; bt.disabled=true; bt.textContent=T('Κατεβαίνει…','Downloading…');
+        var pl=R.p.plan||{date:today(),lat:R.p.lat,lon:R.p.lon,name:R.p.name||''}; B.prefetch.run(pl,true).then(function(o){ B.toast(o&&o.tiles?T('Χάρτης και πρόγνωση αποθηκεύτηκαν για χρήση χωρίς σήμα.','Map and forecast saved for use without signal.'):T('Δεν κατέβηκαν. Δοκίμασε ξανά με σύνδεση.','Not downloaded. Try again when online.')); draw(); }); }})); } }); }
+  draw(); return box; }
+/* μικρός σύνδεσμος για τη φόρμα έναρξης εξόδου: «Έλεγχος πριν βγεις: 4/6 ✓ ›» */
+function precheckLink(){ var b=h('button',{type:'button',class:'prelink',text:T('Έλεγχος πριν βγεις ›','Pre-departure check ›'),onclick:function(){ var sh, body=h('div',{class:'bform'},precheckCard(),h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); sh=B.sheet({title:T('Έλεγχος πριν βγεις','Pre-departure check'),body:body,stack:true}); }});
+  precheck().then(function(R){ var ok=R.rows.filter(function(r){ return r.lv==='ok'; }).length, bad=R.rows.some(function(r){ return r.lv==='bad'; }); b.textContent=T('Έλεγχος πριν βγεις: ','Pre-departure check: ')+ok+'/'+R.rows.length+' ✓'+(bad?' · ⚠':'')+' ›'; b.classList.toggle('bad',bad); }); return b; }
+
+B.offline={open:open,precheck:precheck,precheckCard:precheckCard,precheckLink:precheckLink,capCheck:capCheck,usage:usage,remove:remove,cap:cap,_tileBox:tileBox,_hit:hit,_missing:missing,CAP_DEF:CAP_DEF,OLD_D:OLD_D};
+})();

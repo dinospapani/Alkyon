@@ -135,13 +135,15 @@ B.on('tripend',function(e){
 
 /* ---------- λίστα ελέγχου ---------- */
 function clCount(){ var n=0; S.cl.items.forEach(function(i){ if(S.cl.done[i]) n++; }); return n; }
-function openCl(onClose){ S=load(); var body=h('div',{class:'bform'}), sh;
+function openCl(onClose){ S=load(); var wrap=h('div',{class:'bform'}), body=h('div',{class:'cllist'}), sh;
+  /* offline-areas (§20): «Έλεγχος πριν βγεις» (χάρτης, πρόγνωση, βάθη, κανόνες, επαφή, μπαταρία) πάνω από τη λίστα */
+  if(B.offline) wrap.append(B.offline.precheckCard()); wrap.append(body);
   function draw(){ body.replaceChildren(); S.cl.items.forEach(function(it,i){ var cb=h('input',{type:'checkbox',checked:!!S.cl.done[it],onchange:function(ev){ S.cl.done[it]=ev.target.checked; save(); }});
       body.append(h('div',{class:'clrow'},h('label',{class:'chkrow'},cb,h('span',{text:it})),h('button',{class:'clx',type:'button','aria-label':T('Διαγραφή','Delete'),text:'✕',onclick:function(){ S.cl.items.splice(i,1); save(); draw(); }}))); });
     var inp=h('input',{type:'text',maxlength:'50',placeholder:T('Νέο στοιχείο στη λίστα','New checklist item')});
     body.append(h('div',{class:'inrow'},inp,h('button',{class:'btn',type:'button',text:T('Προσθήκη','Add'),onclick:function(){ var v=inp.value.trim(); if(v&&S.cl.items.indexOf(v)<0){ S.cl.items.push(v); save(); draw(); } }})),
       h('button',{class:'btn pri full',type:'button',text:T('Έτοιμος','Done'),onclick:function(){ sh.close(); }})); }
-  draw(); sh=B.sheet({title:T('Λίστα ελέγχου πριν βγεις','Pre-departure checklist'),body:body,onclose:onClose}); }
+  draw(); sh=B.sheet({title:T('Λίστα ελέγχου πριν βγεις','Pre-departure checklist'),body:wrap,onclose:onClose}); }
 B.checklist=openCl;
 
 /* ---------- στη φόρμα έναρξης εξόδου: λιμάνι αναχώρησης και λίστα ελέγχου ---------- */
