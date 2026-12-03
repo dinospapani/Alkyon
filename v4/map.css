@@ -1345,3 +1345,17 @@ html.night .leaflet-tile-pane .seatl.seadk img.leaflet-tile{filter:drop-shadow(0
 .smkv span{color:var(--ink-2)}
 .smkv b{font-weight:700;overflow-wrap:anywhere}
 html.night .smi{background:#1d2a33}
+/* wrecks-unified (3/12/2026): ένα σημάδι για όλα τα ναυάγια. Δημόσια = περίγραμμα, δικά σου σημεία = γεμάτο (ίδιο σχήμα). */
+.mk.wrk{display:flex;align-items:center;gap:4px;translate:-12px -12px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.mk.wrk i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(8,22,32,.72);border:2px solid #9fd3ff;color:#9fd3ff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mk.wrk svg,.mk.spot.k-wreck i svg,.lg.wrk svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mk.wrk b{font:700 11.5px var(--font);color:#fff;background:rgba(6,20,32,.62);padding:1px 6px;border-radius:6px}
+.mk.wrk.grp em{font:800 11px/1 var(--font);font-style:normal;color:#06141f;background:#9fd3ff;border-radius:9px;padding:2px 5px;margin-left:-10px;margin-top:-16px;box-shadow:0 0 0 1.5px rgba(8,22,32,.8)}
+.mk.spot.k-wreck i{width:24px;height:24px;margin:-3px;border-radius:50%!important;display:grid;place-items:center;background:#37474f;color:#fff}
+.lg.wrk{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:rgba(8,22,32,.72);border:2px solid #9fd3ff;color:#9fd3ff}
+.lg.wrk.mine{background:#37474f;border:2.5px solid #fff;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+/* Υπόμνημα: οι στήλες δεν ξεχειλίζουν (iPhone: η κουκκίδα έπεφτε πάνω στο κείμενο, «current / open» έσπαγε άσχημα) */
+.legend{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.legend>.lgrow{min-width:0}
+.lgrow>span:last-child{min-width:0;overflow-wrap:break-word;hyphens:auto;line-height:1.25}
+.lgrow .lgs{align-self:center}

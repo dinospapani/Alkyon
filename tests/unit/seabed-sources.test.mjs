@@ -18,7 +18,7 @@ test('ναυάγια: ευρετήριο και κομμάτια 10° με σω�
     const [la0, lo0] = k.split('_').map(Number);
     for (const w of j.w) { n++;
       assert.equal(w.length, 7); assert.ok(w[0] >= la0 && w[0] < la0 + 10 && w[1] >= lo0 && w[1] < lo0 + 10, k + ' ' + w);
-      assert.ok(w[2] > 0 && w[2] <= 300, 'βάθος ' + w); assert.ok(w[3] === null || w[3] > 0);
+      assert.ok(w[2] === null || (w[2] > 0 && w[2] <= 300), 'βάθος ' + w); assert.ok(w[3] === null || w[3] > 0);   /* wrecks-unified: άγνωστο βάθος = null */
       assert.ok(!/\b(HMS|USS|HMAS)\b|submarine|destroyer|gunboat|warship|war grave/i.test(w[4] + ' ' + w[5]), 'πολεμικό: ' + w); }
   }
   assert.equal(n, idx.n);

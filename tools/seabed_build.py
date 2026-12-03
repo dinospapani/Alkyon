@@ -1,6 +1,6 @@
 """Alkyon B3 · ναυάγια (EMODnet Human Activities «Worldwide wrecks locations», UKHO, 12/2024) → seabed/wr_<lat10>_<lon10>.json
 Άδεια: EMODnet CC-BY 4.0· πηγή UK Hydrographic Office, Open Government Licence v3.0. Όχι για ναυσιπλοΐα.
-Φίλτρο (έγκριση Dinos 30/11–1/12): μόνο «ναυάγιο» (όχι εμπόδια), πάντα κάτω από το νερό, με γνωστό βάθος ≤ 300 m,
+Φίλτρο (έγκριση Dinos 30/11–1/12, 3/12): μόνο «ναυάγιο» (όχι εμπόδια), πάντα κάτω από το νερό, βάθος ≤ 300 m ή άγνωστο (null),
 όχι πολεμικοί τάφοι / προστατευόμενα / μνημεία. Οι απαγορευμένες περιοχές φιλτράρονται στην εφαρμογή (ζώνες).
 Μορφή κάθε κομματιού 10°×10°: {"v":1,"w":[[lat,lon,ελάχιστο_βάθος_m,βάθος_νερού_m|null,"όνομα","τύπος",έτος|null],…]}"""
 import urllib.request, json, os, re, math, sys
@@ -32,7 +32,9 @@ for f in feats:
     if BAD.search(txt): no('protected'); continue
     if MIL.search(' '.join(str(p.get(k) or '') for k in ('name','type','flag'))): no('military'); continue
     d=num(p.get('depth')); wd=num(p.get('water_dept'))
-    if d is None or d<=0 or d>300: no('depth'); continue
+    # wrecks-unified (Dinos 3/12/2026): μπαίνουν και όσα έχουν άγνωστο βάθος (null)· > 300 m ή ≤ 0 μένουν έξω
+    if d is not None and (d<=0 or d>300): no('depth'); continue
+    if d is None: why['nodepth_kept']=why.get('nodepth_kept',0)+1
     try: lon,lat=g['coordinates'][:2]
     except Exception: no('geom'); continue
     if not (-90<=lat<=90 and -180<=lon<=180): no('geom'); continue
@@ -42,11 +44,11 @@ for f in feats:
     if ty.lower() in ('n/a','unknown'): ty=''
     ds=str(p.get('date_sunk') or ''); yr=int(ds[:4]) if re.match(r'^(1[5-9]|20)\d\d',ds) else None
     k='%d_%d'%(math.floor(lat/10)*10, math.floor(lon/10)*10)
-    out.setdefault(k,[]).append([round(lat,5),round(lon,5),round(d,1),round(wd,1) if wd and wd>0 else None,nm[:40],ty[:30],yr]); kept+=1
+    out.setdefault(k,[]).append([round(lat,5),round(lon,5),round(d,1) if d is not None else None,round(wd,1) if wd and wd>0 else None,nm[:40],ty[:30],yr]); kept+=1
 os.makedirs('seabed',exist_ok=True)
 for fn in os.listdir('seabed'):
     if fn.startswith('wr_'): os.remove(os.path.join('seabed',fn))
 for k,v in out.items():
-    v.sort(); json.dump({'v':1,'w':v},open('seabed/wr_%s.json'%k,'w'),ensure_ascii=False,separators=(',',':'))
+    v.sort(key=lambda r:(r[0],r[1])); json.dump({'v':1,'w':v},open('seabed/wr_%s.json'%k,'w'),ensure_ascii=False,separators=(',',':'))
 json.dump({'v':1,'src':'EMODnet Human Activities wwshipwrecks (UKHO)','n':kept,'all':len(feats),'tiles':sorted(out.keys()),'cats':cats,'dropped':why},open('seabed/wr_index.json','w'),ensure_ascii=False,indent=0)
 print('kept',kept,'of',len(feats),'tiles',len(out),'dropped',why)
