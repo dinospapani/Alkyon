@@ -592,7 +592,9 @@ var MWI=[['wind',T('Άνεμος','Wind'),function(c){ if(c.wind==null) return n
 function drawMw(){ if(!mwEl) return; var on=ls.get('alkyon-v4-mapwx',true)!==false, c=nowCond(); mwEl.hidden=!on||!c||B.prof()==='spear'&&false; if(mwEl.hidden) return; mwEl.replaceChildren();
   var sel=ls.get(MWK,null); if(!Array.isArray(sel)) sel=MWDEF.slice();
   if(mwEdit){ MWI.forEach(function(it){ mwEl.append(h('button',{type:'button',class:'mwopt','aria-pressed':String(sel.indexOf(it[0])>=0),text:it[1],onclick:function(ev){ ev.stopPropagation(); var i=sel.indexOf(it[0]); if(i>=0) sel.splice(i,1); else sel.push(it[0]); ls.set(MWK,sel); drawMw(); }})); }); mwEl.append(h('button',{type:'button',class:'mwopt ok',text:'✓',onclick:function(ev){ ev.stopPropagation(); mwEdit=false; drawMw(); }})); return; }
-  MWI.forEach(function(it){ if(sel.indexOf(it[0])<0) return; var v=it[2](c); mwEl.append(h('div',{class:'mw'},h('b',{text:v?v[0]:'–'}),h('span',{text:v?v[1]:it[1]}))); });
+  /* data-quality (§21): ένδειξη στις εξαιρέσεις· η κάρτα έρχεται από την αποθηκευμένη πρόγνωση (alkyon-fc7) → παλιό αν πέρασαν > 3 ώρες */
+  var fct=(ls.get('alkyon-fc7',null)||{}).t||null, DQ=B.dq, DK={wind:'wind',press:'pres',sst:'sst',air:'air',wave:'wave',period:'period'};
+  MWI.forEach(function(it){ if(sel.indexOf(it[0])<0) return; var v=it[2](c), q=DQ?DQ.of(DK[it[0]],c,{t:fct}):null; mwEl.append(h('div',{class:'mw'},h('b',null,v?v[0]:'–',q?DQ.badge(q):null),h('span',{text:v?v[1]:it[1]}))); });
   if(!mwEl.children.length) mwEl.append(h('span',{class:'mwempty',text:T('Πάτα για να διαλέξεις στοιχεία','Tap to choose items')})); }
 function mwBox(){ mwEl=h('div',{class:'mapwx',role:'button','aria-label':T('Καιρός τώρα. Πάτα για να διαλέξεις τι φαίνεται.','Weather now. Tap to choose what is shown.'),onclick:function(){ mwEdit=!mwEdit; drawMw(); }}); setTimeout(drawMw,0); return mwEl; }
 
@@ -1151,8 +1153,10 @@ function mcBarHTML(){ if(!map) return ''; meMode=false;
   /* 1.8.4: αν η θέση σου είναι έξω από την περιοχή που φαίνεται (δεν υπάρχουν τιμές εκεί), δείχνει τον σταυρό */ if(me&&v.wsp==null&&v.hs==null){ me=false; c=crossLLNow(); v=B.wxAt(c.lat,c.lng); }
   var onLand=isLandAt(c.lat,c.lng);
   function it(deg,col,val){ var m=/^(.*?)\s*([^\d\s.,]+)$/.exec(String(val)); return '<span class="mbi">'+(deg!=null&&A?A(deg,col,17):'')+'<b>'+(m?m[1]+'<small>'+m[2]+'</small>':val)+'</b></span>'; }
-  if(v.wsp!=null) out.push(it(v.wdir!=null?(v.wdir+180)%360:null,'currentColor',U&&U.wind?U.wind(v.wsp):Math.round(v.wsp)+' kn'));
-  if(v.hs!=null&&!onLand) out.push(it(v.hdir!=null?(v.hdir+180)%360:null,'#2a8fd0',U&&U.wave?U.wave(v.hs):B.num(v.hs,1)+' m'));
+  /* data-quality (§21): στον καθαρό χάρτη ⏱ όταν τα δεδομένα ανέμου είναι πάνω από ~3 ώρες παλιά, ≈ όταν το κύμα είναι τοπικός υπολογισμός */
+  var dqh=function(s,tx){ return '<span class="dqb '+s+'" role="img" aria-label="'+tx.replace(/"/g,'')+'" title="'+tx.replace(/"/g,'')+'">'+(B.dq?B.dq.SYM[s]:'')+'</span>'; }, WM=window.AlkyonWindMap, h0=WM&&WM.hours?WM.hours()[0]:null, wOld=!!(h0&&Date.now()-Date.parse(String(h0).slice(0,16)+'Z')>4*3600e3);
+  if(v.wsp!=null) out.push(it(v.wdir!=null?(v.wdir+180)%360:null,'currentColor',U&&U.wind?U.wind(v.wsp):Math.round(v.wsp)+' kn')+(wOld?dqh('old',T('Άνεμος: Παλιό · δεδομένα πάνω από 3 ώρες','Wind: Old · data over 3 hours old')):''));
+  if(v.hs!=null&&!onLand) out.push(it(v.hdir!=null?(v.hdir+180)%360:null,'#2a8fd0',U&&U.wave?U.wave(v.hs):B.num(v.hs,1)+' m')+(v.hsSrc==='local'?dqh('est',T('Κύμα: Εκτίμηση · τοπικός υπολογισμός από άνεμο και ακτή','Waves: Estimate · local calculation from wind and coast')):wOld?dqh('old',T('Κύμα: Παλιό','Waves: Old')):''));
   var cu=!onLand&&B.curNear?B.curNear(c.lat,c.lng):null; if(cu&&cu.kn>=0.05) out.push(it(cu.dir,'#e0890f',B.num(cu.kn,1)+' kn'));
   if(onLand&&out.length) out.push('<span class="mbi"><b style="font-weight:700;opacity:.65">'+T('στεριά','land')+'</b></span>');
   if(!out.length) return '';

@@ -620,6 +620,21 @@ with sync_playwright() as p:
     check('έξοδος: η πλοήγηση μέσα στο πάνελ (βέλος, προορισμός, ✕ που τη σταματά) (1.13.6)', k==[True,True,True,True], k)
     check('φωνή/οθόνη χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# data-quality (§21): σήματα ποιότητας στις εξαιρέσεις (λείπει / παλιό), καμία ένδειξη στις κανονικές τιμές')
+    for lang in ('el','en'):
+        L=lang=='el'
+        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+        r1=pg.evaluate("()=>({now:!!document.querySelector('.nowcard'), bad:document.querySelectorAll('.nowcard .dqb.old, .nowcard .dqb.miss, .foot.dqold').length, foot:(document.querySelector('.foot:not(.stalenote)')||{}).textContent||''})")
+        pg.evaluate("()=>{ const c=JSON.parse(localStorage.getItem('alkyon-fc7')); c.t=Date.now()-5*3600e3; localStorage.setItem('alkyon-fc7',JSON.stringify(c)); }")
+        c.route('**/*open-meteo.com/**',lambda r: r.abort()); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(800); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500) # η πηγή δεν απαντά → η αποθηκευμένη, 5 ωρών
+        r2=pg.evaluate("()=>{ const b=[...document.querySelectorAll('.nowcard .dqb.old')]; b[0]&&b[0].click(); return {old:b.length, foot:(document.querySelector('.foot.dqold')||{}).textContent||'', toast:(document.querySelector('.toast')||{}).textContent||''}; }")
+        c.close()
+        c=ctx(b,lang=lang); c.route('**/marine-api.open-meteo.com/**',lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+        r3=pg.evaluate("()=>[...document.querySelectorAll('.nowcard .nwc')].map(x=>[x.querySelector('span').textContent,(x.querySelector('.dqb')||{}).className||''])")
+        ok3=any(('κύμα' if L else 'waves')==t and 'miss' in k for t,k in r3) and any(('αέρας' if L else 'air')==t and 'miss' in k for t,k in r3)
+        check('%s data-quality: φρέσκια πρόγνωση χωρίς σήματα· πάνω από 3 ώρες → ⏱ στις τιμές του «Τώρα» και «Παλιά πρόγνωση» κάτω, πάτημα = πηγή/ώρα· χωρίς πηγή θάλασσας → κύμα «–» και νερό «λείπει (δείχνει αέρα)»'%lang,
+              r1['now'] and r1['bad']==0 and r2['old']>=3 and (('Παλιά πρόγνωση' if L else 'Old forecast') in r2['foot']) and (('Παλιό' if L else 'Old') in r2['toast']) and ('Open-Meteo' in r2['toast']) and ok3 and not pg._errs, [r1,r2,r3,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)
