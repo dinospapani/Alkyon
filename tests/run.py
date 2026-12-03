@@ -690,6 +690,27 @@ with sync_playwright() as p:
         check('%s data-quality: φρέσκια πρόγνωση χωρίς σήματα· πάνω από 3 ώρες → ⏱ στις τιμές του «Τώρα» και «Παλιά πρόγνωση» κάτω, πάτημα = πηγή/ώρα· χωρίς πηγή θάλασσας → κύμα «–» και νερό «λείπει (δείχνει αέρα)»'%lang,
               r1['now'] and r1['bad']==0 and r2['old']>=3 and (('Παλιά πρόγνωση' if L else 'Old forecast') in r2['foot']) and (('Παλιό' if L else 'Old') in r2['toast']) and ('Open-Meteo' in r2['toast']) and ok3 and not pg._errs, [r1,r2,r3,pg._errs]); c.close()
 
+    print('# voice-offline (§18): υπενθύμιση όταν έρθει σήμα, φόρμα με «▶ Άκου» + 🎤, σήμα 🎙, η ηχογράφηση μένει')
+    for lang in ('el','en'):
+        L=lang=='el'
+        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(4000)
+        pg.evaluate("""async()=>{ const d=new Date(Date.now()-3600e3), p=n=>String(n).padStart(2,'0'); localStorage.setItem('alkyon-vn-rem','0');
+          AK.store.save('bites',{id:'vn1',date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes()),lat:34.7,lon:32.4,vnote:1});
+          await AK.vnote.put('vn1',new Blob([new Uint8Array(2000)],{type:'audio/webm'})); AK.emit('store','alkyon-bites'); }""")
+        c.set_offline(True); pg.wait_for_timeout(500); c.set_offline(False); pg.wait_for_timeout(5500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), o={};
+          o.toast=(q('.toast.on')||{}).textContent||''; const ta=q('.toast.on .tact'); o.act=ta?ta.textContent:''; if(ta){ ta.click(); await W(1200); }
+          o.play=!!q('.sheet.on .vnplay button'); o.mic=!!q('.sheet.on .bfic[aria-label="Πες το"], .sheet.on .bfic[aria-label="Say it"]'); o.hint=(q('.sheet.on .vnplay small')||{}).textContent||'';
+          const pb=q('.sheet.on .vnplay button'); if(pb){ pb.click(); await W(800); } o.audio=!!q('.sheet.on .vnplay audio');
+          const sp=q('.sheet.on form.bf2 input[required]'); if(sp){ sp.value=AK.EN?'Dentex':'Συναγρίδα'; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); }
+          const fm=q('.sheet.on form.bf2'); fm&&fm.requestSubmit(); await W(1500);
+          const bb=AK.store.raw('bites').find(x=>x.id==='vn1'); o.sp=bb&&bb.species||''; o.left=AK.vnoteTodo.list().length; o.blob=!!(await AK.vnote.get('vn1'));
+          return o; }""")
+        r2=pg.evaluate("()=>{ AK.store.save('bites',{id:'vn2',date:'2026-01-02',time:'08:00',lat:34.7,lon:32.4,vnote:1}); AK.emit('store','alkyon-bites'); return new Promise(r=>setTimeout(()=>r(document.querySelectorAll('.fishrow .vnb').length),1200)); }")
+        check('%s voice-offline: σήμα ξανά → υπενθύμιση «Συμπλήρωσε ›» → φόρμα του ψαριού με «▶ Άκου» (παίζει) και 🎤 → αποθήκευση είδους· μετά καμία εκκρεμότητα, η ηχογράφηση μένει, σήμα 🎙 στο Ημερολόγιο'%lang,
+              (('1 ψάρι με φωνητική σημείωση' if L else '1 catch with a voice note') in r['toast']) and r['act']==('Συμπλήρωσε ›' if L else 'Complete ›') and r['play'] and r['mic'] and r['hint'] and r['audio']
+              and r['sp'] and r['left']==0 and r['blob'] and r2>=1 and not pg._errs, [r,r2,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

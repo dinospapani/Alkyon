@@ -37,6 +37,7 @@
 .th.thmiss{position:relative;background:var(--poor-bg);color:var(--poor)}.th.thmiss svg{opacity:.55}.th .thx{position:absolute;right:5px;bottom:3px;font-style:normal;font-weight:800;font-size:14px;line-height:1;color:var(--poor)}
 .li .when{flex:none;color:var(--ink-2);font-size:12.5px;text-align:right;max-width:34%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .relb{flex:none;color:var(--good);font-weight:800}
+.vnb{flex:none;font-size:15px;line-height:1} /* voice-offline (§18): ψάρι με φωνητική σημείωση που θέλει συμπλήρωση */
 .tc{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--good-bg);color:var(--good);font-weight:780;font-size:18px}
 .tc.z{background:var(--surface-2);color:var(--ink-3)}
 .li>svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
