@@ -59,7 +59,7 @@ for (const t of TRIPS) {
     out.nearShoals = near.sort((a, b) => a.km - b.km);
     /* πραγματική απόσταση από την ακτή OSM και διασταυρώσεις με ακτή/κυματοθραύστες/μώλους */
     try {
-      const OL = await R._osmLines({ s: Math.floor(bb.s / 0.05) * 0.05, n: Math.ceil(bb.n / 0.05) * 0.05, w: Math.floor(bb.w / 0.05) * 0.05, e: Math.ceil(bb.e / 0.05) * 0.05 });
+      const OL = await R._coastLines({ s: Math.floor(bb.s / 0.05) * 0.05, n: Math.ceil(bb.n / 0.05) * 0.05, w: Math.floor(bb.w / 0.05) * 0.05, e: Math.ceil(bb.e / 0.05) * 0.05 });
       const kx = 111320 * Math.cos(35 * Math.PI / 180), ky = 111320;
       const segD = (p, a, b) => { const ax = (a[1] - p.lon) * kx, ay = (a[0] - p.lat) * ky, bx = (b[1] - p.lon) * kx, by = (b[0] - p.lat) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / L2)) : 0; return Math.hypot(ax + vx * t, ay + vy * t); };
       for (const sm of samples) { let m = 1e9; for (const L of OL) for (let i = 1; i < L.length; i++) { if (Math.abs(L[i][0] - sm.lat) > 0.02 || Math.abs(L[i][1] - sm.lon) > 0.025) continue; const d = segD(sm, L[i - 1], L[i]); if (d < m) m = d; } sm.osm = Math.round(m); }
