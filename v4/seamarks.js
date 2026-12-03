@@ -238,7 +238,7 @@ function put(list){ if(!grp||!map) return; grp.clearLayers(); var n=0, mid={};
     var D=describe(m[2],m[0],m[1]);
     L.marker([m[0],m[1]],{keyboard:false,zIndexOffset:-800,title:D.title,alt:D.title,icon:L.divIcon({className:'smk',iconSize:[30,30],iconAnchor:[15,15],html:''})})
       .on('click',function(){ info({lat:m[0],lon:m[1],tg:m[2],off:!!m[3]}); }).addTo(grp); });
-  if(!map.hasLayer(grp)) grp.addTo(map); }
+  if(!map.hasLayer(grp)) grp.addTo(map); try{ window.dispatchEvent(new Event('alkyon-seamarks-data')); }catch(e){} }
 function draw(){ var m=M(); if(!m) return; if(m!==map){ map=m; map.on('moveend zoomend',function(){ clearTimeout(mt); mt=setTimeout(draw,700); }); }
   if(!grp) grp=L.layerGroup();
   if(!want(map)){ grp.clearLayers(); if(map.hasLayer(grp)) map.removeLayer(grp); return; }

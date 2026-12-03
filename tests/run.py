@@ -3296,16 +3296,17 @@ with sync_playwright() as p:
     c=ctx(b); c.add_init_script("if(!sessionStorage.__b3){sessionStorage.__b3=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-seabed',JSON.stringify(true));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m=AlkyonCore.map(); m.setView([34.90,33.65],12,{animate:false}); await W(3500);
-      const mk=[...document.querySelectorAll('.mk.wreck')]; const o={n:mk.length,lab:mk.map(e=>e.title)};
+      const mk=[...document.querySelectorAll('.mk.wrk:not(.grp)')]; const o={n:mk.length,lab:mk.map(e=>e.title),named:mk.filter(e=>e.querySelector('b')).length,anc:mk.some(e=>/⚓/.test(e.textContent))};
       if(mk[0]){ mk[0].dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.innerText:''; document.querySelectorAll('.sheet.on .shx,.sheet.on .close').forEach(x=>x.click()); await W(400); }
-      m.setView([34.90,33.65],9,{animate:false}); await W(1500); o.z9=document.querySelectorAll('.mk.wreck').length;
-      AK.seabed.set(false); m.setView([34.90,33.65],12,{animate:false}); await W(1500); o.off=document.querySelectorAll('.mk.wreck').length;
+      m.setView([34.90,33.65],9,{animate:false}); await W(1500); o.z9=document.querySelectorAll('.mk.wrk').length;
+      m.setView([34.90,33.65],8,{animate:false}); await W(1500); o.z8=document.querySelectorAll('.mk.wrk').length;
+      AK.seabed.set(false); m.setView([34.90,33.65],12,{animate:false}); await W(1500); o.off=document.querySelectorAll('.mk.wrk').length;
       document.querySelector('.mclay').click(); await W(700); const d=[...document.querySelectorAll('.mcpan details.mcacc')].find(x=>/Καιρός/.test(x.textContent)); if(d) d.open=true; await W(200);
       o.tiles=[...document.querySelectorAll('.mcpan .ltile')].map(x=>x.innerText.split(String.fromCharCode(10))[0]);
       const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); o.leg=(document.querySelector('.hableg')||{}).innerText||'';
       AK.habitat.set(false); return o; }""")
-    check('Ναυάγια: με τη «Δομή βυθού» φαίνονται σε ζουμ ≥ 10 (Λάρνακα), πάτημα → φύλλο με βάθος και απόδοση UKHO/«Όχι για ναυσιπλοΐα»· σε ζουμ 9 ή με κλειστή τη Δομή κρύβονται (B3)',
-          r['n']>=1 and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']==0 and r['off']==0, r)
+    check('Ναυάγια (wrecks-unified): με τη «Δομή βυθού» ενιαίο σημάδι (όχι ⚓) με όνομα από ζουμ 12 (Λάρνακα), πάτημα → φύλλο με βάθος και «Όχι για ναυσιπλοΐα»· ομάδες σε ζουμ 9, τίποτα σε ζουμ 8 ή με κλειστή τη Δομή',
+          r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα και απόδοση ΤΑΘΕ/EMODnet (B3)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα

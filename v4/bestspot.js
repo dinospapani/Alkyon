@@ -160,7 +160,7 @@ function scoreCore(data,sb,di,center){
     var bed=a.bed; if(bed){ part=(bed.depth>200&&!TP.deepOk?0:bed.slope>=12?20:bed.slope>=5?10:0)*TP.sl; s+=part; if(part>=10) why.push([part,(bed.slope>=12?T('απότομος βυθός (drop-off)','steep seabed (drop-off)'):T('κλίση βυθού','sloping seabed'))+' · '+Math.round(bed.depth)+' m']);
       part=bed.depth>=TP.d[0]&&bed.depth<=TP.d[1]?12:bed.depth>TP.d[1]&&bed.depth<=TP.d[2]?5:bed.depth<TP.d[0]?3:0; s+=part; if(part>=12&&(!(bed.slope>=5)||tk!=='all')) why.push([part,T('βάθος ','depth ')+Math.round(bed.depth)+' m'+(tk!=='all'?T(' (καλό για ',' (good for ')+TECHN.filter(function(x){ return x[0]===tk; })[0][1].toLowerCase()+')':'')]); }
     /* B3 (1.14.118, έγκριση Dinos 1/12 20:55): ναυάγιο ως δομή. Το κοντινότερο ≤ 1 km, σε βάθος που ταιριάζει στην τεχνική (ελάχιστο βάθος ≤ όριο τεχνικής). */
-    var wr=B.wrecks&&B.wrecks.nearSync?B.wrecks.nearSync(p.la,p.lo,1).filter(function(w){ return w.d<=TP.d[2]&&(w.d>=TP.d[0]*0.5||tk==='all'); })[0]:null;
+    var wr=B.wrecks&&B.wrecks.nearSync?B.wrecks.nearSync(p.la,p.lo,1).filter(function(w){ return w.d!=null&&w.d<=TP.d[2]&&(w.d>=TP.d[0]*0.5||tk==='all'); })[0]:null;
     if(wr){ part=10*TP.sl; s+=part; a.wreck=wr; if(part>=5) why.push([part+1,T('ναυάγιο ','wreck ')+(wr.name?'«'+wr.name+'» ':'')+'· ~'+Math.round(wr.d)+' m · '+B.num(wr.km,1)+' km']); }
     var near=bs.filter(function(b){ return km(b.lat,b.lon,p.la,p.lo)<1.5; }), n=near.length, nt=tk==='all'?0:near.filter(function(b){ return techMatch(b,tk); }).length; part=Math.min(15,5*n)+Math.min(10,5*nt); s+=part;
     if(n) why.push([part+5,T('εδώ έχεις πιάσει ','you’ve caught here ')+n+(n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish'))+(nt?T(', τα ',', ')+nt+T(' με αυτή την τεχνική',' with this technique'):'')]);
