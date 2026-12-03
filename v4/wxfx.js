@@ -180,7 +180,7 @@ function readout(){
 /* 1.8.1: τιμές σε οποιοδήποτε σημείο, για τη μπάρα του καθαρού χάρτη (άνεμος/κύμα με κατεύθυνση· dir = από πού έρχεται) */
 B.wxAt=function(lat,lng){ var o={}, Wx=W(), Sx=S();
   if(windOn()){ try{ var v=Wx&&Wx.sample?Wx.sample(lat,lng):null; if(v){ o.wsp=v.sp; o.wdir=v.dir; } }catch(e){} }
-  if(seaOn()){ try{ var r=Sx&&Sx.pointInfo?Sx.pointInfo(lat,lng):null; if(r&&r.hs>=0){ o.hs=r.hs; o.hdir=r.wdir; } else { var m=Sx&&Sx.modelAt?Sx.modelAt(lat,lng):null; if(m){ o.hs=m.h; o.hdir=m.dir; } } }catch(e){} }
+  if(seaOn()){ try{ var r=Sx&&Sx.pointInfo?Sx.pointInfo(lat,lng):null; if(r&&r.hs>=0){ o.hs=r.hs; o.hdir=r.wdir; o.hsSrc='local'; } else { var m=Sx&&Sx.modelAt?Sx.modelAt(lat,lng):null; if(m){ o.hs=m.h; o.hdir=m.dir; o.hsSrc='model'; } } /* data-quality (§21): από πού είναι το κύμα */ }catch(e){} }
   return o; };
 B.arrowSvg=arrowSvg;
 function crossAt(mc){ if(roMoving&&roXY){ var ll0; try{ ll0=roXY.rot?map.getCenter():map.containerPointToLatLng([roXY.x,roXY.y]); }catch(e){ ll0=map.getCenter(); } B.crossLL=ll0; return ll0; }
