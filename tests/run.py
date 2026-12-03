@@ -711,19 +711,20 @@ with sync_playwright() as p:
               (('1 ψάρι με φωνητική σημείωση' if L else '1 catch with a voice note') in r['toast']) and r['act']==('Συμπλήρωσε ›' if L else 'Complete ›') and r['play'] and r['mic'] and r['hint'] and r['audio']
               and r['sp'] and r['left']==0 and r['blob'] and r2>=1 and not pg._errs, [r,r2,pg._errs]); c.close()
 
-    print('# fishing-live (§17): γραμμή ζωντανών τιμών στο πάνελ «ΨΑΡΕΜΑ»')
+    print('# fishing-live (§17): βαθμός ώρας, απόσταση από λιμάνι, προστασία ως επιλογές της πάνω μπάρας· το πάνελ ΨΑΡΕΜΑ μένει λεπτό')
     for lang in ('el','en'):
         L=lang=='el'; now=int(time.time()*1000)
         flinit="""if(!sessionStorage.fl){sessionStorage.fl=1;const d=new Date(),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
-          localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));
+          localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-mebar',JSON.stringify(['score','port','prot']));
           localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T8',start:%d,due:%d,phone:'99123456'}));
           localStorage.setItem('alkyon-smart',JSON.stringify({home:{lat:35.03,lon:33.3,name:'Λιμάνι'}}));
           localStorage.setItem('alkyon-fc7',JSON.stringify({id:'gps',sp:'',t:Date.now(),fc:{days:[{date:day,hours:[{hr:d.getHours(),wind:12,dir:315,wave:0.6,score:67.6,safe:true}]}]}}));}"""%(now-600000,now+3600000)
         c=ctx(b,lang=lang); c.add_init_script(flinit); pg=page(c); pg.goto(BASE+"/v4/#map"); pg.wait_for_timeout(6500)
-        r=pg.evaluate("()=>{const p=document.querySelector('.mcpanel.fish'), l=p&&p.querySelector('.mplive'); return {cells:p?[...p.querySelectorAll('.mpc > i')].map(x=>x.textContent):[], live:l?l.textContent:'', ik:l?[...l.querySelectorAll('.pik')].map(x=>x.className.replace(/.*pik-/,'')):[], fs:l?Math.min(...[...l.querySelectorAll('.fl')].map(e=>parseFloat(getComputedStyle(e).fontSize))):0}; }")
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); for(let i=0;i<12;i++){ AK.mcBarNow&&AK.mcBarNow(); const m=document.querySelector('.mcbar'); if(m&&m.classList.contains('mcme')) break; await W(700); }
+          const m=document.querySelector('.mcbar'), p=document.querySelector('.mcpanel.fish'); return {me:!!(m&&m.classList.contains('mcme')), bar:m?m.textContent:'', cells:p?[...p.querySelectorAll('.mpc > i')].map(x=>x.textContent):[], live:!!document.querySelector('.mcpanel .mplive'), ph:p?Math.round(p.getBoundingClientRect().height):-1}; }""")
         sp='ΤΑΧΥΤΗΤΑ' if L else 'SPEED'
-        check('%s fishing-live: πάνελ ΨΑΡΕΜΑ με ίδια κελιά + γραμμή άνεμος · κύμα · βαθμός 68 · απόσταση nm · ✓ προστασία, με τα εικονίδια της εφαρμογής (γράμματα ≥ 12 px)'%lang,
-              sp in r['cells'] and r['ik']==['wind','wave','target','anchor'] and ('Bft' in r['live'] or 'kn' in r['live']) and ' m' in r['live'] and '68' in r['live'] and 'nm' in r['live'] and (('✓ προστασία' if L else '✓ protected') in r['live']) and r['fs']>=12 and not pg._errs, [r,pg._errs]); c.close()
+        check('%s fishing-live: πάνω μπάρα της εξόδου με βαθμό 68 · λιμάνι nm · ✓ προστασία· πάνελ ΨΑΡΕΜΑ χωρίς επιπλέον γραμμή (λεπτό)'%lang,
+              r['me'] and sp in r['cells'] and '68' in r['bar'] and 'nm' in r['bar'] and (('✓ προστασία' if L else '✓ protected') in r['bar']) and not r['live'] and 0<r['ph']<=56 and not pg._errs, [r,pg._errs]); c.close()
 
     # λιμάνι αναχώρησης από τη θέση (μακριά από το μόνιμο λιμάνι)
     c=ctx(b); c.add_init_script("if(!sessionStorage.dp){sessionStorage.dp=1;localStorage.setItem('alkyon-prof',JSON.stringify('boat'));localStorage.setItem('alkyon-smart',JSON.stringify({home:{lat:34.75,lon:32.42,name:'Πάφος'}}));}")
@@ -3155,7 +3156,7 @@ with sync_playwright() as p:
     pk=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), cs=()=>[...document.querySelectorAll('.sheet.on .mepick .chip')], on=()=>cs().filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent);
       const o=[cs().length, on().length]; cs().find(x=>/Pressure/.test(x.textContent)).click(); await W(150); o.push(on().length); cs().find(x=>/Gusts/.test(x.textContent)).click(); cs().find(x=>/Waves/.test(x.textContent)).click(); cs().find(x=>/Limits/.test(x.textContent)).click(); await W(100); cs().find(x=>/Pressure/.test(x.textContent)).click(); await W(500);
       const m=document.querySelector('.mcbar'); o.push(on().join('|'), m.textContent, JSON.parse(localStorage.getItem('alkyon-v4-mebar')||'null')); const pn=document.querySelector('.mcpanel.fish'); o.push(pn?Math.round(pn.getBoundingClientRect().height):-1); return o; }""")
-    check('Έξοδος: επιλογή στοιχείων της πάνω μπάρας (έως 3), η μπάρα αλλάζει αμέσως και η επιλογή αποθηκεύεται· το πλαίσιο εξόδου είναι λεπτό (1.14.80)', pk[0]==7 and pk[1]==3 and pk[2]==3 and pk[3]=='Pressure' and 'hPa' in pk[4] and 'gusts' not in pk[4] and pk[5]==['pres'] and 0<pk[6]<=56, pk)
+    check('Έξοδος: επιλογή στοιχείων της πάνω μπάρας (έως 3), η μπάρα αλλάζει αμέσως και η επιλογή αποθηκεύεται· το πλαίσιο εξόδου είναι λεπτό (1.14.80)', pk[0]==10 and pk[1]==3 and pk[2]==3 and pk[3]=='Pressure' and 'hPa' in pk[4] and 'gusts' not in pk[4] and pk[5]==['pres'] and 0<pk[6]<=56, pk)
     check('Έξοδος: η πάνω μπάρα δείχνει καιρό στη θέση του σκάφους (κατεύθυνση με βέλος, ένταση, κύμα) και με πάτημα ανοίγει πρόγνωση 6 ωρών, όχι το μενού (1.14.79)', mb[0] and mb[1] and any(ch.isdigit() for ch in mb[2]) and mb[4] and ms[0]==7 and not ms[1] and ms[2]=='Now' and not pg._errs, [mb,ms,pg._errs]); c.close()
     c=ctx(b,lang='en'); c.set_geolocation({'latitude':35.045,'longitude':32.40}); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({expo:1}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6500)
     ex=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelectorAll('details').forEach(d=>{ if(d.querySelector('#fcExposure')) d.open=true; }); await W(400);
