@@ -32,6 +32,9 @@ function status(res,clr,md){
   if(res.err==='nopath') return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή στη θάλασσα: ευθεία γραμμή, πρόσεχε','⚠ No sea route found: straight line, take care')};
   if(res.err) return {lvl:'warn',txt:T('⚠ Χωρίς δεδομένα βάθους εδώ: ευθεία γραμμή, πρόσεχε ρηχά και ξέρες','⚠ No depth data here: straight line, watch for shallows and rocks')};
   if(res.unsafe) return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή χωρίς ρηχά ή ξέρες: πρόσεχε','⚠ No route clear of shallows or rocks: take care')};
+  /* route-safe (3/12/2026): χωρίς ακτογραμμή OSM (χωρίς σύνδεση) ή χωρίς δρόμο μέσα/έξω από το λιμάνι */
+  if(res.coast==='grid') return {lvl:'warn',txt:T('⚠ Χωρίς ακριβή ακτογραμμή (χωρίς σύνδεση): κράτα απόσταση από ακτές, λιμάνια και κυματοθραύστες','⚠ No exact coastline (offline): keep clear of coasts, harbours and breakwaters')};
+  if(res.harbour==='fail') return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε δρόμος μέσα/έξω από το λιμάνι: πρόσεχε κυματοθραύστες','⚠ No way in/out of the harbour found: watch for breakwaters')};
   if(md>0&&res.safety&&(res.safety.shallow||res.safety.shoals)) return {lvl:'ok',txt:T('Αποφεύγει ρηχά κάτω από ','Avoids shallows under ')+depthTxt(md)+T(' και ξέρες',' and rocks')};
   return null; }
 function depthTxt(m){ try{ return window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(m):m+' m'; }catch(e){ return m+' m'; } }
