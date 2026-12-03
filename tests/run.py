@@ -1389,21 +1389,31 @@ with sync_playwright() as p:
         c.add_init_script("if(!sessionStorage.__tk){sessionStorage.__tk=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'O1',type:'lure',kind:'octo',name:'Χταποδιέρα',cl:'red',cl2:'white',_u:1},{id:'S1',type:'lure',kind:'skirt',name:'Skirt',_u:1},{id:'P1',type:'lure',kind:'egi',name:'Egi',photo:false,_u:1}]));localStorage.setItem('alkyon-v4-tkview',JSON.stringify('grid'));"+("localStorage.setItem('alkyon-theme',JSON.stringify('dark'));" if theme else "")+"}")
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
-          o.cards=[...document.querySelectorAll('#main .tkcov.art svg.tkart')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
+          o.cards=[...document.querySelectorAll('#main .tkcov.art :is(svg.tkart,.tk3)')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
           [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop();
-          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&x.querySelector('svg.tkart')).length; sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
+          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&x.querySelector('svg.tkart,.tk3')).length; sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
           const kg=sh.querySelectorAll('.tkpickw')[1]; o.kinds=[...kg.querySelectorAll('.tkpk')].map(x=>x.dataset.v);
           o.lab=[...kg.querySelectorAll('.tkpk')].filter(x=>['octo','skirt','feather','head','jig'].includes(x.dataset.v)).map(x=>x.querySelector('small').textContent+'|'+x.title);
           kg.querySelector('.tkpk[data-v=octo]').click(); await W(300); o.on=kg.querySelector('.tkpk.on').dataset.v;
           const g=sh.querySelector('[data-g=soft]'); const ss=g.querySelectorAll('select'); ss[0].value='pink'; ss[0].dispatchEvent(new Event('change',{bubbles:true})); ss[1].value='white'; ss[1].dispatchEvent(new Event('change',{bubbles:true})); await W(300);
           const pv=sh.querySelector('.tkprev'); o.prev=!!pv&&!pv.hidden&&/#ff6fae/i.test(pv.innerHTML); o.tile=/#ff6fae/i.test(kg.querySelector('.tkpk[data-v=octo]').innerHTML);
           sh.querySelector('.tkpk[data-v=spin]').click(); await W(300); o.spinCol=!sh.querySelector('[data-g=col]').hidden&&sh.querySelector('[data-g=col]').querySelectorAll('select').length===2;
-          o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundColor; return o; }""")
-        want_bg='rgb(195, 207, 215)' if theme else 'rgb(233, 240, 244)'
+          o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundImage; o.groups=[...kg.querySelectorAll('.tkgh')].length; o.img3=kg.querySelectorAll('.tk3 img').length; return o; }""")
         L=r['lab']
         okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό jig|') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Trolling skirt|Trolling skirt (octopus)') for x in L))
         check('Εξοπλισμός σχέδια (%s%s): σχέδιο στις κάρτες, πλέγμα είδους (9) και τεχνητού (23 με χταποδιέρα/καλαμαράκι/φτερό), σύντομα ονόματα, προεπισκόπηση και πλακίδιο στο χρώμα, χρώματα στο spinner (1.14.111)'%(lang,' dark' if theme else ''),
-              r['cards']==3 and r['redCard'] and r['types']==9 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and r['bg']==want_bg and not pg._errs, [r,pg._errs]); c.close()
+              r['cards']==3 and r['redCard'] and r['types']==9 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and 'radial-gradient' in r['bg'] and r['groups']==6 and r['img3']==23 and not pg._errs, [r,pg._errs]); c.close()
+    # 1.14.120 (3/12/2026) εικόνες 3D: βάφονται με τα χρώματα του χρήστη, όλα τα αρχεία υπάρχουν, σωστό σταθερό/βαμμένο ανά είδος
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
+    r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, H=AK.tkArt.HAS3D, o={};
+      o.lures=AK.tkArt.LURE.filter(k=>!A('lure',k,null)); o.p1=A('lure','slow',['purple']); o.p2=A('lure','minnow',['pink','silver']); o.holo=A('lure','jig',['holo']); o.glow=A('lure','soft',['glow']);
+      o.gear=['rod','reel','line','leader','hook','set','other'].filter(t=>!A(t,'',null)); o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
+      const names=Object.keys(H); o.n=names.length; o.miss=[];
+      for(const n of names){ for(const f of [n+'.webp'].concat(/^(g-line)$|^(?!g-)(?!other$)/.test(n)?[n+'-m.webp']:[])){ const r=await fetch('../img/tk3/'+f); if(!r.ok) o.miss.push(f); } }
+      return o; }""")
+    check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
+          not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
+          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=31 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
       out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];

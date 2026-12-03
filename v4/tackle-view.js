@@ -21,12 +21,20 @@ var SPEARTY=['gun','shaft','band','float','fins','mask','suit','weights','knife'
 /* 29/11/2026 (Dinos): δικά μας σχέδια ανά είδος (tackle-art.js), βαμμένα με τα χρώματα του χρήστη· στη λίστα όπου δεν υπάρχει φωτογραφία
    και στη φόρμα ως πλέγμα επιλογής είδους. Αν λείπει το tackle-art.js (παλιό index), μένει το απλό εικονίδιο. */
 function artCols(x){ var L=B.lure; if(!L) return null; var c=(x.type==='lure'&&L.colors)?L.colors(x):[]; return c&&c.length?c:(L.colorKeys?L.colorKeys(x.color||''):null); }
-function artOf(type,kind,cols){ return B.tkArt?B.tkArt(type||'other',type==='lure'?(kind||'other'):type==='acc'?(kind||'swivel'):'',cols||null):tkIco(type); }
+function artOf(type,kind,cols){ var a3=B.tkArt3d&&B.tkArt3d(type||'other',type==='lure'?(kind||'other'):type==='acc'?(kind||'swivel'):'',cols||null); if(a3) return a3; /* 3/12: εικόνες 3D όπου υπάρχουν (tackle-art.js) */
+  return B.tkArt?B.tkArt(type||'other',type==='lure'?(kind||'other'):type==='acc'?(kind||'swivel'):'',cols||null):tkIco(type); }
 function artHtml(x){ return artOf(x.type,x.kind,artCols(x)); }
-function pickGrid(selEl,opts,art,more){ var g=h('div',{class:'tkpick',role:'radiogroup'});
+/* 3/12/2026 (Dinos): τα 23 τεχνητά σε ομάδες με τίτλο και αριθμό (μόνο εμφάνιση· ίδια select, ίδια ids, ίδια αποθήκευση) */
+var KGROUPS=[[T('Jigs','Jigs'),['jig','slow','micro','inch']],[T('Τεχνητά πετάγματος','Casting lures'),['minnow','popper','pencil','crank','jerk','vib','spoon','spin']],
+  [T('Βυθού & σιλικόνες','Bottom & soft'),['tai','soft','head','sabiki']],[T('Συρτή','Trolling'),['troll','trsq','skirt','feather']],[T('Καλαμάρι & χταπόδι','Squid & octopus'),['egi','octo']],[T('Άλλο','Other'),['other']]];
+function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',role:'radiogroup'});
   function paint(){ [].forEach.call(g.querySelectorAll('.tkpk'),function(b){ var on=b.getAttribute('data-v')===selEl.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); }); }
   function tile(o){ return h('button',{type:'button',class:'tkpk',role:'radio','data-v':o[0],title:o[2]||o[1],'aria-label':o[2]||o[1],onclick:function(){ selEl.value=o[0]; selEl.dispatchEvent(new Event('change',{bubbles:true})); paint(); }},h('span',{class:'tkpa',html:art(o[0])}),h('small',{text:o[1]})); }
-  opts.forEach(function(o){ g.append(tile(o)); });
+  if(groups){ var by={}, used={}; opts.forEach(function(o){ by[o[0]]=o; }); g=h('div',{class:'tkgrp',role:'radiogroup'});
+    groups.forEach(function(gr){ var os=gr[1].filter(function(k){ return by[k]&&!used[k]; }); if(!os.length) return; os.forEach(function(k){ used[k]=1; });
+      g.append(h('div',{class:'tkgh'},h('span',{text:gr[0]}),h('i',{text:String(os.length)})),h('div',{class:'tkpick'},os.map(function(k){ return tile(by[k]); }))); });
+    var rest=opts.filter(function(o){ return !used[o[0]]; }); if(rest.length) g.append(h('div',{class:'tkpick'},rest.map(tile))); }
+  else opts.forEach(function(o){ g.append(tile(o)); });
   if(more&&more.opts.length){ var mg=h('div',{class:'tkpick tkpick2',hidden:!more.open}), mb=h('button',{type:'button',class:'tkpkmore',text:more.label+(more.open?' ▾':' ▸'),onclick:function(){ mg.hidden=!mg.hidden; mb.textContent=more.label+(mg.hidden?' ▸':' ▾'); }});
     more.opts.forEach(function(o){ mg.append(tile(o)); }); g=h('div',{},g,mb,mg); }
   selEl.addEventListener('change',paint); selEl.hidden=true; setTimeout(paint,0); return h('div',{class:'tkpickw'},selEl,g); }
@@ -368,7 +376,7 @@ function form(it){
   var spearNow=B.prof()==='spear'||SPEARTY.indexOf(ty.value)>=0, TYF=TY.filter(function(t){ return SPEARTY.indexOf(t[0])<0; }), TYS=TY.filter(function(t){ return SPEARTY.indexOf(t[0])>=0; });
   var tyPick=pickGrid(ty,(spearNow?TYS.concat(TYF):TYF).map(function(t){ return [t[0],t[2].replace(/ \(leader\)/,'')]; }),function(k){ return artOf(k,k==='lure'?'minnow':'',null); },spearNow?null:{label:T('Ψαροντούφεκο','Spearfishing'),opts:TYS.map(function(t){ return [t[0],t[2]]; }),open:false});
   /* σύντομα ονόματα στα πλακίδια (το πλήρες όνομα μένει στη λίστα, στις κάρτες και στο title του πλακιδίου): B.tackleKindShort στο tackle-core.js */
-  var kdPick=pickGrid(kd,KINDS.map(function(k){ return [k[0],B.tackleKindShort(k[0]),k[1]]; }),function(k){ return artOf('lure',k,kd.value===k?curCols():null); });
+  var kdPick=pickGrid(kd,KINDS.map(function(k){ return [k[0],B.tackleKindShort(k[0]),k[1]]; }),function(k){ return artOf('lure',k,kd.value===k?curCols():null); },null,KGROUPS);
   var akPick=pickGrid(ak,ACCK.map(function(k){ return [k[0],k[1].replace(/\s*\(swivel\)/,'')]; }),function(k){ return artOf('acc',k,null); });
   L.kd.appendChild(kdPick); L.ak.appendChild(akPick);
   function curCols(){ var o={type:'lure',kind:kd.value,color:co.value}; try{ if(lx) lx.read(o); }catch(x){} return artCols(o); }
