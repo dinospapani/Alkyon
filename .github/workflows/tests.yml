@@ -10,7 +10,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75   # 3/12/2026: η σουίτα ξεπέρασε τα 45′ (ακυρώσεις χωρίς αποτυχία)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
