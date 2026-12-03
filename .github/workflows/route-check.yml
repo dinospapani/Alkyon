@@ -7,6 +7,8 @@ on:
       - "tools/route_check.mjs"
       - "tools/route_map.py"
       - ".github/workflows/route-check.yml"
+      - "route.js"
+      - "coast/**"
 permissions:
   contents: write
 jobs:
