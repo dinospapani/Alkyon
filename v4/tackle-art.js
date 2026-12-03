@@ -200,4 +200,31 @@ function tkArt(type,kind,cols){ var id='tka'+(++uid), defs=[], dflt=type==='lure
   body=body.replace(/stroke-width="([\d.]+)"/g,function(m,v){ v=+v; return 'stroke-width="'+(v<=2.2?Math.round(v*1.25*100)/100:v)+'"'; });
   return '<svg class="tkart" viewBox="0 0 64 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+(defs.length?'<defs>'+defs.join('')+'</defs>':'')+body+'</svg>'; }
 B.tkArt=tkArt; B.tkArt.LURE=Object.keys(LURE); B.tkArt.ACC=Object.keys(ACC); B.tkArt.GEAR=Object.keys(GEAR);
+
+/* 3/12/2026 (Dinos): εικόνες 3D (img/tk3/, από ChatGPT με κωδικούς χρώματος: πλάτη κόκκινη, κοιλιά μπλε· tools/tackle-art/mk3d.py).
+   Τεχνητά (και νήμα): η εφαρμογή τα βάφει με τα χρώματα του χρήστη — δύο στρώματα χρώματος με μάσκα (πλάτη / κοιλιά)
+   και από πάνω η εικόνα με mix-blend-mode:hard-light (γκρι 50% = το χρώμα όπως είναι, πιο σκούρο = σκιά, πιο ανοιχτό = γυαλάδα).
+   Τα υπόλοιπα (καλάμι, μηχανή, αξεσουάρ, ψαροντούφεκο) σε φυσικά χρώματα. Όπου λείπει εικόνα, μένει το SVG (tkArt). */
+var T3L={jig:'metal-jig',slow:'slow-pitch-jig',micro:'micro-jig',minnow:'minnow',popper:'popper',pencil:'stickbait',crank:'crankbait',jerk:'jerkbait',
+  soft:'soft-plastic',head:'jig-head',spoon:'spoon',egi:'squid-jig',octo:'octopus-jig',tai:'tai-rubber',inch:'inchiku',troll:'trolling-plug',trsq:'trolling-squid',
+  skirt:'trolling-skirt',feather:'trolling-feather',spin:'spinner',vib:'vibration',sabiki:'sabiki',other:'other'};
+var T3={}; /* type → όνομα αρχείου για τα «σταθερά» (χωρίς βάψιμο)· γεμίζει στο τέλος (ό,τι υπάρχει) */
+var T3PAINT={line:'g-line'}; /* μη τεχνητά που βάφονται (το νήμα με το χρώμα του) */
+var T3HOLO='linear-gradient(100deg,#f66,#fd6 25%,#6f6 50%,#6cf 75%,#c6f)';
+function css3(k,fb){ if(!k) return fb; if(k==='holo') return T3HOLO; if(/^#[0-9a-f]{3,8}$/i.test(k)) return k; return HEX[k]||fb; }
+function tkArt3d(type,kind,cols){
+  var base=B.tk3Base||'../img/tk3/', paintIt=(type==='lure'&&kind!=='other')||!!T3PAINT[type]; /* «Άλλο» τεχνητό: σταθερή εικόνα (σύμβολο) */
+  var name=type==='lure'?T3L[kind||'other']:type==='acc'?(T3['acc-'+(kind||'swivel')]||(kind==='other'?T3.other:null)):paintIt?T3PAINT[type]:T3[type];
+  if(!name||!B.tkArt.HAS3D[name]) return null;
+  if(!paintIt) return '<span class="tk3 fix"><img src="'+base+name+'.webp" alt="" loading="lazy" decoding="async"></span>';
+  var dl=type==='lure'&&DEFL[kind]?DEFL[kind]:null, d0=dl?css3(dl[0],'#5b7d91'):(DEF[type]||DEF.lure)[0], d1=dl?css3(dl[1],'#e7eef2'):(DEF[type]||DEF.lure)[1];
+  var c0=(cols&&cols[0])||null, c1=(cols&&cols[1])||null; if(c1==='none') c1=null;
+  var a=css3(c0,d0), b=c1?css3(c1,d1):(c0?(/^#[0-9a-f]{6}$/i.test(a)?mix(a,0.45):a):d1);
+  if(type==='lure'&&kind==='head'){ if(!c0) a='#8d969e'; if(!c1) b='#7fd0e8'; }
+  var glow=c0==='glow'||c1==='glow', m="url('"+base+name+"-m.webp')";
+  return '<span class="tk3'+(glow?' glow':'')+'" style="--m:'+m+'"><i style="background:'+a+'"></i><i style="background:'+b+'"></i><img src="'+base+name+'.webp" alt="" loading="lazy" decoding="async"></span>'; }
+B.tkArt3d=tkArt3d; B.tkArt.HAS3D={};
+/* ποια αρχεία υπάρχουν (γράφεται από το tools/tackle-art/mk3d-all.py) */
+/*@@T3LIST*/B.tkArt.HAS3D={"crankbait":1,"g-acc-beads":1,"g-acc-float":1,"g-acc-led":1,"g-acc-rig":1,"g-acc-ring":1,"g-acc-sinker":1,"g-acc-snap":1,"g-acc-swivel":1,"g-fins":1,"g-float":1,"g-hook":1,"g-leader":1,"g-line":1,"g-mask":1,"g-other":1,"g-reel":1,"g-rod":1,"g-set":1,"g-suit":1,"g-watch":1,"g-weights":1,"inchiku":1,"jerkbait":1,"jig-head":1,"metal-jig":1,"micro-jig":1,"minnow":1,"octopus-jig":1,"other":1,"popper":1,"sabiki":1,"slow-pitch-jig":1,"soft-plastic":1,"spinner":1,"spoon":1,"squid-jig":1,"stickbait":1,"tai-rubber":1,"trolling-feather":1,"trolling-plug":1,"trolling-skirt":1,"trolling-squid":1,"vibration":1};
+T3['acc-beads']='g-acc-beads';T3['acc-float']='g-acc-float';T3['acc-led']='g-acc-led';T3['acc-rig']='g-acc-rig';T3['acc-ring']='g-acc-ring';T3['acc-sinker']='g-acc-sinker';T3['acc-snap']='g-acc-snap';T3['acc-swivel']='g-acc-swivel';T3['fins']='g-fins';T3['float']='g-float';T3['hook']='g-hook';T3['leader']='g-leader';T3['mask']='g-mask';T3['other']='g-other';T3['reel']='g-reel';T3['rod']='g-rod';T3['set']='g-set';T3['suit']='g-suit';T3['watch']='g-watch';T3['weights']='g-weights';/*@@T3END*/
 })();

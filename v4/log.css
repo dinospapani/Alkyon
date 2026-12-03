@@ -718,8 +718,39 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkprev{display:block;width:150px;border-radius:12px;background:#e9f0f4;padding:4px;margin:4px 0}.tkprev svg{display:block;width:100%;height:auto}
 
 /* 29/11 δεύτερο πέρασμα: σε σκούρο θέμα πιο απαλό φόντο πίσω από τα σχέδια, για να μη «φωτίζουν» οι κάρτες */
-:root[data-theme=dark] .tkpk .tkpa,:root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkpk .tkpa,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa,:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
+:root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
+
+/* 3/12/2026 (Dinos) νέα εμφάνιση επιλογής είδους: κάρτα ενιαία (εικόνα + όνομα), ομάδες με τίτλο, επιλογή πορτοκαλί με ✓,
+   3 στήλες σε μικρά κινητά. Εικόνες 3D (.tk3): στρώματα χρώματος με μάσκα + εικόνα hard-light (tackle-art.js) */
+.tk3{position:relative;display:block;isolation:isolate;width:100%;aspect-ratio:8/5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
+.tk3 i{position:absolute;inset:0;-webkit-mask:var(--m) 0 0/200% 100% no-repeat;mask:var(--m) 0 0/200% 100% no-repeat}
+.tk3 i+i{-webkit-mask-position:100% 0;mask-position:100% 0}
+.tk3 img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:hard-light}
+.tk3.fix img{mix-blend-mode:normal}
+.tk3.glow{filter:drop-shadow(0 0 5px rgba(200,255,176,.7)) drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+:root:root .tkth.art:has(.tk3),:root:root .tkcov.art:has(.tk3),:root:root .tkprev.art:has(.tk3){background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))!important}
+.tkcov.art .tk3{width:auto;height:82px;margin:0 auto}.tkprev .tk3{width:100%}
+:root{--tk-plate-1:#ffffff;--tk-plate-2:#e3ecef;--tk-card:#f4f8f8}
+:root[data-theme=dark],html.night{--tk-plate-1:#17465a;--tk-plate-2:#0e2c38;--tk-card:#0f2f3d}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tk-plate-1:#17465a;--tk-plate-2:#0e2c38;--tk-card:#0f2f3d}}
+.tkpick{gap:8px}
+@media (max-width:379px){.tkpick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tkpk{position:relative;padding:0;gap:0;border-radius:14px;background:var(--tk-card);border:1px solid var(--line);overflow:hidden;min-height:44px}
+.tkpk .tkpa{border-radius:0;padding:4px 6px 2px;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))}
+.tkpk .tkpa:has(svg){background:#e9f0f4}
+:root[data-theme=dark] .tkpk .tkpa:has(svg),html.night .tkpk .tkpa:has(svg){background:#c3cfd7}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa:has(svg){background:#c3cfd7}}
+.tkpk small{display:flex;align-items:center;justify-content:center;min-height:2.5em;padding:5px 4px 6px;font-size:12px;font-weight:550;color:var(--ink-2)}
+.tkpk.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--tk-card))}
+.tkpk.on small{color:var(--ink);font-weight:700}
+.tkpk.on::after{content:"✓";position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:800 11px/18px var(--font);text-align:center;box-shadow:0 0 0 2px var(--tk-card)}
+.tkgh{display:flex;align-items:center;gap:7px;margin:12px 0 7px;font:700 11.5px/1.2 var(--font);letter-spacing:.07em;text-transform:uppercase;color:var(--sea)}
+.tkgh:first-child{margin-top:4px}
+.tkgh i{font-style:normal;font-weight:600;letter-spacing:0;color:var(--ink-3)}
+.tkgh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+/* «Αποθήκευση» της φόρμας εξοπλισμού: πάντα στο κάτω μέρος, πάνω από την περιοχή ασφαλείας */
+.bform:has(.tkpickw)>.btn.pri.full{position:sticky;bottom:8px;z-index:3;box-shadow:0 -10px 18px -6px var(--bg),0 6px 16px -8px rgba(0,0,0,.45)}
 
 /* 30/11 tackle-match: έλεγχος σετ ανά τεχνική (✔ ταιριάζει · ⚠ θέμα · ℹ συμβουλή · — χωρίς στοιχεία) */
 .tkmatch{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:2px 0 4px;display:grid;gap:6px}
