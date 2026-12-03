@@ -16,12 +16,15 @@ const R = win.AlkyonRoute, SH = win.ALKYON_SHOALS || [];
 const hav = (a, b, c, d) => { const r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(x))); };
 const TRIPS = [
   { name: 'paphos-latchi', from: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' }, to: { lat: 35.0413, lon: 32.3953, name: 'Λιμάνι Λατσιού (λεκάνη)' } },
+  { name: 'latchi-paphos', from: { lat: 35.0413, lon: 32.3953, name: 'Λιμάνι Λατσιού (λεκάνη)' }, to: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' } },
+  { name: 'paphos-latchi-b', from: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' }, to: { lat: 35.0392, lon: 32.3958, name: 'Λατσί (σημείο 250 m νότια, όπως η 1η δοκιμή)' } },
 ];
 fs.mkdirSync(path.join(ROOT, 'route_check'), { recursive: true });
 for (const t of TRIPS) {
   const out = { trip: t, opt: { clr: 200, minDepth: 3 }, at: new Date().toISOString() };
   try {
     const r = await R.plan(t.from, t.to, 200, 1, { minDepth: 3, shoals: SH });
+    out.coast = r.coast || null; out.harbour = r.harbour || null;
     out.result = { err: r.err || null, straight: !!r.straight, unsafe: !!r.unsafe, len: r.len || null, direct: r.direct || hav(t.from.lat, t.from.lon, t.to.lat, t.to.lon), safety: r.safety || null, n: r.pts ? r.pts.length : 0 };
     out.pts = r.pts || (r.straight ? [[t.from.lat, t.from.lon], [t.to.lat, t.to.lon]] : []);
     /* ανάλυση κατά μήκος: δείγμα ανά ~50 m, βάθος (EMODnet), απόσταση από στεριά, ξέρες OSM σε ≤ 400 m */
@@ -46,8 +49,21 @@ for (const t of TRIPS) {
       for (const s of samples) { const d = hav(s.lat, s.lon, x[0], x[1]); if (d < best) { best = d; bkm = s.km; } }
       if (best <= 400) near.push({ lat: x[0], lon: x[1], depth: x[2], kind: x[3], name: x[4], dist: Math.round(best), km: bkm }); }
     out.nearShoals = near.sort((a, b) => a.km - b.km);
+    /* πραγματική απόσταση από την ακτή OSM και διασταυρώσεις με ακτή/κυματοθραύστες/μώλους */
+    try {
+      const OL = await R._osmLines({ s: Math.floor(bb.s / 0.05) * 0.05, n: Math.ceil(bb.n / 0.05) * 0.05, w: Math.floor(bb.w / 0.05) * 0.05, e: Math.ceil(bb.e / 0.05) * 0.05 });
+      const kx = 111320 * Math.cos(35 * Math.PI / 180), ky = 111320;
+      const segD = (p, a, b) => { const ax = (a[1] - p.lon) * kx, ay = (a[0] - p.lat) * ky, bx = (b[1] - p.lon) * kx, by = (b[0] - p.lat) * ky, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy, t = L2 ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / L2)) : 0; return Math.hypot(ax + vx * t, ay + vy * t); };
+      for (const sm of samples) { let m = 1e9; for (const L of OL) for (let i = 1; i < L.length; i++) { if (Math.abs(L[i][0] - sm.lat) > 0.02 || Math.abs(L[i][1] - sm.lon) > 0.025) continue; const d = segD(sm, L[i - 1], L[i]); if (d < m) m = d; } sm.osm = Math.round(m); }
+      const xs = (p1, p2, p3, p4) => { const d = (p2[1] - p1[1]) * (p4[0] - p3[0]) - (p2[0] - p1[0]) * (p4[1] - p3[1]); if (!d) return false; const ua = ((p4[1] - p3[1]) * (p1[0] - p3[0]) - (p4[0] - p3[0]) * (p1[1] - p3[1])) / d, ub = ((p2[1] - p1[1]) * (p1[0] - p3[0]) - (p2[0] - p1[0]) * (p1[1] - p3[1])) / d; return ua > 0 && ua < 1 && ub > 0 && ub < 1; };
+      const cr = []; for (let k = 1; k < out.pts.length; k++) for (const L of OL) for (let i = 1; i < L.length; i++) if (xs(out.pts[k - 1], out.pts[k], L[i - 1], L[i])) cr.push({ seg: k, at: L[i] });
+      out.crossings = cr;
+      const mo = samples.filter(sm => sm.km * 1000 > SKIP && sm.km * 1000 < along - SKIP && sm.osm < 1e9);
+      out.minOsmCoast = mo.reduce((m, sm) => (m == null || sm.osm < m.osm ? sm : m), null);
+      out.under200 = mo.filter(sm => sm.osm < 200).map(sm => [sm.km, sm.osm]);
+    } catch (e) { out.osmErr = String(e).slice(0, 200); }
     out.samples = samples.filter((s, i) => i % 4 === 0);
   } catch (e) { out.error = String(e && e.stack || e).slice(0, 500); }
   fs.writeFileSync(path.join(ROOT, 'route_check', t.name + '.json'), JSON.stringify(out, null, 1));
-  console.log(t.name, JSON.stringify({ result: out.result, error: out.error, minDepth: out.minDepth, minCoast: out.minCoast, shallow: (out.shallow || []).length, near: (out.nearShoals || []).length }));
+  console.log(t.name, JSON.stringify({ result: out.result, coast: out.coast, harbour: out.harbour, error: out.error, minDepth: out.minDepth, minOsmCoast: out.minOsmCoast, under200: out.under200, crossings: out.crossings, shallow: (out.shallow || []).length, near: (out.nearShoals || []).map(x => x.dist) }));
 }
