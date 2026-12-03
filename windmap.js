@@ -347,11 +347,13 @@ function loop(ts){
   raf=requestAnimationFrame(loop); if(ts-last<33) return; last=ts;
   var s=map.getSize(); ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='rgba(0,0,0,'+(RM?1:(window.ALKYON_WINDY?0.11:0.08))+')'; ctx.fillRect(0,0,s.x,s.y); ctx.globalCompositeOperation='source-over'; ctx.lineWidth=1.6; ctx.lineCap='round';
   var sc=0.12*Math.pow(2,(map.getZoom()-8)*0.35);
+  /* perf-apps (§22): μία φορά ανά καρέ, όχι ανά σωματίδιο (πριν: ανάγνωση localStorage + JSON για κάθε γραμμή, χιλιάδες φορές το δευτερόλεπτο). Ίδιο αποτέλεσμα. */
+  var sea=seaOn(), LWm=window.AlkyonLandWx?AlkyonLandWx():'mid';
   for(var i=0;i<parts.length;i++){
     var p=parts[i], ll=map.containerPointToLatLng([p.x,p.y]), v=sample(ll.lat,ll.lng);
     if(!v||p.age--<=0){ parts[i]=np(); parts[i].age=40+Math.floor(Math.random()*30); continue; }
     var nx=p.x+v.u*sc, ny=p.y-v.v*sc;
-    var sea=seaOn(), LWm=window.AlkyonLandWx?AlkyonLandWx():'mid', lf=LWm==='full'?1:onLand(ll.lat,ll.lng)?(LWm==='faint'?0.3:0.6):1; /* 1.6.6: αχνές γραμμές πάνω στη στεριά, για να φαίνεται */
+    var lf=LWm==='full'?1:onLand(ll.lat,ll.lng)?(LWm==='faint'?0.3:0.6):1; /* 1.6.6: αχνές γραμμές πάνω στη στεριά, για να φαίνεται */
     if(window.ALKYON_WINDY){ /* v31z520: όπως το Windy: λευκά σωματίδια πάνω στο χρωματιστό πεδίο, ορατά και στον ασθενή άνεμο */
       /* v31z524: η εικόνα δείχνει την ένταση: δυνατός άνεμος = πυκνές, μακριές, παχιές γραμμές· άπνοια = λίγες, κοντές, αχνές */
       if(p.vis==null) p.vis=Math.random();

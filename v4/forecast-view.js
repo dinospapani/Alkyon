@@ -25,13 +25,10 @@ function delPlace(id){ ls.set('alkyon-places',saved().filter(function(p){ return
 
 /* είδος-στόχος από «Τι να ψαρέψω» της κλασικής έκδοσης */
 /* 1.14.29: χλωροφύλλη τώρα (για τον δείκτη που μαθαίνει): από τη διαφάνεια του δορυφόρου (Kd490) που ήδη φέρνει η «Ορατότητα νερού»· Morel: Kd490 = 0,0166 + 0,0773·Chl^0,6715 */
-function chlNow(p){ try{ var la=+p.lat, lo=+p.lon; if(!(la>30&&la<46.5&&lo>-6&&lo<37)) return null; var c=ls.get('alkyon-v4-clar',{})||{}, hit=c[la.toFixed(2)+','+lo.toFixed(2)], v=hit&&hit.v;
-  if(!v||v.err||!(+v.kd490>0)||!v.date||Date.now()-Date.parse(v.date.slice(0,10))>4*864e5){ if(B.clarity&&B.clarity.sat&&!(hit&&Date.now()-hit.at<3600e3)) B.clarity.sat(la,lo).catch(function(){}); return null; }
-  var x=(+v.kd490-0.0166)/0.0773; return x>0?Math.round(Math.pow(x,1/0.6715)*1000)/1000:0.02; }catch(e){ return null; } }
+/* 3/12: η ίδια πηγή με τα Best Spots (B.clarity.chlAt: δορυφόρος, αλλιώς η σάρωση των Best Spots ≤ 3 km) */
+function chlNow(p){ return B.clarity&&B.clarity.chlAt?B.clarity.chlAt(p.lat,p.lon,true):null; }
 /* 1.14.30: θερμοκλινές τώρα (για τον δείκτη): από το προφίλ θερμοκρασίας που ήδη φέρνει η κάρτα θερμοκλινούς (μοντέλο Copernicus) */
-function thdNow(p){ try{ var la=+p.lat, lo=+p.lon; if(!(la>30&&la<46.5&&lo>-6&&lo<37)||!B.clarity||!B.clarity.thermo) return null; var c=ls.get('alkyon-v4-clar',{})||{}, hit=c['p'+la.toFixed(2)+','+lo.toFixed(2)];
-  if(!hit||!hit.v||!hit.v.prof||Date.now()-hit.at>36*3600e3){ if(B.clarity.prof&&!(hit&&Date.now()-hit.at<3600e3)) B.clarity.prof(la,lo).catch(function(){}); return null; }
-  if(hit.v.prof.length<3) return null; var th=B.clarity.thermo(hit.v.prof); return th?th.top:0; }catch(e){ return null; } }
+function thdNow(p){ return B.clarity&&B.clarity.thdAt?B.clarity.thdAt(p.lat,p.lon,true):null; }
 function spCfg(){ var n=ls.get('alkyon-advsp',''); if(!n) return null; var e=(window.SPKB||[]).filter(function(k){ return k.n===n; })[0]; return e?{n:e.n,l:e.l,sst:e.sst}:{n:n}; }
 
 /* διόρθωση κύματος από τις δικές σου παρατηρήσεις (ίδιος κανόνας με την κλασική, alkyon-seaobs) */

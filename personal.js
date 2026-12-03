@@ -13,7 +13,9 @@ const ADV={sessions:50};                                              // από 
 const moonOf=ms=>{let a=((ms-REF)/86400000)%SYN; if(a<0)a+=SYN; return Math.floor(a/SYN*4+0.5)%4;};
 const windCls=w=>w==null||isNaN(w)?null:w<8?0:w<=14?1:2;
 const PTS=['fast','slow','stable','rise'];
-const biteMs=(b,utcMin)=>{ if(!b||!b.date||!b.time) return null; const [y,m,d]=b.date.split('-').map(Number), [hh,mm]=b.time.split(':').map(Number); return Date.UTC(y,m-1,d,hh,mm)-utcMin*60000; };
+/* tz-history (§25, 3/12/2026): η ώρα του ψαριού είναι τοπική του τόπου· με b.tz (διαφορά εκείνης της μέρας, π.χ. θερινή ώρα) γίνεται σωστός απόλυτος χρόνος.
+   Χωρίς b.tz (παλιά εγγραφή): όπως πριν, με τη ζώνη της συσκευής. Όταν b.tz = ζώνη συσκευής, το αποτέλεσμα είναι ακριβώς ίδιο με πριν. */
+const biteMs=(b,utcMin)=>{ if(!b||!b.date||!b.time) return null; const [y,m,d]=b.date.split('-').map(Number), [hh,mm]=b.time.split(':').map(Number); const off=typeof b.tz==='number'?b.tz:utcMin; return Date.UTC(y,m-1,d,hh,mm)-off*60000; };
 /* 1.14.88: έξοδος όπου ο ψαράς είπε ότι έπιασε αλλά δεν τα έγραψε δεν μετρά ως ώρες χωρίς τσίμπημα (fish0, ίδιος κανόνας με το AlkyonScore.session) */
 const unlogged=t=>t.fish0==='unlogged'||(t.fish0==='log'&&!(+t.count>0));
 function sessionsOf(trips){ return (trips||[]).filter(t=>t&&t.startMs&&t.endMs&&t.endMs>t.startMs&&(t.endMs-t.startMs)>=10*60000&&(t.endMs-t.startMs)<=16*3600000&&!unlogged(t)); }
@@ -42,16 +44,18 @@ function prepOne(s,bites,misses,utcMin){
   const win=x=>x.ms!=null&&x.ms>=s.startMs-600000&&x.ms<=s.endMs+600000;
   const inS=s.manual?[]:(bites||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win);
   const inM=s.manual?[]:(misses||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win);
+  /* tz-history (§25): ζώνη του τόπου της εξόδου (s.tz, αλλιώς των ψαριών της, αλλιώς της συσκευής) για ήλιο/φάση ημέρας */
+  const stz=typeof s.tz==='number'?s.tz:((inS.concat(inM).find(x=>typeof x.b.tz==='number')||{b:{tz:utcMin}}).b.tz);
   const cH={}; if(Array.isArray(s.condH)) s.condH.forEach(r=>{ if(Array.isArray(r)) cH[r[0]]={pt:r[1],w:r[2]}; });
   const cd0=s.cond0||{}, hasH=!s.manual&&Object.keys(cH).length>0;
   const cond=ms=>{ const r=hasH?cH[Math.floor(ms/3600000)]:null; return r?{ptrend:r.pt,wind:windCls(r.w)}:{ptrend:PTS.indexOf(cd0.ptrend),wind:windCls(cd0.wind)}; };
   const ev=inS.concat(inM).map(x=>{ const ms=Math.min(Math.max(x.ms,s.startMs),s.endMs-1), q=cond(ms), bp=PTS.indexOf(x.b.ptrend), bw=windCls(x.b.wind!=null?+x.b.wind:null);
-    return {ms,f:{block:phaseAt(ms,lat,lon,utcMin),moon:moonOf(ms),ptrend:bp>=0?bp:q.ptrend,wind:bw!=null?bw:q.wind}}; });
+    return {ms,f:{block:phaseAt(ms,lat,lon,stz),moon:moonOf(ms),ptrend:bp>=0?bp:q.ptrend,wind:bw!=null?bw:q.wind}}; });
   const mv=Array.isArray(s.moving)?s.moving.filter(m=>Array.isArray(m)&&!ev.some(e=>e.ms>=m[0]&&e.ms<=m[1])):[]; /* πλεύση χωρίς τσίμπημα */
   const sl=[]; let hrs=0, mvH=0;
   for(let t=s.startMs;t<s.endMs;t+=600000){ const dh=Math.min(600000,s.endMs-t)/3600000, mid=t+dh*1800000;
     if(mv.some(m=>mid>=m[0]&&mid<=m[1])){ mvH+=dh; continue; }
-    const q=cond(mid); sl.push({dh,f:{block:phaseAt(mid,lat,lon,utcMin),moon:moonOf(mid),ptrend:q.ptrend,wind:q.wind}}); hrs+=dh; }
+    const q=cond(mid); sl.push({dh,f:{block:phaseAt(mid,lat,lon,stz),moon:moonOf(mid),ptrend:q.ptrend,wind:q.wind}}); hrs+=dh; }
   const manualC=s.manual?Math.max(0,+s.count||0):0;
   return {id:s.id,manual:!!s.manual,sl,ev,hrs,mvH,catches:s.manual?manualC:inS.length,bitesAll:s.manual?manualC:ev.length};
 }

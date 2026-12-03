@@ -300,6 +300,19 @@ B.vnoteRecord=recordNote;
 function offlineLog(why){ if(!B.quickRec) return; var id=B.quickRec(false,null,null,true); try{ if(B.say) B.say(T('Χωρίς σήμα. Έγραψα το ψάρι, πες μου τι είναι.','No signal. Catch logged, tell me what it is.'),null,'vno',0); }catch(e){}
   B.toast(T('Χωρίς σήμα: το ψάρι γράφτηκε. Πες είδος και βάρος και θα κρατηθούν ως ηχογράφηση.','No signal: catch logged. Say species and weight to record a note.')); setTimeout(function(){ recordNote(id,8); },900); return id; }
 B.voiceOffline=offlineLog;
+/* voice-offline (§18, 3/12/2026, μικρή εκδοχή): ψάρια με φωνητική σημείωση χωρίς είδος = «θέλουν συμπλήρωση».
+   Όταν επιστρέψει το σήμα (και στο άνοιγμα, αν έχει σήμα): υπενθύμιση με «Συμπλήρωσε ›» → η κανονική φόρμα του ψαριού με «▶ Άκου» και 🎤.
+   Το είδος το βάζει/επιβεβαιώνει ο χρήστης με «Αποθήκευση». Η ηχογράφηση ΔΕΝ σβήνεται (μόνο με «ακύρωση» αμέσως μετά ή διαγραφή του ψαριού). */
+var VN_GAP=30*60000;
+function vnPending(){ try{ return B.store.raw('bites').filter(function(b){ return b&&!b.deleted&&b.vnote&&!b.miss&&!b.species; }).sort(function(a,b){ return String(b.date+b.time).localeCompare(String(a.date+a.time)); }); }catch(e){ return []; } }
+function vnRemind(force){ if(navigator.onLine===false) return false; var L=vnPending(); if(!L.length) return false; var last=+B.ls.get('alkyon-vn-rem',0)||0; if(!force&&Date.now()-last<VN_GAP) return false;
+  B.ls.set('alkyon-vn-rem',Date.now());
+  B.toast((L.length===1?T('Έχεις 1 ψάρι με φωνητική σημείωση χωρίς είδος.','You have 1 catch with a voice note and no species.'):T('Έχεις ','You have ')+L.length+T(' ψάρια με φωνητική σημείωση χωρίς είδος.',' catches with a voice note and no species.')),12000,
+    {label:T('Συμπλήρωσε ›','Complete ›'),fn:function(){ var b=vnPending()[0]; if(b&&B.biteForm) B.biteForm(b); }});
+  return true; }
+window.addEventListener('online',function(){ setTimeout(function(){ vnRemind(false); },4000); });
+setTimeout(function(){ vnRemind(false); },6000);
+B.vnoteTodo={list:vnPending,remind:vnRemind};
 /* ---------- 1.9.68: φωνητικές ερωτήσεις («πόσα ψάρια;», «πόσο αέρα;», «τι ώρα δύει;», «πόσο μακριά το λιμάνι;») ---------- */
 function here(){ var f=(B.trip&&B.trip.fix&&B.trip.fix())||(B.lastPos&&B.lastPos()); return f&&f.lat!=null?f:null; }
 function hm(min){ min=((Math.round(min)%1440)+1440)%1440; return B.pad(Math.floor(min/60))+':'+B.pad(min%60); }
@@ -403,7 +416,7 @@ function vcLoop(){ if(!VC.on||!SR) return; if(Date.now()<VC.pauseTo){ setTimeout
   r.onresult=function(e){ for(var i=e.resultIndex;i<e.results.length;i++){ var res=e.results[i]; if(!res.isFinal) continue; var alts=[]; for(var k=0;k<res.length;k++) alts.push(res[k].transcript); vcHandle(alts); } };
   r.onerror=function(e){ if(e.error==='not-allowed'||e.error==='service-not-allowed'){ VC.on=false; B.ls.set('alkyon-vcmd',false); B.toast(T('Οι φωνητικές εντολές χρειάζονται άδεια μικροφώνου.','Voice commands need microphone permission.')); B.emit('vcmd'); }
     /* 1.9.68: χωρίς σήμα δεν ξαναδοκιμάζει συνέχεια (μπαταρία)· ξανά σε 30″ */
-    else if(e.error==='network'){ VC.pauseTo=Date.now()+30000; if(!VC.netMsg||Date.now()-VC.netMsg>600000){ VC.netMsg=Date.now(); B.toast(T('Χωρίς σήμα: οι φωνητικές εντολές περιμένουν. Πάτα το 🎤 για ψάρι με ηχογράφηση.','No signal: voice commands are waiting. Tap 🎤 for a catch with a voice note.')); } } };
+    else if(e.error==='network'){ VC.pauseTo=Date.now()+30000; if(!VC.netMsg||Date.now()-VC.netMsg>600000){ VC.netMsg=Date.now(); /* voice-offline (§18): και με φωνή, για να μη νομίζεις ότι σε ακούει */ try{ if(B.say) B.say(T('Χωρίς σήμα. Οι φωνητικές εντολές σταμάτησαν. Πάτα το ψάρι.','No signal. Voice commands stopped. Tap the fish button.'),null,'vnet',0); }catch(x){} B.toast(T('Χωρίς σήμα: οι φωνητικές εντολές περιμένουν. Πάτα το 🎤 για ψάρι με ηχογράφηση.','No signal: voice commands are waiting. Tap 🎤 for a catch with a voice note.')); } } };
   r.onend=function(){ VC.rec=null; if(VC.on) setTimeout(vcLoop,350); };
   try{ r.start(); VC.rec=r; }catch(e){ VC.rec=null; setTimeout(vcLoop,2000); } }
 function vcSync(){ var want=vcWanted()&&!document.hidden; if(want&&!VC.on){ VC.on=true; vcLoop(); } else if(!want&&VC.on){ VC.on=false; try{ VC.rec&&VC.rec.stop(); }catch(e){} } }

@@ -196,7 +196,8 @@ function clear(){ var m=M(); if(grp&&m) m.removeLayer(grp); grp=null; }
 function draw(res){ var m=M(); if(!m) return; clear(); grp=L.layerGroup().addTo(m);
   res.top.forEach(function(a,i){ L.marker([a.p.la,a.p.lo],{icon:L.divIcon({className:'mk best c-'+(a.conf||'medium')+(a.rs&&a.rs.k==='rst'?' rst':''),iconSize:null,html:'<i>'+(i+1)+'</i><b>'+(a.conf==='low'?'~':'')+a.score+'</b>'})}).on('click',function(){ detail(a,i); }).addTo(grp); }); }
 function dayName(ds){ try{ return new Date(ds+'T12:00:00').toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'long',day:'numeric',month:'short'}); }catch(e){ return ds; } }
-function detail(a,i){ var p=a.p, d=a.d, body=h('div',null,
+function detail(a,i){ var p=a.p, d=a.d, bt=B.spotBest?h('p',{class:'bsbt',text:T('Καλύτερη ώρα: υπολογίζεται…','Best time: calculating…')}):null /* spot-best-time (§12) */, body=h('div',null,
+    bt,
     h('p',{class:'sub',text:T('Βαθμός τόπου ','Place score ')+a.score+' · '+T('βεβαιότητα ','confidence ')+(CONFN[a.conf]||CONFN.medium)+' · '+B.num(a.dk,1)+(last&&lastRes&&lastRes.gps?T(' km από σένα',' km from you'):T(' km από το κέντρο',' km from the centre'))}),
     h('ul',{class:'bsw'},a.why.map(function(w){ return h('li',{text:w}); })),
     a.rs&&a.rs.k==='rst'?h('p',{class:'bsrst',text:'⚠ '+T('Περιορισμοί αλιείας εδώ: ','Fishing restrictions here: ')+a.rs.n+T('. Δες τους κανόνες στον χάρτη (Περιορισμοί).','. Check the rules on the map (Restrictions).')}):null,
@@ -208,7 +209,8 @@ function detail(a,i){ var p=a.p, d=a.d, body=h('div',null,
     h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Πρόγνωση εδώ','Forecast here'),onclick:function(){ sh.close(); fcAt(p.la,p.lo,T('Πρόταση ','Suggestion ')+(i+1)); }}),
       B.spotFormAt?h('button',{class:'btn',type:'button',text:T('Αποθήκευση σημείου','Save spot'),onclick:function(){ sh.close(); B.spotFormAt(p.la,p.lo); }}):null),
     h('p',{class:'sub',text:T('Ενδεικτικό: συνδυασμός γνωστών ενδείξεων, όχι εγγύηση.','Indicative: a combination of known signs, not a guarantee.')}));
-  var sh=B.sheet({title:'#'+(i+1)+' · '+dayName(d.date),body:body}); }
+  var sh=B.sheet({title:'#'+(i+1)+' · '+dayName(d.date),body:body});
+  if(bt) B.spotBest.forSpot(a,win()).then(function(v){ bt.textContent=B.spotBest.text(v); bt.classList.toggle('none',!!(v&&(v.err||v.none))); }); }
 function fcAt(lat,lon,name){ var a=ls.get('alkyon-places',[])||[], id='p'+Math.round(lat*100)+'_'+Math.round(lon*100);
   if(!a.some(function(p){ return p.id===id; })){ a.unshift({id:id,name:name,lat:+lat.toFixed(4),lon:+lon.toFixed(4),watch:false,map:1}); ls.set('alkyon-places',a.slice(0,10)); }
   ls.set('alkyon-fcsel',id); location.hash='#forecast'; }
@@ -260,7 +262,7 @@ function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
   Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
-    last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; show(quiet); });
+    last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; if(B.clarity&&B.clarity.scanSave) B.clarity.scanSave(data); show(quiet); });
 }
 function isOn(){ return active; }
 function set(v){ active=!!v; if(active) run(true); else { clear(); last=null; lastC=null; lastRes=null; paintPill(null); } }

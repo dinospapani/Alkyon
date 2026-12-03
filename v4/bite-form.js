@@ -213,7 +213,7 @@ B.biteForm=function(edit,opt){
   var tripSel=null, tsel=null;
   if(e){ var trs=S.raw('trips').filter(function(t){ return !t.deleted&&t.sid; }).sort(function(a,b){ return (b.startMs||0)-(a.startMs||0); }).slice(0,40);
     tsel=h('select',{class:'select'}); tsel.append(h('option',{value:'',text:T('Καμία έξοδος','No trip')}));
-    trs.forEach(function(t){ var d=t.startMs?new Date(t.startMs):null; tsel.append(h('option',{value:t.sid,text:(t.date||'')+(d?' '+B.pad(d.getHours())+':'+B.pad(d.getMinutes()):'')+(t.spot?' · '+t.spot:'')})); });
+    trs.forEach(function(t){ var d=t.startMs?(B.tzh?B.tzh.hm(t.startMs,B.tzh.tripTz(t,[])):B.pad(new Date(t.startMs).getHours())+':'+B.pad(new Date(t.startMs).getMinutes())):null; tsel.append(h('option',{value:t.sid,text:(t.date||'')+(d?' '+d:'')+(t.spot?' · '+t.spot:'')})); });
     if(e.trip&&!trs.some(function(t){ return t.sid===e.trip; })) tsel.append(h('option',{value:e.trip,text:T('Τρέχουσα / άλλη έξοδος','Current / other trip')}));
     tsel.value=e.trip||''; tripSel=field(T('Έξοδος','Trip'),tsel); }
   /* ελάχιστο νόμιμο μέγεθος και προειδοποιήσεις (ίδιοι κανόνες με την κλασική: rules.js, Τμήμα Αλιείας) */
@@ -292,7 +292,7 @@ B.biteForm=function(edit,opt){
   var segF=h('button',{type:'button',class:'bfseg-b','aria-pressed':String(!miss.checked),text:'🐟 '+T('Ψάρι','Fish'),onclick:function(){ setMiss(false); }}),
       segM=h('button',{type:'button',class:'bfseg-b miss','aria-pressed':String(miss.checked),text:'✕ '+T('Χάθηκε','Lost'),onclick:function(){ setMiss(true); }});
   function setMiss(v){ if(miss.checked===v) return; miss.checked=v; segF.setAttribute('aria-pressed',String(!v)); segM.setAttribute('aria-pressed',String(v)); try{ miss.dispatchEvent(new Event('change')); }catch(x){} law(); }
-  var micB=!e&&B.voice&&B.voice.ok?h('button',{class:'bfic',type:'button','aria-label':T('Πες το','Say it'),title:T('Πες το','Say it'),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',onclick:function(){ B.voice.fill(applyVoice); }}):null;
+  var micB=(!e||e.vnote&&!e.species)&&B.voice&&B.voice.ok? /* voice-offline (§18): και στη συμπλήρωση ψαριού με φωνητική σημείωση */ h('button',{class:'bfic',type:'button','aria-label':T('Πες το','Say it'),title:T('Πες το','Say it'),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',onclick:function(){ B.voice.fill(applyVoice); }}):null;
   var camB=h('button',{class:'bfic',type:'button','aria-label':T('Φωτογραφία','Photo'),title:T('Φωτογραφία','Photo'),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',onclick:function(){ more.open=true; B.camera({onPhotos:addFiles,fallback:function(){ camTop.click(); }}); }});
   var top=h('div',{class:'bftop'},h('div',{class:'bfseg',role:'group','aria-label':T('Ψάρι ή χαμένο','Fish or lost')},segF,segM,h('label',{class:'vh'},miss,T('Χάθηκε','Lost'))),micB,camB);
   /* forms-1202 (Dinos 2/12/2026 13:38): τα πεδία ακολουθούν το ψάρεμα που διάλεξες (είσοδος ή Προφίλ)· το ψάρι το κρατά (rec.prof).
@@ -404,6 +404,8 @@ B.biteForm=function(edit,opt){
       h('label',{class:'tg'},priv,h('span',{text:T('Ιδιωτικό: δεν το βλέπουν οι φίλοι','Private: friends cannot see it')})));
   var form=h('form',{class:'bform bf2',novalidate:true},
     datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof))))),techList(prof,uniq(all.map(function(b){ return b.tech; }))),
+    /* voice-offline (§18): ψάρι από τη θάλασσα χωρίς σήμα: άκου τη σημείωση και συμπλήρωσε (🎤 ή με το χέρι) */
+    e&&e.vnote&&B.vnote?h('div',{class:'vnplay'},h('button',{class:'btn full',type:'button',text:T('▶ Άκου τη φωνητική σημείωση','▶ Play the voice note'),onclick:function(){ var me=this; B.vnote.get(e.id).then(function(bl){ if(!bl){ B.toast(T('Η ηχογράφηση δεν βρέθηκε σε αυτό το κινητό.','The recording is not on this phone.')); return; } var au=h('audio',{controls:true,src:URL.createObjectURL(bl)}); me.replaceWith(au); try{ var pr=au.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(x){} }); }}),!e.species?h('small',{class:'wn',text:T('Άκου τη σημείωση και συμπλήρωσε είδος, βάρος, μήκος (ή πάτα το μικρόφωνο πάνω δεξιά και πες τα ξανά). Τίποτα δεν αποθηκεύεται χωρίς «Αποθήκευση».','Play the note and fill in species, weight, length (or tap the microphone at the top right and say them again). Nothing is saved without “Save”.')}):null):null,
     top,pfRow,
     gearIt?h('p',{class:'gearnote',text:T('Εργαλείο: ','Gear: ')+(gearIt.name||'')}):null,
     h('section',{class:'bfcard'},
@@ -447,7 +449,7 @@ B.biteForm=function(edit,opt){
     if((wA.value&&!wB.value)||(!wA.value&&wB.value)){ wErr.textContent=T('Βάλε και τις δύο ώρες (από και έως), ή καμία.','Enter both times (from and to), or neither.'); winBox.open=true; err.textContent=wErr.textContent; return; }
     if(wA.value&&wB.value&&wA.value===wB.value){ wErr.textContent=T('Οι δύο ώρες είναι ίδιες.','The two times are the same.'); winBox.open=true; err.textContent=wErr.textContent; return; }
     wErr.textContent='';
-    rec=Object.assign({},e||{},{date:date,time:time,tz:-new Date().getTimezoneOffset(),species:name,latin:kb?kb.l:(pickLa||latinOf(name)||(e&&e.latin)||''),bait:bait.value.trim(),tech:techV,
+    rec=Object.assign({},e||{},{date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:name,latin:kb?kb.l:(pickLa||latinOf(name)||(e&&e.latin)||''),bait:bait.value.trim(),tech:techV,
       depth:(window.AlkyonUnits&&AlkyonUnits.depthIn?AlkyonUnits.depthIn(num(dep)):num(dep)),kg:num(kg),len:num(len),notes:notes.value.trim(),place:place,lat:lat,lon:lon,src:e?(e.src||'app'):'v4'}); if(kgAuto&&rec.kg!=null) rec.kgEst=true; else delete rec.kgEst;
     /* 1.13.8: βαρόμετρο κινητού τη στιγμή του ψαριού (μόνο στις εφαρμογές, αν υπάρχει μέτρηση < 20′) */
     try{ if(B.baro&&B.baro.ok()&&!(e&&e.pb)){ var pbm=new Date(date+'T'+(time||'12:00')).getTime(), pbv=B.baro.forCatch(pbm); if(pbv) rec.pb=pbv; } }catch(x){}
@@ -520,7 +522,7 @@ function trackAt(tms){ var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(
 function localAt(ms){ var d=new Date(ms); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'T'+B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
 B.quickRec=function(miss,at,tms,quiet){
   var S=st(), f=(B.troll&&B.troll.sim&&B.troll.sim.on()&&B.troll.sim.fix())||(B.trip&&B.trip.fix&&B.trip.fix())||null, p=at||(tms?trackAt(tms):null)||(f&&Math.abs((tms||Date.now())-(f.t||0))<180000?f:B.lastPos()), dt=tms?localAt(tms):nowLocal(), date=dt.slice(0,10), time=dt.slice(11,16);
-  var rec={date:date,time:time,tz:-new Date().getTimezoneOffset(),species:'',latin:'',bait:'',tech:'',depth:null,kg:null,len:null,notes:'',place:'',lat:null,lon:null,photo:false,src:at?(miss?'miss-map':'map'):(miss?'miss':'quick'),prof:B.prof()}; try{ if(B.baro&&B.baro.ok()){ var pbq=B.baro.forCatch(Date.now()); if(pbq) rec.pb=pbq; } }catch(x){} /* 1.13.8 */
+  var rec={date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:'',latin:'',bait:'',tech:'',depth:null,kg:null,len:null,notes:'',place:'',lat:null,lon:null,photo:false,src:at?(miss?'miss-map':'map'):(miss?'miss':'quick'),prof:B.prof()}; try{ if(B.baro&&B.baro.ok()){ var pbq=B.baro.forCatch(Date.now()); if(pbq) rec.pb=pbq; } }catch(x){} /* 1.13.8 */
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
   var tk=lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;

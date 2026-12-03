@@ -158,6 +158,12 @@ B.tripStartExtras=function(routeInput){
     fixNow(function(p){ portsNear(p.lat,p.lon,8000).then(function(l){ l=l.filter(function(x){ return x.named; }).slice(0,8); if(!l.length){ hint.textContent=T('Δεν βρέθηκαν λιμάνια κοντά.','No ports found nearby.'); return; }
       l.forEach(function(x){ opts.push({name:x.name,lat:x.lat,lon:x.lon,sub:B.num(x.d,1)+' km'}); sel.append(h('option',{value:String(opts.length-1),text:x.name+' · '+B.num(x.d,1)+' km'})); }); sel.value=String(opts.length-l.length); hint.textContent=T('Βρέθηκαν ','Found ')+l.length+'.'; })
       .catch(function(){ hint.textContent=T('Δεν φορτώθηκαν λιμάνια. Χρειάζεται σύνδεση.','Ports did not load. Needs a connection.'); }); },function(){ hint.textContent=T('Δεν βρέθηκε θέση GPS.','No GPS fix.'); }); }});
+  /* fishing-live (3/12/2026, ζήτημα Dinos): αν είσαι > 1,5 km από το μόνιμο λιμάνι, βρες μόνο σου λιμάνι έως 1,5 km από τη θέση σου και προεπίλεξέ το.
+     Το μόνιμο δεν αλλάζει χωρίς ερώτηση (το apply ρωτά «Μόνιμο ή μόνο για αυτή την έξοδο;» όπως πριν). Χωρίς σήμα/θέση: μένει το μόνιμο. */
+  if(fp==='boat'&&S.home) fixNow(function(p){ if(distKm(p.lat,p.lon,S.home.lat,S.home.lon)<=1.5) return;
+    portsNear(p.lat,p.lon,3000).then(function(l){ var x=(l||[]).filter(function(y){ return y.named&&y.d<=1.5; })[0]; if(!x||!sel.isConnected&&!sel.parentNode) return;
+      opts.push({name:x.name,lat:x.lat,lon:x.lon,sub:B.num(x.d,1)+' km',auto:1}); sel.append(h('option',{value:String(opts.length-1),text:x.name+' · '+B.num(x.d,1)+' km'})); sel.value=String(opts.length-1);
+      hint.textContent=T('Βρέθηκε από τη θέση σου (είσαι μακριά από το λιμάνι σου).','Found from your position (you are away from your home port).'); }).catch(function(){}); },function(){});
   var clb=h('button',{class:'btn full',type:'button'}); function clTxt(){ S=load(); clb.textContent='✓ '+T('Λίστα ελέγχου','Checklist')+' ('+clCount()+'/'+S.cl.items.length+')'; } clTxt(); clb.addEventListener('click',function(){ openCl(function(){ setTimeout(function(){ B.tripStart(); },50); }); });
   var nodes=[h('label',{class:'fld'},h('span',{text:lab}),sel,hint),h('div',{class:'acts',style:{marginTop:'-4px'}},find)];
   if(fp==='boat') nodes.push(clb);

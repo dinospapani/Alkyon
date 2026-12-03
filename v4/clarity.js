@@ -55,7 +55,26 @@ B.clarityEst=function(lat,lon,date,time){ var c=ls.get('alkyon-fc7',null), fc=c&
 /* 1.14.38: η πηγή (μοντέλο Copernicus…) στο (i) δίπλα στον τίτλο· η πρακτική συμβουλή μένει ορατή */
 function srcInfo(box){ try{ var f=box.querySelector('p.foot'), t=box.querySelector('h3'); if(!f||!t||!B.infoAdd) return; var tx=f.textContent, i=tx.search(/(Μοντέλο|μοντέλο) Copernicus|Copernicus Mediterranean/);
   if(i<0){ f.remove(); B.infoAdd(t,tx); return; } var tip=tx.slice(0,i).trim(), src=tx.slice(i).trim(); if(tip) f.textContent=tip; else f.remove(); B.infoAdd(t,src); }catch(e){} }
-B.clarity={estimate:estimate,sat:sat,fromSat:fromSat,level:level,prof:prof,thermo:thermo};
+/* 3/12 (Dinos): ΜΙΑ πηγή χλωροφύλλης/θερμοκλινούς για τον βαθμό, ίδια στην Πρόγνωση και στα Best Spots (μόνο Μεσόγειος).
+   Χλωροφύλλη: πρώτα ο δορυφόρος του σημείου (Kd490, ≤ 4 ημέρες· Morel Kd490 = 0,0166 + 0,0773·Chl^0,6715)·
+   αλλιώς το πλησιέστερο σημείο της σάρωσης των Best Spots (≤ 3 km, εικόνα ≤ 4 ημερών). Θερμοκλινές: προφίλ ≤ 36 ώρες. */
+var SK='alkyon-v4-bschl';
+function med(la,lo){ return la>30&&la<46.5&&lo>-6&&lo<37; }
+function fresh(day){ var t=Date.parse(String(day||'').slice(0,10)); return t>0&&Date.now()-t<=4*864e5; }
+function scanSave(data){ try{ if(!data||!data.pts||!fresh(data.chlDay)) return; var o=ls.get(SK,null), m={};
+  if(o&&o.p) o.p.forEach(function(x){ if(fresh(x[3])) m[x[0].toFixed(3)+','+x[1].toFixed(3)]=x; });
+  data.pts.forEach(function(p){ if(p&&+p.chl>0&&p.la!=null&&p.lo!=null) m[(+p.la).toFixed(3)+','+(+p.lo).toFixed(3)]=[+p.la,+p.lo,+p.chl,String(data.chlDay).slice(0,10)]; });
+  var a=Object.keys(m).map(function(k){ return m[k]; }); ls.set(SK,{p:a.slice(-3000)}); }catch(e){} }
+function scanChl(la,lo){ var o=ls.get(SK,null); if(!o||!o.p) return null; var best=null, bd=3;
+  o.p.forEach(function(x){ if(!fresh(x[3])) return; var d=km(la,lo,x[0],x[1]); if(d<=bd){ bd=d; best=x; } }); return best?best[2]:null; }
+function chlAt(la,lo,ask){ try{ la=+la; lo=+lo; if(!med(la,lo)) return null; var c=ls.get(CK,{})||{}, hit=c[la.toFixed(2)+','+lo.toFixed(2)], v=hit&&hit.v;
+  if(v&&!v.err&&+v.kd490>0&&fresh(v.date)){ var x=(+v.kd490-0.0166)/0.0773; return x>0?Math.round(Math.pow(x,1/0.6715)*1000)/1000:0.02; }
+  if(ask&&!(hit&&Date.now()-hit.at<3600e3)) sat(la,lo).catch(function(){});
+  return scanChl(la,lo); }catch(e){ return null; } }
+function thdAt(la,lo,ask){ try{ la=+la; lo=+lo; if(!med(la,lo)) return null; var c=ls.get(CK,{})||{}, hit=c['p'+la.toFixed(2)+','+lo.toFixed(2)];
+  if(!hit||!hit.v||!hit.v.prof||Date.now()-hit.at>36*3600e3){ if(ask&&!(hit&&Date.now()-hit.at<3600e3)) prof(la,lo).catch(function(){}); return null; }
+  if(hit.v.prof.length<3) return null; var th=thermo(hit.v.prof); return th?th.top:0; }catch(e){ return null; } }
+B.clarity={estimate:estimate,sat:sat,fromSat:fromSat,level:level,prof:prof,thermo:thermo,chlAt:chlAt,thdAt:thdAt,scanSave:scanSave};
 /* v31z545: θερμοκρασία σε βάθος / θερμοκλινές (ίδια συνάρτηση Supabase, mode=profile, μοντέλο Copernicus Μεσογείου). Αν η συνάρτηση δεν απαντά, η κάρτα δεν εμφανίζεται. */
 function prof(lat,lon){ var key='p'+lat.toFixed(2)+','+lon.toFixed(2), c=ls.get(CK,{})||{}, hit=c[key];
   if(hit&&Date.now()-hit.at<6*3600000) return Promise.resolve(hit.v);
