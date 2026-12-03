@@ -135,7 +135,7 @@ function plan(from,to,clr,mul,opt){
     return Promise.all([g,rp,lp]);
   }).then(function(gr){ var g=gr[0], lines=gr[2];
     var P=prep(g,gr[1],lines), cell=Math.max(P.mx,P.my), minClr=SAFE?Math.max(clr+cell*0.5,Math.min(P.mx,P.my)*1.2):Math.max(clr,Math.min(P.mx,P.my)*1.2), SF=opt?safety(P,opt,bb0):null, useSF=!!SF;
-    var free=Math.min(3000,Math.max(clr*3,800)), A=toIJ(P,from.lat,from.lon), B=toIJ(P,to.lat,to.lon);
+    var free=SAFE&&lines?Math.max(clr*2,400):Math.min(3000,Math.max(clr*3,800)), A=toIJ(P,from.lat,from.lon), B=toIJ(P,to.lat,to.lon);  /* route-safe: με ακριβή ακτή το λιμάνι το κάνει το λεπτό σκέλος */
     if(!inside(P,A[0],A[1])||!inside(P,B[0],B[1])) return {err:'outside'};
     function nearSea(c){ /* πλησιέστερο κελί θάλασσας μέσα σε ~2 km */
       var rad=Math.ceil(2000/Math.min(P.mx,P.my)), best=null, bd=1e18;
