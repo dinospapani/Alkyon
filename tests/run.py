@@ -802,6 +802,28 @@ with sync_playwright() as p:
       return o; }""")
     check('έξοδος με 0 ψάρια: «Έπιασες κάτι;» με τρεις απαντήσεις· «δεν θα τα γράψω» → εκτός ελέγχου (k=u), «τίποτα» → μετρά (k=l), «θα τα γράψω» → ανοίγει η φόρμα (1.14.88)',
           len(r['q'][1])==3 and r['q'][1]==['Δεν έπιασα τίποτα','Έπιασα, θα τα γράψω τώρα','Έπιασα, αλλά δεν θα τα γράψω'] and r['un'][0]=='unlogged' and r['un'][1]=='u' and r['un'][3] and r['none'][:3]==['none',0,'l'] and not r['none'][3] and r['log'][0]=='log' and r['log'][1]=='u' and r['log'][2] and not r['log'][3] and not pg._errs, [r,pg._errs]); c.close()
+    # trip-summary (§16): στο «Τέλος εξόδου», μετά τις ερωτήσεις, μήνυμα με κουμπί «Δες τη σύνοψη» (όχι αυτόματο φύλλο, 3/12)· κρατιέται μέσα στην έξοδο και ξαναβγαίνει με κουμπί στις λεπτομέρειες
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__ts){sessionStorage.__ts=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-s9',start:Date.now()-90*60000,due:Date.now()+3*3600000,route:'TS',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, p2=n=>String(n).padStart(2,'0'), dt=m=>{ const d=new Date(Date.now()-m*60000); return [d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),p2(d.getHours())+':'+p2(d.getMinutes())]; };
+          const add=(m,x)=>{ const q=dt(m); AK.store.save('bites',Object.assign({date:q[0],time:q[1],trip:'trip-s9',lat:34.7,lon:32.4},x)); };
+          add(80,{species:'Σαργός',kg:0.8,tech:'Βυθού',bait:'Γαρίδα'}); add(75,{species:'Σαργός',kg:0.6,tech:'Βυθού',bait:'Γαρίδα'}); add(70,{miss:true,species:'Συναγρίδα'});
+          AK.trip.back(); await W(1500);
+          for(let i=0;i<6;i++){ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) break; const bt=s.querySelector('.rateq .btn, .bform .btn:not(.del)'); if(!bt) break; bt.click(); await W(900); }
+          o.auto=!!document.querySelector('.sheet.on .tsum'); await W(3200); const ta=document.querySelector('.toast.on .tact'); o.tact=ta?ta.textContent:null; if(ta){ ta.click(); await W(900); }
+          const sc=document.querySelector('.sheet.on .tsum'); o.end=sc?[...sc.querySelectorAll('.tss h3')].map(x=>x.textContent):null; o.txt=sc?sc.textContent:'';
+          const t=JSON.parse(localStorage.getItem('alkyon-trips')||'[]').filter(x=>!x.deleted).find(x=>x.sid==='trip-s9')||{}; o.sum=t.sum?[t.sum.v,!!t.sum.at,t.sum.try&&t.sum.try.ready]:null;
+          o.fs=sc?[...sc.querySelectorAll('.tsl li, .tsl small, .conf')].map(e=>parseFloat(getComputedStyle(e).fontSize)).reduce((a,b)=>Math.min(a,b),99):0;
+          document.querySelectorAll('.sheet.on .btn.pri').forEach(x=>x.click()); await W(700);
+          localStorage.setItem('alkyon-v4-logtab',JSON.stringify('trips')); location.hash='#map'; await W(600); location.hash='#log'; await W(1800); const row=document.querySelector('.triprow'); if(row){ row.click(); await W(900); }
+          o.closed=!document.querySelector('.sheet.on .tsum'); const tb=document.querySelector('.sheet.on .tsumb'); o.tb=tb?tb.textContent:null; if(tb){ tb.click(); await W(500); }
+          const dc=document.querySelector('.sheet.on .tsum'); o.det=dc?[...dc.querySelectorAll('.tss h3')].map(x=>x.textContent):null; o.dtxt=dc?dc.textContent:''; return o; }""")
+        H=['Τι δούλεψε','Τι δεν δούλεψε','Τι να δοκιμάσεις'] if lang=='el' else ['What worked','What did not work','What to try']
+        nd='Δεν υπάρχουν ακόμα αρκετά δεδομένα' if lang=='el' else 'There is not enough data yet'
+        sb='Δες τη σύνοψη' if lang=='el' else 'See the summary'
+        check('%s Σύνοψη εξόδου (§16): στο τέλος της εξόδου κουμπί «Δες τη σύνοψη» (όχι αυτόματο φύλλο) → Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις, «δεν υπάρχουν αρκετά δεδομένα» χωρίς προσωπικό ιστορικό, χαμένο ψάρι, κρατιέται (t.sum) και ξαναβγαίνει στις λεπτομέρειες, γράμματα ≥ 12 px'%lang,
+              not r['auto'] and r['tact']==sb and r['closed'] and r['tb']==sb and r['end']==H and r['det']==H and r['sum']==[1,True,False] and nd in r['txt'] and ('Σαργός' in r['txt'] or 'Sargo' in r['txt'] or 'seabream' in r['txt'].lower()) and ('1' in r['txt']) and r['fs']>=12 and nd in r['dtxt'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("if(!sessionStorage.__g){sessionStorage.__g=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-g1',start:Date.now()-90*60000,due:Date.now()+3*3600000,route:'G',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), t0=Date.now()-90*60000, pts=[], mla=1/111320, mlo=1/(111320*Math.cos(34.7*Math.PI/180)); let t=t0, m=0, s=5;
