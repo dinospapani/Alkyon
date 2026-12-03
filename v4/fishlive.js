@@ -1,6 +1,7 @@
 /* Alkyon 4 · §17 Λειτουργία ψαρέματος: ζωντανές τιμές (fishing-live, 3/12/2026).
-   Στο πάνελ «ΨΑΡΕΜΑ» (map-view modePaint), μία ήρεμη γραμμή με ό,τι έλειπε:
-   💨 άνεμος · 🌊 κύμα (με σήματα ποιότητας §21) · 🎯 βαθμός της ώρας · ⚓ απόσταση από λιμάνι · ✓/⚠ ασφάλεια.
+   3/12 21:40 (Dinos): ΟΧΙ γραμμή στο πάνελ «ΨΑΡΕΜΑ» (μένει λεπτό, κανόνας 1.14.80). Άνεμος, κύμα και όρια υπήρχαν ήδη στην πάνω μπάρα της εξόδου·
+   ό,τι έλειπε μπαίνει εκεί ως επιλογή (έως 3, «Στη μπάρα, δίπλα στον άνεμο»): «Βαθμός ώρας», «Απόσταση από λιμάνι», «Προστασία εξόδου» (bar()).
+   Το row() μένει για άλλη χρήση/tests, δεν μπαίνει στο πάνελ.
    - Άνεμος/κύμα/βαθμός: από την αποθηκευμένη πρόγνωση (πλάνο «Θα βγω» ή η πρόγνωση της Πρόγνωσης) που είναι ≤ 30 km από τη βάρκα.
      Ο βαθμός είναι ο ίδιος αριθμός που δείχνει η Πρόγνωση για αυτή την ώρα (q.score)· κανένας νέος υπολογισμός.
    - Ό,τι δεν είναι διαθέσιμο δεν φαίνεται (χωρίς «–»). */
@@ -40,5 +41,11 @@ function row(fix){ var o=data(fix), U=window.AlkyonUnits, DQ=B.dq, parts=[];
   if(o.port) parts.push(h('span',{class:'fl',title:o.port.src==='port'?T('Απόσταση από το λιμάνι','Distance from port'):T('Απόσταση από την αφετηρία','Distance from the start'),text:'⚓ '+(o.port.nm<10?B.num(o.port.nm,1):String(Math.round(o.port.nm)))+' nm'}));
   if(o.safe) parts.push(h('button',{type:'button',class:'fl fls '+o.safe.lv,text:o.safe.txt,onclick:function(ev){ ev.stopPropagation(); var m=''; try{ m=B.trip.srv(); }catch(e){} B.toast(m||o.safe.txt,7000); }}));
   return parts.length?h('div',{class:'mprow mplive'},parts):null; }
-B.fishLive={data:data,row:row,_pick:pickFc};
+/* για την πάνω μπάρα της εξόδου (map-view meBarHTML): κείμενο ενός στοιχείου, ή '' αν δεν υπάρχει */
+function bar(k,fix){ var o=data(fix);
+  if(k==='score') return o.score!=null?T('βαθμός ','score ')+o.score:'';
+  if(k==='port') return o.port?(o.port.src==='port'?T('λιμάνι ','port '):T('αφετηρία ','start '))+(o.port.nm<10?B.num(o.port.nm,1):String(Math.round(o.port.nm)))+' nm':'';
+  if(k==='prot') return o.safe?(o.safe.lv==='ok'?o.safe.txt:'<em>'+o.safe.txt+'</em>'):'';
+  return ''; }
+B.fishLive={data:data,row:row,bar:bar,_pick:pickFc};
 })();
