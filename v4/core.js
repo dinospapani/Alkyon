@@ -139,7 +139,9 @@ window.AK.countrySelect=function(cur,fn){ var A=window.AK, s=document.createElem
    Δεν αλλάζουν: αποθηκευμένα δεδομένα, πεδία που γράφεις (input/textarea), εκδόσεις (1.10.11), συντεταγμένες με 4+ δεκαδικά,
    λεπτά μοιρών (42.071′), ό,τι έχει κλάση .nodec. Τα αγγλικά μένουν με τελεία. */
 var DEC=/(^|[^\d.,:\/\w])(\d+)\.(\d{1,3})(?![\d.'′°])/g;
-function decEl(t){ return (t&&t.indexOf('.')>=0&&/\d\.\d/.test(t))?t.replace(DEC,'$1$2,$3'):t; }
+/* route-safe/wrecks (3/12/2026): εκδόσεις αδειών μένουν με τελεία («CC-BY 4.0», «ODbL 1.0», «Licence v3.0») */
+var LIC=/(CC[- ]BY(?:[- ]SA)?|ODbL|Licen[cs]e|OGL|GPL|MIT|Apache)\s?v?$/i;
+function decEl(t){ return (t&&t.indexOf('.')>=0&&/\d\.\d/.test(t))?t.replace(DEC,function(m,a,b,c,off){ return LIC.test(t.slice(Math.max(0,off-14),off+a.length))?m:a+b+','+c; }):t; }
 window.AK.decEl=decEl;
 if(!EN){
   var SKIP='input,textarea,select,script,style,code,pre,.nodec,[contenteditable],.leaflet-control-attribution';
