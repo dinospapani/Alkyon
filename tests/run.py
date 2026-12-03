@@ -747,6 +747,17 @@ with sync_playwright() as p:
     check('tz-history: κινητό στο Λονδίνο · έξοδος στην Κύπρο δείχνει 06:30–10:00 (ώρα τόπου, UTC+2) · παλιά έξοδος χωρίς ζώνη μένει όπως πριν, χωρίς ετικέτα',
           r['a'][:1]==['06:30'] and '10:00' in r['a'] and 'UTC+2' in r['rows'] and r['b'][:1]==['04:30'] and 'UTC+' not in r['brows'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# spot-best-time (§12): καλύτερη ώρα ανά Best Spot = ίδιος βαθμός ώρας με την Πρόγνωση')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'), ds=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+      const a={p:{la:34.70,lo:32.40},d:{date:ds}}, v=await AK.spotBest.forSpot(a,{h0:0,h1:23});
+      const fc=await PF.getForecast(34.70,32.40,null,{days:1}), day=fc.days.find(x=>x.date===ds), sc=day?day.hours.filter(q=>q.safe!==false&&q.score!=null).map(q=>Math.round(q.score)):[];
+      return {v, max:sc.length?Math.max(...sc):null, txt:AK.spotBest.text(v)}; }""")
+    v=r['v']
+    check('spot-best-time: με την πραγματική forecast.js, η καλύτερη ώρα του σημείου έχει τον ίδιο βαθμό με την Πρόγνωση για το ίδιο σημείο (και βεβαιότητα)',
+          (v.get('best')==r['max'] and 'Καλύτερη ώρα: ' in r['txt'] and v.get('lv') in ('low','medium','high')) or (v.get('none') and r['max'] is None), [r,pg._errs])
+    c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

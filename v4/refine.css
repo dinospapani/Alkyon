@@ -603,3 +603,6 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 .dqb.old,.dqb.miss{border-color:var(--poor-ink);color:var(--poor-ink)}.dqb.ver{border-color:var(--good);color:var(--good)}
 .foot.dqold{color:var(--poor-ink);font-weight:600}
 .mapwx .mw .dqb{height:18px;min-width:18px;font-size:12px}
+
+/* spot-best-time (§12): «Καλύτερη ώρα» στο «Γιατί εδώ;» */
+.bsbt{margin:0 0 6px;font:600 15px/1.4 var(--font);color:var(--ink)}.bsbt.none{font-weight:500;color:var(--ink-2)}
