@@ -12,7 +12,7 @@ var LB={block:function(i){ return (EN?PP.LIGHT_EN:PP.LIGHT_EL)[i]; },
   wind:function(i){ return [T('ήπιος άνεμος','light wind'),T('μέτριος άνεμος','moderate wind'),T('δυνατός άνεμος','strong wind')][i]; }};
 /* δείκτες συνθηκών αυτού του ψαριού, με τον ίδιο τρόπο που τα μετρά το μοντέλο */
 function idx(b,utc){ var ms=PP.biteMs(b,utc), o={};
-  if(ms!=null&&typeof b.lat==='number') o.block=PP.phaseAt(ms,b.lat,b.lon,utc);
+  if(ms!=null&&typeof b.lat==='number') o.block=PP.phaseAt(ms,b.lat,b.lon,typeof b.tz==='number'?b.tz:utc); /* tz-history (§25) */
   if(ms!=null) o.moon=PP.moonOf(ms);
   var pi=['fast','slow','stable','rise'].indexOf(b.ptrend); if(pi>=0) o.ptrend=pi;
   var wi=windCls(b.wind); if(wi!=null) o.wind=wi; return o; }

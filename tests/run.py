@@ -732,6 +732,21 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{ const f=[...document.querySelectorAll('.sheet.on label.fld')].find(l=>/Λιμάνι αναχώρησης|Departure port/.test(l.textContent)); if(!f) return null; const s=f.querySelector('select'); return [s.options[s.selectedIndex].text, (f.querySelector('small')||{}).textContent||'', JSON.parse(localStorage.getItem('alkyon-smart')).home.name]; }")
     check('fishing-live: λιμάνι αναχώρησης αναγνωρίζεται από τη θέση όταν είσαι μακριά από το μόνιμο (προεπιλογή «Μαρίνα Τεστ», το μόνιμο δεν άλλαξε)', bool(r) and 'Μαρίνα Τεστ' in r[0] and 'θέση σου' in r[1] and r[2]=='Πάφος' and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# tz-history (§25): έξοδος στην Κύπρο, κινητό στο Λονδίνο')
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Europe/London'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
+    c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.add_init_script("""if(!sessionStorage.tzh){sessionStorage.tzh=1; const S=Date.UTC(2026,11,3,4,30), E=Date.UTC(2026,11,3,8,0);
+      localStorage.setItem('alkyon-trips',JSON.stringify([{id:'tz1',sid:'S9',date:'2026-12-03',spot:'Ζώνη',startMs:S,endMs:E,tz:120,tzn:'Asia/Nicosia',count:1,_u:1},{id:'tz2',date:'2026-12-01',spot:'Χωρίς ζώνη',startMs:S-2*864e5,endMs:E-2*864e5,count:0,_u:1}]));
+      localStorage.setItem('alkyon-bites',JSON.stringify([{id:'tzb',date:'2026-12-03',time:'07:10',tz:120,trip:'S9',species:'Σαργός',kg:0.5,lat:34.7,lon:32.4,_u:1}]));
+      localStorage.setItem('alkyon-v4-logtab',JSON.stringify('trips'));}""")
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}; const rows=[...document.querySelectorAll('.triprow')];
+      const pick=t=>rows.find(x=>x.textContent.includes(t));
+      let rw=pick('Ζώνη'); if(rw){ rw.click(); await W(900); } const sh=document.querySelector('.sheet.on'); o.a=sh?[...sh.querySelectorAll('.tlx b')].map(x=>x.textContent):[]; o.rows=sh?sh.textContent:'';
+      AK.closeSheet(); await W(500); rw=pick('Χωρίς ζώνη'); if(rw){ rw.click(); await W(900); } const s2=document.querySelector('.sheet.on'); o.b=s2?[...s2.querySelectorAll('.tlx b')].map(x=>x.textContent):[]; o.brows=s2?s2.textContent:''; return o; }""")
+    check('tz-history: κινητό στο Λονδίνο · έξοδος στην Κύπρο δείχνει 06:30–10:00 (ώρα τόπου, UTC+2) · παλιά έξοδος χωρίς ζώνη μένει όπως πριν, χωρίς ετικέτα',
+          r['a'][:1]==['06:30'] and '10:00' in r['a'] and 'UTC+2' in r['rows'] and r['b'][:1]==['04:30'] and 'UTC+' not in r['brows'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

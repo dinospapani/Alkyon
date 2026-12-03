@@ -16,7 +16,10 @@ var OUT_MIN=3, OUT_MID=[4,5], OUT_HI=[6,8];  /* [με ψάρι, σύνολο ε�
 var KEYS=['block','moon','ptrend','wind'];
 
 function pad(n){ return (n<10?'0':'')+n; }
-function hmOf(ms){ var d=new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+/* tz-history (§25): ώρες στην ώρα του τόπου της εξόδου (TZ ορίζεται ανά έξοδο στο facts/card) */
+var TZ=null;
+function hmOf(ms){ if(B.tzh) return B.tzh.hm(ms,TZ); var d=new Date(ms); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+function hrOf(ms){ return B.tzh?B.tzh.hour(ms,TZ):new Date(ms).getHours(); }
 function msOf(b){ try{ if(B.biteMs){ var v=B.biteMs(b); if(isFinite(v)) return v; } }catch(e){}
   if(!b||!b.date||!b.time) return null; var p=b.date.split('-').map(Number), q=b.time.split(':').map(Number); if(p.length<3||q.length<2||isNaN(p[0])||isNaN(q[0])) return null; return new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(); }
 function cnt(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
@@ -30,11 +33,12 @@ function eventsOf(t){ try{ var S=B.store; return S.raw('bites').filter(function(
 
 /* ---------- Τι δούλεψε / Τι δεν δούλεψε (από τα δεδομένα της εξόδου) ---------- */
 function facts(t,evs){
+  TZ=B.tzh?B.tzh.tripTz(t,evs):null;
   evs=(evs||[]).map(function(b){ return {b:b,ms:msOf(b)}; }).filter(function(x){ return x.ms!=null; }).sort(function(a,b){ return a.ms-b.ms; });
   var rod=evs.filter(function(x){ return !x.b.gear&&!isPest(x.b); }), fish=rod.filter(function(x){ return !x.b.miss; }), lost=rod.filter(function(x){ return x.b.miss; });
   var gear=evs.filter(function(x){ return x.b.gear&&!x.b.miss&&!isPest(x.b); }).reduce(function(s,x){ return s+cnt(x.b); },0);
   var W={n:0,kg:0,sp:{},hr:{},place:{},tech:{},bait:{},lure:{},wind:[],wave:[],depth:[],moon:{}};
-  fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,new Date(x.ms).getHours(),n);
+  fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,hrOf(x.ms),n);
     inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?DN(b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
     if(b.wind!=null&&b.wind!==''&&!isNaN(+b.wind)) W.wind.push(+b.wind); if(b.wave!=null&&b.wave!==''&&!isNaN(+b.wave)) W.wave.push(+b.wave); if(b.depth!=null&&b.depth!==''&&!isNaN(+b.depth)) W.depth.push(+b.depth);
     try{ if(window.PF&&PF.moonPhase){ var f=PF.moonPhase(x.ms).f; inc(W.moon,Math.round(f*8)%8,n); } }catch(e){} });
@@ -61,7 +65,7 @@ function facts(t,evs){
 function confOf(o,M){ var ok=!!(M.valid&&M.valid.gain>0.05); return ok&&o.w>=OUT_HI[0]&&o.n>=OUT_HI[1]?'hi':o.w>=OUT_MID[0]&&o.n>=OUT_MID[1]?'mid':'lo'; }
 function windCls(w){ if(w==null||w===''||isNaN(+w)) return null; w=+w; return w<8?0:w<=14?1:2; }
 function biteIdx(b,utc){ var o={}; try{ var ms=window.PP&&PP.biteMs?PP.biteMs(b,utc):msOf(b);
-  if(ms!=null&&typeof b.lat==='number') o.block=PP.phaseAt(ms,b.lat,b.lon,utc); if(ms!=null) o.moon=PP.moonOf(ms);
+  if(ms!=null&&typeof b.lat==='number') o.block=PP.phaseAt(ms,b.lat,b.lon,typeof b.tz==='number'?b.tz:utc); /* tz-history (§25) */ if(ms!=null) o.moon=PP.moonOf(ms);
   var pi=['fast','slow','stable','rise'].indexOf(b.ptrend); if(pi>=0) o.ptrend=pi; var wi=windCls(b.wind); if(wi!=null) o.wind=wi; }catch(e){} return o; }
 function has(ix,k,i){ var v=ix[k]; return Array.isArray(v)?v.indexOf(i)>=0:v===i; }
 /* μετρά εξόδους (όχι ψάρια) από το ιστορικό: σε πόσες υπήρχε η συνθήκη k=i και σε πόσες από αυτές πιάστηκε ψάρι με καλάμι σε αυτή */
@@ -69,7 +73,7 @@ function outings(k,i,hist,utc){ var n=0,w=0; (hist||[]).forEach(function(x){ var
 function history(cur){ try{ var S=B.store, by={}; S.raw('bites').forEach(function(b){ if(b&&!b.deleted&&b.trip&&!b.miss&&!b.gear&&!isPest(b)) (by[b.trip]=by[b.trip]||[]).push(b); });
   return S.raw('trips').filter(function(t){ return t&&!t.deleted&&t.startMs&&t.endMs&&!(cur&&t.id===cur.id&&!cur.endMs); }).map(function(t){ return {t:t,fish:t.sid&&by[t.sid]||[]}; }); }catch(e){ return []; } }
 function tripIdx(t,utc){ var o={block:[]}; try{ if(!window.PP) return o; var a=t.startMs, e=t.endMs||a, lat=typeof t.lat==='number'?t.lat:(t.cond0&&t.cond0.lat), lon=typeof t.lon==='number'?t.lon:(t.cond0&&t.cond0.lon);
-  if(a&&typeof lat==='number'){ for(var m=a;m<=e;m+=30*60000){ var p=PP.phaseAt(m,lat,lon,utc); if(o.block.indexOf(p)<0) o.block.push(p); } }
+  if(a&&typeof lat==='number'){ for(var m=a;m<=e;m+=30*60000){ var p=PP.phaseAt(m,lat,lon,typeof t.tz==='number'?t.tz:utc); if(o.block.indexOf(p)<0) o.block.push(p); } }
   if(a) o.moon=PP.moonOf(a+(e-a)/2);
   var c=t.cond0||{}, pi=['fast','slow','stable','rise'].indexOf(c.ptrend); if(pi>=0) o.ptrend=pi;
   if(c.wind!=null&&!isNaN(+c.wind)){ var w=+c.wind; o.wind=w<8?0:w<=14?1:2; } }catch(e){} return o; }
