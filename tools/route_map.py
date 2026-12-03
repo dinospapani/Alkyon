@@ -31,6 +31,10 @@ for f in glob.glob('route_check/*.json'):
     if j.get('minCoast'): spots.append((j['minCoast']['lat'], j['minCoast']['lon'], 'coast'))
     for x in j.get('nearShoals', []):
         if x['dist'] <= 250 and not any(abs(x['lat'] - s[0]) < 0.02 and abs(x['lon'] - s[1]) < 0.02 for s in spots): spots.append((x['lat'], x['lon'], 'shoal'))
+    P0 = j['pts'][0]; P1 = j['pts'][-1]
+    for nm, (la, lo) in (('start', P0), ('end', P1)):
+        d = 0.009
+        draw(j, '%s_%s.png' % (base, nm), box=(la - d, la + d, lo - d * 1.2, lo + d * 1.2), size=(1000, 1000), zoom=16)
     for i, (la, lo, why) in enumerate(spots[:6]):
         d = 0.018
         draw(j, '%s_zoom%d.png' % (base, i + 1), box=(la - d, la + d, lo - d * 1.2, lo + d * 1.2), size=(1000, 1000), zoom=15)
