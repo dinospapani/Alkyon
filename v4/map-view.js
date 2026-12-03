@@ -1121,6 +1121,8 @@ function modePaint(){ if(!root) return; var m=md.m;
     if(cuF&&cuF.kn>=0.05) row.push(h('span',{class:'mpr',html:T('ρεύμα ','current ')+B.num(cuF.kn,1)+' kn '+(B.arrowSvg?B.arrowSvg(cuF.dir,'#f0a640',15):COMP[Math.round(cuF.dir/45)%8])}));
     if(c&&(c.n||c.miss)) row.push(h('span',{class:'mpr mpf',text:'🐟 '+c.n+(c.miss?' · ✕ '+c.miss:'')}));
     if(row.length) md.el.append(h('div',{class:'mprow'},row));
+    /* fishing-live (§17): άνεμος · κύμα · βαθμός ώρας · απόσταση από λιμάνι · ασφάλεια (μόνο όσα υπάρχουν) */
+    if(B.fishLive){ var lv=B.fishLive.row(fixNow); if(lv) md.el.append(lv); }
     tgt(); }
   md.chip.hidden=!md.el.classList.contains('off')&&!!md.el.className.match(/run|fish|anc/); }
 B.mapMode=function(){ return md.m; };

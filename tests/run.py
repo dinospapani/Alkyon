@@ -711,6 +711,20 @@ with sync_playwright() as p:
               (('1 ψάρι με φωνητική σημείωση' if L else '1 catch with a voice note') in r['toast']) and r['act']==('Συμπλήρωσε ›' if L else 'Complete ›') and r['play'] and r['mic'] and r['hint'] and r['audio']
               and r['sp'] and r['left']==0 and r['blob'] and r2>=1 and not pg._errs, [r,r2,pg._errs]); c.close()
 
+    print('# fishing-live (§17): γραμμή ζωντανών τιμών στο πάνελ «ΨΑΡΕΜΑ»')
+    for lang in ('el','en'):
+        L=lang=='el'; now=int(time.time()*1000)
+        flinit="""if(!sessionStorage.fl){sessionStorage.fl=1;const d=new Date(),p=n=>String(n).padStart(2,'0'),day=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+          localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));
+          localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T8',start:%d,due:%d,phone:'99123456'}));
+          localStorage.setItem('alkyon-smart',JSON.stringify({home:{lat:35.03,lon:33.3,name:'Λιμάνι'}}));
+          localStorage.setItem('alkyon-fc7',JSON.stringify({id:'gps',sp:'',t:Date.now(),fc:{days:[{date:day,hours:[{hr:d.getHours(),wind:12,dir:315,wave:0.6,score:67.6,safe:true}]}]}}));}"""%(now-600000,now+3600000)
+        c=ctx(b,lang=lang); c.add_init_script(flinit); pg=page(c); pg.goto(BASE+"/v4/#map"); pg.wait_for_timeout(6500)
+        r=pg.evaluate("()=>{const p=document.querySelector('.mcpanel.fish'), l=p&&p.querySelector('.mplive'); return {cells:p?[...p.querySelectorAll('.mpc > i')].map(x=>x.textContent):[], live:l?l.textContent:'', ik:l?[...l.querySelectorAll('.pik')].map(x=>x.className.replace(/.*pik-/,'')):[], fs:l?Math.min(...[...l.querySelectorAll('.fl')].map(e=>parseFloat(getComputedStyle(e).fontSize))):0}; }")
+        sp='ΤΑΧΥΤΗΤΑ' if L else 'SPEED'
+        check('%s fishing-live: πάνελ ΨΑΡΕΜΑ με ίδια κελιά + γραμμή άνεμος · κύμα · βαθμός 68 · απόσταση nm · ✓ προστασία, με τα εικονίδια της εφαρμογής (γράμματα ≥ 12 px)'%lang,
+              sp in r['cells'] and r['ik']==['wind','wave','target','anchor'] and ('Bft' in r['live'] or 'kn' in r['live']) and ' m' in r['live'] and '68' in r['live'] and 'nm' in r['live'] and (('✓ προστασία' if L else '✓ protected') in r['live']) and r['fs']>=12 and not pg._errs, [r,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)
