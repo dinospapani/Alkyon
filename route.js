@@ -7,7 +7,8 @@
    - αποφεύγει ξέρες, βράχους, ναυάγια, εμπόδια του OSM με άγνωστο βάθος ή βάθος < minDepth (ακτίνα 50 m)
    - αν δεν βρεθεί διαδρομή με αυτούς τους περιορισμούς, δίνει τη διαδρομή μόνο γύρω από στεριά με unsafe:true (για προειδοποίηση)
    route-safe (Dinos 3/12/2026, μετά τον έλεγχο Πάφος → Λατσί): με opt
-   - ακτογραμμή και κυματοθραύστες/μώλοι/προβλήτες από το OpenStreetMap (Overpass, κρύβεται στη μνήμη): τα κελιά που τα κόβουν γίνονται στεριά,
+   - ακτογραμμή OSM (με τους λιμενοβραχίονες που το OSM έχει στην ακτή): πρώτα από τα αρχεία της εφαρμογής coast/ (Κύπρος, Ελλάδα),
+     αλλού από το Overpass (και κυματοθραύστες/μώλοι/προβλήτες), κρύβεται στη μνήμη: τα κελιά που τα κόβουν γίνονται στεριά,
      ώστε η απόσταση από την ακτή να μετρά από την πραγματική ακτή (όχι από κελιά EMODnet ~120 m), με περιθώριο μισό κελί
    - μπαινοβγαίνει σε λιμάνι με λεπτό πλέγμα ~8 m γύρω από αρχή/τέλος, που δεν περνά από κυματοθραύστες
    - ξέρες/βράχια/ναυάγια με άγνωστο βάθος: 150 m (200 m όσα σκεπάζονται ή είναι στην επιφάνεια)· ρηχά: και τα γειτονικά κελιά
@@ -41,6 +42,19 @@ function osmLines(bb){ var k=[bb.s,bb.w,bb.n,bb.e].map(function(x){ return x.toF
       .then(function(r){ clearTimeout(tm); if(!r.ok) throw new Error('http'); return r.json(); }).catch(function(){ clearTimeout(tm); return ask(i+1); }); }
   var p=ask(0).then(function(j){ var L=[]; (j.elements||[]).forEach(function(e){ if(e.geometry&&e.geometry.length>1) L.push(e.geometry.map(function(g){ return [g.lat,g.lon]; })); }); return L; });
   osmC[k]={t:Date.now(),p:p}; p.catch(function(){ delete osmC[k]; }); return p; }
+/* route-safe: πρώτα η ακτογραμμή της εφαρμογής (coast/c_<lat>_<lon>.json, Κύπρος/Ελλάδα, με λιμενοβραχίονες όπου το OSM τους έχει στην ακτή,
+   δουλεύει και χωρίς σύνδεση αν έχει φορτωθεί), αλλιώς Overpass. → [[[lat,lon],…],…] | null */
+var cIdx=null, cTiles={};
+function base(){ return (typeof window!=='undefined'&&window.ALKYON_BASE)||''; }
+function coastIndex(){ if(!cIdx) cIdx=fetch(base()+'coast/index.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ return j.tiles||[]; }).catch(function(){ cIdx=null; return []; }); return cIdx; }
+function coastTile(n){ if(!cTiles[n]) cTiles[n]=fetch(base()+'coast/'+n+'.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+    .then(function(j){ return (j.l||[]).map(function(a){ var o=[]; for(var i=0;i+1<a.length;i+=2) o.push([a[i],a[i+1]]); return o; }); }).catch(function(e){ delete cTiles[n]; throw e; }); return cTiles[n]; }
+function staticLines(bb){ if(typeof fetch!=='function') return Promise.resolve(null);
+  return coastIndex().then(function(ix){ var need=[]; for(var la=Math.floor(bb.s);la<=Math.floor(bb.n);la++) for(var lo=Math.floor(bb.w);lo<=Math.floor(bb.e);lo++){ var n='c_'+la+'_'+lo; if(ix.indexOf(n)>=0) need.push(n); }
+    if(!need.length) return null;
+    return Promise.all(need.map(coastTile)).then(function(ts){ var out=[]; ts.forEach(function(L){ L.forEach(function(ln){ if(ln.some(function(x){ return x[0]>=bb.s-0.01&&x[0]<=bb.n+0.01&&x[1]>=bb.w-0.01&&x[1]<=bb.e+0.01; })) out.push(ln); }); }); return out; }); })
+    .catch(function(){ return null; }); }
+function coastLines(bb){ return staticLines(bb).then(function(L){ return L&&L.length?L:osmLines(bb); }); }
 /* σημειώνει ως εμπόδιο τα κελιά που κόβει κάθε γραμμή (δείγμα ανά 1/3 κελιού) */
 function burn(blk,g,w,h,lines,step){ if(!lines) return; for(var a=0;a<lines.length;a++){ var Ln=lines[a];
   for(var q=1;q<Ln.length;q++){ var y0=Ln[q-1][0],x0=Ln[q-1][1],y1=Ln[q][0],x1=Ln[q][1], n=Math.max(1,Math.ceil(Math.max(Math.abs((x1-x0)/g.dx),Math.abs((y1-y0)/g.dy))*(step||3)));
@@ -89,20 +103,23 @@ function fineLeg(p,q,lines,mg){ var lat0=(p[0]+q[0])/2, kx=111320*Math.cos(lat0*
   var res=Math.max(FINE,Math.max((n-s)*ky,(e-w)*kx)/420), dx=res/kx, dy=res/ky, W=Math.ceil((e-w)/dx), H=Math.ceil((n-s)/dy), N=W*H;
   var g={x0:w,y0:s,dx:dx,dy:dy}, free=new Uint8Array(N).fill(1);
   burn(free,g,W,H,lines.filter(function(L){ return L.some(function(x){ return x[0]>=s&&x[0]<=n&&x[1]>=w&&x[1]<=e; }); }),4);
+  /* ~1 κελί (8 m) περιθώριο γύρω από ακτή/κυματοθραύστη */
+  var fr2=free.slice(); for(var jj0=0;jj0<H;jj0++) for(var ii0=0;ii0<W;ii0++){ var k0=jj0*W+ii0; if(free[k0]) continue; if(ii0>0) fr2[k0-1]=0; if(ii0<W-1) fr2[k0+1]=0; if(jj0>0) fr2[k0-W]=0; if(jj0<H-1) fr2[k0+W]=0; } free=fr2;
   function ij(ll){ return [Math.floor((ll[1]-w)/dx),Math.floor((ll[0]-s)/dy)]; }
   function ok(i,j){ return i>=0&&j>=0&&i<W&&j<H&&free[j*W+i]===1; }
-  function near(c){ if(ok(c[0],c[1])) return c; for(var r=1;r<=Math.ceil(40/res);r++) for(var dj=-r;dj<=r;dj++) for(var di=-r;di<=r;di++){ if(Math.max(Math.abs(di),Math.abs(dj))!==r) continue; if(ok(c[0]+di,c[1]+dj)) return [c[0]+di,c[1]+dj]; } return null; }
-  var A=near(ij(p)), Bq=near(ij(q)); if(!A||!Bq) return null;
-  var gs=new Float32Array(N).fill(1e30), came=new Int32Array(N).fill(-1), cl=new Uint8Array(N), hp=[], hk=[];
-  function push(k,f){ hp.push(k); hk.push(f); var c=hp.length-1; while(c>0){ var pa=(c-1)>>1; if(hk[pa]<=hk[c]) break; var t=hp[pa]; hp[pa]=hp[c]; hp[c]=t; t=hk[pa]; hk[pa]=hk[c]; hk[c]=t; c=pa; } }
-  function pop(){ var top=hp[0], lk=hp.pop(), lf=hk.pop(); if(hp.length){ hp[0]=lk; hk[0]=lf; var c=0; for(;;){ var l=2*c+1,r2=l+1,m=c; if(l<hp.length&&hk[l]<hk[m]) m=l; if(r2<hp.length&&hk[r2]<hk[m]) m=r2; if(m===c) break; var t=hp[m]; hp[m]=hp[c]; hp[c]=t; t=hk[m]; hk[m]=hk[c]; hk[c]=t; c=m; } } return top; }
-  var sk=A[1]*W+A[0], tk=Bq[1]*W+Bq[0], D2=Math.SQRT2, NB=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,D2],[1,-1,D2],[-1,1,D2],[-1,-1,D2]], found=false, it=0;
-  gs[sk]=0; push(sk,Math.hypot(A[0]-Bq[0],A[1]-Bq[1]));
-  while(hp.length&&it++<400000){ var cur=pop(); if(cl[cur]) continue; cl[cur]=1; if(cur===tk){ found=true; break; } var ci=cur%W, cj=(cur-ci)/W;
+  /* η θάλασσα = ό,τι φτάνει κανείς από το q (κελί θάλασσας) χωρίς να κόψει γραμμή· έτσι το εσωτερικό της στεριάς δεν μετρά ποτέ ως θάλασσα,
+     και μια αφετηρία πάνω στην προβλήτα (στεριά) πάει στο κοντινότερο νερό που ενώνεται με τη θάλασσα (έως ~300 m) */
+  function nearOk(c){ if(ok(c[0],c[1])) return c; for(var r=1;r<=Math.ceil(60/res);r++) for(var dj=-r;dj<=r;dj++) for(var di=-r;di<=r;di++){ if(Math.max(Math.abs(di),Math.abs(dj))!==r) continue; if(ok(c[0]+di,c[1]+dj)) return [c[0]+di,c[1]+dj]; } return null; }
+  var Bq=nearOk(ij(q)); if(!Bq) return null;
+  var came=new Int32Array(N).fill(-2), qu=new Int32Array(N), qh=0, qt=0, tk=Bq[1]*W+Bq[0], NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  came[tk]=-1; qu[qt++]=tk;
+  while(qh<qt){ var cur=qu[qh++], ci=cur%W, cj=(cur-ci)/W;
     for(var z=0;z<8;z++){ var ni=ci+NB[z][0], nj=cj+NB[z][1]; if(!ok(ni,nj)) continue; if(NB[z][0]&&NB[z][1]&&(!ok(ci+NB[z][0],cj)||!ok(ci,cj+NB[z][1]))) continue;
-      var nk=nj*W+ni; if(cl[nk]) continue; var ng=gs[cur]+NB[z][2]; if(ng<gs[nk]){ gs[nk]=ng; came[nk]=cur; push(nk,ng+Math.hypot(ni-Bq[0],nj-Bq[1])); } } }
-  if(!found) return null;
-  var cells=[], k=tk; while(k>=0){ var xi=k%W; cells.push([xi,(k-xi)/W]); k=came[k]; } cells.reverse();
+      var nk=nj*W+ni; if(came[nk]!==-2) continue; came[nk]=cur; qu[qt++]=nk; } }
+  var P0=ij(p), A=null, sk=-1;
+  for(var r=0;r<=Math.ceil(300/res)&&!A;r++) for(var dj=-r;dj<=r&&!A;dj++) for(var di=-r;di<=r;di++){ if(Math.max(Math.abs(di),Math.abs(dj))!==r) continue; var ii=P0[0]+di, jj=P0[1]+dj; if(ii<0||jj<0||ii>=W||jj>=H) continue; var kk=jj*W+ii; if(came[kk]!==-2){ A=[ii,jj]; sk=kk; break; } }
+  if(!A) return null;
+  var cells=[], k=sk; while(k>=0){ var xi=k%W; cells.push([xi,(k-xi)/W]); k=came[k]; }   /* από το A (κοντά στο p) ως το q */
   function los(a,b){ var m=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))*2)); for(var t=0;t<=m;t++){ if(!ok(Math.round(a[0]+(b[0]-a[0])*t/m),Math.round(a[1]+(b[1]-a[1])*t/m))) return false; } return true; }
   var out=[cells[0]], an=0; for(var u=1;u<cells.length;u++){ if(!los(cells[an],cells[u])){ out.push(cells[u-1]); an=u-1; } } out.push(cells[cells.length-1]);
   var pts=[p]; out.forEach(function(c,ix){ if(ix===0&&c[0]===ij(p)[0]&&c[1]===ij(p)[1]) return; pts.push([s+dy*(c[1]+.5),w+dx*(c[0]+.5)]); });
@@ -114,7 +131,7 @@ function plan(from,to,clr,mul,opt){
   if(SAFE&&opt.wide==null) opt=Object.assign({},opt,{wide:true});
   return getGrid(bb0,SAFE).then(function(g){
     var SS=window.AlkyonSeaState, rp=(!SS||!SS.landRings)?Promise.resolve([]):SS.landRings(bb0).then(null,function(){ return []; });
-    var lp=SAFE&&opt.osm!==false?(opt.lines?Promise.resolve(opt.lines):osmLines(bb0).then(null,function(){ return null; })):Promise.resolve(null);
+    var lp=SAFE&&opt.osm!==false?(opt.lines?Promise.resolve(opt.lines):coastLines(bb0).then(null,function(){ return null; })):Promise.resolve(null);
     return Promise.all([g,rp,lp]);
   }).then(function(gr){ var g=gr[0], lines=gr[2];
     var P=prep(g,gr[1],lines), cell=Math.max(P.mx,P.my), minClr=SAFE?Math.max(clr+cell*0.5,Math.min(P.mx,P.my)*1.2):Math.max(clr,Math.min(P.mx,P.my)*1.2), SF=opt?safety(P,opt,bb0):null, useSF=!!SF;
@@ -172,5 +189,5 @@ function plan(from,to,clr,mul,opt){
     if(info) r.safety=info; return r;
   });
 }
-window.AlkyonRoute={plan:plan,_prep:prep,_safety:safety,_fineLeg:fineLeg,_osmLines:osmLines};
+window.AlkyonRoute={plan:plan,_prep:prep,_safety:safety,_fineLeg:fineLeg,_osmLines:osmLines,_coastLines:coastLines};
 })();
