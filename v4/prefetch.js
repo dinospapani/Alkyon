@@ -35,7 +35,7 @@ function run(pl,force){
   return Promise.all([tiles,fc]).then(function(r){ busy=false;
     var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,fc:!!r[1]}; ls.set(SK,o);
     var rec=ls.get('alkyon-offl',[])||[]; rec=rec.filter(function(x){ return x.plan!==key; }); var dLat=35/111, dLon=35/(111*Math.cos(pl.lat*Math.PI/180));
-    rec.push({t:Date.now(),n:ok,lay:'sat',plan:key,s:+pl.lat-dLat,w:+pl.lon-dLon,nn:+pl.lat+dLat,e:+pl.lon+dLon}); ls.set('alkyon-offl',rec.slice(-20));
+    rec.push({t:Date.now(),n:ok,lay:'sat',plan:key,name:pl.name||'',s:+pl.lat-dLat,w:+pl.lon-dLon,nn:+pl.lat+dLat,e:+pl.lon+dLon}); ls.set('alkyon-offl',rec.slice(-20));
     return o; },function(){ busy=false; return null; }); }
 function due(){ var td=today(), tm=tomorrow(); return (B.plans?B.plans.list():[]).filter(function(p){ return p.date===td||p.date===tm; })[0]||null; }
 function auto(){ if(document.hidden) return; try{ if(B.trip&&B.trip.active&&B.trip.active()) return; }catch(e){} var pl=due(); if(pl) run(pl,false).then(function(o){ if(o&&o.tiles) B.toast(T('Κατέβηκαν χάρτης και πρόγνωση για ','Map and forecast downloaded for ')+(o.name||T('την έξοδό σου','your trip'))+T(' · δουλεύουν και χωρίς σήμα.',' · they work without signal.')); }); }

@@ -616,7 +616,9 @@ var MWI=[['wind',T('Άνεμος','Wind'),function(c){ if(c.wind==null) return n
 function drawMw(){ if(!mwEl) return; var on=ls.get('alkyon-v4-mapwx',true)!==false, c=nowCond(); mwEl.hidden=!on||!c||B.prof()==='spear'&&false; if(mwEl.hidden) return; mwEl.replaceChildren();
   var sel=ls.get(MWK,null); if(!Array.isArray(sel)) sel=MWDEF.slice();
   if(mwEdit){ MWI.forEach(function(it){ mwEl.append(h('button',{type:'button',class:'mwopt','aria-pressed':String(sel.indexOf(it[0])>=0),text:it[1],onclick:function(ev){ ev.stopPropagation(); var i=sel.indexOf(it[0]); if(i>=0) sel.splice(i,1); else sel.push(it[0]); ls.set(MWK,sel); drawMw(); }})); }); mwEl.append(h('button',{type:'button',class:'mwopt ok',text:'✓',onclick:function(ev){ ev.stopPropagation(); mwEdit=false; drawMw(); }})); return; }
-  MWI.forEach(function(it){ if(sel.indexOf(it[0])<0) return; var v=it[2](c); mwEl.append(h('div',{class:'mw'},h('b',{text:v?v[0]:'–'}),h('span',{text:v?v[1]:it[1]}))); });
+  /* data-quality (§21): ένδειξη στις εξαιρέσεις· η κάρτα έρχεται από την αποθηκευμένη πρόγνωση (alkyon-fc7) → παλιό αν πέρασαν > 3 ώρες */
+  var fct=(ls.get('alkyon-fc7',null)||{}).t||null, DQ=B.dq, DK={wind:'wind',press:'pres',sst:'sst',air:'air',wave:'wave',period:'period'};
+  MWI.forEach(function(it){ if(sel.indexOf(it[0])<0) return; var v=it[2](c), q=DQ?DQ.of(DK[it[0]],c,{t:fct}):null; mwEl.append(h('div',{class:'mw'},h('b',null,v?v[0]:'–',q?DQ.badge(q):null),h('span',{text:v?v[1]:it[1]}))); });
   if(!mwEl.children.length) mwEl.append(h('span',{class:'mwempty',text:T('Πάτα για να διαλέξεις στοιχεία','Tap to choose items')})); }
 function mwBox(){ mwEl=h('div',{class:'mapwx',role:'button','aria-label':T('Καιρός τώρα. Πάτα για να διαλέξεις τι φαίνεται.','Weather now. Tap to choose what is shown.'),onclick:function(){ mwEdit=!mwEdit; drawMw(); }}); setTimeout(drawMw,0); return mwEl; }
 
@@ -871,7 +873,10 @@ function ourls(p){ var out=[], tpl=[TILES[p.lay]]; if(p.sea) tpl.push(TILES.sea)
 function startDl(){
   if(!('caches' in window)){ B.toast(T('Ο browser δεν υποστηρίζει αποθήκευση χαρτών.','This browser cannot store maps.')); return; }
   var p=oplan(); if(!p.ok){ B.toast(T('Η περιοχή είναι πολύ μεγάλη. Κάνε μεγέθυνση στον χάρτη και ξαναδοκίμασε.','Area too large. Zoom in and try again.')); return; }
-  var list=ourls(p).concat(depthUrls(p)); dl={run:true,cancel:false,done:0,total:list.length,fail:0}; paintDl();
+  var list=ourls(p).concat(depthUrls(p));
+  /* offline-areas (§20): πριν το κατέβασμα, έλεγχος ορίου χώρου (ρωτά· δεν σβήνει τίποτα μόνο του) */
+  (B.offline?B.offline.capCheck(list.length):Promise.resolve(true)).then(function(go){ if(!go) return;
+  dl={run:true,cancel:false,done:0,total:list.length,fail:0}; paintDl();
   caches.open('alkyon-tiles').then(function(cache){ var i=0;
     function worker(){ if(dl.cancel||i>=list.length) return Promise.resolve(); var u=list[i++];
       return cache.match(u).then(function(hit){ if(hit) return; return fetch(u,{mode:'cors',credentials:'omit'}).then(function(r){ if(!r.ok) throw 0; return cache.put(u,r); }); }).catch(function(){ dl.fail++; }).then(function(){ dl.done++; if(dl.done%10===0||dl.done===dl.total) paintDl(); return worker(); }); }
@@ -880,13 +885,14 @@ function startDl(){
     var rec=ls.get('alkyon-offl',[])||[]; if(!dl.cancel&&dl.done-dl.fail>0){ rec.push({t:Date.now(),n:dl.done-dl.fail,lay:p.lay,s:p.b.getSouth(),w:p.b.getWest(),nn:p.b.getNorth(),e:p.b.getEast()}); ls.set('alkyon-offl',rec.slice(-20)); }
     paintDl(); B.toast(dl.cancel?T('Το κατέβασμα σταμάτησε.','Download stopped.'):(T('Ο χάρτης αποθηκεύτηκε: ','Map saved: ')+(dl.done-dl.fail)+T(' πλακίδια',' tiles')+(dl.fail?T(' · αποτυχίες: ',' · failed: ')+dl.fail:'')));
   }).catch(function(){ dl.run=false; paintDl(); B.toast(T('Το κατέβασμα απέτυχε.','Download failed.')); });
-}
+  }); }
 function clearDl(){ B.ask(T('Να διαγραφούν όλοι οι χάρτες που κατέβασες;','Delete all downloaded maps?'),T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return; ls.set('alkyon-offl',[]); (window.caches?caches.delete('alkyon-tiles'):Promise.resolve()).then(function(){ paintDl(); B.toast(T('Διαγράφηκαν.','Deleted.')); }); }); }
 function paintDl(){ if(!dlBox||!dlBox.isConnected) return; var rec=ls.get('alkyon-offl',[])||[], tiles=rec.reduce(function(a,r){ return a+(r.n||0); },0), p=oplan(); dlBox.replaceChildren();
   dlBox.append(h('p',{class:'sub',text:dl.run?T('Κατεβαίνει… ','Downloading… ')+dl.done+'/'+dl.total:(rec.length?rec.length+T(' περιοχές · ',' areas · ')+tiles+T(' πλακίδια',' tiles'):T('Κατέβασε την περιοχή που βλέπεις για να δουλεύει χωρίς σήμα.','Download the area you see so it works without signal.'))}));
   if(dl.run){ dlBox.append(h('div',{class:'dlpb'},h('i',{style:{width:Math.round(dl.done/Math.max(1,dl.total)*100)+'%'}})),h('div',{class:'acts'},h('button',{class:'btn del',type:'button',text:T('Ακύρωση','Cancel'),onclick:function(){ dl.cancel=true; }}))); return; }
   dlBox.append(h('small',{class:'wn',text:p.ok?T('Τώρα: ~','Now: ~')+p.n+T(' πλακίδια, ζουμ ',' tiles, zoom ')+p.z0+'–'+p.z1+' ('+(p.lay==='osm'?T('οδικός','street'):T('δορυφορικός','satellite'))+(p.sea?' + '+T('σήματα','marks'):'')+')':T('Η περιοχή είναι πολύ μεγάλη. Κάνε μεγέθυνση.','Area too large. Zoom in.')}),
-    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Κατέβασμα','Download'),disabled:!p.ok,onclick:startDl}),rec.length?h('button',{class:'btn',type:'button',text:T('Διαγραφή','Clear'),onclick:clearDl}):null)); }
+    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Κατέβασμα','Download'),disabled:!p.ok,onclick:startDl}),rec.length?h('button',{class:'btn',type:'button',text:T('Διαγραφή','Clear'),onclick:clearDl}):null),
+    B.offline?h('button',{class:'btn full offlbtn',type:'button',text:T('Χάρτες offline: λίστα, χώρος, διαγραφή ανά περιοχή ›','Offline maps: list, space, delete per area ›'),onclick:function(){ B.offline.open(); }}):null); /* offline-areas (§20) */ }
 function offlineSection(body){ dlBox=h('div',{class:'dlbox'}); body.append(h('h3',{class:'h3',text:T('Χάρτης εκτός σύνδεσης','Offline map')}),dlBox,h('p',{class:'note',text:T('Αποθηκεύονται ο χάρτης και τα βάθη που βλέπεις. Η πρόγνωση, τα σημεία, τα ψάρια και ό,τι καιρό είδες τελευταία (άνεμος, κύμα, θερμοκρασία νερού) μένουν και χωρίς σήμα. Για νέα δεδομένα καιρού χρειάζεται σύνδεση.','The map and depths you see are saved. The forecast, spots, catches and the last weather you viewed (wind, waves, water temperature) stay available without signal. New weather data needs a connection.')})); paintDl(); }
 
 /* 1.13.8: ζουμ με το δάχτυλο όπως στο Google Maps: διπλό πάτημα = ζουμ μέσα εκεί που πάτησες, διπλό πάτημα και σύρσιμο πάνω/κάτω = ζουμ με ένα δάχτυλο,
@@ -1182,8 +1188,10 @@ function mcBarHTML(){ if(!map) return ''; meMode=false;
   /* 1.8.4: αν η θέση σου είναι έξω από την περιοχή που φαίνεται (δεν υπάρχουν τιμές εκεί), δείχνει τον σταυρό */ if(me&&v.wsp==null&&v.hs==null){ me=false; c=crossLLNow(); v=B.wxAt(c.lat,c.lng); }
   var onLand=isLandAt(c.lat,c.lng);
   function it(deg,col,val){ var m=/^(.*?)\s*([^\d\s.,]+)$/.exec(String(val)); return '<span class="mbi">'+(deg!=null&&A?A(deg,col,17):'')+'<b>'+(m?m[1]+'<small>'+m[2]+'</small>':val)+'</b></span>'; }
-  if(v.wsp!=null) out.push(it(v.wdir!=null?(v.wdir+180)%360:null,'currentColor',U&&U.wind?U.wind(v.wsp):Math.round(v.wsp)+' kn'));
-  if(v.hs!=null&&!onLand) out.push(it(v.hdir!=null?(v.hdir+180)%360:null,'#2a8fd0',U&&U.wave?U.wave(v.hs):B.num(v.hs,1)+' m'));
+  /* data-quality (§21): στον καθαρό χάρτη ⏱ όταν τα δεδομένα ανέμου είναι πάνω από ~3 ώρες παλιά, ≈ όταν το κύμα είναι τοπικός υπολογισμός */
+  var dqh=function(s,tx){ return '<span class="dqb '+s+'" role="img" aria-label="'+tx.replace(/"/g,'')+'" title="'+tx.replace(/"/g,'')+'">'+(B.dq?B.dq.SYM[s]:'')+'</span>'; }, WM=window.AlkyonWindMap, h0=WM&&WM.hours?WM.hours()[0]:null, wOld=!!(h0&&Date.now()-Date.parse(String(h0).slice(0,16)+'Z')>4*3600e3);
+  if(v.wsp!=null) out.push(it(v.wdir!=null?(v.wdir+180)%360:null,'currentColor',U&&U.wind?U.wind(v.wsp):Math.round(v.wsp)+' kn')+(wOld?dqh('old',T('Άνεμος: Παλιό · δεδομένα πάνω από 3 ώρες','Wind: Old · data over 3 hours old')):''));
+  if(v.hs!=null&&!onLand) out.push(it(v.hdir!=null?(v.hdir+180)%360:null,'#2a8fd0',U&&U.wave?U.wave(v.hs):B.num(v.hs,1)+' m')+(v.hsSrc==='local'?dqh('est',T('Κύμα: Εκτίμηση · τοπικός υπολογισμός από άνεμο και ακτή','Waves: Estimate · local calculation from wind and coast')):wOld?dqh('old',T('Κύμα: Παλιό','Waves: Old')):''));
   var cu=!onLand&&B.curNear?B.curNear(c.lat,c.lng):null; if(cu&&cu.kn>=0.05) out.push(it(cu.dir,'#e0890f',B.num(cu.kn,1)+' kn'));
   if(onLand&&out.length) out.push('<span class="mbi"><b style="font-weight:700;opacity:.65">'+T('στεριά','land')+'</b></span>');
   if(!out.length) return '';

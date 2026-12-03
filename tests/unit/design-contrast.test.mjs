@@ -61,3 +61,48 @@ test('Γ+: κανένα μέγεθος γραμμάτων κάτω από 12 px 
 test('Γ+: χωρίς θόλωμα (backdrop-filter) στο refine.css, για να μην επιβαρύνει τα κινητά', () => {
   assert.ok(!/backdrop-filter/.test(ref));
 });
+
+/* ===== 2/12/2026 · Γ+ βήμα 4: DESIGN LOCK =====
+   Οι μεταβλητές του v4/refine.css (χρώματα, αποστάσεις, ακτίνες, ύψη, εικονίδια) είναι κλειδωμένες.
+   Αν αλλάξει, προστεθεί ή φύγει μία μεταβλητή, το test χτυπά. Για αλλαγή σχεδίου: απόφαση Dinos,
+   ενημέρωση της τιμής ΚΑΙ εδώ (LOCK) ΚΑΙ στο refine.css, και σημείωση στην αναφορά του branch.
+   Οι έλεγχοι αντίθεσης πιο πάνω ισχύουν και μετά από κάθε τέτοια αλλαγή. */
+const LOCK = {
+  light: {
+    'r-lg': '20px', 'r-md': '14px', 'r-sm': '10px',
+    'sp-1': '4px', 'sp-2': '8px', 'sp-3': '12px', 'sp-4': '16px', 'sp-5': '20px', 'sp-6': '24px',
+    'ctl-h': '44px', 'tab-h': '44px', 'ic-sm': '18px', 'ic-md': '22px',
+    'surface-3': '#DCE7E5', 'ink-3': '#56707A', 'line': '#C9D8D6', 'line-strong': '#74898F',
+    'poor-ink': '#B23A26', 'fair-mark': '#B07A0E',
+    'bar-good': '#2A9467', 'bar-fair': '#B07A0E', 'bar-past': '#D3DEDC', 'bar-bad': '#F3DEDB',
+  },
+  dark: {
+    'bg': '#041219', 'surface': '#0D2A36', 'surface-2': '#143848', 'surface-3': '#1D4A5D',
+    'ink': '#EAF3F4', 'ink-2': '#B6CCD4', 'ink-3': '#8DA8B2', 'line': '#234B5C', 'line-strong': '#55808F',
+    'poor-ink': '#F07A6C', 'fair-mark': '#E9B949', 'good': '#3CCB8A', 'fair': '#E9B949', 'poor': '#E2625A',
+    'bar-good': '#2E9C6E', 'bar-fair': '#B48E3C', 'bar-past': '#21404C', 'bar-bad': '#3A2A30',
+  },
+};
+const allVars = block => Object.fromEntries([...block.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+const norm = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^#/.test(v) ? v.toUpperCase() : v]));
+const darkSys = first(ref, /:root:not\(\[data-theme=light\]\)\{([\s\S]*?)\n\}\}/);
+
+test('DESIGN LOCK: οι μεταβλητές του φωτεινού θέματος στο refine.css είναι οι κλειδωμένες', () => {
+  assert.deepEqual(norm(allVars(first(ref, /:root\{([\s\S]*?)\n\}/))), norm(LOCK.light));
+});
+test('DESIGN LOCK: οι μεταβλητές του σκοτεινού θέματος (επιλογή στην εφαρμογή) είναι οι κλειδωμένες', () => {
+  assert.deepEqual(norm(allVars(first(ref, /:root\[data-theme=dark\]\{([\s\S]*?)\n\}/))), norm(LOCK.dark));
+});
+test('DESIGN LOCK: το σκοτεινό του κινητού (prefers-color-scheme) είναι ίδιο με το σκοτεινό της εφαρμογής', () => {
+  assert.deepEqual(norm(allVars(darkSys)), norm(LOCK.dark));
+});
+test('DESIGN LOCK: καμία μεταβλητή σχεδίου ορισμένη έξω από τα τρία κλειδωμένα μπλοκ του refine.css', () => {
+  const rest = ref.replace(/:root\{[\s\S]*?\n\}/, '').replace(/@media \(prefers-color-scheme:dark\)\{ :root:not\(\[data-theme=light\]\)\{[\s\S]*?\n\}\}/, '').replace(/:root\[data-theme=dark\]\{[\s\S]*?\n\}/, '');
+  const extra = [...rest.matchAll(/(?:^|[{;\s])(--[a-z0-9-]+)\s*:/g)].map(m => m[1]);
+  assert.deepEqual(extra, [], 'νέα μεταβλητή έξω από το κλείδωμα: ' + extra.join(', '));
+});
+test('DESIGN LOCK: αφή ≥ 44 px και ακτίνες σε σειρά (sm < md < lg)', () => {
+  const px = k => parseFloat(LOCK.light[k]);
+  assert.ok(px('ctl-h') >= 44 && px('tab-h') >= 44);
+  assert.ok(px('r-sm') < px('r-md') && px('r-md') < px('r-lg'));
+});
