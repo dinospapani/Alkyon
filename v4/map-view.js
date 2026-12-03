@@ -1128,8 +1128,6 @@ function modePaint(){ if(!root) return; var m=md.m;
     if(cuF&&cuF.kn>=0.05) row.push(h('span',{class:'mpr',html:T('ρεύμα ','current ')+B.num(cuF.kn,1)+' kn '+(B.arrowSvg?B.arrowSvg(cuF.dir,'#f0a640',15):COMP[Math.round(cuF.dir/45)%8])}));
     if(c&&(c.n||c.miss)) row.push(h('span',{class:'mpr mpf',text:'🐟 '+c.n+(c.miss?' · ✕ '+c.miss:'')}));
     if(row.length) md.el.append(h('div',{class:'mprow'},row));
-    /* fishing-live (§17): άνεμος · κύμα · βαθμός ώρας · απόσταση από λιμάνι · ασφάλεια (μόνο όσα υπάρχουν) */
-    if(B.fishLive){ var lv=B.fishLive.row(fixNow); if(lv) md.el.append(lv); }
     tgt(); }
   md.chip.hidden=!md.el.classList.contains('off')&&!!md.el.className.match(/run|fish|anc/); }
 B.mapMode=function(){ return md.m; };
@@ -1163,7 +1161,7 @@ function meOver(q){ var L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:
 function meDirName(deg){ var X=window.AlkyonExposure, n=X&&X.names?X.names():null; if(n&&n.length===16) return n[Math.round(deg/22.5)%16]; var e=B.EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ']; return e[Math.round(deg/45)%8]; }
 /* 1.14.80: εκτός από την κατεύθυνση και την ένταση (πάντα), ο χρήστης διαλέγει έως 3 στοιχεία για τη μπάρα, μέσα από το φύλλο των 6 ωρών */
 var MEK='alkyon-v4-mebar', MEDEF=['gust','wave','lim'];
-function meItems(){ return [['gust',T('Ριπές','Gusts')],['wave',T('Κύμα','Waves')],['lim',T('Προειδοποίηση ορίων','Limits warning')],['pres',T('Πίεση','Pressure')],['sst',T('Θερμοκρασία νερού','Water temperature')],['temp',T('Θερμοκρασία αέρα','Air temperature')],['cur',T('Ρεύμα','Current')]]; }
+function meItems(){ return [['gust',T('Ριπές','Gusts')],['wave',T('Κύμα','Waves')],['lim',T('Προειδοποίηση ορίων','Limits warning')],['pres',T('Πίεση','Pressure')],['sst',T('Θερμοκρασία νερού','Water temperature')],['temp',T('Θερμοκρασία αέρα','Air temperature')],['cur',T('Ρεύμα','Current')]].concat(B.fishLive?[['score',T('Βαθμός ώρας','Hour score')],['port',T('Απόσταση από λιμάνι','Distance from port')],['prot',T('Προστασία εξόδου','Trip protection')]]:[]); } /* fishing-live (§17): ό,τι έλειπε, ως επιλογή στη μπάρα */
 function meSel(){ var v=B.ls.get(MEK,null), ok={}; meItems().forEach(function(x){ ok[x[0]]=1; }); return Array.isArray(v)?v.filter(function(k){ return ok[k]; }).slice(0,3):MEDEF.slice(); }
 function meBarHTML(){ var fc=meWxFc(); if(!fc) return ''; var hs=meHours(fc), q=hs[0]; if(!q||q.wind==null) return ''; var U=window.AlkyonUnits, A=B.arrowSvg, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, num=function(v){ return String(w(v)).replace(/\s*[^\d.,]+$/,''); };
   var head=(q.dir!=null&&A?A((q.dir+180)%360,'currentColor',15):'')+'<b>'+(q.dir!=null?meDirName(q.dir)+' ':'')+w(q.wind)+'</b>', parts=[];
@@ -1175,6 +1173,7 @@ function meBarHTML(){ var fc=meWxFc(); if(!fc) return ''; var hs=meHours(fc), q=
     else if(k==='sst'){ if(q.sst!=null) t=T('νερό ','water ')+(U&&U.temp?U.temp(q.sst):Math.round(q.sst)+'°'); }
     else if(k==='temp'){ if(q.temp!=null) t=T('αέρας ','air ')+(U&&U.temp?U.temp(q.temp):Math.round(q.temp)+'°'); }
     else if(k==='cur'){ var cu=fixNow&&B.curNear?B.curNear(fixNow.lat,fixNow.lon):null; if(cu&&cu.kn>=0.05) t=T('ρεύμα ','current ')+B.num(cu.kn,1)+' kn'+(A?' '+A(cu.dir,'#f0a640',13):''); }
+    else if((k==='score'||k==='port'||k==='prot')&&B.fishLive) t=B.fishLive.bar(k,fixNow);
     if(t) parts.push(t); });
   var l1=head+(parts.length?'<i> · '+parts[0]+'</i>':''), l2=parts.slice(1).join(' · ');
   return '<span class="mbme'+(l2?'':' one')+'" title="'+T('Στη θέση του σκάφους, τώρα','At the boat, now')+'"><span class="mbl1">'+l1+'</span>'+(l2?'<span class="mbl2">'+l2+'</span>':'')+'</span>'; }

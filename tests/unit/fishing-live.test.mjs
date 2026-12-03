@@ -67,13 +67,15 @@ test('fishing-live: safety states — alert off, not on server, no signal', () =
   assert.equal(J(load({ trip: { active: true, phone: '9' }, online: false }).data(FIX)).safe.txt, '⚠ χωρίς σήμα');
 });
 
-test('fishing-live: wired under the fish-mode rows; buttons and cells untouched; no score calculation; ΕΛ/EN help', () => {
+test('fishing-live: choices on the trip top bar (panel stays slim, rule 1.14.80); cells untouched; no score calculation; ΕΛ/EN help', () => {
   const m = SRC('v4/map-view.js'), f = SRC('v4/fishlive.js');
-  assert.match(m, /if\(B\.fishLive\)\{ var lv=B\.fishLive\.row\(fixNow\); if\(lv\) md\.el\.append\(lv\); \}/);
+  assert.doesNotMatch(m, /fishLive\.row\(/, 'no extra row in the FISHING panel');
+  assert.match(m, /\['score',T\('Βαθμός ώρας','Hour score'\)\],\['port',T\('Απόσταση από λιμάνι','Distance from port'\)\],\['prot',T\('Προστασία εξόδου','Trip protection'\)\]/);
+  assert.match(m, /var MEK='alkyon-v4-mebar', MEDEF=\['gust','wave','lim'\];/, 'defaults unchanged');
   assert.match(m, /var cells=\[cell\(T\('ΤΑΧΥΤΗΤΑ','SPEED'\),kn!=null\?B\.num\(kn,1\):'–','kn'\)\];/);
   assert.doesNotMatch(f, /hourScore|scoreCore|AlkyonScore\.|PF\.|PP\./);
   assert.match(SRC('v4/index.html'), /<script src="fishlive\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'fishlive\.js', /);
-  assert.match(SRC('v4/help.js'), /Λειτουργία ψαρέματος: κάτω από ταχύτητα/); assert.match(SRC('v4/help.js'), /Fishing mode: under speed/);
+  assert.match(SRC('v4/help.js'), /Λειτουργία ψαρέματος: στην έξοδο, πάτα την πάνω μπάρα/); assert.match(SRC('v4/help.js'), /Fishing mode: on a trip, tap the top bar/);
 });
 
 test('fishing-live: departure port is recognised from the position when away (> 1,5 km) from the home port; home not changed without asking', () => {
@@ -82,4 +84,15 @@ test('fishing-live: departure port is recognised from the position when away (> 
   assert.match(s, /return y\.named&&y\.d<=1\.5;/);
   assert.match(s, /Make it your permanent home port too\? \(Otherwise only for this trip\.\)/, 'apply still asks permanent / this trip');
   assert.match(SRC('v4/help.js'), /Departure port: at trip start, if you are more than 1\.5 km from your home port/);
+});
+
+test('fishing-live: bar() texts — score, port distance, protection (warning emphasised); empty when missing', () => {
+  const realNow = Date.now; const NOW = new Date(); NOW.setMinutes(10, 0, 0); Date.now = () => +NOW;
+  try {
+    const F = load({ trip: { active: true, phone: '9', noAlert: true } });
+    assert.equal(F.bar('prot', FIX), '<em>⚠ χωρίς ειδοποίηση επαφής</em>');
+    assert.equal(load({ trip: { active: true, phone: '9' } }).bar('prot', FIX), '✓ προστασία');
+    assert.equal(load({}).bar('score', FIX), '');
+    assert.equal(load({}).bar('xx', FIX), '');
+  } finally { Date.now = realNow; }
 });
