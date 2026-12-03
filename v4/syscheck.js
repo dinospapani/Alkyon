@@ -64,6 +64,13 @@ var CHECKS=[
  ['off',T('Χάρτης και πρόγνωση χωρίς σήμα','Map and forecast without signal'),function(){ var s=B.prefetch?B.prefetch.status():{}, rec=ls.get('alkyon-offl',[])||[], tiles=rec.reduce(function(a,r){ return a+(r.n||0); },0), m=B.prefetch?B.prefetch.mode():'all';
    var pl=B.prefetch&&B.prefetch.due(); var txt=(tiles?tiles+T(' πλακίδια χάρτη αποθηκευμένα',' map tiles saved'):T('Κανένας χάρτης αποθηκευμένος','No map saved'))+(s.at?T(' · πριν την έξοδο: ',' · before the trip: ')+(s.name||'')+' '+new Date(s.at).toLocaleDateString(EN?'en-GB':'el-GR',{day:'numeric',month:'short'}):'');
    return Promise.resolve(m==='off'?R('off',txt,T('Ειδοποιήσεις › Πριν την έξοδο.','Notifications › Before the trip.')):pl&&!(s.date===pl.date)?R('warn',txt,T('Έχεις πλάνο· ανοίγει μόνο του όταν υπάρχει σύνδεση.','You have a plan; it downloads by itself when online.')):R('ok',txt)); }],
+ /* perf-apps (§22): χρόνοι εκκίνησης σε αυτή τη συσκευή (καταγράφονται στο shell.js). Στόχος < 3″ ως το πρώτο περιεχόμενο. */
+ ['speed',T('Ταχύτητα εκκίνησης','Startup speed'),function(){ var a=(ls.get('alkyon-perf',[])||[]).filter(function(x){ return x&&x.first>0; });
+   if(!a.length) return Promise.resolve(R('off',T('Δεν έχει μετρηθεί ακόμα. Κλείσε και άνοιξε την εφαρμογή.','Not measured yet. Close and reopen the app.')));
+   var f=a.map(function(x){ return x.first; }).sort(function(x,y){ return x-y; }), md=f[Math.floor((f.length-1)/2)], mp=a.filter(function(x){ return x.map>0; }).map(function(x){ return x.map; }).sort(function(x,y){ return x-y; }),
+     sec=function(ms){ return B.num(ms/1000,1)+'″'; }, last=a[a.length-1];
+   return Promise.resolve(R(md<3000?'ok':'warn',T('Πρώτο περιεχόμενο ','First content ')+sec(md)+(mp.length?T(' · χάρτης ',' · map ')+sec(mp[Math.floor((mp.length-1)/2)]):'')+T(' (διάμεσος, ',' (median, ')+a.length+T(' εκκινήσεις)',' starts)'),
+     T('Τελευταία: ','Last: ')+sec(last.first)+' · '+(last.pl==='web'?'web':last.pl)+' · '+last.v)); }],
  ['stor',T('Χώρος αποθήκευσης','Storage'),function(){ var S=navigator.storage; if(!S||!S.estimate) return Promise.resolve(R('off','–'));
    return Promise.all([S.estimate(),S.persisted?S.persisted():Promise.resolve(null)]).then(function(a){ var e=a[0], mb=function(x){ return Math.round((x||0)/1048576); };
      var txt=mb(e.usage)+' MB'+(e.quota?T(' από ~',' of ~')+(e.quota>1073741824?B.num(e.quota/1073741824,1)+' GB':mb(e.quota)+' MB'):'');

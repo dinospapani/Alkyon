@@ -766,6 +766,24 @@ with sync_playwright() as p:
           r['chl']==2.5 and ((v.get('best')==r['max']) or (v.get('none') and r['max'] is None)) and not pg._errs, [r,pg._errs])
     c.close()
 
+    print('# perf-apps (§22): χάρτης με πολλά ψάρια, μόνο τα ορατά στον χάρτη, ίδιες ομάδες · ταχύτητα εκκίνησης στον Έλεγχο')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.pf){sessionStorage.pf=1;localStorage.setItem('alkyon-v4-map',JSON.stringify({spots:false,sea:false,zones:false}));localStorage.setItem('alkyon-bites',JSON.stringify(Array.from({length:400},(_,i)=>({id:'p'+i,date:'2026-10-'+String(1+i%27).padStart(2,'0'),time:'07:00',species:'Λαβράκι',kg:1,lat:34.6+(i%37)*0.02,lon:32.3+((i*7)%41)*0.025,_u:1}))));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+    r=pg.evaluate('''async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), m=AlkyonCore.map(); m.setView([34.95,32.8],12,{animate:false}); await W(900);
+      const a=AK._mapCull(), n=[...document.querySelectorAll('.leaflet-marker-icon.fish')].length;
+      const tot=()=>{ let s=0; m.eachLayer(l=>{ if(l.getLatLng&&l._icon&&l._icon.classList.contains('fish')){ const b=l._icon.querySelector('b'); s+=b?+b.textContent||1:1; } }); return s; };
+      m.setView([34.95,32.8],8,{animate:false}); await W(900); const all=AK._mapCull(), sum8=tot();
+      m.setView([34.6,32.3],13,{animate:false}); await W(900); const far=AK._mapCull(), vis=[...document.querySelectorAll('.leaflet-marker-icon.fish')].filter(e=>{ const r=e.getBoundingClientRect(); return r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight; }).length;
+      return {a,n,all,sum8,far,vis}; }''')
+    check('perf-apps: με 400 ψάρια μπαίνουν στον χάρτη μόνο τα κοντινά στην οθόνη · σε μακρινό ζουμ όλα, με άθροισμα 400 (ίδιες ομάδες) · αλλού εμφανίζονται όταν πας εκεί',
+          r['a']['on']<r['a']['pool'] and r['a']['on']==r['n'] and r['all']['on']==r['all']['pool'] and r['sum8']==400 and r['far']['on']>0 and r['vis']>0 and not pg._errs, [r,pg._errs])
+    v=pg.evaluate("()=>JSON.parse(localStorage.getItem('alkyon-perf')||'[]')")
+    check('perf-apps: η εκκίνηση καταγράφεται (πρώτο περιεχόμενο, χάρτης, web)', len(v)>=1 and v[-1]['first']>0 and v[-1]['map']>0 and v[-1]['pl']=='web' and v[-1]['pg']=='#map', v)
+    pg.evaluate("location.hash='#check'"); pg.wait_for_timeout(2500)
+    t=pg.evaluate("()=>document.getElementById('main').textContent")
+    check('perf-apps: «Έλεγχος» › «Ταχύτητα εκκίνησης» με πρώτο περιεχόμενο και χάρτη', 'Ταχύτητα εκκίνησης' in t and 'Πρώτο περιεχόμενο' in t and 'χάρτης' in t, t[:600])
+    c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

@@ -206,3 +206,17 @@ B.start=start;
   setTimeout(check,8000); setInterval(check,15*60000); B.on('tripend',function(){ setTimeout(check,3000); });
   B._updNum=num; /* για τα tests */
 })();
+/* perf-apps (§22, 3/12/2026): χρόνος εκκίνησης σε πραγματική συσκευή, για τον «Έλεγχο» (#check › Ταχύτητα εκκίνησης).
+   Μετρά από τη στιγμή που ξεκινά να φορτώνει η σελίδα της εφαρμογής (performance.now, μετά το splash του κινητού) ως:
+   «πρώτο περιεχόμενο» = η σελίδα έχει περιεχόμενο και όχι «Φόρτωση…», «χάρτης» = ο χάρτης ζωγραφίστηκε. Κρατά τις 10 τελευταίες. Δεν στέλνεται πουθενά. */
+(function(){
+  var B=window.AK; if(!B||!B.ls||!window.performance||!performance.now) return;
+  var first=null, mapT=null, page=(location.hash||'#map').replace(/[=?].*$/,'').slice(0,12), n=0;
+  var iv=setInterval(function(){ n++; var m=document.getElementById('main'), t=Math.round(performance.now());
+    if(first==null&&m&&m.querySelectorAll('*').length>15&&!m.querySelector('.lzload')) first=t;
+    if(mapT==null&&document.querySelector('.leaflet-container .leaflet-pane')) mapT=t;
+    if((first!=null&&(mapT!=null||!/^#map/.test(page)))||n>400){ clearInterval(iv); if(first==null) return;
+      var C=window.Capacitor, plat=C&&C.isNativePlatform&&C.isNativePlatform()?(C.getPlatform?C.getPlatform():'app'):'web';
+      var a=B.ls.get('alkyon-perf',[]); if(!Array.isArray(a)) a=[];
+      a.push({at:Date.now(),v:window.ALKYON_VERSION||'',pl:plat,pg:page,first:first,map:mapT}); B.ls.set('alkyon-perf',a.slice(-10)); } },50);
+})();
