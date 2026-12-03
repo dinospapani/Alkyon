@@ -16,7 +16,9 @@
   "clr": 200,
   "minDepth": 3
  },
- "at": "2026-12-03T15:06:21.340Z",
+ "at": "2026-12-03T15:08:02.598Z",
+ "coast": "grid",
+ "harbour": null,
  "result": {
   "err": null,
   "straight": false,
@@ -157,6 +159,7 @@
    "km": 50.96
   }
  ],
+ "osmErr": "Error: osm",
  "samples": [
   {
    "km": 0,
