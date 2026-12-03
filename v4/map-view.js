@@ -56,7 +56,11 @@ B.leaflet=leaflet; /* v31z532: και για τον μικρό χάρτη επι
 function icon(cls,html){ return L.divIcon({className:'mk '+cls,html:html||'',iconSize:null}); }
 /* 1.7.7: πίσω στο σίγουρο (η 1.7.6 με blankTile=false έδειξε μαύρο χάρτη στο κινητό) */
 function drawBase(){ setTimeout(function(){ try{ if(window.AlkyonDense&&AlkyonDense.on()) AlkyonDense.update(); }catch(e){} },60); if(base) map.removeLayer(base); /* 1.14.1: τη νύχτα σκούρος χάρτης (θάλασσα σκούρα, στεριά πιο ανοιχτή, καθαρή ακτογραμμή) αντί για δορυφόρο που γίνεται «θόρυβος» στο κόκκινο */ var NB=document.documentElement.classList.contains('night'); base=L.tileLayer(NB?TILES.night:TILES[cfg.base],{maxZoom:19,maxNativeZoom:NB?16:cfg.base==='sat'?18:19,attribution:NB||cfg.base==='sat'?'Esri':'© OpenStreetMap',className:NB?'nighttile':''}).addTo(map); base.bringToBack(); drawBase.night=NB;
-  if(sea){ map.removeLayer(sea); sea=null; } if(cfg.sea) sea=L.tileLayer(TILES.sea,{maxZoom:19,maxNativeZoom:18,opacity:.9}).addTo(map); }
+  /* seamarks-info (Dinos 3/12/2026, «δεν φαίνεται όταν είναι σε satellite»): τα σύμβολα και τα ονόματα του OpenSeaMap είναι μαύρα· σε δορυφόρο/νύχτα
+     παίρνουν λευκό περίγραμμα (CSS .seatl.seadk). Πάτημα σε σύμβολο → «τι είναι» (seamarks.js). */
+  var DK=NB||cfg.base==='sat';
+  if(sea){ map.removeLayer(sea); sea=null; } if(cfg.sea) sea=L.tileLayer(TILES.sea,{maxZoom:19,maxNativeZoom:18,opacity:DK?1:.9,className:'seatl'+(DK?' seadk':'')}).addTo(map);
+  try{ window.dispatchEvent(new Event('alkyon-seamarks')); }catch(e){} }
 /* ---------- «Πού πιάνω»: πυκνότητα των δικών σου ψαριών, με φίλτρο μήνα και είδους ---------- */
 var gHeat=null, heatPill=null;
 function hf(){ var f=ls.get('alkyon-v4-heatf',{})||{}; return {m:f.m==null?'all':f.m,sp:f.sp||''}; }
@@ -997,7 +1001,10 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     B.shallows?tile('shoal',T('Ρηχά & ξέρες','Shallows & shoals'),T('κάτω από 10 m','under 10 m'),function(){ return B.shallows.on(); },function(v){ B.shallows.set(v); }):null, /* 1.13.4 */
     B.seafloor?tile('relief',T('Ανάγλυφο βυθού','Seabed relief'),T('πρανή, υψώματα','drop-offs, mounts'),function(){ return B.seafloor.relief(); },function(v){ B.seafloor.setRelief(v); }):null, /* 1.13.8 */
     B.seafloor?tile('band',T('Ζώνη βάθους','Depth band'),(function(){ var r=B.seafloor.range(); return (r.sp?r.sp+' ':'')+r.a+'–'+r.b+' m'; })(),function(){ return B.seafloor.band(); },function(v){ B.seafloor.setBand(v); }):null,
-    tile('marks',T('Ναυτικά σήματα','Sea marks'),'OpenSeaMap',function(){ return !!cfg.sea; },function(v){ cfg.sea=v; saveCfg(); drawBase(); applyDepth(); }),
+    /* seamarks-info (3/12/2026): ⓘ δίπλα στο πλακίδιο → «Τι σημαίνουν τα σύμβολα» (seamarks.js) */
+    (function(){ var tb=tile('marks',T('Ναυτικά σήματα','Sea marks'),'OpenSeaMap',function(){ return !!cfg.sea; },function(v){ cfg.sea=v; saveCfg(); drawBase(); applyDepth(); });
+      return h('div',{class:'ltw'},tb,h('button',{type:'button',class:'ltinfo','aria-label':T('Τι σημαίνουν τα σύμβολα','What the symbols mean'),title:T('Τι σημαίνουν τα σύμβολα','What the symbols mean'),text:'i',
+        onclick:function(ev){ ev.stopPropagation(); if(B.seamarks) B.seamarks.legend(); else if(B.loadScripts) B.loadScripts(['seamarks.js']).then(function(){ if(B.seamarks) B.seamarks.legend(); }); }})); })(),
     /* 1.11.3: ένα κουμπί «Απαγόρευση» για κάθε χώρα· η πηγή αλλάζει ανάλογα με το πού κοιτάς. 1.11.4: χωρίς EMODnet (περιοχές Natura χωρίς κανόνες ψαρέματος· τις θαλάσσιες τις έχει το ProtectedSeas). */
     tile('zone',T('Απαγόρευση','No fishing'),viewReg()==='cy'?T('Τμήμα Αλιείας','Fisheries Dept'):'ProtectedSeas',function(){ return !!cfg.zones; },function(v){ cfg.zones=v; saveCfg(); drawOverlays(); }),
     cbtn('bNav')?tile('nav',T('Περιορισμοί','Restrictions'),'ProtectedSeas',function(){ return pressed('bNav'); },function(v){ if(pressed('bNav')!==v){ var b=cbtn('bNav'); if(b) b.click(); } }):null,
@@ -1029,6 +1036,8 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     ['<span class="lg spot" style="background:#b5532c"></span>',T('Σημείο: βράχια / ύφαλος','Spot: rocks / reef')],['<span class="lg spot" style="background:#d9b44a"></span>',T('Σημείο: άμμος','Spot: sand')],['<span class="lg spot" style="background:#37474f;border-radius:3px"></span>',T('Σημείο: ναυάγιο','Spot: wreck')],['<span class="lg spot" style="background:#6d4c9f"></span>',T('Σημείο: ταμπλάς','Spot: ledge')],['<span class="lg spot" style="background:#1e88c9"></span>',T('Σημείο: ρεύμα / ανοιχτά','Spot: current / open')],['<span class="lg spot" style="background:#2e7d4f"></span>',T('Σημείο: λιμάνι / μόλος','Spot: port / jetty')],['<span class="lg spot"></span>',T('Σημείο: άλλο','Spot: other')],
     ['<span class="lg mob">MOB</span>',T('Άνθρωπος στη θάλασσα','Man overboard')],['<span class="lg zn" style="--c:'+Z.nofish+'"></span>',T('Απαγόρευση αλιείας','No fishing')],['<span class="lg zn" style="--c:'+Z.noentry+'"></span>',T('Ούτε διέλευση σκαφών','No boats allowed')],['<span class="lg zn" style="--c:'+Z.season+'"></span>',T('Εποχικός περιορισμός','Seasonal limit')]]
     .forEach(function(r){ leg.append(h('div',{class:'lgrow'},h('span',{class:'lgs',html:r[0]}),h('span',{text:r[1]}))); });
+  /* seamarks-info: τα σύμβολα του ναυτικού χάρτη (OpenSeaMap) σε δικό τους φύλλο */
+  leg.append(h('button',{type:'button',class:'lgrow lgsm',onclick:function(){ if(B.seamarks) B.seamarks.legend(); }},h('span',{class:'lgs',html:B.seamarks?B.seamarks.icon('anch'):'⚓'}),h('span',{text:T('Ναυτικά σήματα: τι σημαίνουν ›','Sea marks: what they mean ›')})));
   body.append(h('h3',{class:'lyh',text:T('Υπόμνημα','Legend')}),leg);
   if(!ready) body.append(h('p',{class:'sub',text:T('Τα στρώματα καιρού φορτώνουν…','Weather layers are loading…')}));
   body.append(h('p',{class:'foot',text:T('Κράτα πατημένο τον χάρτη για ψάρι, σημείο, πρόγνωση ή πλοήγηση σε εκείνο το σημείο. Βάθη, άνεμος, κύμα και ρεύματα είναι ενδεικτικά (μοντέλα και EMODnet), όχι ναυτικός χάρτης ή όργανο.','Long-press the map for a catch, spot, forecast or navigation at that point. Depths, wind, waves and currents are indicative (models and EMODnet), not a nautical chart or instrument.')}));
