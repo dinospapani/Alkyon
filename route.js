@@ -1,10 +1,15 @@
 /* Ενδεικτική διαδρομή γύρω από στεριά: ψάχνει διαδρομή στη θάλασσα με ελάχιστη απόσταση από την ακτή.
    Χρησιμοποιεί το πλέγμα βαθών EMODnet (θάλασσα = θετικό βάθος, στεριά = όχι). ΔΕΝ είναι ναυτικός χάρτης:
    δεν ξέρει ξέρες (βράχια κάτω από το νερό), δίχτυα ή κυκλοφορία. Τα νησάκια και οι βράχοι πάνω από το νερό
-   που υπάρχουν στο OpenStreetMap λαμβάνονται υπόψη (v31z390). */
+   που υπάρχουν στο OpenStreetMap λαμβάνονται υπόψη (v31z390).
+   nav-safety (§19, 3/12/2026): προαιρετικά opt = {minDepth (m), shoals ([[lat,lon,βάθος|null,τύπος,όνομα],…])}:
+   - αποφεύγει κελιά πιο ρηχά από minDepth (εκτός από ~300 m γύρω από αρχή/τέλος, για λιμάνια και ακτές)
+   - αποφεύγει ξέρες, βράχους, ναυάγια, εμπόδια του OSM με άγνωστο βάθος ή βάθος < minDepth (ακτίνα 50 m)
+   - αν δεν βρεθεί διαδρομή με αυτούς τους περιορισμούς, δίνει τη διαδρομή μόνο γύρω από στεριά με unsafe:true (για προειδοποίηση)
+   Χωρίς opt η συμπεριφορά είναι ακριβώς η παλιά (κλασική εφαρμογή). */
 (function(){
 'use strict';
-var MINDEPTH=1, MAXC=520, RES0=1/960, R=Math.PI/180;
+var MINDEPTH=1, MAXC=520, RES0=1/960, R=Math.PI/180, SHOAL_R=50, END_FREE=300;
 var last=null;
 function hav(a,b,c,d){ var dl=(c-a)*R, dn=(d-b)*R, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*R)*Math.cos(c*R)*Math.sin(dn/2)*Math.sin(dn/2); return 12742000*Math.asin(Math.min(1,Math.sqrt(x))); }
 function bboxFor(a,b,mul){
@@ -38,18 +43,27 @@ function prep(g,rings){
     if(i<w-1&&dist[k2+1]+mx<d) d=dist[k2+1]+mx; if(j<h-1){ if(dist[k2+w]+my<d) d=dist[k2+w]+my; if(i<w-1&&dist[k2+w+1]+md<d) d=dist[k2+w+1]+md; if(i>0&&dist[k2+w-1]+md<d) d=dist[k2+w-1]+md; } dist[k2]=d; }
   return {g:g,w:w,h:h,sea:sea,dist:dist,mx:mx,my:my,md:md};
 }
+/* nav-safety: κελιά που η διαδρομή αποφεύγει (1 = ρηχό, 2 = ξέρα/βράχος/ναυάγιο OSM) */
+function safety(P,opt,bb){ var md=+opt.minDepth||0, sh=opt.shoals||[], N=P.w*P.h, blk=new Uint8Array(N), ns=0, nh=0, g=P.g;
+  if(md>0) for(var k=0;k<N;k++){ if(P.sea[k]&&g.data[k]<md){ blk[k]=1; ns++; } }
+  var ri=Math.max(0,Math.ceil(SHOAL_R/P.mx)), rj=Math.max(0,Math.ceil(SHOAL_R/P.my));
+  for(var q=0;q<sh.length;q++){ var x=sh[q], lat=+x[0], lon=+x[1]; if(!(lat>=bb.s&&lat<=bb.n&&lon>=bb.w&&lon<=bb.e)) continue;
+    if(x[2]!=null&&isFinite(+x[2])&&+x[2]>=Math.max(md,MINDEPTH)) continue; /* γνωστό βάθος, αρκετό */
+    var c=toIJ(P,lat,lon); nh++;
+    for(var dj=-rj;dj<=rj;dj++) for(var di=-ri;di<=ri;di++){ var i=c[0]+di, j=c[1]+dj; if(!inside(P,i,j)) continue; if(Math.hypot(di*P.mx,dj*P.my)>SHOAL_R+Math.max(P.mx,P.my)*0.5) continue; var kk=j*P.w+i; if(P.sea[kk]) blk[kk]=2; } }
+  return {blk:blk,shallow:ns,shoals:nh}; }
 function toIJ(P,lat,lon){ var g=P.g; return [Math.floor((lon-g.x0)/g.dx),Math.floor((lat-g.y0)/g.dy)]; }
 function toLL(P,i,j){ var g=P.g; return [g.y0+g.dy*(j+.5),g.x0+g.dx*(i+.5)]; }
 function inside(P,i,j){ return i>=0&&j>=0&&i<P.w&&j<P.h; }
 /* μια διαδρομή: from,to = {lat,lon}; clr σε μέτρα. Επιστρέφει {straight:true} | {pts:[[lat,lon],…],len(m)} | {err} */
-function plan(from,to,clr,mul){
+function plan(from,to,clr,mul,opt){
   clr=Math.max(0,+clr||0); mul=mul||1;
   var bb0=bboxFor(from,to,mul);
   return getGrid(bb0).then(function(g){
     var SS=window.AlkyonSeaState; if(!SS||!SS.landRings) return [g,[]];
     return SS.landRings(bb0).then(function(rs){ return [g,rs]; },function(){ return [g,[]]; });
   }).then(function(gr){ var g=gr[0];
-    var P=prep(g,gr[1]), minClr=Math.max(clr,Math.min(P.mx,P.my)*1.2);
+    var P=prep(g,gr[1]), minClr=Math.max(clr,Math.min(P.mx,P.my)*1.2), SF=opt?safety(P,opt,bb0):null, useSF=!!SF;
     var free=Math.min(3000,Math.max(clr*3,800)), A=toIJ(P,from.lat,from.lon), B=toIJ(P,to.lat,to.lon);
     if(!inside(P,A[0],A[1])||!inside(P,B[0],B[1])) return {err:'outside'};
     function nearSea(c){ /* πλησιέστερο κελί θάλασσας μέσα σε ~2 km */
@@ -58,10 +72,14 @@ function plan(from,to,clr,mul){
       return best; }
     var a=nearSea(A), b=nearSea(B); if(!a||!b) return {err:'nosea',which:a?'end':'start'};
     function ok(i,j){ if(!inside(P,i,j)) return false; var k=j*P.w+i; if(!P.sea[k]) return false;
+      var dA, dB;
+      if(useSF&&SF.blk[k]){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); if(dA>END_FREE&&dB>END_FREE) return false; }
       if(P.dist[k]>=minClr) return true;
-      var dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my), dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); return dA<=free||dB<=free; }
+      if(dA==null){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); } return dA<=free||dB<=free; }
     function los(p,q){ var n=Math.max(1,Math.ceil(Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))*2));
       for(var s=0;s<=n;s++){ var i=Math.round(p[0]+(q[0]-p[0])*s/n), j=Math.round(p[1]+(q[1]-p[1])*s/n); if(!ok(i,j)) return false; } return true; }
+    var info=SF?{shallow:SF.shallow,shoals:SF.shoals}:null;
+    function search(){
     if(los(a,b)) return {straight:true};
     /* A* */
     var W=P.w, H=P.h, N=W*H, gs=new Float32Array(N).fill(1e30), came=new Int32Array(N).fill(-1), closed=new Uint8Array(N);
@@ -76,14 +94,20 @@ function plan(from,to,clr,mul){
         if(NB[n][0]&&NB[n][1]&&(!ok(ci+NB[n][0],cj)||!ok(ci,cj+NB[n][1]))) continue;
         var nk=nj*W+ni; if(closed[nk]) continue; var pen=P.dist[nk]<clr*2?1.25:1, ng=gs[cur]+NB[n][2]*pen;
         if(ng<gs[nk]){ gs[nk]=ng; came[nk]=cur; push(nk,ng+hh(ni,nj)); } } }
-    if(!found){ if(mul<3) return plan(from,to,clr,mul*2.5); return {err:'nopath'}; }
+    if(!found) return null;
     var cells=[], k3=tk; while(k3>=0){ var xi=k3%W; cells.push([xi,(k3-xi)/W]); k3=came[k3]; } cells.reverse();
     /* απλοποίηση με οπτική επαφή */
     var out=[cells[0]], anchor=0; for(var q=1;q<cells.length;q++){ if(!los(cells[anchor],cells[q])){ out.push(cells[q-1]); anchor=q-1; } } out.push(cells[cells.length-1]);
     var pts=[[from.lat,from.lon]]; out.forEach(function(c){ pts.push(toLL(P,c[0],c[1])); }); pts.push([to.lat,to.lon]);
     var len=0; for(var z=1;z<pts.length;z++) len+=hav(pts[z-1][0],pts[z-1][1],pts[z][0],pts[z][1]);
     return {pts:pts,len:len,direct:hav(from.lat,from.lon,to.lat,to.lon)};
+    }
+    var r=search();
+    if(!r&&mul<3) return plan(from,to,clr,mul*2.5,opt);   /* πρώτα μεγαλύτερη περιοχή, με τους ίδιους περιορισμούς */
+    if(!r&&useSF){ useSF=false; r=search(); if(r) r.unsafe=true; } /* δεν βρέθηκε ασφαλής: μόνο γύρω από στεριά, με προειδοποίηση */
+    if(!r) return {err:'nopath'};
+    if(info) r.safety=info; return r;
   });
 }
-window.AlkyonRoute={plan:plan,_prep:prep};
+window.AlkyonRoute={plan:plan,_prep:prep,_safety:safety};
 })();

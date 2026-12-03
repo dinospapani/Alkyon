@@ -620,6 +620,26 @@ with sync_playwright() as p:
     check('έξοδος: η πλοήγηση μέσα στο πάνελ (βέλος, προορισμός, ✕ που τη σταματά) (1.13.6)', k==[True,True,True,True], k)
     check('φωνή/οθόνη χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# nav-safety (§19): «Πήγαινε εκεί» με ρηχά/ξέρες, προειδοποιήσεις, απόκλιση, σημείωση, ρυθμίσεις Σκάφους')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.ns){sessionStorage.ns=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-direct',JSON.stringify({lat:35.05,lon:33.35,name:'Ξέρα'}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(6500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), o={};
+          const vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';
+          o.bar=vis(q('.dtbar')); o.w1=vis(q('.dtbar .dtwarn'))?q('.dtbar .dtwarn').textContent:''; o.note=q('.dtbar .dtnote')?q('.dtbar .dtnote').textContent:''; o.fs=q('.dtbar .dtnote')?parseFloat(getComputedStyle(q('.dtbar .dtnote')).fontSize):0;
+          const calls=[]; window.AlkyonRoute={plan:(f,t,clr,mul,opt)=>{ calls.push([clr,opt&&opt.minDepth,opt&&opt.shoals&&opt.shoals.length]); return Promise.resolve({pts:[[f.lat,f.lon],[f.lat,f.lon+0.03],[t.lat,t.lon]],len:6000,direct:5000,safety:{shallow:3,shoals:1}}); }};
+          AK.goTo(35.05,33.35,'Ξέρα'); await W(2500);
+          o.calls=calls.slice(0,1); o.w2=q('.dtbar .dtwarn').className+'|'+q('.dtbar .dtwarn').textContent; return o; }""")
+        c.set_geolocation({'latitude':35.012,'longitude':33.31}); pg.wait_for_timeout(3500)
+        r2=pg.evaluate("()=>[(document.querySelector('.dtbar .dtcue')||{}).textContent||'', (document.querySelector('.toast')||{}).textContent||'']")
+        pg.goto(BASE+'/v4/#boat'); pg.wait_for_timeout(2500)
+        r3=pg.evaluate("()=>[...document.querySelectorAll('label.fld')].filter(l=>/Ελάχιστο βάθος|Minimum route depth|απόκλισης|Off-route/.test(l.textContent)).map(l=>l.querySelector('select').value)")
+        L=lang=='el'
+        check('%s nav-safety: χωρίς δεδομένα βάθους → προειδοποίηση (όχι σιωπηλή ευθεία), μόνιμη σημείωση ≥ 12 px, διαδρομή με ελάχιστο βάθος 3 m και ξέρες OSM, «αποφεύγει ρηχά», εκτός διαδρομής > 100 m (μήνυμα) → νέα διαδρομή και «Στρίψε … δεξιά» από την πορεία GPS, ρυθμίσεις 3 m / 100 m'%lang,
+              r['bar'] and (('Χωρίς δεδομένα βάθους' if L else 'No depth data') in r['w1']) and (('δεν αντικαθιστά ναυτικούς χάρτες' if L else 'not a substitute for nautical charts') in r['note']) and r['fs']>=12
+              and r['calls'] and r['calls'][0][0]==200 and r['calls'][0][1]==3 and r['calls'][0][2]>1000 and ('ok|' in r['w2']) and (('Αποφεύγει ρηχά' if L else 'Avoids shallows') in r['w2'])
+              and (('Στρίψε' if L else 'Turn') in r2[0] and ('δεξιά' if L else 'right') in r2[0]) and (('Εκτός διαδρομής' if L else 'Off route') in r2[1]) and r3==['3','100'] and not pg._errs, [r,r2,r3,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)
