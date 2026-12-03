@@ -10,7 +10,9 @@
 'use strict';
 var B=window.AK, h=B.h, T=B.T, EN=B.EN;
 var GAP_MIN=60;              /* διάστημα χωρίς τσίμπημα που αξίζει να ειπωθεί */
-var SUG_M=1.15, SUG_C=5, SUG_H=2;  /* ίδιο κατώφλι «πιάνεις πιο συχνά» με το «Γιατί έπιασα εδώ;» (≥ ×1,15, ≥ 2 ώρες) και τουλάχιστον 5 ψάρια */
+var SUG_M=1.15, SUG_H=2;  /* ίδιο κατώφλι «πιάνεις πιο συχνά» με το «Γιατί έπιασα εδώ;» (≥ ×1,15, ≥ 2 ώρες) */
+/* 3/12 (Dinos): η βεβαιότητα μετρά ΕΞΟΔΟΥΣ, όχι ψάρια — μία έξοδος με πολλά ψάρια (π.χ. 10 kg σαργοί) δεν πρέπει να «φουσκώνει» τη βεβαιότητα */
+var OUT_MIN=3, OUT_MID=[4,5], OUT_HI=[6,8];  /* [με ψάρι, σύνολο εξόδων με τη συνθήκη] */
 var KEYS=['block','moon','ptrend','wind'];
 
 function pad(n){ return (n<10?'0':'')+n; }
@@ -53,23 +55,33 @@ function facts(t,evs){
 }
 
 /* ---------- Τι να δοκιμάσεις (προσωπικό μοντέλο, με τα φρένα του) ---------- */
-/* Βεβαιότητα: Υψηλή = το μοντέλο έχει αποδειχθεί καλύτερο από τον μέσο όρο (valid.gain > 0,05) ΚΑΙ ≥ 15 ψάρια σε ≥ 10 ώρες σε αυτή τη συνθήκη ·
-   Μέση = ≥ 8 ψάρια σε ≥ 5 ώρες · Χαμηλή = κάτω από αυτά (αλλά πάντα ≥ 5 ψάρια σε ≥ 2 ώρες για να εμφανιστεί). */
-function confOf(fx,M){ var ok=!!(M.valid&&M.valid.gain>0.05); return ok&&fx.c>=15&&fx.h>=10?'hi':fx.c>=8&&fx.h>=5?'mid':'lo'; }
+/* Βεβαιότητα ανά ΕΞΟΔΟΥΣ (3/12): w = έξοδοι όπου έπιασες ψάρι σε αυτή τη συνθήκη, n = έξοδοι όπου υπήρξε η συνθήκη.
+   Υψηλή = το μοντέλο έχει αποδειχθεί καλύτερο από τον μέσο όρο (valid.gain > 0,05) ΚΑΙ w ≥ 6 σε n ≥ 8 ·
+   Μέση = w ≥ 4 σε n ≥ 5 · Χαμηλή = w ≥ 3 · κάτω από 3 εξόδους με ψάρι δεν εμφανίζεται καθόλου. */
+function confOf(o,M){ var ok=!!(M.valid&&M.valid.gain>0.05); return ok&&o.w>=OUT_HI[0]&&o.n>=OUT_HI[1]?'hi':o.w>=OUT_MID[0]&&o.n>=OUT_MID[1]?'mid':'lo'; }
+function windCls(w){ if(w==null||w===''||isNaN(+w)) return null; w=+w; return w<8?0:w<=14?1:2; }
+function biteIdx(b,utc){ var o={}; try{ var ms=window.PP&&PP.biteMs?PP.biteMs(b,utc):msOf(b);
+  if(ms!=null&&typeof b.lat==='number') o.block=PP.phaseAt(ms,b.lat,b.lon,utc); if(ms!=null) o.moon=PP.moonOf(ms);
+  var pi=['fast','slow','stable','rise'].indexOf(b.ptrend); if(pi>=0) o.ptrend=pi; var wi=windCls(b.wind); if(wi!=null) o.wind=wi; }catch(e){} return o; }
+function has(ix,k,i){ var v=ix[k]; return Array.isArray(v)?v.indexOf(i)>=0:v===i; }
+/* μετρά εξόδους (όχι ψάρια) από το ιστορικό: σε πόσες υπήρχε η συνθήκη k=i και σε πόσες από αυτές πιάστηκε ψάρι με καλάμι σε αυτή */
+function outings(k,i,hist,utc){ var n=0,w=0; (hist||[]).forEach(function(x){ var fish=x.fish.some(function(b){ return has(biteIdx(b,utc),k,i); }); if(fish||has(tripIdx(x.t,utc),k,i)) n++; if(fish) w++; }); return {n:n,w:w}; }
+function history(cur){ try{ var S=B.store, by={}; S.raw('bites').forEach(function(b){ if(b&&!b.deleted&&b.trip&&!b.miss&&!b.gear&&!isPest(b)) (by[b.trip]=by[b.trip]||[]).push(b); });
+  return S.raw('trips').filter(function(t){ return t&&!t.deleted&&t.startMs&&t.endMs&&!(cur&&t.id===cur.id&&!cur.endMs); }).map(function(t){ return {t:t,fish:t.sid&&by[t.sid]||[]}; }); }catch(e){ return []; } }
 function tripIdx(t,utc){ var o={block:[]}; try{ if(!window.PP) return o; var a=t.startMs, e=t.endMs||a, lat=typeof t.lat==='number'?t.lat:(t.cond0&&t.cond0.lat), lon=typeof t.lon==='number'?t.lon:(t.cond0&&t.cond0.lon);
   if(a&&typeof lat==='number'){ for(var m=a;m<=e;m+=30*60000){ var p=PP.phaseAt(m,lat,lon,utc); if(o.block.indexOf(p)<0) o.block.push(p); } }
   if(a) o.moon=PP.moonOf(a+(e-a)/2);
   var c=t.cond0||{}, pi=['fast','slow','stable','rise'].indexOf(c.ptrend); if(pi>=0) o.ptrend=pi;
   if(c.wind!=null&&!isNaN(+c.wind)){ var w=+c.wind; o.wind=w<8?0:w<=14?1:2; } }catch(e){} return o; }
-function advice(t,M){
+function advice(t,M,hist){
   if(!M) return {ready:false};
   if(!M.ready){ var P=M.progress, N=P&&P.need; return {ready:false,progress:P&&N?{s:P.sessions,ns:N.sessions,h:Math.round(P.hours),nh:N.hours,c:P.catches,nc:N.catches}:null}; }
   var utc=0; try{ utc=B.adv&&B.adv.utcMin?B.adv.utcMin():0; }catch(e){}
-  var ix=tripIdx(t,utc), items=[], had=0;
-  KEYS.forEach(function(k){ var F=M.factors&&M.factors[k]; if(!Array.isArray(F)) return; var bi=-1;
-    F.forEach(function(fx,i){ if(fx&&fx.m>=SUG_M&&fx.c>=SUG_C&&fx.h>=SUG_H&&(bi<0||fx.m>F[bi].m)) bi=i; }); if(bi<0) return;
-    var cur=ix[k], here=Array.isArray(cur)?cur.indexOf(bi)>=0:cur===bi; if(here){ had++; return; }
-    var fx=F[bi]; items.push({k:k,i:bi,m:Math.round(fx.m*100)/100,c:Math.round(fx.c),h:Math.round(fx.h*10)/10,conf:confOf(fx,M)}); });
+  var ix=tripIdx(t,utc), items=[], had=0; if(hist===undefined) hist=history(t);
+  KEYS.forEach(function(k){ var F=M.factors&&M.factors[k]; if(!Array.isArray(F)) return; var bi=-1, bo=null;
+    F.forEach(function(fx,i){ if(!(fx&&fx.m>=SUG_M&&fx.h>=SUG_H)) return; var o=outings(k,i,hist,utc); if(o.w<OUT_MIN) return; if(bi<0||fx.m>F[bi].m){ bi=i; bo=o; } }); if(bi<0) return;
+    if(has(ix,k,bi)){ had++; return; }
+    var fx=F[bi]; items.push({k:k,i:bi,m:Math.round(fx.m*100)/100,w:bo.w,n:bo.n,conf:confOf(bo,M)}); });
   items.sort(function(a,b){ return b.m-a.m; });
   return {ready:true,items:items.slice(0,3),had:had,S:M.S,H:Math.round(M.H),C:M.C,proved:!!(M.valid&&M.valid.gain>0.05)};
 }
@@ -78,7 +90,7 @@ function scoreOf(t){ if(!Array.isArray(t.scoreH)||!t.scoreH.length) return null;
 
 /* Τι κρατιέται μέσα στην έξοδο στο τέλος της (μόνο η συμβουλή όπως δόθηκε· τα υπόλοιπα βγαίνουν πάντα από τα ψάρια) */
 function snapshot(t){ var M=null; try{ M=B.adv&&B.adv.model?B.adv.model():null; }catch(e){} return {v:1,at:Date.now(),try:advice(t,M)}; }
-function compute(t,evs,M){ return Object.assign({score:scoreOf(t)},facts(t,evs),{try:M===undefined?null:advice(t,M)}); }
+function compute(t,evs,M,hist){ return Object.assign({score:scoreOf(t)},facts(t,evs),{try:M===undefined?null:advice(t,M,hist)}); }
 
 /* ---------- εμφάνιση ---------- */
 var MOONS=EN?['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']:['Νέα σελήνη','Αύξων μηνίσκος','Πρώτο τέταρτο','Αύξουσα','Πανσέληνος','Φθίνουσα','Τελευταίο τέταρτο','Φθίνων μηνίσκος'];
@@ -127,7 +139,7 @@ function card(t,opt){ try{
   if(!A.ready){ tl.push(T('Δεν υπάρχουν ακόμα αρκετά δεδομένα για προσωπική συμβουλή.','There is not enough data yet for personal advice.'));
     var P=A.progress; if(P) tl.push(T('Χρειάζονται: ','Needed: ')+Math.min(P.s,P.ns)+'/'+P.ns+T(' έξοδοι · ',' trips · ')+Math.min(P.h,P.nh)+'/'+P.nh+T(' ώρες · ',' hours · ')+Math.min(P.c,P.nc)+'/'+P.nc+T(' ψάρια',' catches')); }
   else { if(!A.items.length) tl.push(A.had?T('Η έξοδος είχε ήδη τις συνθήκες όπου πιάνεις πιο συχνά.','This trip already had the conditions where you catch most often.'):T('Δεν ξεχωρίζει ακόμα κάποια συνθήκη όπου πιάνεις πιο συχνά.','No condition stands out yet where you catch more often.'));
-    A.items.forEach(function(it){ tl.push(h('span',null,h('b',{text:T('Δοκίμασε: ','Try: ')+LB[it.k](it.i)}),document.createTextNode(' · '+T('πιάνεις ','you catch ')+'×'+num(it.m,1)+T(' πιο συχνά (',' more often (')+it.c+T(' ψάρια σε ',' fish in ')+num(it.h,1)+T(' ώρες)',' hours)')),h('span',{class:'conf '+it.conf,text:T('Βεβαιότητα: ','Confidence: ')+CONF[it.conf]}))); });
+    A.items.forEach(function(it){ tl.push(h('span',null,h('b',{text:T('Δοκίμασε: ','Try: ')+LB[it.k](it.i)}),document.createTextNode(' · '+T('πιάνεις ','you catch ')+'×'+num(it.m,1)+T(' πιο συχνά · έπιασες σε ',' more often · you caught fish on ')+(it.w!=null?it.w+T(' από ',' of ')+it.n+T(' εξόδους',' trips'):'')),h('span',{class:'conf '+it.conf,text:T('Βεβαιότητα: ','Confidence: ')+CONF[it.conf]}))); });
     tl.push(h('small',{text:(A.proved?'':T('Το προσωπικό μοντέλο δεν έχει αποδειχθεί ακόμα καλύτερο από τον μέσο όρο: δες τα ως ένδειξη. ','Your personal model has not yet proved better than average: treat this as a hint. '))+T('Από ','From ')+A.S+T(' εξόδους, ',' trips, ')+A.H+T(' ώρες, ',' hours, ')+A.C+T(' ψάρια. Συσχέτιση, όχι αιτία.',' catches. Correlation, not cause.')})); }
   if(!live&&t.sum.at&&!opt.atEnd) tl.push(h('small',{text:T('Όπως δόθηκε στο τέλος της εξόδου.','As given at the end of the trip.')}));
   c.append(sec('try',T('Τι να δοκιμάσεις','What to try'),tl));
@@ -136,9 +148,12 @@ function card(t,opt){ try{
 /* Στο «Τέλος εξόδου», μετά τις ερωτήσεις: κρατά τη συμβουλή μέσα στην έξοδο και δείχνει τη σύνοψη */
 function show(id){ try{ var t=B.store.get('trips',id); if(!t||t.deleted||!t.startMs) return;
   if(!t.sum){ t=Object.assign({},t,{sum:snapshot(t)}); B.store.save('trips',t); }
-  var c=card(t,{atEnd:true}); if(!c) return; var body=h('div',{class:'bform tsumf'},c), sh;
+  /* 3/12 (Dinos): όχι αυτόματο φύλλο· μήνυμα με κουμπί «Δες τη σύνοψη» (αφού φύγει το «Ευχαριστώ» της ερώτησης θάλασσας) */
+  var go=function(){ B.toast(T('Η έξοδος αποθηκεύτηκε.','Trip saved.'),12000,{label:T('Δες τη σύνοψη','See the summary'),fn:function(){ open(id,true); }}); };
+  if(document.querySelector('.toast.on')) setTimeout(go,2700); else go(); }catch(e){} }
+function open(id,atEnd){ try{ var t=B.store.get('trips',id); if(!t) return; var c=card(t,{atEnd:atEnd}); if(!c) return; var body=h('div',{class:'bform tsumf'},c), sh;
   body.append(h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }}));
   sh=B.sheet({title:T('Σύνοψη εξόδου','Trip summary'),body:body}); }catch(e){} }
 
-B.tripSum={card:card,show:show,compute:compute,snapshot:snapshot,_facts:facts,_advice:advice,_score:scoreOf};
+B.tripSum={card:card,show:show,open:open,compute:compute,snapshot:snapshot,_facts:facts,_advice:advice,_score:scoreOf,_outings:outings};
 })();

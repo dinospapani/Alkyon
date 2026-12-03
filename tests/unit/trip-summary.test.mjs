@@ -18,7 +18,7 @@ function load({ model = null, pp = true } = {}) {
     adv: { model: () => model, utcMin: () => 120 },
   };
   const win = { AK: B };
-  if (pp) win.PP = { phaseAt: () => 2, moonOf: () => 0, LIGHT_EL: ['Νύχτα', 'Αυγή', 'Πρωί', 'Μεσημέρι', 'Απόγευμα', 'Σούρουπο'], LIGHT_EN: [] };
+  if (pp) win.PP = { phaseAt: () => 2, moonOf: (ms) => (ms && ms.__moon) || 0, biteMs: (b) => b.__ms != null ? b.__ms : null, LIGHT_EL: ['Νύχτα', 'Αυγή', 'Πρωί', 'Μεσημέρι', 'Απόγευμα', 'Σούρουπο'], LIGHT_EN: [] };
   const ctx = vm.createContext({ window: win, Date, Math, Object, Array, JSON, isFinite, isNaN, String, Number, document: {} });
   ctx.window.window = ctx.window; if (win.PP) ctx.PP = win.PP; /* στον browser το window.PP είναι και global */
   vm.runInContext(SRC('v4/tripsum.js'), ctx);
@@ -75,20 +75,37 @@ test('trip-summary: «Τι να δοκιμάσεις» locked until the personal
   assert.deepEqual(JSON.parse(JSON.stringify(S._advice(TRIP, M))), { ready: false, progress: { s: 3, ns: 10, h: 8, nh: 30, c: 4, nc: 15 } });
 });
 
-test('trip-summary: suggestions only for conditions the trip did not have, with confidence', () => {
+/* ιστορικό: x έξοδοι με ψάρι στη συνθήκη, y έξοδοι με τη συνθήκη χωρίς ψάρι. Τα ψάρια έχουν τις συνθήκες στο ίδιο το ψάρι (ptrend/wind) */
+const hist = (spec) => spec.flatMap(([cond, withFish, without, perTrip = 1]) => [
+  ...Array.from({ length: withFish }, (_, n) => ({ t: { startMs: 1, endMs: 2, lat: 34.7, lon: 32.5, cond0: cond }, fish: Array.from({ length: perTrip }, () => Object.assign({ __ms: 5, lat: 34.7, lon: 32.5 }, cond)) })),
+  ...Array.from({ length: without }, () => ({ t: { startMs: 1, endMs: 2, lat: 34.7, lon: 32.5, cond0: cond }, fish: [] })),
+]);
+const MOD = (gain) => ({ ready: true, S: 20, H: 60, C: 40, valid: { gain }, factors: {
+  block: [null, null, { m: 1.9, c: 20, h: 15 }],                          /* καλύτερο: Πρωί (2) = ήδη στην έξοδο */
+  ptrend: [{ m: 2.5, c: 40, h: 3 }, { m: 1.4, c: 9, h: 6 }, { m: 1, c: 10, h: 10 }, { m: 1.3, c: 5, h: 5 }],
+  wind: [{ m: 1, c: 10, h: 10 }, { m: 1.4, c: 6, h: 2.5 }, { m: 1.2, c: 3, h: 3 }],
+} });
+
+test('trip-summary: confidence counts OUTINGS, not fish (one big trip counts once)', () => {
   const { S } = load();
-  const M = { ready: true, S: 20, H: 60, C: 40, valid: { gain: 0.1 }, factors: {
-    block: [{ m: 0.5, c: 2, h: 10 }, null, { m: 1.9, c: 20, h: 15 }],          /* καλύτερο: Πρωί (2) = ήδη στην έξοδο */
-    moon: [{ m: 0.8, c: 6, h: 10 }, { m: 1.1, c: 6, h: 9 }, { m: 1.6, c: 20, h: 12 }, { m: 1.3, c: 6, h: 3 }], /* πανσέληνος: Υψηλή */
-    ptrend: [{ m: 2.5, c: 4, h: 3 }, { m: 1.2, c: 9, h: 6 }, { m: 1, c: 10, h: 10 }, { m: 0.9, c: 5, h: 5 }], /* 4 ψάρια: έξω · αργή πτώση: Μέση */
-    wind: [{ m: 1, c: 10, h: 10 }, { m: 1.4, c: 6, h: 2.5 }, null],               /* μέτριος: Χαμηλή */
-  } };
-  const A = JSON.parse(JSON.stringify(S._advice(TRIP, M)));
+  const H = hist([
+    [{ ptrend: 'fast' }, 2, 0, 30],   /* 60 ψάρια αλλά μόνο 2 έξοδοι → δεν εμφανίζεται */
+    [{ ptrend: 'slow' }, 4, 1],       /* 4 από 5 → Μέση */
+    [{ wind: 10 }, 6, 2],             /* 6 από 8 → Υψηλή (με αποδεδειγμένο μοντέλο) */
+    [{ wind: 20 }, 3, 0],             /* 3 από 3 → Χαμηλή */
+    [{ ptrend: 'rise' }, 1, 4],
+  ]);
+  const o = J(S._outings('ptrend', 0, H, 0)); assert.deepEqual(o, { n: 2, w: 2 });
+  const A = J(S._advice(TRIP, MOD(0.1), H));
   assert.equal(A.ready, true); assert.equal(A.had, 1); assert.equal(A.proved, true);
-  assert.deepEqual(A.items.map(i => [i.k, i.i, i.conf]), [['moon', 2, 'hi'], ['wind', 1, 'lo'], ['ptrend', 1, 'mid']]);
-  /* χωρίς απόδειξη (gain ≤ 0,05) δεν υπάρχει ποτέ «Υψηλή» */
-  const A2 = S._advice(TRIP, Object.assign({}, M, { valid: { gain: 0 } }));
+  assert.deepEqual(A.items.map(i => [i.k, i.i, i.w, i.n, i.conf]), [['ptrend', 1, 4, 5, 'mid'], ['wind', 1, 6, 8, 'hi']]);
+  assert.ok(!A.items.some(i => i.k === 'ptrend' && i.i === 0), '2 outings with 60 fish must not show');
+  /* χωρίς απόδειξη του μοντέλου (gain ≤ 0,05) δεν βγαίνει ποτέ «Υψηλή» */
+  const A2 = J(S._advice(TRIP, MOD(0), H));
   assert.ok(A2.items.every(i => i.conf !== 'hi')); assert.equal(A2.proved, false);
+  /* όταν το καλύτερο δεν έχει αρκετές εξόδους, δεν «πέφτει» σε ψάρια: διαλέγει την επόμενη συνθήκη με αρκετές εξόδους */
+  const A3 = J(S._advice(TRIP, MOD(0.1), hist([[{ wind: 20 }, 3, 0]])));
+  assert.deepEqual(A3.items.map(i => [i.k, i.i, i.conf]), [['wind', 2, 'lo']]);
 });
 
 test('trip-summary: score = only the stored AlkyonScore of the trip; nothing recalculated', () => {
@@ -111,8 +128,9 @@ test('trip-summary: wired at End trip (after the sea question) and in trip detai
   assert.match(t, /var sum=function\(\)\{ if\(B\.tripSum\) B\.tripSum\.show\(id\); \}, sea=function\(\)\{ seaQuestion\(id,pos,sum\); \}/);
   assert.match(t, /function seaQuestion\(id,pos,next\)\{[^\n]*\n  if\(B\.prof\(\)==='lake'\|\|!pos\)\{ fin\(\); return; \}/);
   assert.match(t, /How was the sea compared with the forecast\?'\),body:body,onclose:fin\}\); \}/);
-  assert.match(l, /if\(B\.tripSum&&t\.startMs\)\{ var tsc=B\.tripSum\.card\(t,\{events:bs\}\);/);
+  assert.match(l, /if\(B\.tripSum&&t\.startMs\)\{ var tsb=h\('button',\{class:'btn full tsumb',type:'button',text:T\('Δες τη σύνοψη','See the summary'\)/);
+  assert.match(SRC('v4/tripsum.js'), /B\.toast\(T\('Η έξοδος αποθηκεύτηκε\.','Trip saved\.'\),12000,\{label:T\('Δες τη σύνοψη','See the summary'\)/);
   assert.match(ix, /<script src="whycatch\.js"><\/script>\n<script src="tripsum\.js"><\/script>/);
   assert.match(sw, /'whycatch\.js', 'tripsum\.js', /);
-  assert.match(hp, /Σύνοψη εξόδου: στο «Τέλος εξόδου»/); assert.match(hp, /Trip summary: at “End trip”/);
+  assert.match(hp, /Σύνοψη εξόδου: με το κουμπί «Δες τη σύνοψη»/); assert.match(hp, /Trip summary: with the “See the summary” button/); assert.match(hp, /μετρά εξόδους, όχι ψάρια/); assert.match(hp, /counts trips, not fish/);
 });
