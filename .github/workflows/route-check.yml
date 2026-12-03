@@ -1,0 +1,29 @@
+# Έλεγχος διαδρομής «Πήγαινε εκεί» (μόνο στο branch route-check, για έλεγχο από τον Dinos· δεν αγγίζει main ή site).
+name: Route check
+on:
+  push:
+    branches: [route-check]
+    paths:
+      - "tools/route_check.mjs"
+      - "tools/route_map.py"
+      - ".github/workflows/route-check.yml"
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: node tools/route_check.mjs
+      - run: pip install staticmap==0.5.7 && python3 tools/route_map.py
+      - name: Commit
+        run: |
+          git config user.name "bitecast-bot"; git config user.email "actions@users.noreply.github.com"
+          git add route_check/; git diff --cached --quiet || git commit -m "Route check: αποτελέσματα"; git push
