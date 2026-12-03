@@ -26,7 +26,7 @@ for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.ku
   const t0 = Date.now();
   try { const q = '[out:json][timeout:25];(way["natural"="coastline"](34.70,32.20,35.15,32.45);way["man_made"~"^(breakwater|groyne|pier)$"](34.70,32.20,35.15,32.45););out geom;';
     const r = await realFetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
-    const tx = await r.text(); console.log('OVP', u, r.status, tx.length, Date.now() - t0, 'ms', tx.slice(0, 160).replace(/\s+/g, ' ')); }
+    const tx = await r.text(); console.log('OVP', u, r.status, tx.length, Date.now() - t0, 'ms', (tx.match(/<strong[^>]*>[^<]*<\/strong>[^<]*/g) || [tx.slice(0, 160)]).join(' | ').replace(/\s+/g, ' ')); }
   catch (e) { console.log('OVP', u, 'ERR', String(e).slice(0, 200), Date.now() - t0, 'ms'); } }
 for (const t of TRIPS) {
   const out = { trip: t, opt: { clr: 200, minDepth: 3 }, at: new Date().toISOString() };
