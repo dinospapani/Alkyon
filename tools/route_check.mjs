@@ -20,6 +20,13 @@ const TRIPS = [
   { name: 'paphos-latchi-b', from: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' }, to: { lat: 35.0392, lon: 32.3958, name: 'Λατσί (σημείο 250 m νότια, όπως η 1η δοκιμή)' } },
 ];
 fs.mkdirSync(path.join(ROOT, 'route_check'), { recursive: true });
+/* διάγνωση Overpass */
+for (const u of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter']) {
+  const t0 = Date.now();
+  try { const q = '[out:json][timeout:25];(way["natural"="coastline"](34.70,32.20,35.15,32.45);way["man_made"~"^(breakwater|groyne|pier)$"](34.70,32.20,35.15,32.45););out geom;';
+    const r = await realFetch(u, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    const tx = await r.text(); console.log('OVP', u, r.status, tx.length, Date.now() - t0, 'ms', tx.slice(0, 160).replace(/\s+/g, ' ')); }
+  catch (e) { console.log('OVP', u, 'ERR', String(e).slice(0, 200), Date.now() - t0, 'ms'); } }
 for (const t of TRIPS) {
   const out = { trip: t, opt: { clr: 200, minDepth: 3 }, at: new Date().toISOString() };
   try {
