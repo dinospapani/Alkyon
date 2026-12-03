@@ -2,7 +2,7 @@
 name: Route check
 on:
   push:
-    branches: [route-check]
+    branches: [route-check, route-check2]
     paths:
       - "tools/route_check.mjs"
       - "tools/route_map.py"
