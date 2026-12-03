@@ -59,3 +59,19 @@ test('spot-best-time: Best Spots ranking code untouched (only the detail sheet c
   assert.match(SRC('v4/help.js'), /Καλύτερη ώρα ανά σημείο/); assert.match(SRC('v4/help.js'), /Best time per spot/);
   assert.match(SRC('v4/index.html'), /<script src="spotbest\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'spotbest\.js', /);
 });
+
+test('spot-best-time: same chlorophyll/thermocline correction as the Forecast — satellite cache first, else the Best Spots scan value; none outside the Mediterranean', async () => {
+  const seen = [];
+  const PF = { getForecast: (la, lo, ff, o) => { seen.push({ chl: o.chl, thd: o.thd }); return Promise.resolve({ days: [] }); }, sunMoon: () => ({}), scoreHour: () => ({}) };
+  const today = new Date().toISOString().slice(0, 10);
+  const S1 = load(PF, { 'alkyon-v4-clar': { '34.70,32.40': { at: Date.now(), v: { kd490: 0.06, date: today } } } });
+  await S1.forSpot({ p: { la: 34.70, lo: 32.40, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
+  const x = (0.06 - 0.0166) / 0.0773, exp = Math.round(Math.pow(x, 1 / 0.6715) * 1000) / 1000;
+  assert.equal(seen[0].chl, exp, 'satellite cache, exactly like forecast-view chlNow');
+  const S2 = load(PF);
+  await S2.forSpot({ p: { la: 34.71, lo: 32.41, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
+  assert.equal(seen[1].chl, 0.9, 'Best Spots scan value');
+  await S2.forSpot({ p: { la: 50.1, lo: -20, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
+  assert.equal(seen[2].chl, null, 'outside the Mediterranean: none, as in the Forecast');
+  assert.match(SRC('v4/spotbest.js'), /PF\.getForecast\(la,lo,null,\{days:Math\.min\(7,off\+1\),sp:sp,chl:chl,thd:thd\}\)/);
+});
