@@ -639,6 +639,42 @@ with sync_playwright() as p:
               r['bar'] and (('Χωρίς δεδομένα βάθους' if L else 'No depth data') in r['w1']) and (('δεν αντικαθιστά ναυτικούς χάρτες' if L else 'not a substitute for nautical charts') in r['note']) and r['fs']>=12
               and r['calls'] and r['calls'][0][0]==200 and r['calls'][0][1]==3 and r['calls'][0][2]>1000 and ('ok|' in r['w2']) and (('Αποφεύγει ρηχά' if L else 'Avoids shallows') in r['w2'])
               and (('Στρίψε' if L else 'Turn') in r2[0] and ('δεξιά' if L else 'right') in r2[0]) and (('Εκτός διαδρομής' if L else 'Off route') in r2[1]) and r3==['3','100'] and not pg._errs, [r,r2,r3,pg._errs]); c.close()
+    print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
+    for lang in ('el','en'):
+        now=int(time.time()*1000)
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.of){sessionStorage.of=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-offl',JSON.stringify([{t:%d,n:2,lay:'sat',s:34.6,w:32.3,nn:34.75,e:32.5,name:'Πάφος'},{t:%d,n:1,lay:'sat',s:35.0,w:33.9,nn:35.1,e:34.05}]));}"%(now-2*864e5,now-40*864e5))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), o={};
+          const cc=await caches.open('alkyon-tiles'), put=u=>cc.put(u,new Response(new Uint8Array(30000),{headers:{'content-type':'image/png'}}));
+          await put('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/4/6/9'); await put('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/3253/4833'); await put('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/3243/4869');
+          AK.offline.open(); await W(1500); const rows=()=>[...document.querySelectorAll('.sheet.on .offrow')];
+          o.n1=rows().length; o.old=rows().map(x=>x.classList.contains('old')); o.sum=(q('.sheet.on .offsum')||{}).textContent||''; o.sel=(q('.sheet.on .offl select')||{}).value;
+          const r2=rows().find(x=>x.classList.contains('old')); r2.querySelector('.btn.del').click(); await W(600);
+          const ok=[...document.querySelectorAll('.sheet.on .btn')].find(b=>/^(Διαγραφή|Delete)$/.test(b.textContent)&&!b.closest('.offrow')); ok&&ok.click(); await W(1500);
+          o.n2=rows().length; o.left=JSON.parse(localStorage.getItem('alkyon-offl')).map(x=>x.name||''); o.keys=(await cc.keys()).length;
+          o.fs=Math.min(...[...document.querySelectorAll('.sheet.on .offrow small, .sheet.on .offsum span')].map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          AK.closeSheet(); await W(500);
+          AK.checklist(); await W(1500); o.pc=[...document.querySelectorAll('.sheet.on .prechk .pcl li')].map(li=>li.className); o.dl=!!q('.sheet.on .prechk .btn'); AK.closeSheet(); await W(500);
+          AK.tripStart(); await W(1500); o.link=(q('.sheet.on .prelink')||{}).textContent||''; return o; }""")
+        L=lang=='el'
+        check('%s offline-areas: λίστα 2 περιοχών (μία «παλιά»), όριο 500 MB, διαγραφή μίας χωρίς τα κοινά πλακίδια, Έλεγχος πριν βγεις (6 γραμμές, «Κατέβασε ό,τι λείπει») στη λίστα ελέγχου και στην έναρξη εξόδου, γράμματα ≥ 12 px'%lang,
+              r['n1']==2 and sorted(r['old'])==[False,True] and r['sel']=='500' and ('Όριο 500 MB' if L else 'Limit 500 MB') in r['sum'] and r['n2']==1 and r['left']==['Πάφος'] and r['keys']==2 and r['fs']>=12
+              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and '/6' in r['link'] and not pg._errs, [r,pg._errs]); c.close()
+    # ουρά sync: ψάρι που γράφτηκε χωρίς σήμα ανεβαίνει μόλις έρθει σήμα (χωρίς να ξαναπατήσεις τίποτα)
+    SENT=[]
+    def supa_q(route):
+        u=route.request.url; m=route.request.method; body=route.request.post_data or ''
+        if '/auth/v1/user' in u: return route.fulfill(json={'id':'u1','email':'d@x.com'})
+        if '/auth/v1/token' in u: return route.fulfill(json={'access_token':'AT','refresh_token':'RT','expires_in':3600,'user':{'id':'u1','email':'d@x.com'}})
+        if '/rest/v1/records' in u and m=='POST':
+            rows=json.loads(body or '[]'); SENT.extend([x.get('id') for x in rows]); return route.fulfill(json=[{'kind':x.get('kind'),'id':x.get('id')} for x in rows])
+        return route.fulfill(json=[])
+    c=ctx(b); c.route('**/*supabase.co/**',supa_q); pg=page(c); pg.goto(BASE+'/#access_token=AT&refresh_token=RT&expires_in=3600&type=signup'); pg.wait_for_timeout(5000)
+    c.set_offline(True); pg.wait_for_timeout(300)
+    pg.evaluate("()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); AK.store.save('bites',{id:'offq1',date:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),time:p(d.getHours())+':'+p(d.getMinutes()),species:'Σαργός',lat:34.7,lon:32.4}); }")
+    pg.wait_for_timeout(4000); before='offq1' in SENT
+    c.set_offline(False); pg.wait_for_timeout(7000)
+    check('offline-areas: ψάρι που γράφτηκε χωρίς σήμα ανεβαίνει αυτόματα όταν επιστρέψει το σήμα', (not before) and ('offq1' in SENT) and not pg._errs, [before,SENT[-5:],pg._errs]); c.close()
 
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
