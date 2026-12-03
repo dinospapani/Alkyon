@@ -75,3 +75,11 @@ test('fishing-live: wired under the fish-mode rows; buttons and cells untouched;
   assert.match(SRC('v4/index.html'), /<script src="fishlive\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'fishlive\.js', /);
   assert.match(SRC('v4/help.js'), /Λειτουργία ψαρέματος: κάτω από ταχύτητα/); assert.match(SRC('v4/help.js'), /Fishing mode: under speed/);
 });
+
+test('fishing-live: departure port is recognised from the position when away (> 1,5 km) from the home port; home not changed without asking', () => {
+  const s = SRC('v4/smart.js');
+  assert.match(s, /if\(fp==='boat'&&S\.home\) fixNow\(function\(p\)\{ if\(distKm\(p\.lat,p\.lon,S\.home\.lat,S\.home\.lon\)<=1\.5\) return;/);
+  assert.match(s, /return y\.named&&y\.d<=1\.5;/);
+  assert.match(s, /Make it your permanent home port too\? \(Otherwise only for this trip\.\)/, 'apply still asks permanent / this trip');
+  assert.match(SRC('v4/help.js'), /Departure port: at trip start, if you are more than 1\.5 km from your home port/);
+});

@@ -725,6 +725,13 @@ with sync_playwright() as p:
         check('%s fishing-live: πάνελ ΨΑΡΕΜΑ με ίδια κελιά + γραμμή άνεμος · κύμα · βαθμός 68 · απόσταση nm · ✓ προστασία, με τα εικονίδια της εφαρμογής (γράμματα ≥ 12 px)'%lang,
               sp in r['cells'] and r['ik']==['wind','wave','target','anchor'] and ('Bft' in r['live'] or 'kn' in r['live']) and ' m' in r['live'] and '68' in r['live'] and 'nm' in r['live'] and (('✓ προστασία' if L else '✓ protected') in r['live']) and r['fs']>=12 and not pg._errs, [r,pg._errs]); c.close()
 
+    # λιμάνι αναχώρησης από τη θέση (μακριά από το μόνιμο λιμάνι)
+    c=ctx(b); c.add_init_script("if(!sessionStorage.dp){sessionStorage.dp=1;localStorage.setItem('alkyon-prof',JSON.stringify('boat'));localStorage.setItem('alkyon-smart',JSON.stringify({home:{lat:34.75,lon:32.42,name:'Πάφος'}}));}")
+    c.route('**/*overpass*/**',lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'elements':[{'type':'node','lat':35.002,'lon':33.301,'tags':{'leisure':'marina','name':'Μαρίνα Τεστ'}}]})))
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); pg.evaluate("()=>AK.tripStart()"); pg.wait_for_timeout(4500)
+    r=pg.evaluate("()=>{ const f=[...document.querySelectorAll('.sheet.on label.fld')].find(l=>/Λιμάνι αναχώρησης|Departure port/.test(l.textContent)); if(!f) return null; const s=f.querySelector('select'); return [s.options[s.selectedIndex].text, (f.querySelector('small')||{}).textContent||'', JSON.parse(localStorage.getItem('alkyon-smart')).home.name]; }")
+    check('fishing-live: λιμάνι αναχώρησης αναγνωρίζεται από τη θέση όταν είσαι μακριά από το μόνιμο (προεπιλογή «Μαρίνα Τεστ», το μόνιμο δεν άλλαξε)', bool(r) and 'Μαρίνα Τεστ' in r[0] and 'θέση σου' in r[1] and r[2]=='Πάφος' and not pg._errs, [r,pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)
