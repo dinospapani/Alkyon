@@ -262,7 +262,7 @@ function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
   Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
-    last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; show(quiet); });
+    last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; if(B.clarity&&B.clarity.scanSave) B.clarity.scanSave(data); show(quiet); });
 }
 function isOn(){ return active; }
 function set(v){ active=!!v; if(active) run(true); else { clear(); last=null; lastC=null; lastRes=null; paintPill(null); } }

@@ -756,6 +756,14 @@ with sync_playwright() as p:
     v=r['v']
     check('spot-best-time: με την πραγματική forecast.js, η καλύτερη ώρα του σημείου έχει τον ίδιο βαθμό με την Πρόγνωση για το ίδιο σημείο (και βεβαιότητα)',
           (v.get('best')==r['max'] and 'Καλύτερη ώρα: ' in r['txt'] and v.get('lv') in ('low','medium','high')) or (v.get('none') and r['max'] is None), [r,pg._errs])
+    r=pg.evaluate("""async()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'), ds=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+      AK.clarity.scanSave({chlDay:ds,pts:[{la:34.70,lo:32.40,chl:2.5}]}); const chl=AK.clarity.chlAt(34.70,32.40,false);
+      const v=await AK.spotBest.forSpot({p:{la:34.70,lo:32.40,chl:2.5},d:{date:ds}},{h0:0,h1:23});
+      const fc=await PF.getForecast(34.70,32.40,null,{days:1,chl:AK.clarity.chlAt(34.70,32.40,true),thd:AK.clarity.thdAt(34.70,32.40,true)}), day=fc.days.find(x=>x.date===ds), sc=day?day.hours.filter(q=>q.safe!==false&&q.score!=null).map(q=>Math.round(q.score)):[];
+      return {chl, v, max:sc.length?Math.max(...sc):null}; }""")
+    v=r['v']
+    check('χλωροφύλλη: μία πηγή · η σάρωση των Best Spots περνά και στην Πρόγνωση · ίδιος βαθμός Best Spots = Πρόγνωση με τη διόρθωση',
+          r['chl']==2.5 and ((v.get('best')==r['max']) or (v.get('none') and r['max'] is None)) and not pg._errs, [r,pg._errs])
     c.close()
 
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')

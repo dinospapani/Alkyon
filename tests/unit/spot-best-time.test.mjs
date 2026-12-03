@@ -53,25 +53,35 @@ test('spot-best-time: Best Spots ranking code untouched (only the detail sheet c
   try { diff = execSync('git diff f30b079 -- v4/bestspot.js', { cwd: ROOT, encoding: 'utf8' }); } catch (e) { diff = null; }
   if (diff !== null && diff) {
     const changed = diff.split('\n').filter(l => /^[+-][^+-]/.test(l));
-    assert.ok(changed.every(l => /spotBest|bsbt|function detail\(a,i\)|^\+\s+bt,$|var sh=B\.sheet\(\{title:'#'/.test(l)), 'only detail lines changed:\n' + changed.join('\n'));
+    assert.ok(changed.every(l => /spotBest|bsbt|function detail\(a,i\)|^\+\s+bt,$|var sh=B\.sheet\(\{title:'#'|^[+-]\s+last=\{data:data,sb:rr\[1\]/.test(l)), 'only detail lines changed:\n' + changed.join('\n'));
     assert.ok(!changed.some(l => /scoreCore|refineWin|function score\(|res\.top|\.sort\(/.test(l)), 'no ranking line changed');
   }
   assert.match(SRC('v4/help.js'), /Καλύτερη ώρα ανά σημείο/); assert.match(SRC('v4/help.js'), /Best time per spot/);
   assert.match(SRC('v4/index.html'), /<script src="spotbest\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'spotbest\.js', /);
 });
 
-test('spot-best-time: same chlorophyll/thermocline correction as the Forecast — satellite cache first, else the Best Spots scan value; none outside the Mediterranean', async () => {
-  const seen = [];
-  const PF = { getForecast: (la, lo, ff, o) => { seen.push({ chl: o.chl, thd: o.thd }); return Promise.resolve({ days: [] }); }, sunMoon: () => ({}), scoreHour: () => ({}) };
-  const today = new Date().toISOString().slice(0, 10);
-  const S1 = load(PF, { 'alkyon-v4-clar': { '34.70,32.40': { at: Date.now(), v: { kd490: 0.06, date: today } } } });
-  await S1.forSpot({ p: { la: 34.70, lo: 32.40, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
+function clar(store) {
+  const B = { T: (a) => a, EN: false, h: () => ({}), ls: { get: (k, d) => (k in store ? store[k] : d), set: (k, v) => { store[k] = v; } } };
+  vm.runInContext(SRC('v4/clarity.js'), vm.createContext({ window: { AK: B }, Math, Date, Promise, Object, Array, String, JSON, Number, fetch: () => Promise.reject(new Error('offline')) }));
+  return B.clarity;
+}
+test('chlorophyll: ONE source for Forecast and Best Spots — satellite first, else nearest Best Spots scan point ≤ 3 km (≤ 4 days); none outside the Mediterranean', () => {
+  const today = new Date().toISOString().slice(0, 10), old = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const st = { 'alkyon-v4-clar': { '34.70,32.40': { at: Date.now(), v: { kd490: 0.06, date: today } } } };
+  const C = clar(st);
   const x = (0.06 - 0.0166) / 0.0773, exp = Math.round(Math.pow(x, 1 / 0.6715) * 1000) / 1000;
-  assert.equal(seen[0].chl, exp, 'satellite cache, exactly like forecast-view chlNow');
-  const S2 = load(PF);
-  await S2.forSpot({ p: { la: 34.71, lo: 32.41, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
-  assert.equal(seen[1].chl, 0.9, 'Best Spots scan value');
-  await S2.forSpot({ p: { la: 50.1, lo: -20, chl: 0.9 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
-  assert.equal(seen[2].chl, null, 'outside the Mediterranean: none, as in the Forecast');
+  assert.equal(C.chlAt(34.70, 32.40), exp, 'satellite (Morel, as before in forecast-view)');
+  C.scanSave({ chlDay: today, pts: [{ la: 34.80, lo: 32.30, chl: 0.9 }, { la: 34.90, lo: 32.30 }] });
+  assert.equal(C.chlAt(34.70, 32.40), exp, 'satellite still wins');
+  assert.equal(C.chlAt(34.81, 32.31), 0.9, 'no satellite → scan point 1.4 km away');
+  assert.equal(C.chlAt(34.85, 32.30), null, 'scan point 5.6 km away → nothing');
+  assert.equal(C.chlAt(50.1, -20), null, 'outside the Mediterranean');
+  const C2 = clar({}); C2.scanSave({ chlDay: old, pts: [{ la: 34.80, lo: 32.30, chl: 0.9 }] });
+  assert.equal(C2.chlAt(34.80, 32.30), null, 'scan image older than 4 days is not used');
+  /* οι δύο οθόνες καλούν την ίδια συνάρτηση */
+  assert.match(SRC('v4/forecast-view.js'), /function chlNow\(p\)\{ return B\.clarity&&B\.clarity\.chlAt\?B\.clarity\.chlAt\(p\.lat,p\.lon,true\):null; \}/);
+  assert.match(SRC('v4/forecast-view.js'), /function thdNow\(p\)\{ return B\.clarity&&B\.clarity\.thdAt\?B\.clarity\.thdAt\(p\.lat,p\.lon,true\):null; \}/);
+  assert.match(SRC('v4/spotbest.js'), /B\.clarity\.chlAt\(la,lo,false\)/);
   assert.match(SRC('v4/spotbest.js'), /PF\.getForecast\(la,lo,null,\{days:Math\.min\(7,off\+1\),sp:sp,chl:chl,thd:thd\}\)/);
+  assert.match(SRC('v4/bestspot.js'), /B\.clarity\.scanSave\(data\)/);
 });
