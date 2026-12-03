@@ -15,7 +15,7 @@ for (const f of ['bathy-lines.js', 'seastate.js', 'route.js', 'shoals.js']) { tr
 const R = win.AlkyonRoute, SH = win.ALKYON_SHOALS || [];
 const hav = (a, b, c, d) => { const r = Math.PI / 180, dl = (c - a) * r, dn = (d - b) * r, x = Math.sin(dl / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin(dn / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(x))); };
 const TRIPS = [
-  { name: 'paphos-latchi', from: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' }, to: { lat: 35.0392, lon: 32.3958, name: 'Λιμάνι Λατσιού' } },
+  { name: 'paphos-latchi', from: { lat: 34.7548, lon: 32.4072, name: 'Λιμάνι Κάτω Πάφου' }, to: { lat: 35.0413, lon: 32.3953, name: 'Λιμάνι Λατσιού (λεκάνη)' } },
 ];
 fs.mkdirSync(path.join(ROOT, 'route_check'), { recursive: true });
 for (const t of TRIPS) {
