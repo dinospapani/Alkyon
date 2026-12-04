@@ -65,7 +65,7 @@ const W = {
   'βελονα': 'Needle', 'βελονες': 'Needles', 'ακιδες': 'Spikes', 'χταποδιερα': 'Octopus jig', 'χταποδιερας': 'octopus jig', 'χταποδακι': 'Small octopus', 'χταποδακια': 'Small octopus', 'χταποδιου': 'octopus', 'πλοκαμια': 'Tentacles',
   'στρας': 'Rhinestone', 'μηχανισμος': 'Reel', 'μηχανακι': 'Reel', 'μηχανακια': 'Reels', 'ευκαμπτο': 'Flexible', 'κατασκευης': 'making', 'κατασκευη': 'Making', 'σετ': 'Set',
   'μεταλλικο': 'Metal', 'ψευτικο': 'Artificial', 'σπαστο': 'Jointed', 'σπαστη': 'Jointed', 'σπαστα': 'Jointed', 'χελακια': 'Eels', 'ελατηριο': 'Spring', 'ελατηριου': 'spring',
-  '3τμχ': '3 pcs', '4τμχ': '4 pcs', '2τμχ': '2 pcs', 'υφασματινες': 'Cloth', 'υφασματινη': 'Cloth', 'πανι': 'Cloth', 'υφασμα': 'cloth',
+  '3τμχ': '3 pcs', '4τμχ': '4 pcs', '2τμχ': '2 pcs', 'τμχ': 'pcs', 'υφασματινες': 'Cloth', 'υφασματινη': 'Cloth', 'πανι': 'Cloth', 'υφασμα': 'cloth',
   'καλαμι': 'Rod', 'πολυγωνικες': 'Polygonal', 'δολωμα': 'Bait', 'δολωματων': 'baits', 'ρητινης': 'resin', 'μπακακακι': 'Small frog', 'στοπερ': 'Stopper',
   'σπιθα': 'Spark', 'αρματωμενη': 'Rigged', 'ενισχυμενη': 'Reinforced', 'ενισχυμενες': 'Reinforced', 'σχοινακι': 'Cord', 'χρωματα': 'colours',
   'φυσικη': 'Natural', 'φυσικα': 'Natural', 'φυσικες': 'Natural', 'δεμενα': 'Tied', 'μακροστενη': 'Long', 'μαλακες': 'Soft', 'μαλακη': 'Soft',
@@ -77,7 +77,7 @@ const W = {
   'θερμοσυστελλομενο': 'heat-shrink', 'λουτσου': 'pike', 'μεγαλη': 'Large', 'φαγκροζογκα': 'Dentex jig head', 'αιωρουμενα': 'Suspending', 'κορυφες': 'Tips', 'τηλεσκοπικο': 'Telescopic',
   'κατανεμητη': 'level wind', 'κλωστη': 'Thread', 'εγγλεζικου': 'English', 'βυθου': 'bottom', 'οβιδα': 'Bullet', 'πυραμιδα': 'Pyramid', 'χορευτης': 'Dancer', 'σφαιρικο': 'Round',
   'ελια': 'Olive', 'εξαγωνο': 'Hexagonal', 'παραγαδιου': 'longline', 'καμπανα': 'Bell', 'αχλαδι': 'Pear', 'ασφαλειας': 'safety', 'συνδεσμοι': 'connectors', 'αισθητηρα': 'sensor',
-  'μαιμου': 'Monkey', 'παπαγαλε': 'Parrot', 'μολυβιου.': 'sinker' };
+  'μαιμου': 'Monkey', 'γαντζος': 'Gaff', 'παπαγαλε': 'Parrot', 'μολυβιου.': 'sinker' };
 /* ελληνικά γράμματα που μοιάζουν με λατινικά (π.χ. «Ηοοκ», «628ΒΝ», «Τide») */
 const LOOK = { 'Α': 'A', 'Β': 'B', 'Ε': 'E', 'Η': 'H', 'Ι': 'I', 'Κ': 'K', 'Μ': 'M', 'Ν': 'N', 'Ο': 'O', 'Ρ': 'P', 'Τ': 'T', 'Υ': 'Y', 'Χ': 'X', 'Ζ': 'Z', 'ο': 'o', 'α': 'a', 'κ': 'k', 'ι': 'i', 'ν': 'v', 'τ': 't' };
 const TR = { α: 'a', β: 'v', γ: 'g', δ: 'd', ε: 'e', ζ: 'z', η: 'i', θ: 'th', ι: 'i', κ: 'k', λ: 'l', μ: 'm', ν: 'n', ξ: 'x', ο: 'o', π: 'p', ρ: 'r', σ: 's', ς: 's', τ: 't', υ: 'y', φ: 'f', χ: 'ch', ψ: 'ps', ω: 'o' };
@@ -91,23 +91,64 @@ function word(t) {
   /* μικτό: λατινικά/ψηφία με ελληνικά γράμματα που μοιάζουν */
   if ((/[A-Za-z0-9]/.test(t) || W[low(t)] == null) && [...t].every((c) => !GR.test(c) || LOOK[c])) return [...t].map((c) => LOOK[c] || c).join('');
   const m = /^(\d+)(.*)$/.exec(t); /* «13κλωνο», «55χιλ» */
-  if (m && m[2] && GR.test(m[2])) { const w2 = W[low(m[2])]; return m[1] + (w2 === 'strand' ? '-strand' : (w2 != null ? (/^(mm|cm|g|m)$/.test(w2) ? ' ' + w2 : ' ' + w2) : ' ' + tr(m[2]))); }
+  if (m && m[2] && GR.test(m[2])) { const w2 = W[low(m[2]).replace(/[.]$/, '')]; return m[1] + (w2 === 'strand' ? '-strand' : (w2 != null ? (/^(mm|cm|g|m)$/.test(w2) ? ' ' + w2 : ' ' + w2) : ' ' + tr(m[2]))); }
   const k = low(t).replace(/[.]$/, ''); if (W[k] != null) return W[k];
+  const m2 = /^(\d+)(τμχ)\.?$/.exec(k); if (m2) return m2[1] + ' pcs';
   return tr(t); }
+/* 4/12/2026 (Dinos: «διόρθωσέ τα»): πιο φυσικά αγγλικά. Στα ελληνικά των καταστημάτων το είδος μπαίνει πρώτο και τα επίθετα μετά
+   («Θραψαλιέρες Φωσφόρου Χειροποίητες», «Κεφαλές Tai Rubber Ika Dama 60 g»). Στα αγγλικά: επίθετα πριν από το ουσιαστικό,
+   το είδος μετά το όνομα του μοντέλου και πριν από μεγέθη/βάρη, και χωρίς διπλό είδος όταν το λέει ήδη το μοντέλο («Παραμάνες W Snap» → «W Snap»). */
+const ADJ = new Set(['handmade', 'glow', 'stainless', 'forged', 'biodegradable', 'replacement', 'sliding', 'fixed', 'invisible', 'double', 'treble', 'single', 'soft', 'natural',
+  'red', 'black', 'gold', 'brown', 'pink', 'white', 'purple', 'jointed', 'reinforced', 'weighted', 'rigged', 'long', 'large', 'deep', 'fresh', 'round', 'oval', 'polygonal',
+  'hexagonal', 'magnetic', 'closed', 'cloth', 'metal', 'flexible', 'telescopic', 'electric', 'suspending', 'sinking', 'mediterranean', 'ready', 'plain', 'tied', 'bone', 'nickel',
+  'artificial', 'snelled', 'ball-bearing', 'trolling', 'bottom', 'vertical', 'slow', 'quick-release', 'english']);
+const PREP = new Set(['with', 'for', 'without', 'and', 'or', '&']);
+const KEYS = ['snap', 'swivel', 'ring', 'head', 'rig', 'spoon', 'hook', 'jig', 'line', 'skirt', 'tail', 'body', 'bead', 'sinker', 'assist', 'leader', 'squid', 'shrimp', 'trailer', 'tenya', 'stopper', 'float', 'reel', 'rod'];
+const GEN = new Set(['καλαμαριερας', 'μολυβιων', 'μολυβιου', 'χταποδιου', 'τσαπαριου', 'ελατηριου', 'παραγαδιου', 'λουτσου', 'παραμανας', 'αρματωσιας', 'πετονιας', 'ουρας', 'χταποδιερας', 'αρματωματος', 'δολωματων', 'σιλικονουχων']);
+const isSize = (t) => /^(g|gr|mm|cm|m|kg|lb|lbs|oz|pcs|εκ|γρ)$|^\d+ pcs$/i.test(t) || /^(#|№)|^no\.?$|^\d[\d.,*/x×]*(g|gr|mm|cm|m|kg|lb|lbs|oz|pcs)?$|^\d+\/\d+$|^\(\w{1,3}\)$/i.test(t) || /^[\d.,]+(g|gr|mm|cm|m)$/i.test(t);
+function unitOf(t) {
+  if (!GR.test(t)) return { t, g: false, size: isSize(t) };
+  if (/-/.test(t) && /[A-Za-z0-9]/.test(t)) return { t: t.split('-').map((x) => { const w = GR.test(x) ? word(x) : x; return w === 'strand' ? 'strand' : w; }).join('-'), g: false, size: false };
+  const w = word(t), known = w !== tr(t) || /^\d/.test(t);
+  /* άγνωστη λέξη (όνομα κατασκευαστή, π.χ. «Κτιστάκης»): μεταγραφή και μένει μαζί με το όνομα του μοντέλου */
+  if (!known && !Object.keys(W).some((k) => low(t).startsWith(k) && k.length > 4)) return { t: w, g: false, size: false };
+  return { t: w, g: true, size: isSize(w) || /^(cm|g|mm|m)$/.test(w), gen: GEN.has(low(t)) };
+}
+function tidy(block) { /* επίθετα πριν από τα ουσιαστικά, μέχρι την πρώτη πρόθεση */
+  const p = block.findIndex((u) => PREP.has(u.t.toLowerCase())); const head = p < 0 ? block : block.slice(0, p), rest = p < 0 ? [] : block.slice(p);
+  const adj = head.filter((u) => ADJ.has(u.t.toLowerCase())).sort((a, b) => (b.t.toLowerCase() === 'handmade') - (a.t.toLowerCase() === 'handmade'));
+  /* ουσιαστικά: η γενική («Καλαμαριέρας») και ο προσδιορισμός μπαίνουν πρώτα στα αγγλικά («Βαρύδι Καλαμαριέρας» → squid jig weight, «Ζόκα Κοχύλι» → shell jig head) */
+  const nn = head.filter((u) => !ADJ.has(u.t.toLowerCase())).reverse();
+  return { adj, nn, rest, all: adj.concat(nn, rest) };
+}
 export function enName(name) {
   if (!GR.test(name)) return null;
-  const toks = String(name).split(/(\s+|[(),/–+·-])/).filter((t) => t !== '');
-  const isW = (t) => !/^\s+$|^[(),/–+·-]$/.test(t);
-  const out = [];
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i]; if (!isW(t)) { out.push(t); continue; }
-    let hit = null;
-    for (const [g, e] of PHR) { const ws = g.split(' '); let j = i, ok = true, n = 0;
-      for (const w of ws) { while (j < toks.length && !isW(toks[j])) j++; if (j >= toks.length || low(toks[j]) !== w) { ok = false; break; } j++; n++; }
-      if (ok) { hit = [e, j]; break; } }
-    if (hit) { out.push(hit[0]); i = hit[1] - 1; continue; }
-    out.push(word(t));
-  }
-  const s = out.join('').replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').replace(/\s+([),])/g, '$1').trim();
+  name = String(name).replace(/&#0?38;|&amp;/g, '&').replace(/&#8216;|&#8217;/g, "'");
+  /* φράσεις πολλών λέξεων πρώτα */
+  let src = ' ' + String(name).trim() + ' ';
+  for (const [g, e] of PHR) { const re = new RegExp('(^|\\s)' + g.split(' ').map((w) => w.split('').map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[\\u0300-\\u036f]?').join('')).join('\\s+') + '(?=\\s|$)', 'i');
+    const n = src.normalize('NFD'), m = re.exec(n); if (m) src = (n.slice(0, m.index + m[1].length) + e.replace(/ /g, '\u2063') + n.slice(m.index + m[0].length)).normalize('NFC'); }
+  const units = src.trim().split(/\s+/).filter(Boolean).map((t) => t.includes('\u2063') ? { t: t.replace(/\u2063/g, ' '), g: true, size: false } : unitOf(t)).filter((u) => u.t !== '');
+  /* μπλοκ: συνεχόμενες λέξεις από τα ελληνικά (μαζί με προθέσεις) */
+  const blocks = []; for (const u of units) { const last = blocks[blocks.length - 1]; const gg = u.g && !u.size; if (last && last.g === gg) last.u.push(u); else blocks.push({ g: gg, u: [u] }); }
+  let out;
+  const lead = blocks[0] && blocks[0].g ? tidy(blocks[0].u) : null;
+  const tail = blocks.slice(1).flatMap((b) => b.u), model = tail.filter((u) => !u.size), firstSize = tail.findIndex((u) => u.size && tail.slice(tail.indexOf(u)).every((v) => v.size || (!v.g && /^[A-Z]{1,4}$/.test(v.t))));
+  if (lead && model.length && !lead.rest.length && blocks.slice(1).every((b) => !b.g)) {
+    const words = model.map((u) => u.t.toLowerCase()).join(' '), last = lead.nn.length ? lead.nn[lead.nn.length - 1].t.toLowerCase() : '';
+    const dup = lead.nn.length && KEYS.some((k) => last.includes(k) && words.includes(k));
+    const body = firstSize >= 0 ? tail.slice(0, firstSize) : tail, sizes = firstSize >= 0 ? tail.slice(firstSize) : [];
+    const inM = (u) => words.split(' ').includes(u.t.toLowerCase()), adj = lead.adj.filter((u) => !inM(u)); /* «Σπαστό … Jointed» → όχι δύο φορές */
+    /* κωδικοί (με ψηφία) μένουν μετά το είδος: «Στριφτάρι Rolling 12-0049» → Rolling swivel 12-0049 */
+    let cut = body.length; while (cut > 0 && /\d/.test(body[cut - 1].t)) cut--;
+    const alpha = body.slice(0, cut), codes = body.slice(cut);
+    if (dup) out = adj.concat(body, sizes);
+    else if (!lead.nn.length) out = adj.concat(body, sizes); /* μόνο επίθετο: «Συρόμενο Hitotsu Tenya» → Sliding Hitotsu Tenya */
+    else if (!alpha.length) out = adj.concat(lead.nn, codes, sizes); /* μόνο κωδικός: «Στριφτάρι 12-0047 #8» → Swivel 12-0047 #8 */
+    else out = alpha.concat(adj.map((u) => ({ ...u, t: u.t.toLowerCase() })), lead.nn.map((u) => ({ ...u, t: /^[A-Z]{2,}|^\d/.test(u.t) ? u.t : u.t.toLowerCase() })), codes, sizes);
+  } else out = blocks.flatMap((b) => (b.g ? tidy(b.u).all : b.u));
+  out = out.filter((u, i) => i === 0 || u.t.toLowerCase() !== out[i - 1].t.toLowerCase()); /* «cloth cloth» */
+  out = out.map((u, i) => (i > 0 && u.g && !/^[A-Z0-9]{2,}/.test(u.t) ? { ...u, t: u.t.charAt(0).toLowerCase() + u.t.slice(1) } : u));
+  const s = out.map((u) => u.t).join(' ').replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').replace(/\s+([),])/g, '$1').trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

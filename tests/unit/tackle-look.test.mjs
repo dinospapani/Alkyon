@@ -23,10 +23,15 @@ test('fixKind: σίγουρες διορθώσεις, χωρίς λάθος «φ
 });
 
 test('enName: όροι καταστημάτων στα αγγλικά, τα λατινικά μένουν', () => {
-  assert.equal(enName('Ανταλλακτικά Σώματα Xipi Evo'), 'Replacement bodies Xipi Evo');
-  assert.equal(enName('Στριφτάρι Σταυρός με Χάντρες 2/0*1/0'), 'Swivel Cross with Beads 2/0*1/0');
+  assert.equal(enName('Ανταλλακτικά Σώματα Xipi Evo'), 'Xipi Evo replacement bodies');
+  assert.equal(enName('Κεφαλές Tai Rubber Ika Dama 60 g'), 'Tai Rubber Ika Dama heads 60 g', 'το είδος μετά το μοντέλο, πριν από το βάρος');
+  assert.equal(enName('Θραψαλιέρες Φωσφόρου Χειροποίητες 105g'), 'Handmade glow flying squid jigs 105g', 'επίθετα πριν από το ουσιαστικό');
+  assert.equal(enName('Παραμάνες W Snap SN-6 #5'), 'W Snap SN-6 #5', 'όχι διπλό είδος');
+  assert.equal(enName('Βαρύδι Καλαμαριέρας EGI Trans 25 g'), 'EGI Trans squid jig weight 25 g', 'γενική πρώτα');
+  assert.equal(enName('Στριφτάρι 12-0047 #8'), 'Swivel 12-0047 #8');
+  assert.equal(enName('Στριφτάρι Σταυρός με Χάντρες 2/0*1/0'), 'Cross swivel with beads 2/0*1/0');
   assert.equal(enName('Stealth Smooth 8-κλωνο PE 0,23'), 'Stealth Smooth 8-strand PE 0,23');
-  assert.equal(enName('Aρματωσιά Sakana'), 'Rig Sakana');
+  assert.equal(enName('Aρματωσιά Sakana'), 'Sakana rig');
   assert.equal(enName('Shimano Vanquish 4000'), null);
 });
 
