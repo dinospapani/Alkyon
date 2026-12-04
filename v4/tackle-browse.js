@@ -141,7 +141,7 @@ function sub(r,d){ var name=r[1]+' '+r[2], spec=String(d.spec||''), segs=spec.sp
   if(r[0]==='lure'){ var k=d.kind&&d.kind!=='other'?(B.tackleKindShort?B.tackleKindShort(d.kind):d.kind):''; if(k) out.push(k);
     var mm=/(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/i.exec(spec); if(mm&&!inName(mm[0],name)) out.push(mm[1].replace('.',B.EN?'.':',')+' '+mm[2].toLowerCase());
     if(d.w&&d.w.length){ var ws=d.w.filter(function(g){ return !new RegExp('(^|\\D)'+String(g).replace('.','[.,]')+'\\s*(g|gr)\\b','i').test(name); });
-      if(ws.length) out.push(ws.slice(0,4).map(function(g){ return fmtW(g,U.w); }).join(', ')+(ws.length>4?' …':'')); }
+      if(ws.length) out.push(ws.slice(0,4).map(function(g){ return U.w==='oz'?fmtW(g,U.w):B.num(g,g%1?1:0)+' g'; }).join(', ')+(ws.length>4?' …':'')); }
     if(!k&&!out.length) out=segs.filter(function(x){ return !inName(x,name); }).slice(0,2);
     return out.join(' · '); }
   return segs.filter(function(x){ return !inName(x,name); }).map(function(x){ return o_spec?o_spec(x,r[0]):x; }).join(' · '); }
