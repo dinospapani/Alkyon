@@ -220,11 +220,19 @@ function tkArt3d(type,kind,cols){
   var dl=type==='lure'&&DEFL[kind]?DEFL[kind]:null, d0=dl?css3(dl[0],'#5b7d91'):(DEF[type]||DEF.lure)[0], d1=dl?css3(dl[1],'#e7eef2'):(DEF[type]||DEF.lure)[1];
   var c0=(cols&&cols[0])||null, c1=(cols&&cols[1])||null; if(c1==='none') c1=null;
   var a=css3(c0,d0), b=c1?css3(c1,d1):(c0?(/^#[0-9a-f]{6}$/i.test(a)?mix(a,0.45):a):d1);
-  if(type==='lure'&&kind==='head'){ if(!c0) a='#8d969e'; if(!c1) b='#7fd0e8'; }
+  if(type==='lure'&&kind==='head'){ if(!c0) a='#8d969e'; if(!c1) b='#1f262c'; } /* 4/12/2026 (Dinos): το μάτι της ζόκας σκούρο, όχι γαλάζιος δίσκος */
   var glow=c0==='glow'||c1==='glow', m="url('"+base+name+"-m.webp')";
   return '<span class="tk3'+(glow?' glow':'')+'" style="--m:'+m+'"><i style="background:'+a+'"></i><i style="background:'+b+'"></i><img src="'+base+name+'.webp" alt="" loading="lazy" decoding="async"></span>'; }
 B.tkArt3d=tkArt3d; B.tkArt.HAS3D={};
+/* 4/12/2026 (Dinos, mockup «New item»): τετράγωνες εικόνες για τις κάρτες «Είδος» (img/tk3/k-<είδος>.webp, ChatGPT).
+   Το κύριο νήμα βάφεται (κωδικός χρώματος), τα άλλα σε φυσικά χρώματα. Όπου λείπει εικόνα: null → η κάρτα κρατά το artOf. */
+var KLINE='#7fd03a';
+function tkKindArt(type){ var base=B.tk3Base||'../img/tk3/', n='k-'+type; if(!B.tkArt.HAS3D[n]) return null;
+  var img='<img src="'+base+n+'.webp" alt="" loading="lazy" decoding="async">';
+  if(type==='line') return '<span class="tk3 k" style="--m:url(\''+base+n+'-m.webp\')"><i style="background:'+KLINE+'"></i><i style="background:'+KLINE+'"></i>'+img+'</span>';
+  return '<span class="tk3 k fix">'+img+'</span>'; }
+B.tkKindArt=tkKindArt;
 /* ποια αρχεία υπάρχουν (γράφεται από το tools/tackle-art/mk3d-all.py) */
-/*@@T3LIST*/B.tkArt.HAS3D={"crankbait":1,"g-acc-beads":1,"g-acc-float":1,"g-acc-led":1,"g-acc-rig":1,"g-acc-ring":1,"g-acc-sinker":1,"g-acc-snap":1,"g-acc-swivel":1,"g-fins":1,"g-float":1,"g-hook":1,"g-leader":1,"g-line":1,"g-mask":1,"g-other":1,"g-reel":1,"g-rod":1,"g-set":1,"g-suit":1,"g-watch":1,"g-weights":1,"inchiku":1,"jerkbait":1,"jig-head":1,"metal-jig":1,"micro-jig":1,"minnow":1,"octopus-jig":1,"other":1,"popper":1,"sabiki":1,"slow-pitch-jig":1,"soft-plastic":1,"spinner":1,"spoon":1,"squid-jig":1,"stickbait":1,"tai-rubber":1,"trolling-feather":1,"trolling-plug":1,"trolling-skirt":1,"trolling-squid":1,"vibration":1};
+/*@@T3LIST*/B.tkArt.HAS3D={"crankbait":1,"g-acc-beads":1,"g-acc-float":1,"g-acc-led":1,"g-acc-rig":1,"g-acc-ring":1,"g-acc-sinker":1,"g-acc-snap":1,"g-acc-swivel":1,"g-fins":1,"g-float":1,"g-hook":1,"g-leader":1,"g-line":1,"g-mask":1,"g-other":1,"g-reel":1,"g-rod":1,"g-set":1,"g-suit":1,"g-watch":1,"g-weights":1,"inchiku":1,"jerkbait":1,"jig-head":1,"k-acc":1,"k-hook":1,"k-leader":1,"k-line":1,"k-lure":1,"k-other":1,"k-reel":1,"k-rod":1,"k-set":1,"metal-jig":1,"micro-jig":1,"minnow":1,"octopus-jig":1,"other":1,"popper":1,"sabiki":1,"slow-pitch-jig":1,"soft-plastic":1,"spinner":1,"spoon":1,"squid-jig":1,"stickbait":1,"tai-rubber":1,"trolling-feather":1,"trolling-plug":1,"trolling-skirt":1,"trolling-squid":1,"vibration":1};
 T3['acc-beads']='g-acc-beads';T3['acc-float']='g-acc-float';T3['acc-led']='g-acc-led';T3['acc-rig']='g-acc-rig';T3['acc-ring']='g-acc-ring';T3['acc-sinker']='g-acc-sinker';T3['acc-snap']='g-acc-snap';T3['acc-swivel']='g-acc-swivel';T3['fins']='g-fins';T3['float']='g-float';T3['hook']='g-hook';T3['leader']='g-leader';T3['mask']='g-mask';T3['other']='g-other';T3['reel']='g-reel';T3['rod']='g-rod';T3['set']='g-set';T3['suit']='g-suit';T3['watch']='g-watch';T3['weights']='g-weights';/*@@T3END*/
 })();

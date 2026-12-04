@@ -802,3 +802,35 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .gvsrod .gvt th{font:700 12.5px var(--font);color:var(--ink-2);text-align:right;padding:4px 6px}
 .gvsrod .gvt th:first-child,.gvsrod .gvt td:first-child{text-align:left;color:var(--ink-2)}
 .gvsrod .gvt td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;color:var(--ink)}
+/* 4/12/2026 (Dinos, mockup «New item»): κάρτες «Είδος» με την εικόνα να γεμίζει την κάρτα και το όνομα μέσα της·
+   ίδιο στήσιμο στα «Είδος τεχνητού» / «Είδος αξεσουάρ» (5:4). Μαζεμένες ομάδες με μικρές εικόνες στην κεφαλίδα. */
+.tkkind .tkpk,.tklk .tkpk{display:block;aspect-ratio:1/1;min-height:0}
+.tklk .tkpk{aspect-ratio:5/4}
+.tkkind .tkpk .tkpa,.tklk .tkpk .tkpa{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6% 7% 27%}
+.tkkind .tkpa .tk3,.tklk .tkpa .tk3{width:100%;max-height:100%}
+.tkkind .tkpa .tk3.k{width:auto;height:100%;max-width:100%;aspect-ratio:1/1}
+.tkkind .tkpa svg,.tklk .tkpa svg{width:100%;max-height:100%}
+.tkkind .tkpk small,.tklk .tkpk small{position:absolute;left:0;right:0;bottom:0;min-height:0;display:block;padding:16px 4px 6px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--tk-plate-2) 88%,transparent) 55%)}
+.tkkind .tkpk.on small,.tklk .tkpk.on small{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--accent) 22%,var(--tk-plate-2)) 55%)}
+.tkgrp button.tkgh{width:100%;border:0;border-radius:10px;background:none;padding:6px 2px;cursor:pointer;min-height:44px;text-align:left}
+.tkgrp button.tkgh:first-child{margin-top:2px}
+.tkgh .tkgm{display:flex;gap:2px;margin-left:auto;order:3}
+.tkgh .tkgmi{display:block;width:30px;height:22px;border-radius:5px;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2));overflow:hidden}
+.tkgh .tkgmi .tk3{width:100%;height:100%;aspect-ratio:auto;filter:none}.tkgh .tkgmi svg{width:100%;height:100%}
+.tkgh.op .tkgm{display:none}
+.tkgh::after{order:2}
+.tkgh .tkgc{order:4;width:8px;height:8px;margin:0 6px 0 4px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(-45deg);transition:transform .15s}
+.tkgh.op .tkgc{transform:rotate(45deg);margin-top:-4px}
+.tkgh.has>span:first-child{color:var(--accent)}
+.tkbrw{gap:6px;margin:2px 0 4px}
+.tkbrw2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tkbrw2 .btn{min-height:48px;justify-content:center;font-weight:650;align-self:stretch}
+.tkbrw .tkbrbtn{background:var(--tk-card);border:2px solid var(--accent);color:var(--ink)}
+.tkbrn2{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+/* 4/12/2026 (Dinos): κάρτες βιβλιοθήκης χωρίς φωτογραφία: μικρό ουδέτερο σχέδιο σε σκούρο φόντο (όχι μεγάλη γκρι κάρτα με χρώματα που δεν είναι του προϊόντος) */
+:root:root .tkbri.tkbart{position:relative;height:64px;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))}
+:root:root .tkbri.tkbart .tk3{width:auto;height:52px;max-width:88%;filter:none;opacity:.92}
+.tkbri .tkbrcn{position:absolute;right:4px;bottom:3px;font:650 10.5px/1.2 var(--font);font-style:normal;padding:2px 6px;border-radius:8px;background:color-mix(in srgb,var(--tk-plate-2) 80%,transparent);color:var(--ink)}
+.tkbri{position:relative}
+:root:root .tkbri .tk3 img{height:100%;width:100%;object-fit:fill}
