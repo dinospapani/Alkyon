@@ -18,8 +18,16 @@ function when(b,long){ if(!b.date) return ''; var td=new Date(), t=td.getFullYea
 /* 1.1.1: οι μικρές φωτογραφίες κρατιούνται στη μνήμη, ώστε όταν ξαναζωγραφίζεται η λίστα (π.χ. μετά από διαγραφή) να μην «αναβοσβήνουν» */
 var TH={};
 /* screens-look 4/12/2026 (δοκιμή): εικόνα ανά είδος (ChatGPT, img/sp/) όταν δεν υπάρχει φωτογραφία */
-var SPI={'λαβράκι':'seabass','sea bass':'seabass','european sea bass':'seabass','seabass':'seabass','φαγκρί':'pagrus','red porgy':'pagrus','common sea bream':'pagrus','μαγιάτικο':'amberjack','amberjack':'amberjack','greater amberjack':'amberjack','καλαμάρι':'squid','squid':'squid','european squid':'squid'};
-function spImg(sp){ var k=SPI[String(sp||'').toLowerCase().trim()]; return k?'../img/sp/'+k+'.webp':null; }
+var SPK=['boops-boops','coryphaena-hippurus','dentex-dentex','dicentrarchus-labrax','diplodus-sargus','epinephelus-aeneus','epinephelus-marginatus','euthynnus-alletteratus','lichia-amia','lithognathus-mormyrus','loligo-vulgaris','mullus-surmuletus','oblada-melanura','octopus-vulgaris','pagellus-erythrinus','pagrus-pagrus','pomatomus-saltatrix','sarda-sarda','scomber-colias','scorpaena-scrofa','sepia-officinalis','seriola-dumerili','sparus-aurata','sphyraena-viridensis','thunnus-thynnus','trachurus-trachurus'];
+/* ονόματα που λέγονται στην Ελλάδα/Κύπρο και δεν είναι τα πρώτα του SPECIES_DB */
+var SPX={'ρίκι':'euthynnus-alletteratus','λαμπούγα':'coryphaena-hippurus','λούτσος':'sphyraena-viridensis','λυθρίνι':'pagellus-erythrinus','λαβράκι':'dicentrarchus-labrax','ροφός':'epinephelus-marginatus','γοφάρι':'pomatomus-saltatrix','λουφάρι':'pomatomus-saltatrix','καλαμάρι':'loligo-vulgaris','σουπιά':'sepia-officinalis','χταπόδι':'octopus-vulgaris'};
+var SPI=null;
+function spIdx(){ if(SPI) return SPI; SPI={}; var set={}; SPK.forEach(function(k){ set[k]=1; }); Object.keys(SPX).forEach(function(n){ SPI[n]=SPX[n]; });
+  (window.SPECIES_DB||[]).forEach(function(r){ var k=r[2]&&String(r[2]).toLowerCase().replace(/ /g,'-'); if(!k||!set[k]) return;
+    [r[0],r[1],r[2]].forEach(function(n){ if(n) String(n).split(/\s*[\/(),]\s*/).forEach(function(x){ x=x.trim().toLowerCase(); if(x&&!SPI[x]) SPI[x]=k; }); }); });
+  return SPI; }
+function spImg(sp){ var x=String(sp||'').toLowerCase().trim(); if(!x) return null; var I=spIdx(), k=I[x]||I[x.split(/\s*[\/(]/)[0].trim()]; return k?'../img/sp/'+k+'.webp':null; }
+B.spImg=spImg; /* screens-look: εικόνα είδους για όποια οθόνη τη χρειαστεί */
 function thumb(b){ var w=h('span',{class:'th'}), k=b.id+':'+(b._u||0);
   if(b.miss&&!b.photo){ w.classList.add('thmiss'); w.append(B.icon('fish'),h('i',{class:'thx','aria-hidden':'true',text:'✕'})); return w; } /* lost-show: χαμένο τσίμπημα με κόκκινο ✕ */
   if(!b.photo){ var si=spImg(b.species); if(si){ w.classList.add('thsp'); w.append(h('img',{src:si,alt:'',loading:'lazy',decoding:'async'})); } else w.append(B.icon('fish')); return w; }
