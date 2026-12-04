@@ -243,7 +243,7 @@ function draw(){
   function fill(){
     var ql=q.toLowerCase(), a=all.filter(function(x){ return (fType==='all'||x.type===fType)&&(!ql||[x.name,x.brand,x.spec,x.notes,x.color].join(' ').toLowerCase().indexOf(ql)>=0); });
     if(!all.length){ box.replaceChildren(h('div',{class:'card empty'},h('h3',{text:T('Δεν έχεις καταχωρίσει εξοπλισμό','No tackle yet')}),h('p',{text:T('Πρόσθεσε καλάμια, μουλινέ, τεχνητά ή ψαροντούφεκα. Μετά τα διαλέγεις σε κάθε ψάρι και βλέπεις τι πιάνει.','Add rods, reels, lures or spearguns. Then pick them on each catch and see what works.')}),
-      h('p',{class:'sub',text:'📚 '+T('Δεν χρειάζεται να τα γράψεις: η βιβλιοθήκη έχει πάνω από 29.000 έτοιμα μοντέλα. Διάλεξε είδος και πάτα «Βιβλιοθήκη».','No need to type them: the library has over 29,000 ready-made models. Pick a kind and tap “Library”.')}),
+      h('p',{class:'sub nodec',text:'📚 '+T('Δεν χρειάζεται να τα γράψεις: η βιβλιοθήκη έχει πάνω από 29.000 έτοιμα μοντέλα. Διάλεξε είδος και πάτα «Βιβλιοθήκη».','No need to type them: the library has over 29,000 ready-made models. Pick a kind and tap “Library”.')}),
       h('button',{class:'btn pri',type:'button',text:T('Νέο κομμάτι','New item'),onclick:function(){ form(null); }}))); return; } /* 4/12/2026 (Dinos): η βιβλιοθήκη να φαίνεται από την αρχή */
     var groups={}; a.forEach(function(x){ (groups[x.type||'other']=groups[x.type||'other']||[]).push(x); });
     var out=[]; TYO.forEach(function(t){ var g=groups[t[0]]; if(!g) return; out.push(h('h3',{class:'listh',text:t[1]+' ('+g.length+')'}));
@@ -359,7 +359,7 @@ function form(it){
     Promise.all([B.tkBrowse?Promise.resolve():load('tackle-browse.js'),libK(k)]).then(function(){ brw.disabled=false; if(!B.tkBrowse||ty.value!==k) return;
       B.tkBrowse.open({type:k,typeName:tyN(k),rows:libRows(k),img:libImg,credit:libCredit,art:function(t,kind,neutral){ return artOf(t,kind,neutral&&t==='lure'?['#8f9ba4','#dfe5e9']:null); } /* 4/12: ουδέτερο ασημί, όχι ψεύτικα χρώματα */,spec:function(v,t){ return B.tkUnits.specText(v,t); },
         pick:function(r){ nm.value=(r[1]+' '+r[2]).trim(); sug.hidden=true; nm.dispatchEvent(new Event('change',{bubbles:true})); }}); }); }},
-    h('span',{class:'tkbrl',text:'📚 '+T('Βιβλιοθήκη','Library')}),h('span',{class:'tkbrn2'}));
+    h('span',{class:'tkbrl',text:'📚 '+T('Βιβλιοθήκη','Library')}),h('span',{class:'tkbrn2 nodec'}));
   /* B5 (1.14.118): ανάγνωση ετικέτας/κουτιού με φωτογραφία (tklabel.js, φορτώνεται μόνο όταν πατηθεί· η φωτογραφία δεν ανεβαίνει) */
   var lbl=h('button',{type:'button',class:'btn sm tklblbtn',onclick:function(){ var k=ty.value; lbl.disabled=true;
     Promise.all([B.tkLabel?Promise.resolve():load('tklabel.js'),libK(k)]).then(function(){ lbl.disabled=false; if(!B.tkLabel) return;

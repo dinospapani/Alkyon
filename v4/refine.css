@@ -12,6 +12,7 @@
   --surface-3:#DCE7E5;           /* επιλεγμένη επιφάνεια (φωτεινό) */
   --ink-3:#56707A;               /* ήσυχο κείμενο */
   --line:#C9D8D6;
+  --accent:#B83B1A;              /* 4/12 design-polish: πορτοκαλί ως κείμενο ≥ 4,5:1 στο φωτεινό */
   --line-strong:#74898F;         /* όριο στοιχείου που πατιέται (≥ 3:1 πάνω στη σελίδα) */
   --poor-ink:#B23A26;            /* κόκκινο κείμενο (≥ 4,5:1) */
   --fair-mark:#B07A0E;           /* κίτρινο για σημάδια κατάστασης (όργανο, κουκκίδες, γραμμές) ≥ 3:1 */
@@ -19,13 +20,13 @@
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
   --bg:#041219; --surface:#0D2A36; --surface-2:#143848; --surface-3:#1D4A5D;
-  --ink:#EAF3F4; --ink-2:#B6CCD4; --ink-3:#8DA8B2; --line:#234B5C; --line-strong:#55808F; --poor-ink:#F07A6C; --fair-mark:#E9B949;
+  --ink:#EAF3F4; --ink-2:#B6CCD4; --ink-3:#8DA8B2; --line:#2A5466; --accent:#FF7A4D; --line-strong:#55808F; --poor-ink:#F07A6C; --fair-mark:#E9B949;
   --good:#3CCB8A; --fair:#E9B949; --poor:#E2625A;
   --bar-good:#2E9C6E; --bar-fair:#B48E3C; --bar-past:#21404C; --bar-bad:#3A2A30;
 }}
 :root[data-theme=dark]{
   --bg:#041219; --surface:#0D2A36; --surface-2:#143848; --surface-3:#1D4A5D;
-  --ink:#EAF3F4; --ink-2:#B6CCD4; --ink-3:#8DA8B2; --line:#234B5C; --line-strong:#55808F; --poor-ink:#F07A6C; --fair-mark:#E9B949;
+  --ink:#EAF3F4; --ink-2:#B6CCD4; --ink-3:#8DA8B2; --line:#2A5466; --accent:#FF7A4D; --line-strong:#55808F; --poor-ink:#F07A6C; --fair-mark:#E9B949;
   --good:#3CCB8A; --fair:#E9B949; --poor:#E2625A;
   --bar-good:#2E9C6E; --bar-fair:#B48E3C; --bar-past:#21404C; --bar-bad:#3A2A30;
 }
@@ -606,3 +607,28 @@ html.pre-pick body>.scrim.onsp,html.pre-pick body>.sheet.onsp{visibility:visible
 
 /* spot-best-time (§12): «Καλύτερη ώρα» στο «Γιατί εδώ;» */
 .bsbt{margin:0 0 6px;font:600 15px/1.4 var(--font);color:var(--ink)}.bsbt.none{font-weight:500;color:var(--ink-2)}
+
+/* ---------- design-polish (4/12/2026, Dinos + πρόταση ChatGPT, μόνο εμφάνιση) ----------
+   Μετρήθηκε η πραγματική αντίθεση/μέγεθος κάθε κειμένου στις οθόνες (Playwright, ΕΛ/EN, ανοιχτό/σκούρο):
+   διορθώνονται μόνο όσα αποτύγχαναν, και μερικά σημεία συνέπειας. Καμία αλλαγή λειτουργίας ή κειμένου. */
+/* 1. φωτεινό θέμα: το πορτοκαλί ως κείμενο (ενεργή καρτέλα, σύνδεσμοι) έπεφτε στο 4,09:1 → ≥ 4,5:1 παντού· το λευκό πάνω του ανεβαίνει 4,73 → 5,71 */
+/* (οι τιμές είναι στα κλειδωμένα μπλοκ, πάνω: --accent φωτεινού #B83B1A, σκούρου #FF7A4D) */
+/* 2. γράμματα ≥ 12 px εκεί που η μέτρηση βρήκε μικρότερα (Εξοπλισμός, Βιβλιοθήκη, Σκάφος, Οδηγός) */
+.tkcat small{font-size:12px}
+.tkx .tkbr,.tkcb .tkbr{font-size:12px;letter-spacing:.05em}
+.tktag,.tkcb .tktag{font-size:12px}
+.tkbrs{font-size:12px}
+.bgt .bgl,.bgxt small{font-size:12px}
+.guide .spbd .bd{font-size:12px}
+/* 3. Πρόγνωση: «Επικίνδυνο» ως σήμα με θαμπό κόκκινο φόντο, όχι μόνο κόκκινα γράμματα */
+.hero .hsb.sea-bad b,.hero .hsb.lv-poor b{justify-self:start;width:max-content;max-width:100%;padding:1px 10px;border-radius:999px;background:color-mix(in srgb,var(--poor) 14%,transparent)}
+/* 4. κάτω μπάρα: πιο ήσυχη λάμψη στο κεντρικό κουμπί, πιο καθαρό ενεργό/ανενεργό */
+.nav .fab{box-shadow:0 6px 16px -6px color-mix(in srgb,var(--accent) 55%,transparent),0 0 0 4px var(--bg)}
+.nav a[aria-current=page]{font-weight:750}
+/* 5. κάρτες: λίγο πιο ορατό όριο (όλες με τον ίδιο τρόπο), ίδια ακτίνα στις κάρτες εξοπλισμού και βιβλιοθήκης */
+/* (--line σκούρου #2A5466 στα κλειδωμένα μπλοκ) */
+.tkbrk,.tkx,.tkcb{border-radius:var(--r-md)}
+/* 6. «Έλεγχος»: τα σημάδια κατάστασης με λευκό σύμβολο ≥ 3:1 (ήταν 2,7–3,4) */
+.ckrow.ok>i{background:#1F7A47}.ckrow.warn>i{background:#A65E0B}.ckrow.run>i,.ckrow.off>i,.ckrow>i{background:#5F6B76}.ckrow.bad>i{background:#B42E2E}
+/* 7. αριθμοί με σταθερό πλάτος σε λίστες, κάρτες και στατιστικά (οι τιμές δεν «χορεύουν») */
+.li,.list,.card,.tkx,.tkcb,.tkbrk,.dtile,.bgt,.nav{font-variant-numeric:tabular-nums}

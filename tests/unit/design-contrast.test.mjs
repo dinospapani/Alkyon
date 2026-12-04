@@ -72,13 +72,13 @@ const LOCK = {
     'r-lg': '20px', 'r-md': '14px', 'r-sm': '10px',
     'sp-1': '4px', 'sp-2': '8px', 'sp-3': '12px', 'sp-4': '16px', 'sp-5': '20px', 'sp-6': '24px',
     'ctl-h': '44px', 'tab-h': '44px', 'ic-sm': '18px', 'ic-md': '22px',
-    'surface-3': '#DCE7E5', 'ink-3': '#56707A', 'line': '#C9D8D6', 'line-strong': '#74898F',
+    'surface-3': '#DCE7E5', 'ink-3': '#56707A', 'line': '#C9D8D6', 'line-strong': '#74898F', 'accent': '#B83B1A',
     'poor-ink': '#B23A26', 'fair-mark': '#B07A0E',
     'bar-good': '#2A9467', 'bar-fair': '#B07A0E', 'bar-past': '#D3DEDC', 'bar-bad': '#F3DEDB',
   },
   dark: {
     'bg': '#041219', 'surface': '#0D2A36', 'surface-2': '#143848', 'surface-3': '#1D4A5D',
-    'ink': '#EAF3F4', 'ink-2': '#B6CCD4', 'ink-3': '#8DA8B2', 'line': '#234B5C', 'line-strong': '#55808F',
+    'ink': '#EAF3F4', 'ink-2': '#B6CCD4', 'ink-3': '#8DA8B2', 'line': '#2A5466', 'line-strong': '#55808F', 'accent': '#FF7A4D', /* 4/12 design-polish (Dinos «Συμφωνώ» 20:44) */
     'poor-ink': '#F07A6C', 'fair-mark': '#E9B949', 'good': '#3CCB8A', 'fair': '#E9B949', 'poor': '#E2625A',
     'bar-good': '#2E9C6E', 'bar-fair': '#B48E3C', 'bar-past': '#21404C', 'bar-bad': '#3A2A30',
   },
@@ -105,4 +105,15 @@ test('DESIGN LOCK: αφή ≥ 44 px και ακτίνες σε σειρά (sm < 
   const px = k => parseFloat(LOCK.light[k]);
   assert.ok(px('ctl-h') >= 44 && px('tab-h') >= 44);
   assert.ok(px('r-sm') < px('r-md') && px('r-md') < px('r-lg'));
+});
+
+test('design-polish (4/12/2026): το πορτοκαλί ως κείμενο ≥ 4,5:1 σε σελίδα, κάρτα, ανυψωμένη και επιλεγμένη επιφάνεια· το κείμενο πάνω του ≥ 4,5:1 (και τα δύο θέματα)', () => {
+  for (const [name, t] of Object.entries(THEMES)) {
+    for (const bg of ['bg', 'surface', 'surface-2'].concat(name === 'light' ? ['surface-3'] : [])) assert.ok(ratio(t.accent, t[bg]) >= 4.5, `${name} accent/${bg} ${ratio(t.accent, t[bg]).toFixed(2)}`);
+  }
+  assert.ok(ratio('#FFFFFF', THEMES.light.accent) >= 4.5);
+});
+
+test('design-polish: σημάδια «Έλεγχος» (λευκό σύμβολο) ≥ 3:1', () => {
+  for (const c of ['#1F7A47', '#A65E0B', '#5F6B76', '#B42E2E']) assert.ok(ratio('#FFFFFF', c) >= 3, c + ' ' + ratio('#FFFFFF', c).toFixed(2));
 });
