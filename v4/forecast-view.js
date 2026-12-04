@@ -127,6 +127,15 @@ function fold(key,title,hint,kids){ var O=ls.get('alkyon-v4-fcopen',{})||{}; var
 B.fcFoldCard=function(key,card,hint){ if(!card) return null; var t=card.querySelector('h2'), title=t?(t.firstChild&&t.firstChild.nodeType===3?t.firstChild.textContent:t.textContent):''; var info=card.querySelector('.infot'); if(t) t.remove();
   if(info){ info.hidden=false; info.classList.add('foldinfo'); } card.classList.remove('card'); card.classList.add('foldin'); return fold(key,title,hint||'',[card]); };
 function moonIco(f){ return ['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][Math.floor(f*8+0.5)%8]; }
+/* screens-look (4/12/2026, δοκιμή): φεγγάρι ως εικόνα (ChatGPT, img/ui/moon.webp) με τη σκιά της φάσης από πάνω (SVG).
+   f: 0 νέα · 0,5 πανσέληνος. Το σκοτεινό κομμάτι είναι ανάμεσα στο χείλος και στον «τερματιστή» (έλλειψη). */
+function moonImg(f){ var k=Math.cos(2*Math.PI*f), wax=f<0.5, pts=[], N=24, i, y, w;
+  for(i=0;i<=N;i++){ y=50-50*Math.cos(Math.PI*i/N); w=Math.sqrt(Math.max(0,2500-(y-50)*(y-50))); pts.push([wax?50-w:50+w,y]); }
+  for(i=N;i>=0;i--){ y=50-50*Math.cos(Math.PI*i/N); w=Math.sqrt(Math.max(0,2500-(y-50)*(y-50))); pts.push([wax?50+k*w:50-k*w,y]); }
+  var d='M'+pts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join('L')+'Z';
+  return '<span class="mph" aria-hidden="true"><img src="../img/ui/moon.webp" alt=""><svg viewBox="0 0 100 100"><path d="'+d+'"/></svg></span>'; }
+var SKYIMG={1:'cloud',2:'cloud'}; /* δοκιμή: «Λίγα σύννεφα» */
+function skyImg(c){ var n=SKYIMG[c]; return n?'<img class="skyi" src="../img/ui/'+n+'.webp" alt="" aria-hidden="true">':''; }
 /* 1.9.10: «Χαλάει μετά τις 13:00 · κύμα…» όταν μετά το καλύτερο παράθυρο η θάλασσα βγαίνει πάνω από τα όριά σου μέσα στη μέρα */
 function worsens(d){ if(!d||!d.safe||!d.win) return null; var hs=(d.hours||[]).filter(function(x){ return x.hr>d.win.e&&x.hr*60<=d.set+60; }), q=null; for(var i=0;i<hs.length;i++){ if(!hs[i].safe&&(i===hs.length-1||!hs[i+1].safe)){ q=hs[i]; break; } } if(!q) return null; /* δύο συνεχόμενες ώρες εκτός ορίων, όχι μία μεμονωμένη */
   var w=overWhy(q); return T('Χαλάει μετά τις ','Worsens after ')+B.pad(q.hr)+':00'+(w?' · '+w:''); }
@@ -576,7 +585,7 @@ function dayView(page,fc,d){
     var ill=Math.round(((1-Math.cos(2*Math.PI*d.f))/2)*100);
     /* 1.9.17: με λέξεις, όχι κωδικούς: ανατολή/δύση, φάση σελήνης, δυνατές/ασθενείς ώρες σελήνης */
     /* 1.9.30: μία σύντομη γραμμή· οι ώρες σελήνης φαίνονται στο «Ανά ώρα» και στο γράφημα σελήνης */
-    hero.append(h('p',{class:'hsun1'},h('span',{title:T('ανατολή – δύση','sunrise – sunset')},ik('rise'),B.hm(d.rise)+' – '+B.hm(d.set)),h('span',{title:moonName(d.f),text:moonIco(d.f)+' '+ill+'%'}),nmSpan(),mj.length?h('span',{class:'mj',text:T('σελήνη ','moon ')+mj.join(' · ')}):null)); })();
+    hero.append(h('p',{class:'hsun1'},h('span',{title:T('ανατολή – δύση','sunrise – sunset')},ik('rise'),B.hm(d.rise)+' – '+B.hm(d.set)),h('span',{class:'mphw',title:moonName(d.f),html:moonImg(d.f)+' '+ill+'%'}),nmSpan(),mj.length?h('span',{class:'mj',text:T('σελήνη ','moon ')+mj.join(' · ')}):null)); })();
   (function(){ var q=sqBest(fc); if(q) hero.append(q); })();
   if(d.date>=td&&d.safe) hero.append(planBtn(d)); /* 1.9.9: όχι «Θα βγω» σε μέρα που δεν συνιστάται έξοδος */
   page.append(hero);
@@ -593,7 +602,7 @@ function dayView(page,fc,d){
       if(!lake) cells.push(hn.wave!=null?[U.waveP(hn.wave)[0],U.waveP(hn.wave)[1],T('κύμα','waves'),'',null,dq('wave')]:['–','',T('κύμα','waves'),'',null,dq('wave',{missNote:T('Η πηγή θάλασσας δεν απάντησε.','The sea source did not answer.')})]); /* §21: δεν κρύβεται σιωπηλά */
       if(hn.pres!=null) cells.push([String(Math.round(hn.pres)),({fast:'↓↓',slow:'↘',rise:'↗',stable:'→'}[hn.ptrend]||''),T('πίεση','pressure'),'',null,dq('pres')]);
       cells.push([U.tempP(lake?hn.temp:(hn.sst!=null?hn.sst:hn.temp))[0],U.tempP(lake?hn.temp:(hn.sst!=null?hn.sst:hn.temp))[1],lake||hn.sst==null?T('αέρας','air'):T('νερό','water'),'',null,lake?dq('air'):hn.sst==null?dq('sst',{missNote:T('Δεν υπάρχει θερμοκρασία νερού· δείχνει τη θερμοκρασία αέρα.','No water temperature; showing the air temperature.')}):dq('sst')]);
-      var nc=h('div',{class:'nowcard nowin','aria-label':T('Τώρα','Now')},h('div',{class:'nwh'},h('b',{text:T('Τώρα','Now')+', '+B.pad(nh)+':00'}),h('span',{class:'sub',text:sky(hn.code)})),
+      var nc=h('div',{class:'nowcard nowin','aria-label':T('Τώρα','Now')},h('div',{class:'nwh'},h('b',{text:T('Τώρα','Now')+', '+B.pad(nh)+':00'}),h('span',{class:'sub skyw',html:skyImg(hn.code)+sky(hn.code)})),
         h('div',{class:'nwg'},cells.map(function(c){ return h('div',{class:'nwc'+(c[3]?' '+c[3]:'')},h('b',null,c[4]!=null?h('i',{class:'nwar','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" style="transform:rotate('+Math.round((c[4]+180)%360)+'deg)"><path d="M12 20V4M6 10l6-6 6 6"/></svg>'}):null,c[0],h('small',{text:' '+c[1]}),c[5]&&DQ?DQ.badge(c[5]):null),h('span',{text:c[2]})); })),
         /* 1.1.0: εδώ αποφασίζεις πού και πότε· η έναρξη εξόδου και το νέο ψάρι είναι στο κεντρικό κουμπί */
         h('div',{class:'nwa'},onTrip?h('button',{class:'btn pri',type:'button',text:T('Ψάρι εδώ','Catch here'),onclick:function(){ B.quickRec&&B.quickRec(false); }}):h('button',{class:'btn pri',type:'button',onclick:whereGo},ik('pin'),T('Πού να πάω','Where to go')),

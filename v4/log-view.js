@@ -17,9 +17,12 @@ function when(b,long){ if(!b.date) return ''; var td=new Date(), t=td.getFullYea
   return (rel?dn:(long?dn+' ':'')+B.dateShort(b.date)+(long&&b.date.slice(0,4)!==t.slice(0,4)?' '+b.date.slice(0,4):''))+(b.time?', '+b.time:''); }
 /* 1.1.1: οι μικρές φωτογραφίες κρατιούνται στη μνήμη, ώστε όταν ξαναζωγραφίζεται η λίστα (π.χ. μετά από διαγραφή) να μην «αναβοσβήνουν» */
 var TH={};
+/* screens-look 4/12/2026 (δοκιμή): εικόνα ανά είδος (ChatGPT, img/sp/) όταν δεν υπάρχει φωτογραφία */
+var SPI={'λαβράκι':'seabass','sea bass':'seabass','european sea bass':'seabass','seabass':'seabass','φαγκρί':'pagrus','red porgy':'pagrus','common sea bream':'pagrus','μαγιάτικο':'amberjack','amberjack':'amberjack','greater amberjack':'amberjack','καλαμάρι':'squid','squid':'squid','european squid':'squid'};
+function spImg(sp){ var k=SPI[String(sp||'').toLowerCase().trim()]; return k?'../img/sp/'+k+'.webp':null; }
 function thumb(b){ var w=h('span',{class:'th'}), k=b.id+':'+(b._u||0);
   if(b.miss&&!b.photo){ w.classList.add('thmiss'); w.append(B.icon('fish'),h('i',{class:'thx','aria-hidden':'true',text:'✕'})); return w; } /* lost-show: χαμένο τσίμπημα με κόκκινο ✕ */
-  if(!b.photo){ w.append(B.icon('fish')); return w; }
+  if(!b.photo){ var si=spImg(b.species); if(si){ w.classList.add('thsp'); w.append(h('img',{src:si,alt:'',loading:'lazy',decoding:'async'})); } else w.append(B.icon('fish')); return w; }
   var c=TH[b.id]; if(c&&c.k===k){ if(c.u) w.append(h('img',{src:c.u,alt:'',decoding:'sync'})); else w.append(B.icon('fish')); return w; }
   (S().Photos.thumb||S().Photos.get)(b.id).then(function(bl){ if(TH[b.id]&&TH[b.id].u) try{ URL.revokeObjectURL(TH[b.id].u); }catch(e){} var u=bl?URL.createObjectURL(bl):null; TH[b.id]={k:k,u:u}; w.replaceChildren(u?h('img',{src:u,alt:''}):B.icon('fish')); }).catch(function(){ w.replaceChildren(B.icon('fish')); });
   return w; }
