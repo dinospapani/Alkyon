@@ -1398,9 +1398,9 @@ with sync_playwright() as p:
           const g=sh.querySelector('[data-g=soft]'); const ss=g.querySelectorAll('select'); ss[0].value='pink'; ss[0].dispatchEvent(new Event('change',{bubbles:true})); ss[1].value='white'; ss[1].dispatchEvent(new Event('change',{bubbles:true})); await W(300);
           const pv=sh.querySelector('.tkprev'); o.prev=!!pv&&!pv.hidden&&/#ff6fae/i.test(pv.innerHTML); o.tile=/#ff6fae/i.test(kg.querySelector('.tkpk[data-v=octo]').innerHTML);
           sh.querySelector('.tkpk[data-v=spin]').click(); await W(300); o.spinCol=!sh.querySelector('[data-g=col]').hidden&&sh.querySelector('[data-g=col]').querySelectorAll('select').length===2;
-          o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundImage; o.groups=[...kg.querySelectorAll('.tkgh')].length; o.img3=kg.querySelectorAll('.tk3 img').length; return o; }""")
+          o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundImage; o.groups=[...kg.querySelectorAll('.tkgh')].length; o.img3=kg.querySelectorAll('.tkpk .tk3 img').length; return o; }""")
         L=r['lab']
-        okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό jig|') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Trolling skirt|Trolling skirt (octopus)') for x in L))
+        okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό|Μεταλλικό jig') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Skirt|Trolling skirt (octopus)') for x in L)) # 4/12 tackle-look: σύντομα ονόματα μέσα στην ομάδα
         check('Εξοπλισμός σχέδια (%s%s): σχέδιο στις κάρτες, πλέγμα είδους (9) και τεχνητού (23 με χταποδιέρα/καλαμαράκι/φτερό), σύντομα ονόματα, προεπισκόπηση και πλακίδιο στο χρώμα, χρώματα στο spinner (1.14.111)'%(lang,' dark' if theme else ''),
               r['cards']==3 and r['redCard'] and r['types']==9 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and 'radial-gradient' in r['bg'] and r['groups']==6 and r['img3']==23 and not pg._errs, [r,pg._errs]); c.close()
     # 1.14.120 (3/12/2026) εικόνες 3D: βάφονται με τα χρώματα του χρήστη, όλα τα αρχεία υπάρχουν, σωστό σταθερό/βαμμένο ανά είδος
@@ -1409,7 +1409,7 @@ with sync_playwright() as p:
       o.lures=AK.tkArt.LURE.filter(k=>!A('lure',k,null)); o.p1=A('lure','slow',['purple']); o.p2=A('lure','minnow',['pink','silver']); o.holo=A('lure','jig',['holo']); o.glow=A('lure','soft',['glow']);
       o.gear=['rod','reel','line','leader','hook','set','other'].filter(t=>!A(t,'',null)); o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
       const names=Object.keys(H); o.n=names.length; o.miss=[];
-      for(const n of names){ for(const f of [n+'.webp'].concat(/^(g-line)$|^(?!g-)(?!other$)/.test(n)?[n+'-m.webp']:[])){ const r=await fetch('../img/tk3/'+f); if(!r.ok) o.miss.push(f); } }
+      for(const n of names){ for(const f of [n+'.webp'].concat(/^(g-line|k-line)$|^(?!g-|k-)(?!other$)/.test(n)?[n+'-m.webp']:[])){ const r=await fetch('../img/tk3/'+f); if(!r.ok) o.miss.push(f); } }
       return o; }""")
     check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
           not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
