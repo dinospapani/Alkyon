@@ -1,0 +1,7 @@
+lat,lon,name
+34 45.000N,032 24.000E,space DM
+"N34°45'30""","E32°24'15""",DMS sec
+33.5S,151.2E,Sydney
+3445.000,03224.000,NMEA
+34.75,32.40,plain
+abc,def,junk

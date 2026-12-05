@@ -32,15 +32,21 @@ function parseKml(text){ var x=new DOMParser().parseFromString(text,'application
     kids(pm,'point').forEach(function(pt){ var c=txt(pt,'coordinates').split(','); var lo=num(c[0]), la=num(c[1]), al=num(c[2]); if(ok(la,lo)) out.wp.push({name:nm,notes:ds,lat:la,lon:lo,depth:al!=null&&al<0?Math.abs(al):null}); });
     kids(pm,'linestring').forEach(function(ln){ var pts=txt(ln,'coordinates').split(/\s+/).map(function(s){ var c=s.split(','); return [num(c[1]),num(c[0]),null]; }).filter(function(p){ return ok(p[0],p[1]); }); if(pts.length>1) out.tr.push(trackOf(nm,pts)); }); });
   return out; }
+/* csv-dms (5/12/2026): συντεταγμένη από κελί όπως τη γράφει το plotter. Καθαρός δεκαδικός (34.7458 / 34,7458) διαβάζεται όπως πριν·
+   μοίρες/λεπτά/δευτερόλεπτα, N/S/E/W ή NMEA DDMM.mmm (34°45.000'N, 34 45.000N, N34°45'00", 33.5S, 3445.000) από το AlkyonCoord.parse,
+   τον ίδιο αναγνώστη της φόρμας σημείου. Πριν: κρατούσε μόνο τον πρώτο αριθμό (34°45.000'N → 34°00', 33.5S → +33.5). */
+function coordCell(v,axis){ var s=String(v==null?'':v).trim(), P=window.AlkyonCoord, lim=axis==='lat'?90:180;
+  if(/^[-+]?\d+(?:[.,]\d+)?$/.test(s)){ var x=num(s); if(x!=null&&Math.abs(x)<=lim) return x; }
+  if(P&&P.parse&&s){ var y=P.parse(s,axis); if(isFinite(y)) return y; }
+  return /^[-+]?\d+(?:[.,]\d+)?$/.test(s)?num(s):null; }
 function parseCsv(text){ var lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(function(l){ return l.trim(); }); if(!lines.length) throw new Error('empty');
   var sep=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':lines[0].indexOf('\t')>=0?'\t':',';
   function cells(l){ var o=[], cur='', q=false; for(var i=0;i<l.length;i++){ var ch=l[i]; if(ch==='"'){ if(q&&l[i+1]==='"'){ cur+='"'; i++; } else q=!q; } else if(ch===sep&&!q){ o.push(cur); cur=''; } else cur+=ch; } o.push(cur); return o.map(function(s){ return s.trim(); }); }
   var hd=cells(lines[0]).map(function(s){ return s.toLowerCase(); }), find=function(re){ for(var i=0;i<hd.length;i++) if(re.test(hd[i])) return i; return -1; };
   var iLa=find(/^(lat|latitude|πλάτος|y)$|lat/), iLo=find(/^(lon|lng|long|longitude|μήκος|x)$|lon|lng/), iN=find(/name|όνομα|title|label|ident/), iD=find(/depth|βάθος/), iNo=find(/note|desc|comment|σημείωσ|σχόλ/), start=1;
   if(iLa<0||iLo<0){ iLa=0; iLo=1; iN=2; iD=-1; iNo=-1; start=num(cells(lines[0])[0])!=null?0:1; }
-  var out={wp:[],tr:[]}, P=window.AlkyonCoord;
-  lines.slice(start).forEach(function(l){ var c=cells(l), la=num(c[iLa]), lo=num(c[iLo]);
-    if((la==null||lo==null)&&P&&P.parse){ try{ var pp=P.parse((c[iLa]||'')+' '+(c[iLo]||'')); if(pp){ la=pp.lat; lo=pp.lon; } }catch(e){} }
+  var out={wp:[],tr:[]};
+  lines.slice(start).forEach(function(l){ var c=cells(l), la=coordCell(c[iLa],'lat'), lo=coordCell(c[iLo],'lon');
     if(ok(la,lo)) out.wp.push({name:iN>=0?c[iN]||'':'',notes:iNo>=0?c[iNo]||'':'',lat:la,lon:lo,depth:iD>=0&&num(c[iD])!=null?Math.abs(num(c[iD])):null}); });
   return out; }
 
