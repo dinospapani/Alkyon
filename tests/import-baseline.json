@@ -53,15 +53,61 @@
   "dms.csv": {
    "errs": [],
    "msg": "",
-   "pv": "dms.csv · 1 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nDMS\nN 34°00.000′ E 32°00.000′\nΕισαγωγή 1 σημείου",
+   "pv": "dms.csv · 1 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nDMS\nN 34°45.000′ E 32°24.000′\nΕισαγωγή 1 σημείου",
    "saved": {
     "dives": [],
     "spots": [
      {
-      "lat": 34,
-      "lon": 32,
+      "lat": 34.75,
+      "lon": 32.4,
       "name": "DMS",
       "notes": "Εισαγωγή: dms.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "dms2.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "dms2.csv · 5 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nspace DM\nN 34°45.000′ E 32°24.000′\nDMS sec\nN 34°45.500′ E 32°24.250′\nSydney\nS 33°30.000′ E 151°12.000′\nNMEA\nN 34°45.000′ E 32°24.000′\nplain\nN 34°45.000′ E 32°24.000′\nΕισαγωγή 5 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "space DM",
+      "notes": "Εισαγωγή: dms2.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.758333,
+      "lon": 32.404167,
+      "name": "DMS sec",
+      "notes": "Εισαγωγή: dms2.csv",
+      "type": ""
+     },
+     {
+      "lat": -33.5,
+      "lon": 151.2,
+      "name": "Sydney",
+      "notes": "Εισαγωγή: dms2.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "NMEA",
+      "notes": "Εισαγωγή: dms2.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "plain",
+      "notes": "Εισαγωγή: dms2.csv",
       "type": ""
      }
     ],
@@ -430,6 +476,10 @@
     "csv"
    ],
    [
+    "dms2.csv",
+    "csv"
+   ],
+   [
     "empty.gpx",
     "gpx"
    ],
@@ -488,6 +538,10 @@
    [
     "snd-depth.gpx",
     "gpx"
+   ],
+   [
+    "snd-dms.csv",
+    "csv"
    ],
    [
     "snd-nmea-noext.bin",
@@ -566,6 +620,20 @@
      "d": 14,
      "lat": 34.71,
      "lon": 33.01,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.5,
+     "lat": 34.75,
+     "lon": 32.4,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 13,
+     "lat": 34.751666666666665,
+     "lon": 32.401666666666664,
      "t": null,
      "wt": null
     },
@@ -685,6 +753,10 @@
    "kind": "csv",
    "pts": []
   },
+  "dms2.csv": {
+   "kind": "csv",
+   "pts": []
+  },
   "empty.gpx": {
    "kind": "gpx",
    "pts": []
@@ -787,6 +859,25 @@
      "d": 14,
      "lat": 34.71,
      "lon": 33.01,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "snd-dms.csv": {
+   "kind": "csv",
+   "pts": [
+    {
+     "d": 12.5,
+     "lat": 34.75,
+     "lon": 32.4,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 13,
+     "lat": 34.751666666666665,
+     "lon": 32.401666666666664,
      "t": null,
      "wt": null
     }

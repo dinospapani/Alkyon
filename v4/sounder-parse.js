@@ -73,7 +73,9 @@ function csv(txt){
   var ft=/\bft\b|feet|\(f\)/.test(H[iD]), out=[];
   for(var k=1;k<lines.length;k++){ var c=lines[k].split(sep).map(function(x){ return x.trim().replace(/^"|"$/g,''); });
     function n(i){ return i<0?NaN:parseFloat(String(c[i]).replace(',','.')); }
-    var la=n(iLa), lo=n(iLo), d=Math.abs(n(iD)); if(ft) d*=FT;
+    /* csv-dms (5/12/2026): συντεταγμένες σε μοίρες/λεπτά ή με N/S/E/W από το AlkyonCoord.parse (αν υπάρχει), όπως στην εισαγωγή σημείων */
+    function cc(i,ax){ var s=i<0?'':String(c[i]).trim(), P=root.AlkyonCoord; if(/^[-+]?\d+(?:[.,]\d+)?$/.test(s)||!s||!(P&&P.parse)) return n(i); var y=P.parse(s,ax); return isFinite(y)?y:NaN; }
+    var la=cc(iLa,'lat'), lo=cc(iLo,'lon'), d=Math.abs(n(iD)); if(ft) d*=FT;
     var t=iT>=0?Date.parse(c[iT]):NaN, w=n(iW);
     if(okD(d)&&okLL(la,lo)) out.push({lat:la,lon:lo,d:d,t:isFinite(t)?t:null,wt:isFinite(w)?w:null}); }
   return out; }
