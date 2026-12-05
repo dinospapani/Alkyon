@@ -827,6 +827,33 @@ with sync_playwright() as p:
     t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
     check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
 
+    print('# packs-b-load (1.14.131): νόμοι από τα packs, εφεδρικά από τα παλιά .js, και χωρίς σήμα')
+    def lawsrun(lang, block=False):
+        c=ctx(b,lang=lang); got=[]
+        c.on('request', lambda r: got.append(r.url.split('/')[-1]) if '/packs' in r.url or '/laws-' in r.url else None)
+        if block: c.route('**/packs/*.json', lambda r: r.fulfill(status=404, body='no'))
+        pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(2500)
+        out={}
+        for i,cc in enumerate(('cy','gr')):
+            pg.evaluate("i=>document.querySelectorAll('#g-law .lawc button')[i].click()", i); pg.wait_for_timeout(1500)
+            out[cc]=pg.evaluate(LG.CARDS_JS, LG.BLOCKS[cc])['cards']
+        pg.select_option('#g-law select.lawsel','hr'); pg.wait_for_timeout(800)
+        hr=pg.evaluate("()=>document.getElementById('g-law').textContent.includes(window.LANG==='en'?'Croatia':'Κροατία')")
+        r=dict(src=pg.evaluate("()=>window.ALKYON_LAWS_SRC"), got=sorted(set(got)), out=out, hr=hr, errs=pg._errs); c.close(); return r
+    for lang in ('el','en'):
+        r=lawsrun(lang)
+        check('%s packs-b-load: νόμοι από τα packs (χωρίς laws-local.js / laws-world.js), ίδιοι με το αποτύπωμα, και Κροατία'%lang,
+              r['src']=='packs' and 'laws-local.json' in r['got'] and 'laws-world.json' in r['got'] and 'laws-local.js' not in r['got'] and 'laws-world.js' not in r['got']
+              and r['out']['cy']==GOLD[lang+'-cy'] and r['out']['gr']==GOLD[lang+'-gr'] and r['hr'] and not r['errs'], [r['src'],r['got'],r['hr'],r['errs']])
+    r=lawsrun('el',block=True)
+    check('packs-b-load: αν αποτύχουν τα packs, ίδιοι νόμοι από τα παλιά laws-local.js / laws-world.js',
+          r['src']=='js' and 'laws-local.js' in r['got'] and 'laws-world.js' in r['got'] and r['out']['cy']==GOLD['el-cy'] and r['out']['gr']==GOLD['el-gr'] and r['hr'] and not r['errs'], [r['src'],r['got'],r['hr'],r['errs']])
+    c=ctx(b,sw=True); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>navigator.serviceWorker.ready"); pg.wait_for_timeout(6000); c.set_offline(True)
+    pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500); pg.click('button[data-g=law]'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("()=>[window.ALKYON_LAWS_SRC, document.getElementById('g-law').textContent.includes('Τέλος άδειας 35 €.')]")
+    check('packs-b-load: χωρίς σήμα, οι νόμοι ανοίγουν από τα packs του service worker', r==['packs',True], [r,pg._errs]); c.close()
+
     print('# gr-local-en (1.14.130): κάρτα Λιμενικών Αρχών στα αγγλικά')
     for lang in ('en','el'):
         c=ctx(b,lang=lang); c.set_geolocation({'latitude':40.93,'longitude':24.41}); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(1500)

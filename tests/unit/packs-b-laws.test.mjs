@@ -43,13 +43,13 @@ test('laws-local: οι κάρτες που φτιάχνει ο κώδικας ε
   assert.match(gc, /const LAW_DYN=\{cy:\{min:lawMinCY,zones:lawZonesCY\},gr:\{min:lawMinGR,grlocal:/);
 });
 
-test('laws-local: το κείμενο των νόμων δεν είναι πια μέσα στο guide-core.js· φορτώνεται πριν από τον Οδηγό και μπαίνει στον service worker', () => {
+test('laws-local: το κείμενο των νόμων δεν είναι πια μέσα στο guide-core.js· φορτώνεται (εφεδρικά) από τον Οδηγό και μπαίνει στον service worker', () => {
   const gc = SRC('v4/guide-core.js');
   for (const s of ['Έως 5 kg ψάρια ή κεφαλόποδα', 'Τέλος άδειας 35 €.', 'Όχι τον Μάιο', 'Υδατοφράκτες (φράγματα) 2026']) {
     assert.ok(!gc.includes(s), 'ακόμα στο guide-core.js: ' + s);
     assert.ok(SRC('laws-local.js').includes(s), 'λείπει από το laws-local.js: ' + s);
   }
-  assert.match(SRC('v4/shell.js'), /lazyView\('guide',[^;]*\['\.\.\/laws-local\.js','guide-core\.js','guide-view\.js'\]/);
+  assert.match(SRC('v4/guide-core.js'), /lawsScript\('\.\.\/laws-local\.js'\)/);   /* 1.14.131: εφεδρικά, αν αποτύχει το pack */
   assert.match(SRC('v4/sw.js'), /'\.\.\/laws-local\.js'/);
   const pk = JSON.parse(SRC('packs/laws-local.json'));
   assert.deepEqual(pk.laws, JSON.parse(JSON.stringify(D)));

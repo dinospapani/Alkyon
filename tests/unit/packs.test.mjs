@@ -35,7 +35,8 @@ test('packs: loader rejects unknown format/kind and never overwrites data alread
   assert.deepEqual(win.SPKB, ['already']); assert.ok(Array.isArray(win.SPECIES_DB) && win.SPECIES_DB.length > 300);
 });
 
-test('packs (α): the app does not load packs yet — same files, same service worker; JSON is plain data', () => {
-  assert.doesNotMatch(SRC('v4/index.html'), /packs\.js/); assert.doesNotMatch(SRC('v4/sw.js'), /packs\//);
+test('packs: the app loads only the live packs (1.14.131: laws) — index.html unchanged, service worker only those; JSON is plain data', () => {
+  assert.doesNotMatch(SRC('v4/index.html'), /packs\.js/);
+  assert.deepEqual([...SRC('v4/sw.js').matchAll(/'\.\.\/packs\/([\w-]+)\.json'/g)].map(m => m[1]).sort(), ['laws-local', 'laws-world']);
   for (const id of Object.keys(PACKS)) { const p = pack(id); assert.equal(p.format, 'alkyon-pack/1'); assert.equal(p.id, id); }
 });

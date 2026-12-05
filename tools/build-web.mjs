@@ -14,10 +14,11 @@ const OUT = path.resolve(ROOT, args.find(a => !a.startsWith('--')) || 'dist/web'
 const NATIVE = args.includes('--native');
 
 /* φάκελοι και αρχεία που δεν ανεβαίνουν */
-/* packs-a (§13 α): packs/ και packs.js δεν μπαίνουν ακόμα στο web/τις εφαρμογές (η εφαρμογή δεν τα διαβάζει)· βγαίνουν από εδώ στο (β) */
-const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools', 'packs',
+/* packs (§13): από 1.14.131 (β, βήμα 2) μπαίνουν το packs.js και ΜΟΝΟ τα packs που διαβάζει η εφαρμογή (PACKS_LIVE)· τα άλλα προστίθενται βήμα-βήμα */
+const PACKS_LIVE = new Set(['laws-local.json', 'laws-world.json']);
+const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools',
   'garmin', 'dams_xlsx', 'cloudflare', 'native', '.wrangler', '.claude', '__pycache__']);
-const SKIP_FILES = new Set(['packs.js', 'package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',
+const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',
   '.assetsignore', 'CLAUDE.md', 'README.md', 'push.yml']);
 const SKIP_EXT = new Set(['.ts', '.sql', '.py', '.mjs', '.md', '.yml', '.yaml', '.xlsx', '.geojson']);
 
@@ -29,6 +30,7 @@ async function copyDir(src, dst) {
     /* social/: εικόνες και βίντεο για Instagram/Facebook/TikTok (τα παίρνει το Buffer από το alkyonfishing.com) — μόνο στην ιστοσελίδα, όχι μέσα στις εφαρμογές */
     if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !(NATIVE && src === ROOT && (e.name === 'social' || e.name === 'site'))) n += await copyDir(s, d); continue; }
     if (SKIP_FILES.has(e.name) || SKIP_EXT.has(path.extname(e.name))) continue;
+    if (src === path.join(ROOT, 'packs') && !PACKS_LIVE.has(e.name)) continue;
     await fs.copyFile(s, d); n++;
   }
   return n;

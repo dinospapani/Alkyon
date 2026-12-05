@@ -305,10 +305,26 @@ function lawSeg(L){
   /* πάντα, για κάθε χώρα */
   L.append(h('div',{class:'card lawwarn'},h('p',{text:EN?'Always check the official websites and current regulations of the country before you fish. Rules change, have local exceptions, and this summary is only a guide, not legal advice.':'Πάντα να ελέγχεις τις επίσημες σελίδες και τους ισχύοντες κανονισμούς της χώρας πριν ψαρέψεις. Οι κανόνες αλλάζουν, έχουν τοπικές εξαιρέσεις, και αυτή η περίληψη είναι μόνο οδηγός, όχι νομική συμβουλή.'})));
 }
-/* 1.11.5: άλλες χώρες, από το laws-world.js */
+/* 1.14.131 (Packs β, βήμα 2): οι νόμοι (Κύπρος/Ελλάδα και άλλες χώρες) έρχονται από τα packs (packs/laws-local.json, packs/laws-world.json)
+   μέσω του packs.js. Αν αποτύχει κάτι (παλιά cache, χωρίς σήμα και χωρίς αντίγραφο), φορτώνονται τα παλιά laws-local.js / laws-world.js,
+   που μένουν μέχρι το τελευταίο βήμα του (β). Το apply() δεν γράφει ποτέ πάνω σε ό,τι υπάρχει ήδη. */
+let lawsP=null;
+function lawsScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>res(); s.onerror=()=>{ s.remove(); rej(new Error(src)); }; document.head.append(s); }); }
+function lawsLoad(){
+  if(!lawsP){
+    const have=()=>window.ALKYON_LAWS_LOCAL&&window.ALKYON_LAWS;
+    lawsP=(window.AlkyonPacks?Promise.resolve():lawsScript('../packs.js'))
+      .then(()=>Promise.all(['laws-local','laws-world'].map(id=>window.AlkyonPacks.load(id).then(p=>window.AlkyonPacks.apply(p)))))
+      .then(()=>{ if(!have()) throw new Error('packs'); window.ALKYON_LAWS_SRC='packs'; })
+      .catch(()=>Promise.all([window.ALKYON_LAWS_LOCAL?0:lawsScript('../laws-local.js'),window.ALKYON_LAWS?0:lawsScript('../laws-world.js')]).then(()=>{ window.ALKYON_LAWS_SRC='js'; }))
+      .then(()=>{ const L=$('g-law'); if(L&&L.isConnected) renderLaw(); },()=>{ lawsP=null; });
+  }
+  return lawsP;
+}
+/* 1.11.5: άλλες χώρες, από το laws-world.js (από 1.14.131 μέσω packs) */
 function renderLawW(L,c){
   const EN=window.LANG==='en', t=x=>Array.isArray(x)?(EN?x[1]:x[0]):x, W=window.ALKYON_LAWS, nm=c&&c!=='xx'&&AK.countryName?AK.countryName(c):'';
-  if(!W){ if(!renderLawW.ld){ renderLawW.ld=1; const s=document.createElement('script'); s.src='../laws-world.js'; s.onload=()=>renderLaw(); s.onerror=()=>{ renderLawW.ld=0; }; document.head.append(s); } L.append(h('p',{class:'note',text:'…'})); return; }
+  if(!W){ lawsLoad(); L.append(h('p',{class:'note',text:'…'})); return; }
   const X=W[c], src=a=>(a||[]).flatMap((x,i)=>[i?' · ':'',lnk(x[0],x[1])]);
   if(!X||!X.cards.length){
     L.append(h('div',{class:'card'},h('p',{text:nm?(EN?'We do not have a checked guide for '+nm+' yet. We add countries one by one, only from official sources.':'Δεν έχουμε ακόμα ελεγμένο οδηγό για: '+nm+'. Προσθέτουμε χώρες σιγά σιγά, μόνο από επίσημες πηγές.'):(EN?'Choose a country above.':'Διάλεξε χώρα πάνω.')}),
@@ -371,7 +387,7 @@ function lawZonesCY(L){
 const LAW_DYN={cy:{min:lawMinCY,zones:lawZonesCY},gr:{min:lawMinGR,grlocal:L=>L.append(grLocalCard())}};
 function lawLocal(L,c){
   const D=window.ALKYON_LAWS_LOCAL, EN=window.LANG==='en', t=x=>EN?x[1]:x[0];
-  if(!D){ if(!lawLocal.ld){ lawLocal.ld=1; const s=document.createElement('script'); s.src='../laws-local.js'; s.onload=()=>renderLaw(); s.onerror=()=>{ lawLocal.ld=0; }; document.head.append(s); } L.append(h('p',{class:'note',text:'…'})); return; }
+  if(!D){ lawsLoad(); L.append(h('p',{class:'note',text:'…'})); return; }
   D[c].blocks.forEach(k=>{
     if(k.dyn) LAW_DYN[c][k.dyn](L);
     else if(k.p) L.append(h('div',{class:'card'},h('p',{text:t(k.p)})));

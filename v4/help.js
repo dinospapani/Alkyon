@@ -124,6 +124,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.131',[T('Οδηγός › Νόμοι: οι νόμοι όλων των χωρών έρχονται πλέον από τα πακέτα δεδομένων της εφαρμογής (και χωρίς σήμα). Το κείμενο είναι ίδιο.','Guide › Laws: the laws for every country now come from the app\'s data packs (also offline). The text is the same.')]],
  ['1.14.130',[T('Οδηγός › Νόμοι › Ελλάδα: η κάρτα «Τοπικές απαγορεύσεις Λιμενικών Αρχών» στα αγγλικά δείχνει πλέον αγγλικά: ονόματα λιμανιών, κανόνες, περιόδους και πηγή, όπως στο φύλλο του χάρτη.','Guide › Laws › Greece: the «Local prohibitions of Port Authorities» card is now in English: harbour names, rules, periods and source, as on the map sheet.')]],
  ['1.14.129',[T('Οδηγός › Νόμοι: οι κανόνες για Κύπρο και Ελλάδα φορτώνονται πλέον από δικό τους αρχείο δεδομένων, όπως των άλλων χωρών. Το κείμενο είναι ίδιο· έτσι ενημερώνονται πιο εύκολα και με ελληνικά και αγγλικά μαζί.','Guide › Laws: the rules for Cyprus and Greece now load from their own data file, like other countries. The text is the same; this makes updates easier, with Greek and English together.')]],
  ['1.14.128',[T('Χάρτης σε έξοδο: η ετικέτα «ΨΑΡΕΥΩ» / «ΚΙΝΗΣΗ» πάνω από την κάρτα της εξόδου φαίνεται ξανά ολόκληρη (από την 1.14.123 είχε μαζευτεί σε κυκλάκι, κάτω από την κάρτα).','Map on a trip: the «FISHING» / «MOVING» label above the trip card shows in full again (since 1.14.123 it had shrunk to a small circle under the card).')]],
