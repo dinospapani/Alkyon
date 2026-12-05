@@ -124,6 +124,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.132',[T('Εξοπλισμός: ψαροντούφεκο, βέργα, λάστιχο και μαχαίρι έχουν πλέον εικόνες 3D, όπως ο υπόλοιπος εξοπλισμός.','Tackle: speargun, shaft, band and knife now have 3D images, like the rest of the gear.')]],
  ['1.14.131',[T('Οδηγός › Νόμοι: οι νόμοι όλων των χωρών έρχονται πλέον από τα πακέτα δεδομένων της εφαρμογής (και χωρίς σήμα). Το κείμενο είναι ίδιο.','Guide › Laws: the laws for every country now come from the app\'s data packs (also offline). The text is the same.')]],
  ['1.14.130',[T('Οδηγός › Νόμοι › Ελλάδα: η κάρτα «Τοπικές απαγορεύσεις Λιμενικών Αρχών» στα αγγλικά δείχνει πλέον αγγλικά: ονόματα λιμανιών, κανόνες, περιόδους και πηγή, όπως στο φύλλο του χάρτη.','Guide › Laws › Greece: the «Local prohibitions of Port Authorities» card is now in English: harbour names, rules, periods and source, as on the map sheet.')]],
  ['1.14.129',[T('Οδηγός › Νόμοι: οι κανόνες για Κύπρο και Ελλάδα φορτώνονται πλέον από δικό τους αρχείο δεδομένων, όπως των άλλων χωρών. Το κείμενο είναι ίδιο· έτσι ενημερώνονται πιο εύκολα και με ελληνικά και αγγλικά μαζί.','Guide › Laws: the rules for Cyprus and Greece now load from their own data file, like other countries. The text is the same; this makes updates easier, with Greek and English together.')]],

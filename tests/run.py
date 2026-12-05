@@ -1495,13 +1495,13 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, H=AK.tkArt.HAS3D, o={};
       o.lures=AK.tkArt.LURE.filter(k=>!A('lure',k,null)); o.p1=A('lure','slow',['purple']); o.p2=A('lure','minnow',['pink','silver']); o.holo=A('lure','jig',['holo']); o.glow=A('lure','soft',['glow']);
-      o.gear=['rod','reel','line','leader','hook','set','other'].filter(t=>!A(t,'',null)); o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
+      o.gear=['rod','reel','line','leader','hook','set','other','gun','shaft','band','knife','fins','mask','suit','weights','float','watch'].filter(t=>!A(t,'',null));   /* 1.14.132: και ψαροντούφεκο, βέργα, λάστιχο, μαχαίρι */ o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
       const names=Object.keys(H); o.n=names.length; o.miss=[];
       for(const n of names){ for(const f of [n+'.webp'].concat(/^(g-line|k-line)$|^(?!g-|k-)(?!other$)/.test(n)?[n+'-m.webp']:[])){ const r=await fetch('../img/tk3/'+f); if(!r.ok) o.miss.push(f); } }
       return o; }""")
     check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
           not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
-          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=31 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
+          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=35 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
       out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];
