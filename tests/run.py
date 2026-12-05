@@ -3154,6 +3154,28 @@ with sync_playwright() as p:
     sent=[x for x in fb if 'Χωρίς σφάλματα' in x]
     check('Αναφορά προβλήματος: χωρίς τσεκάρισμα δεν στέλνονται σφάλματα (small-1203)', sent and 'errors:' not in sent[0] and not pg._errs, [sent[:1],pg._errs]); c.close()
 
+    print('# auto-spot (1.14.127): «Προτεινόμενο σημείο»')
+    asb=lambda i,d,la,lo,**x: dict(dict(id='as%d'%i,date=d,time='07:10',species='Λαβράκι',kg=1.1,lat=la,lon=lo,_u=1,prof='boat'),**x)
+    asB=[asb(1,'2026-11-01',34.7550,32.4000),asb(2,'2026-11-08',34.7556,32.4012),asb(3,'2026-11-09',34.7548,32.4006),asb(4,'2026-11-10',34.7550,32.4000,gear='g1',cnt=9)]
+    c=ctx(b); c.add_init_script("if(!sessionStorage.as1){sessionStorage.as1=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots','[]');}"%json.dumps(json.dumps(asB))); pg=page(c)
+    pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Σημεία/.test(x.textContent)).click()"); pg.wait_for_timeout(700)
+    t=pg.evaluate("()=>{const c=document.querySelector('.aspotc'); return c?c.innerText:null}")
+    pg.evaluate("()=>document.querySelector('.aspotr .btn.pri').click()"); pg.wait_for_timeout(700)
+    v=pg.evaluate("()=>{const i=document.querySelector('.sheet.on .aspot input'); return i?i.value:null}")
+    pg.fill('.sheet.on .aspot input','Ξέρα Πάφου'); pg.evaluate("()=>document.querySelector('.sheet.on .aspot .btn.pri').click()"); pg.wait_for_timeout(900)
+    sp=pg.evaluate("()=>JSON.parse(localStorage.getItem('alkyon-spots')||'[]')")
+    check('auto-spot: Ημερολόγιο › Σημεία › «Προτεινόμενα σημεία (1)» (χωρίς δίχτυα), «Κράτα» → όνομα «Λαβράκι · Πάφος» που αλλάζει → σημείο', t and '(1)' in t and v=='Λαβράκι · Πάφος' and len(sp)==1 and sp[0]['name']=='Ξέρα Πάφου' and not pg.evaluate("()=>!!document.querySelector('.aspotc')") and not pg._errs, [t,v,sp,pg._errs]); c.close()
+    c=ctx(b); c.add_init_script("if(!sessionStorage.as2){sessionStorage.as2=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots','[]');}"%json.dumps(json.dumps(asB[:2]))); pg=page(c)
+    pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>AK.biteForm(null,{at:{lat:34.7551,lon:32.4004}})"); pg.wait_for_timeout(900)
+    pg.fill('.sheet.on input[required][type=text]','Λαβράκι'); pg.evaluate("()=>document.querySelector('.sheet.on form').requestSubmit()"); pg.wait_for_timeout(4000)
+    t=pg.evaluate("()=>{const s=document.querySelector('.sheet.on'); return s&&s.querySelector('.aspot')?s.innerText:null}"); nv=pg.evaluate("()=>{const i=document.querySelector('.sheet.on .aspot input'); return i?i.value:null}")
+    pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .aspot .btn')].pop().click()"); pg.wait_for_timeout(700)
+    st=pg.evaluate("()=>({sp:JSON.parse(localStorage.getItem('alkyon-spots')||'[]').length,no:JSON.parse(localStorage.getItem('alkyon-v4-asno')||'[]').length,n:AK.autoSpot.list().length})")
+    check('auto-spot: το ψάρι που κλείνει τον κανόνα ρωτά «Εδώ έχεις 3 ψάρια σε 3 μέρες. Να γίνει σημείο;» με όνομα «Λαβράκι · Πάφος»', t and '3 ψάρια σε 3 μέρες. Να γίνει σημείο;' in t and nv=='Λαβράκι · Πάφος', [t,nv])
+    check('auto-spot: «Όχι» → κανένα σημείο, κλειδί απόρριψης, καμία πρόταση', st['sp']==0 and st['no']==1 and st['n']==0 and not pg._errs, [st,pg._errs]); c.close()
+
     print('# 1.14.73 κάτω μπάρα: μαζεύεται δεξιά')
     c=ctx(b,touch=True); c.add_init_script("localStorage.setItem('alkyon-smart',JSON.stringify({weekly:Date.now()+9e9}))"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
     ns=pg.evaluate("""async()=>{ const bar=document.querySelector('.nav>div'), r=bar.getBoundingClientRect(), y=r.top+r.height/2, o=[], W=ms=>new Promise(z=>setTimeout(z,ms)); const ev=(t,x)=>bar.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,pointerType:'touch'}));

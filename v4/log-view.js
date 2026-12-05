@@ -287,6 +287,8 @@ function spots(page){
   /* 1.9.42: «+» νέο σημείο: διαλέγεις στον χάρτη (ή γράφεις συντεταγμένες) και μετά όνομα, τύπο, βάθος */
   var addS=h('button',{class:'iconbtn sm addfish',type:'button','aria-label':T('Νέο σημείο','New spot'),title:T('Νέο σημείο','New spot'),html:B.iconSvg('plus'),onclick:function(){ var me=B.lastPos&&B.lastPos();
     B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:'#log',title:T('Πού είναι το σημείο;','Where is the spot?'),saveLabel:T('Συνέχεια','Continue'),onPick:function(la,lo,nm){ setTimeout(function(){ if(B.spotFormAt) B.spotFormAt(la,lo,nm); },450); }}); }});
+  /* auto-spot 1.14.127: «Προτεινόμενα σημεία (N)» από τα παλιά ψάρια */
+  var asc=B.autoSpot&&B.autoSpot.card(); if(asc) page.append(asc);
   page.append(h('div',{class:'srow'},h('div',{class:'search'},B.icon('search'),q),addS,B.importSheet?h('button',{class:'iconbtn sm vtog',type:'button','aria-label':T('Εισαγωγή από plotter','Import from plotter'),html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>',onclick:function(){ B.importSheet(); }}):null),list);
   function near(sp){ return S().raw('bites').filter(function(b){ return !b.miss&&!B.pest(b)&&(b.place===sp.name||(typeof b.lat==='number'&&Math.abs(b.lat-sp.lat)<0.0025&&Math.abs(b.lon-sp.lon)<0.003)); }).reduce(function(s,b){ return s+bc(b); },0); }
   function fill(){ var qq=nrm(st.sq||''), a=S().raw('spots').filter(function(x){ return !x.deleted&&typeof x.lat==='number'&&(!qq||nrm([x.name,x.type,x.notes].join(' ')).indexOf(qq)>=0); });

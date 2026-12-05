@@ -678,3 +678,14 @@ details.fcmore>summary::-webkit-details-marker{display:none}
 html.nightred .fcmore>summary .fdo{border-color:currentColor}
 .hero.hmore>:first-child{margin-top:0}
 .hero .hbexp{margin:6px 2px 2px;font:500 12.5px/1.4 var(--font);color:var(--ink-2)}
+
+/* auto-spot 1.14.127: «Προτεινόμενα σημεία» στο Ημερολόγιο › Σημεία */
+.aspotc{margin:0 0 10px}
+.aspotc summary{font-weight:600;cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px}
+.aspotc .sub{font-size:13px;margin:2px 0 8px}
+.aspotr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.aspotr .tx{flex:1 1 0;min-width:0;white-space:normal}
+.aspotr .tx b{white-space:normal;overflow:visible}
+.aspotr .tx small{font-size:13px}
+.aspotr .acts{display:flex;gap:8px;width:100%;justify-content:flex-end}
+.aspotr .acts .btn{min-height:44px;font-size:14px}
