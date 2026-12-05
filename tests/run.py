@@ -3765,6 +3765,32 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{ const H=document.querySelector('#main .hero'); return [((H&&H.querySelector('.hlvw'))||{}).textContent||'', ((document.querySelector('details.fcmore summary b'))||{}).textContent||'', ((H&&H.querySelector('.nowln .nlk'))||{}).textContent||''] }")
     check('Απλή Πρόγνωση στα αγγλικά: Index · …, More details, Now', r[0].startswith('Index') and r[1]=='More details' and r[2]=='Now' and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# moon-sel (1.14.139): η γραμμή «Σελήνη» ακολουθεί την ώρα του γραφήματος')
+    _MS="""(fx)=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^(Πίεση, άνεμος, σελήνη|Pressure, wind, moon)/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null; K.open=true;
+      const sv=[...K.querySelectorAll('svg')].find(e=>e.nextElementSibling&&e.nextElementSibling.classList.contains('hline')); if(!sv) return null; const r=sv.getBoundingClientRect();
+      if(fx!=null){ const x=r.left+r.width*fx, o={bubbles:true,clientX:x,clientY:r.top+20,pointerId:1}; sv.dispatchEvent(new PointerEvent('pointerdown',o)); sv.dispatchEvent(new PointerEvent('pointerup',o)); }
+      const m=K.querySelector('.mnow'), hl=sv.nextElementSibling, ch=[...hl.querySelectorAll('.hlchip')].map(e=>e.textContent).find(t=>/^(σελήνη|moon):/.test(t))||'';
+      return {t:hl.querySelector('.hlt').textContent, ch:ch, m:m?(m.hidden?'':m.textContent):null}; }"""
+    for _lang,_now,_at,_np in (('el','Σελήνη: τώρα ','Σελήνη στις ','εκτός περιόδου'),('en','Moon: now ','Moon at ','no period')):
+        c=ctx(b,lang=_lang) if _lang=='en' else ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-pwrange',JSON.stringify('d3'));localStorage.setItem('alkyon-v4-fcfull','true')")
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη|Pressure, wind, moon/.test(x.textContent)); if(d) d.open=true}"); pg.wait_for_timeout(1500)
+        r0=pg.evaluate(_MS,None)
+        check('moon-sel %s: στο «τώρα» η γραμμή είναι όπως πριν (ή κρυμμένη εκτός περιόδου)'%_lang, r0 is not None and r0['m'] is not None and (r0['m']=='' or r0['m'].startswith(_now)), r0)
+        bad=[]; seen=set()
+        for fx in [k/40 for k in range(13,40)]:
+            r=pg.evaluate(_MS,fx)
+            if not r: bad.append(fx); continue
+            m=r['m']
+            import re as _re; hh=_re.search(r'\d\d:\d\d',r['t']).group(0)
+            if not m.startswith(_at) or hh not in m: bad.append([fx,r]); continue
+            per=r['ch'].split(': ',1)[1].replace(' ✓ καλή','').replace(' ✓ good','') if r['ch'] else ''
+            if per.startswith(_np): ok=_np in m; seen.add('none')
+            else: ok=bool(per) and per in m; seen.add('per')
+            if not ok: bad.append([fx,r])
+        check('moon-sel %s: σε άλλη ώρα «%s<ώρα>: …» με την ίδια περίοδο που δείχνει το chip της ώρας'%(_lang,_at.strip()), not bad and seen=={'per','none'}, [bad,seen])
+        check('moon-sel %s: χωρίς σφάλματα JS'%_lang, not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

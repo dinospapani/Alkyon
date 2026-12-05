@@ -125,6 +125,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.139',[T('Πρόγνωση › «Πίεση, άνεμος, σελήνη»: η γραμμή «Σελήνη» κάτω από το γράφημα ακολουθεί την ώρα που διαλέγεις («Σελήνη στις Αύριο 09:00: …»), όπως και οι ετικέτες. Στο «τώρα» μένει όπως πριν.','Forecast › «Pressure, wind, moon»: the «Moon» line under the chart follows the time you pick («Moon at Tomorrow 09:00: …»), like the labels. At «now» it stays as before.')]],
  ['1.14.138',[T('«Ψάρι εδώ» (και από την κλειδωμένη οθόνη): παίρνει τη θέση της στιγμής. Αν το κινητό δεν έχει φρέσκια θέση, παίρνει το σημείο της διαδρομής εκείνης της ώρας· ποτέ πια σιωπηλά μια παλιά θέση (π.χ. το σπίτι). Αν δεν βρεθεί καμία νέα, το ψάρι έχει σημάδι «η θέση μπορεί να είναι παλιά» με «Διόρθωση».','“Catch here” (also from the lock screen): takes the position of that moment. If the phone has no fresh position, it takes the track point of that time; never again silently an old position (e.g. home). If none is found, the catch is marked “position may be old” with “Fix”.'),
    T('Η διαδρομή αρχίζει από την πρώτη ακριβή θέση (όχι από μια θολή θέση μέσα στο σπίτι).','The track starts at the first accurate position (not a blurry one inside the house).'),
    T('Διάγνωση GPS: ξεχωρίζει «η υπηρεσία έτρεχε αλλά δεν υπήρχε GPS» από «η υπηρεσία σταμάτησε».','GPS diagnostic: tells “the service was running but there was no GPS” apart from “the service stopped”.')]],

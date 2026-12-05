@@ -909,11 +909,11 @@ function pwFill(body,v,p,fc,rk){
   var nowI=-1; pts.forEach(function(q,i){ if(q.t<=Date.now()) nowI=i; });
   var tz=fc.tz||0, loc=function(ms){ return new Date(ms+tz*60000).toISOString(); }, td=today();
   /* 1.12.19: το γράφημα είναι κοινό με την κάρτα του ψαριού (pwchart.js) και έχει και την παλίρροια */
-  var LL=LIM(), n=N;
+  var LL=LIM(), n=N, moonSel=null;   /* moon-sel (5/12/2026, 1.14.139): η γραμμή «Σελήνη» ακολουθεί την ώρα του γραφήματος */
   /* 27/11/2026: η επιλογή κρατιέται ως ώρα (όχι θέση στη λίστα), ώστε μετά από ανανέωση ή αλλαγή εύρους να μη δείχνει άλλη ώρα· αλλιώς «τώρα» */
   var pwi=null; if(st.pwT!=null&&pts.length&&st.pwT>=pts[0].t&&st.pwT<=pts[N-1].t){ var bd=1/0; pts.forEach(function(q,i){ var dd=Math.abs(q.t-st.pwT); if(dd<bd){ bd=dd; pwi=i; } }); }
   var C=B.pwChart(pts,{lat:+p.lat,lon:+p.lon,tz:tz,rk:rk,nowI:nowI,sel:pwi,dayLabel:function(ds){ return rk==='d3'?B.dayName(ds,td):B.DAYS3[new Date(ds+'T12:00:00Z').getUTCDay()]; },
-    onSel:function(ri){ st.pwT=pts[ri]&&pts[ri].t; },
+    onSel:function(ri){ st.pwT=pts[ri]&&pts[ri].t; if(moonSel) moonSel(ri); },
     timeLabel:function(ms,ri,nI){ var lt=loc(ms); return (lt.slice(0,10)!==td?B.dayName(lt.slice(0,10),td)+' ':'')+lt.slice(11,16)+(ri>nI?' ('+T('πρόγνωση','forecast')+')':ri<nI?' ('+T('πριν','past')+')':' ('+T('τώρα','now')+')'); },
     good:function(q,mid,i){ var w=pts[i].w, d3=i>=3?pts[i].p-pts[i-3].p:null;
       /* 1.9.26/1.9.28: «καλή» = ήπιος άνεμος, πίεση που δεν πέφτει γρήγορα, ριπές/καταιγίδα μέσα στα όρια· το κύμα μόνο σημειώνεται */
@@ -932,8 +932,17 @@ function pwFill(body,v,p,fc,rk){
     var hmm=function(ms){ return loc(ms).slice(11,16); };
     var twN=function(x){ var ds=loc(x.t).slice(0,10), dy=days.filter(function(z){ return z.date===ds; })[0]; if(!dy) return false; var m=(Date.parse(loc(x.t).slice(0,16)+':00Z')-Date.parse(ds+'T00:00:00Z'))/60000; return Math.abs(m-dy.rise)<=90||Math.abs(m-dy.set)<=90; };
     var parts=up.map(function(x){ var ds=loc(x.s).slice(0,10); return (ds!==td?B.dayName(ds,td).toLowerCase()+' ':'')+hmm(x.s)+'–'+hmm(x.e)+' '+(x.kind==='major'?T('κύρια','major'):T('δευτερεύουσα','minor'))+(twN(x)?' ★':''); });
-    var cur=moonAt(now);
-    if(cur) out.push(h('p',{class:'sub',style:{margin:'6px 0 0'},text:T('Σελήνη: τώρα ','Moon: now ')+mLbl(cur)+(cur.good&&cur.vOk?T(', με ήπιο άνεμο, λίγο κύμα και σταθερή πίεση',', with light wind, low waves and steady pressure'):cur.good?T(', καλή για τσίμπημα, αλλά έχει ψηλό κύμα: ψάξε απάνεμο κόλπο',', good for bites, but waves are high: look for a sheltered bay'):!cur.wOk?T(', αλλά ο άνεμος είναι πάνω από το όριό σου',', but wind is over your limit'):'')+'.'}));
+    /* moon-sel (1.14.139): στο «τώρα» ίδιο κείμενο με πριν· σε άλλη ώρα του γραφήματος «Σελήνη στις <ώρα>: …» (ίδια περίοδος με τα chips, μέση της ώρας) */
+    var mTail=function(q){ return mLbl(q)+(q.good&&q.vOk?T(', με ήπιο άνεμο, λίγο κύμα και σταθερή πίεση',', with light wind, low waves and steady pressure'):q.good?T(', καλή για τσίμπημα, αλλά έχει ψηλό κύμα: ψάξε απάνεμο κόλπο',', good for bites, but waves are high: look for a sheltered bay'):!q.wOk?T(', αλλά ο άνεμος είναι πάνω από το όριό σου',', but wind is over your limit'):'')+'.'; };
+    var mEl=h('p',{class:'sub mnow',style:{margin:'6px 0 0'}});
+    var mText=function(ri){
+      if(ri==null||ri<0||ri===nowI||!pts[ri]){ var cur=moonAt(now); return cur?T('Σελήνη: τώρα ','Moon: now ')+mTail(cur):''; }
+      var t=pts[ri].t, ds=loc(t).slice(0,10), when=(ds!==td?B.dayName(ds,td)+' ':'')+hmm(t), q=moonAt(t+1800000);
+      if(q) return T('Σελήνη στις ','Moon at ')+when+': '+mTail(q);
+      var nq=per.filter(function(x){ return x.s>t+1800000; })[0], nds=nq&&loc(nq.s).slice(0,10);
+      return T('Σελήνη στις ','Moon at ')+when+': '+T('εκτός περιόδου','no period')+(nq?T(' · επόμενη ',' · next ')+(nds!==ds?B.dayName(nds,td).toLowerCase()+' ':'')+hmm(nq.s):'')+'.'; };
+    moonSel=function(ri){ var tx=mText(ri); mEl.textContent=tx; mEl.hidden=!tx; };
+    moonSel(pwi!=null?pwi:nowI); out.push(mEl);
     /* 1.9.26: οι επόμενες καλές περίοδοι (σελήνη + άνεμος + πίεση)· ★ όταν πέφτουν και κοντά σε αυγή ή σούρουπο */
     var gd=per.filter(function(x){ return x.good&&x.s>now; }).slice(0,3);
     var lbl=function(x){ var ds=loc(x.s).slice(0,10); return (ds!==td?B.dayName(ds,td).toLowerCase()+' ':'')+hmm(x.s)+'–'+hmm(x.e)+' '+(x.kind==='major'?T('κύρια','major'):T('δευτερεύουσα','minor'))+(twN(x)?' ★':'')+(x.vOk?'':' 🌊'+(x.wv!=null?' '+B.num(x.wv,1)+' m':'')); };
