@@ -3818,6 +3818,33 @@ with sync_playwright() as p:
         check('moon-sel %s: σε άλλη ώρα «%s<ώρα>: …» με την ίδια περίοδο που δείχνει το chip της ώρας'%(_lang,_at.strip()), not bad and seen=={'per','none'}, [bad,seen])
         check('moon-sel %s: χωρίς σφάλματα JS'%_lang, not pg._errs, pg._errs); c.close()
 
+    print('# garmin-baro (1.14.141): βαρόμετρο Garmin στο γράφημα πίεσης, γραμμή «⌚ Βαρόμετρο Garmin», λογαριασμός στο Προφίλ › Ρολόι')
+    def _gb_route(c, lu_hours):
+        def rt(route):
+            u=route.request.url
+            if '/rest/v1/records' in u and 'kind=eq.wbaro' in u:
+                now=int(time.time()*1000); pts=[[now-k*900000-120000, round(1012.0+(16-k)*0.15,1)] for k in range(16,-1,-1)]
+                return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin'}}])
+            if '/rest/v1/watch_links' in u:
+                return route.fulfill(json=[{'last_used_at':None if lu_hours is None else time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-lu_hours*3600))}])
+            return route.fulfill(json=[])
+        c.route('**/*supabase.co/rest/**', rt)
+    _gbs="if(!sessionStorage.__gb){sessionStorage.__gb=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-v4-fcfull','true');}"
+    c=ctx(b); c.add_init_script(_gbs); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+    pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
+      const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'); return {pml:!!m, segs:m?(m.getAttribute('d').match(/[ML]/g)||[]).length:0, k6:((K.querySelector('.pwl .k6')||{}).textContent||''), gp:g?g.textContent:''}; }""")
+    check('garmin-baro: γραμμή «μετρημένη» του Garmin στο γράφημα (17 σημεία), υπόμνημα «⌚ Μετρημένη (Garmin)», «⌚ Βαρόμετρο Garmin: … σε 3 ώρες»',
+          r and r['pml'] and r['segs']>=10 and 'Μετρημένη (Garmin)' in r['k6'] and r['gp'].startswith('⌚ Βαρόμετρο Garmin:') and 'σε 3 ώρες' in r['gp'] and not pg._errs, [r,pg._errs])
+    pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
+    r=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[(s.querySelector('.gmacct')||{}).textContent||'', !!s.querySelector('.gmwarn')]:null; }")
+    check('garmin-baro: Προφίλ › Ρολόι «Λογαριασμός dc58 · δεν έχει συνδεθεί τις τελευταίες 24 ώρες» + προειδοποίηση για κωδικό άλλου λογαριασμού', r and r[0].startswith('Λογαριασμός dc58 · ') and 'τελευταίες 24 ώρες' in r[0] and r[1], r)
+    check('garmin-baro: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); c.add_init_script(_gbs); _gb_route(c,0.5); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
+    r=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[(s.querySelector('.gmacct')||{}).textContent||'', !!s.querySelector('.gmwarn')]:null; }")
+    check('garmin-baro: ρολόι συνδέθηκε πρόσφατα → «✓» χωρίς προειδοποίηση', r and '✓' in r[0] and not r[1] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

@@ -30,6 +30,9 @@ B.garminSendMsg=sendMsg;
 /* 21/11/2026: «Νέος κωδικός» δεν ξαναπατιέται όσο φτιάχνεται ο προηγούμενος (διπλό πάτημα = δύο κωδικοί, ο πρώτος σβήνεται αμέσως). */
 var newBusy=false;
 function disconnect(code){ var cl=C(); if(!cl||!code) return Promise.reject(new Error('nosess')); return cl.rest('watch_links?code=eq.'+encodeURIComponent(code),{method:'DELETE'}).then(function(r){ if(r&&r.ok===false) throw new Error('http '+r.status); }); }
+/* garmin-baro: πότε χρησιμοποίησε ρολόι τον κωδικό (ms), null = ποτέ, undefined = δεν ξέρω (χωρίς δίκτυο / παλιός πίνακας) */
+function lastUse(code){ var cl=C(); if(!cl||!code) return Promise.resolve(undefined); return cl.rest('watch_links?code=eq.'+encodeURIComponent(code)+'&select=last_used_at&limit=1').then(function(r){ return r.ok?r.json():null; }).then(function(a){ if(!Array.isArray(a)||!a.length) return undefined; var t=Date.parse(a[0].last_used_at||''); return isFinite(t)?t:null; },function(){ return undefined; }); }
+B.garminLastUse=lastUse;
 function drop(code){ var cl=C(); if(!cl||!code) return Promise.resolve(); return cl.rest('watch_links?code=eq.'+code,{method:'DELETE'}).catch(function(){}); }
 /* 26/11/2026: αναδιάρθρωση της οθόνης. Καρτέλες ανά ρολόι: στο iPhone Apple Watch | Garmin, στο Android Wear OS | Garmin, στο web και τα τρία.
    Πρώτα η κατάσταση του ρολογιού και η αποστολή, μετά ο κωδικός, μετά τα βήματα ΜΟΝΟ του ρολογιού που διάλεξες· «Νέος κωδικός» και «Αποσύνδεση» στο τέλος.
@@ -72,6 +75,14 @@ function sheet(){ var body=h('div',{class:'bform gmn'}), sh=B.sheet({title:T('Ρ
     /* 2. κωδικός */
     body.append(h('div',{class:'gmcode'},h('small',{text:T('Κωδικός σύνδεσης','Link code')}),h('b',{text:st.code.slice(0,4)+' '+st.code.slice(4)}),
       h('button',{class:'btn sm',type:'button',text:T('Αντιγραφή','Copy'),onclick:function(){ try{ navigator.clipboard.writeText(st.code).then(function(){ B.toast(T('Αντιγράφηκε.','Copied.')); }); }catch(e){} }})));
+    /* 2α. garmin-baro (6/12/2026): σε ποιον λογαριασμό γράφει το ρολόι. Ο server γράφει πότε χρησιμοποιήθηκε ο κωδικός (last_used_at, ανά ώρα).
+       Αν ο κωδικός αυτού του λογαριασμού δεν χρησιμοποιήθηκε τις τελευταίες 24 ώρες, το ρολόι μάλλον έχει κωδικό άλλου λογαριασμού
+       (5/12: κινητό στον dc58…, Garmin με κωδικό του 104a… → τα ψάρια πήγαιναν στον άλλο λογαριασμό χωρίς καμία ένδειξη). */
+    var ua=String((C().session()||{}).uid||'').replace(/[^0-9a-f]/gi,'').slice(0,4), acc=h('p',{class:'note gmacct',text:T('Λογαριασμός ','Account ')+ua});
+    body.append(acc);
+    lastUse(st.code).then(function(lu){ if(lu===undefined||!acc.isConnected) return; var ok=lu&&Date.now()-lu<=24*3600000;
+      acc.textContent=T('Λογαριασμός ','Account ')+ua+' · '+(ok?T('το ρολόι συνδέθηκε τις τελευταίες 24 ώρες ✓','the watch connected in the last 24 hours ✓'):lu?T('το ρολόι δεν έχει συνδεθεί τις τελευταίες 24 ώρες','the watch has not connected in the last 24 hours'):T('κανένα ρολόι δεν έχει χρησιμοποιήσει ακόμα αυτόν τον κωδικό','no watch has used this code yet'));
+      if(!ok) acc.after(h('p',{class:'wn gmwarn',text:T('Αν το ρολόι σου στέλνει ψάρια αλλά δεν φτάνουν εδώ, έχει κωδικό άλλου λογαριασμού. Γράψε στο ρολόι αυτόν τον κωδικό. Στο Garmin, μετά από κάθε ψάρι φαίνεται ο λογαριασμός («Καταγράφηκε · ','If your watch sends catches but they do not arrive here, it has the code of another account. Put this code on the watch. On Garmin, after each catch the account is shown («Saved · ')+ua+T('»).','»).')})); });
     /* 2β. 26/11/2026: «Νέος κωδικός» και «Αποσύνδεση» αμέσως κάτω από τον κωδικό (χωρίς επικεφαλίδα), ώστε η οθόνη να χωρά χωρίς κύλιση */
     body.append(h('div',{class:'acts gmman'},
           h('button',{class:'btn',type:'button',text:T('Νέος κωδικός','New code'),onclick:function(ev){ var btn=ev&&ev.currentTarget; if(newBusy) return; newBusy=true; if(btn) btn.disabled=true; var done=function(){ newBusy=false; if(btn) btn.disabled=false; };
