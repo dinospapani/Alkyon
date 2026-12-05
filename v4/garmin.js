@@ -75,14 +75,6 @@ function sheet(){ var body=h('div',{class:'bform gmn'}), sh=B.sheet({title:T('Ρ
     /* 2. κωδικός */
     body.append(h('div',{class:'gmcode'},h('small',{text:T('Κωδικός σύνδεσης','Link code')}),h('b',{text:st.code.slice(0,4)+' '+st.code.slice(4)}),
       h('button',{class:'btn sm',type:'button',text:T('Αντιγραφή','Copy'),onclick:function(){ try{ navigator.clipboard.writeText(st.code).then(function(){ B.toast(T('Αντιγράφηκε.','Copied.')); }); }catch(e){} }})));
-    /* 2α. garmin-baro (6/12/2026): σε ποιον λογαριασμό γράφει το ρολόι. Ο server γράφει πότε χρησιμοποιήθηκε ο κωδικός (last_used_at, ανά ώρα).
-       Αν ο κωδικός αυτού του λογαριασμού δεν χρησιμοποιήθηκε τις τελευταίες 24 ώρες, το ρολόι μάλλον έχει κωδικό άλλου λογαριασμού
-       (5/12: κινητό στον dc58…, Garmin με κωδικό του 104a… → τα ψάρια πήγαιναν στον άλλο λογαριασμό χωρίς καμία ένδειξη). */
-    var ua=String((C().session()||{}).uid||'').replace(/[^0-9a-f]/gi,'').slice(0,4), acc=h('p',{class:'note gmacct',text:T('Λογαριασμός ','Account ')+ua});
-    body.append(acc);
-    lastUse(st.code).then(function(lu){ if(lu===undefined||!acc.isConnected) return; var ok=lu&&Date.now()-lu<=24*3600000;
-      acc.textContent=T('Λογαριασμός ','Account ')+ua+' · '+(ok?T('το ρολόι συνδέθηκε τις τελευταίες 24 ώρες ✓','the watch connected in the last 24 hours ✓'):lu?T('το ρολόι δεν έχει συνδεθεί τις τελευταίες 24 ώρες','the watch has not connected in the last 24 hours'):T('κανένα ρολόι δεν έχει χρησιμοποιήσει ακόμα αυτόν τον κωδικό','no watch has used this code yet'));
-      if(!ok) acc.after(h('p',{class:'wn gmwarn',text:T('Αν το ρολόι σου στέλνει ψάρια αλλά δεν φτάνουν εδώ, έχει κωδικό άλλου λογαριασμού. Γράψε στο ρολόι αυτόν τον κωδικό. Στο Garmin, μετά από κάθε ψάρι φαίνεται ο λογαριασμός («Καταγράφηκε · ','If your watch sends catches but they do not arrive here, it has the code of another account. Put this code on the watch. On Garmin, after each catch the account is shown («Saved · ')+ua+T('»).','»).')})); });
     /* 2β. 26/11/2026: «Νέος κωδικός» και «Αποσύνδεση» αμέσως κάτω από τον κωδικό (χωρίς επικεφαλίδα), ώστε η οθόνη να χωρά χωρίς κύλιση */
     body.append(h('div',{class:'acts gmman'},
           h('button',{class:'btn',type:'button',text:T('Νέος κωδικός','New code'),onclick:function(ev){ var btn=ev&&ev.currentTarget; if(newBusy) return; newBusy=true; if(btn) btn.disabled=true; var done=function(){ newBusy=false; if(btn) btn.disabled=false; };
@@ -94,6 +86,14 @@ function sheet(){ var body=h('div',{class:'bform gmn'}), sh=B.sheet({title:T('Ρ
     body.append(h('h3',{text:T('Πώς συνδέεται','How to link')}),h('ol',{class:'gmsteps'},steps(tab).map(function(x){ return h('li',{text:x}); })));
     /* 26/11/2026: «Σε δοκιμαστική φάση» και πώς έρχονται τα ψάρια, σε πτυσσόμενο «Περισσότερα», για να χωρά η οθόνη χωρίς κύλιση */
     body.append(h('details',{class:'gmmore'},h('summary',{text:T('Περισσότερα','More')}),tab!=='garmin'?h('p',{class:'note',text:T('Σε δοκιμαστική φάση: αν δεν βρίσκεις το Alkyon στο store του ρολογιού, δεν έχει εγκριθεί ακόμα.','In testing: if you cannot find Alkyon in the watch’s store, it has not been approved yet.')}):null,h('p',{class:'note',text:T('Τα ψάρια από το ρολόι στέλνονται μέσω του κινητού (ή με WiFi/LTE στο Apple Watch και στο Wear OS)· αν δεν υπάρχει σύνδεση, το ρολόι τα κρατά και τα στέλνει αργότερα. Είδος, βάρος και φωτογραφία τα συμπληρώνεις μετά στο Ημερολόγιο.','Catches from the watch go through your phone (or WiFi/LTE on Apple Watch and Wear OS); without a connection the watch keeps them and sends them later. Add species, weight and photo in the Logbook afterwards.')})));
+    /* 2α. garmin-baro (6/12/2026, στο τέλος, μέσα στα «Περισσότερα»· η προειδοποίηση κάτω από τα κουμπιά): σε ποιον λογαριασμό γράφει το ρολόι. Ο server γράφει πότε χρησιμοποιήθηκε ο κωδικός (last_used_at, ανά ώρα).
+       Αν ο κωδικός αυτού του λογαριασμού δεν χρησιμοποιήθηκε τις τελευταίες 24 ώρες, το ρολόι μάλλον έχει κωδικό άλλου λογαριασμού
+       (5/12: κινητό στον dc58…, Garmin με κωδικό του 104a… → τα ψάρια πήγαιναν στον άλλο λογαριασμό χωρίς καμία ένδειξη). */
+    var ua=String((C().session()||{}).uid||'').replace(/[^0-9a-f]/gi,'').slice(0,4), acc=h('p',{class:'note gmacct',text:T('Λογαριασμός ','Account ')+ua});
+    var gmm=body.querySelector('details.gmmore'); if(gmm) gmm.append(acc); else body.append(acc);   /* στα «Περισσότερα»: η οθόνη χωρά χωρίς κύλιση (1.14.99) */
+    lastUse(st.code).then(function(lu){ if(lu===undefined||!acc.isConnected) return; var ok=lu&&Date.now()-lu<=24*3600000;
+      acc.textContent=T('Λογαριασμός ','Account ')+ua+' · '+(ok?T('το ρολόι συνδέθηκε τις τελευταίες 24 ώρες ✓','the watch connected in the last 24 hours ✓'):lu?T('το ρολόι δεν έχει συνδεθεί τις τελευταίες 24 ώρες','the watch has not connected in the last 24 hours'):T('κανένα ρολόι δεν έχει χρησιμοποιήσει ακόμα αυτόν τον κωδικό','no watch has used this code yet'));
+      if(!ok){ var mn=body.querySelector('.gmman'); (mn||acc).after(h('p',{class:'wn gmwarn',text:T('Αν το ρολόι σου στέλνει ψάρια αλλά δεν φτάνουν εδώ, έχει κωδικό άλλου λογαριασμού. Γράψε στο ρολόι αυτόν τον κωδικό. Στο Garmin, μετά από κάθε ψάρι φαίνεται ο λογαριασμός («Καταγράφηκε · ','If your watch sends catches but they do not arrive here, it has the code of another account. Put this code on the watch. On Garmin, after each catch the account is shown («Saved · ')+ua+T('»).','»).')})); } });
     if(st&&st.code&&W()){ push(st.code); if(native) wstat().then(function(r){ var el=body.querySelector('#gmwst'); if(!el) return;
       /* 1.14.96: αν η σύνδεση με το ρολόι δεν απαντήσει, η οθόνη δεν μένει στο «Ψάχνω ρολόι…» */
       var d=body.querySelector('#gmdot'); if(d) d.className='sdot '+stCls(r);
