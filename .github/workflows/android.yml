@@ -100,6 +100,14 @@ jobs:
           [ -f android/wear/build/outputs/apk/release/wear-release.apk ] && cp android/wear/build/outputs/apk/release/wear-release.apk "out/alkyon-wear-$V.apk"
           [ -f android/wear/build/outputs/apk/debug/wear-debug.apk ] && cp android/wear/build/outputs/apk/debug/wear-debug.apk "out/alkyon-wear-$V-debug.apk"
           ls -la out
+      # android-r8 (5/12/2026): μέγεθος κώδικα (DEX, χωρίς συμπίεση) και στατιστικά R8, όπως τα δείχνει το Play › App bundle explorer
+      - name: Μέγεθος κώδικα (DEX) και R8
+        run: |
+          for f in out/alkyon-*.aab; do [ -f "$f" ] || continue
+            echo "$f: DEX $(unzip -l "$f" | awk '/\.dex$/{s+=$1} END{printf "%.2f MB", s/1048576}')"
+            unzip -l "$f" | grep -iE 'r8\.json|proguard\.map' || echo "  (χωρίς r8.json / mapping)"
+            unzip -p "$f" 'BUNDLE-METADATA/com.android.tools/r8.json' 2>/dev/null | head -c 1500; echo
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: alkyon-android-${{ steps.ver.outputs.name }}
