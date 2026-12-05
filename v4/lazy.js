@@ -42,7 +42,7 @@ B.lazyView('map',T('Χάρτης','Map'),MAP);
 B.lazyView('profile',T('Προφίλ','Profile'),['profile-view.js']);
 B.lazyView('community',T('Κοινότητα','Community'),['community-view.js']);
 function lbridge(name,file){ if(B[name]) return; var self=function(){ var a=arguments; B.loadScripts([file]).then(function(){ var f=B[name]; if(typeof f==='function'&&f!==self) f.apply(null,a); }).catch(function(){ B.toast&&B.toast(T('Δεν φορτώθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Could not load. Check your connection and try again.')); }); }; B[name]=self; }
-['openMessages','msgThread'].forEach(function(n){ lbridge(n,'profile-view.js'); });
+['openMessages','msgThread','feedbackSheet'].forEach(function(n){ lbridge(n,'profile-view.js'); });
 lbridge('commShare','community-view.js');
 if(!B.commShared) B.commShared=function(id){ var s=B.ls.get('alkyon-comm-shared',{})||{}; return !!s[id]; };
 if(!B.commFollows) B.commFollows=function(){ var a=B.ls.get('alkyon-comm-follow',[]); return (Array.isArray(a)?a:[]).filter(function(x){ return x&&x.u; }).map(function(x){ return x.u; }); };

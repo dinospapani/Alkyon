@@ -132,7 +132,7 @@ function helpGroup(page){
   page.append(group(T('Βοήθεια','Help'),[
     row('guide',T('Οδηγός','Guide'),T('Είδη, μεγέθη, νόμοι, τεχνικές','Species, sizes, laws, techniques'),'#guide'),
     row('help',T('Πώς δουλεύει','How it works'),T('Όλες οι λειτουργίες με λίγα λόγια','Every feature in a few words'),'#help'),
-    row('bulb',T('Πες μας τη γνώμη σου','Share feedback'),T('Πρόταση, πρόβλημα ή κάτι που σου άρεσε','An idea, a problem, or something you liked'),null,feedbackSheet),
+    row('bulb',T('Αναφορά προβλήματος ή ιδέα','Report a problem or idea'),T('Πρόβλημα, πρόταση ή κάτι που σου άρεσε','A problem, an idea, or something you liked'),null,function(){ feedbackSheet(); }),
     /* 1.14.13 */ (C()&&C().session&&C().session())?(function(){ var rw=row('reply',T('Μηνύματα με την Alkyon','Messages with Alkyon'),T('Οι απαντήσεις μας στα μηνύματά σου','Our replies to your messages'),null,function(){ msgThread({uid:C().session().uid,admin:false,onclose:function(){ draw(); }}); });
       msgUnread().then(function(n){ if(!n) return; var ic=rw.firstElementChild; if(!ic) return; ic.classList.add('hasbadge'); ic.append(h('i',{class:'icbadge','aria-label':n+T(' νέα',' new'),text:String(n)})); }); return rw; })():null,
     row('mail',T('Επικοινωνία','Contact'),'info@alkyonfishing.com','mailto:info@alkyonfishing.com?subject='+encodeURIComponent('Alkyon '+(window.ALKYON_VERSION||''))), /* 1.9.24 */
@@ -151,22 +151,31 @@ function aboutSheet(){ var body=h('div',{class:'bform about'},
       row('block',T('Διαγραφή λογαριασμού','Delete account'),T('Από τον Λογαριασμό ή με email','From Account or by email'),null,function(){ B.closeSheet(); tab='acc'; ls.set('alkyon-v4-ptab',tab); draw(); }),
       ),h('p',{class:'foot',text:T('Δεδομένα: ','Data: ')+'Open-Meteo · OpenStreetMap · OpenSeaMap · EMODnet · GEBCO · ProtectedSeas · Copernicus · '+T('Τμήμα Αλιείας και Θαλάσσιων Ερευνών','Department of Fisheries and Marine Research')}));
   B.sheet({title:T('Σχετικά','About'),body:body}); }
-/* 1.12.14: «Πες μας τη γνώμη σου» */
-function feedbackSheet(){ var sh, s=C()&&C().session&&C().session(), topic='idea', msg=h('p',{class:'sub',role:'status'});
+/* 1.12.14: «Πες μας τη γνώμη σου» · small-1203 (5/12/2026): «Αναφορά προβλήματος ή ιδέα», ανοίγει και από τον «Έλεγχο συστήματος»
+   (o.topic='bug') και επισυνάπτει, αν το θέλει ο χρήστης, τα τελευταία έως 10 σφάλματα της συσκευής (ώρα, έκδοση, σελίδα, μήνυμα· όχι θέση ή ψάρια). */
+function recentErrs(){ var EL=window.AlkyonErrLog, a=[]; try{ a=EL?EL.get():[]; }catch(e){ a=[]; }
+  return (a||[]).slice(-10).reverse().map(function(e){ return {t:e.t?new Date(e.t).toISOString().slice(0,16).replace('T',' ')+' UTC':'',v:e.v||'',p:e.p||'',w:e.w||'',m:String(e.m||'').slice(0,300),n:e.n||1}; }).filter(function(e){ return e.m; }); }
+function errLine(e){ return e.t+(e.v?' · '+e.v:'')+(e.p?' · '+e.p:'')+(e.n>1?' · ×'+e.n:'')+' · '+e.m+(e.w?' ('+e.w+')':''); }
+B.feedbackErrs=recentErrs; B.feedbackErrLine=errLine;
+function feedbackSheet(o){ o=o||{}; var sh, s=C()&&C().session&&C().session(), topic=o.topic||'idea', msg=h('p',{class:'sub',role:'status'});
+  var errs=recentErrs(), att=h('input',{type:'checkbox',checked:!!(o.attach&&errs.length)});
+  var attBox=errs.length?h('div',{class:'fbatt'},h('label',{class:'tg'},att,h('span',{text:T('Επισύναψη των τελευταίων σφαλμάτων (','Attach the latest errors (')+errs.length+')'})),
+    h('details',{class:'fbattd'},h('summary',{text:T('Τι θα σταλεί','What will be sent')}),h('div',{class:'errl'},errs.map(function(e){ return h('code',{class:'erri',text:errLine(e)}); })))):null;
   var ta=h('textarea',{rows:'5',maxlength:'4000',placeholder:T('Γράψε εδώ…','Write here…'),'aria-label':T('Μήνυμα','Message')});
   var em=h('input',{type:'email',autocomplete:'email',placeholder:T('Email για απάντηση (προαιρετικό)','Email for a reply (optional)'),value:s&&s.email||''});
   var seg=B.seg([['idea',T('Ιδέα','Idea')],['bug',T('Πρόβλημα','Problem')],['like',T('Μου αρέσει','I like it')]],topic,function(v){ topic=v; },T('Θέμα','Topic'));
   var go=h('button',{class:'btn pri full',type:'button',text:T('Αποστολή','Send'),onclick:function(){ var t=ta.value.trim(); if(t.length<3){ msg.textContent=T('Γράψε λίγα λόγια πρώτα.','Write a few words first.'); ta.focus(); return; }
     if(!window.AlkyonErr||!window.AlkyonErr.feedback){ location.href='mailto:info@alkyonfishing.com?subject='+encodeURIComponent('Alkyon '+(window.ALKYON_VERSION||''))+'&body='+encodeURIComponent(t); return; }
     go.disabled=true; msg.textContent=T('Αποστολή…','Sending…');
-    window.AlkyonErr.feedback(t,em.value.trim(),topic).then(function(){ sh.close(); B.toast(T('Ευχαριστούμε! Το μήνυμα στάλθηκε.','Thank you! Your message was sent.'),5000); })
+    window.AlkyonErr.feedback(t,em.value.trim(),topic,att.checked?errs.map(errLine):null).then(function(){ sh.close(); B.toast(T('Ευχαριστούμε! Το μήνυμα στάλθηκε.','Thank you! Your message was sent.'),5000); })
       .catch(function(e){ go.disabled=false; var why=String(e&&e.message||''), off=navigator.onLine===false, code=(/HTTP \d+/.exec(why)||[''])[0];
         /* 1.14.70: λέει τον λόγο και δίνει κουμπί email με το μήνυμα έτοιμο, για να μη χαθεί */
         msg.textContent=off?T('Δεν στάλθηκε: δεν υπάρχει σύνδεση.','Not sent: no connection.'):code?T('Δεν στάλθηκε (','Not sent (')+code+T('). Στείλ’ το με email.','). Send it by email.'):T('Δεν στάλθηκε: ο server δεν απάντησε. Δοκίμασε ξανά ή στείλ’ το με email.','Not sent: the server did not answer. Try again or send it by email.');
         if(!ml.isConnected) go.after(ml); }); }});
   var ml=h('button',{class:'btn full',type:'button',text:T('Αποστολή με email','Send by email'),onclick:function(){ location.href='mailto:info@alkyonfishing.com?subject='+encodeURIComponent('Alkyon '+(window.ALKYON_VERSION||''))+'&body='+encodeURIComponent(ta.value.trim()); }});
-  sh=B.sheet({title:T('Πες μας τη γνώμη σου','Share feedback'),body:h('div',{class:'bform'},seg,ta,em,
+  sh=B.sheet({title:T('Αναφορά προβλήματος ή ιδέα','Report a problem or idea'),body:h('div',{class:'bform'},seg,ta,em,attBox,
     h('p',{class:'foot',text:T('Μαζί με το μήνυμα στέλνονται η έκδοση, η σελίδα και ο τύπος του κινητού. Όχι θέση, ψάρια ή σημεία.','The app version, the page and the phone type are sent with your message. No location, catches or spots.')}),msg,go)}); }
+B.feedbackSheet=feedbackSheet;
 /* 1.13.8: μόνο για διαχειριστές: τα μηνύματα «Πες μας τη γνώμη σου» (πολιτική ae_admin_read_feedback) */
 /* 1.14.1: αδιάβαστα: ό,τι ήρθε μετά το τελευταίο άνοιγμα της λίστας (σε αυτή τη συσκευή) */
 var FBR='alkyon-fb-read';
