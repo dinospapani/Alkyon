@@ -1,7 +1,8 @@
 /* Alkyon · §13 Species / Region packs (α), 3/12/2026.
    Παράγει τα packs (JSON) από τα σημερινά αρχεία δεδομένων, χωρίς χειροκίνητη αντιγραφή:
      packs/species-med.json  ← knowledge.js (SPKB), species.js (SPECIES_DB)
-     packs/region-cy.json    ← rules.js (MIN_SIZES), zones.js (ZONES), cy100.js (CY100), cy100-en.js (CY100EN)
+     packs/region-cy.json    ← rules.js (MIN_SIZES), zones.js (ZONES)
+     packs/species-cy100.json, species-cy100-en.json ← cy100.js (CY100), cy100-en.js (CY100EN)   (1.14.133)
      packs/region-gr.json    ← zones-gr.js (ZONES_GR), gr-local.js (GR_LOCAL)
      packs/laws-world.json   ← laws-world.js (ALKYON_LAWS, ALKYON_LAWS_EU)
      packs/laws-local.json   ← laws-local.js (ALKYON_LAWS_LOCAL: νόμοι Κύπρου/Ελλάδας, 1.14.129 Packs β)
@@ -15,7 +16,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const PACKS = {
   'species-med': { kind: 'species', title: 'Μεσόγειος / Mediterranean', files: ['knowledge.js', 'species.js'], map: { kb: 'SPKB', names: 'SPECIES_DB' } },
-  'region-cy': { kind: 'region', country: 'cy', files: ['rules.js', 'zones.js', 'cy100.js', 'cy100-en.js'], map: { minSizes: 'MIN_SIZES', zones: 'ZONES', species100: 'CY100', species100En: 'CY100EN' } },
+  /* 1.14.133 (β, βήμα 3): η Κύπρος σε 3 packs, όπως φορτώνονται: μεγέθη+ζώνες (νωρίς), 100 είδη (Οδηγός), αγγλικά των 100 (Οδηγός στα αγγλικά) */
+  'region-cy': { kind: 'region', country: 'cy', files: ['rules.js', 'zones.js'], map: { minSizes: 'MIN_SIZES', zones: 'ZONES' } },
+  'species-cy100': { kind: 'species', country: 'cy', files: ['cy100.js'], map: { list: 'CY100' } },
+  'species-cy100-en': { kind: 'species', country: 'cy', files: ['cy100-en.js'], map: { list: 'CY100EN' } },
   'region-gr': { kind: 'region', country: 'gr', files: ['zones-gr.js', 'gr-local.js'], map: { zones: 'ZONES_GR', local: 'GR_LOCAL' } },
   'laws-world': { kind: 'laws', files: ['laws-world.js'], map: { laws: 'ALKYON_LAWS', eu: 'ALKYON_LAWS_EU' } },
   'laws-local': { kind: 'laws', files: ['laws-local.js'], map: { laws: 'ALKYON_LAWS_LOCAL' } },

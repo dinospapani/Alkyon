@@ -6,18 +6,18 @@ import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
-test('packs-b-load: ο Οδηγός φορτώνει packs.js και τα δύο packs νόμων, αλλιώς τα παλιά .js (ένας φορτωτής για όλους τους νόμους)', () => {
-  const gc = SRC('v4/guide-core.js'), f = gc.slice(gc.indexOf('function lawsLoad'), gc.indexOf('function lawsLoad') + 1200);
-  assert.match(f, /lawsScript\('\.\.\/packs\.js'\)/);
-  assert.match(f, /\['laws-local','laws-world'\]\.map\(id=>window\.AlkyonPacks\.load\(id\)\.then\(p=>window\.AlkyonPacks\.apply\(p\)\)\)/);
-  assert.match(f, /\.catch\(\(\)=>Promise\.all\(\[window\.ALKYON_LAWS_LOCAL\?0:lawsScript\('\.\.\/laws-local\.js'\),window\.ALKYON_LAWS\?0:lawsScript\('\.\.\/laws-world\.js'\)\]\)/);
-  assert.equal((gc.match(/document\.createElement\('script'\); s\.src='\.\.\/laws-(local|world)\.js'/g) || []).length, 0, 'καμία άλλη φόρτωση νόμων');
+test('packs-b-load: ο Οδηγός φορτώνει τους νόμους με τον κοινό φορτωτή (pack, αλλιώς τα παλιά .js)', () => {
+  const gc = SRC('v4/guide-core.js'), f = gc.slice(gc.indexOf('function lawsLoad'), gc.indexOf('function lawsLoad') + 900);
+  assert.match(f, /window\.AlkyonPacks\.need\(\['laws-local','laws-world'\]\)/);
+  const P = new Function('window', SRC('packs.js') + ';return window.AlkyonPacks')({});
+  assert.deepEqual([P._fallback['laws-local'], P._fallback['laws-world']], [['../laws-local.js'], ['../laws-world.js']]);
+  assert.equal((gc.match(/s\.src='\.\.\/laws-(local|world)\.js'/g) || []).length, 0, 'καμία άλλη φόρτωση νόμων');
   assert.doesNotMatch(SRC('v4/shell.js'), /laws-local\.js/);
 });
 
 test('packs-b-load: το build ανεβάζει packs.js και μόνο τα packs που διαβάζει η εφαρμογή· ο service worker τα κρατά για χωρίς σήμα', () => {
   const bw = SRC('tools/build-web.mjs');
-  assert.match(bw, /const PACKS_LIVE = new Set\(\['laws-local\.json', 'laws-world\.json'\]\)/);
+  assert.match(bw, /const PACKS_LIVE = new Set\(\['laws-local\.json', 'laws-world\.json'/);
   assert.doesNotMatch(bw, /'packs\.js'/); assert.doesNotMatch(bw, /'tools', 'packs'/);
   const sw = SRC('v4/sw.js');
   for (const f of ['../packs.js', '../packs/laws-local.json', '../packs/laws-world.json', '../laws-local.js', '../laws-world.js']) assert.ok(sw.includes("'" + f + "'"), f);

@@ -15,7 +15,7 @@ const NATIVE = args.includes('--native');
 
 /* φάκελοι και αρχεία που δεν ανεβαίνουν */
 /* packs (§13): από 1.14.131 (β, βήμα 2) μπαίνουν το packs.js και ΜΟΝΟ τα packs που διαβάζει η εφαρμογή (PACKS_LIVE)· τα άλλα προστίθενται βήμα-βήμα */
-const PACKS_LIVE = new Set(['laws-local.json', 'laws-world.json']);
+const PACKS_LIVE = new Set(['laws-local.json', 'laws-world.json', 'region-cy.json', 'species-cy100.json', 'species-cy100-en.json']);   // 1.14.133: + Κύπρος
 const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools',
   'garmin', 'dams_xlsx', 'cloudflare', 'native', '.wrangler', '.claude', '__pycache__']);
 const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',

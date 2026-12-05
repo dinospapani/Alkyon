@@ -49,7 +49,7 @@ test('laws-local: το κείμενο των νόμων δεν είναι πια
     assert.ok(!gc.includes(s), 'ακόμα στο guide-core.js: ' + s);
     assert.ok(SRC('laws-local.js').includes(s), 'λείπει από το laws-local.js: ' + s);
   }
-  assert.match(SRC('v4/guide-core.js'), /lawsScript\('\.\.\/laws-local\.js'\)/);   /* 1.14.131: εφεδρικά, αν αποτύχει το pack */
+  assert.deepEqual(new Function('window', SRC('packs.js') + ';return window.AlkyonPacks._fallback')({})['laws-local'], ['../laws-local.js']);   /* εφεδρικά, αν αποτύχει το pack (1.14.133: στο packs.js) */
   assert.match(SRC('v4/sw.js'), /'\.\.\/laws-local\.js'/);
   const pk = JSON.parse(SRC('packs/laws-local.json'));
   assert.deepEqual(pk.laws, JSON.parse(JSON.stringify(D)));

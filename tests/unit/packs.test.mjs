@@ -22,7 +22,7 @@ test('packs: the loader gives EXACTLY the same data, under the same names, as th
     assert.deepEqual(Object.keys(g).sort(), Object.values(PACKS[id].map).sort(), id + ': names');
     for (const name of Object.keys(g)) assert.deepEqual(g[name], JSON.parse(JSON.stringify(old[name])), id + ': ' + name);
   }
-  const cy = P.globals(pack('region-cy')), sp = P.globals(pack('species-med'));
+  const cy = Object.assign(P.globals(pack('region-cy')), P.globals(pack('species-cy100'))), sp = P.globals(pack('species-med'));   /* 1.14.133: η Κύπρος σε 3 packs */
   assert.ok(cy.CY100.length === 100 && cy.ZONES.length > 10 && Object.keys(cy.MIN_SIZES).length > 20 && sp.SPKB.length > 10 && sp.SPECIES_DB.length > 300);
 });
 
@@ -35,8 +35,8 @@ test('packs: loader rejects unknown format/kind and never overwrites data alread
   assert.deepEqual(win.SPKB, ['already']); assert.ok(Array.isArray(win.SPECIES_DB) && win.SPECIES_DB.length > 300);
 });
 
-test('packs: the app loads only the live packs (1.14.131: laws) — index.html unchanged, service worker only those; JSON is plain data', () => {
-  assert.doesNotMatch(SRC('v4/index.html'), /packs\.js/);
-  assert.deepEqual([...SRC('v4/sw.js').matchAll(/'\.\.\/packs\/([\w-]+)\.json'/g)].map(m => m[1]).sort(), ['laws-local', 'laws-world']);
+test('packs: the app loads only the live packs (1.14.131 laws, 1.14.133 Cyprus) — service worker only those; JSON is plain data', () => {
+  assert.match(SRC('v4/index.html'), /<script src="\.\.\/packs\.js"><\/script>/);
+  assert.deepEqual([...SRC('v4/sw.js').matchAll(/'\.\.\/packs\/([\w-]+)\.json'/g)].map(m => m[1]).sort(), ['laws-local', 'laws-world', 'region-cy', 'species-cy100', 'species-cy100-en']);
   for (const id of Object.keys(PACKS)) { const p = pack(id); assert.equal(p.format, 'alkyon-pack/1'); assert.equal(p.id, id); }
 });

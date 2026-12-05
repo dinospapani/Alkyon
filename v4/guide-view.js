@@ -23,7 +23,7 @@ function build(){
   return sec;
 }
 /* τα δεδομένα των ειδών, των περιοχών και των μεγεθών φορτώνονται μόνο όταν ανοίξει ο Οδηγός */
-function deps(){ var p=Promise.resolve(), L=['../cy100.js'].concat(window.SPECIES_REG?[]:['../regions.js']).concat(window.MIN_SIZES?[]:['../rules.js']);
+function deps(){ var p=window.AlkyonPacks?window.AlkyonPacks.need(['species-cy100','region-cy']).catch(function(){}):Promise.resolve(), L=(window.AlkyonPacks?[]:['../cy100.js']).concat(window.SPECIES_REG?[]:['../regions.js']).concat(window.MIN_SIZES||window.AlkyonPacks?[]:['../rules.js']);   /* 1.14.133: 100 είδη και μεγέθη από τα packs */
   if(EN&&!window.AlkyonTrWatch){ window.ALKYON_NO_DOMTR=true; L.unshift('../i18n.js'); }
   L.forEach(function(f){ p=p.then(function(){ return load(f); }); }); return p; }
 B.guideReady=function(){ if(ready) return ready;

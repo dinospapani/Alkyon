@@ -133,7 +133,7 @@ function start(){
   /* v31z520: στα αγγλικά, ό,τι έμεινε ελληνικό (ονόματα ειδών, τεχνικές, δολώματα, συμβουλές της γνώσης) μεταφράζεται με το λεξικό της κλασικής */
   if(window.LANG==='en'&&window.AlkyonTrWatch){ window.ALKYON_TRBODY=true; try{ AlkyonTrWatch(document.body); }catch(e){} }
   /* στα αγγλικά: και η πλήρης λίστα ειδών Κύπρου (cy100), ώστε να μεταφράζονται και ονόματα όπως «Στήρα», «Πίγγα» */
-  if(window.LANG==='en'&&!window.CY100) setTimeout(function(){ var sc=document.createElement('script'); sc.src='../cy100.js'; sc.onload=function(){ try{ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n, G=/[\u0370-\u03FF]/; while((n=w.nextNode())){ if(G.test(n.nodeValue)&&window.AlkyonTr){ var v=window.spName?window.spName(n.nodeValue):n.nodeValue; if(v!==n.nodeValue) n.nodeValue=v; } } }catch(e){} }; document.head.appendChild(sc); },1500);
+  if(window.LANG==='en'&&!window.CY100) setTimeout(function(){ var sc={}, go=function(f){ if(window.AlkyonPacks) window.AlkyonPacks.need(['species-cy100']).then(f,function(){}); else { var s=document.createElement('script'); s.src='../cy100.js'; s.onload=f; document.head.appendChild(s); } }; /* 1.14.133: από το pack species-cy100 */ sc.onload=function(){ try{ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n, G=/[\u0370-\u03FF]/; while((n=w.nextNode())){ if(G.test(n.nodeValue)&&window.AlkyonTr){ var v=window.spName?window.spName(n.nodeValue):n.nodeValue; if(v!==n.nodeValue) n.nodeValue=v; } } }catch(e){} }; go(sc.onload); },1500);
   window.addEventListener('hashchange',route);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&cur&&VIEWS[cur].resume) VIEWS[cur].resume(); });
   route();

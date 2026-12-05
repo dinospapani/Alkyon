@@ -786,9 +786,9 @@ with sync_playwright() as p:
     c.close()
 
     print('# packs-a (§13): ίδια εφαρμογή όταν τα δεδομένα έρχονται από τα packs (προσομοίωση του (β))')
-    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world')}
+    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world','species-cy100','species-cy100-en')}
     STUB={'knowledge.js':{'SPKB':PK['species-med']['kb']},'species.js':{'SPECIES_DB':PK['species-med']['names']},'rules.js':{'MIN_SIZES':PK['region-cy']['minSizes']},
-          'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['region-cy']['species100']},'cy100-en.js':{'CY100EN':PK['region-cy']['species100En']},
+          'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['species-cy100']['list']},'cy100-en.js':{'CY100EN':PK['species-cy100-en']['list']},
           'zones-gr.js':{'ZONES_GR':PK['region-gr']['zones']},'gr-local.js':{'GR_LOCAL':PK['region-gr']['local']},'laws-world.js':{'ALKYON_LAWS':PK['laws-world']['laws'],'ALKYON_LAWS_EU':PK['laws-world']['eu']}}
     def packrun(lang, packs):
         c=ctx(b,lang=lang)
@@ -826,6 +826,23 @@ with sync_playwright() as p:
     pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[0].click()"); pg.wait_for_timeout(1500)
     t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
     check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
+
+    print('# packs-b-cy (1.14.133): δεδομένα Κύπρου από τα packs (μεγέθη, ζώνες, 100 είδη), ίδια με το αποτύπωμα, εφεδρεία .js, χωρίς σήμα')
+    _sp=_ilu.spec_from_file_location('cy_golden',os.path.join(ROOT,'tools','cy-golden.py')); CG=_ilu.module_from_spec(_sp); _sp.loader.exec_module(CG)
+    CYG=json.load(open(os.path.join(ROOT,'tests','cy-golden.json'),encoding='utf8'))
+    for blk in (False,True):
+        R=CG.capture(b,ctx,page,BASE,(lambda c: c.route('**/packs/*.json', lambda r: r.fulfill(status=404, body='no'))) if blk else None)
+        S=CG.strip(R); bad=[k for k in CYG if S.get(k)!=CYG[k]]; want='js' if blk else 'pack'
+        srcok=all(R['src-'+l].get(i)==want for l in ('el','en') for i in ('region-cy','species-cy100')) and R['src-en'].get('species-cy100-en')==want
+        check('packs-b-cy: %s, ζώνες (%d σημεία), μεγέθη, Οδηγός › Είδη και ονόματα ΕΛ/EN ίδια με το αποτύπωμα'%('εφεδρεία από τα παλιά .js' if blk else 'από τα packs',S['zones']['n']),
+              not bad and srcok and not R['errs-el'] and not R['errs-en'], [bad,R['src-el'],R['src-en'],R['errs-el'],R['errs-en']])
+    c=ctx(b,sw=True); got=[]; c.on('request', lambda r: got.append(r.url.split('/')[-1]) if r.url.split('/')[-1] in ('rules.js','zones.js','cy100.js') and not r.service_worker else None)   # όχι η προφόρτωση του service worker
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500); pg.evaluate("()=>navigator.serviceWorker.ready"); pg.wait_for_timeout(6000)
+    r1=pg.evaluate("()=>[Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ALKYON_PACK_SRC||{})['region-cy']]")
+    c.set_offline(True); pg.reload(); pg.wait_for_timeout(3500); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r2=pg.evaluate("()=>[Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ALKYON_PACK_SRC||{})['region-cy'],!!(AK.zoneCheck(34.869,33.653)||{}).inside]")
+    check('packs-b-cy: με την εκκίνηση μεγέθη και ζώνες από το pack (χωρίς rules.js/zones.js)· χωρίς σήμα το ίδιο, και η Αφαλάτωση Λάρνακας πιάνεται',
+          r1[0]>20 and r1[1]>40 and r1[2]=='pack' and r2==[r1[0],r1[1],'pack',True] and not [x for x in got if x in ('rules.js','zones.js')], [r1,r2,got,pg._errs]); c.close()
 
     print('# packs-b-load (1.14.131): νόμοι από τα packs, εφεδρικά από τα παλιά .js, και χωρίς σήμα')
     def lawsrun(lang, block=False):

@@ -196,7 +196,7 @@ function spItem(sp){
   return det;
 }
 let enP=null;
-function loadEN(){ if(window.LANG!=='en'||window.CY100EN) return Promise.resolve(); if(!enP) enP=new Promise(r=>{const s=document.createElement('script');s.src='../cy100-en.js';s.onload=()=>r(true);s.onerror=()=>{enP=null;r(false);};document.head.append(s);}); return enP; }
+function loadEN(){ if(window.LANG!=='en'||window.CY100EN) return Promise.resolve(); if(!enP) enP=window.AlkyonPacks.need(['species-cy100-en']).then(()=>true,()=>{ enP=null; return false; }); return enP; }   /* 1.14.133: από το pack (εφεδρεία cy100-en.js) */
 let spReg=null;
 /* worldwide (1.14.118, audit §2.5): η αρχική περιοχή ειδών από τη θέση/χώρα. «100 είδη Κύπρου» μόνο στην Κύπρο (και ως κουμπί για όλους).
    Λίμνη → Γλυκά νερά. Χωρίς θέση: Κύπρος/Ελλάδα από τη χώρα, αλλιώς «Όλα». */
@@ -310,14 +310,12 @@ function lawSeg(L){
    που μένουν μέχρι το τελευταίο βήμα του (β). Το apply() δεν γράφει ποτέ πάνω σε ό,τι υπάρχει ήδη. */
 let lawsP=null;
 function lawsScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>res(); s.onerror=()=>{ s.remove(); rej(new Error(src)); }; document.head.append(s); }); }
+/* 1.14.133: μέσα από τον κοινό φορτωτή AlkyonPacks.need (packs.js, με εφεδρεία τα laws-local.js / laws-world.js) */
 function lawsLoad(){
   if(!lawsP){
-    const have=()=>window.ALKYON_LAWS_LOCAL&&window.ALKYON_LAWS;
     lawsP=(window.AlkyonPacks?Promise.resolve():lawsScript('../packs.js'))
-      .then(()=>Promise.all(['laws-local','laws-world'].map(id=>window.AlkyonPacks.load(id).then(p=>window.AlkyonPacks.apply(p)))))
-      .then(()=>{ if(!have()) throw new Error('packs'); window.ALKYON_LAWS_SRC='packs'; })
-      .catch(()=>Promise.all([window.ALKYON_LAWS_LOCAL?0:lawsScript('../laws-local.js'),window.ALKYON_LAWS?0:lawsScript('../laws-world.js')]).then(()=>{ window.ALKYON_LAWS_SRC='js'; }))
-      .then(()=>{ const L=$('g-law'); if(L&&L.isConnected) renderLaw(); },()=>{ lawsP=null; });
+      .then(()=>window.AlkyonPacks.need(['laws-local','laws-world']))
+      .then(()=>{ const S=window.ALKYON_PACK_SRC||{}; window.ALKYON_LAWS_SRC=S['laws-local']==='js'||S['laws-world']==='js'?'js':'packs'; const L=$('g-law'); if(L&&L.isConnected) renderLaw(); },()=>{ lawsP=null; });
   }
   return lawsP;
 }
@@ -378,7 +376,7 @@ function lawMinCY(L){
     h('div',{class:'note',style:'margin-top:8px'},'Πηγή: πίνακας ελάχιστων μεγεθών του Τμήματος Αλιείας και Θαλασσίων Ερευνών (gov.cy), ελεγμένος στις 23/10/2026. Τα όρια ισχύουν και για τα είδη του ίδιου γένους (π.χ. κέφαλοι, σαφρίδια, ορφοί). Δεν περιλαμβάνονται ακόμα όλα τα είδη του πίνακα. Για όσα δεν αναγράφονται, ρώτα το ΤΑΘΕ.')));
 }
 function lawZonesCY(L){
-  const ZONES=window.ZONES||[]; if(!window.ZONES&&!renderLaw.zl){ renderLaw.zl=1; const zs=document.createElement('script'); zs.src='../zones.js'; zs.onload=()=>{ if(lawC==='cy') renderLaw(); }; document.head.append(zs); } /* 1.11.0: χωρίς να έχει ανοίξει πρώτα ο χάρτης */
+  const ZONES=window.ZONES||[]; if(!window.ZONES&&!renderLaw.zl){ renderLaw.zl=1; window.AlkyonPacks.need(['region-cy']).then(()=>{ if(lawC==='cy') renderLaw(); },()=>{ renderLaw.zl=0; }); }   /* 1.14.133: από το pack region-cy */ /* 1.11.0: χωρίς να έχει ανοίξει πρώτα ο χάρτης */
   L.append(h('div',{class:'card'},h('h3',{text:'Περιοχές απαγόρευσης ('+ZONES.length+')'}),
     h('p',{class:'note',text:'Τα όρια είναι από το αρχείο «Fishing_restricted_areas» (KMZ) του Cy-FIS και φαίνονται κόκκινα στον χάρτη. Οι ημερομηνίες ισχύος του αρχείου δεν είναι γνωστές και τα διατάγματα αλλάζουν. Πριν ψαρέψεις κοντά σε προστατευόμενη περιοχή, έλεγξε το Cy-FIS και τον νόμο που αναγράφεται.'}),
     ZONES.slice().sort((x,y)=>x.n.localeCompare(y.n,'el')).map(z=>h('div',{class:'item',style:'margin-top:8px'},h('div',{},h('b',{text:z.n}),h('div',{class:'meta',text:z.d})),h('div',{class:'acts'},h('button',{class:'btn ghost sm',type:'button',text:'Χάρτης',onclick:()=>showZone(z)})))),
