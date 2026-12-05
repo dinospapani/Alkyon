@@ -3176,6 +3176,13 @@ with sync_playwright() as p:
     check('auto-spot: το ψάρι που κλείνει τον κανόνα ρωτά «Εδώ έχεις 3 ψάρια σε 3 μέρες. Να γίνει σημείο;» με όνομα «Λαβράκι · Πάφος»', t and '3 ψάρια σε 3 μέρες. Να γίνει σημείο;' in t and nv=='Λαβράκι · Πάφος', [t,nv])
     check('auto-spot: «Όχι» → κανένα σημείο, κλειδί απόρριψης, καμία πρόταση', st['sp']==0 and st['no']==1 and st['n']==0 and not pg._errs, [st,pg._errs]); c.close()
 
+    print('# small-1205: ετικέτα «ΨΑΡΕΥΩ» στον χάρτη σε έξοδο (σύγκρουση με το .mph της σελήνης)')
+    import datetime as _d5; _n5=int(_d5.datetime.now().timestamp()*1000)
+    c=ctx(b); c.add_init_script("if(!sessionStorage.s5){sessionStorage.s5=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T5',start:%d,due:%d}));}"%(_n5-600000,_n5+3600000)); pg=page(c)
+    pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("()=>{ const e=document.querySelector('.mcpanel .mph'); if(!e) return null; const b=e.getBoundingClientRect(); return {w:Math.round(b.width),h:Math.round(b.height),t:e.textContent,fit:e.scrollWidth<=e.clientWidth+1}; }")
+    check('Χάρτης σε έξοδο: η ετικέτα «ΨΑΡΕΥΩ» ολόκληρη (όχι κυκλάκι 22 px) (small-1205)', r and r['w']>30 and r['h']<22 and r['fit'] and 'ΨΑΡΕΥΩ' in r['t'].upper() and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.14.73 κάτω μπάρα: μαζεύεται δεξιά')
     c=ctx(b,touch=True); c.add_init_script("localStorage.setItem('alkyon-smart',JSON.stringify({weekly:Date.now()+9e9}))"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
     ns=pg.evaluate("""async()=>{ const bar=document.querySelector('.nav>div'), r=bar.getBoundingClientRect(), y=r.top+r.height/2, o=[], W=ms=>new Promise(z=>setTimeout(z,ms)); const ev=(t,x)=>bar.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:x,clientY:y,bubbles:true,pointerType:'touch'}));
