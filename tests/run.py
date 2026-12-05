@@ -785,6 +785,31 @@ with sync_playwright() as p:
     check('perf-apps: «Έλεγχος» › «Ταχύτητα εκκίνησης» με πρώτο περιεχόμενο και χάρτη', 'Ταχύτητα εκκίνησης' in t and 'Πρώτο περιεχόμενο' in t and 'χάρτης' in t, t[:600])
     c.close()
 
+    print('# packs-a (§13): ίδια εφαρμογή όταν τα δεδομένα έρχονται από τα packs (προσομοίωση του (β))')
+    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world')}
+    STUB={'knowledge.js':{'SPKB':PK['species-med']['kb']},'species.js':{'SPECIES_DB':PK['species-med']['names']},'rules.js':{'MIN_SIZES':PK['region-cy']['minSizes']},
+          'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['region-cy']['species100']},'cy100-en.js':{'CY100EN':PK['region-cy']['species100En']},
+          'zones-gr.js':{'ZONES_GR':PK['region-gr']['zones']},'gr-local.js':{'GR_LOCAL':PK['region-gr']['local']},'laws-world.js':{'ALKYON_LAWS':PK['laws-world']['laws'],'ALKYON_LAWS_EU':PK['laws-world']['eu']}}
+    def packrun(lang, packs):
+        c=ctx(b,lang=lang)
+        if packs:
+            for fn,g in STUB.items():
+                body=''.join('window.%s=%s;'%(k,json.dumps(v,ensure_ascii=False)) for k,v in g.items())
+                c.route('**/'+BASE.split('//')[1]+'/'+fn, (lambda bd: (lambda r: r.fulfill(status=200,content_type='application/javascript; charset=utf-8',body=bd)))(body))
+        pg=page(c); out={}
+        for hsh in ('#forecast','#guide'):
+            pg.goto(BASE+'/v4/'+hsh); pg.wait_for_timeout(3500)
+            out[hsh]=pg.evaluate("()=>{ const m=document.getElementById('main'); m.querySelectorAll('details').forEach(d=>d.open=true); return m.textContent.replace(/\\d{1,2}:\\d{2}/g,'') }")
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        out['zones']=pg.evaluate("()=>[[34.869,33.65],[37.95,23.64],[34.70,32.40],[39.15,23.85]].map(p=>JSON.stringify(AK.zoneCheck?AK.zoneCheck(p[0],p[1]):null))")
+        out['g']=pg.evaluate("()=>[(window.SPKB||[]).length,(window.SPECIES_DB||[]).length,Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ZONES_GR||[]).length,(window.CY100||[]).length,Object.keys(window.ALKYON_LAWS||{}).length]")
+        out['errs']=pg._errs; c.close(); return out
+    for lang in ('el','en'):
+        A=packrun(lang,False); Bp=packrun(lang,True)
+        same=[k for k in ('#forecast','#guide','zones','g') if A[k]==Bp[k]]
+        check('%s packs-a: με τα δεδομένα από τα packs, Πρόγνωση, Οδηγός (είδη, μεγέθη, νόμοι), ζώνες απαγόρευσης και μετρητές ίδια με σήμερα'%lang,
+              len(same)==4 and A['g'][0]>0 and A['g'][3]>0 and len(A['#guide'])>500 and not A['errs'] and not Bp['errs'], [same, A['g'], Bp['g'], A['zones'], Bp['zones'], A['errs'], Bp['errs']])
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

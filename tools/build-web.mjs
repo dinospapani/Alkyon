@@ -14,9 +14,10 @@ const OUT = path.resolve(ROOT, args.find(a => !a.startsWith('--')) || 'dist/web'
 const NATIVE = args.includes('--native');
 
 /* φάκελοι και αρχεία που δεν ανεβαίνουν */
-const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools',
+/* packs-a (§13 α): packs/ και packs.js δεν μπαίνουν ακόμα στο web/τις εφαρμογές (η εφαρμογή δεν τα διαβάζει)· βγαίνουν από εδώ στο (β) */
+const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools', 'packs',
   'garmin', 'dams_xlsx', 'cloudflare', 'native', '.wrangler', '.claude', '__pycache__']);
-const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',
+const SKIP_FILES = new Set(['packs.js', 'package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',
   '.assetsignore', 'CLAUDE.md', 'README.md', 'push.yml']);
 const SKIP_EXT = new Set(['.ts', '.sql', '.py', '.mjs', '.md', '.yml', '.yaml', '.xlsx', '.geojson']);
 
