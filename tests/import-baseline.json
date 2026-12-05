@@ -1,0 +1,923 @@
+{
+ "plotter": {
+  "bad.fit": {
+   "errs": [],
+   "msg": "Το αρχείο δεν αναγνωρίστηκε.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "broken.gpx": {
+   "errs": [],
+   "msg": "Το αρχείο δεν διαβάστηκε. Υποστηρίζονται GPX, KML, CSV (και Furuno), FIT και UDDF.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "dive.uddf": {
+   "errs": [],
+   "msg": "Εισήχθησαν 2 καταδύσεις. Φαίνονται στο Ημερολόγιο › Έξοδοι, με τύπο ψαρέματος «Ψαροντούφεκο».",
+   "pv": null,
+   "saved": {
+    "dives": [
+     {
+      "dives": [
+       {
+        "dur": 70,
+        "max": 11,
+        "si": null
+       },
+       {
+        "dur": 60,
+        "max": 14,
+        "si": 130
+       }
+      ],
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "dive.uddf",
+      "src": "uddf",
+      "start": 1785564000000
+     }
+    ],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "dms.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "dms.csv · 1 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nDMS\nN 34°00.000′ E 32°00.000′\nΕισαγωγή 1 σημείου",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34,
+      "lon": 32,
+      "name": "DMS",
+      "notes": "Εισαγωγή: dms.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "empty.gpx": {
+   "errs": [],
+   "msg": "Δεν βρέθηκαν σημεία ή διαδρομές στο αρχείο.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "furuno_pfec.txt": {
+   "errs": [],
+   "msg": "",
+   "pv": "furuno_pfec.txt · 2 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nREEF1\nN 34°45.123′ E 32°24.567′\nREEF2\nN 34°46.000′ E 32°25.000′\nΕισαγωγή 2 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34.75205,
+      "lon": 32.40945,
+      "name": "REEF1",
+      "notes": "Good spot · Εισαγωγή: furuno_pfec.txt",
+      "type": ""
+     },
+     {
+      "lat": 34.766667,
+      "lon": 32.416667,
+      "name": "REEF2",
+      "notes": "Εισαγωγή: furuno_pfec.txt",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "furuno_rte.csv": {
+   "errs": [],
+   "msg": "Αυτό είναι αρχείο διαδρομών Furuno (_rte.csv) και δεν έχει θέσεις. Φέρε το αρχείο σημείων (_wpt.csv) ή κάνε εξαγωγή σε GPX.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "furuno_wpt.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "furuno_wpt.csv · 2 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nΞΕΡΑ\nN 34°45.123′ E 32°24.568′ · 23,5 m\nΔΕΥΤ\nN 34°46.000′ E 32°25.000′\nΕισαγωγή 2 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 23.5,
+      "lat": 34.752057,
+      "lon": 32.409463,
+      "name": "ΞΕΡΑ",
+      "notes": "σχόλιο · Εισαγωγή: furuno_wpt.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.766667,
+      "lon": 32.416667,
+      "name": "ΔΕΥΤ",
+      "notes": "Εισαγωγή: furuno_wpt.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "garmin.gpx": {
+   "errs": [],
+   "msg": "",
+   "pv": "garmin.gpx · 2 σημεία · 2 διαδρομές\n\nΣημεία (waypoints)\nΞέρα 1\nN 34°45.186′ E 32°24.072′ · 23,4 m\nΝαυάγιο\nN 34°45.600′ E 32°24.600′ · 41,2 m\nΔιαδρομές → έξοδοι\nΠρωινό\n20 Νοε 2026, 07:00 π.μ. · 3,6 km · 3 σημεία\nΠορεία\n5,1 km · 2 σημεία\nΕισαγωγή 2 σημείων και 2 διαδρομών",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 23.4,
+      "lat": 34.7531,
+      "lon": 32.4012,
+      "name": "Ξέρα 1",
+      "notes": "καλό για σφυρίδα · Εισαγωγή: garmin.gpx",
+      "type": ""
+     },
+     {
+      "depth": 41.2,
+      "lat": 34.76,
+      "lon": 32.41,
+      "name": "Ναυάγιο",
+      "notes": "Εισαγωγή: garmin.gpx",
+      "type": ""
+     }
+    ],
+    "trips": [
+     {
+      "count": 0,
+      "date": "2026-11-20",
+      "endMs": 1795155000000,
+      "kg": 0,
+      "km": 3.6,
+      "lat": 34.76,
+      "lon": 32.41,
+      "manual": false,
+      "notes": "Εισαγωγή διαδρομής: garmin.gpx",
+      "prof": "boat",
+      "spot": "Πρωινό",
+      "startMs": 1795150800000,
+      "track": [
+       [
+        34.75,
+        32.4
+       ],
+       [
+        34.76,
+        32.41
+       ],
+       [
+        34.77,
+        32.43
+       ]
+      ]
+     },
+     {
+      "count": 0,
+      "kg": 0,
+      "km": 5.1,
+      "lat": 34.72,
+      "lon": 32.55,
+      "manual": true,
+      "notes": "Εισαγωγή διαδρομής: garmin.gpx",
+      "prof": "boat",
+      "spot": "Πορεία",
+      "track": [
+       [
+        34.7,
+        32.5
+       ],
+       [
+        34.72,
+        32.55
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "hidden-kml.txt": {
+   "errs": [],
+   "msg": "",
+   "pv": "hidden-kml.txt · 1 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\ntxt kml\nN 34°36.000′ E 33°00.000′\nΕισαγωγή 1 σημείου",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34.6,
+      "lon": 33,
+      "name": "txt kml",
+      "notes": "Εισαγωγή: hidden-kml.txt",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "map.kml": {
+   "errs": [],
+   "msg": "",
+   "pv": "map.kml · 1 σημεία · 1 διαδρομές\n\nΣημεία (waypoints)\nΛιμάνι\nN 34°45.390′ E 32°24.534′ · 12 m\nΔιαδρομές → έξοδοι\nΓραμμή\n3,8 km · 3 σημεία\nΕισαγωγή 1 σημείου και 1 διαδρομής",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 12,
+      "lat": 34.7565,
+      "lon": 32.4089,
+      "name": "Λιμάνι",
+      "notes": "ράμπα  εδώ · Εισαγωγή: map.kml",
+      "type": ""
+     }
+    ],
+    "trips": [
+     {
+      "count": 0,
+      "kg": 0,
+      "km": 3.8,
+      "lat": 34.76,
+      "lon": 32.41,
+      "manual": true,
+      "notes": "Εισαγωγή διαδρομής: map.kml",
+      "prof": "boat",
+      "spot": "Γραμμή",
+      "track": [
+       [
+        34.75,
+        32.4
+       ],
+       [
+        34.76,
+        32.41
+       ],
+       [
+        34.78,
+        32.42
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "nohead.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "nohead.csv · 2 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nΧωρίς κεφαλίδα\nN 34°42.000′ E 32°30.000′\nΔεύτερο\nN 34°48.000′ E 32°36.000′\nΕισαγωγή 2 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34.7,
+      "lon": 32.5,
+      "name": "Χωρίς κεφαλίδα",
+      "notes": "Εισαγωγή: nohead.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.8,
+      "lon": 32.6,
+      "name": "Δεύτερο",
+      "notes": "Εισαγωγή: nohead.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "notes.dat": {
+   "errs": [],
+   "msg": "Το αρχείο δεν διαβάστηκε. Υποστηρίζονται GPX, KML, CSV (και Furuno), FIT και UDDF.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "plotter.usr": {
+   "errs": [],
+   "msg": "Αυτή η μορφή είναι κλειστή του κατασκευαστή. Από το plotter ή την εφαρμογή του κάνε εξαγωγή σε GPX και φέρε αυτό το αρχείο.",
+   "pv": null,
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": []
+   }
+  },
+  "points.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "points.csv · 2 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nΣημείο, Α\nN 34°42.600′ E 32°27.000′ · 18 m\nB\nN 34°43.200′ E 32°27.600′ · 25,5 m\nΕισαγωγή 2 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 18,
+      "lat": 34.71,
+      "lon": 32.45,
+      "name": "Σημείο, Α",
+      "notes": "πέτρα · Εισαγωγή: points.csv",
+      "type": ""
+     },
+     {
+      "depth": 25.5,
+      "lat": 34.72,
+      "lon": 32.46,
+      "name": "B",
+      "notes": "Εισαγωγή: points.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "semi.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "semi.csv · 2 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nΑ\nN 34°42.060′ E 32°27.060′ · 12,5 m\nΒ\nN 34°42.120′ E 32°27.120′\nΕισαγωγή 2 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 12.5,
+      "lat": 34.701,
+      "lon": 32.451,
+      "name": "Α",
+      "notes": "Εισαγωγή: semi.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.702,
+      "lon": 32.452,
+      "name": "Β",
+      "notes": "Εισαγωγή: semi.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "track.xml": {
+   "errs": [],
+   "msg": "",
+   "pv": "track.xml · 0 σημεία · 1 διαδρομές\n\nΔιαδρομές → έξοδοι\nxml track\n5,1 km · 2 σημεία\nΕισαγωγή 1 διαδρομής",
+   "saved": {
+    "dives": [],
+    "spots": [],
+    "trips": [
+     {
+      "count": 0,
+      "kg": 0,
+      "km": 5.1,
+      "lat": 35.12,
+      "lon": 33.95,
+      "manual": true,
+      "notes": "Εισαγωγή διαδρομής: track.xml",
+      "prof": "boat",
+      "spot": "xml track",
+      "track": [
+       [
+        35.1,
+        33.9
+       ],
+       [
+        35.12,
+        33.95
+       ]
+      ]
+     }
+    ]
+   }
+  }
+ },
+ "sounder": {
+  "*errs": [],
+  "*kindOf": [
+   [
+    "bad.fit",
+    null
+   ],
+   [
+    "broken.gpx",
+    "gpx"
+   ],
+   [
+    "dive.uddf",
+    null
+   ],
+   [
+    "dms.csv",
+    "csv"
+   ],
+   [
+    "empty.gpx",
+    "gpx"
+   ],
+   [
+    "furuno_pfec.txt",
+    "nmea"
+   ],
+   [
+    "furuno_rte.csv",
+    "csv"
+   ],
+   [
+    "furuno_wpt.csv",
+    "csv"
+   ],
+   [
+    "garmin.gpx",
+    "gpx"
+   ],
+   [
+    "hidden-kml.txt",
+    "nmea"
+   ],
+   [
+    "map.kml",
+    null
+   ],
+   [
+    "nohead.csv",
+    "csv"
+   ],
+   [
+    "notes.dat",
+    "hdat"
+   ],
+   [
+    "plotter.usr",
+    null
+   ],
+   [
+    "points.csv",
+    "csv"
+   ],
+   [
+    "semi.csv",
+    "csv"
+   ],
+   [
+    "snd-deeper.csv",
+    "csv"
+   ],
+   [
+    "snd-deeper.txt",
+    "nmea"
+   ],
+   [
+    "snd-depth.gpx",
+    "gpx"
+   ],
+   [
+    "snd-nmea-noext.bin",
+    null
+   ],
+   [
+    "snd-nmea.nmea",
+    "nmea"
+   ],
+   [
+    "snd-noext.log2",
+    null
+   ],
+   [
+    "snd.rsd",
+    "rsd"
+   ],
+   [
+    "snd.sl2",
+    "sl2"
+   ],
+   [
+    "track.xml",
+    null
+   ],
+   [
+    "x.SON",
+    "son"
+   ],
+   [
+    "B001.son",
+    "son"
+   ],
+   [
+    "rec.DAT",
+    "hdat"
+   ],
+   [
+    "a.n0183",
+    "nmea"
+   ],
+   [
+    "a.nma",
+    "nmea"
+   ],
+   [
+    "a.log",
+    "nmea"
+   ]
+  ],
+  "*many": {
+   "kind": "csv+nmea+gpx+rsd+sl2",
+   "pts": [
+    {
+     "d": 10.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793505600000,
+     "wt": 20.1
+    },
+    {
+     "d": 11.2,
+     "lat": 34.701,
+     "lon": 33.002,
+     "t": 1793505605000,
+     "wt": 20
+    },
+    {
+     "d": 12.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793512800000,
+     "wt": 21.5
+    },
+    {
+     "d": 14,
+     "lat": 34.71,
+     "lon": 33.01,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.4,
+     "lat": 34.7,
+     "lon": 33,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.6,
+     "lat": 34.70016666666667,
+     "lon": 33.00016666666667,
+     "t": 1793512805000,
+     "wt": null
+    },
+    {
+     "d": 12.4,
+     "lat": 34.7,
+     "lon": 33,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.6,
+     "lat": 34.70016666666667,
+     "lon": 33.00016666666667,
+     "t": 1793512805000,
+     "wt": null
+    },
+    {
+     "d": 12.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793512800000,
+     "wt": 21.5
+    },
+    {
+     "d": 14,
+     "lat": 34.71,
+     "lon": 33.01,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.3,
+     "lat": 34.699999960139394,
+     "lon": 32.99999996088445,
+     "t": null,
+     "wt": 20.5
+    },
+    {
+     "d": 15.1,
+     "lat": 34.70500001683831,
+     "lon": 33.00300001166761,
+     "t": null,
+     "wt": 20.4
+    },
+    {
+     "d": 18.7,
+     "lat": 34.7099999897182,
+     "lon": 33.005999978631735,
+     "t": null,
+     "wt": 20.3
+    },
+    {
+     "d": 20.00000015258789,
+     "lat": 34.689999613837514,
+     "lon": 33.05000167443883,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 20.999999578857423,
+     "lat": 34.689999613837514,
+     "lon": 33.05036220935781,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 21.999999005126956,
+     "lat": 34.689999613837514,
+     "lon": 33.050722744276776,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 23.000000756835938,
+     "lat": 34.689999613837514,
+     "lon": 33.05108327919575,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 24.00000018310547,
+     "lat": 34.689999613837514,
+     "lon": 33.05144381411472,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "bad.fit": {
+   "kind": null,
+   "pts": []
+  },
+  "broken.gpx": {
+   "kind": "gpx",
+   "pts": []
+  },
+  "dive.uddf": {
+   "kind": null,
+   "pts": []
+  },
+  "dms.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "empty.gpx": {
+   "kind": "gpx",
+   "pts": []
+  },
+  "furuno_pfec.txt": {
+   "kind": "nmea",
+   "pts": []
+  },
+  "furuno_rte.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "furuno_wpt.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "garmin.gpx": {
+   "kind": "gpx",
+   "pts": [
+    {
+     "d": 23.4,
+     "lat": 34.7531,
+     "lon": 32.4012,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "hidden-kml.txt": {
+   "kind": "nmea",
+   "pts": []
+  },
+  "map.kml": {
+   "kind": null,
+   "pts": []
+  },
+  "nohead.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "notes.dat": {
+   "kind": "hdat",
+   "pts": [],
+   "t0": null
+  },
+  "plotter.usr": {
+   "kind": null,
+   "pts": []
+  },
+  "points.csv": {
+   "kind": "csv",
+   "pts": [
+    {
+     "d": 25.5,
+     "lat": 34.72,
+     "lon": 32.46,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "semi.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "snd-deeper.csv": {
+   "kind": "csv",
+   "pts": [
+    {
+     "d": 10.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793505600000,
+     "wt": 20.1
+    },
+    {
+     "d": 11.2,
+     "lat": 34.701,
+     "lon": 33.002,
+     "t": 1793505605000,
+     "wt": 20
+    }
+   ]
+  },
+  "snd-deeper.txt": {
+   "kind": "nmea",
+   "pts": []
+  },
+  "snd-depth.gpx": {
+   "kind": "gpx",
+   "pts": [
+    {
+     "d": 12.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793512800000,
+     "wt": 21.5
+    },
+    {
+     "d": 14,
+     "lat": 34.71,
+     "lon": 33.01,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "snd-nmea-noext.bin": {
+   "kind": "nmea",
+   "pts": [
+    {
+     "d": 12.4,
+     "lat": 34.7,
+     "lon": 33,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.6,
+     "lat": 34.70016666666667,
+     "lon": 33.00016666666667,
+     "t": 1793512805000,
+     "wt": null
+    }
+   ]
+  },
+  "snd-nmea.nmea": {
+   "kind": "nmea",
+   "pts": [
+    {
+     "d": 12.4,
+     "lat": 34.7,
+     "lon": 33,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.6,
+     "lat": 34.70016666666667,
+     "lon": 33.00016666666667,
+     "t": 1793512805000,
+     "wt": null
+    }
+   ]
+  },
+  "snd-noext.log2": {
+   "kind": "gpx",
+   "pts": [
+    {
+     "d": 12.5,
+     "lat": 34.7,
+     "lon": 33,
+     "t": 1793512800000,
+     "wt": 21.5
+    },
+    {
+     "d": 14,
+     "lat": 34.71,
+     "lon": 33.01,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "snd.rsd": {
+   "kind": "rsd",
+   "pts": [
+    {
+     "d": 12.3,
+     "lat": 34.699999960139394,
+     "lon": 32.99999996088445,
+     "t": null,
+     "wt": 20.5
+    },
+    {
+     "d": 15.1,
+     "lat": 34.70500001683831,
+     "lon": 33.00300001166761,
+     "t": null,
+     "wt": 20.4
+    },
+    {
+     "d": 18.7,
+     "lat": 34.7099999897182,
+     "lon": 33.005999978631735,
+     "t": null,
+     "wt": 20.3
+    }
+   ]
+  },
+  "snd.sl2": {
+   "kind": "sl2",
+   "pts": [
+    {
+     "d": 20.00000015258789,
+     "lat": 34.689999613837514,
+     "lon": 33.05000167443883,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 20.999999578857423,
+     "lat": 34.689999613837514,
+     "lon": 33.05036220935781,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 21.999999005126956,
+     "lat": 34.689999613837514,
+     "lon": 33.050722744276776,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 23.000000756835938,
+     "lat": 34.689999613837514,
+     "lon": 33.05108327919575,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 24.00000018310547,
+     "lat": 34.689999613837514,
+     "lon": 33.05144381411472,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "track.xml": {
+   "kind": "gpx",
+   "pts": []
+  }
+ }
+}

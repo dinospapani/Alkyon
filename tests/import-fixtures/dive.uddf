@@ -1,0 +1,5 @@
+<uddf version="3.2.0"><divesite><site id="s"><geography><latitude>34.75</latitude><longitude>32.40</longitude></geography></site></divesite>
+<profiledata><repetitiongroup><dive id="d1"><informationbeforedive><datetime>2026-08-01T09:00:00</datetime></informationbeforedive><samples>
+<waypoint><divetime>0</divetime><depth>0.5</depth></waypoint><waypoint><divetime>10</divetime><depth>4</depth></waypoint><waypoint><divetime>20</divetime><depth>9</depth></waypoint><waypoint><divetime>40</divetime><depth>11</depth></waypoint><waypoint><divetime>60</divetime><depth>6</depth></waypoint><waypoint><divetime>70</divetime><depth>0.4</depth></waypoint>
+<waypoint><divetime>200</divetime><depth>0.3</depth></waypoint><waypoint><divetime>210</divetime><depth>5</depth></waypoint><waypoint><divetime>230</divetime><depth>14</depth></waypoint><waypoint><divetime>250</divetime><depth>7</depth></waypoint><waypoint><divetime>260</divetime><depth>0.2</depth></waypoint>
+</samples><informationafterdive><greatestdepth>14</greatestdepth><diveduration>260</diveduration></informationafterdive></dive></repetitiongroup></profiledata></uddf>

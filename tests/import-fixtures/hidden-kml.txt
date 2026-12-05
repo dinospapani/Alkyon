@@ -1,0 +1,1 @@
+<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><name>txt kml</name><Point><coordinates>33.0,34.6</coordinates></Point></Placemark></kml>
