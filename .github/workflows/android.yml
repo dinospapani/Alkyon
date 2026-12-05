@@ -146,7 +146,7 @@ jobs:
       # AAB στο κλαδί «play-aab» (μόνο αυτό το αρχείο), για ανέβασμα στο Play Console από τον browser
       # (raw.githubusercontent.com δίνει CORS). Μόνο όταν το ζητάς: Run workflow με track = none.
       - name: AAB → κλαδί «play-aab»
-        if: steps.ks.outputs.signed == '1' && github.event_name == 'workflow_dispatch'
+        if: steps.ks.outputs.signed == '1' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'   # android-r8 (5/12/2026): όπως το APK δοκιμής, build από άλλο κλαδί δεν αφήνει AAB για ανέβασμα
         run: |
           V=${{ steps.ver.outputs.name }}
           mkdir -p /tmp/pa && cd /tmp/pa
