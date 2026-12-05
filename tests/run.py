@@ -65,7 +65,7 @@ def png_px(data):
 def init(lang='el', news=None, prof='boat'):
     return ("if(!sessionStorage.__t){sessionStorage.__t=1;localStorage.clear();"
       "localStorage.setItem('alkyon-lang',%s);localStorage.setItem('alkyon-onboard','1');localStorage.setItem('alkyon-contrib-asked','1');localStorage.setItem('alkyon-askfp','0');"
-      "localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof',%s);localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-mapui-test','true');"
+      "localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof',%s);localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-fcfull','true');localStorage.setItem('alkyon-v4-mapui-test','true');"
       "localStorage.setItem('alkyon-v4-news',JSON.stringify(%s||window.ALKYON_VERSION||'9.9.9'));"
       "localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',kg:1.2,lat:35.1,lon:32.5,_u:1}]));}"
       )%(json.dumps(lang),json.dumps(prof),json.dumps(news))
@@ -3542,6 +3542,31 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const g=AK.gearOf('g0'); return g?[g.sz]:null }""")
     check('Εργαλείο: το μέγεθος (100 αγκίστρια) κρατιέται στην εγγραφή (B4)', r==[100], r)
     check('B4: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# forecast-simple (5/12/2026): απλή Πρόγνωση, εκδοχή A')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1;localStorage.removeItem('alkyon-v4-fcfull');localStorage.removeItem('alkyon-v4-fcopen');}")
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    q="""()=>{ const H=document.querySelector('#main .hero'), M=document.querySelector('details.fcmore'), sr=H&&H.querySelector('.searow');
+      return {top:!!(H&&H.querySelector('.htop .hring b')), lvw:((H&&H.querySelector('.hlvw'))||{}).textContent||'', sea:sr?sr.innerText:'', seaCls:sr?sr.className:'',
+        btn:!!(H&&H.querySelector('.nwa .btn.pri')), now:((H&&H.querySelector('.nowln'))||{}).textContent||'',
+        heroClean:!!H&&!H.querySelector('.hsplit,.nowcard,.hsun1,.hzl,.hcard'), more:!!M, open:M?M.open:null,
+        inMore:M?[!!M.querySelector('.hsplit'),!!M.querySelector('.hcard'),!!M.querySelector('.nowcard'),!!M.querySelector('.hsun1'),!!M.querySelector('.hbexp')]:[],
+        order:H&&M?H.nextElementSibling===M:false } }"""
+    r=pg.evaluate(q)
+    check('Απλή Πρόγνωση: πάνω δείκτης, «Δείκτης · Καλή/Μέτρια/Κακή», θάλασσα, Πού να πάω, γραμμή Τώρα', r['top'] and r['lvw'].startswith('Δείκτης') and any(w in r['lvw'] for w in ['Καλή','Μέτρια','Κακή']) and bool(r['sea']) and r['btn'] and r['now'].startswith('Τώρα'), r)
+    check('Απλή Πρόγνωση: η γραμμή θάλασσας λέει πάντα την ώρα που ισχύει', bool(__import__('re').search(r'\d\d:00', r['sea'])), r['sea'])
+    check('Απλή Πρόγνωση: η κορυφή δεν έχει πια κουτιά/πλέγμα/ανά ώρα· όλα μέσα στα «Περισσότερα» (κλειστά), τίποτα δεν χάθηκε', r['heroClean'] and r['more'] and r['open'] is False and all(r['inMore']) and r['order'], r)
+    pg.click('details.fcmore>summary'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_timeout(4500)
+    check('Απλή Πρόγνωση: τα «Περισσότερα» μένουν ανοιχτά αν τα άνοιξες', pg.evaluate("()=>{const m=document.querySelector('details.fcmore'); return !!m&&m.open&&!!m.querySelector('.hcard .hbars .hb')}"), None)
+    hs=pg.evaluate("()=>{ const m=document.querySelector('details.fcmore'), b=m&&m.querySelectorAll('.hsplit .hsb'); return b&&b.length===2?[getComputedStyle(b[0]).display,b[1].querySelector('b').textContent]:null }")
+    check('Απλή Πρόγνωση: Τσίμπημα/Θάλασσα ορατά μέσα στα «Περισσότερα» (ίδια μορφή)', bool(hs) and hs[0]!='none' and bool(hs[1]), hs)
+    pg.evaluate("()=>{ localStorage.setItem('alkyon-v4-fcfull','true'); }"); pg.reload(); pg.wait_for_timeout(4500)
+    check('Ρύθμιση «Πλήρης»: όπως πριν (χωρίς «Περισσότερα», κουτιά στην κορυφή)', pg.evaluate("()=>!document.querySelector('details.fcmore')&&!!document.querySelector('#main .hero .hsplit')"), None)
+    check('forecast-simple: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1;localStorage.removeItem('alkyon-v4-fcfull');}")
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("()=>{ const H=document.querySelector('#main .hero'); return [((H&&H.querySelector('.hlvw'))||{}).textContent||'', ((document.querySelector('details.fcmore summary b'))||{}).textContent||'', ((H&&H.querySelector('.nowln .nlk'))||{}).textContent||''] }")
+    check('Απλή Πρόγνωση στα αγγλικά: Index · …, More details, Now', r[0].startswith('Index') and r[1]=='More details' and r[2]=='Now' and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

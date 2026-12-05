@@ -33,6 +33,7 @@ function delAccount(){ var word=T('ΔΙΑΓΡΑΦΗ','DELETE'), cl=B.cloud, inp=
     h('label',{class:'fld'},h('span',{text:T('Γράψε ','Type ')+word+T(' για επιβεβαίωση',' to confirm')}),inp),msg,go)}); }
 /* εικονίδια γραμμής για τις λίστες του Προφίλ */
 var PI={/* 1.14.43: δικό του εικονίδιο σε κάθε γραμμή (πριν πέντε γραμμές είχαν το ίδιο συννεφάκι) */
+  fcv:'<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 7v3M4.5 11l1.6 1.2M19.5 11l-1.6 1.2"/>',
   bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.300 1 2.200h5.200c0-.900.400-1.700 1-2.200A6 6 0 0 0 12 3z"/>',
   reply:'<path d="M3 5h12v8H8l-5 4z"/><path d="M18 9h3v8l-3-2.500h-6"/>',
   camera:'<path d="M4 8h3.500l1.500-2.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13.300" r="3.300"/>',
@@ -281,6 +282,10 @@ function settingsTab(page){
     /* 1.11.0: χώρα για νόμους, γνωστά μέρη και ειδοποιήσεις κανόνων */
     row('flag',T('Χώρα','Country'),(function(){ var c=ls.get('alkyon-country','auto'); return c!=='auto'?B.countryName(c):T('Αυτόματα','Automatic')+(B.country&&B.country()&&B.country()!=='xx'?' · '+B.countryName(B.country()):''); })(),null,function(){ sheetOf(T('Χώρα','Country'),h('div',{class:'bform'},B.countrySelect(ls.get('alkyon-country','auto'),function(v){ ls.set('alkyon-country',v); B.toast(T('Αποθηκεύτηκε','Saved')); setTimeout(function(){ if(B.rerender) B.rerender(); else location.reload(); },300); }),h('p',{class:'sub',text:T('Για τους νόμους στον Οδηγό, τα γνωστά μέρη στην πρόγνωση και τις υπενθυμίσεις κανόνων. «Αυτόματα»: από τη θέση σου. Οι ζώνες απαγόρευσης στον χάρτη ακολουθούν πάντα το μέρος που βλέπεις.','For the laws in the Guide, known places in the forecast and rule reminders. “Automatic”: from your location. No-fishing zones on the map always follow the place you look at.')}))); }),
     U&&U.options?row('units',T('Μονάδες','Units'),uSum,null,unitsSheet):null,
+    /* forecast-simple (Dinos 5/12/2026): απλή Πρόγνωση (απάντηση πρώτα, «Περισσότερα» από κάτω) ή πλήρης, όπως πριν */
+    row('fcv',T('Πρόγνωση','Forecast'),ls.get('alkyon-v4-fcfull',false)===true?T('Πλήρης: όλα ανοιχτά','Full: everything shown'):T('Απλή: απάντηση πρώτα','Simple: answer first'),null,function(){ sheetOf(T('Πρόγνωση','Forecast'),h('div',{class:'bform'},
+      h('p',{class:'sub',text:T('«Απλή»: πάνω πότε, πόσο καλά και πώς είναι η θάλασσα· τα υπόλοιπα στα «Περισσότερα». «Πλήρης»: όλα ανοιχτά, όπως πριν.','“Simple”: when, how good and the sea on top; the rest under “More details”. “Full”: everything shown, as before.')}),
+      B.seg([['simple',T('Απλή','Simple')],['full',T('Πλήρης','Full')]],ls.get('alkyon-v4-fcfull',false)===true?'full':'simple',function(v){ ls.set('alkyon-v4-fcfull',v==='full'); B.emit&&B.emit('store','alkyon-v4-fcfull'); draw(); },T('Πρόγνωση','Forecast')))); }),
     /* 1.12.2: ο κλασικός χάρτης αφαιρέθηκε· εδώ μένει μόνο το «η οθόνη αλλάζει μόνη της» */
     row('map',T('Χάρτης','Map'),(ls.get('alkyon-v4-automode',true)!==false)?T('Η οθόνη αλλάζει μόνη της στην έξοδο','Screen changes by itself on trips'):T('Σταθερή οθόνη στην έξοδο','Fixed screen on trips'),null,function(){ var sh;
       var am=h('input',{type:'checkbox',checked:ls.get('alkyon-v4-automode',true)!==false}); am.addEventListener('change',function(){ ls.set('alkyon-v4-automode',am.checked); B.render&&B.render(); });
