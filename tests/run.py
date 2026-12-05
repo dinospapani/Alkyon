@@ -3573,6 +3573,12 @@ with sync_playwright() as p:
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
     b.close()
 
+# import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
+print('# εισαγωγές: ίδια αποτελέσματα με το στιγμιότυπο')
+import subprocess as _sp0
+_ri=_sp0.run([sys.executable,'-I',os.path.join(os.path.dirname(os.path.abspath(__file__)),'import_snapshot.py')],capture_output=True,text=True,timeout=900)
+check('Εισαγωγές: όλα τα δείγματα (GPX, KML, CSV, Furuno, UDDF, FIT, κλειστές μορφές, .sl2, .RSD, NMEA…) ίδια με πριν το μητρώο (§26)', _ri.returncode==0, (_ri.stdout[-400:],_ri.stderr[-400:]))
+
 # 1.9.48: server (quick-processor): ίδιος κώδικας, ψεύτικα δεδομένα, χωρίς δίκτυο
 print('# server')
 import subprocess as _sp, json as _js
