@@ -133,7 +133,8 @@ function moonImg(f){ var k=Math.cos(2*Math.PI*f), wax=f<0.5, pts=[], N=24, i, y,
   for(i=0;i<=N;i++){ y=50-50*Math.cos(Math.PI*i/N); w=Math.sqrt(Math.max(0,2500-(y-50)*(y-50))); pts.push([wax?50-w:50+w,y]); }
   for(i=N;i>=0;i--){ y=50-50*Math.cos(Math.PI*i/N); w=Math.sqrt(Math.max(0,2500-(y-50)*(y-50))); pts.push([wax?50+k*w:50-k*w,y]); }
   var d='M'+pts.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join('L')+'Z';
-  return '<span class="mph" aria-hidden="true"><img src="../img/ui/moon.webp" alt=""><svg viewBox="0 0 100 100"><path d="'+d+'"/></svg></span>'; }
+  /* moon-look (5/12/2026): φωτεινό φεγγάρι για μικρό μέγεθος (ChatGPT), πιο ανοιχτή σκιά και λεπτό περίγραμμα, ώστε να φαίνεται ολόκληρος ο δίσκος και στη νέα σελήνη */
+  return '<span class="mph" aria-hidden="true"><img src="../img/ui/moon.webp" alt=""><svg viewBox="0 0 100 100"><path d="'+d+'"/><circle cx="50" cy="50" r="48.5"/></svg></span>'; }
 /* εικόνα ουρανού ανά κωδικό WMO (ίδια ομαδοποίηση με το sky()): καθαρός (μέρα ήλιος, νύχτα φεγγάρι), λίγα σύννεφα, συννεφιά, ομίχλη, ψιχάλα/βροχή/μπόρες, καταιγίδα */
 function skyImg(c,hr){ if(c==null) return ''; var night=hr!=null&&(hr<6||hr>=20);
   var n=c>=95?'storm':c>=51?'rain':c>=45?'fog':c>=3?'overcast':c>=1?(night?'overcast':'cloud'):(night?'moon':'sun');
