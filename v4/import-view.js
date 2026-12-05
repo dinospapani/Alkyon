@@ -39,14 +39,33 @@ function coordCell(v,axis){ var s=String(v==null?'':v).trim(), P=window.AlkyonCo
   if(/^[-+]?\d+(?:[.,]\d+)?$/.test(s)){ var x=num(s); if(x!=null&&Math.abs(x)<=lim) return x; }
   if(P&&P.parse&&s){ var y=P.parse(s,axis); if(isFinite(y)) return y; }
   return /^[-+]?\d+(?:[.,]\d+)?$/.test(s)?num(s):null; }
+/* csv-hemi (5/12/2026): το γράμμα N/S/E/W σε δική του στήλη (N/S, NS, E/W, EW, lat dir, lon dir, hemisphere, ημισφαίριο) ή χωρίς τίτλους
+   «34.75,N,32.40,E» όπως στο NMEA. Το γράμμα μπαίνει στην τιμή και τη διαβάζει το AlkyonCoord.parse. Γράμμα που δεν ταιριάζει
+   (E/W σε πλάτος, N/S σε μήκος, άλλο γράμμα από αυτό της τιμής, «-» με N/E) → null → η γραμμή παραλείπεται. Κενή στήλη → όπως πριν. */
+function isHemiHead(h){ return /^(n\/s|ns|n-s|s\/n|e\/w|ew|e-w|w\/e|hemi|hemisphere|ημισφαίριο|ημισφαιριο)$/.test(h)||/^(lat|lon|lng|long|latitude|longitude|πλάτος|μήκος)[ _.\-]*(dir|direction|hemi|hemisphere|ref|ns|ew|n\/s|e\/w)$/.test(h)||/hemisphere|ημισφαίρι|ημισφαιρι/.test(h); }
+function hemiCols(hd,iLa,iLo){ var hLa=-1, hLo=-1;
+  hd.forEach(function(h,i){ if(!isHemiHead(h)) return;
+    var ax=/n\/s|^ns$|n-s|s\/n|^lat|^πλάτος/.test(h)?'lat':/e\/w|^ew$|e-w|w\/e|^lon|^lng|^long|^μήκος/.test(h)?'lon':i===iLa+1?'lat':i===iLo+1?'lon':null;
+    if(ax==='lat'&&hLa<0) hLa=i; else if(ax==='lon'&&hLo<0) hLo=i; });
+  return [hLa,hLo]; }
+function withHemi(v,h,axis){ var s=String(v==null?'':v).trim(), L=String(h==null?'':h).trim().toUpperCase(); if(!L) return s;
+  if(!(axis==='lat'?/^[NS]$/:/^[EW]$/).test(L)) return null;
+  var has=s.toUpperCase().match(/[NSEW]/); if(has) return has[0]===L?s:null;
+  if(/^\s*[-−–]/.test(s)){ if(L==='N'||L==='E') return null; s=s.replace(/^\s*[-−–]\s*/,''); }
+  return s+L; }
 function parseCsv(text){ var lines=text.replace(/^﻿/,'').split(/\r?\n/).filter(function(l){ return l.trim(); }); if(!lines.length) throw new Error('empty');
   var sep=(lines[0].match(/;/g)||[]).length>(lines[0].match(/,/g)||[]).length?';':lines[0].indexOf('\t')>=0?'\t':',';
   function cells(l){ var o=[], cur='', q=false; for(var i=0;i<l.length;i++){ var ch=l[i]; if(ch==='"'){ if(q&&l[i+1]==='"'){ cur+='"'; i++; } else q=!q; } else if(ch===sep&&!q){ o.push(cur); cur=''; } else cur+=ch; } o.push(cur); return o.map(function(s){ return s.trim(); }); }
-  var hd=cells(lines[0]).map(function(s){ return s.toLowerCase(); }), find=function(re){ for(var i=0;i<hd.length;i++) if(re.test(hd[i])) return i; return -1; };
-  var iLa=find(/^(lat|latitude|πλάτος|y)$|lat/), iLo=find(/^(lon|lng|long|longitude|μήκος|x)$|lon|lng/), iN=find(/name|όνομα|title|label|ident/), iD=find(/depth|βάθος/), iNo=find(/note|desc|comment|σημείωσ|σχόλ/), start=1;
-  if(iLa<0||iLo<0){ iLa=0; iLo=1; iN=2; iD=-1; iNo=-1; start=num(cells(lines[0])[0])!=null?0:1; }
+  var hd=cells(lines[0]).map(function(s){ return s.toLowerCase(); });
+  var find=function(re){ for(var i=0;i<hd.length;i++) if(re.test(hd[i])&&!isHemiHead(hd[i])) return i; return -1; };
+  var iLa=find(/^(lat|latitude|πλάτος|y)$|lat/), iLo=find(/^(lon|lng|long|longitude|μήκος|x)$|lon|lng/), iN=find(/name|όνομα|title|label|ident/), iD=find(/depth|βάθος/), iNo=find(/note|desc|comment|σημείωσ|σχόλ/), start=1, hc=hemiCols(hd,iLa,iLo), hLa=hc[0], hLo=hc[1];
+  if(iLa<0||iLo<0){ var c0=cells(lines[0]); iLa=0; iLo=1; iN=2; iD=-1; iNo=-1; hLa=hLo=-1; start=num(c0[0])!=null?0:1;
+    var c1=cells(lines[start]||'');
+    if(/^[NS]$/i.test(c1[1]||'')&&/^[EW]$/i.test(c1[3]||'')){ hLa=1; iLo=2; hLo=3; iN=4; } }
   var out={wp:[],tr:[]};
-  lines.slice(start).forEach(function(l){ var c=cells(l), la=coordCell(c[iLa],'lat'), lo=coordCell(c[iLo],'lon');
+  lines.slice(start).forEach(function(l){ var c=cells(l), vLa=hLa>=0?withHemi(c[iLa],c[hLa],'lat'):c[iLa], vLo=hLo>=0?withHemi(c[iLo],c[hLo],'lon'):c[iLo];
+    if(vLa==null||vLo==null) return;
+    var la=coordCell(vLa,'lat'), lo=coordCell(vLo,'lon');
     if(ok(la,lo)) out.wp.push({name:iN>=0?c[iN]||'':'',notes:iNo>=0?c[iNo]||'':'',lat:la,lon:lo,depth:iD>=0&&num(c[iD])!=null?Math.abs(num(c[iD])):null}); });
   return out; }
 

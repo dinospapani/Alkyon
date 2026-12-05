@@ -67,14 +67,26 @@ function csv(txt){
   var lines=txt.split(/\r?\n/).filter(function(l){ return l.trim(); }); if(lines.length<2) return [];
   var sep=[';','\t',','].sort(function(a,b){ return lines[0].split(b).length-lines[0].split(a).length; })[0];
   var H=lines[0].split(sep).map(function(x){ return x.trim().replace(/^"|"$/g,'').toLowerCase(); });
-  function col(re){ for(var i=0;i<H.length;i++) if(re.test(H[i])) return i; return -1; }
-  var iLa=col(/^(lat|latitude|πλάτος|y)\b/), iLo=col(/^(lon|lng|long|longitude|μήκος|x)\b/), iD=col(/depth|βάθος|βαθος/), iT=col(/^(time|date|datetime|timestamp|ώρα)/), iW=col(/temp/);
+  /* csv-hemi (5/12/2026): στήλη N/S/E/W δίπλα σε πλάτος/μήκος (ίδιοι κανόνες με το import-view.js· γράμμα που δεν ταιριάζει → η μέτρηση παραλείπεται) */
+  function isHemi(h){ return /^(n\/s|ns|n-s|s\/n|e\/w|ew|e-w|w\/e|hemi|hemisphere|ημισφαίριο|ημισφαιριο)$/.test(h)||/^(lat|lon|lng|long|latitude|longitude|πλάτος|μήκος)[ _.\-]*(dir|direction|hemi|hemisphere|ref|ns|ew|n\/s|e\/w)$/.test(h)||/hemisphere|ημισφαίρι|ημισφαιρι/.test(h); }
+  function col(re){ for(var i=0;i<H.length;i++) if(re.test(H[i])&&!isHemi(H[i])) return i; return -1; }
+  var iLa=col(/^(lat|latitude|πλάτος|y)\b/), iLo=col(/^(lon|lng|long|longitude|μήκος|x)\b/), iD=col(/depth|βάθος|βαθος/), iT=col(/^(time|date|datetime|timestamp|ώρα)/), iW=col(/temp/), hLa=-1, hLo=-1;
+  H.forEach(function(h,i){ if(!isHemi(h)) return;
+    var ax=/n\/s|^ns$|n-s|s\/n|^lat|^πλάτος/.test(h)?'lat':/e\/w|^ew$|e-w|w\/e|^lon|^lng|^long|^μήκος/.test(h)?'lon':i===iLa+1?'lat':i===iLo+1?'lon':null;
+    if(ax==='lat'&&hLa<0) hLa=i; else if(ax==='lon'&&hLo<0) hLo=i; });
+  function hemi(v,h,ax){ var s=String(v==null?'':v).trim(), L=String(h==null?'':h).trim().toUpperCase(); if(!L) return s;
+    if(!(ax==='lat'?/^[NS]$/:/^[EW]$/).test(L)) return null;
+    var has=s.toUpperCase().match(/[NSEW]/); if(has) return has[0]===L?s:null;
+    if(/^\s*[-−–]/.test(s)){ if(L==='N'||L==='E') return null; s=s.replace(/^\s*[-−–]\s*/,''); }
+    return s+L; }
   if(iLa<0||iLo<0||iD<0) return [];
   var ft=/\bft\b|feet|\(f\)/.test(H[iD]), out=[];
   for(var k=1;k<lines.length;k++){ var c=lines[k].split(sep).map(function(x){ return x.trim().replace(/^"|"$/g,''); });
     function n(i){ return i<0?NaN:parseFloat(String(c[i]).replace(',','.')); }
     /* csv-dms (5/12/2026): συντεταγμένες σε μοίρες/λεπτά ή με N/S/E/W από το AlkyonCoord.parse (αν υπάρχει), όπως στην εισαγωγή σημείων */
     function cc(i,ax){ var s=i<0?'':String(c[i]).trim(), P=root.AlkyonCoord; if(/^[-+]?\d+(?:[.,]\d+)?$/.test(s)||!s||!(P&&P.parse)) return n(i); var y=P.parse(s,ax); return isFinite(y)?y:NaN; }
+    if(hLa>=0){ var hv=hemi(c[iLa],c[hLa],'lat'); if(hv==null) continue; c[iLa]=hv; }
+    if(hLo>=0){ var hw=hemi(c[iLo],c[hLo],'lon'); if(hw==null) continue; c[iLo]=hw; }
     var la=cc(iLa,'lat'), lo=cc(iLo,'lon'), d=Math.abs(n(iD)); if(ft) d*=FT;
     var t=iT>=0?Date.parse(c[iT]):NaN, w=n(iW);
     if(okD(d)&&okLL(la,lo)) out.push({lat:la,lon:lo,d:d,t:isFinite(t)?t:null,wt:isFinite(w)?w:null}); }
