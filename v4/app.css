@@ -955,6 +955,7 @@ html.nightred .pnrow{background:#000;outline:1px solid #fff;outline-offset:-1px}
 .lawbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .lawbar .seg{flex:1 1 auto;margin:0}
 .lawsel{min-height:44px;max-width:100%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card,transparent);color:var(--ink);font:600 14px var(--font)}
+.lawsel.need{border:2px solid var(--accent,#ff7a4d)}   /* law-tabs: άγνωστη χώρα → διάλεξε */
 .lawwarn{border-left:4px solid #e8861e}
 .lawwarn p{margin:0;font-weight:600}
 

@@ -823,7 +823,7 @@ with sync_playwright() as p:
     pk=json.load(open(os.path.join(ROOT,'packs','laws-local.json'),encoding='utf8')); c=ctx(b,lang='en')
     c.route('**/'+BASE.split('//')[1]+'/laws-local.js', lambda r: r.fulfill(status=200,content_type='application/javascript; charset=utf-8',body='window.ALKYON_LAWS_LOCAL='+json.dumps(pk['laws'],ensure_ascii=False)+';'))
     pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(800)
-    pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[0].click()"); pg.wait_for_timeout(1500)
+    pg.select_option('#g-law select.lawsel','cy'); pg.wait_for_timeout(1500)   # law-tabs (1.14.136): Κύπρος από τη λίστα
     t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
     check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
 
@@ -852,7 +852,7 @@ with sync_playwright() as p:
         pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(2500)
         out={}
         for i,cc in enumerate(('cy','gr')):
-            pg.evaluate("i=>document.querySelectorAll('#g-law .lawc button')[i].click()", i); pg.wait_for_timeout(1500)
+            pg.select_option('#g-law select.lawsel',cc); pg.wait_for_timeout(1500)   # law-tabs (1.14.136)
             out[cc]=pg.evaluate(LG.CARDS_JS, LG.BLOCKS[cc])['cards']
         pg.select_option('#g-law select.lawsel','hr'); pg.wait_for_timeout(800)
         hr=pg.evaluate("()=>document.getElementById('g-law').textContent.includes(window.LANG==='en'?'Croatia':'Κροατία')")
@@ -875,7 +875,7 @@ with sync_playwright() as p:
     for lang in ('en','el'):
         c=ctx(b,lang=lang); c.set_geolocation({'latitude':40.93,'longitude':24.41}); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(1500)
         pg.evaluate("()=>localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:40.93,lon:24.41,t:Date.now()}))"); pg.reload(); pg.wait_for_timeout(3000)
-        pg.click('button[data-g=law]'); pg.wait_for_timeout(800); pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[1].click()"); pg.wait_for_timeout(2500)
+        pg.click('button[data-g=law]'); pg.wait_for_timeout(800); pg.select_option('#g-law select.lawsel','gr'); pg.wait_for_timeout(2500)   # law-tabs (1.14.136)
         r=pg.evaluate("""()=>{ const cs=[...document.querySelectorAll('#g-law .card')], k=cs.find(e=>e.querySelector('details.sp')); if(!k) return null;
           const c=k.cloneNode(true), mu=[...c.querySelectorAll('li .muted')].map(e=>e.textContent), ay=mu.filter(x=>x.startsWith(window.LANG==='en'?'(all year':'(όλο το έτος')).length;
           c.querySelectorAll('li .muted').forEach(e=>e.remove());   /* περίοδος · αριθμός απόφασης: ο αριθμός μένει όπως είναι· οι περίοδοι ελέγχονται στο unit gr-local-en */
@@ -2009,11 +2009,11 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{ const G=AK.grLocal, h=G.check(40.9335,24.409).hits.filter(x=>x.d===0).map(x=>x.g.s), A=window.GR_LOCAL.a; return [h.includes(2), A.length>=60, A.some(x=>x.k==='hraklio'), A.some(x=>x.k==='thessaloniki'&&x.r.some(r=>r[1].includes('Λιμάνι Θεσσαλονίκης')))]; }")
     check('Τοπικές απαγορεύσεις: λεκάνη λιμανιού Καβάλας (OSM), όλες οι 66 Λιμενικές Αρχές, Θεσσαλονίκη λιμάνι (1.13.5)', r==[True,True,True,True], r)
     go(pg,'#guide',2500); pg.click('#tab-guide .seg button[data-g=law]') if pg.query_selector('#tab-guide .seg button[data-g=law]') else pg.click('button[data-g=law]'); pg.wait_for_timeout(600)
-    t=pg.evaluate("()=>{ const L=document.getElementById('g-law'); const on=L.querySelector('.lawc [aria-pressed=true]'); return [on&&on.textContent, L.textContent.includes('Έως 5 kg ψάρια ή κεφαλόποδα'), L.textContent.includes('108 Λιμενικό')] }")
-    check('Οδηγός › Νόμοι: στην Ελλάδα ανοίγει με τους ελληνικούς κανόνες (1.11.0)', t==['Ελλάδα',True,True], t)
+    t=pg.evaluate("()=>{ const L=document.getElementById('g-law'); const on=L.querySelector('.lawc [aria-pressed=true]'); return [on&&(on.textContent.trim()+(on.querySelector('.pik-pin')?' 📍':'')), L.textContent.includes('Έως 5 kg ψάρια ή κεφαλόποδα'), L.textContent.includes('108 Λιμενικό')] }")
+    check('Οδηγός › Νόμοι: στην Ελλάδα ανοίγει με τους ελληνικούς κανόνες (1.11.0 · 1.14.136: 📍 = χώρα της θέσης)', t==['Ελλάδα 📍',True,True], t)
     pg.wait_for_timeout(500); t=pg.evaluate("()=>{ const L=document.getElementById('g-law'); return [L.textContent.includes('Τοπικές απαγορεύσεις Λιμενικών Αρχών'), L.textContent.includes('Τελωνείο Καβάλας'), L.querySelectorAll('details.sp').length>=30]; }")
     check('Οδηγός › Νόμοι › Ελλάδα: κάρτα τοπικών απαγορεύσεων ανά Λιμενική Αρχή (1.13.3)', t==[True,True,True], t)
-    pg.click('#g-law .lawc button:first-child'); pg.wait_for_timeout(400)
+    pg.select_option('#g-law select.lawsel','cy'); pg.wait_for_timeout(400)   # law-tabs (1.14.136): Κύπρος από τη λίστα
     t=pg.evaluate("()=>document.getElementById('g-law').textContent.includes('Δημοκρατία της Κύπρου')")
     check('Οδηγός › Νόμοι: αλλάζεις σε Κύπρο (1.11.0)', t)
     check('1.11.0: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
@@ -2045,6 +2045,33 @@ with sync_playwright() as p:
     t=pg.evaluate("()=>{ const L=document.getElementById('g-law'); return [L.textContent.includes('Δεν έχουμε ακόμα ελεγμένο οδηγό για: Ιταλία'), L.textContent.includes('1530'), L.textContent.includes('Κανόνες της ΕΕ')] }")
     check('Νόμοι: Ιταλία χωρίς ελεγμένο οδηγό ακόμα, με 1530 και κανόνες ΕΕ (1.11.5)', t==[True,True,True], t)
     check('1.11.5: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# law-tabs (1.14.136): Νόμοι στη χώρα της θέσης, χωρίς σταθερά κουμπιά Κύπρου/Ελλάδας')
+    LT="()=>{ const L=document.getElementById('g-law'); const bt=b=>[b.textContent.trim()+(b.querySelector('.pik-pin')||b.textContent.includes('📍')?' 📍':''),b.getAttribute('aria-pressed')]; return {btn:[...L.querySelectorAll('.lawc button')].map(bt), ask:!!L.querySelector('.lawask'), need:!!L.querySelector('select.lawsel.need'), warn:!!L.querySelector('.lawwarn'), opts:[...L.querySelectorAll('select.lawsel option')].map(o=>o.value).filter(v=>v==='cy'||v==='gr'), cy:L.textContent.includes('Δημοκρατία της Κύπρου'), hr:L.textContent.includes('Χρειάζεται άδεια για ψάρεμα αναψυχής')} }"
+    def lawpage(pos, setting='auto', last=None):
+        c=b.new_context(viewport={'width':390,'height':844}, service_workers='block'); c.add_init_script(init())   # χωρίς άδεια θέσης: η θέση μόνο από το localStorage
+        c.add_init_script("if(!sessionStorage.__lt){sessionStorage.__lt=1;localStorage.removeItem('alkyon-v4-pos');localStorage.removeItem('alkyon-cond');localStorage.removeItem('alkyon-country-last');localStorage.setItem('alkyon-country',%s);%s%s}"%(
+            json.dumps(json.dumps(setting)), ("localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:%s,lon:%s,t:Date.now()}));"%tuple(pos.split(','))) if pos else '', ("localStorage.setItem('alkyon-law-last',%s);"%json.dumps(json.dumps(last))) if last else ''))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(1500); return c,pg
+    c,pg=lawpage(None); t=pg.evaluate(LT)
+    check('law-tabs: θέση άγνωστη → επιλογή χώρας (μήνυμα, επισημασμένη λίστα), χωρίς σταθερά κουμπιά Κύπρου/Ελλάδας· Κύπρος και Ελλάδα στη λίστα',
+          t['btn']==[] and t['ask'] and t['need'] and t['warn'] and sorted(t['opts'])==['cy','gr'] and not t['cy'], t)
+    pg.select_option('#g-law select.lawsel','hr'); pg.wait_for_timeout(1500); t=pg.evaluate(LT); last=pg.evaluate("()=>localStorage.getItem('alkyon-law-last')")
+    check('law-tabs: διαλέγεις Κροατία → οι κανόνες της, κουμπί «Κροατία» πατημένο, κρατιέται ως τελευταία', t['btn']==[['Κροατία','true']] and t['hr'] and not t['ask'] and last=='"hr"', [t,last])
+    check('law-tabs: χωρίς σφάλματα JS (άγνωστη θέση)', not pg._errs, pg._errs); c.close()
+    c,pg=lawpage('34.70,33.05', last='hr'); t=pg.evaluate(LT)
+    check('law-tabs: θέση στην Κύπρο → ανοίγει Κύπρος 📍, και η τελευταία (Κροατία) ως δεύτερο κουμπί', t['btn']==[['Κύπρος 📍','true'],['Κροατία','false']] and t['cy'] and not t['ask'], t)
+    pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[1].click()"); pg.wait_for_timeout(1200); t=pg.evaluate(LT)
+    check('law-tabs: πατάς την τελευταία (Κροατία) → αλλάζει', t['btn']==[['Κύπρος 📍','false'],['Κροατία','true']] and t['hr'], t)
+    pg.evaluate("()=>{ localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:37.94,lon:23.64,t:Date.now()})); document.querySelector('button[data-g=species]').click(); }"); pg.wait_for_timeout(300)
+    pg.click('button[data-g=law]'); pg.wait_for_timeout(1500); t=pg.evaluate(LT)
+    check('law-tabs: η διαλεγμένη χώρα μένει όσο είναι ανοιχτή η εφαρμογή, και η νέα θέση (Ελλάδα) φαίνεται ως κουμπί 📍', t['btn'][0]==['Ελλάδα 📍','false'] and ['Κροατία','true'] in t['btn'], t)
+    check('law-tabs: χωρίς σφάλματα JS (Κύπρος)', not pg._errs, pg._errs); c.close()
+    c,pg=lawpage('37.94,23.64'); t=pg.evaluate(LT)
+    check('law-tabs: θέση στην Ελλάδα → ανοίγει Ελλάδα 📍 (ίδιο για όλους, όχι Κύπρος πρώτη)', t['btn']==[['Ελλάδα 📍','true']] and not t['cy'], t); c.close()
+    c,pg=lawpage(None, setting='it'); t=pg.evaluate(LT)
+    check('law-tabs: χωρίς θέση, με χώρα Προφίλ Ιταλία → ανοίγει Ιταλία', t['btn']==[['Ιταλία','true']] and not t['ask'], t)
+    check('law-tabs: χωρίς σφάλματα JS (Ελλάδα/Ιταλία)', not pg._errs, pg._errs); c.close()
     print('# 1.11.6: παράθυρο τσιμπήματος')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800)

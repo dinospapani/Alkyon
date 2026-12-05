@@ -282,6 +282,7 @@ function renderChecks(){
 document.querySelectorAll('#tab-guide .seg:not(.lawc) button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('#tab-guide .seg:not(.lawc) button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   for(const g of ['species','tech','law','safety','shops']) $('g-'+g).hidden=(g!==b.dataset.g);
+  if(b.dataset.g==='law'){ const c=lawPick(); if(c!==lawC||lawPos()!==lawSeg.pos){ lawC=c; renderLaw(); } }   /* law-tabs: η θέση μπορεί να άλλαξε από το προηγούμενο άνοιγμα */
 }));
 /* ---------- Law (Cyprus) ---------- */
 const MIN=window.MIN_SIZES||{};
@@ -290,18 +291,28 @@ function lnk(href,text){return h('a',{href:href,target:'_blank',rel:'noopener',t
 function lawCard(title,items,src){
   return h('div',{class:'card'},h('h3',{text:title}),h('ul',{class:'law'},items.map(x=>h('li',{},x))),src?h('div',{class:'note',style:'margin-top:8px'},'Πηγή: ',src):null);
 }
-/* 1.11.0: νόμοι για Κύπρο ή Ελλάδα (διαλέγεις πάνω· αρχικά η χώρα όπου βρίσκεσαι) */
-let lawC=(window.AK&&AK.country)?AK.country():'cy';   /* 1.11.4: μπορεί να είναι και άλλη χώρα ή '' (άγνωστη) */
+/* law-tabs (1.14.136, απόφαση Dinos 5/12): οι Νόμοι είναι ίδιοι για κάθε χρήστη, χωρίς σταθερά κουμπιά Κύπρου/Ελλάδας.
+   Ανοίγουν στη χώρα της θέσης (ξαναϋπολογίζεται κάθε φορά που ανοίγεις «Νόμοι»)· αν η θέση δεν είναι γνωστή, στη χώρα του Προφίλ·
+   αλλιώς ζητούν χώρα. Κουμπιά: η χώρα της θέσης και η τελευταία που διάλεξες· όλες οι άλλες (και Κύπρος/Ελλάδα) στο «Άλλη χώρα…». */
+const LAWLAST='alkyon-law-last';
+let lawManual='';   /* ό,τι διάλεξες σε αυτό το άνοιγμα της εφαρμογής */
+function lawPos(){ try{ const p=AK.lastPos&&AK.lastPos(); if(!p||typeof p.lat!=='number') return ''; const c=AK.countryAt?AK.countryAt(p.lat,p.lon):null;
+  if(c&&c!=='xx') return c; if(c==null){ const l=lsGet('alkyon-country-last',''); return /^[a-z]{2}$/.test(l)?l:''; } return ''; }catch(e){ return ''; } }
+function lawSetting(){ const c=lsGet('alkyon-country','auto'); return c&&c!=='auto'&&/^[a-z]{2}$/.test(c)?c:''; }
+function lawPick(){ return lawManual||lawPos()||lawSetting()||''; }
+function lawChoose(c){ lawManual=c; lawC=c; if(c) lsSet(LAWLAST,c); renderLaw(); }
+let lawC=lawPick();   /* '' = άγνωστη → επιλογή χώρας */
 function lawSeg(L){
-  /* 1.11.5: Κύπρος · Ελλάδα · (η άλλη χώρα που έχεις διαλέξει) + λίστα με όλες τις χώρες. Οι χώρες με οδηγό πρώτα. */
   const EN=window.LANG==='en', W=window.ALKYON_LAWS||{}, nm=c=>AK.countryName?AK.countryName(c):c.toUpperCase();
-  const btns=[['cy',EN?'Cyprus':'Κύπρος'],['gr',EN?'Greece':'Ελλάδα']]; if(lawC&&lawC!=='cy'&&lawC!=='gr'&&lawC!=='xx') btns.push([lawC,nm(lawC)]);
-  const sel=h('select',{class:'lawsel','aria-label':EN?'Other country':'Άλλη χώρα',onchange:e=>{ if(e.target.value){ lawC=e.target.value; renderLaw(); } }});
+  const pos=lawPos(), last=lsGet(LAWLAST,''), btns=[]; lawSeg.pos=pos;
+  [pos,lawC,/^[a-z]{2}$/.test(last)?last:''].forEach(c=>{ if(c&&c!=='xx'&&!btns.some(x=>x[0]===c)) btns.push([c,nm(c)+(c===pos?' 📍':'')]); });
+  const sel=h('select',{class:'lawsel'+(lawC?'':' need'),'aria-label':EN?'Other country':'Άλλη χώρα',onchange:e=>{ if(e.target.value) lawChoose(e.target.value); }});
   sel.append(h('option',{value:'',text:EN?'Other country…':'Άλλη χώρα…'}));
-  const all=(AK.COUNTRIES||[]).filter(c=>c!=='cy'&&c!=='gr').map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
+  const all=(AK.COUNTRIES||[]).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
   const g1=h('optgroup',{label:EN?'With a guide':'Με οδηγό'}), g2=h('optgroup',{label:EN?'All countries':'Όλες οι χώρες'});
-  all.forEach(x=>{ (W[x[0]]&&!W[x[0]].part?g1:g2).append(h('option',{value:x[0],text:x[1]})); }); sel.append(g1,g2);
-  L.append(h('div',{class:'lawbar'},h('div',{class:'seg lawc',role:'group','aria-label':EN?'Country':'Χώρα'},btns.map(x=>h('button',{type:'button','aria-pressed':String(lawC===x[0]),text:x[1],onclick:()=>{ lawC=x[0]; renderLaw(); }}))),sel));
+  all.forEach(x=>{ (x[0]==='cy'||x[0]==='gr'||(W[x[0]]&&!W[x[0]].part)?g1:g2).append(h('option',{value:x[0],text:x[1]})); }); sel.append(g1,g2);
+  L.append(h('div',{class:'lawbar'},btns.length?h('div',{class:'seg lawc',role:'group','aria-label':EN?'Country':'Χώρα'},btns.map(x=>h('button',{type:'button','aria-pressed':String(lawC===x[0]),'aria-label':nm(x[0])+(x[0]===pos?(EN?' (your location)':' (η θέση σου)'):''),text:x[1],onclick:()=>lawChoose(x[0])}))):null,sel));
+  if(!lawC) L.append(h('div',{class:'card lawask'},h('p',{text:EN?'Your location is not known yet. Choose the country where you fish from «Other country…» to see its rules.':'Η θέση σου δεν είναι ακόμα γνωστή. Διάλεξε από το «Άλλη χώρα…» τη χώρα όπου ψαρεύεις για να δεις τους κανόνες της.'})));
   /* πάντα, για κάθε χώρα */
   L.append(h('div',{class:'card lawwarn'},h('p',{text:EN?'Always check the official websites and current regulations of the country before you fish. Rules change, have local exceptions, and this summary is only a guide, not legal advice.':'Πάντα να ελέγχεις τις επίσημες σελίδες και τους ισχύοντες κανονισμούς της χώρας πριν ψαρέψεις. Οι κανόνες αλλάζουν, έχουν τοπικές εξαιρέσεις, και αυτή η περίληψη είναι μόνο οδηγός, όχι νομική συμβουλή.'})));
 }
@@ -395,6 +406,7 @@ function lawLocal(L,c){
 }
 function renderLaw(){
   const L=$('g-law'); L.replaceChildren(); lawSeg(L);
+  if(!lawC) return;   /* law-tabs: άγνωστη χώρα → μόνο η επιλογή */
   if(lawC==='gr'){ renderLawGR(L); return; }
   if(lawC!=='cy'){ renderLawW(L,lawC); return; }   /* 1.11.5: άλλες χώρες */
   lawLocal(L,'cy');
