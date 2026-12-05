@@ -318,6 +318,13 @@ input[list]::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .tkcat.ty-rod .tkci{background:rgba(255,140,90,.16);color:#ff9a66}
 .tkcat.ty-reel .tkci{background:rgba(90,150,255,.16);color:#6fb0ff}
 .tkcat.ty-line .tkci,.tkcat.ty-leader .tkci{background:rgba(50,200,185,.15);color:#3fd0c2}
+/* tackle-polish (1.14.137): εικόνα 3D στα πάνω κουτιά του Εξοπλισμού (ίδια με το «Είδος»), χωρίς το χρωματιστό τετράγωνο */
+.tkcat .tkci.k3{width:44px;height:36px;border-radius:0;background:none!important;margin-bottom:1px}
+.tkcat .tkci.k3 .tk3{width:auto;height:100%;aspect-ratio:1/1;max-width:100%;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+/* tackle-polish (1.14.137): η γραμμή «ψάρια · κυρίως … · καλύτερα … · πριν» δεν κόβεται στις 2 γραμμές (κανόνας .li .tx small του polish.css)·
+   αναδιπλώνεται ολόκληρη και η προειδοποίηση «⚠ …» μπαίνει από κάτω της, χωρίς επικάλυψη */
+:root .li .tx small.tkperf,:root .tkcb small.tkperf{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important;max-height:none!important}
+:root .tkx .tkw2{display:block;width:fit-content;max-width:100%;margin-top:6px;clear:both}
 .tkcat.ty-lure .tkci{background:rgba(240,110,160,.15);color:#f27aa8}
 .tkcat.ty-hook .tkci,.tkcat.ty-other .tkci,.tkcat.ty-acc .tkci{background:var(--surface-2);color:var(--ink-2)}
 .tkcat.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--surface))}

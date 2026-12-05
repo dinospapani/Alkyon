@@ -229,7 +229,7 @@ function draw(){
   var chips=h('div',{class:'tkcats',role:'group','aria-label':T('Κατηγορίες εξοπλισμού','Tackle categories')});
   TYO.filter(function(t){ return used[t[0]]; }).forEach(function(t){ var n=all.filter(function(x){ return x.type===t[0]; }).length, on=fType===t[0];
     chips.append(h('button',{type:'button',class:'tkcat ty-'+t[0]+(on?' on':''),'aria-pressed':String(on),onclick:function(){ var y=window.scrollY; fType=on?'all':t[0]; draw(); try{ window.scrollTo(0,y); }catch(e){} }},
-      h('span',{class:'tkci',html:tkIco(t[0])}),h('b',{text:String(n)}),h('small',{text:t[1]}))); });
+      (function(){ var k3=B.tkKindArt?B.tkKindArt(t[0]):null; return h('span',{class:'tkci'+(k3?' k3':''),html:k3||tkIco(t[0])}); })(),h('b',{text:String(n)}),h('small',{text:t[1]}))); });   /* tackle-polish (1.14.137): μικρές εικόνες 3D k-*.webp, όπως στο «Είδος»· όπου δεν υπάρχει, το γραμμικό εικονίδιο */
   if(fType!=='all'&&!used[fType]) fType='all';
   var qi=h('input',{type:'search',value:q,placeholder:T('Αναζήτηση','Search'),'aria-label':T('Αναζήτηση εξοπλισμού','Search tackle')}), box=h('div');
   qi.addEventListener('input',function(){ q=qi.value; fill(); });
