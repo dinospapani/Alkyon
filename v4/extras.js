@@ -88,7 +88,7 @@ function gDist(pt,g){ var p=g.p, m=g.m||0, d=1e9, i;
   if(g.t==='poly'){ if(inRing(pt,p)) return 0; for(i=0;i<p.length;i++) d=Math.min(d,segDist(pt,p[i],p[(i+1)%p.length])); return d; }
   if(g.t==='circle') d=segDist(pt,p[0],p[0]); else for(i=0;i<p.length-1;i++) d=Math.min(d,segDist(pt,p[i],p[i+1]));
   return d<=m?0:d-m; }
-var WEN=[['όλο το έτος','all year'],['όλο το 24ωρο','24 hours'],['θερινή περίοδος','summer season'],['καλοκαίρι','summer'],['απόφαση','decision'],['λιμάνια','harbours'],['ακτές','shores'],['Οκτώβριος','October'],['ως νεότερη ειδοποίηση','until further notice'],['βλ. κανόνες πάρκου','see park rules'],['βλ. απόφαση','see the decision'],['βλ. κείμενο','see the text'],['όταν τρέχει','when it flows'],['έλεγξε αν ανανεώθηκε','check if renewed'],['έως ','until '],[' και ',' and ']];
+var WEN=[['βλ. απόφαση','see the decision'],['βλ. κείμενο','see the text'],['βλ. κανόνες πάρκου','see park rules'],['όλο το έτος','all year'],['όλο το 24ωρο','24 hours'],['θερινή περίοδος','summer season'],['καλοκαίρι','summer'],['απόφαση','decision'],['λιμάνια','harbours'],['ακτές','shores'],['Οκτώβριος','October'],['ως νεότερη ειδοποίηση','until further notice'],['βλ. κανόνες πάρκου','see park rules'],['βλ. απόφαση','see the decision'],['βλ. κείμενο','see the text'],['όταν τρέχει','when it flows'],['έλεγξε αν ανανεώθηκε','check if renewed'],['έως ','until '],[' και ',' and ']];
 function wEn(t){ if(!EN||!t) return t; WEN.forEach(function(x){ t=t.split(x[0]).join(x[1]); }); return t; }
 function rTx(r){ return EN&&r[4]?r[4]:r[1]; }
 B.grLocal={

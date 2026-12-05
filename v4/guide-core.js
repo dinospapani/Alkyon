@@ -336,19 +336,22 @@ function renderLawGR(L){ lawLocal(L,'gr'); }
 /* 1.13.3: τοπικές απαγορεύσεις ανά Λιμενική Αρχή (gr-local.js), η πιο κοντινή πρώτη */
 let grlLoading=false;
 function grLocalCard(){
-  const G=window.GR_LOCAL, box=h('div',{class:'card'},h('h3',{text:'Τοπικές απαγορεύσεις Λιμενικών Αρχών'}),
-    h('p',{text:'Σε πολλά λιμάνια απαγορεύεται κάθε ψάρεμα, ή επιτρέπεται μόνο από συγκεκριμένα σημεία (π.χ. Καβάλα: μόνο ανάμεσα στην αποβάθρα Νο 1 και Νο 3 μπροστά από το Τελωνείο). Εδώ είναι ό,τι αφορά τον ερασιτέχνη από τις σελίδες του Λιμενικού. Στον χάρτη, με το επίπεδο «Απαγορεύσεις», τα λιμάνια έχουν σήμα ⚓ και οι περιοχές με συντεταγμένες φαίνονται με χρώμα· κατά την έξοδο έρχεται ειδοποίηση.'}));
+  /* 1.14.130: στα αγγλικά με τα αγγλικά των δεδομένων (a.e, r[4]) και τις ίδιες μεταφράσεις περιόδων με το φύλλο του χάρτη (extras.js) */
+  const EN=window.LANG==='en', T2=(el,en)=>EN?en:el, GL=window.AK&&AK.grLocal, rTx=r=>GL&&GL.rTx?GL.rTx(r):(EN&&r[4]?r[4]:r[1]), wEn=t=>GL&&GL.wEn?GL.wEn(t):t, nm=a=>EN&&a.e?a.e:a.n;
+  const G=window.GR_LOCAL, box=h('div',{class:'card'},h('h3',{text:T2('Τοπικές απαγορεύσεις Λιμενικών Αρχών','Local prohibitions of Port Authorities')}),
+    h('p',{text:T2('Σε πολλά λιμάνια απαγορεύεται κάθε ψάρεμα, ή επιτρέπεται μόνο από συγκεκριμένα σημεία (π.χ. Καβάλα: μόνο ανάμεσα στην αποβάθρα Νο 1 και Νο 3 μπροστά από το Τελωνείο). Εδώ είναι ό,τι αφορά τον ερασιτέχνη από τις σελίδες του Λιμενικού. Στον χάρτη, με το επίπεδο «Απαγορεύσεις», τα λιμάνια έχουν σήμα ⚓ και οι περιοχές με συντεταγμένες φαίνονται με χρώμα· κατά την έξοδο έρχεται ειδοποίηση.',
+      'In many harbours all fishing is banned, or allowed only from certain spots (e.g. Kavala: only between quay No 1 and No 3, in front of the Customs House). Here is what concerns recreational fishers from the Hellenic Coast Guard pages, summarised and translated from Greek. On the map, with the «Restrictions» layer, harbours have a ⚓ sign and areas with coordinates are coloured; on a trip you get an alert.')}));
   if(!G){ if(!grlLoading){ grlLoading=true; const sc=document.createElement('script'); sc.src='../gr-local.js'; sc.onload=()=>{ if(lawC==='gr') renderLaw(); }; document.head.append(sc); }
-    box.append(h('p',{class:'muted',text:'Φόρτωση…'})); return box; }
+    box.append(h('p',{class:'muted',text:T2('Φόρτωση…','Loading…')})); return box; }
   const p=window.AK&&AK.lastPos&&AK.lastPos(), dk=a=>p?Math.hypot((a.c[0]-p.lat)*111,(a.c[1]-p.lon)*111*Math.cos(p.lat*Math.PI/180)):0;
-  const list=G.a.slice().sort((x,y)=>p?dk(x)-dk(y):x.n.localeCompare(y.n,'el'));
+  const list=G.a.slice().sort((x,y)=>p?dk(x)-dk(y):nm(x).localeCompare(nm(y),EN?'en':'el'));
   const IC={x:'⛔',ok:'✅',s:'🤿',b:'🏖',o:'ℹ️'};
   list.forEach((a,i)=>box.append(h('details',{class:'sp',style:'margin-top:8px',open:(p&&i===0&&dk(a)<40)?'':null},
-    h('summary',{},h('b',{text:a.n}),p?h('span',{class:'muted',text:Math.round(dk(a))+' km'}):null),
-    h('div',{style:'padding:0 14px 12px'},h('ul',{class:'law'},a.r.map(r=>h('li',{},IC[r[0]]+' '+r[1]+' ',h('span',{class:'muted',text:'('+(r[2]&&r[2]!=='—'?r[2]+' · ':'')+r[3]+')'})))),
-      h('p',{class:'note'},lnk('https://alieia.hcg.gr/prohibitions/local/'+a.k+'.php','Σελίδα Λιμενικού')))) ));
-  box.append(h('div',{class:'note',style:'margin-top:10px'},(G.todo&&G.todo.length?'Δεν έχουμε ακόμα περάσει: '+G.todo.join(', ')+'. ':'Όλες οι Λιμενικές Αρχές του χάρτη του Λιμενικού ('+G.a.length+'). ')+'Ο ',lnk(G.idx,'χάρτης τοπικών απαγορεύσεων του Λιμενικού'),' έχει και τους κανόνες για επαγγελματικά εργαλεία.'));
-  box.append(h('div',{class:'note',style:'margin-top:6px'},'Πηγή: Λιμενικό Σώμα, alieia.hcg.gr › Τοπικές απαγορεύσεις, ελέγχθηκε '+G.ck.split('-').reverse().join('/')+'. Σύντομη απόδοση· ισχύει η απόφαση της κάθε Λιμενικής Αρχής.'));
+    h('summary',{},h('b',{text:nm(a)}),p?h('span',{class:'muted',text:Math.round(dk(a))+' km'}):null),
+    h('div',{style:'padding:0 14px 12px'},h('ul',{class:'law'},a.r.map(r=>h('li',{},IC[r[0]]+' '+rTx(r)+' ',h('span',{class:'muted',text:'('+(r[2]&&r[2]!=='—'?wEn(r[2])+' · ':'')+r[3]+')'})))),
+      h('p',{class:'note'},lnk('https://alieia.hcg.gr/prohibitions/local/'+a.k+'.php',T2('Σελίδα Λιμενικού','Coast Guard page'))))) ));
+  box.append(h('div',{class:'note',style:'margin-top:10px'},(G.todo&&G.todo.length?T2('Δεν έχουμε ακόμα περάσει: ','Not added yet: ')+G.todo.join(', ')+'. ':T2('Όλες οι Λιμενικές Αρχές του χάρτη του Λιμενικού (','All Port Authorities on the Coast Guard map (')+G.a.length+'). ')+T2('Ο ','The '),lnk(G.idx,T2('χάρτης τοπικών απαγορεύσεων του Λιμενικού','Coast Guard map of local prohibitions')),T2(' έχει και τους κανόνες για επαγγελματικά εργαλεία.',' also has the rules for commercial gear.')));
+  box.append(h('div',{class:'note',style:'margin-top:6px'},T2('Πηγή: Λιμενικό Σώμα, alieia.hcg.gr › Τοπικές απαγορεύσεις, ελέγχθηκε ','Source: Hellenic Coast Guard, alieia.hcg.gr › Local prohibitions, checked ')+G.ck.split('-').reverse().join('/')+T2('. Σύντομη απόδοση· ισχύει η απόφαση της κάθε Λιμενικής Αρχής.','. Short summary; the decision of each Port Authority applies.')));
   return box;
 }
 function lawMinCY(L){

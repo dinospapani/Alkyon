@@ -55,8 +55,8 @@ test('laws-local: το κείμενο των νόμων δεν είναι πια
   assert.deepEqual(pk.laws, JSON.parse(JSON.stringify(D)));
 });
 
-test('packs-b-laws: έκδοση 1.14.129 σε version.js, sw.js και «Τι νέο» (ΕΛ/EN)', () => {
-  assert.match(SRC('version.js'), /ALKYON_VERSION='1\.14\.129'/);
-  assert.match(SRC('v4/sw.js'), /alkyon4-1\.14\.129/);
+test('packs-b-laws: έκδοση 1.14.129 (ή νεότερη) σε version.js και «Τι νέο» (ΕΛ/EN)', () => {
+  const v = /ALKYON_VERSION='1\.14\.(\d+)'/.exec(SRC('version.js'));   /* 1.14.129 ή νεότερη· η ισότητα version/sw/NEWS ελέγχεται στο forecast-simple */
+  assert.ok(v && +v[1] >= 129);
   assert.match(SRC('v4/help.js'), /\['1\.14\.129',\[T\('Οδηγός › Νόμοι: [^']+','Guide › Laws: [^']+'\)\]\]/);
 });

@@ -827,6 +827,25 @@ with sync_playwright() as p:
     t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
     check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
 
+    print('# gr-local-en (1.14.130): κάρτα Λιμενικών Αρχών στα αγγλικά')
+    for lang in ('en','el'):
+        c=ctx(b,lang=lang); c.set_geolocation({'latitude':40.93,'longitude':24.41}); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(1500)
+        pg.evaluate("()=>localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:40.93,lon:24.41,t:Date.now()}))"); pg.reload(); pg.wait_for_timeout(3000)
+        pg.click('button[data-g=law]'); pg.wait_for_timeout(800); pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[1].click()"); pg.wait_for_timeout(2500)
+        r=pg.evaluate("""()=>{ const cs=[...document.querySelectorAll('#g-law .card')], k=cs.find(e=>e.querySelector('details.sp')); if(!k) return null;
+          const c=k.cloneNode(true), mu=[...c.querySelectorAll('li .muted')].map(e=>e.textContent), ay=mu.filter(x=>x.startsWith(window.LANG==='en'?'(all year':'(όλο το έτος')).length;
+          c.querySelectorAll('li .muted').forEach(e=>e.remove());   /* περίοδος · αριθμός απόφασης: ο αριθμός μένει όπως είναι· οι περίοδοι ελέγχονται στο unit gr-local-en */
+          const t=c.textContent.replace(/ADA [0-9A-ZΑ-Ω-]+/g,''), gr=(t.match(/[^\\s]*[α-ωά-ώΑ-Ω][^\\s]*/g)||[]);
+          return {h3:k.querySelector('h3').textContent, first:k.querySelector('details.sp summary b').textContent, n:k.querySelectorAll('details.sp').length, gr:gr.slice(0,8), ngr:gr.length,
+                  link:k.querySelector('details.sp .note a').textContent, open:!!k.querySelector('details.sp[open]'), ay:ay} }""")
+        if lang=='en':
+            check('en: Λιμενικές Αρχές με αγγλικό τίτλο, λιμάνια, κανόνες, περιόδους και πηγή (μόνο οι αριθμοί αποφάσεων μένουν ελληνικά) (1.14.130)',
+                  r and r['h3']=='Local prohibitions of Port Authorities' and r['first'].startswith('Kavala') and r['n']>=60 and r['ngr']==0 and r['ay']>=50 and r['link']=='Coast Guard page' and r['open'], r)
+        else:
+            check('el: Λιμενικές Αρχές όπως πριν (ελληνικά, η πιο κοντινή ανοιχτή πρώτη) (1.14.130)',
+                  r and r['h3']=='Τοπικές απαγορεύσεις Λιμενικών Αρχών' and r['first'].startswith('Καβάλα') and r['n']>=60 and r['ay']>=50 and r['link']=='Σελίδα Λιμενικού' and r['open'], r)
+        check('%s gr-local-en: χωρίς σφάλματα JS'%lang, not pg._errs, pg._errs); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)
