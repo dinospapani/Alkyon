@@ -18,7 +18,8 @@ ZONES_JS = """()=>{ const out=[]; let n=0; const zr=AK.zoneRule; AK.zoneRule=nul
   const inz=(window.ZONES||[]).map(z=>{ const p=z.p[0], c=p.reduce((a,q)=>[a[0]+q[0]/p.length,a[1]+q[1]/p.length],[0,0]), r=AK.zoneCheck(c[0],c[1]); return [z.n, r&&r.inside?1:0, r&&r.z&&r.z.n]; });
   AK.zoneRule=zr;
   return {n:n, hits:out, inz:inz, counts:[(window.ZONES||[]).length, Object.keys(window.MIN_SIZES||{}).length, (window.CY100||[]).length]}; }"""
-GUIDE_JS = "()=>{ const m=document.getElementById('main'); m.querySelectorAll('details').forEach(d=>d.open=true); return m.textContent.replace(/\\d{1,2}:\\d{2}/g,'') }"
+# law-tabs (1.14.136): χωρίς την καρτέλα Νόμοι (#g-law)· οι νόμοι έχουν δικό τους αποτύπωμα (tools/laws-golden.py) και η μπάρα χωρών τους άλλαξε σκόπιμα
+GUIDE_JS = "()=>{ const m=document.getElementById('main'); m.querySelectorAll('details').forEach(d=>d.open=true); const c=m.cloneNode(true), l=c.querySelector('#g-law'); if(l) l.remove(); return c.textContent.replace(/\\d{1,2}:\\d{2}/g,'') }"
 
 def capture(b, ctx, page, base, route=None):
     res = {}
