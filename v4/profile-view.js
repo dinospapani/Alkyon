@@ -179,13 +179,20 @@ B.feedbackSheet=feedbackSheet;
 /* 1.13.8: μόνο για διαχειριστές: τα μηνύματα «Πες μας τη γνώμη σου» (πολιτική ae_admin_read_feedback) */
 /* 1.14.1: αδιάβαστα: ό,τι ήρθε μετά το τελευταίο άνοιγμα της λίστας (σε αυτή τη συσκευή) */
 var FBR='alkyon-fb-read';
-/* 1.14.13: διαχειριστής: συζητήσεις με απαντήσεις χρηστών (πάνω από τα μηνύματα «Πες μας τη γνώμη σου») */
-function inboxConvs(body){ C().rest('user_messages?select=user_id,from_admin,body,name,created_at,read_at,ref&order=created_at.desc&limit=300').then(function(r){ return r.ok?r.json():[]; }).then(function(a){
-    var by={}, order=[]; a.forEach(function(m){ var c=by[m.user_id]; if(!c){ c=by[m.user_id]={uid:m.user_id,last:m,unread:0,name:'',admin:false}; order.push(c); } if(!m.from_admin&&!m.name==false) c.name=c.name||m.name; if(m.from_admin) c.admin=true; if(!m.from_admin&&!m.read_at&&!m.ref) c.unread++; });
-    var conv=order.filter(function(c){ return c.admin; }); if(!conv.length) return;
-    var box=h('div',{class:'mconvs'},h('h3',{class:'listh',text:T('Συζητήσεις','Conversations')}));
-    conv.forEach(function(c){ box.append(h('button',{class:'card fbm mconv'+(c.unread?' fbnew':''),type:'button',onclick:function(){ msgThread({uid:c.uid,admin:true,title:c.name||T('Χρήστης','User')}); }},h('div',{class:'fbh'},c.unread?h('span',{class:'fbdot',text:c.unread+' '+T('νέα','new')}):null,h('b',{text:c.name||T('Χρήστης','User')}),h('small',{text:' '+msgWhen(c.last.created_at)})),h('p',{class:'fbt',text:(c.last.from_admin?T('Εσύ: ','You: '):'')+String(c.last.body).slice(0,140)}))); });
-    body.prepend(box); }).catch(function(){}); }
+/* 1.14.13: διαχειριστής: συζητήσεις με απαντήσεις χρηστών (πάνω από τα μηνύματα «Πες μας τη γνώμη σου»)
+   admin-inbox (1.14.135): ΟΛΕΣ οι συζητήσεις, και όσες δεν έχουν ακόμα απάντηση από την Alkyon (πριν φαίνονταν μόνο όσες είχαν, οπότε
+   ένα νέο μήνυμα χρήστη μετρούσε στο «2» αλλά δεν εμφανιζόταν). Πρώτα όσες έχουν αδιάβαστα, μετά οι νεότερες. Γράφει στο δικό της
+   κουτί (box), ώστε η σειρά φόρτωσης με τα feedback να μη σβήνει τίποτα. Όταν κλείσει μια συζήτηση, η λίστα ξαναφορτώνεται (onclose). */
+function convsOf(a){ var by={}, order=[]; (a||[]).forEach(function(m){ var c=by[m.user_id]; if(!c){ c=by[m.user_id]={uid:m.user_id,last:m,unread:0,name:'',admin:false}; order.push(c); }
+    if(!m.from_admin&&m.name) c.name=c.name||m.name; if(m.from_admin) c.admin=true; if(!m.from_admin&&!m.read_at&&!m.ref) c.unread++; });
+  return order.map(function(c,i){ c.i=i; return c; }).sort(function(x,y){ return (y.unread?1:0)-(x.unread?1:0)||x.i-y.i; }); }
+B.inboxConvsOf=convsOf;   /* για τον έλεγχο */
+function inboxConvs(box,onchange){ C().rest('user_messages?select=user_id,from_admin,body,name,created_at,read_at,ref&order=created_at.desc&limit=300').then(function(r){ return r.ok?r.json():[]; }).then(function(a){
+    var conv=convsOf(a); box.replaceChildren(); if(!conv.length) return;
+    box.append(h('h3',{class:'listh',text:T('Συζητήσεις','Conversations')}));
+    conv.forEach(function(c){ box.append(h('button',{class:'card fbm mconv'+(c.unread?' fbnew':''),type:'button',onclick:function(){ msgThread({uid:c.uid,admin:true,title:c.name||T('Χρήστης','User'),onclose:function(){ inboxConvs(box,onchange); if(onchange) onchange(); }}); }},
+      h('div',{class:'fbh'},c.unread?h('span',{class:'fbdot',text:c.unread+' '+T('νέα','new')}):null,h('b',{text:c.name||T('Χρήστης','User')}),h('small',{text:' '+msgWhen(c.last.created_at)+(c.admin?'':' · '+T('χωρίς απάντηση','not answered'))})),
+      h('p',{class:'fbt',text:(c.last.from_admin?T('Εσύ: ','You: '):'')+String(c.last.body).slice(0,140)}))); }); }).catch(function(){}); }
 function fbUnread(){ var t=B.ls.get(FBR,'1970-01-01T00:00:00Z'); return Promise.all([C().rest('app_errors?select=at&kind=eq.feedback&at=gt.'+encodeURIComponent(t)+'&limit=99').then(function(r){ return r.ok?r.json():[]; }),C().rest('user_messages?select=id&from_admin=eq.false&read_at=is.null&ref=is.null&limit=99').then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; })]).then(function(x){ return x[0].length+x[1].length; }).catch(function(){ return 0; }); }
 /* 1.14.13: συζήτηση χρήστη ↔ Alkyon (πίνακας user_messages). Ο χρήστης βλέπει το μήνυμά του και τις απαντήσεις και μπορεί να ξαναγράψει·
    ο διαχειριστής απαντά από τα «Μηνύματα χρηστών». Κάθε νέο μήνυμα στέλνει push στον άλλον (sos-alert › action 'msg'). */
@@ -242,9 +249,10 @@ function readySheet(x){ var d=x&&x.r, body=h('div',{class:'bform'});
     body.append(h('p',{class:'sub',text:T('Θάλασσα με καλάμι, ανά είδος εξόδου: ','Sea with rod, by kind of trip: ')+Object.keys(S).map(function(k){ return (nm[k]||k)+' '+S[k]; }).join(', ')})); }
   body.append(h('small',{class:'sub',text:T('Έγκυρη είναι η έξοδος που καταγράφηκε ανεξάρτητα από το αν είχε ψάρια. Ο μετρητής είναι μόνο πληροφορία: δεν ανοίγει μάθηση και δεν αλλάζει βαθμό.','A valid trip is one recorded regardless of whether it had fish. This meter is information only: it does not switch on learning and does not change any score.')+(x.at?T(' Μέτρηση: ',' Counted: ')+String(x.at).slice(0,16).replace('T',' ')+' UTC':'')}));
   B.sheet({title:T('Ετοιμότητα αξιολόγησης βαθμού','Score evaluation readiness'),body:body}); }
-function inboxSheet(){ var body=h('div',{class:'bform fbin'},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), TOP={idea:T('Ιδέα','Idea'),bug:T('Πρόβλημα','Problem'),like:T('Μου αρέσει','I like it')};
-  B.sheet({title:T('Μηνύματα χρηστών','User messages'),body:body});
-  inboxConvs(body);
+function inboxSheet(){ var convBox=h('div',{class:'mconvs'}), body=h('div',{},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), TOP={idea:T('Ιδέα','Idea'),bug:T('Πρόβλημα','Problem'),like:T('Μου αρέσει','I like it')};
+  /* admin-inbox (1.14.135): δύο σταθερά κουτιά (συζητήσεις πάνω, «Πες μας τη γνώμη σου» κάτω)· όταν κλείσει, το Προφίλ ξαναμετράει τα αδιάβαστα */
+  B.sheet({title:T('Μηνύματα χρηστών','User messages'),body:h('div',{class:'bform fbin'},convBox,body),onclose:function(){ if(root) draw(); }});
+  inboxConvs(convBox);
   C().rest('app_errors?select=at,ver,msg,hash,stack,ua,user_id&kind=eq.feedback&order=at.desc&limit=100').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(a){
     var lastRead=B.ls.get(FBR,'1970-01-01T00:00:00Z'); if(a.length) B.ls.set(FBR,a[0].at); body.replaceChildren(); if(!a.length){ body.append(h('p',{class:'sub',text:T('Κανένα μήνυμα ακόμα.','No messages yet.')})); return; }
     a.forEach(function(m){ var meta={}; String(m.stack||'').split('\n').forEach(function(l){ var i=l.indexOf(': '); if(i>0) meta[l.slice(0,i)]=l.slice(i+2); });

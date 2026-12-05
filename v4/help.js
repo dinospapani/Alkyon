@@ -125,6 +125,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.135',[T('Διαχειριστής › Μηνύματα χρηστών: φαίνονται όλες οι συζητήσεις, και τα νέα μηνύματα που δεν έχουν ακόμα απάντηση (πρώτα όσα είναι αδιάβαστα). Ο μετρητής του Προφίλ ενημερώνεται μόλις διαβάσεις.','Admin › User messages: all conversations are shown, including new messages not answered yet (unread first). The Profile counter updates as soon as you read them.')]],
  ['1.14.134',[T('Στην εφαρμογή (Android και iPhone), «Δημιουργία αντιγράφου», εξαγωγή CSV και «Αποθήκευση σε αρχείο» του Εξοπλισμού ανοίγουν πλέον το μενού του κινητού: διάλεξε «Αποθήκευση στη συσκευή», Drive, Αρχεία ή email. Πριν δεν γινόταν τίποτα.','In the app (Android and iPhone), «Create backup», CSV export and the Tackle «Save to file» now open your phone’s menu: choose “Save to device”, Drive, Files or email. Before, nothing happened.'),
    T('Κάρτα ψαριού, εξόδου και χρονιάς: η «Κοινοποίηση» και η «Αποθήκευση» ανοίγουν σχεδόν αμέσως (εικόνα JPEG, πολύ μικρότερη).','Catch, trip and year cards: «Share» and «Save» open almost at once (JPEG image, much smaller).')]],
  ['1.14.133',[T('Τα δεδομένα της Κύπρου (ελάχιστα μεγέθη, ζώνες απαγόρευσης, τα 100 είδη του Οδηγού) έρχονται πλέον από τα πακέτα δεδομένων της εφαρμογής, και χωρίς σήμα. Ίδια δεδομένα, ίδιες ειδοποιήσεις.','Cyprus data (minimum sizes, no-fishing zones, the 100 species of the Guide) now come from the app\'s data packs, also offline. Same data, same alerts.')]],

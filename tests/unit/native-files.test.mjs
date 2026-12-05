@@ -104,7 +104,7 @@ test('native-files: card is JPEG 0.9, built once and reused by Share and Save; n
 
 test('native-files: version 1.14.134 and «What\'s new» + «How it works» ΕΛ/EN', () => {
   const H = SRC('v4/help.js');
-  assert.match(SRC('version.js'), /ALKYON_VERSION='1\.14\.134'/); assert.match(SRC('v4/sw.js'), /alkyon4-1\.14\.134/);
+  const v = SRC('version.js').match(/ALKYON_VERSION='1\.14\.(\d+)'/); assert.ok(v && +v[1] >= 134, 'version ≥ 1.14.134'); assert.match(SRC('v4/sw.js'), new RegExp('alkyon4-1\\.14\\.' + v[1]));
   assert.match(H, /\['1\.14\.134',\[T\('Στην εφαρμογή \(Android και iPhone\), «Δημιουργία αντιγράφου»/);
   assert.match(H, /CSV export and the Tackle «Save to file» now open your phone’s menu/);
   assert.match(H, /Αντίγραφο και αρχεία \(Προφίλ › Δεδομένα › Αντίγραφο ασφαλείας/); assert.match(H, /Backup and files \(Profile › Data › Backup/);
