@@ -77,8 +77,9 @@ B.backup={
   exportAll:function(){
     return B.backup.build(true).then(function(data){ var keys={length:data.nphotos};
       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
-      var a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),download:name}); document.body.append(a); a.click(); a.remove();
-      ls.set('alkyon-lastbackup',Date.now()); return keys.length; });
+      /* native-files (1.14.134): μέσω B.saveFile· στην εφαρμογή ανοίγει το μενού αποθήκευσης. Αν ο χρήστης το κλείσει, δεν γράφεται «Τελευταίο αντίγραφο». */
+      return B.saveFile(name,JSON.stringify(data),'application/json',T('Αντίγραφο ασφαλείας Alkyon','Alkyon backup')).then(function(how){
+        if(how!=='cancel') ls.set('alkyon-lastbackup',Date.now()); return how; }); });
   },
   /* import-registry (5/12/2026): το αντίγραφο ασφαλείας είναι κι αυτό parser στο μητρώο (περιοχή «backup») */
   importFile:function(file){ return file.text().then(function(t){ var R=window.AlkImport, p=R&&R.pick('backup',file.name||'',t); return p?p.read(t):B.backup.apply(JSON.parse(t)); }); },

@@ -382,10 +382,14 @@ function backupCard(){
   var lb=ls.get('alkyon-lastbackup',0), c=h('section',{class:'card'},h('h2',{text:T('Αντίγραφο ασφαλείας','Backup')}),
     h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:T('Όλα τα δεδομένα σου με τις φωτογραφίες σε ένα αρχείο, για επαναφορά σε άλλο κινητό. ','All your data and photos in one file, to restore on another phone. ')+(lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχεις κάνει ακόμα αντίγραφο.','You have not made one yet.'))}));
   var file=h('input',{type:'file',accept:'application/json,.json',class:'vh'});
-  var ex=h('button',{class:'btn pri',type:'button',text:T('Δημιουργία αντιγράφου','Create backup'),onclick:function(){ ex.disabled=true; B.backup.exportAll().then(function(){ ex.disabled=false; B.toast(T('Το αντίγραφο κατέβηκε.','Backup downloaded.')); draw(); }).catch(function(){ ex.disabled=false; B.toast(T('Το αντίγραφο απέτυχε.','Backup failed.')); }); }});
+  /* native-files (1.14.134): στην εφαρμογή το αρχείο δεν «κατεβαίνει»· ανοίγει το μενού του κινητού για να διαλέξεις πού θα μπει */
+  var ex=h('button',{class:'btn pri',type:'button',text:T('Δημιουργία αντιγράφου','Create backup'),onclick:function(){ ex.disabled=true; ex.textContent=T('Ετοιμάζω το αντίγραφο…','Preparing the backup…');
+    var done=function(){ ex.disabled=false; ex.textContent=T('Δημιουργία αντιγράφου','Create backup'); };
+    B.backup.exportAll().then(function(how){ done(); B.toast(how==='cancel'?T('Το αντίγραφο δεν αποθηκεύτηκε: έκλεισες το μενού.','The backup was not saved: you closed the menu.'):how==='shared'?T('Το αντίγραφο αποθηκεύτηκε εκεί που διάλεξες.','The backup was saved where you chose.'):T('Το αντίγραφο κατέβηκε.','Backup downloaded.')); draw(); }).catch(function(){ done(); B.toast(T('Το αντίγραφο απέτυχε.','Backup failed.')); }); }});
+  var exHint=window.AKN?h('small',{class:'muted',style:{display:'block',margin:'6px 0 0'},text:T('Θα ανοίξει το μενού του κινητού: διάλεξε «Αποθήκευση στη συσκευή», Drive, Αρχεία ή email.','Your phone’s menu will open: choose “Save to device”, Drive, Files or email.')}):null;
   var im=h('button',{class:'btn',type:'button',text:T('Επαναφορά από αρχείο','Restore from file'),onclick:function(){ file.click(); }});
   file.addEventListener('change',function(){ var f=file.files&&file.files[0]; file.value=''; if(!f) return; B.backup.importFile(f).then(function(n){ B.toast(T('Επαναφέρθηκαν ','Restored ')+n+T(' εγγραφές.',' records.')); }).catch(function(){ B.toast(T('Το αρχείο δεν διαβάστηκε.','The file could not be read.')); }); });
-  c.append(h('div',{class:'acts'},ex,im),file);
+  c.append(h('div',{class:'acts'},ex,im)); if(exHint) c.append(exHint); c.append(file);
   if(B.cloudBackupRow) c.append(B.cloudBackupRow()); /* v31z550 */
   return c;
 }

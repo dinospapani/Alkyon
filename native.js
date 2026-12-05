@@ -48,17 +48,31 @@ try{ document.documentElement.classList.add('native','native-'+window.AKN.platfo
 var ShareP=reg('Share'), FS=reg('Filesystem');
 function b64(blob){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){ res(String(r.result).split(',')[1]||''); }; r.onerror=function(){ rej(r.error); }; r.readAsDataURL(blob); }); }
 function safeName(n,i){ n=String(n||('alkyon-'+i)).replace(/[^\w.\-]+/g,'_').slice(-80); return n.indexOf('.')>0?n:n+'.png'; }
+/* native-files (1.14.134): το αρχείο γράφεται σε κομμάτια των 3 MiB (πολλαπλάσιο του 3, άρα το base64 κάθε κομματιού στέκεται
+   μόνο του και τα ελληνικά δεν κόβονται στη μέση). Ένα αντίγραφο με φωτογραφίες μπορεί να είναι δεκάδες MB: σε ένα κομμάτι
+   θα περνούσε ολόκληρο από τη γέφυρα και θα γέμιζε τη μνήμη. Πριν από κάθε κοινοποίηση σβήνουν τα αρχεία της cache «share/»
+   που είναι παλαιότερα από 1 ώρα (μια εφαρμογή-παραλήπτης μπορεί ακόμα να διαβάζει το τελευταίο). */
+var CHUNK=3*1048576;
+function writeChunked(path,blob,chunk){ chunk=chunk||CHUNK; var n=Math.max(1,Math.ceil((blob.size||0)/chunk)), p=Promise.resolve(), uri=null;
+  for(var i=0;i<n;i++)(function(i){ p=p.then(function(){ return b64(blob.slice(i*chunk,(i+1)*chunk)); }).then(function(data){ var o={path:path,data:data,directory:'CACHE',recursive:true};
+    return i?FS.appendFile(o):FS.writeFile(o).then(function(r){ uri=r&&r.uri; }); }); })(i);
+  return p.then(function(){ return uri||FS.getUri({path:path,directory:'CACHE'}).then(function(r){ return r.uri; }); }); }
+function sweep(){ var old=Date.now()-3600000;
+  return FS.readdir({path:'share',directory:'CACHE'}).then(function(r){ return Promise.all((r&&r.files||[]).filter(function(f){ return f&&f.type!=='directory'&&+f.mtime&&+f.mtime<old; })
+    .map(function(f){ return FS.deleteFile({path:'share/'+f.name,directory:'CACHE'}).catch(function(){}); })); }).catch(function(){}); }
 if(ShareP&&FS){
   var nshare=navigator.share&&navigator.share.bind(navigator), ncan=navigator.canShare&&navigator.canShare.bind(navigator);
   var mine=function(d){ d=d||{}; var fs=[].slice.call(d.files||[]);
-    var files=Promise.all(fs.map(function(f,i){ var path='share/'+Date.now()+'-'+safeName(f.name,i);
-      return b64(f).then(function(data){ return FS.writeFile({path:path,data:data,directory:'CACHE',recursive:true}); }).then(function(r){ return r.uri; }); }));
+    var files=(fs.length?sweep():Promise.resolve()).then(function(){ return Promise.all(fs.map(function(f,i){ var path='share/'+Date.now()+'-'+safeName(f.name,i);
+      return writeChunked(path,f); })); });
     return files.then(function(uris){ var o={dialogTitle:d.title||'Alkyon'}; if(d.title) o.title=d.title; if(d.text) o.text=d.text; if(d.url) o.url=d.url; if(uris.length) o.files=uris;
       return ShareP.share(o); }).then(function(){ return undefined; },function(e){ var m=String(e&&e.message||e); if(/cancel/i.test(m)){ var er=new Error('AbortError'); er.name='AbortError'; throw er; } throw e; }); };
   try{
     Object.defineProperty(navigator,'share',{configurable:true,value:function(d){ return (d&&d.files&&d.files.length)||!nshare?mine(d):nshare(d).catch(function(e){ if(e&&e.name==='AbortError') throw e; return mine(d); }); }});
     Object.defineProperty(navigator,'canShare',{configurable:true,value:function(d){ return true; }});
   }catch(e){}
+  window.AKN.files=true;   /* native-files: το B.saveFile (v4/core.js) ξέρει ότι η αποθήκευση γίνεται από το μενού κοινοποίησης */
+  window.AKN._writeChunked=writeChunked;   /* για τον έλεγχο (tests/unit/native-files) */
 }
 
 /* εξωτερικοί σύνδεσμοι από window.open (χάρτες, Telegram, οδηγοί, νόμοι): Custom Tab· οι εσωτερικοί μένουν ως έχουν */

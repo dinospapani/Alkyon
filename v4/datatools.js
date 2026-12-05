@@ -67,7 +67,8 @@ function bc(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function moonIdx(b){ var SYN=29.530588853, REF=Date.UTC(2000,0,6,18,14), a=((B.biteMs(b)-REF)/86400000)%SYN; if(a<0) a+=SYN; return Math.floor(a/SYN*8+0.5)%8; }
 function csv(name,head,rows){ var q=function(v){ v=v==null?'':String(v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  var txt='﻿'+[head].concat(rows).map(function(r){ return r.map(q).join(';'); }).join('\r\n'), a=h('a',{href:URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'})),download:name}); document.body.append(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+  var txt='﻿'+[head].concat(rows).map(function(r){ return r.map(q).join(';'); }).join('\r\n');
+  B.saveFile(name,txt,'text/csv;charset=utf-8',name).catch(function(){ B.toast(T('Η εξαγωγή απέτυχε.','Export failed.')); }); }   /* native-files (1.14.134) */
 B.csvBites=function(){ var L=B.store.raw('bites').filter(function(b){ return !b.deleted; }).sort(function(a,b){ return B.biteMs(a)-B.biteMs(b); });
   csv('alkyon-bites-'+today()+'.csv',EN?['Date','Time','Species','Latin','Lost','Bait','Technique','Depth m','Count','Weight kg','Length cm','Pressure hPa','Pressure trend','Wind Bft','Wind dir','Wave m','Sea °C','Air °C','Moon','Location','Latitude','Longitude','Released','Notes']:['Ημερομηνία','Ώρα','Είδος','Λατινικό','Χάθηκε','Δόλωμα','Τεχνική','Βάθος m','Πλήθος','Βάρος kg','Μήκος cm','Πίεση hPa','Τάση πίεσης','Άνεμος Bft','Διεύθ. ανέμου','Κύμα m','Θάλασσα °C','Αέρας °C','Σελήνη','Τοποθεσία','Πλάτος','Μήκος','Ελευθερώθηκε','Σημειώσεις'],
     L.map(function(b){ return [b.date,b.time,b.species,b.latin,b.miss?'✓':'',b.bait,b.tech,b.depth,bc(b),b.kg,b.len,b.press,b.ptrend?PT[b.ptrend]:'',b.wind==null?'':bft(b.wind),b.wdeg==null?'':COMP[Math.round((((b.wdeg%360)+360)%360)/45)%8],b.wave,b.sst!=null?Math.round(b.sst*10)/10:'',b.temp!=null?Math.round(b.temp*10)/10:'',MOON[moonIdx(b)],b.place,b.lat,b.lon,b.rel?'✓':'',b.notes]; })); };
@@ -118,9 +119,7 @@ function kml(G){ var pm=function(x,st){ return '<Placemark><name>'+xe(x.name)+'<
     +f(T('Σημεία','Spots'),G.sp.map(function(x){ return pm(x,'sp'); }))+f(T('Ψάρια','Catches'),G.fi.map(function(x){ return pm(x,'fi'); }))
     +f(T('Διαδρομές','Tracks'),G.tr.map(function(t){ return '<Placemark><name>'+xe(t.name)+'</name><styleUrl>#tr</styleUrl><LineString><tessellate>1</tessellate><coordinates>'+t.pts.map(function(p){ return p[1].toFixed(6)+','+p[0].toFixed(6)+',0'; }).join(' ')+'</coordinates></LineString></Placemark>'; }))
     +'</Document></kml>\n'; }
-function saveFile(name,txt,type){ var bl=new Blob([txt],{type:type});
-  try{ var fl=new File([bl],name,{type:type}); if(window.AKN&&navigator.canShare&&navigator.canShare({files:[fl]})){ navigator.share({files:[fl],title:name}).catch(function(){}); return; } }catch(e){}
-  var a=h('a',{href:URL.createObjectURL(bl),download:name}); document.body.append(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }
+function saveFile(name,txt,type){ B.saveFile(name,txt,type,name).catch(function(){ B.toast(T('Η εξαγωγή απέτυχε.','Export failed.')); }); }   /* native-files (1.14.134): κοινή B.saveFile */
 B.geoExport=function(fmt,o){ var G=geoItems(o||{spots:1,fish:1,tracks:1}), n=G.sp.length+G.fi.length+G.tr.length; if(!n) return 0;
   if(fmt==='kml') saveFile('alkyon-'+today()+'.kml',kml(G),'application/vnd.google-earth.kml+xml'); else saveFile('alkyon-'+today()+'.gpx',gpx(G),'application/gpx+xml'); return n; };
 B.geoText=function(fmt,o){ var G=geoItems(o||{spots:1,fish:1,tracks:1}); return fmt==='kml'?kml(G):gpx(G); };

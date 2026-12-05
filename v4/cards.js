@@ -228,16 +228,18 @@ function shareSpots(list){
 function clip(s,n){ return String(s==null?'':s).replace(/[\u0000-\u001f]/g,' ').slice(0,n); }
 
 /* ---------- προεπισκόπηση / κοινοποίηση ---------- */
-function blobOf(cv){ return new Promise(function(r){ cv.c.toBlob(r,'image/png'); }); }
-/* 1.13.2: στην εφαρμογή Android/iPhone το «κατέβασμα» με <a download> δεν δουλεύει στο WebView· η αποθήκευση γίνεται από το
-   μενού κοινοποίησης του συστήματος («Αποθήκευση στη συσκευή», Συλλογή, Drive, Αρχεία…). */
-function save(cv,name){ if(window.AKN&&navigator.share) return blobOf(cv).then(function(b){ return navigator.share({files:[new File([b],name,{type:'image/png'})],title:T('Αποθήκευση κάρτας','Save card')}).catch(function(){}); });
-  return blobOf(cv).then(function(b){ var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1500); }); }
+/* native-files (1.14.134): JPEG 0.9 αντί για PNG. Η κάρτα 1080×1350 σε PNG ήταν 2–4 MB: αργή κωδικοποίηση στο κινητό και αργό
+   πέρασμα στο μενού κοινοποίησης (~20″ στο Galaxy A56). Σε JPEG είναι ~0,3–0,5 MB, χωρίς ορατή διαφορά (η κάρτα δεν έχει διαφάνεια).
+   Το αρχείο φτιάχνεται ΜΙΑ φορά, μόλις ανοίξει η προεπισκόπηση, και το ίδιο πάει σε «Κοινοποίηση» και «Αποθήκευση».
+   Στην εφαρμογή (Android και iPhone) η «Αποθήκευση» ανοίγει το μενού του συστήματος μέσω B.saveFile. */
+function blobOf(cv){ if(!cv._bl) cv._bl=new Promise(function(r){ cv.c.toBlob(r,'image/jpeg',0.9); }); return cv._bl; }
+function save(cv,name){ return blobOf(cv).then(function(b){ return B.saveFile(name,b,'image/jpeg',T('Αποθήκευση κάρτας','Save card')); }).catch(function(){ B.toast(T('Η αποθήκευση απέτυχε.','Could not save.')); }); }
 function preview(p,name,text){
   Promise.resolve(p).then(function(cv){
-    var im=h('img',{class:'cdimg',alt:T('Προεπισκόπηση κάρτας','Card preview'),src:cv.c.toDataURL('image/png')});
+    var im=h('img',{class:'cdimg',alt:T('Προεπισκόπηση κάρτας','Card preview')});
+    blobOf(cv).then(function(b){ if(b) im.src=URL.createObjectURL(b); });
     var body=h('div',{class:'det'},im,h('div',{class:'acts'},
-      h('button',{class:'btn pri',type:'button',text:T('Κοινοποίηση','Share'),onclick:function(){ blobOf(cv).then(function(b){ var f=new File([b],name,{type:'image/png'});
+      h('button',{class:'btn pri',type:'button',text:T('Κοινοποίηση','Share'),onclick:function(){ blobOf(cv).then(function(b){ var f=new File([b],name,{type:'image/jpeg'});
         if(navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],title:'Alkyon',text:text||''}).catch(function(){});
         return save(cv,name).then(function(){ B.toast(T('Η κοινοποίηση αρχείων δεν υποστηρίζεται εδώ. Η εικόνα αποθηκεύτηκε.','File sharing is not supported here. Image saved.')); }); }); }}),
       h('button',{class:'btn',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ save(cv,name); }})));
@@ -385,13 +387,13 @@ function importShare(){
 }
 setTimeout(importShare,900); window.addEventListener('hashchange',function(){ setTimeout(importShare,200); });
 
-B.cards={fish:function(b){ preview(fishCard(b),'alkyon-fish.png',(SN(b.species)||T('Ψάρι','Fish'))+(b.kg?' '+b.kg+' kg':'')); },
+B.cards={fish:function(b){ preview(fishCard(b),'alkyon-fish.jpg',(SN(b.species)||T('Ψάρι','Fish'))+(b.kg?' '+b.kg+' kg':'')); },
   /* 1.10.5: «Κύριο είδος» = το είδος με τα περισσότερα ψάρια της εξόδου (όχι όλη η λίστα «Χ, Χ, Υ» που έβγαινε από το κουτί) */
   trip:function(t){ var sid=t.sid||t.id, sp={}; C.Store.act().forEach(function(b){ if(sid&&b.trip===sid&&b.species&&!b.miss) sp[b.species]=(sp[b.species]||0)+C.bc(b); });
     var ks=Object.keys(sp).sort(function(a,b){ return sp[b]-sp[a]; });
     if(!ks.length&&t.species){ String(t.species).split(/\s*,\s*/).forEach(function(x){ if(x&&ks.indexOf(x)<0) ks.push(x); }); }
-    if(ks.length) t=Object.assign({},t,{species:ks[0],spMore:ks.length-1}); preview(tripCard(t),'alkyon-trip.png',T('Η έξοδός μου στο Alkyon','My trip on Alkyon')); },
-  year:function(y){ preview(yearCard(y),'alkyon-'+y+'.png',T('Η χρονιά μου στο ψάρεμα','My fishing year')+' '+y); },
+    if(ks.length) t=Object.assign({},t,{species:ks[0],spMore:ks.length-1}); preview(tripCard(t),'alkyon-trip.jpg',T('Η έξοδός μου στο Alkyon','My trip on Alkyon')); },
+  year:function(y){ preview(yearCard(y),'alkyon-'+y+'.jpg',T('Η χρονιά μου στο ψάρεμα','My fishing year')+' '+y); },
   cost:costSheet,costOf:costOf,yearData:yearData};
 B.voice={ok:!!SR,fill:voiceFill,log:voiceLog,parse:parseVoice,MIC:MIC};
 /* 1.8.7: φωνητικές εντολές σε έξοδο (alkyon-vcmd): το κινητό ακούει συνέχεια και με «ψάρι / έπιασα / catch» γράφει ψάρι,
