@@ -21,3 +21,9 @@ test('έκδοση, cache και «Τι νέο» ίδια', () => {
   assert.equal(/const V = 'alkyon4-([\d.]+)'/.exec(R('v4/sw.js'))[1], v);
   assert.equal(/var NEWS=\[\s*\['([\d.]+)'/.exec(R('v4/help.js'))[1], v);
 });
+test('moon-times: «Επόμενες καλές ώρες σελήνης» και η σελήνη πάντα στην ώρα του γραφήματος', () => {
+  assert.match(R('v4/forecast-view.js'), /Επόμενες καλές ώρες σελήνης/);
+  const pc = R('v4/pwchart.js');
+  assert.match(pc, /σελήνη: εκτός περιόδου/);
+  assert.match(pc, /mq\.good\?T\(' ✓ καλή'/);
+});

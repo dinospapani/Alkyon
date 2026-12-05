@@ -585,3 +585,5 @@ details.spmore{margin-top:6px}
 details.spmore>summary{cursor:pointer;font:700 14px var(--font);color:var(--accent);padding:8px 0;list-style:none}
 details.spmore>summary::-webkit-details-marker{display:none}
 .spl .spd{font-size:13px}
+/* moon-times (5/12/2026): η σελήνη της ώρας σε καλή περίοδο */
+.hline .hlchip.mgood{background:var(--good-bg);color:var(--good-ink)}
