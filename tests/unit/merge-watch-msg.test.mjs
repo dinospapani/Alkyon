@@ -19,7 +19,7 @@ function harness(fixes) {
   const ls = { get: k => store[k], set: (k, v) => { store[k] = v; } };
   const NT = () => ({ fixes: async ({ since }) => { calls.push(since); await new Promise(r => setTimeout(r, 20)); return { fixes: fixes.filter(f => f[2] > since), diag: { raw: fixes.length, kept: fixes.length } }; } });
   const track = () => store['alkyon-track'];
-  const src = "var DGM={}, MGE='';\n" + ['dgf', 'mergeFixes'].map(n => fn(TRIP, n)).join('\n') + '\n' +
+  const src = "var DGM={}, MGE='', START_ACC=30, START_WAIT=120000;\n" + ['dgf', 'startBad', 'mergeFixes'].map(n => fn(TRIP, n)).join('\n') + '\n' +   /* trip-pos 1.14.138: startBad, svcCheck */
     TRIP.slice(TRIP.indexOf('var mfQ=Promise.resolve();'), TRIP.indexOf('function mergeFixes(')) + '\nreturn {mergeQ, mergeFixes};';
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 111320;
   const M = new Function('NT', 'load', 'track', 'ls', 'B', 'dist', 'need', 'dgm', src)(NT, () => ({ active: true, id: 'T1', start: 0 }), track, ls, { emit() {} }, dist, () => 12, () => {});

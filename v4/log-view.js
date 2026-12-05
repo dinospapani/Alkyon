@@ -116,6 +116,8 @@ function detail(b){
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.filter(function(r,i){ return r&&r[1]!=null&&(i<3||r[1]!=='–'); }) /* 1.14.114: «Πού» χωρίς όνομα → μόνο η γραμμή «Συντεταγμένες» */.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
   /* 1.14.114: συντεταγμένες στη μορφή του χρήστη με 📋 αντιγραφή */
   if(typeof b.lat==='number'&&typeof b.lon==='number'&&B.coordText){ body.lastChild.firstChild.append(h('div',{class:'row cprow'},h('span',{text:T('Συντεταγμένες','Coordinates')}),h('b',{text:B.coordText(b.lat,b.lon)}),B.copyCoordBtn(function(){ return {lat:b.lat,lon:b.lon}; }))); }
+  /* trip-pos (1.14.138): το «Ψάρι εδώ» δεν βρήκε φρέσκια θέση (ούτε της εξόδου ούτε της διαδρομής) και κράτησε την τελευταία γνωστή */
+  if(b.posOld&&typeof b.lat==='number') body.lastChild.firstChild.append(h('div',{class:'row posold'},h('span',{class:'wn',text:T('⚠ Η θέση μπορεί να είναι παλιά (το κινητό δεν είχε νέα θέση τη στιγμή του ψαριού).','⚠ The position may be old (the phone had no fresh position at the moment of the catch).')}),h('button',{type:'button',class:'btn sm',text:T('Διόρθωση','Fix'),onclick:function(){ fixPos(); }})));
   /* στάδιο 7: από πού ήρθαν οι συνθήκες και τι λείπει */
   if(B.whyCatch&&B.whyCatch.qual){ var dqx=B.whyCatch.qual(b); if(dqx) body.lastChild.append(dqx); }
   if(b.tk&&b.tk.length){ var tkn=b.tk.map(function(id){ var x=S().get('tackle',id); return x?x.name:null; }).filter(Boolean); if(tkn.length) body.append(h('div',{class:'card'},h('h2',{text:T('Εξοπλισμός','Tackle')}),h('p',{class:'p',text:tkn.join(', ')}))); }
@@ -133,7 +135,7 @@ function detail(b){
   /* 1.6.1: διόρθωση του σημείου στον χάρτη· στη συρτή η εφαρμογή μαθαίνει πόσο πίσω πάει το δόλωμα */
   var fixPos=function(){ sh.close(true); var back=location.hash||'#log';
     B.mapPick({lat:b.lat,lon:b.lon,z:16,back:back,title:T('Πού ήταν το ψάρι;','Where was the catch?'),saveLabel:T('Αποθήκευση','Save'),onPick:function(la,lo){ var cur=S().get('bites',b.id); if(!cur) return;
-      var msg=B.troll&&B.troll.calibrate?B.troll.calibrate(cur,la,lo):null; S().save('bites',Object.assign({},cur,{lat:+la.toFixed(5),lon:+lo.toFixed(5)},cur.troll&&typeof cur.boatLat==='number'?{troll:Object.assign({},cur.troll,{fixed:1})}:{})); B.emit('store','alkyon-bites');
+      var msg=B.troll&&B.troll.calibrate?B.troll.calibrate(cur,la,lo):null; var nx=Object.assign({},cur,{lat:+la.toFixed(5),lon:+lo.toFixed(5)},cur.troll&&typeof cur.boatLat==='number'?{troll:Object.assign({},cur.troll,{fixed:1})}:{}); delete nx.posOld; if(nx.posq) nx.posq='map'; S().save('bites',nx);   /* trip-pos: διορθωμένη θέση */ B.emit('store','alkyon-bites');
       B.toast(msg||T('Το σημείο διορθώθηκε.','Position fixed.')); }}); };
   var goThere=function(){ sh.close(true); B.goTo(b.lat,b.lon,b.species||b.place||''); };
   if(typeof b.lat==='number'){

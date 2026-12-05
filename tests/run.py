@@ -3431,6 +3431,22 @@ with sync_playwright() as p:
     check('Αγγλικά: «General rules: Cyprus Territorial Seas» (1.14.92)', r==[True,True], r)
     check('1.14.92: χωρίς σφάλματα JS', not pg._errs and not pe._errs, [pg._errs,pe._errs]); c.close(); c2.close()
 
+    print('# trip-pos (1.14.138): «Ψάρι εδώ» με φρέσκια θέση ή σημείο της διαδρομής, ποτέ σιωπηλά το σπίτι')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""()=>{ const now=Date.now(); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.95,lon:33.40,t:now-3600000}));
+      localStorage.setItem('alkyon-track',JSON.stringify({id:'x',pts:[[34.95,33.40,now-3600000,20],[34.70,33.05,now-30000,6]],m:0}));
+      AK.trip.fix=()=>({lat:34.95,lon:33.40,t:now-3600000});
+      const a=AK.quickRec(false,null,null,true), A=AK.store.get('bites',a);
+      localStorage.setItem('alkyon-track',JSON.stringify({id:'x',pts:[[34.95,33.40,now-3600000,20]],m:0}));
+      const b=AK.quickRec(false,null,now,true), Bb=AK.store.get('bites',b);
+      AK.trip.fix=()=>({lat:34.71,lon:33.06,t:Date.now()-1000}); const c2=AK.quickRec(false,null,null,true), C2=AK.store.get('bites',c2);
+      return [[A.lat,A.lon,A.posq,!!A.posOld],[Bb.lat,Bb.lon,Bb.posq,!!Bb.posOld],[C2.lat,C2.lon,C2.posq,!!C2.posOld],b]; }""")
+    check('trip-pos: παλιά θέση εξόδου → σημείο διαδρομής της στιγμής· χωρίς τέτοιο → θέση με σημάδι «παλιά»· φρέσκια θέση → αυτή',
+          r[:3]==[[34.7,33.05,'track',False],[34.95,33.4,'old',True],[34.71,33.06,'live',False]], r)
+    pg.evaluate("id=>AK.biteDetail(AK.store.get('bites',id))", r[3]); pg.wait_for_timeout(800)
+    t=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const w=s&&s.querySelector('.row.posold'); return w?[w.textContent.includes('Η θέση μπορεί να είναι παλιά'), !!w.querySelector('button')]:null; }")
+    check('trip-pos: στο φύλλο του ψαριού «⚠ Η θέση μπορεί να είναι παλιά» με «Διόρθωση»', t==[True,True], t)
+    check('trip-pos: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# 1.14.94 καταγραφή παρασκηνίου: το αποτέλεσμα της εκκίνησης φαίνεται στη διάγνωση (iPhone + Android)')
     def natrun(tripjs):
         c=ctx(b); c.add_init_script("window.AKN={site:location.origin+'/',platform:'android',openExternal:function(){},trip:"+tripjs+"};"

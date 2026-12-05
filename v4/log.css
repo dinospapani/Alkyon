@@ -841,3 +841,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkbri .tkbrcn{position:absolute;right:4px;bottom:3px;font:650 10.5px/1.2 var(--font);font-style:normal;padding:2px 6px;border-radius:8px;background:color-mix(in srgb,var(--tk-plate-2) 80%,transparent);color:var(--ink)}
 .tkbri{position:relative}
 :root:root .tkbri .tk3 img{height:100%;width:100%;object-fit:fill}
+
+/* trip-pos (1.14.138): «η θέση μπορεί να είναι παλιά» στο φύλλο του ψαριού */
+.row.posold{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.row.posold .wn{flex:1;min-width:0;font:600 13px/1.35 var(--font);color:#f2a65a;white-space:normal}

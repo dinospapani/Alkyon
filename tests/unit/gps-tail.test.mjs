@@ -57,7 +57,7 @@ test('mergeFixes refreshes the service diag even when no new fixes arrived (it u
   const ls = { get: k => store[k], set: (k, v) => { store[k] = v; } };
   const diag = { t0: S + 270, t1: S + 414, raw: 1, kept: 1 };
   const mergeFixes = new Function('NT', 'load', 'track', 'ls', 'B', 'dist', 'need', 'dgm',
-    "var DGM={}, MGE='';\n" + fn(TRIP, 'dgf') + '\n' + fn(TRIP, 'mergeFixes') + '\nreturn mergeFixes;')(
+    "var DGM={}, MGE='', START_ACC=30, START_WAIT=120000;\n" + ['dgf', 'startBad', 'svcCheck', 'mergeFixes'].map(n => fn(TRIP, n)).join('\n') + '\nreturn mergeFixes;')(   /* trip-pos 1.14.138: startBad, svcCheck */
     () => ({ fixes: async () => ({ fixes: [], diag }) }), () => ({ active: true, id: 'T1', start: S }), () => q, ls, { emit() {} }, () => 0, () => 12, () => {});
   assert.equal(await mergeFixes(), 0);
   assert.deepEqual(store['alkyon-track'].d.n, diag);
