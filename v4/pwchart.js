@@ -105,11 +105,14 @@ B.pwChart=function(pts,cfg){
     var bits=[cfg.timeLabel?cfg.timeLabel(q.t,ri,nowI):loc(q.t).slice(11,16)]; if(q.p!=null) bits.push(U.press(q.p));
     if(d3!=null) bits.push(T('τάση ','trend ')+(d3>0?'+':'')+B.num(d3,1)+T(' /3ω',' /3h'));
     if(q.w!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.w)+(q.d!=null?' '+dirTxt(q.d):'')+(q.g!=null?', '+T('ριπές ','gusts ')+U.wind(q.g):''));
-    var mq=moonAt(q.t+1800000); if(mq) bits.push(mLbl(mq));
+    /* moon-times (5/12/2026): η σελήνη στην ώρα που διάλεξες, πάντα (όχι μόνο μέσα σε περίοδο)· «✓ καλή» όταν η περίοδος είναι και καλή (άνεμος, πίεση, ριπές), αλλιώς «εκτός περιόδου · επόμενη …» */
+    var mq=moonAt(q.t+1800000), mk=null;
+    if(mq){ bits.push(T('σελήνη: ','moon: ')+mLbl(mq)+(mq.good?T(' ✓ καλή',' ✓ good'):'')); if(mq.good) mk=bits.length-1; }
+    else if(per.length&&rk!=='catch'){ var nq=per.filter(function(x){ return x.s>q.t+1800000; })[0]; bits.push(T('σελήνη: εκτός περιόδου','moon: no period')+(nq?T(' · επόμενη ',' · next ')+loc(nq.s).slice(11,16):'')); }
     if(lmean!=null&&typeof q.l==='number'){ var nx=pts[Math.min(n-1,ri+1)].l, pv=pts[Math.max(0,ri-1)].l, tr=typeof nx==='number'&&typeof pv==='number'?nx-pv:0, cmv=Math.round((q.l-lmean)*100);
       bits.push(T('στάθμη ','sea level ')+(cmv>0?'+':'')+cmv+' cm'+(Math.abs(tr)<0.006?T(' (νεκρό νερό)',' (slack)'):tr>0?' ↑':' ↓')); }
     /* 1.14.39: η ώρα ως τίτλος και οι τιμές σε ετικέτες, αντί για μία πυκνή γραμμή */
-    rd.replaceChildren(h('b',{class:'hlt',text:bits[0]}),h('span',{class:'hlc'},bits.slice(1).map(function(x){ return h('span',{class:'hlchip',text:x}); })));
+    rd.replaceChildren(h('b',{class:'hlt',text:bits[0]}),h('span',{class:'hlc'},bits.slice(1).map(function(x,j){ return h('span',{class:'hlchip'+(j+1===mk?' mgood':''),text:x}); })));
   }
   scrub(svg,function(fx){ var x=fx*W; setSel(Math.round((x-Lm)/((W-Lm-R)/(n-1))),true); });
   if(cfg.sel!=null&&cfg.sel<n) setSel(cfg.sel,true); else setSel(Math.max(0,nowI),false);

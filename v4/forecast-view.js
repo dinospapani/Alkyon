@@ -937,7 +937,7 @@ function pwFill(body,v,p,fc,rk){
     /* 1.9.26: οι επόμενες καλές περίοδοι (σελήνη + άνεμος + πίεση)· ★ όταν πέφτουν και κοντά σε αυγή ή σούρουπο */
     var gd=per.filter(function(x){ return x.good&&x.s>now; }).slice(0,3);
     var lbl=function(x){ var ds=loc(x.s).slice(0,10); return (ds!==td?B.dayName(ds,td).toLowerCase()+' ':'')+hmm(x.s)+'–'+hmm(x.e)+' '+(x.kind==='major'?T('κύρια','major'):T('δευτερεύουσα','minor'))+(twN(x)?' ★':'')+(x.vOk?'':' 🌊'+(x.wv!=null?' '+B.num(x.wv,1)+' m':'')); };
-    out.push(h('div',{class:'pwgood'},h('b',{text:T('Καλές ώρες σελήνης','Good moon times')}),
+    out.push(h('div',{class:'pwgood'},h('b',{text:T('Επόμενες καλές ώρες σελήνης','Next good moon times')}) /* moon-times 5/12: «Επόμενες»: μετρά από τώρα, δεν ακολουθεί την ώρα του γραφήματος */,
       h('span',{text:gd.length?gd.map(lbl).join(' · '):!per.some(function(x){ return x.s>now; })?T('Οι επόμενες φαίνονται στις 3 ή 7 μέρες.','The next ones show in 3 or 7 days.'):T('Καμία στο διάστημα του γραφήματος: ή φυσά πάνω από το όριό σου ή πέφτει η πίεση.','None in this range: wind over your limit or pressure falling.')})));
     /* 1.9.28: το κύμα δεν κόβει την «καλή ώρα» (το ψάρι τσιμπά ανεξάρτητα)· απλώς λέει να ψάξεις απάνεμο κόλπο */
     if(gd.some(function(x){ return !x.vOk; })) out.push(h('p',{class:'foot',style:{margin:'4px 0 0'},text:T('🌊 = καλή ώρα για τσίμπημα, αλλά έχει ψηλό κύμα στα ανοιχτά. Ψάξε κόλπο ή μέρος απάνεμο από το κύμα (δες «Έκθεση ακτής» πιο κάτω).','🌊 = a good time for bites, but waves are high offshore. Look for a bay or a spot sheltered from the swell (see “Coast exposure” below).')}));
