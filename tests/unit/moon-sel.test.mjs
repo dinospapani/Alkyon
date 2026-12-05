@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };   /* νεότερες εκδόσεις περνούν */
 const FV = rd('v4/forecast-view.js'), PW = rd('v4/pwchart.js');
 
 test('moon-sel: the chart selection updates the moon line (onSel → moonSel), and it starts at the restored selection or «now»', () => {
@@ -24,5 +25,5 @@ test('moon-sel: «Next good moon times» still count from now (decision 5/12)', 
 });
 test('moon-sel: «What\'s new» 1.14.139 ΕΛ/EN and version', () => {
   const H = rd('v4/help.js'); assert.match(H, /\['1\.14\.139',\[T\('Πρόγνωση › «Πίεση, άνεμος, σελήνη»/); assert.match(H, /Moon at Tomorrow 09:00/);
-  assert.match(rd('version.js'), /ALKYON_VERSION='1\.14\.139'/); assert.match(rd('v4/sw.js'), /alkyon4-1\.14\.139/);
+  const v = rd('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(atLeast(v, '1.14.139'), v); assert.ok(rd('v4/sw.js').includes("'alkyon4-" + v + "'"));
 });

@@ -366,7 +366,8 @@ function grLocalCard(){
   const G=window.GR_LOCAL, box=h('div',{class:'card'},h('h3',{text:T2('Τοπικές απαγορεύσεις Λιμενικών Αρχών','Local prohibitions of Port Authorities')}),
     h('p',{text:T2('Σε πολλά λιμάνια απαγορεύεται κάθε ψάρεμα, ή επιτρέπεται μόνο από συγκεκριμένα σημεία (π.χ. Καβάλα: μόνο ανάμεσα στην αποβάθρα Νο 1 και Νο 3 μπροστά από το Τελωνείο). Εδώ είναι ό,τι αφορά τον ερασιτέχνη από τις σελίδες του Λιμενικού. Στον χάρτη, με το επίπεδο «Απαγορεύσεις», τα λιμάνια έχουν σήμα ⚓ και οι περιοχές με συντεταγμένες φαίνονται με χρώμα· κατά την έξοδο έρχεται ειδοποίηση.',
       'In many harbours all fishing is banned, or allowed only from certain spots (e.g. Kavala: only between quay No 1 and No 3, in front of the Customs House). Here is what concerns recreational fishers from the Hellenic Coast Guard pages, summarised and translated from Greek. On the map, with the «Restrictions» layer, harbours have a ⚓ sign and areas with coordinates are coloured; on a trip you get an alert.')}));
-  if(!G){ if(!grlLoading){ grlLoading=true; const sc=document.createElement('script'); sc.src='../gr-local.js'; sc.onload=()=>{ if(lawC==='gr') renderLaw(); }; document.head.append(sc); }
+  if(!G){ if(!grlLoading){ grlLoading=true; const done=()=>{ if(lawC==='gr') renderLaw(); };   /* 1.14.140: από το pack region-gr-local (εφεδρεία gr-local.js) */
+      if(window.AlkyonPacks) window.AlkyonPacks.need(['region-gr-local']).then(done,()=>{ grlLoading=false; }); else { const sc=document.createElement('script'); sc.src='../gr-local.js'; sc.onload=done; document.head.append(sc); } }
     box.append(h('p',{class:'muted',text:T2('Φόρτωση…','Loading…')})); return box; }
   const p=window.AK&&AK.lastPos&&AK.lastPos(), dk=a=>p?Math.hypot((a.c[0]-p.lat)*111,(a.c[1]-p.lon)*111*Math.cos(p.lat*Math.PI/180)):0;
   const list=G.a.slice().sort((x,y)=>p?dk(x)-dk(y):nm(x).localeCompare(nm(y),EN?'en':'el'));

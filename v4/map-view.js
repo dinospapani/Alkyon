@@ -29,7 +29,8 @@ var SPT=EN?['Rocks / reef','Sand','Wreck','Ledge / drop-off','Current / open wat
 /* Leaflet φορτώνεται μόνο όταν ανοίξει ο χάρτης */
 var lp=null, zl=false, lzLeaf=B.leaflet; /* 1.5.2: αν το lazy.js έχει ήδη αρχίσει να φορτώνει το Leaflet, το ίδιο φόρτωμα (όχι δεύτερο) */
 function zones(){ if(zl) return; zl=true; if(!window.ZONES&&window.AlkyonPacks) window.AlkyonPacks.need(['region-cy']).then(function(){ if(map) drawOverlays(); },function(){});   /* 1.14.133: ζώνες Κύπρου από το pack (εφεδρεία zones.js) */
-  [['ZONES_GR','../zones-gr.js'],['GR_LOCAL','../gr-local.js']].concat(window.AlkyonPacks?[]:[['ZONES','../zones.js']]).forEach(function(x){ if(window[x[0]]) return; var z=document.createElement('script'); z.src=x[1]; z.onload=function(){ if(map) drawOverlays(); }; document.head.appendChild(z); }); }
+  if(window.AlkyonPacks&&!(window.ZONES_GR&&window.GR_LOCAL)) window.AlkyonPacks.need(['region-gr','region-gr-local']).then(function(){ if(map) drawOverlays(); },function(){});   /* 1.14.140: Ελλάδα από τα packs (εφεδρεία zones-gr.js / gr-local.js) */
+  (window.AlkyonPacks?[]:[['ZONES_GR','../zones-gr.js'],['GR_LOCAL','../gr-local.js'],['ZONES','../zones.js']]).forEach(function(x){ if(window[x[0]]) return; var z=document.createElement('script'); z.src=x[1]; z.onload=function(){ if(map) drawOverlays(); }; document.head.appendChild(z); }); }
 /* 1.11.3: η χώρα που δείχνει ο χάρτης (για τον τίτλο της «Απαγόρευσης» και το EMODnet, που καλύπτει μόνο την Ευρώπη) */
 function viewReg(){ try{ var c=map.getCenter(); return B.region?B.region(c.lat,c.lng):null; }catch(e){ return null; } }
 function inEurope(){ try{ var c=map.getCenter(); return c.lat>26&&c.lat<72&&c.lng>-32&&c.lng<45; }catch(e){ return true; } }

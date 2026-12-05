@@ -786,10 +786,10 @@ with sync_playwright() as p:
     c.close()
 
     print('# packs-a (§13): ίδια εφαρμογή όταν τα δεδομένα έρχονται από τα packs (προσομοίωση του (β))')
-    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world','species-cy100','species-cy100-en')}
+    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','region-gr-local','laws-world','species-cy100','species-cy100-en')}
     STUB={'knowledge.js':{'SPKB':PK['species-med']['kb']},'species.js':{'SPECIES_DB':PK['species-med']['names']},'rules.js':{'MIN_SIZES':PK['region-cy']['minSizes']},
           'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['species-cy100']['list']},'cy100-en.js':{'CY100EN':PK['species-cy100-en']['list']},
-          'zones-gr.js':{'ZONES_GR':PK['region-gr']['zones']},'gr-local.js':{'GR_LOCAL':PK['region-gr']['local']},'laws-world.js':{'ALKYON_LAWS':PK['laws-world']['laws'],'ALKYON_LAWS_EU':PK['laws-world']['eu']}}
+          'zones-gr.js':{'ZONES_GR':PK['region-gr']['zones']},'gr-local.js':{'GR_LOCAL':PK['region-gr-local']['local']},'laws-world.js':{'ALKYON_LAWS':PK['laws-world']['laws'],'ALKYON_LAWS_EU':PK['laws-world']['eu']}}
     def packrun(lang, packs):
         c=ctx(b,lang=lang)
         if packs:
@@ -843,6 +843,33 @@ with sync_playwright() as p:
     r2=pg.evaluate("()=>[Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ALKYON_PACK_SRC||{})['region-cy'],!!(AK.zoneCheck(34.869,33.653)||{}).inside]")
     check('packs-b-cy: με την εκκίνηση μεγέθη και ζώνες από το pack (χωρίς rules.js/zones.js)· χωρίς σήμα το ίδιο, και η Αφαλάτωση Λάρνακας πιάνεται',
           r1[0]>20 and r1[1]>40 and r1[2]=='pack' and r2==[r1[0],r1[1],'pack',True] and not [x for x in got if x in ('rules.js','zones.js')], [r1,r2,got,pg._errs]); c.close()
+
+    print('# packs-b-gr (1.14.140): δεδομένα Ελλάδας από τα packs (ζώνες MPA, τοπικά Λιμενικών), ίδια με το αποτύπωμα, εφεδρεία .js, χωρίς σήμα')
+    _sp=_ilu.spec_from_file_location('gr_golden',os.path.join(ROOT,'tools','gr-golden.py')); GG=_ilu.module_from_spec(_sp); _sp.loader.exec_module(GG)
+    GRG=json.load(open(os.path.join(ROOT,'tests','gr-golden.json'),encoding='utf8'))
+    for blk in (False,True):
+        _got=[]
+        def _rt(c,blk=blk):
+            c.on('request', lambda r: _got.append(r.url.split('/')[-1]) if r.url.split('/')[-1] in ('zones-gr.js','gr-local.js','region-gr.json','region-gr-local.json') else None)
+            if blk: c.route('**/packs/*.json', lambda r: r.fulfill(status=404, body='no'))
+        R=GG.capture(b,ctx,page,BASE,_rt); S=GG.strip(R); bad=[k for k in GRG if S.get(k)!=GRG[k]]; want='js' if blk else 'pack'
+        srcok=all((R['src-map'] or {}).get(i)==want for i in ('region-gr','region-gr-local')) and all((R['src-'+l] or {}).get('region-gr-local')==want for l in ('el','en'))
+        reqok=('zones-gr.js' in _got and 'gr-local.js' in _got) if blk else not [x for x in _got if x.endswith('.js')]
+        check('packs-b-gr: %s, ζώνες (%d σημεία), Λιμενικά (%d σημεία × 2 εποχές) και κάρτα του Οδηγού ΕΛ/EN ίδια με το αποτύπωμα'%('εφεδρεία από τα παλιά .js' if blk else 'από τα packs',S['zones']['n'],S['local']['n']),
+              not bad and srcok and reqok and not R['errs-map'] and not R['errs-el'] and not R['errs-en'], [bad,R['src-map'],R['src-el'],sorted(set(_got)),R['errs-map'],R['errs-el'],R['errs-en']])
+    _pz=json.load(open(os.path.join(ROOT,'packs','region-gr.json'),encoding='utf8'))['zones']
+    _zi=[x[0] for x in GRG['zones']['inz'] if x[1]][0]; _z=[z for z in _pz if z['n']==_zi][0]; _rg=_z['p'][0][0] if isinstance(_z['p'][0][0][0],list) else _z['p'][0]
+    _zc=[sum(q[0] for q in _rg)/len(_rg), sum(q[1] for q in _rg)/len(_rg)]
+    c=ctx(b); got=[]; c.on('request', lambda r: got.append(r.url.split('/')[-1]) if r.url.split('/')[-1] in ('zones-gr.js','gr-local.js','region-gr.json','region-gr-local.json') else None)
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    pg.evaluate("c=>{ AK.trip.active=()=>true; AK.trip.fix=()=>({lat:c[0],lon:c[1],t:Date.now()}); AK.emit('trip'); }", _zc); pg.wait_for_timeout(5000)
+    r=pg.evaluate("n=>[(window.ALKYON_PACK_SRC||{})['region-gr'], !!window.ZONES_GR, [...document.querySelectorAll('.toast,#toast,.tst')].map(e=>e.textContent).join(' | ').includes(n) || JSON.stringify(AK.ls.get('alkyon-v4-inbox',[])).includes(n)]", _zi)
+    check('packs-b-gr: σε έξοδο μέσα σε ζώνη MPA της Ελλάδας η ειδοποίηση έρχεται με τις ζώνες από το pack region-gr (χωρίς zones-gr.js)',
+          r[0]=='pack' and r[1] and r[2] and 'region-gr.json' in got and 'zones-gr.js' not in got and not pg._errs, [r,_zi,got,pg._errs]); c.close()
+    c=ctx(b,sw=True); c.add_init_script(GG.MAP_INIT); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500); pg.evaluate("()=>navigator.serviceWorker.ready"); pg.wait_for_timeout(6000)
+    c.set_offline(True); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("c=>[(window.ALKYON_PACK_SRC||{})['region-gr'],(window.ALKYON_PACK_SRC||{})['region-gr-local'],(window.ZONES_GR||[]).length,((window.GR_LOCAL||{}).a||[]).length,!!(AK.zoneCheck(c[0],c[1])||{}).inside]", _zc)
+    check('packs-b-gr: χωρίς σήμα ο χάρτης παίρνει ζώνες και Λιμενικά Ελλάδας από τα packs του service worker, και η ζώνη πιάνεται', r==['pack','pack',GRG['zones']['counts'][0],GRG['zones']['counts'][1],True] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# packs-b-load (1.14.131): νόμοι από τα packs, εφεδρικά από τα παλιά .js, και χωρίς σήμα')
     def lawsrun(lang, block=False):
