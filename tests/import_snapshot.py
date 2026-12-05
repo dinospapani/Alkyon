@@ -18,13 +18,21 @@ def clean(o):
     if isinstance(o, list): return [clean(x) for x in o]
     return o
 
+# ίδια ζώνη ώρας παντού (το baseline γράφτηκε σε ώρα Κύπρου· το CI τρέχει σε UTC): ώρες χωρίς ζώνη (UDDF, CSV) διαβάζονται ως τοπικές
+def sctx(b):
+    c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', timezone_id='Asia/Nicosia')
+    c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
+    c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond)
+    c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    return c
+
 def snapshot():
     out = {'plotter': {}, 'sounder': {}}
     names = sorted(os.listdir(FIX))
     with sync_playwright() as p:
         b = p.chromium.launch()
         for n in [x for x in names if not x.startswith('snd')]:
-            c = ctx(b); pg = page(c); pg.goto(BASE + '/v4/#log'); pg.wait_for_timeout(2500)
+            c = sctx(b); pg = page(c); pg.goto(BASE + '/v4/#log'); pg.wait_for_timeout(2500)
             pg.evaluate("()=>{ localStorage.removeItem('alkyon-dives'); AK.importSheet(); }"); pg.wait_for_timeout(900)
             pg.set_input_files('.sheet input[type=file]', os.path.join(FIX, n)); pg.wait_for_timeout(1500)
             r = pg.evaluate("""()=>{ const sh=[...document.querySelectorAll('.sheet')]; const st=document.querySelector('.sheet [role=status]');
@@ -33,7 +41,7 @@ def snapshot():
                 pg.evaluate("()=>{ const pv=[...document.querySelectorAll('.sheet')].find(s=>/Προεπισκόπηση/.test(s.textContent)); pv.querySelector('.btn.pri').click(); }"); pg.wait_for_timeout(700)
             r['saved'] = clean(pg.evaluate("()=>({spots:AK.store.raw('spots').filter(s=>!s.deleted), trips:AK.store.raw('trips').filter(s=>!s.deleted), dives:JSON.parse(localStorage.getItem('alkyon-dives')||'[]')})"))
             r['errs'] = pg._errs; out['plotter'][n] = r; c.close()
-        c = ctx(b); pg = page(c); pg.goto(BASE + '/v4/#log'); pg.wait_for_timeout(2500)
+        c = sctx(b); pg = page(c); pg.goto(BASE + '/v4/#log'); pg.wait_for_timeout(2500)
         pg.evaluate("()=>AK.loadScripts(['sounder-parse.js'])"); pg.wait_for_timeout(500)
         files = {n: base64.b64encode(open(os.path.join(FIX, n), 'rb').read()).decode() for n in names}
         for n in names:
