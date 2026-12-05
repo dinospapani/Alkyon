@@ -1447,8 +1447,8 @@
 0
 ]
 },
-"guide-el": "84a1a1c3200a5307927f50b4eca065c9be3e21b1c875ef79c224e7f076c0fd8a",
-"guidelen-el": 173559,
+"guide-el": "471cae23796364b0184faae09679acfdb623f9c6ccf5fc2872157aba8af3eea4",
+"guidelen-el": 155890,
 "min-el": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1464,10 +1464,10 @@
 "{\"la\":\"Dentex dentex\",\"min\":0}",
 "{\"la\":\"Homarus gammarus\",\"min\":30}"
 ],
-"minlist-el": "286fa6e766258c05c78936cc6d7519911ed603eaac2b797cfae23822e5eebd7c",
+"minlist-el": "06acb362422ee55d776d025d92e59a67b7079da05b411f0976d39678217a60e7",
 "log-el": "ΗμερολόγιοΈξοδοιΣημείαΨάριαΕργαλείαΣτατιστικάΔιάστημαΌλα",
-"guide-en": "486c46ccaa995c05bf539983b7ef689a8cb8b5b14a5e39acc2489e473caed92e",
-"guidelen-en": 165536,
+"guide-en": "e752b08e0b43522a0c55434d18d31f526d5d69e67ecf8e522764babab11a1914",
+"guidelen-en": 149011,
 "min-en": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1483,6 +1483,6 @@
 "{\"la\":\"Dentex dentex\",\"min\":0}",
 "{\"la\":\"Homarus gammarus\",\"min\":30}"
 ],
-"minlist-en": "0861eb018d906e3e3418b93845c72f621a84c8f45a7ebde144c88648df0b7ed6",
+"minlist-en": "1993c6c5e5ebb0cc99a439e7c930ec6d39faab222b178e8a5e25d3b711db4134",
 "log-en": "LogbookTripsSpotsCatchesGearStatsPeriodAll"
 }
