@@ -810,6 +810,23 @@ with sync_playwright() as p:
         check('%s packs-a: με τα δεδομένα από τα packs, Πρόγνωση, Οδηγός (είδη, μεγέθη, νόμοι), ζώνες απαγόρευσης και μετρητές ίδια με σήμερα'%lang,
               len(same)==4 and A['g'][0]>0 and A['g'][3]>0 and len(A['#guide'])>500 and not A['errs'] and not Bp['errs'], [same, A['g'], Bp['g'], A['zones'], Bp['zones'], A['errs'], Bp['errs']])
 
+    print('# packs-b-laws (1.14.129): νόμοι Κύπρου/Ελλάδας από το laws-local.js, ίδιοι χαρακτήρα προς χαρακτήρα με πριν (tests/laws-local-golden.json)')
+    import importlib.util as _ilu
+    _sp=_ilu.spec_from_file_location('laws_golden',os.path.join(ROOT,'tools','laws-golden.py')); LG=_ilu.module_from_spec(_sp); _sp.loader.exec_module(LG)
+    GOLD=json.load(open(os.path.join(ROOT,'tests','laws-local-golden.json'),encoding='utf8'))
+    R=LG.capture(b,ctx,page,BASE); errs=R.pop('errs-el')+R.pop('errs-en')
+    for k in ('el-cy','el-gr','en-cy','en-gr'):
+        bad=[i for i,(x,y) in enumerate(zip(R[k]['cards'],GOLD[k])) if x!=y]
+        check('%s Νόμοι: κάθε κάρτα από το laws-local.js ίδια με το αποτύπωμα (και ίδιος αριθμός καρτών)'%k,
+              R[k]['n']==len(LG.BLOCKS[k[3:]]) and len(R[k]['cards'])==len(GOLD[k]) and not bad, [R[k]['n'],len(R[k]['cards']),len(GOLD[k]),bad])
+    check('packs-b-laws: χωρίς σφάλματα JS', not errs, errs)
+    pk=json.load(open(os.path.join(ROOT,'packs','laws-local.json'),encoding='utf8')); c=ctx(b,lang='en')
+    c.route('**/'+BASE.split('//')[1]+'/laws-local.js', lambda r: r.fulfill(status=200,content_type='application/javascript; charset=utf-8',body='window.ALKYON_LAWS_LOCAL='+json.dumps(pk['laws'],ensure_ascii=False)+';'))
+    pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(800)
+    pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[0].click()"); pg.wait_for_timeout(1500)
+    t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
+    check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
+
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     v=pg.evaluate("()=>{const e=document.querySelector('.mclay'); const ok=!!e&&getComputedStyle(e).display!=='none'; e&&e.click(); return ok}"); pg.wait_for_timeout(700)

@@ -4,6 +4,7 @@
      packs/region-cy.json    ← rules.js (MIN_SIZES), zones.js (ZONES), cy100.js (CY100), cy100-en.js (CY100EN)
      packs/region-gr.json    ← zones-gr.js (ZONES_GR), gr-local.js (GR_LOCAL)
      packs/laws-world.json   ← laws-world.js (ALKYON_LAWS, ALKYON_LAWS_EU)
+     packs/laws-local.json   ← laws-local.js (ALKYON_LAWS_LOCAL: νόμοι Κύπρου/Ελλάδας, 1.14.129 Packs β)
    Στο (α) η εφαρμογή ΔΕΝ διαβάζει ακόμα τα packs: τα παλιά αρχεία μένουν η πηγή. Τα tests ισοδυναμίας (tests/unit/packs.test.mjs)
    δείχνουν ότι packs.js δίνει ακριβώς τα ίδια δεδομένα· στο (β) αλλάζει η πηγή, μία χώρα τη φορά.
    Χρήση: node tools/build-packs.mjs [--check]   (--check: αποτυγχάνει αν τα packs δεν είναι ενημερωμένα) */
@@ -17,6 +18,7 @@ export const PACKS = {
   'region-cy': { kind: 'region', country: 'cy', files: ['rules.js', 'zones.js', 'cy100.js', 'cy100-en.js'], map: { minSizes: 'MIN_SIZES', zones: 'ZONES', species100: 'CY100', species100En: 'CY100EN' } },
   'region-gr': { kind: 'region', country: 'gr', files: ['zones-gr.js', 'gr-local.js'], map: { zones: 'ZONES_GR', local: 'GR_LOCAL' } },
   'laws-world': { kind: 'laws', files: ['laws-world.js'], map: { laws: 'ALKYON_LAWS', eu: 'ALKYON_LAWS_EU' } },
+  'laws-local': { kind: 'laws', files: ['laws-local.js'], map: { laws: 'ALKYON_LAWS_LOCAL' } },
 };
 export function globalsOf(files) {
   const win = {}, ctx = vm.createContext({ window: win, Math, JSON, Object, Array, String, Number, Date });

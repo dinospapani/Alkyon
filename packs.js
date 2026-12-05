@@ -9,9 +9,10 @@ var FORMAT='alkyon-pack/1';
 var MAP={
   species:{kb:'SPKB',names:'SPECIES_DB'},
   region:{cy:{minSizes:'MIN_SIZES',zones:'ZONES',species100:'CY100',species100En:'CY100EN'},gr:{zones:'ZONES_GR',local:'GR_LOCAL'}},
-  laws:{laws:'ALKYON_LAWS',eu:'ALKYON_LAWS_EU'}
+  laws:{laws:'ALKYON_LAWS',eu:'ALKYON_LAWS_EU'},
+  'laws-local':{laws:'ALKYON_LAWS_LOCAL'}   /* 1.14.129 (β): νόμοι Κύπρου/Ελλάδας */
 };
-function fieldsOf(p){ if(!p||p.format!==FORMAT) throw new Error('pack: άγνωστη μορφή'); var m=p.kind==='region'?MAP.region[p.country]:MAP[p.kind]; if(!m) throw new Error('pack: άγνωστο είδος '+p.kind+(p.country?'/'+p.country:'')); return m; }
+function fieldsOf(p){ if(!p||p.format!==FORMAT) throw new Error('pack: άγνωστη μορφή'); var m=p.kind==='region'?MAP.region[p.country]:(p.kind==='laws'&&MAP[p.id])||MAP[p.kind]; if(!m) throw new Error('pack: άγνωστο είδος '+p.kind+(p.country?'/'+p.country:'')); return m; }
 /* pack → { ΟΝΟΜΑ: δεδομένα } */
 function globals(p){ var m=fieldsOf(p), o={}; Object.keys(m).forEach(function(k){ if(p[k]===undefined) throw new Error('pack '+p.id+': λείπει '+k); o[m[k]]=p[k]; }); return o; }
 /* φόρτωση από το δίκτυο/cache (στο (β)) */
