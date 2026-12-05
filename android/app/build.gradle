@@ -36,8 +36,11 @@ android {
     buildTypes {
         release {
             if (System.getenv('ALKYON_KEYSTORE_PATH')) signingConfig signingConfigs.release
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            /* android-r8 (5/12/2026): R8 για μικρότερο κώδικα και λιγότερη μνήμη (Play › App bundle explorer › «DEX code optimization: Low»).
+               Το proguard-android-optimize.txt (όχι το proguard-android.txt, που έχει -dontoptimize). Κανόνες στο proguard-rules.pro. */
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
