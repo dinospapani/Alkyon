@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Garmin" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxx="http://www.garmin.com/xmlschemas/GpxExtensions/v3">
+<wpt lat="34.7531" lon="32.4012"><name>Ξέρα 1</name><desc>καλό για σφυρίδα</desc><sym>Fishing Hot Spot Facility</sym><extensions><gpxx:WaypointExtension><gpxx:Depth>23.4</gpxx:Depth></gpxx:WaypointExtension></extensions></wpt>
+<wpt lat="34.7600" lon="32.4100"><name>Ναυάγιο</name><ele>-41.2</ele></wpt>
+<wpt lat="0" lon="0"><name>bad</name></wpt>
+<trk><name>Πρωινό</name><trkseg>
+<trkpt lat="34.75" lon="32.40"><time>2026-11-20T05:00:00Z</time></trkpt>
+<trkpt lat="34.76" lon="32.41"><time>2026-11-20T05:30:00Z</time></trkpt>
+<trkpt lat="34.77" lon="32.43"><time>2026-11-20T06:10:00Z</time></trkpt>
+</trkseg></trk>
+<rte><name></name><rtept lat="34.70" lon="32.50"/><rtept lat="34.72" lon="32.55"/></rte>
+</gpx>

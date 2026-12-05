@@ -121,19 +121,30 @@ function garmin(buf){
   var odd=out.filter(function(q){ return q.d%2===1; }).length, zz=odd<=out.length*0.1;
   return out.map(function(q){ q.d=(zz?(q.d%2?-(q.d+1)/2:q.d/2):q.d)/1000; return q; }).filter(function(q){ return okD(q.d); }); }
 
-function kindOf(name,head){ var n=(name||'').toLowerCase();
-  if(/\.son$/.test(n)) return 'son'; if(/\.dat$/.test(n)) return 'hdat'; if(/\.rsd$/.test(n)) return 'rsd';
-  if(/\.sl2$/.test(n)) return 'sl2'; if(/\.sl3$/.test(n)) return 'sl3';
-  if(/\.gpx$/.test(n)) return 'gpx'; if(/\.csv$/.test(n)) return 'csv';
-  if(/\.(nmea|n0183|log|txt|nma)$/.test(n)) return 'nmea';
-  if(head&&/<gpx/i.test(head)) return 'gpx'; if(head&&/^\s*[$!][A-Z]{5},/m.test(head)) return 'nmea'; return null; }
+/* import-registry (5/12/2026): οι μορφές του βυθομέτρου είναι parsers στο κοινό μητρώο (v4/import-registry.js, περιοχή «sounder»).
+   Ίδια σειρά με πριν: πρώτα από την κατάληξη (.son, .dat, .rsd, .sl2, .sl3, .gpx, .csv, NMEA), μετά από το περιεχόμενο (<gpx, $XXXXX,). */
+var REG=root.AlkImport||(typeof require==='function'?(function(){ try{ return require('./import-registry.js'); }catch(e){ return null; } })():null);
+function ext(re){ return function(n){ return re.test(n); }; }
+var SND=[
+  {id:'son',label:'Humminbird .SON',match:ext(/\.son$/),read:function(buf,t0){ return {kind:'son',pts:humSon(buf,t0||null)}; },provides:['position','depth','time']},
+  {id:'hdat',label:'Humminbird .DAT',match:ext(/\.dat$/),read:function(buf){ return {kind:'hdat',pts:[],t0:humDat(buf)}; },provides:['time','meta']},
+  {id:'rsd',label:'Garmin .RSD',match:ext(/\.rsd$/),read:function(buf){ return {kind:'rsd',pts:garmin(buf)}; },provides:['position','depth','temp']},
+  {id:'sl2',label:'Lowrance / Simrad .sl2',match:ext(/\.sl2$/),read:function(buf){ return {kind:'sl2',pts:sl(buf,'sl2')}; },provides:['position','depth','temp','time']},
+  {id:'sl3',label:'Lowrance / Simrad .sl3',match:ext(/\.sl3$/),read:function(buf){ return {kind:'sl3',pts:sl(buf,'sl3')}; },provides:['position','depth','temp','time']},
+  {id:'gpx',label:'GPX',text:true,match:function(n,h){ return /\.gpx$/.test(n)||(h!=null&&/<gpx/i.test(h)); },read:function(txt){ return {kind:'gpx',pts:gpx(txt)}; },provides:['position','depth','temp','time']},
+  {id:'csv',label:'CSV',text:true,match:ext(/\.csv$/),read:function(txt){ return {kind:'csv',pts:csv(txt)}; },provides:['position','depth','temp','time']},
+  {id:'nmea',label:'NMEA 0183',text:true,match:function(n,h){ return /\.(nmea|n0183|log|txt|nma)$/.test(n)||(h!=null&&/^\s*[$!][A-Z]{5},/m.test(h)); },read:function(txt){ return {kind:'nmea',pts:nmea(txt)}; },provides:['position','depth','temp','time']}];
+SND.forEach(function(p){ p.area='sounder'; p.needsText=false; if(REG&&!REG.get('sounder',p.id)) REG.add(p); });
+function pick(name,head){ if(REG) return REG.pick('sounder',name,head);
+  var n=String(name||'').toLowerCase(), i; for(i=0;i<SND.length;i++) if(SND[i].match(n,null)) return SND[i]; if(head==null) return null;
+  for(i=0;i<SND.length;i++) if(SND[i].match(n,head)) return SND[i]; return null; }
+function kindOf(name,head){ var p=pick(name,head); return p?p.id:null; }
 /* f: File ή {name, buf (ArrayBuffer)} */
-function parse(name,buf){ var k=kindOf(name,null);
-  if(k==='sl2'||k==='sl3') return {kind:k,pts:sl(buf,k)};
-  if(k==='son') return {kind:k,pts:humSon(buf,null)}; if(k==='rsd') return {kind:k,pts:garmin(buf)}; if(k==='hdat') return {kind:k,pts:[],t0:humDat(buf)};
-  var txt=new TextDecoder('utf-8').decode(new Uint8Array(buf)); if(!k) k=kindOf('',txt.slice(0,4000));
-  if(k==='gpx') return {kind:k,pts:gpx(txt)}; if(k==='csv') return {kind:k,pts:csv(txt)}; if(k==='nmea') return {kind:k,pts:nmea(txt)};
-  var p=csv(txt); if(p.length) return {kind:'csv',pts:p}; p=nmea(txt); if(p.length) return {kind:'nmea',pts:p};
+function parse(name,buf){ var p=pick(name,null);
+  if(p&&!p.text) return p.read(buf);
+  var txt=new TextDecoder('utf-8').decode(new Uint8Array(buf)); if(!p) p=pick('',txt.slice(0,4000));
+  if(p) return p.read(txt);
+  var q=csv(txt); if(q.length) return {kind:'csv',pts:q}; q=nmea(txt); if(q.length) return {kind:'nmea',pts:q};
   return {kind:null,pts:[]}; }
 /* πολλά αρχεία μαζί (Humminbird: .DAT + B00x.SON): η ώρα από το .DAT περνά στα .SON */
 function parseMany(files){ var t0=null; files.forEach(function(f){ if(kindOf(f.name)==='hdat') t0=humDat(f.buf); });

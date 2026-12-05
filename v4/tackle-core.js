@@ -80,7 +80,8 @@ B.backup={
       var a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),download:name}); document.body.append(a); a.click(); a.remove();
       ls.set('alkyon-lastbackup',Date.now()); return keys.length; });
   },
-  importFile:function(file){ return file.text().then(function(t){ return B.backup.apply(JSON.parse(t)); }); },
+  /* import-registry (5/12/2026): το αντίγραφο ασφαλείας είναι κι αυτό parser στο μητρώο (περιοχή «backup») */
+  importFile:function(file){ return file.text().then(function(t){ var R=window.AlkImport, p=R&&R.pick('backup',file.name||'',t); return p?p.read(t):B.backup.apply(JSON.parse(t)); }); },
   apply:function(d){
     return Promise.resolve().then(function(){ var n=0, keep={};
       /* 1.14.83 (P0.2): επαναφορά χωρίς να ξαναζωντανεύει ό,τι σβήστηκε μετά το αντίγραφο και χωρίς να πατά νεότερες αλλαγές (κρατά το _u του αντιγράφου) */
@@ -97,4 +98,6 @@ B.backup={
       return p.then(function(){ return n; }); });
   }
 };
+/* import-registry: αντίγραφο ασφαλείας του Alkyon (JSON) → B.backup.apply, όπως πριν */
+if(window.AlkImport) AlkImport.add({id:'alkyon-backup',area:'backup',label:'Alkyon JSON',needsText:true,match:function(){ return true; },read:function(t){ return B.backup.apply(JSON.parse(t)); },provides:['position','time','depth','temp','catches','route','meta']});
 })();

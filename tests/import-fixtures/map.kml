@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+<Placemark><name>Λιμάνι</name><description><![CDATA[<b>ράμπα</b> εδώ]]></description><Point><coordinates>32.4089,34.7565,-12</coordinates></Point></Placemark>
+<Placemark><name>Γραμμή</name><LineString><coordinates>32.40,34.75,0 32.41,34.76,0 32.42,34.78,0</coordinates></LineString></Placemark>
+</Document></kml>

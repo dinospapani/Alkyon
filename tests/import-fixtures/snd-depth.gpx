@@ -1,0 +1,1 @@
+<gpx xmlns:g="x"><trk><trkseg><trkpt lat="34.7" lon="33"><time>2026-11-01T06:00:00Z</time><extensions><g:TrackPointExtension><g:Depth>12.5</g:Depth><g:Temperature>21.5</g:Temperature></g:TrackPointExtension></extensions></trkpt><trkpt lat="34.71" lon="33.01"><extensions><g:TrackPointExtension><g:Depth>14</g:Depth></g:TrackPointExtension></extensions></trkpt></trkseg></trk></gpx>
