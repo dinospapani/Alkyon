@@ -539,7 +539,7 @@ check('Νέα: η έκδοση 1.10.8 υπάρχει στα «Τι νέο»', /\
   check('Χώρα από τη θέση: Ελλάδα (και νησιά απέναντι από την Τουρκία), Κύπρος, όχι τα τουρκικά παράλια (1.11.0)', !bad.length, bad);
   const zs = fs.readFileSync(path.join(ROOT, 'zones-gr.js'), 'utf8'); const W = {}; new Function('window', zs)(W);
   check('Ελλάδα: θαλάσσιες περιοχές χωρίς ψάρεμα (Γυάρος, Αλόννησος, Ζάκυνθος) για τις ειδοποιήσεις (1.11.0, 1.11.2)', Array.isArray(W.ZONES_GR) && W.ZONES_GR.length >= 15 && W.ZONES_GR.some(z => /Γυάρου/.test(z.n)) && W.ZONES_GR.some(z => /Αλοννήσου|Πιπέρι/.test(z.n)) && W.ZONES_GR.some(z => /Ζακύνθου/.test(z.n)) && W.ZONES_GR.every(z => z.p && z.n && !/\([A-Za-zÓó]/.test(z.n)), W.ZONES_GR && W.ZONES_GR.map(z => z.n));
-  const gc = fs.readFileSync(path.join(ROOT, 'v4', 'guide-core.js'), 'utf8');
+  const gc = fs.readFileSync(path.join(ROOT, 'v4', 'guide-core.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'laws-local.js'), 'utf8');   /* 1.14.129: τα κείμενα των νόμων είναι στο laws-local.js */
   check('Οδηγός › Νόμοι: και για την Ελλάδα (5 kg, ψαροντούφεκο, Μάιος, ελάχιστα μεγέθη ΕΕ) (1.11.0)', /function renderLawGR/.test(gc) && /Έως 5 kg ψάρια ή κεφαλόποδα/.test(gc) && /Όχι τον Μάιο/.test(gc) && /'Sparus aurata':23/.test(gc));
   check('Νέα: η έκδοση 1.11.0 υπάρχει στα «Τι νέο»', /\['1\.11\.0',\[T\('Το Alkyon και για την Ελλάδα/.test(fs.readFileSync(path.join(ROOT, 'v4', 'help.js'), 'utf8')));
 }

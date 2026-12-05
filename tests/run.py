@@ -786,9 +786,9 @@ with sync_playwright() as p:
     c.close()
 
     print('# packs-a (§13): ίδια εφαρμογή όταν τα δεδομένα έρχονται από τα packs (προσομοίωση του (β))')
-    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world')}
+    PK={n:json.load(open(os.path.join(ROOT,'packs',n+'.json'),encoding='utf8')) for n in ('species-med','region-cy','region-gr','laws-world','species-cy100','species-cy100-en')}
     STUB={'knowledge.js':{'SPKB':PK['species-med']['kb']},'species.js':{'SPECIES_DB':PK['species-med']['names']},'rules.js':{'MIN_SIZES':PK['region-cy']['minSizes']},
-          'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['region-cy']['species100']},'cy100-en.js':{'CY100EN':PK['region-cy']['species100En']},
+          'zones.js':{'ZONES':PK['region-cy']['zones']},'cy100.js':{'CY100':PK['species-cy100']['list']},'cy100-en.js':{'CY100EN':PK['species-cy100-en']['list']},
           'zones-gr.js':{'ZONES_GR':PK['region-gr']['zones']},'gr-local.js':{'GR_LOCAL':PK['region-gr']['local']},'laws-world.js':{'ALKYON_LAWS':PK['laws-world']['laws'],'ALKYON_LAWS_EU':PK['laws-world']['eu']}}
     def packrun(lang, packs):
         c=ctx(b,lang=lang)
@@ -809,6 +809,86 @@ with sync_playwright() as p:
         same=[k for k in ('#forecast','#guide','zones','g') if A[k]==Bp[k]]
         check('%s packs-a: με τα δεδομένα από τα packs, Πρόγνωση, Οδηγός (είδη, μεγέθη, νόμοι), ζώνες απαγόρευσης και μετρητές ίδια με σήμερα'%lang,
               len(same)==4 and A['g'][0]>0 and A['g'][3]>0 and len(A['#guide'])>500 and not A['errs'] and not Bp['errs'], [same, A['g'], Bp['g'], A['zones'], Bp['zones'], A['errs'], Bp['errs']])
+
+    print('# packs-b-laws (1.14.129): νόμοι Κύπρου/Ελλάδας από το laws-local.js, ίδιοι χαρακτήρα προς χαρακτήρα με πριν (tests/laws-local-golden.json)')
+    import importlib.util as _ilu
+    _sp=_ilu.spec_from_file_location('laws_golden',os.path.join(ROOT,'tools','laws-golden.py')); LG=_ilu.module_from_spec(_sp); _sp.loader.exec_module(LG)
+    GOLD=json.load(open(os.path.join(ROOT,'tests','laws-local-golden.json'),encoding='utf8'))
+    R=LG.capture(b,ctx,page,BASE); errs=R.pop('errs-el')+R.pop('errs-en')
+    for k in ('el-cy','el-gr','en-cy','en-gr'):
+        bad=[i for i,(x,y) in enumerate(zip(R[k]['cards'],GOLD[k])) if x!=y]
+        check('%s Νόμοι: κάθε κάρτα από το laws-local.js ίδια με το αποτύπωμα (και ίδιος αριθμός καρτών)'%k,
+              R[k]['n']==len(LG.BLOCKS[k[3:]]) and len(R[k]['cards'])==len(GOLD[k]) and not bad, [R[k]['n'],len(R[k]['cards']),len(GOLD[k]),bad])
+    check('packs-b-laws: χωρίς σφάλματα JS', not errs, errs)
+    pk=json.load(open(os.path.join(ROOT,'packs','laws-local.json'),encoding='utf8')); c=ctx(b,lang='en')
+    c.route('**/'+BASE.split('//')[1]+'/laws-local.js', lambda r: r.fulfill(status=200,content_type='application/javascript; charset=utf-8',body='window.ALKYON_LAWS_LOCAL='+json.dumps(pk['laws'],ensure_ascii=False)+';'))
+    pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(800)
+    pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[0].click()"); pg.wait_for_timeout(1500)
+    t=pg.evaluate("b=>{ const cs=[...document.getElementById('g-law').children].filter(e=>e.classList.contains('card')&&!e.classList.contains('lawwarn')); return cs.map((e,i)=>b[i]?null:e.outerHTML).filter(x=>x!==null) }",LG.BLOCKS['cy'])
+    check('packs-b-laws: με τα δεδομένα από το packs/laws-local.json, ίδιοι νόμοι Κύπρου (en)', t==GOLD['en-cy'] and not pg._errs, [len(t),pg._errs]); c.close()
+
+    print('# packs-b-cy (1.14.133): δεδομένα Κύπρου από τα packs (μεγέθη, ζώνες, 100 είδη), ίδια με το αποτύπωμα, εφεδρεία .js, χωρίς σήμα')
+    _sp=_ilu.spec_from_file_location('cy_golden',os.path.join(ROOT,'tools','cy-golden.py')); CG=_ilu.module_from_spec(_sp); _sp.loader.exec_module(CG)
+    CYG=json.load(open(os.path.join(ROOT,'tests','cy-golden.json'),encoding='utf8'))
+    for blk in (False,True):
+        R=CG.capture(b,ctx,page,BASE,(lambda c: c.route('**/packs/*.json', lambda r: r.fulfill(status=404, body='no'))) if blk else None)
+        S=CG.strip(R); bad=[k for k in CYG if S.get(k)!=CYG[k]]; want='js' if blk else 'pack'
+        srcok=all(R['src-'+l].get(i)==want for l in ('el','en') for i in ('region-cy','species-cy100')) and R['src-en'].get('species-cy100-en')==want
+        check('packs-b-cy: %s, ζώνες (%d σημεία), μεγέθη, Οδηγός › Είδη και ονόματα ΕΛ/EN ίδια με το αποτύπωμα'%('εφεδρεία από τα παλιά .js' if blk else 'από τα packs',S['zones']['n']),
+              not bad and srcok and not R['errs-el'] and not R['errs-en'], [bad,R['src-el'],R['src-en'],R['errs-el'],R['errs-en']])
+    c=ctx(b,sw=True); got=[]; c.on('request', lambda r: got.append(r.url.split('/')[-1]) if r.url.split('/')[-1] in ('rules.js','zones.js','cy100.js') and not r.service_worker else None)   # όχι η προφόρτωση του service worker
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500); pg.evaluate("()=>navigator.serviceWorker.ready"); pg.wait_for_timeout(6000)
+    r1=pg.evaluate("()=>[Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ALKYON_PACK_SRC||{})['region-cy']]")
+    c.set_offline(True); pg.reload(); pg.wait_for_timeout(3500); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r2=pg.evaluate("()=>[Object.keys(window.MIN_SIZES||{}).length,(window.ZONES||[]).length,(window.ALKYON_PACK_SRC||{})['region-cy'],!!(AK.zoneCheck(34.869,33.653)||{}).inside]")
+    check('packs-b-cy: με την εκκίνηση μεγέθη και ζώνες από το pack (χωρίς rules.js/zones.js)· χωρίς σήμα το ίδιο, και η Αφαλάτωση Λάρνακας πιάνεται',
+          r1[0]>20 and r1[1]>40 and r1[2]=='pack' and r2==[r1[0],r1[1],'pack',True] and not [x for x in got if x in ('rules.js','zones.js')], [r1,r2,got,pg._errs]); c.close()
+
+    print('# packs-b-load (1.14.131): νόμοι από τα packs, εφεδρικά από τα παλιά .js, και χωρίς σήμα')
+    def lawsrun(lang, block=False):
+        c=ctx(b,lang=lang); got=[]
+        c.on('request', lambda r: got.append(r.url.split('/')[-1]) if '/packs' in r.url or '/laws-' in r.url else None)
+        if block: c.route('**/packs/*.json', lambda r: r.fulfill(status=404, body='no'))
+        pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(2500)
+        out={}
+        for i,cc in enumerate(('cy','gr')):
+            pg.evaluate("i=>document.querySelectorAll('#g-law .lawc button')[i].click()", i); pg.wait_for_timeout(1500)
+            out[cc]=pg.evaluate(LG.CARDS_JS, LG.BLOCKS[cc])['cards']
+        pg.select_option('#g-law select.lawsel','hr'); pg.wait_for_timeout(800)
+        hr=pg.evaluate("()=>document.getElementById('g-law').textContent.includes(window.LANG==='en'?'Croatia':'Κροατία')")
+        r=dict(src=pg.evaluate("()=>window.ALKYON_LAWS_SRC"), got=sorted(set(got)), out=out, hr=hr, errs=pg._errs); c.close(); return r
+    for lang in ('el','en'):
+        r=lawsrun(lang)
+        check('%s packs-b-load: νόμοι από τα packs (χωρίς laws-local.js / laws-world.js), ίδιοι με το αποτύπωμα, και Κροατία'%lang,
+              r['src']=='packs' and 'laws-local.json' in r['got'] and 'laws-world.json' in r['got'] and 'laws-local.js' not in r['got'] and 'laws-world.js' not in r['got']
+              and r['out']['cy']==GOLD[lang+'-cy'] and r['out']['gr']==GOLD[lang+'-gr'] and r['hr'] and not r['errs'], [r['src'],r['got'],r['hr'],r['errs']])
+    r=lawsrun('el',block=True)
+    check('packs-b-load: αν αποτύχουν τα packs, ίδιοι νόμοι από τα παλιά laws-local.js / laws-world.js',
+          r['src']=='js' and 'laws-local.js' in r['got'] and 'laws-world.js' in r['got'] and r['out']['cy']==GOLD['el-cy'] and r['out']['gr']==GOLD['el-gr'] and r['hr'] and not r['errs'], [r['src'],r['got'],r['hr'],r['errs']])
+    c=ctx(b,sw=True); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>navigator.serviceWorker.ready"); pg.wait_for_timeout(6000); c.set_offline(True)
+    pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500); pg.click('button[data-g=law]'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("()=>[window.ALKYON_LAWS_SRC, document.getElementById('g-law').textContent.includes('Τέλος άδειας 35 €.')]")
+    check('packs-b-load: χωρίς σήμα, οι νόμοι ανοίγουν από τα packs του service worker', r==['packs',True], [r,pg._errs]); c.close()
+
+    print('# gr-local-en (1.14.130): κάρτα Λιμενικών Αρχών στα αγγλικά')
+    for lang in ('en','el'):
+        c=ctx(b,lang=lang); c.set_geolocation({'latitude':40.93,'longitude':24.41}); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(1500)
+        pg.evaluate("()=>localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:40.93,lon:24.41,t:Date.now()}))"); pg.reload(); pg.wait_for_timeout(3000)
+        pg.click('button[data-g=law]'); pg.wait_for_timeout(800); pg.evaluate("()=>document.querySelectorAll('#g-law .lawc button')[1].click()"); pg.wait_for_timeout(2500)
+        r=pg.evaluate("""()=>{ const cs=[...document.querySelectorAll('#g-law .card')], k=cs.find(e=>e.querySelector('details.sp')); if(!k) return null;
+          const c=k.cloneNode(true), mu=[...c.querySelectorAll('li .muted')].map(e=>e.textContent), ay=mu.filter(x=>x.startsWith(window.LANG==='en'?'(all year':'(όλο το έτος')).length;
+          c.querySelectorAll('li .muted').forEach(e=>e.remove());   /* περίοδος · αριθμός απόφασης: ο αριθμός μένει όπως είναι· οι περίοδοι ελέγχονται στο unit gr-local-en */
+          const t=c.textContent.replace(/ADA [0-9A-ZΑ-Ω-]+/g,''), gr=(t.match(/[^\\s]*[α-ωά-ώΑ-Ω][^\\s]*/g)||[]);
+          return {h3:k.querySelector('h3').textContent, first:k.querySelector('details.sp summary b').textContent, n:k.querySelectorAll('details.sp').length, gr:gr.slice(0,8), ngr:gr.length,
+                  link:k.querySelector('details.sp .note a').textContent, open:!!k.querySelector('details.sp[open]'), ay:ay} }""")
+        if lang=='en':
+            check('en: Λιμενικές Αρχές με αγγλικό τίτλο, λιμάνια, κανόνες, περιόδους και πηγή (μόνο οι αριθμοί αποφάσεων μένουν ελληνικά) (1.14.130)',
+                  r and r['h3']=='Local prohibitions of Port Authorities' and r['first'].startswith('Kavala') and r['n']>=60 and r['ngr']==0 and r['ay']>=50 and r['link']=='Coast Guard page' and r['open'], r)
+        else:
+            check('el: Λιμενικές Αρχές όπως πριν (ελληνικά, η πιο κοντινή ανοιχτή πρώτη) (1.14.130)',
+                  r and r['h3']=='Τοπικές απαγορεύσεις Λιμενικών Αρχών' and r['first'].startswith('Καβάλα') and r['n']>=60 and r['ay']>=50 and r['link']=='Σελίδα Λιμενικού' and r['open'], r)
+        check('%s gr-local-en: χωρίς σφάλματα JS'%lang, not pg._errs, pg._errs); c.close()
 
     print('# βελτιώσεις 1.9.6 (εμφάνιση 1.8.33)')
     c=ctx(b); c.add_init_script("if(!sessionStorage.ml){sessionStorage.ml=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
@@ -1432,13 +1512,13 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, H=AK.tkArt.HAS3D, o={};
       o.lures=AK.tkArt.LURE.filter(k=>!A('lure',k,null)); o.p1=A('lure','slow',['purple']); o.p2=A('lure','minnow',['pink','silver']); o.holo=A('lure','jig',['holo']); o.glow=A('lure','soft',['glow']);
-      o.gear=['rod','reel','line','leader','hook','set','other'].filter(t=>!A(t,'',null)); o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
+      o.gear=['rod','reel','line','leader','hook','set','other','gun','shaft','band','knife','fins','mask','suit','weights','float','watch'].filter(t=>!A(t,'',null));   /* 1.14.132: και ψαροντούφεκο, βέργα, λάστιχο, μαχαίρι */ o.lineCol=A('line','',['yellow']); o.fixRod=A('rod','',null);
       const names=Object.keys(H); o.n=names.length; o.miss=[];
       for(const n of names){ for(const f of [n+'.webp'].concat(/^(g-line|k-line)$|^(?!g-|k-)(?!other$)/.test(n)?[n+'-m.webp']:[])){ const r=await fetch('../img/tk3/'+f); if(!r.ok) o.miss.push(f); } }
       return o; }""")
     check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
           not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
-          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=31 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
+          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=35 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
       out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];

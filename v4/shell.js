@@ -13,7 +13,7 @@ B.lazyView=function(name,title,files){ if(VIEWS[name]) return; var stub={title:t
     B.loadScripts(files).then(function(){ if(cur!==name||VIEWS[name]===stub) return; el.replaceChildren(); VIEWS[name].mount(el); document.title=(VIEWS[name].title||'Alkyon')+' · Alkyon'; })
     .catch(function(){ if(cur!==name) return; el.replaceChildren(h('div',{class:'card empty iserr'},h('p',{text:T('Δεν φορτώθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Could not load. Check your connection and try again.')}),h('button',{class:'btn',type:'button',text:T('Ξανά','Retry'),onclick:function(){ el.replaceChildren(); stub.mount(el); }}))); }); }};
   VIEWS[name]=stub; };
-B.lazyView('guide',T('Οδηγός','Guide'),['guide-core.js','guide-view.js']);
+B.lazyView('guide',T('Οδηγός','Guide'),['guide-core.js','guide-view.js']); /* 1.14.131: οι νόμοι φορτώνονται από τα packs όταν ανοίξουν (guide-core.js lawsLoad) */
 /* σύγκριση χρονιών: κάρτα που φορτώνει το years.js όταν φανεί */
 if(!B.yearsCard) B.yearsCard=function(){ var box=h('div',{class:'lzyears'}); B.loadScripts(['years.js']).then(function(){ if(B.yearsCard&&!B.yearsCard._stub&&box.isConnected) box.replaceWith(B.yearsCard()); }).catch(function(){}); return box; }; B.yearsCard._stub=1;
 /* εισαγωγή από plotter/ρολόι: φορτώνει το import-view.js όταν το ζητήσεις */
@@ -133,7 +133,7 @@ function start(){
   /* v31z520: στα αγγλικά, ό,τι έμεινε ελληνικό (ονόματα ειδών, τεχνικές, δολώματα, συμβουλές της γνώσης) μεταφράζεται με το λεξικό της κλασικής */
   if(window.LANG==='en'&&window.AlkyonTrWatch){ window.ALKYON_TRBODY=true; try{ AlkyonTrWatch(document.body); }catch(e){} }
   /* στα αγγλικά: και η πλήρης λίστα ειδών Κύπρου (cy100), ώστε να μεταφράζονται και ονόματα όπως «Στήρα», «Πίγγα» */
-  if(window.LANG==='en'&&!window.CY100) setTimeout(function(){ var sc=document.createElement('script'); sc.src='../cy100.js'; sc.onload=function(){ try{ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n, G=/[\u0370-\u03FF]/; while((n=w.nextNode())){ if(G.test(n.nodeValue)&&window.AlkyonTr){ var v=window.spName?window.spName(n.nodeValue):n.nodeValue; if(v!==n.nodeValue) n.nodeValue=v; } } }catch(e){} }; document.head.appendChild(sc); },1500);
+  if(window.LANG==='en'&&!window.CY100) setTimeout(function(){ var sc={}, go=function(f){ if(window.AlkyonPacks) window.AlkyonPacks.need(['species-cy100']).then(f,function(){}); else { var s=document.createElement('script'); s.src='../cy100.js'; s.onload=f; document.head.appendChild(s); } }; /* 1.14.133: από το pack species-cy100 */ sc.onload=function(){ try{ var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n, G=/[\u0370-\u03FF]/; while((n=w.nextNode())){ if(G.test(n.nodeValue)&&window.AlkyonTr){ var v=window.spName?window.spName(n.nodeValue):n.nodeValue; if(v!==n.nodeValue) n.nodeValue=v; } } }catch(e){} }; go(sc.onload); },1500);
   window.addEventListener('hashchange',route);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden&&cur&&VIEWS[cur].resume) VIEWS[cur].resume(); });
   route();
