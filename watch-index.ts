@@ -278,8 +278,20 @@ export async function notifyPhone(F, uid, msg, ttl) {
   return n;
 }
 function later(p) { try { if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime && typeof EdgeRuntime.waitUntil === 'function') { EdgeRuntime.waitUntil(p); return Promise.resolve(); } } catch (e) {} return p; }
+export async function health(F = fetch, now = Date.now()) {
+  try {
+    const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
+    const r = await F(url + '/storage/v1/object/backups/_system/heartbeat.json', { headers: { apikey: key, Authorization: 'Bearer ' + key } });
+    const hb = r.ok ? await r.json() : null, at = hb && hb.at ? Date.parse(hb.at) : 0, age = at ? Math.round((now - at) / 60000) : null;
+    const sf = hb && +hb.safeFails || 0, ok = !!at && age <= 30 && sf < 3;
+    return J({ ok: ok ? 1 : 0, watch: 1, hb: age, safeFails: sf }, ok ? 200 : 503);
+  } catch (e) { return J({ ok: 0, watch: 1, hb: null, err: 'read' }, 503); }
+}
 export async function handle(req, F = fetch, now = Date.now()) {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  /* small-1203 (5/12/2026): ?health=1 για εξωτερικό έλεγχο (UptimeRobot) και το watchdog. 200 όταν ο quick-processor έγραψε heartbeat
+     τα τελευταία 30′ και ο έλεγχος ασφαλείας δεν απέτυχε 3 φορές στη σειρά· αλλιώς 503. Μόνο ηλικία και μετρητής, κανένα στοιχείο χρήστη. */
+  if (req.method === 'GET' && new URL(req.url).searchParams.get('health') === '1') return health(F, now);
   const via = await regionProxy(req, F); if (via) return via;
   const u = new URL(req.url), q = u.searchParams, ip = await ipOfReq(req);
   const user = async (code) => { const v = await userOf(F, code, now, ip).catch(() => null); return v && v.limited ? null : v; };

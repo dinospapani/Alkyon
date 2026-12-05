@@ -211,8 +211,11 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const PING_WAIT_MIN = 15, LOWBAT = 10;
   // 1.9.50: τα σφάλματα των βημάτων μαζεύονται (για ειδοποίηση στους διαχειριστές στο τέλος· βλ. βήμα 9)
   const ERRS = [], log0 = log;
-  const STEP_ERR = /^(Telegram updates|Telegram send|Email send|Telegram ping|port note decide|port notes|weekly|morning|Forecast job|Πίεση|Πίεση Telegram|Πίεση \(Open-Meteo\)|community push|squid|squid fc|squid notif_log|Καιρός εξόδου|bite stats|waitlist)$/;
+  const STEP_ERR = /^(Telegram updates|Telegram send|Email send|Telegram ping|safety read|late friends|port note decide|port notes|weekly|morning|Forecast job|Πίεση|Πίεση Telegram|Πίεση \(Open-Meteo\)|community push|squid|squid fc|squid notif_log|Καιρός εξόδου|bite stats|waitlist)$/;
   log = m => { log0(m); const t = String(m), k = t.split(':')[0].trim(); if (STEP_ERR.test(k)) ERRS.push({ k, m: t.slice(0, 300) }); };
+  /* small-1203 (5/12/2026): ποια από τα παραπάνω είναι ο έλεγχος ασφαλείας (βήματα 1–5). Το heartbeat γράφει πόσες συνεχόμενες εκτελέσεις
+     είχαν σφάλμα σε αυτά (safeFails) και το watchdog του GitHub ειδοποιεί στις 3, ανεξάρτητα από το Telegram του server. */
+  const SAFE_ERR = /^(Telegram updates|Telegram send|Email send|Telegram ping|safety read|late friends)$/;
   /* 1.14.83 (P0.6): βήματα που τρέχουν «κάθε ~15′» δεν εξαρτώνται από το ακριβές λεπτό του cron: κρατιέται πότε έτρεξαν τελευταία φορά
      με επιτυχία (job_state). Αν ο cron αργήσει ή χάσει μια εκτέλεση, το βήμα τρέχει στην επόμενη. Χωρίς τον πίνακα (παλιό σχήμα): όπως πριν. */
   const jobs = {};
@@ -513,7 +516,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   }
 
   // 3β) Χαμηλή μπαταρία
-  for (const t of (await sb(`safety_trips?status=eq.active&lowbat_sent=eq.false&battery=lte.${LOWBAT}&select=*`).catch(() => [])) || []) {
+  /* small-1203: σφάλμα ανάγνωσης δεν είναι πια σιωπηλό (πριν .catch(() => []) έκρυβε ότι ο έλεγχος δεν έγινε)· η συμπεριφορά μένει ίδια (κενή λίστα) */
+  for (const t of (await sb(`safety_trips?status=eq.active&lowbat_sent=eq.false&battery=lte.${LOWBAT}&select=*`).catch(e => { log('safety read: lowbat ' + e.message); return []; })) || []) {
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
     await notify(c, `ΜΠΑΤΑΡΙΑ: το κινητό της εφαρμογής (${who(t)}) έχει ${t.battery}% μπαταρία και μπορεί να σβήσει σύντομα, ενώ είναι σε έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''}. Επιστροφή δηλωμένη στις ${hm(t.due_at)}.\n` + (link ? `Τελευταία γνωστή θέση (${hm(t.last_at)}): ${link}` : ''), t, true);
@@ -523,7 +527,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
   // 3γ) Έλεγχος σιωπής: πρώτα ρωτάμε τον ψαρά στο Telegram, μετά την επαφή
   const nowMs = Date.now();
-  for (const t of (await sb(`safety_trips?status=eq.active&silence_min=gt.0&silence_sent=eq.false&due_at=gt.${encodeURIComponent(nowIso)}&select=*`).catch(() => [])) || []) {
+  for (const t of (await sb(`safety_trips?status=eq.active&silence_min=gt.0&silence_sent=eq.false&due_at=gt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: silence ' + e.message); return []; })) || []) {
     const hb = Date.parse(t.hb_at || t.last_at || t.created_at || nowIso);
     const age = Math.round((nowMs - hb) / 60000);
     if (t.ping_at && Date.parse(t.ping_at) < hb) { await patch(t.id, { ping_at: null }); t.ping_at = null; }
@@ -1368,7 +1372,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         if (ok) { for (const k of due) alerted[k] = now; stats.health = due.length; }
       }
       for (const k of Object.keys(alerted)) if (now - alerted[k] > 86400000) delete alerted[k];
-      await F(HB, { method: 'POST', headers: { ...AH, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify({ at: new Date(now).toISOString(), fails, alerted, stats }) });
+      /* small-1203: συνεχόμενες εκτελέσεις με σφάλμα στον έλεγχο ασφαλείας (0 όταν πέρασε καθαρά) και το πρώτο μήνυμα, για το watchdog */
+      const safeNow = ERRS.filter(e => SAFE_ERR.test(e.k)), safeFails = safeNow.length ? (+st0.safeFails || 0) + 1 : 0;
+      await F(HB, { method: 'POST', headers: { ...AH, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify({ at: new Date(now).toISOString(), fails, alerted, stats, safeFails, safeLast: safeNow.length ? safeNow[0].m : null }) });
     } catch (e) { log0('health: ' + e.message); }
   }
   return { ok: true, stats };
