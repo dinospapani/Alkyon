@@ -93,11 +93,27 @@ B.lureMissing=function(){ if(!B.lureSug) return []; var have={}; raw('tackle').f
     var k=combo(t), o=per[k]||(per[k]={k:k,t:t,fish:0,sp:{}}); o.fish+=Math.max(1,+b.cnt||1); if(b.species) o.sp[b.species]=(o.sp[b.species]||0)+1; });
   return Object.keys(per).map(function(k){ return per[k]; }).filter(function(o){ return o.fish>=3&&!have[o.k]; }).sort(function(a,b){ return b.fish-a.fish; }).slice(0,3); };
 function sizeKey(t){ if(t.sizeEgi) return '#'+t.sizeEgi; if(t.len>0){ var a=Math.floor(t.len/4)*4; return a+'–'+(a+4)+' cm'; } return null; }
-B.lureFishSize=function(){ var g={}; raw('bites').forEach(function(b){ if(b.miss||b.gear||b.prof==='spear') return; var id=b.lure&&b.lure.tk&&!b.lure.u?b.lure.tk:null, t=id&&tk(id), k=t&&sizeKey(t); if(!k) return; var v=+b.len>0?+b.len:null, w=+b.kg>0?+b.kg:null; if(v==null&&w==null) return;
-    var sp=String(b.latin||b.species||'').toLowerCase(), key=sp+'|'+k, o=g[key]||(g[key]={sp:b.species||b.latin,k:k,len:[],kg:[]}); if(v!=null) o.len.push(v); if(w!=null) o.kg.push(w); });
-  var bySp={}; Object.keys(g).forEach(function(k){ var o=g[k]; if(o.len.length+o.kg.length<3) return; (bySp[o.sp]=bySp[o.sp]||[]).push(o); });
+/* small-1203 (5/12/2026): καλαμάρι, σουπιά, χταπόδι μετρούν με το μέγεθος Μικρό/Μεσαίο/Μεγάλο της φόρμας (rec.sz, forms-1202).
+   Αν λείπει, βγαίνει από cm/kg με τα ίδια όρια της φόρμας (bite-form.js szAuto). Τα άλλα ψάρια όπως πριν (διάμεσος cm/kg). */
+var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
+function cephKind(b){ var la=String(b.latin||''), nm=String(b.species||''); if(!CEPH_LA.test(la)&&!CEPH_NM.test(nm)) return '';
+  if(/^(sepia|sepiola|rossia)/i.test(la)||/σουπι|cuttle/i.test(nm)) return 'cuttle'; if(/^(octopus|eledone)/i.test(la)||/χταπ|μοσχι|octop/i.test(nm)) return 'octo'; return 'squid'; }
+function cephSz(b){ var k=cephKind(b); if(!k) return null; if({s:1,m:1,l:1}[b.sz]) return b.sz; var L=+b.len||0, W=+b.kg||0;
+  if(k==='squid'&&L>0) return L<15?'s':L<=25?'m':'l'; if(k==='cuttle'&&W>0) return W<0.3?'s':W<=1?'m':'l'; if(k==='octo'&&W>0) return W<0.5?'s':W<=1.5?'m':'l'; return null; }
+var SZR={s:1,m:2,l:3};
+B.lureFishSize=function(){ var g={}; raw('bites').forEach(function(b){ if(b.miss||b.gear||b.prof==='spear') return; var id=b.lure&&b.lure.tk&&!b.lure.u?b.lure.tk:null, t=id&&tk(id), k=t&&sizeKey(t); if(!k) return;
+    var ck=cephKind(b), sp=String(b.latin||b.species||'').toLowerCase(), key=sp+'|'+k;
+    if(ck){ var z=cephSz(b); if(!z) return; var c=Math.max(1,+b.cnt||1), q=g[key]||(g[key]={sp:b.species||b.latin,k:k,len:[],kg:[],sz:{s:0,m:0,l:0},ceph:ck}); q.sz[z]+=c; return; }
+    var v=+b.len>0?+b.len:null, w=+b.kg>0?+b.kg:null; if(v==null&&w==null) return;
+    var o=g[key]||(g[key]={sp:b.species||b.latin,k:k,len:[],kg:[]}); if(v!=null) o.len.push(v); if(w!=null) o.kg.push(w); });
+  var nOf=function(o){ return o.sz?o.sz.s+o.sz.m+o.sz.l:Math.max(o.len.length,o.kg.length); };
+  var bySp={}; Object.keys(g).forEach(function(k){ var o=g[k]; if((o.sz?nOf(o):o.len.length+o.kg.length)<3) return; (bySp[o.sp]=bySp[o.sp]||[]).push(o); });
   var med=function(a){ if(!a.length) return null; a=a.slice().sort(function(x,y){ return x-y; }); return a[Math.floor(a.length/2)]; };
-  return Object.keys(bySp).filter(function(s){ return bySp[s].length>=2; }).map(function(s){ var rows=bySp[s].map(function(o){ return {k:o.k,n:Math.max(o.len.length,o.kg.length),len:med(o.len),kg:med(o.kg)}; }); var big=rows.slice().sort(function(a,b){ return (b.len||0)-(a.len||0)||(b.kg||0)-(a.kg||0); })[0]; return {sp:s,rows:rows,big:big}; }); };
+  return Object.keys(bySp).filter(function(s){ return bySp[s].length>=2; }).map(function(s){ var rows=bySp[s].map(function(o){ var r={k:o.k,n:nOf(o),len:o.sz?null:med(o.len),kg:o.sz?null:med(o.kg)};
+      if(o.sz){ r.sz=o.sz; r.top=['l','m','s'].sort(function(a,b){ return o.sz[b]-o.sz[a]||SZR[b]-SZR[a]; })[0]; r.avg=(o.sz.s+2*o.sz.m+3*o.sz.l)/r.n; } return r; });
+    var ceph=!!rows[0].sz, big=rows.slice().sort(ceph?function(a,b){ return b.avg-a.avg||b.n-a.n; }:function(a,b){ return (b.len||0)-(a.len||0)||(b.kg||0)-(a.kg||0); })[0]; return {sp:s,rows:rows,big:big,ceph:ceph}; }); };
+B.lureFishSizeText=function(o){ var b=o.big, SZW={s:T('μικρά','small'),m:T('μεσαία','medium'),l:T('μεγάλα','large')}; if(o.ceph) return T('τα μεγαλύτερα σε ','biggest on ')+b.k+' · '+T('κυρίως ','mostly ')+SZW[b.top]+', '+b.sz[b.top]+T(' από ',' of ')+b.n+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')';
+  return T('τα μεγαλύτερα σε ','biggest on ')+b.k+(b.len?' · '+Math.round(b.len)+' cm':b.kg?' · '+n1(b.kg)+' kg':'')+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')'; };
 B.lureLostSpots=function(){ var cells={}; raw('bites').forEach(function(b){ if(!(b.tkLost&&b.tkLost.length)||b.lat==null) return; var lures=b.tkLost.filter(function(x){ var y=tk(x)||B.store.get('tackle',x); return y&&y.type==='lure'; }); if(!lures.length) return;
     var la=Math.round(b.lat*500)/500, lo=Math.round(b.lon*500)/500, k=la+','+lo, o=cells[k]||(cells[k]={lat:0,lon:0,n:0,pts:0,place:b.place||''}); o.lat+=b.lat; o.lon+=b.lon; o.pts++; o.n+=lures.length; if(b.place&&!o.place) o.place=b.place; });
   return Object.keys(cells).map(function(k){ var o=cells[k]; o.lat/=o.pts; o.lon/=o.pts; return o; }).sort(function(a,b){ return b.n-a.n; }); };
@@ -139,7 +155,7 @@ B.squidCalendar=function(){ var M=B.squidMonth(), grid=h('div',{class:'sqcal'}),
 /* ---------- ενότητες στο «Τι μου δουλεύει» ---------- */
 B.lureWorksExtra=function(){ var box=h('div',{class:'lwextra'});
   var mi=B.lureMissing(); if(mi.length){ var s=h('section',{class:'lwsec'},h('small',{class:'lsl',text:T('Λείπει από το κουτί σου','Missing from your box')})); mi.forEach(function(o){ s.append(h('div',{class:'lwr'},h('b',{text:comboName(o.t)}),h('span',{text:o.fish+T(' ψάρια · δεν το έχεις πια',' fish · no longer in your box')}))); }); s.append(h('small',{class:'sub',text:T('Μόνο πληροφορία· χωρίς συνδέσμους καταστημάτων.','Information only; no shop links.')})); box.append(s); }
-  var fs=B.lureFishSize(); if(fs.length){ var s2=h('section',{class:'lwsec'},h('small',{class:'lsl',text:T('Μέγεθος τεχνητού ↔ μέγεθος ψαριού','Lure size ↔ fish size')})); fs.forEach(function(o){ s2.append(h('div',{class:'lwr'},h('b',{text:o.sp}),h('span',{text:T('τα μεγαλύτερα σε ','biggest on ')+o.big.k+(o.big.len?' · '+Math.round(o.big.len)+' cm':o.big.kg?' · '+n1(o.big.kg)+' kg':'')+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')'}))); }); box.append(s2); }
+  var fs=B.lureFishSize(); if(fs.length){ var s2=h('section',{class:'lwsec'},h('small',{class:'lsl',text:T('Μέγεθος τεχνητού ↔ μέγεθος ψαριού','Lure size ↔ fish size')})); fs.forEach(function(o){ s2.append(h('div',{class:'lwr'},h('b',{text:o.sp}),h('span',{text:B.lureFishSizeText(o)}))); }); box.append(s2); }
   var lo=B.lureLostSpots(); if(lo.length){ var s3=h('section',{class:'lwsec'},h('small',{class:'lsl',text:T('Πού χάνω τεχνητά','Where I lose lures')})); lo.slice(0,5).forEach(function(o){ s3.append(h('div',{class:'lwr'},h('b',{text:o.place||(o.lat.toFixed(3)+', '+o.lon.toFixed(3))}),h('button',{type:'button',class:'btn sm',text:o.n+T(' χαμένα · Χάρτης',' lost · Map'),onclick:function(){ B.closeSheet&&B.closeSheet(); if(B.mapGo) B.mapGo(o.lat,o.lon,15,null,{lab:o.n+T(' χαμένα τεχνητά',' lost lures')}); }}))); }); box.append(s3); }
   var ceph=raw('bites').some(isSquid); if(ceph) box.append(h('button',{type:'button',class:'btn full',text:'🦑 '+T('Ημερολόγιο μήνα για καλαμάρι','Monthly squid calendar'),onclick:function(){ B.squidCalendar(); }}));
   return box.childNodes.length?box:null; };

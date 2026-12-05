@@ -262,6 +262,121 @@
     ]
    }
   },
+  "hemi-cols.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "hemi-cols.csv · 5 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nSydney\nS 33°51.408′ E 151°12.918′ · 12 m\nRio\nS 22°54.400′ W 43°10.200′ · 8 m\nΛεμεσός\nN 34°39.000′ E 33°01.800′ · 30 m\nΉδη με γράμμα\nS 33°30.000′ E 151°12.000′ · 4 m\nΚενό ημισφαίριο\nN 34°42.000′ E 33°06.000′ · 7 m\nΕισαγωγή 5 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "depth": 12,
+      "lat": -33.8568,
+      "lon": 151.2153,
+      "name": "Sydney",
+      "notes": "Εισαγωγή: hemi-cols.csv",
+      "type": ""
+     },
+     {
+      "depth": 8,
+      "lat": -22.906667,
+      "lon": -43.17,
+      "name": "Rio",
+      "notes": "Εισαγωγή: hemi-cols.csv",
+      "type": ""
+     },
+     {
+      "depth": 30,
+      "lat": 34.65,
+      "lon": 33.03,
+      "name": "Λεμεσός",
+      "notes": "Εισαγωγή: hemi-cols.csv",
+      "type": ""
+     },
+     {
+      "depth": 4,
+      "lat": -33.5,
+      "lon": 151.2,
+      "name": "Ήδη με γράμμα",
+      "notes": "Εισαγωγή: hemi-cols.csv",
+      "type": ""
+     },
+     {
+      "depth": 7,
+      "lat": 34.7,
+      "lon": 33.1,
+      "name": "Κενό ημισφαίριο",
+      "notes": "Εισαγωγή: hemi-cols.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "hemi-dir.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "hemi-dir.csv · 3 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nCape Town\nS 33°55.500′ E 18°25.200′\nBuenos Aires\nS 34°36.200′ W 58°22.900′\nΠάφος\nN 34°45.000′ E 32°24.000′\nΕισαγωγή 3 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": -33.925,
+      "lon": 18.42,
+      "name": "Cape Town",
+      "notes": "Εισαγωγή: hemi-dir.csv",
+      "type": ""
+     },
+     {
+      "lat": -34.603333,
+      "lon": -58.381667,
+      "name": "Buenos Aires",
+      "notes": "Εισαγωγή: hemi-dir.csv",
+      "type": ""
+     },
+     {
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "Πάφος",
+      "notes": "Εισαγωγή: hemi-dir.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
+  "hemi-nohead.csv": {
+   "errs": [],
+   "msg": "",
+   "pv": "hemi-nohead.csv · 3 σημεία · 0 διαδρομές\n\nΣημεία (waypoints)\nΛεμεσός ακτή\nN 34°45.000′ E 32°24.000′\nSydney\nS 33°51.600′ E 151°12.600′\nNew York\nN 40°42.000′ W 74°00.000′\nΕισαγωγή 3 σημείων",
+   "saved": {
+    "dives": [],
+    "spots": [
+     {
+      "lat": 34.75,
+      "lon": 32.4,
+      "name": "Λεμεσός ακτή",
+      "notes": "Εισαγωγή: hemi-nohead.csv",
+      "type": ""
+     },
+     {
+      "lat": -33.86,
+      "lon": 151.21,
+      "name": "Sydney",
+      "notes": "Εισαγωγή: hemi-nohead.csv",
+      "type": ""
+     },
+     {
+      "lat": 40.7,
+      "lon": -74,
+      "name": "New York",
+      "notes": "Εισαγωγή: hemi-nohead.csv",
+      "type": ""
+     }
+    ],
+    "trips": []
+   }
+  },
   "hidden-kml.txt": {
    "errs": [],
    "msg": "",
@@ -500,6 +615,18 @@
     "gpx"
    ],
    [
+    "hemi-cols.csv",
+    "csv"
+   ],
+   [
+    "hemi-dir.csv",
+    "csv"
+   ],
+   [
+    "hemi-nohead.csv",
+    "csv"
+   ],
+   [
     "hidden-kml.txt",
     "nmea"
    ],
@@ -541,6 +668,10 @@
    ],
    [
     "snd-dms.csv",
+    "csv"
+   ],
+   [
+    "snd-hemi.csv",
     "csv"
    ],
    [
@@ -634,6 +765,27 @@
      "d": 13,
      "lat": 34.751666666666665,
      "lon": 32.401666666666664,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 12.5,
+     "lat": -33.8568,
+     "lon": 151.2153,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 13.1,
+     "lat": -33.857,
+     "lon": 151.2155,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 22,
+     "lat": 34.7,
+     "lon": 33.1,
      "t": null,
      "wt": null
     },
@@ -785,6 +937,54 @@
     }
    ]
   },
+  "hemi-cols.csv": {
+   "kind": "csv",
+   "pts": [
+    {
+     "d": 12,
+     "lat": -33.8568,
+     "lon": 151.2153,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 8,
+     "lat": -22.906666666666666,
+     "lon": -43.17,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 30,
+     "lat": 34.65,
+     "lon": 33.03,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 4,
+     "lat": -33.5,
+     "lon": 151.2,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 7,
+     "lat": 34.7,
+     "lon": 33.1,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "hemi-dir.csv": {
+   "kind": "csv",
+   "pts": []
+  },
+  "hemi-nohead.csv": {
+   "kind": "csv",
+   "pts": []
+  },
   "hidden-kml.txt": {
    "kind": "nmea",
    "pts": []
@@ -878,6 +1078,32 @@
      "d": 13,
      "lat": 34.751666666666665,
      "lon": 32.401666666666664,
+     "t": null,
+     "wt": null
+    }
+   ]
+  },
+  "snd-hemi.csv": {
+   "kind": "csv",
+   "pts": [
+    {
+     "d": 12.5,
+     "lat": -33.8568,
+     "lon": 151.2153,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 13.1,
+     "lat": -33.857,
+     "lon": 151.2155,
+     "t": null,
+     "wt": null
+    },
+    {
+     "d": 22,
+     "lat": 34.7,
+     "lon": 33.1,
      "t": null,
      "wt": null
     }

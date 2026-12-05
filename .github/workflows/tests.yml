@@ -7,6 +7,11 @@ on:
   push:
     paths-ignore: ['**.png', '**.jpg', '**.md', 'garmin/**']
   workflow_dispatch:
+# small-1203 (5/12/2026): νέο push στο ίδιο branch ακυρώνει το παλιό run (το αποτέλεσμά του δεν μετρά πια).
+# Στο main ΔΕΝ ακυρώνεται τίποτα: κάθε run του main οδηγεί σε deploy του web (deploy-web.yml) και πρέπει να ολοκληρώνεται με τη σειρά.
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: 'pip'                                   # small-1203: cache του pip (κλειδί: αυτό το αρχείο, όπου είναι η έκδοση του playwright)
+          cache-dependency-path: .github/workflows/tests.yml
       - name: Unit tests (συγχρονισμός, αντίγραφα, ρολόι, ασφάλεια, βαθμός)
         run: node --test tests/unit/*.test.mjs
       - name: SQL migrations (τοπικό Postgres, RLS / SOS / κωδικοί ρολογιού)
@@ -26,5 +33,14 @@ jobs:
       - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts
         run: python build_edge.py --check
       - run: pip install playwright==1.48.0
-      - run: python -m playwright install --with-deps chromium
+      # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση 1.48.0)· οι βιβλιοθήκες του συστήματος μπαίνουν πάντα
+      - uses: actions/cache@v4
+        id: pwcache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-1.48.0-chromium-${{ runner.os }}
+      - if: steps.pwcache.outputs.cache-hit != 'true'
+        run: python -m playwright install --with-deps chromium
+      - if: steps.pwcache.outputs.cache-hit == 'true'
+        run: python -m playwright install-deps chromium
       - run: python tests/run.py

@@ -108,6 +108,8 @@ function paint(){ if(!root) return; var page=h('div',{class:'page ckpage'});
     old?h('p',{class:'sub'},T(old+' από παλιότερες εκδόσεις: έχουν σταλεί και τα περισσότερα έχουν διορθωθεί. ',old+' from older versions: already sent, and most are fixed. '),h('button',{type:'button',class:'linkbtn',text:T('Εμφάνιση','Show'),onclick:function(ev){ shown=!shown; ev.target.textContent=shown?T('Απόκρυψη','Hide'):T('Εμφάνιση','Show'); oldBox.replaceChildren(); if(shown) oldBox.append(h('div',{class:'errl'},E.filter(function(e){ return e.v&&e.v!==VER; }).slice(-6).reverse().map(item))); }})):null, oldBox,
     E.length?h('button',{class:'btn',type:'button',text:T('Καθαρισμός λίστας','Clear list'),onclick:clr}):null));
   page.append(h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',disabled:running,text:T('Έλεγχος ξανά','Check again'),onclick:runAll}),
+    /* small-1203: «Αναφορά προβλήματος» με τα τελευταία σφάλματα επιλεγμένα (ο χρήστης βλέπει τι στέλνεται και μπορεί να το βγάλει) */
+    h('button',{class:'btn',type:'button',text:T('Αναφορά προβλήματος','Report a problem'),onclick:function(){ if(B.feedbackSheet) B.feedbackSheet({topic:'bug',attach:true}); }}),
     h('button',{class:'btn',type:'button',disabled:running,text:navigator.share?T('Αποστολή αναφοράς','Send report'):T('Αντιγραφή αναφοράς','Copy report'),onclick:function(){ var t=report();
       if(navigator.share) navigator.share({title:'Alkyon check',text:t}).catch(function(){}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ B.toast(T('Αντιγράφηκε.','Copied.')); }); }})));
   root.replaceChildren(page); }

@@ -505,7 +505,8 @@ B.biteForm=function(edit,opt){
       var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
     p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); sh.close(); B.emit('store','alkyon-bites');
       B.toast((e?T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.'):rec.miss?T('Το χαμένο τσίμπημα καταγράφηκε.','Lost bite logged.'):T('Το ψάρι αποθηκεύτηκε.','Catch saved.'))+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0);
-      if(B.cloud&&B.cloud.session()) B.cloud.sync(false); });
+      if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
+      if(!e&&!rec.miss&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot 1.14.127: «Να γίνει σημείο;» όταν το ψάρι κλείνει τον κανόνα */ });
   }
   /* φωνή: συμπληρώνει είδος, κιλά, εκατοστά και την ώρα που πάτησες το μικρόφωνο */
   function applyVoice(r){ if(r.species){ sp.value=r.species.disp; setTimeout(function(){ try{ cephSync(); }catch(x){} },0); } if(r.kg!=null) kg.value=r.kg; if(r.len!=null) len.value=r.len;
@@ -541,6 +542,7 @@ B.quickRec=function(miss,at,tms,quiet){
   if(!Object.keys(c).length&&rec.lat!=null&&window.AlkyonHist&&navigator.onLine!==false){ var HK=AlkyonHist.keys||['wind','wdeg','wave','press','ptrend','cloud','temp','sst','tide'];
     AlkyonHist.fetch(rec.lat,rec.lon,Date.now()).then(function(hc){ if(!hc) return; var cur=S.get('bites',id); if(!cur) return; var nx=Object.assign({},cur); HK.forEach(function(k){ if(hc[k]!=null&&nx[k]==null) nx[k]=hc[k]; }); S.save('bites',nx); }).catch(function(){}); }
   if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
+  if(!miss&&!quiet&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot: σε ενεργή έξοδο δεν ρωτά (μένει στο Ημερολόγιο › Σημεία) */
   return id;
 };
 /* v31z542: λαγοκέφαλος με ένα πάτημα: kind 'fish' = τον έβγαλα, 'stolen' = έφαγε το δόλωμα / έκοψε (δεν τον είδα). cut = έκοψε αγκίστρι/τεχνητό (−1). */

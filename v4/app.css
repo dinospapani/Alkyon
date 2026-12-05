@@ -458,7 +458,7 @@ body:has(.sheet.on) .toast.on{transform:none}
 body:has(.tripbar:not([hidden])) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 72px)}
 body:has(.sheet.on) .toast{bottom:auto}
 /* v31z529 · λογαριασμός: email κάτω από τον τίτλο, αποσύνδεση/διαγραφή στο τέλος */
-.acc .accmail{margin:-6px 0 12px;word-break:break-all}
+.acc .accmail{margin:4px 0 12px;overflow-wrap:anywhere} /* small-1203: πριν -6px (κολλούσε στην επικεφαλίδα «Λογαριασμός») και break-all (έκοβε λέξεις στη μέση: «προωθε|ί») */
 .accx{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .accx .linkbtn{align-self:center;margin:4px 0 0}
 /* κορυφαίο σημείο: όνομα σε έως 2 γραμμές αντί να κόβεται */
@@ -1190,3 +1190,8 @@ details.fold[open]>:last-child{margin-bottom:0}
 /* 1.14.115: όσο φαίνεται η μπάρα ενημέρωσης, τα μηνύματα βγαίνουν πάνω από αυτήν (πριν τη σκέπαζαν) */
 body:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 124px)}
 body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)}
+
+/* small-1203: επισύναψη σφαλμάτων στην «Αναφορά προβλήματος» */
+.fbatt{display:grid;gap:6px}
+.fbattd summary{font:600 13px var(--font);color:var(--ink-2);cursor:pointer;min-height:44px;display:flex;align-items:center}
+.fbattd .erri{display:block;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:4px 0}
