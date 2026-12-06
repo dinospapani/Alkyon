@@ -4176,6 +4176,26 @@ with sync_playwright() as p:
           r and r['act'] and '0,5 τσιμπήματα/ώρα' in r['act'][0] and '1 «Χάθηκε»' in r['act'][0] and r['zc'] and r['f0']=='none', r)
     check('effort-zero: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# stats-rate (1.14.154): ψάρια ανά ώρα ψαρέματος ανά συνθήκη/είδος, ώρες εξόδων στο παρασκήνιο')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), H=3600000, o={};
+      for(let i=0;i<7;i++){ const a=new Date(Date.now()-(i+2)*86400000); a.setHours(6,0,0,0); const ds=a.getFullYear()+'-'+P(a.getMonth()+1)+'-'+P(a.getDate());
+        AK.store.save('trips',{sid:'sr'+i,date:ds,startMs:a.getTime(),endMs:a.getTime()+3*H,cond0:{lat:35.0,lon:33.3},count:2});
+        AK.store.save('bites',{date:ds,time:'06:20',species:'Σαργός',trip:'sr'+i,lat:35.0,lon:33.3,tz:-a.getTimezoneOffset()});
+        AK.store.save('bites',{date:ds,time:'08:10',species:'Σαργός',trip:'sr'+i,lat:35.0,lon:33.3,tz:-a.getTimezoneOffset()}); }
+      o.todo0=AK.rateJob.todo().length;
+      for(let k=0;k<4&&AK.rateJob.todo().length;k++){ AK.rateJob.step(); for(let i=0;i<40;i++){ await W(300); if(AK.rateJob.todo().length<=Math.max(0,o.todo0-3*(k+1))) break; } await W(400); }
+      o.todo1=AK.rateJob.todo().length; const t=AK.store.raw('trips').find(x=>x.sid==='sr0'); o.hc=t.hc&&t.hc.v&&t.hc.h.length; o.f=t.hc&&t.hc.h[0]&&t.hc.h[0].f;
+      AK.logTab('stats'); await W(1500); const c=document.querySelector('.ratecard'); if(!c) return o;
+      o.h=c.querySelector('h2').textContent; o.chips=[...c.querySelectorAll('.chips .chip')].map(x=>x.textContent); o.bars=c.querySelectorAll('.rbar').length; o.prog=(c.querySelector('.rtprog')||{}).textContent||'';
+      const wb=[...c.querySelectorAll('.chip')].find(x=>x.textContent==='Άνεμος'); if(wb){ wb.click(); await W(500); } const c2=document.querySelector('.ratecard'); o.wsel=c2?((c2.querySelector('.chip[aria-pressed=true]')||{}).textContent||''):''; o.wbars=c2?[...c2.querySelectorAll('.rbar .bl')].map(x=>x.textContent):[];
+      return o; }""")
+    check('stats-rate: οι ώρες 7 εξόδων υπολογίζονται στο παρασκήνιο (t.hc ανά ώρα, με μορφή πίεσης)', r and r['todo0']==7 and r['todo1']==0 and r['hc']==3 and r['f'] in ('fallPeak','riseLow','fall','rise','steady'), r)
+    check('stats-rate: Στατιστικά › «Ψάρια ανά ώρα ψαρέματος» με συνθήκες (Πίεση καιρού, Άνεμος, …, Φεγγάρι), είδος «Σαργός» (14 ψάρια), μπάρες, «Υπολογίστηκαν οι ώρες 7 από 7 εξόδους»',
+          r and r.get('h')=='Ψάρια ανά ώρα ψαρέματος' and 'Πίεση καιρού' in r['chips'] and 'Φεγγάρι' in r['chips'] and 'Σαργός' in r['chips'] and r['bars']>=1 and r['prog'].startswith('Υπολογίστηκαν οι ώρες 7 από 7'), r)
+    check('stats-rate: πάτημα «Άνεμος» → κουτιά ανέμου', r and r.get('wsel')=='Άνεμος' and r['wbars'] and all('kn' in x for x in r['wbars']), r)
+    check('stats-rate: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
