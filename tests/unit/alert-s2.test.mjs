@@ -30,10 +30,19 @@ test('s2wave: Worker answer used, missing/failed → average formula; only with 
   const g = await W(40.2, 22.9, async () => { throw new Error('down'); }), L = ((ms / H + 22.9 / 15) % 24 + 24) % 24;
   assert.ok(Math.abs(g(ms) - 1.16 * Math.pow(Math.cos(40.2 * Math.PI / 180), 3) * Math.cos(2 * Math.PI * (L - 10) / 12)) < 1e-9);
   const F = SRC('forecast.js'); assert.match(F, /const wv=cfg\.s2wave&&cfg\.turn\?await s2wave\(/); assert.match(F, /pressureTurns\(fc,wv\)/); assert.match(F, /pressureRise\(fc,wv\)/);
-  assert.match(SRC('safety-job.mjs'), /turn: turnOn, s2wave: true,/); assert.match(SRC('v4/alerts-view.js'), /turn:!!n\.turn,s2wave:true,/); assert.match(SRC('sw.js'), /cfg\.s2wave = true;/);
-  assert.ok(SRC('quick-processor-index.ts').includes('s2wave: true'), 'server copy rebuilt');
+  /* s2-optin (1.14.175): δηλωμένη αλλαγή test — το κύμα αφαιρείται πάντα, ΕΚΤΟΣ αν ο χρήστης άνοιξε «Και για το καθημερινό κύμα» (κλειστό από προεπιλογή) */
+  assert.match(SRC('safety-job.mjs'), /turn: turnOn, s2wave: !\(r\.places \|\| \[\]\)\.find\(p => p && p\.s2d === 'on'\),/); assert.match(SRC('v4/alerts-view.js'), /turn:!!n\.turn,s2wave:!\(n\.s2d===true\),/); assert.match(SRC('sw.js'), /cfg\.s2wave = cfg\.s2d !== true;/);
+  assert.ok(SRC('quick-processor-index.ts').includes("s2wave: !(r.places || []).find(p => p && p.s2d === 'on')"), 'server copy rebuilt');
+  assert.match(SRC('v4/alerts-view.js'), /p\.s2d=n\.s2d===true&&!!n\.turn\?'on':'off';/);
 });
 test('What’s new 1.14.169 + version', () => {
   assert.match(SRC('v4/help.js'), /\['1\.14\.169',\[T\('Ειδοποιήσεις πίεσης:/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
+});
+
+test('s2-optin: default off → wave removed on server/app/sw; on only with turn alerts on', () => {
+  const pick = places => !(places || []).find(p => p && p.s2d === 'on');
+  assert.equal(pick([]), true); assert.equal(pick([{ s2d: 'off' }]), true); assert.equal(pick([{ s2d: 'on' }]), false);
+  const sd = (s2d, turn) => s2d === true && !!turn ? 'on' : 'off';
+  assert.equal(sd(true, false), 'off'); assert.equal(sd(undefined, true), 'off'); assert.equal(sd(true, true), 'on');
 });
