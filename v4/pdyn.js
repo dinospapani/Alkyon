@@ -151,7 +151,7 @@ function fcForms(fc,lat,lon){ if(!fc||!fc.days) return {}; if(fcMemo&&fcMemo.has
   s.forEach(function(q){ var a=analyze(s,q[0],{lat:lat,lon:lon}); if(a) out[q[0]]=a; });
   if(fcMemo) fcMemo.set(fc,out); return out; }
 
-var API={V:V,wxUrl:wxUrl,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
+var API={V:V,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
   formTxt:formTxt,turnTxt:turnTxt,diTxt:diTxt,lineOf:lineOf,srcTxt:srcTxt,agoTxt:agoTxt,fcForms:fcForms,FORMS:['fallPeak','riseLow','fall','rise','steady']};
 G.AlkyonPdyn=API;
 if(!G.document||!G.AK) return;
@@ -186,12 +186,8 @@ function progress(){ var e=all().filter(eligible), d=e.filter(function(b){ retur
 function iso(ms){ return new Date(ms).toISOString().slice(0,10); }
 function getJson0(u){ var ac=('AbortController' in G)?new AbortController():null, t=setTimeout(function(){ if(ac) ac.abort(); },15000);
   return fetch(u,ac?{signal:ac.signal}:{}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).finally(function(){ clearTimeout(t); }); }
-/* wx-worker (6/12/2026, 1.14.161, Κ1.27β): ο ξαναϋπολογισμός ψαριών/εξόδων περνά από τον Worker καιρού (κοινή μνήμη ανά κελί, cloudflare/wx/worker.js)
-   ΟΤΑΝ υπάρχει διεύθυνση. Σήμερα WX_BASE = '' → όπως πριν, απευθείας Open-Meteo. Ενεργοποίηση μόνο μετά το deploy του Worker (εντολή Dinos):
-   WX_BASE = 'https://alkyonfishing.com/wx'. Αν ο Worker δεν απαντά (ή απαντά λάθος), η ίδια κλήση πάει απευθείας στο Open-Meteo. */
-var WX_BASE='';
-function wxUrl(u,base){ base=base==null?WX_BASE:base; if(!base) return null; var m=/^https:\/\/(api|archive-api|marine-api)\.open-meteo\.com(\/v1\/[a-z_]+\?.*)$/.exec(u); return m?base.replace(/\/$/,'')+'/om/'+m[1]+m[2]:null; }
-function getJson(u){ var w=wxUrl(u); if(!w) return getJson0(u); return getJson0(w).catch(function(){ return getJson0(u); }); }
+/* wx-worker 1.14.161 → wx-app-trim 1.14.162: η διεύθυνση του Worker και η εφεδρεία είναι πλέον σε ΕΝΑ σημείο για όλη την εφαρμογή (v4/wxsrc.js). */
+function getJson(u){ return getJson0(u); }
 /* ωριαία σειρά: πίεση (και ό,τι άλλο ζητηθεί: cond-turns άνεμος από τον καιρό, νερό και ρεύμα από τη θάλασσα, ίδια μία ομάδα) */
 var HV=['pressure_msl'], MV=[];
 function fetchH(lat,lon,t0,t1){ var age=Date.now()-t0, recent=age<80*DAY, past=Math.min(92,Math.ceil(age/DAY)+1), pos='latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&timezone=GMT', hv=HV.join(',');

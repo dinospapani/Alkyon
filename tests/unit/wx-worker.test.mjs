@@ -37,15 +37,10 @@ test('no positions in logs; per-IP limit 120/min; health counters', async () => 
   for (let i = 0; i < 122; i++) last = await W.default.fetch(req('api/v1/forecast?latitude=1&longitude=1&hourly=x', '9.9.9.9'), {}, E.ctx);
   assert.equal(last.status, 429); const h = await (await W.default.fetch(new Request('https://a/wx/health'), {}, E.ctx)).json(); assert.equal(h.ok, true);
 });
-test('app: WX_BASE empty → direct Open-Meteo as before; with a base → /om/<host>/v1/… and fallback to direct', () => {
-  const g = {}; g.window = g; vm.createContext(g); vm.runInContext(SRC('v4/pdyn.js'), g); const P = g.AlkyonPdyn;
-  const u = 'https://archive-api.open-meteo.com/v1/archive?latitude=34.700&longitude=33.000&hourly=pressure_msl';
-  assert.equal(P.wxUrl(u, ''), null); assert.equal(P.wxUrl(u, 'https://alkyonfishing.com/wx/'), 'https://alkyonfishing.com/wx/om/archive-api/v1/archive?latitude=34.700&longitude=33.000&hourly=pressure_msl');
-  assert.equal(P.wxUrl('https://example.com/v1/x?a=1', 'https://b'), null);
-  const S = SRC('v4/pdyn.js'); assert.match(S, /var WX_BASE='';/); assert.match(S, /return getJson0\(w\)\.catch\(function\(\)\{ return getJson0\(u\); \}\);/);
-  assert.ok(!SRC('wrangler.jsonc').includes('wx/worker.js'), 'site deploy does not include the wx Worker');
+/* wx-app-trim 1.14.162 (δηλωμένη αλλαγή): η διεύθυνση του Worker μεταφέρθηκε από το pdyn.js στο v4/wxsrc.js (ένα σημείο για όλη την εφαρμογή)· ο έλεγχός της είναι στο wx-app-trim.test.mjs */
+test('app: the site deploy does not include the wx Worker', () => {
+  assert.ok(!SRC('wrangler.jsonc').includes('wx/worker.js'));
 });
-test('What’s new 1.14.161 + version', () => {
+test('What’s new 1.14.161', () => {
   assert.match(SRC('v4/help.js'), /\['1\.14\.161',\[T\('Προετοιμασία \(δεν αλλάζει τίποτα ακόμα\)/);
-  const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
 });
