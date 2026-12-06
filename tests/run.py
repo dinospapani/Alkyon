@@ -82,17 +82,18 @@ def state(pg):
     return pg.evaluate("""()=>{const m=document.getElementById('main');
       return {n:m?m.querySelectorAll('*').length:0, fail:!!(m&&/Δεν φορτώθηκε|Could not load/.test(m.textContent)), loading:!!(m&&m.querySelector('.lzload')),
               hash:location.hash, leaf:!!document.querySelector('.leaflet-container'), sheet:!!document.querySelector('.sheet')}}""")
-def poll(pg, js, ok, ms, every=200, arg=None):
-    """ci-fast (1.14.150): αναμονή σε συνθήκη αντί για σταθερό χρόνο. Ξανατρέχει το js μέχρι να ισχύσει το ok(r) ή να περάσουν ms
-    (το ίδιο ανώτατο όριο με την παλιά αναμονή, άρα ο έλεγχος δεν γίνεται πιο χαλαρός). Επιστρέφει την τελευταία τιμή."""
-    t0=time.time(); r=None
+def poll(pg, _pexpr, _pok, _pms, _pevery=200, _parg=None):
+    """ci-fast (1.14.150): αναμονή σε συνθήκη αντί για σταθερό χρόνο. Ξανατρέχει το _pexpr μέχρι να ισχύσει το _pok(r) ή να περάσουν _pms
+    (το ίδιο ανώτατο όριο με την παλιά αναμονή, άρα ο έλεγχος δεν γίνεται πιο χαλαρός). Επιστρέφει την τελευταία τιμή.
+    Τα ονόματα ξεκινούν με _p: το shard.py θεωρεί «κοινά» τα ονόματα των συναρτήσεων εδώ, άρα δεν πρέπει να συμπίπτουν με μεταβλητές των ενοτήτων."""
+    _pt0=time.time(); _pr=None
     while True:
-        try: r=pg.evaluate(js) if arg is None else pg.evaluate(js,arg)
-        except Exception: r=None
-        try: done=bool(ok(r))
-        except Exception: done=False
-        if done or (time.time()-t0)*1000>=ms: return r
-        pg.wait_for_timeout(every)
+        try: _pr=pg.evaluate(_pexpr) if _parg is None else pg.evaluate(_pexpr,_parg)
+        except Exception: _pr=None
+        try: _pdone=bool(_pok(_pr))
+        except Exception: _pdone=False
+        if _pdone or (time.time()-_pt0)*1000>=_pms: return _pr
+        pg.wait_for_timeout(_pevery)
 def go(pg, h, wait=1800):
     pg.evaluate("h=>location.hash=h",h); pg.wait_for_timeout(wait); return state(pg)
 

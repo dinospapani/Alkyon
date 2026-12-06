@@ -8,8 +8,8 @@ import path from 'node:path';
 import { ROOT } from './harness.mjs';
 const R = fs.readFileSync(path.join(ROOT, 'tests/run.py'), 'utf8');
 test('ci-fast: poll() waits on a condition with the same upper limit and returns the last value', () => {
-  assert.match(R, /def poll\(pg, js, ok, ms, every=200, arg=None\):/);
-  assert.match(R, /if done or \(time\.time\(\)-t0\)\*1000>=ms: return r/);
+  assert.match(R, /def poll\(pg, _pexpr, _pok, _pms, _pevery=200, _parg=None\):/);
+  assert.match(R, /if _pdone or \(time\.time\(\)-_pt0\)\*1000>=_pms: return _pr/);
 });
 test('ci-fast: the radar block is split into parts (each part starts after a c.close())', () => {
   const parts = R.match(/^    print\('# 1\.14\.88\+ μέρος \d\d: /gm) || [];
