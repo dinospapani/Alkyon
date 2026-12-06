@@ -12,7 +12,8 @@ function r1(v){ return v==null?null:(Math.round(v*10)/10)||0; }
 function turnDeg(a,b){ return ((b-a+540)%360)-180; }
 /* S = {t:[ms], key:[τιμές]} → [[ms,v]] ως τη στιγμή ms (με πολλαπλασιαστή k, π.χ. km/h → kn) */
 function ser(S,key,ms,k){ var a=S&&S[key], out=[]; if(!a||!S.t) return out; S.t.forEach(function(t,i){ var v=num(a[i]); if(v!=null&&t<=ms+1) out.push([t,v*(k||1)]); }); return out.sort(function(x,y){ return x[0]-y[0]; }); }
-function at(s,ms){ return PD?PD.valAt(s,ms):null; }
+/* στη στιγμή ms· ανάμεσα σε δύο ώρες, όταν η επόμενη ώρα είναι μετά το ψάρι (κόβεται), μένει η τελευταία τιμή (≤ 1 ώρα πριν) */
+function at(s,ms){ var v=PD?PD.valAt(s,ms):null; if(v==null&&s.length){ var l=s[s.length-1]; if(ms>=l[0]&&ms-l[0]<=H) v=l[1]; } return v; }
 function lastTurn(s,ms,prom,rev){ if(!PD||s.length<3) return null; var tt=PD.turns(s,{prom:prom,rev:rev,win:2*H}).filter(function(x){ return x.t<ms&&ms-x.t<=6*H; }); if(!tt.length) return null;
   var x=tt[tt.length-1], v=at(s,ms); return {k:x.k,t:x.t,ago:Math.round((ms-x.t)/MIN),d:v==null?null:r1(v-x.v)}; }
 /* γύρισμα κατεύθυνσης: η πρώτη ώρα των 3 ωρών πριν όπου η κατεύθυνση απέχει ≥ 45° από την αρχή (και ο άνεμος/ρεύμα ήταν ≥ min) */

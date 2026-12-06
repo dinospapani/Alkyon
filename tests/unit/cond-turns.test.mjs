@@ -33,6 +33,10 @@ test('current: km/h → kn, shift ≥ 45° with ≥ 0.2 kn; none where the marin
   const n = CD.cdynOf(S(() => ({ wind_speed_10m: 5, wind_direction_10m: 0, ocean_current_velocity: null, ocean_current_direction: null })), T0); assert.equal(n.cur, null);
   assert.equal(CD.cdynOf({ t: [] }, T0).na, 1);
 });
+test('a catch between two hours: the value of the last hour before it (≤ 1 h), not «no data»', () => {
+  const c = CD.cdynOf(S(() => ({ wind_speed_10m: 9, wind_direction_10m: 90, sea_surface_temperature: 21, ocean_current_velocity: 1.852, ocean_current_direction: 0 })), T0 + 30 * 60000);
+  assert.equal(c.wind.w, 9); assert.equal(c.sst.c, 21); assert.equal(c.cur.kn, 1);
+});
 test('only values up to the catch count', () => {
   const c = CD.cdynOf(S(k => ({ wind_speed_10m: 8, wind_direction_10m: k <= 0 ? 0 : 180 })), T0); assert.equal(c.wind.shift, null);
 });
