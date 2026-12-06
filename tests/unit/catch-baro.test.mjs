@@ -35,10 +35,10 @@ test('catch-baro: only within 48 hours of the catch, not for nets/longlines; mer
   const k = fn(BW, 'wbKeep');
   assert.match(k, /if\(b\.gear\|\|!\(ms>Date\.now\(\)-48\*HOUR\)/);
   assert.match(k, /if\(m\.length<=old\.length\) return;/);
-  assert.match(k, /save\(cur,\{wbaro:\{pts:m,src:'garmin'\}\}\)/);
-  assert.match(BW, /function ensure\(b\)\{ if\(b&&eligible\(b\)\) enqueue\(b,true\); if\(b&&!b\.gear\) wbKeep\(b\); \}/);
-  assert.match(BW, /if\(!b\.gear\) wbKeep\(b\);   \/\* catch-baro \*\//);
-  assert.match(BW, /rk:'catch',nowI:-1,sel:ci,marks:marks,shade:shade,meas:wm,/);
+  assert.match(k, /var wb=\{pts:m,src:'garmin'\}; return save\(cur,Object\.assign\(\{wbaro:wb\},measFor\(/);   /* catch-baro3: μαζί η μετρημένη τάση */
+  assert.match(BW, /function ensure\(b\)\{ if\(b&&eligible\(b\)\) enqueue\(b,true\); if\(b&&!b\.gear\)\{ wbKeep\(b\); pbKeep\(b\); \} \}/);
+  assert.match(BW, /if\(!b\.gear\)\{ wbKeep\(b\); pbKeep\(b\); \}   \/\* catch-baro, catch-baro3 \*\//);
+  assert.match(BW, /rk:'catch',nowI:-1,sel:ci,marks:marks,shade:shade,meas:wm,meas2:pm,pturns:pt0,/);
   assert.match(BW, /CH\.hasMeas\?\[\['k6',T\('⌚ Μετρημένη \(Garmin\)','⌚ Measured \(Garmin\)'\)\]\]:\[\]/);
   assert.doesNotMatch(k, /score|Score|AlkyonScore/, 'the Index is not touched');
 });

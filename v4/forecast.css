@@ -591,3 +591,8 @@ details.spmore>summary::-webkit-details-marker{display:none}
 /* garmin-baro (1.14.141): μετρημένη πίεση του Garmin στο γράφημα */
 .pwc .pml{fill:none;stroke:#ff8a50;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .pwl .k6::before{width:12px;height:3px;border-radius:2px;background:#ff8a50}
+/* catch-baro3 (1.14.151): πίεση κινητού (μπλε διακεκομμένη) και καμπές της πίεσης καιρού */
+.pwc .pml2{fill:none;stroke:#3a7bd5;stroke-width:2;stroke-dasharray:4 3;stroke-linejoin:round;stroke-linecap:round}
+.pwl .k7::before{width:12px;height:0;border-top:3px dashed #3a7bd5;background:none;border-radius:0}
+.pwc .ptk{font-size:10px;font-weight:700;fill:var(--ink-2)}.pwc .ptk.peak{fill:#c0392b}.pwc .ptk.low{fill:#2e7d32}
+.pdyn{font-size:13px;margin:6px 0 0}.pdyn b{font-weight:650}.pdyn small{display:block;color:var(--ink-3);font-size:12px;margin-top:2px}

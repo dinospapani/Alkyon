@@ -89,7 +89,7 @@ test('phone: wbPick keeps only a nearby, sane, recent series (60 km, ±8 hPa fro
 
 test('phone: chart draws the measured line (pml) on the same hPa scale, legend «⌚ Measured (Garmin)»; text line only without a phone barometer; score untouched', () => {
   const PW = SRC('v4/pwchart.js'), FV = SRC('v4/forecast-view.js');
-  assert.match(PW, /\.concat\(meas\.map\(function\(m\)\{ return m\[1\]; \}\)\), pmin=/, 'meas values widen the hPa scale');
+  assert.match(PW, /\.concat\(meas\.map\(function\(m\)\{ return m\[1\]; \}\)\)\.concat\(meas2\.map\(function\(m\)\{ return m\[1\]; \}\)\), pmin=/, 'meas (Garmin) and meas2 (phone, catch-baro3) widen the hPa scale');
   assert.match(PW, /class:'pml'/); assert.match(PW, /hasMeas:meas\.length>=2/);
   assert.match(FV, /meas:wb&&wb\.pts/); assert.match(FV, /T\('⌚ Μετρημένη \(Garmin\)','⌚ Measured \(Garmin\)'\)/);
   assert.match(FV, /ph=l&&Date\.now\(\)-l\.t<=45\*60000; if\(ph\|\|!wb\|\|!wb\.fresh\) return;/);

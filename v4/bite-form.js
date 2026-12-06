@@ -497,7 +497,20 @@ B.biteForm=function(edit,opt){
   function recount(sid){ if(!sid) return; var t=S.raw('trips').filter(function(x){ return x.sid===sid; })[0]; if(!t) return;
     var bs=S.raw('bites').filter(function(b){ return b.trip===sid&&!b.miss&&!B.pest(b); }); S.save('trips',Object.assign({},t,{count:bs.reduce(function(s,b){ return s+Math.max(1,Math.floor(+b.cnt)||1); },0),kg:Math.round(bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0)*10)/10})); }
   function num(i){ return i.value===''?null:+i.value; }
-  var rec=null;
+  var rec=null, sure=false;
+  /* catch-baro3: ερώτηση πριν την αποθήκευση όταν η θέση μοιάζει λάθος (null = όλα καλά) */
+  function sureQ(lat,lon,w,isMiss,e){ try{
+    if(lat==null||lon==null){ if(e&&e.lat==null) return null; return {q:T('Το ψάρι δεν έχει θέση. Χωρίς θέση δεν μπαίνει στον χάρτη ούτε στα στατιστικά συνθηκών (πίεση, άνεμος, νερό). Να αποθηκευτεί έτσι;','This catch has no position. Without one it is not on the map or in the condition stats (pressure, wind, water). Save it like this?')}; }
+    if(e&&e.lat===lat&&e.lon===lon) return null;
+    var mine=S.raw('bites').filter(function(b){ return !b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&(!e||b.id!==e.id); });
+    var near=function(a,o){ return mine.some(function(b){ return Math.abs(b.lat-a)<0.6&&Math.abs(b.lon-o)<0.6; }); };
+    if(mine.length>=3&&!near(lat,lon)){ var alt=[[lat,-lon],[-lat,lon],[-lat,-lon]].filter(function(x){ return near(x[0],x[1]); })[0];
+      if(alt) return {q:T('Η θέση ','The position ')+lat.toFixed(4)+', '+lon.toFixed(4)+T(' είναι πολύ μακριά από τα ψάρια σου. Μήπως λείπει ή περισσεύει ένα «−» (π.χ. ',' is very far from your catches. Is a “−” missing or extra (e.g. ')+alt[0].toFixed(4)+', '+alt[1].toFixed(4)+T(');',')?')}; }
+    if(w==='gps') return null;   /* από το GPS εκείνη τη στιγμή: δεν ρωτάμε για στεριά */
+    var X=window.AlkyonExposure, ML=window.AlkyonMedLand, land=function(a,o){ var r=-1; try{ if(X&&X.isLand) r=X.isLand(a,o); }catch(x){} if(r!==0&&r!==1){ try{ r=ML&&ML.isLand?ML.isLand(a,o):-1; }catch(x){ r=-1; } } return r; };
+    if(land(lat,lon)!==1) return null; var R=0.015, dirs=[[R,0],[-R,0],[0,R/Math.cos(lat*Math.PI/180)],[0,-R/Math.cos(lat*Math.PI/180)],[R*0.7,R*0.7],[-R*0.7,R*0.7],[R*0.7,-R*0.7],[-R*0.7,-R*0.7]];
+    if(dirs.every(function(d){ return land(lat+d[0],lon+d[1])===1; })) return {q:T('Η θέση είναι στη στεριά, πάνω από 1,5 km από τη θάλασσα. Σίγουρα σωστή;','The position is on land, more than 1.5 km from the sea. Are you sure it is right?')};
+    return null; }catch(x){ return null; } }
   function submit(){
     err.textContent='';
     var name=sp.value.trim(); if(!name&&!miss.checked){ err.textContent=T('Γράψε το είδος.','Enter the species.'); sp.focus(); return; }
@@ -511,6 +524,8 @@ B.biteForm=function(edit,opt){
     else if(w==='keep'&&e){ lat=e.lat; lon=e.lon; place=e.place||''; }
     else if(w==='coord'){ var cg=cbx&&cbx.get(); if(!cg){ err.textContent=T('Οι συντεταγμένες δεν διαβάζονται. Π.χ. 34.7433 και 32.3602, ή N 34°44.6′.','The coordinates cannot be read. E.g. 34.7433 and 32.3602, or N 34°44.6′.'); return; } lat=+cg.lat.toFixed(5); lon=+cg.lon.toFixed(5); var ns3=nearSpot(lat,lon); if(ns3&&false){ place=ns3.name||''; } }
     else if(w.slice(0,2)==='s:'){ var spt=S.get('spots',w.slice(2)); if(spt){ lat=spt.lat; lon=spt.lon; place=spt.name||''; } }
+    /* catch-baro3 (Dinos 6/12 12:45, 4): θέση στη στεριά / λάθος πρόσημο / χωρίς θέση → «Σίγουρα;» (όχι μπλοκάρισμα· το «μέλλον» μπλοκάρεται ήδη πιο πάνω) */
+    if(!sure){ var sq=sureQ(lat,lon,w,miss.checked,e); if(sq){ B.ask(sq.q,[T('Ναι, αποθήκευση','Yes, save'),T('Διόρθωση','Fix it')],false,true).then(function(y){ if(y){ sure=true; try{ submit(); }finally{ sure=false; } } }); return; } }
     var kb=(window.SPKB||[]).filter(function(k){ return k.n.toLowerCase()===name.toLowerCase()||(k.en||'').toLowerCase()===name.toLowerCase(); })[0];
     var techV=techStore(tech.value); rememberTech(techV);
     if((wA.value&&!wB.value)||(!wA.value&&wB.value)){ wErr.textContent=T('Βάλε και τις δύο ώρες (από και έως), ή καμία.','Enter both times (from and to), or neither.'); winBox.open=true; err.textContent=wErr.textContent; return; }

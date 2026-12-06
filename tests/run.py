@@ -4053,6 +4053,63 @@ with sync_playwright() as p:
           r and r['pml'] and 'Μετρημένη (Garmin)' in r['k6'] and 'Πορτοκαλί γραμμή' in r['note'], r)
     check('catch-baro: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# catch-baro3 (1.14.151): πίεση 3 πηγών στο ψάρι, καιρός/καθημερινό κύμα, ξαναϋπολογισμός όλων των ψαριών, «Σίγουρα;»')
+    _cb3n=[0]
+    def _cb3_om(route):
+        if 'hourly=pressure_msl&' in route.request.url: _cb3n[0]+=1
+        return respond(route)
+    _cb3s="if(!sessionStorage.__cb3){sessionStorage.__cb3=1;const n=Date.now(),pts=[];for(let k=240;k>=0;k-=2) pts.push([n-k*60000,Math.round((1008.2+(240-k)*0.004)*100)/100]);localStorage.setItem('alkyon-v4-baro',JSON.stringify(pts));localStorage.setItem('alkyon-v4-barooff',JSON.stringify({v:1,t:n,src:'model'}));}"
+    c=ctx(b); c.add_init_script(_cb3s); c.route('**/*open-meteo.com/**',_cb3_om); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), o={}, ds=x=>x.getFullYear()+'-'+P(x.getMonth()+1)+'-'+P(x.getDate());
+      const d2=new Date(Date.now()-2*86400000), d3=new Date(Date.now()-3*86400000);
+      const a=AK.store.save('bites',{date:ds(d2),time:'08:00',species:'Σαργός',lat:35.01,lon:33.31,press:1012,ptrend:'stable'});
+      const a2=AK.store.save('bites',{date:ds(d2),time:'09:30',species:'Λυθρίνι',lat:35.05,lon:33.35,miss:true});
+      const a3=AK.store.save('bites',{date:ds(d3),time:'18:00',species:'Σφυρίδα',lat:34.9,lon:33.6});
+      const g=AK.store.save('bites',{date:ds(d2),time:'08:00',species:'Μπαρμπούνι',lat:35.0,lon:33.3,gear:'N1'});
+      const np=AK.store.save('bites',{date:ds(d2),time:'08:00',species:'Χάνος'});
+      o.before=AK.pdynJob.progress(); AK.pdynJob.step();
+      for(let i=0;i<60&&AK.pdynJob.todo().length;i++) await W(300);
+      const B=id=>AK.store.get('bites',id); o.after=AK.pdynJob.progress(); o.forms=[a,a2,a3].map(id=>B(id).pdyn&&B(id).pdyn.v===1&&B(id).pdyn.model&&B(id).pdyn.model.form);
+      o.keep=[B(a).press,B(a).ptrend]; o.gear=!B(g).pdyn; o.np=!B(np).pdyn; o.di=B(a).pdyn.model.di&&B(a).pdyn.model.di.ph;
+      AK.baro._test({read:()=>Promise.reject(new Error('t'))});
+      const t=new Date(Date.now()-20*60000), id=AK.store.save('bites',{date:ds(t),time:P(t.getHours())+':'+P(t.getMinutes()),species:'Λαβράκι',lat:35.01,lon:33.31,tz:-t.getTimezoneOffset()});
+      AlkyonBiteWx.ensure(AK.store.get('bites',id));
+      for(let i=0;i<50&&!(B(id).pbaro&&B(id).ptm&&B(id).wx);i++) await W(200);
+      const f=B(id); o.pb=f.pbaro?[f.pbaro.src,f.pbaro.pts.length,f.pbaro.pts.every(q=>q[1]>=1009)]:null; o.ptm=f.ptm?[f.ptm.src,f.ptm.v]:null; o.meas=f.pdyn&&f.pdyn.meas&&f.pdyn.meas.src;
+      AK.biteDetail(f); await W(1500);
+      const card=[...document.querySelectorAll('.sheet.on .bwxcard')].pop(); if(card) card.querySelectorAll('details').forEach(x=>x.open=true);
+      for(let i=0;i<40&&!(card&&card.querySelector('svg .pml2'));i++) await W(200);
+      o.pml2=!!(card&&card.querySelector('svg .pml2')); o.k7=card?((card.querySelector('.pwl .k7')||{}).textContent||''):''; o.k1=card?((card.querySelector('.pwl .k1')||{}).textContent||''):'';
+      o.pd=card?[...card.querySelectorAll('.pdyn p b')].map(x=>x.textContent.trim()):[]; o.note=card?((card.querySelector('.bwn')||{}).textContent||''):'';
+      return o; }""")
+    check('catch-baro3: ξαναϋπολογισμός στο παρασκήνιο: 4 ψάρια/τσιμπήματα με θέση σε 3 κλήσεις (ίδια μέρα + περιοχή = μία)· όλα με pdyn (μορφή καιρού)· press/ptrend μένουν· όχι δίχτυα, όχι χωρίς θέση',
+          r and r['after']['todo']==0 and r['after']['done']==r['after']['total']==4 and _cb3n[0]==3 and all(r['forms']) and r['keep']==[1012,'stable'] and r['gear'] and r['np'] and r['di'] in ('peak','low','rise','fall'), [r,_cb3n[0]])
+    check('catch-baro3: 📱 βαρόμετρο κινητού ±6 ώρες κρατιέται στο ψάρι (pbaro, ανά 10′, με το offset) + μετρημένη τάση ptm (src phone) + pdyn.meas',
+          r and r['pb'] and r['pb'][0]=='phone' and 10<=r['pb'][1]<=75 and r['pb'][2] and r['ptm'] and r['ptm'][0]=='phone' and r['meas']=='phone', r)
+    check('catch-baro3: γράφημα ψαριού: μπλε διακεκομμένη «📱 Μετρημένη (κινητό)», «Πίεση (μοντέλο)», από κάτω «Πίεση καιρού», «Μετρημένη (📱 κινητό)», «Καθημερινό κύμα»',
+          r and r['pml2'] and 'Μετρημένη (κινητό)' in r['k7'] and r['k1']=='Πίεση (μοντέλο)' and any(x.startswith('Πίεση καιρού') for x in r['pd']) and any(x.startswith('Μετρημένη (📱 κινητό)') for x in r['pd']) and 'Καθημερινό κύμα:' in r['pd'] and 'Μπλε διακεκομμένη' in r['note'], r)
+    pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(400); pg.evaluate("()=>{ location.hash='#log'; }"); pg.wait_for_timeout(500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.logTab('stats'); await W(1200);
+      const c=document.querySelector('.prscard'); return c?{h:c.querySelector('h2').textContent,p:(c.querySelector('.pdprog')||{}).textContent||'',m:[...c.querySelectorAll('.h3')].map(x=>x.textContent)}:null; }""")
+    check('catch-baro3: Στατιστικά › «Πίεση στα ψάρια σου» με «Υπολογίστηκαν 4 από 4» (το ψάρι των 20′ όχι ακόμα: μετά από 1 ώρα) και «Μετρημένη τάση 3 ωρών (📱 1)»',
+          r and r['h']=='Πίεση στα ψάρια σου' and r['p'].startswith('Υπολογίστηκαν 4 από 4') and any(x.startswith('Μετρημένη τάση 3 ωρών (📱 1') for x in r['m']), r)
+    check('catch-baro3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      ['a','b','c'].forEach((x,i)=>AK.store.save('bites',{date:'2026-11-0'+(i+1),time:'07:00',species:'Σαργός',lat:34.99+i*0.01,lon:33.3}));
+      const sv=async(at,sp)=>{ AK.biteForm(null,{at:at}); await W(900); const s=top(); const i=s.querySelector('.spwrap input'); i.value=sp; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+        s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(700); const q=top(); return q&&q!==s?q:null; };
+      const n0=AK.store.raw('bites').length;
+      let q=await sv({lat:35.0,lon:-33.3},'Φαγκρί'); o.sign=q?q.textContent:''; if(q) [...q.querySelectorAll('button')].find(x=>x.textContent==='Διόρθωση').click(); await W(500);
+      o.notSaved=AK.store.raw('bites').length===n0; o.formOpen=!!top(); AK.closeSheet(); await W(400);
+      q=await sv({lat:35.17,lon:33.36},'Κέφαλος'); o.land=q?q.textContent:''; if(q) [...q.querySelectorAll('button')].find(x=>x.textContent==='Ναι, αποθήκευση').click(); await W(900);
+      const lb=AK.store.raw('bites').filter(x=>x.species==='Κέφαλος').pop(); o.landSaved=!!lb&&lb.lat===35.17; return o; }""")
+    check('catch-baro3: φόρμα: θέση με λάθος «−» → «Σίγουρα;» με πρόταση 35.0000, 33.3000· «Διόρθωση» = δεν αποθηκεύεται, η φόρμα μένει',
+          r and 'περισσεύει ένα «−»' in r['sign'] and '35.0000, 33.3000' in r['sign'] and r['notSaved'] and r['formOpen'], r)
+    check('catch-baro3: φόρμα: θέση στη στεριά (Λευκωσία) → «Σίγουρα;»· «Ναι, αποθήκευση» = αποθηκεύεται κανονικά (δεν μπλοκάρει)',
+          r and 'στη στεριά' in r['land'] and r['landSaved'], r)
+    check('catch-baro3: χωρίς σφάλματα JS (φόρμα)', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
