@@ -4286,6 +4286,15 @@ with sync_playwright() as p:
           r and r['t'] and r['t']['ok']==1 and r['p']['n']==8 and 9.2<r['p']['pk']<10 and r['p']['amp']>0.6, r)
     check('pdyn-tune: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# wx-worker (1.14.161): ο ξαναϋπολογισμός ρωτά ακόμα απευθείας το Open-Meteo (Worker χωρίς deploy)')
+    c=ctx(b); _wxu=[]; c.on('request', lambda rq: _wxu.append(rq.url) if ('open-meteo.com' in rq.url or '/wx/om/' in rq.url) else None)
+    c.add_init_script("if(!sessionStorage.__wx){sessionStorage.__wx=1;const d=new Date(Date.now()-3*86400000);localStorage.setItem('alkyon-bites',JSON.stringify([{id:'wx1',date:d.toISOString().slice(0,10),time:'07:00',species:'Σαργός',lat:34.7,lon:33.0,_u:1}]));}")
+    c.route('**/*open-meteo.com/**', lambda r: r.fulfill(json={'hourly':{'time':[],'pressure_msl':[]}}))
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("async()=>{ const b=AK.store.bites().find(x=>x.id==='wx1'); await AK.pdynJob.run([b]).catch(()=>{}); return AK.pdyn.wxUrl('https://api.open-meteo.com/v1/forecast?a=1'); }")
+    check('wx-worker: χωρίς διεύθυνση Worker → καμία κλήση /wx/, ο ξαναϋπολογισμός πάει απευθείας στο Open-Meteo', r is None and any('open-meteo.com/v1/' in u for u in _wxu) and not any('/wx/om/' in u for u in _wxu), [r,_wxu[:3]])
+    check('wx-worker: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

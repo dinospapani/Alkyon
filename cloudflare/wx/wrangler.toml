@@ -1,0 +1,8 @@
+# Alkyon · Worker καιρού «wx» (wx-worker 1.14.161). ΔΕΝ έχει γίνει deploy. Deploy ΜΟΝΟ με εντολή Dinos:
+#   cd cloudflare/wx && npx wrangler deploy        (και, για το εμπορικό κλειδί: npx wrangler secret put OM_KEY)
+# Ο Worker του website (cloudflare/worker.js, deploy-web.yml) ΔΕΝ αλλάζει και δεν τον περιλαμβάνει.
+name = "alkyon-wx"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+routes = [ { pattern = "alkyonfishing.com/wx/*", zone_name = "alkyonfishing.com" } ]
