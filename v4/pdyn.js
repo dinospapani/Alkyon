@@ -119,7 +119,12 @@ function measPatch(b,ms){ ms=ms||biteMs(b); if(!(ms>0)) return null; var m=measO
   return p; }
 /* μοντέλο + μέτρηση */
 function pdynOf(b,model,ms){ ms=ms||biteMs(b); var mo=analyze(model,ms,{lat:b.lat,lon:b.lon}), m=measOf(b,ms), me=m?analyze(m.all,ms,{lat:b.lat,lon:b.lon,meas:true}):null; if(me) me.src=m.src;
-  return {v:V,model:mo,meas:me,at:Date.now()}; }
+  var o={v:V,model:mo,meas:me,at:Date.now()}, P=s2P(b.lat,b.lon); if(P.n) o.s2={amp:r2(P.amp),pk:r2(P.pk),n:P.n}; return o; }
+/* s2-recompute (1.14.165, Dinos 17:26 «(α) ναι»): ψάρι που υπολογίστηκε με άλλο κύμα από αυτό που ισχύει τώρα για το κελί του
+   (πρώτο κούρδισμα, ή κορυφή μετακινήθηκε ≥ 15′, ή πλάτος ≥ 0,1 hPa) → ξαναϋπολογίζεται (ίδια ουρά, ίδιο όριο κλήσεων/μέρα). */
+function s2Stale(b){ if(!b||!b.pdyn||b.pdyn.na||typeof b.lat!=='number') return false; var P=s2P(b.lat,b.lon), u=b.pdyn.s2;
+  if(!P.n) return !!u;   /* το κούρδισμα χάθηκε → πίσω στο μέσο */
+  if(!u) return true; var dpk=Math.abs(((P.pk-u.pk)%12+18)%12-6); return dpk>=0.25||Math.abs(P.amp-u.amp)>=0.1; }
 function done(b){ return !!(b&&b.pdyn&&b.pdyn.v===V&&!b.pdyn.part&&(b.pdyn.model||b.pdyn.na)); }
 
 /* ---------- κείμενα ---------- */
@@ -151,7 +156,7 @@ function fcForms(fc,lat,lon){ if(!fc||!fc.days) return {}; if(fcMemo&&fcMemo.has
   s.forEach(function(q){ var a=analyze(s,q[0],{lat:lat,lon:lon}); if(a) out[q[0]]=a; });
   if(fcMemo) fcMemo.set(fc,out); return out; }
 
-var API={V:V,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
+var API={V:V,s2Stale:s2Stale,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
   formTxt:formTxt,turnTxt:turnTxt,diTxt:diTxt,lineOf:lineOf,srcTxt:srcTxt,agoTxt:agoTxt,fcForms:fcForms,FORMS:['fallPeak','riseLow','fall','rise','steady']};
 G.AlkyonPdyn=API;
 if(!G.document||!G.AK) return;
@@ -167,7 +172,7 @@ function tuneWins(){ var w=[];
       for(var t=st;t<a[a.length-1][0];t+=12*H){ var seg=a.filter(function(q){ return q[0]>=t&&q[0]<t+12*H; }); if(seg.length>=12) w.push({lat:p.lat,lon:p.lon,pts:seg}); } } }catch(e){}
   return w; }
 B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY) return o.c;
-    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(c); return c; }catch(e){ return null; } };
+    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(c); if(!navigator.webdriver) start(60000); /* s2-recompute: ψάρια με παλιό κύμα */ return c; }catch(e){ return null; } };
 if(!navigator.webdriver) setTimeout(function(){ B.pdynTune(false); },40000);
 
 /* ---------- ξαναϋπολογισμός όλων των ψαριών (Dinos 12:03, Α) ----------
@@ -177,7 +182,7 @@ var KDAY='alkyon-v4-pdyn-day', busy=false, timer=0;
 function S(){ return B.store; }
 function all(){ return ((S().raw?S().raw('bites'):S().bites())||[]).filter(function(b){ return b&&!b.deleted; }); }
 function eligible(b){ var ms=biteMs(b); return !b.gear&&typeof b.lat==='number'&&typeof b.lon==='number'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180&&ms>Date.UTC(2000,0,1)&&ms<Date.now()-H; }
-var needs=[];   /* cond-turns: και άλλα πεδία που πρέπει να υπολογιστούν (π.χ. b.cdyn) */
+var needs=[s2Stale];   /* cond-turns: και άλλα πεδία που πρέπει να υπολογιστούν (π.χ. b.cdyn) · s2-recompute: ψάρια με παλιό κύμα */
 B.pdynNeed=function(f){ needs.push(f); };
 function need(b){ return needs.some(function(f){ try{ return !!f(b); }catch(e){ return false; } }); }
 function fin(b){ return (done(b)||!!(b.pdyn&&b.pdyn.na&&b.pdyn.v===V))&&!need(b); }

@@ -4308,6 +4308,13 @@ with sync_playwright() as p:
     check('wx-app: Έλεγχος συστήματος › «Κλήσεις καιρού σήμερα» (η κοινή μνήμη δεν είναι ακόμα ενεργή)', r['card'] and 'Κλήσεις καιρού σήμερα' in r['card'] and 'δεν είναι ακόμα ενεργή' in r['card'], r)
     check('wx-app: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# s2-recompute (1.14.165): με κουρδισμένο κύμα τα παλιά ψάρια μπαίνουν ξανά στην ουρά ξαναϋπολογισμού')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__s2r){sessionStorage.__s2r=1;const d=new Date(Date.now()-2*86400000);localStorage.setItem('alkyon-bites',JSON.stringify([{id:'s2r1',date:d.toISOString().slice(0,10),time:'07:00',species:'Σαργός',lat:34.7,lon:33.0,pdyn:{v:1,model:{form:'steady'},meas:null,at:1},_u:1}]));}")
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("()=>{ const g=()=>AK.store.bites().find(x=>x.id==='s2r1'); const a=AK.pdyn.s2Stale(g()); AK.pdyn.setTune({'34|33':{n:8,amp:0.8,pk:9.6,ok:1}}); const b=AK.pdyn.s2Stale(g()), q=AK.pdynJob.todo().map(x=>x.id); AK.pdyn.setTune(null); return {a,b,q}; }")
+    check('s2-recompute: ψάρι ήδη υπολογισμένο με το μέσο κύμα → μόλις κουρδιστεί η περιοχή ξαναμπαίνει στην ουρά', r['a'] is False and r['b'] is True and 's2r1' in r['q'], r)
+    check('s2-recompute: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
