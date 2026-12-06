@@ -344,6 +344,13 @@ function tripDetail(t){
   if(B.cards) body.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Κάρτα','Card'),onclick:function(){ B.cards.trip(t); }}),h('button',{class:'btn',type:'button',text:cst?T('Κόστος','Cost'):T('Πρόσθεσε κόστος','Add cost'),onclick:function(){ sh.close(true); B.cards.cost(t,function(nt){ tripDetail(nt); }); }})));
   if(B.lureTripCard){ var ltc=B.lureTripCard(t); if(ltc) body.append(ltc); } /* Φάση 1 τεχνητών */
   if(t.trprof&&t.trprof.length>1&&B.trollProfile) body.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:'📈 '+T('Προφίλ βυθού (συρτή)','Seabed profile (trolling)'),onclick:function(){ B.trollProfile(t); }})));
+  /* tackle-loss (1.14.150): «Χάθηκαν: …» της εξόδου (χωρίς ψάρι), με διαγραφή (+1 πίσω στην ποσότητα) και «+ Έχασα εξοπλισμό» για όσα δεν δηλώθηκαν */
+  if(B.tkLossSheet&&!t.gear&&(Array.isArray(t.tkLoss)&&t.tkLoss.length||t.track||t.lure)){ var lc=h('div',{class:'card tklcard'},h('h2',{text:T('Χαμένος εξοπλισμός','Lost tackle')}));
+    (t.tkLoss||[]).forEach(function(e){ var nm=(e.tk||[]).map(function(id){ var x=S().get('tackle',id); return x?x.name:T('(διαγραμμένο)','(deleted)'); }).join(', '), W={bottom:T('βυθός','bottom'),cut:T('κόπηκε','broke off'),fish:T('ψάρι','fish'),other:T('άλλο','other')};
+      lc.append(h('div',{class:'tklrow'},h('span',null,h('b',{text:T('Χάθηκαν: ','Lost: ')+nm}),h('small',{text:' · '+(e.after?T('μετά την έξοδο','after the trip'):HM(e.t))+(e.why?' · '+W[e.why]:'')})),
+        h('button',{class:'iconbtn sm',type:'button','aria-label':T('Διαγραφή (επιστρέφει στην ποσότητα)','Delete (back to the count)'),html:B.iconSvg('close'),onclick:function(){ var t2=S().get('trips',t.id); if(!t2) return; if(B.tkLossAdj) B.tkLossAdj(e.tk||[],1); S().save('trips',Object.assign({},t2,{tkLoss:(t2.tkLoss||[]).filter(function(z){ return z.t!==e.t; })})); sh.close(true); tripDetail(S().get('trips',t.id)); }}))); });
+    lc.append(h('button',{class:'btn sm',type:'button',text:'+ '+T('Έχασα εξοπλισμό','Lost tackle'),onclick:function(){ sh.close(true); B.tkLossSheet({trip:t.id,onDone:function(){ var t3=S().get('trips',t.id); if(t3) tripDetail(t3); }}); }}));
+    body.append(lc); }
   if(t.track&&t.track.length>1) body.append(h('div',{class:'acts'},B.replayTrip?h('button',{class:'btn pri',type:'button',text:'▶ '+T('Επανάληψη εξόδου','Replay trip'),onclick:function(){ sh.close(true); B.replayTrip(t); }}):null,h('button',{class:'btn',type:'button',text:T('Η διαδρομή στον χάρτη','Route on the map'),onclick:function(){ sh.close(true); B.mapGo(t.track[0][0],t.track[0][1],13,t.track); }})));
   /* 1.14.58: διόρθωση ωρών (π.χ. έξοδος που έμεινε ανοιχτή και γράφει 32 ώρες) */
   if(t.startMs) body.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Διόρθωση ωρών','Correct times'),onclick:function(){ sh.close(true); tripTimes(t); }})));
@@ -453,7 +460,7 @@ function lostAnalysis(page,bs){
     shown++; });
   if(!shown) return null; if(page) page.append(c); return c;
 }
-B.biteDetail=detail;
+B.biteDetail=detail; B.tripDetail=function(t){ tripDetail(t); };   /* tackle-loss: και για τα tests */
 B.view('log',{title:T('Ημερολόγιο','Logbook'),mount:function(el){ root=el; st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); },unmount:function(){ root=null; },resume:function(){ st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); }});
 B.on('store',function(k){ if(root&&/^alkyon-(bites|trips|spots|sess|gear)$/.test(k)) redraw(); });
 /* 1.10.5: άλλη καρτέλα του Ημερολογίου (π.χ. μετά από «Παλιά ρίψη» → Εργαλεία) */

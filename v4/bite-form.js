@@ -51,6 +51,39 @@ function adjLost(ids,d,msg){ if(!ids||!ids.length) return; var S=st(); ids.forEa
     if(o.qty!=null) o.qty=Math.max(0,(+o.qty||0)+d); o.lost=Math.max(0,(+o.lost||0)-d); S.save('tackle',o);
     if(msg) msg.push('−1 '+(x.name||'')+(o.qty!=null?T(' (μένουν ',' (')+o.qty+T(')',' left)'):'')); }); }
 B.tackleLost=adjLost;
+/* tackle-loss (1.14.150, brief claude/alkyon-tackle-loss-brief-2026-12-06.md, Dinos 6/12 10:15): «Έχασα εξοπλισμό» ΧΩΡΙΣ ψάρι.
+   o.trip = id εγγραφής εξόδου που τελείωσε (ερώτηση στο «Τέλος εξόδου» / Ημερολόγιο)· χωρίς o.trip → η έξοδος που τρέχει (θέση + ώρα τώρα).
+   Πρώτα τα κομμάτια του κουτιού της εξόδου, μετά όλος ο εξοπλισμός που χάνεται (τεχνητά, αγκίστρια, αξεσουάρ/μολύβια, παράμαλλα).
+   −1 από την ποσότητα όπου υπάρχει (όχι στα παράμαλλα: εκεί μόνο ο μετρητής «χάθηκαν»)· Αναίρεση στο μήνυμα. Δεν γράφεται ψάρι. */
+var LOSST=['lure','hook','acc','leader'];
+function lossAdj(ids,d){ var S=st(), out=[]; ids.forEach(function(id){ var x=S.raw('tackle').filter(function(y){ return y.id===id&&!y.deleted; })[0]; if(!x) return; var o=Object.assign({},x);
+    if(o.qty!=null&&o.type!=='leader') o.qty=Math.max(0,(+o.qty||0)+d); o.lost=Math.max(0,(+o.lost||0)-d); S.save('tackle',o); out.push((d<0?'−1 ':'+1 ')+(x.name||'')+(o.qty!=null&&o.type!=='leader'?T(' (μένουν ',' (')+o.qty+T(')',' left)'):'')); }); return out; }
+B.tkLossAdj=lossAdj;
+B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.trip):null, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active();
+  if(!live&&!tripRec){ B.toast(T('Δεν υπάρχει έξοδος σε εξέλιξη.','No trip in progress.')); return; }
+  var box=live?B.trip.loss.box():(tripRec&&tripRec.lure&&Array.isArray(tripRec.lure.box)?tripRec.lure.box:[]);
+  var all=S.raw('tackle').filter(function(x){ return !x.deleted&&LOSST.indexOf(x.type)>=0; }), inBox=function(x){ return box.indexOf(x.id)>=0; };
+  all.sort(function(a,b){ return (inBox(b)?1:0)-(inBox(a)?1:0)||LOSST.indexOf(a.type)-LOSST.indexOf(b.type)||String(a.name||'').localeCompare(String(b.name||'')); });
+  var sel={}, why='', sh, body=h('div',{class:'bform tkloss'}), fin=false, done=function(){ if(fin) return; fin=true; if(o.onDone) setTimeout(o.onDone,300); };
+  if(!all.length){ body.append(h('p',{class:'sub',text:T('Δεν έχεις τεχνητά, αγκίστρια ή αξεσουάρ στον Εξοπλισμό. Πρόσθεσέ τα εκεί για να μετράνε οι απώλειες.','You have no lures, hooks or accessories in Tackle. Add them there so losses are counted.')}),h('a',{class:'btn full',href:'#tackle',text:T('Εξοπλισμός','Tackle'),onclick:function(){ try{ sh.close(true); }catch(e){} }})); sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); return; }
+  var art=function(x){ try{ if(!B.tkArt3d) return null; var c=x.type==='lure'&&B.lure&&B.lure.colors?B.lure.colors(x):null, a=B.tkArt3d(x.type,x.type==='lure'?(x.kind||'other'):x.type==='acc'?(x.kind||'swivel'):'',c&&c.length?c:null); return a?h('span',{class:'tklart',html:a}):null; }catch(e){ return null; } };
+  var list=h('div',{class:'tkllist',role:'group','aria-label':T('Τι χάθηκε','What was lost')}), sv=h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),disabled:true});
+  all.forEach(function(x,i){ if(i&&inBox(all[i-1])&&!inBox(x)) list.append(h('small',{class:'tklsep',text:T('Όλος ο εξοπλισμός','All tackle')}));
+    var b=h('button',{type:'button',class:'tklit'+(inBox(x)?' inbox':''),'aria-pressed':'false',onclick:function(){ sel[x.id]=!sel[x.id]; b.setAttribute('aria-pressed',String(!!sel[x.id])); sv.disabled=!Object.keys(sel).some(function(k){ return sel[k]; }); }},
+      art(x),h('span',{class:'tkltx'},h('b',{text:x.name||''}),h('small',{text:(x.qty!=null&&x.type!=='leader'?'×'+x.qty:'')+(inBox(x)?(x.qty!=null&&x.type!=='leader'?' · ':'')+T('στο κουτί της εξόδου','in the trip box'):'')})));
+    list.append(b); });
+  var WHY=[['bottom',T('Βυθός','Bottom')],['cut',T('Κόπηκε','Broke off')],['fish',T('Ψάρι','Fish')],['other',T('Άλλο','Other')]], wb=h('div',{class:'chips tklwhy',role:'group','aria-label':T('Αιτία (προαιρετικά)','Reason (optional)')});
+  WHY.forEach(function(w){ var c=h('button',{type:'button',class:'chip sm','aria-pressed':'false',text:w[1],onclick:function(){ why=why===w[0]?'':w[0]; [].forEach.call(wb.children,function(z,j){ z.setAttribute('aria-pressed',String(WHY[j][0]===why)); }); }}); wb.append(c); });
+  sv.addEventListener('click',function(){ var ids=Object.keys(sel).filter(function(k){ return sel[k]; }); if(!ids.length) return;
+    var now=Date.now(), e={t:now,tk:ids}; if(why) e.why=why;
+    if(live){ var f=B.trip.fix&&B.trip.fix(), pf=posFor(null,null,f); if(pf.p){ e.lat=+(+pf.p.lat).toFixed(5); e.lon=+(+pf.p.lon).toFixed(5); if(pf.q==='old') e.posOld=1; } B.trip.loss.add(e); }
+    else { var tr=S.get('trips',o.trip); if(!tr) return; e.t=tr.endMs||now; e.after=1; S.save('trips',Object.assign({},tr,{tkLoss:(tr.tkLoss||[]).concat([e])})); }
+    var msg=lossAdj(ids,-1); try{ sh.close(true); }catch(x){} B.emit('store','alkyon-tackle'); B.emit('trip');
+    try{ navigator.vibrate&&navigator.vibrate(25); }catch(x){}
+    B.toast(T('Χάθηκε: ','Lost: ')+msg.join(', '),6000,{label:T('Αναίρεση','Undo'),fn:function(){ lossAdj(ids,1); if(live) B.trip.loss.del(e.t); else { var t2=S.get('trips',o.trip); if(t2) S.save('trips',Object.assign({},t2,{tkLoss:(t2.tkLoss||[]).filter(function(z){ return z.t!==e.t; })})); } B.emit('store','alkyon-tackle'); B.emit('trip'); }});
+    done(); });
+  body.append(h('p',{class:'sub',text:live?T('Τι χάθηκε; Γράφεται με την ώρα και τη θέση και αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost? It is saved with the time and position and comes off the count. It does not count as a catch.'):T('Τι χάθηκε σε αυτή την έξοδο; Αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost on this trip? It comes off the count. It does not count as a catch.')}),list,h('small',{class:'tklh',text:T('Αιτία (προαιρετικά)','Reason (optional)')}),wb,sv);
+  sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); };
 B.biteForm=function(edit,opt){
   var S=st(), all=S.bites(), e=edit||null, photos=[], phDirty=false, prof=e&&e.prof||B.prof(), gearIt=opt&&opt.gear||(e&&e.gear&&B.gearOf?B.gearOf(e.gear):null);
   var miss=h('input',{type:'checkbox',checked:!!(e?e.miss:opt&&opt.miss)});

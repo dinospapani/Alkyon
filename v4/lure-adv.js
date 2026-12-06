@@ -114,7 +114,10 @@ B.lureFishSize=function(){ var g={}; raw('bites').forEach(function(b){ if(b.miss
     var ceph=!!rows[0].sz, big=rows.slice().sort(ceph?function(a,b){ return b.avg-a.avg||b.n-a.n; }:function(a,b){ return (b.len||0)-(a.len||0)||(b.kg||0)-(a.kg||0); })[0]; return {sp:s,rows:rows,big:big,ceph:ceph}; }); };
 B.lureFishSizeText=function(o){ var b=o.big, SZW={s:T('μικρά','small'),m:T('μεσαία','medium'),l:T('μεγάλα','large')}; if(o.ceph) return T('τα μεγαλύτερα σε ','biggest on ')+b.k+' · '+T('κυρίως ','mostly ')+SZW[b.top]+', '+b.sz[b.top]+T(' από ',' of ')+b.n+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')';
   return T('τα μεγαλύτερα σε ','biggest on ')+b.k+(b.len?' · '+Math.round(b.len)+' cm':b.kg?' · '+n1(b.kg)+' kg':'')+' ('+o.rows.map(function(r){ return r.k+': '+r.n; }).join(', ')+')'; };
-B.lureLostSpots=function(){ var cells={}; raw('bites').forEach(function(b){ if(!(b.tkLost&&b.tkLost.length)||b.lat==null) return; var lures=b.tkLost.filter(function(x){ var y=tk(x)||B.store.get('tackle',x); return y&&y.type==='lure'; }); if(!lures.length) return;
+B.lureLostSpots=function(){ var cells={};
+  /* tackle-loss (1.14.150): και οι απώλειες χωρίς ψάρι, που κρατιούνται στις εξόδους (tkLoss, μόνο όσες έχουν θέση) */
+  var src=raw('bites').slice(); raw('trips').forEach(function(t){ if(t.deleted||!Array.isArray(t.tkLoss)) return; t.tkLoss.forEach(function(e){ if(e&&e.lat!=null&&!e.posOld) src.push({tkLost:e.tk||[],lat:e.lat,lon:e.lon,place:t.spot||''}); }); });
+  src.forEach(function(b){ if(!(b.tkLost&&b.tkLost.length)||b.lat==null) return; var lures=b.tkLost.filter(function(x){ var y=tk(x)||B.store.get('tackle',x); return y&&y.type==='lure'; }); if(!lures.length) return;
     var la=Math.round(b.lat*500)/500, lo=Math.round(b.lon*500)/500, k=la+','+lo, o=cells[k]||(cells[k]={lat:0,lon:0,n:0,pts:0,place:b.place||''}); o.lat+=b.lat; o.lon+=b.lon; o.pts++; o.n+=lures.length; if(b.place&&!o.place) o.place=b.place; });
   return Object.keys(cells).map(function(k){ var o=cells[k]; o.lat/=o.pts; o.lon/=o.pts; return o; }).sort(function(a,b){ return b.n-a.n; }); };
 /* ---------- 6) «Ήρθαν τα καλαμάρια» από τη θερμοκρασία νερού ---------- */

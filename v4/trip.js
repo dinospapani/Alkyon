@@ -296,18 +296,19 @@ function back(endAt,merged){
     var pos=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null);
     var rec={prof:B.prof?B.prof():'boat',target:s.target||null,targets:s.targets||null,sid:s.id,date:s.startDate||todayStr(),spot:s.route||'',tech:'',species:sm.species,count:sm.n,miss:sm.miss,kg:sm.kg,pn:sm.pn||0,pkg:sm.pkg||0,startMs:s.start,endMs:NOW,tz:-new Date(s.start||NOW).getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'' /* tz-history (§25) */,cond0:s.cond0||null,lat:pos?pos.lat:null,lon:pos?pos.lon:null,notes:T('Καταγράφηκε από Έναρξη/Τέλος εξόδου','Recorded from Start/End trip')};
     if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.trackT){ rec.trackT=tk.trackT; if(tk.trackW) rec.trackW=tk.trackW; } if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
-    var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure; /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
+    var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure;
+    if(Array.isArray(s.tkLoss)&&s.tkLoss.length) rec.tkLoss=s.tkLoss.slice();   /* tackle-loss: οι απώλειες της εξόδου μένουν στην εγγραφή της */ /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
     var id=B.store.save('trips',rec), gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
     /* 1.6.1: πρώτα τα ψάρια χωρίς είδος (ένα πάτημα το καθένα), μετά η ερώτηση για τη θάλασσα */
     /* trip-summary (§16): στο τέλος των ερωτήσεων, η «Σύνοψη εξόδου» (Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις) */
-    var sum=function(){ if(B.tripSum) B.tripSum.show(id); }, sea=function(){ seaQuestion(id,pos,sum); }, rate=function(){ rateQuestion(id,sea); };
+    var sum=function(){ if(B.tripSum) B.tripSum.show(id); }, loss=function(){ lossQuestion(id,s,sum); }, sea=function(){ seaQuestion(id,pos,loss); }, rate=function(){ rateQuestion(id,sea); };
     /* 1.14.88: έξοδος με 0 ψάρια → πρώτα «έπιασες;», για να ξέρουμε αν το 0 είναι αληθινό */
     var next=(sm.n>0||(sm.pn||0)>0)?rate:function(){ zeroQuestion(id,s.id,pos,rate,sea); };
     if(B.speciesFill) B.speciesFill(s.id,next); else next();
     B.emit('tripend',{id:id,startMs:s.start,endMs:NOW});
   };
-  if(d>=20*60000||sm.n>0||sm.miss>0){ keep(); return; }
+  if(d>=20*60000||sm.n>0||sm.miss>0||(Array.isArray(s.tkLoss)&&s.tkLoss.length)){ keep(); return; }   /* tackle-loss: έξοδος με δηλωμένη απώλεια κρατιέται */
   var drop=function(){ B.emit('tripend',{id:null,startMs:s.start,endMs:NOW}); B.toast(T('Καλωσόρισες πίσω. Η έξοδος δεν καταχωρήθηκε.','Welcome back. The trip was not saved.')); };
   if(!B.ask){ drop(); return; }
   B.ask(T('Καλωσόρισες πίσω. Η έξοδος κράτησε '+dur(d)+' χωρίς ψάρια. Να κρατηθεί στο Ημερολόγιο;','Welcome back. The trip lasted '+dur(d)+' with no catches. Keep it in your Logbook?'),[T('Κράτησέ την','Keep it'),T('Όχι, δοκιμή ήταν','No, it was a test')],false,false).then(function(y){ if(y) keep(); else drop(); },drop);
@@ -322,6 +323,15 @@ function rateQuestion(id,next){ var body=h('div',{class:'bform rateq'}), sh, don
 /* 1.14.88: έξοδος που τελείωσε με 0 ψάρια. «0 καταγεγραμμένα» μπορεί να σημαίνει «δεν έπιασα» ή «έπιασα και δεν τα έγραψα»: μία ερώτηση το ξεκαθαρίζει.
    fish0 = 'none' (αληθινό μηδέν, μετρά κανονικά) · 'log' (θα τα γράψει τώρα: ανοίγει η φόρμα, δεμένη με την έξοδο) · 'unlogged' (έπιασε, δεν θα τα γράψει:
    η έξοδος μένει στο ημερολόγιο αλλά βγαίνει από τον έλεγχο ακρίβειας, AlkyonScore.session → 'unlogged'). Αν κλείσει χωρίς απάντηση, δεν γράφεται τίποτα. */
+/* tackle-loss (Dinos 6/12 10:15: «ναι» στην ερώτηση στο τέλος): «Έχασες εξοπλισμό σε αυτή την έξοδο;» μόνο όταν η έξοδος είχε εξοπλισμό
+   (κουτί τεχνητών της εξόδου ή ψάρια με εξοπλισμό) και δεν δηλώθηκε ήδη απώλεια. Ναι → ίδιο φύλλο, στην εγγραφή της εξόδου. */
+function lossQuestion(id,s,next){ var go=function(){ if(next) setTimeout(next,200); };
+  try{ var had=(s.lure&&Array.isArray(s.lure.box)&&s.lure.box.length>0)||B.store.raw('bites').some(function(b){ return !b.deleted&&b.trip===s.id&&b.tk&&b.tk.length; });
+    if(!had||(Array.isArray(s.tkLoss)&&s.tkLoss.length)||!B.tkLossSheet||(B.prof&&B.prof()==='spear')){ go(); return; } }catch(e){ go(); return; }
+  var done=false, sh, fin=function(fn){ if(done) return; done=true; try{ sh.close(true); }catch(e){} fn(); };
+  var body=h('div',{class:'bform lossq'},h('p',{class:'sub',text:T('Κόλλησε κάτι στον βυθό ή κόπηκε; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did something snag on the bottom or break off? Note it here: it comes off your tackle and does not count as a catch.')}),
+    h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Όχι','No'),onclick:function(){ fin(go); }}),h('button',{class:'btn pri',type:'button',text:T('Ναι, έχασα','Yes, I lost some'),onclick:function(){ fin(function(){ B.tkLossSheet({trip:id,onDone:go}); }); }})));
+  sh=B.sheet({title:T('Έχασες εξοπλισμό σε αυτή την έξοδο;','Did you lose any tackle on this trip?'),body:body,onclose:function(){ if(!done){ done=true; go(); } }}); }
 function zeroQuestion(id,sid,pos,rate,sea){ var body=h('div',{class:'bform zeroq'}), sh, done=false, fin=function(fn){ if(done) return; done=true; if(fn) setTimeout(fn,250); };
   var set=function(v,extra){ var t=B.store.get('trips',id); if(t) B.store.save('trips',Object.assign({},t,{fish0:v},extra||null)); };
   body.append(h('p',{class:'sub',text:T('Η έξοδος έκλεισε χωρίς καταγεγραμμένο ψάρι. Ένα πάτημα, για να ξέρει η πρόγνωση αν όντως δεν έπιασες.','The trip ended with no logged catch. One tap, so the forecast knows whether you really caught nothing.')}));
@@ -363,7 +373,12 @@ setTimeout(staleCheck,4000); document.addEventListener('visibilitychange',functi
 B.tripStaleCheck=staleCheck;
 /* watch-sync (1/12/2026): «Αναίρεση» μετά τη λήξη από το ρολόι: ο server είχε κλείσει την ασφάλεια (status 'done'), εδώ ξαναστέλνεται ενεργή */
 function reopen(){ var s=load(); if(!s.active) return Promise.resolve(); s.synced=undefined; save(s); return pushTrip(); }
-B.trip={state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+/* tackle-loss (1.14.150, Dinos 6/12 10:15): «Έχασα εξοπλισμό» χωρίς ψάρι. Κρατιέται ΜΕΣΑ στην έξοδο (κατάσταση όσο τρέχει, εγγραφή εξόδου στο τέλος:
+   tkLoss:[{t,lat,lon,tk:[id],why}]), ποτέ ως ψάρι: δεν αγγίζει μετρητές, «Πότε τσιμπάνε», μάθηση, Δείκτη, Best Spots, συμμετοχή. */
+function lossAdd(x){ var s=load(); if(!s.active||!x) return false; s.tkLoss=(s.tkLoss||[]).concat([x]); save(s); return true; }
+function lossDel(t){ var s=load(); if(!s.active||!s.tkLoss) return false; s.tkLoss=s.tkLoss.filter(function(e){ return e.t!==t; }); save(s); return true; }
+function lossList(){ var s=load(); return s.active&&Array.isArray(s.tkLoss)?s.tkLoss.slice():[]; }
+B.trip={loss:{add:lossAdd,del:lossDel,list:lossList,box:function(){ var s=load(); return s.active&&s.lure&&Array.isArray(s.lure.box)?s.lure.box.slice():[]; }},state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
 /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
    Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
 B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;

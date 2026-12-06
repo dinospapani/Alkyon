@@ -125,7 +125,8 @@ test('trip-summary: snapshot keeps only the advice, as given at the end', () => 
 
 test('trip-summary: wired at End trip (after the sea question) and in trip details; ΕΛ/EN help', () => {
   const t = SRC('v4/trip.js'), l = SRC('v4/log-view.js'), ix = SRC('v4/index.html'), sw = SRC('v4/sw.js'), hp = SRC('v4/help.js');
-  assert.match(t, /var sum=function\(\)\{ if\(B\.tripSum\) B\.tripSum\.show\(id\); \}, sea=function\(\)\{ seaQuestion\(id,pos,sum\); \}/);
+  /* tackle-loss (1.14.150): μετά τη θάλασσα η ερώτηση «Έχασες εξοπλισμό;» (μόνο όταν χρειάζεται) και ΜΕΤΑ η σύνοψη, πάντα τελευταία */
+  assert.match(t, /var sum=function\(\)\{ if\(B\.tripSum\) B\.tripSum\.show\(id\); \}, loss=function\(\)\{ lossQuestion\(id,s,sum\); \}, sea=function\(\)\{ seaQuestion\(id,pos,loss\); \}/);
   assert.match(t, /function seaQuestion\(id,pos,next\)\{[^\n]*\n  if\(B\.prof\(\)==='lake'\|\|!pos\)\{ fin\(\); return; \}/);
   assert.match(t, /How was the sea compared with the forecast\?'\),body:body,onclose:fin\}\); \}/);
   assert.match(l, /if\(B\.tripSum&&t\.startMs\)\{ var tsb=h\('button',\{class:'btn full tsumb',type:'button',text:T\('Δες τη σύνοψη','See the summary'\)/);
