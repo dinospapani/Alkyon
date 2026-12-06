@@ -4136,7 +4136,7 @@ with sync_playwright() as p:
       const sv=()=>card.querySelector('.bwch svg'); o.dn=!!sv().querySelector('.dnn,.dnt'); o.ev=[...sv().querySelectorAll('.evg')].map(x=>x.textContent).sort();
       const tap=k=>{ chl.querySelector('button[data-k='+k+']').click(); };
       tap('sst'); tap('cur'); tap('wave'); tap('boat'); tap('pw'); tap('moon'); tap('sky'); await W(300);
-      o.str=['.stl','.cvl','.wvh','.bsp','.pwx','.ma','.cc'].map(q=>!!sv().querySelector(q));
+      o.str=['.stl','.cvl','.wvh','.bsp','.pwx','text.axh.mk','.cc'].map(q=>!!sv().querySelector(q));   /* δηλωμένη αλλαγή test (fc-layers, 6/12 23:00): η λωρίδα «σελήνη» αντί για την καμπύλη ύψους (.ma), που υπάρχει μόνο όταν η σελήνη είναι πάνω από τον ορίζοντα μέσα στο παράθυρο· με την πραγματική ώρα το test έπεφτε τα βράδια */
       tap('press'); await W(200); o.noP=!sv().querySelector('.pl'); o.kept=JSON.parse(localStorage.getItem('alkyon-v4-chlayers')||'{}');
       o.cd=card?[...card.querySelectorAll('.cdyn p b')].map(x=>x.textContent.trim()):[];
       return o; }""")
