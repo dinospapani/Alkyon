@@ -1204,3 +1204,5 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .fbatt{display:grid;gap:6px}
 .fbattd summary{font:600 13px var(--font);color:var(--ink-2);cursor:pointer;min-height:44px;display:flex;align-items:center}
 .fbattd .erri{display:block;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:4px 0}
+/* species-country (1.14.145): γραμμή «Δες … Οδηγός › Νόμοι» εκτός Κύπρου */
+.splaw .linkbtn{display:inline;margin:0;padding:6px 2px;align-self:auto;font-size:inherit}
