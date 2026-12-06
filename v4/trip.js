@@ -168,10 +168,21 @@ function gpsVerdict(g,durMs){ if(!g) return null; var n=g.n||null, o={code:'ok',
   else if(n.raw>20&&(n.acc||0)/n.raw>0.3) o.code='accuracy';
   return o; }
 B.gpsVerdict=gpsVerdict; B.gpsTools={dwell:dwell,simplify:simplify,need:need,pathM:pathM};
+/* replay-time (1.14.143, Dinos 6/12): η ώρα κάθε σημείου της αποθηκευμένης διαδρομής, σε δευτερόλεπτα από την αρχή της εξόδου (trackT, ίδιο μήκος με το track).
+   trackW: για τα σημεία-στάσεις, πότε έφυγε η βάρκα από εκεί ({δείκτης: δευτερόλεπτα}). Έτσι η «Επανάληψη εξόδου» κινεί τη βάρκα με τον ΧΡΟΝΟ, όπως τα ψάρια.
+   Το track μένει [lat,lon] όπως πριν (τίποτα άλλο δεν αλλάζει). Αν κάποια ώρα λείπει ή πάει πίσω, δεν γράφεται τίποτα (η επανάληψη πάει με την απόσταση). */
+function trackTimes(dpts,tr,raw,st){ if(!(st>0)||!tr||tr.length<2) return null; var t=[], w={}, nw=0, j=0;
+  for(var i=0;i<tr.length;i++){ var a=+tr[i][2]; if(!(a>0)) return null; var sec=Math.max(0,Math.round((a-st)/1000)); if(i&&sec<t[i-1]) return null; t.push(sec); }
+  /* στάση: το τελευταίο σημείο GPS κοντά σε αυτό το σημείο, πριν φτάσει η βάρκα στο επόμενο */
+  for(i=0;i<tr.length-1;i++){ var a0=+tr[i][2], a1=+tr[i+1][2], te=0; while(j<raw.length&&+raw[j][2]<a0) j++;
+    for(var k=j;k<raw.length&&+raw[k][2]<a1;k++){ if(dist(tr[i],raw[k])<=2*STOP_R) te=+raw[k][2]; }
+    if(te-a0>=60000){ var ws=Math.round((te-st)/1000); if(ws>t[i]&&ws<=t[i+1]){ w[i]=ws; nw++; } } }
+  return {t:t,w:nw?w:null}; }
 function takeTrack(endMs){ var s=load(), t=ls.get('alkyon-track',null), out=null;
   if(t&&t.id===s.id&&Array.isArray(t.pts)){ var dw=null, tr=null, eps=0;
-    if(t.pts.length>1&&t.m>=100){ dw=dwell(t.pts); eps=6; tr=simplify(dw.pts.map(function(p){ return [p[0],p[1]]; }),eps); while(tr.length>400&&eps<400){ eps*=1.6; tr=simplify(tr,eps); }
-      out={km:Math.round(pathM(dw.pts)/100)/10,moving:(window.PP&&window.PP.movingFrom?window.PP.movingFrom(t.pts):undefined),track:tr.map(function(p){ return [+p[0].toFixed(5),+p[1].toFixed(5)]; })}; }
+    if(t.pts.length>1&&t.m>=100){ dw=dwell(t.pts); eps=6; tr=simplify(dw.pts,eps); while(tr.length>400&&eps<400){ eps*=1.6; tr=simplify(tr,eps); }
+      out={km:Math.round(pathM(dw.pts)/100)/10,moving:(window.PP&&window.PP.movingFrom?window.PP.movingFrom(t.pts):undefined),track:tr.map(function(p){ return [+p[0].toFixed(5),+p[1].toFixed(5)]; })};
+      try{ var tm=trackTimes(dw.pts,tr,t.pts,s.start); if(tm){ out.trackT=tm.t; if(tm.w) out.trackW=tm.w; } }catch(e){} }
     out=out||{}; try{ out.gps=gpsDiag(t,dw,tr,eps,endMs,s.start); if(out.km!=null) out.gps.km=out.km; }catch(e){} }
   ls.set('alkyon-track',null); return out; }
 
@@ -284,7 +295,7 @@ function back(endAt,merged){
   var keep=function(){
     var pos=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null);
     var rec={prof:B.prof?B.prof():'boat',target:s.target||null,targets:s.targets||null,sid:s.id,date:s.startDate||todayStr(),spot:s.route||'',tech:'',species:sm.species,count:sm.n,miss:sm.miss,kg:sm.kg,pn:sm.pn||0,pkg:sm.pkg||0,startMs:s.start,endMs:NOW,tz:-new Date(s.start||NOW).getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'' /* tz-history (§25) */,cond0:s.cond0||null,lat:pos?pos.lat:null,lon:pos?pos.lon:null,notes:T('Καταγράφηκε από Έναρξη/Τέλος εξόδου','Recorded from Start/End trip')};
-    if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
+    if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.trackT){ rec.trackT=tk.trackT; if(tk.trackW) rec.trackW=tk.trackW; } if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
     var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure; /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
     var id=B.store.save('trips',rec), gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));

@@ -1516,24 +1516,37 @@ var pend=null, gRev=null;
 var rp=null;
 function replayStop(){ if(!rp) return; clearInterval(rp.iv); if(rp.g&&map) map.removeLayer(rp.g); if(rp.bar) rp.bar.remove(); document.body.classList.remove('replaying'); rp=null; }
 function bmsOf(b){ if(!b.date||!b.time) return null; var p=b.date.split('-').map(Number), q=b.time.split(':').map(Number); return new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(); }
+/* replay-time: κόμβοι (ώρα σε ms → μέτρα από την αρχή) από τις ώρες της διαδρομής· null αν η έξοδος δεν τις έχει (παλιές, ρολόι, εισαγωγές) */
+function rpKnots(t,seg,t0,t1){ var TT=t&&t.trackT, W=(t&&t.trackW)||{}; if(!(t0>0&&t1>t0)||!Array.isArray(TT)||TT.length!==seg.length) return null; var K=[];
+  for(var i=0;i<TT.length;i++){ var a=+TT[i]; if(!isFinite(a)||(K.length&&t0+a*1000<K[K.length-1][0])) return null; K.push([t0+a*1000,seg[i]]); var w=+W[i]; if(isFinite(w)&&w>a) K.push([t0+w*1000,seg[i]]); }
+  return K; }
+function rpDist(K,ms){ if(ms<=K[0][0]) return K[0][1]; for(var i=1;i<K.length;i++){ if(ms<=K[i][0]){ var a=K[i-1], b=K[i], k=b[0]>a[0]?(ms-a[0])/(b[0]-a[0]):1; return a[1]+(b[1]-a[1])*k; } } return K[K.length-1][1]; }
+function rpFrac(K,d,t0,t1){ for(var i=0;i<K.length;i++){ if(K[i][1]>=d-1e-6) return Math.max(0,Math.min(1,(K[i][0]-t0)/(t1-t0))); } return 1; }
+B.rpTools={knots:rpKnots,dist:rpDist,frac:rpFrac};
 function replay(t){ replayStop(); if(!map||!t||!t.track||t.track.length<2) return;
   var pts=t.track.map(function(p){ return L.latLng(p[0],p[1]); }), t0=t.startMs||null, t1=t.endMs||null, seg=[0], tot=0;
   for(var i=1;i<pts.length;i++){ tot+=pts[i-1].distanceTo(pts[i]); seg.push(tot); }
+  /* replay-time (1.14.143, Dinos 6/12): βάρκα και ψάρια στον ΙΔΙΟ άξονα χρόνου. Πριν η βάρκα πήγαινε με την απόσταση και τα ψάρια με την ώρα,
+     κι έτσι μετά από μια μεγάλη στάση ένα ψάρι εμφανιζόταν μακριά από τη βάρκα. Τώρα: η ώρα κάθε σημείου της διαδρομής (trackT, + trackW για τις στάσεις)
+     δίνει κόμβους (ώρα → μέτρα)· η θέση της βάρκας βγαίνει με παρεμβολή στον χρόνο. Παλιές έξοδοι χωρίς ώρες: κάθε ψάρι εμφανίζεται όταν η βάρκα
+     φτάσει στο κοντινότερο σημείο της διαδρομής (πάλι μαζί με τη βάρκα). */
+  var K=rpKnots(t,seg,t0,t1);
   var fish=S().raw('bites').filter(function(b){ if(b.deleted||typeof b.lat!=='number') return false; if(t.sid&&b.trip===t.sid) return true; var m=bmsOf(b); return t0&&t1&&m!=null&&m>=t0-60000&&m<=t1+60000; })
-    .map(function(b){ var m=bmsOf(b); return {b:b,f:t0&&t1&&m!=null?Math.max(0,Math.min(1,(m-t0)/(t1-t0))):null}; });
-  /* ψάρια χωρίς ώρα: στο πιο κοντινό σημείο της διαδρομής */
-  fish.forEach(function(x){ if(x.f!=null) return; var bi=0, bd=1e12, ll=L.latLng(x.b.lat,x.b.lon); pts.forEach(function(p,i){ var d=p.distanceTo(ll); if(d<bd){ bd=d; bi=i; } }); x.f=tot?seg[bi]/tot:0; });
+    .map(function(b){ var m=bmsOf(b); return {b:b,f:K&&m!=null?Math.max(0,Math.min(1,(m-t0)/(t1-t0))):null}; });
+  /* ψάρια χωρίς ώρα (ή έξοδος χωρίς ώρες διαδρομής): όταν η βάρκα περνά από το πιο κοντινό σημείο της διαδρομής */
+  fish.forEach(function(x){ if(x.f!=null) return; var bi=0, bd=1e12, ll=L.latLng(x.b.lat,x.b.lon); pts.forEach(function(p,i){ var d=p.distanceTo(ll); if(d<bd){ bd=d; bi=i; } }); x.f=K?rpFrac(K,seg[bi],t0,t1):(tot?seg[bi]/tot:0); });
   var g=L.layerGroup().addTo(map), full=L.polyline(pts,{color:'#ffffff',weight:3,opacity:.35,dashArray:'4 6'}).addTo(g), done=L.polyline([pts[0]],{color:'#ff8a50',weight:5,opacity:.95}).addTo(g);
   var boat=L.marker(pts[0],{icon:icon('rpboat','<i></i>'),interactive:false,zIndexOffset:1000}).addTo(g), fm={};
   map.fitBounds(L.latLngBounds(pts),{padding:[50,50]});
   var sl=h('input',{type:'range',min:'0',max:'1000',value:'0','aria-label':T('Χρόνος εξόδου','Trip time')}), lab=h('b',{class:'rptime'}), cnt=h('span',{class:'rpcnt'}), play=h('button',{class:'iconbtn',type:'button','aria-label':T('Αναπαραγωγή / παύση','Play / pause')});
   function setPlay(on){ play.innerHTML=on?'<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>':'<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>'; }
-  function at(f){ var d=f*tot, i=1; while(i<seg.length-1&&seg[i]<d) i++; var a=seg[i-1], b=seg[i], k=b>a?(d-a)/(b-a):0, p=L.latLng(pts[i-1].lat+(pts[i].lat-pts[i-1].lat)*k,pts[i-1].lng+(pts[i].lng-pts[i-1].lng)*k);
+  function dOf(f){ return K?rpDist(K,t0+(t1-t0)*f):f*tot; }
+  function at(d){ var i=1; while(i<seg.length-1&&seg[i]<d) i++; var a=seg[i-1], b=seg[i], k=b>a?(d-a)/(b-a):0, p=L.latLng(pts[i-1].lat+(pts[i].lat-pts[i-1].lat)*k,pts[i-1].lng+(pts[i].lng-pts[i-1].lng)*k);
     var hd=Math.atan2(pts[i].lng-pts[i-1].lng,pts[i].lat-pts[i-1].lat)*180/Math.PI; return {p:p,i:i,hd:hd}; }
-  function show(f){ var q=at(f); boat.setLatLng(q.p); var el=boat.getElement(); if(el) el.style.setProperty('--hd',q.hd+'deg'); done.setLatLngs(pts.slice(0,q.i).concat([q.p]));
+  function show(f){ var dd=dOf(f), q=at(dd); boat.setLatLng(q.p); var el=boat.getElement(); if(el) el.style.setProperty('--hd',q.hd+'deg'); done.setLatLngs(pts.slice(0,q.i).concat([q.p]));
     var n=0; fish.forEach(function(x,j){ var vis=x.f<=f+1e-6; if(vis&&!fm[j]){ fm[j]=L.marker([x.b.lat,x.b.lon],{icon:icon(x.b.miss?'fish miss':'fish sym g-'+fishGroup(x.b)+' pop',x.b.miss?'✕':(fishGroup(x.b)==='ceph'?CSVG:FSVG)),title:x.b.species||''}).on('click',function(){ fishSheet([x.b]); }).addTo(g); }
       else if(!vis&&fm[j]){ g.removeLayer(fm[j]); delete fm[j]; } if(vis&&!x.b.miss) n+=Math.max(1,Math.floor(+x.b.cnt)||1); });
-    var ms=t0&&t1?t0+(t1-t0)*f:null; lab.textContent=ms?B.pad(new Date(ms).getHours())+':'+B.pad(new Date(ms).getMinutes()):Math.round(f*100)+'%'; cnt.textContent=n+' '+T(n===1?'ψάρι':'ψάρια',n===1?'catch':'catches')+' · '+B.num(f*tot/1000,1)+' km'; }
+    var ms=K?t0+(t1-t0)*f:null; lab.textContent=ms?B.pad(new Date(ms).getHours())+':'+B.pad(new Date(ms).getMinutes()):Math.round(f*100)+'%'; cnt.textContent=n+' '+T(n===1?'ψάρι':'ψάρια',n===1?'catch':'catches')+' · '+B.num(dd/1000,1)+' km'; }
   var running=false, f=0, iv=null, DUR=15000, STEP=60;
   function tick(){ f=Math.min(1,f+STEP/DUR); sl.value=String(Math.round(f*1000)); show(f); if(f>=1){ running=false; clearInterval(iv); iv=null; setPlay(false); } }
   function start(){ if(f>=1) f=0; running=true; setPlay(true); clearInterval(iv); iv=setInterval(tick,STEP); rp.iv=iv; }
