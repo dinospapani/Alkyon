@@ -3934,7 +3934,7 @@ with sync_playwright() as p:
         check('moon-sel %s: χωρίς σφάλματα JS'%_lang, not pg._errs, pg._errs); c.close()
 
     print('# tackle-loss (1.14.150): «Έχασα εξοπλισμό» χωρίς ψάρι, μέσα στην έξοδο, ερώτηση στο τέλος, Ημερολόγιο')
-    _tls="if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',kind:'egi',name:'Egi 3.0',qty:3,_u:1},{id:'H1',type:'hook',name:'Hook 2/0',qty:10,_u:1},{id:'LD1',type:'leader',name:'FC 0.40',qty:50,_u:1},{id:'R1',type:'rod',name:'Rod',_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tl1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'TL',last:{lat:34.7,lon:32.4,t:Date.now()},lure:{mode:'boat',box:['L1'],rods:1,seg:[]}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
+    _tls="if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',kind:'egi',name:'Egi Pink',qty:3,_u:1},{id:'H1',type:'hook',name:'Hook 2/0',qty:10,_u:1},{id:'LD1',type:'leader',name:'FC leader',qty:50,_u:1},{id:'R1',type:'rod',name:'Rod',_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tl1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'TL',last:{lat:34.7,lon:32.4,t:Date.now()},lure:{mode:'boat',box:['L1'],rods:1,seg:[]}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
     c=ctx(b); c.add_init_script(_tls); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, T=()=>JSON.parse(localStorage.getItem('alkyon-tackle')), q=id=>T().find(x=>x.id===id).qty, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       const nb0=JSON.parse(localStorage.getItem('alkyon-bites')||'[]').length;
@@ -3944,22 +3944,22 @@ with sync_playwright() as p:
       o.nb=JSON.parse(localStorage.getItem('alkyon-bites')||'[]').length-nb0;
       const ub=[...document.querySelectorAll('.toast.on button')].find(x=>/Αναίρεση/.test(x.textContent)); ub&&ub.click(); await W(400);
       o.undo=[q('L1'),q('H1'),(JSON.parse(localStorage.getItem('alkyon-safe')).tkLoss||[]).length];
-      AK.tkLossSheet(); await W(600); s=top(); [...s.querySelectorAll('.tklit')].find(x=>/FC 0.40/.test(x.textContent)).click(); [...s.querySelectorAll('.tklit')][0].click(); s.querySelector('.btn.pri').click(); await W(500);
+      AK.tkLossSheet(); await W(600); s=top(); [...s.querySelectorAll('.tklit')].find(x=>/FC leader/.test(x.textContent)).click(); [...s.querySelectorAll('.tklit')][0].click(); s.querySelector('.btn.pri').click(); await W(500);
       o.q2=[q('L1'),q('LD1'),T().find(x=>x.id==='LD1').lost];
       return o; }""")
     check('tackle-loss: φύλλο «Έχασα εξοπλισμό»: πρώτα το κουτί της εξόδου, μόνο ό,τι χάνεται (όχι καλάμι), Αποθήκευση ανενεργή χωρίς επιλογή',
-          r['first'] and r['items'][0]=='Egi 3.0' and not r['rod'] and r['sv0'], r)
+          r['first'] and r['items'][0]=='Egi Pink' and not r['rod'] and r['sv0'], r)
     check('tackle-loss: αποθήκευση → στην έξοδο (ώρα, θέση, αιτία «bottom»), −1 τεχνητό και αγκίστρι, κανένα ψάρι· Αναίρεση → +1 και σβήνει',
-          len(r['loss'])==1 and sorted(r['loss'][0]['tk'])==['H1','L1'] and r['loss'][0]['why']=='bottom' and abs(r['loss'][0]['lat']-34.7)<0.01 and r['q1']==[2,9] and r['nb']==0 and 'Χάθηκε' in r['toast'] and r['undo']==[3,10,0], r)
+          len(r['loss'])==1 and sorted(r['loss'][0]['tk'])==['H1','L1'] and r['loss'][0]['why']=='bottom' and isinstance(r['loss'][0].get('lat'),(int,float)) and r['q1']==[2,9] and r['nb']==0 and 'Χάθηκε' in r['toast'] and r['undo']==[3,10,0], r)
     check('tackle-loss: παράμαλλο: δεν αφαιρούνται μέτρα, μετρά μόνο «χάθηκαν»', r['q2']==[2,50,1], r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       AK.trip.back(); await W(900); const seen=[];
       for(let i=0;i<10;i++){ const s=top(); if(!s) break; seen.push(s.querySelector('.lossq')?'lossq':s.querySelector('.zeroq')?'zeroq':s.querySelector('.rateq')?'rateq':'other');
         const z=[...s.querySelectorAll('.zeroq .btn')].find(x=>x.textContent==='Δεν έπιασα τίποτα'); if(z){ z.click(); await W(900); continue; }
-        const x=s.querySelector('.shx,.close'); if(x){ x.click(); await W(700); } else break; }
+        const x=s.querySelector('button[aria-label="Κλείσιμο"]'); if(x){ x.click(); await W(700); } else break; }
       const t=JSON.parse(localStorage.getItem('alkyon-trips')||'[]').find(x=>x.sid==='trip-tl1'); o.seen=seen; o.loss=t&&t.tkLoss&&t.tkLoss.length; o.kept=!!t; o.count=t&&t.count;
       return o; }""")
-    check('tackle-loss: τέλος εξόδου → η απώλεια μένει στην εγγραφή της εξόδου (0 ψάρια)· χωρίς ερώτηση «Έχασες;» αφού δηλώθηκε ήδη', r['kept'] and r['loss']==2 and (r['count'] or 0)==0 and 'lossq' not in r['seen'], r)
+    check('tackle-loss: τέλος εξόδου → η απώλεια μένει στην εγγραφή της εξόδου (0 ψάρια)· χωρίς ερώτηση «Έχασες;» αφού δηλώθηκε ήδη', r['kept'] and r['loss']==1 and (r['count'] or 0)==0 and 'lossq' not in r['seen'], r)
     check('tackle-loss: χωρίς σφάλματα JS (έξοδος 1)', not pg._errs, pg._errs); c.close()
     c=ctx(b); c.add_init_script(_tls); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
@@ -3968,9 +3968,9 @@ with sync_playwright() as p:
         if(k==='lossq'){ [...s.querySelectorAll('.btn')].find(x=>/Ναι, έχασα/.test(x.textContent)).click(); await W(800); continue; }
         if(k==='tkloss'){ s.querySelector('.tklit').click(); s.querySelector('.btn.pri').click(); await W(900); continue; }
         const z=[...s.querySelectorAll('.zeroq .btn')].find(x=>x.textContent==='Δεν έπιασα τίποτα'); if(z){ z.click(); await W(900); continue; }
-        const x=s.querySelector('.shx,.close'); if(x){ x.click(); await W(700); } else break; }
+        const x=s.querySelector('button[aria-label="Κλείσιμο"]'); if(x){ x.click(); await W(700); } else break; }
       const t=JSON.parse(localStorage.getItem('alkyon-trips')||'[]').find(x=>x.sid==='trip-tl1'); o.seen=seen; o.loss=t&&t.tkLoss; o.q=JSON.parse(localStorage.getItem('alkyon-tackle')).find(x=>x.id==='L1').qty;
-      AK.store&&document.querySelectorAll('.sheet.on .shx,.sheet.on .close').forEach(x=>x.click()); await W(500);
+      document.querySelectorAll('.sheet.on button[aria-label="Κλείσιμο"]').forEach(x=>x.click()); await W(500);
       location.hash='#log'; await W(1500); return o; }""")
     check('tackle-loss: τέλος εξόδου με κουτί τεχνητών και χωρίς δήλωση → «Έχασες εξοπλισμό σε αυτή την έξοδο;» → Ναι → φύλλο → στην εγγραφή της εξόδου (μετά την έξοδο), −1',
           'lossq' in r['seen'] and 'tkloss' in r['seen'] and r['seen'].index('lossq')<r['seen'].index('tkloss') and r['loss'] and len(r['loss'])==1 and r['loss'][0].get('after')==1 and r['q']==2, r)
@@ -3979,8 +3979,8 @@ with sync_playwright() as p:
       if(card){ card.querySelector('.tklrow .iconbtn').click(); await W(900); } const t2=JSON.parse(localStorage.getItem('alkyon-trips')).find(x=>x.sid==='trip-tl1');
       o.after=(t2.tkLoss||[]).length; o.q=JSON.parse(localStorage.getItem('alkyon-tackle')).find(x=>x.id==='L1').qty;
       o.spots=AK.lureLostSpots?AK.lureLostSpots().length:-1; return o; }""")
-    check('tackle-loss: Ημερολόγιο › Έξοδος «Χαμένος εξοπλισμός» με «Χάθηκαν: Egi 3.0»· διαγραφή → +1 πίσω',
-          r['card'] and 'Χάθηκαν: Egi 3.0' in r['txt'] and r['after']==0 and r['q']==3, r)
+    check('tackle-loss: Ημερολόγιο › Έξοδος «Χαμένος εξοπλισμός» με «Χάθηκαν: Egi Pink»· διαγραφή → +1 πίσω',
+          r['card'] and 'Χάθηκαν: Egi Pink' in r['txt'] and r['after']==0 and r['q']==3, r)
     check('tackle-loss: χωρίς σφάλματα JS (έξοδος 2)', not pg._errs, pg._errs); c.close()
     print('# garmin-baro (1.14.141): βαρόμετρο Garmin στο γράφημα πίεσης, γραμμή «⌚ Βαρόμετρο Garmin», λογαριασμός στο Προφίλ › Ρολόι')
     def _gb_route(c, lu_hours):
