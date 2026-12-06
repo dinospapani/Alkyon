@@ -302,16 +302,21 @@ function lawSetting(){ const c=lsGet('alkyon-country','auto'); return c&&c!=='au
 function lawPick(){ return lawManual||lawPos()||lawSetting()||''; }
 function lawChoose(c){ lawManual=c; lawC=c; if(c) lsSet(LAWLAST,c); renderLaw(); }
 let lawC=lawPick();   /* '' = άγνωστη → επιλογή χώρας */
+/* law-one (1.14.143, Dinos 6/12): ΕΝΑ κουμπί με τη χώρα που βλέπεις + ▾ (πριν: δύο κουμπιά, η θέση και η τελευταία επιλογή, π.χ. «Κύπρος 📍 | Ελλάδα»).
+   Το κουμπί είναι η ίδια η λίστα (select πάνω του, αόρατο): πρώτα «📍 <χώρα θέσης> (η θέση σου)», μετά «Με οδηγό», «Όλες οι χώρες».
+   Η σειρά επιλογής μένει του law-tabs (lawPick): επιλογή σε αυτό το άνοιγμα → θέση → Προφίλ → ερώτηση. */
 function lawSeg(L){
   const EN=window.LANG==='en', W=window.ALKYON_LAWS||{}, nm=c=>AK.countryName?AK.countryName(c):c.toUpperCase();
-  const pos=lawPos(), last=lsGet(LAWLAST,''), btns=[]; lawSeg.pos=pos;
-  [pos,lawC,/^[a-z]{2}$/.test(last)?last:''].forEach(c=>{ if(c&&c!=='xx'&&!btns.some(x=>x[0]===c)) btns.push([c,nm(c)+(c===pos?' 📍':'')]); });
-  const sel=h('select',{class:'lawsel'+(lawC?'':' need'),'aria-label':EN?'Other country':'Άλλη χώρα',onchange:e=>{ if(e.target.value) lawChoose(e.target.value); }});
-  sel.append(h('option',{value:'',text:EN?'Other country…':'Άλλη χώρα…'}));
-  const all=(AK.COUNTRIES||[]).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
+  const pos=lawPos(); lawSeg.pos=pos; const hasPos=pos&&pos!=='xx';
+  const cur=lawC?nm(lawC)+(lawC===pos?' 📍':''):(EN?'Choose a country':'Διάλεξε χώρα');
+  const sel=h('select',{class:'lawsel'+(lawC?'':' need'),'aria-label':(EN?'Country: ':'Χώρα: ')+(lawC?nm(lawC)+(lawC===pos?(EN?' (your location)':' (η θέση σου)'):''):(EN?'not chosen':'δεν έχει επιλεγεί')),onchange:e=>{ if(e.target.value) lawChoose(e.target.value); }});
+  if(!lawC) sel.append(h('option',{value:'',text:EN?'Choose a country…':'Διάλεξε χώρα…'}));
+  if(hasPos) sel.append(h('option',{value:pos,class:'lawpos',text:'📍 '+nm(pos)+(EN?' (your location)':' (η θέση σου)')}));
+  const all=(AK.COUNTRIES||[]).filter(c=>c!==pos).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
   const g1=h('optgroup',{label:EN?'With a guide':'Με οδηγό'}), g2=h('optgroup',{label:EN?'All countries':'Όλες οι χώρες'});
   all.forEach(x=>{ (x[0]==='cy'||x[0]==='gr'||(W[x[0]]&&!W[x[0]].part)?g1:g2).append(h('option',{value:x[0],text:x[1]})); }); sel.append(g1,g2);
-  L.append(h('div',{class:'lawbar'},btns.length?h('div',{class:'seg lawc',role:'group','aria-label':EN?'Country':'Χώρα'},btns.map(x=>h('button',{type:'button','aria-pressed':String(lawC===x[0]),'aria-label':nm(x[0])+(x[0]===pos?(EN?' (your location)':' (η θέση σου)'):''),text:x[1],onclick:()=>lawChoose(x[0])}))):null,sel));
+  sel.value=lawC||'';
+  L.append(h('div',{class:'lawbar'},h('label',{class:'lawone'+(lawC?'':' need')},h('span',{class:'lawcur','aria-hidden':'true',text:cur}),h('span',{class:'lawdd','aria-hidden':'true',text:'▾'}),sel)));
   if(!lawC) L.append(h('div',{class:'card lawask'},h('p',{text:EN?'Your location is not known yet. Choose the country where you fish from «Other country…» to see its rules.':'Η θέση σου δεν είναι ακόμα γνωστή. Διάλεξε από το «Άλλη χώρα…» τη χώρα όπου ψαρεύεις για να δεις τους κανόνες της.'})));
   /* πάντα, για κάθε χώρα */
   L.append(h('div',{class:'card lawwarn'},h('p',{text:EN?'Always check the official websites and current regulations of the country before you fish. Rules change, have local exceptions, and this summary is only a guide, not legal advice.':'Πάντα να ελέγχεις τις επίσημες σελίδες και τους ισχύοντες κανονισμούς της χώρας πριν ψαρέψεις. Οι κανόνες αλλάζουν, έχουν τοπικές εξαιρέσεις, και αυτή η περίληψη είναι μόνο οδηγός, όχι νομική συμβουλή.'})));
