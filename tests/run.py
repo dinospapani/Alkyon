@@ -4424,6 +4424,28 @@ with sync_playwright() as p:
     check('fixes-1206b: χάρακας: σημείο 44 px· ο χάρτης κλειδώνει όσο σέρνεις σημείο και ξεκλειδώνει μετά', r is not None and (r.get('w')==44 and r.get('during') is False and r.get('after') is True), r)
     check('fixes-1206b: χάρτης χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# trip-type (1.14.172): τύπος εξόδου στην έναρξη (βάρκα/ακτή/λίμνη/ψαροντούφεκο), οθόνη εξόδου ανάλογα, ερώτηση τέλους όταν φεύγεις από την ακτή')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const tb=[...sh.querySelectorAll('.tptype .tpb')]; o.types=tb.map(x=>x.textContent); o.def=(tb.find(x=>x.getAttribute('aria-checked')==='true')||{}).textContent;
+      tb.find(x=>/Στεριά/.test(x.textContent)).click(); await W(200); sh.querySelector('.tgo').click(); await W(1200);
+      o.st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}').prof; o.prof=AK.prof(); o.base=AK.profBase(); o.fab=document.querySelector('.nav .fab').innerHTML.indexOf(AK.profIcon('shore').slice(0,60))>=0;
+      AK.bigTrip.open(); await W(500); const el=document.querySelector('.bigtrip'); o.mob=!!el.querySelector('.bt-mob'); o.anc=!!el.querySelector('.bt-anc'); o.head=el.querySelector('.bthead b').textContent; o.foot=el.querySelector('.btfoot').textContent; AK.bigTrip.close();
+      const asks=[]; const ask0=AK.ask; AK.ask=(q)=>{ asks.push(q); return Promise.resolve(false); };
+      let fx={lat:35,lon:33.3,t:0,spd:0}; const f0=AK.trip.fix; AK.trip.fix=()=>fx; const t0=Date.now();
+      for(let k=0;k<12;k++){ fx={lat:35,lon:33.3,t:t0+k*60000,spd:0.3}; AK.smartLand.check({lat:35,lon:33.3},t0+k*60000); }
+      o.spot=!!AK.smartLand.state().spot;
+      for(let k=0;k<3;k++){ const tt=t0+(13+k)*60000; fx={lat:35.02+k*0.01,lon:33.3,t:tt,spd:14}; AK.smartLand.check({lat:35.02+k*0.01,lon:33.3},tt); }
+      o.asks=asks.slice(); AK.ask=ask0; AK.trip.fix=f0; return o; }""")
+    check('trip-type: η έναρξη εξόδου ρωτά «Από πού ψαρεύεις;» (4 τύποι, προεπιλογή ο τύπος του Προφίλ)', r and len(r['types'])==4 and r['def'] and 'Βάρκα' in r['def'], r)
+    check('trip-type: έξοδος από στεριά: ο τύπος μένει στην έξοδο (το Προφίλ ίδιο), κεντρικό κουμπί με το εικονίδιο της στεριάς', r and r['st']=='shore' and r['prof']=='shore' and r['base']=='boat' and r['fab'], r)
+    check('trip-type: οθόνη εξόδου στεριάς χωρίς MOB και άγκυρα, «Έξοδος · Στεριά»', r and not r['mob'] and not r['anc'] and 'Στεριά' in r['head'] and 'MOB' not in r['foot'], r)
+    check('trip-type: στεριά: μετά από 10′+ στο σημείο, όταν φεύγεις γρήγορα > 1 km ρωτά μία φορά «Να τελειώσει η έξοδος;»', r and r['spot'] and len(r['asks'])==1 and 'Να τελειώσει η έξοδος' in r['asks'][0], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const ask0=AK.ask; AK.ask=()=>Promise.resolve(true); AK.trip.back(); await W(1500); AK.ask=ask0; document.querySelectorAll('.sheet.on').forEach(x=>x.remove());
+      const t=(JSON.parse(localStorage.getItem('alkyon-trips')||'[]')).filter(x=>!x.deleted).pop(); return {prof:t&&t.prof,after:AK.prof(),last:JSON.parse(localStorage.getItem('alkyon-trip-prof-last'))}; }""")
+    check('trip-type: η εγγραφή της εξόδου κρατά «στεριά»· μετά το τέλος ο τύπος ξαναγίνεται του Προφίλ· η επόμενη έξοδος προτείνει στεριά', r and r['prof']=='shore' and r['after']=='boat' and r['last']=='shore', r)
+    check('trip-type: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

@@ -1378,3 +1378,9 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 .hableg b+.habx{margin-left:auto}
 .hableg .habx{min-height:40px;padding:4px 12px;border:0;border-radius:999px;background:rgba(127,127,127,.2);color:inherit;font:700 12px var(--font);cursor:pointer}
 .hableg:not(.mini) b:first-child{flex-basis:auto;flex:1}
+.btrow.one{grid-template-columns:1fr}
+/* trip-type (1.14.172): «Από πού ψαρεύεις;» στην έναρξη εξόδου */
+.tptype{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tptype .tpb{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink-2);font:700 12px var(--font)}
+.tptype .tpb i{width:22px;height:22px;display:grid}.tptype .tpb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tptype .tpb[aria-checked=true]{background:var(--sea);border-color:var(--sea);color:#fff}

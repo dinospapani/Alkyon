@@ -11,7 +11,7 @@ function km(a,b,c,d){ var r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*
 function info(){ var out=[], now=Date.now(), s=null; try{ s=B.trip.state(); }catch(e){}
   out.push([hm(now),T('ώρα','time')]);
   if(s&&s.due){ var m=Math.round((s.due-now)/60000); out.push([hm(s.due),m>=0?T('επιστροφή · σε ','back · in ')+(m>=60?Math.floor(m/60)+T('ω ','h ')+(m%60)+'′':m+'′'):T('πέρασε η ώρα επιστροφής','past return time')]); }
-  try{ var sm=B.smart&&B.smart.state(), p=B.lastPos(); if(sm&&sm.home&&p){ var d=km(p.lat,p.lon,sm.home.lat,sm.home.lon)*1.1, nm=d/1.852, eta=nm/(sm.cruise||15)*60; out.push([nm<10?B.num(nm,1)+' nm':Math.round(nm)+' nm',T('λιμάνι · ~','port · ~')+Math.max(1,Math.round(eta))+'′']); } }catch(e){}
+  try{ var sm=B.smart&&B.smart.state(), p=B.lastPos(); if(sm&&sm.home&&p&&B.prof()==='boat'){   /* trip-type: απόσταση λιμανιού μόνο στη βάρκα */ var d=km(p.lat,p.lon,sm.home.lat,sm.home.lon)*1.1, nm=d/1.852, eta=nm/(sm.cruise||15)*60; out.push([nm<10?B.num(nm,1)+' nm':Math.round(nm)+' nm',T('λιμάνι · ~','port · ~')+Math.max(1,Math.round(eta))+'′']); } }catch(e){}
   try{ var fc=(ls.get('alkyon-fc7',null)||{}).fc, d0=new Date(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), q=null;
     (fc&&fc.days||[]).forEach(function(d){ if(d.date===td) (d.hours||[]).forEach(function(x){ if(x.hr===d0.getHours()) q=x; }); });
     if(q&&q.wind!=null){ var U=window.AlkyonUnits; out.push([U&&U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:Math.round(q.wind)+' kn',T('άνεμος','wind')+(q.wave!=null?' · '+B.num(q.wave,1)+' m':'')]); } }catch(e){}
@@ -43,12 +43,14 @@ function open(){
     try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(spot); B.toast(T('Αποθηκεύτηκε «','Saved “')+nm+T('». Όνομα και λεπτομέρειες από τον Χάρτη.','”. Name and details from the Map.'),5000); });
   anc.addEventListener('click',function(){ close(); var go=function(){ var b=document.querySelector('.ancbtn'); if(b) b.click(); else B.toast(T('Άνοιξε τον Χάρτη για την άγκυρα.','Open the Map for the anchor.')); };
     if(!/^#map/.test(location.hash||'')){ location.hash='#map'; setTimeout(go,1200); } else go(); });
-  el=h('div',{class:'bigtrip',role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
-    h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
-    h('div',{class:'btinfo'}),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,mob),h('div',{class:'btrow'},spot,anc),
+  /* trip-type (1.14.172): η οθόνη ακολουθεί τον τύπο της εξόδου· ακτή/λίμνη: χωρίς MOB, άγκυρα, λιμάνι· ψαροντούφεκο: MOB, χωρίς άγκυρα */
+  var tp=B.prof(), hasMob=tp==='boat'||tp==='spear', hasAnc=tp==='boat';
+  el=h('div',{class:'bigtrip tp-'+tp,role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
+    h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')+(tp!=='boat'&&B.PROF[tp]?' · '+B.PROF[tp]:'')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
+    h('div',{class:'btinfo'}),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
-    h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή. Κράτα πατημένο το MOB για 1 δευτερόλεπτο.','Species and details are added later from the Logbook or by voice. Hold MOB for 1 second.')}));
+    h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή.','Species and details are added later from the Logbook or by voice.')+(hasMob?T(' Κράτα πατημένο το MOB για 1 δευτερόλεπτο.',' Hold MOB for 1 second.'):'')}));
   /* fixes-1206b (1.14.171, Dinos 21:36: λαβές αντιγραφής στο Android): κανένα παρατεταμένο πάτημα δεν ξεκινά επιλογή κειμένου ή μενού αντιγραφής */
   ['selectstart','contextmenu'].forEach(function(n){ el.addEventListener(n,function(e){ var tg=e.target; if(!(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))) e.preventDefault(); }); });
   try{ var sel0=window.getSelection&&window.getSelection(); if(sel0) sel0.removeAllRanges(); }catch(e){}
