@@ -3,15 +3,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { ROOT } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const fn = (s, name) => { const i = s.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let d = 0; for (let k = s.indexOf('{', i); k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) return s.slice(i, k + 1) + '\n'; } };
-test('mergeTune: per cell the one with more measurements wins; own tuning kept where the community has nothing', () => {
-  const m = new Function(fn(SRC('v4/pdyn.js'), 'mergeTune') + '; return mergeTune;')();
-  const own = { '34|33': { n: 8, amp: 0.8, pk: 9.6, ok: 1 }, '35|33': { n: 20, amp: 0.7, pk: 9.8, ok: 1 }, '36|22': { n: 7, ok: 0, amp: null } };
-  const comm = { '34|33': { n: 40, amp: 0.66, pk: 9.9, ok: 1, comm: 1 }, '35|33': { n: 12, amp: 0.6, pk: 10, ok: 1, comm: 1 }, '36|22': { n: 9, amp: 0.7, pk: 10.1, ok: 1, comm: 1 } };
-  const r = m(own, comm); assert.equal(r['34|33'].comm, 1); assert.equal(r['35|33'].n, 20); assert.equal(r['36|22'].comm, 1, 'own outside limits → community');
-  assert.deepEqual(m(null, null), {}); assert.equal(m(own, {})['34|33'].n, 8);
+/* s2-model 1.14.168 (δηλωμένη αλλαγή, Dinos 20:09–20:17): η κοινότητα δημοσιεύει τον μέσο όρο των μετρήσεων· η εφαρμογή διαλέγει τις περισσότερες μετρήσεις (κινητού ή κοινότητας) */
+test('community vs own measurements: the one with more measurements wins per cell', () => {
+  const g = {}; g.window = g; vm.createContext(g); vm.runInContext(SRC('v4/pdyn.js'), g); const P = g.AlkyonPdyn;
+  P.setSrc({ own: { '34|33': { n: 8, raw: { amp: 0.8, pk: 9.6 } } }, comm: { '34|33': { n: 40, raw: { amp: 0.66, pk: 9.9 }, comm: 1 }, '40|22': { n: 9, raw: { amp: 0.7, pk: 10.1 }, comm: 1 } } });
+  const a = P.s2P(34.7, 33.0), b = P.s2P(40.6, 22.9); assert.equal(a.n, 40); assert.equal(a.src, 'comm'); assert.equal(b.src, 'comm');
+  P.setSrc({ own: { '34|33': { n: 50, raw: { amp: 0.8, pk: 9.6 } } }, comm: { '34|33': { n: 40, raw: { amp: 0.66, pk: 9.9 } } } }); assert.equal(P.s2P(34.7, 33.0).src, 'own');
+  P.setSrc({}); assert.equal(P.s2P(34.7, 33.0).n, 0);
 });
 test('app reads s2_cells once a day (publishable key, ≥ 3 testers, ≥ 6), offline/missing table → own only', () => {
   const S = SRC('v4/pdyn.js'); assert.match(S, /SUPA_\+'\/rest\/v1\/s2_cells\?select=cell,n,users,amp,pk,base'/); assert.match(S, /if\(x&&x\.cell&&x\.n>=TMIN&&x\.users>=3\)/);

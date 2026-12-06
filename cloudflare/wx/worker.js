@@ -65,6 +65,54 @@ export async function prewarm(env, F = fetch, cache = caches.default) {
     try { const r = await F(upstream(k, env.OM_KEY)); if (!r.ok) continue; const t = await r.text(); JSON.parse(t);
       await cache.put(new Request('https://wx.cache/' + k.host + '/' + k.kind + '?' + k.qs), new Response(t, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (TTL[k.kind] + STALE), 'x-wx-at': String(Date.now()) } })); n++; hits.warm = (hits.warm || 0) + 1; } catch (e) {} }
   return n; }
+/* s2-model (1.14.168, Dinos 19:41–20:17): το καθημερινό κύμα πίεσης από τα ΔΕΔΟΜΕΝΑ ΚΑΙΡΟΥ, για ΚΑΘΕ σημείο του κόσμου, όποτε ζητηθεί.
+   GET /wx/s2?cell=<lat0.5>|<lon0.5> (κουτάκι 0,5° ≈ 50 km, όχι θέση χρήστη). Αν ο Worker δεν το έχει (ή είναι > 1 μέρα παλιό), μία κλήση
+   Open-Meteo: ωριαία πίεση των ΤΕΛΕΥΤΑΙΩΝ 60 ΗΜΕΡΩΝ (όχι πρόγνωση) → κάθε 24ωρο: γραμμή καιρού + κύμα 12 ωρών (S2) + κύμα 24 ωρών (S1).
+   Ο μέσος όρος των 24ώρων αφήνει μόνο ό,τι επαναλαμβάνεται κάθε μέρα. Βεβαιότητα: η διασπορά μεταξύ ημερών· αβέβαιο κύμα → null
+   (η εφαρμογή γυρίζει στον μέσο τύπο). Κρατιέται στο KV («s2c:<κελί>»)· ανανεώνεται το πολύ μία φορά τη μέρα (ακολουθεί την εποχή). */
+const W12 = 2 * Math.PI / 12, W24 = 2 * Math.PI / 24, H = 3600000;
+const lstH = (ms, lon) => (((ms / H + lon / 15) % 24) + 24) % 24;
+function solve(M, v) { const n = v.length; for (let c = 0; c < n; c++) { let pv = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[pv][c])) pv = r; if (Math.abs(M[pv][c]) < 1e-9) return null;
+    [M[c], M[pv]] = [M[pv], M[c]]; [v[c], v[pv]] = [v[pv], v[c]];
+    for (let r = 0; r < n; r++) { if (r === c) continue; const f = M[r][c] / M[c][c]; for (let k = c; k < n; k++) M[r][k] -= f * M[c][k]; v[r] -= f * v[c]; } }
+  return v.map((x, i) => x / M[i][i]); }
+/* ένα 24ωρο → [c2, d2, c1, d1] (κύμα 12 και 24 ωρών) με την τάση του καιρού (σταθερά + γραμμή) */
+export function fitDay(pts, lon) {
+  if (!pts || pts.length < 20 || pts[pts.length - 1][0] - pts[0][0] < 20 * H) return null;
+  const t0 = pts[0][0], M = Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0]), v = [0, 0, 0, 0, 0, 0];
+  for (const q of pts) { const L = lstH(q[0], lon), x = [1, (q[0] - t0) / H, Math.cos(W12 * L), Math.sin(W12 * L), Math.cos(W24 * L), Math.sin(W24 * L)];
+    for (let i = 0; i < 6; i++) { v[i] += x[i] * q[1]; for (let j = 0; j < 6; j++) M[i][j] += x[i] * x[j]; } }
+  const r = solve(M, v); if (!r || r.slice(2).some(x => !isFinite(x) || Math.abs(x) > 5)) return null; return r.slice(2); }
+const r2 = x => Math.round(x * 100) / 100;
+function wave(c, d, w) { return { amp: r2(Math.hypot(c, d)), pk: r2(((Math.atan2(d, c) / w) % (2 * Math.PI / w) + (2 * Math.PI / w)) % (2 * Math.PI / w)) }; }
+/* σειρά [[ms, hPa]] → κύμα του μοντέλου: S2 (πάντα, αν είναι βέβαιο) και S1 (μόνο αν είναι βέβαιο) */
+export function modelS2(series, lat, lon) {
+  const s = (series || []).filter(q => isFinite(q[0]) && isFinite(q[1]) && q[1] > 870 && q[1] < 1090).sort((a, b) => a[0] - b[0]); if (s.length < 24 * 20) return null;
+  const F = []; for (let t = s[0][0]; t + 24 * H <= s[s.length - 1][0] + H; t += 24 * H) { const f = fitDay(s.filter(q => q[0] >= t && q[0] < t + 24 * H), lon); if (f) F.push(f); }
+  const n = F.length; if (n < 20) return null;
+  const mean = i => F.reduce((a, f) => a + f[i], 0) / n, sd = (i, m) => Math.sqrt(F.reduce((a, f) => a + (f[i] - m) * (f[i] - m), 0) / (n - 1));
+  const m = [0, 1, 2, 3].map(mean), se = m.map((x, i) => sd(i, x) / Math.sqrt(n));
+  const amp2 = Math.hypot(m[0], m[1]), se2 = Math.hypot(se[0], se[1]), amp1 = Math.hypot(m[2], m[3]), se1 = Math.hypot(se[2], se[3]);
+  if (!(amp2 >= 0.1 && amp2 <= 3 && amp2 >= 3 * se2)) return null;   /* βεβαιότητα: το κύμα ≥ 3 φορές το σφάλμα του */
+  const out = Object.assign({ src: 'model', n, se: r2(se2), base: r2(1.16 * Math.pow(Math.cos(lat * Math.PI / 180), 3)) }, wave(m[0], m[1], W12));
+  if (amp1 >= 0.1 && amp1 <= 4 && amp1 >= 3 * se1) out.s1 = Object.assign(wave(m[2], m[3], W24), { se: r2(se1) });
+  return out;
+}
+export function cellOf(q) { const m = /^(-?\d{1,2}(?:\.5)?)\|(-?\d{1,3}(?:\.5)?)$/.exec(q || ''); if (!m) return null; const a = +m[1], b = +m[2];
+  if (Math.abs(a) > 89.5 || Math.abs(b) > 180 || a * 2 % 1 || b * 2 % 1) return null; return { k: a + '|' + b, lat: a + 0.25, lon: b + 0.25 }; }
+const s2fly = new Map();
+export async function s2Cell(c, env, F = fetch) {
+  let old = null; try { old = env.WXHOT ? JSON.parse(await env.WXHOT.get('s2c:' + c.k) || 'null') : null; } catch (e) {}
+  if (old && Date.now() - old.at < 86400000) { hits.s2mem = (hits.s2mem || 0) + 1; return old; }
+  if (s2fly.has(c.k)) return s2fly.get(c.k);
+  const p = (async () => { const u = upstream({ host: 'api', kind: 'forecast', qs: 'hourly=pressure_msl&latitude=' + c.lat.toFixed(2) + '&longitude=' + c.lon.toFixed(2) + '&past_days=60&forecast_days=1&timezone=GMT' }, env.OM_KEY);
+    const r = await F(u); if (!r.ok) throw new Error('up'); const j = await r.json(), hh = j && j.hourly; if (!hh || !hh.time) throw new Error('bad');
+    const now = Date.now(), ser = hh.time.map((t, i) => [Date.parse(t + 'Z'), hh.pressure_msl[i]]).filter(q => q[0] <= now);   /* μόνο ό,τι έχει ήδη γίνει */
+    const o = { cell: c.k, at: Date.now(), w: modelS2(ser, c.lat, c.lon) }; hits.s2 = (hits.s2 || 0) + 1;
+    if (env.WXHOT) await env.WXHOT.put('s2c:' + c.k, JSON.stringify(o), { expirationTtl: 40 * 86400 }); return o; })();
+  s2fly.set(c.k, p); p.finally(() => s2fly.delete(c.k)).catch(() => {});
+  try { return await p; } catch (e) { if (old) return old; throw e; }
+}
 function limited(ip) { const now = Date.now(), m = Math.floor(now / 60000), e = ipc.get(ip); if (!e || e.m !== m) { ipc.set(ip, { m, n: 1 }); if (ipc.size > 5000) ipc.clear(); return false; } return ++e.n > 120; }
 function out(body, status, extra) { return new Response(body, { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }, cors, extra || {}) }); }
 
@@ -72,6 +120,9 @@ export default {
   async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (u.pathname === '/wx/s2') { const c = cellOf(u.searchParams.get('cell')); if (!c) return out('{"error":"cell"}', 400);
+      if (limited(req.headers.get('cf-connecting-ip') || '')) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
+      try { return out(JSON.stringify(await s2Cell(c, env)), 200, { 'Cache-Control': 'public, max-age=3600' }); } catch (e) { return out('{"error":"upstream"}', 502); } }
     if (u.pathname === '/wx/health') return out(JSON.stringify(Object.assign({ ok: true }, hits)), 200, { 'Cache-Control': 'no-store' });
     if (req.method !== 'GET') return out('{"error":"method"}', 405);
     hits.req++;

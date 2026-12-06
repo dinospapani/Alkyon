@@ -4340,8 +4340,24 @@ with sync_playwright() as p:
       const s=[...document.querySelectorAll('.sheet.on')].pop(), b=s&&s.querySelector('.s2go'); if(!b) return null; b.click(); for(let i=0;i<30&&!/Δημοσιεύτηκαν/.test(s.querySelector('.s2res').textContent);i++) await W(200);
       const o={txt:s.querySelector('.s2res').textContent}; localStorage.removeItem('alkyon-v4-s2comm'); await AK.pdynComm(); o.p=AK.pdyn.s2P(34.7,33.0); o.q=AK.pdyn.s2P(40.6,22.9); return o; }""")
     check('s2-all: Admin › «Υπολόγισε και δημοσίευσε» → κελί 34·33° (9 μετρήσεις, 3 testers) δημοσιεύεται, κελί 1 tester όχι', r and 'Δημοσιεύτηκαν 1 κελιά' in r['txt'] and len(_s2pub)==1 and [x['cell'] for x in _s2pub[0]['p_cells']]==['34|33'] and _s2pub[0]['p_cells'][0]['users']==3, [r,_s2pub])
-    check('s2-all: η εφαρμογή διαβάζει το s2_cells και χρησιμοποιεί το κύμα της κοινότητας (40 μετρήσεις) για το κελί· αλλού το μέσο', r and r['p']['n']==40 and abs(r['p']['pk']-9.9)<0.01 and r['q']['n']==0, r)
+    check('s2-all: η εφαρμογή διαβάζει το s2_cells και χρησιμοποιεί το κύμα της κοινότητας (40 μετρήσεις) για το κελί· αλλού το μέσο', r and r['p']['n']==40 and 9.85<r['p']['pk']<9.95 and r['q']['n']==0, r)   # s2-model 1.14.168 (δηλωμένη αλλαγή): οι μετρήσεις διορθώνουν την αφετηρία (K = 6), δεν την αντικαθιστούν
     check('s2-all: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# s2-model (1.14.168): καθημερινό κύμα για κάθε σημείο του κόσμου από τα δεδομένα καιρού (Worker /wx/s2?cell=), διορθωμένο από τις μετρήσεις')
+    _s2c=[]
+    def _s2rt(route):
+        u=route.request.url; _s2c.append(u.split('cell=')[-1])
+        cell=__import__('urllib.parse').parse.unquote(u.split('cell=')[-1])
+        w={'amp':0.72,'pk':9.6,'n':58,'se':0.03,'src':'model','s1':{'amp':0.4,'pk':5.2}} if cell=='34.5|33' else ({'amp':1.1,'pk':10.4,'n':55,'src':'model'} if cell=='25.5|-80.5' else None)
+        return route.fulfill(json={'cell':cell,'at':1,'w':w})
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-wx-test','1');localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:33.2,t:Date.now()}));if(!sessionStorage.__s2m){sessionStorage.__s2m=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'fl1',date:'2026-11-20',time:'07:00',species:'Snook',lat:25.7,lon:-80.3,_u:1}]));}")
+    c.route('**/alkyonfishing.com/wx/s2**', _s2rt)
+    c.route('**/*supabase.co/rest/**', lambda r: r.fulfill(json=[]))
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("async()=>{ localStorage.removeItem('alkyon-v4-s2model'); await AK.pdynComm(); const p=AK.pdyn.s2P(34.7,33.2), f=AK.pdyn.s2P(25.7,-80.3), d=AK.pdyn.diTxt(AK.pdyn.diAt(Date.now(),34.7,33.2)); return {p,f,d,other:AK.pdyn.s2P(60.1,5.1)}; }")
+    check('s2-model: χωρίς καμία μέτρηση, Κύπρος (θέση) και Φλόριντα (ψάρι) παίρνουν το κύμα της περιοχής τους από τα δεδομένα καιρού, Κύπρος και με κύμα 24 ωρών· άλλη περιοχή χωρίς δεδομένα → μέσος τύπος',
+          r and r['p']['src']=='model' and abs(r['p']['pk']-9.6)<0.01 and r['p']['s1']['amp']==0.4 and r['f']['src']=='model' and abs(r['f']['amp']-1.1)<0.01 and 'και κύμα 24 ωρών' in r['d'] and r['other']['n']==0 and sorted(set(_s2c))==['25.5%7C-80.5','34.5%7C33'], [r,_s2c])
+    check('s2-model: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
