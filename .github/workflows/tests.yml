@@ -13,9 +13,33 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
-  test:
+  # ci-shards (6/12/2026): οι γρήγοροι έλεγχοι σε ένα job και οι έλεγχοι στον browser (tests/run.py) σε 4 κομμάτια
+  # που τρέχουν ΠΑΡΑΛΛΗΛΑ (tests/shard.py· το run.py δεν αλλάζει). Το job «complete» ελέγχει ότι κάθε ενότητα του run.py
+  # έτρεξε ακριβώς μία φορά και αθροίζει ok/fail. Το deploy-web.yml περιμένει όλο το workflow (workflow_run), όπως πριν.
+  fast:
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # 3/12/2026: η σουίτα ξεπέρασε τα 45′ (ακυρώσεις χωρίς αποτυχία)
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Unit tests (συγχρονισμός, αντίγραφα, ρολόι, ασφάλεια, βαθμός)
+        run: node --test tests/unit/*.test.mjs
+      - name: SQL migrations (τοπικό Postgres, RLS / SOS / κωδικοί ρολογιού)
+        run: bash tests/sql/run.sh
+      - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts
+        run: python build_edge.py --check
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false        # ένα κόκκινο κομμάτι δεν σταματά τα άλλα: βλέπουμε όλες τις αποτυχίες
+      matrix:
+        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,12 +50,6 @@ jobs:
           python-version: '3.12'
           cache: 'pip'                                   # small-1203: cache του pip (κλειδί: αυτό το αρχείο, όπου είναι η έκδοση του playwright)
           cache-dependency-path: .github/workflows/tests.yml
-      - name: Unit tests (συγχρονισμός, αντίγραφα, ρολόι, ασφάλεια, βαθμός)
-        run: node --test tests/unit/*.test.mjs
-      - name: SQL migrations (τοπικό Postgres, RLS / SOS / κωδικοί ρολογιού)
-        run: bash tests/sql/run.sh
-      - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts
-        run: python build_edge.py --check
       - run: pip install playwright==1.48.0
       # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση 1.48.0)· οι βιβλιοθήκες του συστήματος μπαίνουν πάντα
       - uses: actions/cache@v4
@@ -43,4 +61,31 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - if: steps.pwcache.outputs.cache-hit == 'true'
         run: python -m playwright install-deps chromium
-      - run: python tests/run.py
+      - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από 4
+        run: python tests/shard.py --shard ${{ matrix.shard }} --of 4 --out shard-${{ matrix.shard }}.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          if-no-files-found: ignore
+  complete:
+    needs: [fast, browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: shard-*
+          merge-multiple: true
+      - name: Κάθε ενότητα έτρεξε ακριβώς μία φορά · σύνολο ok/fail
+        run: python tests/shard.py --verify shard-*.json
+      - name: Όλα τα jobs πέρασαν
+        if: needs.fast.result != 'success' || needs.browser.result != 'success'
+        run: |
+          echo "fast=${{ needs.fast.result }} browser=${{ needs.browser.result }}"
+          exit 1
