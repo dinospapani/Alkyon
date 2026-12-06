@@ -4059,7 +4059,7 @@ with sync_playwright() as p:
     print('# catch-baro3 (1.14.151): πίεση 3 πηγών στο ψάρι, καιρός/καθημερινό κύμα, ξαναϋπολογισμός όλων των ψαριών, «Σίγουρα;»')
     _cb3n=[0]
     def _cb3_om(route):
-        if 'hourly=pressure_msl&' in route.request.url: _cb3n[0]+=1
+        if 'hourly=pressure_msl&' in route.request.url or 'hourly=pressure_msl,wind_speed_10m,wind_direction_10m&' in route.request.url: _cb3n[0]+=1   # cond-turns (δηλωμένη αλλαγή test): η ίδια κλήση φέρνει πλέον και τον άνεμο
         return respond(route)
     _cb3s="if(!sessionStorage.__cb3){sessionStorage.__cb3=1;const n=Date.now(),pts=[];for(let k=240;k>=0;k-=2) pts.push([n-k*60000,Math.round((1008.2+(240-k)*0.004)*100)/100]);localStorage.setItem('alkyon-v4-baro',JSON.stringify(pts));localStorage.setItem('alkyon-v4-barooff',JSON.stringify({v:1,t:n,src:'model'}));}"
     c=ctx(b); c.add_init_script(_cb3s); c.route('**/*open-meteo.com/**',_cb3_om); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
@@ -4112,6 +4112,47 @@ with sync_playwright() as p:
     check('catch-baro3: φόρμα: θέση στη στεριά (Λευκωσία) → «Σίγουρα;»· «Ναι, αποθήκευση» = αποθηκεύεται κανονικά (δεν μπλοκάρει)',
           r and 'στη στεριά' in r['land'] and r['landSaved'], r)
     check('catch-baro3: χωρίς σφάλματα JS (φόρμα)', not pg._errs, pg._errs); c.close()
+
+    print('# cond-turns (1.14.152): στρώσεις γραφήματος ψαριού, άνεμος/νερό/ρεύμα, ξαναϋπολογισμός με θάλασσα, Πρόγνωση «Πίεση καιρού»')
+    _ctm=[0]
+    def _ct_om(route):
+        if 'marine-api' in route.request.url and 'ocean_current_velocity' in route.request.url and 'wave_period' not in route.request.url: _ctm[0]+=1
+        return respond(route)
+    c=ctx(b); c.route('**/*open-meteo.com/**',_ct_om); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), o={}, ds=x=>x.getFullYear()+'-'+P(x.getMonth()+1)+'-'+P(x.getDate()), tm=x=>P(x.getHours())+':'+P(x.getMinutes());
+      localStorage.removeItem('alkyon-v4-chlayers');
+      const st=Date.now()-3*3600000, tr=[], tt=[]; for(let i=0;i<12;i++){ tr.push([35.0+i*0.004,33.3+i*0.003]); tt.push(i*900); }
+      AK.store.save('trips',{sid:'trip-ct1',date:ds(new Date(st)),startMs:st,endMs:Date.now()-600000,track:tr,trackT:tt,tkLoss:[{t:Date.now()-40*60000,tk:[]}]});
+      const c1=new Date(Date.now()-90*60000), c2=new Date(Date.now()-60*60000);
+      const id=AK.store.save('bites',{date:ds(c1),time:tm(c1),species:'Λυθρίνι',lat:35.02,lon:33.31,trip:'trip-ct1',tz:-c1.getTimezoneOffset()});
+      AK.store.save('bites',{date:ds(c2),time:tm(c2),species:'Σφυρίδα',lat:35.02,lon:33.31,trip:'trip-ct1',miss:true,tz:-c2.getTimezoneOffset()});
+      AK.biteDetail(AK.store.get('bites',id)); await W(1500);
+      const card=[...document.querySelectorAll('.sheet.on .bwxcard')].pop(); if(card) card.querySelectorAll('details').forEach(x=>x.open=true);
+      for(let i=0;i<40&&!(card&&card.querySelector('.chl'));i++) await W(200);
+      const chl=card&&card.querySelector('.chl'); o.n=chl?chl.querySelectorAll('button').length:0;
+      o.on=chl?[...chl.querySelectorAll('button[aria-pressed=true]')].map(x=>x.dataset.k):[];
+      const sv=()=>card.querySelector('.bwch svg'); o.dn=!!sv().querySelector('.dnn,.dnt'); o.ev=[...sv().querySelectorAll('.evg')].map(x=>x.textContent).sort();
+      const tap=k=>{ chl.querySelector('button[data-k='+k+']').click(); };
+      tap('sst'); tap('cur'); tap('wave'); tap('boat'); tap('pw'); tap('moon'); tap('sky'); await W(300);
+      o.str=['.stl','.cvl','.wvh','.bsp','.pwx','.ma','.cc'].map(q=>!!sv().querySelector(q));
+      tap('press'); await W(200); o.noP=!sv().querySelector('.pl'); o.kept=JSON.parse(localStorage.getItem('alkyon-v4-chlayers')||'{}');
+      o.cd=card?[...card.querySelectorAll('.cdyn p b')].map(x=>x.textContent.trim()):[];
+      return o; }""")
+    check('cond-turns: γράφημα ψαριού με 12 κουμπιά στρώσεων· ανοιχτά πίεση, άνεμος, μέρα/νύχτα, ψάρια εξόδου· σκίαση νύχτας/λυκόφωτος· 🐟 ✕ ⚓ της ίδιας εξόδου',
+          r and r['n']==12 and sorted(r['on'])==['dn','press','trip','wind'] and r['dn'] and r['ev']==['⚓','✕','🐟'], r)
+    check('cond-turns: πάτημα → νερό, ρεύμα, κύμα, βάρκα (από τη διαδρομή), πίεση καιρού, φεγγάρι, σύννεφα· «Πίεση» κλείνει· η επιλογή μένει',
+          r and all(r['str']) and r['noP'] and r['kept'].get('sst')==1 and r['kept'].get('press')==0, r)
+    check('cond-turns: κάτω από το γράφημα «Άνεμος:», «Νερό:», «Ρεύμα:»', r and 'Άνεμος:' in r['cd'] and 'Νερό:' in r['cd'] and 'Ρεύμα:' in r['cd'], r)
+    pg.evaluate("()=>{ AK.closeSheet(); localStorage.removeItem('alkyon-v4-chlayers'); }"); pg.wait_for_timeout(400)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), d2=new Date(Date.now()-2*86400000);
+      const id=AK.store.save('bites',{date:d2.getFullYear()+'-'+P(d2.getMonth()+1)+'-'+P(d2.getDate()),time:'08:00',species:'Σαργός',lat:35.01,lon:33.31});
+      AK.pdynJob.step(); for(let i=0;i<60&&AK.pdynJob.todo().length;i++) await W(300); const b=AK.store.get('bites',id);
+      return {cd:b.cdyn&&b.cdyn.v, w:!!(b.cdyn&&b.cdyn.wind), s:!!(b.cdyn&&b.cdyn.sst), c:!!(b.cdyn&&b.cdyn.cur), pd:b.pdyn&&b.pdyn.v}; }""")
+    check('cond-turns: ξαναϋπολογισμός: ίδια ομάδα κάνει και θάλασσα (νερό, ρεύμα)· το ψάρι παίρνει cdyn με άνεμο, νερό, ρεύμα και pdyn', r and r['cd']==1 and r['w'] and r['s'] and r['c'] and r['pd']==1 and _ctm[0]>=1, [r,_ctm[0]])
+    check('cond-turns: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+    r=poll(pg,"()=>[...document.querySelectorAll('.hcard .row span')].map(x=>x.textContent)",lambda x: x and 'Πίεση καιρού' in x, 6000)
+    check('catch-baro3/cond-turns: Πρόγνωση › Ανά ώρα: γραμμή «Πίεση καιρού» (μοντέλο, χωρίς το καθημερινό κύμα)', r and 'Πίεση καιρού' in r and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

@@ -24,7 +24,7 @@ function getJson(u){ var ac=('AbortController' in window)?new AbortController():
 /* ωριαία δεδομένα από 3 ώρες πριν το «από» ως 3 ώρες μετά το «έως» */
 function fetchSeries(lat,lon,s){
   var t0=s.a-3*HOUR, t1=s.e+3*HOUR, recent=Date.now()-t0<85*DAY, past=Math.min(92,Math.ceil((Date.now()-t0)/DAY)+2), pos='latitude='+lat.toFixed(4)+'&longitude='+lon.toFixed(4)+'&timezone=GMT';
-  var wv='wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,temperature_2m', mv='wave_height,sea_level_height_msl,ocean_current_velocity,ocean_current_direction,sea_surface_temperature';
+  var wv='wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,cloud_cover,temperature_2m,precipitation', mv='wave_height,sea_level_height_msl,ocean_current_velocity,ocean_current_direction,sea_surface_temperature,wave_period';   /* cond-turns: + βροχή, περίοδος κύματος (στρώσεις γραφήματος) */
   var fut=t1>Date.now()-HOUR?'&forecast_days=2':'&forecast_days=1';
   var wu=recent?'https://api.open-meteo.com/v1/forecast?'+pos+'&hourly='+wv+'&past_days='+past+fut+'&wind_speed_unit=kn'
                :'https://archive-api.open-meteo.com/v1/archive?'+pos+'&hourly='+wv.replace(',wind_gusts_10m','')+'&start_date='+iso(t0)+'&end_date='+iso(t1)+'&wind_speed_unit=kn';

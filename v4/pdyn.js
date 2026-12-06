@@ -139,18 +139,25 @@ var KDAY='alkyon-v4-pdyn-day', busy=false, timer=0;
 function S(){ return B.store; }
 function all(){ return ((S().raw?S().raw('bites'):S().bites())||[]).filter(function(b){ return b&&!b.deleted; }); }
 function eligible(b){ var ms=biteMs(b); return !b.gear&&typeof b.lat==='number'&&typeof b.lon==='number'&&Math.abs(b.lat)<=90&&Math.abs(b.lon)<=180&&ms>Date.UTC(2000,0,1)&&ms<Date.now()-H; }
-function todo(){ return all().filter(function(b){ return eligible(b)&&!done(b)&&!(b.pdyn&&b.pdyn.na&&b.pdyn.v===V); }); }
-function progress(){ var e=all().filter(eligible); return {done:e.filter(done).length,total:e.length,todo:e.length-e.filter(done).length}; }
+var needs=[];   /* cond-turns: και άλλα πεδία που πρέπει να υπολογιστούν (π.χ. b.cdyn) */
+B.pdynNeed=function(f){ needs.push(f); };
+function need(b){ return needs.some(function(f){ try{ return !!f(b); }catch(e){ return false; } }); }
+function fin(b){ return (done(b)||!!(b.pdyn&&b.pdyn.na&&b.pdyn.v===V))&&!need(b); }
+function todo(){ return all().filter(function(b){ return eligible(b)&&!fin(b); }); }
+function progress(){ var e=all().filter(eligible), d=e.filter(function(b){ return fin(b); }).length; return {done:d,total:e.length,todo:e.length-d}; }
 function iso(ms){ return new Date(ms).toISOString().slice(0,10); }
 function getJson(u){ var ac=('AbortController' in G)?new AbortController():null, t=setTimeout(function(){ if(ac) ac.abort(); },15000);
   return fetch(u,ac?{signal:ac.signal}:{}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).finally(function(){ clearTimeout(t); }); }
-/* ωριαία σειρά: πίεση (και ό,τι άλλο ζητηθεί, για το cond-turns) */
-var HV=['pressure_msl'];
+/* ωριαία σειρά: πίεση (και ό,τι άλλο ζητηθεί: cond-turns άνεμος από τον καιρό, νερό και ρεύμα από τη θάλασσα, ίδια μία ομάδα) */
+var HV=['pressure_msl'], MV=[];
 function fetchH(lat,lon,t0,t1){ var age=Date.now()-t0, recent=age<80*DAY, past=Math.min(92,Math.ceil(age/DAY)+1), pos='latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&timezone=GMT', hv=HV.join(',');
   var u=recent?'https://api.open-meteo.com/v1/forecast?'+pos+'&hourly='+hv+'&past_days='+past+'&forecast_days=1&wind_speed_unit=kn'
               :'https://archive-api.open-meteo.com/v1/archive?'+pos+'&hourly='+hv+'&start_date='+iso(t0)+'&end_date='+iso(t1)+'&wind_speed_unit=kn';
-  return getJson(u).then(function(j){ var hh=j&&j.hourly; if(!hh||!hh.time) return null; var out={t:[]}; hh.time.forEach(function(ts,i){ var ms=Date.parse(ts+'Z'); if(ms<t0-H||ms>t1+H) return; out.t.push(ms); HV.forEach(function(k){ (out[k]=out[k]||[]).push(num(hh[k]&&hh[k][i])); }); }); return out.t.length?out:null; }); }
-B.pdynVars=function(a){ (a||[]).forEach(function(k){ if(HV.indexOf(k)<0) HV.push(k); }); };   /* cond-turns: άνεμος, νερό, ρεύμα */
+  var mu=MV.length?'https://marine-api.open-meteo.com/v1/marine?'+pos+'&hourly='+MV.join(',')+'&cell_selection=sea'+(recent?'&past_days='+past+'&forecast_days=1':'&start_date='+iso(t0)+'&end_date='+iso(t1)):null;
+  var out={t:[]}, add=function(j,keys){ var hh=j&&j.hourly; if(!hh||!hh.time) return; hh.time.forEach(function(ts,i){ var ms=Date.parse(ts+'Z'); if(ms<t0-H||ms>t1+H) return; var k=out.t.indexOf(ms); if(k<0){ out.t.push(ms); k=out.t.length-1; } keys.forEach(function(x){ (out[x]=out[x]||[])[k]=num(hh[x]&&hh[x][i]); }); }); };
+  return getJson(u).then(function(j){ add(j,HV); if(!out.t.length) return null;
+    return (mu?getJson(mu).then(function(m){ add(m,MV); },function(){}):Promise.resolve()).then(function(){ return out; }); }); }
+B.pdynVars=function(a,m){ (a||[]).forEach(function(k){ if(HV.indexOf(k)<0) HV.push(k); }); (m||[]).forEach(function(k){ if(MV.indexOf(k)<0) MV.push(k); }); };   /* cond-turns */
 var hooks=[];   /* cond-turns: function(b,S,ms) → patch */
 B.pdynHook=function(f){ hooks.push(f); };
 function groups(list){ var g={}; list.forEach(function(b){ var ms=biteMs(b), k=iso(ms)+'|'+Math.round(b.lat*2)/2+'|'+Math.round(b.lon*2)/2; (g[k]=g[k]||[]).push(b); });
@@ -163,7 +170,7 @@ function runGroup(gb){ var ms=gb.map(biteMs), t0=Math.min.apply(null,ms)-30*H, t
       if(Sr){ var ser=[]; Sr.t.forEach(function(t,i){ var v=Sr.pressure_msl&&Sr.pressure_msl[i]; if(v!=null) ser.push([t,v]); });
         var pd=pdynOf(cur,ser,m); if(!pd.model) pd.na=1; p.pdyn=pd; var pt=ptmOf(cur,m); if(pt) p.ptm=pt;
         hooks.forEach(function(f){ try{ var x=f(cur,Sr,m); if(x) Object.assign(p,x); }catch(e){} }); }
-      else p.pdyn={v:V,model:null,meas:null,na:1,at:Date.now()};
+      else { p.pdyn={v:V,model:null,meas:null,na:1,at:Date.now()}; hooks.forEach(function(f){ try{ var x=f(cur,null,m); if(x) Object.assign(p,x); }catch(e){} }); }
       S().save('bites',Object.assign({},cur,p)); }); }); }
 function step(){ clearTimeout(timer); if(busy||navigator.onLine===false) return; var list=todo(); if(!list.length) return;
   if(dayCount().n>=MAXDAY) return; busy=true; var gs=groups(list).slice(0,PER), i=0;
