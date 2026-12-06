@@ -4471,6 +4471,14 @@ with sync_playwright() as p:
     check('current-lures: οθόνη εξόδου: «🌊 Δυνατό ρεύμα: πιο βαριά τεχνητά · ρεύμα 1,1 kn» → πάτημα → λεπτομέρειες με «πέφτει κάτω από 0,3 kn γύρω στις»',
           r and r['vis'] and 'Δυνατό ρεύμα' in r['txt'] and '1,1 kn' in r['txt'] and any('κάτω από 0,3 kn γύρω στις' in x for x in r['sheet']) and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# s2-optin (1.14.175): «Και για το καθημερινό κύμα πίεσης», κλειστό από προεπιλογή')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cb=document.querySelector('.s2dtg input'); if(!cb) return null; o.txt=document.querySelector('.s2dtg').textContent; o.off=!cb.checked; o.dis0=cb.disabled;
+      const tu=[...document.querySelectorAll('label.tg')].find(l=>/Καμπές της πίεσης/.test(l.textContent)).querySelector('input'); tu.click(); await W(300); o.dis1=cb.disabled; cb.click(); await W(300);
+      o.st=JSON.parse(localStorage.getItem('alkyon-notify')||'{}').s2d; return o; }""")
+    check('s2-optin: ρύθμιση στις Ειδοποιήσεις, κλειστή από προεπιλογή, ενεργή μόνο με «Καμπές της πίεσης»· το άνοιγμα μένει',
+          r and 'καθημερινό κύμα' in r['txt'] and r['off'] and r['dis0'] and not r['dis1'] and r['st'] is True and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
