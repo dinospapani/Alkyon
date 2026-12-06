@@ -173,7 +173,14 @@ function wikiPic(la){
       return v||null;
     }).catch(()=>null);
 }
-function spBadges(sp){ const en=window.LANG==='en', b=h('span',{class:'spbd'}), mn=minOf(sp.la), k=kbOf(sp.la);
+/* species-country (1.14.145, Dinos 6/12): τα μεγέθη του `MIN` (minOf) είναι της Κύπρου (Τμήμα Αλιείας). Φαίνονται (ετικέτα «Ελάχ. N cm», φίλτρο
+   «Ελάχιστο μέγεθος», κουμπί «Κύπρος (Τμήμα Αλιείας)», κείμενο «Τα 100 είδη…») ΜΟΝΟ όταν η χώρα είναι Κύπρος: η θέση σου είναι στην Κύπρο ή
+   η χώρα (Προφίλ / από τη θέση) είναι Κύπρος. Αλλού: η λίστα της περιοχής (spRegDef), χωρίς μεγέθη, και γραμμή «Δες τα ελάχιστα μεγέθη στο Οδηγός › Νόμοι».
+   Το «Ελευθέρωσε» (noKeep) είναι γενικό (τόνος/ξιφίας με ποσοστώσεις, λαγοκέφαλοι τοξικοί, καρχαρίες/σαλάχια): μένει για όλους. */
+function spIsCy(){ try{ const A=window.AK; if(!A) return false; const p=A.lastPos?A.lastPos():null;
+  if(p&&typeof p.lat==='number'&&A.region&&A.region(p.lat,p.lon)==='cy') return true; return (A.country?A.country():'')==='cy'; }catch(e){ return false; } }
+let spCy=true;
+function spBadges(sp){ const en=window.LANG==='en', b=h('span',{class:'spbd'}), mn=spCy?minOf(sp.la):0, k=kbOf(sp.la);
   if(noKeep(sp)) b.append(h('i',{class:'bd no',text:en?'Release':'Ελευθέρωσε'}));
   else if(mn) b.append(h('i',{class:'bd mn',text:(en?'Min ':'Ελάχ. ')+mn+' cm'}));
   if(k&&k.m&&k.m[new Date().getMonth()]>=2) b.append(h('i',{class:'bd ss',text:en?'In season':'Εποχή του'}));
@@ -209,25 +216,31 @@ let spF='all';
 function kbOf(la){ const l=(la||'').toLowerCase(); return (window.SPKB||[]).find(k=>(k.l||'').toLowerCase()===l)||null; }
 function noKeep(sp){ const la=(sp.la||'').toLowerCase(), n=((sp.el||'')+' '+(sp.en||'')).toLowerCase(); return /^(thunnus thynnus|xiphias gladius)$/.test(la)||/^(lagocephalus|torquigener|sphoeroides) /.test(la)||/καρχαρ|γαλεό|σκυλόψαρ|σαλάχ|τρυγόνα|shark|\bray\b|skate|stingray/.test(n)||/^(carcharhinus|prionace|isurus|mustelus|squalus|raja|dasyatis|myliobatis|torpedo|scyliorhinus|galeorhinus|hexanchus|alopias|sphyrna|lamna|rhinobatos|glaucostegus|pteroplatytrygon|gymnura|aetomylaeus) /.test(la); }
 function inSeason(sp){ const k=kbOf(sp.la); return !!(k&&k.m&&k.m[new Date().getMonth()]>=2); }
-function spFilter(list){ if(spF==='all') return list; return list.filter(sp=>spF==='season'?inSeason(sp):spF==='min'?minOf(sp.la)>0:spF==='nokeep'?noKeep(sp):true); }
+function spFilter(list){ if(spF==='all') return list; return list.filter(sp=>spF==='season'?inSeason(sp):spF==='min'?(spCy&&minOf(sp.la)>0):spF==='nokeep'?noKeep(sp):true); }
 function spFBar(){ const en=window.LANG==='en'; let bar=$('spFs'); if(!bar){ bar=h('div',{class:'spregs spfs',id:'spFs',role:'group','aria-label':en?'Filter':'Φίλτρο'}); $('spRegs').after(bar); }
   bar.replaceChildren(); const MN=en?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['Ιαν','Φεβ','Μάρ','Απρ','Μάι','Ιούν','Ιούλ','Αύγ','Σεπ','Οκτ','Νοέ','Δεκ'];
-  [['all',en?'All':'Όλα'],['season',(en?'In season · ':'Τώρα πιάνεται · ')+MN[new Date().getMonth()]],['min',en?'Minimum size':'Ελάχιστο μέγεθος'],['nokeep',en?'Not allowed to keep':'Δεν κρατιούνται']].forEach(([k,t])=>{
+  [['all',en?'All':'Όλα'],['season',(en?'In season · ':'Τώρα πιάνεται · ')+MN[new Date().getMonth()]],['min',en?'Minimum size':'Ελάχιστο μέγεθος'],['nokeep',en?'Not allowed to keep':'Δεν κρατιούνται']].filter(x=>spCy||x[0]!=='min').forEach(([k,t])=>{
     bar.append(h('button',{type:'button',class:'chip sm','aria-pressed':String(spF===k),text:t,onclick:()=>{ spF=k; renderSpecies(); }})); }); }
+/* species-country: εκτός Κύπρου, μία γραμμή με κουμπί προς Οδηγός › Νόμοι (εκεί είναι τα ελάχιστα μεγέθη της χώρας) */
+function spLawHint(){ const en=window.LANG==='en'; let e=$('spLaw'); if(spCy){ if(e) e.remove(); return; }
+  if(!e){ e=h('p',{class:'note splaw',id:'spLaw'}); $('spCount').after(e); }
+  e.replaceChildren(en?'Minimum sizes depend on the country: see ':'Τα ελάχιστα μεγέθη εξαρτώνται από τη χώρα: δες ',h('button',{type:'button',class:'linkbtn',text:en?'Guide › Law':'Οδηγός › Νόμοι',onclick:()=>{ const b=document.querySelector('#tab-guide .seg:not(.lawc) button[data-g=law]')||document.querySelector('button[data-g=law]'); if(b) b.click(); }}),'.'); }
 function spRegBar(){
   const en=window.LANG==='en'; let bar=$('spRegs'); if(!bar){ bar=h('div',{class:'spregs',id:'spRegs',role:'group','aria-label':en?'Region':'Περιοχή'}); $('spQ').after(bar); }
   bar.replaceChildren();
-  [['cy',en?'Cyprus (Dept. of Fisheries)':'Κύπρος (Τμήμα Αλιείας)'],['mol',en?'Molluscs':'Μαλάκια'],['cr',en?'Crustaceans':'Καρκινοειδή'],['*',en?'All':'Όλα']].concat((window.SPECIES_REGIONS||[]).map(r=>[r[0],en?r[2]:r[1]])).forEach(([k,t])=>{
+  (spCy?[['cy',en?'Cyprus (Dept. of Fisheries)':'Κύπρος (Τμήμα Αλιείας)']]:[]).concat([['mol',en?'Molluscs':'Μαλάκια'],['cr',en?'Crustaceans':'Καρκινοειδή'],['*',en?'All':'Όλα']]).concat((window.SPECIES_REGIONS||[]).map(r=>[r[0],en?r[2]:r[1]])).forEach(([k,t])=>{
     bar.append(h('button',{type:'button',class:'chip','aria-pressed':String(spReg===k),text:t,onclick:()=>{ spReg=k; renderSpecies(); }}));
   });
   try{ const on=bar.querySelector('[aria-pressed=true]'); if(on) bar.scrollLeft=Math.max(0,on.offsetLeft-12); }catch(e){}
 }
 function renderSpecies(extra){
-  if(spReg==null) spReg=spRegDef();
+  spCy=spIsCy();
+  if(spReg==null||(!spCy&&spReg==='cy')){ spReg=spRegDef(); if(!spCy&&spReg==='cy') spReg='*'; }
+  if(!spCy&&spF==='min') spF='all';
   spRegBar();
   if(window.LANG==='en'&&!window.CY100EN&&!renderSpecies._w){ renderSpecies._w=1; loadEN().then(()=>{ renderSpecies._w=0; renderSpecies(extra); }); }
   const q=$('spQ').value.trim(); const L=$('spList'); L.replaceChildren();
-  { const en=window.LANG==='en'; $('spCount').textContent=(q?'':(en?'The 100 species of Cyprus waters (Dept. of Fisheries). ':'Τα 100 είδη των κυπριακών θαλασσών (Τμήμα Αλιείας). '))+(en?'In the database: '+DB.length+' species, indicative list.':'Στη βάση: '+DB.length+' είδη, ενδεικτική λίστα.'); }
+  { const en=window.LANG==='en'; $('spCount').textContent=(q||!spCy?'':(en?'The 100 species of Cyprus waters (Dept. of Fisheries). ':'Τα 100 είδη των κυπριακών θαλασσών (Τμήμα Αλιείας). '))+(en?'In the database: '+DB.length+' species, indicative list.':'Στη βάση: '+DB.length+' είδη, ενδεικτική λίστα.'); }
   let list;
   if(!q&&(spReg==='mol'||spReg==='cr')){
     const en=window.LANG==='en'; list=(spReg==='mol'?MOLL:CRUS).map(x=>({el:x.n,en:x.e||'',la:x.l}));
@@ -244,8 +257,8 @@ function renderSpecies(extra){
     SPECIES.forEach(x=>{ if(!CYL[x.l.toLowerCase()])list.push({el:x.n,en:x.e||'',la:x.l}); });
   }
   else list=searchDB(q,60).concat(Array.isArray(extra)?extra.filter(e=>!DB.some(d=>d.la.toLowerCase()===e.la.toLowerCase())):[]);
-  spFBar(); const tot=list.length; list=spFilter(list);
-  if(spF!=='all') $('spCount').textContent=list.length+(window.LANG==='en'?' of ':' από ')+tot+(window.LANG==='en'?' species':' είδη')+(spF==='season'?(window.LANG==='en'?' usually caught this month (indicative, from general knowledge).':' που συνήθως πιάνονται αυτόν τον μήνα (ενδεικτικά, από γενική γνώση).'):spF==='min'?(window.LANG==='en'?' with a legal minimum size (Cyprus).':' με ελάχιστο νόμιμο μέγεθος (Κύπρος).'):(window.LANG==='en'?' that may not be kept: release them.':' που δεν επιτρέπεται να κρατήσεις: ελευθέρωσέ τα.'));
+  spFBar(); spLawHint(); const tot=list.length; list=spFilter(list);
+  if(spF!=='all') $('spCount').textContent=list.length+(window.LANG==='en'?' of ':' από ')+tot+(window.LANG==='en'?' species':' είδη')+(spF==='season'?(window.LANG==='en'?' usually caught this month (indicative, from general knowledge).':' που συνήθως πιάνονται αυτόν τον μήνα (ενδεικτικά, από γενική γνώση).'):spF==='min'?(window.LANG==='en'?' with a legal minimum size (Cyprus).':' με ελάχιστο νόμιμο μέγεθος (Κύπρος).'):spCy?(window.LANG==='en'?' that may not be kept: release them.':' που δεν επιτρέπεται να κρατήσεις: ελευθέρωσέ τα.'):(window.LANG==='en'?' that are usually protected, under quota or toxic: release them, and check the local rules.':' που συνήθως προστατεύονται, έχουν ποσόστωση ή είναι τοξικά: ελευθέρωσέ τα, και έλεγξε τους τοπικούς κανόνες.'));
   for(const sp of list) L.append(spItem(sp));
   if(!L.children.length) L.append(h('div',{class:'empty',text:spF!=='all'?(window.LANG==='en'?'No species with this filter here.':'Κανένα είδος με αυτό το φίλτρο εδώ.'):'Κανένα είδος δεν ταιριάζει. Δοκίμασε αναζήτηση online.'}));
   $('spOnline').hidden=q.length<3;
@@ -302,16 +315,21 @@ function lawSetting(){ const c=lsGet('alkyon-country','auto'); return c&&c!=='au
 function lawPick(){ return lawManual||lawPos()||lawSetting()||''; }
 function lawChoose(c){ lawManual=c; lawC=c; if(c) lsSet(LAWLAST,c); renderLaw(); }
 let lawC=lawPick();   /* '' = άγνωστη → επιλογή χώρας */
+/* law-one (1.14.143, Dinos 6/12): ΕΝΑ κουμπί με τη χώρα που βλέπεις + ▾ (πριν: δύο κουμπιά, η θέση και η τελευταία επιλογή, π.χ. «Κύπρος 📍 | Ελλάδα»).
+   Το κουμπί είναι η ίδια η λίστα (select πάνω του, αόρατο): πρώτα «📍 <χώρα θέσης> (η θέση σου)», μετά «Με οδηγό», «Όλες οι χώρες».
+   Η σειρά επιλογής μένει του law-tabs (lawPick): επιλογή σε αυτό το άνοιγμα → θέση → Προφίλ → ερώτηση. */
 function lawSeg(L){
   const EN=window.LANG==='en', W=window.ALKYON_LAWS||{}, nm=c=>AK.countryName?AK.countryName(c):c.toUpperCase();
-  const pos=lawPos(), last=lsGet(LAWLAST,''), btns=[]; lawSeg.pos=pos;
-  [pos,lawC,/^[a-z]{2}$/.test(last)?last:''].forEach(c=>{ if(c&&c!=='xx'&&!btns.some(x=>x[0]===c)) btns.push([c,nm(c)+(c===pos?' 📍':'')]); });
-  const sel=h('select',{class:'lawsel'+(lawC?'':' need'),'aria-label':EN?'Other country':'Άλλη χώρα',onchange:e=>{ if(e.target.value) lawChoose(e.target.value); }});
-  sel.append(h('option',{value:'',text:EN?'Other country…':'Άλλη χώρα…'}));
-  const all=(AK.COUNTRIES||[]).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
+  const pos=lawPos(); lawSeg.pos=pos; const hasPos=pos&&pos!=='xx';
+  const cur=lawC?nm(lawC)+(lawC===pos?' 📍':''):(EN?'Choose a country':'Διάλεξε χώρα');
+  const sel=h('select',{class:'lawsel'+(lawC?'':' need'),'aria-label':(EN?'Country: ':'Χώρα: ')+(lawC?nm(lawC)+(lawC===pos?(EN?' (your location)':' (η θέση σου)'):''):(EN?'not chosen':'δεν έχει επιλεγεί')),onchange:e=>{ if(e.target.value) lawChoose(e.target.value); }});
+  if(!lawC) sel.append(h('option',{value:'',text:EN?'Choose a country…':'Διάλεξε χώρα…'}));
+  if(hasPos) sel.append(h('option',{value:pos,class:'lawpos',text:'📍 '+nm(pos)+(EN?' (your location)':' (η θέση σου)')}));
+  const all=(AK.COUNTRIES||[]).filter(c=>c!==pos).map(c=>[c,nm(c)]).sort((a,b)=>a[1].localeCompare(b[1],EN?'en':'el'));
   const g1=h('optgroup',{label:EN?'With a guide':'Με οδηγό'}), g2=h('optgroup',{label:EN?'All countries':'Όλες οι χώρες'});
   all.forEach(x=>{ (x[0]==='cy'||x[0]==='gr'||(W[x[0]]&&!W[x[0]].part)?g1:g2).append(h('option',{value:x[0],text:x[1]})); }); sel.append(g1,g2);
-  L.append(h('div',{class:'lawbar'},btns.length?h('div',{class:'seg lawc',role:'group','aria-label':EN?'Country':'Χώρα'},btns.map(x=>h('button',{type:'button','aria-pressed':String(lawC===x[0]),'aria-label':nm(x[0])+(x[0]===pos?(EN?' (your location)':' (η θέση σου)'):''),text:x[1],onclick:()=>lawChoose(x[0])}))):null,sel));
+  sel.value=lawC||'';
+  L.append(h('div',{class:'lawbar'},h('label',{class:'lawone'+(lawC?'':' need')},h('span',{class:'lawcur','aria-hidden':'true',text:cur}),h('span',{class:'lawdd','aria-hidden':'true',text:'▾'}),sel)));
   if(!lawC) L.append(h('div',{class:'card lawask'},h('p',{text:EN?'Your location is not known yet. Choose the country where you fish from «Other country…» to see its rules.':'Η θέση σου δεν είναι ακόμα γνωστή. Διάλεξε από το «Άλλη χώρα…» τη χώρα όπου ψαρεύεις για να δεις τους κανόνες της.'})));
   /* πάντα, για κάθε χώρα */
   L.append(h('div',{class:'card lawwarn'},h('p',{text:EN?'Always check the official websites and current regulations of the country before you fish. Rules change, have local exceptions, and this summary is only a guide, not legal advice.':'Πάντα να ελέγχεις τις επίσημες σελίδες και τους ισχύοντες κανονισμούς της χώρας πριν ψαρέψεις. Οι κανόνες αλλάζουν, έχουν τοπικές εξαιρέσεις, και αυτή η περίληψη είναι μόνο οδηγός, όχι νομική συμβουλή.'})));

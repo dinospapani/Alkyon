@@ -650,6 +650,10 @@ span.mph svg circle{fill:none;stroke:#7f93a3;stroke-opacity:.55;stroke-width:3}
 /* forecast-simple (Dinos 5/12/2026, εκδοχή A): απάντηση πρώτα, «Περισσότερα» από κάτω */
 .hero .hlvw{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 10px;border-radius:999px;font:600 13px/1.3 var(--font);color:var(--ink-2);background:var(--surface-2);width:max-content}
 .hero .hlvw b{font-weight:800}.hero .hlvw.lv-good{background:var(--good-bg)}.hero .hlvw.lv-good b{color:var(--good-ink)}.hero .hlvw.lv-fair b{color:var(--fair-ink)}.hero .hlvw.lv-poor b{color:#b0412a}
+/* fc-conf (1.14.148): βεβαιότητα δίπλα στον Δείκτη, ίδιο σχήμα με το «Δείκτης · …» */
+.hero .hlvrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.hero .hlvrow .hlvw{margin-top:0}
+.hero .hconf{display:inline-flex;align-items:center;gap:4px;margin:0;padding:3px 10px;border-radius:999px;font:600 13px/1.3 var(--font);color:var(--ink-2);background:var(--surface-2);width:max-content}
+.hero .hconf b{font-weight:800}.hero .hconf.cf-high b{color:var(--good-ink)}.hero .hconf.cf-medium b{color:var(--fair-ink)}.hero .hconf.cf-low b{color:#b0412a}
 .hero .searow{display:flex;gap:10px;align-items:flex-start;margin:14px 0 0;padding:11px 12px;border-radius:14px;background:var(--surface-2)}
 .hero .searow .sri{flex:none;width:22px;height:22px;margin-top:1px}
 .hero .searow .sri svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
