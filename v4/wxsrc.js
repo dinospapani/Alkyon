@@ -29,7 +29,7 @@ function load(u,n){ var w=wxUrl(n);
 function wxFetch(input,init){
   var u=typeof input==='string'?input:(input&&input.url)||'', m=(init&&init.method)||(input&&input.method)||'GET', n=norm(u);
   if(!n||String(m).toUpperCase()!=='GET'||(init&&init.body)) return nativeFetch(input,init);
-  var sig=init&&init.signal, now=Date.now(), c=mem.get(n.key);
+  var sig=init&&init.signal, now=Date.now(), c=(init&&init.cache==='no-store')?null:mem.get(n.key);   /* «no-store» (π.χ. Έλεγχος συστήματος): όχι από τη μνήμη */
   if(c&&now-c.at<(TTL[n.host]||600000)){ stat('mem'); mem.delete(n.key); mem.set(n.key,c); return Promise.resolve(resp(c.text,'mem')); }
   var p=fly.get(n.key);
   if(!p){ p=load(u,n).then(function(t){ mem.set(n.key,{at:Date.now(),text:t}); while(mem.size>MAXN) mem.delete(mem.keys().next().value); return t; });

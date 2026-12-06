@@ -266,7 +266,10 @@ function scol(f){ f=Math.max(0,Math.min(1,f)); for(var i=1;i<SC.length;i++){ if(
 function sstHour(){ var Wx=W(), t=(windOn()&&Wx&&Wx.hour)?Wx.hour():null; if(t) return t.slice(0,13); var d=new Date(); return d.toISOString().slice(0,13); }
 function sstLoad(force){
   if(!sstOn||!ensure()||sstBusy) return; var b=map.getBounds(), padY=(b.getNorth()-b.getSouth())*0.5, padX=(b.getEast()-b.getWest())*0.5;
-  var s=b.getSouth()-padY, n=b.getNorth()+padY, w=b.getWest()-padX, e=b.getEast()+padX, key=[s,n,w,e].map(function(x){ return x.toFixed(2); }).join(',');
+  var s=b.getSouth()-padY, n=b.getNorth()+padY, w=b.getWest()-padX, e=b.getEast()+padX;
+  /* wx-app-grids (1.14.164): όρια «κουμπωμένα» σε σταθερό πλέγμα (όπως η βροχή), ώστε όσοι βλέπουν την ίδια περιοχή να ζητούν το ίδιο → κοινή μνήμη */
+  var qd=Math.max(0.25,Math.pow(2,Math.ceil(Math.log(Math.max(n-s,e-w)/8)/Math.LN2))); s=Math.max(-80,Math.floor(s/qd)*qd); n=Math.min(80,Math.ceil(n/qd)*qd); w=Math.floor(w/qd)*qd; e=Math.ceil(e/qd)*qd;
+  var key=[s,n,w,e].map(function(x){ return x.toFixed(2); }).join(',');
   if(sstG&&!force&&sstG.s<=b.getSouth()&&sstG.n>=b.getNorth()&&sstG.w<=b.getWest()&&sstG.e>=b.getEast()&&Date.now()-sstG.at<3*3600000){ sstDraw(); return; }
   var NY=9, NX=8, la=[], lo=[]; for(var j=0;j<NY;j++) for(var i=0;i<NX;i++){ la.push((s+(n-s)*j/(NY-1)).toFixed(3)); lo.push((w+(e-w)*i/(NX-1)).toFixed(3)); }
   sstBusy=true; B.toast(T('Φόρτωση θερμοκρασίας νερού…','Loading water temperature…'));

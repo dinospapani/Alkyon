@@ -4296,6 +4296,18 @@ with sync_playwright() as p:
     check('wx-worker: χωρίς διεύθυνση Worker → καμία κλήση /wx/, ο ξαναϋπολογισμός πάει απευθείας στο Open-Meteo', r=='' and any('open-meteo.com/v1/' in u for u in _wxu) and not any('/wx/om/' in u for u in _wxu), [r,_wxu[:3]])
     check('wx-worker: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# wx-app (1.14.162–164): μία πύλη για τον καιρό: καμία διπλή κλήση, κάρτα «Κλήσεις καιρού σήμερα»')
+    c=ctx(b); _wa=[]; c.on('request', lambda rq: _wa.append(rq.url) if 'fx-wa-test' in rq.url else None)
+    c.route('**/*open-meteo.com/**', lambda r: r.fulfill(json={'hourly':{'time':['2026-12-06T00:00'],'x':[1]}}))
+    pg=page(c); pg.goto(BASE+'/v4/#check'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const u='https://api.open-meteo.com/v1/forecast?latitude=1&longitude=2&hourly=x&fx-wa-test=1'.replace('&fx-wa-test=1','')+'&models=fx-wa-test';
+      const a=await Promise.all([fetch(u),fetch(u)]); const j=await a[1].json(); const c=await fetch(u); const st=AlkyonWx.stats();
+      location.hash='#profile'; await new Promise(z=>setTimeout(z,600)); location.hash='#check'; await new Promise(z=>setTimeout(z,1500));
+      const card=document.querySelector('.wxstat'); return {j, mem:c.headers.get('x-alkyon-wx'), st, card:card?card.textContent:null}; }""")
+    check('wx-app: δύο ίδιες κλήσεις μαζί → μία στο δίκτυο· η τρίτη από τη μνήμη του κινητού', len(_wa)==1 and r['mem']=='mem' and r['j']['hourly']['x']==[1], [len(_wa),r])
+    check('wx-app: Έλεγχος συστήματος › «Κλήσεις καιρού σήμερα» (η κοινή μνήμη δεν είναι ακόμα ενεργή)', r['card'] and 'Κλήσεις καιρού σήμερα' in r['card'] and 'δεν είναι ακόμα ενεργή' in r['card'], r)
+    check('wx-app: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
