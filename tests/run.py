@@ -4359,6 +4359,29 @@ with sync_playwright() as p:
           r and r['p']['src']=='model' and abs(r['p']['pk']-9.6)<0.01 and r['p']['s1']['amp']==0.4 and r['f']['src']=='model' and abs(r['f']['amp']-1.1)<0.01 and 'και κύμα 24 ωρών' in r['d'] and r['other']['n']==0 and sorted(set(_s2c))==['25.5%7C-80.5','34.5%7C33'], [r,_s2c])
     check('s2-model: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# fc-layers (1.14.170): κουμπιά στρώσεων στο γράφημα της Πρόγνωσης (ανοιχτά: Πίεση, Άνεμος, Φεγγάρι, Παλίρροια, Κύμα)')
+    _fcl="()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(!d) return null; const ch=[...d.querySelectorAll('.chl button')]; return {n:ch.length,on:ch.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.dataset.k),dis:ch.filter(x=>x.disabled).map(x=>x.dataset.k),sk:[...d.querySelectorAll('svg.pwc text.sk')].map(x=>x.getAttribute('class').split(' ').pop()),pl:d.querySelectorAll('svg.pwc path.pl').length,hl:d.querySelector('.hline')?d.querySelector('.hline').innerText:'',good:d.querySelector('.pwgood')?d.querySelector('.pwgood').innerText:'',ls:localStorage.getItem('alkyon-v4-fclayers'),fish:localStorage.getItem('alkyon-v4-chlayers')}; }"
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
+    r0=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
+    check('fc-layers: 11 κουμπιά κάτω από το εύρος· ανοιχτά Πίεση, Άνεμος, Φεγγάρι, Παλίρροια, Κύμα· λωρίδα κύματος στο γράφημα· «Επόμενες καλές ώρες σελήνης» μένει',
+          r0 and r0['n']==11 and sorted(r0['on'])==sorted(['press','wind','moon','tide','wave']) and r0['sk']==['wave'] and r0['pl']>=1 and 'Επόμενες καλές ώρες σελήνης' in r0['good'], r0)
+    pg.click("details.fold[data-k=pw] .chl button[data-k=sst]"); pg.wait_for_timeout(600); pg.click("details.fold[data-k=pw] .chl button[data-k=press]"); pg.wait_for_timeout(600)
+    r1=pg.evaluate(_fcl)
+    pg.click("details.fold[data-k=pw] .chl button[data-k=wshift]"); pg.wait_for_timeout(600); r1b=pg.evaluate("()=>[document.querySelector('details.fold[data-k=pw] .chl button[data-k=wshift]').getAttribute('aria-pressed'),AlkyonBiteWx.windShifts([{t:0,d:10,w:8},{t:3600000,d:20,w:8},{t:7200000,d:40,w:8},{t:10800000,d:90,w:8}]).length]")
+    check('fc-layers: Γύρισμα ανέμου ανοίγει· ίδιος κανόνας με το ψάρι (≥ 45° σε 3 ώρες, ≥ 4 kn)', r1b==['true',1], r1b)
+    check('fc-layers: πάτημα Νερό → λωρίδα νερού και «νερό … °C» στις ετικέτες· Πίεση κλείνει· η επιλογή μένει χωριστά από το ψάρι',
+          r1 and 'sst' in r1['sk'] and 'νερό' in r1['hl'] and r1['pl']==0 and '"sst":1' in (r1['ls'] or '') and '"press":0' in (r1['ls'] or '') and r1['fish'] is None, r1)
+    pg.reload(); pg.wait_for_timeout(5000); pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
+    r2=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
+    check('fc-layers: μετά την επανεκκίνηση οι ίδιες στρώσεις', r2 and 'sst' in r2['on'] and 'press' not in r2['on'], r2)
+    check('fc-layers: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,prof='lake'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
+    r3=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
+    check('fc-layers: λίμνη: Κύμα, Νερό, Ρεύμα, Παλίρροια γκρι (χωρίς δεδομένα θάλασσας), καμία λωρίδα θάλασσας',
+          r3 and all(k in r3['dis'] for k in ['wave','sst','cur','tide']) and not r3['sk'] and not pg._errs, [r3,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
