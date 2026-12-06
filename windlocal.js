@@ -120,6 +120,10 @@ async function render(el,lat,lon,cur){
     var n=document.createElement('div'); n.className='note'; n.style.marginTop='4px'; n.textContent=T('Εμπειρικοί κανόνες: θέρμανση ξηράς, εποχή, νέφωση και γενικός άνεμος. Η κατεύθυνση της ακτής είναι χονδρική (ανάλυση περίπου 5–8 km). Δεν είναι μέτρηση.','Rules of thumb: land heating, season, cloud and general wind. Coast direction is approximate (about 5–8 km resolution). Not a measurement.'); p1.append(n);
   }catch(e){ if(id===token){ p1.textContent=T('Δεν φορτώθηκαν δεδομένα για τα τοπικά φαινόμενα.','Local-effect data did not load.'); } }
 }
-setTimeout(logOnce,15000); setInterval(function(){ if(!document.hidden) logOnce(); },30*60000);
+/* wx-app-trim (1.14.162): η σύγκριση μοντέλου–σταθμών ζητούσε έως 60 σημεία × μοντέλα κάθε 30′ από ΚΑΘΕ κινητό (~120 κλήσεις/μέρα).
+   Τώρα το πολύ μία φορά ανά 3 ώρες ανά κινητό, και η ώρα μένει και όταν ξανανοίγει η εφαρμογή. Τα σύνολα ανά σταθμό/τετράωρο μαζεύονται όπως πριν (πιο αργά). */
+var LRK='alkyon-wl-last', EVERY=3*3600000;
+function maybeLog(){ if(document.hidden) return; var l=+C.lsGet(LRK,0)||0; if(Date.now()-l<EVERY) return; C.lsSet(LRK,Date.now()); logOnce(); }
+setTimeout(maybeLog,15000); setInterval(maybeLog,15*60000);
 window.AlkyonWindLocal={render:render,seaDir:seaDir,breeze:breezeWindow,biasTable:biasTable,logOnce:logOnce};
 })();

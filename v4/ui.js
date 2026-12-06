@@ -202,17 +202,21 @@ function copyCoordBtn(get){ return h('button',{type:'button',class:'chip sm cpco
    του «Όνομα» στον Εξοπλισμό (1.14.109). Οι επιλογές διαβάζονται ζωντανά από το <datalist> (μένει κρυφό ως πηγή), ώστε οι φόρμες να μην αλλάζουν. */
 function slN(x){ return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
 function slOpts(id){ var d=document.getElementById(id); if(!d) return []; var o=[]; [].forEach.call(d.querySelectorAll('option'),function(x){ var v=(x.value||x.textContent||'').trim(); if(v&&o.indexOf(v)<0) o.push(v); }); return o; }
+function slUse(id){ try{ return JSON.parse(localStorage.getItem('alkyon-v4-sluse-'+id)||'{}')||{}; }catch(e){ return {}; } }
+function slCount(id,v){ try{ var u=slUse(id); u[v]=(u[v]||0)+1; localStorage.setItem('alkyon-v4-sluse-'+id,JSON.stringify(u)); }catch(e){} }
 function suggestList(inp){ if(!inp||inp._sl) return; var id=inp.getAttribute('list'); if(!id) return; inp._sl=id; inp.removeAttribute('list'); inp.setAttribute('autocomplete','off');
   var box=h('div',{class:'tksug sgl',role:'listbox',hidden:true}), anchor=inp.closest('.search')||inp, mute=false;
   anchor.parentNode.insertBefore(box,anchor.nextSibling);
-  function pick(v){ mute=true; inp.value=v; box.hidden=true; try{ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} mute=false; }
+  function pick(v){ slCount(id,v); mute=true; inp.value=v; box.hidden=true; try{ inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){} mute=false; }
+  /* fixes-1206 (Dinos 6/12 14:32, 4): με άδειο πεδίο η λίστα ανοίγει πάντα (πριν: κρυβόταν όταν οι επιλογές ήταν > 20, π.χ. Τεχνική)·
+     πρώτα όσες έχεις χρησιμοποιήσει πιο πολύ σε αυτό το πεδίο, μετά οι υπόλοιπες με τη σειρά τους. */
   function show(){ if(mute) return; var q=slN(inp.value.trim()), all=slOpts(id), a=[], b=[];
-    if(!q&&all.length>20){ box.hidden=true; return; }
+    if(!q){ var u=slUse(id); all=all.slice().sort(function(x,y){ return (u[y]||0)-(u[x]||0); }); }
     all.forEach(function(v){ var n=slN(v); if(!q||n.indexOf(q)===0) a.push(v); else if(n.indexOf(q)>0) b.push(v); });
-    var out=a.concat(b).slice(0,8);
+    var out=a.concat(b).slice(0,q?8:40); /* άδειο πεδίο: όλη η λίστα (ως 40) με κύλιση μέσα στο κουτί */
     box.replaceChildren.apply(box,out.map(function(v){ return h('button',{type:'button',role:'option',class:'tksgo',text:v,onmousedown:function(e){ e.preventDefault(); },onclick:function(){ pick(v); }}); }));
     box.hidden=!out.length||(out.length===1&&slN(out[0])===q); }
-  inp.addEventListener('input',show); inp.addEventListener('focus',show); inp.addEventListener('blur',function(){ setTimeout(function(){ box.hidden=true; },160); });
+  inp.addEventListener('input',show); inp.addEventListener('focus',show); inp.addEventListener('blur',function(){ setTimeout(function(){ box.hidden=true; },160); }); inp.addEventListener('change',function(){ if(!mute&&inp.value.trim()&&slOpts(id).indexOf(inp.value.trim())>=0) slCount(id,inp.value.trim()); });
   inp.addEventListener('keydown',function(e){ if(e.key==='Escape'||e.key==='Enter') box.hidden=true; });
   if(document.activeElement===inp) show(); }
 document.addEventListener('focusin',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true);

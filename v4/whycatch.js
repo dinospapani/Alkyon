@@ -40,7 +40,9 @@ function card(b){ try{
 /* στάδιο 7: ποιότητα των συνθηκών του ψαριού: από πού ήρθαν (μέτρηση / πρόγνωση / εκτίμηση) και τι λείπει. Το «λείπει» δεν γίνεται ποτέ μηδέν. */
 function qual(b){ try{ if(!b||b.gear) return null; var K=[['wind',T('άνεμος','wind')],['wave',T('κύμα','waves')],['press',T('πίεση','pressure')],['sst',T('νερό','water temp')],['cloud',T('νέφωση','cloud')]];
   var has=K.filter(function(k){ return b[k[0]]!=null&&b[k[0]]!==''; }), miss=K.filter(function(k){ return !(b[k[0]]!=null&&b[k[0]]!==''); }), parts=[];
-  if(b.pb&&b.pb.hpa) parts.push(h('span',{class:'dq meas',text:T('μέτρηση: πίεση από το βαρόμετρο του κινητού','measured: pressure from the phone barometer')}));
+  /* catch-baro3 (1.14.151): η μετρημένη τάση λέει και την πηγή (κινητό ή Garmin) */
+  if(b.ptm&&b.ptm.src) parts.push(h('span',{class:'dq meas',text:(b.ptm.src==='garmin'?T('μέτρηση: τάση πίεσης από το βαρόμετρο του Garmin','measured: pressure trend from the Garmin barometer'):T('μέτρηση: τάση πίεσης από το βαρόμετρο του κινητού','measured: pressure trend from the phone barometer'))+' ('+(b.ptm.d3>0?'+':b.ptm.d3<0?'−':'±')+B.num(Math.abs(b.ptm.d3),1)+T(' hPa σε 3 ώρες)',' hPa in 3 h)')}));
+  else if(b.pb&&b.pb.hpa) parts.push(h('span',{class:'dq meas',text:T('μέτρηση: πίεση από το βαρόμετρο του κινητού','measured: pressure from the phone barometer')}));
   if(has.length) parts.push(h('span',{class:'dq '+(b.hist?'est':'model'),text:(b.hist?T('εκτίμηση από ιστορικά δεδομένα (~25 km): ','estimate from historical data (~25 km): '):T('πρόγνωση της ώρας (μοντέλο): ','forecast for that hour (model): '))+has.map(function(k){ return k[1]; }).join(', ')}));
   if(miss.length) parts.push(h('span',{class:'dq miss',text:T('λείπει: ','missing: ')+miss.map(function(k){ return k[1]; }).join(', ')}));
   return parts.length?h('p',{class:'dqline'},h('b',{text:T('Δεδομένα: ','Data: ')}),parts):null; }catch(e){ return null; } }

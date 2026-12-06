@@ -705,14 +705,21 @@ function dayView(page,fc,d){
   if(!fcFull()) simplify(page,hero,k0,{d:d,fc:fc,td:td,isToday:isToday,pday:pday,psc:psc,plv:plv,tn:tn,nbt:nbt,nowLn:nowLn});
 }
 /* 24 μπάρες: πάτημα = λεπτομέρειες της ώρας. Χρώμα: καλύτερο παράθυρο, περίοδος σελήνης, μη ασφαλής ώρα. */
-function hourRows(hr){
-  var lake=B.prof()==='lake', P=hr.pres!=null?U.pressP(hr.pres):null;
+/* catch-baro3 (1.14.151, Dinos 12:03 Β1 + 12:45): ανά ώρα η μορφή της πίεσης «καιρού» από το μοντέλο (χωρίς το καθημερινό κύμα)
+   και, χωριστά, η φάση του καθημερινού κύματος. Μόνο πληροφορία: ο Δείκτης δεν αλλάζει (απόφαση 12:17). */
+function pform(fc,p,q){ try{ var PD=B.pdyn; if(!PD||!fc||!p||p.lat==null||!q||!q.t) return null; var f=PD.fcForms(fc,+p.lat,+p.lon); return f[Date.parse(q.t+':00Z')-(fc.tz||0)*60000]||null; }catch(e){ return null; } }
+/* cond-turns (1.14.152): ίδιος τρόπος για άνεμο και νερό: γύρισμα ανέμου ≥ 45°, καμπή έντασης, αλλαγή νερού 24 ωρών. Μόνο πληροφορία (μοντέλο). */
+function ccond(fc,q){ try{ var CD=B.cdyn; if(!CD||!fc||!q||!q.t) return null; return CD.fcCond(fc)[Date.parse(q.t+':00Z')-(fc.tz||0)*60000]||null; }catch(e){ return null; } }
+function hourRows(hr,pf,cc){
+  var lake=B.prof()==='lake', P=hr.pres!=null?U.pressP(hr.pres):null, PD=B.pdyn, tzf=st.fc&&st.fc.tz||0;
   return [
     [T('Άνεμος','Wind'),hr.wind!=null?[U.windP(hr.wind)[0]+' ',h('small',{text:U.windP(hr.wind)[1]+' '+dirTxt(hr.dir)})]:'–'],
     [T('Ριπές','Gusts'),val(U.windP(hr.gust))],
     lake?null:[T('Κύμα (σύνολο)','Waves (total)'),hr.wave!=null?[U.waveP(hr.wave)[0],h('small',{text:U.waveP(hr.wave)[1]}),(hr.period||hr.waveOff!=null)?h('small',{class:'wsub',text:[hr.period?T('κάθε ','every ')+Math.round(hr.period)+' s':'',hr.waveOff!=null?T('ανοιχτά ','offshore ')+U.wave(hr.waveOff):''].filter(Boolean).join(' · '),title:hr.waveOff!=null?T('Ο άνεμος έρχεται από τη στεριά: εδώ το κύμα είναι μικρότερο απ’ ό,τι ανοιχτά','Wind from land: smaller waves here than offshore'):''}):null]:'–'],
     lake?null:[T('Θάλασσα','Sea temp'),val(U.tempP(hr.sst))],
     [T('Πίεση','Pressure'),P?[(P[1]==='hPa'?String(Math.round(hr.pres)):P[0]),h('small',{text:(P[1]==='hPa'?'':P[1]+' ')+({fast:'↓↓',slow:'↘',rise:'↗',stable:'→'}[hr.ptrend]||''),title:trendTxt(hr.ptrend)})]:'–'],
+    cc&&B.cdyn&&((cc.wind&&(cc.wind.shift||cc.wind.turn))||(cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3))?[T('Αλλαγές','Changes'),h('small',{class:'wsub cdfc',text:[cc.wind&&(cc.wind.shift||cc.wind.turn)?T('άνεμος: ','wind: ')+B.cdyn.windTxt({shift:cc.wind.shift,turn:cc.wind.turn},tzf):'',cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3?T('νερό: ','water: ')+B.cdyn.sstTxt({d24:cc.sst.d24},tzf):''].filter(Boolean).join(' · ')})]:null,
+    pf&&pf.form&&PD?[T('Πίεση καιρού','Weather pressure'),[PD.formTxt(pf.form),h('small',{class:'wsub pdfc',text:[pf.turn?PD.turnTxt(pf.turn,tzf):'',PD.diTxt(pf.di).split(' (')[0],B.rateTip?B.rateTip('press',pf.form):''].filter(Boolean).join(' · ')})]]:null,
     [T('Αέρας','Air temp'),val(U.tempP(hr.temp))],
     [T('Βροχή','Rain'),hr.rain!=null?[String(Math.round(hr.rain)),h('small',{text:'%'})]:'–'],
     [T('Ουρανός','Sky'),sky(hr.code)||'–']
@@ -743,7 +750,7 @@ function hourCard(fc,d,selH,nh){
     var lw=!q.safe?T('εκτός ορίων','over limits'):q.score>=70?T('καλή ώρα','good hour'):q.score>=50?T('μέτρια ώρα','fair hour'):T('δύσκολη ώρα','tough hour');
     head.replaceChildren.apply(head,[h('b',{text:(nh!=null&&q.hr===nh?T('Τώρα','Now')+', ':'')+B.pad(q.hr)+':00–'+B.pad((q.hr+1)%24)+':00'}),h('span',{class:'hs',text:T('δείκτης ','index ')+q.score+'/100 · '+lw+(q.bite!=null&&q.bite!==q.score?' · 🐟 '+T('τσίμπημα (μόνο ψάρια) ','bite (fish only) ')+q.bite:'')}),].filter(Boolean)); var ow=q.safe?'':overWhy(q);
     huLine.hidden=q.safe; huLine.replaceChildren(h('b',{text:T('Πάνω από τα όριά σου','Over your limits')}),h('span',{text:ow?': '+ow:''}),h('a',{href:'#',text:T('Αλλαγή ορίων','Change limits'),onclick:function(e){ e.preventDefault(); limSheet(); }}));
-    rows.replaceChildren.apply(rows,hourRows(q).map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',null,r[1])); }));
+    rows.replaceChildren.apply(rows,hourRows(q,pform(fc,p,q),ccond(fc,q)).map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',null,r[1])); }));
   }
   scrub(box,function(fx){ set(Math.floor(fx*hs.length)); });
   box.addEventListener('keydown',function(e){ if(e.key==='ArrowLeft'){ set(cur-1); e.preventDefault(); } else if(e.key==='ArrowRight'){ set(cur+1); e.preventDefault(); } });
@@ -900,12 +907,12 @@ function measured(box,p,modelNow,wb){
   function phone(){ if(!B.baro||!B.baro.ok()) return; var l=B.baro.last(); if(!l||Date.now()-l.t>45*60000) return; var U=window.AlkyonUnits, pf=function(v){ return U&&U.press?U.press(v):B.num(v,1)+' hPa'; }, d1=B.baro.trend(1), d3=B.baro.trend(3), sg=function(v){ return (v>0?'+':v<0?'−':'±')+B.num(Math.abs(v),1)+' hPa'; };
     var old=box.querySelector('.phonep'); if(old) old.remove();
     box.append(h('p',{class:'foot phonep',text:'📱 '+T('Βαρόμετρο κινητού: ','Phone barometer: ')+pf(l.hpa)+(d1!=null?' · '+sg(d1)+T(' την τελευταία ώρα',' in the last hour'):'')+(d3!=null?' · '+sg(d3)+T(' σε 3 ώρες',' in 3 h'):'')+(B.baro.offset()?'':T(' (χωρίς διόρθωση ακόμα)',' (not calibrated yet)'))})); }
-  if(B.baro&&B.baro.ok()){ if(modelNow!=null) B.baro.calib(modelNow,'model'); phone(); }
+  if(B.baro&&B.baro.ok()){ if(modelNow!=null) B.baro.calib(modelNow,'model',p); phone(); }
   /* garmin-baro: σειρά κινητό > Garmin > σταθμός > μοντέλο· η γραμμή Garmin μόνο όταν δεν φαίνεται βαρόμετρο κινητού */
   (function(){ var l=B.baro&&B.baro.ok()&&B.baro.last(), ph=l&&Date.now()-l.t<=45*60000; if(ph||!wb||!wb.fresh) return; var U=window.AlkyonUnits, pf=function(v){ return U&&U.press?U.press(v):B.num(v,1)+' hPa'; }, dt=new Date(wb.last[0]);
     var old=box.querySelector('.garminp'); if(old) old.remove();
     box.append(h('p',{class:'foot garminp',text:'⌚ '+T('Βαρόμετρο Garmin: ','Garmin barometer: ')+pf(wb.last[1])+(wb.d3!=null?' · '+(wb.d3>0?'+':wb.d3<0?'−':'±')+B.num(Math.abs(wb.d3),1)+T(' hPa σε 3 ώρες',' hPa in 3 h'):'')+' ('+B.pad(dt.getHours())+':'+B.pad(dt.getMinutes())+')'})); })();
-  var show0=show; show=function(r){ show0(r); if(r&&r.s&&r.s.pres!=null&&r.d<=30&&B.baro&&B.baro.ok()){ B.baro.calib(r.s.pres,'station'); phone(); } };
+  var show0=show; show=function(r){ show0(r); if(r&&r.s&&r.s.pres!=null&&r.d<=30&&B.baro&&B.baro.ok()){ B.baro.calib(r.s.pres,'station',{lat:r.s.lat,lon:r.s.lon}); phone(); } };
   if(p.lat==null) return; var c=ls.get('alkyon-obsp',null); if(c&&Date.now()-c.t<10*60000&&c.v){ show(pick(c.v)); return; }
   var to; try{ to=AbortSignal.timeout(10000); }catch(e){}
   fetch(SUPA+'/functions/v1/smart-api',{signal:to,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ var l=Array.isArray(j)?j:[]; ls.set('alkyon-obsp',{t:Date.now(),v:l}); show(pick(l)); }).catch(function(){});

@@ -243,11 +243,25 @@ function maybeAuto(){ var s=load(); if(!late(s)||s.sosAt) return; if(document.vi
 function onAct(){ var now=Date.now(); if(now-lastAct>180000) contSince=now; var was=lastAct; lastAct=now; var s=load(); if(!s.active) return; if(late(s)&&contSince<=s.due+300000) maybeAuto();
   if(now-was>=60000){ lastTrack=now; trackPos(); } }
 ['pointerdown','touchstart','keydown'].forEach(function(ev){ document.addEventListener(ev,onAct,{passive:true,capture:true}); });
-function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; return; } maybeAuto(); s=load(); if(s.synced===false) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); B.emit('trip'); }
+/* safety-end (Dinos 6/12 14:32, 8: «Είσαι καλά;» στο Telegram χωρίς έξοδο): μια έξοδος έμενε «active» στον server όταν η λήξη της δεν έφτανε
+   (χωρίς σήμα στο λιμάνι). Πριν, η εφαρμογή ξανάστελνε μόνο ΕΝΕΡΓΗ έξοδο (tick/online) και η νέα έξοδος έσβηνε την παλιά από το κινητό.
+   (1) λήξη που δεν έφτασε → ξαναστέλνεται στο άνοιγμα, στο online και στην επιστροφή στην εφαρμογή (ο server στέλνει κανονικά «Γύρισε»).
+   (2) νέα έξοδος ενώ η προηγούμενη ΑΥΤΗΣ της συσκευής δεν έκλεισε στον server → το id της μπαίνει σε λίστα και κλείνει σιωπηλά (done, done_sent:
+       χωρίς μήνυμα στην επαφή), μόνο αν είναι ακόμα «active». Έξοδοι άλλης συσκευής του ίδιου λογαριασμού δεν αγγίζονται. */
+var PEND='alkyon-trip-pend';
+function pendAdd(id){ if(!id) return; var a=ls.get(PEND,[])||[]; if(a.indexOf(id)<0){ a.push(id); ls.set(PEND,a.slice(-20)); } }
+function pendFlush(){ var cl=Cl(), a=ls.get(PEND,[])||[]; if(!cl||!a.length||navigator.onLine===false) return Promise.resolve();
+  return Promise.all(a.map(function(id){ return cl.rest('safety_trips?id=eq.'+encodeURIComponent(id)+'&status=eq.active',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'done',done_sent:true})})
+    .then(function(r){ if(r&&r.ok===false) return null; return id; }).catch(function(){ return null; }); }))
+    .then(function(ok){ var left=(ls.get(PEND,[])||[]).filter(function(id){ return ok.indexOf(id)<0; }); ls.set(PEND,left); }); }
+function retryEnd(){ try{ var s=load(); if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) pushTrip(); pendFlush(); }catch(e){} }
+B.tripRetryEnd=retryEnd;
+function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } maybeAuto(); s=load(); if(s.synced===false) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); B.emit('trip'); }
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 
 function start(o){
-  var d=load(), s=Object.assign({},d,{active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
+  var d=load(); try{ var nid=o.id||''; if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt)) pendAdd(d.id); }catch(e){}
+  var s=Object.assign({},d,{active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   save(s); ls.set('alkyon-track',null); watch(); startTimer();
   /* 1.6.1: με την έναρξη κατεβαίνουν χάρτης και πρόγνωση γύρω από τη θέση σου (αν υπάρχει σήμα και το επιτρέπει η ρύθμιση), για να δουλεύουν χωρίς σήμα */
   try{ var pp=B.lastPos(); if(B.prefetch&&pp){ var pl0={date:s.startDate||new Date().toISOString().slice(0,10),lat:pp.lat,lon:pp.lon};
@@ -260,6 +274,7 @@ function start(o){
   /* v31z543: στέλνει στον server όρια και λιμάνι, για ειδοποιήσεις καιρού / επιστροφής με κλειστό κινητό */
   try{ if(B.pushSync) B.pushSync(); }catch(e){}
   pushContact().then(trackPos).then(pushTrip).then(function(){ nativeStart(load()); });
+  setTimeout(pendFlush,8000); /* safety-end: κλείνει τις παλιές μη κλεισμένες εξόδους αυτής της συσκευής */
   B.emit('tripstart',s);
   if(s.fromWatch) B.toast(T('⌚ Η έξοδος ξεκίνησε από το ρολόι· συνεχίζει και εδώ ως μία έξοδος.','⌚ The trip was started on the watch; it continues here as one trip.'),6000);   /* trip-one (1/12/2026) */
   else if(s.noAlert) B.toast(T('Καλή έξοδος! Η επαφή σου δεν θα ειδοποιηθεί σε αυτή την έξοδο (το SOS λειτουργεί).','Have a good trip! Your contact will not be notified on this trip (SOS still works).'));
@@ -326,10 +341,12 @@ function rateQuestion(id,next){ var body=h('div',{class:'bform rateq'}), sh, don
 /* tackle-loss (Dinos 6/12 10:15: «ναι» στην ερώτηση στο τέλος): «Έχασες εξοπλισμό σε αυτή την έξοδο;» μόνο όταν η έξοδος είχε εξοπλισμό
    (κουτί τεχνητών της εξόδου ή ψάρια με εξοπλισμό) και δεν δηλώθηκε ήδη απώλεια. Ναι → ίδιο φύλλο, στην εγγραφή της εξόδου. */
 function lossQuestion(id,s,next){ var go=function(){ if(next) setTimeout(next,200); };
-  try{ var had=(s.lure&&Array.isArray(s.lure.box)&&s.lure.box.length>0)||B.store.raw('bites').some(function(b){ return !b.deleted&&b.trip===s.id&&b.tk&&b.tk.length; });
-    if(!had||(Array.isArray(s.tkLoss)&&s.tkLoss.length)||!B.tkLossSheet||(B.prof&&B.prof()==='spear')){ go(); return; } }catch(e){ go(); return; }
+  /* trip-fish-loss (Dinos 6/12 14:52): ρωτά σε ΚΑΘΕ έξοδο (πριν μόνο αν η έξοδος είχε κουτί/ψάρι με τεχνητό, και ποτέ στο ψαροντούφεκο:
+     «και στο ψαροντούφεκο μπορεί να χάσεις κάτι»). Όχι αν γράφτηκε ήδη απώλεια σε αυτή την έξοδο. */
+  try{ if((Array.isArray(s.tkLoss)&&s.tkLoss.length)||!B.tkLossSheet){ go(); return; } }catch(e){ go(); return; }
+  var spear=false; try{ spear=!!(B.prof&&B.prof()==='spear'); }catch(e){}
   var done=false, sh, fin=function(fn){ if(done) return; done=true; try{ sh.close(true); }catch(e){} fn(); };
-  var body=h('div',{class:'bform lossq'},h('p',{class:'sub',text:T('Κόλλησε κάτι στον βυθό ή κόπηκε; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did something snag on the bottom or break off? Note it here: it comes off your tackle and does not count as a catch.')}),
+  var body=h('div',{class:'bform lossq'},h('p',{class:'sub',text:spear?T('Έχασες μύτη, καμάκι, σημαδούρα ή κάτι άλλο στον βυθό; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did you lose a spear tip, shaft, float or anything else on the bottom? Log it here: it is removed from your gear and does not count as a catch.'):T('Κόλλησε κάτι στον βυθό ή κόπηκε; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did something snag on the bottom or break off? Note it here: it comes off your tackle and does not count as a catch.')}),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Όχι','No'),onclick:function(){ fin(go); }}),h('button',{class:'btn pri',type:'button',text:T('Ναι, έχασα','Yes, I lost some'),onclick:function(){ fin(function(){ B.tkLossSheet({trip:id,onDone:go}); }); }})));
   sh=B.sheet({title:T('Έχασες εξοπλισμό σε αυτή την έξοδο;','Did you lose any tackle on this trip?'),body:body,onclose:function(){ if(!done){ done=true; go(); } }}); }
 function zeroQuestion(id,sid,pos,rate,sea){ var body=h('div',{class:'bform zeroq'}), sh, done=false, fin=function(fn){ if(done) return; done=true; if(fn) setTimeout(fn,250); };
@@ -462,7 +479,9 @@ function paintBar(){
 }
 B.on('trip',paintBar);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden){ paintBar(); watch(); if(load().active){ mergeQ(); trackPos(); } } });
-window.addEventListener('online',function(){ if(load().active) pushTrip(); });
+window.addEventListener('online',function(){ if(load().active) pushTrip(); else retryEnd(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!load().active) setTimeout(retryEnd,2000); });
+setTimeout(function(){ if(!load().active) retryEnd(); else pendFlush(); },6000);
 
 /* ---------- επαφή ασφαλείας (Προφίλ) ---------- */
 B.safetyCard=function(){

@@ -40,6 +40,7 @@ if(!g('alkyon-onboard')||!(g('alkyon-askfp')==='0'&&g('alkyon-fprof-done')))docu
   window.AlkyonErrLog={get:function(){ try{ return JSON.parse(localStorage.getItem(K)||'[]'); }catch(e){ return []; } },clear:function(){ try{ localStorage.removeItem(K); }catch(e){} },add:add};
 })();</script>
 <script src="errlog.js"></script>
+<script src="wxsrc.js"></script>
 <script src="../version.js"></script>
 <script src="../units.js"></script>
 <script src="../knowledge.js"></script>
@@ -113,6 +114,10 @@ if(!g('alkyon-onboard')||!(g('alkyon-askfp')==='0'&&g('alkyon-fprof-done')))docu
 <script src="sea-tools.js"></script>
 <script src="sounder.js"></script>
 <script src="baro.js"></script>
+<script src="pdyn.js"></script>
+<script src="cdyn.js"></script>
+<script src="effort.js"></script>
+<script src="rate.js"></script>
 <script src="say.js"></script>
 <script src="../ext.js"></script>
 <script src="../divelog.js"></script>

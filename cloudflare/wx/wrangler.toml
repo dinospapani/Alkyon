@@ -1,0 +1,18 @@
+# Alkyon · Worker καιρού «wx» (wx-worker 1.14.161). Deploy: GitHub › Actions › «Alkyon wx Worker (Cloudflare)» › Run workflow
+#   (μόνο με το χέρι· ή από PC: cd cloudflare/wx && npx wrangler deploy). Εμπορικό κλειδί αργότερα: npx wrangler secret put OM_KEY
+# Ο Worker του website (cloudflare/worker.js, deploy-web.yml) ΔΕΝ αλλάζει και δεν τον περιλαμβάνει.
+name = "alkyon-wx"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+routes = [ { pattern = "alkyonfishing.com/wx/*", zone_name = "alkyonfishing.com" } ]
+
+# wx-grid (1.14.163): προθέρμανση των «ζεστών» περιοχών κάθε ώρα (λεπτό 7). Χρειάζεται KV — πριν το deploy (εντολή Dinos):
+#   npx wrangler kv namespace create WXHOT      → βάλε το id που δίνει στη γραμμή id παρακάτω και βγάλε τα # από το [[kv_namespaces]].
+# Χωρίς KV ο Worker δουλεύει κανονικά, απλώς χωρίς προθέρμανση.
+[triggers]
+crons = ["7 * * * *"]
+# 6/12 17:30 (εντολή Dinos «Ανέβασμα Worker»): KV δημιουργήθηκε στο Cloudflare: «alkyon-wx-WXHOT».
+[[kv_namespaces]]
+binding = "WXHOT"
+id = "8f0e334983be498cae8a18afc325acc6"

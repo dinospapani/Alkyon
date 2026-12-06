@@ -327,7 +327,13 @@ function tripDetail(t){
   if((t.track&&t.track.length>1)||bs.some(function(b){ return b.lat; })){ var mw=Math.min(520,(window.innerWidth||390)-32); body.append(h('div',{class:'tstory'},miniMap(t,bs,mw,Math.round(mw*0.56)),h('div',{class:'tslg'},h('span',null,h('i',{style:{background:'#FFD166'}}),T('διαδρομή','route')),h('span',null,h('i',{style:{background:'#3DBE85'}}),T('ψάρι','fish')),h('span',null,h('i',{style:{background:'#F06A55'}}),T('χαμένο','lost')),h('span',null,h('i',{style:{background:'#8C7BD9'}}),T('λαγοκέφαλος','pufferfish'))))); }
   /* 1.9.50: βαθμός της πρόγνωσης στις ώρες της εξόδου (κρατήθηκε στην αρχή της) */
   if(Array.isArray(t.scoreH)&&t.scoreH.length){ var sv=t.scoreH.map(function(r){ return r[1]; }); rows.push([T('Βαθμός πρόγνωσης','Forecast score'),T('μέσος ','avg ')+Math.round(sv.reduce(function(a,b){ return a+b; },0)/sv.length)+' · '+T('καλύτερος ','best ')+Math.max.apply(null,sv)]); }
+  /* effort-zero (1.14.153): δραστηριότητα της εξόδου· έξοδος χωρίς ψάρι = αληθινό μηδέν μόνο με «Δεν έπιασα τίποτα» */
+  var EF=B.effort?B.effort.info(t,S().raw('bites')):null;
+  if(EF&&EF.h!=null){ rows.push([T('Δραστηριότητα','Activity'),EF.excl?T('δεν μετρά στις ώρες ψαρέματος (έπιασες, δεν τα έγραψες)','not counted in fishing hours (caught, not logged)'):(B.num(EF.bites/EF.h,1)+T(' τσιμπήματα/ώρα',' bites/h')+' ('+EF.fish+T(' ψάρια',' catches')+(EF.lost?' + '+EF.lost+T(' «Χάθηκε»',' “Lost”'):'')+')'+(EF.snag?' · '+EF.snag+T(' χαμένος εξοπλισμός',' lost tackle'):''))]); }
   body.append(h('div',{class:'card'},h('div',{class:'rows one'},rows.map(function(r){ return h('div',{class:'row'},h('span',{text:r[0]}),h('b',{text:r[1]})); }))));
+  if(EF&&EF.zero&&!EF.ans&&EF.h!=null&&B.tripZero&&!t.gear) body.append(h('div',{class:'card zeroc'},h('h2',{text:T('Έπιασες κάτι σε αυτή την έξοδο;','Did you catch anything on this trip?')}),
+    h('p',{class:'sub',text:T('Η έξοδος δεν έχει ψάρι. Αν όντως δεν έπιασες, μετρά ως ώρες χωρίς ψάρι στα στατιστικά (ψάρια ανά ώρα).','This trip has no catch. If you really caught nothing, it counts as hours without fish in the stats (catches per hour).')}),
+    h('button',{class:'btn full',type:'button',text:T('Απάντησε','Answer'),onclick:function(){ B.tripZero(t.id,t.sid,null,null,null); }})));
   /* 1.9.50: «Πώς ήταν το ψάρεμα;» (αλλάζει με ένα πάτημα) */
   if(B.RATE&&t.startMs){ var rc=h('div',{class:'chips rng'}); B.RATE.forEach(function(o){ rc.append(h('button',{type:'button',class:'chip','aria-pressed':String(t.rate===o[0]),text:o[1],onclick:function(){ var nx=Object.assign({},t); if(nx.rate===o[0]) delete nx.rate; else nx.rate=o[0]; S().save('trips',nx); t=nx; [].forEach.call(rc.children,function(c,i){ c.setAttribute('aria-pressed',String(t.rate===B.RATE[i][0])); }); }})); });
     body.append(h('div',{class:'fld rate'},h('span',{text:T('Πώς ήταν το ψάρεμα','How was the fishing')}),rc)); }
@@ -389,10 +395,13 @@ function stats(page){
   if(B.lureWorks&&B.prof()!=='spear'&&B.lureSug&&B.lureSug.collect().length) page.append(h('button',{type:'button',class:'btn full lworksbtn',text:T('🎣 Τι μου δουλεύει (τεχνητά)','🎣 What works for me (lures)'),onclick:function(){ B.lureWorks(); }}));
   /* 1.9.16: το «ψάρια ανά ώρα» φαίνεται μόνο όταν οι έξοδοι έχουν διάρκεια */
   var K=[[String(n),T('ψάρια','catches')],[B.num(kg,1),T('κιλά','kilos')],[String(ts.length),T('έξοδοι','trips')]];
-  if(hrs) K.push([B.num(n/hrs,2),T('ψάρια ανά ώρα','catches per hour')]);
+  /* effort-zero (1.14.153): ψάρια ανά ώρα ψαρέματος = ψάρια των εξόδων / ώρες των εξόδων, με τις εξόδους χωρίς ψάρι μέσα· όχι οι «δεν τα έγραψα» */
+  var EF=B.effort?B.effort.sum(B.effort.list(ts,S().raw('bites'))):null;
+  if(EF&&EF.h) K.push([B.num(EF.fph,2),T('ψάρια ανά ώρα','catches per hour')]); else if(!EF&&hrs) K.push([B.num(n/hrs,2),T('ψάρια ανά ώρα','catches per hour')]);
   if(lostN) K.push([Math.round(n/(n+lostN)*100)+'%',T('επιτυχία · ','success · ')+lostN+T(' χάθηκαν',' lost')]);
   if(B.cards&&n){ var yr0=new Date().getFullYear(); page.append(h('div',{class:'sthd'},h('b',{text:T('Σύνοψη','Summary')+(st.range==='year'?' '+yr0:'')}),h('button',{class:'btn sm stshare',type:'button',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>'+T('Κάρτα χρονιάς','Year card'),onclick:function(){ B.cards.year(yr0); }}))); }
   page.append(h('div',{class:'kpis'+(K.length===5?' k5':K.length===3?' k3':'')},K.map(function(k){ return h('div',{class:'kpi'},h('b',{text:k[0]}),h('span',{text:k[1]})); })));
+  if(EF&&EF.h) page.append(h('p',{class:'foot effln',text:T('Ώρες ψαρέματος: ','Fishing hours: ')+B.num(EF.h,1)+T(' h σε ',' h in ')+EF.trips+(EF.trips===1?T(' έξοδο',' trip'):T(' εξόδους',' trips'))+(EF.zero?' ('+EF.zero+T(' χωρίς ψάρι',' without a catch')+')':'')+' · '+T('τσιμπήματα ανά ώρα: ','bites per hour: ')+B.num(EF.bph,2)+T(' (ψάρια + «Χάθηκε»)',' (catches + “Lost”)')+(EF.snag?' · '+T('χαμένος εξοπλισμός: ','lost tackle: ')+EF.snag:'')+(EF.excl?' · '+EF.excl+(EF.excl===1?T(' έξοδος δεν μετρά («δεν τα έγραψα»)',' trip not counted (“not logged”)'):T(' έξοδοι δεν μετρούν («δεν τα έγραψα»)',' trips not counted (“not logged”)')):'')}));
   var rtmp=h('div'); if(B.recordsCards) B.recordsCards(rtmp); /* v31z545: στόχοι και ρεκόρ */
   var recC=rtmp.querySelector('.recs'), goalC=rtmp.querySelector('.goals'); if(recC) page.append(recC);
   whenCard(page,bs);
@@ -411,6 +420,8 @@ function stats(page){
   pestCard(page); /* v31z542 */
   /* 1.9.15: η σελήνη φαίνεται μόνο όταν υπάρχουν αρκετά ψάρια για εικόνα */
   if(B.moonCard){ var mc=B.moonCard(bs); if(mc&&mc.querySelector('.bar')) page.append(mc); }
+  if(B.rateCard){ var rc=B.rateCard(ts,S().raw('bites'),window.spKey||null,DN); if(rc) page.append(rc); }   /* stats-rate */
+  var pc=pressCard(bs); if(pc) page.append(pc);   /* catch-baro3 */
   var lc=lostAnalysis(null,bs); if(lc) page.append(sfold('lost',T('Χαμένα σε σχέση με όσα πιάστηκαν','Lost vs caught'),function(){ return lc; }));
   if(B.yearsCard) page.append(sfold('years',T('Σύγκριση χρονιών','Year comparison'),function(){ return B.yearsCard(); }));
   if(goalC) page.append(sfold('goals',T('Στόχοι','Goals'),function(){ return goalC; }));
@@ -418,6 +429,26 @@ function stats(page){
   if(rel) page.append(h('p',{class:'foot',text:T('Αφέθηκαν ελεύθερα: ','Released: ')+rel+T('. Τα κιλά δεν τα μετράνε.','. They are not counted in the kilos.')}));
 }
 
+/* catch-baro3 (6/12/2026, 1.14.151): «Πίεση στα ψάρια σου». Μορφή της πίεσης «καιρού» (μοντέλο, χωρίς το καθημερινό κύμα) στα ψάρια σου,
+   η μετρημένη τάση (κινητό / Garmin) ως η πραγματική εικόνα, και πόσα ψάρια έχουν υπολογιστεί («υπολογίστηκαν N από M»). */
+function pressCard(bs){ var PD=B.pdyn, J=B.pdynJob; if(!PD||!J) return null; var pr=J.progress(); if(!pr.total) return null;
+  var c=h('section',{class:'card prscard'},h('h2',{text:T('Πίεση στα ψάρια σου','Pressure at your catches')}));
+  var fish=bs.filter(function(b){ return !b.miss&&!(B.pest&&B.pest(b)); }), cnt={}, n=0, mc={phone:0,garmin:0}, mt={}, nm=0;
+  fish.forEach(function(b){ var f=b.pdyn&&b.pdyn.model&&b.pdyn.model.form, k=bc(b); if(f){ cnt[f]=(cnt[f]||0)+k; n+=k; } if(b.ptm&&b.ptm.src){ mc[b.ptm.src]=(mc[b.ptm.src]||0)+k; mt[b.ptm.v]=(mt[b.ptm.v]||0)+k; nm+=k; } });
+  /* stats-rate (1.14.154, Dinos 12:45 (3)): η πίεση καιρού μετρά πλέον ως ψάρια ανά ώρα ψαρέματος (κάρτα «Ψάρια ανά ώρα ψαρέματος»), όχι σκέτο μέτρημα ψαριών */
+  c.append(h('p',{class:'sub',text:T('Η σύγκριση με την πίεση καιρού (μοντέλο) είναι στην κάρτα «Ψάρια ανά ώρα ψαρέματος». ','The comparison with the weather pressure (model) is in the “Catches per fishing hour” card. ')+n+T(' ψάρια έχουν υπολογισμένη μορφή πίεσης.',' catches have a computed pressure form.')}));
+  if(nm){ var PT={fast:T('Πέφτει απότομα','Falling fast'),slow:T('Πέφτει αργά','Falling slowly'),stable:T('Σταθερή','Steady'),rise:T('Ανεβαίνει','Rising')}, mx2=Math.max.apply(null,Object.keys(mt).map(function(k){ return mt[k]; }));
+    c.append(h('h3',{class:'h3',text:T('Μετρημένη τάση 3 ωρών','Measured 3-hour trend')+' ('+[mc.phone?'📱 '+mc.phone:'',mc.garmin?'⌚ '+mc.garmin:''].filter(Boolean).join(' · ')+')'}));
+    bars(c,['fast','slow','stable','rise'].filter(function(k){ return mt[k]; }).map(function(k){ return [PT[k],mt[k]]; }),mx2); }
+  var left=pr.total-pr.done; c.append(h('p',{class:'foot pdprog',text:T('Υπολογίστηκαν ','Computed ')+pr.done+T(' από ',' of ')+pr.total+T(' ψάρια/τσιμπήματα με θέση',' catches/bites with a position')+(left?T('· τα υπόλοιπα συμπληρώνονται στο παρασκήνιο όταν έχεις σύνδεση.','; the rest fill in the background when you are online.'):'.')}));
+  if(left&&navigator.onLine!==false) c.append(h('button',{type:'button',class:'btn sm pdnow',text:T('Υπολόγισε τώρα','Compute now'),onclick:function(ev){ ev.target.disabled=true; J.step(); B.toast(T('Ξεκίνησε· ανανεώνεται μόλις τελειώσει.','Started; it refreshes when done.')); }}));
+  /* pdyn-tune (1.14.160): το καθημερινό κύμα της περιοχής σου, όπως το μέτρησαν το κινητό / το Garmin σου */
+  (function(){ try{ var tn=B.pdynTune?B.pdynTune(false):null, p=B.lastPos&&B.lastPos(); if(!tn||!p) return; var k=Math.floor(p.lat)+'|'+Math.floor(p.lon), t=tn[k], n=t?t.n:0, hm2=function(x){ x=((x%24)+24)%24; var m=Math.round(x*60)%1440, a=Math.floor(m/60), b=m%60; return (a<10?'0':'')+a+':'+(b<10?'0':'')+b; };
+    var txt=t&&t.ok?T('Καθημερινό κύμα στην περιοχή σου (από ','Daily wave in your area (from ')+n+T(' μετρήσεις 📱/⌚): ±',' 📱/⌚ measurements): ±')+B.num(t.amp,2)+T(' hPa, κορυφές ~',' hPa, peaks ~')+hm2(t.pk)+T(' και ~',' and ~')+hm2(t.pk+12)+T(' (μέσο για το γεωγρ. πλάτος: ±',' (average for your latitude: ±')+B.num(t.base,2)+T(' hPa, 10:00). Χρησιμοποιείται για την «πίεση καιρού» των νέων ψαριών.',' hPa, 10:00). Used for the “weather pressure” of new catches.')
+      :T('Καθημερινό κύμα: ισχύει το μέσο για το γεωγρ. πλάτος. Κουρδίζεται για την περιοχή σου με 6 μετρήσεις 8+ ωρών (κινητό/Garmin)· έχεις ','Daily wave: the average for your latitude applies. It is tuned for your area with 6 measurements of 8+ hours (phone/Garmin); you have ')+n+(t&&n>=6&&!t.ok?T(', αλλά οι τιμές βγήκαν εκτός ορίων (πιθανόν θόρυβος)',', but the values fell outside the limits (likely noise)'):'')+'.';
+    c.append(h('p',{class:'foot s2tune',text:txt})); }catch(e){} })();
+  c.append(h('p',{class:'foot',text:T('Μορφή: «πέφτει μετά από κορυφή» = η πίεση καιρού έκανε κορυφή τις 6 ώρες πριν και έπεσε ≥ 0,1 hPa ως το ψάρι. Το καθημερινό κύμα (κορυφές ~10:00/22:00, πάτοι ~04:00/16:00) αφαιρείται: δεν είναι αλλαγή καιρού. Η μετρημένη τάση είναι η πραγματική εικόνα στο σημείο· η σύγκριση με την Πρόγνωση γίνεται με το μοντέλο. Ο Δείκτης δεν αλλάζει.','Form: “falling after a peak” = the weather pressure peaked in the 6 hours before and fell ≥ 0.1 hPa by the catch. The daily wave (peaks ~10:00/22:00, lows ~04:00/16:00) is removed: it is not a weather change. The measured trend is the real picture at the spot; comparisons with the Forecast use the model. The Index does not change.')}));
+  return c; }
 /* v31z542: λαγοκέφαλοι χωριστά (δεν μετράνε στα ψάρια): πόσοι, πόσα «έφαγε το δόλωμα», πόσα αγκίστρια, και πού σε πειράζουν περισσότερο */
 function PEST_W(){ return T('⚠ Τοξικός (τετροδοτοξίνη): δεν τρώγεται, δεν δίνεται, δεν πωλείται. Το μαγείρεμα δεν καταστρέφει την τοξίνη. Ξαγκίστρωνε με πένσα, προσοχή στα δόντια.','⚠ Toxic (tetrodotoxin): not to be eaten, given away or sold. Cooking does not destroy the toxin. Unhook with pliers and mind the teeth.'); }
 B.pestWarn=PEST_W;
