@@ -2292,7 +2292,8 @@ with sync_playwright() as p:
     hg=[x for x in g2 if x[0]=='Βοήθεια']; dg=[x for x in g3 if x[0]=='Δεδομένα']
     check('Προφίλ: Οδηγός πρώτος στη Βοήθεια (1.14.35), Βοήθεια με «Αναφορά προβλήματος ή ιδέα» (small-1203, πριν «Πες μας τη γνώμη σου») και «Σχετικά» (1.12.14)', g1 and hg and hg[0][1][:1]==['Οδηγός'] and 'Σχετικά' in hg[0][1] and 'Αναφορά προβλήματος ή ιδέα' in hg[0][1], g1)
     check('Προφίλ: Ρυθμίσεις σε ομάδες Ψάρεμα/Ασφάλεια/Ειδοποιήσεις/Εμφάνιση και γλώσσα/Βοηθοί (1.14.32)', [x[0] for x in g2]==['Ψάρεμα','Ασφάλεια','Ειδοποιήσεις','Εμφάνιση και γλώσσα','Βοηθοί','Βοήθεια'], [x[0] for x in g2])
-    check('Προφίλ: Λογαριασμός › Δεδομένα με εισαγωγή, αντίγραφο και εξαγωγή (1.12.14)', dg and any('Εισαγωγή' in t for t in dg[0][1]) and 'Αντίγραφο ασφαλείας' in dg[0][1], g3)
+    eg=[x for x in g1 if x[0]=='Εξοπλισμός και συσκευές']
+    check('Προφίλ: Λογαριασμός › Δεδομένα με αντίγραφο και εξαγωγή (1.12.14)· η εισαγωγή στα «Τα δικά μου › Εξοπλισμός και συσκευές» (profile-tabs 1.14.146, Dinos 6/12 08:03)', dg and not any('Εισαγωγή' in t for t in dg[0][1]) and 'Αντίγραφο ασφαλείας' in dg[0][1] and any('Εξαγωγή' in t for t in dg[0][1]) and eg and any('Εισαγωγή' in t for t in eg[0][1]), [g1,g3])
     pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)).click()"); pg.wait_for_timeout(500)
     pg.evaluate("()=>[...document.querySelectorAll('main .li')].find(x=>/Σχετικά/.test(x.textContent)).click()"); pg.wait_for_timeout(800)
     ab=pg.evaluate("()=>{const s=document.querySelector('.sheet.on'); return s?s.innerText:''}")
