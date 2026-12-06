@@ -19,6 +19,8 @@ test('tackle-loss: −1 only where it makes sense (not metres of leader), +1 on 
   assert.match(BF, /var LOSST=\['lure','hook','acc','line','leader'\];/);
   assert.match(BF, /if\(len\)\{ if\(mm&&o\.qty!=null\) o\.qty=Math\.max\(0,Math\.round\(\(\(\+o\.qty\|\|0\)\+d\*mm\)\*10\)\/10\); \}/, 'line/leader: metres');
   assert.match(BF, /T\('Σου έμειναν ','You have '\)/, 'remaining-metres warning');
+  assert.match(BF, /if\(used1\.length===1\)\{/, 'the one line of the trip set is preselected');
+  assert.match(BF, /if\(nameN\[n\]>1\)\{ nameK\[n\]=\(nameK\[n\]\|\|0\)\+1; return n\+' #'\+nameK\[n\]; \}/, 'same names get #1/#2');
 });
 test('tackle-loss: button in the 🐟 menu only during a trip; question at End trip only if the trip had tackle and nothing was declared', () => {
   assert.match(MV, /if\(B\.tkLossSheet&&B\.trip&&B\.trip\.active&&B\.trip\.active\(\)\)\{/);

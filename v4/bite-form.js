@@ -71,16 +71,30 @@ B.tkLossAdj=lossAdj;
 B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.trip):null, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active();
   if(!live&&!tripRec){ B.toast(T('Δεν υπάρχει έξοδος σε εξέλιξη.','No trip in progress.')); return; }
   var box=live?B.trip.loss.box():(tripRec&&tripRec.lure&&Array.isArray(tripRec.lure.box)?tripRec.lure.box:[]);
-  var all=S.raw('tackle').filter(function(x){ return !x.deleted&&LOSST.indexOf(x.type)>=0; }), inBox=function(x){ return box.indexOf(x.id)>=0; };
-  all.sort(function(a,b){ return (inBox(b)?1:0)-(inBox(a)?1:0)||LOSST.indexOf(a.type)-LOSST.indexOf(b.type)||String(a.name||'').localeCompare(String(b.name||'')); });
+  /* Dinos 10:40: ποιο νήμα κόπηκε. Κάθε νήμα/παράμαλλο είναι μέλος ενός σετ (members: καλάμι, μουλινέ, νήμα, παράμαλλο).
+     Σετ της εξόδου = όσα έχουν τα ψάρια της εξόδου (b.tk), αλλιώς το τελευταίο σετ που χρησιμοποίησες. Τα νήματα/παράμαλλα αυτών των σετ
+     μπαίνουν πρώτα με σήμα «σε αυτή την έξοδο»· αν ταιριάζει ΕΝΑ νήμα, είναι ήδη επιλεγμένο (αλλάζει με ένα πάτημα).
+     Κάτω από κάθε νήμα/παράμαλλο «στο <μουλινέ> · <σετ>»· ίδια ονόματα → #1, #2. */
+  var allTk=S.raw('tackle').filter(function(x){ return !x.deleted; }), byId={}; allTk.forEach(function(x){ byId[x.id]=x; });
+  var sets=allTk.filter(function(x){ return x.type==='set'&&Array.isArray(x.members); });
+  var sid=live?(B.trip.state().id||''):(tripRec&&(tripRec.sid||tripRec.id))||'', tkUsed=[];
+  S.raw('bites').forEach(function(b){ if(!b.deleted&&sid&&b.trip===sid&&Array.isArray(b.tk)) tkUsed=tkUsed.concat(b.tk); });
+  if(!tkUsed.length&&live) tkUsed=lastTk(B.prof());
+  var usedSets=sets.filter(function(x){ return tkUsed.indexOf(x.id)>=0; }), usedIds={};
+  usedSets.forEach(function(x){ x.members.forEach(function(m){ usedIds[m]=1; }); }); tkUsed.forEach(function(id){ usedIds[id]=1; });
+  var where=function(x){ var a=sets.filter(function(z){ return z.members.indexOf(x.id)>=0; }).map(function(z){ var rl=z.members.map(function(m){ return byId[m]; }).filter(function(m){ return m&&m.type==='reel'; })[0]; return (rl?rl.name+' · ':'')+(z.name||''); }); return a.length?T('στο ','on ')+a.join(', '):''; };
+  var all=allTk.filter(function(x){ return LOSST.indexOf(x.type)>=0; }), inBox=function(x){ return box.indexOf(x.id)>=0||!!usedIds[x.id]; };
+  all.sort(function(a,b){ return (inBox(b)?1:0)-(inBox(a)?1:0)||(usedIds[b.id]?1:0)-(usedIds[a.id]?1:0)||LOSST.indexOf(a.type)-LOSST.indexOf(b.type)||String(a.name||'').localeCompare(String(b.name||'')); });
+  var nameN={}, nameK={}; all.forEach(function(x){ nameN[x.name||'']=(nameN[x.name||'']||0)+1; });
+  var label=function(x){ var n=x.name||''; if(nameN[n]>1){ nameK[n]=(nameK[n]||0)+1; return n+' #'+nameK[n]; } return n; };
   var sel={}, why='', sh, body=h('div',{class:'bform tkloss'}), fin=false, done=function(){ if(fin) return; fin=true; if(o.onDone) setTimeout(o.onDone,300); };
   if(!all.length){ body.append(h('p',{class:'sub',text:T('Δεν έχεις τεχνητά, αγκίστρια ή αξεσουάρ στον Εξοπλισμό. Πρόσθεσέ τα εκεί για να μετράνε οι απώλειες.','You have no lures, hooks or accessories in Tackle. Add them there so losses are counted.')}),h('a',{class:'btn full',href:'#tackle',text:T('Εξοπλισμός','Tackle'),onclick:function(){ try{ sh.close(true); }catch(e){} }})); sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); return; }
   var art=function(x){ try{ if(!B.tkArt3d) return null; var c=x.type==='lure'&&B.lure&&B.lure.colors?B.lure.colors(x):null, a=B.tkArt3d(x.type,x.type==='lure'?(x.kind||'other'):x.type==='acc'?(x.kind||'swivel'):'',c&&c.length?c:null); return a?h('span',{class:'tklart',html:a}):null; }catch(e){ return null; } };
   var list=h('div',{class:'tkllist',role:'group','aria-label':T('Τι χάθηκε','What was lost')}), sv=h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),disabled:true});
   all.forEach(function(x,i){ if(i&&inBox(all[i-1])&&!inBox(x)) list.append(h('small',{class:'tklsep',text:T('Όλος ο εξοπλισμός','All tackle')}));
     var b=h('button',{type:'button',class:'tklit'+(inBox(x)?' inbox':''),'aria-pressed':'false',onclick:function(){ sel[x.id]=!sel[x.id]; b.setAttribute('aria-pressed',String(!!sel[x.id])); if(isLen(x)) lenRow(x,!!sel[x.id]); chk(); }},
-      art(x),h('span',{class:'tkltx'},h('b',{text:x.name||''}),h('small',{text:(x.qty!=null?(isLen(x)?lenShow(x.qty)+' '+lenU():'×'+x.qty):'')+(inBox(x)?(x.qty!=null?' · ':'')+T('στο κουτί της εξόδου','in the trip box'):'')})));
-    list.append(b); });
+      art(x),h('span',{class:'tkltx'},h('b',{text:label(x)}),h('small',{text:[x.qty!=null?(isLen(x)?lenShow(x.qty)+' '+lenU():'×'+x.qty):'',usedIds[x.id]?T('σε αυτή την έξοδο','on this trip'):(box.indexOf(x.id)>=0?T('στο κουτί της εξόδου','in the trip box'):''),isLen(x)?where(x):''].filter(Boolean).join(' · ')})));
+    b._x=x; list.append(b); });
   /* μέτρα για νήμα / παράμαλλο (κενό πεδίο: γράφεις κάθε φορά)· στο νήμα χρειάζεται, στο παράμαλλο προαιρετικό */
   var lens={}, lenBox=h('div',{class:'tkllen'});
   function lenRow(x,on){ if(!on){ if(lens[x.id]){ lens[x.id].row.remove(); delete lens[x.id]; } return; }
@@ -100,6 +114,8 @@ B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.t
     try{ navigator.vibrate&&navigator.vibrate(25); }catch(x){}
     B.toast(T('Χάθηκε: ','Lost: ')+msg.join(', ')+(msg.warn.length?' · '+msg.warn.join(' · '):''),msg.warn.length?9000:6000,{label:T('Αναίρεση','Undo'),fn:function(){ lossAdj(ids,1,e.m); if(live) B.trip.loss.del(e.t); else { var t2=S.get('trips',o.trip); if(t2) S.save('trips',Object.assign({},t2,{tkLoss:(t2.tkLoss||[]).filter(function(z){ return z.t!==e.t; })})); } B.emit('store','alkyon-tackle'); B.emit('trip'); }});
     done(); });
+  var used1=all.filter(function(x){ return x.type==='line'&&usedIds[x.id]; });
+  if(used1.length===1){ var ub=[].filter.call(list.querySelectorAll('.tklit'),function(z){ return z._x===used1[0]; })[0]; if(ub){ sel[used1[0].id]=true; ub.setAttribute('aria-pressed','true'); lenRow(used1[0],true); } }
   body.append(h('p',{class:'sub',text:live?T('Τι χάθηκε; Γράφεται με την ώρα και τη θέση και αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost? It is saved with the time and position and comes off the count. It does not count as a catch.'):T('Τι χάθηκε σε αυτή την έξοδο; Αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost on this trip? It comes off the count. It does not count as a catch.')}),list,lenBox,h('small',{class:'tklh',text:T('Αιτία (προαιρετικά)','Reason (optional)')}),wb,sv);
   sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); };
 B.biteForm=function(edit,opt){

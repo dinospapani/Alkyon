@@ -3989,6 +3989,14 @@ with sync_playwright() as p:
     check('tackle-loss: Ημερολόγιο › Έξοδος «Χαμένος εξοπλισμός» με «Χάθηκαν: Egi Pink»· διαγραφή → +1 πίσω',
           r['card'] and 'Χάθηκαν: Egi Pink' in r['txt'] and r['after']==0 and r['q']==3, r)
     check('tackle-loss: χωρίς σφάλματα JS (έξοδος 2)', not pg._errs, pg._errs); c.close()
+    _tl3="if(!sessionStorage.__t3){sessionStorage.__t3=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'RL1',type:'reel',name:'Ocea',_u:1},{id:'LN1',type:'line',name:'Braid PE2',qty:300,_u:1},{id:'LN2',type:'line',name:'Braid PE2',qty:150,_u:1},{id:'S1',type:'set',name:'Jig set',members:['RL1','LN1'],_u:1},{id:'L1',type:'lure',kind:'jig',name:'Jig 60',qty:2,_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tl3',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'TL',last:{lat:34.7,lon:32.4,t:Date.now()}}));const d=new Date(Date.now()-20*60000),P=n=>String(n).padStart(2,'0');localStorage.setItem('alkyon-bites',JSON.stringify([{id:'bm1',date:d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate()),time:P(d.getHours())+':'+P(d.getMinutes()),miss:true,trip:'trip-tl3',tk:['S1'],lat:34.7,lon:32.4,_u:1}]));}"
+    c=ctx(b); c.add_init_script(_tl3); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tkLossSheet(); await W(600); const s=[...document.querySelectorAll('.sheet.on')].pop();
+      const it=[...s.querySelectorAll('.tklit')].map(x=>[x.querySelector('b').textContent,x.querySelector('small').textContent,x.getAttribute('aria-pressed')]);
+      return {it:it, len:s.querySelectorAll('.tkllen input').length, dis:s.querySelector('.btn.pri').disabled}; }""")
+    check('tackle-loss (10:40): ποιο νήμα — πρώτα το νήμα του σετ της εξόδου (από τα ψάρια της), ήδη επιλεγμένο, «σε αυτή την έξοδο · στο Ocea · Jig set»· δύο ίδια ονόματα → #1/#2 με τα μέτρα τους',
+          r['it'][0][0].startswith('Braid PE2 #') and r['it'][0][2]=='true' and 'σε αυτή την έξοδο' in r['it'][0][1] and 'στο Ocea · Jig set' in r['it'][0][1] and '300 m' in r['it'][0][1]
+          and any(x[0].startswith('Braid PE2 #') and x[0]!=r['it'][0][0] and '150 m' in x[1] and x[2]=='false' for x in r['it']) and r['len']==1 and r['dis'] and not pg._errs, [r,pg._errs]); c.close()
     print('# garmin-baro (1.14.141): βαρόμετρο Garmin στο γράφημα πίεσης, γραμμή «⌚ Βαρόμετρο Garmin», λογαριασμός στο Προφίλ › Ρολόι')
     def _gb_route(c, lu_hours):
         def rt(route):
