@@ -58,7 +58,8 @@ test('chart layers (13:05): 12 buttons; on by default pressure, wind, day/night,
   assert.match(PW, /var LY=cfg\.layers\|\|null, on=function\(k\)\{ return !LY\|\|!!LY\[k\]; \}/);
   assert.match(PW, /mH=LY\?\(shM\?30:0\):30/, 'Forecast keeps the moon band');
   for (const c of ["'dn'+z.c", "'pwx'", "class:'wsh'", "class:'mtr'", "'stl'", "'cvl'", "class:'wvh'", "class:'cc'", "class:'rn'", "'bsp'", "'bdp'", "'evl '+e.k"]) assert.ok(PW.includes(c), c);
-  assert.ok(!SRC('v4/forecast-view.js').includes('layers:'), 'Forecast chart has no layer mode');
+  /* fc-layers (1.14.170, Dinos 18:59/21:51): δηλωμένη αλλαγή test — η Πρόγνωση έχει πλέον δικά της κουμπιά στρώσεων, με χωριστή αποθήκευση (όχι του ψαριού) */
+  const FV = SRC('v4/forecast-view.js'); assert.ok(FV.includes("FCLKEY='alkyon-v4-fclayers'") && !FV.includes('alkyon-v4-chlayers'), 'Forecast layers kept apart from the catch chart');
   assert.match(SRC('v4/forecast.css'), /\.chl button\{[^}]*min-height:44px/);
 });
 test('sun altitude (day/night layer) ~ correct: Cyprus 5/12 noon high, midnight below −6°', () => {
