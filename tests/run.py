@@ -4479,6 +4479,19 @@ with sync_playwright() as p:
     check('s2-optin: ρύθμιση στις Ειδοποιήσεις, κλειστή από προεπιλογή, ενεργή μόνο με «Καμπές της πίεσης»· το άνοιγμα μένει',
           r and 'καθημερινό κύμα' in r['txt'] and r['off'] and r['dis0'] and not r['dis1'] and r['st'] is True and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# no-blink (1.14.176): αλλαγή ρύθμισης χωρίς «αναβόσβημα» της σελίδας')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{ const n=JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); n.on=true; localStorage.setItem('alkyon-notify',JSON.stringify(n)); }"); pg.reload(); pg.wait_for_timeout(3000)   # ενεργές ειδοποιήσεις: κάθε αλλαγή → sync() → draw()
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, M=document.getElementById('main'); o.settled=M.classList.contains('settled');
+      window.scrollTo(0,400); await W(200); const y0=window.scrollY, p0=M.querySelector('.page');
+      const qu=[...document.querySelectorAll('label.tg')].find(l=>/Ησυχία τη νύχτα/.test(l.textContent)).querySelector('input'); qu.click(); await W(30);
+      const p1=M.querySelector('.page'); o.rebuilt=p1!==p0; o.anim=getComputedStyle(p1).animationName; const cd=p1.querySelector('.card'); o.canim=cd?getComputedStyle(cd).animationName:'?';
+      o.running=p1.getAnimations({subtree:true}).filter(a=>a.animationName==='pgin'||a.animationName==='pin').length; o.dy=Math.abs(window.scrollY-y0);
+      location.hash='#guide'; await W(60); o.fresh=!M.classList.contains('settled'); const g=M.querySelector('.page'); o.ganim=g?getComputedStyle(g).animationName:'?'; await W(900); o.gsettled=M.classList.contains('settled');
+      const sh=AK.sheet({title:'t',body:AK.h('div',null,AK.h('section',{class:'card',text:'a'}))}); await W(700); const bd=sh.el.querySelector('.body'); bd.append(AK.h('section',{class:'card nbk',text:'b'})); await W(30); o.sanim=getComputedStyle(bd.querySelector('.nbk')).animationName; sh.close(); return o; }""")
+    check('no-blink: Ειδοποιήσεις: ο διακόπτης ξαναχτίζει τη σελίδα χωρίς κίνηση εισόδου (.page/.card), στο ίδιο ύψος· νέα σελίδα (Οδηγός) έχει ακόμα την κίνηση την πρώτη φορά· το ίδιο μέσα σε φύλλο μετά το άνοιγμα',
+          r and r['settled'] and r['rebuilt'] and r['anim']=='none' and r['canim']=='none' and r['running']==0 and r['dy']<=2 and r['fresh'] and r['ganim']=='pgin' and r['gsettled'] and r['sanim']=='none' and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
