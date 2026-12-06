@@ -20,7 +20,7 @@ test('pdynOf records the tuned wave used; s2Stale flags first tuning, peak shift
   assert.equal(P.s2Stale({ lat: 34.7, lon: 33, pdyn: { v: 1, na: 1 } }), false, 'no-data catches stay');
 });
 test('job: stale catches join the queue (same daily cap); tuning restarts the job; What’s new 1.14.165', () => {
-  const S = SRC('v4/pdyn.js'); assert.match(S, /var needs=\[s2Stale\];/); assert.match(S, /setTune\(mergeTune\(c,commGet\(\)\)\); if\(!navigator\.webdriver\) start\(60000\);/);   /* s2-all 1.14.166: μαζί με το κύμα της κοινότητας */
+  const S = SRC('v4/pdyn.js'); assert.match(S, /var needs=\[s2Stale\];/); assert.match(S, /setTune\(mergeTune\(c,commGet\(\),modelGet\(\)\)\); if\(!navigator\.webdriver\) start\(60000\);/);   /* s2-model 1.14.168: + κύμα του μοντέλου */   /* s2-all 1.14.166: μαζί με το κύμα της κοινότητας */
   assert.match(SRC('v4/help.js'), /\['1\.14\.165',\[T\('Πίεση: όταν το καθημερινό κύμα κουρδιστεί/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
 });

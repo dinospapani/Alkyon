@@ -15,6 +15,9 @@ function rpc(name,body){ var cl=B.cloud; if(!cl||!cl.rest) return Promise.reject
 function s2Cells(rows){ var PD=B.pdyn, by={}, us={}; (rows||[]).forEach(function(x){ var k=Math.floor(+x.lat)+'|'+Math.floor(+x.lon); (by[k]=by[k]||[]).push({lat:+x.lat,lon:+x.lon,pts:x.pts}); (us[k]=us[k]||{})[x.u]=1; });
   var out=[]; Object.keys(by).forEach(function(k){ var t=PD.learnS2(by[k])[k]; if(!t) return; out.push({cell:k,n:t.n,users:Object.keys(us[k]).length,amp:t.amp,pk:t.pk,base:t.base,ok:t.ok,raw:t.raw}); });
   return out.sort(function(a,b){ return b.n-a.n; }); }
+/* s2-model (1.14.168): το ίδιο χωρίς οθόνη, μία φορά τη μέρα από το κινητό του διαχειριστή (pdyn.js adminDaily) */
+function s2Publish(){ return rpc('admin_s2_series').then(function(rows){ var pub=s2Cells(rows).filter(function(x){ return x.ok&&x.users>=3&&x.n>=6; });
+  return rpc('admin_s2_publish',{p_cells:pub.map(function(x){ return {cell:x.cell,n:x.n,users:x.users,amp:x.amp,pk:x.pk,base:x.base}; })}); }).catch(function(){ return null; }); }
 function s2Card(){ var c=h('section',{class:'card s2all'},h('h2',{text:T('Καθημερινό κύμα πίεσης (όλοι οι testers)','Daily pressure wave (all testers)')}),
     h('p',{class:'sub',text:T('Υπολογίζεται από τις σειρές 📱/⌚ όλων των ψαριών, ανά κελί 1°. Δημοσιεύονται μόνο κελιά με ≥ 3 testers και ≥ 6 μετρήσεις· οι εφαρμογές τα παίρνουν μία φορά τη μέρα.','Computed from all catches’ 📱/⌚ series, per 1° cell. Only cells with ≥ 3 testers and ≥ 6 measurements are published; apps pick them up once a day.')}));
   var out=h('div',{class:'s2res'}), btn=h('button',{type:'button',class:'btn pri s2go',text:T('Υπολόγισε και δημοσίευσε','Compute and publish'),onclick:function(){ btn.disabled=true; out.replaceChildren(h('p',{class:'sub',text:T('Υπολογισμός…','Working…')}));
@@ -70,5 +73,5 @@ B.adminCond={open:function(){ var box=h('div',{class:'adc'},h('p',{class:'sub',t
   function go(){ if(!alive) return; load().then(function(d){ if(alive) view(d||{},box,Date.now()); }).catch(function(e){ if(!alive) return;
       box.replaceChildren(h('p',{class:'sub',text:e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):e&&e.message==='nosql'?T('Η σελίδα δεν είναι ακόμα ενεργή στον server: χρειάζεται η ενημέρωση της βάσης «admin-conditions» (μόνο ανάγνωση, μόνο για διαχειριστές).','This page is not active on the server yet: it needs the “admin-conditions” database update (read-only, admins only).'):T('Δεν φορτώθηκε. Δοκίμασε ξανά.','Could not load. Try again.')})); });
     tm=setTimeout(go,EVERY); }
-  go(); return sh; },_view:view,_problems:problems};
+  go(); return sh; },_view:view,_problems:problems,s2Publish:s2Publish};
 })();

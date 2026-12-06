@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 22
       - name: Tests του Worker
-        run: node --test tests/unit/wx-worker.test.mjs tests/unit/wx-grid.test.mjs
+        run: node --test tests/unit/wx-worker.test.mjs tests/unit/wx-grid.test.mjs tests/unit/s2-model.test.mjs
       - name: Ανέβασμα
         working-directory: cloudflare/wx
         run: npx --yes wrangler@4 deploy --config wrangler.toml   # χωρίς --config το wrangler 4 έπαιρνε το wrangler.jsonc του website (6/12 18:01)

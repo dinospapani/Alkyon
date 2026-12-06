@@ -4343,6 +4343,16 @@ with sync_playwright() as p:
     check('s2-all: η εφαρμογή διαβάζει το s2_cells και χρησιμοποιεί το κύμα της κοινότητας (40 μετρήσεις) για το κελί· αλλού το μέσο', r and r['p']['n']==40 and abs(r['p']['pk']-9.9)<0.01 and r['q']['n']==0, r)
     check('s2-all: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# s2-model (1.14.168): καθημερινό κύμα από τα δεδομένα καιρού (Worker /wx/s2), χωρίς μετρήσεις')
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-wx-test','1');localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:33.0,t:Date.now()}))")
+    c.route('**/alkyonfishing.com/wx/s2', lambda r: r.fulfill(json={'at':1,'cells':{'34|33':{'amp':0.72,'pk':9.6,'n':120,'base':0.64,'src':'model'}}}))
+    c.route('**/*supabase.co/rest/**', lambda r: r.fulfill(json=[]))
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("async()=>{ localStorage.removeItem('alkyon-v4-s2model'); await AK.pdynComm(); const p=AK.pdyn.s2P(34.7,33.0), d=AK.pdyn.diTxt(AK.pdyn.diAt(Date.now(),34.7,33.0)); return {p,d,other:AK.pdyn.s2P(51,0)}; }")
+    check('s2-model: χωρίς καμία μέτρηση, το κύμα της περιοχής έρχεται από τα δεδομένα καιρού (κορυφή 09:36, ±0,72) και το κείμενο λέει την πηγή· αλλού ο μέσος τύπος',
+          r and r['p']['src']=='model' and abs(r['p']['pk']-9.6)<0.01 and 'από τα δεδομένα καιρού της περιοχής' in r['d'] and r['other']['n']==0, r)
+    check('s2-model: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
