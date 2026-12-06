@@ -519,10 +519,29 @@ B.biteForm=function(edit,opt){
 /* γρήγορη καταγραφή κατά την έξοδο (κουμπιά στον χάρτη, όπως η κλασική): χωρίς φόρμα, με θέση, ώρα, συνθήκες και εξοπλισμό του τελευταίου ψαριού.
    Το είδος συμπληρώνεται αργότερα από το Ημερολόγιο. */
 /* v31z521: tms = ώρα της καταγραφής (π.χ. από το κουμπί στο ρολόι)· η θέση βγαίνει από το πιο κοντινό σημείο της διαδρομής */
-function trackAt(tms){ var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(t.pts)||!t.pts.length) return null; var best=null, bd=1e15; t.pts.forEach(function(q){ var d=Math.abs((q[2]||0)-tms); if(d<bd){ bd=d; best=q; } }); return best&&bd<15*60000?{lat:best[0],lon:best[1]}:null; }
+function trackAt(tms,win){ var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(t.pts)||!t.pts.length) return null; var best=null, bd=1e15; t.pts.forEach(function(q){ var d=Math.abs((q[2]||0)-tms); if(d<bd){ bd=d; best=q; } }); return best&&bd<(win||15*60000)?{lat:best[0],lon:best[1],t:best[2]}:null; }
+/* trip-pos (1.14.138): θέση του «Ψάρι εδώ» (και από την κλειδωμένη οθόνη / ειδοποίηση).
+   Πριν: θέση της εξόδου έως 3′ παλιά, αλλιώς η τελευταία γνωστή θέση της εφαρμογής, που μπορούσε να είναι το σπίτι (Galaxy A56, 5/12).
+   Τώρα, με τη σειρά: 1) θέση της εξόδου ≤ 5″ (live) · 2) σημείο της διαδρομής κοντά στην ώρα του ψαριού: ≤ 2′ για «τώρα», ≤ 15′ για ψάρι
+   με δική του ώρα (π.χ. από το ρολόι) (track) · 3) θέση της εξόδου ≤ 3′, όπως πριν (ακίνητο σκάφος: το GPS δεν δίνει νέα θέση) (live) ·
+   4) η τελευταία γνωστή θέση, με σημάδι posOld (old). Αν η θέση δεν είναι live και τρέχει έξοδος, ενώνονται αμέσως τα σημεία της υπηρεσίας
+   παρασκηνίου (B.trip.mergeNow) και η θέση διορθώνεται από τη διαδρομή. */
+var POS_LIVE=5000, POS_NOW=120000, POS_OLD=180000;
+function posFor(at,tms,f){ if(at) return {p:at,q:'map'};
+  var now=Date.now(), want=tms||now, isNow=Math.abs(now-want)<60000, ft=f?Math.abs(want-(+f.t||0)):1e15;
+  if(f&&ft<=POS_LIVE) return {p:f,q:'live'};
+  var tp=trackAt(want,isNow?POS_NOW:15*60000); if(tp) return {p:tp,q:'track'};
+  if(f&&ft<POS_OLD) return {p:f,q:'live'};
+  var lp=B.lastPos(); return lp?{p:lp,q:'old'}:{p:null,q:'none'}; }
+B.posFor=posFor;
+function posRefine(id,tms){ if(!(B.trip&&B.trip.mergeNow&&B.trip.active&&B.trip.active())) return;
+  B.trip.mergeNow().then(function(){ var S=st(), r=S.get('bites',id); if(!r||(r.posq!=='old'&&r.posq!=='track'&&r.posq!=='none')) return;
+    var want=tms||(Date.parse(r.date+'T'+r.time)||Date.now()), isNow=!tms||Math.abs(Date.now()-tms)<60000, tp=trackAt(want,isNow?POS_NOW:15*60000); if(!tp) return;
+    if(r.posq==='track'&&r.lat===+(+tp.lat).toFixed(5)&&r.lon===+(+tp.lon).toFixed(5)) return;
+    var nx=Object.assign({},r,{lat:+(+tp.lat).toFixed(5),lon:+(+tp.lon).toFixed(5),posq:'track'}); delete nx.posOld; S.save('bites',nx); B.emit('store','alkyon-bites'); }).catch(function(){}); }
 function localAt(ms){ var d=new Date(ms); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'T'+B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
 B.quickRec=function(miss,at,tms,quiet){
-  var S=st(), f=(B.troll&&B.troll.sim&&B.troll.sim.on()&&B.troll.sim.fix())||(B.trip&&B.trip.fix&&B.trip.fix())||null, p=at||(tms?trackAt(tms):null)||(f&&Math.abs((tms||Date.now())-(f.t||0))<180000?f:B.lastPos()), dt=tms?localAt(tms):nowLocal(), date=dt.slice(0,10), time=dt.slice(11,16);
+  var S=st(), f=(B.troll&&B.troll.sim&&B.troll.sim.on()&&B.troll.sim.fix())||(B.trip&&B.trip.fix&&B.trip.fix())||null, pf=posFor(at,tms,f), p=pf.p, dt=tms?localAt(tms):nowLocal(), date=dt.slice(0,10), time=dt.slice(11,16);
   var rec={date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:'',latin:'',bait:'',tech:'',depth:null,kg:null,len:null,notes:'',place:'',lat:null,lon:null,photo:false,src:at?(miss?'miss-map':'map'):(miss?'miss':'quick'),prof:B.prof()}; try{ if(B.baro&&B.baro.ok()){ var pbq=B.baro.forCatch(Date.now()); if(pbq) rec.pb=pbq; } }catch(x){} /* 1.13.8 */
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
@@ -531,7 +550,9 @@ B.quickRec=function(miss,at,tms,quiet){
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }
   if(!miss&&B.gearTag) B.gearTag(rec);
   var lask=B.lureAssign?B.lureAssign(rec,miss,tms||null):null; /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
+  if(!at&&pf.q!=='map'){ rec.posq=pf.q; if(pf.q==='old') rec.posOld=1; }   /* trip-pos (1.14.138): πόσο φρέσκια ήταν η θέση */
   var id=S.save('bites',rec); rec.id=id;
+  if(pf.q!=='live'&&pf.q!=='map') posRefine(id,tms);
   if(lask&&lask.ask&&B.lureAsk) setTimeout(function(){ B.lureAsk(id,lask.ask,miss); },quiet?150:900); /* δύο καλάμια: «Με ποια;» */
   try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e){}
   if(rec.trip){ var t=S.raw('trips').filter(function(x){ return x.sid===rec.trip; })[0]; if(t){ var bs=S.raw('bites').filter(function(b){ return b.trip===rec.trip&&!b.miss&&!b.deleted&&!B.pest(b); }); S.save('trips',Object.assign({},t,{count:bs.reduce(function(s2,b){ return s2+Math.max(1,Math.floor(+b.cnt)||1); },0)})); } }

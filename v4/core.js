@@ -90,6 +90,16 @@ function prof(){ var p=ls.raw('alkyon-fprof'); return PROF[p]?p:'boat'; }
 
 window.AK={LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,PROF:PROF,
   classic:function(q){ return '../'+(q||''); }};   /* 1.10.11: το classic.html αφαιρέθηκε· η ρίζα κάνει την ίδια ανακατεύθυνση */
+/* native-files (1.14.134): ΜΙΑ συνάρτηση για κάθε «κατέβασμα» αρχείου (αντίγραφο, CSV, εξοπλισμός, κάρτα…).
+   Στην εφαρμογή (Android και iPhone) το <a download> δεν κάνει τίποτα μέσα στο WebView: το αρχείο γράφεται στην cache
+   (native.js, σε κομμάτια) και ανοίγει το μενού του συστήματος («Αποθήκευση στη συσκευή», Drive, Αρχεία, email…).
+   Στο web μένει το κανονικό κατέβασμα. Επιστρέφει 'shared' | 'cancel' (ο χρήστης έκλεισε το μενού) | 'dl' (web). */
+window.AK.saveFile=function(name,data,type,title){
+  var bl=(typeof Blob!=='undefined'&&data instanceof Blob)?data:new Blob([data],{type:type||'application/octet-stream'});
+  if(window.AKN&&window.AKN.files&&navigator.share){ var f; try{ f=new File([bl],name,{type:bl.type||type||''}); }catch(e){ f=bl; try{ f.name=name; }catch(x){} }
+    return navigator.share({files:[f],title:title||name}).then(function(){ return 'shared'; },function(e){ if(e&&e.name==='AbortError') return 'cancel'; throw e; }); }
+  var a=document.createElement('a'), u=URL.createObjectURL(bl); a.href=u; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(u); a.remove(); },1500); return Promise.resolve('dl'); };
 /* v31z542: χωροκατακτητικά τοξικά (λαγοκέφαλοι) και «έφαγε το δόλωμα / έκοψε»: καταγράφονται, αλλά δεν μετράνε ως ψάρια */
 var PEST_L=['Lagocephalus sceleratus','Lagocephalus lagocephalus','Lagocephalus suezensis','Lagocephalus spadiceus','Torquigener flavimaculosus','Sphoeroides pachygaster'];
 window.AK.PEST_L=PEST_L;

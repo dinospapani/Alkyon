@@ -1040,6 +1040,9 @@ globalThis.__ALKYON_PUSH = pushx(__wpLazy);
 //   POST /functions/v1/watch  {code, kind:'tstart', tid, ts}  → trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή kind 'wlive' (id 'main'), για να την ξεκινήσει και το κινητό
 //   GET  …&code=…  → και pt:{id, s} (trip-one): η ενεργή έξοδος του κινητού (alkyon-trip-live), για να μπει το ρολόι στην ίδια έξοδο
 //   GET  …&code=…  → και pe:{id} (watch-sync): η έξοδος του κινητού που τελείωσε (12 ώρες), για να σταματήσει και το ρολόι
+//   POST /functions/v1/watch  {code, kind:'baro', pts:[[ts,hPa],…], alt, lat, lon}  → garmin-baro (6/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): ιστορικό βαρομέτρου του ρολογιού (ένα σημείο/15′), ιδιωτική εγγραφή kind 'wbaro' (48 ώρες)
+//   GET  …&code=…&lite=1  → garmin-baro: μόνο ό,τι χρειάζεται η έξοδος (pt, pe, lw, ua), χωρίς πρόγνωση· το Garmin ρωτά κάθε ~60″ όσο τρέχει έξοδος
+//   GET  …&code=…  → και ua: οι 4 πρώτοι χαρακτήρες του λογαριασμού (garmin-baro), για να φαίνεται στο ρολόι σε ποιον λογαριασμό γράφει
 //   GET  …&code=…  → και lw:{n, s, x} (τι είναι στο νερό, πρόταση, επόμενο) από τις ρυθμίσεις του κινητού (alkyon-lure-watch), μόνο για τον ίδιο χρήστη
 // Τα ρολόγια Apple Watch και Wear OS χρησιμοποιούν την ίδια function και στέλνουν επιπλέον dev = 'applewatch' | 'wearos'.
 // Το «code» είναι ο κωδικός σύνδεσης ρολογιού (Προφίλ › Ρολόι Garmin στην εφαρμογή, πίνακας watch_links, βλ. watch-link.sql).
@@ -1350,6 +1353,19 @@ export async function handle(req, F = fetch, now = Date.now()) {
       }
       let en = q.get('lang') === 'en', lim = null, us = null;
       if (q.get('code')) { us = await user(q.get('code')); if (us && us.lang && !q.get('lang')) en = us.lang === 'en'; }   // η γλώσσα του ρολογιού (lang) έχει προτεραιότητα
+      /* garmin-baro (6/12/2026): το κομμάτι της απάντησης που αφορά την έξοδο (τεχνητό στο νερό, έξοδος του κινητού, λογαριασμός),
+         κοινό για την πλήρη απάντηση και το ελαφρύ ρώτημα (lite=1) που κάνει το Garmin κάθε ~60″ όσο τρέχει έξοδος */
+      const syncOf = async (us, o) => {
+        o = { ...o, ua: String(us.user_id || '').replace(/[^0-9a-f]/gi, '').slice(0, 4) };
+        /* watch-lure: τεχνητό στο νερό / πρόταση / επόμενο, όπως τα έγραψε το κινητό του ίδιου χρήστη στις ρυθμίσεις του (μόνο όσο η έξοδος είναι ενεργή) */
+        /* trip-one (1/12/2026): και η ενεργή έξοδος του κινητού (pt), ώστε το ρολόι να γράφει στην ίδια έξοδο και όχι σε δεύτερη */
+        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch,pt:data->alkyon-trip-live&limit=1'); const a = r.ok ? await r.json() : [];
+          const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } };
+          const pt = a && a[0] && a[0].pt; if (pt && typeof pt === 'object' && pt.on && tripId(pt.id) && +pt.s > now - 24 * 3600e3 && +pt.s < now + 600e3) o = { ...o, pt: { id: tripId(pt.id), s: Math.round(+pt.s / 1000) } };
+          /* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): pe = η έξοδος του κινητού που μόλις τελείωσε (on:0, τελευταίες 12 ώρες). Το ρολόι που γράφει στην ίδια έξοδο τη σταματά με δόνηση («Τέλος από το κινητό») */
+          else if (pt && typeof pt === 'object' && !pt.on && tripId(pt.id) && +pt.t > now - 12 * 3600e3) o = { ...o, pe: { id: tripId(pt.id) } }; } catch (e) {}
+        return o; };
+      if (q.get('lite') === '1') return us ? J(await syncOf(us, { ok: 1, lite: 1, tv: 1 }), 200, 'no-store') : J({ ok: 0, err: 'code' }, 403);   /* garmin-baro: χωρίς πρόγνωση */
       const PF = await loadPF(F, now);
       /* 1.14.87 (P1.3a): το ρολόι βαθμολογεί με τις ρυθμίσεις του χρήστη (προφίλ ψαρέματος, είδος-στόχος, όρια), όπως η εφαρμογή του. Ο κανόνας είναι ο PF.userPrefs.
          Χωρίς κωδικό ή αν κάτι αποτύχει: όπως πριν (σκάφος, χωρίς είδος, προεπιλεγμένα όρια). */
@@ -1374,13 +1390,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
         try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.bites&deleted=eq.false&select=sp:data->>species,tech:data->>tech,w:data->wtr,m:data->>miss,la:data->>lat,lo:data->>lon&order=updated_at.desc&limit=1500'); const a = r.ok ? await r.json() : [];
           const tsp = trollSpecies(a || []); if (tsp.length) o = { ...o, tsp }; if (tsp.length && !en) { const M = await elNames(F, now); const tspl = tsp.map(n => elName(M, n)); if (tspl.some((x, i) => x !== tsp[i])) o = { ...o, tspl }; }   /* 1.10.10: όνομα στη γλώσσα του ρολογιού, η τιμή μένει ίδια */
           const tc = trollSpots(a || [], lat, lon); if (tc.length) o = { ...o, tc }; } catch (e) {}
-        /* watch-lure: τεχνητό στο νερό / πρόταση / επόμενο, όπως τα έγραψε το κινητό του ίδιου χρήστη στις ρυθμίσεις του (μόνο όσο η έξοδος είναι ενεργή) */
-        /* trip-one (1/12/2026): και η ενεργή έξοδος του κινητού (pt), ώστε το ρολόι να γράφει στην ίδια έξοδο και όχι σε δεύτερη */
-        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.settings&id=eq.main&select=lw:data->alkyon-lure-watch,pt:data->alkyon-trip-live&limit=1'); const a = r.ok ? await r.json() : [];
-          const lw = a && a[0] && a[0].lw; if (lw && typeof lw === 'object' && +lw.t > now - 12 * 3600e3) o = { ...o, lw: { n: String(lw.n || '').slice(0, 24), s: String(lw.s || '').slice(0, 40), x: String(lw.x || '').slice(0, 24) } };
-          const pt = a && a[0] && a[0].pt; if (pt && typeof pt === 'object' && pt.on && tripId(pt.id) && +pt.s > now - 24 * 3600e3 && +pt.s < now + 600e3) o = { ...o, pt: { id: tripId(pt.id), s: Math.round(+pt.s / 1000) } };
-          /* watch-sync (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): pe = η έξοδος του κινητού που μόλις τελείωσε (on:0, τελευταίες 12 ώρες). Το ρολόι που γράφει στην ίδια έξοδο τη σταματά με δόνηση («Τέλος από το κινητό») */
-          else if (pt && typeof pt === 'object' && !pt.on && tripId(pt.id) && +pt.t > now - 12 * 3600e3) o = { ...o, pe: { id: tripId(pt.id) } }; } catch (e) {}
+        o = await syncOf(us, o);
         return o; };
       const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(small(await withDue(hit.v)), 200, 'private, max-age=300');
       const reg = env('SB_REGION') || '';
@@ -1481,6 +1491,23 @@ export async function handle(req, F = fetch, now = Date.now()) {
         const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wact', id, data: { id, t, act: 'next', src: 'watch' }, deleted: false, updated_at: new Date(now).toISOString() }]) });
         if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status }, 502);
         return J({ ok: 1, id });
+      }
+      /* garmin-baro (6/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY, απόφαση Dinos 5/12 23:21): ιστορικό βαρομέτρου του ρολογιού, ένα σημείο ανά 15′ από το παρασκήνιο (κάθε 30′).
+         Το ρολόι μετρά την πίεση εκεί που είναι· με το υψόμετρο (alt) γίνεται πίεση στη στάθμη της θάλασσας (ISA). Ενώνεται με ό,τι υπάρχει (48 ώρες),
+         ιδιωτική εγγραφή kind 'wbaro' που διαβάζει μόνο το κινητό του χρήστη (οι φίλοι βλέπουν μόνο bites/spots). Ποτέ 4xx: το παρασκήνιο δεν ξαναστέλνει. */
+      if (b.kind === 'baro') {
+        const alt = Number.isFinite(+b.alt) && +b.alt > -500 && +b.alt < 3000 ? +b.alt : 0, kf = Math.pow(1 - 0.0065 * alt / 288.15, -5.255);
+        const add = (Array.isArray(b.pts) ? b.pts : []).slice(0, 40).filter(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))
+          .map(p => [Math.round(+p[0] * 1000 / 900e3) * 900e3, Math.round(+p[1] * kf * 10) / 10]).filter(p => p[0] > now - 48 * 3600e3 && p[0] < now + 600e3 && p[1] > 870 && p[1] < 1090);
+        if (!add.length) return J({ ok: 1, n: 0 });
+        let old = [];
+        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.wbaro&id=eq.main&select=data&limit=1'); const a = r.ok ? await r.json() : []; old = a && a[0] && a[0].data && Array.isArray(a[0].data.pts) ? a[0].data.pts : []; } catch (e) {}
+        const M = new Map(); old.forEach(p => { if (Array.isArray(p) && +p[0] > now - 48 * 3600e3) M.set(+p[0], +p[1]); }); add.forEach(p => M.set(p[0], p[1]));
+        const pts = [...M.entries()].sort((x, y) => x[0] - y[0]).slice(-200);
+        const la = Number.isFinite(+b.lat) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lat) > 0.01 ? Math.round(+b.lat * 100) / 100 : null, lo = la != null && Number.isFinite(+b.lon) && Math.abs(+b.lon) <= 180 ? Math.round(+b.lon * 100) / 100 : null;
+        const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wbaro', id: 'main', data: { pts, t: now, lat: la, lon: lo, alt: Math.round(alt), src: 'garmin' }, deleted: false, updated_at: new Date(now).toISOString() }]) });
+        if (!r.ok) { try { console.log('watch baro db ' + r.status); } catch (x) {} return J({ ok: 1, n: 0, skip: 1 }); }
+        return J({ ok: 1, n: pts.length });
       }
       if (b.kind === 'undo' || b.kind === 'upd') {
         const cid = tripId(b.cid); if (!cid) return J({ ok: 0, err: 'cid' }, 400);

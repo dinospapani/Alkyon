@@ -3,7 +3,8 @@
      packs/species-med.json  ← knowledge.js (SPKB), species.js (SPECIES_DB)
      packs/region-cy.json    ← rules.js (MIN_SIZES), zones.js (ZONES)
      packs/species-cy100.json, species-cy100-en.json ← cy100.js (CY100), cy100-en.js (CY100EN)   (1.14.133)
-     packs/region-gr.json    ← zones-gr.js (ZONES_GR), gr-local.js (GR_LOCAL)
+     packs/region-gr.json    ← zones-gr.js (ZONES_GR)            (1.14.140: χωριστά από τα τοπικά των Λιμενικών)
+     packs/region-gr-local.json ← gr-local.js (GR_LOCAL)
      packs/laws-world.json   ← laws-world.js (ALKYON_LAWS, ALKYON_LAWS_EU)
      packs/laws-local.json   ← laws-local.js (ALKYON_LAWS_LOCAL: νόμοι Κύπρου/Ελλάδας, 1.14.129 Packs β)
    Στο (α) η εφαρμογή ΔΕΝ διαβάζει ακόμα τα packs: τα παλιά αρχεία μένουν η πηγή. Τα tests ισοδυναμίας (tests/unit/packs.test.mjs)
@@ -20,7 +21,9 @@ export const PACKS = {
   'region-cy': { kind: 'region', country: 'cy', files: ['rules.js', 'zones.js'], map: { minSizes: 'MIN_SIZES', zones: 'ZONES' } },
   'species-cy100': { kind: 'species', country: 'cy', files: ['cy100.js'], map: { list: 'CY100' } },
   'species-cy100-en': { kind: 'species', country: 'cy', files: ['cy100-en.js'], map: { list: 'CY100EN' } },
-  'region-gr': { kind: 'region', country: 'gr', files: ['zones-gr.js', 'gr-local.js'], map: { zones: 'ZONES_GR', local: 'GR_LOCAL' } },
+  /* 1.14.140 (β, βήμα 4): η Ελλάδα σε 2 packs, όπως φορτώνονται: ζώνες MPA (και στην έναρξη εξόδου), τοπικές απαγορεύσεις Λιμενικών (χάρτης, Οδηγός) */
+  'region-gr': { kind: 'region', country: 'gr', files: ['zones-gr.js'], map: { zones: 'ZONES_GR' } },
+  'region-gr-local': { kind: 'region', country: 'gr', files: ['gr-local.js'], map: { local: 'GR_LOCAL' } },
   'laws-world': { kind: 'laws', files: ['laws-world.js'], map: { laws: 'ALKYON_LAWS', eu: 'ALKYON_LAWS_EU' } },
   'laws-local': { kind: 'laws', files: ['laws-local.js'], map: { laws: 'ALKYON_LAWS_LOCAL' } },
 };

@@ -92,7 +92,7 @@ var WEN=[['βλ. απόφαση','see the decision'],['βλ. κείμενο','se
 function wEn(t){ if(!EN||!t) return t; WEN.forEach(function(x){ t=t.split(x[0]).join(x[1]); }); return t; }
 function rTx(r){ return EN&&r[4]?r[4]:r[1]; }
 B.grLocal={
-  load:function(){ return loadOne('GR_LOCAL','../gr-local.js'); },
+  load:function(){ return window.AlkyonPacks?window.AlkyonPacks.need(['region-gr-local']).catch(function(){}):loadOne('GR_LOCAL','../gr-local.js'); },   /* 1.14.140: από το pack (εφεδρεία gr-local.js) */
   inWin:gwIn, dist:gDist, rTx:rTx, wEn:wEn, gn:function(g){ return EN&&g.ne?g.ne:g.n; }, gd:function(g){ return EN&&g.de?g.de:g.d; },
   /* σημείο → {hits:[{a,g,d}] γεωμετρίες έως 300 m (d=0 μέσα, ενεργές σήμερα), port:{a,d} πιο κοντινή Λιμενική Αρχή} */
   check:function(lat,lon,when){ var G=window.GR_LOCAL, pt=[lat,lon], out={hits:[],port:null}; if(!G) return out;
@@ -119,7 +119,7 @@ function zNotify(title,body){ try{ navigator.vibrate&&navigator.vibrate([300,120
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:'alkyon-zone',renotify:true,vibrate:[300,120,300]}); }); }catch(e){}
   B.toast('⚠ '+title+' · '+body,12000); }
 function loadOne(v,src){ return window[v]?Promise.resolve():new Promise(function(res){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
-function loadZones(){ return Promise.all([window.AlkyonPacks?window.AlkyonPacks.need(['region-cy']).catch(function(){}):loadOne('ZONES','../zones.js'),loadOne('ZONES_GR','../zones-gr.js')]); }   /* 1.14.133: ζώνες Κύπρου από το pack region-cy (εφεδρεία zones.js) */
+function loadZones(){ return Promise.all([window.AlkyonPacks?window.AlkyonPacks.need(['region-cy']).catch(function(){}):loadOne('ZONES','../zones.js'),window.AlkyonPacks?window.AlkyonPacks.need(['region-gr']).catch(function(){}):loadOne('ZONES_GR','../zones-gr.js')]); }   /* 1.14.140: και οι ζώνες Ελλάδας από το pack region-gr (εφεδρεία zones-gr.js) */   /* 1.14.133: ζώνες Κύπρου από το pack region-cy (εφεδρεία zones.js) */
 function zTick(){
   var tr=B.trip, act=tr&&tr.active&&tr.active(); if(!act){ zState={}; grlSeen={}; return; } if(!zOn()) return;
   var f=tr.fix&&tr.fix(); if(!f||Date.now()-(f.t||0)>120000) return;

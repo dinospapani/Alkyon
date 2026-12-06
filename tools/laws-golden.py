@@ -29,7 +29,7 @@ def capture(b, ctx, page, base):
         c = ctx(b, lang=lang); pg = page(c); pg.goto(base + '/v4/#guide'); pg.wait_for_timeout(3000)
         pg.click('button[data-g=law]'); pg.wait_for_timeout(800)
         for i, cc in enumerate(('cy', 'gr')):
-            pg.evaluate("i=>document.querySelectorAll('#g-law .lawc button')[i].click()", i); pg.wait_for_timeout(2500)
+            pg.select_option('#g-law select.lawsel', cc); pg.wait_for_timeout(2500)   # law-tabs (1.14.136): χωρίς σταθερά κουμπιά Κύπρου/Ελλάδας
             r = pg.evaluate(CARDS_JS, BLOCKS[cc])
             res[lang + '-' + cc] = {'n': r['n'], 'cards': r['cards']}
         res['errs-' + lang] = pg._errs; c.close()

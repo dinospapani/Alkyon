@@ -229,7 +229,7 @@ function draw(){
   var chips=h('div',{class:'tkcats',role:'group','aria-label':T('Κατηγορίες εξοπλισμού','Tackle categories')});
   TYO.filter(function(t){ return used[t[0]]; }).forEach(function(t){ var n=all.filter(function(x){ return x.type===t[0]; }).length, on=fType===t[0];
     chips.append(h('button',{type:'button',class:'tkcat ty-'+t[0]+(on?' on':''),'aria-pressed':String(on),onclick:function(){ var y=window.scrollY; fType=on?'all':t[0]; draw(); try{ window.scrollTo(0,y); }catch(e){} }},
-      h('span',{class:'tkci',html:tkIco(t[0])}),h('b',{text:String(n)}),h('small',{text:t[1]}))); });
+      (function(){ var k3=B.tkKindArt?B.tkKindArt(t[0]):null; return h('span',{class:'tkci'+(k3?' k3':''),html:k3||tkIco(t[0])}); })(),h('b',{text:String(n)}),h('small',{text:t[1]}))); });   /* tackle-polish (1.14.137): μικρές εικόνες 3D k-*.webp, όπως στο «Είδος»· όπου δεν υπάρχει, το γραμμικό εικονίδιο */
   if(fType!=='all'&&!used[fType]) fType='all';
   var qi=h('input',{type:'search',value:q,placeholder:T('Αναζήτηση','Search'),'aria-label':T('Αναζήτηση εξοπλισμού','Search tackle')}), box=h('div');
   qi.addEventListener('input',function(){ q=qi.value; fill(); });
@@ -504,7 +504,8 @@ function moreSheet(){ var body=h('div',{class:'bform'}), msg=h('p',{class:'sub',
     h('p',{class:'foot',text:T('Ο εξοπλισμός είναι και στο γενικό αντίγραφο ασφαλείας και συγχρονίζεται στον λογαριασμό σου.','Tackle is also in the full backup and syncs to your account.')})); }
   function exp(){ var it=items(), photos={}, p=Promise.resolve();
     it.forEach(function(t){ if(t.photo) p=p.then(function(){ return S().Photos.get('tk-'+t.id).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos['tk-'+t.id]=u; }); }).catch(function(){}); }); });
-    p.then(function(){ var a=h('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'alkyon',v:2,tackle:it,photos:photos})],{type:'application/json'})),download:'alkyon-tackle-'+today()+'.json'}); document.body.append(a); a.click(); a.remove(); msg.textContent=T('Αποθηκεύτηκαν ','Saved ')+it.length+T(' κομμάτια.',' items.'); }).catch(function(){ msg.textContent=T('Η εξαγωγή απέτυχε.','Export failed.'); }); }
+    /* native-files (1.14.134): B.saveFile· στην εφαρμογή ανοίγει το μενού αποθήκευσης */
+    p.then(function(){ return B.saveFile('alkyon-tackle-'+today()+'.json',JSON.stringify({app:'alkyon',v:2,tackle:it,photos:photos}),'application/json',T('Εξοπλισμός Alkyon','Alkyon tackle')); }).then(function(how){ msg.textContent=how==='cancel'?T('Δεν αποθηκεύτηκε: έκλεισες το μενού.','Not saved: you closed the menu.'):T('Αποθηκεύτηκαν ','Saved ')+it.length+T(' κομμάτια.',' items.'); }).catch(function(){ msg.textContent=T('Η εξαγωγή απέτυχε.','Export failed.'); }); }
   var imp=h('input',{type:'file',accept:'application/json,.json',hidden:true});
   imp.addEventListener('change',function(){ var f=imp.files&&imp.files[0]; if(!f) return; f.text().then(function(t){ var j=JSON.parse(t), arr=Array.isArray(j.tackle)?j.tackle:null; if(!arr) throw 0; var n=0, known={}; TY.forEach(function(x){ known[x[0]]=1; });
       arr.forEach(function(it){ if(it&&typeof it==='object'&&typeof it.id==='string'&&known[it.type]){ put(it); n++; } });

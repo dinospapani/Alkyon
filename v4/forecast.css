@@ -587,3 +587,7 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .spl .spd{font-size:13px}
 /* moon-times (5/12/2026): η σελήνη της ώρας σε καλή περίοδο */
 .hline .hlchip.mgood{background:var(--good-bg);color:var(--good-ink)}
+
+/* garmin-baro (1.14.141): μετρημένη πίεση του Garmin στο γράφημα */
+.pwc .pml{fill:none;stroke:#ff8a50;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pwl .k6::before{width:12px;height:3px;border-radius:2px;background:#ff8a50}

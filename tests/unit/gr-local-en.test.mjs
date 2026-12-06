@@ -26,6 +26,6 @@ test('gr-local-en: η κάρτα του Οδηγού χρησιμοποιεί τ
 });
 
 test('gr-local-en: έκδοση 1.14.130 σε version.js, sw.js και «Τι νέο» (ΕΛ/EN)', () => {
-  assert.match(SRC('version.js'), /ALKYON_VERSION='1\.14\.13\d'/);
+  assert.match(SRC('version.js'), /ALKYON_VERSION='1\.14\.1[3-9]\d'/);
   assert.match(SRC('v4/help.js'), /\['1\.14\.130',\[T\('Οδηγός › Νόμοι › Ελλάδα: [^']+','Guide › Laws › Greece: [^']+'\)\]\]/);
 });

@@ -859,7 +859,26 @@ function tidyExpo(ex){ var busy=false;
       c.append(d); }catch(e){} busy=false; }
   try{ new MutationObserver(function(){ setTimeout(fix,0); }).observe(ex,{childList:true,subtree:true}); }catch(e){} setTimeout(fix,300); }
 /* μετρημένη πίεση από σταθμό (METAR ή Τμήμα Μετεωρολογίας) κοντά στο μέρος, για σύγκριση με το μοντέλο (όπως η κλασική, alkyon-obsp) */
-function measured(box,p,modelNow){
+/* garmin-baro (6/12/2026, 1.14.141, απόφαση Dinos 5/12 23:21): βαρόμετρο του Garmin. Το ρολόι στέλνει κάθε 30′ από το παρασκήνιο τις τελευταίες ~4 ώρες
+   (ένα σημείο/15′, ήδη στη στάθμη της θάλασσας)· ο server τα κρατά 48 ώρες σε ιδιωτική εγγραφή kind 'wbaro'. Εδώ: δεύτερη γραμμή «μετρημένη» στο γράφημα
+   και, αν το κινητό δεν έχει δικό του βαρόμετρο, γραμμή «⌚ Βαρόμετρο Garmin». Μόνο ένδειξη: ο βαθμός (AlkyonScore) δεν αλλάζει. */
+var wbMemo={t:0,v:null,p:null};
+function wbGet(){ var cl=B.cloud&&B.cloud.session&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve(null);
+  if(wbMemo.p) return wbMemo.p; if(Date.now()-wbMemo.t<3*60000) return Promise.resolve(wbMemo.v);
+  wbMemo.p=cl.rest('records?kind=eq.wbaro&id=eq.main&deleted=eq.false&select=data&limit=1').then(function(r){ return r.ok?r.json():[]; }).then(function(a){ var d=a&&a[0]&&a[0].data||null; wbMemo={t:Date.now(),v:d,p:null}; return d; },function(){ wbMemo.p=null; return null; });
+  return wbMemo.p; }
+/* d = εγγραφή wbaro {pts:[[ms,hPa]], lat, lon}, p = σημείο της πρόγνωσης, modelNow = πίεση μοντέλου τώρα → null ή {pts, last:[ms,hPa], d3, fresh}
+   Όχι όταν το ρολόι ήταν > 60 km μακριά, ή όταν η τελευταία τιμή διαφέρει > 8 hPa από το μοντέλο (λάθος αισθητήρα / υψόμετρο). */
+function wbPick(d,p,modelNow,now){
+  if(!d||!Array.isArray(d.pts)) return null; now=now||Date.now();
+  var a=d.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])&&q[1]>870&&q[1]<1090&&q[0]>now-48*3600000&&q[0]<now+600000; }).map(function(q){ return [+q[0],+q[1]]; }).sort(function(x,y){ return x[0]-y[0]; });
+  if(!a.length) return null;
+  if(d.lat!=null&&d.lon!=null&&p&&p.lat!=null){ var dx=(d.lon-p.lon)*Math.cos(p.lat*Math.PI/180)*111.2, dy=(d.lat-p.lat)*111.2; if(Math.sqrt(dx*dx+dy*dy)>60) return null; }
+  var last=a[a.length-1]; if(modelNow!=null&&Math.abs(last[1]-modelNow)>8) return null;
+  var d3=null, bd=1e12; a.forEach(function(q){ var dd=Math.abs(q[0]-(last[0]-3*3600000)); if(dd<=20*60000&&dd<bd){ bd=dd; d3=Math.round((last[1]-q[1])*10)/10; } });
+  return {pts:a,last:last,d3:d3,fresh:now-last[0]<=3600000}; }
+B.wbPick=wbPick;
+function measured(box,p,modelNow,wb){
   var SUPA='https://sgfohmqwdwtkhtrebnix.supabase.co', SKEY='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
   function pick(list){ var best=null, bd=1e9; (list||[]).forEach(function(s){ if(s.pres==null||!isFinite(s.lat)||!isFinite(s.lon)||Date.now()-Date.parse(s.t||0)>2*3600000) return;
       var dx=(s.lon-p.lon)*Math.cos(p.lat*Math.PI/180)*111.2, dy=(s.lat-p.lat)*111.2, d=Math.sqrt(dx*dx+dy*dy); if(d<bd){ bd=d; best=s; } }); return best&&bd<=60?{s:best,d:bd}:null; }
@@ -871,6 +890,10 @@ function measured(box,p,modelNow){
     var old=box.querySelector('.phonep'); if(old) old.remove();
     box.append(h('p',{class:'foot phonep',text:'📱 '+T('Βαρόμετρο κινητού: ','Phone barometer: ')+pf(l.hpa)+(d1!=null?' · '+sg(d1)+T(' την τελευταία ώρα',' in the last hour'):'')+(d3!=null?' · '+sg(d3)+T(' σε 3 ώρες',' in 3 h'):'')+(B.baro.offset()?'':T(' (χωρίς διόρθωση ακόμα)',' (not calibrated yet)'))})); }
   if(B.baro&&B.baro.ok()){ if(modelNow!=null) B.baro.calib(modelNow,'model'); phone(); }
+  /* garmin-baro: σειρά κινητό > Garmin > σταθμός > μοντέλο· η γραμμή Garmin μόνο όταν δεν φαίνεται βαρόμετρο κινητού */
+  (function(){ var l=B.baro&&B.baro.ok()&&B.baro.last(), ph=l&&Date.now()-l.t<=45*60000; if(ph||!wb||!wb.fresh) return; var U=window.AlkyonUnits, pf=function(v){ return U&&U.press?U.press(v):B.num(v,1)+' hPa'; }, dt=new Date(wb.last[0]);
+    var old=box.querySelector('.garminp'); if(old) old.remove();
+    box.append(h('p',{class:'foot garminp',text:'⌚ '+T('Βαρόμετρο Garmin: ','Garmin barometer: ')+pf(wb.last[1])+(wb.d3!=null?' · '+(wb.d3>0?'+':wb.d3<0?'−':'±')+B.num(Math.abs(wb.d3),1)+T(' hPa σε 3 ώρες',' hPa in 3 h'):'')+' ('+B.pad(dt.getHours())+':'+B.pad(dt.getMinutes())+')'})); })();
   var show0=show; show=function(r){ show0(r); if(r&&r.s&&r.s.pres!=null&&r.d<=30&&B.baro&&B.baro.ok()){ B.baro.calib(r.s.pres,'station'); phone(); } };
   if(p.lat==null) return; var c=ls.get('alkyon-obsp',null); if(c&&Date.now()-c.t<10*60000&&c.v){ show(pick(c.v)); return; }
   var to; try{ to=AbortSignal.timeout(10000); }catch(e){}
@@ -900,20 +923,21 @@ function pwCard(fc,d){
   c.append(h('div',{class:'pwh'},h('h2',{text:T('Πίεση, άνεμος, σελήνη','Pressure, wind, moon')}),B.seg(Object.keys(PRG).map(function(k){ return [k,PRG[k].l]; }),rk,function(v){ ls.set('alkyon-pwrange',v); st.pwT=null; draw(); },T('Εύρος','Range'))));
   var body=h('div',null,h('div',{class:'sk',style:{height:'200px'}})); c.append(body);
   if(p.lat==null) return c;
-  pwSeries(p,rk).then(function(v){ if(body.isConnected||!root) pwFill(body,v,p,fc,rk); else setTimeout(function(){ pwFill(body,v,p,fc,rk); },0); var mn=v&&v.pts&&v.now!=null&&v.pts[v.now]?v.pts[v.now].p:null; measured(c,p,mn); })
+  Promise.all([pwSeries(p,rk),wbGet().catch(function(){ return null; })]).then(function(r){ var v=r[0], mn=v&&v.pts&&v.now!=null&&v.pts[v.now]?v.pts[v.now].p:null, wb=wbPick(r[1],p,mn);   /* garmin-baro */
+    if(body.isConnected||!root) pwFill(body,v,p,fc,rk,wb); else setTimeout(function(){ pwFill(body,v,p,fc,rk,wb); },0); measured(c,p,mn,wb); })
     .catch(function(e){ body.replaceChildren(h('p',{class:'sub',text:T('Τα δεδομένα πίεσης δεν φορτώθηκαν.','Pressure data did not load.')})); });
   return c;
 }
-function pwFill(body,v,p,fc,rk){
+function pwFill(body,v,p,fc,rk,wb){
   var pts=v.pts||[], N=pts.length; if(N<6){ body.replaceChildren(h('p',{class:'sub',text:T('Δεν υπάρχουν δεδομένα πίεσης.','No pressure data.')})); return; }
   var nowI=-1; pts.forEach(function(q,i){ if(q.t<=Date.now()) nowI=i; });
   var tz=fc.tz||0, loc=function(ms){ return new Date(ms+tz*60000).toISOString(); }, td=today();
   /* 1.12.19: το γράφημα είναι κοινό με την κάρτα του ψαριού (pwchart.js) και έχει και την παλίρροια */
-  var LL=LIM(), n=N;
+  var LL=LIM(), n=N, moonSel=null;   /* moon-sel (5/12/2026, 1.14.139): η γραμμή «Σελήνη» ακολουθεί την ώρα του γραφήματος */
   /* 27/11/2026: η επιλογή κρατιέται ως ώρα (όχι θέση στη λίστα), ώστε μετά από ανανέωση ή αλλαγή εύρους να μη δείχνει άλλη ώρα· αλλιώς «τώρα» */
   var pwi=null; if(st.pwT!=null&&pts.length&&st.pwT>=pts[0].t&&st.pwT<=pts[N-1].t){ var bd=1/0; pts.forEach(function(q,i){ var dd=Math.abs(q.t-st.pwT); if(dd<bd){ bd=dd; pwi=i; } }); }
-  var C=B.pwChart(pts,{lat:+p.lat,lon:+p.lon,tz:tz,rk:rk,nowI:nowI,sel:pwi,dayLabel:function(ds){ return rk==='d3'?B.dayName(ds,td):B.DAYS3[new Date(ds+'T12:00:00Z').getUTCDay()]; },
-    onSel:function(ri){ st.pwT=pts[ri]&&pts[ri].t; },
+  var C=B.pwChart(pts,{lat:+p.lat,lon:+p.lon,tz:tz,rk:rk,nowI:nowI,sel:pwi,meas:wb&&wb.pts,dayLabel:function(ds){ return rk==='d3'?B.dayName(ds,td):B.DAYS3[new Date(ds+'T12:00:00Z').getUTCDay()]; },
+    onSel:function(ri){ st.pwT=pts[ri]&&pts[ri].t; if(moonSel) moonSel(ri); },
     timeLabel:function(ms,ri,nI){ var lt=loc(ms); return (lt.slice(0,10)!==td?B.dayName(lt.slice(0,10),td)+' ':'')+lt.slice(11,16)+(ri>nI?' ('+T('πρόγνωση','forecast')+')':ri<nI?' ('+T('πριν','past')+')':' ('+T('τώρα','now')+')'); },
     good:function(q,mid,i){ var w=pts[i].w, d3=i>=3?pts[i].p-pts[i-3].p:null;
       /* 1.9.26/1.9.28: «καλή» = ήπιος άνεμος, πίεση που δεν πέφτει γρήγορα, ριπές/καταιγίδα μέσα στα όρια· το κύμα μόνο σημειώνεται */
@@ -932,8 +956,17 @@ function pwFill(body,v,p,fc,rk){
     var hmm=function(ms){ return loc(ms).slice(11,16); };
     var twN=function(x){ var ds=loc(x.t).slice(0,10), dy=days.filter(function(z){ return z.date===ds; })[0]; if(!dy) return false; var m=(Date.parse(loc(x.t).slice(0,16)+':00Z')-Date.parse(ds+'T00:00:00Z'))/60000; return Math.abs(m-dy.rise)<=90||Math.abs(m-dy.set)<=90; };
     var parts=up.map(function(x){ var ds=loc(x.s).slice(0,10); return (ds!==td?B.dayName(ds,td).toLowerCase()+' ':'')+hmm(x.s)+'–'+hmm(x.e)+' '+(x.kind==='major'?T('κύρια','major'):T('δευτερεύουσα','minor'))+(twN(x)?' ★':''); });
-    var cur=moonAt(now);
-    if(cur) out.push(h('p',{class:'sub',style:{margin:'6px 0 0'},text:T('Σελήνη: τώρα ','Moon: now ')+mLbl(cur)+(cur.good&&cur.vOk?T(', με ήπιο άνεμο, λίγο κύμα και σταθερή πίεση',', with light wind, low waves and steady pressure'):cur.good?T(', καλή για τσίμπημα, αλλά έχει ψηλό κύμα: ψάξε απάνεμο κόλπο',', good for bites, but waves are high: look for a sheltered bay'):!cur.wOk?T(', αλλά ο άνεμος είναι πάνω από το όριό σου',', but wind is over your limit'):'')+'.'}));
+    /* moon-sel (1.14.139): στο «τώρα» ίδιο κείμενο με πριν· σε άλλη ώρα του γραφήματος «Σελήνη στις <ώρα>: …» (ίδια περίοδος με τα chips, μέση της ώρας) */
+    var mTail=function(q){ return mLbl(q)+(q.good&&q.vOk?T(', με ήπιο άνεμο, λίγο κύμα και σταθερή πίεση',', with light wind, low waves and steady pressure'):q.good?T(', καλή για τσίμπημα, αλλά έχει ψηλό κύμα: ψάξε απάνεμο κόλπο',', good for bites, but waves are high: look for a sheltered bay'):!q.wOk?T(', αλλά ο άνεμος είναι πάνω από το όριό σου',', but wind is over your limit'):'')+'.'; };
+    var mEl=h('p',{class:'sub mnow',style:{margin:'6px 0 0'}});
+    var mText=function(ri){
+      if(ri==null||ri<0||ri===nowI||!pts[ri]){ var cur=moonAt(now); return cur?T('Σελήνη: τώρα ','Moon: now ')+mTail(cur):''; }
+      var t=pts[ri].t, ds=loc(t).slice(0,10), when=(ds!==td?B.dayName(ds,td)+' ':'')+hmm(t), q=moonAt(t+1800000);
+      if(q) return T('Σελήνη στις ','Moon at ')+when+': '+mTail(q);
+      var nq=per.filter(function(x){ return x.s>t+1800000; })[0], nds=nq&&loc(nq.s).slice(0,10);
+      return T('Σελήνη στις ','Moon at ')+when+': '+T('εκτός περιόδου','no period')+(nq?T(' · επόμενη ',' · next ')+(nds!==ds?B.dayName(nds,td).toLowerCase()+' ':'')+hmm(nq.s):'')+'.'; };
+    moonSel=function(ri){ var tx=mText(ri); mEl.textContent=tx; mEl.hidden=!tx; };
+    moonSel(pwi!=null?pwi:nowI); out.push(mEl);
     /* 1.9.26: οι επόμενες καλές περίοδοι (σελήνη + άνεμος + πίεση)· ★ όταν πέφτουν και κοντά σε αυγή ή σούρουπο */
     var gd=per.filter(function(x){ return x.good&&x.s>now; }).slice(0,3);
     var lbl=function(x){ var ds=loc(x.s).slice(0,10); return (ds!==td?B.dayName(ds,td).toLowerCase()+' ':'')+hmm(x.s)+'–'+hmm(x.e)+' '+(x.kind==='major'?T('κύρια','major'):T('δευτερεύουσα','minor'))+(twN(x)?' ★':'')+(x.vOk?'':' 🌊'+(x.wv!=null?' '+B.num(x.wv,1)+' m':'')); };
@@ -943,7 +976,7 @@ function pwFill(body,v,p,fc,rk){
     if(gd.some(function(x){ return !x.vOk; })) out.push(h('p',{class:'foot',style:{margin:'4px 0 0'},text:T('🌊 = καλή ώρα για τσίμπημα, αλλά έχει ψηλό κύμα στα ανοιχτά. Ψάξε κόλπο ή μέρος απάνεμο από το κύμα (δες «Έκθεση ακτής» πιο κάτω).','🌊 = a good time for bites, but waves are high offshore. Look for a bay or a spot sheltered from the swell (see “Coast exposure” below).')}));
     if(gd.some(twN)) out.push(h('p',{class:'foot',style:{margin:'4px 0 0'},text:T('★ = πέφτει και κοντά σε αυγή ή σούρουπο (±90′): ο πιο δυνατός συνδυασμός.','★ = also near dawn or dusk (±90′): the strongest combination.')}));
   }
-  out.push(h('div',{class:'pwl'},h('span',{class:'k1',text:T('Πίεση','Pressure')}),h('span',{class:'k2',text:T('Άνεμος, ριπές','Wind, gusts')}),hasM?h('span',{class:'k3',text:T('Σελήνη: σκούρο κύρια, ανοιχτό δευτερεύουσα','Moon: dark major, light minor')}):null,hasM?h('span',{class:'k4',text:T('Καλή: καλός και ο άνεμος και η πίεση','Good: wind, pressure too')}):null,C.hasTide?h('span',{class:'k5',text:T('Παλίρροια: ● ψηλή, ○ χαμηλή (cm από τη μέση στάθμη)','Tide: ● high, ○ low (cm from mean level)')}):null,hasM&&per.some(function(x){ return x.good&&!x.vOk; })?h('span',{class:'k5',text:T('Καλή, αλλά ψηλό κύμα','Good, but high waves')}):null),
+  out.push(h('div',{class:'pwl'},h('span',{class:'k1',text:T('Πίεση','Pressure')}),h('span',{class:'k2',text:T('Άνεμος, ριπές','Wind, gusts')}),hasM?h('span',{class:'k3',text:T('Σελήνη: σκούρο κύρια, ανοιχτό δευτερεύουσα','Moon: dark major, light minor')}):null,hasM?h('span',{class:'k4',text:T('Καλή: καλός και ο άνεμος και η πίεση','Good: wind, pressure too')}):null,C.hasMeas?h('span',{class:'k6',text:T('⌚ Μετρημένη (Garmin)','⌚ Measured (Garmin)')}):null,C.hasTide?h('span',{class:'k5',text:T('Παλίρροια: ● ψηλή, ○ χαμηλή (cm από τη μέση στάθμη)','Tide: ● high, ○ low (cm from mean level)')}):null,hasM&&per.some(function(x){ return x.good&&!x.vOk; })?h('span',{class:'k5',text:T('Καλή, αλλά ψηλό κύμα','Good, but high waves')}):null),
     h('p',{class:'foot',style:{margin:'8px 0 0'},text:T('Συνεχής γραμμή: τελευταίες 24 ώρες. Διακεκομμένη: πρόγνωση. Τα βέλη δείχνουν προς πού φυσά ο άνεμος. Σύρε το δάχτυλο πάνω στο γράφημα για κάθε ώρα.','Solid line: last 24 hours. Dashed: forecast. Arrows show where the wind blows to. Drag across the chart to see each hour.')}),
     hasM?moonResearch():null);
   /* 1.14.38: υπόμνημα, σημειώσεις και «τι λέει η έρευνα» σε ένα πτυσσόμενο, για να μένει καθαρό το γράφημα */

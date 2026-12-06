@@ -94,9 +94,14 @@ function dgm(k){ DGM[k]=(DGM[k]||0)+1; }
 function dgf(t){ t.d=t.d||{}; Object.keys(DGM).forEach(function(k){ t.d[k]=(t.d[k]||0)+DGM[k]; }); DGM={}; return t; }
 /* ελάχιστη απόσταση για νέο σημείο: 12 m, ή όσο η ακρίβεια του GPS όταν είναι χειρότερη, έως 25 m (λιγότερο «τρέμουλο» κοντά σε κτίρια) */
 function need(a,b){ return Math.max(12,Math.min(25,Math.max(+a[3]||0,+b[3]||0))); }
+/* trip-pos (1.14.138): η διαδρομή αρχίζει από την πρώτη θέση με ακρίβεια ≤ 30 m (όχι από μια θολή θέση μέσα στο σπίτι, από Wi-Fi/κεραίες).
+   Αν σε 2′ από την έναρξη δεν έρθει τέτοια, δεχόμαστε ό,τι ≤ 60 m, όπως πριν, για να μη μείνει η έξοδος χωρίς διαδρομή. */
+var START_ACC=30, START_WAIT=120000;
+function startBad(pt){ var s=load(); return (+pt[3]||0)>START_ACC&&pt[2]-(+s.start||0)<START_WAIT; }
 function track(){ var s=load(); if(!s.active) return null; var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(t.pts)||t.id!==s.id){ t={id:s.id,pts:[],m:0}; ls.set('alkyon-track',t); } return t; }
 function onPos(p){ var c=p.coords; fixP={lat:c.latitude,lon:c.longitude,t:Date.now(),spd:c.speed,hd:c.heading}; /* 1.6.0: ταχύτητα/πορεία για τη συρτή */ onAnchor(c); if(load().active&&!(c.accuracy>60)){ if(B.hazardCheck) try{ B.hazardCheck(fixP); }catch(eh){} else if(B.loadScripts&&!onPos.hl){ onPos.hl=1; B.loadScripts(['shallows.js']).catch(function(){}); } } /* 1.14.9: στεριά/ρηχά/ξέρα μπροστά (φορτώνει το shallows.js και χωρίς χάρτη) */ var t=track(); if(!t) return; if(c.accuracy&&c.accuracy>60){ dgm('jsAcc'); return; }
   var pt=[+c.latitude.toFixed(6),+c.longitude.toFixed(6),Date.now(),Math.round(c.accuracy||0)], last=t.pts[t.pts.length-1];
+  if(!last&&startBad(pt)){ dgm('jsStart'); B.emit('track'); return; }   /* trip-pos (1.14.138): η διαδρομή αρχίζει από την πρώτη ακριβή θέση */
   if(last){ var d=dist(last,pt); if(d<need(last,pt)){ dgm('jsNear'); B.emit('track'); return; } if(d>2000&&pt[2]-last[2]<20000){ dgm('jsJump'); return; } t.m+=d; }
   t.pts.push(pt); dgf(t); t.d.js=(t.d.js||0)+1; if(t.pts.length>3000){ t.pts=t.pts.filter(function(_,i){ return i%2===0||i===t.pts.length-1; }); t.d.half=(t.d.half||0)+1; }
   ls.set('alkyon-track',t); B.emit('track'); }
@@ -141,19 +146,23 @@ function gpsDiag(t,dw,tr,eps,endMs,startMs){ var d=(dgf(t).d)||{}, p=t.pts||[], 
   var o={v:1,src:NT()?(/iPad|iPhone|iPod/.test(navigator.userAgent)?'ios':'android'):'web',raw:p.length,stops:dw?dw.stops:0,cut:dw?dw.cut:0,out:tr?tr.length:0,eps:eps?Math.round(eps*10)/10:0,
     kmRaw:Math.round((t.m||0)/100)/10,gapMax:Math.round(gap/1000),gaps60:g60,js:d.js||0,jsAcc:d.jsAcc||0,jsNear:d.jsNear||0,jsJump:d.jsJump||0,
     nat:d.nat||0,natAcc:d.natAcc||0,mNear:d.mNear||0,mJump:d.mJump||0,mg:d.mg||0,mgErr:d.mgErr||0,half:d.half||0,end:endHow||''};
+  if(d.svcOn) o.svcOn=d.svcOn; if(d.svcOff) o.svcOff=d.svcOff; if(d.jsStart||d.mStart) o.start0=(d.jsStart||0)+(d.mStart||0);   /* trip-pos (1.14.138) */
   if(d.n) o.n=nTail(d.n,endMs,startMs); var ns=d.ns||NS0; if(ns) o.ns=ns; if(MGE) o.me=MGE; if(d.nu) o.nu=d.nu; NS0=''; MGE=''; return o; }
 /* συμπέρασμα της διάγνωσης (ένας κανόνας, ίδιος στη Διαχείριση και στα tests):
    'sampling'  το κινητό έδινε θέση πιο αραιά από όσο ζητήθηκε (κάτω από 60% των αναμενόμενων θέσεων)
    'recording' η υπηρεσία παρασκηνίου δεν έτρεξε σε όλη την έξοδο (κάλυψε κάτω από 70% της διάρκειας) ή δεν ξεκίνησε
+   'nogps'     (trip-pos 1.14.138) η υπηρεσία ΕΤΡΕΧΕ (το είδε η εφαρμογή, svcOn) πάνω από 2′ μετά την τελευταία θέση της, και δεν βρέθηκε
+               ποτέ σταματημένη: το GPS δεν έδινε θέση (μέσα σε κτίριο, χωρίς ουρανό), όχι σταμάτημα της υπηρεσίας
    'merging'   η υπηρεσία έγραψε σημεία που δεν έφτασαν στη διαδρομή (χάθηκαν πάνω από 5%, ή έληξε ο χρόνος στο τέλος)
    'accuracy'  πάνω από 30% των θέσεων απορρίφθηκαν για κακή ακρίβεια (> 60 m)
    'ok'        τίποτα από τα παραπάνω: ό,τι λιγότερα σημεία έχει η αποθηκευμένη γραμμή, είναι από τις στάσεις και την απλοποίηση */
 function gpsVerdict(g,durMs){ if(!g) return null; var n=g.n||null, o={code:'ok',cov:null,span:null,lost:0};
   if(g.src==='web') return o;
-  if(!n||!(n.raw>=0)||!n.t0){ o.code=(g.nat>0)?'ok':'recording'; return o; }
+  var noGps=function(last){ return !g.svcOff&&g.svcOn>0&&g.svcOn-(+last||0)>120000; };
+  if(!n||!(n.raw>=0)||!n.t0){ o.code=(g.nat>0)?'ok':(n&&n.t0&&noGps(n.t1||n.t0))?'nogps':'recording'; return o; }
   var span=Math.max(0,(n.t1||n.t0)-n.t0), exp=span/((n.every||5)*1000); o.span=durMs>0?Math.min(1,span/durMs):null; o.cov=exp>=12?Math.min(1,n.raw/exp):null;
   o.lost=(n.half||g.half)?0:Math.max(0,(n.kept||0)-(g.nat||0));
-  if(o.span!=null&&o.span<0.7) o.code='recording';
+  if(o.span!=null&&o.span<0.7) o.code=noGps(n.t1||n.t0)?'nogps':'recording';
   else if(o.cov!=null&&o.cov<0.6) o.code='sampling';
   else if(g.end==='timeout'||g.end==='err'||g.mgErr>0||o.lost>Math.max(5,0.05*(n.kept||0))) o.code='merging';
   else if(n.raw>20&&(n.acc||0)/n.raw>0.3) o.code='accuracy';
@@ -194,16 +203,22 @@ function nativeStop(){ var n=NT(); if(n) n.stop().catch(function(){}); }
    το ίδιο σημείο (Galaxy 1.14.95, 21/11: nat 612 = 2 × 306)· η διαδρομή έμενε σωστή (οι διπλές πετιούνται ως «κοντινές»), αλλά οι μετρητές διπλασιάζονταν. */
 var mfQ=Promise.resolve();
 function mergeQ(){ var p=mfQ.then(function(){ return mergeFixes(); },function(){ return mergeFixes(); }); mfQ=p.catch(function(){}); return p; }
+/* trip-pos (1.14.138): σε κάθε ένωση ρωτάμε την υπηρεσία αν τρέχει. svcOn = τελευταία φορά που έτρεχε · svcOff = πρώτη φορά που βρέθηκε
+   σταματημένη ενώ η έξοδος συνεχιζόταν (μόνο αφού είχε ξεκινήσει σωστά, ns 'ok'). Έτσι η διάγνωση ξεχωρίζει «η υπηρεσία έτρεχε αλλά το GPS
+   δεν έδινε θέση» από «η υπηρεσία σταμάτησε». */
+function svcCheck(n){ if(!n||!n.status) return Promise.resolve();
+  return n.status().then(function(r){ var q=track(); if(!q||!r) return; q.d=q.d||{};
+    if(r.running) q.d.svcOn=Date.now(); else if(q.d.ns==='ok'&&!q.d.svcOff) q.d.svcOff=Date.now(); ls.set('alkyon-track',q); }).catch(function(){}); }
 function mergeFixes(){ var n=NT(), s=load(); if(!n||!s.active) return Promise.resolve(0);
   var t=track(); if(!t) return Promise.resolve(0); var since=t.nat||s.start||0;
-  return n.fixes({id:s.id,since:since}).then(function(r){ var a=(r&&r.fixes)||[], q=track(); if(!q||q.id!==s.id) return 0;
+  return svcCheck(n).then(function(){ return n.fixes({id:s.id,since:since}); }).then(function(r){ var a=(r&&r.fixes)||[], q=track(); if(!q||q.id!==s.id) return 0;
     /* 21/11/2026: η διάγνωση της υπηρεσίας ανανεώνεται ΚΑΙ όταν δεν ήρθαν νέα σημεία (πριν έμενε η τελευταία με σημεία· ένα σταμάτημα δεν φαινόταν) */
     if(!a.length){ if(r&&r.diag&&typeof r.diag==='object'){ dgf(q); q.d.n=r.diag; ls.set('alkyon-track',q); } return 0; }
     var add=a.filter(function(f){ return f&&f.length>=3&&!(f[3]>60); }).map(function(f){ return [+(+f[0]).toFixed(6),+(+f[1]).toFixed(6),+f[2],Math.max(0,Math.round(+f[3]||0))]; });
     dgf(q); q.d.mg=(q.d.mg||0)+1; q.d.nat=(q.d.nat||0)+a.length; q.d.natAcc=(q.d.natAcc||0)+(a.length-add.length); if(r&&r.diag&&typeof r.diag==='object') q.d.n=r.diag;
     if(!add.length){ ls.set('alkyon-track',q); return 0; } var all=q.pts.concat(add).sort(function(x,y){ return x[2]-y[2]; }), out=[], m=0, nr=0, jp=0;
-    all.forEach(function(p){ var last=out[out.length-1]; if(last){ var d=dist(last,p); if(d<need(last,p)){ nr++; return; } if(d>2000&&p[2]-last[2]<20000){ jp++; return; } m+=d; } out.push(p); });
-    q.d.mNear=(q.d.mNear||0)+nr; q.d.mJump=(q.d.mJump||0)+jp;
+    var sb=0; all.forEach(function(p){ var last=out[out.length-1]; if(!last&&startBad(p)){ sb++; return; } if(last){ var d=dist(last,p); if(d<need(last,p)){ nr++; return; } if(d>2000&&p[2]-last[2]<20000){ jp++; return; } m+=d; } out.push(p); });
+    q.d.mNear=(q.d.mNear||0)+nr; q.d.mJump=(q.d.mJump||0)+jp; if(sb) q.d.mStart=(q.d.mStart||0)+sb;
     if(out.length>3000){ out=out.filter(function(_,i){ return i%2===0||i===out.length-1; }); q.d.half=(q.d.half||0)+1; }
     q.pts=out; q.m=m; q.nat=Math.max(since,add[add.length-1][2]); ls.set('alkyon-track',q); B.emit('track'); return add.length; }).catch(function(e){ dgm('mgErr'); MGE=String((e&&(e.code||e.message))||e||'?').slice(0,40); return 0; }); }
 /* ---------- έξοδος ---------- */
@@ -337,7 +352,7 @@ setTimeout(staleCheck,4000); document.addEventListener('visibilitychange',functi
 B.tripStaleCheck=staleCheck;
 /* watch-sync (1/12/2026): «Αναίρεση» μετά τη λήξη από το ρολόι: ο server είχε κλείσει την ασφάλεια (status 'done'), εδώ ξαναστέλνεται ενεργή */
 function reopen(){ var s=load(); if(!s.active) return Promise.resolve(); s.synced=undefined; save(s); return pushTrip(); }
-B.trip={state:load,active:function(){ return !!load().active; },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
+B.trip={state:load,active:function(){ return !!load().active; },mergeNow:function(){ return NT()&&load().active?mergeQ():Promise.resolve(0); },back:back,reopen:reopen,ext:ext,sos:sos,srv:function(){ return srv; },fix:function(){ return fixP; },track:function(){ var t=ls.get('alkyon-track',null), s=load(); return s.active&&t&&t.id===s.id?t:null; }};
 /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ): έξοδος που ξεκίνησε στο ρολόι → ίδια έξοδος και στο κινητό (ίδιος κωδικός, ίδια ώρα έναρξης), χωρίς ειδοποίηση επαφής.
    Τα τεχνητά: το κουτί της προηγούμενης εξόδου (alkyon-lure-last), αν έχει, ώστε να δουλεύει το «Άλλαξα τεχνητό» στο ρολόι. */
 B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure=null;

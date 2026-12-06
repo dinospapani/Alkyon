@@ -179,13 +179,20 @@ B.feedbackSheet=feedbackSheet;
 /* 1.13.8: μόνο για διαχειριστές: τα μηνύματα «Πες μας τη γνώμη σου» (πολιτική ae_admin_read_feedback) */
 /* 1.14.1: αδιάβαστα: ό,τι ήρθε μετά το τελευταίο άνοιγμα της λίστας (σε αυτή τη συσκευή) */
 var FBR='alkyon-fb-read';
-/* 1.14.13: διαχειριστής: συζητήσεις με απαντήσεις χρηστών (πάνω από τα μηνύματα «Πες μας τη γνώμη σου») */
-function inboxConvs(body){ C().rest('user_messages?select=user_id,from_admin,body,name,created_at,read_at,ref&order=created_at.desc&limit=300').then(function(r){ return r.ok?r.json():[]; }).then(function(a){
-    var by={}, order=[]; a.forEach(function(m){ var c=by[m.user_id]; if(!c){ c=by[m.user_id]={uid:m.user_id,last:m,unread:0,name:'',admin:false}; order.push(c); } if(!m.from_admin&&!m.name==false) c.name=c.name||m.name; if(m.from_admin) c.admin=true; if(!m.from_admin&&!m.read_at&&!m.ref) c.unread++; });
-    var conv=order.filter(function(c){ return c.admin; }); if(!conv.length) return;
-    var box=h('div',{class:'mconvs'},h('h3',{class:'listh',text:T('Συζητήσεις','Conversations')}));
-    conv.forEach(function(c){ box.append(h('button',{class:'card fbm mconv'+(c.unread?' fbnew':''),type:'button',onclick:function(){ msgThread({uid:c.uid,admin:true,title:c.name||T('Χρήστης','User')}); }},h('div',{class:'fbh'},c.unread?h('span',{class:'fbdot',text:c.unread+' '+T('νέα','new')}):null,h('b',{text:c.name||T('Χρήστης','User')}),h('small',{text:' '+msgWhen(c.last.created_at)})),h('p',{class:'fbt',text:(c.last.from_admin?T('Εσύ: ','You: '):'')+String(c.last.body).slice(0,140)}))); });
-    body.prepend(box); }).catch(function(){}); }
+/* 1.14.13: διαχειριστής: συζητήσεις με απαντήσεις χρηστών (πάνω από τα μηνύματα «Πες μας τη γνώμη σου»)
+   admin-inbox (1.14.135): ΟΛΕΣ οι συζητήσεις, και όσες δεν έχουν ακόμα απάντηση από την Alkyon (πριν φαίνονταν μόνο όσες είχαν, οπότε
+   ένα νέο μήνυμα χρήστη μετρούσε στο «2» αλλά δεν εμφανιζόταν). Πρώτα όσες έχουν αδιάβαστα, μετά οι νεότερες. Γράφει στο δικό της
+   κουτί (box), ώστε η σειρά φόρτωσης με τα feedback να μη σβήνει τίποτα. Όταν κλείσει μια συζήτηση, η λίστα ξαναφορτώνεται (onclose). */
+function convsOf(a){ var by={}, order=[]; (a||[]).forEach(function(m){ var c=by[m.user_id]; if(!c){ c=by[m.user_id]={uid:m.user_id,last:m,unread:0,name:'',admin:false}; order.push(c); }
+    if(!m.from_admin&&m.name) c.name=c.name||m.name; if(m.from_admin) c.admin=true; if(!m.from_admin&&!m.read_at&&!m.ref) c.unread++; });
+  return order.map(function(c,i){ c.i=i; return c; }).sort(function(x,y){ return (y.unread?1:0)-(x.unread?1:0)||x.i-y.i; }); }
+B.inboxConvsOf=convsOf;   /* για τον έλεγχο */
+function inboxConvs(box,onchange){ C().rest('user_messages?select=user_id,from_admin,body,name,created_at,read_at,ref&order=created_at.desc&limit=300').then(function(r){ return r.ok?r.json():[]; }).then(function(a){
+    var conv=convsOf(a); box.replaceChildren(); if(!conv.length) return;
+    box.append(h('h3',{class:'listh',text:T('Συζητήσεις','Conversations')}));
+    conv.forEach(function(c){ box.append(h('button',{class:'card fbm mconv'+(c.unread?' fbnew':''),type:'button',onclick:function(){ msgThread({uid:c.uid,admin:true,title:c.name||T('Χρήστης','User'),onclose:function(){ inboxConvs(box,onchange); if(onchange) onchange(); }}); }},
+      h('div',{class:'fbh'},c.unread?h('span',{class:'fbdot',text:c.unread+' '+T('νέα','new')}):null,h('b',{text:c.name||T('Χρήστης','User')}),h('small',{text:' '+msgWhen(c.last.created_at)+(c.admin?'':' · '+T('χωρίς απάντηση','not answered'))})),
+      h('p',{class:'fbt',text:(c.last.from_admin?T('Εσύ: ','You: '):'')+String(c.last.body).slice(0,140)}))); }); }).catch(function(){}); }
 function fbUnread(){ var t=B.ls.get(FBR,'1970-01-01T00:00:00Z'); return Promise.all([C().rest('app_errors?select=at&kind=eq.feedback&at=gt.'+encodeURIComponent(t)+'&limit=99').then(function(r){ return r.ok?r.json():[]; }),C().rest('user_messages?select=id&from_admin=eq.false&read_at=is.null&ref=is.null&limit=99').then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; })]).then(function(x){ return x[0].length+x[1].length; }).catch(function(){ return 0; }); }
 /* 1.14.13: συζήτηση χρήστη ↔ Alkyon (πίνακας user_messages). Ο χρήστης βλέπει το μήνυμά του και τις απαντήσεις και μπορεί να ξαναγράψει·
    ο διαχειριστής απαντά από τα «Μηνύματα χρηστών». Κάθε νέο μήνυμα στέλνει push στον άλλον (sos-alert › action 'msg'). */
@@ -212,7 +219,7 @@ B.msgThread=msgThread;
 B.openMessages=function(kind){ var s=C()&&C().session&&C().session(); if(!s){ location.hash='#profile'; return; } if(kind==='msg') msgThread({uid:s.uid,admin:false}); else inboxSheet(); };
 /* 1.14.88: διάγνωση διαδρομής GPS της τελευταίας εξόδου που έχει μετρήσεις (πεδίο «gps» της εξόδου, από το trip.js) */
 function lastGps(){ try{ return B.store.raw('trips').filter(function(t){ return t&&!t.deleted&&t.gps&&t.endMs; }).sort(function(a,b){ return b.endMs-a.endMs; })[0]||null; }catch(e){ return null; } }
-var GPSV={ok:T('Δεν χάθηκαν σημεία','No points were lost'),sampling:T('Το κινητό έδινε θέση αραιά (GPS sampling)','The phone gave positions sparsely (GPS sampling)'),recording:T('Η υπηρεσία παρασκηνίου δεν κάλυψε όλη την έξοδο (recording)','The background service did not cover the whole trip (recording)'),merging:T('Σημεία του παρασκηνίου δεν έφτασαν στη διαδρομή (merging)','Background points did not reach the track (merging)'),accuracy:T('Πολλές θέσεις με κακή ακρίβεια','Many positions with poor accuracy')};
+var GPSV={ok:T('Δεν χάθηκαν σημεία','No points were lost'),sampling:T('Το κινητό έδινε θέση αραιά (GPS sampling)','The phone gave positions sparsely (GPS sampling)'),recording:T('Η υπηρεσία παρασκηνίου σταμάτησε ή δεν ξεκίνησε (recording)','The background service stopped or did not start (recording)'),nogps:T('Η υπηρεσία έτρεχε, αλλά το GPS δεν έδινε θέση (μέσα σε κτίριο ή χωρίς ουρανό)','The service was running, but GPS gave no position (indoors or no open sky)'),merging:T('Σημεία του παρασκηνίου δεν έφτασαν στη διαδρομή (merging)','Background points did not reach the track (merging)'),accuracy:T('Πολλές θέσεις με κακή ακρίβεια','Many positions with poor accuracy')};
 function gpsLine(t){ if(!t) return T('Καμία έξοδος με μετρήσεις ακόμα (από την 1.14.88)','No trip with measurements yet (from 1.14.88)'); var g=t.gps, v=B.gpsVerdict?B.gpsVerdict(g,t.endMs-t.startMs):null;
   return (v?GPSV[v.code]||v.code:'')+' · '+(g.n&&g.n.kept!=null?g.n.kept+T(' παρασκηνίου → ',' background → '):'')+g.raw+T(' στη διαδρομή → ',' in the track → ')+g.out+T(' αποθηκευμένα',' saved'); }
 function gpsSheet(t){ var body=h('div',{class:'bform'}), P=function(x){ body.append(h('p',{class:'sub',text:x})); };
@@ -224,6 +231,9 @@ function gpsSheet(t){ var body=h('div',{class:'bform'}), P=function(x){ body.app
     P(T('   Έγραψε ','   Wrote ')+(n.kept||0)+T(' σημεία · απέρριψε ',' points · rejected ')+(n.acc||0)+T(' για ακρίβεια και ',' for accuracy and ')+(n.near||0)+T(' ως πολύ κοντινά · κενά άνω του λεπτού: ',' as too close · gaps over a minute: ')+(n.gaps60||0)+T(', μεγαλύτερο ',', longest ')+(n.gapMax||0)+'″'); }
   else P(T('1. Υπηρεσία παρασκηνίου: χωρίς μετρήσεις','1. Background service: no measurements'));
   if(g.ns||g.me) P(T('   Εκκίνηση υπηρεσίας: ','   Service start: ')+(g.ns||'–')+(g.me?T(' · σφάλμα ανάγνωσης: ',' · read error: ')+g.me:''));   /* 1.14.94 */
+  var hmT=function(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); };   /* trip-pos (1.14.138): τι είδε η εφαρμογή για την υπηρεσία */
+  if(g.svcOn||g.svcOff) P(T('   Υπηρεσία: ','   Service: ')+(g.svcOn?T('έτρεχε (τελευταίος έλεγχος ','running (last check ')+hmT(g.svcOn)+')':'')+(g.svcOn&&g.svcOff?' · ':'')+(g.svcOff?T('βρέθηκε σταματημένη στις ','found stopped at ')+hmT(g.svcOff):''));
+  if(g.start0) P(T('   Αρχή διαδρομής: παραλείφθηκαν ','   Track start: skipped ')+g.start0+T(' θολές θέσεις (ακρίβεια > 30 m) πριν την πρώτη ακριβή',' blurry positions (accuracy > 30 m) before the first accurate one'));
   P(T('2. Ένωση: πήρε ','2. Merge: fetched ')+g.nat+T(' σημεία παρασκηνίου σε ',' background points in ')+g.mg+T(' φορές · χάθηκαν ',' passes · lost ')+(v.lost||0)+T(' · τέλος εξόδου: ',' · end of trip: ')+(g.end||'–')+(g.mgErr?T(' · σφάλματα ',' · errors ')+g.mgErr:''));
   P(T('   Από την ανοιχτή οθόνη: ','   From the open screen: ')+g.js+T(' σημεία (απορρίφθηκαν ',' points (rejected ')+g.jsAcc+T(' ακρίβεια, ',' accuracy, ')+g.jsNear+T(' κοντινά) · διπλά/κοντινά στην ένωση: ',' close) · duplicates/close in merge: ')+g.mNear+T(' · άλματα: ',' · jumps: ')+(g.mJump+g.jsJump));
   P(T('3. Διαδρομή: ','3. Track: ')+g.raw+T(' σημεία · μεγαλύτερο κενό ',' points · longest gap ')+g.gapMax+T('″ · κενά άνω του λεπτού: ','″ · gaps over a minute: ')+g.gaps60+(g.half?T(' · αραιώθηκε ',' · thinned ')+g.half+T(' φορές',' times'):''));
@@ -242,9 +252,10 @@ function readySheet(x){ var d=x&&x.r, body=h('div',{class:'bform'});
     body.append(h('p',{class:'sub',text:T('Θάλασσα με καλάμι, ανά είδος εξόδου: ','Sea with rod, by kind of trip: ')+Object.keys(S).map(function(k){ return (nm[k]||k)+' '+S[k]; }).join(', ')})); }
   body.append(h('small',{class:'sub',text:T('Έγκυρη είναι η έξοδος που καταγράφηκε ανεξάρτητα από το αν είχε ψάρια. Ο μετρητής είναι μόνο πληροφορία: δεν ανοίγει μάθηση και δεν αλλάζει βαθμό.','A valid trip is one recorded regardless of whether it had fish. This meter is information only: it does not switch on learning and does not change any score.')+(x.at?T(' Μέτρηση: ',' Counted: ')+String(x.at).slice(0,16).replace('T',' ')+' UTC':'')}));
   B.sheet({title:T('Ετοιμότητα αξιολόγησης βαθμού','Score evaluation readiness'),body:body}); }
-function inboxSheet(){ var body=h('div',{class:'bform fbin'},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), TOP={idea:T('Ιδέα','Idea'),bug:T('Πρόβλημα','Problem'),like:T('Μου αρέσει','I like it')};
-  B.sheet({title:T('Μηνύματα χρηστών','User messages'),body:body});
-  inboxConvs(body);
+function inboxSheet(){ var convBox=h('div',{class:'mconvs'}), body=h('div',{},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), TOP={idea:T('Ιδέα','Idea'),bug:T('Πρόβλημα','Problem'),like:T('Μου αρέσει','I like it')};
+  /* admin-inbox (1.14.135): δύο σταθερά κουτιά (συζητήσεις πάνω, «Πες μας τη γνώμη σου» κάτω)· όταν κλείσει, το Προφίλ ξαναμετράει τα αδιάβαστα */
+  B.sheet({title:T('Μηνύματα χρηστών','User messages'),body:h('div',{class:'bform fbin'},convBox,body),onclose:function(){ if(root) draw(); }});
+  inboxConvs(convBox);
   C().rest('app_errors?select=at,ver,msg,hash,stack,ua,user_id&kind=eq.feedback&order=at.desc&limit=100').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(a){
     var lastRead=B.ls.get(FBR,'1970-01-01T00:00:00Z'); if(a.length) B.ls.set(FBR,a[0].at); body.replaceChildren(); if(!a.length){ body.append(h('p',{class:'sub',text:T('Κανένα μήνυμα ακόμα.','No messages yet.')})); return; }
     a.forEach(function(m){ var meta={}; String(m.stack||'').split('\n').forEach(function(l){ var i=l.indexOf(': '); if(i>0) meta[l.slice(0,i)]=l.slice(i+2); });
@@ -382,10 +393,14 @@ function backupCard(){
   var lb=ls.get('alkyon-lastbackup',0), c=h('section',{class:'card'},h('h2',{text:T('Αντίγραφο ασφαλείας','Backup')}),
     h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:T('Όλα τα δεδομένα σου με τις φωτογραφίες σε ένα αρχείο, για επαναφορά σε άλλο κινητό. ','All your data and photos in one file, to restore on another phone. ')+(lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχεις κάνει ακόμα αντίγραφο.','You have not made one yet.'))}));
   var file=h('input',{type:'file',accept:'application/json,.json',class:'vh'});
-  var ex=h('button',{class:'btn pri',type:'button',text:T('Δημιουργία αντιγράφου','Create backup'),onclick:function(){ ex.disabled=true; B.backup.exportAll().then(function(){ ex.disabled=false; B.toast(T('Το αντίγραφο κατέβηκε.','Backup downloaded.')); draw(); }).catch(function(){ ex.disabled=false; B.toast(T('Το αντίγραφο απέτυχε.','Backup failed.')); }); }});
+  /* native-files (1.14.134): στην εφαρμογή το αρχείο δεν «κατεβαίνει»· ανοίγει το μενού του κινητού για να διαλέξεις πού θα μπει */
+  var ex=h('button',{class:'btn pri',type:'button',text:T('Δημιουργία αντιγράφου','Create backup'),onclick:function(){ ex.disabled=true; ex.textContent=T('Ετοιμάζω το αντίγραφο…','Preparing the backup…');
+    var done=function(){ ex.disabled=false; ex.textContent=T('Δημιουργία αντιγράφου','Create backup'); };
+    B.backup.exportAll().then(function(how){ done(); B.toast(how==='cancel'?T('Το αντίγραφο δεν αποθηκεύτηκε: έκλεισες το μενού.','The backup was not saved: you closed the menu.'):how==='shared'?T('Το αντίγραφο αποθηκεύτηκε εκεί που διάλεξες.','The backup was saved where you chose.'):T('Το αντίγραφο κατέβηκε.','Backup downloaded.')); draw(); }).catch(function(){ done(); B.toast(T('Το αντίγραφο απέτυχε.','Backup failed.')); }); }});
+  var exHint=window.AKN?h('small',{class:'muted',style:{display:'block',margin:'6px 0 0'},text:T('Θα ανοίξει το μενού του κινητού: διάλεξε «Αποθήκευση στη συσκευή», Drive, Αρχεία ή email.','Your phone’s menu will open: choose “Save to device”, Drive, Files or email.')}):null;
   var im=h('button',{class:'btn',type:'button',text:T('Επαναφορά από αρχείο','Restore from file'),onclick:function(){ file.click(); }});
   file.addEventListener('change',function(){ var f=file.files&&file.files[0]; file.value=''; if(!f) return; B.backup.importFile(f).then(function(n){ B.toast(T('Επαναφέρθηκαν ','Restored ')+n+T(' εγγραφές.',' records.')); }).catch(function(){ B.toast(T('Το αρχείο δεν διαβάστηκε.','The file could not be read.')); }); });
-  c.append(h('div',{class:'acts'},ex,im),file);
+  c.append(h('div',{class:'acts'},ex,im)); if(exHint) c.append(exHint); c.append(file);
   if(B.cloudBackupRow) c.append(B.cloudBackupRow()); /* v31z550 */
   return c;
 }
