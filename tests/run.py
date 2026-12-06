@@ -4446,6 +4446,13 @@ with sync_playwright() as p:
     check('trip-type: η εγγραφή της εξόδου κρατά «στεριά»· μετά το τέλος ο τύπος ξαναγίνεται του Προφίλ· η επόμενη έξοδος προτείνει στεριά', r and r['prof']=='shore' and r['after']=='boat' and r['last']=='shore', r)
     check('trip-type: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# lake-split (1.14.173): η προσωπική πρόγνωση δεν ανακατεύει λίμνη και θάλασσα')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'s1',date:'2026-11-01',time:'07:00',species:'Λαβράκι',lat:34.7,lon:33.1,prof:'boat',_u:1},{id:'s2',date:'2026-11-02',time:'07:00',species:'Σαργός',lat:34.7,lon:33.1,_u:1},{id:'l1',date:'2026-11-03',time:'08:00',species:'Πέστροφα',lat:34.9,lon:32.9,prof:'lake',_u:1},{id:'l2',date:'2026-11-04',time:'08:00',species:'Κυπρίνος',lat:34.9,lon:32.9,trip:'tl',_u:1}]));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t1',sid:'ts',date:'2026-11-01',startMs:1,endMs:7200001,prof:'boat',_u:1},{id:'t2',sid:'tl',date:'2026-11-04',startMs:2,endMs:7200002,prof:'lake',_u:1}]));}")
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("()=>{ const sea={a:AK.adv.act().map(x=>x.id).sort(),t:AK.adv.trips().map(x=>x.id)}; localStorage.setItem('alkyon-fprof','lake'); const lake={a:AK.adv.act().map(x=>x.id).sort(),t:AK.adv.trips().map(x=>x.id)}; localStorage.setItem('alkyon-fprof','boat'); return {sea,lake}; }")
+    check('lake-split: θάλασσα μετρά μόνο ψάρια/εξόδους θάλασσας (και όσα δεν έχουν τύπο)· λίμνη μόνο λίμνης (και ψάρι χωρίς τύπο σε έξοδο λίμνης)',
+          r and r['sea']['a']==['s1','s2'] and r['sea']['t']==['t1'] and r['lake']['a']==['l1','l2'] and r['lake']['t']==['t2'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
