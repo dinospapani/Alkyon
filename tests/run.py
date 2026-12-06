@@ -4453,6 +4453,24 @@ with sync_playwright() as p:
     check('lake-split: θάλασσα μετρά μόνο ψάρια/εξόδους θάλασσας (και όσα δεν έχουν τύπο)· λίμνη μόνο λίμνης (και ψάρι χωρίς τύπο σε έξοδο λίμνης)',
           r and r['sea']['a']==['s1','s2'] and r['sea']['t']==['t1'] and r['lake']['a']==['l1','l2'] and r['lake']['t']==['t2'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# current-lures (1.14.174): δυνατό ρεύμα → πιο βαριά τεχνητά, drift sock, πότε κόβει το ρεύμα')
+    import datetime as _dtc
+    def _curr(route):
+        n0=_dtc.datetime.utcnow().replace(minute=0,second=0,microsecond=0)-_dtc.timedelta(hours=1)
+        ts=[(n0+_dtc.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(13)]
+        return route.fulfill(json={'hourly':{'time':ts,'ocean_current_velocity':[2.0,2.0,1.9,1.5,0.4,0.3]+[0.9]*7,'ocean_current_direction':[90]*13}})
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__cl){sessionStorage.__cl=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,prof:'boat',id:'trip-cl',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',last:{lat:34.7,lon:32.4,t:Date.now()}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}")
+    c.route('**/marine?*hourly=ocean_current_velocity,ocean_current_direction&past_hours=1*', _curr)
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={};
+      const t=AK.curTips({cur:0.9,drift:1.5,depth:30,prof:'boat',slack:{t:Date.now()+3*3600000}}); o.t=t.lines.map(x=>x[0]+':'+x[1]); o.head=t.head; o.calm=AK.curTips({cur:0.1,drift:0.2}).lines.length;
+      const f0=AK.trip.fix; AK.trip.fix=()=>({lat:34.7,lon:32.4,t:Date.now(),spd:0.7}); AK.bigTrip.open(); await W(2500); const bt=document.querySelector('.bigtrip .btcur'); o.vis=bt&&!bt.hidden; o.txt=bt?bt.textContent:'';
+      bt&&bt.click(); await W(500); o.sheet=[...document.querySelectorAll('.sheet.on .curadv p')].map(x=>x.textContent); AK.trip.fix=f0; return o; }""")
+    check('current-lures: πρακτική ανά είδος με το ρεύμα (jig ~60 g σε 30 m με 2 g/m, καλαμαριέρα, jighead, βυθού, minnow), drift sock όταν η βάρκα παρασύρεται, ώρα που κόβει το ρεύμα· τίποτα σε ήρεμο νερό',
+          r and any('~60 g' in x for x in r['t']) and any(x.startswith('drift:') for x in r['t']) and any(x.startswith('slack:') for x in r['t']) and any(x.startswith('soft:') and '~45 g' in x for x in r['t']) and r['calm']==0 and 'Δυνατό ρεύμα' in r['head'], r)
+    check('current-lures: οθόνη εξόδου: «🌊 Δυνατό ρεύμα: πιο βαριά τεχνητά · ρεύμα 1,1 kn» → πάτημα → λεπτομέρειες με «πέφτει κάτω από 0,3 kn γύρω στις»',
+          r and r['vis'] and 'Δυνατό ρεύμα' in r['txt'] and '1,1 kn' in r['txt'] and any('κάτω από 0,3 kn γύρω στις' in x for x in r['sheet']) and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

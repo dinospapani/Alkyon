@@ -19,7 +19,11 @@ function info(){ var out=[], now=Date.now(), s=null; try{ s=B.trip.state(); }cat
 function counts(){ try{ return B.tripCounts(); }catch(e){ return {n:0,miss:0,pest:0}; } }
 function hold(btn,ms,fn){ var t=null; btn.addEventListener('pointerdown',function(){ btn.classList.add('hold'); clearTimeout(t); t=setTimeout(function(){ btn.classList.remove('hold'); fn(); },ms); });
   ['pointerup','pointerleave','pointercancel'].forEach(function(e){ btn.addEventListener(e,function(){ clearTimeout(t); btn.classList.remove('hold'); }); }); btn.addEventListener('contextmenu',function(e){ e.preventDefault(); }); }
-function paint(){ if(!el) return; var c=counts(), ib=el.querySelector('.btinfo'); ib.replaceChildren.apply(ib,info().map(function(x){ return h('div',null,h('b',{text:x[0]}),h('small',{text:x[1]})); }));
+/* current-lures (1.14.174): γραμμή «Δυνατό ρεύμα: πιο βαριά τεχνητά» κάτω από τις πληροφορίες, όταν το ρεύμα/drift το δικαιολογεί· πάτημα → λεπτομέρειες */
+var curR=null;
+function curPaint(){ if(!el||!B.curLive) return; var tp=B.prof(); if(tp==='lake'||tp==='spear'){ var o0=el.querySelector('.btcur'); if(o0) o0.hidden=true; return; }
+  B.curLive().then(function(r){ curR=r; var b=el&&el.querySelector('.btcur'); if(!b) return; var on=!!(r&&(r.strong||r.med)); b.hidden=!on; b.classList.toggle('strong',!!(r&&r.strong)); if(on) b.querySelector('span').textContent=r.head; }).catch(function(){}); }
+function paint(){ if(!el) return; curPaint(); var c=counts(), ib=el.querySelector('.btinfo'); ib.replaceChildren.apply(ib,info().map(function(x){ return h('div',null,h('b',{text:x[0]}),h('small',{text:x[1]})); }));
   var ab=el.querySelector('.bt-anc'), an=null; try{ an=B.anchor&&B.anchor(); }catch(e){} if(ab){ ab.classList.toggle('on',!!an); ab.querySelector('.btal').textContent=an?T('Άγκυρα ✓ ','Anchor ✓ ')+an.r+' m':T('Άγκυρα','Anchor'); }
   el.querySelector('.bt-fish b').textContent=c.n; el.querySelector('.bt-miss b').textContent=c.miss; el.querySelector('.bt-pest b').textContent=c.pest||0; }
 function flash(btn){ btn.classList.add('ok'); setTimeout(function(){ btn.classList.remove('ok'); },500); setTimeout(paint,300); }
@@ -47,7 +51,7 @@ function open(){
   var tp=B.prof(), hasMob=tp==='boat'||tp==='spear', hasAnc=tp==='boat';
   el=h('div',{class:'bigtrip tp-'+tp,role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
     h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')+(tp!=='boat'&&B.PROF[tp]?' · '+B.PROF[tp]:'')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
-    h('div',{class:'btinfo'}),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,
+    h('div',{class:'btinfo'}),h('button',{type:'button',class:'btcur',hidden:true,onclick:function(){ if(B.curSheet&&curR) B.curSheet(curR); }},h('i',{'aria-hidden':'true',text:'🌊'}),h('span'),h('b',{'aria-hidden':'true',text:'›'})),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
     h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή.','Species and details are added later from the Logbook or by voice.')+(hasMob?T(' Κράτα πατημένο το MOB για 1 δευτερόλεπτο.',' Hold MOB for 1 second.'):'')}));

@@ -117,6 +117,8 @@ function sizeAdvice(grp,depth,cur){ if(!(depth>0)) return null; var why=T('βυ�
   if(grp==='egi'){ var s=depth<=6?2.5:depth<=15?3.0:3.5; if(cur!=null&&cur>=0.6&&s<3.5) s+=0.5; var sec=Math.round(depth*3);
     return {t:T('Καλαμαριέρα #','Squid jig #')+s.toFixed(1)+(depth>20?T(' ή με βαρίδι (sutte)',' or with a sinker (sutte)'):''),why:why+(cur!=null&&cur>=0.6?T(' → πιο βαριά/γρήγορη βύθιση',' → heavier/faster sinking'):''),sink:T('στον βυθό ~','at the bottom ~')+sec+'″ ('+T('~3″ ανά μέτρο','~3″ per metre')+')',src:T('Συνήθης πρακτική','Common practice')}; }
   if(grp==='jig'){ var gpm=cur!=null&&cur>=0.6?2:cur!=null&&cur>=0.3?1.5:1, g=Math.round(depth*gpm/10)*10; return {t:T('Jig ~','Jig ~')+Math.max(10,g)+' g',why:why+' → ~'+gpm+T(' g ανά μέτρο',' g per metre'),src:T('Συνήθης πρακτική','Common practice')}; }
+  /* current-lures (1.14.174): και jighead/σιλικόνη: ~1 g ανά μέτρο, ~1,5 με ρεύμα ≥ 0,6 kn */
+  if(grp==='soft'){ var gs=cur!=null&&cur>=0.6?1.5:1, hg=Math.max(5,Math.round(depth*gs)); return {t:T('Jighead ~','Jighead ~')+hg+' g',why:why+' → ~'+gs+T(' g ανά μέτρο',' g per metre'),src:T('Συνήθης πρακτική','Common practice')}; }
   return null; }
 function curNow(p){ try{ var c=ls.get('alkyon-v4-clar',{})||{}, key='c'+(+p.lat).toFixed(2)+','+(+p.lon).toFixed(2), hit=c[key]; return hit&&hit.v&&hit.v.now&&Date.now()-hit.at<6*3600000?+hit.v.now.kn:null; }catch(e){ return null; } }
 /* ---------- πρόταση ---------- */
@@ -137,7 +139,7 @@ function suggest(o){ o=o||{}; var ctx=o.ctx||ctxNow({mode:o.mode}), tg=(o.target
     var G=window.TACKLE_GUIDE||{}, kinds=[]; tg.forEach(function(t){ var g=t.latin&&G[t.latin]; if(g&&g.k) kinds=kinds.concat(g.k); });
     cand.sort(function(a,b){ return (kinds.indexOf(b.kind)>=0)-(kinds.indexOf(a.kind)>=0)||(used[a.id]||0)-(used[b.id]||0); });
     if(cand[0]&&(items.length||kinds.indexOf(cand[0].kind)>=0||!tg.length)) test={tk:cand[0].id,t:cand[0],min:Math.round((used[cand[0].id]||0)/60000)}; }
-  var adv=null; try{ var p=ctx.pos; if(p&&o.depth>0){ var grp=null; items.concat(test?[test]:[]).some(function(x){ grp=kindGroupOf(x.t); return grp==='egi'||grp==='jig'; }); if(!grp&&tg.some(function(t){ return groupOf(t.latin,t.name)==='ceph'&&!/^(octopus|eledone)\b/i.test(String(t.latin||''))&&!/χταπ|octopus/i.test(String(t.name||'')); })) grp='egi'; /* 29/11: χταπόδι → όχι μέγεθος καλαμαριέρας */ adv=sizeAdvice(grp,o.depth,curNow(p)); } }catch(e){}
+  var adv=null; try{ var p=ctx.pos; if(p&&o.depth>0){ var grp=null; items.concat(test?[test]:[]).some(function(x){ grp=kindGroupOf(x.t); return grp==='egi'||grp==='jig'||grp==='soft'; }); if(!grp&&tg.some(function(t){ return groupOf(t.latin,t.name)==='ceph'&&!/^(octopus|eledone)\b/i.test(String(t.latin||''))&&!/χταπ|octopus/i.test(String(t.name||'')); })) grp='egi'; /* 29/11: χταπόδι → όχι μέγεθος καλαμαριέρας */ adv=sizeAdvice(grp,o.depth,curNow(p)); } }catch(e){}
   return {items:items,practice:pr,ctx:ctx,targets:tg,test:test,conf:best?conf(best.q):'low',q:best?best.q:null,adv:adv}; }
 /* ---------- εμφάνιση ---------- */
 function sw(t){ var c=colOf(t), P=(B.lure&&B.lure.PAL)||[], p0=null, p1=null; P.forEach(function(p){ if(p[0]===c[0]) p0=p; if(p[0]===c[1]) p1=p; }); var col=function(p){ return p&&p[2].indexOf('gradient')<0?p[2]:'#ccc'; };
@@ -256,5 +258,39 @@ function lightWhy(st,ctx){ var lt=ctx.lt||{}; if(st.moon!=null&&lt.moonAlt!=null
   return T('Το φως στο βάθος άλλαξε: ','The light at depth changed: ')+BANDN[ctx.light]+'.'; }
 /* NOTIF-END */
 setInterval(function(){ B.lureTick(); },60000);
+/* ---------- current-lures (1.14.174, Dinos 21:36 #8 + 21:51 «όλα»): δυνατό ρεύμα → πιο βαριά τεχνητά ----------
+   (1) ζωντανή ένδειξη στην οθόνη εξόδου όταν το ρεύμα είναι ≥ 0,6 kn ή η βάρκα παρασύρεται ≥ 1,2 kn (GPS, χωρίς μηχανή)
+   (2) πρακτική ανά είδος: jig, καλαμαριέρα, jighead/σιλικόνη, βαρίδι βυθού, βυθιζόμενο minnow
+   (3) drift sock ή άγκυρα όταν η βάρκα παρασύρεται γρήγορα   (4) «Πότε κόβει το ρεύμα» από την πρόγνωση ρεύματος (επόμενη ώρα < 0,3 kn)
+   Συνήθης πρακτική, όχι κανόνας· ο Δείκτης/AlkyonScore δεν αλλάζει. Ρεύμα: μοντέλο (Open-Meteo Marine), μία μικρή κλήση την ώρα μόνο σε έξοδο. */
+var CURK='alkyon-v4-curfc', curMem={};
+function curFc(p){ var key=(+p.lat).toFixed(2)+','+(+p.lon).toFixed(2), c=ls.get(CURK,null);
+  if(c&&c.k===key&&Date.now()-c.t<3600000&&Array.isArray(c.v)) return Promise.resolve(c.v);
+  if(curMem[key]) return curMem[key];
+  var u='https://marine-api.open-meteo.com/v1/marine?latitude='+(+p.lat).toFixed(3)+'&longitude='+(+p.lon).toFixed(3)+'&hourly=ocean_current_velocity,ocean_current_direction&past_hours=1&forecast_hours=12&timezone=UTC&cell_selection=sea';
+  return curMem[key]=fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var H=j&&j.hourly||{}, out=[]; (H.time||[]).forEach(function(t,i){ var v=H.ocean_current_velocity&&H.ocean_current_velocity[i]; if(typeof v==='number') out.push({t:Date.parse(t+'Z'),kn:Math.round(v/1.852*100)/100,d:H.ocean_current_direction?H.ocean_current_direction[i]:null}); });
+    ls.set(CURK,{k:key,t:Date.now(),v:out}); delete curMem[key]; return out; }).catch(function(){ delete curMem[key]; return c&&c.v||[]; }); }
+function slackOf(v,now){ now=now||Date.now(); var cur=null; v.forEach(function(q){ if(q.t<=now) cur=q; }); var nx=v.filter(function(q){ return q.t>now&&q.kn<0.3; })[0]; return {cur:cur,slack:cur&&cur.kn<0.3?{t:now,now:true}:nx?{t:nx.t}:null}; }
+/* o = {cur kn, drift kn (βάρκα χωρίς μηχανή), depth m, prof, slack {t,now}} → {strong, head, lines[]} */
+function curTips(o){ o=o||{}; var cur=o.cur, dr=o.drift, d=o.depth>0?o.depth:null, L=[];
+  var strong=(cur!=null&&cur>=0.6)||(dr!=null&&dr>=1.2), med=!strong&&cur!=null&&cur>=0.3; if(!strong&&!med) return {strong:false,med:false,head:'',lines:[]};
+  var f=strong?2:1.5, why=(cur!=null?T('ρεύμα ','current ')+n1(cur)+' kn':'')+(dr!=null&&dr>=0.5?(cur!=null?' · ':'')+T('η βάρκα παρασύρεται ','boat drifting ')+n1(dr)+' kn':'');
+  L.push(['jig',T('Jig: ','Jig: ')+(d?'~'+Math.max(10,Math.round(d*f/10)*10)+' g ('+f+T(' g ανά μέτρο βάθους',' g per metre of depth')+')':(strong?T('περίπου διπλάσιο βάρος από ό,τι σε ήρεμο νερό','about double the weight you use in calm water'):T('μισό ακόμα βάρος','half as much again')))]);
+  L.push(['egi',T('Καλαμαριέρα: ','Squid jig: ')+(strong?T('ένα νούμερο πιο βαριά (π.χ. #3.5 αντί #3.0) ή με βαρίδι (sutte)','one size heavier (e.g. #3.5 instead of #3.0) or with a sinker (sutte)'):T('+0,5 στο νούμερο ή deep/rapid έκδοση','+0.5 in size or a deep/rapid version'))]);
+  L.push(['soft',T('Σιλικόνη / jighead: ','Soft plastic / jighead: ')+(d?'~'+Math.max(7,Math.round(d*(strong?1.5:1)))+' g':(strong?T('διπλάσιο κεφάλι','double the head weight'):T('ένα μέγεθος βαρύτερο κεφάλι','one size heavier head')))]);
+  L.push(['bottom',T('Βυθού: ','Bottom rig: ')+(strong?T('διπλάσιο βαρίδι, κοντύτερο παράμαλλο','double the sinker, shorter leader'):T('λίγο βαρύτερο βαρίδι','a slightly heavier sinker'))]);
+  L.push(['plug',T('Minnow: ','Minnow: ')+T('βυθιζόμενο (sinking) ή heavy, ρίξε κόντρα στο ρεύμα και μάζευε πιο αργά','sinking or heavy; cast up-current and retrieve slower')]);
+  if(dr!=null&&dr>=1.2&&o.prof!=='lake') L.push(['drift',T('Η βάρκα παρασύρεται γρήγορα: drift sock (θαλάσσια άγκυρα) για κάθετο/slow, ή άγκυρα για βυθού.','The boat drifts fast: a drift sock for vertical/slow jigging, or anchor for bottom fishing.')]);
+  if(o.slack) L.push(['slack',o.slack.now?T('Τώρα το ρεύμα είναι χαμηλό (< 0,3 kn): καλή ώρα για ελαφριά τεχνητά.','The current is low now (< 0.3 kn): a good time for light lures.'):T('Το ρεύμα πέφτει κάτω από 0,3 kn γύρω στις ','The current drops below 0.3 kn around ')+B.pad(new Date(o.slack.t).getHours())+':00'+T(' (πρόγνωση).',' (forecast).')]);
+  return {strong:strong,med:med,head:(strong?T('Δυνατό ρεύμα: πιο βαριά τεχνητά','Strong current: heavier lures'):T('Ρεύμα: λίγο πιο βαριά τεχνητά','Current: slightly heavier lures'))+(why?' · '+why:''),lines:L,src:T('Συνήθης πρακτική. Ρεύμα από μοντέλο, όχι μέτρηση στο σημείο.','Common practice. Current from a model, not measured on the spot.')}; }
+/* ζωντανά στην έξοδο: ρεύμα (πρόγνωση/clarity), drift από το GPS όταν η βάρκα πάει αργά (< 3 kn), βάθος από τον «Βυθό μου»/βυθόμετρο */
+function curLive(){ var p=null; try{ p=B.lastPos(); }catch(e){} if(!p||typeof p.lat!=='number'||(B.prof&&B.prof()==='lake')) return Promise.resolve(null);
+  var dr=null; try{ var fx=B.trip&&B.trip.fix&&B.trip.fix(); if(fx&&fx.spd!=null&&fx.spd>=0&&Date.now()-(fx.t||0)<60000){ var kn=fx.spd*1.94384; if(kn<3) dr=Math.round(kn*10)/10; } }catch(e){}
+  var dep=null; try{ var SN=B.sounder; if(SN&&SN.nearSync){ var dv=SN.nearSync(p.lat,p.lon,60); if(typeof dv==='number'&&dv>0) dep=dv; } }catch(e){}
+  return curFc(p).then(function(v){ var sl=slackOf(v||[]), cur=sl.cur?sl.cur.kn:curNow(p); return curTips({cur:cur,drift:(B.prof&&B.prof()==='boat')?dr:null,depth:dep,prof:B.prof?B.prof():'boat',slack:sl.slack}); }); }
+B.curTips=curTips; B.curLive=curLive; B.curSlack=slackOf;
+B.curSheet=function(r){ if(!r||!r.lines||!r.lines.length) return; var body=h('div',{class:'bform curadv'});
+  r.lines.forEach(function(x){ body.append(h('p',{class:'cal cal-'+x[0],text:x[1]})); }); body.append(h('p',{class:'foot',text:r.src}));
+  B.sheet({title:r.head.split(' · ')[0],body:body}); };
 B.lureSug={collect:collect,query:query,levels:levels,suggest:suggest,practice:practice,sizeAdvice:sizeAdvice,groupOf:groupOf,lightAt:lightAt,clrOf:clrOf,ctxNow:ctxNow,todayCtx:todayCtx,K:K,MIN_BITES:MIN_BITES,reset:function(){ memo=null; memoKey=''; }};
 })();
