@@ -88,14 +88,14 @@ test('phone: watch end closes a trip that started ON THE PHONE too, after the un
   const now = Date.now(), p = phone({ safe: { active: true, id: 'trip-abc', start: now - 3600e3 }, wlive: { tid: 'trip-abc', s: now - 3600e3, e: now - 60e3, on: 0 } });
   assert.equal(await p.B.tripWatchPoll(), 'end');
   assert.equal(p.ended.length, 0, 'not closed before the undo window');
-  const t = p.toasts.pop(); assert.match(t.m, /τελείωσε από το ρολόι/); assert.equal(t.act.label, 'Αναίρεση');
-  const w = p.timers.filter(x => x.ms > 60000).pop(); assert.ok(w && w.ms <= 3 * 60000);
+  const t = p.toasts.pop(); assert.match(t.m, /τελείωσε από το ρολόι/); assert.equal(t.act.map(a => a.label).join('|'), 'Κλείσε τώρα|Αναίρεση');
+  const w = p.timers.filter(x => x.ms > 50000).pop(); assert.ok(w && w.ms <= 60000, 'watch-undo 1.14.142: 1′ window');
   w.f(); assert.deepEqual(p.ended, [now - 60e3], 'closes with the watch end time');
 });
 
 test('phone: «Αναίρεση» keeps the trip, reopens safety, and the same watch end is not applied twice', async () => {
   const now = Date.now(), p = phone({ safe: { active: true, id: 'trip-abc', start: now - 3600e3 }, wlive: { tid: 'trip-abc', e: now - 60e3, on: 0 } });
-  await p.B.tripWatchPoll(); p.toasts.pop().act.fn();
+  await p.B.tripWatchPoll(); p.toasts.pop().act.find(a => a.label === 'Αναίρεση').fn();
   assert.deepEqual(p.ended, ['reopen']); assert.equal(p.B.tripWatchPending(), null);
   assert.equal(p.L.get('alkyon-trip-live').on, 1, 'the watch sees the phone trip again (it does not rejoin: ptDone)'); assert.equal(p.L.get('alkyon-trip-live').ws, 1);
   assert.equal(await p.B.tripWatchPoll(), null);
@@ -120,4 +120,24 @@ test('watches: Wear OS and Apple Watch stop on pe (same id), vibrate, «Τέλο
   assert.equal(g.en.PhoneEnd, 'Trip ended|on the phone'); assert.equal(g.el.PhoneEnd, 'Τέλος από|το κινητό');
   assert.ok(SRC('android/wear/src/main/java/com/alkyonfishing/app/wear/S.kt').includes('"PhoneEnd" to "Τέλος από|το κινητό"'), 'run watch/gen-strings.py');
   assert.ok(SRC('ios/App/AlkyonShared/Strings.swift').includes('PhoneEnd'), 'run watch/gen-strings.py');
+});
+
+/* watch-undo (6/12/2026, 1.14.142, απόφαση Dinos 06:25): 1′ αντί για 3′ και «Κλείσε τώρα» */
+test('watch-undo: «Κλείσε τώρα» closes at once with the watch end time; message counts in seconds under 1′', async () => {
+  const now = Date.now(), p = phone({ safe: { active: true, id: 'trip-abc', start: now - 3600e3 }, wlive: { tid: 'trip-abc', s: now - 3600e3, e: now - 30e3, on: 0 } });
+  assert.equal(await p.B.tripWatchPoll(), 'end');
+  const t = p.toasts.pop(); assert.match(t.m, /σε (60″|1′)\.$/); assert.ok(t.ms <= 60000);
+  t.act.find(a => a.label === 'Κλείσε τώρα').fn();
+  assert.deepEqual(p.ended, [now - 30e3]); assert.equal(p.B.tripWatchPending(), null);
+  p.L.set('alkyon-trip-wend', { id: 'trip-abc', e: now, until: now + 20e3 }); p.L.set('alkyon-safe', { active: true, id: 'trip-abc', start: now - 3600e3 });
+  p.B.tripWatchEnd(now); const t2 = p.toasts.pop(); assert.match(t2.m, /σε (60″|1′)\./);
+});
+
+test('watch-undo: toast takes one or two actions; «What\'s new» 1.14.142 ΕΛ/EN, How it works, version', () => {
+  const u = SRC('v4/ui.js'); assert.match(u, /var acts=act\?\[\]\.concat\(act\):\[\]/); assert.match(u, /h\('div',\{class:'tacts'\},bt\)/);
+  assert.match(SRC('v4/app.css'), /\.toast \.tacts\{display:flex;flex-direction:column/);
+  assert.match(SRC('v4/trip-watch.js'), /UNDO_MS=60000/);
+  const Hh = SRC('v4/help.js'); assert.match(Hh, /\['1\.14\.142',\[T\('Ρολόι: όταν τελειώνεις την έξοδο στο ρολόι, το κινητό κλείνει την έξοδο σε 1 λεπτό/);
+  assert.match(Hh, /the phone gives you 1 minute for «Undo» or «Close now»/); assert.ok(!/«Αναίρεση» για 3 λεπτά\. Αν/.test(Hh));
+  const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
 });

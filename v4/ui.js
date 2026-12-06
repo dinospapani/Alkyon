@@ -37,7 +37,9 @@ function toast(msg,ms,act){
     tEl.addEventListener('click',function(e){ if(e.target.closest('.tact')) return; if(!tEl.classList.contains('full')&&tEl.classList.contains('long')){ tEl.classList.add('full'); clearTimeout(tT); tT=setTimeout(function(){ tEl.classList.remove('on'); },9000); } else tEl.classList.remove('on'); }); }
   tEl.replaceChildren(h('span',{text:msg})); tEl.classList.toggle('act',!!act); tEl.classList.remove('full'); tEl.classList.toggle('long',String(msg||'').length>90);
   if(String(msg||'').length>90&&!act) tEl.append(h('small',{class:'tmore',text:T('▾ Πάτα για ολόκληρο','▾ Tap to read all')})); /* 1.14.13 */
-  if(act) tEl.append(h('button',{type:'button',class:'tact',text:act.label,onclick:function(){ clearTimeout(tT); tEl.classList.remove('on'); act.fn(); }}));
+  /* watch-undo (6/12/2026, 1.14.142): act μπορεί να είναι και πίνακας (π.χ. «Κλείσε τώρα» + «Αναίρεση»)· τότε τα κουμπιά μπαίνουν το ένα κάτω από το άλλο */
+  var acts=act?[].concat(act):[], bt=acts.map(function(a){ return h('button',{type:'button',class:'tact',text:a.label,onclick:function(){ clearTimeout(tT); tEl.classList.remove('on'); a.fn(); }}); });
+  if(bt.length>1) tEl.append(h('div',{class:'tacts'},bt)); else if(bt.length) tEl.append(bt[0]);
   /* 27/11/2026: στη Λειτουργία ψαρέματος το μήνυμα μπαίνει πάνω από τα στρογγυλά κουμπιά (πράσινο ψάρι κ.λπ.), όπου κι αν τα έχει σύρει ο χρήστης· πριν το μακρύ μήνυμα τα σκέπαζε και έπιανε το πάτημα */
   try{ var fbx=document.body.classList.contains('maptrip')&&!document.querySelector('.sheet.on')?document.querySelector('.fishbtns'):null, fr=fbx&&getComputedStyle(fbx).display!=='none'?fbx.getBoundingClientRect():null;
     tEl.style.bottom=fr&&fr.height?Math.round(window.innerHeight-fr.top+12)+'px':''; }catch(e){ tEl.style.bottom=''; }

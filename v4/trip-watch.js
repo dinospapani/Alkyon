@@ -3,7 +3,7 @@
    1) Το κινητό γράφει στις ρυθμίσεις του λογαριασμού (alkyon-trip-live) την ενεργή του έξοδο. Το ρολόι τη βλέπει στην πρόγνωση (pt) και, όταν ανοίξεις το Alkyon,
       ξεκινά την καταγραφή του με τον ίδιο κωδικό εξόδου. Τα ψάρια του ρολογιού μπαίνουν έτσι κατευθείαν στην έξοδο του κινητού.
    2) Αν ξεκινήσεις από το ρολόι, ο server γράφει ιδιωτική εγγραφή kind 'wlive'. Το κινητό, όταν ανοίξει, ξεκινά την ίδια έξοδο (B.tripJoin), χωρίς ειδοποίηση επαφής.
-      watch-sync (1/12/2026): όταν τελειώσει η έξοδος στο ρολόι, τελειώνει και η έξοδος του κινητού με τον ίδιο κωδικό (όπου κι αν ξεκίνησε), με «Αναίρεση» 3′.
+      watch-sync (1/12/2026): όταν τελειώσει η έξοδος στο ρολόι, τελειώνει και η έξοδος του κινητού με τον ίδιο κωδικό (όπου κι αν ξεκίνησε), με «Αναίρεση» 3′ (1.14.142: 1′ και «Κλείσε τώρα»).
       Όταν τελειώσει στο κινητό, ο server το δίνει στο ρολόι (pe) και το ρολόι σταματά με δόνηση.
    3) Ό,τι κι αν γίνει (ρολόι χωρίς σύνδεση, παλιά έκδοση), η έξοδος του ρολογιού που επικαλύπτεται χρονικά με έξοδο του κινητού ενώνεται μαζί της:
       η διαδρομή του ρολογιού μπαίνει μόνο αν το κινητό δεν έχει δική του, τα ψάρια του ρολογιού δείχνουν την έξοδο του κινητού, η εγγραφή του ρολογιού σβήνεται.
@@ -57,13 +57,16 @@ B.tripWatchPoll=function(){ var cl=C(); if(busy||!cl||!cl.session||!cl.session()
 
 /* watch-sync: λήξη από το ρολόι με «Αναίρεση». Η έξοδος κλείνει οριστικά μετά από UNDO_MS (ή με το επόμενο άνοιγμα της εφαρμογής, αν έχει περάσει).
    Ο server έκλεισε ήδη την ασφάλεια της εξόδου· η αναίρεση την ξανανοίγει (B.trip.reopen → safety_trips 'active'). */
-var WEND='alkyon-trip-wend', UNDO_MS=3*60000, wT=null;
+/* watch-undo (6/12/2026, 1.14.142, απόφαση Dinos 06:25): περιθώριο 1′ αντί για 3′ και κουμπί «Κλείσε τώρα» δίπλα στην «Αναίρεση» */
+var WEND='alkyon-trip-wend', UNDO_MS=60000, wT=null;
 function pend(){ var p=ls.get(WEND,null), s=safe(); if(p&&(!s.active||s.id!==p.id)){ ls.set(WEND,null); return null; } return p; }
 function finish(){ clearTimeout(wT); wT=null; var p=pend(); if(!p) return false; ls.set(WEND,null); if(B.trip&&B.trip.back) B.trip.back(p.e); return true; }
 function undo(){ clearTimeout(wT); wT=null; var p=pend(); if(!p) return; ls.set(WEND,null); try{ if(B.trip&&B.trip.reopen) B.trip.reopen(); }catch(e){}
   ls.set(KEY,null); B.tripLiveSync(); B.toast(T('Η έξοδος συνεχίζει στο κινητό. Το ρολόι έχει σταματήσει την καταγραφή του.','The trip continues on the phone. The watch has stopped its own recording.'),6000); }
 function nag(){ var p=pend(); if(!p) return; var left=Math.max(0,p.until-Date.now()); if(!left){ finish(); return; }
-  B.toast(T('⌚ Η έξοδος τελείωσε από το ρολόι. Κλείνει και εδώ σε ','⌚ The trip ended on the watch. It closes here too in ')+Math.max(1,Math.ceil(left/60000))+T('′.','′.'),Math.min(left,60000),{label:T('Αναίρεση','Undo'),fn:undo});
+  var tl=left>=60000?Math.ceil(left/60000)+'′':Math.max(1,Math.ceil(left/1000))+'″';
+  B.toast(T('⌚ Η έξοδος τελείωσε από το ρολόι. Κλείνει και εδώ σε ','⌚ The trip ended on the watch. It closes here too in ')+tl+'.',Math.min(left,60000),
+    [{label:T('Κλείσε τώρα','Close now'),fn:finish},{label:T('Αναίρεση','Undo'),fn:undo}]);
   clearTimeout(wT); wT=setTimeout(finish,left); }
 B.tripWatchEnd=function(endAt){ var s=safe(); if(!s.active||!s.id) return false; ls.set(WEND,{id:s.id,e:endAt||Date.now(),until:Date.now()+UNDO_MS}); nag(); return true; };
 B.tripWatchPending=function(){ return pend(); };
