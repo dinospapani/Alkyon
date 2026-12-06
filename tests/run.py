@@ -4388,13 +4388,14 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='line')); ty.value='line'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(1200);
-      const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='super 8 slick'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
-      [...sh.querySelectorAll('.tksgo')].find(x=>x.textContent==='PowerPro Super 8 Slick').dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400);
-      o.ask=(sh.querySelector('.tkvars small')||{}).textContent||''; const vb=[...sh.querySelectorAll('.tkvar')]; o.n=vb.length; vb.find(x=>/20lb 274m/.test(x.textContent)).click(); await W(400);
+      const nm=sh.querySelector('.tksw input'); let sg=null;
+      for(let i=0;i<40&&!sg;i++){ nm.focus(); nm.value='super 8 slick'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(250); sg=[...sh.querySelectorAll('.tksgo')].find(x=>x.textContent==='PowerPro Super 8 Slick'); }   /* η βιβλιοθήκη νημάτων φορτώνει αργά όταν τρέχουν πολλά μαζί */
+      if(!sg) return {err:'no suggestion'}; sg.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400);
+      o.ask=(sh.querySelector('.tkvars small')||{}).textContent||''; const vb=[...sh.querySelectorAll('.tkvar')]; o.n=vb.length; const v20=vb.find(x=>/20lb 274m/.test(x.textContent)); if(!v20) return Object.assign(o,{err:'no 20lb'}); v20.click(); await W(400);
       const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input').value; };
       o.name=nm.value; o.spec=val('Χαρακτηριστικά'); o.m=val('Μέτρα'); o.hid=sh.querySelector('.tkvars').hidden; return o; }""")
     check('fixes-1206b: βιβλιοθήκη: σειρά νήματος → «Ποιο μέγεθος έχεις;» με τα μεγέθη της → το πάτημα γράφει το συγκεκριμένο (20 lb, 274 m)',
-          r and 'Ποιο μέγεθος' in r['ask'] and r['n']>=20 and r['name'].endswith('20lb 274m') and '20 lb' in (r['spec'] or '') and '–' not in (r['spec'] or '') and r['m']=='274' and r['hid'] and not pg._errs, [r,pg._errs]); c.close()
+          r and not r.get('err') and 'Ποιο μέγεθος' in r['ask'] and r['n']>=20 and r['name'].endswith('20lb 274m') and '20 lb' in (r['spec'] or '') and '–' not in (r['spec'] or '') and r['m']=='274' and r['hid'] and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AK.biteDetail(AK.store.get('bites','b1')); await W(500);
       const bt=[...document.querySelectorAll('.sheet.on .tfone button')][0]; o.btn=bt?bt.textContent:''; if(bt) bt.click(); await W(600);
