@@ -907,12 +907,12 @@ function measured(box,p,modelNow,wb){
   function phone(){ if(!B.baro||!B.baro.ok()) return; var l=B.baro.last(); if(!l||Date.now()-l.t>45*60000) return; var U=window.AlkyonUnits, pf=function(v){ return U&&U.press?U.press(v):B.num(v,1)+' hPa'; }, d1=B.baro.trend(1), d3=B.baro.trend(3), sg=function(v){ return (v>0?'+':v<0?'−':'±')+B.num(Math.abs(v),1)+' hPa'; };
     var old=box.querySelector('.phonep'); if(old) old.remove();
     box.append(h('p',{class:'foot phonep',text:'📱 '+T('Βαρόμετρο κινητού: ','Phone barometer: ')+pf(l.hpa)+(d1!=null?' · '+sg(d1)+T(' την τελευταία ώρα',' in the last hour'):'')+(d3!=null?' · '+sg(d3)+T(' σε 3 ώρες',' in 3 h'):'')+(B.baro.offset()?'':T(' (χωρίς διόρθωση ακόμα)',' (not calibrated yet)'))})); }
-  if(B.baro&&B.baro.ok()){ if(modelNow!=null) B.baro.calib(modelNow,'model'); phone(); }
+  if(B.baro&&B.baro.ok()){ if(modelNow!=null) B.baro.calib(modelNow,'model',p); phone(); }
   /* garmin-baro: σειρά κινητό > Garmin > σταθμός > μοντέλο· η γραμμή Garmin μόνο όταν δεν φαίνεται βαρόμετρο κινητού */
   (function(){ var l=B.baro&&B.baro.ok()&&B.baro.last(), ph=l&&Date.now()-l.t<=45*60000; if(ph||!wb||!wb.fresh) return; var U=window.AlkyonUnits, pf=function(v){ return U&&U.press?U.press(v):B.num(v,1)+' hPa'; }, dt=new Date(wb.last[0]);
     var old=box.querySelector('.garminp'); if(old) old.remove();
     box.append(h('p',{class:'foot garminp',text:'⌚ '+T('Βαρόμετρο Garmin: ','Garmin barometer: ')+pf(wb.last[1])+(wb.d3!=null?' · '+(wb.d3>0?'+':wb.d3<0?'−':'±')+B.num(Math.abs(wb.d3),1)+T(' hPa σε 3 ώρες',' hPa in 3 h'):'')+' ('+B.pad(dt.getHours())+':'+B.pad(dt.getMinutes())+')'})); })();
-  var show0=show; show=function(r){ show0(r); if(r&&r.s&&r.s.pres!=null&&r.d<=30&&B.baro&&B.baro.ok()){ B.baro.calib(r.s.pres,'station'); phone(); } };
+  var show0=show; show=function(r){ show0(r); if(r&&r.s&&r.s.pres!=null&&r.d<=30&&B.baro&&B.baro.ok()){ B.baro.calib(r.s.pres,'station',{lat:r.s.lat,lon:r.s.lon}); phone(); } };
   if(p.lat==null) return; var c=ls.get('alkyon-obsp',null); if(c&&Date.now()-c.t<10*60000&&c.v){ show(pick(c.v)); return; }
   var to; try{ to=AbortSignal.timeout(10000); }catch(e){}
   fetch(SUPA+'/functions/v1/smart-api',{signal:to,headers:{apikey:SKEY,Authorization:'Bearer '+SKEY}}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ var l=Array.isArray(j)?j:[]; ls.set('alkyon-obsp',{t:Date.now(),v:l}); show(pick(l)); }).catch(function(){});

@@ -265,8 +265,8 @@ function fullChart(b,box,opts){ var W=window.AK&&window.AK.biteWin, PC=window.AK
     if(sp){ shade.push({a:sp.a,b:sp.e,cls:'win'}); marks.push({t:sp.e,cls:'stop',lbl:T('σταμάτησαν ','stopped ')+hm(sp.e)}); }
     /* catch-baro: η μετρημένη πίεση του Garmin που κρατήθηκε στο ψάρι (ίδιος έλεγχος ±8 hPa με το μοντέλο στο πιάσιμο) */
     var wm=b.wbaro&&Array.isArray(b.wbaro.pts)?b.wbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(wm&&!wbModelOk(wm,ms,pts[ci].p)) wm=null;
-    /* catch-baro3 (1.14.151): και η πίεση του κινητού (b.pbaro, ίδιος έλεγχος 8 hPa) και οι καμπές της πίεσης «καιρού» (▲▼) */
-    var pm=b.pbaro&&Array.isArray(b.pbaro.pts)?b.pbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(pm&&!wbModelOk(pm,ms,pts[ci].p)) pm=null;
+    /* catch-baro3 (1.14.151): και η πίεση του κινητού (b.pbaro, ευθυγραμμισμένη με το μοντέλο από 1.14.159) και οι καμπές της πίεσης «καιρού» (▲▼) */
+    var pm=b.pbaro&&Array.isArray(b.pbaro.pts)?b.pbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(pm){ var pmA=pbAlign(pm,ms,pts[ci].p); pm=pmA?pmA.pts:null; }
     var PD=window.AlkyonPdyn, pt0=null; try{ if(PD){ var ser=pts.filter(function(q){ return q.p!=null; }).map(function(q){ return [q.t,q.p]; }), wser=PD.smoothH(ser).map(function(q){ return [q[0],q[1]-PD.s2(q[0],b.lat,b.lon)]; }); pt0=PD.turns(wser,{win:2*HOUR}); } }catch(e){}
     /* cond-turns (1.14.152, Dinos 13:05): κουμπιά στρώσεων πάνω από το γράφημα· ανοιχτά από προεπιλογή πίεση, άνεμος, μέρα/νύχτα, ψάρια της εξόδου */
     var ev=opts&&opts.events?opts.events:tripEvents(b), wsh=windShifts(pts), bo=boatSeries(b);   /* admin-conditions: τα γεγονότα της εξόδου έρχονται από τη σελίδα Admin */
@@ -347,10 +347,10 @@ function pbThin(a){ var by={}, ks=[]; a.forEach(function(q){ var k=Math.floor(q[
 function pbAround(ser,off,ms){ return pbThin((ser||[]).filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])&&Math.abs(q[0]-ms)<=6*HOUR; }).map(function(q){ return [+q[0],q[1]+(off||0)]; }).filter(function(q){ return q[1]>870&&q[1]<1090; })); }
 function pbKeep(b){ try{ var A=window.AK, BR=A&&A.baro; if(!BR||!BR.ok||!BR.ok()||!BR.series) return; var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)||ms>Date.now()+10*MIN) return;
     var cur=((C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[]).find(function(x){ return x.id===b.id; }); if(!cur||cur.deleted) return;
-    var a=pbAround(BR.series(),BR.offset?BR.offset():0,ms); if(!a.length) return; var model=valid(cur)&&cur.wx.p?cur.wx.p[K]:null; if(!wbModelOk(a,ms,model)) return;
+    var a=pbAround(BR.series(),BR.offset?BR.offset():0,ms); if(!a.length) return; var model=valid(cur)&&cur.wx.p?cur.wx.p[K]:null, al=pbAlign(a,ms,model); if(!al) return; a=al.pts;
     var old=cur.pbaro&&Array.isArray(cur.pbaro.pts)?cur.pbaro.pts:[], by={}; old.concat(a).forEach(function(q){ by[Math.floor(q[0]/(10*MIN))]=q; });
     var m=Object.keys(by).map(function(k){ return by[k]; }).sort(function(x,y){ return x[0]-y[0]; }); if(m.length<=old.length) return;
-    var pb={pts:m,src:'phone'}; return save(cur,Object.assign({pbaro:pb},measFor(Object.assign({},cur,{pbaro:pb}),ms))).then(function(){ refresh(cur.id); }); }catch(e){} }
+    var pb={pts:m,src:'phone'}; if(al.sh) pb.sh=al.sh; return save(cur,Object.assign({pbaro:pb},measFor(Object.assign({},cur,{pbaro:pb}),ms))).then(function(){ refresh(cur.id); }); }catch(e){} }
 function measFor(nb,ms){ var PD=window.AlkyonPdyn; try{ var p=PD?PD.measPatch(nb,ms):null; if(p&&p.ptm===null){ p.ptm=undefined; } return p||{}; }catch(e){ return {}; } }
 var wbM={t:0,v:null,p:null};
 function wbFetch(){ var A=window.AK, cl=A&&A.cloud&&A.cloud.session&&A.cloud.session()?A.cloud:null; if(!cl||!cl.rest) return Promise.resolve(null);
@@ -363,6 +363,12 @@ function wbAround(d,b,model){ if(!d||!Array.isArray(d.pts)||typeof b.lat!=='numb
   if(d.lat!=null&&d.lon!=null&&wbKm(b.lat,b.lon,+d.lat,+d.lon)>60) return null;
   var a=d.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])&&q[1]>870&&q[1]<1090&&Math.abs(q[0]-ms)<=6*HOUR; }).map(function(q){ return [+q[0],Math.round(q[1]*10)/10]; }).sort(function(x,y){ return x[0]-y[0]; });
   if(!a.length) return null; return wbModelOk(a,ms,model)?a:null; }
+/* phone-baro-fix (Dinos 6/12 14:32, 7): η σειρά του κινητού «ευθυγραμμίζεται» με το μοντέλο στη στιγμή του ψαριού: κρατά την ΤΑΣΗ (ακριβής),
+   η απόλυτη τιμή από το μοντέλο (απόφαση 6/12). Πριν, μια λάθος διόρθωση (π.χ. +15 hPa από το σπίτι) έκανε τη γραμμή να απορρίπτεται (έλεγχος 8 hPa).
+   Μόνο αν η διαφορά > 25 hPa (σφάλμα αισθητήρα) δεν κρατιέται. Το sh γράφεται στο ψάρι, για να φαίνεται τι έγινε. */
+function pbAlign(a,ms,model){ if(!a||!a.length) return null; if(model==null) return {pts:a,sh:0}; var c=a[0]; a.forEach(function(q){ if(Math.abs(q[0]-ms)<Math.abs(c[0]-ms)) c=q; });
+  var sh=Math.round((model-c[1])*10)/10; if(Math.abs(sh)>25) return null; if(Math.abs(sh)<0.5) return {pts:a,sh:0};
+  return {pts:a.map(function(q){ return [q[0],Math.round((q[1]+sh)*10)/10]; }),sh:sh}; }
 function wbModelOk(a,ms,model){ if(model==null||!a||!a.length) return true; var c=a[0]; a.forEach(function(q){ if(Math.abs(q[0]-ms)<Math.abs(c[0]-ms)) c=q; }); return Math.abs(c[1]-model)<=8; }
 function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)||ms>Date.now()+10*MIN||typeof b.lat!=='number') return;
     wbFetch().then(function(d){ var cur=((C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[]).find(function(x){ return x.id===b.id; }); if(!cur||cur.deleted) return;

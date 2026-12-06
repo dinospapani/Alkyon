@@ -1717,7 +1717,8 @@ with sync_playwright() as p:
     check('Χάρτης: διπλό πάτημα = ζουμ μέσα, διπλό πάτημα και σύρσιμο = ζουμ με ένα δάχτυλο, δύο δάχτυλα = ζουμ έξω (1.13.8)', z1==11 and z2==13 and z3==12 and not pg._errs, [z1,z2,z3,pg._errs]); c.close()
     print('# 1.14.88+ μέρος 48: Βαρόμετρο κινητού: τάση 1 και 3 ωρών, διόρθωση μ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
-    r=pg.evaluate("""async()=>{ const now=Date.now(); localStorage.removeItem('alkyon-v4-baro'); localStorage.removeItem('alkyon-v4-barooff');
+    # phone-baro-fix (1.14.159, δηλωμένη αλλαγή): η διόρθωση θέλει θέση κινητού (ισχύει μόνο κοντά εκεί που έγινε) → το test δίνει τη θέση του GPS της δοκιμής (35,0 · 33,3)
+    r=pg.evaluate("""async()=>{ const now=Date.now(); localStorage.removeItem('alkyon-v4-baro'); localStorage.removeItem('alkyon-v4-barooff'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0,lon:33.3,t:now}));
       for(let i=0;i<=36;i++) AK.baro._save({t:now-(180-i*5)*60000,hpa:1015-i*5/60*0.6});
       AK.baro._test({available:()=>Promise.resolve({ok:true}),read:()=>Promise.resolve({hpa:1013.2,t:Date.now()})}); await AK.baro.read();
       const d1=AK.baro.trend(1), d3=AK.baro.trend(3); AK.baro.calib(1014.0,'station'); const off=AK.baro.offset(), fc=AK.baro.forCatch(now);
@@ -4265,6 +4266,15 @@ with sync_playwright() as p:
     check('safety-end: νέα έξοδος → PATCH μόνο της παλιάς αυτής της συσκευής, μόνο αν είναι ακόμα active, status done + done_sent (χωρίς μήνυμα)· η λίστα αδειάζει',
           len(pt)==1 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&status=eq.active') and '"done_sent":true' in pt[0][2] and r==[], (pt,r))
     check('safety-end: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# phone-baro-fix (1.14.159): διόρθωση βαρόμετρου κινητού μόνο κοντά εκεί που έγινε')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const now=Date.now(); localStorage.removeItem('alkyon-v4-baro'); localStorage.removeItem('alkyon-v4-barooff'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0,lon:33.3,t:now}));
+      AK.baro._test({available:()=>Promise.resolve({ok:true}),read:()=>Promise.resolve({hpa:996.5,t:Date.now()})}); await AK.baro.read(); AK.baro.calib(1011.5,'model',{lat:35.01,lon:33.31});
+      const home=[AK.baro.offset(), Math.round(AK.baro.last().hpa*10)/10]; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.85,lon:33.1,t:now})); AK.baro._save({t:now+1000,hpa:1011.7});
+      return {home, sea:[AK.baro.offset(), AK.baro.last().hpa]}; }""")
+    check('phone-baro-fix: διόρθωση +15 στο «σπίτι» → στη θάλασσα (24 km) καμία διόρθωση, η τιμή μένει 1011,7 (όχι 1026,7)', r and r['home']==[15,1011.5] and r['sea']==[0,1011.7], r)
+    check('phone-baro-fix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
