@@ -24,7 +24,7 @@ jobs:
         run: node --test tests/unit/wx-worker.test.mjs tests/unit/wx-grid.test.mjs
       - name: Ανέβασμα
         working-directory: cloudflare/wx
-        run: npx --yes wrangler@4 deploy
+        run: npx --yes wrangler@4 deploy --config wrangler.toml   # χωρίς --config το wrangler 4 έπαιρνε το wrangler.jsonc του website (6/12 18:01)
       - name: Έλεγχος ότι απαντά (/wx/health)
         run: |
           for i in 1 2 3 4 5 6; do
