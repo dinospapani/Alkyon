@@ -4154,6 +4154,28 @@ with sync_playwright() as p:
     r=poll(pg,"()=>[...document.querySelectorAll('.hcard .row span')].map(x=>x.textContent)",lambda x: x and 'Πίεση καιρού' in x, 6000)
     check('catch-baro3/cond-turns: Πρόγνωση › Ανά ώρα: γραμμή «Πίεση καιρού» (μοντέλο, χωρίς το καθημερινό κύμα)', r and 'Πίεση καιρού' in r and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# effort-zero (1.14.153): ώρες ψαρέματος με τις εξόδους χωρίς ψάρι, τσιμπήματα («Χάθηκε»), «Έπιασες κάτι;» από την έξοδο')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, d='2026-11-20', T0=Date.parse('2026-11-20T05:00:00Z'), H=3600000;
+      AK.store.save('trips',{sid:'ez-a',date:d,startMs:T0,endMs:T0+4*H,count:3,tkLoss:[{t:T0+H}]});
+      AK.store.save('trips',{sid:'ez-z',date:d,startMs:T0+5*H,endMs:T0+7*H});
+      AK.store.save('trips',{sid:'ez-u',date:d,startMs:T0+8*H,endMs:T0+11*H,fish0:'unlogged'});
+      AK.store.save('bites',{date:d,time:'08:00',species:'Σαργός',trip:'ez-a',cnt:3}); AK.store.save('bites',{date:d,time:'09:00',species:'Σαργός',trip:'ez-a',miss:true});
+      AK.store.save('bites',{date:d,time:'12:00',species:'Λυθρίνι',trip:'ez-z',miss:true});
+      AK.logTab('stats'); await W(1200);
+      o.k=[...document.querySelectorAll('.kpis .kpi')].map(x=>[x.querySelector('b').textContent,x.querySelector('span').textContent]);
+      o.line=(document.querySelector('.effln')||{}).textContent||'';
+      const tz=AK.store.raw('trips').find(x=>x.sid==='ez-z'); AK.tripDetail(tz); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      o.act=sh?[...sh.querySelectorAll('.row')].map(x=>x.textContent).filter(x=>x.startsWith('Δραστηριότητα')):[]; const zc=sh&&sh.querySelector('.zeroc'); o.zc=!!zc;
+      if(zc){ zc.querySelector('button').click(); await W(600); const q=[...document.querySelectorAll('.sheet.on')].pop(); const nb=q&&[...q.querySelectorAll('button')].find(x=>x.textContent==='Δεν έπιασα τίποτα'); if(nb){ nb.click(); await W(500); } }
+      o.f0=AK.store.raw('trips').find(x=>x.sid==='ez-z').fish0; return o; }""")
+    check('effort-zero: Στατιστικά «ψάρια ανά ώρα» = 3 ψάρια / 6 ώρες (μαζί η έξοδος χωρίς ψάρι, όχι η «δεν τα έγραψα»)', r and ['0,50','ψάρια ανά ώρα'] in r['k'], r)
+    check('effort-zero: γραμμή «Ώρες ψαρέματος: 6,0 h σε 2 εξόδους (1 χωρίς ψάρι) · τσιμπήματα ανά ώρα 0,83 · χαμένος εξοπλισμός 1 · 1 έξοδος δεν μετρά»',
+          r and r['line'].startswith('Ώρες ψαρέματος: 6,0 h σε 2 εξόδους (1 χωρίς ψάρι)') and 'τσιμπήματα ανά ώρα: 0,83' in r['line'] and 'χαμένος εξοπλισμός: 1' in r['line'] and '1 έξοδος δεν μετρά' in r['line'], r)
+    check('effort-zero: Έξοδος χωρίς ψάρι: «Δραστηριότητα 0,5 τσιμπήματα/ώρα (0 ψάρια + 1 «Χάθηκε»)» και «Έπιασες κάτι;» → «Δεν έπιασα τίποτα» γράφεται στην έξοδο',
+          r and r['act'] and '0,5 τσιμπήματα/ώρα' in r['act'][0] and '1 «Χάθηκε»' in r['act'][0] and r['zc'] and r['f0']=='none', r)
+    check('effort-zero: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
