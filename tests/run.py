@@ -4222,6 +4222,18 @@ with sync_playwright() as p:
     r=pg.evaluate("async()=>{ await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await new Promise(z=>setTimeout(z,1200)); const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?s.textContent:''; }")
     check('admin-conditions: χωρίς τη συνάρτηση στη βάση → «Η σελίδα δεν είναι ακόμα ενεργή στον server»', 'δεν είναι ακόμα ενεργή στον server' in r and not pg._errs, [r[:200],pg._errs]); c.close()
 
+    print('# fixes-1206 (1.14.156): λίστα Δόλωμα/Τεχνική με άδειο πεδίο, καρτέλες Προφίλ με φόντο, κατεύθυνση κύματος')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const d=document.createElement('datalist'); d.id='fx1206dl'; for(let i=0;i<30;i++){ const x=document.createElement('option'); x.value='Τεχνική '+i; d.appendChild(x); } document.body.appendChild(d);
+      localStorage.setItem('alkyon-v4-sluse-fx1206dl',JSON.stringify({'Τεχνική 17':3,'Τεχνική 5':1}));
+      const inp=document.createElement('input'); inp.setAttribute('list','fx1206dl'); const wr=document.createElement('div'); wr.appendChild(inp); document.body.appendChild(wr); inp.focus(); await W(200);
+      const bx=wr.querySelector('.tksug'); o.open=!!bx&&!bx.hidden; o.first=bx?[...bx.querySelectorAll('.tksgo')].slice(0,3).map(x=>x.textContent):[]; o.n=bx?bx.querySelectorAll('.tksgo').length:0;
+      bx&&bx.querySelectorAll('.tksgo')[2].click(); o.cnt=JSON.parse(localStorage.getItem('alkyon-v4-sluse-fx1206dl'))['Τεχνική 0']||0;
+      const pt=document.querySelector('.seg.ptabs'); o.bg=pt?getComputedStyle(pt).backgroundColor:null; wr.remove(); d.remove(); return o; }""")
+    check('fixes-1206: πάτημα σε άδειο πεδίο με 30 επιλογές → ανοίγει λίστα, πρώτα οι πιο συχνές (17, 5), μέτρημα της επιλογής', r and r['open'] and r['first'][:2]==['Τεχνική 17','Τεχνική 5'] and r['n']==30 and r['cnt']==1, r)
+    check('fixes-1206: καρτέλες Προφίλ (My stuff / Settings / Account) με αδιαφανές φόντο', r and r['bg'] and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent'), r)
+    check('fixes-1206: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
