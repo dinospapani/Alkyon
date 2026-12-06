@@ -252,7 +252,7 @@ function build(b,box){
 /* 1.12.19: το ίδιο γράφημα με την Πρόγνωση (πίεση, άνεμος, σελήνη, παλίρροια), 6 ώρες πριν ως 6 ώρες μετά (ή γύρω από το «από–έως»).
    Φορτώνει ωριαία δεδομένα (καιρός + θάλασσα)· χωρίς δίκτυο μένει το αποθηκευμένο γράφημα ±3 ωρών. */
 var fcCache={};
-function fullChart(b,box){ var W=window.AK&&window.AK.biteWin, PC=window.AK&&window.AK.pwChart; if(!W||!W.fetch||!PC||typeof b.lat!=='number'||navigator.onLine===false) return;
+function fullChart(b,box,opts){ var W=window.AK&&window.AK.biteWin, PC=window.AK&&window.AK.pwChart; if(!W||!W.fetch||!PC||typeof b.lat!=='number'||navigator.onLine===false) return;
   var ms=C.biteMs(b), sp=W.span?W.span(b):null, a=sp?Math.min(sp.a,ms):ms, e=sp?Math.max(sp.e,ms):ms, tz=typeof b.tz==='number'?b.tz:-new Date(ms).getTimezoneOffset();
   if(e-a>18*HOUR){ a=ms; e=ms; }
   var k=b.id+'|'+a+'|'+e+'|'+b.lat+'|'+b.lon, pr=fcCache[k]||(fcCache[k]=W.fetch(b.lat,b.lon,{a:a-3*HOUR,e:e+3*HOUR,tz:tz}).catch(function(){ delete fcCache[k]; return null; }));
@@ -269,7 +269,7 @@ function fullChart(b,box){ var W=window.AK&&window.AK.biteWin, PC=window.AK&&win
     var pm=b.pbaro&&Array.isArray(b.pbaro.pts)?b.pbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(pm&&!wbModelOk(pm,ms,pts[ci].p)) pm=null;
     var PD=window.AlkyonPdyn, pt0=null; try{ if(PD){ var ser=pts.filter(function(q){ return q.p!=null; }).map(function(q){ return [q.t,q.p]; }), wser=PD.smoothH(ser).map(function(q){ return [q[0],q[1]-PD.s2(q[0],b.lat,b.lon)]; }); pt0=PD.turns(wser,{win:2*HOUR}); } }catch(e){}
     /* cond-turns (1.14.152, Dinos 13:05): κουμπιά στρώσεων πάνω από το γράφημα· ανοιχτά από προεπιλογή πίεση, άνεμος, μέρα/νύχτα, ψάρια της εξόδου */
-    var ev=tripEvents(b), wsh=windShifts(pts), bo=boatSeries(b);
+    var ev=opts&&opts.events?opts.events:tripEvents(b), wsh=windShifts(pts), bo=boatSeries(b);   /* admin-conditions: τα γεγονότα της εξόδου έρχονται από τη σελίδα Admin */
     var cfg0={lat:b.lat,lon:b.lon,tz:tz,rk:'catch',nowI:-1,sel:ci,marks:marks,shade:shade,meas:wm,meas2:pm,pturns:pt0,events:ev,wshifts:wsh,boat:bo,timeLabel:function(t){ return hm(t)+(Math.abs(t-ms)<31*MIN?' ('+T('πιάσιμο','catch')+')':''); }};
     var LYR=layers(), CH=PC(pts,Object.assign({layers:LYR},cfg0)), chartBox=document.createElement('div'); chartBox.className='bwch'; chartBox.append(CH.svg,CH.rd);
     var wrap=document.createElement('div'); wrap.className='bwpw'; wrap.append(layerChips(CH,function(){ var c2=PC(pts,Object.assign({layers:layers()},cfg0)); chartBox.replaceChildren(c2.svg,c2.rd); return c2; }),chartBox);
@@ -391,5 +391,5 @@ function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)
   r.append(x,bt); r.dataset.k='wxfill'; return r;
 });
 
-window.AlkyonBiteWx={moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox};
+window.AlkyonBiteWx={moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox,chart:fullChart};   /* chart: ίδιο γράφημα στη σελίδα Admin (admin-conditions) */
 })();

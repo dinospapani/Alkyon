@@ -4196,6 +4196,32 @@ with sync_playwright() as p:
     check('stats-rate: πάτημα «Άνεμος» → κουτιά ανέμου', r and r.get('wsel')=='Άνεμος' and r['wbars'] and all('kn' in x for x in r['wbars']), r)
     check('stats-rate: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# admin-conditions (1.14.155): σελίδα Admin «Συνθήκες ψαριών (όλοι οι testers)», ίδιο γράφημα με στρώσεις, χωρίς SQL → μήνυμα')
+    def _adc(status):
+        def rt(route):
+            u=route.request.url
+            if 'rpc/admin_conditions' in u:
+                if status!=200: return route.fulfill(status=status, json={'code':'PGRST202'})
+                now=int(time.time()*1000); d=time.strftime('%Y-%m-%d',time.localtime(time.time()-3600*3)); hh=time.strftime('%H:%M',time.localtime(time.time()-3600*3))
+                bs=[{'u':'a1b2c3','id':'x%d'%i,'date':d,'time':hh,'lat':35.0,'lon':33.3,'species':'Σαργός','trip':'t1','pdyn':{'v':1,'model':{'form':'fallPeak','di':{'ph':'rise','amp':0.6}}},'ptm':{'v':'slow','d3':-1.2,'src':'phone'}} for i in range(3)]
+                bs+=[{'u':'a1b2c3','id':'y1','date':d,'time':hh,'lat':35.0,'lon':-33.3,'species':'Λυθρίνι'},{'u':'d4e5f6','id':'y2','date':'2099-01-01','time':'07:00','species':'Σφυρίδα'}]
+                return route.fulfill(json={'at':'x','users':2,'bites':bs,'trips':[{'u':'a1b2c3','id':'tr1','sid':'t1','date':d,'startMs':now-5*3600000,'endMs':now-3600000,'hc':{'v':1,'h':[{'t':now-5*3600000+k*3600000,'dh':1,'f':'fallPeak','w':6} for k in range(4)]}}]})
+            return route.fulfill(json=[])
+        return rt
+    c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _adc(200)); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await W(1500);
+      const s=[...document.querySelectorAll('.sheet.on')].pop(), o={}; if(!s) return null; o.sum=(s.querySelector('.adcsum')||{}).textContent||''; o.h2=[...s.querySelectorAll('h2')].map(x=>x.textContent);
+      o.prob=[...s.querySelectorAll('.row')].map(x=>x.textContent); const li=s.querySelector('.adcli'); if(li){ li.click(); for(let i=0;i<40&&!s.querySelector('.adcch .chl');i++) await W(200); }
+      o.chart=!!s.querySelector('.adcch .chl'); o.ev=[...s.querySelectorAll('.adcch .evg')].length; return o; }""")
+    check('admin-conditions: σελίδα με σύνοψη (ψάρια, testers), «Ψάρια ανά ώρα ψαρέματος (όλοι)», «Πίεση: καιρός και καθημερινό κύμα», «Μετρημένη τάση», «Προβλήματα δεδομένων», «Τελευταίες καταγραφές»',
+          r and '2 testers' in r['sum'] and all(x in r['h2'] for x in ['Ψάρια ανά ώρα ψαρέματος (όλοι)','Πίεση: καιρός και καθημερινό κύμα','Μετρημένη τάση (κινητό / Garmin)','Προβλήματα δεδομένων','Τελευταίες καταγραφές (γράφημα)']), r)
+    check('admin-conditions: προβλήματα: 1 στο μέλλον, 1 με πιθανό λάθος πρόσημο, 1 χωρίς θέση', r and any(x.startswith('Ημερομηνία στο μέλλον1') for x in r['prob']) and any(x.startswith('Πιθανό λάθος πρόσημο συντεταγμένων1') for x in r['prob']) and any(x.startswith('Χωρίς θέση1') for x in r['prob']), r)
+    check('admin-conditions: πάτημα σε καταγραφή → το ίδιο γράφημα ψαριού με κουμπιά στρώσεων και τα ψάρια της εξόδου του tester', r and r['chart'] and r['ev']>=1, r)
+    check('admin-conditions: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _adc(404)); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("async()=>{ await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await new Promise(z=>setTimeout(z,1200)); const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?s.textContent:''; }")
+    check('admin-conditions: χωρίς το SQL στο Supabase → «Χρειάζεται να τρέξει το sql/2026-12-06-admin-conditions.sql»', 'Χρειάζεται να τρέξει το sql/2026-12-06-admin-conditions.sql' in r and not pg._errs, [r[:200],pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
