@@ -34,7 +34,8 @@ test('no tuning: texts and values identical to before (10:00/22:00, 04:00/16:00)
   const P = load(), d = P.diAt(Date.UTC(2026, 11, 3, 6), LAT, LON); assert.ok(!('pk' in d)); assert.match(P.diTxt(d), /κορυφές ~10:00\/22:00, πάτοι ~04:00\/16:00\)$/);
 });
 test('app: local job (no network) once a day, not under webdriver; Statistics line; What’s new 1.14.160', () => {
-  const S = SRC('v4/pdyn.js'); assert.match(S, /if\(!navigator\.webdriver\) setTimeout\(function\(\)\{ B\.pdynTune\(false\); \},40000\);/);
+  const S = SRC('v4/pdyn.js'); /* s2-all 1.14.166 (δηλωμένη αλλαγή, Dinos 17:26 «(β)»): πριν το κούρδισμα διαβάζεται μία φορά τη μέρα και το κύμα της κοινότητας (s2_cells) */
+  assert.match(S, /if\(!navigator\.webdriver\) setTimeout\(function\(\)\{ commFetch\(\)\.then\(function\(\)\{ B\.pdynTune\(true\); \}\); \},40000\);/);
   assert.match(SRC('v4/log-view.js'), /c\.append\(h\('p',\{class:'foot s2tune',text:txt\}\)\);/);
   assert.match(SRC('v4/help.js'), /\['1\.14\.160',\[T\('Πίεση: το καθημερινό κύμα \(κορυφές ~10:00\/22:00\) κουρδίζεται/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));

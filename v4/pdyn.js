@@ -165,15 +165,25 @@ var B=G.AK; B.pdyn=API;
 /* pdyn-tune: κομμάτια μέτρησης = (1) οι σειρές 📱/⌚ των ψαριών σου (±6 ώρες, στη θέση του ψαριού) · (2) οι 48 ώρες του βαρόμετρου του κινητού
    σε κομμάτια 12 ωρών, στη θέση σου (μόνο αν δεν άλλαξες περιοχή 1°). Μία φορά τη μέρα, τοπικά (καμία κλήση δικτύου). Κρατιέται στο alkyon-v4-s2tune. */
 var KT='alkyon-v4-s2tune';
-try{ var t0_=JSON.parse(localStorage.getItem(KT)||'null'); if(t0_&&t0_.c) setTune(t0_.c); }catch(e){}
+try{ var t0_=JSON.parse(localStorage.getItem(KT)||'null'), c0_=JSON.parse(localStorage.getItem('alkyon-v4-s2comm')||'null'); setTune(mergeTune(t0_&&t0_.c,c0_&&c0_.c)); }catch(e){}   /* s2-all: και της κοινότητας */
 function tuneWins(){ var w=[];
   all().forEach(function(b){ if(typeof b.lat!=='number'||typeof b.lon!=='number') return; [b.pbaro,b.wbaro].forEach(function(x){ if(x&&Array.isArray(x.pts)&&x.pts.length>=12) w.push({lat:b.lat,lon:b.lon,pts:x.pts}); }); });
   try{ var p=B.lastPos&&B.lastPos(), ser=B.baro&&B.baro.series?B.baro.series():[]; if(p&&typeof p.lat==='number'&&ser.length){ var a=ser.slice().sort(function(x,y){ return x[0]-y[0]; }), st=a[0][0];
       for(var t=st;t<a[a.length-1][0];t+=12*H){ var seg=a.filter(function(q){ return q[0]>=t&&q[0]<t+12*H; }); if(seg.length>=12) w.push({lat:p.lat,lon:p.lon,pts:seg}); } } }catch(e){}
   return w; }
-B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY) return o.c;
-    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(c); if(!navigator.webdriver) start(60000); /* s2-recompute: ψάρια με παλιό κύμα */ return c; }catch(e){ return null; } };
-if(!navigator.webdriver) setTimeout(function(){ B.pdynTune(false); },40000);
+/* s2-all (1.14.166): το κύμα που δημοσίευσε ο διαχειριστής από τις μετρήσεις ΟΛΩΝ (s2_cells, ≥ 3 testers ανά κελί). Ανά κελί ισχύει όποιο
+   έχει περισσότερες μετρήσεις: της κοινότητας ή του κινητού σου. Μία φορά τη μέρα· χωρίς σύνδεση/χωρίς τον πίνακα → μόνο του κινητού. */
+var KC='alkyon-v4-s2comm', SUPA_='https://sgfohmqwdwtkhtrebnix.supabase.co', SKEY_='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
+function commGet(){ try{ var o=JSON.parse(localStorage.getItem(KC)||'null'); return o&&o.c?o.c:{}; }catch(e){ return {}; } }
+function commFetch(){ var o=null; try{ o=JSON.parse(localStorage.getItem(KC)||'null'); }catch(e){} if(o&&Date.now()-o.t<DAY) return Promise.resolve(o.c); if(navigator.onLine===false) return Promise.resolve(o?o.c:{});
+  return fetch(SUPA_+'/rest/v1/s2_cells?select=cell,n,users,amp,pk,base',{headers:{apikey:SKEY_,Authorization:'Bearer '+SKEY_}}).then(function(r){ return r.ok?r.json():null; })
+    .then(function(rows){ var c={}; (Array.isArray(rows)?rows:[]).forEach(function(x){ if(x&&x.cell&&x.n>=TMIN&&x.users>=3) c[x.cell]={n:x.n,amp:+x.amp,pk:+x.pk,base:x.base,ok:1,comm:1,users:x.users}; });
+      try{ localStorage.setItem(KC,JSON.stringify({t:Date.now(),c:c})); }catch(e){} return c; }).catch(function(){ return o?o.c:{}; }); }
+function mergeTune(own,comm){ var out={}; Object.keys(own||{}).forEach(function(k){ out[k]=own[k]; }); Object.keys(comm||{}).forEach(function(k){ var a=out[k]; if(!a||!a.ok||!(a.n>=comm[k].n)) out[k]=comm[k]; }); return out; }
+B.pdynComm=function(){ return commFetch().then(function(){ return B.pdynTune(true); }); };
+B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY){ setTune(mergeTune(o.c,commGet())); return o.c; }
+    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(mergeTune(c,commGet())); if(!navigator.webdriver) start(60000); /* s2-recompute: ψάρια με παλιό κύμα */ return c; }catch(e){ return null; } };
+if(!navigator.webdriver) setTimeout(function(){ commFetch().then(function(){ B.pdynTune(true); }); },40000);
 
 /* ---------- ξαναϋπολογισμός όλων των ψαριών (Dinos 12:03, Α) ----------
    Μία φορά, στο παρασκήνιο, με όριο: λίγες ομάδες τη φορά· ψάρια της ίδιας μέρας και περιοχής (0,5°) μοιράζονται μία κλήση (ωριαία πίεση

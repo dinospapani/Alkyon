@@ -4315,6 +4315,32 @@ with sync_playwright() as p:
     check('s2-recompute: ψάρι ήδη υπολογισμένο με το μέσο κύμα → μόλις κουρδιστεί η περιοχή ξαναμπαίνει στην ουρά', r['a'] is False and r['b'] is True and 's2r1' in r['q'], r)
     check('s2-recompute: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# s2-all (1.14.166): κύμα πίεσης από όλους τους testers: Admin υπολογίζει/δημοσιεύει, οι εφαρμογές το διαβάζουν')
+    _s2pub=[]
+    def _s2rt(route):
+        u=route.request.url
+        if 'rpc/admin_conditions' in u: return route.fulfill(json={'at':'x','users':0,'bites':[],'trips':[]})
+        if 'rpc/admin_s2_series' in u:
+            import math
+            rows=[]
+            for i in range(9):
+                t0=int(time.time()*1000)-(i+2)*86400000; pts=[]
+                for k in range(-36,37):
+                    t=t0+k*600000; L=((t/3600000+33/15)%24+24)%24; pts.append([t,round(1013+0.8*math.cos(2*math.pi*(L-9.4)/12),2)])
+                rows.append({'u':['aaaaaa','bbbbbb','cccccc'][i%3],'src':'phone','lat':34.7,'lon':33.0,'pts':pts})
+            rows.append({'u':'dddddd','src':'garmin','lat':40.6,'lon':22.9,'pts':rows[0]['pts']})
+            return route.fulfill(json=rows)
+        if 'rpc/admin_s2_publish' in u: _s2pub.append(json.loads(route.request.post_data or '{}')); return route.fulfill(json=len(_s2pub[-1].get('p_cells',[])))
+        if '/rest/v1/s2_cells' in u: return route.fulfill(json=[{'cell':'34|33','n':40,'users':5,'amp':0.66,'pk':9.9,'base':0.64}])
+        return route.fulfill(json=[])
+    c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _s2rt); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await W(1200);
+      const s=[...document.querySelectorAll('.sheet.on')].pop(), b=s&&s.querySelector('.s2go'); if(!b) return null; b.click(); for(let i=0;i<30&&!/Δημοσιεύτηκαν/.test(s.querySelector('.s2res').textContent);i++) await W(200);
+      const o={txt:s.querySelector('.s2res').textContent}; localStorage.removeItem('alkyon-v4-s2comm'); await AK.pdynComm(); o.p=AK.pdyn.s2P(34.7,33.0); o.q=AK.pdyn.s2P(40.6,22.9); return o; }""")
+    check('s2-all: Admin › «Υπολόγισε και δημοσίευσε» → κελί 34·33° (9 μετρήσεις, 3 testers) δημοσιεύεται, κελί 1 tester όχι', r and 'Δημοσιεύτηκαν 1 κελιά' in r['txt'] and len(_s2pub)==1 and [x['cell'] for x in _s2pub[0]['p_cells']]==['34|33'] and _s2pub[0]['p_cells'][0]['users']==3, [r,_s2pub])
+    check('s2-all: η εφαρμογή διαβάζει το s2_cells και χρησιμοποιεί το κύμα της κοινότητας (40 μετρήσεις) για το κελί· αλλού το μέσο', r and r['p']['n']==40 and abs(r['p']['pk']-9.9)<0.01 and r['q']['n']==0, r)
+    check('s2-all: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

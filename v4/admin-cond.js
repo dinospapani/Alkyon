@@ -9,6 +9,22 @@ var PH={peak:['κορυφή','peak'],low:['πάτος','low'],fall:['πέφτε�
 function load(){ var cl=B.cloud; if(!cl||!cl.rest) return Promise.reject(new Error('nocloud'));
   /* το cloud.rest απορρίπτει κάθε μη-ok απάντηση με «HTTP <κωδικός> …»· 404 / PGRST202 = η συνάρτηση δεν υπάρχει ακόμα (δεν έτρεξε το SQL) */
   return cl.rest('rpc/admin_conditions',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){ return r.json(); },function(e){ var m=String(e&&e.message||e); throw new Error(/HTTP 404|PGRST202/.test(m)?'nosql':/HTTP 403|42501|not admin/.test(m)?'noadmin':m); }); }
+function rpc(name,body){ var cl=B.cloud; if(!cl||!cl.rest) return Promise.reject(new Error('nocloud'));
+  return cl.rest('rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})}).then(function(r){ return r.json(); },function(e){ var m=String(e&&e.message||e); throw new Error(/HTTP 404|PGRST202/.test(m)?'nosql':/HTTP 403|42501|not admin/.test(m)?'noadmin':m); }); }
+/* ανά κελί 1°: learnS2 όλων των σειρών + πόσοι διαφορετικοί testers· δημοσιεύονται μόνο κελιά με ≥ 3 testers (και ≥ 6 μετρήσεις, εντός ορίων) */
+function s2Cells(rows){ var PD=B.pdyn, by={}, us={}; (rows||[]).forEach(function(x){ var k=Math.floor(+x.lat)+'|'+Math.floor(+x.lon); (by[k]=by[k]||[]).push({lat:+x.lat,lon:+x.lon,pts:x.pts}); (us[k]=us[k]||{})[x.u]=1; });
+  var out=[]; Object.keys(by).forEach(function(k){ var t=PD.learnS2(by[k])[k]; if(!t) return; out.push({cell:k,n:t.n,users:Object.keys(us[k]).length,amp:t.amp,pk:t.pk,base:t.base,ok:t.ok,raw:t.raw}); });
+  return out.sort(function(a,b){ return b.n-a.n; }); }
+function s2Card(){ var c=h('section',{class:'card s2all'},h('h2',{text:T('Καθημερινό κύμα πίεσης (όλοι οι testers)','Daily pressure wave (all testers)')}),
+    h('p',{class:'sub',text:T('Υπολογίζεται από τις σειρές 📱/⌚ όλων των ψαριών, ανά κελί 1°. Δημοσιεύονται μόνο κελιά με ≥ 3 testers και ≥ 6 μετρήσεις· οι εφαρμογές τα παίρνουν μία φορά τη μέρα.','Computed from all catches’ 📱/⌚ series, per 1° cell. Only cells with ≥ 3 testers and ≥ 6 measurements are published; apps pick them up once a day.')}));
+  var out=h('div',{class:'s2res'}), btn=h('button',{type:'button',class:'btn pri s2go',text:T('Υπολόγισε και δημοσίευσε','Compute and publish'),onclick:function(){ btn.disabled=true; out.replaceChildren(h('p',{class:'sub',text:T('Υπολογισμός…','Working…')}));
+    rpc('admin_s2_series').then(function(rows){ var cs=s2Cells(rows), pub=cs.filter(function(x){ return x.ok&&x.users>=3&&x.n>=6; });
+      out.replaceChildren(); if(!cs.length) out.append(h('p',{class:'sub',text:T('Δεν υπάρχουν ακόμα σειρές μετρήσεων 12+ σημείων.','No measurement series of 12+ points yet.')}));
+      cs.forEach(function(x){ out.append(h('div',{class:'row'},h('b',{text:x.cell.replace('|',' · ')+'°'}),h('span',{text:' '+x.n+T(' μετρήσεις · ',' measurements · ')+x.users+' testers · '+(x.ok?'±'+B.num(x.amp,2)+T(' hPa, κορυφή ~',' hPa, peak ~')+B.num(x.pk,1):T('εκτός ορίων / λίγα','outside limits / too few'))+(x.ok&&x.users>=3?' ✓':'')}))); });
+      return rpc('admin_s2_publish',{p_cells:pub.map(function(x){ return {cell:x.cell,n:x.n,users:x.users,amp:x.amp,pk:x.pk,base:x.base}; })}).then(function(n){ out.append(h('p',{class:'foot',text:T('Δημοσιεύτηκαν ','Published ')+n+T(' κελιά.',' cells.')})); }); })
+    .catch(function(e){ out.replaceChildren(h('p',{class:'sub',text:e&&e.message==='nosql'?T('Δεν είναι ακόμα ενεργό στον server: χρειάζεται η ενημέρωση της βάσης «s2-cells».','Not active on the server yet: the «s2-cells» database update is needed.'):e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):T('Σφάλμα: ','Error: ')+(e&&e.message||e)})); })
+    .then(function(){ btn.disabled=false; }); }});
+  c.append(btn,out); return c; }
 function bms(b){ try{ return B.biteMs(b); }catch(e){ return null; } }
 function cnt(o,k,n){ o[k]=(o[k]||0)+(n||1); }
 function bars(c,rows,fmt){ var mx=Math.max.apply(null,rows.map(function(r){ return r[1]; }).concat([1])); rows.forEach(function(r){ c.append(h('div',{class:'bar'},h('span',{class:'bl',text:r[0]}),h('span',{class:'bt'},h('i',{style:{width:Math.max(3,Math.round(r[1]/mx*100))+'%'}})),h('span',{class:'bv',text:fmt?fmt(r):String(r[1])}))); }); }
@@ -38,6 +54,8 @@ function view(d,box,at){ box.replaceChildren(); var PD=window.AlkyonPdyn, RT=win
   c2.append(h('p',{class:'foot',text:T('Το καθημερινό κύμα έχει πάτους ~04:00/16:00 και κορυφές ~10:00/22:00· αν τα ψάρια μαζεύονται εκεί, είναι η ώρα (αυγή), όχι ο καιρός.','The daily wave has lows ~04:00/16:00 and peaks ~10:00/22:00; if catches gather there, it is the time of day (dawn), not the weather.')}));
   /* μετρημένη τάση */
   if(withM.length){ var c3=h('section',{class:'card'},h('h2',{text:T('Μετρημένη τάση (κινητό / Garmin)','Measured trend (phone / Garmin)')})), S={}; withM.forEach(function(b){ cnt(S,(b.ptm.src==='garmin'?'⌚ ':'📱 ')+b.ptm.v); }); bars(c3,Object.keys(S).sort().map(function(k){ return [k,S[k]]; })); box.append(c3); }
+  /* s2-all (1.14.166, Dinos 17:26 «(β)»): καθημερινό κύμα από τις μετρήσεις ΟΛΩΝ των testers → δημοσίευση στο s2_cells (ό,τι διαβάζουν όλες οι εφαρμογές) */
+  box.append(s2Card());
   /* προβλήματα δεδομένων */
   var P=problems(bs), c4=h('section',{class:'card'},h('h2',{text:T('Προβλήματα δεδομένων','Data problems')})); box.append(c4);
   [[P.future,T('Ημερομηνία στο μέλλον','Date in the future')],[P.sign,T('Πιθανό λάθος πρόσημο συντεταγμένων','Likely wrong coordinate sign')],[P.nopos,T('Χωρίς θέση','No position')]].forEach(function(x){ c4.append(h('div',{class:'row'},h('span',{text:x[1]}),h('b',{text:String(x[0].length)+(x[0].length?' · '+x[0].slice(0,4).map(function(b){ return b.u+' '+(b.date||''); }).join(', '):'')}))); });

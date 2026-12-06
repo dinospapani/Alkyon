@@ -92,3 +92,11 @@ $P -f "$ROOT/sql/2026-12-06-admin-conditions-rollback.sql" >/dev/null   # idempo
 $P -t -A -c "select case when to_regprocedure('public.admin_conditions(date)') is null then 'ok   admin-conditions rollback removes the function' else 'FAIL: admin-conditions rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-06-admin-conditions.sql" >/dev/null
 $P -t -A -c "select case when to_regprocedure('public.admin_conditions(date)') is not null then 'ok   admin-conditions re-applies after a rollback' else 'FAIL: admin-conditions re-apply' end" | tee /dev/stderr | grep -q '^ok'
+# 6/12/2026 1.14.166 · s2-all: καθημερινό κύμα από όλους τους testers (sql/2026-12-06-s2-cells.sql)
+$P -f "$ROOT/sql/2026-12-06-s2-cells.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-06-s2-cells.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/s2-cells.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //'
+$P -f "$ROOT/sql/2026-12-06-s2-cells-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-06-s2-cells-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when to_regclass('public.s2_cells') is null and to_regprocedure('public.admin_s2_series()') is null then 'ok   s2-cells rollback removes table and functions' else 'FAIL: s2-cells rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-06-s2-cells.sql" >/dev/null
