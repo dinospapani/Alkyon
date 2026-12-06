@@ -692,7 +692,8 @@ with sync_playwright() as p:
         L=lang=='el'
         c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
         r1=pg.evaluate("()=>({now:!!document.querySelector('.nowcard'), bad:document.querySelectorAll('.nowcard .dqb.old, .nowcard .dqb.miss, .foot.dqold').length, foot:(document.querySelector('.foot:not(.stalenote)')||{}).textContent||''})")
-        pg.evaluate("()=>{ const c=JSON.parse(localStorage.getItem('alkyon-fc7')); c.t=Date.now()-5*3600e3; localStorage.setItem('alkyon-fc7',JSON.stringify(c)); }")
+        # wx-app-trim (1.14.162, δηλωμένη αλλαγή): «5 ώρες αργότερα» παλιώνει και η μνήμη της πύλης καιρού (κρατά απαντήσεις ≤ 10′), όχι μόνο η αποθηκευμένη πρόγνωση
+        pg.evaluate("()=>{ const c=JSON.parse(localStorage.getItem('alkyon-fc7')); c.t=Date.now()-5*3600e3; localStorage.setItem('alkyon-fc7',JSON.stringify(c)); if(window.AlkyonWx) AlkyonWx.clear(); }")
         c.route('**/*open-meteo.com/**',lambda r: r.abort()); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(800); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500) # η πηγή δεν απαντά → η αποθηκευμένη, 5 ωρών
         r2=pg.evaluate("()=>{ const b=[...document.querySelectorAll('.nowcard .dqb.old')]; b[0]&&b[0].click(); return {old:b.length, foot:(document.querySelector('.foot.dqold')||{}).textContent||'', toast:(document.querySelector('.toast')||{}).textContent||''}; }")
         c.close()
