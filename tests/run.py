@@ -4247,6 +4247,25 @@ with sync_playwright() as p:
     check('trip-fish-loss: ψαροντούφεκο, έξοδος χωρίς κουτί/τεχνητά → ρωτά «Έχασες εξοπλισμό;» με κείμενο για μύτη/καμάκι/σημαδούρα· «Όχι» → συνεχίζει', r and 'lossq' in r['seen'] and 'μύτη, καμάκι, σημαδούρα' in (r.get('txt') or '') and r['seen'].count('lossq')==1, r)
     check('trip-fish-loss: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# safety-end (1.14.158): λήξη που δεν έφτασε ξαναστέλνεται· νέα έξοδος κλείνει σιωπηλά την παλιά της συσκευής')
+    _sen="if(!sessionStorage.__se){sessionStorage.__se=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({active:false,id:'trip-old1',start:Date.now()-3*3600000,due:Date.now()+3600000,route:'SE',synced:false,last:{lat:34.7,lon:32.4,t:Date.now()-3600000}}));}"
+    _se_req=[]; _se_fail=[True]
+    def _se_rt(route):
+        rq=route.request; u=rq.url
+        if 'safety_trips' in u:
+            _se_req.append((rq.method,u.split('/rest/v1/')[-1],rq.post_data or ''))
+            if _se_fail[0] and rq.method=='POST': return route.abort()
+            return route.fulfill(status=201 if rq.method=='POST' else 204, body='')
+        return route.fulfill(json=[])
+    c=ctx(b); c.add_init_script(_sen); c.route('**/*supabase.co/rest/**', _se_rt); c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True})); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(8000)
+    p1=[q for q in _se_req if q[0]=='POST']
+    check('safety-end: η λήξη που δεν έφτασε (synced:false) ξαναστέλνεται στο άνοιγμα, ως «done»', len(p1)>=1 and '"status":"done"' in p1[0][2] and 'trip-old1' in p1[0][2], _se_req)
+    r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripJoin('trip-new2',Date.now()); await W(9500); return JSON.parse(localStorage.getItem('alkyon-trip-pend')||'[]'); }")
+    pt=[q for q in _se_req if q[0]=='PATCH']
+    check('safety-end: νέα έξοδος → PATCH μόνο της παλιάς αυτής της συσκευής, μόνο αν είναι ακόμα active, status done + done_sent (χωρίς μήνυμα)· η λίστα αδειάζει',
+          len(pt)==1 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&status=eq.active') and '"done_sent":true' in pt[0][2] and r==[], (pt,r))
+    check('safety-end: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
