@@ -222,7 +222,10 @@ function tkArt3d(type,kind,cols){
   var a=css3(c0,d0), b=c1?css3(c1,d1):(c0?(/^#[0-9a-f]{6}$/i.test(a)?mix(a,0.45):a):d1);
   if(type==='lure'&&kind==='head'){ if(!c0) a='#8d969e'; if(!c1) b='#1f262c'; } /* 4/12/2026 (Dinos): το μάτι της ζόκας σκούρο, όχι γαλάζιος δίσκος */
   var glow=c0==='glow'||c1==='glow', m="url('"+base+name+"-m.webp')";
-  return '<span class="tk3'+(glow?' glow':'')+'" style="--m:'+m+'"><i style="background:'+a+'"></i><i style="background:'+b+'"></i><img src="'+base+name+'.webp" alt="" loading="lazy" decoding="async"></span>'; }
+  /* lure-glow (1.14.149, υπόσχεση 3–4/12): ίδιο χρώμα πλάτη και κοιλιά → έβγαινε αχνή γραμμή στη μέση (η άκρη των δύο μασκών είναι μισοδιάφανη και
+     από τις δύο μεριές). Τότε και τα δύο στρώματα παίρνουν την ένωση των μασκών (.same): στη ραφή η κάλυψη πάει ~94%, η γραμμή δεν φαίνεται. */
+  var same=a===b;
+  return '<span class="tk3'+(glow?' glow':'')+(same?' same':'')+'" style="--m:'+m+'"><i style="background:'+a+'"></i><i style="background:'+b+'"></i><img src="'+base+name+'.webp" alt="" loading="lazy" decoding="async"></span>'; }
 B.tkArt3d=tkArt3d; B.tkArt.HAS3D={};
 /* 4/12/2026 (Dinos, mockup «New item»): τετράγωνες εικόνες για τις κάρτες «Είδος» (img/tk3/k-<είδος>.webp, ChatGPT).
    Το κύριο νήμα βάφεται (κωδικός χρώματος), τα άλλα σε φυσικά χρώματα. Όπου λείπει εικόνα: null → η κάρτα κρατά το artOf. */

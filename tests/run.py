@@ -1545,7 +1545,14 @@ with sync_playwright() as p:
       return o; }""")
     check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
           not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
-          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=35 and not r['miss'] and not pg._errs, [r,pg._errs]); c.close()
+          and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=35 and not r['miss'] and not pg._errs, [r,pg._errs])
+    # lure-glow (1.14.149): ίδιο χρώμα πλάτη/κοιλιά → .same (ένωση μασκών, χωρίς γραμμή στη ραφή)· χάντρες glow αδιαφανείς· LED χωρίς κυανό φωτοστέφανο
+    r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, o={}; o.same=[A('lure','minnow',['glow','glow']), A('lure','jig',['pink','pink'])].map(s=>/class="tk3[^"]*\\bsame\\b/.test(s)); o.diff=/\\bsame\\b/.test(A('lure','minnow',['pink','silver']));
+      const el=document.createElement('div'); el.innerHTML=A('lure','minnow',['glow','glow']); document.body.append(el); const i=el.querySelector('.tk3 i'); o.mask=(getComputedStyle(i).webkitMaskImage||getComputedStyle(i).maskImage||'').split('url(').length-1; el.remove();
+      const px=(n,pts)=>new Promise(z=>{ const im=new Image(); im.onload=()=>{ const c=document.createElement('canvas'); c.width=im.width; c.height=im.height; const g=c.getContext('2d'); g.drawImage(im,0,0); z(pts.map(p=>g.getImageData(p[0],p[1],1,1).data[3])); }; im.src='../img/tk3/'+n+'.webp'; });
+      o.beads=await px('g-acc-beads',[[148,150],[240,150],[331,150],[125,150],[350,150]]); o.led=await px('g-acc-led',[[40,150],[55,120],[60,190],[240,150]]); return o; }""")
+    check('lure-glow (1.14.149): ίδιο χρώμα πλάτη/κοιλιά → .same με δύο μάσκες (ένωση)· διαφορετικά χρώματα όπως πριν· χάντρες glow αδιαφανείς· LED χωρίς φωτοστέφανο (σώμα αδιαφανές)',
+          r['same']==[True,True] and not r['diff'] and r['mask']>=2 and all(x==255 for x in r['beads']) and r['led'][:3]==[0,0,0] and r['led'][3]==255 and not pg._errs, [r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
       out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];

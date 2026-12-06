@@ -733,6 +733,8 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tk3{position:relative;display:block;isolation:isolate;width:100%;aspect-ratio:8/5;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}
 .tk3 i{position:absolute;inset:0;-webkit-mask:var(--m) 0 0/200% 100% no-repeat;mask:var(--m) 0 0/200% 100% no-repeat}
 .tk3 i+i{-webkit-mask-position:100% 0;mask-position:100% 0}
+/* lure-glow (1.14.149): ίδιο χρώμα πλάτη/κοιλιά → και τα δύο στρώματα με την ένωση των δύο μασκών (χωρίς γραμμή στη ραφή) */
+.tk3.same i,.tk3.same i+i{-webkit-mask:var(--m) 0 0/200% 100% no-repeat,var(--m) 100% 0/200% 100% no-repeat;mask:var(--m) 0 0/200% 100% no-repeat,var(--m) 100% 0/200% 100% no-repeat}
 .tk3 img{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:hard-light}
 .tk3.fix img{mix-blend-mode:normal}
 .tk3.glow{filter:drop-shadow(0 0 5px rgba(200,255,176,.7)) drop-shadow(0 2px 2px rgba(0,0,0,.25))}
