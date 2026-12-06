@@ -22,10 +22,11 @@ test('tackle-loss: −1 only where it makes sense (not metres of leader), +1 on 
   assert.match(BF, /if\(used1\.length===1\)\{/, 'the one line of the trip set is preselected');
   assert.match(BF, /if\(nameN\[n\]>1\)\{ nameK\[n\]=\(nameK\[n\]\|\|0\)\+1; return n\+' #'\+nameK\[n\]; \}/, 'same names get #1/#2');
 });
-test('tackle-loss: button in the 🐟 menu only during a trip; question at End trip only if the trip had tackle and nothing was declared', () => {
+/* trip-fish-loss 1.14.157 (Dinos 6/12 14:52, δηλωμένη αλλαγή): η ερώτηση έρχεται σε κάθε έξοδο (και ψαροντούφεκο)· μένει: όχι αν δηλώθηκε ήδη απώλεια. */
+test('tackle-loss: button in the 🐟 menu only during a trip; question at End trip unless a loss was already declared', () => {
   assert.match(MV, /if\(B\.tkLossSheet&&B\.trip&&B\.trip\.active&&B\.trip\.active\(\)\)\{/);
   assert.match(TR, /loss=function\(\)\{ lossQuestion\(id,s,sum\); \}, sea=function\(\)\{ seaQuestion\(id,pos,loss\); \}/);
-  assert.match(TR, /if\(!had\|\|\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\)\|\|!B\.tkLossSheet/);
+  assert.match(TR, /if\(\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\)\|\|!B\.tkLossSheet\)\{ go\(\); return; \}/);
 });
 test('tackle-loss: Logbook › Trip card and «Where I lose lures» read trip losses with a position', () => {
   assert.match(LV, /h\('h2',\{text:T\('Χαμένος εξοπλισμός','Lost tackle'\)\}\)/);

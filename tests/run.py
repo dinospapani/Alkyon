@@ -4234,6 +4234,19 @@ with sync_playwright() as p:
     check('fixes-1206: καρτέλες Προφίλ (My stuff / Settings / Account) με αδιαφανές φόντο', r and r['bg'] and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent'), r)
     check('fixes-1206: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# trip-fish-loss (1.14.157): ερώτηση «Έχασες εξοπλισμό;» σε κάθε έξοδο, και στο ψαροντούφεκο')
+    _tfl="if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-fprof','spear');localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tf1',start:Date.now()-40*60000,due:Date.now()+3*3600000,route:'TF',last:{lat:34.7,lon:32.4,t:Date.now()}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
+    c=ctx(b); c.add_init_script(_tfl); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(); o.prof=AK.prof&&AK.prof();
+      AK.trip.back(); await W(900); const seen=[];
+      for(let i=0;i<10;i++){ const s=top(); if(!s) break; const k=s.querySelector('.lossq')?'lossq':s.querySelector('.zeroq')?'zeroq':'other'; seen.push(k);
+        if(k==='lossq'){ o.txt=s.querySelector('.lossq .sub').textContent; [...s.querySelectorAll('.btn')].find(x=>x.textContent==='Όχι').click(); await W(800); continue; }
+        const z=[...s.querySelectorAll('.zeroq .btn')].find(x=>x.textContent==='Δεν έπιασα τίποτα'); if(z){ z.click(); await W(900); continue; }
+        const x=s.querySelector('button[aria-label="Κλείσιμο"]'); if(x){ x.click(); await W(700); } else break; }
+      o.seen=seen; return o; }""")
+    check('trip-fish-loss: ψαροντούφεκο, έξοδος χωρίς κουτί/τεχνητά → ρωτά «Έχασες εξοπλισμό;» με κείμενο για μύτη/καμάκι/σημαδούρα· «Όχι» → συνεχίζει', r and 'lossq' in r['seen'] and 'μύτη, καμάκι, σημαδούρα' in (r.get('txt') or '') and r['seen'].count('lossq')==1, r)
+    check('trip-fish-loss: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

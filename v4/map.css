@@ -776,7 +776,10 @@ body:not(.mapclean) .mcmode,body:not(.mapclean) .mcpanel,body:not(.mapon) .mcmod
 .mcpanel.fish .mpc:nth-child(2) b{color:#9fd4ee}
 .mcpanel .mpto{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px;font:700 14px var(--font)}
 .mcpanel.anc b{color:#3ad07a}.mcpanel.anc.bad{background:rgba(160,20,20,.95)}.mcpanel.anc.bad b{color:#fff}
-body.mapclean.mode-run .fishbtns{display:none!important}
+/* trip-fish-loss (Dinos 6/12 14:52): το 🐟 μένει ΠΑΝΤΑ (πριν κρυβόταν στο ΠΗΓΑΙΝΩ > 6 kn, και ο Dinos δεν μπορούσε να γράψει ψάρι).
+   Στο ΠΗΓΑΙΝΩ μικρότερο (52 px ≥ 44) και πιο διάφανο, για να μη σκεπάζει τον χάρτη· με το πάτημα δουλεύει κανονικά. */
+body.mapclean.mode-run .fishbtns .fb{width:52px;height:52px;opacity:.82}
+body.mapclean.mode-run .fishbtns .fb svg{transform:scale(.82)}
 /* 1.13.4: η μπάρα «Πήγαινε εκεί» έμενε κρυμμένη κάτω από τη μπάρα καιρού (ή εντελώς, σε «ψαρεύω»). Τώρα μπαίνει από κάτω· κρύβεται μόνο όταν το πάνελ δείχνει ήδη τον προορισμό. */
 body.mapclean .dtbar{top:calc(var(--safe-t,0px) + 76px);right:84px;max-width:520px}
 /* 1.13.6: δεξιά είναι η στήλη με τα κουμπιά (θέση, στρώματα, ειδοποιήσεις): η μπάρα σταματά πριν από αυτήν */

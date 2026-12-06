@@ -326,10 +326,12 @@ function rateQuestion(id,next){ var body=h('div',{class:'bform rateq'}), sh, don
 /* tackle-loss (Dinos 6/12 10:15: «ναι» στην ερώτηση στο τέλος): «Έχασες εξοπλισμό σε αυτή την έξοδο;» μόνο όταν η έξοδος είχε εξοπλισμό
    (κουτί τεχνητών της εξόδου ή ψάρια με εξοπλισμό) και δεν δηλώθηκε ήδη απώλεια. Ναι → ίδιο φύλλο, στην εγγραφή της εξόδου. */
 function lossQuestion(id,s,next){ var go=function(){ if(next) setTimeout(next,200); };
-  try{ var had=(s.lure&&Array.isArray(s.lure.box)&&s.lure.box.length>0)||B.store.raw('bites').some(function(b){ return !b.deleted&&b.trip===s.id&&b.tk&&b.tk.length; });
-    if(!had||(Array.isArray(s.tkLoss)&&s.tkLoss.length)||!B.tkLossSheet||(B.prof&&B.prof()==='spear')){ go(); return; } }catch(e){ go(); return; }
+  /* trip-fish-loss (Dinos 6/12 14:52): ρωτά σε ΚΑΘΕ έξοδο (πριν μόνο αν η έξοδος είχε κουτί/ψάρι με τεχνητό, και ποτέ στο ψαροντούφεκο:
+     «και στο ψαροντούφεκο μπορεί να χάσεις κάτι»). Όχι αν γράφτηκε ήδη απώλεια σε αυτή την έξοδο. */
+  try{ if((Array.isArray(s.tkLoss)&&s.tkLoss.length)||!B.tkLossSheet){ go(); return; } }catch(e){ go(); return; }
+  var spear=false; try{ spear=!!(B.prof&&B.prof()==='spear'); }catch(e){}
   var done=false, sh, fin=function(fn){ if(done) return; done=true; try{ sh.close(true); }catch(e){} fn(); };
-  var body=h('div',{class:'bform lossq'},h('p',{class:'sub',text:T('Κόλλησε κάτι στον βυθό ή κόπηκε; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did something snag on the bottom or break off? Note it here: it comes off your tackle and does not count as a catch.')}),
+  var body=h('div',{class:'bform lossq'},h('p',{class:'sub',text:spear?T('Έχασες μύτη, καμάκι, σημαδούρα ή κάτι άλλο στον βυθό; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did you lose a spear tip, shaft, float or anything else on the bottom? Log it here: it is removed from your gear and does not count as a catch.'):T('Κόλλησε κάτι στον βυθό ή κόπηκε; Γράψ’ το εδώ: αφαιρείται από τον εξοπλισμό και δεν μετρά ως ψάρι.','Did something snag on the bottom or break off? Note it here: it comes off your tackle and does not count as a catch.')}),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Όχι','No'),onclick:function(){ fin(go); }}),h('button',{class:'btn pri',type:'button',text:T('Ναι, έχασα','Yes, I lost some'),onclick:function(){ fin(function(){ B.tkLossSheet({trip:id,onDone:go}); }); }})));
   sh=B.sheet({title:T('Έχασες εξοπλισμό σε αυτή την έξοδο;','Did you lose any tackle on this trip?'),body:body,onclose:function(){ if(!done){ done=true; go(); } }}); }
 function zeroQuestion(id,sid,pos,rate,sea){ var body=h('div',{class:'bform zeroq'}), sh, done=false, fin=function(fn){ if(done) return; done=true; if(fn) setTimeout(fn,250); };
