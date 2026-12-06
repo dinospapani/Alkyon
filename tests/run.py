@@ -2394,6 +2394,25 @@ with sync_playwright() as p:
       and any(x.startswith('Εμφάνιση και γλώσσα:Θέμα') for x in st) and not any('Βοήθησε την πρόγνωση' in x for x in st) and any('Βοήθησε την πρόγνωση' in x for x in ac) and not any('Εισαγωγή από βυθόμετρο' in x for x in ac), [m,st,ac])
     check('1.14.32: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# profile-tabs (1.14.146): σταθερές καρτέλες, Εισαγωγή στα «Τα δικά μου», σειρά Λογαριασμού')
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'supabase.co' not in u, lambda r: r.abort())
+    c.add_init_script("if(!sessionStorage.__pt){sessionStorage.__pt=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d@x.com',name:'Dinos'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('mine'));}")
+    pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+    PG="()=>[...document.querySelectorAll('main .pgrp')].map(g=>((g.querySelector('.listh')||{}).textContent||'')+':'+[...g.querySelectorAll('.li b')].map(b=>b.firstChild?b.firstChild.textContent:b.textContent).join('|'))"
+    m=pg.evaluate(PG)
+    check('profile-tabs: «Εισαγωγή από plotter, GPS ή ρολόι» και «Ψάρια φίλου (CSV)» στα «Τα δικά μου › Εξοπλισμός και συσκευές» (μετά το Βυθόμετρο)',
+          m and m[0].startswith('Εξοπλισμός και συσκευές:') and m[0].index('Βυθόμετρο')<m[0].index('Εισαγωγή από plotter, GPS ή ρολόι') and 'Ψάρια φίλου (CSV)' in m[0], m)
+    r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), t=document.querySelector('main .seg.ptabs'); const cs=getComputedStyle(t).position; window.scrollTo(0,document.body.scrollHeight); await W(300); const r=t.getBoundingClientRect(); return [cs, Math.round(r.top), window.scrollY>50, document.querySelector('main .seg')===t]; }")
+    check('profile-tabs: οι καρτέλες είναι sticky και μένουν ορατές πάνω μετά το κύλισμα', r[0]=='sticky' and 0<=r[1]<=40 and r[2] and r[3], r)
+    pg.evaluate("()=>[...document.querySelectorAll('main .seg.ptabs button')].find(x=>x.textContent.trim()==='Λογαριασμός').click()"); pg.wait_for_timeout(800)
+    r=pg.evaluate("()=>{ const m=document.querySelector('main'), all=[...m.querySelectorAll('.card.acc h2, .pgrp .listh, .card.accout .btn, .card.accdel .linkbtn')].map(e=>e.textContent.trim()); const t=document.querySelector('main .seg.ptabs').getBoundingClientRect().top; return {o:all, top:Math.round(t), out:!!m.querySelector('.card.accout'), del:!!m.querySelector('.card.accdel'), same:!!m.querySelector('.card.accout .linkbtn.danger'), imp:m.textContent.includes('Εισαγωγή από plotter')} }")
+    want=['Λογαριασμός','Απόρρητο και κοινοποίηση','Δεδομένα','Αποσύνδεση','Διαγραφή λογαριασμού']
+    check('profile-tabs: Λογαριασμός με σειρά 1 λογαριασμός → 2 απόρρητο → 3 δεδομένα → 4 Αποσύνδεση → 5 Διαγραφή (χωριστή κάρτα), χωρίς Εισαγωγή· οι καρτέλες ορατές μετά την αλλαγή',
+          [x for x in r['o'] if x in want]==want and r['out'] and r['del'] and not r['same'] and not r['imp'] and 0<=r['top']<=40, r)
+    pg.evaluate("()=>{ const b=[...document.querySelectorAll('main .li')].find(x=>/Αντίγραφο ασφαλείας/.test(x.textContent)); b.click(); }"); pg.wait_for_timeout(600)
+    check('profile-tabs: οι γραμμές Δεδομένων ανοίγουν όπως πριν (Αντίγραφο ασφαλείας)', pg.evaluate("()=>!![...document.querySelectorAll('.sheet.on h2')].find(x=>/Αντίγραφο ασφαλείας/.test(x.textContent))"))
+    check('profile-tabs: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.14.35 Οδηγός από το Ημερολόγιο / ψάρι / χάρτη, εικονίδια')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     gi=pg.evaluate("()=>!!document.querySelector('main .top a.iconbtn[href=\"#guide\"]')")

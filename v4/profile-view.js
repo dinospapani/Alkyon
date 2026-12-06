@@ -86,14 +86,19 @@ function draw(){
     if(nn>=3){ var tip=h('section',{class:'card acctip'},h('p',{text:T('Έχεις '+nn+' ψάρια και εξόδους μόνο σε αυτό το κινητό. Με δωρεάν λογαριασμό δεν χάνονται.','You have '+nn+' catches and trips on this phone only. With a free account they are never lost.')}),
       h('div',{class:'inrow'},B.accountBtn?B.accountBtn(null,T('Δημιουργία λογαριασμού','Create account')):null,h('button',{class:'btn',type:'button',text:T('Όχι, ευχαριστώ','No thanks'),onclick:function(){ ls.set('alkyon-v4-acctip',Date.now()); tip.remove(); }})));
       page.append(tip); } }
-  page.append(B.seg([['mine',T('Τα δικά μου','My stuff')],['set',T('Ρυθμίσεις','Settings')],['acc',T('Λογαριασμός','Account')]],tab,function(v){ tab=v; ls.set('alkyon-v4-ptab',v); draw(); },T('Ενότητα προφίλ','Profile section')));
+  /* profile-tabs (1.14.146, Dinos 6/12): οι καρτέλες μένουν σταθερές πάνω όσο κυλάς (sticky), για αλλαγή ενότητας χωρίς να ανέβεις.
+     Όταν αλλάζεις καρτέλα αφού έχεις κυλήσει, η νέα ενότητα αρχίζει ακριβώς κάτω από τις καρτέλες. */
+  var ptab=B.seg([['mine',T('Τα δικά μου','My stuff')],['set',T('Ρυθμίσεις','Settings')],['acc',T('Λογαριασμός','Account')]],tab,function(v){ tab=v; ls.set('alkyon-v4-ptab',v); ptJump=true; draw(); },T('Ενότητα προφίλ','Profile section'));
+  ptab.classList.add('ptabs'); page.append(ptab);
   if(tab==='set'){ settingsTab(page); helpGroup(page); } else if(tab==='acc') accountTab(page,s); else mineTab(page); /* 1.14.34: η Βοήθεια μία φορά, στο τέλος των Ρυθμίσεων */
   var EL=window.AlkyonErrLog, ne=EL?EL.get().filter(function(e){ return !e.v||e.v===window.ALKYON_VERSION; }).length:0; /* 1.4.1: μόνο της τωρινής έκδοσης */
   /* 1.14.35: η έκδοση φαίνεται ήδη στο «Σχετικά»· εδώ μόνο η αναφορά σφαλμάτων, αν υπάρχει */
   if(ne) page.append(h('p',{class:'foot'},'',
     '',ne?h('button',{type:'button',class:'linkbtn errlk',text:T('Αναφορά σφαλμάτων','Error report')+' ('+ne+')',onclick:function(){ location.hash='#check'; }}):''));
   root.replaceChildren(page); if(y) try{ window.scrollTo(0,y); }catch(e){}
+  if(ptJump){ ptJump=false; try{ var st=parseFloat(getComputedStyle(ptab).top)||0, sp=document.createElement('i'); ptab.before(sp); var r=sp.getBoundingClientRect().top; sp.remove(); if(r<st) window.scrollTo(0,Math.max(0,window.scrollY+r-st)); }catch(e){} }
 }
+var ptJump=false;
 /* αναφορά σφαλμάτων: τι κόλλησε στο κινητό, για να σταλεί και να διορθωθεί */
 function errSheet(){ var EL=window.AlkyonErrLog, a=EL?EL.get():[], sh;
   function txt(){ return 'Alkyon '+(window.ALKYON_VERSION||'')+' · '+navigator.userAgent+'\n'+a.map(function(e){ return new Date(e.t).toISOString().slice(0,16).replace('T',' ')+' '+(e.v||'')+' '+(e.p||'')+'\n  '+e.m+(e.n>1?' (x'+e.n+')':'')+(e.w?'\n  @ '+e.w:''); }).join('\n'); }
@@ -112,7 +117,7 @@ function mineTab(page){
     row('tackle',T('Εξοπλισμός','Tackle'),n?n+' '+(n===1?T('κομμάτι','item'):T('κομμάτια','items')):T('Καλάμια, μουλινέ, τεχνητά, ψαροντούφεκα','Rods, reels, lures, spearguns'),'#tackle'),
     row('boat',T('Σκάφος','Boat'),bn||T('Κινητήρας, συντήρηση, λήξεις, μπαταρίες','Engine, maintenance, expiries, batteries'),'#boat'),
     /* v31z552 */ B.garmin?row('watch',T('Ρολόι (Garmin, Apple Watch, Wear OS)','Watch (Garmin, Apple Watch, Wear OS)'),B.garmin.code()?T('Συνδεδεμένο ✓','Linked ✓'):T('Πρόγνωση, πίεση και καταγραφή ψαριού στο ρολόι','Forecast, pressure and catch logging on the watch'),null,function(){ B.garmin.sheet(); }):null,
-    B.sounder?row('sounder',T('Βυθόμετρο','Sounder'),B.sounder.summary(),null,function(){ B.sounder.sheet(); }):null].filter(Boolean)));
+    B.sounder?row('sounder',T('Βυθόμετρο','Sounder'),B.sounder.summary(),null,function(){ B.sounder.sheet(); }):null].concat(importRows()).filter(Boolean)));
   page.append(group(T('Φίλοι και κοινότητα','Friends and community'),[
     (function(){ var r=row('community',T('Κοινότητα','Community'),T('Ψάρια άλλων ψαράδων, χωρίς θέση','Other anglers’ catches, no locations'),'#community'); /* 1.9.65: «Νέα» */
       if(B.commNewCount) B.commNewCount(function(n){ if(n){ var tx=r.querySelector('.tx b'); if(tx) tx.append(h('span',{class:'cmnew',text:n>=20?'20+':String(n)})); } }); return r; })(),
@@ -336,22 +341,25 @@ function signOutSheet(){ var sh, msg=h('p',{class:'sub',role:'status'});
 function unitsSheet(){ var body=h('div',{class:'bform'}), L={wind:T('Άνεμος','Wind'),wave:T('Κύμα','Waves'),depth:T('Βάθος','Depth'),temp:T('Θερμοκρασία','Temperature'),press:T('Πίεση','Pressure'),dist:T('Απόσταση','Distance'),coord:T('Συντεταγμένες','Coordinates')};
   Object.keys(L).forEach(function(k){ if(!U.options[k]) return; body.append(h('h3',{class:'h3',text:L[k]}),B.seg(U.options[k].map(function(o){ return [o[0],o[1]]; }),U.cfg[k],function(v){ U.set(k,v); B.emit('store','alkyon-units'); draw(); },L[k])); });
   sheetOf(T('Μονάδες','Units'),body); }
+/* γραμμές με τα εικονίδια δεδομένων (εισαγωγή, αντίγραφο, εξαγωγές, έλεγχος) */
+var DIC={fcsv:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 14.500c1.500-2 4-2 6 0-2 2-4.500 2-6 0zM15 14.500l1.500-1.200v2.400z"/>',imp:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3"/>',snd:'<path d="M4 5h16v10H4z"/><path d="M6 12l3-3 2 2 3-4 4 5"/><path d="M9 19h6M12 15v4"/>',bk:'<path d="M12 3v12m-4-4 4 4 4-4M5 21h14"/>',gx:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v5m-2-2 2 2 2-2"/>',xl:'<path d="M4 4h16v16H4zM4 10h16M10 4v16"/>',ck:'<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>'};
+function drow(ic,t,sub,fn){ return h('button',{class:'li',type:'button',onclick:fn},h('span',{class:'ic',html:'<svg viewBox="0 0 24 24" aria-hidden="true">'+DIC[ic]+'</svg>'}),h('span',{class:'tx'},h('b',{text:t}),h('small',{text:sub})),B.icon('chev')); }
+/* profile-tabs (1.14.146, Dinos 6/12 08:03): η εισαγωγή (plotter/GPS/ρολόι) και τα «Ψάρια φίλου» (CSV) στα «Τα δικά μου › Εξοπλισμός και συσκευές» */
+function importRows(){ return [
+    drow('imp',T('Εισαγωγή από plotter, GPS ή ρολόι','Import from a plotter, GPS or watch'),'GPX · KML · CSV · FIT · UDDF',function(){ if(B.importSheet) B.importSheet(); }),
+    /* 1.14.37: «Ψάρια φίλου» (CSV), όχι στην Πρόγνωση */ window.AlkyonExt?drow('fcsv',T('Ψάρια φίλου (CSV)','A friend’s catches (CSV)'),T('Ως εποχιακή ένδειξη στις προτάσεις ειδών','As a seasonal hint in species suggestions'),function(){ var xc=null; try{ xc=AlkyonExt.card(function(){ B.emit('store','alkyon-fprof'); }); }catch(e){} if(xc){ xc.classList.remove('card'); sheetOf(T('Ψάρια φίλου','A friend’s catches'),h('div',null,xc)); } }):null]; }
 function accountTab(page,s){
   page.append(s?accountCard(s):signInCard());
   privGroup(page,s);
   /* 1.9.6: πιο σύντομος «Λογαριασμός»: τα εργαλεία δεδομένων σε τρεις γραμμές που ανοίγουν φύλλο (ίδια κουμπιά μέσα) */
-  var IC={fcsv:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 14.500c1.500-2 4-2 6 0-2 2-4.500 2-6 0zM15 14.500l1.500-1.200v2.400z"/>',imp:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M12 7v7m-3-3 3 3 3-3"/>',snd:'<path d="M4 5h16v10H4z"/><path d="M6 12l3-3 2 2 3-4 4 5"/><path d="M9 19h6M12 15v4"/>',bk:'<path d="M12 3v12m-4-4 4 4 4-4M5 21h14"/>',gx:'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><path d="M12 7v5m-2-2 2 2 2-2"/>',xl:'<path d="M4 4h16v16H4zM4 10h16M10 4v16"/>',ck:'<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>'};
-  function row(ic,t,sub,fn){ return h('button',{class:'li',type:'button',onclick:fn},h('span',{class:'ic',html:'<svg viewBox="0 0 24 24" aria-hidden="true">'+IC[ic]+'</svg>'}),h('span',{class:'tx'},h('b',{text:t}),h('small',{text:sub})),B.icon('chev')); }
   var lb=ls.get('alkyon-lastbackup',0), dcs=B.dataCards?B.dataCards():null, dm=dataCard();
   page.append(group(T('Δεδομένα','Data'),[
-    /* 1.12.14: εδώ και η εισαγωγή (πριν ήταν στα «Τα δικά μου») */
-    row('imp',T('Εισαγωγή από plotter, GPS ή ρολόι','Import from a plotter, GPS or watch'),'GPX · KML · CSV · FIT · UDDF',function(){ if(B.importSheet) B.importSheet(); }),
-    /* 1.14.37: «Ψάρια φίλου» (CSV) εδώ, όχι στην Πρόγνωση */ window.AlkyonExt?row('fcsv',T('Ψάρια φίλου (CSV)','A friend’s catches (CSV)'),T('Ως εποχιακή ένδειξη στις προτάσεις ειδών','As a seasonal hint in species suggestions'),function(){ var xc=null; try{ xc=AlkyonExt.card(function(){ B.emit('store','alkyon-fprof'); }); }catch(e){} if(xc){ xc.classList.remove('card'); sheetOf(T('Ψάρια φίλου','A friend’s catches'),h('div',null,xc)); } }):null,
-    row('bk',T('Αντίγραφο ασφαλείας','Backup'),lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχει γίνει ακόμα','Not done yet'),function(){ sheetOf(T('Αντίγραφο ασφαλείας','Backup'),h('div',null,backupCard())); }),
-    B.geoSheet?row('gx',T('Εξαγωγή σε GPX / KML','Export to GPX / KML'),T('Σημεία, ψάρια και διαδρομές για plotter ή Google Earth','Spots, catches and tracks for a plotter or Google Earth'),function(){ B.geoSheet(); }):null,
-    dcs&&dcs[0]?row('xl',T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),T('Ψάρια ή έξοδοι σε αρχείο','Catches or trips in a file'),function(){ var d=B.dataCards(); sheetOf(T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),h('div',null,d[0])); }):null,
-    (dcs&&dcs[2])||dm?row('ck',T('Έλεγχος και συμπλήρωση δεδομένων','Check and fill in data'),T('Ασυνέπειες, καιρός σε παλιά ψάρια','Inconsistencies, weather for old catches'),function(){ var d=B.dataCards?B.dataCards():null, m=dataCard(); sheetOf(T('Έλεγχος και συμπλήρωση','Check and fill in'),h('div',null,d&&d[2]?d[2]:null,m||null)); }):null]));
-  if(s) page.append(dangerCard());
+    /* profile-tabs (1.14.146): η εισαγωγή και τα «Ψάρια φίλου» πήγαν στα «Τα δικά μου › Εξοπλισμός και συσκευές» */
+    drow('bk',T('Αντίγραφο ασφαλείας','Backup'),lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχει γίνει ακόμα','Not done yet'),function(){ sheetOf(T('Αντίγραφο ασφαλείας','Backup'),h('div',null,backupCard())); }),
+    B.geoSheet?drow('gx',T('Εξαγωγή σε GPX / KML','Export to GPX / KML'),T('Σημεία, ψάρια και διαδρομές για plotter ή Google Earth','Spots, catches and tracks for a plotter or Google Earth'),function(){ B.geoSheet(); }):null,
+    dcs&&dcs[0]?drow('xl',T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),T('Ψάρια ή έξοδοι σε αρχείο','Catches or trips in a file'),function(){ var d=B.dataCards(); sheetOf(T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),h('div',null,d[0])); }):null,
+    (dcs&&dcs[2])||dm?drow('ck',T('Έλεγχος και συμπλήρωση δεδομένων','Check and fill in data'),T('Ασυνέπειες, καιρός σε παλιά ψάρια','Inconsistencies, weather for old catches'),function(){ var d=B.dataCards?B.dataCards():null, m=dataCard(); sheetOf(T('Έλεγχος και συμπλήρωση','Check and fill in'),h('div',null,d&&d[2]?d[2]:null,m||null)); }):null]));
+  if(s){ page.append(signOutCard()); page.append(deleteCard()); }   /* profile-tabs: 4 Αποσύνδεση · 5 Διαγραφή λογαριασμού χωριστά, στο τέλος */
 }
 /* 1.14.32: «Προφίλ και απόρρητο»: φωτογραφία προφίλ, Βοήθησε την πρόγνωση, αποκλεισμένοι (ήταν σκόρπια σε άλλες καρτέλες) */
 function privGroup(page,s){ var nbl=(ls.get('alkyon-comm-block',[])||[]).length;
@@ -378,11 +386,8 @@ function accountCard(s){
   return c;
 }
 /* αποσύνδεση και διαγραφή: χωριστά, στο τέλος της καρτέλας */
-function dangerCard(){ var c=h('section',{class:'card accx'});
-  c.append(h('button',{class:'btn full out',type:'button',text:T('Αποσύνδεση','Sign out'),onclick:signOutSheet}));
-  c.append(h('button',{class:'linkbtn danger',type:'button',text:T('Διαγραφή λογαριασμού','Delete account'),onclick:delAccount}));
-  return c;
-}
+function signOutCard(){ return h('section',{class:'card accx accout'},h('button',{class:'btn full out',type:'button',text:T('Αποσύνδεση','Sign out'),onclick:signOutSheet})); }
+function deleteCard(){ return h('section',{class:'card accx accdel'},h('p',{class:'sub',text:T('Διαγράφει τον λογαριασμό και ό,τι έχει αποθηκευτεί στον server. Δεν αναιρείται.','Deletes the account and everything stored on the server. It cannot be undone.')}),h('button',{class:'linkbtn danger',type:'button',text:T('Διαγραφή λογαριασμού','Delete account'),onclick:delAccount})); }
 function signInCard(){ var c=h('section',{class:'card acc'}); c.append(B.authForm({done:draw})); return c; } /* 1.4.0: account.js */
 
 /* συμπλήρωση δεδομένων παλιών ψαριών (ίδιες λειτουργίες με την κλασική: ιστορικός καιρός, πίεση και άνεμος ±30′) */

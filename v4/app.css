@@ -1206,3 +1206,7 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .fbattd .erri{display:block;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:4px 0}
 /* species-country (1.14.145): γραμμή «Δες … Οδηγός › Νόμοι» εκτός Κύπρου */
 .splaw .linkbtn{display:inline;margin:0;padding:6px 2px;align-self:auto;font-size:inherit}
+/* profile-tabs (1.14.146): οι καρτέλες του Προφίλ μένουν πάνω όσο κυλάς, κάτω από τη γραμμή κατάστασης του κινητού */
+.seg.ptabs{position:sticky;top:max(var(--safe-t,0px),var(--safe-area-inset-top,0px));z-index:14;box-shadow:0 -6px 0 6px var(--bg),0 6px 10px -6px rgba(0,0,0,.25)}
+.card.accx.accdel{margin-top:22px;text-align:center}
+.card.accx.accdel .sub{margin:0 0 4px}
