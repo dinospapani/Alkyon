@@ -27,10 +27,25 @@ function s2Amp(lat){ return 1.16*Math.pow(Math.cos((+lat||0)*RD),3); }
 var TUNE=null, TMIN=6, TK=6, W12=2*Math.PI/12;
 function cellK(lat,lon){ return Math.floor(+lat||0)+'|'+Math.floor(+lon||0); }
 function tuneAt(lat,lon){ var t=TUNE&&TUNE[cellK(lat,lon)]; return t&&t.n>=TMIN&&num(t.amp)!=null&&num(t.pk)!=null?t:null; }
-function s2P(lat,lon){ var t=tuneAt(lat,lon); return t?{amp:t.amp,pk:t.pk,n:t.n,src:t.model?'model':t.comm?'comm':'own'}:{amp:s2Amp(lat),pk:10,n:0}; }
-function s2(ms,lat,lon){ var P=s2P(lat,lon); return P.amp*Math.cos(W12*(lst(ms,lon)-P.pk)); }
+/* s2-model (1.14.168, Dinos 20:09–20:17, «παγκόσμιο, να βελτιώνεται ανά περιοχή»): για ΚΑΘΕ σημείο του κόσμου
+   (1) αφετηρία = το κύμα του ΜΟΝΤΕΛΟΥ του κουταλιού 0,5° (Worker /wx/s2, 60 μέρες, 12 ωρών S2 + 24 ωρών S1 όπου είναι βέβαιο)·
+   (2) οι ΜΕΤΡΗΣΕΙΣ (κινητού ή κοινότητας, κελί 1°) το ΔΙΟΡΘΩΝΟΥΝ σιγά-σιγά: (n·μέτρηση + K·μοντέλο)/(n + K), K = 6, ≥ 6 μετρήσεις, εντός ορίων γύρω από το μοντέλο·
+   (3) χωρίς μοντέλο και χωρίς μετρήσεις: ο μέσος τύπος (όπως πριν). Παλιό σχήμα (setTune με τελικές τιμές ανά κελί) ισχύει ακόμα όταν δοθεί. */
+var MODEL={}, OWN={}, COMM={}, W24=2*Math.PI/24;
+function cell05(lat,lon){ return Math.floor((+lat||0)*2)/2+'|'+Math.floor((+lon||0)*2)/2; }
+function cdOf(amp,pk,w){ return [amp*Math.cos(w*pk),amp*Math.sin(w*pk)]; }
+function measAt(lat,lon,prior){ var k=cellK(lat,lon), best=null; [[OWN[k],'own'],[COMM[k],'comm']].forEach(function(x){ var t=x[0]; if(!t||!(t.n>=TMIN)||!t.raw||num(t.raw.amp)==null||num(t.raw.pk)==null) return;
+    var dpk=Math.abs(((t.raw.pk-prior.pk)%12+18)%12-6); if(t.raw.amp<0.3*prior.amp||t.raw.amp>2*Math.max(prior.amp,0.2)||dpk>2.5) return; if(!best||t.n>best.n) best={n:t.n,amp:t.raw.amp,pk:t.raw.pk,src:x[1]}; }); return best; }
+function s2P(lat,lon){ var t=tuneAt(lat,lon); if(t) return {amp:t.amp,pk:t.pk,n:t.n,src:t.model?'model':t.comm?'comm':'own'};
+  var M=MODEL[cell05(lat,lon)], prior=M&&M.amp>0?{amp:+M.amp,pk:+M.pk}:{amp:s2Amp(lat),pk:10}, me=measAt(lat,lon,prior);
+  var o={amp:prior.amp,pk:prior.pk,n:M?(+M.n||1):0,src:M?'model':null}; if(M&&M.s1&&M.s1.amp>0) o.s1={amp:+M.s1.amp,pk:+M.s1.pk};
+  if(me){ var a=cdOf(me.amp,me.pk,W12), b=cdOf(prior.amp,prior.pk,W12), c=(me.n*a[0]+TK*b[0])/(me.n+TK), d=(me.n*a[1]+TK*b[1])/(me.n+TK);
+    o.amp=r2(Math.sqrt(c*c+d*d)); o.pk=r2(((Math.atan2(d,c)/W12)%12+12)%12); o.n=me.n; o.src=me.src+(M?'+model':''); }
+  if(!o.src) o.n=0; return o; }
+function s2(ms,lat,lon){ var P=s2P(lat,lon), L=lst(ms,lon); return P.amp*Math.cos(W12*(L-P.pk))+(P.s1?P.s1.amp*Math.cos(W24*(L-P.s1.pk)):0); }
+function setSrc(o){ o=o||{}; TUNE=null; OWN=o.own||{}; COMM=o.comm||{}; MODEL=o.model||{}; if(fcMemo&&typeof WeakMap!=='undefined') fcMemo=new WeakMap(); }
 /* φάση του κύματος στη στιγμή ms: 'peak' (±1 ώρα από την κορυφή, μέσο 10/22), 'low' (±1 ώρα από τον πάτο), αλλιώς 'fall' ή 'rise' */
-function diAt(ms,lat,lon){ var P=s2P(lat,lon), x=((lst(ms,lon)-P.pk)%12+12)%12, o={ph:x<1||x>11?'peak':Math.abs(x-6)<1?'low':x<6?'fall':'rise',amp:r1(P.amp)}; if(P.n){ o.pk=r1(P.pk); o.n=P.n; o.src=P.src; } return o; }
+function diAt(ms,lat,lon){ var P=s2P(lat,lon), x=((lst(ms,lon)-P.pk)%12+12)%12, o={ph:x<1||x>11?'peak':Math.abs(x-6)<1?'low':x<6?'fall':'rise',amp:r1(P.amp)}; if(P.n){ o.pk=r1(P.pk); o.n=P.n; o.src=P.src; } if(P.s1) o.s1=r1(P.s1.amp); return o; }
 /* ένα κομμάτι μέτρησης → (c, d) με ελάχιστα τετράγωνα 4 παραμέτρων */
 function fitWin(pts,lon){ var s=clean(pts); if(s.length<12||s[s.length-1][0]-s[0][0]<8*H) return null; var t0=s[0][0], M=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], v=[0,0,0,0];
   s.forEach(function(q){ var L=lst(q[0],lon), x=[1,(q[0]-t0)/H,Math.cos(W12*L),Math.sin(W12*L)]; for(var i=0;i<4;i++){ v[i]+=x[i]*q[1]; for(var j=0;j<4;j++) M[i][j]+=x[i]*x[j]; } });
@@ -119,12 +134,12 @@ function measPatch(b,ms){ ms=ms||biteMs(b); if(!(ms>0)) return null; var m=measO
   return p; }
 /* μοντέλο + μέτρηση */
 function pdynOf(b,model,ms){ ms=ms||biteMs(b); var mo=analyze(model,ms,{lat:b.lat,lon:b.lon}), m=measOf(b,ms), me=m?analyze(m.all,ms,{lat:b.lat,lon:b.lon,meas:true}):null; if(me) me.src=m.src;
-  var o={v:V,model:mo,meas:me,at:Date.now()}, P=s2P(b.lat,b.lon); if(P.n) o.s2={amp:r2(P.amp),pk:r2(P.pk),n:P.n}; return o; }
+  var o={v:V,model:mo,meas:me,at:Date.now()}, P=s2P(b.lat,b.lon); if(P.n){ o.s2={amp:r2(P.amp),pk:r2(P.pk),n:P.n}; if(P.s1) o.s2.s1=r2(P.s1.amp); } return o; }
 /* s2-recompute (1.14.165, Dinos 17:26 «(α) ναι»): ψάρι που υπολογίστηκε με άλλο κύμα από αυτό που ισχύει τώρα για το κελί του
    (πρώτο κούρδισμα, ή κορυφή μετακινήθηκε ≥ 15′, ή πλάτος ≥ 0,1 hPa) → ξαναϋπολογίζεται (ίδια ουρά, ίδιο όριο κλήσεων/μέρα). */
 function s2Stale(b){ if(!b||!b.pdyn||b.pdyn.na||typeof b.lat!=='number') return false; var P=s2P(b.lat,b.lon), u=b.pdyn.s2;
   if(!P.n) return !!u;   /* το κούρδισμα χάθηκε → πίσω στο μέσο */
-  if(!u) return true; var dpk=Math.abs(((P.pk-u.pk)%12+18)%12-6); return dpk>=0.25||Math.abs(P.amp-u.amp)>=0.1; }
+  if(!u) return true; var dpk=Math.abs(((P.pk-u.pk)%12+18)%12-6); return dpk>=0.25||Math.abs(P.amp-u.amp)>=0.1||Math.abs((P.s1?P.s1.amp:0)-(u.s1||0))>=0.1; }
 function done(b){ return !!(b&&b.pdyn&&b.pdyn.v===V&&!b.pdyn.part&&(b.pdyn.model||b.pdyn.na)); }
 
 /* ---------- κείμενα ---------- */
@@ -140,7 +155,7 @@ function turnTxt(tn,tz){ if(!tn) return ''; var up=tn.d>0;
   return (up?T('ανέβηκε ','rose '):T('έπεσε ','fell '))+nm(tn.d)+' hPa '+(tn.k==='peak'?T('από την κορυφή των ','from the peak at '):T('από τον πάτο των ','from the low at '))+hm(tn.t,tz)+' ('+T('πριν ','')+agoTxt(tn.ago)+T(')',' ago)'); }
 function hh(x){ x=((x%12)+12)%12; var m=Math.round(x*60)%720, a=Math.floor(m/60), b=m%60, f=function(h){ return (h<10?'0':'')+h+':'+(b<10?'0':'')+b; }; return f(a)+'/'+f(a+12); }
 function diTxt(di){ if(!di) return ''; var x=DIP[di.ph], pk=di.pk!=null?di.pk:10;
-  return T('καθημερινό κύμα: ','daily wave: ')+(x?T(x[0],x[1]):'')+' (±'+nm(di.amp)+' hPa· '+T('κορυφές ~','peaks ~')+hh(pk)+T(', πάτοι ~',', lows ~')+hh(pk+6)+(di.n?(di.src==='model'?T(' · από τα δεδομένα καιρού της περιοχής',' · from the area’s weather data'):di.src==='comm'?T(' · κουρδισμένο από '+di.n+' μετρήσεις testers',' · tuned from '+di.n+' tester measurements'):T(' · κουρδισμένο από '+di.n+' μετρήσεις σου',' · tuned from '+di.n+' of your measurements')):'')+')'; }
+  return T('καθημερινό κύμα: ','daily wave: ')+(x?T(x[0],x[1]):'')+' (±'+nm(di.amp)+' hPa· '+T('κορυφές ~','peaks ~')+hh(pk)+T(', πάτοι ~',', lows ~')+hh(pk+6)+(di.s1?T(' · και κύμα 24 ωρών ±',' · plus 24-hour wave ±')+nm(di.s1)+' hPa':'')+(di.n?(di.src==='model'?T(' · από τα δεδομένα καιρού της περιοχής',' · from the area’s weather data'):/comm/.test(di.src||'')?T(' · κουρδισμένο από '+di.n+' μετρήσεις testers',' · tuned from '+di.n+' tester measurements')+(/model/.test(di.src)?T(' πάνω στα δεδομένα καιρού',' on top of weather data'):''):T(' · κουρδισμένο από '+di.n+' μετρήσεις σου',' · tuned from '+di.n+' of your measurements')+(/model/.test(di.src||'')?T(' πάνω στα δεδομένα καιρού',' on top of weather data'):'')):'')+')'; }
 /* μία γραμμή για το ψάρι: μορφή καιρού + καμπή + 24 ώρες */
 function lineOf(o,tz){ if(!o) return ''; var s=[]; if(o.form) s.push(formTxt(o.form)); if(o.turn) s.push(turnTxt(o.turn,tz));
   if(o.d24!=null) s.push(T('24 ώρες ','24 h ')+(o.d24>0?'+':o.d24<0?'−':'±')+nm(o.d24)+' hPa'); if(o.front) s.push(T('πιθανό πέρασμα μετώπου ','possible front passage ')+hm(o.front.t,tz));
@@ -156,7 +171,7 @@ function fcForms(fc,lat,lon){ if(!fc||!fc.days) return {}; if(fcMemo&&fcMemo.has
   s.forEach(function(q){ var a=analyze(s,q[0],{lat:lat,lon:lon}); if(a) out[q[0]]=a; });
   if(fcMemo) fcMemo.set(fc,out); return out; }
 
-var API={V:V,s2Stale:s2Stale,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
+var API={V:V,setSrc:setSrc,cell05:cell05,s2Stale:s2Stale,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
   formTxt:formTxt,turnTxt:turnTxt,diTxt:diTxt,lineOf:lineOf,srcTxt:srcTxt,agoTxt:agoTxt,fcForms:fcForms,FORMS:['fallPeak','riseLow','fall','rise','steady']};
 G.AlkyonPdyn=API;
 if(!G.document||!G.AK) return;
@@ -165,35 +180,39 @@ var B=G.AK; B.pdyn=API;
 /* pdyn-tune: κομμάτια μέτρησης = (1) οι σειρές 📱/⌚ των ψαριών σου (±6 ώρες, στη θέση του ψαριού) · (2) οι 48 ώρες του βαρόμετρου του κινητού
    σε κομμάτια 12 ωρών, στη θέση σου (μόνο αν δεν άλλαξες περιοχή 1°). Μία φορά τη μέρα, τοπικά (καμία κλήση δικτύου). Κρατιέται στο alkyon-v4-s2tune. */
 var KT='alkyon-v4-s2tune';
-try{ var t0_=JSON.parse(localStorage.getItem(KT)||'null'), c0_=JSON.parse(localStorage.getItem('alkyon-v4-s2comm')||'null'), m0_=JSON.parse(localStorage.getItem('alkyon-v4-s2model')||'null'); setTune(mergeTune(t0_&&t0_.c,c0_&&c0_.c,m0_&&m0_.c)); }catch(e){}   /* s2-all: και της κοινότητας */
-function tuneWins(){ var w=[];
-  all().forEach(function(b){ if(typeof b.lat!=='number'||typeof b.lon!=='number') return; [b.pbaro,b.wbaro].forEach(function(x){ if(x&&Array.isArray(x.pts)&&x.pts.length>=12) w.push({lat:b.lat,lon:b.lon,pts:x.pts}); }); });
+/* s2-model: τοπικά αποθηκευμένα (μετρήσεις κινητού, κοινότητας, μοντέλο ανά κουτάκι) → αμέσως στο άνοιγμα, χωρίς δίκτυο */
+function srcNow(own){ return {own:own||((function(){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); return o&&o.c; }catch(e){ return null; } })()||{}),comm:commGet(),model:modelGet()}; }
+/* μετρήσεις: από κάθε κομμάτι αφαιρείται πρώτα το κύμα 24 ωρών του μοντέλου (όπου υπάρχει), ώστε να μετρηθεί σωστά το 12ωρο */
+function tuneWins(){ var w=[], MG=modelGet(), unS1=function(pts,lat,lon){ var M=MG[cell05(lat,lon)], s1=M&&M.s1; if(!s1||!(s1.amp>0)) return pts; return pts.map(function(q){ return [q[0],q[1]-s1.amp*Math.cos(W24*(lst(q[0],lon)-s1.pk))]; }); };
+  all().forEach(function(b){ if(typeof b.lat!=='number'||typeof b.lon!=='number') return; [b.pbaro,b.wbaro].forEach(function(x){ if(x&&Array.isArray(x.pts)&&x.pts.length>=12) w.push({lat:b.lat,lon:b.lon,pts:unS1(clean(x.pts),b.lat,b.lon)}); }); });
   try{ var p=B.lastPos&&B.lastPos(), ser=B.baro&&B.baro.series?B.baro.series():[]; if(p&&typeof p.lat==='number'&&ser.length){ var a=ser.slice().sort(function(x,y){ return x[0]-y[0]; }), st=a[0][0];
-      for(var t=st;t<a[a.length-1][0];t+=12*H){ var seg=a.filter(function(q){ return q[0]>=t&&q[0]<t+12*H; }); if(seg.length>=12) w.push({lat:p.lat,lon:p.lon,pts:seg}); } } }catch(e){}
+      for(var t=st;t<a[a.length-1][0];t+=12*H){ var seg=a.filter(function(q){ return q[0]>=t&&q[0]<t+12*H; }); if(seg.length>=12) w.push({lat:p.lat,lon:p.lon,pts:unS1(seg,p.lat,p.lon)}); } } }catch(e){}
   return w; }
-/* s2-all (1.14.166): το κύμα που δημοσίευσε ο διαχειριστής από τις μετρήσεις ΟΛΩΝ (s2_cells, ≥ 3 testers ανά κελί). Ανά κελί ισχύει όποιο
-   έχει περισσότερες μετρήσεις: της κοινότητας ή του κινητού σου. Μία φορά τη μέρα· χωρίς σύνδεση/χωρίς τον πίνακα → μόνο του κινητού. */
+/* s2-all (1.14.166): κύμα από τις μετρήσεις ΟΛΩΝ (s2_cells, ≥ 3 testers ανά κελί 1°· οι τιμές είναι ο μέσος όρος των μετρήσεων). Μία φορά τη μέρα. */
 var KC='alkyon-v4-s2comm', SUPA_='https://sgfohmqwdwtkhtrebnix.supabase.co', SKEY_='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
 function commGet(){ try{ var o=JSON.parse(localStorage.getItem(KC)||'null'); return o&&o.c?o.c:{}; }catch(e){ return {}; } }
 function commFetch(){ var o=null; try{ o=JSON.parse(localStorage.getItem(KC)||'null'); }catch(e){} if(o&&Date.now()-o.t<DAY) return Promise.resolve(o.c); if(navigator.onLine===false) return Promise.resolve(o?o.c:{});
   return fetch(SUPA_+'/rest/v1/s2_cells?select=cell,n,users,amp,pk,base',{headers:{apikey:SKEY_,Authorization:'Bearer '+SKEY_}}).then(function(r){ return r.ok?r.json():null; })
-    .then(function(rows){ var c={}; (Array.isArray(rows)?rows:[]).forEach(function(x){ if(x&&x.cell&&x.n>=TMIN&&x.users>=3) c[x.cell]={n:x.n,amp:+x.amp,pk:+x.pk,base:x.base,ok:1,comm:1,users:x.users}; });
+    .then(function(rows){ var c={}; (Array.isArray(rows)?rows:[]).forEach(function(x){ if(x&&x.cell&&x.n>=TMIN&&x.users>=3) c[x.cell]={n:x.n,raw:{amp:+x.amp,pk:+x.pk},base:x.base,ok:1,comm:1,users:x.users}; });
       try{ localStorage.setItem(KC,JSON.stringify({t:Date.now(),c:c})); }catch(e){} return c; }).catch(function(){ return o?o.c:{}; }); }
-/* s2-model (1.14.168): σειρά ανά κελί: ΜΕΤΡΗΣΕΙΣ (του κινητού ή της κοινότητας, όποιες είναι περισσότερες) → κύμα του ΜΟΝΤΕΛΟΥ της περιοχής
-   (Worker, 60 μέρες ωριαίας πίεσης) → μέσος τύπος. Το κύμα του μοντέλου ταιριάζει και με την «πίεση καιρού» του μοντέλου (μοντέλο ↔ μοντέλο). */
-function mergeTune(own,comm,model){ var out={}; Object.keys(model||{}).forEach(function(k){ var m=model[k]; if(m&&m.amp>0&&num(m.pk)!=null) out[k]={n:TMIN,amp:+m.amp,pk:+m.pk,base:m.base,ok:1,model:1,mn:m.n}; });
-  var meas={}; Object.keys(own||{}).forEach(function(k){ if(own[k]&&own[k].ok) meas[k]=own[k]; }); Object.keys(comm||{}).forEach(function(k){ var a=meas[k]; if(!a||!(a.n>=comm[k].n)) meas[k]=comm[k]; });
-  Object.keys(meas).forEach(function(k){ out[k]=meas[k]; }); Object.keys(own||{}).forEach(function(k){ if(!out[k]) out[k]=own[k]; }); return out; }
-var KM='alkyon-v4-s2model', WXS='https://alkyonfishing.com/wx/s2';
-function modelGet(){ try{ var o=JSON.parse(localStorage.getItem(KM)||'null'); return o&&o.c?o.c:{}; }catch(e){ return {}; } }
-function modelFetch(){ var o=null; try{ o=JSON.parse(localStorage.getItem(KM)||'null'); }catch(e){} if(o&&Date.now()-o.t<DAY) return Promise.resolve(o.c); if(navigator.onLine===false||navigator.webdriver&&localStorage.getItem('alkyon-wx-test')!=='1') return Promise.resolve(o?o.c:{});
-  return fetch(WXS).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var c=j&&j.cells&&typeof j.cells==='object'?j.cells:{}; try{ localStorage.setItem(KM,JSON.stringify({t:Date.now(),c:c})); }catch(e){} return c; }).catch(function(){ return o?o.c:{}; }); }
+/* s2-model: το κύμα του ΜΟΝΤΕΛΟΥ για κάθε κουτάκι 0,5° όπου χρειάζεται (η θέση σου και τα ψάρια σου), από τον Worker (/wx/s2?cell=…),
+   το πολύ μία φορά τη μέρα ανά κουτάκι, έως 12 κουτάκια ανά φορά. Στα αυτόματα tests μόνο αν ζητηθεί (alkyon-wx-test). */
+var KM='alkyon-v4-s2model', WXS='https://alkyonfishing.com/wx/s2?cell=';
+function modelRaw(){ try{ return JSON.parse(localStorage.getItem(KM)||'null')||{}; }catch(e){ return {}; } }
+function modelGet(){ var o=modelRaw(), c={}; Object.keys(o).forEach(function(k){ if(o[k]&&o[k].w) c[k]=o[k].w; }); return c; }
+function modelFetch(){ if(navigator.onLine===false||navigator.webdriver&&localStorage.getItem('alkyon-wx-test')!=='1') return Promise.resolve(modelGet());
+  var want=[], add=function(la,lo){ if(typeof la!=='number'||typeof lo!=='number') return; var k=cell05(la,lo); if(want.indexOf(k)<0) want.push(k); };
+  try{ var p=B.lastPos&&B.lastPos(); if(p) add(p.lat,p.lon); }catch(e){} all().slice().sort(function(a,b){ return (biteMs(b)||0)-(biteMs(a)||0); }).forEach(function(b){ add(b.lat,b.lon); });
+  var o=modelRaw(), todo=want.filter(function(k){ return !o[k]||Date.now()-(o[k].t||0)>=DAY; }).slice(0,12);
+  return Promise.all(todo.map(function(k){ return fetch(WXS+encodeURIComponent(k)).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j&&j.cell===k) o[k]={t:Date.now(),w:j.w||null}; }).catch(function(){}); }))
+    .then(function(){ try{ localStorage.setItem(KM,JSON.stringify(o)); }catch(e){} return modelGet(); }); }
 B.pdynComm=function(){ return Promise.all([commFetch(),modelFetch()]).then(function(){ return B.pdynTune(true); }); };
 /* s2-model: στο κινητό του διαχειριστή, μία φορά τη μέρα, το κύμα από τις μετρήσεις όλων υπολογίζεται και δημοσιεύεται μόνο του (χωρίς κουμπί) */
 function adminDaily(){ try{ var K='alkyon-v4-s2pub', l=+localStorage.getItem(K)||0; if(Date.now()-l<DAY||!B.portNotes||!B.portNotes.isAdmin) return;
   B.portNotes.isAdmin().then(function(y){ if(!y) return; localStorage.setItem(K,String(Date.now())); return B.loadScripts(['admin-cond.js']).then(function(){ return B.adminCond&&B.adminCond.s2Publish?B.adminCond.s2Publish():null; }); }).catch(function(){}); }catch(e){} }
-B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY){ setTune(mergeTune(o.c,commGet(),modelGet())); return o.c; }
-    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(mergeTune(c,commGet(),modelGet())); if(!navigator.webdriver) start(60000); /* s2-recompute: ψάρια με παλιό κύμα */ return c; }catch(e){ return null; } };
+B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY){ setSrc(srcNow(o.c)); return o.c; }
+    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setSrc(srcNow(c)); if(!navigator.webdriver) start(60000); /* s2-recompute: ψάρια με παλιό κύμα */ return c; }catch(e){ return null; } };
+try{ setSrc(srcNow()); }catch(e){}
 if(!navigator.webdriver) setTimeout(function(){ Promise.all([commFetch(),modelFetch()]).then(function(){ B.pdynTune(true); }); adminDaily(); },40000);
 
 /* ---------- ξαναϋπολογισμός όλων των ψαριών (Dinos 12:03, Α) ----------

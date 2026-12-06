@@ -17,14 +17,16 @@ function s2Cells(rows){ var PD=B.pdyn, by={}, us={}; (rows||[]).forEach(function
   return out.sort(function(a,b){ return b.n-a.n; }); }
 /* s2-model (1.14.168): το ίδιο χωρίς οθόνη, μία φορά τη μέρα από το κινητό του διαχειριστή (pdyn.js adminDaily) */
 function s2Publish(){ return rpc('admin_s2_series').then(function(rows){ var pub=s2Cells(rows).filter(function(x){ return x.ok&&x.users>=3&&x.n>=6; });
-  return rpc('admin_s2_publish',{p_cells:pub.map(function(x){ return {cell:x.cell,n:x.n,users:x.users,amp:x.amp,pk:x.pk,base:x.base}; })}); }).catch(function(){ return null; }); }
+  return rpc('admin_s2_publish',{p_cells:pub.map(pubRow)}); }).catch(function(){ return null; }); }
+/* s2-model: δημοσιεύεται ο μέσος όρος των ΜΕΤΡΗΣΕΩΝ (raw)· κάθε εφαρμογή τον ενώνει με το κύμα του μοντέλου της (Bayes, K = 6) */
+function pubRow(x){ return {cell:x.cell,n:x.n,users:x.users,amp:x.raw&&x.raw.amp>0?x.raw.amp:x.amp,pk:x.raw&&x.raw.amp>0?x.raw.pk:x.pk,base:x.base}; }
 function s2Card(){ var c=h('section',{class:'card s2all'},h('h2',{text:T('Καθημερινό κύμα πίεσης (όλοι οι testers)','Daily pressure wave (all testers)')}),
     h('p',{class:'sub',text:T('Υπολογίζεται από τις σειρές 📱/⌚ όλων των ψαριών, ανά κελί 1°. Δημοσιεύονται μόνο κελιά με ≥ 3 testers και ≥ 6 μετρήσεις· οι εφαρμογές τα παίρνουν μία φορά τη μέρα.','Computed from all catches’ 📱/⌚ series, per 1° cell. Only cells with ≥ 3 testers and ≥ 6 measurements are published; apps pick them up once a day.')}));
   var out=h('div',{class:'s2res'}), btn=h('button',{type:'button',class:'btn pri s2go',text:T('Υπολόγισε και δημοσίευσε','Compute and publish'),onclick:function(){ btn.disabled=true; out.replaceChildren(h('p',{class:'sub',text:T('Υπολογισμός…','Working…')}));
     rpc('admin_s2_series').then(function(rows){ var cs=s2Cells(rows), pub=cs.filter(function(x){ return x.ok&&x.users>=3&&x.n>=6; });
       out.replaceChildren(); if(!cs.length) out.append(h('p',{class:'sub',text:T('Δεν υπάρχουν ακόμα σειρές μετρήσεων 12+ σημείων.','No measurement series of 12+ points yet.')}));
       cs.forEach(function(x){ out.append(h('div',{class:'row'},h('b',{text:x.cell.replace('|',' · ')+'°'}),h('span',{text:' '+x.n+T(' μετρήσεις · ',' measurements · ')+x.users+' testers · '+(x.ok?'±'+B.num(x.amp,2)+T(' hPa, κορυφή ~',' hPa, peak ~')+B.num(x.pk,1):T('εκτός ορίων / λίγα','outside limits / too few'))+(x.ok&&x.users>=3?' ✓':'')}))); });
-      return rpc('admin_s2_publish',{p_cells:pub.map(function(x){ return {cell:x.cell,n:x.n,users:x.users,amp:x.amp,pk:x.pk,base:x.base}; })}).then(function(n){ out.append(h('p',{class:'foot',text:T('Δημοσιεύτηκαν ','Published ')+n+T(' κελιά.',' cells.')})); }); })
+      return rpc('admin_s2_publish',{p_cells:pub.map(pubRow)}).then(function(n){ out.append(h('p',{class:'foot',text:T('Δημοσιεύτηκαν ','Published ')+n+T(' κελιά.',' cells.')})); }); })
     .catch(function(e){ out.replaceChildren(h('p',{class:'sub',text:e&&e.message==='nosql'?T('Δεν είναι ακόμα ενεργό στον server: χρειάζεται η ενημέρωση της βάσης «s2-cells».','Not active on the server yet: the «s2-cells» database update is needed.'):e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):T('Σφάλμα: ','Error: ')+(e&&e.message||e)})); })
     .then(function(){ btn.disabled=false; }); }});
   c.append(btn,out); return c; }
