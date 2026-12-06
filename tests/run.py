@@ -3872,6 +3872,35 @@ with sync_playwright() as p:
     pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[(s.querySelector('.gmacct')||{}).textContent||'', !!s.querySelector('.gmwarn')]:null; }")
     check('garmin-baro: ρολόι συνδέθηκε πρόσφατα → «✓» χωρίς προειδοποίηση', r and '✓' in r[0] and not r[1] and not pg._errs, [r,pg._errs]); c.close()
+    print('# catch-baro (1.14.147): πίεση Garmin στο γράφημα του ψαριού, κρατιέται στο ψάρι (±6 ώρες)')
+    def _cb_route(route):   # μετρήσεις κοντά στο (ψεύτικο) μοντέλο της ώρας του ψαριού (~1005 hPa), όπως ένα σωστό βαρόμετρο
+        u=route.request.url
+        if '/rest/v1/records' in u and 'kind=eq.wbaro' in u:
+            now=int(time.time()*1000); pts=[[now-k*900000-120000, round(1005.0+(16-k)*0.1,1)] for k in range(16,-1,-1)]
+            return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin'}}])
+        return route.fulfill(json=[])
+    c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _cb_route); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), d=new Date(Date.now()-90*60000), o={};
+      const ds=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate()), ts=P(d.getHours())+':'+P(d.getMinutes());
+      const far=new Date(Date.now()-3*86400000), fds=far.getFullYear()+'-'+P(far.getMonth()+1)+'-'+P(far.getDate());
+      const id=AK.store.save('bites',{date:ds,time:ts,species:'Λυθρίνι',lat:35.01,lon:33.31,tz:-d.getTimezoneOffset()});
+      const id2=AK.store.save('bites',{date:fds,time:'08:00',species:'Σαργός',lat:35.01,lon:33.31});
+      const id3=AK.store.save('bites',{date:ds,time:ts,species:'Σφυρίδα',lat:34.0,lon:31.5});
+      [id,id2,id3].forEach(x=>AlkyonBiteWx.ensure(AK.store.get('bites',x)));
+      for(let i=0;i<60&&!((AK.store.get('bites',id).wbaro)&&AK.store.get('bites',id).wx);i++) await W(200);
+      const b1=AK.store.get('bites',id); o.n=b1.wbaro?b1.wbaro.pts.length:0; o.src=b1.wbaro&&b1.wbaro.src; const ms=(window.AlkyonCore&&AlkyonCore.biteMs?AlkyonCore.biteMs(b1):AK.biteMs(b1));
+      o.span=b1.wbaro?b1.wbaro.pts.every(q=>Math.abs(q[0]-ms)<=6*3600000):null;
+      o.old=!AK.store.get('bites',id2).wbaro; o.far=!AK.store.get('bites',id3).wbaro;
+      AK.biteDetail(b1); await W(1500);
+      const card=[...document.querySelectorAll('.sheet.on .bwxcard')].pop(); if(card){ card.querySelectorAll('details').forEach(x=>x.open=true); }
+      for(let i=0;i<40&&!(card&&card.querySelector('svg .pml'));i++) await W(200);
+      o.pml=!!(card&&card.querySelector('svg .pml')); o.k6=card?((card.querySelector('.pwl .k6')||{}).textContent||''):''; o.note=card?((card.querySelector('.bwn')||{}).textContent||''):'';
+      return o; }""")
+    check('catch-baro: ψάρι 90′ πριν στα 1,5 km από το ρολόι → οι μετρήσεις Garmin (±6 ώρες) κρατιούνται στο ψάρι (wbaro, src garmin)· όχι σε ψάρι 3 μέρες πριν, όχι σε ψάρι > 60 km μακριά',
+          r and r['n']>=6 and r['src']=='garmin' and r['span'] and r['old'] and r['far'], r)
+    check('catch-baro: στο γράφημα του ψαριού πορτοκαλί γραμμή «⌚ Μετρημένη (Garmin)» + σημείωση «Πορτοκαλί γραμμή…»',
+          r and r['pml'] and 'Μετρημένη (Garmin)' in r['k6'] and 'Πορτοκαλί γραμμή' in r['note'], r)
+    check('catch-baro: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
