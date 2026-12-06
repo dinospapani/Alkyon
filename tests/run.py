@@ -82,6 +82,17 @@ def state(pg):
     return pg.evaluate("""()=>{const m=document.getElementById('main');
       return {n:m?m.querySelectorAll('*').length:0, fail:!!(m&&/Δεν φορτώθηκε|Could not load/.test(m.textContent)), loading:!!(m&&m.querySelector('.lzload')),
               hash:location.hash, leaf:!!document.querySelector('.leaflet-container'), sheet:!!document.querySelector('.sheet')}}""")
+def poll(pg, js, ok, ms, every=200, arg=None):
+    """ci-fast (1.14.150): αναμονή σε συνθήκη αντί για σταθερό χρόνο. Ξανατρέχει το js μέχρι να ισχύσει το ok(r) ή να περάσουν ms
+    (το ίδιο ανώτατο όριο με την παλιά αναμονή, άρα ο έλεγχος δεν γίνεται πιο χαλαρός). Επιστρέφει την τελευταία τιμή."""
+    t0=time.time(); r=None
+    while True:
+        try: r=pg.evaluate(js) if arg is None else pg.evaluate(js,arg)
+        except Exception: r=None
+        try: done=bool(ok(r))
+        except Exception: done=False
+        if done or (time.time()-t0)*1000>=ms: return r
+        pg.wait_for_timeout(every)
 def go(pg, h, wait=1800):
     pg.evaluate("h=>location.hash=h",h); pg.wait_for_timeout(wait); return state(pg)
 
@@ -1085,6 +1096,7 @@ with sync_playwright() as p:
       document.querySelector('.rainbar .rbx').click(); await W(600); o.closed=[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid')]; return o; }""")
     check('ραντάρ: στην Κύπρο μόνο ΤΜ, χωρίς «⇄»· έξω από την Κύπρο κρύβεται (η ρύθμιση μένει) και ξαναφαίνεται όταν γυρίσεις· με ✕ κλείνει, χωρίς κανένα αίτημα στο RainViewer (1.14.118)',
           r['cy'][0]==1 and r['cy'][1] and 'ΤΜ' in (r['cy'][2] or '') and not r['cy'][3] and r['cy'][4]==1 and r['miami']==[0,0,True] and r['back']==[1,1] and r['closed']==[0,False] and not RVQ and not pg._errs, [r,RVQ,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 01: έξοδος με 0 ψάρια: «Έπιασες κάτι;» με τρεις απαν')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.__z){sessionStorage.__z=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-z1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'Z',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
@@ -1121,6 +1133,7 @@ with sync_playwright() as p:
         sb='Δες τη σύνοψη' if lang=='el' else 'See the summary'
         check('%s Σύνοψη εξόδου (§16): στο τέλος της εξόδου κουμπί «Δες τη σύνοψη» (όχι αυτόματο φύλλο) → Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις, «δεν υπάρχουν αρκετά δεδομένα» χωρίς προσωπικό ιστορικό, χαμένο ψάρι, κρατιέται (t.sum) και ξαναβγαίνει στις λεπτομέρειες, γράμματα ≥ 12 px'%lang,
               not r['auto'] and r['tact']==sb and r['closed'] and r['tb']==sb and r['end']==H and r['det']==H and r['sum']==[1,True,False] and nd in r['txt'] and ('Σαργός' in r['txt'] or 'Sargo' in r['txt'] or 'seabream' in r['txt'].lower()) and ('1' in r['txt']) and r['fs']>=12 and nd in r['dtxt'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 02: διαδρομή: η στάση 20 λεπτών γίνεται ένα σημείο, ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.__g){sessionStorage.__g=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-g1',start:Date.now()-90*60000,due:Date.now()+3*3600000,route:'G',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), t0=Date.now()-90*60000, pts=[], mla=1/111320, mlo=1/(111320*Math.cos(34.7*Math.PI/180)); let t=t0, m=0, s=5;
@@ -1131,11 +1144,13 @@ with sync_playwright() as p:
       const tr=JSON.parse(localStorage.getItem('alkyon-trips')||'[]').find(x=>x.sid==='trip-g1')||{}; const g=tr.gps||{}; return {km:tr.km,n:(tr.track||[]).length,raw:g.raw,stops:g.stops,cut:g.cut,out:g.out,kmRaw:g.kmRaw,src:g.src,end:g.end,v:AK.gpsVerdict(g,tr.endMs-tr.startMs).code,js:g.js}; }""")
     check('διαδρομή: η στάση 20 λεπτών γίνεται ένα σημείο, η απόσταση είναι η πραγματική (0,9 km, όχι με το τρέμουλο), η διάγνωση γράφεται στην έξοδο (1.14.88)',
           r.get('raw')==140 and r.get('stops')==1 and r.get('cut',0)>=50 and abs((r.get('km') or 0)-0.9)<=0.1 and (r.get('kmRaw') or 0)>=1.3 and 3<=r.get('n',0)<=8 and r.get('out')==r.get('n') and r.get('src')=='web' and r.get('v')=='ok' and r.get('js')==140 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 03: συρτή: αναγνωρίζει στεριά/θάλασσα (Πάφος / ανοιχ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.ld){sessionStorage.ld=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>{AK.troll.landHere(34.80,32.45); AK.troll.landHere(34.70,32.45);}"); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>[AK.troll.landHere(34.80,32.45), AK.troll.landHere(34.70,32.45)]")
     check('συρτή: αναγνωρίζει στεριά/θάλασσα (Πάφος / ανοιχτά) (1.9.22)', r==[True,False] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 04: ραντάρ ΤΜ: εικόνα %d′ → %s (1.9.23 / 1.14.118)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     for _mins,_want in ((70,1),(200,1),(400,0)):   # 1.14.118: χωρίς RainViewer η τελευταία εικόνα του ΤΜ ως 6 ώρες
         _t2=(_dt.datetime.now(_dt.timezone.utc)-_dt.timedelta(minutes=_mins)).strftime('%Y%m%d%H%M')
         def _mk(_t2):
@@ -1145,44 +1160,53 @@ with sync_playwright() as p:
             return route.fulfill(body=_png,content_type='image/png')
           return radr2
         c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
-        c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',_mk(_t2)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
-        n=pg.evaluate("()=>document.querySelectorAll('.domradar').length")
+        c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',_mk(_t2)); pg=page(c); pg.goto(BASE+'/v4/#map')
+        n=poll(pg,"()=>document.querySelectorAll('.domradar').length",(lambda n: n==_want) if _want else (lambda n: False),5000)   # ci-fast: χωρίς εικόνα → πλήρεις 5″ (για να μη φανεί αργότερα)
         check('ραντάρ ΤΜ: εικόνα %d′ → %s (1.9.23 / 1.14.118)'%(_mins,'ΤΜ' if _want else 'χωρίς ραντάρ'), n==_want and not pg._errs, [n,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 05: προφίλ: «Επικοινωνία» με email της εφαρμογής (1.')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)).click()"); pg.wait_for_timeout(600)
     r=pg.evaluate("()=>{const a=[...document.querySelectorAll('a.li')].find(x=>/mailto:info@alkyonfishing.com/.test(x.href)); return a?a.textContent:null}")
     check('προφίλ: «Επικοινωνία» με email της εφαρμογής (1.9.24)', r and 'Επικοινωνία' in r and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 06: Κοινότητα: ρυθμίσεις ειδοποιήσεων και μοίρασμα σ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
     r=pg.evaluate("()=>[...document.querySelectorAll('h2')].some(x=>x.textContent==='Κοινότητα')")
     pg.evaluate("()=>AK.commShare({id:'x1',species:'Μαγιάτικο',kg:15,date:'2026-10-25'})"); pg.wait_for_timeout(800)
     r2=pg.evaluate("()=>{const s=document.querySelector('.sheet.on'); return !![...s.querySelectorAll('*')].find(e=>e.classList.contains('cmshare'))}")
     check('Κοινότητα: ρυθμίσεις ειδοποιήσεων και μοίρασμα σε μία οθόνη (1.9.25)', r and r2 and not pg._errs, [r,r2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 07: πίεση/άνεμος/σελήνη: καλές ώρες σελήνης (1.9.26)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-pwrange',JSON.stringify('d3'))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test(x.textContent)); if(d) d.open=true}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const g=document.querySelector('.pwgood'); return {g:g?g.innerText:null,mg:document.querySelectorAll('.pwc .mg').length,k4:!!document.querySelector('.pwl .k4')}}")
     check('πίεση/άνεμος/σελήνη: καλές ώρες σελήνης (1.9.26)', r['g'] and 'Επόμενες καλές ώρες σελήνης' in r['g'] and r['k4'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 08: σελήνη ανά είδος: έρευνα στο γράφημα, φάση μόνο ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-advsp',JSON.stringify('Καλαμάρι'))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test(x.textContent)); if(d) d.open=true}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{document.querySelectorAll('details.pwmore').forEach(d=>d.open=true); const m=document.querySelector('.mres'); return m?m.innerText:null}")
     r2=pg.evaluate("()=>{const sm={f:0,rise:360,set:1080,maj:[],min:[]}, w={wind:8,wave:0.4,ptrend:'stable',cloud:'part'}; const a=PF.hourScore(sm,9,Object.assign({sp:{n:'Μαγιάτικο'}},w)), b=PF.hourScore(Object.assign({},sm,{f:0.25}),9,Object.assign({sp:{n:'Μαγιάτικο'}},w)), c=PF.hourScore(sm,9,Object.assign({sp:{n:'Καλαμάρι',l:'Loligo vulgaris'}},w)), d=PF.hourScore(Object.assign({},sm,{f:0.5}),9,Object.assign({sp:{n:'Καλαμάρι',l:'Loligo vulgaris'}},w)); return [a,b,c,d]}")
     check('σελήνη ανά είδος: έρευνα στο γράφημα, φάση μόνο στο καλαμάρι (1.9.27)', r and 'Καλαμάρι' in r and r2[0]==r2[1] and r2[2]>r2[3] and not pg._errs, [r,r2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 09: ίδιες λέξεις για τη σελήνη, άνεμος+ριπές σε μία ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
     r=pg.evaluate("()=>{const t=document.body.innerText; return {strong:/δυνατ(ές|ή σελήνη)|ασθεν(είς|ής σελήνη)/.test(t), two:[...document.querySelectorAll('.why li, .tags span, .chip')].filter(x=>/^Ριπές έως/.test(x.textContent.trim())).length}}")
     check('ίδιες λέξεις για τη σελήνη, άνεμος+ριπές σε μία ετικέτα (1.9.28)', not r['strong'] and r['two']==0 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 10: ειδοποίηση «Καλές μέρες»: μία κάρτα ανά μέρα (1.')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-inbox',JSON.stringify([{at:new Date().toISOString(),kind:'good',title:'🎣 Καλές μέρες για ψάρεμα',body:'x',full:'Σημείο χάρτη: Δευ 09/11 · δείκτης 79 · 16:00–18:00\\n   νέα σελήνη, σταθερή πίεση\\nΣημείο χάρτη: Τρί 10/11 · δείκτης 76 · 16:00–18:00\\n   νέα σελήνη'}]))"); pg=page(c); pg.goto(BASE+'/v4/#inbox'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.ibrow')].find(x=>/Καλές μέρες/.test(x.textContent)); if(b) b.click()}"); pg.wait_for_timeout(600)
     r=pg.evaluate("()=>({n:document.querySelectorAll('.ibday').length, why:document.querySelectorAll('.ibwhy').length, pl:!!document.querySelector('.ibpl')})")
     check('ειδοποίηση «Καλές μέρες»: μία κάρτα ανά μέρα (1.9.29)', r['n']==2 and r['why']==2 and not r['pl'] and not pg._errs, [r,pg._errs]); c.close()
-    c=ctx(b); c.set_geolocation({'latitude':35.045,'longitude':32.40}); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({expo:1}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6000)
-    r=pg.evaluate("()=>{const x=document.querySelector('#fcExposure'); const order=[...document.querySelectorAll('#main .hero, #main .nowcard, #main .hcard, #main details.fold')].filter(e=>!e.hidden&&e.dataset.k!=='opps').map(e=>e.classList.contains('hero')?'h':e.classList.contains('nowcard')?'n':e.classList.contains('hcard')?'u':e.querySelector('#fcExposure')?'e':'f').join(''); return {v:x&&x.dataset.v, cv:!!(x&&x.querySelector('.exmap canvas')), v1:!!(x&&x.querySelector('.exv')), est:!!(x&&x.querySelector('.exest:not([hidden]) b')), order:order}}")
+    print('# 1.14.88+ μέρος 11: έκθεση ακτής με χάρτη, σειρά σημασίας στη σελίδα')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
+    c=ctx(b); c.set_geolocation({'latitude':35.045,'longitude':32.40}); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({expo:1}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast')
+    r=poll(pg,"()=>{const x=document.querySelector('#fcExposure'); const order=[...document.querySelectorAll('#main .hero, #main .nowcard, #main .hcard, #main details.fold')].filter(e=>!e.hidden&&e.dataset.k!=='opps').map(e=>e.classList.contains('hero')?'h':e.classList.contains('nowcard')?'n':e.classList.contains('hcard')?'u':e.querySelector('#fcExposure')?'e':'f').join(''); return {v:x&&x.dataset.v, cv:!!(x&&x.querySelector('.exmap canvas')), v1:!!(x&&x.querySelector('.exv')), est:!!(x&&x.querySelector('.exest:not([hidden]) b')), order:order}}",lambda r: r and r['v']=='2' and r['cv'] and r['v1'] and r['est'] and r['order'].startswith('hnue'),6000)   # ci-fast
     check('έκθεση ακτής με χάρτη, σειρά σημασίας στη σελίδα (1.9.30)', r['v']=='2' and r['cv'] and r['v1'] and r['est'] and r['order'].startswith('hnue') and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 12: Τσίμπημα και Θάλασσα χωριστά (1.9.32)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1000)
     # 1.9.58: αύριο, όχι σήμερα: μετά τη δύση η σημερινή μέρα δεν έχει άλλες ώρες φωτός και η κάρτα δεν βγαίνει (το test αποτύγχανε μόνο το βράδυ)
     pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(1200)
     r=pg.evaluate("()=>{const x=document.querySelector('.hero .hsplit'); const fc=JSON.parse(localStorage.getItem('alkyon-fc')||'null'); return {box:!!x, n:x?x.querySelectorAll('.hsb').length:0, txt:x?x.textContent:''}}")
     r2=pg.evaluate("()=>{const sm={f:0.25,rise:360,set:1080,maj:[],min:[]}; const w={wind:30,wave:2.2,gust:40,ptrend:'stable',cloud:'part'}; return [PF.hourScore(sm,9,w), PF.hourScore(sm,9,Object.assign({bite:true},w))]}")
     check('Τσίμπημα και Θάλασσα χωριστά (1.9.32)', r['box'] and r['n']==2 and 'Τσίμπημα' in r['txt'] and r2[1]>r2[0]+20 and not pg._errs, [r,r2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 13: Alkyon ή μόνο σελήνη: σύγκριση με τα ψάρια σου (')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
     r=pg.evaluate('''()=>{ const T0=Date.UTC(2026,9,1,4,0), trips=[], bites=[];
       for(let d=0;d<8;d++){ const st=T0+d*86400000, en=st+6*3600000, sc=[]; for(let k=0;k<6;k++) sc.push([Math.floor(st/3600000)+k, k<2?80:50]);
@@ -1190,6 +1214,7 @@ with sync_playwright() as p:
         const loc=new Date(st+120*60000+30*60000); bites.push({date:loc.toISOString().slice(0,10),time:loc.toISOString().slice(11,16)}); }
       const v=PP.vsMoon(trips,bites,{utcMin:120}); return {ok:v.ok,n:v.n,rA:v.rA,hiA:v.A.hi.c,loA:v.A.lo.c}; }''')
     check('Alkyon ή μόνο σελήνη: σύγκριση με τα ψάρια σου (1.9.33)', r['n']==8 and r['hiA']==8 and r['loA']==0 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 14: έξοδοι από τα ψάρια της ημέρας (1.9.34)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.seg button')].find(x=>/Δικά μου/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>({card:!!document.querySelector('.tfcard'), miss:AK.tripFill.missing().length})")
@@ -1198,14 +1223,17 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.tfill .btn.pri')][0]; b&&b.click()}"); pg.wait_for_timeout(800)
     r2=pg.evaluate("()=>({trips:AK.store.raw('trips').filter(t=>t.fromCatches).length, miss:AK.tripFill.missing().length, ses:AK.adv.model().progress.sessions})")
     check('έξοδοι από τα ψάρια της ημέρας (1.9.34)', r['card'] and r['miss']>=1 and n>=1 and r2['trips']>=1 and r2['miss']==0 and r2['ses']>=1 and not pg._errs, [r,n,r2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 15: Πού είναι ήρεμα τώρα (1.9.34)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.hero .btn')].find(x=>/Πού να πάω/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(800)
-    pg.evaluate("()=>{const b=[...document.querySelectorAll('.btn')].find(x=>/Πού είναι ήρεμα/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(5000)
-    r=pg.evaluate("()=>({rows:document.querySelectorAll('.calmr').length, txt:(document.querySelector('.calml')||{}).innerText||''})")
+    pg.evaluate("()=>{const b=[...document.querySelectorAll('.btn')].find(x=>/Πού είναι ήρεμα/.test(x.textContent)); b&&b.click()}")
+    r=poll(pg,"()=>({rows:document.querySelectorAll('.calmr').length, txt:(document.querySelector('.calml')||{}).innerText||''})",lambda r: r and (r['rows']>=1 or 'δεδομένα' in r['txt']),5000)   # ci-fast
     check('Πού είναι ήρεμα τώρα (1.9.34)', (r['rows']>=1 or 'δεδομένα' in r['txt']) and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 16: εικονίδια αντί για emoji και «Περισσότερα» σε με')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>{const d=document.createElement('div'); d.className='card'; d.innerHTML='<button class=btn>📍 Πού</button><p class=sub>'+'λόγια '.repeat(60)+'</p>'; document.querySelector('#main').append(d); return new Promise(res=>setTimeout(()=>res({ik:!!d.querySelector('.btn .pik'), emo:/📍/.test(d.textContent), cl:!!d.querySelector('p.clmp'), more:!!d.querySelector('.clmpb')}),300)); }")
     check('εικονίδια αντί για emoji και «Περισσότερα» σε μεγάλα κείμενα (1.9.36)', r['ik'] and not r['emo'] and r['cl'] and r['more'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 17: καλωσόρισμα: κουμπί «Πίσω» (1.9.38)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.removeItem('alkyon-onboard');localStorage.removeItem('alkyon-bites')"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
     a=pg.evaluate("()=>!!document.querySelector('.sppage .spback')")
     pg.evaluate("()=>document.querySelector('.sppage .spgo').click()"); pg.wait_for_timeout(400)
@@ -1213,15 +1241,18 @@ with sync_playwright() as p:
     pg.evaluate("()=>document.querySelector('.sppage .spback').click()"); pg.wait_for_timeout(400)
     t0=pg.evaluate("()=>document.querySelector('.sptitle h1').textContent")
     check('καλωσόρισμα: κουμπί «Πίσω» (1.9.38)', (not a) and 'ψαρεύεις' in t1 and 'Καλώς' in t0 and not pg._errs, [a,t1,t0,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 18: ειδοποίηση κοινότητας: εικονίδιο και άνοιγμα Κοι')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-inbox',JSON.stringify([{at:new Date().toISOString(),kind:'commre',title:'❤️ Άρεσε σε κάποιον το ψάρι σου',body:'Μαγιάτικο'}]))"); pg=page(c); pg.goto(BASE+'/v4/#inbox'); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>{const row=[...document.querySelectorAll('.ibrow')].find(x=>/Άρεσε/.test(x.textContent)); return {ic:!!(row&&row.querySelector('.ibic.k-comm'))}}")
     pg.evaluate("()=>{const row=[...document.querySelectorAll('.ibrow')].find(x=>/Άρεσε/.test(x.textContent)); row&&row.click()}"); pg.wait_for_timeout(800)
     check('ειδοποίηση κοινότητας: εικονίδιο και άνοιγμα Κοινότητας (1.9.39)', r['ic'] and pg.evaluate('location.hash')=='#community' and not pg._errs, [r,pg.evaluate('location.hash'),pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 19: όρια ασφαλείας στο Προφίλ, πρόταση για ακτή (1.9')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b, prof='shore'); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{const t=[...document.querySelectorAll('.seg button,.lseg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)); t&&t.click()}"); pg.wait_for_timeout(600)
     pg.evaluate("()=>{const r=[...document.querySelectorAll('.li')].find(x=>/Όρια ασφαλείας/.test(x.textContent)); r&&r.click()}"); pg.wait_for_timeout(700)
     r=pg.evaluate("()=>({card:!!document.querySelector('.limc'), sug:!!document.querySelector('.limc .limsug')})")
     check('όρια ασφαλείας στο Προφίλ, πρόταση για ακτή (1.9.40)', r['card'] and r['sug'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 20: Ημερολόγιο: κουμπί «+ Ψάρι» (1.9.41)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-logtab',JSON.stringify('fish'))"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{const t=[...document.querySelectorAll('.seg button,.lseg button')].find(x=>/^Ψάρια/.test(x.textContent.trim())); t&&t.click()}"); pg.wait_for_timeout(600)
     a=pg.evaluate("()=>!!document.querySelector('.srow .addfish')"); pg.evaluate("()=>document.querySelector('.srow .addfish').click()"); pg.wait_for_timeout(800)
@@ -1262,7 +1293,8 @@ with sync_playwright() as p:
           len(hs)==2 and hs[0][0] and hs[1][0] and hs[0][1]==hs[1][1] and same=='22:00' and nxt is not None and nxt!='22:00' and spx==['none','block','true'] and not pg._errs, [hs,sel0,same,nxt,spx,pg._errs]); c.close()
     # 27/11/2026: στη Λειτουργία ψαρέματος το μήνυμα δεν σκεπάζει το πράσινο κουμπί ψαριού
     now=int(time.time()*1000); c=ctx(b); c.add_init_script("if(!sessionStorage.fm27){sessionStorage.fm27=1;localStorage.setItem('alkyon-smart',JSON.stringify({weekly:Date.now()+9e9}));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T9',start:%d,due:%d}));}"%(now-600000,now+3*3600000))
-    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(8000)
+    pg=page(c); pg.goto(BASE+'/v4/#map')
+    poll(pg,"()=>!![...document.querySelectorAll('button')].find(e=>/Έπιασα ψάρι|Caught a fish/.test(e.getAttribute('aria-label')||''))&&!!document.querySelector('.leaflet-tile-loaded')",lambda r: r,8000); pg.wait_for_timeout(500)   # ci-fast
     pg.evaluate("()=>AK.toast('Η πίεση είναι σταθερή. Τώρα 1008,8 hPa · τελευταίες 3 ώρες −0,4 hPa · επόμενες 3 ώρες −0,4 hPa. Χωρίς στροφή ανέμου.')"); pg.wait_for_timeout(600)
     fb=pg.evaluate("()=>{const btn=[...document.querySelectorAll('button')].find(e=>/Έπιασα ψάρι|Caught a fish/.test(e.getAttribute('aria-label')||'')); if(!btn) return null; const r=btn.getBoundingClientRect(), t=document.querySelector('.toast.on').getBoundingClientRect(); const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return [btn.contains(e), t.bottom<=r.top]}")
     check('Λειτουργία ψαρέματος: το μακρύ μήνυμα μπαίνει πάνω από το πράσινο κουμπί, που πατιέται (27/11/2026)', fb==[True,True] and not pg._errs, [fb,pg._errs]); c.close()
@@ -1295,6 +1327,7 @@ with sync_playwright() as p:
     if pg.query_selector('.bform .bfsave'): pg.click('.bform .bfsave'); pg.wait_for_timeout(1500)
     n2=pg.evaluate("()=>AK.store.bites().length")
     check('Ψάρι: ώρα στο μέλλον δεν αποθηκεύεται («Η ώρα είναι στο μέλλον»)· ώρα πριν από 1 ώρα αποθηκεύεται (27/11/2026)', fu[0]==n0 and 'στο μέλλον' in fu[1] and n2==n0+1 and not pg._errs, [n0,fu,n2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 21: Ημερολόγιο: «+» σε Εξόδους και Σημεία (1.9.42)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{const t=[...document.querySelectorAll('.seg button,.lseg button')].find(x=>/^Έξοδοι/.test(x.textContent.trim())); t&&t.click()}"); pg.wait_for_timeout(600)
     pg.evaluate("()=>document.querySelector('.addrow .addbtn').click()"); pg.wait_for_timeout(600)
@@ -1303,10 +1336,12 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const t=[...document.querySelectorAll('.seg button,.lseg button')].find(x=>/^Σημεία/.test(x.textContent.trim())); t&&t.click()}"); pg.wait_for_timeout(600)
     sp=pg.evaluate("()=>!!document.querySelector('.srow .addfish[aria-label=\"Νέο σημείο\"]')")
     check('Ημερολόγιο: «+» σε Εξόδους και Σημεία (1.9.42)', n>=2 and sp and not pg._errs, [n,sp,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 22: νέο ψάρι: είδη του Οδηγού στη λίστα (σουπιοκαλάμ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800)
     r=pg.evaluate("()=>{const i=[...document.querySelectorAll('input')].find(x=>/Λαβράκι|Sea bass/.test(x.placeholder||'')); if(!i) return 'noinput'; i.value='σουπιοκαλ'; i.dispatchEvent(new Event('input',{bubbles:true})); return new Promise(res=>setTimeout(()=>res([...document.querySelectorAll('.sugi')].map(x=>x.textContent).join('|')),300)); }")
     check('νέο ψάρι: είδη του Οδηγού στη λίστα (σουπιοκαλάμαρο) (1.9.42)', 'Sepioteuthis' in str(r) and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 23: νέο ψάρι: «Πού» με κουμπιά και μεγάλο χάρτη (1.9')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800); pg.evaluate("()=>document.querySelector('.bfline').click()"); pg.wait_for_timeout(400)
     n=pg.evaluate("()=>document.querySelectorAll('.wpk .wpb').length")
@@ -1315,13 +1350,16 @@ with sync_playwright() as p:
     pg.evaluate("()=>document.querySelector('.bpbot .btn').click()"); pg.wait_for_timeout(500)
     r=pg.evaluate("()=>({v:[...document.querySelectorAll('select')].map(x=>x.value).find(v=>v==='coord')||'', sum:document.querySelector('.wps').innerText})")
     check('νέο ψάρι: «Πού» με κουμπιά και μεγάλο χάρτη (1.9.43)', n==3 and ov and r['v']=='coord' and '°' in r['sum'] and not pg._errs, [n,ov,r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 24: Πρόγνωση: επόμενη νέα σελήνη (1.9.44)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     nm=pg.evaluate("()=>{const x=document.querySelector('.hero .nmx'); const r=PF.nextMoon(Date.now()); return [x?(x.title||'')+x.textContent:'', r&&r.nw>Date.now()&&r.nw-Date.now()<30*864e5, r&&r.full>Date.now()]}")
     check('Πρόγνωση: επόμενη νέα σελήνη (1.9.44)', 'νέα σελήνη' in nm[0] and nm[1] and nm[2] and not pg._errs, [nm,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 25: Ειδοποιήσεις: «Καλαμάρια και νέα σελήνη» (1.9.44')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
     r=pg.evaluate("()=>{const s=[...document.querySelectorAll('section.card')].find(x=>/Καλαμάρια και νέα σελήνη/.test(x.textContent)); return s?[!!s.querySelector('input[type=checkbox]'),/Επόμενη νέα σελήνη/.test(s.textContent)]:null}")
     check('Ειδοποιήσεις: «Καλαμάρια και νέα σελήνη» (1.9.44)', r and all(r) and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 26: συντεταγμένες: «Διάλεξε στον χάρτη» ξεχωριστό κο')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800); pg.evaluate("()=>document.querySelector('.bfline').click()"); pg.wait_for_timeout(300)
     pg.evaluate("()=>[...document.querySelectorAll('.wplinks .linkbtn')][0].click()"); pg.wait_for_timeout(400)
@@ -1331,9 +1369,11 @@ with sync_playwright() as p:
     mp=pg.evaluate("()=>{const x=document.querySelector('.bpov.cpbig'); return !!x&&getComputedStyle(x).position==='fixed'&&x.getBoundingClientRect().height>=innerHeight-2}")
     ok2=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const ov=document.querySelector('.bpov.cpbig'); if(!ov) return null; [...ov.querySelectorAll('.bpbot .btn')].pop().click(); await W(300); const inp=document.querySelectorAll('.cpbox input'); return [!document.querySelector('.bpov.cpbig'), [...inp].some(i=>i.value), document.querySelectorAll('.sheet.on').length>0]; }")
     check('συντεταγμένες: «Διάλεξε στον χάρτη» ξεχωριστό κουμπί (1.9.44) → μεγάλος χάρτης σε όλη την οθόνη, «Εδώ» γράφει τις συντεταγμένες και η φόρμα μένει (forms-1202)', r and all(r) and mp and ok2==[True,True,True] and not pg._errs, [r,mp,ok2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 27: Εξοπλισμός: βιβλιοθήκη καλαμαριέρες (1.9.45, 1.9')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
     r=pg.evaluate("()=>new Promise(res=>{const go=()=>{const L=(window.TACKLE_LIB_K||{}).lure||[], e=L.filter(x=>x[3]&&x[3].kind==='egi'); const d=L.find(x=>x[1]==='DUEL'&&x[2]==='EZ-Q Cast Rattle #3.0'); const sp=L.find(x=>x[2]==='Sephia Sepy Flash Boost #1.8'); res([e.length, d?d[3].w[0]:null, new Set(e.map(x=>x[1])).size, sp&&sp[3].w?sp[3].w[0]:null]);}; if(window.TACKLE_LIB_K&&window.TACKLE_LIB_K.lure) go(); else { const s=document.createElement('script'); s.src='../tackle-lib-lure.js'; s.onload=go; document.head.appendChild(s);} })")
     check('Εξοπλισμός: βιβλιοθήκη καλαμαριέρες (1.9.45, 1.9.46, 1.9.49)', r[0]>=123 and r[3]==7 and r[1]==14 and r[2]>=12 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 28: Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); req=[]; pg.on('request',lambda q: req.append(q.url.split('/')[-1]) if 'tackle-lib' in q.url else None); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; o.before=Object.keys(window.TACKLE_LIB_K||{}).join();
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop();
@@ -1401,6 +1441,7 @@ with sync_playwright() as p:
         # και ανοίγει το «Σε αυτό το σημείο» με παρατεταμένο πάτημα στο σημείο του σταυρού (με σημάδι). Οι υπόλοιποι όροι μένουν ίδιοι.
         check('Χάρτης ('+lg+'): σταυρός πάντα ορατός, «Σημείο στον σταυρό» ακριβώς κάτω του, χωρίς ετικέτα «Εδώ ›»· παρατεταμένο πάτημα → σημάδι και «Σε αυτό το σημείο», διακόπτης και follow τον κρύβουν (map-pin)',
               r['cross']=='block' and r['btn'] is None and r['nb']==0 and r.get('pin')==1 and r['saved'] and r['under'] and r['notCentre'] and r['menu'] in ('Σε αυτό το σημείο','At this point') and r['offCross']=='none' and r['offBtn'] is None and r['cfg'] is False and r['onAgain']=='block' and r['follow']=='none' and r['keep'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 29: Χάρτης: παρατεταμένο πάτημα ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     for ua in ('ios','android'):
         kw=dict(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True)
         if ua=='ios': kw['user_agent']='Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
@@ -1457,6 +1498,7 @@ with sync_playwright() as p:
       return o; }""")
     js=open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','v4','map-view.js'),encoding='utf8').read()
     check('Καλωσόρισμα σε φωτεινή εμφάνιση: σκούρο φόντο, ανοιχτά κείμενα (χώρα, περιγραφή, Alkyon, κουμπιά λογαριασμού) — 1.14.115', r['bg']<0.1 and r['ctry']>0.6 and r['p']>0.6 and r['brand']>0.9 and r['sec'] and r['sec']>0.6 and r['h1']>0.9 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 30: Χρώματα βάθους από τα έτοιμα πλακίδια WMTS της E')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     check('Χρώματα βάθους από τα έτοιμα πλακίδια WMTS της EMODnet (με WMS όταν αποτύχει πλακίδιο) — 1.14.115', 'tiles.emodnet-bathymetry.eu/latest/mean_multicolour/web_mercator/{z}/{x}/{y}.png' in js and "on('tileerror'" in js and 'layers:\'emodnet:mean_multicolour\'' not in js, None)
     # 1/12/2026 tackle-suggest (βήμα 5): «Πρότεινέ το για τη βιβλιοθήκη» σε δικό σου κομμάτι· τι στέλνει· μετά «Το πρότεινες»· όχι σε κομμάτι της βιβλιοθήκης· χωρίς λογαριασμό μήνυμα
     TSI=[{'id':'U1','type':'lure','name':'Kalamaro Egi 3.0','brand':'Kalamaro','spec':'15 g','w':[15],'kind':'egi','color':'ροζ','notes':'μυστικό','qty':2,'_u':1},
@@ -1507,6 +1549,7 @@ with sync_playwright() as p:
           const m=document.querySelector('.sheet .tkmatch'); o.rows=m?[...m.querySelectorAll('.tkmr')].map(x=>x.className.replace('tkmr st-','')):[]; o.head=m?m.querySelector('.tkmh').textContent:''; return o; }""")
         okL=('Ταιριάζει για Eging' if lg=='el' else 'Matches for Eging') in r['txt'] and ('εκτός ορίων' if lg=='el' else 'outside the rod range') in r['txt']
         check('Εξοπλισμός ('+lg+'): έλεγχος σετ ανά τεχνική (tackle-match) στη λίστα και στη φόρμα', r['lib'] and okL and r['rows'][:3]==['warn','warn','warn'] and 'Eging' in r['head'] and not pg._errs, [r['rows'],r['head'],pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 31: Τεχνητά: κάθε είδος έχει τα δικά του κουτιά (Χρώ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const kd=document.createElement('select'); ['minnow','soft','trsq','jig','egi','octo','skirt','feather','head'].forEach(k=>kd.append(new Option(k,k)));
       const L=AK.lureFields({kind:'soft',cl:'pink',cl2:'white',len:12,tail:'curly'},kd), miss=[];
@@ -1553,19 +1596,23 @@ with sync_playwright() as p:
       o.beads=await px('g-acc-beads',[[148,150],[240,150],[331,150],[125,150],[350,150]]); o.led=await px('g-acc-led',[[40,150],[55,120],[60,190],[240,150]]); return o; }""")
     check('lure-glow (1.14.149): ίδιο χρώμα πλάτη/κοιλιά → .same με δύο μάσκες (ένωση)· διαφορετικά χρώματα όπως πριν· χάντρες glow αδιαφανείς· LED χωρίς φωτοστέφανο (σώμα αδιαφανές)',
           r['same']==[True,True] and not r['diff'] and r['mask']>=2 and all(x==255 for x in r['beads']) and r['led'][:3]==[0,0,0] and r['led'][3]==255 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 32: Σχέδια: όλα τα είδη βγάζουν SVG, όλα αλλάζουν με')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ const A=AK.tkArt, out={}; out.all=A.LURE.concat(A.GEAR).every(k=>{ const t=A.LURE.includes(k)?'lure':k, s=A(t,A.LURE.includes(k)?k:'',null); return /^<svg class="tkart"/.test(s)&&s.length>200; });
       out.cols=A.LURE.filter(k=>A('lure',k,null)===A('lure',k,['red','yellow'])); out.def=A('lure','octo',null).includes('#d6332b'); out.sink=[AK.lureAdv.sinkRate({kind:'octo'}),AK.lureAdv.sinkRate({kind:'soft'})&&AK.lureAdv.sinkRate({kind:'soft'}).r];
       out.short=['octo','skirt','head'].map(AK.tackleKindShort); return out; }""")
     check('Σχέδια: όλα τα είδη βγάζουν SVG, όλα αλλάζουν με το χρώμα, η χταποδιέρα έχει τυπικά χρώματα, χωρίς «συνήθη» βύθιση σιλικόνης· σύντομα ονόματα (1.14.111)', r['all'] and r['cols']==[] and r['def'] and r['sink']==[None,1.5] and r['short']==['Χταποδιέρα','Καλαμαράκι συρτής','Ζόκα'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 33: Ρολόι: το τεχνητό στο νερό γράφει και το είδος (')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""()=>{ localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'W1',type:'lure',kind:'octo',name:'Brand X',cl:'red',cl2:'white',_u:1},{id:'W2',type:'lure',kind:'egi',name:'Y',cloth:'orange',sizeEgi:'3.0',_u:1}]));
       localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'tw',start:Date.now()-60000,lure:{box:['W1','W2'],rods:1,seg:[{t:Date.now()-60000,r:1,tk:'W1'}]}}));
       AK.store.reload&&AK.store.reload(); const o=AK.lureWatchSync(); return o&&[o.n,o.x]; }""")
     check('Ρολόι: το τεχνητό στο νερό γράφει και το είδος («Χταποδιέρα κόκκινο/άσπρο», «Καλαμαριέρα πορτοκαλί…») (1.14.111)', bool(r) and r[0].startswith('Χταποδιέρα κόκκινο/άσπρο') and r[1].startswith('Καλαμαριέρα πορτοκαλί') and len(r[0])<=24 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 34: καλαμάρι: καλύτερο βράδυ κοντά στη νέα σελήνη (1')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-advsp',JSON.stringify('Καλαμάρι'))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const q=document.querySelector('.hero .sqb'); const D=[{date:'2026-11-10',set:1004,hours:[{t:'2026-11-10T16:00',hr:16,score:80,wind:4,wave:.3,safe:true},{t:'2026-11-10T17:00',hr:17,score:75,wind:9,wave:.2,safe:true}]},{date:'2026-11-14',set:1003,hours:[{t:'2026-11-14T16:00',hr:16,score:90,wind:2,wave:.1,safe:true}]}]; const a=PF.squidEves(D,Date.parse('2026-11-09T06:11Z'),{}); return [q?q.textContent:'', a.length, a[0]&&a[0].hr]}")
     check('καλαμάρι: καλύτερο βράδυ κοντά στη νέα σελήνη (1.9.47)', 'καλαμάρι' in r[0].lower() and r[1]==1 and r[2]==16 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 35: «Πώς ήταν το ψάρεμα;» και σύγκριση με τον βαθμό ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     trips=[]
     import json as _json
     for i,rt in enumerate([2,2,1,0,0]):
@@ -1577,6 +1624,7 @@ with sync_playwright() as p:
     q=pg.evaluate("()=>{const b=[...document.querySelectorAll('.rateq .btn')]; const n=b.length; b.find(x=>x.textContent==='Καλό').click(); return n}"); pg.wait_for_timeout(400)
     rv=pg.evaluate("()=>AK.store.get('trips','rt2').rate")
     check('«Πώς ήταν το ψάρεμα;» και σύγκριση με τον βαθμό (1.9.50)', 'Η πρόγνωση συμφωνεί' in r and q==3 and rv==2 and not pg._errs, [r[:300],q,rv,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 36: ρυθμίσεις στον λογαριασμό: νέο κινητό τις παίρνε')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ localStorage.removeItem('alkyon-v4-setsync'); localStorage.setItem('alkyon-boat',JSON.stringify({name:'local'}));
       const o1=[]; const g1=AK.store.setsSync([{kind:'settings',id:'main',data:{'alkyon-boat':{name:'cloud'},'alkyon-limits':{wave:0.8},_u:5}}],o1);
@@ -1585,18 +1633,22 @@ with sync_playwright() as p:
       const o3=[]; AK.store.setsSync([],o3);
       return a.concat([o2.length, o2[0]&&o2[0].kind, o2[0]&&o2[0].data['alkyon-limits'].wave, o3.length]); }""")
     check('ρυθμίσεις στον λογαριασμό: νέο κινητό τις παίρνει, αλλαγή ανεβαίνει (1.9.50)', r==[1,'cloud',0,1,'settings',1.1,0] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 37: καθαρός χάρτης: το καμπανάκι κάτω από τα «Στρώμα')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-inbox',JSON.stringify([{at:new Date().toISOString(),kind:'commre',title:'x',body:'y'}]))"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("()=>{const a=document.querySelector('.mapbar .bellb'), m=document.querySelector('.mclay'); if(!a||!m) return null; const x=a.getBoundingClientRect(), y=m.getBoundingClientRect(); return [getComputedStyle(a).display, x.top>=y.bottom+4, Math.abs(x.right-y.right)<2]}")
     check('καθαρός χάρτης: το καμπανάκι κάτω από τα «Στρώματα», όχι από πίσω (1.9.51)', r and r[0]!='none' and r[1] and r[2] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 38: σε έξοδο: «Στρώματα» και καμπανάκι κάτω από την ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     now=int(time.time()*1000)
     c=ctx(b); c.add_init_script("if(!sessionStorage.bp){sessionStorage.bp=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T3',start:%d,due:%d}));localStorage.setItem('alkyon-v4-acctask','1');localStorage.setItem('alkyon-v4-inbox',JSON.stringify([{at:new Date().toISOString(),kind:'commre',title:'x',body:'y'}]));}"%(now-600000,now+3600000*4)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(6500)
     r=pg.evaluate("()=>{const g=s=>{const e=document.querySelector(s); return e&&getComputedStyle(e).display!=='none'?e.getBoundingClientRect():null}; const p=g('.mcpanel'), l=g('.mclay'), a=g('.mapbar>.bellb'); if(!p||!l||!a) return [!!p,!!l,!!a]; return [l.top>=p.bottom+4, a.top>=l.bottom+4, a.top>=p.bottom+4]}")
     check('σε έξοδο: «Στρώματα» και καμπανάκι κάτω από την κάρτα ΨΑΡΕΥΩ/ΕΠΙΣΤΡΟΦΗ, χωρίς επικάλυψη (1.9.84)', r==[True,True,True] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 39: διαλογή σημείου: ένας σταυρός, πάνω από την κάρτ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-acctask','1');"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
     pg.evaluate("()=>{window.__p=null; AK.mapPick({lat:35.0553,lon:32.3822,z:13,title:'t',onPick:(a,o)=>{window.__p=[a,o]}})}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const v=s=>[...document.querySelectorAll(s)].filter(e=>getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0); const cr=v('.cross')[0], bt=document.querySelector('.mpkbar').getBoundingClientRect().top, q=cr?cr.getBoundingClientRect():null; return [v('.cross').length+v('.wxcross').length, !!q&&q.bottom<bt]}")
     pg.evaluate("()=>document.querySelector('.mpkbar .btn.pri').click()"); pg.wait_for_timeout(500); pp=pg.evaluate("()=>window.__p")
     check('διαλογή σημείου: ένας σταυρός, πάνω από την κάρτα, αποθηκεύει ακριβώς το σημείο κάτω του (1.9.85)', r==[1,True] and pp and abs(pp[0]-35.0553)<0.0002 and abs(pp[1]-32.3822)<0.0002 and not pg._errs, [r,pp,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 40: ειδοποιήσεις: ένα εικονίδιο, σωστή κατηγορία, τί')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     inb=[{'at':'2026-11-08T14:05:00Z','kind':'wind','title':'💨 Wind change · Map point','body':'x'},{'at':'2026-11-08T13:46:00Z','kind':'smart','title':'🏠 When to head back','body':'y'},{'at':'2026-11-08T13:03:00Z','kind':'good','title':'⭐ A good fishing window is coming soon for you today','body':'z'}]
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-inbox',JSON.stringify(%s))"%json.dumps(inb)); pg=page(c); pg.goto(BASE+'/v4/#inbox'); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>[...document.querySelectorAll('.ibrow')].map(x=>[x.querySelector('.ibic').className.replace('ibic ',''), x.querySelector('.tx b').textContent, !!x.querySelector('.tx b .ik'), getComputedStyle(x.querySelector('.tx b')).whiteSpace])")
@@ -1604,13 +1656,16 @@ with sync_playwright() as p:
       return [!!PF.windEvent(mk([[0,315],[6,45],[6,45]])), !!PF.windEvent(mk([[6,315],[14,315],[14,315]])), !!PF.windEvent(mk([[4,0],[4,180],[4,180]])), !!PF.windEvent(mk([[9,0],[9,180],[9,180]]))]; }""")
     ok=r and len(r)==3 and [x[0] for x in r]==['k-wind','k-trip','k-good'] and not any(x[2] for x in r) and r[0][1].startswith('Αλλαγή ανέμου') and r[2][3]=='normal'
     check('ειδοποιήσεις: ένα εικονίδιο, σωστή κατηγορία, τίτλος χωρίς «…»· όχι «αλλαγή ανέμου» από νηνεμία (1.9.52)', ok and we==[False,True,False,True] and not pg._errs, [r,we,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 41: ειδοποιήσεις: αυτόματη επανασύνδεση υπάρχει και ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(2500)
     r=pg.evaluate("()=>AK.pushHeal?AK.pushHeal(true):'missing'")
     check('ειδοποιήσεις: αυτόματη επανασύνδεση υπάρχει και δεν σπάει χωρίς άδεια (1.9.53)', r in ('off','nologin') and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 42: παλιό ψάρι: όχι η θέση μου τώρα, ζητά πού ήταν (')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const w=document.querySelector('input[type=datetime-local]'); w.value='2025-01-02T10:00'; w.dispatchEvent(new Event('change')); const sel=[...document.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='gps')); const hnt=document.querySelector('.oldhint'); return [sel&&sel.value, hnt&&!hnt.hidden, !document.querySelector('.bfww').hidden]}")
     check('παλιό ψάρι: όχι η θέση μου τώρα, ζητά πού ήταν (1.9.54)', r==['none',True,True] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 43: νέο ψάρι: το σημείο του μεγάλου χάρτη αποθηκεύετ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(2000)
     pg.evaluate("()=>[...document.querySelectorAll('.wpb')][1].click()"); pg.wait_for_timeout(2000)
@@ -1621,6 +1676,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>document.querySelector('.bfsave').click()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const a=AK.store.raw('bites'); const x=a[a.length-1]; return x?[x.lat,x.lon]:null}")
     check('νέο ψάρι: το σημείο του μεγάλου χάρτη αποθηκεύεται (όχι η θέση GPS) (1.9.55)', r and abs(r[0]-35.0)>0.003 and abs(r[1]-33.3)>0.003 and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 44: νέο ψάρι: το βάθος ακολουθεί το σημείο του χάρτη')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{ AK.depthAt=(la,lo)=>Promise.resolve(Math.abs(la-35.0)<0.0005&&Math.abs(lo-33.3)<0.0005?150:42); AK.biteForm(); }"); pg.wait_for_timeout(2000)
     d0=pg.evaluate("()=>{const i=[...document.querySelectorAll('input')].find(x=>x.closest('.fld')&&/Βάθος|Depth/.test(x.closest('.fld').textContent)&&x.type!=='checkbox'); return i?i.value:null}")
@@ -1632,10 +1688,12 @@ with sync_playwright() as p:
     sg=pg.evaluate("()=>{const i=[...document.querySelectorAll('input')].find(x=>/Λαβράκι|Sea bass/.test(x.placeholder||'')); i.value='ορφ'; i.dispatchEvent(new Event('input',{bubbles:true})); return [...document.querySelectorAll('.spsug .sugi')].map(x=>x.textContent).join('|')}")
     sv=pg.evaluate("()=>{const b=document.querySelector('.bfsave').getBoundingClientRect(); return Math.round(innerHeight-b.bottom)}")
     check('νέο ψάρι: το βάθος ακολουθεί το σημείο του χάρτη, ο ροφός/ορφός βρίσκεται, το «Αποθήκευση» χαμηλά (1.13.7)', d0=='150' and d1=='42' and 'marginatus' in sg and 0<=sv<=24 and not pg._errs, [d0,d1,sg[:120],sv,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 45: Καλωσόρισμα: αν το κινητό κλείσει την εφαρμογή (')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.__u){sessionStorage.__u=1; localStorage.removeItem('alkyon-onboard'); localStorage.removeItem('alkyon-bites'); localStorage.setItem('alkyon-tour-at',JSON.stringify({step:2,s:'boat',p:'boat',t:Date.now()}));}")
     pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>{ const t=document.querySelector('.sppage.tour h1'); return t&&t.textContent; }")
     check('Καλωσόρισμα: αν το κινητό κλείσει την εφαρμογή (π.χ. ρυθμίσεις τοποθεσίας), συνεχίζει από το ίδιο βήμα (1.13.8)', r=='Δες τη θάλασσα πριν φύγεις' and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 46: SOS κοντά σου: κόκκινο σημάδι στον χάρτη και ειδ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""()=>{ const now=new Date().toISOString(); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0,lon:33.3,t:Date.now()}));
       AK.sosNear._set([{user_id:'u9',id:'s1',name:'Γιώργος',lat:35.03,lon:33.33,at:now,created_at:now}]); window.dispatchEvent(new Event('alkyon-sos')); AK.sosNear._notify();
@@ -1644,6 +1702,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ AK.closeSheet(); localStorage.setItem('alkyon-sos-me',JSON.stringify({id:'sos-x',t:Date.now(),lat:35,lon:33.3})); }"); pg.reload(); pg.wait_for_timeout(3000)
     r=pg.evaluate("()=>{ const b=document.querySelector('.sosbar'); return [!!b&&/SOS/.test(b.textContent)&&/112/.test(b.textContent)&&/Είμαι καλά/.test(b.textContent)]; }")
     check('Δικό μου SOS: κόκκινη μπάρα με 112 και «Είμαι καλά» μένει και μετά από επαναφόρτωση (1.14.0)', r==[True] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 47: Χάρτης: διπλό πάτημα = ζουμ μέσα, διπλό πάτημα κ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b,touch=True); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     cdp=c.new_cdp_session(pg)
     def touch(kind,pts): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(pts)]})
@@ -1655,6 +1714,7 @@ with sync_playwright() as p:
     touch('touchEnd',[]); pg.wait_for_timeout(700); z2=pg.evaluate("()=>AlkyonCore.map().getZoom()")
     touch('touchStart',[(150,420),(250,420)]); touch('touchEnd',[]); pg.wait_for_timeout(700); z3=pg.evaluate("()=>AlkyonCore.map().getZoom()")
     check('Χάρτης: διπλό πάτημα = ζουμ μέσα, διπλό πάτημα και σύρσιμο = ζουμ με ένα δάχτυλο, δύο δάχτυλα = ζουμ έξω (1.13.8)', z1==11 and z2==13 and z3==12 and not pg._errs, [z1,z2,z3,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 48: Βαρόμετρο κινητού: τάση 1 και 3 ωρών, διόρθωση μ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const now=Date.now(); localStorage.removeItem('alkyon-v4-baro'); localStorage.removeItem('alkyon-v4-barooff');
       for(let i=0;i<=36;i++) AK.baro._save({t:now-(180-i*5)*60000,hpa:1015-i*5/60*0.6});
@@ -1666,12 +1726,14 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ const i=[...document.querySelectorAll('input')].find(x=>/Λαβράκι|Sea bass/.test(x.placeholder||'')); i.value='Σαργός'; i.dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('.bfsave').click(); }"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{ const b=AK.store.bites().find(x=>x.species==='Σαργός'); return b&&b.pb?[Math.round(b.pb.hpa), b.pb.d1!=null]:null; }")
     check('Βαρόμετρο κινητού: το ψάρι κρατά την πίεση της στιγμής (1.13.8)', r==[1014,True], [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 49: αλλαγή γλώσσας: μένει στη σελίδα και στο σημείο ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Ρυθμίσεις/.test(x.textContent)).click()"); pg.wait_for_timeout(600)
     pg.evaluate("()=>window.scrollTo(0,400)"); pg.wait_for_timeout(300)
     pg.evaluate("()=>AK.relang('en')"); pg.wait_for_timeout(4000)
     r=pg.evaluate("()=>[location.hash, Math.round(scrollY)>=300, localStorage.getItem('alkyon-lang')]")
     check('αλλαγή γλώσσας: μένει στη σελίδα και στο σημείο (1.13.7)', r==['#profile',True,'en'], r); c.close()
+    print('# 1.14.88+ μέρος 50: πάτημα ειδοποίησης κινητού: ανοίγει τη σωστή σελ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     inb=[{'id':'u1|sq:2026-11-09','at':'2026-11-08T07:00:00Z','kind':'good','title':'🦑 Καλαμάρια','body':'Καλύτερο: Δευ 16:00','full':'Καλύτερο: Δευ 09/11 16:00–17:00 (βαθμός 90) · σκοτάδι 17:20 ως το πρωί'},{'id':'x2','at':'2026-11-08T08:00:00Z','kind':'wind','title':'Αλλαγή ανέμου','body':'x'}]
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-inbox',JSON.stringify(%s))"%json.dumps(inb)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>AK.fromNotif('#inbox','sq:2026-11-09')"); pg.wait_for_timeout(2500)
@@ -1679,20 +1741,24 @@ with sync_playwright() as p:
     pg.evaluate("()=>AK.fromNotif('#community',null)"); pg.wait_for_timeout(800)
     r2=pg.evaluate("()=>location.hash")
     check('πάτημα ειδοποίησης κινητού: ανοίγει τη σωστή σελίδα και την ειδοποίηση (1.9.57)', r==['#inbox',True,'true',True] and r2=='#community' and not pg._errs, [r,r2,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 51: τεχνική στα αγγλικά: «Bottom fishing» και όχι «Β')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b,lang='en'); c.add_init_script("localStorage.setItem('alkyon-bites',JSON.stringify([{id:'tb1',date:'2026-10-01',time:'10:00',species:'Sargo',tech:'Βυθού',_u:1}]))"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(1200)
     r=pg.evaluate("()=>{const ch=[...document.querySelectorAll('.qchips .chip')].find(x=>/Bottom fishing|Βυθού/.test(x.textContent)); if(!ch) return null; ch.click(); const i=document.querySelector('input[list=bfTech]'); return [ch.textContent, i&&i.value]}")
     check('τεχνική στα αγγλικά: «Bottom fishing» και όχι «Βυθού» (1.9.58)', r==['Bottom fishing','Bottom fishing'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 52: «Τι κοινό είχαν τα ψαρέματά σου» (1.9.59)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     R=[("2024-03-11","12:01","Dusky grouper",5,"stable",5,0.5,18),("2025-01-02","11:30","Dusky grouper",3,"slow",3,0.3,19.4),("2025-02-26","08:11","Dusky grouper",7,"stable",1,0.2,17.5),("2026-10-23","07:23","Χάννος",0.6,"stable",5,0.2,23.8),("2026-10-25","07:23","Πέρκα",0.2,"stable",4,0.4,24.1)]
     cb=[{'id':'cm%d'%i,'date':r[0],'time':r[1],'species':r[2],'kg':r[3],'ptrend':r[4],'wind':r[5],'wave':r[6],'sst':r[7],'tech':'Βυθού','lat':34.75,'lon':32.38,'_u':1} for i,r in enumerate(R)]
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-bites',JSON.stringify(%s))"%json.dumps(cb)); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>{const b=[...document.querySelectorAll('.seg button')].find(x=>/Δικά μου/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const c=document.querySelector('.cmcard'); if(!c) return ''; const d=c.closest('details'); if(d) d.open=true; c.querySelectorAll('details').forEach(x=>x.open=true); return c.innerText}")
     check('«Τι κοινό είχαν τα ψαρέματά σου» (1.9.59)', 'Μεγάλα ψάρια (ροφοί, συναγρίδα, μαγιάτικο…) · 3 μέρες' in ' '.join(r.split()) and 'Ιανουάριος–Μάρτιος' in r and 'κοντά στη νέα σελήνη' in r and 'Άλλα ψάρια · 2 μέρες' in ' '.join(r.split()) and not pg._errs, [r[:500],pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 53: τεχνική και δόλωμα: το chip ανάβει όταν το διαλέ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-bites',JSON.stringify([{id:'tb1',date:'2026-10-01',time:'10:00',species:'Sargo',tech:'Βυθού',bait:'Live squid',_u:1}]))"); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(1200)
     r=pg.evaluate("()=>{const ch=[...document.querySelectorAll('.qchips .chip')].find(x=>x.dataset.v==='Βυθού'); if(!ch) return null; ch.click(); const bc=[...document.querySelectorAll('.qchips .chip')].find(x=>x.dataset.v==='Live squid'); bc&&bc.click(); return new Promise(res=>setTimeout(()=>res([ch.getAttribute('aria-pressed'), bc&&bc.getAttribute('aria-pressed')]),50))}")
     check('τεχνική και δόλωμα: το chip ανάβει όταν το διαλέγεις (1.9.59)', r==['true','true'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 54: εικονίδιο ειδοποίησης: διάφανο PNG 96×96 (1.9.59')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     import os as _os
     import struct as _st
     _pb=open(_os.path.join(ROOT,'badge-96.png'),'rb').read(32); _w,_h=_st.unpack('>II',_pb[16:24])  # χωρίς PIL (δεν υπάρχει στο GitHub)
@@ -1704,6 +1770,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const F=document.querySelector('.sheet.on .authf'), e=F.querySelector('input[type=email]'), p=F.querySelector('input[type=password]'); e.value='x+test@example.com'; p.value='secret123'; F.requestSubmit();}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>document.querySelector('.sheet.on .authf').innerText")
     check('εγγραφή με email που έχει ήδη λογαριασμό: το λέει αντί να περιμένει κωδικό (1.9.60)', 'Υπάρχει ήδη λογαριασμός' in r and not pg._errs, [r[-300:],pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 55: Κοινότητα: like → άμεση ειδοποίηση στον server (')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     hits=[]
     def _qp(route):
@@ -1716,6 +1783,7 @@ with sync_playwright() as p:
     pg=page(c); pg.goto(BASE+'/v4/#community'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>{const b=document.querySelector('.cmact .cmbtn'); b&&b.click(); return !!b}"); pg.wait_for_timeout(2500)
     check('Κοινότητα: like → άμεση ειδοποίηση στον server (1.9.61)', any('"comm"' in h for h in hits), hits); c.close()
+    print('# 1.14.88+ μέρος 56: Κοινότητα: πολλά ψάρια, σύνολο και περιοχή στην ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     likes=[]
     c.route('**/functions/v1/quick-processor',lambda r: r.fulfill(json={'ok':True}))
@@ -1740,6 +1808,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const p=document.querySelector('.cmph'); p.click(); setTimeout(()=>p.click(),120)}"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>({on:document.querySelector('.cmact .cmbtn').classList.contains('on'),view:!!document.querySelector('.cmview')})")
     check('Κοινότητα: διπλό πάτημα στη φωτογραφία → like, χωρίς πλήρη οθόνη (1.9.62)', r['on'] and not r['view'] and 'POST' in likes and not pg._errs, [r,likes,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 57: Κοινότητα: «Τι πιάνεται αυτή την εβδομάδα» (1.9.')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     import datetime as _dt
     _now=_dt.datetime.utcnow(); _d=_now.strftime('%Y-%m-%d'); _t=lambda h:(_now-_dt.timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -1789,6 +1858,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{const s=document.querySelector('.sheet.on'); [...s.querySelectorAll('button')].find(b=>b.textContent==='Επιβεβαίωση').click()}"); pg.wait_for_timeout(1500)
     sp=pg.evaluate("()=>JSON.parse(localStorage.getItem('alkyon-bites')).find(x=>x.id==='b1').species")
     check('Κοινότητα: «✓ Αυτό είναι» → σχόλιο «✓ Σφυρίδα» και αλλάζει το είδος στο Ημερολόγιο (1.9.63)', sp=='Σφυρίδα' and any('✓ Σφυρίδα' in x for x in coms) and not pg._errs, [sp,coms,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 58: Κοινότητα: πρόκληση μήνα, «Καλαμάρι» και «Europe')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));}")
     ALL2=[{'id':'s1','user_id':'u8','author':'Νίκος','species':'Καλαμάρι','latin':'Loligo vulgaris','kg':0.7,'day':_d,'cond':{'wind':8,'wave':0.4,'press':1016,'sst':22,'moon':1},'created_at':_t(3)},
           {'id':'s2','user_id':'u9','author':'Κώστας','species':'European squid','kg':0.9,'day':_d,'cond':{},'created_at':_t(2)}]
@@ -1818,6 +1888,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>AK.commProfile('u9','Κώστας')"); pg.wait_for_timeout(800)
     bg=pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .cmbadge.on')].map(x=>x.innerText.trim())")
     check('Κοινότητα: σήματα στο προφίλ (1.9.64)', 'Πρώτη ανάρτηση' in bg and 'Πρώτο καλαμάρι' in bg and '10 είδη' not in bg and not pg._errs, [bg,pg._errs]); c.close()
+    print('# 1.14.88+ μέρος 59: Ειδοποιήσεις: «όταν κάποιος πιάσει Καλαμάρι» → κ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{const i=document.querySelector('.cmwsp input'); i.value='Καλαμάρι'; [...document.querySelectorAll('.cmwsp button')].find(b=>b.textContent==='Προσθήκη').click()}"); pg.wait_for_timeout(400)
     ks=pg.evaluate("()=>AK.wspKeys(JSON.parse(localStorage.getItem('alkyon-notify')||'{}'))")
@@ -1839,6 +1910,7 @@ with sync_playwright() as p:
     check('Κοινότητα: μικρή φωτογραφία στη λίστα και φωτογραφία προφίλ (1.9.65)', r['img'] and r['img'].endswith('a_t.jpg') and r['av'], r)
     pg.evaluate("()=>document.querySelector('.cmact .cmbtn').click()"); pg.wait_for_timeout(700)
     check('Κοινότητα χωρίς λογαριασμό: like → σύνδεση', pg.evaluate("()=>!!document.querySelector('.sheet.on .authf')") and not pg._errs, pg._errs); c.close()
+    print('# 1.14.88+ μέρος 60: Κοινότητα: οι φωτογραφίες κρατιούνται στο κινητό')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     check('Κοινότητα: οι φωτογραφίες κρατιούνται στο κινητό (service worker) (1.9.65)', "alkyon-comm-img" in open(_os.path.join(ROOT,'v4','sw.js')).read(), 0)
     c=ctx(b); c.add_init_script("if(!sessionStorage.cs){sessionStorage.cs=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));localStorage.setItem('alkyon-comm-seen','2026-11-01T00:00:00Z');}")
     reqs=[]
@@ -1997,8 +2069,9 @@ with sync_playwright() as p:
         ws.on_message(_om)
     c.route_web_socket('**/signalk/v1/stream*',_skws)
     c.add_init_script("if(!sessionStorage.snd){sessionStorage.snd=1;localStorage.setItem('alkyon-sounder',JSON.stringify({src:'sk',host:'boat.local',off:0.5,rec:true}));}")
-    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
-    r=pg.evaluate("()=>{const s=AK.sounder.state(); return [s.state, AK.sounder.live(), s.wt&&+s.wt.toFixed(2), AK.sounder.url(AK.sounder.cfg())]}")
+    pg=page(c); pg.goto(BASE+'/v4/#forecast')
+    # ci-fast (1.14.150): χρονικό όριο 10″ στο WebSocket (πριν σταθερά 4″, χωρίς όριο αν άργει η σύνδεση)· τελειώνει μόλις έρθει η πρώτη τιμή
+    r=poll(pg,"()=>{const s=AK.sounder.state(); return [s.state, AK.sounder.live(), s.wt&&+s.wt.toFixed(2), AK.sounder.url(AK.sounder.cfg())]}",lambda r: r and r[0]=='live' and r[1] is not None and r[2] is not None and bool(sub),10000)
     check('Βυθόμετρο: Signal K ζωντανά — βάθος + βάθος αισθητήρα (41,6 + 0,5 m), νερό 19,1 °C, ws://…:3000 (1.10.12)', r[0]=='live' and r[1] is not None and abs(r[1]-42.1)<0.01 and r[2]==19.1 and r[3]=='ws://boat.local:3000/signalk/v1/stream?subscribe=none' and bool(sub) and 'environment.depth.belowTransducer' in sub[0], [r,sub[:1]])
     r=pg.evaluate("()=>AK.depthAt(34.7002,33.0403).then(d=>[d,AK.lastDepthSrc])")
     check('Βάθος: κοντά στο σκάφος έρχεται από το βυθόμετρο (1.10.12)', r==[42.1,'sounder'], r)
