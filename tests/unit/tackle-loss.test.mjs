@@ -16,8 +16,9 @@ test('tackle-loss: kept in the trip (state while running, trip record at the end
   assert.match(TR, /\|\|\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\)\)\{ keep\(\); return; \}/, 'a short trip with a declared loss is kept');
 });
 test('tackle-loss: −1 only where it makes sense (not metres of leader), +1 on undo/delete', () => {
-  assert.match(BF, /if\(o\.qty!=null&&o\.type!=='leader'\) o\.qty=Math\.max\(0,\(\+o\.qty\|\|0\)\+d\); o\.lost=Math\.max\(0,\(\+o\.lost\|\|0\)-d\);/);
-  assert.match(BF, /var LOSST=\['lure','hook','acc','leader'\];/);
+  assert.match(BF, /var LOSST=\['lure','hook','acc','line','leader'\];/);
+  assert.match(BF, /if\(len\)\{ if\(mm&&o\.qty!=null\) o\.qty=Math\.max\(0,Math\.round\(\(\(\+o\.qty\|\|0\)\+d\*mm\)\*10\)\/10\); \}/, 'line/leader: metres');
+  assert.match(BF, /T\('Σου έμειναν ','You have '\)/, 'remaining-metres warning');
 });
 test('tackle-loss: button in the 🐟 menu only during a trip; question at End trip only if the trip had tackle and nothing was declared', () => {
   assert.match(MV, /if\(B\.tkLossSheet&&B\.trip&&B\.trip\.active&&B\.trip\.active\(\)\)\{/);

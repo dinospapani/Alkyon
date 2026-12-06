@@ -3934,7 +3934,7 @@ with sync_playwright() as p:
         check('moon-sel %s: χωρίς σφάλματα JS'%_lang, not pg._errs, pg._errs); c.close()
 
     print('# tackle-loss (1.14.150): «Έχασα εξοπλισμό» χωρίς ψάρι, μέσα στην έξοδο, ερώτηση στο τέλος, Ημερολόγιο')
-    _tls="if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',kind:'egi',name:'Egi Pink',qty:3,_u:1},{id:'H1',type:'hook',name:'Hook 2/0',qty:10,_u:1},{id:'LD1',type:'leader',name:'FC leader',qty:50,_u:1},{id:'R1',type:'rod',name:'Rod',_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tl1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'TL',last:{lat:34.7,lon:32.4,t:Date.now()},lure:{mode:'boat',box:['L1'],rods:1,seg:[]}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
+    _tls="if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',kind:'egi',name:'Egi Pink',qty:3,_u:1},{id:'H1',type:'hook',name:'Hook 2/0',qty:10,_u:1},{id:'LD1',type:'leader',name:'FC leader',qty:50,_u:1},{id:'R1',type:'rod',name:'Rod',_u:1},{id:'LN1',type:'line',name:'Braid PE2',qty:300,_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tl1',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'TL',last:{lat:34.7,lon:32.4,t:Date.now()},lure:{mode:'boat',box:['L1'],rods:1,seg:[]}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
     c=ctx(b); c.add_init_script(_tls); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, T=()=>JSON.parse(localStorage.getItem('alkyon-tackle')), q=id=>T().find(x=>x.id===id).qty, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       const nb0=JSON.parse(localStorage.getItem('alkyon-bites')||'[]').length;
@@ -3952,6 +3952,13 @@ with sync_playwright() as p:
     check('tackle-loss: αποθήκευση → στην έξοδο (ώρα, θέση, αιτία «bottom»), −1 τεχνητό και αγκίστρι, κανένα ψάρι· Αναίρεση → +1 και σβήνει',
           len(r['loss'])==1 and sorted(r['loss'][0]['tk'])==['H1','L1'] and r['loss'][0]['why']=='bottom' and isinstance(r['loss'][0].get('lat'),(int,float)) and r['q1']==[2,9] and r['nb']==0 and 'Χάθηκε' in r['toast'] and r['undo']==[3,10,0], r)
     check('tackle-loss: παράμαλλο: δεν αφαιρούνται μέτρα, μετρά μόνο «χάθηκαν»', r['q2']==[2,50,1], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=id=>JSON.parse(localStorage.getItem('alkyon-tackle')).find(x=>x.id===id).qty, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      AK.tkLossSheet(); await W(600); const s=top(); const ln=[...s.querySelectorAll('.tklit')].find(x=>/Braid PE2/.test(x.textContent)); o.shown=ln?ln.querySelector('small').textContent:''; ln.click(); await W(200);
+      const inp=s.querySelector('.tkllen input'); o.field=!!inp; o.dis0=s.querySelector('.btn.pri').disabled; inp.value='40'; inp.dispatchEvent(new Event('input')); o.dis1=s.querySelector('.btn.pri').disabled;
+      s.querySelector('.btn.pri').click(); await W(500); o.q=q('LN1'); o.toast=(document.querySelector('.toast.on')||{}).textContent||''; const L=JSON.parse(localStorage.getItem('alkyon-safe')).tkLoss; o.m=L[L.length-1].m;
+      const ub=[...document.querySelectorAll('.toast.on button')].find(x=>/Αναίρεση/.test(x.textContent)); ub&&ub.click(); await W(400); o.undo=q('LN1'); return o; }""")
+    check('tackle-loss (10:32): κύριο νήμα σε μέτρα: «Πόσα μέτρα;» υποχρεωτικό, −40 m, «⚠ Σου έμειναν 260 m στο Braid PE2», Αναίρεση → 300',
+          '300 m' in r['shown'] and r['field'] and r['dis0'] and not r['dis1'] and r['q']==260 and r['m']=={'LN1':40} and 'Σου έμειναν 260 m' in r['toast'] and r['undo']==300, r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       AK.trip.back(); await W(900); const seen=[];
       for(let i=0;i<10;i++){ const s=top(); if(!s) break; seen.push(s.querySelector('.lossq')?'lossq':s.querySelector('.zeroq')?'zeroq':s.querySelector('.rateq')?'rateq':'other');

@@ -55,9 +55,18 @@ B.tackleLost=adjLost;
    o.trip = id εγγραφής εξόδου που τελείωσε (ερώτηση στο «Τέλος εξόδου» / Ημερολόγιο)· χωρίς o.trip → η έξοδος που τρέχει (θέση + ώρα τώρα).
    Πρώτα τα κομμάτια του κουτιού της εξόδου, μετά όλος ο εξοπλισμός που χάνεται (τεχνητά, αγκίστρια, αξεσουάρ/μολύβια, παράμαλλα).
    −1 από την ποσότητα όπου υπάρχει (όχι στα παράμαλλα: εκεί μόνο ο μετρητής «χάθηκαν»)· Αναίρεση στο μήνυμα. Δεν γράφεται ψάρι. */
-var LOSST=['lure','hook','acc','leader'];
-function lossAdj(ids,d){ var S=st(), out=[]; ids.forEach(function(id){ var x=S.raw('tackle').filter(function(y){ return y.id===id&&!y.deleted; })[0]; if(!x) return; var o=Object.assign({},x);
-    if(o.qty!=null&&o.type!=='leader') o.qty=Math.max(0,(+o.qty||0)+d); o.lost=Math.max(0,(+o.lost||0)-d); S.save('tackle',o); out.push((d<0?'−1 ':'+1 ')+(x.name||'')+(o.qty!=null&&o.type!=='leader'?T(' (μένουν ',' (')+o.qty+T(')',' left)'):'')); }); return out; }
+var LOSST=['lure','hook','acc','line','leader'];   /* 10:32 (Dinos): και το κύριο νήμα, σε μέτρα */
+/* νήμα / παράμαλλο (Dinos 10:32): m = {id: μέτρα} → αφαιρούνται από τα μέτρα (qty) και μένει «σου έμειναν N m». Χωρίς μέτρα: μόνο ο μετρητής «χάθηκαν». */
+var isLen=function(x){ return x&&(x.type==='line'||x.type==='leader'); };
+function lenU(){ try{ return B.tkUnits.get().l==='yd'?'yd':'m'; }catch(e){ return 'm'; } }
+function lenShow(m){ return lenU()==='yd'?Math.round(m*1.09361):Math.round(m); }
+function lossAdj(ids,d,m){ var S=st(), out=[], warn=[]; m=m||{}; ids.forEach(function(id){ var x=S.raw('tackle').filter(function(y){ return y.id===id&&!y.deleted; })[0]; if(!x) return; var o=Object.assign({},x), len=isLen(x), mm=+m[id]>0?+m[id]:0;
+    if(len){ if(mm&&o.qty!=null) o.qty=Math.max(0,Math.round(((+o.qty||0)+d*mm)*10)/10); }
+    else if(o.qty!=null) o.qty=Math.max(0,(+o.qty||0)+d);
+    o.lost=Math.max(0,(+o.lost||0)-d); S.save('tackle',o);
+    if(len) { out.push((d<0?'−':'+')+(mm?lenShow(mm)+' '+lenU()+' ':'1 ')+(x.name||'')); if(d<0&&mm&&o.qty!=null) warn.push('⚠ '+T('Σου έμειναν ','You have ')+lenShow(o.qty)+' '+lenU()+T(' στο ',' left on ')+(x.name||'')); }
+    else out.push((d<0?'−1 ':'+1 ')+(x.name||'')+(o.qty!=null?T(' (μένουν ',' (')+o.qty+T(')',' left)'):'')); });
+  out.warn=warn; return out; }
 B.tkLossAdj=lossAdj;
 B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.trip):null, live=!o.trip&&B.trip&&B.trip.active&&B.trip.active();
   if(!live&&!tripRec){ B.toast(T('Δεν υπάρχει έξοδος σε εξέλιξη.','No trip in progress.')); return; }
@@ -69,20 +78,29 @@ B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.t
   var art=function(x){ try{ if(!B.tkArt3d) return null; var c=x.type==='lure'&&B.lure&&B.lure.colors?B.lure.colors(x):null, a=B.tkArt3d(x.type,x.type==='lure'?(x.kind||'other'):x.type==='acc'?(x.kind||'swivel'):'',c&&c.length?c:null); return a?h('span',{class:'tklart',html:a}):null; }catch(e){ return null; } };
   var list=h('div',{class:'tkllist',role:'group','aria-label':T('Τι χάθηκε','What was lost')}), sv=h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),disabled:true});
   all.forEach(function(x,i){ if(i&&inBox(all[i-1])&&!inBox(x)) list.append(h('small',{class:'tklsep',text:T('Όλος ο εξοπλισμός','All tackle')}));
-    var b=h('button',{type:'button',class:'tklit'+(inBox(x)?' inbox':''),'aria-pressed':'false',onclick:function(){ sel[x.id]=!sel[x.id]; b.setAttribute('aria-pressed',String(!!sel[x.id])); sv.disabled=!Object.keys(sel).some(function(k){ return sel[k]; }); }},
-      art(x),h('span',{class:'tkltx'},h('b',{text:x.name||''}),h('small',{text:(x.qty!=null&&x.type!=='leader'?'×'+x.qty:'')+(inBox(x)?(x.qty!=null&&x.type!=='leader'?' · ':'')+T('στο κουτί της εξόδου','in the trip box'):'')})));
+    var b=h('button',{type:'button',class:'tklit'+(inBox(x)?' inbox':''),'aria-pressed':'false',onclick:function(){ sel[x.id]=!sel[x.id]; b.setAttribute('aria-pressed',String(!!sel[x.id])); if(isLen(x)) lenRow(x,!!sel[x.id]); chk(); }},
+      art(x),h('span',{class:'tkltx'},h('b',{text:x.name||''}),h('small',{text:(x.qty!=null?(isLen(x)?lenShow(x.qty)+' '+lenU():'×'+x.qty):'')+(inBox(x)?(x.qty!=null?' · ':'')+T('στο κουτί της εξόδου','in the trip box'):'')})));
     list.append(b); });
+  /* μέτρα για νήμα / παράμαλλο (κενό πεδίο: γράφεις κάθε φορά)· στο νήμα χρειάζεται, στο παράμαλλο προαιρετικό */
+  var lens={}, lenBox=h('div',{class:'tkllen'});
+  function lenRow(x,on){ if(!on){ if(lens[x.id]){ lens[x.id].row.remove(); delete lens[x.id]; } return; }
+    var inp=h('input',{type:'number',min:'0',step:'1',inputMode:'numeric',placeholder:lenU(),'aria-label':T('Πόσα μέτρα; ','How many metres? ')+(x.name||''),oninput:chk});
+    var row=h('label',{class:'fld tkllr'},h('span',{text:T('Πόσα ','How many ')+(lenU()==='yd'?T('γιάρδες','yards'):T('μέτρα','metres'))+T(' χάθηκαν από ',' lost from ')+(x.name||'')+(x.type==='line'?'':T(' (προαιρετικά)',' (optional)'))}),inp);
+    lens[x.id]={inp:inp,row:row,x:x}; lenBox.append(row); setTimeout(function(){ try{ inp.focus(); }catch(e){} },50); }
+  function lenM(id){ var L=lens[id]; if(!L) return 0; var v=parseFloat(String(L.inp.value).replace(',','.')); if(!(v>0)) return 0; return lenU()==='yd'?Math.round(v/1.09361*10)/10:v; }
+  function chk(){ var ids=Object.keys(sel).filter(function(k){ return sel[k]; }); sv.disabled=!ids.length||ids.some(function(id){ var L=lens[id]; return L&&L.x.type==='line'&&!lenM(id); }); }
   var WHY=[['bottom',T('Βυθός','Bottom')],['cut',T('Κόπηκε','Broke off')],['fish',T('Ψάρι','Fish')],['other',T('Άλλο','Other')]], wb=h('div',{class:'chips tklwhy',role:'group','aria-label':T('Αιτία (προαιρετικά)','Reason (optional)')});
   WHY.forEach(function(w){ var c=h('button',{type:'button',class:'chip sm','aria-pressed':'false',text:w[1],onclick:function(){ why=why===w[0]?'':w[0]; [].forEach.call(wb.children,function(z,j){ z.setAttribute('aria-pressed',String(WHY[j][0]===why)); }); }}); wb.append(c); });
   sv.addEventListener('click',function(){ var ids=Object.keys(sel).filter(function(k){ return sel[k]; }); if(!ids.length) return;
-    var now=Date.now(), e={t:now,tk:ids}; if(why) e.why=why;
+    var now=Date.now(), e={t:now,tk:ids}, mm={}; if(why) e.why=why;
+    ids.forEach(function(id){ var v=lenM(id); if(v) mm[id]=v; }); if(Object.keys(mm).length) e.m=mm;
     if(live){ var f=B.trip.fix&&B.trip.fix(), pf=posFor(null,null,f); if(pf.p){ e.lat=+(+pf.p.lat).toFixed(5); e.lon=+(+pf.p.lon).toFixed(5); if(pf.q==='old') e.posOld=1; } B.trip.loss.add(e); }
     else { var tr=S.get('trips',o.trip); if(!tr) return; e.t=tr.endMs||now; e.after=1; S.save('trips',Object.assign({},tr,{tkLoss:(tr.tkLoss||[]).concat([e])})); }
-    var msg=lossAdj(ids,-1); try{ sh.close(true); }catch(x){} B.emit('store','alkyon-tackle'); B.emit('trip');
+    var msg=lossAdj(ids,-1,e.m); try{ sh.close(true); }catch(x){} B.emit('store','alkyon-tackle'); B.emit('trip');
     try{ navigator.vibrate&&navigator.vibrate(25); }catch(x){}
-    B.toast(T('Χάθηκε: ','Lost: ')+msg.join(', '),6000,{label:T('Αναίρεση','Undo'),fn:function(){ lossAdj(ids,1); if(live) B.trip.loss.del(e.t); else { var t2=S.get('trips',o.trip); if(t2) S.save('trips',Object.assign({},t2,{tkLoss:(t2.tkLoss||[]).filter(function(z){ return z.t!==e.t; })})); } B.emit('store','alkyon-tackle'); B.emit('trip'); }});
+    B.toast(T('Χάθηκε: ','Lost: ')+msg.join(', ')+(msg.warn.length?' · '+msg.warn.join(' · '):''),msg.warn.length?9000:6000,{label:T('Αναίρεση','Undo'),fn:function(){ lossAdj(ids,1,e.m); if(live) B.trip.loss.del(e.t); else { var t2=S.get('trips',o.trip); if(t2) S.save('trips',Object.assign({},t2,{tkLoss:(t2.tkLoss||[]).filter(function(z){ return z.t!==e.t; })})); } B.emit('store','alkyon-tackle'); B.emit('trip'); }});
     done(); });
-  body.append(h('p',{class:'sub',text:live?T('Τι χάθηκε; Γράφεται με την ώρα και τη θέση και αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost? It is saved with the time and position and comes off the count. It does not count as a catch.'):T('Τι χάθηκε σε αυτή την έξοδο; Αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost on this trip? It comes off the count. It does not count as a catch.')}),list,h('small',{class:'tklh',text:T('Αιτία (προαιρετικά)','Reason (optional)')}),wb,sv);
+  body.append(h('p',{class:'sub',text:live?T('Τι χάθηκε; Γράφεται με την ώρα και τη θέση και αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost? It is saved with the time and position and comes off the count. It does not count as a catch.'):T('Τι χάθηκε σε αυτή την έξοδο; Αφαιρείται από την ποσότητα. Δεν μετρά ως ψάρι.','What was lost on this trip? It comes off the count. It does not count as a catch.')}),list,lenBox,h('small',{class:'tklh',text:T('Αιτία (προαιρετικά)','Reason (optional)')}),wb,sv);
   sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); };
 B.biteForm=function(edit,opt){
   var S=st(), all=S.bites(), e=edit||null, photos=[], phDirty=false, prof=e&&e.prof||B.prof(), gearIt=opt&&opt.gear||(e&&e.gear&&B.gearOf?B.gearOf(e.gear):null);
