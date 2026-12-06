@@ -524,13 +524,13 @@ B.biteForm=function(edit,opt){
     else if(w==='keep'&&e){ lat=e.lat; lon=e.lon; place=e.place||''; }
     else if(w==='coord'){ var cg=cbx&&cbx.get(); if(!cg){ err.textContent=T('Οι συντεταγμένες δεν διαβάζονται. Π.χ. 34.7433 και 32.3602, ή N 34°44.6′.','The coordinates cannot be read. E.g. 34.7433 and 32.3602, or N 34°44.6′.'); return; } lat=+cg.lat.toFixed(5); lon=+cg.lon.toFixed(5); var ns3=nearSpot(lat,lon); if(ns3&&false){ place=ns3.name||''; } }
     else if(w.slice(0,2)==='s:'){ var spt=S.get('spots',w.slice(2)); if(spt){ lat=spt.lat; lon=spt.lon; place=spt.name||''; } }
-    /* catch-baro3 (Dinos 6/12 12:45, 4): θέση στη στεριά / λάθος πρόσημο / χωρίς θέση → «Σίγουρα;» (όχι μπλοκάρισμα· το «μέλλον» μπλοκάρεται ήδη πιο πάνω) */
-    if(!sure){ var sq=sureQ(lat,lon,w,miss.checked,e); if(sq){ B.ask(sq.q,[T('Ναι, αποθήκευση','Yes, save'),T('Διόρθωση','Fix it')],false,true).then(function(y){ if(y){ sure=true; try{ submit(); }finally{ sure=false; } } }); return; } }
     var kb=(window.SPKB||[]).filter(function(k){ return k.n.toLowerCase()===name.toLowerCase()||(k.en||'').toLowerCase()===name.toLowerCase(); })[0];
     var techV=techStore(tech.value); rememberTech(techV);
     if((wA.value&&!wB.value)||(!wA.value&&wB.value)){ wErr.textContent=T('Βάλε και τις δύο ώρες (από και έως), ή καμία.','Enter both times (from and to), or neither.'); winBox.open=true; err.textContent=wErr.textContent; return; }
     if(wA.value&&wB.value&&wA.value===wB.value){ wErr.textContent=T('Οι δύο ώρες είναι ίδιες.','The two times are the same.'); winBox.open=true; err.textContent=wErr.textContent; return; }
     wErr.textContent='';
+    /* catch-baro3 (Dinos 6/12 12:45, 4): μετά τους άλλους ελέγχους της φόρμας· θέση στη στεριά / λάθος πρόσημο / χωρίς θέση → «Σίγουρα;» (όχι μπλοκάρισμα· το «μέλλον» μπλοκάρεται ήδη πιο πάνω) */
+    if(!sure){ var sq=sureQ(lat,lon,w,miss.checked,e); if(sq){ B.ask(sq.q,[T('Ναι, αποθήκευση','Yes, save'),T('Διόρθωση','Fix it')],false,true).then(function(y){ if(y){ sure=true; try{ submit(); }finally{ sure=false; } } }); return; } }
     rec=Object.assign({},e||{},{date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:name,latin:kb?kb.l:(pickLa||latinOf(name)||(e&&e.latin)||''),bait:bait.value.trim(),tech:techV,
       depth:(window.AlkyonUnits&&AlkyonUnits.depthIn?AlkyonUnits.depthIn(num(dep)):num(dep)),kg:num(kg),len:num(len),notes:notes.value.trim(),place:place,lat:lat,lon:lon,src:e?(e.src||'app'):'v4'}); if(kgAuto&&rec.kg!=null) rec.kgEst=true; else delete rec.kgEst;
     /* 1.13.8: βαρόμετρο κινητού τη στιγμή του ψαριού (μόνο στις εφαρμογές, αν υπάρχει μέτρηση < 20′) */

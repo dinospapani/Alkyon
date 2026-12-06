@@ -2193,6 +2193,9 @@ with sync_playwright() as p:
     t=pg.evaluate("()=>document.querySelector('.bfwin small.wn').textContent")
     check('Παράθυρο τσιμπήματος: μόνο «από» χωρίς «έως» δεν αποθηκεύεται (1.11.6)', 'και τις δύο ώρες' in t, t)
     pg.fill('.bfwin input[aria-label=\"Τσιμπούσαν έως\"]','21:00'); pg.click('.bform .bfsave'); pg.wait_for_timeout(1200)
+    # catch-baro3 (6/12/2026, αλλαγή test, δηλωμένη): το ψάρι χθες χωρίς θέση ρωτά πλέον «Να αποθηκευτεί έτσι;» (Dinos 12:45, 4)· απαντάμε «Ναι» και οι έλεγχοι μένουν ίδιοι
+    check('catch-baro3: ψάρι χωρίς θέση → ερώτηση «Να αποθηκευτεί έτσι;» (δεν μπλοκάρει)', pg.evaluate("()=>{ const q=[...document.querySelectorAll('.sheet.on')].pop(); const y=q&&[...q.querySelectorAll('button')].find(x=>x.textContent==='Ναι, αποθήκευση'); if(y){ y.click(); return true; } return false; }"))
+    pg.wait_for_timeout(1200)
     r=pg.evaluate("()=>{ const b=AK.store.bites().filter(x=>x.win)[0]; return b?b.win:null }")
     check('Παράθυρο τσιμπήματος: αποθηκεύεται από–έως στο ψάρι (1.11.6)', r=={'a':'19:00','b':'21:00'}, r)
     r=pg.evaluate("""()=>{ const b={date:'2026-11-09',time:'19:30',tz:120,lat:34.75,lon:32.40,win:{a:'19:00',b:'21:00'}};
