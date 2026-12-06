@@ -11,7 +11,8 @@ function boot(base, impl) {
   const g = { document: {}, localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, Response, DOMException, Date, JSON, Map, Promise, setTimeout };
   g.fetch = async (u) => { calls.push(String(u)); return impl ? impl(String(u)) : new Response('{"hourly":{"time":["2026-12-06T00:00"],"x":[1]}}', { status: 200 }); };
   g.window = g; vm.createContext(g);
-  let code = SRC('v4/wxsrc.js'); if (base) code = code.replace("var WX_BASE='';", "var WX_BASE='" + base + "';");
+  /* wx-on 1.14.167 (δηλωμένη αλλαγή): η εφαρμογή έχει πλέον διεύθυνση Worker· το test ορίζει ρητά τη διεύθυνση που ελέγχει (και την κενή) */
+  let code = SRC('v4/wxsrc.js').replace(/var WX_BASE='[^']*';/, "var WX_BASE='" + (base || '') + "';");
   vm.runInContext(code, g); return { g, calls, store };
 }
 const U = 'https://api.open-meteo.com/v1/forecast?latitude=34.7&longitude=33&hourly=wind_speed_10m';
@@ -50,4 +51,9 @@ test('loaded first in the app and in the offline shell; pdyn uses it; model–st
   const WL = SRC('windlocal.js'); assert.match(WL, /var LRK='alkyon-wl-last', EVERY=3\*3600000;/); assert.ok(!/setInterval\(function\(\)\{ if\(!document\.hidden\) logOnce\(\); \},30\*60000\)/.test(WL));
   assert.match(SRC('v4/help.js'), /\['1\.14\.162',\[T\('Λιγότερο δίκτυο:/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
+});
+test('wx-on 1.14.167: the app uses the Worker; automated tests do not unless they ask (alkyon-wx-test)', () => {
+  const S = SRC('v4/wxsrc.js'); assert.match(S, /var WX_BASE='https:\/\/alkyonfishing\.com\/wx';/);
+  assert.match(S, /if\(G\.navigator&&G\.navigator\.webdriver&&G\.localStorage&&G\.localStorage\.getItem\('alkyon-wx-test'\)!=='1'\) return '';/);
+  assert.match(SRC('v4/help.js'), /\['1\.14\.167',\[T\('Καιρός: η εφαρμογή παίρνει πλέον τον καιρό από την κοινή μνήμη/);
 });

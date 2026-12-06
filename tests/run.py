@@ -4291,9 +4291,11 @@ with sync_playwright() as p:
     c=ctx(b); _wxu=[]; c.on('request', lambda rq: _wxu.append(rq.url) if ('open-meteo.com' in rq.url or '/wx/om/' in rq.url) else None)
     c.add_init_script("if(!sessionStorage.__wx){sessionStorage.__wx=1;const d=new Date(Date.now()-3*86400000);localStorage.setItem('alkyon-bites',JSON.stringify([{id:'wx1',date:d.toISOString().slice(0,10),time:'07:00',species:'Σαργός',lat:34.7,lon:33.0,_u:1}]));}")
     c.route('**/*open-meteo.com/**', lambda r: r.fulfill(json={'hourly':{'time':[],'pressure_msl':[]}}))
+    c.route('**/alkyonfishing.com/wx/**', lambda r: r.fulfill(status=502, json={'error':'upstream'}))   # wx-on: ο Worker «πέφτει» → εφεδρεία
+    c.add_init_script("localStorage.setItem('alkyon-wx-test','1')")   # wx-on: σε αυτό το test ο Worker είναι ενεργός (αλλού όχι, βλ. wxsrc.js)
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("async()=>{ const b=AK.store.bites().find(x=>x.id==='wx1'); await AK.pdynJob.run([b]).catch(()=>{}); return window.AlkyonWx?AlkyonWx.base():null; }")   # wx-app-trim (1.14.162, δηλωμένη αλλαγή): η διεύθυνση του Worker είναι πλέον στην πύλη v4/wxsrc.js
-    check('wx-worker: χωρίς διεύθυνση Worker → καμία κλήση /wx/, ο ξαναϋπολογισμός πάει απευθείας στο Open-Meteo', r=='' and any('open-meteo.com/v1/' in u for u in _wxu) and not any('/wx/om/' in u for u in _wxu), [r,_wxu[:3]])
+    check('wx-worker (wx-on 1.14.167): ο ξαναϋπολογισμός πάει πρώτα στον Worker (/wx/om/…)· αν δεν απαντά, απευθείας στο Open-Meteo', r=='https://alkyonfishing.com/wx' and any('/wx/om/api/v1/' in u for u in _wxu) and any('api.open-meteo.com/v1/' in u for u in _wxu), [r,_wxu[:3]])   # δηλωμένη αλλαγή: ο Worker δεν απαντά στη δοκιμή → εφεδρεία
     check('wx-worker: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# wx-app (1.14.162–164): μία πύλη για τον καιρό: καμία διπλή κλήση, κάρτα «Κλήσεις καιρού σήμερα»')
@@ -4305,7 +4307,7 @@ with sync_playwright() as p:
       location.hash='#profile'; await new Promise(z=>setTimeout(z,600)); location.hash='#check'; await new Promise(z=>setTimeout(z,1500));
       const card=document.querySelector('.wxstat'); return {j, mem:c.headers.get('x-alkyon-wx'), st, card:card?card.textContent:null}; }""")
     check('wx-app: δύο ίδιες κλήσεις μαζί → μία στο δίκτυο· η τρίτη από τη μνήμη του κινητού', len(_wa)==1 and r['mem']=='mem' and r['j']['hourly']['x']==[1], [len(_wa),r])
-    check('wx-app: Έλεγχος συστήματος › «Κλήσεις καιρού σήμερα» (η κοινή μνήμη δεν είναι ακόμα ενεργή)', r['card'] and 'Κλήσεις καιρού σήμερα' in r['card'] and 'δεν είναι ακόμα ενεργή' in r['card'], r)
+    check('wx-app: Έλεγχος συστήματος › «Κλήσεις καιρού σήμερα» (στους αυτόματους ελέγχους χωρίς Worker)', r['card'] and 'Κλήσεις καιρού σήμερα' in r['card'] and 'δεν είναι ακόμα ενεργή' in r['card'], r)   # wx-on: στα tests ο Worker είναι κλειστός εκτός αν ζητηθεί
     check('wx-app: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# s2-recompute (1.14.165): με κουρδισμένο κύμα τα παλιά ψάρια μπαίνουν ξανά στην ουρά ξαναϋπολογισμού')
