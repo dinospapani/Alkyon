@@ -3796,16 +3796,17 @@ with sync_playwright() as p:
       AK.seabed.set(false); m.setView([34.90,33.65],12,{animate:false}); await W(1500); o.off=document.querySelectorAll('.mk.wrk').length;
       document.querySelector('.mclay').click(); await W(700); const d=[...document.querySelectorAll('.mcpan details.mcacc')].find(x=>/Καιρός/.test(x.textContent)); if(d) d.open=true; await W(200);
       o.tiles=[...document.querySelectorAll('.mcpan .ltile')].map(x=>x.innerText.split(String.fromCharCode(10))[0]);
-      const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); o.leg=(document.querySelector('.hableg')||{}).innerText||'';
+      const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); o.mini=(document.querySelector('.hableg')||{}).innerText||''; const hm=document.querySelector('.hableg .habmini'); if(hm) hm.click(); await W(200); o.leg=(document.querySelector('.hableg')||{}).innerText||'';   /* fixes-1206b (δηλωμένη αλλαγή test): το υπόμνημα είναι μικρό από προεπιλογή, ανοίγει με πάτημα */
       AK.habitat.set(false); return o; }""")
     check('Ναυάγια (wrecks-unified): με τη «Δομή βυθού» ενιαίο σημάδι (όχι ⚓) με όνομα από ζουμ 12 (Λάρνακα), πάτημα → φύλλο με βάθος και «Όχι για ναυσιπλοΐα»· ομάδες σε ζουμ 9, τίποτα σε ζουμ 8 ή με κλειστή τη Δομή',
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
-    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα και απόδοση ΤΑΘΕ/EMODnet (B3)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
+    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; const lay=()=>{ const u=[]; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) u.push(l.wmsParams.layers); }); return u.sort().join(); };
-      AK.habitat.set(true); m.setView([34.77,32.40],13,{animate:false}); await W(800); o.cy=lay(); const lg=document.querySelector('.hableg'); o.cySw=lg.querySelectorAll('.sbk').length; o.cyTxt=lg.innerText;
+      AK.habitat.set(true); m.setView([34.77,32.40],13,{animate:false}); await W(800); o.cy=lay(); const hm0=document.querySelector('.hableg .habmini'); if(hm0){ hm0.click(); await W(200); }   /* fixes-1206b (δηλωμένη αλλαγή test): άνοιγμα του υπομνήματος */
+      const lg=document.querySelector('.hableg'); o.cySw=lg.querySelectorAll('.sbk').length; o.cyTxt=lg.innerText;
       lg.querySelector('.habi').click(); await W(150); o.full=(document.querySelector('.hableg .habfull')||{}).textContent||'';
       m.setView([36.95,22.2],11,{animate:false}); await W(800); o.eu=lay(); o.euSw=document.querySelectorAll('.hableg .sbk').length; o.euTxt=document.querySelector('.hableg').innerText;
       o.name=AK.habitatEuName(252,146,114); o.mud=AK.habitatEuName(0xE9,0x81,0x36); o.none=AK.habitatEuName(10,10,10);
@@ -4381,6 +4382,46 @@ with sync_playwright() as p:
     r3=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
     check('fc-layers: λίμνη: Κύμα, Νερό, Ρεύμα, Παλίρροια γκρι (χωρίς δεδομένα θάλασσας), καμία λωρίδα θάλασσας',
           r3 and all(k in r3['dis'] for k in ['wave','sst','cur','tide']) and not r3['sk'] and not pg._errs, [r3,pg._errs]); c.close()
+
+    print('# fixes-1206b (1.14.171): μέγεθος σειράς βιβλιοθήκης, χάρακας, έξοδος για παλιό ψάρι, οθόνη εξόδου χωρίς επιλογή κειμένου, Ανά ώρα σε όλο το πλάτος')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+      document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='line')); ty.value='line'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(1200);
+      const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='super 8 slick'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+      [...sh.querySelectorAll('.tksgo')].find(x=>x.textContent==='PowerPro Super 8 Slick').dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400);
+      o.ask=(sh.querySelector('.tkvars small')||{}).textContent||''; const vb=[...sh.querySelectorAll('.tkvar')]; o.n=vb.length; vb.find(x=>/20lb 274m/.test(x.textContent)).click(); await W(400);
+      const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input').value; };
+      o.name=nm.value; o.spec=val('Χαρακτηριστικά'); o.m=val('Μέτρα'); o.hid=sh.querySelector('.tkvars').hidden; return o; }""")
+    check('fixes-1206b: βιβλιοθήκη: σειρά νήματος → «Ποιο μέγεθος έχεις;» με τα μεγέθη της → το πάτημα γράφει το συγκεκριμένο (20 lb, 274 m)',
+          r and 'Ποιο μέγεθος' in r['ask'] and r['n']>=20 and r['name'].endswith('20lb 274m') and '20 lb' in (r['spec'] or '') and '–' not in (r['spec'] or '') and r['m']=='274' and r['hid'] and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AK.biteDetail(AK.store.get('bites','b1')); await W(500);
+      const bt=[...document.querySelectorAll('.sheet.on .tfone button')][0]; o.btn=bt?bt.textContent:''; if(bt) bt.click(); await W(600);
+      o.fill=[...document.querySelectorAll('.sheet.on .tfill input[type=time]')].length; o.txt=(document.querySelector('.sheet.on')||{}).textContent||''; return o; }""")
+    check('fixes-1206b: παλιό ψάρι χωρίς έξοδο → «Φτιάξε έξοδο για αυτή τη μέρα» → φύλλο μόνο με εκείνη τη μέρα (ώρες έναρξης/λήξης)',
+          r and 'Φτιάξε έξοδο' in r['btn'] and r['fill']==2 and not pg._errs, [r,pg._errs])
+    check('fixes-1206b: Ημερολόγιο χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__fb){sessionStorage.__fb=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-fb',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',last:{lat:34.7,lon:32.4,t:Date.now()}}));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.bigTrip.open(); await W(500);
+      const el=document.querySelector('.bigtrip'), ev=new Event('selectstart',{bubbles:true,cancelable:true}); el.querySelector('.btb').dispatchEvent(ev);
+      const r={prevented:ev.defaultPrevented,us:getComputedStyle(document.querySelector('main')||document.body).userSelect||getComputedStyle(document.querySelector('main')||document.body).webkitUserSelect,btopen:document.body.classList.contains('btopen')};
+      AK.bigTrip.close(); return r; }""")
+    check('fixes-1206b: οθόνη εξόδου: καμία επιλογή κειμένου (ούτε από πίσω)', r and r['prevented'] and r['us']=='none' and r['btopen'], r)
+    r=pg.evaluate("()=>{ const x=AK.lure&&AK.lure.swatch?AK.lure.swatch({type:'lure',kind:'egi'}):null; return x?x.className+'|'+(x.querySelector('svg')?1:0):null; }")
+    check('fixes-1206b: τεχνητό χωρίς χρώματα: σχέδιο του είδους αντί για άδειο κύκλο', r is None or r=='lsw art|1', r)
+    check('fixes-1206b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("()=>[...document.querySelectorAll('.hcard .rows .row.wide span')].map(x=>x.textContent)")
+    check('fixes-1206b: Ανά ώρα: «Πίεση καιρού» (και «Αλλαγές» όταν υπάρχουν) σε όλο το πλάτος', 'Πίεση καιρού' in r and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); if(!window.AlkyonRuler) return null; const o={}; AlkyonRuler.start&&AlkyonRuler.start(); await W(300);
+      const c=m.getCenter(); AlkyonRuler.add(c.lat,c.lng); AlkyonRuler.add(c.lat+0.01,c.lng+0.01); await W(400);
+      const ic=document.querySelector('.rulpt'); o.w=ic?ic.offsetWidth:0; let mk=null; m.eachLayer(l=>{ if(l.dragging&&l.options&&l.options.icon&&l.options.icon.options.className==='rulpt') mk=l; });
+      if(mk){ mk.fire('dragstart'); o.during=m.dragging.enabled(); mk.fire('dragend'); o.after=m.dragging.enabled(); } return o; }""")
+    check('fixes-1206b: χάρακας: σημείο 44 px· ο χάρτης κλειδώνει όσο σέρνεις σημείο και ξεκλειδώνει μετά', r is not None and (r.get('w')==44 and r.get('during') is False and r.get('after') is True), r)
+    check('fixes-1206b: χάρτης χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

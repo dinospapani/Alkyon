@@ -49,10 +49,13 @@ function open(){
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
     h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή. Κράτα πατημένο το MOB για 1 δευτερόλεπτο.','Species and details are added later from the Logbook or by voice. Hold MOB for 1 second.')}));
+  /* fixes-1206b (1.14.171, Dinos 21:36: λαβές αντιγραφής στο Android): κανένα παρατεταμένο πάτημα δεν ξεκινά επιλογή κειμένου ή μενού αντιγραφής */
+  ['selectstart','contextmenu'].forEach(function(n){ el.addEventListener(n,function(e){ var tg=e.target; if(!(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))) e.preventDefault(); }); });
+  try{ var sel0=window.getSelection&&window.getSelection(); if(sel0) sel0.removeAllRanges(); }catch(e){}
   document.body.append(el); document.body.classList.add('btopen'); paint(); tm=setInterval(paint,20000);
   B.on&&B.on('trip',paint); ls.set('alkyon-v4-bigtrip',true);
 }
-function close(){ if(!el) return; el.remove(); el=null; clearInterval(tm); document.body.classList.remove('btopen'); ls.set('alkyon-v4-bigtrip',false); }
+function close(){ if(!el) return; try{ var sel=window.getSelection&&window.getSelection(); if(sel) sel.removeAllRanges(); }catch(e){} el.remove(); el=null; clearInterval(tm); document.body.classList.remove('btopen'); ls.set('alkyon-v4-bigtrip',false); }
 B.bigTrip={open:open,close:close};
 /* κλείνει μόνο του όταν τελειώσει η έξοδος */
 try{ new MutationObserver(function(){ if(el&&!tripOn()) close(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}

@@ -694,3 +694,8 @@ html.nightred .fcmore>summary .fdo{border-color:currentColor}
 .aspotr .tx small{font-size:13px}
 .aspotr .acts{display:flex;gap:8px;width:100%;justify-content:flex-end}
 .aspotr .acts .btn{min-height:44px;font-size:14px}
+/* fixes-1206b (1.14.171): σχέδιο τεχνητού μέσα στον κύκλο όταν δεν έχει χρώματα */
+.lsw.art{background:var(--surface-2);overflow:hidden;display:inline-grid;place-items:center}.lsw.art svg{width:86%;height:86%}
+/* fixes-1206b: στην οθόνη εξόδου δεν επιλέγεται κείμενο (ούτε αυτό από πίσω) */
+body.btopen,body.btopen *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

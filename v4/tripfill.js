@@ -22,8 +22,9 @@ function missing(){
     o.start=o.first-3600000; o.end=o.last+3600000; return o; });
 }
 function toMs(date,t){ var a=date.split('-').map(Number), p=String(t||'').split(':').map(Number); if(p.length<2||isNaN(p[0])) return null; return new Date(a[0],a[1]-1,a[2],p[0],p[1]).getTime(); }
-function open(onDone){
-  var M=missing().slice(0,40), rows=[], body=h('div',{class:'tfill'});
+/* fixes-1206b (1.14.171, Dinos 21:36 «πώς δηλώνω έξοδο για παλιό ψάρι»): open(cb, date) → μόνο εκείνη η μέρα (κουμπί στο ψάρι του Ημερολογίου) */
+function open(onDone,only){
+  var M=missing().filter(function(o){ return !only||o.date===only; }).slice(0,40), rows=[], body=h('div',{class:'tfill'});
   if(!M.length){ B.toast(T('Όλα τα ψάρια σου ανήκουν ήδη σε έξοδο.','All your catches already belong to a trip.')); return; }
   body.append(h('p',{class:'sub',text:T('Για να μάθει η πρόγνωση πόσα ψάρια πιάνεις ανά ώρα, χρειάζεται και πόση ώρα ψάρευες. Διόρθωσε την ώρα που ξεκίνησες και σταμάτησες να ψαρεύεις. Αν δεν θυμάσαι, βγάλε το ✓ από τη μέρα.','To learn how many fish you catch per hour, the forecast needs how long you fished. Fix when you started and stopped fishing. If you do not remember, untick the day.')}));
   M.forEach(function(o){

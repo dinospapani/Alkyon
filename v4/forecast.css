@@ -612,3 +612,7 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .pwl .k8::before{width:12px;height:0;border-top:2px dotted var(--sea);background:none;border-radius:0}
 .pwl .k9::before{width:2px;height:12px;background:#8e44ad}
 .card.pw .chl{margin:10px 0 2px}
+/* fixes-1206b (1.14.171): «Αλλαγές» και «Πίεση καιρού» σε όλο το πλάτος, στοιχισμένα αριστερά */
+.hcard .rows .row.wide{grid-column:1/-1;align-items:flex-start;text-align:left;padding:9px 12px}
+.hcard .rows .row.wide b,.hcard .rows .row.wide b small.wsub{text-align:left}
+.hcard .rows .row.wide{border-right:0!important}

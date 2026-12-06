@@ -859,3 +859,6 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tklcard .tklrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .tklcard .tklrow small{color:var(--ink-2);font-size:12.5px}.tklcard .btn.sm{margin-top:8px}
 .tkloss .tkllen{display:grid;gap:8px;margin:0 0 10px}.tkloss .tkllr span{font-size:13px}.tkloss .tkllr input{min-height:44px}
+/* fixes-1206b (1.14.171): «Ποιο μέγεθος;» για σειρές της βιβλιοθήκης (νήματα κ.λπ.) */
+.tkvars{margin:-4px 0 10px}.tkvarg{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;margin-top:6px}
+.tkvar{min-height:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;font:600 13px var(--font)}

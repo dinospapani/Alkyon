@@ -25,7 +25,10 @@ function legend(show){ if(!show){ if(legEl) legEl.hidden=true; return; } var c=m
   if(!legEl){ legEl=B.h('div',{class:'sbleg hableg',role:'note'}); document.body.append(legEl); }
   var L2=cyn?LEG_CY:LEG_EU, full=cyn?ATTR_CY:ATTR_EU;
   var info=B.h('button',{type:'button',class:'habi','aria-label':T('Πηγή και άδεια','Source and licence'),'aria-expanded':String(attrOpen),text:'ⓘ',onclick:function(){ attrOpen=!attrOpen; legend(true); }});
-  legEl.hidden=false; legEl.replaceChildren(); legEl.append(B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}));
+  /* fixes-1206b (1.14.171, Dinos 21:36: το υπόμνημα έπιανε τη μέση της οθόνης): από προεπιλογή μικρή μπάρα «Βιότοπος βυθού ⓘ»· πάτημα → όλο το υπόμνημα· «Μάζεψε» → ξανά μικρό. Η επιλογή μένει. */
+  var mini=!ls.get('alkyon-v4-hableg-open',false); legEl.classList.toggle('mini',mini); legEl.hidden=false; legEl.replaceChildren();
+  if(mini){ legEl.append(B.h('button',{type:'button',class:'habmini','aria-expanded':'false',onclick:function(){ ls.set('alkyon-v4-hableg-open',true); legend(true); }},B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}),B.h('span',{class:'habmi','aria-hidden':'true',text:' ⓘ'}))); return; }
+  legEl.append(B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}),B.h('button',{type:'button',class:'habx','aria-expanded':'true',text:T('Μάζεψε','Collapse'),onclick:function(){ ls.set('alkyon-v4-hableg-open',false); attrOpen=false; legend(true); }}));
   L2.forEach(function(x){ legEl.append(B.h('span',{class:'sbk'},B.h('i',{style:'background:'+x[0]}),x[1])); });
   legEl.append(
     B.h('small',{class:'habs nodec'},(cyn?T('Πάτα στη θάλασσα για να δεις τι είναι. Πηγή: ΤΑΘΕ Κύπρου · CC-BY 4.0 ','Tap the sea to see what it is. Source: DFMR Cyprus · CC-BY 4.0 '):T('Πάτα στη θάλασσα για να δεις τι είναι. Πιο σκούρο = πιο βαθιά. Πηγή: EUSeaMap 2025 (μοντέλο) · CC-BY 4.0 ','Tap the sea to see what it is. Darker = deeper. Source: EUSeaMap 2025 (model) · CC-BY 4.0 ')),info),

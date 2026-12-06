@@ -1369,3 +1369,12 @@ html.night .smi{background:#1d2a33}
 .mcpanel .mplive .fls{border:0;background:transparent;color:inherit;font:inherit;padding:0;min-height:32px;cursor:pointer}
 .mcpanel .mplive .fls.warn{color:#FFD27A;font-weight:600}
 html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
+/* fixes-1206b (1.14.171): σημείο χάρακα με στόχο αφής 44 px (η κουκκίδα μένει 30 px στο κέντρο)· χωρίς κύλιση/ζουμ του χάρτη από το άγγιγμα πάνω του */
+.rulpt{display:grid;place-items:center;touch-action:none}
+/* fixes-1206b (1.14.171): υπόμνημα «Βιότοπος βυθού» μικρό από προεπιλογή, ανοίγει με πάτημα */
+.sbleg.hableg.mini{width:auto;padding:0;gap:0;transform:translate(-50%,0)}
+.hableg .habmini{min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center}
+.hableg .habmini b{flex-basis:auto}
+.hableg b+.habx{margin-left:auto}
+.hableg .habx{min-height:40px;padding:4px 12px;border:0;border-radius:999px;background:rgba(127,127,127,.2);color:inherit;font:700 12px var(--font);cursor:pointer}
+.hableg:not(.mini) b:first-child{flex-basis:auto;flex:1}
