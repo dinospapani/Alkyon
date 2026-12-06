@@ -50,7 +50,7 @@ function view(d,box,at){ box.replaceChildren(); var PD=window.AlkyonPdyn, RT=win
 B.adminCond={open:function(){ var box=h('div',{class:'adc'},h('p',{class:'sub',text:T('Φόρτωση…','Loading…')})), tm=0, alive=true;
   var sh=B.sheet({title:T('Συνθήκες ψαριών (όλοι οι testers)','Catch conditions (all testers)'),body:box,onclose:function(){ alive=false; clearTimeout(tm); }});
   function go(){ if(!alive) return; load().then(function(d){ if(alive) view(d||{},box,Date.now()); }).catch(function(e){ if(!alive) return;
-      box.replaceChildren(h('p',{class:'sub',text:e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):e&&e.message==='nosql'?T('Χρειάζεται να τρέξει το sql/2026-12-06-admin-conditions.sql στο Supabase (μόνο ανάγνωση, μόνο για διαχειριστές).','The sql/2026-12-06-admin-conditions.sql needs to run in Supabase (read-only, admins only).'):T('Δεν φορτώθηκε. Δοκίμασε ξανά.','Could not load. Try again.')})); });
+      box.replaceChildren(h('p',{class:'sub',text:e&&e.message==='noadmin'?T('Μόνο για διαχειριστές.','Admins only.'):e&&e.message==='nosql'?T('Η σελίδα δεν είναι ακόμα ενεργή στον server: χρειάζεται η ενημέρωση της βάσης «admin-conditions» (μόνο ανάγνωση, μόνο για διαχειριστές).','This page is not active on the server yet: it needs the “admin-conditions” database update (read-only, admins only).'):T('Δεν φορτώθηκε. Δοκίμασε ξανά.','Could not load. Try again.')})); });
     tm=setTimeout(go,EVERY); }
   go(); return sh; },_view:view,_problems:problems};
 })();

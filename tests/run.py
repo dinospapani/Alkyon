@@ -4220,7 +4220,7 @@ with sync_playwright() as p:
     check('admin-conditions: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _adc(404)); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
     r=pg.evaluate("async()=>{ await AK.loadScripts(['admin-cond.js']); AK.adminCond.open(); await new Promise(z=>setTimeout(z,1200)); const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?s.textContent:''; }")
-    check('admin-conditions: χωρίς το SQL στο Supabase → «Χρειάζεται να τρέξει το sql/2026-12-06-admin-conditions.sql»', 'Χρειάζεται να τρέξει το sql/2026-12-06-admin-conditions.sql' in r and not pg._errs, [r[:200],pg._errs]); c.close()
+    check('admin-conditions: χωρίς τη συνάρτηση στη βάση → «Η σελίδα δεν είναι ακόμα ενεργή στον server»', 'δεν είναι ακόμα ενεργή στον server' in r and not pg._errs, [r[:200],pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
