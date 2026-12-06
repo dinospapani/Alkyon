@@ -14,10 +14,17 @@ function sName(e){ return EN&&e.en?e.en:e.n; }
 function utcMin(){ return -new Date().getTimezoneOffset(); }
 
 /* εγγραφές όπως στην κλασική: act = ψάρια (όχι χαμένα, όχι δίχτυα), misses = χαμένα */
-function bitesAll(){ return B.records('bites').filter(function(b){ return !b.deleted&&!B.pest(b); }); }
+/* lake-split (1.14.173, Dinos 21:36 #11): η προσωπική πρόγνωση δεν ανακατεύει λίμνη και θάλασσα.
+   Στη λίμνη μετρούν μόνο έξοδοι/ψάρια λίμνης· αλλού μόνο θάλασσας (ό,τι δεν έχει τύπο μετρά ως θάλασσα, όπως πριν). Ο τύπος: του ψαριού, αλλιώς της εξόδου του. */
+function lakeNow(){ try{ return B.prof()==='lake'; }catch(e){ return false; } }
+var tpBySid=null, tpAt=0;
+function tripProfs(){ if(!tpBySid||Date.now()-tpAt>5000){ tpBySid={}; tpAt=Date.now(); B.records('trips').forEach(function(t){ if(t&&t.sid&&t.prof) tpBySid[t.sid]=t.prof; }); } return tpBySid; }
+function isLakeRec(x,isTrip){ var p=x&&x.prof; if(!p&&!isTrip&&x&&x.trip) p=tripProfs()[x.trip]; return p==='lake'; }
+function envOk(x,isTrip){ return isLakeRec(x,isTrip)===lakeNow(); }
+function bitesAll(){ return B.records('bites').filter(function(b){ return !b.deleted&&!B.pest(b)&&envOk(b,false); }); }
 function act(){ return bitesAll().filter(function(b){ return !b.miss&&!b.gear; }); }
 function misses(){ return bitesAll().filter(function(b){ return b.miss; }); }
-function trips(){ return B.records('trips').filter(function(t){ return !t.deleted; }); }
+function trips(){ return B.records('trips').filter(function(t){ return !t.deleted&&envOk(t,true); }); }
 function model(){ return PP.build(trips(),act(),{utcMin:utcMin(),misses:misses()}); }
 function calib(){ return PP.calib(trips(),act(),{utcMin:utcMin(),misses:misses()}); }
 function vsMoon(){ return PP.vsMoon?PP.vsMoon(trips(),act(),{utcMin:utcMin(),misses:misses()}):null; }

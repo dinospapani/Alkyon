@@ -71,7 +71,8 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   return {el:box,read:read,sync:sync}; };
 /* σύντομη περιγραφή χρώματος για κουμπιά/λίστες */
 function lureColors(t){ if(!t) return []; var g=grpOf(t.kind), a=g==='egi'?[t.cloth,t.foil&&t.foil!=='none'?t.foil:null]:g==='plug'?[t.back,t.belly]:[t.cl,t.cl2]; a=a.filter(Boolean); return a.length?a:colorKeys(t.color); }
-function swatch(t){ var c=lureColors(t), p0=pal(c[0]), p1=pal(c[1]); var bg=p0?(p1?'linear-gradient(135deg,'+(p0[2].indexOf('gradient')<0?p0[2]:'#ccc')+' 50%,'+(p1[2].indexOf('gradient')<0?p1[2]:'#ccc')+' 50%)':p0[2]):'var(--surface-2)'; return h('i',{class:'lsw',style:{background:bg},'aria-hidden':'true'}); }
+/* fixes-1206b (1.14.171, screenshot Dinos 18:56: «στο νερό» με άδειο κύκλο): τεχνητό χωρίς χρώματα → το σχέδιο του είδους του (tackle-art) αντί για άδειο κύκλο */
+function swatch(t){ var c=lureColors(t), p0=pal(c[0]), p1=pal(c[1]); if(!p0&&t&&B.tkArt){ try{ return h('i',{class:'lsw art','aria-hidden':'true',html:B.tkArt('lure',t.kind||'')}); }catch(e){} } var bg=p0?(p1?'linear-gradient(135deg,'+(p0[2].indexOf('gradient')<0?p0[2]:'#ccc')+' 50%,'+(p1[2].indexOf('gradient')<0?p1[2]:'#ccc')+' 50%)':p0[2]):'var(--surface-2)'; return h('i',{class:'lsw',style:{background:bg},'aria-hidden':'true'}); }
 function tk(id){ try{ return B.store.get('tackle',id); }catch(e){ return null; } }
 function label(t){ if(!t) return T('άγνωστο','unknown'); var c=lureColors(t).map(palName).join('/'); return (t.name||'')+(c&&(t.name||'').toLowerCase().indexOf(c.toLowerCase())<0?' · '+c:'')+(t.sizeEgi?' #'+t.sizeEgi:t.len?' '+t.len+' cm':''); }
 function myLures(){ var pr=B.prof?B.prof():'boat'; try{ return B.store.raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }catch(e){ return []; } }
@@ -180,5 +181,5 @@ function fixSheet(t){ var box=((t.lure&&t.lure.box)||[]).map(tk).filter(Boolean)
         if(b.lure&&b.lure.tk&&L.seg.some(function(s){ return !s.sup&&!s.fix&&s.r===rr&&s.tk===b.lure.tk&&s.t>=bm&&s.t<bm+60000; })) return;
         var x=activeAt(L,bm)[rr]; if(!x) return; var n=Object.assign({},b,{lure:{tk:x.tk,r:x.r}}); if(!b.miss) n.tk=[x.tk]; layer(n); B.store.save('bites',n); });
       usage('fixes'); sh.close(); B.toast(T('Διορθώθηκε.','Fixed.')); }}))}); }
-B.lure={PAL:PAL,FOIL:FOIL,colorKeys:colorKeys,colors:lureColors,label:label,stats:stats,active:active,activeAt:activeAt,lit:B.lureLit,LITN:LITN,grpOf:grpOf};
+B.lure={PAL:PAL,FOIL:FOIL,colorKeys:colorKeys,colors:lureColors,label:label,swatch:swatch,stats:stats,active:active,activeAt:activeAt,lit:B.lureLit,LITN:LITN,grpOf:grpOf};
 })();

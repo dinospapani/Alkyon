@@ -678,11 +678,14 @@ function turnOk(s,i,isMax){
   const after=isMax?s[i]-Math.min.apply(null,post):Math.max.apply(null,post)-s[i];
   return before>=TURN_PROM-1e-6&&after>=TURN_REV-1e-6;
 }
-function pressureTurns(fc){
+/* alert-s2 (1.14.169, Dinos 20:52): «πίεση καιρού» στις ειδοποιήσεις: όταν δοθεί wave(ms) (καθημερινό κύμα S2 + S1 της περιοχής), αφαιρείται
+   πριν από τη λείανση και τους ίδιους κανόνες· χωρίς wave → ακριβώς όπως πριν. Ώρες h.t = τοπική ώρα της πρόγνωσης (fc.tz λεπτά από UTC). */
+function wxP(fc,hs,wave){ if(typeof wave!=='function') return hs.map(h=>h.p); const tz=+fc.tz||0; return hs.map(h=>{ const ms=Date.parse(h.t.slice(0,16)+':00Z')-tz*60000, w=wave(ms); return h.p-(isFinite(w)?w:0); }); }
+function pressureTurns(fc,wave){
   const hs=[]; fc.days.forEach(d=>d.hours.forEach(h=>{ if(h.p!=null) hs.push(h); }));
   hs.sort((a,b)=>a.t<b.t?-1:1);
   if(hs.length<8) return [];
-  const raw=hs.map(h=>h.p), s=raw.map((v,i)=>i>0&&i<raw.length-1?0.25*raw[i-1]+0.5*v+0.25*raw[i+1]:v);
+  const raw=wxP(fc,hs,wave), s=raw.map((v,i)=>i>0&&i<raw.length-1?0.25*raw[i-1]+0.5*v+0.25*raw[i+1]:v);
   const now=fc.nowLocal.slice(0,13); let n0=-1; hs.forEach((h,i)=>{ if(h.t.slice(0,13)<=now) n0=i; });
   if(n0<0) return [];
   const out=[];
@@ -702,11 +705,11 @@ function pressureTurns(fc){
    Έναρξη = η πρώτη ώρα που ο ρυθμός περνά το όριο, αφού για 3 ώρες πριν δεν ήταν πάνω από αυτό (πτώση ή σταθερή). v31z357: 3 ώρες (ήταν 4), ώστε να πιάνει και νέα άνοδο μετά από σύντομη στασιμότητα.
    Επιστρέφει: rise-soon (σε 1–3 ώρες, από την πρόγνωση) και rise-start (άρχισε τις τελευταίες 3 ώρες). */
 const RISE_RATE=0.5;
-function pressureRise(fc){
+function pressureRise(fc,wave){
   const hs=[]; fc.days.forEach(d=>d.hours.forEach(h=>{ if(h.p!=null) hs.push(h); }));
   hs.sort((a,b)=>a.t<b.t?-1:1);
   if(hs.length<10) return [];
-  const raw=hs.map(h=>h.p), s=raw.map((v,i)=>i>0&&i<raw.length-1?0.25*raw[i-1]+0.5*v+0.25*raw[i+1]:v);
+  const raw=wxP(fc,hs,wave), s=raw.map((v,i)=>i>0&&i<raw.length-1?0.25*raw[i-1]+0.5*v+0.25*raw[i+1]:v);
   const now=fc.nowLocal.slice(0,13); let n0=-1; hs.forEach((h,i)=>{ if(h.t.slice(0,13)<=now) n0=i; });
   if(n0<0) return [];
   const r3=s.map((v,i)=>i>=3?v-s[i-3]:null), out=[];
@@ -771,6 +774,16 @@ function whyGood(d,win,en){
    msgs = ξεχωριστή ειδοποίηση ανά γεγονός: {kind:'turn'|'pressure'|'wind'|'good', key, title, body (σύντομο), full (όλο το κείμενο), place:{name,lat,lon}, t}.
    Πίεση (καμπές και απότομες αλλαγές): μόνο για την περιοχή ψαρέματος — cfg.area (π.χ. θέση ενεργής εξόδου), αλλιώς «Η θέση μου»,
    αλλιώς η πρώτη τοποθεσία με ειδοποιήσεις. Καμπές: «πριν» (σε ≤3 ώρες) και «μόλις άρχισε» (έως 4 ώρες μετά), για κάθε καμπή. */
+/* alert-s2: το κύμα της περιοχής από τον Worker του Alkyon (/wx/s2?cell=<0,5°>, από τα δεδομένα καιρού 60 ημερών), μία φορά ανά κουτάκι ανά
+   εκτέλεση· αν δεν απαντά → ο μέσος τύπος (1,16·cos³φ hPa, κορυφές 10:00/22:00 τοπικής ηλιακής ώρας). Μόνο όταν cfg.s2wave. */
+const S2URL='https://alkyonfishing.com/wx/s2?cell=', S2MEM={};
+async function s2wave(lat,lon,fetchFn){
+  const cell=Math.floor(lat*2)/2+'|'+Math.floor(lon*2)/2, lst=ms=>((ms/3600000+lon/15)%24+24)%24, W12=2*Math.PI/12, W24=2*Math.PI/24;
+  let w=S2MEM[cell];
+  if(w===undefined){ w=null; try{ const r=await (fetchFn||fetch)(S2URL+encodeURIComponent(cell)); if(r&&r.ok){ const j=await r.json(); if(j&&j.w&&j.w.amp>0) w=j.w; } }catch(e){} S2MEM[cell]=w; }
+  const A2=w?+w.amp:1.16*Math.pow(Math.cos(lat*Math.PI/180),3), P2=w?+w.pk:10, s1=w&&w.s1&&w.s1.amp>0?w.s1:null;
+  return ms=>{ const L=lst(ms); return A2*Math.cos(W12*(L-P2))+(s1?s1.amp*Math.cos(W24*(L-s1.pk)):0); };
+}
 async function checkPlaces(cfg,fetchFn){
   LIMO=(cfg&&cfg.limits&&typeof cfg.limits==='object')?cfg.limits:null;
   const thr=cfg.threshold||75, notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
@@ -786,19 +799,20 @@ async function checkPlaces(cfg,fetchFn){
   const near=(p)=>area&&Math.abs(p.lat-area.lat)<0.02&&Math.abs(p.lon-area.lon)<0.02;
   async function doPressure(fc,pl){
     if(areaDone) return; areaDone=true;
+    const wv=cfg.s2wave&&cfg.turn?await s2wave(+(area||pl).lat,+(area||pl).lon,fetchFn):null;   /* alert-s2 */
     if(cfg.pressure!==false){
       const ev=pressureEvent(fc);
       if(ev){ const key=areaKey+':pr-'+ev.dir+':'+ev.t.slice(0,10); if(!notified[key]) press.push(Object.assign({type:'pressure',place:pl,key},ev)); }
     }
     if(cfg.turn){
-      for(const e of pressureTurns(fc)){
+      for(const e of pressureTurns(fc,wv)){
         if(/-ahead$/.test(e.kind)) continue; /* μόνο «σε λίγο» και «μόλις άρχισε» */
         if(e.kind.indexOf('trough')===0) continue; /* v31z355: τη θέση της κοιλάδας παίρνει η «έναρξη ανόδου» */
         const pk=e.kind.startsWith('peak')?'peak':'trough', ph=/-soon$/.test(e.kind)?'pre':'post';
         const key=areaKey+':pt-'+pk+'-'+ph+'-'+String(Math.floor(+e.t.slice(11,13)/6))+':'+e.t.slice(0,10);
         if(!notified[key]) turns.push(Object.assign({type:'turn',place:pl,key},e));
       }
-      for(const e of pressureRise(fc)){
+      for(const e of pressureRise(fc,wv)){
         /* ένα «σε λίγο» και ένα «ξεκίνησε» ανά κύκλο ανόδου· κλειδί με την ώρα έναρξης σε 4ωρα, ώστε μικρές μετακινήσεις του μοντέλου να μη δίνουν διπλά */
         const key=areaKey+':rs-'+(e.kind==='rise-soon'?'pre':'post')+'-'+String(Math.floor(+e.t.slice(11,13)/4))+':'+e.t.slice(0,10);
         if(!notified[key]) turns.push(Object.assign({type:'turn',place:pl,key},e));
@@ -959,6 +973,7 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   const L=S['alkyon-limits'], lim={}; if(L&&typeof L==='object') for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) lim[k]=L[k];
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
 g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,explainHour,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
+g.PFwave=s2wave;   /* alert-s2: έξω από το PF, ώστε το PF να μείνει ίδιο με το golden master */
 })(typeof self!=='undefined'?self:this);
 
 const PF = self.PF;
@@ -1587,7 +1602,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         // v31z357: κατά την έξοδο οι ειδοποιήσεις καμπής/έναρξης ανόδου είναι πάντα ανοιχτές
         const turnOn = r.turn === true || onTrip;
         const up = await prefsOf(r.user_id, r.places);   // 1.14.87: προφίλ και όρια του χρήστη, όπως στην εφαρμογή του
-        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, notified: r.state || {}, area }, F);
+        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, s2wave: true, notified: r.state || {}, area }, F);   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
         log(`Πρόγνωση ${String(r.id).slice(0, 6)}: καμπή=${r.turn === true ? 'ναι' : 'όχι'}${onTrip ? ' (έξοδος: ναι)' : ''} τοποθεσίες=${(r.places || []).length} περιοχή=${res.area ? res.area.name : '-'} ok=${res.okN} καλές=${res.goodsN} πίεση=${res.pressN} καμπές=${res.turnsN} άνεμος=${res.windsN} μηνύματα=${(res.msgs || []).length}` + (res.errs && res.errs.length ? ' ΣΦΑΛΜΑΤΑ: ' + res.errs.join(' | ').slice(0, 300) : ''));
         let gone = false, sent = 0, failed = 0;
         // v31z542: εβδομαδιαία σύνοψη, Κυριακή 19:00–22:59 (ώρα Κύπρου), μία φορά: έξοδοι, ψάρια (χωρίς λαγοκέφαλους), καλύτερη μέρα, επόμενη καλή μέρα

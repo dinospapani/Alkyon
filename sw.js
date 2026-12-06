@@ -77,6 +77,7 @@ async function runCheck() {
   if (cfg.quiet !== false) { let hh = new Date().getHours(); try { hh = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }) % 24; } catch (e) {} if (hh >= 23 || hh < 7) { if (!(cfg.plans && cfg.plans.length)) return; cfg.onlyPlans = true; } }
   try {
     if ((cfg.places && cfg.places.length) || (cfg.plans && cfg.plans.length)) {
+      cfg.s2wave = true;   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
       const r = await PF.checkPlaces(cfg);
       cfg.notified = r.notified; delete cfg.onlyPlans; await writeCfg(cfg);
       if (r.msgs && r.msgs.length) { for (const m of r.msgs) await showMsg({ title: m.title, body: m.body, full: m.full, kind: m.kind, id: m.key, place: m.place, t: m.t }, 'local'); }

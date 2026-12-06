@@ -25,15 +25,17 @@ function total(){ var s=0; for(var i=1;i<P.length;i++) s+=dist(P[i-1],P[i]); ret
 function hm(min){ if(min<60) return Math.max(1,Math.round(min))+'′'; var hh=Math.floor(min/60), mm=Math.round(min%60); return hh+T('ω ','h ')+(mm<10?'0':'')+mm+'′'; }
 function speed(){ try{ var f=window.AK&&AK.trip&&AK.trip.fix&&AK.trip.fix(); if(f&&f.spd!=null&&f.spd>0.8&&Date.now()-f.t<20000) return f.spd*1.94384; }catch(e){} return null; }
 
-function dot(i,first){ return L.divIcon({className:'rulpt',iconSize:[30,30],iconAnchor:[15,15],html:'<div class="rp'+(first?' a':'')+'">'+(first&&meStart?'●':i+1)+'</div>'}); }
+/* fixes-1206b (1.14.171, Dinos 21:36: στο iPhone το σύρσιμο του σημείου 2 κουνούσε και τον χάρτη): στόχος αφής 44 px, και ο χάρτης κλειδώνει όσο σέρνεις σημείο */
+function dot(i,first){ return L.divIcon({className:'rulpt',iconSize:[44,44],iconAnchor:[22,22],html:'<div class="rp'+(first?' a':'')+'">'+(first&&meStart?'●':i+1)+'</div>'}); }
 function tag(txt,cls){ return L.divIcon({className:'rultag',iconSize:[0,0],html:'<div class="rt'+(cls?' '+cls:'')+'">'+txt+'</div>'}); }
 function drawAll(){
   [poly].concat(mk,lb).forEach(function(l){ if(l) try{ map.removeLayer(l); }catch(e){} }); poly=null; mk=[]; lb=[];
   if(P.length>1) poly=L.polyline(P,{color:'#E8743B',weight:4,interactive:false}).addTo(map);
   P.forEach(function(q,i){
     var m=L.marker(q,{icon:dot(i,i===0),draggable:true,keyboard:false,zIndexOffset:3000,bubblingMouseEvents:false}).addTo(map);
+    m.on('dragstart',function(){ try{ map.dragging.disable(); }catch(e){} });
     m.on('drag',function(e){ P[i]=e.target.getLatLng(); if(poly) poly.setLatLngs(P); paint(); });
-    m.on('dragend',function(){ if(i===0) meStart=false; dep[i]=undefined; fetchDep(i); drawAll(); paint(); });
+    m.on('dragend',function(){ try{ map.dragging.enable(); }catch(e){} if(i===0) meStart=false; dep[i]=undefined; fetchDep(i); drawAll(); paint(); });
     m.on('click',function(ev){ L.DomEvent.stop(ev); P.splice(i,1); dep.splice(i,1); if(i===0) meStart=false; drawAll(); paint(); });
     mk.push(m);
     if(i){ var a=P[i-1], mid=L.latLng((a.lat+q.lat)/2,(a.lng+q.lng)/2); lb.push(L.marker(mid,{icon:tag(fmtD(dist(a,q))+' · '+Math.round(bearing(a,q))+'°'),interactive:false,keyboard:false,zIndexOffset:2500}).addTo(map)); }

@@ -130,6 +130,8 @@ function detail(b){
   /* στάδιο 6: «Γιατί έπιασα εδώ;» από το προσωπικό μοντέλο, με πλήθος δειγμάτων */
   if(B.whyCatch){ var wcd=B.whyCatch.card(b); if(wcd) body.append(wcd); }
   var acts=h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Επεξεργασία','Edit'),onclick:function(){ sh.close(true); B.biteForm(b); }}));
+  /* fixes-1206b (1.14.171, Dinos 21:36): παλιό ψάρι χωρίς έξοδο → «Φτιάξε έξοδο για αυτή τη μέρα» (ίδιο φύλλο με Πρόγνωση › Mine, μόνο αυτή η μέρα) */
+  try{ if(B.tripFill&&!b.gear&&b.date&&b.time&&B.tripFill.missing().some(function(o){ return o.date===b.date; })) body.append(h('div',{class:'tfone'},h('button',{class:'btn',type:'button',text:'🕒 '+T('Φτιάξε έξοδο για αυτή τη μέρα','Make a trip for this day'),onclick:function(){ sh.close(true); B.tripFill.open(function(){},b.date); }}),h('small',{class:'sub',text:T('Το ψάρι δεν ανήκει σε έξοδο. Με τις ώρες της εξόδου η προσωπική πρόγνωση μετρά ψάρια ανά ώρα ψαρέματος.','This catch is not in a trip. With the trip times the personal forecast counts catches per fishing hour.')}))); }catch(e){}
   /* Γ+ (26/11/2026): «Στον χάρτη» ανοίγει τις τρεις κινήσεις της θέσης (Δες στον χάρτη, Πήγαινε εκεί, Διόρθωση σημείου)· λιγότερα κουμπιά στο φύλλο, καμία λειτουργία δεν χάνεται */
   var goMap=function(){ sh.close(true); B.mapGo(b.lat,b.lon,15); };
   /* 1.6.1: διόρθωση του σημείου στον χάρτη· στη συρτή η εφαρμογή μαθαίνει πόσο πίσω πάει το δόλωμα */

@@ -310,9 +310,10 @@ var LKEY='alkyon-v4-chlayers', LDEF={press:1,wind:1,dn:1,trip:1};
 var LAYERS=[['press','Πίεση','Pressure'],['wind','Άνεμος','Wind'],['dn','Μέρα/νύχτα','Day/night'],['trip','Ψάρια εξόδου','Trip catches'],['pw','Πίεση καιρού ▲▼','Weather pressure ▲▼'],['wshift','Γύρισμα ανέμου','Wind shift'],['sst','Νερό','Water'],['cur','Ρεύμα','Current'],['wave','Κύμα','Waves'],['moon','Φεγγάρι','Moon'],['sky','Σύννεφα/βροχή','Cloud/rain'],['boat','Βάρκα','Boat']];
 function layers(){ var o=null; try{ o=JSON.parse(localStorage.getItem(LKEY)||'null'); }catch(e){} return Object.assign({},LDEF,o||{}); }
 function setLayer(k,v){ var o=layers(); o[k]=v?1:0; try{ localStorage.setItem(LKEY,JSON.stringify(o)); }catch(e){} }
-function layerChips(CH,redraw){ var d=document.createElement('div'); d.className='chl'; d.setAttribute('role','group'); d.setAttribute('aria-label',T('Στρώσεις γραφήματος','Chart layers')); var L=layers(), av=CH.avail||{};
-  LAYERS.forEach(function(x){ var k=x[0], ok=!(k in av)||av[k], bt=document.createElement('button'); bt.type='button'; bt.dataset.k=k; bt.textContent=T(x[1],x[2]); bt.setAttribute('aria-pressed',String(!!L[k]&&ok)); if(!ok){ bt.disabled=true; bt.title=T('Δεν υπάρχουν δεδομένα για αυτό το ψάρι','No data for this catch'); }
-    bt.addEventListener('click',function(){ var v=bt.getAttribute('aria-pressed')!=='true'; setLayer(k,v); bt.setAttribute('aria-pressed',String(v)); redraw(); }); d.append(bt); });
+/* fc-layers (1.14.170): ίδια κουμπιά και για την Πρόγνωση· o = {list, get(), set(k,v), na} (χωρίς o: το ψάρι, όπως πριν) */
+function layerChips(CH,redraw,o){ o=o||{}; var d=document.createElement('div'); d.className='chl'; d.setAttribute('role','group'); d.setAttribute('aria-label',T('Στρώσεις γραφήματος','Chart layers')); var L=(o.get||layers)(), av=CH.avail||{}, SET=o.set||setLayer;
+  (o.list||LAYERS).forEach(function(x){ var k=x[0], ok=!(k in av)||av[k], bt=document.createElement('button'); bt.type='button'; bt.dataset.k=k; bt.textContent=T(x[1],x[2]); bt.setAttribute('aria-pressed',String(!!L[k]&&ok)); if(!ok){ bt.disabled=true; bt.title=o.na||T('Δεν υπάρχουν δεδομένα για αυτό το ψάρι','No data for this catch'); }
+    bt.addEventListener('click',function(){ var v=bt.getAttribute('aria-pressed')!=='true'; SET(k,v); bt.setAttribute('aria-pressed',String(v)); redraw(); }); d.append(bt); });
   return d; }
 /* ψάρια, «Χάθηκε» και χαμένος εξοπλισμός της ίδιας εξόδου */
 function tripEvents(b){ try{ var all=(C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[], ev=[]; if(!b.trip) return [{t:C.biteMs(b),k:b.miss?'lost':'catch'}];
@@ -397,5 +398,5 @@ function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)
   r.append(x,bt); r.dataset.k='wxfill'; return r;
 });
 
-window.AlkyonBiteWx={moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox,chart:fullChart};   /* chart: ίδιο γράφημα στη σελίδα Admin (admin-conditions) */
+window.AlkyonBiteWx={layerChips:layerChips,windShifts:windShifts,moonLight:moonLight,satCloud:satCloud,applySat:applySat,slot:slot,ensure:ensure,fetch:fetchWx,moon:moonAt,wbAround:wbAround,wbModelOk:wbModelOk,wbKeep:wbKeep,pbAround:pbAround,pbKeep:pbKeep,pdynBox:pdynBox,chart:fullChart};   /* chart: ίδιο γράφημα στη σελίδα Admin (admin-conditions) */
 })();

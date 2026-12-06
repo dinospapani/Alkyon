@@ -37,8 +37,24 @@ function badIn(){
   return best;
 }
 var atHome=0, endAsked=false;
+/* trip-type (1.14.172, Dinos 21:36 #10): από στεριά (ακτή, λίμνη, ψαροντούφεκο από ακτή) ρωτά «Να τελειώσει η έξοδος;» όταν φαίνεται ότι έφυγες με αυτοκίνητο.
+   Πρώτα πρέπει να ψάρεψες κάπου: θέση όπου έμεινες (< 3 km/h) τουλάχιστον 10′ (έτσι η διαδρομή από το σπίτι προς το σημείο δεν μετρά).
+   Μετά: πάνω από 1 km από εκεί και ταχύτητα > 15 km/h σε 2 συνεχόμενους ελέγχους (~2′). Ποτέ σιωπηλό τέλος (ασφάλεια): μόνο ερώτηση, μία φορά ανά έξοδο. */
+var drv={n:0,id:null,asked:false,slow:null,spot:null};
+function landTrip(){ var p=B.prof(); if(p==='shore'||p==='lake') return true; if(p==='spear') return (B.fishSide?B.fishSide():'shore')!=='boat'; return false; }
+function landCheck(p,now){ try{ now=now||Date.now(); var ts=B.trip&&B.trip.state&&B.trip.state(); if(!ts||!ts.active||!landTrip()){ drv.n=0; return; } if(drv.id!==ts.id){ drv={n:0,id:ts.id,asked:false,slow:null,spot:null}; }
+    var fx=B.trip.fix&&B.trip.fix(), v=fx&&fx.spd!=null&&fx.spd>=0&&now-(fx.t||0)<60000?fx.spd*3.6:null, lp=drv.lp; drv.lp={lat:p.lat,lon:p.lon,t:now};
+    if(v==null&&lp&&now-lp.t>=30000&&now-lp.t<=300000) v=distKm(p.lat,p.lon,lp.lat,lp.lon)/((now-lp.t)/3600000);   /* χωρίς ταχύτητα από το GPS: από τις δύο τελευταίες θέσεις */
+    if(v==null) return;
+    if(v<3){ if(!drv.slow||distKm(p.lat,p.lon,drv.slow.lat,drv.slow.lon)>0.2) drv.slow={lat:p.lat,lon:p.lon,t:now}; else if(now-drv.slow.t>=600000) drv.spot={lat:drv.slow.lat,lon:drv.slow.lon}; }
+    else if(v>=3&&drv.slow&&distKm(p.lat,p.lon,drv.slow.lat,drv.slow.lon)>0.2) drv.slow=null;
+    var far=drv.spot&&distKm(p.lat,p.lon,drv.spot.lat,drv.spot.lon)>1;
+    drv.n=(far&&v>15)?drv.n+1:0;
+    if(drv.n>=2&&!drv.asked){ drv.asked=true; B.ask(T('Φαίνεται ότι έφυγες από το σημείο όπου ψάρευες (κινείσαι γρήγορα, πάνω από 1 km μακριά). Να τελειώσει η έξοδος;','You seem to have left the spot where you were fishing (moving fast, over 1 km away). End the trip?'),T('Τέλος εξόδου','End trip')).then(function(y){ if(y&&B.trip) B.trip.back(); }); } }catch(e){} }
+B.smartLand={check:landCheck,state:function(){ return drv; }};   /* για τα tests */
 function rt(){
   if(!tripOn()){ rtState={level:'',msg:'',txt:''}; paintChip(); drawRing(); return; }
+  if(landTrip()){ fixNow(function(p){ landCheck(p); },function(){}); }
   fixNow(function(p){
     S=load(); var now=Date.now(), parts=[], level='', msg='';
     if(S.tank>0&&S.burn>0){ if(!S.fuel||S.fuel.L==null) S.fuel={L:S.tank,t:now}; var dt=(now-(S.fuel.t||now))/3600000; if(dt>0&&dt<1) S.fuel.L=Math.max(0,S.fuel.L-S.burn*dt); S.fuel.t=now; save(); }

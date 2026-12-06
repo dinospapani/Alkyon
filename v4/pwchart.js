@@ -23,11 +23,13 @@ B.sunAlt=sunAlt;
 B.pwChart=function(pts,cfg){
   cfg=cfg||{}; var n=pts.length, rk=cfg.rk||'d1', tz=cfg.tz||0, nowI=cfg.nowI!=null?cfg.nowI:-1, lat=+cfg.lat, lon=+cfg.lon;
   var loc=function(ms){ return new Date(ms+tz*60000).toISOString(); };
-  var hasL=pts.filter(function(q){ return typeof q.l==='number'; }).length>=Math.min(6,n);
   var hasM=!!(PF&&PF.moonAlt&&PF.solunarPeriods&&isFinite(lat)&&isFinite(lon));
   /* cond-turns (1.14.152, Dinos 13:05): στρώσεις στο γράφημα του ψαριού. cfg.layers = {press,wind,dn,trip,pw,wshift,sst,cur,wave,moon,sky,boat} (true = ανοιχτή).
      Χωρίς cfg.layers (Πρόγνωση) όλα όπως πριν. */
-  var LY=cfg.layers||null, on=function(k){ return !LY||!!LY[k]; }, hasK=function(k){ return pts.filter(function(q){ return typeof q[k]==='number'; }).length>=Math.min(4,n); };
+  var LY=cfg.layers||null, on=function(k){ return !LY||!!LY[k]; };
+  /* fc-layers (1.14.170): η παλίρροια γίνεται στρώση μόνο όταν το cfg.layers έχει κλειδί «tide» (Πρόγνωση)· το γράφημα του ψαριού δεν έχει, άρα όπως πριν */
+  var hasL=pts.filter(function(q){ return typeof q.l==='number'; }).length>=Math.min(6,n)&&(!LY||!('tide' in LY)||!!LY.tide);
+  var hasK=function(k){ return pts.filter(function(q){ return typeof q[k]==='number'; }).length>=Math.min(4,n); };
   var shP=on('press'), shW=on('wind'), shM=hasM&&on('moon'), EV=LY&&LY.trip?(cfg.events||[]).filter(function(e){ return e&&e.t>=pts[0].t&&e.t<=pts[n-1].t; }):[];
   var BO=cfg.boat||{spd:[],dep:[]}, strips=[];
   if(LY){ if(LY.sst&&hasK('sst')) strips.push('sst'); if(LY.cur&&hasK('cv')) strips.push('cur'); if(LY.wave&&hasK('wh')) strips.push('wave'); if(LY.sky&&(hasK('cc')||hasK('pr'))) strips.push('sky'); if(LY.boat&&((BO.spd||[]).length>=2||(BO.dep||[]).length>=2)) strips.push('boat'); }
@@ -82,11 +84,12 @@ B.pwChart=function(pts,cfg){
   /* σελήνη */
   var per=[];
   if(hasM){ try{ per=PF.solunarPeriods(t0,t1,lat,lon); }catch(e){ per=[]; } }
+  /* fc-layers (1.14.170): το «καλή περίοδος» υπολογίζεται και με κλειστή τη στρώση Φεγγάρι (το χρειάζονται τα «Επόμενες καλές ώρες σελήνης») */
+  if(hasM){ var iAt=function(ms){ var b=0; pts.forEach(function(q,i){ if(Math.abs(q.t-ms)<Math.abs(pts[b].t-ms)) b=i; }); return b; };
+    per.forEach(function(q){ var mid=(q.s+q.e)/2; q.good=false; q.vOk=true; if(cfg.good) try{ cfg.good(q,mid,iAt(mid)); }catch(e){} }); }
   if(hasM&&(!LY||shM)){
     tx(Lm,mT-4,T('σελήνη','moon'),'axh mk');
     svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:mT+mH,y2:mT+mH,class:'gl'}));
-    var iAt=function(ms){ var b=0; pts.forEach(function(q,i){ if(Math.abs(q.t-ms)<Math.abs(pts[b].t-ms)) b=i; }); return b; };
-    per.forEach(function(q){ var mid=(q.s+q.e)/2; q.good=false; q.vOk=true; if(cfg.good) try{ cfg.good(q,mid,iAt(mid)); }catch(e){} });
     per.forEach(function(q){ var a=Math.max(Lm,Xt(q.s)), b=Math.min(W-R,Xt(q.e)); if(b-a<0.5) return; svg.appendChild(s('rect',{x:a,y:mT,width:b-a,height:mH,rx:2,class:(q.kind==='major'?'mp maj':'mp')+(q.good?' ok':'')}));
       if(q.good) svg.appendChild(s('rect',{x:a,y:mT-3,width:b-a,height:3,rx:1.5,class:q.vOk?'mg':'mg wv'})); });
     var steps=Math.min(240,n*4), dm='', on=false;
@@ -173,6 +176,6 @@ B.pwChart=function(pts,cfg){
   scrub(svg,function(fx){ var x=fx*W; setSel(Math.round((x-Lm)/((W-Lm-R)/(n-1))),true); });
   if(cfg.sel!=null&&cfg.sel<n) setSel(cfg.sel,true); else setSel(Math.max(0,nowI),false);
   return {svg:svg,rd:rd,per:per,moonAt:moonAt,mLbl:mLbl,setSel:setSel,hasTide:hasL,hasMeas:meas.length>=2,hasMeas2:meas2.length>=2,
-    avail:{sst:hasK('sst'),cur:hasK('cv'),wave:hasK('wh'),sky:hasK('cc')||hasK('pr'),boat:(BO.spd||[]).length>=2||(BO.dep||[]).length>=2,moon:hasM,trip:(cfg.events||[]).length>0,wshift:(cfg.wshifts||[]).length>0,pw:!!window.AlkyonPdyn},strips:strips};
+    avail:{tide:pts.filter(function(q){ return typeof q.l==='number'; }).length>=Math.min(6,n),sst:hasK('sst'),cur:hasK('cv'),wave:hasK('wh'),sky:hasK('cc')||hasK('pr'),boat:(BO.spd||[]).length>=2||(BO.dep||[]).length>=2,moon:hasM,trip:(cfg.events||[]).length>0,wshift:(cfg.wshifts||[]).length>0,pw:!!window.AlkyonPdyn},strips:strips};
 };
 })();

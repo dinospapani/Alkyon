@@ -336,7 +336,17 @@ function form(it){
      (όχι ό,τι διόρθωσες με το χέρι) και μετά μπαίνουν τα στοιχεία του νέου μοντέλου */
   var auto=[]; function unAuto(){ auto.forEach(function(a){ if(a[0].value===a[1]){ a[0].value=''; if(a[0].tagName==='SELECT') try{ a[0].dispatchEvent(new Event('change',{bubbles:true})); }catch(x){} } }); auto=[]; colBox.replaceChildren(); colBox.hidden=true; msg.textContent=''; try{ spPaint(); }catch(x){} }
   nm.addEventListener('input',function(){ if(!nm.value.trim()&&auto.length){ unAuto(); libI=null; } });
-  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(), rows=libRows(ty.value); if(auto.length) unAuto(); if(rows.length) libI=null; rows.some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; libI=d&&libImg(d)?d.img:null; if(!br.value){ br.value=(d&&d.model)||(r[1]+' '+r[2]).trim(); auto.push([br,br.value]); } /* 29/11: το model λείπει όταν είναι «μάρκα + όνομα» */
+  /* fixes-1206b (1.14.171, Dinos 21:36 «νήματα: από–έως lb», «τα στοιχεία δεν περνούν»): η βιβλιοθήκη έχει τη ΣΕΙΡΑ (π.χ. «PowerPro Super 8 Slick», σειρά · 8–80 lb)
+     και χωριστά κάθε μέγεθος («… V2 20lb 274m»). Όταν διαλέγεις σειρά, ρωτά «Ποιο μέγεθος;» με τα μεγέθη της· το πάτημα γράφει το συγκεκριμένο (lb/PE/mm, μέτρα). */
+  var varBox=h('div',{class:'tkvars',hidden:true});
+  function isSeries(d){ return !!(d&&typeof d.spec==='string'&&/^(σειρά|series)(?![a-zα-ω])/i.test(d.spec.trim())); }
+  function varsOf(r,rows){ var base=(r[1]+' '+r[2]).trim().toLowerCase()+' '; return rows.filter(function(x){ return x!==r&&x[0]===r[0]&&(x[1]+' '+x[2]).trim().toLowerCase().indexOf(base)===0; }); }
+  function varPick(r,rows){ var vs=varsOf(r,rows); varBox.replaceChildren(); varBox.hidden=false;
+    if(!vs.length){ varBox.append(h('small',{class:'sub',text:T('Η βιβλιοθήκη έχει μόνο τη σειρά. Γράψε το δικό σου μέγεθος στα Χαρακτηριστικά (π.χ. PE 1,5 · 20 lb · 150 m).','The library only has the series. Type your size in Specs (e.g. PE 1.5 · 20 lb · 150 m).')})); return; }
+    varBox.append(h('small',{class:'sub',text:T('Ποιο μέγεθος έχεις; ','Which size do you have? ')+vs.length+T(' στη βιβλιοθήκη',' in the library')}));
+    var g=h('div',{class:'tkvarg'}), base=(r[1]+' '+r[2]).trim(); varBox.append(g);
+    vs.slice(0,120).forEach(function(x){ var full=(x[1]+' '+x[2]).trim(); g.append(h('button',{type:'button',class:'tkvar',text:full.slice(base.length).trim()||full,onclick:function(){ nm.value=full; nm.dispatchEvent(new Event('change',{bubbles:true})); }})); }); }
+  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(), rows=libRows(ty.value); if(auto.length) unAuto(); if(rows.length) libI=null; varBox.hidden=true; rows.some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(isSeries(d)) varPick(r,rows); libI=d&&libImg(d)?d.img:null; if(!br.value){ br.value=(d&&d.model)||(r[1]+' '+r[2]).trim(); auto.push([br,br.value]); } /* 29/11: το model λείπει όταν είναι «μάρκα + όνομα» */
     if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; auto.push([x,x.value]); } };
       set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); colPick(d); }
       if(r[0]==='hook'&&d.sz) set(hs,d.sz.join(', ')); if(r[0]==='rod'){ set(rw,fr(wr(d.lw))); set(rp,fr(d.pe)); set(rt,d.tech); } if(r[0]==='reel'){ set(ha,d.hand); set(dr,d.drag!=null?D(d.drag):null); set(cp,pairStr((d.cap||[]).map(function(c){ return [c[0],Lm(c[1])]; }))); }
@@ -403,7 +413,7 @@ function form(it){
     prev.hidden=!pv.hidden||v==='set';
     var t=kdPick.querySelector('.tkpk.on .tkpa'); if(t&&v==='lure') t.innerHTML=artOf('lure',kd.value,artCols(o)); }
   phRow.insertBefore(prev,pv);
-  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),brwRow,L.nm,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,colBox,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
+  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),brwRow,L.nm,varBox,dl,memBox,L.br,L.sp,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,colBox,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
     sugBtn(e),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(e.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(e.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',e.id); if(e.photo){ try{ S().Photos.del('tk-'+e.id); }catch(x){} } sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}):null);
