@@ -4276,6 +4276,16 @@ with sync_playwright() as p:
     check('phone-baro-fix: διόρθωση +15 στο «σπίτι» → στη θάλασσα (24 km) καμία διόρθωση, η τιμή μένει 1011,7 (όχι 1026,7)', r and r['home']==[15,1011.5] and r['sea']==[0,1011.7], r)
     check('phone-baro-fix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# pdyn-tune (1.14.160): καθημερινό κύμα κουρδισμένο από τις μετρήσεις, γραμμή στα Στατιστικά')
+    _tun="if(!sessionStorage.__tn){sessionStorage.__tn=1;const H=3600000,bs=[];localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:33.0,t:Date.now()}));for(let i=0;i<8;i++){const ms=Date.now()-(i+2)*86400000,pts=[];for(let k=-36;k<=36;k++){const t=ms+k*600000,L=((t/H+33/15)%24+24)%24;pts.push([t,1013+0.85*Math.cos(2*Math.PI*(L-9.2)/12)]);}const d=new Date(ms);bs.push({id:'tn'+i,date:d.toISOString().slice(0,10),time:d.toISOString().slice(11,16),species:'Σαργός',lat:34.7,lon:33.0,pbaro:{pts:pts,src:'phone'},_u:1});}localStorage.setItem('alkyon-bites',JSON.stringify(bs));}"
+    c=ctx(b); c.add_init_script(_tun); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const t=AK.pdynTune(true), k='34|33', o={t:t&&t[k]}; o.p=AK.pdyn.s2P(34.7,33.0);
+      const tab=document.querySelector('[data-v="stats"],[data-tab="stats"]'); if(tab) tab.click(); if(AK.logStats) AK.logStats(); await W(1500);
+      const e=document.querySelector('.s2tune'); o.txt=e?e.textContent:null; return o; }""")
+    check('pdyn-tune: 8 σειρές κινητού (κύμα 0,85 hPa, κορυφή 09:12) → κελί 34|33 κουρδισμένο (κορυφή ανάμεσα 09:12 και 10:00, πλάτος πάνω από το μέσο)',
+          r and r['t'] and r['t']['ok']==1 and r['p']['n']==8 and 9.2<r['p']['pk']<10 and r['p']['amp']>0.6, r)
+    check('pdyn-tune: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

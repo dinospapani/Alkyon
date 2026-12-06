@@ -11,7 +11,7 @@
    Μόνο ένδειξη και στατιστικά· ο AlkyonScore/Δείκτης ΔΕΝ αλλάζει (απόφαση Dinos 12:17 «Όχι ακόμα»). */
 (function(G){
 'use strict';
-var H=3600000, MIN=60000, DAY=86400000, RD=Math.PI/180, V=1;
+var H=3600000, MIN=60000, DAY=86400000, RD=Math.PI/180, V=1, fcMemo=typeof WeakMap!=='undefined'?new WeakMap():null;
 var PROM=0.3, REV=0.1;
 function num(v){ return (typeof v==='number'&&isFinite(v))?v:null; }
 function r1(v){ return v==null?null:(Math.round(v*10)/10)||0; }
@@ -20,9 +20,32 @@ function r2(v){ return v==null?null:(Math.round(v*100)/100)||0; }
 /* ---------- καθημερινό κύμα (S2) ---------- */
 function lst(ms,lon){ return ((ms/H+(+lon||0)/15)%24+24)%24; }
 function s2Amp(lat){ return 1.16*Math.pow(Math.cos((+lat||0)*RD),3); }
-function s2(ms,lat,lon){ return s2Amp(lat)*Math.cos(2*Math.PI*(lst(ms,lon)-10)/12); }
-/* φάση του κύματος στη στιγμή ms: 'peak' (±1 ώρα από 10/22), 'low' (±1 ώρα από 04/16), αλλιώς 'fall' ή 'rise' */
-function diAt(ms,lat,lon){ var x=((lst(ms,lon)-10)%12+12)%12; return {ph:x<1||x>11?'peak':Math.abs(x-6)<1?'low':x<6?'fall':'rise',amp:r1(s2Amp(lat))}; }
+/* pdyn-tune (6/12/2026, 1.14.160, Κ1.27α «κάνε» Dinos 14:32): κούρδισμα του κύματος ανά περιοχή (κελί 1°) από ΜΕΤΡΗΣΕΙΣ (📱/⌚).
+   Κάθε κομμάτι μέτρησης ≥ 8 ωρών: y = a + b·t + c·cos(ωL) + d·sin(ωL) (ω = 2π/12 ωρών, L = τοπική ηλιακή ώρα)· η γραμμή a + b·t κρατά τον καιρό.
+   Τα (c, d) όλων των κομματιών του κελιού → πλάτος και ώρα κορυφής. Φρένα όπως τα προσωπικά μοτίβα: ≥ TMIN κομμάτια, και «τράβηγμα» προς
+   το μέσο S2 με K = 6 εικονικά κομμάτια· όρια: πλάτος 0,3–2 × μέσο, κορυφή 10:00 ± 2,5 ώρες. Αλλιώς ισχύει το μέσο S2 (όπως πριν). */
+var TUNE=null, TMIN=6, TK=6, W12=2*Math.PI/12;
+function cellK(lat,lon){ return Math.floor(+lat||0)+'|'+Math.floor(+lon||0); }
+function tuneAt(lat,lon){ var t=TUNE&&TUNE[cellK(lat,lon)]; return t&&t.n>=TMIN&&num(t.amp)!=null&&num(t.pk)!=null?t:null; }
+function s2P(lat,lon){ var t=tuneAt(lat,lon); return t?{amp:t.amp,pk:t.pk,n:t.n}:{amp:s2Amp(lat),pk:10,n:0}; }
+function s2(ms,lat,lon){ var P=s2P(lat,lon); return P.amp*Math.cos(W12*(lst(ms,lon)-P.pk)); }
+/* φάση του κύματος στη στιγμή ms: 'peak' (±1 ώρα από την κορυφή, μέσο 10/22), 'low' (±1 ώρα από τον πάτο), αλλιώς 'fall' ή 'rise' */
+function diAt(ms,lat,lon){ var P=s2P(lat,lon), x=((lst(ms,lon)-P.pk)%12+12)%12, o={ph:x<1||x>11?'peak':Math.abs(x-6)<1?'low':x<6?'fall':'rise',amp:r1(P.amp)}; if(P.n){ o.pk=r1(P.pk); o.n=P.n; } return o; }
+/* ένα κομμάτι μέτρησης → (c, d) με ελάχιστα τετράγωνα 4 παραμέτρων */
+function fitWin(pts,lon){ var s=clean(pts); if(s.length<12||s[s.length-1][0]-s[0][0]<8*H) return null; var t0=s[0][0], M=[[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], v=[0,0,0,0];
+  s.forEach(function(q){ var L=lst(q[0],lon), x=[1,(q[0]-t0)/H,Math.cos(W12*L),Math.sin(W12*L)]; for(var i=0;i<4;i++){ v[i]+=x[i]*q[1]; for(var j=0;j<4;j++) M[i][j]+=x[i]*x[j]; } });
+  for(var c=0;c<4;c++){ var pv=c; for(var r=c+1;r<4;r++) if(Math.abs(M[r][c])>Math.abs(M[pv][c])) pv=r; if(Math.abs(M[pv][c])<1e-9) return null; var tm=M[c]; M[c]=M[pv]; M[pv]=tm; var tv=v[c]; v[c]=v[pv]; v[pv]=tv;
+    for(var r2_=0;r2_<4;r2_++){ if(r2_===c) continue; var f=M[r2_][c]/M[c][c]; for(var k=c;k<4;k++) M[r2_][k]-=f*M[c][k]; v[r2_]-=f*v[c]; } }
+  var cc=v[2]/M[2][2], dd=v[3]/M[3][3]; if(!isFinite(cc)||!isFinite(dd)||Math.sqrt(cc*cc+dd*dd)>4) return null; return {c:cc,d:dd,n:s.length}; }
+/* κομμάτια {lat, lon, pts} → TUNE ανά κελί 1° */
+function learnS2(wins){ var by={}; (wins||[]).forEach(function(w){ if(!w||num(w.lat)==null||num(w.lon)==null) return; var f=fitWin(w.pts,w.lon); if(!f) return; var k=cellK(w.lat,w.lon); (by[k]=by[k]||{c:0,d:0,n:0,lat:0}); by[k].c+=f.c; by[k].d+=f.d; by[k].n++; by[k].lat+=w.lat; });
+  var out={}; Object.keys(by).forEach(function(k){ var g=by[k], lat=g.lat/g.n, A0=s2Amp(lat), c0=A0*Math.cos(W12*10), d0=A0*Math.sin(W12*10);
+    var c=(g.c+TK*c0)/(g.n+TK), d=(g.d+TK*d0)/(g.n+TK), amp=Math.sqrt(c*c+d*d), pk=((Math.atan2(d,c)/W12)%12+12)%12;
+    var raw={amp:Math.sqrt(g.c*g.c+g.d*g.d)/g.n,pk:((Math.atan2(g.d,g.c)/W12)%12+12)%12};
+    var dpk=Math.abs(((pk-10)%12+18)%12-6), ok=g.n>=TMIN&&amp>=0.3*A0&&amp<=2*A0&&dpk<=2.5;
+    out[k]={n:g.n,amp:r2(amp),pk:r2(pk),raw:{amp:r2(raw.amp),pk:r2(raw.pk)},base:r2(A0),ok:ok?1:0}; if(!ok){ out[k].amp=null; out[k].pk=null; } });
+  return out; }
+function setTune(t){ TUNE=t||null; if(fcMemo&&typeof WeakMap!=='undefined') fcMemo=new WeakMap(); }
 
 /* ---------- σειρές [[ms,hPa]] ---------- */
 function clean(pts){ return (pts||[]).filter(function(q){ return Array.isArray(q)&&num(q[0])!=null&&num(q[1])!=null&&q[1]>870&&q[1]<1090; }).map(function(q){ return [+q[0],+q[1]]; }).sort(function(a,b){ return a[0]-b[0]; }); }
@@ -110,7 +133,9 @@ function agoTxt(m){ var h=Math.floor(m/60), mm=m%60; if(!h) return mm+'′'; ret
 /* «έπεσε 0,6 hPa από την κορυφή των 14:20 (πριν 1 ώρα 10′)» */
 function turnTxt(tn,tz){ if(!tn) return ''; var up=tn.d>0;
   return (up?T('ανέβηκε ','rose '):T('έπεσε ','fell '))+nm(tn.d)+' hPa '+(tn.k==='peak'?T('από την κορυφή των ','from the peak at '):T('από τον πάτο των ','from the low at '))+hm(tn.t,tz)+' ('+T('πριν ','')+agoTxt(tn.ago)+T(')',' ago)'); }
-function diTxt(di){ if(!di) return ''; var x=DIP[di.ph]; return T('καθημερινό κύμα: ','daily wave: ')+(x?T(x[0],x[1]):'')+' (±'+nm(di.amp)+' hPa· '+T('κορυφές ~10:00/22:00, πάτοι ~04:00/16:00','peaks ~10:00/22:00, lows ~04:00/16:00')+')'; }
+function hh(x){ x=((x%12)+12)%12; var m=Math.round(x*60)%720, a=Math.floor(m/60), b=m%60, f=function(h){ return (h<10?'0':'')+h+':'+(b<10?'0':'')+b; }; return f(a)+'/'+f(a+12); }
+function diTxt(di){ if(!di) return ''; var x=DIP[di.ph], pk=di.pk!=null?di.pk:10;
+  return T('καθημερινό κύμα: ','daily wave: ')+(x?T(x[0],x[1]):'')+' (±'+nm(di.amp)+' hPa· '+T('κορυφές ~','peaks ~')+hh(pk)+T(', πάτοι ~',', lows ~')+hh(pk+6)+(di.n?T(' · κουρδισμένο από '+di.n+' μετρήσεις σου',' · tuned from '+di.n+' of your measurements'):'')+')'; }
 /* μία γραμμή για το ψάρι: μορφή καιρού + καμπή + 24 ώρες */
 function lineOf(o,tz){ if(!o) return ''; var s=[]; if(o.form) s.push(formTxt(o.form)); if(o.turn) s.push(turnTxt(o.turn,tz));
   if(o.d24!=null) s.push(T('24 ώρες ','24 h ')+(o.d24>0?'+':o.d24<0?'−':'±')+nm(o.d24)+' hPa'); if(o.front) s.push(T('πιθανό πέρασμα μετώπου ','possible front passage ')+hm(o.front.t,tz));
@@ -119,18 +144,31 @@ var SRC={phone:['📱 κινητό','📱 phone'],garmin:['⌚ Garmin','⌚ Garm
 function srcTxt(s){ var x=SRC[s]; return x?T(x[0],x[1]):''; }
 
 /* ---------- μορφή ανά ώρα στην Πρόγνωση (μόνο μοντέλο: σύγκριση μοντέλο ↔ μοντέλο, Β2) ---------- */
-var fcMemo=typeof WeakMap!=='undefined'?new WeakMap():null;
+
 function fcForms(fc,lat,lon){ if(!fc||!fc.days) return {}; if(fcMemo&&fcMemo.has(fc)) return fcMemo.get(fc); var tz=fc.tz||0, s=[];
   fc.days.forEach(function(d){ (d.hours||[]).forEach(function(q){ var p=num(q.pres!=null?q.pres:q.p); if(p==null||!q.t) return; s.push([Date.parse(q.t+':00Z')-tz*MIN,p]); }); });
   s.sort(function(a,b){ return a[0]-b[0]; }); var out={};
   s.forEach(function(q){ var a=analyze(s,q[0],{lat:lat,lon:lon}); if(a) out[q[0]]=a; });
   if(fcMemo) fcMemo.set(fc,out); return out; }
 
-var API={V:V,s2:s2,s2Amp:s2Amp,diAt:diAt,smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
+var API={V:V,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
   formTxt:formTxt,turnTxt:turnTxt,diTxt:diTxt,lineOf:lineOf,srcTxt:srcTxt,agoTxt:agoTxt,fcForms:fcForms,FORMS:['fallPeak','riseLow','fall','rise','steady']};
 G.AlkyonPdyn=API;
 if(!G.document||!G.AK) return;
 var B=G.AK; B.pdyn=API;
+
+/* pdyn-tune: κομμάτια μέτρησης = (1) οι σειρές 📱/⌚ των ψαριών σου (±6 ώρες, στη θέση του ψαριού) · (2) οι 48 ώρες του βαρόμετρου του κινητού
+   σε κομμάτια 12 ωρών, στη θέση σου (μόνο αν δεν άλλαξες περιοχή 1°). Μία φορά τη μέρα, τοπικά (καμία κλήση δικτύου). Κρατιέται στο alkyon-v4-s2tune. */
+var KT='alkyon-v4-s2tune';
+try{ var t0_=JSON.parse(localStorage.getItem(KT)||'null'); if(t0_&&t0_.c) setTune(t0_.c); }catch(e){}
+function tuneWins(){ var w=[];
+  all().forEach(function(b){ if(typeof b.lat!=='number'||typeof b.lon!=='number') return; [b.pbaro,b.wbaro].forEach(function(x){ if(x&&Array.isArray(x.pts)&&x.pts.length>=12) w.push({lat:b.lat,lon:b.lon,pts:x.pts}); }); });
+  try{ var p=B.lastPos&&B.lastPos(), ser=B.baro&&B.baro.series?B.baro.series():[]; if(p&&typeof p.lat==='number'&&ser.length){ var a=ser.slice().sort(function(x,y){ return x[0]-y[0]; }), st=a[0][0];
+      for(var t=st;t<a[a.length-1][0];t+=12*H){ var seg=a.filter(function(q){ return q[0]>=t&&q[0]<t+12*H; }); if(seg.length>=12) w.push({lat:p.lat,lon:p.lon,pts:seg}); } } }catch(e){}
+  return w; }
+B.pdynTune=function(force){ try{ var o=JSON.parse(localStorage.getItem(KT)||'null'); if(!force&&o&&Date.now()-o.t<DAY) return o.c;
+    var c=learnS2(tuneWins()); localStorage.setItem(KT,JSON.stringify({t:Date.now(),c:c})); setTune(c); return c; }catch(e){ return null; } };
+if(!navigator.webdriver) setTimeout(function(){ B.pdynTune(false); },40000);
 
 /* ---------- ξαναϋπολογισμός όλων των ψαριών (Dinos 12:03, Α) ----------
    Μία φορά, στο παρασκήνιο, με όριο: λίγες ομάδες τη φορά· ψάρια της ίδιας μέρας και περιοχής (0,5°) μοιράζονται μία κλήση (ωριαία πίεση
