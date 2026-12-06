@@ -522,11 +522,22 @@ function seaRow(o){
   var sub=warn?(sx?T('Στο παράθυρο ','In the window ')+wtxt+': '+sx[1].toLowerCase()+(sx[2]?' · '+sx[2]:''):''):(wtxt?T('στο παράθυρο ','in the window ')+wtxt:'');
   return h('div',{class:'searow sea-'+cls,role:warn?'alert':null},h('i',{class:'sri','aria-hidden':'true',html:warn?'<svg viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></svg>':'<svg viewBox="0 0 24 24"><path d="M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>'}),
     h('span',null,h('b',{text:main}),sub?h('small',{text:sub}):null)); }
+function simpleConf(o){ try{ if(!window.PF||!PF.scoreHour||!PF.sunMoon) return null;
+  var day=o.pday||(o.nbt?o.d:null), w=o.pday?o.pday.win:(o.nbt?{s:o.nbt.s,e:o.nbt.e}:null); if(!day||!w||!day.hours) return null;
+  var pk=null; day.hours.forEach(function(q){ var inW=o.pday?(q.hr>=w.s&&q.hr<=w.e):q.hr>=w.s;   /* απόψε: μόνο οι ώρες της ίδιας μέρας (μετά τα μεσάνυχτα είναι η επόμενη) */ if(inW&&q.score!=null&&(!pk||q.score>pk.score)) pk=q; }); if(!pk) return null;
+  var pl=st.place||current(); if(!pl||pl.lat==null) return null; var fc=o.fc||{}, ds=(fc.days||[]).map(function(x){ return x.date; }), off=Math.max(0,ds.indexOf(day.date)-Math.max(0,ds.indexOf(o.td)));
+  var sm=PF.sunMoon(day.date,+pl.lat,+pl.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()), e=PF.scoreHour(sm,pk,{dayOffset:off,unc:day.unc,prof:B.prof(),sp:spCfg()}), lv=e&&e.confidence&&e.confidence.level;
+  var LV={high:T('Υψηλή','High'),medium:T('Μέτρια','Medium'),low:T('Χαμηλή','Low')}; if(!LV[lv]) return null;
+  var why=[]; if(day.unc&&day.unc.bad) why.push(T('τα μοντέλα διαφωνούν για τον άνεμο','the models disagree about the wind')); if(off>=1) why.push(off===1?T('αύριο','tomorrow'):T('σε '+off+' μέρες','in '+off+' days'));
+  return {lv:lv,txt:LV[lv],why:T('Βεβαιότητα της πρόγνωσης','Forecast confidence')+(why.length?': '+why.join(', '):'')}; }catch(e){ return null; } }
 function simplify(page,hero,k0,o){
   var keep=['htop','next','hunc'], nwa=null, mh=h('section',{class:'hero hero2 hmore'});
   [].slice.call(hero.children).forEach(function(el){ if(el.classList.contains('nwa')){ nwa=el; return; } if(keep.some(function(c){ return el.classList.contains(c); })) return; mh.append(el); });
   /* «Πόσο καλά»: μία λέξη κάτω από το παράθυρο (ίδια όρια με τα χρώματα: 70 / 50) */
   var tx=hero.querySelector('.htx'); if(tx&&o.psc!=null) tx.append(h('span',{class:'hlvw lv-'+o.plv,title:T('Δείκτης: τσίμπημα και θάλασσα μαζί','Index: bite and sea together')},T('Δείκτης · ','Index · '),h('b',{text:lvWord(o.plv)})));
+  /* fc-conf (1.14.148, §8, Dinos 6/12 07:19): δίπλα στον Δείκτη και η βεβαιότητα (Χαμηλή / Μέτρια / Υψηλή), από τον ΙΔΙΟ πυρήνα (score-core confidence,
+     όπως στην Αρχική): πληρότητα δεδομένων, πόσες μέρες μπροστά, διαφωνία μοντέλων. Στην ώρα με τον μεγαλύτερο Δείκτη του παραθύρου που φαίνεται. */
+  if(tx&&o.psc!=null){ var cf=simpleConf(o), lw=tx.querySelector('.hlvw'); if(cf&&lw){ var rw=h('div',{class:'hlvrow'}); lw.replaceWith(rw); rw.append(lw,h('span',{class:'hconf cf-'+cf.lv,title:cf.why},T('Βεβαιότητα · ','Confidence · '),h('b',{text:cf.txt}))); } }
   [seaRow(o),hero.querySelector('.next'),hero.querySelector('.hunc'),nwa,o.nowLn].forEach(function(e){ if(e) hero.append(e); });
   if(o.tn&&o.tn[0]==='poor'){ var hsc=mh.querySelector('.hsec'); if(hsc) hsc.remove(); } /* το «Απόψε εκτός ορίων» το λέει ήδη η γραμμή θάλασσας */
   var hs=mh.querySelector('.hsplit'); if(hs) hs.after(h('p',{class:'hbexp',text:T('Τσίμπημα: μόνο τα ψάρια (φως, σελήνη, πίεση, νερό), χωρίς άνεμο και κύμα. Ο Δείκτης τα μετρά όλα μαζί.','Bite: fish factors only (light, moon, pressure, water), without wind and waves. The Index counts everything together.')}));

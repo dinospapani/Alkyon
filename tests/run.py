@@ -3807,6 +3807,12 @@ with sync_playwright() as p:
     r=pg.evaluate(q)
     check('Απλή Πρόγνωση: πάνω δείκτης, «Δείκτης · Καλή/Μέτρια/Κακή», θάλασσα, Πού να πάω, γραμμή Τώρα', r['top'] and r['lvw'].startswith('Δείκτης') and any(w in r['lvw'] for w in ['Καλή','Μέτρια','Κακή']) and bool(r['sea']) and r['btn'] and r['now'].startswith('Τώρα'), r)
     check('Απλή Πρόγνωση: η γραμμή θάλασσας λέει πάντα την ώρα που ισχύει', bool(__import__('re').search(r'\d\d:00', r['sea'])), r['sea'])
+    r=pg.evaluate("""()=>{ const H=document.querySelector('#main .hero'), c=H&&H.querySelector('.hlvrow .hconf'), w=H&&H.querySelector('.hlvrow .hlvw');
+      if(!c) return null; const lv=(c.className.match(/cf-(high|medium|low)/)||[])[1]; const bx=c.getBoundingClientRect(), bw=w.getBoundingClientRect();
+      /* ο ίδιος πυρήνας: PF.scoreHour στην καλύτερη ώρα του παραθύρου της απάντησης (όπως η Αρχική) */
+      return {t:c.textContent, lv:lv, row:Math.abs(bx.top-bw.top)<4, fs:parseFloat(getComputedStyle(c).fontSize)}; }""")
+    check('fc-conf (1.14.148): «Βεβαιότητα · Υψηλή/Μέτρια/Χαμηλή» δίπλα στο «Δείκτης · …» (ίδια γραμμή, ≥ 12 px), από τον πυρήνα (cf-high/medium/low)',
+          r and r['t'].startswith('Βεβαιότητα · ') and any(w in r['t'] for w in ['Υψηλή','Μέτρια','Χαμηλή']) and r['lv'] in ('high','medium','low') and r['row'] and r['fs']>=12, r)
     check('Απλή Πρόγνωση: η κορυφή δεν έχει πια κουτιά/πλέγμα/ανά ώρα· όλα μέσα στα «Περισσότερα» (κλειστά), τίποτα δεν χάθηκε', r['heroClean'] and r['more'] and r['open'] is False and all(r['inMore']) and r['order'], r)
     pg.click('details.fcmore>summary'); pg.wait_for_timeout(500); pg.reload(); pg.wait_for_timeout(4500)
     check('Απλή Πρόγνωση: τα «Περισσότερα» μένουν ανοιχτά αν τα άνοιξες', pg.evaluate("()=>{const m=document.querySelector('details.fcmore'); return !!m&&m.open&&!!m.querySelector('.hcard .hbars .hb')}"), None)
@@ -3817,8 +3823,8 @@ with sync_playwright() as p:
     check('forecast-simple: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1;localStorage.removeItem('alkyon-v4-fcfull');}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
-    r=pg.evaluate("()=>{ const H=document.querySelector('#main .hero'); return [((H&&H.querySelector('.hlvw'))||{}).textContent||'', ((document.querySelector('details.fcmore summary b'))||{}).textContent||'', ((H&&H.querySelector('.nowln .nlk'))||{}).textContent||''] }")
-    check('Απλή Πρόγνωση στα αγγλικά: Index · …, More details, Now', r[0].startswith('Index') and r[1]=='More details' and r[2]=='Now' and not pg._errs, [r,pg._errs]); c.close()
+    r=pg.evaluate("()=>{ const H=document.querySelector('#main .hero'); return [((H&&H.querySelector('.hlvw'))||{}).textContent||'', ((document.querySelector('details.fcmore summary b'))||{}).textContent||'', ((H&&H.querySelector('.nowln .nlk'))||{}).textContent||'', ((H&&H.querySelector('.hconf'))||{}).textContent||''] }")
+    check('Απλή Πρόγνωση στα αγγλικά: Index · …, Confidence · …, More details, Now', r[0].startswith('Index') and r[3].startswith('Confidence · ') and r[1]=='More details' and r[2]=='Now' and not pg._errs, [r,pg._errs]); c.close()
 
     print('# moon-sel (1.14.139): η γραμμή «Σελήνη» ακολουθεί την ώρα του γραφήματος')
     _MS="""(fx)=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^(Πίεση, άνεμος, σελήνη|Pressure, wind, moon)/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null; K.open=true;
