@@ -1,5 +1,5 @@
-# Alkyon · Worker καιρού «wx» (wx-worker 1.14.161). ΔΕΝ έχει γίνει deploy. Deploy ΜΟΝΟ με εντολή Dinos:
-#   cd cloudflare/wx && npx wrangler deploy        (και, για το εμπορικό κλειδί: npx wrangler secret put OM_KEY)
+# Alkyon · Worker καιρού «wx» (wx-worker 1.14.161). Deploy: GitHub › Actions › «Alkyon wx Worker (Cloudflare)» › Run workflow
+#   (μόνο με το χέρι· ή από PC: cd cloudflare/wx && npx wrangler deploy). Εμπορικό κλειδί αργότερα: npx wrangler secret put OM_KEY
 # Ο Worker του website (cloudflare/worker.js, deploy-web.yml) ΔΕΝ αλλάζει και δεν τον περιλαμβάνει.
 name = "alkyon-wx"
 main = "worker.js"
@@ -12,6 +12,7 @@ routes = [ { pattern = "alkyonfishing.com/wx/*", zone_name = "alkyonfishing.com"
 # Χωρίς KV ο Worker δουλεύει κανονικά, απλώς χωρίς προθέρμανση.
 [triggers]
 crons = ["7 * * * *"]
-# [[kv_namespaces]]
-# binding = "WXHOT"
-# id = "<id από την εντολή πάνω>"
+# 6/12 17:30 (εντολή Dinos «Ανέβασμα Worker»): KV δημιουργήθηκε στο Cloudflare: «alkyon-wx-WXHOT».
+[[kv_namespaces]]
+binding = "WXHOT"
+id = "8f0e334983be498cae8a18afc325acc6"
