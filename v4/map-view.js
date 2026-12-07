@@ -1413,7 +1413,9 @@ function mount(el){
   root=el; document.body.classList.add('mapon'); cfg=Object.assign({base:'sat',sea:true,spots:true,fish:true,zones:true,mpa:false,dams:B.prof()==='lake',wind:false,seast:false},ls.get('alkyon-v4-map',{})); if(cfg.lost===undefined) cfg.lost=!!cfg.fish&&cfg.miss!==false; /* 1.14.59: «Χαμένα» ανεξάρτητα από τα «Ψάρια» */
   /* resume-view (1.14.180, Dinos 7/12 07:33): νέο ξεκίνημα μετά από > 30′ → ο Χάρτης ανοίγει χωρίς καιρό (άνεμος/κύμα/βροχή/σύννεφα/ρεύματα)· μία φορά ανά άνοιγμα της εφαρμογής */
   if(B.freshStart&&!B._wxFresh){ B._wxFresh=true; ['wind','seast','rain','rainfc','cloudsat','cloudfc','cur'].forEach(function(k){ cfg[k]=false; }); saveCfg(); }
-  if(!box){ lmEl=h('div',{class:'lmap',id:'lmap'}); box=h('div',{class:'mapbox',id:'v4map'},lmEl); }
+  if(!box){ lmEl=h('div',{class:'lmap',id:'lmap'}); box=h('div',{class:'mapbox',id:'v4map'},lmEl,
+    /* wx-proxy-app (1.14.190, Κ5.1): αναφορά πηγής δίπλα στα δεδομένα καιρού του χάρτη (όρος CC BY 4.0 του Open-Meteo) */
+    h('a',{class:'omcred',href:'https://open-meteo.com/',target:'_blank',rel:'noopener',text:'Weather data by Open-Meteo.com',onclick:function(e){ if(window.AKN&&window.AKN.openExternal){ e.preventDefault(); try{ window.AKN.openExternal('https://open-meteo.com/'); }catch(x){} } }})); }
   if(!mbtns){ mbtns=h('div',{class:'mapbtns'}); hookBtns(); }
   var bar=h('div',{class:'mapbar'},
     h('button',{class:'iconbtn',type:'button','aria-label':T('Στρώματα','Layers'),html:B.iconSvg('map'),onclick:layersSheet}),
