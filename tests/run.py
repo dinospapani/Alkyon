@@ -4237,6 +4237,18 @@ with sync_playwright() as p:
     check('fixes-1206: καρτέλες Προφίλ (My stuff / Settings / Account) με αδιαφανές φόντο', r and r['bg'] and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent'), r)
     check('fixes-1206: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# ptabs-cover (1.14.178): η κάρτα πάνω από τις καρτέλες του Προφίλ δεν κόβεται· το κάλυμμα μόνο όταν οι καρτέλες κολλήσουν πάνω')
+    for _ios in (False,True):
+        c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+        if _ios: pg.evaluate("()=>{ document.documentElement.classList.add('ios'); }")
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; document.documentElement.style.setProperty('--safe-t','32px'); window.scrollTo(0,0); await W(300);
+          const t=document.querySelector('main .seg.ptabs'), prev=t.previousElementSibling; o.stuck0=t.classList.contains('stuck'); o.bef0=getComputedStyle(t,'::before').content;
+          const pr=prev.getBoundingClientRect(), x=Math.round(pr.left+pr.width/2), y=Math.round(pr.bottom-3), el=document.elementFromPoint(x,y); o.cardOk=!!el&&prev.contains(el); o.gap=Math.round(t.getBoundingClientRect().top-pr.bottom);
+          window.scrollTo(0,document.body.scrollHeight); await W(400); o.stuck1=t.classList.contains('stuck'); o.bef1=getComputedStyle(t,'::before').content; o.bg=getComputedStyle(t).backgroundColor;
+          window.scrollTo(0,0); await W(300); o.stuck2=t.classList.contains('stuck'); return o; }""")
+        check('ptabs-cover ('+('iPhone' if _ios else 'Android')+'): στην αρχή της σελίδας η κάρτα φωτογραφίας/ονόματος φαίνεται ολόκληρη (χωρίς κάλυμμα)· όταν κυλάς οι καρτέλες κολλάνε με αδιαφανές κάλυμμα· πίσω στην αρχή ξεκολλάνε',
+              r and not r['stuck0'] and r['bef0'] in ('none','normal') and r['cardOk'] and r['stuck1'] and r['bef1'] not in ('none','normal') and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent') and not r['stuck2'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# trip-fish-loss (1.14.157): ερώτηση «Έχασες εξοπλισμό;» σε κάθε έξοδο, και στο ψαροντούφεκο')
     _tfl="if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-fprof','spear');localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tf1',start:Date.now()-40*60000,due:Date.now()+3*3600000,route:'TF',last:{lat:34.7,lon:32.4,t:Date.now()}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
     c=ctx(b); c.add_init_script(_tfl); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)

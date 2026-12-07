@@ -90,6 +90,9 @@ function draw(){
      Όταν αλλάζεις καρτέλα αφού έχεις κυλήσει, η νέα ενότητα αρχίζει ακριβώς κάτω από τις καρτέλες. */
   var ptab=B.seg([['mine',T('Τα δικά μου','My stuff')],['set',T('Ρυθμίσεις','Settings')],['acc',T('Λογαριασμός','Account')]],tab,function(v){ tab=v; ls.set('alkyon-v4-ptab',v); ptJump=true; draw(); },T('Ενότητα προφίλ','Profile section'));
   ptab.classList.add('ptabs'); page.append(ptab);
+  /* ptabs-cover (1.14.178): «stuck» όταν οι καρτέλες έχουν φτάσει στο πάνω όριο (τότε μόνο μπαίνει το αδιαφανές κάλυμμα, app.css) */
+  (function(){ var raf=0; function chk(){ raf=0; if(!ptab.isConnected){ window.removeEventListener('scroll',on); return; } var t=parseFloat(getComputedStyle(ptab).top)||0; ptab.classList.toggle('stuck',window.scrollY>0&&ptab.getBoundingClientRect().top<=t+0.5); }
+    function on(){ if(!raf) raf=requestAnimationFrame(chk); } window.addEventListener('scroll',on,{passive:true}); requestAnimationFrame(chk); })();
   if(tab==='set'){ settingsTab(page); helpGroup(page); } else if(tab==='acc') accountTab(page,s); else mineTab(page); /* 1.14.34: η Βοήθεια μία φορά, στο τέλος των Ρυθμίσεων */
   var EL=window.AlkyonErrLog, ne=EL?EL.get().filter(function(e){ return !e.v||e.v===window.ALKYON_VERSION; }).length:0; /* 1.4.1: μόνο της τωρινής έκδοσης */
   /* 1.14.35: η έκδοση φαίνεται ήδη στο «Σχετικά»· εδώ μόνο η αναφορά σφαλμάτων, αν υπάρχει */
