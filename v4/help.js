@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.191',[T('Server καιρού: ίδια απάντηση για όλους, προστασία από υπερβολική χρήση και μέτρηση των κλήσεων, ώστε ο καιρός να μένει γρήγορος και όταν θα είμαστε πολλοί.','Weather server: the same answer for everyone, protection from overuse and call counting, so weather stays fast when there are many of us.')]],
  ['1.14.190',[T('Καιρός: και η αναζήτηση τόπου περνά από τον server του Alkyon. Στον Χάρτη φαίνεται «Weather data by Open-Meteo.com» και στο Προφίλ › Σχετικά υπάρχουν οι «Πηγές δεδομένων» με τους παρόχους και τις άδειες.','Weather: place search now also goes through the Alkyon server. The Map shows “Weather data by Open-Meteo.com” and Profile › About has “Data sources” with the providers and licences.')]],
  ['1.14.189',[T('Όταν ξανανοίγεις την εφαρμογή στη σελίδα που ήσουν, μόλις αγγίξεις την οθόνη ή αλλάξεις σελίδα δεν σε ξαναγυρίζει στο παλιό ύψος.','When the app reopens on the page you were on, it no longer pulls you back to the old position once you touch the screen or change page.')]],
  ['1.14.188',[T('Χάρτης: το παρατεταμένο πάτημα δεν επιλέγει πια κείμενο (π.χ. στο πλαίσιο «#1 · km» πάνω) και δεν ανοίγει το μενού αντιγραφής.','Map: a long press no longer selects text (e.g. on the “#1 · km” box at the top) or opens the copy menu.')]],

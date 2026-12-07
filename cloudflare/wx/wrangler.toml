@@ -21,3 +21,7 @@ id = "8f0e334983be498cae8a18afc325acc6"
 # χρειάζεται και δικαίωμα «Workers AI». Χωρίς το binding ο Worker απαντά 503 στο /wx/stt και η εφαρμογή κρατά την υπενθύμιση.
 [ai]
 binding = "AI"
+
+# wx-proxy-worker (1.14.191): ο server μας (Supabase functions, GitHub Actions) περνά χωρίς όρια IP με κεφαλίδα x-alkyon-srv = SRV_KEY.
+#   Πριν τη χρήση (εντολή Dinos): npx wrangler secret put SRV_KEY  (το ίδιο κλειδί και στα Supabase/GitHub secrets ως WX_SRV_KEY).
+#   Χωρίς SRV_KEY ο server απλώς υπόκειται στα όρια IP όπως όλοι.
