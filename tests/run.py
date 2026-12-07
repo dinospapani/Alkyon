@@ -4633,6 +4633,18 @@ with sync_playwright() as p:
       localStorage.setItem('alkyon-vauto','false'); const id2=S.save('bites',{date:'2026-12-03',time:'08:00',species:'',vnote:1}); await AK.vnote.put(id2,new Blob([new Uint8Array([5])])); o.off=await AK.vnoteTodo.auto(); o.off2=!S.get('bites',id2).vtried; return o; }""")
     check('voice-auto: χωρίς είδος → μένει κενό με «Άκουσα» (vtext), όχι ξανά πριν τις 6 ώρες · ρύθμιση κλειστή → τίποτα δεν στέλνεται', r and r['n']==0 and r['x']['sp']=='' and r['x']['vtext']=='δεν ξέρω τι είναι αυτό' and r['x']['vauto']==0 and r['x']['tried'] and r['again']==0 and r['off']==0 and r['off2'] and _stt['n']==2 and not pg._errs, [r,_stt,pg._errs]); c.close()
 
+    print('# voice-off (1.14.187): χωρίς διαχειριστή η αυτόματη μετατροπή είναι κλειστή — τίποτα δεν στέλνεται, η ρύθμιση δεν φαίνεται')
+    c=ctx(b); _st2={'n':0}
+    def _sttf2(r):
+        _st2['n']+=1; r.fulfill(status=200,content_type='application/json',body='{"text":"συναγρίδα"}',headers={'Access-Control-Allow-Origin':'*'})
+    c.route('**/wx/stt**',_sttf2)
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const id=S.save('bites',{date:'2026-12-01',time:'07:00',species:'',vnote:1}); await AK.vnote.put(id,new Blob([new Uint8Array([1])],{type:'audio/webm'}));
+      o.gate=await AK.vnoteTodo.gate(); o.ok=AK.vnoteTodo.ok(); o.n=await AK.vnoteTodo.auto(); o.sp=S.get('bites',id).species; o.tried=!!S.get('bites',id).vtried;
+      AK.saySheet(); await W(700); o.sw=[...document.querySelectorAll('.sheet label')].some(e=>/Αυτόματη μετατροπή/.test(e.textContent)); return o; }""")
+    check('voice-off: χρήστης χωρίς διαχειριστή → gate όχι, τίποτα δεν στέλνεται στο /wx/stt, το ψάρι μένει όπως ήταν, χωρίς ρύθμιση στο Προφίλ › Φωνή', r and r['gate']==False and r['ok']==False and r['n']==0 and r['sp']=='' and not r['tried'] and not r['sw'] and _st2['n']==0 and not pg._errs, [r,_st2,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

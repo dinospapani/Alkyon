@@ -319,6 +319,15 @@ function vnRemind(force){ if(navigator.onLine===false) return false; var L=vnPen
    Δεν βρέθηκε → μένει η υπενθύμιση, και η φόρμα δείχνει «Άκουσα: …» (vtext). Η ηχογράφηση ΔΕΝ σβήνεται. Ρύθμιση: Προφίλ › Φωνή (alkyon-vauto). */
 var STT_URL='https://alkyonfishing.com/wx/stt', VA_RETRY=6*3600000, vaBusy=false;
 function vaOn(){ return B.ls.get('alkyon-vauto',true)!==false; }
+/* voice-off (1.14.187, Dinos 7/12 14:08: «εκτός λειτουργίας για τους χρήστες μέχρι να αποφασίσουμε»): η αυτόματη μετατροπή δουλεύει
+   ΜΟΝΟ για τον διαχειριστή (portNotes.isAdmin)· για όλους τους άλλους δεν στέλνεται τίποτα και η ρύθμιση δεν φαίνεται. Για να ανοίξει
+   σε όλους: vaGate() → Promise.resolve(true). Στους αυτόματους ελέγχους ανοίγει μόνο με alkyon-stt-test = 1. */
+function vaTest(){ try{ return !!navigator.webdriver&&localStorage.getItem('alkyon-stt-test')==='1'; }catch(e){ return false; } }
+function vaOk(){ return vaTest()||B.ls.get('alkyon-vauto-ok',false)===true; }
+function vaGate(){ if(vaTest()) return Promise.resolve(true);
+  if(!B.loadScripts) return Promise.resolve(false);
+  return B.loadScripts(['portnotes.js']).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; })
+    .then(function(y){ y=!!y; B.ls.set('alkyon-vauto-ok',y); return y; },function(){ return vaOk(); }); }
 /* στους αυτόματους ελέγχους (navigator.webdriver) δεν καλείται ο πραγματικός Worker, εκτός αν το test το ζητήσει (alkyon-stt-test = 1) */
 function vaUrl(){ try{ if(navigator.webdriver&&localStorage.getItem('alkyon-stt-test')!=='1') return ''; }catch(e){} return STT_URL; }
 function vaApply(cur,text){ var upd={vtried:Date.now()}; if(!text) return upd; upd.vtext=String(text).slice(0,500); var r=parseVoice(text); if(!r||!r.species) return upd;
@@ -327,7 +336,8 @@ function vaApply(cur,text){ var upd={vtried:Date.now()}; if(!text) return upd; u
   if(r.cnt>1&&!(+cur.cnt>1)) upd.cnt=r.cnt; if(r.bait&&!cur.bait) upd.bait=r.bait; if(r.rel&&!cur.rel) upd.rel=true; return upd; }
 function vnAuto(){ var url=vaUrl(); if(vaBusy||!url||!vaOn()||navigator.onLine===false||typeof fetch!=='function') return Promise.resolve(0);
   var now=Date.now(), L=vnPending().filter(function(b){ return !b.vtried||now-b.vtried>VA_RETRY; }).slice(0,5); if(!L.length) return Promise.resolve(0);
-  vaBusy=true; var lang=vlang().slice(0,2), found=[], p=Promise.resolve();
+  vaBusy=true; return vaGate().then(function(ok){ if(!ok){ vaBusy=false; return 0; } return vaRun(url,L); },function(){ vaBusy=false; return 0; }); }
+function vaRun(url,L){ var lang=vlang().slice(0,2), found=[], p=Promise.resolve();
   L.forEach(function(b){ p=p.then(function(){ return aGet(b.id).then(function(blob){ if(!blob||!blob.size) return;
     return fetch(url+'?lang='+lang,{method:'POST',body:blob,headers:{'Content-Type':blob.type||'audio/webm'}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
       if(!j) return; var cur=B.store.get('bites',b.id); if(!cur||cur.species||cur.deleted) return; var upd=vaApply(cur,j.text);
@@ -340,7 +350,9 @@ function vnAuto(){ var url=vaUrl(); if(vaBusy||!url||!vaOn()||navigator.onLine==
 function vnOnline(){ vnAuto().then(function(n){ if(!n) vnRemind(false); }); }
 window.addEventListener('online',function(){ setTimeout(vnOnline,4000); });
 setTimeout(vnOnline,6000);
-B.vnoteTodo={list:vnPending,remind:vnRemind,auto:vnAuto,apply:vaApply,on:vaOn};
+/* voice-off (1.14.187): ο διαχειριστής να βλέπει τη ρύθμιση στο Προφίλ › Φωνή χωρίς να περιμένει φωνητική σημείωση */
+setTimeout(function(){ try{ if(!vaTest()&&B.cloud&&B.cloud.session&&B.cloud.session()) vaGate(); }catch(e){} },7000);
+B.vnoteTodo={list:vnPending,remind:vnRemind,auto:vnAuto,apply:vaApply,on:vaOn,ok:vaOk,gate:vaGate};
 /* ---------- 1.9.68: φωνητικές ερωτήσεις («πόσα ψάρια;», «πόσο αέρα;», «τι ώρα δύει;», «πόσο μακριά το λιμάνι;») ---------- */
 function here(){ var f=(B.trip&&B.trip.fix&&B.trip.fix())||(B.lastPos&&B.lastPos()); return f&&f.lat!=null?f:null; }
 function hm(min){ min=((Math.round(min)%1440)+1440)%1440; return B.pad(Math.floor(min/60))+':'+B.pad(min%60); }
