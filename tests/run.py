@@ -4116,6 +4116,29 @@ with sync_playwright() as p:
           r and 'στη στεριά' in r['land'] and r['landSaved'], r)
     check('catch-baro3: χωρίς σφάλματα JS (φόρμα)', not pg._errs, pg._errs); c.close()
 
+    print('# weight-sure (1.14.195, Κ1.7): «Σίγουρα;» για αφύσικο βάρος / μήκος / ασυμφωνία μήκους–βάρους (ποτέ μπλοκάρισμα)')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      const sv=async(sp,kg,cm)=>{ AK.biteForm(null,{at:{lat:34.9,lon:33.65}}); await W(900); const s=top(); const i=s.querySelector('.spwrap input'); i.value=sp; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+        const set=(sel,v)=>{ const x=s.querySelector(sel); x.value=v==null?'':String(v); x.dispatchEvent(new Event('input',{bubbles:true})); };
+        set('input[placeholder="cm"]',cm); await W(50); set('input[placeholder="0,0"]',kg); await W(50);
+        s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(700); const q=top(); return q&&q!==s?q:null; };
+      const ans=(q,t)=>{ if(q) [...q.querySelectorAll('button')].find(x=>x.textContent===t).click(); };
+      const n=()=>AK.store.raw('bites').length, n0=n();
+      let q=await sv('Καλαμάρι',20,null); o.squid=q?q.textContent:''; ans(q,'Διόρθωση'); await W(500); o.squidNot=n()===n0; o.formOpen=!!top(); AK.closeSheet(); await W(400);
+      q=await sv('Συναγρίδα',null,200); o.len=q?q.textContent:''; ans(q,'Ναι, αποθήκευση'); await W(900); const sb=AK.store.raw('bites').filter(x=>x.species==='Συναγρίδα').pop(); o.lenSaved=!!sb&&sb.len===200; AK.closeSheet(); await W(300);
+      q=await sv('Συναγρίδα',5,40); o.lw=q?q.textContent:''; ans(q,'Διόρθωση'); await W(400); AK.closeSheet(); await W(300);
+      const n1=n(); q=await sv('Συναγρίδα',1.2,40); o.okQ=!!q; await W(600); o.okSaved=n()===n1+1; AK.closeSheet(); await W(300);
+      const n2=n(); q=await sv('Ορκινός',250,null); o.tunaQ=!!q; await W(600); o.tunaSaved=n()===n2+1;
+      o.api=[!!AK.sizeOdd('Todarodes sagittatus',20,null),!AK.sizeOdd('Todarodes sagittatus',2,null),!!AK.sizeOdd('Octopus macropus',20,null),AK.sizeOdd('Xiphias gladius',300,400)===null,!!AK.sizeOdd('Unknownus fishus',90,null),!AK.sizeOdd('Unknownus fishus',70,null),AK.sizeOdd('',99,999)===null];
+      return o; }""")
+    check('weight-sure: «20 kg Καλαμάρι» → «Σίγουρα;» με «πολύ πάνω από το συνηθισμένο (έως ~2 kg)»· «Διόρθωση» = δεν αποθηκεύεται, η φόρμα μένει',
+          r and 'πολύ πάνω από το συνηθισμένο' in r['squid'] and '20 kg' in r['squid'] and 'έως ~2 kg)' in r['squid'] and r['squidNot'] and r['formOpen'], r)
+    check('weight-sure: «200 εκ. Συναγρίδα» → ερώτηση για μήκος· «Ναι, αποθήκευση» = αποθηκεύεται (ποτέ μπλοκάρισμα)', r and '200 εκ.' in r['len'] and 'έως ~100 εκ.' in r['len'] and r['lenSaved'], r)
+    check('weight-sure: 5 kg με 40 εκ. Συναγρίδα → «δεν ταιριάζει» (συνήθως ~0,8 kg)· 1,2 kg με 40 εκ. → χωρίς ερώτηση, αποθηκεύεται', r and 'δεν ταιριάζει' in r['lw'] and '~0,8 kg' in r['lw'] and not r['okQ'] and r['okSaved'], r)
+    check('weight-sure: μεγάλα πελαγικά (Ορκινός 250 kg, ξιφίας) χωρίς όριο · γένος/ομάδα/άγνωστο είδος → γενικά όρια · χωρίς είδος → τίποτα', r and not r['tunaQ'] and r['tunaSaved'] and all(r['api']), r)
+    check('weight-sure: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# cond-turns (1.14.152): στρώσεις γραφήματος ψαριού, άνεμος/νερό/ρεύμα, ξαναϋπολογισμός με θάλασσα, Πρόγνωση «Πίεση καιρού»')
     _ctm=[0]
     def _ct_om(route):

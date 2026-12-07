@@ -513,6 +513,17 @@ B.biteForm=function(edit,opt){
     if(land(lat,lon)!==1) return null; var R=0.015, dirs=[[R,0],[-R,0],[0,R/Math.cos(lat*Math.PI/180)],[0,-R/Math.cos(lat*Math.PI/180)],[R*0.7,R*0.7],[-R*0.7,R*0.7],[R*0.7,-R*0.7],[-R*0.7,-R*0.7]];
     if(dirs.every(function(d){ return land(lat+d[0],lon+d[1])===1; })) return {q:T('Η θέση είναι στη στεριά, πάνω από 1,5 km από τη θάλασσα. Σίγουρα σωστή;','The position is on land, more than 1.5 km from the sea. Are you sure it is right?')};
     return null; }catch(x){ return null; } }
+  /* weight-sure 1.14.195 (Κ1.7): «Σίγουρα;» για βάρος/μήκος πολύ πάνω από το συνηθισμένο του είδους ή βάρος που δεν ταιριάζει με το μήκος (ποτέ μπλοκάρισμα) */
+  function sizeQ(name,k,c,auto,e){ try{ if(miss.checked||!B.sizeOdd||(!(k>0)&&!(c>0))) return null;
+    if(e&&e.kg===k&&e.len===c) return null;   /* παλιό ψάρι, ίδιες τιμές: δεν ξαναρωτάμε */
+    var kb=(window.SPKB||[]).filter(function(x){ return x.n.toLowerCase()===name.toLowerCase()||(x.en||'').toLowerCase()===name.toLowerCase(); })[0];
+    var la=kb?kb.l:(pickLa||latinOf(name)||(e&&e.latin)||''); if(!la) return null;
+    var n=many.checked?Math.max(1,Math.floor(+cnt.value)||1):1, per=k>0?k/n:null, o=B.sizeOdd(la,auto?null:per,c); if(!o) return null;
+    var f=function(v){ return B.num(v,v>=10?0:v>=1?1:2).replace(/([.,]\d*?)0+$/,'$1').replace(/[.,]$/,''); };
+    if(o.kg) return {q:f(per)+T(' kg για «',' kg for “')+name+T('» είναι πολύ πάνω από το συνηθισμένο (έως ~','” is far above the usual (up to ~')+f(o.max.kg)+T(' kg). Σίγουρα σωστό;',' kg). Are you sure it is right?')};
+    if(o.cm) return {q:f(c)+T(' εκ. για «',' cm for “')+name+T('» είναι πολύ πάνω από το συνηθισμένο (έως ~','” is far above the usual (up to ~')+f(o.max.cm)+T(' εκ.). Σίγουρα σωστό;',' cm). Are you sure it is right?')};
+    return {q:f(per)+T(' kg δεν ταιριάζει με ',' kg does not match ')+f(c)+T(' εκ. για «',' cm for “')+name+T('» (συνήθως ~','” (usually ~')+f(o.est>=0.1&&o.est<10?Math.round(o.est*10)/10:o.est)+T(' kg). Σίγουρα σωστό;',' kg). Are you sure it is right?')};
+  }catch(x){ return null; } }
   function submit(){
     err.textContent='';
     var name=sp.value.trim(); if(!name&&!miss.checked){ err.textContent=T('Γράψε το είδος.','Enter the species.'); sp.focus(); return; }
@@ -532,7 +543,7 @@ B.biteForm=function(edit,opt){
     if(wA.value&&wB.value&&wA.value===wB.value){ wErr.textContent=T('Οι δύο ώρες είναι ίδιες.','The two times are the same.'); winBox.open=true; err.textContent=wErr.textContent; return; }
     wErr.textContent='';
     /* catch-baro3 (Dinos 6/12 12:45, 4): μετά τους άλλους ελέγχους της φόρμας· θέση στη στεριά / λάθος πρόσημο / χωρίς θέση → «Σίγουρα;» (όχι μπλοκάρισμα· το «μέλλον» μπλοκάρεται ήδη πιο πάνω) */
-    if(!sure){ var sq=sureQ(lat,lon,w,miss.checked,e); if(sq){ B.ask(sq.q,[T('Ναι, αποθήκευση','Yes, save'),T('Διόρθωση','Fix it')],false,true).then(function(y){ if(y){ sure=true; try{ submit(); }finally{ sure=false; } } }); return; } }
+    if(!sure){ var sq=sureQ(lat,lon,w,miss.checked,e), zq=sizeQ(name,num(kg),num(len),kgAuto,e); if(zq) sq=sq?{q:sq.q+'\n\n'+zq.q}:zq; if(sq){ B.ask(sq.q,[T('Ναι, αποθήκευση','Yes, save'),T('Διόρθωση','Fix it')],false,true).then(function(y){ if(y){ sure=true; try{ submit(); }finally{ sure=false; } } }); return; } }
     rec=Object.assign({},e||{},{date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:name,latin:kb?kb.l:(pickLa||latinOf(name)||(e&&e.latin)||''),bait:bait.value.trim(),tech:techV,
       depth:(window.AlkyonUnits&&AlkyonUnits.depthIn?AlkyonUnits.depthIn(num(dep)):num(dep)),kg:num(kg),len:num(len),notes:notes.value.trim(),place:place,lat:lat,lon:lon,src:e?(e.src||'app'):'v4'}); if(kgAuto&&rec.kg!=null) rec.kgEst=true; else delete rec.kgEst;
     /* 1.13.8: βαρόμετρο κινητού τη στιγμή του ψαριού (μόνο στις εφαρμογές, αν υπάρχει μέτρηση < 20′) */

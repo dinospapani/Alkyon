@@ -146,6 +146,33 @@ var LW={'Dicentrarchus labrax':[0.0099,3.03],'Sparus aurata':[0.0144,2.98],'Seri
   'Mugil cephalus':[0.0108,2.98],'Scorpaena scrofa':[0.0151,3.05],'Siganus rivulatus':[0.0105,3.04],'Lagocephalus sceleratus':[0.0099,3.0],'Seriola rivoliana':[0.0140,2.95],
   'Pagellus acarne':[0.0110,3.03],'Boops boops':[0.0080,3.08],'Scomber japonicus':[0.0068,3.17],'Trachurus mediterraneus':[0.0071,3.06],'Belone belone':[0.0012,3.1],
   'Serranus cabrilla':[0.0101,3.08],'Sargocentron rubrum':[0.0160,3.0],'Pterois miles':[0.0125,3.07],'Mycteroperca rubra':[0.0110,3.05]};
+/* weight-sure 1.14.195 (Κ1.7, Dinos 7/12 21:17 «Κάνε 1 και 2»): «Σίγουρα;» για αφύσικο βάρος/μήκος. Συνηθισμένο μέγιστο ανά είδος [kg, cm]
+   (στρογγυλά, περίπου τα μεγαλύτερα γνωστά· κεφαλόποδα: μήκος μανδύα). Ερώτηση μόνο πάνω από +30% στο βάρος / +20% στο μήκος· ποτέ μπλοκάρισμα. */
+var SZMAX={'Seriola dumerili':[80,190],'Seriola rivoliana':[60,160],'Dentex dentex':[16,100],'Dentex gibbosus':[12,106],'Dicentrarchus labrax':[14,103],'Sparus aurata':[8,70],
+  'Diplodus sargus':[3,45],'Diplodus vulgaris':[1.5,45],'Diplodus annularis':[0.4,24],'Diplodus puntazzo':[2.5,60],'Diplodus cervinus':[3.5,55],'Oblada melanura':[1.2,34],
+  'Epinephelus marginatus':[60,150],'Epinephelus costae':[25,140],'Epinephelus aeneus':[30,120],'Mycteroperca rubra':[12,90],'Polyprion americanus':[100,210],
+  'Pagrus pagrus':[8,91],'Pagrus caeruleostictus':[9,90],'Pagellus erythrinus':[3.3,60],'Pagellus acarne':[1,36],'Pagellus bogaraveo':[4,70],'Spondyliosoma cantharus':[1.8,60],
+  'Lithognathus mormyrus':[1.5,55],'Sarpa salpa':[2.5,51],'Boops boops':[0.5,40],'Spicara smaris':[0.2,21],'Spicara maena':[0.4,25],'Mullus surmuletus':[1,40],'Mullus barbatus':[0.6,33],
+  'Sciaena umbra':[4,70],'Umbrina cirrosa':[12,100],'Argyrosomus regius':[55,230],'Thunnus alalunga':[40,140],'Euthynnus alletteratus':[17,122],'Sarda sarda':[11,91],
+  'Auxis rochei':[2,50],'Katsuwonus pelamis':[35,110],'Coryphaena hippurus':[40,210],'Sphyraena sphyraena':[12,165],'Sphyraena viridensis':[12,130],'Pomatomus saltatrix':[15,130],
+  'Lichia amia':[32,200],'Trachurus mediterraneus':[1.5,60],'Trachurus trachurus':[2,70],'Scomber japonicus':[3,64],'Scomber scombrus':[3.4,66],'Belone belone':[1.5,95],
+  'Mugil cephalus':[8,100],'Chelon labrosus':[6,75],'Chelon auratus':[2.5,59],'Scorpaena scrofa':[3.5,60],'Scorpaena porcus':[1,37],'Serranus cabrilla':[0.7,40],'Serranus scriba':[0.6,36],
+  'Siganus rivulatus':[1,30],'Siganus luridus':[0.7,30],'Lagocephalus sceleratus':[7,110],'Pterois miles':[1.5,40],'Sargocentron rubrum':[0.5,32],'Conger conger':[110,300],
+  'Muraena helena':[15,150],'Zeus faber':[8,90],'Phycis phycis':[4,65],'Labrus merula':[2,45],'Labrus viridis':[2,47],'Coris julis':[0.1,25],'Sparisoma cretense':[1,50],
+  'Uranoscopus scaber':[1,40],'Trachinus draco':[0.5,53],'Sardina pilchardus':[0.25,27],'Engraulis encrasicolus':[0.05,20],
+  'Sepia officinalis':[4,49],'Loligo vulgaris':[2,64],'Loligo forbesii':[2.5,90],'Todarodes sagittatus':[3.5,75],'Illex coindetii':[1,38],'Sepioteuthis lessoniana':[2.5,38],'Octopus vulgaris':[15,130],'Eledone moschata':[1,40]};
+var SZBIG=/^(Thunnus|Xiphias|Tetrapturus|Kajikia|Makaira|Istiophorus|Prionace|Isurus|Carcharhinus|Carcharodon|Hexanchus|Alopias|Sphyrna|Lamna|Galeorhinus|Dasyatis|Myliobatis|Mola|Tursiops)\b/;
+var SZCEPH=/^(Sepia|Sepiola|Loligo|Alloteuthis|Todarodes|Illex|Ommastrephes|Sepioteuthis|Octopus|Eledone)\b/, SZSMALL=/^(Sardina|Sardinella|Engraulis|Spicara|Boops|Atherina|Atherinomorus)\b/;
+/* {kg?:max, cm?:max} για το είδος, ή null (χωρίς όριο / άγνωστο είδος) */
+B.sizeMax=function(latin){ latin=String(latin||'').trim(); if(!latin||SZBIG.test(latin)) return null; var m=SZMAX[latin];
+  if(!m){ var g=latin.split(' ')[0], ks=Object.keys(SZMAX).filter(function(x){ return x.split(' ')[0]===g; });
+    if(ks.length) m=[Math.max.apply(null,ks.map(function(k){ return SZMAX[k][0]; })),Math.max.apply(null,ks.map(function(k){ return SZMAX[k][1]; }))]; }
+  if(m) return {kg:m[0],cm:m[1]}; if(SZCEPH.test(latin)) return {kg:15}; if(SZSMALL.test(latin)) return {kg:3}; return {kg:60}; };
+/* τι είναι αφύσικο: {kg:true,cm:true,lw:true,max:{…},est:…} ή null. kg = βάρος ΕΝΟΣ ψαριού. */
+B.sizeOdd=function(latin,kg,cm){ var mx=B.sizeMax(latin), r={}; if(!mx) return null;
+  if(kg>0&&mx.kg&&kg>mx.kg*1.3) r.kg=true; if(cm>0&&mx.cm&&cm>mx.cm*1.2) r.cm=true;
+  if(!r.kg&&!r.cm&&kg>0&&cm>0){ var est=B.weightFromLen(latin,cm); if(est&&est>0.05&&(kg>est*2.5||kg<est/2.5)){ r.lw=true; r.est=est; } }
+  if(!r.kg&&!r.cm&&!r.lw) return null; r.max=mx; return r; };
 B.weightFromLen=function(latin,cm){ if(!(cm>0)) return null; var k=LW[latin]||(latin&&LW[Object.keys(LW).filter(function(x){ return x.split(' ')[0]===latin.split(' ')[0]; })[0]]); if(!k) return null; return k[0]*Math.pow(cm,k[1])/1000; };
 
 /* ---------- εικονίδια τύπου ψαρέματος (v31z525) ---------- */
