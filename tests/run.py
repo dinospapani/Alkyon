@@ -4532,6 +4532,25 @@ with sync_playwright() as p:
     check('alerts-status: 3 αλλαγές ρυθμίσεων → η κάρτα «Τι να στέλνεται» δεν μετακινείται, η γραμμή κατάστασης μένει ίδια (χωρίς «Ενημέρωση…») και δεν ξαναχτίζεται η σελίδα· «Καμπές» ενεργοποιεί/απενεργοποιεί το «καθημερινό κύμα»',
           r and r['dy']<=1 and r['same'] and r['t0']==r['t1'] and 'Ενημέρωση' not in (r['t1'] or '') and not r['busyEnd'] and r['s2flip'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# resume-view (1.14.180): νέο άνοιγμα της εφαρμογής ≤ 30′ → η ίδια σελίδα· > 30′ → Χάρτης χωρίς καιρό· με έξοδο → Χάρτης')
+    c=ctx(b); c.add_init_script("try{ if(sessionStorage.getItem('__age31')){ sessionStorage.removeItem('__age31'); localStorage.setItem('alkyon-v4-last',JSON.stringify({h:'#alerts',y:0,t:Date.now()-31*60000})); } }catch(e){}")   # όπως αν η εφαρμογή έκλεισε πριν από 31′
+    pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
+    pg.evaluate("async()=>{ window.scrollTo(0,300); await new Promise(z=>setTimeout(z,1800)); window.dispatchEvent(new Event('pagehide')); }")
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
+    r1=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY),fresh:AK.freshStart})")
+    pg.evaluate("()=>{ const m=JSON.parse(localStorage.getItem('alkyon-v4-map')||'{}'); m.wind=true; m.seast=true; m.rain=true; m.base=m.base||'sat'; localStorage.setItem('alkyon-v4-map',JSON.stringify(m)); sessionStorage.setItem('__age31','1'); }")
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3500)
+    r2=pg.evaluate("()=>{ const m=JSON.parse(localStorage.getItem('alkyon-v4-map')||'{}'); return {h:location.hash,view:document.documentElement.getAttribute('data-view'),fresh:AK.freshStart,wind:m.wind,seast:m.seast,rain:m.rain,base:m.base}; }")
+    pg.evaluate("()=>{ const l={h:'#alerts',y:0,t:Date.now()}; localStorage.setItem('alkyon-v4-last',JSON.stringify(l)); const s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); s.active=true; localStorage.setItem('alkyon-safe',JSON.stringify(s)); }")
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
+    r3=pg.evaluate("()=>({h:location.hash,view:document.documentElement.getAttribute('data-view')})")
+    pg.evaluate("()=>{ localStorage.removeItem('alkyon-safe'); localStorage.setItem('alkyon-v4-last',JSON.stringify({h:'#alerts',y:0,t:Date.now()})); }")
+    pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r4=pg.evaluate("()=>location.hash")
+    check('resume-view: άνοιγμα χωρίς σελίδα μέσα σε 30′ → Ειδοποιήσεις, στο ίδιο ύψος', r1['h']=='#alerts' and abs(r1['y']-300)<=60 and r1['fresh'] is False, r1)
+    check('resume-view: μετά από 31′ → Χάρτης, χωρίς άνεμο/κύμα/βροχή (το υπόβαθρο μένει)', r2['view']=='map' and r2['fresh'] is True and not r2['wind'] and not r2['seast'] and not r2['rain'] and r2['base'], r2)
+    check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
