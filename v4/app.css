@@ -1207,7 +1207,7 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 /* species-country (1.14.145): γραμμή «Δες … Οδηγός › Νόμοι» εκτός Κύπρου */
 .splaw .linkbtn{display:inline;margin:0;padding:6px 2px;align-self:auto;font-size:inherit}
 /* profile-tabs (1.14.146): οι καρτέλες του Προφίλ μένουν πάνω όσο κυλάς, κάτω από τη γραμμή κατάστασης του κινητού */
-.seg.ptabs{position:sticky;top:max(var(--safe-t,0px),var(--safe-area-inset-top,0px));z-index:14}
+.seg.ptabs{position:sticky;top:max(var(--safe-t,0px),var(--safe-area-inset-top,0px));z-index:14;box-shadow:none}
 .seg.ptabs.stuck{box-shadow:0 -6px 0 6px var(--bg),0 6px 10px -6px rgba(0,0,0,.25)}
 /* fixes-1206 (Dinos 6/12 14:32, 3): το refine.css κάνει τα .seg διάφανα· στη sticky μπάρα φαινόταν το περιεχόμενο από πίσω και κάτω από τη γραμμή κατάστασης.
    Αδιαφανές φόντο και κάλυψη ως πάνω (::before από 0 ως την μπάρα). */
