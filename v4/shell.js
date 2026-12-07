@@ -90,7 +90,7 @@ var LASTK='alkyon-v4-last', LASTMS=30*60*1000, lastY=0, lastT=0;
 function onTripNow(){ try{ if(B.trip&&B.trip.active) return !!B.trip.active(); }catch(e){} var s=B.ls.get('alkyon-safe',null); return !!(s&&s.active); }
 function lastSave(){ if(!cur) return; try{ B.ls.set(LASTK,{h:'#'+cur,y:Math.round(window.scrollY||0),t:Date.now()}); }catch(e){} }
 (function(){ var last=null; try{ last=B.ls.get(LASTK,null); }catch(e){} var now=Date.now(), recent=!!(last&&last.t&&now-last.t>=0&&now-last.t<=LASTMS);
-  B.freshStart=!recent;
+  B.freshStart=!!(last&&last.t)&&!recent;   /* μόνο όταν υπήρξε προηγούμενο άνοιγμα πριν από > 30′ (όχι στην πρώτη φορά / χωρίς ιστορικό) */
   if(recent&&!location.hash&&last.h&&/^#[a-z]+$/.test(last.h)&&last.h!=='#'+HOME&&!(function(){ try{ return !!(B.ls.get('alkyon-safe',null)||{}).active; }catch(e){ return false; } })()){
     B.resumeTo={h:last.h,y:last.y||0}; } })();
 document.addEventListener('visibilitychange',function(){ if(document.hidden) lastSave(); });
