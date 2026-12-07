@@ -4645,6 +4645,16 @@ with sync_playwright() as p:
       AK.saySheet(); await W(700); o.sw=[...document.querySelectorAll('.sheet label')].some(e=>/Αυτόματη μετατροπή/.test(e.textContent)); return o; }""")
     check('voice-off: χρήστης χωρίς διαχειριστή → gate όχι, τίποτα δεν στέλνεται στο /wx/stt, το ψάρι μένει όπως ήταν, χωρίς ρύθμιση στο Προφίλ › Φωνή', r and r['gate']==False and r['ok']==False and r['n']==0 and r['sp']=='' and not r['tried'] and not r['sw'] and _st2['n']==0 and not pg._errs, [r,_st2,pg._errs]); c.close()
 
+    print('# no-select (1.14.188): στον Χάρτη τίποτα δεν επιλέγεται (και το πλαίσιο «#1 · km» έξω από το #v4map), εκτός από πεδία και φύλλα')
+    c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), U=e=>e?getComputedStyle(e).userSelect||getComputedStyle(e).webkitUserSelect:null, o={};
+      AK.mapGo(34.9,33.6,13,null,{lab:'#1 · 0.4 km'}); await W(900); const rc=document.querySelector('.revchip .rvt'); o.chip=U(rc); o.txt=rc&&rc.textContent;
+      o.body=U(document.querySelector('.revchip')); o.fab=U(document.querySelector('.nav'));
+      AK.sheet({title:'t',body:AK.h('div',null,AK.h('p',{class:'xx',text:'abc'}),AK.h('input',{type:'text',class:'yy'}),AK.h('button',{type:'button',class:'zz',text:'b'}))}); await W(500);
+      o.sp=U(document.querySelector('.sheet .xx')); o.inp=U(document.querySelector('.sheet .yy')); o.btn=U(document.querySelector('.sheet .zz')); AK.closeSheet&&AK.closeSheet(); await W(400);
+      location.hash='#log'; await W(1500); const t=document.querySelector('#main .li, #main p, #main h1, #main h2'); o.log=U(t); return o; }""")
+    check('no-select: Χάρτης → πλαίσιο «#1 · km» χωρίς επιλογή κειμένου · σε φύλλο το κείμενο και τα πεδία επιλέγονται, τα κουμπιά όχι · στο Ημερολόγιο όπως πριν', r and r['chip']=='none' and r['body']=='none' and r['sp']=='text' and r['inp']=='text' and r['btn']=='none' and r['log']!='none' and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

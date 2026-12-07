@@ -1266,6 +1266,11 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
    Τα αναδυόμενα (συντεταγμένες κ.λπ.) και τα πεδία μένουν επιλέξιμα. */
 #v4map,#v4map *,.bigtrip,.bigtrip *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #v4map .leaflet-popup-content,#v4map .leaflet-popup-content *,.bigtrip input,.bigtrip textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* no-select (1.14.188, Dinos 7/12 15:21 «γιατί βγάζει ακόμα αυτό που κάνεις copy text»): όσα μπαίνουν πάνω από τον χάρτη έξω από το #v4map
+   (πλαίσιο «#1 · 0,4 km ✕» = .revchip, 🎯 λίστα, μηνύματα, κουμπιά εξόδου, μενού 🐟…) επιλέγονταν με παρατεταμένο πάτημα. Τώρα στον Χάρτη
+   τίποτα δεν επιλέγεται, εκτός από πεδία, κείμενο μέσα σε φύλλα και αναδυόμενα του χάρτη. */
+body.mapon,body.mapon *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.mapon .sheet :not(button),body.mapon input,body.mapon textarea,body.mapon [contenteditable=true],body.mapon .leaflet-popup-content,body.mapon .leaflet-popup-content *{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 
 /* B3 1.14.118: υπόμνημα «Βιότοπος βυθού» πάνω από το υπόμνημα της «Δομής βυθού» όταν είναι ανοιχτά και τα δύο */
 .sbleg.hableg{transform:translate(-50%,calc(-100% - 8px))}
