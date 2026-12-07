@@ -4672,13 +4672,13 @@ with sync_playwright() as p:
 
     print('# wx-proxy-app (1.14.190): «Weather data by Open-Meteo.com» στον Χάρτη · Προφίλ › Σχετικά › Πηγές δεδομένων')
     c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const a=document.querySelector('#v4map .omcred'); const R=a&&a.getBoundingClientRect();
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const a=document.querySelector('#v4map .omcred .omlink'); const R=a&&a.getBoundingClientRect(); const mc=document.querySelector('#v4map .omcred .mapcred'); o.mc=mc&&!mc.hidden?mc.textContent:null;
       o.cred=a&&[a.textContent,a.getAttribute('href'),Math.round(R.height),getComputedStyle(a).fontSize,R.left>=0&&R.bottom<=innerHeight];
       const nav=document.querySelector('.nav'); o.nav=nav?Math.round(nav.getBoundingClientRect().top):null; o.bot=R?Math.round(R.bottom):null;
       location.hash='#profile'; await W(1800); const sg=[...document.querySelectorAll('main .seg button')].find(x=>/Settings/.test(x.textContent)); if(sg) sg.click(); await W(500); const ab=[...document.querySelectorAll('main .li')].find(e=>/About/.test(e.textContent)); if(ab) ab.click(); await W(700);
       const ds=[...document.querySelectorAll('.sheet .li')].find(e=>/Data sources/.test(e.textContent)); o.row=!!ds; if(ds) ds.click(); await W(700);
       const sh=[...document.querySelectorAll('.sheet')].pop(); o.sheet=sh&&sh.textContent; return o; }""")
-    check('wx-proxy-app: Χάρτης «Weather data by Open-Meteo.com» (12 px, πάνω από την κάτω μπάρα) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['bot']<=r['nav']) and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
+    check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, πάνω από την κάτω μπάρα) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['bot']<=r['nav']) and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

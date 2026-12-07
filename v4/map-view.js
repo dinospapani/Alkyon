@@ -61,7 +61,7 @@ function drawBase(){ setTimeout(function(){ try{ if(window.AlkyonDense&&AlkyonDe
   /* seamarks-info (Dinos 3/12/2026, «δεν φαίνεται όταν είναι σε satellite»): τα σύμβολα και τα ονόματα του OpenSeaMap είναι μαύρα· σε δορυφόρο/νύχτα
      παίρνουν λευκό περίγραμμα (CSS .seatl.seadk). Πάτημα σε σύμβολο → «τι είναι» (seamarks.js). */
   var DK=NB||cfg.base==='sat';
-  if(sea){ map.removeLayer(sea); sea=null; } if(cfg.sea) sea=L.tileLayer(TILES.sea,{maxZoom:19,maxNativeZoom:18,opacity:DK?1:.9,className:'seatl'+(DK?' seadk':'')}).addTo(map);
+  if(sea){ map.removeLayer(sea); sea=null; } if(cfg.sea) sea=L.tileLayer(TILES.sea,{maxZoom:19,maxNativeZoom:18,opacity:DK?1:.9,className:'seatl'+(DK?' seadk':''),attribution:'OpenSeaMap'}).addTo(map);
   try{ window.dispatchEvent(new Event('alkyon-seamarks')); }catch(e){} }
 /* ---------- «Πού πιάνω»: πυκνότητα των δικών σου ψαριών, με φίλτρο μήνα και είδους ---------- */
 var gHeat=null, heatPill=null;
@@ -1409,13 +1409,20 @@ function moreSheet(){ var sh, rb=document.getElementById('bRuler'), ab=document.
     rb?it(RU,ron?T('Κλείσιμο χάρακα','Close the ruler'):T('Χάρακας','Ruler'),T('Απόσταση και πορεία ανάμεσα σε σημεία','Distance and bearing between points'),function(){ rb.click(); }):null,
     it(B.iconSvg('bell'),T('Ειδοποιήσεις','Notifications'),unread>0?unread+T(' αδιάβαστες',' unread'):T('Καλές μέρες, πίεση, καιρός στην έξοδο','Good days, pressure, trip weather'),function(){ location.hash='#inbox'; }),
     ab?it('<span style="font:800 18px var(--font)">ⓘ</span>',T('Πηγές χάρτη','Map sources'),T('Από πού έρχονται ο χάρτης, τα βάθη και ο καιρός','Where the map, depths and weather come from'),function(){ ab.click(); }):null)}); }
+/* map-credits (1.14.194): οι αποδόσεις των στρωμάτων που φαίνονται τώρα, σε μία σύντομη γραμμή (χωρίς HTML) */
+var credT=0;
+function credPaint(){ var b=box&&box.querySelector('.mapcred'); if(!b||!map) return; var A=(map.attributionControl&&map.attributionControl._attributions)||{}, seen={}, out=[];
+  Object.keys(A).forEach(function(k){ if(!A[k]) return; var t=String(k).replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); if(t&&t!=='Open-Meteo'&&!seen[t]){ seen[t]=1; out.push(t); } });
+  b.textContent=out.length?out.join(' · '):''; b.hidden=!out.length; }
 function mount(el){
   root=el; document.body.classList.add('mapon'); cfg=Object.assign({base:'sat',sea:true,spots:true,fish:true,zones:true,mpa:false,dams:B.prof()==='lake',wind:false,seast:false},ls.get('alkyon-v4-map',{})); if(cfg.lost===undefined) cfg.lost=!!cfg.fish&&cfg.miss!==false; /* 1.14.59: «Χαμένα» ανεξάρτητα από τα «Ψάρια» */
   /* resume-view (1.14.180, Dinos 7/12 07:33): νέο ξεκίνημα μετά από > 30′ → ο Χάρτης ανοίγει χωρίς καιρό (άνεμος/κύμα/βροχή/σύννεφα/ρεύματα)· μία φορά ανά άνοιγμα της εφαρμογής */
   if(B.freshStart&&!B._wxFresh){ B._wxFresh=true; ['wind','seast','rain','rainfc','cloudsat','cloudfc','cur'].forEach(function(k){ cfg[k]=false; }); saveCfg(); }
   if(!box){ lmEl=h('div',{class:'lmap',id:'lmap'}); box=h('div',{class:'mapbox',id:'v4map'},lmEl,
     /* wx-proxy-app (1.14.190, Κ5.1): αναφορά πηγής δίπλα στα δεδομένα καιρού του χάρτη (όρος CC BY 4.0 του Open-Meteo) */
-    h('a',{class:'omcred',href:'https://open-meteo.com/',target:'_blank',rel:'noopener',text:'Weather data by Open-Meteo.com',onclick:function(e){ if(window.AKN&&window.AKN.openExternal){ e.preventDefault(); try{ window.AKN.openExternal('https://open-meteo.com/'); }catch(x){} } }})); }
+    h('div',{class:'omcred'},h('a',{class:'omlink',href:'https://open-meteo.com/',target:'_blank',rel:'noopener',text:'Weather data by Open-Meteo.com',onclick:function(e){ if(window.AKN&&window.AKN.openExternal){ e.preventDefault(); try{ window.AKN.openExternal('https://open-meteo.com/'); }catch(x){} } }}),
+      /* map-credits (1.14.194, Dinos 7/12 19:09 «Όλα»): και οι πηγές του χάρτη που φαίνεται (© OpenStreetMap / Esri, OpenSeaMap, EMODnet…), ορατές· πάτημα → «Πηγές χάρτη» */
+      h('button',{type:'button',class:'mapcred','aria-label':T('Πηγές χάρτη','Map sources'),onclick:function(){ var ab=document.querySelector('.attrbtn'); if(ab) ab.click(); }}))); }
   if(!mbtns){ mbtns=h('div',{class:'mapbtns'}); hookBtns(); }
   var bar=h('div',{class:'mapbar'},
     h('button',{class:'iconbtn',type:'button','aria-label':T('Στρώματα','Layers'),html:B.iconSvg('map'),onclick:layersSheet}),
@@ -1509,7 +1516,7 @@ function mount(el){
     /* 1.14.115: το iOS δεν στέλνει contextmenu στο παρατεταμένο πάτημα· ο tapHold του Leaflet 1.9 ανοίγει μόνο αν το userAgent λέει «Safari», που δεν το λέει
        το WKWebView της εφαρμογής ούτε η PWA. Μόνο σε iPhone/iPad, αλλιώς στο Android θα άνοιγε δύο φορές (εκεί έρχεται και το εγγενές contextmenu). */
     var iosT=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-    map=L.map(lmEl,{zoomControl:false,attributionControl:true,tapHold:iosT,tapTolerance:15}).setView(v?[v.lat,v.lon]:(p?[p.lat,p.lon]:[35.0,33.2]),v?v.z:(p?12:9));
+    map=L.map(lmEl,{zoomControl:false,attributionControl:true,tapHold:iosT,tapTolerance:15}).setView(v?[v.lat,v.lon]:(p?[p.lat,p.lon]:[35.0,33.2]),v?v.z:(p?12:9)); map.on('layeradd layerremove',function(){ clearTimeout(credT); credT=setTimeout(credPaint,120); }); setTimeout(credPaint,300);
     drawBase(); drawData(); drawOverlays(); applyDepth(); applyPend(); locate(false); drawDirect(); if(cfg.cur) currents(true);
     map.on('moveend zoomend resize',crossSync); setTimeout(crossSync,120); setTimeout(crossSync,900);
     map.on('zoomend',function(){ drawData(); depthFade(); }); map.on('moveend',function(){ cull(); if(typeof declutterSoon==='function') declutterSoon(); }); map.on('zoomend moveend',posCheckSoon); map.on('moveend',rainAuto); map.on('moveend',rfcMoved); map.on('moveend',csatMoved); setTimeout(rfcPre,2500); map.on('moveend',function(){ declutterSoon(); if(cfg.zones){ clearTimeout(zwT); zwT=setTimeout(drawWorldZones,400); } if(cfg.cur) currents(false); var c=map.getCenter(); ls.set('alkyon-v4-mapview',{lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5),z:map.getZoom()}); });

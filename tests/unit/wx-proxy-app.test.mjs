@@ -64,8 +64,9 @@ test('scan: every Open-Meteo URL in the app code goes through the gate (loaded f
   const I = SRC('v4/index.html'); assert.ok(I.indexOf('src="wxsrc.js"') > 0 && I.indexOf('src="wxsrc.js"') < I.indexOf('src="../forecast.js"'));
 });
 test('attribution: «Weather data by Open-Meteo.com» on the Map + Profile › About › Data sources (licence, providers, changes); Forecast keeps its link', () => {
-  assert.match(SRC('v4/map-view.js'), /class:'omcred',href:'https:\/\/open-meteo\.com\/'[^}]*text:'Weather data by Open-Meteo\.com'/);
-  assert.match(SRC('v4/map.css'), /\.omcred\{position:absolute;[^}]*font:600 12px/);
+  /* map-credits 1.14.194 (δηλωμένη αλλαγή): ο σύνδεσμος μπήκε μέσα σε γραμμή πηγών (.omcred .omlink) μαζί με τις πηγές του χάρτη */
+  assert.match(SRC('v4/map-view.js'), /class:'omlink',href:'https:\/\/open-meteo\.com\/'[^}]*text:'Weather data by Open-Meteo\.com'/);
+  assert.match(SRC('v4/map.css'), /\.omcred \.omlink,\.omcred \.mapcred\{font:600 12px/);
   const P = SRC('v4/profile-view.js'); assert.match(P, /row\('cloud',T\('Πηγές δεδομένων','Data sources'\)/); assert.match(P, /CC BY 4\.0/); assert.match(P, /open-meteo\.com\/en\/licence/);
   for (const w of ['ECMWF', 'Deutscher Wetterdienst', 'Météo-France', 'Copernicus Marine Service', 'GeoNames', 'Αλλαγές:']) assert.ok(P.includes(w), w);
   assert.match(SRC('v4/forecast-view.js'), /h\('a',\{href:'https:\/\/open-meteo\.com',target:'_blank',rel:'noopener',text:'Open-Meteo'\}\)/);

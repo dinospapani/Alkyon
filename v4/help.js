@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.194',[T('Χάρτης: κάτω αριστερά φαίνονται πια και οι πηγές του χάρτη (Esri / OpenStreetMap, OpenSeaMap, EMODnet…)· πάτημα → «Πηγές χάρτη».','Map: the map sources (Esri / OpenStreetMap, OpenSeaMap, EMODnet…) now show at the bottom left; tap → “Map sources”.')]],
  ['1.14.192',[T('Ειδοποιήσεις και ρολόγια: ο καιρός τους περνά κι αυτός από τον server καιρού του Alkyon, με εφεδρεία ώστε οι ειδοποιήσεις ασφαλείας να μη σταματούν ποτέ.','Notifications and watches: their weather also goes through the Alkyon weather server, with a fallback so safety alerts never stop.')]],
  ['1.14.191',[T('Server καιρού: ίδια απάντηση για όλους, προστασία από υπερβολική χρήση και μέτρηση των κλήσεων, ώστε ο καιρός να μένει γρήγορος και όταν θα είμαστε πολλοί.','Weather server: the same answer for everyone, protection from overuse and call counting, so weather stays fast when there are many of us.')]],
  ['1.14.190',[T('Καιρός: και η αναζήτηση τόπου περνά από τον server του Alkyon. Στον Χάρτη φαίνεται «Weather data by Open-Meteo.com» και στο Προφίλ › Σχετικά υπάρχουν οι «Πηγές δεδομένων» με τους παρόχους και τις άδειες.','Weather: place search now also goes through the Alkyon server. The Map shows “Weather data by Open-Meteo.com” and Profile › About has “Data sources” with the providers and licences.')]],

@@ -1397,5 +1397,7 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 .curadv .cal{margin:0 0 8px;font-size:15px;line-height:1.35}
 
 /* wx-proxy-app (1.14.190, Κ5.1): «Weather data by Open-Meteo.com» κάτω αριστερά στον χάρτη (όρος CC BY 4.0), μικρό και διακριτικό */
-.omcred{position:absolute;left:8px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 40px);z-index:400;font:600 12px/1.2 var(--font);color:rgba(255,255,255,.82);background:rgba(6,20,32,.45);padding:3px 7px;border-radius:8px;text-decoration:none;pointer-events:auto}
+.omcred{position:absolute;left:8px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 40px);z-index:400;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:calc(100% - 96px);pointer-events:none}
+.omcred .omlink,.omcred .mapcred{font:600 12px/1.25 var(--font);color:rgba(255,255,255,.85);background:rgba(6,20,32,.45);padding:3px 7px;border-radius:8px;text-decoration:none;pointer-events:auto;border:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
+.omcred .mapcred[hidden]{display:none}
 body.btopen .omcred,body.mappick .omcred,body.replaying .omcred{display:none}
