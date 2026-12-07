@@ -4512,13 +4512,25 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ const n=JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); n.on=true; localStorage.setItem('alkyon-notify',JSON.stringify(n)); }"); pg.reload(); pg.wait_for_timeout(3000)   # ενεργές ειδοποιήσεις: κάθε αλλαγή → sync() → draw()
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, M=document.getElementById('main'); o.settled=M.classList.contains('settled');
       window.scrollTo(0,400); await W(200); const y0=window.scrollY, p0=M.querySelector('.page');
-      const qu=[...document.querySelectorAll('label.tg')].find(l=>/Ησυχία τη νύχτα/.test(l.textContent)).querySelector('input'); qu.click(); await W(30);
+      AK.refreshView(); await W(30);   /* alerts-status 1.14.179: οι διακόπτες δεν ξαναχτίζουν πια τη σελίδα· ολόκληρο ξαναχτίσιμο με το resume (δηλωμένη αλλαγή test) */
       const p1=M.querySelector('.page'); o.rebuilt=p1!==p0; o.anim=getComputedStyle(p1).animationName; const cd=p1.querySelector('.card'); o.canim=cd?getComputedStyle(cd).animationName:'?';
       o.running=p1.getAnimations({subtree:true}).filter(a=>a.animationName==='pgin'||a.animationName==='pin').length; o.dy=Math.abs(window.scrollY-y0);
       location.hash='#guide'; await W(60); o.fresh=!M.classList.contains('settled'); const g=M.querySelector('.page'); o.ganim=g?getComputedStyle(g).animationName:'?'; await W(900); o.gsettled=M.classList.contains('settled');
       const sh=AK.sheet({title:'t',body:AK.h('div',null,AK.h('section',{class:'card',text:'a'}))}); await W(700); const bd=sh.el.querySelector('.body'); bd.append(AK.h('section',{class:'card nbk',text:'b'})); await W(30); o.sanim=getComputedStyle(bd.querySelector('.nbk')).animationName; sh.close(); return o; }""")
     check('no-blink: Ειδοποιήσεις: ο διακόπτης ξαναχτίζει τη σελίδα χωρίς κίνηση εισόδου (.page/.card), στο ίδιο ύψος· νέα σελίδα (Οδηγός) έχει ακόμα την κίνηση την πρώτη φορά· το ίδιο μέσα σε φύλλο μετά το άνοιγμα',
           r and r['settled'] and r['rebuilt'] and r['anim']=='none' and r['canim']=='none' and r['running']==0 and r['dy']<=2 and r['fresh'] and r['ganim']=='pgin' and r['gsettled'] and r['sanim']=='none' and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# alerts-status (1.14.179): στις Ειδοποιήσεις η αλλαγή ρύθμισης δεν αλλάζει το ύψος της σελίδας')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{ const n=JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); n.on=true; localStorage.setItem('alkyon-notify',JSON.stringify(n)); }"); pg.reload(); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, M=document.getElementById('main'); const st=M.querySelector('.alst'); o.t0=st&&st.textContent;
+      const tgl=re=>[...document.querySelectorAll('label.tg')].find(l=>re.test(l.textContent)).querySelector('input');
+      const c2=()=>M.querySelectorAll('.card')[1], ys=[]; let busy=false; const t0=c2().getBoundingClientRect().top;
+      for(const re of [/Ησυχία τη νύχτα/,/Απότομες αλλαγές πίεσης/,/Ησυχία τη νύχτα/]){ tgl(re).click(); for(let k=0;k<14;k++){ await W(50); ys.push(c2().getBoundingClientRect().top); if(st.classList.contains('busy')) busy=true; } }
+      o.dy=Math.max(...ys.map(y=>Math.abs(y-t0))); o.same=M.querySelector('.alst')===st; o.t1=st.textContent; o.busySeen=busy; o.busyEnd=st.classList.contains('busy');
+      const tu=tgl(/Καμπές της πίεσης/), s2=document.querySelector('.s2dtg input'); const a=s2.disabled; tu.click(); await W(400); o.s2flip=s2.disabled!==a; tu.click(); await W(400); return o; }""")
+    check('alerts-status: 3 αλλαγές ρυθμίσεων → η κάρτα «Τι να στέλνεται» δεν μετακινείται, η γραμμή κατάστασης μένει ίδια (χωρίς «Ενημέρωση…») και δεν ξαναχτίζεται η σελίδα· «Καμπές» ενεργοποιεί/απενεργοποιεί το «καθημερινό κύμα»',
+          r and r['dy']<=1 and r['same'] and r['t0']==r['t1'] and 'Ενημέρωση' not in (r['t1'] or '') and not r['busyEnd'] and r['s2flip'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

@@ -701,3 +701,6 @@ html.nightred .fcmore>summary .fdo{border-color:currentColor}
 /* fixes-1206b: στην οθόνη εξόδου δεν επιλέγεται κείμενο (ούτε αυτό από πίσω) */
 body.btopen,body.btopen *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+/* alerts-status (1.14.179): όσο ενημερώνεται ο server, η γραμμή κατάστασης των Ειδοποιήσεων απλώς αχνίζει (ίδιο κείμενο, ίδιο ύψος) */
+.alst{transition:opacity .2s}
+.alst.busy{opacity:.55}

@@ -3,7 +3,7 @@
    να έρχονται και με κλειστή εφαρμογή. Ίδιες ρυθμίσεις (alkyon-notify), ίδιος πίνακας (push_subs), ίδιο alkyon-cfg. */
 (function(){
 'use strict';
-var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, root=null, msg='', hist=null;
+var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, root=null, msg='', hist=null, stEl=null;
 var ROOT=new URL('../',location.href).href;
 /* 1.2.2: τα «Σημείο χάρτη» (Πρόγνωση εδώ από τον χάρτη) έστελναν ειδοποιήσεις. Μία φορά: κλείνουν οι ειδοποιήσεις τους (ανοίγουν ξανά από εδώ) */
 (function(){ try{ if(ls.get('alkyon-mpfix',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
@@ -53,9 +53,16 @@ function pushHeal(force){ try{ var n=nt(); if(!n.on||!('Notification' in window)
 B.pushHeal=pushHeal; setTimeout(function(){ pushHeal(false); },6000);
 function dropServer(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve();
   return getSub(false).then(function(sub){ if(!sub) return; return subId(sub).then(function(id){ return cl.rest('push_subs?id=eq.'+id,{method:'DELETE'}); }); }).catch(function(){}); }
-function sync(){ var n=nt(); if(!n.on){ return writeCfg(); } msg=T('Ενημέρωση…','Updating…'); draw();
-  return pushServer().then(function(ok){ var q=nt(); q.server=ok; q.sig=sig(); setNt(q); return writeCfg().then(function(){ msg=ok?T('Ενεργό. Ο server ελέγχει την πρόγνωση περίπου κάθε 3 ώρες και σου στέλνει ειδοποίηση ακόμα και με κλειστή εφαρμογή.','On. The server checks the forecast about every 3 hours and notifies you even with the app closed.')
-    :(B.cloud&&B.cloud.session()?T('Ενεργό μόνο όταν ανοίγεις την εφαρμογή. Ο server δεν δέχτηκε τη συνδρομή.','On only when you open the app. The server did not accept the subscription.'):T('Ενεργό μόνο όταν ανοίγεις την εφαρμογή. Συνδέσου για ειδοποιήσεις με κλειστή εφαρμογή.','On only when you open the app. Sign in for alerts with the app closed.')); draw(); }); }); }
+/* alerts-status (1.14.179, Dinos 7/12 07:26 «το κείμενο αλλάζει και η οθόνη ανεβοκατεβαίνει»): σε κάθε ρύθμιση το κείμενο γινόταν «Ενημέρωση…» (1 γραμμή)
+   και μετά ξανά το μεγάλο (2 γραμμές), με ολόκληρη τη σελίδα να ξαναχτίζεται δύο φορές → η κάρτα άλλαζε ύψος. Τώρα το κείμενο μένει ίδιο (μόνο ένα μικρό ⟳, κλάση busy)
+   και αλλάζει ΜΟΝΟ η γραμμή κατάστασης, μόνο αν αλλάξει το κείμενο. Ολόκληρη σελίδα μόνο αν η γραμμή δεν είναι στην οθόνη (π.χ. πρώτο άναμμα). */
+/* alerts-status: ίδιο κείμενο στο άνοιγμα της σελίδας και μετά από κάθε ενημέρωση (πριν: «Ενεργό, και με κλειστή εφαρμογή» στο άνοιγμα → μεγάλο κείμενο μετά την πρώτη αλλαγή) */
+function stText(on,server){ if(!on) return T('Καλές μέρες, απότομες αλλαγές πίεσης και καμπές. Όταν είναι κλειστό, δεν στέλνεται καμία.','Good days, sharp pressure changes and turning points. When off, none are sent.');
+  return server?T('Ενεργό. Ο server ελέγχει την πρόγνωση περίπου κάθε 3 ώρες και σου στέλνει ειδοποίηση ακόμα και με κλειστή εφαρμογή.','On. The server checks the forecast about every 3 hours and notifies you even with the app closed.')
+    :(B.cloud&&B.cloud.session()?T('Ενεργό μόνο όταν ανοίγεις την εφαρμογή. Ο server δεν δέχτηκε τη συνδρομή.','On only when you open the app. The server did not accept the subscription.'):T('Ενεργό μόνο όταν ανοίγεις την εφαρμογή. Συνδέσου για ειδοποιήσεις με κλειστή εφαρμογή.','On only when you open the app. Sign in for alerts with the app closed.')); }
+function stSet(t,busy){ if(stEl&&stEl.isConnected){ if(t&&stEl.textContent!==t) stEl.textContent=t; stEl.classList.toggle('busy',!!busy); return true; } return false; }
+function sync(){ var n=nt(); if(!n.on){ return writeCfg(); } if(!stSet(null,true)){ msg=T('Ενημέρωση…','Updating…'); draw(); }
+  return pushServer().then(function(ok){ var q=nt(); q.server=ok; q.sig=sig(); setNt(q); return writeCfg().then(function(){ msg=stText(true,ok); if(!stSet(msg,false)) draw(); }); }); }
 
 function draw(){
   if(!root) return;
@@ -66,7 +73,7 @@ function draw(){
     if(on.checked){ if(!('Notification' in window)){ on.checked=false; B.toast(T('Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις.','This browser does not support notifications.')); return; }
       Notification.requestPermission().then(function(p){ if(p!=='granted'){ on.checked=false; B.toast(T('Δεν δόθηκε άδεια για ειδοποιήσεις. Άλλαξέ το από τις ρυθμίσεις του browser.','Notification permission was denied. Change it in the browser settings.')); return; } q.on=true; q.notified={}; setNt(q); periodic(true); sync().then(localCheck); }); }
     else { q.on=false; q.server=false; setNt(q); periodic(false); dropServer().then(writeCfg); msg=''; draw(); } });
-  c.append(h('label',{class:'tg'},on,h('span',{text:T('Ειδοποιήσεις πρόγνωσης σε αυτό το κινητό','Forecast alerts on this phone')})),h('p',{class:'sub',text:msg||(n.on?(n.server?T('Ενεργό, και με κλειστή εφαρμογή.','On, even with the app closed.'):T('Ενεργό όταν ανοίγεις την εφαρμογή.','On when you open the app.')):T('Καλές μέρες, απότομες αλλαγές πίεσης και καμπές. Όταν είναι κλειστό, δεν στέλνεται καμία.','Good days, sharp pressure changes and turning points. When off, none are sent.'))}));
+  c.append(h('label',{class:'tg'},on,h('span',{text:T('Ειδοποιήσεις πρόγνωσης σε αυτό το κινητό','Forecast alerts on this phone')})),stEl=h('p',{class:'sub alst',role:'status',text:msg||stText(!!n.on,!!n.server)}));
   if(perm==='denied'&&n.on) c.append(h('p',{class:'err',text:T('Ο browser έχει μπλοκάρει τις ειδοποιήσεις για το Alkyon.','The browser has blocked notifications for Alkyon.')}));
   page.append(c);
   var c2=h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Τι να σου στέλνει','What to send')}));
@@ -83,7 +90,7 @@ function draw(){
   /* v31z545: μέτωπα θερμοκρασίας κοντά στις τοποθεσίες */
   var fr=h('input',{type:'checkbox',checked:n.front!==false}); fr.addEventListener('change',function(){ var q=nt(); q.front=fr.checked; setNt(q); sync(); });
   var frL=B.prof()==='lake'?null:h('label',{class:'tg'},fr,h('span',null,T('Μέτωπα θερμοκρασίας νερού','Water temperature fronts'),h('small',{class:'tgs',text:T('Όταν σχηματίζεται απότομη αλλαγή θερμοκρασίας κοντά στις τοποθεσίες σου (εκεί συχνά μαζεύονται πελαγικά).','When a sharp temperature change forms near your places (pelagics often gather there).')})));
-  var tu=h('input',{type:'checkbox',checked:!!n.turn}); tu.addEventListener('change',function(){ var q=nt(); q.turn=tu.checked; q.notified={}; setNt(q); sync(); });
+  var tu=h('input',{type:'checkbox',checked:!!n.turn}); tu.addEventListener('change',function(){ var q=nt(); q.turn=tu.checked; q.notified={}; setNt(q); if(s2d) s2d.disabled=!tu.checked; sync(); });
   c2.append(h('label',{class:'fld'},h('span',{text:T('Καλή μέρα: ελάχιστος δείκτης','Good day: minimum index')}),thr),h('label',{class:'tg'},pr,h('span',{text:T('Απότομες αλλαγές πίεσης','Sharp pressure changes')})),h('label',{class:'tg'},tu,h('span',{text:T('Καμπές της πίεσης (πριν και μόλις αρχίσει άνοδος ή πτώση)','Pressure turning points (before and as a rise or fall starts)')})));
   /* s2-optin (1.14.175, Dinos 6/12 23:54 «ναι κάν' το»): προαιρετικά καμπές ΚΑΙ για το καθημερινό κύμα της πίεσης (όπως πριν την 1.14.169). Κλειστό από προεπιλογή.
      Μόνο όταν είναι ανοιχτές οι «Καμπές της πίεσης». Πάει στον server μέσα στις θέσεις (p.s2d), χωρίς νέα στήλη. */
