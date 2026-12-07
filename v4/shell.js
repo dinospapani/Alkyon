@@ -102,7 +102,7 @@ function route(){
   var ry=0; if(cur){ if(HS.length&&HS[HS.length-1].n===cur) HS[HS.length-1].y=window.scrollY; else HS.push({n:cur,y:window.scrollY}); }
   if(HS.length>=2&&HS[HS.length-2].n===name){ HS.pop(); ry=HS[HS.length-1].y||0; } else if(cur) HS.push({n:name,y:0}); else HS=[{n:name,y:0}];
   if(HS.length>12) HS=HS.slice(-12);
-  cur=name; main.replaceChildren(); window.scrollTo(0,0);
+  cur=name; settle(false); main.replaceChildren(); window.scrollTo(0,0);
   VIEWS[name].mount(main);
   if(ry>0){ var rok=false, uT=function(){ rok=true; }; window.addEventListener('touchstart',uT,{once:true,passive:true}); [0,80,250,600,1200].forEach(function(ms){ setTimeout(function(){ if(rok||cur!==name) return; if(document.documentElement.scrollHeight>=ry+window.innerHeight*0.5){ try{ window.scrollTo(0,ry); }catch(e){} if(Math.abs(window.scrollY-ry)<=4) rok=true; } },ms); }); }
   document.title=(VIEWS[name].title||'Alkyon')+' · Alkyon';
@@ -124,6 +124,16 @@ document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.close
 document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.closest&&ev.target.closest('.top a.iconbtn[href^="#"]'); if(!a||!/^(Πίσω|Back)/.test(a.getAttribute('aria-label')||'')) return;
   if(ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey) return; ev.preventDefault(); B.goBack(a.getAttribute('href')); },true);
 /* 1.14.13: ειδοποίηση ενώ είσαι ήδη στη σελίδα (π.χ. χάρτης): ανανέωση χωρίς να χρειάζεται να πας αλλού και να γυρίσεις */
+/* no-blink (1.14.176, Dinos 7/12 01:32 «η σελίδα κάνει blink όταν αλλάζεις μια ρύθμιση»): πολλές σελίδες ξαναχτίζονται όλες σε κάθε αλλαγή
+   (π.χ. Ειδοποιήσεις: κάθε διακόπτης → draw() δύο φορές) και η κίνηση εισόδου (.page/.card/.hero, fade + 6 px) ξανάπαιζε = «αναβόσβημα».
+   Τώρα η κίνηση παίζει ΜΟΝΟ την πρώτη φορά που ανοίγει μια σελίδα: 450 ms μετά την πρώτη .page, το main παίρνει την κλάση «settled»
+   και ό,τι ξαναχτιστεί μέσα του εμφανίζεται αμέσως (refine.css). Ίδιο με το «quiet» που είχαν Πρόγνωση/Ημερολόγιο/Προφίλ, για όλες τις σελίδες. */
+var stlT=0, stlMo=null;
+function settle(on){ clearTimeout(stlT); stlT=0; if(!main) return; main.classList.toggle('settled',!!on);
+  if(!on&&!stlMo&&window.MutationObserver){ stlMo=new MutationObserver(function(rs){ if(stlT||main.classList.contains('settled')) return;
+    for(var i=0;i<rs.length;i++) for(var j=0;j<rs[i].addedNodes.length;j++){ var n=rs[i].addedNodes[j]; if(n.nodeType===1&&(n.classList.contains('page')||(n.querySelector&&n.querySelector('.page')))){ stlT=setTimeout(function(){ stlT=0; main.classList.add('settled'); },450); return; } } });
+    stlMo.observe(main,{childList:true,subtree:true}); } }
+B.settle=settle;
 B.refreshView=function(){ if(cur&&VIEWS[cur]&&VIEWS[cur].resume) try{ VIEWS[cur].resume(); }catch(e){} };
 var pushT=0; window.addEventListener('alkyon-push',function(){ clearTimeout(pushT); pushT=setTimeout(function(){ B.refreshView(); try{ B.sosNear&&B.sosNear.poll&&B.sosNear.poll(); }catch(e){} try{ B.inboxBadge&&B.inboxBadge(); }catch(e){} },400); });
 B.remount=function(){ if(!cur||!main) return; if(VIEWS[cur].unmount) VIEWS[cur].unmount(); cur=null; route(); };

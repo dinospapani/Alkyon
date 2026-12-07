@@ -4237,6 +4237,18 @@ with sync_playwright() as p:
     check('fixes-1206: καρτέλες Προφίλ (My stuff / Settings / Account) με αδιαφανές φόντο', r and r['bg'] and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent'), r)
     check('fixes-1206: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# ptabs-cover (1.14.178): η κάρτα πάνω από τις καρτέλες του Προφίλ δεν κόβεται· το κάλυμμα μόνο όταν οι καρτέλες κολλήσουν πάνω')
+    for _ios in (False,True):
+        c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(1500)
+        if _ios: pg.evaluate("()=>{ document.documentElement.classList.add('ios'); }")
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; document.documentElement.style.setProperty('--safe-t','32px'); window.scrollTo(0,0); await W(300);
+          const t=document.querySelector('main .seg.ptabs'), prev=t.previousElementSibling; o.stuck0=t.classList.contains('stuck'); o.bef0=getComputedStyle(t,'::before').content;
+          const pr=prev.getBoundingClientRect(), x=Math.round(pr.left+pr.width/2), y=Math.round(pr.bottom-3), el=document.elementFromPoint(x,y); o.cardOk=!!el&&prev.contains(el); o.gap=Math.round(t.getBoundingClientRect().top-pr.bottom);
+          window.scrollTo(0,document.body.scrollHeight); await W(400); o.stuck1=t.classList.contains('stuck'); o.bef1=getComputedStyle(t,'::before').content; o.bg=getComputedStyle(t).backgroundColor;
+          window.scrollTo(0,0); await W(300); o.stuck2=t.classList.contains('stuck'); return o; }""")
+        check('ptabs-cover ('+('iPhone' if _ios else 'Android')+'): στην αρχή της σελίδας η κάρτα φωτογραφίας/ονόματος φαίνεται ολόκληρη (χωρίς κάλυμμα)· όταν κυλάς οι καρτέλες κολλάνε με αδιαφανές κάλυμμα· πίσω στην αρχή ξεκολλάνε',
+              r and not r['stuck0'] and r['bef0'] in ('none','normal') and r['cardOk'] and r['stuck1'] and r['bef1'] not in ('none','normal') and r['bg'] not in ('rgba(0, 0, 0, 0)','transparent') and not r['stuck2'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# trip-fish-loss (1.14.157): ερώτηση «Έχασες εξοπλισμό;» σε κάθε έξοδο, και στο ψαροντούφεκο')
     _tfl="if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-fprof','spear');localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tf1',start:Date.now()-40*60000,due:Date.now()+3*3600000,route:'TF',last:{lat:34.7,lon:32.4,t:Date.now()}}));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7,lon:32.4,t:Date.now()}));}"
     c=ctx(b); c.add_init_script(_tfl); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
@@ -4446,6 +4458,22 @@ with sync_playwright() as p:
     check('trip-type: η εγγραφή της εξόδου κρατά «στεριά»· μετά το τέλος ο τύπος ξαναγίνεται του Προφίλ· η επόμενη έξοδος προτείνει στεριά', r and r['prof']=='shore' and r['after']=='boat' and r['last']=='shore', r)
     check('trip-type: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# trip-type-form (1.14.177): η φόρμα έναρξης εξόδου ακολουθεί τον τύπο («Από πού ψαρεύεις;»), όχι το Προφίλ')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(800); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const st=()=>{ const lab=[...sh.querySelectorAll('.tmore label.fld>span')].map(x=>x.textContent); return {lure:!!sh.querySelector('.tlure'),sug:!!sh.querySelector('.lsugb'),cl:[...sh.querySelectorAll('.tmore button')].some(x=>/Λίστα ελέγχου/.test(x.textContent)),port:lab.find(x=>/Λιμάνι|Σημείο εκκίνησης/.test(x))||''}; };
+      const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(250); };
+      const rt=sh.querySelector('.twhere input'); rt.value='Πωμός'; o.boat=st();
+      await pick(/Ψαροντούφεκο/); o.spear=st(); o.keep=sh.querySelector('.twhere input').value;
+      await pick(/Λίμνη/); o.lake=st(); await pick(/Στεριά/); o.shore=st(); await pick(/Βάρκα/); o.boat2=st();
+      await pick(/Ψαροντούφεκο/); o.base0=AK.prof(); sh.querySelector('.tgo').click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.sp=sf.prof; o.lureSaved=sf.lure||null;
+      return o; }""")
+    check('trip-type-form: Βάρκα: τεχνητά + λίστα ελέγχου + «Λιμάνι αναχώρησης»· Ψαροντούφεκο: χωρίς προτάσεις/τεχνητά/λίστα, «Λιμάνι ή σημείο εκκίνησης», το «Πού πας» μένει',
+          r and r['boat']['lure'] and r['boat']['cl'] and r['boat']['port']=='Λιμάνι αναχώρησης' and not r['spear']['lure'] and not r['spear']['sug'] and not r['spear']['cl'] and r['spear']['port']=='Λιμάνι ή σημείο εκκίνησης' and r['keep']=='Πωμός', r)
+    check('trip-type-form: Λίμνη «Σημείο εκκίνησης» χωρίς λίστα, Στεριά με τεχνητά χωρίς λίστα, πίσω σε Βάρκα όλα ξανά· όσο είναι ανοιχτή η φόρμα το Προφίλ ίδιο',
+          r and r['lake']['lure'] and not r['lake']['cl'] and r['lake']['port']=='Σημείο εκκίνησης' and r['shore']['lure'] and not r['shore']['cl'] and r['boat2']['cl'] and r['boat2']['lure'] and r['base0']=='boat', r)
+    check('trip-type-form: έξοδος ψαροντουφέκου χωρίς τεχνητά στην έξοδο', r and r['sp']=='spear' and r['lureSaved'] is None and not pg._errs, [r,pg._errs]); c.close()
+
     print('# lake-split (1.14.173): η προσωπική πρόγνωση δεν ανακατεύει λίμνη και θάλασσα')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'s1',date:'2026-11-01',time:'07:00',species:'Λαβράκι',lat:34.7,lon:33.1,prof:'boat',_u:1},{id:'s2',date:'2026-11-02',time:'07:00',species:'Σαργός',lat:34.7,lon:33.1,_u:1},{id:'l1',date:'2026-11-03',time:'08:00',species:'Πέστροφα',lat:34.9,lon:32.9,prof:'lake',_u:1},{id:'l2',date:'2026-11-04',time:'08:00',species:'Κυπρίνος',lat:34.9,lon:32.9,trip:'tl',_u:1}]));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t1',sid:'ts',date:'2026-11-01',startMs:1,endMs:7200001,prof:'boat',_u:1},{id:'t2',sid:'tl',date:'2026-11-04',startMs:2,endMs:7200002,prof:'lake',_u:1}]));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
@@ -4478,6 +4506,19 @@ with sync_playwright() as p:
       o.st=JSON.parse(localStorage.getItem('alkyon-notify')||'{}').s2d; return o; }""")
     check('s2-optin: ρύθμιση στις Ειδοποιήσεις, κλειστή από προεπιλογή, ενεργή μόνο με «Καμπές της πίεσης»· το άνοιγμα μένει',
           r and 'καθημερινό κύμα' in r['txt'] and r['off'] and r['dis0'] and not r['dis1'] and r['st'] is True and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# no-blink (1.14.176): αλλαγή ρύθμισης χωρίς «αναβόσβημα» της σελίδας')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{ const n=JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); n.on=true; localStorage.setItem('alkyon-notify',JSON.stringify(n)); }"); pg.reload(); pg.wait_for_timeout(3000)   # ενεργές ειδοποιήσεις: κάθε αλλαγή → sync() → draw()
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, M=document.getElementById('main'); o.settled=M.classList.contains('settled');
+      window.scrollTo(0,400); await W(200); const y0=window.scrollY, p0=M.querySelector('.page');
+      const qu=[...document.querySelectorAll('label.tg')].find(l=>/Ησυχία τη νύχτα/.test(l.textContent)).querySelector('input'); qu.click(); await W(30);
+      const p1=M.querySelector('.page'); o.rebuilt=p1!==p0; o.anim=getComputedStyle(p1).animationName; const cd=p1.querySelector('.card'); o.canim=cd?getComputedStyle(cd).animationName:'?';
+      o.running=p1.getAnimations({subtree:true}).filter(a=>a.animationName==='pgin'||a.animationName==='pin').length; o.dy=Math.abs(window.scrollY-y0);
+      location.hash='#guide'; await W(60); o.fresh=!M.classList.contains('settled'); const g=M.querySelector('.page'); o.ganim=g?getComputedStyle(g).animationName:'?'; await W(900); o.gsettled=M.classList.contains('settled');
+      const sh=AK.sheet({title:'t',body:AK.h('div',null,AK.h('section',{class:'card',text:'a'}))}); await W(700); const bd=sh.el.querySelector('.body'); bd.append(AK.h('section',{class:'card nbk',text:'b'})); await W(30); o.sanim=getComputedStyle(bd.querySelector('.nbk')).animationName; sh.close(); return o; }""")
+    check('no-blink: Ειδοποιήσεις: ο διακόπτης ξαναχτίζει τη σελίδα χωρίς κίνηση εισόδου (.page/.card), στο ίδιο ύψος· νέα σελίδα (Οδηγός) έχει ακόμα την κίνηση την πρώτη φορά· το ίδιο μέσα σε φύλλο μετά το άνοιγμα',
+          r and r['settled'] and r['rebuilt'] and r['anim']=='none' and r['canim']=='none' and r['running']==0 and r['dy']<=2 and r['fresh'] and r['ganim']=='pgin' and r['gsettled'] and r['sanim']=='none' and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

@@ -409,7 +409,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   /* trip-type (1.14.172, Dinos 21:51 «ναι, επιλογή στην έναρξη»): από πού ψαρεύεις σε αυτή την έξοδο· προεπιλογή ο τύπος της προηγούμενης εξόδου, αλλιώς του Προφίλ.
      Ο τύπος μένει στην έξοδο και στα ψάρια της· αλλάζει το εικονίδιο και την οθόνη εξόδου. Το Προφίλ δεν αλλάζει. */
   var tp0=ls.get('alkyon-trip-prof-last',null), tProf=B.PROF[tp0]?tp0:(B.profBase?B.profBase():B.prof()), tpRow=h('div',{class:'tptype',role:'radiogroup','aria-label':T('Από πού ψαρεύεις;','Where are you fishing from?')});
-  function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ tProf=k; tpDraw(); }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:B.PROF[k]})); })); }
+  function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ if(tProf===k) return; tProf=k; tpDraw(); typeParts(); }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:B.PROF[k]})); })); }
   tpDraw();
   function setDur(hrs){ var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); }
   [2,3,4,6,8].forEach(function(x){ chips.append(h('button',{type:'button',class:'chip',data:{h:x},text:x+T(' ώρες',' h'),onclick:function(){ setDur(x); }})); }); setDur(4);
@@ -420,7 +420,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var rt=h('input',{type:'text',maxlength:'80',value:rv,placeholder:T('Πού πας; (προαιρετικό) π.χ. Πωμός','Where? (optional) e.g. Pomos'),autocomplete:'off',autocapitalize:'sentences',name:'alk-trip-where',enterkeyhint:'done',spellcheck:'false'});
   var sil=h('select',{class:'select'}); [[0,T('Χωρίς','Off')],[30,T('Μετά από 30 λεπτά','After 30 minutes')],[60,T('Μετά από 60 λεπτά','After 60 minutes')],[90,T('Μετά από 90 λεπτά','After 90 minutes')]].forEach(function(o){ sil.append(h('option',{value:String(o[0]),text:o[1]})); }); sil.value=String(d.sil!=null?d.sil:60);
   var nt=h('input',{type:'checkbox',checked:true}), gpAuto=ls.get('alkyon-gps-auto','0')==='1', gp=h('input',{type:'checkbox',checked:gpsOn()||gpAuto});
-  var c=hasContact(d), logged=!!Cl(), ex=B.tripStartExtras?B.tripStartExtras(rt):null, lb=B.lureStartBlock?B.lureStartBlock():null;
+  var c=hasContact(d), logged=!!Cl(), ex=null, lb=null, lsg=null; /* trip-type-form: χτίζονται στο typeParts() με τον τύπο της εξόδου */
   /* απλή μορφή: επαφή σε μία γραμμή, πότε γυρνάς, πού πας, ειδοποίηση· τα υπόλοιπα στο «Περισσότερα» */
   var SH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
   var info=h('button',{type:'button',class:'tcontact'+(c&&logged?' ok':' warn'),onclick:function(){ if(B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }},h('span',{class:'tci',html:SH}),
@@ -439,26 +439,35 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     var have={}; tgs.forEach(function(o){ have[tgKey(o)]=1; });
     sugg.forEach(function(o){ if(have[tgKey(o)]) return; tgChips.append(h('button',{type:'button',class:'chip sm',text:o.name,'aria-pressed':'false',onclick:function(){ tgAdd(o); }})); });
     tgN.textContent=tgs.length?' · '+tgs.length+T(' επιλεγμένα',' selected'):''; tgChips.scrollLeft=0; if(lsg) lsg.refresh(tgs); /* Φάση 2 τεχνητών: η πρόταση ακολουθεί τους στόχους */ }
-  try{ var tops={}, seen={}; B.store.raw('bites').forEach(function(b){ if(b.deleted||b.miss||!b.species) return; var k=String(b.latin||b.species).toLowerCase(); (tops[k]=tops[k]||{n:0,name:b.species,latin:b.latin||''}).n++; });
+  function buildSugg(){ sugg=[]; try{ var tops={}, seen={}; B.store.raw('bites').forEach(function(b){ if(b.deleted||b.miss||!b.species) return; var k=String(b.latin||b.species).toLowerCase(); (tops[k]=tops[k]||{n:0,name:b.species,latin:b.latin||''}).n++; });
     Object.keys(tops).sort(function(a,b){ return tops[b].n-tops[a].n; }).forEach(function(k){ var nm=String(tops[k].name).toLowerCase(); if(seen[nm]||seen[k]||sugg.length>=8) return; seen[nm]=seen[k]=1; sugg.push(tops[k]); });
     if(sugg.length<8){ var mi=new Date().getMonth(), REG=window.SPECIES_REG||{}, pp=B.lastPos?B.lastPos():null, cur=(B.prof&&B.prof()==='lake')?'f':(pp&&window.regionAt?window.regionAt(pp.lat,pp.lon):'m'), DB={};
       (window.SPECIES_DB||[]).forEach(function(r){ if(r[2]) DB[String(r[2]).toLowerCase()]=r; });
       (window.SPKB||[]).filter(function(x){ return x.l&&x.m&&(x.m[mi]||0)>=2&&DB[x.l.toLowerCase()]&&(REG[x.l.toLowerCase()]||'m').indexOf(cur)>=0; }).sort(function(a,b){ return (b.m[mi]||0)-(a.m[mi]||0); }).forEach(function(x){ var k=x.l.toLowerCase(), r=DB[k]; if(seen[k]||sugg.length>=8) return; var el=r[0]?String(r[0]).split('/')[0].trim():'', nm=EN_?(r[1]||el):(el||r[1]); if(!nm||seen[nm.toLowerCase()]) return; seen[k]=seen[nm.toLowerCase()]=1; sugg.push({name:nm,latin:r[2]}); }); }
-  }catch(e){}
-  var lsg=lb&&B.lureSugBlock?B.lureSugBlock(lb):null; if(lsg){ lsg.refresh(tgs); if(lb.onChange) lb.onChange(function(){ lsg.draw(); }); }
-  tgDraw();
+  }catch(e){} }
+  /* trip-type-form (1.14.177, Dinos 7/12 01:22/01:57): ό,τι εξαρτάται από τον τύπο της εξόδου ξαναχτίζεται όταν αλλάζεις «Από πού ψαρεύεις;»
+     (πριν χτιζόταν μία φορά με τον τύπο του Προφίλ): προτάσεις/τεχνητά (όχι στο ψαροντούφεκο, γλυκού νερού στη λίμνη), λιμάνι/σημείο εκκίνησης
+     και λίστα ελέγχου (μόνο βάρκα), είδη-στόχοι της εποχής (γλυκού νερού στη λίμνη), συμβουλή λαγοκέφαλων (βάρκα/στεριά). Ό,τι έχεις ήδη βάλει μένει. */
+  var lureW=h('div',{class:'tlurew'}), exW=h('div',{class:'texw'}), pestEl=null;
+  function typeParts(){ B.withProf(tProf,function(){ ex=B.tripStartExtras?B.tripStartExtras(rt):null; lb=B.lureStartBlock?B.lureStartBlock():null; lsg=lb&&B.lureSugBlock?B.lureSugBlock(lb):null; buildSugg(); });
+    if(lsg&&lb.onChange) lb.onChange(function(){ lsg.draw(); });
+    lureW.replaceChildren.apply(lureW,[lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null].filter(Boolean)); lureW.hidden=!lureW.firstChild;
+    exW.replaceChildren.apply(exW,ex?ex.nodes:[]);
+    if(pestEl) pestEl.hidden=!(tProf==='boat'||tProf==='shore');
+    tgDraw(); }
+  typeParts();
   var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Τι ψάχνεις; (προαιρετικό, έως 4)','What are you after? (optional, up to 4)'),tgN),tgChips);
   var more=h('details',{class:'tmore'},h('summary',{text:T('Περισσότερες ρυθμίσεις','More settings')}),
     h('label',{class:'fld'},h('span',{text:T('Αν χαθεί η επαφή με το κινητό','If contact with the phone is lost')}),sil,h('small',{text:T('Αν το κινητό σταματήσει να στέλνει σήμα για τόσο χρόνο, σε ρωτά στο Telegram και μετά ειδοποιεί την επαφή.','If the phone stops sending a signal this long, it asks you on Telegram, then alerts your contact.')})),
-    ex?ex.nodes:null);
+    exW);
   /* 1.8.31: έξω από τις «Περισσότερες ρυθμίσεις», για να φαίνεται */
   var gpRow=h('div',null,h('label',{class:'tg'},gp,h('span',{text:T('Καταγραφή διαδρομής GPS (περισσότερη μπαταρία)','Record GPS route (uses more battery)')})),gpAuto?h('p',{class:'trhint warn',text:T('Την προηγούμενη φορά το κινητό δεν έδωσε άδεια θέσης και η καταγραφή έκλεισε. Την άνοιξα ξανά: αν σε ρωτήσει το κινητό, πάτα «Να επιτρέπεται».','Last time the phone did not allow location and recording turned off. Ticked again: if the phone asks, tap “Allow”.')}):null);
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
-    ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf); start({prof:tProf,due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
+    ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf); start({prof:tProf,due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
   var body=h('div',{class:'bform tstart'},info,B.offline?B.offline.precheckLink():null /* offline-areas (§20) */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
-    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null,more,go);
+    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
-  try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn) body.insertBefore(h('p',{class:'pesthint',text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}),go); }catch(e){}
+  try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); body.insertBefore(pestEl,go); } }catch(e){}
   body.insertBefore(h('div',{class:'fld'},h('span',{text:T('Από πού ψαρεύεις;','Where are you fishing from?')}),tpRow),body.firstChild);   /* trip-type: πρώτο στη φόρμα */
   var sh=B.sheet({title:T('Έξοδος για ψάρεμα','Fishing trip'),body:body});
 };

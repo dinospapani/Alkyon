@@ -125,7 +125,7 @@ function sheet(o){
        Σε υπολογιστή (ποντίκι) μένει η αυτόματη εστίαση, χωρίς κύλιση. */
     var coarse=false; try{ coarse=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window&&navigator.maxTouchPoints>0); }catch(x){}
     if(f&&o.focus&&!coarse){ try{ f.focus({preventScroll:true}); }catch(x){ f.focus(); } }
-    var bd=box.querySelector('.body'); if(bd) bd.scrollTop=0; });
+    var bd=box.querySelector('.body'); if(bd) bd.scrollTop=0; setTimeout(function(){ box.classList.add('settled'); },450); /* no-blink (1.14.176): ό,τι ξαναχτιστεί μέσα στο φύλλο μετά το άνοιγμα, χωρίς κίνηση εισόδου */ });
   function out(quick){ scrim.classList.remove('on'); box.classList.remove('on'); setTimeout(function(){ scrim.remove(); box.remove(); },quick?0:260); }
   var api={close:function(quick,how){
     if(openSheet!==api) return; openSheet=parent; document.removeEventListener('keydown',key);
