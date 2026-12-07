@@ -704,3 +704,6 @@ body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text
 /* alerts-status (1.14.179): όσο ενημερώνεται ο server, η γραμμή κατάστασης των Ειδοποιήσεων απλώς αχνίζει (ίδιο κείμενο, ίδιο ύψος) */
 .alst{transition:opacity .2s}
 .alst.busy{opacity:.55}
+/* home-action (1.14.185): το κύριο κουμπί της Αρχικής σε μία γραμμή, και με μεγάλο όνομα σημείου (… στο τέλος) */
+.sppage .spgo>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sppage .spgo>i{flex:none}

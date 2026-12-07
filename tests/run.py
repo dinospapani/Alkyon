@@ -4563,10 +4563,10 @@ with sync_playwright() as p:
 
     print('# sp-img2 (1.14.182): εικόνα για Θράψαλο, Painted comber, Στήρα στο Ημερολόγιο')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000)
-    pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-09',time:'19:00',species:'European flying squid',cnt:20,weight:20}); AK.store.save('bites',{date:'2026-10-25',time:'07:23',species:'Painted comber',cnt:2}); AK.store.save('bites',{date:'2026-10-24',time:'07:00',species:'Στήρα'}); }")
+    pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-09',time:'19:00',species:'European flying squid',cnt:20,weight:20}); AK.store.save('bites',{date:'2026-10-25',time:'07:23',species:'Painted comber',cnt:2}); AK.store.save('bites',{date:'2026-10-24',time:'07:00',species:'Στήρα'}); AK.store.save('bites',{date:'2026-10-23',time:'07:00',species:'Cuttlefish'}); AK.store.save('bites',{date:'2026-10-22',time:'07:00',species:'Grouper'}); }")
     pg.reload(); pg.wait_for_timeout(3500)
-    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae/.test(x[0]))")
-    check('sp-img2: τα 3 είδη του screenshot έχουν εικόνα και φορτώνει', len(r)>=3 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
+    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae|sepia-officinalis/.test(x[0]))")
+    check('sp-img2 / sp-alias: τα 3 είδη του screenshot + «Cuttlefish» (1.14.184) έχουν εικόνα και φορτώνει', len(r)>=4 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
 
     print('# headback-sea (1.14.183): «Πότε να γυρίσεις» μόνο αφού βγεις (θάλασσα ή > 300 m από την αρχή)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
@@ -4574,6 +4574,76 @@ with sync_playwright() as p:
       o.a=f({lat:34.7950,lon:32.4300}); o.b=f({lat:34.7958,lon:32.4300}); o.c=f({lat:34.7990,lon:32.4300}); o.d=f({lat:34.7950,lon:32.4300});
       AK.trip.state=()=>({active:true,id:'hb2'}); o.e=f({lat:34.7950,lon:32.4300}); AK.trip.state=st; return o; }""")
     check('headback-sea: στο σπίτι όχι · 90 m όχι · 450 m ναι · πίσω στο σπίτι μένει ναι (ίδια έξοδος) · νέα έξοδος ξανά όχι', r=={'a':False,'b':False,'c':True,'d':True,'e':False} and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# home-action (1.14.185): η Αρχική έχει μία κύρια ενέργεια (Άνοιξε σημείο / Βρες σημείο / Συνέχεια)')
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.ha){sessionStorage.ha=1;localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fside','boat');}")
+    pg=page(c); pg.set_viewport_size({'width':360,'height':640}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""()=>{ const P=(n)=>String(n).padStart(2,'0'), d=new Date(), td=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate()), o={};
+      const hrs=[...Array(24).keys()].map(h=>({hr:h,score:50+h,safe:true,wind:8,dir:270,wave:0.4}));
+      const fc=(safe)=>({id:'p1',t:Date.now(),fc:{days:[{date:td,best:72,safe:safe,why:safe?'':'wind',win:{s:16,e:18},hours:hrs,avgWind:8,avgWave:0.4}]}});
+      AK.ls.set('alkyon-places',[{id:'p1',name:'Test',lat:34.70,lon:33.00}]);
+      AK.ls.set('alkyon-fc7',fc(true)); AK.ls.set('alkyon-bs-top',null); o.find=AK._homeAct('boat');
+      AK.ls.set('alkyon-bs-top',{at:Date.now(),date:td,prof:'boat',rg:30,top:[{la:34.68,lo:33.03,s:81,cf:'high'}]});
+      o.bs=AK._homeAct('boat'); o.bsShore=AK._homeAct('shore');
+      [['2026-11-01',34.6601],['2026-11-01',34.6602],['2026-11-02',34.6603]].forEach(x=>AK.store.save('bites',{date:x[0],time:'07:00',species:'Sea bream',lat:x[1],lon:33.10,wdeg:265,wind:9}));
+      o.my=AK._homeAct('boat');
+      AK.ls.set('alkyon-fc7',fc(false)); o.bad=AK._homeAct('boat'); AK.ls.set('alkyon-fc7',null); o.none=AK._homeAct('boat');
+      AK.ls.set('alkyon-fc7',fc(true)); return o; }""")
+    ok=r['find'] and r['find']['k']=='find' and r['bs'] and r['bs']['k']=='bs' and r['bs']['n'].startswith('#1') and r['bsShore']['k']=='find' and r['my'] and r['my']['k']=='my' and abs(r['my']['lat']-34.66)<0.01 and r['bad'] is None and r['none'] is None
+    check('home-action: μέρα χωρίς σημείο → «Βρες» · Καλύτερα σημεία #1 (ίδιος τρόπος) · άλλος τρόπος → «Βρες» · δικό σου σημείο πρώτο · εκτός ορίων / χωρίς πρόγνωση → «Συνέχεια»', ok, r)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)); document.querySelectorAll('.sppage').forEach(x=>x.remove()); sessionStorage.removeItem('alkyon-sp-seen');
+      AK.store.raw('bites').slice().forEach(x=>AK.store.remove('bites',x.id)); let call=null; AK.mapGo=function(){ call=[...arguments]; };
+      AK.startPick(); await W(500); const p=document.querySelector('.sppage'), g=p&&p.querySelector('.spgo'); if(!g) return null;
+      const o={act:g.getAttribute('data-act'), tx:g.textContent, h:Math.round(g.getBoundingClientRect().height), one:g.querySelector('span').scrollHeight<=g.querySelector('span').clientHeight+2};
+      [...p.querySelectorAll('.spseg button, .spcard')].filter(x=>/Shore/.test(x.textContent))[0].click(); await W(100); o.shore=g.getAttribute('data-act');
+      [...p.querySelectorAll('.spseg button, .spcard')].filter(x=>/Offshore/.test(x.textContent))[0].click(); await W(100); o.boat=g.getAttribute('data-act');
+      g.click(); await W(800); o.closed=!document.querySelector('.sppage'); o.call=call; o.prof=localStorage.getItem('alkyon-fprof'); return o; }""")
+    check('home-action: κουμπί «Open spot #1 · … km» ≥ 44 px σε μία γραμμή (360×640) · Ακτή → «Βρες» · Σκάφος → ξανά σημείο · πάτημα: κλείνει, κρατά «boat», Χάρτης στο σημείο', r and r['act']=='bs' and r['tx'].startswith('Open spot #1') and r['h']>=44 and r['one'] and r['shore']=='find' and r['boat']=='bs' and r['closed'] and r['call'] and abs(r['call'][0]-34.68)<1e-6 and r['prof']=='boat' and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); c.add_init_script("if(!sessionStorage.hb){sessionStorage.hb=1;localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fside','boat');}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), P=(n)=>String(n).padStart(2,'0'), d=new Date(), td=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
+      AK.ls.set('alkyon-places',[{id:'p1',name:'Test',lat:34.70,lon:33.00}]); AK.ls.set('alkyon-fc7',{id:'p1',t:Date.now(),fc:{days:[{date:td,best:70,safe:true,win:{s:16,e:18},avgWind:5,avgWave:0.3}]}}); AK.ls.set('alkyon-bs-top',null);
+      document.querySelectorAll('.sppage').forEach(x=>x.remove()); let call=null; AK.bestSpots={go:function(){ call=[...arguments]; }, on:()=>false};
+      AK.startPick(); await W(500); const g=document.querySelector('.sppage .spgo'); const o={tx:g.textContent, act:g.getAttribute('data-act')}; const fc=AK.ls.get('alkyon-fc7',null), q=fc&&fc.id==='gps'?AK.lastPos():(AK.ls.get('alkyon-places',[])||[]).filter(x=>x.id===(fc&&fc.id))[0]; o.exp=q?[q.lat,q.lon]:null; g.click(); await W(800); o.call=call; return o; }""")
+    check('home-action (ΕΛ): «Βρες σημείο για σήμερα» → Καλύτερα σημεία γύρω από το σημείο της πρόγνωσης (ή τη θέση σου)', r and r['act']=='find' and r['tx'].startswith('Βρες σημείο για σήμερα') and r['call'] and r['call']==r['exp'] and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# voice-auto (1.14.186): φωνητική σημείωση χωρίς σήμα → κείμενο όταν έρθει σήμα → είδος/βάρος με «από φωνή — έλεγξε»')
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-stt-test','1')")
+    _stt={'n':0,'text':'συναγρίδα τρία κιλά με γαρίδα'}
+    def _sttf(r):
+        _stt['n']+=1; r.fulfill(status=200,content_type='application/json',body=json.dumps({'text':_stt['text']}),headers={'Access-Control-Allow-Origin':'*'})
+    c.route('**/wx/stt**',_sttf)
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const mk=async(t)=>{ const id=S.save('bites',{date:'2026-12-01',time:t,species:'',vnote:1,lat:34.6,lon:33.1}); await AK.vnote.put(id,new Blob([new Uint8Array([1,2,3])],{type:'audio/webm'})); return id; };
+      const a=await mk('07:00'); o.n1=await AK.vnoteTodo.auto(); const x=S.get('bites',a); o.a={sp:x.species,kg:x.kg,bait:x.bait,vauto:x.vauto,vtext:x.vtext};
+      o.toast=(document.querySelector('.toast')||{}).textContent||''; return o; }""")
+    ok=r and r['n1']==1 and r['a']['sp']=='Συναγρίδα' and r['a']['kg']==3 and r['a']['vauto']==1 and 'συναγρίδα' in (r['a']['vtext'] or '') and 'Συναγρίδα' in r['toast'] and _stt['n']==1
+    check('voice-auto: ηχογράφηση χωρίς είδος → /wx/stt → Συναγρίδα 3 kg, δόλωμα, σημάδι «από φωνή», ειδοποίηση «Έλεγξε»', ok and not pg._errs, [r,_stt,pg._errs])
+    pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const row=[...document.querySelectorAll('.fishrow')].find(e=>/Συναγρίδα/.test(e.textContent)); o.mark=!!row&&/από φωνή/.test(row.textContent);
+      const b=S.raw('bites').find(x=>x.vauto); AK.biteForm(b); await W(700); const hd=document.querySelector('.sheet .vnheard'); o.heard=hd?[hd.classList.contains('auto'),hd.textContent]:null;
+      const sv=[...document.querySelectorAll('.sheet button')].find(x=>/Αποθήκευση/.test(x.textContent)); if(sv) sv.click(); await W(1500); o.after=S.get('bites',b.id).vauto||0; return o; }""")
+    check('voice-auto: Ημερολόγιο «🎙 από φωνή — έλεγξε» · φόρμα «Από τη φωνητική σημείωση … «συναγρίδα…»» · «Αποθήκευση» → φεύγει το σημάδι', r and r['mark'] and r['heard'] and r['heard'][0] and 'συναγρίδα' in r['heard'][1] and r['after']==0 and not pg._errs, [r,pg._errs])
+    _stt['text']='δεν ξέρω τι είναι αυτό'
+    pg.wait_for_timeout(4000)   # πρώτα να περάσει ο αυτόματος έλεγχος των 6″ μετά το άνοιγμα
+    r=pg.evaluate("""async()=>{ const S=AK.store, o={}; const id=S.save('bites',{date:'2026-12-02',time:'08:00',species:'',vnote:1}); await AK.vnote.put(id,new Blob([new Uint8Array([4])],{type:'audio/webm'}));
+      o.n=await AK.vnoteTodo.auto(); const x=S.get('bites',id); o.x={sp:x.species,vtext:x.vtext,vauto:x.vauto||0,tried:!!x.vtried}; o.again=await AK.vnoteTodo.auto();
+      localStorage.setItem('alkyon-vauto','false'); const id2=S.save('bites',{date:'2026-12-03',time:'08:00',species:'',vnote:1}); await AK.vnote.put(id2,new Blob([new Uint8Array([5])])); o.off=await AK.vnoteTodo.auto(); o.off2=!S.get('bites',id2).vtried; return o; }""")
+    check('voice-auto: χωρίς είδος → μένει κενό με «Άκουσα» (vtext), όχι ξανά πριν τις 6 ώρες · ρύθμιση κλειστή → τίποτα δεν στέλνεται', r and r['n']==0 and r['x']['sp']=='' and r['x']['vtext']=='δεν ξέρω τι είναι αυτό' and r['x']['vauto']==0 and r['x']['tried'] and r['again']==0 and r['off']==0 and r['off2'] and _stt['n']==2 and not pg._errs, [r,_stt,pg._errs]); c.close()
+
+    print('# voice-off (1.14.187): χωρίς διαχειριστή η αυτόματη μετατροπή είναι κλειστή — τίποτα δεν στέλνεται, η ρύθμιση δεν φαίνεται')
+    c=ctx(b); _st2={'n':0}
+    def _sttf2(r):
+        _st2['n']+=1; r.fulfill(status=200,content_type='application/json',body='{"text":"συναγρίδα"}',headers={'Access-Control-Allow-Origin':'*'})
+    c.route('**/wx/stt**',_sttf2)
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const id=S.save('bites',{date:'2026-12-01',time:'07:00',species:'',vnote:1}); await AK.vnote.put(id,new Blob([new Uint8Array([1])],{type:'audio/webm'}));
+      o.gate=await AK.vnoteTodo.gate(); o.ok=AK.vnoteTodo.ok(); o.n=await AK.vnoteTodo.auto(); o.sp=S.get('bites',id).species; o.tried=!!S.get('bites',id).vtried;
+      AK.saySheet(); await W(700); o.sw=[...document.querySelectorAll('.sheet label')].some(e=>/Αυτόματη μετατροπή/.test(e.textContent)); return o; }""")
+    check('voice-off: χρήστης χωρίς διαχειριστή → gate όχι, τίποτα δεν στέλνεται στο /wx/stt, το ψάρι μένει όπως ήταν, χωρίς ρύθμιση στο Προφίλ › Φωνή', r and r['gate']==False and r['ok']==False and r['n']==0 and r['sp']=='' and not r['tried'] and not r['sw'] and _st2['n']==0 and not pg._errs, [r,_st2,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

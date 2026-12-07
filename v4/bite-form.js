@@ -473,6 +473,8 @@ B.biteForm=function(edit,opt){
     datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof))))),techList(prof,uniq(all.map(function(b){ return b.tech; }))),
     /* voice-offline (§18): ψάρι από τη θάλασσα χωρίς σήμα: άκου τη σημείωση και συμπλήρωσε (🎤 ή με το χέρι) */
     e&&e.vnote&&B.vnote?h('div',{class:'vnplay'},h('button',{class:'btn full',type:'button',text:T('▶ Άκου τη φωνητική σημείωση','▶ Play the voice note'),onclick:function(){ var me=this; B.vnote.get(e.id).then(function(bl){ if(!bl){ B.toast(T('Η ηχογράφηση δεν βρέθηκε σε αυτό το κινητό.','The recording is not on this phone.')); return; } var au=h('audio',{controls:true,src:URL.createObjectURL(bl)}); me.replaceWith(au); try{ var pr=au.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(x){} }); }}),!e.species?h('small',{class:'wn',text:T('Άκου τη σημείωση και συμπλήρωσε είδος, βάρος, μήκος (ή πάτα το μικρόφωνο πάνω δεξιά και πες τα ξανά). Τίποτα δεν αποθηκεύεται χωρίς «Αποθήκευση».','Play the note and fill in species, weight, length (or tap the microphone at the top right and say them again). Nothing is saved without “Save”.')}):null):null,
+    /* voice-auto (1.14.186): τι ακούστηκε στη φωνητική σημείωση (και αν συμπληρώθηκε αυτόματα) */
+    e&&e.vtext?h('p',{class:'vnheard'+(e.vauto?' auto':''),text:(e.vauto?'🎙 '+T('Από τη φωνητική σημείωση — έλεγξε και πάτα Αποθήκευση: «','From the voice note — check and press Save: “'):T('Άκουσα: «','Heard: “'))+e.vtext+T('»','”')}):null,
     top,pfRow,
     gearIt?h('p',{class:'gearnote',text:T('Εργαλείο: ','Gear: ')+(gearIt.name||'')}):null,
     h('section',{class:'bfcard'},
@@ -554,6 +556,7 @@ B.biteForm=function(edit,opt){
     if(!e&&!rec.lure&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
       if(pick){ var rr=ar.filter(function(r){ return an[r].tk===pick; })[0]; rec.lure={tk:pick,r:+rr}; } else if(ar.length===1){ rec.lure={tk:an[ar[0]].tk,r:+ar[0]}; if(!miss.checked&&!(rec.tk&&rec.tk.length)) rec.tk=[an[ar[0]].tk]; } }catch(x){} }
     if(rel.checked) rec.rel=true; else delete rec.rel;
+    delete rec.vauto;   /* voice-auto: το «από φωνή — έλεγξε» φεύγει όταν το αποθηκεύσεις εσύ */
     if(priv.checked) rec.priv=true; else delete rec.priv;
     /* συνθήκες: για νέο ψάρι κοντά στην τρέχουσα ώρα */
     var ms=Date.parse(dt), recent=Math.abs(Date.now()-ms)<=90*60000, needHist=false;

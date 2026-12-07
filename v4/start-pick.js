@@ -62,7 +62,11 @@ B.startPick=function(){ try{ sessionStorage.setItem('alkyon-sp-seen','1'); }catc
   var ask=h('input',{type:'checkbox',checked:raw('alkyon-askfp')==='0'}), go=h('button',{class:'spgo',type:'button'});
   /* 1.12.15: η φωτογραφία ακολουθεί την επιλογή (ακτή / σκάφος / ψαροντούφεκο) */
   function heroImg(){ return st.p==='spear'?'alk-hero-spear.jpg':st.s==='shore'?'alk-card-shore.jpg':'alk-hero-boat.jpg'; }
-  function lab(){ go.replaceChildren(h('span',{text:T('Συνέχεια · ','Continue · ')+label(st.p,st.s)}),h('i',{html:CHEV})); try{ var hi=pg&&pg.querySelector('.sphero'); if(hi&&!hi.classList.contains('day')) hi.style.backgroundImage='url('+heroImg()+')'; }catch(e){} }
+  /* home-action (1.14.185, §9, Dinos 7/12 10:48): το κύριο κουμπί είναι η μία κύρια ενέργεια της Αρχικής (homeAct): «Άνοιξε σημείο» αν υπάρχει σημείο της μέρας,
+     «Βρες σημείο» αν η μέρα είναι μέσα στα όρια χωρίς σημείο, αλλιώς «Συνέχεια» όπως πριν. Πάντα αποθηκεύει και την επιλογή Ακτή/Σκάφος/τρόπου. */
+  var act=null;
+  function lab(){ act=homeAct(st.p); var tx=!act?T('Συνέχεια · ','Continue · ')+label(st.p,st.s):act.k==='find'?(act.tom?T('Βρες σημείο για αύριο','Find a spot for tomorrow'):T('Βρες σημείο για σήμερα','Find a spot for today')):act.k==='bs'?T('Άνοιξε σημείο ','Open spot ')+act.n:T('Άνοιξε σημείο · ','Open spot · ')+act.n;
+    go.replaceChildren(h('span',{text:tx}),h('i',{html:CHEV})); go.classList.toggle('act',!!act); go.setAttribute('data-act',act?act.k:'go'); try{ var hi=pg&&pg.querySelector('.sphero'); if(hi&&!hi.classList.contains('day')) hi.style.backgroundImage='url('+heroImg()+')'; }catch(e){} }
   /* 1.12.22: το «πίσω» του κινητού κλείνει τη σελίδα χωρίς αλλαγή (όπως το «Παράλειψη»), αντί να βγάζει από την εφαρμογή ή τη σελίδα.
      Μπαίνει μία εγγραφή στο ιστορικό· αν κλείσει με κουμπί, την αφαιρούμε εμείς (δεν αλλάζει η διεύθυνση, άρα δεν μπλέκει με την πλοήγηση). */
   function title(){ return h('div',{class:'sptitle'},h('p',{class:'sphi',text:hello()}),(function(){ var c=todayChip(); return c?[c,h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')})]:[h('h1',{text:T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')}),h('p',{text:T('Διάλεξε πού και πώς ψαρεύεις','Choose where and how you fish')})]; })()); }
@@ -72,7 +76,9 @@ B.startPick=function(){ try{ sessionStorage.setItem('alkyon-sp-seen','1'); }catc
     if(fromPop!==true&&hist){ hist=false; try{ if(history.state&&history.state.spk) history.back(); }catch(e){} } }
   function key(e){ if(e.key==='Escape') close(); }
   spClose=close;
-  go.addEventListener('click',function(){ put('alkyon-fside',st.s); put('alkyon-fprof',st.p); put('alkyon-fprof-done','1'); put('alkyon-askfp',ask.checked?'0':'1'); B.emit('store','alkyon-fprof'); close(); });
+  go.addEventListener('click',function(){ var a=act; put('alkyon-fside',st.s); put('alkyon-fprof',st.p); put('alkyon-fprof-done','1'); put('alkyon-askfp',ask.checked?'0':'1'); B.emit('store','alkyon-fprof'); close();
+    if(a) setTimeout(function(){ try{ if(a.k==='find'){ if(B.bestSpots&&B.bestSpots.go){ if(a.pt) B.bestSpots.go(+a.pt.lat,+a.pt.lon); else B.bestSpots.go(); } else location.hash='#map'; }
+      else if(B.mapGo) B.mapGo(a.lat,a.lon,14,null,{lab:a.n,sea:true}); else location.hash='#map'; }catch(e){} },300); });
   var pg=h('div',{class:'sppage',role:'dialog','aria-modal':'true','aria-label':T('Πού ψαρεύεις σήμερα;','Where are you fishing today?')},
     h('div',{class:'sphero',style:{backgroundImage:'url('+heroImg()+')'}},h('span',{class:'spheroshade'}),
       h('button',{class:'spskip',type:'button',text:T('Παράλειψη','Skip'),title:T('Κλείσιμο χωρίς αλλαγή: θα ξαναρωτήσει την επόμενη φορά','Close without changes: it will ask again next time'),onclick:close}),brand(),
@@ -87,7 +93,7 @@ B.startPick=function(){ try{ sessionStorage.setItem('alkyon-sp-seen','1'); }catc
   function upgrade(){ try{ if(pg.classList.contains('spdayon')) return true; var dh=dayHero(); if(!dh) return false;
       var he=pg.querySelector('.sphero'), body=pg.querySelector('.spbody'), old=pg.querySelector('.sptitle'), k=pg.querySelector('.spk');
       he.classList.add('day'); he.style.backgroundImage='none'; he.insertBefore(dh,he.firstChild); pg.classList.add('spdayon');
-      if(old) old.remove(); body.insertBefore(title(),body.firstChild); if(k) k.replaceWith(picker(st,lab,true)); return true; }catch(e){ return false; } }
+      if(old) old.remove(); body.insertBefore(title(),body.firstChild); if(k) k.replaceWith(picker(st,lab,true)); lab(); return true; }catch(e){ return false; } }
   if(isLight()){ var ttl=pg.querySelector('.sptitle'), bd=pg.querySelector('.spbody'); if(ttl&&bd) bd.insertBefore(ttl,bd.firstChild); }
   if(!upgrade()&&B.fcBg){ /* παλιά ή καθόλου πρόγνωση: φέρνει νέα στο παρασκήνιο· όταν έρθει, η σελίδα γίνεται «η μέρα σου» */
     B.fcBg().then(function(c){ if(c&&!gone) upgrade(); }); }
@@ -224,6 +230,19 @@ function bsNear(pt,date,prof){ var c=ls.get('alkyon-bs-top',null); if(!pt||!c||!
   var rg=+c.rg>0?+c.rg:30;
   for(var i=0;i<c.top.length;i++){ var a=c.top[i]; if(!a||a.ban||!isFinite(a.la)||!isFinite(a.lo)||!isFinite(a.s)) continue; var k=bsKm(+pt.lat,+pt.lon,a.la,a.lo); if(k<=rg) return {a:a,i:i+1,km:k}; }
   return null; }
+/* home-action (1.14.185): η μία κύρια ενέργεια της Αρχικής, από τα ίδια δεδομένα με το φύλλο «Γιατί» (κανένας βαθμός δεν αλλάζει).
+   null = εκτός ορίων / χωρίς πρόγνωση («Συνέχεια») · {k:'my'} δικό σου σημείο με παρόμοιο άνεμο · {k:'bs'} το κορυφαίο κοντινό των «Καλύτερων σημείων» για τον τρόπο που διάλεξες ·
+   {k:'find'} μέρα μέσα στα όρια χωρίς σημείο → Χάρτης › Καλύτερα σημεία. Το βράδυ (όχι άλλες ώρες φωτός σήμερα) για το αύριο, όπως ο βαθμός. */
+function homeAct(prof){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
+  var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
+  var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }
+  if(!d.safe) return null;
+  var pt=fcPt(c);
+  if(B.mySpots&&d.win&&d.hours){ try{ var wh=d.hours.filter(function(q){ return q.hr>=d.win.s&&q.hr<=d.win.e; }), mw=B.mySpots.meanWind(wh), s1=mw?B.mySpots.find(mw.dir,mw.kn)[0]:null;
+    if(s1&&isFinite(s1.lat)&&isFinite(s1.lon)) return {k:'my',lat:s1.lat,lon:s1.lon,n:s1.name||T('το σημείο σου','your spot'),tom:tom}; }catch(e){} }
+  var bn=bsNear(pt,d.date,prof); if(bn) return {k:'bs',lat:bn.a.la,lon:bn.a.lo,n:'#'+bn.i+' · '+B.num(bn.km,1)+' km',tom:tom};
+  return {k:'find',pt:pt,tom:tom}; }catch(e){ return null; } }
+B._homeAct=homeAct;
 function dayAnswer(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.days||Date.now()-(c.t||0)>FC_MAX) return null;
   var d0=pNow(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), days=c.fc.days, d=days.filter(function(x){ return x.date===td; })[0]; if(!d) return null;
   var tom=false; if(!d.safe&&d.why==='night'){ d=days[days.indexOf(d)+1]; tom=true; if(!d) return null; }

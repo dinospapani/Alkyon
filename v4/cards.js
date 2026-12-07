@@ -312,9 +312,47 @@ function vnRemind(force){ if(navigator.onLine===false) return false; var L=vnPen
   B.toast((L.length===1?T('Έχεις 1 ψάρι με φωνητική σημείωση χωρίς είδος.','You have 1 catch with a voice note and no species.'):T('Έχεις ','You have ')+L.length+T(' ψάρια με φωνητική σημείωση χωρίς είδος.',' catches with a voice note and no species.')),12000,
     {label:T('Συμπλήρωσε ›','Complete ›'),fn:function(){ var b=vnPending()[0]; if(b&&B.biteForm) B.biteForm(b); }});
   return true; }
-window.addEventListener('online',function(){ setTimeout(function(){ vnRemind(false); },4000); });
-setTimeout(function(){ vnRemind(false); },6000);
-B.vnoteTodo={list:vnPending,remind:vnRemind};
+/* voice-auto (1.14.186, Κ1.19, Dinos 7/12 11:42: «ναι» · συμπλήρωση αμέσως με «από φωνή — έλεγξε» · ανοιχτό από προεπιλογή).
+   Η αναγνώριση του κινητού (Web Speech) δεν διαβάζει ηχογραφήσεις, οπότε μόλις έρθει σήμα η ηχογράφηση πάει στον Worker «wx» (/wx/stt,
+   Cloudflare Whisper, τίποτα δεν κρατιέται εκεί) → κείμενο → το ίδιο parseVoice(). Βρέθηκε είδος → συμπληρώνεται (είδος, κιλά, εκ., πόσα,
+   δόλωμα, απελευθέρωση· ΠΟΤΕ πάνω από ό,τι έγραψες) με σημάδι vauto («🎙 από φωνή — έλεγξε») ώσπου να πατήσεις «Αποθήκευση» στη φόρμα.
+   Δεν βρέθηκε → μένει η υπενθύμιση, και η φόρμα δείχνει «Άκουσα: …» (vtext). Η ηχογράφηση ΔΕΝ σβήνεται. Ρύθμιση: Προφίλ › Φωνή (alkyon-vauto). */
+var STT_URL='https://alkyonfishing.com/wx/stt', VA_RETRY=6*3600000, vaBusy=false;
+function vaOn(){ return B.ls.get('alkyon-vauto',true)!==false; }
+/* voice-off (1.14.187, Dinos 7/12 14:08: «εκτός λειτουργίας για τους χρήστες μέχρι να αποφασίσουμε»): η αυτόματη μετατροπή δουλεύει
+   ΜΟΝΟ για τον διαχειριστή (portNotes.isAdmin)· για όλους τους άλλους δεν στέλνεται τίποτα και η ρύθμιση δεν φαίνεται. Για να ανοίξει
+   σε όλους: vaGate() → Promise.resolve(true). Στους αυτόματους ελέγχους ανοίγει μόνο με alkyon-stt-test = 1. */
+function vaTest(){ try{ return !!navigator.webdriver&&localStorage.getItem('alkyon-stt-test')==='1'; }catch(e){ return false; } }
+function vaOk(){ return vaTest()||B.ls.get('alkyon-vauto-ok',false)===true; }
+function vaGate(){ if(vaTest()) return Promise.resolve(true);
+  if(!B.loadScripts) return Promise.resolve(false);
+  return B.loadScripts(['portnotes.js']).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; })
+    .then(function(y){ y=!!y; B.ls.set('alkyon-vauto-ok',y); return y; },function(){ return vaOk(); }); }
+/* στους αυτόματους ελέγχους (navigator.webdriver) δεν καλείται ο πραγματικός Worker, εκτός αν το test το ζητήσει (alkyon-stt-test = 1) */
+function vaUrl(){ try{ if(navigator.webdriver&&localStorage.getItem('alkyon-stt-test')!=='1') return ''; }catch(e){} return STT_URL; }
+function vaApply(cur,text){ var upd={vtried:Date.now()}; if(!text) return upd; upd.vtext=String(text).slice(0,500); var r=parseVoice(text); if(!r||!r.species) return upd;
+  upd.species=r.species.disp; if(r.species.la&&!cur.latin) upd.latin=r.species.la; upd.vauto=1;
+  if(r.kg!=null&&(cur.kg==null||cur.kg==='')) upd.kg=r.kg; if(r.len!=null&&(cur.len==null||cur.len==='')) upd.len=r.len;
+  if(r.cnt>1&&!(+cur.cnt>1)) upd.cnt=r.cnt; if(r.bait&&!cur.bait) upd.bait=r.bait; if(r.rel&&!cur.rel) upd.rel=true; return upd; }
+function vnAuto(){ var url=vaUrl(); if(vaBusy||!url||!vaOn()||navigator.onLine===false||typeof fetch!=='function') return Promise.resolve(0);
+  var now=Date.now(), L=vnPending().filter(function(b){ return !b.vtried||now-b.vtried>VA_RETRY; }).slice(0,5); if(!L.length) return Promise.resolve(0);
+  vaBusy=true; return vaGate().then(function(ok){ if(!ok){ vaBusy=false; return 0; } return vaRun(url,L); },function(){ vaBusy=false; return 0; }); }
+function vaRun(url,L){ var lang=vlang().slice(0,2), found=[], p=Promise.resolve();
+  L.forEach(function(b){ p=p.then(function(){ return aGet(b.id).then(function(blob){ if(!blob||!blob.size) return;
+    return fetch(url+'?lang='+lang,{method:'POST',body:blob,headers:{'Content-Type':blob.type||'audio/webm'}}).then(function(r){ return r.ok?r.json():null; }).then(function(j){
+      if(!j) return; var cur=B.store.get('bites',b.id); if(!cur||cur.species||cur.deleted) return; var upd=vaApply(cur,j.text);
+      B.store.save('bites',Object.assign({},cur,upd)); if(upd.vauto) found.push(Object.assign({},cur,upd)); }); }).catch(function(){}); }); });
+  return p.then(function(){ vaBusy=false; B.emit('store','alkyon-bites');
+    if(found.length){ var f=found[0], msg=[(f.cnt>1?f.cnt+' × ':'')+f.species,f.kg!=null?f.kg+' kg':null,f.len!=null?f.len+' cm':null].filter(Boolean).join(' · ');
+      B.toast((found.length===1?T('Από τη φωνητική σημείωση: ','From the voice note: ')+msg:T('Συμπληρώθηκαν ','Filled in ')+found.length+T(' ψάρια από φωνητικές σημειώσεις.',' catches from voice notes.')),12000,
+        {label:T('Έλεγξε ›','Check ›'),fn:function(){ var b2=B.store.get('bites',f.id); if(b2&&B.biteForm) B.biteForm(b2); }}); }
+    return found.length; },function(){ vaBusy=false; return 0; }); }
+function vnOnline(){ vnAuto().then(function(n){ if(!n) vnRemind(false); }); }
+window.addEventListener('online',function(){ setTimeout(vnOnline,4000); });
+setTimeout(vnOnline,6000);
+/* voice-off (1.14.187): ο διαχειριστής να βλέπει τη ρύθμιση στο Προφίλ › Φωνή χωρίς να περιμένει φωνητική σημείωση */
+setTimeout(function(){ try{ if(!vaTest()&&B.cloud&&B.cloud.session&&B.cloud.session()) vaGate(); }catch(e){} },7000);
+B.vnoteTodo={list:vnPending,remind:vnRemind,auto:vnAuto,apply:vaApply,on:vaOn,ok:vaOk,gate:vaGate};
 /* ---------- 1.9.68: φωνητικές ερωτήσεις («πόσα ψάρια;», «πόσο αέρα;», «τι ώρα δύει;», «πόσο μακριά το λιμάνι;») ---------- */
 function here(){ var f=(B.trip&&B.trip.fix&&B.trip.fix())||(B.lastPos&&B.lastPos()); return f&&f.lat!=null?f:null; }
 function hm(min){ min=((Math.round(min)%1440)+1440)%1440; return B.pad(Math.floor(min/60))+':'+B.pad(min%60); }
