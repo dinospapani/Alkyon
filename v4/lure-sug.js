@@ -158,8 +158,9 @@ function cardBody(sg,onPick){ var box=h('div',{class:'lsug'});
   if(sg.adv) box.append(h('p',{class:'lsadv'},h('b',{text:sg.adv.t}),' · '+sg.adv.why+(sg.adv.sink?' · '+sg.adv.sink:'')+' ('+sg.adv.src+')'));
   return box; }
 /* 1) φόρμα έναρξης εξόδου: «Τι να βάλεις σήμερα» με «Ξεκίνα με αυτό» */
-B.lureSugBlock=function(lb){ if((B.prof&&B.prof())==='spear'||!lb) return null; var el=h('div',{class:'fld lsugb'}), tg=[], depth=null;
-  function draw(){ var mode=lb.mode?lb.mode():null, sg=suggest({targets:tg,ctx:ctxNow({mode:mode,boat:lb.light?!!lb.light():null}),box:lb.box?lb.box():null,depth:depth});
+B.lureSugBlock=function(lb){ if((B.prof&&B.prof())==='spear'||!lb) return null; var el=h('div',{class:'fld lsugb'}), tg=[], depth=null, bp=B.prof?B.prof():null; /* trip-type-form: ο τύπος της φόρμας, και στα ξαναζωγραφίσματα μετά */
+  function draw(){ if(B.withProf&&bp) return B.withProf(bp,draw0); return draw0(); }
+  function draw0(){ var mode=lb.mode?lb.mode():null, sg=suggest({targets:tg,ctx:ctxNow({mode:mode,boat:lb.light?!!lb.light():null}),box:lb.box?lb.box():null,depth:depth});
     el.replaceChildren(); if(!sg.items.length&&!sg.practice.length&&!sg.test){ el.hidden=true; return; } el.hidden=false;
     el.append(h('span',{},T('Τι να βάλεις σήμερα','What to use today'),h('em',{class:'tgn',text:ctxLine(sg.ctx)?' · '+ctxLine(sg.ctx):''})),cardBody(sg,function(id,test){ lb.first(id,test); B.toast((test?T('Δοκιμή: ','Test: '):T('Στο νερό: ','In the water: '))+(B.lure?B.lure.label(tk(id)):''),2500); draw(); }),
       h('small',{class:'sub',text:CONFN[sg.conf]+(sg.q&&sg.q.near?T(' · με λίγα δεδομένα μετράνε και κοντινές συνθήκες φωτός',' · with little data, nearby light counts too'):'')})); }

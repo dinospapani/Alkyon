@@ -4446,6 +4446,22 @@ with sync_playwright() as p:
     check('trip-type: η εγγραφή της εξόδου κρατά «στεριά»· μετά το τέλος ο τύπος ξαναγίνεται του Προφίλ· η επόμενη έξοδος προτείνει στεριά', r and r['prof']=='shore' and r['after']=='boat' and r['last']=='shore', r)
     check('trip-type: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# trip-type-form (1.14.177): η φόρμα έναρξης εξόδου ακολουθεί τον τύπο («Από πού ψαρεύεις;»), όχι το Προφίλ')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(800); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const st=()=>{ const lab=[...sh.querySelectorAll('.tmore label.fld>span')].map(x=>x.textContent); return {lure:!!sh.querySelector('.tlure'),sug:!!sh.querySelector('.lsugb'),cl:[...sh.querySelectorAll('.tmore button')].some(x=>/Λίστα ελέγχου/.test(x.textContent)),port:lab.find(x=>/Λιμάνι|Σημείο εκκίνησης/.test(x))||''}; };
+      const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(250); };
+      const rt=sh.querySelector('.twhere input'); rt.value='Πωμός'; o.boat=st();
+      await pick(/Ψαροντούφεκο/); o.spear=st(); o.keep=sh.querySelector('.twhere input').value;
+      await pick(/Λίμνη/); o.lake=st(); await pick(/Στεριά/); o.shore=st(); await pick(/Βάρκα/); o.boat2=st();
+      await pick(/Ψαροντούφεκο/); o.base0=AK.prof(); sh.querySelector('.tgo').click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.sp=sf.prof; o.lureSaved=sf.lure||null;
+      return o; }""")
+    check('trip-type-form: Βάρκα: τεχνητά + λίστα ελέγχου + «Λιμάνι αναχώρησης»· Ψαροντούφεκο: χωρίς προτάσεις/τεχνητά/λίστα, «Λιμάνι ή σημείο εκκίνησης», το «Πού πας» μένει',
+          r and r['boat']['lure'] and r['boat']['cl'] and r['boat']['port']=='Λιμάνι αναχώρησης' and not r['spear']['lure'] and not r['spear']['sug'] and not r['spear']['cl'] and r['spear']['port']=='Λιμάνι ή σημείο εκκίνησης' and r['keep']=='Πωμός', r)
+    check('trip-type-form: Λίμνη «Σημείο εκκίνησης» χωρίς λίστα, Στεριά με τεχνητά χωρίς λίστα, πίσω σε Βάρκα όλα ξανά· όσο είναι ανοιχτή η φόρμα το Προφίλ ίδιο',
+          r and r['lake']['lure'] and not r['lake']['cl'] and r['lake']['port']=='Σημείο εκκίνησης' and r['shore']['lure'] and not r['shore']['cl'] and r['boat2']['cl'] and r['boat2']['lure'] and r['base0']=='boat', r)
+    check('trip-type-form: έξοδος ψαροντουφέκου χωρίς τεχνητά στην έξοδο', r and r['sp']=='spear' and r['lureSaved'] is None and not pg._errs, [r,pg._errs]); c.close()
+
     print('# lake-split (1.14.173): η προσωπική πρόγνωση δεν ανακατεύει λίμνη και θάλασσα')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__ls){sessionStorage.__ls=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'s1',date:'2026-11-01',time:'07:00',species:'Λαβράκι',lat:34.7,lon:33.1,prof:'boat',_u:1},{id:'s2',date:'2026-11-02',time:'07:00',species:'Σαργός',lat:34.7,lon:33.1,_u:1},{id:'l1',date:'2026-11-03',time:'08:00',species:'Πέστροφα',lat:34.9,lon:32.9,prof:'lake',_u:1},{id:'l2',date:'2026-11-04',time:'08:00',species:'Κυπρίνος',lat:34.9,lon:32.9,trip:'tl',_u:1}]));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t1',sid:'ts',date:'2026-11-01',startMs:1,endMs:7200001,prof:'boat',_u:1},{id:'t2',sid:'tl',date:'2026-11-04',startMs:2,endMs:7200002,prof:'lake',_u:1}]));}")
     pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)

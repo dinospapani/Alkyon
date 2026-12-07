@@ -91,9 +91,13 @@ var PROF={boat:T('Βάρκα','Offshore'),shore:T('Στεριά','Shore'),lake:T
 function profBase(){ var p=ls.raw('alkyon-fprof'); return PROF[p]?p:'boat'; }
 var tpMemo={r:undefined,p:null};
 function tripProf(){ var r=ls.raw('alkyon-safe'); if(r!==tpMemo.r){ tpMemo.r=r; var p=null; try{ var s=r&&JSON.parse(r); if(s&&s.active&&PROF[s.prof]) p=s.prof; }catch(e){} tpMemo.p=p; } return tpMemo.p; }
-function prof(){ return tripProf()||profBase(); }
+/* trip-type-form (1.14.177, Dinos 7/12 01:57 «ναι»): στη φόρμα έναρξης εξόδου τα κομμάτια χτίζονται με τον τύπο που διάλεξες («Από πού ψαρεύεις;»),
+   όχι με τον τύπο του Προφίλ. withProf(p,fn): ΜΟΝΟ συγχρονικά, για το χτίσιμο/ξαναζωγράφισμα αυτών των κομματιών· μετά επιστρέφει όπως ήταν. */
+var profTmp=null;
+function prof(){ return tripProf()||profTmp||profBase(); }
+function withProf(p,fn){ var o=profTmp; profTmp=PROF[p]?p:null; try{ return fn(); }finally{ profTmp=o; } }
 
-window.AK={LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,profBase:profBase,tripProf:tripProf,PROF:PROF,
+window.AK={LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
   classic:function(q){ return '../'+(q||''); }};   /* 1.10.11: το classic.html αφαιρέθηκε· η ρίζα κάνει την ίδια ανακατεύθυνση */
 /* native-files (1.14.134): ΜΙΑ συνάρτηση για κάθε «κατέβασμα» αρχείου (αντίγραφο, CSV, εξοπλισμός, κάρτα…).
    Στην εφαρμογή (Android και iPhone) το <a download> δεν κάνει τίποτα μέσα στο WebView: το αρχείο γράφεται στην cache
