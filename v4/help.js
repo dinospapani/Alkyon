@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.189',[T('Όταν ξανανοίγεις την εφαρμογή στη σελίδα που ήσουν, μόλις αγγίξεις την οθόνη ή αλλάξεις σελίδα δεν σε ξαναγυρίζει στο παλιό ύψος.','When the app reopens on the page you were on, it no longer pulls you back to the old position once you touch the screen or change page.')]],
  ['1.14.188',[T('Χάρτης: το παρατεταμένο πάτημα δεν επιλέγει πια κείμενο (π.χ. στο πλαίσιο «#1 · km» πάνω) και δεν ανοίγει το μενού αντιγραφής.','Map: a long press no longer selects text (e.g. on the “#1 · km” box at the top) or opens the copy menu.')]],
  ['1.14.187',[T('Μικρές βελτιώσεις στη φωνή και στις φωνητικές σημειώσεις.','Small improvements to voice and voice notes.')]],
  ['1.14.185',[T('Αρχική: το κύριο κουμπί σε πάει εκεί που αξίζει σήμερα — «Άνοιξε σημείο» (δικό σου σημείο με παρόμοιο άνεμο ή το κορυφαίο κοντινό των Καλύτερων σημείων) ανοίγει τον Χάρτη στο σημείο· χωρίς σημείο «Βρες σημείο για σήμερα» ανοίγει τα Καλύτερα σημεία· σε μέρα εκτός ορίων μένει «Συνέχεια». Κρατά και την επιλογή Ακτή/Σκάφος.','Home: the main button takes you where it is worth going today — “Open spot” (your own spot in similar wind, or the top nearby Best spot) opens the Map at that spot; without a spot, “Find a spot for today” opens Best spots; on a day outside your limits it stays “Continue”. It also keeps your Shore/Offshore choice.')]],

@@ -4549,7 +4549,22 @@ with sync_playwright() as p:
     r4=pg.evaluate("()=>location.hash")
     check('resume-view: άνοιγμα χωρίς σελίδα μέσα σε 30′ → Ειδοποιήσεις, στο ίδιο ύψος', r1['h']=='#alerts' and abs(r1['y']-300)<=60 and r1['fresh'] is False, r1)
     check('resume-view: μετά από 31′ → Χάρτης, χωρίς άνεμο/κύμα/βροχή (το υπόβαθρο μένει)', r2['view']=='map' and r2['fresh'] is True and not r2['wind'] and not r2['seast'] and not r2['rain'] and r2['base'], r2)
-    check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs]); c.close()
+    check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs])
+    # scroll-fix (1.14.189): η επαναφορά ύψους σταματά με το πρώτο άγγιγμα και όταν αλλάξει η σελίδα (σελίδα αρκετά ψηλή για 300 px)
+    c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent='#main{min-height:2600px}'; document.head.append(st); })")
+    pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2300)
+    r0=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")   # χωρίς άγγιγμα: γυρίζει στο ίδιο ύψος (όπως πριν)
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(450)
+    pg.evaluate("()=>{ window.dispatchEvent(new Event('touchstart')); window.scrollTo(0,0); }"); pg.wait_for_timeout(2300)
+    r5=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(450)
+    pg.evaluate("()=>{ location.hash='#forecast'; }"); pg.wait_for_timeout(2300)
+    r6=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")
+    check('scroll-fix: άνοιγμα στην ίδια σελίδα → αγγίζεις/κυλάς → δεν σε ξαναγυρίζει στο παλιό ύψος · αλλάζεις σελίδα → η νέα μένει στην κορυφή', r0['h']=='#alerts' and abs(r0['y']-300)<=60 and r5['h']=='#alerts' and r5['y']<=5 and r6['h']=='#forecast' and r6['y']<=5 and not pg._errs, [r0,r5,r6,pg._errs]); c.close()
 
     print('# spot-drive (1.14.181): σημείο στη θάλασσα χωρίς «Οδηγίες με αυτοκίνητο», στη στεριά με')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
