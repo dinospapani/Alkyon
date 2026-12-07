@@ -4561,6 +4561,13 @@ with sync_playwright() as p:
     check('spot-drive: σημείο στη θάλασσα → χωρίς «Οδηγίες με αυτοκίνητο»· σημείο στη στεριά → με· χωρίς «null» στο φύλλο',
           r and r['s']==[False,False] and r['l']==[True,False] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# sp-img2 (1.14.182): εικόνα για Θράψαλο, Painted comber, Στήρα στο Ημερολόγιο')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000)
+    pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-09',time:'19:00',species:'European flying squid',cnt:20,weight:20}); AK.store.save('bites',{date:'2026-10-25',time:'07:23',species:'Painted comber',cnt:2}); AK.store.save('bites',{date:'2026-10-24',time:'07:00',species:'Στήρα'}); }")
+    pg.reload(); pg.wait_for_timeout(3500)
+    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae/.test(x[0]))")
+    check('sp-img2: τα 3 είδη του screenshot έχουν εικόνα και φορτώνει', len(r)>=3 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

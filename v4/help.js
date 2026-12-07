@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.182',[T('Ημερολόγιο: εικόνες για 36 ακόμα είδη (σύνολο 62), π.χ. Θράψαλο, Στήρα, Πίγγα, Σιγανός, Λαγοκέφαλος, Λεοντόψαρο, Σάλπα, Σιακός, Κέφαλος, Κοπάνι, Ξιφίας, Ζαργάνα, Σμέρνα, Λούτσος, Κρανιός.','Logbook: pictures for 36 more species (62 in total), e.g. European flying squid, Painted comber, Goldblotch grouper, Mottled grouper, rabbitfish, Silver-cheeked toadfish, Lionfish, Salema, Brown meagre, Grey mullet, Bullet tuna, Swordfish, Garfish, Moray, Barracuda, Meagre.')]],
  ['1.14.181',[T('Σημεία στη θάλασσα: δεν δείχνουν πια «Οδηγίες με αυτοκίνητο» (μένουν μόνο στα σημεία στη στεριά).','Spots at sea no longer show “Driving directions” (only spots on land keep it).')]],
  ['1.14.180',[T('Όταν ξανανοίγεις την εφαρμογή μέσα σε 30 λεπτά, συνεχίζεις στη σελίδα που ήσουν (π.χ. Ειδοποιήσεις). Μετά από 30 λεπτά ανοίγει ο Χάρτης χωρίς καιρό. Σε έξοδο ανοίγει πάντα ο Χάρτης.','When you reopen the app within 30 minutes, you continue on the page you were on (e.g. Alerts). After 30 minutes the Map opens without weather. During a trip the Map always opens.')]],
  ['1.14.179',[T('Ειδοποιήσεις: όταν αλλάζεις μια ρύθμιση, η σελίδα δεν ανεβοκατεβαίνει πια· το κείμενο κατάστασης μένει ίδιο και απλώς αχνίζει όσο ενημερώνεται ο server.','Alerts: changing a setting no longer makes the page jump; the status text stays the same and just fades while the server updates.')]],
