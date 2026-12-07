@@ -114,6 +114,9 @@ self.addEventListener('message', e => {
 self.addEventListener('periodicsync', e => { if (e.tag === 'alkyon-forecast') e.waitUntil(Promise.all([runCheck(), annivCheck()])); });
 /* v31z550: με την ειδοποίηση του πλάνου («Αύριο βγαίνεις», «Ώρα να ξεκινήσεις»), κατεβαίνουν χάρτης και πρόγνωση της περιοχής,
    για χρήση χωρίς σήμα, ακόμα κι αν η εφαρμογή είναι κλειστή. Ρύθμιση: Ειδοποιήσεις › Πριν την έξοδο (cfg.pf). */
+const OM_DIRECT = true;   /* ίδια σημαία με το OM_DIRECT_FALLBACK του v4/wxsrc.js· ΠΡΙΝ την κυκλοφορία → false */
+function omW(u) { try { const x = new URL(u), m = /^(api|archive-api|marine-api|geocoding-api)\.open-meteo\.com$/.exec(x.hostname), p = /^\/v1\/([a-z_]+)$/.exec(x.pathname); if (!m || !p) return null;
+  const qs = x.search.slice(1).split('&').filter(Boolean).sort().join('&'); return self.location.origin + '/wx/om/' + m[1] + '/v1/' + p[1] + '?' + qs; } catch (e) { return null; } }
 async function planPrefetch(d) {
   try {
     const p = d && d.place; if (!p || p.lat == null || !/^\d{4}-\d{2}-\d{2}$/.test(d.t || '')) return;
@@ -131,7 +134,10 @@ async function planPrefetch(d) {
     const worker = async () => { while (i < list.length) { const u = list[i++]; try { if (await tc.match(u)) continue; const res = await fetch(u, { mode: 'cors', credentials: 'omit' }); if (res.ok) await tc.put(u, res); } catch (x) {} } };
     /* η πρόγνωση: ίδιες διευθύνσεις με την εφαρμογή, στην αποθήκη alkyon-offdata */
     const od = await caches.open('alkyon-offdata');
-    const ff = (u, o) => fetch(u, o).then(res => { if (res.ok) od.put(u, res.clone()).catch(() => {}); return res; });
+    /* wx-proxy-app (1.14.190, Κ5.1): και εδώ (ειδοποίηση web push) ο καιρός από τον Worker «wx», όχι απευθείας από το Open-Meteo· ίδια διεύθυνση
+       με την εφαρμογή (v4/wxsrc.js: ταξινομημένες παράμετροι) ώστε να τη βρίσκει και χωρίς σήμα. Απευθείας μόνο όσο OM_DIRECT (ως την κυκλοφορία). */
+    const ff = (u, o) => { const w = omW(u), go = w ? fetch(w, o).then(r => { if (!r.ok) throw new Error('wx ' + r.status); return r; }).catch(x => { if (OM_DIRECT) return fetch(u, o); throw x; }) : fetch(u, o);
+      return go.then(res => { if (res.ok) od.put(w || u, res.clone()).catch(() => {}); return res; }); };
     await Promise.all([worker(), worker(), worker(), worker(), PF.getForecast(lat, lon, ff, { days: 7 }).catch(() => null)]);
   } catch (x) {}
 }

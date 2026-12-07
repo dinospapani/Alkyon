@@ -8,8 +8,15 @@
    - Όσοι ζητούν το ίδιο την ίδια στιγμή περιμένουν την ίδια απάντηση (ανά isolate). Όριο ανά IP: 120 αιτήματα/λεπτό (ανά isolate).
    - Εμπορικό κλειδί (secret OM_KEY): αν υπάρχει → customer-*.open-meteo.com με &apikey=. Το κλειδί ΔΕΝ μπαίνει ποτέ στην εφαρμογή.
    - ΚΑΜΙΑ καταγραφή θέσεων (κανένα console.log με διεύθυνση). Μετρητές μόνο (GET /wx/health). */
-const HOSTS = { 'api': 'forecast', 'archive-api': 'archive', 'marine-api': 'marine' };
-const TTL = { forecast: 1800, marine: 3600, archive: 30 * 86400 };
+/* wx-proxy-worker (1.14.191, Κ5.1 + Κ1.40, Dinos 7/12 16:39–16:41): (1) και η αναζήτηση τόπου (geocoding /v1/search, όνομα — όχι θέση)·
+   (2) δύο όρια ανά IP: 1.200 αιτήματα/λεπτό συνολικά (πολλοί χρήστες κινητών μοιράζονται IP) και έως 300/λεπτό ΝΕΕΣ κλήσεις προς Open-Meteo
+   (ό,τι βγαίνει από τη μνήμη δεν κοστίζει)· (3) ο server μας (Supabase functions, GitHub Actions) με κεφαλίδα x-alkyon-srv = secret SRV_KEY
+   χωρίς όρια IP· (4) μέτρηση κλήσεων προς Open-Meteo με το βάρος του Open-Meteo (> 10 μεταβλητές ή > 2 εβδομάδες → πολλαπλές, × σημεία),
+   ανά μέρα/μήνα στο KV (μία εγγραφή ανά 10′ ανά isolate, όχι ανά αίτημα) → /wx/health «om»: σήμερα / μήνας / εκτίμηση μήνα (κατά προσέγγιση). */
+export const LIM_ALL = 1200, LIM_UP = 300;
+const HOSTS = { 'api': 'forecast', 'archive-api': 'archive', 'marine-api': 'marine', 'geocoding-api': 'search' };
+const GPARAMS = ['name', 'count', 'format', 'language', 'countryCode'];
+const TTL = { forecast: 1800, marine: 3600, archive: 30 * 86400, search: 86400 };
 const STALE = 12 * 3600;
 const GRID = 0.05;
 const PARAMS = ['latitude', 'longitude', 'hourly', 'daily', 'current', 'timezone', 'past_days', 'forecast_days', 'past_hours', 'forecast_hours', 'start_date', 'end_date', 'wind_speed_unit', 'cell_selection', 'models'];
@@ -17,13 +24,16 @@ const PARAMS = ['latitude', 'longitude', 'hourly', 'daily', 'current', 'timezone
    την ίδια περιοχή στέλνουν ΙΔΙΑ λίστα σημείων → ίδιο κλειδί. Οι λίστες δεν στρογγυλεύονται (θα άλλαζε το πλέγμα)· έως MAXPTS σημεία. */
 const MAXPTS = 300, HOTN = 60;
 const inflight = new Map(), hits = { req: 0, mem: 0, up: 0, stale: 0, bad: 0 }, ipc = new Map();
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-alkyon-srv', 'Access-Control-Max-Age': '86400' };
 const snap = v => { const n = Number(v); if (!isFinite(n)) return null; return (Math.round(n / GRID) * GRID).toFixed(2); };
 
 export function key(u) {
-  const m = /^\/wx\/om\/(api|archive-api|marine-api)\/v1\/(forecast|archive|marine)$/.exec(u.pathname);
+  const m = /^\/wx\/om\/(api|archive-api|marine-api|geocoding-api)\/v1\/(forecast|archive|marine|search)$/.exec(u.pathname);
   if (!m || HOSTS[m[1]] !== m[2]) return null;
   const q = [];
+  if (m[1] === 'geocoding-api') { for (const [k, v] of u.searchParams) { if (!GPARAMS.includes(k) || v.length > 100) return null; q.push([k, v]); }
+    if (!q.some(x => x[0] === 'name')) return null; q.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    return { host: m[1], kind: m[2], qs: q.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') }; }
   for (const [k, v] of u.searchParams) { if (k === 'fmt') continue; if (!PARAMS.includes(k)) return null; q.push([k, v]); }
   const la = q.find(x => x[0] === 'latitude'), lo = q.find(x => x[0] === 'longitude');
   if (!la || !lo) return null;
@@ -36,7 +46,29 @@ export function key(u) {
   return { host: m[1], kind: m[2], qs: q.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') };
 }
 export function upstream(k, omKey) {
+  if (k.kind === 'search') return `https://geocoding-api.open-meteo.com/v1/search?${k.qs}`;   /* αναζήτηση τόπου: χωρίς κλειδί (να επιβεβαιωθεί με το Open-Meteo αν θέλει customer-) */
   return omKey ? `https://customer-${k.host}.open-meteo.com/v1/${k.kind}?${k.qs}&apikey=${encodeURIComponent(omKey)}` : `https://${k.host}.open-meteo.com/v1/${k.kind}?${k.qs}`;
+}
+/* βάρος μιας κλήσης όπως το μετρά το Open-Meteo (FAQ «How is one API call defined?»): > 10 μεταβλητές ή > 2 εβδομάδες → πολλαπλάσιο, × σημεία */
+export function weight(k) {
+  if (k.kind === 'search') return 1;
+  const p = new URLSearchParams(k.qs), n = ['hourly', 'daily', 'current', 'minutely_15'].reduce((a, s) => a + (p.get(s) ? p.get(s).split(',').filter(Boolean).length : 0), 0);
+  let days = 0; const sd = p.get('start_date'), ed = p.get('end_date');
+  if (sd && ed) days = Math.max(1, (Date.parse(ed) - Date.parse(sd)) / 86400000 + 1);
+  else days = (+p.get('past_days') || 0) + (p.has('forecast_days') ? +p.get('forecast_days') : (p.has('forecast_hours') || p.has('past_hours') ? Math.ceil(((+p.get('forecast_hours') || 0) + (+p.get('past_hours') || 0)) / 24) : 7));
+  const locs = (p.get('latitude') || '').split(',').length || 1;
+  return Math.round(Math.max(1, n / 10) * Math.max(1, days / 14) * locs * 100) / 100;
+}
+const acc = { d: '', n: 0 }; let accFlush = 0;
+function count(w, env, ctx, force) { const d = new Date().toISOString().slice(0, 10); if (acc.d !== d) { if (acc.n && env && env.WXHOT && ctx) flushCount(env, ctx, acc.d, acc.n); acc.d = d; acc.n = 0; }
+  acc.n += w; hits.omw = Math.round(((hits.omw || 0) + w) * 100) / 100;
+  if (!env || !env.WXHOT || !ctx || (!force && Date.now() - accFlush < 10 * 60000)) return; accFlush = Date.now(); const n = acc.n; acc.n = 0; flushCount(env, ctx, d, n); }
+function flushCount(env, ctx, d, n) { const mk = 'cnt:' + d.slice(0, 7);
+  ctx.waitUntil((async () => { let o = {}; try { o = JSON.parse(await env.WXHOT.get(mk) || '{}'); } catch (e) {} o[d] = Math.round(((o[d] || 0) + n) * 100) / 100; await env.WXHOT.put(mk, JSON.stringify(o), { expirationTtl: 400 * 86400 }); })().catch(() => {})); }
+export async function omStats(env, now = new Date()) {
+  if (!env || !env.WXHOT) return null; const d = now.toISOString().slice(0, 10), mk = 'cnt:' + d.slice(0, 7); let o = {}; try { o = JSON.parse(await env.WXHOT.get(mk) || '{}'); } catch (e) {}
+  const month = Object.values(o).reduce((a, x) => a + x, 0), day = now.getUTCDate(), dim = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+  return { today: Math.round((o[d] || 0) + (acc.d === d ? acc.n : 0)), month: Math.round(month + (acc.d === d ? acc.n : 0)), est: Math.round((month + (acc.d === d ? acc.n : 0)) / Math.max(1, day - 1 + now.getUTCHours() / 24) * dim), approx: true };
 }
 /* μικρή μορφή (fmt=c): ο χρόνος μία φορά, οι τιμές ανά σημείο· η εφαρμογή (v4/wxsrc.js expand) την ξαναφτιάχνει ακριβώς όπως του Open-Meteo */
 export function compact(text) {
@@ -55,14 +87,14 @@ export function compact(text) {
 /* «ζεστές» περιοχές: ό,τι ζητιέται συχνά ξαναφρεσκάρεται κάθε ώρα από τον Worker (cron), ώστε ο χάρτης να ανοίγει αμέσως για όλους και οι κλήσεις
    στο Open-Meteo να είναι σταθερές όσοι χρήστες κι αν έρθουν. Χρειάζεται KV «WXHOT» (προαιρετικό: χωρίς αυτό απλώς δεν γίνεται προθέρμανση). */
 const hot = new Map(); let hotFlush = 0;
-function hotHit(k, env, ctx) { if (k.kind === 'archive' || !env.WXHOT) return; if (hot.size > 2000) hot.clear(); const id = k.host + '/' + k.kind + '?' + k.qs; hot.set(id, (hot.get(id) || 0) + 1);
+function hotHit(k, env, ctx) { if (k.kind === 'archive' || k.kind === 'search' || !env.WXHOT) return; if (hot.size > 2000) hot.clear(); const id = k.host + '/' + k.kind + '?' + k.qs; hot.set(id, (hot.get(id) || 0) + 1);
   if (!env.WXHOT || Date.now() - hotFlush < 10 * 60000) return; hotFlush = Date.now();
   ctx.waitUntil((async () => { let old = {}; try { old = JSON.parse(await env.WXHOT.get('hot') || '{}'); } catch (e) {} for (const [id2, n] of hot) old[id2] = (old[id2] || 0) * 0.5 + n; hot.clear();
     const top = Object.entries(old).sort((x, y) => y[1] - x[1]).slice(0, HOTN); await env.WXHOT.put('hot', JSON.stringify(Object.fromEntries(top))); })().catch(() => {})); }
 export async function prewarm(env, F = fetch, cache = caches.default) {
   if (!env.WXHOT) return 0; let list = {}; try { list = JSON.parse(await env.WXHOT.get('hot') || '{}'); } catch (e) { return 0; } let n = 0;
   for (const id of Object.keys(list)) { const m = /^(api|marine-api)\/(forecast|marine)\?(.*)$/.exec(id); if (!m) continue; const k = { host: m[1], kind: m[2], qs: m[3] };
-    try { const r = await F(upstream(k, env.OM_KEY)); if (!r.ok) continue; const t = await r.text(); JSON.parse(t);
+    try { const r = await F(upstream(k, env.OM_KEY)); count(weight(k), env, null); if (!r.ok) continue; const t = await r.text(); JSON.parse(t);
       await cache.put(new Request('https://wx.cache/' + k.host + '/' + k.kind + '?' + k.qs), new Response(t, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (TTL[k.kind] + STALE), 'x-wx-at': String(Date.now()) } })); n++; hits.warm = (hits.warm || 0) + 1; } catch (e) {} }
   return n; }
 /* s2-model (1.14.168, Dinos 19:41–20:17): το καθημερινό κύμα πίεσης από τα ΔΕΔΟΜΕΝΑ ΚΑΙΡΟΥ, για ΚΑΘΕ σημείο του κόσμου, όποτε ζητηθεί.
@@ -106,7 +138,7 @@ export async function s2Cell(c, env, F = fetch) {
   if (old && Date.now() - old.at < 86400000) { hits.s2mem = (hits.s2mem || 0) + 1; return old; }
   if (s2fly.has(c.k)) return s2fly.get(c.k);
   const p = (async () => { const u = upstream({ host: 'api', kind: 'forecast', qs: 'hourly=pressure_msl&latitude=' + c.lat.toFixed(2) + '&longitude=' + c.lon.toFixed(2) + '&past_days=60&forecast_days=1&timezone=GMT' }, env.OM_KEY);
-    const r = await F(u); if (!r.ok) throw new Error('up'); const j = await r.json(), hh = j && j.hourly; if (!hh || !hh.time) throw new Error('bad');
+    const r = await F(u); count(Math.ceil(61 / 14), env, null); if (!r.ok) throw new Error('up'); const j = await r.json(), hh = j && j.hourly; if (!hh || !hh.time) throw new Error('bad');
     const now = Date.now(), ser = hh.time.map((t, i) => [Date.parse(t + 'Z'), hh.pressure_msl[i]]).filter(q => q[0] <= now);   /* μόνο ό,τι έχει ήδη γίνει */
     const o = { cell: c.k, at: Date.now(), w: modelS2(ser, c.lat, c.lon) }; hits.s2 = (hits.s2 || 0) + 1;
     if (env.WXHOT) await env.WXHOT.put('s2c:' + c.k, JSON.stringify(o), { expirationTtl: 40 * 86400 }); return o; })();
@@ -132,7 +164,11 @@ export async function stt(req, env) {
     return out(JSON.stringify({ text: String((r && r.text) || '').trim().slice(0, 500) }), 200, nc);
   } catch (e) { return out('{"error":"stt"}', 502, nc); }
 }
-function limited(ip) { const now = Date.now(), m = Math.floor(now / 60000), e = ipc.get(ip); if (!e || e.m !== m) { ipc.set(ip, { m, n: 1 }); if (ipc.size > 5000) ipc.clear(); return false; } return ++e.n > 120; }
+function lim(map, ip, max) { const m = Math.floor(Date.now() / 60000), e = map.get(ip); if (!e || e.m !== m) { map.set(ip, { m, n: 1 }); if (map.size > 5000) map.clear(); return false; } return ++e.n > max; }
+const ipu = new Map();
+function srv(req, env) { const s = req.headers.get('x-alkyon-srv'); return !!(s && env && env.SRV_KEY && s === env.SRV_KEY); }
+function limited(ip, req, env) { return !srv(req, env) && lim(ipc, ip, LIM_ALL); }
+function limitedUp(ip, req, env) { return !srv(req, env) && lim(ipu, ip, LIM_UP); }
 function out(body, status, extra) { return new Response(body, { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }, cors, extra || {}) }); }
 
 export default {
@@ -140,20 +176,23 @@ export default {
     const u = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
     if (u.pathname === '/wx/s2') { const c = cellOf(u.searchParams.get('cell')); if (!c) return out('{"error":"cell"}', 400);
-      if (limited(req.headers.get('cf-connecting-ip') || '')) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
+      if (limited(req.headers.get('cf-connecting-ip') || '', req, env)) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
       try { return out(JSON.stringify(await s2Cell(c, env)), 200, { 'Cache-Control': 'public, max-age=3600' }); } catch (e) { return out('{"error":"upstream"}', 502); } }
     if (u.pathname === '/wx/stt') return stt(req, env);
-    if (u.pathname === '/wx/health') return out(JSON.stringify(Object.assign({ ok: true }, hits)), 200, { 'Cache-Control': 'no-store' });
+    if (u.pathname === '/wx/health') { let om = null; try { om = await omStats(env); } catch (e) {} return out(JSON.stringify(Object.assign({ ok: true }, hits, om ? { om } : {})), 200, { 'Cache-Control': 'no-store' }); }
     if (req.method !== 'GET') return out('{"error":"method"}', 405);
     hits.req++;
     const k = key(u); if (!k) { hits.bad++; return out('{"error":"not allowed"}', 400); }
     const fmt = u.searchParams.get('fmt') === 'c' ? compact : (t => t); hotHit(k, env, ctx);
-    if (limited(req.headers.get('cf-connecting-ip') || '')) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
+    const ip = req.headers.get('cf-connecting-ip') || '';
+    if (limited(ip, req, env)) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
     const ck = new Request('https://wx.cache/' + k.host + '/' + k.kind + '?' + k.qs), cache = caches.default, ttl = TTL[k.kind];
     const hit = await cache.match(ck);
     if (hit) { const age = (Date.now() - Number(hit.headers.get('x-wx-at') || 0)) / 1000; if (age < ttl) { hits.mem++; return out(fmt(await hit.text()), 200, { 'x-wx': 'mem' }); } }
     let p = inflight.get(ck.url);
     if (!p) {
+      if (limitedUp(ip, req, env)) { if (hit) { hits.stale++; return out(fmt(await hit.text()), 200, { 'x-wx': 'stale', 'x-wx-stale': '1' }); } return out('{"error":"rate"}', 429, { 'Retry-After': '60' }); }
+      count(weight(k), env, ctx);
       p = fetch(upstream(k, env.OM_KEY), { cf: { cacheTtl: 0 } }).then(async r => { if (!r.ok) throw new Error('up ' + r.status); const t = await r.text(); JSON.parse(t); return t; });
       inflight.set(ck.url, p); p.finally(() => inflight.delete(ck.url)).catch(() => {});
     }
@@ -166,5 +205,5 @@ export default {
       return out('{"error":"upstream"}', 502);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(prewarm(env)); }
+  async scheduled(event, env, ctx) { ctx.waitUntil(prewarm(env).then(() => { if (acc.n) count(0, env, ctx, true); })); }
 };

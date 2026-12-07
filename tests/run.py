@@ -4549,7 +4549,22 @@ with sync_playwright() as p:
     r4=pg.evaluate("()=>location.hash")
     check('resume-view: άνοιγμα χωρίς σελίδα μέσα σε 30′ → Ειδοποιήσεις, στο ίδιο ύψος', r1['h']=='#alerts' and abs(r1['y']-300)<=60 and r1['fresh'] is False, r1)
     check('resume-view: μετά από 31′ → Χάρτης, χωρίς άνεμο/κύμα/βροχή (το υπόβαθρο μένει)', r2['view']=='map' and r2['fresh'] is True and not r2['wind'] and not r2['seast'] and not r2['rain'] and r2['base'], r2)
-    check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs]); c.close()
+    check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs])
+    # scroll-fix (1.14.189): η επαναφορά ύψους σταματά με το πρώτο άγγιγμα και όταν αλλάξει η σελίδα (σελίδα αρκετά ψηλή για 300 px)
+    c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent='#main{min-height:2600px}'; document.head.append(st); })")
+    pg=page(c); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2300)
+    r0=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")   # χωρίς άγγιγμα: γυρίζει στο ίδιο ύψος (όπως πριν)
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(450)
+    pg.evaluate("()=>{ window.dispatchEvent(new Event('touchstart')); window.scrollTo(0,0); }"); pg.wait_for_timeout(2300)
+    r5=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")
+    pg.evaluate("()=>{ if(location.hash!=='#alerts') location.hash='#alerts'; }"); pg.wait_for_timeout(1200); pg.evaluate("()=>window.scrollTo(0,300)"); pg.wait_for_timeout(300)   # το pagehide κρατά #alerts, ύψος 300
+    pg.goto(BASE+'/v4/'); pg.wait_for_timeout(450)
+    pg.evaluate("()=>{ location.hash='#forecast'; }"); pg.wait_for_timeout(2300)
+    r6=pg.evaluate("()=>({h:location.hash,y:Math.round(window.scrollY)})")
+    check('scroll-fix: άνοιγμα στην ίδια σελίδα → αγγίζεις/κυλάς → δεν σε ξαναγυρίζει στο παλιό ύψος · αλλάζεις σελίδα → η νέα μένει στην κορυφή', r0['h']=='#alerts' and abs(r0['y']-300)<=60 and r5['h']=='#alerts' and r5['y']<=5 and r6['h']=='#forecast' and r6['y']<=5 and not pg._errs, [r0,r5,r6,pg._errs]); c.close()
 
     print('# spot-drive (1.14.181): σημείο στη θάλασσα χωρίς «Οδηγίες με αυτοκίνητο», στη στεριά με')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
@@ -4644,6 +4659,26 @@ with sync_playwright() as p:
       o.gate=await AK.vnoteTodo.gate(); o.ok=AK.vnoteTodo.ok(); o.n=await AK.vnoteTodo.auto(); o.sp=S.get('bites',id).species; o.tried=!!S.get('bites',id).vtried;
       AK.saySheet(); await W(700); o.sw=[...document.querySelectorAll('.sheet label')].some(e=>/Αυτόματη μετατροπή/.test(e.textContent)); return o; }""")
     check('voice-off: χρήστης χωρίς διαχειριστή → gate όχι, τίποτα δεν στέλνεται στο /wx/stt, το ψάρι μένει όπως ήταν, χωρίς ρύθμιση στο Προφίλ › Φωνή', r and r['gate']==False and r['ok']==False and r['n']==0 and r['sp']=='' and not r['tried'] and not r['sw'] and _st2['n']==0 and not pg._errs, [r,_st2,pg._errs]); c.close()
+
+    print('# no-select (1.14.188): στον Χάρτη τίποτα δεν επιλέγεται (και το πλαίσιο «#1 · km» έξω από το #v4map), εκτός από πεδία και φύλλα')
+    c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), U=e=>e?getComputedStyle(e).userSelect||getComputedStyle(e).webkitUserSelect:null, o={};
+      AK.mapGo(34.9,33.6,13,null,{lab:'#1 · 0.4 km'}); await W(900); const rc=document.querySelector('.revchip .rvt'); o.chip=U(rc); o.txt=rc&&rc.textContent;
+      o.body=U(document.querySelector('.revchip')); o.fab=U(document.querySelector('.nav'));
+      AK.sheet({title:'t',body:AK.h('div',null,AK.h('p',{class:'xx',text:'abc'}),AK.h('input',{type:'text',class:'yy'}),AK.h('button',{type:'button',class:'zz',text:'b'}))}); await W(500);
+      o.sp=U(document.querySelector('.sheet .xx')); o.inp=U(document.querySelector('.sheet .yy')); o.btn=U(document.querySelector('.sheet .zz')); AK.closeSheet&&AK.closeSheet(); await W(400);
+      location.hash='#log'; await W(1500); const t=document.querySelector('#main .li, #main p, #main h1, #main h2'); o.log=U(t); return o; }""")
+    check('no-select: Χάρτης → πλαίσιο «#1 · km» χωρίς επιλογή κειμένου · σε φύλλο το κείμενο και τα πεδία επιλέγονται, τα κουμπιά όχι · στο Ημερολόγιο όπως πριν', r and r['chip']=='none' and r['body']=='none' and r['sp']=='text' and r['inp']=='text' and r['btn']=='none' and r['log']!='none' and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# wx-proxy-app (1.14.190): «Weather data by Open-Meteo.com» στον Χάρτη · Προφίλ › Σχετικά › Πηγές δεδομένων')
+    c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const a=document.querySelector('#v4map .omcred'); const R=a&&a.getBoundingClientRect();
+      o.cred=a&&[a.textContent,a.getAttribute('href'),Math.round(R.height),getComputedStyle(a).fontSize,R.left>=0&&R.bottom<=innerHeight];
+      const nav=document.querySelector('.nav'); o.nav=nav?Math.round(nav.getBoundingClientRect().top):null; o.bot=R?Math.round(R.bottom):null;
+      location.hash='#profile'; await W(1800); const sg=[...document.querySelectorAll('main .seg button')].find(x=>/Settings/.test(x.textContent)); if(sg) sg.click(); await W(500); const ab=[...document.querySelectorAll('main .li')].find(e=>/About/.test(e.textContent)); if(ab) ab.click(); await W(700);
+      const ds=[...document.querySelectorAll('.sheet .li')].find(e=>/Data sources/.test(e.textContent)); o.row=!!ds; if(ds) ds.click(); await W(700);
+      const sh=[...document.querySelectorAll('.sheet')].pop(); o.sheet=sh&&sh.textContent; return o; }""")
+    check('wx-proxy-app: Χάρτης «Weather data by Open-Meteo.com» (12 px, πάνω από την κάτω μπάρα) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['bot']<=r['nav']) and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)

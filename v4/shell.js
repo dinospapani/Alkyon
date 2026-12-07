@@ -96,9 +96,15 @@ function lastSave(){ if(!cur) return; try{ B.ls.set(LASTK,{h:'#'+cur,y:Math.roun
 document.addEventListener('visibilitychange',function(){ if(document.hidden) lastSave(); });
 window.addEventListener('pagehide',lastSave);
 window.addEventListener('scroll',function(){ var n=Date.now(); if(n-lastT>1500){ lastT=n; lastSave(); } },{passive:true});
+/* scroll-fix (1.14.189, Dinos 7/12 15:21 «μαγκώνει η οθόνη, δεν μπορούσα να κάνω scroll up»): η επαναφορά ύψους στο άνοιγμα (resume-view 1.14.180)
+   και μετά από reload ξανάβαζε το ύψος στα 0,3/0,9/1,8″ ακόμα κι αν είχες ήδη αγγίξει/κυλήσει ή αλλάξει σελίδα → σε τραβούσε πίσω κάτω ή
+   άλλαζε το ύψος άλλης σελίδας. Τώρα σταματά με το πρώτο άγγιγμα/τροχό/πλήκτρο ή όταν η σελίδα δεν είναι πια η ίδια. */
+function yBack(y,nm){ if(!(y>0)) return; var stop=false, f=function(){ stop=true; };
+  ['touchstart','wheel','keydown','pointerdown'].forEach(function(ev){ window.addEventListener(ev,f,{once:true,passive:true,capture:true}); });
+  [300,900,1800].forEach(function(ms){ setTimeout(function(){ if(stop||cur!==nm) return; if(Math.abs((window.scrollY||0)-y)>40) try{ window.scrollTo(0,y); }catch(e){} },ms); }); }
 function route(){
-  if(B.resumeTo){ var rt=B.resumeTo; B.resumeTo=null; if(!location.hash&&!onTripNow()&&VIEWS[rt.h.slice(1)]){ try{ history.replaceState(history.state,'',location.pathname+location.search+rt.h); }catch(e){} if(rt.y>0) [300,900,1800].forEach(function(ms){ setTimeout(function(){ if(Math.abs((window.scrollY||0)-rt.y)>40) try{ window.scrollTo(0,rt.y); }catch(e){} },ms); }); } }
-  if(RL){ var rl=RL; RL=null; if(!location.hash&&rl.h){ try{ history.replaceState(history.state,'',location.pathname+location.search+rl.h); }catch(e){} } if(rl.y>0) [300,900,1800].forEach(function(ms){ setTimeout(function(){ if(Math.abs((window.scrollY||0)-rl.y)>40) try{ window.scrollTo(0,rl.y); }catch(e){} },ms); }); }
+  if(B.resumeTo){ var rt=B.resumeTo; B.resumeTo=null; if(!location.hash&&!onTripNow()&&VIEWS[rt.h.slice(1)]){ try{ history.replaceState(history.state,'',location.pathname+location.search+rt.h); }catch(e){} yBack(rt.y,rt.h.slice(1)); } }
+  if(RL){ var rl=RL; RL=null; if(!location.hash&&rl.h){ try{ history.replaceState(history.state,'',location.pathname+location.search+rl.h); }catch(e){} } yBack(rl.y,(location.hash||'').slice(1)); }
   /* 1.14.89: αρχική σελίδα ο Χάρτης (ήταν η Πρόγνωση): ό,τι ανοίγει χωρίς συγκεκριμένη σελίδα πάει στον Χάρτη */
   var name=(location.hash||'').slice(1)||HOME;
   /* συντομεύσεις: #new = νέο ψάρι, #trip = έναρξη εξόδου */

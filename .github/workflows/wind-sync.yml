@@ -22,6 +22,9 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Build cy-wind.json
+        env:
+          WX_SRV_KEY: ${{ secrets.WX_SRV_KEY }}   # wx-proxy-srv 1.14.192: μέσω Worker «wx» (κενό → όπως πριν)
+          OM_KEY: ${{ secrets.OM_KEY }}
         run: |
           mkdir -p out
           python3 wind_build.py out/cy-wind.json
