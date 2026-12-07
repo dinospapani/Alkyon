@@ -14,9 +14,13 @@ co = open("score-core.js", encoding="utf-8").read()
 fc = open("forecast.js", encoding="utf-8").read()
 SCORE = "// ---- score-config.js ----\n" + sc.rstrip() + "\n\n// ---- score-core.js ----\n" + co.rstrip() + "\n\n"
 sj = open("safety-job.mjs", encoding="utf-8").read()
+# wx-proxy-srv (1.14.192): οι κλήσεις του server στο Open-Meteo μέσω του Worker «wx» (με μόνιμη εφεδρεία) — μπαίνει πρώτο σε κάθε function
+OMR = open("om-route.js", encoding="utf-8").read().rstrip() + "\n"
+OMR_BLOCK = "// ---- om-route.js ----\n" + OMR + "// ---- /om-route.js ----\n"
 
 # safety-job: χωρίς τα κομμάτια του Node (import και εκτέλεση από τη γραμμή εντολών)
 sj = re.sub(r"^import \{ pathToFileURL \} from 'node:url';\n", "", sj, flags=re.M)
+sj = re.sub(r"^import '\./om-route\.js';[^\n]*\n", "", sj, flags=re.M)
 cut = sj.find("if (import.meta.url === pathToFileURL(")
 if cut < 0:
     raise SystemExit("safety-job.mjs: δεν βρέθηκε το τμήμα CLI")
@@ -29,7 +33,7 @@ out = (
     "// Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.\n"
     "import webpush from 'npm:web-push@3.6.7';\n\n"
     "globalThis.self = globalThis.self || globalThis;\n"
-    + SCORE +
+    + OMR_BLOCK + SCORE +
     "// ---- forecast.js ----\n" + fc.rstrip() + "\n\nconst PF = self.PF;\n\n"
     "// ---- safety-job.mjs ----\n" + sj + "\n// ---- handler ----\n" + HANDLER
 )
@@ -59,7 +63,7 @@ wout = (
     "// @ts-nocheck\n"
     "// Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.\n"
     "globalThis.self = globalThis.self || globalThis;\n"
-    + SCORE +
+    + OMR_BLOCK + SCORE +
     "// ---- forecast.js ----\n" + fc.rstrip() + "\n\nglobalThis.__ALKYON_PF = self.PF;\n"
     "globalThis.__ALKYON_EL = " + json.dumps(M, ensure_ascii=False, sort_keys=True) + ";\n"
     "// ---- ειδοποιήσεις (από το edge-handler.ts) ----\n" + PUSH +
@@ -67,6 +71,12 @@ wout = (
 )
 
 outs = {"quick-processor-index.ts": out, "watch-edge-index.ts": wout}
+# wx-proxy-srv: και οι δύο functions που δεν παράγονται από εδώ (water-clarity, wind-grid) έχουν το ίδιο μπλοκ, αμέσως μετά το // @ts-nocheck
+for f in ("water-clarity-index.ts", "wind-grid-index.ts"):
+    t = open(f, encoding="utf-8").read()
+    t = re.sub(r"// ---- om-route\.js ----\n[\s\S]*?// ---- /om-route\.js ----\n", "", t)
+    t = t.replace("// @ts-nocheck\n", "// @ts-nocheck\n" + OMR_BLOCK, 1)
+    outs[f] = t
 if "--check" in sys.argv:
     import os
     bad = [f for f, t in outs.items() if not os.path.exists(f) or open(f, encoding="utf-8").read() != t]

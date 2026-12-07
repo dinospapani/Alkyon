@@ -21,6 +21,8 @@ jobs:
         env:
           SUPABASE_URL: https://sgfohmqwdwtkhtrebnix.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          WX_SRV_KEY: ${{ secrets.WX_SRV_KEY }}   # wx-proxy-srv 1.14.192: Open-Meteo μέσω Worker «wx» (κενό → όπως πριν)
+          OM_KEY: ${{ secrets.OM_KEY }}           # εμπορικό κλειδί Open-Meteo για την εφεδρεία (κενό → δωρεάν API)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}

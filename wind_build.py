@@ -19,12 +19,33 @@ for j in range(N):
 url = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(la) + '&longitude=' + ','.join(lo) +
        '&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=1&forecast_hours=%d&timezone=UTC&models=%s' % (HOURS, ','.join(MODELS)))
 
+# wx-proxy-srv (1.14.192, Κ5.1): πρώτα μέσω του Worker «wx» (αν υπάρχει WX_SRV_KEY), ΜΟΝΙΜΗ εφεδρεία απευθείας στο Open-Meteo
+# με το εμπορικό κλειδί (OM_KEY → customer-api) αν υπάρχει. Χωρίς secrets: όπως πριν.
+import os
+def om_urls(u):
+    sk, key = os.environ.get('WX_SRV_KEY', '').strip(), os.environ.get('OM_KEY', '').strip()
+    base = (os.environ.get('WX_BASE', '').strip() or 'https://alkyonfishing.com/wx').rstrip('/')
+    q = u.split('?', 1)[1]
+    direct = ('https://customer-api.open-meteo.com/v1/forecast?' + q + '&apikey=' + key) if key else u
+    out = []
+    if sk:
+        out.append((base + '/om/api/v1/forecast?' + q, {'x-alkyon-srv': sk}))
+    out.append((direct, {}))
+    return out
+
 data = None
 for attempt in range(4):
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'alkyon-wind-sync'})
-        with urllib.request.urlopen(req, timeout=90) as r:
-            data = json.load(r)
+        for i, (uu, hh) in enumerate(om_urls(url)):
+            try:
+                req = urllib.request.Request(uu, headers=dict({'User-Agent': 'alkyon-wind-sync'}, **hh))
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    data = json.load(r)
+                break
+            except Exception as e1:
+                if i == len(om_urls(url)) - 1:
+                    raise
+                print('worker failed, direct:', e1, file=sys.stderr)
         break
     except Exception as e:
         print('attempt', attempt + 1, 'failed:', e, file=sys.stderr)
