@@ -1403,4 +1403,5 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 body.btopen .omcred,body.mappick .omcred,body.replaying .omcred{display:none}
 
 /* a11y-44 1.14.197 (Dinos 7/12 23:03 «Β»): στον Χάρτη η μπάρα και ό,τι κάθεται πάνω της ανεβαίνουν 20 px· στο κενό από κάτω η γραμμή πηγών (refine.css) */
-body.mapon{--safe-b:calc(env(safe-area-inset-bottom,0px) + 20px)}
+/* όχι όταν είναι ανοιχτή η Αρχική (.sppage πάνω στον Χάρτη, έχει δική της διάταξη)· χωρίς :has (παλιές συσκευές) μένει η παλιά θέση */
+body.mapon:not(:has(.sppage)){--safe-b:calc(env(safe-area-inset-bottom,0px) + 20px)}

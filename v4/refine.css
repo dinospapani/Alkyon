@@ -739,9 +739,9 @@ body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text
 /* (2) Χάρτης: μία γραμμή «Weather data by Open-Meteo.com · Esri · OpenSeaMap» ΚΑΤΩ από την μπάρα, δεξιά (επιλογή Β).
    Στον Χάρτη όλα όσα κάθονται πάνω από την μπάρα ανεβαίνουν μαζί της 20 px (το --safe-b +20)· η γραμμή μένει πάνω από τα κουμπιά του Android. */
 /* (το --safe-b +20 στον Χάρτη είναι στο map.css: το refine.css κρατά μόνο τις κλειδωμένες μεταβλητές σχεδίου) */
-body.mapon .omcred{left:auto;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);flex-direction:row;align-items:center;gap:0;max-width:calc(100% - 28px)}
-body.mapon .omcred .omlink,body.mapon .omcred .mapcred{background:rgba(6,20,32,.72);color:#fff;padding:2px 7px;border-radius:0}
-body.mapon .omcred .omlink{border-radius:8px 0 0 8px;padding-right:3px}
-body.mapon .omcred .mapcred{border-radius:0 8px 8px 0;padding-left:2px}
-body.mapon .omcred .mapcred::before{content:'· ';opacity:.7}
-body.mapon .omcred .omlink:last-child{border-radius:8px}
+body.mapon:not(:has(.sppage)) .omcred{left:auto;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);flex-direction:row;align-items:center;gap:0;max-width:calc(100% - 28px)}
+body.mapon:not(:has(.sppage)) .omcred .omlink,body.mapon:not(:has(.sppage)) .omcred .mapcred{background:rgba(6,20,32,.72);color:#fff;padding:2px 7px;border-radius:0}
+body.mapon:not(:has(.sppage)) .omcred .omlink{border-radius:8px 0 0 8px;padding-right:3px}
+body.mapon:not(:has(.sppage)) .omcred .mapcred{border-radius:0 8px 8px 0;padding-left:2px}
+body.mapon:not(:has(.sppage)) .omcred .mapcred::before{content:'· ';opacity:.7}
+body.mapon:not(:has(.sppage)) .omcred .omlink:last-child{border-radius:8px}
