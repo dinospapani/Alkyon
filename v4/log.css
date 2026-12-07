@@ -862,3 +862,6 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* fixes-1206b (1.14.171): «Ποιο μέγεθος;» για σειρές της βιβλιοθήκης (νήματα κ.λπ.) */
 .tkvars{margin:-4px 0 10px}.tkvarg{display:flex;flex-wrap:wrap;gap:6px;max-height:220px;overflow:auto;margin-top:6px}
 .tkvar{min-height:44px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#ccd);background:var(--card,#fff);color:inherit;font:600 13px var(--font)}
+/* voice-auto (1.14.186): τι ακούστηκε στη φωνητική σημείωση */
+.vnheard{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card2,rgba(127,127,127,.12));font:500 14px/1.4 var(--font)}
+.vnheard.auto{border:1px solid var(--accent)}

@@ -17,7 +17,7 @@ const PARAMS = ['latitude', 'longitude', 'hourly', 'daily', 'current', 'timezone
    την ίδια περιοχή στέλνουν ΙΔΙΑ λίστα σημείων → ίδιο κλειδί. Οι λίστες δεν στρογγυλεύονται (θα άλλαζε το πλέγμα)· έως MAXPTS σημεία. */
 const MAXPTS = 300, HOTN = 60;
 const inflight = new Map(), hits = { req: 0, mem: 0, up: 0, stale: 0, bad: 0 }, ipc = new Map();
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Max-Age': '86400' };
+const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
 const snap = v => { const n = Number(v); if (!isFinite(n)) return null; return (Math.round(n / GRID) * GRID).toFixed(2); };
 
 export function key(u) {
@@ -113,6 +113,25 @@ export async function s2Cell(c, env, F = fetch) {
   s2fly.set(c.k, p); p.finally(() => s2fly.delete(c.k)).catch(() => {});
   try { return await p; } catch (e) { if (old) return old; throw e; }
 }
+/* voice-auto (1.14.186, Κ1.19, Dinos 7/12 11:42 «ναι»): φωνητική σημείωση (ηχογράφηση της θάλασσας χωρίς σήμα) → κείμενο, μόλις έρθει σήμα.
+   POST /wx/stt?lang=el|en, σώμα = ο ήχος (έως 1 MB). Cloudflare Workers AI Whisper (binding «AI», wrangler.toml)· τίποτα δεν κρατιέται εδώ,
+   καμία καταγραφή. Όριο ανά IP: 20 ηχογραφήσεις/λεπτό (ανά isolate). Χωρίς binding → 503 και η εφαρμογή κρατά την υπενθύμιση όπως πριν. */
+export const STT_MAX = 1024 * 1024, STT_MODEL = '@cf/openai/whisper-large-v3-turbo';
+const sttc = new Map();
+function sttLimited(ip) { const m = Math.floor(Date.now() / 60000), e = sttc.get(ip); if (!e || e.m !== m) { sttc.set(ip, { m, n: 1 }); if (sttc.size > 5000) sttc.clear(); return false; } return ++e.n > 20; }
+export function b64(buf) { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); }
+export async function stt(req, env) {
+  const nc = { 'Cache-Control': 'no-store' };
+  if (req.method !== 'POST') return out('{"error":"method"}', 405, nc);
+  if (!env.AI) return out('{"error":"off"}', 503, nc);
+  if (sttLimited(req.headers.get('cf-connecting-ip') || '')) return out('{"error":"rate"}', 429, Object.assign({ 'Retry-After': '60' }, nc));
+  const lang = new URL(req.url).searchParams.get('lang'), buf = await req.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > STT_MAX) return out('{"error":"size"}', 413, nc);
+  try { const inp = { audio: b64(buf) }; if (lang === 'el' || lang === 'en') inp.language = lang;
+    const r = await env.AI.run(STT_MODEL, inp); hits.stt = (hits.stt || 0) + 1;
+    return out(JSON.stringify({ text: String((r && r.text) || '').trim().slice(0, 500) }), 200, nc);
+  } catch (e) { return out('{"error":"stt"}', 502, nc); }
+}
 function limited(ip) { const now = Date.now(), m = Math.floor(now / 60000), e = ipc.get(ip); if (!e || e.m !== m) { ipc.set(ip, { m, n: 1 }); if (ipc.size > 5000) ipc.clear(); return false; } return ++e.n > 120; }
 function out(body, status, extra) { return new Response(body, { status, headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }, cors, extra || {}) }); }
 
@@ -123,6 +142,7 @@ export default {
     if (u.pathname === '/wx/s2') { const c = cellOf(u.searchParams.get('cell')); if (!c) return out('{"error":"cell"}', 400);
       if (limited(req.headers.get('cf-connecting-ip') || '')) return out('{"error":"rate"}', 429, { 'Retry-After': '60' });
       try { return out(JSON.stringify(await s2Cell(c, env)), 200, { 'Cache-Control': 'public, max-age=3600' }); } catch (e) { return out('{"error":"upstream"}', 502); } }
+    if (u.pathname === '/wx/stt') return stt(req, env);
     if (u.pathname === '/wx/health') return out(JSON.stringify(Object.assign({ ok: true }, hits)), 200, { 'Cache-Control': 'no-store' });
     if (req.method !== 'GET') return out('{"error":"method"}', 405);
     hits.req++;

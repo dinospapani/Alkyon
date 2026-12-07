@@ -4607,6 +4607,32 @@ with sync_playwright() as p:
       AK.startPick(); await W(500); const g=document.querySelector('.sppage .spgo'); const o={tx:g.textContent, act:g.getAttribute('data-act')}; const fc=AK.ls.get('alkyon-fc7',null), q=fc&&fc.id==='gps'?AK.lastPos():(AK.ls.get('alkyon-places',[])||[]).filter(x=>x.id===(fc&&fc.id))[0]; o.exp=q?[q.lat,q.lon]:null; g.click(); await W(800); o.call=call; return o; }""")
     check('home-action (ΕΛ): «Βρες σημείο για σήμερα» → Καλύτερα σημεία γύρω από το σημείο της πρόγνωσης (ή τη θέση σου)', r and r['act']=='find' and r['tx'].startswith('Βρες σημείο για σήμερα') and r['call'] and r['call']==r['exp'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# voice-auto (1.14.186): φωνητική σημείωση χωρίς σήμα → κείμενο όταν έρθει σήμα → είδος/βάρος με «από φωνή — έλεγξε»')
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-stt-test','1')")
+    _stt={'n':0,'text':'συναγρίδα τρία κιλά με γαρίδα'}
+    def _sttf(r):
+        _stt['n']+=1; r.fulfill(status=200,content_type='application/json',body=json.dumps({'text':_stt['text']}),headers={'Access-Control-Allow-Origin':'*'})
+    c.route('**/wx/stt**',_sttf)
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const mk=async(t)=>{ const id=S.save('bites',{date:'2026-12-01',time:t,species:'',vnote:1,lat:34.6,lon:33.1}); await AK.vnote.put(id,new Blob([new Uint8Array([1,2,3])],{type:'audio/webm'})); return id; };
+      const a=await mk('07:00'); o.n1=await AK.vnoteTodo.auto(); const x=S.get('bites',a); o.a={sp:x.species,kg:x.kg,bait:x.bait,vauto:x.vauto,vtext:x.vtext};
+      o.toast=(document.querySelector('.toast')||{}).textContent||''; return o; }""")
+    ok=r and r['n1']==1 and r['a']['sp']=='Συναγρίδα' and r['a']['kg']==3 and r['a']['vauto']==1 and 'συναγρίδα' in (r['a']['vtext'] or '') and 'Συναγρίδα' in r['toast'] and _stt['n']==1
+    check('voice-auto: ηχογράφηση χωρίς είδος → /wx/stt → Συναγρίδα 3 kg, δόλωμα, σημάδι «από φωνή», ειδοποίηση «Έλεγξε»', ok and not pg._errs, [r,_stt,pg._errs])
+    pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), S=AK.store, o={};
+      const row=[...document.querySelectorAll('.fishrow')].find(e=>/Συναγρίδα/.test(e.textContent)); o.mark=!!row&&/από φωνή/.test(row.textContent);
+      const b=S.raw('bites').find(x=>x.vauto); AK.biteForm(b); await W(700); const hd=document.querySelector('.sheet .vnheard'); o.heard=hd?[hd.classList.contains('auto'),hd.textContent]:null;
+      const sv=[...document.querySelectorAll('.sheet button')].find(x=>/Αποθήκευση/.test(x.textContent)); if(sv) sv.click(); await W(1500); o.after=S.get('bites',b.id).vauto||0; return o; }""")
+    check('voice-auto: Ημερολόγιο «🎙 από φωνή — έλεγξε» · φόρμα «Από τη φωνητική σημείωση … «συναγρίδα…»» · «Αποθήκευση» → φεύγει το σημάδι', r and r['mark'] and r['heard'] and r['heard'][0] and 'συναγρίδα' in r['heard'][1] and r['after']==0 and not pg._errs, [r,pg._errs])
+    _stt['text']='δεν ξέρω τι είναι αυτό'
+    pg.wait_for_timeout(4000)   # πρώτα να περάσει ο αυτόματος έλεγχος των 6″ μετά το άνοιγμα
+    r=pg.evaluate("""async()=>{ const S=AK.store, o={}; const id=S.save('bites',{date:'2026-12-02',time:'08:00',species:'',vnote:1}); await AK.vnote.put(id,new Blob([new Uint8Array([4])],{type:'audio/webm'}));
+      o.n=await AK.vnoteTodo.auto(); const x=S.get('bites',id); o.x={sp:x.species,vtext:x.vtext,vauto:x.vauto||0,tried:!!x.vtried}; o.again=await AK.vnoteTodo.auto();
+      localStorage.setItem('alkyon-vauto','false'); const id2=S.save('bites',{date:'2026-12-03',time:'08:00',species:'',vnote:1}); await AK.vnote.put(id2,new Blob([new Uint8Array([5])])); o.off=await AK.vnoteTodo.auto(); o.off2=!S.get('bites',id2).vtried; return o; }""")
+    check('voice-auto: χωρίς είδος → μένει κενό με «Άκουσα» (vtext), όχι ξανά πριν τις 6 ώρες · ρύθμιση κλειστή → τίποτα δεν στέλνεται', r and r['n']==0 and r['x']['sp']=='' and r['x']['vtext']=='δεν ξέρω τι είναι αυτό' and r['x']['vauto']==0 and r['x']['tried'] and r['again']==0 and r['off']==0 and r['off2'] and _stt['n']==2 and not pg._errs, [r,_stt,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

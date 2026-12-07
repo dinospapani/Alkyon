@@ -15,7 +15,9 @@ test('voice-offline: pending = voice note, not lost, no species, not deleted', (
 test('voice-offline: reminder when the signal returns (and at start if online), at most every 30′, opens the normal catch form', () => {
   assert.match(C, /var VN_GAP=30\*60000;/);
   assert.match(C, /function vnRemind\(force\)\{ if\(navigator\.onLine===false\) return false;/);
-  assert.match(C, /window\.addEventListener\('online',function\(\)\{ setTimeout\(function\(\)\{ vnRemind\(false\); \},4000\); \}\);/);
+  /* voice-auto 1.14.186 (δηλωμένη αλλαγή): με σήμα πρώτα η αυτόματη μετατροπή (vnAuto)· αν δεν συμπληρώθηκε τίποτα → η ίδια υπενθύμιση, ίδια καθυστέρηση 4″ */
+  assert.match(C, /window\.addEventListener\('online',function\(\)\{ setTimeout\(vnOnline,4000\); \}\);/);
+  assert.match(C, /function vnOnline\(\)\{ vnAuto\(\)\.then\(function\(n\)\{ if\(!n\) vnRemind\(false\); \}\); \}/);
   assert.match(C, /\{label:T\('Συμπλήρωσε ›','Complete ›'\),fn:function\(\)\{ var b=vnPending\(\)\[0\]; if\(b&&B\.biteForm\) B\.biteForm\(b\); \}\}/);
 });
 test('voice-offline: the recording is not deleted when the catch is completed (only undo / delete)', () => {
