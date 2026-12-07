@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.181',[T('Σημεία στη θάλασσα: δεν δείχνουν πια «Οδηγίες με αυτοκίνητο» (μένουν μόνο στα σημεία στη στεριά).','Spots at sea no longer show “Driving directions” (only spots on land keep it).')]],
  ['1.14.180',[T('Όταν ξανανοίγεις την εφαρμογή μέσα σε 30 λεπτά, συνεχίζεις στη σελίδα που ήσουν (π.χ. Ειδοποιήσεις). Μετά από 30 λεπτά ανοίγει ο Χάρτης χωρίς καιρό. Σε έξοδο ανοίγει πάντα ο Χάρτης.','When you reopen the app within 30 minutes, you continue on the page you were on (e.g. Alerts). After 30 minutes the Map opens without weather. During a trip the Map always opens.')]],
  ['1.14.179',[T('Ειδοποιήσεις: όταν αλλάζεις μια ρύθμιση, η σελίδα δεν ανεβοκατεβαίνει πια· το κείμενο κατάστασης μένει ίδιο και απλώς αχνίζει όσο ενημερώνεται ο server.','Alerts: changing a setting no longer makes the page jump; the status text stays the same and just fades while the server updates.')]],
  ['1.14.178',[T('Προφίλ: η κάρτα με τη φωτογραφία και το όνομά σου δεν κόβεται πια από τις καρτέλες· το σταθερό φόντο των καρτελών μπαίνει μόνο όταν κυλάς και κολλάνε πάνω.','Profile: the card with your photo and name is no longer cut off by the tabs; the tabs’ solid background appears only when you scroll and they stick to the top.')]],

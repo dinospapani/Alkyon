@@ -4551,6 +4551,16 @@ with sync_playwright() as p:
     check('resume-view: μετά από 31′ → Χάρτης, χωρίς άνεμο/κύμα/βροχή (το υπόβαθρο μένει)', r2['view']=='map' and r2['fresh'] is True and not r2['wind'] and not r2['seast'] and not r2['rain'] and r2['base'], r2)
     check('resume-view: με ενεργή έξοδο πάντα Χάρτης· σύνδεσμος με σελίδα (#log) ανοίγει εκεί', r3['view']=='map' and r4=='#log' and not pg._errs, [r3,r4,pg._errs]); c.close()
 
+    print('# spot-drive (1.14.181): σημείο στη θάλασσα χωρίς «Οδηγίες με αυτοκίνητο», στη στεριά με')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; for(let k=0;k<20&&!(AK.landExact&&AK.landExact(34.70,32.30)!=null);k++) await W(250);
+      o.sea=AK.landExact?AK.landExact(34.70,32.30):'?'; o.land=AK.landExact?AK.landExact(34.95,32.75):'?';
+      const has=()=>{ const sh=[...document.querySelectorAll('.sheet.on')].pop(); const a=sh&&[...sh.querySelectorAll('a.btn')].some(x=>/Οδηγίες με αυτοκίνητο/.test(x.textContent)); const nul=sh&&/\bnull\b/.test(sh.textContent); document.querySelectorAll('.sheet.on').forEach(x=>x.remove()); return [a,nul]; };
+      AK.spotSheet({id:'t1',name:'Θάλασσα',lat:34.70,lon:32.30,type:'Ξέρα'}); await W(500); o.s=has();
+      AK.spotSheet({id:'t2',name:'Στεριά',lat:34.95,lon:32.75,type:'Ακτή'}); await W(500); o.l=has(); return o; }""")
+    check('spot-drive: σημείο στη θάλασσα → χωρίς «Οδηγίες με αυτοκίνητο»· σημείο στη στεριά → με· χωρίς «null» στο φύλλο',
+          r and r['s']==[False,False] and r['l']==[True,False] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

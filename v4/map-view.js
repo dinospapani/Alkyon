@@ -647,6 +647,8 @@ function mwBox(){ mwEl=h('div',{class:'mapwx',role:'button','aria-label':T('Κα
 
 /* ---------- θαλάσσια ρεύματα (Open-Meteo Marine, μοντέλο ~8 km· ενδεικτικό, όχι μέτρηση) ---------- */
 var curT=0, curKey='', curData=[];
+/* spot-drive: «σίγουρα θάλασσα» μόνο όταν το λέει ρητά ο χάρτης ξηράς (άγνωστο → όχι) */
+function seaSure(lat,lng){ if(typeof lat!=='number'||typeof lng!=='number') return false; var ex=B.landExact?B.landExact(lat,lng):null; if(ex!=null) return ex===false; var X=window.AlkyonExposure; try{ return !!(X&&X.isLand&&X.isLand(lat,lng)===0); }catch(e){ return false; } }
 function isLandAt(lat,lng){ var ex=B.landExact?B.landExact(lat,lng):null; if(ex!=null) return ex; var X=window.AlkyonExposure; try{ return !!(X&&X.isLand&&X.isLand(lat,lng)===1); }catch(e){ return false; } }
 /* 1.8.3: ρεύμα για την ώρα της μπάρας ώρας: «τώρα» από Copernicus (ή Open-Meteo), άλλες ώρες από την ωριαία πρόγνωση του Open-Meteo (έως 5 μέρες) */
 function curHourSel(){ var wm=window.AlkyonWindMap, hr=null; try{ hr=wm&&wm.shown&&wm.shown()&&wm.hour?wm.hour():null; }catch(e){} if(!hr) return null; var ms=Date.parse(hr+(hr.length<=16?':00Z':'Z')); return isFinite(ms)&&Math.abs(ms-Date.now())>90*60e3?ms:null; }
@@ -846,7 +848,8 @@ function spotSheet(sp){
   body.append(h('div',{class:'acts'},
     h('button',{class:'btn pri',type:'button',text:T('Πρόγνωση εδώ','Forecast here'),onclick:function(){ sh.close(true); fcHere(sp.name||T('Σημείο','Spot'),sp.lat,sp.lon); }}),
     goBtn(sp.lat,sp.lon,sp.name)),
-    h('div',{class:'acts'},h('a',{class:'btn',href:'https://www.google.com/maps/dir/?api=1&destination='+sp.lat+','+sp.lon,target:'_blank',rel:'noopener',text:T('Οδηγίες με αυτοκίνητο','Driving directions')})),
+    /* spot-drive (1.14.181, Dinos 7/12 08:25/08:29): σημείο σίγουρα στη θάλασσα → χωρίς «Οδηγίες με αυτοκίνητο» (ο χρήστης ξέρει σε ποιο λιμάνι πάει) */
+    seaSure(sp.lat,sp.lon)?document.createDocumentFragment():h('div',{class:'acts'},h('a',{class:'btn',href:'https://www.google.com/maps/dir/?api=1&destination='+sp.lat+','+sp.lon,target:'_blank',rel:'noopener',text:T('Οδηγίες με αυτοκίνητο','Driving directions')})),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Επεξεργασία','Edit'),onclick:function(){ sh.close(true); spotForm(sp); }}),B.shareSpots?h('button',{class:'btn',type:'button',text:T('Στείλε σε φίλο','Send to a friend'),onclick:function(){ B.shareSpots([sp]); }}):null),
     /* v31z549: διαγραφή σημείου από τον χάρτη (τα ψάρια μένουν), με «Αναίρεση» */
     h('div',{class:'acts'},h('button',{class:'btn del',type:'button',text:T('Διαγραφή σημείου','Delete spot'),onclick:function(){ sh.close(true); S().delUndo('spots',sp,T('Διαγράφηκε το σημείο «','Deleted spot “')+(sp.name||'')+T('». Τα ψάρια μένουν.','”. Catches stay.')); }})));
