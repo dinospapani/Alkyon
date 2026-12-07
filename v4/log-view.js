@@ -26,7 +26,10 @@ function spIdx(){ if(SPI) return SPI; SPI={}; var set={}; SPK.forEach(function(k
   (window.SPECIES_DB||[]).forEach(function(r){ var k=r[2]&&String(r[2]).toLowerCase().replace(/ /g,'-'); if(!k||!set[k]) return;
     [r[0],r[1],r[2]].forEach(function(n){ if(n) String(n).split(/\s*[\/(),]\s*/).forEach(function(x){ x=x.trim().toLowerCase(); if(x&&!SPI[x]) SPI[x]=k; }); }); });
   return SPI; }
-function spImg(sp){ var x=String(sp||'').toLowerCase().trim(); if(!x) return null; var I=spIdx(), k=I[x]||I[x.split(/\s*[\/(]/)[0].trim()]; return k?'../img/sp/'+k+'.webp':null; }
+/* sp-alias (1.14.184, Dinos 7/12 10:00 «πού είναι η φωτογραφία του cuttlefish»): σύντομα αγγλικά ονόματα που δείχνουν ένα είδος χωρίς αμφιβολία,
+   και δεύτερη προσπάθεια χωρίς «common/european/atlantic/mediterranean». Γενικά ονόματα (grouper, sea bream) μένουν χωρίς εικόνα. */
+var SPA={'cuttlefish':'sepia-officinalis','squid':'loligo-vulgaris','octopus':'octopus-vulgaris','amberjack':'seriola-dumerili','dorado':'coryphaena-hippurus','mahi-mahi':'coryphaena-hippurus','mahi mahi':'coryphaena-hippurus','dolphinfish':'coryphaena-hippurus','bonito':'sarda-sarda','mackerel':'scomber-colias','mullet':'mugil-cephalus','barracuda':'sphyraena-viridensis'};
+function spImg(sp){ var x=String(sp||'').toLowerCase().trim(); if(!x) return null; var I=spIdx(), y=x.split(/\s*[\/(×]/)[0].trim(), z=y.replace(/^(common|european|atlantic|mediterranean)\s+/,''), k=I[x]||I[y]||I[z]||SPA[y]||SPA[z]; return k?'../img/sp/'+k+'.webp':null; }
 B.spImg=spImg; /* screens-look: εικόνα είδους για όποια οθόνη τη χρειαστεί */
 function thumb(b){ var w=h('span',{class:'th'}), k=b.id+':'+(b._u||0);
   if(b.miss&&!b.photo){ w.classList.add('thmiss'); w.append(B.icon('fish'),h('i',{class:'thx','aria-hidden':'true',text:'✕'})); return w; } /* lost-show: χαμένο τσίμπημα με κόκκινο ✕ */

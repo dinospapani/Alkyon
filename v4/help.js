@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.184',[T('Ημερολόγιο: εικόνα και για σύντομα αγγλικά ονόματα (Cuttlefish, Squid, Octopus, Amberjack, Mahi-mahi, Bonito, Mackerel, Mullet, Barracuda).','Logbook: pictures also for short English names (Cuttlefish, Squid, Octopus, Amberjack, Mahi-mahi, Bonito, Mackerel, Mullet, Barracuda).')]],
  ['1.14.183',[T('Έξοδος: το «Πότε να γυρίσεις» (καιρός/ώρα επιστροφής) έρχεται μόνο αφού βγεις — στη θάλασσα ή πάνω από 300 m από το σημείο που ξεκίνησες. Όχι πια από το σπίτι.','Trip: “When to head back” (weather / return time) only comes once you are out — at sea or more than 300 m from where you started. No longer from home.')]],
  ['1.14.182',[T('Ημερολόγιο: εικόνες για 36 ακόμα είδη (σύνολο 62), π.χ. Θράψαλο, Στήρα, Πίγγα, Σιγανός, Λαγοκέφαλος, Λεοντόψαρο, Σάλπα, Σιακός, Κέφαλος, Κοπάνι, Ξιφίας, Ζαργάνα, Σμέρνα, Λούτσος, Κρανιός.','Logbook: pictures for 36 more species (62 in total), e.g. European flying squid, Painted comber, Goldblotch grouper, Mottled grouper, rabbitfish, Silver-cheeked toadfish, Lionfish, Salema, Brown meagre, Grey mullet, Bullet tuna, Swordfish, Garfish, Moray, Barracuda, Meagre.')]],
  ['1.14.181',[T('Σημεία στη θάλασσα: δεν δείχνουν πια «Οδηγίες με αυτοκίνητο» (μένουν μόνο στα σημεία στη στεριά).','Spots at sea no longer show “Driving directions” (only spots on land keep it).')]],

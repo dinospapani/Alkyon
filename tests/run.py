@@ -4563,10 +4563,10 @@ with sync_playwright() as p:
 
     print('# sp-img2 (1.14.182): εικόνα για Θράψαλο, Painted comber, Στήρα στο Ημερολόγιο')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000)
-    pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-09',time:'19:00',species:'European flying squid',cnt:20,weight:20}); AK.store.save('bites',{date:'2026-10-25',time:'07:23',species:'Painted comber',cnt:2}); AK.store.save('bites',{date:'2026-10-24',time:'07:00',species:'Στήρα'}); }")
+    pg.evaluate("()=>{ AK.store.save('bites',{date:'2026-11-09',time:'19:00',species:'European flying squid',cnt:20,weight:20}); AK.store.save('bites',{date:'2026-10-25',time:'07:23',species:'Painted comber',cnt:2}); AK.store.save('bites',{date:'2026-10-24',time:'07:00',species:'Στήρα'}); AK.store.save('bites',{date:'2026-10-23',time:'07:00',species:'Cuttlefish'}); AK.store.save('bites',{date:'2026-10-22',time:'07:00',species:'Grouper'}); }")
     pg.reload(); pg.wait_for_timeout(3500)
-    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae/.test(x[0]))")
-    check('sp-img2: τα 3 είδη του screenshot έχουν εικόνα και φορτώνει', len(r)>=3 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
+    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae|sepia-officinalis/.test(x[0]))")
+    check('sp-img2 / sp-alias: τα 3 είδη του screenshot + «Cuttlefish» (1.14.184) έχουν εικόνα και φορτώνει', len(r)>=4 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
 
     print('# headback-sea (1.14.183): «Πότε να γυρίσεις» μόνο αφού βγεις (θάλασσα ή > 300 m από την αρχή)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
