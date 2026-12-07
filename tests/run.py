@@ -4575,6 +4575,38 @@ with sync_playwright() as p:
       AK.trip.state=()=>({active:true,id:'hb2'}); o.e=f({lat:34.7950,lon:32.4300}); AK.trip.state=st; return o; }""")
     check('headback-sea: στο σπίτι όχι · 90 m όχι · 450 m ναι · πίσω στο σπίτι μένει ναι (ίδια έξοδος) · νέα έξοδος ξανά όχι', r=={'a':False,'b':False,'c':True,'d':True,'e':False} and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# home-action (1.14.185): η Αρχική έχει μία κύρια ενέργεια (Άνοιξε σημείο / Βρες σημείο / Συνέχεια)')
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.ha){sessionStorage.ha=1;localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fside','boat');}")
+    pg=page(c); pg.set_viewport_size({'width':360,'height':640}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""()=>{ const P=(n)=>String(n).padStart(2,'0'), d=new Date(), td=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate()), o={};
+      const hrs=[...Array(24).keys()].map(h=>({hr:h,score:50+h,safe:true,wind:8,dir:270,wave:0.4}));
+      const fc=(safe)=>({id:'p1',t:Date.now(),fc:{days:[{date:td,best:72,safe:safe,why:safe?'':'wind',win:{s:16,e:18},hours:hrs,avgWind:8,avgWave:0.4}]}});
+      AK.ls.set('alkyon-places',[{id:'p1',name:'Test',lat:34.70,lon:33.00}]);
+      AK.ls.set('alkyon-fc7',fc(true)); AK.ls.set('alkyon-bs-top',null); o.find=AK._homeAct('boat');
+      AK.ls.set('alkyon-bs-top',{at:Date.now(),date:td,prof:'boat',rg:30,top:[{la:34.68,lo:33.03,s:81,cf:'high'}]});
+      o.bs=AK._homeAct('boat'); o.bsShore=AK._homeAct('shore');
+      [['2026-11-01',34.6601],['2026-11-01',34.6602],['2026-11-02',34.6603]].forEach(x=>AK.store.save('bites',{date:x[0],time:'07:00',species:'Sea bream',lat:x[1],lon:33.10,wdeg:265,wind:9}));
+      o.my=AK._homeAct('boat');
+      AK.ls.set('alkyon-fc7',fc(false)); o.bad=AK._homeAct('boat'); AK.ls.set('alkyon-fc7',null); o.none=AK._homeAct('boat');
+      AK.ls.set('alkyon-fc7',fc(true)); return o; }""")
+    ok=r['find'] and r['find']['k']=='find' and r['bs'] and r['bs']['k']=='bs' and r['bs']['n'].startswith('#1') and r['bsShore']['k']=='find' and r['my'] and r['my']['k']=='my' and abs(r['my']['lat']-34.66)<0.01 and r['bad'] is None and r['none'] is None
+    check('home-action: μέρα χωρίς σημείο → «Βρες» · Καλύτερα σημεία #1 (ίδιος τρόπος) · άλλος τρόπος → «Βρες» · δικό σου σημείο πρώτο · εκτός ορίων / χωρίς πρόγνωση → «Συνέχεια»', ok, r)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)); document.querySelectorAll('.sppage').forEach(x=>x.remove()); sessionStorage.removeItem('alkyon-sp-seen');
+      AK.store.raw('bites').slice().forEach(x=>AK.store.remove('bites',x.id)); let call=null; AK.mapGo=function(){ call=[...arguments]; };
+      AK.startPick(); await W(500); const p=document.querySelector('.sppage'), g=p&&p.querySelector('.spgo'); if(!g) return null;
+      const o={act:g.getAttribute('data-act'), tx:g.textContent, h:Math.round(g.getBoundingClientRect().height), one:g.querySelector('span').scrollHeight<=g.querySelector('span').clientHeight+2};
+      [...p.querySelectorAll('.spseg button, .spcard')].filter(x=>/Shore/.test(x.textContent))[0].click(); await W(100); o.shore=g.getAttribute('data-act');
+      [...p.querySelectorAll('.spseg button, .spcard')].filter(x=>/Offshore/.test(x.textContent))[0].click(); await W(100); o.boat=g.getAttribute('data-act');
+      g.click(); await W(800); o.closed=!document.querySelector('.sppage'); o.call=call; o.prof=localStorage.getItem('alkyon-fprof'); return o; }""")
+    check('home-action: κουμπί «Open spot #1 · … km» ≥ 44 px σε μία γραμμή (360×640) · Ακτή → «Βρες» · Σκάφος → ξανά σημείο · πάτημα: κλείνει, κρατά «boat», Χάρτης στο σημείο', r and r['act']=='bs' and r['tx'].startswith('Open spot #1') and r['h']>=44 and r['one'] and r['shore']=='find' and r['boat']=='bs' and r['closed'] and r['call'] and abs(r['call'][0]-34.68)<1e-6 and r['prof']=='boat' and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); c.add_init_script("if(!sessionStorage.hb){sessionStorage.hb=1;localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fside','boat');}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), P=(n)=>String(n).padStart(2,'0'), d=new Date(), td=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
+      AK.ls.set('alkyon-places',[{id:'p1',name:'Test',lat:34.70,lon:33.00}]); AK.ls.set('alkyon-fc7',{id:'p1',t:Date.now(),fc:{days:[{date:td,best:70,safe:true,win:{s:16,e:18},avgWind:5,avgWave:0.3}]}}); AK.ls.set('alkyon-bs-top',null);
+      document.querySelectorAll('.sppage').forEach(x=>x.remove()); let call=null; AK.bestSpots={go:function(){ call=[...arguments]; }, on:()=>false};
+      AK.startPick(); await W(500); const g=document.querySelector('.sppage .spgo'); const o={tx:g.textContent, act:g.getAttribute('data-act')}; const fc=AK.ls.get('alkyon-fc7',null), q=fc&&fc.id==='gps'?AK.lastPos():(AK.ls.get('alkyon-places',[])||[]).filter(x=>x.id===(fc&&fc.id))[0]; o.exp=q?[q.lat,q.lon]:null; g.click(); await W(800); o.call=call; return o; }""")
+    check('home-action (ΕΛ): «Βρες σημείο για σήμερα» → Καλύτερα σημεία γύρω από το σημείο της πρόγνωσης (ή τη θέση σου)', r and r['act']=='find' and r['tx'].startswith('Βρες σημείο για σήμερα') and r['call'] and r['call']==r['exp'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
