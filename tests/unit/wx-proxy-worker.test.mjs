@@ -22,6 +22,8 @@ test('geocoding /v1/search through the Worker (name only, allow-list, no key), c
 });
 test('two limits per IP: 300 new upstream calls/min (cached answers do not count), 1200 total/min; our server (x-alkyon-srv = SRV_KEY) is exempt', async () => {
   assert.equal(W.LIM_ALL, 1200); assert.equal(W.LIM_UP, 300);
+  /* σταθερή ώρα στη μέση ενός λεπτού (αλλιώς αν ο βρόχος περάσει την αλλαγή του λεπτού ο μετρητής μηδενίζει· βλ. wx-worker CI 7/12 21:42) */
+  const now0 = Date.now; const T0 = Math.floor(now0() / 60000) * 60000 + 30000; Date.now = () => T0;
   const X = env({ SRV_KEY: 's3cret' }); let up = 0; globalThis.fetch = async () => { up++; return new Response('{"hourly":{"time":[]}}'); };
   let last; for (let i = 0; i < 301; i++) last = await W.default.fetch(rq('api/v1/forecast?latitude=' + (i * 0.1).toFixed(1) + '&longitude=10&hourly=x', '5.5.5.5'), X.E, X.ctx);
   assert.equal(last.status, 429); assert.equal(up, 300);
@@ -33,6 +35,7 @@ test('two limits per IP: 300 new upstream calls/min (cached answers do not count
   /* συνολικό όριο: 1200 */
   for (let i = 0; i < 1201; i++) last = await W.default.fetch(rq('api/v1/forecast?latitude=0.0&longitude=10&hourly=x', '6.6.6.6'), X.E, X.ctx);
   assert.equal(last.status, 429);
+  Date.now = now0;
 });
 test('weight like Open-Meteo: >10 variables or >2 weeks → multiple, × locations; geocoding = 1', () => {
   assert.equal(W.weight({ kind: 'forecast', qs: 'hourly=a,b&latitude=1&longitude=2' }), 1);
