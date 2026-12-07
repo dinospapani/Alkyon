@@ -727,3 +727,21 @@ body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text
   :root:not([data-theme=light]) .chl button[aria-pressed=true],:root:not([data-theme=light]) .tptype .tpb[aria-checked=true]{color:#06171F}
   :root:not([data-theme=light]) .hero .nowln small.gw{color:var(--fair-ink)}
 }
+/* a11y-44 1.14.197 (Dinos 7/12 23:03: «δεν κατάλαβα διαφορά, τι νομίζεις;» → Claude: ναι, 44 px · «Νομίζω Β»):
+   (1) τα τελευταία κουμπιά κάτω από 44 px → 44 px (σχεδόν αόρατη αλλαγή) */
+.chip,.chip.sm,.pnpick .chip.pnt{min-height:44px}
+.tgchips.tgchips .chip,.mepick .chip,.chips.spdays .chip,.chips.yrchips .chip,.qchips .chip.sm,form.bf2 .qchips .chip,form.bf2 .qchips .chip.sm{min-height:44px}
+.spregs .chip{min-width:44px}
+.pwh .seg button{min-height:44px;min-width:44px}
+.limc .limr input[type=range]{height:44px}
+.dstrip .dpast{flex-basis:44px}
+.tx .btn.sm,.tx>.btn.sm{min-height:44px}
+/* (2) Χάρτης: μία γραμμή «Weather data by Open-Meteo.com · Esri · OpenSeaMap» ΚΑΤΩ από την μπάρα, δεξιά (επιλογή Β).
+   Στον Χάρτη όλα όσα κάθονται πάνω από την μπάρα ανεβαίνουν μαζί της 20 px (το --safe-b +20)· η γραμμή μένει πάνω από τα κουμπιά του Android. */
+/* (το --safe-b +20 στον Χάρτη είναι στο map.css: το refine.css κρατά μόνο τις κλειδωμένες μεταβλητές σχεδίου) */
+body.mapon .omcred{left:auto;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 4px);flex-direction:row;align-items:center;gap:0;max-width:calc(100% - 28px)}
+body.mapon .omcred .omlink,body.mapon .omcred .mapcred{background:rgba(6,20,32,.72);color:#fff;padding:2px 7px;border-radius:0}
+body.mapon .omcred .omlink{border-radius:8px 0 0 8px;padding-right:3px}
+body.mapon .omcred .mapcred{border-radius:0 8px 8px 0;padding-left:2px}
+body.mapon .omcred .mapcred::before{content:'· ';opacity:.7}
+body.mapon .omcred .omlink:last-child{border-radius:8px}

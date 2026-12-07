@@ -4699,17 +4699,18 @@ with sync_playwright() as p:
     c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const a=document.querySelector('#v4map .omcred .omlink'); const R=a&&a.getBoundingClientRect(); const mc=document.querySelector('#v4map .omcred .mapcred'); o.mc=mc&&!mc.hidden?mc.textContent:null;
       o.cred=a&&[a.textContent,a.getAttribute('href'),Math.round(R.height),getComputedStyle(a).fontSize,R.left>=0&&R.bottom<=innerHeight];
-      const nav=document.querySelector('.nav'); o.nav=nav?Math.round(nav.getBoundingClientRect().top):null; o.bot=R?Math.round(R.bottom):null;
+      const nav=document.querySelector('.nav>div'); o.nav=nav?Math.round(nav.getBoundingClientRect().bottom):null; const CB=document.querySelector('#v4map .omcred').getBoundingClientRect(); o.top=Math.round(CB.top); o.right=Math.round(innerWidth-CB.right);
       location.hash='#profile'; await W(1800); const sg=[...document.querySelectorAll('main .seg button')].find(x=>/Settings/.test(x.textContent)); if(sg) sg.click(); await W(500); const ab=[...document.querySelectorAll('main .li')].find(e=>/About/.test(e.textContent)); if(ab) ab.click(); await W(700);
       const ds=[...document.querySelectorAll('.sheet .li')].find(e=>/Data sources/.test(e.textContent)); o.row=!!ds; if(ds) ds.click(); await W(700);
       const sh=[...document.querySelectorAll('.sheet')].pop(); o.sheet=sh&&sh.textContent; return o; }""")
-    check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, πάνω από την κάτω μπάρα) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['bot']<=r['nav']) and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
+    # a11y-44 (1.14.197, Dinos 23:03 «Β», ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η γραμμή πηγών πήγε ΚΑΤΩ από την μπάρα, δεξιά (πριν: πάνω από την μπάρα, αριστερά)
+    check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, κάτω από την μπάρα, δεξιά) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['top']>=r['nav']) and r['right'] is not None and r['right']<=20 and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
-    # μένουν για απόφαση Dinos (αλλάζουν την εμφάνιση): chips 36/40 px, γραμμή πηγών χάρτη, ρυθμιστικά, .seg της Πρόγνωσης, Οδηγός › περιοχές, ‹ ημερών, «Προστασία δεδομένων»
-    _a11allow={'.chips > button.chip.sm','.chips > button.chip','.omcred > a.omlink','.omcred > button.mapcred','.limr > input','.spregs > button.chip.sm','.seg > button','.spregs > button.chip','.dstrip > button.dpast','.tx > button.btn.sm'}
+    # a11y-44 (1.14.197, Dinos 23:03): τα 8 μπήκαν στα 44 px· μένει μόνο η γραμμή πηγών του Χάρτη (στο κενό κάτω από την μπάρα, επιλογή Β)
+    _a11allow={'.omcred > a.omlink','.omcred > button.mapcred'}
     _a11bad={'font':[],'contrast':[],'tap':[]}
     for _a11th in ('light','dark'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})

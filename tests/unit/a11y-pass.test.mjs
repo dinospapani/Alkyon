@@ -14,5 +14,5 @@ test('audit tool: thresholds, exceptions, ::after hit area; NEWS ΕΛ/EN + versi
   const T = R('tools/a11y_audit.py');
   assert.match(T, /if\(fs<11\.95\)/); assert.match(T, /cr<\(big\?3:4\.5\)/); assert.match(T, /r\.width<43\.5\|\|r\.height<43\.5/); assert.match(T, /getComputedStyle\(e,'::after'\)/);
   assert.match(T, /\.toast,\.card\.dim,\.vh,\[disabled\]/);
-  assert.match(R('v4/help.js'), /\['1\.14\.196',\[T\('Ευκολότερο διάβασμα και πάτημα/); assert.match(R('version.js'), /'1\.14\.196'/);
+  assert.match(R('v4/help.js'), /\['1\.14\.196',\[T\('Ευκολότερο διάβασμα και πάτημα/); assert.match(R('version.js'), /'1\.14\.(19[6-9]|[2-9]\d\d)'/);
 });

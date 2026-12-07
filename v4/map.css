@@ -1401,3 +1401,6 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 .omcred .omlink,.omcred .mapcred{font:600 12px/1.25 var(--font);color:rgba(255,255,255,.85);background:rgba(6,20,32,.45);padding:3px 7px;border-radius:8px;text-decoration:none;pointer-events:auto;border:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
 .omcred .mapcred[hidden]{display:none}
 body.btopen .omcred,body.mappick .omcred,body.replaying .omcred{display:none}
+
+/* a11y-44 1.14.197 (Dinos 7/12 23:03 «Β»): στον Χάρτη η μπάρα και ό,τι κάθεται πάνω της ανεβαίνουν 20 px· στο κενό από κάτω η γραμμή πηγών (refine.css) */
+body.mapon{--safe-b:calc(env(safe-area-inset-bottom,0px) + 20px)}
