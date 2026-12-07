@@ -4619,8 +4619,10 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=(ms)=>new Promise(r=>setTimeout(r,ms)), P=(n)=>String(n).padStart(2,'0'), d=new Date(), td=d.getFullYear()+'-'+P(d.getMonth()+1)+'-'+P(d.getDate());
       AK.ls.set('alkyon-places',[{id:'p1',name:'Test',lat:34.70,lon:33.00}]); AK.ls.set('alkyon-fc7',{id:'p1',t:Date.now(),fc:{days:[{date:td,best:70,safe:true,win:{s:16,e:18},avgWind:5,avgWave:0.3}]}}); AK.ls.set('alkyon-bs-top',null);
       document.querySelectorAll('.sppage').forEach(x=>x.remove()); let call=null; AK.bestSpots={go:function(){ call=[...arguments]; }, on:()=>false};
-      AK.startPick(); await W(500); const g=document.querySelector('.sppage .spgo'); const o={tx:g.textContent, act:g.getAttribute('data-act')}; const fc=AK.ls.get('alkyon-fc7',null), q=fc&&fc.id==='gps'?AK.lastPos():(AK.ls.get('alkyon-places',[])||[]).filter(x=>x.id===(fc&&fc.id))[0]; o.exp=q?[q.lat,q.lon]:null; g.click(); await W(800); o.call=call; return o; }""")
-    check('home-action (ΕΛ): «Βρες σημείο για σήμερα» → Καλύτερα σημεία γύρω από το σημείο της πρόγνωσης (ή τη θέση σου)', r and r['act']=='find' and r['tx'].startswith('Βρες σημείο για σήμερα') and r['call'] and r['call']==r['exp'] and not pg._errs, [r,pg._errs]); c.close()
+      AK.startPick(); await W(500); const g=document.querySelector('.sppage .spgo'); const o={tx:g.textContent, act:g.getAttribute('data-act')}; const fc=AK.ls.get('alkyon-fc7',null), q=fc&&fc.id==='gps'?AK.lastPos():(AK.ls.get('alkyon-places',[])||[]).filter(x=>x.id===(fc&&fc.id))[0]; o.exp=q?[q.lat,q.lon]:null;
+      /* 7/12 (CI 19:29 Κύπρου): η εφαρμογή ξαναγράφει την πρόγνωση (ψεύτικο Open-Meteo, θέση GPS)· μετά τη δύση η σημερινή μέρα είναι «night» → σωστά «για αύριο» */
+      const dd=fc&&fc.fc&&fc.fc.days&&fc.fc.days.filter(x=>x.date===td)[0]; o.tom=!!(dd&&!dd.safe&&dd.why==='night'); g.click(); await W(800); o.call=call; return o; }""")
+    check('home-action (ΕΛ): «Βρες σημείο για σήμερα» → Καλύτερα σημεία γύρω από το σημείο της πρόγνωσης (ή τη θέση σου)', r and r['act']=='find' and r['tx'].startswith('Βρες σημείο για αύριο' if r.get('tom') else 'Βρες σημείο για σήμερα') and r['call'] and r['call']==r['exp'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# voice-auto (1.14.186): φωνητική σημείωση χωρίς σήμα → κείμενο όταν έρθει σήμα → είδος/βάρος με «από φωνή — έλεγξε»')
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-stt-test','1')")
