@@ -105,8 +105,8 @@ import json as _j
 import importlib.util as _ilu
 import datetime as _dt
 import os as _os
-import json as _jj
 import time as _tt
+import json as _jj
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])  # 1.14.17: ψεύτικη κάμερα
 
@@ -4123,28 +4123,6 @@ with sync_playwright() as p:
 
 
 
-    print('# weight-sure (1.14.195, Κ1.7): «Σίγουρα;» για αφύσικο βάρος / μήκος / ασυμφωνία μήκους–βάρους (ποτέ μπλοκάρισμα)')
-    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
-      const sv=async(sp,kg,cm)=>{ AK.biteForm(null,{at:{lat:34.9,lon:33.65}}); await W(900); const s=top(); const i=s.querySelector('.spwrap input'); i.value=sp; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
-        const set=(sel,v)=>{ const x=s.querySelector(sel); x.value=v==null?'':String(v); x.dispatchEvent(new Event('input',{bubbles:true})); };
-        set('input[placeholder="cm"]',cm); await W(50); set('input[placeholder="0,0"]',kg); await W(50);
-        s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(700); const q=top(); return q&&q!==s?q:null; };
-      const ans=(q,t)=>{ if(q) [...q.querySelectorAll('button')].find(x=>x.textContent===t).click(); };
-      const n=()=>AK.store.raw('bites').length, n0=n();
-      let q=await sv('Καλαμάρι',20,null); o.squid=q?q.textContent:''; ans(q,'Διόρθωση'); await W(500); o.squidNot=n()===n0; o.formOpen=!!top(); AK.closeSheet(); await W(400);
-      q=await sv('Συναγρίδα',null,200); o.len=q?q.textContent:''; ans(q,'Ναι, αποθήκευση'); await W(900); const sb=AK.store.raw('bites').filter(x=>x.species==='Συναγρίδα').pop(); o.lenSaved=!!sb&&sb.len===200; AK.closeSheet(); await W(300);
-      q=await sv('Συναγρίδα',5,40); o.lw=q?q.textContent:''; ans(q,'Διόρθωση'); await W(400); AK.closeSheet(); await W(300);
-      const n1=n(); q=await sv('Συναγρίδα',1.2,40); o.okQ=!!q; await W(600); o.okSaved=n()===n1+1; AK.closeSheet(); await W(300);
-      const n2=n(); q=await sv('Ορκινός',250,null); o.tunaQ=!!q; await W(600); o.tunaSaved=n()===n2+1;
-      o.api=[!!AK.sizeOdd('Todarodes sagittatus',20,null),!AK.sizeOdd('Todarodes sagittatus',2,null),!!AK.sizeOdd('Octopus macropus',20,null),AK.sizeOdd('Xiphias gladius',300,400)===null,!!AK.sizeOdd('Unknownus fishus',90,null),!AK.sizeOdd('Unknownus fishus',70,null),AK.sizeOdd('',99,999)===null];
-      return o; }""")
-    check('weight-sure: «20 kg Καλαμάρι» → «Σίγουρα;» με «πολύ πάνω από το συνηθισμένο (έως ~2 kg)»· «Διόρθωση» = δεν αποθηκεύεται, η φόρμα μένει',
-          r and 'πολύ πάνω από το συνηθισμένο' in r['squid'] and '20 kg' in r['squid'] and 'έως ~2 kg)' in r['squid'] and r['squidNot'] and r['formOpen'], r)
-    check('weight-sure: «200 εκ. Συναγρίδα» → ερώτηση για μήκος· «Ναι, αποθήκευση» = αποθηκεύεται (ποτέ μπλοκάρισμα)', r and '200 εκ.' in r['len'] and 'έως ~100 εκ.' in r['len'] and r['lenSaved'], r)
-    check('weight-sure: 5 kg με 40 εκ. Συναγρίδα → «δεν ταιριάζει» (συνήθως ~0,8 kg)· 1,2 kg με 40 εκ. → χωρίς ερώτηση, αποθηκεύεται', r and 'δεν ταιριάζει' in r['lw'] and '~0,8 kg' in r['lw'] and not r['okQ'] and r['okSaved'], r)
-    check('weight-sure: μεγάλα πελαγικά (Ορκινός 250 kg, ξιφίας) χωρίς όριο · γένος/ομάδα/άγνωστο είδος → γενικά όρια · χωρίς είδος → τίποτα', r and not r['tunaQ'] and r['tunaSaved'] and all(r['api']), r)
-    check('weight-sure: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
 
 
@@ -4718,6 +4696,48 @@ with sync_playwright() as p:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
+    import importlib.util as _a11u
+    _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
+    # μένουν για απόφαση Dinos (αλλάζουν την εμφάνιση): chips 36/40 px, γραμμή πηγών χάρτη, ρυθμιστικά, .seg της Πρόγνωσης, Οδηγός › περιοχές, ‹ ημερών, «Προστασία δεδομένων»
+    _a11allow={'.chips > button.chip.sm','.chips > button.chip','.omcred > a.omlink','.omcred > button.mapcred','.limr > input','.spregs > button.chip.sm','.seg > button','.spregs > button.chip','.dstrip > button.dpast','.tx > button.btn.sm'}
+    _a11bad={'font':[],'contrast':[],'tap':[]}
+    for _a11th in ('light','dark'):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
+        c.add_init_script(_a11m.init('el',_a11th)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+        for _a11p in ('forecast','log','guide','alerts','boat','check','help','new'):
+            pg.evaluate("h=>{ try{ AK.closeSheet&&AK.closeSheet(); }catch(e){} location.hash=h; }",'#'+_a11p); pg.wait_for_timeout(1800)
+            _a11o=pg.evaluate(_a11m.AUDIT,_a11p)
+            for _k in ('font','contrast'): _a11bad[_k]+=[(_a11th,_a11p,x['k'],x['t'],x['v']) for x in _a11o[_k]]
+            _a11bad['tap']+=[(_a11th,_a11p,x['k'],x['t'],x['v']) for x in _a11o['tap'] if x['k'] not in _a11allow]
+        check('a11y-pass ('+_a11th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    check('a11y-pass: κείμενο ≥ 12 px σε Πρόγνωση, Ημερολόγιο, Οδηγό, Ειδοποιήσεις, Σκάφος, Έλεγχο, Βοήθεια, νέο ψάρι (φωτεινό + σκούρο)', not _a11bad['font'], _a11bad['font'][:8])
+    check('a11y-pass: αντίθεση ≥ 4,5:1 (≥ 3:1 μεγάλο κείμενο) στις ίδιες οθόνες, φωτεινό + σκούρο (π.χ. Οδηγός «Ελευθέρωσε», ριπές, κουμπιά στρώσεων)', not _a11bad['contrast'], _a11bad['contrast'][:8])
+    check('a11y-pass: στόχοι αφής ≥ 44 px (ή αόρατη περιοχή πατήματος) εκτός από τη γνωστή λίστα που περιμένει απόφαση', not _a11bad['tap'], _a11bad['tap'][:8])
+
+    print('# 1.12.27 κόμποι: εκτός εφαρμογής')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
+    check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
+    b.close()
+
+# import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
 
 
 

@@ -4705,6 +4705,26 @@ with sync_playwright() as p:
       const sh=[...document.querySelectorAll('.sheet')].pop(); o.sheet=sh&&sh.textContent; return o; }""")
     check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, πάνω από την κάτω μπάρα) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['bot']<=r['nav']) and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
+    import importlib.util as _a11u
+    _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
+    # μένουν για απόφαση Dinos (αλλάζουν την εμφάνιση): chips 36/40 px, γραμμή πηγών χάρτη, ρυθμιστικά, .seg της Πρόγνωσης, Οδηγός › περιοχές, ‹ ημερών, «Προστασία δεδομένων»
+    _a11allow={'.chips > button.chip.sm','.chips > button.chip','.omcred > a.omlink','.omcred > button.mapcred','.limr > input','.spregs > button.chip.sm','.seg > button','.spregs > button.chip','.dstrip > button.dpast','.tx > button.btn.sm'}
+    _a11bad={'font':[],'contrast':[],'tap':[]}
+    for _a11th in ('light','dark'):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
+        c.add_init_script(_a11m.init('el',_a11th)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
+        for _a11p in ('forecast','log','guide','alerts','boat','check','help','new'):
+            pg.evaluate("h=>{ try{ AK.closeSheet&&AK.closeSheet(); }catch(e){} location.hash=h; }",'#'+_a11p); pg.wait_for_timeout(1800)
+            _a11o=pg.evaluate(_a11m.AUDIT,_a11p)
+            for _k in ('font','contrast'): _a11bad[_k]+=[(_a11th,_a11p,x['k'],x['t'],x['v']) for x in _a11o[_k]]
+            _a11bad['tap']+=[(_a11th,_a11p,x['k'],x['t'],x['v']) for x in _a11o['tap'] if x['k'] not in _a11allow]
+        check('a11y-pass ('+_a11th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    check('a11y-pass: κείμενο ≥ 12 px σε Πρόγνωση, Ημερολόγιο, Οδηγό, Ειδοποιήσεις, Σκάφος, Έλεγχο, Βοήθεια, νέο ψάρι (φωτεινό + σκούρο)', not _a11bad['font'], _a11bad['font'][:8])
+    check('a11y-pass: αντίθεση ≥ 4,5:1 (≥ 3:1 μεγάλο κείμενο) στις ίδιες οθόνες, φωτεινό + σκούρο (π.χ. Οδηγός «Ελευθέρωσε», ριπές, κουμπιά στρώσεων)', not _a11bad['contrast'], _a11bad['contrast'][:8])
+    check('a11y-pass: στόχοι αφής ≥ 44 px (ή αόρατη περιοχή πατήματος) εκτός από τη γνωστή λίστα που περιμένει απόφαση', not _a11bad['tap'], _a11bad['tap'][:8])
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()

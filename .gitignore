@@ -10,3 +10,5 @@ android/keystore*
 *.jks
 *.keystore
 android/app/google-services.json
+tools/a11y-report.json
+tools/a11y-report.md

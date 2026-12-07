@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.196',[T('Ευκολότερο διάβασμα και πάτημα: καθαρότερα χρώματα σε μερικές ετικέτες (και στο σκούρο θέμα), μικρά κουμπιά πατιούνται πιο εύκολα, κανένα κείμενο κάτω από 12 px.','Easier to read and tap: clearer colours on a few labels (also in the dark theme), small buttons are easier to hit, no text below 12 px.')]],
  ['1.14.195',[T('Νέο ψάρι: αν το βάρος ή το μήκος είναι πολύ πάνω από το συνηθισμένο του είδους (π.χ. «20 kg καλαμάρι»), ή το βάρος δεν ταιριάζει με το μήκος, ρωτά «Σίγουρα;». Δεν σε σταματά ποτέ.','New catch: if the weight or length is far above the usual for the species (e.g. “20 kg squid”), or the weight does not match the length, it asks “Are you sure?”. It never stops you.')]],
  ['1.14.194',[T('Χάρτης: κάτω αριστερά φαίνονται πια και οι πηγές του χάρτη (Esri / OpenStreetMap, OpenSeaMap, EMODnet…)· πάτημα → «Πηγές χάρτη».','Map: the map sources (Esri / OpenStreetMap, OpenSeaMap, EMODnet…) now show at the bottom left; tap → “Map sources”.')]],
  ['1.14.192',[T('Ειδοποιήσεις και ρολόγια: ο καιρός τους περνά κι αυτός από τον server καιρού του Alkyon, με εφεδρεία ώστε οι ειδοποιήσεις ασφαλείας να μη σταματούν ποτέ.','Notifications and watches: their weather also goes through the Alkyon weather server, with a fallback so safety alerts never stop.')]],

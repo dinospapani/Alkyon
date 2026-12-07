@@ -19,5 +19,5 @@ test('form: never blocks (same «Ναι, αποθήκευση / Διόρθωση
   assert.match(F, /function sizeQ\(name,k,c,auto,e\)/); assert.match(F, /if\(e&&e\.kg===k&&e\.len===c\) return null;/);
   assert.match(F, /per=k>0\?k\/n:null, o=B\.sizeOdd\(la,auto\?null:per,c\)/); assert.match(F, /είναι πολύ πάνω από το συνηθισμένο \(έως ~/); assert.match(F, /is far above the usual \(up to ~/);
   const H = readFileSync(new URL('../../v4/help.js', import.meta.url), 'utf8'); assert.match(H, /\['1\.14\.195',\[T\('Νέο ψάρι: αν το βάρος ή το μήκος/); assert.match(H, /It never stops you\./);
-  assert.match(readFileSync(new URL('../../version.js', import.meta.url), 'utf8'), /'1\.14\.195'/);
+  assert.match(readFileSync(new URL('../../version.js', import.meta.url), 'utf8'), /'1\.14\.(19[5-9]|[2-9]\d\d)'/);
 });

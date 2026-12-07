@@ -707,3 +707,23 @@ body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text
 /* home-action (1.14.185): το κύριο κουμπί της Αρχικής σε μία γραμμή, και με μεγάλο όνομα σημείου (… στο τέλος) */
 .sppage .spgo>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sppage .spgo>i{flex:none}
+/* a11y-pass 1.14.196 (Φάση I βήμα 1, Dinos 7/12 21:17 «Κάνε 1 και 2»): τα κλειδωμένα όρια §35 χωρίς αλλαγή εμφάνισης (tools/a11y_audit.py)
+   · κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 · στόχοι αφής ≥ 44 px: όπου το κουμπί φαίνεται μικρότερο, αόρατη περιοχή πατήματος (::after, όπως .chips.rng .chip) */
+.bf2 .bfsec{font-size:12px}
+.guide .spbd .bd.ss{color:var(--good-ink)}
+.guide .spbd .bd.no{color:#963C30;color:color-mix(in srgb,var(--poor) 70%,var(--ink))}
+.top>button.place,.bfmore>summary{min-height:44px}   /* .iconbtn 42 → 44 px: στο app.css (ίδια σειρά/ειδικότητα) */
+.iconbtn.sm,.iconbtn.bsm,.bhedit,.infob,.hgo,.linkbtn,.baddph{position:relative}
+.bhedit{position:absolute}
+.iconbtn.sm::after,.iconbtn.bsm::after,.bhedit::after{content:'';position:absolute;top:-4px;right:-4px;bottom:-4px;left:-4px}
+.infob::after{content:'';position:absolute;top:-10px;right:-10px;bottom:-10px;left:-10px}
+.hgo::after{content:'';position:absolute;top:-12px;right:-4px;bottom:-12px;left:-4px}
+.linkbtn::after{content:'';position:absolute;top:-4px;right:0;bottom:-4px;left:0}
+.baddph::after{content:'';position:absolute;top:-8px;right:0;bottom:-8px;left:0}
+/* a11y-pass: σκούρο θέμα — λευκά γράμματα πάνω στο ανοιχτό μπλε (--sea #4FB3D9) είχαν 2,4:1 → σκούρα· ριπές (#a06a0a) πάνω σε σκούρο 3,3:1 → --fair-ink */
+:root[data-theme=dark] .chl button[aria-pressed=true],:root[data-theme=dark] .tptype .tpb[aria-checked=true]{color:#06171F}
+:root[data-theme=dark] .hero .nowln small.gw{color:var(--fair-ink)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .chl button[aria-pressed=true],:root:not([data-theme=light]) .tptype .tpb[aria-checked=true]{color:#06171F}
+  :root:not([data-theme=light]) .hero .nowln small.gw{color:var(--fair-ink)}
+}
