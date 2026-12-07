@@ -52,6 +52,15 @@ function landCheck(p,now){ try{ now=now||Date.now(); var ts=B.trip&&B.trip.state
     drv.n=(far&&v>15)?drv.n+1:0;
     if(drv.n>=2&&!drv.asked){ drv.asked=true; B.ask(T('Φαίνεται ότι έφυγες από το σημείο όπου ψάρευες (κινείσαι γρήγορα, πάνω από 1 km μακριά). Να τελειώσει η έξοδος;','You seem to have left the spot where you were fishing (moving fast, over 1 km away). End the trip?'),T('Τέλος εξόδου','End trip')).then(function(y){ if(y&&B.trip) B.trip.back(); }); } }catch(e){} }
 B.smartLand={check:landCheck,state:function(){ return drv; }};   /* για τα tests */
+/* headback-sea (1.14.183, Dinos 7/12 08:25 «When to head back χωρίς να είμαι έξω», «ναι» 09:18): οι ειδοποιήσεις καιρού/επιστροφής
+   μόνο αφού βγεις: θέση σίγουρα στη θάλασσα ή > 300 m από το σημείο που ξεκίνησε η έξοδος. Μένει «έξω» μέχρι το τέλος της εξόδου. */
+var outT={id:null,p0:null,out:false};
+function seaAt(p){ try{ var ex=B.landExact?B.landExact(p.lat,p.lon):null; if(ex!=null) return ex===false; var X=window.AlkyonExposure; return !!(X&&X.isLand&&X.isLand(p.lat,p.lon)===0); }catch(e){ return false; } }
+function outYet(p){ var ts=null; try{ ts=B.trip&&B.trip.state(); }catch(e){} var id=ts&&ts.id||'x';
+  if(outT.id!==id) outT={id:id,p0:{lat:p.lat,lon:p.lon},out:false};
+  if(!outT.out&&(seaAt(p)||distKm(p.lat,p.lon,outT.p0.lat,outT.p0.lon)>0.3)) outT.out=true;
+  return outT.out; }
+B.smartOutYet=function(p){ return p?outYet(p):outT.out; };
 function rt(){
   if(!tripOn()){ rtState={level:'',msg:'',txt:''}; paintChip(); drawRing(); return; }
   if(landTrip()){ fixNow(function(p){ landCheck(p); },function(){}); }
@@ -64,7 +73,7 @@ function rt(){
       if(d!=null){ var need=d/1.852/S.cruise*S.burn, rsv=S.tank*S.reserve/100;
         if(S.fuel.L-need<rsv*0.5){ level='bad'; msg=T('Καύσιμο: χρειάζεσαι ~','Fuel: you need ~')+Math.ceil(need)+T(' L για να γυρίσεις και έχεις ~',' L to get home and have ~')+Math.round(S.fuel.L)+' L'; note('⛽ '+T('Χαμηλά καύσιμα','Low fuel'),msg,'fuel',25*60000); }
         else if(S.fuel.L-need<rsv){ level='warn'; msg=T('Το καύσιμο πλησιάζει την εφεδρεία','Fuel is close to the reserve'); note('⛽ '+T('Καύσιμο','Fuel'),msg+' (~'+Math.round(S.fuel.L)+' L)','fuelw',40*60000); } } }
-    if(eta!=null){ var b=badIn();
+    if(eta!=null&&outYet(p)){ var b=badIn();
       if(b){ var margin=b.mins-eta;
         if(margin<=20){ level='bad'; var why=[(b.wind||0)>=20?T('άνεμος ','wind ')+Math.round(b.wind)+' kn':'',(b.gust||0)>=28?T('ριπές ','gusts ')+Math.round(b.gust)+' kn':'',(b.wave||0)>=1.5?T('κύμα ','waves ')+B.num(b.wave,1)+' m':''].filter(Boolean).join(', ');
           /* 1.9.52: όχι «χειροτερεύει σε ~0′»: αν είναι ήδη εκτός ορίων το λέει, και λέει τι */

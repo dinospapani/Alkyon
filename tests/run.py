@@ -4568,6 +4568,13 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae/.test(x[0]))")
     check('sp-img2: τα 3 είδη του screenshot έχουν εικόνα και φορτώνει', len(r)>=3 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# headback-sea (1.14.183): «Πότε να γυρίσεις» μόνο αφού βγεις (θάλασσα ή > 300 m από την αρχή)')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""()=>{ const st=AK.trip.state; AK.trip.state=()=>({active:true,id:'hb1'}); const f=AK.smartOutYet, o={};
+      o.a=f({lat:34.7950,lon:32.4300}); o.b=f({lat:34.7958,lon:32.4300}); o.c=f({lat:34.7990,lon:32.4300}); o.d=f({lat:34.7950,lon:32.4300});
+      AK.trip.state=()=>({active:true,id:'hb2'}); o.e=f({lat:34.7950,lon:32.4300}); AK.trip.state=st; return o; }""")
+    check('headback-sea: στο σπίτι όχι · 90 m όχι · 450 m ναι · πίσω στο σπίτι μένει ναι (ίδια έξοδος) · νέα έξοδος ξανά όχι', r=={'a':False,'b':False,'c':True,'d':True,'e':False} and not pg._errs, [r,pg._errs]); c.close()
+
     print('# 1.12.27 κόμποι: εκτός εφαρμογής')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3500)
     check('Οδηγός χωρίς καρτέλα Κόμποι (αφαιρέθηκε προσωρινά)', not pg.query_selector('#tab-guide .seg button[data-g=knots]') and not pg._errs, pg._errs); c.close()
