@@ -83,7 +83,21 @@ var HS=[];
 B.relang=function(v){ try{ localStorage.setItem('alkyon-lang',v); sessionStorage.setItem('alkyon-relang',JSON.stringify({h:location.hash||'',y:window.scrollY||0,t:Date.now()})); }catch(e){} location.reload(); };
 var RL=null; try{ RL=JSON.parse(sessionStorage.getItem('alkyon-relang')||'null'); sessionStorage.removeItem('alkyon-relang'); if(RL&&Date.now()-RL.t>30000) RL=null; }catch(e){ RL=null; }
 var HOME='map';
+/* resume-view (1.14.180, Dinos 7/12 07:26/07:33): όταν το Android κλείνει την εφαρμογή στο παρασκήνιο, το άνοιγμα ήταν πάντα στον Χάρτη.
+   Τώρα κρατάμε την τελευταία σελίδα + κύλιση (alkyon-v4-last). Νέο ξεκίνημα χωρίς # : ≤ 30′ → η ίδια σελίδα στο ίδιο ύψος· > 30′ → Χάρτης
+   χωρίς καιρό (B.freshStart, map-view.js)· με ενεργή έξοδο πάντα Χάρτης. Ειδοποιήσεις/σύνδεσμοι με # όπως πριν. Φύλλα δεν ξανανοίγουν. */
+var LASTK='alkyon-v4-last', LASTMS=30*60*1000, lastY=0, lastT=0;
+function onTripNow(){ try{ if(B.trip&&B.trip.active) return !!B.trip.active(); }catch(e){} var s=B.ls.get('alkyon-safe',null); return !!(s&&s.active); }
+function lastSave(){ if(!cur) return; try{ B.ls.set(LASTK,{h:'#'+cur,y:Math.round(window.scrollY||0),t:Date.now()}); }catch(e){} }
+(function(){ var last=null; try{ last=B.ls.get(LASTK,null); }catch(e){} var now=Date.now(), recent=!!(last&&last.t&&now-last.t>=0&&now-last.t<=LASTMS);
+  B.freshStart=!!(last&&last.t)&&!recent;   /* μόνο όταν υπήρξε προηγούμενο άνοιγμα πριν από > 30′ (όχι στην πρώτη φορά / χωρίς ιστορικό) */
+  if(recent&&!location.hash&&last.h&&/^#[a-z]+$/.test(last.h)&&last.h!=='#'+HOME&&!(function(){ try{ return !!(B.ls.get('alkyon-safe',null)||{}).active; }catch(e){ return false; } })()){
+    B.resumeTo={h:last.h,y:last.y||0}; } })();
+document.addEventListener('visibilitychange',function(){ if(document.hidden) lastSave(); });
+window.addEventListener('pagehide',lastSave);
+window.addEventListener('scroll',function(){ var n=Date.now(); if(n-lastT>1500){ lastT=n; lastSave(); } },{passive:true});
 function route(){
+  if(B.resumeTo){ var rt=B.resumeTo; B.resumeTo=null; if(!location.hash&&!onTripNow()&&VIEWS[rt.h.slice(1)]){ try{ history.replaceState(history.state,'',location.pathname+location.search+rt.h); }catch(e){} if(rt.y>0) [300,900,1800].forEach(function(ms){ setTimeout(function(){ if(Math.abs((window.scrollY||0)-rt.y)>40) try{ window.scrollTo(0,rt.y); }catch(e){} },ms); }); } }
   if(RL){ var rl=RL; RL=null; if(!location.hash&&rl.h){ try{ history.replaceState(history.state,'',location.pathname+location.search+rl.h); }catch(e){} } if(rl.y>0) [300,900,1800].forEach(function(ms){ setTimeout(function(){ if(Math.abs((window.scrollY||0)-rl.y)>40) try{ window.scrollTo(0,rl.y); }catch(e){} },ms); }); }
   /* 1.14.89: αρχική σελίδα ο Χάρτης (ήταν η Πρόγνωση): ό,τι ανοίγει χωρίς συγκεκριμένη σελίδα πάει στον Χάρτη */
   var name=(location.hash||'').slice(1)||HOME;
@@ -103,7 +117,7 @@ function route(){
   if(HS.length>=2&&HS[HS.length-2].n===name){ HS.pop(); ry=HS[HS.length-1].y||0; } else if(cur) HS.push({n:name,y:0}); else HS=[{n:name,y:0}];
   if(HS.length>12) HS=HS.slice(-12);
   cur=name; settle(false); main.replaceChildren(); window.scrollTo(0,0);
-  VIEWS[name].mount(main);
+  VIEWS[name].mount(main); lastSave();
   if(ry>0){ var rok=false, uT=function(){ rok=true; }; window.addEventListener('touchstart',uT,{once:true,passive:true}); [0,80,250,600,1200].forEach(function(ms){ setTimeout(function(){ if(rok||cur!==name) return; if(document.documentElement.scrollHeight>=ry+window.innerHeight*0.5){ try{ window.scrollTo(0,ry); }catch(e){} if(Math.abs(window.scrollY-ry)<=4) rok=true; } },ms); }); }
   document.title=(VIEWS[name].title||'Alkyon')+' · Alkyon';
 }
