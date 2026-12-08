@@ -4099,6 +4099,7 @@ with sync_playwright() as p:
       const c=document.querySelector('.prscard'); return c?{h:c.querySelector('h2').textContent,p:(c.querySelector('.pdprog')||{}).textContent||'',m:[...c.querySelectorAll('.h3')].map(x=>x.textContent)}:null; }""")
     check('catch-baro3: Στατιστικά › «Πίεση στα ψάρια σου» με «Υπολογίστηκαν 4 από 4» (το ψάρι των 20′ όχι ακόμα: μετά από 1 ώρα) και «Μετρημένη τάση 3 ωρών (📱 1)»',
           r and r['h']=='Πίεση στα ψάρια σου' and r['p'].startswith('Υπολογίστηκαν 4 από 4') and any(x.startswith('Μετρημένη τάση 3 ωρών (📱 1') for x in r['m']), r)
+    check('small2-1208 (Κ1.27δ): «Μετρημένη αλλαγή σε 3 ώρες (hPa)» με τη λεπτή κλίμακα κάτω από τη μετρημένη τάση', r and 'Μετρημένη αλλαγή σε 3 ώρες (hPa)' in r['m'], r)
     check('catch-baro3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
@@ -4944,6 +4945,17 @@ with sync_playwright() as p:
     r=pg.evaluate("""()=>{ const p=document.querySelector('.bsPill'), n=document.querySelector('.nav>div'); if(!p||!n) return null; const a=p.getBoundingClientRect(), z=n.getBoundingClientRect();
       const cx=a.left+a.width/2, cy=a.top+a.height/2, top=document.elementFromPoint(cx,cy); return {vis:getComputedStyle(p).display!=='none', gap:Math.round(z.top-a.bottom), hit:!!top&&p.contains(top)}; }""")
     check('small-1208: 🎯 «Καλύτερα σημεία · λίστα» δεν ακουμπά την μπάρα (κενό ≥ 12 px) και πατιέται', r and r['vis'] and r['gap']>=12 and r['hit'] and not pg._errs, [r,pg._errs]); c.close()
+
+    print('# small2-1208 (1.14.209, Dinos 8/12 20:18): «Έλεγχος πριν βγεις» ανά τύπο εξόδου')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(1500); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(900); };
+      const n=()=>{ const t=sh.querySelector('.prelink').textContent, m=t.match(/από (\\d+) εντάξει/); return m?+m[1]:null; };
+      o.boat=n(); await pick(/Στεριά/); o.shore=n(); await pick(/Λίμνη/); o.lake=n(); await pick(/Ψαροντούφεκο/); o.spear=n(); await pick(/Βάρκα/); o.boat2=n();
+      o.rowsShore=(await AK.offline.precheck('shore')).rows.map(x=>x.k); o.rowsLake=(await AK.offline.precheck('lake')).rows.map(x=>x.k); o.rowsBoat=(await AK.offline.precheck('boat')).rows.map(x=>x.k);
+      return o; }""")
+    check('small2-1208: Βάρκα 6 γραμμές· Στεριά/Ψαροντούφεκο χωρίς «Βάθη» (5)· Λίμνη χωρίς «Βάθη» και κανόνες θάλασσας (4)· πίσω σε Βάρκα 6',
+          r and r['boat']==6 and r['shore']==5 and r['spear']==5 and r['lake']==4 and r['boat2']==6 and 'depth' in r['rowsBoat'] and 'depth' not in r['rowsShore'] and 'rules' in r['rowsShore'] and 'rules' not in r['rowsLake'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
