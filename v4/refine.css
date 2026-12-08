@@ -752,8 +752,9 @@ body.mapon:not(:has(.sppage)) .omcred .omlink:last-child{border-radius:8px}
 .sptoday .sttx .stwhy .up{color:var(--good-ink)}
 .sptoday .sttx .stwhy .dn{color:var(--poor)}
 .sppage:not(.splight) .sptoday .sttx .stwhy .up{color:var(--good)}
-.hcard{position:fixed;z-index:640;left:12px;right:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 48px);max-width:480px;margin:0 auto;padding:10px 10px 10px 10px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);transition:opacity .2s,transform .2s}
+.hcard{position:fixed;z-index:45;left:12px;right:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 48px);max-width:480px;margin:0 auto;padding:10px 10px 10px 10px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);transition:opacity .2s,transform .2s}
 .hcard.out{opacity:0;transform:translateY(8px)}
+body:not(.mapon) .hcard{display:none}   /* μόνο στον Χάρτη· ποτέ πάνω από φύλλα (z-index 45 < μπάρα 50 < φύλλα 80) */
 .hcard .sptoday{margin:0 40px 0 0;padding:0;background:none;border:0;box-shadow:none}   /* χωρίς θόλωμα: map.css */
 .hcard .sptoday,.hcard .sptoday .sttx b{color:var(--ink)}
 .hcard .sptoday .sttx small,.hcard .sptoday .stlab,.hcard .sptoday .stgo{color:var(--ink-2)}

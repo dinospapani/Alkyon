@@ -4722,11 +4722,11 @@ with sync_playwright() as p:
     pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cd=document.querySelector('.hcard'); o.sp=!!document.querySelector('.sppage'); o.card=!!cd;
       if(!cd) return o; o.txt=cd.textContent; const r=cd.getBoundingClientRect(), nav=document.querySelector('.nav>div').getBoundingClientRect(); o.above=r.bottom<=nav.top; o.go=!!cd.querySelector('.hcgo');
-      const x=cd.querySelector('.hcx').getBoundingClientRect(); o.x44=x.width>=44&&x.height>=44;
+      const x=cd.querySelector('.hcx').getBoundingClientRect(); o.x44=x.width>=44&&x.height>=44; AK.sounder&&AK.sounder.sheet&&AK.sounder.sheet(); await W(700); const sh=document.querySelector('.sheet.on'); o.under=!!sh&&+getComputedStyle(cd).zIndex<+getComputedStyle(sh).zIndex; AK.closeSheet(); await W(400);
       cd.querySelector('.hcx').click(); await W(400); o.gone=!document.querySelector('.hcard'); o.off=localStorage.getItem('alkyon-hc-off'); AK.homeCard&&AK.homeCard(); o.again=!!document.querySelector('.hcard');
       localStorage.removeItem('alkyon-hc-off'); AK.homeCard(); await W(200); const g=document.querySelector('.hcard .hcgo'); o.lab=g?g.textContent:''; if(g) g.click(); await W(1500);
       o.after=!document.querySelector('.hcard'); o.bs=!!document.querySelector('.sheet.on')||location.hash; return o; }""")
-    check('phase-i-home: «Να μη ρωτάει» → όχι Αρχική· στον Χάρτη μικρή κάρτα με βαθμό, «Γιατί» και ένα κουμπί, πάνω από την μπάρα· ✕ ≥ 44 px', r and not r['sp'] and r['card'] and '65' in r['txt'] and 'Γιατί:' in r['txt'] and r['go'] and r['above'] and r['x44'], r)
+    check('phase-i-home: «Να μη ρωτάει» → όχι Αρχική· στον Χάρτη μικρή κάρτα με βαθμό, «Γιατί» και ένα κουμπί, πάνω από την μπάρα· ✕ ≥ 44 px· ποτέ πάνω από φύλλο (CI 8/12 07:48)', r and not r['sp'] and r['card'] and '65' in r['txt'] and 'Γιατί:' in r['txt'] and r['go'] and r['above'] and r['x44'] and r['under'], r)
     check('phase-i-home: ✕ → κρύβεται ως αύριο (alkyon-hc-off = σήμερα, δεν ξαναβγαίνει)· το κουμπί «Βρες σημείο για σήμερα» κλείνει την κάρτα και ανοίγει τα Καλύτερα σημεία', r and r['gone'] and r['off']==_dt.date.today().isoformat() and not r['again'] and 'Βρες σημείο για σήμερα' in r['lab'] and r['after'] and r['bs'], r)
     check('phase-i-home: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
