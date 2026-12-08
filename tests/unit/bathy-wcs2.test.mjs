@@ -25,6 +25,8 @@ test('server (ρολόι) και εργαλείο ακτής: WCS 2.0.1', () => 
     const s = R(f); assert.match(s, /version=2\.0\.1&request=GetCoverage&coverageId=emodnet__mean/, f); assert.doesNotMatch(s, /version=1\.0\.0&request=getcoverage/, f);
   }
 });
-test('βάθος φόρμας: εφεδρεία WMS δέχεται «Depth» θετικό', () => {
-  assert.match(R('v4/sea-tools.js'), /num\(p\.Depth\)>0\) return Math\.round\(num\(p\.Depth\)\)/);
+test('βάθος φόρμας: το REST δίνει υψόμετρο (θάλασσα < 0) → βάθος = −τιμή· στεριά (> 0) δεν γίνεται βάθος', () => {
+  const t = R('v4/sea-tools.js');
+  assert.match(t, /if\(v!=null&&v<0\) return Math\.round\(-v\); throw 0;/);
+  assert.match(t, /var v=num\(p\[k\]\); if\(v!=null&&v<0\) return Math\.round\(-v\);/); // WMS εφεδρεία όπως πριν
 });
