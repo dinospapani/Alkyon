@@ -865,3 +865,10 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* voice-auto (1.14.186): τι ακούστηκε στη φωνητική σημείωση */
 .vnheard{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--card2,rgba(127,127,127,.12));font:500 14px/1.4 var(--font)}
 .vnheard.auto{border:1px solid var(--accent)}
+
+/* phase-i-trip 1.14.202 (Φάση I, §35 «τι να κάνω»): το overflow-x:hidden πάνω έκανε κάθε .bform φύλλου «περιοχή κύλισης», οπότε τα sticky κουμπιά
+   κολλούσαν στο κάτω άκρο της φόρμας (έξω από την οθόνη) αντί για το κάτω άκρο του φύλλου: π.χ. «▶ Έναρξη εξόδου» φαινόταν μόνο αν κατέβαινες ως κάτω.
+   clip κόβει το ίδιο αλλά δεν φτιάχνει περιοχή κύλισης (όπου δεν υποστηρίζεται, μένει το hidden όπως πριν). Ίδια λύση με τη φόρμα ψαριού (app.css). */
+.sheet .bform{overflow-x:clip;overflow-y:visible}
+/* … και ό,τι κυλά κάτω από το «▶ Έναρξη εξόδου» δεν φαίνεται από κάτω του (το κουμπί κολλά λίγο πάνω από το κάτω άκρο, στο περιθώριο του φύλλου) */
+.sheet .bform.tstart .tgo{box-shadow:0 -10px 18px 6px var(--bg),0 28px 0 22px var(--bg)}

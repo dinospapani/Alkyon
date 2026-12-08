@@ -671,7 +671,7 @@ with sync_playwright() as p:
         L=lang=='el'
         check('%s offline-areas: λίστα 2 περιοχών (μία «παλιά»), όριο 500 MB, διαγραφή μίας χωρίς τα κοινά πλακίδια, Έλεγχος πριν βγεις (6 γραμμές, «Κατέβασε ό,τι λείπει») στη λίστα ελέγχου και στην έναρξη εξόδου, γράμματα ≥ 12 px'%lang,
               r['n1']==2 and sorted(r['old'])==[False,True] and r['sel']=='500' and ('Όριο 500 MB' if L else 'Limit 500 MB') in r['sum'] and r['n2']==1 and r['left']==['Πάφος'] and r['keys']==2 and r['fs']>=12
-              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and '/6' in r['link'] and not pg._errs, [r,pg._errs]); c.close()
+              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and ((' από 6 εντάξει' if L else ' of 6 OK') in r['link']) and not pg._errs, [r,pg._errs]); c.close()   # phase-i-trip 1.14.202: ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ κειμένου («4/6 ✓» → «4 από 6 εντάξει»)
     # ουρά sync: ψάρι που γράφτηκε χωρίς σήμα ανεβαίνει μόλις έρθει σήμα (χωρίς να ξαναπατήσεις τίποτα)
     SENT=[]
     def supa_q(route):
@@ -4815,6 +4815,18 @@ with sync_playwright() as p:
       return {n:(AlkyonErr.list()||[]).length-n0, bar:!!document.querySelector('.mpkbar')} }""")
     check('bs-guard: κανονικό πάτημα (Save) δουλεύει και δεν γράφει τίποτα', _g6['n']==0 and not _g6['bar'], _g6)
     check('bs-guard: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# phase-i-trip (1.14.202, Φάση I Έξοδος, Dinos 8/12 14:00 «Ναι και στα 2»): «▶ Έναρξη εξόδου» πάντα ορατό · «Έλεγχος πριν βγεις» με λέξεις')
+    _tr=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        pg.evaluate("()=>AK.tripStart&&AK.tripStart()"); pg.wait_for_timeout(2500)
+        _tr.append((_tl,pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const g=s.querySelector('.tgo'), r=g&&g.getBoundingClientRect(), bd=s.querySelector('.body').getBoundingClientRect();
+          const top=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null; const pc=[...s.querySelectorAll('button,a')].find(x=>/Έλεγχος πριν βγεις|Pre-departure check/.test(x.textContent));
+          return {vis:!!(r&&r.top>=bd.top&&r.bottom<=Math.min(innerHeight,bd.bottom)+1), hit:!!(top&&g.contains(top)), h:r?r.height:0, pc:pc?pc.textContent:''} }"""),list(pg._errs))); c.close()
+    check('phase-i-trip: «▶ Έναρξη εξόδου» φαίνεται χωρίς κύλιση και πατιέται (390×844 ΕΛ, 360×640 EN), ≥ 44 px', all(r and r['vis'] and r['hit'] and r['h']>=44 for _,r,_e in _tr), _tr)
+    check('phase-i-trip: «Έλεγχος πριν βγεις: N από 6 εντάξει» / «Pre-departure check: N of 6 OK»', all(r and ((' από 6 εντάξει' in r['pc']) if l=='el' else (' of 6 OK' in r['pc'])) and '/6' not in r['pc'] for l,r,_e in _tr), _tr)
+    check('phase-i-trip: χωρίς σφάλματα JS', all(not e for *_x,e in _tr), _tr)
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u

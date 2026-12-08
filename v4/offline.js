@@ -109,7 +109,7 @@ function precheckCard(){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έλε
   draw(); return box; }
 /* μικρός σύνδεσμος για τη φόρμα έναρξης εξόδου: «Έλεγχος πριν βγεις: 4/6 ✓ ›» */
 function precheckLink(){ var b=h('button',{type:'button',class:'prelink',text:T('Έλεγχος πριν βγεις ›','Pre-departure check ›'),onclick:function(){ var sh, body=h('div',{class:'bform'},precheckCard(),h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); sh=B.sheet({title:T('Έλεγχος πριν βγεις','Pre-departure check'),body:body,stack:true}); }});
-  precheck().then(function(R){ var ok=R.rows.filter(function(r){ return r.lv==='ok'; }).length, bad=R.rows.some(function(r){ return r.lv==='bad'; }); b.textContent=T('Έλεγχος πριν βγεις: ','Pre-departure check: ')+ok+'/'+R.rows.length+' ✓'+(bad?' · ⚠':'')+' ›'; b.classList.toggle('bad',bad); }); return b; }
+  precheck().then(function(R){ var ok=R.rows.filter(function(r){ return r.lv==='ok'; }).length, nb=R.rows.filter(function(r){ return r.lv==='bad'; }).length, bad=nb>0; /* phase-i-trip 1.14.202 (Φάση I, §35 «τι σημαίνει»): λέξεις αντί για «1/6 ✓ · ⚠» */ b.textContent=T('Έλεγχος πριν βγεις: ','Pre-departure check: ')+ok+T(' από ',' of ')+R.rows.length+T(' εντάξει',' OK')+(bad?' · ⚠ '+nb+T(nb===1?' θέλει προσοχή':' θέλουν προσοχή',' need'+(nb===1?'s':'')+' attention'):'')+' ›'; b.classList.toggle('bad',bad); }); return b; }
 
 B.offline={open:open,precheck:precheck,precheckCard:precheckCard,precheckLink:precheckLink,capCheck:capCheck,usage:usage,remove:remove,cap:cap,_tileBox:tileBox,_hit:hit,_missing:missing,CAP_DEF:CAP_DEF,OLD_D:OLD_D};
 })();
