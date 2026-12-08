@@ -771,3 +771,14 @@ body:not(.mapon) .daycard{display:none}   /* μόνο στον Χάρτη· πο
 .hwhy2>summary,details.pwmore>summary{position:relative}
 .hwhy2>summary::after{content:'';position:absolute;top:-13px;right:0;bottom:-13px;left:0}
 details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bottom:-11px;left:0}
+
+/* phase-i-fc 1.14.199 (Φάση I, Πρόγνωση): Δείκτης/Βεβαιότητα σε μία σειρά κάτω από τον κύκλο (πριν δύο σειρές πάνω από την ώρα)
+   · «Γιατί» σε μία γραμμή, όπως στην Αρχική · «Θα βγω αυτή τη μέρα» πάνω σε άλλη μέρα */
+.hero2>.hlvrow,.hero2>.hlvw{margin-top:14px}
+.hero2 .fcwhy{margin:10px 0 0;font:600 13.5px/1.35 var(--font);color:var(--ink-2)}
+.hero2 .fcwhy i{font-style:normal;color:var(--ink-3)}
+.hero2 .fcwhy .up{color:var(--good-ink)}
+.hero2 .fcwhy .dn{color:#b0412a}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .hero2 .fcwhy .dn{color:var(--poor)} }
+:root[data-theme=dark] .hero2 .fcwhy .dn{color:var(--poor)}
+.hero2 .planbtn{margin-top:12px}

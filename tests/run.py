@@ -4732,6 +4732,29 @@ with sync_playwright() as p:
     check('phase-i-home: ✕ → κρύβεται ως αύριο (alkyon-hc-off = σήμερα, δεν ξαναβγαίνει)· το κουμπί «Βρες σημείο για σήμερα» κλείνει την κάρτα και ανοίγει τα Καλύτερα σημεία', r and r['gone'] and r['off']==_dt.date.today().isoformat() and not r['again'] and 'Βρες σημείο για' in r['lab'] and r['after'] and r['bs'], r)
     check('phase-i-home: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# phase-i-fc (1.14.199, Φάση I Πρόγνωση, Dinos 8/12 09:39 «Ναι»): «Γιατί» ορατό · Δείκτης/Βεβαιότητα σε μία σειρά · «Θα βγω» πάνω σε άλλη μέρα')
+    _fr=[]
+    for (_fl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_fl); c.add_init_script("if(!sessionStorage.__pf){sessionStorage.__pf=1;localStorage.removeItem('alkyon-v4-fcfull');localStorage.removeItem('alkyon-v4-fcopen');}")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
+        q="""()=>{ const H=document.querySelector('#main .hero'), M=document.querySelector('details.fcmore'); if(!H) return null; const kids=[...H.children];
+          const lv=kids.find(e=>e.classList.contains('hlvrow')||e.classList.contains('hlvw')), w=kids.find(e=>e.classList.contains('fcwhy')), tx=H.querySelector('.htx');
+          const r=lv&&lv.getBoundingClientRect(), t=tx&&tx.getBoundingClientRect();
+          return {lv:!!lv, lvTxt:lv?lv.textContent:'', oneRow:lv?[...lv.children].every(c=>Math.abs(c.getBoundingClientRect().top-lv.children[0].getBoundingClientRect().top)<4):false,
+            below:!!(r&&t&&r.top>=t.bottom-1), inTx:!!(tx&&tx.querySelector('.hlvrow,.hlvw')), why:w?w.textContent:null, whyAfter:!!(w&&lv&&kids.indexOf(w)===kids.indexOf(lv)+1),
+            whyFs:w?parseFloat(getComputedStyle(w).fontSize):0, planTop:!!H.querySelector(':scope>.planbtn'), planMore:!!(M&&M.querySelector('.planbtn')), now:!!H.querySelector('.nowln') } }"""
+        _t=pg.evaluate(q)
+        pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(900)
+        _d=pg.evaluate(q); _fr.append((_fl,_t,_d,list(pg._errs))); c.close()
+    _wk=lambda x: x and x.startswith(('Γιατί: ','Why: ')) and ('▲' in x or '▼' in x)
+    check('phase-i-fc: Δείκτης/Βεβαιότητα σε μία σειρά, σε όλο το πλάτος κάτω από τον κύκλο (όχι μέσα στη στενή στήλη), ΕΛ 390×844 και EN 360×640',
+          all(t and d and t['lv'] and not t['inTx'] and t['below'] and t['oneRow'] and d['lv'] and d['oneRow'] and d['below'] for _,t,d,_e in _fr), _fr)
+    check('phase-i-fc: άλλη μέρα (αύριο): «Γιατί: ▲/▼ …» χωρίς πάτημα (≥ 12 px), αμέσως κάτω από τις ετικέτες· σήμερα, αν βγαίνει, στην ίδια θέση',
+          all(_wk(d['why']) and d['whyAfter'] and d['whyFs']>=12 and (t['why'] is None or (_wk(t['why']) and t['whyAfter'])) for _,t,d,_e in _fr), _fr)
+    check('phase-i-fc: «Θα βγω αυτή τη μέρα» πάνω σε άλλη μέρα (όχι στα «Περισσότερα»)· σήμερα μένει στα «Περισσότερα» με «Πού να πάω» και «Τώρα» πάνω',
+          all(d['planTop'] and not d['planMore'] and not t['planTop'] and t['now'] for _,t,d,_e in _fr), _fr)
+    check('phase-i-fc: χωρίς σφάλματα JS', all(not e for *_x,e in _fr), [e for *_x,e in _fr])
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

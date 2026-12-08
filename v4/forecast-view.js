@@ -532,6 +532,14 @@ function simpleConf(o){ try{ if(!window.PF||!PF.scoreHour||!PF.sunMoon) return n
   var LV={high:T('Υψηλή','High'),medium:T('Μέτρια','Medium'),low:T('Χαμηλή','Low')}; if(!LV[lv]) return null;
   var why=[]; if(day.unc&&day.unc.bad) why.push(T('τα μοντέλα διαφωνούν για τον άνεμο','the models disagree about the wind')); if(off>=1) why.push(off===1?T('αύριο','tomorrow'):T('σε '+off+' μέρες','in '+off+' days'));
   return {lv:lv,txt:LV[lv],why:T('Βεβαιότητα της πρόγνωσης','Forecast confidence')+(why.length?': '+why.join(', '):'')}; }catch(e){ try{ window.AlkyonErr&&AlkyonErr.report('fcconf',{src:'forecast-view.js',stack:String(e&&e.stack||e).slice(0,600)}); }catch(x){} return null; } }   /* fixes-1206b: το σφάλμα γράφεται στο errlog (πριν χανόταν σιωπηλά) */
+function simpleWhy(o){ try{ if(!window.PF||!PF.explainHour||!PF.sunMoon) return null; var day=o.pday||(o.d.safe?o.d:null), w=day&&day.win; if(!day||!w||!day.hours) return null;
+  var pk=null; day.hours.forEach(function(q){ if(q.hr>=w.s&&q.hr<=w.e&&q.score!=null&&(!pk||q.score>pk.score)) pk=q; }); if(!pk) return null;
+  if(day.date===o.td&&pk.hr<nowHr()) return null;   /* όχι για ώρα που πέρασε (ίδιος κανόνας με την Αρχική) */
+  var pl=st.place||current(); if(!pl||pl.lat==null) return null; var fc=o.fc||{};
+  var sm=PF.sunMoon(day.date,+pl.lat,+pl.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()), ex=PF.explainHour(sm,pk,spCfg());
+  var LB={pt:T('πίεση','pressure'),wind:T('άνεμος','wind'),wave:T('κύμα','waves'),sky:T('ουρανός','sky'),water:T('νερό','water'),time:T('ώρα & σελήνη','time & moon'),learn:T('ευρήματα','findings')};
+  var pp=(ex&&ex.parts||[]).filter(function(x){ return LB[x.k]&&Math.abs(x.d)>=2; }).slice(0,3); if(!pp.length) return null;
+  return h('p',{class:'fcwhy'},h('i',{text:T('Γιατί: ','Why: ')}),pp.map(function(x,i){ return h('span',{class:x.d>0?'up':'dn',text:(i?' · ':'')+(x.d>0?'▲ ':'▼ ')+LB[x.k]}); })); }catch(e){ return null; } }
 function simplify(page,hero,k0,o){
   var keep=['htop','next','hunc'], nwa=null, mh=h('section',{class:'hero hero2 hmore'});
   [].slice.call(hero.children).forEach(function(el){ if(el.classList.contains('nwa')){ nwa=el; return; } if(keep.some(function(c){ return el.classList.contains(c); })) return; mh.append(el); });
@@ -540,7 +548,17 @@ function simplify(page,hero,k0,o){
   /* fc-conf (1.14.148, §8, Dinos 6/12 07:19): δίπλα στον Δείκτη και η βεβαιότητα (Χαμηλή / Μέτρια / Υψηλή), από τον ΙΔΙΟ πυρήνα (score-core confidence,
      όπως στην Αρχική): πληρότητα δεδομένων, πόσες μέρες μπροστά, διαφωνία μοντέλων. Στην ώρα με τον μεγαλύτερο Δείκτη του παραθύρου που φαίνεται. */
   if(tx&&o.psc!=null){ var cf=simpleConf(o), lw=tx.querySelector('.hlvw'); if(cf&&lw){ var rw=h('div',{class:'hlvrow'}); lw.replaceWith(rw); rw.append(lw,h('span',{class:'hconf cf-'+cf.lv,title:cf.why},T('Βεβαιότητα · ','Confidence · '),h('b',{text:cf.txt}))); } }
-  [seaRow(o),hero.querySelector('.next'),hero.querySelector('.hunc'),nwa,o.nowLn].forEach(function(e){ if(e) hero.append(e); });
+  /* phase-i-fc 1.14.199 (Φάση I, §35 «Τι σημαίνει»): το «Γιατί» φαίνεται χωρίς πάτημα, όπως στην Αρχική (ίδιος κανόνας: PF.explainHour στην ώρα με τον
+     μεγαλύτερο Δείκτη του παραθύρου, οι 3 μεγαλύτεροι παράγοντες ≥ 2, μόνο ▲/▼). Η πλήρης ανάλυση «Γιατί … στις …;» μένει στα «Περισσότερα». */
+  var wl=simpleWhy(o);
+  /* §35 «Τι να κάνω»: σε άλλη μέρα (όχι σήμερα) δεν υπήρχε καμία ενέργεια πάνω· το υπάρχον «Θα βγω αυτή τη μέρα» έρχεται εδώ (στα «Περισσότερα» μόνο για σήμερα) */
+  var pb=!o.isToday&&o.d.date>=o.td?mh.querySelector('.planbtn'):null;
+  /* §35 «Επόμενη κίνηση»: «Επόμενη καλή μέρα» και για άλλη μέρα που δεν αξίζει (πριν μόνο για σήμερα) */
+  var nx2=null; if(!o.isToday&&!hero.querySelector('.next')&&(!o.d.safe||o.d.best<50)){ var nd=(o.fc.days||[]).filter(function(x){ return x.date>o.d.date&&x.safe&&x.best>=60; })[0];
+    if(nd) nx2=h('button',{class:'next',type:'button',onclick:function(){ st.view='today'; st.day=nd.date; st.hour=null; draw(); }},h('span',{text:T('Επόμενη καλή μέρα','Next good day')}),h('b',{text:B.dayName(nd.date,o.td)+', '+win(nd)}),h('i',{class:'sc',text:String(nd.best)})); }
+  /* οι ετικέτες Δείκτης/Βεβαιότητα σε μία σειρά σε όλο το πλάτος, κάτω από τον κύκλο (στη στενή στήλη έπιαναν δύο σειρές πάνω από την ώρα) */
+  var lvr=tx&&tx.querySelector('.hlvrow,.hlvw');
+  [lvr,wl,seaRow(o),hero.querySelector('.next')||nx2,hero.querySelector('.hunc'),pb,nwa,o.nowLn].forEach(function(e){ if(e) hero.append(e); });
   if(o.tn&&o.tn[0]==='poor'){ var hsc=mh.querySelector('.hsec'); if(hsc) hsc.remove(); } /* το «Απόψε εκτός ορίων» το λέει ήδη η γραμμή θάλασσας */
   var hs=mh.querySelector('.hsplit'); if(hs) hs.after(h('p',{class:'hbexp',text:T('Τσίμπημα: μόνο τα ψάρια (φως, σελήνη, πίεση, νερό), χωρίς άνεμο και κύμα. Ο Δείκτης τα μετρά όλα μαζί.','Bite: fish factors only (light, moon, pressure, water), without wind and waves. The Index counts everything together.')}));
   var rest=[].slice.call(page.children,k0+1), O=ls.get('alkyon-v4-fcopen',{})||{};
