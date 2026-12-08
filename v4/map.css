@@ -1410,3 +1410,31 @@ body.mapon:not(:has(.sppage)){--safe-b:calc(env(safe-area-inset-bottom,0px) + 20
 
 /* bs-guard 1.14.201 (Dinos 8/12 11:27): το 🎯 κουμπί (z-index 900) καθόταν πάνω από τα «Άκυρο / Αποθήκευση» της επιλογής σημείου και πάνω από τη μπάρα ώρας ανέμου/κύματος */
 body.mappick .bsPill,body:has(#ndMapDock:not([hidden]) #ndWindPanel) .bsPill{display:none}
+/* shore-section 1.14.214: «Τομή βυθού» — φύλλο κάτω, χάρτης πάνω (διάταξη από την πρόταση του ChatGPT, 8/12) */
+.sectp{position:fixed;left:0;right:0;bottom:0;z-index:79;max-width:560px;margin:0 auto;max-height:64dvh;overflow:auto;background:#06171f;color:#e6f1f2;border-radius:22px 22px 0 0;padding:10px 12px calc(var(--safe-b,0px) + 12px);box-shadow:0 -10px 30px rgba(0,0,0,.4);overscroll-behavior:contain}
+.sectp[hidden]{display:none}
+body.secton .tabbar,body.secton #wxCard,body.secton .mcfab{visibility:hidden}
+.sectp .sch{display:flex;align-items:center;gap:10px;min-height:44px}
+.sectp .sch b{font-size:18px}.sectp .scdir{font-weight:700;color:#ef7d57;font-size:16px}
+.sectp .scx{margin-left:auto;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#0d2a36;color:#e6f1f2;font-size:18px}
+.sectp .scsc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 8px}
+.sectp .scsc .chip{min-height:44px;display:flex;flex-direction:column;justify-content:center;line-height:1.15;padding:4px 6px;text-align:center}.sectp .scsc .chip small{font-weight:700;opacity:.85}
+.sectp .sccv{display:block;width:100%;height:clamp(180px,30dvh,260px);border-radius:14px;background:#0b1c26}
+.sectp .sclv{margin:8px 2px 0}.sectp .sclv input{width:100%;accent-color:#ef7d57;min-height:32px}
+.sectp .sclvx{display:flex;justify-content:space-between;color:#9bb5be}
+.sectp .scmk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 6px}
+.sectp .scm{background:#0d2a36;border-radius:12px;padding:8px;font-size:13px;line-height:1.3}.sectp .scm b{color:#ef7d57;display:block}
+.sectp .scsegs{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#0d2a36;border-radius:12px;padding:10px;margin:6px 0}
+.sectp .scsegs b{width:100%}.sectp .scs{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.sectp .sck{width:16px;height:16px;border-radius:4px;display:inline-block}
+.sck.k-sand{background:#dcc79a}.sck.k-cymo{background:linear-gradient(135deg,#dcc79a 55%,#7ea85a 55%)}.sck.k-posi{background:#246447}.sck.k-rock{background:#77796c}.sck.k-other{background:#9a9c92}
+.sectp .scrow{margin:6px 0}.sectp .scband{border-color:#3ccf8e;color:#3ccf8e;min-height:40px}
+.sectp .scsrc{display:block;color:#9bb5be;margin:4px 2px 10px;line-height:1.35}
+.sectp .scbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sectp .scbtns .btn{min-height:52px;font-size:15px}.sectp .sccomp{background:#ef7d57;color:#1a0a04}.sectp .sccomp.on{outline:3px solid #fff}
+.leaflet-marker-icon.sctk{display:flex;align-items:center;gap:4px;pointer-events:none;width:auto!important;height:auto!important;margin:-7px 0 0 -7px!important}.sctk i{display:block;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#ef7d57;border:2px solid #fff;flex:0 0 14px}
+.sctk b{white-space:nowrap;font:700 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;margin-left:4px}
+.scme{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #06171f;box-shadow:0 0 0 2px #fff}
+.schd{width:34px;height:34px;border-radius:50%;background:#ef7d57;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#wxCard .wcsect{display:block;width:100%;margin-top:6px;min-height:40px;border:0;border-radius:10px;background:var(--surface-2);color:var(--accent);font:700 14px var(--font)}
+.fcsect{margin-top:8px;width:100%}

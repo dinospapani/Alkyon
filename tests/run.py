@@ -3802,6 +3802,41 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# shore-section 1.14.214 (Dinos 9/12 00:34): Τομή βυθού')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-dsign2','-1');")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          document.querySelector('.mclay')&&document.querySelector('.mclay').click(); await W(700); o.act=!!document.querySelector('[data-fk="a:sect"]'); AK.closeSheet&&AK.closeSheet(); await W(400);
+          AK.section.open(35.077423,32.316681,{brg:40}); await W(3500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
+          const p=document.querySelector('.sectp'); o.vis=!!p&&!p.hidden; o.dir=p.querySelector('.scdir').textContent; o.n=P.length; o.z=[30,60,90].map(d=>at(d).z); o.src=P.map(q=>q.src).filter(x=>x==='mine').length;
+          o.kinds=[...new Set(P.map(q=>q.k))]; o.segs=p.querySelector('.scsegs').innerText; o.mk=p.querySelector('.scmk').innerText; o.foot=p.querySelector('.scsrc').innerText;
+          o.btns=[...p.querySelectorAll('.scbtns .btn')].map(x=>x.innerText); o.chips=[...p.querySelectorAll('.scsc .chip')].map(x=>x.innerText); o.cv=p.querySelector('.sccv').width>0;
+          o.line=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent); o.handle=!!document.querySelector('.schd');
+          const r0=document.querySelector('.sccv').getBoundingClientRect(); o.cvh=r0.height; o.tap=Math.min(...[...p.querySelectorAll('.scbtns .btn,.scx,.scsc .chip')].map(x=>x.getBoundingClientRect().height));
+          [...p.querySelectorAll('.scsc .chip')][1].click(); await W(1200); o.L=AK.section.state().L; o.line300=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent);
+          [...p.querySelectorAll('.scsc .chip')][0].click(); await W(800);
+          AK.section._setBrg(165); await W(300); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
+          AK.section._setBrg(40); await W(300);
+          p.querySelector('.scmeas').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.msheet=!!sh; const rg=sh.querySelector('input[type=range]'); rg.value='60'; rg.dispatchEvent(new Event('input')); const di=sh.querySelector('input[type=number]'); di.value='5'; [...sh.querySelectorAll('button.btn')].pop().click(); await W(1800);
+          const s2=AK.section.state(), q60=s2.P[Math.round(60/s2.L*(s2.P.length-1))]; o.m60=q60.z; o.msrc=q60.src;
+          p.querySelector('.scx').click(); await W(300); o.closed=p.hidden&&!document.querySelector('.sctk'); return o; }""")
+        EL=lang=='el'
+        check('shore-section ('+lang+'): Εργαλεία › «Τομή βυθού»· φύλλο με κατεύθυνση 40°, 151 σημεία, βάθη που μεγαλώνουν 30→90 m (EMODnet Λατσί), σημάδια στον χάρτη 30/60/90 και λαβή, 3 κλίμακες, κουμπιά ≥ 44 px',
+              r['act'] and r['vis'] and '40°' in r['dir'] and ('ΒΑ' in r['dir'] if EL else 'NE' in r['dir']) and r['n']==151 and r['z'][0] is not None and 0.5<r['z'][0]<r['z'][1]<r['z'][2]<25 and r['line']==['30 m','60 m','90 m'] and r['handle']
+              and len(r['chips'])==3 and ('Δείξε με το κινητό' in r['btns'][0] if EL else 'Point with the phone' in r['btns'][0]) and r['cv'] and r['cvh']>=170 and r['tap']>=40, r)
+        check('shore-section ('+lang+'): τύπος βυθού για όλους (ΤΑΘΕ) στα σημάδια και στο «Τι υπάρχει στη γραμμή»· πηγή «Ενδεικτικό · EMODnet»',
+              any(k in ('posi','cymo','rock','sand','other') for k in r['kinds']) and (('Τι υπάρχει στη γραμμή' in r['segs']) if EL else ('What is on the line' in r['segs'])) and 'EMODnet' in r['foot'] and (('Ενδεικτικό' in r['foot']) if EL else ('Indicative' in r['foot'])), r)
+        check('shore-section ('+lang+'): κλίμακα 300 m → σημάδια 60/120/200· γύρισμα (165°) προς τον κόλπο → «Άγνωστο βάθος» (EMODnet λέει στεριά)· «Μέτρησα εδώ» 5 m στα 60 m → η τομή γίνεται 5 m από τα δικά σου· ✕ κλείνει',
+              r['L']==300 and r['line300']==['60 m','120 m','200 m'] and '165°' in r['dir2'] and r['unk'] and r['msheet'] and r['msrc']=='mine' and abs(r['m60']-5)<0.8 and r['closed'], r)
+        check('shore-section ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,prof='shore'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+    r=pg.evaluate("""()=>({btn:!!document.querySelector('.fcsect'),fn:typeof AK.openSection})""")
+    check('shore-section: συνάρτηση AK.openSection από την Πρόγνωση (το κουμπί «Τομή βυθού εδώ» μπαίνει στην «Έκθεση ακτής» όταν υπάρχει)', r['fn']=='function', r)
+    check('shore-section (Πρόγνωση): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# rod-key 1.14.213 (Dinos 8/12 22:55): κουμπί Bluetooth / ένταση = ψάρι σε έξοδο')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__rk){sessionStorage.__rk=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-rk',start:Date.now()-20*60000,due:Date.now()+3*3600000}));}")
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3500)

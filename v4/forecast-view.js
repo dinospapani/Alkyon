@@ -2,6 +2,8 @@
    Μία κατάσταση (state) και μία συνάρτηση σχεδίασης. Ξαναζωγραφίζει μόνο όταν αλλάζει κάτι (τοποθεσία, δεδομένα, επιλογή),
    χωρίς επαναλαμβανόμενους ελέγχους. Το μοντέλο βαθμού είναι το ίδιο με την κλασική έκδοση (../forecast.js). */
 (function(){
+/* shore-section 1.14.214: «Τομή βυθού» από την Πρόγνωση → Χάρτης (φορτώνει το section.js μαζί με τον χάρτη) και ανοίγει στη θέση */
+window.AK.openSection=function(lat,lon){ var B0=window.AK; if((location.hash||'')!=='#map') location.hash='#map'; var n=0; (function wait(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); if(B0.section&&m){ setTimeout(function(){ B0.section.open(lat,lon); },300); return; } if(++n<60) setTimeout(wait,200); })(); };
 'use strict';
 var B=window.AK, h=B.h, s=B.s, T=B.T, EN=B.EN, ls=B.ls, U=window.AlkyonUnits, PF=window.PF;
 
@@ -698,7 +700,8 @@ function dayView(page,fc,d){
   var p=st.place||current();
   if(d.date>=td&&B.prof()!=='lake'&&window.AlkyonExposure){ /* 1.10.1: και για τις επόμενες μέρες, με τον άνεμο της καλύτερης ώρας */ var exAt=isToday?null:d.date+'T'+B.pad(d.win?d.win.s:12), ex=h('div',{class:'expo'},h('div',{id:'fcDays',hidden:true})); var wv0=hr&&hr.wave!=null&&hr.wave>=0.8; var exf=fold('expo',T('Έκθεση ακτής','Coast exposure'),exAt?T('πού είσαι απάνεμα με τον άνεμο στις '+exAt.slice(11,13)+':00','where you are sheltered from the wind at '+exAt.slice(11,13)+':00'):T('πού είσαι απάνεμα με τον σημερινό άνεμο','where you are sheltered from today’s wind'),[ex]); if(wv0) exf.open=true; exf.hidden=true; page.append(exf); tidyExpo(ex);
     /* 1.10.11: όταν το σημείο δεν είναι κοντά στην ακτή, μια γραμμή εξηγεί γιατί δεν υπάρχει «Έκθεση ακτής» */
-    var nox=h('p',{class:'foot expo-none',hidden:true}); /* 1.14.37: η γραμμή «βγαίνει μόνο κοντά στην ακτή» αφαιρέθηκε (δεν έλεγε κάτι χρήσιμο) */
+    var nox=h('p',{class:'foot expo-none',hidden:true});
+    if(B.prof()==='shore'&&isToday){ ex.append(h('button',{type:'button',class:'btn ghost fcsect',text:T('Τομή βυθού εδώ ›','Seabed section here ›'),onclick:function(){ B.openSection(p.lat,p.lon); }})); } /* shore-section 1.14.214: από την Πρόγνωση (Ακτή) */ /* 1.14.37: η γραμμή «βγαίνει μόνο κοντά στην ακτή» αφαιρέθηκε (δεν έλεγε κάτι χρήσιμο) */
     (function(){ var tries=0; function sync(){ var b=ex.querySelector('#fcExposure'); exf.hidden=!b||b.hidden; nox.hidden=!exf.hidden||tries<1; } setTimeout(function(){ tries=1; sync(); },4000); try{ new MutationObserver(sync).observe(ex,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']}); }catch(e){} setTimeout(sync,1500); })();
     setTimeout(function(){ try{ window.dispatchEvent(new CustomEvent('alkyon-fcloaded',{detail:{place:{lat:p.lat,lon:p.lon,name:p.name||''},fc:fc,at:exAt}})); }catch(e){} },0); }
   /* 1.9.11: και η «Πίεση, άνεμος, σελήνη» πτυσσόμενη· στον τίτλο η τάση πίεσης των επόμενων 24 ωρών */
