@@ -4926,6 +4926,25 @@ with sync_playwright() as p:
     check('with-what: καλαμάρι → χωρίς καρτέλα «Δόλωμα», μόνο τα τεχνητά', all(o['ceph']==[True,True,True] for _,o,_e in _ww), _ww)
     check('with-what: χωρίς σφάλματα JS', all(not e for *_x,e in _ww), _ww)
 
+    print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
+    _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(800); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+      const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(250); };
+      const on=()=>[...sh.querySelectorAll('.lbox .chip[aria-pressed=true]')].map(x=>x.textContent.trim()).sort();
+      const tap=n=>[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(n)).click();
+      tap('Jig A'); await W(100); tap('Egi B'); await W(100); o.b=on();
+      await pick(/Στεριά/); o.s=on(); await pick(/Βάρκα/); o.b2=on(); await pick(/Ψαροντούφεκο/); await pick(/Βάρκα/); o.b3=on();
+      return o; }""")
+    check('small-1208: Βάρκα → Στεριά → Βάρκα (και μέσω Ψαροντούφεκου): τα 2 τεχνητά που διάλεξες μένουν επιλεγμένα',
+          r and r['b']==r['s']==r['b2']==r['b3'] and len(r['b'])==2 and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); c.route('**/functions/v1/water-clarity**',_mscan); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    pg.evaluate("()=>AK.bestSpots.go(34.67,33.04)"); poll(pg,"()=>!!document.querySelector('.sheet.on .opl .opr')",lambda v:v,15000); pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(700)
+    r=pg.evaluate("""()=>{ const p=document.querySelector('.bsPill'), n=document.querySelector('.nav>div'); if(!p||!n) return null; const a=p.getBoundingClientRect(), z=n.getBoundingClientRect();
+      const cx=a.left+a.width/2, cy=a.top+a.height/2, top=document.elementFromPoint(cx,cy); return {vis:getComputedStyle(p).display!=='none', gap:Math.round(z.top-a.bottom), hit:!!top&&p.contains(top)}; }""")
+    check('small-1208: 🎯 «Καλύτερα σημεία · λίστα» δεν ακουμπά την μπάρα (κενό ≥ 12 px) και πατιέται', r and r['vis'] and r['gap']>=12 and r['hit'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

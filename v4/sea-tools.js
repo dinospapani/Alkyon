@@ -11,7 +11,7 @@ function to(ms){ try{ return AbortSignal.timeout(ms); }catch(e){ return undefine
 function num(v){ v=+v; return isFinite(v)?v:null; }
 function emodDepth(lat,lon){
   return fetch('https://rest.emodnet-bathymetry.eu/depth_sample?geom='+encodeURIComponent('POINT('+lon.toFixed(5)+' '+lat.toFixed(5)+')'),{signal:to(9000)})
-    .then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(Array.isArray(j)) j=j[0]; var v=j&&num(j.avg!=null?j.avg:(j.depth!=null?j.depth:j.value)); if(v!=null&&v>0) return Math.round(v); throw 0; })
+    .then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(Array.isArray(j)) j=j[0]; var v=j&&num(j.avg!=null?j.avg:(j.depth!=null?j.depth:j.value)); if(v!=null&&v<0) return Math.round(-v); throw 0; }) /* bathy-wcs2 (8/12/2026, έλεγχος ζωντανά): το REST δίνει πλέον υψόμετρο — θάλασσα αρνητική (−2075 νότια της Κύπρου), στεριά θετική (Ακάμας +385)· πριν περιμέναμε βάθος θετικό, άρα κάθε τιμή περνούσε στο WMS ή η στεριά έπαιρνε «βάθος» */
     .catch(function(){ var d=0.004, q='SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=emodnet:mean&QUERY_LAYERS=emodnet:mean&STYLES=&INFO_FORMAT='+encodeURIComponent('application/json')+'&CRS=EPSG:4326&BBOX='+[lat-d,lon-d,lat+d,lon+d].join(',')+'&WIDTH=101&HEIGHT=101&I=50&J=50';
       return fetch('https://ows.emodnet-bathymetry.eu/wms?'+q,{signal:to(9000)}).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var p=j&&j.features&&j.features[0]&&j.features[0].properties; if(p){ for(var k in p){ var v=num(p[k]); if(v!=null&&v<0) return Math.round(-v); } } return null; }).catch(function(){ return null; }); });
 }

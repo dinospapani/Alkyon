@@ -449,7 +449,9 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
      (πριν χτιζόταν μία φορά με τον τύπο του Προφίλ): προτάσεις/τεχνητά (όχι στο ψαροντούφεκο, γλυκού νερού στη λίμνη), λιμάνι/σημείο εκκίνησης
      και λίστα ελέγχου (μόνο βάρκα), είδη-στόχοι της εποχής (γλυκού νερού στη λίμνη), συμβουλή λαγοκέφαλων (βάρκα/στεριά). Ό,τι έχεις ήδη βάλει μένει. */
   var lureW=h('div',{class:'tlurew'}), exW=h('div',{class:'texw'}), pestEl=null;
-  function typeParts(){ B.withProf(tProf,function(){ ex=B.tripStartExtras?B.tripStartExtras(rt):null; lb=B.lureStartBlock?B.lureStartBlock():null; lsg=lb&&B.lureSugBlock?B.lureSugBlock(lb):null; buildSugg(); });
+  var keepBox=null; /* small-1208 (Κ1.32): τα τεχνητά που είχες διαλέξει μένουν όταν αλλάζεις τύπο (και μέσα από το ψαροντούφεκο, που δεν έχει τεχνητά) */
+  function typeParts(){ if(lb&&lb.box) keepBox=lb.box(); B.withProf(tProf,function(){ ex=B.tripStartExtras?B.tripStartExtras(rt):null; lb=B.lureStartBlock?B.lureStartBlock():null; lsg=lb&&B.lureSugBlock?B.lureSugBlock(lb):null; buildSugg(); });
+    if(keepBox&&lb&&lb.keep){ lb.keep(keepBox); if(lsg) lsg.draw(); }
     if(lsg&&lb.onChange) lb.onChange(function(){ lsg.draw(); });
     lureW.replaceChildren.apply(lureW,[lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null].filter(Boolean)); lureW.hidden=!lureW.firstChild;
     exW.replaceChildren.apply(exW,ex?ex.nodes:[]);

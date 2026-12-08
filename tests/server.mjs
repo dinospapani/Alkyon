@@ -273,7 +273,7 @@ NOW = RealDate.parse('2026-11-09T10:00:00Z');
     [res, res, 0].forEach((v, k) => dv.setFloat64(scOff + k * 8, v, true)); [0, 0, 0, x0, y0, 0].forEach((v, k) => dv.setFloat64(tpOff + k * 8, v, true)); return buf; };
   const calls = []; let dcorr = null;
   const F = async (url) => { url = String(url); calls.push(url);
-    if (url.includes('ows.emodnet-bathymetry.eu/wcs')) { const bb = url.match(/bbox=([^&]+)/)[1].split(',').map(Number), res = 1 / 960, w = Math.round((bb[2] - bb[0]) / res), h = Math.round((bb[3] - bb[1]) / res);
+    if (url.includes('ows.emodnet-bathymetry.eu/wcs')) { const la = url.match(/subset=Lat\(([^,]+),([^)]+)\)/), lo = url.match(/subset=Long\(([^,]+),([^)]+)\)/), bb = la && lo ? [+lo[1], +la[1], +lo[2], +la[2]] : url.match(/bbox=([^&]+)/)[1].split(',').map(Number), res /* bathy-wcs2 1.14.208: δηλωμένη αλλαγή — το ψεύτικο WCS διαβάζει και το νέο αίτημα 2.0.1 (subset Lat/Long)· ίδιοι έλεγχοι */ = 1 / 960, w = Math.round((bb[2] - bb[0]) / res), h = Math.round((bb[3] - bb[1]) / res);
       /* βυθός 40 m που ανεβαίνει προς τα βόρεια (1 m ανά κελί), και μια στήλη στεριάς (υψόμετρο +12) στα δυτικά */
       return { ok: true, status: 200, arrayBuffer: async () => tiff(w, h, bb[0], bb[3], res, (i, j) => i === 0 ? 12 : -(40 - (h - 1 - j) * 1)) }; }
     if (url.includes('/rest/v1/watch_links')) return { ok: true, json: async () => [{ user_id: 'u1', lang: 'el' }] };

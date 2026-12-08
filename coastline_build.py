@@ -143,8 +143,10 @@ def emodnet_depth(lat0, lon0, size=1.0, res=0.0025):
     import tifffile
     pad = res * 2
     w, s, e, n = lon0 - pad, lat0 - pad, lon0 + size + pad, lat0 + size + pad
-    url = (f"{EMOD_WCS}?service=wcs&version=1.0.0&request=getcoverage&coverage=emodnet:mean&crs=EPSG:4326"
-           f"&bbox={w:.4f},{s:.4f},{e:.4f},{n:.4f}&format=image/tiff&interpolation=nearest&resx={res}&resy={res}")
+    # bathy-wcs2 (8/12/2026): η EMODnet σταμάτησε το WCS 1.0.0 → 2.0.1 (φυσική ανάλυση 1/960°, scalefactor για πιο αραιό)
+    sf = min(1.0, (1 / 960) / res) if res > (1 / 960) * 1.01 else 1.0
+    url = (f"{EMOD_WCS}?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean"
+           f"&subset=Lat({s:.4f},{n:.4f})&subset=Long({w:.4f},{e:.4f})&format=image/tiff" + (f"&scalefactor={sf:.4f}" if sf < 1 else ""))
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=90) as r:

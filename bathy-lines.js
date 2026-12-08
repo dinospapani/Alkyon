@@ -113,8 +113,14 @@ function covers(g,b){
   var gw=g.x0, ge=g.x0+g.dx*g.w, gn=g.y0, gs=g.y0+g.dy*g.h; /* dy<0 */
   return b.w>=gw&&b.e<=ge&&b.n<=gn&&b.s>=gs;
 }
+/* bathy-wcs2 1.14.208 (8/12/2026): η EMODnet σταμάτησε το WCS 1.0.0 («Could not understand version», σφάλμα XML αντί για TIFF)·
+   τώρα WCS 2.0.1: coverageId emodnet__mean, subset Lat/Long, φυσική ανάλυση 1/960° (16 τόξου δεύτερα)· πιο αραιό πλέγμα με scalefactor.
+   Το interpolation του 2.0.1 δεν περνά (σφάλμα χωρίς CORS)· στη φυσική ανάλυση δεν χρειάζεται. */
+var NATIVE=1/960;
+function wcsUrl(b,res){ var sf=res&&res>NATIVE*1.01?Math.max(0.05,Math.min(1,NATIVE/res)):1;
+  return WCS+'?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat('+b.s+','+b.n+')&subset=Long('+b.w+','+b.e+')&format=image/tiff'+(sf<1?'&scalefactor='+(+sf.toFixed(4)):''); }
 function fetchGrid(b,res,sig){
-  var url=WCS+'?service=wcs&version=1.0.0&request=getcoverage&coverage=emodnet:mean&crs=EPSG:4326&bbox='+[b.w,b.s,b.e,b.n].join(',')+'&format=image/tiff&interpolation=bilinear&resx='+res+'&resy='+res;
+  var url=wcsUrl(b,res);
   return ensureSign().then(function(sg){
     return fetch(url,{signal:sig}).then(function(r){ if(!r.ok) throw new Error('http '+r.status); return r.arrayBuffer(); }).then(function(buf){
       var g=parseTiff(buf); g.res=res;
@@ -127,12 +133,12 @@ function fetchGrid(b,res,sig){
    Ελέγχουμε ένα σημείο που είναι σίγουρα βαθιά θάλασσα (νότια της Κύπρου) και κανονικοποιούμε: θάλασσα = θετικό. */
 var signP=null;
 function ensureSign(){
-  var st=+C.lsGet('alkyon-dsign',0); if(st===1||st===-1) return Promise.resolve(st);
+  var st=+C.lsGet('alkyon-dsign2',0); /* bathy-wcs2: νέο κλειδί — η νέα υπηρεσία μπορεί να έχει άλλο πρόσημο από την παλιά */ if(st===1||st===-1) return Promise.resolve(st);
   if(signP) return signP;
-  var u=WCS+'?service=wcs&version=1.0.0&request=getcoverage&coverage=emodnet:mean&crs=EPSG:4326&bbox=33.19,34.19,33.21,34.21&format=image/tiff&interpolation=nearest&resx=0.00104166667&resy=0.00104166667';
+  var u=wcsUrl({w:33.19,s:34.19,e:33.21,n:34.21},NATIVE);
   signP=fetch(u).then(function(r){ if(!r.ok) throw new Error('http'); return r.arrayBuffer(); }).then(function(b){
     var g=parseTiff(b), sum=0; for(var i=0;i<g.data.length;i++) sum+=g.data[i];
-    var sg=sum<0?-1:1; C.lsSet('alkyon-dsign',sg); signP=null; return sg;
+    var sg=sum<0?-1:1; C.lsSet('alkyon-dsign2',sg); signP=null; return sg;
   }).catch(function(e){ signP=null; throw e; });
   return signP;
 }
@@ -229,7 +235,7 @@ function setMode(m){
 window.addEventListener('alkyon-depthmode',function(e){ dm=e&&e.detail?e.detail.dm:0; sync(); update(); });
 map.on('moveend',function(){ if(active()) refresh(); });
 var bl=document.getElementById('bLayer'); if(bl) bl.addEventListener('click',function(){ setTimeout(function(){ if(active()&&cache.length) update(); },200); });
-window.AlkyonBathy={fetchGrid:fetchGrid};
+window.AlkyonBathy={fetchGrid:fetchGrid,wcsUrl:wcsUrl,parseTiff:parseTiff};
 /* 1.8.7: πλέγμα βάθους γύρω από ένα σημείο (για την πλάγια όψη της συρτής βυθού): ±rad μέτρα, κρατιέται όσο το σημείο είναι μέσα του */
 var areaG=null, areaP=null;
 function sampleG(g,lat,lon){ if(!g) return null; var fx=(lon-g.x0)/g.dx-0.5, fy=(lat-g.y0)/g.dy-0.5; if(fx<0||fy<0||fx>g.w-1||fy>g.h-1) return null;
