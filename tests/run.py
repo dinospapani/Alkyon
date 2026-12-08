@@ -4773,7 +4773,7 @@ with sync_playwright() as p:
           return {rows:L?L.querySelectorAll('.opr').length:0, listFirst:!!(L&&F&&(L.compareDocumentPosition(F)&Node.DOCUMENT_POSITION_FOLLOWING)), inF:!!(F&&F.querySelector('.bstech')&&F.querySelector('.bswin')),
             open:F?F.open:null, sum:F?F.querySelector('summary').textContent:'', mean:m?m.textContent:'', firstVis:!!(r&&r.getBoundingClientRect().top<innerHeight&&r.getBoundingClientRect().top>0),
             sumH:F?F.querySelector('summary').getBoundingClientRect().height:0 } }"""
-        _a=poll(pg,_q,lambda r: r and r['rows']>0,15000)
+        _a=poll(pg,_q,lambda r: r and r['rows']>0 and r['firstVis'],15000)   # 1.14.203: περιμένει και να τελειώσει το άνοιγμα του φύλλου (CI 48057118937: μετρήθηκε ενώ ανέβαινε)· ίδιος έλεγχος
         pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s.querySelector('details.bsflt').open=true; s.querySelectorAll('.bstech .chip')[1].click(); }")
         _b=poll(pg,"()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const F=s&&s.querySelector('details.bsflt'); return F?{open:F.open,sum:F.querySelector('summary').textContent}:null }",lambda r: r and r['open'],12000)
         _mr.append((_ml,_a,_b,list(pg._errs))); c.close()
