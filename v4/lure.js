@@ -100,7 +100,9 @@ B.lureStartBlock=function(){ if(spear()) return null;
   wrap.append(h('span',{text:T('Τρόπος ψαρέματος (προαιρετικό)','Fishing mode (optional)')}),ms,h('span',{text:T('Τεχνητά της βραδιάς (έως 5, το πρώτο μπαίνει στο νερό)','Tonight’s lures (up to 5, the first goes in the water)')}),chips,h('label',{class:'tg'},two,h('span',{text:T('Δύο καλάμια','Two rods')})),
     h('label',{class:'fld'},h('span',{text:T('Φως βάρκας / λιμανιού','Boat / harbour light')}),lt),
     h('label',{class:'fld'},h('span',{text:T('Υπενθύμιση χωρίς τσίμπημα','Reminder with no bite')}),nb),h('label',{class:'tg'},nl,h('span',{text:T('Ειδοποίηση όταν αλλάζει το φως (φεγγάρι, σύννεφα)','Alert when the light changes (moon, cloud)')})));
-  return {el:wrap,mode:function(){ return mode||null; },box:function(){ return box.slice(); },light:function(){ return lt.value||null; },onChange:function(f){ onCh=f; },
+  return {el:wrap,mode:function(){ return mode||null; },box:function(){ return box.slice(); },
+    /* small-1208 (Κ1.32): όταν αλλάζεις τύπο εξόδου, τα τεχνητά που είχες διαλέξει μένουν (όσα υπάρχουν και στον νέο τύπο) */
+    keep:function(ids){ if(!ids) return; box=ids.filter(function(id){ return lures.some(function(l){ return l.id===id; }); }).slice(0,5); draw(); },light:function(){ return lt.value||null; },onChange:function(f){ onCh=f; },
     /* «Ξεκίνα με αυτό» από την πρόταση: μπαίνει πρώτο στο κουτί (στο νερό)· η δοκιμή σημειώνεται */
     first:function(id,test){ box=[id].concat(box.filter(function(x){ return x!==id; })).slice(0,5); if(test){ tests={}; tests[id]=1; } else delete tests[id]; /* το πολύ μία δοκιμή ανά έξοδο */ draw(); },
     get:function(){ var r=two.checked?2:1, now=Date.now(); ls.set('alkyon-lure-last',{mode:mode,box:box,rods:r,light:lt.value||''}); if(B.lureNtCfg) B.lureNtCfg({nobite:+nb.value||0,light:nl.checked});
