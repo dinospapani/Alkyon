@@ -25,26 +25,34 @@ function artOf(type,kind,cols){ var a3=B.tkArt3d&&B.tkArt3d(type||'other',type==
   return B.tkArt?B.tkArt(type||'other',type==='lure'?(kind||'other'):type==='acc'?(kind||'swivel'):'',cols||null):tkIco(type); }
 function artHtml(x){ return artOf(x.type,x.kind,artCols(x)); }
 /* 3/12/2026 (Dinos): τα 23 τεχνητά σε ομάδες με τίτλο και αριθμό (μόνο εμφάνιση· ίδια select, ίδια ids, ίδια αποθήκευση) */
-var KGROUPS=[[T('Jigs','Jigs'),['jig','slow','micro','inch']],[T('Τεχνητά πετάγματος','Casting lures'),['minnow','popper','pencil','crank','jerk','vib','spoon','spin']],
-  [T('Βυθού & σιλικόνες','Bottom & soft'),['tai','soft','head','sabiki']],[T('Συρτή','Trolling'),['troll','trsq','skirt','feather']],[T('Καλαμάρι & χταπόδι','Squid & octopus'),['egi','octo']],[T('Άλλο','Other'),['other']]];
+var KGROUPS=[[T('Jigs','Jigs'),['jig','slow','micro','inch'],'Jigs'],[T('Τεχνητά πετάγματος','Casting lures'),['minnow','popper','pencil','crank','jerk','vib','spoon','spin'],T('Πετάγματος','Casting')],
+  [T('Βυθού & σιλικόνες','Bottom & soft'),['tai','soft','head','sabiki'],T('Βυθού','Bottom')],[T('Συρτή','Trolling'),['troll','trsq','skirt','feather']],[T('Καλαμάρι & χταπόδι','Squid & octopus'),['egi','octo'],T('Καλαμάρι','Squid')],[T('Άλλο','Other'),['other']]];
 function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',role:'radiogroup'});
   function open(G,on){ G.body.hidden=!on; G.hd.setAttribute('aria-expanded',String(!!on)); G.hd.classList.toggle('op',!!on); }
   function paint(){ [].forEach.call(g.querySelectorAll('.tkpk'),function(b){ var on=b.getAttribute('data-v')===selEl.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); });
-    grps.forEach(function(G){ var has=G.keys.indexOf(selEl.value)>=0; G.hd.classList.toggle('has',has); if(has) open(G,true); }); }
+    grps.forEach(function(G,i){ var has=G.keys.indexOf(selEl.value)>=0; G.hd.classList.toggle('has',has); if(has&&(flt==='all'||flt===i)) open(G,true); }); }
   function tile(o){ return h('button',{type:'button',class:'tkpk',role:'radio','data-v':o[0],title:o[2]||o[1],'aria-label':o[2]||o[1],onclick:function(){ selEl.value=o[0]; selEl.dispatchEvent(new Event('change',{bubbles:true})); paint(); }},h('span',{class:'tkpa',html:art(o[0])}),h('small',{text:o[1]})); }
   /* 4/12/2026 (Dinos): οι ομάδες μαζεύονται· ανοιχτή μένει η ομάδα του επιλεγμένου. Η κεφαλίδα δείχνει μικρές εικόνες και ανοίγει/κλείνει με ένα πάτημα. */
-  var grps=[];
+  var grps=[], flt='all', chips=null;
+  /* lure-all (1.14.212, Dinos 8/12 20:18 «φίλτρο Όλα στα τεχνητά»): σειρά φίλτρων «Όλα · N» + μία ανά ομάδα. «Όλα» = όλες οι ομάδες ανοιχτές·
+     ομάδα = μόνο αυτή. Μόνο εμφάνιση: ίδια select, ίδια ids, ίδια αποθήκευση. */
+  function filt(f){ flt=f; grps.forEach(function(G,i){ var show=f==='all'||f===i; G.hd.hidden=!show; open(G,show); });
+    if(chips) [].forEach.call(chips.children,function(c){ var on=c.getAttribute('data-f')===String(f); c.classList.toggle('on',on); c.setAttribute('aria-pressed',String(on)); if(on&&f!=='all'&&c.parentNode){ var P=c.parentNode; P.scrollLeft=Math.max(0,c.offsetLeft-P.clientWidth/2+c.offsetWidth/2); } }); }
   if(groups){ var by={}, used={}; opts.forEach(function(o){ by[o[0]]=o; }); g=h('div',{class:'tkgrp',role:'radiogroup'});
     groups.forEach(function(gr){ var os=gr[1].filter(function(k){ return by[k]&&!used[k]; }); if(!os.length) return; os.forEach(function(k){ used[k]=1; });
       var body=h('div',{class:'tkpick'},os.map(function(k){ return tile(by[k]); })), mini=h('span',{class:'tkgm','aria-hidden':'true'});
       os.slice(0,4).forEach(function(k){ mini.append(h('span',{class:'tkgmi',html:art(k)})); });
       var hd=h('button',{type:'button',class:'tkgh','aria-expanded':'false',onclick:function(){ open(G,body.hidden); }},h('span',{text:gr[0]}),h('i',{text:String(os.length)}),mini,h('b',{class:'tkgc','aria-hidden':'true'}));
-      var G={keys:os,hd:hd,body:body,mini:mini}; grps.push(G); g.append(hd,body); });
-    var rest=opts.filter(function(o){ return !used[o[0]]; }); if(rest.length) g.append(h('div',{class:'tkpick'},rest.map(tile))); }
+      var G={keys:os,hd:hd,body:body,mini:mini,sh:gr[2]||gr[0]}; grps.push(G); g.append(hd,body); });
+    var rest=opts.filter(function(o){ return !used[o[0]]; }); if(rest.length) g.append(h('div',{class:'tkpick'},rest.map(tile)));
+    if(grps.length>1){ var tot=0; grps.forEach(function(G){ tot+=G.keys.length; });
+      chips=h('div',{class:'chips tkchips','aria-label':T('Φίλτρο','Filter')},h('button',{type:'button',class:'chip','data-f':'all',onclick:function(){ filt('all'); }},h('span',{text:T('Όλα','All')}),h('i',{text:String(tot)})));
+      grps.forEach(function(G,i){ chips.append(h('button',{type:'button',class:'chip','data-f':String(i),onclick:function(){ filt(i); }},h('span',{text:G.sh}),h('i',{text:String(G.keys.length)}))); });
+      g.insertBefore(chips,g.firstChild); } }
   else opts.forEach(function(o){ g.append(tile(o)); });
   if(more&&more.opts.length){ var mg=h('div',{class:'tkpick tkpick2',hidden:!more.open}), mb=h('button',{type:'button',class:'tkpkmore',text:more.label+(more.open?' ▾':' ▸'),onclick:function(){ mg.hidden=!mg.hidden; mb.textContent=more.label+(mg.hidden?' ▸':' ▾'); }});
     more.opts.forEach(function(o){ mg.append(tile(o)); }); g=h('div',{},g,mb,mg); }
-  grps.forEach(function(G,i){ open(G,G.keys.indexOf(selEl.value)>=0); });
+  if(chips) filt('all'); else grps.forEach(function(G,i){ open(G,G.keys.indexOf(selEl.value)>=0); });
   selEl.addEventListener('change',paint); selEl.hidden=true; setTimeout(paint,0); return h('div',{class:'tkpickw'},selEl,g); }
 var KINDS=B.tkCore.KINDS, ACCK=B.tkCore.ACCK; /* 1.3.2: οι πίνακες είναι στο tackle-core.js */
 var TECH=[['slow',T('Slow pitch jigging','Slow pitch jigging'),['slow']],['jig',T('Jigging (μεταλλικά jig)','Jigging (metal jigs)'),['jig','slow','inch','micro']],['cast',T('Casting / spinning','Casting / spinning'),['jig','micro','minnow','popper','pencil','crank','jerk','soft','head','spoon','spin','vib']],['pop',T('Popping / επιφάνεια','Popping / surface'),['popper','pencil']],['egi',T('Καλαμαριά (eging)','Squid (eging)'),['egi']],['bottom',T('Βυθός / tai rubber','Bottom / tai rubber'),['tai','inch','sabiki','soft','head','octo']],['troll',T('Συρτή (trolling)','Trolling'),['troll','trsq','skirt','feather','minnow','crank']],['any',T('Γενικό','General'),[]]];

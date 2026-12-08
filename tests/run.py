@@ -3802,6 +3802,21 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# lure-all 1.14.212 (Dinos 8/12 22:19): φίλτρο «Όλα · 23» στα είδη τεχνητών')
+    for lang in ('el','en'):
+        c=ctx(b); c.add_init_script("if(!sessionStorage.__la){sessionStorage.__la=1;localStorage.setItem('alkyon-lang',%s);}"%json.dumps(lang))
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(); sh.querySelector('.tkpk[data-v=lure]').click(); await W(700); const kg=sh.querySelectorAll('.tkpickw')[1];
+          const vis=()=>[...kg.querySelectorAll('.tkpk')].filter(x=>x.offsetParent!==null).length;
+          const ch=[...kg.querySelectorAll('.tkchips .chip')]; o.chips=ch.map(x=>x.innerText.replace(/\s+/g,' ').trim()); o.on0=(kg.querySelector('.tkchips .chip.on')||{}).dataset?.f; o.all=vis(); o.h=Math.min(...ch.map(x=>x.getBoundingClientRect().height));
+          ch[4].click(); await W(200); o.tr=vis(); o.trK=[...kg.querySelectorAll('.tkpk')].filter(x=>x.offsetParent!==null).map(x=>x.dataset.v).join(','); o.hd=[...kg.querySelectorAll('.tkgh')].filter(x=>!x.hidden).length;
+          kg.querySelector('.tkpk[data-v=skirt]').click(); await W(200); o.sel=sh.querySelectorAll('select')[1]&&[...sh.querySelectorAll('select')].some(s=>s.value==='skirt');
+          ch[0].click(); await W(200); o.back=vis(); o.on1=(kg.querySelector('.tkchips .chip.on')||{}).dataset?.f; o.groups=kg.querySelectorAll('.tkgh').length; return o; }""")
+        ok=(len(r['chips'])==7 and r['chips'][0]==('Όλα 23' if lang=='el' else 'All 23') and r['on0']=='all' and r['all']==23 and r['h']>=44 and r['tr']==4 and r['trK']=='troll,trsq,skirt,feather'
+            and r['hd']==1 and r['sel'] and r['back']==23 and r['on1']=='all' and r['groups']==6)
+        check('lure-all (%s): «Όλα 23» + 6 ομάδες (≥ 44 px), ανοίγει με 23 ορατά, «Συρτή» → 4, επιλογή αποθηκεύεται, «Όλα» → 23 ξανά'%lang, ok, r)
+        check('lure-all (%s): χωρίς σφάλματα JS'%lang, not pg._errs, pg._errs); c.close()
     print('# hab-admin 1.14.211 (Dinos 8/12 21:50): «Βιότοπος βυθού» μόνο για τον διαχειριστή')
     c=ctx(b); c.add_init_script("if(!sessionStorage.__ha){sessionStorage.__ha=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-hab-test','0');localStorage.setItem('alkyon-v4-habitat',JSON.stringify(true));}")
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
