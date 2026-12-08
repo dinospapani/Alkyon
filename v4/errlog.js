@@ -62,3 +62,28 @@ window.AlkyonErr={list:function(){ return get(K,[])||[]; },clear:function(){ set
     return fetch(URL_+'/rest/v1/app_errors',{method:'POST',headers:hd,body:JSON.stringify([{ver:window.ALKYON_VERSION||'',msg:'selftest',kind:'test',hash:'#check',ua:short(navigator.userAgent,200),n:1}])}).then(function(r){ return r.status; }); }};
 setTimeout(flush,8000); window.addEventListener('online',function(){ soon(3000); });
 })();
+
+/* bs-guard 1.14.201 (Dinos 8/12 11:09: «τα κουμπιά δεν δούλευαν, το ✕ δεν έκλεινε, έκλεισα την εφαρμογή»· δεν αναπαράχθηκε): «παγίδα» διάγνωσης.
+   3 πατήματα μέσα σε 3″ στο ίδιο σημείο (±24 px) χωρίς καμία αλλαγή στην οθόνη (σελίδα, φύλλα, πάνελ, το ίδιο το στοιχείο) → γράφεται στο errlog ΤΙ ήταν
+   κάτω από το δάχτυλο (στοιβαγμένα στοιχεία, z-index, pointer-events, opacity), ανοιχτά φύλλα/σκιές, κλάσεις body. Όχι πάνω στον χάρτη (διπλό πάτημα = ζουμ),
+   σε πεδία ή ρυθμιστικά. Το πολύ μία φορά στα 10′. Μόνο ανάγνωση: τίποτα δεν αλλάζει στη λειτουργία (passive, χωρίς ακύρωση του πατήματος). */
+(function(){ var taps=[], sent=0;
+  function desc(e){ if(!e||!e.tagName) return ''; var cs=getComputedStyle(e), c=(typeof e.className==='string'?e.className:(e.className&&e.className.baseVal)||'').trim().split(/\s+/).slice(0,3).join('.');
+    return e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(c?'.'+c:'')+'[z'+cs.zIndex+' pe'+cs.pointerEvents.slice(0,4)+' o'+cs.opacity+' '+cs.position.slice(0,3)+']'; }
+  function skip(t){ return !t||!t.closest||!!t.closest('input,textarea,select,[contenteditable=true]')||!!t.closest('.leaflet-container'); }
+  function sig(t){ var Q=function(s){ return document.querySelectorAll(s).length; }; var b=t&&t.closest?(t.closest('button,a,[role=button]')||t):t;
+    return [location.hash,document.body.className,Q('.sheet.on'),Q('.scrim'),Q('.mpkbar'),Q('.sppage'),Q('#ndWindPanel'),b&&b.isConnected?1:0,b?(b.getAttribute&&b.getAttribute('aria-pressed'))+'|'+(b.className||'')+'|'+String(b.textContent||'').slice(0,40):''].join('~'); }
+  document.addEventListener('pointerdown',function(ev){ try{
+    var t=ev.target, now=Date.now(); if(skip(t)){ taps=[]; return; }
+    taps=taps.filter(function(p){ return now-p.t<3000&&Math.abs(p.x-ev.clientX)<24&&Math.abs(p.y-ev.clientY)<24; });
+    taps.push({t:now,x:ev.clientX,y:ev.clientY,s:sig(t)});
+    if(taps.length<3) return;
+    var same=taps.every(function(p){ return p.s===taps[0].s; }); taps=[];
+    if(!same||now-sent<600000) return; sent=now;
+    var x=ev.clientX, y=ev.clientY, st=(document.elementsFromPoint?document.elementsFromPoint(x,y):[t]).slice(0,6).map(desc);
+    var info={v:window.ALKYON_VERSION,h:location.hash,xy:[Math.round(x),Math.round(y)],vp:[innerWidth,innerHeight],stack:st,tgt:desc(t),
+      sheets:[].map.call(document.querySelectorAll('.sheet,.scrim'),function(e){ return desc(e); }).slice(0,6),body:document.body.className.slice(0,160),
+      open:[].map.call(document.querySelectorAll('.sppage,.mpkbar,.daycard,.bsPill,.toast,#ndMapDock'),function(e){ return desc(e)+(e.hidden?' hidden':''); }).slice(0,8)};
+    window.AlkyonErr.report('tapstuck '+String(st[0]||'').split('[')[0],{src:'errlog.js',stack:JSON.stringify(info)});
+  }catch(e){} },{capture:true,passive:true});
+})();

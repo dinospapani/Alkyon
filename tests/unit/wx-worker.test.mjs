@@ -35,7 +35,10 @@ test('cache: second nearby request served from memory; upstream down → stale c
 test('no positions in logs; per-IP limit 1200/min; health counters', async () => {
   const S = SRC('cloudflare/wx/worker.js'); assert.ok(!/console\.(log|error|warn)\(/.test(S));
   const E = env(); globalThis.fetch = async () => new Response('{}', { status: 200 }); let last;
-  for (let i = 0; i < 1202; i++) last = await W.default.fetch(req('api/v1/forecast?latitude=1&longitude=1&hourly=x', '9.9.9.9'), {}, E.ctx);
+  /* CI 7/12 21:42: τα 1.202 αιτήματα πέρασαν την αλλαγή του λεπτού (:42:00→:01) και ο μετρητής μηδένισε → 200 αντί 429.
+     Σταθερή ώρα στη μέση ενός λεπτού όσο τρέχει ο βρόχος (ίδιος έλεγχος, χωρίς τύχη). */
+  const now0 = Date.now; const T0 = Math.floor(now0() / 60000) * 60000 + 30000; Date.now = () => T0;
+  try { for (let i = 0; i < 1202; i++) last = await W.default.fetch(req('api/v1/forecast?latitude=1&longitude=1&hourly=x', '9.9.9.9'), {}, E.ctx); } finally { Date.now = now0; }
   assert.equal(last.status, 429); const h = await (await W.default.fetch(new Request('https://a/wx/health'), {}, E.ctx)).json(); assert.equal(h.ok, true);
 });
 /* wx-app-trim 1.14.162 (δηλωμένη αλλαγή): η διεύθυνση του Worker μεταφέρθηκε από το pdyn.js στο v4/wxsrc.js (ένα σημείο για όλη την εφαρμογή)· ο έλεγχός της είναι στο wx-app-trim.test.mjs */

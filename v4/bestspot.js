@@ -221,14 +221,25 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
   /* 1.6.4: τεχνική και ώρες που έχεις */
   var tc=h('div',{class:'chips bstech',role:'group','aria-label':T('Τεχνική','Technique')}); TECHN.forEach(function(x){ tc.append(h('button',{type:'button',class:'chip sm','aria-pressed':String(tech()===x[0]),text:x[1],onclick:function(){ ls.set('alkyon-v4-bstech',x[0]); sh.close(); show(); }})); });
   var wc=h('div',{class:'chips bswin',role:'group','aria-label':T('Ώρες','Hours')}), cw=win(); WIN.forEach(function(x){ wc.append(h('button',{type:'button',class:'chip sm','aria-pressed':String(cw.k===x[0]),text:x[1]+' '+B.pad(x[2])+'–'+B.pad(x[3]),onclick:function(){ ls.set('alkyon-v4-bswin',{k:x[0],h0:x[2],h1:x[3]}); sh.close(); show(); }})); });
+  /* phase-i-map 1.14.200 (Φάση I, §35 «απάντηση πρώτα»): τα φίλτρα (τεχνική, ώρες, ψάρι, απόσταση) σε πτυσσόμενο «Αναζήτηση: …» ΚΑΤΩ από τη λίστα·
+     πάνω φαίνονται κατευθείαν τα σημεία. Μένει ανοιχτό αν το άνοιξες ή άλλαξες φίλτρο (alkyon-v4-bsflt). Τίποτα δεν αλλάζει σε βαθμό/σειρά. */
+  var fl=h('details',{class:'bsflt'}); if(ls.get('alkyon-v4-bsflt',false)) fl.open=true;
+  fl.addEventListener('toggle',function(){ ls.set('alkyon-v4-bsflt',fl.open); });
+  [tc,wc].forEach(function(g){ g.addEventListener('click',function(){ ls.set('alkyon-v4-bsflt',true); },true); });
+  var TN={}; TECHN.forEach(function(x){ TN[x[0]]=x[1]; }); var fsum=[tech()==='all'?T('Όλες οι τεχνικές','All techniques'):(TN[tech()]||''),cw.k?(WIN.filter(function(x){ return x[0]===cw.k; })[0]||[])[1]||'':'',(res.boat||res.shore)?range()+' km':''].filter(Boolean).join(' · ');
+  fl.append(h('summary',null,h('span',{class:'fdt'},h('b',{text:T('Αναζήτηση','Search')}),h('small',{text:fsum})),h('i',{class:'fdo','aria-hidden':'true'})));
+  var fb=h('div',{class:'bsfltb'}); fl.append(fb); var body0=body; body=fb;
   body.append(h('p',{class:'bslab',text:T('Τεχνική','Technique')}),tc,h('p',{class:'bslab',text:T('Πότε μπορείς','When you can go')}),wc);
   if(B.bsForWhich) body.append(B.bsForWhich()); /* species-spots §3: «για ποιο ψάρι» (σημειώσεις μόνο· ίδιος βαθμός, ίδια σειρά) */
   if(res.boat||res.shore) body.append(B.seg([['10','10 km'],['20','20 km'],['30','30 km'],['50','50 km']],String(range()),function(v){ ls.set('alkyon-v4-boatrange',+v); sh.close(); show(); },T('Πόσο μακριά πας','How far you go')),
     h('p',{class:'sub',text:(res.shore?T('Πόσο μακριά πας με το αυτοκίνητο ','How far you drive '):T('Πόσο μακριά πας με τη βάρκα ','How far you go by boat '))+(res.gps?T('(από τη θέση σου)','(from your position)'):T('(από το κέντρο του χάρτη)','(from the map centre)'))}));
+  body=body0; fb.querySelectorAll('.seg button').forEach(function(b){ b.addEventListener('click',function(){ ls.set('alkyon-v4-bsflt',true); },true); });
+  /* §35 «Τι σημαίνει»: μία γραμμή πάνω από τη λίστα (πριν μόνο μέσα σε κάθε σημείο) */
+  body.append(h('p',{class:'bsmean',text:T('Βαθμός τόπου: πόσο κατάλληλο είναι το σημείο (βυθός, τροφή, θάλασσα). Πάτα ένα σημείο για την καλύτερη ώρα και την πρόγνωση εκεί.','Place score: how suitable the spot is (seabed, food, sea). Tap a spot for its best time and the forecast there.')}));
   if(res.shore&&!res.hasBed) body.append(h('p',{class:'sub',text:res.noBedArea?T('Για ψάρεμα από ακτή χρειάζεται λεπτομερής χάρτης βυθού. Για αυτή την περιοχή δεν υπάρχουν τέτοια δεδομένα (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες).','Shore fishing needs a detailed seabed map. There is no such data for this area (EMODnet covers European seas only).'):T('Για ψάρεμα από ακτή χρειάζεται ο βυθός (EMODnet). Δεν φορτώθηκε: έλεγξε τη σύνδεση και ξαναδοκίμασε.','Shore fishing needs the seabed (EMODnet). It did not load: check the connection and try again.')}));
   else if(!res.shore&&!res.hasBed&&res.noBedArea) body.append(h('p',{class:'sub',text:T('Βάθος και κλίση βυθού: δεν υπάρχουν λεπτομερή δεδομένα για αυτή την περιοχή (το EMODnet καλύπτει μόνο τις ευρωπαϊκές θάλασσες). Τα σημεία βγαίνουν από τον καιρό, το νερό και τα ψάρια σου.','Depth and seabed slope: no detailed data for this area (EMODnet covers European seas only). Spots come from the weather, the water and your catches.')}));
   if(!res.top.length) body.append(h('p',{class:'sub',text:res.unsafe?T('Όλα τα σημεία εδώ είναι πάνω από τα όρια ασφαλείας σου αυτή τη μέρα.','All spots here are over your safety limits that day.'):T('Δεν βρέθηκαν σημεία θάλασσας εδώ. Μετακίνησε τον χάρτη πάνω από θάλασσα.','No sea points found here. Move the map over the sea.')}));
-  body.append(list);
+  body.append(list,fl);
   if(res.win) body.insertBefore(h('p',{class:'sub',text:T('Οι 3 καλύτερες για ','The best 3 for ')+B.pad(res.win.h0)+':00–'+B.pad(res.win.h1)+':00, '+T('με τον καιρό ώρα-ώρα.','with hour-by-hour weather.')}),list);
   res.top.forEach(function(a,i){ list.append(h('button',{type:'button',class:'opr',onclick:function(){ sh.close(); var m=M(); if(m) m.setView([a.p.la,a.p.lo],Math.max(m.getZoom(),12)); detail(a,i); }},
     h('span',{class:'ops '+(a.score>=70?'hi':a.score>=50?'mid':'lo')+(a.conf==='low'?' lowc':''),text:(a.conf==='low'?'~':'')+a.score,title:T('Βαθμός τόπου','Place score')}),h('span',{class:'opt'},h('b',{text:'#'+(i+1)+' · '+B.num(a.dk,1)+' km'+(a.conf==='low'?T(' · λίγα δεδομένα',' · little data'):'')+(a.rs&&a.rs.k==='rst'?' · ⚠ '+T('περιορισμοί','restrictions'):'')}),h('small',{text:(a.why.join(' · ')||T('Καλές συνθήκες','Good conditions'))+(a.fish&&a.fish.length?' · 🐟 '+a.fish.map(function(f){ return f.n; }).join(', '):'')+(a.bed&&a.bed.depth?' · '+Math.round(a.bed.depth)+' m':'')}),(function(){ var sn=B.bsSpNote?B.bsSpNote(a):null; return sn?h('small',{class:'bssp'+(sn.good?' ok':''),text:sn.txt}):null; })()),B.icon?B.icon('chev'):null)); });
@@ -243,8 +254,11 @@ function summary(res,data){ var body=h('div',{class:'opps'}), list=h('div',{clas
 function keep(res){ try{ if(!res||!res.top||!res.top.length) return;
   ls.set('alkyon-bs-top',{at:Date.now(),date:res.top[0].d.date,prof:B.prof?B.prof():'boat',rg:res.rg||range(),c:last?last.c:null,
     top:res.top.filter(function(a){ return !(a.rs&&a.rs.k==='ban'); }).slice(0,5).map(function(a){ return {la:+a.p.la.toFixed(4),lo:+a.p.lo.toFixed(4),s:a.score,cf:a.conf||'medium',rs:a.rs&&a.rs.k==='rst'?(a.rs.n||'1'):''}; })}); }catch(e){} }
+/* bs-guard 1.14.201 (Dinos 8/12 11:09–11:27: κουμπιά που δεν απαντούσαν μετά από «Βρες σημείο»): η λίστα ανοίγει μόνη της ΜΟΝΟ αν είσαι ακόμα στον Χάρτη
+   και δεν κάνεις κάτι άλλο (επιλογή σημείου, άλλο φύλλο, Αρχική). Αλλιώς σε περιμένει στο 🎯 κουμπί του Χάρτη. Πριν άνοιγε πάνω από ό,τι έκανες (και πάνω από την Πρόγνωση). */
+function canPop(){ try{ return /^#map/.test(location.hash||'')&&!document.body.classList.contains('mappick')&&!document.querySelector('.sheet.on,.sppage'); }catch(e){ return false; } }
 function show(quiet){ if(!last) return; var res=score(last.data,last.sb,dayIx,last.c); lastRes=res; draw(res); paintPill(res); keep(res);
-  refineWin(res).then(function(r2){ if(r2!==lastRes) return; draw(r2); paintPill(r2); keep(r2); if(!quiet) summary(r2,last.data); }).catch(function(){ if(!quiet) summary(res,last.data); }); }
+  refineWin(res).then(function(r2){ if(r2!==lastRes) return; draw(r2); paintPill(r2); keep(r2); if(!quiet&&canPop()) summary(r2,last.data); }).catch(function(){ if(!quiet&&canPop()) summary(res,last.data); }); }
 /* 1.2.6: μικρό κουμπί στον χάρτη όσο είναι ανοιχτό: πόσα σημεία, και πάτημα για τη λίστα */
 function paintPill(res){ if(!active){ if(pill) pill.hidden=true; return; }
   if(!pill){ pill=h('button',{type:'button',class:'bsPill',onclick:function(){ if(last&&lastRes) summary(lastRes,last.data); }}); document.body.append(pill); }
@@ -270,5 +284,5 @@ function set(v){ active=!!v; if(active) run(true); else { clear(); last=null; la
 function go(lat,lon){ var first=!/^#map/.test(location.hash||'');
   if(lat!=null&&B.mapGo) B.mapGo(lat,lon,11,null,{lab:T('Κέντρο αναζήτησης','Search centre'),sea:true}); else if(first) location.hash='#map';
   active=true; setTimeout(function(){ run(true); },first?1500:200); }
-B.bestSpots={on:isOn,set:set,run:run,go:go,_score:score,_keep:keep,_lastData:function(){ return last&&last.data; },_summary:function(){ if(last&&lastRes) summary(lastRes,last.data); }};
+B.bestSpots={on:isOn,set:set,run:run,go:go,_canPop:canPop,_score:score,_keep:keep,_lastData:function(){ return last&&last.data; },_summary:function(){ if(last&&lastRes) summary(lastRes,last.data); }};
 })();

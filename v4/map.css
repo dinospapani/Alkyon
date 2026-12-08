@@ -1397,5 +1397,16 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 .curadv .cal{margin:0 0 8px;font-size:15px;line-height:1.35}
 
 /* wx-proxy-app (1.14.190, Κ5.1): «Weather data by Open-Meteo.com» κάτω αριστερά στον χάρτη (όρος CC BY 4.0), μικρό και διακριτικό */
-.omcred{position:absolute;left:8px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 40px);z-index:400;font:600 12px/1.2 var(--font);color:rgba(255,255,255,.82);background:rgba(6,20,32,.45);padding:3px 7px;border-radius:8px;text-decoration:none;pointer-events:auto}
+.omcred{position:absolute;left:8px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 40px);z-index:400;display:flex;flex-direction:column;align-items:flex-start;gap:2px;max-width:calc(100% - 96px);pointer-events:none}
+.omcred .omlink,.omcred .mapcred{font:600 12px/1.25 var(--font);color:rgba(255,255,255,.85);background:rgba(6,20,32,.45);padding:3px 7px;border-radius:8px;text-decoration:none;pointer-events:auto;border:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;cursor:pointer}
+.omcred .mapcred[hidden]{display:none}
 body.btopen .omcred,body.mappick .omcred,body.replaying .omcred{display:none}
+
+/* a11y-44 1.14.197 (Dinos 7/12 23:03 «Β»): στον Χάρτη η μπάρα και ό,τι κάθεται πάνω της ανεβαίνουν 20 px· στο κενό από κάτω η γραμμή πηγών (refine.css) */
+/* όχι όταν είναι ανοιχτή η Αρχική (.sppage πάνω στον Χάρτη, έχει δική της διάταξη)· χωρίς :has (παλιές συσκευές) μένει η παλιά θέση */
+body.mapon:not(:has(.sppage)){--safe-b:calc(env(safe-area-inset-bottom,0px) + 20px)}
+/* phase-i-home 1.14.198: η κάρτα «η μέρα σου» στον Χάρτη χωρίς το θόλωμα της Αρχικής (το refine.css δεν έχει backdrop-filter) */
+.daycard .sptoday{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* bs-guard 1.14.201 (Dinos 8/12 11:27): το 🎯 κουμπί (z-index 900) καθόταν πάνω από τα «Άκυρο / Αποθήκευση» της επιλογής σημείου και πάνω από τη μπάρα ώρας ανέμου/κύματος */
+body.mappick .bsPill,body:has(#ndMapDock:not([hidden]) #ndWindPanel) .bsPill{display:none}

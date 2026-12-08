@@ -48,7 +48,7 @@ body.mapon .sbbg{background:linear-gradient(color-mix(in srgb,var(--bg) 80%,tran
 @keyframes pgin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 2px 14px}
 .lt{margin:0;font-size:34px;line-height:1.05;font-weight:750;letter-spacing:-.025em}
-.iconbtn{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);flex:none}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);flex:none}
 .iconbtn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .iconbtn:active{transform:scale(.94)}
 .iconbtn.spin svg{animation:spin 1s linear infinite}

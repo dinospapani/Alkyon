@@ -96,7 +96,8 @@ test('background recompute: limited (4 groups per run, 80 calls per day), same d
 });
 test('form checks (12:45, 4): land > 1.5 km, likely wrong sign, no position → «Σίγουρα;» (does not block); future time still blocked', () => {
   const F = SRC('v4/bite-form.js');
-  assert.match(F, /if\(!sure\)\{ var sq=sureQ\(lat,lon,w,miss\.checked,e\); if\(sq\)\{ B\.ask\(sq\.q,\[T\('Ναι, αποθήκευση'/);
+  /* weight-sure 1.14.195 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η ίδια ερώτηση ενώνει και το «Σίγουρα;» βάρους/μήκους (sizeQ)· ο έλεγχος θέσης μένει ίδιος */
+  assert.match(F, /if\(!sure\)\{ var sq=sureQ\(lat,lon,w,miss\.checked,e\), zq=sizeQ\([^;]*; if\(zq\) sq=sq\?\{q:sq\.q\+'\\n\\n'\+zq\.q\}:zq; if\(sq\)\{ B\.ask\(sq\.q,\[T\('Ναι, αποθήκευση'/);
   assert.match(F, /Η θέση είναι στη στεριά, πάνω από 1,5 km από τη θάλασσα/); assert.match(F, /Μήπως λείπει ή περισσεύει ένα «−»/); assert.match(F, /Το ψάρι δεν έχει θέση/);
   assert.match(F, /if\(!isNaN\(dtMs\)&&dtMs>Date\.now\(\)\+60000\)\{ err\.textContent=T\('Η ώρα είναι στο μέλλον\.'/);
 });

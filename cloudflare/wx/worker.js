@@ -23,6 +23,8 @@ const PARAMS = ['latitude', 'longitude', 'hourly', 'daily', 'current', 'timezone
 /* wx-grid (1.14.163): πλέγματα του χάρτη (πολλά σημεία). Η εφαρμογή «κουμπώνει» ήδη τα όρια σε σταθερό πλέγμα (βροχή, θάλασσα, νερό), άρα όσοι βλέπουν
    την ίδια περιοχή στέλνουν ΙΔΙΑ λίστα σημείων → ίδιο κλειδί. Οι λίστες δεν στρογγυλεύονται (θα άλλαζε το πλέγμα)· έως MAXPTS σημεία. */
 const MAXPTS = 300, HOTN = 60;
+/* wx-chunk100 (Dinos 8/12 10:19, απάντηση Open-Meteo 8/12: μέγιστο 100 τοποθεσίες ανά αίτημα): προς το Open-Meteo κομμάτια ≤ OM_MAX */
+export const OM_MAX = 100;
 const inflight = new Map(), hits = { req: 0, mem: 0, up: 0, stale: 0, bad: 0 }, ipc = new Map();
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, x-alkyon-srv', 'Access-Control-Max-Age': '86400' };
 const snap = v => { const n = Number(v); if (!isFinite(n)) return null; return (Math.round(n / GRID) * GRID).toFixed(2); };
@@ -49,6 +51,22 @@ export function upstream(k, omKey) {
   if (k.kind === 'search') return `https://geocoding-api.open-meteo.com/v1/search?${k.qs}`;   /* αναζήτηση τόπου: χωρίς κλειδί (να επιβεβαιωθεί με το Open-Meteo αν θέλει customer-) */
   return omKey ? `https://customer-${k.host}.open-meteo.com/v1/${k.kind}?${k.qs}&apikey=${encodeURIComponent(omKey)}` : `https://${k.host}.open-meteo.com/v1/${k.kind}?${k.qs}`;
 }
+/* wx-chunk100: λίστα > OM_MAX σημείων → κομμάτια ≤ OM_MAX (ίδιες οι άλλες παράμετροι, ίδια σειρά), ταυτόχρονα· οι απαντήσεις ενώνονται με τη σειρά
+   σε ΕΝΑΝ πίνακα, ακριβώς όπως θα την έδινε μία κλήση (κομμάτι με 1 σημείο: το Open-Meteo δίνει αντικείμενο → μπαίνει στον πίνακα).
+   Ένα κομμάτι αποτυγχάνει → αποτυγχάνει όλο (ποτέ μισή απάντηση). ≤ OM_MAX: μία κλήση, ακριβώς όπως πριν. */
+export function parts(k) {
+  if (k.kind === 'search') return [k]; const p = new URLSearchParams(k.qs), A = (p.get('latitude') || '').split(','), O = (p.get('longitude') || '').split(',');
+  if (A.length <= OM_MAX) return [k];
+  const out = []; for (let i = 0; i < A.length; i += OM_MAX) { const q = new URLSearchParams(k.qs); q.set('latitude', A.slice(i, i + OM_MAX).join(',')); q.set('longitude', O.slice(i, i + OM_MAX).join(','));
+    out.push({ host: k.host, kind: k.kind, qs: [...q].map(([a, b]) => encodeURIComponent(a) + '=' + encodeURIComponent(b)).join('&') }); }
+  return out; }
+export async function fetchUp(k, omKey, F = fetch, init) {
+  const ps = parts(k);
+  const one = async x => { const r = await F(upstream(x, omKey), init); if (!r.ok) throw new Error('up ' + r.status); const t = await r.text(); JSON.parse(t); return t; };
+  if (ps.length === 1) return one(ps[0]);
+  const ts = await Promise.all(ps.map(one)), all = [];
+  for (const t of ts) { const j = JSON.parse(t); if (Array.isArray(j)) all.push(...j); else all.push(j); }
+  return JSON.stringify(all); }
 /* βάρος μιας κλήσης όπως το μετρά το Open-Meteo (FAQ «How is one API call defined?»): > 10 μεταβλητές ή > 2 εβδομάδες → πολλαπλάσιο, × σημεία */
 export function weight(k) {
   if (k.kind === 'search') return 1;
@@ -94,7 +112,7 @@ function hotHit(k, env, ctx) { if (k.kind === 'archive' || k.kind === 'search' |
 export async function prewarm(env, F = fetch, cache = caches.default) {
   if (!env.WXHOT) return 0; let list = {}; try { list = JSON.parse(await env.WXHOT.get('hot') || '{}'); } catch (e) { return 0; } let n = 0;
   for (const id of Object.keys(list)) { const m = /^(api|marine-api)\/(forecast|marine)\?(.*)$/.exec(id); if (!m) continue; const k = { host: m[1], kind: m[2], qs: m[3] };
-    try { const r = await F(upstream(k, env.OM_KEY)); count(weight(k), env, null); if (!r.ok) continue; const t = await r.text(); JSON.parse(t);
+    try { count(weight(k), env, null); const t = await fetchUp(k, env.OM_KEY, F);
       await cache.put(new Request('https://wx.cache/' + k.host + '/' + k.kind + '?' + k.qs), new Response(t, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (TTL[k.kind] + STALE), 'x-wx-at': String(Date.now()) } })); n++; hits.warm = (hits.warm || 0) + 1; } catch (e) {} }
   return n; }
 /* s2-model (1.14.168, Dinos 19:41–20:17): το καθημερινό κύμα πίεσης από τα ΔΕΔΟΜΕΝΑ ΚΑΙΡΟΥ, για ΚΑΘΕ σημείο του κόσμου, όποτε ζητηθεί.
@@ -193,7 +211,7 @@ export default {
     if (!p) {
       if (limitedUp(ip, req, env)) { if (hit) { hits.stale++; return out(fmt(await hit.text()), 200, { 'x-wx': 'stale', 'x-wx-stale': '1' }); } return out('{"error":"rate"}', 429, { 'Retry-After': '60' }); }
       count(weight(k), env, ctx);
-      p = fetch(upstream(k, env.OM_KEY), { cf: { cacheTtl: 0 } }).then(async r => { if (!r.ok) throw new Error('up ' + r.status); const t = await r.text(); JSON.parse(t); return t; });
+      p = fetchUp(k, env.OM_KEY, fetch, { cf: { cacheTtl: 0 } });
       inflight.set(ck.url, p); p.finally(() => inflight.delete(ck.url)).catch(() => {});
     }
     try {
