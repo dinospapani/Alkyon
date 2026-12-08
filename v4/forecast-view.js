@@ -2,9 +2,9 @@
    Μία κατάσταση (state) και μία συνάρτηση σχεδίασης. Ξαναζωγραφίζει μόνο όταν αλλάζει κάτι (τοποθεσία, δεδομένα, επιλογή),
    χωρίς επαναλαμβανόμενους ελέγχους. Το μοντέλο βαθμού είναι το ίδιο με την κλασική έκδοση (../forecast.js). */
 (function(){
+'use strict';
 /* shore-section 1.14.214: «Τομή βυθού» από την Πρόγνωση → Χάρτης (φορτώνει το section.js μαζί με τον χάρτη) και ανοίγει στη θέση */
 window.AK.openSection=function(lat,lon){ var B0=window.AK; if((location.hash||'')!=='#map') location.hash='#map'; var n=0; (function wait(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); if(B0.section&&m){ setTimeout(function(){ B0.section.open(lat,lon); },300); return; } if(++n<60) setTimeout(wait,200); })(); };
-'use strict';
 var B=window.AK, h=B.h, s=B.s, T=B.T, EN=B.EN, ls=B.ls, U=window.AlkyonUnits, PF=window.PF;
 
 /* ---------- κατάσταση ---------- */
