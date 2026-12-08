@@ -4755,6 +4755,36 @@ with sync_playwright() as p:
           all(d['planTop'] and not d['planMore'] and not t['planTop'] and t['now'] for _,t,d,_e in _fr), _fr)
     check('phase-i-fc: χωρίς σφάλματα JS', all(not e for *_x,e in _fr), [e for *_x,e in _fr])
 
+    print('# phase-i-map (1.14.200, Φάση I Καλύτερα σημεία, Dinos 8/12 10:31 «Ναι και στα 2»): απάντηση πρώτα, φίλτρα στο «Αναζήτηση» κάτω από τη λίστα')
+    import datetime as _mdt, math as _mm
+    def _mscan(route):
+        _td=_mdt.date.today(); _ds=[(_td+_mdt.timedelta(days=_k)).isoformat() for _k in range(2)]; _pts=[]
+        for _i in range(9):
+            for _j in range(9):
+                _pts.append({'la':round(34.45+_i*0.025,3),'lo':round(32.92+_j*0.035,3),'chl':round(0.08+0.25*_mm.exp(-((_i-4)**2+(_j-5)**2)/6),3),'sst':round(21+0.08*_i+0.05*_j,2),'ck':0.3,
+                             'd':[{'date':_d,'w':8+(_i+_j)%4,'v':round(0.3+0.05*((_i+_j)%5),2),'g':12} for _d in _ds]})
+        route.fulfill(json={'sp':3,'r':15,'chlDay':_ds[0],'pts':_pts})
+    _mr=[]
+    for (_ml,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_ml); c.add_init_script("if(!sessionStorage.__pm){sessionStorage.__pm=1;localStorage.removeItem('alkyon-v4-bsflt');localStorage.setItem('alkyon-fprof','boat');}"); c.route('**/functions/v1/water-clarity**',_mscan); c.set_geolocation({'latitude':34.67,'longitude':33.04})   # η θέση μέσα στα 30 km των ψεύτικων σημείων
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        pg.evaluate("()=>AK.bestSpots.go(34.67,33.04)")
+        _q="""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const L=s.querySelector('.opl'), F=s.querySelector('details.bsflt'), r=L&&L.querySelector('.opr'), m=s.querySelector('.bsmean');
+          return {rows:L?L.querySelectorAll('.opr').length:0, listFirst:!!(L&&F&&(L.compareDocumentPosition(F)&Node.DOCUMENT_POSITION_FOLLOWING)), inF:!!(F&&F.querySelector('.bstech')&&F.querySelector('.bswin')),
+            open:F?F.open:null, sum:F?F.querySelector('summary').textContent:'', mean:m?m.textContent:'', firstVis:!!(r&&r.getBoundingClientRect().top<innerHeight&&r.getBoundingClientRect().top>0),
+            sumH:F?F.querySelector('summary').getBoundingClientRect().height:0 } }"""
+        _a=poll(pg,_q,lambda r: r and r['rows']>0,15000)
+        pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s.querySelector('details.bsflt').open=true; s.querySelectorAll('.bstech .chip')[1].click(); }")
+        _b=poll(pg,"()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const F=s&&s.querySelector('details.bsflt'); return F?{open:F.open,sum:F.querySelector('summary').textContent}:null }",lambda r: r and r['open'],12000)
+        _mr.append((_ml,_a,_b,list(pg._errs))); c.close()
+    check('phase-i-map: Καλύτερα σημεία: πρώτα τα σημεία (το #1 φαίνεται χωρίς κύλιση), από κάτω «Αναζήτηση» κλειστό με τεχνική/ώρες μέσα και περίληψη (… km), ≥ 44 px· ΕΛ 390×844 + EN 360×640',
+          all(a and a['rows']>0 and a['listFirst'] and a['inF'] and a['open'] is False and 'km' in a['sum'] and a['firstVis'] and a['sumH']>=44 for _,a,_b,_e in _mr), [(l,a) for l,a,_b,_e in _mr])
+    check('phase-i-map: γραμμή «Βαθμός τόπου: …» / «Place score: …» πάνω από τη λίστα',
+          all(a and a['mean'].startswith(('Βαθμός τόπου:','Place score:')) for _,a,_b,_e in _mr), [a and a['mean'] for _,a,_b,_e in _mr])
+    check('phase-i-map: αλλαγή φίλτρου → η λίστα ξαναβγαίνει με το «Αναζήτηση» ανοιχτό (θυμάται) και νέα περίληψη',
+          all(bb and bb['open'] and bb['sum']!=a['sum'] for _,a,bb,_e in _mr), _mr)
+    check('phase-i-map: χωρίς σφάλματα JS', all(not e for *_x,e in _mr), [e for *_x,e in _mr])
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
