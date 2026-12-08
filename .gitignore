@@ -12,3 +12,4 @@ android/keystore*
 android/app/google-services.json
 tools/a11y-report.json
 tools/a11y-report.md
+tests/_only.py

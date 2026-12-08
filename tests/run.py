@@ -4708,8 +4708,10 @@ with sync_playwright() as p:
 
     print('# phase-i-home (1.14.198, Φάση I, Dinos 8/12 07:23): «Γιατί» ορατό στην Αρχική · μικρή κάρτα στον Χάρτη για όσους έχουν «Να μη ρωτάει»')
     import math as _pm
-    _phrs=[{'hr':_h,'score':round(35+30*_pm.exp(-((_h-7)/2.2)**2)+18*_pm.exp(-((_h-17)/2)**2),1),'safe':True,'wind':8,'dir':300,'wave':0.4} for _h in range(24)]
-    _pfc=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'tz':120,'days':[{'date':_dt.date.today().isoformat(),'best':65,'safe':True,'win':{'s':6,'e':8},'rise':395,'set':1005,'avgWind':8,'avgWave':0.4,'hours':_phrs}]}}))
+    # η καλύτερη ώρα πάντα μπροστά από την τρέχουσα (CI 8/12 08:00: με σταθερό 06–08 το «Γιατί» δεν βγαίνει μετά τις 08, σωστά)· ώρα συσκευής = ζώνη της πρόγνωσης
+    _pnow=_dt.datetime.now(); _ph0=min(_pnow.hour+1,22); _ptz=int(round((_dt.datetime.now().astimezone().utcoffset().total_seconds())/60))
+    _phrs=[{'hr':_h,'score':round(35+30*_pm.exp(-((_h-_ph0)/2.2)**2),1),'safe':True,'wind':8,'dir':300,'wave':0.4} for _h in range(24)]
+    _pfc=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'tz':_ptz,'days':[{'date':_pnow.date().isoformat(),'best':65,'safe':True,'win':{'s':_ph0,'e':min(_ph0+1,23)},'rise':395,'set':1005,'avgWind':8,'avgWave':0.4,'hours':_phrs}]}}))
     _ppl="localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Λάρνακα',lat:34.9,lon:33.65}]));"
     _pr=[]
     for (vw,vh) in [(360,640),(390,844)]:
@@ -4720,14 +4722,14 @@ with sync_playwright() as p:
     check('phase-i-home: Αρχική «Γιατί: ▲ …» φαίνεται χωρίς πάτημα κάτω από τον βαθμό, και χωρά (360×640, 390×844)', all(x and x['why'].startswith('Γιατί:') and '▲' in x['why'] and x['fit'] and x['sc'] for x in _pr), _pr)
     c=ctx(b); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.setItem('alkyon-askfp','0');localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof','boat');localStorage.removeItem('alkyon-hc-off');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
     pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3500)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cd=document.querySelector('.hcard'); o.sp=!!document.querySelector('.sppage'); o.card=!!cd;
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cd=document.querySelector('.daycard'); o.sp=!!document.querySelector('.sppage'); o.card=!!cd;
       if(!cd) return o; o.txt=cd.textContent; const r=cd.getBoundingClientRect(), nav=document.querySelector('.nav>div').getBoundingClientRect(); o.above=r.bottom<=nav.top; o.go=!!cd.querySelector('.hcgo');
       const x=cd.querySelector('.hcx').getBoundingClientRect(); o.x44=x.width>=44&&x.height>=44; AK.sounder&&AK.sounder.sheet&&AK.sounder.sheet(); await W(700); const sh=document.querySelector('.sheet.on'); o.under=!!sh&&+getComputedStyle(cd).zIndex<+getComputedStyle(sh).zIndex; AK.closeSheet(); await W(400);
-      cd.querySelector('.hcx').click(); await W(400); o.gone=!document.querySelector('.hcard'); o.off=localStorage.getItem('alkyon-hc-off'); AK.homeCard&&AK.homeCard(); o.again=!!document.querySelector('.hcard');
-      localStorage.removeItem('alkyon-hc-off'); AK.homeCard(); await W(200); const g=document.querySelector('.hcard .hcgo'); o.lab=g?g.textContent:''; if(g) g.click(); await W(1500);
-      o.after=!document.querySelector('.hcard'); o.bs=!!document.querySelector('.sheet.on')||location.hash; return o; }""")
+      cd.querySelector('.hcx').click(); await W(400); o.gone=!document.querySelector('.daycard'); o.off=localStorage.getItem('alkyon-hc-off'); AK.homeCard&&AK.homeCard(); o.again=!!document.querySelector('.daycard');
+      localStorage.removeItem('alkyon-hc-off'); AK.homeCard(); await W(200); const g=document.querySelector('.daycard .hcgo'); o.lab=g?g.textContent:''; if(g) g.click(); await W(1500);
+      o.after=!document.querySelector('.daycard'); o.bs=!!document.querySelector('.sheet.on')||location.hash; return o; }""")
     check('phase-i-home: «Να μη ρωτάει» → όχι Αρχική· στον Χάρτη μικρή κάρτα με βαθμό, «Γιατί» και ένα κουμπί, πάνω από την μπάρα· ✕ ≥ 44 px· ποτέ πάνω από φύλλο (CI 8/12 07:48)', r and not r['sp'] and r['card'] and '65' in r['txt'] and 'Γιατί:' in r['txt'] and r['go'] and r['above'] and r['x44'] and r['under'], r)
-    check('phase-i-home: ✕ → κρύβεται ως αύριο (alkyon-hc-off = σήμερα, δεν ξαναβγαίνει)· το κουμπί «Βρες σημείο για σήμερα» κλείνει την κάρτα και ανοίγει τα Καλύτερα σημεία', r and r['gone'] and r['off']==_dt.date.today().isoformat() and not r['again'] and 'Βρες σημείο για σήμερα' in r['lab'] and r['after'] and r['bs'], r)
+    check('phase-i-home: ✕ → κρύβεται ως αύριο (alkyon-hc-off = σήμερα, δεν ξαναβγαίνει)· το κουμπί «Βρες σημείο για σήμερα» κλείνει την κάρτα και ανοίγει τα Καλύτερα σημεία', r and r['gone'] and r['off']==_dt.date.today().isoformat() and not r['again'] and 'Βρες σημείο για' in r['lab'] and r['after'] and r['bs'], r)
     check('phase-i-home: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')

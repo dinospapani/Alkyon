@@ -339,16 +339,17 @@ B.tour=function(){
    με τον βαθμό της μέρας, το «Γιατί» και την ίδια μία κύρια ενέργεια της Αρχικής (homeAct). ✕ = κρύβεται ως αύριο. Τίποτα δεν αλλάζει σε βαθμούς. */
 function hcDay(){ var d=pNow(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function hcWanted(){ if(raw('alkyon-askfp')!=='0'||!raw('alkyon-fprof-done')||!raw('alkyon-onboard')) return false; if(raw('alkyon-hc-off')===hcDay()) return false;
-  var s=ls.get('alkyon-safe',null); if(s&&s.active) return false; if(document.querySelector('.sppage,.hcard')) return false; return !/#(new|trip|addfriend)/.test(location.hash); }
+  var s=ls.get('alkyon-safe',null); if(s&&s.active) return false; if(document.querySelector('.sppage,.daycard')) return false; return !/#(new|trip|addfriend)/.test(location.hash); }
 B.homeCard=function(){ if(!hcWanted()) return false; var ch=todayChip(); if(!ch) return false;
   var p=cur(), a=homeAct(p), cd;
   function off(){ put('alkyon-hc-off',hcDay()); cd.classList.add('out'); setTimeout(function(){ cd.remove(); },220); }
   var go=a?h('button',{class:'hcgo',type:'button',onclick:function(){ off(); try{ if(a.k==='find'){ if(B.bestSpots&&B.bestSpots.go){ if(a.pt) B.bestSpots.go(+a.pt.lat,+a.pt.lon); else B.bestSpots.go(); } else location.hash='#map'; }
       else if(B.mapGo) B.mapGo(a.lat,a.lon,14,null,{lab:a.n,sea:true}); }catch(e){} }},h('span',{text:a.k==='find'?(a.tom?T('Βρες σημείο για αύριο','Find a spot for tomorrow'):T('Βρες σημείο για σήμερα','Find a spot for today')):a.k==='bs'?T('Άνοιξε σημείο ','Open spot ')+a.n:T('Άνοιξε σημείο · ','Open spot · ')+a.n}),h('i',{html:CHEV})):null;
-  cd=h('div',{class:'hcard',role:'region','aria-label':T('Η μέρα σου','Your day')},
+  cd=h('div',{class:'daycard',role:'region','aria-label':T('Η μέρα σου','Your day')},
     h('button',{class:'hcx',type:'button','aria-label':T('Κλείσιμο ως αύριο','Close until tomorrow'),title:T('Κλείσιμο ως αύριο','Close until tomorrow'),text:'✕',onclick:off}),ch,go);
   document.body.append(cd); return true; };
-function hcTry(){ if(!hcWanted()) return; if(B.homeCard()) return; if(B.fcBg) B.fcBg().then(function(c){ if(c) B.homeCard(); }); }
+/* χωρίς φρέσκια πρόγνωση: τη φέρνει στο παρασκήνιο (όπως η Αρχική). Στα αυτόματα tests (webdriver) όχι, γιατί θα έγραφε από πάνω τις δοκιμαστικές προγνώσεις άλλων ελέγχων (CI 8/12 08:00) */
+function hcTry(){ if(!hcWanted()) return; if(B.homeCard()) return; if(B.fcBg&&!navigator.webdriver) B.fcBg().then(function(c){ if(c) B.homeCard(); }); }
 /* ανοίγει αμέσως, πριν φανεί η εφαρμογή από πίσω (η κλάση pre-pick μπαίνει ήδη από το index.html) */
 (function(){ var go=null;
   if(!raw('alkyon-onboard')){ if(hasData()) put('alkyon-onboard','1'); else go=B.tour; }

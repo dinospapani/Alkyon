@@ -752,21 +752,22 @@ body.mapon:not(:has(.sppage)) .omcred .omlink:last-child{border-radius:8px}
 .sptoday .sttx .stwhy .up{color:var(--good-ink)}
 .sptoday .sttx .stwhy .dn{color:var(--poor)}
 .sppage:not(.splight) .sptoday .sttx .stwhy .up{color:var(--good)}
-.hcard{position:fixed;z-index:45;left:12px;right:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 48px);max-width:480px;margin:0 auto;padding:10px 10px 10px 10px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);transition:opacity .2s,transform .2s}
-.hcard.out{opacity:0;transform:translateY(8px)}
-body:not(.mapon) .hcard{display:none}   /* μόνο στον Χάρτη· ποτέ πάνω από φύλλα (z-index 45 < μπάρα 50 < φύλλα 80) */
-.hcard .sptoday{margin:0 40px 0 0;padding:0;background:none;border:0;box-shadow:none}   /* χωρίς θόλωμα: map.css */
-.hcard .sptoday,.hcard .sptoday .sttx b{color:var(--ink)}
-.hcard .sptoday .sttx small,.hcard .sptoday .stlab,.hcard .sptoday .stgo{color:var(--ink-2)}
-.hcard .hcx{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);font:600 18px var(--font);border-radius:12px}
-.hcard .hcgo{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:750 15px var(--font)}
-.hcard .hcgo i{display:inline-grid;width:18px;height:18px}
-.hcard .hcgo i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
+.daycard{position:fixed;z-index:45;left:12px;right:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 48px);max-width:480px;margin:0 auto;padding:10px 10px 10px 10px;border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);transition:opacity .2s,transform .2s}
+.daycard.out{opacity:0;transform:translateY(8px)}
+body:not(.mapon) .daycard{display:none}   /* μόνο στον Χάρτη· ποτέ πάνω από φύλλα (z-index 45 < μπάρα 50 < φύλλα 80) */
+.daycard .sptoday{margin:0 40px 0 0;padding:0;background:none;border:0;box-shadow:none}   /* χωρίς θόλωμα: map.css */
+.daycard .sptoday,.daycard .sptoday .sttx b{color:var(--ink)}
+.daycard .sptoday .sttx small,.daycard .sptoday .stlab,.daycard .sptoday .stgo{color:var(--ink-2)}
+.daycard .hcx{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;color:var(--ink-2);font:600 18px var(--font);border-radius:12px}
+.daycard .hcgo{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:750 15px var(--font)}
+.daycard .hcgo i{display:inline-grid;width:18px;height:18px}
+.daycard .hcgo i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4}
 /* phase-i-home: σε χαμηλές οθόνες (≤ 700 px, π.χ. 360×640) η γραμμή «καλύτερη ώρα · βεβαιότητα» σε μία σειρά, για να χωρά και το «Γιατί» */
 @media (max-height:700px){ .sppage .sptoday .sttx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
 /* phase-i-home: ο έλεγχος §35 το πρωί (η Πρόγνωση με ώρες) βρήκε δύο ακόμα: τίτλος επιπέδου («Μέτρια μέρα» κίτρινο σε ανοιχτό 2,4:1) → πιο σκούρο προς το κείμενο·
    «Γιατί 68 στις 08:00;» και «Υπόμνημα…» (19/22 px) → αόρατη περιοχή πατήματος 44 px */
 .hero .hv h2{color:color-mix(in srgb,var(--lv) 58%,var(--ink))}
+.hero .hworse{color:color-mix(in srgb,var(--fair,#b7791f) 55%,var(--ink))}   /* «Χαλάει μετά τις …» κίτρινο σε ανοιχτό 2,4:1 (CI 8/12 08:00) */
 .hwhy2>summary,details.pwmore>summary{position:relative}
 .hwhy2>summary::after{content:'';position:absolute;top:-13px;right:0;bottom:-13px;left:0}
 details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bottom:-11px;left:0}

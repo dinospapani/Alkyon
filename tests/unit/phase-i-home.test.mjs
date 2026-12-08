@@ -11,7 +11,7 @@ test('Home: the why row is cloned into the score line (no new score, same answer
 test('Map card: only with «Don’t ask», once a day (✕ → alkyon-hc-off = today), not in a safety trip, same homeAct', () => {
   const S = R('v4/start-pick.js');
   assert.match(S, /function hcWanted\(\)\{ if\(raw\('alkyon-askfp'\)!=='0'\|\|!raw\('alkyon-fprof-done'\)\|\|!raw\('alkyon-onboard'\)\) return false; if\(raw\('alkyon-hc-off'\)===hcDay\(\)\) return false;/);
-  assert.match(S, /if\(s&&s\.active\) return false; if\(document\.querySelector\('\.sppage,\.hcard'\)\) return false;/);
+  assert.match(S, /if\(s&&s\.active\) return false; if\(document\.querySelector\('\.sppage,\.daycard'\)\) return false;/);
   assert.match(S, /var p=cur\(\), a=homeAct\(p\), cd;/); assert.match(S, /if\(go\) go\(\); else \{ cover\(false\); setTimeout\(hcTry,1200\); \}/);
   assert.match(R('v4/help.js'), /\['1\.14\.198',\[T\('Αρχική: το «Γιατί» του βαθμού φαίνεται χωρίς πάτημα/); assert.match(R('version.js'), /'1\.14\.(19[8-9]|[2-9]\d\d)'/);
 });
