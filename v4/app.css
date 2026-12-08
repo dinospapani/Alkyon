@@ -1226,3 +1226,11 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .sheet.aspage header{padding-top:10px}
 .sheet.aspage .body{padding-bottom:calc(var(--safe-b,0px) + 20px)}
 .scrim.aspage{background:transparent}
+
+/* rod-key 1.14.213: Κουμπί Bluetooth */
+.rkmap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rkmap>div{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;font-weight:650}
+.rkn{display:inline-grid;place-items:center;min-width:40px;height:40px;border-radius:12px;background:var(--accent);color:#1b0d07;font-weight:800}
+.rktg{min-height:44px}
+.rktest{display:grid;gap:4px;padding:14px;border:1px dashed var(--line);border-radius:14px;text-align:center}
+.rktest .rkres{font-size:17px}.rktest .rkres.ok{color:var(--ok,#3ccf8e)}

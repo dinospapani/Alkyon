@@ -32,7 +32,7 @@ function delAccount(){ var word=T('ΔΙΑΓΡΑΦΗ','DELETE'), cl=B.cloud, inp=
   sh=B.sheet({title:T('Διαγραφή λογαριασμού','Delete account'),body:h('div',{class:'bform'},h('p',{class:'sub',text:T('Θα διαγραφεί ο λογαριασμός σου και ό,τι έχει συγχρονιστεί στο cloud (ψάρια, σημεία, έξοδοι, φωτογραφίες, επαφή ασφαλείας). Δεν αναιρείται. Τα δεδομένα σε αυτό το κινητό μένουν.','Your account and everything synced to the cloud (catches, spots, trips, photos, safety contact) will be deleted. This cannot be undone. Data on this phone stays.')}),
     h('label',{class:'fld'},h('span',{text:T('Γράψε ','Type ')+word+T(' για επιβεβαίωση',' to confirm')}),inp),msg,go)}); }
 /* εικονίδια γραμμής για τις λίστες του Προφίλ */
-var PI={/* 1.14.43: δικό του εικονίδιο σε κάθε γραμμή (πριν πέντε γραμμές είχαν το ίδιο συννεφάκι) */
+var PI={rodkey:'<rect x="8" y="3" width="8" height="18" rx="3"/><circle cx="12" cy="8.5" r="2"/><path d="M10.5 14.5h3M10.5 17h3"/>',/* 1.14.43: δικό του εικονίδιο σε κάθε γραμμή (πριν πέντε γραμμές είχαν το ίδιο συννεφάκι) */
   fcv:'<path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 7v3M4.5 11l1.6 1.2M19.5 11l-1.6 1.2"/>',
   bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.300 1 2.200h5.200c0-.900.400-1.700 1-2.200A6 6 0 0 0 12 3z"/>',
   reply:'<path d="M3 5h12v8H8l-5 4z"/><path d="M18 9h3v8l-3-2.500h-6"/>',
@@ -120,6 +120,7 @@ function mineTab(page){
     row('tackle',T('Εξοπλισμός','Tackle'),n?n+' '+(n===1?T('κομμάτι','item'):T('κομμάτια','items')):T('Καλάμια, μουλινέ, τεχνητά, ψαροντούφεκα','Rods, reels, lures, spearguns'),'#tackle'),
     row('boat',T('Σκάφος','Boat'),bn||T('Κινητήρας, συντήρηση, λήξεις, μπαταρίες','Engine, maintenance, expiries, batteries'),'#boat'),
     /* v31z552 */ B.garmin?row('watch',T('Ρολόι (Garmin, Apple Watch, Wear OS)','Watch (Garmin, Apple Watch, Wear OS)'),B.garmin.code()?T('Συνδεδεμένο ✓','Linked ✓'):T('Πρόγνωση, πίεση και καταγραφή ψαριού στο ρολόι','Forecast, pressure and catch logging on the watch'),null,function(){ B.garmin.sheet(); }):null,
+    /* rod-key (1.14.213): κουμπί Bluetooth / ένταση = ψάρι σε έξοδο */ B.rodKey?row('rodkey',T('Κουμπί Bluetooth','Bluetooth button'),B.rodKey.on()?T('Ενεργό ✓ · 1× ψάρι, 2× χάθηκε','On ✓ · 1× fish, 2× lost'):T('Ψάρι με ένα πάτημα, χωρίς να πιάσεις το κινητό','Log a fish with one press, phone in your pocket'),null,function(){ B.rodKey.sheet(); }):null,
     B.sounder?row('sounder',T('Βυθόμετρο','Sounder'),B.sounder.summary(),null,function(){ B.sounder.sheet(); }):null].concat(importRows()).filter(Boolean)));
   page.append(group(T('Φίλοι και κοινότητα','Friends and community'),[
     (function(){ var r=row('community',T('Κοινότητα','Community'),T('Ψάρια άλλων ψαράδων, χωρίς θέση','Other anglers’ catches, no locations'),'#community'); /* 1.9.65: «Νέα» */

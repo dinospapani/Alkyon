@@ -3802,6 +3802,24 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# rod-key 1.14.213 (Dinos 8/12 22:55): κουμπί Bluetooth / ένταση = ψάρι σε έξοδο')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__rk){sessionStorage.__rk=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-rk',start:Date.now()-20*60000,due:Date.now()+3*3600000}));}")
+    pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const K=k=>window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+      const nb=()=>AK.store.raw('bites').filter(b=>!b.deleted&&b.trip==='trip-rk');
+      o.trip=!!(AK.trip&&AK.trip.active()); o.row=[...document.querySelectorAll('.li')].some(x=>/Κουμπί Bluetooth/.test(x.textContent)); o.off=AK.rodKey.on();
+      K('AudioVolumeUp'); await W(900); o.n0=nb().length;                       /* κλειστό: τίποτα */
+      AK.rodKey.sheet(); await W(400); K('Enter'); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.test=(sh.querySelector('.rkres')||{}).textContent||''; o.nT=nb().length;
+      K('AudioVolumeUp'); await W(120); K('AudioVolumeUp'); await W(900); o.test2=(sh.querySelector('.rkres')||{}).textContent||''; sh.querySelector('.rktg input').click(); await W(200); o.onNow=AK.rodKey.on();
+      AK.closeSheet&&AK.closeSheet(); await W(500);
+      K('AudioVolumeUp'); await W(1000); const a=nb(); o.n1=a.length; o.src1=a.map(b=>b.src).join(','); o.miss1=a.some(b=>b.miss); o.toast=(document.querySelector('.toast')||{}).textContent||'';
+      K('Enter'); await W(100); K('Enter'); await W(900); const b2=nb(); o.n2=b2.length; o.miss2=b2.filter(b=>b.miss).map(b=>b.src).join(',');
+      const ub=document.querySelector('.toast .tact'); if(ub) ub.click(); await W(400); o.n3=nb().length;
+      AK.rodKey.set(false); return o; }""")
+    check('rod-key: γραμμή στο Προφίλ· κλειστό = καμία καταγραφή· δοκιμή 1×/2× χωρίς καταγραφή· ενεργό σε έξοδο: 1 πάτημα = ψάρι (src rod), 2 = χάθηκε (rod-miss), «Αναίρεση» σβήνει',
+          r['trip'] and r['row'] and r['off'] is False and r['n0']==0 and '1' in r['test'] and r['nT']==0 and '2' in r['test2'] and r['onNow'] is True and r['n1']==1 and r['src1']=='rod' and not r['miss1']
+          and 'Ψάρι' in r['toast'] and r['n2']==2 and r['miss2']=='rod-miss' and r['n3']==1, r)
+    check('rod-key: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# lure-all 1.14.212 (Dinos 8/12 22:19): φίλτρο «Όλα · 23» στα είδη τεχνητών')
     for lang in ('el','en'):
         c=ctx(b); c.add_init_script("if(!sessionStorage.__la){sessionStorage.__la=1;localStorage.setItem('alkyon-lang',%s);}"%json.dumps(lang))
