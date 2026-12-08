@@ -150,7 +150,7 @@ B.importSheet=function(){
   f.addEventListener('change',function(){ var x=f.files&&f.files[0]; f.value=''; if(x) handle(x,msg,sh); });
   function src(ic,t,d){ return h('div',{class:'imsrc'},h('span',{class:'imi',html:'<svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg>'}),h('span',{class:'tx'},h('b',{text:t}),h('small',{text:d}))); }
   var PL='<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10M12 17v4M7 12l3-3 3 2 4-4"/>', WA='<circle cx="12" cy="12" r="6"/><path d="M9 3h6l1 3H8zM9 21h6l1-3H8zM12 9v3l2 1"/>', MP='<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>', TB='<path d="M4 5h16v14H4zM4 10h16M10 5v14"/>';
-  sh=B.sheet({title:T('Εισαγωγή από plotter ή ρολόι','Import from plotter or watch'),body:h('div',{class:'bform'},
+  sh=B.sheet({page:true,title:T('Εισαγωγή από plotter ή ρολόι','Import from plotter or watch'),body:h('div',{class:'bform'},
     src(PL,T('Plotter / GPS · GPX','Plotter / GPS · GPX'),T('Garmin, Furuno, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Σημεία → Τα σημεία μου, διαδρομές → Έξοδοι.','Garmin, Furuno, Lowrance, Simrad, Raymarine, Humminbird, Navionics. Waypoints → My spots, tracks → Trips.')),
     src(WA,T('Ρολόι κατάδυσης · FIT, UDDF','Dive watch · FIT, UDDF'),T('Garmin Descent, Suunto, Shearwater, Mares κ.ά. Βάθος και χρόνος κάθε κατάδυσης.','Garmin Descent, Suunto, Shearwater, Mares and others. Depth and time of each dive.')),
     src(MP,T('Google Earth / My Maps · KML','Google Earth / My Maps · KML'),T('Σημεία και γραμμές.','Points and lines.')),

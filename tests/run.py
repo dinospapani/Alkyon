@@ -671,7 +671,7 @@ with sync_playwright() as p:
         L=lang=='el'
         check('%s offline-areas: λίστα 2 περιοχών (μία «παλιά»), όριο 500 MB, διαγραφή μίας χωρίς τα κοινά πλακίδια, Έλεγχος πριν βγεις (6 γραμμές, «Κατέβασε ό,τι λείπει») στη λίστα ελέγχου και στην έναρξη εξόδου, γράμματα ≥ 12 px'%lang,
               r['n1']==2 and sorted(r['old'])==[False,True] and r['sel']=='500' and ('Όριο 500 MB' if L else 'Limit 500 MB') in r['sum'] and r['n2']==1 and r['left']==['Πάφος'] and r['keys']==2 and r['fs']>=12
-              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and '/6' in r['link'] and not pg._errs, [r,pg._errs]); c.close()
+              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and ((' από 6 εντάξει' if L else ' of 6 OK') in r['link']) and not pg._errs, [r,pg._errs]); c.close()   # phase-i-trip 1.14.202: ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ κειμένου («4/6 ✓» → «4 από 6 εντάξει»)
     # ουρά sync: ψάρι που γράφτηκε χωρίς σήμα ανεβαίνει μόλις έρθει σήμα (χωρίς να ξαναπατήσεις τίποτα)
     SENT=[]
     def supa_q(route):
@@ -4773,7 +4773,7 @@ with sync_playwright() as p:
           return {rows:L?L.querySelectorAll('.opr').length:0, listFirst:!!(L&&F&&(L.compareDocumentPosition(F)&Node.DOCUMENT_POSITION_FOLLOWING)), inF:!!(F&&F.querySelector('.bstech')&&F.querySelector('.bswin')),
             open:F?F.open:null, sum:F?F.querySelector('summary').textContent:'', mean:m?m.textContent:'', firstVis:!!(r&&r.getBoundingClientRect().top<innerHeight&&r.getBoundingClientRect().top>0),
             sumH:F?F.querySelector('summary').getBoundingClientRect().height:0 } }"""
-        _a=poll(pg,_q,lambda r: r and r['rows']>0,15000)
+        _a=poll(pg,_q,lambda r: r and r['rows']>0 and r['firstVis'],15000)   # 1.14.203: περιμένει και να τελειώσει το άνοιγμα του φύλλου (CI 48057118937: μετρήθηκε ενώ ανέβαινε)· ίδιος έλεγχος
         pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s.querySelector('details.bsflt').open=true; s.querySelectorAll('.bstech .chip')[1].click(); }")
         _b=poll(pg,"()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const F=s&&s.querySelector('details.bsflt'); return F?{open:F.open,sum:F.querySelector('summary').textContent}:null }",lambda r: r and r['open'],12000)
         _mr.append((_ml,_a,_b,list(pg._errs))); c.close()
@@ -4815,6 +4815,116 @@ with sync_playwright() as p:
       return {n:(AlkyonErr.list()||[]).length-n0, bar:!!document.querySelector('.mpkbar')} }""")
     check('bs-guard: κανονικό πάτημα (Save) δουλεύει και δεν γράφει τίποτα', _g6['n']==0 and not _g6['bar'], _g6)
     check('bs-guard: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# phase-i-trip (1.14.202, Φάση I Έξοδος, Dinos 8/12 14:00 «Ναι και στα 2»): «▶ Έναρξη εξόδου» πάντα ορατό · «Έλεγχος πριν βγεις» με λέξεις')
+    _tr=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        pg.evaluate("()=>AK.tripStart&&AK.tripStart()"); pg.wait_for_timeout(2500)
+        _tr.append((_tl,pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const g=s.querySelector('.tgo'), r=g&&g.getBoundingClientRect(), bd=s.querySelector('.body').getBoundingClientRect();
+          const top=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null; const pc=[...s.querySelectorAll('button,a')].find(x=>/Έλεγχος πριν βγεις|Pre-departure check/.test(x.textContent));
+          return {vis:!!(r&&r.top>=bd.top&&r.bottom<=Math.min(innerHeight,bd.bottom)+1), hit:!!(top&&g.contains(top)), h:r?r.height:0, pc:pc?pc.textContent:''} }"""),list(pg._errs))); c.close()
+    check('phase-i-trip: «▶ Έναρξη εξόδου» φαίνεται χωρίς κύλιση και πατιέται (390×844 ΕΛ, 360×640 EN), ≥ 44 px', all(r and r['vis'] and r['hit'] and r['h']>=44 for _,r,_e in _tr), _tr)
+    check('phase-i-trip: «Έλεγχος πριν βγεις: N από 6 εντάξει» / «Pre-departure check: N of 6 OK»', all(r and ((' από 6 εντάξει' in r['pc']) if l=='el' else (' of 6 OK' in r['pc'])) and '/6' not in r['pc'] for l,r,_e in _tr), _tr)
+    check('phase-i-trip: χωρίς σφάλματα JS', all(not e for *_x,e in _tr), _tr)
+
+    print('# screen-rule (1.14.203, Φάση I κανόνας οθονών, Dinos 8/12 14:14 «Ναι»): Εισαγωγή και Βυθόμετρο = σελίδα με ←')
+    _sr=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200)
+        _o={}
+        for nm,fn in [('imp','AK.importSheet()'),('snd','AK.sounder.sheet()')]:
+            pg.evaluate("()=>"+fn); pg.wait_for_timeout(700)
+            _o[nm]=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const r=s.getBoundingClientRect(), hd=s.querySelector('header'), bk=hd.querySelector('.shtl .shback'), b=bk&&bk.getBoundingClientRect();
+              return {page:s.classList.contains('aspage'), full:Math.abs(r.top)<=1&&Math.abs(r.height-innerHeight)<=1&&Math.abs(r.width-innerWidth)<=1, back:!!bk, bfirst:!!bk&&bk.parentNode.firstElementChild===bk, aria:bk?bk.getAttribute('aria-label'):'', b44:!!b&&b.width>=44&&b.height>=44, left:!!b&&b.left<r.width/2,
+                noX:!hd.querySelector(':scope>.iconbtn:not(.shback)'), grab:getComputedStyle(s.querySelector('.grab')).display } }""")
+            # ← κλείνει και γυρίζει στο Προφίλ
+            pg.click('.sheet.on header .shback'); pg.wait_for_timeout(700)
+            _o[nm+'_closed']=pg.evaluate("()=>!document.querySelector('.sheet.on') && location.hash.indexOf('profile')>=0")
+        # Back του κινητού (history) κλείνει τη σελίδα
+        pg.evaluate("()=>AK.importSheet()"); pg.wait_for_timeout(700); pg.go_back(); pg.wait_for_timeout(800)
+        _o['hist']=pg.evaluate("()=>!document.querySelector('.sheet.on') && location.hash.indexOf('profile')>=0")
+        # άλλο φύλλο μένει φύλλο με ✕
+        pg.evaluate("()=>AK.sheet({title:'t',body:AK.h('div',{text:'x'})})"); pg.wait_for_timeout(600)
+        _o['other']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return !!s&&!s.classList.contains('aspage')&&!!s.querySelector('header>.iconbtn:not(.shback)') }")
+        pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(400)
+        _sr.append((_tl,_o,list(pg._errs))); c.close()
+    _ok=lambda o,k: o[k] and o[k]['page'] and o[k]['full'] and o[k]['back'] and o[k]['bfirst'] and o[k]['b44'] and o[k]['left'] and o[k]['noX'] and o[k]['grab']=='none'
+    check('screen-rule: Εισαγωγή = σελίδα όλης της οθόνης, ← αριστερά (≥ 44 px), χωρίς ✕ και λαβή (390×844 ΕΛ, 360×640 EN)', all(_ok(o,'imp') for _,o,_e in _sr), _sr)
+    check('screen-rule: Βυθόμετρο = σελίδα όλης της οθόνης, ← αριστερά (≥ 44 px), χωρίς ✕ και λαβή', all(_ok(o,'snd') for _,o,_e in _sr), _sr)
+    check('screen-rule: aria «Πίσω» / «Back» στο ←', all(o['imp']['aria']==('Πίσω' if l=='el' else 'Back') and o['snd']['aria']==o['imp']['aria'] for l,o,_e in _sr), _sr)
+    check('screen-rule: το ← και το Back του κινητού κλείνουν τη σελίδα και γυρίζουν στο Προφίλ', all(o['imp_closed'] and o['snd_closed'] and o['hist'] for _,o,_e in _sr), _sr)
+    check('screen-rule: τα υπόλοιπα φύλλα μένουν φύλλα με ✕ (χωρίς αλλαγή)', all(o['other'] for _,o,_e in _sr), _sr)
+    check('screen-rule: χωρίς σφάλματα JS', all(not e for *_x,e in _sr), _sr)
+
+    print('# screen-rule-data (1.14.204, Dinos 8/12 15:08 «Ναι»): Λογαριασμός › Δεδομένα = σελίδες με ←')
+    _sd=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200)
+        pg.evaluate("()=>{ const t=[...document.querySelectorAll('main .seg button,main [role=tab]')].find(x=>/Λογαριασμός|Account/.test(x.textContent)); t&&t.click(); }"); pg.wait_for_timeout(900)
+        _o={}
+        for k,rx in [('bk','Αντίγραφο ασφαλείας|Backup'),('gx','Εξαγωγή σε GPX|Export to GPX'),('xl','Εξαγωγή σε Excel|Export to Excel'),('ck','Έλεγχος και συμπλήρωση|Check and fill')]:
+            pg.evaluate("rx=>{ const r=[...document.querySelectorAll('main button,main .row,main a')].find(x=>new RegExp(rx).test(x.textContent)); r&&r.click(); }",rx); pg.wait_for_timeout(800)
+            _o[k]=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const r=s.getBoundingClientRect(), bk=s.querySelector('header .shtl .shback');
+              return {page:s.classList.contains('aspage'), full:Math.abs(r.top)<=1&&Math.abs(r.height-innerHeight)<=1, back:!!bk, noX:!s.querySelector('header>.iconbtn:not(.shback)')} }""")
+            pg.click('.sheet.on header .shback'); pg.wait_for_timeout(700)
+            _o[k+'_c']=pg.evaluate("()=>!document.querySelector('.sheet.on')")
+        _sd.append((_tl,_o,list(pg._errs))); c.close()
+    check('screen-rule-data: Αντίγραφο, GPX/KML, Excel (CSV), Έλεγχος = σελίδα όλης της οθόνης με ←, χωρίς ✕ (ΕΛ 390×844, EN 360×640)', all(all(o[k] and o[k]['page'] and o[k]['full'] and o[k]['back'] and o[k]['noX'] for k in ('bk','gx','xl','ck')) for _,o,_e in _sd), _sd)
+    check('screen-rule-data: το ← κλείνει κάθε σελίδα', all(all(o[k+'_c'] for k in ('bk','gx','xl','ck')) for _,o,_e in _sd), _sd)
+    check('screen-rule-data: χωρίς σφάλματα JS', all(not e for *_x,e in _sd), _sd)
+
+    print('# phase-i-rest (1.14.205, Dinos 8/12 15:29 «Ναι»): Ειδοποιήσεις — οι δύο δοκιμές στο τέλος')
+    _al=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
+        _al.append((_tl,pg.evaluate("""()=>{ const m=document.querySelector('main'), kids=[...m.querySelectorAll('.card,.acts,a.btn.full,h3.listh')].filter(e=>e.offsetParent!==null);
+          const ac=m.querySelector('.acts.altest'), hi=[...m.querySelectorAll('a.btn.full')].find(a=>a.getAttribute('href')==='#inbox'), cards=[...m.querySelectorAll('section.card')];
+          const bt=ac?[...ac.querySelectorAll('button')].map(b=>b.textContent.trim()):[];
+          return {ac:!!ac, n:bt.length, last:!!(ac&&cards.length&&(cards[cards.length-1].compareDocumentPosition(ac)&Node.DOCUMENT_POSITION_FOLLOWING)), beforeHist:!!(ac&&hi&&(ac.compareDocumentPosition(hi)&Node.DOCUMENT_POSITION_FOLLOWING)), lab:ac&&ac.previousElementSibling?ac.previousElementSibling.textContent:'', bt:bt} }"""),list(pg._errs))); c.close()
+    check('phase-i-rest: Ειδοποιήσεις — «Δοκιμαστική ειδοποίηση» και «Δοκιμή από τον server» μετά από όλες τις ρυθμίσεις, κάτω από «Δοκιμή», πριν το «Ιστορικό» (ΕΛ/EN)',
+          all(r['ac'] and r['n']==2 and r['last'] and r['beforeHist'] and r['lab']==('Δοκιμή' if l=='el' else 'Test') for l,r,_e in _al), _al)
+    check('phase-i-rest: χωρίς σφάλματα JS', all(not e for *_x,e in _al), _al)
+
+    print('# with-what (1.14.206, Κ1.23, Dinos 8/12 15:42 «Β»): «Με τι» = «Τεχνητό | Δόλωμα» με πλέγμα τεχνητών, Τεχνική από το τεχνητό')
+    _wtk=json.dumps(json.dumps([{'id':'L1','type':'lure','name':'Yamashita 3.0','kind':'egi','_u':1},{'id':'L2','type':'lure','name':'Savage 40 g','kind':'jig','_u':1},
+        {'id':'L3','type':'lure','name':'Ocea 150 g','kind':'slow','_u':1},{'id':'R1','type':'rod','name':'Jigging 6','_u':1},{'id':'S1','type':'set','name':'Set A','members':['R1'],'_u':1}]))
+    _ww=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); c.add_init_script("if(!sessionStorage.__wt){sessionStorage.__wt=1;localStorage.setItem('alkyon-tackle',%s);}"%_wtk)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        pg.evaluate("()=>{location.hash='#new'}"); pg.wait_for_timeout(2200)
+        _ww.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), s=[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const sp=s.querySelector('input[required]'); sp.value=document.documentElement.lang==='en'||/Sea bass/.test(sp.placeholder)?'Common dentex':'Συναγρίδα'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+          const seg=s.querySelector('.wiseg'), g=s.querySelector('.wig'), tech=s.querySelector('.witech input'), bp=s.querySelector('.wibait');
+          o.seg=!!seg&&!seg.hidden&&seg.children.length===2; o.cards=g?g.querySelectorAll('.wic:not(.wiadd)').length:0; o.add=!!(g&&g.querySelector('.wiadd'));
+          o.art=g?g.querySelectorAll('.wic .tk3').length:0; o.baitHidden=!!bp&&bp.hidden; o.tech0=tech.value;
+          const r=g.querySelector('.wic').getBoundingClientRect(); o.h44=r.height>=44&&r.width>=44;
+          o.other=[...s.querySelectorAll('.tkmore .chip')].map(x=>x.textContent); o.tkline=(s.querySelector('.bfline .bflt')||{}).textContent||'';
+          const cs=[...g.querySelectorAll('.wic:not(.wiadd)')], sav=cs.find(x=>/Savage/.test(x.textContent)), oc=cs.find(x=>/Ocea/.test(x.textContent));
+          sav.click(); await W(200); o.t1=tech.value; o.note=!s.querySelector('.winote').hidden; o.p1=[...s.querySelectorAll('.wig .wic[aria-pressed=true]')].map(x=>x.textContent);
+          oc.click(); await W(200); o.t2=tech.value; o.p2=[...s.querySelectorAll('.wig .wic[aria-pressed=true]')].length;
+          [...s.querySelectorAll('.wig .wic')].find(x=>/Ocea/.test(x.textContent)).click(); await W(200); o.t3=tech.value; o.p3=s.querySelectorAll('.wig .wic[aria-pressed=true]').length;
+          [...s.querySelectorAll('.wig .wic')].find(x=>/Savage/.test(x.textContent)).click(); await W(200);
+          tech.value='Βυθού'; tech.dispatchEvent(new Event('input',{bubbles:true})); [...s.querySelectorAll('.wig .wic')].find(x=>/Ocea/.test(x.textContent)).click(); await W(200); o.t4=tech.value;
+          seg.children[1].click(); await W(150); o.tab2=[!s.querySelector('.wig').hidden,!s.querySelector('.wibait').hidden];
+          const bi=s.querySelector('.wibait input'); bi.value=document.documentElement.lang==='en'?'Sardine':'Σαρδέλα'; bi.dispatchEvent(new Event('input',{bubbles:true}));
+          s.querySelector('.bfsavebar button').click(); await W(900);
+          const bs=JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), nb=bs[bs.length-1]||{}; o.rec={tk:nb.tk,tech:nb.tech,bait:nb.bait,sp:nb.species};
+          // κεφαλόποδο: χωρίς καρτέλες, μόνο τεχνητά
+          location.hash='#new'; await W(1500); const s2=[...document.querySelectorAll('.sheet.on')].pop(), sp2=s2.querySelector('input[required]');
+          sp2.value=document.documentElement.lang==='en'?'Squid':'Καλαμάρι'; sp2.dispatchEvent(new Event('input',{bubbles:true})); await W(400);
+          o.ceph=[s2.querySelector('.wiseg').hidden, !s2.querySelector('.wig').hidden, s2.querySelector('.wibait').hidden];
+          return o; }"""),list(pg._errs))); c.close()
+    check('with-what: καρτέλες «Τεχνητό | Δόλωμα», πλέγμα με τα 3 τεχνητά (εικόνες 3D) + «Νέο τεχνητό», κάρτες ≥ 44 px, τα τεχνητά όχι στο «Άλλος εξοπλισμός» (ΕΛ 390×844, EN 360×640)',
+          all(o['seg'] and o['cards']==3 and o['add'] and o['art']==3 and o['baitHidden'] and o['h44'] and not any(('Savage' in x or 'Ocea' in x or 'Yamashita' in x) for x in o['other']) for _,o,_e in _ww), _ww)
+    check('with-what: πάτημα σε jig → Τεχνική «Jigging» με «από το τεχνητό»· άλλο τεχνητό → «Slow jigging» (ένα επιλεγμένο)· ξεπάτημα → άδεια τεχνική',
+          all(o['t1']=='Jigging' and o['note'] and len(o['p1'])==1 and o['t2']=='Slow jigging' and o['p2']==1 and o['t3']=='' and o['p3']==0 for _,o,_e in _ww), _ww)
+    check('with-what: τεχνική γραμμένη από τον χρήστη δεν αλλάζει από το τεχνητό', all(o['t4'] in ('Βυθού',) for _,o,_e in _ww), _ww)
+    check('with-what: «Δόλωμα» δείχνει το δόλωμα· αποθήκευση με ίδια πεδία (tk = το τεχνητό, tech, bait)',
+          all(o['tab2']==[False,True] and o['rec']['tk'] and 'L3' in o['rec']['tk'] and o['rec']['bait'] in ('Σαρδέλα','Sardine') and o['rec']['tech']=='Βυθού' for _,o,_e in _ww), _ww)
+    check('with-what: καλαμάρι → χωρίς καρτέλα «Δόλωμα», μόνο τα τεχνητά', all(o['ceph']==[True,True,True] for _,o,_e in _ww), _ww)
+    check('with-what: χωρίς σφάλματα JS', all(not e for *_x,e in _ww), _ww)
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u

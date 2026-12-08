@@ -130,7 +130,7 @@ B.geoSheet=function(){ var S=B.store, ns=S.raw('spots').filter(function(x){ retu
     tg(cs,T('Σημεία','Spots'),ns),tg(cf,T('Ψάρια (ως σημεία)','Catches (as waypoints)'),nf),tg(ct,T('Διαδρομές εξόδων','Trip tracks'),nt),
     B.seg([['gpx','GPX'],['kml','KML (Google Earth)']],fmt,function(v){ fmt=v; },T('Μορφή','Format')),msg,
     h('button',{class:'btn pri full',type:'button',text:T('Εξαγωγή','Export'),onclick:function(){ var n=B.geoExport(fmt,{spots:cs.checked,fish:cf.checked,tracks:ct.checked}); msg.textContent=n?T('Έτοιμο: ','Done: ')+n+T(' στοιχεία.',' items.'):T('Δεν υπάρχει κάτι με θέση για εξαγωγή.','Nothing with a position to export.'); }}));
-  B.sheet({title:T('Εξαγωγή σε GPX / KML','Export to GPX / KML'),body:body}); };
+  B.sheet({page:true,title:T('Εξαγωγή σε GPX / KML','Export to GPX / KML'),body:body}); };   /* screen-rule 1.14.204: σελίδα με ← */
 B.dataCards=function(){ return [csvCard(),aiCard(),diagCard()]; };
 /* ---------- επιλογή είδους ανά θαλάσσια περιοχή (όπως η κλασική speciespick.js) ---------- */
 function strip(x){ return (x||'').toLowerCase().replace(/ς/g,'σ').normalize('NFD').replace(/[̀-ͯ]/g,''); }

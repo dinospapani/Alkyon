@@ -175,6 +175,8 @@ function draw(){
       h('p',{class:'sub',text:T('Η ώρα και η θέση γράφονται αυτόματα στο Ημερολόγιο. Το είδος το προσθέτεις μετά.','Time and position go straight into the Logbook. You add the species later.')}))); }
   if(B.driftAsk){ var da=h('input',{type:'checkbox',checked:B.driftAsk.on(),onchange:function(ev){ B.driftAsk.set(ev.target.checked); }});
     page.append(h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
+  /* phase-i-rest 1.14.205 (Φάση I, υπόλοιπες οθόνες): οι δύο δοκιμές πάνε στο τέλος, κάτω από τις ρυθμίσεις (ίδια κουμπιά) */
+  (function(){ var ac=page.querySelector(':scope>.acts'); if(ac){ ac.classList.add('altest'); page.append(h('h3',{class:'listh',text:T('Δοκιμή','Test')}),ac); } })();
   page.append(h('a',{class:'btn full',href:'#inbox',style:{marginTop:'12px'},text:T('Ιστορικό ειδοποιήσεων','Notification history')}));
   root.replaceChildren(page);
 }

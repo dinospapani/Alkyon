@@ -230,7 +230,7 @@ function sheet(){
     h('h3',{class:'listh',text:T('Από αρχείο βυθομέτρου','From a sounder file')}),imp,
     h('h3',{class:'listh',text:T('Ο βυθός μου','My depths')}),mine);
   paint(); paintMine();
-  var api=B.sheet({title:T('Βυθόμετρο','Sounder'),body:body,onclose:function(){ window.removeEventListener('alkyon-sounder',tick); }});
+  var api=B.sheet({page:true,title:T('Βυθόμετρο','Sounder'),body:body,onclose:function(){ window.removeEventListener('alkyon-sounder',tick); }});
   return api; }
 
 B.sounder={cfg:cfg,set:function(p){ setCfg(p); connect(); },connect:connect,state:function(){ return st; },live:live,liveAt:liveAt,near:near,nearSync:nearSync,cellsIn:cellsIn,
