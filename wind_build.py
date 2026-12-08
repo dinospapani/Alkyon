@@ -28,8 +28,8 @@ def om_urls(u):
     q = u.split('?', 1)[1]
     direct = ('https://customer-api.open-meteo.com/v1/forecast?' + q + '&apikey=' + key) if key else u
     out = []
-    if sk:
-        out.append((base + '/om/api/v1/forecast?' + q, {'x-alkyon-srv': sk}))
+    if os.environ.get('WX_OFF', '').strip() != '1':   # wx-srv-on: μέσω Worker από προεπιλογή· κλειδί μόνο αν υπάρχει
+        out.append((base + '/om/api/v1/forecast?' + q, {'x-alkyon-srv': sk} if sk else {}))
     out.append((direct, {}))
     return out
 

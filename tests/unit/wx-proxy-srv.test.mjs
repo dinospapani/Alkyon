@@ -14,10 +14,13 @@ function boot(envv, impl) {
   g.globalThis = g; vm.createContext(g); vm.runInContext(SRC('om-route.js'), g); return { g, calls };
 }
 const U = 'https://api.open-meteo.com/v1/forecast?latitude=34.9&longitude=33.6&hourly=wind_speed_10m';
-test('no secrets → exactly as before (direct, free API); non Open-Meteo untouched', async () => {
+/* wx-srv-on (7/12 20:41, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): χωρίς secrets → μέσω Worker χωρίς κεφαλίδα (πριν: απευθείας)· WX_OFF=1 → όπως πριν */
+test('no secrets → through the Worker without the server header; WX_OFF=1 → direct as before; non Open-Meteo untouched', async () => {
   const { g, calls } = boot({}, () => new Response('{}'));
   await g.fetch(U); await g.fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/rest/v1/x');
-  assert.deepEqual(calls.map(c => c[0]), [U, 'https://sgfohmqwdwtkhtrebnix.supabase.co/rest/v1/x']);
+  assert.deepEqual(calls.map(c => c[0]), ['https://alkyonfishing.com/wx/om/api/v1/forecast?latitude=34.9&longitude=33.6&hourly=wind_speed_10m', 'https://sgfohmqwdwtkhtrebnix.supabase.co/rest/v1/x']);
+  assert.equal(calls[0][1]['x-alkyon-srv'], undefined);
+  const O = boot({ WX_OFF: '1' }, () => new Response('{}')); await O.g.fetch(U); assert.equal(O.calls[0][0], U);
 });
 test('WX_SRV_KEY → Worker first with x-alkyon-srv; Worker down/error → direct (permanent fallback), with OM_KEY → customer- URL', async () => {
   let wx = 200; const { g, calls } = boot({ WX_SRV_KEY: 'k1', OM_KEY: 'pay' }, u => u.includes('/wx/') ? new Response('{"w":1}', { status: wx }) : new Response('{"d":1}'));
@@ -42,6 +45,6 @@ test('every server file that calls Open-Meteo loads om-route first; GitHub Actio
   assert.ok(!/^import '\.\/om-route\.js'/m.test(SRC('quick-processor-index.ts')), 'import stripped in the bundle');
   assert.match(SRC('.github/workflows/safety.yml'), /WX_SRV_KEY: \$\{\{ secrets\.WX_SRV_KEY \}\}/);
   assert.match(SRC('.github/workflows/wind-sync.yml'), /WX_SRV_KEY: \$\{\{ secrets\.WX_SRV_KEY \}\}/);
-  const W = SRC('wind_build.py'); assert.match(W, /base \+ '\/om\/api\/v1\/forecast\?' \+ q, \{'x-alkyon-srv': sk\}/); assert.match(W, /customer-api\.open-meteo\.com/);
+  const W = SRC('wind_build.py'); assert.match(W, /base \+ '\/om\/api\/v1\/forecast\?' \+ q, \{'x-alkyon-srv': sk\} if sk else \{\}/); assert.match(W, /customer-api\.open-meteo\.com/);
   execFileSync('python3', ['build_edge.py', '--check'], { cwd: ROOT });
 });
