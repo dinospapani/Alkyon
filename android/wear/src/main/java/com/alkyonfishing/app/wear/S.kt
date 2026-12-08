@@ -3,6 +3,7 @@ package com.alkyonfishing.app.wear
 
 object S {
     val EN: Map<String, String> = hashMapOf(
+        "AcctUa" to "Account · \$1\$",
         "AdvDnM" to "Let out \$1\$",
         "AdvDnU" to "LET OUT \$1\$",
         "AdvDown" to "Let out \$1\$ leads|bottom \$2\$ fm",
@@ -285,6 +286,7 @@ object S {
         "WindLow" to "windy",
     )
     val EL: Map<String, String> = hashMapOf(
+        "AcctUa" to "Λογαριασμός · \$1\$",
         "AdvDnM" to "Άφησε \$1\$",
         "AdvDnU" to "ΑΦΗΣΕ \$1\$",
         "AdvDown" to "Άφησε \$1\$ μολύβια|βυθός \$2\$ οργ.",

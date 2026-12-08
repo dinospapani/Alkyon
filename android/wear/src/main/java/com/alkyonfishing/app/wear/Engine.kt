@@ -157,7 +157,7 @@ object Engine {
             h.post {
                 loading = false
                 if (d != null) {
-                    d.put("got", nowS()); fc = d; P.put("fc", d)
+                    d.put("got", nowS()); d.optString("ua").takeIf { it.isNotEmpty() }?.let { P.setS("ua", it) }; fc = d; P.put("fc", d)
                     Surfaces.update(ctx)
                     phoneEnded()
                     tryJoin()
@@ -660,6 +660,7 @@ object Engine {
         sayK(L.t(if (pt != null) "TripJoin" else "TripStarted"), "play", 13)
     }
     fun tripEnd(save: Boolean) {
+        baroTick(true)   // watch-parity: ό,τι πίεση μάζεψε η έξοδος φεύγει τώρα
         troll = null; trLeads = null; drop = null
         if (trip.active && !trip.tid.startsWith("wt")) P.setS("ptDone", trip.tid)   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
         val it = trip.finish(save)
@@ -668,7 +669,41 @@ object Engine {
         if (it != null) { Sender.add(it); Sender.flush(); sayK(L.t("TripSaved"), "stop", 13) }
         bump()
     }
+    /* watch-parity 1.14.210 (Κ1.24): σε έξοδο (α) ελαφρύ ρώτημα κάθε 60″ → η λήξη από το κινητό φτάνει σε ~1′ (πριν ~5′)·
+       (β) πίεση κάθε 2′ (όπου το ρολόι έχει βαρόμετρο, π.χ. Galaxy Watch), αποστολή κάθε 15′ και στο τέλος (kind 'baro', όπως το Garmin). Ο Δείκτης δεν αλλάζει. */
+    private var liteAt = 0L; private var baroAt = 0L; private var baroSentAt = 0L; @Volatile private var liteBusy = false
+    private fun liteSync() {
+        if (!trip.active || !P.linked() || liteBusy || nowS() - liteAt < 60) return
+        liteAt = nowS(); liteBusy = true
+        Thread {
+            val d = Api.lite()
+            h.post {
+                liteBusy = false
+                if (d != null) {
+                    d.optString("ua").takeIf { it.isNotEmpty() }?.let { P.setS("ua", it) }
+                    val f = fc
+                    if (f != null) { for (k in listOf("pt", "pe", "lw")) { if (d.has(k)) f.put(k, d.get(k)) else f.remove(k) }; P.put("fc", f) }
+                    phoneEnded(); tryJoin(); bump()
+                }
+            }
+        }.start()
+    }
+    private fun baroTick(final: Boolean) {
+        if (!Baro.has(ctx) || !(trip.active || final)) return
+        val now = nowS()
+        if (!final && now - baroAt >= 120) {
+            baroAt = now
+            Thread { val p = kotlinx.coroutines.runBlocking { Baro.read(ctx) }; if (p != null) h.post { val a = P.arr("tb"); a.put(JSONArray().put(now).put(p)); val o = JSONArray(); for (i in maxOf(0, a.length() - 40) until a.length()) o.put(a.get(i)); P.put("tb", o) } }.start()
+        }
+        if (final || now - baroSentAt >= 900) {
+            val pts = P.arr("tb"); if (pts.length() == 0) return
+            baroSentAt = now
+            val ll = realPos()
+            Thread { if (Api.baro(pts, ll?.get(0), ll?.get(1))) h.post { P.put("tb", null) } }.start()
+        }
+    }
     private fun onTick() {
+        liteSync(); baroTick(false)
         checkHome()
         if (troll != null && trip.active && page != 1 && System.currentTimeMillis() - pageAt > 60000) toTroll()
         if (trip.active) GpsService.refreshNote(ctx)

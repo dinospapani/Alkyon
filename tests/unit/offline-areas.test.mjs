@@ -93,7 +93,7 @@ test('offline-areas: wired in Map › Layers, map download (limit), checklist, t
   assert.match(m, /\(B\.offline\?B\.offline\.capCheck\(list\.length\):Promise\.resolve\(true\)\)\.then\(function\(go\)\{ if\(!go\) return;/);
   assert.match(m, /onclick:function\(\)\{ B\.offline\.open\(\); \}/);
   assert.match(sm, /if\(B\.offline\) wrap\.append\(B\.offline\.precheckCard\(\)\);/);
-  assert.match(tr, /h\('div',\{class:'bform tstart'\},info,B\.offline\?B\.offline\.precheckLink\(\):null/);
+  assert.match(tr, /h\('div',\{class:'bform tstart'\},info,\(pcLink=B\.offline\?B\.offline\.precheckLink\(function\(\)\{ return tProf; \}\):null\)/);
   assert.match(pf, /plan:key,name:pl\.name\|\|'',/);
   assert.match(ix, /<script src="offline\.js"><\/script>/); assert.match(sw, /'offline\.js', /);
   assert.match(hp, /Χάρτες offline: Χάρτης › Στρώσεις/); assert.match(hp, /Offline maps: Map › Layers/);
