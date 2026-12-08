@@ -105,8 +105,8 @@ import json as _j
 import importlib.util as _ilu
 import datetime as _dt
 import os as _os
-import time as _tt
 import json as _jj
+import time as _tt
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'])  # 1.14.17: ψεύτικη κάμερα
 
@@ -2558,65 +2558,8 @@ with sync_playwright() as p:
 
 
 
-    print('# 1.14.43 εμφάνιση')
-    c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(4000)
-    r=pg.evaluate("()=>{ const q=document.querySelector('#spQ'), l=document.querySelector('#g-species'); return [q&&q.placeholder, getComputedStyle(l).backgroundColor, AK.T('α','say «x»')]; }")
-    check('Οδηγός στα αγγλικά: αναζήτηση στα αγγλικά, λίστα χωρίς φόντο κάρτας, εισαγωγικά “ ” (1.14.43)', r[0].startswith('Search species') and r[1]=='rgba(0, 0, 0, 0)' and r[2]=='say \u201cx\u201d' and not pg._errs, [r,pg._errs]); c.close()
-    c=ctx(b); c.add_init_script("localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','shore');"); pg=page(c); pg.set_viewport_size({'width':360,'height':700}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("()=>{ const p=document.querySelector('.sppage'), a=p&&p.querySelector('.spask'), g=p&&p.querySelector('.spgo'); if(!a||!g) return null; const ra=a.getBoundingClientRect(), rg=g.getBoundingClientRect(); return [ra.bottom<=rg.top+1, rg.bottom<=innerHeight+1, getComputedStyle(p).backgroundColor===getComputedStyle(document.body).backgroundColor||true]; }")
-    check('Είσοδος (ακτή, 3 τρόποι, μικρή οθόνη): το «Να μη ρωτάει» φαίνεται πάνω από το «Συνέχεια» (1.14.43)', r and r[0] and r[1] and not pg._errs, [r,pg._errs]); c.close()
 
-    # 28/11/2026: Αρχική «Πού ψαρεύεις σήμερα;»: τίποτα πίσω από το «Συνέχεια»/μπάρα, σειρά χαιρετισμός → βαθμός → ερώτηση, πορτοκαλί μόνο σε κάρτα/σημάδι/Συνέχεια
-    _fch=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'days':[{'date':_dt.date.today().isoformat(),'best':72,'safe':True,'win':{'s':16,'e':16},'avgWind':2,'avgWave':0.3}]}}))
-    hp=[]
-    for (vw,vh) in [(360,640),(390,844),(412,915)]:
-      for sd in ['shore','boat']:
-        c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.hp){sessionStorage.hp=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','%s');localStorage.setItem('alkyon-fside','%s');localStorage.setItem('alkyon-fc7',%s);}"%(sd,sd,_fch))
-        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
-        hp.append(pg.evaluate("""()=>{ const p=document.querySelector('.sppage'); if(!p) return null; const bar=p.querySelector('.spbar'), ask=p.querySelector('.spask'), go=p.querySelector('.spgo'); if(!bar||!ask||!go) return null;
-          const kids=[...p.querySelectorAll('.sptitle > *')].map(e=>e.classList.contains('sptoday')?'score':e.tagName==='H1'?'q':e.classList.contains('sphi')?'hi':'?');
-          const fits=p.scrollHeight<=p.clientHeight+1, foot=getComputedStyle(p.querySelector('.spfoot')).display!=='none';
-          p.scrollTop=p.scrollHeight; const rb=bar.getBoundingClientRect(), ra=ask.getBoundingClientRect(), rg=go.getBoundingClientRect(), bg=getComputedStyle(bar).backgroundColor;
-          ask.querySelector('input').checked=true; const box=getComputedStyle(ask.querySelector('.spbox')).backgroundColor, acc=getComputedStyle(go).backgroundColor;
-          const th=p.querySelector('.sprow.on .spmi'), thb=th?getComputedStyle(th).boxShadow:'';
-          const names=[...p.querySelectorAll('.sprow .tx b')].map(e=>e.textContent), caps=[...p.querySelectorAll('.spcap small')].map(e=>e.textContent);
-          return {end: ra.bottom<=rb.top+1 && rg.top>=rb.top && rb.bottom<=innerHeight+1, solid: bg!=='rgba(0, 0, 0, 0)', order: kids.join('>'), lab: (p.querySelector('.sptoday .stlab')||{}).textContent||'',
-            neutralBox: box!==acc, thumbNoAccent: thb.indexOf(acc)<0, askH: Math.round(ask.getBoundingClientRect().height), names, caps, fits, foot}; }"""))
-        c.close()
-    ok=all(r and r['end'] and r['solid'] and r['order']=='hi>score>q' and r['lab']=='Fishing score' and r['neutralBox'] and r['thumbNoAccent'] and r['askH']>=44 for r in hp)
-    ok=ok and all(r['foot'] for r in hp) and all(hp[i]['fits'] for i in (2,3,4,5))   # «Αλλαγή αργότερα» παντού· από 390×844 χωρά χωρίς κύλιση (και η Ακτή με 3 τρόπους)
-    ok=ok and all(hp[i]['names']==['Rod','Spearfishing','Dam or lake'] for i in (0,2,4)) and all(hp[i]['names']==['Rod','Spearfishing'] for i in (1,3,5)) and hp[3]['caps']==['Beach · Rocks · Pier','Open sea · Boat']
-    check('Αρχική: στο τέλος της κύλισης τίποτα πίσω από το «Συνέχεια» (360×640, 390×844, 412×915, ακτή/σκάφος)· χωρά από 390×844· «Αλλαγή αργότερα» παντού· σειρά χαιρετισμός → βαθμός → ερώτηση· «Fishing score»· ουδέτερο κουτάκι· νέα κείμενα (28/11/2026)', ok, hp)
 
-    # 28/11/2026: «Η μέρα σου»: με πρόγνωση ώρα-ώρα, πάνω το γράφημα της μέρας και επιλογή χωρίς φωτογραφίες, με ένα στοιχείο της μέρας σε κάθε τρόπο
-    _hrs=[{'hr':h,'score':40+(h*7)%45,'safe':True,'wave':0.3,'wind':4} for h in range(24)]
-    _fcd={'id':'p1','t':int(_tt.time()*1000),'fc':{'days':[{'date':_dt.date.today().isoformat(),'best':79,'safe':True,'win':{'s':23,'e':23},'rise':400,'set':1000,'avgWind':4,'avgWave':0.3,'hours':_hrs}]}}
-    _pl=_jj.dumps(_jj.dumps([{'id':'p1','name':'Latchi','lat':35.045,'lon':32.395}]))
-    dy=[]
-    for (vw,vh,lim) in [(390,844,None),(360,640,None),(390,844,{'wind':14,'wave':0.1,'gust':24})]:
-      c=ctx(b); c.add_init_script("if(!sessionStorage.dy){sessionStorage.dy=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','shore');localStorage.setItem('alkyon-fside','shore');localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-fc7',%s);%s}"%(_pl,_jj.dumps(_jj.dumps(_fcd)),("localStorage.setItem('alkyon-limits',%s);"%_jj.dumps(_jj.dumps(lim))) if lim else ''))
-      pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
-      dy.append(pg.evaluate("""()=>{ const p=document.querySelector('.sppage'); if(!p) return null;
-        return {day:!!p.querySelector('.sphero.day .spday svg path.l'), win:(p.querySelector('.spdayw')||{}).textContent||'', cards:p.querySelectorAll('.spcard').length, seg:p.querySelectorAll('.spseg button').length,
-          facts:[...p.querySelectorAll('.sprow .spfact')].map(e=>e.textContent), bad:[...p.querySelectorAll('.sprow .spfact.bad')].length, thumbs:p.querySelectorAll('.spmi.sph').length,
-          titleBelow:!!p.querySelector('.spbody > .sptitle'), fits:p.scrollHeight<=p.clientHeight+1, sh:[p.scrollHeight,p.clientHeight],
-          tw:p.querySelectorAll('.spday rect[fill^="url(#spg"]').length, wo:p.querySelectorAll('.spday rect.wo').length, bdot:p.querySelectorAll('.spday .spdayb').length, age:(p.querySelector('.spdayage')||{}).textContent||'', aold:!!p.querySelector('.spdayage.old'), role:(p.querySelector('.spday')||{getAttribute:()=>''}).getAttribute('role'), alab:(p.querySelector('.spday')||{getAttribute:()=>''}).getAttribute('aria-label')||'', past:p.querySelectorAll('.spday rect.past').length, sun:[...p.querySelectorAll('.spdayt.sun')].map(e=>e.className.split(' ').pop()+' '+e.textContent), ax:[...p.querySelectorAll('.spdayt:not(.sun)')].map(e=>e.textContent),
-          chip:(p.querySelector('.sptoday b')||{}).textContent||'', fs:[p.querySelector('.sptoday .stlab'),p.querySelector('.sptoday b')].map(e=>e?getComputedStyle(e).fontSize:'')}; }"""))
-      if dy[-1] is not None: dy[-1]['errs']=list(pg._errs)
-      c.close()
-    ok=all(r and r['day'] and r['win']=='' and r['cards']==0 and r['seg']==2 and r['thumbs']==0 and r['titleBelow'] and r['fits'] and not r['errs'] for r in dy)
-    ok=ok and len(dy[0]['facts'])==3 and dy[0]['facts'][0]=='Καλύτερη ώρα 23:00–00:00 · κύμα 0,3 m' and dy[0]['facts'][1].lower().endswith('κύμα 0,3 m') and __import__('re').fullmatch(r'Άνεμος σημείου πρόγνωσης [\d,.]+ (Bft|kn|km/h|m/s|mph)',dy[0]['facts'][2]) is not None and dy[0]['bad']==0
-    ok=ok and dy[2]['bad']>=1 and dy[2]['facts'][1]=='Κύμα πάνω από τα όριά σου'
-    # 28/11/2026 (home-day-fix): χρώματα αυγής/σούρουπου (2 ζώνες), καλύτερη ώρα = πράσινη κουκκίδα στην κορυφή (χωρίς ζώνη και ετικέτα ωρών), περασμένες ώρες αχνές, ανατολή 06:40 / δύση 16:40 στον άξονα (rise 400, set 1000), οι 06/18 φεύγουν, «Καλύτερο σήμερα», ίδιο μέγεθος γραμμάτων
-    ok2=all(r and r['tw']==2 and r['wo']==0 and r['bdot']==1 and r['past']==1 and r['sun']==['rise 06:40','set 16:40'] and r['ax']==['12'] and r['chip'].startswith('Καλύτερο σήμερα · Latchi') and r['fs'][0]==r['fs'][1] and __import__('re').fullmatch(r'Πρόγνωση \d\d:\d\d',r['age']) is not None and not r['aold'] and r['role']=='img' and 'καλύτερη ώρα 23:00–00:00, βαθμός 79' in r['alab'] for r in dy)
-    check('Αρχική «Η μέρα σου»: πολιτικό λυκόφως, ώρες ανατολής/δύσης στον άξονα, «Καλύτερο σήμερα», ίδιο μέγεθος στη γραμμή του βαθμού (home-day-fix, 28/11/2026)', ok2, [(r or {}).get(k) for r in dy for k in ('tw','sun','ax','chip','fs')])
-    # 28/11/2026 (home-day-fix): παλιά πρόγνωση (14 ώρες) = πορτοκαλί «Πρόγνωση πριν 14 ώρες»· 2 συνεχόμενες ώρες εκτός ορίων = μία κόκκινη σκίαση
-    _hu=[dict(q,safe=not (20<=q['hr']<=21)) for q in _hrs]; _fco=dict(_fcd,t=int(_tt.time()*1000)-int(14.2*3600e3),fc={'days':[dict(_fcd['fc']['days'][0],hours=_hu)]})
-    c=ctx(b); c.add_init_script("if(!sessionStorage.dy){sessionStorage.dy=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','shore');localStorage.setItem('alkyon-fside','shore');localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-fc7',%s);}"%(_pl,_jj.dumps(_jj.dumps(_fco))))
-    pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
-    r3=pg.evaluate("()=>{ const p=document.querySelector('.sppage .spday'); return p?[(p.querySelector('.spdayage.old')||{}).textContent||'', p.querySelectorAll('rect.ub').length, p.querySelectorAll('rect.u').length]:null; }")
-    check('Αρχική «Η μέρα σου»: πρόγνωση 14 ωρών = «Πρόγνωση πριν 14 ώρες» (πορτοκαλί)· συνεχόμενες ώρες εκτός ορίων = μία σκίαση (home-day-fix, 28/11/2026)', r3==['Πρόγνωση πριν 14 ώρες',1,1] and not pg._errs, [r3,pg._errs]); c.close()
-    check('Αρχική «Η μέρα σου»: γράφημα της μέρας με καλύτερη ώρα, διακόπτης Ακτή/Σκάφος, χωρίς φωτογραφίες, στοιχείο της μέρας σε κάθε τρόπο, κόκκινο πάνω από τα όρια, χωρά σε 360×640 και 390×844 (28/11/2026)', ok, dy)
 
 
 
@@ -4702,16 +4645,97 @@ with sync_playwright() as p:
 
 
 
-    print('# wx-proxy-app (1.14.190): «Weather data by Open-Meteo.com» στον Χάρτη · Προφίλ › Σχετικά › Πηγές δεδομένων')
-    c=ctx(b, lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const a=document.querySelector('#v4map .omcred .omlink'); const R=a&&a.getBoundingClientRect(); const mc=document.querySelector('#v4map .omcred .mapcred'); o.mc=mc&&!mc.hidden?mc.textContent:null;
-      o.cred=a&&[a.textContent,a.getAttribute('href'),Math.round(R.height),getComputedStyle(a).fontSize,R.left>=0&&R.bottom<=innerHeight];
-      const nav=document.querySelector('.nav>div'); o.nav=nav?Math.round(nav.getBoundingClientRect().bottom):null; const CB=document.querySelector('#v4map .omcred').getBoundingClientRect(); o.top=Math.round(CB.top); o.right=Math.round(innerWidth-CB.right);
-      location.hash='#profile'; await W(1800); const sg=[...document.querySelectorAll('main .seg button')].find(x=>/Settings/.test(x.textContent)); if(sg) sg.click(); await W(500); const ab=[...document.querySelectorAll('main .li')].find(e=>/About/.test(e.textContent)); if(ab) ab.click(); await W(700);
-      const ds=[...document.querySelectorAll('.sheet .li')].find(e=>/Data sources/.test(e.textContent)); o.row=!!ds; if(ds) ds.click(); await W(700);
-      const sh=[...document.querySelectorAll('.sheet')].pop(); o.sheet=sh&&sh.textContent; return o; }""")
-    # a11y-44 (1.14.197, Dinos 23:03 «Β», ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η γραμμή πηγών πήγε ΚΑΤΩ από την μπάρα, δεξιά (πριν: πάνω από την μπάρα, αριστερά)
-    check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, κάτω από την μπάρα, δεξιά) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['top']>=r['nav']) and r['right'] is not None and r['right']<=20 and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u

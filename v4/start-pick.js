@@ -210,6 +210,10 @@ function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
     h('span',{class:'sttx'},h('i',{class:'stlab',text:T('Βαθμός','Fishing score')}) /* 28/11/2026: «Βαθμός» στα ελληνικά, για να χωρά «Καλύτερο σήμερα · σημείο» σε μία γραμμή */,h('b',{text:(d.safe&&d.best!=null?lab2:lab)+(nm?' · '+nm:'')}),h('small',{text:d.safe&&d.win?(past?T('η καλύτερη ώρα πέρασε','the best time has passed'):T('καλύτερη ώρα ','best time ')+B.pad(d.win.s)+':00–'+B.pad((d.win.e+1)%24)+':00')+(an&&an.lv?' · '+T('βεβαιότητα ','confidence ')+an.lvn:(wx?' · '+wx:'')):T('εκτός ορίων ασφαλείας σου','outside your safety limits')+(wx?' · '+wx:'')})));
   /* στάδιο 3: η Αρχική χωρά ακριβώς στην οθόνη (360×640, 390×844), οπότε η «απάντηση» δεν προσθέτει γραμμές: η βεβαιότητα μπαίνει στη γραμμή του βαθμού
      (στη θέση ανέμου/κύματος, που φαίνονται ήδη στους τρόπους ψαρέματος) και το «Γιατί» με το σημείο σου ανοίγουν με πάτημα στον βαθμό. */
+  /* phase-i-home 1.14.198 (Φάση I, Dinos 8/12 07:23 «Ναι σε όλα»): το «Γιατί» φαίνεται χωρίς πάτημα, σε μία γραμμή κάτω από τον βαθμό (▲/▼ οι μεγαλύτεροι παράγοντες)·
+     το πάτημα ανοίγει όπως πριν βεβαιότητα, γιατί και σημείο */
+  var wr=an&&an.rows.filter(function(r){ return /\bwhy\b/.test(r.className); })[0];
+  if(wr){ var wl=h('span',{class:'stwhy'}); wr.childNodes.forEach(function(n,i){ var x=n.cloneNode(true); if(i===0&&x.tagName==='I') x.textContent=T('Γιατί: ','Why: '); wl.append(x); }); ch.querySelector('.sttx').append(wl); }
   if(an&&an.rows.length){ ch.classList.add('tap'); ch.setAttribute('role','button'); ch.setAttribute('tabindex','0'); ch.setAttribute('aria-label',T('Γιατί αυτός ο βαθμός','Why this score'));
     ch.append(h('i',{class:'stgo','aria-hidden':'true',text:'›'}));
     var op=function(e){ if(e&&e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; if(e) e.preventDefault(); answerSheet(an); }; ch.addEventListener('click',op); ch.addEventListener('keydown',op); }
@@ -331,11 +335,25 @@ B.tour=function(){
   pg=h('div',{class:'sppage tour',role:'dialog','aria-modal':'true','aria-label':T('Καλωσόρισμα','Welcome')}); cover(true); document.body.append(pg); document.addEventListener('keydown',key); paint();
 };
 
+/* phase-i-home 1.14.198 (Φάση I, Dinos 8/12 07:23): όσοι έχουν «Να μη ρωτάει κάθε φορά» πάνε κατευθείαν στον Χάρτη· εκεί μια ΜΙΚΡΗ κάρτα
+   με τον βαθμό της μέρας, το «Γιατί» και την ίδια μία κύρια ενέργεια της Αρχικής (homeAct). ✕ = κρύβεται ως αύριο. Τίποτα δεν αλλάζει σε βαθμούς. */
+function hcDay(){ var d=pNow(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
+function hcWanted(){ if(raw('alkyon-askfp')!=='0'||!raw('alkyon-fprof-done')||!raw('alkyon-onboard')) return false; if(raw('alkyon-hc-off')===hcDay()) return false;
+  var s=ls.get('alkyon-safe',null); if(s&&s.active) return false; if(document.querySelector('.sppage,.hcard')) return false; return !/#(new|trip|addfriend)/.test(location.hash); }
+B.homeCard=function(){ if(!hcWanted()) return false; var ch=todayChip(); if(!ch) return false;
+  var p=cur(), a=homeAct(p), cd;
+  function off(){ put('alkyon-hc-off',hcDay()); cd.classList.add('out'); setTimeout(function(){ cd.remove(); },220); }
+  var go=a?h('button',{class:'hcgo',type:'button',onclick:function(){ off(); try{ if(a.k==='find'){ if(B.bestSpots&&B.bestSpots.go){ if(a.pt) B.bestSpots.go(+a.pt.lat,+a.pt.lon); else B.bestSpots.go(); } else location.hash='#map'; }
+      else if(B.mapGo) B.mapGo(a.lat,a.lon,14,null,{lab:a.n,sea:true}); }catch(e){} }},h('span',{text:a.k==='find'?(a.tom?T('Βρες σημείο για αύριο','Find a spot for tomorrow'):T('Βρες σημείο για σήμερα','Find a spot for today')):a.k==='bs'?T('Άνοιξε σημείο ','Open spot ')+a.n:T('Άνοιξε σημείο · ','Open spot · ')+a.n}),h('i',{html:CHEV})):null;
+  cd=h('div',{class:'hcard',role:'region','aria-label':T('Η μέρα σου','Your day')},
+    h('button',{class:'hcx',type:'button','aria-label':T('Κλείσιμο ως αύριο','Close until tomorrow'),title:T('Κλείσιμο ως αύριο','Close until tomorrow'),text:'✕',onclick:off}),ch,go);
+  document.body.append(cd); return true; };
+function hcTry(){ if(!hcWanted()) return; if(B.homeCard()) return; if(B.fcBg) B.fcBg().then(function(c){ if(c) B.homeCard(); }); }
 /* ανοίγει αμέσως, πριν φανεί η εφαρμογή από πίσω (η κλάση pre-pick μπαίνει ήδη από το index.html) */
 (function(){ var go=null;
   if(!raw('alkyon-onboard')){ if(hasData()) put('alkyon-onboard','1'); else go=B.tour; }
   if(!go&&wanted()) go=B.startPick;
-  if(go) go(); else cover(false);
+  if(go) go(); else { cover(false); setTimeout(hcTry,1200); }
 })();
 /* v31z531: στο κινητό η εφαρμογή συνήθως «ξυπνά» από το παρασκήνιο χωρίς να ξαναφορτώσει, οπότε η ερώτηση δεν έβγαινε.
    Τώρα βγαίνει και όταν επιστρέφεις μετά από 3+ ώρες ή σε νέα μέρα (εκτός αν είναι επιλεγμένο «Να μη ρωτάει κάθε φορά»). */
@@ -344,7 +362,8 @@ B.tour=function(){
     if(document.hidden){ away=Date.now(); return; }
     if(!away) return; var was=away; away=0;
     var newDay=new Date(was).toDateString()!==new Date().toDateString();
-    if(!(newDay||Date.now()-was>=3*3600e3)||!wanted()) return;
+    if(!(newDay||Date.now()-was>=3*3600e3)) return;
+    if(!wanted()){ if(newDay) setTimeout(hcTry,600); return; }
     if(document.querySelector('.sppage,.sheet')) return; var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
     B.startPick();
   });

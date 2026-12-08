@@ -4706,6 +4706,30 @@ with sync_playwright() as p:
     # a11y-44 (1.14.197, Dinos 23:03 «Β», ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η γραμμή πηγών πήγε ΚΑΤΩ από την μπάρα, δεξιά (πριν: πάνω από την μπάρα, αριστερά)
     check('wx-proxy-app + map-credits: Χάρτης «Weather data by Open-Meteo.com» και οι πηγές του χάρτη (Esri/OpenStreetMap) ορατές (12 px, κάτω από την μπάρα, δεξιά) · Σχετικά › Πηγές δεδομένων (CC BY 4.0, ECMWF, GeoNames, Changes)', r and r['mc'] and ('Esri' in r['mc'] or 'OpenStreetMap' in r['mc']) and r['cred'] and r['cred'][0]=='Weather data by Open-Meteo.com' and r['cred'][3]=='12px' and r['cred'][4] and (r['nav'] is None or r['top']>=r['nav']) and r['right'] is not None and r['right']<=20 and r['row'] and 'CC BY 4.0' in (r['sheet'] or '') and 'ECMWF' in r['sheet'] and 'GeoNames' in r['sheet'] and 'Changes:' in r['sheet'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# phase-i-home (1.14.198, Φάση I, Dinos 8/12 07:23): «Γιατί» ορατό στην Αρχική · μικρή κάρτα στον Χάρτη για όσους έχουν «Να μη ρωτάει»')
+    import math as _pm
+    _phrs=[{'hr':_h,'score':round(35+30*_pm.exp(-((_h-7)/2.2)**2)+18*_pm.exp(-((_h-17)/2)**2),1),'safe':True,'wind':8,'dir':300,'wave':0.4} for _h in range(24)]
+    _pfc=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'tz':120,'days':[{'date':_dt.date.today().isoformat(),'best':65,'safe':True,'win':{'s':6,'e':8},'rise':395,'set':1005,'avgWind':8,'avgWave':0.4,'hours':_phrs}]}}))
+    _ppl="localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Λάρνακα',lat:34.9,lon:33.65}]));"
+    _pr=[]
+    for (vw,vh) in [(360,640),(390,844)]:
+        c=ctx(b); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
+        _pr.append(pg.evaluate("""()=>{ const p=document.querySelector('.sppage'); if(!p) return null; const w=p.querySelector('.sptoday .stwhy'), a=p.querySelector('.spask').getBoundingClientRect(), g=p.querySelector('.spbar').getBoundingClientRect();
+          return {why:w?w.textContent:'', fit:a.bottom<=g.top+1, sc:p.scrollHeight<=p.clientHeight+1}; }""")); c.close()
+    check('phase-i-home: Αρχική «Γιατί: ▲ …» φαίνεται χωρίς πάτημα κάτω από τον βαθμό, και χωρά (360×640, 390×844)', all(x and x['why'].startswith('Γιατί:') and '▲' in x['why'] and x['fit'] and x['sc'] for x in _pr), _pr)
+    c=ctx(b); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.setItem('alkyon-askfp','0');localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof','boat');localStorage.removeItem('alkyon-hc-off');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
+    pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cd=document.querySelector('.hcard'); o.sp=!!document.querySelector('.sppage'); o.card=!!cd;
+      if(!cd) return o; o.txt=cd.textContent; const r=cd.getBoundingClientRect(), nav=document.querySelector('.nav>div').getBoundingClientRect(); o.above=r.bottom<=nav.top; o.go=!!cd.querySelector('.hcgo');
+      const x=cd.querySelector('.hcx').getBoundingClientRect(); o.x44=x.width>=44&&x.height>=44;
+      cd.querySelector('.hcx').click(); await W(400); o.gone=!document.querySelector('.hcard'); o.off=localStorage.getItem('alkyon-hc-off'); AK.homeCard&&AK.homeCard(); o.again=!!document.querySelector('.hcard');
+      localStorage.removeItem('alkyon-hc-off'); AK.homeCard(); await W(200); const g=document.querySelector('.hcard .hcgo'); o.lab=g?g.textContent:''; if(g) g.click(); await W(1500);
+      o.after=!document.querySelector('.hcard'); o.bs=!!document.querySelector('.sheet.on')||location.hash; return o; }""")
+    check('phase-i-home: «Να μη ρωτάει» → όχι Αρχική· στον Χάρτη μικρή κάρτα με βαθμό, «Γιατί» και ένα κουμπί, πάνω από την μπάρα· ✕ ≥ 44 px', r and not r['sp'] and r['card'] and '65' in r['txt'] and 'Γιατί:' in r['txt'] and r['go'] and r['above'] and r['x44'], r)
+    check('phase-i-home: ✕ → κρύβεται ως αύριο (alkyon-hc-off = σήμερα, δεν ξαναβγαίνει)· το κουμπί «Βρες σημείο για σήμερα» κλείνει την κάρτα και ανοίγει τα Καλύτερα σημεία', r and r['gone'] and r['off']==_dt.date.today().isoformat() and not r['again'] and 'Βρες σημείο για σήμερα' in r['lab'] and r['after'] and r['bs'], r)
+    check('phase-i-home: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
