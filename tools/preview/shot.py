@@ -37,7 +37,7 @@ SC={'forecast':('#forecast',None,4500),'forecast-day2':('#forecast',"()=>documen
 with sync_playwright() as p:
     b=p.chromium.launch()
     for name in A.scenes.split(','):
-        h,js,ms=SC[name]
+        h,js,ms=SC[name] if name in SC else ('#'+name,None,2500)   # οποιαδήποτε σελίδα: π.χ. profile, alerts, guide
         c=b.new_context(viewport={'width':A.vw,'height':A.vh},device_scale_factor=2,service_workers='block',color_scheme='dark' if A.theme=='dark' else 'light',timezone_id='Asia/Nicosia',has_touch=True)
         c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.67,'longitude':33.04})
         c.add_init_script(init)

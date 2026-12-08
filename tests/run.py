@@ -4874,6 +4874,18 @@ with sync_playwright() as p:
     check('screen-rule-data: το ← κλείνει κάθε σελίδα', all(all(o[k+'_c'] for k in ('bk','gx','xl','ck')) for _,o,_e in _sd), _sd)
     check('screen-rule-data: χωρίς σφάλματα JS', all(not e for *_x,e in _sd), _sd)
 
+    print('# phase-i-rest (1.14.205, Dinos 8/12 15:29 «Ναι»): Ειδοποιήσεις — οι δύο δοκιμές στο τέλος')
+    _al=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2500)
+        _al.append((_tl,pg.evaluate("""()=>{ const m=document.querySelector('main'), kids=[...m.querySelectorAll('.card,.acts,a.btn.full,h3.listh')].filter(e=>e.offsetParent!==null);
+          const ac=m.querySelector('.acts.altest'), hi=[...m.querySelectorAll('a.btn.full')].find(a=>a.getAttribute('href')==='#inbox'), cards=[...m.querySelectorAll('section.card')];
+          const bt=ac?[...ac.querySelectorAll('button')].map(b=>b.textContent.trim()):[];
+          return {ac:!!ac, n:bt.length, last:!!(ac&&cards.length&&(cards[cards.length-1].compareDocumentPosition(ac)&Node.DOCUMENT_POSITION_FOLLOWING)), beforeHist:!!(ac&&hi&&(ac.compareDocumentPosition(hi)&Node.DOCUMENT_POSITION_FOLLOWING)), lab:ac&&ac.previousElementSibling?ac.previousElementSibling.textContent:'', bt:bt} }"""),list(pg._errs))); c.close()
+    check('phase-i-rest: Ειδοποιήσεις — «Δοκιμαστική ειδοποίηση» και «Δοκιμή από τον server» μετά από όλες τις ρυθμίσεις, κάτω από «Δοκιμή», πριν το «Ιστορικό» (ΕΛ/EN)',
+          all(r['ac'] and r['n']==2 and r['last'] and r['beforeHist'] and r['lab']==('Δοκιμή' if l=='el' else 'Test') for l,r,_e in _al), _al)
+    check('phase-i-rest: χωρίς σφάλματα JS', all(not e for *_x,e in _al), _al)
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

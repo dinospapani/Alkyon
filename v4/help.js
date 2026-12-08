@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.205',[T('Ειδοποιήσεις: τα κουμπιά «Δοκιμαστική ειδοποίηση» και «Δοκιμή από τον server» είναι πλέον στο τέλος της σελίδας, κάτω από τις ρυθμίσεις.','Notifications: the “Test notification” and “Test from the server” buttons are now at the end of the page, below the settings.')]],
  ['1.14.204',[T('Λογαριασμός › Δεδομένα: Αντίγραφο ασφαλείας, Εξαγωγή σε GPX/KML, Εξαγωγή σε Excel (CSV) και Έλεγχος ανοίγουν σαν σελίδα με ← πάνω αριστερά.','Account › Data: Backup, Export to GPX/KML, Export to Excel (CSV) and Check open as a page with ← at the top left.')]],
  ['1.14.203',[T('Εισαγωγή από plotter/ρολόι και Βυθόμετρο ανοίγουν πλέον σαν κανονική σελίδα με ← πάνω αριστερά (όπως Εξοπλισμός, Σκάφος). Το ← ή το «Πίσω» του κινητού σε γυρίζει εκεί που ήσουν.','Import from plotter/watch and Sounder now open as a full page with ← at the top left (like Gear, Boat). ← or the phone’s Back takes you back where you were.')]],
  ['1.14.202',[T('Έναρξη εξόδου: το κουμπί «▶ Έναρξη εξόδου» φαίνεται πάντα κάτω (πριν έπρεπε να κατέβεις ως το τέλος της φόρμας). Το ίδιο και σε άλλα παράθυρα με κουμπί κάτω.','Trip start: the “▶ Start trip” button is always visible at the bottom (before, you had to scroll to the end of the form). The same for other windows with a bottom button.'),T('«Έλεγχος πριν βγεις» με λέξεις: π.χ. «4 από 6 εντάξει · ⚠ 1 θέλει προσοχή».','“Pre-departure check” in words: e.g. “4 of 6 OK · ⚠ 1 needs attention”.')]],
