@@ -21,9 +21,17 @@ test('CSS: .sheet.aspage όλη η οθόνη, από δεξιά, χωρίς λ�
   assert.match(c, /\.sheet\.aspage>\.grab\{display:none\}/);
 });
 test('έκδοση 1.14.203 και «Τι νέο» ΕΛ/EN', () => {
-  assert.match(R('version.js'), /ALKYON_VERSION='1\.14\.203'/);
-  assert.match(R('v4/sw.js'), /alkyon4-1\.14\.203/);
+  assert.match(R('version.js'), /ALKYON_VERSION='1\.14\.(20[3-9]|2[1-9]\d)'/);
+  assert.match(R('v4/sw.js'), /alkyon4-1\.14\.(20[3-9]|2[1-9]\d)/);
   const hp = R('v4/help.js'); const i = hp.indexOf("['1.14.203'");
   assert.ok(i > 0); const e = hp.slice(i, i + 600);
   assert.match(e, /Βυθόμετρο/); assert.match(e, /Sounder/);
+});
+test('1.14.204: Δεδομένα (Αντίγραφο, GPX/KML, CSV, Έλεγχος) ως σελίδα', () => {
+  const p = R('v4/profile-view.js');
+  assert.match(p, /function pageOf\(title,body\)\{ return B\.sheet\(\{page:true,/);
+  for (const t of ['Αντίγραφο ασφαλείας','Εξαγωγή σε Excel \\(CSV\\)','Έλεγχος και συμπλήρωση']) assert.match(p, new RegExp("pageOf\\(T\\('"+t));
+  assert.match(R('v4/datatools.js'), /B\.sheet\(\{page:true,title:T\('Εξαγωγή σε GPX/);
+  const hp = R('v4/help.js'); const i = hp.indexOf("['1.14.204'"); assert.ok(i > 0);
+  assert.match(hp.slice(i, i + 500), /Backup/);
 });

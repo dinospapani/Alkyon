@@ -4857,6 +4857,23 @@ with sync_playwright() as p:
     check('screen-rule: τα υπόλοιπα φύλλα μένουν φύλλα με ✕ (χωρίς αλλαγή)', all(o['other'] for _,o,_e in _sr), _sr)
     check('screen-rule: χωρίς σφάλματα JS', all(not e for *_x,e in _sr), _sr)
 
+    print('# screen-rule-data (1.14.204, Dinos 8/12 15:08 «Ναι»): Λογαριασμός › Δεδομένα = σελίδες με ←')
+    _sd=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200)
+        pg.evaluate("()=>{ const t=[...document.querySelectorAll('main .seg button,main [role=tab]')].find(x=>/Λογαριασμός|Account/.test(x.textContent)); t&&t.click(); }"); pg.wait_for_timeout(900)
+        _o={}
+        for k,rx in [('bk','Αντίγραφο ασφαλείας|Backup'),('gx','Εξαγωγή σε GPX|Export to GPX'),('xl','Εξαγωγή σε Excel|Export to Excel'),('ck','Έλεγχος και συμπλήρωση|Check and fill')]:
+            pg.evaluate("rx=>{ const r=[...document.querySelectorAll('main button,main .row,main a')].find(x=>new RegExp(rx).test(x.textContent)); r&&r.click(); }",rx); pg.wait_for_timeout(800)
+            _o[k]=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const r=s.getBoundingClientRect(), bk=s.querySelector('header .shtl .shback');
+              return {page:s.classList.contains('aspage'), full:Math.abs(r.top)<=1&&Math.abs(r.height-innerHeight)<=1, back:!!bk, noX:!s.querySelector('header>.iconbtn:not(.shback)')} }""")
+            pg.click('.sheet.on header .shback'); pg.wait_for_timeout(700)
+            _o[k+'_c']=pg.evaluate("()=>!document.querySelector('.sheet.on')")
+        _sd.append((_tl,_o,list(pg._errs))); c.close()
+    check('screen-rule-data: Αντίγραφο, GPX/KML, Excel (CSV), Έλεγχος = σελίδα όλης της οθόνης με ←, χωρίς ✕ (ΕΛ 390×844, EN 360×640)', all(all(o[k] and o[k]['page'] and o[k]['full'] and o[k]['back'] and o[k]['noX'] for k in ('bk','gx','xl','ck')) for _,o,_e in _sd), _sd)
+    check('screen-rule-data: το ← κλείνει κάθε σελίδα', all(all(o[k+'_c'] for k in ('bk','gx','xl','ck')) for _,o,_e in _sd), _sd)
+    check('screen-rule-data: χωρίς σφάλματα JS', all(not e for *_x,e in _sd), _sd)
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

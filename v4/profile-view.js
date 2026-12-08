@@ -289,6 +289,8 @@ function blockedSheet(){ var sh, body=h('div',{class:'bform'});
     a.forEach(function(x){ body.append(h('div',{class:'mrow'},h('span',{text:x.n||T('Ψαράς','Angler')}),h('button',{class:'btn sm',type:'button',text:T('Άρση','Unblock'),onclick:function(){ if(B.commUnblock) B.commUnblock(x.u); else ls.set('alkyon-comm-block',(ls.get('alkyon-comm-block',[])||[]).filter(function(u){ return u!==x.u; })); paint(); }}))); }); }
   paint(); sh=B.sheet({title:T('Αποκλεισμένοι χρήστες','Blocked users'),body:body,onclose:function(){ draw(); }}); }
 function sheetOf(title,body){ return B.sheet({title:title,body:body}); }
+/* screen-rule 1.14.204 (κανόνας οθονών, Dinos 8/12 07:23): «Δεδομένα» = σελίδα με ← */
+function pageOf(title,body){ return B.sheet({page:true,title:title,body:body}); }
 /* 1.12.14: θέμα: αυτόματο (όπως το κινητό), φωτεινό, σκούρο. Εφαρμόζεται και νωρίς στο index.html, για να μην αναβοσβήνει */
 function themeGet(){ var v=ls.get('alkyon-theme','auto'); return v==='light'||v==='dark'?v:'auto'; }
 function themeLab(v){ return {auto:T('Αυτόματο (όπως το κινητό)','Automatic (like your phone)'),light:T('Φωτεινό','Light'),dark:T('Σκούρο','Dark')}[v]; }
@@ -367,10 +369,10 @@ function accountTab(page,s){
   var lb=ls.get('alkyon-lastbackup',0), dcs=B.dataCards?B.dataCards():null, dm=dataCard();
   page.append(group(T('Δεδομένα','Data'),[
     /* profile-tabs (1.14.146): η εισαγωγή και τα «Ψάρια φίλου» πήγαν στα «Τα δικά μου › Εξοπλισμός και συσκευές» */
-    drow('bk',T('Αντίγραφο ασφαλείας','Backup'),lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχει γίνει ακόμα','Not done yet'),function(){ sheetOf(T('Αντίγραφο ασφαλείας','Backup'),h('div',null,backupCard())); }),
+    drow('bk',T('Αντίγραφο ασφαλείας','Backup'),lb?T('Τελευταίο: ','Last: ')+new Date(lb).toLocaleDateString(EN?'en-GB':'el-GR'):T('Δεν έχει γίνει ακόμα','Not done yet'),function(){ pageOf(T('Αντίγραφο ασφαλείας','Backup'),h('div',null,backupCard())); }),
     B.geoSheet?drow('gx',T('Εξαγωγή σε GPX / KML','Export to GPX / KML'),T('Σημεία, ψάρια και διαδρομές για plotter ή Google Earth','Spots, catches and tracks for a plotter or Google Earth'),function(){ B.geoSheet(); }):null,
-    dcs&&dcs[0]?drow('xl',T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),T('Ψάρια ή έξοδοι σε αρχείο','Catches or trips in a file'),function(){ var d=B.dataCards(); sheetOf(T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),h('div',null,d[0])); }):null,
-    (dcs&&dcs[2])||dm?drow('ck',T('Έλεγχος και συμπλήρωση δεδομένων','Check and fill in data'),T('Ασυνέπειες, καιρός σε παλιά ψάρια','Inconsistencies, weather for old catches'),function(){ var d=B.dataCards?B.dataCards():null, m=dataCard(); sheetOf(T('Έλεγχος και συμπλήρωση','Check and fill in'),h('div',null,d&&d[2]?d[2]:null,m||null)); }):null]));
+    dcs&&dcs[0]?drow('xl',T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),T('Ψάρια ή έξοδοι σε αρχείο','Catches or trips in a file'),function(){ var d=B.dataCards(); pageOf(T('Εξαγωγή σε Excel (CSV)','Export to Excel (CSV)'),h('div',null,d[0])); }):null,
+    (dcs&&dcs[2])||dm?drow('ck',T('Έλεγχος και συμπλήρωση δεδομένων','Check and fill in data'),T('Ασυνέπειες, καιρός σε παλιά ψάρια','Inconsistencies, weather for old catches'),function(){ var d=B.dataCards?B.dataCards():null, m=dataCard(); pageOf(T('Έλεγχος και συμπλήρωση','Check and fill in'),h('div',null,d&&d[2]?d[2]:null,m||null)); }):null]));
   if(s){ page.append(signOutCard()); page.append(deleteCard()); }   /* profile-tabs: 4 Αποσύνδεση · 5 Διαγραφή λογαριασμού χωριστά, στο τέλος */
 }
 /* 1.14.32: «Προφίλ και απόρρητο»: φωτογραφία προφίλ, Βοήθησε την πρόγνωση, αποκλεισμένοι (ήταν σκόρπια σε άλλες καρτέλες) */
