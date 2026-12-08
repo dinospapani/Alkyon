@@ -123,6 +123,8 @@ B.biteForm=function(edit,opt){
   var miss=h('input',{type:'checkbox',checked:!!(e?e.miss:opt&&opt.miss)});
   /* εξοπλισμός */
   var tkItems=tackleFor(prof), tkSel=e?(e.tk||[]).slice():lastTk(prof), tkBox=h('div',{class:'tkchips'}), tkDet=h('div',{class:'tkdet'}), tkSug=h('small',{class:'wn tksug'});
+  /* with-what 1.14.206 (Κ1.23, Dinos 8/12 15:42 «Β»): «Με τι» = καρτέλες «Τεχνητό | Δόλωμα» με πλέγμα των δικών σου τεχνητών (εικόνες 3D)· η Τεχνική συμπληρώνεται από το είδος τεχνητού. Ίδια δεδομένα (rec.tk, bait, tech) */
+  var wiLures=tkItems.filter(function(x){ return x.type==='lure'; }), wiOn=wiLures.length>0&&prof!=='spear', wiGrid=null;
   var tkw=Object.assign({},e&&e.tkw||{}), tks=Object.assign({},e&&e.tks||{});
   /* v31z530: χαμένος εξοπλισμός (αγκίστρι, τεχνητό) στο ίδιο ψάρι, είτε το έπιασες είτε το έχασες: −1 από την ποσότητα */
   var tkLost=(e&&e.tkLost||[]).slice(), tkLostBox=h('div',{class:'tklost'});
@@ -143,8 +145,8 @@ B.biteForm=function(edit,opt){
   /* σετ πρώτα (συνήθως ψαρεύεις με σετ), τα υπόλοιπα ομαδοποιημένα σε «Άλλος εξοπλισμός» */
   var tkOpen=false;
   function memOf(x){ return (x.members||[]).filter(function(id){ return tkItems.some(function(y){ return y.id===id; }); }); }
-  function drawTk(){ drawDet(); tkBox.replaceChildren(); if(!tkItems.length){ tkBox.append(h('small',{class:'wn',text:T('Δεν έχεις καταχωρίσει εξοπλισμό. Τον προσθέτεις στο Προφίλ › Εξοπλισμός.','You have not added any tackle. Add it in Profile › Tackle.')})); return; }
-    var sets=tkItems.filter(function(x){ return x.type==='set'; }), rest=tkItems.filter(function(x){ return x.type!=='set'; }), byId={}; tkItems.forEach(function(x){ byId[x.id]=x; });
+  function drawTk(){ drawDet(); if(wiGrid) wiDraw(); tkBox.replaceChildren(); if(!tkItems.length){ tkBox.append(h('small',{class:'wn',text:T('Δεν έχεις καταχωρίσει εξοπλισμό. Τον προσθέτεις στο Προφίλ › Εξοπλισμός.','You have not added any tackle. Add it in Profile › Tackle.')})); return; }
+    var sets=tkItems.filter(function(x){ return x.type==='set'; }), rest=tkItems.filter(function(x){ return x.type!=='set'&&!(wiOn&&x.type==='lure'); }), byId={}; tkItems.forEach(function(x){ byId[x.id]=x; });
     function tog(id,on){ var i=tkSel.indexOf(id); if(on&&i<0) tkSel.push(id); if(!on&&i>=0) tkSel.splice(i,1); }
     if(sets.length){ var sg=h('div',{class:'tksets'}); sets.forEach(function(x){ var on=tkSel.indexOf(x.id)>=0, mem=memOf(x);
         sg.append(h('button',{type:'button',class:'tkset'+(on?' on':''),'aria-pressed':String(on),onclick:function(){ var v=!on; tog(x.id,v); mem.forEach(function(id){ tog(id,v); }); drawTk(); }},
@@ -187,7 +189,7 @@ B.biteForm=function(edit,opt){
     if(fm!=='spear') commonBaits(fm).forEach(function(w){ if(nb>=8||sb[w]||Object.keys(sb).some(function(k){ return k.toLowerCase()===w.toLowerCase(); })) return; sb[w]=1; nb++; baitChips.append(h('button',{type:'button',class:'chip sm cb',data:{v:w},text:w,onclick:function(){ bait.value=w; }})); });
     spChips.hidden=!n; baitChips.hidden=!nb; })();
   var many=h('input',{type:'checkbox'}), cnt=h('input',{type:'number',min:'2',max:'999',inputmode:'numeric',placeholder:'2'});
-  var lenFld=null, baitCol=null, depFld=null, visFld=null; /* forms-1202 */
+  var techCol=null, lenFld=null, baitCol=null, depFld=null, visFld=null; /* forms-1202 */
   var kg=h('input',{type:'number',step:'0.01',min:'0',inputmode:'decimal',placeholder:'0,0'}), len=h('input',{type:'number',step:'0.5',min:'0',inputmode:'decimal',placeholder:'cm'}), dep=h('input',{type:'number',step:'0.5',min:'0',inputmode:'decimal',placeholder:window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m'});
   /* ψαροντούφεκο: ορατότητα που είδες (μαθαίνει την εκτίμηση της Πρόγνωσης) */
   var vis=h('input',{type:'number',step:'1',min:'0',max:'60',inputmode:'numeric',placeholder:'m'});
@@ -404,7 +406,7 @@ B.biteForm=function(edit,opt){
   var lbf=B.lureBiteFields?B.lureBiteFields(e):null;
   var tkWrap=h('div',{class:'bftk',hidden:true},tkBox,tkDet,tkLostBox,tkSug), tkTx=h('span',{class:'bflt'});
   function tkPaint(){ var nm=tkSel.map(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type==='set'?x.name:null; }).filter(Boolean);
-    var other=tkSel.filter(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type!=='set'; }).length;
+    var other=tkSel.filter(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type!=='set'&&!(wiOn&&x.type==='lure'); }).length;
     tkTx.textContent=nm.length?nm.join(', '):(other?other+T(' επιλεγμένα',' selected'):T('κανένας','none')); }
   /* 1.12.8: η γραμμή «Εξοπλισμός» φαίνεται πάντα· χωρίς καταχωρισμένο εξοπλισμό πάει στη σελίδα για να τον προσθέσεις */
   var tkLine=tkItems.length?h('button',{type:'button',class:'bfline',onclick:function(){ tkWrap.hidden=!tkWrap.hidden; tkLine.classList.toggle('open',!tkWrap.hidden); }},h('span',{class:'bfll',text:T('Εξοπλισμός','Tackle')}),tkTx,h('i',{text:'✎'}))
@@ -419,7 +421,7 @@ B.biteForm=function(edit,opt){
   [].forEach.call(baitChips.children,function(c){ c.addEventListener('click',function(){ setTimeout(syncBait,0); }); });
   tech.addEventListener('input',syncTech); bait.addEventListener('input',syncBait); setTimeout(function(){ syncTech(); syncBait(); },0);
   /* 1.12.7: δόλωμα και τεχνική σε ένα σημείο: πεδίο και από κάτω τα πρόσφατα (πριν ήταν δύο φορές, κουμπιά εδώ και πεδία στις «Λεπτομέρειες») */
-  var btRow=h('div',{class:'g2 bfbt2'},(baitCol=h('div',{class:'bfbtc'},field(T('Δόλωμα','Bait'),bait),baitChips)),h('div',{class:'bfbtc'},field(T('Τεχνική','Technique'),tech),techChips));
+  var btRow=h('div',{class:'g2 bfbt2'},(baitCol=h('div',{class:'bfbtc'},field(T('Δόλωμα','Bait'),bait),baitChips)),(techCol=h('div',{class:'bfbtc'},field(T('Τεχνική','Technique'),tech),techChips)));
   /* forms-1202 (Dinos 2/12/2026): καλαμάρι, σουπιά, χταπόδι κ.λπ.: η φόρμα κρατά ό,τι χρειάζεται (τεχνητό, φως, βάθος, πόσα) και κρύβει το δόλωμα
      (μένει αν το ψάρι έχει ήδη δόλωμα). Μέγεθος με ένα πάτημα: Μικρό / Μεσαίο / Μεγάλο· αν γράψεις εκατοστά/κιλά διαλέγεται μόνο του.
      Όρια: καλαμάρι μήκος σώματος < 15 / 15–25 / > 25 cm· σουπιά < 0,3 / 0,3–1 / > 1 kg· χταπόδι < 0,5 / 0,5–1,5 / > 1,5 kg. */
@@ -438,7 +440,31 @@ B.biteForm=function(edit,opt){
     if(baitCol) baitCol.hidden=(on||prof==='spear')&&!(e&&e.bait)&&!bait.value.trim(); /* κεφαλόποδα και ψαροντούφεκο: χωρίς δόλωμα */
     /* Dinos 2/12 13:30: η ετικέτα μένει «Μήκος (cm)» για να είναι στην ίδια ευθεία με Βάρος/Βάθος· το «μήκος σώματος» το λέει η γραμμή κάτω από το Μέγεθος */
     szHint.textContent=on?(k==='squid'?T('Μικρό < 15 cm · Μεσαίο 15–25 · Μεγάλο > 25 (μήκος σώματος)','Small < 15 cm · Medium 15–25 · Large > 25 (body length)'):k==='cuttle'?T('Μικρό < 0,3 kg · Μεσαίο 0,3–1 · Μεγάλο > 1','Small < 0.3 kg · Medium 0.3–1 · Large > 1'):T('Μικρό < 0,5 kg · Μεσαίο 0,5–1,5 · Μεγάλο > 1,5','Small < 0.5 kg · Medium 0.5–1.5 · Large > 1.5')):'';
-    if(on) szAuto(); }
+    if(on) szAuto(); wiPaint(); }
+  /* with-what 1.14.206: πλέγμα τεχνητών + καρτέλες. Ένα τεχνητό ανά ψάρι (πάτημα σε άλλο αλλάζει την επιλογή)· τα παλιά ψάρια με πολλά τα δείχνουν όλα επιλεγμένα. */
+  var KTECH={jig:'Jigging',micro:'Jigging',inch:'Jigging',slow:'Slow jigging',tai:'Tai Rubber',egi:'Καλαμαριέρα',troll:'Συρτή αφρού',trsq:'Συρτή αφρού',skirt:'Συρτή αφρού',feather:'Συρτή αφρού',
+    minnow:'Spinning',popper:'Spinning',pencil:'Spinning',crank:'Spinning',jerk:'Spinning',soft:'Spinning',head:'Spinning',spoon:'Spinning',spin:'Spinning',vib:'Spinning'};
+  function wiTech(k){ var v=KTECH[k]; if(!v) return ''; if(prof==='shore'){ if(v==='Spinning') return 'Spinning από στεριά'; return v==='Jigging'||v==='Καλαμαριέρα'?v:''; } if(prof==='lake') return v==='Spinning'?v:''; return v; }
+  var wiTab='lure', wiAutoT=false, wiNote=h('small',{class:'wn winote',hidden:true,text:T('από το τεχνητό','from the lure')}), wiSeg=null, wiBaitP=null, wiBox=null;
+  function wiSel(){ return wiLures.filter(function(x){ return tkSel.indexOf(x.id)>=0; }); }
+  function wiPick(x){ var on=tkSel.indexOf(x.id)>=0; wiLures.forEach(function(y){ var i=tkSel.indexOf(y.id); if(i>=0) tkSel.splice(i,1); }); if(!on) tkSel.push(x.id);
+    var tv=on?'':wiTech(x.kind||''); if(tv&&(!tech.value.trim()||wiAutoT)){ tech.value=techShow(tv); wiAutoT=true; } else if(on&&wiAutoT){ tech.value=''; wiAutoT=false; }
+    wiNote.hidden=!wiAutoT; try{ syncTech(); }catch(z){} drawTk(); tkPaint(); }
+  function wiArt(x){ try{ var c=B.lure&&B.lure.colors?B.lure.colors(x):null, a=B.tkArt3d&&B.tkArt3d('lure',x.kind||'other',c&&c.length?c:null); return a?h('span',{class:'wiart',html:a}):h('span',{class:'wiart'}); }catch(z){ return h('span',{class:'wiart'}); } }
+  function wiDraw(){ wiGrid.replaceChildren(); wiLures.forEach(function(x){ var on=tkSel.indexOf(x.id)>=0;
+      wiGrid.append(h('button',{type:'button',class:'wic','aria-pressed':String(on),title:x.name||'',onclick:function(){ wiPick(x); }},wiArt(x),h('b',{text:x.name||''}),h('small',{text:B.tackleKindShort?B.tackleKindShort(x.kind||'other'):(x.kind||'')}))); });
+    wiGrid.append(h('button',{type:'button',class:'wic wiadd','aria-label':T('Πρόσθεσε τεχνητό','Add a lure'),onclick:function(){ sh.close(); setTimeout(function(){ location.hash='#tackle'; },250); }},h('span',{class:'wiart',text:'＋'}),h('b',{text:T('Νέο τεχνητό','New lure')}))); }
+  function wiPaint(){ if(!wiBox) return; var noBait=!!baitCol.hidden; wiSeg.hidden=noBait; if(noBait) wiTab='lure';
+    wiGrid.hidden=wiTab!=='lure'; tkDet.hidden=wiTab!=='lure'; wiBaitP.hidden=wiTab!=='bait';
+    [].forEach.call(wiSeg.children,function(b){ b.setAttribute('aria-pressed',String(b.dataset.v===wiTab)); }); }
+  if(wiOn){ wiGrid=h('div',{class:'wig',role:'group','aria-label':T('Τα τεχνητά σου','Your lures')});
+    wiTab=(e&&e.bait&&!wiSel().length)?'bait':'lure';
+    wiSeg=h('div',{class:'seg wiseg',role:'group'},[['lure',T('Τεχνητό','Lure')],['bait',T('Δόλωμα','Bait')]].map(function(k){ return h('button',{type:'button',data:{v:k[0]},text:k[1],onclick:function(){ wiTab=k[0]; wiPaint(); }}); }));
+    wiBaitP=h('div',{class:'wibait'},baitCol); tkWrap.removeChild(tkDet);
+    wiBox=h('div',{class:'wibox'},wiSeg,wiGrid,tkDet,wiBaitP,h('div',{class:'witech'},techCol,wiNote));
+    tech.addEventListener('input',function(){ wiAutoT=false; wiNote.hidden=true; });
+    if(!e&&!tech.value.trim()){ var w0=wiSel()[0], t0=w0?wiTech(w0.kind||''):''; if(t0){ tech.value=techShow(t0); wiAutoT=true; wiNote.hidden=false; } } /* νέο ψάρι με το τεχνητό του προηγούμενου: και η τεχνική του */
+    wiDraw(); wiPaint(); }
   ['input','change'].forEach(function(ev){ sp.addEventListener(ev,function(){ setTimeout(cephSync,0); }); len.addEventListener(ev,function(){ szAuto(); }); kg.addEventListener(ev,function(){ szAuto(); }); });
   function applyProf(changed){ var boat=prof==='boat', U=window.AlkyonUnits, du=' ('+(U&&U.depthUnit?U.depthUnit():'m')+')';
     /* η ετικέτα μένει «Βάθος (m)» (ίδια ευθεία με Βάρος/Μήκος, Dinos 2/12)· το «αν το ξέρεις» / «κατάδυσης» μπαίνει μέσα στο πεδίο */
@@ -489,7 +515,7 @@ B.biteForm=function(edit,opt){
     h('p',{class:'bfsec',text:T('Πότε και πού','When and where')}),
     h('section',{class:'bfcard bflist'},wwLine,wwBox),
     h('p',{class:'bfsec',text:T('Με τι','With what')}),
-    h('section',{class:'bfcard bflist'},tkLine,tkWrap,btRow),
+    h('section',{class:'bfcard bflist'+(wiOn?' bfww':'')},wiOn?wiBox:null,tkLine,tkWrap,wiOn?null:btRow),
     h('section',{class:'bfcard bfmorec'},more),
     err,h('div',{class:'bfsavebar'},save),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή ψαριού','Delete catch'),onclick:function(){ B.ask(T('Να διαγραφεί αυτό το ψάρι;','Delete this catch?'),T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;

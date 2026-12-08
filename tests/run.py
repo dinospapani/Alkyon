@@ -4886,6 +4886,46 @@ with sync_playwright() as p:
           all(r['ac'] and r['n']==2 and r['last'] and r['beforeHist'] and r['lab']==('Δοκιμή' if l=='el' else 'Test') for l,r,_e in _al), _al)
     check('phase-i-rest: χωρίς σφάλματα JS', all(not e for *_x,e in _al), _al)
 
+    print('# with-what (1.14.206, Κ1.23, Dinos 8/12 15:42 «Β»): «Με τι» = «Τεχνητό | Δόλωμα» με πλέγμα τεχνητών, Τεχνική από το τεχνητό')
+    _wtk=json.dumps(json.dumps([{'id':'L1','type':'lure','name':'Yamashita 3.0','kind':'egi','_u':1},{'id':'L2','type':'lure','name':'Savage 40 g','kind':'jig','_u':1},
+        {'id':'L3','type':'lure','name':'Ocea 150 g','kind':'slow','_u':1},{'id':'R1','type':'rod','name':'Jigging 6','_u':1},{'id':'S1','type':'set','name':'Set A','members':['R1'],'_u':1}]))
+    _ww=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); c.add_init_script("if(!sessionStorage.__wt){sessionStorage.__wt=1;localStorage.setItem('alkyon-tackle',%s);}"%_wtk)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        pg.evaluate("()=>{location.hash='#new'}"); pg.wait_for_timeout(2200)
+        _ww.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), s=[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const sp=s.querySelector('input[required]'); sp.value=document.documentElement.lang==='en'||/Sea bass/.test(sp.placeholder)?'Common dentex':'Συναγρίδα'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+          const seg=s.querySelector('.wiseg'), g=s.querySelector('.wig'), tech=s.querySelector('.witech input'), bp=s.querySelector('.wibait');
+          o.seg=!!seg&&!seg.hidden&&seg.children.length===2; o.cards=g?g.querySelectorAll('.wic:not(.wiadd)').length:0; o.add=!!(g&&g.querySelector('.wiadd'));
+          o.art=g?g.querySelectorAll('.wic .tk3').length:0; o.baitHidden=!!bp&&bp.hidden; o.tech0=tech.value;
+          const r=g.querySelector('.wic').getBoundingClientRect(); o.h44=r.height>=44&&r.width>=44;
+          o.other=[...s.querySelectorAll('.tkmore .chip')].map(x=>x.textContent); o.tkline=(s.querySelector('.bfline .bflt')||{}).textContent||'';
+          const cs=[...g.querySelectorAll('.wic:not(.wiadd)')], sav=cs.find(x=>/Savage/.test(x.textContent)), oc=cs.find(x=>/Ocea/.test(x.textContent));
+          sav.click(); await W(200); o.t1=tech.value; o.note=!s.querySelector('.winote').hidden; o.p1=[...s.querySelectorAll('.wig .wic[aria-pressed=true]')].map(x=>x.textContent);
+          oc.click(); await W(200); o.t2=tech.value; o.p2=[...s.querySelectorAll('.wig .wic[aria-pressed=true]')].length;
+          [...s.querySelectorAll('.wig .wic')].find(x=>/Ocea/.test(x.textContent)).click(); await W(200); o.t3=tech.value; o.p3=s.querySelectorAll('.wig .wic[aria-pressed=true]').length;
+          [...s.querySelectorAll('.wig .wic')].find(x=>/Savage/.test(x.textContent)).click(); await W(200);
+          tech.value='Βυθού'; tech.dispatchEvent(new Event('input',{bubbles:true})); [...s.querySelectorAll('.wig .wic')].find(x=>/Ocea/.test(x.textContent)).click(); await W(200); o.t4=tech.value;
+          seg.children[1].click(); await W(150); o.tab2=[!s.querySelector('.wig').hidden,!s.querySelector('.wibait').hidden];
+          const bi=s.querySelector('.wibait input'); bi.value=document.documentElement.lang==='en'?'Sardine':'Σαρδέλα'; bi.dispatchEvent(new Event('input',{bubbles:true}));
+          s.querySelector('.bfsavebar button').click(); await W(900);
+          const bs=JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), nb=bs[bs.length-1]||{}; o.rec={tk:nb.tk,tech:nb.tech,bait:nb.bait,sp:nb.species};
+          // κεφαλόποδο: χωρίς καρτέλες, μόνο τεχνητά
+          location.hash='#new'; await W(1500); const s2=[...document.querySelectorAll('.sheet.on')].pop(), sp2=s2.querySelector('input[required]');
+          sp2.value=document.documentElement.lang==='en'?'Squid':'Καλαμάρι'; sp2.dispatchEvent(new Event('input',{bubbles:true})); await W(400);
+          o.ceph=[s2.querySelector('.wiseg').hidden, !s2.querySelector('.wig').hidden, s2.querySelector('.wibait').hidden];
+          return o; }"""),list(pg._errs))); c.close()
+    check('with-what: καρτέλες «Τεχνητό | Δόλωμα», πλέγμα με τα 3 τεχνητά (εικόνες 3D) + «Νέο τεχνητό», κάρτες ≥ 44 px, τα τεχνητά όχι στο «Άλλος εξοπλισμός» (ΕΛ 390×844, EN 360×640)',
+          all(o['seg'] and o['cards']==3 and o['add'] and o['art']==3 and o['baitHidden'] and o['h44'] and not any(('Savage' in x or 'Ocea' in x or 'Yamashita' in x) for x in o['other']) for _,o,_e in _ww), _ww)
+    check('with-what: πάτημα σε jig → Τεχνική «Jigging» με «από το τεχνητό»· άλλο τεχνητό → «Slow jigging» (ένα επιλεγμένο)· ξεπάτημα → άδεια τεχνική',
+          all(o['t1']=='Jigging' and o['note'] and len(o['p1'])==1 and o['t2']=='Slow jigging' and o['p2']==1 and o['t3']=='' and o['p3']==0 for _,o,_e in _ww), _ww)
+    check('with-what: τεχνική γραμμένη από τον χρήστη δεν αλλάζει από το τεχνητό', all(o['t4'] in ('Βυθού',) for _,o,_e in _ww), _ww)
+    check('with-what: «Δόλωμα» δείχνει το δόλωμα· αποθήκευση με ίδια πεδία (tk = το τεχνητό, tech, bait)',
+          all(o['tab2']==[False,True] and o['rec']['tk'] and 'L3' in o['rec']['tk'] and o['rec']['bait'] in ('Σαρδέλα','Sardine') and o['rec']['tech']=='Βυθού' for _,o,_e in _ww), _ww)
+    check('with-what: καλαμάρι → χωρίς καρτέλα «Δόλωμα», μόνο τα τεχνητά', all(o['ceph']==[True,True,True] for _,o,_e in _ww), _ww)
+    check('with-what: χωρίς σφάλματα JS', all(not e for *_x,e in _ww), _ww)
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

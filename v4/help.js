@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.206',[T('Νέο ψάρι › «Με τι»: καρτέλες «Τεχνητό | Δόλωμα». Στο «Τεχνητό» βλέπεις όλα τα τεχνητά σου με την εικόνα τους· πατάς αυτό που έπιασε. Η Τεχνική συμπληρώνεται μόνη της από το είδος του τεχνητού (π.χ. jig → Jigging) και την αλλάζεις όποτε θέλεις.','New catch › “With what”: “Lure | Bait” tabs. Under “Lure” you see all your lures with their picture; tap the one that caught it. The Technique fills in from the lure type (e.g. jig → Jigging) and you can change it any time.')]],
  ['1.14.205',[T('Ειδοποιήσεις: τα κουμπιά «Δοκιμαστική ειδοποίηση» και «Δοκιμή από τον server» είναι πλέον στο τέλος της σελίδας, κάτω από τις ρυθμίσεις.','Notifications: the “Test notification” and “Test from the server” buttons are now at the end of the page, below the settings.')]],
  ['1.14.204',[T('Λογαριασμός › Δεδομένα: Αντίγραφο ασφαλείας, Εξαγωγή σε GPX/KML, Εξαγωγή σε Excel (CSV) και Έλεγχος ανοίγουν σαν σελίδα με ← πάνω αριστερά.','Account › Data: Backup, Export to GPX/KML, Export to Excel (CSV) and Check open as a page with ← at the top left.')]],
  ['1.14.203',[T('Εισαγωγή από plotter/ρολόι και Βυθόμετρο ανοίγουν πλέον σαν κανονική σελίδα με ← πάνω αριστερά (όπως Εξοπλισμός, Σκάφος). Το ← ή το «Πίσω» του κινητού σε γυρίζει εκεί που ήσουν.','Import from plotter/watch and Sounder now open as a full page with ← at the top left (like Gear, Boat). ← or the phone’s Back takes you back where you were.')]],
