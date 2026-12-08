@@ -177,7 +177,7 @@ function describe(t,lat,lon){ t=t||{}; var ty=t['seamark:type']||'', d=TY[ty], n
   var orient=num(tg(t,'navigation_line:orientation')||tg(t,'recommended_track:orientation')); if(orient!=null) rows.push([T('Πορεία','Course'),nf(orient)+'°']);
   var inf=t['seamark:information']||t.description||''; if(inf) rows.push([T('Πληροφορία','Information'),String(inf).slice(0,200)]);
   if(ty==='wreck') note=T('Τα ναυάγια μαζεύουν ψάρια, αλλά πιάνονται αγκίστρια και δίχτυα. Μερικά προστατεύονται: δες τους τοπικούς κανόνες.','Wrecks hold fish, but hooks and nets snag. Some are protected: check local rules.');
-  else if(ty==='anchorage') note=T('Πριν ρίξεις άγκυρα, έλεγξε τον βυθό: σε λιβάδι ποσειδωνίας μη ρίχνεις (στρώμα «Βιότοπος βυθού»).','Before anchoring, check the seabed: avoid Posidonia meadows (“Seabed habitat” layer).');
+  else if(ty==='anchorage') note=(B.habitat&&B.habitat.ok&&!B.habitat.ok())?T('Πριν ρίξεις άγκυρα, έλεγξε τον βυθό: σε λιβάδι ποσειδωνίας μη ρίχνεις.','Before anchoring, check the seabed: avoid Posidonia meadows.'):T('Πριν ρίξεις άγκυρα, έλεγξε τον βυθό: σε λιβάδι ποσειδωνίας μη ρίχνεις (στρώμα «Βιότοπος βυθού»).','Before anchoring, check the seabed: avoid Posidonia meadows (“Seabed habitat” layer).');   /* hab-admin */
   else if(ty==='marine_farm') note=T('Κράτα απόσταση: σχοινιά και άγκυρες απλώνονται γύρω από τα κλουβιά.','Keep clear: ropes and anchors spread around the cages.');
   else if(/^(buoy|beacon)_special_purpose$/.test(ty)) note=T('Κίτρινο σήμα: δεν είναι για πλοήγηση. Δες τι σημαίνει πριν πλησιάσεις.','Yellow mark: not for navigation. Check what it means before going close.');
   var lab=d?(B.EN?d[1]:d[0]):(ty?ty.replace(/_/g,' '):T('Ναυτικό σήμα','Sea mark'));

@@ -3802,6 +3802,18 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# hab-admin 1.14.211 (Dinos 8/12 21:50): «Βιότοπος βυθού» μόνο για τον διαχειριστή')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__ha){sessionStorage.__ha=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-hab-test','0');localStorage.setItem('alkyon-v4-habitat',JSON.stringify(true));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m=AlkyonCore.map(), o={}; m.setView([34.77,32.40],13,{animate:false}); await W(1500);
+      const lay=()=>{ let n=0; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) n++; }); return n; };
+      o.ok=AK.habitat.ok(); o.on=AK.habitat.on(); o.lay=lay(); o.leg=!!document.querySelector('.hableg:not([hidden])'); AK.habitat.set(true); await W(500); o.on2=AK.habitat.on(); o.lay2=lay();
+      document.querySelector('.mclay').click(); await W(700); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(x=>x.open=true); await W(200);
+      o.tile=[...document.querySelectorAll('.mcpan .ltile')].some(x=>/Βιότοπος βυθού|Seabed habitat/.test(x.textContent)); o.other=document.querySelectorAll('.mcpan .ltile').length;
+      localStorage.setItem('alkyon-hab-test','1'); o.ok3=AK.habitat.ok(); localStorage.setItem('alkyon-hab-test','0'); return o; }""")
+    check('hab-admin: για μη διαχειριστή η στρώση «Βιότοπος βυθού» δεν έχει πλακίδιο, δεν φορτώνει (ακόμα κι αν ήταν ανοιχτή) και δεν ανάβει· τα άλλα πλακίδια μένουν',
+          r['ok'] is False and r['on'] is False and r['lay']==0 and not r['leg'] and r['on2'] is False and r['lay2']==0 and not r['tile'] and r['other']>=3 and r['ok3'] is True, r)
+    check('hab-admin: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; const lay=()=>{ const u=[]; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) u.push(l.wmsParams.layers); }); return u.sort().join(); };
