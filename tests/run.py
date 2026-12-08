@@ -4785,6 +4785,37 @@ with sync_playwright() as p:
           all(bb and bb['open'] and bb['sum']!=a['sum'] for _,a,bb,_e in _mr), _mr)
     check('phase-i-map: χωρίς σφάλματα JS', all(not e for *_x,e in _mr), [e for *_x,e in _mr])
 
+    print('# bs-guard (1.14.201, Dinos 8/12 11:27): η λίστα Καλύτερων σημείων δεν πετάγεται έξω από τον Χάρτη · 🎯 κρυφό στην επιλογή σημείου · «παγίδα» πατημάτων')
+    import time as _gt
+    def _gscan(route):
+        _gt.sleep(2.5); _mscan(route)
+    c=ctx(b,lang='en',touch=True); c.add_init_script("if(!sessionStorage.__bg){sessionStorage.__bg=1;localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-v4-mapui','\"clean\"');localStorage.removeItem('alkyon-v4-mapui-test');}")
+    c.route('**/functions/v1/water-clarity**',_gscan); c.set_geolocation({'latitude':34.67,'longitude':33.04})
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>AK.bestSpots.go(34.67,33.04)"); pg.wait_for_timeout(1800); pg.evaluate("()=>{location.hash='#forecast'}")
+    pg.wait_for_timeout(6000)
+    _g1=pg.evaluate("()=>({sheet:!!document.querySelector('.sheet.on'), hash:location.hash})")
+    pg.evaluate("()=>{location.hash='#map'}"); pg.wait_for_timeout(1500)
+    _g2=pg.evaluate("()=>{ const p=document.querySelector('.bsPill'); return {pill:!!p&&!p.hidden&&getComputedStyle(p).display!=='none', txt:p?p.textContent:''} }")
+    pg.evaluate("()=>document.querySelector('.bsPill').click()"); pg.wait_for_timeout(800)
+    _g3=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?s.querySelectorAll('.opr').length:0 }")
+    pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s&&s.querySelector('header button').click(); }"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>AK.fcMapPick()"); pg.wait_for_timeout(1500)
+    _g4=pg.evaluate("()=>{ const p=document.querySelector('.bsPill'); return {pick:document.body.classList.contains('mappick'), pill:!!p&&getComputedStyle(p).display!=='none'} }")
+    check('bs-guard: αναζήτηση που τελειώνει ενώ είσαι στην Πρόγνωση → καμία λίστα εκεί· πίσω στον Χάρτη το 🎯 «… best spots · list» την ανοίγει', not _g1['sheet'] and _g1['hash']=='#forecast' and _g2['pill'] and 'best spots' in _g2['txt'] and _g3>0, [_g1,_g2,_g3])
+    check('bs-guard: στην επιλογή σημείου («New forecast place») το 🎯 κρύβεται (δεν κάθεται πάνω από «Cancel / Save»)', _g4['pick'] and not _g4['pill'], _g4)
+    _g5=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const n0=(AlkyonErr.list()||[]).filter(x=>/^tapstuck/.test(x.msg)).length;
+      const el=document.querySelector('.mpkbar .mpkh b'), r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+      for(let i=0;i<3;i++){ el.dispatchEvent(new PointerEvent('pointerdown',{clientX:x,clientY:y,bubbles:true,pointerId:1})); await W(300); }
+      const L=(AlkyonErr.list()||[]).filter(x=>/^tapstuck/.test(x.msg)); let j=null; try{ j=JSON.parse(L[0].stack); }catch(e){}
+      return {n:L.length-n0, msg:L[0]?L[0].msg:'', stack:j&&j.stack, hasSheets:!!(j&&'sheets' in j)}; }""")
+    check('bs-guard: «παγίδα»: 3 πατήματα στο ίδιο σημείο χωρίς αλλαγή → errlog «tapstuck …» με τα στοιχεία κάτω από το δάχτυλο', _g5['n']==1 and _g5['msg'].startswith('tapstuck ') and _g5['stack'] and _g5['hasSheets'], _g5)
+    _g6=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const n0=(AlkyonErr.list()||[]).length; const sv=document.querySelector('.mpkbar .btn.pri'), r=sv.getBoundingClientRect();
+      sv.dispatchEvent(new PointerEvent('pointerdown',{clientX:r.left+5,clientY:r.top+5,bubbles:true})); sv.click(); await W(400);
+      return {n:(AlkyonErr.list()||[]).length-n0, bar:!!document.querySelector('.mpkbar')} }""")
+    check('bs-guard: κανονικό πάτημα (Save) δουλεύει και δεν γράφει τίποτα', _g6['n']==0 and not _g6['bar'], _g6)
+    check('bs-guard: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

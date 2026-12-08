@@ -1407,3 +1407,6 @@ body.btopen .omcred,body.mappick .omcred,body.replaying .omcred{display:none}
 body.mapon:not(:has(.sppage)){--safe-b:calc(env(safe-area-inset-bottom,0px) + 20px)}
 /* phase-i-home 1.14.198: η κάρτα «η μέρα σου» στον Χάρτη χωρίς το θόλωμα της Αρχικής (το refine.css δεν έχει backdrop-filter) */
 .daycard .sptoday{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* bs-guard 1.14.201 (Dinos 8/12 11:27): το 🎯 κουμπί (z-index 900) καθόταν πάνω από τα «Άκυρο / Αποθήκευση» της επιλογής σημείου και πάνω από τη μπάρα ώρας ανέμου/κύματος */
+body.mappick .bsPill,body:has(#ndMapDock:not([hidden]) #ndWindPanel) .bsPill{display:none}
