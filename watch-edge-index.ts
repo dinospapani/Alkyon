@@ -1305,7 +1305,8 @@ export function parseTiff(buf) {
   if (M && M.length >= 8) { dx = M[0]; x0 = M[3]; dy = M[5]; y0 = M[7]; } else if (S && P) { dx = S[0]; dy = -S[1]; x0 = P[3]; y0 = P[4]; } else throw new Error('georef');
   return { w, h, data, x0, y0, dx, dy };
 }
-const wcsUrl = (b, interp = 'bilinear') => WCS + '?service=wcs&version=1.0.0&request=getcoverage&coverage=emodnet:mean&crs=EPSG:4326&bbox=' + [b.w, b.s, b.e, b.n].join(',') + '&format=image/tiff&interpolation=' + interp + '&resx=' + CELL + '&resy=' + CELL;
+/* bathy-wcs2 1.14.208: η EMODnet σταμάτησε το WCS 1.0.0· WCS 2.0.1 στη φυσική ανάλυση 1/960° (= CELL) */
+const wcsUrl = (b, _interp = 'bilinear') => WCS + '?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean&subset=Lat(' + b.s + ',' + b.n + ')&subset=Long(' + b.w + ',' + b.e + ')&format=image/tiff';
 const tmo = (ms) => { try { return AbortSignal.timeout(ms); } catch (e) { return undefined; } };
 /* το WCS μπορεί να δίνει υψόμετρο (θάλασσα < 0) ή βάθος (θάλασσα > 0): ένα σημείο βαθιάς θάλασσας νότια της Κύπρου το ξεκαθαρίζει (όπως η εφαρμογή) */
 async function dSign(F) {
