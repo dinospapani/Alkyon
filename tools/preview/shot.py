@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Alkyon · προεπισκόπηση οθονών για εικόνες πριν/μετά (Φάση I, 8/12/2026). Όχι μέρος της εφαρμογής.
 Χρήση: python3 tools/preview/shot.py OUTDIR SCENE[,SCENE…] [--lang el|en] [--theme dark|light] [--vw 390 --vh 844] [--root DIR]
-Σκηνές: forecast, forecast-day2, map, bestspots, trip-start, trip, fishmode, trip-end, catch, log
+Σκηνές: forecast, forecast-day2, map, bestspots, trip-start, trip, fishmode, trip-end, import, sounder, catch, log
 Ψεύτικος καιρός από tests/fakeom.py, ψεύτικο scan Καλύτερων σημείων, καθαρός χάρτης (ποτέ το παλιό classic UI). Τα πλακίδια χάρτη δεν φορτώνουν (εκτός δικτύου)."""
 import sys, os, json, math, datetime, argparse, socket, threading, functools, http.server
 HERE=os.path.dirname(os.path.abspath(__file__)); REPO=os.path.dirname(os.path.dirname(HERE))
@@ -33,7 +33,7 @@ def scan(route):
 TRIP_INIT="if(!sessionStorage.__tr){sessionStorage.__tr=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-prev',start:Date.now()-55*60000,due:Date.now()+3*3600000,route:'Λεμεσός',last:{lat:34.66,lon:33.03,t:Date.now()}}));}"
 SC={'forecast':('#forecast',None,4500),'forecast-day2':('#forecast',"()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()",1500),
     'map':('#map',None,5000),'bestspots':('#map',"()=>AK.bestSpots.go(34.67,33.04)",9000),'trip-start':('#map',"()=>AK.tripStart&&AK.tripStart()",2500),
-    'trip':('#map',None,5000),'fishmode':('#map',"()=>AK.bigTrip&&AK.bigTrip.open()",1200),'trip-end':('#map',"()=>{ const b=[...document.querySelectorAll('button')].find(x=>/Τέλος εξόδου|End trip/.test(x.textContent)); b&&b.click(); }",2000),'catch':('#map',"()=>{location.hash='#new'}",2500),'log':('#log',None,3500)}
+    'trip':('#map',None,5000),'fishmode':('#map',"()=>AK.bigTrip&&AK.bigTrip.open()",1200),'trip-end':('#map',"()=>{ const b=[...document.querySelectorAll('button')].find(x=>/Τέλος εξόδου|End trip/.test(x.textContent)); b&&b.click(); }",2000),'import':('#profile',"()=>AK.importSheet&&AK.importSheet()",2500),'sounder':('#profile',"()=>AK.sounder&&AK.sounder.sheet()",2000),'catch':('#map',"()=>{location.hash='#new'}",2500),'log':('#log',None,3500)}
 with sync_playwright() as p:
     b=p.chromium.launch()
     for name in A.scenes.split(','):

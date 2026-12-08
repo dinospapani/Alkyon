@@ -1218,3 +1218,11 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .seg.ptabs.stuck::after{content:"";position:absolute;left:-16px;right:-16px;top:0;bottom:-6px;background:var(--bg);z-index:-1}
 .card.accx.accdel{margin-top:22px;text-align:center}
 .card.accx.accdel .sub{margin:0 0 4px}
+
+/* screen-rule 1.14.203 (Φάση I, κανόνας οθονών): «σελίδα με ←» για μέρη (Εισαγωγή, Βυθόμετρο): όλη η οθόνη, μπαίνει από δεξιά, χωρίς λαβή, ← πάνω αριστερά */
+.sheet.aspage{top:0;max-height:none;height:100dvh;border-radius:0;transform:translateX(100%);padding-top:max(var(--safe-t,0px),var(--safe-area-inset-top,0px))}
+.sheet.aspage.on{transform:none}
+.sheet.aspage>.grab{display:none}
+.sheet.aspage header{padding-top:10px}
+.sheet.aspage .body{padding-bottom:calc(var(--safe-b,0px) + 20px)}
+.scrim.aspage{background:transparent}

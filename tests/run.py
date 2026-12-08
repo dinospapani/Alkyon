@@ -4828,6 +4828,35 @@ with sync_playwright() as p:
     check('phase-i-trip: «Έλεγχος πριν βγεις: N από 6 εντάξει» / «Pre-departure check: N of 6 OK»', all(r and ((' από 6 εντάξει' in r['pc']) if l=='el' else (' of 6 OK' in r['pc'])) and '/6' not in r['pc'] for l,r,_e in _tr), _tr)
     check('phase-i-trip: χωρίς σφάλματα JS', all(not e for *_x,e in _tr), _tr)
 
+    print('# screen-rule (1.14.203, Φάση I κανόνας οθονών, Dinos 8/12 14:14 «Ναι»): Εισαγωγή και Βυθόμετρο = σελίδα με ←')
+    _sr=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
+        c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200)
+        _o={}
+        for nm,fn in [('imp','AK.importSheet()'),('snd','AK.sounder.sheet()')]:
+            pg.evaluate("()=>"+fn); pg.wait_for_timeout(700)
+            _o[nm]=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const r=s.getBoundingClientRect(), hd=s.querySelector('header'), bk=hd.querySelector('.shtl .shback'), b=bk&&bk.getBoundingClientRect();
+              return {page:s.classList.contains('aspage'), full:Math.abs(r.top)<=1&&Math.abs(r.height-innerHeight)<=1&&Math.abs(r.width-innerWidth)<=1, back:!!bk, bfirst:!!bk&&bk.parentNode.firstElementChild===bk, aria:bk?bk.getAttribute('aria-label'):'', b44:!!b&&b.width>=44&&b.height>=44, left:!!b&&b.left<r.width/2,
+                noX:!hd.querySelector(':scope>.iconbtn:not(.shback)'), grab:getComputedStyle(s.querySelector('.grab')).display } }""")
+            # ← κλείνει και γυρίζει στο Προφίλ
+            pg.click('.sheet.on header .shback'); pg.wait_for_timeout(700)
+            _o[nm+'_closed']=pg.evaluate("()=>!document.querySelector('.sheet.on') && location.hash.indexOf('profile')>=0")
+        # Back του κινητού (history) κλείνει τη σελίδα
+        pg.evaluate("()=>AK.importSheet()"); pg.wait_for_timeout(700); pg.go_back(); pg.wait_for_timeout(800)
+        _o['hist']=pg.evaluate("()=>!document.querySelector('.sheet.on') && location.hash.indexOf('profile')>=0")
+        # άλλο φύλλο μένει φύλλο με ✕
+        pg.evaluate("()=>AK.sheet({title:'t',body:AK.h('div',{text:'x'})})"); pg.wait_for_timeout(600)
+        _o['other']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return !!s&&!s.classList.contains('aspage')&&!!s.querySelector('header>.iconbtn:not(.shback)') }")
+        pg.evaluate("()=>AK.closeSheet()"); pg.wait_for_timeout(400)
+        _sr.append((_tl,_o,list(pg._errs))); c.close()
+    _ok=lambda o,k: o[k] and o[k]['page'] and o[k]['full'] and o[k]['back'] and o[k]['bfirst'] and o[k]['b44'] and o[k]['left'] and o[k]['noX'] and o[k]['grab']=='none'
+    check('screen-rule: Εισαγωγή = σελίδα όλης της οθόνης, ← αριστερά (≥ 44 px), χωρίς ✕ και λαβή (390×844 ΕΛ, 360×640 EN)', all(_ok(o,'imp') for _,o,_e in _sr), _sr)
+    check('screen-rule: Βυθόμετρο = σελίδα όλης της οθόνης, ← αριστερά (≥ 44 px), χωρίς ✕ και λαβή', all(_ok(o,'snd') for _,o,_e in _sr), _sr)
+    check('screen-rule: aria «Πίσω» / «Back» στο ←', all(o['imp']['aria']==('Πίσω' if l=='el' else 'Back') and o['snd']['aria']==o['imp']['aria'] for l,o,_e in _sr), _sr)
+    check('screen-rule: το ← και το Back του κινητού κλείνουν τη σελίδα και γυρίζουν στο Προφίλ', all(o['imp_closed'] and o['snd_closed'] and o['hist'] for _,o,_e in _sr), _sr)
+    check('screen-rule: τα υπόλοιπα φύλλα μένουν φύλλα με ✕ (χωρίς αλλαγή)', all(o['other'] for _,o,_e in _sr), _sr)
+    check('screen-rule: χωρίς σφάλματα JS', all(not e for *_x,e in _sr), _sr)
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

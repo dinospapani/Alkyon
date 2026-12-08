@@ -110,11 +110,12 @@ function sheet(o){
   else if(openSheet){ back=openSheet; back._hide(); }
   else if(limbo&&Date.now()-limbo.t<600){ back=limbo.api; clearTimeout(limbo.tm); limbo=null; }
   else dropLimbo();
-  var xc=o.cls?' '+o.cls:''; /* στάδιο 3: o.cls = επιπλέον κλάση (π.χ. 'onsp': πάνω από τη σελίδα έναρξης) */
+  var xc=(o.cls?' '+o.cls:'')+(o.page?' aspage':''); /* screen-rule 1.14.203 (Φάση I, κανόνας οθονών, Dinos 8/12 07:23): o.page = ολόκληρη σελίδα με ← (για «μέρη» όπως Εισαγωγή, Βυθόμετρο)· ίδια λογική κλεισίματος/πίσω με το φύλλο */ /* στάδιο 3: o.cls = επιπλέον κλάση (π.χ. 'onsp': πάνω από τη σελίδα έναρξης) */
   var scrim=h('div',{class:'scrim'+(parent?' stk':'')+xc}), box=h('section',{class:'sheet'+(parent?' stk':'')+xc,role:'dialog','aria-modal':'true','aria-label':o.title});
   var x=h('button',{class:'iconbtn',type:'button','aria-label':T('Κλείσιμο','Close'),html:iconSvg('close')});
   var bk=back?h('button',{class:'iconbtn shback',type:'button','aria-label':T('Πίσω','Back'),html:iconSvg('back')}):null;
-  box.append(h('div',{class:'grab'}),h('header',null,bk?h('div',{class:'shtl'},bk,h('h2',{text:o.title})):h('h2',{text:o.title}),x),h('div',{class:'body'},o.body));
+  if(o.page&&!bk){ x=h('button',{class:'iconbtn shback',type:'button','aria-label':T('Πίσω','Back'),html:iconSvg('back')}); }
+  box.append(h('div',{class:'grab'}),h('header',null,o.page&&!bk?h('div',{class:'shtl'},x,h('h2',{text:o.title})):bk?h('div',{class:'shtl'},bk,h('h2',{text:o.title})):h('h2',{text:o.title}),o.page&&!bk?null:x),h('div',{class:'body'},o.body));
   /* 1.14.57: όταν η πρώτη επικεφαλίδα μέσα στο φύλλο επαναλαμβάνει τον τίτλο του (π.χ. «Όρια ασφαλείας» δύο φορές), κρύβεται */
   try{ var fh=o.body&&o.body.querySelector&&o.body.querySelector('h2,h3'); if(fh&&String(fh.textContent||'').trim().toLowerCase()===String(o.title||'').trim().toLowerCase()&&!fh.querySelector('button,a,input')) fh.hidden=true; }catch(e){}
   document.body.append(scrim,box);
@@ -152,7 +153,7 @@ function sheet(o){
   /* κλείσιμο σέρνοντας τη λαβή προς τα κάτω */
   var y0=null, dy=0, grab=box.querySelector('.grab'), hd=box.querySelector('header');
   [grab,hd].forEach(function(z){
-    z.addEventListener('touchstart',function(e){ y0=e.touches[0].clientY; dy=0; box.style.transition='none'; },{passive:true});
+    z.addEventListener('touchstart',function(e){ if(o.page) return; /* σελίδα: όχι κλείσιμο με σύρσιμο προς τα κάτω */ y0=e.touches[0].clientY; dy=0; box.style.transition='none'; },{passive:true});
     z.addEventListener('touchmove',function(e){ if(y0==null) return; dy=Math.max(0,e.touches[0].clientY-y0); box.style.transform='translateY('+dy+'px)'; },{passive:true});
     z.addEventListener('touchend',function(){ box.style.transition=''; box.style.transform=''; if(dy>90) api.close(false,'user'); y0=null; });
   });
