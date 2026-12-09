@@ -1,0 +1,43 @@
+# Alkyon · βάθος από δορυφόρο (Sentinel-2 + ICESat-2 ATL24), πρώτη δοκιμή (Dinos 9/12/2026).
+# Τρέχει μόνο σε κλαδιά sdb-* ή με το χέρι. Γράφει μόνο στο tools/sdb/out/ του ίδιου κλαδιού. Δεν αγγίζει την εφαρμογή ούτε το main.
+name: Satellite depth (SDB)
+on:
+  workflow_dispatch:
+    inputs:
+      area:
+        description: 'Περιοχή'
+        default: latsi
+  push:
+    branches: ['sdb-*']
+    paths:
+      - 'tools/sdb/sdb.py'
+      - '.github/workflows/sdb.yml'
+permissions:
+  contents: write
+concurrency:
+  group: sdb-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sdb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet numpy rasterio h5py requests pillow
+      - name: SDB
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          SDB_AREA: ${{ inputs.area || 'latsi' }}
+        run: |
+          if [ -z "$EARTHDATA_TOKEN" ]; then echo "::warning::Δεν βρέθηκε το secret EARTHDATA_TOKEN"; fi
+          python3 tools/sdb/sdb.py
+      - name: Αποθήκευση αποτελεσμάτων στο κλαδί
+        if: always()
+        run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/sdb/out || true
+          git diff --cached --quiet || git commit -m "SDB: αποτελέσματα ${{ inputs.area || 'latsi' }}"
+          git pull --rebase --autostash && git push || true
