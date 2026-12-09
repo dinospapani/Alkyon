@@ -3819,7 +3819,7 @@ with sync_playwright() as p:
           const r0=document.querySelector('.sccv').getBoundingClientRect(); o.cvh=r0.height; o.tap=Math.min(...[...p.querySelectorAll('.scbtns .btn,.scx,.scsc .chip')].map(x=>x.getBoundingClientRect().height));
           [...p.querySelectorAll('.scsc .chip')][1].click(); await W(1200); o.L=AK.section.state().L; o.line300=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent);
           [...p.querySelectorAll('.scsc .chip')][0].click(); await W(800);
-          AK.section._setBrg(165); await W(300); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
+          const tk0=document.querySelector('.sctk').style.transform, hd0=document.querySelector('.schd').style.transform; AK.section._setBrg(165,true); await W(120); o.moved=document.querySelector('.sctk').style.transform!==tk0&&document.querySelector('.schd').style.transform!==hd0&&document.querySelectorAll('.sctk').length===3; await W(200); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
           AK.section._setBrg(40); await W(300);
           p.querySelector('.scmeas').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.msheet=!!sh; const rg=sh.querySelector('input[type=range]'); rg.value='60'; rg.dispatchEvent(new Event('input')); const di=sh.querySelector('input[type=number]'); di.value='5'; [...sh.querySelectorAll('button.btn')].pop().click(); await W(1800);
           const s2=AK.section.state(), q60=s2.P[Math.round(60/s2.L*(s2.P.length-1))]; o.m60=q60.z; o.msrc=q60.src;
@@ -3830,8 +3830,8 @@ with sync_playwright() as p:
               and len(r['chips'])==3 and ('Δείξε με το κινητό' in r['btns'][0] if EL else 'Point with the phone' in r['btns'][0]) and r['cv'] and r['cvh']>=170 and r['tap']>=40, r)
         check('shore-section ('+lang+'): τύπος βυθού για όλους (ΤΑΘΕ) στα σημάδια και στο «Τι υπάρχει στη γραμμή»· πηγή «Ενδεικτικό · EMODnet»',
               any(k in ('posi','cymo','rock','sand','other') for k in r['kinds']) and (('Τι υπάρχει στη γραμμή' in r['segs']) if EL else ('What is on the line' in r['segs'])) and 'EMODnet' in r['foot'] and (('Ενδεικτικό' in r['foot']) if EL else ('Indicative' in r['foot'])), r)
-        check('shore-section ('+lang+'): κλίμακα 300 m → σημάδια 60/120/200· γύρισμα (165°) προς τον κόλπο → «Άγνωστο βάθος» (EMODnet λέει στεριά)· «Μέτρησα εδώ» 5 m στα 60 m → η τομή γίνεται 5 m από τα δικά σου· ✕ κλείνει',
-              r['L']==300 and r['line300']==['60 m','120 m','200 m'] and '165°' in r['dir2'] and r['unk'] and r['msheet'] and r['msrc']=='mine' and abs(r['m60']-5)<0.8 and r['closed'], r)
+        check('shore-section ('+lang+'): κλίμακα 300 m → σημάδια 60/120/200· γύρισμα (165°): σημάδια και λαβή ακολουθούν αμέσως (1.14.215) προς τον κόλπο → «Άγνωστο βάθος» (EMODnet λέει στεριά)· «Μέτρησα εδώ» 5 m στα 60 m → η τομή γίνεται 5 m από τα δικά σου· ✕ κλείνει',
+              r['L']==300 and r['line300']==['60 m','120 m','200 m'] and r['moved'] and '165°' in r['dir2'] and r['unk'] and r['msheet'] and r['msrc']=='mine' and abs(r['m60']-5)<0.8 and r['closed'], r)
         check('shore-section ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,prof='shore'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
     r=pg.evaluate("""()=>({btn:!!document.querySelector('.fcsect'),fn:typeof AK.openSection})""")
