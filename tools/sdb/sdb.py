@@ -45,7 +45,7 @@ def s2_composite(items):
     import rasterio
     from rasterio.warp import transform_bounds
     from rasterio.windows import from_bounds
-    blues, greens, ref = [], [], None
+    blues, greens, reds, ref = [], [], [], None
     for f in items:
         a = f['assets']; p = f['properties']
         try:
@@ -55,21 +55,23 @@ def s2_composite(items):
                 b = src.read(1, window=win).astype('float32'); tr = src.window_transform(win); crs = src.crs
             with rasterio.open(a['green']['href']) as src:
                 g = src.read(1, window=win).astype('float32')
+            with rasterio.open(a['red']['href']) as src:
+                rd = src.read(1, window=win).astype('float32')
             with rasterio.open(a['scl']['href']) as src:  # 20 m → ξαναδειγματοληψία στα 10 m
                 win20 = from_bounds(*bb, transform=src.transform).round_offsets().round_lengths()
                 scl = src.read(1, window=win20, out_shape=b.shape, resampling=rasterio.enums.Resampling.nearest)
         except Exception as e:
             log('S2: παράλειψη', p.get('s2:product_uri', f['id']), e); continue
         off = 0.0 if p.get('earthsearch:boa_offset_applied') else (-1000.0 if float(p.get('s2:processing_baseline', '0') or 0) >= 4 else 0.0)
-        b = (b + off) / 10000.0; g = (g + off) / 10000.0
+        b = (b + off) / 10000.0; g = (g + off) / 10000.0; rd = (rd + off) / 10000.0
         m = (scl == 6) & (b > 0) & (g > 0)
-        b[~m] = np.nan; g[~m] = np.nan
+        b[~m] = np.nan; g[~m] = np.nan; rd[~m] = np.nan
         if ref is None: ref = (tr, crs, b.shape)
         elif b.shape != ref[2]: log('S2: άλλο σχήμα, παράλειψη'); continue
-        blues.append(b); greens.append(g)
+        blues.append(b); greens.append(g); reds.append(rd)
         log('S2:', f['id'], 'σύννεφα', p['eo:cloud_cover'], 'νερό', int(m.sum()))
-    B = np.nanmedian(np.stack(blues), 0); G = np.nanmedian(np.stack(greens), 0)
-    return B, G, ref, len(blues)
+    B = np.nanmedian(np.stack(blues), 0); G = np.nanmedian(np.stack(greens), 0); R = np.nanmedian(np.stack(reds), 0)
+    return B, G, R, ref, len(blues)
 
 # ---------- 2. ATL24 ----------
 def atl24_points():
@@ -79,10 +81,17 @@ def atl24_points():
     q = {'short_name': 'ATL24', 'bounding_box': f'{W},{S},{E},{N}', 'page_size': 200}
     r = requests.get('https://cmr.earthdata.nasa.gov/search/granules.json', params=q, timeout=60); r.raise_for_status()
     ents = r.json()['feed']['entry']; log('ATL24: granules', len(ents))
+    best = {}
+    for e in ents:  # ίδια λήψη σε δύο εκδόσεις (006/007): κρατάμε τη νεότερη, αλλιώς μετριούνται διπλά
+        t = e.get('title') or e.get('producer_granule_id') or ''
+        m = re.search(r'ATL24_(\d{14}_\d{8})_(\d{3})_(\d{2})', t)
+        k = m.group(1) if m else t; v = (m.group(2), m.group(3)) if m else ('0', '0')
+        if k not in best or v > best[k][0]: best[k] = (v, e)
+    ents = [v[1] for v in best.values()]; log('ATL24: μοναδικές λήψεις', len(ents))
     import h5py
     pts = []  # lat, lon, depth, track id
     shown = False
-    for k, e in enumerate(ents[:int(os.environ.get('SDB_MAX_GRANULES', '40'))]):
+    for k, e in enumerate(ents[:int(os.environ.get('SDB_MAX_GRANULES', '200'))]):
         url = next((l['href'] for l in e.get('links', []) if l['href'].endswith('.h5') and l['href'].startswith('https')), None)
         if not url: continue
         try:
@@ -110,13 +119,37 @@ def atl24_points():
             log('ATL24: σφάλμα', url.split('/')[-1], ex)
     return np.concatenate(pts) if pts else None
 
+# ---------- EMODnet (για «βαθύ νερό» και έλεγχο) ----------
+def emod_on(tr, crs, shp):
+    import rasterio
+    from rasterio.warp import reproject, Resampling
+    u = ('https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean'
+         f'&subset=Lat({S},{N})&subset=Long({W},{E})&format=image/tiff')
+    r = requests.get(u, timeout=120); r.raise_for_status()
+    with rasterio.MemoryFile(r.content) as mf, mf.open() as src:
+        out = np.full(shp, np.nan, 'float32')
+        reproject(src.read(1).astype('float32'), out, src_transform=src.transform, src_crs=src.crs or 'EPSG:4326', dst_transform=tr, dst_crs=crs, resampling=Resampling.bilinear)
+    return -out  # θετικό = βάθος
+
 # ---------- 3. Stumpf + έλεγχος ----------
 def main():
     t0 = time.time()
-    items = s2_items(); B, G, (tr, crs, shp), ns = s2_composite(items)
+    items = s2_items(); B, G, R, (tr, crs, shp), ns = s2_composite(items)
     n = 1000.0
     with np.errstate(invalid='ignore', divide='ignore'):
         ratio = np.log(n * B) / np.log(n * G)
+    try:
+        EM = emod_on(tr, crs, shp); deep = np.isfinite(G) & (EM > 60)
+        gdeep = float(np.nanmedian(G[deep])) if deep.sum() > 500 else float(np.nanpercentile(G, 20)); log('EMODnet: βαθύ νερό κελιά', int(deep.sum()), 'πράσινο βαθιού', round(gdeep, 4))
+    except Exception as ex:
+        EM = None; gdeep = float(np.nanpercentile(G, 20)); log('EMODnet: σφάλμα', ex)
+    # οπτικά βαθύ: το πράσινο δεν ξεχωρίζει από το βαθύ νερό → ο δορυφόρος δεν «βλέπει» βυθό
+    from scipy import ndimage
+    land = ~np.isfinite(G); near = ndimage.binary_dilation(land, iterations=2)
+    seen = np.isfinite(ratio) & (G > gdeep * float(os.environ.get('SDB_DEEPK', '1.25'))) & ~near
+    log('Κελιά με ορατό βυθό:', int(seen.sum()), 'από', int(np.isfinite(G).sum()))
+    with np.errstate(invalid='ignore', divide='ignore'):
+        FB, FG, FR = np.log(n * B), np.log(n * G), np.log(np.clip(n * R, 1e-3, None))
     P = atl24_points()
     rep = {'area': AREA, 'bbox': [S, W, N, E], 'scenes': ns, 'atl24_points': 0 if P is None else int(len(P))}
     if P is None or len(P) < 200:
@@ -130,15 +163,20 @@ def main():
     cells = {}
     for kk, dd, tt in zip(key, dep, trk): cells.setdefault(int(kk), ([], tt))[0].append(dd)
     K = np.array(list(cells.keys())); D = np.array([np.median(v[0]) for v in cells.values()]); TR = np.array([v[1] for v in cells.values()])
-    X = ratio.ravel()[K]; ok = np.isfinite(X) & (D > 0.5) & (D < 25)
+    X = ratio.ravel()[K]; ok = np.isfinite(X) & (D > 0.5) & (D < 25) & seen.ravel()[K]
     K, D, TR, X = K[ok], D[ok], TR[ok], X[ok]
+    F = np.stack([ratio.ravel()[K], FB.ravel()[K], FG.ravel()[K], FR.ravel()[K]], 1); okf = np.all(np.isfinite(F), 1)
+    K, D, TR, X, F = K[okf], D[okf], TR[okf], X[okf], F[okf]
     log('Κελιά με λέιζερ και δορυφόρο:', len(K), 'τροχιές', len(set(TR.tolist())))
     tracks = sorted(set(TR.tolist())); rng = np.random.default_rng(7); rng.shuffle(tracks)
     test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te
     if trn.sum() < 30 or te.sum() < 30:
         te = (np.arange(len(K)) % 3 == 0); trn = ~te; log('Λίγες τροχιές: έλεγχος με τυχαίο 1/3 των κελιών (πιο αισιόδοξος).')
     m1, m0 = robust_fit(X[trn], D[trn])
-    pred = m1 * X[te] + m0; err = pred - D[te]
+    e1 = (m1 * X[te] + m0) - D[te]
+    coef = robust_multi(F[trn], D[trn]); e2 = (F[te] @ coef[:-1] + coef[-1]) - D[te]
+    r1, r2 = float(np.sqrt(np.mean(e1 ** 2))), float(np.sqrt(np.mean(e2 ** 2))); log('Έλεγχος: Stumpf RMSE', round(r1, 2), '· πολλά κανάλια RMSE', round(r2, 2))
+    multi = r2 < r1 - 0.1; err = e2 if multi else e1; rep['model'] = 'multi' if multi else 'stumpf'; rep['coef'] = [float(c) for c in coef]
     rmse = float(np.sqrt(np.mean(err ** 2))); bias = float(np.mean(err)); mae = float(np.mean(np.abs(err)))
     bins = {}
     for lo_, hi_ in [(0, 5), (5, 10), (10, 15), (15, 25)]:
@@ -146,14 +184,26 @@ def main():
         if mm.sum() >= 10: bins[f'{lo_}-{hi_}'] = {'n': int(mm.sum()), 'rmse': round(float(np.sqrt(np.mean(err[mm] ** 2))), 2)}
     rep.update({'m1': m1, 'm0': m0, 'train': int(trn.sum()), 'test': int(te.sum()), 'rmse': round(rmse, 2), 'bias': round(bias, 2), 'mae': round(mae, 2), 'by_depth': bins})
     rep['pass'] = bool(rmse <= 2.0 and te.sum() >= 50)
-    depth = m1 * ratio + m0; depth[(depth < 0.3) | (depth > 25) | ~np.isfinite(depth)] = np.nan
+    if multi: depth = coef[0] * ratio + coef[1] * FB + coef[2] * FG + coef[3] * FR + coef[4]
+    else: depth = m1 * ratio + m0
+    depth[(depth < 0.3) | (depth > float(os.environ.get('SDB_MAXD', '20'))) | ~seen | ~np.isfinite(depth)] = np.nan
+    if EM is not None:
+        both = np.isfinite(depth) & np.isfinite(EM) & (EM > 2) & (EM < 20)
+        if both.sum() > 100: rep['vs_emodnet'] = {'n': int(both.sum()), 'median_diff_m': round(float(np.median(depth[both] - EM[both])), 2)}
+    rep['seen_cells'] = int(seen.sum()); rep['depth_cells'] = int(np.isfinite(depth).sum())
     # σημείο ελέγχου: Amphitheatre (visitcyprus: βάθος ως 18 m)
     try:
         ax, ay = wtr('EPSG:4326', crs, [32.31722], [35.07583]); c_, r_ = inv * (ax[0], ay[0]); rep['amphitheatre_m'] = None if not np.isfinite(depth[int(r_), int(c_)]) else round(float(depth[int(r_), int(c_)]), 1)
     except Exception: pass
     rep['seconds'] = round(time.time() - t0)
     log('Αποτέλεσμα:', json.dumps(rep, ensure_ascii=False))
-    write(rep, depth, (X, D, te, m1, m0), tr, crs)
+    write(rep, depth, (X, D, te, m1, m0, (F @ coef[:-1] + coef[-1]) if multi else None), tr, crs)
+
+def robust_multi(F, y):
+    A = np.hstack([F, np.ones((len(F), 1))]); m = np.ones(len(y), bool)
+    for _ in range(5):
+        c = np.linalg.lstsq(A[m], y[m], rcond=None)[0]; r = y - A @ c; s = 1.4826 * np.median(np.abs(r[m] - np.median(r[m]))); m = np.abs(r) <= max(2.5 * s, 0.5)
+    return c
 
 def robust_fit(x, y):
     m = np.ones(len(x), bool)
@@ -175,9 +225,9 @@ def write(rep, depth, fit, tr, crs):
         im = Image.fromarray(rgb); im.thumbnail((1400, 1400)); im.save(os.path.join(OUT, 'preview.png'), optimize=True)
         h, w = depth.shape; rep['shape'] = [h, w]; rep['transform'] = list(tr)[:6]; rep['crs'] = str(crs)
     if fit is not None:
-        X, D, te, m1, m0 = fit
+        X, D, te, m1, m0, PM = fit
         im = Image.new('RGB', (600, 600), 'white'); d = ImageDraw.Draw(im)
-        for x_, y_, t_ in zip(m1 * X + m0, D, te):
+        for x_, y_, t_ in zip(PM if PM is not None else m1 * X + m0, D, te):
             px, py = 40 + x_ / 25 * 540, 560 - y_ / 25 * 520
             d.point((px, py), fill=(220, 60, 40) if t_ else (40, 90, 200))
         d.line((40, 560, 580, 40), fill=(0, 0, 0)); d.text((45, 10), f"x=δορυφόρος, y=λέιζερ (0–25 m) · κόκκινο=έλεγχος RMSE {rep.get('rmse')} m", fill=(0, 0, 0))
