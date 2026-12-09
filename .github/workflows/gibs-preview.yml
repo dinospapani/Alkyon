@@ -1,0 +1,16 @@
+# Μόνο για τις εικόνες του brief GIBS (Κ1.48β). Τρέχει στο κλαδί gibs-preview. Δεν αγγίζει την εφαρμογή.
+name: GIBS preview
+on:
+  push:
+    branches: ['gibs-preview']
+    paths: ['tools/gibs/*.py', '.github/workflows/gibs-preview.yml']
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet requests pillow && python3 tools/gibs/preview.py
+      - uses: actions/upload-artifact@v4
+        with: { name: gibs-preview, path: out/ }
