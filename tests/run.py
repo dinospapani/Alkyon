@@ -3866,6 +3866,37 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# cop-sect 1.14.228: Τομή — θερμοκλινές + ρεύμα Copernicus (ίδιες κλήσεις water-clarity profile/current)')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read()
+    def _cop(r):
+        u=r.request.url; import datetime as _dt
+        if 'mode=profile' in u: body={'prof':[{'d':1,'t':20.5},{'d':3,'t':20.4},{'d':5,'t':19.0},{'d':8,'t':17.4},{'d':12,'t':17.3},{'d':20,'t':17.2},{'d':40,'t':17.0}],'date':'2026-12-09'}
+        elif 'mode=current' in u:
+            n=_dt.datetime.now(_dt.timezone.utc).replace(minute=0,second=0,microsecond=0)
+            hrs=[{'t':(n+_dt.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M:%SZ'),'kn':(0.4 if k<4 else 0.9),'dir':(165 if k<4 else 345)} for k in range(0,26)]
+            body={'now':{'kn':0.4,'dir':165},'hrs':hrs,'deep':[{'d':10,'kn':0.3,'dir':170},{'d':30,'kn':0.2,'dir':200}]}
+        else: body={}
+        r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps(body))
+    for lang in ('el','en'):
+        for mode in ('ok','none'):
+            c=ctx(b,lang=lang,prof='shore')
+            c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+            if mode=='ok': c.route('**/functions/v1/water-clarity**',_cop)
+            else: c.route('**/functions/v1/water-clarity**',lambda r: r.fulfill(status=500,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body='{}'))
+            pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+            r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+              AK.section.open(35.077423,32.316681,{brg:165}); await W(4000);
+              const el=document.querySelector('.sectp .sccop'); o.vis=!!el&&!el.hidden; o.t0=el?el.innerText:''; o.cop=!!AK.section._cop();
+              const tl=document.querySelector('.sectp .sctl'); tl.value='6'; tl.dispatchEvent(new Event('input',{bubbles:true})); await W(400); o.t6=el?el.innerText:'';
+              AK.section.close(); return o; }""")
+            EL=lang=='el'
+            if mode=='ok':
+                check('cop-sect ('+lang+'): θερμοκλινές 3–8 m με θερμοκρασίες και πηγή «Copernicus Marine … ενδεικτικό»', r['vis'] and ('Θερμοκλινές ~' if EL else 'Thermocline ~') in r['t0'] and '3–8 m' in r['t0'] and 'Copernicus Marine' in r['t0'] and (('ενδεικτικό' in r['t0']) if EL else ('indicative' in r['t0'])), r)
+                check('cop-sect ('+lang+'): ρεύμα τώρα 0,40 kn προς ΝΝΑ, κατά μήκος της γραμμής προς τα έξω · στα 30 m', (('0,40 kn' in r['t0'] and 'ΝΝΑ' in r['t0'] and 'προς τα έξω' in r['t0'] and 'στα 30 m' in r['t0']) if EL else ('0.40 kn' in r['t0'] and 'SSE' in r['t0'] and 'outwards' in r['t0'] and 'at 30 m' in r['t0'])), r['t0'])
+                check('cop-sect ('+lang+'): στη μπάρα +6 h το ρεύμα της ώρας (0,90 kn, προς την ακτή)', (('0,90 kn' in r['t6'] and 'προς την ακτή' in r['t6']) if EL else ('0.90 kn' in r['t6'] and 'towards the shore' in r['t6'])), r['t6'])
+            else:
+                check('cop-sect ('+lang+'): χωρίς απάντηση Copernicus (π.χ. εκτός Μεσογείου) → τίποτα, χωρίς σφάλμα', not r['vis'] and not r['cop'], r)
+            check('cop-sect ('+lang+','+mode+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-b 1.14.227 (Πακέτο 4): Τομή — σετ, βαθμονόμηση, πού πέφτει το δόλωμα, βάρη μέσα στο εύρος, κόλλημα, αποθήκευση γραμμής')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     TK=json.dumps([{'id':'r1','type':'rod','name':'Surf 4.20 m','lw':[80,200],'_u':1},{'id':'r2','type':'rod','name':'Light','_u':1},{'id':'l1','type':'line','name':'PE 1.5','pe':1.5,'_u':1},

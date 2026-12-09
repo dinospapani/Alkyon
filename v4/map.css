@@ -1460,6 +1460,7 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .sce i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd23f}.sectp .sce.mr,.sectp .sce.ms{color:#cfd8ea}.sectp .sce.mr i,.sectp .sce.ms i{background:transparent;box-shadow:inset -3px 1px 0 0 #cfd8ea}
 .sectp .sclvx{margin-left:52px}
 .sectp .scsky{display:block;color:#cfe3ea;margin:6px 2px 0;line-height:1.35}
+.sectp .sccop{display:block;color:#f1c2ad;margin:6px 2px 0;line-height:1.35}
 .sectp .scwarn{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:rgba(230,60,60,.14);border:1px solid rgba(255,107,107,.5)}.sectp .scwarn p{margin:2px 0;color:#ffd6d6;line-height:1.35}
 .sectp .scbtns .sccaught{grid-column:1/-1;background:#ffd23f;color:#1a1400}
 .sectp .sccv{cursor:crosshair}
