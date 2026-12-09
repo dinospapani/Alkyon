@@ -20,7 +20,7 @@
   "fmt": "png",
   "default": "2026-12-08",
   "z": 7,
-  "tiles_ok": 2
+  "tiles_ok": 1
  },
  "GHRSST_L4_MUR_Sea_Surface_Temperature": {
   "tms": "GoogleMapsCompatible_Level7",
