@@ -44,6 +44,11 @@ async function prefsOf(F, us, PF) {
     up = PF.userPrefs({ places: (ps && ps[0] && ps[0].places) || [], settings: st && st[0] && st[0].data, lastProf: ((lr || []).find((x) => x && x.p && x.s !== 'watch') || {}).p || null }); } catch (e) {}
   return up;
 }
+/* watch-pos-f: η τελευταία θέση του κινητού ΤΟΥ ΙΔΙΟΥ λογαριασμού (ιδιωτική εγγραφή ppos, τη γράφει η εφαρμογή ανά ~10′ όταν υπάρχει ρολόι). ≤ 2 ώρες αλλιώς null. */
+export async function phonePos(F, us, now) { if (!us || !us.user_id) return null;
+  try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.ppos&id=eq.main&deleted=eq.false&select=data&limit=1'); const a = r.ok ? await r.json() : []; const d = a && a[0] && a[0].data;
+    if (!d || !Number.isFinite(+d.lat) || !Number.isFinite(+d.lon) || Math.abs(+d.lat) > 90 || Math.abs(+d.lon) > 180 || !(+d.t > now - 2 * 3600e3) || +d.t > now + 600e3) return null;
+    return { lat: +d.lat, lon: +d.lon, t: +d.t }; } catch (e) { return null; } }
 async function sb(F, path, opt = {}) {
   const url = env('SUPABASE_URL'), key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) throw new Error('service key');
@@ -301,7 +306,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
   const user = async (code) => { const v = await userOf(F, code, now, ip).catch(() => null); return v && v.limited ? null : v; };
   try {
     if (req.method === 'GET') {
-      const lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
+      let lat = parseFloat(q.get('lat')), lon = parseFloat(q.get('lon'));
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return J({ ok: 0, err: 'pos' }, 400);
       if (q.get('grid') === '1') {   // 1.9.72: χάρτης βυθού για το ρολόι
         let cs = [];
@@ -336,6 +341,14 @@ export async function handle(req, F = fetch, now = Date.now()) {
           else if (pt && typeof pt === 'object' && !pt.on && tripId(pt.id) && +pt.t > now - 12 * 3600e3) o = { ...o, pe: { id: tripId(pt.id) } }; } catch (e) {}
         return o; };
       if (q.get('lite') === '1') return us ? J(await syncOf(us, { ok: 1, lite: 1, tv: 1 }), 200, 'no-store') : J({ ok: 0, err: 'code' }, 403);   /* garmin-baro: χωρίς πρόγνωση */
+      /* watch-pos-f 1.14.235 (F, Dinos 9/12 17:43): θέση της πρόγνωσης του ρολογιού. Το ρολόι στέλνει pk ('g' GPS · 's' Spot ρύθμισης · 'o' παλιό fix) και pa (ηλικία, δευτ.).
+         Σειρά: φρέσκο GPS ρολογιού (≤ 30′) → τελευταία θέση του ΚΙΝΗΤΟΥ του ίδιου λογαριασμού (≤ 2 ώρες, ιδιωτική εγγραφή ppos) → Spot → παλιό fix με σήμανση.
+         Παλιές εκδόσεις ρολογιού (χωρίς pk/pa): το κινητό αν είναι φρέσκο, αλλιώς ό,τι έστειλε το ρολόι. pl:{src,age} → γραμμή «📍 από κινητό · πριν 40′» στο ρολόι. */
+      let pl = null; const pk = q.get('pk') || '', pa = parseFloat(q.get('pa'));
+      if (us && !(pk === 'g' && Number.isFinite(pa) && pa <= 1800)) { const pp = await phonePos(F, us, now); if (pp) { lat = pp.lat; lon = pp.lon; pl = { src: 'p', age: Math.round((now - pp.t) / 60000) }; } }
+      if (!pl && pk === 's') pl = { src: 's' };
+      else if (!pl && pk === 'o') pl = { src: 'o', age: Number.isFinite(pa) ? Math.round(pa / 60) : null };
+      const withPl = (o) => (pl ? { ...o, pl } : o);
       const PF = await loadPF(F, now);
       /* 1.14.87 (P1.3a): το ρολόι βαθμολογεί με τις ρυθμίσεις του χρήστη (προφίλ ψαρέματος, είδος-στόχος, όρια), όπως η εφαρμογή του. Ο κανόνας είναι ο PF.userPrefs.
          Χωρίς κωδικό ή αν κάτι αποτύχει: όπως πριν (σκάφος, χωρίς είδος, προεπιλεγμένα όρια). */
@@ -362,7 +375,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
           const tc = trollSpots(a || [], lat, lon); if (tc.length) o = { ...o, tc }; } catch (e) {}
         o = await syncOf(us, o);
         return o; };
-      const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(small(await withDue(hit.v)), 200, 'private, max-age=300');
+      const hit = mem.fc.get(key); if (hit && now - hit.at < 30 * 60e3) return J(withPl(small(await withDue(hit.v))), 200, 'private, max-age=300');
       const reg = env('SB_REGION') || '';
       const omLog = (n, ms, e) => { try { console.log('watch om: try ' + n + ' ' + ms + 'ms ' + (reg || '?') + ' ' + String(e && e.message || e).slice(0, 80)); } catch (x) {} };
       let fc;
@@ -370,18 +383,19 @@ export async function handle(req, F = fetch, now = Date.now()) {
       catch (e) {
         const old = mem.fc.get('s:' + key);
         try { console.log('watch fc fail ' + (reg || '?') + ' ' + lat.toFixed(1) + ',' + lon.toFixed(1) + ' stale=' + (old && now - old.at < STALE_MS ? 1 : 0)); } catch (x) {}
-        if (old && now - old.at < STALE_MS) return J(small(await withDue({ ...old.v, st: 1 })), 200, 'private, max-age=120');
+        if (old && now - old.at < STALE_MS) return J(withPl(small(await withDue({ ...old.v, st: 1 }))), 200, 'private, max-age=120');
         throw e;
       }
       const v = compact(PF, fc, en, lat, lon); if (mem.fc.size > 300) mem.fc.clear(); mem.fc.set(key, { at: now, v }); mem.fc.set('s:' + key, { at: now, v });
-      return J(small(await withDue(v)), 200, 'private, max-age=300');
+      return J(withPl(small(await withDue(v))), 200, 'private, max-age=300');
     }
     if (req.method === 'POST') {
       let b = {}; try { b = await req.json(); } catch (e) {}
       const us0 = await userOf(F, b.code, now, ip); if (us0 && us0.limited) return J({ ok: 0, err: 'rate' }, 429);
       const us = us0; if (!us) return J({ ok: 0, err: 'code' }, 403);
       /* 1.14.88: το προφίλ ψαρέματος του χρήστη για ό,τι γράφει το ρολόι (υπολογίζεται μία φορά, μόνο όταν χρειαστεί) */
-      let wp = null; const wprof = async () => { if (wp == null) { let PFw = null; try { PFw = await loadPF(F, now); } catch (e) {} wp = (await prefsOf(F, us, PFw)).prof || 'boat'; } return wp; };
+      /* watch-pos-f C: ΠΟΤΕ «boat» από μαντεψιά (πριν: || 'boat'). Χωρίς ρύθμιση → null και το κινητό βάζει της εξόδου / της εφαρμογής. pf:1 = από τις ρυθμίσεις του χρήστη */
+      let wp; const wprof = async () => { if (wp === undefined) { let PFw = null; try { PFw = await loadPF(F, now); } catch (e) {} wp = (await prefsOf(F, us, PFw)).prof || null; } return wp; };
       const t0 = Number.isFinite(+b.t) ? +b.t : Number.isFinite(+b.ts) ? +b.ts * 1000 : NaN;   // το ρολόι στέλνει ts σε δευτερόλεπτα
       const t = t0 > 1.5e12 && t0 < now + 600e3 ? t0 : now;
       /* trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): η έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή που διαβάζει μόνο το κινητό του χρήστη και ξεκινά την ίδια έξοδο */
@@ -409,7 +423,7 @@ export async function handle(req, F = fetch, now = Date.now()) {
         let km = 0; for (let i = 1; i < pts.length; i++) { const [a, c] = [pts[i - 1], pts[i]], R = 6371, dl = (c[0] - a[0]) * Math.PI / 180, dn = (c[1] - a[1]) * Math.PI / 180, x = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * Math.PI / 180) * Math.cos(c[0] * Math.PI / 180) * Math.sin(dn / 2) ** 2; km += 2 * R * Math.asin(Math.sqrt(x)); }
         const lp = localParts(s0, tz != null ? tz : tzOf(s0)), en = us.lang === 'en', tid = tripId(b.tid) || rid(), mid = pts.length ? pts[Math.floor(pts.length / 2)] : null;
         const n = Math.max(0, Math.min(999, Math.floor(+b.n) || 0));
-        const data = { id: tid, sid: tid, prof: await wprof(), date: lp.date, spot: '', tech: '', species: '', count: n, kg: 0, startMs: s0, endMs: e0, km: Math.round(km * 10) / 10, track: pts, lat: mid ? mid[0] : null, lon: mid ? mid[1] : null,
+        const tprof = await wprof(); const data = { id: tid, sid: tid, prof: tprof, ...(tprof ? { pf: 1 } : {}), date: lp.date, spot: '', tech: '', species: '', count: n, kg: 0, startMs: s0, endMs: e0, km: Math.round(km * 10) / 10, track: pts, lat: mid ? mid[0] : null, lon: mid ? mid[1] : null,
           notes: recNote(en, b.dev), src: 'watch', _u: now };
         const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'trips', id: tid, data, deleted: false, updated_at: new Date(now).toISOString() }]) });
         if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status, detail: (await r.text()).slice(0, 200) }, 502);
@@ -506,10 +520,13 @@ export async function handle(req, F = fetch, now = Date.now()) {
       }
       const kind = b.kind === 'miss' ? 'miss' : b.kind === 'pest' ? 'pest' : 'fish';
       const lp = localParts(t, Number.isFinite(+b.tz) ? +b.tz : tzOf(t)), en = us.lang === 'en';
-      const lat = Number.isFinite(+b.lat) && Math.abs(+b.lat) > 0.01 ? Math.round(+b.lat * 1e5) / 1e5 : null, lon = Number.isFinite(+b.lon) && Math.abs(+b.lon) > 0.01 ? Math.round(+b.lon * 1e5) / 1e5 : null;
+      /* watch-pos-f: pna:1 = το ρολόι δεν είχε φρέσκο GPS → χωρίς θέση (ποτέ προεπιλεγμένη)· το κινητό τη συμπληρώνει από διαδρομή/GPS ή γράφει «Άγνωστη θέση» */
+      const noPos = +b.pna === 1, lat0 = !noPos && Number.isFinite(+b.lat) && Math.abs(+b.lat) > 0.01 && Math.abs(+b.lat) <= 90 ? Math.round(+b.lat * 1e5) / 1e5 : null, lon0 = lat0 != null && Number.isFinite(+b.lon) && Math.abs(+b.lon) > 0.01 && Math.abs(+b.lon) <= 180 ? Math.round(+b.lon * 1e5) / 1e5 : null;
+      const lat = lon0 == null ? null : lat0, lon = lon0;
+      const prof = await wprof();
       const id = tripId(b.cid) || rid();   // 1.9.75: ο κωδικός του ρολογιού, για αναίρεση/αλλαγή αργότερα
       const data = { id, date: lp.date, time: lp.time, species: kind === 'pest' ? (en ? 'Silver-cheeked toadfish' : 'Λαγοκέφαλος') : '', latin: kind === 'pest' ? 'Lagocephalus sceleratus' : '', bait: '', tech: '', depth: null, kg: null, len: null,
-        notes: '', place: '', lat, lon, photo: false, src: 'watch', prof: await wprof(), _u: now, ...(kind === 'miss' ? { miss: true } : {}), ...(kind === 'pest' ? { pest: true } : {}), ...(Math.floor(+b.n) > 1 && Math.floor(+b.n) < 100 ? { cnt: Math.floor(+b.n) } : {}), ...(tripId(b.trip) ? { trip: tripId(b.trip) } : {}), ...(kind === 'fish' && b.tr && typeof b.tr === 'object' ? { wtr: { m: b.tr.m === 'b' ? 'bottom' : 'surface', kn: Number.isFinite(+b.tr.kn) ? Math.round(+b.tr.kn * 10) / 10 : null, hd: Number.isFinite(+b.tr.hd) ? Math.round(+b.tr.hd) : null, n: Number.isFinite(+b.tr.n) && +b.tr.n > 0 && +b.tr.n < 100 ? Math.round(+b.tr.n) : null, ln: Number.isFinite(+b.tr.ln) && +b.tr.ln > 0 && +b.tr.ln < 400 ? Math.round(+b.tr.ln) : null, bd: Number.isFinite(+b.tr.bd) && +b.tr.bd > 0 && +b.tr.bd < 500 ? Math.round(+b.tr.bd * 10) / 10 : null, cl: Number.isFinite(+b.tr.cl) && Math.abs(+b.tr.cl) < 100 ? Math.round(+b.tr.cl * 10) / 10 : null } } : {}) }; /* 1.6.4: συρτή από το ρολόι */
+        notes: '', place: '', lat, lon, photo: false, src: 'watch', prof, ...(prof ? { pf: 1 } : {}), ...(lat == null ? { pna: 1 } : {}), _u: now, ...(kind === 'miss' ? { miss: true } : {}), ...(kind === 'pest' ? { pest: true } : {}), ...(Math.floor(+b.n) > 1 && Math.floor(+b.n) < 100 ? { cnt: Math.floor(+b.n) } : {}), ...(tripId(b.trip) ? { trip: tripId(b.trip) } : {}), ...(kind === 'fish' && b.tr && typeof b.tr === 'object' ? { wtr: { m: b.tr.m === 'b' ? 'bottom' : 'surface', kn: Number.isFinite(+b.tr.kn) ? Math.round(+b.tr.kn * 10) / 10 : null, hd: Number.isFinite(+b.tr.hd) ? Math.round(+b.tr.hd) : null, n: Number.isFinite(+b.tr.n) && +b.tr.n > 0 && +b.tr.n < 100 ? Math.round(+b.tr.n) : null, ln: Number.isFinite(+b.tr.ln) && +b.tr.ln > 0 && +b.tr.ln < 400 ? Math.round(+b.tr.ln) : null, bd: Number.isFinite(+b.tr.bd) && +b.tr.bd > 0 && +b.tr.bd < 500 ? Math.round(+b.tr.bd * 10) / 10 : null, cl: Number.isFinite(+b.tr.cl) && Math.abs(+b.tr.cl) < 100 ? Math.round(+b.tr.cl * 10) / 10 : null } } : {}) }; /* 1.6.4: συρτή από το ρολόι */
       const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'bites', id, data, deleted: false, updated_at: new Date(now).toISOString() }]) });
       if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status, detail: (await r.text()).slice(0, 200) }, 502);   // 409 = το ρολόι το ξανάστειλε
       return J({ ok: 1, id, time: lp.time });

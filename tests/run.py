@@ -4013,6 +4013,25 @@ with sync_playwright() as p:
     check('shoal-calm: υπόμνημα «⚠ κίνδυνος (βράχος, ναυάγιο, ξέρα)»', 'κίνδυνος (βράχος, ναυάγιο, ξέρα)' in q2['leg'], q2['leg'])
     check('shoal-calm: ΤΚΧ ανοιχτό — 2ο άνοιγμα από τη μνήμη του κινητού (κανένα νέο αίτημα EMODnet), με το «safe» της προειδοποίησης πορείας', n1>0 and EMC[0]==n1 and q1['dls'] and q2['dls'] and sorted(q1['k'])==sorted(q2['k']), [n1,EMC[0],q1,q2])
     check('shoal-calm ΤΚΧ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# watch-pos-f 1.14.235 (F + C): ψάρι ρολογιού χωρίς GPS → θέση από κινητό ή «Άγνωστη θέση» + «Πρόσθεσε θέση»· προφίλ της εφαρμογής')
+    import datetime as _wd
+    for lang in ('el','en'):
+        _n=_wd.datetime.now(); _d=_n.strftime('%Y-%m-%d'); _t=(_n-_wd.timedelta(minutes=3)).strftime('%H:%M'); _t2=(_n-_wd.timedelta(minutes=40)).strftime('%H:%M')
+        W1=json.dumps([{'id':'wpf1','date':_d,'time':_t,'species':'','lat':None,'lon':None,'pna':1,'src':'watch','prof':None,'_u':1},
+                       {'id':'wpf2','date':_d,'time':_t2,'species':'','lat':None,'lon':None,'pna':1,'src':'watch','prof':None,'_u':1},
+                       {'id':'wpf3','date':_d,'time':_t,'species':'','lat':35.06,'lon':32.46,'src':'watch','prof':'boat','_u':1}])
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__wp){sessionStorage.__wp=1;localStorage.setItem('alkyon-bites',JSON.stringify(%s));localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.7712,lon:32.4213,t:Date.now()-60000}));}"%W1)
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(6000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), g=id=>AK.store.get('bites',id), o={};
+          o.a=[g('wpf1').lat,g('wpf1').lon,g('wpf1').posq,g('wpf1').pna,g('wpf1').prof]; o.b=[g('wpf2').lat,g('wpf2').pna,g('wpf2').prof]; o.c=[g('wpf3').lat,g('wpf3').prof];
+          AK.biteDetail(g('wpf2')); await W(800); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.txt=sh?sh.innerText:''; o.btn=!!sh&&[...sh.querySelectorAll('button')].some(x=>/Πρόσθεσε θέση|Add position/.test(x.textContent));
+          o.map=!!sh&&[...sh.querySelectorAll('button')].some(x=>/^Στον χάρτη$|^On the map$/.test(x.textContent.trim())); return o; }""")
+        EL=lang=='el'
+        check('watch-pos-f ('+lang+'): ψάρι ρολογιού χωρίς GPS, κινητό με GPS 1′ πριν → θέση από το κινητό (posq phone), χωρίς pna· προφίλ της εφαρμογής (στεριά), όχι «σκάφος»', r['a'][0]==34.7712 and r['a'][2]=='phone' and r['a'][3] is None and r['a'][4]=='shore', r)
+        check('watch-pos-f ('+lang+'): ψάρι 40′ πριν χωρίς διαδρομή → «Άγνωστη θέση» (pna), χωρίς σημείο· η κάρτα γράφει «Άγνωστη θέση» με κουμπί «Πρόσθεσε θέση», χωρίς «Στον χάρτη»',
+              r['b'][0] is None and r['b'][1]==1 and (('Άγνωστη θέση' if EL else 'Unknown position') in r['txt']) and r['btn'] and not r['map'], r)
+        check('watch-pos-f ('+lang+'): ψάρι με θέση από το ρολόι μένει όπως ήταν· «boat» χωρίς pf (παλιός server) → προφίλ της εφαρμογής', r['c']==[35.06,'shore'], r)
+        check('watch-pos-f: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-c 1.14.230 (Πακέτο 5): Τομή — «Συνήθως συχνάζουν» ανά ζώνη (βυθός FishBase/SeaLifeBase, εγκρίθηκε 9/12 16:26)')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     for lang in ('el','en'):

@@ -101,18 +101,39 @@ function sheet(){ var body=h('div',{class:'bform gmn'}), sh=B.sheet({title:T('Ρ
       el.textContent=stText(r); }); } }
   paint(); }
 B.garmin={sheet:sheet,code:function(){ var s=ls.get(K,null); return s&&s.code; }};
+/* watch-pos-f 1.14.235 (F + C, Dinos 9/12 17:43 σειρά «J → 4 διορθώσεις → F», 19:33 «Γ»): ψάρι ρολογιού ΧΩΡΙΣ θέση (το ρολόι δεν είχε φρέσκο GPS, pna:1)
+   → θέση από (1) τη διαδρομή της εξόδου του κινητού ±5′, (2) το GPS του κινητού αν η ώρα του είναι ως 10′ από το ψάρι· αλλιώς «Άγνωστη θέση» (pna)
+   και το ψάρι μένει έξω από χάρτη / Καλύτερα σημεία / μάθηση μέχρι να μπει θέση (κάρτα ψαριού › «Πρόσθεσε θέση»). Πριν το ρολόι έγραφε το τελευταίο παλιό fix του. */
+var FIVE=5*60000, TEN=10*60000;
+function posFill(ms,trips){ var best=null, bd=FIVE+1;
+  try{ var t=ls.get('alkyon-track',null); if(t&&Array.isArray(t.pts)) t.pts.forEach(function(q){ var d=Math.abs((+q[2]||0)-ms); if(d<bd&&typeof q[0]==='number'){ bd=d; best={lat:q[0],lon:q[1],src:'track'}; } }); }catch(e){}
+  (trips||[]).forEach(function(x){ if(!Array.isArray(x.track)||!Array.isArray(x.trackT)||!(x.startMs>0)||ms<x.startMs-FIVE||ms>(x.endMs||x.startMs)+FIVE) return;
+    for(var i=0;i<x.track.length&&i<x.trackT.length;i++){ var d=Math.abs(x.startMs+x.trackT[i]*1000-ms), q=x.track[i]; if(d<bd&&q&&typeof q[0]==='number'){ bd=d; best={lat:q[0],lon:q[1],src:'track'}; } } });
+  if(best) return {lat:+(+best.lat).toFixed(5),lon:+(+best.lon).toFixed(5),src:best.src};
+  var p=B.lastPos&&B.lastPos(); if(p&&typeof p.lat==='number'&&p.t>0&&Math.abs(p.t-ms)<=TEN) return {lat:p.lat,lon:p.lon,src:'phone'};
+  return null; }
+B.watchPosFill=posFill;
+/* watch-pos-f: η τελευταία θέση του κινητού για την πρόγνωση του ρολογιού όταν το ρολόι δεν έχει φρέσκο GPS. Ιδιωτική εγγραφή kind 'ppos' (μόνο ο ίδιος·
+   οι φίλοι δεν διαβάζουν εγγραφές, μόνο friend_view με είδος/ώρα). Ανά ~10′, μόνο όταν υπάρχει συνδεδεμένο ρολόι, θέση ~100 m. */
+var pposLast=0;
+function ppos(){ try{ var cl=C(), p=B.lastPos&&B.lastPos(); if(!cl||!B.garmin.code()||!p||typeof p.lat!=='number'||!(p.t>0)||Date.now()-p.t>2*3600000) return; if(Date.now()-pposLast<9*60000) return; pposLast=Date.now();
+  cl.rest('records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:cl.session().uid,kind:'ppos',id:'main',data:{lat:+p.lat.toFixed(3),lon:+p.lon.toFixed(3),t:p.t},deleted:false,updated_at:new Date().toISOString()}])}).catch(function(){}); }catch(e){} }
+B.watchPpos=ppos;
 /* ψάρια από το ρολόι: έξοδος και συνθήκες (μία φορά για το καθένα) */
 function fix(){ try{
   var st=S(); if(!st||!st.raw) return;
   /* 1.1.0: έξοδοι από το ρολόι (δραστηριότητα «Ψάρεμα»): προφίλ ψαρέματος και μήνυμα, μία φορά */
   var wt=st.raw('trips').filter(function(t){ return t&&t.src==='watch'&&!t.deleted&&!t._wfix; });
-  wt.forEach(function(t){ st.save('trips',Object.assign({},t,{_wfix:1,prof:t.prof||B.prof()})); });
+  wt.forEach(function(t){ st.save('trips',Object.assign({},t,{_wfix:1,prof:(t.pf&&t.prof)||B.prof()})); });   /* watch-pos-f C: ποτέ «σκάφος» από μαντεψιά του server */
   if(wt.length){ B.emit('store','alkyon-trips'); B.toast(wt.length===1?T('1 έξοδος από το ρολόι, με διαδρομή.','1 trip from the watch, with track.'):wt.length+T(' έξοδοι από το ρολόι.',' trips from the watch.')); }
   var bs=st.raw('bites').filter(function(b){ return b&&b.src==='watch'&&!b.deleted&&!b._wfix; }); if(!bs.length) return;
   var trips=st.raw('trips').filter(function(t){ return !t.deleted&&t.startMs; }), act=ls.get('alkyon-safe',{})||{};
   bs.forEach(function(b){ var p=b.date.split('-').map(Number), q=(b.time||'00:00').split(':').map(Number), ms=new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(), o=Object.assign({},b,{_wfix:1});
     if(!o.trip){ if(act.active&&act.id&&act.start&&ms>=act.start-600000) o.trip=act.id; else { var t=trips.filter(function(x){ return ms>=x.startMs-600000&&ms<=(x.endMs||x.startMs)+600000; })[0]; if(t) o.trip=t.sid||t.id; } }
-    o.prof=o.prof||B.prof();
+    /* watch-pos-f C: προφίλ = της εξόδου, αλλιώς της εφαρμογής (pf: ο server το πήρε από τις ρυθμίσεις σου)· ποτέ «σκάφος» από μόνο του */
+    var tp=null; if(o.trip){ var tt=trips.filter(function(x){ return (x.sid||x.id)===o.trip; })[0]; if(tt&&tt.prof) tp=tt.prof; else if(act.active&&act.id===o.trip) tp=B.prof(); }
+    o.prof=tp||(o.pf?o.prof:null)||B.prof();
+    if(typeof o.lat!=='number'||typeof o.lon!=='number'){ var fp=posFill(ms,trips); if(fp){ o.lat=fp.lat; o.lon=fp.lon; o.posq=fp.src; delete o.pna; } else { o.lat=null; o.lon=null; o.pna=1; } }
     st.save('bites',o); try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(o); }catch(e){}
     /* 1.6.4: συρτή από το ρολόι: το ψάρι πηγαίνει εκεί που ήταν το δόλωμα */
     if(o.wtr&&B.troll&&B.troll.fromWatch) B.troll.fromWatch(o,ms).then(function(x){ if(!x) return; var cur=st.get('bites',o.id); if(!cur||cur.troll) return; st.save('bites',Object.assign({},cur,{lat:x.lat,lon:x.lon,boatLat:x.boatLat,boatLon:x.boatLon,troll:x.troll,tech:cur.tech||x.tech},cur.depth==null&&x.depth!=null?{depth:x.depth,depthSrc:x.depthSrc}:{})); B.emit('store','alkyon-bites'); }); });
@@ -125,6 +146,7 @@ B.on&&B.on('sync',function(s){ if(s&&!/…$/.test(s.msg||'')) setTimeout(fix,300
    Πριν σταματούσε με σβηστή οθόνη (!document.hidden) και το «Άλλαξα τεχνητό» δεν εμφανιζόταν στο ρολόι. */
 setInterval(function(){ try{ var a=ls.get('alkyon-safe',{})||{}; if(a.active&&B.garmin.code()&&C()&&C().sync) C().sync(); }catch(e){} },120000);
 setTimeout(fix,4000);
+setInterval(ppos,60000); setTimeout(ppos,8000);
 /* Apple Watch / Wear OS: σε κάθε άνοιγμα της εφαρμογής του κινητού ο κωδικός ξαναστέλνεται (π.χ. νέο ή επανεγκατεστημένο ρολόι) */
 setTimeout(function(){ var c=B.garmin.code(); if(c) push(c); },6000);
 })();

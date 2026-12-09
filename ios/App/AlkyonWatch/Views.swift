@@ -151,6 +151,7 @@ struct TodayV: View {
                         if let r = ji(t, "r"), let st = ji(t, "st") { let before = nm < st && nm >= r; StatV(ic: before ? "set" : "rise", v: Geo.minHm(before ? st : r)) }
                     }
                     if Sender.size() > 0 { Tx("↑ " + L.t("QShort", Sender.size()), 10, pc(7)) }
+                    if let pl = e.plText() { Tx(pl, 10, pc(7)) }   // watch-pos-f
                 }.padding(.horizontal, 18)
             }
         }

@@ -22,8 +22,9 @@ function tripProfs(){ if(!tpBySid||Date.now()-tpAt>5000){ tpBySid={}; tpAt=Date.
 function isLakeRec(x,isTrip){ var p=x&&x.prof; if(!p&&!isTrip&&x&&x.trip) p=tripProfs()[x.trip]; return p==='lake'; }
 function envOk(x,isTrip){ return isLakeRec(x,isTrip)===lakeNow(); }
 function bitesAll(){ return B.records('bites').filter(function(b){ return !b.deleted&&!B.pest(b)&&envOk(b,false); }); }
-function act(){ return bitesAll().filter(function(b){ return !b.miss&&!b.gear; }); }
-function misses(){ return bitesAll().filter(function(b){ return b.miss; }); }
+/* watch-pos-f: ψάρι ρολογιού με «Άγνωστη θέση» (pna) δεν μετρά στη μάθηση μέχρι να μπει θέση */
+function act(){ return bitesAll().filter(function(b){ return !b.miss&&!b.gear&&!b.pna; }); }
+function misses(){ return bitesAll().filter(function(b){ return b.miss&&!b.pna; }); }
 function trips(){ return B.records('trips').filter(function(t){ return !t.deleted&&envOk(t,true); }); }
 function model(){ return PP.build(trips(),act(),{utcMin:utcMin(),misses:misses()}); }
 function calib(){ return PP.calib(trips(),act(),{utcMin:utcMin(),misses:misses()}); }

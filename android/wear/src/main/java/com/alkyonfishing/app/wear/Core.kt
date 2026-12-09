@@ -96,10 +96,11 @@ object Api {
         c.disconnect(); code
     } catch (e: Exception) { 0 }
 
-    fun forecast(lat: Double, lon: Double, bg: Boolean = false): JSONObject? {
+    fun forecast(lat: Double, lon: Double, bg: Boolean = false, pk: String? = null, pa: Double? = null): JSONObject? {
         val q = mutableMapOf("lat" to String.format(Locale.US, "%.2f", lat), "lon" to String.format(Locale.US, "%.2f", lon), "lang" to if (L.el) "el" else "en")
         if (bg) q["bg"] = "1"
-        if (P.linked() && !bg) q["code"] = P.code
+        if (P.linked()) q["code"] = P.code   // watch-pos-f: και στο παρασκήνιο, ώστε ο server να βρει τη θέση του κινητού σου
+        if (pk != null) q["pk"] = pk; if (pa != null) q["pa"] = pa.toLong().toString()
         return get(q)?.takeIf { it.has("ok") }
     }
     /* watch-parity 1.14.210 (Κ1.24, όπως το Garmin): ελαφρύ ρώτημα σε έξοδο κάθε ~60″ — μόνο pt/pe/lw/ua, χωρίς πρόγνωση */

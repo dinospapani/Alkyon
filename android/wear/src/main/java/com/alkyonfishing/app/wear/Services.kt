@@ -195,7 +195,10 @@ class AlertWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         if (P.b("turnAlert") || P.b("bestAlert")) {
             val loc = P.arr("loc")
             val lat = if (loc.length() >= 2) loc.getDouble(0) else P.d("homeLat"); val lon = if (loc.length() >= 2) loc.getDouble(1) else P.d("homeLon")
-            val d = Api.forecast(lat, lon, bg = true)
+            /* watch-pos-f: η θέση του παρασκηνίου κρατά ώρα και είδος· μετά από 30′ το GPS θεωρείται παλιό και ο server παίρνει του κινητού */
+            val lk = if (loc.length() >= 4) loc.optInt(3) else 0; val pk = when (lk) { 1 -> "g"; 2 -> "s"; 3 -> "o"; else -> null }
+            val pa = if (loc.length() >= 4) maxOf(0.0, now - loc.optDouble(2)) else null
+            val d = Api.forecast(lat, lon, bg = true, pk = pk, pa = pa)
             if (d != null) {
                 P.put("bgd", d.put("got", now))
                 Surfaces.update(c)
