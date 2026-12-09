@@ -187,6 +187,11 @@ def main():
     if multi: depth = coef[0] * ratio + coef[1] * FB + coef[2] * FG + coef[3] * FR + coef[4]
     else: depth = m1 * ratio + m0
     depth[(depth < 0.3) | (depth > float(os.environ.get('SDB_MAXD', '20'))) | ~seen | ~np.isfinite(depth)] = np.nan
+    if EM is not None: depth[np.isfinite(EM) & (EM > 30)] = np.nan  # μακριά στα βαθιά = θόρυβος, όχι βυθός
+    lab, nl = ndimage.label(np.isfinite(depth))  # κρατάμε μόνο κομμάτια που ακουμπούν τη ζώνη της ακτής
+    if nl:
+        touch = np.unique(lab[ndimage.binary_dilation(land, iterations=6) & (lab > 0)])
+        depth[~np.isin(lab, touch)] = np.nan
     if EM is not None:
         both = np.isfinite(depth) & np.isfinite(EM) & (EM > 2) & (EM < 20)
         if both.sum() > 100: rep['vs_emodnet'] = {'n': int(both.sum()), 'median_diff_m': round(float(np.median(depth[both] - EM[both])), 2)}
