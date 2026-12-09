@@ -4505,7 +4505,7 @@ with sync_playwright() as p:
             u=route.request.url
             if '/rest/v1/records' in u and 'kind=eq.wbaro' in u:
                 now=int(time.time()*1000); pts=[[now-k*900000-120000, round(1012.0+(16-k)*0.15,1)] for k in range(16,-1,-1)]
-                return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin'}}])
+                return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin','v':2}}])   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ watch-baro-j: v:2
             if '/rest/v1/watch_links' in u:
                 return route.fulfill(json=[{'last_used_at':None if lu_hours is None else time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-lu_hours*3600))}])
             return route.fulfill(json=[])
@@ -4525,12 +4525,43 @@ with sync_playwright() as p:
     pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[(s.querySelector('.gmacct')||{}).textContent||'', !!s.querySelector('.gmwarn')]:null; }")
     check('garmin-baro: ρολόι συνδέθηκε πρόσφατα → «✓» χωρίς προειδοποίηση', r and '✓' in r[0] and not r[1] and not pg._errs, [r,pg._errs]); c.close()
+    print('# watch-baro-j: πίεση ρολογιού — μόνο αλλαγές, επίπεδο από μοντέλο, παλιά σειρά άκυρη')
+    for _mode in ('v2','old'):
+        def _wj_route(route,_req=None,_mode=_mode):
+            u=route.request.url
+            if '/rest/v1/records' in u and 'kind=eq.wbaro' in u:
+                now=int(time.time()*1000); pts=[[now-k*900000-120000, round(1042.0+(16-k)*0.05,1)] for k in range(16,-1,-1)]
+                pts=[[q[0],q[1]+(8.0 if i>=9 else 0)] for i,q in enumerate(pts)]   # άλμα 8 hPa (αλλαγή υψομέτρου / Auto) → νέο κομμάτι
+                d={'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin'}
+                if _mode=='v2': d['v']=2
+                return route.fulfill(json=[{'data':d}])
+            return route.fulfill(json=[])
+        c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _wj_route); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
+        r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
+          const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'), d=m?m.getAttribute('d'):''; return {pml:!!m, moves:(d.match(/M/g)||[]).length, gp:g?g.textContent:''}; }""")
+        import re as _rj
+        if _mode=='v2':
+            _gv=_rj.findall(r'(\d{3,4}(?:[.,]\d)?)',r and r['gp'] or '')
+            _gv=float(_gv[0].replace(',','.')) if _gv else 0
+            check('watch-baro-j: σειρά ρολογιού +23 hPa (διπλό υψόμετρο) με άλμα 8 hPa → γραμμή στο επίπεδο του μοντέλου (όχι ~1042), σε 2 κομμάτια',
+                  r and r['pml'] and r['moves']>=2 and 950<_gv<1035 and not pg._errs, [r,_gv,pg._errs])
+        else:
+            check('watch-baro-j: παλιά σειρά χωρίς v:2 → καμία γραμμή ⌚, καμία τιμή', r and not r['pml'] and not r['gp'] and not pg._errs, [r,pg._errs])
+        c.close()
+    c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', lambda r: r.fulfill(json=[])); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const now=Date.now(), d=new Date(now-3*3600000), pad=n=>String(n).padStart(2,'0');
+      const pts=[]; for(let k=0;k<30;k++) pts.push([now-6*3600000+k*900000,1042+k*0.01]);
+      const id='wj'+now; AK.store.save('bites',{id,date:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),time:pad(d.getHours())+':'+pad(d.getMinutes()),species:'Σαργός',lat:35.0,lon:33.3,wbaro:{pts,src:'garmin'},ptm:{v:'fast',d3:-3.2,src:'garmin',n:12}});
+      const n=AK.pdynWFix(); await W(300); const b1=AK.store.get('bites',id); return {n,inv:b1.wbaro&&b1.wbaro.inv,kept:b1.wbaro&&b1.wbaro.pts.length,ptm:b1.ptm||null}; }""")
+    check('watch-baro-j: ψάρι με παλιά σειρά ρολογιού → σημαδεύεται άκυρη (δεν σβήνεται), η μετρημένη τάση από αυτήν φεύγει', r and r['n']>=1 and r['inv']=='alt2' and r['kept']==30 and r['ptm'] is None, r)
+    check('watch-baro-j: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# catch-baro (1.14.147): πίεση Garmin στο γράφημα του ψαριού, κρατιέται στο ψάρι (±6 ώρες)')
     def _cb_route(route):   # μετρήσεις κοντά στο (ψεύτικο) μοντέλο της ώρας του ψαριού (~1005 hPa), όπως ένα σωστό βαρόμετρο
         u=route.request.url
         if '/rest/v1/records' in u and 'kind=eq.wbaro' in u:
             now=int(time.time()*1000); pts=[[now-k*900000-120000, round(1005.0+(16-k)*0.1,1)] for k in range(16,-1,-1)]
-            return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin'}}])
+            return route.fulfill(json=[{'data':{'pts':pts,'lat':35.0,'lon':33.3,'src':'garmin','v':2}}])   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ watch-baro-j: v:2
         return route.fulfill(json=[])
     c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _cb_route); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), P=n=>String(n).padStart(2,'0'), d=new Date(Date.now()-90*60000), o={};

@@ -34,8 +34,9 @@ function bms(b){ try{ return B.biteMs(b); }catch(e){ return null; } }
 function cnt(o,k,n){ o[k]=(o[k]||0)+(n||1); }
 function bars(c,rows,fmt){ var mx=Math.max.apply(null,rows.map(function(r){ return r[1]; }).concat([1])); rows.forEach(function(r){ c.append(h('div',{class:'bar'},h('span',{class:'bl',text:r[0]}),h('span',{class:'bt'},h('i',{style:{width:Math.max(3,Math.round(r[1]/mx*100))+'%'}})),h('span',{class:'bv',text:fmt?fmt(r):String(r[1])}))); }); }
 /* προβλήματα δεδομένων: μελλοντική ημερομηνία, χωρίς θέση, πιθανό λάθος πρόσημο (μακριά από τα άλλα ψάρια του ίδιου χρήστη, κοντά με αλλαγμένο «−») */
-function problems(bs){ var now=Date.now(), out={future:[],nopos:[],sign:[]}, byU={};
+function problems(bs){ var now=Date.now(), out={future:[],nopos:[],sign:[],winv:[],wcut:[]}, byU={}, PD=window.AlkyonPdyn;
   bs.forEach(function(b){ (byU[b.u]=byU[b.u]||[]).push(b); });
+  bs.forEach(function(b){ var w=b.wbaro; if(w&&(w.inv||(w.old&&w.old.inv))) out.winv.push(b); if(PD&&PD.wOk&&PD.wOk(w)&&PD.wSegs(w.pts).length>4) out.wcut.push(b); });   /* watch-baro-j: έλεγχος ποιότητας σειρών ρολογιού */
   bs.forEach(function(b){ var m=bms(b); if(m!=null&&m>now+10*MIN) out.future.push(b); if(typeof b.lat!=='number'||typeof b.lon!=='number'){ out.nopos.push(b); return; }
     var mine=byU[b.u].filter(function(x){ return x!==b&&typeof x.lat==='number'; }), near=function(a,o){ return mine.some(function(x){ return Math.abs(x.lat-a)<0.6&&Math.abs(x.lon-o)<0.6; }); };
     if(mine.length>=3&&!near(b.lat,b.lon)&&(near(b.lat,-b.lon)||near(-b.lat,b.lon))) out.sign.push(b); });
@@ -63,7 +64,7 @@ function view(d,box,at){ box.replaceChildren(); var PD=window.AlkyonPdyn, RT=win
   box.append(s2Card());
   /* προβλήματα δεδομένων */
   var P=problems(bs), c4=h('section',{class:'card'},h('h2',{text:T('Προβλήματα δεδομένων','Data problems')})); box.append(c4);
-  [[P.future,T('Ημερομηνία στο μέλλον','Date in the future')],[P.sign,T('Πιθανό λάθος πρόσημο συντεταγμένων','Likely wrong coordinate sign')],[P.nopos,T('Χωρίς θέση','No position')]].forEach(function(x){ c4.append(h('div',{class:'row'},h('span',{text:x[1]}),h('b',{text:String(x[0].length)+(x[0].length?' · '+x[0].slice(0,4).map(function(b){ return b.u+' '+(b.date||''); }).join(', '):'')}))); });
+  [[P.future,T('Ημερομηνία στο μέλλον','Date in the future')],[P.sign,T('Πιθανό λάθος πρόσημο συντεταγμένων','Likely wrong coordinate sign')],[P.nopos,T('Χωρίς θέση','No position')],[P.winv,T('⌚ Σειρά ρολογιού άκυρη (διπλό υψόμετρο, 6/12→)','⌚ Watch series invalid (double altitude, 6/12→)')],[P.wcut,T('⌚ Σειρά ρολογιού με πολλά άλματα (> 4 κομμάτια)','⌚ Watch series with many jumps (> 4 segments)')]].forEach(function(x){ c4.append(h('div',{class:'row'},h('span',{text:x[1]}),h('b',{text:String(x[0].length)+(x[0].length?' · '+x[0].slice(0,4).map(function(b){ return b.u+' '+(b.date||''); }).join(', '):'')}))); });
   /* καταγραφές με το γράφημα */
   var c5=h('section',{class:'card'},h('h2',{text:T('Τελευταίες καταγραφές (γράφημα)','Latest catches (chart)')})), list=bs.filter(function(b){ return typeof b.lat==='number'; }).slice(-40).reverse(); box.append(c5);
   list.forEach(function(b){ var slot=h('div',{class:'adcch'}), bt=h('button',{type:'button',class:'li adcli',onclick:function(){ if(slot.childNodes.length){ slot.replaceChildren(); return; } var W=window.AlkyonBiteWx; if(!W||!W.chart) return;

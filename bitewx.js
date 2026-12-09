@@ -264,7 +264,7 @@ function fullChart(b,box,opts){ var W=window.AK&&window.AK.biteWin, PC=window.AK
     var marks=[{t:ms,cls:'catch',lbl:sp?null:T('πιάσιμο ','catch ')+hm(ms)}], shade=[{a:ms-30*MIN,b:ms+30*MIN,cls:'c30'}];
     if(sp){ shade.push({a:sp.a,b:sp.e,cls:'win'}); marks.push({t:sp.e,cls:'stop',lbl:T('σταμάτησαν ','stopped ')+hm(sp.e)}); }
     /* catch-baro: η μετρημένη πίεση του Garmin που κρατήθηκε στο ψάρι (ίδιος έλεγχος ±8 hPa με το μοντέλο στο πιάσιμο) */
-    var wm=b.wbaro&&Array.isArray(b.wbaro.pts)?b.wbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(wm&&!wbModelOk(wm,ms,pts[ci].p)) wm=null;
+    var PDw=window.AlkyonPdyn, wm=null; if(PDw&&PDw.wOk&&PDw.wOk(b.wbaro)){ var wa=PDw.wAnchor(b.wbaro.pts,PDw.refFrom(pts.filter(function(q){ return q.p!=null; }).map(function(q){ return [q.t,q.p]; }))); wm=wa.pts.length>=2?wa.pts:null; }   /* watch-baro-j: μόνο οι αλλαγές του ρολογιού, επίπεδο από το μοντέλο, κομμάτια χωρίς άλμα */
     /* catch-baro3 (1.14.151): και η πίεση του κινητού (b.pbaro, ευθυγραμμισμένη με το μοντέλο από 1.14.159) και οι καμπές της πίεσης «καιρού» (▲▼) */
     var pm=b.pbaro&&Array.isArray(b.pbaro.pts)?b.pbaro.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1]); }):null; if(pm){ var pmA=pbAlign(pm,ms,pts[ci].p); pm=pmA?pmA.pts:null; }
     var PD=window.AlkyonPdyn, pt0=null; try{ if(PD){ var ser=pts.filter(function(q){ return q.p!=null; }).map(function(q){ return [q.t,q.p]; }), wser=PD.smoothH(ser).map(function(q){ return [q[0],q[1]-PD.s2(q[0],b.lat,b.lon)]; }); pt0=PD.turns(wser,{win:2*HOUR}); } }catch(e){}
@@ -273,10 +273,10 @@ function fullChart(b,box,opts){ var W=window.AK&&window.AK.biteWin, PC=window.AK
     var cfg0={lat:b.lat,lon:b.lon,tz:tz,rk:'catch',nowI:-1,sel:ci,marks:marks,shade:shade,meas:wm,meas2:pm,pturns:pt0,events:ev,wshifts:wsh,boat:bo,timeLabel:function(t){ return hm(t)+(Math.abs(t-ms)<31*MIN?' ('+T('πιάσιμο','catch')+')':''); }};
     var LYR=layers(), CH=PC(pts,Object.assign({layers:LYR},cfg0)), chartBox=document.createElement('div'); chartBox.className='bwch'; chartBox.append(CH.svg,CH.rd);
     var wrap=document.createElement('div'); wrap.className='bwpw'; wrap.append(layerChips(CH,function(){ var c2=PC(pts,Object.assign({layers:layers()},cfg0)); chartBox.replaceChildren(c2.svg,c2.rd); return c2; }),chartBox);
-    var lg=document.createElement('div'); lg.className='pwl'; [['k1',T('Πίεση (μοντέλο)','Pressure (model)')],['k2',T('Άνεμος, ριπές','Wind, gusts')],['k3',T('Σελήνη','Moon')]].concat(CH.hasMeas2?[['k7',T('📱 Μετρημένη (κινητό)','📱 Measured (phone)')]]:[]).concat(CH.hasMeas?[['k6',T('⌚ Μετρημένη (Garmin)','⌚ Measured (Garmin)')]]:[]).concat(CH.hasTide?[['k5',T('Παλίρροια ● ψηλή ○ χαμηλή','Tide ● high ○ low')]]:[]).forEach(function(x){ var sx=document.createElement('span'); sx.className=x[0]; sx.textContent=x[1]; lg.append(sx); });
+    var lg=document.createElement('div'); lg.className='pwl'; [['k1',T('Πίεση (μοντέλο)','Pressure (model)')],['k2',T('Άνεμος, ριπές','Wind, gusts')],['k3',T('Σελήνη','Moon')]].concat(CH.hasMeas2?[['k7',T('📱 Μετρημένη (κινητό)','📱 Measured (phone)')]]:[]).concat(CH.hasMeas?[['k6',T('⌚ Μετρημένη (','⌚ Measured (')+wName(b.wbaro&&b.wbaro.src)+')']]:[]).concat(CH.hasTide?[['k5',T('Παλίρροια ● ψηλή ○ χαμηλή','Tide ● high ○ low')]]:[]).forEach(function(x){ var sx=document.createElement('span'); sx.className=x[0]; sx.textContent=x[1]; lg.append(sx); });
     wrap.append(lg); var pdx=pdynBox(b,ms,tz,pts); if(pdx) wrap.append(pdx); var cdx=cdynBox(b,ms,tz,S); if(cdx) wrap.append(cdx); box.replaceChildren(wrap);
     var nt=box.parentNode&&box.parentNode.querySelector('.bwn'); if(nt) nt.textContent=T('Ωριαία δεδομένα μοντέλου (Open-Meteo), ενδεικτικά, όχι μέτρηση στο σημείο. Ίδιο γράφημα με την Πρόγνωση: πίεση, άνεμος (βέλη = προς πού φυσά), σελήνη (περίοδοι solunar), παλίρροια. Γκρι ζώνη: ±30′ από το πιάσιμο'+(sp?'· πράσινη: όσο τσιμπούσαν· κόκκινη γραμμή: πότε σταμάτησαν':'')+'. Σύρε το δάχτυλο για κάθε ώρα.','Hourly model data (Open-Meteo), indicative, not measured on the spot. Same chart as the Forecast: pressure, wind (arrows = where it blows to), moon (solunar periods), tide. Grey band: ±30′ around the catch'+(sp?'; green: while they were biting; red line: when they stopped':'')+'. Drag across for each hour.');
-    if(nt&&CH.hasMeas) nt.textContent+=T(' Πορτοκαλί γραμμή: πίεση μετρημένη από το βαρόμετρο του Garmin (κρατιέται στο ψάρι· μόνο ένδειξη, ο Δείκτης δεν αλλάζει).',' Orange line: pressure measured by the Garmin barometer (kept with the catch; indicative only, the Index does not change).');   /* catch-baro */
+    if(nt&&CH.hasMeas) nt.textContent+=T(' Πορτοκαλί γραμμή: οι αλλαγές της πίεσης από το βαρόμετρο του ρολογιού, στο επίπεδο του μοντέλου (κρατιέται στο ψάρι· μόνο ένδειξη, ο Δείκτης δεν αλλάζει).',' Orange line: pressure changes from the watch barometer, at the model level (kept with the catch; indicative only, the Index does not change).');   /* catch-baro */
     if(nt&&CH.hasMeas2) nt.textContent+=T(' Μπλε διακεκομμένη: πίεση μετρημένη από το βαρόμετρο του κινητού (κάθε 2′ σε έξοδο, διορθωμένη με σταθμό ή μοντέλο· κρατιέται στο ψάρι).',' Blue dashed line: pressure measured by the phone barometer (every 2′ on a trip, corrected with a station or the model; kept with the catch).');   /* catch-baro3 */
     if(nt&&pt0&&pt0.length) nt.textContent+=T(' ▲▼: κορυφές και πάτοι της πίεσης «καιρού» (χωρίς το καθημερινό κύμα).',' ▲▼: peaks and lows of the “weather” pressure (without the daily wave).');
   }); }
@@ -360,10 +360,11 @@ function wbFetch(){ var A=window.AK, cl=A&&A.cloud&&A.cloud.session&&A.cloud.ses
   return wbM.p; }
 function wbKm(la1,lo1,la2,lo2){ var dx=(lo2-lo1)*Math.cos(la1*RD)*111.2, dy=(la2-la1)*111.2; return Math.sqrt(dx*dx+dy*dy); }
 /* οι μετρήσεις ±6 ώρες γύρω από το ψάρι, από μια εγγραφή wbaro {pts,lat,lon}· model = πίεση μοντέλου στο πιάσιμο (ή null) */
-function wbAround(d,b,model){ if(!d||!Array.isArray(d.pts)||typeof b.lat!=='number') return null; var ms=C.biteMs(b);
+function wName(s){ return s==='applewatch'?'Apple Watch':s==='wearos'?'Wear OS':'Garmin'; }
+function wbAround(d,b,model){ if(!d||!Array.isArray(d.pts)||d.v!==2||typeof b.lat!=='number') return null; var ms=C.biteMs(b);   /* watch-baro-j: μόνο σειρά v:2 (χωρίς διπλή διόρθωση υψομέτρου) */
   if(d.lat!=null&&d.lon!=null&&wbKm(b.lat,b.lon,+d.lat,+d.lon)>60) return null;
   var a=d.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])&&q[1]>870&&q[1]<1090&&Math.abs(q[0]-ms)<=6*HOUR; }).map(function(q){ return [+q[0],Math.round(q[1]*10)/10]; }).sort(function(x,y){ return x[0]-y[0]; });
-  if(!a.length) return null; return wbModelOk(a,ms,model)?a:null; }
+  return a.length?a:null; }   /* watch-baro-j: το επίπεδο το δίνει το μοντέλο στο γράφημα, όχι κόψιμο ±8 hPa */
 /* phone-baro-fix (Dinos 6/12 14:32, 7): η σειρά του κινητού «ευθυγραμμίζεται» με το μοντέλο στη στιγμή του ψαριού: κρατά την ΤΑΣΗ (ακριβής),
    η απόλυτη τιμή από το μοντέλο (απόφαση 6/12). Πριν, μια λάθος διόρθωση (π.χ. +15 hPa από το σπίτι) έκανε τη γραμμή να απορρίπτεται (έλεγχος 8 hPa).
    Μόνο αν η διαφορά > 25 hPa (σφάλμα αισθητήρα) δεν κρατιέται. Το sh γράφεται στο ψάρι, για να φαίνεται τι έγινε. */
@@ -374,9 +375,9 @@ function wbModelOk(a,ms,model){ if(model==null||!a||!a.length) return true; var 
 function wbKeep(b){ try{ var ms=C.biteMs(b); if(b.gear||!(ms>Date.now()-48*HOUR)||ms>Date.now()+10*MIN||typeof b.lat!=='number') return;
     wbFetch().then(function(d){ var cur=((C.Store.raw?C.Store.raw('bites'):C.Store.get('bites'))||[]).find(function(x){ return x.id===b.id; }); if(!cur||cur.deleted) return;
       var model=valid(cur)&&cur.wx.p?cur.wx.p[K]:null, a=wbAround(d,cur,model); if(!a) return;
-      var old=cur.wbaro&&Array.isArray(cur.wbaro.pts)?cur.wbaro.pts:[], by={}; old.concat(a).forEach(function(q){ by[q[0]]=q; });
+      var old=cur.wbaro&&Array.isArray(cur.wbaro.pts)&&cur.wbaro.v===2?cur.wbaro.pts:[], by={}; a.concat(old).forEach(function(q){ by[q[0]]=q; });   /* watch-baro-j: ό,τι κρατήθηκε δεν ξαναγράφεται· παλιά άκυρη σειρά δεν ενώνεται */
       var m=Object.keys(by).map(function(k){ return by[k]; }).sort(function(x,y){ return x[0]-y[0]; }); if(m.length<=old.length) return;
-      var wb={pts:m,src:'garmin'}; return save(cur,Object.assign({wbaro:wb},measFor(Object.assign({},cur,{wbaro:wb}),ms))).then(function(){ refresh(cur.id); }); }).catch(function(){}); }catch(e){} }
+      var wb={pts:m,src:d.src||'garmin',v:2}; if(m.length<=old.length&&cur.wbaro&&cur.wbaro.v===2) return; if(cur.wbaro&&cur.wbaro.v!==2) wb.old=Object.assign({},cur.wbaro,{inv:'alt2'}); return save(cur,Object.assign({wbaro:wb},measFor(Object.assign({},cur,{wbaro:wb}),ms))).then(function(){ refresh(cur.id); }); }).catch(function(){}); }catch(e){} }
 
 /* ---------- μαζική συμπλήρωση (ρυθμίσεις θάλασσας) ---------- */
 (window.AlkyonSeaRows=window.AlkyonSeaRows||[]).push(function(){

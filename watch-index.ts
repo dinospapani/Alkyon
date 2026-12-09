@@ -9,7 +9,7 @@
 //   POST /functions/v1/watch  {code, kind:'tstart', tid, ts}  → trip-one (1/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): έξοδος ξεκίνησε στο ρολόι → ιδιωτική εγγραφή kind 'wlive' (id 'main'), για να την ξεκινήσει και το κινητό
 //   GET  …&code=…  → και pt:{id, s} (trip-one): η ενεργή έξοδος του κινητού (alkyon-trip-live), για να μπει το ρολόι στην ίδια έξοδο
 //   GET  …&code=…  → και pe:{id} (watch-sync): η έξοδος του κινητού που τελείωσε (12 ώρες), για να σταματήσει και το ρολόι
-//   POST /functions/v1/watch  {code, kind:'baro', pts:[[ts,hPa],…], alt, lat, lon}  → garmin-baro (6/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): ιστορικό βαρομέτρου του ρολογιού (ένα σημείο/15′), ιδιωτική εγγραφή kind 'wbaro' (48 ώρες)
+//   POST /functions/v1/watch  {code, kind:'baro', pts:[[ts,hPa],…], lat, lon, dev}  (alt αγνοείται, watch-baro-j 9/12) → garmin-baro (6/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY): ιστορικό βαρομέτρου του ρολογιού (ένα σημείο/15′), ιδιωτική εγγραφή kind 'wbaro' (48 ώρες)
 //   GET  …&code=…&lite=1  → garmin-baro: μόνο ό,τι χρειάζεται η έξοδος (pt, pe, lw, ua), χωρίς πρόγνωση· το Garmin ρωτά κάθε ~60″ όσο τρέχει έξοδος
 //   GET  …&code=…  → και ua: οι 4 πρώτοι χαρακτήρες του λογαριασμού (garmin-baro), για να φαίνεται στο ρολόι σε ποιον λογαριασμό γράφει
 //   GET  …&code=…  → και lw:{n, s, x} (τι είναι στο νερό, πρόταση, επόμενο) από τις ρυθμίσεις του κινητού (alkyon-lure-watch), μόνο για τον ίδιο χρήστη
@@ -462,20 +462,26 @@ export async function handle(req, F = fetch, now = Date.now()) {
         if (!r.ok && r.status !== 409) return J({ ok: 0, err: 'db ' + r.status }, 502);
         return J({ ok: 1, id });
       }
-      /* garmin-baro (6/12/2026, ΘΕΛΕΙ ΕΓΚΡΙΣΗ/DEPLOY, απόφαση Dinos 5/12 23:21): ιστορικό βαρομέτρου του ρολογιού, ένα σημείο ανά 15′ από το παρασκήνιο (κάθε 30′).
-         Το ρολόι μετρά την πίεση εκεί που είναι· με το υψόμετρο (alt) γίνεται πίεση στη στάθμη της θάλασσας (ISA). Ενώνεται με ό,τι υπάρχει (48 ώρες),
-         ιδιωτική εγγραφή kind 'wbaro' που διαβάζει μόνο το κινητό του χρήστη (οι φίλοι βλέπουν μόνο bites/spots). Ποτέ 4xx: το παρασκήνιο δεν ξαναστέλνει. */
+      /* garmin-baro (6/12/2026) → watch-baro-j (Dinos 9/12 17:43, brief claude/alkyon-watch-pos-baro-brief-2026-12-09.md, J): ιστορικό βαρομέτρου ρολογιού.
+         ΚΑΜΙΑ διόρθωση υψομέτρου (το alt αγνοείται: η τιμή του Garmin ήταν ήδη στη στάθμη της θάλασσας → +23 hPa στα 190 m).
+         Ένα σημείο που γράφτηκε ΔΕΝ ξαναγράφεται (πριν, κάθε 30′ οι 4 ώρες ξαναϋπολογίζονταν με το τωρινό υψόμετρο). src ανά ρολόι, v:2.
+         Το επίπεδο το βάζει το κινητό από σταθμό/μοντέλο· από το ρολόι μετρούν μόνο οι αλλαγές. Η παλιά σειρά (χωρίς v:2) κρατιέται ως inv, δεν σβήνεται.
+         Ιδιωτική εγγραφή kind 'wbaro' (οι φίλοι βλέπουν μόνο bites/spots). Ποτέ 4xx: το παρασκήνιο δεν ξαναστέλνει. */
       if (b.kind === 'baro') {
-        const alt = Number.isFinite(+b.alt) && +b.alt > -500 && +b.alt < 3000 ? +b.alt : 0, kf = Math.pow(1 - 0.0065 * alt / 288.15, -5.255);
+        const dev = b.dev === 'applewatch' || b.dev === 'wearos' ? b.dev : 'garmin';
         const add = (Array.isArray(b.pts) ? b.pts : []).slice(0, 40).filter(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))
-          .map(p => [Math.round(+p[0] * 1000 / 900e3) * 900e3, Math.round(+p[1] * kf * 10) / 10]).filter(p => p[0] > now - 48 * 3600e3 && p[0] < now + 600e3 && p[1] > 870 && p[1] < 1090);
+          .map(p => [Math.round(+p[0] * 1000 / 900e3) * 900e3, Math.round(+p[1] * 10) / 10]).filter(p => p[0] > now - 48 * 3600e3 && p[0] < now + 600e3 && p[1] > 870 && p[1] < 1090);
         if (!add.length) return J({ ok: 1, n: 0 });
-        let old = [];
-        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.wbaro&id=eq.main&select=data&limit=1'); const a = r.ok ? await r.json() : []; old = a && a[0] && a[0].data && Array.isArray(a[0].data.pts) ? a[0].data.pts : []; } catch (e) {}
-        const M = new Map(); old.forEach(p => { if (Array.isArray(p) && +p[0] > now - 48 * 3600e3) M.set(+p[0], +p[1]); }); add.forEach(p => M.set(p[0], p[1]));
+        let od = null;
+        try { const r = await sb(F, 'records?user_id=eq.' + us.user_id + '&kind=eq.wbaro&id=eq.main&select=data&limit=1'); const a = r.ok ? await r.json() : []; od = a && a[0] && a[0].data ? a[0].data : null; } catch (e) {}
+        const v2 = !!(od && od.v === 2), old = od && Array.isArray(od.pts) ? od.pts : [];
+        const M = new Map(); if (v2) old.forEach(p => { if (Array.isArray(p) && +p[0] > now - 48 * 3600e3) M.set(+p[0], +p[1]); });
+        add.forEach(p => { if (!M.has(p[0])) M.set(p[0], p[1]); });
         const pts = [...M.entries()].sort((x, y) => x[0] - y[0]).slice(-200);
+        const inv = v2 ? (od.inv || null) : (old.length ? { pts: old.slice(-200), why: 'alt-x2', until: now, alt: od && od.alt != null ? od.alt : null } : null);
         const la = Number.isFinite(+b.lat) && Math.abs(+b.lat) <= 90 && Math.abs(+b.lat) > 0.01 ? Math.round(+b.lat * 100) / 100 : null, lo = la != null && Number.isFinite(+b.lon) && Math.abs(+b.lon) <= 180 ? Math.round(+b.lon * 100) / 100 : null;
-        const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wbaro', id: 'main', data: { pts, t: now, lat: la, lon: lo, alt: Math.round(alt), src: 'garmin' }, deleted: false, updated_at: new Date(now).toISOString() }]) });
+        const data = { pts, t: now, lat: la, lon: lo, src: dev, v: 2 }; if (inv) data.inv = inv;
+        const r = await sb(F, 'records', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ user_id: us.user_id, kind: 'wbaro', id: 'main', data, deleted: false, updated_at: new Date(now).toISOString() }]) });
         if (!r.ok) { try { console.log('watch baro db ' + r.status); } catch (x) {} return J({ ok: 1, n: 0, skip: 1 }); }
         return J({ ok: 1, n: pts.length });
       }

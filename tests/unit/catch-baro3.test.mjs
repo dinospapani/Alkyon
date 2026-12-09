@@ -52,8 +52,10 @@ test('measured trend ptm: thresholds −3/−1/+1, source with the best 3-hour c
   const gm = []; for (let m = -360; m <= 0; m += 15) gm.push([T0 + m * 60000, 1012 + m / 180 * 3.2]);
   let r = P.ptmOf({ pbaro: { pts: ph } }, T0); assert.equal(r.src, 'phone'); assert.equal(r.v, 'rise'); assert.equal(r.d3, 1.4);
   const down = ph.map(q => [q[0], 2024 - q[1]]); r = P.ptmOf({ pbaro: { pts: down } }, T0); assert.equal(r.v, 'slow'); assert.equal(r.d3, -1.4);
-  r = P.ptmOf({ pbaro: { pts: ph }, wbaro: { pts: gm } }, T0); assert.equal(r.src, 'phone', 'phone has more readings');
-  r = P.ptmOf({ wbaro: { pts: gm.map(q => [q[0], 2024 - q[1]]) } }, T0); assert.equal(r.src, 'garmin'); assert.equal(r.v, 'fast');
+  r = P.ptmOf({ pbaro: { pts: ph }, wbaro: { pts: gm, v: 2 } }, T0); assert.equal(r.src, 'phone', 'phone has more readings');
+  r = P.ptmOf({ wbaro: { pts: gm.map(q => [q[0], 2024 - q[1]]), v: 2 } }, T0); assert.equal(r.src, 'garmin'); assert.equal(r.v, 'fast');
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (watch-baro-j 9/12): σειρά ρολογιού χωρίς v:2 (διπλό υψόμετρο) δεν μετρά */
+  assert.equal(P.ptmOf({ wbaro: { pts: gm.map(q => [q[0], 2024 - q[1]]) } }, T0), null, 'old watch series ignored');
   const short = ph.filter(q => q[0] >= T0 - 60 * 60000); assert.equal(P.ptmOf({ pbaro: { pts: short } }, T0), null, '< 60 % of 3 h');
   const old = ph.filter(q => q[0] <= T0 - 45 * 60000); assert.equal(P.ptmOf({ pbaro: { pts: old } }, T0), null, 'last reading > 30′ before the catch');
   assert.equal(P.ptmOf({}, T0), null);
