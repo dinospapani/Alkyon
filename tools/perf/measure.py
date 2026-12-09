@@ -8,11 +8,13 @@ OUT=os.path.join(os.path.dirname(__file__),'out'); os.makedirs(OUT,exist_ok=True
 def sh(c,check=False): r=subprocess.run(c,shell=True,capture_output=True,text=True); return (r.stdout or '')+(r.stderr or '')
 def adb(c): return sh('adb shell '+c)
 def pid(): return adb('pidof '+PKG).strip().split(' ')[0]
+DBG=[]
 def cdp_ws():
     for _ in range(60):
         p=pid()
         if p:
-            sh('adb forward --remove-all'); sock=adb('cat /proc/net/unix | grep webview_devtools_remote | grep -o "webview_devtools_remote_[0-9]*"').strip().split('\n')[-1]
+            sh('adb forward --remove-all'); raw=adb('cat /proc/net/unix'); socks=re.findall(r'@?(webview_devtools_remote_\d+|chrome_devtools_remote)',raw); sock=socks[-1] if socks else ''
+            if len(DBG)<3: DBG.append({'pid':p,'socks':socks[:5],'raw_len':len(raw)})
             if sock:
                 sh('adb forward tcp:9222 localabstract:'+sock)
                 try:
@@ -32,7 +34,8 @@ def meminfo(tag):
     t=adb('dumpsys meminfo '+PKG); m=re.search(r'TOTAL PSS:\s+(\d+)',t) or re.search(r'TOTAL\s+(\d+)',t)
     r=adb('dumpsys meminfo | grep -i "sandboxed_process\\|webview"'); rp=[int(x.replace(',','')) for x in re.findall(r'([\d,]+)K: [^\n]*(?:sandboxed_process|webview)',r)]
     return {'tag':tag,'app_pss_kb':int(m.group(1)) if m else None,'renderer_pss_kb':max(rp) if rp else None}
-res={'cold':[],'mem':[],'dev':sh('adb shell getprop ro.build.version.release').strip()}
+sh('adb root'); time.sleep(4); sh('adb wait-for-device')
+res={'cold':[],'mem':[],'dev':sh('adb shell getprop ro.build.version.release').strip(),'dbg':[]}
 # πρώτο άνοιγμα (onboarding) για να γραφτούν τα βασικά, μετά προετοιμασία χωρίς ερώτηση
 sh('adb shell am start -W -n '+ACT); time.sleep(8); ws=cdp_ws()
 if ws:
@@ -63,6 +66,7 @@ if ws:
     ev(ws,"location.hash='#map';1"); time.sleep(3); ws.close()
 adb('input keyevent KEYCODE_HOME'); time.sleep(60); res['mem'].append(meminfo('background 1m'))
 res['alive_after_bg']=bool(pid())
+res['dbg']=DBG
 json.dump(res,open(os.path.join(OUT,'result.json'),'w'),indent=1,ensure_ascii=False)
 md=['# Μέτρηση Android emulator (API '+res['dev']+')','','| run | am TotalTime | χρήσιμη οθόνη (ms από nav) | scripts | JS KB | JSON KB | heap MB |','|---|---|---|---|---|---|---|']
 for c in res['cold']:
