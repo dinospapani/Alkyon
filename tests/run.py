@@ -3804,6 +3804,33 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
+    import struct as _st, zlib as _zz
+    def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')
+    GP=_gp()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); GU=[]
+        c.route('**/gibs.earthdata.nasa.gov/**',lambda r: (GU.append(r.request.url), r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=GP)))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([34.9,33.6],8,{animate:false}); await W(500);
+          document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
+          const sea=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Θάλασσα|Sea)$/.test(d.querySelector('.mcst').textContent));
+          o.tiles=sea?[...sea.querySelectorAll('.ltile b')].map(b=>b.textContent):[];
+          for(const k of ['gsat','ganom','gchl']){ const t=sea&&sea.querySelector('.ltile[data-fk="l:'+k+'"]'); if(t) t.click(); await W(300); }
+          document.querySelector('.mcdim').click(); await W(1500);
+          o.leg=(document.querySelector('.gibsleg')||{}).innerText||''; o.legVis=!!document.querySelector('.gibsleg:not([hidden])');
+          o.y1=AK.gibsUrl('gsat'); o.y2=AK.gibsUrl('ganom');
+          return o; }""")
+        u=' '.join(GU); EL=lang=='el'
+        import datetime as _d
+        y1=(_d.datetime.utcnow()-_d.timedelta(days=1)).strftime('%Y-%m-%d'); y2=(_d.datetime.utcnow()-_d.timedelta(days=2)).strftime('%Y-%m-%d')
+        check('gibs ('+lang+'): 3 νέα πλακίδια στη «Θάλασσα»', all(x in r['tiles'] for x in (['Δορυφόρος (χθες)','Νερό vs κανονικό','Τροφή (NASA)'] if EL else ['Satellite (yesterday)','Water vs normal','Food (NASA)'])), r)
+        check('gibs ('+lang+'): ζητά GIBS WMTS με σωστό layer και ημερομηνία (χθες / προχθές) και δείχνει υπόμνημα −3…+3°',
+              'VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/'+y1 in u and 'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/'+y2 in u and 'VIIRS_NOAA20_Chlorophyll_a/default/'+y1 in u and r['legVis'] and '+3°' in r['leg'], [r,u[:300]])
+        r2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-v4-sstsrc',JSON.stringify('sat')); AK.sst.set(true); AlkyonCore.map().setView([40,-30],6,{animate:false}); await W(2500);
+          return [(document.querySelector('.sstleg')||{}).innerText||'']; }""")
+        check('gibs ('+lang+'): «Νερό › Δορυφόρος» στον Ατλαντικό → NASA MUR (GIBS)', 'GHRSST_L4_MUR_Sea_Surface_Temperature/default/'+y2 in ' '.join(GU) and 'MUR' in r2[0], [r2,' '.join(GU)[-300:]])
+        check('gibs: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# wreck-warn 1.14.218 (Dinos 9/12 09:42 + 10:41): ⚠ μόνο για κίνδυνο· Τομή βυθού στο «Σε αυτό το σημείο»')
     for lang in ('el','en'):
         c=ctx(b,lang=lang); c.add_init_script("""window.ALKYON_SHOALS=[[35.07598,32.32618,35.7,'w',''],[35.07700,32.32000,null,'w',''],[35.07400,32.31900,8,'w','Δοκιμή'],[35.07500,32.32300,null,'r','']];""")

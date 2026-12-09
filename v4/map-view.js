@@ -223,12 +223,45 @@ var SatGL=null; function satGL(){ if(SatGL) return SatGL; SatGL=L.GridLayer.exte
   img.crossOrigin='anonymous'; img.onload=function(){ mask(); done(null,t); };
   img.onerror=function(){ if(!tried){ tried=true; img=new Image(); img.onload=function(){ t.getContext('2d').drawImage(img,0,0,256,256); done(null,t); }; img.onerror=function(){ done(new Error('tile'),t); }; img.src=u; } else done(new Error('tile'),t); };
   img.src=u; return t; } }); return SatGL; }
-B.satWater=function(on){ if(!map) return; if(!on){ if(satW){ map.removeLayer(satW); satW=null; } return; } if(satW) return;
+/* gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41 «Ναι ξεκίνα κάν' τα όλα»): πλακίδια NASA GIBS (WMTS, χωρίς λογαριασμό, παγκόσμια).
+   Δορυφόρος (φυσικό χρώμα VIIRS, χθες) · Νερό πάνω/κάτω από το κανονικό (ανωμαλία MUR) · Τροφή (χλωροφύλλη VIIRS NOAA-20, ημερήσια) ·
+   και η θερμοκρασία νερού MUR για το «Νερό › Δορυφόρος» εκτός Μεσογείου. Μόνο στρώσεις· ο Δείκτης δεν αλλάζει.
+   Ημερομηνία = πριν από `lag` μέρες (UTC)· αν λείπουν πλακίδια, μία μέρα πίσω. */
+var GIBS={gsat:{id:'VIIRS_NOAA20_CorrectedReflectance_TrueColor',tms:'GoogleMapsCompatible_Level9',ext:'jpg',z:9,lag:1,op:.9},
+  ganom:{id:'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies',tms:'GoogleMapsCompatible_Level7',ext:'png',z:7,lag:2,op:.75},
+  gchl:{id:'VIIRS_NOAA20_Chlorophyll_a',tms:'GoogleMapsCompatible_Level7',ext:'png',z:7,lag:1,op:.8},
+  gmur:{id:'GHRSST_L4_MUR_Sea_Surface_Temperature',tms:'GoogleMapsCompatible_Level7',ext:'png',z:7,lag:2,op:.8}};
+function gibsDay(lag){ var d=new Date(Date.now()-lag*86400000); return d.toISOString().slice(0,10); }
+function gibsUrl(g,day){ return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'+g.id+'/default/'+day+'/'+g.tms+'/{z}/{y}/{x}.'+g.ext; }
+B.gibsUrl=function(k,lag){ var g=GIBS[k]; return g?gibsUrl(g,gibsDay(lag==null?g.lag:lag)):null; };
+function gibsLayer(k){ var g=GIBS[k], lag=g.lag, bad=0, ly=L.tileLayer(gibsUrl(g,gibsDay(lag)),{opacity:g.op,maxZoom:19,maxNativeZoom:g.z,zIndex:k==='gsat'?240:251,className:'gibstile',attribution:'NASA GIBS / EOSDIS'});
+  ly._gday=gibsDay(lag);
+  ly.on('tileerror',function(){ if(++bad===4&&lag<g.lag+2){ lag++; bad=0; ly._gday=gibsDay(lag); ly.setUrl(gibsUrl(g,ly._gday)); } }); return ly; }
+function gibsMed(){ if(!map) return true; var c=map.getCenter(); return c.lat>30&&c.lat<46.5&&c.lng>-6&&c.lng<37; }
+var gLeg=null;
+function drawGibs(){ ['gsat','ganom','gchl'].forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } if(cfg[k]) ov[k]=gibsLayer(k).addTo(map); }); gibsLeg(); }
+/* μικρό υπόμνημα για «Νερό vs κανονικό» (χρώματα του GIBS: −3 … +3 °C) */
+function gibsLeg(){ var on=!!(cfg.ganom&&ov.ganom); if(!on){ if(gLeg) gLeg.hidden=true; return; }
+  if(!gLeg){ gLeg=h('div',{class:'gibsleg',role:'note'}); document.body.append(gLeg); }
+  var C=['rgb(116,0,214)','rgb(0,148,255)','rgb(136,255,132)','rgb(202,202,183)','rgb(255,182,1)','rgb(249,1,19)','rgb(136,0,15)'];
+  gLeg.replaceChildren(h('div',{class:'glt'},h('b',{text:'−3°'}),h('span',{class:'glb',style:'background:linear-gradient(90deg,'+C.join(',')+')'}),h('b',{text:'+3°'})),
+    h('small',{text:T('Νερό σε σχέση με το κανονικό','Water vs normal')+(ov.ganom._gday?' · '+ov.ganom._gday.slice(8,10)+'/'+ov.ganom._gday.slice(5,7):'')+' · NASA/JPL MUR'}));
+  gLeg.hidden=false; }
+function gibsNote(k){ var d=ov[k]&&ov[k]._gday, dd=d?' · '+d.slice(8,10)+'/'+d.slice(5,7):'';
+  B.toast(k==='gsat'?T('Φωτογραφία δορυφόρου (VIIRS NOAA-20, NASA)','Satellite photo (VIIRS NOAA-20, NASA)')+dd+': '+T('φαίνονται θολά νερά, σύννεφα και ρεύματα με χρώμα. Κενά ή λωρίδες = δεν πέρασε δορυφόρος ή είχε σύννεφα.','muddy water, clouds and colour-marked currents show. Gaps or stripes = no pass or clouds.')
+    :k==='ganom'?T('Νερό σε σχέση με το κανονικό (MUR, NASA/JPL)','Water vs normal (MUR, NASA/JPL)')+dd+': '+T('μπλε = πιο κρύο από το συνηθισμένο για την εποχή, κόκκινο = πιο ζεστό.','blue = colder than usual for the season, red = warmer.')
+    :T('Χλωροφύλλη (VIIRS NOAA-20, NASA)','Chlorophyll (VIIRS NOAA-20, NASA)')+dd+': '+T('μπλε = λίγη τροφή, πράσινο/κίτρινο/κόκκινο = πολλή. Όπου έχει σύννεφα δεν υπάρχει τιμή.','blue = little food, green/yellow/red = a lot. No value under clouds.'),9000); }
+var gmurL=null;
+B.satWater=function(on){ if(!map) return; if(!on){ if(satW){ map.removeLayer(satW); satW=null; } if(gmurL){ map.removeLayer(gmurL); gmurL=null; } return; }
+  /* εκτός Μεσογείου: MUR (NASA/JPL, ~1 km, χθες/προχθές) αντί για τον Copernicus Μεσογείου */
+  if(!gibsMed()){ if(satW){ map.removeLayer(satW); satW=null; } if(!gmurL){ gmurL=gibsLayer('gmur').addTo(map); try{ window.dispatchEvent(new Event('alkyon-satwater')); }catch(e){} } return; }
+  if(gmurL){ map.removeLayer(gmurL); gmurL=null; }
+  if(satW) return;
   satInfo().then(function(v){ var d=v&&v.sst; if(!d||!d.url){ B.toast(T('Το νερό από δορυφόρο δεν είναι διαθέσιμο τώρα. Δοκίμασε αργότερα.','Satellite water isn’t available right now. Try later.')); return; }
     if(satW||!(B.sst&&B.sst.on())) return; satW=new (satGL())({url:d.url2||d.url,opacity:.8,maxZoom:19,maxNativeZoom:10,zIndex:250,className:'sattile',attribution:'Copernicus Marine'}).addTo(map);
     try{ window.dispatchEvent(new Event('alkyon-satwater')); }catch(e){} }); };
 window.addEventListener('alkyon-worldland',function(){ try{ if(ov.chl&&ov.chl.redraw) ov.chl.redraw(); if(satW) satW.redraw(); }catch(e){} });
-B.satWaterInfo=function(){ var c=ls.get(SATK,null); return c&&c.v&&c.v.sst||null; };
+B.satWaterInfo=function(){ if(gmurL) return {mur:true,day:gmurL._gday,range:[0,32]}; var c=ls.get(SATK,null); return c&&c.v&&c.v.sst||null; };
 function satNote(k){ var c=ls.get(SATK,null), d=c&&c.v&&c.v[k]; var day=d&&d.day?' · '+d.day.slice(8,10)+'/'+d.day.slice(5,7):'';
   B.toast(k==='chl'?T('Χλωροφύλλη (πλαγκτόν)','Chlorophyll (plankton)')+day+': '+T('ανοιχτό = λίγη τροφή, σκούρο πράσινο = πολλή. Εκεί που αλλάζει απότομα το χρώμα (μέτωπο) μαζεύεται η τροφή και τα ψάρια.','light = little food, dark green = a lot. Where the colour changes sharply (a front), food and fish gather.'):T('Θερμοκρασία νερού από δορυφόρο','Satellite water temperature')+day+': '+T('σκούρο = πιο κρύο, κίτρινο = πιο ζεστό','dark = colder, yellow = warmer')+(d&&d.range?' ('+d.range[0]+'–'+d.range[1]+'°C)':'')+T('. Ψάξε τα σημεία όπου αλλάζει απότομα το χρώμα (θερμικό μέτωπο).','. Look for places where the colour changes sharply (a thermal front).'),7000); }
 /* 1.9.8: ραντάρ βροχής · παίζει σαν ταινία, μπάρα με ώρα και ▶/❚❚. 1.14.118: μόνο ραντάρ ΤΜ Κύπρου (το RainViewer αφαιρέθηκε, άδεια χρήσης) */
@@ -410,7 +443,7 @@ function drawRain(sw){ rainStop(sw===true); if(!cfg.rain||!map){ rainBarDrop(); 
 function drawOverlays(){
   if(!map) return;
   Object.keys(ov).forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } });
-  drawSat(); drawRain(); drawRainFc(); drawCloudSat(); if(B.seaRep) B.seaRep.draw(map); /* 1.9.17 */
+  drawSat(); drawGibs(); drawRain(); drawRainFc(); drawCloudSat(); if(B.seaRep) B.seaRep.draw(map); /* 1.9.17 */
   if(damZ!==map){ damZ=map; map.on('zoomend',function(){ if(cfg.dams&&ov.dams&&damPut) damPut(); }); }
   /* 1.11.4: το επίπεδο EMODnet «Προστατευόμενες» αφαιρέθηκε */
   if(cfg.zones&&(window.ZONES||window.ZONES_GR)){ ov.zones=L.layerGroup(); (window.ZONES||[]).forEach(function(z){ zonePoly(z,'cy').addTo(ov.zones); }); (window.ZONES_GR||[]).forEach(function(z){ zonePoly(z,'gr').addTo(ov.zones); }); ov.zones.addTo(map); }
@@ -958,7 +991,7 @@ function tapZoom(m,el){
     else if(s0.drag) m.setZoomAround(s0.p,Math.round(m.getZoom()),{animate:true}); else m.setZoomAround(s0.p,Math.min(m.getMaxZoom(),Math.round(m.getZoom())+1)); },{passive:false});
   m.on('dblclick',function(e){ if(Date.now()-done<900) return; var oe=e.originalEvent; if(oe&&oe.sourceCapabilities&&oe.sourceCapabilities.firesTouchEvents) return; m.setZoomAround(e.containerPoint,m.getZoom()+(oe&&oe.shiftKey?-1:1)); });
 }
-var LIC={sect:'<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 9c3 0 4 2 6 4s4 5 12 5"/><path d="M3 21h18"/><circle cx="5" cy="6" r="1.5"/></svg>',cloudsat:'<svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 1 1 1.4-8.8A5.5 5.5 0 0 1 19 12a3.5 3.5 0 0 1-1 7H7z"/><path d="M4 4l3 3M9 3v3M3 9h3"/></svg>',cloudfc:'<svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a4 4 0 0 1-1 7H7z"/></svg>',rainfc:'<svg viewBox="0 0 24 24"><path d="M7 14a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 8a4 4 0 0 1-2 7.5"/><path d="M12.5 11l-3 5h3l-1.5 5"/></svg>',relief:'<svg viewBox="0 0 24 24"><path d="M2 18l5-7 4 4 3-5 8 8z"/><path d="M7 11l2 5M14 10l-1 6"/></svg>',band:'<svg viewBox="0 0 24 24"><path d="M3 6c3 2 6 2 9 0s6-2 9 0"/><path d="M3 11c3 2 6 2 9 0s6-2 9 0"/><path d="M3 16c3 2 6 2 9 0s6-2 9 0"/><path d="M3 8.5h18v5H3z" fill="currentColor" opacity=".25" stroke="none"/></svg>',shoal:'<svg viewBox="0 0 24 24"><path d="M2 8c2-1.3 4-1.3 6 0s4 1.3 6 0 4-1.3 6 0"/><path d="M5 19l4-6 3 3 2-3 5 6z"/><path d="M12 2v3"/></svg>',mydepth:'<svg viewBox="0 0 24 24"><path d="M3 5h18"/><path d="M4 9l3 3 3-2 4 4 3-3 3 2"/><path d="M5 16h2M10 18h2M15 17h2M19 19h1"/></svg>',srep:'<svg viewBox="0 0 24 24"><path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="19" cy="4.5" r="2.2"/></svg>',rain:'<svg viewBox="0 0 24 24"><path d="M7 15a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 9a4 4 0 0 1-2 7.5"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',best:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>',chl:'<svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.2"/><circle cx="15" cy="6" r="1.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="18" cy="14" r="1.8"/><circle cx="8" cy="17" r="1.6"/></svg>',sats:'<svg viewBox="0 0 24 24"><path d="M4 18l4-4M10 8l6 6M7 11l6-6 6 6-6 6z"/><path d="M3 21c2 0 3-1 3-3"/></svg>',sst:'<svg viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M17 7h3M17 11h3"/></svg>',heat:'<svg viewBox="0 0 24 24"><path d="M12 3c2 3.5 6 6.2 6 11a6 6 0 0 1-12 0c0-3 1.6-4.9 3-6.5.3 2 1.4 3.2 2.7 3.6C11.3 8.6 11 5.7 12 3z"/></svg>',gear:'<svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18M7 4v16M12 4v16M17 4v16"/></svg>',
+var LIC={gsat:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M3 12h5M16 12h5M12 3v5M12 16v5"/><path d="M4 4l3 3M17 17l3 3"/></svg>',ganom:'<svg viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M18 6h3M19.5 4.5v3M18 11h3"/></svg>',gchl:'<svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.5"/><circle cx="16" cy="7" r="2"/><circle cx="12" cy="14" r="3"/><circle cx="18" cy="16" r="1.6"/><circle cx="6" cy="17" r="1.6"/></svg>',sect:'<svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 9c3 0 4 2 6 4s4 5 12 5"/><path d="M3 21h18"/><circle cx="5" cy="6" r="1.5"/></svg>',cloudsat:'<svg viewBox="0 0 24 24"><path d="M7 19a4.5 4.5 0 1 1 1.4-8.8A5.5 5.5 0 0 1 19 12a3.5 3.5 0 0 1-1 7H7z"/><path d="M4 4l3 3M9 3v3M3 9h3"/></svg>',cloudfc:'<svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 11a4 4 0 0 1-1 7H7z"/></svg>',rainfc:'<svg viewBox="0 0 24 24"><path d="M7 14a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 8a4 4 0 0 1-2 7.5"/><path d="M12.5 11l-3 5h3l-1.5 5"/></svg>',relief:'<svg viewBox="0 0 24 24"><path d="M2 18l5-7 4 4 3-5 8 8z"/><path d="M7 11l2 5M14 10l-1 6"/></svg>',band:'<svg viewBox="0 0 24 24"><path d="M3 6c3 2 6 2 9 0s6-2 9 0"/><path d="M3 11c3 2 6 2 9 0s6-2 9 0"/><path d="M3 16c3 2 6 2 9 0s6-2 9 0"/><path d="M3 8.5h18v5H3z" fill="currentColor" opacity=".25" stroke="none"/></svg>',shoal:'<svg viewBox="0 0 24 24"><path d="M2 8c2-1.3 4-1.3 6 0s4 1.3 6 0 4-1.3 6 0"/><path d="M5 19l4-6 3 3 2-3 5 6z"/><path d="M12 2v3"/></svg>',mydepth:'<svg viewBox="0 0 24 24"><path d="M3 5h18"/><path d="M4 9l3 3 3-2 4 4 3-3 3 2"/><path d="M5 16h2M10 18h2M15 17h2M19 19h1"/></svg>',srep:'<svg viewBox="0 0 24 24"><path d="M2 10c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 16c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><circle cx="19" cy="4.5" r="2.2"/></svg>',rain:'<svg viewBox="0 0 24 24"><path d="M7 15a5 5 0 1 1 1.6-9.7A6 6 0 0 1 20 9a4 4 0 0 1-2 7.5"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',best:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>',chl:'<svg viewBox="0 0 24 24"><circle cx="7" cy="8" r="2.2"/><circle cx="15" cy="6" r="1.6"/><circle cx="12" cy="13" r="2.6"/><circle cx="18" cy="14" r="1.8"/><circle cx="8" cy="17" r="1.6"/></svg>',sats:'<svg viewBox="0 0 24 24"><path d="M4 18l4-4M10 8l6 6M7 11l6-6 6 6-6 6z"/><path d="M3 21c2 0 3-1 3-3"/></svg>',sst:'<svg viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M17 7h3M17 11h3"/></svg>',heat:'<svg viewBox="0 0 24 24"><path d="M12 3c2 3.5 6 6.2 6 11a6 6 0 0 1-12 0c0-3 1.6-4.9 3-6.5.3 2 1.4 3.2 2.7 3.6C11.3 8.6 11 5.7 12 3z"/></svg>',gear:'<svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18M7 4v16M12 4v16M17 4v16"/></svg>',
   sat:'<svg viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg>',
   wind:'<svg viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8a3 3 0 1 1-3 3"/></svg>',
   wave:'<svg viewBox="0 0 24 24"><path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/><path d="M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>',
@@ -991,7 +1024,7 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
   function paint(){ tiles.forEach(function(t){ var on=false; try{ on=!!t.get(); }catch(e){} t.b.setAttribute('aria-pressed',String(on)); }); prePaint(); if(B.qpaint) B.qpaint(); }
   /* στάδιο 4 (28/11/2026): έτοιμοι συνδυασμοί στρωμάτων ανά τρόπο ψαρέματος. Ανοίγουν ό,τι χρειάζεται και κλείνουν τα υπόλοιπα στρώματα καιρού/θάλασσας·
      δεν αγγίζουν τον χάρτη βάσης, τα βάθη, τα «Δικά μου» και την «Απαγόρευση». */
-  var PREM=['best','wind','wave','cur','sst','chl','depth','relief','band','shoal','rain','rainfc','cloudfc','cloudsat','srep','st','nav'];
+  var PREM=['best','wind','wave','cur','sst','chl','gsat','ganom','gchl','depth','relief','band','shoal','rain','rainfc','cloudfc','cloudsat','srep','st','nav'];
   var PRE=[['troll',T('Συρτή','Trolling'),['sst','chl','cur']],['bottom',T('Βυθός, καθετή','Bottom, jigging'),['depth','relief','cur']],['shore',T('Ακτή','Shore'),['wave','wind','shoal']],
     ['safe',T('Ασφάλεια','Safety'),['wind','wave','rainfc','nav']],['clean',T('Καθαρός','Clean'),[]]];
   var pre=h('div',{class:'lpre',role:'group','aria-label':T('Έτοιμοι συνδυασμοί','Presets')});
@@ -1024,6 +1057,9 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     tile('cur',T('Ρεύματα','Currents'),T('τώρα, σε kn','now, in kn'),function(){ return !!cfg.cur; },function(v){ cfg.cur=v; saveCfg(); currents(true); }),
     tile('sst',T('Νερό','Water'),T('θερμοκρ., μέτωπα','temp., fronts'),function(){ return !!(B.sst&&B.sst.on()); },function(v){ if(B.sst) B.sst.set(v); }),
     tile('chl',T('Τροφή','Food'),T('χλωροφύλλη, δορυφόρος','chlorophyll, satellite'),function(){ return !!cfg.chl; },function(v){ cfg.chl=v; saveCfg(); drawSat(); if(v) setTimeout(function(){ satNote('chl'); },900); }),
+    tile('gchl',T('Τροφή (NASA)','Food (NASA)'),T('χλωροφύλλη, ημερήσια','chlorophyll, daily'),function(){ return !!cfg.gchl; },function(v){ cfg.gchl=!!v; saveCfg(); drawGibs(); if(v) setTimeout(function(){ gibsNote('gchl'); },700); }),
+    tile('ganom',T('Νερό vs κανονικό','Water vs normal'),T('πιο ζεστό / πιο κρύο','warmer / colder'),function(){ return !!cfg.ganom; },function(v){ cfg.ganom=!!v; saveCfg(); drawGibs(); if(v) setTimeout(function(){ gibsNote('ganom'); },700); }),
+    tile('gsat',T('Δορυφόρος (χθες)','Satellite (yesterday)'),T('φωτογραφία, NASA','photo, NASA'),function(){ return !!cfg.gsat; },function(v){ cfg.gsat=!!v; saveCfg(); drawGibs(); if(v) setTimeout(function(){ gibsNote('gsat'); },700); }),
     B.seaRep?tile('srep',T('Αναφορές θάλασσας','Sea reports'),T('από ψαράδες, 6 ώρες','from anglers, 6 hours'),function(){ return B.seaRep.on(); },function(v){ B.seaRep.set(v); }):null, /* 1.9.17 */,
     tile('dam',T('Φράγματα','Reservoirs'),T('πληρότητα','levels'),function(){ return !!cfg.dams; },function(v){ cfg.dams=v; saveCfg(); drawOverlays(); })]);
   /* βάθη: πλακίδιο + επιλογή τρόπου */
