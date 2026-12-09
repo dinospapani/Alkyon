@@ -4,6 +4,8 @@ on:
   push:
     branches: ['gibs-preview']
     paths: ['tools/gibs/*.py', '.github/workflows/gibs-preview.yml']
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
@@ -12,5 +14,7 @@ jobs:
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - run: pip install --quiet requests pillow && python3 tools/gibs/preview.py
-      - uses: actions/upload-artifact@v4
-        with: { name: gibs-preview, path: out/ }
+      - run: |
+          mkdir -p tools/gibs/out && cp out/* tools/gibs/out/
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/gibs/out && git commit -m "gibs-preview: εικόνες" && git push
