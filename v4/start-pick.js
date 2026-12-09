@@ -349,11 +349,14 @@ B.homeCard=function(){ if(!hcWanted()) return false; var ch=todayChip(); if(!ch)
     h('button',{class:'hcx',type:'button','aria-label':T('Κλείσιμο ως αύριο','Close until tomorrow'),title:T('Κλείσιμο ως αύριο','Close until tomorrow'),text:'✕',onclick:off}),ch,go);
   document.body.append(cd); return true; };
 /* χωρίς φρέσκια πρόγνωση: τη φέρνει στο παρασκήνιο (όπως η Αρχική). Στα αυτόματα tests (webdriver) όχι, γιατί θα έγραφε από πάνω τις δοκιμαστικές προγνώσεις άλλων ελέγχων (CI 8/12 08:00) */
+function recentCold(){ var L=B.lastOpen; if(!L||!L.t) return false; var n=Date.now(); return n-L.t>=0&&n-L.t<3*3600e3&&new Date(L.t).toDateString()===new Date(n).toDateString(); }
 function hcTry(){ if(!hcWanted()) return; if(B.homeCard()) return; if(B.fcBg&&!navigator.webdriver) B.fcBg().then(function(c){ if(c) B.homeCard(); }); }
 /* ανοίγει αμέσως, πριν φανεί η εφαρμογή από πίσω (η κλάση pre-pick μπαίνει ήδη από το index.html) */
 (function(){ var go=null;
   if(!raw('alkyon-onboard')){ if(hasData()) put('alkyon-onboard','1'); else go=B.tour; }
-  if(!go&&wanted()) go=B.startPick;
+  /* quick-1209 (Dinos 9/12 12:00): το Android κλείνει την εφαρμογή στο παρασκήνιο → στην επιστροφή ψυχρή εκκίνηση που ρωτούσε πάντα.
+     Τώρα όπως η ζεστή επιστροφή: < 3 ώρες από το τελευταίο άνοιγμα και ίδια μέρα → χωρίς ερώτηση. */
+  if(!go&&wanted()&&!recentCold()) go=B.startPick;
   if(go) go(); else { cover(false); setTimeout(hcTry,1200); }
 })();
 /* v31z531: στο κινητό η εφαρμογή συνήθως «ξυπνά» από το παρασκήνιο χωρίς να ξαναφορτώσει, οπότε η ερώτηση δεν έβγαινε.

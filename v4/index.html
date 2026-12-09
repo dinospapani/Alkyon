@@ -20,7 +20,8 @@
 <script src="../migrate.js"></script>
 <script>/* «Πού ψαρεύεις σήμερα;» ανοίγει πρώτο: κρύβει την εφαρμογή από πίσω μέχρι να φορτώσει η σελίδα επιλογής */
 try{(function(){var g=function(k){return localStorage.getItem(k);},s=JSON.parse(g('alkyon-safe')||'null');if(/#(new|trip|addfriend)/.test(location.hash)||(s&&s.active))return;
-if(!g('alkyon-onboard')||!(g('alkyon-askfp')==='0'&&g('alkyon-fprof-done')))document.documentElement.classList.add('pre-pick');})();}catch(e){}</script>
+var L=null;try{L=JSON.parse(g('alkyon-v4-last')||'null');}catch(e){}var n=Date.now(),rc=!!(L&&L.t&&n-L.t>=0&&n-L.t<108e5&&new Date(L.t).toDateString()===new Date(n).toDateString()); /* quick-1209: επιστροφή < 3 ώρες, ίδια μέρα: χωρίς κάλυψη */
+if(!g('alkyon-onboard')||!(rc||(g('alkyon-askfp')==='0'&&g('alkyon-fprof-done'))))document.documentElement.classList.add('pre-pick');})();}catch(e){}</script>
 <link rel="preload" as="image" href="alk-hero-boat.jpg">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="forecast.css">

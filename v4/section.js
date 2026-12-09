@@ -211,9 +211,20 @@ function drawMap(){ if(!st||!map||!window.L) return; if(!lay) lay=L.layerGroup()
   mk.line=L.polyline([[st.lat,st.lon],end],{color:'#ef7d57',weight:5,opacity:.95,interactive:false}).addTo(lay); mk.ticks=[];
   ticks(st.L).forEach(function(m){ var p=fwd(st.lat,st.lon,st.brg,m); mk.ticks.push([m,L.marker(p,{interactive:false,icon:L.divIcon({className:'sctk',html:'<i></i><b>'+m+' m</b>',iconSize:[10,10],iconAnchor:[5,5]})}).addTo(lay)]); });
   L.marker([st.lat,st.lon],{interactive:false,icon:L.divIcon({className:'scme',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(lay);
-  var hd=mk.hd=L.marker(end,{draggable:true,keyboard:false,title:T('Σύρε για να γυρίσεις τη γραμμή','Drag to turn the line'),icon:L.divIcon({className:'schd',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(lay);
-  hd.on('drag',function(e){ var ll=e.target.getLatLng(); setBrg(bearing(st.lat,st.lon,ll.lat,ll.lng),true); });
-  hd.on('dragstart',function(){ mk.drag=true; }); hd.on('dragend',function(){ mk.drag=false; place(); }); }
+  var hd=mk.hd=L.marker(end,{draggable:false,keyboard:false,bubblingMouseEvents:false,title:T('Σύρε για να γυρίσεις τη γραμμή','Drag to turn the line'),icon:L.divIcon({className:'schd',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(lay);
+  hdBind(hd.getElement()); }
+/* quick-1209 (Dinos 9/12 12:14, βίντεο Android): η λαβή κινούσε και τον χάρτη στο Android WebView. Μοτίβο pin-hold (map-view.js 2/12):
+   δικό μας σύρσιμο (pointer events), map.dragging.disable() στην αρχή και ΠΑΝΤΑ enable() στο τέλος / ακύρωση / κλείσιμο της Τομής. */
+function hdBind(el){ if(!el) return; var on=false;
+  function mv(e){ if(!on||!st||!map) return; if(e.cancelable) e.preventDefault(); e.stopPropagation(); var t=e.touches&&e.touches[0]||e, r=map.getContainer().getBoundingClientRect();
+    var ll=map.containerPointToLatLng([t.clientX-r.left,t.clientY-r.top]); setBrg(bearing(st.lat,st.lon,ll.lat,ll.lng),true); }
+  function end(){ if(!on) return; on=false; mk.hdOff=null;
+    ['pointermove','touchmove'].forEach(function(k){ document.removeEventListener(k,mv,{capture:true}); }); ['pointerup','pointercancel','touchend','touchcancel'].forEach(function(k){ document.removeEventListener(k,end,{capture:true}); });
+    try{ map&&map.dragging.enable(); }catch(x){} place(); }
+  function down(e){ if(e.touches&&e.touches.length>1) return; if(e.cancelable) e.preventDefault(); e.stopPropagation(); if(on) return; on=true; mk.hdOff=end; /* η λαβή ακολουθεί την άκρη της γραμμής (place) */
+    try{ map.dragging.disable(); }catch(x){}
+    ['pointermove','touchmove'].forEach(function(k){ document.addEventListener(k,mv,{passive:false,capture:true}); }); ['pointerup','pointercancel','touchend','touchcancel'].forEach(function(k){ document.addEventListener(k,end,{capture:true}); }); }
+  el.addEventListener('pointerdown',down,{passive:false}); el.addEventListener('touchstart',down,{passive:false}); el.addEventListener('mousedown',function(e){ e.stopPropagation(); }); }
 /* 1.14.215 (Dinos 9/12 08:21: καθυστέρηση στο γύρισμα, τα 30/60/90 δεν ακολουθούσαν): γραμμή, σημάδια και λαβή μετακινούνται αμέσως·
    η τομή ξαναϋπολογίζεται μία φορά ανά καρέ (requestAnimationFrame), όχι σε κάθε κίνηση */
 var mk={}, rcf=0;
@@ -290,7 +301,7 @@ function open(lat,lon,o){ o=o||{}; map=M(); if(!map||!window.L){ B.toast(T('Άν
   loadMine(s0).then(function(m){ if(st!==s0) return; s0.mine=m; recompute(); });
   loadSdb(s0).then(function(S){ if(st!==s0) return; s0.sdb=S; recompute(); });
   if(s0.brg==null) s0.brg=0; recompute(); drawMap(); fit(); }
-function close(silent){ stopCompass(); if(lay&&map){ try{ map.removeLayer(lay); }catch(e){} } lay=null; mk={}; if(pan) pan.hidden=true; document.body.classList.remove('secton'); st=null; }
+function close(silent){ stopCompass(); if(mk.hdOff) try{ mk.hdOff(); }catch(e){} if(lay&&map){ try{ map.removeLayer(lay); }catch(e){} } lay=null; mk={}; if(pan) pan.hidden=true; document.body.classList.remove('secton'); st=null; }
 window.addEventListener('hashchange',function(){ if(!/^#map/.test(location.hash||'')&&st) close(); });
 B.section={_sdbAt:sdbAt,open:open,close:close,state:function(){ return st; },_profile:profile,_grid:gridDepth,_cyKind:cyKind,_segments:segments,_setBrg:setBrg,_setL:setL};
 })();

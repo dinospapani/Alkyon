@@ -16,7 +16,10 @@
     </style>
 
 
+    <!-- quick-1209 (Dinos 9/12 12:00): σκούρα splash στην επιστροφή/ψυχρή εκκίνηση (Android 12+ system splash), όχι άσπρη -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#06171F</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
         <item name="android:background">@drawable/splash</item>
     </style>
 </resources>

@@ -3866,6 +3866,39 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# quick-1209 1.14.224 (Dinos 9/12 12:00/12:14): επιστροφή < 3 ώρες χωρίς ερώτηση· λαβή Τομής χωρίς κίνηση χάρτη')
+    def _sp(lang,last,fix=None,trip=False):
+        c=ctx(b,lang=lang)
+        js="localStorage.removeItem('alkyon-askfp');sessionStorage.removeItem('alkyon-sp-seen');"
+        if last is not None: js+="localStorage.setItem('alkyon-v4-last',JSON.stringify({h:'#forecast',y:0,t:%s}));"%last
+        else: js+="localStorage.removeItem('alkyon-v4-last');"
+        if trip: js+="localStorage.setItem('alkyon-safe',JSON.stringify({active:true,start:Date.now()-600000}));"
+        if fix: c.add_init_script("(function(){ const R=Date, F=%d; class D extends R{ constructor(...a){ a.length?super(...a):super(F); } static now(){ return F; } } window.Date=D; })();"%fix)
+        c.add_init_script("if(!sessionStorage.__q){sessionStorage.__q=1;"+js+"}")
+        pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
+        r=pg.evaluate("()=>({sp:!!document.querySelector('.sppage'), pre:document.documentElement.classList.contains('pre-pick'), h:location.hash})"); e=pg._errs; c.close(); return r,e
+    import datetime as _qd
+    for lang in ('el','en'):
+        r1,e1=_sp(lang,'Date.now()-600000'); r2,e2=_sp(lang,'Date.now()-4*3600000'); r3,e3=_sp(lang,None); r4,e4=_sp(lang,'Date.now()-600000',trip=True)
+        t0=_qd.datetime(2026,12,10,0,10); fix=int(t0.timestamp()*1000); r5,e5=_sp(lang,str(fix-20*60000),fix=fix)
+        check('quick-1209 ('+lang+'): ψυχρή επιστροφή μετά από 10′ → χωρίς «Πού ψαρεύεις σήμερα;» και χωρίς κάλυψη', not r1['sp'] and not r1['pre'], r1)
+        check('quick-1209 ('+lang+'): μετά από 4 ώρες → ρωτά· χωρίς προηγούμενο άνοιγμα → ρωτά', r2['sp'] and r3['sp'], [r2,r3])
+        check('quick-1209 ('+lang+'): 23:50 → 00:10 (νέα μέρα) → ρωτά', r5['sp'], r5)
+        check('quick-1209 ('+lang+'): ενεργή έξοδος → ποτέ ερώτηση', not r4['sp'], r4)
+        check('quick-1209: χωρίς σφάλματα JS', not (e1 or e2 or e3 or e4 or e5), [e1,e2,e3,e4,e5])
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore',touch=True); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}, m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:90}); await W(2500); const c0=m.getCenter(), b0=AK.section.state().brg, hd=document.querySelector('.schd'), r=hd.getBoundingClientRect();
+          const x=r.left+r.width/2, y=r.top+r.height/2, P=(t,xx,yy,el)=>(el||document).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:xx,clientY:yy,pointerId:1,pointerType:'touch',isPrimary:true}));
+          P('pointerdown',x,y,hd); await W(50); o.dis=!m.dragging.enabled(); for(let i=1;i<=8;i++){ P('pointermove',x-i*6,y+i*14); await W(30); } P('pointerup',x-48,y+112); await W(400);
+          const c1=m.getCenter(); o.same=Math.abs(c1.lat-c0.lat)<1e-9&&Math.abs(c1.lng-c0.lng)<1e-9; o.b0=b0; o.b1=AK.section.state().brg; o.en=m.dragging.enabled();
+          /* κλείσιμο στη μέση του συρσίματος → ο χάρτης ξανασύρεται */
+          const hd2=document.querySelector('.schd'), r2=hd2.getBoundingClientRect(); o.ta=getComputedStyle(hd2).touchAction; P('pointerdown',r2.left+17,r2.top+17,hd2); await W(50); o.dis2=!m.dragging.enabled(); AK.section.close(); await W(200); o.en2=m.dragging.enabled();
+          return o; }""")
+        check('quick-1209 ('+lang+'): σύρσιμο λαβής → αλλάζει κατεύθυνση, ο χάρτης ΔΕΝ κινείται, dragging κλειστό κατά τη διάρκεια και ανοιχτό μετά', r['same'] and abs(r['b1']-r['b0'])>10 and r['dis'] and r['en'] and r['ta']=='none', r)
+        check('quick-1209 ('+lang+'): κλείσιμο της Τομής στη μέση του συρσίματος → ο χάρτης ξανασύρεται', r['dis2'] and r['en2'], r)
+        check('quick-1209 λαβή: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# section-land 1.14.223 (Dinos 9/12 13:56): στεριά στην Τομή, στάθμη από τη μέση, ⚠ σε ομάδες, ονόματα με λατινικά')
     import datetime as _sd, math as _sm
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
