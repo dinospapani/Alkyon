@@ -33,13 +33,18 @@ if(!B.bestSpots){ var bs={ on:function(){ return false; }, go:function(){ var a=
 if(!B.tileTpl) B.tileTpl={sat:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',sea:'https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'};
 /* σελίδες */
 B.lazyView('map',T('Χάρτης','Map'),MAP);
+/* perf-fix 1.14.229 (Πακέτο 6, πρόταση 2 · Dinos 9/12 16:22 «πριν»): εικόνες εξοπλισμού (tackle-art.js) και εργαλεία δεδομένων (datatools.js)
+   δεν φορτώνονται στο πρώτο άνοιγμα αλλά ~1,5″ μετά (ή αμέσως όταν ανοίξεις Προφίλ/Εξοπλισμό). Όλες οι χρήσεις τους έξω από τα αρχεία έχουν ήδη έλεγχο ύπαρξης. */
+var DEFER=['tackle-art.js','datatools.js']; B.loadDeferred=function(){ return B.loadScripts(DEFER); };
+(function(){ var idle=window.requestIdleCallback||function(f){ return setTimeout(f,1); }, go=function(){ setTimeout(function(){ idle(function(){ B.loadDeferred().catch(function(){}); },{timeout:2000}); },1500); };
+  if(document.readyState==='complete') go(); else window.addEventListener('load',go,{once:true}); })();
 /* στάδιο 8 (29/11/2026, ταχύτητα): Προφίλ και Κοινότητα φορτώνονται όταν τις ανοίξεις (~51 KB gz λιγότερα στην πρώτη φόρτωση).
    Γέφυρες για ό,τι καλούν άλλες σελίδες: ασύγχρονες (φορτώνουν το αρχείο και καλούν την πραγματική) και σύγχρονες με την ίδια λογική με το πραγματικό αρχείο. */
 /* συρτή (troll.js, ~57 KB gz): εκτός της πρώτης φόρτωσης. Φορτώνει αμέσως αν υπάρχει ενεργή έξοδος (για τη σωστή θέση του ψαριού στη συρτή),
    αλλιώς λίγο μετά το άνοιγμα (και offline, από τον service worker). Όλες οι χρήσεις του B.troll έξω από το αρχείο έχουν ήδη έλεγχο ύπαρξης. */
 (function(){ var go=function(){ B.loadScripts(['troll.js']).catch(function(){}); }; var act=false; try{ var sf=B.ls.get('alkyon-safe',null); act=!!(sf&&sf.active); }catch(e){}
   if(act) go(); else setTimeout(function(){ (window.requestIdleCallback||function(f){ return setTimeout(f,1); })(go,{timeout:2500}); },1200); })();
-B.lazyView('profile',T('Προφίλ','Profile'),['profile-view.js']);
+B.lazyView('profile',T('Προφίλ','Profile'),['datatools.js','profile-view.js']);
 B.lazyView('community',T('Κοινότητα','Community'),['community-view.js']);
 function lbridge(name,file){ if(B[name]) return; var self=function(){ var a=arguments; B.loadScripts([file]).then(function(){ var f=B[name]; if(typeof f==='function'&&f!==self) f.apply(null,a); }).catch(function(){ B.toast&&B.toast(T('Δεν φορτώθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Could not load. Check your connection and try again.')); }); }; B[name]=self; }
 ['openMessages','msgThread','feedbackSheet'].forEach(function(n){ lbridge(n,'profile-view.js'); });
@@ -51,7 +56,7 @@ if(!B.commSpEnt) B.commSpEnt=function(name,la){ var K=window.SPKB||[]; if(la){ v
 B.lazyView('help',T('Πώς δουλεύει','How it works'),['help.js']);
 B.lazyView('boat',T('Σκάφος','Boat'),['boat-view.js']);
 B.lazyView('friends',T('Φίλοι','Friends'),['friends-view.js']);
-B.lazyView('tackle',T('Εξοπλισμός','Tackle'),['tackle-view.js']); /* 1.3.2: το backup και τα ονόματα/βάρη είναι στο tackle-core.js (φορτώνεται στο άνοιγμα) */
+B.lazyView('tackle',T('Εξοπλισμός','Tackle'),['tackle-art.js','tackle-view.js']); /* 1.3.2: το backup και τα ονόματα/βάρη είναι στο tackle-core.js (φορτώνεται στο άνοιγμα) */
 B.lazyView('check',T('Έλεγχος συστήματος','System check'),['syscheck.js']);
 /* εργασίες που έτρεχαν στο άνοιγμα από αυτά τα αρχεία:
    · «Τι νέο υπάρχει» (help.js): φορτώνεται μόνο αν άλλαξε η έκδοση από την τελευταία φορά

@@ -3866,6 +3866,24 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# perf-fix 1.14.229 (Πακέτο 6): μνήμη στο παρασκήνιο + δύο αρχεία λίγο μετά το άνοιγμα')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(300)
+        early=pg.evaluate("()=>({art:[...document.scripts].some(s=>/tackle-art\\.js/.test(s.src)),dt:[...document.scripts].some(s=>/datatools\\.js/.test(s.src))})")
+        pg.wait_for_timeout(5000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; o.art=typeof AK.tkArt==='function'; o.sp=typeof AK.speciesPick==='function';
+          const m=AlkyonCore.map(); m.setView([34.67,33.04],12,{animate:false}); await W(1500);
+          o.t0=document.querySelectorAll('.leaflet-tile').length;
+          const f=AK.bgMem.free(); o.freed=!!f; o.t1=document.querySelectorAll('.leaflet-tile').length;
+          AK.bgMem.wake(); await W(1500); o.t2=document.querySelectorAll('.leaflet-tile').length;
+          AK.ls.set('alkyon-safe',{active:true,start:Date.now()}); o.trip=AK.bgMem.free(); AK.ls.set('alkyon-safe',{});
+          return o; }""")
+        check('perf-fix ('+lang+'): tackle-art.js / datatools.js όχι στο πρώτο άνοιγμα, φορτωμένα λίγα δευτερόλεπτα μετά', not early['art'] and not early['dt'] and r['art'] and r['sp'], (early,r))
+        check('perf-fix ('+lang+'): στο παρασκήνιο σβήνουν τα πλακίδια, όταν γυρίσεις ξαναφορτώνουν', r['freed'] and r['t0']>0 and r['t1']==0 and r['t2']>0, r)
+        check('perf-fix ('+lang+'): σε ενεργή έξοδο δεν αγγίζεται τίποτα', r['trip'] is None, r)
+        pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
+        check('perf-fix ('+lang+'): ο Εξοπλισμός έχει τις εικόνες του (tackle-art φορτώνει μαζί)', pg.evaluate("()=>typeof AK.tkArt==='function'"), None)
+        check('perf-fix ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# cop-sect 1.14.228: Τομή — θερμοκλινές + ρεύμα Copernicus (ίδιες κλήσεις water-clarity profile/current)')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read()
     def _cop(r):

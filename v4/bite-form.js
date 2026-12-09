@@ -478,7 +478,7 @@ B.biteForm=function(edit,opt){
       if(o1) o1.replaceWith(techList(prof,uniq(all.map(function(b){ return b.tech; }))));
       if(o2) o2.replaceWith(datalist('bfBait',uniq(all.map(function(b){ return b.bait; }).concat(commonBaits(famOf(prof)))))); }catch(x){} }
     cephSync(); }
-  var spLbl=h('div',{class:'bfspl'},h('span',{text:T('Είδος','Species')}),B.speciesPick?h('button',{class:'linkbtn sm',type:'button',text:'📖 '+T('Λίστα ειδών','Species list'),onclick:function(){ B.speciesPick(function(nm){ sp.value=nm; law(); }); }}):null);
+  var spLbl=h('div',{class:'bfspl'},h('span',{text:T('Είδος','Species')}),B.speciesPick||B.loadDeferred?h('button',{class:'linkbtn sm',type:'button',text:'📖 '+T('Λίστα ειδών','Species list'),onclick:function(){ var go=function(){ if(B.speciesPick) B.speciesPick(function(nm){ sp.value=nm; law(); }); }; if(B.speciesPick) go(); else B.loadDeferred().then(go).catch(function(){}); }}):null); /* perf-fix: το datatools.js φορτώνεται λίγο μετά το άνοιγμα */
   /* 1.11.6: παράθυρο τσιμπήματος: από–έως ποια ώρα τσιμπούσαν. Στη σελίδα του ψαριού: «Τι άλλαξε όταν σταμάτησαν;» */
   var wA=h('input',{type:'time','aria-label':T('Τσιμπούσαν από','Biting from'),value:e&&e.win?e.win.a:''}), wB=h('input',{type:'time','aria-label':T('Τσιμπούσαν έως','Biting until'),value:e&&e.win?e.win.b:''}), wErr=h('small',{class:'wn'});
   var winBox=h('details',{class:'bfmore bfwin',open:(e&&e.win)?true:null},h('summary',{text:'⏱ '+T('Ώρες που τσιμπούσαν (από–έως)','Hours they were biting (from–to)')}),
