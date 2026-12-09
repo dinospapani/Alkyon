@@ -64,9 +64,9 @@ var DR=null, DRP=null;
 function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=fetch('data/cy-rocks.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
 function allShoals(){ var R=dlsRocks(); if(!R.length) return SH||[]; return (SH||[]).concat(R.filter(function(r){ return !(SH||[]).some(function(s){ return Math.abs(s[0]-r[0])<0.00045&&Math.abs(s[1]-r[1])<0.00055; }); })); }
 B.shoalIsHazard=isHaz;
-function shoalMk(lat,lon,dep,src,nm,wk){ var lbl=dep!=null?((dep<1?'<1':Math.round(dep))+' m'):(wk?'?':'');
+function shoalMk(lat,lon,dep,src,nm,wk,more){ var lbl=dep!=null?((dep<1?'<1':Math.round(dep))+' m'):(wk?'?':'');
   return L.marker([lat,lon],{keyboard:false,icon:L.divIcon({className:'mk shoal'+(src!=='emod'?' osm':''),iconSize:null,html:'<i>⚠</i>'+(lbl?'<b>'+lbl.replace(/</g,'&lt;')+'</b>':'')})})
-    .on('click',function(){ B.toast(src!=='emod'?((src==='dls'?T('Από το ΤΚΧ: ','From DLS: '):T('Από το OpenStreetMap: ','From OpenStreetMap: '))+(nm||T('ξέρα / βράχος','shoal / rock'))+(dep!=null?T(' · βάθος ~',' · depth ~')+dep+' m':(wk?T(' · άγνωστο βάθος',' · depth unknown'):''))+T(' (σήμα χάρτη, ενδεικτικό).',' (chart mark, indicative).')):(T('Ξέρα μακριά από την ακτή: ελάχιστο βάθος ~','Offshore shoal: minimum depth ~')+(dep<1?'<1':Math.round(dep))+T(' m (EMODnet, ενδεικτικό· μπορεί να είναι πιο ρηχή).',' m (EMODnet, indicative; it may be shallower).')),8000); }); }
+    .on('click',function(){ B.toast(src!=='emod'?((src==='dls'?T('Από το ΤΚΧ: ','From DLS: '):T('Από το OpenStreetMap: ','From OpenStreetMap: '))+(nm||T('ξέρα / βράχος','shoal / rock'))+(dep!=null?T(' · βάθος ~',' · depth ~')+dep+' m':(wk?T(' · άγνωστο βάθος',' · depth unknown'):''))+T(' (σήμα χάρτη, ενδεικτικό).',' (chart mark, indicative).')+(more?T(' Και '+more+' ακόμα πολύ κοντά.',' And '+more+' more very close by.'):'')):(T('Ξέρα μακριά από την ακτή: ελάχιστο βάθος ~','Offshore shoal: minimum depth ~')+(dep<1?'<1':Math.round(dep))+T(' m (EMODnet, ενδεικτικό· μπορεί να είναι πιο ρηχή).',' m (EMODnet, indicative; it may be shallower).')),8000); }); }
 /* 1.14.8: ισοβαθείς 10 / 5 / 2 m (όπως οι γραμμές στους ναυτικούς χάρτες), από το ίδιο πλέγμα, σε ενιαίο πλέγμα όλου του χάρτη
    ώστε οι γραμμές να συνεχίζουν από πλακίδιο σε πλακίδιο. Στεριά = 0 m, άρα η γραμμή των 10 m κλείνει μέσα της τα ρηχά και τις ξέρες. */
 var dI=1e9, dJ=1e9, dT=null; /* 1.14.11: το τελευταίο κομμάτι, για να μη φτιάχνει κλειδί σε κάθε κελί */
@@ -109,7 +109,14 @@ function draw(){
   var n=0, placed=[];
   ts.forEach(function(t){ var g=t.g; n+=t.a.n; t.a.shoals.forEach(function(p){ var q=ll(g,p.x,p.y); placed.push(q); shoalMk(q[0],q[1],p.d,'emod').addTo(grp); }); });
   /* ξέρες, βράχοι, ναυάγια από το OpenStreetMap */
-  var bd=map.getBounds().pad(.05); allShoals().forEach(function(s){ if(!bd.contains([s[0],s[1]])) return; if(!isHaz(s)) return; if(placed.some(function(q){ return Math.abs(q[0]-s[0])<0.0015&&Math.abs(q[1]-s[1])<0.002; })) return; shoalMk(s[0],s[1],s[2],s[5]?'dls':'osm',(s[4]?s[4]+' · ':'')+kind(s[3]),s[3]==='w'&&s[2]==null).addTo(grp); });
+  /* section-land 1.14.223 (Dinos 9/12 13:46: ⚠ στοιβαγμένα): όσα πέφτουν σε < 18 px μεταξύ τους γίνονται ΕΝΑ ⚠ (το ρηχότερο / χωρίς βάθος) με «και N ακόμα».
+     Μόνο η εικόνα· η προειδοποίηση πορείας (hazardCheck) κρατά όλα τα σημεία. */
+  var bd=map.getBounds().pad(.05), cl=[];
+  allShoals().forEach(function(s){ if(!bd.contains([s[0],s[1]])) return; if(!isHaz(s)) return; if(placed.some(function(q){ return Math.abs(q[0]-s[0])<0.0015&&Math.abs(q[1]-s[1])<0.002; })) return;
+    var cp=map.latLngToContainerPoint([s[0],s[1]]), g0=null; for(var k=0;k<cl.length;k++){ var c2=cl[k]; if(Math.abs(c2.x-cp.x)<18&&Math.abs(c2.y-cp.y)<18){ g0=c2; break; } }
+    if(!g0){ cl.push({x:cp.x,y:cp.y,s:s,n:0}); return; } g0.n++;
+    var a=g0.s, ra=a[2]==null?-1:a[2], rb=s[2]==null?-1:s[2]; if(rb<ra) g0.s=s; });
+  cl.forEach(function(c2){ var s=c2.s; shoalMk(s[0],s[1],s[2],s[5]?'dls':'osm',(s[4]?s[4]+' · ':'')+kind(s[3]),s[3]==='w'&&s[2]==null,c2.n).addTo(grp); });
   names(bd);
   if(!map.hasLayer(grp)) grp.addTo(map);
   var sig=Object.keys(TILES).length+'|'+sat()+'|'+wxOn(); if(cv.shown()) cv.repaint(sig); else { cv.show(true); cv.repaint(sig); } legend({n:n}); }
@@ -117,12 +124,18 @@ function draw(){
 var SN=null, snP=null;
 function loadNames(){ if(SN) return Promise.resolve(SN); if(snP) return snP; snP=(window.ALKYON_SEA_NAMES?Promise.resolve():new Promise(function(res){ var s2=document.createElement('script'); s2.src='../sea-names.js'; s2.onload=res; s2.onerror=res; document.head.appendChild(s2); })).then(function(){ SN=window.ALKYON_SEA_NAMES||[]; return SN; }); return snP; }
 function nmZoom(k,e){ return k==='i'?(e>0.3?8:e>0.06?10:11):k==='l'?(e>0.01?11:12):k==='r'||k==='s'?13:k==='b'?(e>0.05?10:12):k==='t'?10:11; }
+/* section-land 1.14.223: απλή μεταγραφή ελληνικών → λατινικά (ΕΛΟΤ 743, χωρίς τόνους) */
+var GL={'α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th','ι':'i','κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p','ρ':'r','σ':'s','ς':'s','τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o'};
+function grLat(t){ if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t)) return t; var x=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  var lo=x.toLowerCase().replace(/ου/g,'ou').replace(/αυ/g,'av').replace(/ευ/g,'ev').replace(/γγ/g,'ng').replace(/γκ/g,'gk').replace(/[α-ως]/g,function(c){ return GL[c]||c; });
+  return lo.replace(/(^|[\s\-\/(])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }); }
+B.grLat=grLat;
 function names(bd){ if(!SN){ loadNames().then(function(){ if(SN&&SN.length) draw(); }); return; }
   var z=map.getZoom(), used={}, n=0, seenN=[];   /* 1.14.44: το ίδιο όνομα δύο φορές δίπλα δίπλα (π.χ. Moulia rocks) γράφεται μία φορά */
   var hideO=B.dlsNames&&B.dlsNames.hideOsm; /* dls-data 1.14.220: με ανοιχτά τα «Τοπωνύμια θάλασσας» (ΤΚΧ) κρύβονται τα OSM της Κύπρου */
   for(var i=0;i<SN.length&&n<70;i++){ var r=SN[i]; if(z<nmZoom(r[4],r[5])||!bd.contains([r[2],r[3]])) continue; if(hideO&&hideO(r)) continue;
     var cp=map.latLngToContainerPoint([r[2],r[3]]), key=Math.floor(cp.x/110)+'_'+Math.floor(cp.y/26); if(used[key]) continue;
-    var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='i'&&r[5]>0.05;
+    var nm=EN?(r[1]||grLat(r[0])):r[0], big=r[4]==='i'&&r[5]>0.05; /* section-land: στα αγγλικά ποτέ ελληνικά γράμματα (213 ονόματα OSM χωρίς αγγλικό) */
     if(seenN.some(function(q){ return q[0]===nm&&Math.abs(q[1]-cp.x)<220&&Math.abs(q[2]-cp.y)<120; })) continue; seenN.push([nm,cp.x,cp.y]); used[key]=1; n++;
     L.marker([r[2],r[3]],{interactive:false,keyboard:false,icon:L.divIcon({className:'snm k'+r[4]+(big?' big':''),iconSize:null,html:'<span>'+nm.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>'})}).addTo(grp); } }
 function legend(a){

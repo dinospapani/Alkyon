@@ -3866,6 +3866,47 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# section-land 1.14.223 (Dinos 9/12 13:56): στεριά στην Τομή, στάθμη από τη μέση, ⚠ σε ομάδες, ονόματα με λατινικά')
+    import datetime as _sd, math as _sm
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    def _mar(r):
+        t0=_sd.datetime.utcnow().replace(minute=0,second=0,microsecond=0)-_sd.timedelta(hours=72); ts=[(t0+_sd.timedelta(hours=i)).strftime('%Y-%m-%dT%H:00') for i in range(72+48)]
+        lv=[round(-0.42+0.12*_sm.sin(i/12.42*2*_sm.pi),3) for i in range(len(ts))]
+        r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'utc_offset_seconds':0,'hourly':{'time':ts,'sea_level_height_msl':lv,'wave_height':[0.7]*len(ts)}}))
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-dsign2','-1');}")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/marine-api.open-meteo.com/**',_mar)
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+          /* συνθετικό πλέγμα: νερό 5 m, νησάκι (στεριά ΤΚΧ) στα 200–260 m της γραμμής ανατολικά */
+          const la=35.0, lo=32.0, w=400, dx=1/2400/0.82*0.5, dy=-1/4800; const g={w:w,h:3,x0:lo-dx*5,y0:la-dy*1.5,dx:dx,dy:dy,data:new Float32Array(w*3).fill(5),land:new Uint8Array(w*3),dls:true,nodata:null};
+          const m2deg=1/(111320*Math.cos(la*Math.PI/180));
+          for(let i=0;i<w;i++){ const lon=g.x0+(i+.5)*dx, dm=(lon-lo)/m2deg; if(dm>=200&&dm<=260) for(let j=0;j<3;j++){ g.data[j*w+i]=0; g.land[j*w+i]=1; } }
+          const P=AK.section._profile({L:300,lat:la,lon:lo,brg:90,grid:g,sdb:null,hab:null,mine:null});
+          const at=d=>P.reduce((a,q)=>Math.abs(q.d-d)<Math.abs(a.d-d)?q:a); o.isl=[at(150),at(230),at(290)].map(q=>!!q.land); o.islz=at(230).z;
+          /* EMODnet (χωρίς ΤΚΧ): στεριά ≥ 50 m → στεριά· 20 m → όχι */
+          const e={w:w,h:3,x0:g.x0,y0:g.y0,dx:dx,dy:dy,data:new Float32Array(w*3).fill(6),nodata:null};
+          for(let i=0;i<w;i++){ const lon=e.x0+(i+.5)*dx, dm=(lon-lo)/m2deg; if((dm>=100&&dm<=120)||(dm>=200&&dm<=270)) for(let j=0;j<3;j++) e.data[j*w+i]=-3; }
+          const P2=AK.section._profile({L:300,lat:la,lon:lo,brg:90,grid:e,sdb:null,hab:null,mine:null}); const at2=d=>P2.reduce((a,q)=>Math.abs(q.d-d)<Math.abs(a.d-d)?q:a);
+          o.em=[!!at2(110).land,!!at2(235).land,!!at2(290).land];
+          /* πραγματική Τομή Λατσί με στάθμη */
+          AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800); AK.section.open(35.077423,32.316681,{brg:165}); await W(5000);
+          o.lv=document.querySelector('.sectp .sclvt').innerText; o.lvl=AK.section.state().mar&&AK.section.state().mar.lv[0];
+          o.cards=[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText); AK.section.close(); await W(300);
+          /* ⚠ σε ομάδες: κανένα ζευγάρι < 18 px */
+          AlkyonCore.map().setView([35.0762,32.3256],13,{animate:false}); await W(500); AK.shallows.set(true); await W(4000);
+          const pts=[...document.querySelectorAll('.mk.shoal.osm')].map(m=>m.getBoundingClientRect()); let close=0; for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++) if(Math.abs(pts[i].x-pts[j].x)<17&&Math.abs(pts[i].y-pts[j].y)<17) close++; o.close=close; o.nmk=pts.length; AK.shallows.set(false);
+          o.gl=AK.grLat?AK.grLat('Άκρο Γεράνησσος'):null;
+          return o; }""")
+        EL=lang=='el'
+        check('section-land ('+lang+'): νησάκι ΤΚΧ στη μέση της γραμμής = «στεριά» (όχι βάθος)· πριν και μετά νερό', r['isl']==[False,True,False] and r['islz']<0, r)
+        check('section-land ('+lang+'): χωρίς ΤΚΧ (EMODnet): στεριά ≥ 50 m = στεριά, 20 m όχι', r['em']==[False,True,False], r)
+        check('section-land ('+lang+'): στάθμη από τη μέση (μετατόπιση −0,42 m αφαιρείται) και γράφει «από τη μέση»', r['lvl'] is not None and abs(r['lvl'])<0.2 and (('από τη μέση' in r['lv']) if EL else ('from mean' in r['lv'])), r)
+        check('section-land ('+lang+'): ⚠ χωρίς στοίβαγμα (κανένα ζευγάρι < 17 px)', r['nmk']>=1 and r['close']==0, r)
+        check('section-land ('+lang+'): ελληνικό όνομα OSM με λατινικά στα αγγλικά', r['gl']=='Akro Geranissos', r)
+        check('section-land: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
     import struct as _st, zlib as _zz
     def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')
