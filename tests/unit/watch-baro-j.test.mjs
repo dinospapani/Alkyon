@@ -60,5 +60,5 @@ test('the Index / AlkyonScore / Best Spots do not read the watch series', () => 
 test('«What\'s new» 1.14.231 ΕΛ/EN, no user setting, version', () => {
   const Hh = SRC('v4/help.js'); assert.match(Hh, /\['1\.14\.231',\[T\('Πίεση ρολογιού/); assert.match(Hh, /Watch pressure/);
   assert.ok(!/βαθμονόμ|QNH|calibrat/i.test(Hh.slice(Hh.indexOf("['1.14.231'"), Hh.indexOf("['1.14.230'"))), 'nothing about calibration / QNH for users');
-  const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.equal(v, '1.14.231'); assert.ok(SRC('v4/sw.js').includes("'alkyon4-1.14.231'"));
+  const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1], n = v.split('.').map(Number); assert.ok(n[0] > 1 || n[1] > 14 || n[2] >= 231, v); assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'"));
 });
