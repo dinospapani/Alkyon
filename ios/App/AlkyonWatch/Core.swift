@@ -27,7 +27,7 @@ enum Api {
         var q = ["lat": String(format: "%.2f", lat), "lon": String(format: "%.2f", lon), "lang": L.el ? "el" : "en"]
         if bg { q["bg"] = "1" }
         if P.linked { q["code"] = P.code }   // watch-pos-f: και στο παρασκήνιο, ώστε ο server να βρει τη θέση του κινητού σου
-        if let pk = pk { q["pk"] = pk }; if let pa = pa { q["pa"] = String(Int(pa)) }
+        if let pk = pk { q["pk"] = pk }; if let pa = pa { q["pa"] = String(si(pa)) }
         guard let d = await get(q), d["ok"] != nil else { return nil }
         return d
     }
