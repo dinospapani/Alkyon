@@ -3909,6 +3909,65 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
+    for lang in ('el','en'):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
+        def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
+        st0=lambda: pg.evaluate("()=>{ const m=AlkyonCore.map(), c=m.getCenter(), d=document.querySelector('.mk.mpin .mpdot'), r=d&&d.getBoundingClientRect(); return {c:[c.lat,c.lng], dot:r?[r.left+r.width/2,r.top+r.height/2]:null, drag:m.dragging.enabled(), co:([...document.querySelectorAll('.sheet.on')].pop()||{querySelector(){return null}}).querySelector('.pmc')?.textContent||''}; }")
+        pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([34.62,32.95],13,{animate:false}); await W(400); const R=m.getContainer().getBoundingClientRect();
+          m.fire('contextmenu',{latlng:m.containerPointToLatLng([R.width/2,R.height*0.3]),originalEvent:{preventDefault(){}}}); await W(900); }""")
+        a0=st0(); res=[]
+        for rep_ in range(3):   # νέο άγγιγμα ΠΑΝΩ στο σημάδι (όχι συνέχεια του παρατεταμένου πατήματος), 3 φορές στη σειρά
+            g=pg.evaluate("()=>{ const g=document.querySelector('.mk.mpin .mpgrab').getBoundingClientRect(); return [g.left+g.width/2,g.top+g.height/2]; }")
+            b0=st0(); tch('touchStart',g[0],g[1]); pg.wait_for_timeout(60)
+            sg=(-1)**rep_   # εναλλάξ κατεύθυνση, ώστε το σημάδι να μένει στη μέση της οθόνης
+            for k in range(1,11): tch('touchMove',g[0]+sg*k*4,g[1]+sg*k*3); pg.wait_for_timeout(25)
+            mid=st0(); tch('touchEnd'); pg.wait_for_timeout(700); b1=st0(); res.append([b0,mid,b1,sg])
+        same=lambda a,b2: abs(a[0]-b2[0])<1e-9 and abs(a[1]-b2[1])<1e-9
+        ok=all(same(x[0]['c'],x[2]['c']) and not x[1]['drag'] and x[2]['drag'] and abs((x[2]['dot'][0]-x[0]['dot'][0])-40*x[3])<=3 and abs((x[2]['dot'][1]-x[0]['dot'][1])-30*x[3])<=3 for x in res)
+        check('pin-drag ('+lang+'): σύρσιμο του σημαδιού με νέο άγγιγμα, 3 φορές στη σειρά → κινείται ΜΟΝΟ το σημάδι (όσο το δάχτυλο), ο χάρτης μένει, κλειδωμένος κατά τη διάρκεια, ξεκλείδωτος μετά· το φύλλο ξαναγράφεται', ok and res[-1][2]['co']!=a0['co'], res)
+        c0=st0(); tch('touchStart',60,170); pg.wait_for_timeout(60)   # πάνω από το φύλλο, μακριά από το σημάδι
+        for k in range(1,11): tch('touchMove',60+k*6,170+k*4); pg.wait_for_timeout(25)
+        tch('touchEnd'); pg.wait_for_timeout(700); c1=st0()
+        check('pin-drag ('+lang+'): σύρσιμο έξω από το σημάδι → κινείται ο χάρτης όπως πριν', not same(c0['c'],c1['c']) and c1['drag'], [c0,c1])
+        g=pg.evaluate("()=>{ const g=document.querySelector('.mk.mpin .mpgrab').getBoundingClientRect(); return [g.left+g.width/2,g.top+g.height/2]; }")
+        tch('touchStart',g[0],g[1]); pg.wait_for_timeout(60); tch('touchMove',g[0]+20,g[1]+10); pg.wait_for_timeout(60)
+        d1=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); pg.evaluate("()=>AK.pinClose()"); pg.wait_for_timeout(300); d2=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); tch('touchEnd'); pg.wait_for_timeout(300)
+        check('pin-drag ('+lang+'): κλείσιμο του φύλλου στη μέση του συρσίματος → ο χάρτης ξεκλειδώνει', (not d1) and d2, [d1,d2])
+        # Χάρακας: σύρσιμο σημείου χωρίς κίνηση χάρτη· πάτημα = σβήσιμο (όπως πριν)
+        pg.evaluate("()=>{ AlkyonCore.depthAt=()=>Promise.resolve(55); AlkyonRuler.start(); const m=AlkyonCore.map(), R=m.getContainer().getBoundingClientRect(); const a=m.containerPointToLatLng([120,320]), b2=m.containerPointToLatLng([260,520]); AlkyonRuler.add(a.lat,a.lng); AlkyonRuler.add(b2.lat,b2.lng); }"); pg.wait_for_timeout(700)
+        q=pg.evaluate("()=>{ const e=[...document.querySelectorAll('.rulpt')].pop().getBoundingClientRect(); const c=AlkyonCore.map().getCenter(); return {p:[e.left+e.width/2,e.top+e.height/2],c:[c.lat,c.lng],m:AlkyonRuler.state().m}; }")
+        tch('touchStart',q['p'][0],q['p'][1]); pg.wait_for_timeout(60)
+        for k in range(1,11): tch('touchMove',q['p'][0]+k*5,q['p'][1]+k*5); pg.wait_for_timeout(25)
+        rd=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); tch('touchEnd'); pg.wait_for_timeout(700)
+        q2=pg.evaluate("()=>{ const c=AlkyonCore.map().getCenter(); return {c:[c.lat,c.lng],m:AlkyonRuler.state().m,n:AlkyonRuler.state().n,drag:AlkyonCore.map().dragging.enabled()}; }")
+        e2=pg.evaluate("()=>{ const e=[...document.querySelectorAll('.rulpt')].pop().getBoundingClientRect(); return [e.left+e.width/2,e.top+e.height/2]; }")
+        tch('touchStart',e2[0],e2[1]); pg.wait_for_timeout(60); tch('touchEnd'); pg.wait_for_timeout(600); n3=pg.evaluate("()=>AlkyonRuler.state().n")
+        check('pin-drag ('+lang+'): Χάρακας — σύρσιμο σημείου: ο χάρτης μένει (κλειδωμένος κατά τη διάρκεια), η απόσταση αλλάζει· πάτημα σε σημείο το σβήνει', same(q['c'],q2['c']) and not rd and q2['drag'] and q2['m']>q['m']+20 and q2['n']==2 and n3==1, [q,q2,rd,n3])
+        pg.evaluate("()=>AlkyonRuler.stop()")
+        check('pin-drag: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read()
+    for lang,fail in (('el',False),('en',False),('el',True)):
+        HELD=[]
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: HELD.append(r))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:74}); await W(2000); return {ld:AK.section._loading(), cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText), toast:(document.querySelector('.toast')||{}).textContent||''}; }""")
+        for h_ in HELD:
+            if fail: h_.fulfill(status=500,body='')
+            else: h_.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF)
+        pg.wait_for_timeout(2500)
+        r2=pg.evaluate("()=>({ld:AK.section._loading(), cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText), toast:[...document.querySelectorAll('.toast')].map(x=>x.textContent).join(' ')})")
+        EL=lang=='el'; unk='άγνωστο' if EL else 'unknown'
+        if not fail:
+            check('pin-drag ('+lang+'): Τομή — όσο φορτώνει το πλέγμα: «…» στις κάρτες, ποτέ «άγνωστο»· ο δορυφόρος ήδη δίνει τα κοντινά βάθη· μετά το φόρτωμα βάθη και στα 90 m',
+                  r['ld'] and any(x.endswith('…') for x in r['cards']) and not any(unk in x for x in r['cards']) and any(' m' in x.split('\n')[-1] for x in r['cards'][:1]) and not r2['ld'] and all(unk not in x and '…' not in x for x in r2['cards']), [r,r2,len(HELD)])
+        else:
+            check('pin-drag: Τομή — αποτυχία φόρτωσης → το σημερινό μήνυμα «Δεν φορτώθηκε ο χάρτης βάθους…» και μετά «άγνωστο»', r['ld'] and not r2['ld'] and 'Δεν φορτώθηκε ο χάρτης βάθους' in r2['toast'] and any(unk in x for x in r2['cards']), [r,r2])
+        check('pin-drag Τομή: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-c 1.14.230 (Πακέτο 5): Τομή — «Συνήθως συχνάζουν» ανά ζώνη (βυθός FishBase/SeaLifeBase, εγκρίθηκε 9/12 16:26)')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     for lang in ('el','en'):
@@ -5025,8 +5084,10 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); if(!window.AlkyonRuler) return null; const o={}; AlkyonRuler.start&&AlkyonRuler.start(); await W(300);
       const c=m.getCenter(); AlkyonRuler.add(c.lat,c.lng); AlkyonRuler.add(c.lat+0.01,c.lng+0.01); await W(400);
-      const ic=document.querySelector('.rulpt'); o.w=ic?ic.offsetWidth:0; let mk=null; m.eachLayer(l=>{ if(l.dragging&&l.options&&l.options.icon&&l.options.icon.options.className==='rulpt') mk=l; });
-      if(mk){ mk.fire('dragstart'); o.during=m.dragging.enabled(); mk.fire('dragend'); o.after=m.dragging.enabled(); } return o; }""")
+      const ic=document.querySelector('.rulpt'); o.w=ic?ic.offsetWidth:0;
+      /* pin-drag 1.14.233 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST): το σημείο δεν είναι πια Leaflet draggable (δεν υπάρχουν dragstart/dragend)· ίδιος έλεγχος με πραγματικό pointerdown/pointerup στο σημείο */
+      if(ic){ const r=ic.getBoundingClientRect(), P=(t,el,x,y)=>el.dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,clientX:x,clientY:y,pointerId:1,pointerType:'touch',isPrimary:true}));
+        P('pointerdown',ic,r.left+22,r.top+22); o.during=m.dragging.enabled(); P('pointerup',document,r.left+22,r.top+22); o.after=m.dragging.enabled(); } return o; }""")
     check('fixes-1206b: χάρακας: σημείο 44 px· ο χάρτης κλειδώνει όσο σέρνεις σημείο και ξεκλειδώνει μετά', r is not None and (r.get('w')==44 and r.get('during') is False and r.get('after') is True), r)
     check('fixes-1206b: χάρτης χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
