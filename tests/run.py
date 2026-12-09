@@ -3804,6 +3804,32 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sdb-sect 1.14.217 (Dinos 9/12 08:21): βάθος από δορυφόρο (SDB) στην Τομή βυθού')
+    import struct, zlib as _z
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    def _png(w,hh,val):
+        raw=b''.join(b'\x00'+bytes([val,val,val,255])*w for _ in range(hh))
+        ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',_z.crc32(t+d)&0xffffffff)
+        return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,hh,8,6,0,0,0))+ch(b'IDAT',_z.compress(raw))+ch(b'IEND',b'')
+    ST=1/10800; SDBPNG=_png(60,60,62)   # κελί ~550 m γύρω από το σημείο, βάθος 6,2 m παντού
+    IDX=_jj.dumps({'v':1,'cells':[{'id':'fx','n':35.0774+30*ST,'w':32.3167-30*ST,'st':ST,'px':[60,60],'rmse':1.1}]})
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-dsign2','-1');")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/sdb/cy/index.json',lambda r: r.fulfill(status=200,content_type='application/json',body=IDX))
+        c.route('**/sdb/cy/fx.png',lambda r: r.fulfill(status=200,content_type='image/png',body=SDBPNG))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(3500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
+          o.z=[30,60,90,140].map(d=>[at(d).src,Math.round(at(d).z*10)/10]); o.unk=P.filter(q=>q.unk&&q.d<120).length; o.z0=P[0].z;
+          o.foot=document.querySelector('.sectp .scsrc').innerText; AK.section.close(); await W(300); return o; }""")
+        EL=lang=='el'
+        check('sdb-sect ('+lang+'): μέσα στο κελί SDB τα βάθη είναι από δορυφόρο (6,2 m) και όχι «Άγνωστο» ακόμα και όπου το EMODnet λέει στεριά (κόλπος, 165°)· 0 m στην ακτή',
+              all(x[0]=='sdb' and abs(x[1]-6.2)<0.2 for x in r['z'][:3]) and r['unk']==0 and r['z0']==0, r)
+        check('sdb-sect ('+lang+'): πηγή «δορυφόρος (10 m, Sentinel-2 + ICESat-2) ως 15 m, μετά EMODnet»',
+              (('δορυφόρος (10 m, Sentinel-2 + ICESat-2) ως 15 m' in r['foot']) if EL else ('satellite (10 m, Sentinel-2 + ICESat-2) to 15 m' in r['foot'])) and 'EMODnet' in r['foot'], r)
+        check('sdb-sect: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# map-menu 1.14.216 (Κ1.49, Dinos 9/12 08:08): νέες ομάδες, ένα «Έτοιμα», Τομή στα Εργαλεία, σταυρός παγώνει')
     for L in (True,False):
         c=ctx(b,lang='el' if L else 'en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
@@ -3829,6 +3855,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-dsign2','-1');")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
         c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/sdb/cy/**',lambda r: r.fulfill(status=404,body=''))  # sdb-sect 1.14.217 (δηλωμένη αλλαγή test): αυτό το test ελέγχει το μοντέλο EMODnet χωρίς δορυφόρο· το SDB έχει δική του ενότητα
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(800);
           document.querySelector('.mclay')&&document.querySelector('.mclay').click(); await W(700); o.act=[...document.querySelectorAll('.mcg3 .mctile b')].some(b=>/Τομή βυθού|Seabed section/.test(b.textContent))&&!document.querySelector('[data-fk="a:sect"]'); /* map-menu 1.14.216 (δηλωμένη αλλαγή test): η Τομή είναι πλέον στα Εργαλεία, όχι στις Ενέργειες */ document.querySelector('.mcdim')&&document.querySelector('.mcdim').click(); AK.closeSheet&&AK.closeSheet(); await W(600);
