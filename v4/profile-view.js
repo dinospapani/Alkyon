@@ -391,6 +391,7 @@ function accountCard(s){
   /* forms-1202: «Sign in with Apple» με απόκρυψη email δίνει …@privaterelay.appleid.com· γράφουμε τι είναι αντί για τη διεύθυνση */
   var relay=/@privaterelay\.appleid\.com$/i.test(s.email||'');
   c.append(h('h2',{text:T('Λογαριασμός','Account')}),h('p',{class:'sub accmail',title:s.email||'',text:relay?T('Σύνδεση με Apple · κρυφό email (η Apple προωθεί τα μηνύματα στο δικό σου)','Signed in with Apple · hidden email (Apple forwards messages to yours)'):(s.email||'')}));
+  try{ var uidS=String((C().session()||{}).uid||'').replace(/[^0-9a-f]/gi,'').slice(0,8); if(uidS) c.append(h('p',{class:'sub accid',text:T('Κωδικός λογαριασμού: ','Account code: ')+uidS})); }catch(e){} /* dls-data 1.14.220: για τη λίστα testers */
   var ni=h('input',{type:'text',maxlength:'40',value:nm,placeholder:T('Το όνομά σου','Your name'),autocomplete:'name','aria-label':T('Όνομα','Name')});
   if(!nm) c.append(h('p',{class:'nmwarn',text:T('Βάλε το όνομά σου: έτσι σε βλέπουν οι φίλοι σου (αλλιώς φαίνεσαι «Φίλος»).','Add your name: this is how your friends see you (otherwise you show as “Friend”).')})); /* 1.14.13 */
   c.append(h('div',{class:'inrow'},ni,h('button',{class:'btn',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ C().setName(ni.value.trim()).then(function(){ B.toast(T('Το όνομα αποθηκεύτηκε.','Name saved.')); draw(); }).catch(function(e){ B.toast(C().errText(e)); }); }})));

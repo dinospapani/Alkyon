@@ -114,7 +114,8 @@ function loadNames(){ if(SN) return Promise.resolve(SN); if(snP) return snP; snP
 function nmZoom(k,e){ return k==='i'?(e>0.3?8:e>0.06?10:11):k==='l'?(e>0.01?11:12):k==='r'||k==='s'?13:k==='b'?(e>0.05?10:12):k==='t'?10:11; }
 function names(bd){ if(!SN){ loadNames().then(function(){ if(SN&&SN.length) draw(); }); return; }
   var z=map.getZoom(), used={}, n=0, seenN=[];   /* 1.14.44: το ίδιο όνομα δύο φορές δίπλα δίπλα (π.χ. Moulia rocks) γράφεται μία φορά */
-  for(var i=0;i<SN.length&&n<70;i++){ var r=SN[i]; if(z<nmZoom(r[4],r[5])||!bd.contains([r[2],r[3]])) continue;
+  var hideO=B.dlsNames&&B.dlsNames.hideOsm; /* dls-data 1.14.220: με ανοιχτά τα «Τοπωνύμια θάλασσας» (ΤΚΧ) κρύβονται τα OSM της Κύπρου */
+  for(var i=0;i<SN.length&&n<70;i++){ var r=SN[i]; if(z<nmZoom(r[4],r[5])||!bd.contains([r[2],r[3]])) continue; if(hideO&&hideO(r)) continue;
     var cp=map.latLngToContainerPoint([r[2],r[3]]), key=Math.floor(cp.x/110)+'_'+Math.floor(cp.y/26); if(used[key]) continue;
     var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='i'&&r[5]>0.05;
     if(seenN.some(function(q){ return q[0]===nm&&Math.abs(q[1]-cp.x)<220&&Math.abs(q[2]-cp.y)<120; })) continue; seenN.push([nm,cp.x,cp.y]); used[key]=1; n++;

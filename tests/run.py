@@ -3804,6 +3804,28 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Α 1.14.220 (Dinos 9/12 10:35): Τοπωνύμια θάλασσας ΤΚΧ — κρυφά (admin + testers), OSM Κύπρου κρυμμένα')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.078,32.316],14,{animate:false}); await W(600);
+          document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
+          const g=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Κανόνες και πλοήγηση|Rules and navigation)$/.test(d.querySelector('.mcst').textContent));
+          const t=g&&g.querySelector('.ltile[data-fk="l:dlsn"]'); o.tile=!!t; o.off=t?t.getAttribute('aria-pressed'):null; document.querySelector('.mcdim').click(); await W(400);
+          AK.shallows.set(true); await W(2500); o.osmBefore=[...document.querySelectorAll('.snm span')].map(x=>x.textContent);
+          AK.dlsNames.set(true); await W(1500); AK.shallows.set(true); await W(2500);
+          o.dls=[...document.querySelectorAll('.dlsn span')].map(x=>x.textContent); o.osmAfter=[...document.querySelectorAll('.snm span')].map(x=>x.textContent);
+          const mk=[...document.querySelectorAll('.leaflet-marker-icon.dlsn')].find(x=>/Μανόλης|Manólis/.test(x.textContent)); if(mk){ mk.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(500); o.sheet=([...document.querySelectorAll('.sheet.on')].pop()||{}).innerText||''; }
+          AK.dlsNames.set(false); AK.shallows.set(false); await W(300);
+          localStorage.setItem('alkyon-dls-test','0'); o.ok0=AK.dlsNames.ok(); AK.dlsNames.set(true); await W(500); o.dls0=document.querySelectorAll('.dlsn').length; localStorage.removeItem('alkyon-dls-test');
+          return o; }""")
+        EL=lang=='el'
+        check('dls-data ('+lang+'): πλακίδιο «Τοπωνύμια θάλασσας» στους «Κανόνες και πλοήγηση» (κλειστό)· ετικέτες ΤΚΧ στο Λατσί ('+('Μανόλης' if EL else 'Manólis')+')',
+              r['tile'] and r['off']=='false' and any(('Μανόλης' if EL else 'Manólis') in x for x in r['dls']), r)
+        check('dls-data ('+lang+'): με ανοιχτά τα ΤΚΧ τα OSM της Κύπρου κρύβονται (Manolis Bay) εκτός από τη λίστα KEEP (Amphitheatre)',
+              'Manolis Bay' in r['osmBefore'] and 'Manolis Bay' not in r['osmAfter'] and 'Amphitheatre' in r['osmAfter'], r)
+        check('dls-data ('+lang+'): πάτημα → φύλλο με είδος και πηγή ΤΚΧ· χωρίς πρόσβαση (όχι admin/tester) δεν ανάβει',
+              (('Τμήμα Κτηματολογίου' in r.get('sheet','')) if EL else ('Department of Lands and Surveys' in r.get('sheet',''))) and r['ok0'] is False and r['dls0']==0, r)
+        check('dls-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
     import struct as _st, zlib as _zz
     def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')
