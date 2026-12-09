@@ -571,7 +571,9 @@ with sync_playwright() as p:
     check('πλαϊνό μενού από δεξιά, αριστερά φαίνεται ο χάρτης', sr[0]>=60 and abs(sr[1]-sr[2])<=2, sr)
     check('χωρίς τη λαβή στη δεξιά άκρη (1.9.7)', pg.evaluate("()=>!document.querySelector('.mcedge')"), None)
     g=pg.evaluate("()=>[[...document.querySelectorAll('.mcpan .mcgrp>h4, .mcpan .mcacc>summary .mcst')].map(e=>e.textContent), [...document.querySelectorAll('.mcg3 .mctile b')].map(e=>e.textContent)]")
-    check('μενού: ομάδες σε σειρά (Καιρός πριν από Εργαλεία, Χάρτης και βάθη, Ενέργειες) και εργαλεία χωρίς στρώματα', all(x in g[0] for x in ['Χάρτης και βάθη','Καιρός και θάλασσα','Θάλασσα και κανόνες','Τα δικά μου','Ενέργειες']) and g[0].index('Καιρός και θάλασσα')<g[0].index('Εργαλεία')<g[0].index('Χάρτης και βάθη') and 'Βάθη θάλασσας' not in g[0] and 'Πού να πάω' not in g[0] and 'Χάρακας' in g[1] and not any('Σταθμοί' in x or 'Λιμάνια' in x for x in g[1]), g)
+    # map-menu 1.14.216 (Κ1.49, δηλωμένη αλλαγή test): νέες ομάδες και σειρά — Έτοιμα · Πού να πάω · Καιρός · Θάλασσα · Βυθός και βάθη · Κανόνες και πλοήγηση · Τα δικά μου · Εργαλεία · Ενέργειες · Χάρτης · Υπόμνημα
+    ORD=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Ενέργειες','Χάρτης','Υπόμνημα']
+    check('μενού: ομάδες σε σειρά (Έτοιμα … Εργαλεία, Ενέργειες, Χάρτης, Υπόμνημα) και εργαλεία χωρίς στρώματα', all(x in g[0] for x in ORD) and [g[0].index(x) for x in ORD]==sorted(g[0].index(x) for x in ORD) and 'Βάθη θάλασσας' not in g[0] and 'Χάρτης και βάθη' not in g[0] and 'Καιρός και θάλασσα' not in g[0] and 'Χάρακας' in g[1] and not any('Σταθμοί' in x or 'Λιμάνια' in x for x in g[1]), g)
     pg.evaluate("()=>document.querySelectorAll('.mcg5 .mctile')[2].click()"); pg.wait_for_timeout(500)
     check('όλες οι ομάδες του μενού ανοιγοκλείνουν (1.9.7)', pg.evaluate("()=>document.querySelectorAll('.mcpan details.mcacc').length>=6&&!document.querySelector('.mcpan .mcgrp>h4')"), None)
     check('στρώμα από το μενού: ανάβει το ίδιο κουμπί (Ρεύματα)', pg.evaluate("()=>document.querySelectorAll('.mchips .mchip')[2].getAttribute('aria-pressed')==='true'"), None)
@@ -965,7 +967,7 @@ with sync_playwright() as p:
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',lambda r: r.fulfill(json={'frames':[{'t':_k0,'img':'radar_'+_k0+'.png'}],'bounds':[[33.6,30.9],[36.15,35.25]]},headers={'Access-Control-Allow-Origin':'*'}) if 'radar.json' in r.request.url else r.fulfill(body=_png0,content_type='image/png'))
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     pg.evaluate("()=>document.querySelector('.mclay').click()"); pg.wait_for_timeout(700)
-    pg.evaluate("()=>{const d=[...document.querySelectorAll('.mcpan details.mcacc')].find(x=>/Καιρός/.test(x.textContent)); if(d) d.open=true; const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βροχή/.test(x.textContent)); t&&t.click()}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{[...document.querySelectorAll('.mcpan details.mcacc')].forEach(x=>{ x.open=true; }); const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βροχή/.test(x.textContent)); t&&t.click()}"); pg.wait_for_timeout(1500)
     pg.mouse.click(60,500); pg.wait_for_timeout(500)
     check('ραντάρ βροχής: στρώμα στο μενού, μπάρα με ώρα (1.9.8)', pg.evaluate("()=>!!document.querySelector('.rainbar')&&document.querySelectorAll('.raintile').length>=0"), None)
     pg.evaluate("()=>document.querySelector('.mclay').click()"); pg.wait_for_timeout(800)
@@ -2264,8 +2266,8 @@ with sync_playwright() as p:
     pg.goto(BASE+'/v4/?n=1#boat'); pg.wait_for_timeout(2000); r0=nv(); r1=nv("()=>document.querySelector('.top a.iconbtn').click()")
     check('Πλοήγηση: άνοιγμα απευθείας στο #boat, ‹ → Προφίλ χωρίς νέα εγγραφή (1.12.13)', r1[0]=='#profile' and r1[1]==r0[1], [r0,r1])
     pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000); nv("()=>{location.hash='#map'}",2500); r1=nv("()=>document.querySelector('.mclay').click()"); r2=nv(BK)
-    nv("()=>document.querySelector('.mclay').click()"); r3=nv("()=>[...document.querySelectorAll('.mcdrw button')].find(x=>/^(Ειδοποιήσεις|Notifications)/.test(x.textContent.trim())).click()",1500); r4=nv(BK); r5=nv(BK)
-    check('Πλοήγηση: μενού χάρτη κλείνει με «πίσω»· μενού → Ειδοποιήσεις → «πίσω» Χάρτης → «πίσω» Ημερολόγιο (1.12.13)', (not pg.evaluate("()=>!!document.querySelector('.mcdrw.open')") and r2[0]=='#map' and r3[0]=='#inbox' and r4[0]=='#map' and r5[0]=='#log'), [r1,r2,r3,r4,r5])
+    r3=nv("()=>(document.querySelector('.bellb')||{click(){ location.hash='#inbox'; }}).click()",1500); r4=nv(BK); r5=nv(BK)  # map-menu 1.14.216 (δηλωμένη αλλαγή test): οι Ειδοποιήσεις έφυγαν από το μενού χάρτη· ανοίγουν από το καμπανάκι
+    check('Πλοήγηση: μενού χάρτη κλείνει με «πίσω»· καμπανάκι → Ειδοποιήσεις → «πίσω» Χάρτης → «πίσω» Ημερολόγιο (1.12.13)', (not pg.evaluate("()=>!!document.querySelector('.mcdrw.open')") and r2[0]=='#map' and r3[0]=='#inbox' and r4[0]=='#map' and r5[0]=='#log'), [r1,r2,r3,r4,r5])
     check('1.12.13: πλοήγηση χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # 1.12.15: με <base> /v4/ και διεύθυνση άλλη από /v4/ (π.χ. /v4/index.html ή alkyonfishing.com/), οι καρτέλες δεν ξαναφορτώνουν την εφαρμογή
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/index.html'); pg.wait_for_timeout(2500); pg.evaluate("()=>{window.__mk=1}"); rr=[]
@@ -3794,23 +3796,69 @@ with sync_playwright() as p:
       m.setView([34.90,33.65],9,{animate:false}); await W(1500); o.z9=document.querySelectorAll('.mk.wrk').length;
       m.setView([34.90,33.65],8,{animate:false}); await W(1500); o.z8=document.querySelectorAll('.mk.wrk').length;
       AK.seabed.set(false); m.setView([34.90,33.65],12,{animate:false}); await W(1500); o.off=document.querySelectorAll('.mk.wrk').length;
-      document.querySelector('.mclay').click(); await W(700); const d=[...document.querySelectorAll('.mcpan details.mcacc')].find(x=>/Καιρός/.test(x.textContent)); if(d) d.open=true; await W(200);
+      document.querySelector('.mclay').click(); await W(700); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(x=>{ x.open=true; }); await W(200);
       o.tiles=[...document.querySelectorAll('.mcpan .ltile')].map(x=>x.innerText.split(String.fromCharCode(10))[0]);
       const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); o.mini=(document.querySelector('.hableg')||{}).innerText||''; const hm=document.querySelector('.hableg .habmini'); if(hm) hm.click(); await W(200); o.leg=(document.querySelector('.hableg')||{}).innerText||'';   /* fixes-1206b (δηλωμένη αλλαγή test): το υπόμνημα είναι μικρό από προεπιλογή, ανοίγει με πάτημα */
       AK.habitat.set(false); return o; }""")
     check('Ναυάγια (wrecks-unified): με τη «Δομή βυθού» ενιαίο σημάδι (όχι ⚓) με όνομα από ζουμ 12 (Λάρνακα), πάτημα → φύλλο με βάθος και «Όχι για ναυσιπλοΐα»· ομάδες σε ζουμ 9, τίποτα σε ζουμ 8 ή με κλειστή τη Δομή',
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
-    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Καιρός και θάλασσα), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
+    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sdb-sect 1.14.217 (Dinos 9/12 08:21): βάθος από δορυφόρο (SDB) στην Τομή βυθού')
+    import struct, zlib as _z
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    def _png(w,hh,val):
+        raw=b''.join(b'\x00'+bytes([val,val,val,255])*w for _ in range(hh))
+        ch=lambda t,d: struct.pack('>I',len(d))+t+d+struct.pack('>I',_z.crc32(t+d)&0xffffffff)
+        return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,hh,8,6,0,0,0))+ch(b'IDAT',_z.compress(raw))+ch(b'IEND',b'')
+    ST=1/10800; SDBPNG=_png(60,60,62)   # κελί ~550 m γύρω από το σημείο, βάθος 6,2 m παντού
+    IDX=_jj.dumps({'v':1,'cells':[{'id':'fx','n':35.0774+30*ST,'w':32.3167-30*ST,'st':ST,'px':[60,60],'rmse':1.1}]})
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-dsign2','-1');")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/sdb/cy/index.json',lambda r: r.fulfill(status=200,content_type='application/json',body=IDX))
+        c.route('**/sdb/cy/fx.png',lambda r: r.fulfill(status=200,content_type='image/png',body=SDBPNG))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(3500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
+          o.z=[30,60,90,140].map(d=>[at(d).src,Math.round(at(d).z*10)/10]); o.unk=P.filter(q=>q.unk&&q.d<120).length; o.z0=P[0].z;
+          o.foot=document.querySelector('.sectp .scsrc').innerText; AK.section.close(); await W(300); return o; }""")
+        EL=lang=='el'
+        check('sdb-sect ('+lang+'): μέσα στο κελί SDB τα βάθη είναι από δορυφόρο (6,2 m) και όχι «Άγνωστο» ακόμα και όπου το EMODnet λέει στεριά (κόλπος, 165°)· 0 m στην ακτή',
+              all(x[0]=='sdb' and abs(x[1]-6.2)<0.2 for x in r['z'][:3]) and r['unk']==0 and r['z0']==0, r)
+        check('sdb-sect ('+lang+'): πηγή «δορυφόρος (10 m, Sentinel-2 + ICESat-2) ως 15 m, μετά EMODnet»',
+              (('δορυφόρος (10 m, Sentinel-2 + ICESat-2) ως 15 m' in r['foot']) if EL else ('satellite (10 m, Sentinel-2 + ICESat-2) to 15 m' in r['foot'])) and 'EMODnet' in r['foot'], r)
+        check('sdb-sect: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# map-menu 1.14.216 (Κ1.49, Dinos 9/12 08:08): νέες ομάδες, ένα «Έτοιμα», Τομή στα Εργαλεία, σταυρός παγώνει')
+    for L in (True,False):
+        c=ctx(b,lang='el' if L else 'en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],14,{animate:false}); await W(900);
+          const mc=m.getContainer(), xy=AK.crossXY, c0=(xy&&!xy.rot)?m.containerPointToLatLng([xy.x,xy.y]):m.getCenter(); o.c0=[c0.lat,c0.lng]; document.querySelector('.mclay').click(); await W(900);
+          o.groups=[...document.querySelectorAll('.mcpan .mcacc>summary .mcst')].map(e=>e.textContent);
+          o.presets=document.querySelectorAll('.mcpan .mcpre').length; o.lprb=document.querySelectorAll('.mcpan .lprb').length;
+          o.tools=[...document.querySelectorAll('.mcg3 .mctile b')].map(e=>e.textContent);
+          o.asect=!!document.querySelector('.mcpan [data-fk="a:sect"]'); o.src=!!document.querySelector('.mcpan .mcsrc');
+          o.moved=Math.abs(m.getCenter().lng-c0.lng)>1e-5;
+          const t=[...document.querySelectorAll('.mcg3 .mctile')].find(x=>/Τομή βυθού|Seabed section/.test(x.textContent)); if(t) t.click(); await W(1800);
+          const s=AK.section&&AK.section.state&&AK.section.state(); o.sec=!!(s&&s.lat); o.dlat=s?Math.abs(s.lat-c0.lat):9; o.dlng=s?Math.abs(s.lon-c0.lng):9; if(AK.section) AK.section.close(); await W(300);
+          return o; }""")
+        G=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Ενέργειες','Χάρτης','Υπόμνημα'] if L else ['Presets','Weather','Sea','Seabed and depths','Rules and navigation','My data','Tools','Actions','Map','Legend']
+        ok=all(x in r['groups'] for x in G) and [r['groups'].index(x) for x in G]==sorted(r['groups'].index(x) for x in G)
+        check(('ΕΛ' if L else 'EN')+': μενού χάρτη σε 10+ ομάδες με τη νέα σειρά, ΕΝΑ «Έτοιμα» (5 έτοιμα, χωρίς το παλιό), «Πηγές χάρτη» στο Υπόμνημα', ok and r['presets']==0 and r['lprb']==5 and r['src'], r)
+        check(('ΕΛ' if L else 'EN')+': Εργαλεία: «Τομή βυθού» μέσα, «Ειδοποιήσεις» και «Πηγές χάρτη» έξω· η Τομή έφυγε από τις Ενέργειες', any(x==('Τομή βυθού' if L else 'Seabed section') for x in r['tools']) and not any(x in ('Ειδοποιήσεις','Notifications','Πηγές χάρτη','Map sources') for x in r['tools']) and not r['asect'], r)
+        check(('ΕΛ' if L else 'EN')+': σταυρός «παγώνει»: ο χάρτης μετακινήθηκε όταν άνοιξε το μενού, αλλά η Τομή ανοίγει στο σημείο που ήταν ο σταυρός ΠΡΙΝ', r['sec'] and r['dlat']<2e-4 and r['dlng']<2e-4, r)
+        check('map-menu: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# shore-section 1.14.214 (Dinos 9/12 00:34): Τομή βυθού')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     for lang in ('el','en'):
         c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-dsign2','-1');")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
         c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/sdb/cy/**',lambda r: r.fulfill(status=404,body=''))  # sdb-sect 1.14.217 (δηλωμένη αλλαγή test): αυτό το test ελέγχει το μοντέλο EMODnet χωρίς δορυφόρο· το SDB έχει δική του ενότητα
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(800);
-          document.querySelector('.mclay')&&document.querySelector('.mclay').click(); await W(700); o.act=!!document.querySelector('[data-fk="a:sect"]'); AK.closeSheet&&AK.closeSheet(); await W(400);
+          document.querySelector('.mclay')&&document.querySelector('.mclay').click(); await W(700); o.act=[...document.querySelectorAll('.mcg3 .mctile b')].some(b=>/Τομή βυθού|Seabed section/.test(b.textContent))&&!document.querySelector('[data-fk="a:sect"]'); /* map-menu 1.14.216 (δηλωμένη αλλαγή test): η Τομή είναι πλέον στα Εργαλεία, όχι στις Ενέργειες */ document.querySelector('.mcdim')&&document.querySelector('.mcdim').click(); AK.closeSheet&&AK.closeSheet(); await W(600);
           AK.section.open(35.077423,32.316681,{brg:40}); await W(3500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
           const p=document.querySelector('.sectp'); o.vis=!!p&&!p.hidden; o.dir=p.querySelector('.scdir').textContent; o.n=P.length; o.z=[30,60,90].map(d=>at(d).z); o.src=P.map(q=>q.src).filter(x=>x==='mine').length;
           o.kinds=[...new Set(P.map(q=>q.k))]; o.segs=p.querySelector('.scsegs').innerText; o.mk=p.querySelector('.scmk').innerText; o.foot=p.querySelector('.scsrc').innerText;
@@ -3819,7 +3867,7 @@ with sync_playwright() as p:
           const r0=document.querySelector('.sccv').getBoundingClientRect(); o.cvh=r0.height; o.tap=Math.min(...[...p.querySelectorAll('.scbtns .btn,.scx,.scsc .chip')].map(x=>x.getBoundingClientRect().height));
           [...p.querySelectorAll('.scsc .chip')][1].click(); await W(1200); o.L=AK.section.state().L; o.line300=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent);
           [...p.querySelectorAll('.scsc .chip')][0].click(); await W(800);
-          AK.section._setBrg(165); await W(300); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
+          const tk0=document.querySelector('.sctk').style.transform, hd0=document.querySelector('.schd').style.transform; AK.section._setBrg(165,true); await W(120); o.moved=document.querySelector('.sctk').style.transform!==tk0&&document.querySelector('.schd').style.transform!==hd0&&document.querySelectorAll('.sctk').length===3; await W(200); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
           AK.section._setBrg(40); await W(300);
           p.querySelector('.scmeas').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.msheet=!!sh; const rg=sh.querySelector('input[type=range]'); rg.value='60'; rg.dispatchEvent(new Event('input')); const di=sh.querySelector('input[type=number]'); di.value='5'; [...sh.querySelectorAll('button.btn')].pop().click(); await W(1800);
           const s2=AK.section.state(), q60=s2.P[Math.round(60/s2.L*(s2.P.length-1))]; o.m60=q60.z; o.msrc=q60.src;
@@ -3830,8 +3878,8 @@ with sync_playwright() as p:
               and len(r['chips'])==3 and ('Δείξε με το κινητό' in r['btns'][0] if EL else 'Point with the phone' in r['btns'][0]) and r['cv'] and r['cvh']>=170 and r['tap']>=40, r)
         check('shore-section ('+lang+'): τύπος βυθού για όλους (ΤΑΘΕ) στα σημάδια και στο «Τι υπάρχει στη γραμμή»· πηγή «Ενδεικτικό · EMODnet»',
               any(k in ('posi','cymo','rock','sand','other') for k in r['kinds']) and (('Τι υπάρχει στη γραμμή' in r['segs']) if EL else ('What is on the line' in r['segs'])) and 'EMODnet' in r['foot'] and (('Ενδεικτικό' in r['foot']) if EL else ('Indicative' in r['foot'])), r)
-        check('shore-section ('+lang+'): κλίμακα 300 m → σημάδια 60/120/200· γύρισμα (165°) προς τον κόλπο → «Άγνωστο βάθος» (EMODnet λέει στεριά)· «Μέτρησα εδώ» 5 m στα 60 m → η τομή γίνεται 5 m από τα δικά σου· ✕ κλείνει',
-              r['L']==300 and r['line300']==['60 m','120 m','200 m'] and '165°' in r['dir2'] and r['unk'] and r['msheet'] and r['msrc']=='mine' and abs(r['m60']-5)<0.8 and r['closed'], r)
+        check('shore-section ('+lang+'): κλίμακα 300 m → σημάδια 60/120/200· γύρισμα (165°): σημάδια και λαβή ακολουθούν αμέσως (1.14.215) προς τον κόλπο → «Άγνωστο βάθος» (EMODnet λέει στεριά)· «Μέτρησα εδώ» 5 m στα 60 m → η τομή γίνεται 5 m από τα δικά σου· ✕ κλείνει',
+              r['L']==300 and r['line300']==['60 m','120 m','200 m'] and r['moved'] and '165°' in r['dir2'] and r['unk'] and r['msheet'] and r['msrc']=='mine' and abs(r['m60']-5)<0.8 and r['closed'], r)
         check('shore-section ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,prof='shore'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
     r=pg.evaluate("""()=>({btn:!!document.querySelector('.fcsect'),fn:typeof AK.openSection})""")
