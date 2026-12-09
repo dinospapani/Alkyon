@@ -2,22 +2,22 @@
  "cold": [
   {
    "run": 1,
-   "am_total_ms": 3156,
-   "am_wait_ms": 3168,
+   "am_total_ms": 2815,
+   "am_wait_ms": 2842,
    "useful_ms_since_nav": null,
    "res": null
   },
   {
    "run": 2,
-   "am_total_ms": 3097,
-   "am_wait_ms": 3130,
+   "am_total_ms": 2757,
+   "am_wait_ms": 2772,
    "useful_ms_since_nav": null,
    "res": null
   },
   {
    "run": 3,
-   "am_total_ms": 1519,
-   "am_wait_ms": 1528,
+   "am_total_ms": 1683,
+   "am_wait_ms": 1690,
    "useful_ms_since_nav": null,
    "res": null
   }
@@ -25,10 +25,33 @@
  "mem": [
   {
    "tag": "background 1m",
-   "app_pss_kb": 100886,
-   "renderer_pss_kb": 211244
+   "app_pss_kb": 100069,
+   "renderer_pss_kb": 219880
   }
  ],
  "dev": "14",
+ "dbg": [
+  {
+   "pid": "3695",
+   "socks": [
+    "webview_devtools_remote_3695"
+   ],
+   "raw_len": 28870
+  },
+  {
+   "pid": "3695",
+   "socks": [
+    "webview_devtools_remote_3695"
+   ],
+   "raw_len": 28870
+  },
+  {
+   "pid": "3695",
+   "socks": [
+    "webview_devtools_remote_3695"
+   ],
+   "raw_len": 28730
+  }
+ ],
  "alive_after_bg": true
 }

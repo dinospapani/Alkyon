@@ -2,13 +2,13 @@
 
 | run | am TotalTime | χρήσιμη οθόνη (ms από nav) | scripts | JS KB | JSON KB | heap MB |
 |---|---|---|---|---|---|---|
-| 1 | 3156 | None | None | None | None | None |
-| 2 | 3097 | None | None | None | None | None |
-| 3 | 1519 | None | None | None | None | None |
+| 1 | 2815 | None | None | None | None | None |
+| 2 | 2757 | None | None | None | None | None |
+| 3 | 1683 | None | None | None | None | None |
 
 | κατάσταση | PSS εφαρμογής KB | PSS renderer KB |
 |---|---|---|
-| background 1m | 100886 | 211244 |
+| background 1m | 100069 | 219880 |
 
 ζωντανή μετά από 1′ παρασκήνιο: True
 
