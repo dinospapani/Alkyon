@@ -586,9 +586,10 @@ with sync_playwright() as p:
     s1=pg.evaluate("()=>document.querySelector('.mcpan').scrollTop")
     check('Στρώματα: ξανανοίγει εκεί που το άφησες (1.13.7)', s0>100 and abs(s1-s0)<=8, [s0,s1])
     pg.evaluate("()=>document.querySelector('.mcdim').click()"); pg.wait_for_timeout(400)
-    r=pg.evaluate("""()=>{ const w=12,hh=12,d=new Float32Array(w*hh).fill(30); for(let y=0;y<hh;y++){ d[y*w]=-5; d[y*w+1]=3; } d[5*w+6]=4; d[5*w+7]=6; d[6*w+6]=7;
+    # shoal-calm 1.14.234 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST): ⚠ από το πλέγμα μόνο σε απομονωμένο κίνδυνο ≤ 3 m και ≥ 300 m από στεριά· η ξέρα του συνθετικού πλέγματος από 4 m → 2 m (αλλιώς δεν παίρνει πια ⚠)· οι άλλοι έλεγχοι ίδιοι
+    r=pg.evaluate("""()=>{ const w=12,hh=12,d=new Float32Array(w*hh).fill(30); for(let y=0;y<hh;y++){ d[y*w]=-5; d[y*w+1]=3; } d[5*w+6]=2; d[5*w+7]=6; d[6*w+6]=7;
       const g={w:w,h:hh,data:d,x0:22.0,y0:38.0,dx:0.001,dy:-0.001}; const a=AK.shallows.analyze(g); return [a.shoals.length, a.shoals[0]&&a.shoals[0].d, a.n, !!AK.shallows.set, (()=>{ const u=AK.shallows.unpack(AK.shallows.pack(g)); return [u.data[5*w+6], u.data[0], u.data[1]]; })()]; }""")
-    check('Ρηχά & ξέρες: ξέρα μακριά από την ακτή (4 m), τα ρηχά της ακτής δεν μετράνε σαν ξέρα, πλακίδιο στο μενού (1.13.4)', r==[1,4,15,True,[4,-1,3]], r)
+    check('Ρηχά & ξέρες: ξέρα μακριά από την ακτή (2 m), τα ρηχά της ακτής δεν μετράνε σαν ξέρα, πλακίδιο στο μενού (1.13.4 · shoal-calm: 4 → 2 m)', r==[1,2,15,True,[2,-1,3]], r)
     r=pg.evaluate("""()=>{ const sf=AK.seafloor; if(!sf) return ['x']; const w=20,hh=20,d=new Float32Array(w*hh); for(let y=0;y<hh;y++)for(let x=0;x<w;x++) d[y*w+x]=x<3?-1:x*5;
       const g={w:w,h:hh,data:d,x0:33.0,y0:35.0,dx:0.001,dy:0.001}; const rl=sf._relief(g), bd=sf._band(g,20,60);
       const land=rl[3]===0, sea=rl[(5*w+10)*4+3]===200, inb=bd[(5*w+6)*4+3]>=150, outb=bd[(5*w+15)*4+0]!==228;
@@ -3968,6 +3969,50 @@ with sync_playwright() as p:
         else:
             check('pin-drag: Τομή — αποτυχία φόρτωσης → το σημερινό μήνυμα «Δεν φορτώθηκε ο χάρτης βάθους…» και μετά «άγνωστο»', r['ld'] and not r2['ld'] and 'Δεν φορτώθηκε ο χάρτης βάθους' in r2['toast'] and any(unk in x for x in r2['cards']), [r,r2])
         check('pin-drag Τομή: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# shoal-calm 1.14.234 (Κ1.66, Dinos 9/12 19:27 + 19:59): Ρηχά & ξέρες — ⚠ μόνο σε πραγματικό κίνδυνο, ομάδες, χωρίς ξαναχτίσιμο, μνήμη ΤΚΧ')
+    for lang in ('el','en'):
+        # κοντινοί βράχοι (ομάδα στο 12, χωριστά στο 14), βράχος OSM στη στεριά («Alikou»), ναυάγιο 5 m
+        SHI="window.ALKYON_SHOALS=[[35.1000,32.3300,null,'r',''],[35.1004,32.3303,null,'r',''],[35.1008,32.3306,null,'r',''],[35.1012,32.3309,1.5,'r',''],[35.0990,32.3280,5,'w','Δοκιμή'],[34.95625,32.37888,null,'R','Alikou']];"
+        c=ctx(b,lang=lang); c.add_init_script(SHI); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, m=AlkyonCore.map(), A=AK.shallows.analyze;
+          /* πλέγμα 0,001° (~90 m): στεριά στη στήλη 0, λωρίδα ακτής 9–10 m, απομονωμένα: 2 m στα ~600 m, 4 m στα ~900 m, 2 m στα ~180 m από στεριά */
+          const w=30,hh=30,d=new Float32Array(w*hh).fill(30); for(let y=0;y<hh;y++){ d[y*w]=-1; d[y*w+1]=9.5; d[y*w+2]=10; d[y*w+3]=9; }
+          d[10*w+7]=2; d[20*w+10]=4; d[25*w+15]=-1; d[25*w+17]=2; /* νησάκι στη στήλη 15, ρηχό 2 m ~180 m δίπλα του */
+          const a=A({w:w,h:hh,data:d,x0:32.0,y0:35.0,dx:0.001,dy:0.001}); o.sh=a.shoals.map(s=>[s.x,s.y,s.d]);
+          m.setView([35.1006,32.3304],12,{animate:false}); await W(300); AK.shallows.set(true); await W(2500);
+          const mk=()=>[...document.querySelectorAll('.leaflet-marker-pane .mk.shoal')];
+          o.z12=mk().map(x=>[x.classList.contains('grp'),(x.querySelector('em')||{}).textContent||'']);
+          const keep=mk()[0]; m.panBy([25,15],{animate:false}); await W(800); o.same=!!keep&&keep.isConnected;
+          m.setView([35.1002,32.3296],16,{animate:false}); await W(1500); const pts=mk().map(x=>x.getBoundingClientRect()); let close=0; for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++) if(Math.abs(pts[i].x-pts[j].x)<17&&Math.abs(pts[i].y-pts[j].y)<17) close++;
+          o.z16=pts.length; o.close=close; o.lbl=mk().map(x=>(x.querySelector('b')||{}).textContent||'').sort();
+          o.land=AK.landAt?AK.landAt(34.95625,32.37888):null; o.sea=AK.landAt?AK.landAt(35.1004,32.3303):null; m.setView([34.95625,32.37888],14,{animate:false}); await W(1500); o.alikou=mk().length;
+          o.leg=(document.querySelector('.sbleg.shleg')||{}).textContent||''; AK.shallows.set(false); return o; }""")
+        EL=lang=='el'
+        check('shoal-calm ('+lang+'): πλέγμα — λωρίδα ακτής 9–10 m χωρίς ⚠· απομονωμένο 2 m ~600 m μακριά ⚠· 4 m χωρίς ⚠· 2 m ~180 m από νησάκι χωρίς ⚠', r['sh']==[[7,10,2]], r['sh'])
+        check('shoal-calm ('+lang+'): ζουμ 12 — 4 κοντινοί βράχοι + ναυάγιο → ένα ⚠ με αριθμό «5»· μικρό σύρσιμο: το ίδιο στοιχείο μένει (δεν ξαναχτίζεται)', r['z12']==[[True,'5']] and r['same'], r)
+        check('shoal-calm ('+lang+'): ζουμ 16 — χωριστά, κανένα πάνω στο άλλο, βάθος στο ναυάγιο και στον βράχο 1,5 m', r['z16']>=4 and r['close']==0 and '5 m' in r['lbl'] and '2 m' in r['lbl'], r)
+        check('shoal-calm ('+lang+'): βράχος OSM στη στεριά («Alikou») χωρίς ⚠· οι βράχοι της δοκιμής είναι στη θάλασσα', r['land']==1 and r['alikou']==0 and r['sea']==0, r)
+        # η προειδοποίηση πορείας δεν αλλάζει: ρηχό 1 m στη λωρίδα της ακτής (χωρίς ⚠ στον χάρτη) → «ρηχά μπροστά»
+        r=pg.evaluate("""()=>{ const T=AK.shallows._tiles, i=Math.floor(32.31/0.25), j=Math.floor(35.06/0.25), w=200, hh=200, d=new Float32Array(w*hh).fill(40);
+          const x0=i*0.25, y0=j*0.25, dx=0.25/w, dy=0.25/hh; const cx=Math.floor((32.3150-x0)/dx), cy=Math.floor((35.0600-y0)/dy); for(let y=cy-2;y<=cy+2;y++) for(let x=cx-2;x<=cx+2;x++) d[y*w+x]=1;
+          T[i+'_'+j]={g:{w:w,h:hh,x0:x0,y0:y0,dx:dx,dy:dy,data:d},a:{n:25,shoals:[]},img:null};
+          const f=AK.hazardCheck({lat:35.0600,lon:32.3100,spd:4,hd:90}); delete T[i+'_'+j]; return f?[f.k,Math.round(f.dep)]:null; }""")
+        check('shoal-calm ('+lang+'): η προειδοποίηση πορείας βλέπει ακόμα ρηχό 1 m που δεν έχει ⚠ στον χάρτη', r==['shallow',1], r)
+        check('shoal-calm: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # ΤΚΧ ανοιχτό: το βελτιωμένο πλακίδιο μένει στο κινητό → στο 2ο άνοιγμα (νέα σελίδα) κανένα νέο αίτημα EMODnet
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); EMC=[0]
+    def _em(r_): EMC[0]+=1; r_.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF)
+    c=ctx(b,lang='el',sw=False); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-dsign2','-1');}")
+    c.route('**/ows.emodnet-bathymetry.eu/**',_em)
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    q1=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.08,32.33],15,{animate:false}); await W(300); AK.shallows.set(true); await W(5000);
+      const k=Object.keys(AK.shallows._tiles); return {k:k, dls:k.some(x=>AK.shallows._tiles[x].g.safe)}; }""")
+    n1=EMC[0]; pg.reload(); pg.wait_for_timeout(4000)
+    q2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.08,32.33],15,{animate:false}); await W(300); AK.shallows.set(true); await W(4000);
+      const k=Object.keys(AK.shallows._tiles); return {k:k, dls:k.some(x=>AK.shallows._tiles[x].g.safe), leg:(document.querySelector('.sbleg.shleg')||{}).textContent||''}; }""")
+    check('shoal-calm: υπόμνημα «⚠ κίνδυνος (βράχος, ναυάγιο, ξέρα)»', 'κίνδυνος (βράχος, ναυάγιο, ξέρα)' in q2['leg'], q2['leg'])
+    check('shoal-calm: ΤΚΧ ανοιχτό — 2ο άνοιγμα από τη μνήμη του κινητού (κανένα νέο αίτημα EMODnet), με το «safe» της προειδοποίησης πορείας', n1>0 and EMC[0]==n1 and q1['dls'] and q2['dls'] and sorted(q1['k'])==sorted(q2['k']), [n1,EMC[0],q1,q2])
+    check('shoal-calm ΤΚΧ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-c 1.14.230 (Πακέτο 5): Τομή — «Συνήθως συχνάζουν» ανά ζώνη (βυθός FishBase/SeaLifeBase, εγκρίθηκε 9/12 16:26)')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     for lang in ('el','en'):

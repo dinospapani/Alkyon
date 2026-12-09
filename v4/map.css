@@ -1200,6 +1200,8 @@ body.mapon .mapbar .gpsb,body.mapon .mapbar .iconbtn,body.mapon .mclay,body.mapo
 body.mapon:has(.sbleg:not(.shleg):not(.mdleg):not(.sfleg):not([hidden])) .sbleg.shleg{transform:translate(-50%,-56px)}
 body.mapclean.hasdt .sstleg,body.hasdt .sbleg.mdleg{top:calc(var(--safe-t,0px) + 140px)}
 .mk.shoal.osm i{color:#ff9500}.mk.shoal.osm b{background:#b85c00}
+/* shoal-calm (Κ1.66): ομάδα κινδύνων σε ζουμ < 14 — αριθμός δίπλα στο ⚠ */
+.mk.shoal.grp{flex-direction:row;gap:1px}.mk.shoal.grp em{font:800 10px var(--font);font-style:normal;color:#fff;background:#b85c00;border-radius:8px;min-width:15px;padding:0 3px;text-align:center;line-height:14px}
 /* 1.13.6: η πλοήγηση μέσα στο πάνελ της εξόδου, μία γραμμή, χωρίς δεύτερη μπάρα στην οθόνη */
 .mcpanel .mpto.mpnav{align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;min-height:34px}
 .mcpanel .mpto.mpnav .mpar{flex:none;width:22px;height:22px;display:inline-flex;transition:transform .4s}
