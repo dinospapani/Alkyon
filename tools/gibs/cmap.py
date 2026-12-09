@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""GIBS: colormaps (υπόμνημα) για τα layers του brief GIBS. Μόνο για τον κώδικα του υπομνήματος."""
+import requests, re, os, json
+CAP='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/1.0.0/WMTSCapabilities.xml'
+cap=requests.get(CAP,timeout=120).text; os.makedirs('out',exist_ok=True); rep={}
+for i in ['GHRSST_L4_MUR_Sea_Surface_Temperature','GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies','VIIRS_NOAA20_Chlorophyll_a','VIIRS_SNPP_CorrectedReflectance_TrueColor']:
+    k=cap.find('<ows:Identifier>'+i+'</ows:Identifier>'); seg=cap[max(0,k-4000):k+6000]
+    hrefs=re.findall(r'xlink:href="([^"]+colormaps[^"]+)"',seg); rep[i]={'cm':hrefs}
+    dims=re.findall(r'<Dimension>[\s\S]*?</Dimension>',cap[k:k+8000]); rep[i]['dim']=dims[0][:600] if dims else ''
+    for h in hrefs:
+        if h.endswith('.xml') and 'v1.3' in h:
+            x=requests.get(h,timeout=60).text; open('out/cm_'+i+'.xml','w').write(x)
+json.dump(rep,open('out/cmap.json','w'),indent=1); print(json.dumps(rep,indent=1))
