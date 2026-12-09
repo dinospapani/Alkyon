@@ -3866,6 +3866,38 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# hab-unified 1.14.225 (Dinos 9/12 12:21–12:25): ενιαίο υπόμνημα βιοτόπου + ελληνικά λιβάδια (ΕΛΚΕΘΕ)')
+    import struct as _hs, zlib as _hz
+    def _png(rgba,n=256):
+        raw=b''.join(b'\x00'+bytes(rgba)*n for _ in range(n)); ch=lambda t,d: _hs.pack('>I',len(d))+t+d+_hs.pack('>I',_hz.crc32(t+d)&0xffffffff)
+        return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_hs.pack('>IIBBBBB',n,n,8,6,0,0,0))+ch(b'IDAT',_hz.compress(raw))+ch(b'IEND',b'')
+    _PNG={'cy005001':_png([0,0x79,0x26,255]),'eusm2025':_png([0xFC,0x92,0x72,255]),'greek':_png([170,170,170,255])}
+    def _hab(r):
+        u=r.request.url
+        if 'GetFeatureInfo' in u and 'greek_seagrass' in u: return r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'type':'FeatureCollection','features':[{'type':'Feature','properties':{'habitat':'Seagrass Meadows','methodolog':'Landsat-8/ Google Earth/ SCUBA','year':2015}}]}))
+        k='cy005001' if 'cy005001' in u else 'greek' if 'greek_seagrass' in u else 'eusm2025'
+        r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=_PNG[k])
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__hu){sessionStorage.__hu=1;localStorage.setItem('alkyon-v4-hableg-open',JSON.stringify(true));}")
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',_hab); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={leg:{},src:{},px:{}}; const m=AlkyonCore.map(); AK.habitat.set(true);
+          for(const [n,ll] of Object.entries({pafos:[34.77,32.40],rodos:[36.20,28.10],sikelia:[37.50,15.20]})){ m.setView(ll,13,{animate:false}); await W(2500);
+            const lg=document.querySelector('.hableg'); o.leg[n]=[...lg.querySelectorAll('.sbk')].map(x=>x.textContent); o.src[n]=(lg.querySelector('.habs')||{}).textContent||'';
+            const cv=[...document.querySelectorAll('.leaflet-tile-container canvas.leaflet-tile')].filter(c=>c.width>0); o.px[n]=cv.map(c=>{ const d=c.getContext('2d').getImageData(128,128,1,1).data; return [d[0],d[1],d[2],d[3]].join(','); }).filter((v,i,a)=>a.indexOf(v)===i).slice(0,4); }
+          /* πάτημα σε ελληνικό λιβάδι */
+          m.setView([36.20,28.10],13,{animate:false}); await W(800); m.fire('click',{latlng:L.latLng(36.20,28.10)}); await W(1200); o.toast=(document.querySelector('.toast')||{}).textContent||'';
+          AK.habitat.set(false); await W(300);
+          /* Τομή στη Ρόδο: λιβάδια ΕΛΚΕΘΕ */
+          AK.section.open(36.20,28.10,{brg:90}); await W(4000); const s=AK.section.state(); o.secK=[...new Set(s.P.map(q=>q.k))]; o.secSrc=document.querySelector('.sectp .scsrc').innerText; AK.section.close();
+          return o; }""")
+        EL=lang=='el'; L0=r['leg'].get('pafos')
+        check('hab-unified ('+lang+'): ίδιο υπόμνημα (6 κατηγορίες) σε Πάφο / Ρόδο / Σικελία, με την πηγή της περιοχής από κάτω',
+              L0 and len(L0)==6 and r['leg']['rodos']==L0 and r['leg']['sikelia']==L0 and ('ΤΑΘΕ' in r['src']['pafos'] if EL else 'DFMR' in r['src']['pafos']) and ('ΕΛΚΕΘΕ' in r['src']['rodos'] if EL else 'HCMR' in r['src']['rodos']) and 'EUSeaMap' in r['src']['sikelia'], r)
+        check('hab-unified ('+lang+'): τα πλακίδια ξαναχρωματίζονται με τα χρώματα του υπομνήματος (ποσειδωνία ΤΑΘΕ/ΕΛΚΕΘΕ #1E7B4E, άμμος EUSeaMap #E6CF7A)',
+              '30,123,78,255' in r['px']['pafos'] and '30,123,78,255' in r['px']['rodos'] and '230,207,122,255' in r['px']['sikelia'], r['px'])
+        check('hab-unified ('+lang+'): πάτημα σε ελληνικό λιβάδι → «μη ρίχνεις άγκυρα» + πηγή ΕΛΚΕΘΕ', (('μη ρίχνεις άγκυρα' in r['toast'] and 'ΕΛΚΕΘΕ' in r['toast']) if EL else ('do not anchor' in r['toast'] and 'HCMR' in r['toast'])), r['toast'])
+        check('hab-unified ('+lang+'): Τομή στην Ελλάδα → ποσειδωνία από τον χάρτη ΕΛΚΕΘΕ και πηγή στη γραμμή', 'posi' in r['secK'] and (('ΕΛΚΕΘΕ' in r['secSrc']) if EL else ('HCMR' in r['secSrc'])), [r['secK'],r['secSrc']])
+        check('hab-unified: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# quick-1209 1.14.224 (Dinos 9/12 12:00/12:14): επιστροφή < 3 ώρες χωρίς ερώτηση· λαβή Τομής χωρίς κίνηση χάρτη')
     def _sp(lang,last,fix=None,trip=False):
         c=ctx(b,lang=lang)
@@ -4111,6 +4143,7 @@ with sync_playwright() as p:
     check('hab-admin: για μη διαχειριστή η στρώση «Βιότοπος βυθού» δεν έχει πλακίδιο, δεν φορτώνει (ακόμα κι αν ήταν ανοιχτή) και δεν ανάβει· τα άλλα πλακίδια μένουν',
           r['ok'] is False and r['on'] is False and r['lay']==0 and not r['leg'] and r['on2'] is False and r['lay2']==0 and not r['tile'] and r['other']>=3 and r['ok3'] is True, r)
     check('hab-admin: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # hab-unified 1.14.225 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST): ενιαίο υπόμνημα 6 κατηγοριών παντού (ήταν 4 Κύπρος / 6 Ευρώπη) και στην Ελλάδα (Πελοπόννησος) μπαίνουν και τα λιβάδια ΕΛΚΕΘΕ πάνω από το EUSeaMap
     # hab-fix (Dinos 2/12 20:48): στην Κύπρο μόνο ο χάρτης ΤΑΘΕ (το αργό EUSeaMap κρατούσε τις συνδέσεις στο Android), έξω μόνο EUSeaMap· υπόμνημα με χρώματα· πάτημα στην Ευρώπη = όνομα από το χρώμα
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; const lay=()=>{ const u=[]; m.eachLayer(l=>{ if(l.wmsParams&&/seabedhabitats/.test(l._url||'')) u.push(l.wmsParams.layers); }); return u.sort().join(); };
@@ -4121,7 +4154,7 @@ with sync_playwright() as p:
       o.name=AK.habitatEuName(252,146,114); o.mud=AK.habitatEuName(0xE9,0x81,0x36); o.none=AK.habitatEuName(10,10,10);
       AK.habitat.set(false); await W(300); o.off=lay(); return o; }""")
     check('Βιότοπος βυθού: στην Κύπρο ΜΟΝΟ ο χάρτης ΤΑΘΕ, έξω ΜΟΝΟ EUSeaMap· υπόμνημα με χρώματα (4 Κύπρος / 6 Ευρώπη) και πηγή, πλήρης απόδοση στο ⓘ· όνομα βυθού από το χρώμα (hab-fix)',
-          r['cy']=='cy005001' and r['eu']=='eusm2025_eunis2019_200' and r['off']=='' and r['cySw']==4 and r['euSw']==6 and 'ΤΑΘΕ' in r['cyTxt'] and 'EUSeaMap' in r['euTxt'] and 'Department' not in r['cyTxt'] and 'Τμήμα Αλιείας' in r['full']
+          r['cy']=='cy005001' and r['eu']=='eusm2025_eunis2019_200,greek_seagrass_meadows_v0906' and r['off']=='' and r['cySw']==6 and r['euSw']==6 and 'ΤΑΘΕ' in r['cyTxt'] and 'EUSeaMap' in r['euTxt'] and 'Department' not in r['cyTxt'] and 'Τμήμα Αλιείας' in r['full']
           and r['name'].startswith('Άμμος ή λάσπη') and 'παράκτια' in r['name'] and r['mud'].startswith('Λάσπη') and 'βαθιά' in r['mud'] and r['none'] is None and not pg._errs, [r,pg._errs]); c.close()
     print('# design-pass 2/12: Τσίμπημα/Θάλασσα και το βράδυ, «Μέτρια» χωρίς κόψιμο, «Β↑» στην πυξίδα')
     import datetime as _dtp
