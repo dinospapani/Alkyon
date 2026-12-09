@@ -3926,16 +3926,30 @@ with sync_playwright() as p:
           o.aim=p.querySelector('.scaim').innerText; o.lure=p.querySelector('.sclure').innerText; o.lureVis=!p.querySelector('.sclure').hidden;
           o.tiles=p.querySelector('.sctiles').innerText; o.pills=(document.querySelector('.scpills')||{}).innerText||''; o.pin=!!document.querySelector('.scam .scpin');
           o.det=!!p.querySelector('details.scdet:not([open]) .scsky')&&!!p.querySelector('details.scdet .sccop');
+          /* sect-aim β (Dinos 10/12): v2 · ⇩/⇧ · Κρύψε/Δείξε · καθαρός χάρτης */
+          const R=e=>e.getBoundingClientRect(), vis=e=>!!e&&R(e).height>0; o.scb=p.querySelector('.scscb').textContent; o.tgH=R(p.querySelector('.sctg')).height; o.aimH=R(p.querySelector('.scaim')).height;
+          o.arrows=document.querySelectorAll('.scam svg').length; o.bestLbl=document.querySelectorAll('.scbest').length; o.labels=document.querySelectorAll('.scpinl').length; o.cap=document.querySelectorAll('.scpills .sccap').length;
+          const mr=R(AlkyonCore.map().getContainer()), lb=document.querySelector('.scpinl'), lr=lb?R(lb):null, cr=R(document.querySelector('.sccap')); o.lblIn=!!lr&&lr.left>=mr.left&&lr.right<=mr.right&&lr.top>=mr.top&&lr.bottom<=mr.top+(R(p).top-mr.top);
+          o.lblCap=!!lr&&!(lr.left<cr.right&&lr.right>cr.left&&lr.top<cr.bottom&&lr.bottom>cr.top); o.tick=vis(document.querySelector('.leaflet-marker-icon.sctk'));
+          const h0=R(p).height; p.querySelector('.scmx').click(); await W(500); o.mapH=R(p).height; o.mapVH=innerHeight; o.mini=vis(p.querySelector('.scmini'))&&/~\d+ m/.test(p.querySelector('.scmini').innerText)&&!vis(p.querySelector('.scaim')); o.cvMini=R(p.querySelector('.sccv')).height; o.mode=JSON.parse(localStorage.getItem('alkyon-sect-mode')); o.tickMap=vis(document.querySelector('.leaflet-marker-icon.sctk'));
+          p.querySelector('.scmx').click(); await W(500); o.backH=R(p).height; o.h0=h0;
+          p.querySelector('.sch3').click(); await W(300); o.hid=!vis(p.querySelector('.sctg'))&&!vis(p.querySelector('.scaim'))&&!vis(p.querySelector('.sclure'))&&vis(p.querySelector('.scsum')); o.sum=p.querySelector('.scsum').innerText; o.h3=JSON.parse(localStorage.getItem('alkyon-sect-h3'));
+          p.querySelector('.scshow').click(); await W(300); o.shown=vis(p.querySelector('.scaim'))&&vis(p.querySelector('.sclure'))&&!vis(p.querySelector('.scsum'));
           const go=p.querySelector('.scaimgo'); o.go=!!go; if(go){ go.click(); await W(700); } o.brg=AK.section.state().brg; o.ok=!!p.querySelector('.scaimok'); o.pinG=!!document.querySelector('.scam .scpin:not(.y)');
           let vib=0; navigator.vibrate=()=>{ vib++; return true; }; if(o.best){ AK.sectAim.ori((o.best.b+30)%360); AK.sectAim.ori(o.best.b+2); AK.sectAim.ori(o.best.b+1); } o.vib=vib;
           const S=AK.section.state(); S.mar=Object.assign({},S.mar||{},{hsA:Array(26).fill(1.6),wdA:Array(26).fill(S.brg),hs:1.6}); AK.section._info(); await W(300); o.red=!!p.querySelector('.scaim.red'); o.redT=p.querySelector('.scaim').innerText; o.lureHid=p.querySelector('.sclure').hidden;
           o.tileRed=!!p.querySelector('.sctl1.red');
           return o; }""")
         EL=lang=='el'
-        check('sect-aim ('+lang+'): στόχοι ως chips, πρόταση «Ρίξε …» με κατεύθυνση/απόσταση/βάθος, ενδεικτικό', r['tg']==2 and r['best'] and r['best']['z']>0.5 and (('Ρίξε ' in r['aim'] and 'Ενδεικτικό' in r['aim']) if EL else ('Cast ' in r['aim'] and 'Indicative' in r['aim'])), r)
+        check('sect-aim ('+lang+'): στόχοι ως chips, πρόταση «Ρίξε …» με κατεύθυνση/απόσταση/βάθος, ενδεικτικό', r['tg']==2 and r['best'] and r['best']['z']>0.5 and (('Ρίξε ' in r['aim'] and 'ενδεικτικ' in r['pills'].lower()) if EL else ('Cast ' in r['aim'] and 'indicative' in r['pills'].lower())), r)   # sect-aim β 10/12 (δηλωμένη αλλαγή): το «Ενδεικτικό» πήγε από την κάρτα στο πλαίσιο ανέμου/ρεύματος του χάρτη
         check('sect-aim ('+lang+'): «Βάλε»: καλαμαριέρα με νούμερο (#2.5/3.0/3.5) και πηγή «συνήθης πρακτική»', r['lureVis'] and __import__('re').search(r'#[23][.,][05]',r['lure']) and (('συνήθης πρακτική' in r['lure']) if EL else ('common practice' in r['lure'])), r['lure'])
-        check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και ετικέτες ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
+        check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και πλαίσιο ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
         check('sect-aim ('+lang+'): φως/νερό/ρεύμα/σετ στις κλειστές «Λεπτομέρειες»', r['det'], r)
+        check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=104, r)
+        check('sect-aim β ('+lang+'): καθαρός χάρτης — ένα πλαίσιο άνεμος|ρεύμα, χωρίς βέλη και «καλύτερα», μία ετικέτα μέσα στο ορατό κομμάτι και όχι κάτω από το πλαίσιο, χωρίς 30/60/90 στη μεγάλη Τομή',
+              r['cap']==1 and r['arrows']==0 and r['bestLbl']==0 and r['labels']==1 and r['lblIn'] and r['lblCap'] and not r['tick'], r)
+        check('sect-aim β ('+lang+'): ⇩ μεγάλος χάρτης (φύλλο < 40 %, «πού» + μίνι Τομή, αχνά σημάδια) · ⇧ πίσω · το θυμάται', r['mapH']<0.4*r['mapVH'] and r['mini'] and 80<=r['cvMini']<=110 and r['mode']=='map' and r['tickMap'] and abs(r['backH']-r['h0'])<4, r)
+        check('sect-aim β ('+lang+'): «Κρύψε» → στόχοι/βολή/τεχνητό μία γραμμή με κατεύθυνση · «Δείξε» πίσω · το θυμάται', r['hid'] and 'm' in r['sum'] and r['h3'] is True and r['shown'], r)
         check('sect-aim ('+lang+'): «Γύρνα εκεί» → η γραμμή πάει στην πρόταση, ✓ και πράσινη καρφίτσα', r['go'] and r['brg']==r['best']['b'] and r['ok'] and r['pinG'], r)
         check('sect-aim ('+lang+'): πυξίδα — δόνηση μία φορά όταν το κινητό δείχνει την πρόταση (±5°)', r['vib']==1, r)
         check('sect-aim ('+lang+'): κύμα 1,6 m κατά μέτωπο → «Όχι ρίψη από τον βράχο», χωρίς πρόταση τεχνητού, κόκκινο πλακίδιο', r['red'] and r['lureHid'] and r['tileRed'] and (('Όχι ρίψη' in r['redT']) if EL else ('No casting' in r['redT'])), r)
@@ -3946,9 +3960,10 @@ with sync_playwright() as p:
         a=pg.evaluate("()=>{ const e=document.querySelector('.scme.scmed').getBoundingClientRect(), S=AK.section.state(); return {p:[e.left+e.width/2,e.top+e.height/2],ll:[S.lat,S.lon],brg:S.brg,tg:S.tg.slice()}; }")
         tch('touchStart',a['p'][0],a['p'][1]); pg.wait_for_timeout(60)
         for k in range(1,11): tch('touchMove',a['p'][0]-k*3,a['p'][1]+k*2); pg.wait_for_timeout(25)
-        d1=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); tch('touchEnd'); pg.wait_for_timeout(1500)
-        a2=pg.evaluate("()=>{ const S=AK.section.state(); return {ll:[S.lat,S.lon],brg:S.brg,tg:S.tg.slice(),drag:AlkyonCore.map().dragging.enabled(),open:!document.querySelector('.sectp').hidden}; }")
+        d1=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); dm=pg.evaluate("()=>[document.querySelector('.sectp').classList.contains('mmap'),!!document.querySelector('.scmed.dr')]"); tch('touchEnd'); pg.wait_for_timeout(1500)
+        a2=pg.evaluate("()=>{ const S=AK.section.state(); return {ll:[S.lat,S.lon],brg:S.brg,tg:S.tg.slice(),drag:AlkyonCore.map().dragging.enabled(),open:!document.querySelector('.sectp').hidden,mm:document.querySelector('.sectp').classList.contains('mmap'),dr:!!document.querySelector('.scmed.dr')}; }")
         check('sect-aim ('+lang+'): η θέση σέρνεται με την Τομή ανοιχτή → νέα θέση, ίδια κατεύθυνση/στόχοι, ο χάρτης κλειδωμένος μόνο κατά το σύρσιμο', a2['open'] and (abs(a2['ll'][0]-a['ll'][0])>1e-5 or abs(a2['ll'][1]-a['ll'][1])>1e-5) and a2['brg']==a['brg'] and a2['tg']==a['tg'] and not d1 and a2['drag'], [a,a2,d1])
+        check('sect-aim β ('+lang+'): όσο σέρνεις η Τομή μικραίνει και φαίνεται ο κύκλος· στο άφημα επιστρέφει', dm[0] and dm[1] and not a2['mm'] and not a2['dr'], [dm,a2])
         # χωρίς σήμα: η Τομή από την αποθήκευση της έναρξης εξόδου
         o2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.section.close(); const ok=await AK.section.prefetch(35.077423,32.316681); const st=JSON.parse(localStorage.getItem('alkyon-sect-off')||'null'); return {ok:ok,g:!!(st&&st.g&&st.g.data&&st.g.data.length)}; }""")
         c.unroute('**/ows.emodnet-bathymetry.eu/**'); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.abort())
@@ -3957,6 +3972,13 @@ with sync_playwright() as p:
         check('sect-aim ('+lang+'): έξοδος από στεριά → αποθήκευση της Τομής· χωρίς σήμα η Τομή ανοίγει με βάθη από εκεί', o2['ok'] and o2['g'] and o3['g'] and not any(('άγνωστο' in x or 'unknown' in x) for x in o3['cards'][:2]), [o2,o3])   # 90 m: εκτός fixture SDB (EMODnet ≤ 0,5 m), όπως και online
         pg.evaluate("()=>AK.section.close()")
         check('sect-aim: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en',prof='shore',touch=True); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    pg=page(c); pg.set_viewport_size({'width':844,'height':390}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-sect-mode',JSON.stringify('map')); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+      AK.section.open(35.077423,32.316681,{brg:74}); await W(3500); const p=document.querySelector('.sectp'), r=p.getBoundingClientRect(), mx=p.querySelector('.scmx');
+      return {l:r.left,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,mm:p.classList.contains('mmap'),mx:mx?mx.getBoundingClientRect().width:0,cv:p.querySelector('.sccv').getBoundingClientRect().height}; }""")
+    check('sect-aim β: οριζόντια — Τομή δεξιά σε όλο το ύψος, χάρτης αριστερά, χωρίς ⇩/⇧ (και με αποθηκευμένο «μεγάλο χάρτη»)', r['l']>=r['vw']*0.4 and r['h']>=r['vh']-2 and not r['mm'] and r['mx']==0 and r['cv']>=150, r)
+    check('sect-aim β (οριζόντια): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
@@ -4444,7 +4466,7 @@ with sync_playwright() as p:
           o.kinds=[...new Set(P.map(q=>q.k))]; o.segs=p.querySelector('.scsegs').innerText; o.mk=p.querySelector('.scmk').innerText; o.foot=p.querySelector('.scsrc').innerText;
           o.btns=[...p.querySelectorAll('.scbtns .btn')].map(x=>x.innerText); o.chips=[...p.querySelectorAll('.scsc .chip')].map(x=>x.innerText); o.cv=p.querySelector('.sccv').width>0;
           o.line=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent); o.handle=!!document.querySelector('.schd');
-          const r0=document.querySelector('.sccv').getBoundingClientRect(); o.cvh=r0.height; o.tap=Math.min(...[...p.querySelectorAll('.scbtns .btn,.scx,.scsc .chip')].map(x=>x.getBoundingClientRect().height));
+          const r0=document.querySelector('.sccv').getBoundingClientRect(); o.cvh=r0.height; p.querySelector('.scscb')&&p.querySelector('.scscb').click(); await W(150); /* sect-aim β 10/12 (δηλωμένη αλλαγή): οι 3 κλίμακες είναι στο «150 m ▾» της κεφαλίδας */ o.tap=Math.min(...[...p.querySelectorAll('.scbtns .btn,.scx,.scsc .chip')].map(x=>x.getBoundingClientRect().height));
           [...p.querySelectorAll('.scsc .chip')][1].click(); await W(1200); o.L=AK.section.state().L; o.line300=[...document.querySelectorAll('.sctk b')].map(x=>x.textContent);
           [...p.querySelectorAll('.scsc .chip')][0].click(); await W(800);
           const tk0=document.querySelector('.sctk').style.transform, hd0=document.querySelector('.schd').style.transform; AK.section._setBrg(165,true); await W(120); o.moved=document.querySelector('.sctk').style.transform!==tk0&&document.querySelector('.schd').style.transform!==hd0&&document.querySelectorAll('.sctk').length===3; await W(200); o.dir2=p.querySelector('.scdir').textContent; o.unk=AK.section.state().P.some(q=>q.unk);
