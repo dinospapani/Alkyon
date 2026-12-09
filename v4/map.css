@@ -1482,3 +1482,34 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .scsnag{margin:8px 2px 0}.sectp .scsnag p{margin:2px 0;color:#ffcfcf}
 .scland i{display:block;width:12px;height:12px;border-radius:50%;background:#7fe3ff;border:2px solid #06171f}.scland b{position:absolute;left:14px;top:-3px;color:#fff;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap}
 .sectp .scbtns .scsave{grid-column:1/-1}
+/* sect-aim 1.14.236: οθόνη απόφασης της Τομής (πού, τι, ασφάλεια) — μεγάλα κείμενα για ήλιο, αφή ≥ 44 px */
+.scme.scmed{touch-action:none;width:44px;height:44px;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.scme.scmed i{display:block;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #06171f;box-shadow:0 0 0 2px #fff,0 0 0 13px rgba(255,255,255,.12);outline:2px dashed rgba(255,255,255,.75);outline-offset:9px}
+.sectp .sctg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+.sectp .sctgc{display:inline-flex;align-items:center;border:1px solid #3b5966;border-radius:22px;background:#0d2a36}.sectp .sctgc.on{border:2px solid #3ccf8e;background:#123a33}
+.sectp .sctgn,.sectp .sctgx{min-height:44px;border:0;background:transparent;color:#e8f4f8;font:600 14px system-ui,sans-serif;padding:0 4px 0 12px}.sectp .sctgx{padding:0 12px 0 6px;color:#9fb6c0;min-width:36px}
+.sectp .sctga{min-height:44px;border-style:dashed}
+.sectp .scaim{border-radius:14px;background:#0f3b2c;border:2px solid #3ccf8e;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
+.sectp .scaim.red{background:#3b1414;border-color:#ef5350}.sectp .scaim.dim{background:#12303a;border-color:#2c5866}
+.sectp .scaim b{font-size:17px;color:#3ccf8e;line-height:1.25}.sectp .scaim.red b{color:#ff8a80}.sectp .scaim.dim b{color:#e8f4f8}
+.sectp .scaim small{color:#cfe9dc;font-size:14px;line-height:1.35}.sectp .scaimh{display:flex;align-items:center;justify-content:space-between;gap:10px}.sectp .scaimh>div{display:flex;flex-direction:column;gap:2px}
+.sectp .scaimgo{min-height:44px;background:#3ccf8e;color:#06231a;border:0;border-radius:22px;padding:0 14px;font-weight:800;white-space:nowrap}
+.sectp .scaimok{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#3ccf8e;color:#06231a;font-weight:900;font-size:20px}
+.sectp .scaimx{color:#b9dccb!important;font-size:13px!important}.sectp .scaimi{color:#8aa4ae!important;font-size:12px!important}.sectp .scaim0{color:#9fb6c0!important}
+.sectp .scnear{min-height:44px;align-self:flex-start;border-color:#3ccf8e;color:#bff3da}
+.sectp .sclure{display:flex;align-items:center;gap:12px;border-radius:14px;background:#12303a;border:1px solid #2c5866;padding:10px 12px;margin:0 0 10px}
+.sectp .sclure img{width:68px;height:68px;object-fit:contain;background:#0b2530;border-radius:10px;flex:0 0 auto}.sectp .sclure>div{display:flex;flex-direction:column;gap:2px}
+.sectp .sclure b{font-size:17px;color:#fff}.sectp .sclure small{font-size:14px;color:#b9cdd5;line-height:1.35}.sectp .sclure .sclsrc{font-size:12px;color:#8aa4ae}.sectp .sclure .sclwarn{color:#f6b26b;font-weight:700}
+.sectp .sctiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sectp .sctl1{border-radius:12px;background:#132a33;border:1px solid #24414c;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.sectp .sctl1 b{font-size:14px;color:#fff}.sectp .sctl1 small{font-size:12px;color:#9fb6c0;line-height:1.3}
+.sectp .sctl1.green b{color:#7fe8b5}.sectp .sctl1.amber{border-color:#f6b26b}.sectp .sctl1.amber b{color:#f6b26b}.sectp .sctl1.red{border-color:#ef5350;background:#3b1414}.sectp .sctl1.red b{color:#ff8a80}
+.sectp .scdet{margin:6px 0;background:#0d2a36;border-radius:12px;padding:0 10px}.sectp .scdet summary{min-height:44px;display:flex;align-items:center;color:#cfe3ea;font-weight:600;cursor:pointer}.sectp .scdet[open]{padding-bottom:10px}.sectp .scdet>small{display:block;margin:4px 0}
+.sectp .sczmore{min-height:44px;align-self:flex-start;color:#8fd3ff;border-color:#3b5966}
+.scpills{position:absolute;left:12px;top:72px;z-index:800;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none;max-width:calc(100% - 90px)}
+.scpills span{font:700 13px system-ui,sans-serif;padding:6px 10px;border-radius:14px;box-shadow:0 2px 6px rgba(0,0,0,.45);white-space:nowrap}.scpills .scpw{background:rgba(255,255,255,.95);color:#0b2530}.scpills .scpc{background:rgba(6,30,40,.92);color:#4fd8ff}
+body:not(.secton) .scpills{display:none}
+.leaflet-marker-icon.scam{background:transparent;border:0;pointer-events:none}
+.scam .scpin{position:absolute;left:0;top:0;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:3px solid #3ccf8e;background:rgba(60,207,142,.25);box-shadow:0 0 0 6px rgba(60,207,142,.18)}
+.scam .scpin::after{content:'';position:absolute;left:10px;top:10px;width:10px;height:10px;border-radius:50%;background:#3ccf8e}.scam .scpin.y{border-color:#ffd23f;background:rgba(255,210,63,.2);box-shadow:none}.scam .scpin.y::after{background:#ffd23f}
+.scam .scpinl{position:absolute;left:30px;top:30px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#06231a;background:#3ccf8e;border:2px solid #06231a;border-radius:14px;padding:3px 9px}.scam .scpinl.y{background:#ffd23f}
+.leaflet-marker-icon.scam:has(.scbest){pointer-events:auto}.scam .scbest{display:inline-block;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#06231a;background:#3ccf8e;border-radius:14px;padding:5px 10px;min-height:20px}

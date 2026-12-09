@@ -3910,6 +3910,53 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-aim 1.14.236 (Dinos 9/12 22:24–23:11 «Κάν\' τα όλα»): Τομή = πού να ρίξω, τι να βάλω, είναι ασφαλές')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    AIMST="""{ const S0=AK.section.state(), now=Date.now(), Hh=[]; for(let i=-2;i<30;i++) Hh.push({ms:now+i*3600000,score:6,cloud:90,wind:12,gust:18,dir:250}); S0.fcH=Hh;
+      S0.cop={cur:{now:{kn:0.3,dir:160},hrs:[],deep:[]},P:[{d:0,t:20.4},{d:40,t:20.3},{d:80,t:18.9}],th:{top:42,bot:73,t1:20.3,t2:18.9}}; }"""
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore',touch=True)
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:300}); await W(4500); """+AIMST+"""
+          AK.sectAim._setTg(['European squid','European seabass']); await W(600);
+          const p=document.querySelector('.sectp'), P=AK.sectAim._plan(); o.best=P&&P.best?{b:P.best.b,x:P.best.x,z:P.best.z}:null; o.tg=[...p.querySelectorAll('.sctgc')].length;
+          o.aim=p.querySelector('.scaim').innerText; o.lure=p.querySelector('.sclure').innerText; o.lureVis=!p.querySelector('.sclure').hidden;
+          o.tiles=p.querySelector('.sctiles').innerText; o.pills=(document.querySelector('.scpills')||{}).innerText||''; o.pin=!!document.querySelector('.scam .scpin');
+          o.det=!!p.querySelector('details.scdet:not([open]) .scsky')&&!!p.querySelector('details.scdet .sccop');
+          const go=p.querySelector('.scaimgo'); o.go=!!go; if(go){ go.click(); await W(700); } o.brg=AK.section.state().brg; o.ok=!!p.querySelector('.scaimok'); o.pinG=!!document.querySelector('.scam .scpin:not(.y)');
+          let vib=0; navigator.vibrate=()=>{ vib++; return true; }; if(o.best){ AK.sectAim.ori((o.best.b+30)%360); AK.sectAim.ori(o.best.b+2); AK.sectAim.ori(o.best.b+1); } o.vib=vib;
+          const S=AK.section.state(); S.mar=Object.assign({},S.mar||{},{hsA:Array(26).fill(1.6),wdA:Array(26).fill(S.brg),hs:1.6}); AK.section._info(); await W(300); o.red=!!p.querySelector('.scaim.red'); o.redT=p.querySelector('.scaim').innerText; o.lureHid=p.querySelector('.sclure').hidden;
+          o.tileRed=!!p.querySelector('.sctl1.red');
+          return o; }""")
+        EL=lang=='el'
+        check('sect-aim ('+lang+'): στόχοι ως chips, πρόταση «Ρίξε …» με κατεύθυνση/απόσταση/βάθος, ενδεικτικό', r['tg']==2 and r['best'] and r['best']['z']>0.5 and (('Ρίξε ' in r['aim'] and 'Ενδεικτικό' in r['aim']) if EL else ('Cast ' in r['aim'] and 'Indicative' in r['aim'])), r)
+        check('sect-aim ('+lang+'): «Βάλε»: καλαμαριέρα με νούμερο (#2.5/3.0/3.5) και πηγή «συνήθης πρακτική»', r['lureVis'] and __import__('re').search(r'#[23][.,][05]',r['lure']) and (('συνήθης πρακτική' in r['lure']) if EL else ('common practice' in r['lure'])), r['lure'])
+        check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και ετικέτες ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
+        check('sect-aim ('+lang+'): φως/νερό/ρεύμα/σετ στις κλειστές «Λεπτομέρειες»', r['det'], r)
+        check('sect-aim ('+lang+'): «Γύρνα εκεί» → η γραμμή πάει στην πρόταση, ✓ και πράσινη καρφίτσα', r['go'] and r['brg']==r['best']['b'] and r['ok'] and r['pinG'], r)
+        check('sect-aim ('+lang+'): πυξίδα — δόνηση μία φορά όταν το κινητό δείχνει την πρόταση (±5°)', r['vib']==1, r)
+        check('sect-aim ('+lang+'): κύμα 1,6 m κατά μέτωπο → «Όχι ρίψη από τον βράχο», χωρίς πρόταση τεχνητού, κόκκινο πλακίδιο', r['red'] and r['lureHid'] and r['tileRed'] and (('Όχι ρίψη' in r['redT']) if EL else ('No casting' in r['redT'])), r)
+        # σύρσιμο της θέσης με την Τομή ανοιχτή
+        cdp=c.new_cdp_session(pg)
+        def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
+        pg.evaluate("()=>{ const S=AK.section.state(); S.mar=null; AK.section._draw(); }"); pg.wait_for_timeout(400)
+        a=pg.evaluate("()=>{ const e=document.querySelector('.scme.scmed').getBoundingClientRect(), S=AK.section.state(); return {p:[e.left+e.width/2,e.top+e.height/2],ll:[S.lat,S.lon],brg:S.brg,tg:S.tg.slice()}; }")
+        tch('touchStart',a['p'][0],a['p'][1]); pg.wait_for_timeout(60)
+        for k in range(1,11): tch('touchMove',a['p'][0]-k*3,a['p'][1]+k*2); pg.wait_for_timeout(25)
+        d1=pg.evaluate("()=>AlkyonCore.map().dragging.enabled()"); tch('touchEnd'); pg.wait_for_timeout(1500)
+        a2=pg.evaluate("()=>{ const S=AK.section.state(); return {ll:[S.lat,S.lon],brg:S.brg,tg:S.tg.slice(),drag:AlkyonCore.map().dragging.enabled(),open:!document.querySelector('.sectp').hidden}; }")
+        check('sect-aim ('+lang+'): η θέση σέρνεται με την Τομή ανοιχτή → νέα θέση, ίδια κατεύθυνση/στόχοι, ο χάρτης κλειδωμένος μόνο κατά το σύρσιμο', a2['open'] and (abs(a2['ll'][0]-a['ll'][0])>1e-5 or abs(a2['ll'][1]-a['ll'][1])>1e-5) and a2['brg']==a['brg'] and a2['tg']==a['tg'] and not d1 and a2['drag'], [a,a2,d1])
+        # χωρίς σήμα: η Τομή από την αποθήκευση της έναρξης εξόδου
+        o2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.section.close(); const ok=await AK.section.prefetch(35.077423,32.316681); const st=JSON.parse(localStorage.getItem('alkyon-sect-off')||'null'); return {ok:ok,g:!!(st&&st.g&&st.g.data&&st.g.data.length)}; }""")
+        c.unroute('**/ows.emodnet-bathymetry.eu/**'); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.abort())
+        pg.reload(); pg.wait_for_timeout(4000)   # νέα σελίδα: χωρίς τη μνήμη πλέγματος της συνεδρίας
+        o3=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500); AK.section.open(35.077423,32.316681,{brg:74}); await W(3500); const S=AK.section.state(); const q=S.P[90]; return {q:{z:q.z,unk:q.unk,src:q.src}, sdb:!!S.sdb, slow:!!S.slow, g:!!S.grid, cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText)}; }""")
+        check('sect-aim ('+lang+'): έξοδος από στεριά → αποθήκευση της Τομής· χωρίς σήμα η Τομή ανοίγει με βάθη από εκεί', o2['ok'] and o2['g'] and o3['g'] and not any(('άγνωστο' in x or 'unknown' in x) for x in o3['cards'][:2]), [o2,o3])   # 90 m: εκτός fixture SDB (EMODnet ≤ 0,5 m), όπως και online
+        pg.evaluate("()=>AK.section.close()")
+        check('sect-aim: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
@@ -4096,8 +4143,8 @@ with sync_playwright() as p:
             pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
             r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
               AK.section.open(35.077423,32.316681,{brg:165}); await W(4000);
-              const el=document.querySelector('.sectp .sccop'); o.vis=!!el&&!el.hidden; o.t0=el?el.innerText:''; o.cop=!!AK.section._cop();
-              const tl=document.querySelector('.sectp .sctl'); tl.value='6'; tl.dispatchEvent(new Event('input',{bubbles:true})); await W(400); o.t6=el?el.innerText:'';
+              const el=document.querySelector('.sectp .sccop'); o.vis=!!el&&!el.hidden; o.t0=el?el.textContent:''; /* sect-aim 1.14.236 (δηλωμένη αλλαγή): μέσα στις κλειστές «Λεπτομέρειες» → textContent */ o.cop=!!AK.section._cop();
+              const tl=document.querySelector('.sectp .sctl'); tl.value='6'; tl.dispatchEvent(new Event('input',{bubbles:true})); await W(400); o.t6=el?el.textContent:'';
               AK.section.close(); return o; }""")
             EL=lang=='el'
             if mode=='ok':
@@ -4120,7 +4167,7 @@ with sync_playwright() as p:
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
           AK.section.open(35.077423,32.316681,{brg:165}); await W(4500);
-          o.before=(document.querySelector('.sectp .sccast')||{}).innerText||'';
+          o.before=(document.querySelector('.sectp .sccast')||{}).textContent||''; /* sect-aim 1.14.236 (δηλωμένη): σετ μέσα στις «Λεπτομέρειες» */
           /* βαθμονόμηση: χωρίς αέρα 100 m με 120 g */
           document.querySelector('.sectp .sccal').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const ins=[...sh.querySelectorAll('input')];
           ins[0].value='100'; ins[1].value='120'; sh.querySelector('.btn').click(); await W(800);
@@ -4133,7 +4180,7 @@ with sync_playwright() as p:
           AK.section._setBrg(120); await W(300); AK.section._saveLine(); AK.section.close(); await W(300); AK.section.open(35.077423,32.316681); await W(2500); o.brg2=Math.round(AK.section.state().brg);
           o.spot=AK.store.raw('spots').some(s=>s.sect&&s.sect.brg===120);
           /* σετ χωρίς εύρος βάρους → ζητά βαθμονόμηση/εύρος, καμία πρόταση βάρους */
-          const sel=document.querySelector('.sectp .scset'); sel.value='s2'; sel.dispatchEvent(new Event('change')); await W(400); o.noRange=(document.querySelector('.sectp .sccast')||{}).innerText||''; o.noOpts=document.querySelectorAll('.sectp .scwt').length;
+          const sel=document.querySelector('.sectp .scset'); sel.value='s2'; sel.dispatchEvent(new Event('change')); await W(400); o.noRange=(document.querySelector('.sectp .sccast')||{}).textContent||''; o.noOpts=document.querySelectorAll('.sectp .scwt').length;
           AK.section.close(); return o; }""")
         EL=lang=='el'
         check('sect-b ('+lang+'): χωρίς βαθμονόμηση ζητά «πόσο ρίχνεις χωρίς αέρα»· μετά, βάρη ΜΟΝΟ μέσα στο εύρος του καλαμιού (80–200 g: όχι 60, όχι 250)',
@@ -4161,7 +4208,7 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
           AK.section.open(35.077423,32.316681,{brg:165}); await W(4500); const S=AK.section;
           const tl=document.querySelector('.sectp .sctl'); o.max=tl.max; o.ev=[...document.querySelectorAll('.sectp .sce')].map(x=>x.className.split(' ')[1]);
-          o.sky=document.querySelector('.sectp .scsky').innerText; o.warn=(document.querySelector('.sectp .scwarn:not([hidden])')||{}).innerText||'';
+          o.sky=document.querySelector('.sectp .scsky').textContent; /* sect-aim 1.14.236 (δηλωμένη): μέσα στις «Λεπτομέρειες» */ o.warn=(document.querySelector('.sectp .scwarn:not([hidden])')||{}).innerText||'';
           /* φως: ίδιο σημείο, μέρα / νύχτα */
           const ph=[]; for(let t=0;t<=24;t+=1) ph.push(S._skyAt(t).ph); o.ph=[...new Set(ph)];
           o.kd=[S._kdOf(15),S._kdOf(3),S._kdOf(null)];
