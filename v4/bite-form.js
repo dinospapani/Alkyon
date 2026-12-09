@@ -392,6 +392,8 @@ B.biteForm=function(edit,opt){
   when.addEventListener('change',oldCheck); when.addEventListener('input',oldCheck); locP.then(function(){ wwPaint(); depFollow(); }); wwPaint();
   /* βάθος από τον χάρτη βυθού όταν δεν το έγραψες (εκτίμηση, σημειώνεται) */
   var depNote=h('small',{class:'wn depnote',hidden:true}), depAuto=false;
+  /* sect-a 1.14.226: «Έπιασα εδώ» από την Τομή βυθού → βάθος από την τομή (με την πηγή του) */
+  if(!e&&opt&&opt.depth!=null){ var U0=window.AlkyonUnits, dv=U0&&U0.depthOut?U0.depthOut(opt.depth):opt.depth; dep.value=String(Math.round(dv*10)/10); depNote.hidden=!opt.depthNote; depNote.textContent=opt.depthNote||''; }
   /* 1.13.7: το βάθος ακολουθεί τη θέση που διάλεξες (GPS, χάρτης, συντεταγμένες, σημείο), όχι μόνο το GPS */
   function effPos(){ var v=where.value, g; if(v==='gps') return pos; if(v==='coord'){ g=cbx&&cbx.get(); return g&&isFinite(g.lat)&&isFinite(g.lon)?g:null; }
     if(v.slice(0,2)==='s:'){ g=S.get('spots',v.slice(2)); return g&&typeof g.lat==='number'?g:null; } if(v==='at') return opt&&opt.at||null; if(v==='keep') return e&&typeof e.lat==='number'?{lat:e.lat,lon:e.lon}:null; return null; }
@@ -559,7 +561,7 @@ B.biteForm=function(edit,opt){
     var dtMs=new Date(dt).getTime(); if(!isNaN(dtMs)&&dtMs>Date.now()+60000){ err.textContent=T('Η ώρα είναι στο μέλλον.','The time is in the future.'); try{ when.focus(); }catch(x){} return; }
     var lat=null, lon=null, place='', w=where.value;
     if(w==='gps'&&pos){ lat=pos.lat; lon=pos.lon; var ns=nearSpot(lat,lon); if(ns){ lat=ns.lat; lon=ns.lon; place=ns.name||''; } }
-    else if(w==='at'&&opt&&opt.at){ lat=+opt.at.lat.toFixed(5); lon=+opt.at.lon.toFixed(5); var ns2=nearSpot(lat,lon); if(ns2){ lat=ns2.lat; lon=ns2.lon; place=ns2.name||''; } }
+    else if(w==='at'&&opt&&opt.at){ lat=+opt.at.lat.toFixed(5); lon=+opt.at.lon.toFixed(5); var ns2=opt.from?null:nearSpot(lat,lon); if(ns2){ lat=ns2.lat; lon=ns2.lon; place=ns2.name||''; } } /* sect-a: το σημείο της γραμμής μένει όπως είναι */
     else if(w==='keep'&&e){ lat=e.lat; lon=e.lon; place=e.place||''; }
     else if(w==='coord'){ var cg=cbx&&cbx.get(); if(!cg){ err.textContent=T('Οι συντεταγμένες δεν διαβάζονται. Π.χ. 34.7433 και 32.3602, ή N 34°44.6′.','The coordinates cannot be read. E.g. 34.7433 and 32.3602, or N 34°44.6′.'); return; } lat=+cg.lat.toFixed(5); lon=+cg.lon.toFixed(5); var ns3=nearSpot(lat,lon); if(ns3&&false){ place=ns3.name||''; } }
     else if(w.slice(0,2)==='s:'){ var spt=S.get('spots',w.slice(2)); if(spt){ lat=spt.lat; lon=spt.lon; place=spt.name||''; } }
@@ -577,6 +579,7 @@ B.biteForm=function(edit,opt){
     if(many.checked) rec.cnt=Math.floor(+cnt.value); else delete rec.cnt;
     if(cephKind()&&szV&&!miss.checked) rec.sz=szV; else delete rec.sz;
     rec.prof=PFN[prof]?prof:'boat'; /* forms-1202: ο τρόπος ψαρέματος μένει πάνω στο ψάρι (πριν: μόνο η γρήγορη καταγραφή) */
+    if(!e&&opt&&opt.from&&w==='at'){ rec.from={lat:+(+opt.from.lat).toFixed(5),lon:+(+opt.from.lon).toFixed(5)}; if(opt.dist>0) rec.dist=Math.round(opt.dist); } /* sect-a: θέση του ψαρά χωριστά (μόνο στα δικά σου δεδομένα· όχι σε φίλους/κοινότητα) */
     if(rec.prof!=='boat'&&rec.depthSrc==='chart'){ delete rec.depthSrc; } /* forms-1202: μέγεθος κεφαλόποδου s/m/l */
     var vv=num(vis); if(prof==='spear'&&vv!=null&&vv>0){ rec.vis=vv; if(!(e&&e.vis===vv&&e.visEst)){ var ve=B.clarityEst&&lat!=null?B.clarityEst(lat,lon,date,time):null; if(ve) rec.visEst=ve; else delete rec.visEst; } } else { delete rec.vis; delete rec.visEst; }
     if(miss.checked){ rec.miss=true; if(!e) rec.src='miss'; } else delete rec.miss;

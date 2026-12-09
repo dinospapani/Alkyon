@@ -3866,6 +3866,49 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-a 1.14.226 (Πακέτο 3): Τομή με ώρα ως +24 h, φως/θολότητα, απαγορεύσεις, ασφάλεια βράχου, «Έπιασα εδώ»')
+    import datetime as _ad, math as _am
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    def _mar2(wd):
+        def f(r):
+            t0=_ad.datetime.utcnow().replace(minute=0,second=0,microsecond=0)-_ad.timedelta(hours=72); ts=[(t0+_ad.timedelta(hours=i)).strftime('%Y-%m-%dT%H:00') for i in range(72+72)]
+            r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=json.dumps({'utc_offset_seconds':0,'hourly':{'time':ts,'sea_level_height_msl':[round(-0.42+0.1*_am.sin(i/12.42*6.283),3) for i in range(len(ts))],'wave_height':[1.5]*len(ts),'wave_direction':[wd]*len(ts)}}))
+        return f
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore')
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        c.route('**/marine-api.open-meteo.com/**',_mar2(165))
+        c.add_init_script("if(!sessionStorage.__sa){sessionStorage.__sa=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:18,wave:1.0,gust:28}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500); const S=AK.section;
+          const tl=document.querySelector('.sectp .sctl'); o.max=tl.max; o.ev=[...document.querySelectorAll('.sectp .sce')].map(x=>x.className.split(' ')[1]);
+          o.sky=document.querySelector('.sectp .scsky').innerText; o.warn=(document.querySelector('.sectp .scwarn:not([hidden])')||{}).innerText||'';
+          /* φως: ίδιο σημείο, μέρα / νύχτα */
+          const ph=[]; for(let t=0;t<=24;t+=1) ph.push(S._skyAt(t).ph); o.ph=[...new Set(ph)];
+          o.kd=[S._kdOf(15),S._kdOf(3),S._kdOf(null)];
+          /* ▶ */
+          document.querySelector('.sectp .scplay').click(); await W(1200); o.play=AK.section.state().t; document.querySelector('.sectp .scplay').click(); await W(100);
+          /* «Έπιασα εδώ»: πάτημα στο σχέδιο ~90 m → φόρμα με βάθος από την τομή */
+          tl.value='0'; tl.dispatchEvent(new Event('input')); const cv=document.querySelector('.sectp .sccv'), rc=cv.getBoundingClientRect(); const Wc=cv.clientWidth; cv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rc.left+34+(Wc-42)*90/150,clientY:rc.top+60})); await W(200);
+          o.pick=AK.section.state().pick; o.btn=document.querySelector('.sectp .sccaught').innerText; document.querySelector('.sectp .sccaught').click(); await W(1500);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.form=!!sh; o.dep=sh?((sh.querySelector('input[inputmode=decimal][placeholder="m"]')||[...sh.querySelectorAll('input')].find(i=>i.value&&/^[0-9]+([.,][0-9])?$/.test(i.value)))||{}).value:''; o.note=sh?((sh.querySelector('.depnote')||{}).textContent||''):'';
+          if(sh) (sh.querySelector('.shx,.close')||{click(){}}).click(); await W(300);
+          /* απαγόρευση: ζώνη χωρίς εξαίρεση για ακτή → τμήμα + μήνυμα· Λάρα (επιτρέπεται καλάμι από ακτή) → τίποτα */
+          AK.section.close(); await W(200);
+          const Z=(window.ZONES||[]); let ban=null; for(const z of Z){ const ru=AK.zoneRule?AK.zoneRule(z,AK.zoneMode?AK.zoneMode():null):null; if(ru&&ru.k!=='ban') continue; const p=(z.p&&z.p[0]&&z.p[0][0])?z.p[0]:z.p; if(!p||!p.length) continue; const ring=Array.isArray(p[0][0])?p[0]:p; const la=ring.reduce((a,q)=>a+q[0],0)/ring.length, lo=ring.reduce((a,q)=>a+q[1],0)/ring.length; const ck=AK.zoneCheck(la,lo); if(ck&&ck.inside&&(!ck.rule||ck.rule.k==='ban')){ ban=[la,lo,z.n]; break; } }
+          o.ban=ban; if(ban){ AK.section.open(ban[0],ban[1],{brg:0}); await W(3500); o.zz=AK.section._zones().length; o.zwarn=(document.querySelector('.sectp .scwarn:not([hidden])')||{}).innerText||''; AK.section.close(); await W(200); }
+          AK.section.open(34.9473,32.3117,{brg:270}); await W(3500); const lz=AK.section._zones(); o.lara=lz.length; o.laraIn=!!(AK.zoneCheck(34.9473,32.3117)||{}).inside; AK.section.close();
+          return o; }""")
+        EL=lang=='el'
+        check('sect-a ('+lang+'): μπάρα ώρας ως +24 h με ανατολές/δύσεις ήλιου και φεγγαριού· ▶ προχωρά την ώρα', r['max']=='24' and ('sr' in r['ev'] or 'ss' in r['ev']) and (r['play'] or 0)>0.5, r)
+        check('sect-a ('+lang+'): φως ανά ώρα (μέρα και νύχτα μέσα σε 24 h)· Kd = 1,5/ορατότητα με όρια', any(x in r['ph'] for x in ('day','cloudy')) and any(x in r['ph'] for x in ('moon','dark')) and abs(r['kd'][0]-0.1)<1e-9 and abs(r['kd'][1]-0.5)<1e-9 and r['kd'][2]==0.1, r)
+        check('sect-a ('+lang+'): γραμμή κειμένου φωτός/ορατότητας', (('Μέρα' in r['sky'] or 'Νύχτα' in r['sky'] or 'Σούρουπο' in r['sky']) if EL else ('Day' in r['sky'] or 'Night' in r['sky'] or 'Twilight' in r['sky'])), r['sky'])
+        check('sect-a ('+lang+'): ασφάλεια βράχου — κύμα 1,5 m από τη θάλασσα πάνω από το ΔΙΚΟ ΣΟΥ όριο 1,0 m → «ο βράχος βρέχεται»', ('ο βράχος βρέχεται' in r['warn']) if EL else ('the rock gets wet' in r['warn']), r['warn'])
+        check('sect-a ('+lang+'): «Έπιασα εδώ» — πάτημα ~90 m → φόρμα ψαριού με βάθος από την τομή και απόσταση', r['pick'] in (85,90,95) and r['form'] and (('Τομή βυθού' in r['note']) if EL else ('Seabed section' in r['note'])) and ('m' in r['note']), r)
+        check('sect-a ('+lang+'): απαγόρευση πάνω στη γραμμή (ζώνη χωρίς εξαίρεση για ακτή) → κόκκινο τμήμα + μήνυμα· Λάρα με καλάμι από ακτή → τίποτα', r['ban'] is not None and r.get('zz',0)>=1 and '⛔' in r.get('zwarn','') and r['lara']==0, r)  # Λάρα: μέσα στο πολύγωνο· τον Δεκέμβριο εκτός περιόδου και το καλάμι από ακτή επιτρέπεται πάντα → καμία προειδοποίηση
+        check('sect-a: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# hab-unified 1.14.225 (Dinos 9/12 12:21–12:25): ενιαίο υπόμνημα βιοτόπου + ελληνικά λιβάδια (ΕΛΚΕΘΕ)')
     import struct as _hs, zlib as _hz
     def _png(rgba,n=256):

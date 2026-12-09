@@ -31,7 +31,8 @@ B.lureClr=function(lat,lon,date,time){ try{ if(lat==null||!B.clarityEst) return 
 function fcCloud(ms){ try{ var c=ls.get('alkyon-fc7',null), fc=c&&c.fc, best=null, bd=1e15; ((fc&&fc.days)||[]).forEach(function(d){ (d.hours||[]).forEach(function(x){ var t=Date.parse(x.t+'Z')-((fc.tz||0)*60000); var dd=Math.abs(t-ms), cv=+x.cloud; if(dd<bd&&x.cloud!=null&&isFinite(cv)&&isFinite(t)){ bd=dd; best=cv; } }); }); return bd<=2*3600000?best:null; }catch(e){ return null; } }
 /* φως στο βάθος για μια στιγμή (ίδιο μοντέλο με τη Φάση 1: AK.lureLit), με ήλιο/φεγγάρι από το bitewx */
 function lightAt(ms,lat,lon,z,cloud,boat){ try{ var W=window.AlkyonBiteWx; if(!W||!W.moonLight||lat==null) return null; var m=W.moonLight(ms,+lat,+lon,cloud!=null?{t:cloud}:null);
-  var lt=B.lureLit({sunAlt:m.sun,moonAlt:m.alt,moonIll:m.ill,cloud:cloud,depth:z}); if(!lt) return null; if(boat&&m.sun<=-6) return {k:'blight',v:lt.v,z:lt.z,sun:m.sun,moonAlt:m.alt,moonIll:m.ill}; lt.sun=m.sun; lt.moonAlt=m.alt; lt.moonIll=m.ill; return lt; }catch(e){ return null; } }
+  var vis=null; try{ if(B.clarityEst){ var dd=new Date(ms); vis=B.clarityEst(+lat,+lon,dd.getFullYear()+'-'+B.pad(dd.getMonth()+1)+'-'+B.pad(dd.getDate()),B.pad(dd.getHours())+':00'); } }catch(e){}
+  var lt=B.lureLit({sunAlt:m.sun,moonAlt:m.alt,moonIll:m.ill,cloud:cloud,depth:z,kd:vis>0?1.5/vis:null}); if(!lt) return null; if(boat&&m.sun<=-6) return {k:'blight',v:lt.v,z:lt.z,sun:m.sun,moonAlt:m.alt,moonIll:m.ill}; lt.sun=m.sun; lt.moonAlt=m.alt; lt.moonIll=m.ill; return lt; }catch(e){ return null; } }
 /* ---------- δεδομένα ---------- */
 function tk(id){ try{ return B.store.get('tackle',id); }catch(e){ return null; } }
 function raw(k){ try{ return B.store.raw(k).filter(function(x){ return x&&!x.deleted; }); }catch(e){ return []; } }

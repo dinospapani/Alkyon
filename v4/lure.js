@@ -146,7 +146,7 @@ B.lureAsk=function(id,opts,miss){ var grid=h('div',{class:'lpick'}), sh;
 /* φως στο βάθος: σχετική στάθμη (log10 lux) από ήλιο, φεγγάρι, σύννεφα και βάθος. Αποθηκεύεται με το ψάρι (δεν ξαναϋπολογίζεται αργότερα). */
 B.lureLit=function(b){ try{ if(b.sunAlt==null&&b.moonAlt==null) return null; var cf=b.cloud!=null?1-0.75*Math.pow(Math.min(100,Math.max(0,+b.cloud))/100,3.4):1, sun=+b.sunAlt, lux;
   if(sun>0) lux=100000*Math.sin(sun*Math.PI/180)*cf; else if(sun>-6) lux=Math.max(0.3,400*(sun+6)/6)*cf; else lux=0.25*((+b.moonIll||0)/100)*Math.max(0,Math.sin((+b.moonAlt||0)*Math.PI/180))*cf+0.001;
-  var z=+b.depth>0?Math.min(+b.depth,60):3, kd=0.08; lux=lux*Math.exp(-kd*z); var v=Math.round(Math.log10(Math.max(lux,1e-4))*10)/10;
+  var z=+b.depth>0?Math.min(+b.depth,60):3, kd=+b.kd>0?Math.min(1,Math.max(0.03,+b.kd)):0.08; /* sect-a 1.14.226: Kd από την πραγματική θολότητα (1,5/ορατότητα) όταν υπάρχει· αλλιώς 0,08 όπως πριν */ lux=lux*Math.exp(-kd*z); var v=Math.round(Math.log10(Math.max(lux,1e-4))*10)/10;
   return {v:v,z:z,k:v>=3?'bright':v>=0?'dim':v>=-2?'dark':'vdark'}; }catch(e){ return null; } };
 var LITN={bright:T('φωτεινά','bright'),dim:T('λίγο φως','dim'),dark:T('σκοτάδι','dark'),vdark:T('πολύ σκοτάδι','very dark')};
 /* ---------- σύνοψη εξόδου ---------- */

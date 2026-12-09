@@ -1451,3 +1451,15 @@ body:not(.mapon) .gibsleg{display:none}
 .dlsn.kr i,.dlsn.ks i{border-color:#ff8a1f;background:#ffcf99}.dlsn.kr span,.dlsn.ks span{color:#ffd9ae}
 .dlsn.kb span,.dlsn.ki span{font-size:13px;letter-spacing:.02em}.dlsn.kb i{display:none}
 .dlssheet .dlsnm{font-size:18px;margin:0 0 4px}
+/* sect-a 1.14.226: μπάρα ώρας +24 h με ▶, ανατολές/δύσεις, καμπύλη Δείκτη, γραμμή φωτός, προειδοποιήσεις, «Έπιασα εδώ» */
+.sectp .sctlr{display:flex;align-items:center;gap:8px}.sectp .sctlr input{flex:1}
+.sectp .scplay{min-width:44px;min-height:44px;border-radius:50%;border:0;background:#ef7d57;color:#1a0a04;font-size:16px;font-weight:700}
+.sectp .scidx{display:block;width:calc(100% - 52px);height:22px;margin:2px 0 0 52px}
+.sectp .scev{position:relative;height:30px;margin-left:52px;margin-right:0}
+.sectp .sce{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:#ffd99a;white-space:nowrap;display:flex;align-items:center;gap:3px}.sectp .sce.r2{top:15px}.sectp .sce b{font-weight:600}
+.sectp .sce i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd23f}.sectp .sce.mr,.sectp .sce.ms{color:#cfd8ea}.sectp .sce.mr i,.sectp .sce.ms i{background:transparent;box-shadow:inset -3px 1px 0 0 #cfd8ea}
+.sectp .sclvx{margin-left:52px}
+.sectp .scsky{display:block;color:#cfe3ea;margin:6px 2px 0;line-height:1.35}
+.sectp .scwarn{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:rgba(230,60,60,.14);border:1px solid rgba(255,107,107,.5)}.sectp .scwarn p{margin:2px 0;color:#ffd6d6;line-height:1.35}
+.sectp .scbtns .sccaught{grid-column:1/-1;background:#ffd23f;color:#1a1400}
+.sectp .sccv{cursor:crosshair}
