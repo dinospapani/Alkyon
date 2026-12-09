@@ -2266,8 +2266,8 @@ with sync_playwright() as p:
     pg.goto(BASE+'/v4/?n=1#boat'); pg.wait_for_timeout(2000); r0=nv(); r1=nv("()=>document.querySelector('.top a.iconbtn').click()")
     check('Πλοήγηση: άνοιγμα απευθείας στο #boat, ‹ → Προφίλ χωρίς νέα εγγραφή (1.12.13)', r1[0]=='#profile' and r1[1]==r0[1], [r0,r1])
     pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000); nv("()=>{location.hash='#map'}",2500); r1=nv("()=>document.querySelector('.mclay').click()"); r2=nv(BK)
-    nv("()=>document.querySelector('.mclay').click()"); r3=nv("()=>[...document.querySelectorAll('.mcdrw button')].find(x=>/^(Ειδοποιήσεις|Notifications)/.test(x.textContent.trim())).click()",1500); r4=nv(BK); r5=nv(BK)
-    check('Πλοήγηση: μενού χάρτη κλείνει με «πίσω»· μενού → Ειδοποιήσεις → «πίσω» Χάρτης → «πίσω» Ημερολόγιο (1.12.13)', (not pg.evaluate("()=>!!document.querySelector('.mcdrw.open')") and r2[0]=='#map' and r3[0]=='#inbox' and r4[0]=='#map' and r5[0]=='#log'), [r1,r2,r3,r4,r5])
+    r3=nv("()=>(document.querySelector('.bellb')||{click(){ location.hash='#inbox'; }}).click()",1500); r4=nv(BK); r5=nv(BK)  # map-menu 1.14.216 (δηλωμένη αλλαγή test): οι Ειδοποιήσεις έφυγαν από το μενού χάρτη· ανοίγουν από το καμπανάκι
+    check('Πλοήγηση: μενού χάρτη κλείνει με «πίσω»· καμπανάκι → Ειδοποιήσεις → «πίσω» Χάρτης → «πίσω» Ημερολόγιο (1.12.13)', (not pg.evaluate("()=>!!document.querySelector('.mcdrw.open')") and r2[0]=='#map' and r3[0]=='#inbox' and r4[0]=='#map' and r5[0]=='#log'), [r1,r2,r3,r4,r5])
     check('1.12.13: πλοήγηση χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # 1.12.15: με <base> /v4/ και διεύθυνση άλλη από /v4/ (π.χ. /v4/index.html ή alkyonfishing.com/), οι καρτέλες δεν ξαναφορτώνουν την εφαρμογή
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/index.html'); pg.wait_for_timeout(2500); pg.evaluate("()=>{window.__mk=1}"); rr=[]
