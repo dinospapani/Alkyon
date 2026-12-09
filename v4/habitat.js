@@ -5,6 +5,12 @@
    Άδειες: CC-BY 4.0 (EMODnet Seabed Habitats). Ο AlkyonScore, ο βαθμός τόπου και τα Καλύτερα σημεία ΔΕΝ διαβάζουν αυτή τη στρώση (unit test). */
 (function(){
 'use strict';
+/* hab-admin (1.14.211, Dinos 8/12 21:50: «κρύψε από όλους το seabed habitat εκτός από εμένα»): η στρώση φαίνεται και δουλεύει ΜΟΝΟ για τον
+   διαχειριστή (portNotes.isAdmin, όπως η φωνή 1.14.187)· για τους άλλους δεν υπάρχει πλακίδιο, δεν φορτώνει, το πάτημα δεν ρωτά τίποτα.
+   Για να ανοίξει ξανά σε όλους: ok() → true. Στους αυτόματους ελέγχους (webdriver) φαίνεται, εκτός αν alkyon-hab-test = '0'. */
+var OKK='alkyon-hab-ok';
+function hTest(){ try{ return navigator.webdriver?(localStorage.getItem('alkyon-hab-test')!=='0'):null; }catch(e){ return null; } }
+function ok(){ var t=hTest(); if(t!==null) return t; return window.AK.ls.get(OKK,false)===true; }
 var B=window.AK, T=B.T, ls=B.ls, KEY='alkyon-v4-habitat', on=!!ls.get(KEY,false), map=null, eu=null, cy=null, legEl=null, q=0;
 var SB='https://ows.emodnet-seabedhabitats.eu/geoserver/', CYB=[34.4,32.1,35.8,34.7];
 var ATTR_CY=T('Χάρτης οικοτόπων των ακτών της Κύπρου, Τμήμα Αλιείας και Θαλάσσιων Ερευνών (ΤΑΘΕ), μέσω EMODnet Seabed Habitats. CC-BY 4.0.','Habitat map of the coastal waters of Cyprus, Department of Fisheries and Marine Research (DFMR), via EMODnet Seabed Habitats. CC-BY 4.0.');
@@ -33,7 +39,7 @@ function legend(show){ if(!show){ if(legEl) legEl.hidden=true; return; } var c=m
   legEl.append(
     B.h('small',{class:'habs nodec'},(cyn?T('Πάτα στη θάλασσα για να δεις τι είναι. Πηγή: ΤΑΘΕ Κύπρου · CC-BY 4.0 ','Tap the sea to see what it is. Source: DFMR Cyprus · CC-BY 4.0 '):T('Πάτα στη θάλασσα για να δεις τι είναι. Πιο σκούρο = πιο βαθιά. Πηγή: EUSeaMap 2025 (μοντέλο) · CC-BY 4.0 ','Tap the sea to see what it is. Darker = deeper. Source: EUSeaMap 2025 (model) · CC-BY 4.0 ')),info),
     attrOpen?B.h('small',{class:'habfull nodec',text:full}):''); }
-function tap(e){ if(!on||!e||!e.latlng) return; var la=e.latlng.lat, lo=e.latlng.lng; if(!inCy(la,lo)){ tapEu(la,lo); return; } var my=++q, d=0.0008;
+function tap(e){ if(!on||!ok()||!e||!e.latlng) return; var la=e.latlng.lat, lo=e.latlng.lng; if(!inCy(la,lo)){ tapEu(la,lo); return; } var my=++q, d=0.0008;
   var u=SB+'emodnet_view_maplibrary/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=cy005001&QUERY_LAYERS=cy005001&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=21&HEIGHT=21&I=10&J=10&INFO_FORMAT=application/json&FEATURE_COUNT=1';
   fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(my!==q) return; var p=j&&j.features&&j.features[0]&&j.features[0].properties, x=p&&HAB[String(p.hab_type||'')];
     B.toast(x?x[0]+'. '+x[1]:T('Εδώ δεν έχει καταγραφεί ποσειδωνία, κυμοδόκεα ή ύφαλος.','No Posidonia, Cymodocea or reef is mapped here.'),7000); }).catch(function(){}); }
@@ -55,9 +61,14 @@ function tapEu(la,lo){ var my=++q, d=0.1, u=SB+'emodnet_view/wms?SERVICE=WMS&VER
    κρατούσαν τις συνδέσεις του κινητού: ο χάρτης της Κύπρου δεν φόρτωνε ποτέ. Έξω από την Κύπρο μόνο το EUSeaMap. */
 function want(l){ var c=map&&map.getCenter(), cyn=!!c&&inCy(c.lat,c.lng); return l===cy?cyn:!cyn; }
 function draw(){ var m=M(); if(!m){ return; } if(m!==map){ map=m; map.on('click',tap); map.on('moveend',function(){ if(on) draw(); }); }
-  layers(); var vis=on&&document.body.classList.contains('mapon');
+  layers(); var vis=on&&ok()&&document.body.classList.contains('mapon');
   [eu,cy].forEach(function(l){ var w=vis&&want(l); if(w&&!map.hasLayer(l)) l.addTo(map); else if(!w&&map.hasLayer(l)) map.removeLayer(l); }); legend(vis); }
 try{ var wasOn=false; new MutationObserver(function(){ var o=document.body.classList.contains('mapon'); if(o!==wasOn){ wasOn=o; setTimeout(draw,600); } }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
-B.habitat={on:function(){ return on; },set:function(v){ on=!!v; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} },label:function(code){ return HAB[String(code)]||null; },attr:[ATTR_CY,ATTR_EU],inCy:inCy};
+B.habitat={ok:ok,on:function(){ return on&&ok(); },set:function(v){ if(v&&!ok()) return; on=!!v; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} },label:function(code){ return HAB[String(code)]||null; },attr:[ATTR_CY,ATTR_EU],inCy:inCy};
 setTimeout(draw,1500);
+/* hab-admin: έλεγχος διαχειριστή (μία φορά ανά άνοιγμα, αποθηκεύεται)· αν αλλάξει, ξαναζωγραφίζει χάρτη και μενού */
+function gate(){ if(hTest()!==null||!B.loadScripts) return; var was=ok();
+  B.loadScripts(['portnotes.js']).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; })
+    .then(function(y){ y=!!y; ls.set(OKK,y); if(y!==was){ draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} } },function(){}); }
+setTimeout(gate,2500);
 })();

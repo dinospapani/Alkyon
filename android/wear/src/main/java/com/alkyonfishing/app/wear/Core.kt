@@ -102,6 +102,15 @@ object Api {
         if (P.linked() && !bg) q["code"] = P.code
         return get(q)?.takeIf { it.has("ok") }
     }
+    /* watch-parity 1.14.210 (Κ1.24, όπως το Garmin): ελαφρύ ρώτημα σε έξοδο κάθε ~60″ — μόνο pt/pe/lw/ua, χωρίς πρόγνωση */
+    fun lite(): JSONObject? = if (!P.linked()) null else get(mapOf("code" to P.code, "lite" to "1", "dev" to "wearos"), 12000)?.takeIf { it.has("ok") }
+    /* watch-parity: πίεση του ρολογιού (σημεία [ts δευτ., hPa]) → server kind 'baro' → εγγραφή wbaro, που διαβάζει το κινητό */
+    fun baro(pts: JSONArray, lat: Double?, lon: Double?): Boolean {
+        if (!P.linked() || pts.length() == 0) return false
+        val b = JSONObject().put("code", P.code).put("kind", "baro").put("pts", pts).put("alt", 0).put("dev", "wearos")
+        if (lat != null && lon != null) { b.put("lat", lat); b.put("lon", lon) }
+        return post(b) == 200
+    }
     fun grid(lat: Double, lon: Double): JSONObject? {
         val q = mutableMapOf("grid" to "1", "lat" to String.format(Locale.US, "%.4f", lat), "lon" to String.format(Locale.US, "%.4f", lon))
         if (P.linked()) q["code"] = P.code

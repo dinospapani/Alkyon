@@ -313,6 +313,7 @@ fun SettingsScreen(nav: NavHostController) {
     MenuList(L.t("Settings"), pc(6)) {
         item { ListHeader { T(L.t("LinkT"), 12.sp, pc(0), bold = true) } }
         item { T(if (P.linked()) L.t("Linked", P.code.take(4) + " " + P.code.drop(4)) else L.t("NotLinked"), 13.sp, if (P.linked()) pc(2) else pc(4), bold = true) }
+        if (P.linked() && P.s("ua").isNotEmpty()) item { T(L.t("AcctUa", P.s("ua")), 11.sp, pc(6)) }   // watch-parity: ο λογαριασμός όπου γράφει (όπως το Garmin)
         if (!P.linked()) item { T(L.t("LinkAuto"), 11.sp, pc(6), lines = 4) }
         item { Item(L.t("EnterCode"), L.t("SetCodeHelp"), "pin", hx(0xF6B744)) {
             val i = RemoteInputIntentHelper.createActionRemoteInputIntent()

@@ -1,0 +1,240 @@
+/* Alkyon 4 · shore-section 1.14.214 (Κ6.5, Dinos 9/12/2026 00:34 «Ναι υλοποίησε»): «Τομή βυθού».
+   Από ένα σημείο (η θέση σου ή ο σταυρός) μια γραμμή ρίψης στον χάρτη, που τη γυρίζεις με τη λαβή ή με το κινητό (πυξίδα),
+   και από κάτω η τομή του βυθού κατά μήκος της γραμμής:
+   - βάθος από τα δικά σου (βυθόμετρο / «Ο βυθός μου» / «Μέτρησα εδώ») πρώτα, μετά EMODnet (~115 m)· 0 m στην ακτή και ομαλή άνοδος ως το EMODnet
+   - «Άγνωστο βάθος» (διαγράμμιση) όπου ο χάρτης βάθους λέει «στεριά» μέσα στη θάλασσα· ζώνη αβεβαιότητας
+   - τύπος βυθού για ΟΛΟΥΣ (Κύπρος: ΤΑΘΕ· αλλού EUSeaMap)· ζωγραφίζεται με κώδικα (άμμος από πρόταση του ChatGPT, βράχια/ποσειδωνία δικά μας)·
+     το στρώμα χάρτη «Βιότοπος βυθού» μένει μόνο για τον διαχειριστή (hab-admin 1.14.211)
+   - σημάδια 30/60/90 m (ή 1/5 της κλίμακας) με βάθος και τύπο· ζώνη βάθους του ψαριού-στόχου· πού σπάει το κύμα
+   - στάθμη (Open-Meteo: παλίρροια + πίεση/άνεμος) με μπάρα ώρας· πλημμυρίδα/άμπωτη μόνο όπου το εύρος ≥ 0,5 m
+   - κλίμακες: Ρίψη 150 m · Μακρινή 300 m · Drone / σκαφάκι 1000 m
+   Πάντα «ενδεικτικό». Δεν αγγίζει AlkyonScore, βάρη, Καλύτερα σημεία, ML. NOT VERIFIED ON REAL DEVICE. */
+(function(){
+'use strict';
+var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
+var SCALES=[[150,T('Ρίψη','Cast')],[300,T('Μακρινή','Long')],[1000,T('Drone / σκαφάκι','Drone / bait boat')]];
+var KS='alkyon-v4-sect', CFG=ls.get(KS,null)||{L:150};
+var D2R=Math.PI/180, RE=6371000;
+var st=null; /* {lat,lon,brg,L,grid,hab,lvl,wave,mine,fish,prof,...} */
+var map=null, lay=null, pan=null, cv=null, compass=null, raf=0;
+var SB='https://ows.emodnet-seabedhabitats.eu/geoserver/';
+var KN={sand:T('άμμος','sand'),cymo:T('άμμος με κυμοδόκεα','sand with Cymodocea'),posi:T('ποσειδωνία','Posidonia'),rock:T('βράχια / ύφαλος','rock / reef'),other:T('άλλος βυθός','other seabed'),none:T('χωρίς χαρτογράφηση','not mapped')};
+var COMP16=EN?['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']:['Β','ΒΒΑ','ΒΑ','ΑΒΑ','Α','ΑΝΑ','ΝΑ','ΝΝΑ','Ν','ΝΝΔ','ΝΔ','ΔΝΔ','Δ','ΔΒΔ','ΒΔ','ΒΒΔ'];
+function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
+function fwd(la,lo,brg,m){ var d=m/RE, b=brg*D2R, a1=la*D2R, a2=Math.asin(Math.sin(a1)*Math.cos(d)+Math.cos(a1)*Math.sin(d)*Math.cos(b));
+  return [a2/D2R,(lo*D2R+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(a1),Math.cos(d)-Math.sin(a1)*Math.sin(a2)))/D2R]; }
+function hav(a,b,c,d){ var x=(c-a)*D2R, y=(d-b)*D2R, s=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*D2R)*Math.cos(c*D2R)*Math.sin(y/2)*Math.sin(y/2); return 2*RE*Math.asin(Math.sqrt(s)); }
+function bearing(a,b,c,d){ var y=Math.sin((d-b)*D2R)*Math.cos(c*D2R), x=Math.cos(a*D2R)*Math.sin(c*D2R)-Math.sin(a*D2R)*Math.cos(c*D2R)*Math.cos((d-b)*D2R); return (Math.atan2(y,x)/D2R+360)%360; }
+function dirTxt(b){ return COMP16[Math.round(b/22.5)%16]+' '+Math.round(b)+'°'; }
+function fmtD(d){ return (Math.round(d*10)/10).toString().replace('.',EN?'.':',')+' m'; }
+function ticks(L){ return L<=150?[30,60,90]:L<=300?[60,120,200]:[200,400,700]; }
+
+/* ---------- δεδομένα ---------- */
+function loadBathy(){ return window.AlkyonBathy?Promise.resolve():new Promise(function(res){ var s=document.createElement('script'); s.src='../bathy-lines.js'; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
+function gridDepth(g,la,lo){ if(!g) return null; var x=(lo-g.x0)/g.dx-0.5, y=(la-g.y0)/g.dy-0.5, x0=Math.floor(x), y0=Math.floor(y), fx=x-x0, fy=y-y0;
+  if(x0<-1||y0<-1||x0>g.w||y0>g.h) return null;
+  function v(i,j){ i=Math.max(0,Math.min(g.w-1,i)); j=Math.max(0,Math.min(g.h-1,j)); var q=g.data[j*g.w+i]; return (g.nodata!=null&&q===g.nodata)||!isFinite(q)||Math.abs(q)>15000?0:q; }
+  return v(x0,y0)*(1-fx)*(1-fy)+v(x0+1,y0)*fx*(1-fy)+v(x0,y0+1)*(1-fx)*fy+v(x0+1,y0+1)*fx*fy; }
+function loadGrid(s){ var R=1500/111320, k=Math.cos(s.lat*D2R), b={w:+(s.lon-R/k).toFixed(5),e:+(s.lon+R/k).toFixed(5),s:+(s.lat-R).toFixed(5),n:+(s.lat+R).toFixed(5)};
+  if(B.inEmod&&!B.inEmod(s.lat,s.lon)) return Promise.resolve(null);
+  return loadBathy().then(function(){ return window.AlkyonBathy?window.AlkyonBathy.fetchGrid(b,1/960):null; }).catch(function(){ return null; }); }
+/* τύπος βυθού: εικόνα του χάρτη (Κύπρος ΤΑΘΕ / αλλού EUSeaMap) στο πλαίσιο της γραμμής, διαβάζουμε το χρώμα σε κάθε σημείο */
+function cyKind(r,g,b,a){ if(a<120) return 'none'; if(r<40&&g>70) return 'posi'; if(Math.abs(r-g)<12&&Math.abs(g-b)<12&&r>100&&r<175) return 'rock'; if(r>200&&g>200&&b<90) return 'cymo'; if(Math.abs(r-0x8D)<14&&Math.abs(g-0xBA)<14&&Math.abs(b-0xC6)<14) return 'none'; if(g>r+30&&b>r+30&&r>100) return 'other'; return 'none'; }
+var EUK={'1':'rock','2':'posi','3':'other','4':'other','5':'sand','56':'sand','6':'other','36':'other'};
+function euKind(r,g,b,a){ if(a<60||!B.habitatEuName) return 'none'; var nm=B.habitatEuName(r,g,b); if(!nm) return 'none'; /* ίδιο υπόμνημα με το habitat.js */
+  var t=String(nm).toLowerCase(); return /βράχ|rock/.test(t)?'rock':/λιβάδ|seagrass/.test(t)?'posi':/άμμ|sand/.test(t)?'sand':'other'; }
+function habBox(s){ var R=(s.L+120)/111320, k=Math.cos(s.lat*D2R); return [s.lat-R,s.lon-R/k,s.lat+R,s.lon+R/k]; }
+function loadHab(s){ var cy=B.habitat&&B.habitat.inCy?B.habitat.inCy(s.lat,s.lon):(s.lat>34.4&&s.lat<35.8&&s.lon>32.1&&s.lon<34.7), bb=habBox(s), N=cy?400:64;
+  var u=SB+(cy?'emodnet_view_maplibrary/wms':'emodnet_view/wms')+'?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS='+(cy?'cy005001':'eusm2025_eunis2019_200')+'&STYLES=&CRS=EPSG:4326&BBOX='+bb.map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH='+N+'&HEIGHT='+N+'&FORMAT=image/png&TRANSPARENT=true';
+  var ac=window.AbortController?new AbortController():null, tm=setTimeout(function(){ if(ac) ac.abort(); },cy?20000:45000);
+  return fetch(u,ac?{signal:ac.signal}:undefined).then(function(r){ return r.ok?r.blob():null; }).then(function(bl){ return bl&&window.createImageBitmap?createImageBitmap(bl):null; }).then(function(bm){ clearTimeout(tm); if(!bm) return null;
+    var c=document.createElement('canvas'); c.width=N; c.height=N; var x=c.getContext('2d'); x.drawImage(bm,0,0, N, N); return {cy:cy,bb:bb,N:N,px:x.getImageData(0,0,N,N).data}; }).catch(function(){ clearTimeout(tm); return null; }); }
+function habAt(H,la,lo){ if(!H) return null; var bb=H.bb, x=Math.floor((lo-bb[1])/(bb[3]-bb[1])*H.N), y=Math.floor((bb[2]-la)/(bb[2]-bb[0])*H.N); if(x<0||y<0||x>=H.N||y>=H.N) return 'none';
+  var i=(y*H.N+x)*4, p=H.px; return (H.cy?cyKind:euKind)(p[i],p[i+1],p[i+2],p[i+3]); }
+/* στάθμη + κύμα (Open-Meteo Marine, ίδια πηγή με την παλίρροια της Πρόγνωσης) */
+function loadMarine(s){ var u='https://marine-api.open-meteo.com/v1/marine?latitude='+s.lat.toFixed(4)+'&longitude='+s.lon.toFixed(4)+'&hourly=sea_level_height_msl,wave_height&timezone=auto&forecast_days=2&cell_selection=sea';
+  return fetch(u).then(function(r){ return r.ok?r.json():null; }).then(function(j){ var H=j&&j.hourly; if(!H||!H.time) return null; var now=Date.now(), off=(j.utc_offset_seconds||0)*1000, i0=0;
+    H.time.forEach(function(t,i){ if(Date.parse(t+'Z')-off<=now) i0=i; });
+    var lv=(H.sea_level_height_msl||[]).slice(i0,i0+13).map(function(v){ return typeof v==='number'?v:null; }), wv=(H.wave_height||[])[i0];
+    var all=(H.sea_level_height_msl||[]).slice(i0,i0+25).filter(function(v){ return typeof v==='number'; });
+    return {lv:lv,hs:typeof wv==='number'?wv:null,hi:all.length?Math.max.apply(null,all):null,lo:all.length?Math.min.apply(null,all):null,t0:H.time[i0]}; }).catch(function(){ return null; }); }
+function loadMine(s){ var R=(s.L+60)/111320, k=Math.cos(s.lat*D2R); var p=B.sounder&&B.sounder.cellsIn?B.sounder.cellsIn(s.lat-R,s.lon-R/k,s.lat+R,s.lon+R/k).catch(function(){ return []; }):Promise.resolve([]);
+  return p.then(function(cells){ var fish=[]; try{ (B.store.raw('bites')||[]).forEach(function(b){ if(!b.deleted&&typeof b.lat==='number'&&typeof b.lon==='number'&&+b.depth>0&&hav(s.lat,s.lon,b.lat,b.lon)<s.L+60) fish.push(b); }); }catch(e){} return {cells:cells||[],fish:fish}; }); }
+
+/* ---------- τομή ---------- */
+/* πρώτα το «καθαρό» μοντέλο (EMODnet + ακτή) και μετά τα δικά σου, ώστε να ελέγχεται χωρίς δίκτυο */
+function profile(s){ var L=s.L, N=150, step=L/N, out=[], e0=gridDepth(s.grid,s.lat,s.lon), anchor=s.grid?(e0==null||e0<3):true, ramp=Math.min(60,L*0.4);
+  for(var i=0;i<=N;i++){ var d=i*step, p=fwd(s.lat,s.lon,s.brg,d), e=gridDepth(s.grid,p[0],p[1]), z=null, unk=false, src='emod';
+    if(e==null){ unk=d>0; z=null; src='none'; }
+    else if(anchor){ var k=Math.min(1,d/ramp); z=Math.max(0.2,Math.pow(k,0.8)*Math.max(e,0.5)); if(e<=0.5&&d>10){ unk=true; } }
+    else { z=Math.max(0.2,e); if(e<=0.5) unk=true; }
+    if(d===0) z=anchor?0:z;
+    out.push({d:d,lat:p[0],lon:p[1],z:z,unk:unk,src:src,k:s.hab?habAt(s.hab,p[0],p[1]):null}); }
+  /* δικά σου βάθη: κελιά «Ο βυθός μου» / «Μέτρησα εδώ» ως 25 m από το σημείο της γραμμής, ζυγισμένα με την απόσταση */
+  var pts=(s.mine&&s.mine.cells||[]).map(function(q){ return {lat:q.lat,lon:q.lon,d:q.d}; });
+  out.forEach(function(q){ var sw=0, sd=0; pts.forEach(function(m){ var r=hav(q.lat,q.lon,m.lat,m.lon); if(r<=25){ var w=1/(r+4); sw+=w; sd+=w*m.d; } });
+    if(sw>0){ var w0=1/60, base=q.z==null||q.unk?null:q.z; q.z=base==null?sd/sw:(base*w0+sd)/(w0+sw); q.unk=false; q.src='mine'; } });
+  return out; }
+function unc(q){ return q.src==='mine'?0.3:Math.max(0.5,(q.z||0)*0.3); }
+function segments(P){ var seg=[], cur=null; P.forEach(function(q){ var k=q.k||'none'; if(q.z==null||q.unk) k='?'; if(!cur||cur.k!==k){ cur={k:k,a:q.d,b:q.d}; seg.push(cur); } else cur.b=q.d; }); return seg; }
+function defaultBrg(la,lo,g){ var X=window.AlkyonExposure;
+  try{ if(X&&X.compute){ var r=X.compute(la,lo,{shift:false}); if(r&&r.dirs&&r.dirs.length&&r.coastKm<1.5){ var best=null; r.dirs.forEach(function(x){ if(!best||x.km>best.km) best=x; }); if(best&&best.km>0.5) return best.deg; } } }catch(e){}
+  if(g){ var bb=0, bd=-1e9; for(var b=0;b<360;b+=15){ var p=fwd(la,lo,b,300), z=gridDepth(g,p[0],p[1]); if(z!=null&&z>bd){ bd=z; bb=b; } } if(bd>0) return bb; }
+  return 0; }
+function lvlAt(t){ var M2=st&&st.mar; if(!M2||!M2.lv||!M2.lv.length) return 0; var i=Math.floor(t), f=t-i, a=M2.lv[i], b=M2.lv[Math.min(i+1,M2.lv.length-1)]; if(a==null) return 0; if(b==null) return a; return a+(b-a)*f; }
+
+/* ---------- ζωγραφική ---------- */
+function rng(s){ return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; }
+var BASE={sand:['#e2cea2','#9c8661'],cymo:['#dcc79a','#987f5b'],posi:['#a8936b','#5e5038'],rock:['#86826f','#3a403c'],other:['#9a9c92','#5f635c'],none:['#58636a','#3a4449'],'?':['#33414a','#22303a']};
+function hx(c){ return [1,3,5].map(function(i){ return parseInt(c.substr(i,2),16); }); }
+function mix(a,b,w){ var A=hx(a), Bc=hx(b); return 'rgb('+A.map(function(v,i){ return Math.round(v+(Bc[i]-v)*w); }).join(',')+')'; }
+function paint(){ raf=0; if(!st||!cv||!pan||pan.hidden) return; var P=st.P||[]; if(!P.length) return;
+  var dpr=Math.min(2,window.devicePixelRatio||1), W=cv.clientWidth||340, H=cv.clientHeight||220; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
+  var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); var r=rng(Math.round(st.lat*1e5)^Math.round(st.lon*1e5)^Math.round(st.brg));
+  var lvl=lvlAt(st.t||0), zs=P.map(function(q){ return q.z==null?0:q.z+lvl; }), zmax=Math.max(P.some(function(q){ return q.unk; })?10:4,Math.max.apply(null,zs)*1.18), big=st.mar&&st.mar.hi!=null&&st.mar.hi-st.mar.lo>=0.5;
+  var pl=34, pr=8, pt=big?22:16, pb=18, top=big?Math.max(0.6,(st.mar.hi||0)+0.3):0.6;
+  var X=function(d){ return pl+d/st.L*(W-pl-pr); }, Y=function(z){ return pt+(z+top)/(zmax+top)*(H-pt-pb); }, Hb=H-pb, sc=Y(1)-Y(0);
+  c.fillStyle='#0b1c26'; c.fillRect(0,0,W,H);
+  var g=c.createLinearGradient(0,Y(-lvl),0,Hb); g.addColorStop(0,'#2b8fae'); g.addColorStop(.5,'#16627d'); g.addColorStop(1,'#0a3346'); c.fillStyle=g; c.fillRect(X(0),Y(-lvl),X(st.L)-X(0),Hb-Y(-lvl));
+  c.save(); c.globalCompositeOperation='lighter'; for(var i=0;i<6;i++){ var x=X(0)+r()*(X(st.L)-X(0)), w=12+r()*30, rg=c.createLinearGradient(0,Y(0),0,Hb); rg.addColorStop(0,'rgba(150,215,240,.10)'); rg.addColorStop(1,'rgba(150,215,240,0)'); c.fillStyle=rg; c.beginPath(); c.moveTo(x,Y(-lvl)); c.lineTo(x+w,Y(-lvl)); c.lineTo(x+w*.4+50,Hb); c.lineTo(x-w*.3+50,Hb); c.closePath(); c.fill(); } c.restore();
+  /* ζώνη ψαριού */
+  if(st.band){ c.fillStyle='rgba(60,207,142,.15)'; c.fillRect(X(0),Y(st.band.a-lvl),X(st.L)-X(0),Y(st.band.b-lvl)-Y(st.band.a-lvl)); }
+  /* πλημμυρίδα / άμπωτη */
+  if(big){ c.fillStyle='rgba(127,208,255,.12)'; c.fillRect(X(0),Y(-st.mar.hi),X(st.L)-X(0),Y(-st.mar.lo)-Y(-st.mar.hi)); c.setLineDash([5,4]); c.strokeStyle='#7fd0ff'; c.lineWidth=1;
+    [st.mar.hi,st.mar.lo].forEach(function(v){ c.beginPath(); c.moveTo(X(0),Y(-v)); c.lineTo(X(st.L),Y(-v)); c.stroke(); }); c.setLineDash([]); }
+  var pts=P.map(function(q){ return {x:X(q.d),y:Y(q.z==null?zmax:q.z)}; });
+  /* βυθός: χρώμα ανά τύπο με ομαλή μετάβαση (μέσος όρος γειτόνων) */
+  var K=P.map(function(q){ return q.z==null||q.unk?'?':(q.k||(st.hab?'none':'sand0')); });
+  for(i=0;i<P.length-1;i++){ var lo=Math.max(0,i-10), hi=Math.min(P.length-1,i+10), acc=[0,0,0,0,0,0], n=0;
+    for(var j=lo;j<=hi;j++){ var kk=K[j]==='sand0'?'sand':K[j], b2=BASE[kk]||BASE.none, a1=hx(b2[0]), a2=hx(b2[1]); acc[0]+=a1[0]; acc[1]+=a1[1]; acc[2]+=a1[2]; acc[3]+=a2[0]; acc[4]+=a2[1]; acc[5]+=a2[2]; n++; }
+    var yy=pts[i].y, gg=c.createLinearGradient(0,yy,0,Hb); gg.addColorStop(0,'rgb('+[acc[0],acc[1],acc[2]].map(function(v){ return Math.round(v/n); })+')'); gg.addColorStop(1,'rgb('+[acc[3],acc[4],acc[5]].map(function(v){ return Math.round(v/n); })+')');
+    c.fillStyle=gg; c.fillRect(pts[i].x,yy,pts[i+1].x-pts[i].x+0.8,Hb-yy); }
+  c.save(); c.beginPath(); c.moveTo(pts[0].x,Hb); pts.forEach(function(p){ c.lineTo(p.x,p.y); }); c.lineTo(pts[pts.length-1].x,Hb); c.closePath(); c.clip();
+  /* άμμος (πρόταση ChatGPT 9/12: κυματισμοί παράλληλοι στην κλίση, φωτεινές κορυφές, σκιές στα βαθουλώματα) */
+  for(var off=3;off<Hb;off+=5){ ['rgba(255,235,190,.22)','rgba(105,79,49,.18)'].forEach(function(col,ci){ c.beginPath(); var on=false;
+      for(var q=0;q<pts.length;q++){ var kk2=K[q]; if(kk2!=='sand'&&kk2!=='cymo'&&kk2!=='sand0'&&kk2!=='posi'){ on=false; continue; } var y2=pts[q].y+off+ci*1.4+Math.sin(P[q].d*0.9+off)*1.1; on?c.lineTo(pts[q].x,y2):c.moveTo(pts[q].x,y2); on=true; }
+      c.strokeStyle=col; c.lineWidth=1; c.stroke(); }); }
+  /* κόκκοι / χαλίκι */
+  for(i=0;i<P.length;i++){ var kd=K[i], nn=kd==='other'?4:kd==='?'?0:2; for(j=0;j<nn;j++){ var gx=pts[i].x+r()*3, gy=pts[i].y+3+Math.pow(r(),1.5)*(Hb-pts[i].y); c.fillStyle=kd==='other'?(r()<.5?'rgba(115,124,120,.8)':'rgba(177,176,160,.7)'):(r()<.5?'rgba(91,75,51,.3)':'rgba(255,239,201,.3)'); c.fillRect(gx,gy,kd==='other'&&r()<.1?2.2:1.1,1.1); } }
+  /* άγνωστο βάθος: κοραλλί διαγράμμιση · χωρίς χαρτογράφηση: λεπτή γκρι */
+  ['?','none'].forEach(function(kk3){ c.save(); c.beginPath(); var any=false; for(var q=0;q<P.length-1;q++){ if(K[q]!==kk3) continue; any=true; c.rect(pts[q].x,kk3==='?'?Y(-lvl):pts[q].y,pts[q+1].x-pts[q].x+0.8,Hb); }
+    if(any){ c.clip(); c.strokeStyle=kk3==='?'?'rgba(239,125,87,.75)':'rgba(200,210,215,.25)'; c.lineWidth=kk3==='?'?1.5:1; for(var dd=-Hb;dd<W;dd+=kk3==='?'?8:7){ c.beginPath(); c.moveTo(dd,Hb); c.lineTo(dd+Hb,0); c.stroke(); } } c.restore(); });
+  var vg=c.createLinearGradient(0,0,0,Hb); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(4,16,22,.3)'); c.fillStyle=vg; c.fillRect(0,0,W,Hb); c.restore();
+  /* ζώνη αβεβαιότητας */
+  c.beginPath(); P.forEach(function(q,i2){ if(q.z==null||q.unk) return; var y3=Y(zs[i2]-lvl-unc(q)); c.lineTo(pts[i2].x,y3); }); for(i=P.length-1;i>=0;i--){ var q4=P[i]; if(q4.z==null||q4.unk) continue; c.lineTo(pts[i].x,Y(zs[i]-lvl+unc(q4))); } c.closePath(); c.fillStyle='rgba(255,255,255,.08)'; c.fill();
+  c.beginPath(); pts.forEach(function(p,i5){ if(K[i5]==='?') return; i5?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y); }); c.strokeStyle='rgba(255,240,205,.4)'; c.lineWidth=1.2; c.stroke();
+  /* βράχια: ογκόλιθοι πάνω στη γραμμή του βυθού */
+  for(i=0;i<P.length;i++){ if(K[i]!=='rock'||r()>.22) continue; var bs=4+r()*7, bx=pts[i].x, by=pts[i].y+1; c.beginPath(); for(var p2=0;p2<9;p2++){ var aa=Math.PI*2*p2/9, rr=bs*(0.78+r()*0.3); c.lineTo(bx+Math.cos(aa)*rr*1.25,by+Math.sin(aa)*rr*0.8); } c.closePath();
+    var bg=c.createRadialGradient(bx-bs*.5,by-bs*.55,bs*.1,bx,by,bs*1.4); bg.addColorStop(0,'#b5ae95'); bg.addColorStop(.45,'#77796c'); bg.addColorStop(1,'#2f3835'); c.fillStyle=bg; c.fill(); c.strokeStyle='rgba(25,32,30,.55)'; c.lineWidth=.8; c.stroke();
+    if(r()<.5){ c.fillStyle='rgba(112,135,70,.9)'; c.beginPath(); c.ellipse(bx,by-bs*.65,bs*.5,bs*.2,0,0,7); c.fill(); } }
+  /* ποσειδωνία (2 στρώσεις, νεκρά φύλλα στη ρίζα) και κυμοδόκεα (τούφες) */
+  function blade(x,y,hh,w,lean,col){ c.beginPath(); c.moveTo(x-w/2,y); c.quadraticCurveTo(x-w/2+lean*.35,y-hh*.55,x+lean,y-hh); c.quadraticCurveTo(x+w/2+lean*.4,y-hh*.5,x+w/2,y); c.closePath(); c.fillStyle=col; c.fill(); }
+  for(i=0;i<P.length;i++){ if(K[i]!=='posi') continue; if(r()<.4){ c.strokeStyle=r()<.5?'#755a3c':'#8a6c46'; c.lineWidth=1; c.beginPath(); c.moveTo(pts[i].x,pts[i].y+1); c.lineTo(pts[i].x+4+r()*4,pts[i].y+1+r()*2); c.stroke(); } }
+  [[['#10302a','#163f32','#1b4a36'],2,1.05],[['#1f563d','#246447','#2d6e49','#397b52'],2,0.85]].forEach(function(Ly){ for(var q=0;q<P.length;q++){ if(K[q]!=='posi') continue; for(var n2=0;n2<Ly[1];n2++){ var hh=Math.max(5,sc*Ly[2])*(0.65+r()*0.55); blade(pts[q].x+r()*2,pts[q].y+1,hh,1.6+r()*1.2,(Math.sin(P[q].d*0.5)*.35+(r()-.2)*.5)*hh*.5,Ly[0][Math.floor(r()*Ly[0].length)]); } } });
+  for(i=0;i<P.length;i++){ if(K[i]!=='cymo'||r()>.12) continue; for(var t2=0;t2<4;t2++){ var hc=Math.max(3,sc*0.35)*(0.6+r()*0.7); blade(pts[i].x+(r()-.5)*3,pts[i].y+1,hc,0.9,(r()-.5)*hc*.9,['#789d53','#a4b96a','#557b48'][Math.floor(r()*3)]); } }
+  /* σπάει το κύμα */
+  var hs=st.mar&&st.mar.hs; if(hs!=null&&hs>0.1){ var lastX=null; for(i=0;i<P.length;i++){ if(P[i].z!=null&&!P[i].unk&&zs[i]<1.3*hs&&P[i].d>0){ c.fillStyle='rgba(255,255,255,.7)'; c.fillRect(pts[i].x,Y(-lvl)-1,pts[Math.min(i+1,P.length-1)].x-pts[i].x+.6,3); lastX=pts[i].x; } }
+    if(lastX!=null){ c.fillStyle='#fff'; c.font='600 10px system-ui,sans-serif'; c.textAlign='left'; c.fillText('← '+T('σπάει το κύμα','waves break'),Math.min(lastX+4,W-90),Y(-lvl)+12); } }
+  /* επιφάνεια */
+  c.strokeStyle='#7fd0ff'; c.lineWidth=2.2; c.beginPath(); c.moveTo(X(0),Y(-lvl)); c.lineTo(X(st.L),Y(-lvl)); c.stroke();
+  /* ψάρια σου με βάθος, κοντά στη γραμμή */
+  (st.fishOn||[]).forEach(function(f){ var fx=X(f.d), fy=Y(f.z); c.fillStyle='#ffd23f'; c.beginPath(); c.arc(fx,fy,3.5,0,7); c.fill(); c.strokeStyle='#06171f'; c.lineWidth=1; c.stroke(); });
+  /* σημάδια */
+  c.font='700 11px system-ui,sans-serif'; c.textAlign='center';
+  ticks(st.L).forEach(function(m){ var q=P[Math.round(m/st.L*(P.length-1))]; if(!q) return; var xx=X(m); c.setLineDash([4,3]); c.strokeStyle='#ef7d57'; c.lineWidth=1.4; c.beginPath(); c.moveTo(xx,Y(-lvl)); c.lineTo(xx,q.z==null||q.unk?Y(zmax*0.45):Y(q.z)); c.stroke(); c.setLineDash([]);
+    if(q.z==null||q.unk) return; c.fillStyle='#ef7d57'; c.beginPath(); c.arc(xx,Y(q.z),4.5,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.2; c.stroke(); });
+  if(K.indexOf('?')>=0){ var ui=K.indexOf('?'), ue=K.lastIndexOf('?'), ux=(pts[ui].x+pts[ue].x)/2; c.font='700 11px system-ui,sans-serif'; var tx=T('Άγνωστο βάθος εδώ','Depth unknown here'), tw=c.measureText(tx).width;
+    c.fillStyle='rgba(6,23,31,.88)'; c.fillRect(Math.max(2,Math.min(W-tw-14,ux-tw/2-6)),Y(-lvl)+(H-pb-Y(-lvl))*0.4-12,tw+12,18); c.fillStyle='#fff'; c.fillText(tx,Math.max(8+tw/2,Math.min(W-tw/2-8,ux)),Y(-lvl)+(H-pb-Y(-lvl))*0.4+1); }
+  if(st.band){ c.fillStyle='#3ccf8e'; c.font='700 11px system-ui,sans-serif'; c.textAlign='right'; c.fillText(st.band.sp+' '+st.band.a+'–'+st.band.b+' m',W-pr-2,Math.min(Hb-6,Math.max(pt+10,Y((st.band.a+st.band.b)/2-lvl)))); }
+  /* άξονες */
+  c.fillStyle='#9db3bf'; c.font='10px system-ui,sans-serif'; c.textAlign='right'; var stp=zmax>40?10:zmax>16?5:zmax>8?2:1; for(var dz=0;dz<=zmax;dz+=stp*2) c.fillText(String(dz),pl-4,Y(dz-lvl)+3);
+  [0].concat(ticks(st.L)).concat([st.L]).forEach(function(m){ c.textAlign=m===st.L?'right':'center'; c.fillText(m+(m===st.L?' m':''),m===st.L?W-2:X(m),H-5); });
+}
+function req(){ if(!raf) raf=requestAnimationFrame(paint); }
+
+/* ---------- χάρτης ---------- */
+function drawMap(){ if(!st||!map||!window.L) return; if(!lay) lay=L.layerGroup().addTo(map); lay.clearLayers();
+  var end=fwd(st.lat,st.lon,st.brg,st.L);
+  /* βεντάλια: κάθε 15°, πόσο μακριά φτάνει το βάθος 10 m (γαλάζιο = κοντά) */
+  if(st.grid){ for(var b=0;b<360;b+=15){ var reach=null; for(var d=10;d<=st.L;d+=st.L/30){ var p=fwd(st.lat,st.lon,b,d), z=gridDepth(st.grid,p[0],p[1]); if(z!=null&&z>=10){ reach=d; break; } }
+      var col=reach==null?'rgba(150,160,170,.35)':reach<st.L*0.55?'rgba(90,210,235,.8)':'rgba(90,210,235,.35)', q=fwd(st.lat,st.lon,b,st.L*0.75);
+      L.polyline([[st.lat,st.lon],q],{color:col,weight:reach!=null&&reach<st.L*0.55?2.5:1.5,interactive:false}).addTo(lay); } }
+  L.polyline([[st.lat,st.lon],end],{color:'#ef7d57',weight:5,opacity:.95,interactive:false}).addTo(lay);
+  ticks(st.L).forEach(function(m){ var p=fwd(st.lat,st.lon,st.brg,m); L.marker(p,{interactive:false,icon:L.divIcon({className:'sctk',html:'<i></i><b>'+m+' m</b>',iconSize:[10,10],iconAnchor:[5,5]})}).addTo(lay); });
+  L.marker([st.lat,st.lon],{interactive:false,icon:L.divIcon({className:'scme',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(lay);
+  var hd=L.marker(end,{draggable:true,keyboard:false,title:T('Σύρε για να γυρίσεις τη γραμμή','Drag to turn the line'),icon:L.divIcon({className:'schd',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(lay);
+  hd.on('drag',function(e){ var ll=e.target.getLatLng(); setBrg(bearing(st.lat,st.lon,ll.lat,ll.lng),true); });
+  hd.on('dragend',function(){ drawMap(); }); }
+function setBrg(b,live){ if(!st) return; st.brg=(b+360)%360; recompute(); if(!live) drawMap(); else { /* κατά το σύρσιμο μόνο η κύρια γραμμή */ try{ lay.eachLayer(function(l){ if(l instanceof L.Polyline&&l.options.color==='#ef7d57') l.setLatLngs([[st.lat,st.lon],fwd(st.lat,st.lon,st.brg,st.L)]); }); }catch(e){} } }
+function recompute(){ if(!st) return; st.P=profile(st); var P=st.P;
+  st.fishOn=(st.mine&&st.mine.fish||[]).map(function(f){ var best=null; P.forEach(function(q){ var r=hav(q.lat,q.lon,f.lat,f.lon); if(r<=20&&(!best||r<best.r)) best={r:r,d:q.d}; }); return best?{d:best.d,z:+f.depth,sp:f.species}:null; }).filter(Boolean);
+  info(); req(); }
+
+/* ---------- πάνελ ---------- */
+function bandOf(){ try{ var R=B.seafloor&&B.seafloor.range&&B.seafloor.range(); if(R&&R.sp&&R.b>R.a) return {a:R.a,b:R.b,sp:R.sp}; }catch(e){} return null; }
+function info(){ if(!pan||!st) return; var P=st.P||[], hd=pan.querySelector('.scdir'), ls2=pan.querySelector('.scsegs'), mk=pan.querySelector('.scmk'), src=pan.querySelector('.scsrc'), lv=pan.querySelector('.sclv');
+  if(hd) hd.textContent=dirTxt(st.brg);
+  var lvl=lvlAt(st.t||0);
+  if(mk) mk.replaceChildren.apply(mk,ticks(st.L).map(function(m){ var q=P[Math.round(m/st.L*(P.length-1))]; return h('span',{class:'scm'},h('b',{text:m+' m →'}),' ',q&&q.z!=null&&!q.unk?fmtD(q.z+lvl)+(q.k&&q.k!=='none'?' · '+KN[q.k]:''):T('άγνωστο','unknown')); }));
+  if(ls2){ var sg=segments(P).filter(function(x){ return x.k!=='?'&&x.k!=='none'&&x.b-x.a>=Math.max(4,st.L*0.04); });
+    ls2.replaceChildren(h('b',{text:T('Τι υπάρχει στη γραμμή','What is on the line')}),
+      st.hab===undefined?h('small',{text:T('τύπος βυθού: φορτώνει…','seabed type: loading…')}):!sg.length?h('small',{text:st.hab?T('δεν έχει χαρτογραφηθεί τύπος βυθού εδώ','no seabed type mapped here'):T('ο τύπος βυθού δεν φορτώθηκε','seabed type did not load')}):null);
+    sg.slice(0,4).forEach(function(x){ ls2.append(h('span',{class:'scs'},h('i',{class:'sck k-'+x.k}),KN[x.k]+' '+Math.round(x.a)+'–'+Math.round(x.b)+' m')); }); }
+  if(src){ var nm=P.filter(function(q){ return q.src==='mine'; }).length, unk=P.some(function(q){ return q.unk; });
+    src.textContent=T('Ενδεικτικό · βάθος: ','Indicative · depth: ')+(nm?T('τα δικά σου μαζί με ','yours together with '):'')+(st.grid?'EMODnet (~115 m)':T('χωρίς χάρτη βάθους εδώ','no depth chart here'))+(st.hab?' · '+T('τύπος: ','type: ')+(st.hab.cy?T('ΤΑΘΕ Κύπρου','DFMR Cyprus'):'EUSeaMap'):'')+(unk?T(' · διαγράμμιση = άγνωστο βάθος',' · hatching = depth unknown'):'')+(st.L>300?T(' · μακριά από την ακτή μόνο χοντρικά',' · far out only rough'):''); }
+  if(lv){ var M2=st.mar; if(!M2||!M2.lv||M2.lv.length<2){ lv.hidden=true; } else { lv.hidden=false; var nxt=lvlAt(Math.min((st.t||0)+1,M2.lv.length-1)), tr=nxt>lvl+0.005?T('ανεβαίνει','rising'):nxt<lvl-0.005?T('πέφτει','falling'):T('σταθερή','steady');
+      lv.querySelector('.sclvt').textContent=(st.t?T('Στάθμη σε +','Level at +')+Math.round(st.t)+' h ':T('Στάθμη τώρα ','Level now '))+(lvl>=0?'+':'')+(Math.round(lvl*100)/100).toString().replace('.',EN?'.':',')+' m · '+tr+(M2.hs!=null?' · '+T('κύμα ','waves ')+(Math.round(M2.hs*10)/10).toString().replace('.',EN?'.':',')+' m':''); } }
+  var bd=pan.querySelector('.scband'); if(bd) bd.textContent=st.band?st.band.sp+' '+st.band.a+'–'+st.band.b+' m':T('+ ψάρι-στόχος','+ target fish');
+  pan.querySelectorAll('.scsc .chip').forEach(function(x){ x.classList.toggle('on',+x.dataset.l===st.L); x.setAttribute('aria-pressed',String(+x.dataset.l===st.L)); });
+  var cb=pan.querySelector('.sccomp'); if(cb){ cb.classList.toggle('on',!!compass); cb.setAttribute('aria-pressed',String(!!compass)); } }
+function panel(){ if(pan) return pan; var tl=h('input',{type:'range',min:'0',max:'12',step:'1',value:'0','aria-label':T('Ώρα','Time')});
+  tl.addEventListener('input',function(){ if(st){ st.t=+tl.value; info(); req(); } });
+  cv=h('canvas',{class:'sccv',role:'img','aria-label':T('Τομή του βυθού κατά μήκος της γραμμής','Seabed section along the line')});
+  pan=h('section',{class:'sectp',role:'region','aria-label':T('Τομή βυθού','Seabed section')},
+    h('div',{class:'sch'},h('b',{text:T('Τομή βυθού','Seabed section')}),h('span',{class:'scdir'}),h('button',{type:'button',class:'scx','aria-label':T('Κλείσιμο','Close'),text:'✕',onclick:close})),
+    h('div',{class:'chips scsc'},SCALES.map(function(s){ return h('button',{type:'button',class:'chip sm','data-l':String(s[0]),'aria-label':s[1]+' '+s[0]+' m',onclick:function(){ setL(s[0]); }},h('span',{text:s[1]}),h('small',{text:s[0]+' m'})); })),
+    cv,
+    h('div',{class:'sclv',hidden:true},h('small',{class:'sclvt'}),tl,h('div',{class:'sclvx'},h('small',{text:T('τώρα','now')}),h('small',{text:'+12 h'}))),
+    h('div',{class:'scmk'}),
+    h('div',{class:'scsegs'}),
+    h('div',{class:'scrow'},h('button',{type:'button',class:'chip sm scband',onclick:pickBand})),
+    h('small',{class:'scsrc'}),
+    h('div',{class:'scbtns'},h('button',{type:'button',class:'btn sccomp',onclick:toggleCompass},T('Δείξε με το κινητό','Point with the phone')),h('button',{type:'button',class:'btn ghost scmeas',onclick:measure},T('Μέτρησα εδώ','I measured here'))));
+  document.body.append(pan); try{ new ResizeObserver(req).observe(cv); }catch(e){} return pan; }
+function pickBand(){ if(!B.speciesPick) return; B.speciesPick(function(nm){ if(!nm) return; var R=B.habRange?B.habRange([nm]):null; if(R&&R.b>R.a){ st.band={a:R.a,b:R.b,sp:nm}; info(); req(); } else B.toast(T('Δεν ξέρω το βάθος αυτού του είδους.','I do not know the depth of this species.'),3500); }); }
+function setL(L){ if(!st) return; CFG.L=L; ls.set(KS,CFG); var need=L>st.L+1; st.L=L; if(need){ st.hab=undefined; loadHab(st).then(function(H){ if(!st) return; st.hab=H; recompute(); }); loadMine(st).then(function(m){ if(st){ st.mine=m; recompute(); } }); } recompute(); drawMap(); fit(); }
+function fit(){ if(!map||!st) return; try{ var e=fwd(st.lat,st.lon,st.brg,st.L), w=fwd(st.lat,st.lon,(st.brg+180)%360,st.L*0.25); map.fitBounds([[Math.min(e[0],w[0],st.lat),Math.min(e[1],w[1],st.lon)],[Math.max(e[0],w[0],st.lat),Math.max(e[1],w[1],st.lon)]],{paddingTopLeft:[30,70],paddingBottomRight:[30,Math.round((pan?pan.offsetHeight:300)+20)],maxZoom:18,animate:false}); }catch(e2){} }
+/* πυξίδα: Android deviceorientationabsolute, iPhone webkitCompassHeading (ζητά άδεια) */
+function onOri(e){ var hd=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null); if(hd==null||!st) return; var so=(screen.orientation&&screen.orientation.angle)||window.orientation||0; hd=(hd+so+360)%360;
+  if(Math.abs(((hd-st.brg+540)%360)-180)<2) return; clearTimeout(onOri.t); setBrg(hd,true); onOri.t=setTimeout(drawMap,400); }
+function toggleCompass(){ if(compass){ stopCompass(); info(); return; }
+  var go=function(){ compass='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation'; window.addEventListener(compass,onOri,true); info(); B.toast(T('Κράτα το κινητό οριζόντια και στρίψε προς τα εκεί που ρίχνεις.','Hold the phone flat and turn to where you cast.'),4000); };
+  try{ if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){ DeviceOrientationEvent.requestPermission().then(function(r){ if(r==='granted') go(); else B.toast(T('Χωρίς άδεια για την πυξίδα. Σύρε τη λαβή στον χάρτη.','No compass permission. Drag the handle on the map.'),4500); }).catch(function(){}); return; } }catch(e){}
+  if(!window.DeviceOrientationEvent){ B.toast(T('Αυτή η συσκευή δεν έχει πυξίδα. Σύρε τη λαβή στον χάρτη.','This device has no compass. Drag the handle on the map.'),4500); return; } go(); }
+function stopCompass(){ if(compass){ window.removeEventListener(compass,onOri,true); compass=null; } }
+/* «Μέτρησα εδώ»: βάθος σε ένα σημείο της γραμμής → «Ο βυθός μου» (στο κινητό)· διορθώνει την τομή εκεί */
+function measure(){ if(!st) return; var dist=h('input',{type:'range',min:'5',max:String(st.L),step:'5',value:String(Math.min(st.L,60))}), dl=h('b',{text:Math.min(st.L,60)+' m'}), dep=h('input',{type:'number',min:'0.2',max:'300',step:'0.1',inputmode:'decimal',placeholder:T('π.χ. 7,5','e.g. 7.5'),'aria-label':T('Βάθος (m)','Depth (m)')});
+  dist.addEventListener('input',function(){ dl.textContent=dist.value+' m'; });
+  var body=h('div',{class:'bform'},h('p',{class:'foot',text:T('Μέτρησες το βάθος με βυθόμετρο ή με το βαρίδι; Γράψ\' το εδώ και η τομή θα διορθωθεί σε εκείνο το σημείο. Μένει στο κινητό σου, στον «Βυθό μου».','Did you measure the depth with a sounder or your sinker? Enter it here and the section is corrected at that point. It stays on your phone, in “My depths”.')}),
+    h('label',{class:'fld'},h('span',null,T('Απόσταση από εσένα: ','Distance from you: '),dl),dist),h('label',{class:'fld'},h('span',{text:T('Βάθος (m)','Depth (m)')}),dep),
+    h('button',{type:'button',class:'btn',text:T('Αποθήκευση','Save'),onclick:function(){ var d=parseFloat(String(dep.value).replace(',','.')); if(!(d>0&&d<400)){ B.toast(T('Γράψε βάθος σε μέτρα.','Enter a depth in metres.'),3000); return; }
+      var p=fwd(st.lat,st.lon,st.brg,+dist.value); if(!B.sounder||!B.sounder.add){ B.toast(T('Δεν αποθηκεύτηκε.','Not saved.'),3000); return; }
+      B.sounder.add([{lat:p[0],lon:p[1],d:d,t:Date.now()}]).then(function(){ B.closeSheet(); B.toast(T('Αποθηκεύτηκε στον «Βυθό μου».','Saved to “My depths”.'),3000); return loadMine(st); }).then(function(m){ if(st&&m){ st.mine=m; recompute(); } }).catch(function(){}); }}));
+  B.sheet({title:T('Μέτρησα εδώ','I measured here'),body:body}); }
+
+/* ---------- άνοιγμα / κλείσιμο ---------- */
+function open(lat,lon,o){ o=o||{}; map=M(); if(!map||!window.L){ B.toast(T('Άνοιξε τον Χάρτη για την τομή.','Open the Map for the section.'),3000); return; }
+  close(true); st={lat:lat,lon:lon,brg:o.brg!=null?o.brg:null,L:CFG.L||150,t:0,band:bandOf(),hab:undefined,mar:null,mine:null,grid:null};
+  panel(); pan.hidden=false; document.body.classList.add('secton'); info();
+  var s0=st;
+  loadGrid(s0).then(function(g){ if(st!==s0) return; s0.grid=g; if(s0.brg==null) s0.brg=defaultBrg(lat,lon,g); recompute(); drawMap(); fit();
+    if(!g) B.toast(T('Δεν φορτώθηκε ο χάρτης βάθους εδώ. Η τομή δείχνει μόνο τα δικά σου.','The depth chart did not load here. The section shows only your own data.'),4500); });
+  if(s0.brg==null){ try{ var b0=defaultBrg(lat,lon,null); if(b0) s0.brg=b0; }catch(e){} }
+  loadHab(s0).then(function(H){ if(st!==s0) return; s0.hab=H; recompute(); });
+  loadMarine(s0).then(function(m){ if(st!==s0) return; s0.mar=m; info(); req(); });
+  loadMine(s0).then(function(m){ if(st!==s0) return; s0.mine=m; recompute(); });
+  if(s0.brg==null) s0.brg=0; recompute(); drawMap(); fit(); }
+function close(silent){ stopCompass(); if(lay&&map){ try{ map.removeLayer(lay); }catch(e){} } lay=null; if(pan) pan.hidden=true; document.body.classList.remove('secton'); st=null; }
+window.addEventListener('hashchange',function(){ if(!/^#map/.test(location.hash||'')&&st) close(); });
+B.section={open:open,close:close,state:function(){ return st; },_profile:profile,_grid:gridDepth,_cyKind:cyKind,_segments:segments,_setBrg:setBrg,_setL:setL};
+})();

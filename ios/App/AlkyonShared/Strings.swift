@@ -3,6 +3,7 @@ import Foundation
 
 enum S {
     static let en: [String: String] = [
+        "AcctUa": "Account · $1$",
         "AdvDnM": "Let out $1$",
         "AdvDnU": "LET OUT $1$",
         "AdvDown": "Let out $1$ leads|bottom $2$ fm",
@@ -285,6 +286,7 @@ enum S {
         "WindLow": "windy",
     ]
     static let el: [String: String] = [
+        "AcctUa": "Λογαριασμός · $1$",
         "AdvDnM": "Άφησε $1$",
         "AdvDnU": "ΑΦΗΣΕ $1$",
         "AdvDown": "Άφησε $1$ μολύβια|βυθός $2$ οργ.",

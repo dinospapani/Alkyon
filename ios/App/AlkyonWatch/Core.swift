@@ -29,6 +29,19 @@ enum Api {
         guard let d = await get(q), d["ok"] != nil else { return nil }
         return d
     }
+    /* watch-parity 1.14.210 (Κ1.24, όπως το Garmin): ελαφρύ ρώτημα σε έξοδο κάθε ~60″ — μόνο pt/pe/lw/ua, χωρίς πρόγνωση */
+    static func lite() async -> JO? {
+        guard P.linked else { return nil }
+        guard let d = await get(["code": P.code, "lite": "1", "dev": "applewatch"], timeout: 12), d["ok"] != nil else { return nil }
+        return d
+    }
+    /* watch-parity: πίεση του ρολογιού (σημεία [ts δευτ., hPa]) → server kind 'baro' → εγγραφή wbaro, που διαβάζει το κινητό (όπως το Garmin) */
+    static func baro(_ pts: [[Double]], _ lat: Double?, _ lon: Double?) async -> Bool {
+        guard P.linked, !pts.isEmpty else { return false }
+        var b: JO = ["code": P.code, "kind": "baro", "pts": pts, "alt": 0, "dev": "applewatch"]
+        if let la = lat, let lo = lon { b["lat"] = la; b["lon"] = lo }
+        return await post(b) == 200
+    }
     static func grid(_ lat: Double, _ lon: Double) async -> JO? {
         var q = ["grid": "1", "lat": String(format: "%.4f", lat), "lon": String(format: "%.4f", lon)]
         if P.linked { q["code"] = P.code }

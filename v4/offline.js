@@ -78,7 +78,7 @@ function shallowCached(p){ try{ if(!window.caches) return Promise.resolve(false)
 function depthTiles(p){ if(!window.caches) return Promise.resolve(0); return caches.open(CN).then(function(c){ return c.keys(); }).then(function(ks){ var n=0; ks.forEach(function(rq){ if(!/emodnet/i.test(rq.url)) return; var b=tileBox(rq.url); if(b&&p.lat>=b[0]&&p.lat<=b[2]&&p.lon>=b[1]&&p.lon<=b[3]) n++; }); return n; }).catch(function(){ return 0; }); }
 function native(){ try{ return !!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()); }catch(e){ return false; } }
 /* γραμμές: [{k, lv:'ok'|'warn'|'bad'|'off', txt}] */
-function precheck(){ var p=where();
+function precheck(prof){ var p=where(); prof=prof||(B.prof&&B.prof())||'boat';
   return Promise.all([p?shallowCached(p):false,p?depthTiles(p):0,battery()]).then(function(a){ var rows=[], now=Date.now();
     if(!p) rows.push({k:'pos',lv:'warn',txt:T('Δεν ξέρω πού θα πας: άνοιξε τη θέση σου ή βάλε «Θα βγω» με σημείο.','I don’t know where you are going: turn on location or set “I’ll go out” with a spot.')});
     /* χάρτης */
@@ -97,19 +97,21 @@ function precheck(){ var p=where();
     rows.push({k:'contact',lv:con?'ok':'warn',txt:con?T('Επαφή ασφαλείας: ','Safety contact: ')+(d.name||d.phone||d.email||'Telegram'):T('Επαφή ασφαλείας: δεν έχει οριστεί','Safety contact: not set')});
     /* μπαταρία */
     var bt=a[2]; rows.push(!bt?{k:'batt',lv:'off',txt:T('Μπαταρία: το κινητό δεν τη δίνει εδώ','Battery: not available here')}:{k:'batt',lv:bt.ch||bt.pct>=50?'ok':bt.pct>=20?'warn':'bad',txt:T('Μπαταρία: ','Battery: ')+bt.pct+'%'+(bt.ch?T(' (φορτίζει)',' (charging)'):'')});
-    return {p:p,rows:rows}; }); }
+    /* small2-1208 (Κ1.32, Dinos 8/12 20:18): μόνο ό,τι αφορά τον τύπο εξόδου — «Βάθη» (ρηχά, προειδοποίηση πορείας) μόνο στη βάρκα· κανόνες θάλασσας όχι στη λίμνη */
+    if(prof!=='boat') rows=rows.filter(function(r){ return r.k!=='depth'; }); if(prof==='lake') rows=rows.filter(function(r){ return r.k!=='rules'; });
+    return {p:p,rows:rows,prof:prof}; }); }
 function missing(R){ return R.p&&R.rows.some(function(r){ return (r.k==='map'||r.k==='fc')&&r.lv!=='ok'; }); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
-function precheckCard(){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}),h('p',{class:'sub',text:T('Ελέγχω…','Checking…')}));
-  function draw(){ precheck().then(function(R){ box.replaceChildren(h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}));
+function precheckCard(prof){ var box=h('div',{class:'prechk'},h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}),h('p',{class:'sub',text:T('Ελέγχω…','Checking…')}));
+  function draw(){ precheck(typeof prof==='function'?prof():prof).then(function(R){ box.replaceChildren(h('h3',{text:T('Έλεγχος πριν βγεις','Pre-departure check')}));
     var ul=h('ul',{class:'pcl'}); R.rows.forEach(function(r){ ul.append(h('li',{class:r.lv},h('i',{text:r.lv==='ok'?'✓':r.lv==='off'?'–':'⚠','aria-hidden':'true'}),h('span',{text:r.txt}))); }); box.append(ul);
     if(missing(R)){ var on=navigator.onLine!==false;
       box.append(h('button',{class:'btn full',type:'button',disabled:!on||!B.prefetch,text:on?T('Κατέβασε ό,τι λείπει (χάρτης και πρόγνωση)','Download what is missing (map and forecast)'):T('Χωρίς σήμα τώρα: κατέβασέ τα όταν έχεις σύνδεση','No signal now: download them when online'),onclick:function(ev){ var bt=ev.currentTarget; bt.disabled=true; bt.textContent=T('Κατεβαίνει…','Downloading…');
         var pl=R.p.plan||{date:today(),lat:R.p.lat,lon:R.p.lon,name:R.p.name||''}; B.prefetch.run(pl,true).then(function(o){ B.toast(o&&o.tiles?T('Χάρτης και πρόγνωση αποθηκεύτηκαν για χρήση χωρίς σήμα.','Map and forecast saved for use without signal.'):T('Δεν κατέβηκαν. Δοκίμασε ξανά με σύνδεση.','Not downloaded. Try again when online.')); draw(); }); }})); } }); }
   draw(); return box; }
 /* μικρός σύνδεσμος για τη φόρμα έναρξης εξόδου: «Έλεγχος πριν βγεις: 4/6 ✓ ›» */
-function precheckLink(){ var b=h('button',{type:'button',class:'prelink',text:T('Έλεγχος πριν βγεις ›','Pre-departure check ›'),onclick:function(){ var sh, body=h('div',{class:'bform'},precheckCard(),h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); sh=B.sheet({title:T('Έλεγχος πριν βγεις','Pre-departure check'),body:body,stack:true}); }});
-  precheck().then(function(R){ var ok=R.rows.filter(function(r){ return r.lv==='ok'; }).length, nb=R.rows.filter(function(r){ return r.lv==='bad'; }).length, bad=nb>0; /* phase-i-trip 1.14.202 (Φάση I, §35 «τι σημαίνει»): λέξεις αντί για «1/6 ✓ · ⚠» */ b.textContent=T('Έλεγχος πριν βγεις: ','Pre-departure check: ')+ok+T(' από ',' of ')+R.rows.length+T(' εντάξει',' OK')+(bad?' · ⚠ '+nb+T(nb===1?' θέλει προσοχή':' θέλουν προσοχή',' need'+(nb===1?'s':'')+' attention'):'')+' ›'; b.classList.toggle('bad',bad); }); return b; }
+function precheckLink(prof){ /* small2-1208: prof = συνάρτηση που δίνει τον τύπο της φόρμας έναρξης· b.refresh() όταν αλλάζει */ var b=h('button',{type:'button',class:'prelink',text:T('Έλεγχος πριν βγεις ›','Pre-departure check ›'),onclick:function(){ var sh, body=h('div',{class:'bform'},precheckCard(prof),h('button',{class:'btn pri full',type:'button',text:T('Εντάξει','OK'),onclick:function(){ sh.close(); }})); sh=B.sheet({title:T('Έλεγχος πριν βγεις','Pre-departure check'),body:body,stack:true}); }});
+  function paint(){ precheck(typeof prof==='function'?prof():prof).then(function(R){ var ok=R.rows.filter(function(r){ return r.lv==='ok'; }).length, nb=R.rows.filter(function(r){ return r.lv==='bad'; }).length, bad=nb>0; /* phase-i-trip 1.14.202 (Φάση I, §35 «τι σημαίνει»): λέξεις αντί για «1/6 ✓ · ⚠» */ b.textContent=T('Έλεγχος πριν βγεις: ','Pre-departure check: ')+ok+T(' από ',' of ')+R.rows.length+T(' εντάξει',' OK')+(bad?' · ⚠ '+nb+T(nb===1?' θέλει προσοχή':' θέλουν προσοχή',' need'+(nb===1?'s':'')+' attention'):'')+' ›'; b.classList.toggle('bad',bad); }); } paint(); b.refresh=paint; return b; }
 
 B.offline={open:open,precheck:precheck,precheckCard:precheckCard,precheckLink:precheckLink,capCheck:capCheck,usage:usage,remove:remove,cap:cap,_tileBox:tileBox,_hit:hit,_missing:missing,CAP_DEF:CAP_DEF,OLD_D:OLD_D};
 })();

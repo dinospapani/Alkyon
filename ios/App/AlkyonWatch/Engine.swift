@@ -137,7 +137,7 @@ final class Engine: ObservableObject {
             let d = await Api.forecast(p.0, p.1)
             await MainActor.run {
                 self.loading = false
-                if var d = d { d["got"] = nowS(); self.fc = d; P.put("fc", d); WidgetCenter.shared.reloadAllTimelines(); self.phoneEnded(); self.tryJoin() }
+                if var d = d { d["got"] = nowS(); if let ua = d["ua"] as? String, !ua.isEmpty { P.ud.set(ua, forKey: "ua") }; self.fc = d; P.put("fc", d); WidgetCenter.shared.reloadAllTimelines(); self.phoneEnded(); self.tryJoin() }
                 self.bump()
             }
         }
@@ -551,6 +551,7 @@ final class Engine: ObservableObject {
         sayK(L.t(pt != nil ? "TripJoin" : "TripStarted"), "play", 13)
     }
     func tripEnd(_ save: Bool) {
+        baroTick(true)   // watch-parity: ό,τι πίεση μάζεψε η έξοδος φεύγει τώρα
         troll = nil; trLeads = nil; drop = nil
         if trip.active && !trip.tid.hasPrefix("wt") { P.ud.set(trip.tid, forKey: "ptDone") }   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
         let it = trip.finish(save)
@@ -560,7 +561,40 @@ final class Engine: ObservableObject {
         if let it = it { Sender.add(it); Sender.flushBg(); vib(.stop); sayK(L.t("TripSaved"), "stop", 13) }
         bump()
     }
+    /* watch-parity 1.14.210 (Κ1.24): σε έξοδο (α) ελαφρύ ρώτημα κάθε 60″ → η λήξη από το κινητό φτάνει σε ~1′ (πριν ~5′)·
+       (β) πίεση κάθε 2′, αποστολή κάθε 15′ και στο τέλος της εξόδου (kind 'baro', όπως το Garmin). Ο Δείκτης δεν αλλάζει. */
+    private var liteAt = 0, baroAt = 0, baroSentAt = 0, liteBusy = false
+    private func liteSync() {
+        guard trip.active, P.linked, !liteBusy, nowS() - liteAt >= 60 else { return }
+        liteAt = nowS(); liteBusy = true
+        Task {
+            let d = await Api.lite()
+            await MainActor.run {
+                self.liteBusy = false
+                guard let d = d else { return }
+                if let ua = d["ua"] as? String, !ua.isEmpty { P.ud.set(ua, forKey: "ua") }
+                if var f = self.fc { for k in ["pt", "pe", "lw"] { f[k] = d[k] }; self.fc = f; P.put("fc", f) }
+                self.phoneEnded(); self.tryJoin(); self.bump()
+            }
+        }
+    }
+    private func baroTick(_ final: Bool) {
+        guard Baro.has, trip.active || final else { return }
+        let now = nowS()
+        if !final && now - baroAt >= 120 {
+            baroAt = now
+            Task { if let p = await Baro.read() { await MainActor.run { var a = P.arr("tb").compactMap { $0 as? [Double] }; a.append([Double(now), p]); P.put("tb", Array(a.suffix(40))) } } }
+        }
+        if final || now - baroSentAt >= 900 {
+            let pts = P.arr("tb").compactMap { $0 as? [Double] }
+            if pts.isEmpty { return }
+            baroSentAt = now
+            let ll = realPos()
+            Task { if await Api.baro(pts, ll?.0, ll?.1) { await MainActor.run { P.put("tb", nil) } } }
+        }
+    }
     private func onTick() {
+        liteSync(); baroTick(false)
         checkHome(); tripPersist()
         if visible || trip.active { load(false) }   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός)· watch-sync: σε έξοδο και με σβηστή οθόνη, για να δει τη λήξη από το κινητό
         if troll != nil && trip.active && page != 1 && ms() - pageAt > 60000 { toTroll() }

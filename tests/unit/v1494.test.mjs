@@ -38,17 +38,19 @@ test('iPhone: nothing else can put a different screen in front (start-up path)',
 });
 
 /* 1.14.102: + AlkUpdatePlugin (Google Play In-App Updates), προστέθηκε σκόπιμα */
-test('Android is untouched: its five plugins are registered where they always were', () => {
+/* 1.14.213 rod-key: + AlkKeyPlugin (κουμπιά έντασης / τηλεχειριστήριο κάμερας = ψάρι), προστέθηκε σκόπιμα (Dinos 8/12 22:55) */
+test('Android is untouched: its six plugins are registered where they always were', () => {
   const ma = rd('android/app/src/main/java/com/alkyonfishing/app/MainActivity.java');
-  assert.deepEqual((ma.match(/registerPlugin\((\w+)\.class\)/g) || []).map(x => /\((\w+)\./.exec(x)[1]).sort(), ['AlkBaroPlugin', 'AlkNetPlugin', 'AlkTripPlugin', 'AlkUpdatePlugin', 'AlkWatchPlugin']);
+  assert.deepEqual((ma.match(/registerPlugin\((\w+)\.class\)/g) || []).map(x => /\((\w+)\./.exec(x)[1]).sort(), ['AlkBaroPlugin', 'AlkKeyPlugin', 'AlkNetPlugin', 'AlkTripPlugin', 'AlkUpdatePlugin', 'AlkWatchPlugin']);
   const tp = rd('android/app/src/main/java/com/alkyonfishing/app/AlkTripPlugin.java');
   assert.match(tp, /r\.put\("ok", true\); call\.resolve\(r\);/, 'start answers ok:true → the diagnostic reads «ok»'); assert.match(tp, /r\.put\("ok", false\); r\.put\("err", "perm"\)/);
 });
 
 test('iPhone: every plugin the web code asks for is registered in the shown screen (or is a declared, known gap)', () => {
-  assert.deepEqual(Object.keys(plugins).sort(), ['AlkBaroPlugin', 'AlkTripPlugin', 'AlkWatchPlugin'], 'a new plugin must be added to this test on purpose');
+  /* 1.14.213: + AlkKeyPlugin (rod-key), σκόπιμα */
+  assert.deepEqual(Object.keys(plugins).sort(), ['AlkBaroPlugin', 'AlkKeyPlugin', 'AlkTripPlugin', 'AlkWatchPlugin'], 'a new plugin must be added to this test on purpose');
   const nat = rd('native.js'), asked = Object.entries(plugins).filter(([, js]) => nat.includes("reg('" + js + "')")).map(([c]) => c), reg = registered(shown);
-  assert.deepEqual(asked.sort(), Object.keys(plugins).sort(), 'native.js uses all three');
+  assert.deepEqual(asked.sort(), Object.keys(plugins).sort(), 'native.js uses all of them');
   const missing = asked.filter(c => !reg.includes(c));
   assert.deepEqual(missing.sort(), PENDING.slice().sort(), 'only the declared gap is missing from the shown screen');
   /* κανένα πρόσθετο δεν είναι καταχωρημένο ΚΑΙ στις δύο οθόνες (δύο αντίγραφα του ίδιου πρόσθετου) */

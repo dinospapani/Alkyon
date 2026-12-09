@@ -1,6 +1,8 @@
 import UIKit
 import Capacitor
 import CoreMotion
+import AVFoundation
+import MediaPlayer
 
 /* 1.13.8: δικά μας πρόσθετα Capacitor καταχωρούνται εδώ (το Capacitor δεν τα βρίσκει μόνο του μέσα στο target της εφαρμογής).
    ΑΥΤΗ είναι η οθόνη που δείχνει πραγματικά η εφαρμογή: τη φτιάχνει ο SceneDelegate πιο κάτω (window.rootViewController). Ό,τι πρόσθετο δεν καταχωρηθεί ΕΔΩ δεν υπάρχει για τη σελίδα.
@@ -13,6 +15,7 @@ class AlkBridgeViewController: CAPBridgeViewController {
         /* 1.14.96: και το AlkWatch (αυτόματη αποστολή του κωδικού σύνδεσης στο Apple Watch). Ήταν στο MainViewController, που δεν εμφανίζεται,
            και η οθόνη «Ρολόι» έμενε στο «Ψάχνω ρολόι…» ενώ ο κωδικός δεν έφευγε ποτέ (ίδιο λάθος με το AlkTrip πριν την 1.14.94). */
         bridge?.registerPluginInstance(AlkWatchPlugin())
+        bridge?.registerPluginInstance(AlkKeyPlugin()) /* 1.14.213 rod-key: κουμπιά έντασης / τηλεχειριστήριο κάμερας = ψάρι σε έξοδο */
     }
 }
 
@@ -55,6 +58,52 @@ public class AlkBaroPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { finish() }
     }
+}
+
+/* 1.14.213 rod-key (Κ6.4, επιλογή Α): «Κουμπί Bluetooth = ψάρι». Τα κουμπιά έντασης του iPhone και τα τηλεχειριστήρια κάμερας Bluetooth
+   (στέλνουν «ένταση +») αλλάζουν την ένταση· την παρακολουθούμε (outputVolume) ΜΟΝΟ όσο είναι ενεργό (έξοδος ή δοκιμή) και την
+   επαναφέρουμε, ώστε να ξαναπιάνεται και στο μέγιστο. Μόνο με ανοιχτή οθόνη. Το Enter του τηλεχειριστηρίου το πιάνει η σελίδα (keydown).
+   JS: Capacitor.registerPlugin('AlkKey') → setEnabled({on}) · event 'key' {k:'vol'} */
+@objc(AlkKeyPlugin)
+public class AlkKeyPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AlkKeyPlugin"
+    public let jsName = "AlkKey"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "setEnabled", returnType: CAPPluginReturnPromise)]
+    private var obs: NSKeyValueObservation? = nil
+    private let vv = MPVolumeView(frame: CGRect(x: -2000, y: -2000, width: 1, height: 1))
+    private var base: Float = 0.5
+    private var resetting = false
+
+    @objc func setEnabled(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if on { self.start() } else { self.stop() }
+            call.resolve(["on": on])
+        }
+    }
+    private func slider() -> UISlider? { vv.subviews.compactMap { $0 as? UISlider }.first }
+    private func start() {
+        if obs != nil { return }
+        let s = AVAudioSession.sharedInstance()
+        try? s.setCategory(.ambient, options: [.mixWithOthers]); try? s.setActive(true)
+        if vv.superview == nil, let v = bridge?.viewController?.view { vv.alpha = 0.01; v.addSubview(vv) }
+        base = min(0.85, max(0.15, s.outputVolume))
+        if s.outputVolume != base { setVol(base) }
+        obs = s.observe(\.outputVolume, options: [.new]) { [weak self] _, ch in
+            DispatchQueue.main.async {
+                guard let self = self, !self.resetting, let v = ch.newValue, abs(v - self.base) > 0.001 else { return }
+                self.notifyListeners("key", data: ["k": "vol"])
+                self.setVol(self.base)
+            }
+        }
+    }
+    private func setVol(_ v: Float) {
+        resetting = true
+        slider()?.value = v
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.resetting = false }
+    }
+    private func stop() { obs?.invalidate(); obs = nil; vv.removeFromSuperview() }
 }
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {

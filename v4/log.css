@@ -891,3 +891,10 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .bfww .wic.wiadd .wiart{height:30px;margin-bottom:0}
 .bfww .witech{margin-top:4px}
 .bfww .winote{display:block;margin-top:4px}
+
+/* lure-all 1.14.212: φίλτρο «Όλα · 23» + ομάδες τεχνητών */
+.tkgrp .chips.tkchips{flex-wrap:nowrap;overflow-x:auto;margin:2px -16px 8px;padding:0 16px}
+.tkchips .chip{min-height:44px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tkchips .chip i{font-style:normal;font-weight:600;font-size:12px;color:var(--ink-3)}
+.tkchips .chip.on{background:var(--accent);border-color:var(--accent);color:#1b0d07}
+.tkchips .chip.on i{color:#1b0d07;opacity:.75}

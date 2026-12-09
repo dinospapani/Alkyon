@@ -241,6 +241,7 @@ struct SettingsV: View {
             Section(header: Tx(L.t("LinkT"), 11, pc(0), b: true)) {
                 Tx(P.linked ? L.t("Linked", String(P.code.prefix(4)) + " " + String(P.code.dropFirst(4))) : L.t("NotLinked"), 13, P.linked ? pc(2) : pc(4), b: true)
                 if !P.linked { Tx(L.t("LinkAuto"), 10, pc(6), lines: 4) }
+                if P.linked, let ua = P.ud.string(forKey: "ua"), !ua.isEmpty { Tx(L.t("AcctUa", ua), 11, pc(6)) }   // watch-parity: ο λογαριασμός όπου γράφει (όπως το Garmin)
                 TextField(L.t("EnterCode"), text: $codeIn).textContentType(.oneTimeCode)
                     .onSubmit {
                         P.code = codeIn; codeIn = ""; P.setB("wel", true); P.setD("codeAt", Date().timeIntervalSince1970); e.welcome = false /* 21/11/2026: κωδικός γραμμένος στο ρολόι· παλιότεροι από το iPhone που φτάνουν αργότερα δεν τον αλλάζουν */

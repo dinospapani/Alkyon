@@ -27,6 +27,7 @@ OVR = {
  'HBack': ('undo', 'αναίρεση'), 'HUp': ('got away', 'χάθηκε'), 'HDown': ('species', 'είδος'),
 }
 EXTRA = {
+ 'AcctUa': ('Account · $1$', 'Λογαριασμός · $1$'),   # watch-parity 1.14.210: σε ποιον λογαριασμό γράφει (ua του server, όπως το Garmin)
  'LureChg': ('Changed lure', 'Άλλαξα τεχνητό'),   # watch-lure (θέλει έγκριση)
  'LureSubX': ('next: $1$', 'επόμενο: $1$'),
  'LureNow': ('In the water: $1$', 'Στο νερό: $1$'),
