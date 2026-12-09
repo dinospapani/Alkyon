@@ -2661,8 +2661,8 @@ with sync_playwright() as p:
           const pin=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); o.pinAbove=pin.bottom<sh.getBoundingClientRect().top;
           localStorage.setItem('alkyon-pin-dragged','1'); AK.closeSheet&&AK.closeSheet(); await W(400); sh=await open(); o.hint2=!!sh.querySelector('.pmhint'); return o; }""")
         pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
-        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
-              r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
+        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 12 πλακίδια σε 3 σειρές (4 ανά σειρά, wreck-warn 1.14.218: + «Τομή βυθού», δηλωμένη αλλαγή test) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
+              r['fit'] and r['n']==12 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
     # one-cross (Dinos 2/12 21:19): ένας σταυρός παντού, ίδιο σχήμα με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία)· πιο διάφανος χωρίς στρώμα, πλήρης στην επιλογή σημείου
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__oc){sessionStorage.__oc=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
     c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
