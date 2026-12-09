@@ -1200,6 +1200,8 @@ body.mapon .mapbar .gpsb,body.mapon .mapbar .iconbtn,body.mapon .mclay,body.mapo
 body.mapon:has(.sbleg:not(.shleg):not(.mdleg):not(.sfleg):not([hidden])) .sbleg.shleg{transform:translate(-50%,-56px)}
 body.mapclean.hasdt .sstleg,body.hasdt .sbleg.mdleg{top:calc(var(--safe-t,0px) + 140px)}
 .mk.shoal.osm i{color:#ff9500}.mk.shoal.osm b{background:#b85c00}
+/* shoal-calm (Κ1.66): ομάδα κινδύνων σε ζουμ < 14 — αριθμός δίπλα στο ⚠ */
+.mk.shoal.grp{flex-direction:row;gap:1px}.mk.shoal.grp em{font:800 10px var(--font);font-style:normal;color:#fff;background:#b85c00;border-radius:8px;min-width:15px;padding:0 3px;text-align:center;line-height:14px}
 /* 1.13.6: η πλοήγηση μέσα στο πάνελ της εξόδου, μία γραμμή, χωρίς δεύτερη μπάρα στην οθόνη */
 .mcpanel .mpto.mpnav{align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;min-height:34px}
 .mcpanel .mpto.mpnav .mpar{flex:none;width:22px;height:22px;display:inline-flex;transition:transform .4s}
@@ -1425,6 +1427,11 @@ body.secton .tabbar,body.secton #wxCard,body.secton .mcfab{visibility:hidden}
 .sectp .scmk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 6px}
 .sectp .scm{background:#0d2a36;border-radius:12px;padding:8px;font-size:13px;line-height:1.3}.sectp .scm b{color:#ef7d57;display:block}
 .sectp .scsegs{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#0d2a36;border-radius:12px;padding:10px;margin:6px 0}
+.sectp .sczones{background:#0d2a36;border-radius:12px;padding:10px;margin:6px 0;display:flex;flex-direction:column;gap:8px}
+.sectp .sczn{display:flex;flex-direction:column;gap:4px}.sectp .scznh{display:flex;align-items:center;gap:6px;font-size:13px;color:#9db3bf}
+.sectp .sczsp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#123a4a;border:1px solid transparent;border-radius:10px;padding:8px 10px;color:#e8f4f8;min-height:44px;font:inherit}
+.sectp .sczsp b{font-size:15px}.sectp .sczsp small{color:#b7cad3;line-height:1.35}.sectp .sczsp.mine{border-color:#ffd23f}.sectp .sczsp.on{border-color:#3ccf8e}
+.sectp .sczsp .scwarnsp{color:#ff8a80;font-weight:700}.sectp .sczsp .sczt{color:#7fe3ff}.sectp .scznf{color:#8aa3ae;line-height:1.35}
 .sectp .scsegs b{width:100%}.sectp .scs{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .sectp .sck{width:16px;height:16px;border-radius:4px;display:inline-block}
 .sck.k-sand{background:#dcc79a}.sck.k-cymo{background:linear-gradient(135deg,#dcc79a 55%,#7ea85a 55%)}.sck.k-posi{background:#246447}.sck.k-rock{background:#77796c}.sck.k-other{background:#9a9c92}
@@ -1435,7 +1442,7 @@ body.secton .tabbar,body.secton #wxCard,body.secton .mcfab{visibility:hidden}
 .leaflet-marker-icon.sctk{display:flex;align-items:center;gap:4px;pointer-events:none;width:auto!important;height:auto!important;margin:-7px 0 0 -7px!important}.sctk i{display:block;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#ef7d57;border:2px solid #fff;flex:0 0 14px}
 .sctk b{white-space:nowrap;font:700 12px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000;margin-left:4px}
 .scme{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #06171f;box-shadow:0 0 0 2px #fff}
-.schd{width:34px;height:34px;border-radius:50%;background:#ef7d57;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.schd{touch-action:none;width:34px;height:34px;border-radius:50%;background:#ef7d57;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #wxCard .wcsect{display:block;width:100%;margin-top:6px;min-height:40px;border:0;border-radius:10px;background:var(--surface-2);color:var(--accent);font:700 14px var(--font)}
 .fcsect{margin-top:8px;width:100%}
 
@@ -1451,3 +1458,27 @@ body:not(.mapon) .gibsleg{display:none}
 .dlsn.kr i,.dlsn.ks i{border-color:#ff8a1f;background:#ffcf99}.dlsn.kr span,.dlsn.ks span{color:#ffd9ae}
 .dlsn.kb span,.dlsn.ki span{font-size:13px;letter-spacing:.02em}.dlsn.kb i{display:none}
 .dlssheet .dlsnm{font-size:18px;margin:0 0 4px}
+/* sect-a 1.14.226: μπάρα ώρας +24 h με ▶, ανατολές/δύσεις, καμπύλη Δείκτη, γραμμή φωτός, προειδοποιήσεις, «Έπιασα εδώ» */
+.sectp .sctlr{display:flex;align-items:center;gap:8px}.sectp .sctlr input{flex:1}
+.sectp .scplay{min-width:44px;min-height:44px;border-radius:50%;border:0;background:#ef7d57;color:#1a0a04;font-size:16px;font-weight:700}
+.sectp .scidx{display:block;width:calc(100% - 52px);height:22px;margin:2px 0 0 52px}
+.sectp .scev{position:relative;height:30px;margin-left:52px;margin-right:0}
+.sectp .sce{position:absolute;top:0;transform:translateX(-50%);font-size:11px;color:#ffd99a;white-space:nowrap;display:flex;align-items:center;gap:3px}.sectp .sce.r2{top:15px}.sectp .sce b{font-weight:600}
+.sectp .sce i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ffd23f}.sectp .sce.mr,.sectp .sce.ms{color:#cfd8ea}.sectp .sce.mr i,.sectp .sce.ms i{background:transparent;box-shadow:inset -3px 1px 0 0 #cfd8ea}
+.sectp .sclvx{margin-left:52px}
+.sectp .scsky{display:block;color:#cfe3ea;margin:6px 2px 0;line-height:1.35}
+.sectp .sccop{display:block;color:#f1c2ad;margin:6px 2px 0;line-height:1.35}
+.sectp .scwarn{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:rgba(230,60,60,.14);border:1px solid rgba(255,107,107,.5)}.sectp .scwarn p{margin:2px 0;color:#ffd6d6;line-height:1.35}
+.sectp .scbtns .sccaught{grid-column:1/-1;background:#ffd23f;color:#1a1400}
+.sectp .sccv{cursor:crosshair}
+/* sect-b 1.14.227: σετ, βάρη, πτώση δολώματος, κόλλημα, αποθήκευση */
+.sectp .sccast{margin:10px 2px 0;padding:10px;border-radius:12px;background:#0f2530}
+.sectp .scch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sectp .scch b{color:#fff}.sectp .scset{min-height:40px;border-radius:10px;background:#06171f;color:#e8f4f8;border:1px solid #2f4b57;padding:0 8px;max-width:55%}
+.sectp .scspec,.sectp .scwind,.sectp .scc0,.sectp .sctgt,.sectp .scind{display:block;color:#9bb5be;margin-top:6px;line-height:1.35}.sectp .scwind{color:#cfe3ea}
+.sectp .scwts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sectp .scwt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:8px;border-radius:10px;border:1px solid #2f4b57;background:#06171f;color:#e8f4f8;text-align:left}
+.sectp .scwt b{font-size:16px}.sectp .scwt span{font-size:12px;color:#9bb5be;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sectp .scwt small{font-size:12px;color:#cfe3ea}
+.sectp .scwt.on{border-color:#7fe3ff;box-shadow:0 0 0 2px #7fe3ff inset}.sectp .scwt.tgt b::after{content:' ◎';color:#ffd23f}
+.sectp .scsnag{margin:8px 2px 0}.sectp .scsnag p{margin:2px 0;color:#ffcfcf}
+.scland i{display:block;width:12px;height:12px;border-radius:50%;background:#7fe3ff;border:2px solid #06171f}.scland b{position:absolute;left:14px;top:-3px;color:#fff;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap}
+.sectp .scbtns .scsave{grid-column:1/-1}

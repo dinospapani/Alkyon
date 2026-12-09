@@ -22,13 +22,12 @@ function img(url,dec){ if(CELLS[url]) return CELLS[url];
     im.onerror=function(){ res(null); }; im.src=url; });
   return CELLS[url]; }
 function hit(c,b){ var s=c.n-c.px[1]*c.st, e=c.w+c.px[0]*c.st; return !(s>b.n||c.n<b.s||c.w>b.e||e<b.w); }
-/* Στην ακτή το εικονοστοιχείο (~46 m) μπορεί να πέφτει πάνω στη στεριά: τότε κοιτάμε τα 8 γειτονικά και κρατάμε το ΡΗΧΟΤΕΡΟ (συντηρητικό). */
-function px(c,m,x,y){ if(x<0||y<0||x>=m.W||y>=m.H) return NaN; var v=m.v[y*m.W+x]; return v===v&&v>0?v:NaN; }
-function sample(L,la,lo){ var best=NaN;
-  for(var i=0;i<L.length;i++){ var c=L[i], m=c.m; if(!m) continue; var x=Math.floor((lo-c.w)/c.st), y=Math.floor((c.n-la)/c.st); if(x<-1||y<-1||x>m.W||y>m.H) continue;
-    var v=px(c,m,x,y); if(v===v) return v;
-    for(var a=-1;a<=1;a++) for(var d=-1;d<=1;d++){ var u=px(c,m,x+a,y+d); if(u===u&&!(u>=best)) best=u; } }
-  return best; }
+/* section-land 1.14.223 (Dinos 9/12 13:56): ΑΦΑΙΡΕΘΗΚΕ η «ρηχότερη γειτονική τιμή» του 1.14.222 — γέμιζε τα νησάκια με νερό.
+   Επιστρέφει: βάθος (> 0) · -1 = μέσα σε κελί αλλά χωρίς τιμή (στεριά ή έξω από τη ζώνη του ΤΚΧ) · NaN = κανένα κελί. */
+function sample(L,la,lo){ var r=NaN;
+  for(var i=0;i<L.length;i++){ var c=L[i], m=c.m; if(!m) continue; var x=Math.floor((lo-c.w)/c.st), y=Math.floor((c.n-la)/c.st); if(x<0||y<0||x>=m.W||y>=m.H) continue;
+    var v=m.v[y*m.W+x]; if(v===v&&v>0) return v; r=-1; }
+  return r; }
 function band(t){ for(var i=0;i<LV.length-1;i++) if(t>=LV[i]&&t<LV[i+1]) return [LV[i],LV[i+1]]; return [t,t]; }
 /* g: πλέγμα EMODnet (θάλασσα θετική). Επιστρέφει νέο πλέγμα (λεπτότερο όπου υπάρχει ΤΚΧ) με data = καλύτερο βάθος, safe = συντηρητικό, emod = EMODnet. */
 function improve(b,g,keep){ if(!on()||!g) return Promise.resolve(g);
@@ -38,17 +37,29 @@ function improve(b,g,keep){ if(!on()||!g) return Promise.resolve(g);
     return Promise.all(dc.map(function(c){ return img('data/dlsd/'+c.id+'.png',function(r,gg){ return (r*256+gg)/100; }).then(function(m){ c.m=m; return c; }); })
       .concat(sc.map(function(c){ return img('../sdb/cy/'+c.id+'.png',function(r){ return r/10; }).then(function(m){ c.m=m; return c; }); }))).then(function(){
       var X0=g.x0, Y0=g.y0, ax=Math.abs(g.dx), ay=Math.abs(g.dy), r=dc.length&&!keep?Math.max(Math.min(ax,FINE),ax/3):ax, /* λεπτότερο ως 3× (όχι βαρύ σε μεγάλη περιοχή)· η διαδρομή κρατά την ανάλυσή της */ W=Math.max(1,Math.round(g.w*ax/r)), H=Math.max(1,Math.round(g.h*ay/r));
-      var dx=g.dx>0?ax*g.w/W:-ax*g.w/W, dy=g.dy>0?ay*g.h/H:-ay*g.h/H, N=W*H, data=new Float32Array(N), safe=new Float32Array(N), em=new Float32Array(N), nd=0, ns=0;
+      var dx=g.dx>0?ax*g.w/W:-ax*g.w/W, dy=g.dy>0?ay*g.h/H:-ay*g.h/H, N=W*H, data=new Float32Array(N), safe=new Float32Array(N), em=new Float32Array(N), land=new Uint8Array(N), nd=0, ns=0, nl=0;
       for(var j=0;j<H;j++){ var la=Y0+(j+.5)*dy; for(var i=0;i<W;i++){ var lo=X0+(i+.5)*dx, k=j*W+i;
         var gi=Math.min(g.w-1,Math.max(0,Math.floor((lo-g.x0)/g.dx))), gj=Math.min(g.h-1,Math.max(0,Math.floor((la-g.y0)/g.dy))), e=g.data[gj*g.w+gi];
         if(g.nodata!=null&&e===g.nodata) e=NaN; if(!(e===e)||Math.abs(e)>15000) e=0;
-        var t=dc.length?sample(dc,la,lo):NaN, s=sc.length?sample(sc,la,lo):NaN, v=e;
-        if(t===t){ v=t; nd++; if(t<=10&&s===s){ var bb=band(t); v=Math.min(bb[1],Math.max(bb[0],s)); ns++; } }
+        var t=dc.length?sample(dc,la,lo):NaN, s=sc.length?sample(sc,la,lo):NaN, v=e, ld=0; if(!(s>0)) s=NaN;
+        if(t>0){ v=t; nd++; if(t<=10&&s===s){ var bb=band(t); v=Math.min(bb[1],Math.max(bb[0],s)); ns++; } }
         else if(s===s&&s<=15){ v=s; ns++; }
-        data[k]=v; em[k]=e;
+        else if(t===-1&&e<20){ v=0; ld=1; nl++; } /* κενό ΤΚΧ κοντά στην ακτή (EMODnet < 20 m) = στεριά· πιο έξω = εκτός ζώνης ΤΚΧ → EMODnet */
+        data[k]=v; em[k]=e; land[k]=ld;
         /* συντηρητικό: διαφωνία > 2 m σε νερό < 10 m → το ρηχότερο (η στεριά του EMODnet = 0 m) */
         safe[k]=((v<10||e<10)&&Math.abs(v-e)>2)?Math.min(v,e):v; } }
-      return {w:W,h:H,data:data,safe:safe,emod:em,x0:X0,y0:Y0,dx:dx,dy:dy,res:r,nodata:null,dls:nd>0,sdb:ns>0}; });
+      return {w:W,h:H,data:data,safe:safe,emod:em,land:nl?land:null,x0:X0,y0:Y0,dx:dx,dy:dy,res:r,nodata:null,dls:nd>0,sdb:ns>0}; });
   }).catch(function(){ return g; }); }
-B.depthBest={on:on,improve:improve,_band:band};
+/* fix4-1209 (κάρτα σημείου, πρόταση 14:16 «Οκ» 17:43): βάθος ενός σημείου με τον ίδιο κανόνα με την Τομή/Βάθη.
+   ΤΚΧ μόνο όταν περνά η πύλη (admin + testers)· ο δορυφόρος (SDB, ως 15 m) για όλους, όπως στην Τομή. → {v, src:'dls'|'dls+sdb'|'sdb'} ή null (τότε EMODnet). */
+function at(la,lo){ var b={s:la-1e-4,n:la+1e-4,w:lo-1e-4,e:lo+1e-4};
+  return Promise.all([on()?dIdx():Promise.resolve(null),sIdx()]).then(function(a){ var dc=(a[0]&&a[0].cells||[]).filter(function(c){ return hit(c,b); }), sc=(a[1]&&a[1].cells||[]).filter(function(c){ return hit(c,b); });
+    if(!dc.length&&!sc.length) return null;
+    return Promise.all(dc.map(function(c){ return img('data/dlsd/'+c.id+'.png',function(r,gg){ return (r*256+gg)/100; }).then(function(m){ c.m=m; return c; }); })
+      .concat(sc.map(function(c){ return img('../sdb/cy/'+c.id+'.png',function(r){ return r/10; }).then(function(m){ c.m=m; return c; }); }))).then(function(){
+      var t=dc.length?sample(dc,la,lo):NaN, s=sc.length?sample(sc,la,lo):NaN; if(!(s>0)) s=NaN;
+      if(t>0){ if(t<=10&&s===s){ var bb=band(t); return {v:Math.round(Math.min(bb[1],Math.max(bb[0],s))*10)/10,src:'dls+sdb'}; } return {v:Math.round(t*10)/10,src:'dls'}; }
+      if(s===s&&s<=15) return {v:Math.round(s*10)/10,src:'sdb'};
+      return null; }); }).catch(function(){ return null; }); }
+B.depthBest={on:on,improve:improve,at:at,_band:band};
 })();

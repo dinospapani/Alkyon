@@ -119,6 +119,7 @@ function zNotify(title,body){ try{ navigator.vibrate&&navigator.vibrate([300,120
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:'alkyon-zone',renotify:true,vibrate:[300,120,300]}); }); }catch(e){}
   B.toast('⚠ '+title+' · '+body,12000); }
 function loadOne(v,src){ return window[v]?Promise.resolve():new Promise(function(res){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
+B.loadZones=function(){ return loadZones(); }; /* sect-a: για την Τομή βυθού */
 function loadZones(){ try{ if(B.ls.get('alkyon-dls-ok',false)===true&&B.loadScripts&&!B.dlsZones) B.loadScripts(['dlsnames.js','dlszones.js']); }catch(e){} return Promise.all([window.AlkyonPacks?window.AlkyonPacks.need(['region-cy']).catch(function(){}):loadOne('ZONES','../zones.js'),window.AlkyonPacks?window.AlkyonPacks.need(['region-gr']).catch(function(){}):loadOne('ZONES_GR','../zones-gr.js')]); }   /* 1.14.140: και οι ζώνες Ελλάδας από το pack region-gr (εφεδρεία zones-gr.js) */   /* 1.14.133: ζώνες Κύπρου από το pack region-cy (εφεδρεία zones.js) */
 function zTick(){
   var tr=B.trip, act=tr&&tr.active&&tr.active(); if(!act){ zState={}; grlSeen={}; return; } if(!zOn()) return;

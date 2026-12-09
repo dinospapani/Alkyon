@@ -144,6 +144,7 @@ fun Today(f: JSONObject) {
             }
             val qn = Sender.size()
             if (qn > 0) T("↑ " + L.t("QShort", qn), 11.sp, pc(7))
+            E.plText()?.let { T(it, 11.sp, pc(7)) }   // watch-pos-f
         }
     }
 }

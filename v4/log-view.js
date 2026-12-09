@@ -103,7 +103,7 @@ function detail(b){
   var body=h('div',{class:'det'});
   if(B.pest(b)) body.append(h('p',{class:'lawnote warn pestw',text:PEST_W()}));
   var keys=S().phKeys(b); if(B.lureDetailExtras) setTimeout(function(){ B.lureDetailExtras(b,body,S()); },0); /* Φάση 3α: τεχνητό από τη φωτογραφία, με επιβεβαίωση */ if(keys.length){ var gal=h('div',{class:'gal'}); keys.forEach(function(k){ S().Photos.get(k).then(function(bl){ if(bl) gal.append(h('img',{src:URL.createObjectURL(bl),alt:b.species||''})); }).catch(function(){}); }); body.append(gal); }
-  var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?(B.coordText?null:b.lat.toFixed(5)+', '+b.lon.toFixed(5)):'–')],[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
+  var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?(B.coordText?null:b.lat.toFixed(5)+', '+b.lon.toFixed(5)):b.pna?'📍 '+T('Άγνωστη θέση','Unknown position'):'–')]   /* watch-pos-f */,[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
     [T('Δόλωμα','Bait'),DN(b.bait)||'–'],[T('Τεχνική','Technique'),DN(b.tech)||'–'],
     /* Φάση 1 τεχνητών: το τεχνητό που ήταν στο νερό, φως στο βάθος, ταχύτητα, στρώμα (μόνο όταν υπάρχουν) */
     [T('Τεχνητό στο νερό','Lure in the water'),b.lure&&b.lure.tk&&B.lure?B.lure.label(S().get('tackle',b.lure.tk))+(b.lure.r===2?T(' (καλάμι 2)',' (rod 2)'):''):(b.lure&&b.lure.u?T('δεν ξέρω','not sure'):'–')],
@@ -141,7 +141,16 @@ function detail(b){
   var fixPos=function(){ sh.close(true); var back=location.hash||'#log';
     B.mapPick({lat:b.lat,lon:b.lon,z:16,back:back,title:T('Πού ήταν το ψάρι;','Where was the catch?'),saveLabel:T('Αποθήκευση','Save'),onPick:function(la,lo){ var cur=S().get('bites',b.id); if(!cur) return;
       var msg=B.troll&&B.troll.calibrate?B.troll.calibrate(cur,la,lo):null; var nx=Object.assign({},cur,{lat:+la.toFixed(5),lon:+lo.toFixed(5)},cur.troll&&typeof cur.boatLat==='number'?{troll:Object.assign({},cur.troll,{fixed:1})}:{}); delete nx.posOld; if(nx.posq) nx.posq='map'; S().save('bites',nx);   /* trip-pos: διορθωμένη θέση */ B.emit('store','alkyon-bites');
+      try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(nx); }catch(e){}   /* watch-pos-f (B): νέα θέση → ξανά οι συνθήκες για εκεί */
       B.toast(msg||T('Το σημείο διορθώθηκε.','Position fixed.')); }}); };
+  /* watch-pos-f: ψάρι ρολογιού χωρίς φρέσκο GPS → «Άγνωστη θέση» + «Πρόσθεσε θέση» (όχι πια το παλιό σημείο του ρολογιού) */
+  var addPos=function(){ sh.close(true); var back=location.hash||'#log', me=B.lastPos&&B.lastPos();
+    B.mapPick({lat:me?me.lat:undefined,lon:me?me.lon:undefined,z:13,back:back,title:T('Πού ήταν το ψάρι;','Where was the catch?'),saveLabel:T('Αποθήκευση','Save'),onPick:function(la,lo){ var cur=S().get('bites',b.id); if(!cur) return;
+      var nx=Object.assign({},cur,{lat:+la.toFixed(5),lon:+lo.toFixed(5),posq:'map'}); delete nx.pna; S().save('bites',nx); B.emit('store','alkyon-bites');
+      try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(nx); }catch(e){}
+      B.toast(T('Η θέση μπήκε. Οι συνθήκες υπολογίζονται για εκεί.','Position added. Conditions are worked out for there.')); }}); };
+  if(b.pna&&typeof b.lat!=='number'){ body.append(h('p',{class:'wn pnaline',text:'📍 '+T('Άγνωστη θέση: το ρολόι δεν είχε GPS εκείνη τη στιγμή. Μέχρι να μπει θέση, το ψάρι δεν φαίνεται στον χάρτη και δεν μετρά στα Καλύτερα σημεία και στη μάθηση.','Unknown position: the watch had no GPS at that moment. Until you add one, this catch is not on the map and does not count in Best spots or learning.')}));
+    if(B.mapPick) acts.append(h('button',{class:'btn',type:'button',text:'📍 '+T('Πρόσθεσε θέση','Add position'),onclick:addPos})); }
   var goThere=function(){ sh.close(true); B.goTo(b.lat,b.lon,b.species||b.place||''); };
   if(typeof b.lat==='number'){
     var subs=[[T('Δες στον χάρτη','Show on the map'),goMap]];

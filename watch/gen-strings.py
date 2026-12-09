@@ -65,6 +65,10 @@ EXTRA = {
  'Pages': ('Pages', 'Σελίδες'),
  'NoBaro': ('no barometer on this watch', 'το ρολόι δεν έχει βαρόμετρο'),
  'Offline': ('offline · last $1$', 'χωρίς σύνδεση · από $1$'),
+ 'PlPhone': ('📍 from phone · $1$ ago', '📍 από κινητό · πριν $1$'),   # watch-pos-f 1.14.235: η πρόγνωση δεν είναι από φρέσκο GPS
+ 'PlSpot': ('📍 Spot', '📍 Spot'),
+ 'PlOld': ('📍 old position · $1$ ago', '📍 παλιά θέση · πριν $1$'),
+ 'AgeM': ('$1$′', '$1$′'), 'AgeH': ('$1$ h', '$1$ ώρ.'), 'AgeD': ('$1$ days', '$1$ μέρες'),
 }
 def conv(t):
     return t.replace('&amp;', '&').replace('&lt;', '<').replace('&gt;', '>').replace('&quot;', '"').replace("\\'", "'")

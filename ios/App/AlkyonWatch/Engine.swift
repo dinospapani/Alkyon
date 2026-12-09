@@ -54,6 +54,7 @@ final class Engine: ObservableObject {
     private var keyAdjOld: Int? = nil
 
     var cur: (Double, Double)? = nil
+    var curAt: Double = 0   // watch-pos-f: πότε ήρθε το cur (δευτ.)· λήγει μετά από 2′ χωρίς νέο fix
     var gpsHead: Double? = nil
     var compass: Double? = nil
     var anchor: (Double, Double)? = nil
@@ -124,17 +125,42 @@ final class Engine: ObservableObject {
     func msgEnd() { msgSeq += 1; msg = nil; lastKind = nil; bump() }
 
     /* ---------- πρόγνωση ---------- */
-    func realPos() -> (Double, Double)? { cur ?? Loc.shared.last() }
-    func pos() -> (Double, Double) { realPos() ?? (P.d("homeLat"), P.d("homeLon")) }
+    /* watch-pos-f 1.14.235 (F, Dinos 9/12 17:43): μόνο φρέσκια θέση. Πριν: cur που δεν έληγε ποτέ + η τελευταία θέση του συστήματος ως 6 ώρες
+       (ένα ψάρι μπορούσε να γραφτεί εκεί που ήσουν το πρωί). */
+    func freshPos(_ maxAge: Double) -> (Double, Double)? {
+        let n = Double(nowS())
+        if let c = cur, n - curAt <= maxAge { return c }
+        if let l = Loc.shared.lastAged(), l.2 <= maxAge { return (l.0, l.1) }
+        return nil
+    }
+    func realPos() -> (Double, Double)? { freshPos(120) }
+    /** θέση της πρόγνωσης: GPS ≤ 30′ ('g') → [ο server: κινητό ≤ 2 ώρες] → Spot που όρισες ('s') → παλιό fix με σήμανση ('o') · (lat, lon, pk, ώρα θέσης) */
+    func fcPos() -> (Double, Double, String, Double) {
+        let n = Double(nowS())
+        if let c = cur, n - curAt <= 1800 { return (c.0, c.1, "g", curAt) }
+        if let l = Loc.shared.lastAged(), l.2 <= 1800 { return (l.0, l.1, "g", n - l.2) }
+        if P.ud.object(forKey: "homeLat") != nil { return (P.d("homeLat"), P.d("homeLon"), "s", n) }
+        if let c = cur { return (c.0, c.1, "o", curAt) }
+        if let l = Loc.shared.lastAged() { return (l.0, l.1, "o", n - l.2) }
+        return (P.d("homeLat"), P.d("homeLon"), "s", n)
+    }
+    func pos() -> (Double, Double) { let p = fcPos(); return (p.0, p.1) }
+    /** «📍 από κινητό · πριν 40′» / «📍 Spot» / «📍 παλιά θέση · πριν 3 μέρες» όταν η πρόγνωση δεν είναι από φρέσκο GPS (pl του server) */
+    func plText() -> String? {
+        guard let pl = jo(fc, "pl") else { return nil }
+        let src = js(pl, "src"), a = ji(pl, "age") ?? 0
+        let age = a < 120 ? L.t("AgeM", a) : a < 2880 ? L.t("AgeH", a / 60) : L.t("AgeD", a / 1440)
+        return src == "p" ? L.t("PlPhone", age) : src == "s" ? L.t("PlSpot") : src == "o" ? L.t("PlOld", age) : nil
+    }
     func load(_ force: Bool) {
         if loading { return }
         /* trip-one (όπως το Garmin 1.12.27): σε έξοδο ανανέωση κάθε 5′ (για το τεχνητό στο νερό), εκτός εξόδου όταν είναι παλιότερη από 2′ */
         if !force, let f = fc, nowS() - (ji(f, "got") ?? 0) < (trip.active ? 300 : 120) { phoneEnded(); tryJoin(); return }
-        let p = pos()
-        P.put("loc", [p.0, p.1])
+        let p = fcPos(), age = max(0, Double(nowS()) - p.3)
+        P.put("loc", [p.0, p.1, p.3, p.2 == "g" ? 1 : p.2 == "s" ? 2 : 3])   // watch-pos-f: και πότε/από πού (για το παρασκήνιο)
         loading = true; bump()
         Task {
-            let d = await Api.forecast(p.0, p.1)
+            let d = await Api.forecast(p.0, p.1, pk: p.2, pa: age)
             await MainActor.run {
                 self.loading = false
                 if var d = d { d["got"] = nowS(); if let ua = d["ua"] as? String, !ua.isEmpty { P.ud.set(ua, forKey: "ua") }; self.fc = d; P.put("fc", d); WidgetCenter.shared.reloadAllTimelines(); self.phoneEnded(); self.tryJoin() }
@@ -164,7 +190,7 @@ final class Engine: ObservableObject {
     }
     func onPos(_ lat: Double, _ lon: Double, _ speed: Double?, _ heading: Double?, _ acc: Double?) {
         if lat == 0 && lon == 0 { return }
-        cur = (lat, lon)
+        cur = (lat, lon); curAt = Double(nowS())
         gearFix(lat, lon)
         if let h = heading, (speed ?? 0) > 1.0 { gpsHead = h }
         if trip.active { trip.onPos(lat, lon, speed, heading, acc); tripPersist() }
@@ -185,8 +211,7 @@ final class Engine: ObservableObject {
         }
     }
     func anchorSet() {
-        if cur == nil { cur = realPos() }
-        guard let c = cur else { gpsUpdate(); sayK(L.t("WaitGps"), "pin", 7); return }
+        guard let c = cur ?? realPos() else { gpsUpdate(); sayK(L.t("WaitGps"), "pin", 7); return }   // watch-pos-f: άγκυρα μόνο με φρέσκια θέση
         anchor = c; anchorOut = 0; anchorAlarm = false
         gpsUpdate(); sayK(L.t("AnchorSet", anchorR()), "anchor", 11)
     }
@@ -484,12 +509,12 @@ final class Engine: ObservableObject {
 
     /* ---------- καταγραφή ---------- */
     func logCatch(_ kind: String) {
-        var p = cur ?? realPos()
+        var p = freshPos(120)   // watch-pos-f: μόνο θέση < 2′· αλλιώς χωρίς θέση (pna) — το κινητό τη συμπληρώνει ή γράφει «Άγνωστη θέση»
         let ts = nowS()
         var item: JO = ["ts": ts, "tz": Geo.tzMin(), "k": kind]
         let cid = "c\(ts)" + String(format: "%03d", si(ms().truncatingRemainder(dividingBy: 1000)))
         item["cid"] = cid; afterCid = cid
-        if let p = p { item["lat"] = Geo.r5(p.0); item["lon"] = Geo.r5(p.1) }
+        if let p = p { item["lat"] = Geo.r5(p.0); item["lon"] = Geo.r5(p.1) } else { item["pna"] = 1; Loc.shared.once() }
         if let tr = troll, kind == "fish", trip.active {
             var o: JO = ["m": tr]
             if let s = trip.spd { o["kn"] = (s * 10).rounded() / 10 }
@@ -594,6 +619,7 @@ final class Engine: ObservableObject {
         }
     }
     private func onTick() {
+        if cur != nil && Double(nowS()) - curAt > 120 { cur = nil }   // watch-pos-f: το cur λήγει
         liteSync(); baroTick(false)
         checkHome(); tripPersist()
         if visible || trip.active { load(false) }   // trip-one: ανανέωση πρόγνωσης (5′ σε έξοδο, 2′ εκτός)· watch-sync: σε έξοδο και με σβηστή οθόνη, για να δει τη λήξη από το κινητό

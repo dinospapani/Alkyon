@@ -11,5 +11,6 @@ test('η προειδοποίηση πορείας (hazardCheck) και ο χά�
   /* dls-data Γ (δηλωμένη αλλαγή test): η λίστα έγινε allShoals() = SH + βράχοι ΤΚΧ· το φίλτρο isHaz μένει ίδιο */
   assert.match(s, /near=allShoals\(\)\.filter\(function\(s2\)\{ return isHaz\(s2\)&&/);
   assert.match(s, /function allShoals\(\)\{[^\n]*SH\|\|\[\]/);
-  assert.match(s, /if\(!isHaz\(s\)\) return;/);
+  /* shoal-calm 1.14.234 (δηλωμένη αλλαγή test): ο χάρτης σε βρόχο for (continue αντί για return) και κρύβει και βράχους στη στεριά· το φίλτρο isHaz μένει */
+  assert.match(s, /\|\|!isHaz\(s\)\|\|inland\(s\)\) continue;/);
 });

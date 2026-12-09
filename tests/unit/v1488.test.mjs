@@ -142,7 +142,8 @@ test('watch: what the watch records carries the user\'s fishing profile, not alw
   assert.equal(r.st, 200); assert.equal(r.wrote.find(x => x.kind === 'trips').data.prof, 'shore', 'trip from the watch: profile of the last record made in the app');
   r = await post({ settings: { 'alkyon-fprof': 'spear' }, last: [{ p: 'shore' }] }, { kind: 'fish', t: now - 60000, lat: 34.7, lon: 33 });
   assert.equal(r.wrote.find(x => x.kind === 'bites').data.prof, 'spear', 'catch from the watch: profile from the account settings first');
-  r = await post({}, { kind: 'fish', t: now - 60000 }); assert.equal(r.wrote.find(x => x.kind === 'bites').data.prof, 'boat', 'nothing known: boat, as before');
+  /* watch-pos-f 1.14.235 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST, C εγκρίθηκε 9/12): χωρίς τίποτα γνωστό ΠΟΤΕ «boat» από μαντεψιά → null, και το κινητό βάζει της εξόδου / της εφαρμογής */
+  r = await post({}, { kind: 'fish', t: now - 60000 }); assert.equal(r.wrote.find(x => x.kind === 'bites').data.prof, null, 'nothing known: no guess (the phone fills it)');
   delete globalThis.__ALKYON_PF;
 });
 

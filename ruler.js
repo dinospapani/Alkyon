@@ -32,11 +32,13 @@ function drawAll(){
   [poly].concat(mk,lb).forEach(function(l){ if(l) try{ map.removeLayer(l); }catch(e){} }); poly=null; mk=[]; lb=[];
   if(P.length>1) poly=L.polyline(P,{color:'#E8743B',weight:4,interactive:false}).addTo(map);
   P.forEach(function(q,i){
-    var m=L.marker(q,{icon:dot(i,i===0),draggable:true,keyboard:false,zIndexOffset:3000,bubblingMouseEvents:false}).addTo(map);
-    m.on('dragstart',function(){ try{ map.dragging.disable(); }catch(e){} });
-    m.on('drag',function(e){ P[i]=e.target.getLatLng(); if(poly) poly.setLatLngs(P); paint(); });
-    m.on('dragend',function(){ try{ map.dragging.enable(); }catch(e){} if(i===0) meStart=false; dep[i]=undefined; fetchDep(i); drawAll(); paint(); });
-    m.on('click',function(ev){ L.DomEvent.stop(ev); P.splice(i,1); dep.splice(i,1); if(i===0) meStart=false; drawAll(); paint(); });
+    /* pin-drag 1.14.233 (Κ1.65): δικό μας σύρσιμο (B.touchDrag)· πριν ο χάρτης κλείδωνε μόνο αφού ξεκινούσε το σύρσιμο του Leaflet και στο Android κινούνταν και οι δύο.
+       Πάτημα χωρίς κίνηση = σβήσιμο σημείου, όπως πριν. */
+    var m=L.marker(q,{icon:dot(i,i===0),draggable:false,keyboard:false,zIndexOffset:3000,bubblingMouseEvents:false}).addTo(map);
+    (function(m,i){ var del=function(){ P.splice(i,1); dep.splice(i,1); if(i===0) meStart=false; drawAll(); paint(); };
+      if(window.AK&&AK.touchDrag) AK.touchDrag(map,m.getElement(),{move:function(dx,dy){ var p0=map.latLngToContainerPoint(m.getLatLng()), ll=map.containerPointToLatLng([p0.x+dx,p0.y+dy]); m.setLatLng(ll); P[i]=ll; if(poly) poly.setLatLngs(P); paint(); },
+        end:function(){ if(i===0) meStart=false; dep[i]=undefined; fetchDep(i); drawAll(); paint(); }, tap:del});
+      else m.on('click',function(ev){ L.DomEvent.stop(ev); del(); }); })(m,i);
     mk.push(m);
     if(i){ var a=P[i-1], mid=L.latLng((a.lat+q.lat)/2,(a.lng+q.lng)/2); lb.push(L.marker(mid,{icon:tag(fmtD(dist(a,q))+' · '+Math.round(bearing(a,q))+'°'),interactive:false,keyboard:false,zIndexOffset:2500}).addTo(map)); }
     if(dep[i]!==undefined&&dep[i]!==null&&i>0) lb.push(L.marker(q,{icon:tag(fmtDep(dep[i]),'d'),interactive:false,keyboard:false,zIndexOffset:2600}).addTo(map));
@@ -81,7 +83,7 @@ function start(){
   /* 1.8.1: ξεκινά από το πρώτο σημείο που πατάς· από τη θέση σου μόνο με το κουμπί ◎ */
 }
 function stop(){
-  on=false; btn.setAttribute('aria-pressed','false'); btn.classList.remove('on'); map.off('click',onClick); document.body.classList.remove('ruling');
+  try{ window.AK&&AK.touchDrag&&AK.touchDrag.cancel(); }catch(e){} on=false; btn.setAttribute('aria-pressed','false'); btn.classList.remove('on'); map.off('click',onClick); document.body.classList.remove('ruling');
   [poly].concat(mk,lb).forEach(function(l){ if(l) try{ map.removeLayer(l); }catch(e){} }); poly=null; mk=[]; lb=[]; P=[]; dep=[];
   if(panel){ panel.remove(); panel=null; }
 }

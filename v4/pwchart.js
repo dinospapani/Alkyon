@@ -66,7 +66,7 @@ B.pwChart=function(pts,cfg){
   if(shP){ path(0,ni,function(q){ return q.p==null?null:Y(q.p); },'pl'); if(ni<n-1) path(ni,n-1,function(q){ return q.p==null?null:Y(q.p); },'pl fut');
   /* cond-turns στρώση 3: πίεση «καιρού» (χωρίς το καθημερινό κύμα) διακεκομμένη, στο ίδιο ύψος κατά μέσο όρο */
   var PDn=window.AlkyonPdyn; if(LY&&LY.pw&&PDn&&isFinite(lat)){ var mS=0, nS=0; pts.forEach(function(q){ if(q.p!=null){ mS+=PDn.s2(q.t,lat,lon); nS++; } }); mS=nS?mS/nS:0; path(0,n-1,function(q){ return q.p==null?null:Y(q.p-PDn.s2(q.t,lat,lon)+mS); },'pwx'); }
-  if(meas.length>=2){ var md=''; meas.forEach(function(m,k){ var mx=Math.max(Lm,Math.min(W-R,Xt(m[0]))), gap=k>0&&m[0]-meas[k-1][0]>5400000; md+=(md&&!gap?' L':'M')+mx.toFixed(1)+','+Y(m[1]).toFixed(1); }); svg.appendChild(s('path',{d:md,class:'pml'})); }
+  if(meas.length>=2){ var md=''; meas.forEach(function(m,k){ var mx=Math.max(Lm,Math.min(W-R,Xt(m[0]))), gap=k>0&&(m[0]-meas[k-1][0]>5400000||m[2]===1);   /* watch-baro-j: νέο κομμάτι μετά από άλμα */ md+=(md&&!gap?' L':'M')+mx.toFixed(1)+','+Y(m[1]).toFixed(1); }); svg.appendChild(s('path',{d:md,class:'pml'})); }
   if(meas2.length>=2){ var md2=''; meas2.forEach(function(m,k){ var mx=Math.max(Lm,Math.min(W-R,Xt(m[0]))), gap=k>0&&m[0]-meas2[k-1][0]>5400000; md2+=(md2&&!gap?' L':'M')+mx.toFixed(1)+','+Y(m[1]).toFixed(1); }); svg.appendChild(s('path',{d:md2,class:'pml2'})); }
   /* catch-baro3: καμπές της πίεσης «καιρού» (χωρίς το καθημερινό κύμα): ▲ κορυφή, ▼ πάτος */
   (!LY||LY.pw?(cfg.pturns||[]):[]).forEach(function(z){ if(z.t<t0||z.t>t1) return; var i0=0; pts.forEach(function(q,i){ if(Math.abs(q.t-z.t)<Math.abs(pts[i0].t-z.t)) i0=i; }); if(pts[i0].p==null) return;

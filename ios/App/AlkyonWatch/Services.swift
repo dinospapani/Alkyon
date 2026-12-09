@@ -27,6 +27,11 @@ final class Loc: NSObject, CLLocationManagerDelegate {
         guard allowed(), let l = lm.location, Date().timeIntervalSince(l.timestamp) < 6 * 3600 else { return nil }
         return (l.coordinate.latitude, l.coordinate.longitude)
     }
+    /** watch-pos-f: η τελευταία θέση του συστήματος με την ηλικία της (δευτ.), χωρίς όριο — ο καλών αποφασίζει τι είναι φρέσκο */
+    func lastAged() -> (Double, Double, Double)? {
+        guard allowed(), let l = lm.location else { return nil }
+        return (l.coordinate.latitude, l.coordinate.longitude, max(0, Date().timeIntervalSince(l.timestamp)))
+    }
     func start() {
         ask(); running = true
         lm.allowsBackgroundLocationUpdates = true
@@ -166,7 +171,9 @@ enum Bg {
         if P.b("turnAlert") || P.b("bestAlert") {
             let loc = P.arr("loc")
             let lat = an(loc, 0) ?? P.d("homeLat"), lon = an(loc, 1) ?? P.d("homeLon")
-            if var d = await Api.forecast(lat, lon, bg: true) {
+            /* watch-pos-f: η θέση του παρασκηνίου κρατά ώρα και είδος (GPS / Spot / παλιό)· μετά από 30′ το GPS θεωρείται παλιό και ο server παίρνει του κινητού */
+            let lt = an(loc, 2), lk = an(loc, 3), pk: String? = lk == nil ? nil : (lk == 1 ? "g" : lk == 2 ? "s" : "o")
+            if var d = await Api.forecast(lat, lon, bg: true, pk: pk, pa: lt.map { max(0, Double(now) - $0) }) {
                 d["got"] = now; P.put("bgd", d); WidgetCenter.shared.reloadAllTimelines()
                 if P.b("bestAlert"), let bw = jo(d, "bw"), (ji(bw, "s") ?? 0) >= 60, let ts = ji(bw, "ts") {
                     let db = ts - now, key = "best\(ts)"

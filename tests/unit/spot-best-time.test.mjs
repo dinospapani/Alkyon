@@ -49,12 +49,17 @@ test('spot-best-time: no data / no safe hour are said plainly', async () => {
 test('spot-best-time: Best Spots ranking code untouched (only the detail sheet changed); ΕΛ/EN help', () => {
   const s = SRC('v4/bestspot.js');
   assert.match(s, /bt=B\.spotBest\?h\('p',\{class:'bsbt'/); assert.match(s, /B\.spotBest\.forSpot\(a,win\(\)\)/);
-  let diff = '';
-  try { diff = execSync('git diff f30b079 -- v4/bestspot.js', { cwd: ROOT, encoding: 'utf8' }); } catch (e) { diff = null; }
-  if (diff !== null && diff) {
-    const changed = diff.split('\n').filter(l => /^[+-][^+-]/.test(l));
-    assert.ok(changed.every(l => /spotBest|bsbt|function detail\(a,i\)|^\+\s+bt,$|var sh=B\.sheet\(\{title:'#'|^[+-]\s+last=\{data:data,sb:rr\[1\]/.test(l)), 'only detail lines changed:\n' + changed.join('\n'));
-    assert.ok(!changed.some(l => /scoreCore|refineWin|function score\(|res\.top|\.sort\(/.test(l)), 'no ranking line changed');
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (fix4-1209, 9/12): πριν συγκρινόταν όλο το git diff του αρχείου από το f30b079 → αποτύγχανε τοπικά με πλήρες ιστορικό
+     (μεταγενέστερες εγκεκριμένες αλλαγές εμφάνισης) και δεν έτρεχε στο CI (ρηχό clone). Τώρα συγκρίνονται ΑΚΡΙΒΩΣ τα σώματα των συναρτήσεων
+     κατάταξης (shoreScore, score, scoreCore, refineWin) με το f30b079· όπου δεν υπάρχει το ιστορικό, με αποθηκευμένο αποτύπωμα. */
+  const fnb = (src, name) => { const i = src.indexOf('function ' + name + '('); if (i < 0) return null; let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}') { d--; if (!d) return src.slice(i, j + 1); } } return null; };
+  let base = null; try { base = execSync('git show f30b079:v4/bestspot.js', { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { base = null; }
+  const FP = { shoreScore: 'bd7e041d', score: 'fd9c2b1c', scoreCore: 'edac33cf', refineWin: '2ad8b1e9' };
+  const hash = t => { let h = 2166136261; for (let k = 0; k < t.length; k++) { h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+  for (const n of Object.keys(FP)) {
+    const cur = fnb(s, n); assert.ok(cur, n);
+    if (base) assert.equal(cur, fnb(base, n), 'ranking function changed: ' + n);
+    else assert.equal(hash(cur), FP[n], 'ranking function changed (fingerprint): ' + n);
   }
   assert.match(SRC('v4/help.js'), /Καλύτερη ώρα ανά σημείο/); assert.match(SRC('v4/help.js'), /Best time per spot/);
   assert.match(SRC('v4/index.html'), /<script src="spotbest\.js"><\/script>/); assert.match(SRC('v4/sw.js'), /'spotbest\.js', /);

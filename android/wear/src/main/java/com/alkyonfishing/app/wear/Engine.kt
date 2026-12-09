@@ -91,6 +91,7 @@ object Engine {
 
     // GPS, άγκυρα, σημείο
     var cur: DoubleArray? = null
+    var curAt: Long = 0   // watch-pos-f: πότε ήρθε το cur (δευτ.)· λήγει μετά από 2′ χωρίς νέο fix
     var gpsHead: Double? = null
     var compass: Double? = null
     var anchor: DoubleArray? = null
@@ -130,30 +131,52 @@ object Engine {
     fun hasLoc(): Boolean = ctx.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /* watch-pos-f 1.14.235 (F, Dinos 9/12 17:43): μόνο φρέσκια θέση. Πριν: cur που δεν έληγε ποτέ + η τελευταία θέση του συστήματος ως 6 ώρες. */
     @SuppressLint("MissingPermission")
-    fun realPos(): DoubleArray? {
-        cur?.let { return it }
+    fun lastAged(): DoubleArray? {   // [lat, lon, ηλικία δευτ.] χωρίς όριο
         if (!hasLoc()) return null
         return try {
             val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
             val l = listOf(LocationManager.GPS_PROVIDER, LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER)
-                .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }
-                .filter { System.currentTimeMillis() - it.time < 6 * 3600e3 }.maxByOrNull { it.time }
-            l?.let { doubleArrayOf(it.latitude, it.longitude) }
+                .mapNotNull { p -> try { lm.getLastKnownLocation(p) } catch (e: Exception) { null } }.maxByOrNull { it.time }
+            l?.let { doubleArrayOf(it.latitude, it.longitude, maxOf(0.0, (System.currentTimeMillis() - it.time) / 1000.0)) }
         } catch (e: Exception) { null }
     }
-    fun pos(): DoubleArray = realPos() ?: doubleArrayOf(P.d("homeLat"), P.d("homeLon"))
+    fun freshPos(maxAge: Long): DoubleArray? {
+        val c = cur; if (c != null && nowS() - curAt <= maxAge) return c
+        val l = lastAged(); if (l != null && l[2] <= maxAge) return doubleArrayOf(l[0], l[1])
+        return null
+    }
+    fun realPos(): DoubleArray? = freshPos(120)
+    /** θέση της πρόγνωσης: GPS ≤ 30′ ('g') → [server: κινητό ≤ 2 ώρες] → Spot που όρισες ('s') → παλιό fix με σήμανση ('o') · [lat, lon, ώρα θέσης] + pk */
+    fun fcPos(): Pair<DoubleArray, String> {
+        val n = nowS(); val c = cur; val l = lastAged()
+        if (c != null && n - curAt <= 1800) return Pair(doubleArrayOf(c[0], c[1], curAt.toDouble()), "g")
+        if (l != null && l[2] <= 1800) return Pair(doubleArrayOf(l[0], l[1], n - l[2]), "g")
+        if (P.sp.contains("homeLat")) return Pair(doubleArrayOf(P.d("homeLat"), P.d("homeLon"), n.toDouble()), "s")
+        if (c != null) return Pair(doubleArrayOf(c[0], c[1], curAt.toDouble()), "o")
+        if (l != null) return Pair(doubleArrayOf(l[0], l[1], n - l[2]), "o")
+        return Pair(doubleArrayOf(P.d("homeLat"), P.d("homeLon"), n.toDouble()), "s")
+    }
+    fun pos(): DoubleArray { val p = fcPos().first; return doubleArrayOf(p[0], p[1]) }
+    /** «📍 από κινητό · πριν 40′» / «📍 Spot» / «📍 παλιά θέση · πριν 3 μέρες» (pl του server) */
+    fun plText(): String? {
+        val pl = fc?.optJSONObject("pl") ?: return null
+        val a = pl.optInt("age", 0)
+        val age = if (a < 120) L.t("AgeM", a) else if (a < 2880) L.t("AgeH", a / 60) else L.t("AgeD", a / 1440)
+        return when (pl.optString("src")) { "p" -> L.t("PlPhone", age); "s" -> L.t("PlSpot"); "o" -> L.t("PlOld", age); else -> null }
+    }
 
     fun load(force: Boolean) {
         if (loading) return
         val f = fc
         /* trip-one (όπως το Garmin 1.12.27): σε έξοδο ανανέωση κάθε 5′ (για το τεχνητό στο νερό), εκτός εξόδου όταν είναι παλιότερη από 2′ */
         if (!force && f != null && nowS() - f.optLong("got", 0) < (if (trip.active) 300 else 120)) { phoneEnded(); tryJoin(); return }
-        val p = pos()
-        P.put("loc", JSONArray().put(p[0]).put(p[1]))
+        val fp = fcPos(); val p = fp.first; val age = maxOf(0.0, nowS() - p[2])
+        P.put("loc", JSONArray().put(p[0]).put(p[1]).put(p[2]).put(when (fp.second) { "g" -> 1; "s" -> 2; else -> 3 }))   // watch-pos-f: και πότε/από πού (παρασκήνιο)
         loading = true; bump()
         Thread {
-            val d = Api.forecast(p[0], p[1])
+            val d = Api.forecast(p[0], p[1], pk = fp.second, pa = age)
             h.post {
                 loading = false
                 if (d != null) {
@@ -203,7 +226,7 @@ object Engine {
 
     fun onPos(lat: Double, lon: Double, speed: Float?, heading: Float?, acc: Float?) {
         if (lat == 0.0 && lon == 0.0) return
-        cur = doubleArrayOf(lat, lon)
+        cur = doubleArrayOf(lat, lon); curAt = nowS()
         gearFix(lat, lon)
         if (heading != null && speed != null && speed > 1.0f) gpsHead = heading.toDouble()
         if (trip.active) trip.onPos(lat, lon, speed, heading, acc)
@@ -225,8 +248,7 @@ object Engine {
         }
     }
     fun anchorSet() {
-        if (cur == null) cur = realPos()
-        val c = cur
+        val c = cur ?: realPos()   // watch-pos-f: άγκυρα μόνο με φρέσκια θέση
         if (c == null) { gpsUpdate(); sayK(L.t("WaitGps"), "pin", 7); return }
         anchor = doubleArrayOf(c[0], c[1]); anchorOut = 0; anchorAlarm = false
         gpsUpdate(); sayK(L.t("AnchorSet", anchorR()), "anchor", 11)
@@ -587,12 +609,12 @@ object Engine {
     }
 
     fun logCatch(kind: String) {
-        var p = cur ?: realPos()
+        var p = freshPos(120)   // watch-pos-f: μόνο θέση < 2′· αλλιώς χωρίς θέση (pna) — το κινητό τη συμπληρώνει ή γράφει «Άγνωστη θέση»
         val ts = nowS()
         val item = JSONObject().put("ts", ts).put("tz", Geo.tzMin()).put("k", kind)
         val cid = "c$ts" + String.format("%03d", System.currentTimeMillis() % 1000)
         item.put("cid", cid); afterCid = cid
-        p?.let { item.put("lat", Geo.r5(it[0])).put("lon", Geo.r5(it[1])) }
+        p?.let { item.put("lat", Geo.r5(it[0])).put("lon", Geo.r5(it[1])) } ?: item.put("pna", 1)
         val tr = troll
         if (tr != null && kind == "fish" && trip.active) {
             val o = JSONObject().put("m", tr)
@@ -703,6 +725,7 @@ object Engine {
         }
     }
     private fun onTick() {
+        if (cur != null && nowS() - curAt > 120) cur = null   // watch-pos-f: το cur λήγει
         liteSync(); baroTick(false)
         checkHome()
         if (troll != null && trip.active && page != 1 && System.currentTimeMillis() - pageAt > 60000) toTroll()
