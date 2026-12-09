@@ -2,17 +2,17 @@
  "cold": [
   {
    "run": 1,
-   "am_total_ms": 2920,
-   "am_wait_ms": 2932,
+   "am_total_ms": 3427,
+   "am_wait_ms": 3435,
    "useful_ms_since_nav": null,
    "res": {
     "scripts": 149,
     "json": 13,
     "js_kb": 4600,
     "json_kb": 0,
-    "dcl": 842,
-    "load": 1266,
-    "heap_mb": 51,
+    "dcl": 921,
+    "load": 1714,
+    "heap_mb": 43,
     "big": [
      [
       "v4/map.css",
@@ -39,16 +39,16 @@
   },
   {
    "run": 2,
-   "am_total_ms": 2355,
-   "am_wait_ms": 2367,
+   "am_total_ms": 2080,
+   "am_wait_ms": 2086,
    "useful_ms_since_nav": null,
    "res": {
     "scripts": 148,
     "json": 13,
     "js_kb": 3984,
     "json_kb": 0,
-    "dcl": 2305,
-    "load": 5575,
+    "dcl": 2072,
+    "load": 4170,
     "heap_mb": 40,
     "big": [
      [
@@ -72,16 +72,16 @@
   },
   {
    "run": 3,
-   "am_total_ms": 1743,
-   "am_wait_ms": 1746,
+   "am_total_ms": 1919,
+   "am_wait_ms": 1927,
    "useful_ms_since_nav": null,
    "res": {
     "scripts": 148,
     "json": 13,
     "js_kb": 3984,
     "json_kb": 0,
-    "dcl": 763,
-    "load": 1441,
+    "dcl": 856,
+    "load": 2205,
     "heap_mb": 40,
     "big": [
      [
@@ -107,33 +107,33 @@
  "mem": [
   {
    "tag": "map",
-   "app_pss_kb": 99130,
-   "renderer_pss_kb": 218892
+   "app_pss_kb": 100630,
+   "renderer_pss_kb": 211340
   },
   {
    "tag": "map+layers",
-   "app_pss_kb": 95586,
-   "renderer_pss_kb": 224832
+   "app_pss_kb": 101358,
+   "renderer_pss_kb": 217364
   },
   {
    "tag": "logbook",
-   "app_pss_kb": 95813,
-   "renderer_pss_kb": 226756
+   "app_pss_kb": 101589,
+   "renderer_pss_kb": 219484
   },
   {
    "tag": "background 1m",
-   "app_pss_kb": 98171,
-   "renderer_pss_kb": 226384
+   "app_pss_kb": 102127,
+   "renderer_pss_kb": 216136
   }
  ],
  "dev": "14",
  "dbg": [
   {
-   "pid": "3580",
+   "pid": "3291",
    "socks": [
-    "webview_devtools_remote_3580"
+    "webview_devtools_remote_3291"
    ],
-   "raw_len": 28848
+   "raw_len": 28199
   },
   {
    "list": [
@@ -152,11 +152,11 @@
    ]
   },
   {
-   "pid": "4550",
+   "pid": "4564",
    "socks": [
-    "webview_devtools_remote_4550"
+    "webview_devtools_remote_4564"
    ],
-   "raw_len": 28435
+   "raw_len": 28789
   },
   {
    "list": [
