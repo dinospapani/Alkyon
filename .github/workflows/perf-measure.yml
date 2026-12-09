@@ -1,0 +1,52 @@
+# Alkyon · Πακέτο 6 (Dinos 9/12 14:16): ΜΟΝΟ μέτρηση ψυχρής εκκίνησης και μνήμης σε Android emulator. Δεν ανεβάζει τίποτα σε stores.
+# Debug APK με WebView debugging ΜΟΝΟ μέσα σε αυτό το τρέξιμο. Τα αποτελέσματα γράφονται στο ίδιο κλαδί (tools/perf/out/).
+name: Alkyon perf measure
+on:
+  push:
+    branches: ['perf-*']
+    paths: ['tools/perf/measure.py', '.github/workflows/perf-measure.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: perf-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci --no-audit --no-fund
+      - name: Debug APK (WebView debugging μόνο εδώ)
+        run: |
+          node -e "const f='capacitor.config.json',j=JSON.parse(require('fs').readFileSync(f));j.android=j.android||{};j.android.webContentsDebuggingEnabled=true;require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+          node tools/build-web.mjs www --native
+          npx cap sync android
+          cd android && ./gradlew --no-daemon :app:assembleDebug -PalkVersionName=0.0.1 -PalkVersionCode=1
+          git -C .. checkout capacitor.config.json
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: pip install websocket-client
+      - name: Emulator + μέτρηση
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 3072M
+          disable-animations: true
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            python3 tools/perf/measure.py
+      - name: Αποτελέσματα στο κλαδί
+        run: |
+          git config user.name "alkyon-bot"; git config user.email "bot@alkyonfishing.com"
+          git add tools/perf/out && git commit -m "perf: αποτελέσματα μέτρησης" && git push || echo "τίποτα"
