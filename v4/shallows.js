@@ -128,7 +128,9 @@ function nmZoom(k,e){ return k==='i'?(e>0.3?8:e>0.06?10:11):k==='l'?(e>0.01?11:1
 var GL={'α':'a','β':'v','γ':'g','δ':'d','ε':'e','ζ':'z','η':'i','θ':'th','ι':'i','κ':'k','λ':'l','μ':'m','ν':'n','ξ':'x','ο':'o','π':'p','ρ':'r','σ':'s','ς':'s','τ':'t','υ':'y','φ':'f','χ':'ch','ψ':'ps','ω':'o'};
 function grLat(t){ if(!/[\u0370-\u03ff\u1f00-\u1fff]/.test(t)) return t; var x=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   var lo=x.toLowerCase().replace(/ου/g,'ou').replace(/αυ/g,'av').replace(/ευ/g,'ev').replace(/γγ/g,'ng').replace(/γκ/g,'gk').replace(/[α-ως]/g,function(c){ return GL[c]||c; });
-  return lo.replace(/(^|[\s\-\/(])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }); }
+  /* fix4-1209: άρθρα/προθέσεις με μικρά (εκτός από την πρώτη λέξη): «Nisi ton Agion…», όχι «Nisi Ton…» */
+  var SMALL={o:1,i:1,to:1,ta:1,oi:1,tou:1,tis:1,ton:1,tin:1,tous:1,kai:1,sto:1,stin:1,ston:1,stis:1,stous:1,sta:1,apo:1};
+  return lo.replace(/(^|[\s\-\/(])([a-z])/g,function(m,a,b){ return a+b.toUpperCase(); }).replace(/(\s)([A-Z][a-z]*)(?=\s)/g,function(m,sp,w){ return SMALL[w.toLowerCase()]?sp+w.toLowerCase():m; }); }
 B.grLat=grLat;
 function names(bd){ if(!SN){ loadNames().then(function(){ if(SN&&SN.length) draw(); }); return; }
   var z=map.getZoom(), used={}, n=0, seenN=[];   /* 1.14.44: το ίδιο όνομα δύο φορές δίπλα δίπλα (π.χ. Moulia rocks) γράφεται μία φορά */

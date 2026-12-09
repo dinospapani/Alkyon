@@ -3845,6 +3845,49 @@ with sync_playwright() as p:
         check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
               r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
         check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
+    for gate in (True,False):
+        c=ctx(b,lang='el',prof='shore')
+        if gate: c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const o={}; o.a=await AK.depthBest.at(35.08,32.33); o.far=await AK.depthBest.at(34.0,30.0);
+          o.gl=AK.grLat?AK.grLat('Νησί των Αγίων Αναργύρων'):null; o.gl2=AK.grLat?AK.grLat('Ο Βράχος του Μύλου'):null; return o; }""")
+        if gate:
+            check('fix4-1209: κάρτα σημείου (admin/testers): βάθος ΤΚΧ (+δορυφόρος) στον κόλπο Χρυσοχού αντί για EMODnet· έξω από τα κελιά → null (EMODnet)', r['a'] and r['a']['src'] in ('dls','dls+sdb') and 1<r['a']['v']<260 and r['far'] is None, r)
+            check('fix4-1209: μεταγραφή με άρθρα μικρά («Nisi ton Agion Anargyron», «O Vrachos tou Mylou»)', r['gl']=='Nisi ton Agion Anargyron' and r['gl2']=='O Vrachos tou Mylou', r)
+        else:
+            check('fix4-1209: κάρτα σημείου χωρίς πύλη ΤΚΧ: ποτέ ΤΚΧ (μόνο δορυφόρος ή EMODnet)', (r['a'] is None or r['a']['src']=='sdb'), r)
+        check('fix4-1209: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read()
+    c=ctx(b,lang='el',prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-dsign2','-1');}")
+    c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+      const out=[]; for(const br of [0,30,60,90,120,150,180,210,240,270,300,330]){ AK.section.open(35.077423,32.316681,{brg:br}); await W(2500); const P=AK.section.state().P||[];
+        for(let i=0;i<P.length;i++){ if(!P[i].land) continue; let a=i; while(i<P.length&&P[i].land) i++; const run=P.slice(a,i).map(q=>q.z); out.push({br,n:run.length,min:Math.min(...run),max:Math.max(...run),edge:run[0]}); }
+        AK.section.close(); await W(200); if(out.length) break; } return out; }""")
+    check('fix4-1209: κλίση ακτής: η στεριά ανεβαίνει από την άκρη (όχι ίσιο μπλοκ −0,5), ως ~0,9 m', bool(r) and all(x['max']>=-0.45 and x['min']>=-0.91 for x in r) and any(x['n']>=3 and x['min']<x['max'] for x in r), r)
+    check('fix4-1209: χωρίς σφάλματα JS (κλίση)', not pg._errs, pg._errs); c.close()
+    import math as _m
+    _o=(35.077423,32.316681); _brg=165*_m.pi/180; _k=_m.cos(_o[0]*_m.pi/180)
+    _cx=67.5*_m.sin(_brg); _cy=67.5*_m.cos(_brg)
+    _sq=[(-7,-7),(7,-7),(7,7),(-7,7),(-7,-7)]   # αριστερόστροφα: στεριά αριστερά (κανόνας OSM)
+    _geom=[{'lat':_o[0]+(_cy+y)/111320,'lon':_o[1]+(_cx+x)/(111320*_k)} for x,y in _sq]
+    _ovp=json.dumps({'elements':[{'type':'way','id':1,'geometry':_geom}]})
+    for _withovp in (True,False):
+        c=ctx(b,lang='en',prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/sdb/cy/**',lambda r: r.fulfill(status=404,body=''))   # χωρίς δορυφόρο: ελέγχεται η ακτή OSM πάνω στο EMODnet
+        if _withovp: c.route('**/api/interpreter',lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=_ovp))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500); const P=AK.section.state().P; const land=P.filter(q=>q.osm).map(q=>Math.round(q.d));
+          const o={land:land.length?[Math.min(...land),Math.max(...land)]:null, after:P.filter(q=>q.d>85&&q.d<120).every(q=>!q.osm), foot:document.querySelector('.sectp .scsrc').innerText}; AK.section.close(); return o; }""")
+        if _withovp:
+            check('fix4-1209: ακτογραμμή OSM: νησάκι 14 m πάνω στη γραμμή (60–75 m) → «Στεριά» εκεί, νερό μετά· «© OpenStreetMap»', r['land'] and 55<=r['land'][0]<=64 and 70<=r['land'][1]<=80 and r['after'] and 'OpenStreetMap' in r['foot'] and not pg._errs, [r,pg._errs])
+        else:
+            check('fix4-1209: χωρίς απάντηση OSM → καμία αλλαγή', r['land'] is None and 'OpenStreetMap' not in r['foot'] and not pg._errs, [r,pg._errs])
+        c.close()
     print('# dls-data Γ 1.14.222 (Dinos 9/12 11:21): καλύτερη πηγή βάθους ανά ζώνη — κρυφά (admin + testers)')
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
     for lang in ('el','en'):

@@ -50,5 +50,16 @@ function improve(b,g,keep){ if(!on()||!g) return Promise.resolve(g);
         safe[k]=((v<10||e<10)&&Math.abs(v-e)>2)?Math.min(v,e):v; } }
       return {w:W,h:H,data:data,safe:safe,emod:em,land:nl?land:null,x0:X0,y0:Y0,dx:dx,dy:dy,res:r,nodata:null,dls:nd>0,sdb:ns>0}; });
   }).catch(function(){ return g; }); }
-B.depthBest={on:on,improve:improve,_band:band};
+/* fix4-1209 (κάρτα σημείου, πρόταση 14:16 «Οκ» 17:43): βάθος ενός σημείου με τον ίδιο κανόνα με την Τομή/Βάθη.
+   ΤΚΧ μόνο όταν περνά η πύλη (admin + testers)· ο δορυφόρος (SDB, ως 15 m) για όλους, όπως στην Τομή. → {v, src:'dls'|'dls+sdb'|'sdb'} ή null (τότε EMODnet). */
+function at(la,lo){ var b={s:la-1e-4,n:la+1e-4,w:lo-1e-4,e:lo+1e-4};
+  return Promise.all([on()?dIdx():Promise.resolve(null),sIdx()]).then(function(a){ var dc=(a[0]&&a[0].cells||[]).filter(function(c){ return hit(c,b); }), sc=(a[1]&&a[1].cells||[]).filter(function(c){ return hit(c,b); });
+    if(!dc.length&&!sc.length) return null;
+    return Promise.all(dc.map(function(c){ return img('data/dlsd/'+c.id+'.png',function(r,gg){ return (r*256+gg)/100; }).then(function(m){ c.m=m; return c; }); })
+      .concat(sc.map(function(c){ return img('../sdb/cy/'+c.id+'.png',function(r){ return r/10; }).then(function(m){ c.m=m; return c; }); }))).then(function(){
+      var t=dc.length?sample(dc,la,lo):NaN, s=sc.length?sample(sc,la,lo):NaN; if(!(s>0)) s=NaN;
+      if(t>0){ if(t<=10&&s===s){ var bb=band(t); return {v:Math.round(Math.min(bb[1],Math.max(bb[0],s))*10)/10,src:'dls+sdb'}; } return {v:Math.round(t*10)/10,src:'dls'}; }
+      if(s===s&&s<=15) return {v:Math.round(s*10)/10,src:'sdb'};
+      return null; }); }).catch(function(){ return null; }); }
+B.depthBest={on:on,improve:improve,at:at,_band:band};
 })();
