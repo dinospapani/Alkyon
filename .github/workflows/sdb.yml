@@ -9,6 +9,8 @@ on:
     branches: ['sdb-*']
     paths:
       - 'tools/sdb/*.py'
+      - '!tools/sdb/check.py'
+      - '!tools/sdb/dls_fetch.py'
       - '.github/workflows/sdb.yml'
 permissions:
   contents: write

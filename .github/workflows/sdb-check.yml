@@ -1,0 +1,26 @@
+# Έλεγχος πηγών βάθους (ΤΚΧ / SDB / ΤΚΧ+SDB / EMODnet) με ATL24. Μόνο στο κλαδί sdb-cy· δεν αγγίζει την εφαρμογή.
+name: Depth source check (ATL24)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['sdb-cy']
+    paths: ['tools/sdb/check.py', 'tools/sdb/dls/*.json', '.github/workflows/sdb-check.yml']
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy scipy rasterio h5py requests pillow
+      - env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          PYTHONPATH: tools/sdb
+          SDB_MAX_GRANULES: '200'
+        run: python3 tools/sdb/check.py
+      - run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/sdb/out/check && git commit -m "Έλεγχος πηγών βάθους με ATL24" && git pull --rebase --autostash && git push
