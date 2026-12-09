@@ -18,7 +18,10 @@ AREA = os.environ.get('SDB_AREA', 'latsi')
 AREAS = {  # (south, west, north, east)
     'latsi': (34.98, 32.24, 35.12, 32.44),   # Λατσί / Ακάμας (καθαρά νερά, Amphitheatre)
 }
-S, W, N, E = AREAS[AREA]
+if os.environ.get('SDB_BBOX'):  # κελί από το σχέδιο (plan.py): "S,W,N,E"
+    S, W, N, E = [float(v) for v in os.environ['SDB_BBOX'].split(',')]
+else:
+    S, W, N, E = AREAS[AREA]
 OUT = os.path.join(os.path.dirname(__file__), 'out', AREA); os.makedirs(OUT, exist_ok=True)
 TOKEN = os.environ.get('EARTHDATA_TOKEN', '').strip()
 LOG = []
@@ -68,9 +71,11 @@ def s2_composite(items):
         b[~m] = np.nan; g[~m] = np.nan; rd[~m] = np.nan
         if ref is None: ref = (tr, crs, b.shape)
         elif b.shape != ref[2]: log('S2: άλλο σχήμα, παράλειψη'); continue
-        blues.append(b); greens.append(g); reds.append(rd)
+        blues.append(b.astype('float16')); greens.append(g.astype('float16')); reds.append(rd.astype('float16'))
         log('S2:', f['id'], 'σύννεφα', p['eo:cloud_cover'], 'νερό', int(m.sum()))
-    B = np.nanmedian(np.stack(blues), 0); G = np.nanmedian(np.stack(greens), 0); R = np.nanmedian(np.stack(reds), 0)
+    B = np.nanmedian(np.stack(blues), 0).astype('float32'); del blues
+    G = np.nanmedian(np.stack(greens), 0).astype('float32'); del greens
+    R = np.nanmedian(np.stack(reds), 0).astype('float32'); del reds
     return B, G, R, ref, len(blues)
 
 # ---------- 2. ATL24 ----------
@@ -218,6 +223,25 @@ def robust_fit(x, y):
         m = np.abs(r) <= max(2.5 * s, 0.5)
     return float(m1), float(m0)
 
+def export_app(rep, depth, tr, crs):
+    """Για την εφαρμογή: πλέγμα WGS84 1/10800° (~10 m), PNG 8-bit γκρι, τιμή = βάθος×10 (0 = χωρίς τιμή, ως 25,5 m)."""
+    from rasterio.warp import reproject, Resampling
+    from rasterio.transform import from_origin
+    from PIL import Image
+    st = 1 / 10800.0; w = int(round((E - W) / st)); h = int(round((N - S) / st))
+    dst = np.full((h, w), np.nan, 'float32')
+    reproject(depth.astype('float32'), dst, src_transform=tr, src_crs=crs, dst_transform=from_origin(W, N, st, st), dst_crs='EPSG:4326', resampling=Resampling.bilinear, src_nodata=np.nan, dst_nodata=np.nan)
+    v = np.where(np.isfinite(dst), np.clip(np.round(dst * 10), 1, 255), 0).astype('uint8')
+    ys, xs = np.nonzero(v)
+    if not len(ys): return
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1  # κόβουμε στο κομμάτι με τιμές
+    v = v[y0:y1, x0:x1]; cid = os.environ.get('SDB_ID', AREA)
+    d = os.path.join(os.path.dirname(__file__), '..', '..', 'sdb', 'cy'); os.makedirs(d, exist_ok=True)
+    Image.fromarray(v, 'L').save(os.path.join(d, cid + '.png'), optimize=True)
+    meta = {'id': cid, 'n': N - y0 * st, 'w': W + x0 * st, 'st': st, 'px': [int(x1 - x0), int(y1 - y0)], 'rmse': rep.get('rmse'), 'by_depth': rep.get('by_depth'), 'bias': rep.get('bias'), 'scenes': rep.get('scenes'), 'test': rep.get('test')}
+    json.dump(meta, open(os.path.join(d, cid + '.json'), 'w'))
+    rep['app'] = meta
+
 def write(rep, depth, fit, tr, crs):
     from PIL import Image, ImageDraw
     if depth is not None:
@@ -237,6 +261,8 @@ def write(rep, depth, fit, tr, crs):
             d.point((px, py), fill=(220, 60, 40) if t_ else (40, 90, 200))
         d.line((40, 560, 580, 40), fill=(0, 0, 0)); d.text((45, 10), f"x=δορυφόρος, y=λέιζερ (0–25 m) · κόκκινο=έλεγχος RMSE {rep.get('rmse')} m", fill=(0, 0, 0))
         im.save(os.path.join(OUT, 'scatter.png'))
+    if depth is not None and rep.get('pass'):
+        export_app(rep, depth, tr, crs)
     json.dump(rep, open(os.path.join(OUT, 'report.json'), 'w'), ensure_ascii=False, indent=1)
     open(os.path.join(OUT, 'report.md'), 'w').write('# SDB ' + AREA + '\n\n```\n' + '\n'.join(LOG) + '\n```\n')
 

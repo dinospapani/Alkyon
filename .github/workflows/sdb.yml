@@ -1,16 +1,12 @@
-# Alkyon · βάθος από δορυφόρο (Sentinel-2 + ICESat-2 ATL24), πρώτη δοκιμή (Dinos 9/12/2026).
-# Τρέχει μόνο σε κλαδιά sdb-* ή με το χέρι. Γράφει μόνο στο tools/sdb/out/ του ίδιου κλαδιού. Δεν αγγίζει την εφαρμογή ούτε το main.
+# Alkyon · βάθος από δορυφόρο (Sentinel-2 + ICESat-2 ATL24) για τις ακτές της Κύπρου (Dinos 9/12/2026).
+# Τρέχει μόνο σε κλαδιά sdb-* ή με το χέρι. Γράφει μόνο στο tools/sdb/out/ και sdb/cy/ του ίδιου κλαδιού. Δεν αγγίζει το main.
 name: Satellite depth (SDB)
 on:
   workflow_dispatch:
-    inputs:
-      area:
-        description: 'Περιοχή'
-        default: latsi
   push:
     branches: ['sdb-*']
     paths:
-      - 'tools/sdb/sdb.py'
+      - 'tools/sdb/*.py'
       - '.github/workflows/sdb.yml'
 permissions:
   contents: write
@@ -18,26 +14,62 @@ concurrency:
   group: sdb-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  sdb:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    outputs:
+      cells: ${{ steps.p.outputs.cells }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy rasterio requests
+      - id: p
+        run: python3 tools/sdb/plan.py
+  cell:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        c: ${{ fromJson(needs.plan.outputs.cells) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
       - run: pip install --quiet numpy scipy rasterio h5py requests pillow
-      - name: SDB
+      - name: SDB ${{ matrix.c.id }}
         env:
           EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
-          SDB_AREA: ${{ inputs.area || 'latsi' }}
-        run: |
-          if [ -z "$EARTHDATA_TOKEN" ]; then echo "::warning::Δεν βρέθηκε το secret EARTHDATA_TOKEN"; fi
-          python3 tools/sdb/sdb.py
-      - name: Αποθήκευση αποτελεσμάτων στο κλαδί
+          SDB_AREA: ${{ matrix.c.id }}
+          SDB_ID: ${{ matrix.c.id }}
+          SDB_BBOX: ${{ matrix.c.bbox }}
+        run: python3 tools/sdb/sdb.py || echo "::warning::κελί ${{ matrix.c.id }} απέτυχε"
+      - uses: actions/upload-artifact@v4
         if: always()
+        with:
+          name: sdb-${{ matrix.c.id }}
+          path: |
+            tools/sdb/out/${{ matrix.c.id }}/report.json
+            tools/sdb/out/${{ matrix.c.id }}/report.md
+            tools/sdb/out/${{ matrix.c.id }}/scatter.png
+            sdb/cy/${{ matrix.c.id }}.*
+          if-no-files-found: ignore
+  collect:
+    needs: cell
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: art, pattern: 'sdb-*' }
+      - name: Ένωση και αποθήκευση στο κλαδί
         run: |
+          mkdir -p sdb/cy tools/sdb/out
+          for d in art/sdb-*; do [ -d "$d/sdb" ] && cp -r "$d/sdb/." sdb/; [ -d "$d/tools" ] && cp -r "$d/tools/." tools/; done
+          python3 tools/sdb/collect.py
           git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
-          git add tools/sdb/out || true
-          git diff --cached --quiet || git commit -m "SDB: αποτελέσματα ${{ inputs.area || 'latsi' }}"
-          git pull --rebase --autostash && git push || true
+          git add sdb tools/sdb/out
+          git diff --cached --quiet || git commit -m "SDB Κύπρος: κελιά και index"
+          git pull --rebase --autostash && git push
