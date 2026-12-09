@@ -1,0 +1,34 @@
+{
+ "cold": [
+  {
+   "run": 1,
+   "am_total_ms": 3156,
+   "am_wait_ms": 3168,
+   "useful_ms_since_nav": null,
+   "res": null
+  },
+  {
+   "run": 2,
+   "am_total_ms": 3097,
+   "am_wait_ms": 3130,
+   "useful_ms_since_nav": null,
+   "res": null
+  },
+  {
+   "run": 3,
+   "am_total_ms": 1519,
+   "am_wait_ms": 1528,
+   "useful_ms_since_nav": null,
+   "res": null
+  }
+ ],
+ "mem": [
+  {
+   "tag": "background 1m",
+   "app_pss_kb": 100886,
+   "renderer_pss_kb": 211244
+  }
+ ],
+ "dev": "14",
+ "alive_after_bg": true
+}
