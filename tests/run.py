@@ -3804,6 +3804,24 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# wreck-warn 1.14.218 (Dinos 9/12 09:42 + 10:41): ⚠ μόνο για κίνδυνο· Τομή βυθού στο «Σε αυτό το σημείο»')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("""window.ALKYON_SHOALS=[[35.07598,32.32618,35.7,'w',''],[35.07700,32.32000,null,'w',''],[35.07400,32.31900,8,'w','Δοκιμή'],[35.07500,32.32300,null,'r','']];""")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const f=AK.shoalIsHazard; o.rule=[f([0,0,35.7,'w','']),f([0,0,null,'w','']),f([0,0,8,'w','']),f([0,0,10,'w','']),f([0,0,30,'r',''])];
+          AlkyonCore.map().setView([35.0760,32.3215],15,{animate:false}); await W(600); AK.shallows.set(true); await W(3000);
+          const mk=[...document.querySelectorAll('.mk.shoal.osm')]; o.n=mk.length; o.lbl=mk.map(x=>(x.querySelector('b')||{}).textContent||'').sort();
+          const unk=mk.find(x=>(x.querySelector('b')||{}).textContent==='?'); if(unk){ unk.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300); o.toast=(document.querySelector('.toast')||{}).textContent||''; }
+          AK.shallows.set(false); await W(300);
+          AlkyonCore.map().fire('contextmenu',{latlng:L.latLng(35.0774,32.3167),originalEvent:{preventDefault(){}}}); await W(900);
+          const t=[...document.querySelectorAll('.pmgrid .ltile')].find(x=>/Τομή βυθού|Seabed section/.test(x.textContent)); o.tile=!!t; if(t){ t.click(); await W(2500); const st=AK.section.state(); o.sec=!!st&&Math.abs(st.lat-35.0774)<1e-4; AK.section.close(); }
+          return o; }""")
+        EL=lang=='el'
+        check('wreck-warn ('+lang+'): κανόνας ⚠ — ναυάγιο 35,7 m όχι · χωρίς βάθος ναι · 8 m ναι · 10 m ναι · βράχος ναι', r['rule']==[False,True,True,True,True], r)
+        check('wreck-warn ('+lang+'): στον χάρτη ⚠ μόνο το ναυάγιο 8 m, το ναυάγιο χωρίς βάθος («?», «άγνωστο βάθος») και ο βράχος· όχι το ναυάγιο 36 m',
+              r['n']==3 and r['lbl']==['','8 m','?'] and (('άγνωστο βάθος' in r.get('toast','')) if EL else ('depth unknown' in r.get('toast',''))), r)
+        check('wreck-warn ('+lang+'): «Σε αυτό το σημείο» → πλακίδιο «Τομή βυθού» ανοίγει την τομή από το σημάδι', r.get('tile') and r.get('sec'), r)
+        check('wreck-warn: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sdb-sect 1.14.217 (Dinos 9/12 08:21): βάθος από δορυφόρο (SDB) στην Τομή βυθού')
     import struct, zlib as _z
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
