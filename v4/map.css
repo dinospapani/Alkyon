@@ -1438,3 +1438,16 @@ body.secton .tabbar,body.secton #wxCard,body.secton .mcfab{visibility:hidden}
 .schd{width:34px;height:34px;border-radius:50%;background:#ef7d57;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #wxCard .wcsect{display:block;width:100%;margin-top:6px;min-height:40px;border:0;border-radius:10px;background:var(--surface-2);color:var(--accent);font:700 14px var(--font)}
 .fcsect{margin-top:8px;width:100%}
+
+/* gibs 1.14.219: υπόμνημα «Νερό vs κανονικό» */
+.gibsleg{position:fixed;left:12px;bottom:calc(var(--tabh,64px) + 96px + env(safe-area-inset-bottom));z-index:500;background:rgba(10,22,30,.86);color:#fff;border-radius:12px;padding:8px 10px;max-width:240px;font-size:12px;pointer-events:none}
+.gibsleg .glt{display:flex;align-items:center;gap:6px}.gibsleg .glb{flex:1;height:10px;border-radius:5px;min-width:120px}.gibsleg small{display:block;opacity:.85;margin-top:4px}
+body:not(.mapon) .gibsleg{display:none}
+
+/* dls-data 1.14.220: Τοπωνύμια θάλασσας (ΤΚΧ) */
+.leaflet-marker-icon.dlsn{display:flex;align-items:center;gap:4px;white-space:nowrap;transform-origin:0 50%}
+.dlsn i{width:7px;height:7px;border-radius:50%;background:#e8f4fb;border:1.5px solid #0b3a55;flex:none}
+.dlsn span{font:italic 600 12px/1.1 var(--font,system-ui);color:#eaf6ff;text-shadow:0 0 3px #04121c,0 0 2px #04121c,0 1px 2px #04121c}
+.dlsn.kr i,.dlsn.ks i{border-color:#ff8a1f;background:#ffcf99}.dlsn.kr span,.dlsn.ks span{color:#ffd9ae}
+.dlsn.kb span,.dlsn.ki span{font-size:13px;letter-spacing:.02em}.dlsn.kb i{display:none}
+.dlssheet .dlsnm{font-size:18px;margin:0 0 4px}

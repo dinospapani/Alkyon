@@ -2661,8 +2661,8 @@ with sync_playwright() as p:
           const pin=document.querySelector('.mk.mpin .mpdot').getBoundingClientRect(); o.pinAbove=pin.bottom<sh.getBoundingClientRect().top;
           localStorage.setItem('alkyon-pin-dragged','1'); AK.closeSheet&&AK.closeSheet(); await W(400); sh=await open(); o.hint2=!!sh.querySelector('.pmhint'); return o; }""")
         pg.screenshot(path='/tmp/pinfit-'+lg+'.png')
-        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 11 πλακίδια σε 3 σειρές (4 ανά σειρά) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
-              r['fit'] and r['n']==11 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
+        check('Χάρτης ('+lg+' '+str(vw)+'×'+str(vh)+'): «Σε αυτό το σημείο» χωρά ΧΩΡΙΣ κύλιση· 12 πλακίδια σε 3 σειρές (4 ανά σειρά, wreck-warn 1.14.218: + «Τομή βυθού», δηλωμένη αλλαγή test) με «Ρύθμιση θέσης»· γράμματα ≥ 12 px, αφή ≥ 44 px· το σημάδι πάνω από το φύλλο· η οδηγία «Σύρε» φεύγει μετά το πρώτο σύρσιμο (pin-fit)',
+              r['fit'] and r['n']==12 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
     # one-cross (Dinos 2/12 21:19): ένας σταυρός παντού, ίδιο σχήμα με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία)· πιο διάφανος χωρίς στρώμα, πλήρης στην επιλογή σημείου
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__oc){sessionStorage.__oc=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
     c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
@@ -3804,6 +3804,113 @@ with sync_playwright() as p:
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
     check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Α 1.14.220 (Dinos 9/12 10:35): Τοπωνύμια θάλασσας ΤΚΧ — κρυφά (admin + testers), OSM Κύπρου κρυμμένα')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.078,32.316],14,{animate:false}); await W(600);
+          document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
+          const g=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Κανόνες και πλοήγηση|Rules and navigation)$/.test(d.querySelector('.mcst').textContent));
+          const t=g&&g.querySelector('.ltile[data-fk="l:dlsn"]'); o.tile=!!t; o.off=t?t.getAttribute('aria-pressed'):null; document.querySelector('.mcdim').click(); await W(400);
+          AK.shallows.set(true); await W(2500); o.osmBefore=[...document.querySelectorAll('.snm span')].map(x=>x.textContent);
+          AK.dlsNames.set(true); await W(1500); AK.shallows.set(true); await W(2500);
+          o.dls=[...document.querySelectorAll('.dlsn span')].map(x=>x.textContent); o.osmAfter=[...document.querySelectorAll('.snm span')].map(x=>x.textContent);
+          const mk=[...document.querySelectorAll('.leaflet-marker-icon.dlsn')].find(x=>/Μανόλης|Manólis/.test(x.textContent)); if(mk){ mk.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(500); o.sheet=([...document.querySelectorAll('.sheet.on')].pop()||{}).innerText||''; }
+          AK.dlsNames.set(false); AK.shallows.set(false); await W(300);
+          localStorage.setItem('alkyon-dls-test','0'); o.ok0=AK.dlsNames.ok(); AK.dlsNames.set(true); await W(500); o.dls0=document.querySelectorAll('.dlsn').length; localStorage.setItem('alkyon-dls-test','1');
+          return o; }""")
+        EL=lang=='el'
+        check('dls-data ('+lang+'): πλακίδιο «Τοπωνύμια θάλασσας» στους «Κανόνες και πλοήγηση» (κλειστό)· ετικέτες ΤΚΧ στο Λατσί ('+('Μανόλης' if EL else 'Manólis')+')',
+              r['tile'] and r['off']=='false' and any(('Μανόλης' if EL else 'Manólis') in x for x in r['dls']), r)
+        check('dls-data ('+lang+'): με ανοιχτά τα ΤΚΧ τα OSM της Κύπρου κρύβονται (Manolis Bay) εκτός από τη λίστα KEEP (Amphitheatre)',
+              'Manolis Bay' in r['osmBefore'] and 'Manolis Bay' not in r['osmAfter'] and 'Amphitheatre' in r['osmAfter'], r)
+        check('dls-data ('+lang+'): πάτημα → φύλλο με είδος και πηγή ΤΚΧ· χωρίς πρόσβαση (όχι admin/tester) δεν ανάβει',
+              (('Τμήμα Κτηματολογίου' in r.get('sheet','')) if EL else ('Department of Lands and Surveys' in r.get('sheet',''))) and r['ok0'] is False and r['dls0']==0, r)
+        check('dls-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Β 1.14.221 (Dinos 9/12 10:35 + 11:39): απαγορεύσεις ΤΚΧ χωρίς νέο κουμπί — κρυφά (admin + testers)')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; await AK.dlsZones.load(); await W(300);
+          const R=(rk,m,d)=>{ const x=AK.zoneRule({rk:rk},m,d?new Date(d):new Date('2026-07-15')); return x&&x.k; };
+          o.swim=[R('swim','shore'),R('swim','boat'),R('swim','spear')]; o.nets=[R('nets5','boat'),R('nets5','spear')]; o.pro=R('pro','boat');
+          const lara=AK.dlsZones.bans().find(z=>z.rk==='lara'); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
+          o.nb=AK.dlsZones.bans().length; o.nr=AK.dlsZones.restr().length;
+          const sw=AK.dlsZones.restr().find(z=>z.rk==='swim'), rg=sw.p.reduce((a,x)=>x.length>a.length?x:a,[]), cy=rg.reduce((a,p)=>[a[0]+p[0]/rg.length,a[1]+p[1]/rg.length],[0,0]);
+          localStorage.setItem('alkyon-v4-fprof','"boat"'); const zb=AK.zoneCheck(cy[0],cy[1]); o.zcB=[zb&&zb.z.rk,zb&&zb.inside,zb&&zb.rule&&zb.rule.k];
+          localStorage.setItem('alkyon-dls-test','0'); const zo=AK.zoneCheck(cy[0],cy[1]); o.zcOff=zo?(zo.z.src||'zones'):null; localStorage.setItem('alkyon-dls-test','1');
+          AlkyonCore.map().setView([34.9,32.33],12,{animate:false}); await W(1500);
+          let n=0; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polygon && l.options.color==='#ff3b30') n++; }); o.redPolys=n;
+          return o; }""")
+        check('dls-data Β ('+lang+'): κανόνες ανά τρόπο — λουόμενοι: ακτή ℹ, σκάφος ⛔, ψαροντούφεκο ⛔ · δίχτυα 5 m και επαγγελματικά δεν αφορούν καλάμι · Λάρα όπως σήμερα',
+              r['swim']==['info','ban','ban'] and r['nets']==['ok','ok'] and r['pro']=='ok' and r['lara']==['ban','info','ok'], r)
+        check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
+              r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
+        check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Γ 1.14.222 (Dinos 9/12 11:21): καλύτερη πηγή βάθους ανά ζώνη — κρυφά (admin + testers)')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-dsign2','-1');}")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
+          o.z=[30,60,90].map(d=>Math.round(at(d).z*10)/10); o.unk=P.filter(q=>q.unk&&q.d<120).length; o.dls=!!(s.grid&&s.grid.dls); o.foot=document.querySelector('.sectp .scsrc').innerText; AK.section.close(); await W(300);
+          const g=s.grid; let bad=0, cons=0; for(let k=0;k<g.data.length;k++){ const v=g.data[k], e=g.emod[k], f=g.safe[k]; if(f>v+1e-6) bad++; if((v<10||e<10)&&Math.abs(v-e)>2){ cons++; if(Math.abs(f-Math.min(v,e))>1e-6) bad++; } } o.bad=bad; o.cons=cons; o.res=g.res;
+          AlkyonCore.map().setView([35.0762,32.3256],15,{animate:false}); await W(500); AK.shallows.set(true); await W(4000);
+          const mk=[...document.querySelectorAll('.mk.shoal.osm')]; o.nmk=mk.length; let tdls=''; for(const m of mk){ m.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(150); const t=(document.querySelector('.toast')||{}).textContent||''; if(/ΤΚΧ|DLS/.test(t)){ tdls=t; break; } } o.tdls=tdls; AK.shallows.set(false);
+          return o; }""")
+        EL=lang=='el'
+        check('dls-data Γ ('+lang+'): Τομή Λατσί 165° με ΤΚΧ (+δορυφόρο ως 10 m): βάθη 30/60/90 m λογικά (2–15 m), χωρίς «Άγνωστο», πηγή «ΤΚΧ»',
+              r['dls'] and all(2<z<15 for z in r['z']) and r['unk']==0 and ('ΤΚΧ' in r['foot'] if EL else 'DLS' in r['foot']), r)
+        check('dls-data Γ ('+lang+'): ασφάλεια — το «safe» δεν είναι ποτέ βαθύτερο από το εμφανιζόμενο και στη διαφωνία > 2 m σε < 10 m κρατά το ρηχότερο· λεπτότερο πλέγμα',
+              r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
+        check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
+        check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
+    import struct as _st, zlib as _zz
+    def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')
+    GP=_gp()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); GU=[]
+        c.route('**/gibs.earthdata.nasa.gov/**',lambda r: (GU.append(r.request.url), r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=GP)))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([34.9,33.6],8,{animate:false}); await W(500);
+          document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
+          const sea=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Θάλασσα|Sea)$/.test(d.querySelector('.mcst').textContent));
+          o.tiles=sea?[...sea.querySelectorAll('.ltile b')].map(b=>b.textContent):[];
+          for(const k of ['gsat','ganom','gchl']){ const t=sea&&sea.querySelector('.ltile[data-fk="l:'+k+'"]'); if(t) t.click(); await W(300); }
+          document.querySelector('.mcdim').click(); await W(1500);
+          o.leg=(document.querySelector('.gibsleg')||{}).innerText||''; o.legVis=!!document.querySelector('.gibsleg:not([hidden])');
+          o.y1=AK.gibsUrl('gsat'); o.y2=AK.gibsUrl('ganom');
+          return o; }""")
+        u=' '.join(GU); EL=lang=='el'
+        import datetime as _d
+        y1=(_d.datetime.utcnow()-_d.timedelta(days=1)).strftime('%Y-%m-%d'); y2=(_d.datetime.utcnow()-_d.timedelta(days=2)).strftime('%Y-%m-%d')
+        check('gibs ('+lang+'): 3 νέα πλακίδια στη «Θάλασσα»', all(x in r['tiles'] for x in (['Δορυφόρος (χθες)','Νερό vs κανονικό','Τροφή (NASA)'] if EL else ['Satellite (yesterday)','Water vs normal','Food (NASA)'])), r)
+        check('gibs ('+lang+'): ζητά GIBS WMTS με σωστό layer και ημερομηνία (χθες / προχθές) και δείχνει υπόμνημα −3…+3°',
+              'VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/'+y1 in u and 'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/'+y2 in u and 'VIIRS_NOAA20_Chlorophyll_a/default/'+y1 in u and r['legVis'] and '+3°' in r['leg'], [r,u[:300]])
+        r2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-v4-sstsrc',JSON.stringify('sat')); AK.sst.set(true); AlkyonCore.map().setView([40,-30],6,{animate:false}); await W(2500);
+          return [(document.querySelector('.sstleg')||{}).innerText||'']; }""")
+        check('gibs ('+lang+'): «Νερό › Δορυφόρος» στον Ατλαντικό → NASA MUR (GIBS)', 'GHRSST_L4_MUR_Sea_Surface_Temperature/default/'+y2 in ' '.join(GU) and 'MUR' in r2[0], [r2,' '.join(GU)[-300:]])
+        check('gibs: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# wreck-warn 1.14.218 (Dinos 9/12 09:42 + 10:41): ⚠ μόνο για κίνδυνο· Τομή βυθού στο «Σε αυτό το σημείο»')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("""window.ALKYON_SHOALS=[[35.07598,32.32618,35.7,'w',''],[35.07700,32.32000,null,'w',''],[35.07400,32.31900,8,'w','Δοκιμή'],[35.07500,32.32300,null,'r','']];""")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const f=AK.shoalIsHazard; o.rule=[f([0,0,35.7,'w','']),f([0,0,null,'w','']),f([0,0,8,'w','']),f([0,0,10,'w','']),f([0,0,30,'r',''])];
+          AlkyonCore.map().setView([35.0760,32.3215],15,{animate:false}); await W(600); AK.shallows.set(true); await W(3000);
+          const mk=[...document.querySelectorAll('.mk.shoal.osm')]; o.n=mk.length; o.lbl=mk.map(x=>(x.querySelector('b')||{}).textContent||'').sort();
+          const unk=mk.find(x=>(x.querySelector('b')||{}).textContent==='?'); if(unk){ unk.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300); o.toast=(document.querySelector('.toast')||{}).textContent||''; }
+          AK.shallows.set(false); await W(300);
+          AlkyonCore.map().fire('contextmenu',{latlng:L.latLng(35.0774,32.3167),originalEvent:{preventDefault(){}}}); await W(900);
+          const t=[...document.querySelectorAll('.pmgrid .ltile')].find(x=>/Τομή βυθού|Seabed section/.test(x.textContent)); o.tile=!!t; if(t){ t.click(); await W(2500); const st=AK.section.state(); o.sec=!!st&&Math.abs(st.lat-35.0774)<1e-4; AK.section.close(); }
+          return o; }""")
+        EL=lang=='el'
+        check('wreck-warn ('+lang+'): κανόνας ⚠ — ναυάγιο 35,7 m όχι · χωρίς βάθος ναι · 8 m ναι · 10 m ναι · βράχος ναι', r['rule']==[False,True,True,True,True], r)
+        check('wreck-warn ('+lang+'): στον χάρτη ⚠ μόνο το ναυάγιο 8 m, το ναυάγιο χωρίς βάθος («?», «άγνωστο βάθος») και ο βράχος· όχι το ναυάγιο 36 m',
+              r['n']==3 and r['lbl']==['','8 m','?'] and (('άγνωστο βάθος' in r.get('toast','')) if EL else ('depth unknown' in r.get('toast',''))), r)
+        check('wreck-warn ('+lang+'): «Σε αυτό το σημείο» → πλακίδιο «Τομή βυθού» ανοίγει την τομή από το σημάδι', r.get('tile') and r.get('sec'), r)
+        check('wreck-warn: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sdb-sect 1.14.217 (Dinos 9/12 08:21): βάθος από δορυφόρο (SDB) στην Τομή βυθού')
     import struct, zlib as _z
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()

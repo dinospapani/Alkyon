@@ -29,7 +29,8 @@ function getGrid(bb,safe){
   if(last&&last.safe===!!safe&&bb.s>=last.s&&bb.n<=last.n&&bb.w>=last.w&&bb.e<=last.e&&Date.now()-last.t<600000) return Promise.resolve(last.g);
   var res=Math.max(RES0,Math.max(bb.n-bb.s,bb.e-bb.w)/(safe?MAXC_SAFE:MAXC));
   if(!window.AlkyonBathy||!window.AlkyonBathy.fetchGrid) return Promise.reject(new Error('nodata'));
-  return window.AlkyonBathy.fetchGrid(bb,res).then(function(g){ last={s:bb.s,n:bb.n,w:bb.w,e:bb.e,t:Date.now(),g:g,safe:!!safe}; return g; });
+  var DB=window.AK&&window.AK.depthBest; /* dls-data Γ 1.14.222: ασφαλής διαδρομή με το συντηρητικό βάθος (ρηχότερο στη διαφωνία) — admin + testers */
+  return window.AlkyonBathy.fetchGrid(bb,res).then(function(g){ return DB&&DB.on()?DB.improve(bb,g,true).then(function(g2){ return g2&&g2.safe?{w:g2.w,h:g2.h,data:g2.safe,x0:g2.x0,y0:g2.y0,dx:g2.dx,dy:g2.dy,res:g2.res,nodata:null,dls:g2.dls}:g2; }):g; }).then(function(g){ last={s:bb.s,n:bb.n,w:bb.w,e:bb.e,t:Date.now(),g:g,safe:!!safe}; return g; });
 }
 /* route-safe: ακτογραμμή + κυματοθραύστες/μώλοι/προβλήτες από το OpenStreetMap → [[[lat,lon],…],…] (null αν δεν φορτώθηκε) */
 var OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'], osmC={};

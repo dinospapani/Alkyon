@@ -299,7 +299,7 @@ function sstDraw(){
   sstCv.width=Math.round(SW*dpr); sstCv.height=Math.round(SH*dpr); sstCv.style.width=SW+'px'; sstCv.style.height=SH+'px'; pinSst(); B.ovMark(map,sstCv,sox,soy);
   var cx=sstCv.getContext('2d'); cx.setTransform(dpr,0,0,dpr,sox*dpr,soy*dpr); cx.clearRect(-sox,-soy,SW,SH);
   var SRC=B.ls.get('alkyon-v4-sstsrc','model')==='sat'?'sat':'model'; if(B.satWater) B.satWater(sstOn&&mapOn()&&SRC==='sat');
-  if(sstOn&&mapOn()&&SRC==='sat'){ sstCv.style.opacity='0'; var si=B.satWaterInfo?B.satWaterInfo():null; B.sstLegend&&B.sstLegend({sat:true,lo:si&&si.range?si.range[0]:15,hi:si&&si.range?si.range[1]:30,day:si&&si.day}); return; }
+  if(sstOn&&mapOn()&&SRC==='sat'){ sstCv.style.opacity='0'; var si=B.satWaterInfo?B.satWaterInfo():null; B.sstLegend&&B.sstLegend({sat:true,mur:!!(si&&si.mur),lo:si&&si.range?si.range[0]:15,hi:si&&si.range?si.range[1]:30,day:si&&si.day}); return; }
   if(!sstOn||!mapOn()||!sstG){ sstCv.style.opacity='0'; B.sstLegend&&B.sstLegend(null); return; }
   var st=8, gw=Math.ceil(SW/st)+1, gh=Math.ceil(SH/st)+1, V=new Float32Array(gw*gh), A=new Uint8Array(gw*gh), lo=1e9, hi=-1e9, lat=[], lon=[];
   for(var y=0;y<gh;y++) lat.push(map.containerPointToLatLng([0,y*st-soy]).lat); for(var x=0;x<gw;x++) lon.push(map.containerPointToLatLng([x*st-sox,0]).lng);
@@ -342,9 +342,9 @@ B.sstLegend=function(L2){ if(!L2){ if(legEl) legEl.hidden=true; return; }
   /* 1.9.12: πηγή: μοντέλο (τώρα και πρόγνωση, με τιμές και μέτωπα) ή δορυφόρος (χθες, 1 km) */
   function srcRow(){ var r=document.createElement('div'); r.className='slsrc'; var cur=L2.sat?'sat':'model';
     [['model',T('Μοντέλο','Model')],['sat',T('Δορυφόρος (χθες)','Satellite (yesterday)')]].forEach(function(o){ var b=document.createElement('button'); b.type='button'; b.textContent=o[1]; b.setAttribute('aria-pressed',String(cur===o[0])); b.addEventListener('click',function(){ B.ls.set('alkyon-v4-sstsrc',o[0]); sstDraw(); }); r.append(b); }); return r; }
-  if(L2.sat){ legEl.hidden=false; legEl.replaceChildren(); var TH=['#04232f','#16357a','#4f3a9e','#87449a','#c24f80','#ee6a54','#fb9b3a','#e8fa5b'], U0=window.AlkyonUnits, f0=function(v){ return U0&&U0.temp?U0.temp(v,0):Math.round(v)+'°'; };
+  if(L2.sat){ legEl.hidden=false; legEl.replaceChildren(); var TH=L2.mur?['rgb(45,0,28)','rgb(103,8,110)','rgb(31,48,121)','rgb(43,142,221)','rgb(120,211,0)','rgb(255,137,0)','rgb(171,25,0)','rgb(110,3,0)']:['#04232f','#16357a','#4f3a9e','#87449a','#c24f80','#ee6a54','#fb9b3a','#e8fa5b'], /* gibs 1.14.219: εκτός Μεσογείου NASA MUR (0–32 °C, χρώματα GIBS) */ U0=window.AlkyonUnits, f0=function(v){ return U0&&U0.temp?U0.temp(v,0):Math.round(v)+'°'; };
     var t0=document.createElement('div'); t0.className='slt'; t0.innerHTML='<b></b><span class="slb" style="background:linear-gradient(90deg,'+TH.join(',')+')"></span><b></b>'; t0.children[0].textContent=f0(L2.lo); t0.children[2].textContent=f0(L2.hi); legEl.append(t0);
-    var n0=document.createElement('small'); n0.textContent=T('Μέτρηση δορυφόρου','Satellite measurement')+(L2.day?' '+L2.day.slice(8,10)+'/'+L2.day.slice(5,7):'')+T(' · 1 km · χωρίς πρόγνωση. Τα μέτωπα φαίνονται ως απότομη αλλαγή χρώματος.',' · 1 km · no forecast. Fronts show as a sharp colour change.'); legEl.append(n0);
+    var n0=document.createElement('small'); n0.textContent=(L2.mur?'NASA/JPL MUR · ':'')+T('Μέτρηση δορυφόρου','Satellite measurement')+(L2.day?' '+L2.day.slice(8,10)+'/'+L2.day.slice(5,7):'')+T(' · 1 km · χωρίς πρόγνωση. Τα μέτωπα φαίνονται ως απότομη αλλαγή χρώματος.',' · 1 km · no forecast. Fronts show as a sharp colour change.'); legEl.append(n0);
     legEl.append(srcRow()); return; }
   var g=SC.map(function(c){ return 'rgb('+c[1].map(Math.round).join(',')+') '+Math.round(c[0]*100)+'%'; }).join(','), U=window.AlkyonUnits, f=function(v){ return U&&U.temp?U.temp(v,1):B.num(v,1)+'°'; };
   legEl.hidden=false; legEl.replaceChildren();

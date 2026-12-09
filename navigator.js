@@ -152,6 +152,7 @@ function details(f){
 /* ---------- επίπεδο ---------- */
 function draw(list){
   list.slice().sort(function(a,c){ return (a.l||0)-(c.l||0); }).forEach(function(f){
+    if(window.AK&&AK.dlsZones&&AK.dlsZones.hidePS(f)) return; /* dls-data Β 1.14.221: στην Κύπρο οι «Περιορισμοί» του ΤΚΧ (admin + testers) */
     /* 1.12.8: όπως στο Navigator: περίγραμμα και γέμισμα με το χρώμα του επιπέδου προστασίας (LFP). Τι ισχύει για καλάμι φαίνεται με πάτημα. */
     /* στάδιο 4 (28/11/2026, αίτημα #7): μεγάλες περιοχές (> 500 km²) χωρίς σαφή κανόνα για το καλάμι (π.χ. «Ωκεανίς» δυτικά/νότια της Κύπρου)
        σχεδιάζονται μόνο με διακεκομμένο περίγραμμα, χωρίς γέμισμα, ώστε να μη «βάφουν» όλη τη θάλασσα. Οι κανόνες τους φαίνονται με πάτημα, όπως πριν. */
@@ -166,8 +167,8 @@ function build(){
   draw(DATA);
 }
 map.on('moveend',function(){ if(on) load().catch(function(){}); });
-function show(){ return load().then(function(){ build(); if(!map.hasLayer(group)) group.addTo(map); try{ map.attributionControl.addAttribution(ATTR); }catch(e){} }); }
-function hide(){ if(group&&map.hasLayer(group)) map.removeLayer(group); try{ map.attributionControl.removeAttribution(ATTR); }catch(e){} }
+function show(){ return load().then(function(){ build(); if(!map.hasLayer(group)) group.addTo(map); try{ if(window.AK&&AK.dlsZones) AK.dlsZones.drawR(true); }catch(e){} try{ map.attributionControl.addAttribution(ATTR); }catch(e){} }); }
+function hide(){ try{ if(window.AK&&AK.dlsZones) AK.dlsZones.drawR(false); }catch(e){} if(group&&map.hasLayer(group)) map.removeLayer(group); try{ map.attributionControl.removeAttribution(ATTR); }catch(e){} }
 function set(v){
   on=!!v; b.setAttribute('aria-pressed',String(on)); C.lsSet(KEY,on);
   if(on) show().catch(function(){ on=false; b.setAttribute('aria-pressed','false'); C.lsSet(KEY,false); try{ C.toast(T('Δεν φορτώθηκαν οι περιοχές. Χρειάζεται ίντερνετ την πρώτη φορά.','Could not load the areas. Internet is needed the first time.')); }catch(e){} });
@@ -269,5 +270,5 @@ function onPos(lat,lon){
   }).catch(function(){});
 }
 window.addEventListener('alkyon-pos',function(e){ var d=e&&e.detail; if(d) onPos(d.lat,d.lon); });
-window.AlkyonNav={faint:faint,hits:hits,load:load,tap:tapSheet,waters:watersAt,loadWaters:loadWaters,on:function(){ return on; },data:function(){ return DATA; }};
+window.AlkyonNav={rebuild:function(){ if(group&&map){ map.removeLayer(group); group=null; } if(on) show(); },faint:faint,hits:hits,load:load,tap:tapSheet,waters:watersAt,loadWaters:loadWaters,on:function(){ return on; },data:function(){ return DATA; }};
 })();

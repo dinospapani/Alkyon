@@ -37,7 +37,15 @@ var LARA={
     if(sum) return {k:'info',t:T('Λάρα: επιτρέπεται το καλάμι από την ακτή. Όχι παραμονή στην ακτή από 1 ώρα πριν τη δύση ως την ανατολή (1/6–30/9).','Lara: rod fishing from the shore is allowed. No staying on the shore from 1 hour before sunset until sunrise (1/6–30/9).')};
     return {k:'ok',t:isSpear(m)?T('Λάρα: σήμερα δεν ισχύει απαγόρευση για ψαροντούφεκο από την ακτή (ισχύει 1/6–30/9).','Lara: no restriction for shore spearfishing today (applies 1/6–30/9).'):T('Λάρα: το καλάμι από την ακτή επιτρέπεται όλο τον χρόνο.','Lara: rod fishing from the shore is allowed all year.')}; }
 };
-var RULES=[LARA];
+/* dls-data Β 1.14.221: κανόνες ΤΚΧ ανά τρόπο (z.rk από το v4/dlszones.js· μόνο admin + testers μέχρι την άδεια ΤΚΧ) */
+var SWIM={is:function(z){ return z.rk==='swim'; },
+  at:function(m){ if(m==='shore') return {k:'info',t:T('Περιοχή λουομένων: επιτρέπεται μόνο το ψάρεμα από την ακτή.','Bathing area: only fishing from the shore is allowed.')};
+    return {k:'ban',t:T('Περιοχή λουομένων: απαγορεύεται κάθε ψάρεμα εκτός από την ακτή (και το ψαροντούφεκο).','Bathing area: all fishing except from the shore is prohibited (spearfishing too).')}; }};
+var NETS5={is:function(z){ return z.rk==='nets5'; },
+  at:function(m,d){ var s=inMd(d,'05-01','10-31'); return {k:'ok',t:s?T('Ως την ισοβαθή των 5 m: απαγορεύονται τα δίχτυα από σκάφος 1/5–31/10· το καλάμι και το ψαροντούφεκο επιτρέπονται.','To the 5 m depth line: nets from a boat are prohibited 1/5–31/10; rod and spearfishing are allowed.'):T('Ως την ισοβαθή των 5 m: τα δίχτυα από σκάφος απαγορεύονται 1/5–31/10 (σήμερα όχι).','To the 5 m depth line: nets from a boat are prohibited 1/5–31/10 (not today).')}; }};
+var PRO={is:function(z){ return z.rk==='pro'; },
+  at:function(){ return {k:'ok',t:T('Αφορά μόνο επαγγελματικά εργαλεία (γριγρί, τράτα, δράγα)· όχι το καλάμι, το ψαροντούφεκο ή τη συρτή.','Applies only to commercial gear (purse seine, trawl, dredge); not rod, spearfishing or trolling.')}; }};
+var RULES=[SWIM,NETS5,PRO,LARA];
 function ruleOf(z){ if(!z) return null; for(var i=0;i<RULES.length;i++) if(RULES[i].is(z)) return RULES[i]; return null; }
 
 B.zoneMode=mode;

@@ -39,8 +39,9 @@ function cacheGet(k){ try{ if(!window.caches) return Promise.resolve(null); retu
 function cachePut(k,g){ try{ if(!window.caches) return; var p=pack(g), b=new ArrayBuffer(48+p.q.byteLength); new Float64Array(b,0,6).set([p.w,p.h,p.x0,p.y0,p.dx,p.dy]); new Int16Array(b,48).set(p.q);
     caches.open(CN).then(function(c){ return c.put('/__sh/'+k,new Response(b,{headers:{'content-type':'application/octet-stream'}})); }).catch(function(){}); }catch(e){} }
 function tile(i,j){ var k=tkey(i,j); if(TILES[k]) return Promise.resolve(TILES[k]); if(PEND[k]) return PEND[k];
-  PEND[k]=cacheGet(k).then(function(g){ if(g) return g; var b={w:+(i*TS).toFixed(4),s:+(j*TS).toFixed(4),e:+((i+1)*TS).toFixed(4),n:+((j+1)*TS).toFixed(4)};
-      return loadBathy().then(function(){ if(!window.AlkyonBathy) throw new Error('nobathy'); return window.AlkyonBathy.fetchGrid(b,RES); }).then(function(gg){ cachePut(k,gg); return gg; }); })
+  var DB=B.depthBest&&B.depthBest.on()?B.depthBest:null; /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers)· χωρίς την κοινή μνήμη (κρατά και το «safe») */
+  PEND[k]=(DB?Promise.resolve(null):cacheGet(k)).then(function(g){ if(g) return g; var b={w:+(i*TS).toFixed(4),s:+(j*TS).toFixed(4),e:+((i+1)*TS).toFixed(4),n:+((j+1)*TS).toFixed(4)};
+      return loadBathy().then(function(){ if(!window.AlkyonBathy) throw new Error('nobathy'); return window.AlkyonBathy.fetchGrid(b,RES); }).then(function(gg){ if(DB) return DB.improve(b,gg); cachePut(k,gg); return gg; }); })
     .then(function(g){ var t={g:g,a:analyze(g),img:null}; TILES[k]=t; delete PEND[k]; return t; },function(e){ delete PEND[k]; throw e; });
   return PEND[k]; }
 function need(){ var b=map.getBounds().pad(.35), out=[]; for(var i=Math.floor(b.getWest()/TS);i<=Math.floor(b.getEast()/TS);i++) for(var j=Math.floor(b.getSouth()/TS);j<=Math.floor(b.getNorth()/TS);j++) out.push([i,j]); return out; }
@@ -55,9 +56,17 @@ function tileImg(t,S){ var W=wxOn(), key=S+(W?'w':''); if(t.img&&t.imgS===key) r
   px.putImageData(im,0,0); t.img=pc; t.imgS=key; return pc; }
 var KIND={r:T('βράχος κάτω από το νερό','submerged rock'),a:T('βράχος στην επιφάνεια','rock awash'),c:T('βράχος που σκεπάζεται','rock that covers'),R:T('βράχος','rock'),w:T('ναυάγιο','wreck'),o:T('εμπόδιο','obstruction'),f:T('ύφαλος','reef'),s:T('ξέρα','shoal')};
 function kind(c){ return KIND[c]||T('ξέρα','shoal'); }
-function shoalMk(lat,lon,dep,src,nm){ var lbl=dep!=null?((dep<1?'<1':Math.round(dep))+' m'):'';
-  return L.marker([lat,lon],{keyboard:false,icon:L.divIcon({className:'mk shoal'+(src==='osm'?' osm':''),iconSize:null,html:'<i>⚠</i>'+(lbl?'<b>'+lbl.replace(/</g,'&lt;')+'</b>':'')})})
-    .on('click',function(){ B.toast(src==='osm'?(T('Από το OpenStreetMap: ','From OpenStreetMap: ')+(nm||T('ξέρα / βράχος','shoal / rock'))+(dep!=null?T(' · βάθος ~',' · depth ~')+dep+' m':'')+T(' (σήμα χάρτη, ενδεικτικό).',' (chart mark, indicative).')):(T('Ξέρα μακριά από την ακτή: ελάχιστο βάθος ~','Offshore shoal: minimum depth ~')+(dep<1?'<1':Math.round(dep))+T(' m (EMODnet, ενδεικτικό· μπορεί να είναι πιο ρηχή).',' m (EMODnet, indicative; it may be shallower).')),8000); }); }
+/* wreck-warn 1.14.218 (Dinos 9/12 09:42 «Ναι, σε όλο τον κόσμο»): ⚠ μόνο για πραγματικό κίνδυνο πλοήγησης.
+   Ναυάγιο πιο βαθιά από LIM (10 m) → όχι ⚠, όχι συναγερμός (φαίνεται ως ⚓ στη «Δομή βυθού»). Ναυάγιο χωρίς βάθος → μένει ⚠ «άγνωστο βάθος». */
+function isHaz(s){ return !(s&&s[3]==='w'&&s[2]!=null&&s[2]>LIM); }
+/* dls-data Γ 1.14.222: βράχοι ΤΚΧ (layer 26) πάνω από 30 m από την ακτογραμμή → ⚠ (admin + testers)· διπλοί με OSM (≤ ~50 m) → ένας */
+var DR=null, DRP=null;
+function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=fetch('data/cy-rocks.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
+function allShoals(){ var R=dlsRocks(); if(!R.length) return SH||[]; return (SH||[]).concat(R.filter(function(r){ return !(SH||[]).some(function(s){ return Math.abs(s[0]-r[0])<0.00045&&Math.abs(s[1]-r[1])<0.00055; }); })); }
+B.shoalIsHazard=isHaz;
+function shoalMk(lat,lon,dep,src,nm,wk){ var lbl=dep!=null?((dep<1?'<1':Math.round(dep))+' m'):(wk?'?':'');
+  return L.marker([lat,lon],{keyboard:false,icon:L.divIcon({className:'mk shoal'+(src!=='emod'?' osm':''),iconSize:null,html:'<i>⚠</i>'+(lbl?'<b>'+lbl.replace(/</g,'&lt;')+'</b>':'')})})
+    .on('click',function(){ B.toast(src!=='emod'?((src==='dls'?T('Από το ΤΚΧ: ','From DLS: '):T('Από το OpenStreetMap: ','From OpenStreetMap: '))+(nm||T('ξέρα / βράχος','shoal / rock'))+(dep!=null?T(' · βάθος ~',' · depth ~')+dep+' m':(wk?T(' · άγνωστο βάθος',' · depth unknown'):''))+T(' (σήμα χάρτη, ενδεικτικό).',' (chart mark, indicative).')):(T('Ξέρα μακριά από την ακτή: ελάχιστο βάθος ~','Offshore shoal: minimum depth ~')+(dep<1?'<1':Math.round(dep))+T(' m (EMODnet, ενδεικτικό· μπορεί να είναι πιο ρηχή).',' m (EMODnet, indicative; it may be shallower).')),8000); }); }
 /* 1.14.8: ισοβαθείς 10 / 5 / 2 m (όπως οι γραμμές στους ναυτικούς χάρτες), από το ίδιο πλέγμα, σε ενιαίο πλέγμα όλου του χάρτη
    ώστε οι γραμμές να συνεχίζουν από πλακίδιο σε πλακίδιο. Στεριά = 0 m, άρα η γραμμή των 10 m κλείνει μέσα της τα ρηχά και τις ξέρες. */
 var dI=1e9, dJ=1e9, dT=null; /* 1.14.11: το τελευταίο κομμάτι, για να μη φτιάχνει κλειδί σε κάθε κελί */
@@ -100,7 +109,7 @@ function draw(){
   var n=0, placed=[];
   ts.forEach(function(t){ var g=t.g; n+=t.a.n; t.a.shoals.forEach(function(p){ var q=ll(g,p.x,p.y); placed.push(q); shoalMk(q[0],q[1],p.d,'emod').addTo(grp); }); });
   /* ξέρες, βράχοι, ναυάγια από το OpenStreetMap */
-  var bd=map.getBounds().pad(.05); (SH||[]).forEach(function(s){ if(!bd.contains([s[0],s[1]])) return; if(placed.some(function(q){ return Math.abs(q[0]-s[0])<0.0015&&Math.abs(q[1]-s[1])<0.002; })) return; shoalMk(s[0],s[1],s[2],'osm',s[4]||kind(s[3])).addTo(grp); });
+  var bd=map.getBounds().pad(.05); allShoals().forEach(function(s){ if(!bd.contains([s[0],s[1]])) return; if(!isHaz(s)) return; if(placed.some(function(q){ return Math.abs(q[0]-s[0])<0.0015&&Math.abs(q[1]-s[1])<0.002; })) return; shoalMk(s[0],s[1],s[2],s[5]?'dls':'osm',(s[4]?s[4]+' · ':'')+kind(s[3]),s[3]==='w'&&s[2]==null).addTo(grp); });
   names(bd);
   if(!map.hasLayer(grp)) grp.addTo(map);
   var sig=Object.keys(TILES).length+'|'+sat()+'|'+wxOn(); if(cv.shown()) cv.repaint(sig); else { cv.show(true); cv.repaint(sig); } legend({n:n}); }
@@ -110,7 +119,8 @@ function loadNames(){ if(SN) return Promise.resolve(SN); if(snP) return snP; snP
 function nmZoom(k,e){ return k==='i'?(e>0.3?8:e>0.06?10:11):k==='l'?(e>0.01?11:12):k==='r'||k==='s'?13:k==='b'?(e>0.05?10:12):k==='t'?10:11; }
 function names(bd){ if(!SN){ loadNames().then(function(){ if(SN&&SN.length) draw(); }); return; }
   var z=map.getZoom(), used={}, n=0, seenN=[];   /* 1.14.44: το ίδιο όνομα δύο φορές δίπλα δίπλα (π.χ. Moulia rocks) γράφεται μία φορά */
-  for(var i=0;i<SN.length&&n<70;i++){ var r=SN[i]; if(z<nmZoom(r[4],r[5])||!bd.contains([r[2],r[3]])) continue;
+  var hideO=B.dlsNames&&B.dlsNames.hideOsm; /* dls-data 1.14.220: με ανοιχτά τα «Τοπωνύμια θάλασσας» (ΤΚΧ) κρύβονται τα OSM της Κύπρου */
+  for(var i=0;i<SN.length&&n<70;i++){ var r=SN[i]; if(z<nmZoom(r[4],r[5])||!bd.contains([r[2],r[3]])) continue; if(hideO&&hideO(r)) continue;
     var cp=map.latLngToContainerPoint([r[2],r[3]]), key=Math.floor(cp.x/110)+'_'+Math.floor(cp.y/26); if(used[key]) continue;
     var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='i'&&r[5]>0.05;
     if(seenN.some(function(q){ return q[0]===nm&&Math.abs(q[1]-cp.x)<220&&Math.abs(q[2]-cp.y)<120; })) continue; seenN.push([nm,cp.x,cp.y]); used[key]=1; n++;
@@ -144,7 +154,7 @@ function refresh(){
    αν βρει, ζουμάρει τον χάρτη ώστε να φαίνονται βάρκα και κίνδυνος, δείχνει κόκκινη μπάρα, δονεί και το λέει φωνητικά.
    Τα κομμάτια βάθους φορτώνονται γύρω από τη βάρκα ακόμα κι αν το επίπεδο «Ρηχά» είναι κλειστό (και μένουν στο κινητό για χωρίς σήμα). */
 var HZ={last:{},prev:null,bar:null,hide:0};
-function rawDepth(lat,lon){ var t=TILES[tkey(Math.floor(lon/TS),Math.floor(lat/TS))]; if(!t) return NaN; var g=t.g, x=Math.floor((lon-g.x0)/g.dx), y=Math.floor((lat-g.y0)/g.dy); if(x<-1||y<-1||x>g.w||y>g.h) return NaN; x=Math.max(0,Math.min(g.w-1,x)); y=Math.max(0,Math.min(g.h-1,y)); return g.data[y*g.w+x]; }
+function rawDepth(lat,lon){ var t=TILES[tkey(Math.floor(lon/TS),Math.floor(lat/TS))]; if(!t) return NaN; var g=t.g, x=Math.floor((lon-g.x0)/g.dx), y=Math.floor((lat-g.y0)/g.dy); if(x<-1||y<-1||x>g.w||y>g.h) return NaN; x=Math.max(0,Math.min(g.w-1,x)); y=Math.max(0,Math.min(g.h-1,y)); return (g.safe||g.data)[y*g.w+x]; } /* dls-data Γ: για την προειδοποίηση πορείας το συντηρητικό βάθος */
 function hzDist(a,b){ var R=6371000, r=Math.PI/180, dLa=(b.lat-a.lat)*r, dLo=(b.lon-a.lon)*r, x=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLo/2)*Math.sin(dLo/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(x))); }
 function hzBrg(a,b){ var r=Math.PI/180, dLo=(b.lon-a.lon)*r, y=Math.sin(dLo)*Math.cos(b.lat*r), x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos(dLo); return (Math.atan2(y,x)/r+360)%360; }
 function hzDest(a,h,d){ var r=Math.PI/180; return {lat:a.lat+d*Math.cos(h*r)/111320,lon:a.lon+d*Math.sin(h*r)/(111320*Math.cos(a.lat*r))}; }
@@ -164,7 +174,7 @@ B.hazardCheck=function(p){ if(!p||ls.get('alkyon-hz',true)===false) return null;
   if((!(spd>=0)||hd==null||hd!==hd)&&prev&&now>prev.t){ var dd=hzDist(prev,pos); if(dd>6){ spd=dd/((now-prev.t)/1000); hd=hzBrg(prev,pos); } }
   if(!(spd>1)||hd==null||hd!==hd) return null;   /* κάτω από ~2 κόμβους (άγκυρα, ψάρεμα στο σημείο) δεν ενοχλεί */
   var LIMD=+ls.get('alkyon-hz-dep',3)||3, here=rawDepth(p.lat,p.lon); if(here<0||(here>0&&here<=LIMD)) return null;   /* ήδη μέσα σε λιμάνι/ρηχά (π.χ. φεύγεις από τη μαρίνα): όχι συνέχεια ειδοποιήσεις */
-  var Lm=Math.max(200,Math.min(900,spd*90)), near=(SH||[]).filter(function(s2){ return Math.abs(s2[0]-p.lat)<0.012&&Math.abs(s2[1]-p.lon)<0.015; }), found=null;
+  var Lm=Math.max(200,Math.min(900,spd*90)), near=allShoals().filter(function(s2){ return isHaz(s2)&&Math.abs(s2[0]-p.lat)<0.012&&Math.abs(s2[1]-p.lon)<0.015; }), found=null;
   for(var d=20;d<=Lm&&!found;d+=20){ var q=hzDest(pos,hd,d), v=rawDepth(q.lat,q.lon);
     if(v<0) found={k:'land',d:d,q:q}; else if(v>0&&v<=LIMD) found={k:'shallow',d:d,q:q,dep:v};
     else for(var i=0;i<near.length;i++){ var s3=near[i]; if((s3[2]==null||s3[2]<=LIMD+2)&&hzDist(q,{lat:s3[0],lon:s3[1]})<50){ found={k:'shoal',d:d,q:{lat:s3[0],lon:s3[1]}}; break; } } }
