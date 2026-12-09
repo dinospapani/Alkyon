@@ -18,9 +18,11 @@ def cdp_ws():
             if sock:
                 sh('adb forward tcp:9222 localabstract:'+sock)
                 try:
-                    L=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json',timeout=3)); pg=[x for x in L if x.get('type')=='page']
-                    if pg: return websocket.create_connection(pg[0]['webSocketDebuggerUrl'],timeout=10)
-                except Exception: pass
+                    L=json.load(urllib.request.urlopen('http://127.0.0.1:9222/json/list',timeout=3)); pg=[x for x in L if x.get('type')=='page' and x.get('webSocketDebuggerUrl')]
+                    if len(DBG)<6: DBG.append({'list':[(x.get('type'),x.get('url','')[:60]) for x in L]})
+                    if pg: return websocket.create_connection(pg[0]['webSocketDebuggerUrl'],timeout=10,suppress_origin=True)
+                except Exception as ex:
+                    if len(DBG)<8: DBG.append({'err':str(ex)[:200]})
         time.sleep(0.25)
     return None
 _id=[0]
