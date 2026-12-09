@@ -8,6 +8,8 @@ test('isHaz: ναυάγιο με βάθος > LIM όχι κίνδυνος', () =
   assert.equal(isHaz(LIM, [0, 0, 8, 'w', '']), true); assert.equal(isHaz(LIM, [0, 0, 30, 'r', '']), true);
 });
 test('η προειδοποίηση πορείας (hazardCheck) και ο χάρτης φιλτράρουν με isHaz', () => {
-  assert.match(s, /near=\(SH\|\|\[\]\)\.filter\(function\(s2\)\{ return isHaz\(s2\)&&/);
+  /* dls-data Γ (δηλωμένη αλλαγή test): η λίστα έγινε allShoals() = SH + βράχοι ΤΚΧ· το φίλτρο isHaz μένει ίδιο */
+  assert.match(s, /near=allShoals\(\)\.filter\(function\(s2\)\{ return isHaz\(s2\)&&/);
+  assert.match(s, /function allShoals\(\)\{[^\n]*SH\|\|\[\]/);
   assert.match(s, /if\(!isHaz\(s\)\) return;/);
 });

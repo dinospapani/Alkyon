@@ -3845,6 +3845,27 @@ with sync_playwright() as p:
         check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
               r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
         check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Γ 1.14.222 (Dinos 9/12 11:21): καλύτερη πηγή βάθους ανά ζώνη — κρυφά (admin + testers)')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-dsign2','-1');}")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500); const s=AK.section.state(), P=s.P, at=d=>P[Math.round(d/s.L*(P.length-1))];
+          o.z=[30,60,90].map(d=>Math.round(at(d).z*10)/10); o.unk=P.filter(q=>q.unk&&q.d<120).length; o.dls=!!(s.grid&&s.grid.dls); o.foot=document.querySelector('.sectp .scsrc').innerText; AK.section.close(); await W(300);
+          const g=s.grid; let bad=0, cons=0; for(let k=0;k<g.data.length;k++){ const v=g.data[k], e=g.emod[k], f=g.safe[k]; if(f>v+1e-6) bad++; if((v<10||e<10)&&Math.abs(v-e)>2){ cons++; if(Math.abs(f-Math.min(v,e))>1e-6) bad++; } } o.bad=bad; o.cons=cons; o.res=g.res;
+          AlkyonCore.map().setView([35.0762,32.3256],15,{animate:false}); await W(500); AK.shallows.set(true); await W(4000);
+          const mk=[...document.querySelectorAll('.mk.shoal.osm')]; o.nmk=mk.length; let tdls=''; for(const m of mk){ m.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(150); const t=(document.querySelector('.toast')||{}).textContent||''; if(/ΤΚΧ|DLS/.test(t)){ tdls=t; break; } } o.tdls=tdls; AK.shallows.set(false);
+          return o; }""")
+        EL=lang=='el'
+        check('dls-data Γ ('+lang+'): Τομή Λατσί 165° με ΤΚΧ (+δορυφόρο ως 10 m): βάθη 30/60/90 m λογικά (2–15 m), χωρίς «Άγνωστο», πηγή «ΤΚΧ»',
+              r['dls'] and all(2<z<15 for z in r['z']) and r['unk']==0 and ('ΤΚΧ' in r['foot'] if EL else 'DLS' in r['foot']), r)
+        check('dls-data Γ ('+lang+'): ασφάλεια — το «safe» δεν είναι ποτέ βαθύτερο από το εμφανιζόμενο και στη διαφωνία > 2 m σε < 10 m κρατά το ρηχότερο· λεπτότερο πλέγμα',
+              r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
+        check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
+        check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
     import struct as _st, zlib as _zz
     def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')

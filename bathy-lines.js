@@ -197,7 +197,7 @@ function update(){
   var ac=null; try{ ac=new AbortController(); }catch(e){}
   if(refresh.ac) try{ refresh.ac.abort(); }catch(e){}
   refresh.ac=ac;
-  fetchGrid(b,res,ac?ac.signal:undefined).then(function(gg){
+  fetchGrid(b,res,ac?ac.signal:undefined).then(function(gg){ var DB=window.AK&&window.AK.depthBest; return DB&&DB.on()?DB.improve(b,gg):gg; /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers) */ }).then(function(gg){
     if(my!==seq||!active()) return;
     cache.unshift(gg); cache=cache.slice(0,4);
     status(drawStatus(draw(gg,step),step));

@@ -6,7 +6,7 @@
 (function(){
 'use strict';
 var B=window.AK, T=B.T;
-var MAP=['troll.js','worldland.js','medland.js','map-view.js','wxfx.js','seabed.js','wrecks.js','seamarks.js','habitat.js','shallows.js','../spdepth.js','seafloor.js','bestspot.js','seacal.js','seareports.js','portnotes.js','mydepth.js','section.js','dlsnames.js','dlszones.js']; /* 1.5.3: medland = στεριά σε όλη τη Μεσόγειο */
+var MAP=['troll.js','worldland.js','medland.js','map-view.js','wxfx.js','seabed.js','wrecks.js','seamarks.js','habitat.js','shallows.js','../spdepth.js','seafloor.js','bestspot.js','seacal.js','seareports.js','portnotes.js','mydepth.js','section.js','dlsnames.js','dlszones.js','depthbest.js']; /* 1.5.3: medland = στεριά σε όλη τη Μεσόγειο */
 /* 1.5.2: το Leaflet κατεβαίνει μαζί με τα αρχεία του χάρτη, όχι μετά */
 function loadMap(){ if(B.leaflet) B.leaflet().catch(function(){}); return B.loadScripts(MAP); }
 B.loadMap=loadMap;
