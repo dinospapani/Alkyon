@@ -22,5 +22,8 @@ while la < N0 - 1e-9:
                 cells.append({'id': f'c{la:.2f}_{lo:.2f}'.replace('.', 'p'), 'bbox': f'{la:.2f},{lo:.2f},{la + dla:.2f},{lo + dlo:.2f}'})
         lo += dlo
     la += dla
+cells.append({'id': 'latsi', 'bbox': '34.98,32.24,35.12,32.44'})  # 9/12: πιλότος Λατσί (πέρασε RMSE 1,8)· το μεγάλο κελί γύρω του δεν πέρασε
+ONLY = [x for x in os.environ.get('SDB_ONLY', '').split(',') if x]
+if ONLY: cells = [c for c in cells if c['id'] in ONLY]
 print('κελιά με ακτή:', len(cells))
 open(os.environ.get('GITHUB_OUTPUT', '/dev/stdout'), 'a').write('cells=' + json.dumps(cells) + '\n')
