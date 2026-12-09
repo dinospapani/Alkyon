@@ -1,0 +1,53 @@
+{
+ "VIIRS_SNPP_CorrectedReflectance_TrueColor": {
+  "tms": "GoogleMapsCompatible_Level9",
+  "fmt": "jpeg",
+  "default": "2026-11-02",
+  "z": 7,
+  "tiles_ok": 2
+ },
+ "MODIS_Aqua_Chlorophyll_A": "δεν υπάρχει",
+ "VIIRS_NOAA20_Chlorophyll_a": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "png",
+  "default": "2026-12-08",
+  "z": 7,
+  "tiles_ok": 2
+ },
+ "VIIRS_SNPP_Chlorophyll_a": "δεν υπάρχει",
+ "OCI_PACE_Chlorophyll_a": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "png",
+  "default": "2026-12-08",
+  "z": 7,
+  "tiles_ok": 2
+ },
+ "GHRSST_L4_MUR_Sea_Surface_Temperature": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "png",
+  "default": "2026-12-07",
+  "z": 7,
+  "tiles_ok": 2
+ },
+ "GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "png",
+  "default": "2026-12-07",
+  "z": 7,
+  "tiles_ok": 2
+ },
+ "HARP2_PACE_True_Color": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "png",
+  "default": "2026-12-08",
+  "z": 7,
+  "tiles_ok": 0
+ },
+ "OCI_PACE_True_Color": {
+  "tms": "GoogleMapsCompatible_Level7",
+  "fmt": "jpeg",
+  "default": "2026-11-09",
+  "z": 7,
+  "tiles_ok": 2
+ }
+}
