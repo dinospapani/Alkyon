@@ -1,3 +1,4 @@
+# rerun 2
 """Πακέτο 6 (Dinos 9/12 14:16): μέτρηση ψυχρής εκκίνησης και μνήμης σε Android emulator. ΜΟΝΟ μέτρηση.
 Τρέχει στο workflow «Alkyon perf measure» (debug APK με webContentsDebuggingEnabled μόνο εκεί).
 Έξοδος: tools/perf/out/result.json + result.md"""
