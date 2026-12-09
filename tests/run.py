@@ -3866,6 +3866,32 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-c 1.14.230 (Πακέτο 5): Τομή — «Συνήθως συχνάζουν» ανά ζώνη (βυθός FishBase/SeaLifeBase, εγκρίθηκε 9/12 16:26)')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore')
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500);
+          const Z=AK.section._zonesFit(); o.n=Z.length; o.z=Z.map(z=>({k:z.k,lo:z.lo,hi:z.hi,sp:z.sp.map(x=>({n:x.sp.n,d:x.sp.d,hab:x.sp.hab,why:x.why}))}));
+          const box=document.querySelector('.sectp .sczones'); o.vis=!!box&&!box.hidden; o.txt=box?box.innerText:'';
+          /* δικό σου ψάρι στη ζώνη → πρώτο */
+          AK.section.state().fishOn=[{d:20,z:3,sp:'Σαργός'}]; const Z2=AK.section._zonesFit(); o.first=Z2[0]&&Z2[0].sp[0]?{mine:Z2[0].sp[0].mine,why:Z2[0].sp[0].why}:null; AK.section.state().fishOn=[];
+          /* πάτημα σε είδος → ζώνη βάθους του */
+          const bt=document.querySelector('.sectp .sczsp'); if(bt){ bt.click(); await W(300); } o.band=AK.section.state().band; o.tech=(document.querySelector('.sectp .sczsp.on .sczt')||{}).innerText||'';
+          AK.section.close(); return o; }""")
+        EL=lang=='el'
+        okDepth=all(z['lo']<=x['d'][1] and z['hi']>=x['d'][0] for z in r['z'] for x in z['sp'] if x.get('d'))
+        okHab=all(('rock' in x['hab']) or ('open' in x['hab']) or ('surf' in x['hab'] and z['lo']<=2) for z in r['z'] if z['k']=='rock' for x in z['sp'] if x.get('hab'))
+        check('sect-c ('+lang+'): «Συνήθως συχνάζουν» με ζώνες της γραμμής, μόνο είδη που ταιριάζουν σε βάθος και βυθό', r['vis'] and r['n']>=1 and okDepth and okHab and (('Συνήθως συχνάζουν' in r['txt']) if EL else ('Usually found' in r['txt'])), r['z'])
+        check('sect-c ('+lang+'): πάντα το «γιατί» και η διατύπωση «συνήθης βιότοπος, όχι εδώ θα βρεις ψάρι» + πηγή', all(len(x['why'])>=2 for z in r['z'] for x in z['sp']) and (('όχι «εδώ θα βρεις ψάρι»' in r['txt'] and 'FishBase' in r['txt']) if EL else ('not "you will find fish here"' in r['txt'] and 'FishBase' in r['txt'])), r['txt'][-300:])
+        check('sect-c ('+lang+'): τα δικά σου ψάρια στη ζώνη πρώτα («εδώ έπιασες»)', r['first'] and r['first']['mine']==1 and (('εδώ έπιασες' in r['first']['why'][0]) if EL else ('you caught here' in r['first']['why'][0])), r['first'])
+        check('sect-c ('+lang+'): πάτημα σε είδος → η ζώνη βάθους του στη γραμμή + τεχνική', bool(r['band']) and r['band']['b']>r['band']['a'] and bool(r['tech']), (r['band'],r['tech']))
+        import re
+        if not EL: check('sect-c (en): χωρίς ελληνικά στο «Usually found»', not re.search('[\u0370-\u03ff]',r['txt']+r['tech']), re.findall('[^\x00-\x7f°–·✓✗☠«»"]+',r['txt']+r['tech'])[:10])
+        check('sect-c ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# perf-fix 1.14.229 (Πακέτο 6): μνήμη στο παρασκήνιο + δύο αρχεία λίγο μετά το άνοιγμα')
     for lang in ('el','en'):
         c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(300)

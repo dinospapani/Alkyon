@@ -78,6 +78,7 @@ function tally(c){ var t={}, bt={}; if(c.o&&c.o.n>=3) c.o.bites.forEach(function
 function topKeys(m,k){ return Object.keys(m).sort(function(a,b){ return m[b]-m[a]; }).slice(0,k); }
 var KTR={'Βυθού':'Bottom fishing','Ζωντανό δόλωμα':'Live bait','Τρόλινγκ':'Trolling','Άλλο':'Other','γαρίδα':'shrimp','ζωντανή γαρίδα':'live shrimp','ζωντανή σαρδέλα':'live sardine','ζωντανό καλαμάρι':'live squid','Ζωντανό ψαράκι':'live baitfish','ζωντανό ψαράκι':'live baitfish','καλαμάρι':'squid','σαρδέλα':'sardine','σκουλήκι':'worm','χταπόδι':'octopus','ψωμί':'bread'};
 function kt(a){ return EN?a.map(function(x){ return KTR[x]||x; }):a; }
+B.ktr=function(x){ return KTR[x]||x; }; /* sect-c: μετάφραση τεχνικής/δολώματος για την Τομή (μόνο κείμενο) */
 
 /* συνθήκες μιας ώρας της πρόγνωσης για το μοντέλο */
 function slot(d,q){ var wx=d.wx||{}; return {rise:d.rise,set:d.set,hr:q.hr,month:+d.date.slice(5,7)-1,moon:Math.floor(d.f*4+0.5)%4,mf:d.f,pt:q.ptrend,wc:windCls(q.wind),sst:wx.sst!=null?wx.sst:null,wind:q.wind,wave:q.wave,tide:q.tide||null}; }
