@@ -1463,3 +1463,14 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .scwarn{margin:8px 2px 0;padding:8px 10px;border-radius:10px;background:rgba(230,60,60,.14);border:1px solid rgba(255,107,107,.5)}.sectp .scwarn p{margin:2px 0;color:#ffd6d6;line-height:1.35}
 .sectp .scbtns .sccaught{grid-column:1/-1;background:#ffd23f;color:#1a1400}
 .sectp .sccv{cursor:crosshair}
+/* sect-b 1.14.227: σετ, βάρη, πτώση δολώματος, κόλλημα, αποθήκευση */
+.sectp .sccast{margin:10px 2px 0;padding:10px;border-radius:12px;background:#0f2530}
+.sectp .scch{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sectp .scch b{color:#fff}.sectp .scset{min-height:40px;border-radius:10px;background:#06171f;color:#e8f4f8;border:1px solid #2f4b57;padding:0 8px;max-width:55%}
+.sectp .scspec,.sectp .scwind,.sectp .scc0,.sectp .sctgt,.sectp .scind{display:block;color:#9bb5be;margin-top:6px;line-height:1.35}.sectp .scwind{color:#cfe3ea}
+.sectp .scwts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.sectp .scwt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:64px;padding:8px;border-radius:10px;border:1px solid #2f4b57;background:#06171f;color:#e8f4f8;text-align:left}
+.sectp .scwt b{font-size:16px}.sectp .scwt span{font-size:12px;color:#9bb5be;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sectp .scwt small{font-size:12px;color:#cfe3ea}
+.sectp .scwt.on{border-color:#7fe3ff;box-shadow:0 0 0 2px #7fe3ff inset}.sectp .scwt.tgt b::after{content:' ◎';color:#ffd23f}
+.sectp .scsnag{margin:8px 2px 0}.sectp .scsnag p{margin:2px 0;color:#ffcfcf}
+.scland i{display:block;width:12px;height:12px;border-radius:50%;background:#7fe3ff;border:2px solid #06171f}.scland b{position:absolute;left:14px;top:-3px;color:#fff;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap}
+.sectp .scbtns .scsave{grid-column:1/-1}

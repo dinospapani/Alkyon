@@ -3866,6 +3866,42 @@ with sync_playwright() as p:
               r['bad']==0 and r['cons']>0 and r['res']<1/960, r)
         check('dls-data Γ ('+lang+'): βράχοι ΤΚΧ (> 30 m από την ακτή) ως ⚠ με πηγή ΤΚΧ', r['nmk']>=1 and bool(r['tdls']), r)
         check('dls-data Γ: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-b 1.14.227 (Πακέτο 4): Τομή — σετ, βαθμονόμηση, πού πέφτει το δόλωμα, βάρη μέσα στο εύρος, κόλλημα, αποθήκευση γραμμής')
+    FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
+    TK=json.dumps([{'id':'r1','type':'rod','name':'Surf 4.20 m','lw':[80,200],'_u':1},{'id':'r2','type':'rod','name':'Light','_u':1},{'id':'l1','type':'line','name':'PE 1.5','pe':1.5,'_u':1},
+        {'id':'s1','type':'set','name':'Surf βράχου','members':['r1','l1'],'_u':1},{'id':'s2','type':'set','name':'Light set','members':['r2'],'_u':1},
+        {'id':'k0','type':'acc','kind':'sinker','name':'Μολύβι 60 g','_u':1},{'id':'k1','type':'acc','kind':'sinker','name':'Πυραμίδα 100 g','_u':1},{'id':'k2','type':'acc','kind':'sinker','name':'Μολύβι 150 g','_u':1},{'id':'k3','type':'acc','kind':'sinker','name':'Μολύβι 250 g','_u':1},{'id':'j1','type':'lure','kind':'jig','name':'Jig','w':[80,120],'_u':1}])
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore')
+        c.add_init_script("if(!sessionStorage.__sb){sessionStorage.__sb=1;localStorage.setItem('alkyon-tackle',JSON.stringify(%s));localStorage.setItem('alkyon-v4-sect-set',JSON.stringify('s1'));}"%TK)
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:165}); await W(4500);
+          o.before=(document.querySelector('.sectp .sccast')||{}).innerText||'';
+          /* βαθμονόμηση: χωρίς αέρα 100 m με 120 g */
+          document.querySelector('.sectp .sccal').click(); await W(500); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const ins=[...sh.querySelectorAll('input')];
+          ins[0].value='100'; ins[1].value='120'; sh.querySelector('.btn').click(); await W(800);
+          o.opts=AK.section._weightOpts().map(x=>x.w); o.cast=AK.section._cast(); o.btns=[...document.querySelectorAll('.sectp .scwt b')].map(x=>x.textContent);
+          o.land=!!document.querySelector('.scland'); o.snags=AK.section._snags().length; o.snagTxt=(document.querySelector('.sectp .scsnag:not([hidden])')||{}).innerText||'';
+          /* σημείο-στόχος 60 m → τονίζεται το βάρος που φτάνει πιο κοντά */
+          const cv=document.querySelector('.sectp .sccv'), rc=cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rc.left+34+(cv.clientWidth-42)*60/150,clientY:rc.top+50})); await W(300);
+          o.tgt=(document.querySelector('.sectp .scwt.tgt b')||{}).textContent||'';
+          /* αποθήκευση γραμμής → ξανανοίγει με την ίδια κατεύθυνση */
+          AK.section._setBrg(120); await W(300); AK.section._saveLine(); AK.section.close(); await W(300); AK.section.open(35.077423,32.316681); await W(2500); o.brg2=Math.round(AK.section.state().brg);
+          o.spot=AK.store.raw('spots').some(s=>s.sect&&s.sect.brg===120);
+          /* σετ χωρίς εύρος βάρους → ζητά βαθμονόμηση/εύρος, καμία πρόταση βάρους */
+          const sel=document.querySelector('.sectp .scset'); sel.value='s2'; sel.dispatchEvent(new Event('change')); await W(400); o.noRange=(document.querySelector('.sectp .sccast')||{}).innerText||''; o.noOpts=document.querySelectorAll('.sectp .scwt').length;
+          AK.section.close(); return o; }""")
+        EL=lang=='el'
+        check('sect-b ('+lang+'): χωρίς βαθμονόμηση ζητά «πόσο ρίχνεις χωρίς αέρα»· μετά, βάρη ΜΟΝΟ μέσα στο εύρος του καλαμιού (80–200 g: όχι 60, όχι 250)',
+              (('χωρίς αέρα' in r['before']) if EL else ('no wind' in r['before'])) and r['opts'] and min(r['opts'])>=80 and max(r['opts'])<=200 and 60 not in r['opts'] and 250 not in r['opts'], r)
+        check('sect-b ('+lang+'): πού πέφτει το δόλωμα — απόσταση/βάθος, σημάδι στον χάρτη', r['cast'] and 40<r['cast']['x']<150 and r['land'], r.get('cast'))
+        check('sect-b ('+lang+'): κίνδυνος κολλήματος στα βράχια της γραμμής', r['snags']>=1 and (('κολλήσει' in r['snagTxt']) if EL else ('snag' in r['snagTxt'])), r['snagTxt'])
+        check('sect-b ('+lang+'): σημείο-στόχος → τονίζεται ένα βάρος· αποθήκευση γραμμής → ξανανοίγει στην ίδια κατεύθυνση', bool(r['tgt']) and r['brg2']==120 and r['spot'], r)
+        check('sect-b ('+lang+'): σετ χωρίς εύρος βάρους → καμία πρόταση βάρους, ζητά να το γράψεις', r['noOpts']==0 and (('Βαθμονόμηση' in r['noRange']) if EL else ('Calibrat' in r['noRange'])), r['noRange'])
+        check('sect-b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-a 1.14.226 (Πακέτο 3): Τομή με ώρα ως +24 h, φως/θολότητα, απαγορεύσεις, ασφάλεια βράχου, «Έπιασα εδώ»')
     import datetime as _ad, math as _am
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read(); HAB=open(os.path.join(FX,'latsi-cy005001.png'),'rb').read()
