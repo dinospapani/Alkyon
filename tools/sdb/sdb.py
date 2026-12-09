@@ -39,7 +39,22 @@ def s2_items():
     from collections import Counter
     tiles = Counter(f['properties'].get('grid:code') or f['properties'].get('s2:mgrs_tile') for f in it)
     log('S2: λήψεις', len(it), 'πλακίδια', dict(tiles))
-    best = tiles.most_common(1)[0][0]
+    # 9/12: το πλακίδιο που ΚΑΛΥΠΤΕΙ περισσότερο το κελί (όχι απλώς το συχνότερο· στις άκρες των πλακιδίων έδινε «νερό 0»)
+    def inside(x, y, ring):
+        c = False
+        for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+            if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / ((y2 - y1) or 1e-12) + x1: c = not c
+        return c
+    def cover(f):
+        g = f.get('geometry') or {}; polys = g.get('coordinates') or []
+        rings = [p[0] for p in polys] if g.get('type') == 'MultiPolygon' else [polys[0]] if polys else []
+        pts = [(W + (E - W) * (i + .5) / 12, S + (N - S) * (j + .5) / 12) for i in range(12) for j in range(12)]
+        return sum(any(inside(x, y, [tuple(q[:2]) for q in r]) for r in rings) for x, y in pts) / len(pts)
+    cov = {}
+    for f in it:
+        t = f['properties'].get('grid:code') or f['properties'].get('s2:mgrs_tile'); cov[t] = max(cov.get(t, 0), cover(f))
+    log('S2: κάλυψη κελιού ανά πλακίδιο', {k: round(v, 2) for k, v in cov.items()})
+    best = max(tiles, key=lambda t: (round(cov.get(t, 0), 2), tiles[t]))
     it = [f for f in it if (f['properties'].get('grid:code') or f['properties'].get('s2:mgrs_tile')) == best]
     it.sort(key=lambda f: f['properties']['eo:cloud_cover'])
     return it[:int(os.environ.get('SDB_MAX_SCENES', '14'))]
@@ -73,10 +88,12 @@ def s2_composite(items):
         elif b.shape != ref[2]: log('S2: άλλο σχήμα, παράλειψη'); continue
         blues.append(b.astype('float16')); greens.append(g.astype('float16')); reds.append(rd.astype('float16'))
         log('S2:', f['id'], 'σύννεφα', p['eo:cloud_cover'], 'νερό', int(m.sum()))
+    ns = len(blues)
+    if not ns: raise SystemExit('S2: καμία λήψη με νερό στο κελί')
     B = np.nanmedian(np.stack(blues), 0).astype('float32'); del blues
     G = np.nanmedian(np.stack(greens), 0).astype('float32'); del greens
     R = np.nanmedian(np.stack(reds), 0).astype('float32'); del reds
-    return B, G, R, ref, len(blues)
+    return B, G, R, ref, ns
 
 # ---------- 2. ATL24 ----------
 def atl24_points():
