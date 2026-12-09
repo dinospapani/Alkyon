@@ -85,13 +85,25 @@ function profile(s){ var L=s.L, N=150, step=L/N, out=[], e0=gridDepth(s.grid,s.l
     if(d===0) z=anchor?0:z;
     out.push({d:d,lat:p[0],lon:p[1],z:z,unk:unk,src:src,k:s.hab?habAt(s.hab,p[0],p[1]):null}); }
   /* δορυφόρος (SDB) πάνω από το EMODnet ως SDB_MAX m· χωρίς ράμπα ακτής εκεί· ομαλή μετάβαση ~30 m όπου τελειώνει */
-  if(s.sdb){ var last=null, lastD=-1e9, TR=30;
-    out.forEach(function(q){ if(q.d===0&&anchor){ return; } var v=sdbAt(s.sdb,q.lat,q.lon);
-      if(v&&v.z<=SDB_MAX){ q.z=Math.max(0.2,v.z); q.unk=false; q.src='sdb'; q.r=v.r; last=q.z; lastD=q.d; }
-      else if(last!=null&&q.d-lastD<TR&&q.z!=null&&!q.unk){ var w=(q.d-lastD)/TR; q.z=last*(1-w)+q.z*w; q.src='sdbx'; } });
-    /* και προς τα πίσω: από την ακτή ως το πρώτο SDB, ομαλά από 0 */
-    var fi=-1; for(var j=1;j<out.length;j++){ if(out[j].src==='sdb'){ fi=j; break; } }
-    if(fi>1&&anchor){ var zf=out[fi].z; for(var j2=1;j2<fi;j2++){ var q2=out[j2]; if(q2.src==='emod'){ var f2=q2.d/out[fi].d; q2.z=Math.max(0.2,Math.min(q2.z==null?zf:q2.z, zf*Math.pow(f2,0.8))); q2.unk=false; } } } }
+  if(s.sdb){ var V=out.map(function(q){ if(q.d===0&&anchor) return null; var v=sdbAt(s.sdb,q.lat,q.lon); return v&&v.z<=SDB_MAX?v:null; });
+    /* μεμονωμένα εικονοστοιχεία (κομμάτια < 8 m) αγνοούνται */
+    var runs=[], a0=-1; for(var i=0;i<=out.length;i++){ var on=i<out.length&&!!V[i]; if(on&&a0<0) a0=i; if(!on&&a0>=0){ runs.push([a0,i-1]); a0=-1; } }
+    runs=runs.filter(function(r){ return out[r[1]].d-out[r[0]].d>=8; });
+    runs.forEach(function(r){ for(var k=r[0];k<=r[1];k++){ var q=out[k]; q.z=Math.max(0.2,V[k].z); q.unk=false; q.src='sdb'; q.r=V[k].r; } });
+    /* τα εικονοστοιχεία είναι 10 m: εξομάλυνση ±8 m κατά μήκος της γραμμής ώστε να μη βγαίνουν «σκαλοπάτια» */
+    var sm=out.map(function(q){ if(q.src!=='sdb') return null; var sw=0, sd=0; out.forEach(function(o2){ if(o2.src!=='sdb'||Math.abs(o2.d-q.d)>8) return; var w=1-Math.abs(o2.d-q.d)/9; sw+=w; sd+=w*o2.z; }); return sw?sd/sw:q.z; });
+    out.forEach(function(q,k){ if(sm[k]!=null) q.z=sm[k]; });
+    /* κενά ως 40 m ανάμεσα σε δύο κομμάτια SDB: ευθεία γραμμή */
+    for(var r=0;r+1<runs.length;r++){ var e1=runs[r][1], s2=runs[r+1][0], za=out[e1].z, zb=out[s2].z, da=out[e1].d, db=out[s2].d;
+      if(db-da<=40) for(var k2=e1+1;k2<s2;k2++){ var f=(out[k2].d-da)/(db-da); out[k2].z=za+(zb-za)*f; out[k2].unk=false; out[k2].src='sdbx'; } }
+    /* μετά το τελευταίο κομμάτι: ομαλή μετάβαση 30 m προς το EMODnet */
+    if(runs.length){ var le=runs[runs.length-1][1], zl=out[le].z, dl=out[le].d;
+      for(var k3=le+1;k3<out.length;k3++){ var q3=out[k3]; if(q3.src==='sdbx') continue; if(q3.d-dl>=30) break; if(q3.z!=null&&!q3.unk){ var w3=(q3.d-dl)/30; q3.z=zl*(1-w3)+q3.z*w3; q3.src='sdbx'; } } }
+    /* από την ακτή: το βάθος δεν πηδά από 0 — ομαλή άνοδος στα πρώτα 12 m */
+    if(anchor) out.forEach(function(q){ if(q.src==='sdb'&&q.d<12) q.z=Math.max(0.2,q.z*Math.pow(q.d/12,0.8)); });
+    /* από την ακτή ως το πρώτο κομμάτι: ομαλά από 0 (όχι ράμπα EMODnet· όχι «Άγνωστο») */
+    if(anchor&&runs.length){ var f0=runs[0][0], zf=out[f0].z, df=out[f0].d;
+      for(var k4=1;k4<f0;k4++){ var q4=out[k4]; q4.z=Math.max(0.2,zf*Math.pow(q4.d/df,0.8)); q4.unk=false; q4.src='sdbx'; } } }
   /* δικά σου βάθη: κελιά «Ο βυθός μου» / «Μέτρησα εδώ» ως 25 m από το σημείο της γραμμής, ζυγισμένα με την απόσταση */
   var pts=(s.mine&&s.mine.cells||[]).map(function(q){ return {lat:q.lat,lon:q.lon,d:q.d}; });
   out.forEach(function(q){ var sw=0, sd=0; pts.forEach(function(m){ var r=hav(q.lat,q.lon,m.lat,m.lon); if(r<=25){ var w=1/(r+4); sw+=w; sd+=w*m.d; } });
