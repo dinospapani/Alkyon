@@ -2,55 +2,205 @@
  "cold": [
   {
    "run": 1,
-   "am_total_ms": 2815,
-   "am_wait_ms": 2842,
+   "am_total_ms": 2598,
+   "am_wait_ms": 2612,
    "useful_ms_since_nav": null,
-   "res": null
+   "res": {
+    "scripts": 147,
+    "json": 13,
+    "js_kb": 4546,
+    "json_kb": 0,
+    "dcl": 973,
+    "load": 1389,
+    "heap_mb": 43,
+    "big": [
+     [
+      "v4/map.css",
+      161
+     ],
+     [
+      "v4/forecast-view.js",
+      168
+     ],
+     [
+      "v4/troll.js",
+      171
+     ],
+     [
+      "v4/map-view.js",
+      297
+     ],
+     [
+      "v4/help.js",
+      610
+     ]
+    ]
+   }
   },
   {
    "run": 2,
-   "am_total_ms": 2757,
-   "am_wait_ms": 2772,
+   "am_total_ms": 1664,
+   "am_wait_ms": 1671,
    "useful_ms_since_nav": null,
-   "res": null
+   "res": {
+    "scripts": 146,
+    "json": 13,
+    "js_kb": 3936,
+    "json_kb": 0,
+    "dcl": 744,
+    "load": 1902,
+    "heap_mb": 40,
+    "big": [
+     [
+      "v4/map.css",
+      161
+     ],
+     [
+      "v4/forecast-view.js",
+      168
+     ],
+     [
+      "v4/troll.js",
+      171
+     ],
+     [
+      "v4/map-view.js",
+      297
+     ]
+    ]
+   }
   },
   {
    "run": 3,
-   "am_total_ms": 1683,
-   "am_wait_ms": 1690,
+   "am_total_ms": 1569,
+   "am_wait_ms": 1573,
    "useful_ms_since_nav": null,
-   "res": null
+   "res": {
+    "scripts": 146,
+    "json": 13,
+    "js_kb": 3936,
+    "json_kb": 0,
+    "dcl": 648,
+    "load": 1415,
+    "heap_mb": 40,
+    "big": [
+     [
+      "v4/map.css",
+      161
+     ],
+     [
+      "v4/forecast-view.js",
+      168
+     ],
+     [
+      "v4/troll.js",
+      171
+     ],
+     [
+      "v4/map-view.js",
+      297
+     ]
+    ]
+   }
   }
  ],
  "mem": [
   {
+   "tag": "map",
+   "app_pss_kb": 98988,
+   "renderer_pss_kb": 211560
+  },
+  {
+   "tag": "map+layers",
+   "app_pss_kb": 99684,
+   "renderer_pss_kb": 218104
+  },
+  {
+   "tag": "logbook",
+   "app_pss_kb": 100423,
+   "renderer_pss_kb": 220084
+  },
+  {
    "tag": "background 1m",
-   "app_pss_kb": 100069,
-   "renderer_pss_kb": 219880
+   "app_pss_kb": 102792,
+   "renderer_pss_kb": 223868
   }
  ],
  "dev": "14",
  "dbg": [
   {
-   "pid": "3695",
+   "pid": "3651",
    "socks": [
-    "webview_devtools_remote_3695"
+    "webview_devtools_remote_3651"
    ],
-   "raw_len": 28870
+   "raw_len": 29563
   },
   {
-   "pid": "3695",
-   "socks": [
-    "webview_devtools_remote_3695"
-   ],
-   "raw_len": 28870
+   "list": [
+    [
+     "page",
+     "https://localhost/v4/index.html"
+    ],
+    [
+     "service_worker",
+     "https://localhost/sw.js"
+    ],
+    [
+     "service_worker",
+     "https://localhost/v4/sw.js"
+    ]
+   ]
   },
   {
-   "pid": "3695",
+   "pid": "4665",
    "socks": [
-    "webview_devtools_remote_3695"
+    "webview_devtools_remote_4665"
    ],
-   "raw_len": 28730
+   "raw_len": 28671
+  },
+  {
+   "list": [
+    [
+     "page",
+     "https://localhost/v4/index.html"
+    ],
+    [
+     "service_worker",
+     "https://localhost/sw.js"
+    ]
+   ]
+  },
+  {
+   "list": [
+    [
+     "page",
+     "https://localhost/v4/index.html"
+    ],
+    [
+     "service_worker",
+     "https://localhost/sw.js"
+    ],
+    [
+     "service_worker",
+     "https://localhost/v4/sw.js"
+    ]
+   ]
+  },
+  {
+   "list": [
+    [
+     "page",
+     "https://localhost/v4/index.html"
+    ],
+    [
+     "service_worker",
+     "https://localhost/sw.js"
+    ],
+    [
+     "service_worker",
+     "https://localhost/v4/sw.js"
+    ]
+   ]
   }
  ],
  "alive_after_bg": true
