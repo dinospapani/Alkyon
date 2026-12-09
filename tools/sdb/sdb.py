@@ -253,7 +253,7 @@ def export_app(rep, depth, tr, crs):
     if not len(ys): return
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1  # κόβουμε στο κομμάτι με τιμές
     v = v[y0:y1, x0:x1]; cid = os.environ.get('SDB_ID', AREA)
-    d = os.path.join(os.path.dirname(__file__), '..', '..', 'sdb', 'cy'); os.makedirs(d, exist_ok=True)
+    d = os.path.join(os.path.dirname(__file__), '..', '..', 'sdb', os.environ.get('SDB_CC', 'cy'))  # sdb-world: φάκελος χώρας; os.makedirs(d, exist_ok=True)
     Image.fromarray(v, 'L').save(os.path.join(d, cid + '.png'), optimize=True)
     meta = {'id': cid, 'n': N - y0 * st, 'w': W + x0 * st, 'st': st, 'px': [int(x1 - x0), int(y1 - y0)], 'rmse': rep.get('rmse'), 'by_depth': rep.get('by_depth'), 'bias': rep.get('bias'), 'scenes': rep.get('scenes'), 'test': rep.get('test')}
     json.dump(meta, open(os.path.join(d, cid + '.json'), 'w'))

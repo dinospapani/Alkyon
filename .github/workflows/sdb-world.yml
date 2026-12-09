@@ -1,0 +1,130 @@
+# Alkyon · βάθος από δορυφόρο χώρα-χώρα (sdb-world, Dinos 9/12/2026 20:58).
+# Τρέχει ΜΟΝΟ στο κλαδί sdb-world (δεδομένα, δεν γίνεται ποτέ merge στο main). Δεν αγγίζει την εφαρμογή.
+# Έναρξη: push στο tools/sdb/world/RUN.md με πρώτη γραμμή «start <epoch λήξης>». Σταμάτημα: «stop».
+# Κάθε κύκλος: ~40 κελιά, το πολύ 4 μαζί (για να μένει χώρος στα tests/builds της εφαρμογής), μετά ξεκινά τον επόμενο
+# μόνο αν το RUN.md λέει ακόμα «start» και δεν πέρασε η ώρα λήξης (μέγιστο 10 ώρες από την έναρξη).
+name: Satellite depth world (SDB, night)
+on:
+  workflow_dispatch:
+    inputs:
+      until: { description: 'λήξη (epoch, δευτερόλεπτα)', required: false, default: '' }
+  push:
+    branches: ['sdb-world']
+    paths: ['tools/sdb/world/RUN.md']
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: sdb-world
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.g.outputs.go }}
+      until: ${{ steps.g.outputs.until }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - id: g
+        env: { IN_UNTIL: '${{ github.event.inputs.until }}' }
+        run: |
+          L=$(head -n1 tools/sdb/world/RUN.md 2>/dev/null || echo stop)
+          U=$(echo "$L" | awk '{print $2}'); [ -n "$IN_UNTIL" ] && U="$IN_UNTIL"
+          NOW=$(date +%s)
+          GO=false
+          case "$L" in start*) [ -n "$U" ] && [ "$NOW" -lt "$U" ] && GO=true ;; esac
+          echo "RUN.md: $L · τώρα $NOW · λήξη $U · go=$GO"
+          echo "go=$GO" >> $GITHUB_OUTPUT; echo "until=$U" >> $GITHUB_OUTPUT
+  plan:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      cc: ${{ steps.p.outputs.cc }}
+      cells: ${{ steps.p.outputs.cells }}
+      left: ${{ steps.p.outputs.left }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy rasterio requests
+      - id: p
+        env: { SDB_BATCH: '40' }
+        run: python3 tools/sdb/world/plan_world.py
+      - name: Αποθήκευση νέου σχεδίου κελιών (μόνο την πρώτη φορά ανά χώρα)
+        run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/sdb/world
+          git diff --cached --quiet || { git commit -m "SDB world: σχέδιο κελιών ${{ steps.p.outputs.cc }}"; git pull --rebase --autostash && git push; }
+  cell:
+    needs: plan
+    if: needs.plan.outputs.cells != '[]' && needs.plan.outputs.cells != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        c: ${{ fromJson(needs.plan.outputs.cells) }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy scipy rasterio h5py requests pillow
+      - name: SDB ${{ matrix.c.id }}
+        env:
+          EARTHDATA_TOKEN: ${{ secrets.EARTHDATA_TOKEN }}
+          SDB_AREA: ${{ matrix.c.id }}
+          SDB_ID: ${{ matrix.c.id }}
+          SDB_BBOX: ${{ matrix.c.bbox }}
+          SDB_CC: ${{ needs.plan.outputs.cc }}
+        run: python3 tools/sdb/sdb.py || echo "::warning::κελί ${{ matrix.c.id }} απέτυχε"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sdbw-${{ matrix.c.id }}
+          path: |
+            tools/sdb/out/${{ matrix.c.id }}/report.json
+            sdb/${{ needs.plan.outputs.cc }}/${{ matrix.c.id }}.*
+          if-no-files-found: ignore
+          retention-days: 3
+  collect:
+    needs: [gate, plan, cell]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.cells != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/download-artifact@v4
+        with: { path: art, pattern: 'sdbw-*' }
+      - name: Ένωση, πρόοδος, αποθήκευση στο κλαδί
+        env:
+          SDB_CC: ${{ needs.plan.outputs.cc }}
+          SDB_CELLS: ${{ needs.plan.outputs.cells }}
+        run: |
+          for d in art/sdbw-*; do [ -d "$d/sdb" ] && cp -r "$d/sdb/." sdb/; [ -d "$d/tools" ] && cp -r "$d/tools/." tools/; done
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git pull --rebase --autostash -q || true
+          python3 tools/sdb/world/collect_world.py
+          git add sdb tools/sdb/out tools/sdb/world
+          git diff --cached --quiet || git commit -m "SDB world: παρτίδα $SDB_CC"
+          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 10; done
+  next:
+    needs: [gate, plan, collect]
+    if: always() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && needs.plan.outputs.cells != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - name: Επόμενος κύκλος (αν δεν δόθηκε «stop» και δεν πέρασε η ώρα)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          U: ${{ needs.gate.outputs.until }}
+        run: |
+          L=$(head -n1 tools/sdb/world/RUN.md); NOW=$(date +%s)
+          case "$L" in start*) ;; *) echo "stop: $L"; exit 0 ;; esac
+          [ "$NOW" -lt "$U" ] || { echo "πέρασε η ώρα λήξης"; exit 0; }
+          gh workflow run sdb-world.yml --ref sdb-world -f until="$U" && echo "ξεκίνησε ο επόμενος κύκλος"

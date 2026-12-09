@@ -6,7 +6,7 @@ on:
     inputs:
       only: { description: 'μόνο αυτά τα κελιά (id, με κόμμα)', required: false, default: '' }
   push:
-    branches: ['sdb-*']
+    branches: ['sdb-cy']
     paths:
       - 'tools/sdb/*.py'
       - '!tools/sdb/check.py'

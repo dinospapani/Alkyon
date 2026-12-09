@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Alkyon · SDB χώρα-χώρα: μετά από κάθε παρτίδα ενημερώνει την πρόοδο, το index της χώρας και τη σύνοψη.
+Είσοδος: SDB_CC, SDB_CELLS (JSON της παρτίδας). Διαβάζει tools/sdb/out/<id>/report.json και sdb/<cc>/<id>.json.
+Κατάσταση κελιού: pass (μπήκε) · fail (δεν πέρασε τον έλεγχο ακρίβειας ή δεν έχει δεδομένα) · err (σφάλμα, ξαναδοκιμή μία φορά).
+"""
+import json, os, glob, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+cc = os.environ['SDB_CC']; batch = json.loads(os.environ.get('SDB_CELLS', '[]'))
+d = os.path.join(HERE, cc); os.makedirs(d, exist_ok=True)
+pf = os.path.join(d, 'progress.json')
+try: prog = json.load(open(pf))
+except Exception: prog = {}
+now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+for c in batch:
+    cid = c['id']; rp = os.path.join(ROOT, 'tools', 'sdb', 'out', cid, 'report.json'); prev = prog.get(cid, {})
+    tr = prev.get('try', 0) + 1
+    if os.path.exists(rp):
+        try: r = json.load(open(rp))
+        except Exception: r = {}
+        app = os.path.exists(os.path.join(ROOT, 'sdb', cc, cid + '.json'))
+        st = 'pass' if (r.get('pass') and app) else 'fail'
+        prog[cid] = {'st': st, 'rmse': r.get('rmse'), 'try': tr, 't': now}
+    else:
+        prog[cid] = {'st': 'err', 'try': tr, 't': now}
+json.dump(prog, open(pf, 'w'), indent=0, sort_keys=True)
+
+os.makedirs(os.path.join(ROOT, 'sdb', cc), exist_ok=True)
+cells = []
+for f in sorted(glob.glob(os.path.join(ROOT, 'sdb', cc, '*.json'))):
+    if f.endswith('index.json'): continue
+    m = json.load(open(f)); cells.append({k: m[k] for k in ('id', 'n', 'w', 'st', 'px', 'rmse')})
+json.dump({'v': 1, 'cc': cc, 'src': 'Sentinel-2 L2A (ESA/Copernicus) + ICESat-2 ATL24 (NASA)', 'unit': 'depth_dm', 'cells': cells},
+          open(os.path.join(ROOT, 'sdb', cc, 'index.json'), 'w'))
+
+try: total = len(json.load(open(os.path.join(d, 'cells.json'))))
+except Exception: total = 0
+n = {k: sum(1 for v in prog.values() if v.get('st') == k) for k in ('pass', 'fail', 'err')}
+rm = sorted(v['rmse'] for v in prog.values() if v.get('st') == 'pass' and isinstance(v.get('rmse'), (int, float)))
+line = (f"{cc}: {len(prog)}/{total} κελιά δοκιμάστηκαν · {n['pass']} πέρασαν · {n['fail']} όχι · {n['err']} σφάλμα"
+        + (f" · RMSE {rm[0]}–{rm[-1]} m" if rm else ''))
+st = {'cc': cc, 'total': total, 'done': len(prog), 'pass': n['pass'], 'fail': n['fail'], 'err': n['err'], 'updated': now, 'line': line}
+json.dump(st, open(os.path.join(d, 'status.json'), 'w'), ensure_ascii=False)
+with open(os.path.join(HERE, 'LOG.md'), 'a') as f: f.write(f'- {now} · παρτίδα {len(batch)} · {line}\n')
+print(line)
