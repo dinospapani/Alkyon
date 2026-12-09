@@ -260,6 +260,7 @@ B.satWater=function(on){ if(!map) return; if(!on){ if(satW){ map.removeLayer(sat
   satInfo().then(function(v){ var d=v&&v.sst; if(!d||!d.url){ B.toast(T('Το νερό από δορυφόρο δεν είναι διαθέσιμο τώρα. Δοκίμασε αργότερα.','Satellite water isn’t available right now. Try later.')); return; }
     if(satW||!(B.sst&&B.sst.on())) return; satW=new (satGL())({url:d.url2||d.url,opacity:.8,maxZoom:19,maxNativeZoom:10,zIndex:250,className:'sattile',attribution:'Copernicus Marine'}).addTo(map);
     try{ window.dispatchEvent(new Event('alkyon-satwater')); }catch(e){} }); };
+window.addEventListener('alkyon-dlszones',function(){ try{ drawOverlays(); if(window.AlkyonNav&&AlkyonNav.rebuild) AlkyonNav.rebuild(); }catch(e){} });
 window.addEventListener('alkyon-worldland',function(){ try{ if(ov.chl&&ov.chl.redraw) ov.chl.redraw(); if(satW) satW.redraw(); }catch(e){} });
 B.satWaterInfo=function(){ if(gmurL) return {mur:true,day:gmurL._gday,range:[0,32]}; var c=ls.get(SATK,null); return c&&c.v&&c.v.sst||null; };
 function satNote(k){ var c=ls.get(SATK,null), d=c&&c.v&&c.v[k]; var day=d&&d.day?' · '+d.day.slice(8,10)+'/'+d.day.slice(5,7):'';
@@ -446,7 +447,8 @@ function drawOverlays(){
   drawSat(); drawGibs(); drawRain(); drawRainFc(); drawCloudSat(); if(B.seaRep) B.seaRep.draw(map); /* 1.9.17 */
   if(damZ!==map){ damZ=map; map.on('zoomend',function(){ if(cfg.dams&&ov.dams&&damPut) damPut(); }); }
   /* 1.11.4: το επίπεδο EMODnet «Προστατευόμενες» αφαιρέθηκε */
-  if(cfg.zones&&(window.ZONES||window.ZONES_GR)){ ov.zones=L.layerGroup(); (window.ZONES||[]).forEach(function(z){ zonePoly(z,'cy').addTo(ov.zones); }); (window.ZONES_GR||[]).forEach(function(z){ zonePoly(z,'gr').addTo(ov.zones); }); ov.zones.addTo(map); }
+  var DZ=B.dlsZones&&B.dlsZones.bans&&B.dlsZones.bans(); /* dls-data Β 1.14.221: στην Κύπρο το ΤΚΧ για admin + testers */
+  if(cfg.zones&&(DZ||window.ZONES||window.ZONES_GR)){ ov.zones=L.layerGroup(); (DZ||window.ZONES||[]).forEach(function(z){ zonePoly(z,'cy').addTo(ov.zones); }); (window.ZONES_GR||[]).forEach(function(z){ zonePoly(z,'gr').addTo(ov.zones); }); ov.zones.addTo(map); }
   if(cfg.zones){ zwKey=''; drawWorldZones(); }
   if(cfg.zones&&window.GR_LOCAL&&B.grLocal) drawGrLocal(); /* 1.13.3: τοπικές απαγορεύσεις Λιμενικών Αρχών */
   if(cfg.dams){ ov.dams=L.layerGroup().addTo(map); var put=function(){ if(!ov.dams) return; ov.dams.clearLayers(); var placed=[]; DAMS.forEach(function(d){ var lv=null; if(LV&&LV.dams) for(var n in LV.dams){ if(nrm(n)===nrm(d[0])) lv=LV.dams[n]; }

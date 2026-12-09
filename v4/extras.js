@@ -75,7 +75,7 @@ B.navWorldZones=function(){ return NWZ; };
 function nwZonesFor(lat,lon){ if(B.region&&B.region(lat,lon)) { NWZ=[]; return Promise.resolve(NWZ); }
   return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1,i:f.i,se:f.se==='Seasonal'?1:0}; }); return NWZ; }); }
 B.navWorldZonesFor=nwZonesFor;
-B.zoneCheck=function(lat,lon){ var Z=(window.ZONES||[]).concat(window.ZONES_GR||[]).concat(NWZ.filter(function(z){ var b=z.b; return !b||(lat>b[0]-0.05&&lat<b[2]+0.05&&lon>b[1]-0.06&&lon<b[3]+0.06); })), pt=[lat,lon], best=null; /* 1.11.0: και Ελλάδα· 1.11.3: και ο υπόλοιπος κόσμος */
+B.zoneCheck=function(lat,lon){ var DZ=B.dlsZones&&B.dlsZones.bans&&B.dlsZones.bans(); var Z=(DZ?DZ.concat(B.dlsZones.restr()):(window.ZONES||[])).concat(window.ZONES_GR||[]) /* dls-data Β 1.14.221: στην Κύπρο το ΤΚΧ για admin + testers */.concat(NWZ.filter(function(z){ var b=z.b; return !b||(lat>b[0]-0.05&&lat<b[2]+0.05&&lon>b[1]-0.06&&lon<b[3]+0.06); })), pt=[lat,lon], best=null; /* 1.11.0: και Ελλάδα· 1.11.3: και ο υπόλοιπος κόσμος */
   /* 1.14.115: περιοχή με κανόνα εποχής/τρόπου (zone-rules.js) που σήμερα δεν αφορά αυτό που κάνεις → δεν μετρά */
   var md=B.zoneMode?B.zoneMode():null;
   Z.forEach(function(z){ var ru=B.zoneRule?B.zoneRule(z,md):null; if(ru&&ru.k==='ok') return; var rs=rings(z.p), inside=rs.some(function(r){ return inRing(pt,r); }), d=1e9;
@@ -119,7 +119,7 @@ function zNotify(title,body){ try{ navigator.vibrate&&navigator.vibrate([300,120
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:'alkyon-zone',renotify:true,vibrate:[300,120,300]}); }); }catch(e){}
   B.toast('⚠ '+title+' · '+body,12000); }
 function loadOne(v,src){ return window[v]?Promise.resolve():new Promise(function(res){ var s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=res; document.head.appendChild(s); }); }
-function loadZones(){ return Promise.all([window.AlkyonPacks?window.AlkyonPacks.need(['region-cy']).catch(function(){}):loadOne('ZONES','../zones.js'),window.AlkyonPacks?window.AlkyonPacks.need(['region-gr']).catch(function(){}):loadOne('ZONES_GR','../zones-gr.js')]); }   /* 1.14.140: και οι ζώνες Ελλάδας από το pack region-gr (εφεδρεία zones-gr.js) */   /* 1.14.133: ζώνες Κύπρου από το pack region-cy (εφεδρεία zones.js) */
+function loadZones(){ try{ if(B.ls.get('alkyon-dls-ok',false)===true&&B.loadScripts&&!B.dlsZones) B.loadScripts(['dlsnames.js','dlszones.js']); }catch(e){} return Promise.all([window.AlkyonPacks?window.AlkyonPacks.need(['region-cy']).catch(function(){}):loadOne('ZONES','../zones.js'),window.AlkyonPacks?window.AlkyonPacks.need(['region-gr']).catch(function(){}):loadOne('ZONES_GR','../zones-gr.js')]); }   /* 1.14.140: και οι ζώνες Ελλάδας από το pack region-gr (εφεδρεία zones-gr.js) */   /* 1.14.133: ζώνες Κύπρου από το pack region-cy (εφεδρεία zones.js) */
 function zTick(){
   var tr=B.trip, act=tr&&tr.active&&tr.active(); if(!act){ zState={}; grlSeen={}; return; } if(!zOn()) return;
   var f=tr.fix&&tr.fix(); if(!f||Date.now()-(f.t||0)>120000) return;

@@ -3806,7 +3806,7 @@ with sync_playwright() as p:
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# dls-data Α 1.14.220 (Dinos 9/12 10:35): Τοπωνύμια θάλασσας ΤΚΧ — κρυφά (admin + testers), OSM Κύπρου κρυμμένα')
     for lang in ('el','en'):
-        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.078,32.316],14,{animate:false}); await W(600);
           document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
           const g=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Κανόνες και πλοήγηση|Rules and navigation)$/.test(d.querySelector('.mcst').textContent));
@@ -3816,7 +3816,7 @@ with sync_playwright() as p:
           o.dls=[...document.querySelectorAll('.dlsn span')].map(x=>x.textContent); o.osmAfter=[...document.querySelectorAll('.snm span')].map(x=>x.textContent);
           const mk=[...document.querySelectorAll('.leaflet-marker-icon.dlsn')].find(x=>/Μανόλης|Manólis/.test(x.textContent)); if(mk){ mk.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(500); o.sheet=([...document.querySelectorAll('.sheet.on')].pop()||{}).innerText||''; }
           AK.dlsNames.set(false); AK.shallows.set(false); await W(300);
-          localStorage.setItem('alkyon-dls-test','0'); o.ok0=AK.dlsNames.ok(); AK.dlsNames.set(true); await W(500); o.dls0=document.querySelectorAll('.dlsn').length; localStorage.removeItem('alkyon-dls-test');
+          localStorage.setItem('alkyon-dls-test','0'); o.ok0=AK.dlsNames.ok(); AK.dlsNames.set(true); await W(500); o.dls0=document.querySelectorAll('.dlsn').length; localStorage.setItem('alkyon-dls-test','1');
           return o; }""")
         EL=lang=='el'
         check('dls-data ('+lang+'): πλακίδιο «Τοπωνύμια θάλασσας» στους «Κανόνες και πλοήγηση» (κλειστό)· ετικέτες ΤΚΧ στο Λατσί ('+('Μανόλης' if EL else 'Manólis')+')',
@@ -3826,6 +3826,25 @@ with sync_playwright() as p:
         check('dls-data ('+lang+'): πάτημα → φύλλο με είδος και πηγή ΤΚΧ· χωρίς πρόσβαση (όχι admin/tester) δεν ανάβει',
               (('Τμήμα Κτηματολογίου' in r.get('sheet','')) if EL else ('Department of Lands and Surveys' in r.get('sheet',''))) and r['ok0'] is False and r['dls0']==0, r)
         check('dls-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# dls-data Β 1.14.221 (Dinos 9/12 10:35 + 11:39): απαγορεύσεις ΤΚΧ χωρίς νέο κουμπί — κρυφά (admin + testers)')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; await AK.dlsZones.load(); await W(300);
+          const R=(rk,m,d)=>{ const x=AK.zoneRule({rk:rk},m,d?new Date(d):new Date('2026-07-15')); return x&&x.k; };
+          o.swim=[R('swim','shore'),R('swim','boat'),R('swim','spear')]; o.nets=[R('nets5','boat'),R('nets5','spear')]; o.pro=R('pro','boat');
+          const lara=AK.dlsZones.bans().find(z=>z.rk==='lara'); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
+          o.nb=AK.dlsZones.bans().length; o.nr=AK.dlsZones.restr().length;
+          const sw=AK.dlsZones.restr().find(z=>z.rk==='swim'), rg=sw.p.reduce((a,x)=>x.length>a.length?x:a,[]), cy=rg.reduce((a,p)=>[a[0]+p[0]/rg.length,a[1]+p[1]/rg.length],[0,0]);
+          localStorage.setItem('alkyon-v4-fprof','"boat"'); const zb=AK.zoneCheck(cy[0],cy[1]); o.zcB=[zb&&zb.z.rk,zb&&zb.inside,zb&&zb.rule&&zb.rule.k];
+          localStorage.setItem('alkyon-dls-test','0'); const zo=AK.zoneCheck(cy[0],cy[1]); o.zcOff=zo?(zo.z.src||'zones'):null; localStorage.setItem('alkyon-dls-test','1');
+          AlkyonCore.map().setView([34.9,32.33],12,{animate:false}); await W(1500);
+          let n=0; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polygon && l.options.color==='#ff3b30') n++; }); o.redPolys=n;
+          return o; }""")
+        check('dls-data Β ('+lang+'): κανόνες ανά τρόπο — λουόμενοι: ακτή ℹ, σκάφος ⛔, ψαροντούφεκο ⛔ · δίχτυα 5 m και επαγγελματικά δεν αφορούν καλάμι · Λάρα όπως σήμερα',
+              r['swim']==['info','ban','ban'] and r['nets']==['ok','ok'] and r['pro']=='ok' and r['lara']==['ban','info','ok'], r)
+        check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
+              r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
+        check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
     import struct as _st, zlib as _zz
     def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')

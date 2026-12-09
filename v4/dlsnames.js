@@ -16,8 +16,8 @@ var KEEP=['Amphitheatre','Blue Lagoon','Camel Rock','White Rocks','Fig Tree Bay 
 function inCy(la,lo){ return la>34.4&&la<35.8&&lo>32.1&&lo<34.7; }
 /* πύλη: διαχειριστής ή λογαριασμός της λίστας testers (πρώτοι χαρακτήρες του κωδικού) */
 function uid(){ try{ var C=B.cloud; return String((C&&C.session&&C.session()||{}).uid||'').replace(/[^0-9a-f]/gi,'').toLowerCase(); }catch(e){ return ''; } }
-/* στους αυτόματους ελέγχους (webdriver): ανοιχτό, εκτός αν alkyon-dls-test = '0' (όπως το hab-admin) */
-function dTest(){ try{ return navigator.webdriver?(localStorage.getItem('alkyon-dls-test')!=='0'):null; }catch(e){ return null; } }
+/* στους αυτόματους ελέγχους (webdriver): κλειστό, εκτός αν alkyon-dls-test = '1' (ώστε τα παλιά tests να βλέπουν ό,τι ο απλός χρήστης) */
+function dTest(){ try{ return navigator.webdriver?(localStorage.getItem('alkyon-dls-test')==='1'):null; }catch(e){ return null; } }
 var gateP=null;
 function gate(){ var t=dTest(); if(t!=null){ okNow=t; return Promise.resolve(t); } if(gateP) return gateP;
   var u=uid(); if(!u) return Promise.resolve(okNow); /* χωρίς σύνδεση ακόμα: κρατά την τελευταία γνωστή τιμή, ξαναδοκιμάζει αργότερα */
