@@ -1,12 +1,12 @@
 /* Alkyon 4 · perf-fix 1.14.229 (Πακέτο 6, πρόταση 1 · Dinos 9/12 16:22 «πριν»): λιγότερη μνήμη στο παρασκήνιο.
-   Όταν η εφαρμογή μένει κρυμμένη ≥ 30″ και ΔΕΝ υπάρχει ενεργή έξοδος:
+   Όταν η εφαρμογή κρυφτεί (άλλη εφαρμογή / οθόνη κλειδωμένη) και ΔΕΝ υπάρχει ενεργή έξοδος:
    - σβήνονται τα πλακίδια του χάρτη από τη μνήμη (ξανάρχονται από το cache όταν γυρίσεις),
    - μικραίνουν στο ελάχιστο οι μεγάλοι καμβάδες καιρού (άνεμος/κύμα/θερμοκρασία· ξαναζωγραφίζονται όταν γυρίσεις).
    Σε ενεργή έξοδο δεν αγγίζεται τίποτα (ασφάλεια, GPS, χάρτης πορείας). Κανένα δεδομένο δεν χάνεται. */
 (function(){
 'use strict';
 var B=window.AK; if(!B) return;
-var WAIT=30000, tm=0, freed=null;
+var WAIT=0, tm=0, freed=null; /* μέτρηση 9/12: στο Android οι χρονομετρητές παγώνουν στο παρασκήνιο → η απελευθέρωση γίνεται αμέσως μόλις κρυφτεί η εφαρμογή */
 function M(){ try{ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }catch(e){ return null; } }
 function onTrip(){ try{ var sf=B.ls.get('alkyon-safe',null); return !!(sf&&sf.active); }catch(e){ return true; } }
 function free(force){ tm=0; if((!document.hidden&&force!==true)||freed||onTrip()) return; var map=M(), f={tiles:[],cv:[]};
@@ -19,6 +19,6 @@ function wake(){ if(!freed) return; var f=freed; freed=null;
   f.tiles.forEach(function(l){ try{ if(l._map) l.redraw(); }catch(e){} });
   try{ if(B.wxRedraw) B.wxRedraw(); }catch(e){}
   try{ window.dispatchEvent(new Event('alkyon-satwater')); window.dispatchEvent(new Event('alkyon-curs')); }catch(e){} }
-document.addEventListener('visibilitychange',function(){ clearTimeout(tm); tm=0; if(document.hidden) tm=setTimeout(free,WAIT); else wake(); });
+document.addEventListener('visibilitychange',function(){ clearTimeout(tm); tm=0; if(document.hidden){ if(WAIT>0) tm=setTimeout(free,WAIT); else free(true); } else wake(); });
 B.bgMem={free:function(){ clearTimeout(tm); free(true); return freed; },wake:wake,freed:function(){ return freed; }};
 })();
