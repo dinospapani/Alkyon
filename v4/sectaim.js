@@ -113,7 +113,7 @@ function aimCard(pan,p){ var bx=pan.querySelector('.scaim'); if(!bx) return; bx.
   else { var on=isOn(b), wv=b.wr?(b.wr.along>=1.5?T('ούριος','tailwind'):b.wr.along<=-1.5?T('κόντρα','headwind'):Math.abs(b.wr.cross)>=1.5?T('πλάγιος','crosswind'):null):null;
     var sub=[T('Πέφτει ','Lands ')+num(b.z)+' m',b.k&&b.k!=='none'&&X.KN[b.k]?cap(X.KN[b.k]):null,wv].filter(Boolean).join(' · ');
     bx.append(h('div',{class:'scaimh'},h('div',null,h('b',{text:'📍 '+T('Ρίξε ','Cast ')+dirW(b.b)+' · ~'+Math.round(b.x)+' m'}),h('small',{text:sub})),
-      on?h('span',{class:'scaimok','aria-label':T('Η γραμμή σου δείχνει εκεί','Your line points there'),text:'✓'}):h('button',{type:'button',class:'btn scaimgo',text:T('Γύρνα εκεί','Turn there'),onclick:function(){ SEC()._setBrg(b.b); }}))); }
+      on?h('span',{class:'scaimok','aria-label':T('Η γραμμή σου δείχνει εκεί','Your line points there'),text:'✓'}):h('button',{type:'button',class:'btn scaimgo',text:T('Γύρνα εκεί','Turn there'),onclick:function(){ (SEC()._turn||SEC()._setBrg)(b.b); }}))); }
   if(p.near){ bx.append(h('button',{type:'button',class:'chip sm scnear',text:T('Ίσως καλύτερα ','Maybe better ')+Math.round(p.near.r)+' m '+dirW(p.near.a)+' · '+T('έλεγξε πρόσβαση και ασφάλεια','check access & safety'),onclick:function(){ SEC()._moveTo(p.near.lat,p.near.lon); }})); }
   if(dx){ var x2=[]; if(b){ if(Math.abs(b.y)>=3) x2.push(T('ο αέρας το πάει ','wind bends it ')+Math.round(Math.abs(b.y))+' m '+(b.y>0?T('δεξιά','right'):T('αριστερά','left'))); if(b.edge) x2.push(T('άκρη βυθού','seabed edge')); if(b.dr>=2) x2.push(T('στη βύθιση παρασύρεται ~','drifts ~')+Math.round(b.dr+b.bow)+' m');
       if(b.rk) x2.push(T('μάζεμα πάνω από βράχια ','retrieve over rock ')+b.rk.a+'–'+b.rk.b+' m: '+T('κράτα ψηλά','keep it high')); }
@@ -136,7 +136,7 @@ function hide3(pan,p){ var on=!!ls.get(KH3,false); pan.classList.toggle('h3',on)
 function mini(pan,p){ var bx=pan.querySelector('.scmini'); if(!bx) return; bx.hidden=false; if(!p){ bx.replaceChildren(h('small',{text:T('Υπολογίζω πού να ρίξεις…','Working out where to cast…')})); return; }
   if(p.unsafe){ bx.replaceChildren(h('b',{class:'scmr',text:'⚠ '+T('Όχι ρίψη από τον βράχο τώρα','No casting from the rock now')})); return; }
   var b=p.best; if(!b){ bx.replaceChildren(h('small',{text:T('Δεν βρίσκω καλή βολή από εδώ','No good cast from here')})); return; } var on=isOn(b), lt=lureText(p);
-  bx.replaceChildren(h('button',{type:'button',class:'scmg'+(on?' on':''),'aria-label':on?T('Η γραμμή σου δείχνει εκεί','Your line points there'):T('Γύρνα εκεί','Turn there'),onclick:function(){ if(!on) SEC()._setBrg(b.b); },text:'📍 '+dirW(b.b)+' ~'+Math.round(b.x)+' m · '+num(b.z)+' m'+(on?' ✓':' ›')}),
+  bx.replaceChildren(h('button',{type:'button',class:'scmg'+(on?' on':''),'aria-label':on?T('Η γραμμή σου δείχνει εκεί','Your line points there'):T('Γύρνα εκεί','Turn there'),onclick:function(){ if(!on) (SEC()._turn||SEC()._setBrg)(b.b); },text:'📍 '+dirW(b.b)+' ~'+Math.round(b.x)+' m · '+num(b.z)+' m'+(on?' ✓':' ›')}),
     h('button',{type:'button',class:'scml','aria-label':T('Μεγάλη Τομή','Larger section'),onclick:function(){ SEC()._setMode('sec'); }},h('img',{src:lt.img,alt:'',loading:'lazy'}),h('span',{text:cap(lt.sh)+' ›'}))); }
 function tiles(pan,p){ var bx=pan.querySelector('.sctiles'); if(!bx) return; var X=H(), sk=X.skyAt(S.t||0)||{}, r=p&&p.risk, cp=S.cop, U=window.AlkyonUnits, t0=cp&&cp.P&&cp.P[0]?cp.P[0].t:null;
   var tl=function(cls,ic,a,b){ return h('div',{class:'sctl1 '+(cls||'')},h('b',{text:ic+' '+a}),h('small',{text:b})); }, out=[];
@@ -177,7 +177,7 @@ function capsule(map,wd,cur){ var host=hostOf(map);   /* sect-rot: έξω από
     cur?h('small',{text:T('Ρεύμα ενδεικτικό · μοντέλο ~4 km','Current indicative · ~4 km model')}):null)); }
 var lastLay=null, mvOn=null;
 function mapLayer(lay){ lastLay=lay; S=SEC().state(); var X=H(), L=window.L; if(!S||!lay||!L||!X) return; var map=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); if(ml){ try{ ml.remove(); }catch(e){} } ml=L.layerGroup().addTo(lay);
-  var p=plan||getPlan(), wd=X.windNow(), cur=X.curAt(S.t||0), big=SEC()._mode&&SEC()._mode()==='map', ic=function(html,w,hh,ax,ay){ return L.divIcon({className:'scam',html:html,iconSize:[w,hh],iconAnchor:[ax,ay]}); };
+  var p=getPlan()||plan, wd=X.windNow(), cur=X.curAt(S.t||0), big=SEC()._mode&&SEC()._mode()==='map', ic=function(html,w,hh,ax,ay){ return L.divIcon({className:'scam',html:html,iconSize:[w,hh],iconAnchor:[ax,ay]}); };
   document.body.classList.toggle('scaim',!!(p&&(p.best||p.line))); if(map) capsule(map,wd,cur);
   if(p&&p.line&&!p.line.bad&&!p.unsafe){ var e=p.line, pts=[]; for(var i=0;i<=24;i++){ var f=i/24, a=X.fwd(S.lat,S.lon,S.brg,e.x*f), off=Math.abs(e.y)*Math.pow(f,1.8); pts.push(off>=0.3?X.fwd(a[0],a[1],(S.brg+(e.y>0?90:270))%360,off):a); }
     var good=isOn(p.best), col=good?'#3ccf8e':'#ffd23f';
