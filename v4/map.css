@@ -1482,3 +1482,82 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .scsnag{margin:8px 2px 0}.sectp .scsnag p{margin:2px 0;color:#ffcfcf}
 .scland i{display:block;width:12px;height:12px;border-radius:50%;background:#7fe3ff;border:2px solid #06171f}.scland b{position:absolute;left:14px;top:-3px;color:#fff;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000;white-space:nowrap}
 .sectp .scbtns .scsave{grid-column:1/-1}
+/* sect-aim 1.14.236: οθόνη απόφασης της Τομής (πού, τι, ασφάλεια) — μεγάλα κείμενα για ήλιο, αφή ≥ 44 px */
+.scme.scmed{touch-action:none;width:44px;height:44px;border:0;background:transparent;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.scme.scmed i{display:block;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #06171f;box-shadow:0 0 0 2px #fff}
+.scme.scmed.dr i{outline:2px dashed rgba(255,255,255,.85);outline-offset:13px;box-shadow:0 0 0 2px #fff,0 0 0 17px rgba(255,255,255,.12)}
+.sectp .sctg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px}
+.sectp .sctgc{display:inline-flex;align-items:center;border:1px solid #3b5966;border-radius:22px;background:#0d2a36}.sectp .sctgc.on{border:2px solid #3ccf8e;background:#123a33}
+.sectp .sctgn,.sectp .sctgx{min-height:44px;border:0;background:transparent;color:#e8f4f8;font:600 14px system-ui,sans-serif;padding:0 4px 0 12px}.sectp .sctgx{padding:0 12px 0 6px;color:#9fb6c0;min-width:36px}
+.sectp .sctga{min-height:44px;border-style:dashed}
+.sectp .scaim{border-radius:14px;background:#0f3b2c;border:2px solid #3ccf8e;padding:10px 12px;margin:0 0 10px;display:flex;flex-direction:column;gap:4px}
+.sectp .scaim.red{background:#3b1414;border-color:#ef5350}.sectp .scaim.dim{background:#12303a;border-color:#2c5866}
+.sectp .scaim b{font-size:17px;color:#3ccf8e;line-height:1.25}.sectp .scaim.red b{color:#ff8a80}.sectp .scaim.dim b{color:#e8f4f8}
+.sectp .scaim small{color:#cfe9dc;font-size:14px;line-height:1.35}.sectp .scaimh{display:flex;align-items:center;justify-content:space-between;gap:10px}.sectp .scaimh>div{display:flex;flex-direction:column;gap:2px}
+.sectp .scaimgo{min-height:44px;background:#3ccf8e;color:#06231a;border:0;border-radius:22px;padding:0 14px;font-weight:800;white-space:nowrap}
+.sectp .scaimok{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#3ccf8e;color:#06231a;font-weight:900;font-size:20px}
+.sectp .scaimx{color:#b9dccb!important;font-size:13px!important}.sectp .scaimi{color:#8aa4ae!important;font-size:12px!important}.sectp .scaim0{color:#9fb6c0!important}
+.sectp .scnear{min-height:44px;align-self:flex-start;border-color:#3ccf8e;color:#bff3da}
+.sectp .sclure{display:flex;align-items:center;gap:12px;border-radius:14px;background:#12303a;border:1px solid #2c5866;padding:10px 12px;margin:0 0 10px}
+.sectp .sclure img{width:68px;height:68px;object-fit:contain;background:#0b2530;border-radius:10px;flex:0 0 auto}.sectp .sclure>div{display:flex;flex-direction:column;gap:2px}
+.sectp .sclure b{font-size:17px;color:#fff}.sectp .sclure small{font-size:14px;color:#b9cdd5;line-height:1.35}.sectp .sclure .sclsrc{font-size:12px;color:#8aa4ae}.sectp .sclure .sclwarn{color:#f6b26b;font-weight:700}
+.sectp .sctiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sectp .sctl1{border-radius:12px;background:#132a33;border:1px solid #24414c;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.sectp .sctl1 b{font-size:14px;color:#fff}.sectp .sctl1 small{font-size:12px;color:#9fb6c0;line-height:1.3}
+.sectp .sctl1.green b{color:#7fe8b5}.sectp .sctl1.amber{border-color:#f6b26b}.sectp .sctl1.amber b{color:#f6b26b}.sectp .sctl1.red{border-color:#ef5350;background:#3b1414}.sectp .sctl1.red b{color:#ff8a80}
+.sectp .scdet{margin:6px 0;background:#0d2a36;border-radius:12px;padding:0 10px}.sectp .scdet summary{min-height:44px;display:flex;align-items:center;color:#cfe3ea;font-weight:600;cursor:pointer}.sectp .scdet[open]{padding-bottom:10px}.sectp .scdet>small{display:block;margin:4px 0}
+.sectp .sczmore{min-height:44px;align-self:flex-start;color:#8fd3ff;border-color:#3b5966}
+/* sect-aim 1.14.236 (β, 10/12) (Dinos 10/12 00:09–00:30 + ChatGPT): v2 · ⇩/⇧ μεγάλος χάρτης / μεγάλη Τομή · Κρύψε/Δείξε · οριζόντια δίπλα-δίπλα · καθαρός χάρτης */
+.sectp{max-height:74dvh;padding-top:4px}
+.sectp .scgrab{display:block;width:100%;height:18px;border:0;background:transparent;padding:0;margin:0;cursor:pointer;position:relative}.sectp .scgrab::after{content:'';position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#4a6571}
+.sectp .sch{gap:8px;flex-wrap:nowrap}.sectp .sch b{font-size:17px;white-space:nowrap}.sectp .scdir{white-space:nowrap;font-size:15px}
+.sectp .scscb{min-height:36px;padding:0 10px;border-radius:18px;border:1px solid #3b5966;background:transparent;color:#cfe3ea;font:600 14px system-ui,sans-serif;white-space:nowrap}
+.sectp .scmx{margin-left:auto;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#0d2a36;color:#e6f1f2;font:700 20px system-ui,sans-serif}
+.sectp .scmx+.scx{margin-left:0}
+.sectp .scsc:not(.open){display:none}.sectp .scsc.open{margin:4px 0 8px}
+.sectp .sctg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:8px;margin:2px 0 10px}.sectp .sctg::-webkit-scrollbar{display:none}
+.sectp .sctgc{flex:0 0 auto;border:1px dashed #5b7480;background:transparent}.sectp .sctgc.on{border:2px solid #3ccf8e;background:#173a33}
+.sectp .sctgn{font:600 15px system-ui,sans-serif;padding:0 14px;white-space:nowrap;color:#9fb6c0}.sectp .sctgc.on .sctgn{color:#fff}.sectp .sctg.ed .sctgn{padding-right:2px}
+.sectp .sctga{flex:0 0 auto;white-space:nowrap;color:#9fb6c0;border-color:#5b7480}
+.sectp .scaimh small{font-size:14px}
+.sectp .sclure{position:relative}.sectp .sclure img{width:72px;height:72px}.sectp .sclure>div{flex:1;min-width:0}.sectp .sclure b::first-letter{text-transform:none}
+.sectp .sclmore{min-width:44px;min-height:44px;border:0;background:transparent;color:#8fd3ff;font:700 24px system-ui,sans-serif;align-self:center;transition:transform .15s}.sectp .sclure.x .sclmore{transform:rotate(90deg)}
+.sectp .sclnote{color:#cfe3ea!important}
+.sectp .sch3w{display:flex;justify-content:flex-end;margin:-4px 0 8px}.sectp .sch3w[hidden]{display:none}.sectp .sch3{min-height:40px;color:#cfe3ea;border-color:#3b5966}
+.sectp .scsum{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.sectp .scsum[hidden]{display:none}.sectp .scsumt{flex:1;min-width:0;font:700 15px system-ui,sans-serif;color:#3ccf8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sectp .scsumt.red{color:#ff8a80}
+.sectp .scshow{min-height:40px;flex:0 0 auto;color:#cfe3ea;border-color:#3b5966}
+.sectp.h3 .sctg,.sectp.h3 .scaim,.sectp.h3 .sclure{display:none}
+.sectp .scaimx{color:#cfe9dc!important;line-height:1.4}
+/* μεγάλος χάρτης: μικρό φύλλο = κεφαλίδα + «πού» + τεχνητό + μίνι Τομή */
+.sectp .scmini{display:none}
+.sectp.mmap{max-height:none;overflow:hidden}
+.sectp.mmap>*:not(.scgrab):not(.sch):not(.scmini):not(.sccv):not(.scbtns):not(.scsc.open){display:none!important}
+.sectp.mmap .scmini{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.sectp.mmap .sccv{height:96px}
+.sectp .scmg{flex:0 0 auto;min-height:44px;border-radius:22px;border:2px solid #ffd23f;background:#2d2a10;color:#ffe48a;font:800 15px system-ui,sans-serif;padding:0 12px;white-space:nowrap}.sectp .scmg.on{border-color:#3ccf8e;background:#0f3b2c;color:#3ccf8e}
+.sectp .scml{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:8px;border:1px solid #2c5866;background:#12303a;border-radius:14px;color:#e8f4f8;font:600 14px system-ui,sans-serif;padding:0 10px 0 4px}
+.sectp .scml img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.sectp .scml span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sectp .scmr{color:#ff8a80;font-size:15px}
+.sectp.mmap .scbtns{display:none}body.sectmap .sectp.mmap .scbtns:has(.sccomp.on){display:grid!important}.sectp.mmap .scbtns>.btn:not(.sccomp){display:none}
+/* χάρτης: ένα πλαίσιο άνεμος | ρεύμα κάτω από την αναζήτηση */
+.scpills{position:absolute;left:12px;top:72px;z-index:800;max-width:calc(100% - 90px)}
+body:not(.secton) .scpills{display:none}
+.scpills .sccap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:5px 12px;border:1px solid rgba(143,211,255,.35);border-radius:16px;background:rgba(6,23,31,.9);color:#e8f4f8;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;text-align:left}
+.scpills .sccap1{display:flex;align-items:center;gap:8px;font:800 14px system-ui,sans-serif;white-space:nowrap}.scpills .scpw{color:#fff}.scpills .scpc{color:#4fd8ff}.scpills .sccap1 i{font-style:normal;color:#5b7480}
+.scpills .sccap small{font:500 12px system-ui,sans-serif;color:#9fb6c0;white-space:nowrap}
+/* χάρτης: πράσινη κουκίδα 14 px με halo 28 px, μία ετικέτα στο πλάι */
+.leaflet-marker-icon.scam{background:transparent;border:0;pointer-events:none}
+.scam .scpin{position:absolute;left:0;top:0;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:rgba(60,207,142,.28);box-shadow:0 0 0 2px rgba(60,207,142,.55)}
+.scam .scpin::after{content:'';position:absolute;left:7px;top:7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#3ccf8e;border:2px solid #06231a}
+.scam .scpin.y{background:rgba(255,210,63,.22);box-shadow:0 0 0 2px rgba(255,210,63,.55)}.scam .scpin.y::after{background:#ffd23f}
+.scam .scpinl{position:absolute;top:2px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#06231a;background:#3ccf8e;border:2px solid #06231a;border-radius:12px;padding:2px 8px}.scam .scpinl.y{background:#ffd23f}
+.scam .scpinl.r{left:30px}.scam .scpinl.l{right:30px}.scam .scpinl.b{left:14px;top:32px;transform:translateX(-50%)}.scam .scpinl.t{left:14px;top:auto;bottom:32px;transform:translateX(-50%)}
+/* μεγάλη Τομή: χωρίς 30/60/90 στον χάρτη (είναι στο γράφημα) · μεγάλος χάρτης: αχνά σημάδια χωρίς κείμενο · ο κύκλος «Ρίψη ~x m» του sect-b όχι, η καρφίτσα τα λέει */
+body.scaim .sctk b{display:none}body.scaim:not(.sectmap) .leaflet-marker-icon.sctk{display:none!important}body.scaim .sctk i{width:8px;height:8px;flex-basis:8px;border-width:1px;opacity:.75;margin:3px}
+body.scaim .scland{display:none!important}
+/* οριζόντια: χάρτης αριστερά, Τομή δεξιά */
+@media (orientation:landscape) and (max-height:560px){
+  .sectp{left:auto;right:0;top:0;bottom:0;margin:0;width:min(52vw,560px);max-width:none;max-height:none;height:100dvh;border-radius:22px 0 0 22px;padding-top:10px;padding-right:calc(env(safe-area-inset-right,0px) + 12px)}
+  .sectp .scgrab,.sectp .scmx{display:none}
+  .secton .scpills{max-width:calc(48vw - 24px)}
+  body.secton .nav{visibility:hidden}
+}

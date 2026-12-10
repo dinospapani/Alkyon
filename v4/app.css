@@ -237,6 +237,8 @@ body.mapon .sbbg{background:linear-gradient(color-mix(in srgb,var(--bg) 80%,tran
 .list .swp .li{border-bottom:0}
 /* μήνυμα με ενέργεια (π.χ. Αναίρεση) */
 .toast.act{pointer-events:auto;display:flex;align-items:center;gap:14px;text-align:left}
+/* fix-toast-bs 1.14.237 (Dinos 10/12 06:44, app_errors 379): σβησμένο toast (.long/.act/.full χωρίς .on) δεν πιάνει πατήματα — έκλεινε ✕/▶ της μπάρας βροχής */
+.toast:not(.on){pointer-events:none!important}
 .toast .tact{border:0;background:none;color:var(--accent);font:800 14.5px var(--font);padding:6px 4px;white-space:nowrap}
 .toast .tacts{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none} /* watch-undo 1.14.142: δύο κουμπιά */
 .mtrow{display:flex;align-items:center;gap:10px}
