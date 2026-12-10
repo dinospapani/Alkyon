@@ -9,6 +9,7 @@
 'use strict';
 var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
 var FN='https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1/water-clarity', SK='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
+var gen=0; /* fix-toast-bs 1.14.237: αύξων αριθμός ανά ON/OFF — αναζήτηση που ξεκίνησε πριν από OFF δεν γράφει τίποτα */
 var grp=null, last=null, busy=false, dayIx=null, active=false, hooked=null, mvT=0, lastC=null, pill=null, lastRes=null;
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
 function km(a,b,c,d){ var R=6371, r=Math.PI/180, dl=(c-a)*r, dn=(d-b)*r, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(x))); }
@@ -257,8 +258,8 @@ function keep(res){ try{ if(!res||!res.top||!res.top.length) return;
 /* bs-guard 1.14.201 (Dinos 8/12 11:09–11:27: κουμπιά που δεν απαντούσαν μετά από «Βρες σημείο»): η λίστα ανοίγει μόνη της ΜΟΝΟ αν είσαι ακόμα στον Χάρτη
    και δεν κάνεις κάτι άλλο (επιλογή σημείου, άλλο φύλλο, Αρχική). Αλλιώς σε περιμένει στο 🎯 κουμπί του Χάρτη. Πριν άνοιγε πάνω από ό,τι έκανες (και πάνω από την Πρόγνωση). */
 function canPop(){ try{ return /^#map/.test(location.hash||'')&&!document.body.classList.contains('mappick')&&!document.querySelector('.sheet.on,.sppage'); }catch(e){ return false; } }
-function show(quiet){ if(!last) return; var res=score(last.data,last.sb,dayIx,last.c); lastRes=res; draw(res); paintPill(res); keep(res);
-  refineWin(res).then(function(r2){ if(r2!==lastRes) return; draw(r2); paintPill(r2); keep(r2); if(!quiet&&canPop()) summary(r2,last.data); }).catch(function(){ if(!quiet&&canPop()) summary(res,last.data); }); }
+function show(quiet){ if(!active||!last) return; var res=score(last.data,last.sb,dayIx,last.c); lastRes=res; draw(res); paintPill(res); keep(res);
+  var g=gen; refineWin(res).then(function(r2){ if(g!==gen||!active||!last||r2!==lastRes) return; draw(r2); paintPill(r2); keep(r2); if(!quiet&&canPop()) summary(r2,last.data); }).catch(function(){ if(g!==gen||!active||!last) return; if(!quiet&&canPop()) summary(res,last.data); }); }
 /* 1.2.6: μικρό κουμπί στον χάρτη όσο είναι ανοιχτό: πόσα σημεία, και πάτημα για τη λίστα */
 function paintPill(res){ if(!active){ if(pill) pill.hidden=true; return; }
   if(!pill){ pill=h('button',{type:'button',class:'bsPill',onclick:function(){ if(last&&lastRes) summary(lastRes,last.data); }}); document.body.append(pill); }
@@ -271,15 +272,15 @@ function hook(){ var m=M(); if(!m||hooked===m) return; hooked=m;
 function run(force,quiet){ var m=M(); if(!m){ return; } if(busy) return; hook();
   var c=m.getCenter(), z=m.getZoom(), r=z>=12?10:z>=11?15:z>=10?25:z>=9?40:60;
   if(dayIx==null) dayIx=new Date().getHours()>=15?1:0;
-  busy=true; lastC={lat:c.lat,lon:c.lng,r:r,z:z}; if(quiet) paintPill(lastRes); else B.toast(T('Ψάχνω τα καλύτερα σημεία σε ακτίνα ','Searching the best spots within ')+r+' km…',4000);
+  var g=gen; busy=true; lastC={lat:c.lat,lon:c.lng,r:r,z:z}; if(quiet) paintPill(lastRes); else B.toast(T('Ψάχνω τα καλύτερα σημεία σε ακτίνα ','Searching the best spots within ')+r+' km…',4000);
   var dLa=r/111*1.15, dLo=dLa/Math.cos(c.lat*Math.PI/180), bb={w:c.lng-dLo,e:c.lng+dLo,s:c.lat-dLa,n:c.lat+dLa};
   var url=FN+'?mode=scan&lat='+c.lat.toFixed(3)+'&lon='+c.lng.toFixed(3)+'&r='+r;
-  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ busy=false; var data=rr[0];
+  Promise.all([fetch(url,{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(x){ return x.ok?x.json():null; }).catch(function(){ return null; }),seabed(bb),window.AlkyonNav&&window.AlkyonNav.load?window.AlkyonNav.load(c.lat,c.lng).catch(function(){}):null,B.wrecks?B.wrecks.load(c.lat,c.lng,r+5).catch(function(){}):null]).then(function(rr){ if(g!==gen||!active) return; /* fix-toast-bs: έκλεισες (ή ξανάνοιξες) τα Καλύτερα σημεία όσο έψαχνε */ busy=false; var data=rr[0];
     if(!data||!data.pts){ paintPill(lastRes); if(quiet) return; B.toast(T('Η αναζήτηση δεν έγινε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','Search failed. Check your connection and try again.'),7000); return; }
     last={data:data,sb:rr[1],c:{lat:c.lat,lon:c.lng}}; if(B.clarity&&B.clarity.scanSave) B.clarity.scanSave(data); show(quiet); });
 }
 function isOn(){ return active; }
-function set(v){ active=!!v; if(active) run(true); else { clear(); last=null; lastC=null; lastRes=null; paintPill(null); } }
+function set(v){ active=!!v; gen++; if(active){ busy=false; run(true); } else { busy=false; clear(); last=null; lastC=null; lastRes=null; paintPill(null); } }
 /* από την Πρόγνωση («Πού να πάω»): άνοιγμα του Χάρτη στη θέση και αναζήτηση */
 function go(lat,lon){ var first=!/^#map/.test(location.hash||'');
   if(lat!=null&&B.mapGo) B.mapGo(lat,lon,11,null,{lab:T('Κέντρο αναζήτησης','Search centre'),sea:true}); else if(first) location.hash='#map';

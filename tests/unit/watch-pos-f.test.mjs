@@ -122,6 +122,7 @@ test('phone: catch with unknown position stays out of learning (advise act/misse
 });
 
 test('version + «Τι νέο» 1.14.235 (EL/EN)', () => {
-  assert.match(SRC('version.js'), /ALKYON_VERSION='1\.14\.235'/); assert.ok(SRC('v4/sw.js').includes("'alkyon4-1.14.235'"));
+  /* fix-toast-bs 1.14.237 (δηλωμένη αλλαγή): έκδοση ≥ 1.14.235, όχι ακριβώς ίδια (όπως τα άλλα unit tests) */
+  const v = SRC('version.js').match(/ALKYON_VERSION='1\.14\.(\d+)'/); assert.ok(v && +v[1] >= 235); assert.ok(SRC('v4/sw.js').includes("'alkyon4-1.14." + v[1] + "'"));
   const h = SRC('v4/help.js'); const i = h.indexOf("['1.14.235'"); assert.ok(i > 0); const line = h.slice(i, h.indexOf('\n', i)); assert.match(line, /Άγνωστη θέση/); assert.match(line, /Unknown position/);
 });

@@ -5512,6 +5512,50 @@ with sync_playwright() as p:
     check('bs-guard: κανονικό πάτημα (Save) δουλεύει και δεν γράφει τίποτα', _g6['n']==0 and not _g6['bar'], _g6)
     check('bs-guard: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    print('# fix-toast-bs 1.14.237 (Dinos 10/12 06:44, app_errors 379): σβησμένο toast δεν πιάνει πατήματα · Καλύτερα σημεία που έκλεισαν δεν ξαναβγαίνουν')
+    import datetime as _fdt, time as _ftm
+    _fsc={'n':0}
+    def _fscan(route):
+        _fsc['n']+=1; _ftm.sleep(2.0); _td=_fdt.date.today(); _ds=[(_td+_fdt.timedelta(days=_k)).isoformat() for _k in range(2)]; _pts=[]
+        for _i in range(9):
+            for _j in range(9):
+                _pts.append({'la':round(34.45+_i*0.025,3),'lo':round(32.92+_j*0.035,3),'chl':round(0.08+0.02*((_i*_j)%7),3),'sst':round(21+0.08*_i+0.05*_j,2),'ck':0.3,
+                             'd':[{'date':_d,'w':8+(_i+_j)%4,'v':round(0.3+0.05*((_i+_j)%5),2),'g':12} for _d in _ds]})
+        route.fulfill(json={'sp':3,'r':15,'chlDay':_ds[0],'pts':_pts})
+    c=ctx(b,lang='en',touch=True); c.add_init_script("if(!sessionStorage.__ft){sessionStorage.__ft=1;localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-v4-mapui','\"clean\"');}")
+    c.route('**/functions/v1/water-clarity**',_fscan); c.set_geolocation({'latitude':34.67,'longitude':33.04})
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    # (1) μακρύ toast → πάτημα (ολόκληρο) → πάτημα (κλείνει) → η μπάρα βροχής από κάτω απαντά
+    _t1=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms));
+      const bar=document.createElement('div'); bar.className='rainbar rfcbar'; bar.style.cssText='position:fixed;left:0;right:0;bottom:60px;height:120px;z-index:90;display:flex;align-items:center;justify-content:space-between';
+      let hit=0; const x=document.createElement('button'); x.className='rbx'; x.textContent='✕'; x.style.cssText='width:44px;height:44px'; x.onclick=()=>{ hit++; };
+      const pb=document.createElement('button'); pb.className='rbp'; pb.textContent='▶'; pb.style.cssText='width:44px;height:44px'; pb.onclick=()=>{ hit++; }; bar.append(pb,x); document.body.append(bar);
+      let t=null, full=false; for(let k=0;k<3&&!full;k++){ AK.toast('This is a long message about something that happened on the map and it is longer than ninety characters for sure.',8000); await W(150);
+        t=document.querySelector('.toast'); t.click(); await W(100); full=t.classList.contains('full')&&t.classList.contains('long'); }   /* άλλο μήνυμα της εκκίνησης μπορεί να το αντικαταστήσει: ως 3 προσπάθειες */
+      t.click(); await W(500);
+      const tr=t.getBoundingClientRect(); bar.style.bottom=(innerHeight-tr.bottom)+'px'; bar.style.height=Math.max(60,tr.height)+'px'; await W(50);
+      const pts=[pb,x].map(e=>{ const r=e.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2]; });
+      const under=pts.map(p=>{ const e=document.elementFromPoint(p[0],p[1]); return e?(e.className||e.tagName):''; });
+      pts.forEach(p=>{ const e=document.elementFromPoint(p[0],p[1]); e&&e.click&&e.click(); });
+      const tr2=t.getBoundingClientRect(), over=tr2.width>0&&pts.some(p=>p[0]>=tr2.left&&p[0]<=tr2.right&&p[1]>=tr2.top&&p[1]<=tr2.bottom);
+      const pe=getComputedStyle(t).pointerEvents; bar.remove(); return {full:full,on:t.classList.contains('on'),long:t.classList.contains('long'),over:over,pe:pe,under:under,hit:hit}; }""")
+    check('fix-toast-bs: μακρύ toast (πατημένο, «ολόκληρο») που έσβησε → ✕ και ▶ της μπάρας βροχής από κάτω απαντούν (pointer-events none)', _t1['full'] and not _t1['on'] and _t1['pe']=='none' and _t1['hit']==2 and all('rb' in u for u in _t1['under']), _t1)
+    # (2) ON → OFF πριν τελειώσει η αναζήτηση → κανένα σημάδι, καμία λίστα
+    _fsc['n']=0; pg.evaluate("()=>{ AK.bestSpots.set(true); setTimeout(()=>AK.bestSpots.set(false),400); }")   # OFF μέσα στον browser: το mock κρατά την απάντηση 2″
+    pg.wait_for_timeout(5000)
+    _t2=pg.evaluate("()=>({mk:document.querySelectorAll('.mk.best').length, sheet:!!document.querySelector('.sheet.on .opl'), on:AK.bestSpots.on(), pill:(p=>!!p&&!p.hidden)(document.querySelector('.bsPill'))})")
+    check('fix-toast-bs: Καλύτερα σημεία ON → OFF πριν τελειώσει η αναζήτηση → 0 σημάδια, καμία λίστα, κανένα 🎯', _t2['mk']==0 and not _t2['sheet'] and not _t2['on'] and not _t2['pill'] and _fsc['n']>=1, [_t2,_fsc['n']])
+    # (3) ON → OFF → ON γρήγορα → μόνο η τελευταία αναζήτηση γράφει (σημάδια μία φορά, η λίστα μία φορά)
+    _fsc['n']=0
+    pg.evaluate("""()=>{ window.__bsDraw=0; const o=L.Marker.prototype.onAdd; if(!window.__bsHook){ window.__bsHook=1; L.Marker.prototype.onAdd=function(m){ const r=o.call(this,m); try{ if(this._icon&&this._icon.classList.contains('best')) window.__bsDraw++; }catch(e){} return r; }; }
+      AK.bestSpots.set(true); setTimeout(()=>AK.bestSpots.set(false),300); setTimeout(()=>AK.bestSpots.set(true),600); }""")
+    _t3=poll(pg,"()=>({mk:document.querySelectorAll('.mk.best').length, sheets:document.querySelectorAll('.sheet.on .opl').length, on:AK.bestSpots.on(), draws:window.__bsDraw})",lambda r: r and r['mk']>0 and r['sheets']>0,15000)
+    pg.wait_for_timeout(3500)
+    _t3b=pg.evaluate("()=>({mk:document.querySelectorAll('.mk.best').length, sheets:document.querySelectorAll('.sheet.on .opl').length, on:AK.bestSpots.on(), draws:window.__bsDraw})")
+    check('fix-toast-bs: ON → OFF → ON γρήγορα → σημάδια μόνο από την τελευταία αναζήτηση (≤ 5, ένα show = 2 σχεδιάσεις), μία λίστα, παραμένει ON',
+          _t3 and _t3b['on'] and 0<_t3b['mk']<=5 and _t3b['sheets']==1 and _t3b['draws']<=2*_t3b['mk'] and _fsc['n']>=2, [_t3,_t3b,_fsc['n']])
+    check('fix-toast-bs: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# phase-i-trip (1.14.202, Φάση I Έξοδος, Dinos 8/12 14:00 «Ναι και στα 2»): «▶ Έναρξη εξόδου» πάντα ορατό · «Έλεγχος πριν βγεις» με λέξεις')
     _tr=[]
     for (_tl,vw,vh) in [('el',390,844),('en',360,640)]:
