@@ -39,10 +39,21 @@ function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore
 /* hab-fix: το EUSeaMap το ζωγραφίζει ο server μόνο σε ζουμ ~9–10 (πιο κοντά έβγαινε άδειο)· maxNativeZoom:10 = πιο κοντά μεγεθύνονται τα πλακίδια του 10 (κελιά ~100 m έτσι κι αλλιώς) */
 /* hab-unified: τα πλακίδια WMS ξαναχρωματίζονται στο κινητό με τα χρώματα του ενιαίου υπομνήματος (χωρίς χρώμα = χωρίς δεδομένο) */
 var HEX={}; CATK.forEach(function(k){ var h2=CAT[k][0]; HEX[k]=[parseInt(h2.slice(1,3),16),parseInt(h2.slice(3,5),16),parseInt(h2.slice(5,7),16)]; });
-function recolor(src,d){ for(var i=0;i<d.length;i+=4){ var k=habCat(src,d[i],d[i+1],d[i+2],d[i+3]), c=k&&HEX[k]; if(c){ d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255; } else d[i+3]=0; } }
+function recolor(src,d){ var hk=new Uint8Array(d.length>>2), hc=[0,0,0,0,0,0,0]; for(var i=0,p=0;i<d.length;i+=4,p++){ var k=habCat(src,d[i],d[i+1],d[i+2],d[i+3]), c=k&&HEX[k]; if(c){ var ci=CATK.indexOf(k)+1; hk[p]=ci; hc[ci]++; d[i]=c[0]; d[i+1]=c[1]; d[i+2]=c[2]; d[i+3]=255; } else d[i+3]=0; } return {hk:hk,hc:hc}; }
+/* leg-dock 1.14.240 (Dinos 15:02 «κάν' τα όλα»): (2) το υπόμνημα δείχνει μόνο τις κατηγορίες που φαίνονται στην οθόνη ·
+   (3) πάτημα σε χρώμα → για 3″ φωτίζεται μόνο αυτός ο βυθός (τα άλλα αχνά). Από τον χάρτη κατηγοριών κάθε πλακιδίου (cv._hk). */
+function tilesInView(){ var out=[], m=map; if(!m) return out; var vr=m.getContainer().getBoundingClientRect(); [eu,cy,gr].forEach(function(l){ if(!l||!m.hasLayer(l)||!l._tiles) return;
+  Object.keys(l._tiles).forEach(function(k){ var t=l._tiles[k], el=t&&t.el; if(!el||!el._hk||!t.current) return; var r=el.getBoundingClientRect(); if(r.right<vr.left||r.left>vr.right||r.bottom<vr.top||r.top>vr.bottom) return; out.push(el); }); }); return out; }
+function present(){ var ts=tilesInView(), n=[0,0,0,0,0,0,0], any=false; ts.forEach(function(el){ any=true; for(var i=1;i<7;i++) n[i]+=el._hc[i]; }); if(!any) return null; return CATK.filter(function(k,i){ return n[i+1]>20; }); }
+function paint(el,sel){ try{ var x=el.getContext('2d'), w=el.width, hh=el.height, id=x.createImageData(w,hh), d=id.data, hk=el._hk, si=sel?CATK.indexOf(sel)+1:0;
+  for(var p=0,i=0;p<hk.length;p++,i+=4){ var c=hk[p]; if(!c) continue; var rgb=HEX[CATK[c-1]]; d[i]=rgb[0]; d[i+1]=rgb[1]; d[i+2]=rgb[2]; d[i+3]=!si||c===si?255:35; } x.putImageData(id,0,0); }catch(e){} }
+var hiT=0, hiK=null;
+function highlight(k){ clearTimeout(hiT); hiK=k; var ts=tilesInView(); ts.forEach(function(el){ paint(el,k); }); [eu,cy,gr].forEach(function(l){ if(l&&map&&map.hasLayer(l)) l.setOpacity(.95); }); legend(true);
+  hiT=setTimeout(function(){ hiK=null; tilesInView().forEach(function(el){ paint(el,null); }); [eu,cy,gr].forEach(function(l){ if(l) l.setOpacity(l===gr?.7:.6); }); legend(true); },3000); }
+B.habHighlight=highlight; B.habPresent=present;
 var RWMS=null;
 function rwms(url,o,src){ if(!RWMS) RWMS=L.TileLayer.WMS.extend({createTile:function(co,done){ var cv=document.createElement('canvas'), sz=this.getTileSize(); cv.width=sz.x; cv.height=sz.y; var im=new Image(), me=this; im.crossOrigin='anonymous';
-    im.onload=function(){ try{ var x=cv.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,sz.x,sz.y); var id=x.getImageData(0,0,sz.x,sz.y); recolor(me.options.hsrc,id.data); x.putImageData(id,0,0); }catch(e){} done(null,cv); };
+    im.onload=function(){ try{ var x=cv.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0,sz.x,sz.y); var id=x.getImageData(0,0,sz.x,sz.y); var rc=recolor(me.options.hsrc,id.data); cv._hk=rc.hk; cv._hc=rc.hc; x.putImageData(id,0,0); if(hiK) paint(cv,hiK); legSoon(); }catch(e){} done(null,cv); };
     im.onerror=function(){ done(null,cv); }; im.src=this.getTileUrl(co); return cv; }});
   o.hsrc=src; return new RWMS(url,o); }
 function layers(){ if(!eu){ eu=rwms(SB+'emodnet_view/wms',{layers:'eusm2025_eunis2019_200',format:'image/png',tiled:true,transparent:true,opacity:.6,version:'1.3.0',maxZoom:19,maxNativeZoom:10,zIndex:3,attribution:'EUSeaMap 2025 · EMODnet Seabed Habitats (CC-BY 4.0)'},'eu');
@@ -52,16 +63,18 @@ function layers(){ if(!eu){ eu=rwms(SB+'emodnet_view/wms',{layers:'eusm2025_euni
 var LEG=CATK.map(function(k){ return CAT[k]; }); /* hab-unified: ίδιες κατηγορίες παντού */
 var attrOpen=false;
 function legend(show){ if(!show){ if(legEl) legEl.hidden=true; return; } var c=map&&map.getCenter(), rg=c?region(c.lat,c.lng):'eu', cyn=rg==='cy', SR=SRC.filter(function(x){ return x.id===rg; })[0];
-  if(!legEl){ legEl=B.h('div',{class:'sbleg hableg',role:'note'}); document.body.append(legEl); }
+  if(!legEl){ legEl=B.h('div',{class:'sbleg hableg',role:'note'}); (B.legDock?B.legDock.adopt(legEl,{id:'hab',title:function(){ return T('Βιότοπος βυθού','Seabed habitat'); }}):document.body.append(legEl)); }
   var L2=LEG, full=SR.attr();
   var info=B.h('button',{type:'button',class:'habi','aria-label':T('Πηγή και άδεια','Source and licence'),'aria-expanded':String(attrOpen),text:'ⓘ',onclick:function(){ attrOpen=!attrOpen; legend(true); }});
   /* fixes-1206b (1.14.171, Dinos 21:36: το υπόμνημα έπιανε τη μέση της οθόνης): από προεπιλογή μικρή μπάρα «Βιότοπος βυθού ⓘ»· πάτημα → όλο το υπόμνημα· «Μάζεψε» → ξανά μικρό. Η επιλογή μένει. */
-  var mini=!ls.get('alkyon-v4-hableg-open',false); legEl.classList.toggle('mini',mini); legEl.hidden=false; legEl.replaceChildren();
+  var mini=false;   /* leg-dock 1.14.240: μάζεμα/άνοιγμα από το κοινό dock (κάτω αριστερά) */ legEl.classList.toggle('mini',mini); legEl.hidden=false; legEl.replaceChildren();
   if(mini){ legEl.append(B.h('button',{type:'button',class:'habmini','aria-expanded':'false',onclick:function(){ ls.set('alkyon-v4-hableg-open',true); legend(true); }},B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}),B.h('span',{class:'habmi','aria-hidden':'true',text:' ⓘ'}))); return; }
-  legEl.append(B.h('b',{text:T('Βιότοπος βυθού','Seabed habitat')}),B.h('button',{type:'button',class:'habx','aria-expanded':'true',text:T('Μάζεψε','Collapse'),onclick:function(){ ls.set('alkyon-v4-hableg-open',false); attrOpen=false; legend(true); }}));
-  L2.forEach(function(x){ legEl.append(B.h('span',{class:'sbk'},B.h('i',{style:'background:'+x[0]}),x[1])); });
+  /* leg-dock: ο τίτλος είναι στο κουμπί του dock */
+  var pr=present(), KS=CATK.filter(function(k){ return !pr||pr.indexOf(k)>=0; });
+  KS.forEach(function(k){ var x=CAT[k]; legEl.append(B.h('button',{type:'button',class:'sbk habk'+(hiK===k?' on':''),'aria-pressed':String(hiK===k),onclick:function(e){ e.stopPropagation(); highlight(k); }},B.h('i',{style:'background:'+x[0]}),x[1])); });
+  if(pr&&!pr.length) legEl.append(B.h('small',{class:'habnone',text:T('Δεν υπάρχει χαρτογραφημένος βυθός σε αυτή την οθόνη.','No mapped seabed on this screen.')}));
   legEl.append(
-    B.h('small',{class:'habs nodec'},T('Πάτα στη θάλασσα για να δεις τι είναι. Χωρίς χρώμα = χωρίς δεδομένο. Πηγή εδώ: ','Tap the sea to see what it is. No colour = no data. Source here: ')+SR.name+' · CC-BY 4.0 ',info),
+    B.h('small',{class:'habs nodec'},T('Πάτα ένα χρώμα για να το δεις στον χάρτη, ή τη θάλασσα για να δεις τι είναι. Χωρίς χρώμα = χωρίς δεδομένο. Πηγή εδώ: ','Tap a colour to see it on the map, or the sea to see what it is. No colour = no data. Source here: ')+SR.name+' · CC-BY 4.0 ',info),
     attrOpen?B.h('small',{class:'habfull nodec',text:full}):''); }
 function tap(e){ if(!on||!ok()||!e||!e.latlng) return; var la=e.latlng.lat, lo=e.latlng.lng; if(!inCy(la,lo)){ if(inBox(GRB,la,lo)) tapGr(la,lo); else tapEu(la,lo); return; } var my=++q, d=0.0008;
   var u=SB+'emodnet_view_maplibrary/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=cy005001&QUERY_LAYERS=cy005001&STYLES=&CRS=EPSG:4326&BBOX='+[la-d,lo-d,la+d,lo+d].map(function(v){ return v.toFixed(5); }).join(',')+'&WIDTH=21&HEIGHT=21&I=10&J=10&INFO_FORMAT=application/json&FEATURE_COUNT=1';
@@ -90,6 +103,7 @@ function tapEu(la,lo){ var my=++q, d=0.1, u=SB+'emodnet_view/wms?SERVICE=WMS&VER
 /* hab-fix (Dinos 2/12 20:48, Android): στην Κύπρο ΜΟΝΟ ο χάρτης του ΤΑΘΕ. Οι εικόνες του EUSeaMap αργούν (έως ~80″ η καθεμία) και, από τον ίδιο server,
    κρατούσαν τις συνδέσεις του κινητού: ο χάρτης της Κύπρου δεν φόρτωνε ποτέ. Έξω από την Κύπρο μόνο το EUSeaMap. */
 function want(l){ var c=map&&map.getCenter(), rg=c?region(c.lat,c.lng):'eu'; return l===cy?rg==='cy':l===gr?rg==='gr':rg!=='cy'; }
+var lgT=0; function legSoon(){ clearTimeout(lgT); lgT=setTimeout(function(){ if(on&&legEl&&!legEl.hidden) legend(true); },250); }
 function draw(){ var m=M(); if(!m){ return; } if(m!==map){ map=m; map.on('click',tap); map.on('moveend',function(){ if(on) draw(); }); }
   layers(); var vis=on&&ok()&&document.body.classList.contains('mapon');
   [eu,cy,gr].forEach(function(l){ var w=vis&&want(l); if(w&&!map.hasLayer(l)) l.addTo(map); else if(!w&&map.hasLayer(l)) map.removeLayer(l); }); legend(vis); }

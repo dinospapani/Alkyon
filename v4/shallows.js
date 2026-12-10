@@ -179,9 +179,8 @@ function legend(a){
 var legT=0, legShown=0, legGone=0;
 /* 1.14.13: φαίνεται ~6″ όταν ανοίγει το επίπεδο και μετά κρύβεται (καθαρή οθόνη) */
 function legAuto(){ if(!legEl) return; if(legEl.hidden||!legShown){ legShown=Date.now(); legEl.classList.remove('gone'); clearTimeout(legGone); legGone=setTimeout(function(){ if(legEl&&legEl.classList.contains('mini')) legEl.classList.add('gone'); },6000); } }
-function mkLeg(){ if(legEl) return; legEl=h('div',{class:'sbleg shleg mini',role:'button',tabindex:'0','aria-label':T('Υπόμνημα ρηχών','Shallows legend')});
-  legEl.addEventListener('click',function(){ var o=legEl.classList.toggle('mini'); clearTimeout(legT); if(!o) legT=setTimeout(function(){ legEl.classList.add('mini'); },10000); });
-  document.body.append(legEl); }
+function mkLeg(){ if(legEl) return; legEl=h('div',{class:'sbleg shleg',role:'note'});
+  (B.legDock?B.legDock.adopt(legEl,{id:'shallows',title:function(){ return T('Ρηχά & ξέρες','Shallows & shoals'); }}):document.body.append(legEl)); }
 function msg(t){ mkLeg(); legEl.hidden=false; legEl.replaceChildren(h('b',{text:T('Ρηχά & ξέρες','Shallows & shoals')}),h('small',{text:t})); }
 var fails=0;
 function refresh(){

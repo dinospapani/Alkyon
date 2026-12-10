@@ -1568,3 +1568,25 @@ body.scaim .scland{display:none!important}
   .secton .scpills{max-width:calc(48vw - 24px)}
   body.secton .nav{visibility:hidden}
 }
+/* leg-dock 1.14.240 (Dinos 10/12 15:02): ΟΛΑ τα υπομνήματα στρώσεων σε ένα σημείο κάτω αριστερά· κλειστά = μικρό κουμπί με χρώματα, πάτημα = ανοίγει προς τα πάνω */
+.legdock{position:fixed;left:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 44px);z-index:20;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(calc(100vw - 84px),420px);max-height:calc(100dvh - var(--safe-t,0px) - 200px - var(--nav-h,64px) - var(--safe-b,0px) - var(--ndwh,0px));pointer-events:none}
+.legdock:empty,body:not(.mapon) .legdock{display:none}
+body.mapon:has(.rainbar) .legdock,body.mapon:has(.rfcbar) .legdock{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 128px)}
+body.mapon:has(.heatpill:not([hidden])):not(.maptrip) .legdock{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 100px)}
+.legdock .ldk{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;min-height:0;pointer-events:auto}
+.legdock .ldk[hidden]{display:none}
+.legdock .ldchip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border:0;border-radius:999px;background:var(--surface);color:var(--ink);font:800 13px var(--font);box-shadow:var(--shadow);cursor:pointer;max-width:100%}
+.legdock .ldchip .ldt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legdock .ldchip .ldar{opacity:.6;font-size:11px}
+.legdock .ldsw{display:inline-flex;gap:3px;align-items:center;flex:none}
+.legdock .ldsw i{width:10px;height:10px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.legdock .ldsw b{width:34px;height:8px;border-radius:4px}
+.legdock .ldpan{display:none;max-width:100%;max-height:calc(100dvh - var(--safe-t,0px) - 260px - var(--nav-h,64px) - var(--safe-b,0px) - var(--ndwh,0px));overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;border-radius:14px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.legdock .ldk.open .ldpan{display:block}
+.legdock .ldk.open .ldchip{box-shadow:var(--shadow),0 0 0 2px var(--accent)}
+.legdock .ldpan>*{position:static!important;transform:none!important;inset:auto!important;width:auto!important;max-width:none!important;max-height:none!important;margin:0!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;padding:0!important;backdrop-filter:none!important;overflow:visible!important}
+.legdock .ldpan>.sbleg:not([hidden]){display:flex!important}
+.legdock .ldpan>.sbleg>b:first-child{display:none}   /* τίτλος = το κουμπί */
+.legdock .hableg .habk{border:0;background:transparent;color:inherit;font:inherit;padding:4px 6px;margin:-2px -4px;border-radius:8px;min-height:32px;cursor:pointer}
+.legdock .hableg .habk.on{background:rgba(127,127,127,.22);font-weight:800}
+body.ontrip .legdock .ldk[data-id=shallows],body.ontrip .legdock .ldk[data-id=band],body.maptrip .legdock .ldk[data-id=shallows],body.maptrip .legdock .ldk[data-id=band],body:has(.revchip) .legdock .ldk[data-id=sst]{display:none}

@@ -46,12 +46,12 @@ function draw(){
   if(cv.shown()) cv.repaint(G); else { cv.show(true); cv.repaint(G); } legend({n:n,peaks:A.peaks.length}); }
 function legend(info){
   if(!info){ if(legEl) legEl.hidden=true; return; }
-  if(!legEl){ legEl=h('div',{class:'sbleg',role:'note'}); document.body.append(legEl); }
+  if(!legEl){ legEl=h('div',{class:'sbleg',role:'note'}); (B.legDock?B.legDock.adopt(legEl,{id:'seabed',title:function(){ return T('Δομή βυθού','Seabed structure'); }}):document.body.append(legEl)); }
   legEl.hidden=false; legEl.replaceChildren(h('b',{text:T('Δομή βυθού','Seabed structure')}),
     h('span',{class:'sbk'},h('i',{style:'background:#ffd23f'}),T('ήπιο','gentle')),h('span',{class:'sbk'},h('i',{style:'background:#f08c30'}),T('απότομο','steep')),h('span',{class:'sbk'},h('i',{style:'background:#d63a3a'}),T('πολύ απότομο','very steep')),
     h('span',{class:'sbk'},h('em',{text:'▲'}),T('ύψωμα','rise')),
     h('small',{hidden:!!(info.n||info.peaks),text:T('Επίπεδος βυθός σε αυτή την περιοχή.','Flat seabed in this area.')})); }
-function msg(t){ if(!legEl){ legEl=h('div',{class:'sbleg',role:'note'}); document.body.append(legEl); } legEl.hidden=false; legEl.replaceChildren(h('b',{text:T('Δομή βυθού','Seabed structure')}),h('small',{text:t})); }
+function msg(t){ if(!legEl){ legEl=h('div',{class:'sbleg',role:'note'}); (B.legDock?B.legDock.adopt(legEl,{id:'seabed',title:function(){ return T('Δομή βυθού','Seabed structure'); }}):document.body.append(legEl)); } legEl.hidden=false; legEl.replaceChildren(h('b',{text:T('Δομή βυθού','Seabed structure')}),h('small',{text:t})); }
 function refresh(){
   if(!on||!ensure()) { draw(); return; } if(!document.body.classList.contains('mapon')) return;
   if(map.getZoom()<11){ G=null; A=null; draw(); msg(T('Κάνε ζουμ (11+) για να δεις drop-offs και υψώματα.','Zoom in (11+) to see drop-offs and rises.')); return; }
