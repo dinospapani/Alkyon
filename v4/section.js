@@ -345,9 +345,9 @@ function meBind(el){ if(!el||!B.touchDrag) return;
 /* νέα θέση με την Τομή ανοιχτή: ίδια κατεύθυνση, κλίμακα, στόχοι και ώρα */
 function moveTo(lat,lon){ if(!st) return; var o={brg:st.brg,keepT:st.t||0,tg:st.tg}; open(lat,lon,o); }
 function hdBind(el){ if(!el||!B.touchDrag) return; /* pin-drag 1.14.233: ίδιος κοινός κώδικας με το σημάδι του χάρτη και τον Χάρακα (B.touchDrag) */
-  B.touchDrag(map,el,{start:function(){ mk.hdOff=B.touchDrag.cancel; setDrag(true); },
+  B.touchDrag(map,el,{start:function(){ mk.hdOff=B.touchDrag.cancel; }, /* sect-ui2: η λαβή γυρίζει γύρω από σένα — το φύλλο μένει ίδιο (βίντεο 0:44) */
     move:function(dx,dy,p){ if(!st||!map) return; var r=map.getContainer().getBoundingClientRect(), ll=map.containerPointToLatLng([p.x-r.left,p.y-r.top]); setBrg(bearing(st.lat,st.lon,ll.lat,ll.lng),true); },
-    end:function(){ mk.hdOff=null; setDrag(false); place(); }, tap:function(){ mk.hdOff=null; setDrag(false); }}); }
+    end:function(){ mk.hdOff=null; place(); }, tap:function(){ mk.hdOff=null; }}); }
 /* 1.14.215 (Dinos 9/12 08:21: καθυστέρηση στο γύρισμα, τα 30/60/90 δεν ακολουθούσαν): γραμμή, σημάδια και λαβή μετακινούνται αμέσως·
    η τομή ξαναϋπολογίζεται μία φορά ανά καρέ (requestAnimationFrame), όχι σε κάθε κίνηση */
 var mk={}, rcf=0;
@@ -483,9 +483,9 @@ function panel(){ if(pan) return pan; var tl=h('input',{type:'range',class:'sctl
     h('div',{class:'scsum',hidden:true}),
     h('div',{class:'sctg'}),
     h('div',{class:'scaim',hidden:true}),
+    cv, /* sect-ui2 (Dinos 10/12 09:44 «πρέπει να φαίνεται η Τομή»): το γράφημα αμέσως μετά την κάρτα «Ρίξε», χωρίς κύλιση */
     h('div',{class:'sclure',hidden:true}),
     h('div',{class:'sch3w',hidden:true},h('button',{type:'button',class:'chip sm sch3'})),
-    cv,
     h('div',{class:'sctiles',hidden:true}),
     h('div',{class:'sclv'},h('small',{class:'sclvt'}),h('canvas',{class:'scidx','aria-hidden':'true'}),h('div',{class:'sctlr'},play,tl),h('div',{class:'scev'}),h('div',{class:'sclvx'},h('small',{text:T('τώρα','now')}),h('small',{text:'+12 h'}),h('small',{text:'+24 h'}))),
     h('div',{class:'scwarn',hidden:true}),
@@ -501,7 +501,7 @@ function panel(){ if(pan) return pan; var tl=h('input',{type:'range',class:'sctl
   document.body.append(pan); try{ new ResizeObserver(req).observe(cv); }catch(e){} return pan; }
 function pickBand(){ if(!B.speciesPick) return; B.speciesPick(function(nm){ if(!nm) return; var R=B.habRange?B.habRange([nm]):null; if(R&&R.b>R.a){ st.band={a:R.a,b:R.b,sp:nm}; info(); req(); } else B.toast(T('Δεν ξέρω το βάθος αυτού του είδους.','I do not know the depth of this species.'),3500); }); }
 function setL(L){ if(!st) return; CFG.L=L; ls.set(KS,CFG); var need=L>st.L+1; st.L=L; if(need){ st.hab=undefined; loadHab(st).then(function(H){ if(!st) return; st.hab=H; recompute(); }); loadMine(st).then(function(m){ if(st){ st.mine=m; recompute(); } }); loadSdb(st).then(function(S){ if(st){ st.sdb=S; recompute(); } }); var s1=st; loadOsm(s1).then(function(w){ if(st===s1&&w){ s1.osm=w; recompute(); } }); } recompute(); drawMap(); fit(); }
-function fit(){ if(!map||!st) return; try{ var e=fwd(st.lat,st.lon,st.brg,st.L), w=fwd(st.lat,st.lon,(st.brg+180)%360,st.L*0.25); map.fitBounds([[Math.min(e[0],w[0],st.lat),Math.min(e[1],w[1],st.lon)],[Math.max(e[0],w[0],st.lat),Math.max(e[1],w[1],st.lon)]],{paddingTopLeft:[30,B.sectAim&&!landscape()?150:70], /* sect-ui: κάτω από το πλαίσιο ανέμου/ρεύματος */paddingBottomRight:landscape()&&pan?[Math.round(pan.offsetWidth+20),20]:[30,Math.round((pan?pan.offsetHeight:300)+20)],maxZoom:18,animate:false}); }catch(e2){} }
+function fit(){ if(!map||!st) return; try{ var e=fwd(st.lat,st.lon,st.brg,st.L), w=fwd(st.lat,st.lon,(st.brg+180)%360,st.L*0.25); map.fitBounds([[Math.min(e[0],w[0],st.lat),Math.min(e[1],w[1],st.lon)],[Math.max(e[0],w[0],st.lat),Math.max(e[1],w[1],st.lon)]],{paddingTopLeft:[30,Math.max(70,B.sectAim&&B.sectAim.topPad?B.sectAim.topPad():0,B.sectAim&&!landscape()?120:0)], /* sect-ui: κάτω από το πλαίσιο ανέμου/ρεύματος */paddingBottomRight:landscape()&&pan?[Math.round(pan.offsetWidth+20),20]:[30,Math.round((pan?pan.offsetHeight:300)+20)],maxZoom:18,animate:false}); }catch(e2){} }
 /* πυξίδα: Android deviceorientationabsolute, iPhone webkitCompassHeading (ζητά άδεια) */
 function onOri(e){ var hd=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null); if(hd==null||!st) return; var so=(screen.orientation&&screen.orientation.angle)||window.orientation||0; hd=(hd+so+360)%360;
   if(B.sectAim) try{ B.sectAim.ori(hd); }catch(e){} if(Math.abs(((hd-st.brg+540)%360)-180)<2) return; setBrg(hd,true); }

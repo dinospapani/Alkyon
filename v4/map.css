@@ -1507,7 +1507,7 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .scdet{margin:6px 0;background:#0d2a36;border-radius:12px;padding:0 10px}.sectp .scdet summary{min-height:44px;display:flex;align-items:center;color:#cfe3ea;font-weight:600;cursor:pointer}.sectp .scdet[open]{padding-bottom:10px}.sectp .scdet>small{display:block;margin:4px 0}
 .sectp .sczmore{min-height:44px;align-self:flex-start;color:#8fd3ff;border-color:#3b5966}
 /* sect-aim 1.14.236 (β, 10/12) (Dinos 10/12 00:09–00:30 + ChatGPT): v2 · ⇩/⇧ μεγάλος χάρτης / μεγάλη Τομή · Κρύψε/Δείξε · οριζόντια δίπλα-δίπλα · καθαρός χάρτης */
-.sectp{max-height:74dvh;padding-top:4px}
+.sectp{max-height:62dvh;padding-top:4px} /* sect-ui2 1.14.238: 74 → 62 % (βίντεο 10/12: ο χάρτης από πάνω ήταν πολύ μικρός) */
 .sectp .scgrab{display:block;width:100%;height:18px;border:0;background:transparent;padding:0;margin:0;cursor:pointer;position:relative}.sectp .scgrab::after{content:'';position:absolute;left:50%;top:6px;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:#4a6571}
 .sectp .sch{gap:8px;flex-wrap:nowrap}.sectp .sch b{font-size:17px;white-space:nowrap}.sectp .scdir{white-space:nowrap;font-size:15px}
 .sectp .scscb{min-height:36px;padding:0 10px;border-radius:18px;border:1px solid #3b5966;background:transparent;color:#cfe3ea;font:600 14px system-ui,sans-serif;white-space:nowrap}
@@ -1539,7 +1539,7 @@ body:not(.mapon) .gibsleg{display:none}
 .sectp .scmr{color:#ff8a80;font-size:15px}
 .sectp.mmap .scbtns{display:none}body.sectmap .sectp.mmap .scbtns:has(.sccomp.on){display:grid!important}.sectp.mmap .scbtns>.btn:not(.sccomp){display:none}
 /* χάρτης: ένα πλαίσιο άνεμος | ρεύμα κάτω από την αναζήτηση */
-.scpills{position:absolute;left:12px;top:72px;z-index:800;max-width:calc(100% - 90px)}
+.scpills{position:absolute;left:12px;top:calc(var(--safe-t,0px) + 72px);z-index:800;max-width:calc(100% - 90px)}
 body:not(.secton) .scpills{display:none}
 .scpills .sccap{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:5px 12px;border:1px solid rgba(143,211,255,.35);border-radius:16px;background:rgba(6,23,31,.9);color:#e8f4f8;box-shadow:0 2px 8px rgba(0,0,0,.45);cursor:pointer;text-align:left}
 .scpills .sccap1{display:flex;align-items:center;gap:8px;font:800 14px system-ui,sans-serif;white-space:nowrap}.scpills .scpw{color:#fff}.scpills .scpc{color:#4fd8ff}.scpills .sccap1 i{font-style:normal;color:#5b7480}

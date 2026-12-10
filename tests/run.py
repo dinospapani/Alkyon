@@ -3972,6 +3972,22 @@ with sync_playwright() as p:
         check('sect-aim ('+lang+'): έξοδος από στεριά → αποθήκευση της Τομής· χωρίς σήμα η Τομή ανοίγει με βάθη από εκεί', o2['ok'] and o2['g'] and o3['g'] and not any(('άγνωστο' in x or 'unknown' in x) for x in o3['cards'][:2]), [o2,o3])   # 90 m: εκτός fixture SDB (EMODnet ≤ 0,5 m), όπως και online
         pg.evaluate("()=>AK.section.close()")
         check('sect-aim: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # sect-ui2 1.14.238 (βίντεο Dinos 10/12 09:36): status bar 38 px όπως στο Android
+    c=ctx(b,lang='en',prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean')); document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+    pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
+      AK.section.open(35.077423,32.316681,{brg:74}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid']); await W(1500); AK.section._draw(); await W(400); for(let k=0;k<30&&!document.querySelector('.scpinl');k++) await W(100);
+      const R=e=>e?e.getBoundingClientRect():null, bar=R(document.querySelector('.mcbar')), cap=R(document.querySelector('.scpills .sccap')), lb=R(document.querySelector('.scpinl')), p=document.querySelector('.sectp'), pr=R(p);
+      const hd=document.querySelector('.schd'), hr=R(hd); hd.dispatchEvent(new PointerEvent('pointerdown',{clientX:hr.left+17,clientY:hr.top+17,bubbles:true,pointerId:3,pointerType:'touch'}));
+      for(let k=1;k<6;k++){ hd.dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+17-k*6,clientY:hr.top+17+k*6,bubbles:true,pointerId:3,pointerType:'touch'})); document.dispatchEvent(new PointerEvent('pointermove',{clientX:hr.left+17-k*6,clientY:hr.top+17+k*6,bubbles:true,pointerId:3,pointerType:'touch'})); await W(30); }
+      const mmDrag=p.classList.contains('mmap'); document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,pointerType:'touch'})); hd.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:3,pointerType:'touch'})); await W(300);
+      const P0=AK.sectAim._plan(); const cvr=R(p.querySelector('.sccv')); const lb2=R(document.querySelector('.scpinl')); return {lbT:lb2&&lb2.top, lbB:lb2&&lb2.bottom, lbBefore:!!lb, dbg:{scam:document.querySelectorAll('.scam').length, html:(document.querySelector('.scam')||{}).innerHTML, line:P0&&P0.line&&{bad:P0.line.bad,z:P0.line.z}, unsafe:P0&&P0.unsafe, best:!!(P0&&P0.best)}, cvT:cvr.top, cvB:cvr.bottom, barB:bar&&bar.bottom, capT:cap&&cap.top, capB:cap&&cap.bottom, sheetT:pr.top, vh:innerHeight, mmDrag:mmDrag}; }""")
+    check('sect-ui2: με status bar 38 px το πλαίσιο άνεμος|ρεύμα είναι κάτω από την πάνω μπάρα· η ετικέτα «Lands» κάτω από το πλαίσιο και πάνω από το φύλλο· μεγάλη Τομή ≤ 62 % και το γράφημα της Τομής ολόκληρο μέσα στην οθόνη χωρίς κύλιση',
+          r['barB'] and r['capT'] and r['capT']>=r['barB'] and r['lbT'] and r['lbT']>=r['capB'] and r['lbB']<=r['sheetT'] and r['sheetT']>=r['vh']*0.37 and r['cvT']>r['sheetT'] and r['cvB']<=r['vh'], r)
+    check('sect-ui2: σύρσιμο της λαβής → το φύλλο ΔΕΝ μικραίνει (μόνο η θέση / πυξίδα)', not r['mmDrag'], r)
+    check('sect-ui2: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,lang='en',prof='shore',touch=True); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
     pg=page(c); pg.set_viewport_size({'width':844,'height':390}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-sect-mode',JSON.stringify('map')); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
@@ -3979,6 +3995,16 @@ with sync_playwright() as p:
       return {l:r.left,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,mm:p.classList.contains('mmap'),mx:mx?mx.getBoundingClientRect().width:0,cv:p.querySelector('.sccv').getBoundingClientRect().height}; }""")
     check('sect-aim β: οριζόντια — Τομή δεξιά σε όλο το ύψος, χάρτης αριστερά, χωρίς ⇩/⇧ (και με αποθηκευμένο «μεγάλο χάρτη»)', r['l']>=r['vw']*0.4 and r['h']>=r['vh']-2 and not r['mm'] and r['mx']==0 and r['cv']>=150, r)
     check('sect-aim β (οριζόντια): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# zone-en 1.14.239 (Dinos 10/12 10:36, Λάρα/Γεροσκήπου): περιοχές αλιείας Κύπρου ολόκληρες στα αγγλικά')
+    _z1=json.load(open(os.path.join(ROOT,'v4','data','cy-fish-rules.json'),encoding='utf-8'))['z']; _zs=open(os.path.join(ROOT,'zones.js'),encoding='utf-8').read(); _z2,_=json.JSONDecoder().raw_decode(_zs[_zs.index('window.ZONES=')+13:])
+    _zl=sorted(set([z['n'] for z in _z1+_z2]+[z['d'] for z in _z1+_z2 if z.get('d')]))
+    c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async(L)=>{ const box=document.createElement('div'); box.className='sheet'; document.body.append(box); for(const s of L){ const e=document.createElement('p'); e.className='p'; e.textContent=s; box.append(e); }
+      await new Promise(z=>setTimeout(z,800)); const o=[...box.children].map(e=>e.textContent); box.remove(); return o; }""",_zl)
+    _left=[(a,o) for a,o in zip(_zl,r) if __import__('re').search('[Ͱ-Ͽ]',o)]
+    _lara=[o for a,o in zip(_zl,r) if a=='Λάρα']
+    check('zone-en: όλα τα ονόματα και οι κανόνες περιοχών (zones.js + ΤΚΧ) χωρίς ελληνικά στο αγγλικό UI· Λάρα → Lara', not _left and _lara==['Lara'] and len(_zl)>=100, _left[:5])
+    check('zone-en: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
