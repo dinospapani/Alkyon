@@ -4801,7 +4801,9 @@ with sync_playwright() as p:
             return route.fulfill(json=[])
         c.route('**/*supabase.co/rest/**', rt)
     _gbs="if(!sessionStorage.__gb){sessionStorage.__gb=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-v4-fcfull','true');}"
-    c=ctx(b); c.add_init_script(_gbs); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (watch-baro-a 1.14.240): η πίεση του ρολογιού μετρά μόνο μέσα σε έξοδο → τα tests γραφήματος έχουν μία αποθηκευμένη έξοδο που καλύπτει τις τελευταίες 48 ώρες
+    _gbt="if(!localStorage.getItem('alkyon-trips')){ const n=Date.now(); localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t-wb',sid:'t-wb',startMs:n-48*3600e3,endMs:n+3600e3,date:new Date(n).toISOString().slice(0,10),species:[],count:0}])); }"
+    c=ctx(b); c.add_init_script(_gbs); c.add_init_script(_gbt); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
       const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'); return {pml:!!m, segs:m?(m.getAttribute('d').match(/[ML]/g)||[]).length:0, k6:((K.querySelector('.pwl .k6')||{}).textContent||''), gp:g?g.textContent:''}; }""")
@@ -4826,7 +4828,7 @@ with sync_playwright() as p:
                 if _mode=='v2': d['v']=2
                 return route.fulfill(json=[{'data':d}])
             return route.fulfill(json=[])
-        c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _wj_route); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        c=ctx(b); c.add_init_script(_gbs); c.add_init_script(_gbt); c.route('**/*supabase.co/rest/**', _wj_route); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
         pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
         r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
           const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'), d=m?m.getAttribute('d'):''; return {pml:!!m, moves:(d.match(/M/g)||[]).length, gp:g?g.textContent:''}; }""")
