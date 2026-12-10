@@ -1380,6 +1380,10 @@ html:not(.night) body.mapclean .mcpanel .mplive .fls.warn{color:var(--poor-ink)}
 .rulpt{display:grid;place-items:center;touch-action:none}
 /* fixes-1206b (1.14.171): υπόμνημα «Βιότοπος βυθού» μικρό από προεπιλογή, ανοίγει με πάτημα */
 .sbleg.hableg.mini{width:auto;padding:0;gap:0;transform:translate(-50%,0)}
+/* hab-leg 1.14.240 (Dinos 10/12 13:22, Ελλάδα): το ανοιχτό υπόμνημα δεν ανεβαίνει ποτέ πάνω από τα κουμπιά δεξιά (καμπανάκι στο top+132)· αν δεν χωρά, κύλιση μέσα του· οι ετικέτες δεν κόβονται */
+.sbleg.hableg:not(.mini){max-height:calc(100dvh - var(--safe-t,0px) - 190px - var(--nav-h,64px) - var(--safe-b,0px) - var(--ndwh,0px) - 98px);overflow-y:auto;overscroll-behavior:contain}
+.hableg .sbk{white-space:nowrap}
+body.mapclean:has(.mapbar>.bellb.has) .sbleg.hableg:not(.mini){left:12px;width:min(calc(100vw - 84px),440px);transform:translate(0,calc(-100% - 8px))}   /* δεξιά μένει χώρος για τα στρογγυλά κουμπιά (καμπανάκι) */
 .hableg .habmini{min-height:44px;padding:6px 14px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;display:flex;align-items:center}
 .hableg .habmini b{flex-basis:auto}
 .hableg b+.habx{margin-left:auto}
@@ -1546,6 +1550,9 @@ body:not(.secton) .scpills{display:none}
 .scpills .sccap small{font:500 12px system-ui,sans-serif;color:#9fb6c0;white-space:nowrap}
 /* χάρτης: πράσινη κουκίδα 14 px με halo 28 px, μία ετικέτα στο πλάι */
 .leaflet-marker-icon.scam{background:transparent;border:0;pointer-events:none}
+.scam .scrw{position:relative;width:28px;height:28px}
+/* sect-rot 1.14.240: σε περιστραμμένο χάρτη οι ετικέτες της τομής μένουν όρθιες (το .scrw γυρίζει γύρω από την κουκίδα με τον γενικό κανόνα .mrot) */
+.mapbox.mrot .sctk b,.mapbox.mrot .scland b{rotate:var(--mc,0deg);transform-origin:0 50%}
 .scam .scpin{position:absolute;left:0;top:0;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:rgba(60,207,142,.28);box-shadow:0 0 0 2px rgba(60,207,142,.55)}
 .scam .scpin::after{content:'';position:absolute;left:7px;top:7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:#3ccf8e;border:2px solid #06231a}
 .scam .scpin.y{background:rgba(255,210,63,.22);box-shadow:0 0 0 2px rgba(255,210,63,.55)}.scam .scpin.y::after{background:#ffd23f}

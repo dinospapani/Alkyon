@@ -179,11 +179,11 @@ function open(o){
     var K=BK[type]; if(K&&!(type==='line'&&st.cat&&st.cat!=='pe')&&!(type==='leader'&&st.cat!=='pe')&&!(type==='reel'&&st.cat&&st.cat!=='spin')){
       var ks=h('select',{class:'select','aria-label':K.lab}); ks.append(h('option',{value:'-1',text:K.lab+': '+T('όλα','any')})); K.b.forEach(function(b,i){ ks.append(h('option',{value:String(i),text:K.lab+': '+bkLabel(type,i)})); }); ks.value=String(st.bk);
       ks.addEventListener('change',function(){ st.bk=+ks.value; st.n=PAGE; paint(); }); filt.append(ks); } else st.bk=-1; }
-  function card(r){ var d=r[3]||{}, im=o.img(d), sp=sub(r,d), nc=nCols(d);
+  function card(r){ var d=r[3]||{}, im=o.img(d), sp=sub(r,d), nc=nCols(d); if(sp&&B.tkEN) sp=B.tkEN(sp);   /* tackle-en */
     /* 4/12/2026 (Dinos): χωρίς φωτογραφία, μικρό ουδέτερο σχέδιο σε σκούρο φόντο, ώστε να μη μοιάζει με φωτογραφία του προϊόντος */
     var pic=h('span',{class:'tkbri'+(im?' tkbph':' tkbart art')}); if(im) pic.append(h('img',{src:im,alt:'',loading:'lazy'})); else pic.innerHTML=o.art(type,d.kind,true);
     if(nc>1) pic.append(h('i',{class:'tkbrcn',text:nc+' '+T('χρώματα','colours')}));
-    return h('button',{type:'button',class:'tkbrk'+(im?'':' noph'),onclick:function(){ detail(r); }},pic,h('b',{text:r[2]}),h('small',{text:bLab(bKey(r[1]))}),sp?h('span',{class:'tkbrs',text:sp}):null); }
+    return h('button',{type:'button',class:'tkbrk'+(im?'':' noph'),onclick:function(){ detail(r); }},pic,h('b',{text:B.tkEN?B.tkEN(r[2]):r[2]}),h('small',{text:bLab(bKey(r[1]))}),sp?h('span',{class:'tkbrs',text:sp}):null); }
   function paint(){ paintChips(); var list=base(); paintFilt(list);
     if(st.brand) list=list.filter(function(r){ return bKey(r[1])===st.brand; });
     if(st.bk>=0&&BK[type]){ var K=BK[type], b=K.b[st.bk]; list=list.filter(function(r){ return inB(K.v(r,r[3]||{}),b,K.inc); }); }
@@ -198,7 +198,7 @@ function open(o){
     var W=function(g){ return fmtW(g,U.w); }, ci=cOf.get(r);
     detEl.replaceChildren(
       h('button',{type:'button',class:'btn sm tkbrback',text:'‹ '+T('Πίσω στη λίστα','Back to the list'),onclick:back}),
-      pic, h('h3',{class:'h3',text:(r[1]+' '+r[2]).trim()}), d.model&&d.model!==(r[1]+' '+r[2]).trim()?h('p',{class:'sub',text:d.model}):null,
+      pic, h('h3',{class:'h3',text:B.tkEN?B.tkEN((r[1]+' '+r[2]).trim()):(r[1]+' '+r[2]).trim()}), d.model&&d.model!==(r[1]+' '+r[2]).trim()?h('p',{class:'sub',text:B.tkEN?B.tkEN(d.model):d.model}):null,
       h('div',{class:'tkbrrs'},row(T('Κατηγορία','Category'),catName(type,ci)),row(T('Χαρακτηριστικά','Specs'),d.spec?o.spec(d.spec,type):''),
         row(T('Βάρη','Weights'),d.w?d.w.map(W).join(', '):''),row(T('Βάρος δολώματος','Lure weight'),d.lw?W(d.lw[0])+' – '+W(d.lw[1]):''),row('PE',d.pe?B.num(d.pe[0],1)+' – '+B.num(d.pe[1],1):''),
         row('Drag',d.drag?(U.d==='lb'?B.num(d.drag*2.20462,1)+' lb':B.num(d.drag,1)+' kg'):''),row(T('Χωρητικότητα','Capacity'),d.cap?d.cap.map(function(c){ return 'PE '+B.num(c[0],1)+' – '+(U.l==='yd'?Math.round(c[1]*1.09361)+' yd':c[1]+' m'); }).join(', '):''),

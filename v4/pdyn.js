@@ -117,6 +117,16 @@ function analyze(series,ms,opt){ opt=opt||{}; var lat=+opt.lat||0, lon=+opt.lon|
    Ίδιος κώδικας για Garmin, Apple Watch, Wear OS. Σειρά ρολογιού χωρίς v:2 (πριν τη διόρθωση του server, 6/12→) = άκυρη: δεν σβήνεται, δεν μετρά. */
 var WJ=1.5, WGAP=45*MIN;
 function wOk(x){ return !!(x&&Array.isArray(x.pts)&&x.v===2&&!x.inv); }
+/* watch-baro-a 1.14.240 (Dinos 10/12 07:27 «Πάμε με την Α»): η πίεση του ρολογιού μετρά ΜΟΝΟ μέσα σε έξοδο (αποθηκευμένη ή ενεργή, ±15′).
+   Από τη στεριά / το παρασκήνιο το βαρόμετρο αλλάζει με το υψόμετρο και έχει βήμα 1 hPa → «δόντια» στο γράφημα. */
+function tripWins(){ var w=[]; try{ var A=G.AK, S=A&&A.store; (S&&S.raw?S.raw('trips'):[]).forEach(function(t){ if(t&&!t.deleted&&+t.startMs>0) w.push([+t.startMs-15*MIN,(+t.endMs>0?+t.endMs:+t.startMs+12*H)+15*MIN]); });
+  var a=A&&A.ls?A.ls.get('alkyon-safe',null):null; if(a&&a.active&&+a.start>0) w.push([+a.start-15*MIN,Date.now()+15*MIN]); }catch(e){} return w; }
+function tripOnly(pts,W){ if(!W){ var A=G.AK; if(!(A&&A.store&&A.store.raw)) return (pts||[]).slice(); W=tripWins(); }   /* χωρίς αποθήκη (worker/παλιά tests): όπως πριν */
+  return (pts||[]).filter(function(q){ if(!Array.isArray(q)) return false; var t=+q[0]; return W.some(function(x){ return t>=x[0]&&t<=x[1]; }); }); }
+/* γραμμή γραφήματος: τοπική ευθεία ±30′ (σβήνει το βήμα 1 hPa του αισθητήρα· οι καμπές/ειδοποιήσεις δεν το χρησιμοποιούν) */
+function smoothLine(pts,half){ half=half||30*MIN; var a=clean(pts); return a.map(function(q){ var w=a.filter(function(x){ return Math.abs(x[0]-q[0])<=half; }), n=w.length, mx=0, my=0, sxy=0, sxx=0; w.forEach(function(x){ mx+=x[0]; my+=x[1]; }); mx/=n; my/=n; w.forEach(function(x){ sxy+=(x[0]-mx)*(x[1]-my); sxx+=(x[0]-mx)*(x[0]-mx); }); return [q[0],r2(my+(sxx?sxy/sxx:0)*(q[0]-mx))]; }); }   /* τοπική γραμμική προσαρμογή: χωρίς καθυστέρηση στα άκρα */
+/* μονό σημείο > 2 hPa από ΚΑΙ τους δύο γείτονες (≤ 45′), προς την ίδια μεριά → ακίδα, αγνοείται */
+function despike(pts){ var a=clean(pts); return a.filter(function(q,i){ var p=a[i-1], n=a[i+1]; if(!p||!n||q[0]-p[0]>45*MIN||n[0]-q[0]>45*MIN) return true; var d1=q[1]-p[1], d2=q[1]-n[1]; return !(Math.abs(d1)>2&&Math.abs(d2)>2&&d1*d2>0); }); }
 /* κομμάτια: κόψιμο όταν αλλάζει > 1,5 hPa ανά 15′ (αυτοκίνητο, σκάλες, ασανσέρ, αλλαγή βαθμονόμησης) ή κενό > 45′ */
 function wSegs(pts){ var a=clean(pts), out=[], cur=null;
   a.forEach(function(q){ var l=cur&&cur[cur.length-1]; if(!l||q[0]-l[0]>WGAP||Math.abs(q[1]-l[1])>WJ*Math.max(1,(q[0]-l[0])/(15*MIN))){ cur=[q]; out.push(cur); } else cur.push(q); });
@@ -141,7 +151,7 @@ function cover(pts,ms){ var s=clean(pts).filter(function(q){ return q[0]<=ms+5*M
 /* γραμμική προσαρμογή (όπως το baro.js trend): ένα «πεταχτό» σημείο δεν αλλάζει την τάση */
 function slope3(s){ var n=s.length, mx=0, my=0; s.forEach(function(x){ mx+=x[0]; my+=x[1]; }); mx/=n; my/=n; var sxy=0, sxx=0; s.forEach(function(x){ sxy+=(x[0]-mx)*(x[1]-my); sxx+=(x[0]-mx)*(x[0]-mx); }); return sxx?sxy/sxx*3*H:null; }
 /* b = ψάρι, ms = στιγμή του ψαριού. Πηγή: όποια καλύπτει τις 3 ώρες πριν (≥ 3 μετρήσεις, ≥ 60%)· αν καλύπτουν και οι δύο, αυτή με τις περισσότερες. */
-function measOf(b,ms){ var c=[]; [['phone',b&&b.pbaro],['garmin',b&&wOk(b.wbaro)?b.wbaro:null]].forEach(function(x){ if(!x[1]) return; var src=x[0]==='garmin'&&x[1].src?x[1].src:x[0], pts=x[0]==='garmin'?wSegAt(x[1].pts,ms):x[1].pts, s=pts&&cover(pts,ms); if(s) c.push({src:src,s:s,all:pts}); });   /* watch-baro-j: ρολόι μόνο v:2, μόνο το κομμάτι του ψαριού */
+function measOf(b,ms){ var c=[]; [['phone',b&&b.pbaro],['garmin',b&&wOk(b.wbaro)?b.wbaro:null]].forEach(function(x){ if(!x[1]) return; var src=x[0]==='garmin'&&x[1].src?x[1].src:x[0], pts=x[0]==='garmin'?wSegAt(despike(tripOnly(x[1].pts)),ms):x[1].pts, /* watch-baro-a: μόνο μέσα σε έξοδο */ s=pts&&cover(pts,ms); if(s) c.push({src:src,s:s,all:pts}); });   /* watch-baro-j: ρολόι μόνο v:2, μόνο το κομμάτι του ψαριού */
   if(!c.length) return null; c.sort(function(a,b2){ return b2.s.length-a.s.length; }); return c[0]; }
 function ptmOf(b,ms){ var m=measOf(b,ms); if(!m) return null; var d=slope3(m.s); if(d==null) return null; d=r1(d); return {v:ptrendOf(d),d3:d,src:m.src,n:m.s.length}; }
 
@@ -193,7 +203,7 @@ function fcForms(fc,lat,lon){ if(!fc||!fc.days) return {}; if(fcMemo&&fcMemo.has
   s.forEach(function(q){ var a=analyze(s,q[0],{lat:lat,lon:lon}); if(a) out[q[0]]=a; });
   if(fcMemo) fcMemo.set(fc,out); return out; }
 
-var API={wOk:wOk,wSegs:wSegs,wSegAt:wSegAt,wAnchor:wAnchor,refFrom:refFrom,V:V,setSrc:setSrc,cell05:cell05,s2Stale:s2Stale,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
+var API={smoothLine:smoothLine,tripWins:tripWins,tripOnly:tripOnly,despike:despike,wOk:wOk,wSegs:wSegs,wSegAt:wSegAt,wAnchor:wAnchor,refFrom:refFrom,V:V,setSrc:setSrc,cell05:cell05,s2Stale:s2Stale,s2:s2,s2Amp:s2Amp,s2P:s2P,diAt:diAt,fitWin:fitWin,learnS2:learnS2,setTune:setTune,tune:function(){ return TUNE; },smooth:smooth,smoothH:smoothH,turns:turns,analyze:analyze,valAt:valAt,ptrendOf:ptrendOf,ptmOf:ptmOf,measOf:measOf,measPatch:measPatch,pdynOf:pdynOf,done:done,
   formTxt:formTxt,turnTxt:turnTxt,diTxt:diTxt,lineOf:lineOf,srcTxt:srcTxt,agoTxt:agoTxt,fcForms:fcForms,FORMS:['fallPeak','riseLow','fall','rise','steady']};
 G.AlkyonPdyn=API;
 if(!G.document||!G.AK) return;

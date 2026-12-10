@@ -108,7 +108,7 @@ object Api {
     /* watch-parity: πίεση του ρολογιού (σημεία [ts δευτ., hPa]) → server kind 'baro' → εγγραφή wbaro, που διαβάζει το κινητό */
     fun baro(pts: JSONArray, lat: Double?, lon: Double?): Boolean {
         if (!P.linked() || pts.length() == 0) return false
-        val b = JSONObject().put("code", P.code).put("kind", "baro").put("pts", pts).put("alt", 0).put("dev", "wearos")
+        val b = JSONObject().put("code", P.code).put("kind", "baro").put("pts", pts).put("alt", 0).put("dev", "wearos").put("raw", 1)   /* watch-baro-a: στέλνεται μόνο σε έξοδο */
         if (lat != null && lon != null) { b.put("lat", lat); b.put("lon", lon) }
         return post(b) == 200
     }

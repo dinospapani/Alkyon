@@ -197,7 +197,7 @@ function tkTitle(x){
     if(extra){ var ew=extra.split(/\s+/)[0].toLowerCase(); if(mdl.toLowerCase().indexOf(ew)<0&&nm.toLowerCase().indexOf(extra.toLowerCase())<0) mdl=extra.replace(/(^|\s)(fluorocarbon|braid(ed)?)(\s.*)?$/i,'').trim()+' '+mdl; } }
   if(br&&mdl===nm&&nm.toLowerCase().indexOf(br.toLowerCase())===0&&nm.length>br.length+1) mdl=nm.slice(br.length).trim();
   if(br&&br.length<=3) br=br.toUpperCase();
-  return {br:br,mdl:mdl}; }
+  return {br:br,mdl:B.tkEN?B.tkEN(mdl):mdl}; }   /* tackle-en: ελληνικές λέξεις του ονόματος στα αγγλικά */
 function setMem(it,m){ return (it.members||[]).map(function(i){ return m[i]; }).filter(Boolean); }
 /* v31z530: παρατεταμένο πάτημα σε αγκίστρι/τεχνητό: χάθηκε ένα (−1), με αναίρεση */
 function lostOne(x){ if(!((x.type==='hook'||x.type==='lure')&&x.qty>0)) return false; var prev=Object.assign({},x); put(Object.assign({},x,{qty:x.qty-1,lost:(x.lost||0)+1})); draw();

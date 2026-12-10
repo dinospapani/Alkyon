@@ -40,7 +40,7 @@ enum Api {
     /* watch-parity: πίεση του ρολογιού (σημεία [ts δευτ., hPa]) → server kind 'baro' → εγγραφή wbaro, που διαβάζει το κινητό (όπως το Garmin) */
     static func baro(_ pts: [[Double]], _ lat: Double?, _ lon: Double?) async -> Bool {
         guard P.linked, !pts.isEmpty else { return false }
-        var b: JO = ["code": P.code, "kind": "baro", "pts": pts, "alt": 0, "dev": "applewatch"]
+        var b: JO = ["code": P.code, "kind": "baro", "pts": pts, "alt": 0, "dev": "applewatch", "raw": 1]   // watch-baro-a: στέλνεται μόνο σε έξοδο
         if let la = lat, let lo = lon { b["lat"] = la; b["lon"] = lo }
         return await post(b) == 200
     }

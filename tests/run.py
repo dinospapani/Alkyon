@@ -4005,6 +4005,35 @@ with sync_playwright() as p:
     _lara=[o for a,o in zip(_zl,r) if a=='Λάρα']
     check('zone-en: όλα τα ονόματα και οι κανόνες περιοχών (zones.js + ΤΚΧ) χωρίς ελληνικά στο αγγλικό UI· Λάρα → Lara', not _left and _lara==['Lara'] and len(_zl)>=100, _left[:5])
     check('zone-en: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# fix-1210 1.14.240 (βίντεο Dinos 10/12 13:12 + 13:22): Τομή σε περιστραμμένο χάρτη · υπόμνημα βιότοπου · εξοπλισμός στα αγγλικά')
+    c=ctx(b,lang='en',prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean')); document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+    pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(400);
+      const st=document.createElement('style'); st.textContent='#lmap{--mc:60deg}'; document.head.append(st);
+      const lm=document.getElementById('lmap'), box=lm.parentNode, w=box.clientWidth, h=box.clientHeight, D=Math.ceil(Math.hypot(w,h))+4; box.classList.add('mrot');
+      Object.assign(lm.style,{inset:'auto',width:D+'px',height:D+'px',left:Math.round((w-D)/2)+'px',top:Math.round((h-D)/2)+'px',transformOrigin:'50% 50%',transform:'rotate(-60deg)'}); m.invalidateSize({pan:false}); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
+      localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); AK.section.open(35.077423,32.316681,{brg:74}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid']); await W(1500); AK.section._draw(); await W(500); for(let k=0;k<40&&!document.querySelector('.scpinl');k++) await W(100);
+      const cap=document.querySelector('.scpills .sccap'), cr=cap&&cap.getBoundingClientRect(), ic=document.querySelector('.leaflet-marker-icon.schd'), pin=ic&&ic.getBoundingClientRect();
+      const cp=pin?AK.section._scr2cp(pin.left+pin.width/2,pin.top+pin.height/2):null, t=ic?m.layerPointToContainerPoint(ic._leaflet_pos):null, lb=document.querySelector('.scpinl'), lt=lb?getComputedStyle(lb.parentNode).transform:'n/a';
+      return {capIn:!!(cap&&!lm.contains(cap)&&cr.top>=0&&cr.left>=0&&cr.right<=innerWidth), err:cp&&t?Math.hypot(cp[0]-t.x,cp[1]-t.y):99, lt, zmax:m.getZoom(), css:[...document.styleSheets].some(x=>{ try{ return [...x.cssRules].some(q=>/\.mrot .*\.scland b/.test(q.selectorText||'')); }catch(e){ return false; } })}; }""")
+    check('fix-1210 (sect-rot): χάρτης γυρισμένο −60° → το πλαίσιο άνεμος|ρεύμα έξω από τον γυρισμένο χάρτη και μέσα στην οθόνη· οθόνη→χάρτης με αντίστροφη περιστροφή (σφάλμα < 1 px)· ετικέτα «Lands» όρθια· ζουμ ≤ 17',
+          r['capIn'] and r['err']<1 and r['lt'] not in ('','none') and r['zmax']<=17 and r['css'], r)
+    check('fix-1210 (sect-rot): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+    pg=page(c); pg.set_viewport_size({'width':360,'height':640}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-v4-hableg-open','true'); document.body.classList.add('mapclean'); const bb=document.querySelector('.mapbar>.bellb'); bb.classList.add('has');
+      AlkyonCore.map().setView([37.80,23.75],12,{animate:false}); AK.habitat.set(true); await W(1500); const l=document.querySelector('.hableg').getBoundingClientRect(), b2=bb.getBoundingClientRect();
+      const ov=!(l.right<=b2.left||l.left>=b2.right||l.bottom<=b2.top||l.top>=b2.bottom); const cut=[...document.querySelectorAll('.hableg .sbk')].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>l.right);
+      return {ov, cut, l:[l.left,l.top,l.right,l.bottom], b:[b2.left,b2.top,b2.right,b2.bottom]}; }""")
+    check('fix-1210 (hab-leg): Ελλάδα 360×640 με καμπανάκι → το ανοιχτό υπόμνημα βιότοπου δεν πέφτει πάνω στο καμπανάκι και καμία ετικέτα δεν κόβεται', not r['ov'] and not r['cut'], r)
+    r=pg.evaluate("""async()=>{ const ld=src=>new Promise(z=>{ const s=document.createElement('script'); s.src=src; s.onload=z; s.onerror=z; document.head.append(s); }); if(!AK.tkUnits) await ld('tackle-core.js');
+      return [AK.tkEN('Παραμάνες All Purpose Snap XX #0'), AK.tkUnits.specText('σειρά (SSW 5111/5311 κ.ά.) · #8–10/0','hook'), AK.tkUnits.specText('split / solid ring · S · συσκευασία 7 τεμ.','acc')]; }""")
+    check('fix-1210 (tackle-en): στα αγγλικά τα ονόματα/χαρακτηριστικά εξοπλισμού χωρίς τις συχνές ελληνικές λέξεις (Παραμάνες → Snaps, σειρά → series, συσκευασία 7 τεμ. → pack 7 pcs.)',
+          r==['Snaps All Purpose Snap XX #0','series (SSW 5111/5311 etc.) · #8–10/0','split / solid ring · S · pack 7 pcs.'], r)
+    check('fix-1210: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")

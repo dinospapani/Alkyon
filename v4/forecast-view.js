@@ -917,10 +917,15 @@ function wbGet(){ var cl=B.cloud&&B.cloud.session&&B.cloud.session()?B.cloud:nul
 function wbPick(d,p,model,now,bias){
   if(!d||!Array.isArray(d.pts)||d.v!==2) return null; now=now||Date.now(); var PD=window.AlkyonPdyn; if(!PD||!PD.wAnchor) return null;
   var a=d.pts.filter(function(q){ return Array.isArray(q)&&isFinite(q[0])&&isFinite(q[1])&&q[1]>870&&q[1]<1090&&q[0]>now-48*3600000&&q[0]<now+600000; }).map(function(q){ return [+q[0],+q[1]]; }).sort(function(x,y){ return x[0]-y[0]; });
+  /* watch-baro-a 1.14.240: μόνο σημεία μέσα σε έξοδο (±15′) και χωρίς μονές ακίδες > 2 hPa */
+  if(PD.tripOnly) a=PD.tripOnly(a); if(PD.despike) a=PD.despike(a);
   if(!a.length) return null;
   if(d.lat!=null&&d.lon!=null&&p&&p.lat!=null){ var dx=(d.lon-p.lon)*Math.cos(p.lat*Math.PI/180)*111.2, dy=(d.lat-p.lat)*111.2; if(Math.sqrt(dx*dx+dy*dy)>60) return null; }
   var ref=Array.isArray(model)?PD.refFrom(model,bias):(model!=null?function(){ return model+(bias||0); }:null); if(!ref) return null;
   var an=PD.wAnchor(a,ref), A=an.pts; if(A.length<2) return null;
+  /* watch-baro-a: λειασμένη γραμμή (κεντρικός μέσος ±30′), ανά κομμάτι → όχι κάθετα βήματα του 1 hPa */
+  if(PD.smoothLine){ var segs=[], cur=null; A.forEach(function(q){ if(!cur||q[2]){ cur=[]; segs.push(cur); } cur.push(q); }); var B2=[];
+    segs.forEach(function(sg,si){ var sm=sg.length>=3?PD.smoothLine(sg.map(function(q){ return [q[0],q[1]]; })):sg.map(function(q){ return [q[0],q[1]]; }); sm.forEach(function(q,i){ B2.push([q[0],Math.round(q[1]*10)/10,si>0&&i===0?1:0]); }); }); if(B2.length>=2) A=B2; }
   var last=A[A.length-1], k0=A.length-1; while(k0>0&&!A[k0][2]) k0--;   /* αρχή του τελευταίου κομματιού */
   var d3=null, bd=1e12; A.slice(k0).forEach(function(q){ var dd=Math.abs(q[0]-(last[0]-3*3600000)); if(dd<=20*60000&&dd<bd){ bd=dd; d3=Math.round((last[1]-q[1])*10)/10; } });
   return {pts:A,last:[last[0],last[1]],d3:d3,fresh:now-last[0]<=3600000,src:d.src||'garmin',qa:an.qa}; }
