@@ -259,7 +259,7 @@ var gLeg=null;
 function drawGibs(){ ['gsat','ganom','gchl'].forEach(function(k){ if(ov[k]){ map.removeLayer(ov[k]); ov[k]=null; } if(cfg[k]) ov[k]=gibsLayer(k).addTo(map); }); gibsLeg(); }
 /* μικρό υπόμνημα για «Νερό vs κανονικό» (χρώματα του GIBS: −3 … +3 °C) */
 function gibsLeg(){ var on=!!(cfg.ganom&&ov.ganom); if(!on){ if(gLeg) gLeg.hidden=true; return; }
-  if(!gLeg){ gLeg=h('div',{class:'gibsleg',role:'note'}); document.body.append(gLeg); }
+  if(!gLeg){ gLeg=h('div',{class:'gibsleg',role:'note'}); (B.legDock?B.legDock.adopt(gLeg,{id:'ganom',title:function(){ return T('Νερό vs κανονικό','Water vs normal'); }}):document.body.append(gLeg)); }
   var C=['rgb(116,0,214)','rgb(0,148,255)','rgb(136,255,132)','rgb(202,202,183)','rgb(255,182,1)','rgb(249,1,19)','rgb(136,0,15)'];
   gLeg.replaceChildren(h('div',{class:'glt'},h('b',{text:'−3°'}),h('span',{class:'glb',style:'background:linear-gradient(90deg,'+C.join(',')+')'}),h('b',{text:'+3°'})),
     h('small',{text:T('Νερό σε σχέση με το κανονικό','Water vs normal')+(ov.ganom._gday?' · '+ov.ganom._gday.slice(8,10)+'/'+ov.ganom._gday.slice(5,7):'')+' · NASA/JPL MUR'}));

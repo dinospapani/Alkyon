@@ -37,7 +37,7 @@ function draw(){
   if(cv.shown()) cv.repaint(cells); else { cv.show(true); cv.repaint(cells); } legend(cells.length?null:false); }
 function legend(msg){
   if(msg===false||!on||!document.body.classList.contains('mapon')){ if(legEl) legEl.hidden=true; return; }
-  if(!legEl){ legEl=h('div',{class:'sbleg mdleg',role:'note'}); document.body.append(legEl); }
+  if(!legEl){ legEl=h('div',{class:'sbleg mdleg',role:'note'}); (B.legDock?B.legDock.adopt(legEl,{id:'mydepth',title:function(){ return T('Ο βυθός μου','My depths'); }}):document.body.append(legEl)); }
   legEl.hidden=false; var g='linear-gradient(90deg,'+[0,0.15,0.35,0.6,0.85,1].map(function(x){ var k=col(minD+x*(maxD-minD)); return 'rgb('+k.join(',')+')'; }).join(',')+')';
   legEl.replaceChildren(h('b',{text:T('Ο βυθός μου','My depths')}),
     msg?h('small',{text:msg}):h('span',{class:'mdbar'},h('em',{text:short(minD)}),h('i',{style:'background:'+g}),h('em',{text:short(maxD)+' '+(window.AlkyonUnits&&window.AlkyonUnits.depthUnit?window.AlkyonUnits.depthUnit():'m')}))); }

@@ -482,6 +482,9 @@ export async function handle(req, F = fetch, now = Date.now()) {
          Το επίπεδο το βάζει το κινητό από σταθμό/μοντέλο· από το ρολόι μετρούν μόνο οι αλλαγές. Η παλιά σειρά (χωρίς v:2) κρατιέται ως inv, δεν σβήνεται.
          Ιδιωτική εγγραφή kind 'wbaro' (οι φίλοι βλέπουν μόνο bites/spots). Ποτέ 4xx: το παρασκήνιο δεν ξαναστέλνει. */
       if (b.kind === 'baro') {
+        /* watch-baro-a 1.14.240 (Dinos 10/12 07:27 «Πάμε με την Α»): αποθηκεύεται ΜΟΝΟ πίεση από έξοδο (raw:1). Ό,τι έρχεται από το παρασκήνιο
+           χωρίς έξοδο (παλιά ρολόγια) αγνοείται χωρίς 4xx (το παρασκήνιο δεν ξαναστέλνει). */
+        if (+b.raw !== 1) return J({ ok: 1, n: 0, skip: 'notrip' });
         const dev = b.dev === 'applewatch' || b.dev === 'wearos' ? b.dev : 'garmin';
         const add = (Array.isArray(b.pts) ? b.pts : []).slice(0, 40).filter(p => Array.isArray(p) && Number.isFinite(+p[0]) && Number.isFinite(+p[1]))
           .map(p => [Math.round(+p[0] * 1000 / 900e3) * 900e3, Math.round(+p[1] * 10) / 10]).filter(p => p[0] > now - 48 * 3600e3 && p[0] < now + 600e3 && p[1] > 870 && p[1] < 1090);

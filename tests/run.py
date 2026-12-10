@@ -3799,11 +3799,11 @@ with sync_playwright() as p:
       AK.seabed.set(false); m.setView([34.90,33.65],12,{animate:false}); await W(1500); o.off=document.querySelectorAll('.mk.wrk').length;
       document.querySelector('.mclay').click(); await W(700); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(x=>{ x.open=true; }); await W(200);
       o.tiles=[...document.querySelectorAll('.mcpan .ltile')].map(x=>x.innerText.split(String.fromCharCode(10))[0]);
-      const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); o.mini=(document.querySelector('.hableg')||{}).innerText||''; const hm=document.querySelector('.hableg .habmini'); if(hm) hm.click(); await W(200); o.leg=(document.querySelector('.hableg')||{}).innerText||'';   /* fixes-1206b (δηλωμένη αλλαγή test): το υπόμνημα είναι μικρό από προεπιλογή, ανοίγει με πάτημα */
+      const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βιότοπος βυθού/.test(x.textContent)); if(t) t.click(); await W(800); o.hab=AK.habitat.on(); localStorage.setItem('alkyon-v4-legseen',JSON.stringify({hab:1})); AK.legDock.close(); await W(100); const ck=document.querySelector('.legdock .ldk[data-id=hab] .ldchip'); o.mini=ck?ck.innerText+(document.querySelector('.legdock .ldk[data-id=hab].open')?' OPEN':''):''; if(ck) ck.click(); await W(200); o.leg=(document.querySelector('.hableg')||{}).innerText||'';   /* fixes-1206b → leg-dock 1.14.240 (δηλωμένη αλλαγή test): κλειστό κουμπί «Βιότοπος βυθού» κάτω αριστερά, πάτημα → πλήρες */
       AK.habitat.set(false); return o; }""")
     check('Ναυάγια (wrecks-unified): με τη «Δομή βυθού» ενιαίο σημάδι (όχι ⚓) με όνομα από ζουμ 12 (Λάρνακα), πάτημα → φύλλο με βάθος και «Όχι για ναυσιπλοΐα»· ομάδες σε ζουμ 9, τίποτα σε ζουμ 8 ή με κλειστή τη Δομή',
           r['n']>=1 and r['named']>=1 and not r['anc'] and 'Όχι για ναυσιπλοΐα' in r.get('sheet','') and 'Βάθος' in r.get('sheet','') and r['z9']>=1 and r['z8']==0 and r['off']==0, r)
-    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
+    check('Βιότοπος βυθού: πλακίδιο στο μενού του χάρτη (Βυθός και βάθη — map-menu 1.14.216), ανάβει με υπόμνημα (μικρό «Βιότοπος βυθού ⓘ», πάτημα → πλήρες) και απόδοση ΤΑΘΕ/EMODnet (B3, fixes-1206b)', 'Βιότοπος βυθού' in r['tiles'] and r['hab'] and 'ΤΑΘΕ' not in r['mini'] and 'OPEN' not in r['mini'] and 'Βιότοπος βυθού' in r['mini'] and ('ΤΑΘΕ' in r['leg'] or 'EUSeaMap' in r['leg']), r)
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# dls-data Α 1.14.220 (Dinos 9/12 10:35): Τοπωνύμια θάλασσας ΤΚΧ — κρυφά (admin + testers), OSM Κύπρου κρυμμένα')
     for lang in ('el','en'):
@@ -4005,6 +4005,44 @@ with sync_playwright() as p:
     _lara=[o for a,o in zip(_zl,r) if a=='Λάρα']
     check('zone-en: όλα τα ονόματα και οι κανόνες περιοχών (zones.js + ΤΚΧ) χωρίς ελληνικά στο αγγλικό UI· Λάρα → Lara', not _left and _lara==['Lara'] and len(_zl)>=100, _left[:5])
     check('zone-en: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# fix-1210 1.14.240 (βίντεο Dinos 10/12 13:12 + 13:22): Τομή σε περιστραμμένο χάρτη · υπόμνημα βιότοπου · εξοπλισμός στα αγγλικά')
+    c=ctx(b,lang='en',prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean')); document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+    pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); m.setView([35.0774,32.3167],16,{animate:false}); await W(400);
+      const st=document.createElement('style'); st.textContent='#lmap{--mc:60deg}'; document.head.append(st);
+      const lm=document.getElementById('lmap'), box=lm.parentNode, w=box.clientWidth, h=box.clientHeight, D=Math.ceil(Math.hypot(w,h))+4; box.classList.add('mrot');
+      Object.assign(lm.style,{inset:'auto',width:D+'px',height:D+'px',left:Math.round((w-D)/2)+'px',top:Math.round((h-D)/2)+'px',transformOrigin:'50% 50%',transform:'rotate(-60deg)'}); m.invalidateSize({pan:false}); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
+      localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); AK.section.open(35.077423,32.316681,{brg:74}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid']); await W(1500); AK.section._draw(); await W(500); for(let k=0;k<40&&!document.querySelector('.scpinl');k++) await W(100);
+      const cap=document.querySelector('.scpills .sccap'), cr=cap&&cap.getBoundingClientRect(), ic=document.querySelector('.leaflet-marker-icon.schd'), pin=ic&&ic.getBoundingClientRect();
+      const cp=pin?AK.section._scr2cp(pin.left+pin.width/2,pin.top+pin.height/2):null, t=ic?m.layerPointToContainerPoint(ic._leaflet_pos):null, lb=document.querySelector('.scpinl'), lt=lb?getComputedStyle(lb.parentNode).transform:'n/a';
+      return {capIn:!!(cap&&!lm.contains(cap)&&cr.top>=0&&cr.left>=0&&cr.right<=innerWidth), err:cp&&t?Math.hypot(cp[0]-t.x,cp[1]-t.y):99, lt, zmax:m.getZoom(), css:[...document.styleSheets].some(x=>{ try{ return [...x.cssRules].some(q=>/\.mrot .*\.scland b/.test(q.selectorText||'')); }catch(e){ return false; } })}; }""")
+    check('fix-1210 (sect-rot): χάρτης γυρισμένο −60° → το πλαίσιο άνεμος|ρεύμα έξω από τον γυρισμένο χάρτη και μέσα στην οθόνη· οθόνη→χάρτης με αντίστροφη περιστροφή (σφάλμα < 1 px)· ετικέτα «Lands» όρθια· ζουμ ≤ 17',
+          r['capIn'] and r['err']<1 and r['lt'] not in ('','none') and r['zmax']<=17 and r['css'], r)
+    check('fix-1210 (sect-rot): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+    pg=page(c); pg.set_viewport_size({'width':360,'height':640}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.body.classList.add('mapclean'); const bb=document.querySelector('.mapbar>.bellb'); bb.classList.add('has');
+      AlkyonCore.map().setView([37.80,23.75],12,{animate:false}); AK.habitat.set(true); await W(1500); const R=e=>e.getBoundingClientRect(), ov=(a,b)=>!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
+      const k=document.querySelector('.legdock .ldk[data-id=hab]'), first=k&&k.classList.contains('open'); await W(4300); const auto=k&&!k.classList.contains('open');
+      const ch=k.querySelector('.ldchip'), cr=R(ch), dots=ch.querySelectorAll('.ldsw i').length; ch.click(); await W(200); const op=k.classList.contains('open'), pr=R(k.querySelector('.ldpan')), b2=R(bb);
+      const items=[...document.querySelectorAll('.hableg .habk')].map(x=>x.textContent); const cut=[...document.querySelectorAll('.hableg .habk')].some(e=>e.scrollWidth>e.clientWidth+1||e.getBoundingClientRect().right>pr.right);
+      const cv=[...document.querySelectorAll('canvas.leaflet-tile')].find(c=>c._hk&&c._hk.some(v=>v)); let a0=null,a1=null,a2=null; if(cv){ const hk=cv._hk; let p=-1, sel=0; for(let q=0;q<hk.length;q++) if(hk[q]){ p=q; sel=hk[q]; break; } let p2=-1; for(let q=0;q<hk.length;q++) if(hk[q]&&hk[q]!==sel){ p2=q; break; }
+        const A=q=>q<0?null:cv.getContext('2d').getImageData(q%cv.width,Math.floor(q/cv.width),1,1).data[3]; const names=['','Posidonia','Other seagrass','Sand','Mud','Gravel / mixed','Rock / reef'];
+        const btn=[...document.querySelectorAll('.hableg .habk')].find(x=>x.textContent===names[sel]); a0=A(p2); if(btn) btn.click(); await W(200); a1=[A(p),A(p2)]; await W(3200); a2=A(p2); }
+      AlkyonCore.map().getContainer().dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); await W(100); const shut=!k.classList.contains('open');
+      return {first, auto, left:cr.left<=16, low:cr.bottom>innerHeight*0.7, dots, op, ovBell:ov(pr,b2), items, cut, a0, a1, a2, shut, nIt:items.length}; }""")
+    check('fix-1210 (leg-dock): Ελλάδα 360×640 — υπόμνημα βιότοπου κάτω αριστερά ως μικρό κουμπί με χρώματα· την πρώτη φορά ανοιχτό και κλείνει μόνο του σε ~4″· πάτημα → ανοίγει χωρίς να πέφτει στο καμπανάκι, χωρίς κομμένες ετικέτες, μόνο όσες κατηγορίες φαίνονται· άγγιγμα στον χάρτη → κλείνει',
+          r['first'] and r['auto'] and r['left'] and r['low'] and r['dots']>=1 and r['op'] and not r['ovBell'] and not r['cut'] and 1<=r['nIt']<6 and r['shut'], r)
+    check('fix-1210 (leg-dock): πάτημα σε χρώμα → για 3″ μόνο αυτός ο βυθός φωτεινός (τα άλλα αχνά), μετά ξανά κανονικά',
+          r['a0']==255 and r['a1'] and r['a1'][0]==255 and r['a1'][1] is not None and r['a1'][1]<60 and r['a2']==255, r)
+    r=pg.evaluate("""async()=>{ const ld=src=>new Promise(z=>{ const s=document.createElement('script'); s.src=src; s.onload=z; s.onerror=z; document.head.append(s); }); if(!AK.tkUnits) await ld('tackle-core.js');
+      return [AK.tkEN('Παραμάνες All Purpose Snap XX #0'), AK.tkUnits.specText('σειρά (SSW 5111/5311 κ.ά.) · #8–10/0','hook'), AK.tkUnits.specText('split / solid ring · S · συσκευασία 7 τεμ.','acc')]; }""")
+    check('fix-1210 (tackle-en): στα αγγλικά τα ονόματα/χαρακτηριστικά εξοπλισμού χωρίς τις συχνές ελληνικές λέξεις (Παραμάνες → Snaps, σειρά → series, συσκευασία 7 τεμ. → pack 7 pcs.)',
+          r==['Snaps All Purpose Snap XX #0','series (SSW 5111/5311 etc.) · #8–10/0','split / solid ring · S · pack 7 pcs.'], r)
+    check('fix-1210: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
@@ -4306,8 +4344,11 @@ with sync_playwright() as p:
           AK.section.open(36.20,28.10,{brg:90}); await W(4000); const s=AK.section.state(); o.secK=[...new Set(s.P.map(q=>q.k))]; o.secSrc=document.querySelector('.sectp .scsrc').innerText; AK.section.close();
           return o; }""")
         EL=lang=='el'; L0=r['leg'].get('pafos')
-        check('hab-unified ('+lang+'): ίδιο υπόμνημα (6 κατηγορίες) σε Πάφο / Ρόδο / Σικελία, με την πηγή της περιοχής από κάτω',
-              L0 and len(L0)==6 and r['leg']['rodos']==L0 and r['leg']['sikelia']==L0 and ('ΤΑΘΕ' in r['src']['pafos'] if EL else 'DFMR' in r['src']['pafos']) and ('ΕΛΚΕΘΕ' in r['src']['rodos'] if EL else 'HCMR' in r['src']['rodos']) and 'EUSeaMap' in r['src']['sikelia'], r)
+        # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (leg-dock 1.14.240, Dinos 10/12 15:02): το υπόμνημα δείχνει μόνο τις κατηγορίες που φαίνονται στην οθόνη — ίδιες 6 κατηγορίες/σειρά παντού, αλλά μόνο όσες υπάρχουν
+        _six=(['Ποσειδωνία','Άλλα λιβάδια','Άμμος','Λάσπη','Χαλίκι / μικτός','Βράχος / ύφαλος'] if EL else ['Posidonia','Other seagrass','Sand','Mud','Gravel / mixed','Rock / reef'])
+        _sub=lambda a: bool(a) and all(x in _six for x in a) and a==sorted(a,key=_six.index)
+        check('hab-unified ('+lang+'): ίδιο υπόμνημα (από τις ίδιες 6 κατηγορίες, μόνο όσες φαίνονται) σε Πάφο / Ρόδο / Σικελία, με την πηγή της περιοχής από κάτω',
+              _sub(L0) and _sub(r['leg']['rodos']) and _sub(r['leg']['sikelia']) and _six[0] in L0 and _six[2] in r['leg']['sikelia'] and ('ΤΑΘΕ' in r['src']['pafos'] if EL else 'DFMR' in r['src']['pafos']) and ('ΕΛΚΕΘΕ' in r['src']['rodos'] if EL else 'HCMR' in r['src']['rodos']) and 'EUSeaMap' in r['src']['sikelia'], r)
         check('hab-unified ('+lang+'): τα πλακίδια ξαναχρωματίζονται με τα χρώματα του υπομνήματος (ποσειδωνία ΤΑΘΕ/ΕΛΚΕΘΕ #1E7B4E, άμμος EUSeaMap #E6CF7A)',
               '30,123,78,255' in r['px']['pafos'] and '30,123,78,255' in r['px']['rodos'] and '230,207,122,255' in r['px']['sikelia'], r['px'])
         check('hab-unified ('+lang+'): πάτημα σε ελληνικό λιβάδι → «μη ρίχνεις άγκυρα» + πηγή ΕΛΚΕΘΕ', (('μη ρίχνεις άγκυρα' in r['toast'] and 'ΕΛΚΕΘΕ' in r['toast']) if EL else ('do not anchor' in r['toast'] and 'HCMR' in r['toast'])), r['toast'])
@@ -4772,7 +4813,9 @@ with sync_playwright() as p:
             return route.fulfill(json=[])
         c.route('**/*supabase.co/rest/**', rt)
     _gbs="if(!sessionStorage.__gb){sessionStorage.__gb=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-v4-fcfull','true');}"
-    c=ctx(b); c.add_init_script(_gbs); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (watch-baro-a 1.14.240): η πίεση του ρολογιού μετρά μόνο μέσα σε έξοδο → τα tests γραφήματος έχουν μία αποθηκευμένη έξοδο που καλύπτει τις τελευταίες 48 ώρες
+    _gbt="if(!localStorage.getItem('alkyon-trips')){ const n=Date.now(); localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t-wb',sid:'t-wb',startMs:n-48*3600e3,endMs:n+3600e3,date:new Date(n).toISOString().slice(0,10),species:[],count:0}])); }"
+    c=ctx(b); c.add_init_script(_gbs); c.add_init_script(_gbt); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
     r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
       const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'); return {pml:!!m, segs:m?(m.getAttribute('d').match(/[ML]/g)||[]).length:0, k6:((K.querySelector('.pwl .k6')||{}).textContent||''), gp:g?g.textContent:''}; }""")
@@ -4797,7 +4840,7 @@ with sync_playwright() as p:
                 if _mode=='v2': d['v']=2
                 return route.fulfill(json=[{'data':d}])
             return route.fulfill(json=[])
-        c=ctx(b); c.add_init_script(_gbs); c.route('**/*supabase.co/rest/**', _wj_route); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        c=ctx(b); c.add_init_script(_gbs); c.add_init_script(_gbt); c.route('**/*supabase.co/rest/**', _wj_route); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
         pg.evaluate("()=>{const d=[...document.querySelectorAll('details')].find(x=>/Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(d) d.open=true}"); pg.wait_for_timeout(2500)
         r=pg.evaluate("""()=>{ const K=[...document.querySelectorAll('details.card')].find(x=>/^Πίεση, άνεμος, σελήνη/.test((x.querySelector('summary')||{}).textContent||'')); if(!K) return null;
           const m=K.querySelector('svg .pml'), g=K.querySelector('.garminp'), d=m?m.getAttribute('d'):''; return {pml:!!m, moves:(d.match(/M/g)||[]).length, gp:g?g.textContent:''}; }""")

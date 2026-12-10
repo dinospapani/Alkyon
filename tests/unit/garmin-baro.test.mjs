@@ -39,7 +39,7 @@ test('server baro: watch series → private wbaro record v:2, NO altitude correc
   /* παλιά σειρά χωρίς v:2 (διπλό υψόμετρο) → κρατιέται ως inv, δεν ενώνεται */
   const old1 = { pts: [[t - 2 * H, 1042.2]], alt: 190 };
   const d = srv(t, { wbaro: old1 });
-  const r = await post(W, d.F, t, { kind: 'baro', alt: 190, lat: 34.712, lon: 33.051, pts: [[s, 1019.2], [s - 900, 1019.0], [s - 99999999, 1000], [s, 5000]] });
+  const r = await post(W, d.F, t, { kind: 'baro', raw: 1, alt: 190, lat: 34.712, lon: 33.051, pts: [[s, 1019.2], [s - 900, 1019.0], [s - 99999999, 1000], [s, 5000]] });
   assert.equal(r.status, 200); const j = await r.json(); assert.equal(j.ok, 1);
   assert.equal(d.posts.length, 1); const row = d.posts[0].rows[0];
   assert.equal(row.kind, 'wbaro'); assert.equal(row.id, 'main'); assert.equal(row.user_id, UID); assert.match(d.posts[0].prefer, /merge-duplicates/);
@@ -48,12 +48,14 @@ test('server baro: watch series → private wbaro record v:2, NO altitude correc
   assert.equal(row.data.lat, 34.71); assert.equal(row.data.lon, 33.05);
   /* v:2 υπάρχει → ίδιο τέταρτο ΔΕΝ ξαναγράφεται, νέο προστίθεται, >48 h φεύγει */
   const old2 = { v: 2, src: 'garmin', pts: [[t - 50 * H, 1010], [t - Q, 1018.0]] };
-  const d2 = srv(t, { wbaro: old2 }); await post(W, d2.F, t, { kind: 'baro', alt: 300, pts: [[s - 900, 1030.0], [s, 1018.1]] });
+  const d2 = srv(t, { wbaro: old2 }); await post(W, d2.F, t, { kind: 'baro', raw: 1, alt: 300, pts: [[s - 900, 1030.0], [s, 1018.1]] });
   assert.deepEqual(d2.posts[0].rows[0].data.pts, [[t - Q, 1018.0], [t, 1018.1]], 'written point kept, alt 300 changes nothing');
   /* Apple Watch / Wear OS: src από το dev */
-  const d4 = srv(t); await post(W, d4.F, t, { kind: 'baro', dev: 'wearos', alt: 0, pts: [[s, 1013.0]] }); assert.equal(d4.posts[0].rows[0].data.src, 'wearos');
+  const d4 = srv(t); await post(W, d4.F, t, { kind: 'baro', raw: 1, dev: 'wearos', alt: 0, pts: [[s, 1013.0]] }); assert.equal(d4.posts[0].rows[0].data.src, 'wearos');
   /* τίποτα έγκυρο → 200 χωρίς εγγραφή (το παρασκήνιο δεν ξαναστέλνει) */
-  const d3 = srv(t); const r3 = await post(W, d3.F, t, { kind: 'baro', pts: [[s, 2000]] }); assert.equal(r3.status, 200); assert.equal(d3.posts.length, 0);
+  const d3 = srv(t); const r3 = await post(W, d3.F, t, { kind: 'baro', raw: 1, pts: [[s, 2000]] }); assert.equal(r3.status, 200); assert.equal(d3.posts.length, 0);
+  /* watch-baro-a 1.14.240 (δηλωμένη αλλαγή test): χωρίς raw:1 (εκτός εξόδου) → 200 skip, τίποτα δεν γράφεται */
+  const d5 = srv(t); const r5 = await post(W, d5.F, t, { kind: 'baro', pts: [[s, 1019.0]] }); assert.equal(r5.status, 200); assert.equal(d5.posts.length, 0);
   /* ποτέ ψάρι */
   assert.ok(![...d.posts, ...d2.posts].some(p => p.rows.some(x => x.kind === 'bites')));
   /* κανένα υψόμετρο στον κώδικα του baro */

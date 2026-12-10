@@ -338,7 +338,7 @@ function sstDraw(){
 /* υπόμνημα θερμοκρασίας νερού: κλίμακα της περιοχής και τι είναι το μέτωπο */
 var legEl=null;
 B.sstLegend=function(L2){ if(!L2){ if(legEl) legEl.hidden=true; return; }
-  if(!legEl){ legEl=document.createElement('div'); legEl.className='sstleg'; legEl.setAttribute('role','note'); document.body.append(legEl); }
+  if(!legEl){ legEl=document.createElement('div'); legEl.className='sstleg'; legEl.setAttribute('role','note'); (B.legDock?B.legDock.adopt(legEl,{id:'sst',title:function(){ return T('Θερμοκρασία νερού','Water temperature'); }}):document.body.append(legEl)); }
   /* 1.9.12: πηγή: μοντέλο (τώρα και πρόγνωση, με τιμές και μέτωπα) ή δορυφόρος (χθες, 1 km) */
   function srcRow(){ var r=document.createElement('div'); r.className='slsrc'; var cur=L2.sat?'sat':'model';
     [['model',T('Μοντέλο','Model')],['sat',T('Δορυφόρος (χθες)','Satellite (yesterday)')]].forEach(function(o){ var b=document.createElement('button'); b.type='button'; b.textContent=o[1]; b.setAttribute('aria-pressed',String(cur===o[0])); b.addEventListener('click',function(){ B.ls.set('alkyon-v4-sstsrc',o[0]); sstDraw(); }); r.append(b); }); return r; }

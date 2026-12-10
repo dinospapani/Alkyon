@@ -162,10 +162,12 @@ function chart(c,o){ S=SEC().state(); var p=plan; if(!S||!p||!p.line||p.line.bad
    στο πλάι προς το ανοιχτό νερό. Παράσυρση μόνο στον μεγάλο χάρτη. Καμία ετικέτα «καλύτερα …» στον χάρτη (είναι στην κάρτα). */
 var ARW=['↑','↗','→','↘','↓','↙','←','↖'];
 /* sect-ui2 1.14.238 (βίντεο Dinos 10/12 09:36): στο κινητό η πάνω μπάρα είναι πιο χαμηλά (status bar) → το πλαίσιο μπαίνει κάτω από την πραγματική μπάρα */
+/* sect-rot 1.14.240: ο γονέας του χάρτη (.mapbox) δεν γυρίζει ποτέ· ο #lmap γυρίζει σε πορεία/κατεύθυνση πάνω */
+function hostOf(map){ var c=map.getContainer(); return c.parentNode&&c.parentNode.classList&&c.parentNode.classList.contains('mapbox')?c.parentNode:c; }
 function topBarBottom(host){ try{ var hr=host.getBoundingClientRect(), b=0; [].forEach.call(document.querySelectorAll('.mcbar,.wxbar'),function(e){ var r=e.getBoundingClientRect(), cs=getComputedStyle(e); if(r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&r.top<hr.top+200) b=Math.max(b,r.bottom-hr.top); }); return b; }catch(e){ return 0; } }
 function capTop(host){ var b=topBarBottom(host); return b?Math.round(b+8):null; }
 function topLimit(host){ var b=topBarBottom(host); if(pills&&host.contains(pills)&&pills.firstChild){ var hr=host.getBoundingClientRect(), r=pills.firstChild.getBoundingClientRect(); if(r.height) b=Math.max(b,r.bottom-hr.top); } return Math.round(b); }
-function capsule(map,wd,cur){ var host=map.getContainer(); if(!pills||!host.contains(pills)){ pills=h('div',{class:'scpills'}); host.append(pills); } var ct=capTop(host); pills.style.top=ct!=null?ct+'px':'';
+function capsule(map,wd,cur){ var host=hostOf(map);   /* sect-rot: έξω από τον περιστραμμένο #lmap */ if(pills&&!host.contains(pills)){ pills.remove(); pills=null; } if(!pills){ pills=h('div',{class:'scpills'}); host.append(pills); } var ct=capTop(host); pills.style.top=ct!=null?ct+'px':'';
   if(!(wd&&wd.kn>=1)&&!cur){ pills.replaceChildren(); return; }
   var w=wd&&wd.kn>=1?'≋ '+dirW(wd.dir)+' '+Math.round(wd.kn)+' kn':null, c=cur?'≈ '+num(cur.kn,cur.kn<1?1:1)+' kn '+ARW[Math.round(((cur.dir%360)+360)%360/45)%8]:null;
   var full=[wd&&wd.kn>=1?T('Άνεμος ','Wind ')+dirW(wd.dir)+' '+Math.round(wd.kn)+' kn'+(wd.gust!=null&&wd.gust>=wd.kn+5?', '+T('ριπές ','gusts ')+Math.round(wd.gust):'')+T(' (πρόγνωση)',' (forecast)'):null,
@@ -185,10 +187,10 @@ function mapLayer(lay){ lastLay=lay; S=SEC().state(); var X=H(), L=window.L; if(
     if(map){ try{ var s0=map.latLngToContainerPoint([S.lat,S.lon]), s1=map.latLngToContainerPoint(e.ll), s2=map.latLngToContainerPoint(X.fwd(S.lat,S.lon,S.brg,S.L)), W=map.getSize().x, lw=lab.length*7.6+22, cr=pills&&pills.firstChild?pills.firstChild.getBoundingClientRect():null, mr=map.getContainer().getBoundingClientRect();
       var box=function(sd){ return sd==='t'?[s1.x-lw/2,s1.y-46,s1.x+lw/2,s1.y-18]:sd==='b'?[s1.x-lw/2,s1.y+18,s1.x+lw/2,s1.y+46]:sd==='r'?[s1.x+16,s1.y-12,s1.x+16+lw,s1.y+14]:[s1.x-16-lw,s1.y-12,s1.x-16,s1.y+14]; };
       var hit=function(r,x,y,m){ return x>r[0]-m&&x<r[2]+m&&y>r[1]-m&&y<r[3]+m; };
-      var tl=topLimit(map.getContainer())+4, bad=function(sd){ var r=box(sd), v=0; if(r[0]<4||r[2]>W-4||r[1]<tl) v+=4; if(hit(r,s0.x,s0.y,14)) v+=3; if(hit(r,s2.x,s2.y,20)) v+=1;
+      var tl=topLimit(hostOf(map))+4, bad=function(sd){ var r=box(sd), v=0; if(r[0]<4||r[2]>W-4||r[1]<tl) v+=4; if(hit(r,s0.x,s0.y,14)) v+=3; if(hit(r,s2.x,s2.y,20)) v+=1;
         if(cr){ var c=[cr.left-mr.left,cr.top-mr.top,cr.right-mr.left,cr.bottom-mr.top]; if(r[0]<c[2]&&r[2]>c[0]&&r[1]<c[3]&&r[3]>c[1]) v+=5; } return v; };
       var hz=Math.abs(s1.x-s0.x)>=Math.abs(s1.y-s0.y), order=hz?['t','b','r','l']:['r','l','t','b']; side=order.reduce(function(a,c){ return bad(c)<bad(a)?c:a; }); }catch(er){} }
-    L.marker(e.ll,{interactive:false,keyboard:false,icon:ic('<i class="scpin'+(good?'':' y')+'"></i><b class="scpinl '+side+(good?'':' y')+'">'+lab+'</b>',28,28,14,14)}).addTo(ml);
+    L.marker(e.ll,{interactive:false,keyboard:false,icon:ic('<div class="scrw"><i class="scpin'+(good?'':' y')+'"></i><b class="scpinl '+side+(good?'':' y')+'">'+lab+'</b></div>',28,28,14,14)}).addTo(ml);
     if(big&&e.dr>=1&&e.de){ L.polyline([e.ll,e.de],{color:'#06231a',weight:12,opacity:0.01}).on('click',function(){ B.toast(T('Στη βύθιση το ρεύμα το παρασύρει ~','While sinking the current drifts it ~')+Math.round(e.dr)+' m '+T('προς ','towards ')+dirW(p.ctx.cur.dir)+T(' (ενδεικτικό)',' (indicative)'),4500); }).addTo(ml);
       L.polyline([e.ll,e.de],{color:'#4fd8ff',weight:2.5,dashArray:'3 4',interactive:false}).addTo(ml); L.circleMarker(e.de,{radius:4,color:'#4fd8ff',fillColor:'#4fd8ff',fillOpacity:1,weight:1,interactive:false}).addTo(ml); } }
   if(map){ if(mvOn!==map){ mvOn=map; map.on('zoomend moveend',function(){ if(S&&ml&&lastLay&&SEC().state()) try{ mapLayer(lastLay); }catch(er){} }); } } }
@@ -196,5 +198,5 @@ function closeAll(){ if(ml){ try{ ml.remove(); }catch(e){} ml=null; } if(pills){
 /* ---------- πυξίδα: δόνηση στην προτεινόμενη κατεύθυνση ---------- */
 function ori(hd){ var p=plan; if(!p||!p.best) return; var d=Math.abs(((hd-p.best.b+540)%360)-180); if(d<=5&&!buzz){ buzz=true; try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){} } else if(d>10) buzz=false; }
 function open(st){ S=st; plan=null; pkey=''; buzz=false; if(!S.tg){ var t=fromTrip()||ls.get(KTG,null)||(S.band&&S.band.sp?[S.band.sp]:[]); S.tg=(t||[]).slice(0,3); } if(S.tg.length) bandFromTg(); }
-B.sectAim={topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(m.getContainer())+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg};
+B.sectAim={topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg};
 })();
