@@ -3995,6 +3995,16 @@ with sync_playwright() as p:
       return {l:r.left,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,mm:p.classList.contains('mmap'),mx:mx?mx.getBoundingClientRect().width:0,cv:p.querySelector('.sccv').getBoundingClientRect().height}; }""")
     check('sect-aim β: οριζόντια — Τομή δεξιά σε όλο το ύψος, χάρτης αριστερά, χωρίς ⇩/⇧ (και με αποθηκευμένο «μεγάλο χάρτη»)', r['l']>=r['vw']*0.4 and r['h']>=r['vh']-2 and not r['mm'] and r['mx']==0 and r['cv']>=150, r)
     check('sect-aim β (οριζόντια): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# zone-en 1.14.239 (Dinos 10/12 10:36, Λάρα/Γεροσκήπου): περιοχές αλιείας Κύπρου ολόκληρες στα αγγλικά')
+    _z1=json.load(open(os.path.join(ROOT,'v4','data','cy-fish-rules.json'),encoding='utf-8'))['z']; _zs=open(os.path.join(ROOT,'zones.js'),encoding='utf-8').read(); _z2,_=json.JSONDecoder().raw_decode(_zs[_zs.index('window.ZONES=')+13:])
+    _zl=sorted(set([z['n'] for z in _z1+_z2]+[z['d'] for z in _z1+_z2 if z.get('d')]))
+    c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async(L)=>{ const box=document.createElement('div'); box.className='sheet'; document.body.append(box); for(const s of L){ const e=document.createElement('p'); e.className='p'; e.textContent=s; box.append(e); }
+      await new Promise(z=>setTimeout(z,800)); const o=[...box.children].map(e=>e.textContent); box.remove(); return o; }""",_zl)
+    _left=[(a,o) for a,o in zip(_zl,r) if __import__('re').search('[Ͱ-Ͽ]',o)]
+    _lara=[o for a,o in zip(_zl,r) if a=='Λάρα']
+    check('zone-en: όλα τα ονόματα και οι κανόνες περιοχών (zones.js + ΤΚΧ) χωρίς ελληνικά στο αγγλικό UI· Λάρα → Lara', not _left and _lara==['Lara'] and len(_zl)>=100, _left[:5])
+    check('zone-en: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
