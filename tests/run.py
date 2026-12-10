@@ -3941,11 +3941,11 @@ with sync_playwright() as p:
           o.tileRed=!!p.querySelector('.sctl1.red');
           return o; }""")
         EL=lang=='el'
-        check('sect-aim ('+lang+'): στόχοι ως chips, πρόταση «Ρίξε …» με κατεύθυνση/απόσταση/βάθος, ενδεικτικό', r['tg']==2 and r['best'] and r['best']['z']>0.5 and (('Ρίξε ' in r['aim'] and 'ενδεικτικ' in r['pills'].lower()) if EL else ('Cast ' in r['aim'] and 'indicative' in r['pills'].lower())), r)   # sect-aim β 10/12 (δηλωμένη αλλαγή): το «Ενδεικτικό» πήγε από την κάρτα στο πλαίσιο ανέμου/ρεύματος του χάρτη
+        check('sect-aim ('+lang+'): στόχοι ως chips, πρόταση «Ρίξε …» με κατεύθυνση/απόσταση/βάθος, ενδεικτικό', r['tg']==2 and r['best'] and r['best']['z']>0.5 and (((('Ρίξε ' in r['aim']) or ('Καλύτερα: ' in r['aim'] and 'Η βολή σου' in r['aim'])) and 'ενδεικτικ' in r['pills'].lower()) if EL else ((('Cast ' in r['aim']) or ('Better: ' in r['aim'] and 'Your cast' in r['aim'])) and 'indicative' in r['pills'].lower())), r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Α: όταν η γραμμή δείχνει αλλού «Καλύτερα: …» + «Η βολή σου: …»   # sect-aim β 10/12 (δηλωμένη αλλαγή): το «Ενδεικτικό» πήγε από την κάρτα στο πλαίσιο ανέμου/ρεύματος του χάρτη
         check('sect-aim ('+lang+'): «Βάλε»: καλαμαριέρα με νούμερο (#2.5/3.0/3.5) και πηγή «συνήθης πρακτική»', r['lureVis'] and __import__('re').search(r'#[23][.,][05]',r['lure']) and (('συνήθης πρακτική' in r['lure']) if EL else ('common practice' in r['lure'])), r['lure'])
         check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και πλαίσιο ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
         check('sect-aim ('+lang+'): φως/νερό/ρεύμα/σετ στις κλειστές «Λεπτομέρειες»', r['det'], r)
-        check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=104, r)
+        check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=(128 if ('Η βολή σου' in r['aim'] or 'Your cast' in r['aim']) else 104), r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Α: +1 γραμμή «Η βολή σου» μόνο όταν η γραμμή δείχνει αλλού
         check('sect-aim β ('+lang+'): καθαρός χάρτης — ένα πλαίσιο άνεμος|ρεύμα, χωρίς βέλη και «καλύτερα», μία ετικέτα μέσα στο ορατό κομμάτι και όχι κάτω από το πλαίσιο, χωρίς 30/60/90 στη μεγάλη Τομή',
               r['cap']==1 and r['arrows']==0 and r['bestLbl']==0 and r['labels']==1 and r['lblIn'] and r['lblCap'] and not r['tick'], r)
         check('sect-aim β ('+lang+'): ⇩ μεγάλος χάρτης (φύλλο < 40 %, «πού» + μίνι Τομή, αχνά σημάδια) · ⇧ πίσω · το θυμάται', r['mapH']<0.4*r['mapVH'] and r['mini'] and 80<=r['cvMini']<=110 and r['mode']=='map' and r['tickMap'] and abs(r['backH']-r['h0'])<4, r)
@@ -4056,6 +4056,30 @@ with sync_playwright() as p:
     check('fix-1210b: «Γύρνα εκεί» → καρφίτσα πάνω στο σημείο πτώσης της ΝΕΑΣ γραμμής (< 2 px) και ετικέτα με το νέο βάθος· όλη η γραμμή ανάμεσα στην πάνω μπάρα και το φύλλο',
           r.get('on') and r['off']<2 and r['z'] is not None and (('%.1f'%r['z']) in r['lab'] or str(round(r['z'])) in r['lab']) and r['endIn'], r)
     check('fix-1210b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-ux3 Α 1.14.242 (Dinos 10/12 17:38–17:45): ίδιο βάθος/όρια/ζώνη παντού, καιρός του σημείου, σταθερά εικονίδια, σαφή μηνύματα')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang,prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean')); document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+        c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
+        pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={bad:[]}; localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
+          AK.section.open(35.077423,32.316681,{brg:300}); for(let k=0;k<40&&!AK.section.state().fcPt;k++) await W(200); o.fcSrc=AK.section.state().fcSrc; await W(2500); """+AIMST+""" AK.sectAim._setTg(['European squid','European seabass']); await W(1500); AK.section._draw(); await W(500);
+          const pan=document.querySelector('.sectp'), H=AK.section._h; const check=(tag)=>{ const p=AK.sectAim._plan(), S=AK.section.state(); if(!p||!p.line||p.line.bad) return; const e=p.line, PP=S.P||[]; let pz=null; for(let i=1;i<PP.length;i++){ if(PP[i].d>=e.x){ const A=PP[i-1],B2=PP[i]; pz=(A.z==null||B2.z==null)?(A.z!=null?A.z:B2.z):A.z+(B2.z-A.z)*(e.x-A.d)/Math.max(1e-6,B2.d-A.d); break; } } if(pz!=null) pz=Math.max(0.2,pz);
+            if(Math.abs(e.y)<10&&Math.abs(pz-e.z)>0.06) o.bad.push(tag+': chart '+pz.toFixed(2)+' vs cast '+e.z);
+            const lab=(document.querySelector('.scpinl')||{}).textContent||''; const zt=(e.dis?null:(Math.round(e.z*10)/10).toString()); if(zt&&!lab.replace(',','.').includes(zt)) o.bad.push(tag+': map label '+lab+' vs '+zt);
+            const ic=document.querySelector('.leaflet-marker-icon.scam'); if(!ic||!ic.querySelector('.scpinl')) o.bad.push(tag+': no map label'); else { const a=ic.querySelector('.scpinl').getBoundingClientRect(); for(const sel of ['.leaflet-marker-icon.schd','.leaflet-marker-icon.scme']){ const hd=document.querySelector(sel); if(!hd) continue; const b2=hd.getBoundingClientRect(); if(!(a.right<=b2.left||a.left>=b2.right||a.bottom<=b2.top||a.top>=b2.bottom)) o.bad.push(tag+': label over '+sel+' '+JSON.stringify([Math.round(a.left),Math.round(a.top),Math.round(a.right),Math.round(a.bottom),Math.round(b2.left),Math.round(b2.top),Math.round(b2.right),Math.round(b2.bottom),a.className||ic.querySelector('.scpinl').className,AK.section.state().brg,AlkyonCore.map().getZoom()])); } }
+            if(/[\\u{1F991}\\u{1F4CD}\\u{1F319}\\u{1F41F}]/u.test(pan.innerText)) o.bad.push(tag+': emoji left in sheet'); };
+          for(const b of [300,20,74,140,200,250]){ AK.section._setBrg(b); await W(450); check('brg'+b); }
+          const g=document.querySelector('.scaimgo'); if(g){ g.click(); await W(1200); check('turn'); }
+          o.aim=(document.querySelector('.scaim')||{}).innerText||'';
+          /* όρια: ⚠ βράχια = τμήματα «Τι υπάρχει στη γραμμή» */ const seg=[...pan.querySelectorAll('.scsegs .scs')].map(x=>x.textContent), sn=[...pan.querySelectorAll('.scsnag p')].map(x=>x.textContent);
+          sn.forEach(t=>{ const mm=/(\d+)–(\d+) m/.exec(t); if(mm&&/βράχια|rocks/.test(t)&&!seg.some(x=>x.includes(mm[1]+'–'+mm[2]+' m'))) o.bad.push('snag '+t+' not in '+seg.join('|')); });
+          const now=new Date().toTimeString().slice(0,5), lv=(pan.querySelector('.sclvt')||{}).textContent||''; o.lv=lv; if(!lv.includes('('+now+')')&&!lv.includes('('+new Date(Date.now()-60000).toTimeString().slice(0,5)+')')) o.bad.push('time '+lv+' vs '+now);
+          o.cap=(document.querySelector('.scpills small')||{}).textContent||''; return o; }""")
+        check('sect-ux3 Α ('+lang+'): σε 6 κατευθύνσεις και μετά το «Γύρνα εκεί»: ίδιο βάθος γράφημα/κάρτα/χάρτης, ετικέτα ποτέ πάνω στη λαβή, χωρίς emoji στο φύλλο· ⚠ βράχια με τα ίδια όρια με τα τμήματα· «τώρα» = πραγματική ώρα',
+              not r['bad'], r)
+        check('sect-ux3 Α ('+lang+'): καιρός του ίδιου του σημείου (όχι της Πρόγνωσης) και το πλαίσιο λέει από πού', r['fcSrc']=='pt' and (('άνεμος εδώ' in r['cap']) if lang=='el' else ('wind here' in r['cap'])), r)
+        check('sect-ux3 Α ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")

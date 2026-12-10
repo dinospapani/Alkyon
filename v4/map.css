@@ -1558,6 +1558,8 @@ body:not(.secton) .scpills{display:none}
 .scam .scpin.y{background:rgba(255,210,63,.22);box-shadow:0 0 0 2px rgba(255,210,63,.55)}.scam .scpin.y::after{background:#ffd23f}
 .scam .scpinl{position:absolute;top:2px;white-space:nowrap;font:800 13px system-ui,sans-serif;color:#06231a;background:#3ccf8e;border:2px solid #06231a;border-radius:12px;padding:2px 8px}.scam .scpinl.y{background:#ffd23f}
 .scam .scpinl.r{left:30px}.scam .scpinl.l{right:30px}.scam .scpinl.b{left:14px;top:32px;transform:translateX(-50%)}.scam .scpinl.t{left:14px;top:auto;bottom:32px;transform:translateX(-50%)}
+.scam .scpinl.br{left:22px;top:32px}.scam .scpinl.bl{right:22px;top:32px}.scam .scpinl.tr{left:22px;top:auto;bottom:32px}.scam .scpinl.tl{right:22px;top:auto;bottom:32px}.scam .scpinl.bb{left:14px;top:58px;transform:translateX(-50%)}.scam .scpinl.tt{left:14px;top:auto;bottom:58px;transform:translateX(-50%)}
+.scam .scpinl.bb::before,.scam .scpinl.tt::before{content:'';position:absolute;left:50%;width:2px;height:26px;margin-left:-1px;background:#06231a;opacity:.8}.scam .scpinl.bb::before{top:-28px}.scam .scpinl.tt::before{bottom:-28px}
 /* μεγάλη Τομή: χωρίς 30/60/90 στον χάρτη (είναι στο γράφημα) · μεγάλος χάρτης: αχνά σημάδια χωρίς κείμενο · ο κύκλος «Ρίψη ~x m» του sect-b όχι, η καρφίτσα τα λέει */
 body.scaim .sctk b{display:none}body.scaim:not(.sectmap) .leaflet-marker-icon.sctk{display:none!important}body.scaim .sctk i{width:8px;height:8px;flex-basis:8px;border-width:1px;opacity:.75;margin:3px}
 body.scaim .scland{display:none!important}
@@ -1590,3 +1592,5 @@ body.mapon:has(.heatpill:not([hidden])):not(.maptrip) .legdock{bottom:calc(var(-
 .legdock .hableg .habk{border:0;background:transparent;color:inherit;font:inherit;padding:4px 6px;margin:-2px -4px;border-radius:8px;min-height:32px;cursor:pointer}
 .legdock .hableg .habk.on{background:rgba(127,127,127,.22);font-weight:800}
 body.ontrip .legdock .ldk[data-id=shallows],body.ontrip .legdock .ldk[data-id=band],body.maptrip .legdock .ldk[data-id=shallows],body.maptrip .legdock .ldk[data-id=band],body:has(.revchip) .legdock .ldk[data-id=sst]{display:none}
+/* sect-ux3 Α: «Η βολή σου (WSW): πέφτει 3,9 m» κάτω από το «Καλύτερα» */
+.sectp .scaimh small.scmine{display:block;margin-top:2px;color:#ffd23f;font-weight:700}

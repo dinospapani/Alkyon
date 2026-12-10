@@ -80,5 +80,5 @@ function flush(){ sch=false; var a=q; q=[]; a.forEach(function(n){ if(n.isConnec
 var mo=new MutationObserver(function(ms){ ms.forEach(function(m){ m.addedNodes.forEach(function(n){ q.push(n); }); if(m.type==='characterData') q.push(m.target); }); if(!sch){ sch=true; requestAnimationFrame(flush); } });
 function start(){ walk(document.body); mo.observe(document.body,{childList:true,subtree:true}); }
 if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
-B.polishIcon=icon;
+B.polishIcon=icon; B.polishWalk=walk;   /* sect-ux3 Α: συγχρονισμένη αντικατάσταση (χωρίς ένα καρέ με emoji όταν ένα φύλλο ξαναζωγραφίζεται συνέχεια) */
 })();
