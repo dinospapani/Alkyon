@@ -1594,3 +1594,22 @@ body.mapon:has(.heatpill:not([hidden])):not(.maptrip) .legdock{bottom:calc(var(-
 body.ontrip .legdock .ldk[data-id=shallows],body.ontrip .legdock .ldk[data-id=band],body.maptrip .legdock .ldk[data-id=shallows],body.maptrip .legdock .ldk[data-id=band],body:has(.revchip) .legdock .ldk[data-id=sst]{display:none}
 /* sect-ux3 Α: «Η βολή σου (WSW): πέφτει 3,9 m» κάτω από το «Καλύτερα» */
 .sectp .scaimh small.scmine{display:block;margin-top:2px;color:#ffd23f;font-weight:700}
+/* sect-ux3 Β 1.14.243 (mockup v2, Dinos 10/12 21:06): κεφαλίδα «Τομή · 🧭 · ⇕ · ✕», 3 επίπεδα, πλαίσιο με βέλη από/προς, σημάδεψε, ώρα με Δείκτη, υπόμνημα */
+.sectp .sch .schcmp{flex:0 0 auto;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#ef7d57;color:#fff;font-size:20px;margin-left:auto}
+.sectp .sch .schcmp.on{background:#ffd23f;color:#06231a}
+.sectp .sch .schcmp+.scmx{margin-left:0}
+.sectp .sch b{font-size:17px}
+.sectp.mbig{max-height:calc(100dvh - 200px)}
+.scpills .sccap{gap:2px}.scpills .sccap1{font-size:14px}.scpills .scar{display:inline-block;width:22px;height:22px;flex:0 0 22px;font-style:normal;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0,-10 L7,2 L2,0 L2,10 L-2,10 L-2,0 L-7,2Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-12 -12 24 24'%3E%3Cpath d='M0,-10 L7,2 L2,0 L2,10 L-2,10 L-2,0 L-7,2Z'/%3E%3C/svg%3E") center/contain no-repeat}
+.sectp .scaimh .scact{display:block;font-size:15px;line-height:1.25}.sectp .scaimh .scbet{display:block;margin-top:3px;color:#cfe3d9}
+.sectp .scaimh .scaimgo{min-height:44px;padding:0 16px}
+.scam .scaiml{position:absolute;top:2px;white-space:nowrap;font:800 12px system-ui,sans-serif;color:#06231a;background:#4fd8ff;border:2px solid #06231a;border-radius:12px;padding:1px 7px}
+.scam .scaiml.l{right:26px}.scam .scaiml.r{left:26px}
+.scam .scbestl{position:absolute;left:20px;top:5px;font:800 11px system-ui,sans-serif;color:#3ccf8e;text-shadow:0 1px 2px #000,0 0 3px #000}
+.sectp .sclv{margin:4px 2px 0}.sectp .scidx{height:14px}
+.sectp .scleg{display:flex;flex-wrap:wrap;gap:3px 10px;margin:4px 4px 2px;font-size:11.5px;color:#b9c8cf}.sectp .scleg[hidden]{display:none}
+.sectp .scleg span{display:inline-flex;align-items:center;gap:4px}.sectp .scleg i{width:11px;height:11px;border-radius:2px;display:inline-block}
+.sectp .scleg .sclg-band{background:rgba(199,125,255,.45);border:1px dashed #c77dff}.sectp .scleg .sclg-land{border-radius:50%;background:#ffd23f;border:1.5px solid #06231a}
+.sectp .scmini .scmact{flex:1;min-width:0;font:800 14px system-ui,sans-serif;color:#ffd23f}.sectp .scmini .scmg{flex:0 0 auto;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#3ccf8e;color:#06231a;font:800 14px system-ui,sans-serif}.sectp .scmini span.scmg{display:flex;align-items:center}
