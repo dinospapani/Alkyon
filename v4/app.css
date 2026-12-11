@@ -1632,3 +1632,17 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncgsheet small.tksug{display:block;margin:10px 0 4px;padding:10px 12px;border:0;border-radius:12px;box-shadow:none;background:var(--surface-2);max-height:none;overflow:visible;line-height:1.35;font-size:13px}
 .tkmore>summary{gap:10px}
 .wplinks .ncnopos{margin-left:auto;color:var(--ink-2)}
+/* nc250 1.14.250: γρήγορη ώρα στο «Πότε & πού», −/+ στα «Στοιχεία», «Άλλη τεχνική» ως πεδίο */
+.ncwcbox{display:flex;flex-direction:column;gap:8px}
+.ncwcbox .chips{display:flex;flex-wrap:wrap;gap:8px}
+.ncwcbox .chip{min-height:44px;padding:0 14px;font-size:15px}
+.ncwcs{display:flex;align-items:center;gap:10px}
+.ncwcs .chip{min-width:56px;justify-content:center;font-weight:800}
+.ncwcs .ncwct{flex:1;text-align:center;font:800 16px var(--font);color:var(--ink)}
+.ncwfut{color:#F5B83D;margin:0}
+.ncstw{display:flex;align-items:center;gap:8px}
+.ncstw input{flex:1;min-width:0;text-align:center}
+.ncstw .ncstb{flex:none;width:52px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);font:800 22px var(--font);cursor:pointer}
+.ncstw .ncstb:active{background:var(--accent);color:var(--accent-ink,#1A0A04)}
+.ncgsheet .ncgother{margin-top:14px}
+.ncgsheet .ncgother .bfbtc>.fld>span{display:none}

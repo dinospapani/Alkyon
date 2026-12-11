@@ -144,6 +144,10 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.250',[T('Νέο ψάρι › Πότε & πού: γρήγορα κουμπιά Τώρα / 15′ πριν / 1 ώρα πριν, Σήμερα / Χθες / Προχθές και −5′ / +5′. Η ακριβής ώρα μένει από κάτω. Αν η ώρα είναι στο μέλλον, σου το λέει.','New catch › When & where: quick buttons Now / 15′ ago / 1 h ago, Today / Yesterday / 2 days ago and −5′ / +5′. The exact time stays below. If the time is in the future, it tells you.'),
+   T('Η γραμμή «Πότε · Πού» δείχνει την ώρα και τις συντεταγμένες.','The “When · Where” row shows the time and the coordinates.'),
+   T('Μέθοδος: στα στυλ μόνο τεχνικές (οι αρματωσιές είναι στο «Σε τι τσίμπησε»)· «Άλλη τεχνική» γράφεται κατευθείαν.','Method: styles are techniques only (rigs are under “Caught on”); type another technique directly.'),
+   T('Στοιχεία: κουμπιά −/+ για βάθος, ορατότητα και βάθος τεχνητού, και νέο «Βαρίδι (g)». Το ψάρι κρατά ποιες τιμές συμπλήρωσε η εφαρμογή (AUTO), ώστε τα στατιστικά να τις ξεχωρίζουν.','Details: −/+ buttons for depth, visibility and lure depth, and a new “Sinker (g)”. The catch remembers which values the app filled in (AUTO), so stats can tell them apart.')]],
  ['1.14.249',[T('Νέο ψάρι: όταν αλλάζεις σε ψαροντούφεκο, φεύγουν μέθοδος, καλάμι, τεχνητό και δόλωμα του σκάφους. Μένουν μόνο τα ψαροντούφεκα σου· αν δεν έχεις, γράφει «Πρόσθεσε ψαροντούφεκο».','New catch: switching to spearfishing clears the boat method, rod, lure and bait. Only your spearguns are listed; with none, it says “Add speargun”.'),
    T('Δόλωμα: πρώτα η αρματωσιά, μετά το δόλωμα. «Ολόκληρο» και «νωπό» δεν φαίνονται επιλεγμένα πριν τα πατήσεις. Χωρίς διπλά κουμπιά «Άλλο δόλωμα».','Bait: rig first, then bait. “Whole” and “fresh” no longer look selected before you tap them. No duplicate “Other bait” buttons.'),
    T('Ένα χρώμα επιλογής (πορτοκαλί) παντού. Ονόματα τεχνητών σε 2 γραμμές. Στο «Πότε & πού» μόνο το «Έτοιμο» (χωρίς τα κουμπιά αποθήκευσης από κάτω).','One selection colour (orange) everywhere. Lure names on 2 lines. “When & where” shows only “Done” (no save buttons underneath).'),
