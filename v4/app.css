@@ -1595,3 +1595,31 @@ html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;
 .ncgsheet .wic.wilost{opacity:.55;outline:2px dashed #B5530F;outline-offset:-4px}
 .ncgsheet .ncgadd{border:1.5px solid var(--accent);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .ncgsheet .ncgadd .chip{min-height:44px}
+/* forms-kb 1.14.248 (Dinos 11/12 21:09 «ναι», έλεγχος φορμών) */
+/* «Νέο ψάρι» σε όλη την οθόνη */
+.sheet.bfsheet{height:100dvh;max-height:100dvh;border-radius:0;padding-top:max(var(--safe-t,0px),var(--safe-area-inset-top,0px))}
+/* όσο γράφεις (πληκτρολόγιο ανοιχτό) τα σταθερά κουμπιά αποθήκευσης κρύβονται· ξαναφαίνονται μόλις κλείσει */
+body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.btn.pri.full,body.kbon .sheet .bform.tstart .tgo{display:none!important}
+/* αναζήτηση είδους σε όλη την οθόνη */
+.bf3 .ncsrb,.bf3 .ncsrh{display:none}
+.bf3.ncsrch .nctabs,.bf3.ncsrch .bfsavebar,.bf3.ncsrch .ncpad,.bf3.ncsrch .ncwwp{display:none!important}
+.bf3.ncsrch .ncpane[data-p=catch]>:not(.nchero):not(.nctiles){display:none!important}
+.bf3.ncsrch .nchero{min-height:0;padding:8px 10px;background:var(--surface)}
+.bf3.ncsrch .nchero .ncspi,.bf3.ncsrch .nchero .bfic,.bf3.ncsrch .nchero .ncln{display:none!important}
+.bf3.ncsrch .spwrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.bf3.ncsrch .ncsrb{display:grid;flex:none;width:44px;height:44px}
+.bf3.ncsrch .spwrap>input{flex:1;min-width:0;width:auto}
+.bf3.ncsrch .spsug{position:static;flex:1 0 100%;max-height:none;box-shadow:none;margin-top:6px}
+.bf3.ncsrch .sugi{min-height:52px;justify-content:center}
+.bf3.ncsrch .ncsrh{display:block;flex:1 0 100%;margin:6px 2px 0;font-size:14px;color:var(--ink-2)}
+.bf3.ncsrch .spsug:not([hidden])~.ncsrh{display:none}
+.bf3.ncsrch .nctiles[hidden]{display:grid!important}
+/* το όνομα του ψαριού δεν σκεπάζεται από την εικόνα: η εικόνα παίρνει τη δική της λωρίδα πάνω */
+@media (min-height:781px){ .bf3:not(.ncsrch) .nchero:has(.ncspi:not([hidden])){padding-top:52px} }
+/* μικρά γράμματα / μικροί στόχοι αφής στις φόρμες */
+.cpnote{font-size:12px}
+.tkgh{font-size:12px}
+.tkpkmore{min-height:44px}
+.wplinks .linkbtn,.authf .link{min-height:44px}
+.bfwin>summary{min-height:44px;display:flex;align-items:center}
+.cfmode button{min-height:44px}

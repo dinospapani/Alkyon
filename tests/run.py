@@ -6135,6 +6135,63 @@ with sync_playwright() as p:
     check('newcatch-a2b: γράφεις άλλο δόλωμα σε ψάρι με «λωρίδα/έξοδος» → φεύγουν bf/bsrc, το «(ζωντανό)» γίνεται bst=live, η αρματωσιά μένει', all(o['r6']['bf'] is None and o['r6']['bsrc'] is None and o['r6']['bids'] is None and o['r6']['bst']=='live' and o['r6']['rig']=='short' for _,o,_e in _g3), [(t,o.get('r6')) for t,o,_e in _g3])
     check('newcatch-a2b: χωρίς σφάλματα JS', all(not e for *_x,e in _g3), _g3)
 
+    print('# forms-kb (1.14.248, Dinos 11/12 21:09 «ναι»): «Νέο ψάρι» σε όλη την οθόνη, αναζήτηση είδους σε όλη την οθόνη, πληκτρολόγιο σε όλες τις φόρμες, όνομα χωρίς εικόνα από πάνω')
+    _fk=[]
+    for (_tl,vw,vh,kb) in [('el',390,844,360),('en',360,740,320)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':35.0774,'longitude':32.3167})
+        c.add_init_script("if(!sessionStorage.__fk){sessionStorage.__fk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_ntk,_nbs))
+        c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-area-inset-bottom:48px!important}'; document.head.append(st); });")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        W=lambda ms: pg.wait_for_timeout(ms)
+        o={}
+        try:
+            pg.evaluate("()=>AK.biteForm()"); W(1100)
+            o['full']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const r=s.getBoundingClientRect(); return Math.round(r.height)>=innerHeight-2&&Math.round(r.top)<=1; }")
+            # αναζήτηση είδους
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), sp=s.querySelector('.spwrap input'); sp.focus(); }")
+            pg.set_viewport_size({'width':vw,'height':vh-kb}); W(600)
+            pg.evaluate("()=>{ const sp=[...document.querySelectorAll('.sheet.on')].pop().querySelector('.spwrap input'); sp.value=document.documentElement.lang==='en'?'Greater amb':'Μαγιάτ'; sp.dispatchEvent(new Event('input',{bubbles:true})); }"); W(500)
+            o['srch']=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), f=s.querySelector('form.bf3'), sp=s.querySelector('.spwrap input'), sg=s.querySelector('.spsug'), hero=s.querySelector('.nchero');
+              const vis=e=>!!e&&e.getBoundingClientRect().height>0&&getComputedStyle(e).display!=='none'; const r=sp.getBoundingClientRect(), x=document.elementFromPoint(r.left+30,r.top+r.height/2);
+              return {on:f.classList.contains('ncsrch'), tabs:vis(s.querySelector('.nctabs')), bar:vis(s.querySelector('.bfsavebar')), sug:vis(sg)&&sg.getBoundingClientRect().width>=hero.getBoundingClientRect().width*0.85,
+                      inView:r.top>=0&&r.bottom<=innerHeight, covered:!!x&&x!==sp&&!sp.contains(x), n:s.querySelectorAll('.sugi').length}; }""")
+            pg.evaluate("()=>{ [...document.querySelectorAll('.sheet.on')].pop().querySelector('.sugi').click(); }"); W(500)
+            pg.set_viewport_size({'width':vw,'height':vh}); W(500)
+            o['picked']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), f=s.querySelector('form.bf3'); const st=getComputedStyle(s.querySelector('.bfsavebar')).display; return {on:f.classList.contains('ncsrch'), val:s.querySelector('.spwrap input').value, bar:st!=='none', kbon:document.body.classList.contains('kbon')}; }")
+            # ώρες (Λοιπά) με πληκτρολόγιο
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s.querySelector('.nctab[data-v=more]').click(); }"); W(300)
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), w=s.querySelector('.bfwin'); w.open=true; w.querySelector('input').focus(); }")
+            pg.set_viewport_size({'width':vw,'height':vh-kb}); W(800)
+            o['hrs']=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), i=document.activeElement, r=i.getBoundingClientRect(), x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+              return {kbon:document.body.classList.contains('kbon'), bar:getComputedStyle(s.querySelector('.bfsavebar')).display!=='none', inView:r.top>=0&&r.bottom<=innerHeight, covered:!!x&&x!==i&&!i.contains(x)}; }""")
+            pg.evaluate("()=>document.activeElement.blur()"); pg.set_viewport_size({'width':vw,'height':vh}); W(500)
+            o['back']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return {kbon:document.body.classList.contains('kbon'), bar:getComputedStyle(s.querySelector('.bfsavebar')).display!=='none'}; }")
+            # όνομα: η εικόνα δεν πέφτει πάνω στο όνομα (μεγάλη οθόνη)
+            pg.set_viewport_size({'width':412,'height':891}); W(300)
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); s.querySelector('.nctab[data-v=catch]').click(); }"); W(400)
+            o['name']=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), im=s.querySelector('.ncspi'), sp=s.querySelector('.spwrap input'); if(!im||im.hidden) return 'noimg';
+              const a=im.getBoundingClientRect(), b=sp.getBoundingClientRect(); return a.bottom<=b.top+2; }""")
+            pg.set_viewport_size({'width':vw,'height':vh}); W(300)
+            # κάθε άλλη φόρμα: πληκτρολόγιο χωρίς σταθερό κουμπί πάνω στο πεδίο (Εξοπλισμός)
+            pg.evaluate("()=>{ document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on')); location.hash='#tackle'; }"); W(1500)
+            pg.evaluate("()=>AK.tackleEdit('L1')"); W(1000)
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const ins=[...s.querySelectorAll('input[type=text],input:not([type])')].filter(e=>e.getBoundingClientRect().height>0); ins[ins.length-1].focus(); }")
+            pg.set_viewport_size({'width':vw,'height':vh-kb}); W(800)
+            o['tk']=pg.evaluate("""()=>{ const i=document.activeElement, r=i.getBoundingClientRect(), x=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+              return {kbon:document.body.classList.contains('kbon'), inView:r.top>=0&&r.bottom<=innerHeight, covered:!!x&&x!==i&&!i.contains(x)}; }""")
+        except Exception as ex:
+            o['err']=str(ex)[:300]
+        _fk.append((_tl,o,list(pg._errs))); c.close()
+    check('forms-kb: «Νέο ψάρι» ανοίγει σε όλη την οθόνη (ΕΛ 390×844, EN 360×740)', all(o.get('full') for _,o,_e in _fk), _fk)
+    check('forms-kb: πάτημα στο είδος → αναζήτηση σε όλη την οθόνη: χωρίς καρτέλες/κουμπιά αποθήκευσης, πεδίο ορατό με πληκτρολόγιο, προτάσεις σε όλο το πλάτος',
+          all(o.get('srch',{}).get('on') and not o['srch']['tabs'] and not o['srch']['bar'] and o['srch']['sug'] and o['srch']['inView'] and not o['srch']['covered'] and o['srch']['n']>=1 for _,o,_e in _fk), _fk)
+    check('forms-kb: διαλέγεις είδος → πίσω στη φόρμα με το είδος, ξαναφαίνονται τα κουμπιά', all(o.get('picked',{}).get('on') is False and o['picked']['val'] and o['picked']['bar'] for _,o,_e in _fk), _fk)
+    check('forms-kb: «Ώρες που τσιμπούσαν» με πληκτρολόγιο: η μπάρα αποθήκευσης κρύβεται, το πεδίο ορατό και ακάλυπτο· κλείνει το πληκτρολόγιο → μπάρα ξανά',
+          all(o.get('hrs',{}).get('kbon') and not o['hrs']['bar'] and o['hrs']['inView'] and not o['hrs']['covered'] and not o['back']['kbon'] and o['back']['bar'] for _,o,_e in _fk), _fk)
+    check('forms-kb: η εικόνα του ψαριού δεν πέφτει πάνω στο όνομα (412×891)', all(o.get('name') is True for _,o,_e in _fk), _fk)
+    check('forms-kb: Εξοπλισμός με πληκτρολόγιο: το «Αποθήκευση» δεν σκεπάζει το πεδίο', all(o.get('tk',{}).get('kbon') and o['tk']['inView'] and not o['tk']['covered'] for _,o,_e in _fk), _fk)
+    check('forms-kb: χωρίς σφάλματα JS', all(not e and not o.get('err') for _,o,e in _fk), _fk)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)
