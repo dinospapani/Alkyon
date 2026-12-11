@@ -1415,3 +1415,105 @@ html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;
 @media (max-height:780px){ .bf3 .bfcard.bflist>.bfline.ncwhen{min-height:44px;padding:2px 0} .bf3 .bfsavebar .ncnext,.bf3 .bfsavebar .bfsave{min-height:46px} .sheet form.bform.bf3 .bfsavebar{padding-top:6px} }
 @media (max-height:780px){ .bf3 .nctabs{padding:2px} .bf3 .nchero{min-height:54px} }
 @media (max-height:780px){ .bf3 .ncwl .fld{padding:2px 12px 0} }
+/* newcatch-a: «Λοιπά» όπως το mockup v23 */
+.bf3 .bfmorec{padding:0;background:transparent;box-shadow:none}
+.bf3 .bfmorec>.bfmore{display:flex;flex-direction:column;gap:10px}
+.bf3 .ncdts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bf3 .ncdt{min-height:96px;border-radius:16px;border:1.5px solid transparent;background:var(--surface);color:var(--ink);font:700 14px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;text-align:center;cursor:pointer;line-height:1.2}
+.bf3 .ncdt.ph{border:1.5px dashed var(--line);background:transparent}
+.bf3 .ncdt.ac{color:var(--accent,#ff7a4d)}
+.bf3 .ncdi{display:flex}.bf3 .ncdi svg{width:26px;height:26px}
+.bf3 .ncphs:not(:has(.ph)){display:none}
+.bf3 .ncphs .phadd{display:none}
+.bf3 .bfmore>.aislot:not(:has(.aibox,.aires,[class*=ai]:not(.linkbtn))){display:none}
+.bf3 .bfwin.ncbite{border:0;border-radius:18px;background:var(--surface);padding:12px 16px 14px;margin:0}
+.bf3 .bfwin.ncbite>summary{list-style:none;pointer-events:none;padding:0 0 8px;font:800 14px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.bf3 .bfwin.ncbite>summary::-webkit-details-marker{display:none}
+.bf3 .bfwin.ncbite>.sub{display:none}
+.bf3 .bfwin.ncbite .inrow{display:flex;align-items:center;gap:10px}
+.bf3 .bfwin.ncbite .inrow .fld{flex:1;margin:0}
+.bf3 .bfwin.ncbite .inrow .fld>span{display:none}
+.bf3 .bfwin.ncbite input[type=time]{width:100%;height:52px;border-radius:14px;border:0;background:var(--surface-2);color:var(--ink);font:800 20px var(--font);text-align:center}
+.bf3 .bfwin.ncbite .inrow::after{content:none}
+.bf3 .ncpriv{min-height:58px;padding:0 16px;border-radius:18px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse;font-weight:700}
+.bf3 .bfmore>.measbtn{display:none}
+.bf3 .ncblink{align-self:flex-start;margin:0 8px 2px;padding:6px 0;min-height:36px;border:0;background:none;color:var(--sea,#1C6E8C);font:700 14px var(--font);text-align:left;cursor:pointer}
+.bf3 .ncblink.on{color:var(--ink)}
+.bf3 .ncblink[hidden]{display:none}
+.bf3 .ncdt.ncdtph{border:1.5px dashed var(--line);background:transparent}
+.bf3 .bfwin.ncbite>summary::after,.bf3 .bfwin.ncbite>summary::before{display:none!important;content:none!important}
+.bf3 .ncpriv{align-items:center!important;padding:8px 16px;gap:12px}
+.bf3 .ncpriv>span{flex:1}
+/* κεφαλόποδα: «Μέγεθος» σε μία γραμμή, τα όρια μέσα στα κουμπιά */
+.bf3 .bfsz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0}
+.bf3 .bfsz>span{font-size:14px;font-weight:700;color:var(--ink-2)}
+.bf3 .bfsz .bfszc{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.bf3 .bfsz .bfszc .chip{min-height:44px;padding:0 6px;justify-content:center;font-size:14px;white-space:nowrap}
+.bf3 .bfsz .bfszc .chip small{font-size:14px;font-weight:600;opacity:.8}
+.bf3 .bfsz .bfszh{font-size:14px;color:var(--ink-2);flex-basis:auto}
+.bf3 .ncclbl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start}
+.bf3 .ncclbl>span{font-size:15px;font-weight:600;color:var(--ink-2)}
+.bf3 .ncclbl .ncblink{margin:0;padding:2px 0;min-height:24px;font-size:14px}
+.bf3 .fld.bfsz{display:grid!important;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;margin:0;text-align:left}
+.bf3 .fld.bfsz>span{grid-column:1;grid-row:1}
+.bf3 .fld.bfsz .bfszh{grid-column:2;grid-row:1;margin:0;text-align:left}
+.bf3 .fld.bfsz .bfszc{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.bf3 .fld.bfsz[hidden]{display:none!important}
+.bf3 .ncdts{margin-bottom:2px} .bf3 .bfwin.ncbite .wn:empty{display:none}
+/* newcatch-a: μπάρα χωρίς υπόμνημα · «Μέγεθος» σε μία γραμμή */
+.bf3 .ncbl{display:none!important}
+.bf3 .ncbr{gap:8px;align-items:center}
+.bf3 .nclb{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.bf3 .nclb em{font-style:normal;font-weight:700;color:var(--accent)}
+.bf3 .fld.bfsz{display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto;align-items:center;gap:0 10px}
+.bf3 .fld.bfsz .ncszl{grid-column:1;grid-row:1;display:flex;flex-direction:column;line-height:1.15}
+.bf3 .fld.bfsz .ncszl>span{font-size:15px;font-weight:700;color:var(--ink-2)}
+.bf3 .fld.bfsz .ncszl .bfszh{font-size:14px;margin:0}
+.bf3 .fld.bfsz .bfszc{grid-column:2;grid-row:1}
+.bf3 .fld.bfsz .bfszc .chip{flex-direction:column;min-height:48px;padding:2px 4px;line-height:1.1;gap:0}
+.bf3 .fld.bfsz .bfszc .chip small{font-size:14px}
+.bf3 .fld.bfsz .bfszc .chip{display:flex!important;flex-direction:column!important;align-items:center;justify-content:center}
+.bf3 .fld.bfsz .bfszc .chip small{display:block}
+/* μικρή γραμμή όταν το μέγεθος βγήκε μόνο του */
+.bf3 .fld.bfsz.ncszmin{grid-template-columns:auto 1fr}
+.bf3 .fld.bfsz.ncszmin .ncszl .bfszh{display:none}
+.bf3 .fld.bfsz.ncszmin .bfszc{display:block}
+.bf3 .fld.bfsz.ncszmin .bfszc .chip:not([aria-pressed=true]){display:none!important}
+.bf3 .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{flex-direction:row!important;justify-content:flex-start;gap:6px;min-height:44px;border:0;background:none;box-shadow:none;padding:0;color:var(--ink);font-size:15px}
+.bf3 .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]::after{content:'›';margin-left:auto;font-size:20px;color:var(--ink-2)}
+.bf3 .ncwl .fld{position:relative}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin{position:absolute;right:6px;bottom:4px;display:block!important;margin:0;padding:0;width:auto}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .ncszl{display:none}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{min-height:44px;min-width:44px;padding:0 6px;border-radius:12px;background:var(--surface-2);font-size:14px;flex-direction:row!important;align-items:center;gap:4px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true] small{font-size:14px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]::after{font-size:16px;margin-left:2px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin{bottom:1px;right:4px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true] small{display:none}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{min-height:44px;height:44px;padding:0 8px 0 10px}
+.bf3 .ncwl .fld:has(.ncszmin) .measbtn{display:none}
+/* newcatch-a: γύρος εξωτερικών testers */
+.bf3.ncdec .ncwl .fld input{color:transparent}
+.bf3 .ncwl .fld .ncdv{display:none}
+.bf3.ncdec .ncwl .fld .ncdv{display:block;position:absolute;left:14px;bottom:4px;height:38px;line-height:38px;font:900 28px var(--font);letter-spacing:-.02em;color:var(--ink);pointer-events:none;white-space:nowrap}
+@media (max-height:780px){.bf3.ncdec .ncwl .fld .ncdv{font-size:24px;height:32px;line-height:32px}}
+.bf3 .nclb em{color:var(--ink)}
+.bf3 .ncbar.over .nclb em{color:#B5530F}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{border:1.5px solid var(--accent);background:var(--surface);color:var(--accent)}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true] b{color:var(--accent)}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]::after{color:var(--accent)}
+.bf3.ncdec .ncwl .fld .ncdv{height:44px;line-height:44px}
+@media (max-height:780px){.bf3.ncdec .ncwl .fld .ncdv{height:44px;line-height:44px;font-size:24px}}
+.bf3 .nctiles[hidden]{display:none!important}
+.bf3 .ncln{display:flex;align-items:center;gap:8px;min-width:0}
+.bf3 .ncln .nclat{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:0}
+.bf3 .ncchg{flex:0 0 auto;min-height:44px;margin:-8px 0 -10px;padding:0 4px;border:0;background:none;color:var(--accent);font:700 14px var(--font);cursor:pointer;white-space:nowrap}
+.bf3 .ncchg[hidden]{display:none}
+.bf3 .bfwin.ncbite input.nctime{text-align:center;font:800 22px var(--font);letter-spacing:.02em}
+.bf3 .bfwin.ncbite input.nctime::placeholder{color:var(--ink-2);opacity:.5}
+.bf3 .ncchg .ncchs{display:none}
+@media (max-width:380px){.bf3 .ncchg .ncchf{display:none}.bf3 .ncchg .ncchs{display:inline}}
+.bf3 .bfwin.ncbite input.nctime{width:100%;height:52px;border-radius:14px;border:0;background:var(--surface-2);color:var(--ink);font:800 22px var(--font);text-align:center;box-shadow:none}
+.bf3 .bfwin.ncbite>summary{display:flex;align-items:center;min-height:36px;padding:0 0 6px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin{width:auto!important;padding:0!important}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc{display:flex!important;justify-content:flex-end;width:auto;margin:0;padding:0}
+@media (max-width:380px){.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{padding:0 6px;font-size:14px}}

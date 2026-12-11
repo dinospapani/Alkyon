@@ -2191,8 +2191,8 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800)
     pg.fill('.bform .spwrap input', 'Θράψαλο')
-    # newcatch-a 1.14.245 (αλλαγή test, δηλωμένη): οι «Ώρες που τσιμπούσαν» βγήκαν από το «Πότε · Πού» (spec v23) και φαίνονται κάτω από το «Πόσα ψάρια» από 2 ψάρια· πατάμε «+» αντί για το «Πότε · Πού». Οι έλεγχοι μένουν ίδιοι.
-    pg.click('.bform .ncstp:last-of-type'); pg.wait_for_timeout(200)
+    # newcatch-a 1.14.245 (αλλαγή test, δηλωμένη): οι «Ώρες που τσιμπούσαν» βγήκαν από το «Πότε · Πού» και είναι στην καρτέλα «Λοιπά» (mockup v23, Dinos 11:19)· ανοίγουμε την καρτέλα αντί για το «Πότε · Πού». Οι έλεγχοι μένουν ίδιοι.
+    pg.click('.bform .nctab[data-v=more]'); pg.wait_for_timeout(200)
     pg.evaluate("()=>{ document.querySelector('.bfwin').open=true; }")
     pg.fill('.bfwin input[aria-label=\"Τσιμπούσαν από\"]','19:00'); pg.fill('.bfwin input[aria-label=\"Τσιμπούσαν έως\"]','')
     # 27/11/2026 (αλλαγή test, δηλωμένη): το ψάρι μπαίνει χθες, γιατί «σήμερα 19:00» είναι στο μέλλον όταν το test τρέχει πριν τις 19:00 και πλέον δεν αποθηκεύεται· οι έλεγχοι δεν άλλαξαν
@@ -2771,7 +2771,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
       const keep=AK.speciesPick; AK.speciesPick=function(cb){ cb('Cuttlefish'); };
       AK.biteForm(); await W(900); let s=top(); const btn=[...s.querySelectorAll('.bfspl button')][0]; btn.click(); await W(300);
-      const sz=s.querySelector('.bfsz'); o.sz=!!sz&&!sz.hidden; o.hint=(s.querySelector('.bfszh')||{}).textContent||''; const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitHidden=!!bc&&bc.hidden;
+      const sz=s.querySelector('.bfsz'); o.sz=!!sz&&!sz.hidden; o.hint=((s.querySelector('.bfszh')||{}).textContent||'')+' '+((s.querySelector('.bfszc')||{}).textContent||''); /* newcatch-a (αλλαγή test, δηλωμένη, Dinos 11:28): τα όρια σουπιάς είναι πια μέσα στα κουμπιά «Μικρό <0,3» κ.λπ., όχι στη γραμμή κάτω· ο έλεγχος μένει ίδιος */ const bc=s.querySelector('.bfbt2 .bfbtc'); o.baitHidden=!!bc&&bc.hidden;
       AK.speciesPick=function(cb){ cb('Σαργός'); }; btn.click(); await W(300); o.szOff=!!sz&&sz.hidden; o.baitBack=!!bc&&!bc.hidden;
       AK.speciesPick=keep; return o; }""")
     check('Κεφαλόποδα: είδος από «Λίστα ειδών» (χωρίς πληκτρολόγηση) → φαίνεται «Μέγεθος» με τα όρια σουπιάς και κρύβεται το δόλωμα· άλλο είδος → φεύγει (ceph-size-fix, iPhone 2/12)', r['sz'] and '0.3' in r['hint'].replace(',','.') and r['baitHidden'] and r['szOff'] and r['baitBack'] and not pg._errs, [r,pg._errs]); c.close()
@@ -5974,7 +5974,7 @@ with sync_playwright() as p:
           st[1].click(); await W(80); o.rel=rel.checked; st[2].click(); await W(80); o.lost=[f.querySelector('.ncwl').hidden, f.querySelector('.ncmany').hidden]; st[0].click(); await W(80); o.kept=[rel.checked,f.querySelector('.ncwl').hidden];
           // πλήθος
           const [mn,pl]=[...f.querySelectorAll('.ncstp')]; pl.click(); pl.click(); await W(80); const many=[...f.querySelectorAll('label.tg')].find(l=>/Πολλά ψάρια|Several fish/.test(l.textContent)).querySelector('input');
-          o.cnt=[many.checked,f.querySelector('.nccn').textContent,!f.querySelector('.bfwin').hidden]; mn.click(); mn.click(); await W(80); o.cnt1=[many.checked,f.querySelector('.bfwin').hidden];
+          o.cnt=[many.checked,f.querySelector('.nccn').textContent,!f.querySelector('.ncblink').hidden]; mn.click(); mn.click(); await W(80); o.cnt1=[many.checked,f.querySelector('.ncblink').hidden]; /* newcatch-a (αλλαγή test, δηλωμένη, Dinos 11:19): οι ώρες είναι πάντα στα «Λοιπά»· εδώ ελέγχεται ο σύνδεσμος «+ από–έως» κάτω από το «Πόσα ψάρια» (χωρίς είδος: μόνο από 2 ψάρια) */
           // πατημένη κατάσταση από τον χρήστη: το ελάχιστο μέγεθος ΔΕΝ την αλλάζει (spec: «warn but don't overwrite»)
           const sp=f.querySelector('.spwrap input'); sp.value=EN?'Dusky grouper':'Ροφός'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(150);
           ln.focus(); await W(50); key(s,'del'); key(s,'del'); key(s,'3'); key(s,'0'); await W(120); o.userKept=[st[0].getAttribute('aria-checked'), f.querySelector('.lawnote').classList.contains('warn')];
@@ -6015,7 +6015,7 @@ with sync_playwright() as p:
         check('newcatch-a %s: 3 καρτέλες, η «Ψάρι» χωρά χωρίς κύλιση, «Πότε · Πού» και κουμπιά πάνω από τα κουμπιά του Android, πρώτο στη σειρά το «Αποθήκευση & κλείσιμο»'%_tl, o['tabs']==['true','false','false'] and o['fit'] and o['whenVis'] and o['btnAbove'] and o['order'], o)
         check('newcatch-a %s: πληκτρολόγιο (χωρίς το πληκτρολόγιο του κινητού): 2,5 kg → «Επόμενο: μήκος» → 30 cm → OK, στα ίδια πεδία kg/len'%_tl, o['im']==['none','none'] and o['pad1'] and o['kg']=='2.5' and o['len']=='30' and o['pad2'], o)
         check('newcatch-a %s: Κρατήθηκε/Αφέθηκε/Χάθηκε γράφουν τα ίδια πεδία (rel/miss)· στο «Χάθηκε» κρύβονται βάρος/μήκος/πλήθος'%_tl, o['rel'] is True and o['lost']==[True,True] and o['kept']==[False,False], o)
-        check('newcatch-a %s: −1+ → «Πολλά ψάρια» + πλήθος 3, «Ώρες που τσιμπούσαν» μόνο από 2 και πάνω'%_tl, o['cnt']==[True,'3',True] and o['cnt1']==[False,True], o)
+        check('newcatch-a %s: −1+ → «Πολλά ψάρια» + πλήθος 3, «+ από–έως» μόνο από 2 και πάνω (χωρίς είδος κοπαδιού)'%_tl, o['cnt']==[True,'3',True] and o['cnt1']==[False,True], o)
         check('newcatch-a %s: ροφός 30 cm → «Αφέθηκε» με πορτοκαλί σημείωση, χωρίς μπάρα· 50 cm → «Κρατήθηκε»%s · εικόνα και λατινικό· αν το «Κρατήθηκε» το πάτησες εσύ, μένει (μόνο σημείωση)'%(_tl,', μπάρα ορίου (μόνο κρατημένα)' if _tl=='el' else ' (χωρίς έξοδο: χωρίς μπάρα)'),
               o['under']==['true',True,True] and o['over'][0]=='true' and (o['over'][1] and '/ 10 kg' in o['over'][2] if _tl=='el' else not o['over'][1]) and o['hero'][0] and 'Epinephelus' in o['hero'][1] and o['userKept']==['true',True], o)
         check('newcatch-a %s: «Πότε · Πού» ανοίγει μέσα στη φόρμα (Εδώ / Στον χάρτη / Σημείο μου) και κλείνει με «Έτοιμο»· Εξοπλισμός με τα τεχνητά και την εικόνα στην καρτέλα· Λοιπά'%_tl, o['ww'][0] and o['ww'][1]==3 and o['ww'][2]=='none' and not o['ww2'] and o['gear']==[True,True,True] and o['more'], o)
