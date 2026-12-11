@@ -2266,7 +2266,7 @@ with sync_playwright() as p:
     # 1.14.89: αρχική σελίδα είναι πλέον ο Χάρτης, άρα «η καρτέλα όπου είσαι ήδη» είναι ο Χάρτης (πριν η Πρόγνωση). Ο έλεγχος είναι ο ίδιος: δεν γράφεται νέα εγγραφή.
     r0=nv("()=>document.querySelector('.nav a[data-v=map]').click()")
     check('Πλοήγηση: «Χάρτης» ενώ είσαι ήδη εκεί (αρχική σελίδα) δεν γράφει νέα εγγραφή (1.12.13 · 1.14.89)', r0[1]==0 and not r0[2], r0)
-    nv("()=>{location.hash='#log'}"); nv("()=>AK.biteForm()"); r1=nv("()=>[...document.querySelectorAll('.sheet.on .bfline')].find(x=>/Εξοπλισμός|Tackle/.test(x.textContent)).click()",1600)
+    nv("()=>{location.hash='#log'}"); nv("()=>AK.biteForm()"); r1=nv("()=>[...document.querySelectorAll('.sheet.on .bfline')].concat([...document.querySelectorAll('.sheet.on .ncgr[data-k=set]')]).find(x=>/Εξοπλισμός|Tackle|Καλάμι|Rod/.test(x.textContent)).click()",1600)  # newcatch-a2a 1.14.246 (αλλαγή test, δηλωμένη): χωρίς εξοπλισμό, η γραμμή «Καλάμι & μηχανή» της καρτέλας Εξοπλισμός πάει στο #tackle (πριν: η γραμμή «Εξοπλισμός»)
     r2=nv(BK); r3=nv(BK)
     check('Πλοήγηση: φόρμα → Εξοπλισμός, «πίσω» → Ημερολόγιο, «πίσω» → αρχική σελίδα χωρίς άδειο πάτημα (1.12.13)', r1[0]=='#tackle' and r2[0]=='#log' and r2[3]==0 and r3[0]=='', [r1,r2,r3])
     pg.goto(BASE+'/v4/?n=1#boat'); pg.wait_for_timeout(2000); r0=nv(); r1=nv("()=>document.querySelector('.top a.iconbtn').click()")
