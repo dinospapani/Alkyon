@@ -9,7 +9,8 @@ test('bite-form: πλέγμα τεχνητών με καρτέλες, ίδια �
   assert.match(b, /class:'seg wiseg'/);
   assert.match(b, /KTECH=\{jig:'Jigging'/);
   assert.match(b, /rest=tkItems\.filter\(function\(x\)\{ return x\.type!=='set'&&!\(wiOn&&x\.type==='lure'\); \}\)/);
-  assert.match(b, /wiOn\?wiBox:null,tkLine,tkWrap,wiOn\?null:btRow/);
+  // newcatch-a2a 1.14.246 (αλλαγή test, δηλωμένη): το πλέγμα τεχνητών μπαίνει στο φύλλο «Σε τι τσίμπησε;» (mv(wiGrid,pane)), όχι κατευθείαν στην καρτέλα
+  assert.match(b, /if\(wiOn\)\{ mv\(wiGrid,pane\); mv\(tkDet,pane\); \}/);
   // οι τεχνικές του χάρτη υπάρχουν στη λίστα TECH (αποθηκεύεται η ελληνική τιμή)
   for (const v of ['Jigging','Slow jigging','Tai Rubber','Καλαμαριέρα','Συρτή αφρού','Spinning','Spinning από στεριά']) assert.ok(b.includes("['" + v + "'"), v);
 });
