@@ -878,17 +878,17 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .bfww .wiseg{display:flex;margin:0 0 12px}
 .bfww .wiseg[hidden]{display:none}
 .bfww .wiseg button{flex:1;min-height:44px}
-.bfww .wig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 10px}
-.bfww .wig[hidden],.bfww .wibait[hidden],.bfww .tkdet[hidden]{display:none}
-.bfww .wic{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:112px;padding:6px 4px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--tk-card,var(--surface));color:var(--ink);font:inherit;text-align:center;cursor:pointer;min-width:0}
-.bfww .wic .wiart{display:flex;align-items:center;justify-content:center;width:100%;height:58px;margin-bottom:auto;font-size:28px;color:var(--ink-3)}
-.bfww .wic .wiart .tk3{width:78px;max-width:100%}
-.bfww .wic b{font-size:13px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bfww .wic small{font-size:12px;color:var(--ink-2);line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bfww .wic[aria-pressed=true]{border-color:var(--accent,#ff7a4d);background:color-mix(in srgb,var(--accent,#ff7a4d) 14%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent,#ff7a4d)}
-.bfww .wic[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;right:8px;color:var(--accent,#ff7a4d);font-weight:800;font-size:15px}
-.bfww .wic.wiadd{border-style:dashed;background:transparent;min-height:72px;justify-content:center}
-.bfww .wic.wiadd .wiart{height:30px;margin-bottom:0}
+:is(.bfww,.ncgsheet) .wig{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 10px}
+:is(.bfww,.ncgsheet) .wig[hidden],:is(.bfww,.ncgsheet) .wibait[hidden],:is(.bfww,.ncgsheet) .tkdet[hidden]{display:none}
+:is(.bfww,.ncgsheet) .wic{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;min-height:112px;padding:6px 4px 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--tk-card,var(--surface));color:var(--ink);font:inherit;text-align:center;cursor:pointer;min-width:0}
+:is(.bfww,.ncgsheet) .wic .wiart{display:flex;align-items:center;justify-content:center;width:100%;height:58px;margin-bottom:auto;font-size:28px;color:var(--ink-3)}
+:is(.bfww,.ncgsheet) .wic .wiart .tk3{width:78px;max-width:100%}
+:is(.bfww,.ncgsheet) .wic b{font-size:13px;font-weight:600;line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.bfww,.ncgsheet) .wic small{font-size:12px;color:var(--ink-2);line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.bfww,.ncgsheet) .wic[aria-pressed=true]{border-color:var(--accent,#ff7a4d);background:color-mix(in srgb,var(--accent,#ff7a4d) 14%,var(--surface));box-shadow:inset 0 0 0 1px var(--accent,#ff7a4d)}
+:is(.bfww,.ncgsheet) .wic[aria-pressed=true]::after{content:'✓';position:absolute;top:4px;right:8px;color:var(--accent,#ff7a4d);font-weight:800;font-size:15px}
+:is(.bfww,.ncgsheet) .wic.wiadd{border-style:dashed;background:transparent;min-height:72px;justify-content:center}
+:is(.bfww,.ncgsheet) .wic.wiadd .wiart{height:30px;margin-bottom:0}
 .bfww .witech{margin-top:4px}
 .bfww .winote{display:block;margin-top:4px}
 
