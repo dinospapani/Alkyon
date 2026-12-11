@@ -753,12 +753,12 @@ B.biteForm=function(edit,opt){
     if(phDirty){ photos.forEach(function(b,i){ p=p.then(function(){ return S.Photos.put(i===0?id:id+'~'+i,b); }); }); oldKeys.forEach(function(k){ var m=k.indexOf('~'), ix=m<0?0:+k.slice(m+1); if(ix>=photos.length) p=p.then(function(){ return S.Photos.del(k); }); });
       /* αλλαγμένες φωτογραφίες: να ξανανέβουν */
       var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
-    p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e, r0=rec; if(!nx) sh.close(); B.emit('store','alkyon-bites');
+    p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx) sh.close(); B.emit('store','alkyon-bites');
       /* newcatch-a: νέο ψάρι → μήνυμα 5″ με τον εξοπλισμό, «Αλλαγή» και «Αναίρεση»· «ίδιος εξοπλ.» → η φόρμα μένει ανοιχτή για το επόμενο */
       if(e) B.toast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.')+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0); else savedToast(rec,id,addL,lostMsg);
-      if(nx) resetNext();
       if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
-      if(!e&&!r0.miss&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot 1.14.127: «Να γίνει σημείο;» όταν το ψάρι κλείνει τον κανόνα */ });
+      if(!e&&!rec.miss&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot 1.14.127: «Να γίνει σημείο;» όταν το ψάρι κλείνει τον κανόνα */
+      if(nx) resetNext(); /* newcatch-a: μετά το auto-spot (χρειάζεται το rec) */ });
   }
   /* φωνή: συμπληρώνει είδος, κιλά, εκατοστά και την ώρα που πάτησες το μικρόφωνο */
   function applyVoice(r){ if(r.species){ sp.value=r.species.disp; setTimeout(function(){ try{ cephSync(); }catch(x){} },0); } if(r.kg!=null) kg.value=r.kg; if(r.len!=null) len.value=r.len;
