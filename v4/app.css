@@ -1399,3 +1399,19 @@ html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;
 .bf3 .bfcard.bflist>.bfline.ncwhen{min-height:46px;padding:4px 0}
 .bf3,.bf3 .ncpane{gap:7px}
 }
+/* newcatch-a: προσβασιμότητα (a11y-pass) — χρώμα κειμένου του τόνου, στόχοι 44 px, το 📏 με κανονικό μέγεθος κειμένου (κρυμμένο) */
+.bf3 .ncst .bfseg-b[aria-checked=true]{color:var(--accent-ink,#1A0E08)}
+.bf3 .nckeys .ncgo{color:var(--accent-ink,#1A0E08)}
+.bf3 .nchero .spwrap input{min-height:44px;padding:4px 0}
+.bf3 .ncwl .fld{padding:4px 14px 2px}
+.bf3 .ncwl .fld input{height:44px}
+.bf3 .ncwl .fld .measbtn{font-size:14px;overflow:hidden;white-space:nowrap;text-indent:60px}
+.bf3 .ncwl .fld .measbtn::before{position:absolute;left:0;right:0;top:0;bottom:0;display:grid;place-items:center;text-indent:0}
+.bf3 .nchero{min-height:76px}
+@media (max-height:780px){ .bf3 .ncwl .fld input{height:44px;font-size:24px} .bf3 .nchero{min-height:62px} }
+.bf3 .ncwl .fld>span{line-height:1.15}
+.bf3 .nctile{height:50px}
+@media (max-height:780px){ .bf3 .nctile{height:44px}.bf3 .nctile img{height:14px} .bf3 .nchero{min-height:58px} .bf3,.bf3 .ncpane{gap:6px} .bf3 .ncstc{gap:2px} }
+@media (max-height:780px){ .bf3 .bfcard.bflist>.bfline.ncwhen{min-height:44px;padding:2px 0} .bf3 .bfsavebar .ncnext,.bf3 .bfsavebar .bfsave{min-height:46px} .sheet form.bform.bf3 .bfsavebar{padding-top:6px} }
+@media (max-height:780px){ .bf3 .nctabs{padding:2px} .bf3 .nchero{min-height:54px} }
+@media (max-height:780px){ .bf3 .ncwl .fld{padding:2px 12px 0} }
