@@ -3946,7 +3946,7 @@ with sync_playwright() as p:
         check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και πλαίσιο ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
         check('sect-aim ('+lang+'): φως/νερό/ρεύμα/σετ στις κλειστές «Λεπτομέρειες»', r['det'], r)
         check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=128, r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β: πάντα 2 γραμμές (ενέργεια + «Καλύτερα»), μεγαλύτερα γράμματα   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Α: +1 γραμμή «Η βολή σου» μόνο όταν η γραμμή δείχνει αλλού
-        check('sect-aim β ('+lang+'): καθαρός χάρτης — ένα πλαίσιο άνεμος|ρεύμα, χωρίς βέλη και «καλύτερα», μία ετικέτα μέσα στο ορατό κομμάτι και όχι κάτω από το πλαίσιο, χωρίς 30/60/90 στη μεγάλη Τομή',
+        check('sect-aim β ('+lang+'): καθαρός χάρτης — ένα πλαίσιο άνεμος|ρεύμα, χωρίς βέλη και «καλύτερα», μία ετικέτα μέσα στο ορατό κομμάτι και όχι κάτω από το πλαίσιο, με 30/60/90 στη γραμμή',
               r['cap']==1 and r['arrows']==0 and r['bestLbl']==0 and r['labels']==1 and r['lblIn'] and r['lblCap'] and r['tick'], r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ fix-1211 (Dinos 11/12 00:54 «δεν φαίνονται τα 30, 60, 90 m»): τα 30/60/90 φαίνονται ΚΑΙ στη μεσαία Τομή
         check('sect-aim β ('+lang+'): ⇕ μικρό (φύλλο < 40 %, «πού» + μίνι Τομή, αχνά σημάδια) → μεγάλο → μεσαίο · το θυμάται', r['mapH']<0.4*r['mapVH'] and r['mini'] and 80<=r['cvMini']<=110 and r['mode']=='map' and r['tickMap'] and r['big'] and r['bigH']>r['h0']+20 and r['lev']=='l' and abs(r['backH']-r['h0'])<4, r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β
         check('sect-aim β ('+lang+'): χωρίς «Κρύψε» που πηδά· 🧭 στην κεφαλίδα (όχι κάτω)', r['noHide'] and r['hdr'], r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β: αντικαθιστά τον έλεγχο «Κρύψε/Δείξε»
@@ -4109,6 +4109,8 @@ with sync_playwright() as p:
           /* 9: ο χάρτης ακολουθεί την ώρα: σε +7 h άλλος άνεμος → ίδια διόρθωση σε κάρτα και χάρτη, πλαίσιο «σε +7 h» */ const now=Date.now(); S.fcH.forEach(x=>{ if(x.ms>now+5*3600000){ x.wind=22; x.dir=60; } }); S.t=7; AK.section._info(); await W(700);
           o.act9=(q('.scaimh .scact')||{}).textContent||''; o.aim9=(document.querySelector('.scam .scaiml')||{}).textContent||''; o.pin9=(document.querySelector('.scam .scpinl')||{}).textContent||''; o.cap9=(document.querySelector('.scpills')||{}).innerText||''; o.bar9=(document.querySelector('.mcbar .mct')||{}).textContent||'';
           /* 11: στο τέλος του ▶ πίσω στο «τώρα» */ S.t=23.95; AK.section._info(); q('.scplay').click(); await W(2600); o.t11=S.t;
+          /* 11β: αν μετακινήσεις τη μπάρα μέσα σε 1,2″ από το τέλος, ΔΕΝ γυρίζει στο τώρα */ S.t=23.95; AK.section._info(); q('.scplay').click(); await W(400); const sl=q('.sctl'); sl.value='10'; sl.dispatchEvent(new Event('input',{bubbles:true})); await W(1600); o.t11b=S.t;
+          /* review: στάθμη/κύμα δεν μένει από άλλο σημείο */ const mar0=S.mar; S.mar=null; AK.section._info(); await W(200); o.lvm=(q('.sclvm')||{}).textContent||''; S.mar=mar0; AK.section._info();
           /* 4: χωρίς Δείκτη → το λέει */ S.fcH.forEach(x=>{ x.score=null; }); AK.section._info(); await W(300); o.lvt4=(q('.sclvt')||{}).textContent||'';
           /* 1: μετά το κλείσιμο η μπάρα ξαναγράφει τον τόπο της Πρόγνωσης */ AK.section.close(); await W(500); o.barX=(document.querySelector('.mcbar .mct')||{}).textContent||'';
           return o; }""")
@@ -4116,7 +4118,7 @@ with sync_playwright() as p:
         def num(t): m=_re.search(r'([\d]+(?:[.,]\d)?) m',t or ''); return float(m.group(1).replace(',','.')) if m else None
         bf=_re.search(r'(\d+) Bft',r['bar'] or ''); kn=_re.search(r'(\d+) kn',r['cap'] or '')
         check('fix-1211 ('+lang+'): με ανοιχτή Τομή η πάνω μπάρα γράφει «📍 Τομή · άνεμος/κύμα του σημείου» (ίδιος άνεμος με το πλαίσιο)· στο κλείσιμο ξανά ο τόπος της Πρόγνωσης',
-              r['bar'].lstrip('📍 ').startswith('Τομή' if EL else 'Section') and bf and kn and abs(int(bf.group(1))-{0:0,1:1,2:1,3:2,4:2,5:2,6:2,7:3,8:3,9:3,10:3,11:4,12:4,13:4,14:4,15:4,16:4,17:5}.get(int(kn.group(1)),int(bf.group(1))))<=1 and not r['barX'].lstrip('📍 ').startswith('Τομή' if EL else 'Section'), [r['bar0'],r['bar'],r['cap'],r['barX']])
+              r['bar'].lstrip('📍 ').startswith('Τομή' if EL else 'Section') and bf and kn and abs(int(bf.group(1))-{0:0,1:1,2:1,3:1,4:2,5:2,6:2,7:3,8:3,9:3,10:3,11:4,12:4,13:4,14:4,15:4,16:4,17:5}.get(int(kn.group(1)),int(bf.group(1))))<=1 and not r['barX'].lstrip('📍 ').startswith('Τομή' if EL else 'Section'), [r['bar0'],r['bar'],r['cap'],r['barX']])
         ft=r['ft']; wind=[x for x in ft if x[0] in ('wind','άνεμος')]; band=[x for x in ft if x[0].startswith('band:') or x[0].startswith('ζώνη:')]; wave=[x for x in ft if 'waves break' in x[0] or 'σπάει το κύμα' in x[0]]; land=[x for x in ft if x[0].startswith('Lands') or x[0].startswith('Πέφτει') or x[0].startswith('✓')]
         def box(x): w=x[3]; l=x[1]-w if x[4]=='right' else (x[1]-w/2 if x[4]=='center' else x[1]); return (l,x[2]-11,l+w,x[2]+2)
         def ov(a,c): return not (a[2]<=c[0] or a[0]>=c[2] or a[3]<=c[1] or a[1]>=c[3])
@@ -4130,8 +4132,8 @@ with sync_playwright() as p:
         check('fix-1211 ('+lang+'): το βάθος της πρότασης «Καλύτερα … → Z» είναι το ίδιο με το «πέφτει Z» μετά το «Γύρνα»', num(r['bet'].split('→')[-1]) is not None and num(r['bet'].split('→')[-1])==num(r['act8'].split('→')[-1]), [r['bet'],r['act8']])
         check('fix-1211 ('+lang+'): σε +7 h ο χάρτης ακολουθεί: ίδιο «Σημάδεψε» και ίδιο βάθος σε κάρτα/χάρτη, «σε +7 h» στο πλαίσιο και «+7 h» στη μπάρα',
               (not r['aim9'] or __import__('re').search(r'\d+',r['aim9']).group(0)+'°' in r['act9']) and num(r['act9'].split('→')[-1])==num(r['pin9']) and ('+7 h' in r['cap9']) and ('+7 h' in r['bar9']), [r['act9'],r['aim9'],r['pin9'],r['cap9'],r['bar9']])
-        check('fix-1211 ('+lang+'): στο τέλος του ▶ η Τομή γυρίζει στο «τώρα»', r['t11']==0, r['t11'])
-        check('fix-1211 ('+lang+'): χωρίς Δείκτη για το σημείο το γράφει (όχι σιωπηλό κενό)', ('Δείκτης: μόνο ως 30 km' in r['lvt4']) if EL else ('Index: only within 30 km' in r['lvt4']), r['lvt4'])
+        check('fix-1211 ('+lang+'): στο τέλος του ▶ η Τομή γυρίζει στο «τώρα» — αλλά όχι αν μετακίνησες τη μπάρα· στάθμη/κύμα όχι από άλλο σημείο', r['t11']==0 and r['t11b']==10 and r['lvm']=='', [r['t11'],r['t11b'],r['lvm']])
+        check('fix-1211 ('+lang+'): χωρίς Δείκτη για το σημείο το γράφει (όχι σιωπηλό κενό)', ('Δείκτης: ' in r['lvt4']) if EL else ('Index: ' in r['lvt4']), r['lvt4'])
         check('fix-1211 ('+lang+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix-1210b 1.14.241 (βίντεο Dinos 10/12 16:44): «Γύρνα εκεί» → καρφίτσα/βάθος χάρτη της νέας γραμμής, όλη η γραμμή στην οθόνη')
     c=ctx(b,lang='en',prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")

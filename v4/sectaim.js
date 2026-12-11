@@ -77,13 +77,13 @@ function nearby(ctx,cur){ var X=H(); if(!S.grid||!S.grid.land&&!S.grid.dls) retu
     var s0={lat:S.lat,lon:S.lon}, bb=null; S.lat=p[0]; S.lon=p[1]; try{ for(var b=0;b<360;b+=15){ var e=evalB(b,ctx); if(e&&!e.bad&&(!bb||e.sc>bb.sc)) bb=e; } }finally{ S.lat=s0.lat; S.lon=s0.lon; }
     if(bb&&(!best||bb.sc>best.sc)) best={sc:bb.sc,lat:p[0],lon:p[1],r:r,a:a}; }
   return best&&best.sc>=(cur?cur.sc:-9)+1.5?best:null; }
-function profZ(b,x){ var X=H(), F=SEC()._profile; if(!F||!S) return null; var P=F(Object.assign({},S,{brg:b,P:null})); if(!P||!P.length) return null; for(var i=1;i<P.length;i++){ if(P[i].d>=x){ var a=P[i-1], c=P[i]; if(a.z==null||c.z==null) return a.z!=null?a.z:c.z; return a.z+(c.z-a.z)*(x-a.d)/Math.max(1e-6,c.d-a.d); } } return null; }
+function profZ(b,x){ var X=H(), F=SEC()._profile; if(!F||!S) return null; var P=F(Object.assign({},S,{brg:b,P:null})); if(!P||!P.length) return null; for(var i=1;i<P.length;i++){ if(P[i].d>=x){ var a=P[i-1], c=P[i]; if(a.z==null||c.z==null) return a.z!=null?a.z:c.z; return a.z+(c.z-a.z)*(x-a.d)/Math.max(1e-6,c.d-a.d); } } return P[P.length-1].z; }
 function compute(){ var X=H(); if(!S||!X||!window.AlkyonCast) return null; var lu=lureOf(), cast=castFn(lu); if(!cast) return null;
   var ctx={lu:lu,cast:cast,wd:X.windNow(),cur:X.curAt(S.t||0),bands:bandsOf(),g:grpOf(tgs()[0])}, all=[];
   for(var b=0;b<360;b+=5){ var e=evalB(b,ctx); if(e) all.push(e); }
   var ok=all.filter(function(e){ return !e.bad; }), best=ok.reduce(function(a,c){ return !a||c.sc>a.sc?c:a; },null), line=null;
   /* fix-1211 (βίντεο 74142: «Better SE → 7.3 m», μετά το «Turn» «lands 7.6 m»): το βάθος της πρότασης από το ΙΔΙΟ προφίλ που θα δείξει το γράφημα όταν γυρίσεις εκεί */
-  if(best) try{ var zb=profZ(best.b,best.x); if(zb!=null){ best.z=Math.max(0.2,zb); if(best.dis) best.dis=[Math.min(best.dis[0],best.z),Math.max(best.dis[1],best.z)]; } }catch(e){}
+  if(best) try{ var zb=profZ(best.b,best.x), o0=H().depthPt(best.ll[0],best.ll[1]); if(zb!=null&&o0&&o0.z>0){ best.z=Math.max(0.2,zb); if(best.dis) best.dis=[Math.min(best.dis[0],best.z),Math.max(best.dis[1],best.z)]; } }catch(e){}
   var good=best?ok.filter(function(e){ return e.sc>=best.sc-1; }).map(function(e){ return e.b; }):[];
   var face=best?best.b:S.brg, risk=rockRisk(ctx,face), out={ctx:ctx,best:best,line:line,good:good,risk:risk,time:bestTime(ctx),cal:cast.cal};
   if(risk&&risk.lv==='red'){ out.best=null; out.unsafe=true; }
@@ -169,8 +169,8 @@ function chart(c,o){ S=SEC().state(); var p=plan; if(!S||!p||!p.line||p.line.bad
   var col=good?'#3ccf8e':'#ffd23f'; c.save(); c.strokeStyle=col; c.lineWidth=2.5; c.setLineDash([5,4]); c.beginPath(); c.moveTo(x,ys); c.lineTo(x,yb); c.stroke(); c.setLineDash([]);
   c.fillStyle=col; c.beginPath(); c.arc(x,yb,6,0,7); c.fill(); c.strokeStyle='#06231a'; c.lineWidth=2; c.stroke();
   if(e.dr>=1&&e.de){ var dx=e.dr*Math.cos(((p.ctx.cur?p.ctx.cur.dir:0)-S.brg)*D2R); c.strokeStyle='#4fd8ff'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x,ys+4); c.quadraticCurveTo(x,(ys+yb)/2,X0(Math.max(0,Math.min(S.L,e.x+dx))),yb-6); c.stroke(); c.setLineDash([]); }
-  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 11px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; if(wb&&lx<wb.x+wb.w+4&&lx+w>wb.x-4) ys+=20;   /* fix-1211: όχι πάνω στο «σπάει το κύμα» */
-  var ly=yb-30; if(ly<o.pt+46) ly=yb+10; if(ly+20>o.Hb-2) ly=Math.max(o.pt+46,yb-30);   /* fix-1211: η ετικέτα δίπλα στην κουκίδα της, όχι στην πάνω σειρά (άνεμος/ζώνη/κύμα/θερμοκρασία) */
+  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 11px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; 
+  var ly=yb-30; if(ly<o.pt+46) ly=yb+10; if(ly+20>o.Hb-2) ly=Math.max(o.pt+46,yb-30); if(wb&&lx<wb.x+wb.w+4&&lx+w>wb.x-4&&ly<wb.y+4&&ly+20>wb.y-12) ly=(wb.y+8+20<=o.Hb-2)?wb.y+8:Math.max(o.pt+2,wb.y-36);   /* review: έλεγχος και κάθετα */   /* fix-1211: η ετικέτα δίπλα στην κουκίδα της, όχι στην πάνω σειρά (άνεμος/ζώνη/κύμα/θερμοκρασία) */
   c.fillStyle=col; c.beginPath(); if(c.roundRect) c.roundRect(lx,ly,w,20,10); else c.rect(lx,ly,w,20); c.fill(); c.fillStyle='#06231a'; c.textAlign='left'; c.fillText(t,lx+7,ly+14); c.restore(); }
 /* ---------- χάρτης ---------- */
 /* sect-aim 1.14.236 (β, 10/12) (Dinos 10/12 00:25 «ο χάρτης είναι πολύ γεμάτος» → ChatGPT): ένας δείκτης περιβάλλοντος, ένας στόχος ρίψης, ένας ψαράς.
@@ -191,7 +191,7 @@ function capsule(map,wd,cur){ var host=hostOf(map);   /* sect-rot: έξω από
     cur?T('Ρεύμα ','Current ')+num(cur.kn,2)+' kn '+T('προς ','towards ')+dirW(cur.dir)+T(' (μοντέλο ~4 km, ενδεικτικό)',' (~4 km model, indicative)'):null].filter(Boolean).join(' · ');
   pills.replaceChildren(h('button',{type:'button',class:'sccap','aria-label':full,onclick:function(){ B.toast(full,6000); }},
     w?h('span',{class:'sccap1'},arw((wd.dir+180)%360,'#fff'),h('b',{class:'scpw',text:w})):null,c?h('span',{class:'sccap1'},arw(cur.dir,'#4fd8ff'),h('b',{class:'scpc',text:c})):null,
-    h('small',{text:[(S.t||0)>=0.25?T('σε +','at +')+(Math.round(S.t*4)/4).toString().replace('.',window.LANG==='en'?'.':',')+' h':null,T('ενδεικτικό','indicative'),wd?(wd.src==='pt'||wd.cor!=null?T('άνεμος εδώ · ','wind here · ')+(wd.cor!=null?T('μοντέλο + σταθμός','model + station'):T('μοντέλο','model')):T('άνεμος από την Πρόγνωση','wind from Forecast')):null,cur?T('ρεύμα ~4 km','current ~4 km'):null].filter(Boolean).join(' · ')||null}))); var chh=pills.offsetHeight; if(chh&&capH!==chh){ capH=chh; setTimeout(function(){ try{ SEC()._fit&&SEC()._fit(); }catch(e){} },0); } }   /* sect-ux3 Α: από πού είναι ο άνεμος · fix-1211: ο χάρτης ξαναχωρά τη γραμμή κάτω από το πλαίσιο όταν αλλάξει ύψος */
+    h('small',{text:[(S.t||0)>=0.25?T('σε +','at +')+(Math.round(S.t*4)/4).toString().replace('.',window.LANG==='en'?'.':',')+' h':null,T('ενδεικτικό','indicative'),wd?(wd.src==='pt'||wd.cor!=null?T('άνεμος εδώ · ','wind here · ')+(wd.cor!=null?T('μοντέλο + σταθμός','model + station'):T('μοντέλο','model')):T('άνεμος από την Πρόγνωση','wind from Forecast')):null,cur?T('ρεύμα ~4 km','current ~4 km'):null].filter(Boolean).join(' · ')||null}))); var chh=pills.offsetHeight; if(chh&&(capH==null||chh>capH+4)){ capH=chh; setTimeout(function(){ try{ SEC()._fit&&SEC()._fit(); }catch(e){} },0); } }   /* sect-ux3 Α: από πού είναι ο άνεμος · fix-1211: ο χάρτης ξαναχωρά τη γραμμή κάτω από το πλαίσιο όταν αλλάξει ύψος */
 var lastLay=null, mvOn=null, capH=null;
 function mapLayer(lay){ lastLay=lay; S=SEC().state(); var X=H(), L=window.L; if(!S||!lay||!L||!X) return; var map=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); if(ml){ try{ ml.remove(); }catch(e){} } ml=L.layerGroup().addTo(lay);
   var p=getPlan()||plan, wd=X.windNow(), cur=X.curAt(S.t||0), big=SEC()._mode&&SEC()._mode()==='map', ic=function(html,w,hh,ax,ay){ return L.divIcon({className:'scam',html:html,iconSize:[w,hh],iconAnchor:[ax,ay]}); };
