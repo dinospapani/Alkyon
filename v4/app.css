@@ -1545,7 +1545,7 @@ html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;
 .ncgsheet .ncgseg button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;font:700 15px var(--font);color:var(--ink-2)}
 .ncgsheet .ncgseg button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .ncgsheet .ncgh{margin:6px 0 0;font:800 14px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-.ncgsheet .ncgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ncgsheet .ncgg,.ncgsheet .ncglkg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .ncgsheet .ncgt{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px 8px;min-height:96px;border-radius:14px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .ncgsheet .ncgt[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
 .ncgsheet .ncgt img{width:100%;height:56px;object-fit:contain;border-radius:8px}
@@ -1569,3 +1569,29 @@ html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;
 .ncgsheet .tksug:empty{display:none}
 .ncgsheet .nchand{width:100%;text-align:left}
 .ncgsheet .tkmore summary{padding-right:20px}
+/* newcatch-a2b 1.14.247 */
+.ncgsheet .ncgfm{display:flex;flex-direction:column;gap:6px}
+.ncgsheet .ncgch{display:flex;flex-wrap:wrap;gap:6px}
+.ncgsheet .ncgch .chip{min-height:44px;font-size:15px}
+.ncgsheet .ncgtrip{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.ncgsheet .ncgtrip small{color:var(--accent);font-weight:700}
+.ncgsheet .ncgmy img{width:100%;height:56px;object-fit:contain}
+.ncgsheet .ncgplus{border-style:dashed;color:var(--accent);justify-content:center}
+.ncgsheet .ncgplus .ncgt0{font-size:24px;line-height:56px;height:56px}
+.ncgsheet .ncgt0{display:block;height:56px}
+.ncgsheet .ncgoffer{border:1.5px dashed var(--accent);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.ncgsheet .ncgoffer p{margin:0;font-size:15px}
+.ncgsheet .ncgofb{display:flex;gap:8px}.ncgsheet .ncgofb .btn{flex:1;min-height:44px}
+.ncgsheet .ncgbox{display:flex;flex-wrap:wrap;gap:6px}.ncgsheet .ncgbox .chip{min-height:44px}
+.ncgsheet .ncgq2{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:0 12px;font:500 15px var(--font);box-sizing:border-box}
+.ncgsheet .ncghint{font-size:14px;color:var(--ink-2)}
+.ncgsheet .ncgany,.ncgsheet .ncglk{border-top:1px solid var(--line);padding-top:4px}
+.ncgsheet .ncgany>summary,.ncgsheet .ncglk>summary{min-height:44px;display:flex;align-items:center;font:700 15px var(--font);color:var(--ink-2);cursor:pointer}
+.ncgsheet .ncglk{margin-left:8px}
+.ncgsheet .ncglt .wiart{display:grid;place-items:center;height:56px;width:100%}
+.ncgsheet .ncglt .wiart svg{max-width:90%;max-height:52px}
+.ncgsheet .ncgheads{display:flex;flex-wrap:wrap;gap:6px}.ncgsheet .ncgheads .chip{min-height:44px}
+.ncgsheet .ncgnone[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.ncgsheet .wic.wilost{opacity:.55;outline:2px dashed #B5530F;outline-offset:-4px}
+.ncgsheet .ncgadd{border:1.5px solid var(--accent);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ncgsheet .ncgadd .chip{min-height:44px}
