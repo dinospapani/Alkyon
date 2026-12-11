@@ -1236,3 +1236,166 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .rktg{min-height:44px}
 .rktest{display:grid;gap:4px;padding:14px;border:1px dashed var(--line);border-radius:14px;text-align:center}
 .rktest .rkres{font-size:17px}.rktest .rkres.ok{color:var(--ok,#3ccf8e)}
+/* newcatch-a 1.14.245: νέα φόρμα ψαριού (3 καρτέλες, πληκτρολόγιο, κατάσταση, πλήθος, μπάρα ορίου) — ίδια δεδομένα.
+   Κουμπιά Android: max(env, --safe-area-inset-bottom του Capacitor), όπως στην Τομή (--sab). */
+.sheet.bfsheet{height:88dvh;padding-bottom:0}
+.sheet.bfsheet>.body{flex:1;display:flex;flex-direction:column;padding-bottom:0}
+.sheet header .bfic.ncmic{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;margin:0 8px 0 auto;cursor:pointer;flex:none}
+.sheet header .bfic.ncmic svg{width:22px;height:22px}
+.bf3{flex:1;display:flex;flex-direction:column;gap:8px}
+.bf3 .nchold{display:none!important}
+/* καρτέλες */
+.bf3 .nctabs{display:flex;gap:4px;padding:4px;background:var(--surface-2);border-radius:16px;position:sticky;top:0;z-index:6;box-shadow:0 -6px 0 6px var(--bg)}
+.bf3 .nctab{flex:1;min-width:0;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink-2);font:650 15px var(--font);display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;padding:0 6px}
+.bf3 .nctab[data-v=gear]{flex:1.4}
+.bf3 .nctab>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bf3 .nctab[aria-selected=true]{background:var(--surface);color:var(--ink);font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.bf3 .ncart{display:inline-flex;align-items:center;justify-content:center;width:30px;height:20px;flex:none}
+.bf3 .ncart[hidden],.bf3 .ncdot[hidden]{display:none}
+.bf3 .ncart .wiart,.ncsaved .ncsa .wiart{display:flex;width:100%;height:100%;align-items:center;justify-content:center}
+.bf3 .ncart svg,.bf3 .ncart img,.ncsaved .ncsa svg,.ncsaved .ncsa img{max-width:100%;max-height:100%}
+.bf3 .ncdot{width:9px;height:9px;border-radius:50%;background:#F5B83D;flex:none}
+.bf3 .ncpane{display:flex;flex-direction:column;gap:8px}
+.bf3 .ncpane[hidden]{display:none}
+/* είδος */
+.bf3 .nchero{position:relative;min-height:92px;border-radius:20px;background:radial-gradient(120% 100% at 50% 30%,color-mix(in srgb,var(--accent,#ff7a4d) 10%,var(--surface)),var(--surface));padding:6px 68px 10px 14px;display:flex;flex-direction:column;justify-content:flex-end;z-index:3}
+.bf3 .ncspi{position:absolute;left:10px;top:4px;width:calc(100% - 20px);height:46px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}
+.bf3 .ncspi[hidden]{display:none}
+.bf3 .nchn{position:relative;min-width:0}
+.bf3 .nchero .spwrap{position:relative}
+.bf3 .nchero .spwrap input{width:100%;box-sizing:border-box;border:0;border-bottom:1.5px dashed var(--line);border-radius:0;background:transparent;color:var(--ink);font:900 22px var(--font);padding:2px 0;min-height:36px;outline:none;box-shadow:none}
+.bf3 .nchero .spwrap input::placeholder{font-weight:650;opacity:.55}
+.bf3 .nchero .spwrap input:focus{border-bottom-color:var(--accent,#ff7a4d)}
+.bf3 .nclat{display:block;font-size:14px;color:var(--ink-2);font-style:italic;min-height:18px;margin-top:2px}
+.bf3 .nchero .bfic{position:absolute;right:12px;bottom:10px;width:48px;height:44px;border-radius:22px;border:0;background:var(--surface-2);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.bf3 .nchero .bfic svg{width:22px;height:22px}
+.bf3 .nctiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bf3 .nctile{height:56px;border-radius:16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 14px var(--font);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:4px 6px;min-width:0}
+.bf3 .nctile img{width:86%;height:22px;object-fit:contain}
+.bf3 .nctile .ncti0{font-size:20px;line-height:1;height:24px;display:flex;align-items:center}
+.bf3 .nctile .ncti0 svg{width:22px;height:22px}
+.bf3 .nctile .nctn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.bf3 .nctile.ncall{border-style:dashed;color:var(--accent,#ff7a4d)}
+/* βάρος / μήκος (τα ίδια πεδία, χωρίς πληκτρολόγιο κινητού) */
+.bf3 .ncwl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bf3 .ncwl[hidden]{display:none}
+.bf3 .ncwl .fld{position:relative;display:flex;flex-direction:column;gap:0;margin:0;background:var(--surface);border-radius:18px;padding:6px 14px 4px;border:2px solid transparent;cursor:pointer}
+.bf3 .ncwl .fld.ncact{border-color:var(--accent,#ff7a4d)}
+.bf3 .ncwl .fld>span{font:800 14px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2)}
+.bf3 .ncwl .fld input{border:0;background:transparent;box-shadow:none;font:900 28px var(--font);letter-spacing:-.02em;padding:0;height:38px;min-height:0;width:100%;color:var(--ink);caret-color:transparent;-moz-appearance:textfield;appearance:textfield;outline:none}
+.bf3 .ncwl .fld input::-webkit-outer-spin-button,.bf3 .ncwl .fld input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bf3 .ncwl .fld input::placeholder{color:transparent}
+.bf3 .ncwl .fld:has(input:placeholder-shown)::after{content:'—';position:absolute;left:14px;bottom:8px;font:900 28px var(--font);color:var(--ink-2);opacity:.45;pointer-events:none}
+.bf3 .ncwl .fld .measbtn{position:absolute;right:4px;top:2px;width:44px;height:44px;margin:0;padding:0;font-size:0;border-radius:22px;display:grid;place-items:center}
+.bf3 .ncwl .fld .measbtn::before{content:'📏';font-size:19px}
+.bf3 .ncsub{display:flex;align-items:center;gap:8px;margin-top:-4px}
+.bf3 .ncsub:has(.kgest[hidden]){display:none}
+.bf3 .ncsub .kgest{flex:1;min-width:0;margin:0}
+/* κατάσταση, πλήθος, μπάρα ορίου, σημειώσεις */
+.bf3 .ncstc{padding:6px;gap:4px}
+.bf3 .ncst{background:var(--surface-2)}
+.bf3 .ncst .bfseg-b{min-height:50px;font-size:16px}
+.bf3 .ncst .bfseg-b[aria-checked=true]{background:var(--accent,#ff7a4d);color:#1A0E08;font-weight:850;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.bf3 .ncst .bfseg-b.miss[aria-checked=true]{background:#d64535;color:#fff}
+.bf3 .ncmany[hidden]{display:none}
+.bf3 .nccnt{display:flex;align-items:center;gap:10px;padding:2px 6px 0 8px}
+.bf3 .nccnt>span{flex:1;min-width:0;font-size:15px;font-weight:600;color:var(--ink-2)}
+.bf3 .ncstp{width:44px;height:44px;border-radius:22px;border:0;background:var(--surface-2);color:var(--ink);font:700 22px var(--font);cursor:pointer;flex:none}
+.bf3 .nccn{min-width:28px;text-align:center;font-size:22px;font-weight:900}
+.bf3 .ncmany .bfwin{margin:2px 4px 4px;border:1px solid var(--line);border-radius:12px;padding:0 12px 8px}
+.bf3 .ncmany .bfwin:not([open]){padding-bottom:0}
+.bf3 .ncmany .bfwin>summary{padding:10px 0;font-size:14px;font-weight:700;color:var(--accent,#ff7a4d)}
+.bf3 .ncmany .bfwin[hidden]{display:none}
+.bf3 .ncbar{padding:4px 8px 2px}
+.bf3 .ncbar[hidden]{display:none}
+.bf3 .ncbr{display:flex;align-items:center;gap:10px}
+.bf3 .ncbt{flex:1;height:8px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden}
+.bf3 .ncbt i{position:absolute;top:0;left:0;height:100%;border-radius:4px;background:#7b929b}
+.bf3 .ncbt i.b2{background:var(--accent,#ff7a4d)}
+.bf3 .ncbar.over .ncbt i.b2{background:#F5B83D}
+.bf3 .ncbr b{font-size:15px;white-space:nowrap}
+.bf3 .ncbl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--ink-2);padding-top:4px}
+.bf3 .ncbl span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px;background:#7b929b}
+.bf3 .ncbl .k2::before{background:var(--accent,#ff7a4d)}
+.bf3 .ncbl .k3{flex:1;text-align:right}.bf3 .ncbl .k3::before{display:none}
+.bf3 .ncstc .lawnote{margin:4px 2px 2px;font-size:14px}
+.bf3 .lawnote.warn{color:var(--ink);background:color-mix(in srgb,#F5B83D 22%,var(--surface));border:1px solid #F5B83D;font-weight:650}
+/* Πότε · Πού */
+.bf3 .ncwhenc{padding:0 12px}
+.bf3 .bfcard.bflist>.bfline.ncwhen{gap:8px}
+.bf3 .ncwhen .ncwi{display:flex;width:26px;flex:none;color:var(--ink-2)}
+.bf3 .ncwhen .ncwi svg{width:24px;height:24px}
+.bf3 .ncwhen .bfll{min-width:0}
+.bf3 .ncwhen.ncamber .ncwi,.bf3 .ncwhen.ncamber .bflt{color:#e3a018}
+.bf3 .ncwhen i{font-size:22px;color:var(--ink-2)}
+.bf3 .ncwwp>.bfww{display:flex;flex-direction:column;gap:10px}
+.bf3 .ncwwp>.bfww[hidden]{display:none}
+.bf3 .ncwwh{display:flex;align-items:center;gap:6px;font-size:18px}
+.bf3 .ncwwh b{font-weight:850}
+.bf3 .ncwwok{margin-top:4px}
+.bf3.ncwwon .ncpane,.bf3.ncwwon .nctabs,.bf3.ncwwon .ncpad,.bf3.ncwwon .ncask{display:none!important} /* η αποθήκευση μένει ορατή και στο «Πότε & πού» (όπως πριν, όταν άνοιγε μέσα στη φόρμα) */
+.bf3 .ncdet{gap:8px}
+.bf3 .bfmorec>.bfmore>summary{display:none}
+/* αποθήκευση (σειρά DOM: «Αποθήκευση & κλείσιμο» πρώτο· θέση με order) */
+.sheet form.bform.bf3 .bfsavebar{display:flex;flex-wrap:nowrap;gap:10px;margin-top:auto;bottom:0;margin-bottom:0;padding:10px 16px calc(10px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)))}
+.sheet form.bform.bf3 .bfsavebar:has(.ncask:not([hidden])){flex-wrap:wrap}
+.bf3 .bfsavebar>button{min-width:0;white-space:normal;margin:0}
+.bf3 .bfsavebar .ncask{order:-2;flex:1 1 100%;min-height:44px;padding:0 14px;border-radius:14px;border:1.5px solid #F5B83D;background:color-mix(in srgb,#F5B83D 18%,var(--surface));color:var(--ink);font:800 14.5px var(--font);text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bf3 .bfsavebar .ncask[hidden]{display:none}
+.bf3 .bfsavebar .ncnext{order:-1;flex:1.7 1 0;width:auto;min-height:56px;font-size:17px;font-weight:850}
+.bf3 .bfsavebar .bfsave{flex:1 1 0;width:auto;min-height:56px;padding:0 10px;font-size:15px;line-height:1.15}
+.bf3 .bfsavebar .bfsave.pri{flex:1 1 100%}
+.bf3.ncpadon .bfsavebar{display:none!important}
+/* πληκτρολόγιο */
+.bf3 .ncpad{position:sticky;bottom:0;z-index:7;margin:auto -16px 0;padding:10px 16px calc(12px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));background:var(--surface);border-radius:20px 20px 0 0;box-shadow:0 -8px 20px rgba(0,0,0,.3)}
+.bf3 .ncpad[hidden]{display:none}
+.bf3 .ncpadh{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 8px;font-size:15px;font-weight:700;color:var(--ink-2)}
+.bf3 .ncpadh b{font-size:22px;font-weight:900;color:var(--ink)}
+.bf3 .nckeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bf3 .nckeys button{height:50px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:700 24px var(--font);cursor:pointer}
+.bf3 .nckeys .ncgo{grid-column:span 4;background:var(--accent,#ff7a4d);color:#1A0E08;font-size:18px;font-weight:850}
+/* πρόχειρο, ξενάγηση */
+.bf3 .ncdraft,.bf3 .nctour{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--accent,#ff7a4d) 14%,var(--surface));font-size:14px;line-height:1.35}
+.bf3 .ncdraft[hidden],.bf3 .nctour[hidden]{display:none}
+.bf3 .ncdraft>span{flex:1 1 60%;min-width:0}
+.bf3 .nctour>b{flex-basis:100%;font-size:14px;letter-spacing:.04em;text-transform:uppercase;color:var(--accent,#ff7a4d)}
+.bf3 .nctour>span{flex-basis:100%}
+.bf3 .nctr{display:flex;gap:8px;margin-left:auto}
+.bf3 .nchl{outline:2.5px solid var(--accent,#ff7a4d);outline-offset:3px}
+/* μήνυμα μετά την αποθήκευση */
+.ncsaved{position:fixed;left:12px;right:12px;bottom:calc(16px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));z-index:95;max-width:536px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:18px;background:#F2F8F9;color:#0A2230;box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.ncsaved .ncsa{flex:none;width:48px;height:32px;background:#0A2230;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:2px;box-sizing:border-box}
+.ncsaved .tx{flex:1 1 60%;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ncsaved .tx b{font-size:15px;font-weight:900}
+.ncsaved .tx small{font-size:14px;font-weight:700;color:#3C5A66;line-height:1.25;overflow-wrap:anywhere}
+.ncsaved .tx small.tail{color:#8A5A00}
+.ncsaved .ncsbs{flex:1 1 100%;display:flex;justify-content:flex-end;gap:8px}
+.ncsaved .ncsb{flex:none;height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #0A2230;background:transparent;color:#0A2230;font:800 14px var(--font);cursor:pointer}
+.ncsaved .ncsb.pri{background:#0A2230;color:#F2F8F9}
+/* μικρές οθόνες (π.χ. 360×740 με κουμπιά Android) */
+@media (max-height:780px){
+.bf3 .nctabs{padding:3px}
+.bf3 .nchero{min-height:70px;padding:6px 160px 8px 12px}
+.bf3 .ncspi{left:auto;right:64px;top:8px;width:96px;height:50px}
+.bf3 .nchero .spwrap input{font-size:20px;min-height:30px}
+.bf3 .nctile{height:48px}.bf3 .nctile img{width:70%;height:16px}
+.bf3 .ncwl .fld input{font-size:24px;height:32px}.bf3 .ncwl .fld:has(input:placeholder-shown)::after{font-size:24px;bottom:6px}
+.sheet form.bform.bf3 .bfsavebar{padding-top:8px}
+.bf3 .bfsavebar .ncnext,.bf3 .bfsavebar .bfsave{min-height:48px}
+.bf3 .nckeys button{height:46px}
+}
+html.nightred .bf3 .ncst .bfseg-b[aria-checked=true]{background:#000;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+/* newcatch-a: με ενεργή έξοδο (μπάρα ορίου) η καρτέλα χωρά ακόμα σε 390×844 με κουμπιά Android */
+.bf3 .ncbl .k3{display:none}
+.bf3 .ncbl{flex-wrap:nowrap;white-space:nowrap;padding-top:2px}
+.bf3 .ncbar{padding:2px 8px 0}
+.bf3 .nchero{min-height:84px}
+.bf3 .nctile{height:52px}.bf3 .nctile img{height:20px}
+.bf3 .bfcard.bflist>.bfline.ncwhen{min-height:50px;padding:6px 0}
+.bf3 .nchero{min-height:80px}.bf3 .ncspi{height:42px}
+@media (max-height:780px){
+.bf3 .nchero{min-height:66px}.bf3 .ncspi{height:46px}
+.bf3 .nctile{height:46px}.bf3 .nctile img{height:16px}
+.bf3 .bfcard.bflist>.bfline.ncwhen{min-height:46px;padding:4px 0}
+.bf3,.bf3 .ncpane{gap:7px}
+}
