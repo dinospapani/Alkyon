@@ -530,7 +530,7 @@ B.biteForm=function(edit,opt){
       if(B.bag&&tid&&stGet()==='kept'){ var la=pickLa||latinOf(sp.value); br=B.bag.of(tid,{kg:+kg.value||0,latin:la,species:sp.value,rel:false},e&&e.id); b0=B.bag.of(tid,null,e&&e.id); } }catch(x){ br=null; }
     barBox.hidden=!br; if(!br) return; var cap=br.cap||10, t0=b0?b0.kg:0, t1=Math.max(0,br.kg-t0), p0=Math.min(100,t0/cap*100), p1=Math.max(0,Math.min(100-p0,t1/cap*100));
     barI1.style.width=p0+'%'; barI2.style.left=p0+'%'; barI2.style.width=p1+'%'; barBox.classList.toggle('over',!!(br.over||br.near));
-    barTx.textContent=B.num(br.kg,1)+' / '+cap+' kg'; barTx.title=br.spear?T('όριο 5 kg + 1 ψάρι ανά ψαρά','limit 5 kg + 1 fish per angler'):T('όριο 10 kg, ή 5 kg + 1 ψάρι, ανά σκάφος','limit 10 kg, or 5 kg + 1 fish, per boat'); barLb.replaceChildren(t1>0?h('span',{},B.num(t0,1)+' + ',h('em',{text:T('αυτό ','this ')+B.num(t1,1)})):T('Σήμερα','Today')); /* newcatch-a: η επεξήγηση μέσα στη γραμμή, χωρίς υπόμνημα από κάτω */
+    barTx.textContent=br.plus1?B.num(br.rest,1)+' kg + 1 ✓':B.num(br.kg,1)+' / '+cap+' kg'; barBox.classList.toggle('plus1',!!br.plus1); /* 5 kg + 1 μεγάλο ψάρι: νόμιμο, όχι «12 / 10» */ barTx.title=br.spear?T('όριο 5 kg + 1 ψάρι ανά ψαρά','limit 5 kg + 1 fish per angler'):T('όριο 10 kg, ή 5 kg + 1 ψάρι, ανά σκάφος','limit 10 kg, or 5 kg + 1 fish, per boat'); barLb.replaceChildren(br.plus1?T('Με το +1 ψάρι ('+B.num(br.big,1)+' kg)','With the +1 fish ('+B.num(br.big,1)+' kg)'):t1>0?h('span',{},B.num(t0,1)+' + ',h('em',{text:T('αυτό ','this ')+B.num(t1,1)})):T('Σήμερα','Today')); /* newcatch-a: η επεξήγηση μέσα στη γραμμή, χωρίς υπόμνημα από κάτω */
     barK3.textContent=br.spear?T('+ 1 ψάρι · ανά ψαρά','+ 1 fish · per angler'):T('ή 5 kg + 1 · ανά σκάφος','or 5 kg + 1 · per boat'); }
   /* κάρτα είδους: εικόνα, όνομα (το ίδιο πεδίο αναζήτησης), λατινικό, 📷 */
   var heroImg=h('img',{class:'ncspi',alt:'',hidden:true}), heroLat=h('small',{class:'nclat'});
@@ -599,7 +599,7 @@ B.biteForm=function(edit,opt){
   function tourStart(){ var n=+ls.get(TOUR,0)||0; if(e||n>=3||!all.length||!draftBox.hidden||(opt&&(opt.auto||opt.voice))) return; ls.set(TOUR,n+1);
     var steps=[[stSeg,T('«Αφέθηκε» είναι πια εδώ. Πριν ήταν κρυμμένο στις Λεπτομέρειες, και το ψάρι μετρούσε στο όριο.','“Released” is now here. It used to be hidden in Details, and the fish counted towards the limit.')],
       [tabBtns.gear,T('Ο εξοπλισμός είναι στην καρτέλα «Εξοπλισμός». Η μικρή εικόνα δείχνει με τι ψαρεύεις.','Your gear is in the “Gear” tab. The small picture shows what you are fishing with.')],
-      [nextB,T('«Αποθήκευση · ίδιος εξοπλ.» γράφει το ψάρι και η φόρμα μένει ανοιχτή για το επόμενο, με τον ίδιο εξοπλισμό.','“Save · same gear next” saves the catch and keeps the form open for the next one, with the same gear.')]], i=0;
+      [nextB,T('«Αποθήκευση · ίδιος εξοπλ.» γράφει το ψάρι και η φόρμα μένει ανοιχτή για το επόμενο, με τον ίδιο εξοπλισμό.','“Save · same gear” saves the catch and keeps the form open for the next one, with the same gear.')]], i=0;
     function show(){ steps.forEach(function(s){ if(s[0]) s[0].classList.remove('nchl'); }); if(i>=steps.length){ tourBox.hidden=true; ls.set(TOUR,3); return; } var s=steps[i]; if(s[0]) s[0].classList.add('nchl');
       tourBox.replaceChildren(h('b',{text:T('Νέα φόρμα · ','New form · ')+(i+1)+'/'+steps.length}),h('span',{text:s[1]}),h('div',{class:'nctr'},h('button',{type:'button',class:'chip sm',text:T('Τέλος','Skip'),onclick:function(){ i=steps.length; show(); }}),h('button',{type:'button',class:'chip sm on',text:i<steps.length-1?T('Επόμενο','Next'):T('Εντάξει','Got it'),onclick:function(){ i++; show(); }}))); tourBox.hidden=false; }
     show(); }
@@ -620,10 +620,10 @@ B.biteForm=function(edit,opt){
     tm=setTimeout(kill,tail||(lostMsg&&lostMsg.length)?8000:5000); }
   function undoSave(id,addL){ var x=S.get('bites',id); if(!x) return; try{ S.phKeys(x).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); }catch(z){}
     adjLost(addL||[],1,null); S.remove('bites',id); recount(x.trip); B.emit('store','alkyon-bites'); if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
-    if(snap&&form&&document.body.contains(form)&&!sp.value.trim()&&!kg.value&&!len.value){ var q=snap; snap=null; sp.value=q.sp; pickLa=q.la; kg.value=q.kg; len.value=q.len; cntSet(q.cnt); notes.value=q.notes; if(q.st!=='kept') stSet(q.st); law(); }
+    if(snap&&form&&document.body.contains(form)&&!sp.value.trim()&&!kg.value&&!len.value){ var q=snap; snap=null; sp.value=q.sp; pickLa=q.la; kg.value=q.kg; len.value=q.len; cntSet(q.cnt); notes.value=q.notes; if(q.st!=='kept') stSet(q.st); law(); try{ if(q.szM){ szV=q.szV; szManual=true; szPaint(); } }catch(x){} } /* η Αναίρεση κρατά και το μέγεθος που διάλεξες με το χέρι */
     B.toast(T('Αναιρέθηκε: το ψάρι δεν αποθηκεύτηκε.','Undone: the catch was not saved.')); }
   /* «Αποθήκευση · ίδιος εξοπλ.»: μηδενίζουν είδος, βάρος, μήκος, πλήθος και κατάσταση· ο εξοπλισμός και το σημείο μένουν */
-  function resetNext(){ snap={sp:sp.value,la:pickLa,kg:kg.value,len:len.value,cnt:cntGet(),st:stGet(),notes:notes.value};
+  function resetNext(){ snap={sp:sp.value,la:pickLa,kg:kg.value,len:len.value,cnt:cntGet(),st:stGet(),notes:notes.value,szV:szV,szM:szManual};
     var wt=new Date(when.value||0).getTime(), wasNow=!(wt>0)||Math.abs(Date.now()-wt)<6*60000;
     saved=false; nextMode=false; rec=null; sure=false; err.textContent='';
     sp.value=''; pickLa=''; spSug.hidden=true; kg.value=''; kgAuto=false; kgEst.hidden=true; len.value=''; cntSet(1); wA.value=''; wB.value=''; wErr.textContent='';
@@ -633,7 +633,7 @@ B.biteForm=function(edit,opt){
     if(wasNow) when.value=nowLocal(); winSync(); if(where.value==='gps') locNow().then(function(){ try{ depFollow(); }catch(x){} }); else { try{ depFollow(); }catch(x){} }
     save.disabled=false; save.textContent=T('Αποθήκευση & κλείσιμο','Save & close'); if(nextB) nextB.disabled=false;
     tabGo('catch'); law(); try{ cephSync(); }catch(x){} wwPaint(); }
-  var nextB=!e?h('button',{type:'button',class:'btn pri ncnext',text:T('Αποθήκευση · ίδιος εξοπλ.','Save · same gear next'),onclick:function(){ nextMode=true; submit(); }}):null;
+  var nextB=!e?h('button',{type:'button',class:'btn pri ncnext',text:T('Αποθήκευση · ίδιος εξοπλ.','Save · same gear'),onclick:function(){ nextMode=true; submit(); }}):null;
   function ncPaint(){ try{ Object.keys(stBtns).forEach(function(k){ var on=k===stGet(); stBtns[k].setAttribute('aria-checked',String(on)); });
     cntN.textContent=String(cntGet()); var hasW=!!(wA.value&&wB.value); biteLink.hidden=!(cntGet()>=2||schoolSp()||wA.value||wB.value); biteLink.textContent=hasW?'⏱ '+wA.value+'–'+wB.value+' ›':T('+ από–έως','+ from–to'); biteLink.classList.toggle('on',hasW); barPaint(); heroPaint(); askPaint(); tilesSet(false); }catch(x){} }
   /* «+ από–έως» στην καρτέλα Ψάρι: από 2 ψάρια (mockup) ή για είδη κοπαδιού και για ένα (Dinos 11:06) → πάει στις ώρες στα Λοιπά */

@@ -12,10 +12,13 @@ function kept(b){ return b&&!b.miss&&!b.rel&&!b.deleted&&!b.gear&&!(B.pest&&B.pe
 function of(tripId,extra,skip){ if(!tripId) return null; var bs=[]; try{ bs=B.store.raw('bites').filter(function(b){ return b.trip===tripId&&b.id!==skip&&kept(b); }); }catch(e){}
   if(extra&&kept(extra)) bs.push(extra);
   var pos=null; for(var i=0;i<bs.length&&!pos;i++) if(typeof bs[i].lat==='number') pos=bs[i]; if(!pos&&B.lastPos) pos=B.lastPos(); if(!inCy(pos)) return null;
-  var spear=(B.prof&&B.prof())==='spear', kgs=bs.map(function(b){ return +b.kg||0; }), tot=kgs.reduce(function(a,b){ return a+b; },0), mx=kgs.length?Math.max.apply(null,kgs):0;
+  var spear=(B.prof&&B.prof())==='spear', kgs=bs.map(function(b){ return +b.kg||0; }), tot=kgs.reduce(function(a,b){ return a+b; },0);
+  /* newcatch-a (εξωτερικός έλεγχος): το «+1 ψάρι» είναι ΕΝΑ ψάρι· μια καταχώρηση με πολλά ψάρια (cnt ≥ 2) δεν μετρά ως το μεγάλο ψάρι */
+  var one1=bs.filter(function(b){ return !(b.many||(+b.cnt||1)>1); }).map(function(b){ return +b.kg||0; }), mx=one1.length?Math.max.apply(null,one1):0;
   var cap=spear?5:10, over=spear?(tot-mx>5):(tot>10&&tot-mx>5), near=!over&&(spear?tot-mx>4:tot>8&&tot-mx>4);
   var one=ONE.map(function(o){ var n=bs.filter(function(b){ return o[0].test(la(b))||o[1].test(b.species||''); }).length; return {name:o[2],n:n}; }).filter(function(x){ return x.n>=1; });
-  return {kg:Math.round(tot*10)/10,cap:cap,spear:spear,over:over,near:near,n:bs.length,one:one,oneOver:one.filter(function(x){ return x.n>1; })}; }
+  var plus1=!over&&mx>0&&(spear?tot>5:tot>10); /* μέσα στο όριο μόνο χάρη στο «+1 μεγάλο ψάρι» */
+  return {kg:Math.round(tot*10)/10,rest:Math.round((tot-mx)*10)/10,big:Math.round(mx*10)/10,plus1:plus1,cap:cap,spear:spear,over:over,near:near,n:bs.length,one:one,oneOver:one.filter(function(x){ return x.n>1; })}; }
 function text(r){ if(!r) return ''; var s=T('Κρατημένα σε αυτή την έξοδο: ','Kept on this trip: ')+B.num(r.kg,1)+' kg'+(r.spear?T(' (όριο 5 kg + 1 ψάρι)',' (limit 5 kg + 1 fish)'):T(' (όριο 10 kg, ή 5 kg + 1 ψάρι, ανά σκάφος)',' (limit 10 kg, or 5 kg + 1 fish, per boat)'));
   if(r.oneOver.length) return '⚠ '+r.oneOver.map(function(x){ return x.n+' '+x.name; }).join(', ')+T(': επιτρέπεται 1 ανά έξοδο. ',': only 1 allowed per trip. ')+s;
   if(r.over) return '⚠ '+T('Πέρασες το όριο ποσότητας. ','Over the bag limit. ')+s;
