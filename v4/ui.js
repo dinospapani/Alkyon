@@ -104,6 +104,30 @@ window.addEventListener('popstate',function(ev){ if(selfBack){ selfBack=false; r
   if(!hEntry) return; hEntry=false;
   if(openSheet){ var o=openSheet; if(o._inner&&o._inner()){ try{ history.pushState({alks:1},''); hEntry=true; }catch(e){} return; } try{ o.close(false,o._back&&o._back()?'back':'user'); }catch(e){} if(openSheet){ try{ history.pushState({alks:1},''); hEntry=true; }catch(e){} } } });
 function dropLimbo(){ if(!limbo) return; clearTimeout(limbo.tm); var a=limbo.api; limbo=null; a._kill(); }
+/* forms-kb 1.14.248 (Dinos 11/12 21:09 «ναι», έλεγχος φορμών): όσο γράφεις σε πεδίο μέσα σε φύλλο, τα σταθερά κουμπιά αποθήκευσης
+   κρύβονται (body.kbon, CSS) και το πεδίο μένει στο ορατό κομμάτι, κάτω από σταθερές καρτέλες. Ξαναφαίνονται μόλις κλείσει το πληκτρολόγιο. */
+(function(){ var kbT=null, maxH=0, lastW=0;
+  function isTxt(el){ if(!el||!el.closest) return false; if(el.tagName==='TEXTAREA') return !el.readOnly; if(el.tagName!=='INPUT') return false;
+    if(el.readOnly||el.disabled||el.inputMode==='none') return false; return /^(text|search|email|tel|number|password|url|)$/.test(el.type||''); }
+  function inSheet(el){ return !!(el&&el.closest&&el.closest('.sheet')); }
+  function vh(){ var vv=window.visualViewport; return vv?vv.height:innerHeight; }
+  function meas(){ if(innerWidth!==lastW){ lastW=innerWidth; maxH=0; } maxH=Math.max(maxH,vh(),innerHeight); }
+  /* πληκτρολόγιο ανοιχτό = πεδίο κειμένου σε φύλλο ΚΑΙ η ορατή περιοχή μίκρυνε (Android: μικραίνει το παράθυρο· iPhone: το visualViewport).
+     Χωρίς πληκτρολόγιο (υπολογιστής, ή «Πίσω» που το κλείνει με το πεδίο ακόμα ενεργό) τα κουμπιά μένουν. */
+  function paint(){ var a=document.activeElement, on=isTxt(a)&&inSheet(a)&&maxH>0&&vh()<maxH*0.85; document.body.classList.toggle('kbon',on); return on; }
+  function show(el){ if(document.activeElement!==el) return; var bd=el.closest('.sheet>.body'); if(!bd) return;
+    var r=el.getBoundingClientRect(), br=bd.getBoundingClientRect(), vv=window.visualViewport, vb=vv?vv.height+(vv.offsetTop||0):innerHeight;
+    var top=br.top; [].forEach.call(bd.querySelectorAll('.nctabs'),function(t){ var tr=t.getBoundingClientRect(); if(tr.height&&tr.top<=br.top+4) top=Math.max(top,tr.bottom); });
+    if(vv&&vv.offsetTop) top=Math.max(top,vv.offsetTop);
+    var bot=Math.min(br.bottom,vb); if(bot-top<r.height+16) bot=top+r.height+16;
+    if(r.top<top+8||r.bottom>bot-8) bd.scrollTop+=r.top-(top+Math.max(8,(bot-top-r.height)/3)); }
+  function upd(){ meas(); paint(); var a=document.activeElement; if(isTxt(a)&&inSheet(a)){ clearTimeout(kbT); kbT=setTimeout(function(){ paint(); show(a); },120); } }
+  meas();
+  document.addEventListener('focusin',function(ev){ var el=ev.target; if(!isTxt(el)||!inSheet(el)) return; meas(); clearTimeout(kbT); kbT=setTimeout(function(){ paint(); show(el); },350); },true);
+  document.addEventListener('focusout',function(){ setTimeout(paint,150); },true);
+  try{ if(window.visualViewport) visualViewport.addEventListener('resize',upd); }catch(e){} window.addEventListener('resize',upd);
+  window.addEventListener('orientationchange',function(){ lastW=-1; setTimeout(upd,400); });
+})();
 function sheet(o){
   var parent=null, back=null;
   if(o.stack&&openSheet){ parent=openSheet; }
