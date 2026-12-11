@@ -4098,7 +4098,7 @@ with sync_playwright() as p:
           /* 1: πάνω μπάρα = σημείο Τομής με τον ίδιο άνεμο με το πλαίσιο */ o.bar=(document.querySelector('.mcbar .mct')||{}).textContent||''; o.cap=(document.querySelector('.scpills')||{}).innerText||'';
           /* 6: ώρα + Δείκτης πάνω από τα 48 px των κουμπιών Android στο μεσαίο */ o.idxBot=R(q('.scidx')).bottom; o.lvtBot=R(q('.sclvt')).bottom; o.vh=innerHeight;
           /* 12: 30/60/90 στη γραμμή */ o.ticks=[...document.querySelectorAll('.leaflet-marker-icon.sctk')].filter(e=>R(e).height>0&&getComputedStyle(e).display!=='none').map(e=>e.textContent.trim());
-          /* 13: απόσταση + από πού */ o.act=(q('.scaimh .scact')||{}).textContent||''; o.cal=(q('.scaim .sccal')||{}).textContent||'';
+          /* 13: απόσταση + από πού */ o.act=(q('.scaimh .scact')||{}).textContent||''; o.cal=(q('.scaim .scdist')||{}).textContent||'';
           /* 2/3: ετικέτες γραφήματος */ window.__ft=[]; AK.section._req(); await W(400); o.ft=window.__ft.slice();
           /* 10: ετικέτα «Σημάδεψε» σε 8 κατευθύνσεις — όχι πάνω στο «Πέφτει», στον ψαρά, στη λαβή */
           const ovl=(a,b)=>!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom); o.aimSeen=0;
