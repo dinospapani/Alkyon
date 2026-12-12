@@ -1690,3 +1690,5 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncglk[open]>summary .ncglkp{display:none}
 .rigst{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
 .rigst p{margin:4px 0}
+/* nc254: σημείωση νόμου κάτω από το «Φως» */
+.lnbox .lnlaw{margin:0;padding:8px 10px;border-radius:10px;background:rgba(245,184,61,.14);border-left:3px solid #F5B83D;color:var(--ink);font:600 13px/1.4 var(--font)}

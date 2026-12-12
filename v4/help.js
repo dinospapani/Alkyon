@@ -144,6 +144,9 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.254',[T('Φως στη γραμμή καλαμαριέρων: όπου ο νόμος απαγορεύει τις φωτεινές πηγές (Κύπρος, Ελλάδα), βγαίνει μια σημείωση. Το ψάρι αποθηκεύεται κανονικά και το φως δεν φαίνεται όταν το μοιράζεσαι. Νέο: «Starlight στο καλάμι (δείκτης)».','Light on a squid-jig line: where the law does not allow light sources (Cyprus, Greece) a note appears. The catch is saved as usual and the light is not shown when you share it. New: “Light stick on rod (bite indicator)”.'),
+   T('Μέθοδοι: χωριστές κάρτες «Καλαμάρια», «Θράψαλα» και νέα «Σουπιές» (καλαμαριέρα αργά στον βυθό, καθετή σε ποσειδωνία, αργή συρτή, ζωντανή γαρίδα ή ψαράκι).','Methods: separate “Squid”, “Flying squid” and new “Cuttlefish” cards (slow squid jig on the bottom, vertical over seagrass, slow trolling, live shrimp or baitfish).'),
+   T('Είδη: «Θράψαλο κόκκινο (Illex)» και «Θράψαλο (δεν ξέρω ποιο)», για όταν δεν ξεχωρίζεις. Το Illex μπήκε και στο «Συνήθως συχνάζουν» της Τομής.','Species: “Broadtail shortfin squid (Illex)” and “Flying squid (not sure which)”, for when you cannot tell them apart. Illex is now in the section view’s “Usually found”.')]],
  ['1.14.253',[T('Νέο ψάρι σε έξοδο: στο «Τεχνητό» το πρώτο φίλτρο είναι «Αυτής της εξόδου», με τα τεχνητά που διάλεξες στην έναρξη. Το «Όλα» δείχνει όλα τα δικά σου.','New catch during a trip: in “Lure” the first filter is “This trip”, with the lures you picked at the start. “All” shows all of yours.'),
    T('Πότε και πού: η μπάρα «Στη διαδρομή» αλλάζει ώρα και θέση μαζί, από τη διαδρομή της εξόδου.','When & where: the “On the track” slider changes time and position together, from your trip track.'),
    T('«Οποιοσδήποτε τύπος»: πρώτα οι τύποι που χρησιμοποιείς πιο συχνά· οι κλειστές ομάδες δείχνουν 3 μικρές εικόνες.','“Any type”: your most used types come first; closed groups show 3 small pictures.'),

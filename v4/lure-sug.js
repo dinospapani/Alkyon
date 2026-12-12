@@ -14,7 +14,7 @@ var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
 var K=4, MIN_BITES=5, SLICE=30*60000;
 var PASSIVE_RE=/^(δίχτυ|δίχτυα|παραγάδι|ζεμπίλι \/ παγίδα|ζεμπίλι|κλουβί|net|nets|longline|trap \/ pot|trap|pot)$/i;
 /* ομάδες ειδών (ίδιες με τον χάρτη, map-view.js FISH_GROUPS) για το blending είδος ← ομάδα */
-var GROUPS=[['ceph',/^(loligo|sepia|octopus|sepioteuthis|illex|todarodes|alloteuthis|eledone)\b/i,/καλαμ|σουπι|χταπ|θράψαλ|squid|cuttle|octopus/i],
+var GROUPS=[['ceph',/^(loligo|sepia|octopus|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis|eledone)\b/i,/καλαμ|σουπι|χταπ|θράψαλ|squid|cuttle|octopus/i],
   ['grouper',/^(epinephelus|mycteroperca|cephalopholis|polyprion)\b/i,/σφυρίδ|ροφ|στήρα|βλάχ|grouper|wreckfish/i],['bass',/^(dicentrarchus)\b/i,/λαβρ|seabass|sea bass/i],
   ['pelagic',/^(thunnus|euthynnus|sarda|seriola|lichia|coryphaena|scomber|auxis|pomatomus|sphyraena|trachinotus|scomberomorus|katsuwonus|xiphias)\b/i,/τόνο|παλαμ|μαγιάτικ|λίτσα|λύτσα|κυνηγ|σκουμπρ|κολι|γοφάρ|λούτζ|ξιφί|tuna|bonito|amberjack|leerfish|dolphinfish|mackerel|bluefish|barracuda|swordfish/i],
   ['sparid',/^(diplodus|sparus|pagrus|pagellus|dentex|oblada|lithognathus|spondyliosoma|sarpa|boops|crenidens)\b/i,/σαργ|τσιπούρ|φαγκρ|λυθρίν|μουρμ|συναγρίδ|μελανούρ|σκαθάρ|σάλπα|γόπα|bream|dentex|pandora|porgy/i],['mullet',/^(mullus)\b/i,/μπαρμπούν|κουτσομούρ|red mullet|goatfish/i]];
