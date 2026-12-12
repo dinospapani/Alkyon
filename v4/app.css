@@ -1706,7 +1706,7 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncgother .ncmcur .ncmx{border:0;background:transparent;color:inherit;font:700 18px var(--font);min-width:32px;min-height:32px;cursor:pointer}
 .ncgother .ncmoth{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);padding:0 14px;font:500 16px var(--font)}
 /* nc258 (εξωτερικός έλεγχος): «Έτοιμο» πάντα ορατό πάνω από τα κουμπιά Android · ήπιο chip AUTO · ✓ στην επιλεγμένη κάρτα · σημείωση νόμου */
-.ncgsheet .ncgok{position:sticky;bottom:max(8px,var(--safe-b,0px),var(--safe-area-inset-bottom,0px));z-index:3;box-shadow:0 12px 0 12px var(--bg),0 -12px 0 4px var(--bg)}
+.ncgsheet .ncgok{position:sticky;bottom:max(8px,var(--safe-b,0px),var(--safe-area-inset-bottom,0px));z-index:3;box-shadow:0 60px 0 60px var(--bg),0 -12px 0 4px var(--bg)}
 .ncgother .ncmcur .chip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--ink);border:1.5px solid var(--accent);font-weight:700}
 .ncgother .ncmcur .ncmx{min-width:44px;min-height:44px;margin:-6px -10px -6px 0}
 .ncgsheet .ncgmc{position:relative}
