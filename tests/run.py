@@ -6476,6 +6476,40 @@ with sync_playwright() as p:
     check('nc254: «Φως» 4 επιλογές· Προβολέας/Starlight γραμμής → σημείωση νόμου Κύπρου· Starlight καλαμιού → χωρίς σημείωση', all(o['lightOpts']==4 and re.search('Κύπρο|Cyprus',o['lawLamp']) and re.search('Κύπρο|Cyprus',o['lawStick']) and not o['lawRod'] for _,o,_e in _p4), _p4)
     check('nc254: χωρίς σφάλματα JS', all(not e for *_x,e in _p4), _p4)
 
+    print('# nc255 (1.14.255, Dinos 12/12 08:51): «Τα δικά σου» — πρόταση από το ιστορικό, ένα πάτημα, Αναίρεση, «Να το κρατήσω;», ★, πηγή rec.mine, Εξοπλισμός')
+    _d1=time.strftime('%Y-%m-%d',time.localtime(time.time()-5*86400)); _d2=time.strftime('%Y-%m-%d',time.localtime(time.time()-2*86400))
+    _bs5=json.dumps(json.dumps([{'id':'M%d'%i,'date':d,'time':'07:%02d'%(10+i),'species':'Σαργός','latin':'Diplodus sargus','lat':34.9,'lon':33.6,'tech':'Βυθού','bait':'Σαρδέλα','prof':'boat','_u':1} for i,d in enumerate([_d1,_d1,_d2])]))
+    _p5=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p5){sessionStorage.__p5=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-tackle','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%_bs5)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p5.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), tk=()=>JSON.parse(localStorage.getItem('alkyon-tackle')||'[]');
+          const spSet=async(s)=>{ const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value=EN?'White seabream':'Σαργός'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300); };
+          const save=async(s)=>{ [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900); const q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save|Χωριστό|Separate/.test(x.textContent)); if(y){ y.click(); await W(700); } };
+          AK.biteForm(); await W(1200); let s=top(); await spSet(s);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(300);
+          const chips=()=>[...top().querySelectorAll('.ncminer .chip')]; o.chips0=chips().map(x=>x.textContent);
+          const t0=s.querySelector('.ncgr[data-k=pick]').textContent;
+          chips()[0]&&chips()[0].click(); await W(400); o.toast1=(document.querySelector('.toast.on')||{}).textContent||''; o.ap=(top().querySelector('.ncmineap')||{}).textContent||'';
+          o.pick1=top().querySelector('.ncgr[data-k=pick]').textContent; o.meth1=top().querySelector('.ncgr[data-k=meth]').textContent;
+          const und=[...document.querySelectorAll('.toast.on .tact')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(und){ und.click(); await W(300); } o.pickU=top().querySelector('.ncgr[data-k=pick]').textContent; o.pick0=t0;
+          chips()[0].click(); await W(400); document.querySelectorAll('.toast').forEach(t=>t.classList.remove('on'));
+          await save(s); const r=bites().filter(x=>!/^M/.test(x.id)).pop()||{}; o.r={tech:r.tech,bait:r.bait,mine:r.mine};
+          await W(1500); o.ask=(document.querySelector('.toast.on')||{}).textContent||''; const kp=[...document.querySelectorAll('.toast.on .tact')].find(x=>/Κράτα|Keep/.test(x.textContent)); if(kp){ kp.click(); await W(400); }
+          o.mine=tk().filter(x=>x.type==='mine').map(x=>({name:x.name,star:x.star,tech:x.tech,bait:x.bait}));
+          // νέο ψάρι: ★ πρώτο, χωρίς πρόταση για τον ίδιο συνδυασμό
+          AK.biteForm(); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(300); o.chips2=chips().map(x=>x.textContent); AK.closeSheet(); await W(300);
+          location.hash='#tackle'; await W(1500); o.tkSec=[...document.querySelectorAll('h3.listh')].map(x=>x.textContent).filter(t=>/Τα δικά σου|Yours/.test(t));
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc255: 3 ίδια ψάρια σε 2 μέρες → πρόταση «Τα δικά σου» με 3×', all(len(o['chips0'])==1 and '3×' in o['chips0'][0] for _,o,_e in _p5), _p5)
+    check('nc255: ένα πάτημα → μέθοδος και δόλωμα συμπληρώνονται, σήμανση AUTO, Αναίρεση γυρίζει πίσω', all(re.search('Σαρδέλα|Sardine',o['pick1']) and re.search('Βυθού|Bottom',o['meth1']) and 'AUTO' in o['ap'] and o['pickU']==o['pick0'] for _,o,_e in _p5), _p5)
+    check('nc255: αποθήκευση → ρητές τιμές + rec.mine (πηγή)', all(o['r']['tech']=='Βυθού' and o['r']['bait']=='Σαρδέλα' and o['r']['mine']=='sug' for _,o,_e in _p5), _p5)
+    check('nc255: «Να το κρατήσω;» → Κράτα → κομμάτι «mine» με ★', all(re.search('κρατήσω|Keep it',o['ask']) and len(o['mine'])==1 and o['mine'][0]['star'] for _,o,_e in _p5), _p5)
+    check('nc255: επόμενο ψάρι: ★ πρώτο, χωρίς διπλή πρόταση· Εξοπλισμός › «Τα δικά σου (1)»', all(len(o['chips2'])==1 and '×' not in o['chips2'][0] and o['tkSec'] and '(1)' in o['tkSec'][0] for _,o,_e in _p5), _p5)
+    check('nc255: χωρίς σφάλματα JS', all(not e for *_x,e in _p5), _p5)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)

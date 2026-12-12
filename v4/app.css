@@ -1692,3 +1692,10 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .rigst p{margin:4px 0}
 /* nc254: σημείωση νόμου κάτω από το «Φως» */
 .lnbox .lnlaw{margin:0;padding:8px 10px;border-radius:10px;background:rgba(245,184,61,.14);border-left:3px solid #F5B83D;color:var(--ink);font:600 13px/1.4 var(--font)}
+/* nc255 1.14.255: «Τα δικά σου» */
+.ncmine{margin:0 0 10px}
+.ncmine .ncmineh{margin:2px 2px 6px}
+.ncmine .ncminer{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.ncmine .ncminer .chip{flex:none;min-height:44px;max-width:72vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ncmine .ncminer .chip.ncmsug{border-style:dashed}
+.ncmine .ncmineap{display:block;margin:6px 2px 0;color:var(--ink-2);font:600 12px var(--font)}
