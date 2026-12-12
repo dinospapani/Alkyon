@@ -215,7 +215,14 @@ function perf(c,isSet){ if(!c.f) return ''; var o=[c.f+' '+(c.f===1?T('ψάρι'
   if(c.last) o.push(ago(c.last)); return o.join(' · '); }
 function rigSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-label':T('Όνομα αρματωσιάς','Rig name')});
   var names=(r.jigs||[]).map(function(id,i){ var x=id&&items().filter(function(y){ return y.id===id; })[0]; return h('li',{text:(i+1)+'. '+(x?(x.name||''):T('άδεια θέση','empty'))}); });
-  var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('p',{class:'sub',text:T('Από πάνω (σκάφος) προς τα κάτω (βαρίδι)','From top (boat) to bottom (sinker)')+(r.k?' · '+r.k+' g':'')}),h('ol',{class:'rigol'},names),
+  /* nc253: πρώτα στατιστικά ανά θέση και ανά χρώμα (μόνο ψάρια με ★· «πόσα» ανά θέση όπου δόθηκαν) */
+  var ps={}, cs={}, unk=0, tot=0, colN=function(x){ try{ var k=(B.lure&&B.lure.colors?B.lure.colors(x):[])[0]; if(!k) return x.color||''; var P=(B.lure.PAL||[]).concat(B.lure.FOIL||[]); for(var i=0;i<P.length;i++) if(P[i][0]===k) return P[i][1]; return k; }catch(z){ return x.color||''; } };
+  S().raw('bites').forEach(function(b){ if(b.deleted||!b.line||b.line.rig!==r.id) return; var L=b.line, st=L.st||[]; if(!st.length){ unk+=(+b.cnt||1); return; }
+    st.forEach(function(p){ var n=(L.c&&L.c[p])||1; tot+=n; ps[p]=(ps[p]||0)+n; var id=(L.s||[])[p-1], x=id&&items().filter(function(y){ return y.id===id; })[0], cn=x?colN(x):''; if(cn) cs[cn]=(cs[cn]||0)+n; }); });
+  var stx=null; if(tot||unk){ var pl=Object.keys(ps).sort(function(a,c){ return a-c; }).map(function(p){ return p+': '+ps[p]; }).join(' · '), cl=Object.keys(cs).sort(function(a,c){ return cs[c]-cs[a]; }).map(function(k){ return k+' '+cs[k]; }).join(' · ');
+    stx=h('div',{class:'rigst'},h('b',{text:T('Τι τσίμπησε','What caught')}),pl?h('p',{class:'sub',text:T('Ανά θέση (★): ','By position (★): ')+pl}):null,cl?h('p',{class:'sub',text:T('Ανά χρώμα: ','By colour: ')+cl}):null,unk?h('p',{class:'sub',text:T('Χωρίς ★ (δεν ξέρω θέση): ','No ★ (position unknown): ')+unk}):null,
+      h('small',{class:'sub',text:T('Λίγα ψάρια = μόνο ένδειξη.','Few catches = only a hint.')})); }
+  var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('p',{class:'sub',text:T('Από πάνω (σκάφος) προς τα κάτω (βαρίδι)','From top (boat) to bottom (sinker)')+(r.k?' · '+r.k+' g':'')}),h('ol',{class:'rigol'},names),stx,
     h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ var v=nm.value.trim(); if(v&&v!==r.name) S().save('tackle',Object.assign({},r,{name:v})); sh.close(); draw(); }}),
     h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(r.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(r.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',r.id); sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}));
   sh=B.sheet({title:T('Αρματωσιά','Rig'),body:b}); }

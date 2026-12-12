@@ -6396,6 +6396,55 @@ with sync_playwright() as p:
     check('nc252: Εξοπλισμός → ενότητα «Αρματωσιές (1)»', all(o['tkRig'] and '(1)' in o['tkRig'][0] for _,o,_e in _p2), _p2)
     check('nc252: χωρίς σφάλματα JS', all(not e for *_x,e in _p2), _p2)
 
+    print('# nc253 (1.14.253, Dinos 12/12 05:44): «Αυτής της εξόδου», «Στη διαδρομή», «Πιο συχνοί τύποι», Θράψαλο Illex, στατιστικά αρματωσιάς')
+    _now=int(time.time()*1000)
+    _tk3=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','_u':1},{'id':'J3','type':'lure','name':'Jig Glow','kind':'egi','_u':1},{'id':'X1','type':'lure','name':'Popper','kind':'popper','_u':1},
+        {'id':'R1','type':'rig','name':'Καθετή 2','jigs':['J1','J2'],'k':150,'sp':'squid','v':1,'_u':1}]))
+    _bs3=json.dumps(json.dumps([{'id':'Q1','date':time.strftime('%Y-%m-%d',time.localtime(time.time()-3*86400)),'time':'20:00','species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.9,'lon':33.6,'lk':'trsq','line':{'s':['J1','J2'],'st':[2],'c':{},'rig':'R1','rv':1},'prof':'boat','_u':1},
+        {'id':'Q2','date':time.strftime('%Y-%m-%d',time.localtime(time.time()-3*86400)),'time':'20:10','species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.9,'lon':33.6,'lk':'trsq','prof':'boat','_u':1}]))
+    _pts=json.dumps([[34.90,33.65,_now-40*60000],[34.905,33.655,_now-30*60000],[34.91,33.66,_now-20*60000],[34.92,33.67,_now-60000]])
+    _p3=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.92,'longitude':33.67})
+        c.add_init_script("if(!sessionStorage.__p3){sessionStorage.__p3=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T1',start:%d,due:%d,prof:'boat',lure:{box:['J1','J2']}}));localStorage.setItem('alkyon-track',JSON.stringify({id:'T1',pts:%s,m:1500}));localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_tk3,_bs3,_now-45*60000,_now+3600000,_pts))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p3.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(); await W(1300); let s=top();
+          // Illex στην αναζήτηση
+          const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value='Illex'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+          o.illex=[...s.querySelectorAll('.spsug .sugi')].map(x=>x.textContent).join('|');
+          const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300);
+          // Τεχνητό: «Αυτής της εξόδου»
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600); let ps=top();
+          const tc=[...ps.querySelectorAll('.ncgbox .chip')].find(x=>/Αυτής της εξόδου|This trip/.test(x.textContent)); o.tripChip=tc?tc.textContent:''; o.tripOn=tc?tc.getAttribute('aria-pressed'):'';
+          o.vis=[...ps.querySelectorAll('.wic[data-id]')].filter(x=>!x.hidden&&!x.closest('[hidden]')).map(x=>x.querySelector('b').textContent).sort();
+          const all=[...ps.querySelectorAll('.ncgbox .chip')].find(x=>/^(Όλα|All)$/.test(x.textContent.trim())); if(all){ all.click(); await W(250); } ps=top();
+          o.visAll=[...ps.querySelectorAll('.wic[data-id]')].filter(x=>!x.hidden).length;
+          // «Οποιοσδήποτε τύπος»: «Πιο συχνοί τύποι» πρώτη, ανοιχτή· κλειστή ομάδα με 3 εικόνες
+          const any=ps.querySelector('.ncgany'); if(any) any.open=true; await W(100);
+          const gs=[...ps.querySelectorAll('.ncglk')]; o.g0=gs[0]?gs[0].querySelector('summary').textContent:''; o.g0open=gs[0]?gs[0].open:false; o.peek=gs[1]?gs[1].querySelectorAll('.ncglkp .wiart').length:0;
+          (ps.querySelector('.ncgok')).click(); await W(400);
+          // Στη διαδρομή
+          s.querySelector('.ncwhen').click(); await W(300);
+          const rg=s.querySelector('.nctrk'); o.trk=!!rg; if(rg){ rg.value='0'; rg.dispatchEvent(new Event('input',{bubbles:true})); await W(300); o.trkLbl=(s.querySelector('.nctrkl')||{}).textContent||''; }
+          s.querySelector('.ncwwok').click(); await W(300);
+          [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900);
+          let q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save|Χωριστό|Separate/.test(x.textContent)); if(y){ y.click(); await W(700); }
+          const r=bites().filter(x=>x.id!=='Q1'&&x.id!=='Q2').pop()||{}; o.r={lat:r.lat,lon:r.lon,time:r.time,latin:r.latin};
+          const d0=new Date(JSON.parse(localStorage.getItem('alkyon-track')).pts[0][2]); o.t0=String(d0.getHours()).padStart(2,'0')+':'+String(d0.getMinutes()).padStart(2,'0');
+          // στατιστικά αρματωσιάς
+          AK.closeSheet&&AK.closeSheet(); location.hash='#tackle'; await W(1500);
+          const rb=[...document.querySelectorAll('.list .li')].find(x=>/Καθετή 2/.test(x.textContent)); if(rb){ rb.click(); await W(500); }
+          o.rigSt=(document.querySelector('.rigst')||{}).textContent||'';
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc253: Θράψαλο Illex στην αναζήτηση είδους', all(re.search('Illex',o['illex']) for _,o,_e in _p3), _p3)
+    check('nc253: σε έξοδο, φίλτρο «Αυτής της εξόδου · 2» πατημένο, δείχνει μόνο τα τεχνητά της εξόδου· «Όλα» δείχνει όλα', all(re.search('2',o['tripChip']) and o['tripOn']=='true' and o['vis']==['Jig Green','Jig Pink'] and o['visAll']==4 for _,o,_e in _p3), _p3)
+    check('nc253: «Πιο συχνοί τύποι» πρώτη και ανοιχτή· κλειστή ομάδα με 3 μικρές εικόνες', all(re.search('Πιο συχνοί|Most used',o['g0']) and o['g0open'] and o['peek']==3 for _,o,_e in _p3), _p3)
+    check('nc253: «Στη διαδρομή» στην αρχή → ώρα και θέση του πρώτου σημείου', all(o['trk'] and o['r']['lat']==34.9 and o['r']['lon']==33.65 and o['r']['time']==o['t0'] for _,o,_e in _p3), _p3)
+    check('nc253: Εξοπλισμός › αρματωσιά: ανά θέση (★) και «Χωρίς ★» ', all(re.search('2: 1',o['rigSt']) for _,o,_e in _p3), _p3)
+    check('nc253: χωρίς σφάλματα JS', all(not e for *_x,e in _p3), _p3)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)

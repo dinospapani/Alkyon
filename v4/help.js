@@ -144,6 +144,10 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.253',[T('Νέο ψάρι σε έξοδο: στο «Τεχνητό» το πρώτο φίλτρο είναι «Αυτής της εξόδου», με τα τεχνητά που διάλεξες στην έναρξη. Το «Όλα» δείχνει όλα τα δικά σου.','New catch during a trip: in “Lure” the first filter is “This trip”, with the lures you picked at the start. “All” shows all of yours.'),
+   T('Πότε και πού: η μπάρα «Στη διαδρομή» αλλάζει ώρα και θέση μαζί, από τη διαδρομή της εξόδου.','When & where: the “On the track” slider changes time and position together, from your trip track.'),
+   T('«Οποιοσδήποτε τύπος»: πρώτα οι τύποι που χρησιμοποιείς πιο συχνά· οι κλειστές ομάδες δείχνουν 3 μικρές εικόνες.','“Any type”: your most used types come first; closed groups show 3 small pictures.'),
+   T('Καλαμαριέρες: νέο «Φωσφοριζέ (glow)». Αρματωσιές: στο Προφίλ › Εξοπλισμός δες πόσα τσίμπησαν ανά θέση και ανά χρώμα. Νέο είδος: Θράψαλο Illex.','Squid jigs: new “Glow”. Rigs: in Profile › Tackle see catches by position and by colour. New species: Broadtail shortfin squid (Illex).')]],
  ['1.14.252',[T('Καλαμάρια και θράψαλα: στο «Τεχνητό» διαλέγεις «Πολλές στη γραμμή» και βάζεις τις καλαμαριέρες με τη σειρά από πάνω (σκάφος) προς τα κάτω (βαρίδι), έως 10 θέσεις. Πάτα μια θέση και μετά μια καλαμαριέρα για να την αλλάξεις.','Squid and flying squid: in “Lure” pick “Several on the line” and add your jigs in order from the top (boat) to the bottom (sinker), up to 10 slots. Tap a slot, then a jig, to change it.'),
    T('Το ★ δίπλα σε κάθε θέση σημαίνει «τσίμπησε εδώ». Μπορείς να βάλεις περισσότερα από ένα ή κανένα αν δεν ξέρεις.','The ★ next to each slot means “caught here”. You can mark more than one, or none if you are not sure.'),
    T('Νέα προαιρετικά πεδία: βαρίδι, βάθος που σταμάτησε η γραμμή, παράσυρση ή άγκυρα, φως και μηχανάκι. Το επόμενο ψάρι της ίδιας μέρας τα παίρνει αυτόματα.','New optional fields: sinker, depth the line stopped at, drifting or anchored, light, and reel. The next catch of the same day fills them in automatically.'),

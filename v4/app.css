@@ -1678,3 +1678,15 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .lnrow .lnc{flex:none;width:52px;min-height:52px;border-radius:12px;border:1.5px solid var(--accent);background:var(--surface-2);color:var(--ink);text-align:center;font:700 16px var(--font);padding:0}
 .lnrow{min-width:0}.lnslot{min-width:0}.lnline{min-width:0;max-width:100%}
 .lnrow .lnst,.lnrow .lnc{width:46px}
+/* nc253 1.14.253: μπάρα «Στη διαδρομή», φίλτρο «Αυτής της εξόδου», εικόνες σε κλειστές ομάδες τύπων, στατιστικά αρματωσιάς */
+.nctrkbox{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.nctrkbox .nctrk{width:100%;min-height:44px;accent-color:var(--accent)}
+.nctrkbox .nctrkl{font:700 14px var(--font);color:var(--ink)}
+.ncgbox .chip.nctrip{border-color:var(--accent)}
+.ncglk>summary{display:flex;align-items:center;gap:8px}
+.ncglk>summary .ncglkp{display:inline-flex;gap:4px;margin-left:auto}
+.ncglk>summary .ncglkp .wiart{width:34px;height:20px;display:inline-block}
+.ncglk>summary .ncglkp .wiart svg,.ncglk>summary .ncglkp .wiart img{width:100%;height:100%}
+.ncglk[open]>summary .ncglkp{display:none}
+.rigst{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.rigst p{margin:4px 0}
