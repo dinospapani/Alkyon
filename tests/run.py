@@ -6561,6 +6561,35 @@ with sync_playwright() as p:
     check('gear-order: καλαμάρι συρτής → «Συρτή καλαμαριών»· αλλαγή τεχνητού → «άλλαξε από το νέο τεχνητό»', all(re.search('Συρτή καλαμαριών|Squid trolling',o['m2']) and re.search('άλλαξε από το νέο τεχνητό|changed by the new lure',o['m2']) for _,o,_e in _p7), _p7)
     check('gear-order: χωρίς σφάλματα JS', all(not e for *_x,e in _p7), _p7)
 
+    print('# nc257 (1.14.257, Dinos 12/12 10:27 «Ναι» + 4 εξωτερικοί): Μέθοδος στεριάς/λίμνης — ίδιες τιμές, chip επιλογής, κενό «άλλη τεχνική», νέα στυλ, «Διάλεξε» σετ')
+    _tk8=json.dumps(json.dumps([{'id':'MN','type':'lure','name':'Minnow X','kind':'minnow','_u':1},{'id':'S1','type':'set','name':'Spin set','members':[],'_u':1}]))
+    _bs8=json.dumps(json.dumps([{'id':'OLD','date':'2026-11-01','time':'07:00','species':'Λαβράκι','latin':'Dicentrarchus labrax','lat':34.9,'lon':33.6,'tech':'Spinning από στεριά','prof':'shore','_u':1}]))
+    _p8=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p8){sessionStorage.__p8=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_tk8,_bs8))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p8.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(); await W(1200); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          const pf=s.querySelector('select.bfpfs'); pf.value='shore'; pf.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+          o.set0=s.querySelector('.ncgr[data-k=set]').textContent; o.icEmpty=getComputedStyle(s.querySelector('.ncgr[data-k=meth] .ncgi'),'::before').content;
+          s.querySelector('.ncgr[data-k=pick]').click(); await W(500); let ps=top(); [...ps.querySelectorAll('.wic')].find(x=>x.textContent.includes('Minnow X')).click(); await W(200); ps.querySelector('.ncgok').click(); await W(400);
+          s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top();
+          o.q=(ps.querySelector('.ncgq')||{}).textContent; o.cards=[...ps.querySelectorAll('.ncgmc')].map(x=>({t:x.textContent,on:x.getAttribute('aria-pressed')}));
+          o.oth=(ps.querySelector('.ncmoth')||{}).value; o.cur=(ps.querySelector('.ncmcur')||{}).textContent||'';
+          ps.querySelectorAll('.ncgmc')[0].click(); await W(250); o.styles=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent);
+          ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(300);
+          // παλιό ψάρι «Spinning από στεριά» → η κάρτα Ρίψεις φαίνεται επιλεγμένη, η τιμή δεν αλλάζει χωρίς αλλαγή
+          AK.biteForm(bites().find(x=>x.id==='OLD')); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); o.oldOn=(ps.querySelector('.ncgmc[aria-pressed=true]')||{}).textContent||''; ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(300);
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc257: Στεριά: «Πώς ψάρεψες;», AUTO «Spinning» → κάρτα «Ρίψεις» επιλεγμένη, chip με AUTO, κενό «άλλη τεχνική»', all(re.search('Πώς ψάρεψες|How did you fish',o['q']) and o['cards'][0]['on']=='true' and o['oth']=='' and re.search('AUTO',o['cur']) for _,o,_e in _p8), _p8)
+    check('nc257: Στεριά Ρίψεις: LRF και Shore jigging στα στυλ', all(any('LRF' in x for x in o['styles']) and any('Shore jigging' in x for x in o['styles']) for _,o,_e in _p8), _p8)
+    check('nc257: παλιό «Spinning από στεριά» → κάρτα «Ρίψεις» επιλεγμένη', all(re.search('Ρίψεις|Casting',o['oldOn']) for _,o,_e in _p8), _p8)
+    check('nc257: χωρίς επιλογή σετ → «Διάλεξε σετ ή «Πετονιά»»· κενό εικονίδιο = «+»', all(re.search('Διάλεξε σετ|Pick a set',o['set0']) and '+' in o['icEmpty'] for _,o,_e in _p8), _p8)
+    check('nc257: χωρίς σφάλματα JS', all(not e for *_x,e in _p8), _p8)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)
