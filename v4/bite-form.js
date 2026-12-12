@@ -1280,7 +1280,7 @@ B.biteForm=function(edit,opt){
   }catch(x){ return null; } }
   var submitT=0;
   function submit(inner){ /* nc260: οι επιβεβαιώσεις μένουν μέσα στην ίδια αποθήκευση (πριν: ατελείωτες ερωτήσεις) */
-    if(!inner){ if(saving||save.disabled||(Date.now()-(submitT||0)<700)) return; submitT=Date.now(); sure=false; dupDone=false; } /* nc262: διπλό πάτημα = μία αποθήκευση/μία ερώτηση */
+    if(!inner){ if(saving||save.disabled||(Date.now()-(submitT||0)<700&&!err.textContent)) return; /* μετά από μήνυμα λάθους ξαναπατιέται αμέσως */ submitT=Date.now(); sure=false; dupDone=false; } /* nc262: διπλό πάτημα = μία αποθήκευση/μία ερώτηση */
     if(!e){ try{ autoSp(); if(ln&&!lnTouched&&!lnSq()){ ln=null; ldep=null; light=''; reel=''; lnAuto=false; } }catch(x){} } /* nc260: και στη φωνή· γραμμή/φως/μηχανάκι προηγούμενου μόνο για καλαμάρια */
     err.textContent='';
     var name=sp.value.trim(); if(!name&&!miss.checked){ err.textContent=T('Γράψε το είδος.','Enter the species.'); try{ tabGo('catch'); }catch(x){} sp.focus(); return; } /* nc262: πάει στην καρτέλα Ψάρι */
