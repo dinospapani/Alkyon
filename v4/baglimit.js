@@ -9,10 +9,10 @@ function inCy(p){ return p&&typeof p.lat==='number'&&p.lat>34.4&&p.lat<35.8&&p.l
 function la(b){ return String(b.latin||'').toLowerCase(); }
 function kept(b){ return b&&!b.miss&&!b.rel&&!b.deleted&&!b.gear&&!(B.pest&&B.pest(b)); }
 /* tripId: η τρέχουσα έξοδος· extra: η καταχώρηση που γράφεις τώρα ({kg,latin,species,rel}), skip: id που αντικαθίσταται (επεξεργασία) */
-function of(tripId,extra,skip){ if(!tripId) return null; var bs=[]; try{ bs=B.store.raw('bites').filter(function(b){ return b.trip===tripId&&b.id!==skip&&kept(b); }); }catch(e){}
+function of(tripId,extra,skip,pf){ if(!tripId) return null; if(pf==='lake') return null; /* nc260: όχι όριο θάλασσας σε λίμνη */ var bs=[]; try{ bs=B.store.raw('bites').filter(function(b){ return b.trip===tripId&&b.id!==skip&&kept(b); }); }catch(e){}
   if(extra&&kept(extra)) bs.push(extra);
   var pos=null; for(var i=0;i<bs.length&&!pos;i++) if(typeof bs[i].lat==='number') pos=bs[i]; if(!pos&&B.lastPos) pos=B.lastPos(); if(!inCy(pos)) return null;
-  var spear=(B.prof&&B.prof())==='spear', kgs=bs.map(function(b){ return +b.kg||0; }), tot=kgs.reduce(function(a,b){ return a+b; },0);
+  var spear=(pf||(B.prof&&B.prof()))==='spear', /* nc260: το ψάρεμα της φόρμας */ kgs=bs.map(function(b){ return +b.kg||0; }), tot=kgs.reduce(function(a,b){ return a+b; },0);
   /* newcatch-a (εξωτερικός έλεγχος): το «+1 ψάρι» είναι ΕΝΑ ψάρι· μια καταχώρηση με πολλά ψάρια (cnt ≥ 2) δεν μετρά ως το μεγάλο ψάρι */
   var one1=bs.filter(function(b){ return !(b.many||(+b.cnt||1)>1); }).map(function(b){ return +b.kg||0; }), mx=one1.length?Math.max.apply(null,one1):0;
   var cap=spear?5:10, over=spear?(tot-mx>5):(tot>10&&tot-mx>5), near=!over&&(spear?tot-mx>4:tot>8&&tot-mx>4);
