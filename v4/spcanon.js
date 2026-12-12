@@ -30,4 +30,6 @@
     return prev?prev(n):n; }
   window.spName=function(n){ return name(n,base); };
   if(!EN||baseD) window.dataName=function(n){ return name(n,baseD); }; else window.dataName=function(n){ return name(n,function(x){ /* 1.14.57: στα αγγλικά και τα δολώματα/τεχνικές που γράφτηκαν ελληνικά (π.χ. «Ζωντανή σουπιά») */ try{ return window.AlkyonTr?window.AlkyonTr(x):x; }catch(e){ return x; } }); };
+  /* nc258: στη στατιστική/ημερολόγιο οι παλιές τιμές «… από στεριά» μετρούν μαζί με τις ίδιες τεχνικές (μόνο στην ανάγνωση, τα ψάρια δεν αλλάζουν) */
+  (function(){ var TC={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα'}, d0=window.dataName; window.techCanon=function(n){ var k=String(n==null?'':n).trim(); return TC[k]||n; }; if(d0) window.dataName=function(n){ return d0(window.techCanon(n)); }; })();
 })();

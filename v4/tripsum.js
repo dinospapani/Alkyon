@@ -25,7 +25,7 @@ function msOf(b){ try{ if(B.biteMs){ var v=B.biteMs(b); if(isFinite(v)) return v
 function cnt(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function DN(x){ try{ return window.dataName?window.dataName(x):x; }catch(e){ return x; } }
 function isPest(b){ try{ return !!(B.pest&&B.pest(b)); }catch(e){ return false; } }
-function techOf(b){ return (b.tech||'').trim()||(b.troll?(b.troll.m==='bottom'?T('Συρτή βυθού','Deep / bottom trolling'):T('Συρτή αφρού','Surface trolling')):''); }
+function techOf(b){ var v=(b.tech||'').trim(); try{ if(v&&window.techCanon) v=window.techCanon(v); }catch(e){} return v||(b.troll?(b.troll.m==='bottom'?T('Συρτή βυθού','Deep / bottom trolling'):T('Συρτή αφρού','Surface trolling')):''); }
 function lureName(tk){ try{ if(!tk||!B.lure||!B.lure.label) return ''; var x=B.store.get('tackle',tk); return x?B.lure.label(x):''; }catch(e){ return ''; } }
 function inc(m,k,n){ if(!k) return; m[k]=(m[k]||0)+(n||1); }
 function top(m,n){ return Object.keys(m).sort(function(a,b){ return m[b]-m[a]||(a<b?-1:1); }).slice(0,n).map(function(k){ return [k,m[k]]; }); }
