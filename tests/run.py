@@ -6510,6 +6510,38 @@ with sync_playwright() as p:
     check('nc255: επόμενο ψάρι: ★ πρώτο, χωρίς διπλή πρόταση· Εξοπλισμός › «Τα δικά σου (1)»', all(len(o['chips2'])==1 and '×' not in o['chips2'][0] and o['tkSec'] and '(1)' in o['tkSec'][0] for _,o,_e in _p5), _p5)
     check('nc255: χωρίς σφάλματα JS', all(not e for *_x,e in _p5), _p5)
 
+    print('# nc256 (1.14.256, Dinos 12/12 08:51): «Στη διαδρομή» σε παλιό ψάρι, στατιστικά όλων των καλαμαριέρων, σημείωση φωτός Ισπανία')
+    _st=int(time.time()*1000)-3*86400000
+    _tr6=json.dumps(json.dumps([{'id':'TR1','sid':'TR1','startMs':_st,'endMs':_st+3*3600000,'prof':'boat','track':[[34.90,33.60],[34.91,33.62],[34.92,33.64]],'trackT':[0,3600,7200],'_u':1}]))
+    _ds=time.strftime('%Y-%m-%d',time.localtime((_st+3600000)/1000)); _ts=time.strftime('%H:%M',time.localtime((_st+3600000)/1000))
+    _bs6=json.dumps(json.dumps([{'id':'Q6','date':_ds,'time':_ts,'species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.91,'lon':33.62,'trip':'TR1','prof':'boat','line':{'s':['J1','J2'],'st':[2]},'ldep':35,'_u':1}]))
+    _tk6=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','glow':True,'_u':1}]))
+    _p6=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':41.30,'longitude':2.30})
+        c.add_init_script("if(!sessionStorage.__p6){sessionStorage.__p6=1;localStorage.setItem('alkyon-trips',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');localStorage.setItem('alkyon-country','es');}"%(_tr6,_bs6,_tk6))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p6.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(bites().find(x=>x.id==='Q6')); await W(1300); let s=top();
+          s.querySelector('.ncwhen').click(); await W(400); const rg=s.querySelector('.nctrk'); o.trk=!!rg; o.v0=rg?rg.value:null;
+          if(rg){ rg.value='0'; rg.dispatchEvent(new Event('input',{bubbles:true})); await W(300); }
+          s.querySelector('.ncwwok').click(); await W(300);
+          [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900);
+          let q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(700); }
+          const r=bites().find(x=>x.id==='Q6'); o.r={lat:r.lat,lon:r.lon}; AK.closeSheet&&AK.closeSheet(); await W(300);
+          // Φως στην Ισπανία
+          AK.biteForm(); await W(1200); s=top(); const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value='Loligo'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600);
+          [...top().querySelectorAll('.lnbox .chip')].find(x=>/Πολλές στη γραμμή|Several on the line/.test(x.textContent)).click(); await W(200);
+          [...top().querySelectorAll('.lnseg .chip')].find(x=>/Προβολέας|Lamp/.test(x.textContent)).click(); await W(200); o.lawEs=(top().querySelector('.lnlaw')||{}).textContent||''; AK.closeSheet(); await W(300); AK.closeSheet&&AK.closeSheet(); await W(300);
+          location.hash='#tackle'; await W(1500); o.js=(document.querySelector('.jigst')||{}).textContent||'';
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc256: παλιό ψάρι με διαδρομή εξόδου → «Στη διαδρομή» στη σωστή ώρα· σύρσιμο στην αρχή → θέση του πρώτου σημείου', all(o['trk'] and o['v0']=='1' and o['r']['lat']==34.9 and o['r']['lon']==33.6 for _,o,_e in _p6), _p6)
+    check('nc256: Εξοπλισμός → στατιστικά όλων των καλαμαριέρων (θέση, χρώμα/glow, βάθος γραμμής)', all(re.search('2: 1',o['js']) and 'Glow: 1' in o['js'] and '20–40 m: 1' in o['js'] for _,o,_e in _p6), _p6)
+    check('nc256: Φως στην Ισπανία → σημείωση R.D. 347/2011', all('347/2011' in o['lawEs'] for _,o,_e in _p6), _p6)
+    check('nc256: χωρίς σφάλματα JS', all(not e for *_x,e in _p6), _p6)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)

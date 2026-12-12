@@ -423,11 +423,16 @@ B.biteForm=function(edit,opt){
   when.addEventListener('input',function(ev){ if(ev.isTrusted) wcK=''; wcPaint(); }); when.addEventListener('change',function(ev){ if(ev.isTrusted) wcK=''; wcPaint(); });
   /* nc253 1.14.253 (spec §1b «On the track»): μπάρα πάνω στη διαδρομή της εξόδου που τρέχει· σύρεις → ώρα και θέση από το ίδιο σημείο της διαδρομής.
      Μόνο σε νέο ψάρι με ενεργή έξοδο και ≥ 2 σημεία. Η θέση μπαίνει ως «Γράψε συντεταγμένες». */
-  var trkBox=null; (function(){ try{ if(e) return; var a2=B.trip&&B.trip.active&&B.trip.active(); if(!a2) return; var t=ls.get('alkyon-track',null), P=t&&Array.isArray(t.pts)?t.pts.filter(function(q){ return typeof q[0]==='number'&&typeof q[1]==='number'&&q[2]; }):[]; if(P.length<2) return;
+  var trkBox=null; (function(){ try{ var P=[];
+    if(e){ /* nc256: παλιό ψάρι → η διαδρομή που κράτησε η έξοδός του (track + trackT από την έναρξη) */ var tr=e.trip&&S.raw('trips').filter(function(x){ return !x.deleted&&(x.id===e.trip||x.sid===e.trip); })[0];
+      if(!tr||!Array.isArray(tr.track)||!Array.isArray(tr.trackT)||!(tr.startMs>0)) return; for(var i=0;i<tr.track.length&&i<tr.trackT.length;i++){ var q=tr.track[i]; if(q&&typeof q[0]==='number'&&typeof q[1]==='number') P.push([q[0],q[1],tr.startMs+tr.trackT[i]*1000]); } }
+    else { var a2=B.trip&&B.trip.active&&B.trip.active(); if(!a2) return; var t=ls.get('alkyon-track',null); P=t&&Array.isArray(t.pts)?t.pts.filter(function(q){ return typeof q[0]==='number'&&typeof q[1]==='number'&&q[2]; }):[]; }
+    if(P.length<2) return;
     if(P.length>400){ var st2=Math.ceil(P.length/400); P=P.filter(function(q,i){ return i%st2===0||i===P.length-1; }); }
-    var rg=h('input',{type:'range',min:'0',max:String(P.length-1),step:'1',value:String(P.length-1),class:'nctrk','aria-label':T('Στη διαδρομή','On the track')}), lb=h('small',{class:'nctrkl',text:''});
+    var v0=P.length-1; if(e){ try{ var em=new Date(e.date+'T'+(e.time||'00:00')).getTime(), bd=1e15; P.forEach(function(q,i){ var d=Math.abs(q[2]-em); if(d<bd){ bd=d; v0=i; } }); }catch(x){} }
+    var rg=h('input',{type:'range',min:'0',max:String(P.length-1),step:'1',value:String(v0),class:'nctrk','aria-label':T('Στη διαδρομή','On the track')}), lb=h('small',{class:'nctrkl',text:''});
     function hm(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
-    function show(){ var q=P[+rg.value]; lb.textContent=hm(q[2])+' · '+q[0].toFixed(4)+', '+q[1].toFixed(4)+(+rg.value===P.length-1?T(' · τώρα',' · now'):''); }
+    function show(){ var q=P[+rg.value]; lb.textContent=hm(q[2])+' · '+q[0].toFixed(4)+', '+q[1].toFixed(4)+(!e&&+rg.value===P.length-1?T(' · τώρα',' · now'):''); }
     function go(){ var q=P[+rg.value]; show(); try{ setWhen(new Date(q[2]),'trk'); }catch(x){} try{ where.value='coord'; showCoord({lat:q[0],lon:q[1]}); if(cbx) cbx.set(q[0],q[1]); cwrap.hidden=false; trkUsed=true; paintW(); }catch(x){} }
     rg.addEventListener('input',go); show();
     trkBox=h('div',{class:'fld nctrkbox'},h('span',{text:T('Στη διαδρομή','On the track')}),rg,lb,h('small',{class:'sub',text:T('Σύρε στο σημείο της διαδρομής που τσίμπησε: αλλάζουν ώρα και θέση μαζί.','Slide to where it bit on your track: time and position change together.')})); }catch(x){} })();
@@ -917,6 +922,8 @@ B.biteForm=function(edit,opt){
   function lightNote(){ if(light!=='lamp'&&light!=='stick') return null; var c=lightCountry(), t;
     if(c==='cy') t=T('Στην Κύπρο οι όροι της ερασιτεχνικής άδειας (ΤΑΘΕ 2026) απαγορεύουν τις φωτεινές πηγές στο ψάρεμα. Το ψάρι αποθηκεύεται κανονικά.','In Cyprus the recreational licence terms (DFMR 2026) do not allow light sources for fishing. The catch is saved as usual.');
     else if(c==='gr') t=T('Στην Ελλάδα απαγορεύεται το φως για προσέλκυση ψαριών (Π.Δ. 373/85). Το ψάρι αποθηκεύεται κανονικά.','In Greece light to attract fish is not allowed (P.D. 373/85). The catch is saved as usual.');
+    else if(c==='es') t=T('Στην Ισπανία απαγορεύεται κάθε μέσο προσέλκυσης, ρητά και το φως, στην ερασιτεχνική αλιεία από σκάφος (R.D. 347/2011· τα εσωτερικά ύδατα έχουν και τοπικούς κανόνες). Το ψάρι αποθηκεύεται κανονικά.','In Spain any means of attraction, expressly including lights, is not allowed in recreational boat fishing (R.D. 347/2011; inner waters also have regional rules). The catch is saved as usual.');
+    else if(c==='it') t=T('Στην Ιταλία οι κανόνες της ερασιτεχνικής αλιείας συνήθως δεν επιτρέπουν φωτεινές πηγές (εκτός από φακό στο καμάκι). Έλεγξε τον τοπικό νόμο.','In Italy recreational fishing rules usually do not allow light sources (except a torch for spearing by hand). Check the local law.');
     else t=T('Το φως δεν επιτρέπεται παντού. Έλεγξε τον τοπικό νόμο.','Light is not allowed everywhere. Check the local law.');
     return h('p',{class:'lnlaw',role:'note',text:t}); }
   function lnRecord(rec){ try{ if(ln&&ln.s.some(Boolean)){ var L={s:ln.s.slice(),st:ln.st.slice().sort(function(a,b){ return a-b; })}; if(ln.k!=null) L.k=ln.k; if(ln.rig){ L.rig=ln.rig; L.rv=ln.rv||1; if(ln.mod) L.mod=true; } if(ln.c&&L.st.length>1){ var cc={}; L.st.forEach(function(p){ if(ln.c[p]>1) cc[p]=ln.c[p]; }); if(Object.keys(cc).length) L.c=cc; } rec.line=L;

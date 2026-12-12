@@ -214,6 +214,21 @@ function perf(c,isSet){ if(!c.f) return ''; var o=[c.f+' '+(c.f===1?T('ψάρι'
   else if(c.best) o.push(T('καλύτερο ','best ')+B.num(+c.best.kg,1)+' kg'+(c.best.species?' '+spN(c.best.species):''));
   if(c.last) o.push(ago(c.last)); return o.join(' · '); }
 /* nc255: «Τα δικά σου» (type 'mine'): ★, μετονομασία, διαγραφή· τα ψάρια κρατούν τις δικές τους τιμές */
+/* nc256: στατιστικά για όλες τις καλαμαριέρες (όλα τα ψάρια με γραμμή, με ή χωρίς αρματωσιά): ανά θέση ★, χρώμα, glow, βάθος γραμμής */
+function jigStats(){ var B2=S().raw('bites').filter(function(b){ return !b.deleted&&b.line&&Array.isArray(b.line.s); }); if(!B2.length) return null;
+  var it={}; items().forEach(function(x){ it[x.id]=x; }); var ps={}, cs={}, gl={y:0,n:0}, dp={}, unk=0, tot=0;
+  var colN=function(x){ try{ var k=(B.lure&&B.lure.colors?B.lure.colors(x):[])[0]; if(!k) return x.color||''; var P=(B.lure.PAL||[]).concat(B.lure.FOIL||[]); for(var i=0;i<P.length;i++) if(P[i][0]===k) return P[i][1]; return k; }catch(z){ return x.color||''; } };
+  var dB=function(d){ return d<20?'< 20 m':d<40?'20–40 m':d<80?'40–80 m':'80+ m'; };
+  B2.forEach(function(b){ var L=b.line, st=L.st||[], n0=+b.cnt||1; if(b.ldep!=null) dp[dB(+b.ldep)]=(dp[dB(+b.ldep)]||0)+(st.length?st.reduce(function(a,p){ return a+((L.c&&L.c[p])||1); },0):n0);
+    if(!st.length){ unk+=n0; return; } st.forEach(function(p){ var n=(L.c&&L.c[p])||1, x=it[(L.s||[])[p-1]]; tot+=n; ps[p]=(ps[p]||0)+n; if(x){ var c=colN(x); if(c) cs[c]=(cs[c]||0)+n; if(x.glow) gl.y+=n; else gl.n+=n; } }); });
+  var j=function(o,sortV){ return Object.keys(o).sort(sortV?function(a,c){ return o[c]-o[a]; }:function(a,c){ return a<c?-1:1; }).map(function(k){ return k+': '+o[k]; }).join(' · '); };
+  var bx=h('div',{class:'rigst jigst'},h('b',{text:T('Καλαμαριέρες · τι τσίμπησε (όλα τα ψάρια)','Squid jigs · what caught (all catches)')}));
+  if(tot) bx.append(h('p',{class:'sub',text:T('Ανά θέση (★): ','By position (★): ')+j(ps)}));
+  if(Object.keys(cs).length) bx.append(h('p',{class:'sub',text:T('Ανά χρώμα: ','By colour: ')+j(cs,1)}));
+  if(gl.y||gl.n) bx.append(h('p',{class:'sub',text:'Glow: '+gl.y+' · '+T('χωρίς glow: ','no glow: ')+gl.n}));
+  if(Object.keys(dp).length) bx.append(h('p',{class:'sub',text:T('Βάθος γραμμής: ','Line depth: ')+j(dp)}));
+  if(unk) bx.append(h('p',{class:'sub',text:T('Χωρίς ★ (δεν ξέρω θέση): ','No ★ (position unknown): ')+unk}));
+  bx.append(h('small',{class:'sub',text:T('Λίγα ψάρια = μόνο ένδειξη.','Few catches = only a hint.')})); return bx; }
 function mineSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-label':T('Όνομα','Name')}), st=h('input',{type:'checkbox',checked:!!r.star});
   var det=[r.tech,r.bait,r.rig].filter(Boolean).join(' · '), nf=S().raw('bites').filter(function(b){ return !b.deleted&&b.mine===r.id; }).length;
   var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('label',{class:'tg'},st,h('span',{text:T('★ Πάντα πρώτο','★ Always first')})),
@@ -309,6 +324,7 @@ function draw(){
     if(groups.mine&&(fType==='all')){ out.push(h('h3',{class:'listh',text:T('Τα δικά σου','Yours')+' ('+groups.mine.length+')'})); var ml=h('div',{class:'list'});
       groups.mine.slice().sort(function(a,c){ return (c.star?1:0)-(a.star?1:0); }).forEach(function(r){ ml.append(h('button',{type:'button',class:'li',onclick:function(){ mineSheet(r); }},h('span',{class:'tx'},h('b',{text:(r.star?'★ ':'')+(r.name||'')}),h('small',{text:[r.tech,r.bait].filter(Boolean).join(' · ')})))); });
       out.push(ml); }
+    var js0=fType==='all'&&!q?jigStats():null; if(js0) out.push(js0);
     if(groups.rig&&(fType==='all')){ out.push(h('h3',{class:'listh',text:T('Αρματωσιές','Rigs')+' ('+groups.rig.length+')'})); var rl=h('div',{class:'list'});
       groups.rig.forEach(function(r){ var n=(r.jigs||[]).filter(Boolean).length, nf=S().raw('bites').filter(function(b){ return b.line&&b.line.rig===r.id; }).length;
         rl.append(h('button',{type:'button',class:'li',onclick:function(){ rigSheet(r); }},h('span',{class:'tx'},h('b',{text:r.name||T('Αρματωσιά','Rig')}),h('small',{text:n+T(' καλαμαριέρες',' jigs')+(r.k?' · '+r.k+' g':'')+(nf?' · 🐟 '+nf:'')})))); });
