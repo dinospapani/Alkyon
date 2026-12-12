@@ -1652,3 +1652,29 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 /* nc251: πεδίο επικόλλησης συντεταγμένων, λίστα ειδών στην αναζήτηση */
 .cpbox .cppaste{width:100%;min-height:48px;margin:0 0 10px;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface-2);color:var(--ink);padding:0 14px;font:500 15px var(--font)}
 .spsug .sughd{margin:4px 4px 6px;font:700 12px var(--font);color:var(--ink-2);letter-spacing:.02em}
+/* nc252 1.14.252: γραμμή με καλαμαριέρες (θέσεις, ★, βαρίδι, βάθος γραμμής, σκάφος/φως/μηχανάκι) */
+.lnbox{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}
+.lnbox .lnh{margin:2px 0 0}
+.lnbox .lnrigs{display:flex;flex-wrap:wrap;gap:8px}
+.lnbox .chip{min-height:44px}
+.lnend{margin:4px 0 0;font:700 12px var(--font);color:var(--ink-2);letter-spacing:.03em}
+.lnline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.lnrow{display:flex;align-items:stretch;gap:8px}
+.lnslot{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);font:600 14px var(--font);text-align:left;cursor:pointer}
+.lnslot .lnn{flex:none;width:28px;height:28px;border-radius:14px;display:grid;place-items:center;background:var(--surface);font:800 14px var(--font)}
+.lnslot .wiart,.lnslot img,.lnslot svg{width:44px;height:28px;flex:none}
+.lnslot .lnnm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnrow.lnact .lnslot{border-color:var(--accent);border-style:dashed}
+.lnst{flex:none;width:52px;min-height:52px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink-2);font:800 24px var(--font);cursor:pointer}
+.lnst[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink,#1A0A04)}
+.lnrow.lnstar .lnslot{border-color:var(--accent)}
+.lnn2{display:flex;align-items:center;gap:10px}
+.lnn2 span{flex:1;text-align:center;font:700 14px var(--font);color:var(--ink-2)}
+.lnseg{display:flex;flex-direction:column;gap:6px}
+.lnseg small{font:700 12px var(--font);color:var(--ink-2)}
+.lnseg .chips{display:flex;flex-wrap:wrap;gap:8px}
+.lnbox .lnkeep{align-self:flex-start;min-height:44px}
+.lnbox .lnmod{color:#F5B83D}
+.lnrow .lnc{flex:none;width:52px;min-height:52px;border-radius:12px;border:1.5px solid var(--accent);background:var(--surface-2);color:var(--ink);text-align:center;font:700 16px var(--font);padding:0}
+.lnrow{min-width:0}.lnslot{min-width:0}.lnline{min-width:0;max-width:100%}
+.lnrow .lnst,.lnrow .lnc{width:46px}

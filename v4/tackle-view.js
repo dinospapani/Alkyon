@@ -213,6 +213,12 @@ function perf(c,isSet){ if(!c.f) return ''; var o=[c.f+' '+(c.f===1?T('ψάρι'
   if(isSet){ if(c.sp.length) o.push(T('κυρίως ','mostly ')+c.sp.slice(0,2).map(spN).join(', ')); var hk=Object.keys(c.hr).map(Number).sort(function(a,b){ return c.hr[b]-c.hr[a]; }); if(hk.length&&c.f>=3){ var h0=hk[0]; o.push(T('καλύτερα ','best ')+B.pad(h0)+':00–'+B.pad((h0+2)%24)+':00'); } }
   else if(c.best) o.push(T('καλύτερο ','best ')+B.num(+c.best.kg,1)+' kg'+(c.best.species?' '+spN(c.best.species):''));
   if(c.last) o.push(ago(c.last)); return o.join(' · '); }
+function rigSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-label':T('Όνομα αρματωσιάς','Rig name')});
+  var names=(r.jigs||[]).map(function(id,i){ var x=id&&items().filter(function(y){ return y.id===id; })[0]; return h('li',{text:(i+1)+'. '+(x?(x.name||''):T('άδεια θέση','empty'))}); });
+  var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('p',{class:'sub',text:T('Από πάνω (σκάφος) προς τα κάτω (βαρίδι)','From top (boat) to bottom (sinker)')+(r.k?' · '+r.k+' g':'')}),h('ol',{class:'rigol'},names),
+    h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ var v=nm.value.trim(); if(v&&v!==r.name) S().save('tackle',Object.assign({},r,{name:v})); sh.close(); draw(); }}),
+    h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(r.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(r.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',r.id); sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}));
+  sh=B.sheet({title:T('Αρματωσιά','Rig'),body:b}); }
 function draw(){
   if(!root) return;
   var page=h('div',{class:'page'}), all=items(), m=byId(), rc=remCount();
@@ -284,6 +290,11 @@ function draw(){
         var row=h('button',{class:'li tkli',type:'button',onclick:function(){ form(x); }},ic,body,B.icon('chev')); if(x.type==='hook'||x.type==='lure') B.longPress(row,function(){ lostOne(x); }); l.append(B.swipeDel(row,function(){ S().delUndo('tackle',x,T('Διαγράφηκε: ','Deleted: ')+(x.name||'')); })); });
       out.push(l); });
     if(!out.length) out.push(h('p',{class:'sub',style:{margin:'12px 4px'},text:T('Δεν βρέθηκε κάτι.','Nothing found.')}));
+    /* nc252 1.14.252: αποθηκευμένες αρματωσιές (γραμμή με καλαμαριέρες) · μετονομασία και διαγραφή· φτιάχνονται από τη φόρμα ψαριού */
+    if(groups.rig&&(fType==='all')){ out.push(h('h3',{class:'listh',text:T('Αρματωσιές','Rigs')+' ('+groups.rig.length+')'})); var rl=h('div',{class:'list'});
+      groups.rig.forEach(function(r){ var n=(r.jigs||[]).filter(Boolean).length, nf=S().raw('bites').filter(function(b){ return b.line&&b.line.rig===r.id; }).length;
+        rl.append(h('button',{type:'button',class:'li',onclick:function(){ rigSheet(r); }},h('span',{class:'tx'},h('b',{text:r.name||T('Αρματωσιά','Rig')}),h('small',{text:n+T(' καλαμαριέρες',' jigs')+(r.k?' · '+r.k+' g':'')+(nf?' · 🐟 '+nf:'')})))); });
+      out.push(rl); }
     box.replaceChildren.apply(box,out);
   }
   fill(); root.replaceChildren(page);
