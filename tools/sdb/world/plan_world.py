@@ -81,6 +81,11 @@ def main():
             cells = make_cells(area)
             json.dump(cells, open(cf, 'w'))
             print(cc, ': νέο σχέδιο,', len(cells), 'κελιά', flush=True)
+        excl = area.get('exclude', [])  # 12/12: εφαρμόζεται και σε ήδη έτοιμο σχέδιο
+        ctr = lambda c: [float(v) for v in c['bbox'].split(',')]
+        cells = [c for c in cells if not any(b[0] <= (ctr(c)[0] + ctr(c)[2]) / 2 <= b[2] and b[1] <= (ctr(c)[1] + ctr(c)[3]) / 2 <= b[3] for b in excl)]
+        if area.get('order') == 'south':  # 12/12 (Dinos «Οκ»): πρώτα τα νότια, καθαρά νερά
+            cells = sorted(cells, key=lambda c: (ctr(c)[0], ctr(c)[1]))
         prog = load(os.path.join(d, 'progress.json'), {})
         todo = [c for c in cells if c['id'] not in prog]
         retry = [c for c in cells if prog.get(c['id'], {}).get('st') == 'err' and prog[c['id']].get('try', 1) < 2]

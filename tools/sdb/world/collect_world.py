@@ -20,8 +20,12 @@ for c in batch:
         try: r = json.load(open(rp))
         except Exception: r = {}
         app = os.path.exists(os.path.join(ROOT, 'sdb', cc, cid + '.json'))
-        st = 'pass' if (r.get('pass') and app) else 'fail'
-        prog[cid] = {'st': st, 'rmse': r.get('rmse'), 'try': tr, 't': now}
+        if r.get('error'):
+            prog[cid] = {'st': 'err', 'why': r['error'][:160], 'try': tr, 't': now}
+        else:
+            st = 'pass' if (r.get('pass') and app) else 'fail'
+            why = None if st == 'pass' else ('χωρίς σημεία λέιζερ' if not r.get('atl24_points') else (f"RMSE {r.get('rmse')} > 2 m" if r.get('rmse') else 'λίγα σημεία ελέγχου'))
+            prog[cid] = {'st': st, 'rmse': r.get('rmse'), 'why': why, 'try': tr, 't': now}
     else:
         prog[cid] = {'st': 'err', 'try': tr, 't': now}
 json.dump(prog, open(pf, 'w'), indent=0, sort_keys=True)

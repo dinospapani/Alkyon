@@ -284,4 +284,10 @@ def write(rep, depth, fit, tr, crs):
     open(os.path.join(OUT, 'report.md'), 'w').write('# SDB ' + AREA + '\n\n```\n' + '\n'.join(LOG) + '\n```\n')
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except BaseException as ex:  # sdb-world 12/12: αναφορά με τον λόγο, για να φαίνεται χωρίς τα logs
+        import traceback
+        json.dump({'area': AREA, 'pass': False, 'error': (str(ex) or type(ex).__name__)[:300], 'trace': traceback.format_exc()[-800:], 'log': LOG[-15:]},
+                  open(os.path.join(OUT, 'report.json'), 'w'), ensure_ascii=False, indent=1)
+        raise
