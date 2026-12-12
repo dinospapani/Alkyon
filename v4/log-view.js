@@ -104,7 +104,7 @@ function detail(b){
   if(B.pest(b)) body.append(h('p',{class:'lawnote warn pestw',text:PEST_W()}));
   var keys=S().phKeys(b); if(B.lureDetailExtras) setTimeout(function(){ B.lureDetailExtras(b,body,S()); },0); /* Φάση 3α: τεχνητό από τη φωτογραφία, με επιβεβαίωση */ if(keys.length){ var gal=h('div',{class:'gal'}); keys.forEach(function(k){ S().Photos.get(k).then(function(bl){ if(bl) gal.append(h('img',{src:URL.createObjectURL(bl),alt:b.species||''})); }).catch(function(){}); }); body.append(gal); }
   var rows=[[T('Πότε','When'),when(b,true)],[T('Μέγεθος','Size'),sizeTxt(b)||'–'],[T('Πού','Where'),DN(b.place)||(typeof b.lat==='number'?(B.coordText?null:b.lat.toFixed(5)+', '+b.lon.toFixed(5)):b.pna?'📍 '+T('Άγνωστη θέση','Unknown position'):'–')]   /* watch-pos-f */,[T('Βάθος','Depth'),b.depth!=null?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'–'],
-    [T('Δόλωμα','Bait'),DN(b.bait)||'–'],[T('Τεχνική','Technique'),DN(b.tech)||'–'],
+    [T('Δόλωμα','Bait'),DN(b.bait)||'–'],[T('Τεχνική','Technique'),DN(b.tech)||'–'],b.rig&&B.rigName?[T('Αρματωσιά','Rig'),B.rigName(b.rig)]:null, /* nc262 */
     /* Φάση 1 τεχνητών: το τεχνητό που ήταν στο νερό, φως στο βάθος, ταχύτητα, στρώμα (μόνο όταν υπάρχουν) */
     [T('Τεχνητό στο νερό','Lure in the water'),b.lure&&b.lure.tk&&B.lure?B.lure.label(S().get('tackle',b.lure.tk))+(b.lure.r===2?T(' (καλάμι 2)',' (rod 2)'):''):(b.lure&&b.lure.u?T('δεν ξέρω','not sure'):'–')],
     [T('Φως στο βάθος','Light at depth'),b.lit&&B.lure?(B.lure.LITN[b.lit.k]||'')+' (~'+b.lit.z+' m)':'–'],
@@ -428,7 +428,7 @@ function stats(page){
   var pl={}; bs.forEach(function(b){ if(!b.place) return; pl[b.place]=(pl[b.place]||0)+bc(b); });
   var tp=Object.keys(pl).map(function(k){ return [k,pl[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,6);
   if(tp.length){ var c3=h('section',{class:'card'},h('h2',{text:T('Σημεία','Spots')})); bars(c3,tp,tp[0][1]); [].forEach.call(c3.querySelectorAll('.bl'),function(l){ l.textContent=DN(l.textContent); }); page.append(c3); }
-  var bt={}; bs.forEach(function(b){ if(!b.bait) return; bt[b.bait]=(bt[b.bait]||0)+bc(b); });
+  var bt={}; bs.forEach(function(b){ if(!b.bait) return; var k=window.baitBase?window.baitBase(b.bait):b.bait; bt[k]=(bt[k]||0)+bc(b); });
   var tb=Object.keys(bt).map(function(k){ return [k,bt[k]]; }).sort(function(a,b){ return b[1]-a[1]; }).slice(0,6);
   if(tb.length){ var c4=h('section',{class:'card'},h('h2',{text:T('Δολώματα','Baits')})); bars(c4,tb,tb[0][1]); [].forEach.call(c4.querySelectorAll('.bl'),function(l){ l.textContent=DN(l.textContent); }); page.append(c4); }
   pestCard(page); /* v31z542 */
@@ -499,7 +499,7 @@ function lostAnalysis(page,bs){
     [T('Κύμα','Waves'),function(b){ return b.wave==null?null:(b.wave<0.3?'< 0.3 m':b.wave<0.6?'0.3–0.6 m':b.wave<1?'0.6–1 m':'≥ 1 m'); },['< 0.3 m','0.3–0.6 m','0.6–1 m','≥ 1 m']],
     [T('Τάση πίεσης','Pressure trend'),function(b){ return b.ptrend&&PT[b.ptrend]?PT[b.ptrend]:null; },Object.keys(PT).map(function(k){ return PT[k]; })],
     [T('Βάθος','Depth'),function(b){ return (b.depth==null||b.depth==='')?null:(b.depth<10?'0–10 m':b.depth<30?'10–30 m':b.depth<60?'30–60 m':'60+ m'); },['0–10 m','10–30 m','30–60 m','60+ m']],
-    [T('Δόλωμα','Bait'),function(b){ return (b.bait||'').trim()||null; },null],[T('Τεχνική','Technique'),function(b){ var v=(b.tech||'').trim(); return (v&&window.techCanon?window.techCanon(v):v)||null; },null],
+    [T('Δόλωμα','Bait'),function(b){ var v=(b.bait||'').trim(); return (v&&window.baitBase?window.baitBase(v):v)||null; },null],[T('Τεχνική','Technique'),function(b){ var v=(b.tech||'').trim(); return (v&&window.techCanon?window.techCanon(v):v)||null; },null],
     [T('Τεχνητό / αγκίστρι','Lure / hook'),function(b){ return (b.tk||[]).map(function(id){ return tk[id]; }).filter(function(x){ return x&&(x.type==='lure'||x.type==='hook'); }).map(function(x){ return x.name; }); },null]];
   var total=bs.length+msx.length, c=h('section',{class:'card lost'},h('h2',{text:T('Χαμένα σε σχέση με όσα πιάστηκαν','Lost vs caught')}),
     h('p',{class:'sub',text:T('Πόσα τσιμπήματα κατέληξαν σε ψάρι και πόσα χάθηκαν, ανά συνθήκη. Πράσινο = έπιασα, κόκκινο = χάθηκε.','How many bites ended in a fish and how many were lost, per condition. Green = caught, red = lost.')+(total<20?T(' Λίγα δεδομένα: δες τα ως ένδειξη.',' Little data: treat as a hint.'):'')})), shown=0;

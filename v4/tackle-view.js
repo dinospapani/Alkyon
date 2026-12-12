@@ -230,7 +230,7 @@ function jigStats(){ var B2=S().raw('bites').filter(function(b){ return !b.delet
   if(unk) bx.append(h('p',{class:'sub',text:T('Χωρίς ★ (δεν ξέρω θέση): ','No ★ (position unknown): ')+unk}));
   bx.append(h('small',{class:'sub',text:T('Λίγα ψάρια = μόνο ένδειξη.','Few catches = only a hint.')})); return bx; }
 function mineSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-label':T('Όνομα','Name')}), st=h('input',{type:'checkbox',checked:!!r.star});
-  var det=[r.tech,r.bait,r.rig].filter(Boolean).join(' · '), nf=S().raw('bites').filter(function(b){ return !b.deleted&&b.mine===r.id; }).length;
+  var DNt=function(x){ return x&&window.dataName?window.dataName(x):x; }, det=[DNt(r.tech),DNt(r.bait),r.rig&&B.rigName?B.rigName(r.rig):r.rig].filter(Boolean).join(' · '), nf=S().raw('bites').filter(function(b){ return !b.deleted&&b.mine===r.id; }).length;
   var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('label',{class:'tg'},st,h('span',{text:T('★ Πάντα πρώτο','★ Always first')})),
     det?h('p',{class:'sub',text:det}):null,h('p',{class:'sub',text:(r.prof==='shore'?T('Στεριά','Shore'):r.prof==='lake'?T('Λίμνη','Lake'):T('Σκάφος','Boat'))+(nf?' · 🐟 '+nf:'')}),
     h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ var v=nm.value.trim()||r.name; S().save('tackle',Object.assign({},r,{name:v,star:st.checked})); sh.close(); draw(); }}),
@@ -326,7 +326,7 @@ function draw(){
       out.push(ml); }
     var js0=fType==='all'&&!q?jigStats():null; if(js0) out.push(js0);
     if(groups.rig&&(fType==='all')){ out.push(h('h3',{class:'listh',text:T('Αρματωσιές','Rigs')+' ('+groups.rig.length+')'})); var rl=h('div',{class:'list'});
-      groups.rig.forEach(function(r){ var n=(r.jigs||[]).filter(Boolean).length, nf=S().raw('bites').filter(function(b){ return b.line&&b.line.rig===r.id; }).length;
+      groups.rig.forEach(function(r){ var n=(r.jigs||[]).filter(Boolean).length, nf=S().raw('bites').filter(function(b){ return !b.deleted&&b.line&&b.line.rig===r.id; }).length; /* nc262: όχι σβησμένα */
         rl.append(h('button',{type:'button',class:'li',onclick:function(){ rigSheet(r); }},h('span',{class:'tx'},h('b',{text:r.name||T('Αρματωσιά','Rig')}),h('small',{text:n+T(' καλαμαριέρες',' jigs')+(r.k?' · '+r.k+' g':'')+(nf?' · 🐟 '+nf:'')})))); });
       out.push(rl); }
     box.replaceChildren.apply(box,out);

@@ -39,7 +39,7 @@ function facts(t,evs){
   var gear=evs.filter(function(x){ return x.b.gear&&!x.b.miss&&!isPest(x.b); }).reduce(function(s,x){ return s+cnt(x.b); },0);
   var W={n:0,kg:0,sp:{},hr:{},place:{},tech:{},bait:{},lure:{},wind:[],wave:[],depth:[],moon:{}};
   fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,hrOf(x.ms),n);
-    inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?DN(b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
+    inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?DN(window.baitBase?window.baitBase(b.bait.trim()):b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
     if(b.wind!=null&&b.wind!==''&&!isNaN(+b.wind)) W.wind.push(+b.wind); if(b.wave!=null&&b.wave!==''&&!isNaN(+b.wave)) W.wave.push(+b.wave); if(b.depth!=null&&b.depth!==''&&!isNaN(+b.depth)) W.depth.push(+b.depth);
     try{ if(window.PF&&PF.moonPhase){ var f=PF.moonPhase(x.ms).f; inc(W.moon,Math.round(f*8)%8,n); } }catch(e){} });
   var hb=top(W.hr,1)[0], rng=function(a){ return a.length?[Math.min.apply(null,a),Math.max.apply(null,a)]:null; };

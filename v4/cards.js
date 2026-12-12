@@ -76,7 +76,7 @@ function fishCard(b){
     txt(cv,[when,where].filter(Boolean).join('  ·  '),70,1030,34,'500','rgba(255,255,255,.85)','left',940);
     var cd=[b.wind!=null&&U?U.wind(b.wind):null,b.wave!=null&&U?U.wave(b.wave):null,b.press!=null&&U?U.press(b.press):null,b.temp!=null&&U?U.temp(b.temp):null].filter(Boolean);
     if(cd.length) txt(cv,cd.join('  ·  '),70,1085,32,'500','rgba(255,255,255,.7)','left',940);
-    var by=[b.bait,b.tech].filter(Boolean).join('  ·  '); if(by) txt(cv,by,70,1140,32,'500','rgba(255,255,255,.7)','left',940);
+    var DNc=function(x){ return x&&window.dataName?window.dataName(x):x; }, by=[DNc(b.bait),DNc(b.tech)].filter(Boolean).join('  ·  '); /* nc262: στη γλώσσα της εφαρμογής */ if(by) txt(cv,by,70,1140,32,'500','rgba(255,255,255,.7)','left',940);
     tackleLines(b).forEach(function(l,i){ txt(cv,'🎣 '+l,70,1195+i*48,30,'500','rgba(255,255,255,.7)','left',940); });
     foot(cv); return cv;
   });
@@ -332,8 +332,8 @@ function vaGate(){ if(vaTest()) return Promise.resolve(true);
 function vaUrl(){ try{ if(navigator.webdriver&&localStorage.getItem('alkyon-stt-test')!=='1') return ''; }catch(e){} return STT_URL; }
 function vaApply(cur,text){ var upd={vtried:Date.now()}; if(!text) return upd; upd.vtext=String(text).slice(0,500); var r=parseVoice(text); if(!r||!r.species) return upd;
   upd.species=r.species.disp; if(r.species.la&&!cur.latin) upd.latin=r.species.la; upd.vauto=1;
-  if(r.kg!=null&&(cur.kg==null||cur.kg==='')) upd.kg=r.kg; if(r.len!=null&&(cur.len==null||cur.len==='')) upd.len=r.len;
-  if(r.cnt>1&&!(+cur.cnt>1)) upd.cnt=r.cnt; if(r.bait&&!cur.bait) upd.bait=r.bait; if(r.rel&&!cur.rel) upd.rel=true; return upd; }
+  if(r.kg!=null&&r.kg>0&&(cur.kg==null||cur.kg==='')) upd.kg=r.kg; if(r.len!=null&&r.len>0&&(cur.len==null||cur.len==='')) upd.len=r.len;
+  if(r.cnt>1&&!(+cur.cnt>1)) upd.cnt=Math.min(999,Math.floor(r.cnt)); /* nc262: όριο πλήθους και από φωνή */ if(r.bait&&!cur.bait) upd.bait=r.bait; if(r.rel&&!cur.rel) upd.rel=true; return upd; }
 function vnAuto(){ var url=vaUrl(); if(vaBusy||!url||!vaOn()||navigator.onLine===false||typeof fetch!=='function') return Promise.resolve(0);
   var now=Date.now(), L=vnPending().filter(function(b){ return !b.vtried||now-b.vtried>VA_RETRY; }).slice(0,5); if(!L.length) return Promise.resolve(0);
   vaBusy=true; return vaGate().then(function(ok){ if(!ok){ vaBusy=false; return 0; } return vaRun(url,L); },function(){ vaBusy=false; return 0; }); }

@@ -1724,3 +1724,13 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncgsheet .ncgany>summary{border:1.5px solid var(--line);border-radius:12px;padding:0 12px;margin-top:6px;justify-content:space-between}
 .ncgsheet .ncgany>summary::after{content:'›';font-size:20px;color:var(--ink-2)}
 .ncgsheet .ncgany[open]>summary::after{content:'⌄'}
+
+/* nc262 (5ος έλεγχος): το «Μεσαίο ›» δεν πατά πάνω στον τίτλο «Μήκος (cm)» · μεγάλο όνομα είδους δεν κρύβεται κάτω από την εικόνα · «Από/Έως» στις ώρες */
+.bf3 .ncwl .fld .fld.bfsz.ncszmin .bfszc .chip[aria-pressed=true]{min-height:34px;height:34px;font-size:13px}
+.bf3 .ncwl .fld .fld.bfsz.ncszmin{bottom:3px}
+.bf3 .nchero .spwrap input{text-overflow:ellipsis}
+.bf3 .nchero .spwrap input.nclong{font-size:17px}
+.bf3 .nchero .spwrap input.nclong2{font-size:15px}
+.bf3 .bfwin.ncbite .ncwlab{display:block;font:700 12px var(--font);color:var(--ink-2);margin:0 0 4px 4px;text-transform:none}
+.bf3 .bfwin.ncbite .inrow .fld>span{display:block;font:700 12px var(--font);color:var(--ink-2);margin:0 0 4px 4px}
+@media (max-width:370px){ html[lang=el] .bf3 .nctabs .nctab .ncart{display:none!important} } /* nc262: «Εξοπλισμός» χωρά ολόκληρο στα 360 px */
