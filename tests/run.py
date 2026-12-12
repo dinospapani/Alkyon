@@ -6470,7 +6470,7 @@ with sync_playwright() as p:
           lc(/στη γραμμή \\/ τζιγκ|on line \\/ jig/).click(); await W(200); o.lawStick=(top().querySelector('.lnlaw')||{}).textContent||'';
           AK.closeSheet(); await W(300);
           return o; }"""),pg._errs[:])); c.close()
-    check('nc254: αναζήτηση θράψαλου → Θράψαλο, Θράψαλο κόκκινο (Illex) (ΕΛ), Θράψαλο (δεν ξέρω ποιο)', all(re.search('Todarodes',o['thrSug']) and (re.search('Illex',o['thrSug']) or _l=='en') and re.search('Ommastrephidae',o['thrSug']) for _l,o,_e in _p4), _p4)
+    check('nc254: αναζήτηση θράψαλου → Θράψαλο, Θράψαλο κόκκινο (Illex) (και «flying squid» στα EN), Θράψαλο (δεν ξέρω ποιο)', all(re.search('Todarodes',o['thrSug']) and re.search('Illex',o['thrSug']) and re.search('Ommastrephidae',o['thrSug']) for _l,o,_e in _p4), _p4)
     check('nc254: Illex → πρώτη κάρτα «Θράψαλα» (θραψαλιέρες βαθιά)', all(re.search('Θράψαλα|Flying squid',o['mThr']['t']) and len(o['mThr']['st'])==2 for _,o,_e in _p4), _p4)
     check('nc254: σουπιά → πρώτη κάρτα «Σουπιές» με 4 μεθόδους, καμία με φως', all(re.search('Σουπιές|Cuttlefish',o['mCut']['t']) and len(o['mCut']['st'])==4 and not any(re.search('φως|light',x,re.I) for x in o['mCut']['st']) for _,o,_e in _p4), _p4)
     check('nc254: «Φως» 4 επιλογές· Προβολέας/Starlight γραμμής → σημείωση νόμου Κύπρου· Starlight καλαμιού → χωρίς σημείωση', all(o['lightOpts']==4 and re.search('Κύπρο|Cyprus',o['lawLamp']) and re.search('Κύπρο|Cyprus',o['lawStick']) and not o['lawRod'] for _,o,_e in _p4), _p4)
@@ -6529,7 +6529,7 @@ with sync_playwright() as p:
           s.querySelector('.ncwwok').click(); await W(300);
           [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900);
           let q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(700); }
-          const r=bites().find(x=>x.id==='Q6'); o.r={lat:r.lat,lon:r.lon}; AK.closeSheet&&AK.closeSheet(); await W(300);
+          const r=bites().find(x=>x.id==='Q6'); o.r={lat:r.lat,lon:r.lon,posq:r.posq}; AK.closeSheet&&AK.closeSheet(); await W(300);
           // Φως στην Ισπανία
           AK.biteForm(); await W(1200); s=top(); const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value='Loligo'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300);
           s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600);
@@ -6537,7 +6537,7 @@ with sync_playwright() as p:
           [...top().querySelectorAll('.lnseg .chip')].find(x=>/Προβολέας|Lamp/.test(x.textContent)).click(); await W(200); o.lawEs=(top().querySelector('.lnlaw')||{}).textContent||''; AK.closeSheet(); await W(300); AK.closeSheet&&AK.closeSheet(); await W(300);
           location.hash='#tackle'; await W(1500); o.js=(document.querySelector('.jigst')||{}).textContent||'';
           return o; }"""),pg._errs[:])); c.close()
-    check('nc256: παλιό ψάρι με διαδρομή εξόδου → «Στη διαδρομή» στη σωστή ώρα· σύρσιμο στην αρχή → θέση του πρώτου σημείου', all(o['trk'] and o['v0']=='1' and o['r']['lat']==34.9 and o['r']['lon']==33.6 for _,o,_e in _p6), _p6)
+    check('nc256: παλιό ψάρι με διαδρομή εξόδου → «Στη διαδρομή» στη σωστή ώρα· σύρσιμο στην αρχή → θέση του πρώτου σημείου', all(o['trk'] and o['v0']=='1' and o['r']['lat']==34.9 and o['r']['lon']==33.6 and o['r']['posq']=='track' for _,o,_e in _p6), _p6)
     check('nc256: Εξοπλισμός → στατιστικά όλων των καλαμαριέρων (θέση, χρώμα/glow, βάθος γραμμής)', all(re.search('2: 1',o['js']) and 'Glow: 1' in o['js'] and '20–40 m: 1' in o['js'] for _,o,_e in _p6), _p6)
     check('nc256: Φως στην Ισπανία → σημείωση R.D. 347/2011', all('347/2011' in o['lawEs'] for _,o,_e in _p6), _p6)
     check('nc256: χωρίς σφάλματα JS', all(not e for *_x,e in _p6), _p6)

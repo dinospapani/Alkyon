@@ -134,7 +134,8 @@ for(const c of CY){
 }
 const MOLL=SPECIES.filter(x=>x.mol), CRUS=SPECIES.filter(x=>x.cr);
 for(const x of MOLL.concat(CRUS)){ if(!DB.some(r=>r.la.toLowerCase()===x.l.toLowerCase())) DB.push({el:x.n,en:x.e||'',la:x.l,k:''}); }
-DB.forEach(x=>{x.k=strip((x.el||'')+' '+(x.en||'')+' '+x.la+' '+(x.alt||''));});
+const SPALIAS={'illex coindetii':'flying squid','ommastrephidae':'flying squid'}; /* nc256: λέξεις αναζήτησης που δεν είναι στο επίσημο όνομα */
+DB.forEach(x=>{x.k=strip((x.el||'')+' '+(x.en||'')+' '+x.la+' '+(x.alt||'')+' '+(SPALIAS[String(x.la).toLowerCase()]||''));});
 const DETAIL={}; SPECIES.forEach(x=>DETAIL[x.l.toLowerCase()]=x);
 function searchDB(q,max){
   q=strip(q.trim()); if(!q) return [];

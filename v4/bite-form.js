@@ -175,7 +175,7 @@ B.biteForm=function(edit,opt){
     return hit||(window.spName?window.spName(v):v); }
   var cyLoc=false; try{ cyLoc=!!(B.country&&B.country()==='cy'); }catch(x){} var SPI=null; function spIndex(){ if(SPI) return SPI; var seen={}; SPI=[];
     (window.SPKB||[]).forEach(function(k){ var la=(k.l||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; SPI.push({n:EN&&k.en?k.en:k.n,alt:EN?k.n:(k.en||''),la:k.l}); });
-    (window.SPECIES_DB||[]).forEach(function(r){ var la=(r[2]||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; var parts=r[0]?String(r[0]).split('/').map(function(x){ return x.trim(); }):[], el=parts[0]||''; /* 1.13.7: ροφός = «ορφός» στην Κύπρο */ if(cyLoc&&parts.length>1&&/^Ορφ/.test(parts[1])) el=parts[1]; SPI.push({n:EN?(r[1]||el):(el||r[1]),alt:EN?el:(r[1]||''),la:r[2],all:parts.join(' ')}); });
+    (window.SPECIES_DB||[]).forEach(function(r){ var la=(r[2]||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; var parts=r[0]?String(r[0]).split('/').map(function(x){ return x.trim(); }):[], el=parts[0]||''; /* 1.13.7: ροφός = «ορφός» στην Κύπρο */ if(cyLoc&&parts.length>1&&/^Ορφ/.test(parts[1])) el=parts[1]; SPI.push({n:EN?(r[1]||el):(el||r[1]),alt:EN?el:(r[1]||''),la:r[2],all:parts.join(' ')+' '+({'illex coindetii':'flying squid','ommastrephidae':'flying squid'}[la]||'')}); }); /* nc256: λέξεις αναζήτησης */
     return SPI; }
   /* nc251 (Dinos 12/12): στην αναζήτηση, πριν γράψεις, λίστα με τα είδη σου (πιο συχνά πρώτα) και κοινά είδη, αντί για κενή οθόνη */
   var COMMON=['Loligo vulgaris','Sparus aurata','Diplodus sargus','Dentex dentex','Sepia officinalis','Octopus vulgaris','Epinephelus marginatus','Dicentrarchus labrax','Todarodes sagittatus','Seriola dumerili','Siganus rivulatus','Pagrus pagrus'];
@@ -433,10 +433,10 @@ B.biteForm=function(edit,opt){
     var rg=h('input',{type:'range',min:'0',max:String(P.length-1),step:'1',value:String(v0),class:'nctrk','aria-label':T('Στη διαδρομή','On the track')}), lb=h('small',{class:'nctrkl',text:''});
     function hm(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
     function show(){ var q=P[+rg.value]; lb.textContent=hm(q[2])+' · '+q[0].toFixed(4)+', '+q[1].toFixed(4)+(!e&&+rg.value===P.length-1?T(' · τώρα',' · now'):''); }
-    function go(){ var q=P[+rg.value]; show(); try{ setWhen(new Date(q[2]),'trk'); }catch(x){} try{ where.value='coord'; showCoord({lat:q[0],lon:q[1]}); if(cbx) cbx.set(q[0],q[1]); cwrap.hidden=false; trkUsed=true; paintW(); }catch(x){} }
+    function go(){ var q=P[+rg.value]; show(); try{ setWhen(new Date(q[2]),'trk'); }catch(x){} try{ where.value='coord'; showCoord({lat:q[0],lon:q[1]}); if(cbx) cbx.set(q[0],q[1]); cwrap.hidden=false; trkUsed=true; trkLL={lat:q[0],lon:q[1]}; paintW(); }catch(x){} }
     rg.addEventListener('input',go); show();
     trkBox=h('div',{class:'fld nctrkbox'},h('span',{text:T('Στη διαδρομή','On the track')}),rg,lb,h('small',{class:'sub',text:T('Σύρε στο σημείο της διαδρομής που τσίμπησε: αλλάζουν ώρα και θέση μαζί.','Slide to where it bit on your track: time and position change together.')})); }catch(x){} })();
-  var trkUsed=false;
+  var trkUsed=false, trkLL=null;
   var wcBox=h('div',{class:'fld ncwcbox'},h('span',{text:T('Πότε','When')}),wcQuick,wcDay,wcStep,wcFut,trkBox);
   wwBox.insertBefore(wcBox,wwBox.firstChild); try{ whenFld.firstChild.textContent=T('Ακριβής ώρα','Exact time'); }catch(x){} wcPaint();
   var wwTx=h('span',{class:'bflt'});
@@ -1253,6 +1253,7 @@ B.biteForm=function(edit,opt){
     if(tkLost.length) rec.tkLost=tkLost.slice(); else delete rec.tkLost;
     adjLost(addL,-1,lostMsg); adjLost(remL,1,null);
     lnRecord(rec); /* nc252 */
+    try{ if(trkLL&&typeof rec.lat==='number'&&Math.abs(rec.lat-trkLL.lat)<1e-4&&Math.abs(rec.lon-trkLL.lon)<1e-4){ rec.posq='track'; delete rec.posOld; delete rec.pna; } }catch(x){} /* nc256: η θέση ήρθε από τη διαδρομή */
     try{ if(mineAp&&mineAp.sig===mineSig(Object.assign(mineCur(),{tech:techStore(tech.value)},mineAp.tkLess?{tk:[]}:{}))) rec.mine=mineAp.id||'sug'; else delete rec.mine; }catch(x){} /* nc255: πηγή των τιμών εξοπλισμού */
     /* nc250: ποια τιμή συμπλήρωσε η εφαρμογή (AUTO) και δεν την άλλαξες: rec.auto = ['tk','tech','depth']. Προαιρετικό· χωρίς πεδίο = όλα δικά σου (και τα παλιά ψάρια). */
     try{ var au=e&&Array.isArray(e.auto)?e.auto.slice():[]; function aSet(k,on){ var i=au.indexOf(k); if(on&&i<0) au.push(k); if(!on&&i>=0) au.splice(i,1); }
