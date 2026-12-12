@@ -39,7 +39,7 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   function inG(g){ return fgOf(e.kind)===g; }
   function lenF(g){ return num(inG(g)?e.len:null,T('cm','cm')); }
   function clF(g,i){ return palSel(inG(g)?(i?e.cl2:e.cl)||old[i]||'':'','')[1]; }
-  var F={egi:{cloth:palSel(e.cloth||(e.kind==='egi'?old[0]:''),T('Πανί','Cloth'))[1],foil:sel(FOIL,e.foil||(e.kind==='egi'&&old[1]&&FOIL.some(function(x){ return x[0]===old[1]; })?old[1]:'')),sizeEgi:sel([['1.8','1.8'],['2.0','2.0'],['2.2','2.2'],['2.5','2.5'],['3.0','3.0'],['3.5','3.5'],['4.0','4.0']],e.sizeEgi),sink:num(inG('egi')?e.sink:null,T('δευτ./m','s/m'))},
+  var F={egi:{glow:h('input',{type:'checkbox',checked:!!(e.glow&&inG('egi'))}),cloth:palSel(e.cloth||(e.kind==='egi'?old[0]:''),T('Πανί','Cloth'))[1],foil:sel(FOIL,e.foil||(e.kind==='egi'&&old[1]&&FOIL.some(function(x){ return x[0]===old[1]; })?old[1]:'')),sizeEgi:sel([['1.8','1.8'],['2.0','2.0'],['2.2','2.2'],['2.5','2.5'],['3.0','3.0'],['3.5','3.5'],['4.0','4.0']],e.sizeEgi),sink:num(inG('egi')?e.sink:null,T('δευτ./m','s/m'))},
     plug:{back:palSel(e.back||(inG('plug')?old[0]:''),'')[1],belly:palSel(e.belly||(inG('plug')?old[1]:''),'')[1],len:lenF('plug'),dive:num(e.dive,T('m','m')),
       buoy:sel([['float',T('επιπλέει','floating')],['sink',T('βυθίζεται','sinking')],['susp',T('αιωρείται','suspending')]],e.buoy)},
     soft:{cl:clF('soft',0),cl2:clF('soft',1),len:lenF('soft'),tail:sel([['paddle',T('paddle','paddle')],['curly',T('curly (σπιράλ)','curly')],['straight',T('ίσια','straight')],['split',T('διχαλωτή','split')]],e.tail)},
@@ -47,7 +47,7 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
     col:{cl:clF('col',0),cl2:clF('col',1)},
     jig:{cl:clF('jig',0),cl2:clF('jig',1),glow:h('input',{type:'checkbox',checked:!!e.glow}),sink:num(inG('jig')?e.sink:null,T('δευτ./m','s/m'))}};
   var CL=T('Χρώμα','Colour'), CL2=T('Δεύτερο χρώμα','Second colour'), LEN=T('Μήκος (cm)','Length (cm)'), SNK=T('Βύθιση (δευτ. ανά μέτρο)','Sink rate (seconds per metre)');
-  var rows={egi:[fld(T('Πανί','Cloth'),F.egi.cloth),fld(T('Ταινία (foil)','Foil'),F.egi.foil),fld(T('Μέγεθος (#)','Size (#)'),F.egi.sizeEgi),fld(SNK,F.egi.sink)],
+  var rows={egi:[fld(T('Πανί','Cloth'),F.egi.cloth),fld(T('Ταινία (foil)','Foil'),F.egi.foil),fld(T('Μέγεθος (#)','Size (#)'),F.egi.sizeEgi),h('label',{class:'tg'},F.egi.glow,h('span',{text:T('Φωσφοριζέ (glow)','Glow')})),fld(SNK,F.egi.sink)], /* nc253: glow και στις καλαμαριέρες */
     plug:[fld(T('Χρώμα πλάτης','Back colour'),F.plug.back),fld(T('Χρώμα κοιλιάς','Belly colour'),F.plug.belly),fld(LEN,F.plug.len),fld(T('Βάθος που πιάνει (m)','Diving depth (m)'),F.plug.dive),fld(T('Επίπλευση','Buoyancy'),F.plug.buoy)],
     soft:[fld(CL,F.soft.cl),fld(CL2,F.soft.cl2),fld(LEN,F.soft.len),fld(T('Ουρά','Tail'),F.soft.tail)],
     trsq:[fld(CL,F.trsq.cl),fld(CL2,F.trsq.cl2),fld(LEN,F.trsq.len),fld(T('Ταχύτητα συρτής (kn)','Trolling speed (kn)'),F.trsq.kn)],
@@ -64,7 +64,7 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
     if(g==='plug'){ if(v('back')){ o.back=v('back'); cols.push(o.back); } if(v('belly')){ o.belly=v('belly'); cols.push(o.belly); } if(n('len')) o.len=n('len'); if(n('dive')) o.dive=n('dive'); if(v('buoy')) o.buoy=v('buoy'); }
     if(g==='soft'||g==='trsq'||g==='jig'||g==='col'){ if(v('cl')){ o.cl=v('cl'); cols.push(o.cl); } if(v('cl2')){ o.cl2=v('cl2'); cols.push(o.cl2); } if(n('len')) o.len=n('len'); }
     if(g==='egi'||g==='jig'){ var sv=n('sink'); if(sv) o.sink=sv; } /* Φάση 3α: βύθιση για τη φωνητική αντίστροφη μέτρηση */
-    if(g==='soft'&&v('tail')) o.tail=v('tail'); if(g==='trsq'&&n('kn')) o.kn=n('kn'); if(g==='jig'&&v('glow')) o.glow=true;
+    if(g==='soft'&&v('tail')) o.tail=v('tail'); if(g==='trsq'&&n('kn')) o.kn=n('kn'); if((g==='jig'||g==='egi')&&v('glow')) o.glow=true;
     /* συμβατότητα: το παλιό ελεύθερο «color» μένει συμπληρωμένο (το διαβάζουν παλιές εκδόσεις και «Τι δουλεύει τώρα») */
     if(!o.color&&cols.length) o.color=cols.map(palName).join('/');
     return o; }

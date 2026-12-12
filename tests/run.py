@@ -6071,8 +6071,8 @@ with sync_playwright() as p:
           AK.biteForm(nb); await W(900); const s3=top(); s3.querySelector('.nctab[data-v=gear]').click(); await W(200);
           o.edit=[s3.querySelector('.ncgr[data-k=pick] .ncgv').textContent, s3.querySelector('input[list=bfTech]').value, s3.querySelector('.ncgr[data-k=pick] .ncgs2').textContent];
           return o; }"""),list(pg._errs))); c.close()
-    check('newcatch-a2a: 4 γραμμές (Τσίμπησε σε · Μέθοδος · Στοιχεία · Καλάμι & μηχανή) χωρούν πάνω από την αποθήκευση, ≥ 44 px· το τεχνητό του προηγούμενου με «AUTO» (ΕΛ 390×844, EN 360×740)',
-          all(o['rows']==['pick','meth','det','set'] and o['fit'] and o['h44'] and 'DTD' in o['pick0'] and 'AUTO' in o['src0'] for _,o,_e in _g2), _g2)
+    check('newcatch-a2a: 4 γραμμές (Τσίμπησε σε · Μέθοδος · Καλάμι & μηχανή · Βάθος, βαρίδι… — σειρά 1.14.256) χωρούν πάνω από την αποθήκευση, ≥ 44 px· το τεχνητό του προηγούμενου με «AUTO» (ΕΛ 390×844, EN 360×740)',
+          all(o['rows']==['pick','meth','set','det'] and o['fit'] and o['h44'] and 'DTD' in o['pick0'] and 'AUTO' in o['src0'] for _,o,_e in _g2), _g2)
     check('newcatch-a2a: «Σε τι τσίμπησε;» φύλλο με 3 καρτέλες· αρματωσιά → τεχνική, δόλωμα → bait (το τεχνητό ξεπατιέται), ζωντανό → «(ζωντανό)», κλείνει και γυρίζει τα πεδία στη φόρμα',
           all(o['stack'] and o['tabs']==3 and o['rigTech'] in ('Κοντοφύλακας','Short keeper') and o['bait'] in ('Σαρδέλα','Sardine') and o['lureOff'] and o['live'] in ('Γόπα (ζωντανό)','Bogue (live)') and o['closed'] and ('Γόπα' in o['pick1'] or 'Bogue' in o['pick1']) and o['home'] for _,o,_e in _g2), _g2)
     check('newcatch-a2a: «Μέθοδος» 5 κάρτες με εικόνα (το παραγάδι είναι εργαλείο, όχι μέθοδος καλαμιού) → «Συρτή» → «Συρτή βυθού» στην τεχνική, η γραμμή γράφει «Συρτή · …» και «το διάλεξες»',
@@ -6148,7 +6148,7 @@ with sync_playwright() as p:
             pg.evaluate("()=>AK.biteForm()"); W(1100)
             o['full']=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const r=s.getBoundingClientRect(); return Math.round(r.height)>=innerHeight-2&&Math.round(r.top)<=1; }")
             # αναζήτηση είδους
-            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), sp=s.querySelector('.spwrap input'); sp.focus(); }")
+            pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); }")  # nc251 (δηλωμένη αλλαγή): η αναζήτηση ανοίγει μόνο μετά από πάτημα (όχι εστίαση χωρίς άγγιγμα)
             pg.set_viewport_size({'width':vw,'height':vh-kb}); W(600)
             pg.evaluate("()=>{ const sp=[...document.querySelectorAll('.sheet.on')].pop().querySelector('.spwrap input'); sp.value=document.documentElement.lang==='en'?'Greater amb':'Μαγιάτ'; sp.dispatchEvent(new Event('input',{bubbles:true})); }"); W(500)
             o['srch']=pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(), f=s.querySelector('form.bf3'), sp=s.querySelector('.spwrap input'), sg=s.querySelector('.spsug'), hero=s.querySelector('.nchero');
@@ -6271,6 +6271,324 @@ with sync_playwright() as p:
     check('nc250: Στοιχεία: −/+ (≥ 44 px) στο βάθος και στο βαρίδι, βαρίδι στη γραμμή', all(o['snk']=='10' and o['dep']=='2' and o['big'] and re.search(r'(βαρίδι|sinker) 10 g',o['detRow']) for _,o,_e in _p5), _p5)
     check('nc250: αποθήκευση: snk=10, depth=2, auto με «tk» (σετ από το προηγούμενο ψάρι), όχι «tech» (το διάλεξες)', all(o['rec']['snk']==10 and o['rec']['depth']==2 and 'tk' in o['rec']['auto'] and 'tech' not in o['rec']['auto'] for _,o,_e in _p5), _p5)
     check('nc250: χωρίς σφάλματα JS', all(not e for *_x,e in _p5), _p5)
+
+    print('# nc251 (1.14.251, Dinos 12/12 05:44 «Να γίνουν όλα»): διορθώσεις ελέγχου, επικόλληση, λίστα ειδών, μέθοδοι καλαμαριών, +1 στο προηγούμενο')
+    _tk1=json.dumps(json.dumps([{'id':'L1','type':'lure','name':'DTD Ballistic','kind':'egi','_u':1},{'id':'L2','type':'lure','name':'Yamashita','kind':'egi','qty':2,'_u':1},{'id':'R1','type':'rod','name':'Sephia','_u':1},{'id':'S1','type':'set','name':'Eging set','members':['R1','L1'],'_u':1},
+        {'id':'G1','type':'gun','name':'Omer 90','_u':1},{'id':'S2','type':'set','name':'Spear rig','members':['G1'],'_u':1}]))
+    _yd=time.strftime('%Y-%m-%d',time.localtime(time.time()-86400))
+    _bs1=json.dumps(json.dumps([{'id':'B1','date':_yd,'time':'06:40','species':'Καλαμάρι','latin':'Loligo vulgaris','lat':35.07,'lon':32.31,'tk':['S1','R1','L1','L2'],'tkLost':['L2'],'tech':'Καλαμαριέρα','prof':'boat','depth':18,'auto':['depth'],'_u':1},
+        {'id':'B2','date':_yd,'time':'07:10','species':'Ροφός','latin':'Epinephelus marginatus','lat':35.08,'lon':32.31,'tk':['S2','G1'],'prof':'spear','_u':1}]))
+    _p1=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':35.0774,'longitude':32.3167})
+        c.add_init_script("if(!sessionStorage.__p1){sessionStorage.__p1=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_tk1,_bs1))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p1.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), tk=()=>JSON.parse(localStorage.getItem('alkyon-tackle')||'[]');
+          const save=async(s)=>{ [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900); const q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(900); } };
+          // 1) επεξεργασία B1 → ψαροντούφεκο: χωρίς καλάμι/τεχνητό, το χαμένο L2 δεν επιστρέφει
+          const l2q=(tk().find(x=>x.id==='L2')||{}).qty;
+          AK.biteForm(bites().find(x=>x.id==='B1')); await W(1200); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          const pf=s.querySelector('select.bfpfs'); pf.value='spear'; pf.dispatchEvent(new Event('change',{bubbles:true})); await W(400); await save(s);
+          let r=bites().find(x=>x.id==='B1'); o.e2s={tk:r.tk||[], prof:r.prof, tech:r.tech||'', auto:r.auto||[], l2:(tk().find(x=>x.id==='L2')||{}).qty, l2q};
+          // 2) B2 ψαροντούφεκο → σκάφος → ψαροντούφεκο: κρατά το όπλο
+          AK.biteForm(bites().find(x=>x.id==='B2')); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          let pf2=s.querySelector('select.bfpfs'); pf2.value='boat'; pf2.dispatchEvent(new Event('change',{bubbles:true})); await W(300); pf2.value='spear'; pf2.dispatchEvent(new Event('change',{bubbles:true})); await W(300); await save(s);
+          o.s2s=(bites().find(x=>x.id==='B2').tk||[]);
+          // 3) νέο ψάρι: label δεν πατά «−», max, μέλλον, ώρες τσιμπήματος, επικόλληση, λίστα ειδών, μέθοδοι καλαμαριών, +1
+          AK.biteForm(); await W(1200); s=top();
+          const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); await W(450); o.sugList=[...s.querySelectorAll('.spsug .sugi')].length; o.sugHd=!!s.querySelector('.spsug .sughd');
+          sp.value=EN?'European squid':'Καλαμάρι'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(400); } sp.blur(); await W(400);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); let ps=top(); o.meth1=(ps.querySelector('.ncgmc')||{}).textContent||''; ps.querySelectorAll('.ncgmc')[0].click(); await W(250); o.sqStyles=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent); ps.querySelectorAll('.ncgst .chip')[0].click(); await W(150); ps.querySelector('.ncgok').click(); await W(450);
+          s.querySelector('.ncgr[data-k=det]').click(); await W(450); ps=top(); const df=ps.querySelector('.ncdepf'), di=df.querySelector('input'); di.value='7'; df.querySelector('span').click(); await W(150); o.lbl={v:di.value, forOk:df.getAttribute('for')===di.id};
+          ps.querySelector('.ncgok').click(); await W(450);
+          s.querySelector('.ncwhen').click(); await W(300); const k=x=>s.querySelector('.ncwc[data-k='+x+']');
+          k('now').click(); await W(100); s.querySelector('.ncwcp').click(); await W(100); o.fut2=!s.querySelector('.ncwfut').hidden; k('now').click(); await W(100);
+          // επικόλληση
+          s.querySelector('.ncwhere [data-v=coord],.ncwwp [data-v=coord]')?.click(); await W(200);
+          const tc=[...s.querySelectorAll('.wplinks .linkbtn')].find(x=>/Γράψε συντεταγμένες|Type coordinates/.test(x.textContent)); if(tc){ tc.click(); await W(400); }
+          const pst=s.querySelector('.cppaste'); o.pst=!!pst; o.noMyPos=![...s.querySelectorAll('.cptools .chip')].some(x=>/Η θέση μου|My position/.test(x.textContent));
+          if(pst){ pst.value='34° 55\\' 00.0" N, 33° 40\\' 00.0" E'; pst.dispatchEvent(new Event('change',{bubbles:true})); await W(300); }
+          s.querySelector('.ncwwok').click(); await W(300);
+          await save(s); const n1=bites().length; const last=bites().filter(x=>x.id!=='B1'&&x.id!=='B2').pop()||{}; o.pasted=[last.lat,last.lon];
+          // +1: ίδιο ψάρι ξανά
+          AK.biteForm(); await W(1200); s=top(); const sp2=s.querySelector('.spwrap input'); sp2.value=EN?'European squid':'Καλαμάρι'; sp2.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg2=s.querySelector('.spsug .sugi'); if(sg2){ sg2.click(); await W(300); } sp2.blur(); await W(300);
+          s.querySelector('.ncwhen').click(); await W(300); s.querySelector('.ncwhere [data-v=coord],.ncwwp [data-v=coord]')?.click(); await W(150); const tc2=[...s.querySelectorAll('.wplinks .linkbtn')].find(x=>/Γράψε συντεταγμένες|Type coordinates/.test(x.textContent)); if(tc2){ tc2.click(); await W(300); }
+          const p2=s.querySelector('.cppaste'); if(p2){ p2.value='34.91667, 33.66667'; p2.dispatchEvent(new Event('change',{bubbles:true})); await W(300); } s.querySelector('.ncwwok').click(); await W(300);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(150); s.querySelector('.ncgr[data-k=meth]').click(); await W(400); ps=top(); ps.querySelectorAll('.ncgmc')[0].click(); await W(200); ps.querySelectorAll('.ncgst .chip')[0].click(); await W(150); ps.querySelector('.ncgok').click(); await W(400);
+          s.querySelector('.nctab[data-v=more]').click(); await W(100);
+          [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(700);
+          const q=top(); o.askTxt=q&&q!==s?q.textContent.slice(0,120):''; const plus=q&&[...q.querySelectorAll('button')].find(x=>/^\\+\\d/.test(x.textContent.trim())); if(plus){ plus.click(); await W(900); }
+          o.after=bites().length===n1; const l2=bites().filter(x=>x.id!=='B1'&&x.id!=='B2').pop()||{}; o.cnt=l2.cnt;
+          o.poster=(document.createElement('div'),true);
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc251: παλιό ψάρι σκάφους → ψαροντούφεκο: χωρίς καλάμι/τεχνητό/μέθοδο, χαμένο τεχνητό δεν επιστρέφει, auto χωρίς άδεια πεδία', all(o['e2s']['prof']=='spear' and not ({'S1','R1','L1','L2'}&set(o['e2s']['tk'])) and o['e2s']['tech']=='' and o['e2s']['l2']==o['e2s']['l2q'] and 'tk' not in o['e2s']['auto'] for _,o,_e in _p1), _p1)
+    check('nc251: ψαροντούφεκο → σκάφος → ψαροντούφεκο σε παλιό ψάρι: το όπλο μένει', all('G1' in o['s2s'] and 'S2' in o['s2s'] for _,o,_e in _p1), _p1)
+    check('nc251: η λέξη «Βάθος» εστιάζει στο πεδίο (δεν πατά «−»)', all(o['lbl']['v']=='7' and o['lbl']['forOk'] for _,o,_e in _p1), _p1)
+    check('nc251: «+5′» από τώρα → προειδοποίηση μέλλοντος', all(o['fut2'] for _,o,_e in _p1), _p1)
+    check('nc251: αναζήτηση χωρίς γράμματα → λίστα συχνών ειδών', all(o['sugHd'] and o['sugList']>=5 for _,o,_e in _p1), _p1)
+    check('nc251: καλαμάρι → πρώτη κάρτα μεθόδου «Καλαμάρια» με καθετή με καλαμαριέρες, συρτή καλαμαριών, tip run, θραψαλιέρες', all(re.search('Καλαμάρια|Squid',o['meth1']) and len(o['sqStyles'])==5 for _,o,_e in _p1), _p1)
+    check('nc251: πεδίο «Επικόλλησε εδώ» γεμίζει τις συντεταγμένες· όχι «Η θέση μου» στη φόρμα ψαριού', all(o['pst'] and o['noMyPos'] and o['pasted'][0] and abs(o['pasted'][0]-34.91667)<1e-3 and abs(o['pasted'][1]-33.66667)<1e-3 for _,o,_e in _p1), _p1)
+    check('nc251: ίδιο ψάρι/εξοπλισμός/σημείο σε 2′ → «+1 στο προηγούμενο» → ένα ψάρι με πλήθος 2', all(o['askTxt'] and o['after'] and o['cnt']==2 for _,o,_e in _p1), _p1)
+    check('nc251: χωρίς σφάλματα JS', all(not e for *_x,e in _p1), _p1)
+
+    print('# nc252 (1.14.252, Dinos 12/12 05:44): γραμμή με πολλές καλαμαριέρες, ★ ανά θέση, βαρίδι, βάθος γραμμής, σκάφος/φως/μηχανάκι, αρματωσιές')
+    _tk2=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','_u':1},{'id':'J3','type':'lure','name':'Jig Glow','kind':'egi','_u':1},{'id':'J4','type':'lure','name':'Jig Orange','kind':'egi','_u':1},{'id':'X1','type':'lure','name':'Popper','kind':'pop','_u':1}]))
+    _p2=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p2){sessionStorage.__p2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%_tk2)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p2.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), tk=()=>JSON.parse(localStorage.getItem('alkyon-tackle')||'[]');
+          const save=async(s)=>{ [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900); const q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save|Χωριστό|Separate/.test(x.textContent)); if(y){ y.click(); await W(700); } };
+          const chipT=(root,re)=>[...root.querySelectorAll('.lnbox .chip')].find(x=>re.test(x.textContent));
+          const sq=async(s)=>{ const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value=EN?'European squid':'Καλαμάρι'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300); };
+          const tapJig=(ps,n)=>[...ps.querySelectorAll('.wic')].find(x=>x.textContent.includes(n)).click();
+          // 1) νέο καλαμάρι: «Πολλές στη γραμμή», 4 θέσεις, J1..J3 στις 1..3, J4 στη 4, ★ στις 2 και 4, βαρίδι 200, βάθος γραμμής 35, παράσυρση, starlight, χέρι
+          AK.biteForm(); await W(1200); let s=top(); await sq(s);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(500); let ps=top();
+          o.boxShown=!!ps.querySelector('.lnbox .chip');
+          chipT(ps,/Πολλές στη γραμμή|Several on the line/).click(); await W(200);
+          o.slots=ps.querySelectorAll('.lnrow').length;
+          tapJig(ps,'Jig Pink'); await W(80); tapJig(ps,'Jig Green'); await W(80); tapJig(ps,'Jig Glow'); await W(80); tapJig(ps,'Jig Orange'); await W(80);
+          ps.querySelectorAll('.lnst')[1].click(); await W(80); ps.querySelectorAll('.lnst')[3].click(); await W(80);
+          const cI=ps.querySelectorAll('.lnrow .lnc'); o.cnts=cI.length; if(cI[1]){ cI[1].value='2'; cI[1].dispatchEvent(new Event('input',{bubbles:true})); }
+          const kI=ps.querySelector('.lnk input'); kI.value='200'; kI.dispatchEvent(new Event('input',{bubbles:true}));
+          const dI=ps.querySelector('.lnd input'); dI.value='35'; dI.dispatchEvent(new Event('input',{bubbles:true})); await W(80);
+          const seg=(re)=>[...ps.querySelectorAll('.lnseg .chip')].find(x=>re.test(x.textContent)).click();
+          seg(/Παράσυρση|Drifting/); await W(80); seg(/Starlight|Light stick/); await W(80); seg(/Χέρι|Hand line/); await W(80);
+          o.names=[...ps.querySelectorAll('.lnrow .lnnm')].map(x=>x.textContent);
+          const keep=ps.querySelector('.lnkeep'); o.keepBtn=!!keep; keep.click(); await W(300);
+          o.rigSaved=tk().filter(x=>x.type==='rig').map(x=>({jigs:x.jigs,k:x.k,sp:x.sp,v:x.v}));
+          (ps.querySelector('.ncgok')||[...ps.querySelectorAll('button')].find(x=>/^(Έτοιμο|Done)$/.test(x.textContent.trim()))).click(); await W(400);
+          o.row=(s.querySelector('.ncgr[data-k=pick]')||{}).textContent||'';
+          await save(s); let r=bites().pop()||{}; o.r1={line:r.line,ldep:r.ldep,anch:r.anch,light:r.light,reel:r.reel,tk:r.tk||[],lcred:r.lcred};
+          // 2) δεύτερο καλαμάρι: αλλάζει η θέση 3 → σημάδι «άλλαξε για σήμερα», ένα ★ → tk=[εκείνη], η αρματωσιά δεν αλλάζει
+          AK.biteForm(); await W(1200); s=top(); await sq(s);
+          o.row2=(s.querySelector('.ncgr[data-k=pick]')||{}).textContent||'';
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(500); ps=top();
+          o.pre2=[...ps.querySelectorAll('.lnrow .lnnm')].map(x=>x.textContent); o.star2=ps.querySelectorAll('.lnst[aria-pressed=true]').length;
+          ps.querySelectorAll('.lnslot')[2].click(); await W(80); tapJig(ps,'Jig Orange'); await W(200);
+          o.toast=(document.querySelector('.toast.on')||{}).textContent||'';
+          ps.querySelectorAll('.lnst')[0].click(); await W(80);
+          (ps.querySelector('.ncgok')||[...ps.querySelectorAll('button')].find(x=>/^(Έτοιμο|Done)$/.test(x.textContent.trim()))).click(); await W(400);
+          await save(s); r=bites().pop()||{}; o.r2={line:r.line,tk:r.tk||[],ldep:r.ldep,lcred:r.lcred}; o.rigAfter=(tk().find(x=>x.type==='rig')||{}).jigs;
+          // 3) νέο ψάρι με popper χωρίς καλαμάρι: «Μία καλαμαριέρα» → χωρίς line
+          AK.biteForm(); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(500); ps=top();
+          const one=chipT(ps,/Μία καλαμαριέρα|One jig/); if(one){ one.click(); await W(150); } tapJig(ps,'Popper'); await W(150);
+          (ps.querySelector('.ncgok')||[...ps.querySelectorAll('button')].find(x=>/^(Έτοιμο|Done)$/.test(x.textContent.trim()))).click(); await W(400);
+          const sp3=s.querySelector('.spwrap input'); sp3.value=EN?'Bluefish':'Γοφάρι'; sp3.dispatchEvent(new Event('input',{bubbles:true})); await W(300); sp3.blur(); await W(300);
+          await save(s); r=bites().pop()||{}; o.r3={line:r.line||null,tk:r.tk||[]};
+          // 4) Εξοπλισμός: λίστα αρματωσιών
+          location.hash='#tackle'; await W(1500); o.tkRig=[...document.querySelectorAll('h3.listh')].map(x=>x.textContent).filter(t=>/Αρματωσιές|Rigs/.test(t));
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc252: καλαμάρι → στο «Τεχνητό» εμφανίζεται η γραμμή, 4 θέσεις στην αρχή', all(o['boxShown'] and o['slots']==4 for _,o,_e in _p2), _p2)
+    check('nc252: πάτημα καλαμαριέρας γεμίζει την επόμενη θέση με τη σειρά από πάνω', all(o['names']==['Jig Pink','Jig Green','Jig Glow','Jig Orange'] for _,o,_e in _p2), _p2)
+    check('nc252: αποθήκευση: line.s με τη σειρά, ★ 2 και 4, βαρίδι 200, βάθος γραμμής 35, παράσυρση/starlight/χέρι, tk χωρίς καλαμαριέρα (2 ★)', all(o['r1']['line'] and o['r1']['line']['s']==['J1','J2','J3','J4'] and o['r1']['line']['st']==[2,4] and o['r1']['line']['k']==200 and o['r1']['ldep']==35 and o['r1']['anch']=='drift' and o['r1']['light']=='stick' and o['r1']['reel']=='hand' and not ({'J1','J2','J3','J4'}&set(o['r1']['tk'])) and o['r1']['lcred']=='multi' for _,o,_e in _p2), _p2)
+    check('nc252: 2+ ★ → «πόσα» ανά θέση· αποθηκεύεται μόνο όπου >1 (θέση 4 → 2)', all(o['cnts']==2 and o['r1']['line'].get('c')=={'4':2} for _,o,_e in _p2), _p2)
+    check('nc252: «Κράτα ως αρματωσιά» φτιάχνει αρματωσιά (type rig) με τη σειρά και το βαρίδι', all(o['keepBtn'] and len(o['rigSaved'])==1 and o['rigSaved'][0]['jigs']==['J1','J2','J3','J4'] and o['rigSaved'][0]['k']==200 and o['rigSaved'][0]['sp']=='squid' for _,o,_e in _p2), _p2)
+    check('nc252: η γραμμή Εξοπλισμού δείχνει ★ θέσεις και βάθος', all('2, 4' in o['row'] and '35 m' in o['row'] for _,o,_e in _p2), _p2)
+    check('nc252: επόμενο καλαμάρι της ίδιας μέρας: ίδια γραμμή AUTO, χωρίς ★', all(o['pre2']==['Jig Pink','Jig Green','Jig Glow','Jig Orange'] and o['star2']==0 and 'AUTO' in o['row2'] for _,o,_e in _p2), _p2)
+    check('nc252: αλλαγή θέσης → «Άλλαξε για σήμερα» με κουμπί ενημέρωσης· η αρματωσιά μένει ίδια· mod=true', all(re.search('Άλλαξε για σήμερα|Changed for today',o['toast']) and o['rigAfter']==['J1','J2','J3','J4'] and o['r2']['line']['s']==['J1','J2','J4','J4'] and o['r2']['line'].get('mod') for _,o,_e in _p2), _p2)
+    check('nc252: ένα ★ → το tk παίρνει εκείνη την καλαμαριέρα (στατιστικά όπως πριν)', all(o['r2']['tk']==['J1'] and o['r2']['lcred']=='star' and o['r2']['ldep']==35 for _,o,_e in _p2), _p2)
+    check('nc252: «Μία καλαμαριέρα» / άλλο ψάρι → χωρίς line, κανονικό τεχνητό', all(o['r3']['line'] is None and 'X1' in o['r3']['tk'] for _,o,_e in _p2), _p2)
+    check('nc252: Εξοπλισμός → ενότητα «Αρματωσιές (1)»', all(o['tkRig'] and '(1)' in o['tkRig'][0] for _,o,_e in _p2), _p2)
+    check('nc252: χωρίς σφάλματα JS', all(not e for *_x,e in _p2), _p2)
+
+    print('# nc253 (1.14.253, Dinos 12/12 05:44): «Αυτής της εξόδου», «Στη διαδρομή», «Πιο συχνοί τύποι», Θράψαλο Illex, στατιστικά αρματωσιάς')
+    _now=int(time.time()*1000)
+    _tk3=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','_u':1},{'id':'J3','type':'lure','name':'Jig Glow','kind':'egi','_u':1},{'id':'X1','type':'lure','name':'Popper','kind':'popper','_u':1},
+        {'id':'R1','type':'rig','name':'Καθετή 2','jigs':['J1','J2'],'k':150,'sp':'squid','v':1,'_u':1}]))
+    _bs3=json.dumps(json.dumps([{'id':'Q1','date':time.strftime('%Y-%m-%d',time.localtime(time.time()-3*86400)),'time':'20:00','species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.9,'lon':33.6,'lk':'trsq','line':{'s':['J1','J2'],'st':[2],'c':{},'rig':'R1','rv':1},'prof':'boat','_u':1},
+        {'id':'Q2','date':time.strftime('%Y-%m-%d',time.localtime(time.time()-3*86400)),'time':'20:10','species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.9,'lon':33.6,'lk':'trsq','prof':'boat','_u':1}]))
+    _pts=json.dumps([[34.90,33.65,_now-40*60000],[34.905,33.655,_now-30*60000],[34.91,33.66,_now-20*60000],[34.92,33.67,_now-60000]])
+    _p3=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.92,'longitude':33.67})
+        c.add_init_script("if(!sessionStorage.__p3){sessionStorage.__p3=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T1',start:%d,due:%d,prof:'boat',lure:{box:['J1','J2']}}));localStorage.setItem('alkyon-track',JSON.stringify({id:'T1',pts:%s,m:1500}));localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_tk3,_bs3,_now-45*60000,_now+3600000,_pts))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p3.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(); await W(1300); let s=top();
+          // Illex στην αναζήτηση
+          const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value='Illex'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+          o.illex=[...s.querySelectorAll('.spsug .sugi')].map(x=>x.textContent).join('|');
+          const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300);
+          // Τεχνητό: «Αυτής της εξόδου»
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600); let ps=top();
+          const tc=[...ps.querySelectorAll('.ncgbox .chip')].find(x=>/Αυτής της εξόδου|This trip/.test(x.textContent)); o.tripChip=tc?tc.textContent:''; o.tripOn=tc?tc.getAttribute('aria-pressed'):'';
+          o.vis=[...ps.querySelectorAll('.wic[data-id]')].filter(x=>!x.hidden&&!x.closest('[hidden]')).map(x=>x.querySelector('b').textContent).sort();
+          const all=[...ps.querySelectorAll('.ncgbox .chip')].find(x=>/^(Όλα|All)$/.test(x.textContent.trim())); if(all){ all.click(); await W(250); } ps=top();
+          o.visAll=[...ps.querySelectorAll('.wic[data-id]')].filter(x=>!x.hidden).length;
+          // «Οποιοσδήποτε τύπος»: «Πιο συχνοί τύποι» πρώτη, ανοιχτή· κλειστή ομάδα με 3 εικόνες
+          const any=ps.querySelector('.ncgany'); if(any) any.open=true; await W(100);
+          const gs=[...ps.querySelectorAll('.ncglk')]; o.g0=gs[0]?gs[0].querySelector('summary').textContent:''; o.g0open=gs[0]?gs[0].open:false; o.peek=gs[1]?gs[1].querySelectorAll('.ncglkp .wiart').length:0;
+          (ps.querySelector('.ncgok')).click(); await W(400);
+          // Στη διαδρομή
+          s.querySelector('.ncwhen').click(); await W(300);
+          const rg=s.querySelector('.nctrk'); o.trk=!!rg; if(rg){ rg.value='0'; rg.dispatchEvent(new Event('input',{bubbles:true})); await W(300); o.trkLbl=(s.querySelector('.nctrkl')||{}).textContent||''; }
+          s.querySelector('.ncwwok').click(); await W(300);
+          [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900);
+          let q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save|Χωριστό|Separate/.test(x.textContent)); if(y){ y.click(); await W(700); }
+          const r=bites().filter(x=>x.id!=='Q1'&&x.id!=='Q2').pop()||{}; o.r={lat:r.lat,lon:r.lon,time:r.time,latin:r.latin};
+          const d0=new Date(JSON.parse(localStorage.getItem('alkyon-track')).pts[0][2]); o.t0=String(d0.getHours()).padStart(2,'0')+':'+String(d0.getMinutes()).padStart(2,'0');
+          // στατιστικά αρματωσιάς
+          AK.closeSheet&&AK.closeSheet(); location.hash='#tackle'; await W(1500);
+          const rb=[...document.querySelectorAll('.list .li')].find(x=>/Καθετή 2/.test(x.textContent)); if(rb){ rb.click(); await W(500); }
+          o.rigSt=(document.querySelector('.rigst')||{}).textContent||'';
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc253: Θράψαλο Illex στην αναζήτηση είδους', all(re.search('Illex',o['illex']) for _,o,_e in _p3), _p3)
+    check('nc253: σε έξοδο, φίλτρο «Αυτής της εξόδου · 2» πατημένο, δείχνει μόνο τα τεχνητά της εξόδου· «Όλα» δείχνει όλα', all(re.search('2',o['tripChip']) and o['tripOn']=='true' and o['vis']==['Jig Green','Jig Pink'] and o['visAll']==4 for _,o,_e in _p3), _p3)
+    check('nc253: «Πιο συχνοί τύποι» πρώτη και ανοιχτή· κλειστή ομάδα με 3 μικρές εικόνες', all(re.search('Πιο συχνοί|Most used',o['g0']) and o['g0open'] and o['peek']==3 for _,o,_e in _p3), _p3)
+    check('nc253: «Στη διαδρομή» στην αρχή → ώρα και θέση του πρώτου σημείου', all(o['trk'] and o['r']['lat']==34.9 and o['r']['lon']==33.65 and o['r']['time']==o['t0'] for _,o,_e in _p3), _p3)
+    check('nc253: Εξοπλισμός › αρματωσιά: ανά θέση (★) και «Χωρίς ★» ', all(re.search('2: 1',o['rigSt']) for _,o,_e in _p3), _p3)
+    check('nc253: χωρίς σφάλματα JS', all(not e for *_x,e in _p3), _p3)
+
+    print('# nc254 (1.14.254, Dinos 12/12 08:51 «Να γίνουν όλα»): «Φως» με σημείωση νόμου, Starlight καλαμιού, κάρτες Καλαμάρια/Θράψαλα/Σουπιές, Θράψαλο κόκκινο (Illex), «Θράψαλο (δεν ξέρω ποιο)»')
+    _tk4=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','_u':1}]))
+    _p4=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p4){sessionStorage.__p4=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');localStorage.setItem('alkyon-country','cy');}"%_tk4)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p4.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const spSet=async(s,q,re)=>{ const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value=q; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(350); const all=[...s.querySelectorAll('.spsug .sugi')]; const sg=all.find(x=>re.test(x.textContent))||all[0]; const txt=all.map(x=>x.textContent).join('|'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300); return txt; };
+          const meth=async(s)=>{ s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); const ps=top(); const c0=ps.querySelector('.ncgmc'); const r={t:c0?c0.textContent:''}; if(c0){ c0.click(); await W(250); r.st=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent); } ps.querySelector('.ncgok').click(); await W(300); return r; };
+          // 1) θράψαλο: αναζήτηση δείχνει και τα 3
+          AK.biteForm(); await W(1200); let s=top(); o.thrSug=await spSet(s,EN?'flying squid':'θραψ',/Illex/); o.mThr=await meth(s); AK.closeSheet(); await W(400);
+          // 2) σουπιά: κάρτα Σουπιές
+          AK.biteForm(); await W(1200); s=top(); await spSet(s,EN?'cuttlefish':'σουπιά',/Sepia officinalis/); o.mCut=await meth(s); AK.closeSheet(); await W(400);
+          // 3) καλαμάρι: Φως με σημείωση νόμου (Κύπρος), Starlight καλαμιού χωρίς σημείωση
+          AK.biteForm(); await W(1200); s=top(); await spSet(s,EN?'European squid':'Καλαμάρι',/Loligo vulgaris/);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600); let ps=top();
+          [...ps.querySelectorAll('.lnbox .chip')].find(x=>/Πολλές στη γραμμή|Several on the line/.test(x.textContent)).click(); await W(200);
+          const lc=re=>[...top().querySelectorAll('.lnseg .chip')].find(x=>re.test(x.textContent));
+          o.lightOpts=[...top().querySelectorAll('.lnseg')][1].querySelectorAll('.chip').length;
+          lc(/Προβολέας|Lamp/).click(); await W(200); o.lawLamp=(top().querySelector('.lnlaw')||{}).textContent||'';
+          lc(/στο καλάμι|on rod/).click(); await W(200); o.lawRod=(top().querySelector('.lnlaw')||{}).textContent||'';
+          lc(/στη γραμμή \\/ τζιγκ|on line \\/ jig/).click(); await W(200); o.lawStick=(top().querySelector('.lnlaw')||{}).textContent||'';
+          AK.closeSheet(); await W(300);
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc254: αναζήτηση θράψαλου → Θράψαλο, Θράψαλο κόκκινο (Illex) (και «flying squid» στα EN), Θράψαλο (δεν ξέρω ποιο)', all(re.search('Todarodes',o['thrSug']) and re.search('Illex',o['thrSug']) and re.search('Ommastrephidae',o['thrSug']) for _l,o,_e in _p4), _p4)
+    check('nc254: Illex → πρώτη κάρτα «Θράψαλα» (θραψαλιέρες βαθιά)', all(re.search('Θράψαλα|Flying squid',o['mThr']['t']) and len(o['mThr']['st'])==2 for _,o,_e in _p4), _p4)
+    check('nc254: σουπιά → πρώτη κάρτα «Σουπιές» με 4 μεθόδους, καμία με φως', all(re.search('Σουπιές|Cuttlefish',o['mCut']['t']) and len(o['mCut']['st'])==4 and not any(re.search('φως|light',x,re.I) for x in o['mCut']['st']) for _,o,_e in _p4), _p4)
+    check('nc254: «Φως» 4 επιλογές· Προβολέας/Starlight γραμμής → σημείωση νόμου Κύπρου· Starlight καλαμιού → χωρίς σημείωση', all(o['lightOpts']==4 and re.search('Κύπρο|Cyprus',o['lawLamp']) and re.search('Κύπρο|Cyprus',o['lawStick']) and not o['lawRod'] for _,o,_e in _p4), _p4)
+    check('nc254: χωρίς σφάλματα JS', all(not e for *_x,e in _p4), _p4)
+
+    print('# nc255 (1.14.255, Dinos 12/12 08:51): «Τα δικά σου» — πρόταση από το ιστορικό, ένα πάτημα, Αναίρεση, «Να το κρατήσω;», ★, πηγή rec.mine, Εξοπλισμός')
+    _d1=time.strftime('%Y-%m-%d',time.localtime(time.time()-5*86400)); _d2=time.strftime('%Y-%m-%d',time.localtime(time.time()-2*86400))
+    _bs5=json.dumps(json.dumps([{'id':'M%d'%i,'date':d,'time':'07:%02d'%(10+i),'species':'Σαργός','latin':'Diplodus sargus','lat':34.9,'lon':33.6,'tech':'Βυθού','bait':'Σαρδέλα','prof':'boat','_u':1} for i,d in enumerate([_d1,_d1,_d2])]))
+    _p5=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p5){sessionStorage.__p5=1;localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-tackle','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%_bs5)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p5.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]'), tk=()=>JSON.parse(localStorage.getItem('alkyon-tackle')||'[]');
+          const spSet=async(s)=>{ const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value=EN?'White seabream':'Σαργός'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300); };
+          const save=async(s)=>{ [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900); const q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save|Χωριστό|Separate/.test(x.textContent)); if(y){ y.click(); await W(700); } };
+          AK.biteForm(); await W(1200); let s=top(); await spSet(s);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(300);
+          const chips=()=>[...top().querySelectorAll('.ncminer .chip')]; o.chips0=chips().map(x=>x.textContent);
+          const t0=s.querySelector('.ncgr[data-k=pick]').textContent;
+          chips()[0]&&chips()[0].click(); await W(400); o.toast1=(document.querySelector('.toast.on')||{}).textContent||''; o.ap=(top().querySelector('.ncmineap')||{}).textContent||'';
+          o.pick1=top().querySelector('.ncgr[data-k=pick]').textContent; o.meth1=top().querySelector('.ncgr[data-k=meth]').textContent;
+          const und=[...document.querySelectorAll('.toast.on .tact')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(und){ und.click(); await W(300); } o.pickU=top().querySelector('.ncgr[data-k=pick]').textContent; o.pick0=t0;
+          chips()[0].click(); await W(400); document.querySelectorAll('.toast').forEach(t=>t.classList.remove('on'));
+          await save(s); const r=bites().filter(x=>!/^M/.test(x.id)).pop()||{}; o.r={tech:r.tech,bait:r.bait,mine:r.mine};
+          await W(1500); o.ask=(document.querySelector('.toast.on')||{}).textContent||''; const kp=[...document.querySelectorAll('.toast.on .tact')].find(x=>/Κράτα|Keep/.test(x.textContent)); if(kp){ kp.click(); await W(400); }
+          o.mine=tk().filter(x=>x.type==='mine').map(x=>({name:x.name,star:x.star,tech:x.tech,bait:x.bait}));
+          // νέο ψάρι: ★ πρώτο, χωρίς πρόταση για τον ίδιο συνδυασμό
+          AK.biteForm(); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(300); o.chips2=chips().map(x=>x.textContent); AK.closeSheet(); await W(300);
+          location.hash='#tackle'; await W(1500); o.tkSec=[...document.querySelectorAll('h3.listh')].map(x=>x.textContent).filter(t=>/Τα δικά σου|Yours/.test(t));
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc255: 3 ίδια ψάρια σε 2 μέρες → πρόταση «Τα δικά σου» με 3×', all(len(o['chips0'])==1 and '3×' in o['chips0'][0] for _,o,_e in _p5), _p5)
+    check('nc255: ένα πάτημα → μέθοδος και δόλωμα συμπληρώνονται, σήμανση AUTO, Αναίρεση γυρίζει πίσω', all(re.search('Σαρδέλα|Sardine',o['pick1']) and re.search('Βυθού|Bottom',o['meth1']) and 'AUTO' in o['ap'] and o['pickU']==o['pick0'] for _,o,_e in _p5), _p5)
+    check('nc255: αποθήκευση → ρητές τιμές + rec.mine (πηγή)', all(o['r']['tech']=='Βυθού' and o['r']['bait']=='Σαρδέλα' and o['r']['mine']=='sug' for _,o,_e in _p5), _p5)
+    check('nc255: «Να το κρατήσω;» → Κράτα → κομμάτι «mine» με ★', all(re.search('κρατήσω|Keep it',o['ask']) and len(o['mine'])==1 and o['mine'][0]['star'] for _,o,_e in _p5), _p5)
+    check('nc255: επόμενο ψάρι: ★ πρώτο, χωρίς διπλή πρόταση· Εξοπλισμός › «Τα δικά σου (1)»', all(len(o['chips2'])==1 and '×' not in o['chips2'][0] and o['tkSec'] and '(1)' in o['tkSec'][0] for _,o,_e in _p5), _p5)
+    check('nc255: χωρίς σφάλματα JS', all(not e for *_x,e in _p5), _p5)
+
+    print('# nc256 (1.14.256, Dinos 12/12 08:51): «Στη διαδρομή» σε παλιό ψάρι, στατιστικά όλων των καλαμαριέρων, σημείωση φωτός Ισπανία')
+    _st=int(time.time()*1000)-3*86400000
+    _tr6=json.dumps(json.dumps([{'id':'TR1','sid':'TR1','startMs':_st,'endMs':_st+3*3600000,'prof':'boat','track':[[34.90,33.60],[34.91,33.62],[34.92,33.64]],'trackT':[0,3600,7200],'_u':1}]))
+    _ds=time.strftime('%Y-%m-%d',time.localtime((_st+3600000)/1000)); _ts=time.strftime('%H:%M',time.localtime((_st+3600000)/1000))
+    _bs6=json.dumps(json.dumps([{'id':'Q6','date':_ds,'time':_ts,'species':'Καλαμάρι','latin':'Loligo vulgaris','lat':34.91,'lon':33.62,'trip':'TR1','prof':'boat','line':{'s':['J1','J2'],'st':[2]},'ldep':35,'_u':1}]))
+    _tk6=json.dumps(json.dumps([{'id':'J1','type':'lure','name':'Jig Pink','kind':'egi','_u':1},{'id':'J2','type':'lure','name':'Jig Green','kind':'egi','glow':True,'_u':1}]))
+    _p6=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':41.30,'longitude':2.30})
+        c.add_init_script("if(!sessionStorage.__p6){sessionStorage.__p6=1;localStorage.setItem('alkyon-trips',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');localStorage.setItem('alkyon-country','es');}"%(_tr6,_bs6,_tk6))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p6.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(bites().find(x=>x.id==='Q6')); await W(1300); let s=top();
+          s.querySelector('.ncwhen').click(); await W(400); const rg=s.querySelector('.nctrk'); o.trk=!!rg; o.v0=rg?rg.value:null;
+          if(rg){ rg.value='0'; rg.dispatchEvent(new Event('input',{bubbles:true})); await W(300); }
+          s.querySelector('.ncwwok').click(); await W(300);
+          [...s.querySelectorAll('.bfsavebar button')].find(x=>/Αποθήκευση|Save/.test(x.textContent)&&!/ίδιος|same/.test(x.textContent)).click(); await W(900);
+          let q=top(); const y=q&&q!==s&&[...q.querySelectorAll('button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(700); }
+          const r=bites().find(x=>x.id==='Q6'); o.r={lat:r.lat,lon:r.lon,posq:r.posq}; AK.closeSheet&&AK.closeSheet(); await W(300);
+          // Φως στην Ισπανία
+          AK.biteForm(); await W(1200); s=top(); const sp=s.querySelector('.spwrap input'); sp.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); sp.focus(); sp.value='Loligo'; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const sg=s.querySelector('.spsug .sugi'); if(sg){ sg.click(); await W(300); } sp.blur(); await W(300);
+          s.querySelector('.nctab[data-v=gear]').click(); await W(200); s.querySelector('.ncgr[data-k=pick]').click(); await W(600);
+          [...top().querySelectorAll('.lnbox .chip')].find(x=>/Πολλές στη γραμμή|Several on the line/.test(x.textContent)).click(); await W(200);
+          [...top().querySelectorAll('.lnseg .chip')].find(x=>/Προβολέας|Lamp/.test(x.textContent)).click(); await W(200); o.lawEs=(top().querySelector('.lnlaw')||{}).textContent||''; AK.closeSheet(); await W(300); AK.closeSheet&&AK.closeSheet(); await W(300);
+          location.hash='#tackle'; await W(1500); o.js=(document.querySelector('.jigst')||{}).textContent||'';
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc256: παλιό ψάρι με διαδρομή εξόδου → «Στη διαδρομή» στη σωστή ώρα· σύρσιμο στην αρχή → θέση του πρώτου σημείου', all(o['trk'] and o['v0']=='1' and o['r']['lat']==34.9 and o['r']['lon']==33.6 and o['r']['posq']=='track' for _,o,_e in _p6), _p6)
+    check('nc256: Εξοπλισμός → στατιστικά όλων των καλαμαριέρων (θέση, χρώμα/glow, βάθος γραμμής)', all(re.search('2: 1',o['js']) and 'Glow: 1' in o['js'] and '20–40 m: 1' in o['js'] for _,o,_e in _p6), _p6)
+    check('nc256: Φως στην Ισπανία → σημείωση R.D. 347/2011', all('347/2011' in o['lawEs'] for _,o,_e in _p6), _p6)
+    check('nc256: χωρίς σφάλματα JS', all(not e for *_x,e in _p6), _p6)
+
+    print('# gear-order (1.14.256, Dinos 12/12 09:59 «Ναι» + 4 εξωτερικοί): σειρά Εξοπλισμού, καλαμάρι συρτής → «Συρτή καλαμαριών», «Προαιρετικό», σημείωση αλλαγής μεθόδου')
+    _tk7=json.dumps(json.dumps([{'id':'T1','type':'lure','name':'JLC Tokuri','kind':'trsq','_u':1},{'id':'P1','type':'lure','name':'Popper X','kind':'popper','_u':1}]))
+    _p7=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p7){sessionStorage.__p7=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%_tk7)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p7.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          AK.biteForm(); await W(1200); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(300);
+          o.order=[...s.querySelectorAll('.ncgrows .ncgr')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.dataset.k);
+          o.det=s.querySelector('.ncgr[data-k=det]').textContent;
+          const pickL=async(n)=>{ s.querySelector('.ncgr[data-k=pick]').click(); await W(500); const ps=top(); [...ps.querySelectorAll('.wic')].find(x=>x.textContent.includes(n)).click(); await W(200); ps.querySelector('.ncgok').click(); await W(400); };
+          await pickL('Popper X'); o.m1=s.querySelector('.ncgr[data-k=meth]').textContent;
+          await pickL('JLC Tokuri'); o.m2=s.querySelector('.ncgr[data-k=meth]').textContent;
+          AK.closeSheet(); await W(300); return o; }"""),pg._errs[:])); c.close()
+    check('gear-order: σειρά Τσίμπησε σε → Μέθοδος → Καλάμι & μηχανή → Βάθος, βαρίδι… (τελευταία, «Προαιρετικό»)', all(o['order'][-2:]==['set','det'] and o['order'][0]=='pick' and o['order'].index('meth')<o['order'].index('set') and re.search('Προαιρετικό|Optional',o['det']) for _,o,_e in _p7), _p7)
+    check('gear-order: καλαμάρι συρτής → «Συρτή καλαμαριών»· αλλαγή τεχνητού → «άλλαξε από το νέο τεχνητό»', all(re.search('Συρτή καλαμαριών|Squid trolling',o['m2']) and re.search('άλλαξε από το νέο τεχνητό|changed by the new lure',o['m2']) for _,o,_e in _p7), _p7)
+    check('gear-order: χωρίς σφάλματα JS', all(not e for *_x,e in _p7), _p7)
+
+    print('# nc257 (1.14.257, Dinos 12/12 10:27 «Ναι» + 4 εξωτερικοί): Μέθοδος στεριάς/λίμνης — ίδιες τιμές, chip επιλογής, κενό «άλλη τεχνική», νέα στυλ, «Διάλεξε» σετ')
+    _tk8=json.dumps(json.dumps([{'id':'MN','type':'lure','name':'Minnow X','kind':'minnow','_u':1},{'id':'S1','type':'set','name':'Spin set','members':[],'_u':1}]))
+    _bs8=json.dumps(json.dumps([{'id':'OLD','date':'2026-11-01','time':'07:00','species':'Λαβράκι','latin':'Dicentrarchus labrax','lat':34.9,'lon':33.6,'tech':'Spinning από στεριά','prof':'shore','_u':1}]))
+    _p8=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p8){sessionStorage.__p8=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%(_tk8,_bs8))
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p8.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]');
+          AK.biteForm(); await W(1200); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          const pf=s.querySelector('select.bfpfs'); pf.value='shore'; pf.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+          o.set0=s.querySelector('.ncgr[data-k=set]').textContent; o.icEmpty=getComputedStyle(s.querySelector('.ncgr[data-k=meth] .ncgi'),'::before').content;
+          s.querySelector('.ncgr[data-k=pick]').click(); await W(500); let ps=top(); [...ps.querySelectorAll('.wic')].find(x=>x.textContent.includes('Minnow X')).click(); await W(200); ps.querySelector('.ncgok').click(); await W(400);
+          s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top();
+          o.q=(ps.querySelector('.ncgq')||{}).textContent; o.cards=[...ps.querySelectorAll('.ncgmc')].map(x=>({t:x.textContent,on:x.getAttribute('aria-pressed')}));
+          o.oth=(ps.querySelector('.ncmoth')||{}).value; o.cur=(ps.querySelector('.ncmcur')||{}).textContent||'';
+          ps.querySelectorAll('.ncgmc')[0].click(); await W(250); o.styles=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent);
+          ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(300);
+          // παλιό ψάρι «Spinning από στεριά» → η κάρτα Ρίψεις φαίνεται επιλεγμένη, η τιμή δεν αλλάζει χωρίς αλλαγή
+          AK.biteForm(bites().find(x=>x.id==='OLD')); await W(1200); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200);
+          s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); o.oldOn=(ps.querySelector('.ncgmc[aria-pressed=true]')||{}).textContent||''; ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(300);
+          return o; }"""),pg._errs[:])); c.close()
+    check('nc257: Στεριά: «Πώς ψάρεψες;», AUTO «Spinning» → κάρτα «Ρίψεις» επιλεγμένη, chip με AUTO, κενό «άλλη τεχνική»', all(re.search('Πώς ψάρεψες|How did you fish',o['q']) and o['cards'][0]['on']=='true' and o['oth']=='' and re.search('AUTO',o['cur']) for _,o,_e in _p8), _p8)
+    check('nc257: Στεριά Ρίψεις: LRF και Shore jigging στα στυλ', all(any('LRF' in x for x in o['styles']) and any('Shore jigging' in x for x in o['styles']) for _,o,_e in _p8), _p8)
+    check('nc257: παλιό «Spinning από στεριά» → κάρτα «Ρίψεις» επιλεγμένη', all(re.search('Ρίψεις|Casting',o['oldOn']) for _,o,_e in _p8), _p8)
+    check('nc257: χωρίς επιλογή σετ → «Διάλεξε σετ ή «Πετονιά»»· κενό εικονίδιο = «+»', all(re.search('Διάλεξε σετ|Pick a set',o['set0']) and '+' in o['icEmpty'] for _,o,_e in _p8), _p8)
+    check('nc257: χωρίς σφάλματα JS', all(not e for *_x,e in _p8), _p8)
 
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))

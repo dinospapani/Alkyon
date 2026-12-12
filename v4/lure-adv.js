@@ -95,7 +95,7 @@ B.lureMissing=function(){ if(!B.lureSug) return []; var have={}; raw('tackle').f
 function sizeKey(t){ if(t.sizeEgi) return '#'+t.sizeEgi; if(t.len>0){ var a=Math.floor(t.len/4)*4; return a+'–'+(a+4)+' cm'; } return null; }
 /* small-1203 (5/12/2026): καλαμάρι, σουπιά, χταπόδι μετρούν με το μέγεθος Μικρό/Μεσαίο/Μεγάλο της φόρμας (rec.sz, forms-1202).
    Αν λείπει, βγαίνει από cm/kg με τα ίδια όρια της φόρμας (bite-form.js szAuto). Τα άλλα ψάρια όπως πριν (διάμεσος cm/kg). */
-var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
+var CEPH_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis|sepia|sepiola|rossia|octopus|eledone)\b/i, CEPH_NM=/καλαμ|σουπι|χταπ|θράψαλ|θραψαλ|μοσχι|squid|cuttle|octop/i;
 function cephKind(b){ var la=String(b.latin||''), nm=String(b.species||''); if(!CEPH_LA.test(la)&&!CEPH_NM.test(nm)) return '';
   if(/^(sepia|sepiola|rossia)/i.test(la)||/σουπι|cuttle/i.test(nm)) return 'cuttle'; if(/^(octopus|eledone)/i.test(la)||/χταπ|μοσχι|octop/i.test(nm)) return 'octo'; return 'squid'; }
 function cephSz(b){ var k=cephKind(b); if(!k) return null; if({s:1,m:1,l:1}[b.sz]) return b.sz; var L=+b.len||0, W=+b.kg||0;
@@ -121,7 +121,7 @@ B.lureLostSpots=function(){ var cells={};
     var la=Math.round(b.lat*500)/500, lo=Math.round(b.lon*500)/500, k=la+','+lo, o=cells[k]||(cells[k]={lat:0,lon:0,n:0,pts:0,place:b.place||''}); o.lat+=b.lat; o.lon+=b.lon; o.pts++; o.n+=lures.length; if(b.place&&!o.place) o.place=b.place; });
   return Object.keys(cells).map(function(k){ var o=cells[k]; o.lat/=o.pts; o.lon/=o.pts; return o; }).sort(function(a,b){ return b.n-a.n; }); };
 /* ---------- 6) «Ήρθαν τα καλαμάρια» από τη θερμοκρασία νερού ---------- */
-var SQ_LA=/^(loligo|sepioteuthis|illex|todarodes|alloteuthis)\b/i, SQ_NM=/καλαμ|squid/i;
+var SQ_LA=/^(loligo|sepioteuthis|illex|todarodes|ommastrephidae|alloteuthis)\b/i, SQ_NM=/καλαμ|squid/i;
 function isSquid(b){ return SQ_LA.test(String(b.latin||''))||SQ_NM.test(String(b.species||'')); }
 function seasonOf(d){ var y=+d.slice(0,4), m=+d.slice(5,7); return m>=8?y:y-1; }  /* σεζόν φθινοπώρου: Αύγουστος → Ιούλιος */
 function sstNow(){ try{ var c=ls.get('alkyon-fc7',null), fc=c&&c.fc, now=Date.now(), best=null, bd=1e15; ((fc&&fc.days)||[]).forEach(function(d){ (d.hours||[]).forEach(function(x){ var t=Date.parse(x.t+'Z')-((fc.tz||0)*60000), v=+x.sst; if(x.sst!=null&&isFinite(v)&&Math.abs(t-now)<bd){ bd=Math.abs(t-now); best=v; } }); }); return bd<=12*3600000?best:null; }catch(e){ return null; } }

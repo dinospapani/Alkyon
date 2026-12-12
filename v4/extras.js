@@ -161,9 +161,9 @@ var SZMAX={'Seriola dumerili':[80,190],'Seriola rivoliana':[60,160],'Dentex dent
   'Siganus rivulatus':[1,30],'Siganus luridus':[0.7,30],'Lagocephalus sceleratus':[7,110],'Pterois miles':[1.5,40],'Sargocentron rubrum':[0.5,32],'Conger conger':[110,300],
   'Muraena helena':[15,150],'Zeus faber':[8,90],'Phycis phycis':[4,65],'Labrus merula':[2,45],'Labrus viridis':[2,47],'Coris julis':[0.1,25],'Sparisoma cretense':[1,50],
   'Uranoscopus scaber':[1,40],'Trachinus draco':[0.5,53],'Sardina pilchardus':[0.25,27],'Engraulis encrasicolus':[0.05,20],
-  'Sepia officinalis':[4,49],'Loligo vulgaris':[2,64],'Loligo forbesii':[2.5,90],'Todarodes sagittatus':[3.5,75],'Illex coindetii':[1,38],'Sepioteuthis lessoniana':[2.5,38],'Octopus vulgaris':[15,130],'Eledone moschata':[1,40]};
+  'Sepia officinalis':[4,49],'Loligo vulgaris':[2,64],'Loligo forbesii':[2.5,90],'Todarodes sagittatus':[3.5,75],'Illex coindetii':[1,38],'Ommastrephidae':[3.5,75],'Sepioteuthis lessoniana':[2.5,38],'Octopus vulgaris':[15,130],'Eledone moschata':[1,40]};
 var SZBIG=/^(Thunnus|Xiphias|Tetrapturus|Kajikia|Makaira|Istiophorus|Prionace|Isurus|Carcharhinus|Carcharodon|Hexanchus|Alopias|Sphyrna|Lamna|Galeorhinus|Dasyatis|Myliobatis|Mola|Tursiops)\b/;
-var SZCEPH=/^(Sepia|Sepiola|Loligo|Alloteuthis|Todarodes|Illex|Ommastrephes|Sepioteuthis|Octopus|Eledone)\b/, SZSMALL=/^(Sardina|Sardinella|Engraulis|Spicara|Boops|Atherina|Atherinomorus)\b/;
+var SZCEPH=/^(Sepia|Sepiola|Loligo|Alloteuthis|Todarodes|Illex|Ommastrephes|Ommastrephidae|Sepioteuthis|Octopus|Eledone)\b/, SZSMALL=/^(Sardina|Sardinella|Engraulis|Spicara|Boops|Atherina|Atherinomorus)\b/;
 /* {kg?:max, cm?:max} για το είδος, ή null (χωρίς όριο / άγνωστο είδος) */
 B.sizeMax=function(latin){ latin=String(latin||'').trim(); if(!latin||SZBIG.test(latin)) return null; var m=SZMAX[latin];
   if(!m){ var g=latin.split(' ')[0], ks=Object.keys(SZMAX).filter(function(x){ return x.split(' ')[0]===g; });
