@@ -1002,8 +1002,8 @@ B.biteForm=function(edit,opt){
   var rec=null, sure=false;
   /* catch-baro3: ερώτηση πριν την αποθήκευση όταν η θέση μοιάζει λάθος (null = όλα καλά) */
   var dupDone=false; function hvM(a,b,c,d){ var R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2),y=Math.sin((d-b)*r/2),q=x*x+Math.cos(a*r)*Math.cos(c*r)*y*y; return 2*R*Math.asin(Math.sqrt(q)); }
-  function dupOf(name,lat,lon,dt,techV){ try{ var k=window.spKey?window.spKey(name):name, t0=new Date(dt).getTime(), mine=tkSel.slice().sort().join(','), bv=String(bait.value||'').trim(), stv=stGet();
-    return st().bites().filter(function(b){ if(b.deleted||b.miss) return false; var kb2=window.spKey?window.spKey(b.species||''):b.species; if(kb2!==k) return false; var tb=new Date(b.date+'T'+(b.time||'00:00')).getTime(); if(!(Math.abs(tb-t0)<=2*60000)) return false;
+  function dupOf(name,lat,lon,dt,techV){ try{ if(num(len)!=null) return null; /* μετρημένο ψάρι = ξεχωριστό (CI weight-sure) */ var k=window.spKey?window.spKey(name):name, t0=new Date(dt).getTime(), mine=tkSel.slice().sort().join(','), bv=String(bait.value||'').trim(), stv=stGet();
+    return st().bites().filter(function(b){ if(b.deleted||b.miss||b.len) return false; var kb2=window.spKey?window.spKey(b.species||''):b.species; if(kb2!==k) return false; var tb=new Date(b.date+'T'+(b.time||'00:00')).getTime(); if(!(Math.abs(tb-t0)<=2*60000)) return false;
       if(typeof lat==='number'&&typeof b.lat==='number'&&hvM(lat,lon,b.lat,b.lon)>150) return false; if((b.tk||[]).slice().sort().join(',')!==mine) return false; if(String(b.tech||'')!==String(techV||'')) return false; if(String(b.bait||'')!==bv) return false;
       if(!!b.rel!==(stv==='rel')) return false; return true; }).sort(function(a,b){ return (b._u||0)-(a._u||0); })[0]||null; }catch(x){ return null; } }
   function addTo(pv){ var o=Object.assign({},pv), n=cntGet(), k1=num(kg); o.cnt=(+pv.cnt||1)+n; if(k1!=null&&k1>0) o.kg=Math.round(((+pv.kg||0)+k1)*100)/100; delete o.kgEst; st().save('bites',o); saved=true; if(!nextMode) ls.set(DRAFT,null);
