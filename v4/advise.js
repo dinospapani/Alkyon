@@ -75,7 +75,7 @@ function rank(D,x){
   out.forEach(function(c){ c.p=tot?c.s/tot:0; });
   return out.sort(function(a,b){ return b.s-a.s; });
 }
-function tally(c){ var t={}, bt={}; if(c.o&&c.o.n>=3) c.o.bites.forEach(function(q){ if(q.tech) t[q.tech]=(t[q.tech]||0)+1; if(q.bait) bt[q.bait]=(bt[q.bait]||0)+1; }); return {t:t,b:bt}; }
+function tally(c){ var t={}, bt={}; if(c.o&&c.o.n>=3) c.o.bites.forEach(function(q){ if(q.tech){ var tq=window.techCanon?window.techCanon(q.tech):q.tech; t[tq]=(t[tq]||0)+1; } if(q.bait) bt[q.bait]=(bt[q.bait]||0)+1; }); return {t:t,b:bt}; }
 function topKeys(m,k){ return Object.keys(m).sort(function(a,b){ return m[b]-m[a]; }).slice(0,k); }
 var KTR={'Βυθού':'Bottom fishing','Ζωντανό δόλωμα':'Live bait','Τρόλινγκ':'Trolling','Άλλο':'Other','γαρίδα':'shrimp','ζωντανή γαρίδα':'live shrimp','ζωντανή σαρδέλα':'live sardine','ζωντανό καλαμάρι':'live squid','Ζωντανό ψαράκι':'live baitfish','ζωντανό ψαράκι':'live baitfish','καλαμάρι':'squid','σαρδέλα':'sardine','σκουλήκι':'worm','χταπόδι':'octopus','ψωμί':'bread'};
 function kt(a){ return EN?a.map(function(x){ return KTR[x]||x; }):a; }
