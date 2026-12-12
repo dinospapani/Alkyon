@@ -246,5 +246,5 @@ function suggestList(inp){ if(!inp||inp._sl) return; var id=inp.getAttribute('li
   if(document.activeElement===inp) show(); }
 document.addEventListener('focusin',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true);
 document.addEventListener('pointerdown',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true); /* πριν ανοίξει η λίστα του συστήματος */
-Object.assign(B,{suggestList:suggestList,icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
+Object.assign(B,{suggestList:suggestList,icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },dropLimbo:dropLimbo,sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
 })();
