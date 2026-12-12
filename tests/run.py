@@ -6071,8 +6071,8 @@ with sync_playwright() as p:
           AK.biteForm(nb); await W(900); const s3=top(); s3.querySelector('.nctab[data-v=gear]').click(); await W(200);
           o.edit=[s3.querySelector('.ncgr[data-k=pick] .ncgv').textContent, s3.querySelector('input[list=bfTech]').value, s3.querySelector('.ncgr[data-k=pick] .ncgs2').textContent];
           return o; }"""),list(pg._errs))); c.close()
-    check('newcatch-a2a: 4 γραμμές (Τσίμπησε σε · Μέθοδος · Στοιχεία · Καλάμι & μηχανή) χωρούν πάνω από την αποθήκευση, ≥ 44 px· το τεχνητό του προηγούμενου με «AUTO» (ΕΛ 390×844, EN 360×740)',
-          all(o['rows']==['pick','meth','det','set'] and o['fit'] and o['h44'] and 'DTD' in o['pick0'] and 'AUTO' in o['src0'] for _,o,_e in _g2), _g2)
+    check('newcatch-a2a: 4 γραμμές (Τσίμπησε σε · Μέθοδος · Καλάμι & μηχανή · Βάθος, βαρίδι… — σειρά 1.14.256) χωρούν πάνω από την αποθήκευση, ≥ 44 px· το τεχνητό του προηγούμενου με «AUTO» (ΕΛ 390×844, EN 360×740)',
+          all(o['rows']==['pick','meth','set','det'] and o['fit'] and o['h44'] and 'DTD' in o['pick0'] and 'AUTO' in o['src0'] for _,o,_e in _g2), _g2)
     check('newcatch-a2a: «Σε τι τσίμπησε;» φύλλο με 3 καρτέλες· αρματωσιά → τεχνική, δόλωμα → bait (το τεχνητό ξεπατιέται), ζωντανό → «(ζωντανό)», κλείνει και γυρίζει τα πεδία στη φόρμα',
           all(o['stack'] and o['tabs']==3 and o['rigTech'] in ('Κοντοφύλακας','Short keeper') and o['bait'] in ('Σαρδέλα','Sardine') and o['lureOff'] and o['live'] in ('Γόπα (ζωντανό)','Bogue (live)') and o['closed'] and ('Γόπα' in o['pick1'] or 'Bogue' in o['pick1']) and o['home'] for _,o,_e in _g2), _g2)
     check('newcatch-a2a: «Μέθοδος» 5 κάρτες με εικόνα (το παραγάδι είναι εργαλείο, όχι μέθοδος καλαμιού) → «Συρτή» → «Συρτή βυθού» στην τεχνική, η γραμμή γράφει «Συρτή · …» και «το διάλεξες»',
@@ -6541,6 +6541,25 @@ with sync_playwright() as p:
     check('nc256: Εξοπλισμός → στατιστικά όλων των καλαμαριέρων (θέση, χρώμα/glow, βάθος γραμμής)', all(re.search('2: 1',o['js']) and 'Glow: 1' in o['js'] and '20–40 m: 1' in o['js'] for _,o,_e in _p6), _p6)
     check('nc256: Φως στην Ισπανία → σημείωση R.D. 347/2011', all('347/2011' in o['lawEs'] for _,o,_e in _p6), _p6)
     check('nc256: χωρίς σφάλματα JS', all(not e for *_x,e in _p6), _p6)
+
+    print('# gear-order (1.14.256, Dinos 12/12 09:59 «Ναι» + 4 εξωτερικοί): σειρά Εξοπλισμού, καλαμάρι συρτής → «Συρτή καλαμαριών», «Προαιρετικό», σημείωση αλλαγής μεθόδου')
+    _tk7=json.dumps(json.dumps([{'id':'T1','type':'lure','name':'JLC Tokuri','kind':'trsq','_u':1},{'id':'P1','type':'lure','name':'Popper X','kind':'popper','_u':1}]))
+    _p7=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
+        c.add_init_script("if(!sessionStorage.__p7){sessionStorage.__p7=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-bites','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}"%_tk7)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _p7.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          AK.biteForm(); await W(1200); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(300);
+          o.order=[...s.querySelectorAll('.ncgrows .ncgr')].filter(x=>!x.hidden&&x.offsetParent).map(x=>x.dataset.k);
+          o.det=s.querySelector('.ncgr[data-k=det]').textContent;
+          const pickL=async(n)=>{ s.querySelector('.ncgr[data-k=pick]').click(); await W(500); const ps=top(); [...ps.querySelectorAll('.wic')].find(x=>x.textContent.includes(n)).click(); await W(200); ps.querySelector('.ncgok').click(); await W(400); };
+          await pickL('Popper X'); o.m1=s.querySelector('.ncgr[data-k=meth]').textContent;
+          await pickL('JLC Tokuri'); o.m2=s.querySelector('.ncgr[data-k=meth]').textContent;
+          AK.closeSheet(); await W(300); return o; }"""),pg._errs[:])); c.close()
+    check('gear-order: σειρά Τσίμπησε σε → Μέθοδος → Καλάμι & μηχανή → Βάθος, βαρίδι… (τελευταία, «Προαιρετικό»)', all(o['order'][-2:]==['set','det'] and o['order'][0]=='pick' and o['order'].index('meth')<o['order'].index('set') and re.search('Προαιρετικό|Optional',o['det']) for _,o,_e in _p7), _p7)
+    check('gear-order: καλαμάρι συρτής → «Συρτή καλαμαριών»· αλλαγή τεχνητού → «άλλαξε από το νέο τεχνητό»', all(re.search('Συρτή καλαμαριών|Squid trolling',o['m2']) and re.search('άλλαξε από το νέο τεχνητό|changed by the new lure',o['m2']) for _,o,_e in _p7), _p7)
+    check('gear-order: χωρίς σφάλματα JS', all(not e for *_x,e in _p7), _p7)
 
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
