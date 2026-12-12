@@ -52,7 +52,7 @@ function toast(msg,ms,act){
 function camera(o){ o=o||{}; var md=navigator.mediaDevices;
   if(!md||!md.getUserMedia){ if(o.fallback) o.fallback(); return; }
   var stream=null, face='environment', done=false;
-  var vid=h('video',{class:'camvid',autoplay:'',playsinline:'',muted:''}); vid.muted=true; vid.setAttribute('playsinline','');
+  var vid=h('video',{class:'camvid',autoplay:'',playsinline:'',muted:'',poster:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}); /* nc251: χωρίς το γκρι ▶ του Android μέχρι να ανοίξει η κάμερα */ vid.muted=true; vid.setAttribute('playsinline','');
   var gal=h('input',{type:'file',accept:'image/*',class:'vh'}); if(o.multiple!==false) gal.multiple=true;
   var hint=o.hint?h('p',{class:'camhint',text:o.hint}):null;
   var shut=h('button',{type:'button',class:'camshut','aria-label':T('Λήψη','Take photo')});

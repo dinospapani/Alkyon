@@ -1646,3 +1646,9 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncstw .ncstb:active{background:var(--accent);color:var(--accent-ink,#1A0A04)}
 .ncgsheet .ncgother{margin-top:14px}
 .ncgsheet .ncgother .bfbtc>.fld>span{display:none}
+/* nc251: στο «Πότε & πού» η μπάρα αποθήκευσης κρύβεται (1.14.249), άρα το «Έτοιμο» κρατά το κάτω περιθώριο (κουμπιά Android) και μένει πάντα ορατό */
+.bf3.ncwwon .ncwwok{position:sticky;bottom:calc(10px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));z-index:3;box-shadow:0 -10px 0 10px var(--bg)}
+.bf3.ncwwon{padding-bottom:calc(14px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)))}
+/* nc251: πεδίο επικόλλησης συντεταγμένων, λίστα ειδών στην αναζήτηση */
+.cpbox .cppaste{width:100%;min-height:48px;margin:0 0 10px;border-radius:12px;border:1.5px dashed var(--line);background:var(--surface-2);color:var(--ink);padding:0 14px;font:500 15px var(--font)}
+.spsug .sughd{margin:4px 4px 6px;font:700 12px var(--font);color:var(--ink-2);letter-spacing:.02em}
