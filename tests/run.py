@@ -6731,6 +6731,22 @@ with sync_playwright() as p:
     check('nc258d: λίμνη + Μονό αγκίστρι → «Βυθού με δόλωμα»', all(re.search('Βυθού με δόλωμα|Bottom with bait',o['lake']) for _,o,_e in _pd), [(t,o['lake']) for t,o,_e in _pd])
     check('nc258d: χωρίς σφάλματα JS', all(not e for *_x,e in _pd), _pd)
 
+    print('# nc259 (1.14.259, Dinos 12/12 15:40–16:28): εικόνα ζόκας ανά δόλωμα — καλαμάρι: αγκίστρι ζόκας στην ουρά, ένα στη μέση, ένα στο κεφάλι · σουπιά/σουπιοκαλάμαρο: 2 αγκίστρια δίπλα δίπλα στο κεφάλι')
+    _pz=[]
+    for (_tl,vw,vh) in [('el',390,844),('en',360,740)]:
+        c=ctx(b,lang=_tl); c.add_init_script("if(!sessionStorage.__pz){sessionStorage.__pz=1;localStorage.setItem('alkyon-bites','[]');localStorage.setItem('alkyon-bf-tour','3');localStorage.setItem('alkyon-v4-acctask','1');}")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        _pz.append((_tl,pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          AK.biteForm(); await W(1100); let s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200); const sel=s.querySelector('select.bfpfs'); sel.value='boat'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+          s.querySelector('.ncgr[data-k=pick]').click(); await W(450); let ps=top(); const tab=i=>ps.querySelectorAll('.ncgseg button')[i].click();
+          const zimg=()=>{ const t=[...ps.querySelectorAll('.ncgt, .ncgrigsel')].find(x=>/Ζόκα|zoka/i.test(x.textContent)); const im=t&&t.querySelector('img'); return im?im.getAttribute('src'):''; };
+          const bait=async re=>{ const t=[...ps.querySelectorAll('.ncgt')].find(x=>re.test((x.querySelector('b')||x).textContent.trim())); if(t) t.click(); await W(300); };
+          tab(1); await W(250); o.none=zimg(); await bait(/^(Καλαμάρι|Squid)$/); o.squid=zimg(); await bait(/^(Σουπιά|Cuttlefish)$/); o.cut=zimg();
+          tab(2); await W(250); await bait(/^(Σουπιοκαλάμαρο|Bigfin reef squid)$/); o.bigfin=zimg(); await bait(/^(Γόπα|Bogue)$/); o.bogue=zimg();
+          ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(300); return o; }"""),pg._errs[:])); c.close()
+    check('nc259: εικόνα ζόκας: καλαμάρι/γόπα/χωρίς δόλωμα → r-zoka, σουπιά/σουπιοκαλάμαρο → r-zoka-cut', all(o['none'].endswith('r-zoka.webp') and o['squid'].endswith('r-zoka.webp') and o['cut'].endswith('r-zoka-cut.webp') and o['bigfin'].endswith('r-zoka-cut.webp') and o['bogue'].endswith('r-zoka.webp') for _,o,_e in _pz), _pz)
+    check('nc259: χωρίς σφάλματα JS', all(not e for *_x,e in _pz), _pz)
+
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))
     c=ctx(b); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);localStorage.removeItem('alkyon-lure-last');}"%_stk)
