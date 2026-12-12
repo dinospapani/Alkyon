@@ -745,6 +745,7 @@ B.biteForm=function(edit,opt){
      ΙΔΙΑ δεδομένα με πριν (κανένα νέο πεδίο): τεχνητό → tk, δόλωμα → bait (κείμενο), μέθοδος / στυλ / αρματωσιά → tech (κείμενο, όπως η «Τεχνική»), σετ → tk/tks, βάθη/ορατότητα → depth/lz/vis.
      Τα σημερινά κοντρόλ (πλέγμα τεχνητών, πεδία, σετ) μπαίνουν μέσα στα φύλλα και γυρίζουν στη φόρμα όταν κλείσουν. */
   var GI='img/gear/', gHold=h('div',{class:'ncghold',hidden:true}), gUser={pick:false,meth:false,set:false}, rigSel=e&&e.rig||'', rigAuto=false, liveAuto=false, rigOpen=false, gTab='', rigLive=false; /* nc258 γ3: αρματωσιά από την καρτέλα «Ζωντανό» πριν διαλέξεις δόλωμα */
+  function rigImg(r){ try{ if(r[0]==='zoka'&&/^(σουπιά|σουπιοκαλάμαρο|cuttlefish|bigfin)/i.test(String(bait.value||'').trim())) return 'r-zoka-cut'; }catch(x){} return r[1]; } /* nc259: ζόκα με σουπιά ή σουπιοκαλάμαρο → τα 2 αγκίστρια δίπλα δίπλα στο κεφάλι (Dinos 12/12 15:55, 16:25) */
   function gImg(f,cls){ return h('img',{src:GI+f+'.webp',alt:'',loading:'lazy',class:cls||'',onerror:function(){ this.hidden=true; }}); }
   /* αρματωσιές: [κλειδί, εικόνα, ΕΛ, EN, τεχνική σκάφους, τεχνική ακτής, 'b' σκάφος / 's' ακτή / 'a' παντού] */
   var RIGS={B:[['multi','r-multi','Πολυάγκιστρο','Multi-hook rig','Βυθού','Βυθού από στεριά','a'],['single','r-single','Μονό αγκίστρι','Single hook','Βυθού','Βυθού από στεριά','a'],
@@ -992,8 +993,8 @@ B.biteForm=function(edit,opt){
         var c=gTab==='live'?'V':'B';
         /* nc258 γ2: η αρματωσιά μαζεύεται σε μία γραμμή μόλις επιλεγεί, για να φαίνεται το «2 · Δόλωμα» */
         var rSelR=rigList(c).filter(function(r){ return r[0]===rigSel; })[0];
-        if(rSelR&&!rigOpen) pane.append(h('h4',{class:'ncgh',text:T('1 · Αρματωσιά','1 · Rig')}),h('button',{type:'button',class:'ncgrigsel',onclick:function(){ rigOpen=true; draw(); }},gImg(rSelR[1]),h('b',{text:EN?rSelR[3]:rSelR[2]}),h('span',{class:'ncgchg',text:T('Αλλαγή','Change')})));
-        else pane.append(h('h4',{class:'ncgh',text:T('1 · Αρματωσιά','1 · Rig')}),gGrid(rigList(c).map(function(r){ return gTile(r[1],EN?r[3]:r[2],'',rigSel===r[0],function(){
+        if(rSelR&&!rigOpen) pane.append(h('h4',{class:'ncgh',text:T('1 · Αρματωσιά','1 · Rig')}),h('button',{type:'button',class:'ncgrigsel',onclick:function(){ rigOpen=true; draw(); }},gImg(rigImg(rSelR)),h('b',{text:EN?rSelR[3]:rSelR[2]}),h('span',{class:'ncgchg',text:T('Αλλαγή','Change')})));
+        else pane.append(h('h4',{class:'ncgh',text:T('1 · Αρματωσιά','1 · Rig')}),gGrid(rigList(c).map(function(r){ return gTile(rigImg(r),EN?r[3]:r[2],'',rigSel===r[0],function(){
             var wasR=rigSel===r[0]; rigSel=wasR?'':r[0]; rigLive=gTab==='live'; bTouch=true; rigOpen=!rigSel; if(rigSel&&(techAuto()||rigAuto)) setTech(rigTech(r),true); else if(wasR&&rigAuto&&techStore(tech.value)===rigTech(r)){ tech.value=''; rigAuto=false; try{ syncTech(); }catch(x){} } gUser.pick=true; draw(); gPaint(); }); })));
         /* «Η ζόκα σου»: ζόκα/tenya από τα δικά σου → ίδια εγγραφή με τεχνητό + δόλωμα */
         if(rigSel==='zoka'||rigSel==='tenya'){ var heads=wiLures.filter(function(x){ return x.kind==='head'||(rigSel==='tenya'&&x.kind==='tai'); });
