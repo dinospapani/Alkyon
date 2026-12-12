@@ -28,7 +28,7 @@ function days(keep){
       sp:bs.map(function(b){ return b.species; }).filter(Boolean),
       sst:med(bs.map(function(b){ return num(b.sst); })),wind:med(bs.map(function(b){ return num(b.wind); })),wave:med(bs.map(function(b){ return num(b.wave); })),
       depth:med(bs.map(function(b){ return num(b.depth); })),pt:mode(bs.map(function(b){ return b.ptrend; })),tide:mode(bs.map(function(b){ return b.tide; })),
-      bait:mode(bs.map(function(b){ return String(b.bait||'').trim(); })),tech:mode(bs.map(function(b){ return String(b.tech||'').trim(); })),t0:tms.length?Math.min.apply(null,tms):null,illum:null,afterRise:null};
+      bait:mode(bs.map(function(b){ return String(b.bait||'').trim(); })),tech:mode(bs.map(function(b){ var v=String(b.tech||'').trim(); return window.techCanon?window.techCanon(v):v; })),t0:tms.length?Math.min.apply(null,tms):null,illum:null,afterRise:null};
     try{ if(window.PF&&o.t0!=null){ var tz=tzAt(k), ms=Date.parse(k+'T00:00:00Z')-tz*60000+o.t0*60000; o.illum=PF.moonPhase(ms).illum;
       if(la!=null&&lo!=null){ var sm=PF.sunMoon(k,la,lo,tz); if(sm&&sm.rise!=null) o.afterRise=(o.t0-sm.rise)/60; } } }catch(e){}
     return o; });
