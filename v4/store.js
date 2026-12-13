@@ -261,7 +261,7 @@ function restoreRec(k,it){ var st=loadSt(), r=SM.restoreRec(st,k,it);
   if(r==='restored'){ storeSt(st); B.emit('store','alkyon-'+k); sched(); }
   else if(r==='new') save(k,it);
   return r; }
-B.store={shrinkOld:function(){ return shrinkOld(); },setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
+B.store={shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
 
   /* v31z542: τα ψάρια χωρίς τους λαγοκέφαλους· αυτοί χωριστά στο pests() */
   bites:function(){ return raw('bites').filter(function(b){ return !b.miss&&!B.pest(b); }); }, misses:function(){ return raw('bites').filter(function(b){ return b.miss&&!B.pest(b); }); },

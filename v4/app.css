@@ -10,7 +10,7 @@
   --r-lg:24px; --r-md:16px; --r-sm:12px;
   --shadow:0 1px 0 rgba(10,38,51,.04),0 8px 24px -16px rgba(10,38,51,.25);
   --font:'Commissioner',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --nav-h:64px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  --nav-h:64px; --safe-b:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)); /* nc263: και τα κουμπιά Android (Capacitor) σε όλα τα φύλλα */ --safe-t:env(safe-area-inset-top,0px);
 }
 @media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
   --bg:#06171F; --surface:#0D2A36; --surface-2:#123545; --ink:#E6F1F2; --ink-2:#9BB5BE; --ink-3:#6C8893; --line:#1C4253;
@@ -1376,6 +1376,7 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 @media (max-height:780px){
 .bf3 .nctabs{padding:3px}
 .bf3 .nchero{min-height:70px;padding:6px 160px 8px 12px}
+.bf3:not(.ncsrch) .nchero:not(:has(.ncspi:not([hidden]))){padding-right:68px} /* nc263: χωρίς φωτογραφία, τα μακριά ονόματα δεν κόβονται στα 360 */
 .bf3 .ncspi{left:auto;right:64px;top:8px;width:96px;height:50px}
 .bf3 .nchero .spwrap input{font-size:20px;min-height:30px}
 .bf3 .nctile{height:48px}.bf3 .nctile img{width:70%;height:16px}
@@ -1734,3 +1735,10 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .bf3 .bfwin.ncbite .ncwlab{display:block;font:700 12px var(--font);color:var(--ink-2);margin:0 0 4px 4px;text-transform:none}
 .bf3 .bfwin.ncbite .inrow .fld>span{display:block;font:700 12px var(--font);color:var(--ink-2);margin:0 0 4px 4px}
 @media (max-width:370px){ html[lang=el] .bf3 .nctabs .nctab .ncart{display:none!important} } /* nc262: «Εξοπλισμός» χωρά ολόκληρο στα 360 px */
+/* nc263 (6ος έλεγχος) */
+.bf3 .ncwl .fld>span .ncu{text-transform:none;font-style:normal;letter-spacing:0}
+.bf3 .ncclbl .ncblink{min-height:44px;margin:-10px 0;display:inline-flex;align-items:center}
+.bf3 .ncgp>.bfbtc>.fld>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* όχι «Άλλο δόλωμα / Δόλωμα» δύο φορές */
+.ncgnone{margin-bottom:10px}
+.bf3 .bfcard.bfmorec{padding:0} /* nc263: τα «Λοιπά» στην ίδια ευθεία με τις καρτέλες */
+.ncback{margin:0 0 12px}

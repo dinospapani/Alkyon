@@ -832,7 +832,7 @@ function workedCard(d){
   var tk={}; try{ B.store.raw('tackle').forEach(function(x){ tk[x.id]=x.name; }); }catch(e){}
   var deps=sim.map(function(x){ return +x.b.depth; }).filter(function(v){ return v>0; }).sort(function(a,b){ return a-b; });
   var hrs=sim.map(function(x){ return parseInt((x.b.time||'').slice(0,2),10); }).filter(function(v){ return !isNaN(v); }).sort(function(a,b){ return a-b; });
-  var rows=[[T('Είδη','Species'),cnt(function(b){ return b.species; })],[T('Δόλωμα','Bait'),cnt(function(b){ return b.bait&&window.baitBase?window.baitBase(b.bait):b.bait; })],[T('Τεχνική','Technique'),cnt(function(b){ var v=b.tech; try{ if(v&&window.techCanon) v=window.techCanon(v); if(v&&window.dataName) v=window.dataName(v); }catch(e){} return v; })] /* nc258 γ3: παλιές «… από στεριά» μαζί, στη γλώσσα της εφαρμογής */,
+  var rows=[[T('Είδη','Species'),cnt(function(b){ return b.species&&window.dataName?window.dataName(b.species):b.species; })],[T('Δόλωμα','Bait'),cnt(function(b){ var v=b.bait&&window.baitBase?window.baitBase(b.bait):b.bait; return v; })], /* nc263: ίδιο είδος μία φορά (Καλαμάρι = Squid)· όνομα δολώματος */[T('Τεχνική','Technique'),cnt(function(b){ var v=b.tech; try{ if(v&&window.techCanon) v=window.techCanon(v); if(v&&window.dataName) v=window.dataName(v); }catch(e){} return v; })] /* nc258 γ3: παλιές «… από στεριά» μαζί, στη γλώσσα της εφαρμογής */,
     [T('Εξοπλισμός','Tackle'),cnt(function(b){ return (b.tk||[]).map(function(id){ return tk[id]; }); })],
     [T('Βάθος','Depth'),deps.length>=2?[U.depthRange(deps[Math.floor(deps.length*0.2)],deps[Math.ceil(deps.length*0.8)-1])]:deps.length?[U.depth(deps[0])]:[]],
     [T('Ώρα που τα έπιασες','When you caught them'),hrs.length>=2?[B.pad(hrs[Math.floor(hrs.length*0.2)])+':00–'+B.pad(Math.min(23,hrs[Math.ceil(hrs.length*0.8)-1]+1))+':00']:[]],
@@ -844,7 +844,7 @@ function workedCard(d){
   return fold('worked',T('Τι δούλεψε σε παρόμοιες μέρες','What worked on similar days'),sim.length+T(' ψαριές σε ',' catches on ')+Object.keys(days).length+T(' μέρες',' days')+(spTop?' · '+spTop:''),[h('div',{class:'worked'},
     h('p',{class:'foot',style:{margin:'0 0 8px'},text:T('Τα ψάρια σου σε μέρες με παρόμοιο καιρό και εποχή.','Your catches on days with similar weather and season.')}),
     /* 1.14.56: ίδιο πλέγμα με το «Τι κοινό είχαν τα ψαρέματά σου» */
-    h('div',{class:'cmfacts wkfacts'},rows.map(function(r){ return h('div',{class:'cmfact'+(r[1].join(', ').length>26?' wide':'')},h('i',{text:r[0]}),h('b',{text:r[1].map(function(x){ var m=x.match(/^(.*) \((\d+)\)$/); return m?(window.dataName?window.dataName(m[1]):m[1])+' ×'+m[2]:(window.dataName?window.dataName(x):x); }).join(', ')})); })))]); }
+    h('div',{class:'cmfacts wkfacts'},rows.map(function(r){ return h('div',{class:'cmfact'+(r[1].join(', ').length>26?' wide':'')},h('i',{text:r[0]}),h('b',{text:r[1].map(function(x){ var dn=r[0]===T('Δόλωμα','Bait')&&window.baitName?window.baitName:window.dataName, m=x.match(/^(.*) \((\d+)\)$/); return m?(dn?dn(m[1]):m[1])+' ×'+m[2]:(dn?dn(x):x); }).join(', ')})); })))]); } /* nc263: όνομα δολώματος */
 function reasons(d,hs0){
   var hs=hs0&&hs0.length?hs0:focusHours(d); if(!hs.length) return [];
   var av=function(k){ var a=hs.map(function(q){ return q[k]; }).filter(function(v){ return typeof v==='number'; }); return a.length?a.reduce(function(x,y){ return x+y; },0)/a.length:null; };

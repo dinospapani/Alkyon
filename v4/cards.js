@@ -125,6 +125,7 @@ function yearCard(y){
 function nrm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ς/g,'σ').replace(/[^\p{L}\p{N}\s.,]/gu,' ').replace(/\s+/g,' ').trim(); }
 var NUM={ενα:1,εναν:1,μια:1,μιαν:1,δυο:2,τρια:3,τρεις:3,τεσσερα:4,τεσσερις:4,πεντε:5,εξι:6,επτα:7,εφτα:7,οκτω:8,οχτω:8,εννια:9,εννεα:9,δεκα:10,ενδεκα:11,δωδεκα:12,δεκατρια:13,δεκατεσσερα:14,δεκαπεντε:15,δεκαεξι:16,δεκαεφτα:17,δεκαεπτα:17,δεκαοχτω:18,δεκαοκτω:18,δεκαεννια:19,εικοσι:20,τριαντα:30,σαραντα:40,πενηντα:50,εξηντα:60,εβδομηντα:70,ογδοντα:80,ενενηντα:90,εκατο:100,διακοσια:200,τριακοσια:300,τετρακοσια:400,πεντακοσια:500,εξακοσια:600,εφτακοσια:700,επτακοσια:700,οχτακοσια:800,οκτακοσια:800,εννιακοσια:900,
   one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twenty:20,thirty:30,forty:40,fifty:50};
+Object.keys(NUM).forEach(function(k){ if(/ς/.test(k)) NUM[k.replace(/ς/g,'σ')]=NUM[k]; }); /* nc263: το nrm κάνει «ς» → «σ» (πριν το «τρεις» δεν διαβαζόταν) */
 var HALF={εναμισι:1.5,δυομισι:2.5,τρισημισι:3.5,τεσσεριμισι:4.5,πενταμισι:5.5,εξιμισι:6.5,εφταμισι:7.5,οχταμισι:8.5,εννιαμισι:9.5};
 function parseNums(text){
   var tk=nrm(text).split(' '), out=[];
@@ -137,6 +138,7 @@ function parseNums(text){
       while(i+1<tk.length&&NUM[tk[i+1]]!=null){ var nx=NUM[tk[i+1]], lo=(v%100===0)?100:(v%10===0&&v>=20)?10:0; if(!lo||nx>=lo) break; v+=nx; i++; }
     } else if(w==='μισο'||w==='μιση'||w==='half') v=0.5;
     if(v==null) continue;
+    if(v>=1&&(tk[i+1]==='and'||tk[i+1]==='και')&&(/^(half|μισ)/.test(tk[i+2]||'')||(tk[i+2]==='a'&&tk[i+3]==='half'))){ i+=tk[i+2]==='a'?3:2; v+=0.5; } /* nc263: «one and a half kilos», «ένα και μισό κιλό» */
     var u=tk[i+1]||'', un=null, j=i+1;
     if(/^(κιλ|kg|kilo)/.test(u)) un='kg'; else if(/^(γραμ|gram)/.test(u)) un='g'; else if(/^(εκατοστ|ποντ|cm|centim)/.test(u)) un='cm';
     if(un==='kg'&&tk[i+2]==='και'&&/^μισ/.test(tk[i+3]||'')){ v+=0.5; j=i+3; }
@@ -150,7 +152,7 @@ function speciesIndex(){
   var seen={};
   (window.SPECIES_DB||[]).forEach(function(e){
     var names=[]; if(e[0]) String(e[0]).split(/[\/,]/).forEach(function(x){ names.push(x.trim()); }); if(e[1]) names.push(e[1]);
-    var disp=e[0]?String(e[0]).split('/')[0].trim():e[1];
+    var disp=EN&&e[1]?e[1]:(e[0]?String(e[0]).split('/')[0].trim():e[1]); /* nc263: στα αγγλικά το είδος γράφεται αγγλικά */
     names.forEach(function(n){ var k=nrm(n); if(k.length<4||seen[k+'|'+disp]) return; seen[k+'|'+disp]=1; spIdx.push({k:k,disp:disp,la:e[2]});
       if(n===e[1]&&k.indexOf(' ')>0){ var lw=k.split(' ').pop(); if(lw.length>=5&&!seen[lw+'|'+disp]){ seen[lw+'|'+disp]=1; spIdx.push({k:lw,disp:disp,la:e[2]}); } } });
   });
@@ -161,7 +163,7 @@ function findSpecies(text){
   speciesIndex().forEach(function(e){
     var ok=false, score=0;
     if(e.k.indexOf(' ')>=0){ ok=(' '+t+' ').indexOf(' '+e.k+' ')>=0; score=e.k.length; }
-    else { var st=e.k.length>5?e.k.slice(0,e.k.length-2):e.k; ok=toks.some(function(w){ return w.length>=st.length&&w.indexOf(st)===0&&w.length<=e.k.length+3; }); score=st.length; }
+    else { var st=e.k.length>5?e.k.slice(0,e.k.length-2):(e.k.length>=4&&/[αεηιουω]$/.test(e.k)?e.k.slice(0,-1):e.k); /* nc263: πληθυντικός («γόπες») */ ok=toks.some(function(w){ return w.length>=st.length&&w.indexOf(st)===0&&w.length<=e.k.length+3; }); score=st.length; }
     if(ok&&(!best||score>best.score)) best={disp:e.disp,la:e.la,score:score};
   });
   if(!best){ /* προσεγγιστική αντιστοίχιση για λάθη αναγνώρισης φωνής */

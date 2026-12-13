@@ -24,6 +24,7 @@ function msOf(b){ try{ if(B.biteMs){ var v=B.biteMs(b); if(isFinite(v)) return v
   if(!b||!b.date||!b.time) return null; var p=b.date.split('-').map(Number), q=b.time.split(':').map(Number); if(p.length<3||q.length<2||isNaN(p[0])||isNaN(q[0])) return null; return new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(); }
 function cnt(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function DN(x){ try{ return window.dataName?window.dataName(x):x; }catch(e){ return x; } }
+function BN(x){ try{ return window.baitName?window.baitName(x):DN(x); }catch(e){ return x; } } /* nc263: όνομα δολώματος */
 function isPest(b){ try{ return !!(B.pest&&B.pest(b)); }catch(e){ return false; } }
 function techOf(b){ var v=(b.tech||'').trim(); try{ if(v&&window.techCanon) v=window.techCanon(v); }catch(e){} return v||(b.troll?(b.troll.m==='bottom'?T('Συρτή βυθού','Deep / bottom trolling'):T('Συρτή αφρού','Surface trolling')):''); }
 function lureName(tk){ try{ if(!tk||!B.lure||!B.lure.label) return ''; var x=B.store.get('tackle',tk); return x?B.lure.label(x):''; }catch(e){ return ''; } }
@@ -39,7 +40,7 @@ function facts(t,evs){
   var gear=evs.filter(function(x){ return x.b.gear&&!x.b.miss&&!isPest(x.b); }).reduce(function(s,x){ return s+cnt(x.b); },0);
   var W={n:0,kg:0,sp:{},hr:{},place:{},tech:{},bait:{},lure:{},wind:[],wave:[],depth:[],moon:{}};
   fish.forEach(function(x){ var b=x.b, n=cnt(b); W.n+=n; W.kg+=b.rel?0:(+b.kg||0); inc(W.sp,b.species?DN(b.species):'',n); inc(W.hr,hrOf(x.ms),n);
-    inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?DN(window.baitBase?window.baitBase(b.bait.trim()):b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
+    inc(W.place,(b.place||'').trim(),n); inc(W.tech,techOf(b)?DN(techOf(b)):'',n); inc(W.bait,(b.bait||'').trim()?BN(window.baitBase?window.baitBase(b.bait.trim()):b.bait.trim()):'',n); inc(W.lure,b.lure&&b.lure.tk?lureName(b.lure.tk):'',n);
     if(b.wind!=null&&b.wind!==''&&!isNaN(+b.wind)) W.wind.push(+b.wind); if(b.wave!=null&&b.wave!==''&&!isNaN(+b.wave)) W.wave.push(+b.wave); if(b.depth!=null&&b.depth!==''&&!isNaN(+b.depth)) W.depth.push(+b.depth);
     try{ if(window.PF&&PF.moonPhase){ var f=PF.moonPhase(x.ms).f; inc(W.moon,Math.round(f*8)%8,n); } }catch(e){} });
   var hb=top(W.hr,1)[0], rng=function(a){ return a.length?[Math.min.apply(null,a),Math.max.apply(null,a)]:null; };
@@ -51,8 +52,8 @@ function facts(t,evs){
   if(a&&end&&end>a){ rod.filter(function(x){ return x.ms>=a&&x.ms<=end; }).map(function(x){ return x.ms; }).concat([end]).forEach(function(m){ if(m-a>=GAP_MIN*60000) gaps.push([a,m]); a=Math.max(a,m); });
     gaps.sort(function(p,q){ return (q[1]-q[0])-(p[1]-p[0]); }); gaps=gaps.slice(0,2).sort(function(p,q){ return p[0]-q[0]; }); }
   /* τεχνικές / δολώματα / τεχνητά που δοκιμάστηκαν χωρίς ψάρι: όσα εμφανίζονται μόνο σε χαμένα, και τα τεχνητά της εξόδου με ≥ 15′ χωρίς ψάρι */
-  var tried=[], okT={}, okB={}; fish.forEach(function(x){ okT[techOf(x.b)]=1; okB[(x.b.bait||'').trim()]=1; });
-  lost.forEach(function(x){ var tt=techOf(x.b), bb=(x.b.bait||'').trim(); if(tt&&!okT[tt]&&tried.indexOf(DN(tt))<0) tried.push(DN(tt)); if(bb&&!okB[bb]&&tried.indexOf(DN(bb))<0) tried.push(DN(bb)); });
+  var tried=[], okT={}, okB={}; var BB=function(v){ v=String(v||'').trim(); return window.baitBase?window.baitBase(v):v; }; /* nc263: «Σαρδέλα (κομμάτι)» = Σαρδέλα */ fish.forEach(function(x){ okT[techOf(x.b)]=1; okB[BB(x.b.bait)]=1; });
+  lost.forEach(function(x){ var tt=techOf(x.b), bb=BB(x.b.bait); if(tt&&!okT[tt]&&tried.indexOf(DN(tt))<0) tried.push(DN(tt)); if(bb&&!okB[bb]&&tried.indexOf(BN(bb))<0) tried.push(BN(bb)); });
   if(!fish.length&&(t.tech||'').trim()&&tried.indexOf(DN(t.tech.trim()))<0) tried.push(DN(t.tech.trim()));
   try{ if(t.lure&&B.lure&&B.lure.stats) B.lure.stats(t).forEach(function(o){ if(!o.n&&o.h>=0.25){ var nm=lureName(o.tk); if(nm&&tried.indexOf(nm)<0) tried.push(nm); } }); }catch(e){}
   return {worked:worked,gear:gear,lost:lost.map(function(x){ return {ms:x.ms,sp:x.b.species?DN(x.b.species):''}; }),gaps:gaps,tried:tried.slice(0,4)};
