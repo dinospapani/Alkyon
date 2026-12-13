@@ -71,7 +71,7 @@ B.habRange=function(names,o){ o=o||{}; var R=B.seafloor&&B.seafloor._spRange, rs
   if(!overlap){ a=Math.min.apply(null,rs.map(function(x){ return x.a; })); b=Math.max.apply(null,rs.map(function(x){ return x.b; })); }
   return {a:a,b:b,each:rs,overlap:overlap||rs.length===1,why:why}; };
 /* κανόνας περιορισμών όπως στα Καλύτερα σημεία (stage 4): 'ban' για τον τρόπο που ψαρεύεις */
-function banAt(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var sp=(B.prof?B.prof():'boat')==='spear', hs=[]; try{ hs=N.hits(la,lo); }catch(e){ return null; }
+function banAt(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var sp=(B.prof?B.prof():'boat')==='spear', hs=[]; try{ hs=N.hits(la,lo,true); /* cyzones: όπως τα Καλύτερα σημεία, και τα κρυμμένα της Κύπρου */ }catch(e){ return null; }
   return hs.some(function(f){ var r=sp?f.sp:(f.hl===1||f.rf===1)?1:null; return r===1; }); }
 function homeOf(){ try{ var s=B.smart&&B.smart.state&&B.smart.state(); if(s&&s.home) return {lat:+s.home.lat,lon:+s.home.lon,name:s.home.name||''}; }catch(e){} var p=B.lastPos?B.lastPos():null; return p?{lat:p.lat,lon:p.lon,me:1}:null; }
 /* διορθώσεις βυθομέτρου (alkyon-dcorr: βυθόμετρο − χάρτης), ίδιος τύπος με το troll.js (corrAt): σβήνει μακριά από τις μετρήσεις */

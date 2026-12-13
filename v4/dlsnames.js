@@ -52,8 +52,9 @@ function sheet(r){ var body=h('div',{class:'bform dlssheet'},
 var PRIV={};
 B.dlsGet=function(path){ var C=B.cloud, s=C&&C.session&&C.session(); var local=function(){ return fetch('data/'+path); };
   if(navigator.webdriver||!s||!s.access_token||PRIV.off) return local();
-  return fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/storage/v1/object/authenticated/dls/'+path,{headers:{apikey:'sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA',Authorization:'Bearer '+s.access_token}})
-    .then(function(r){ if(r.ok) return r; if(r.status===400||r.status===404) PRIV.off=true; /* δεν υπάρχει ακόμα το bucket */ return local(); },local); };
+  /* review Z2: ανανεωμένο token (ensure) · «off» μόνο όταν το bucket δεν υπάρχει, όχι σε λάθος token */
+  return (C.ensure?C.ensure().catch(function(){ return s; }):Promise.resolve(s)).then(function(s2){ return fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/storage/v1/object/authenticated/dls/'+path,{headers:{apikey:'sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA',Authorization:'Bearer '+(s2||s).access_token}}); })
+    .then(function(r){ if(r.ok) return r; if(r.status===400||r.status===404) return r.text().then(function(t){ if(/bucket/i.test(t||'')) PRIV.off=true; /* δεν υπάρχει ακόμα το bucket */ return local(); },local); return local(); },local); };
 B.dlsImg=function(path){ return B.dlsGet(path).then(function(r){ return r.ok?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); };
 B.dlsNames={ok:function(){ var t=dTest(); return t!=null?t:okNow; },gate:gate,on:function(){ return on&&B.dlsNames.ok(); },
   set:function(v){ okNow=B.dlsNames.ok(); on=!!v&&okNow; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} try{ B.shallows&&B.shallows.on()&&B.shallows.set(true); }catch(e){} },
