@@ -123,3 +123,8 @@ test('routefix 6: μετακίνηση 400 m χωρίς εκτροπή → κα�
   assert.ok(!/hav\(dtPlan\.from,f\)>300/.test(m), 'όχι πια κάθε 300 m');
   assert.match(m, /Date\.now\(\)-\(dtPlan\.at\|\|0\)>600000/);
 });
+test('routefix (review R1): «Πήγαινε εκεί» προς ναυάγιο/ξέρα με άγνωστο βάθος → κανονική διαδρομή (όχι unsafe)', async () => {
+  const R = load(() => sea(140)); const wreck = [34.53, 33.05];
+  const r = await R.plan({ lat: 34.53, lon: 33.01 }, { lat: wreck[0], lon: wreck[1] }, 50, 1, { minDepth: 3, shoals: [[wreck[0], wreck[1], null, 'w', '']], osm: false });
+  assert.ok((r.pts || r.straight) && !r.unsafe, JSON.stringify(r).slice(0, 200));
+});

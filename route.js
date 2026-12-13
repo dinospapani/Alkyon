@@ -161,11 +161,13 @@ function plan(from,to,clr,mul,opt){
       for(var dj=-rad;dj<=rad;dj++) for(var di=-rad;di<=rad;di++){ var i=c[0]+di,j=c[1]+dj; if(!inside(P,i,j)||!P.sea[j*P.w+i]) continue; var d=di*di*P.mx*P.mx+dj*dj*P.my*P.my; if(d<bd){ bd=d; best=[i,j]; } }
       return best; }
     var a=nearSea(A), b=nearSea(B); if(!a||!b) return {err:'nosea',which:a?'end':'start'};
+    /* review R1: αφετηρία/προορισμός ΠΑΝΩ σε ξέρα/ναυάγιο (≤ 1 κελί) → επιτρέπεται η ζώνη του γύρω από εκείνο το άκρο */
+    var onSh=function(pt){ var cm=Math.max(P.mx,P.my); return !!(SF&&opt&&(opt.shoals||[]).some(function(x){ return hav(pt.lat,pt.lon,+x[0],+x[1])<=cm; })); }, aIn=onSh(from), bIn=onSh(to);
     function ok(i,j){ if(!inside(P,i,j)) return false; var k=j*P.w+i; if(!P.sea[k]) return false;
       var dA, dB;
       if(useSF&&SF.blk[k]){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my);
         /* routefix 1: κοντά στα άκρα επιτρέπονται μόνο τα ρηχά (blk 1)· ξέρες/βράχια/ναυάγια (blk 2) ποτέ, εκτός από το ίδιο το κελί αφετηρίας/τέλους */
-        if(SF.blk[k]===2){ if(!((i===a[0]&&j===a[1])||(i===b[0]&&j===b[1]))) return false; } else if(dA>END_FREE&&dB>END_FREE) return false; }
+        if(SF.blk[k]===2){ if(!((aIn&&dA<=END_FREE)||(bIn&&dB<=END_FREE)||(i===a[0]&&j===a[1])||(i===b[0]&&j===b[1]))) return false; } else if(dA>END_FREE&&dB>END_FREE) return false; } /* review R1: προορισμός/αφετηρία πάνω σε ξέρα ή ναυάγιο → επιτρέπεται η δική του ζώνη */
       if(P.dist[k]>=minClr) return true;
       if(dA==null){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); } return dA<=free||dB<=free; }
     function los(p,q){ var n=Math.max(1,Math.ceil(Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))*2));

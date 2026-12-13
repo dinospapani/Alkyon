@@ -95,7 +95,7 @@ test('nav-safety: warnings — never a silent pass', () => {
   assert.match(N.status({ err: 'outside' }, 200, 3).txt, /Χωρίς δεδομένα βάθους εδώ/);
   assert.match(N.status({ err: 'fetch' }, 200, 3).txt, /Χωρίς δεδομένα βάθους εδώ/);
   assert.match(N.status({ err: 'nopath' }, 200, 3).txt, /Δεν βρέθηκε διαδρομή/);
-  assert.match(N.status({ straight: true, unsafe: true }, 200, 3).txt, /Δεν βρέθηκε διαδρομή που να μένει μακριά από ρηχά/); /* routefix 5 (αλλαγή test, δηλωμένη) */
+  assert.match(N.status({ straight: true, unsafe: true }, 200, 3).txt, /Δεν βρέθηκε διαδρομή μακριά από ρηχά/); /* routefix 5 (αλλαγή test, δηλωμένη) */
   assert.equal(N.status({ pts: [], safety: { shallow: 4, shoals: 1 } }, 200, 3).lvl, 'info'); /* routefix 8 (αλλαγή test, δηλωμένη): ουδέτερο, όχι πράσινο */
   assert.equal(N.status({ straight: true, safety: { shallow: 0, shoals: 0 } }, 200, 3), null);
   assert.match(N.NOTE, /δεν αντικαθιστά ναυτικούς χάρτες/);

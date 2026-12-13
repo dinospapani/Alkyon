@@ -31,6 +31,7 @@ function status(res,clr,md){
   if(!res) return null;
   if(res.err==='nopath') return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή στη θάλασσα: ευθεία γραμμή, πρόσεχε','⚠ No sea route found: straight line, take care')};
   if(res.err) return {lvl:'warn',txt:T('⚠ Χωρίς δεδομένα βάθους εδώ: ευθεία γραμμή, πρόσεχε ρηχά και ξέρες','⚠ No depth data here: straight line, watch for shallows and rocks')};
+  if(res.unsafe&&!(res.pts&&res.pts.length>1)) return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή μακριά από ρηχά ή ξέρες: ευθεία γραμμή, πρόσεχε','⚠ No route away from shallows or rocks found: straight line, take care')}; /* review R2 */
   if(res.unsafe){ var nb=res.bad||[], sh=nb.some(function(x){ return x[1]===1; }), ob=nb.some(function(x){ return x[1]===2; });
     return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή που να μένει μακριά από ','⚠ No route found that stays away from ')+(sh&&ob?T('ρηχά και εμπόδια','shallows and hazards'):ob?T('εμπόδια (ξέρες, βράχια, ναυάγια)','hazards (rocks, wrecks)'):T('ρηχά','shallows'))+T('. Η κόκκινη διακεκομμένη περνά από τα σημάδια ⚠.','. The red dashed line passes the ⚠ marks.')}; } /* routefix 5: λέει τι λείπει */
   /* route-safe (3/12/2026): χωρίς ακτογραμμή OSM (χωρίς σύνδεση) ή χωρίς δρόμο μέσα/έξω από το λιμάνι */
