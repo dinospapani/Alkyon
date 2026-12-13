@@ -71,7 +71,7 @@ var SAFE_KEEP=['name','phone','email','tgCode','tgLinked','tgName','selfCode','s
 function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.get('alkyon-safe',null)||{}, out=Object.assign({},cur), ch=false;
   SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
 B.backupSafeMerge=safeMerge;
-var SETK=['alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear'];
+var SETK=['alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no']; /* nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; }); return o; }
 B.backup={
   build:function(withPhotos){

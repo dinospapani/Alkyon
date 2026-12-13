@@ -21,7 +21,7 @@ function check(){ var all=bites(), ids={}; all.forEach(function(b){ ids[b.id]=1;
     if(kg&&prevKg&&kg>prevKg) msg='🏆 '+T('Νέο ρεκόρ: ','New record: ')+b.species+' '+B.num(kg,2)+' kg'+T(' (πριν ',' (was ')+B.num(prevKg,2)+' kg)';
     else if(!others.length) msg='🎉 '+T('Πρώτη φορά: ','First ever: ')+b.species+'!';
     else if(y&&!others.some(function(x){ return (x.date||'').slice(0,4)===y; })) msg='🎉 '+T('Το πρώτο ','The first ')+b.species+T(' του ',' of ')+y+'!';
-    if(msg) setTimeout(function(){ B.toast(msg,6000); },900); });
+    if(msg) setTimeout(function(){ try{ var ns=document.querySelector('.ncsaved[data-id="'+String(b.id).replace(/"/g,'')+'"] .tx'); if(ns){ var el=document.createElement('small'); el.className='ncrec'; el.textContent=msg; ns.append(el); return; } }catch(e){} B.toast(msg,6000); },900); }); /* nc262: μέσα στο μήνυμα αποθήκευσης, όχι δεύτερο μήνυμα από πάνω */
   goalCheck(); }
 /* ---------- στόχοι ---------- */
 function goals(){ var a=ls.get(GK,[]); return Array.isArray(a)?a:[]; }

@@ -832,7 +832,7 @@ function workedCard(d){
   var tk={}; try{ B.store.raw('tackle').forEach(function(x){ tk[x.id]=x.name; }); }catch(e){}
   var deps=sim.map(function(x){ return +x.b.depth; }).filter(function(v){ return v>0; }).sort(function(a,b){ return a-b; });
   var hrs=sim.map(function(x){ return parseInt((x.b.time||'').slice(0,2),10); }).filter(function(v){ return !isNaN(v); }).sort(function(a,b){ return a-b; });
-  var rows=[[T('Είδη','Species'),cnt(function(b){ return b.species; })],[T('Δόλωμα','Bait'),cnt(function(b){ return b.bait; })],[T('Τεχνική','Technique'),cnt(function(b){ var v=b.tech; try{ if(v&&window.techCanon) v=window.techCanon(v); if(v&&window.dataName) v=window.dataName(v); }catch(e){} return v; })] /* nc258 γ3: παλιές «… από στεριά» μαζί, στη γλώσσα της εφαρμογής */,
+  var rows=[[T('Είδη','Species'),cnt(function(b){ return b.species; })],[T('Δόλωμα','Bait'),cnt(function(b){ return b.bait&&window.baitBase?window.baitBase(b.bait):b.bait; })],[T('Τεχνική','Technique'),cnt(function(b){ var v=b.tech; try{ if(v&&window.techCanon) v=window.techCanon(v); if(v&&window.dataName) v=window.dataName(v); }catch(e){} return v; })] /* nc258 γ3: παλιές «… από στεριά» μαζί, στη γλώσσα της εφαρμογής */,
     [T('Εξοπλισμός','Tackle'),cnt(function(b){ return (b.tk||[]).map(function(id){ return tk[id]; }); })],
     [T('Βάθος','Depth'),deps.length>=2?[U.depthRange(deps[Math.floor(deps.length*0.2)],deps[Math.ceil(deps.length*0.8)-1])]:deps.length?[U.depth(deps[0])]:[]],
     [T('Ώρα που τα έπιασες','When you caught them'),hrs.length>=2?[B.pad(hrs[Math.floor(hrs.length*0.2)])+':00–'+B.pad(Math.min(23,hrs[Math.ceil(hrs.length*0.8)-1]+1))+':00']:[]],

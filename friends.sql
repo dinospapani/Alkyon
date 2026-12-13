@@ -1,3 +1,8 @@
+-- ⛔ ΠΑΛΙΟ ΑΡΧΕΙΟ — ΜΗΝ ΤΟ ΤΡΕΞΕΙΣ (nc262, 12/12/2026). Αντικαταστάθηκε από sql/2026-11-28-stage2-friends.sql.
+--    Αν ξανατρέξει, θα ξανάνοιγε στους φίλους απευθείας ανάγνωση όλων των εγγραφών σου (και Ιδιωτικών).
+--    OBSOLETE — DO NOT RUN. Superseded by sql/2026-11-28-stage2-friends.sql (it would re-open full friend read access).
+do $$ begin raise exception 'Alkyon: obsolete script %, use sql/2026-11-28-stage2-friends.sql', 'friends.sql'; end $$;
+
 -- Alkyon: Φίλοι (κοινή χρήση ψαριών, σημείων και φωτογραφιών, μόνο ανάγνωση).
 -- ΠΡΩΤΑ ανέβασε την έκδοση v31z401 ή νεότερη και άνοιξε την εφαρμογή μία φορά. ΜΕΤΑ τρέξε ολόκληρο αυτό το αρχείο
 -- στο Supabase → SQL Editor → Run. Είναι ασφαλές να το ξανατρέξεις.

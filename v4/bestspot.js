@@ -174,7 +174,7 @@ function scoreCore(data,sb,di,center){
   return {top:pk.top,banned:pk.banned,navOk:pk.navOk,n:pts.length,unsafe:unsafe,far:far,rg:rg,boat:boat,gps:hm.gps,hasBed:!!sb,hasChl:data.pts.some(function(p){ return p.chl>0; })};
 }
 
-function techMatch(b,tk){ var t=(b.tech||'')+' '+(b.species||''); return {bottom:/βυθ|bottom/i,jig:/καθετ|jig/i,spin:/spin|πεταχτ/i,trollb:/συρτή βυθ|bottom troll|deep/i,trolls:/συρτή αφρ|surface|τρόλ|troll/i,squid:/καλαμ|squid|eging/i}[tk].test(t); }
+function techMatch(b,tk){ var t=(b.tech||'')+' '+(b.species||''); return {bottom:/βυθ|bottom|απίκο|apiko|surf|feeder/i,jig:/καθετ|jig|τσαπαρ|sabiki|tai rubber|inchiku/i,spin:/spin|πεταχτ|popping|stickbait|lrf/i,trollb:/συρτή βυθ|bottom troll|deep|θραψαλιέρ|συρτή με ζωντανό|live-bait troll|αργή συρτή/i,trolls:/συρτή αφρ|surface|τρόλ|troll/i,squid:/καλαμ|squid|eging|θράψαλ|θραψαλ|σουπι|cuttle/i}[tk].test(t); } /* nc262: και οι νέες τεχνικές της φόρμας */
 /* 1.6.4: για τα καλύτερα σημεία: ώρα-ώρα στο διάστημα που διάλεξες (άνεμος, ριπή, κύμα), δύση/ανατολή μέσα στο διάστημα, φεγγάρι για καλαμάρι */
 function refineWin(res){ var w=win(), tk=tech(), cand=res.top.slice(0,5); if(!cand.length||(w.h0===6&&w.h1===18&&tk==='all')) return Promise.resolve(res);
   var date=cand[0].d.date, la=cand.map(function(a){ return a.p.la.toFixed(3); }).join(','), lo=cand.map(function(a){ return a.p.lo.toFixed(3); }).join(','), L=lims();
