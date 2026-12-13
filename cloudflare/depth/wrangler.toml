@@ -1,0 +1,13 @@
+# Alkyon · Worker «depth» (depth 1.14.266, Dinos 13/12 15:39 + 15:42): πακέτα βάθους από R2 → alkyonfishing.com/depth/*.
+# Τα δεδομένα ΔΕΝ είναι στο main ούτε στην εφαρμογή· ανεβαίνουν από το κλαδί sdb-world (workflow «Alkyon depth upload (R2)»).
+# Deploy: GitHub › Actions › «Alkyon depth Worker (Cloudflare)» › Run workflow — μόνο με εντολή Dinos.
+# Πριν το πρώτο deploy (εντολή Dinos):  npx wrangler r2 bucket create alkyon-depth
+name = "alkyon-depth"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [ { pattern = "alkyonfishing.com/depth/*", zone_name = "alkyonfishing.com" } ]
+
+[[r2_buckets]]
+binding = "DEPTH"
+bucket_name = "alkyon-depth"

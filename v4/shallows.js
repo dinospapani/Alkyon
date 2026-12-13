@@ -49,7 +49,7 @@ function cacheGet(k){ try{ if(!window.caches) return Promise.resolve(null); retu
 function cachePut(k,g){ try{ if(!window.caches) return; var p=pack(g), ps=g.safe?pack({data:g.safe}):null, b=new ArrayBuffer(48+p.q.byteLength*(ps?2:1)); new Float64Array(b,0,6).set([p.w,p.h,p.x0,p.y0,p.dx,p.dy]); new Int16Array(b,48).set(p.q); if(ps) new Int16Array(b,48+p.q.byteLength).set(ps.q);
     caches.open(CN).then(function(c){ return c.put('/__sh/'+k,new Response(b,{headers:{'content-type':'application/octet-stream'}})); }).catch(function(){}); }catch(e){} }
 function tile(i,j){ var k=tkey(i,j); if(TILES[k]) return Promise.resolve(TILES[k]); if(PEND[k]) return PEND[k];
-  var DB=B.depthBest&&B.depthBest.on()?B.depthBest:null; /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers)· χωρίς την κοινή μνήμη (κρατά και το «safe») */
+  var DB=B.depthBest&&(B.depthBest.on()||(B.depthBest.any&&B.depthBest.any()))?B.depthBest:null; /* depth 1.14.266: και τα πακέτα για όλους */ /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers)· χωρίς την κοινή μνήμη (κρατά και το «safe») */
   var ck=DB?'b'+(window.ALKYON_VERSION||'')+'_'+k:k;
   PEND[k]=cacheGet(ck).then(function(g){ if(g) return g; var b={w:+(i*TS).toFixed(4),s:+(j*TS).toFixed(4),e:+((i+1)*TS).toFixed(4),n:+((j+1)*TS).toFixed(4)};
       return loadBathy().then(function(){ if(!window.AlkyonBathy) throw new Error('nobathy'); return window.AlkyonBathy.fetchGrid(b,RES); }).then(function(gg){ if(DB) return DB.improve(b,gg).then(function(g2){ cachePut(ck,g2||gg); return g2||gg; }); cachePut(k,gg); return gg; }); })

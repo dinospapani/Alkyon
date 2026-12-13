@@ -3856,6 +3856,45 @@ with sync_playwright() as p:
         check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
               r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
         check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# depth 1.14.266 (Dinos 13/12 15:39 + 15:42): πακέτα βάθους από το Cloudflare (όχι στην εφαρμογή) · καλύτερη πηγή ανά σημείο · εκτίμηση κοντά στην ακτή')
+    DFX=os.path.join(HERE,'fixtures','depth')
+    def dserve(route):
+        pth=route.request.url.split('/__depth/',1)[1].split('?')[0]; f=os.path.normpath(os.path.join(DFX,pth))
+        if f.startswith(DFX) and os.path.isfile(f): route.fulfill(status=200,body=open(f,'rb').read(),headers={'content-type':'image/png' if f.endswith('.png') else 'application/json','access-control-allow-origin':'*'})
+        else: route.fulfill(status=404,body='')
+    for packs in (True,False):
+      for lang in (('el','en') if packs else ('el',)):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-depth-base',location.origin+'/__depth/');")
+        if packs: c.route('**/__depth/**',dserve)
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+          o.at=await AK.depthBest.at(35.3445,25.1405); o.far=await AK.depthBest.at(30.0,-30.0);
+          AK.section.open(35.3425,25.1405,{brg:0}); let s=null; for(let i=0;i<60;i++){ await W(250); s=AK.section.state(); if(s&&s.grid!==undefined&&!AK.section._loading()) break; }
+          await W(800); s=AK.section.state(); const P=s.P||[]; o.cop=P.filter(q=>q.src==='cop').length; o.unk=P.filter(q=>q.unk||q.z==null).length; o.n=P.length;
+          o.blank=!!(s.grid&&s.grid.blank); o.txt=(document.querySelector('.scsrc')||document.querySelector('#sectPan')||document.body).textContent;
+          o.pm=P.filter(q=>q.src==='cop').map(q=>q.r).filter(x=>x>0).length; return o; }""")
+        if packs:
+            check('depth ('+lang+'): κάρτα σημείου στο Ηράκλειο → Copernicus με ± από τον έλεγχο με λέιζερ της περιοχής· εκτός πακέτων → null',
+                  r['at'] and r['at']['src']=='cop' and 0<r['at']['v']<=20 and 1<=r['at']['err']<=4 and r['far'] is None, r)
+            check('depth ('+lang+'): Τομή στο Ηράκλειο χωρίς EMODnet: βάθος από Copernicus (όχι «Άγνωστο»), με ± ανά σημείο και τη γραμμή άδειας',
+                  r['cop']>=100 and r['unk']<=10 and r['pm']==r['cop'] and 'Copernicus (100 m)' in r['txt'] and 'Generated using E.U. Copernicus Marine Service Information' in r['txt'], {k:r[k] for k in r if k!='txt'})
+        else:
+            check('depth: χωρίς πακέτα (δεν απαντά το Cloudflare) η Τομή και η κάρτα σημείου όπως πριν (άγνωστο/όχι Copernicus)',
+                  r['at'] is None and r['cop']==0 and 'Copernicus' not in r['txt'], {k:r[k] for k in r if k!='txt'})
+        check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const o={}, S=AK.section;
+      const line=[[0,1],[0,-1]]; /* φορά δύση → στεριά νότια (αριστερά), νερό βόρεια */
+      const mk=(lat0)=>{ const out=[]; for(let i=0;i<=150;i++){ const d=i; out.push({d:d,lat:lat0+d*1e-6,lon:0,z:i===0?0:(i<=10?0.2:(i<80?0.2:5)),unk:i>10&&i<80,src:'emod'}); } return out; };
+      let s={osm:[line],L:150,lat:0.0005,lon:0,brg:0,grid:null}, out=mk(0.0005); S._estShore(s,out); o.w=[out.filter(q=>q.src==='est').length, out[45].z, out[79].z, out[45].r, s.estWhy];
+      s={osm:[],L:150,lat:0.0005,lon:0,brg:0,grid:null}; out=mk(0.0005); S._estShore(s,out); o.noOsm=[out.filter(q=>q.src==='est').length, s.estWhy];
+      s={osm:[line],L:150,lat:-0.0009,lon:0,brg:0,grid:null}; out=mk(-0.0009); S._estShore(s,out); o.land=out.filter(q=>q.src==='est').length;
+      const L=await S._coastLocal([36.0,27.95,36.2,28.15]); o.coast=L&&L.length; o.side=[S._osmWater(L,36.09,28.10),S._osmWater(L,36.15,28.15),S._osmWater(L,36.10,28.05),S._osmWater(L,36.18,27.97)];
+      return o; }""")
+    check('depth βήμα 1: εκτίμηση από την ακτή ως το πρώτο γνωστό βάθος (ρηχότερη κοντά στην ακτή, φαρδιά ζώνη ±60 %)', r['w'][0]==69 and 0.2<r['w'][1]<r['w'][2]<=5 and r['w'][3]>=1 and r['w'][4] is None, r)
+    check('depth βήμα 1: χωρίς ακτογραμμή → μένει άγνωστο με αιτία· σημεία στη στεριά (κατά το OSM) → καμία εκτίμηση', r['noOsm']==[0,'osm'] and r['land']==0, r)
+    check('depth βήμα 1: ακτογραμμή της εφαρμογής (coast/) με σωστή πλευρά (θάλασσα ανατολικά της Λίνδου, στεριά στο εσωτερικό της Ρόδου)', r['coast']>0 and r['side']==[True,True,False,False], r)
+    check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
     for gate in (True,False):
         c=ctx(b,lang='el',prof='shore')
