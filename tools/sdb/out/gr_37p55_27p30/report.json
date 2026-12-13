@@ -1,0 +1,23 @@
+{
+ "area": "gr_37p55_27p30",
+ "pass": false,
+ "error": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''",
+ "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 288, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 194, in main\n    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te\n                                                                               ^^^\nTypeError: ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n",
+ "log": [
+  "ATL24: ATL24_20250501073308_06932706_007_01_003_01.h5 σημεία βυθού συνολικά 970",
+  "ATL24: ATL24_20250506190919_07772702_007_01_003_01.h5 σημεία βυθού συνολικά 970",
+  "ATL24: ATL24_20250604174447_12192702_007_01_003_01.h5 σημεία βυθού συνολικά 970",
+  "ATL24: ATL24_20250702043639_02512806_007_01_003_01.h5 σημεία βυθού συνολικά 970",
+  "ATL24: ATL24_20250731031222_06932806_007_01_003_01.h5 σημεία βυθού συνολικά 970",
+  "ATL24: ATL24_20250805144812_07772802_007_01_003_01.h5 σημεία βυθού συνολικά 1008",
+  "ATL24: ATL24_20251001001603_02512906_007_01_003_01.h5 σημεία βυθού συνολικά 1008",
+  "ATL24: ATL24_20251104102749_07772902_007_01_003_01.h5 σημεία βυθού συνολικά 1008",
+  "ATL24: ATL24_20251203090353_12192902_007_01_003_01.h5 σημεία βυθού συνολικά 1013",
+  "ATL24: ATL24_20260128183155_06933006_007_01_003_01.h5 σημεία βυθού συνολικά 1013",
+  "ATL24: ATL24_20260203060743_07773002_007_01_003_01.h5 σημεία βυθού συνολικά 1329",
+  "ATL24: ATL24_20260304044357_12193002_007_01_003_01.h5 σημεία βυθού συνολικά 1329",
+  "ATL24: ATL24_20260331153541_02513106_007_01_003_01.h5 σημεία βυθού συνολικά 1332",
+  "ATL24: ATL24_20260603002332_12193102_007_01_003_01.h5 σημεία βυθού συνολικά 1332",
+  "Κελιά με λέιζερ και δορυφόρο: 0 τροχιές 0"
+ ]
+}
