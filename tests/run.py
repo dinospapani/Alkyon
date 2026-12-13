@@ -3856,6 +3856,20 @@ with sync_playwright() as p:
         check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
               r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
         check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-fix 1.14.268 (έλεγχος 11/12, P0 1–5 + σετ 19): ζώνη βυθού κατά μήκος, ✓ με ουσιαστική επικάλυψη, ▶ πάντα ορατό πάνω από τα κουμπιά Android')
+    for W_,H_ in ((384,832),(360,740),(320,640)):
+        c=b.new_context(viewport={'width':W_,'height':H_},service_workers='block',has_touch=True)
+        c.add_init_script(init(lang='el',prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));document.addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent=':root{--safe-area-inset-bottom:48px!important}'; document.head.append(s); });")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(2500);
+          for(const m of ['m','l']){ AK.section._setMode(m); await W(800); const a=document.querySelector('.scplay').getBoundingClientRect(); o[m]=Math.round(a.bottom); }
+          o.lim=innerHeight-48;
+          const P=[]; for(let i=0;i<=150;i++) P.push({d:i,z:i<2?0.3:1+i*0.08,k:i<2?'rock':'sand',unk:false,land:false});
+          const Z=AK.section._zonesOf(P); o.k=Z.length?Z[0].k:null; return o; }""")
+        check('sect-fix P0-5 (%dx%d): ▶ της Τομής πάνω από τα κουμπιά Android, σε μεσαίο και μεγάλο φύλλο'%(W_,H_), 0<r['m']<=r['lim'] and 0<r['l']<=r['lim'], r)
+        if W_==384: check('sect-fix P0-4: ένα εικονοστοιχείο βράχου στα 0 m δεν κάνει όλη τη ζώνη «βράχια» (ο τύπος με το μεγαλύτερο μήκος)', r['k']=='sand', r)
+        check('sect-fix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
     for gate in (True,False):
         c=ctx(b,lang='el',prof='shore')
