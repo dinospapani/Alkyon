@@ -9,7 +9,6 @@ from PIL import Image
 sys.path.insert(0, 'tools/depthprobe'); sys.path.insert(0, 'tools/sdb')
 import cy_compare as C
 
-OUT = 'tools/depthprobe/out/grcheck'; os.makedirs(OUT, exist_ok=True); C.OUT = OUT
 for f in glob.glob('sdb/*/index.json'):
     if f.startswith('sdb/cy'): continue
     cc = f.split('/')[1]
@@ -18,15 +17,30 @@ for f in glob.glob('sdb/*/index.json'):
 C.log('κελιά SDB φορτωμένα:', len(C.SDB))
 
 # μικρές παράκτιες περιοχές (S, W, N, E): τα μέρη των screenshots (Ρόδος, Κρήτη), ακτές από διάφορες πλευρές
-AREAS = {
-    'rhodes_city':     (36.40, 28.15, 36.47, 28.26),
-    'rhodes_lindos':   (36.04, 28.03, 36.12, 28.13),
-    'rhodes_kamiros':  (36.29, 27.88, 36.37, 27.99),
-    'crete_heraklion': (35.30, 25.05, 35.40, 25.25),
-    'crete_chania':    (35.48, 23.75, 35.58, 23.98),
-    'crete_ierapetra': (34.97, 25.65, 35.04, 25.85),
-    'crete_elafonisi': (35.22, 23.50, 35.32, 23.60),
+SETS = {
+    'gr': {  # 13/12: τα μέρη των screenshots (Ρόδος, Κρήτη)
+        'rhodes_city':     (36.40, 28.15, 36.47, 28.26),
+        'rhodes_lindos':   (36.04, 28.03, 36.12, 28.13),
+        'rhodes_kamiros':  (36.29, 27.88, 36.37, 27.99),
+        'crete_heraklion': (35.30, 25.05, 35.40, 25.25),
+        'crete_chania':    (35.48, 23.75, 35.58, 23.98),
+        'crete_ierapetra': (34.97, 25.65, 35.04, 25.85),
+        'crete_elafonisi': (35.22, 23.50, 35.32, 23.60)},
+    'med': {  # 13/12 14:40: έλεγχος Copernicus έξω από την Ελλάδα
+        'malta_stpauls':    (35.87, 14.35, 35.97, 14.50),
+        'sicily_trapani':   (38.00, 12.40, 38.10, 12.60),
+        'mallorca_alcudia': (39.78, 3.05, 39.88, 3.20),
+        'mallorca_palma':   (39.45, 2.60, 39.55, 2.80),
+        'spain_cabodegata': (36.70, -2.20, 36.80, -2.05),
+        'turkey_kemer':     (36.55, 30.52, 36.65, 30.62),
+        'croatia_split':    (43.35, 16.35, 43.50, 16.55),
+        'croatia_zadar':    (44.05, 15.15, 44.15, 15.30),
+        'tunisia_djerba':   (33.70, 10.75, 33.90, 11.05)},
 }
+SET = (open('tools/depthprobe/RUN.md').readline().split() + ['gr'])[1] if os.path.exists('tools/depthprobe/RUN.md') else 'gr'
+SET = SET if SET in SETS else 'gr'
+AREAS = SETS[SET]
+OUT = f'tools/depthprobe/out/{SET}check'; os.makedirs(OUT, exist_ok=True); C.OUT = OUT
 METH = ['sdb', 'emodnet', 'copernicus']
 NM = {'sdb': 'δικό μας SDB', 'emodnet': 'EMODnet', 'copernicus': 'Copernicus παράκτιο'}
 
@@ -60,7 +74,8 @@ def main():
             REP[a] = {'error': str(ex)[:300]}; C.log('σφάλμα', a, ex)
     REP['_copernicus'] = {k: v for k, v in C.COP.items()}
     bands = [f'{lo}-{hi}' for lo, hi in C.BANDS]
-    for grp, pre in [('_rhodes', 'rhodes'), ('_crete', 'crete'), ('_all', '')]:
+    PRE = sorted({a.split('_')[0] for a in AREAS})
+    for grp, pre in [('_' + x, x + '_') for x in PRE] + [('_all', '')]:
         tot = {}
         for meth in METH:
             tot[meth] = {}
@@ -74,11 +89,11 @@ def main():
                 tot[meth][b] = o
         REP[grp] = tot
     json.dump(REP, open(f'{OUT}/report.json', 'w'), ensure_ascii=False, indent=1, default=str)
-    L = ['# Ρόδος + Κρήτη · σύγκριση πηγών βάθους με το λέιζερ NASA ATL24', '',
+    L = [f'# {"Ρόδος + Κρήτη" if SET == "gr" else "Μεσόγειος εκτός Ελλάδας"} · σύγκριση πηγών βάθους με το λέιζερ NASA ATL24', '',
          f"Copernicus: dataset `{C.COP.get('dataset')}`, μεταβλητή `{C.COP.get('var')}`", '',
          'Σε κάθε κελί: **RMSE σε m** · (κάλυψη: % των σημείων λέιζερ όπου η πηγή δίνει βάθος)', '']
-    TIT = {'_rhodes': 'Σύνολο Ρόδου', '_crete': 'Σύνολο Κρήτης', '_all': 'Σύνολο'}
-    for a in ['_rhodes', '_crete', '_all'] + list(AREAS):
+    TIT = {'_all': 'Σύνολο'}
+    for a in ['_all'] + ['_' + x for x in PRE] + list(AREAS):
         r = REP.get(a, {})
         if 'error' in r: L.append(f'## {a}: {r["error"]}'); L.append(''); continue
         L.append(f'## {TIT.get(a, a)}' + (f" ({r.get('points')} σημεία λέιζερ)" if 'points' in r else ''))

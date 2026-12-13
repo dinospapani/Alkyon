@@ -1,0 +1,71 @@
+# Alkyon · πακέτα Copernicus για όλες τις ακτές του κόσμου — μόνο στο κλαδί δεδομένων sdb-world, ποτέ στο main.
+# Ξεκινά με push στο tools/depthprobe/WORLD.md. 6 κομμάτια παράλληλα (μένει χώρος για τα tests της εφαρμογής).
+name: Depth packs world
+on:
+  push:
+    branches: ['sdb-world']
+    paths: ['tools/depthprobe/WORLD.md']
+permissions:
+  contents: write
+concurrency: { group: depth-world, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy pillow global-land-mask
+      - id: p
+        run: python3 tools/depthprobe/pack_world.py plan 6
+      - run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/depthprobe/world_tiles.json
+          git diff --cached --quiet || { git commit -m "depth world: λίστα πλακιδίων"; for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push -q && break; sleep 7; done; }
+  build:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        k: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet copernicusmarine numpy pillow
+      - name: Κομμάτι ${{ matrix.k }}
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+        run: |
+          git pull -q origin sdb-world || true
+          timeout 19200 python3 tools/depthprobe/pack_world.py build ${{ matrix.k }} 6 || echo "έληξε ο χρόνος, κρατάμε ό,τι έγινε"
+      - name: Αποθήκευση
+        if: always()
+        run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          [ -d depthpacks/world ] && git add depthpacks/world
+          git diff --cached --quiet || { git commit -m "depth world: κομμάτι ${{ matrix.k }}"; for i in 1 2 3 4 5 6 7 8; do git pull --rebase --autostash -q && git push -q && break; sleep $((5 + RANDOM % 20)); done; }
+  merge:
+    needs: build
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet numpy pillow
+      - run: |
+          python3 tools/depthprobe/pack_world.py merge
+          python3 tools/depthprobe/status.py || true
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add depthpacks STATUS.md
+          git diff --cached --quiet || { git commit -m "depth world: ευρετήριο"; for i in 1 2 3 4 5; do git pull --rebase --autostash -q && git push -q && break; sleep 7; done; }

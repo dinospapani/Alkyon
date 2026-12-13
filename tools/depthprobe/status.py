@@ -4,7 +4,7 @@
 import json, glob, os, time
 
 NAMES = {'cy': 'Κύπρος', 'gr': 'Ελλάδα', 'mt': 'Μάλτα', 'hr': 'Κροατία', 'it': 'Ιταλία', 'es': 'Ισπανία', 'tr': 'Τουρκία', 'fr': 'Γαλλία'}
-REG = {'cy': 'Κύπρος', 'gr': 'Ελλάδα (+ τουρκικό Αιγαίο, νότια Αλβανία)', 'medw': 'Δυτική Μεσόγειος', 'medc': 'Κεντρική Μεσόγειος', 'mede': 'Ανατολική Μεσόγειος'}
+REG = {'cy': 'Κύπρος', 'gr': 'Ελλάδα (+ τουρκικό Αιγαίο, νότια Αλβανία)', 'medw': 'Δυτική Μεσόγειος', 'medc': 'Κεντρική Μεσόγειος', 'mede': 'Ανατολική Μεσόγειος', 'world': 'Υπόλοιπος κόσμος (ακτές 60 Ν – 72 Β)'}
 SRC_SDB = {'*': 'Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA)',
            'cy': 'Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA)'}
 SOURCES = [
@@ -46,7 +46,7 @@ def main():
         for rg, n in by.items(): L.append(f"| {REG.get(rg, rg)} | {n} | Copernicus Marine (ΕΕ) | {'✅' if live.get('pack_' + rg) else '—'} |")
         L += ['', f"Πακέτα: {len(idx['tiles'])} τετράγωνα, {idx.get('bytes_png', 0) / 1e6:.1f} MB · φτιάχτηκαν {idx['made'][:16].replace('T', ' ')} UTC"]
     L += ['', '## Έλεγχοι ακρίβειας με λέιζερ NASA', '']
-    for nm, f in [('Κύπρος (5 περιοχές)', 'tools/depthprobe/out/cy/report.md'), ('Ρόδος + Κρήτη (7 περιοχές)', 'tools/depthprobe/out/grcheck/report.md')]:
+    for nm, f in [('Κύπρος (5 περιοχές)', 'tools/depthprobe/out/cy/report.md'), ('Ρόδος + Κρήτη (7 περιοχές)', 'tools/depthprobe/out/grcheck/report.md'), ('Μάλτα, Σικελία, Μαγιόρκα, Ισπανία, Τουρκία, Κροατία, Τυνησία (9 περιοχές)', 'tools/depthprobe/out/medcheck/report.md')]:
         L.append(f"- {nm}: {'✅ [αναφορά](' + f + ')' if os.path.exists(f) else '—'}")
     L += ['', '## Πηγές και σειρά προτίμησης στην εφαρμογή', '', '| σειρά | πηγή | τι είναι | πού / ακρίβεια |', '|---|---|---|---|']
     for nm, what, where, o in SOURCES: L.append(f'| {o} | {nm} | {what} | {where} |')

@@ -42,7 +42,7 @@ def sdb_cells():
 def checks():
     """RMSE ανά ζώνη βάθους του Copernicus από τους ελέγχους με λέιζερ (Κύπρος, Ρόδος/Κρήτη)."""
     r = {}
-    for nm, f in [('cy', 'tools/depthprobe/out/cy/report.json'), ('gr', 'tools/depthprobe/out/grcheck/report.json')]:
+    for nm, f in [('cy', 'tools/depthprobe/out/cy/report.json'), ('gr', 'tools/depthprobe/out/grcheck/report.json'), ('med', 'tools/depthprobe/out/medcheck/report.json')]:
         if os.path.exists(f):
             j = json.load(open(f)).get('_all', {})
             r[nm] = {'copernicus': j.get('copernicus'), 'sdb': j.get('sdb')}
