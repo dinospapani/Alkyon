@@ -12,15 +12,12 @@ from PIL import Image
 
 PRODUCT = 'BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001'
 TILE = 0.5
-REGIONS = {  # S, W, N, E
-    'cy':  (34.5, 32.0, 36.0, 34.7),
-    'gr':  (34.5, 19.0, 41.5, 30.0),
-    'it':  (36.5, 6.5, 46.0, 19.0),
-    'mt':  (35.5, 14.0, 36.5, 15.0),
-    'es':  (35.5, -6.5, 43.0, 4.5),
-    'fr':  (41.0, 3.0, 43.8, 10.0),
-    'tr':  (35.5, 30.0, 37.5, 36.5),
-    'hr':  (42.0, 13.0, 46.0, 19.0),
+REGIONS = {  # S, W, N, E — gr/cy πρώτα· med* = η υπόλοιπη Μεσόγειος (πλακίδια που υπάρχουν ήδη σε άλλη περιοχή παραλείπονται)
+    'cy':   (34.5, 32.0, 36.0, 34.7),
+    'gr':   (34.5, 19.0, 41.5, 30.0),
+    'medw': (30.0, -6.0, 46.0, 10.0),
+    'medc': (30.0, 10.0, 46.0, 20.0),
+    'mede': (30.0, 20.0, 41.5, 36.5),
 }
 OUT = 'depthpacks'; LOG = []
 def log(*a):
@@ -54,7 +51,7 @@ def checks():
 def main():
     import copernicusmarine as cm
     words = open('tools/depthprobe/RUN.md').readline().split()[1:] or ['gr', 'cy']
-    regs = list(REGIONS) if 'med' in words else [w for w in words if w in REGIONS]
+    regs = ['medw', 'medc', 'mede'] if 'med' in words else [w for w in words if w in REGIONS]
     log('περιοχές:', regs)
     cat = cm.describe(product_id=PRODUCT); js = cat.model_dump() if hasattr(cat, 'model_dump') else cat
     dsets = [d.get('dataset_id') for p in js.get('products', []) for d in p.get('datasets', [])]
@@ -85,6 +82,7 @@ def main():
                 d = np.where(h < 0, -h, np.nan); nv = int(np.isfinite(d).sum())
                 sd = [c for c in SDB if c['s'] < s + TILE and c['n'] > s and c['w'] < w + TILE and c['e'] > w]
                 if nv < 50 and not sd: continue
+                if tid(s, w) in tiles and tiles[tid(s, w)]['region'] != rg: continue
                 t = {'id': tid(s, w), 'region': rg, 's': s, 'w': w, 'n': round(s + TILE, 1), 'e': round(w + TILE, 1)}
                 if nv >= 50:
                     dy = abs(float(ys[0] - ys[1])) if len(ys) > 1 else 1 / 1080; dx = abs(float(xs[1] - xs[0])) if len(xs) > 1 else dy
@@ -94,7 +92,10 @@ def main():
                                 'shallow_10m': int(((d > 0) & (d < 10)).sum())}
                 if sd: t['sdb'] = [{'id': c['id'], 'file': c['path'], 'rmse': c['rmse'], 'n': c['n'], 'w': c['w'], 'st': c['st'], 'px': c['px']} for c in sd]
                 tiles[t['id']] = t; n_t += 1
-        log(rg, 'πλακίδια:', n_t, f'({time.time() - t0:.0f} s)')
+        log(rg, 'πλακίδια:', n_t, f'({time.time() - t0:.0f} s)'); write(did, tiles)
+    write(did, tiles)
+
+def write(did, tiles):
     size = sum(os.path.getsize(f) for f in glob.glob(f'{OUT}/*/*.png'))
     IDX = {'v': 1, 'made': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'tile_deg': TILE,
            'encoding': 'PNG L 8-bit: depth dm 1–254 · 255 = deeper than 25.4 m · 0 = no value/land · row 0 = north edge',
