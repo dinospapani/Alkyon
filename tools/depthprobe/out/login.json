@@ -1,0 +1,13 @@
+{
+ "t": "2026-12-13T06:58:23Z",
+ "secrets_present": {
+  "user": true,
+  "password": true
+ },
+ "login_rc": 0,
+ "login_ok": true,
+ "login_msg": "\nINFO - 2026-12-13T06:58:24Z - Checking if credentials are valid.\nINFO - 2026-12-13T06:58:24Z - Valid credentials from environment variables: COPERNICUSMARINE_SERVICE_USERNAME and COPERNICUSMARINE_SERVICE_PASSWORD.\n",
+ "describe_rc": 0,
+ "describe_err": "Extra data: line 875 column 1 (char 42013)",
+ "describe_tail": "      -179.99947916666667,\n                            -89.99947916666666,\n                            179.99947916779914,\n                            89.99947916654406\n                          ],\n                          \"coordinates\": []\n                        }\n                      ]\n                    }\n                  ],\n                  \"released_date\": \"2025-11-25T13:00:00.000Z\",\n                  \"arco_updated_date\": \"2026-11-10T05:53:35.685Z\",\n                  \"url_metadata\": \"https://s3.waw3-1.cloudferro.com/mdl-metadata/metadata/BATHYMETRY_GLO_PHY_COASTAL_L4_MY_016_001/cmems_obs-sdb_glo_phy_wk_my_100m-l4-s2_static_202511/dataset.stac.json\"\n                }\n              ]\n            }\n          ]\n        }\n      ],\n      \"product_user_manual\": \"https://documentation.marine.copernicus.eu/PUM/CMEMS-GLO-PUM-SDB-016-001.pdf\",\n      \"quality_information_document\": \"https://documentation.marine.copernicus.eu/QUID/CMEMS-GLO-QUID-SDB-016-001.pdf\",\n      \"synthesis_quality_overview\": \"https://documentation.marine.copernicus.eu/SQO/CMEMS-GLO-SQO-SDB-016-001.pdf\"\n    }\n  ]\n}\n\n\nFetching catalogue 1:   0%|          | 0/2 [00:00<?, ?it/s]\n\nFetching products:   0%|          | 0/1 [00:00<?, ?it/s]\u001b[A\n\nFetching products: 100%|██████████| 1/1 [00:00<00:00,  1.18it/s]\u001b[A\n\n                                                                \u001b[A\nFetching catalogue 1:  50%|█████     | 1/2 [00:01<00:01,  1.68s/it]\nFetching catalogue 1: 100%|██████████| 2/2 [00:01<00:00,  1.15it/s]\n"
+}
