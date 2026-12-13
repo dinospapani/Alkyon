@@ -6651,7 +6651,7 @@ with sync_playwright() as p:
           // 5) ψαροντούφεκο: τίτλος, λέξεις, νόμος Κύπρου
           AK.biteForm(); await W(1100); s=top(); await prof(s,'spear'); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); o.spT=(ps.querySelector('h2,.sheet-title,header')||{}).textContent||''; o.spSt=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent); o.spLaw=(ps.querySelector('.lnlaw')||{}).textContent||''; ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(350);
           // 6) σαγλαντζιά: νόμος · στεριά: Χταπόδι, Τσαπαρί, Καλαμαριέρα με φελλό
-          AK.biteForm(); await W(1100); s=top(); await prof(s,'boat'); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); [...ps.querySelectorAll('.ncgmc')].find(x=>/Σαγλαντζιά|grapnel/.test(x.textContent)).click(); await W(200); o.octLaw=(ps.querySelector('.lnlaw')||{}).textContent||''; ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(350);
+          AK.biteForm(); await W(1100); s=top(); await prof(s,'boat'); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); [...ps.querySelectorAll('.ncgmc')].find(x=>/Σαλαγκιά|σαλαγκιά|salagkia|Σαγλαντζιά|grapnel/.test(x.textContent)).click(); await W(200); o.octLaw=(ps.querySelector('.lnlaw')||{}).textContent||''; ps.querySelector('.ncgok').click(); await W(300); AK.closeSheet(); await W(350);
           AK.biteForm(); await W(1100); s=top(); await spSet(s,EN?'squid':'καλαμάρι',/Loligo vulgaris/); await prof(s,'shore'); s.querySelector('.ncgr[data-k=meth]').click(); await W(450); ps=top(); o.shCards=[...ps.querySelectorAll('.ncgmc b')].map(x=>x.textContent); o.shImgs=[...ps.querySelectorAll('.ncgmc img')].map(x=>x.getAttribute('src')); ps.querySelectorAll('.ncgmc')[0].click(); await W(200); o.sqSt=[...ps.querySelectorAll('.ncgst .chip')].map(x=>x.textContent); ps.querySelector('.ncgok').click(); await W(300);
           // 7) παλιές τιμές: δεν προτείνονται· «Shore spinning» γραμμένο → αποθηκεύεται «Spinning»
           o.dl=[...document.querySelectorAll('#bfTech option')].map(x=>x.value); AK.closeSheet(); await W(350);
@@ -6981,6 +6981,59 @@ with sync_playwright() as p:
     check('nc262: CSV με Ψάρεμα/Αρματωσιά/Ιδιωτικό (και αγγλικά στα αγγλικά)', _a62(lambda o: all(o['csv'])), [o['csv'] for _t,o,_e in _p62])
     check('nc262: ψαροντούφεκο χωρίς όπλο → κουμπί «Πρόσθεσε ψαροντούφεκο»', _a62(lambda o: o['gun']), [o['gun'] for _t,o,_e in _p62])
     check('nc262: χωρίς σφάλματα JS', all(not e for *_x,e in _p62), [e for *_x,e in _p62])
+
+    print('# nc263 (1.14.263, Dinos 13/12 09:34/09:43): 6ος έλεγχος + 3 λάθη του Dinos + έρευνα μεθόδων (Σαλαγκιά, μπομπάρδα)')
+    _SEED63=r"""(function(){ if(sessionStorage.__p263) return; sessionStorage.__p263=1;
+      localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',w:[12],_u:1},{id:'H1',type:'hook',name:'Hook 4',sz:['4'],_u:1},{id:'J1',type:'lure',name:'Egi A',kind:'egi',_u:1},{id:'J2',type:'lure',name:'Egi B',kind:'egi',_u:1}]));
+      localStorage.setItem('alkyon-bites',JSON.stringify([
+        {id:'e1',species:'Καλαμάρι',latin:'Loligo vulgaris',date:'2026-11-01',time:'20:00',prof:'boat',tk:['J1','J2'],line:{s:['J1','J2'],st:[1,2],c:{1:2,2:3}},mine:'m1',_u:1},
+        {id:'e2',species:'Λαβράκι',latin:'Dicentrarchus labrax',date:'2026-11-02',time:'08:00',prof:'boat',tk:['L1','H1','GONE'],tkw:{GONE:100},_u:1},
+        {id:'e3',species:'Χταπόδι',latin:'Octopus vulgaris',date:'2026-11-03',time:'09:00',prof:'boat',tech:'Σαγλαντζιά',_u:1}]));
+      localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1'); })();"""
+    _p63=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.73,'longitude':32.93})
+        c.add_init_script(init(lang=_tl)); c.add_init_script(_SEED63); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]').filter(b=>!b.deleted), byId=i=>bites().find(b=>b.id===i)||{};
+          const prof=async(s,pf)=>{ s.querySelector('.nctab[data-v=gear]').click(); await W(200); const sel=s.querySelector('select.bfpfs'); sel.value=pf; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400); };
+          const setSp=async(s,name)=>{ const sp=s.querySelector('.spwrap input'); sp.value=name; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); await W(400); s.querySelector('.nctab[data-v=catch]').click(); await W(150); };
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } localStorage.removeItem('alkyon-bf-draft'); };
+          // 1) λίμνη: όχι ζόκα, όχι πολυάγκιστρο
+          AK.biteForm(); await W(1100); let s=top(); await prof(s,'lake'); s.querySelector('.ncgr[data-k=pick]').click(); await W(450); let ps=top(); const bt=[...ps.querySelectorAll('.ncgseg button')].find(x=>/Δόλωμα|Bait/.test(x.textContent)); if(bt){ bt.click(); await W(250); }
+          o.lakeRigs=[...ps.querySelectorAll('.ncgt')].map(x=>x.textContent.trim()); await shut();
+          // 2) πληκτρολόγιο: στο κινητό μόνο της εφαρμογής
+          AK.biteForm(); await W(1100); s=top(); const kgI=s.querySelector('.ncwl input'); o.ro=[...s.querySelectorAll('.ncwl input')].slice(0,2).map(x=>x.readOnly); await shut();
+          // 3) νόμοι: κυπρίνος σε φράγμα Κύπρου → Αφέθηκε + σημείωση· ψαροντούφεκο κάτω από το όριο → όχι Αφέθηκε
+          AK.biteForm(); await W(1100); s=top(); await prof(s,'lake'); await setSp(s,EN?'Common carp':'Κυπρίνος'); await W(300); o.carp=[(s.querySelector('.lawnote')||{}).textContent||'', s.querySelector('.ncst [data-v=rel]').getAttribute('aria-checked')]; await shut();
+          AK.biteForm(); await W(1100); s=top(); await prof(s,'spear'); await setSp(s,EN?'White seabream':'Σαργός'); const L=[...s.querySelectorAll('.ncwl input')][1]; L.value='15'; L.dispatchEvent(new Event('input',{bubbles:true})); await W(400);
+          o.spear=[(s.querySelector('.lawnote')||{}).textContent||'', s.querySelector('.ncst [data-v=rel]').hidden, s.querySelector('.ncst [data-v=rel]').getAttribute('aria-checked')]; await shut();
+          // 4) ονόματα από την έρευνα
+          o.names=[window.dataName('Σαγλαντζιά'),window.techCanon('Σαγλαντζιά'),AK.rigName('bomb'),(window.baitName?window.baitName('Σαρδέλα'):window.dataName('Σαρδέλα')),window.spKey('Πέρκα','lake'),window.spKey('Πέρκα','boat')];
+          // 5) επεξεργασία χωρίς αλλαγή: ★ ανά θέση, «Τα δικά σου», βάρη εξοπλισμού ίδια
+          AK.biteForm(byId('e1')); await W(1300); s=top(); s.querySelector('.bfsave').click(); await W(900); o.e1=[JSON.stringify(byId('e1').line&&byId('e1').line.c||null),byId('e1').mine||null]; await shut();
+          AK.biteForm(byId('e2')); await W(1300); s=top(); s.querySelector('.bfsave').click(); await W(900); o.e2=[JSON.stringify(byId('e2').tk),JSON.stringify(byId('e2').tkw||null),JSON.stringify(byId('e2').tks||null),JSON.stringify(byId('e2').tkh||null)]; await shut();
+          // 6) ✕ στην επεξεργασία με αλλαγή → ερώτηση
+          AK.biteForm(byId('e2')); await W(1300); s=top(); const n2=s.querySelector('textarea'); n2.value='αλλαγή'; n2.dispatchEvent(new Event('input',{bubbles:true})); await W(100); s.querySelector('header .iconbtn:last-child').click(); await W(400); o.askEdit=!!(top()&&top()!==s); await shut();
+          // 7) κλείσιμο ενώ η αποθήκευση περιμένει → όχι πρόχειρο
+          AK.biteForm(); await W(1100); s=top(); await setSp(s,EN?'European seabass':'Λαβράκι'); s.querySelector('.bfsave').disabled=true; AK.closeSheet(); await W(400); o.noDraft=!localStorage.getItem('alkyon-bf-draft')||localStorage.getItem('alkyon-bf-draft')==='null';
+          // 8) φωνή
+          const P=t=>{ const r=AK.voice.parse(t); return [r.species&&r.species.disp,r.kg,r.cnt||1]; }; o.voice=[P('one and a half kilos sea bass'),P('τρεις γόπες ένα και μισό κιλό')];
+          return o; }""")
+        _p63.append((_tl,o,pg._errs[:])); c.close()
+    def _a63(f): return all(f(o) for _t,o,_e in _p63)
+    check('nc263: λίμνη/φράγμα χωρίς ζόκα και πολυάγκιστρο (Dinos 13/12)', _a63(lambda o: o['lakeRigs'] and not any(re.search('Ζόκα|zoka|Πολυάγκιστρο|Multi-hook',x) for x in o['lakeRigs'])), [o['lakeRigs'] for _t,o,_e in _p63])
+    check('nc263: στο κινητό βάρος/μήκος μόνο με το πληκτρολόγιο της εφαρμογής (readOnly)', _a63(lambda o: o['ro']==[True,True]), [o['ro'] for _t,o,_e in _p63])
+    check('nc263: κυπρίνος σε φράγμα Κύπρου → «Αφέθηκε» με σημείωση', _a63(lambda o: o['carp'][1]=='true' and re.search('φράγματα|reservoirs',o['carp'][0])), [o['carp'] for _t,o,_e in _p63])
+    check('nc263: ψαροντούφεκο κάτω από το όριο → «δεν επιτρέπεται να χτυπηθεί», χωρίς «Αφέθηκε»', _a63(lambda o: re.search('χτυπηθεί|may not be shot',o['spear'][0]) and o['spear'][1] is True and o['spear'][2]=='false'), [o['spear'] for _t,o,_e in _p63])
+    check('nc263: Σαλαγκιά (και τα παλιά «Σαγλαντζιά»), Μπομπάρδα, δόλωμα «Sardine», Πέρκα λίμνης ≠ θάλασσας', _a63(lambda o: re.search('Σαλαγκιά|salagkia',o['names'][0]) and o['names'][1]=='Σαλαγκιά' and re.search('Μπομπάρδα|Bombarda',o['names'][2]) and o['names'][4]=='perca fluviatilis' and o['names'][5]=='serranus scriba') and {t:o for t,o,_e in _p63}['en']['names'][3]=='Sardine', [o['names'] for _t,o,_e in _p63])
+    check('nc263: επεξεργασία χωρίς αλλαγή κρατά ★ ανά θέση, «Τα δικά σου», δεν φτιάχνει βάρη, κρατά σειρά/σβησμένο εξοπλισμό', _a63(lambda o: o['e1']==['{"1":2,"2":3}','m1'] and o['e2'][0]=='["L1","H1","GONE"]' and o['e2'][1]=='{"GONE":100}' and o['e2'][2]=='null' and o['e2'][3]=='null'), [(o['e1'],o['e2']) for _t,o,_e in _p63])
+    check('nc263: ✕ στην επεξεργασία με αλλαγές ρωτά πριν χαθούν', _a63(lambda o: o['askEdit']), [o['askEdit'] for _t,o,_e in _p63])
+    check('nc263: κλείσιμο ενώ η αποθήκευση τρέχει δεν γράφει πρόχειρο (όχι διπλό ψάρι)', _a63(lambda o: o['noDraft']), [o['noDraft'] for _t,o,_e in _p63])
+    check('nc263: φωνή: «one and a half» = 1,5 kg, «τρεις γόπες» = 3 γόπες', _a63(lambda o: o['voice'][0][1]==1.5 and o['voice'][1][2]==3 and o['voice'][1][0] and re.search('Γόπα|Bogue',o['voice'][1][0])), [o['voice'] for _t,o,_e in _p63])
+    check('nc263: χωρίς σφάλματα JS', all(not e for *_x,e in _p63), [e for *_x,e in _p63])
+
 
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
     _stk=json.dumps(json.dumps([{'id':'A1','type':'lure','name':'Jig A','kind':'jig','water':'sea','_u':1},{'id':'A2','type':'lure','name':'Egi B','kind':'egi','water':'sea','_u':1},{'id':'A3','type':'lure','name':'Minnow C','kind':'minnow','_u':1}]))

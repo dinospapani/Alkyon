@@ -215,7 +215,7 @@ function perf(c,isSet){ if(!c.f) return ''; var o=[c.f+' '+(c.f===1?T('ψάρι'
   if(c.last) o.push(ago(c.last)); return o.join(' · '); }
 /* nc255: «Τα δικά σου» (type 'mine'): ★, μετονομασία, διαγραφή· τα ψάρια κρατούν τις δικές τους τιμές */
 /* nc256: στατιστικά για όλες τις καλαμαριέρες (όλα τα ψάρια με γραμμή, με ή χωρίς αρματωσιά): ανά θέση ★, χρώμα, glow, βάθος γραμμής */
-function jigStats(){ var B2=S().raw('bites').filter(function(b){ return !b.deleted&&b.line&&Array.isArray(b.line.s); }); if(!B2.length) return null;
+function jigStats(){ var B2=S().raw('bites').filter(function(b){ return !b.deleted&&!b.miss&&!(B.pest&&B.pest(b))&&b.line&&Array.isArray(b.line.s); }); if(!B2.length) return null; /* nc263: όχι χαμένα τσιμπήματα */
   var it={}; items().forEach(function(x){ it[x.id]=x; }); var ps={}, cs={}, gl={y:0,n:0}, dp={}, unk=0, tot=0;
   var colN=function(x){ try{ var k=(B.lure&&B.lure.colors?B.lure.colors(x):[])[0]; if(!k) return x.color||''; var P=(B.lure.PAL||[]).concat(B.lure.FOIL||[]); for(var i=0;i<P.length;i++) if(P[i][0]===k) return P[i][1]; return k; }catch(z){ return x.color||''; } };
   var dB=function(d){ return d<20?'< 20 m':d<40?'20–40 m':d<80?'40–80 m':'80+ m'; };
@@ -240,7 +240,7 @@ function rigSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-l
   var names=(r.jigs||[]).map(function(id,i){ var x=id&&items().filter(function(y){ return y.id===id; })[0]; return h('li',{text:(i+1)+'. '+(x?(x.name||''):T('άδεια θέση','empty'))}); });
   /* nc253: πρώτα στατιστικά ανά θέση και ανά χρώμα (μόνο ψάρια με ★· «πόσα» ανά θέση όπου δόθηκαν) */
   var ps={}, cs={}, unk=0, tot=0, colN=function(x){ try{ var k=(B.lure&&B.lure.colors?B.lure.colors(x):[])[0]; if(!k) return x.color||''; var P=(B.lure.PAL||[]).concat(B.lure.FOIL||[]); for(var i=0;i<P.length;i++) if(P[i][0]===k) return P[i][1]; return k; }catch(z){ return x.color||''; } };
-  S().raw('bites').forEach(function(b){ if(b.deleted||!b.line||b.line.rig!==r.id) return; var L=b.line, st=L.st||[]; if(!st.length){ unk+=(+b.cnt||1); return; }
+  S().raw('bites').forEach(function(b){ if(b.deleted||b.miss||(B.pest&&B.pest(b))||!b.line||b.line.rig!==r.id) return; var L=b.line, st=L.st||[]; if(!st.length){ unk+=(+b.cnt||1); return; }
     st.forEach(function(p){ var n=(L.c&&L.c[p])||1; tot+=n; ps[p]=(ps[p]||0)+n; var id=(L.s||[])[p-1], x=id&&items().filter(function(y){ return y.id===id; })[0], cn=x?colN(x):''; if(cn) cs[cn]=(cs[cn]||0)+n; }); });
   var stx=null; if(tot||unk){ var pl=Object.keys(ps).sort(function(a,c){ return a-c; }).map(function(p){ return p+': '+ps[p]; }).join(' · '), cl=Object.keys(cs).sort(function(a,c){ return cs[c]-cs[a]; }).map(function(k){ return k+' '+cs[k]; }).join(' · ');
     stx=h('div',{class:'rigst'},h('b',{text:T('Τι τσίμπησε','What caught')}),pl?h('p',{class:'sub',text:T('Ανά θέση (★): ','By position (★): ')+pl}):null,cl?h('p',{class:'sub',text:T('Ανά χρώμα: ','By colour: ')+cl}):null,unk?h('p',{class:'sub',text:T('Χωρίς ★ (δεν ξέρω θέση): ','No ★ (position unknown): ')+unk}):null,
@@ -250,7 +250,7 @@ function rigSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-l
     h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(r.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(r.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',r.id); sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}));
   sh=B.sheet({title:T('Αρματωσιά','Rig'),body:b}); }
 function draw(){
-  if(!root) return;
+  if(!root) return; setTimeout(ncBack,0); /* nc263 */
   var page=h('div',{class:'page'}), all=items(), m=byId(), rc=remCount();
   page.append(h('div',{class:'top'},h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},h('a',{class:'iconbtn',href:'#profile','aria-label':T('Πίσω στο Προφίλ','Back to Profile'),html:B.iconSvg('back')}),h('h1',{class:'lt',text:T('Εξοπλισμός','Tackle')})),
     h('button',{class:'iconbtn',type:'button','aria-label':T('Νέο κομμάτι','New item'),html:B.iconSvg('plus'),onclick:function(){ form(null); }})));
@@ -576,6 +576,9 @@ function moreSheet(){ var body=h('div',{class:'bform'}), msg=h('p',{class:'sub',
       return p.then(function(){ msg.textContent=n+T(' κομμάτια επαναφέρθηκαν.',' items restored.'); draw(); }); }).catch(function(){ msg.textContent=T('Το αρχείο δεν διαβάστηκε.','The file could not be read.'); }); imp.value=''; });
   paint(); B.sheet({title:T('Μονάδες και αρχείο','Units and file'),body:body}); }
 
+/* nc263 (6ος έλεγχος): από τη φόρμα «Νέο ψάρι» στον Εξοπλισμό και πίσω, με ό,τι είχες γράψει */
+function ncBack(){ if(!root) return; var o=root.querySelector('.ncback'); if(o) o.remove(); var t=+B.ls.get('alkyon-nc-back',0)||0; if(!t||Date.now()-t>3*3600000) return;
+  root.prepend(B.h('div',{class:'ncback'},B.h('button',{type:'button',class:'btn pri full',text:T('← Πίσω στο νέο ψάρι','← Back to the new catch'),onclick:function(){ B.ls.set('alkyon-nc-back',0); var d=B.ls.get('alkyon-bf-draft',null); location.hash='#log'; setTimeout(function(){ if(d&&d.t) B.biteForm(null,{resume:d}); else B.biteForm(); },300); }}))); }
 B.view('tackle',{title:T('Εξοπλισμός','Tackle'),mount:function(el){ root=el; draw(); lib(); },unmount:function(){ root=null; },resume:function(){ draw(); }});
 
 })();

@@ -21,15 +21,15 @@
     Object.keys(EXTRA).forEach(function(k){ if(!M[k]&&L[EXTRA[k]]) M[k]=EXTRA[k]; });
     Object.keys(CYN).forEach(function(k){ if(!M[k]&&L[CYN[k]]) M[k]=CYN[k]; });
     var O=lake()?LAKE:SEA; Object.keys(O).forEach(function(k){ if(L[O[k]]) M[k]=O[k]; }); }
-  function lat(n){ if(!M||N!==cnt()) build(); return M[String(n).trim().toLowerCase()]||null; }
+  function lat(n,pf){ if(!M||N!==cnt()) build(); var k=String(n).trim().toLowerCase(); if(pf){ var O2=pf==='lake'?LAKE:SEA; if(O2[k]&&L[O2[k]]) return O2[k]; } return M[k]||null; } /* nc263: «Πέρκα» λίμνης ≠ «Πέρκα» θάλασσας — από το ψάρεμα του ψαριού, όχι το τωρινό */
   /* το ίδιο κλειδί για κάθε γραφή του ίδιου είδους */
-  window.spKey=function(n){ if(!n) return ''; var k=String(n).trim().toLowerCase(); return lat(k)||k; };
-  window.spLatin=function(n){ return n?lat(n):null; };
-  function name(n,prev){ if(!n) return n; var s=String(n), l=lat(s), c=l&&L[l];
+  window.spKey=function(n,pf){ if(!n) return ''; var k=String(n).trim().toLowerCase(); return lat(k,pf)||k; };
+  window.spLatin=function(n,pf){ return n?lat(n,pf):null; };
+  function name(n,prev,pf){ if(!n) return n; var s=String(n), l=lat(s,pf), c=l&&L[l];
     if(c){ if(EN){ /* 1.14.58: το όνομα του λεξικού της εφαρμογής έχει προτεραιότητα, ώστε το ίδιο ψάρι να μη λέγεται «Barracuda» σε μια οθόνη και «European barracuda» σε άλλη (εκτός από τα ονόματα που αλλάζουν θάλασσα/γλυκό νερό) */ try{ if(base&&c.el&&!OVR[l]){ var vd=base(c.el); if(vd&&vd!==c.el&&/[A-Za-z]/.test(vd)) return vd; } }catch(e){} if(c.en) return c.en; } else if(/[A-Za-z]{3}/.test(s)&&c.el) return c.el; }   /* στα ελληνικά μένει όπως το έγραψες (Μινέρι μένει Μινέρι) */
     return prev?prev(n):n; }
   window.spName=function(n){ return name(n,base); };
-  if(!EN||baseD) window.dataName=function(n){ return name(n,baseD); }; else window.dataName=function(n){ return name(n,function(x){ /* 1.14.57: στα αγγλικά και τα δολώματα/τεχνικές που γράφτηκαν ελληνικά (π.χ. «Ζωντανή σουπιά») */ try{ return window.AlkyonTr?window.AlkyonTr(x):x; }catch(e){ return x; } }); };
+  if(!EN||baseD) window.dataName=function(n,pf){ return name(n,baseD,pf); }; else window.dataName=function(n,pf){ return name(n,function(x){ /* 1.14.57: στα αγγλικά και τα δολώματα/τεχνικές που γράφτηκαν ελληνικά (π.χ. «Ζωντανή σουπιά») */ try{ return window.AlkyonTr?window.AlkyonTr(x):x; }catch(e){ return x; } },pf); };
   /* nc258: στη στατιστική/ημερολόγιο οι παλιές τιμές «… από στεριά» μετρούν μαζί με τις ίδιες τεχνικές (μόνο στην ανάγνωση, τα ψάρια δεν αλλάζουν) */
-  (function(){ var TC={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα'}, d0=window.dataName; window.techCanon=function(n){ var k=String(n==null?'':n).trim(); return TC[k]||n; }; if(d0) window.dataName=function(n){ return d0(window.techCanon(n)); }; })();
+  (function(){ var TC={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα','Σαγλαντζιά':'Σαλαγκιά'}, /* nc263 */ d0=window.dataName; window.techCanon=function(n){ var k=String(n==null?'':n).trim(); return TC[k]||n; }; if(d0) window.dataName=function(n,pf){ return d0(window.techCanon(n),pf); }; })();
 })();

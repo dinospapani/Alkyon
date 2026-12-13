@@ -37,7 +37,7 @@ B.costCard=function(){
   c.append(h('p',{class:'foot',text:T('Μετρούν μόνο οι έξοδοι με καταγεγραμμένο κόστος.','Only trips with a recorded cost are counted.')})); return c;
 };
 var VARS=[['press',6,'hPa'],['wind',8,'kn'],['wave',0.8,'m'],['sst',3,'°C'],['temp',5,'°C']];
-function dayTable(){ var D={}; bites().forEach(function(b){ if(!b.date||b.miss) return; var o=D[b.date]||(D[b.date]={date:b.date,n:0,kg:0,v:{}}); o.n++; o.kg+=b.rel?0:(+b.kg||0);
+function dayTable(){ var D={}; bites().forEach(function(b){ if(!b.date||b.miss) return; var o=D[b.date]||(D[b.date]={date:b.date,n:0,kg:0,v:{}}); o.n+=Math.max(1,Math.floor(+b.cnt)||1); /* nc263: ψάρια, όχι καταχωρήσεις */ o.kg+=b.rel?0:(+b.kg||0);
     VARS.forEach(function(x){ var k=x[0]; if(b[k]!=null&&!isNaN(+b[k])) (o.v[k]=o.v[k]||[]).push(+b[k]); }); });
   return Object.keys(D).map(function(k){ var o=D[k], m={}; Object.keys(o.v).forEach(function(q){ m[q]=o.v[q].reduce(function(a,b){ return a+b; },0)/o.v[q].length; }); o.m=m; o.nv=Object.keys(m).length; o.score=o.n+o.kg*0.5; return o; }).filter(function(o){ return o.nv>=2; }); }
 /* στάδιο 4: ίδιος κανόνας με πριν (ίσα βάρη, κλίμακα ανά μεταβλητή, τουλάχιστον 2 μεταβλητές), υπολογισμός στο κοινό similar.js */
@@ -65,7 +65,7 @@ function top(m,n){ return Object.keys(m).sort(function(a,b){ return m[b]-m[a]; }
 B.spotSummary=function(sp){
   var arr=bites().filter(function(b){ return !b.miss&&(b.place===sp.name||(typeof b.lat==='number'&&typeof sp.lat==='number'&&distM(b.lat,b.lon,sp.lat,sp.lon)<=250)); }); if(!arr.length) return null;
   var o={kg:0,sp:{},bait:{},tech:{},dmin:null,dmax:null,hr:{},mo:{}}, MON=EN?['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']:['Ιαν','Φεβ','Μάρ','Απρ','Μάι','Ιούν','Ιούλ','Αύγ','Σεπ','Οκτ','Νοέ','Δεκ'];
-  arr.forEach(function(b){ o.kg+=b.rel?0:(+b.kg||0); var DNm=function(x){ return window.dataName?window.dataName(x):x; }; /* 1.14.57: ονόματα στη γλώσσα της εφαρμογής, ίδιο είδος μαζί */ if(b.species){ var sn=DNm(b.species); o.sp[sn]=(o.sp[sn]||0)+1; } if(b.bait){ var bn=DNm(window.baitBase?window.baitBase(b.bait):b.bait); o.bait[bn]=(o.bait[bn]||0)+1; } if(b.tech){ var tn=DNm(b.tech); o.tech[tn]=(o.tech[tn]||0)+1; }
+  arr.forEach(function(b){ o.kg+=b.rel?0:(+b.kg||0); var DNm=function(x){ return window.dataName?window.dataName(x):x; }; /* 1.14.57: ονόματα στη γλώσσα της εφαρμογής, ίδιο είδος μαζί */ if(b.species){ var sn=DNm(b.species); o.sp[sn]=(o.sp[sn]||0)+1; } if(b.bait){ var bb0=window.baitBase?window.baitBase(b.bait):b.bait, bn=window.baitName?window.baitName(bb0):DNm(bb0); o.bait[bn]=(o.bait[bn]||0)+1; } if(b.tech){ var tn=DNm(window.techCanon?window.techCanon(b.tech):b.tech); o.tech[tn]=(o.tech[tn]||0)+1; }
     if(b.depth!=null&&b.depth!==''&&!isNaN(+b.depth)){ var d=+b.depth; o.dmin=o.dmin==null?d:Math.min(o.dmin,d); o.dmax=o.dmax==null?d:Math.max(o.dmax,d); }
     if(b.time){ var x=+b.time.slice(0,2), k=x<10?T('πρωί','morning'):x<15?T('μεσημέρι','midday'):x<20?T('απόγευμα','evening'):T('νύχτα','night'); o.hr[k]=(o.hr[k]||0)+1; } if(b.date){ var mm=MON[+b.date.slice(5,7)-1]; o.mo[mm]=(o.mo[mm]||0)+1; } });
   var rows=[[T('Ψάρια εδώ','Catches here'),arr.length+(o.kg?' · '+B.num(o.kg,1)+' kg':'')]], f=function(m){ return top(m,3).map(function(k){ return k+' ×'+m[k]; }).join(', '); };
