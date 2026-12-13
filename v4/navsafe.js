@@ -22,20 +22,22 @@ function brg(f,p){ var r=Math.PI/180, y=Math.sin((p[1]-f.lon)*r)*Math.cos(p[0]*r
 /* cog: πορεία GPS (°) · spd: m/s → {turn: μοίρες (+ δεξιά, − αριστερά, στρογγυλεμένες στις 5), txt} ή null όταν η πορεία δεν είναι αξιόπιστη */
 function cue(pts,f,cog,spd){ if(cog==null||!isFinite(cog)||!(spd>=MIN_SPD)) return null; var x=xte(pts,f); if(!x) return null;
   var want=brg(f,x.next), diff=((want-cog+540)%360)-180, a=Math.abs(diff);
-  if(a<=ON_COURSE) return {turn:0,want:Math.round(want),txt:T('Στην πορεία ✓','On course ✓')};
+  if(a<=ON_COURSE) return {turn:0,want:Math.round(want),txt:T('Στην πορεία · ενδεικτική οδηγία','On course · indicative cue')}; /* routefix 8 */
   var deg=Math.min(180,Math.round(a/5)*5);
-  return {turn:diff>0?deg:-deg,want:Math.round(want),txt:T('Στρίψε ','Turn ')+deg+'° '+(diff>0?T('δεξιά','right'):T('αριστερά','left'))}; }
+  return {turn:diff>0?deg:-deg,want:Math.round(want),txt:T('Στρίψε ','Turn ')+deg+'° '+(diff>0?T('δεξιά','right'):T('αριστερά','left'))+T(' · ενδεικτική οδηγία',' · indicative cue')}; }
 /* res: αποτέλεσμα του AlkyonRoute.plan (ή {err:'fetch'} όταν δεν φορτώθηκε το πλέγμα) · clr: απόσταση από στεριά (0 = ευθεία χωρίς έλεγχο) */
 function status(res,clr,md){
   if(!clr) return {lvl:'warn',txt:T('⚠ Ευθεία γραμμή χωρίς έλεγχο στεριάς και βάθους','⚠ Straight line, no land or depth check')};
   if(!res) return null;
   if(res.err==='nopath') return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή στη θάλασσα: ευθεία γραμμή, πρόσεχε','⚠ No sea route found: straight line, take care')};
   if(res.err) return {lvl:'warn',txt:T('⚠ Χωρίς δεδομένα βάθους εδώ: ευθεία γραμμή, πρόσεχε ρηχά και ξέρες','⚠ No depth data here: straight line, watch for shallows and rocks')};
-  if(res.unsafe) return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή χωρίς ρηχά ή ξέρες: πρόσεχε','⚠ No route clear of shallows or rocks: take care')};
+  if(res.unsafe){ var nb=res.bad||[], sh=nb.some(function(x){ return x[1]===1; }), ob=nb.some(function(x){ return x[1]===2; });
+    return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε διαδρομή που να μένει μακριά από ','⚠ No route found that stays away from ')+(sh&&ob?T('ρηχά και εμπόδια','shallows and hazards'):ob?T('εμπόδια (ξέρες, βράχια, ναυάγια)','hazards (rocks, wrecks)'):T('ρηχά','shallows'))+T('. Η κόκκινη διακεκομμένη περνά από τα σημάδια ⚠.','. The red dashed line passes the ⚠ marks.')}; } /* routefix 5: λέει τι λείπει */
   /* route-safe (3/12/2026): χωρίς ακτογραμμή OSM (χωρίς σύνδεση) ή χωρίς δρόμο μέσα/έξω από το λιμάνι */
   if(res.coast==='grid') return {lvl:'warn',txt:T('⚠ Χωρίς ακριβή ακτογραμμή (χωρίς σύνδεση): κράτα απόσταση από ακτές, λιμάνια και κυματοθραύστες','⚠ No exact coastline (offline): keep clear of coasts, harbours and breakwaters')};
+  if(res.coast==='partial') return {lvl:'warn',txt:T('⚠ Λείπει ακτογραμμή σε μέρος της περιοχής: κράτα απόσταση από ακτές, λιμάνια και κυματοθραύστες','⚠ Coastline missing in part of the area: keep clear of coasts, harbours and breakwaters')}; /* routefix 3 */
   if(res.harbour==='fail') return {lvl:'warn',txt:T('⚠ Δεν βρέθηκε δρόμος μέσα/έξω από το λιμάνι: πρόσεχε κυματοθραύστες','⚠ No way in/out of the harbour found: watch for breakwaters')};
-  if(md>0&&res.safety&&(res.safety.shallow||res.safety.shoals)) return {lvl:'ok',txt:T('Αποφεύγει ρηχά κάτω από ','Avoids shallows under ')+depthTxt(md)+T(' και ξέρες',' and rocks')};
+  if(md>0&&res.safety&&(res.safety.shallow||res.safety.shoals)) return {lvl:'info',txt:T('Σχεδιάστηκε μακριά από τα χαρτογραφημένα ρηχά (κάτω από ','Planned away from the charted shallows (under ')+depthTxt(md)+T(') και βράχια που γνωρίζει· πολλά δεν είναι χαρτογραφημένα',') and rocks it knows of; many are not charted')}; /* routefix 8: ουδέτερο, χωρίς πράσινο */
   return null; }
 function depthTxt(m){ try{ return window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(m):m+' m'; }catch(e){ return m+' m'; } }
 var NOTE=T('Ενδεικτικό · δεν αντικαθιστά ναυτικούς χάρτες','Indicative · not a substitute for nautical charts');

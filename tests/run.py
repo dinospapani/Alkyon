@@ -651,10 +651,30 @@ with sync_playwright() as p:
         pg.goto(BASE+'/v4/#boat'); pg.wait_for_timeout(2500)
         r3=pg.evaluate("()=>[...document.querySelectorAll('label.fld')].filter(l=>/Ελάχιστο βάθος|Minimum route depth|απόκλισης|Off-route/.test(l.textContent)).map(l=>l.querySelector('select').value)")
         L=lang=='el'
+        # routefix 8 (αλλαγή test, δηλωμένη): ουδέτερο κείμενο «Σχεδιάστηκε μακριά…», επίπεδο info (όχι πράσινο ok), χωρίς ✓
         check('%s nav-safety: χωρίς δεδομένα βάθους → προειδοποίηση (όχι σιωπηλή ευθεία), μόνιμη σημείωση ≥ 12 px, διαδρομή με ελάχιστο βάθος 3 m και ξέρες OSM, «αποφεύγει ρηχά», εκτός διαδρομής > 100 m (μήνυμα) → νέα διαδρομή και «Στρίψε … δεξιά» από την πορεία GPS, ρυθμίσεις 3 m / 100 m'%lang,
               r['bar'] and (('Χωρίς δεδομένα βάθους' if L else 'No depth data') in r['w1']) and (('δεν αντικαθιστά ναυτικούς χάρτες' if L else 'not a substitute for nautical charts') in r['note']) and r['fs']>=12
-              and r['calls'] and r['calls'][0][0]==200 and r['calls'][0][1]==3 and r['calls'][0][2]>1000 and ('ok|' in r['w2']) and (('Αποφεύγει ρηχά' if L else 'Avoids shallows') in r['w2'])
+              and r['calls'] and r['calls'][0][0]==200 and r['calls'][0][1]==3 and r['calls'][0][2]>1000 and ('info|' in r['w2']) and (('Σχεδιάστηκε μακριά από τα χαρτογραφημένα ρηχά' if L else 'Planned away from the charted shallows') in r['w2']) and ('✓' not in r['w2'])
               and (('Στρίψε' if L else 'Turn') in r2[0] and ('δεξιά' if L else 'right') in r2[0]) and (('Εκτός διαδρομής' if L else 'Off route') in r2[1]) and r3==['3','100'] and not pg._errs, [r,r2,r3,pg._errs]); c.close()
+    print('# routefix 1.14.267 (Dinos 13/12 13:20 «Ναι όλα»): «Πήγαινε εκεί» — διαδρομή χωρίς όρια κόκκινη διακεκομμένη + «Το κατάλαβα», σύνδεση στο κοντινότερο σημείο, ⚠ κοντά στα άκρα')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.ns){sessionStorage.ns=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-direct',JSON.stringify({lat:35.05,lon:33.35,name:'Ξέρα'}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(6000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), q=s=>document.querySelector(s), o={}; let calls=0;
+          window.AlkyonRoute=Object.assign({},window.AlkyonRoute||{},{overLand:()=>true,plan:(f,t)=>{ calls++; return Promise.resolve({pts:[[f.lat,f.lon],[f.lat,f.lon+0.03],[t.lat,t.lon]],len:6000,direct:5000,unsafe:true,bad:[[1,2]],endHaz:[[t.lat-0.001,t.lon]],safety:{shallow:3,shoals:1}}); }});
+          AK.goTo(35.05,33.35,'Ξέρα'); await W(2500);
+          const lines=[]; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polyline&&!(l instanceof L.Polygon)) lines.push([l.options.color,l.options.dashArray||'']); });
+          o.lines=lines; o.haz=document.querySelectorAll('.dthaz').length; o.ack=!!q('.dtack')&&!q('.dtack').hidden; o.warn=q('.dtbar .dtwarn').textContent; o.calls=calls; return o; }""")
+        c.set_geolocation({'latitude':35.012,'longitude':33.31}); pg.wait_for_timeout(3000)
+        r2=pg.evaluate("()=>{ const ln=[]; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polyline&&!(l instanceof L.Polygon)) ln.push([l.options.color,l.options.dashArray||'']); }); return {cue:(document.querySelector('.dtbar .dtcue')||{}).hidden, ack:!document.querySelector('.dtack').hidden, lines:ln}; }")
+        pg.evaluate("()=>document.querySelector('.dtack').click()"); pg.wait_for_timeout(1500)
+        c.set_geolocation({'latitude':35.0125,'longitude':33.3105}); pg.wait_for_timeout(3000)
+        r3=pg.evaluate("()=>({ack:!document.querySelector('.dtack').hidden})")
+        L_=lang=='el'
+        check('%s routefix 5: χωρίς τα όρια → κόκκινη διακεκομμένη με ⚠ στα κομμάτια/άκρα, μήνυμα για το τι λείπει, «Το κατάλαβα, δείξε τη» πριν τις οδηγίες'%lang,
+              any(x[0]=='#D4453F' and x[1]=='10 8' for x in r['lines']) and r['haz']>=2 and r['ack'] and (('μακριά από' if L_ else 'stays away from') in r['warn']) and r2['ack'] and r2['cue'] and not r3['ack'], [r,r2,r3])
+        check('%s routefix 7: σύνδεση βάρκας → κοντινότερο σημείο διακεκομμένη όταν περνά από στεριά'%lang, any(x[0]=='#D4453F' and x[1]=='4 6' for x in r2['lines']), r2['lines'])
+        check('routefix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')
     for lang in ('el','en'):
         now=int(time.time()*1000)

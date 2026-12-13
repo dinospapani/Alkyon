@@ -81,9 +81,10 @@ test('nav-safety: cross-track distance and next waypoint', () => {
 
 test('nav-safety: «Στρίψε 15° δεξιά» / «Στην πορεία» from GPS course, only when moving', () => {
   const N = navsafe(), f = { lat: 34.6, lon: 33.07 };
-  assert.equal(N.cue(PTS, f, 90, 3).txt, 'Στην πορεία ✓');
-  assert.deepEqual(J(N.cue(PTS, f, 75, 3)), { turn: 15, want: 90, txt: 'Στρίψε 15° δεξιά' });
-  assert.deepEqual(J(N.cue(PTS, f, 130, 3)), { turn: -40, want: 90, txt: 'Στρίψε 40° αριστερά' });
+  /* routefix 8 (αλλαγή test, δηλωμένη): ετικέτα «ενδεικτική οδηγία» */
+  assert.equal(N.cue(PTS, f, 90, 3).txt, 'Στην πορεία · ενδεικτική οδηγία');
+  assert.deepEqual(J(N.cue(PTS, f, 75, 3)), { turn: 15, want: 90, txt: 'Στρίψε 15° δεξιά · ενδεικτική οδηγία' });
+  assert.deepEqual(J(N.cue(PTS, f, 130, 3)), { turn: -40, want: 90, txt: 'Στρίψε 40° αριστερά · ενδεικτική οδηγία' });
   assert.equal(N.cue(PTS, f, 75, 0.3), null, 'too slow: GPS course not reliable');
   assert.equal(N.cue(PTS, f, null, 3), null);
 });
@@ -94,8 +95,8 @@ test('nav-safety: warnings — never a silent pass', () => {
   assert.match(N.status({ err: 'outside' }, 200, 3).txt, /Χωρίς δεδομένα βάθους εδώ/);
   assert.match(N.status({ err: 'fetch' }, 200, 3).txt, /Χωρίς δεδομένα βάθους εδώ/);
   assert.match(N.status({ err: 'nopath' }, 200, 3).txt, /Δεν βρέθηκε διαδρομή/);
-  assert.match(N.status({ straight: true, unsafe: true }, 200, 3).txt, /Δεν βρέθηκε διαδρομή χωρίς ρηχά ή ξέρες/);
-  assert.equal(N.status({ pts: [], safety: { shallow: 4, shoals: 1 } }, 200, 3).lvl, 'ok');
+  assert.match(N.status({ straight: true, unsafe: true }, 200, 3).txt, /Δεν βρέθηκε διαδρομή που να μένει μακριά από ρηχά/); /* routefix 5 (αλλαγή test, δηλωμένη) */
+  assert.equal(N.status({ pts: [], safety: { shallow: 4, shoals: 1 } }, 200, 3).lvl, 'info'); /* routefix 8 (αλλαγή test, δηλωμένη): ουδέτερο, όχι πράσινο */
   assert.equal(N.status({ straight: true, safety: { shallow: 0, shoals: 0 } }, 200, 3), null);
   assert.match(N.NOTE, /δεν αντικαθιστά ναυτικούς χάρτες/);
   assert.deepEqual(J(N.cfg()), { md: 3, dev: 100 }, 'defaults 3 m / 100 m');
@@ -106,7 +107,7 @@ test('nav-safety: wired into the map bar, trip panel, Boat settings, help ΕΛ/E
   const m = SRC('v4/map-view.js'), bv = SRC('v4/boat-view.js'), ix = SRC('v4/index.html'), sw = SRC('v4/sw.js'), hp = SRC('v4/help.js');
   assert.match(m, /AlkyonRoute\.plan\(fr,\{lat:t\.lat,lon:t\.lon\},clr,1,NS\?\{minDepth:cf\.md,shoals:sh\}:undefined\)/);
   assert.match(m, /B\.say\(T\('Εκτός διαδρομής','Off route'\),'nav','dev'\+key,120000\); dtPlan\.from=null;/);
-  assert.match(m, /h\('span',\{class:'dtcue',hidden:true\}\),h\('span',\{class:'dtwarn',hidden:true\}\),h\('small',\{class:'dtnote'/);
+  assert.match(m, /h\('span',\{class:'dtcue',hidden:true\}\),h\('span',\{class:'dtwarn',hidden:true\}\),h\('button',\{class:'btn sm dtack'/); /* routefix 5 (αλλαγή test, δηλωμένη): κουμπί «Το κατάλαβα, δείξε τη» */
   assert.match(m, /md\.el\.append\(navRow\(t,f,false\),navSafeRow\(\)\)/);
   assert.match(bv, /ls\.get\('alkyon-route-md',3\)/); assert.match(bv, /ls\.get\('alkyon-route-dev',100\)/);
   assert.match(ix, /<script src="navsafe\.js"><\/script>/); assert.match(sw, /'navsafe\.js', /);
