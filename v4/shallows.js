@@ -72,7 +72,7 @@ function kind(c){ return KIND[c]||T('ξέρα','shoal'); }
 function isHaz(s){ return !(s&&s[3]==='w'&&s[2]!=null&&s[2]>LIM); }
 /* dls-data Γ 1.14.222: βράχοι ΤΚΧ (layer 26) πάνω από 30 m από την ακτογραμμή → ⚠ (admin + testers)· διπλοί με OSM (≤ ~50 m) → ένας */
 var DR=null, DRP=null;
-function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=fetch('data/cy-rocks.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
+function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=(B.dlsGet?B.dlsGet('cy-rocks.json'):fetch('data/cy-rocks.json')).then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
 /* shoal-calm: υπολογίζεται μία φορά (ξανά μόνο όταν αλλάξουν SH ή οι βράχοι ΤΚΧ)· διπλά ΤΚΧ/OSM σε ~50 m με χωρικό πλέγμα αντί για σάρωση όλης της λίστας */
 var ASm={sh:null,r:null,v:null};
 function allShoals(){ var R=dlsRocks(), S0=SH||[]; if(!R.length) return S0; if(ASm.sh===S0&&ASm.r===R) return ASm.v; var cell={}, ck=function(a,b){ return Math.floor(a/0.00045)+'_'+Math.floor(b/0.00055); };

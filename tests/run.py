@@ -2849,7 +2849,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bn=document.getElementById('bNav'); if(bn&&bn.getAttribute('aria-pressed')!=='true') bn.click(); await AlkyonNav.load(34.9,33.0);
       const D=AlkyonNav.data(); const f=n=>D.find(x=>(x.n||'').indexOf(n)>=0);
       const oc=f('Ωκεανίς'), ak=f('Χερσόνησος Ακάμα (Chersonisos'), la=f('Θαλάσσια Προστατευόμενη Περιοχή Λάρνακας'), lt=f('Λάρα - Τοξεύτρα (Lara Toxeftra)');
-      let ban=null; for(let y=la.b[0];y<=la.b[2]&&!ban;y+=0.002) for(let x=la.b[1];x<=la.b[3];x+=0.002){ if(AlkyonNav.hits(y,x).some(q=>q===la)){ ban=[y,x]; break; } }
+      let ban=null; for(let y=la.b[0];y<=la.b[2]&&!ban;y+=0.002) for(let x=la.b[1];x<=la.b[3];x+=0.002){ if(AlkyonNav.hits(y,x,true).some(q=>q===la)){ ban=[y,x]; break; } } /* cyzones 1.14.265 (αλλαγή test, δηλωμένη): η ΘΠΠ Λάρνακας του ProtectedSeas κρύβεται από τον χάρτη (ίδια με τη ζώνη του Τμήματος Αλιείας)· τα «Καλύτερα σημεία» τη βλέπουν όπως πριν με hits(...,true) */
       let ocp=null; for(let y=34.5;y<=35.2&&!ocp;y+=0.05) for(let x=31.8;x<=32.6;x+=0.05){ const hs=AlkyonNav.hits(y,x); if(hs.length===1&&hs[0]===oc){ ocp=[y,x]; break; } }
       let det=''; if(ocp){ const box=AlkyonNavInfo(ocp[0],ocp[1]); const ln=box&&[...box.querySelectorAll('.navln')].find(e=>/Ωκεανίς|Oceanid/.test(e.textContent)); const bt=ln&&ln.querySelector('button'); if(bt){ bt.click(); det=box.textContent; } }
       const mk=(a,o,full)=>({la:a,lo:o,sst:full?22:null,chl:full?0.12:0,d:[{w:6,v:full?0.3:null,g:9,date:'2026-11-28'}]});
@@ -3843,8 +3843,8 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; await AK.dlsZones.load(); await W(300);
           const R=(rk,m,d)=>{ const x=AK.zoneRule({rk:rk},m,d?new Date(d):new Date('2026-07-15')); return x&&x.k; };
           o.swim=[R('swim','shore'),R('swim','boat'),R('swim','spear')]; o.nets=[R('nets5','boat'),R('nets5','spear')]; o.pro=R('pro','boat');
-          const lara=AK.dlsZones.bans().find(z=>z.rk==='lara'); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
-          o.nb=AK.dlsZones.bans().length; o.nr=AK.dlsZones.restr().length;
+          /* cyzones 1.14.265 (αλλαγή test, δηλωμένη): η Λάρα έρχεται πια από το Τμήμα Αλιείας (zones.js)· το ΤΚΧ δεν αντικαθιστά τη λίστα */ const lara=(window.ZONES||[]).find(z=>/Λάρας/.test(z.n)); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
+          o.nb=AK.dlsZones.bans(); o.nr=AK.dlsZones.restr().length;
           const sw=AK.dlsZones.restr().find(z=>z.rk==='swim'), rg=sw.p.reduce((a,x)=>x.length>a.length?x:a,[]), cy=rg.reduce((a,p)=>[a[0]+p[0]/rg.length,a[1]+p[1]/rg.length],[0,0]);
           localStorage.setItem('alkyon-v4-fprof','"boat"'); const zb=AK.zoneCheck(cy[0],cy[1]); o.zcB=[zb&&zb.z.rk,zb&&zb.inside,zb&&zb.rule&&zb.rule.k];
           localStorage.setItem('alkyon-dls-test','0'); const zo=AK.zoneCheck(cy[0],cy[1]); o.zcOff=zo?(zo.z.src||'zones'):null; localStorage.setItem('alkyon-dls-test','1');
@@ -3853,9 +3853,60 @@ with sync_playwright() as p:
           return o; }""")
         check('dls-data Β ('+lang+'): κανόνες ανά τρόπο — λουόμενοι: ακτή ℹ, σκάφος ⛔, ψαροντούφεκο ⛔ · δίχτυα 5 m και επαγγελματικά δεν αφορούν καλάμι · Λάρα όπως σήμερα',
               r['swim']==['info','ban','ban'] and r['nets']==['ok','ok'] and r['pro']=='ok' and r['lara']==['ban','info','ok'], r)
-        check('dls-data Β ('+lang+'): 37 «Απαγόρευση» + 173 «Περιορισμοί»· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
-              r['nb']==37 and r['nr']==173 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
+        # cyzones 1.14.265 (αλλαγή test, δηλωμένη): «Απαγόρευση» = Τμήμα Αλιείας για όλους (bans() → null)· «Περιορισμοί» ΤΚΧ χωρίς τα 11 επαγγελματικά (162)
+        check('dls-data Β ('+lang+'): «Απαγόρευση» από το Τμήμα Αλιείας + 162 «Περιορισμοί» ΤΚΧ (χωρίς επαγγελματικά)· σημείο σε περιοχή λουομένων από σκάφος → ⛔ (ΤΚΧ)· χωρίς πρόσβαση → όπως σήμερα (zones.js)· κόκκινα πολύγωνα στον χάρτη',
+              r['nb'] is None and r['nr']==162 and r['zcB'][0]=='swim' and r['zcB'][1] and r['zcB'][2]=='ban' and r['zcOff']!='dls' and r['redPolys']>=1, r)
         check('dls-data Β: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# cyzones 1.14.265 (Dinos 12/12 10:02 «Ναι» 1–4): μία λίστα απαγορεύσεων στην Κύπρο (Τμήμα Αλιείας + φράγματα) για όλους · ΤΚΧ μόνο κείμενα διέλευσης · ProtectedSeas ενημερωτικά')
+    for gate in (True,False):
+      for lang in (('el','en') if gate else ('el',)):
+        c=ctx(b,lang=lang)
+        c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','"+('1' if gate else '0')+"');}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; if(AK.dlsZones&&AK.dlsZones.load) await AK.dlsZones.load(); await W(300);
+          const Z=window.ZONES||[]; o.n=Z.length;
+          const pip=(p,r)=>{ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){ const a=r[i],q=r[j]; if(((a[1]>p[1])!==(q[1]>p[1]))&&(p[0]<(q[0]-a[0])*(p[1]-a[1])/(q[1]-a[1])+a[0])) c=!c; } return c; };
+          const inside=z=>{ const R=z.p.reduce((a,x)=>x.length>a.length?x:a,[]); let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9; R.forEach(p=>{y0=Math.min(y0,p[0]);y1=Math.max(y1,p[0]);x0=Math.min(x0,p[1]);x1=Math.max(x1,p[1]);});
+            for(let i=1;i<40;i++) for(let j=1;j<40;j++){ const p=[y0+(y1-y0)*i/40,x0+(x1-x0)*j/40]; if(pip(p,R)) return p; } return null; };
+          localStorage.setItem('alkyon-v4-fprof','"boat"');
+          const pts=z=>{ const R=z.p.reduce((a,x)=>x.length>a.length?x:a,[]); let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9; R.forEach(p=>{y0=Math.min(y0,p[0]);y1=Math.max(y1,p[0]);x0=Math.min(x0,p[1]);x1=Math.max(x1,p[1]);}); const out=[];
+            for(let i=1;i<40;i++) for(let j=1;j<40;j++){ const p=[y0+(y1-y0)*i/40,x0+(x1-x0)*j/40]; if(pip(p,R)) out.push(p); } return out; };
+          /* μια ζώνη «πιάνεται» αν σε κάποιο σημείο της ο έλεγχος θέσης δείχνει αυτήν (όπου επικαλύπτεται, δείχνει την αυστηρότερη) */
+          let found=0, miss=[]; Z.forEach(z=>{ const P=pts(z); if(!P.length){ miss.push(z.n+' (χωρίς σημείο)'); return; } let ok=false, cov=true, last=null; for(const p of P){ const zc=AK.zoneCheck(p[0],p[1]); last=zc; if(zc&&zc.inside&&zc.z===z){ ok=true; break; } if(!(zc&&zc.inside)) cov=false; } /* ναυάγιο μέσα σε μεγαλύτερη ΘΠΠ: ο έλεγχος δείχνει τη μεγάλη — μετράει αν όλη η ζώνη πιάνεται */ if(ok||cov||AK.zoneRule(z,'boat',new Date()).k==='ok') found++; /* Λάρα: εποχική (εκτός εποχής δεν ειδοποιεί, όπως πριν· ελέγχεται παρακάτω με ημερομηνίες) */ else miss.push(z.n+' → '+(last&&last.z&&last.z.n)); }); o.found=found; o.miss=miss.slice(0,6);
+          const dam=Z.find(z=>/Ασπρόκρεμμου/.test(z.n)), dp=inside(dam); localStorage.setItem('alkyon-v4-fprof','"lake"'); const zd=AK.zoneCheck(dp[0],dp[1]); o.dam=[zd&&zd.z&&zd.z.n,zd&&zd.inside]; localStorage.setItem('alkyon-v4-fprof','"boat"');
+          const lara=Z.find(z=>/Λάρας/.test(z.n)); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
+          const gr=AK.zoneCheck(37.93,23.70); o.gr=gr?[gr.z.n,gr.inside]:null;
+          o.ex=['ΘΠΠ Γεροσκήπου','ΘΠΠ Λάρνακας','ΘΠΠ Αγίας Νάπας - ναυάγιο KERYNIA','Ναυάγιο ZENOBIA','ΘΠΠ Λάρας'].map(n=>{ const z=Z.find(q=>q.n===n); return z&&AK.dlsZones&&AK.dlsZones.extra?AK.dlsZones.extra(z):null; });
+          o.pro=AK.dlsZones&&AK.dlsZones.restr?(AK.dlsZones.restr()||[]).filter(z=>z.rk==='pro').length:0;
+          o.shore50=AK.dlsZones&&AK.dlsZones.restr?(AK.dlsZones.restr()||[]).filter(z=>/50 m/.test(z.d||'')&&/ακτή/i.test(z.d||'')&&z.rk==='pro').length:0;
+          return o; }""")
+        tg=('testers' if gate else 'χωρίς πρόσβαση')+' '+lang
+        check('cyzones ('+tg+'): και οι 45 ζώνες του Τμήματος Αλιείας (zones.js) υπάρχουν και πιάνονται από τον έλεγχο θέσης', r['n']==45 and r['found']==45, r)
+        check('cyzones ('+tg+'): σημείο μέσα σε φράγμα (Ασπρόκρεμμος) → ειδοποίηση· Λάρα όπως πριν· εκτός Κύπρου όπως πριν', r['dam'][0]=='Υδατοφράκτης Ασπρόκρεμμου' and r['dam'][1] and r['lara']==['ban','info','ok'], r)
+        if gate:
+            ex=r['ex']
+            check('cyzones ('+tg+'): ΤΚΧ δίνει μόνο κείμενο διέλευσης στις ίδιες ζώνες (Γεροσκήπου 150 m, Λάρνακα 200 m, KERYNIA, Ζηνοβία 500 m)· όχι στη Λάρα· χωρίς επαγγελματικούς περιορισμούς',
+                  ex[0] and '150' in ex[0] and ex[1] and '200' in ex[1] and ex[2] and ex[3] and '500' in ex[3] and not ex[4] and r['pro']==0, r)
+        else:
+            check('cyzones ('+tg+'): χωρίς πρόσβαση κανένα κείμενο ΤΚΧ', not any(r['ex']), r)
+        check('cyzones: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# cyzones 1.14.265: ProtectedSeas στην Κύπρο — κρύβονται μόνο όσα επικαλύπτονται > 50 % με ζώνη Τμήματος Αλιείας· τα άλλα ενημερωτικά')
+    for prof in ('boat','spear'):
+        c=ctx(b,lang='el',prof=prof); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bn=document.getElementById('bNav'); if(bn&&bn.getAttribute('aria-pressed')!=='true') bn.click(); await AlkyonNav.load(34.9,33.0); await W(600);
+          const D=AlkyonNav.data(); const f=n=>D.find(x=>(x.n||'').indexOf(n)>=0);
+          const la=f('Θαλάσσια Προστατευόμενη Περιοχή Λάρνακας'), ak=f('Χερσόνησος Ακάμα (Chersonisos');
+          const hitAny=(g)=>{ for(let y=g.b[0];y<=g.b[2];y+=(g.b[2]-g.b[0])/30) for(let x=g.b[1];x<=g.b[3];x+=(g.b[3]-g.b[1])/30){ if(AlkyonNav.hits(y,x).some(q=>q===g)) return [y,x]; } return null; };
+          const o={laHit:!!hitAny(la)}; const ap=hitAny(ak); o.akHit=!!ap;
+          if(ap){ const box=AlkyonNavInfo(ap[0],ap[1]); o.txt=box?box.textContent:''; }
+          let dash=0; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polygon && l.options.color==='#8e7cc3' && l.options.dashArray && l.options.fill===false) dash++; }); o.dash=dash;
+          o.sp=ak&&ak.sp, o.hl=ak&&ak.hl, o.rf=ak&&ak.rf; return o; }""")
+        ban=(r['sp']==1) if prof=='spear' else (r['hl']==1 or r['rf']==1)
+        check('cyzones PS ('+prof+'): Λάρνακα (ίδια με ζώνη Τμήματος Αλιείας) κρύβεται· Ακάμας ενημερωτικός με γκρι-μωβ διακεκομμένο περίγραμμα χωρίς γέμισμα',
+              not r['laHit'] and r['akHit'] and r['dash']>=1, r)
+        check('cyzones PS ('+prof+'): κείμενο «Προστατευόμενη περιοχή — δεν σημαίνει απαγόρευση ψαρέματος» ή ⛔ μόνο αν ο τρόπος της μέρας απαγορεύεται',
+              ('Απαγορεύεται για τον τρόπο που ψαρεύεις σήμερα' in r['txt']) if ban else ('δεν σημαίνει απαγόρευση ψαρέματος' in r['txt']), r)
+        check('cyzones PS: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
     for gate in (True,False):
         c=ctx(b,lang='el',prof='shore')

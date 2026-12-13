@@ -90,10 +90,23 @@ function inPoly(lat,lon,poly){
   }
   return c;
 }
-function hits(lat,lon){
+/* cyzones 1.14.265 (Dinos 12/12 10:02, 4): στην Κύπρο το ProtectedSeas δεν κρύβεται πια με «κέντρο μέσα στην Κύπρο».
+   Κρύβεται μόνο ό,τι επικαλύπτεται > 50 % με ζώνη του Τμήματος Αλιείας (zones.js) — εκεί ισχύει η επίσημη ζώνη.
+   Οι υπόλοιπες (Ωκεανίς, Ακάμας, Πόλη–Γιαλιά, Μουλιά, Νησιά, Μακρόνησος, Αγ. Θέκλα, Δερύνεια, ΖΕΠ Κάβο Γκρέκο…) φαίνονται ως πληροφορία:
+   γκρι/μωβ διακεκομμένο περίγραμμα, χωρίς γέμισμα, «Προστατευόμενη περιοχή — δεν σημαίνει απαγόρευση ψαρέματος». Για όλους. */
+function inCyB(b){ var la=(b[0]+b[2])/2, lo=(b[1]+b[3])/2; return la>34.4&&la<35.8&&lo>32.1&&lo<34.7; }
+function cyKind(f){ if(f._cy!==undefined) return f._cy; var Z=window.ZONES; if(!f.b||!inCyB(f.b)) return (f._cy=''); if(!Z||!Z.length) return ''; /* χωρίς τις ζώνες ακόμα: ξαναϋπολογίζεται */
+  var b=f.b, N=22, n=0, k=0;
+  var zr=Z.map(function(z){ var rs=(z.p&&typeof z.p[0][0]==='number')?[z.p]:(z.p||[]); var bb=[90,180,-90,-180]; rs.forEach(function(r){ r.forEach(function(q){ bb[0]=Math.min(bb[0],q[0]); bb[1]=Math.min(bb[1],q[1]); bb[2]=Math.max(bb[2],q[0]); bb[3]=Math.max(bb[3],q[1]); }); }); return {rs:rs,b:bb}; }).filter(function(o){ return !(o.b[2]<b[0]||o.b[0]>b[2]||o.b[3]<b[1]||o.b[1]>b[3]); });
+  for(var i=0;i<N;i++) for(var j=0;j<N;j++){ var la=b[0]+(b[2]-b[0])*(i+.5)/N, lo=b[1]+(b[3]-b[1])*(j+.5)/N, inF=false;
+    for(var p=0;p<f.g.length;p++) if(inPoly(la,lo,f.g[p])){ inF=true; break; } if(!inF) continue; n++;
+    if(zr.some(function(o){ return la>=o.b[0]&&la<=o.b[2]&&lo>=o.b[1]&&lo<=o.b[3]&&inPoly(la,lo,o.rs); })) k++; } /* inPoly παίρνει πολύγωνο (λίστα δακτυλίων) */
+  return (f._cy=n&&k/n>0.5?'hide':'info'); }
+function hits(lat,lon,all){ /* all: και τα κρυμμένα της Κύπρου — για τα «Καλύτερα σημεία», που δεν αλλάζουν */
   var out=[]; if(!DATA||lat==null||lon==null) return out;
   for(var i=0;i<DATA.length;i++){
     var f=DATA[i], b=f.b;
+    if(!all&&cyKind(f)==='hide') continue; /* cyzones: ίδια περιοχή με του Τμήματος Αλιείας */
     if(lat<b[0]||lat>b[2]||lon<b[1]||lon>b[3]) continue;
     for(var p=0;p<f.g.length;p++){ if(inPoly(lat,lon,f.g[p])){ out.push(f); break; } }
   }
@@ -152,7 +165,8 @@ function details(f){
 /* ---------- επίπεδο ---------- */
 function draw(list){
   list.slice().sort(function(a,c){ return (a.l||0)-(c.l||0); }).forEach(function(f){
-    if(window.AK&&AK.dlsZones&&AK.dlsZones.hidePS(f)) return; /* dls-data Β 1.14.221: στην Κύπρο οι «Περιορισμοί» του ΤΚΧ (admin + testers) */
+    var ck=cyKind(f); if(ck==='hide') return; /* cyzones 1.14.265: στην Κύπρο μόνο ό,τι επικαλύπτεται > 50 % με ζώνη Τμήματος Αλιείας */
+    if(ck==='info'){ L.polygon(f.g,{renderer:rend,color:'#8e7cc3',weight:1.3,opacity:.9,dashArray:'6 5',fill:false,interactive:false}).addTo(group); return; } /* πληροφοριακό: χωρίς γέμισμα */
     /* 1.12.8: όπως στο Navigator: περίγραμμα και γέμισμα με το χρώμα του επιπέδου προστασίας (LFP). Τι ισχύει για καλάμι φαίνεται με πάτημα. */
     /* στάδιο 4 (28/11/2026, αίτημα #7): μεγάλες περιοχές (> 500 km²) χωρίς σαφή κανόνα για το καλάμι (π.χ. «Ωκεανίς» δυτικά/νότια της Κύπρου)
        σχεδιάζονται μόνο με διακεκομμένο περίγραμμα, χωρίς γέμισμα, ώστε να μη «βάφουν» όλη τη θάλασσα. Οι κανόνες τους φαίνονται με πάτημα, όπως πριν. */
@@ -198,8 +212,10 @@ window.AlkyonNavInfo=function(lat,lon,closeFn){
   (window.ZONES||[]).forEach(function(z){ if(z.p&&inPoly(lat,lon,z.p)){ var o=el('div','note'); o.style.cssText='margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:rgba(237,113,115,.14);border-left:5px solid #ed7173;font-size:13px;line-height:1.4';
     var bb=el('b',null,z.n); o.appendChild(bb); o.appendChild(el('div',null,z.d||'')); var AKz=window.AK, ru=AKz&&AKz.zoneRule?AKz.zoneRule(z):null; if(ru){ var rr=el('div',null,(ru.k==='ban'?'⛔ ':ru.k==='info'?'ℹ️ ':'✅ ')+T('Σήμερα για σένα: ','Today for you: ')+ru.t); rr.style.cssText='margin-top:4px;font-weight:600'; o.appendChild(rr); } /* 1.14.115: κανόνας εποχής/τρόπου (zone-rules.js) */ var sm=el('small',null,T('Τμήμα Αλιείας (Cy-FIS)','Department of Fisheries (Cy-FIS)')); sm.style.opacity='.75'; o.appendChild(sm); box.appendChild(o); } });
   hs.slice(0,3).forEach(function(f){
-    var line=el('div','note navln'); line.style.fontWeight='700'; line.style.borderLeft='5px solid '+lfpCol(f.l); line.style.paddingLeft='8px'; line.style.margin='6px 0';
+    var ci=cyKind(f)==='info', pf=(window.AK&&AK.prof)?AK.prof():'boat', bn=ci&&(pf==='spear'?f.sp===1:(f.hl===1||f.rf===1)); /* cyzones: ειδοποίηση μόνο αν ο τρόπος της μέρας απαγορεύεται */
+    var line=el('div','note navln'); line.style.fontWeight='700'; line.style.borderLeft=ci?'5px dashed #8e7cc3':'5px solid '+lfpCol(f.l); line.style.paddingLeft='8px'; line.style.margin='6px 0';
     line.appendChild(document.createTextNode(title(f)));
+    if(ci){ var lb=el('div',null,bn?'⛔ '+T('Απαγορεύεται για τον τρόπο που ψαρεύεις σήμερα (ProtectedSeas). Έλεγξε τον κανονισμό.','Prohibited for how you fish today (ProtectedSeas). Check the regulation.'):T('Προστατευόμενη περιοχή — δεν σημαίνει απαγόρευση ψαρέματος','Protected area — does not mean fishing is banned')); lb.style.cssText='font-weight:600;font-size:12.5px;color:'+(bn?'#d4453f':'#8e7cc3'); line.appendChild(lb); } /* cyzones: η ετικέτα μπαίνει πάνω από τη γραμμή LFP, που μένει όπως ήταν */
     var sub=el('div',null,'LFP '+f.l+' · '+(LFPNAME[f.l]||'')+(known3(f.rf)?' · '+T('ψάρεμα αναψυχής: ','recreational fishing: ')+lv(f.rf):''));
     sub.style.cssText='font-weight:500;font-size:12.5px;color:var(--ink-2)'; line.appendChild(sub);
     var more=el('button','btn sm ghost',T('Λεπτομέρειες','Details')); more.type='button'; more.style.marginLeft='6px';
@@ -232,7 +248,7 @@ function pinAt(lat,lon,col){ if(tapPin){ try{ map.removeLayer(tapPin); }catch(e)
     html:'<svg viewBox="0 0 30 40" width="30" height="40"><path d="M15 39C15 39 28 24 28 14A13 13 0 0 0 2 14C2 24 15 39 15 39Z" fill="'+col+'" stroke="#1d1d1d" stroke-opacity=".55" stroke-width="1.5"/><circle cx="15" cy="14" r="5" fill="#fff" fill-opacity=".9"/></svg>'})}).addTo(map); }
 function tapSheet(lat,lon){
   var box=window.AlkyonNavInfo(lat,lon); if(!box) return false;
-  var top=hits(lat,lon).sort(function(a,c){ return (c.l||0)-(a.l||0); })[0]; pinAt(lat,lon,top?lfpCol(top.l):'#9aa3ab');
+  var top=hits(lat,lon).sort(function(a,c){ return (c.l||0)-(a.l||0); })[0]; pinAt(lat,lon,top?(cyKind(top)==='info'?'#8e7cc3':lfpCol(top.l)):'#9aa3ab');
   var A=window.AK; box.appendChild(el('p','note',LEGEND));
   /* 1.14.35: κανόνες ψαρέματος στον Οδηγό */ if(A&&A.guideGo){ var gl=el('button','linkbtn','📖 '+T('Κανόνες ψαρέματος στον Οδηγό ›','Fishing rules in the Guide ›')); gl.type='button'; gl.addEventListener('click',function(){ if(shN&&shN.close) shN.close(true); A.guideGo('law'); }); box.appendChild(gl); }
   var shN=null; if(A&&A.sheet) shN=A.sheet({title:top?T('Προστατευμένη περιοχή','Protected area'):T('Κανόνες εδώ','Rules here'),body:box,onclose:function(){ pinAt(); }});

@@ -16,15 +16,27 @@ var DATA=null, DP=null, grpR=null, map=null;
 var BANK={ban:1,neut:1,lara:1,aqua:1}, RK={swim:1,nets5:1,pro:1};
 function ok(){ return !!(B.dlsNames&&B.dlsNames.ok()); }
 function load(){ if(DATA) return Promise.resolve(DATA); if(DP) return DP;
-  DP=fetch('data/cy-fish-rules.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DATA=(j&&j.z||[]).map(function(z){ z.src='dls'; return z; }); return DATA; }).catch(function(){ DP=null; return []; }); return DP; }
+  DP=(B.dlsGet?B.dlsGet('cy-fish-rules.json'):fetch('data/cy-fish-rules.json')).then(function(r){ return r.ok?r.json():null; }).then(function(j){ DATA=(j&&j.z||[]).map(function(z){ z.src='dls'; return z; }); return DATA; }).catch(function(){ DP=null; return []; }); return DP; }
 function active(){ return ok()&&!!DATA; }
 function inCy(la,lo){ return la>34.4&&la<35.8&&lo>32.1&&lo<34.7; }
-/* «Απαγόρευση» στην Κύπρο */
-function bans(){ return active()?DATA.filter(function(z){ return BANK[z.rk]; }):null; }
-/* «Περιορισμοί» στην Κύπρο */
-function restr(){ return active()?DATA.filter(function(z){ return RK[z.rk]; }):[]; }
-/* ProtectedSeas: κρύβεται ό,τι έχει κέντρο μέσα στην Κύπρο όταν δείχνουμε τα ΤΚΧ */
-function hidePS(f){ if(!active()||!f||!f.b) return false; var b=f.b; return inCy((b[0]+b[2])/2,(b[1]+b[3])/2); }
+/* cyzones 1.14.265 (Dinos 12/12 10:02 «Ναι» 1–4 · 13/12 15:38): η «Απαγόρευση» της Κύπρου είναι ΠΑΝΤΑ το Τμήμα Αλιείας (zones.js, με τα 7 φράγματα).
+   Το ΤΚΧ δεν αντικαθιστά πια τη λίστα· από τις ζώνες του που ταιριάζουν (≥ 90 % επικάλυψη) δίνει μόνο τα κείμενα διέλευσης (Γεροσκήπου 150 m,
+   Λάρνακα 200 m, Αγία Νάπα σημεία 5–8 / KERYNIA 150 m, Ζηνοβία 500 m). Γεωμετρία, ΚΔΠ και ημερομηνίες από το Τμήμα Αλιείας. */
+function bans(){ return null; }
+var XN=/^(Γεροσκηπου|Γεροσκήπου|Λάρνακα|Αγία Νάπα|Ναυάγιο KERYNIA|Ναυάγιο Ζηνοβία)$/;
+function rs(p){ if(!p||!p.length) return []; return typeof p[0][0]==='number'?[p]:typeof p[0][0][0]==='number'?p:[].concat.apply([],p.map(rs)); }
+function pip(la,lo,r){ var c=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var yi=r[i][0],xi=r[i][1],yj=r[j][0],xj=r[j][1]; if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi)) c=!c; } return c; }
+function inZ(la,lo,z){ return rs(z.p).some(function(r){ return pip(la,lo,r); }); }
+function bbox(z){ var b=[90,180,-90,-180]; rs(z.p).forEach(function(r){ r.forEach(function(q){ b[0]=Math.min(b[0],q[0]); b[1]=Math.min(b[1],q[1]); b[2]=Math.max(b[2],q[0]); b[3]=Math.max(b[3],q[1]); }); }); return b; }
+/* πόσο από το a είναι μέσα στο b (δειγματοληψία 24×24) */
+function frac(a,b){ var bb=bbox(a), n=0, k=0, N=24; for(var i=0;i<N;i++) for(var j=0;j<N;j++){ var la=bb[0]+(bb[2]-bb[0])*(i+.5)/N, lo=bb[1]+(bb[3]-bb[1])*(j+.5)/N; if(!inZ(la,lo,a)) continue; n++; if(inZ(la,lo,b)) k++; } return n?k/n:0; }
+var XM=null;
+function extra(z){ if(!active()||!z||!z.p) return ''; if(!XM) XM=new Map(); if(XM.has(z)) return XM.get(z);
+  var t=''; DATA.forEach(function(d){ if(t||!BANK[d.rk]||!XN.test(String(d.n||'').trim())) return; if(frac(z,d)>=0.9||frac(d,z)>=0.9) t=d.d||''; }); XM.set(z,t); return t; }
+/* «Περιορισμοί» στην Κύπρο (λουόμενοι, δίχτυα ως 5 m). Τα επαγγελματικά (γριγρί/τράτα, «Από την ακτή ως 50 m») δεν φαίνονται στον ερασιτεχνικό χάρτη. */
+function restr(){ return active()?DATA.filter(function(z){ return RK[z.rk]&&z.rk!=='pro'; }):[]; }
+/* ProtectedSeas: το φιλτράρει πια το navigator.js με επικάλυψη, για όλους */
+function hidePS(){ return false; }
 var COL={swim:'#e8890c',nets5:'#c98a1a',pro:'#8a7a5c'};
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
 function sheet(z){ var ru=B.zoneToday?B.zoneToday(z):null;
@@ -36,7 +48,7 @@ function drawR(on){ map=M(); if(!map) return; if(grpR){ map.removeLayer(grpR); g
   grpR=L.layerGroup(); restr().forEach(function(z){ var c=COL[z.rk]||'#e8890c';
     L.polygon(z.p,{color:c,weight:1.3,dashArray:z.rk==='pro'?'2 6':'5 4',opacity:.85,fillColor:c,fillOpacity:z.rk==='pro'?0:.08,bubblingMouseEvents:false}).on('click',function(){ sheet(z); }).addTo(grpR); });
   grpR.addTo(map); }
-B.dlsZones={ok:ok,load:load,active:active,bans:bans,restr:restr,hidePS:hidePS,drawR:drawR,sheet:sheet,_data:function(){ return DATA; }};
+B.dlsZones={ok:ok,load:load,active:active,bans:bans,restr:restr,extra:extra,frac:frac,hidePS:hidePS,drawR:drawR,sheet:sheet,_data:function(){ return DATA; }};
 /* φορτώνει μόνο για όσους περνούν την πύλη */
 function boot(){ if(ok()) load().then(function(){ try{ window.dispatchEvent(new Event('alkyon-dlszones')); }catch(e){} }); }
 boot(); setTimeout(boot,3500);

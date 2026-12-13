@@ -21,12 +21,12 @@ function dTest(){ try{ return navigator.webdriver?(localStorage.getItem('alkyon-
 var gateP=null;
 function gate(){ var t=dTest(); if(t!=null){ okNow=t; return Promise.resolve(t); } if(gateP) return gateP;
   var u=uid(); if(!u) return Promise.resolve(okNow); /* χωρίς σύνδεση ακόμα: κρατά την τελευταία γνωστή τιμή, ξαναδοκιμάζει αργότερα */
-  var list=fetch('data/dls-testers.json').then(function(r){ return r.ok?r.json():{uid:[]}; }).then(function(j){ return (j.uid||[]).some(function(p){ p=String(p).toLowerCase(); return p.length>=4&&u.indexOf(p)===0; }); }).catch(function(){ return false; });
+  var list=(B.dlsGet?B.dlsGet('dls-testers.json'):fetch('data/dls-testers.json')).then(function(r){ return r.ok?r.json():{uid:[]}; }).then(function(j){ return (j.uid||[]).some(function(p){ p=String(p).toLowerCase(); return p.length>=4&&u.indexOf(p)===0; }); }).catch(function(){ return false; });
   var adm=(B.loadScripts?B.loadScripts(['portnotes.js']):Promise.resolve()).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; }).catch(function(){ return false; });
   gateP=Promise.all([list,adm]).then(function(a){ okNow=!!(a[0]||a[1]); ls.set(OKK,okNow); if(!okNow&&on){ on=false; ls.set(KEY,false); draw(); } return okNow; });
   return gateP; }
 function load(){ if(DATA) return Promise.resolve(DATA); if(DP) return DP;
-  DP=fetch('data/cy-sea-names.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DATA=j&&j.n||[]; return DATA; }).catch(function(){ DP=null; return []; }); return DP; }
+  DP=B.dlsGet('cy-sea-names.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DATA=j&&j.n||[]; return DATA; }).catch(function(){ DP=null; return []; }); return DP; }
 function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); }
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 function zMin(k){ return k==='b'||k==='i'?10:12; }
@@ -47,6 +47,14 @@ function sheet(r){ var body=h('div',{class:'bform dlssheet'},
     h('p',{class:'foot',text:T('Θαλάσσια Γεωγραφικά Ονόματα: © Τμήμα Κτηματολογίου και Χωρομετρίας / Μόνιμη Κυπριακή Επιτροπή Τυποποίησης Γεωγραφικών Ονομάτων.','Sea geographical names: © Department of Lands and Surveys / Cyprus Permanent Committee for the Standardization of Geographical Names.')}),
     h('p',{class:'foot',text:T('Δοκιμαστικό: φαίνεται μόνο στον διαχειριστή και στους testers μέχρι την άδεια του ΤΚΧ.','Trial: shown only to the admin and testers until the DLS permission.')}));
   B.sheet({title:T('Τοπωνύμιο θάλασσας','Sea place name'),body:body}); }
+/* cyzones 1.14.265 (Dinos 12/12, 2): τα αρχεία ΤΚΧ θα έρχονται από ιδιωτικό χώρο (Supabase Storage «dls», μόνο admin + testers, dls-private.sql).
+   Μέχρι να γίνει το deploy (εντολή Dinos) και να φύγουν τα αρχεία από το web, διαβάζονται όπως πριν από το data/. Στους αυτόματους ελέγχους πάντα από το data/. */
+var PRIV={};
+B.dlsGet=function(path){ var C=B.cloud, s=C&&C.session&&C.session(); var local=function(){ return fetch('data/'+path); };
+  if(navigator.webdriver||!s||!s.access_token||PRIV.off) return local();
+  return fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/storage/v1/object/authenticated/dls/'+path,{headers:{apikey:'sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA',Authorization:'Bearer '+s.access_token}})
+    .then(function(r){ if(r.ok) return r; if(r.status===400||r.status===404) PRIV.off=true; /* δεν υπάρχει ακόμα το bucket */ return local(); },local); };
+B.dlsImg=function(path){ return B.dlsGet(path).then(function(r){ return r.ok?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); };
 B.dlsNames={ok:function(){ var t=dTest(); return t!=null?t:okNow; },gate:gate,on:function(){ return on&&B.dlsNames.ok(); },
   set:function(v){ okNow=B.dlsNames.ok(); on=!!v&&okNow; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} try{ B.shallows&&B.shallows.on()&&B.shallows.set(true); }catch(e){} },
   hideOsm:function(r){ return on&&okNow&&inCy(r[2],r[3])&&!(r[4]==='i'&&r[5]>0.5)&&KEEP.indexOf(r[0])<0&&KEEP.indexOf(r[1])<0; },
