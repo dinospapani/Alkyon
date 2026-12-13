@@ -132,7 +132,7 @@ function loadingNow(){ return !!st&&!st.slow&&(st.grid===undefined||st.sdb===und
 function gridSrc(g,la,lo){ if(!g||!g.src) return null; var x=Math.floor((lo-g.x0)/g.dx), y=Math.floor((la-g.y0)/g.dy); if(x<0||y<0||x>=g.w||y>=g.h) return null; var k=y*g.w+x, c=g.src[k]; return c>=2?{s:c===2?'sdb':'cop',r:g.err[k]}:null; }
 function profile(s){ var L=s.L, N=150, step=L/N, out=[], e0=gridDepth(s.grid,s.lat,s.lon), eE=s.grid&&s.grid.emod?gridDepth({w:s.grid.w,h:s.grid.h,x0:s.grid.x0,y0:s.grid.y0,dx:s.grid.dx,dy:s.grid.dy,data:s.grid.emod},s.lat,s.lon):null, anchor=s.grid?(e0==null||e0<3||(eE!=null&&eE<=0.5)):true, /* dls-data Γ: στην ακτή (κατά το EMODnet) πάντα 0 m στην αρχή */ DL=!!(s.grid&&s.grid.dls), ramp=DL?Math.min(15,L*0.1):Math.min(60,L*0.4);
   for(var i=0;i<=N;i++){ var d=i*step, p=fwd(s.lat,s.lon,s.brg,d), e=gridDepth(s.grid,p[0],p[1]), z=null, unk=false, src=DL?'dls':'emod';
-    var gs=e!=null&&e>0.2?gridSrc(s.grid,p[0],p[1]):null;
+    var gs=d>0&&e!=null&&e>0.2?gridSrc(s.grid,p[0],p[1]):null; /* η αρχή (ακτή) μένει 0 m */
     if(e==null){ unk=d>0; z=null; src='none'; }
     else if(gs){ z=Math.max(0.2,e); src=gs.s; } /* δορυφόρος/Copernicus: πραγματική τιμή κοντά στην ακτή, χωρίς ράμπα */
     else if(anchor){ var k=Math.min(1,d/ramp); z=Math.max(0.2,Math.pow(k,0.8)*Math.max(e,0.5)); if(e<=0.5&&d>10){ unk=true; } }

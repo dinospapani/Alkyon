@@ -11,7 +11,7 @@
 'use strict';
 var B=window.AK;
 var LV=[0,5,10,15,20,25,30,35,40,45,50,55,60,80,100,120,140,160,180,200,220,240,260];
-var IP=null, SP=null, PP=null, CELLS={}, FINE=1/2400;
+var IP=null, SP=null, PP=null, VER='', CELLS={}, FINE=1/2400;
 function on(){ return !!(B.dlsNames&&B.dlsNames.ok()); }
 /* depth 1.14.266 (Dinos 13/12 15:39 + 15:42, βήματα 4–5 του claude/alkyon-depth-packs-plan-2026-12-13.md):
    πακέτα βάθους για όλο τον κόσμο από το Cloudflare (ΟΧΙ μέσα στην εφαρμογή — ~116 MB): ό,τι υπάρχει το διαβάζουμε από το index.json
@@ -20,7 +20,7 @@ function on(){ return !!(B.dlsNames&&B.dlsNames.ok()); }
    Σε διαφωνία > 2 m σε νερό < 10 m η «safe» τιμή κρατά το ρηχότερο. */
 var BASE=(function(){ try{ var o=localStorage.getItem('alkyon-depth-base'); if(o) return o; }catch(e){} return window.ALKYON_DEPTH_BASE||'https://alkyonfishing.com/depth/'; })();
 function any(){ return true; } /* τα πακέτα είναι για όλους· το ΤΚΧ μένει πίσω από την πύλη (on) */
-function pIdx(){ if(!PP) PP=idx(BASE+'depthpacks/index.json').then(function(j){ if(!j||!j.tiles) return null; var T={}; j.tiles.forEach(function(t){ T[t.id]=t; }); j.T=T; return j; }); return PP; }
+function pIdx(){ if(!PP) PP=idx(BASE+'depthpacks/index.json').then(function(j){ if(!j||!j.tiles){ setTimeout(function(){ PP=null; },60000); return null; } /* review D6: ξαναδοκιμάζει σε 1′ */ VER=encodeURIComponent(j.made||''); /* review D1: έκδοση στα PNG → νέα αρχεία μετά από κάθε ανέβασμα */ var T={}; j.tiles.forEach(function(t){ T[t.id]=t; }); j.T=T; return j; }); return PP; }
 function fid(x){ var a=Math.abs(x), i=Math.floor(a+1e-9), d=Math.round((a-i)*10); return (x<0?'m':'p')+('00'+i).slice(-3)+'d'+d; }
 function tilesIn(P,b){ if(!P) return []; var st=P.tile_deg||0.5, out=[]; for(var s=Math.floor(b.s/st)*st;s<b.n;s+=st) for(var w=Math.floor(b.w/st)*st;w<b.e;w+=st){ var t=P.T['t'+fid(s)+'_'+fid(w)]; if(t) out.push(t); } return out; }
 var BANDS=[[0,2],[2,5],[5,10],[10,20],[20,40]];
@@ -29,11 +29,11 @@ function copErr(P,region,z){ var C=P&&P.checks_vs_laser||{}, bi=0; for(var i=0;i
   var k=BANDS[bi][0]+'-'+BANDS[bi][1], r=C[region]&&C[region].copernicus&&C[region].copernicus[k]&&C[region].copernicus[k].rmse;
   if(r) return r; var n=0, s=0; Object.keys(C).forEach(function(g){ var q=C[g].copernicus&&C[g].copernicus[k]; if(q&&q.rmse){ n++; s+=q.rmse; } }); return n?s/n:3; }
 /* πλακίδιο Copernicus: PNG L 8-bit, βάθος σε dm 1–254 · 255 = βαθύτερο από 25,4 m · 0 = χωρίς τιμή/στεριά */
-function copImg(t){ return img(BASE+t.cop.file,function(r){ return r; }).then(function(m){ t.cm=m; return t; }); }
+function copImg(t){ return img(BASE+t.cop.file+'?v='+VER,function(r){ return r; }).then(function(m){ t.cm=m; return t; }); }
 function copAt(ts,la,lo){ for(var i=0;i<ts.length;i++){ var t=ts[i], c=t.cop, m=t.cm; if(!c||!m) continue; var x=Math.floor((lo-c.w)/c.stx), y=Math.floor((c.n-la)/c.sty); if(x<0||y<0||x>=m.W||y>=m.H) continue;
     var v=m.v[y*m.W+x]; if(!(v===v)||v===0) return NaN; if(v>=255) return 99; return v/10; } return NaN; }
 function packCells(ts,b){ var out=[]; ts.forEach(function(t){ (t.sdb||[]).forEach(function(c){ if(hit(c,b)&&!out.some(function(o){ return o.id===c.id; })) out.push(c); }); }); return out.sort(function(a,c){ return (a.rmse||9)-(c.rmse||9); }); }
-function sdbImg(c){ return img(BASE+c.file,function(r){ return r/10; }).then(function(m){ c.m=m; return c; }); }
+function sdbImg(c){ return img(BASE+c.file+'?v='+VER,function(r){ return r/10; }).then(function(m){ c.m=m; return c; }); }
 function idx(u){ return fetch(u).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }); }
 function dIdx(){ if(!IP) IP=idx('data/dlsd/index.json'); return IP; }
 function sIdx(){ if(!SP) SP=idx('../sdb/cy/index.json'); return SP; }
@@ -67,13 +67,13 @@ function pick(L,la,lo,e){ var t=L.dc.length?sample(L.dc,la,lo):NaN, s=NaN, sr=0;
   for(var i=0;i<L.S.length;i++){ var c=L.S[i], m=c.m, x=Math.floor((lo-c.w)/c.st), y=Math.floor((c.n-la)/c.st); if(x<0||y<0||x>=m.W||y>=m.H) continue; var q=m.v[y*m.W+x]; if(q===q&&q>0){ s=q; sr=c.rmse||1.5; break; } }
   if(t>0){ if(t<=10&&s===s&&s<=15){ var bb=band(t); return {v:Math.min(bb[1],Math.max(bb[0],s)),src:1,err:Math.max(0.5,sr),sdb:1}; } return {v:t,src:1,err:Math.max(0.8,t*0.1)}; }
   if(s===s&&s<=15) return {v:s,src:2,err:Math.max(0.5,sr)};
+  if(t===-1&&e!=null&&e<20) return {v:0,src:1,err:0,land:1}; /* review D4: ο κανόνας «στεριά» του ΤΚΧ πριν από το Copernicus (όχι γέμισμα νησίδων) */
   var cv=L.cp.length?copAt(L.cp,la,lo):NaN; if(cv===cv&&cv<=20){ var tt=null; for(var k=0;k<L.cp.length;k++){ var T0=L.cp[k]; if(la>=T0.s&&la<T0.n&&lo>=T0.w&&lo<T0.e){ tt=T0; break; } } return {v:cv,src:3,err:copErr(L.P,tt&&tt.region,cv)}; }
-  if(t===-1&&e!=null&&e<20) return {v:0,src:1,err:0,land:1}; /* κενό ΤΚΧ κοντά στην ακτή = στεριά */
   return null; }
 function improve(b,g,keep){ if(!g) return Promise.resolve(g);
   return load(b).then(function(L){
     if(!L.dc.length&&!L.S.length&&!L.cp.length) return g;
-    var dc=L.dc, ax=Math.abs(g.dx), ay=Math.abs(g.dy), fine=dc.length||L.S.length||L.cp.length, r=fine&&!keep?Math.max(Math.min(ax,FINE),ax/3):ax, /* λεπτότερο ως 3× · η διαδρομή κρατά την ανάλυσή της */ W=Math.max(1,Math.round(g.w*ax/r)), H=Math.max(1,Math.round(g.h*ay/r));
+    var dc=L.dc, ax=Math.abs(g.dx), ay=Math.abs(g.dy), fine=dc.length||L.S.length, /* review D2: το Copernicus (100 m) δεν χρειάζεται λεπτότερο πλέγμα */ r=fine&&!keep?Math.max(Math.min(ax,FINE),ax/3):ax, /* λεπτότερο ως 3× · η διαδρομή κρατά την ανάλυσή της */ W=Math.max(1,Math.round(g.w*ax/r)), H=Math.max(1,Math.round(g.h*ay/r));
     var X0=g.x0, Y0=g.y0, dx=g.dx>0?ax*g.w/W:-ax*g.w/W, dy=g.dy>0?ay*g.h/H:-ay*g.h/H, N=W*H, data=new Float32Array(N), safe=new Float32Array(N), em=new Float32Array(N), err=new Float32Array(N), src=new Uint8Array(N), land=new Uint8Array(N), nd=0, ns=0, nc=0, nl=0;
     for(var j=0;j<H;j++){ var la=Y0+(j+.5)*dy; for(var i=0;i<W;i++){ var lo=X0+(i+.5)*dx, k=j*W+i;
       var gi=Math.min(g.w-1,Math.max(0,Math.floor((lo-g.x0)/g.dx))), gj=Math.min(g.h-1,Math.max(0,Math.floor((la-g.y0)/g.dy))), e=g.data[gj*g.w+gi];
@@ -91,7 +91,7 @@ function at(la,lo){ var b={s:la-1e-4,n:la+1e-4,w:lo-1e-4,e:lo+1e-4};
   return load(b).then(function(L){ var q=pick(L,la,lo,null); if(!q||q.land) return null;
     return {v:Math.round(q.v*10)/10,src:q.src===1?(q.sdb?'dls+sdb':'dls'):q.src===2?'sdb':'cop',err:Math.round(q.err*10)/10}; }).catch(function(){ return null; }); }
 /* «Θα βγω» / χάρτης εκτός σύνδεσης: κατεβάζει τα πακέτα της περιοχής (ο service worker τα κρατά στο alkyon-depth) → πλήθος αρχείων */
-function offline(b){ return pIdx().then(function(P){ var ts=tilesIn(P,b), U=[]; ts.forEach(function(t){ if(t.cop&&t.cop.file) U.push(BASE+t.cop.file); (t.sdb||[]).forEach(function(c){ if(hit(c,b)&&U.indexOf(BASE+c.file)<0) U.push(BASE+c.file); }); });
+function offline(b){ return pIdx().then(function(P){ var ts=tilesIn(P,b), U=[]; ts.forEach(function(t){ if(t.cop&&t.cop.file) U.push(BASE+t.cop.file+'?v='+VER); (t.sdb||[]).forEach(function(c){ var u=BASE+c.file+'?v='+VER; if(hit(c,b)&&U.indexOf(u)<0) U.push(u); }); });
     return Promise.all(U.map(function(u){ return fetch(u,{mode:'cors',credentials:'omit'}).then(function(r){ return r.ok?1:0; },function(){ return 0; }); })).then(function(a){ return a.reduce(function(x,y){ return x+y; },0); }); }).catch(function(){ return 0; }); }
 /* πηγές για τη γραμμή «Πηγή βάθους» (από το index.json) */
 function credits(){ return pIdx().then(function(P){ var S=P&&P.sources||{}; return Object.keys(S).map(function(k){ return S[k].attribution; }).filter(Boolean); }); }

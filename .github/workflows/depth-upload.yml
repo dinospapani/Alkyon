@@ -45,8 +45,8 @@ jobs:
         if: steps.chk.outputs.skip != '1'
         run: |
           EP="https://${ACC}.r2.cloudflarestorage.com"
-          aws s3 sync sdb s3://alkyon-depth/sdb --endpoint-url "$EP" --size-only --exclude "*" --include "*.png" --include "*/index.json" --no-progress
-          aws s3 sync depthpacks s3://alkyon-depth/depthpacks --endpoint-url "$EP" --size-only --exclude "*" --include "*.png" --no-progress
+          aws s3 sync sdb s3://alkyon-depth/sdb --endpoint-url "$EP" --exclude "*" --include "*.png" --include "*/index.json" --no-progress
+          aws s3 sync depthpacks s3://alkyon-depth/depthpacks --endpoint-url "$EP" --exclude "*" --include "*.png" --no-progress
           aws s3 cp depthpacks/index.json s3://alkyon-depth/depthpacks/index.json --endpoint-url "$EP" --content-type "application/json; charset=utf-8"
       - name: live.json στο sdb-world
         if: steps.chk.outputs.skip != '1'
@@ -65,7 +65,7 @@ jobs:
           PY
           git config user.name "alkyon-bot"; git config user.email "alkyon-bot@users.noreply.github.com"
           git add tools/depthprobe/live.json
-          git diff --cached --quiet || (git commit -m "depth upload: live.json" && git push origin HEAD:sdb-world)
+          git diff --cached --quiet || (git commit -m "depth upload: live.json" && (git push origin HEAD:sdb-world || (git pull --rebase origin sdb-world && git push origin HEAD:sdb-world)))
       - name: Έλεγχος ότι απαντά
         if: steps.chk.outputs.skip != '1'
         run: curl -fsS -o /dev/null -w "%{http_code}\n" https://alkyonfishing.com/depth/depthpacks/index.json || echo "::warning::Ο Worker depth δεν απαντά ακόμα (deploy;)"

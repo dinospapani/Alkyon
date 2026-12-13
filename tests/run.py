@@ -3928,6 +3928,7 @@ with sync_playwright() as p:
         c=ctx(b,lang='en',prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
         c.route('**/sdb/cy/**',lambda r: r.fulfill(status=404,body=''))   # χωρίς δορυφόρο: ελέγχεται η ακτή OSM πάνω στο EMODnet
+        c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # depth 1.14.266 (αλλαγή test, δηλωμένη): η Τομή διαβάζει πρώτα την ακτογραμμή της εφαρμογής· εδώ ελέγχεται η απάντηση του Overpass
         if _withovp: c.route('**/api/interpreter',lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=_ovp))
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
@@ -4190,10 +4191,11 @@ with sync_playwright() as p:
     c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
     pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
-      AK.section.open(35.077423,32.316681,{brg:74}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid','European seabass']); await W(1500); AK.section._draw(); await W(400);
+      AK.section.open(35.077423,32.316681,{brg:60}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid','European seabass']); await W(1500); AK.section._draw(); await W(400);
       const g=document.querySelector('.scaimgo'); if(!g) return {nogo:1}; g.click(); await W(1500); const p=AK.sectAim._plan(), ic=document.querySelector('.leaflet-marker-icon.scam'), lab=(document.querySelector('.scpinl')||{}).textContent||'';
       const t=ic?m.layerPointToContainerPoint(ic._leaflet_pos):null, e=p&&p.line?m.latLngToContainerPoint(p.line.ll):null, S=AK.section.state(); const end=m.latLngToContainerPoint(AK.section._fwd(S.lat,S.lon,S.brg,S.L)); const sz=m.getSize(), bar=document.querySelector('.mcbar').getBoundingClientRect().bottom, sp=document.querySelector('.sectp').getBoundingClientRect().top;
       return {off:t&&e?Math.hypot(t.x-e.x,t.y-e.y):99, lab, z:p&&p.line?p.line.z:null, on:p&&p.best&&Math.abs(((S.brg-p.best.b+540)%360)-180)<=4, endIn:end.x>=0&&end.x<=sz.x&&end.y>=bar&&end.y<=sp}; }""")
+    # depth 1.14.266 (αλλαγή test, δηλωμένη): με το βελτιωμένο πλέγμα (δορυφόρος για όλους) στις 74° δεν προτείνεται πια άλλη κατεύθυνση· ίδιος έλεγχος στις 60°
     check('fix-1210b: «Γύρνα εκεί» → καρφίτσα πάνω στο σημείο πτώσης της ΝΕΑΣ γραμμής (< 2 px) και ετικέτα με το νέο βάθος· όλη η γραμμή ανάμεσα στην πάνω μπάρα και το φύλλο',
           r.get('on') and r['off']<2 and r['z'] is not None and (('%.1f'%r['z']) in r['lab'] or str(round(r['z'])) in r['lab']) and r['endIn'], r)
     check('fix-1210b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()

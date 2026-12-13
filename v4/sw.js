@@ -24,7 +24,7 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'alkyonfishing.com' && u.pathname.indexOf('/depth/') === 0) {
     const isIdx = /index\.json$/.test(u.pathname);
     const put = r => { if (r.ok) { const cp = r.clone(); caches.open('alkyon-depth').then(c => c.put(e.request.url, cp).then(() => { if (Math.random() < 0.03) c.keys().then(ks => { const n = ks.length - 1500; for (let i = 0; i < n; i++) c.delete(ks[i]); }); })); } return r; };
-    const fromC = () => caches.open('alkyon-depth').then(c => c.match(e.request.url));
+    const fromC = () => caches.open('alkyon-depth').then(c => c.match(e.request.url)); /* τα PNG έχουν ?v=<έκδοση index> → νέα μετά από κάθε ανέβασμα */
     /* index.json: ό,τι υπάρχει αμέσως και ανανέωση στο παρασκήνιο (2 MB — να μην περιμένει η Τομή) */
     e.respondWith(isIdx ? fromC().then(hit => { const net = fetch(e.request).then(put); if (hit) { e.waitUntil(net.catch(() => {})); return hit; } return net; }) : fromC().then(hit => hit || fetch(e.request).then(put)));
     return;

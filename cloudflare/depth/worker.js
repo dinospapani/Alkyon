@@ -6,7 +6,7 @@
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS', 'Access-Control-Max-Age': '86400' };
 const OK_KEY = /^(depthpacks\/index\.json|depthpacks\/[a-z0-9_-]+\/[a-z0-9_]+\.png|sdb\/[a-z]{2,4}\/[a-z0-9_]+\.(png|json)|sdb\/[a-z]{2,4}\/index\.json)$/;
 export function keyOf(pathname) {
-  const k = decodeURIComponent(pathname).replace(/^\/depth\/?/, '');
+  let k; try { k = decodeURIComponent(pathname).replace(/^\/depth\/?/, ''); } catch (e) { return null; } /* review D5 */
   return OK_KEY.test(k) && k.indexOf('..') < 0 ? k : null;
 }
 export function cacheCtl(key) {
