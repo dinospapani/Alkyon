@@ -1,9 +1,0 @@
-περιοχές: ['medw', 'medc', 'mede']
-dataset: cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static όλα: ['cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_irte_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_it_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_wk_my_100m-l4-s2_static']
-κελιά SDB: 100
-medw μεταβλητή height μέγεθος {'latitude': 15360, 'longitude': 15360}
-medw πλακίδια: 159 (2902 s)
-medc μεταβλητή height μέγεθος {'latitude': 15360, 'longitude': 9600}
-medc πλακίδια: 183 (3659 s)
-mede μεταβλητή height μέγεθος {'latitude': 11040, 'longitude': 15840}
-mede πλακίδια: 81 (7332 s)
