@@ -4274,6 +4274,7 @@ with sync_playwright() as p:
         HELD=[]
         c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: HELD.append(r))
+        if fail: c.route('**/sdb/cy/index.json',lambda r: r.fulfill(status=404,body=''))   # depth 1.14.266 (αλλαγή test, δηλωμένη): χωρίς EMODnet η Τομή παίρνει πλέγμα από τον δορυφόρο· εδώ ελέγχεται η περίπτωση «τίποτα»
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
           AK.section.open(35.077423,32.316681,{brg:74}); await W(2000); return {ld:AK.section._loading(), cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText), toast:(document.querySelector('.toast')||{}).textContent||''}; }""")
