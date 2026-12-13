@@ -1,0 +1,31 @@
+# Alkyon · δοκιμή πηγών βάθους (Copernicus Marine κ.ά.) — μόνο στο κλαδί δεδομένων sdb-world, ποτέ στο main.
+# Ξεκινά με push στο tools/depthprobe/RUN.md. Γράφει τα αποτελέσματα στο tools/depthprobe/out/ (χωρίς κωδικούς).
+name: Depth source probe
+on:
+  push:
+    branches: ['sdb-world']
+    paths: ['tools/depthprobe/RUN.md']
+permissions:
+  contents: write
+concurrency: { group: depth-probe, cancel-in-progress: false }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: sdb-world }
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - run: pip install --quiet copernicusmarine
+      - name: Έλεγχος σύνδεσης Copernicus Marine + περιγραφή προϊόντος βάθους
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+        run: python3 tools/depthprobe/login_check.py
+      - name: Αποθήκευση αποτελεσμάτων
+        if: always()
+        run: |
+          git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
+          git add tools/depthprobe/out || true
+          git diff --cached --quiet || { git commit -m "depth-probe: αποτελέσματα"; for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done; }
