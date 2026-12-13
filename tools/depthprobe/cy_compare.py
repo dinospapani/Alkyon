@@ -66,6 +66,7 @@ def cop_grid(bb):
             x = cm.open_dataset(dataset_id=did, minimum_longitude=W - .02, maximum_longitude=E + .02,
                                 minimum_latitude=S - .02, maximum_latitude=N + .02)
             vs = [v for v in x.data_vars if x[v].ndim >= 2]
+            vs = sorted(vs, key=lambda v: 0 if v in ('height', 'elevation', 'deptho', 'depth') else 1)  # 13/12: όχι Quality_indicator
             if not vs: continue
             v = vs[0]; a = x[v]
             for dim in list(a.dims):
@@ -124,6 +125,9 @@ def main():
         la = np.bincount(inv, P[:, 0]) / np.bincount(inv); lo = np.bincount(inv, P[:, 1]) / np.bincount(inv); d = np.bincount(inv, P[:, 2]) / np.bincount(inv)
         m = (d > 0.3) & (d < 40); la, lo, d = la[m], lo[m], d[m]
         ef, eg = emod(bb); ze = -ef(la, lo)
+        # 13/12: το ATL24 δίνει ψεύτικα ρηχά στα ανοιχτά (όπως στον έλεγχο της 9/12) → κρατάμε μόνο σημεία όπου το EMODnet λέει < 60 m ή στεριά
+        ok = ~(np.isfinite(ze) & (ze > 60)); log(a, 'σημεία λέιζερ', int(len(d)), '→ μετά το φίλτρο ανοιχτής θάλασσας', int(ok.sum()))
+        la, lo, d, ze = la[ok], lo[ok], d[ok], ze[ok]
         zt = tin(dls)(la, lo); zs = sdb_at(la, lo)
         zc = np.full(d.shape, np.nan); cg = None
         try:
