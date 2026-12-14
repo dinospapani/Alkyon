@@ -42,7 +42,7 @@ function landDepth(b,x,y,la,lo,useP){ var X=H(); if(!S||!X) return null; var o=X
 /* sect-fix P0-3: ακτή OSM (νησάκι/κάβος) ανάμεσα σε σένα και στο σημείο πτώσης· οι πρώτες 25 m = η ακτή μπροστά σου */
 function osmBlock(b,x){ var X=H(); if(!S||!S.osm||!S.osm.length||(S.grid&&S.grid.dls)) return false; var xs=[], k=Math.cos(S.lat*Math.PI/180), q=X.fwd(S.lat,S.lon,b,x), ax=0, ay=0, bx=(q[1]-S.lon)*k*111320, by=(q[0]-S.lat)*111320, L=Math.hypot(bx,by)||1;
   for(var i=0;i<S.osm.length;i++){ var w=S.osm[i]; for(var j=1;j<w.length;j++){ var cx=(w[j-1][1]-S.lon)*k*111320, cy=(w[j-1][0]-S.lat)*111320, dx=(w[j][1]-S.lon)*k*111320, dy=(w[j][0]-S.lat)*111320, den=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx); if(!den) continue;
-    var t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/den, u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/den; if(t>0&&t<1&&u>=0&&u<=1) xs.push(t*L); } } return xs.length>=2||(xs.length===1&&xs[0]>25); } /* 2 τομές = νησάκι/κάβος· 1 τομή μακριά = στεριά απέναντι */
+    var t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/den, u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/den; if(t>0&&t<1&&u>=0&&u<=1&&t*L>5) xs.push(t*L); } } /* η ακτή κάτω από τα πόδια σου (≤ 5 m) δεν μετρά */ return xs.length>=2||(xs.length===1&&xs[0]>25); } /* 2 τομές = νησάκι/κάβος· 1 τομή μακριά = στεριά απέναντι */
 function kindAt(la,lo){ var X=H(); return S&&S.hab&&X?X.habAt(S.hab,la,lo):null; }
 function banned(la,lo){ if(!B.zoneCheck||!S||!S.zReady) return false; try{ var r=B.zoneCheck(la,lo); return !!(r&&r.inside&&(!r.rule||r.rule.k==='ban')); }catch(e){ return false; } }
 /* ---------- δόλωμα ανά στόχο ---------- */

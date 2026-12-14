@@ -4051,6 +4051,7 @@ with sync_playwright() as p:
       S0.cop={cur:{now:{kn:0.3,dir:160},hrs:[],deep:[]},P:[{d:0,t:20.4},{d:40,t:20.3},{d:80,t:18.9}],th:{top:42,bot:73,t1:20.3,t2:18.9}}; }"""
     for lang in ('el','en'):
         c=ctx(b,lang=lang,prof='shore',touch=True)
+        c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # rel268 (αλλαγή test, δηλωμένη): ελέγχεται η λογική στόχευσης πάνω στο EMODnet/ΤΚΧ, χωρίς την ακτογραμμή της εφαρμογής (depth 1.14.266 + sect-fix P0-3)
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
         c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
@@ -4101,7 +4102,8 @@ with sync_playwright() as p:
         check('sect-aim β ('+lang+'): όσο σέρνεις η Τομή μικραίνει και φαίνεται ο κύκλος· στο άφημα επιστρέφει', dm[0] and dm[1] and not a2['mm'] and not a2['dr'], [dm,a2])
         # χωρίς σήμα: η Τομή από την αποθήκευση της έναρξης εξόδου
         o2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.section.close(); const ok=await AK.section.prefetch(35.077423,32.316681); const st=JSON.parse(localStorage.getItem('alkyon-sect-off')||'null'); return {ok:ok,g:!!(st&&st.g&&st.g.data&&st.g.data.length)}; }""")
-        c.unroute('**/ows.emodnet-bathymetry.eu/**'); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.abort())
+        c.unroute('**/ows.emodnet-bathymetry.eu/**'); c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # rel268 (αλλαγή test, δηλωμένη): ελέγχεται η λογική στόχευσης πάνω στο EMODnet/ΤΚΧ, χωρίς την ακτογραμμή της εφαρμογής (depth 1.14.266 + sect-fix P0-3)
+        c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.abort())
         pg.reload(); pg.wait_for_timeout(4000)   # νέα σελίδα: χωρίς τη μνήμη πλέγματος της συνεδρίας
         o3=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500); AK.section.open(35.077423,32.316681,{brg:74}); await W(3500); const S=AK.section.state(); const q=S.P[90]; return {q:{z:q.z,unk:q.unk,src:q.src}, sdb:!!S.sdb, slow:!!S.slow, g:!!S.grid, cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText)}; }""")
         check('sect-aim ('+lang+'): έξοδος από στεριά → αποθήκευση της Τομής· χωρίς σήμα η Τομή ανοίγει με βάθη από εκεί', o2['ok'] and o2['g'] and o3['g'] and not any(('άγνωστο' in x or 'unknown' in x) for x in o3['cards'][:2]), [o2,o3])   # 90 m: εκτός fixture SDB (EMODnet ≤ 0,5 m), όπως και online
@@ -4109,6 +4111,7 @@ with sync_playwright() as p:
         check('sect-aim: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # sect-ui2 1.14.238 (βίντεο Dinos 10/12 09:36): status bar 38 px όπως στο Android
     c=ctx(b,lang='en',prof='shore',touch=True); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean')); document.addEventListener('DOMContentLoaded',()=>{ const st=document.createElement('style'); st.textContent=':root{--safe-t:38px!important}'; document.head.append(st); });")
+    c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # rel268 (αλλαγή test, δηλωμένη): ελέγχεται η λογική στόχευσης πάνω στο EMODnet/ΤΚΧ, χωρίς την ακτογραμμή της εφαρμογής (depth 1.14.266 + sect-fix P0-3)
     c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
     c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
     pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
@@ -4123,7 +4126,8 @@ with sync_playwright() as p:
           r['barB'] and r['capT'] and r['capT']>=r['barB'] and r['lbT'] and r['lbT']>=r['capB'] and r['lbB']<=r['sheetT'] and r['sheetT']>=r['vh']*0.37 and r['cvT']>r['sheetT'] and r['cvB']<=r['vh'], r)
     check('sect-ui2: σύρσιμο της λαβής → το φύλλο ΔΕΝ μικραίνει (μόνο η θέση / πυξίδα)', not r['mmDrag'], r)
     check('sect-ui2: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
-    c=ctx(b,lang='en',prof='shore',touch=True); c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
+    c=ctx(b,lang='en',prof='shore',touch=True); c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # rel268 (αλλαγή test, δηλωμένη): ελέγχεται η λογική στόχευσης πάνω στο EMODnet/ΤΚΧ, χωρίς την ακτογραμμή της εφαρμογής (depth 1.14.266 + sect-fix P0-3)
+    c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
     pg=page(c); pg.set_viewport_size({'width':844,'height':390}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-sect-mode',JSON.stringify('map')); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
       AK.section.open(35.077423,32.316681,{brg:74}); await W(3500); const p=document.querySelector('.sectp'), r=p.getBoundingClientRect(), mx=p.querySelector('.scmx');
