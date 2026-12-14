@@ -3981,6 +3981,25 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# spear-f 1.14.278 (★★ 19/12, Β7): ψαροντούφεκο τύπος + μήκος, σημαδούρα τύπος + σχοινί')
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
+        c.add_init_script(init(lang=_tl,prof='spear')); c.add_init_script("if(!sessionStorage.sf){sessionStorage.sf=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'G1',type:'gun',name:'Omer Cayman',ts:1,_u:1},{id:'F1',type:'float',name:'Cressi Torpedo',ts:1,_u:1},{id:'R9',type:'rod',name:'Rod X',ts:1,_u:1}]));}")
+        c.route(lambda u: not u.startswith(BASE), lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), L=t=>[...top().querySelectorAll('.fld')].find(x=>t.test(x.firstChild&&x.firstChild.textContent||''));
+          const save=async()=>{ [...top().querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)).click(); await W(700); };
+          AK.tackleEdit('R9'); await W(800); o.rodHid=[/Τύπος ψαροντουφέκου|Speargun type/,/Μήκος όπλου|Gun length/,/Τύπος σημαδούρας|Float type/].map(t=>{ const f=L(t); return !f||f.hidden; }); top().querySelector('.sheetx,.shx,[aria-label=Κλείσιμο],[aria-label=Close]')&&top().querySelector('.sheetx,.shx,[aria-label=Κλείσιμο],[aria-label=Close]').click(); await W(500);
+          AK.tackleEdit('G1'); await W(800); const gk=L(/Τύπος ψαροντουφέκου|Speargun type/), gl=L(/Μήκος όπλου|Gun length/); o.gVis=!!gk&&!gk.hidden&&!!gl&&!gl.hidden; o.fs=gl?parseFloat(getComputedStyle(gl.querySelector('input')).fontSize):0;
+          gk.querySelector('select').value='pneu'; gk.querySelector('select').dispatchEvent(new Event('change',{bubbles:true})); gl.querySelector('input').value='110'; gl.querySelector('input').dispatchEvent(new Event('input',{bubbles:true})); await save();
+          AK.tackleEdit('F1'); await W(800); const fk=L(/Τύπος σημαδούρας|Float type/), fr=L(/Σχοινί σημαδούρας|Float line/); fk.querySelector('select').value='board'; fk.querySelector('select').dispatchEvent(new Event('change',{bubbles:true})); fr.querySelector('input').value='30'; await save();
+          const T=JSON.parse(localStorage.getItem('alkyon-tackle')); o.g=T.find(x=>x.id==='G1'); o.f=T.find(x=>x.id==='F1'); await W(500); o.list=document.querySelector('#app,main,body').innerText; return o; }""")
+        EL=_tl=='el'
+        check('spear-f ('+_tl+'): στο καλάμι δεν φαίνονται τα πεδία ψαροντουφέκου', all(r['rodHid']), r['rodHid'])
+        check('spear-f ('+_tl+'): ψαροντούφεκο → «Τύπος» + «Μήκος (cm)», πεδίο ≥ 16 px', r['gVis'] and r['fs']>=16, r)
+        check('spear-f ('+_tl+'): αποθηκεύονται gk=pneu, glen=110 · fk=board, frope=30 (τα υπόλοιπα μένουν)', r['g'].get('gk')=='pneu' and r['g'].get('glen')==110 and r['g'].get('name')=='Omer Cayman' and r['f'].get('fk')=='board' and r['f'].get('frope')==30, [r['g'],r['f']])
+        check('spear-f ('+_tl+'): η λίστα γράφει «110 cm · '+('Αεροβόλο' if EL else 'Pneumatic')+'» και «'+('σχοινί 30 m' if EL else 'line 30 m')+'»', '110 cm' in r['list'] and (('Αεροβόλο' in r['list'] and 'σχοινί 30 m' in r['list']) if EL else ('Pneumatic' in r['list'] and 'line 30 m' in r['list'])), r['list'][:600])
+        check('spear-f ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-p2 1.14.277 (έλεγχος testers 11/12 P2 13–15): γράμματα Τομής ≥ 12 px, στόχοι αφής ≥ 44 px, λέξεις στα 🧭/⇕')
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
