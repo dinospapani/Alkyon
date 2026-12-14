@@ -36,7 +36,7 @@ function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',rol
   var grps=[], flt='all', chips=null;
   /* lure-all (1.14.212, Dinos 8/12 20:18 «φίλτρο Όλα στα τεχνητά»): σειρά φίλτρων «Όλα · N» + μία ανά ομάδα. «Όλα» = όλες οι ομάδες ανοιχτές·
      ομάδα = μόνο αυτή. Μόνο εμφάνιση: ίδια select, ίδια ids, ίδια αποθήκευση. */
-  function filt(f){ flt=f; grps.forEach(function(G,i){ var show=f==='all'||f===i; G.hd.hidden=!show; open(G,show); });
+  function filt(f){ flt=f; if(g._unc) g._unc(); /* fix-1214 9: τα φίλτρα («Όλα», ομάδα) ξανανοίγουν το πλέγμα */ grps.forEach(function(G,i){ var show=f==='all'||f===i; G.hd.hidden=!show; open(G,show); });
     if(chips) [].forEach.call(chips.children,function(c){ var on=c.getAttribute('data-f')===String(f); c.classList.toggle('on',on); c.setAttribute('aria-pressed',String(on)); if(on&&f!=='all'&&c.parentNode){ var P=c.parentNode; P.scrollLeft=Math.max(0,c.offsetLeft-P.clientWidth/2+c.offsetWidth/2); } }); }
   if(groups){ var by={}, used={}; opts.forEach(function(o){ by[o[0]]=o; }); g=h('div',{class:'tkgrp',role:'radiogroup'});
     groups.forEach(function(gr){ var os=gr[1].filter(function(k){ return by[k]&&!used[k]; }); if(!os.length) return; os.forEach(function(k){ used[k]=1; });
@@ -59,7 +59,7 @@ function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',rol
   if(groups){ var selBar=h('div',{class:'tkpsel',hidden:true}), coll=false;
     function selPaint(){ var o=opts.filter(function(x){ return x[0]===selEl.value; })[0]; coll=coll&&!!o; selBar.hidden=!coll; g.hidden=coll; if(!coll) return;
       selBar.replaceChildren(h('span',{class:'tkpa',html:art(o[0])}),h('b',{text:o[2]||o[1]}),h('button',{type:'button',class:'btn sm tkpchg',text:T('Αλλαγή ›','Change ›'),onclick:function(){ coll=false; selPaint(); }})); }
-    wrap.append(selBar); coll=!!selEl.value; selEl.addEventListener('change',function(){ coll=!!selEl.value; selPaint(); }); setTimeout(selPaint,0); }
+    g._unc=function(){ if(coll){ coll=false; selPaint(); } }; wrap.append(selBar); coll=!!selEl.value; selEl.addEventListener('change',function(){ coll=!!selEl.value; selPaint(); }); setTimeout(selPaint,0); }
   selEl.addEventListener('change',paint); selEl.hidden=true; setTimeout(paint,0); return wrap; }
 var KINDS=B.tkCore.KINDS, ACCK=B.tkCore.ACCK; /* 1.3.2: οι πίνακες είναι στο tackle-core.js */
 var TECH=[['slow',T('Slow pitch jigging','Slow pitch jigging'),['slow']],['jig',T('Jigging (μεταλλικά jig)','Jigging (metal jigs)'),['jig','slow','inch','micro']],['cast',T('Casting / spinning','Casting / spinning'),['jig','micro','minnow','popper','pencil','crank','jerk','soft','head','spoon','spin','vib']],['pop',T('Popping / επιφάνεια','Popping / surface'),['popper','pencil']],['egi',T('Καλαμαριά (eging)','Squid (eging)'),['egi']],['bottom',T('Βυθός / tai rubber','Bottom / tai rubber'),['tai','inch','sabiki','soft','head','octo']],['troll',T('Συρτή (trolling)','Trolling'),['troll','trsq','skirt','feather','minnow','crank']],['any',T('Γενικό','General'),[]]];

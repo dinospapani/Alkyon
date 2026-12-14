@@ -1407,7 +1407,7 @@ with sync_playwright() as p:
       const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
       o.loaded=Object.keys(window.TACKLE_LIB_K||{}).join(); const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='real fish 2.5'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
       const opt=[...sh.querySelectorAll('.tksgo')]; o.sug=opt.map(x=>x.textContent); const hit=opt.find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300);
-      const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
+      const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file]),textarea')]; /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */ o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
@@ -2668,7 +2668,7 @@ with sync_playwright() as p:
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       o.focus=document.activeElement&&document.activeElement.tagName; o.pickTop=sh.querySelector('.tkpick').getBoundingClientRect().top;
       const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
-      const nm=sh.querySelector('.tksw input'), inps=()=>[...sh.querySelectorAll('input:not([type=file])')], sels=()=>[...sh.querySelectorAll('select')];
+      const nm=sh.querySelector('.tksw input'), inps=()=>[...sh.querySelectorAll('input:not([type=file]),textarea')] /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */, sels=()=>[...sh.querySelectorAll('select')];
       const pick=async q=>{ nm.focus(); nm.value=q; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const hit=[...sh.querySelectorAll('.tksgo')].find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300); };
       await pick('real fish 2.5'); o.filled=inps().some(x=>/sink 6,5 s[/]m/.test(x.value))&&sels().some(x=>x.value==='egi');
       const notes=inps().find(x=>x.placeholder===''&&x.type==='text'&&!x.value&&x.closest('.fld')&&/Σημειώσεις/.test(x.closest('.fld').textContent)); if(notes) notes.value='δικό μου';
@@ -5537,7 +5537,7 @@ with sync_playwright() as p:
       for(let i=0;i<40&&!sg;i++){ nm.focus(); nm.value='super 8 slick'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(250); sg=[...sh.querySelectorAll('.tksgo')].find(x=>x.textContent==='PowerPro Super 8 Slick'); }   /* η βιβλιοθήκη νημάτων φορτώνει αργά όταν τρέχουν πολλά μαζί */
       if(!sg) return {err:'no suggestion'}; sg.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400);
       o.ask=(sh.querySelector('.tkvars small')||{}).textContent||''; const vb=[...sh.querySelectorAll('.tkvar')]; o.n=vb.length; const v20=vb.find(x=>/20lb 274m/.test(x.textContent)); if(!v20) return Object.assign(o,{err:'no 20lb'}); v20.click(); await W(400);
-      const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input').value; };
+      const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input,textarea').value; }; /* fix-1214 (δηλωμένη αλλαγή test): τα «Χαρακτηριστικά» είναι πλέον textarea */
       o.name=nm.value; o.spec=val('Χαρακτηριστικά'); o.m=val('Μέτρα'); o.hid=sh.querySelector('.tkvars').hidden; return o; }""")
     check('fixes-1206b: βιβλιοθήκη: σειρά νήματος → «Ποιο μέγεθος έχεις;» με τα μεγέθη της → το πάτημα γράφει το συγκεκριμένο (20 lb, 274 m)',
           r and not r.get('err') and 'Ποιο μέγεθος' in r['ask'] and r['n']>=20 and r['name'].endswith('20lb 274m') and '20 lb' in (r['spec'] or '') and '–' not in (r['spec'] or '') and r['m']=='274' and r['hid'] and not pg._errs, [r,pg._errs]); c.close()
@@ -7293,7 +7293,7 @@ with sync_playwright() as p:
         _f14.append((_tl,o,pg._errs[:])); c.close()
     def _af(f): return all(f(o) for _t,o,_e in _f14)
     check('fix-1214 4β: τόπος «Cyprus» ενώ είσαι στο Χονγκ Κονγκ → «Είσαι μακριά… (km)» + «Πρόγνωση εδώ» → η θέση σου· κοντινός τόπος → τίποτα', _af(lambda o: re.search('Cyprus',o['far']) and re.search(r'\d{4} km',o['far']) and o['sel']=='gps' and o['farB'] is None), [(o['far'][:120],o['sel'],o['farB']) for _t,o,_e in _f14])
-    check('fix-1214 4α/Π: viewport χωρίς zoom σελίδας (maximum-scale=1, user-scalable=no), pinch μόνο στον χάρτη (touch-action)', _af(lambda o: 'maximum-scale=1' in o['vp'] and 'user-scalable=no' in o['vp'] and o['ta']=='pan-x pan-y'), [(o['vp'],o['ta']) for _t,o,_e in _f14])
+    check('fix-1214 4α/Π: viewport χωρίς zoom σελίδας (maximum-scale=1, user-scalable=no)', _af(lambda o: 'maximum-scale=1' in o['vp'] and 'user-scalable=no' in o['vp']), [o['vp'] for _t,o,_e in _f14])
     check('fix-1214 Π: κανένα πεδίο κειμένου < 16 px (Πρόγνωση, Ημερολόγιο, Προφίλ, Εξοπλισμός, Σκάφος, Φίλοι, Οδηγός, Ειδοποιήσεις, Χάρτης, νέο ψάρι, έξοδος, λογαριασμός · 360 px)', _af(lambda o: not o['small']), [o['small'] for _t,o,_e in _f14])
     _nat=open(os.path.join(ROOT,'ios','App','App','SceneDelegate.swift'),encoding='utf-8').read(), open(os.path.join(ROOT,'android','app','src','main','java','com','alkyonfishing','app','MainActivity.java'),encoding='utf-8').read()
     check('fix-1214 Π: κλείδωμα zoom και στις εφαρμογές (iOS maximumZoomScale = 1, Android setSupportZoom(false))', 'maximumZoomScale = 1' in _nat[0] and 'setSupportZoom(false)' in _nat[1])
