@@ -1640,3 +1640,14 @@ body.scaim .sctk b{display:inline;font:700 10.5px system-ui,sans-serif;opacity:.
 /* quicklog (1.14.271): στην έξοδο και στη δοκιμή συρτής η κάρτα της μέρας δεν σκεπάζει το 🐟· τα κουμπιά πάνω από την κάρτα (45) και το dock (40) */
 body.ontrip .daycard,body.maptrip .daycard,body.trsim .daycard{display:none!important}
 body.maptrip .fishbtns,body.trsim .fishbtns{z-index:46}
+/* sect-p2 (1.14.277, έλεγχος testers 11/12 P2 13–15): γράμματα ≥ 12 px, στόχοι αφής 44 px, λέξη στα 🧭 / ⇕, αντίθεση */
+.sectp .sce{font-size:12px}
+.sectp .scleg{font-size:12px}
+.sectp .scaim button.scdist{min-height:44px}
+.sectp .scscb{min-height:44px}
+.sectp .sctlr input{min-height:44px}
+.sectp .sch .schcmp,.sectp .scmx{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:52px;min-height:44px;border-radius:14px;padding:2px 4px;line-height:1}
+.sectp .sch .schcmp span,.sectp .scmx span{font-size:18px;line-height:1.1}
+.sectp .sch .schcmp small,.sectp .scmx small{font:700 12px system-ui,sans-serif;line-height:1.1}
+.sectp .sch .schcmp{color:#1a0a04}
+@media (orientation:landscape) and (max-height:560px){ .sectp .scmx{display:none} }

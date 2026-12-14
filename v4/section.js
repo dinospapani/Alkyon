@@ -25,7 +25,7 @@ var KMODE='alkyon-sect-mode', KLEV='alkyon-sect-lev', mode=ls.get(KMODE,'sec')==
 function isMapMode(){ return !landscape()&&(mode==='map'||mdrag||!!compass); } /* οριζόντια: πάντα χάρτης + Τομή δίπλα-δίπλα */
 function landscape(){ return window.innerWidth>window.innerHeight&&window.innerHeight<=560; }
 function applyMode(refit){ if(!pan) return; var m=isMapMode(); pan.classList.toggle('mmap',m); pan.classList.toggle('mbig',!m&&lev==='l'&&!landscape());   /* review: όχι στο οριζόντιο */ document.body.classList.toggle('sectmap',m);
-  var b=pan.querySelector('.scmx'); if(b){ b.textContent='⇕'; b.dataset.lev=lev; b.setAttribute('aria-label',T('Μέγεθος: ','Size: ')+(lev==='s'?T('μικρό','small'):lev==='l'?T('μεγάλο','large'):T('μεσαίο','medium'))+T(' · πάτα για αλλαγή',' · tap to change')); b.removeAttribute('aria-pressed'); }
+  var b=pan.querySelector('.scmx'); if(b){ b.replaceChildren(h('span',{'aria-hidden':'true',text:'⇕'}),h('small',{text:T('Μέγεθος','Size')})); /* sect-p2 15: λέξη κάτω από το εικονίδιο */ b.dataset.lev=lev; b.setAttribute('aria-label',T('Μέγεθος: ','Size: ')+(lev==='s'?T('μικρό','small'):lev==='l'?T('μεγάλο','large'):T('μεσαίο','medium'))+T(' · πάτα για αλλαγή',' · tap to change')); b.removeAttribute('aria-pressed'); }
   if(st&&lay&&B.sectAim) try{ B.sectAim.map(lay); }catch(e){} if(refit&&st) requestAnimationFrame(function(){ req(); fit(); }); }
 function setMode(m){ lev=m==='map'||m==='s'?'s':m==='l'?'l':'m'; mode=lev==='s'?'map':'sec'; ls.set(KMODE,mode); ls.set(KLEV,lev); applyMode(true); }
 function cycleLev(){ setMode(lev==='m'?'s':lev==='s'?'l':'m'); }
@@ -323,7 +323,7 @@ function paint(){ raf=0; if(!st||!cv||!pan||pan.hidden) return; var P=st.P||[]; 
   /* Dinos 14/12 03:02: η «εκτίμηση» κοντά στην ακτή δεν μοιάζει με πραγματικό βυθό — αχνή, με λεπτή διαγράμμιση και ετικέτα */
   (function(){ var ei=-1, ee=-1; c.save(); c.beginPath(); var any=false; for(var q=0;q<P.length-1;q++){ if(P[q].src!=='est'||P[q].z==null) continue; any=true; if(ei<0) ei=q; ee=q; c.rect(pts[q].x,pts[q].y,pts[q+1].x-pts[q].x+0.8,Hb); }
     if(any){ c.clip(); c.fillStyle='rgba(6,23,31,.55)'; c.fillRect(0,0,W,Hb); c.strokeStyle='rgba(230,241,242,.35)'; c.lineWidth=1; for(var dd=-Hb;dd<W;dd+=6){ c.beginPath(); c.moveTo(dd,Hb); c.lineTo(dd+Hb,0); c.stroke(); } } c.restore();
-    if(any){ var ex=(pts[ei].x+pts[ee+1>pts.length-1?ee:ee+1].x)/2, ey=Hb-8, sp=Math.abs(pts[Math.min(pts.length-1,ee+1)].x-pts[ei].x), tx=T('εκτίμηση, όχι μέτρηση','estimate, not measured'); c.save(); c.font='700 11px system-ui,sans-serif'; if(c.measureText(tx).width+10>sp*1.6) tx=T('εκτίμηση','estimate'); var tw=c.measureText(tx).width+10; c.fillStyle='rgba(6,23,31,.85)'; c.fillRect(Math.max(2,ex-tw/2),ey-12,tw,16); c.fillStyle='#ffd27a'; c.textAlign='center'; c.fillText(tx,Math.max(2+tw/2,ex),ey); c.restore(); } })();
+    if(any){ var ex=(pts[ei].x+pts[ee+1>pts.length-1?ee:ee+1].x)/2, ey=Hb-8, sp=Math.abs(pts[Math.min(pts.length-1,ee+1)].x-pts[ei].x), tx=T('εκτίμηση, όχι μέτρηση','estimate, not measured'); c.save(); c.font='700 12px system-ui,sans-serif'; if(c.measureText(tx).width+10>sp*1.6) tx=T('εκτίμηση','estimate'); var tw=c.measureText(tx).width+10; c.fillStyle='rgba(6,23,31,.85)'; c.fillRect(Math.max(2,ex-tw/2),ey-12,tw,16); c.fillStyle='#ffd27a'; c.textAlign='center'; c.fillText(tx,Math.max(2+tw/2,ex),ey); c.restore(); } })();
   var vg=c.createLinearGradient(0,0,0,Hb); vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(4,16,22,.3)'); c.fillStyle=vg; c.fillRect(0,0,W,Hb); c.restore();
   /* ζώνη αβεβαιότητας */
   c.beginPath(); P.forEach(function(q,i2){ if(q.z==null||q.unk) return; var y3=Y(zs[i2]-lvl-unc(q)); c.lineTo(pts[i2].x,y3); }); for(i=P.length-1;i>=0;i--){ var q4=P[i]; if(q4.z==null||q4.unk) continue; c.lineTo(pts[i].x,Y(zs[i]-lvl+unc(q4))); } c.closePath(); c.fillStyle='rgba(255,255,255,.08)'; c.fill();
@@ -339,18 +339,18 @@ function paint(){ raf=0; if(!st||!cv||!pan||pan.hidden) return; var P=st.P||[]; 
   for(i=0;i<P.length;i++){ if(K[i]!=='cymo'||r()>.12) continue; for(var t2=0;t2<4;t2++){ var hc=Math.max(3,sc*0.35)*(0.6+r()*0.7); blade(pts[i].x+(r()-.5)*3,pts[i].y+1,hc,0.9,(r()-.5)*hc*.9,['#789d53','#a4b96a','#557b48'][Math.floor(r()*3)]); } }
   /* σπάει το κύμα */
   var hs=hsAt(st.t||0); if(hs!=null&&hs>0.1){ var lastX=null, sx0=null; for(i=0;i<P.length;i++){ if(P[i].z!=null&&!P[i].unk&&!P[i].land&&P[i].z>0&&zs[i]<1.3*hs&&P[i].d>0){ c.fillStyle='rgba(255,255,255,.7)'; c.fillRect(pts[i].x,Y(-lvl)-1,pts[Math.min(i+1,P.length-1)].x-pts[i].x+.6,3); if(hs>0.5){ c.fillStyle='rgba(150,130,90,.22)'; c.fillRect(pts[i].x,Y(-lvl)+1,pts[Math.min(i+1,P.length-1)].x-pts[i].x+.6,Math.max(4,Y(Math.min(zs[i],1.2*hs)-lvl)-Y(-lvl))); } /* sect-a: πιο θολή λωρίδα όπου σπάει κύμα > 0,5 m (εκτίμηση) */ lastX=pts[i].x; } }
-    if(lastX!=null){ c.fillStyle='#fff'; c.font='600 10px system-ui,sans-serif'; c.textAlign='left'; var wbT='← '+T('σπάει το κύμα','waves break'), wbX=Math.min(lastX+4,W-90); c.fillText(wbT,wbX,Y(-lvl)+12); st.wbt={x:wbX,w:c.measureText(wbT).width,y:Y(-lvl)+12}; } else st.wbt=null; } else st.wbt=null;
+    if(lastX!=null){ c.fillStyle='#fff'; c.font='600 12px system-ui,sans-serif'; c.textAlign='left'; var wbT='← '+T('σπάει το κύμα','waves break'), wbX=Math.min(lastX+4,W-90); c.fillText(wbT,wbX,Y(-lvl)+12); st.wbt={x:wbX,w:c.measureText(wbT).width,y:Y(-lvl)+12}; } else st.wbt=null; } else st.wbt=null;
   /* επιφάνεια */
   c.strokeStyle='#7fd0ff'; c.lineWidth=2.2; c.beginPath(); var sOn=false; for(i=0;i<P.length;i++){ if(P[i].land){ sOn=false; continue; } var sx=pts[i].x, sx2=i+1<P.length?pts[i+1].x:X(st.L); if(!sOn){ c.moveTo(sx,Y(-lvl)); sOn=true; } c.lineTo(i+1<P.length&&P[i+1].land?sx:sx2,Y(-lvl)); } c.stroke();
   /* ψάρια σου με βάθος, κοντά στη γραμμή */
   (st.fishOn||[]).forEach(function(f){ var fx=X(f.d), fy=Y(f.z); c.fillStyle='#ffd23f'; c.beginPath(); c.arc(fx,fy,3.5,0,7); c.fill(); c.strokeStyle='#06171f'; c.lineWidth=1; c.stroke(); });
   /* σημάδια */
-  c.font='700 11px system-ui,sans-serif'; c.textAlign='center';
+  c.font='700 12px system-ui,sans-serif'; c.textAlign='center';
   ticks(st.L).forEach(function(m){ var q=P[Math.round(m/st.L*(P.length-1))]; if(!q) return; var xx=X(m); c.setLineDash([4,3]); c.strokeStyle='#ef7d57'; c.lineWidth=1.4; c.beginPath(); c.moveTo(xx,Y(-lvl)); c.lineTo(xx,q.land?Y(-lvl):q.z==null||q.unk?Y(zmax*0.45):Y(q.z)); c.stroke(); c.setLineDash([]);
     if(q.z==null||q.unk||q.land) return; c.fillStyle='#ef7d57'; c.beginPath(); c.arc(xx,Y(q.z),4.5,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.2; c.stroke(); });
   /* section-land: ετικέτα «Στεριά» πάνω σε κάθε κομμάτι στεριάς */
-  (function(){ var a2=-1; for(var q=0;q<=P.length;q++){ var on2=q<P.length&&P[q].land; if(on2&&a2<0) a2=q; if(!on2&&a2>=0){ var x1=pts[a2].x, x2=pts[q-1].x; if(x2-x1>28){ c.fillStyle='rgba(255,246,220,.9)'; c.font='700 11px system-ui,sans-serif'; c.textAlign='center'; c.fillText(T('Στεριά','Land'),(x1+x2)/2,Y(-lvl)+(Hb-Y(-lvl))*0.35); } a2=-1; } } })();
-  if(K.indexOf('?')>=0){ var ui=K.indexOf('?'), ue=K.lastIndexOf('?'), ux=(pts[ui].x+pts[ue].x)/2; c.font='700 11px system-ui,sans-serif'; var tx=LD?T('Φόρτωση βάθους…','Loading depth…'):T('Άγνωστο βάθος εδώ','Depth unknown here'), tw=c.measureText(tx).width;
+  (function(){ var a2=-1; for(var q=0;q<=P.length;q++){ var on2=q<P.length&&P[q].land; if(on2&&a2<0) a2=q; if(!on2&&a2>=0){ var x1=pts[a2].x, x2=pts[q-1].x; if(x2-x1>28){ c.fillStyle='rgba(255,246,220,.9)'; c.font='700 12px system-ui,sans-serif'; c.textAlign='center'; c.fillText(T('Στεριά','Land'),(x1+x2)/2,Y(-lvl)+(Hb-Y(-lvl))*0.35); } a2=-1; } } })();
+  if(K.indexOf('?')>=0){ var ui=K.indexOf('?'), ue=K.lastIndexOf('?'), ux=(pts[ui].x+pts[ue].x)/2; c.font='700 12px system-ui,sans-serif'; var tx=LD?T('Φόρτωση βάθους…','Loading depth…'):T('Άγνωστο βάθος εδώ','Depth unknown here'), tw=c.measureText(tx).width;
     c.fillStyle='rgba(6,23,31,.88)'; c.fillRect(Math.max(2,Math.min(W-tw-14,ux-tw/2-6)),Y(-lvl)+(H-pb-Y(-lvl))*0.4-12,tw+12,18); c.fillStyle='#fff'; c.fillText(tx,Math.max(8+tw/2,Math.min(W-tw/2-8,ux)),Y(-lvl)+(H-pb-Y(-lvl))*0.4+1); }
   /* section-land: η ζώνη του είδους γράφεται μόνο όταν φαίνεται στο γράφημα· αλλιώς «πιο βαθιά» */
   if(st.band&&st.band.a<zmax-0.2){ var bIn=true; c.fillStyle=bIn?'#3ccf8e':'rgba(60,207,142,.75)'; c.font=(bIn?'700 ':'600 ')+'11px system-ui,sans-serif'; c.textAlign='right'; var bnm=B.sectAim&&B.sectAim._nm?B.sectAim._nm(st.band.sp):st.band.sp, byT=Y(st.band.a-lvl);   /* sect-ux3 Β: όνομα στόχου στη γλώσσα σου, πάνω στο όριο της ζώνης */
@@ -363,7 +363,7 @@ function paint(){ raf=0; if(!st||!cv||!pan||pan.hidden) return; var P=st.P||[]; 
   /* sect-b: πού πέφτει το δόλωμα (με τον άνεμο της ώρας) */
   if(st.cast){ var xl=X(Math.min(st.L,st.cast.x)); c.strokeStyle='#7fe3ff'; c.lineWidth=2; c.setLineDash([2,3]); c.beginPath(); c.moveTo(xl,pt); c.lineTo(xl,st.cast.z!=null?Y(st.cast.z-lvl):Y(-lvl)); c.stroke(); c.setLineDash([]);
     c.fillStyle='#7fe3ff'; c.beginPath(); c.moveTo(xl,Y(-lvl)-2); c.lineTo(xl-5,Y(-lvl)-11); c.lineTo(xl+5,Y(-lvl)-11); c.closePath(); c.fill();
-    c.font='700 10px system-ui,sans-serif'; c.textAlign=xl>W-70?'right':'left'; c.fillText('~'+Math.round(st.cast.x)+' m',xl+(xl>W-70?-7:7),Y(-lvl)-4); }
+    c.font='700 12px system-ui,sans-serif'; c.textAlign=xl>W-70?'right':'left'; c.fillText('~'+Math.round(st.cast.x)+' m',xl+(xl>W-70?-7:7),Y(-lvl)-4); }
   var wd0=window.AlkyonCast&&st.set!==false?windNow():null; if(wd0&&wd0.kn>=1){ var AC=window.AlkyonCast, wr0=AC.windRel(wd0.kn,wd0.dir,st.brg), ww0=AC.windWord?AC.windWord(wd0.dir,st.brg):null, ax=W-pr-44, ay=pt+6, ang=Math.atan2(wr0.cross,wr0.along), L0=13;
     /* sect-p1 P1-11: το βέλος δείχνει από πάνω προς τα πού φυσά ως προς τη ρίψη (→ ούριος, ← κόντρα, ↑/↓ πλάγιος) και γράφει τη λέξη, όχι μόνο το πρόσημο */
     c.save(); c.translate(ax,ay); c.rotate(ang); c.strokeStyle='#e8f4f8'; c.fillStyle='#e8f4f8'; c.lineWidth=2.2; c.beginPath(); c.moveTo(-L0,0); c.lineTo(L0-4,0); c.stroke(); c.beginPath(); c.moveTo(L0+2,0); c.lineTo(L0-6,-5); c.lineTo(L0-6,5); c.closePath(); c.fill(); c.restore();
@@ -373,7 +373,7 @@ function paint(){ raf=0; if(!st||!cv||!pan||pan.hidden) return; var P=st.P||[]; 
   /* cop-sect: θερμοκλινές (λωρίδα) + θερμοκρασία δίπλα στον άξονα βάθους */
   if(st.cop&&st.cop.P){ var cpP=st.cop.P, th=st.cop.th, Uu=window.AlkyonUnits, ft=function(t){ return Uu&&Uu.temp?Uu.temp(t,1):B.num(t,1)+'°'; };
     if(th&&th.top<zmax){ var y1=Y(th.top-lvl), y2=Y(Math.min(zmax,th.bot)-lvl); c.fillStyle='rgba(239,125,87,.13)'; c.fillRect(pl,y1,W-pl-pr,Math.max(2,y2-y1)); c.strokeStyle='rgba(239,125,87,.55)'; c.lineWidth=1; c.setLineDash([5,4]); c.beginPath(); c.moveTo(pl,y1); c.lineTo(W-pr,y1); c.stroke(); c.setLineDash([]);
-      c.fillStyle='#ef9a7a'; c.font='600 10px system-ui,sans-serif'; c.textAlign='left'; c.fillText(T('θερμοκλινές','thermocline'),pl+4,Math.min(Hb-3,y1+11)); }
+      c.fillStyle='#ef9a7a'; c.font='600 12px system-ui,sans-serif'; c.textAlign='left'; c.fillText(T('θερμοκλινές','thermocline'),pl+4,Math.min(Hb-3,y1+11)); }
     /* sect-aim 1.14.236 (Dinos 9/12 22:30): θερμοκλινές πιο βαθιά από τη θάλασσα της εικόνας → όχι ετικέτα πάνω στο γράφημα (μένει στις λεπτομέρειες) */
     c.font='9px system-ui,sans-serif'; c.textAlign='right'; c.fillStyle='#ef9a7a'; var tPrev=null; [0,0.5,1].forEach(function(fz){ var zz=fz*zmax*0.92; if(zz>cpP[cpP.length-1].d) return; var tv=tAtD(cpP,zz); if(tv==null||(tPrev!=null&&Math.abs(tv-tPrev)<0.3)) return; tPrev=tv; c.fillText(ft(tv),W-pr-2,Y(zz-lvl)+(fz===0?24:3)); }); }
   /* άξονες */
@@ -566,7 +566,7 @@ function panel(){ if(pan) return pan; var tl=h('input',{type:'range',class:'sctl
     h('button',{type:'button',class:'scgrab','aria-hidden':'true',tabindex:'-1',onclick:cycleLev}),
     h('div',{class:'sch'},h('b',{text:T('Τομή','Section'),'aria-label':T('Τομή βυθού','Seabed section')}),h('span',{class:'scdir'}),
       h('button',{type:'button',class:'scscb','aria-haspopup':'true','aria-label':T('Μήκος γραμμής','Line length'),onclick:function(){ var c=pan.querySelector('.scsc'); c.classList.toggle('open'); }}),
-      h('button',{type:'button',class:'sccomp schcmp','aria-label':T('Στόχευσε με το κινητό','Aim with your phone'),title:T('Στόχευσε με το κινητό','Aim with your phone'),onclick:toggleCompass,text:'🧭'}),
+      h('button',{type:'button',class:'sccomp schcmp','aria-label':T('Στόχευσε με το κινητό','Aim with your phone'),title:T('Στόχευσε με το κινητό','Aim with your phone'),onclick:toggleCompass},h('span',{'aria-hidden':'true',text:'🧭'}),h('small',{text:T('Στόχευσε','Aim')})), /* sect-p2 15: λέξη κάτω από το εικονίδιο */
       h('button',{type:'button',class:'scmx',onclick:cycleLev}),
       h('button',{type:'button',class:'scx','aria-label':T('Κλείσιμο','Close'),text:'✕',onclick:close})),
     h('div',{class:'chips scsc'},SCALES.map(function(s){ return h('button',{type:'button',class:'chip sm','data-l':String(s[0]),'aria-label':s[1]+' '+s[0]+' m',onclick:function(){ pan.querySelector('.scsc').classList.remove('open'); setL(s[0]); }},h('span',{text:s[1]}),h('small',{text:s[0]+' m'})); })),

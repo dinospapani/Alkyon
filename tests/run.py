@@ -3981,6 +3981,22 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-p2 1.14.277 (έλεγχος testers 11/12 P2 13–15): γράμματα Τομής ≥ 12 px, στόχοι αφής ≥ 44 px, λέξεις στα 🧭/⇕')
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
+        c.add_init_script(init(lang=_tl,prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(3500);
+          const p=document.querySelector('.sectp'), vis=e=>{ const r=e.getBoundingClientRect(), s=getComputedStyle(e); return r.width>0&&r.height>0&&s.visibility!='hidden'; };
+          o.small=[...p.querySelectorAll('*')].filter(e=>vis(e)&&[...e.childNodes].some(n=>n.nodeType==3&&n.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<12).map(e=>e.className+':'+e.textContent.trim().slice(0,20)).slice(0,6);
+          o.tiny=[...p.querySelectorAll('button,input,select,[role=button]')].filter(e=>vis(e)&&!e.closest('.leaflet-control-attribution')&&!e.classList.contains('scgrab')).filter(e=>{ const r=e.getBoundingClientRect(); return r.height<44||r.width<44; }).map(e=>e.className+':'+Math.round(e.getBoundingClientRect().width)+'x'+Math.round(e.getBoundingClientRect().height)).slice(0,6);
+          const cm=p.querySelector('.sch .schcmp'), mx=p.querySelector('.scmx'); o.cmp=cm?cm.innerText.replace(/\s+/g,' '):''; o.mx=mx?mx.innerText.replace(/\s+/g,' '):''; return o; }""")
+        EL=_tl=='el'
+        check('sect-p2 ('+_tl+'): κανένα ορατό κείμενο της Τομής κάτω από 12 px', not r['small'], r)
+        check('sect-p2 ('+_tl+'): κουμπιά και πεδία της Τομής ≥ 44 px', not r['tiny'], r)
+        check('sect-p2 ('+_tl+'): 🧭 γράφει «'+('Στόχευσε' if EL else 'Aim')+'», ⇕ γράφει «'+('Μέγεθος' if EL else 'Size')+'»', (('Στόχευσε' in r['cmp'] and 'Μέγεθος' in r['mx']) if EL else ('Aim' in r['cmp'] and 'Size' in r['mx'])), r)
+        check('sect-p2 ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-p1 1.14.275 (★★ 18/12, έλεγχος testers 11/12): P0-4β ⚠ βράχια = λίστα · P1-6 εύρος βάθους «3–9 m» · P1-11 άνεμος με λέξη στο γράφημα')
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
@@ -4114,7 +4130,7 @@ with sync_playwright() as p:
         check('sect-aim ('+lang+'): «Βάλε»: καλαμαριέρα με νούμερο (#2.5/3.0/3.5) και πηγή «συνήθης πρακτική»', r['lureVis'] and __import__('re').search(r'#[23][.,][05]',r['lure']) and (('συνήθης πρακτική' in r['lure']) if EL else ('common practice' in r['lure'])), r['lure'])
         check('sect-aim ('+lang+'): 3 πλακίδια (βράχος/φεγγάρι/νερό) και πλαίσιο ανέμου/ρεύματος στον χάρτη, καρφίτσα πτώσης', ('κύμα' in r['tiles'] if EL else 'waves' in r['tiles']) and 'kn' in r['pills'] and r['pin'], r)
         check('sect-aim ('+lang+'): φως/νερό/ρεύμα/σετ στις κλειστές «Λεπτομέρειες»', r['det'], r)
-        check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=128, r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β: πάντα 2 γραμμές (ενέργεια + «Καλύτερα»), μεγαλύτερα γράμματα   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Α: +1 γραμμή «Η βολή σου» μόνο όταν η γραμμή δείχνει αλλού
+        check('sect-aim β ('+lang+'): v2 — μήκος «150 m ▾» στην κεφαλίδα, στόχοι σε μία σειρά, κάρτα «Ρίξε» δύο γραμμών', r['scb'].startswith('150 m') and r['tgH']<=56 and r['aimH']<=144, r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-p2: ο σύνδεσμος «βαθμονόμησε» έγινε 44 px (στόχος αφής) → +16 px στην κάρτα   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β: πάντα 2 γραμμές (ενέργεια + «Καλύτερα»), μεγαλύτερα γράμματα   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Α: +1 γραμμή «Η βολή σου» μόνο όταν η γραμμή δείχνει αλλού
         check('sect-aim β ('+lang+'): καθαρός χάρτης — ένα πλαίσιο άνεμος|ρεύμα, χωρίς βέλη και «καλύτερα», μία ετικέτα μέσα στο ορατό κομμάτι και όχι κάτω από το πλαίσιο, με 30/60/90 στη γραμμή',
               r['cap']==1 and r['arrows']==0 and r['bestLbl']==0 and r['labels']==1 and r['lblIn'] and r['lblCap'] and r['tick'], r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ fix-1211 (Dinos 11/12 00:54 «δεν φαίνονται τα 30, 60, 90 m»): τα 30/60/90 φαίνονται ΚΑΙ στη μεσαία Τομή
         check('sect-aim β ('+lang+'): ⇕ μικρό (φύλλο < 40 %, «πού» + μίνι Τομή, αχνά σημάδια) → μεγάλο → μεσαίο · το θυμάται', r['mapH']<0.4*r['mapVH'] and r['mini'] and 80<=r['cvMini']<=110 and r['mode']=='map' and r['tickMap'] and r['big'] and r['bigH']>r['h0']+20 and r['lev']=='l' and abs(r['backH']-r['h0'])<4, r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ sect-ux3 Β

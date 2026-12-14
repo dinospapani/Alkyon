@@ -175,7 +175,7 @@ function chart(c,o){ S=SEC().state(); var p=plan; if(!S||!p||!p.line||p.line.bad
   var col=good?'#3ccf8e':'#ffd23f'; c.save(); c.strokeStyle=col; c.lineWidth=2.5; c.setLineDash([5,4]); c.beginPath(); c.moveTo(x,ys); c.lineTo(x,yb); c.stroke(); c.setLineDash([]);
   c.fillStyle=col; c.beginPath(); c.arc(x,yb,6,0,7); c.fill(); c.strokeStyle='#06231a'; c.lineWidth=2; c.stroke();
   if(e.dr>=1&&e.de){ var dx=e.dr*Math.cos(((p.ctx.cur?p.ctx.cur.dir:0)-S.brg)*D2R); c.strokeStyle='#4fd8ff'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x,ys+4); c.quadraticCurveTo(x,(ys+yb)/2,X0(Math.max(0,Math.min(S.L,e.x+dx))),yb-6); c.stroke(); c.setLineDash([]); }
-  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 11px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; 
+  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 12px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; 
   var ly=yb-30; if(ly<o.pt+46) ly=yb+10; if(ly+20>o.Hb-2) ly=Math.max(o.pt+46,yb-30); if(wb&&lx<wb.x+wb.w+4&&lx+w>wb.x-4&&ly<wb.y+4&&ly+20>wb.y-12) ly=(wb.y+8+20<=o.Hb-2)?wb.y+8:Math.max(o.pt+2,wb.y-36);   /* review: έλεγχος και κάθετα */   /* fix-1211: η ετικέτα δίπλα στην κουκίδα της, όχι στην πάνω σειρά (άνεμος/ζώνη/κύμα/θερμοκρασία) */
   c.fillStyle=col; c.beginPath(); if(c.roundRect) c.roundRect(lx,ly,w,20,10); else c.rect(lx,ly,w,20); c.fill(); c.fillStyle='#06231a'; c.textAlign='left'; c.fillText(t,lx+7,ly+14); c.restore(); }
 /* ---------- χάρτης ---------- */
