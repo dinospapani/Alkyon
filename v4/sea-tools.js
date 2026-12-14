@@ -84,8 +84,15 @@ function wxCheck(f){
   var LM=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24};
   var rising=(cur&&cur.wind!=null&&mxW-cur.wind>=7), bad=mxW>=LM.wind+8||mxG>=LM.gust+6||mxV>=LM.wave*2, warn=!bad&&(mxW>LM.wind||mxV>LM.wave||mxG>LM.gust||rising), anc=!!ls.get('alkyon-anchor',null);
   var txt=T('Άνεμος έως ','Wind up to ')+(U?U.wind(mxW):Math.round(mxW)+' kn')+(mxV?', '+T('κύμα ','waves ')+(U?U.wave(mxV):mxV+' m'):'')+(at?' '+T('γύρω στις ','around ')+at:'');
-  if(bad&&once('bad',3*3600000)) notify(T('⚠ Δυνατός καιρός σε λίγες ώρες','⚠ Rough weather within hours'),txt);
-  else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)) notify(T('Ο καιρός δυναμώνει','Weather is picking up'),txt);
+  /* fix-1214 3 (Dinos 14/12): ο τίτλος λέει ΤΙ πέρασε το όριο (π.χ. «Κύμα έως 1,5 m γύρω στις 15:00»), όχι γενικό «Δυνατός καιρός» με άνεμο 3 Bft·
+     και ότι είναι ειδοποίηση ασφάλειας με τα δικά σου όρια (διαφορετική από τις ειδοποιήσεις πρόγνωσης). */
+  function why(){ var atV='', atG=''; next.forEach(function(x){ if((x.wave||0)===mxV&&!atV) atV=x.t.slice(11,16); if((x.gust||0)===mxG&&!atG) atG=x.t.slice(11,16); });
+    var r=[[mxV/(LM.wave||1),T('Κύμα έως ','Waves up to ')+(U?U.wave(mxV):mxV+' m'),atV],[mxW/(LM.wind||1),T('Άνεμος έως ','Wind up to ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at],[mxG/(LM.gust||1),T('Ριπές έως ','Gusts up to ')+(U?U.wind(mxG):Math.round(mxG)+' kn'),atG]].sort(function(a,b){ return b[0]-a[0]; })[0];
+    if(rising&&r[0]<=1) r=[0,T('Ο άνεμος δυναμώνει: ','Wind picking up: ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at];
+    return '⚠ '+r[1]+(r[2]?' '+T('γύρω στις ','around ')+r[2]:''); }
+  var body=txt+'. '+T('Ειδοποίηση ασφάλειας με τα όριά σου (Προφίλ › Όρια ασφαλείας).','Safety alert using your limits (Profile › Safety limits).');
+  if(bad&&once('bad',3*3600000)) notify(why(),body);
+  else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)) notify(why(),body);
   var d0=f.days[0]; if(d0&&d0.win&&d0.safe){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
     if(until>=20&&until<=75&&once('win'+d0.date,20*3600000)) notify(T('Έρχεται καλή ώρα για ψάρεμα','A good fishing window is coming'),T('Ξεκινά σε ~','Starts in ~')+until+T(' λεπτά (',' min (')+B.pad(d0.win.s)+':00–'+B.pad(d0.win.e+1)+':00)'); }
 }

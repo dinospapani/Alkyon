@@ -71,7 +71,7 @@ function draw(){
   var c=h('section',{class:'card'}), perm=('Notification' in window)?Notification.permission:'denied';
   var on=h('input',{type:'checkbox',checked:!!n.on}); on.addEventListener('change',function(){ var q=nt();
     if(on.checked){ if(!('Notification' in window)){ on.checked=false; B.toast(T('Αυτός ο browser δεν υποστηρίζει ειδοποιήσεις.','This browser does not support notifications.')); return; }
-      Notification.requestPermission().then(function(p){ if(p!=='granted'){ on.checked=false; B.toast(T('Δεν δόθηκε άδεια για ειδοποιήσεις. Άλλαξέ το από τις ρυθμίσεις του browser.','Notification permission was denied. Change it in the browser settings.')); return; } q.on=true; q.notified={}; setNt(q); periodic(true); sync().then(localCheck); }); }
+      Notification.requestPermission().then(function(p){ if(p!=='granted'){ on.checked=false; if(B.permSheet) B.permSheet('notif'); else B.toast(T('Δεν δόθηκε άδεια για ειδοποιήσεις. Άλλαξέ το από τις ρυθμίσεις του browser.','Notification permission was denied. Change it in the browser settings.')); return; } /* fix-1214 8 */ q.on=true; q.notified={}; setNt(q); periodic(true); sync().then(localCheck); }); }
     else { q.on=false; q.server=false; setNt(q); periodic(false); dropServer().then(writeCfg); msg=''; draw(); } });
   c.append(h('label',{class:'tg'},on,h('span',{text:T('Ειδοποιήσεις πρόγνωσης σε αυτό το κινητό','Forecast alerts on this phone')})),stEl=h('p',{class:'sub alst',role:'status',text:msg||stText(!!n.on,!!n.server)}));
   if(perm==='denied'&&n.on) c.append(h('p',{class:'err',text:T('Ο browser έχει μπλοκάρει τις ειδοποιήσεις για το Alkyon.','The browser has blocked notifications for Alkyon.')}));

@@ -144,6 +144,12 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.270',[T('Αν ο τόπος της Πρόγνωσης είναι πάνω από 200 km από εκεί που είσαι, η Πρόγνωση το λέει και προτείνει «Πρόγνωση εδώ»· στον χάρτη, δίπλα στις τιμές του σταυρού γράφει «Εδώ» και όχι το όνομα του τόπου.','If your Forecast place is more than 200 km from where you are, the Forecast says so and offers «Forecast here»; on the map the crosshair values say «Here», not the place name.'),
+  T('Η εφαρμογή δεν μεγεθύνεται πια ολόκληρη με δύο δάχτυλα· μόνο ο χάρτης.','The whole app no longer zooms with two fingers; only the map does.'),
+  T('Ειδοποίηση καιρού: ο τίτλος λέει τι πέρασε το όριό σου (π.χ. «Κύμα έως 1,5 m γύρω στις 15:00») και ότι είναι ειδοποίηση ασφάλειας.','Weather alert: the title says what crossed your limit (e.g. «Waves up to 1.5 m around 15:00») and that it is a safety alert.'),
+  T('Εξοπλισμός: όχι ίδιο κείμενο σε «Όνομα» και «Μάρκα / μοντέλο»· τα Χαρακτηριστικά σε πολλές γραμμές· η «Αποθήκευση» πάνω από τα κουμπιά του Android. Είδος τεχνητού: μετά την επιλογή μένει μόνο αυτή, με «Αλλαγή».','Gear: no duplicate «Name» and «Brand / model»; Specs on several lines; «Save» above the Android buttons. Lure kind: after you pick, only your pick stays, with «Change».'),
+  T('Πρόσκληση φίλου: σύνδεσμος alkyonfishing.com, ο κωδικός σε δική του γραμμή, «Αντιγραφή κωδικού»· αν επικολλήσεις όλο το μήνυμα, βρίσκει μόνη τον κωδικό.','Friend invite: an alkyonfishing.com link, the code on its own line, «Copy code»; paste the whole message and it finds the code.'),
+  T('Νυχτερινός χάρτης με ονόματα. Αν αρνηθείς κάμερα, θέση ή ειδοποιήσεις: εξήγηση και «Άνοιγμα Ρυθμίσεων».','Night map with place names. If you deny camera, location or notifications: an explanation and «Open Settings».')]],
  ['1.14.269',[T('Φράγματα Κύπρου: οι ώρες ψαρέματος (1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση) φαίνονται στην έναρξη εξόδου, στην έξοδο σε εξέλιξη και στο φύλλο του φράγματος· το νέο ψάρι εκτός ωρών δείχνει προειδοποίηση.','Cyprus reservoirs: fishing hours (1 hour before sunrise to 1 hour after sunset) show when you start a trip, during the trip and on the reservoir sheet; a new catch outside the hours shows a warning.'),
   T('Νέο ψάρι: «Αποθήκευση» και μέσα στο πληκτρολόγιο βάρους/μήκους, ώστε να μην κρύβεται.','New catch: «Save» also inside the weight/length keypad, so it is never hidden.'),
   T('Ίδιες λέξεις παντού: «Βάρκα» και «Στεριά».','The same words everywhere: «Boat» and «Shore».'),

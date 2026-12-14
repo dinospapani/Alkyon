@@ -16,6 +16,8 @@ class AlkBridgeViewController: CAPBridgeViewController {
            και η οθόνη «Ρολόι» έμενε στο «Ψάχνω ρολόι…» ενώ ο κωδικός δεν έφευγε ποτέ (ίδιο λάθος με το AlkTrip πριν την 1.14.94). */
         bridge?.registerPluginInstance(AlkWatchPlugin())
         bridge?.registerPluginInstance(AlkKeyPlugin()) /* 1.14.213 rod-key: κουμπιά έντασης / τηλεχειριστήριο κάμερας = ψάρι σε έξοδο */
+        /* fix-1214 4α (Dinos 14/12): όχι zoom σε όλη τη σελίδα (κουμπιά και ✕ έβγαιναν εκτός οθόνης). Ο χάρτης κάνει το δικό του zoom (Leaflet, με JS). */
+        if let sv = webView?.scrollView { sv.minimumZoomScale = 1; sv.maximumZoomScale = 1; sv.bouncesZoom = false }
     }
 }
 

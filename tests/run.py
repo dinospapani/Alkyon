@@ -7250,6 +7250,61 @@ with sync_playwright() as p:
         _pa.append(r); c.close()
     check('nc265: μετά από «Συνέχεια χωρίς λογαριασμό» όχι δεύτερη προτροπή στο πρώτο ψάρι· χωρίς αυτό, η προτροπή μένει', _pa==[False,True], _pa)
 
+    print('# fix-1214 (1.14.270, Dinos 14/12 08:41 «Ναι πρόσθεσε»): 4β τόπος μακριά (Χονγκ Κονγκ) · 4α/Π zoom μόνο στον χάρτη, πεδία ≥ 16 px · 3 τίτλος ειδοποίησης · 2 εξοπλισμός · 5 πρόσκληση · 9 είδος τεχνητού · 1 νυχτερινός χάρτης · 8 άδειες')
+    _f14=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':22.28,'longitude':114.16})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__f14){sessionStorage.__f14=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1');
+          localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:22.28,lon:114.16,t:Date.now()})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p3500_3300',name:'Cyprus',lat:35.0,lon:33.0,watch:false}])); localStorage.setItem('alkyon-fcsel',JSON.stringify('p3500_3300'));
+          localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stella 4000',brand:'Shimano Stella 4000',spec:'4000 · 5.8:1 · 225 g · drag 11 kg · PE 1.5-200 m · bearings 13+1',_u:1},{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',_u:1}])); }""")
+        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'arcgisonline' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } };
+          // 4β: τόπος «Cyprus» ενώ είσαι στο Χονγκ Κονγκ → σημείωση με απόσταση· «Πρόγνωση εδώ» → η θέση σου
+          const fn=document.querySelector('.farnote'); o.far=fn?fn.textContent:''; o.farB=AK.farPlace({id:'x',name:'Near',lat:22.3,lon:114.2});
+          if(fn){ [...fn.querySelectorAll('button')][0].click(); await W(600); } o.sel=JSON.parse(localStorage.getItem('alkyon-fcsel')||'null');
+          // 4α/Π: viewport και touch-action
+          o.vp=(document.querySelector('meta[name=viewport]')||{}).content||''; o.ta=getComputedStyle(document.body).touchAction;
+          // Π: κανένα πεδίο < 16 px σε οθόνες και φόρμες
+          const small=[]; const scan=nm=>document.querySelectorAll('input,textarea,select').forEach(e=>{ if(/^(hidden|checkbox|radio|range|button|submit|color|file|image|reset)$/.test(e.type)) return; const r=e.getBoundingClientRect(); if(r.width<1||r.height<1) return; for(let x=e;x;x=x.parentElement){ const c2=getComputedStyle(x); if(c2.display==='none'||c2.visibility==='hidden') return; } const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<15.95) small.push(nm+': '+e.tagName+'.'+e.className+' '+fs); });
+          for(const hh of ['#forecast','#log','#profile','#tackle','#boat','#friends','#guide','#alerts','#map']){ location.hash=hh; await W(1500); scan(hh); }
+          AK.biteForm(); await W(1100); scan('newcatch'); top().querySelector('.nctab[data-v=more]').click(); await W(200); scan('newcatch-more'); await shut();
+          AK.tripStart(); await W(1000); scan('trip'); await shut(); if(AK.authSheet){ AK.authSheet({mode:'up'}); await W(500); scan('auth'); await shut(); }
+          o.small=small;
+          // 3: τίτλος ειδοποίησης καιρού = τι πέρασε το όριο
+          const got=[]; AK.inboxAdd=(t,b)=>got.push([t,b]); const nowL=new Date(); const p2=n=>String(n).padStart(2,'0'); const d=nowL.getFullYear()+'-'+p2(nowL.getMonth()+1)+'-'+p2(nowL.getDate()), hr=nowL.getHours();
+          const hrs=[0,1,2,3,4,5].map(k=>({t:d+'T'+p2(Math.min(23,hr+k))+':00',hr:Math.min(23,hr+k),wind:6,gust:8,wave:k===2?2.0:0.4}));
+          localStorage.setItem('alkyon-wxa',JSON.stringify({t:Date.now(),lat:22.28,lon:114.16,f:{nowLocal:d+'T'+p2(hr)+':00',days:[{date:d,hours:hrs}]}})); localStorage.removeItem('alkyon-wxa-sent'); localStorage.setItem('alkyon-wxal','true');
+          document.dispatchEvent(new Event('visibilitychange')); await W(2500); o.alert=got.filter(x=>/⚠/.test(x[0]));
+          // 2 + 9: εξοπλισμός
+          location.hash='#tackle'; await W(1500); AK.tackleEdit('R1'); await W(800); let s=top(); const ins=[...s.querySelectorAll('.fld')]; const brF=ins.find(x=>/Μάρκα|Brand/.test(x.textContent)); o.brand=brF?brF.querySelector('input').value:null; const spT=s.querySelector('textarea.tkspt'); o.spec=spT?[spT.value.length, spT.scrollHeight<=spT.clientHeight+2]:null;
+          const sv=[...s.querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)); o.saveBottom=sv?getComputedStyle(sv).bottom:''; await shut();
+          AK.tackleEdit('L1'); await W(800); s=top(); const sel=s.querySelector('.tkpsel'); o.kind=[!!sel&&!sel.hidden, sel?sel.textContent:'', !!s.querySelector('.tklk')&&s.querySelector('.tklk').closest('.tkpickw').querySelector('.tkgrp').hidden];
+          if(sel){ sel.querySelector('.tkpchg').click(); await W(150); o.kind2=[sel.hidden, s.querySelector('.tklk .tkgrp').hidden]; const t2=[...s.querySelectorAll('.tklk .tkpk')].find(x=>x.getAttribute('data-v')==='popper'); if(t2){ t2.click(); await W(150); } o.kind3=[!sel.hidden, sel.textContent]; } await shut();
+          // 5: κωδικός από όλο το μήνυμα
+          o.code=[AK.friendCode?AK.friendCode('Πρόσθεσέ με στο Alkyon.\\nΚωδικός: ABCD-2345\\nΉ πάτα: https://alkyonfishing.com/#addfriend=ABCD-2345'):null, AK.friendCode?AK.friendCode('capacitor://localhost/v4/#addfriend=WXYZ-6789'):null, AK.friendCode?AK.friendCode('abcd2345'):null, AK.friendCode?AK.friendCode('hello world'):null];
+          // 8: φύλλο άδειας
+          AK.permSheet('notif'); await W(400); s=top(); o.perm=s?[s.textContent.slice(0,200), [...s.querySelectorAll('button')].length]:null; await shut();
+          return o; }""")
+        # 1: νυχτερινός χάρτης με ονόματα
+        pg.evaluate("()=>{ AK.night&&AK.night.set('on'); location.hash='#map'; }"); pg.wait_for_timeout(3500)
+        o['night']=pg.evaluate("()=>[document.documentElement.classList.contains('night'), !!document.querySelector('.leaflet-layer.nightref, .nightref')]"); o['ref']=any('World_Dark_Gray_Reference' in u for u in _tiles)
+        _f14.append((_tl,o,pg._errs[:])); c.close()
+    def _af(f): return all(f(o) for _t,o,_e in _f14)
+    check('fix-1214 4β: τόπος «Cyprus» ενώ είσαι στο Χονγκ Κονγκ → «Είσαι μακριά… (km)» + «Πρόγνωση εδώ» → η θέση σου· κοντινός τόπος → τίποτα', _af(lambda o: re.search('Cyprus',o['far']) and re.search(r'\d{4} km',o['far']) and o['sel']=='gps' and o['farB'] is None), [(o['far'][:120],o['sel'],o['farB']) for _t,o,_e in _f14])
+    check('fix-1214 4α/Π: viewport χωρίς zoom σελίδας (maximum-scale=1, user-scalable=no), pinch μόνο στον χάρτη (touch-action)', _af(lambda o: 'maximum-scale=1' in o['vp'] and 'user-scalable=no' in o['vp'] and o['ta']=='pan-x pan-y'), [(o['vp'],o['ta']) for _t,o,_e in _f14])
+    check('fix-1214 Π: κανένα πεδίο κειμένου < 16 px (Πρόγνωση, Ημερολόγιο, Προφίλ, Εξοπλισμός, Σκάφος, Φίλοι, Οδηγός, Ειδοποιήσεις, Χάρτης, νέο ψάρι, έξοδος, λογαριασμός · 360 px)', _af(lambda o: not o['small']), [o['small'] for _t,o,_e in _f14])
+    _nat=open(os.path.join(ROOT,'ios','App','App','SceneDelegate.swift'),encoding='utf-8').read(), open(os.path.join(ROOT,'android','app','src','main','java','com','alkyonfishing','app','MainActivity.java'),encoding='utf-8').read()
+    check('fix-1214 Π: κλείδωμα zoom και στις εφαρμογές (iOS maximumZoomScale = 1, Android setSupportZoom(false))', 'maximumZoomScale = 1' in _nat[0] and 'setSupportZoom(false)' in _nat[1])
+    check('fix-1214 3: ειδοποίηση καιρού: ο τίτλος λέει τι πέρασε το όριο (κύμα), όχι «Δυνατός καιρός»· «ειδοποίηση ασφάλειας» στο κείμενο', _af(lambda o: len(o['alert'])==1 and re.search('Κύμα έως|Waves up to',o['alert'][0][0]) and not re.search('Δυνατός καιρός|Rough weather',o['alert'][0][0]) and re.search('ασφάλειας|Safety alert',o['alert'][0][1])), [o['alert'] for _t,o,_e in _f14])
+    check('fix-1214 2: εξοπλισμός: όχι ίδιο κείμενο σε Όνομα και Μάρκα· Χαρακτηριστικά ολόκληρα σε πολλές γραμμές· «Αποθήκευση» πάνω από τη μπάρα', _af(lambda o: o['brand']=='' and o['spec'] and o['spec'][0]>40 and o['spec'][1] and o['saveBottom'] not in ('','auto')), [(o['brand'],o['spec'],o['saveBottom']) for _t,o,_e in _f14])
+    check('fix-1214 9: είδος τεχνητού: μένει μόνο η επιλογή + «Αλλαγή ›» → όλα ξανά → νέα επιλογή', _af(lambda o: o['kind'][0] and o['kind'][2] and o.get('kind2')==[True,False] and o.get('kind3',[False])[0]), [(o['kind'],o.get('kind2'),o.get('kind3')) for _t,o,_e in _f14])
+    check('fix-1214 5: κωδικός φίλου από ολόκληρο μήνυμα / σύνδεσμο / σκέτο· τίποτα από άσχετο κείμενο· ποτέ capacitor:// στο μήνυμα', _af(lambda o: o['code']==['ABCD-2345','WXYZ-6789','ABCD-2345','']) and 'location.origin+location.pathname' not in open(os.path.join(ROOT,'v4','friends-view.js'),encoding='utf-8').read(), [o['code'] for _t,o,_e in _f14])
+    check('fix-1214 8: άρνηση άδειας → φύλλο με «γιατί» και οδηγίες ρυθμίσεων', _af(lambda o: o['perm'] and re.search('ειδοποιήσεις|Notifications',o['perm'][0]) and o['perm'][1]>=1), [o['perm'] for _t,o,_e in _f14])
+    check('fix-1214 1: νυχτερινός χάρτης με στρώση ονομάτων (Esri Dark Gray Reference)', _af(lambda o: o['night'][0] and o['ref']), [(o['night'],o['ref']) for _t,o,_e in _f14])
+    check('fix-1214: χωρίς σφάλματα JS', all(not e for *_x,e in _f14), [e for *_x,e in _f14])
+
 
 
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')

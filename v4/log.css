@@ -898,3 +898,11 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkchips .chip i{font-style:normal;font-weight:600;font-size:12px;color:var(--ink-3)}
 .tkchips .chip.on{background:var(--accent);border-color:var(--accent);color:#1b0d07}
 .tkchips .chip.on i{color:#1b0d07;opacity:.75}
+/* fix-1214 2: Χαρακτηριστικά σε πολλές γραμμές (όχι κομμένα) · «Αποθήκευση» του εξοπλισμού πάνω από τη μπάρα του Android, χωρίς περιεχόμενο από κάτω */
+.bform textarea.tkspt{min-height:48px;resize:none;overflow:hidden;line-height:1.35}
+.bform:has(.tkpickw)>.btn.pri.full{bottom:calc(8px + max(var(--safe-b,0px),var(--safe-area-inset-bottom,0px)));box-shadow:0 60px 0 60px var(--bg),0 -12px 0 4px var(--bg),0 6px 16px -8px rgba(0,0,0,.45)}
+/* fix-1214 9: η επιλογή μόνη της με «Αλλαγή ›» */
+.tkpsel{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--surface))}
+.tkpsel .tkpa{width:64px;height:40px;flex:none;display:flex;align-items:center;justify-content:center}.tkpsel .tkpa svg{max-width:100%;max-height:100%}
+.tkpsel b{flex:1;min-width:0;font:700 15px var(--font)}
+.tkpsel .tkpchg{min-height:44px;flex:none}

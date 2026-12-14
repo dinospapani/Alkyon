@@ -189,4 +189,12 @@ if(!EN){
   try{ var CP=CanvasRenderingContext2D.prototype; ['fillText','strokeText'].forEach(function(k){ var o=CP[k]; CP[k]=function(t){ var a=[].slice.call(arguments); if(typeof t==='string') a[0]=decEl(t); else if(typeof t==='number') a[0]=decEl(String(t)); return o.apply(this,a); }; }); }catch(e){}
 }
 window.AK.pest=function(b){ if(!b) return false; if(b.pest) return true; if(b.latin&&PEST_L.indexOf(b.latin)>=0) return true; return /λαγοκ[εέ]φαλ|κουνελ[οό]ψαρ|toadfish|puffer ?fish|lagocephalus|torquigener/i.test(b.species||''); };
+/* fix-1214 Π (δίχτυ ασφαλείας): η σελίδα δεν πρέπει να μεγεθύνεται (μόνο ο χάρτης). Το iPhone δεν το σέβεται πάντα (π.χ. πεδίο < 16 px),
+   οπότε: όχι χειρονομία μεγέθυνσης εκτός χάρτη, και αν παρ' όλα αυτά visualViewport.scale ≠ 1 → επαναφορά + μία καταγραφή στο app_errors με την οθόνη. */
+try{ document.addEventListener('gesturestart',function(e){ if(!(e.target&&e.target.closest&&e.target.closest('.leaflet-container'))) e.preventDefault(); },{passive:false}); }catch(e){}
+(function(){ var vv=window.visualViewport, told=false, busy=false; if(!vv) return;
+  function fix(){ if(busy||!(vv.scale>1.02)) return; busy=true; var m=document.querySelector('meta[name=viewport]'), c=m&&m.getAttribute('content');
+    if(m){ m.setAttribute('content',c.replace(/maximum-scale=[^,]*,?/,'')+',maximum-scale=1.0001'); setTimeout(function(){ m.setAttribute('content',c); busy=false; },60); } else busy=false;
+    if(!told){ told=true; try{ var a=document.activeElement, f=a&&a.tagName&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)?a.tagName.toLowerCase()+(a.className?'.'+String(a.className).split(' ')[0]:'')+' '+getComputedStyle(a).fontSize:''; if(window.AlkyonErr&&AlkyonErr.report) AlkyonErr.report('page-zoom '+(Math.round(vv.scale*100)/100)+' '+(location.hash||'#')+(f?' · '+f:''),{src:'zoomguard'}); }catch(e){} } }
+  vv.addEventListener('resize',fix); })();
 })();
