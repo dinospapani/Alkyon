@@ -4,7 +4,7 @@
    Το MOB θέλει παρατεταμένο πάτημα (1 δευτ.), για να μη γίνεται κατά λάθος. */
 (function(){
 'use strict';
-var B=window.AK, h=B.h, T=B.T, ls=B.ls, el=null, tm=null;
+var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, el=null, tm=null;
 function tripOn(){ try{ return !!(B.trip&&B.trip.active()); }catch(e){ return false; } }
 function hm(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
 function km(a,b,c,d){ var r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; }
@@ -38,6 +38,9 @@ function open(){
   miss.addEventListener('click',function(){ B.quickRec(true,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(miss); });
   pest.addEventListener('click',function(){ if(B.quickPest) B.quickPest('fish',null); flash(pest); });
   hold(mob,900,function(){ if(B.mob) B.mob(); flash(mob); });
+  /* quicklog 2β: τα 2 πρώτα είδη του «Ποιο ψάρι;» (στόχοι εξόδου πρώτοι) ως μεγάλα κουμπιά, ένα πάτημα· σταθερή σειρά σε όλη την έξοδο */
+  var qs=B.qlBig?B.qlBig():[], spRow=qs.length?h('div',{class:'btrow btsp'+(qs.length===1?' one':'')}):null;
+  qs.forEach(function(it){ var nm=EN&&window.spName?window.spName(it.n):it.n, bb=h('button',{type:'button',class:'btb btm bt-sp'},h('span',{class:'bti',text:'🐟'}),h('span',{text:'+ '+nm})); bb.addEventListener('click',function(){ if(B.qlLog) B.qlLog(it,'big'); flash(bb); }); spRow.append(bb); });
   /* στάδιο 5 (28/11/2026): «Σημείο» (αποθήκευση εδώ με ένα πάτημα, όνομα με την ώρα) και «Άγκυρα» (συναγερμός άγκυρας του χάρτη) */
   var spot=h('button',{type:'button',class:'btb btm bt-spot'},h('span',{class:'bti',text:'📍'}),h('span',{text:T('Σημείο εδώ','Spot here')}));
   var anc=h('button',{type:'button',class:'btb btm bt-anc'},h('span',{class:'bti',text:'⚓'}),h('span',{class:'btal',text:T('Άγκυρα','Anchor')}));
@@ -51,7 +54,7 @@ function open(){
   var tp=B.prof(), hasMob=tp==='boat'||tp==='spear', hasAnc=tp==='boat';
   el=h('div',{class:'bigtrip tp-'+tp,role:'dialog','aria-modal':'true','aria-label':T('Μεγάλα κουμπιά','Big buttons')},
     h('div',{class:'bthead'},h('b',{text:T('Έξοδος','Trip')+(tp!=='boat'&&B.PROF[tp]?' · '+B.PROF[tp]:'')}),h('button',{type:'button',class:'btx','aria-label':T('Κλείσιμο','Close'),html:X,onclick:close})),
-    h('div',{class:'btinfo'}),h('button',{type:'button',class:'btcur',hidden:true,onclick:function(){ if(B.curSheet&&curR) B.curSheet(curR); }},h('i',{'aria-hidden':'true',text:'🌊'}),h('span'),h('b',{'aria-hidden':'true',text:'›'})),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,
+    h('div',{class:'btinfo'}),h('button',{type:'button',class:'btcur',hidden:true,onclick:function(){ if(B.curSheet&&curR) B.curSheet(curR); }},h('i',{'aria-hidden':'true',text:'🌊'}),h('span'),h('b',{'aria-hidden':'true',text:'›'})),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,spRow, /* quicklog 2β: κάτω, κοντά στον αντίχειρα */
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
     h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή.','Species and details are added later from the Logbook or by voice.')+(hasMob?T(' Κράτα πατημένο το MOB για 1 δευτερόλεπτο.',' Hold MOB for 1 second.'):'')}));

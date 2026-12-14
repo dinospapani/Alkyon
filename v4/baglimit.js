@@ -18,8 +18,9 @@ function of(tripId,extra,skip,pf){ if(!tripId) return null; if(pf==='lake') retu
   var cap=spear?5:10, over=spear?(tot-mx>5):(tot>10&&tot-mx>5), near=!over&&(spear?tot-mx>4:tot>8&&tot-mx>4);
   var one=ONE.map(function(o){ var n=bs.filter(function(b){ return o[0].test(la(b))||o[1].test(b.species||''); }).length; return {name:o[2],n:n}; }).filter(function(x){ return x.n>=1; });
   var plus1=!over&&mx>0&&(spear?tot>5:tot>10); /* μέσα στο όριο μόνο χάρη στο «+1 μεγάλο ψάρι» */
-  return {shore:(pf||(B.prof&&B.prof()))==='shore',kg:Math.round(tot*10)/10,rest:Math.round((tot-mx)*10)/10,big:Math.round(mx*10)/10,plus1:plus1,cap:cap,spear:spear,over:over,near:near,n:bs.length,one:one,oneOver:one.filter(function(x){ return x.n>1; })}; }
-function text(r){ if(!r) return ''; var s=T('Κρατημένα σε αυτή την έξοδο: ','Kept on this trip: ')+B.num(r.kg,1)+' kg'+(r.spear?T(' (όριο 5 kg + 1 ψάρι)',' (limit 5 kg + 1 fish)'):r.shore?T(' (όριο 10 kg, ή 5 kg + 1 ψάρι)',' (limit 10 kg, or 5 kg + 1 fish)'):T(' (όριο 10 kg, ή 5 kg + 1 ψάρι, ανά σκάφος)',' (limit 10 kg, or 5 kg + 1 fish, per boat)')); /* nc263: στην ακτή όχι «ανά σκάφος» */
+  var nokg=bs.filter(function(b){ return b.kg==null||b.kg===''; }).length; /* quicklog: τα γρήγορα ψάρια χωρίς βάρος φαίνονται χωριστά, όχι ως 0 kg */
+  return {nokg:nokg,shore:(pf||(B.prof&&B.prof()))==='shore',kg:Math.round(tot*10)/10,rest:Math.round((tot-mx)*10)/10,big:Math.round(mx*10)/10,plus1:plus1,cap:cap,spear:spear,over:over,near:near,n:bs.length,one:one,oneOver:one.filter(function(x){ return x.n>1; })}; }
+function text(r){ if(!r) return ''; var s=T('Κρατημένα σε αυτή την έξοδο: ','Kept on this trip: ')+B.num(r.kg,1)+' kg'+(r.nokg?' + '+r.nokg+T(' χωρίς βάρος',' without a weight'):'')+(r.spear?T(' (όριο 5 kg + 1 ψάρι)',' (limit 5 kg + 1 fish)'):r.shore?T(' (όριο 10 kg, ή 5 kg + 1 ψάρι)',' (limit 10 kg, or 5 kg + 1 fish)'):T(' (όριο 10 kg, ή 5 kg + 1 ψάρι, ανά σκάφος)',' (limit 10 kg, or 5 kg + 1 fish, per boat)')); /* nc263: στην ακτή όχι «ανά σκάφος» */
   if(r.oneOver.length) return '⚠ '+r.oneOver.map(function(x){ return x.n+' '+x.name; }).join(', ')+T(': επιτρέπεται 1 ανά έξοδο. ',': only 1 allowed per trip. ')+s;
   if(r.over) return '⚠ '+T('Πέρασες το όριο ποσότητας. ','Over the bag limit. ')+s;
   if(r.near) return '⚠ '+T('Κοντά στο όριο. ','Close to the limit. ')+s;

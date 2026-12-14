@@ -60,6 +60,7 @@ function condFor(lat,lon,date,time){
 var SPEARTY=['gun','shaft','band','float','fins','mask','suit','weights','knife','watch','set','other'], ANGTY=['rod','reel','line','leader','lure','hook','acc','set','other'];
 var TYN={rod:T('Καλάμι','Rod'),reel:T('Μηχανή (μουλινέ)','Reel'),line:T('Νήμα','Line'),leader:'Leader',lure:T('Τεχνητό','Lure'),hook:T('Αγκίστρι','Hook'),acc:T('Αξεσουάρ','Accessory'),gun:T('Ψαροντούφεκο','Speargun'),shaft:T('Ακόντιο','Shaft'),band:T('Λάστιχο','Band'),float:T('Σημαδούρα','Float'),fins:T('Πέδιλα','Fins'),mask:T('Μάσκα','Mask'),suit:T('Στολή','Wetsuit'),weights:T('Βάρη','Weights'),knife:T('Μαχαίρι','Knife'),watch:T('Ρολόι','Watch'),set:T('Σετ','Set'),other:T('Άλλο','Other')};
 function famOf(p){ return p==='spear'?'spear':p==='lake'?'lake':'sea'; }
+B.latinOfG=latinOfG; /* quicklog: ίδια αναζήτηση λατινικού και για το φύλλο «Ποιο ψάρι;» */
 /* 1.12.14: συνηθισμένα δολώματα (σειρά: πιο συχνά πρώτα) */
 function commonBaits(fm){ return fm==='lake'?(EN?['Worm','Corn','Bread','Maggots','Boilie','Spinner','Soft plastic','Trout paste (PowerBait)','Bloodworm','Hemp / tiger nuts','Grasshopper / insects','Cheese / luncheon meat','Pop-up / wafter']:['Σκουλήκι','Καλαμπόκι','Ψωμί','Σκουληκάκια','Boilie','Κουταλάκι','Σιλικόνη','Πάστα πέστροφας (PowerBait)','Bloodworm','Κάνναβη / tiger nuts','Ακρίδα / έντομα','Τυρί / λουκάνικο','Pop-up / wafter'])
   :(EN?['Sardine','Squid','Shrimp','Worm','Live bait fish','Crab','Jig','Squid jig','Soft plastic','Popper','Bread','Ragworm','American worm','Sardine fillet','Floating bread crust','Cheese paste','Chicken leg']:['Σαρδέλα','Καλαμάρι','Γαρίδα','Σκουλήκι','Ζωντανό ψαράκι','Καβουράκι','Jig','Καλαμαριέρα','Σιλικόνη','Popper','Ψωμί','Φαραώ','Αμερικάνικο','Φιλέτο σαρδέλας','Ψωμί πλωτό (κόρα)','Ζύμη με τυρί','Κοτοπόδαρο']); } /* nc264: δολώματα από την έρευνα (προτάσεις, όχι νέα πλακίδια) */
@@ -229,6 +230,8 @@ B.biteForm=function(edit,opt){
   sp.addEventListener('focus',function(){ setTimeout(lift,300); });
   sp.addEventListener('input',function(){ pickLa=''; showSug(); if(!spSug.hidden) lift(); }); sp.addEventListener('blur',function(){ setTimeout(function(){ spSug.hidden=true; },150); });
   function chipsDraw(){ spChips.replaceChildren(); baitChips.replaceChildren(); var fm=famOf(prof), mine=all.filter(function(b){ return famOf(b.prof||'boat')===fm; }).sort(function(a,b){ return (String(b.date||'')+String(b.time||'')).localeCompare(String(a.date||'')+String(a.time||'')); }), seen={}, n=0, sb={}, nb=0;
+    /* quicklog 2γ: σε νέο ψάρι, πρώτα οι στόχοι της εξόδου και ο στόχος της Πρόγνωσης (και για νέο χρήστη χωρίς ιστορικό) */
+    if(!e&&B.qlFirst) B.qlFirst(prof).forEach(function(x){ var vk=window.spKey?window.spKey(x.n):x.n; if(seen[vk]||n>=6) return; seen[vk]=1; n++; var dv=dispSp(x.n,x.la); spChips.append(h('button',{type:'button',class:'chip sm qltg',text:dv,onclick:function(){ sp.value=dv; pickLa=x.la||latinOf(x.n)||''; spSug.hidden=true; law(); sugTk(); }})); });
     mine.forEach(function(b){ var v=(b.species||'').trim(), vk=v&&window.spKey?window.spKey(v):v; if(v&&!seen[vk]&&n<6){ seen[vk]=1; n++; var dv=dispSp(v,b.latin); spChips.append(h('button',{type:'button',class:'chip sm',text:dv,onclick:function(){ sp.value=dv; pickLa=b.latin||latinOf(v)||''; spSug.hidden=true; law(); sugTk(); }})); }
       var w=(b.bait||'').trim(); if(w&&!sb[w]&&nb<6){ sb[w]=1; nb++; baitChips.append(h('button',{type:'button',class:'chip sm',data:{v:w},text:w,onclick:function(){ bait.value=w; }})); } });
     /* 1.12.14: και τα συνηθισμένα δολώματα (θάλασσα / λίμνη), ώστε να μη γράφεις κάθε φορά: πρώτα τα δικά σου, μετά αυτά, ως 8 */
@@ -1458,11 +1461,12 @@ function posRefine(id,tms){ if(!(B.trip&&B.trip.mergeNow&&B.trip.active&&B.trip.
     if(r.posq==='track'&&r.lat===+(+tp.lat).toFixed(5)&&r.lon===+(+tp.lon).toFixed(5)) return;
     var nx=Object.assign({},r,{lat:+(+tp.lat).toFixed(5),lon:+(+tp.lon).toFixed(5),posq:'track'}); delete nx.posOld; S.save('bites',nx); B.emit('store','alkyon-bites'); }).catch(function(){}); }
 function localAt(ms){ var d=new Date(ms); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'T'+B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
-B.quickRec=function(miss,at,tms,quiet){
+B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, latin, rel, spq} πριν την αποθήκευση (μία εγγραφή, ένας συγχρονισμός) */
   var S=st(), f=(B.troll&&B.troll.sim&&B.troll.sim.on()&&B.troll.sim.fix())||(B.trip&&B.trip.fix&&B.trip.fix())||null, pf=posFor(at,tms,f), p=pf.p, dt=tms?localAt(tms):nowLocal(), date=dt.slice(0,10), time=dt.slice(11,16);
   var rec={date:date,time:time,tz:-new Date().getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'',species:'',latin:'',bait:'',tech:'',depth:null,kg:null,len:null,notes:'',place:'',lat:null,lon:null,photo:false,src:at?(miss?'miss-map':'map'):(miss?'miss':'quick'),prof:B.prof()}; try{ if(B.baro&&B.baro.ok()){ var pbq=B.baro.forCatch(Date.now()); if(pbq) rec.pb=pbq; } }catch(x){} /* 1.13.8 */
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
+  if(extra&&!miss) ['species','latin','rel','spq'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
   var tk=lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
   var c=condFor(rec.lat,rec.lon,date,time); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }
@@ -1515,21 +1519,32 @@ B.quickUndo=function(miss){
   B.ask(miss?T('Να διαγραφεί το τελευταίο χαμένο τσίμπημα;','Delete the last miss?'):T('Να διαγραφεί το τελευταίο ψάρι','Delete the last catch')+(b.species?' ('+b.species+(b.kg?' '+b.kg+' kg':'')+')':'')+'?',T('Διαγραφή','Delete'),true).then(function(y){ if(!y) return;
     S.phKeys(b).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); adjLost(b.tkLost||[],1,null); S.remove('bites',b.id); try{ if(S.recountTrip) S.recountTrip(b.trip); }catch(x){} /* nc263: σωστό πλήθος/κιλά της εξόδου */ B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(T('Διαγράφηκε.','Deleted.')); });
 };
-/* 1.6.1: στο τέλος της εξόδου: τα ψάρια χωρίς είδος, με τα είδη που πιάνεις συχνότερα σαν κουμπιά */
+/* 1.6.1: στο τέλος της εξόδου: τα ψάρια χωρίς είδος, με τα είδη που πιάνεις συχνότερα σαν κουμπιά.
+   quicklog (1.14.271): και τα κρατημένα ψάρια χωρίς βάρος, με πεδίο «kg». Τα κουμπιά ειδών: πρώτα αυτά του φύλλου «Ποιο ψάρι;» (στόχοι, Πρόγνωση, συχνά). Κενό βάρος μένει κενό, ποτέ 0. */
 B.speciesFill=function(sid,done){ var S=st(), fin=function(){ if(done){ var d=done; done=null; d(); } };
-  var list=S.raw('bites').filter(function(b){ return !b.deleted&&!b.miss&&!B.pest(b)&&!b.species&&(sid?b.trip===sid:true); });
+  var noSp=function(b){ return !b.species; }, noKg=function(b){ return !b.rel&&!b.gear&&(b.kg==null||b.kg==='')&&!(Math.floor(+b.cnt)>1); };
+  var list=S.raw('bites').filter(function(b){ return !b.deleted&&!b.miss&&!B.pest(b)&&(sid?b.trip===sid:!b.species)&&(noSp(b)||(sid&&noKg(b))); });
   if(!list.length){ fin(); return; }
   var cnt={}; S.raw('bites').forEach(function(b){ if(!b.deleted&&b.species&&!B.pest(b)) cnt[b.species]=(cnt[b.species]||0)+1; });
-  var top=Object.keys(cnt).sort(function(a,c){ return cnt[c]-cnt[a]; }).slice(0,6), left=list.length, sub=h('p',{class:'sub'});
-  function upd(){ sub.textContent=left?left+T(left===1?' ψάρι χωρίς είδος':' ψάρια χωρίς είδος',left===1?' catch without a species':' catches without a species'):T('Όλα έχουν είδος ✓','All have a species ✓'); }
+  var top=[], seen={}; function addTop(n){ var k=window.spKey?window.spKey(n):n; if(!n||seen[k]||top.length>=6) return; seen[k]=1; top.push(n); }
+  try{ if(B.qlList) B.qlList(B.prof()).forEach(function(x){ addTop(x.n); }); }catch(x){}
+  Object.keys(cnt).sort(function(a,c){ return cnt[c]-cnt[a]; }).forEach(addTop);
+  var leftSp=list.filter(noSp).length, leftKg=list.filter(noKg).length, sub=h('p',{class:'sub'});
+  function upd(){ var p=[]; if(leftSp) p.push(leftSp+T(leftSp===1?' ψάρι χωρίς είδος':' ψάρια χωρίς είδος',leftSp===1?' catch without a species':' catches without a species')); if(leftKg) p.push(leftKg+T(' χωρίς βάρος',' without a weight'));
+    sub.textContent=p.length?p.join(' · '):T('Όλα έχουν είδος ✓','All have a species ✓'); }
   var rows=h('div',{class:'spfill'});
-  list.forEach(function(b){ var done1=false, row=h('div',{class:'spf'}), lab=h('b',{text:(b.time||'')+(b.troll&&b.troll.kn!=null?' · '+B.num(b.troll.kn,1)+' kn':'')+(b.depth!=null?' · '+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'')});
-    var ch=h('div',{class:'chips'});
-    function set(name){ var cur=S.get('bites',b.id); if(!cur) return; var la=latinOfG(name); /* nc263: πριν ήταν πάντα κενό */ S.save('bites',Object.assign({},cur,{species:name,latin:la||cur.latin||''})); B.emit('store','alkyon-bites');
-      if(!done1){ done1=true; left--; } row.classList.add('ok'); lab.textContent=lab.textContent.split(' ✓')[0]+' ✓ '+name; upd(); }
-    top.forEach(function(sp){ ch.append(h('button',{type:'button',class:'chip sm',text:sp,onclick:function(){ set(sp); }})); });
-    ch.append(h('button',{type:'button',class:'chip sm',text:T('Άλλο…','Other…'),onclick:function(){ sh.close(); B.biteForm(S.get('bites',b.id)); }}));
-    row.append(lab,ch); rows.append(row); });
+  list.forEach(function(b){ var spOk=!noSp(b), kgOk=!noKg(b), row=h('div',{class:'spf'}), lab=h('b',{text:(b.time||'')+(b.species?' · '+b.species:'')+(b.troll&&b.troll.kn!=null?' · '+B.num(b.troll.kn,1)+' kn':'')+(b.depth!=null?' · '+(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(b.depth):b.depth+' m'):'')});
+    row.append(lab);
+    if(!spOk){ var ch=h('div',{class:'chips'});
+      var set=function(name){ var cur=S.get('bites',b.id); if(!cur) return; var la=latinOfG(name); /* nc263: πριν ήταν πάντα κενό */ S.save('bites',Object.assign({},cur,{species:name,latin:la||cur.latin||'',spq:cur.spq||'fill'})); B.emit('store','alkyon-bites');
+        if(!spOk){ spOk=true; leftSp--; } row.classList.add('ok'); lab.textContent=lab.textContent.split(' ✓')[0]+' ✓ '+name; upd(); };
+      top.forEach(function(sp){ ch.append(h('button',{type:'button',class:'chip sm',text:EN&&window.spName?window.spName(sp):sp,onclick:function(){ set(EN&&window.spName?window.spName(sp):sp); }})); });
+      ch.append(h('button',{type:'button',class:'chip sm',text:T('Άλλο…','Other…'),onclick:function(){ sh.close(); B.biteForm(S.get('bites',b.id)); }}));
+      row.append(ch); }
+    if(!kgOk){ var kgi=h('input',{type:'number',class:'spfkg',step:'0.01',min:'0',inputmode:'decimal',placeholder:'kg','aria-label':T('Βάρος (kg)','Weight (kg)')});
+      kgi.addEventListener('change',function(){ var v=parseFloat(String(kgi.value).replace(',','.')), cur=S.get('bites',b.id); if(!cur) return; if(!(v>0)){ return; } S.save('bites',Object.assign({},cur,{kg:Math.round(v*100)/100})); B.emit('store','alkyon-bites'); try{ if(S.recountTrip) S.recountTrip(cur.trip); }catch(x){} if(!kgOk){ kgOk=true; leftKg--; } upd(); });
+      row.append(h('label',{class:'spfw'},h('span',{text:T('Κρατήθηκε · βάρος','Kept · weight')}),kgi,h('small',{text:'kg'}))); }
+    rows.append(row); });
   upd();
   var sh=B.sheet({title:T('Τι έπιασες;','What did you catch?'),onclose:fin,body:h('div',{class:'bform'},sub,rows,h('button',{class:'btn pri full',type:'button',text:T('Τέλος','Done'),onclick:function(){ sh.close(); }}),h('p',{class:'foot',text:T('Τα υπόλοιπα συμπληρώνονται και αργότερα από το Ημερολόγιο.','You can also fill these in later from the Logbook.')}))}); };
 B.tripCounts=function(){ var sf=ls.get('alkyon-safe',{})||{}, n=0, m=0, pc=0; if(!sf.active) return {n:0,miss:0}; st().raw('bites').forEach(function(b){ if(b.deleted||!(sf.id&&b.trip===sf.id)) return; if(B.pest(b)) pc++; else if(b.miss) m++; else n+=Math.max(1,Math.floor(+b.cnt)||1); }); return {n:n,miss:m,pest:pc}; };
