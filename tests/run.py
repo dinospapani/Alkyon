@@ -669,10 +669,10 @@ with sync_playwright() as p:
         r2=pg.evaluate("()=>{ const ln=[]; AlkyonCore.map().eachLayer(l=>{ if(l instanceof L.Polyline&&!(l instanceof L.Polygon)) ln.push([l.options.color,l.options.dashArray||'']); }); return {cue:(document.querySelector('.dtbar .dtcue')||{}).hidden, ack:!document.querySelector('.dtack').hidden, lines:ln}; }")
         pg.evaluate("()=>document.querySelector('.dtack').click()"); pg.wait_for_timeout(1500)
         c.set_geolocation({'latitude':35.0125,'longitude':33.3105}); pg.wait_for_timeout(3000)
-        r3=pg.evaluate("()=>({ack:!document.querySelector('.dtack').hidden})")
+        r3=pg.evaluate("()=>({ack:!document.querySelector('.dtack').hidden, cue:(document.querySelector('.dtbar .dtcue')||{}).hidden})")
         L_=lang=='el'
-        check('%s routefix 5: χωρίς τα όρια → κόκκινη διακεκομμένη με ⚠ στα κομμάτια/άκρα, μήνυμα για το τι λείπει, «Το κατάλαβα, δείξε τη» πριν τις οδηγίες'%lang,
-              any(x[0]=='#D4453F' and x[1]=='10 8' for x in r['lines']) and r['haz']>=2 and r['ack'] and (('μακριά από' if L_ else 'stays away from') in r['warn']) and r2['ack'] and r2['cue'] and not r3['ack'], [r,r2,r3])
+        check('%s routefix 5: χωρίς τα όρια → κόκκινη διακεκομμένη με ⚠ στα κομμάτια/άκρα, μήνυμα για το τι λείπει, «Δείξε τη χωρίς οδηγίες», ποτέ οδηγίες πορείας πάνω της (Dinos 14/12 03:02)'%lang,
+              any(x[0]=='#D4453F' and x[1]=='10 8' for x in r['lines']) and r['haz']>=2 and r['ack'] and (('μακριά από' if L_ else 'stays away from') in r['warn']) and r2['ack'] and r2['cue'] and not r3['ack'] and r3['cue'], [r,r2,r3])
         check('%s routefix 7: σύνδεση βάρκας → κοντινότερο σημείο διακεκομμένη όταν περνά από στεριά'%lang, any(x[0]=='#D4453F' and x[1]=='4 6' for x in r2['lines']), r2['lines'])
         check('routefix: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# offline-areas (§20): Χάρτες offline, διαγραφή ανά περιοχή, Έλεγχος πριν βγεις, ουρά sync χωρίς σήμα')

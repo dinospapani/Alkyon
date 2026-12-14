@@ -116,7 +116,7 @@ test('routefix 5: καμία διαδρομή με τα όρια → unsafe με
   assert.ok(r.unsafe, JSON.stringify(r).slice(0, 200));
   const ctx = vm.createContext({ window: { AK: { T: (a) => a, ls: { get: (k, d) => d } } } }); vm.runInContext(SRC('v4/navsafe.js'), ctx);
   assert.match(ctx.window.AK.navSafe.status({ pts: [[0, 0], [1, 1]], unsafe: true, bad: [[0, 1]] }, 200, 3).txt, /μακριά από ρηχά/);
-  const m = SRC('v4/map-view.js'); assert.match(m, /dashArray:'10 8'/); assert.match(m, /Το κατάλαβα, δείξε τη/); assert.match(m, /needAck/);
+  const m = SRC('v4/map-view.js'); assert.match(m, /dashArray:'10 8'/); assert.match(m, /Δείξε τη χωρίς οδηγίες/); assert.match(m, /needAck/);
 });
 test('routefix 6: μετακίνηση 400 m χωρίς εκτροπή → κανένας νέος υπολογισμός (μόνο εκτροπή, αλλαγή στόχου/ρυθμίσεων ή κάθε 10′)', () => {
   const m = SRC('v4/map-view.js');
