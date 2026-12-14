@@ -62,10 +62,11 @@ def png_px(data):
                 p=a+b-c; pa,pb,pc=abs(p-a),abs(p-b),abs(p-c); line[k]=(line[k]+(a if pa<=pb and pa<=pc else b if pb<=pc else c))&255
         rows.append(line); prev=line
     return lambda x,y: tuple(rows[y][x*bpp:x*bpp+3])
+# forecast-b (1.14.273, δηλωμένη αλλαγή test): η νέα κάρτα Πρόγνωσης είναι πλέον προεπιλογή· τα παλιά tests κρατούν την παλιά προβολή (όπως ήδη κρατούν «Πλήρης»), οι ενότητες forecast-a/b ανοίγουν τη νέα
 def init(lang='el', news=None, prof='boat'):
     return ("if(!sessionStorage.__t){sessionStorage.__t=1;localStorage.clear();"
       "localStorage.setItem('alkyon-lang',%s);localStorage.setItem('alkyon-onboard','1');localStorage.setItem('alkyon-contrib-asked','1');localStorage.setItem('alkyon-askfp','0');"
-      "localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof',%s);localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-fcfull','true');localStorage.setItem('alkyon-v4-mapui-test','true');"
+      "localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof',%s);localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-fcfull','true');localStorage.setItem('alkyon-fc-a','false');localStorage.setItem('alkyon-v4-mapui-test','true');"
       "localStorage.setItem('alkyon-v4-news',JSON.stringify(%s||window.ALKYON_VERSION||'9.9.9'));"
       "localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',kg:1.2,lat:35.1,lon:32.5,_u:1}]));}"
       )%(json.dumps(lang),json.dumps(prof),json.dumps(news))
@@ -7324,7 +7325,7 @@ with sync_playwright() as p:
           pe('pointerdown',r.left+5,r.top+40); pe('pointermove',r.left+40,r.top+42); pe('pointermove',r.left+r.width*0.76,r.top+42); pe('pointerup',r.left+r.width*0.76,r.top+42); await W(80); o.drag=h1();
           o.minFont=Math.min(...[...c0.querySelectorAll('*')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&!e.closest('.fcaax')).map(e=>parseFloat(getComputedStyle(e).fontSize)));
           o.minTap=Math.min(...[...c0.querySelectorAll('button')].map(e=>{ const b=e.getBoundingClientRect(); return Math.min(b.width,b.height); }));
-          const dt=c0.querySelector('.fcadet'); if(dt){ dt.click(); await W(300); } o.detOpen2=q('details.fcmore').open;
+          const dt=c0.querySelector('.fcadet'); if(dt){ dt.click(); await W(500); } o.detOpen2=!!q('.sheet.on.fbsheet'); AK.closeSheet(); await W(400); // forecast-b (δηλωμένη αλλαγή του δικού μας test): «Λεπτομέρειες ›» ανοίγει πλέον φύλλο με καρτέλες
           o.stay=!!c0.querySelector('.fcasea.bad')&&c0.querySelector('.fcanum b').textContent==='—';
           // «Θύμισε»
           const rm=c0.querySelector('.fcarem'); if(rm){ rm.click(); await W(700); o.rem=JSON.stringify(localStorage.getItem('alkyon-v4-plans')||''); o.remOn=!!(card()&&card().querySelector('.fcarem.on')); }
@@ -7345,7 +7346,7 @@ with sync_playwright() as p:
           return o; }""")
         _fa.append((_tl,_lim,o,pg._errs[:])); c.close()
     _f0=[o for _t,_l,o,_e in _fa if not _l]; _fs=[o for _t,_l,o,_e in _fa if _l]
-    check('forecast-a: με τον διακόπτη η κάρτα απάντησης πάνω· ο Δείκτης ίδιος με την παλιά προβολή (parity)· η παλιά προβολή ολόκληρη μέσα στις «Λεπτομέρειες» (κλειστές), ανοίγουν με «Λεπτομέρειες ›»', all(o.get('num') and o['num']==o['old'] and o['oldIn'] and not o['detOpen'] and o['detOpen2'] for o in _f0), [(o.get('num'),o.get('old'),o.get('oldIn'),o.get('detOpen'),o.get('detOpen2')) for o in _f0])
+    check('forecast-a: με τον διακόπτη η κάρτα απάντησης πάνω· ο Δείκτης ίδιος με την παλιά προβολή (parity)· η παλιά προβολή κρυφή, τα κομμάτια της στο φύλλο «Λεπτομέρειες ›»', all(o.get('num') and o['num']==o['old'] and o['oldIn'] and not o['detOpen'] and o['detOpen2'] for o in _f0), [(o.get('num'),o.get('old'),o.get('oldIn'),o.get('detOpen'),o.get('detOpen2')) for o in _f0])
     check('forecast-a: ΚΑΛΥΤΕΡΗ ΩΡΑ + παράθυρο· γραμμή θάλασσας με ώρες «μέσα στα όριά σου»· λειτουργία στην κορυφή (· Βάρκα)· λωρίδα ημερών με ώρα έναρξης', re.search('ΚΑΛΥΤΕΡΗ ΩΡΑ|ΥΠΟΛΟΙΠΟ|ΑΠΟΨΕ',_f0[0]['k']) and re.search('BEST TIME|REST|TONIGHT',_f0[1]['k']) and all(re.match(r'\d\d–\d\d$',o['w']) and 'ok' in o['sea'][0] and re.search(r'\d\d–\d\d: (μέσα στα όριά σου|within your limits)',o['sea'][1]) and re.match(r'\d\d:00$',o['tile']) for o in _f0) and _f0[0]['mode']=='· Βάρκα' and _f0[1]['mode']=='· Offshore', [(o['k'],o['w'],o['sea'],o['mode'],o['tile']) for o in _f0])
     check('forecast-a: λωρίδα 24 ωρών· ‹ › αλλάζουν ώρα· σύρσιμο οριζόντια διαλέγει ώρα, κάθετη κίνηση όχι (μόνο πάτημα)', all(o['bars']==24 and o['arrows'][0]!=o['arrows'][1] and o['arrows'][2]!=o['arrows'][1] and o['vert'].startswith('00:00') and o['drag'].startswith('18:00') for o in _f0), [(o['bars'],o['arrows'],o['vert'],o['drag']) for o in _f0])
     check('forecast-a: κείμενο ≥ 14 px (άξονας 13) και κουμπιά ≥ 44 px', all(o['minFont']>=14 and o['minTap']>=44 for o in _fa if 'minFont' in o), [(o.get('minFont'),o.get('minTap')) for _t,_l,o,_e in _fa])
@@ -7356,6 +7357,41 @@ with sync_playwright() as p:
     check('forecast-a: καταστάσεις: πέρασε το παράθυρο → «Υπόλοιπο σήμερα» 14–15· τίποτα σήμερα → ολόκληρη η κάρτα αύριο· νύχτα εκτός ορίων → «Απόψε, μείνε μέσα» + αύριο· πριν το παράθυρο → σήμερα· άλλη μέρα εκτός → stop + επόμενη', (lambda o: o['s1']['k']=='rest' and o['s1']['W']=={'s':14,'e':15} and o['s1']['D']['date']=='2030-01-01' and o['s2']['k']=='moved' and o['s2']['D']['date']=='2030-01-02' and o['s3']['k']=='tonightBad' and o['s3']['nx']['date']=='2030-01-02' and o['s4']['k']=='today' and o['s5']['k']=='stop')(_f0[0]), {k:_f0[0][k] and {x:_f0[0][k].get(x) for x in ('k','W','sc')} for k in ('s1','s2','s3','s4','s5')})
     check('forecast-a: χωρίς διακόπτη η παλιά προβολή όπως πριν (καμία κάρτα, ίδια λωρίδα 13–14)', all(not o['off'][0] and o['off'][1] and re.match(r'\d\d–\d\d$',o['off'][2]) for o in _f0), [o['off'] for o in _f0])
     check('forecast-a: χωρίς σφάλματα JS', all(not e for _t,_l,_o,e in _fa), [e for _t,_l,_o,e in _fa])
+
+    print('# forecast-b (1.14.273, Dinos 14/12 13:44 «Δεν μπορεί να γίνει τώρα το Β?», spec 11/12 §3): «Λεπτομέρειες» = ένα φύλλο με 5 καρτέλες · η νέα κάρτα γίνεται προεπιλογή')
+    _fb=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fb){sessionStorage.__fb=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-v4-fcfull'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), sh=()=>q('.sheet.on.fbsheet');
+          o.def=!!q('.fca'); if(!o.def) return o; o.num=q('.fca .fcanum b').textContent; o.held=!!q('details.fcmore[hidden] .hcard');
+          q('.fca .fcadet').click(); await W(700); let s=sh(); o.title=s.querySelector('h2').textContent; o.sub=s.querySelector('.fbsub').textContent; o.tabs=[...s.querySelectorAll('.fbtb')].map(x=>x.textContent); o.tabH=Math.min(...[...s.querySelectorAll('.fbtb')].map(x=>x.getBoundingClientRect().height));
+          const tab=async k=>{ [...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k===k).click(); await W(500); return s.querySelector('.fbpane'); };
+          let p=await tab('why'); o.why=[...p.querySelectorAll('.fbtot')].map(x=>x.textContent); o.conf=!!p.querySelector('.fbconf');
+          p=await tab('charts'); o.press=p.querySelectorAll('.fbpress>div').length; o.pw=!!p.querySelector('details.fold[data-k=pw][open] .pwc, details.fold[data-k=pw][open] svg');
+          p=await tab('hours'); const rows=()=>p.querySelectorAll('.fbrow:not(.fbhd)').length, hd=()=>[...p.querySelectorAll('.fbhd span')].map(x=>x.textContent).join('|'); o.rows=rows(); o.hd1=hd(); [...p.querySelectorAll('.seg button')][1].click(); await W(200); o.hd2=hd(); o.hcard=!!p.querySelector('.hcard'); o.ov=p.querySelectorAll('.fbrow.ov').length; o.best=p.querySelectorAll('.fbrow.best').length;
+          p=await tab('sun'); o.sun=[...p.querySelectorAll('.fbsun>div span')].map(x=>x.textContent);
+          p=await tab('coast'); o.coast=p.textContent.length>10;
+          o.minFont=Math.min(...[...s.querySelectorAll('.fbwrap *')].filter(e=>!e.closest('svg,.pwc,.hcard,details.fold')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          AK.closeSheet(); await W(600); o.back=[!!q('details.fcmore .hcard'), !!q('details.fcmore details.fold[data-k=pw]'), !!q('details.fcmore .hsun1')];
+          // ακολουθεί τη μέρα
+          document.querySelectorAll('.dstrip .dtile:not(.past)')[2].click(); await W(900); q('.fca .fcadet').click(); await W(700); o.title2=sh().querySelector('h2').textContent; AK.closeSheet(); await W(400);
+          // ρύθμιση: προεπιλογή «Νέα κάρτα»
+          location.hash='#profile'; await W(1200); const sg=[...document.querySelectorAll('#main .seg button, #main button')].find(x=>/^(Ρυθμίσεις|Settings)$/.test(x.textContent.trim())); if(sg){ sg.click(); await W(800); } const r=[...document.querySelectorAll('#main .li, #main button')].find(x=>/Πρόγνωση|Forecast/.test(x.textContent)&&/(Νέα κάρτα|New card)/.test(x.textContent)); o.setting=!!r;
+          return o; }""")
+        _fb.append((_tl,o,pg._errs[:])); c.close()
+    def _ab(f): return all(f(o) for _t,o,_e in _fb)
+    check('forecast-b: χωρίς ρύθμιση η νέα κάρτα είναι η προεπιλογή (και στις Ρυθμίσεις «Νέα κάρτα»)· η παλιά προβολή κρυφή από κάτω', _ab(lambda o: o['def'] and o['held'] and o['setting']), [(o.get('def'),o.get('held'),o.get('setting')) for _t,o,_e in _fb])
+    check('forecast-b: «Λεπτομέρειες ›» = φύλλο με τίτλο τη μέρα, πηγή/ενημέρωση και 5 καρτέλες ≥ 44 px', _ab(lambda o: len(o['tabs'])==5 and o['tabH']>=44 and re.search('Open-Meteo',o['sub'])) and re.search('Σήμερα',_fb[0][1]['title']) and _fb[0][1]['tabs']==['Γιατί','Γραφήματα','Ώρες','Ήλιος & σελήνη','Ακτή'] and _fb[1][1]['tabs']==['Why','Charts','Hours','Sun & moon','Coast'], [(o['title'],o['sub'][:40],o['tabs'],o['tabH']) for _t,o,_e in _fb])
+    check('forecast-b Γιατί: «Τσίμπημα = 50 + ψάρια = N» και «Δείκτης = Τσίμπημα ± θάλασσα = M» με M = ο Δείκτης της κάρτας· βεβαιότητα με αιτία', _ab(lambda o: len(o['why'])==2 and o['why'][1].endswith('= '+o['num']) and o['conf'] and re.search('(Τσίμπημα|Bite) = 50',o['why'][0])), [(o['why'],o['num']) for _t,o,_e in _fb])
+    check('forecast-b Γραφήματα: το ίδιο γράφημα (ανοιχτό) + 3 γραμμές πίεσης με την περίοδό τους', _ab(lambda o: o['pw'] and o['press']>=2), [(o['pw'],o['press']) for _t,o,_e in _fb])
+    check('forecast-b Ώρες: πίνακας (από τώρα), 2 όψεις (Άνεμος & κύμα / Ουρανός & νερό), κόκκινο εκτός ορίων, πορτοκαλί καλύτερες· και το παλιό «Ανά ώρα»', _ab(lambda o: o['rows']>=10 and o['hd1']!=o['hd2'] and o['hcard'] and o['best']>=1), [(o['rows'],o['hd1'],o['hd2'],o['ov'],o['best']) for _t,o,_e in _fb])
+    check('forecast-b Ήλιος & σελήνη: ανατολή/δύση, πρώτο/τελευταίο φως, σελήνη· Ακτή με περιεχόμενο ή εξήγηση', _ab(lambda o: any(re.search('Πρώτο φως|First light',x) for x in o['sun']) and any(re.search('Σελήνη|Moon',x) for x in o['sun']) and o['coast']), [(o['sun'],o['coast']) for _t,o,_e in _fb])
+    check('forecast-b: όταν κλείνει το φύλλο, τα κομμάτια επιστρέφουν (Ανά ώρα, γράφημα, ήλιος)· το φύλλο ακολουθεί τη μέρα που διάλεξες', _ab(lambda o: all(o['back']) and o['title2']!=o['title']), [(o['back'],o['title2']) for _t,o,_e in _fb])
+    check('forecast-b: κείμενο φύλλου ≥ 13 px', _ab(lambda o: o['minFont']>=13), [o['minFont'] for _t,o,_e in _fb])
+    check('forecast-b: χωρίς σφάλματα JS', all(not e for *_x,e in _fb), [e for *_x,e in _fb])
 
 
 

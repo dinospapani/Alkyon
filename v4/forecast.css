@@ -681,3 +681,35 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .fcpage .ftop .place .fcamode,.place .fcamode{flex:none;white-space:nowrap;font:600 15px var(--font);color:var(--ink-2)}
 .dtile.fcasame{outline:2px dashed var(--ink-2);outline-offset:-3px}
 .fca .fcapill.lv-poor,.fca .fcapill.ov,.fca .fcasea.bad,.fca .sc.lv-poor,.fca .fcalv.lv-poor{color:color-mix(in srgb,var(--poor) 70%,var(--ink))}   /* αντίθεση ≥ 4,5:1 σε φωτεινό και σκούρο */
+/* ---------- forecast-b (1.14.273): φύλλο «Λεπτομέρειες» με καρτέλες ---------- */
+.fcawhyb{min-height:44px;border:0;background:none;padding:0;text-align:left;color:var(--ink-2);font:600 14px/1.35 var(--font)}
+.fbwrap{display:flex;flex-direction:column;gap:10px}
+.fbsub{margin:0;font:500 14px/1.35 var(--font);color:var(--ink-2)}
+.fbtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.fbtb{min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink-2);font:700 14px var(--font);padding:0 6px}
+.fbtb.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.fbpane{display:flex;flex-direction:column;gap:10px}
+.fbpane>.card,.fbpane>details.fold{margin:0}
+.fbwhy h3{margin:10px 0 4px;font:800 15px var(--font)}
+.fbh{margin:0;font:700 15px var(--font)}
+.fbr{display:grid;grid-template-columns:minmax(0,1.2fr) 1fr 40px;gap:8px;align-items:center;min-height:30px;font:600 14px var(--font)}
+
+.fbr .fbt{display:block;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink-3) 22%,transparent);border:0;min-height:0;padding:0;position:relative}
+.fbr .fbt i{position:absolute;top:0;bottom:0;left:0;border-radius:5px;background:var(--good)}
+.fbr.dn .fbt i{background:var(--poor)}
+.fbr b{text-align:right;font-weight:800}
+.fbtot{margin:4px 0 0;font:800 15px var(--font);color:var(--ink)}
+.fbconf{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;gap:3px;font:600 14px var(--font);color:var(--ink-2)}
+.fbconf b{color:var(--ink)}
+.fbpress,.fbsun{display:flex;flex-direction:column;gap:6px}
+.fbpress>div,.fbsun>div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font:600 14px var(--font);color:var(--ink-2)}
+.fbpress b,.fbsun b{color:var(--ink);text-align:right}
+.fbsun b svg{width:18px;height:18px;vertical-align:-3px}
+.fbtab{display:flex;flex-direction:column}
+.fbrow{display:grid;grid-template-columns:44px 52px 44px 1fr 1fr;gap:6px;align-items:center;min-height:38px;padding:0 6px;border-bottom:1px solid var(--line);font:600 14px var(--font);color:var(--ink)}
+.fbrow.fbhd{font:700 13px var(--font);color:var(--ink-2);min-height:30px}
+.fbrow.ov{box-shadow:inset 4px 0 0 var(--poor)}.fbrow.best{box-shadow:inset 4px 0 0 #FF8A3D}.fbrow.past{opacity:.45}
+.fbrow .sc{font-style:normal;font-weight:800;padding:1px 8px;border-radius:999px;justify-self:start}
+.fbrow .nwar svg{width:14px;height:14px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.4}
+.fbrow .skyw svg{width:22px;height:22px}
+.fbsheet .sc.lv-poor{color:color-mix(in srgb,var(--poor) 70%,var(--ink))}
