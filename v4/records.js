@@ -36,7 +36,7 @@ function progress(g){ var p=period(g), v=0;
 var TY={trips:T('Έξοδοι','Trips'),fish:T('Ψάρια','Fish'),species:T('Διαφορετικά είδη','Different species'),one:T('Ψάρια ενός είδους','Fish of one species')};
 function gName(g){ return (g.type==='one'?(g.sp||'?'):TY[g.type])+' · '+(g.per==='month'?T('αυτόν τον μήνα','this month'):T('φέτος','this year')); }
 function goalCheck(){ var a=goals(), ch=false, key=function(g){ return g.id+':'+period(g)[0]; };
-  a.forEach(function(g){ if(progress(g)>=g.n&&g.done!==key(g)){ g.done=key(g); ch=true; setTimeout(function(){ B.toast('🎯 '+T('Στόχος: ','Goal: ')+gName(g)+' · '+g.n+' ✓',6000); },1600); } });
+  a.forEach(function(g){ if(progress(g)>=g.n&&g.done!==key(g)){ g.done=key(g); ch=true; setTimeout(function(){ (B.toastSoft||B.toast)('🎯 '+T('Στόχος: ','Goal: ')+gName(g)+' · '+g.n+' ✓',6000); },1600); } });
   if(ch) ls.set(GK,a); }
 function addGoal(onDone){ var ty=h('select',{class:'select'}), pe=h('select',{class:'select'}), n=h('input',{type:'number',min:'1',max:'999',value:'10',inputmode:'numeric'}), sp=h('input',{type:'text',placeholder:T('π.χ. Λαβράκι','e.g. Sea bass'),hidden:true}), sh;
   Object.keys(TY).forEach(function(k){ ty.append(h('option',{value:k,text:TY[k]})); }); [['month',T('Αυτόν τον μήνα','This month')],['year',T('Φέτος','This year')]].forEach(function(o){ pe.append(h('option',{value:o[0],text:o[1]})); });

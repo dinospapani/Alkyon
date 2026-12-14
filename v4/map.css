@@ -1651,3 +1651,14 @@ body.maptrip .fishbtns,body.trsim .fishbtns{z-index:46}
 .sectp .sch .schcmp small,.sectp .scmx small{font:700 12px system-ui,sans-serif;line-height:1.1}
 .sectp .sch .schcmp{color:#1a0a04}
 @media (orientation:landscape) and (max-height:560px){ .sectp .scmx{display:none} }
+
+/* trip-fix (1.14.281, Dinos 14/12 17:15): το MOB ποτέ καλυμμένο. Κάθε σειρά του πλέγματος έχει ελάχιστο ύψος· αν δεν χωρούν όλα, η οθόνη κάνει scroll.
+   Με γραμμή ειδών μικραίνει το Ψάρι/Χάθηκε, όχι η σειρά Λαγοκέφαλος/MOB. */
+.bigtrip{overflow-y:auto;overscroll-behavior:contain}
+.bigtrip>*{flex-shrink:0}
+.bigtrip .btgrid{flex:1 0 auto;grid-template-rows:minmax(96px,1fr) minmax(104px,1fr)}
+.bigtrip .btgrid:has(~ .btsp){grid-template-rows:minmax(84px,.8fr) minmax(104px,1fr)}
+.bigtrip .btrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.bigtrip .btrow.one{grid-template-columns:minmax(0,1fr)}
+.bigtrip .btb.bt-sp{min-width:0;overflow:hidden}
+.bigtrip .btb.bt-sp .btspn{min-width:0;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;font-size:16px;line-height:1.2;overflow-wrap:anywhere}

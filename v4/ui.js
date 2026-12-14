@@ -42,13 +42,16 @@ function toast(msg,ms,act){
   if(bt.length>1) tEl.append(h('div',{class:'tacts'},bt)); else if(bt.length) tEl.append(bt[0]);
   /* 27/11/2026: στη Λειτουργία ψαρέματος το μήνυμα μπαίνει πάνω από τα στρογγυλά κουμπιά (πράσινο ψάρι κ.λπ.), όπου κι αν τα έχει σύρει ο χρήστης· πριν το μακρύ μήνυμα τα σκέπαζε και έπιανε το πάτημα */
   try{ var fbx=document.body.classList.contains('maptrip')&&!document.querySelector('.sheet.on')?document.querySelector('.fishbtns'):null, fr=fbx&&getComputedStyle(fbx).display!=='none'?fbx.getBoundingClientRect():null;
-    tEl.style.bottom=fr&&fr.height?Math.round(window.innerHeight-fr.top+12)+'px':''; }catch(e){ tEl.style.bottom=''; }
+    /* trip-fix Ζ4 (Dinos 14/12 17:41): όχι inline bottom (με ανοιχτή φόρμα έπαιρνε και top και τεντωνόταν σε όλη την οθόνη)· μεταβλητή που ισχύει μόνο χωρίς φύλλο */
+    tEl.style.bottom=''; if(fr&&fr.height){ tEl.style.setProperty('--toast-b',Math.round(window.innerHeight-fr.top+12)+'px'); tEl.classList.add('fbpos'); } else { tEl.style.removeProperty('--toast-b'); tEl.classList.remove('fbpos'); } }catch(e){ tEl.style.bottom=''; tEl.classList.remove('fbpos'); }
   clearTimeout(tT); requestAnimationFrame(function(){ tEl.classList.add('on'); });
   tT=setTimeout(function(){ tEl.classList.remove('on'); },ms||Math.min(9000,Math.max(act?5000:2600,String(msg||'').length*60)));
 }
 
 /* quicklog (1.14.271): «ήπιο» μήνυμα (πίεση, πρώτη φορά/ρεκόρ): αν φαίνεται μήνυμα με κουμπιά (π.χ. «Αναίρεση» του γρήγορου ψαριού), περιμένει να φύγει (έως ~12″) */
-function toastSoft(msg,ms,ok){ var n=0; (function go(){ if(tEl&&tEl.classList.contains('on')&&tEl.classList.contains('act')&&n++<6){ setTimeout(go,2000); return; } if(ok&&!ok()) return; toast(msg,ms); })(); }
+function toastSoft(msg,ms,ok){ var n=0, f=0; (function go(){ if(tEl&&tEl.classList.contains('on')&&tEl.classList.contains('act')&&n++<6){ setTimeout(go,2000); return; }
+    /* trip-fix Ζ4: τα ήπια μηνύματα (πίεση, πρώτη φορά, ρεκόρ) περιμένουν να κλείσει η φόρμα ψαριού (έως ~10′) */
+    if(document.querySelector('.sheet.on.bfsheet')&&f++<300){ setTimeout(go,2000); return; } if(ok&&!ok()) return; toast(msg,ms); })(); }
 
 /* 1.14.16: κάμερα μέσα στην εφαρμογή, όπως η κάμερα του κινητού: κουμπί λήψης στη μέση, συλλογή κάτω αριστερά, αλλαγή κάμερας δεξιά.
    o.onPhotos(πίνακας Blob/File)· o.fallback(): αν δεν επιτρέπεται η κάμερα (π.χ. άρνηση άδειας), ανοίγει η κάμερα του συστήματος. */

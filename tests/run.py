@@ -3981,6 +3981,30 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# trip-fix 1.14.281 (Στάδιο Ζ, Dinos 14/12 17:15/17:41): MOB πάντα ορατό · ονόματα ειδών μέσα στο κουμπί · καιρός στη θέση του σκάφους · μήνυμα όχι πάνω στη φόρμα')
+    for _tl,_vp in [('el',(360,640)),('en',(390,844))]:
+        c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-advsp',JSON.stringify('Ροφός'));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tf',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',prof:'boat',last:{lat:35.08,lon:32.30,t:Date.now()}}));"
+          "localStorage.setItem('alkyon-fc7',JSON.stringify({id:'far',t:Date.now(),fc:{nowLocal:'x',days:[{date:new Date().toISOString().slice(0,10),hours:Array.from({length:24},(_,i)=>({hr:i,t:'x',wind:40,wave:3.3}))}]}}));}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.bigTrip.open(); await W(800); const el=document.querySelector('.bigtrip'); const cu=el.querySelector('.btcur'); cu.hidden=false; await W(200);
+          for(let k=0;k<20&&![...el.querySelectorAll('.btinfo small')].some(s=>/κύμα εδώ|waves here/.test(s.textContent));k++){ AK.bigTrip.close(); AK.bigTrip.open(); await W(500); }
+          const e2=document.querySelector('.bigtrip'); const cu2=e2.querySelector('.btcur'); cu2.hidden=false; cu2.querySelector('span').textContent='Ρεύμα 0,6 kn'; await W(200);
+          const m=e2.querySelector('.bt-mob'); m.scrollIntoView({block:'nearest'}); await W(100); const r=m.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); o.mobH=Math.round(r.height); o.mobTop=!!hit&&(hit===m||m.contains(hit));
+          const sp=[...e2.querySelectorAll('.bt-sp')]; o.sp=sp.map(b=>({in:b.getBoundingClientRect().right<=innerWidth+0.5, lab:b.getAttribute('aria-label')||'', clip:b.scrollWidth>b.clientWidth+1}));
+          o.info=[...e2.querySelectorAll('.btinfo div')].map(d=>d.innerText.replace(/\\n/g,' | ')); AK.bigTrip.close(); await W(300);
+          document.body.classList.add('maptrip'); let fb=document.querySelector('.fishbtns'); if(!fb){ fb=document.createElement('div'); fb.className='fishbtns'; fb.style.cssText='position:fixed;right:16px;bottom:200px;width:70px;height:150px;display:block'; document.body.append(fb); }
+          AK.toast('Δοκιμή μηνύματος πάνω από τα κουμπιά ψαριού, αρκετά μακρύ για δύο γραμμές κειμένου.',9000); await W(300); const tb=document.querySelector('.toast').getBoundingClientRect(); o.tBefore=Math.round(tb.height);
+          AK.biteForm(); await W(1200); const t=document.querySelector('.toast'); const tr=t.getBoundingClientRect(); o.tH=Math.round(tr.height); o.tInline=t.style.bottom; AK.closeSheet(); await W(500);
+          let shown=0; const T0=AK.toast; AK.biteForm(); await W(800); AK.toastSoft('ήπιο μήνυμα',3000); await W(2500); o.softWhileForm=/ήπιο/.test(document.querySelector('.toast').textContent)&&document.querySelector('.toast').classList.contains('on'); AK.closeSheet(); await W(2600); o.softAfter=/ήπιο/.test(document.querySelector('.toast').textContent);
+          return o; }""")
+        check('trip-fix ('+_tl+' '+str(_vp[0])+'×'+str(_vp[1])+'): το MOB φαίνεται και δεν το σκεπάζει τίποτα (με γραμμή ειδών και ρεύματος), ύψος ≥ 96', r['mobTop'] and r['mobH']>=96, r)
+        check('trip-fix ('+_tl+'): τα κουμπιά ειδών μένουν μέσα στην οθόνη, χωρίς κομμένο κείμενο έξω από το κουμπί, ολόκληρο όνομα στο aria-label', len(r['sp'])>=1 and all(x['in'] and not x['clip'] and x['lab'].startswith('+ ') for x in r['sp']), r['sp'])
+        check('trip-fix ('+_tl+'): καιρός Εξόδου από τη θέση του σκάφους (όχι 40 kn / 3,3 m του τόπου της Πρόγνωσης)· «άνεμος» και «κύμα» σε χωριστά κουτάκια', any(re.search('άνεμος εδώ|wind here',x) for x in r['info']) and any(re.search('κύμα εδώ|waves here',x) for x in r['info']) and not any(re.search(r'3[,.]3 m|8 Bft|40 kn',x) for x in r['info']), r['info'])
+        check('trip-fix ('+_tl+'): με ανοιχτή φόρμα ψαριού το μήνυμα έχει κανονικό ύψος (όχι τεντωμένο), χωρίς inline bottom', r['tH']<=max(160,r['tBefore']+20) and not r['tInline'], r)
+        check('trip-fix ('+_tl+'): ήπιο μήνυμα περιμένει να κλείσει η φόρμα ψαριού', not r['softWhileForm'] and r['softAfter'], r)
+        check('trip-fix ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix-fcb 1.14.280 (CI 14/12 18:41): το «Γιατί» εξηγεί την ώρα του αριθμού της κάρτας (απόγευμα / νύχτα / ξημερώματα)')
     for _now in ['2026-12-14T17:16:00Z','2026-12-15T01:30:00Z']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
