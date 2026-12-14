@@ -393,8 +393,8 @@
 },
 "gr_35p55_25p50": {
 "st": "err",
-"t": "2026-12-13T02:33:47Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_35p55_26p90": {
@@ -1876,8 +1876,8 @@
 },
 "gr_37p40_24p70": {
 "st": "err",
-"t": "2026-12-13T16:48:12Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_37p40_24p90": {
@@ -2120,8 +2120,8 @@
 },
 "gr_37p55_27p30": {
 "st": "err",
-"t": "2026-12-13T18:23:59Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_37p70_20p50": {
@@ -2280,8 +2280,8 @@
 },
 "gr_37p80_22p70": {
 "st": "err",
-"t": "2026-12-13T19:59:03Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_37p80_22p90": {
@@ -3210,8 +3210,8 @@
 },
 "gr_38p80_22p30": {
 "st": "err",
-"t": "2026-12-14T00:42:38Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_38p80_22p50": {
@@ -3412,8 +3412,8 @@
 },
 "gr_38p95_26p90": {
 "st": "err",
-"t": "2026-12-14T02:20:41Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_39p10_20p10": {
@@ -3929,8 +3929,8 @@
 },
 "gr_39p80_22p50": {
 "st": "err",
-"t": "2026-12-14T05:35:14Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_39p80_22p70": {
@@ -4397,8 +4397,8 @@
 },
 "gr_40p55_22p30": {
 "st": "err",
-"t": "2026-12-14T07:17:39Z",
-"try": 1,
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_40p55_22p50": {
@@ -4485,8 +4485,9 @@
 },
 "gr_40p70_22p30": {
 "st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_40p70_22p50": {
 "rmse": null,
@@ -4495,24 +4496,74 @@
 "try": 1
 },
 "gr_40p70_23p70": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.53,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p70_23p90": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 0.98,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p70_24p10": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 0.96,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p70_24p30": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.81,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
+},
+"gr_40p70_24p50": {
+"rmse": 1.77,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": null
+},
+"gr_40p70_24p70": {
+"rmse": 1.96,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": null
+},
+"gr_40p70_25p70": {
+"rmse": 3.61,
+"st": "fail",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": "RMSE 3.61 > 2 m"
+},
+"gr_40p70_25p90": {
+"rmse": 3.68,
+"st": "fail",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": "RMSE 3.68 > 2 m"
+},
+"gr_40p70_26p10": {
+"rmse": 3.36,
+"st": "fail",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": "RMSE 3.36 > 2 m"
+},
+"gr_40p70_26p30": {
+"rmse": 2.26,
+"st": "fail",
+"t": "2026-12-14T08:38:59Z",
+"try": 1,
+"why": "RMSE 2.26 > 2 m"
 },
 "gr_40p80_19p30": {
 "rmse": 3.37,
@@ -4528,13 +4579,16 @@
 },
 "gr_40p80_23p70": {
 "st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_40p80_24p10": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 0.65,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p80_24p30": {
 "rmse": 2.24,
@@ -4549,9 +4603,11 @@
 "try": 1
 },
 "gr_40p80_24p70": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.26,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p80_24p90": {
 "rmse": 5.15,
@@ -4566,14 +4622,18 @@
 "try": 1
 },
 "gr_40p80_25p30": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.09,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p80_25p50": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 0.83,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p80_25p70": {
 "rmse": 2.64,
@@ -4582,9 +4642,11 @@
 "try": 1
 },
 "gr_40p80_25p90": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.87,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p80_27p30": {
 "rmse": null,
@@ -4624,18 +4686,23 @@
 },
 "gr_40p95_23p50": {
 "st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "gr_40p95_24p30": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 0.77,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p95_24p50": {
-"st": "err",
-"t": "2026-12-12T03:54:37Z",
-"try": 1
+"rmse": 1.41,
+"st": "pass",
+"t": "2026-12-14T08:38:59Z",
+"try": 2,
+"why": null
 },
 "gr_40p95_24p90": {
 "rmse": 3.28,
