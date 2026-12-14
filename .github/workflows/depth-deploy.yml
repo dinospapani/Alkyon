@@ -21,6 +21,9 @@ jobs:
           node-version: 22
       - name: Tests του Worker
         run: node --test tests/unit/depth-worker.test.mjs
+      - name: Χώρος R2 alkyon-depth (αν δεν υπάρχει)
+        working-directory: cloudflare/depth
+        run: npx --yes wrangler@4 r2 bucket create alkyon-depth || echo "υπάρχει ήδη ή δεν επιτρέπεται — δες το μήνυμα"
       - name: Ανέβασμα
         working-directory: cloudflare/depth
         run: npx --yes wrangler@4 deploy --config wrangler.toml
