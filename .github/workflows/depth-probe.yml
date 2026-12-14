@@ -40,4 +40,4 @@ jobs:
           git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
           python3 tools/depthprobe/status.py || true
           for p in tools/depthprobe/out depthpacks STATUS.md; do [ -e "$p" ] && git add "$p"; done; true
-          git diff --cached --quiet || { git commit -m "depth-probe: αποτελέσματα"; for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done; }
+          git diff --cached --quiet || { git commit -m "depth-probe: αποτελέσματα"; for i in 1 2 3 4 5 6 7 8 9 10; do git pull --rebase --autostash -q && git push -q && break; sleep $((5 + RANDOM % 25)); done; }
