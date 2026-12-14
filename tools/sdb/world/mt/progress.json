@@ -1,0 +1,35 @@
+{
+"mt_35p75_14p35": {
+"rmse": 3.12,
+"st": "fail",
+"t": "2026-12-14T09:09:30Z",
+"try": 1,
+"why": "RMSE 3.12 > 2 m"
+},
+"mt_35p75_14p55": {
+"st": "err",
+"t": "2026-12-14T09:09:30Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/mt/mt_35p75_14p55.png'"
+},
+"mt_35p90_14p15": {
+"st": "err",
+"t": "2026-12-14T09:09:30Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/mt/mt_35p90_14p15.png'"
+},
+"mt_35p90_14p35": {
+"rmse": 4.1,
+"st": "fail",
+"t": "2026-12-14T09:09:30Z",
+"try": 1,
+"why": "RMSE 4.1 > 2 m"
+},
+"mt_36p05_14p15": {
+"rmse": 3.99,
+"st": "fail",
+"t": "2026-12-14T09:09:30Z",
+"try": 1,
+"why": "RMSE 3.99 > 2 m"
+}
+}
