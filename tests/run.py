@@ -3907,6 +3907,45 @@ with sync_playwright() as p:
         check('cyzones PS ('+prof+'): κείμενο «Προστατευόμενη περιοχή — μπορεί να ισχύουν τοπικοί κανόνες» (Dinos 14/12 03:02) ή ⛔ μόνο αν ο τρόπος της μέρας απαγορεύεται',
               ('Απαγορεύεται για τον τρόπο που ψαρεύεις σήμερα' in r['txt']) if ban else ('μπορεί να ισχύουν τοπικοί κανόνες' in r['txt']), r)
         check('cyzones PS: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# depth 1.14.266 (Dinos 13/12 15:39 + 15:42): πακέτα βάθους από το Cloudflare (όχι στην εφαρμογή) · καλύτερη πηγή ανά σημείο · εκτίμηση κοντά στην ακτή')
+    DFX=os.path.join(HERE,'fixtures','depth')
+    def dserve(route):
+        pth=route.request.url.split('/__depth/',1)[1].split('?')[0]; f=os.path.normpath(os.path.join(DFX,pth))
+        if f.startswith(DFX) and os.path.isfile(f): route.fulfill(status=200,body=open(f,'rb').read(),headers={'content-type':'image/png' if f.endswith('.png') else 'application/json','access-control-allow-origin':'*'})
+        else: route.fulfill(status=404,body='')
+    for packs in (True,False):
+      for lang in (('el','en') if packs else ('el',)):
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("localStorage.setItem('alkyon-depth-base',location.origin+'/__depth/');")
+        if packs: c.route('**/__depth/**',dserve)
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
+          o.at=await AK.depthBest.at(35.3445,25.1405); o.far=await AK.depthBest.at(30.0,-30.0);
+          AK.section.open(35.3425,25.1405,{brg:0}); let s=null; for(let i=0;i<60;i++){ await W(250); s=AK.section.state(); if(s&&s.grid!==undefined&&!AK.section._loading()) break; }
+          await W(800); s=AK.section.state(); const P=s.P||[]; o.cop=P.filter(q=>q.src==='cop').length; o.unk=P.filter(q=>q.unk||q.z==null).length; o.n=P.length;
+          o.blank=!!(s.grid&&s.grid.blank); o.txt=(document.querySelector('.scsrc')||document.querySelector('#sectPan')||document.body).textContent;
+          o.pm=P.filter(q=>q.src==='cop').map(q=>q.r).filter(x=>x>0).length; return o; }""")
+        if packs:
+            check('depth ('+lang+'): κάρτα σημείου στο Ηράκλειο → Copernicus με ± από τον έλεγχο με λέιζερ της περιοχής· εκτός πακέτων → null',
+                  r['at'] and r['at']['src']=='cop' and 0<r['at']['v']<=20 and 1<=r['at']['err']<=4 and r['far'] is None, r)
+            check('depth ('+lang+'): Τομή στο Ηράκλειο χωρίς EMODnet: βάθος από Copernicus (όχι «Άγνωστο»), με ± ανά σημείο και τη γραμμή άδειας',
+                  r['cop']>=100 and r['unk']<=10 and r['pm']==r['cop'] and 'Copernicus (100 m)' in r['txt'] and 'Generated using E.U. Copernicus Marine Service Information' in r['txt'], {k:r[k] for k in r if k!='txt'})
+        else:
+            check('depth: χωρίς πακέτα (δεν απαντά το Cloudflare) η Τομή και η κάρτα σημείου όπως πριν (άγνωστο/όχι Copernicus)',
+                  r['at'] is None and r['cop']==0 and 'Copernicus' not in r['txt'], {k:r[k] for k in r if k!='txt'})
+        check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const o={}, S=AK.section;
+      const line=[[0,1],[0,-1]]; /* φορά δύση → στεριά νότια (αριστερά), νερό βόρεια */
+      const mk=(lat0)=>{ const out=[]; for(let i=0;i<=150;i++){ const d=i; out.push({d:d,lat:lat0+d*1e-6,lon:0,z:i===0?0:(i<=10?0.2:(i<80?0.2:5)),unk:i>10&&i<80,src:'emod'}); } return out; };
+      let s={osm:[line],L:150,lat:0.0005,lon:0,brg:0,grid:null}, out=mk(0.0005); S._estShore(s,out); o.w=[out.filter(q=>q.src==='est').length, out[45].z, out[79].z, out[45].r, s.estWhy];
+      s={osm:[],L:150,lat:0.0005,lon:0,brg:0,grid:null}; out=mk(0.0005); S._estShore(s,out); o.noOsm=[out.filter(q=>q.src==='est').length, s.estWhy];
+      s={osm:[line],L:150,lat:-0.0009,lon:0,brg:0,grid:null}; out=mk(-0.0009); S._estShore(s,out); o.land=out.filter(q=>q.src==='est').length;
+      const L=await S._coastLocal([36.0,27.95,36.2,28.15]); o.coast=L&&L.length; o.side=[S._osmWater(L,36.09,28.10),S._osmWater(L,36.15,28.15),S._osmWater(L,36.10,28.05),S._osmWater(L,36.18,27.97)];
+      return o; }""")
+    check('depth βήμα 1: εκτίμηση από την ακτή ως το πρώτο γνωστό βάθος (ρηχότερη κοντά στην ακτή, φαρδιά ζώνη ±60 %)', r['w'][0]==69 and 0.2<r['w'][1]<r['w'][2]<=5 and r['w'][3]>=1 and r['w'][4] is None, r)
+    check('depth βήμα 1: χωρίς ακτογραμμή → μένει άγνωστο με αιτία· σημεία στη στεριά (κατά το OSM) → καμία εκτίμηση', r['noOsm']==[0,'osm'] and r['land']==0, r)
+    check('depth βήμα 1: ακτογραμμή της εφαρμογής (coast/) με σωστή πλευρά (θάλασσα ανατολικά της Λίνδου, στεριά στο εσωτερικό της Ρόδου)', r['coast']>0 and r['side']==[True,True,False,False], r)
+    check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
     for gate in (True,False):
         c=ctx(b,lang='el',prof='shore')
@@ -3940,6 +3979,7 @@ with sync_playwright() as p:
         c=ctx(b,lang='en',prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: r.fulfill(status=200,content_type='image/tiff',headers={'Access-Control-Allow-Origin':'*'},body=TIF))
         c.route('**/sdb/cy/**',lambda r: r.fulfill(status=404,body=''))   # χωρίς δορυφόρο: ελέγχεται η ακτή OSM πάνω στο EMODnet
+        c.route('**/coast/**',lambda r: r.fulfill(status=404,body=''))   # depth 1.14.266 (αλλαγή test, δηλωμένη): η Τομή διαβάζει πρώτα την ακτογραμμή της εφαρμογής· εδώ ελέγχεται η απάντηση του Overpass
         if _withovp: c.route('**/api/interpreter',lambda r: r.fulfill(status=200,content_type='application/json',headers={'Access-Control-Allow-Origin':'*'},body=_ovp))
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(800);
@@ -4202,10 +4242,11 @@ with sync_playwright() as p:
     c.route('**/ows.emodnet-seabedhabitats.eu/**',lambda r: r.fulfill(status=200,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'},body=HAB))
     pg=page(c); pg.set_viewport_size({'width':384,'height':832}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(); localStorage.setItem('alkyon-sect-mode',JSON.stringify('sec')); localStorage.setItem('alkyon-sect-h3','false'); m.setView([35.0774,32.3167],16,{animate:false}); await W(500);
-      AK.section.open(35.077423,32.316681,{brg:74}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid','European seabass']); await W(1500); AK.section._draw(); await W(400);
+      AK.section.open(35.077423,32.316681,{brg:60}); await W(4000); """+AIMST+""" AK.sectAim._setTg(['European squid','European seabass']); await W(1500); AK.section._draw(); await W(400);
       const g=document.querySelector('.scaimgo'); if(!g) return {nogo:1}; g.click(); await W(1500); const p=AK.sectAim._plan(), ic=document.querySelector('.leaflet-marker-icon.scam'), lab=(document.querySelector('.scpinl')||{}).textContent||'';
       const t=ic?m.layerPointToContainerPoint(ic._leaflet_pos):null, e=p&&p.line?m.latLngToContainerPoint(p.line.ll):null, S=AK.section.state(); const end=m.latLngToContainerPoint(AK.section._fwd(S.lat,S.lon,S.brg,S.L)); const sz=m.getSize(), bar=document.querySelector('.mcbar').getBoundingClientRect().bottom, sp=document.querySelector('.sectp').getBoundingClientRect().top;
       return {off:t&&e?Math.hypot(t.x-e.x,t.y-e.y):99, lab, z:p&&p.line?p.line.z:null, on:p&&p.best&&Math.abs(((S.brg-p.best.b+540)%360)-180)<=4, endIn:end.x>=0&&end.x<=sz.x&&end.y>=bar&&end.y<=sp}; }""")
+    # depth 1.14.266 (αλλαγή test, δηλωμένη): με το βελτιωμένο πλέγμα (δορυφόρος για όλους) στις 74° δεν προτείνεται πια άλλη κατεύθυνση· ίδιος έλεγχος στις 60°
     check('fix-1210b: «Γύρνα εκεί» → καρφίτσα πάνω στο σημείο πτώσης της ΝΕΑΣ γραμμής (< 2 px) και ετικέτα με το νέο βάθος· όλη η γραμμή ανάμεσα στην πάνω μπάρα και το φύλλο',
           r.get('on') and r['off']<2 and r['z'] is not None and (('%.1f'%r['z']) in r['lab'] or str(round(r['z'])) in r['lab']) and r['endIn'], r)
     check('fix-1210b: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
@@ -4284,6 +4325,7 @@ with sync_playwright() as p:
         HELD=[]
         c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: HELD.append(r))
+        if fail: c.route('**/sdb/cy/index.json',lambda r: r.fulfill(status=404,body=''))   # depth 1.14.266 (αλλαγή test, δηλωμένη): χωρίς EMODnet η Τομή παίρνει πλέγμα από τον δορυφόρο· εδώ ελέγχεται η περίπτωση «τίποτα»
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AlkyonCore.map().setView([35.0774,32.3167],16,{animate:false}); await W(500);
           AK.section.open(35.077423,32.316681,{brg:74}); await W(2000); return {ld:AK.section._loading(), cards:[...document.querySelectorAll('.sectp .scm')].map(x=>x.innerText), toast:(document.querySelector('.toast')||{}).textContent||''}; }""")

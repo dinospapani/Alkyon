@@ -1,0 +1,71 @@
+# Alkyon · πρωινό ανέβασμα των πακέτων βάθους από το κλαδί sdb-world στο R2 (depth 1.14.266, Dinos 13/12 15:42):
+#   ΟΧΙ μέσα στο main/εφαρμογή — μόνο sdb-world → R2 «alkyon-depth» → alkyonfishing.com/depth/… (Worker «depth»).
+#   Κάθε πρωί 07:17 ώρα Κύπρου (05:17 UTC) και με το χέρι. Ανεβαίνουν μόνο όσα άλλαξαν (aws s3 sync, R2 S3 API).
+#   Μετά το επιτυχημένο ανέβασμα γράφει στο sdb-world το tools/depthprobe/live.json (τι είναι «στην εφαρμογή»), ώστε το STATUS.md να μη λέει ποτέ
+#   «στην εφαρμογή» για κάτι που δεν ανέβηκε.
+# Secrets (τα βάζει ο Dinos, πριν το πρώτο τρέξιμο): R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (R2 › Manage API tokens, Object Read & Write
+#   μόνο για το alkyon-depth) · CLOUDFLARE_ACCOUNT_ID (υπάρχει ήδη). Χωρίς αυτά το workflow σταματά χωρίς να κάνει τίποτα.
+name: Alkyon depth upload (R2)
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+concurrency:
+  group: depth-upload
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Χωρίς secrets → τίποτα
+        id: chk
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$ACC" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "::notice::Λείπουν τα R2 secrets — δεν ανέβηκε τίποτα"; fi
+      - uses: actions/checkout@v4
+        if: steps.chk.outputs.skip != '1'
+        with:
+          ref: sdb-world
+          fetch-depth: 1
+          sparse-checkout: |
+            depthpacks
+            sdb
+            tools/depthprobe
+      - name: Έλεγχος ευρετηρίου
+        if: steps.chk.outputs.skip != '1'
+        run: python3 -c "import json; d=json.load(open('depthpacks/index.json')); assert d.get('v')==1 and d.get('tiles'), 'κακό index.json'; print(len(d['tiles']),'πλακίδια')"
+      - name: Ανέβασμα (μόνο όσα άλλαξαν· το index.json τελευταίο)
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          EP="https://${ACC}.r2.cloudflarestorage.com"
+          aws s3 sync sdb s3://alkyon-depth/sdb --endpoint-url "$EP" --exclude "*" --include "*.png" --include "*/index.json" --no-progress
+          aws s3 sync depthpacks s3://alkyon-depth/depthpacks --endpoint-url "$EP" --exclude "*" --include "*.png" --no-progress
+          aws s3 cp depthpacks/index.json s3://alkyon-depth/depthpacks/index.json --endpoint-url "$EP" --content-type "application/json; charset=utf-8"
+      - name: live.json στο sdb-world
+        if: steps.chk.outputs.skip != '1'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open('depthpacks/index.json'))
+          p = 'tools/depthprobe/live.json'
+          live = json.load(open(p)) if os.path.exists(p) else {}
+          for r in sorted({t['region'] for t in d['tiles'] if t.get('cop')}): live['pack_' + r] = True
+          for cc in sorted(os.listdir('sdb')):
+              if os.path.isfile(os.path.join('sdb', cc, 'index.json')): live[cc] = True
+          live['uploaded'] = d.get('made')
+          os.makedirs(os.path.dirname(p), exist_ok=True); json.dump(live, open(p, 'w'), ensure_ascii=False, indent=1)
+          print(live)
+          PY
+          git config user.name "alkyon-bot"; git config user.email "alkyon-bot@users.noreply.github.com"
+          git add tools/depthprobe/live.json
+          git diff --cached --quiet || (git commit -m "depth upload: live.json" && (git push origin HEAD:sdb-world || (git pull --rebase origin sdb-world && git push origin HEAD:sdb-world)))
+      - name: Έλεγχος ότι απαντά
+        if: steps.chk.outputs.skip != '1'
+        run: curl -fsS -o /dev/null -w "%{http_code}\n" https://alkyonfishing.com/depth/depthpacks/index.json || echo "::warning::Ο Worker depth δεν απαντά ακόμα (deploy;)"

@@ -32,8 +32,10 @@ function run(pl,force){
     return Promise.all([worker(),worker(),worker(),worker()]); });
   /* η πρόγνωση περνά από τον service worker και μένει στην αποθήκη alkyon-offdata (ίδια διεύθυνση = διαθέσιμη χωρίς σήμα) */
   var fc=(window.PF&&PF.getForecast?PF.getForecast(+pl.lat,+pl.lon,null,{days:7}).then(function(f){ ls.set('alkyon-v4-planfc',{key:key,lat:+pl.lat,lon:+pl.lon,t:Date.now(),fc:f}); return true; }):Promise.resolve(false)).catch(function(){ return false; });
-  return Promise.all([tiles,fc]).then(function(r){ busy=false;
-    var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,fc:!!r[1]}; ls.set(SK,o);
+  /* depth 1.14.266: και τα πακέτα βάθους της περιοχής (±35 km) */
+  var dp=(B.depthBest&&B.depthBest.offline?B.depthBest.offline({s:+pl.lat-35/111,n:+pl.lat+35/111,w:+pl.lon-35/(111*Math.cos(pl.lat*Math.PI/180)),e:+pl.lon+35/(111*Math.cos(pl.lat*Math.PI/180))}):Promise.resolve(0)).catch(function(){ return 0; });
+  return Promise.all([tiles,fc,dp]).then(function(r){ busy=false;
+    var o={key:key,date:pl.date,name:pl.name||'',at:Date.now(),tiles:ok,fail:fail,fc:!!r[1],depth:r[2]||0}; ls.set(SK,o);
     var rec=ls.get('alkyon-offl',[])||[]; rec=rec.filter(function(x){ return x.plan!==key; }); var dLat=35/111, dLon=35/(111*Math.cos(pl.lat*Math.PI/180));
     rec.push({t:Date.now(),n:ok,lay:'sat',plan:key,name:pl.name||'',s:+pl.lat-dLat,w:+pl.lon-dLon,nn:+pl.lat+dLat,e:+pl.lon+dLon}); ls.set('alkyon-offl',rec.slice(-20));
     return o; },function(){ busy=false; return null; }); }
