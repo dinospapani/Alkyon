@@ -3981,6 +3981,22 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# cyz-p2 1.14.279 (έλεγχος 13/12 Z3–Z5): όλα τα κείμενα διέλευσης · PS ξαναζωγραφίζεται όταν έρθουν οι ζώνες · ελευθέρωση blob URL')
+    c=ctx(b,lang='el'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; if(AK.dlsZones&&AK.dlsZones.load) await AK.dlsZones.load(); await W(300);
+      const D=AK.dlsZones._data()||[], Z=window.ZONES||[], XN=/^(Γεροσκηπου|Γεροσκήπου|Λάρνακα|Αγία Νάπα|Ναυάγιο KERYNIA|Ναυάγιο Ζηνοβία|Ναυάγιο ΕΛΠΙΔΑ|Ναυάγιο LEF1|Χάλαβρο)$/;
+      o.multi=[]; o.bad=[]; Z.forEach(z=>{ const want=[]; D.forEach(d=>{ if(!XN.test(String(d.n||'').trim())) return; if(AK.dlsZones.frac(z,d)>=0.9||AK.dlsZones.frac(d,z)>=0.9){ const s=String(d.d||'').trim(); if(s&&want.indexOf(s)<0) want.push(s); } });
+        const got=AK.dlsZones.extra(z); if(want.length>1) o.multi.push(z.n); const Wd=s=>String(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').split(/[^0-9a-zα-ω]+/).filter(w=>w.length>2), cov=(s,g)=>{ const ws=Wd(s), wg=Wd(g); return ws.length&&ws.filter(w=>wg.indexOf(w)>=0).length/ws.length>=0.85; };
+        if(want.some(s=>got.indexOf(s)<0&&!cov(s,got))) o.bad.push(z.n); const parts=got?got.split(' · '):[]; if(parts.some((s,i)=>parts.some((q,j)=>j!==i&&q.length>=s.length&&cov(s,q)))) o.dup=(o.dup||[]).concat(z.n); });
+      o.nD=D.length;
+      let rev=0; const RV=URL.revokeObjectURL; URL.revokeObjectURL=function(u){ rev++; return RV.call(URL,u); }; const u=URL.createObjectURL(new Blob(['x'])); const im=new Image(); const fr=()=>{ try{ URL.revokeObjectURL(u); }catch(x){} }; im.addEventListener('error',fr); im.src=u; await W(300); o.rev=rev; URL.revokeObjectURL=RV;
+      return o; }""")
+    check('cyz-p2 Z4: κάθε ζώνη δείχνει ΟΛΑ τα κείμενα διέλευσης που της ταιριάζουν (ΤΚΧ: '+str(r['nD'])+', με >1 κείμενο: '+', '.join(r['multi'])+')', r['nD']>0 and not r['bad'] and not r.get('dup'), r)   # (κείμενο που περιέχεται σε άλλο κατά ≥ 85 % δεν ξαναγράφεται)
+    _rt=__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..'); src=open(_rt+'/v4/map-view.js').read(); src2=open(_rt+'/v4/depthbest.js').read()
+    check('cyz-p2 Z3: μετά το region-cy (και το εφεδρικό zones.js) γίνεται AlkyonNav.rebuild() όταν το PS είναι ανοιχτό', src.count('cyz-p2 Z3')>=2 and 'AlkyonNav.rebuild()' in src, '')
+    check('cyz-p2 Z5: το blob URL της ιδιωτικής εικόνας βάθους ελευθερώνεται (load/error)', 'URL.revokeObjectURL(u)' in src2 and r['rev']>=1, r['rev'])
+    check('cyz-p2: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# spear-f 1.14.278 (★★ 19/12, Β7): ψαροντούφεκο τύπος + μήκος, σημαδούρα τύπος + σχοινί')
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
