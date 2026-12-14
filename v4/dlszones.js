@@ -23,7 +23,7 @@ function inCy(la,lo){ return la>34.4&&la<35.8&&lo>32.1&&lo<34.7; }
    Το ΤΚΧ δεν αντικαθιστά πια τη λίστα· από τις ζώνες του που ταιριάζουν (≥ 90 % επικάλυψη) δίνει μόνο τα κείμενα διέλευσης (Γεροσκήπου 150 m,
    Λάρνακα 200 m, Αγία Νάπα σημεία 5–8 / KERYNIA 150 m, Ζηνοβία 500 m). Γεωμετρία, ΚΔΠ και ημερομηνίες από το Τμήμα Αλιείας. */
 function bans(){ return null; }
-var XN=/^(Γεροσκηπου|Γεροσκήπου|Λάρνακα|Αγία Νάπα|Ναυάγιο KERYNIA|Ναυάγιο Ζηνοβία)$/;
+var XN=/^(Γεροσκηπου|Γεροσκήπου|Λάρνακα|Αγία Νάπα|Ναυάγιο KERYNIA|Ναυάγιο Ζηνοβία|Ναυάγιο ΕΛΠΙΔΑ|Ναυάγιο LEF1|Χάλαβρο)$/; /* Dinos 14/12 03:02: και ΕΛΠΙΔΑ, LEF1, Χάλαβρο */
 function rs(p){ if(!p||!p.length) return []; return typeof p[0][0]==='number'?[p]:typeof p[0][0][0]==='number'?p:[].concat.apply([],p.map(rs)); }
 function pip(la,lo,r){ var c=false; for(var i=0,j=r.length-1;i<r.length;j=i++){ var yi=r[i][0],xi=r[i][1],yj=r[j][0],xj=r[j][1]; if(((yi>la)!==(yj>la))&&(lo<(xj-xi)*(la-yi)/(yj-yi)+xi)) c=!c; } return c; }
 function inZ(la,lo,z){ return rs(z.p).some(function(r){ return pip(la,lo,r); }); }

@@ -3876,7 +3876,7 @@ with sync_playwright() as p:
           const dam=Z.find(z=>/Ασπρόκρεμμου/.test(z.n)), dp=inside(dam); localStorage.setItem('alkyon-v4-fprof','"lake"'); const zd=AK.zoneCheck(dp[0],dp[1]); o.dam=[zd&&zd.z&&zd.z.n,zd&&zd.inside]; localStorage.setItem('alkyon-v4-fprof','"boat"');
           const lara=Z.find(z=>/Λάρας/.test(z.n)); o.lara=[AK.zoneRule(lara,'boat',new Date('2026-07-15')).k,AK.zoneRule(lara,'shore',new Date('2026-07-15')).k,AK.zoneRule(lara,'boat',new Date('2026-01-15')).k];
           const gr=AK.zoneCheck(37.93,23.70); o.gr=gr?[gr.z.n,gr.inside]:null;
-          o.ex=['ΘΠΠ Γεροσκήπου','ΘΠΠ Λάρνακας','ΘΠΠ Αγίας Νάπας - ναυάγιο KERYNIA','Ναυάγιο ZENOBIA','ΘΠΠ Λάρας'].map(n=>{ const z=Z.find(q=>q.n===n); return z&&AK.dlsZones&&AK.dlsZones.extra?AK.dlsZones.extra(z):null; });
+          o.ex=['ΘΠΠ Γεροσκήπου','ΘΠΠ Λάρνακας','ΘΠΠ Αγίας Νάπας - ναυάγιο KERYNIA','Ναυάγιο ZENOBIA','ΘΠΠ Λάρας','ΘΠΠ Λάρνακας - ναυάγιο ΕΛΠΙΔΑ','ΘΠΠ Χάλαβρο'].map(n=>{ const z=Z.find(q=>q.n===n); return z&&AK.dlsZones&&AK.dlsZones.extra?AK.dlsZones.extra(z):null; });
           o.pro=AK.dlsZones&&AK.dlsZones.restr?(AK.dlsZones.restr()||[]).filter(z=>z.rk==='pro').length:0;
           o.shore50=AK.dlsZones&&AK.dlsZones.restr?(AK.dlsZones.restr()||[]).filter(z=>/50 m/.test(z.d||'')&&/ακτή/i.test(z.d||'')&&z.rk==='pro').length:0;
           return o; }""")
@@ -3886,7 +3886,7 @@ with sync_playwright() as p:
         if gate:
             ex=r['ex']
             check('cyzones ('+tg+'): ΤΚΧ δίνει μόνο κείμενο διέλευσης στις ίδιες ζώνες (Γεροσκήπου 150 m, Λάρνακα 200 m, KERYNIA, Ζηνοβία 500 m)· όχι στη Λάρα· χωρίς επαγγελματικούς περιορισμούς',
-                  ex[0] and '150' in ex[0] and ex[1] and '200' in ex[1] and ex[2] and ex[3] and '500' in ex[3] and not ex[4] and r['pro']==0, r)
+                  ex[0] and '150' in ex[0] and ex[1] and '200' in ex[1] and ex[2] and ex[3] and '500' in ex[3] and not ex[4] and ex[5] and '200' in ex[5] and ex[6] and 'διέλευση' in ex[6] and r['pro']==0, r)
         else:
             check('cyzones ('+tg+'): χωρίς πρόσβαση κανένα κείμενο ΤΚΧ', not any(r['ex']), r)
         check('cyzones: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
@@ -3904,8 +3904,8 @@ with sync_playwright() as p:
         ban=(r['sp']==1) if prof=='spear' else (r['hl']==1 or r['rf']==1)
         check('cyzones PS ('+prof+'): Λάρνακα (ίδια με ζώνη Τμήματος Αλιείας) κρύβεται· Ακάμας ενημερωτικός με γκρι-μωβ διακεκομμένο περίγραμμα χωρίς γέμισμα',
               not r['laHit'] and r['akHit'] and r['dash']>=1, r)
-        check('cyzones PS ('+prof+'): κείμενο «Προστατευόμενη περιοχή — δεν σημαίνει απαγόρευση ψαρέματος» ή ⛔ μόνο αν ο τρόπος της μέρας απαγορεύεται',
-              ('Απαγορεύεται για τον τρόπο που ψαρεύεις σήμερα' in r['txt']) if ban else ('δεν σημαίνει απαγόρευση ψαρέματος' in r['txt']), r)
+        check('cyzones PS ('+prof+'): κείμενο «Προστατευόμενη περιοχή — μπορεί να ισχύουν τοπικοί κανόνες» (Dinos 14/12 03:02) ή ⛔ μόνο αν ο τρόπος της μέρας απαγορεύεται',
+              ('Απαγορεύεται για τον τρόπο που ψαρεύεις σήμερα' in r['txt']) if ban else ('μπορεί να ισχύουν τοπικοί κανόνες' in r['txt']), r)
         check('cyzones PS: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix4-1209: κάρτα σημείου με το καλύτερο βάθος · μεταγραφή με άρθρα · κλίση ακτής')
     for gate in (True,False):
