@@ -1,0 +1,32 @@
+name: ΤΚΧ private upload (dls bucket)
+# Dinos 14/12 09:13 «οκ»: τα αρχεία ΤΚΧ ανεβαίνουν στο ιδιωτικό bucket «dls» (admin + testers).
+on:
+  push:
+    branches: [dls-upload]
+jobs:
+  up:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload v4/data ΤΚΧ files
+        env:
+          KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          URL: https://sgfohmqwdwtkhtrebnix.supabase.co
+        run: |
+          set -e
+          cd v4/data
+          files="cy-fish-rules.json cy-rocks.json cy-sea-names.json dls-testers.json $(ls dlsd/*)"
+          n=0
+          for f in $files; do
+            case "$f" in *.png) ct=image/png;; *) ct=application/json;; esac
+            code=$(curl -s -o /tmp/r -w '%{http_code}' -X POST "$URL/storage/v1/object/dls/$f" \
+              -H "Authorization: Bearer $KEY" -H "apikey: $KEY" -H "Content-Type: $ct" -H "x-upsert: true" -H "cache-control: max-age=3600" --data-binary @"$f")
+            echo "$f $code"; [ "$code" = 200 ] || { cat /tmp/r; exit 1; }
+            n=$((n+1))
+          done
+          echo "uploaded $n"
+          # έλεγχος: χωρίς σύνδεση δεν διαβάζεται
+          pub=$(curl -s -o /dev/null -w '%{http_code}' "$URL/storage/v1/object/public/dls/cy-fish-rules.json")
+          echo "public read: $pub"; [ "$pub" != 200 ] || { echo "PUBLIC!"; exit 1; }
+          # έλεγχος: με service key ίδια bytes
+          curl -s "$URL/storage/v1/object/authenticated/dls/cy-fish-rules.json" -H "Authorization: Bearer $KEY" -H "apikey: $KEY" | cmp - cy-fish-rules.json && echo "content ok"
