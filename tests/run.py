@@ -7392,6 +7392,27 @@ with sync_playwright() as p:
     check('forecast-b: όταν κλείνει το φύλλο, τα κομμάτια επιστρέφουν (Ανά ώρα, γράφημα, ήλιος)· το φύλλο ακολουθεί τη μέρα που διάλεξες', _ab(lambda o: all(o['back']) and o['title2']!=o['title']), [(o['back'],o['title2']) for _t,o,_e in _fb])
     check('forecast-b: κείμενο φύλλου ≥ 13 px', _ab(lambda o: o['minFont']>=13), [o['minFont'] for _t,o,_e in _fb])
     check('forecast-b: χωρίς σφάλματα JS', all(not e for *_x,e in _fb), [e for *_x,e in _fb])
+
+    print('# fc-week (1.14.274, ★★ 18/12): «Καλύτερη μέρα της εβδομάδας» + chips είδους-στόχου πάνω από την κάρτα')
+    _fw=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fw){sessionStorage.__fw=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
+          const bw=q('.fcabest'); o.best=bw?[bw.querySelector('b').textContent, bw.querySelector('.sc').textContent]:null;
+          o.maxTile=Math.max(...[...document.querySelectorAll('.dstrip .dtile:not(.past) .dsc')].map(x=>+x.textContent||0));
+          if(bw){ bw.click(); await W(900); o.after=[q('.fca .fcanum b').textContent, q('.fca .fcaw').textContent]; }
+          const chips=()=>[...document.querySelectorAll('.fcasprow .fcaspc')]; o.chips=chips().map(x=>[x.textContent,x.getAttribute('aria-pressed')]); o.chipH=Math.min(...chips().map(x=>x.getBoundingClientRect().height));
+          const c1=chips()[1]; const nm=c1.textContent; c1.click(); await W(2500); o.sp=[JSON.parse(localStorage.getItem('alkyon-advsp')||'""'), (q('.fca .fcasp')||{}).textContent||'', chips()[1].getAttribute('aria-pressed'), nm];
+          chips()[0].click(); await W(2500); o.all=[JSON.parse(localStorage.getItem('alkyon-advsp')||'""'), !!q('.fca .fcasp'), chips()[0].getAttribute('aria-pressed')];
+          return o; }""")
+        _fw.append((_tl,o,pg._errs[:])); c.close()
+    def _aw(f): return all(f(o) for _t,o,_e in _fw)
+    check('fc-week: «Καλύτερη μέρα της εβδομάδας» = ο ψηλότερος βαθμός της λωρίδας· πάτημα → η κάρτα δείχνει εκείνη τη μέρα', _aw(lambda o: o['best'] and int(o['best'][1])==o['maxTile'] and o['after'][0]==o['best'][1] and o['best'][0].endswith(o['after'][1])), [(o['best'],o['maxTile'],o.get('after')) for _t,o,_e in _fw])
+    check('fc-week: chips είδους (≥ 44 px) με «Όλα τα ψάρια» επιλεγμένο· ένα πάτημα σε είδος = ίδιο κλειδί με το «Πότε και πού» + «για … ✕» στην κάρτα· «Όλα» το καθαρίζει', _aw(lambda o: o['chips'][0][1]=='true' and len(o['chips'])>=3 and o['chipH']>=44 and o['sp'][0] and o['sp'][2]=='true' and o['sp'][3] in o['sp'][1] and o['all']==['',False,'true']) and _fw[0][1]['chips'][0][0]=='Όλα τα ψάρια' and _fw[1][1]['chips'][0][0]=='All fish', [(o['chips'],o['sp'],o['all']) for _t,o,_e in _fw])
+    check('fc-week: χωρίς σφάλματα JS', all(not e for *_x,e in _fw), [e for *_x,e in _fw])
     print('# quicklog (1.14.271, Dinos 13/12 11:05 «Ναι. Γράψε» + εντολή 13/12 15:38): 🐟 δεν σκεπάζεται · «Ποιο ψάρι;» με ένα πάτημα · όριο · Αναίρεση/Αλλαγή/Ίδιο ξανά · διπλό πάτημα · Μεγάλα κουμπιά · chips στόχων · σύνοψη είδους/βάρους · κράτημα = κουμπιά')
     _ql=[]
     for _tl in ['el','en']:

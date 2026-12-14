@@ -604,6 +604,24 @@ function aState(fc,d,td,nh){ var isToday=d.date===td, nextSafe=function(after){ 
   if(nx) return {k:'moved',D:nx,W:nx.win,sc:nx.best,from:d};   /* ολόκληρη η κάρτα και η λωρίδα στην επόμενη μέρα */
   return {k:'stop',D:d,W:null,sc:null,nx:null}; }
 B.fcaState=aState; /* για τα tests */
+/* fc-week (18/12 ★★, SandBar/μέτρηση πατημάτων 13/12): είδη-στόχοι ως chips πάνω από την κάρτα (1 πάτημα αντί για 4 + κύλιση).
+   Ίδιο κλειδί με το «Πότε και πού» (alkyon-advsp = όνομα του SPKB)· ο υπολογισμός δεν αλλάζει. */
+function spChipList(){ var KB=window.SPKB||[], cur=ls.get('alkyon-advsp',''), out=[], seen={}, byL={}, byN={}; KB.forEach(function(k){ byL[(k.l||'').toLowerCase()]=k; byN[(k.n||'').toLowerCase()]=k; if(k.en) byN[k.en.toLowerCase()]=k; });
+  function add(k){ if(!k||seen[k.n]||out.length>=5) return; seen[k.n]=1; out.push(k); }
+  if(cur) add(KB.filter(function(k){ return k.n===cur; })[0]);
+  var cnt={}; try{ B.store.raw('bites').forEach(function(b){ if(b.deleted||b.miss||!b.species) return; var k=byL[String(b.latin||'').toLowerCase()]||byN[String(b.species).toLowerCase()]; if(k) cnt[k.n]=(cnt[k.n]||0)+1; }); }catch(e){}
+  Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).forEach(function(n){ add(byN[n.toLowerCase()]); });
+  var mo=new Date().getMonth(); if(B.prof()!=='lake') KB.filter(function(k){ return k.m&&k.m[mo]>=3; }).forEach(add);
+  return out; }
+function spChips(){ var cur=ls.get('alkyon-advsp',''), l=spChipList(); if(!l.length) return null;
+  var row=h('div',{class:'fcasprow',role:'group','aria-label':T('Βαθμός για είδος','Score for a species')});
+  var mk=function(v,t){ var on=v===cur; return h('button',{type:'button',class:'fcaspc'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:function(){ if(v===cur) return; ls.set('alkyon-advsp',v); load(false); }}); };
+  row.append(mk('',T('Όλα τα ψάρια','All fish'))); l.forEach(function(k){ row.append(mk(k.n,EN&&k.en?k.en:k.n)); }); return row; }
+/* fc-week: «Καλύτερη μέρα της εβδομάδας» πάνω από τη λωρίδα ημερών (η ψηλότερη μέρα μέσα στα όρια, με το παράθυρό της) */
+function bestWeek(fc,td,sel){ var ds=(fc.days||[]).filter(function(x){ return x.date>=td&&x.safe&&x.win&&x.best!=null; }); if(ds.length<2) return null;
+  var b=ds.slice().sort(function(a,c){ return c.best-a.best||(a.date<c.date?-1:1); })[0], lv=lvl(b.best);
+  return h('button',{type:'button',class:'fcabest'+(b.date===sel?' on':''),onclick:function(){ openDay(b.date); }},h('span',{text:T('Καλύτερη μέρα της εβδομάδας','Best day this week')}),
+    h('b',{text:B.dayName(b.date,td)+' · '+winTxt(b.win)}),h('i',{class:'sc lv-'+lv,text:String(b.best)})); }
 function cardA(page,hero,k0,o){
   var fc=o.fc, td=o.td, nh=nowHr(), S=aState(fc,o.d,td,nh), D=S.D, W=S.W, isT=D.date===td, lake=B.prof()==='lake', shore=B.prof()==='shore', L=LIM();
   var plv=S.sc!=null?lvl(S.sc):'poor', stay=S.sc==null;
@@ -690,6 +708,7 @@ function cardA(page,hero,k0,o){
   if(det){ var sm=det.querySelector('summary .fdt b'), ss=det.querySelector('summary .fdt small'); if(sm) sm.textContent=T('Λεπτομέρειες','Details'); if(ss) ss.textContent=T('γιατί, ανά ώρα, γραφήματα, ήλιος και σελήνη, ακτή','why, by hour, charts, sun and moon, coast');
     var sum=det.querySelector('summary'); if(sum) sum.after(hero); else det.prepend(hero); hero.classList.add('fcaold'); det.hidden=true; det.classList.add('fcbhold'); } /* forecast-b: η παλιά προβολή κρυφή· τα κομμάτια της μπαίνουν στις καρτέλες του φύλλου */
   page.insertBefore(card,det||null);
+  try{ var spr=spChips(); if(spr) page.insertBefore(spr,card); var bw=bestWeek(fc,td,D.date), dsb=page.querySelector('.dstrip'); if(bw){ if(dsb) dsb.before(bw); else page.insertBefore(bw,spr||card); } }catch(e){} /* fc-week */
   /* η λωρίδα ημερών δείχνει τη μέρα της κάρτας (μία μέρα ανά κάρτα) */
   if(S.k==='moved'){ var bar=page.querySelector('.dstrip'); if(bar) [].forEach.call(bar.children,function(b){ if(b._d) b.classList.toggle('fcasame',b._d===D.date); }); }
   return card; }
