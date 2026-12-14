@@ -76,6 +76,8 @@ function fish(page){
   /* 1.9.41: «+ Ψάρι» εδώ, για να μη χρειάζεται παρατεταμένο πάτημα στο κεντρικό κουμπί */
   var addB=B.biteForm?h('button',{class:'iconbtn sm addfish',type:'button','aria-label':T('Νέο ψάρι','New catch'),title:T('Νέο ψάρι','New catch'),html:B.iconSvg('plus'),onclick:function(){ B.biteForm(); }}):null;
   page.append(h('div',{class:'srow'},h('div',{class:'search'},B.icon('search'),q),vt,addB),list);
+  /* log-ux (★★ 19/12, μέτρηση πατημάτων 13/12): μεγάλο «+ Γράψε ψάρι» κάτω, πάντα ορατό πάνω από τη μπάρα (όπως το «+ Log a catch»)· το μικρό + μένει */
+  if(B.biteForm) page.append(h('div',{class:'bigaddw'},h('button',{class:'btn pri bigadd',type:'button',onclick:function(){ B.biteForm(); }},'+ '+T('Γράψε ψάρι','Log a catch'))));
   function fill(){
     var qq=nrm(st.q), a=S().raw('bites').filter(function(b){ return !b.gear&&inRange(b.date||'')&&(!qq||nrm([b.species,b.bait,b.tech,b.place,b.notes].join(' ')).indexOf(qq)>=0); }).sort(function(a,b){ return ms(b)-ms(a); });
     if(st.nosp){ st.nosp=false; var nsA=a.filter(function(b){ return !b.species&&!b.miss&&!B.pest(b); }); a=nsA.concat(a.filter(function(b){ return nsA.indexOf(b)<0; })); }

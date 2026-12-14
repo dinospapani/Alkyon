@@ -144,6 +144,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.276',[T('Ημερολόγιο: μεγάλο κουμπί «+ Γράψε ψάρι» κάτω, πάντα ορατό. Το «Τι νέο» μετά από ενημέρωση είναι πλέον σύντομο (έως 3 σημεία)· τα πλήρη στο «Πώς δουλεύει».','Logbook: a big «+ Log a catch» button at the bottom, always visible. «What’s new» after an update is now short (up to 3 points); the full list is in «How it works».')]],
  ['1.14.275',[T('Τομή: το «⚠ βράχια» βγαίνει μόνο όπου και η λίστα του βυθού λέει βράχια (λίγα σημάδια βράχου μέσα σε άμμο δεν μετράνε). Όταν οι πηγές βάθους διαφωνούν, γράφει το εύρος «3–9 m». Στο γράφημα ο άνεμος λέει «κόντρα», «ούριος» ή «πλάγιος από αριστερά/δεξιά», με βέλος προς τα πού φυσά.','Section: «⚠ rocks» shows only where the seabed list also says rocks (a few rock pixels in sand no longer count). When depth sources disagree it shows the range «3–9 m». On the chart the wind says «headwind», «tailwind» or «crosswind from the left/right», with an arrow showing where it blows.')]],
  ['1.14.274',[T('Πρόγνωση: «Καλύτερη μέρα της εβδομάδας» με την ώρα της, ένα πάτημα και τη βλέπεις. Πάνω από την κάρτα, κουμπιά είδους («Όλα τα ψάρια», τα δικά σου είδη, ό,τι είναι στην εποχή του): ένα πάτημα και ο Δείκτης δείχνει για εκείνο το είδος.','Forecast: «Best day this week» with its time, one tap to see it. Above the card, species buttons («All fish», your species, what is in season): one tap and the Index is for that species.')]],
  ['1.14.273',[T('Η νέα Πρόγνωση είναι πλέον η κανονική. «Λεπτομέρειες ›» ανοίγει ένα φύλλο με 5 καρτέλες: Γιατί (Τσίμπημα = ψάρια, Δείκτης = Τσίμπημα + θάλασσα), Γραφήματα (το ίδιο γράφημα πίεσης, ανέμου, σελήνης και παλίρροιας, και η πίεση με την περίοδό της), Ώρες (πίνακας σε δύο όψεις), Ήλιος & σελήνη (με πρώτο και τελευταίο φως) και Ακτή. Η παλιά προβολή υπάρχει ακόμα στο Προφίλ › Ρυθμίσεις › Πρόγνωση.','The new Forecast is now the default. «Details ›» opens one sheet with 5 tabs: Why (Bite = fish, Index = Bite + sea), Charts (the same pressure, wind, moon and tide chart, and pressure with its period), Hours (a table in two views), Sun & moon (with first and last light) and Coast. The old view is still in Profile › Settings › Forecast.')]],
@@ -988,7 +989,9 @@ function whatsNew(){ var seen=ls.get('alkyon-v4-news',null), top=NL()[0][0];
   /* v31z549: όχι στη μέση εξόδου· περιμένει να τελειώσει */
   var onTrip=false; try{ onTrip=document.body.classList.contains('ontrip')||!!(B.trip&&B.trip.active&&B.trip.active()); }catch(e){} if(onTrip){ setTimeout(whatsNew,120000); return; }
   ls.set('alkyon-v4-news',top);
-  var items=[]; fresh.forEach(function(n){ items=items.concat(n[1]); }); items=items.slice(0,8);
+  /* log-ux (★★ 19/12): σύντομο «Τι νέο» για χρήστες: έως 3 σημεία, μόνο η πρώτη πρόταση του καθενός· τα πλήρη στο «Πώς δουλεύει» */
+  var short=function(x){ var s=String(x||''), m=s.match(/^(.{20,140}?[.:;])(\s|$)/); s=m?m[1]:s; if(s.length>140) s=s.slice(0,137).replace(/\s+\S*$/,'')+'…'; return s.replace(/[:;]$/,'.'); };
+  var items=[]; fresh.forEach(function(n){ items=items.concat(n[1]); }); items=items.slice(0,3).map(short);
   var sh=B.sheet({title:T('Τι νέο υπάρχει','What’s new'),body:h('div',{class:'bform'},h('ul',{class:'hlist hnew'},items.map(function(x){ return h('li',{text:x}); })),
     h('a',{class:'btn full',href:'#help',text:T('Όλα στο «Πώς δουλεύει»','All in “How it works”'),onclick:function(){ sh.close(); }}))}); }
 /* χρήστης που είχε ήδη δεδομένα πριν από αυτή τη σελίδα = παλιός χρήστης */

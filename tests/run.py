@@ -3968,6 +3968,19 @@ with sync_playwright() as p:
     check('depth βήμα 1: χωρίς ακτογραμμή → μένει άγνωστο με αιτία· σημεία στη στεριά (κατά το OSM) → καμία εκτίμηση', r['noOsm']==[0,'osm'] and r['land']==0, r)
     check('depth βήμα 1: ακτογραμμή της εφαρμογής (coast/) με σωστή πλευρά (θάλασσα ανατολικά της Λίνδου, στεριά στο εσωτερικό της Ρόδου)', r['coast']>0 and r['side']==[True,True,False,False], r)
     check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# log-ux 1.14.276 (★★ 19/12): μεγάλο «+ Γράψε ψάρι» στα Ψάρια · σύντομο «Τι νέο» (έως 3, μία πρόταση)')
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True)
+        c.add_init_script(init(lang=_tl,news='1.14.260')); c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent=':root{--safe-area-inset-bottom:48px!important}'; document.head.append(s); });")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(8000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const sh=document.querySelector('.sheet.on'); o.news=sh?[...sh.querySelectorAll('.hnew li')].map(x=>x.textContent):null; if(sh){ AK.closeSheet(); await W(600); }
+          const bb=document.querySelector('.bigadd'); if(!bb) return o; const q=bb.getBoundingClientRect(); o.txt=bb.textContent; o.bot=q.bottom; o.vh=innerHeight; o.h=q.height; const at=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); o.top=!!(at&&at.closest('.bigadd'));
+          const nv=document.querySelector('nav.nav, .bnav, #nav, nav'); o.navTop=nv?nv.getBoundingClientRect().top:innerHeight;
+          bb.click(); await W(1200); o.form=!!document.querySelector('.sheet.on form'); AK.closeSheet(); await W(500); localStorage.removeItem('alkyon-bf-draft'); return o; }""")
+        check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
+        check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
+        check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-p1 1.14.275 (★★ 18/12, έλεγχος testers 11/12): P0-4β ⚠ βράχια = λίστα · P1-6 εύρος βάθους «3–9 m» · P1-11 άνεμος με λέξη στο γράφημα')
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
