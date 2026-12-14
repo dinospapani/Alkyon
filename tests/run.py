@@ -7305,6 +7305,58 @@ with sync_playwright() as p:
     check('fix-1214 1: νυχτερινός χάρτης με στρώση ονομάτων (Esri Dark Gray Reference)', _af(lambda o: o['night'][0] and o['ref']), [(o['night'],o['ref']) for _t,o,_e in _f14])
     check('fix-1214: χωρίς σφάλματα JS', all(not e for *_x,e in _f14), [e for *_x,e in _f14])
 
+    print('# forecast-a (1.14.272, master plan ★★ 17/12, spec 11/12 §2, με διακόπτη): κάρτα απάντησης + λωρίδα ωρών · μία μέρα ανά κάρτα · τίποτα δεν χάνεται (όλα στις Λεπτομέρειες)')
+    _fa=[]
+    for _tl,_lim in [('el',None),('en',None),('el',0.19)]:
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fa){sessionStorage.__fa=1; localStorage.setItem('alkyon-fc-a','true'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); localStorage.removeItem('alkyon-v4-plans'); %s }"%("localStorage.setItem('alkyon-limits',JSON.stringify({wave:%s}));"%_lim if _lim else ''))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), card=()=>q('.fca'), EN=document.documentElement.lang==='en';
+          const c0=card(); if(!c0) return {nocard:true};
+          o.num=c0.querySelector('.fcanum b').textContent; o.old=(q('details.fcmore .hero .hring b')||{}).textContent||''; o.oldIn=!!q('details.fcmore > .hero'); o.detOpen=q('details.fcmore').open;
+          o.k=c0.querySelector('.fcak').textContent; o.w=c0.querySelector('.fcaw').textContent; o.sea=[c0.querySelector('.fcasea').className, c0.querySelector('.fcasea').textContent];
+          o.mode=(q('.place .fcamode')||{}).textContent||''; o.tile=(q('.dstrip .dtile.on .dw')||{}).textContent||'';
+          o.bars=c0.querySelectorAll('.fcastrip .fcab').length; o.ov=c0.querySelectorAll('.fcastrip .fcab.ov').length;
+          const h1=()=>c0.querySelector('.fcah1 b').textContent, a0=h1(); c0.querySelectorAll('.fcaarr')[1].click(); await W(80); const a1=h1(); c0.querySelectorAll('.fcaarr')[0].click(); c0.querySelectorAll('.fcaarr')[0].click(); await W(80); o.arrows=[a0,a1,h1()];
+          const st=c0.querySelector('.fcastrip'), r=st.getBoundingClientRect(), pe=(t,x,y)=>st.dispatchEvent(new PointerEvent(t,{pointerId:3,clientX:x,clientY:y,bubbles:true,buttons:t==='pointerup'?0:1,pointerType:'touch'}));
+          pe('pointerdown',r.left+5,r.top+40); pe('pointermove',r.left+5,r.top+70); pe('pointerup',r.left+5,r.top+70); await W(80); o.vert=h1();   // κάθετο: μόνο πάτημα στην ώρα 00
+          pe('pointerdown',r.left+5,r.top+40); pe('pointermove',r.left+40,r.top+42); pe('pointermove',r.left+r.width*0.76,r.top+42); pe('pointerup',r.left+r.width*0.76,r.top+42); await W(80); o.drag=h1();
+          o.minFont=Math.min(...[...c0.querySelectorAll('*')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())&&!e.closest('.fcaax')).map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          o.minTap=Math.min(...[...c0.querySelectorAll('button')].map(e=>{ const b=e.getBoundingClientRect(); return Math.min(b.width,b.height); }));
+          const dt=c0.querySelector('.fcadet'); if(dt){ dt.click(); await W(300); } o.detOpen2=q('details.fcmore').open;
+          o.stay=!!c0.querySelector('.fcasea.bad')&&c0.querySelector('.fcanum b').textContent==='—';
+          // «Θύμισε»
+          const rm=c0.querySelector('.fcarem'); if(rm){ rm.click(); await W(700); o.rem=JSON.stringify(localStorage.getItem('alkyon-v4-plans')||''); o.remOn=!!(card()&&card().querySelector('.fcarem.on')); }
+          // άλλη μέρα: ΚΑΛΥΤΕΡΗ ΩΡΑ, ώρα έναρξης ίδια με τη λωρίδα
+          const t2=document.querySelectorAll('.dstrip .dtile:not(.past)')[1]; const tt=(t2.querySelector('.dw')||{}).textContent; t2.click(); await W(900); o.other=[tt, card().querySelector('.fcaw').textContent, card().querySelector('.fcanum b').textContent, (t2.querySelector('.dsc')||{}).textContent];
+          // είδος-στόχος: chip «για … ✕» που το καθαρίζει
+          localStorage.setItem('alkyon-advsp',JSON.stringify(EN?'Squid':'Καλαμάρι')); location.hash='#log'; await W(500); location.hash='#forecast'; await W(2500);
+          const sp=card()&&card().querySelector('.fcasp'); o.sp=sp?sp.textContent:''; if(sp){ sp.click(); await W(2000); } o.spGone=JSON.parse(localStorage.getItem('alkyon-advsp')||'""')==='';
+          // χωρίς διακόπτη: η παλιά προβολή όπως πριν
+          localStorage.setItem('alkyon-fc-a','false'); location.hash='#log'; await W(500); location.hash='#forecast'; await W(2500); o.off=[!!card(), !!q('.hero .hring'), (q('.dstrip .dtile.on .dw')||{}).textContent||''];
+          // καταστάσεις (aState) με συνθετικά δεδομένα
+          const H=(f)=>Array.from({length:24},(_,i)=>Object.assign({hr:i,score:40,safe:true},(f&&f(i))||{})), fc={days:[]};
+          const d0={date:'2030-01-01',safe:true,win:{s:6,e:8},best:70,set:17*60,rise:7*60,hours:H(i=>i>=14&&i<=15?{score:62}:null)}, d1={date:'2030-01-02',safe:true,win:{s:7,e:9},best:66,hours:H()};
+          fc.days=[d0,d1]; o.s1=AK.fcaState(fc,d0,'2030-01-01',11);
+          const d0b=Object.assign({},d0,{hours:H(i=>i>=12?{safe:false}:null)}); fc.days=[d0b,d1]; o.s2=AK.fcaState(fc,d0b,'2030-01-01',12);
+          const d0c=Object.assign({},d0,{why:'night',safe:false,hours:H(i=>i>=19?{safe:false}:null)}); fc.days=[d0c,d1]; o.s3=AK.fcaState(fc,d0c,'2030-01-01',20);
+          fc.days=[d0,d1]; o.s4=AK.fcaState(fc,d0,'2030-01-01',7); o.s5=AK.fcaState(fc,Object.assign({},d1,{safe:false,win:null}),'2030-01-01',7);
+          return o; }""")
+        _fa.append((_tl,_lim,o,pg._errs[:])); c.close()
+    _f0=[o for _t,_l,o,_e in _fa if not _l]; _fs=[o for _t,_l,o,_e in _fa if _l]
+    check('forecast-a: με τον διακόπτη η κάρτα απάντησης πάνω· ο Δείκτης ίδιος με την παλιά προβολή (parity)· η παλιά προβολή ολόκληρη μέσα στις «Λεπτομέρειες» (κλειστές), ανοίγουν με «Λεπτομέρειες ›»', all(o.get('num') and o['num']==o['old'] and o['oldIn'] and not o['detOpen'] and o['detOpen2'] for o in _f0), [(o.get('num'),o.get('old'),o.get('oldIn'),o.get('detOpen'),o.get('detOpen2')) for o in _f0])
+    check('forecast-a: ΚΑΛΥΤΕΡΗ ΩΡΑ + παράθυρο· γραμμή θάλασσας με ώρες «μέσα στα όριά σου»· λειτουργία στην κορυφή (· Βάρκα)· λωρίδα ημερών με ώρα έναρξης', re.search('ΚΑΛΥΤΕΡΗ ΩΡΑ|ΥΠΟΛΟΙΠΟ|ΑΠΟΨΕ',_f0[0]['k']) and re.search('BEST TIME|REST|TONIGHT',_f0[1]['k']) and all(re.match(r'\d\d–\d\d$',o['w']) and 'ok' in o['sea'][0] and re.search(r'\d\d–\d\d: (μέσα στα όριά σου|within your limits)',o['sea'][1]) and re.match(r'\d\d:00$',o['tile']) for o in _f0) and _f0[0]['mode']=='· Βάρκα' and _f0[1]['mode']=='· Offshore', [(o['k'],o['w'],o['sea'],o['mode'],o['tile']) for o in _f0])
+    check('forecast-a: λωρίδα 24 ωρών· ‹ › αλλάζουν ώρα· σύρσιμο οριζόντια διαλέγει ώρα, κάθετη κίνηση όχι (μόνο πάτημα)', all(o['bars']==24 and o['arrows'][0]!=o['arrows'][1] and o['arrows'][2]!=o['arrows'][1] and o['vert'].startswith('00:00') and o['drag'].startswith('18:00') for o in _f0), [(o['bars'],o['arrows'],o['vert'],o['drag']) for o in _f0])
+    check('forecast-a: κείμενο ≥ 14 px (άξονας 13) και κουμπιά ≥ 44 px', all(o['minFont']>=14 and o['minTap']>=44 for o in _fa if 'minFont' in o), [(o.get('minFont'),o.get('minTap')) for _t,_l,o,_e in _fa])
+    check('forecast-a: «Θύμισε …» = το πλάνο «Θα βγω» (alkyon-v4-plans) της μέρας της κάρτας', all(o.get('remOn') and len(o.get('rem',''))>10 for o in _f0), [(o.get('rem','')[:80],o.get('remOn')) for o in _f0])
+    check('forecast-a: άλλη μέρα: η κάρτα δείχνει εκείνη τη μέρα (ίδιος Δείκτης και ώρα έναρξης με τη λωρίδα)', all(o['other'][1].startswith(o['other'][0][:2]) and o['other'][2]==o['other'][3] for o in _f0), [o['other'] for o in _f0])
+    check('forecast-a: είδος-στόχος φαίνεται ως «για … ✕» και το ✕ το καθαρίζει (§9.3, ρητά)', all(re.search('(για|for) (Καλαμάρι|Squid) ✕',o['sp']) and o['spGone'] for o in _f0), [(o['sp'],o['spGone']) for o in _f0])
+    check('forecast-a: μέρα εκτός ορίων: «—», «Μείνε μέσα», κόκκινη γραμμή θάλασσας, όλες οι ώρες γραμμωτές', all(o['stay'] and o['ov']==24 for o in _fs), [(o.get('stay'),o.get('ov'),o.get('sea')) for o in _fs])
+    check('forecast-a: καταστάσεις: πέρασε το παράθυρο → «Υπόλοιπο σήμερα» 14–15· τίποτα σήμερα → ολόκληρη η κάρτα αύριο· νύχτα εκτός ορίων → «Απόψε, μείνε μέσα» + αύριο· πριν το παράθυρο → σήμερα· άλλη μέρα εκτός → stop + επόμενη', (lambda o: o['s1']['k']=='rest' and o['s1']['W']=={'s':14,'e':15} and o['s1']['D']['date']=='2030-01-01' and o['s2']['k']=='moved' and o['s2']['D']['date']=='2030-01-02' and o['s3']['k']=='tonightBad' and o['s3']['nx']['date']=='2030-01-02' and o['s4']['k']=='today' and o['s5']['k']=='stop')(_f0[0]), {k:_f0[0][k] and {x:_f0[0][k].get(x) for x in ('k','W','sc')} for k in ('s1','s2','s3','s4','s5')})
+    check('forecast-a: χωρίς διακόπτη η παλιά προβολή όπως πριν (καμία κάρτα, ίδια λωρίδα 13–14)', all(not o['off'][0] and o['off'][1] and re.match(r'\d\d–\d\d$',o['off'][2]) for o in _f0), [o['off'] for o in _f0])
+    check('forecast-a: χωρίς σφάλματα JS', all(not e for _t,_l,_o,e in _fa), [e for _t,_l,_o,e in _fa])
+
 
 
     print('# small-1208 (1.14.207, Dinos 8/12 18:18 «Ναι ξεκίνα»): τεχνητά της έναρξης εξόδου μένουν όταν αλλάζεις τύπο · 🎯 Καλύτερα σημεία πάνω από την μπάρα')
