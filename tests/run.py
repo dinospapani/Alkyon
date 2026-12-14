@@ -3968,6 +3968,20 @@ with sync_playwright() as p:
     check('depth βήμα 1: χωρίς ακτογραμμή → μένει άγνωστο με αιτία· σημεία στη στεριά (κατά το OSM) → καμία εκτίμηση', r['noOsm']==[0,'osm'] and r['land']==0, r)
     check('depth βήμα 1: ακτογραμμή της εφαρμογής (coast/) με σωστή πλευρά (θάλασσα ανατολικά της Λίνδου, στεριά στο εσωτερικό της Ρόδου)', r['coast']>0 and r['side']==[True,True,False,False], r)
     check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# octo-gr (Dinos 14/12 17:11 «και με το χταπόδι»): Ελλάδα, χταπόδι κάτω από 750 g (ΠΔ 144/1986 όπως ισχύει με το ΠΔ 62/2024)')
+    _og=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':36.40,'longitude':28.22})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__og){sessionStorage.__og=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:36.40,lon:28.22,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          AK.biteForm(); await W(1200); const s=top(); const sp=s.querySelector('.spwrap input'); sp.value=EN?'Octopus':'Χταπόδι'; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); await W(500);
+          const kg=s.querySelectorAll('.ncwl input')[0]; const set=async v=>{ kg.value=v; kg.dispatchEvent(new Event('input',{bubbles:true})); await W(300); return [(s.querySelector('.lawnote')||{}).textContent||'', s.querySelector('.ncst [data-v=rel]').getAttribute('aria-checked')]; };
+          o.small=await set('0.5'); o.big=await set('0.9'); AK.closeSheet(); await W(400); localStorage.removeItem('alkyon-bf-draft'); return o; }""")
+        _og.append((_tl,o,pg._errs[:])); c.close()
+    check('octo-gr: Ελλάδα, χταπόδι 0,5 kg → «⚠ … 750 g» και «Αφέθηκε»· 0,9 kg → «✓»', all(re.search('750 g',o['small'][0]) and o['small'][0].startswith('⚠') and o['small'][1]=='true' and o['big'][0].startswith('✓') for _t,o,_e in _og), [(o['small'],o['big']) for _t,o,_e in _og])
+    check('octo-gr: χωρίς σφάλματα JS', all(not e for *_x,e in _og), [e for *_x,e in _og])
     print('# sect-p1 1.14.275 (★★ 18/12, έλεγχος testers 11/12): P0-4β ⚠ βράχια = λίστα · P1-6 εύρος βάθους «3–9 m» · P1-11 άνεμος με λέξη στο γράφημα')
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
