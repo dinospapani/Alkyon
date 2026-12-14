@@ -3968,6 +3968,24 @@ with sync_playwright() as p:
     check('depth βήμα 1: χωρίς ακτογραμμή → μένει άγνωστο με αιτία· σημεία στη στεριά (κατά το OSM) → καμία εκτίμηση', r['noOsm']==[0,'osm'] and r['land']==0, r)
     check('depth βήμα 1: ακτογραμμή της εφαρμογής (coast/) με σωστή πλευρά (θάλασσα ανατολικά της Λίνδου, στεριά στο εσωτερικό της Ρόδου)', r['coast']>0 and r['side']==[True,True,False,False], r)
     check('depth: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sect-p1 1.14.275 (★★ 18/12, έλεγχος testers 11/12): P0-4β ⚠ βράχια = λίστα · P1-6 εύρος βάθους «3–9 m» · P1-11 άνεμος με λέξη στο γράφημα')
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
+        c.add_init_script(init(lang=_tl,prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(3000);
+          const mk=f=>{ const P=[]; for(let i=0;i<=150;i++) P.push(Object.assign({d:i,z:1+i*0.08,k:'sand',unk:false,land:false},f(i)||{})); return P; };
+          const P1=mk(i=>i>=40&&i<=46?{k:'rock'}:null); o.z1=AK.section._zonesOf(P1).map(z=>z.k); o.s1=AK.section._snagsOf(P1).map(x=>[x.rock,Math.round(x.a),Math.round(x.b)]);
+          const P2=mk(i=>i>=30&&i<=90?{k:'rock'}:null); o.z2=AK.section._zonesOf(P2).map(z=>z.k); o.s2=AK.section._snagsOf(P2).map(x=>x.rock);
+          const P3=mk(i=>i>=60&&i<=70?{z:1+60*0.08+(i-60)*0.9}:null); o.s3=AK.section._snagsOf(P3).map(x=>x.rock);
+          o.zt=[AK.sectAim._zTxt({z:9,dis:[3,9]}),AK.sectAim._zTxt({z:5.4}),AK.sectAim._zTxt({z:4,dis:[4.2,4.4]})];
+          o.wl=AK.section._windLab(); return o; }""")
+        EL=_tl=='el'
+        check('sect-p1 P0-4β ('+_tl+'): λίγα εικονοστοιχεία βράχου μέσα σε άμμο → καμία «⚠ βράχια» (η λίστα λέει άμμος)· ζώνη βράχων → «⚠ βράχια»· απότομη κλίση μένει «κλίση»', 'rock' not in r['z1'] and not any(x[0] for x in r['s1']) and 'rock' in r['z2'] and r['s2'] and all(r['s2']) and r['s3'] and not any(r['s3']), r)
+        check('sect-p1 P1-6 ('+_tl+'): διαφωνία πηγών → «3–9 m» (όχι «≈9 m (3–9)»)· μία πηγή → «5,4 m»', r['zt'][0]=='3–9 m' and ('≈' not in ''.join(r['zt'])) and r['zt'][1] in ('5,4 m','5.4 m') and r['zt'][2]=='4 m', r['zt'])
+        check('sect-p1 P1-11 ('+_tl+'): ο άνεμος στο γράφημα γράφει κόντρα/ούριος/πλάγιος + kn', bool(__import__('re').search(('(κόντρα|ούριος|πλάγιος από (αριστερά|δεξιά))' if EL else '(headwind|tailwind|crosswind from the (left|right))')+r' · \d+ kn',r['wl'])), r['wl'])
+        check('sect-p1 ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# sect-fix 1.14.268 (έλεγχος 11/12, P0 1–5 + σετ 19): ζώνη βυθού κατά μήκος, ✓ με ουσιαστική επικάλυψη, ▶ πάντα ορατό πάνω από τα κουμπιά Android')
     for W_,H_ in ((384,832),(360,740),(320,640)):
         c=b.new_context(viewport={'width':W_,'height':H_},service_workers='block',has_touch=True)
@@ -4220,7 +4238,7 @@ with sync_playwright() as p:
               r['ad'] is not None and abs(r['ad'])>=3 and r['act'].startswith('Σημάδεψε ' if EL else 'Aim ') and ('πέφτει' in r['act'] if EL else 'lands' in r['act']) and r['aimLn'] and (not r['aimLb'] or __import__('re').search(r'\d+',r['aimLb']).group(0)+'°' in r['act'])   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ fix-1211: στον χάρτη σύντομο «7° αριστ.», ίδιες μοίρες με την κάρτα
               and ((('αριστερά' in r['act']) if r['y']>0 else ('δεξιά' in r['act'])) if EL else (('left' in r['act']) if r['y']>0 else ('right' in r['act']))) and r['onLine']<1.0
               and r['ad0'] is not None and abs(r['ad0'])<3 and r['act0'].startswith('Ρίξε ' if EL else 'Cast ') and not r['aimLn0'], r)
-        check('sect-ux3 Β ('+lang+'): όταν οι πηγές διαφωνούν «≈Z m (a–b)» ίδιο σε κάρτα και χάρτη · 2η γραμμή «Καλύτερα … ±N° → …» ή «✓»', r['dis'] and __import__('re').search(r'≈\d+ m \(\d+–\d+\)',r['act']) and __import__('re').search(r'≈\d+ m \(\d+–\d+\)',r['mapLb']) and r['act'].split('→')[-1].strip().split(' ',1)[-1] in r['mapLb'] and (('Καλύτερα ' in r['bet'] or '✓' in r['bet']) if EL else ('Better ' in r['bet'] or '✓' in r['bet'])), r)
+        check('sect-ux3 Β ('+lang+'): όταν οι πηγές διαφωνούν «a–b m» (sect-p1 P1-6, δηλωμένη αλλαγή test: πριν «≈Z m (a–b)») ίδιο σε κάρτα και χάρτη · 2η γραμμή «Καλύτερα … ±N° → …» ή «✓»', r['dis'] and __import__('re').search(r'\d+(–\d+)? m',r['act'].split('→')[-1]) and not __import__('re').search(r'≈\d+ m \(',r['act']+r['mapLb']) and __import__('re').search(r'\d+(–\d+)? m',r['mapLb']) and r['act'].split('→')[-1].strip().split(' ',1)[-1] in r['mapLb'] and (('Καλύτερα ' in r['bet'] or '✓' in r['bet']) if EL else ('Better ' in r['bet'] or '✓' in r['bet'])), r)
         check('sect-ux3 Β ('+lang+'): ώρα κολλητά κάτω από το γράφημα, λωρίδα Δείκτη 14 px, «Δείκτης N · καλύτερη ΗΗ:ΜΜ (N)»', r['next']=='sclv' and 12<=r['idxH']<=16 and (('Δείκτης ' in r['lvt'] and 'καλύτερη ' in r['lvt']) if EL else ('Index ' in r['lvt'] and 'best ' in r['lvt'])), r)
         check('sect-ux3 Β ('+lang+'): υπόμνημα κάτω από την ώρα (τύποι βυθού, ζώνη στόχου, πέφτει) · ζώνη με όνομα στη γλώσσα σου στο γράφημα · στόχοι με ελληνικό όνομα',
               (('ζώνη στόχου' in r['leg'] and 'πέφτει' in r['leg']) if EL else ('target band' in r['leg'] and 'lands' in r['leg'])) and any((('ζώνη: Καλαμάρι' in t) if EL else ('band: Squid' in t)) for t in r['ft']) and ('Καλαμάρι' in r['chips'] and 'Squid' not in r['chips'] if EL else 'quid' in r['chips']), r)

@@ -31,7 +31,7 @@ function bandFromTg(){ if(!S) return; var t=tgs()[0]; if(!t){ return; } var R=B.
 function bandsOf(){ var out=[]; tgs().forEach(function(n){ var R=B.habRange?B.habRange([n]):null; if(R&&R.b>R.a) out.push({n:n,a:R.a,b:R.b}); }); return out; }
 /* ---------- βάθος / βυθός σε σημείο ---------- */
 /* βάθος για εμφάνιση· όταν οι πηγές διαφωνούν: «≈1–3,8 m» */
-function zTxt(e){ return e&&e.dis?'≈'+num(e.z,0)+' m ('+num(e.dis[0],0)+'–'+num(e.dis[1],0)+')':num(e.z)+' m'; }   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
+function zTxt(e){ if(e&&e.dis){ var a=num(e.dis[0],0), b=num(e.dis[1],0); return a===b?a+' m':a+'–'+b+' m'; } return num(e.z)+' m'; }   /* sect-p1 P1-6 (όλοι οι testers): όταν οι πηγές διαφωνούν, μόνο το εύρος «3–9 m» (όχι «≈9 m (3–9)»)· ίδια μορφή σε κάρτα, χάρτη, γράφημα και «Καλύτερα» */   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
 function aimDeg(e){ return e&&e.x>0?Math.atan2(e.y||0,e.x)*180/Math.PI:0; }   /* >0: ο άνεμος/ρεύμα το πάει δεξιά → σημάδεψε αριστερά */
 function aimTxt(e){ var a=aimDeg(e); return Math.abs(a)>=3?T('Σημάδεψε ','Aim ')+Math.round(Math.abs(a))+'° '+(a>0?T('αριστερά','left'):T('δεξιά','right')):null; }
 function depthAt(la,lo){ var X=H(); if(!S||!X) return null; var o=X.depthPt?X.depthPt(la,lo):null; return o?o.z:null; }
@@ -236,5 +236,5 @@ function closeAll(){ capH=null; if(ml){ try{ ml.remove(); }catch(e){} ml=null; }
 /* ---------- πυξίδα: δόνηση στην προτεινόμενη κατεύθυνση ---------- */
 function ori(hd){ var p=plan; if(!p||!p.best) return; var d=Math.abs(((hd-p.best.b+540)%360)-180); if(d<=5&&!buzz){ buzz=true; try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){} } else if(d>10) buzz=false; }
 function open(st){ S=st; plan=null; pkey=''; buzz=false; if(!S.tg){ var t=fromTrip()||ls.get(KTG,null)||(S.band&&S.band.sp?[S.band.sp]:[]); S.tg=(t||[]).slice(0,3); } if(S.tg.length) bandFromTg(); }
-B.sectAim={topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
+B.sectAim={_zTxt:function(e){ return zTxt(e); },topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
 })();
