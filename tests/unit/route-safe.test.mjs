@@ -67,3 +67,64 @@ test('route-safe: ο AlkyonScore και ο βαθμός τόπου δεν αγγ
   for (const f of ['score-core.js', 'score-config.js', 'v4/bestspot.js']) assert.ok(!/AlkyonRoute|coast\/c_/.test(SRC(f)), f);
   assert.match(SRC('.github/workflows/coastline-sync.yml'), /coast_tiles_build\.py/);
 });
+
+/* routefix (Dinos 13/12 13:20 «Ναι όλα», brief claude/alkyon-routefix-brief-2026-12-13.md): διορθώσεις 1–6 με αποθηκευμένα πλέγματα */
+const sea = (N, d) => ({ x0: 33, y0: 34.5, dx: 1 / 2000, dy: 1 / 2000, w: N, h: N, data: new Float32Array(N * N).fill(d || 20) });
+const near = (pts, c, m) => pts.some(p => Math.hypot((p[0] - c[0]) * 111320, (p[1] - c[1]) * 111320 * Math.cos(c[0] * Math.PI / 180)) < m);
+test('routefix 1: ξέρα 150 m από την αφετηρία → η διαδρομή την αποφεύγει (όχι πια «ελεύθερα» τα 300 m των άκρων) και φαίνεται ⚠', async () => {
+  const R = load(() => sea(140)); const from = { lat: 34.53, lon: 33.02 }, to = { lat: 34.53, lon: 33.05 };
+  const rock = [34.53, 33.02 + 150 / (111320 * Math.cos(34.53 * Math.PI / 180))];
+  const r = await R.plan(from, to, 50, 1, { minDepth: 3, shoals: [[rock[0], rock[1], null, 'R', '']], osm: false });
+  assert.ok(r.pts && !r.unsafe, JSON.stringify(r).slice(0, 200));
+  const dense = []; for (let i = 1; i < r.pts.length; i++) for (let s = 0; s <= 20; s++) dense.push([r.pts[i - 1][0] + (r.pts[i][0] - r.pts[i - 1][0]) * s / 20, r.pts[i - 1][1] + (r.pts[i][1] - r.pts[i - 1][1]) * s / 20]);
+  assert.ok(!near(dense, rock, 100), 'περνά πάνω από τη ξέρα');
+  assert.ok(r.endHaz && r.endHaz.length === 1, 'σημάδι ⚠ κοντά στην αρχή');
+});
+test('routefix 2: κυματοθραύστης δύο κόμβων με τα άκρα έξω από το πλαίσιο → λαμβάνεται υπόψη, καμία διάσχιση (γύρω από την άκρη)', () => {
+  const R = load(); const p = [34.5300, 33.0200], q = [34.5300, 33.0260];
+  const bw = [[34.5200, 33.0230], [34.5335, 33.0230]]; /* κάθετος· και τα δύο άκρα έξω από το πλαίσιο των 250 m */
+  const s = 34.5300 - 250 / 111320, n = 34.5300 + 250 / 111320;
+  assert.ok(bw.every(x => x[0] < s || x[0] > n), 'καμία κορυφή μέσα (το παλιό φίλτρο θα τον πετούσε)');
+  assert.ok(R._segHit(bw, s, n, 33.017, 33.029), 'το τμήμα τέμνει το πλαίσιο');
+  const pts = R._fineLeg(p, q, [bw], 700); assert.ok(pts, 'βρέθηκε δρόμος');
+  assert.equal(crossings(pts, [bw]), 0, JSON.stringify(pts));
+  assert.ok(pts.some(x => x[0] > 34.5335), 'γύρω από τη βόρεια άκρη');
+});
+test('routefix 3: πλακίδιο coast/ μαζί με περιοχή έξω από την κάλυψη → .gap (προειδοποίηση «λείπει ακτογραμμή»), όχι σιωπηλά «osm»', async () => {
+  const tile = { l: [[35.04, 32.39, 35.05, 32.40]] };
+  const win = { AlkyonBathy: { fetchGrid: () => Promise.resolve(null) } };
+  const ctx = vm.createContext({ window: win, console, Response, setTimeout, clearTimeout,
+    fetch: (u) => { u = String(u); if (/index\.json$/.test(u)) return Promise.resolve(new Response(JSON.stringify({ tiles: ['c_34_32', 'c_35_32'] }))); if (/coast\/c_35_32/.test(u)) return Promise.resolve(new Response(JSON.stringify(tile))); return Promise.reject(new Error('net')); } });
+  vm.runInContext(SRC('route.js'), ctx); const R = win.AlkyonRoute;
+  const inC = await R._coastLines({ s: 35.0, n: 35.1, w: 32.3, e: 32.5 }); assert.ok(inC && inC.length === 1 && !inC.gap, 'μέσα στην κάλυψη');
+  const edge = await R._coastLines({ s: 35.9, n: 36.1, w: 32.3, e: 32.5 }).catch(() => null); assert.ok(edge === null || edge.gap === true || edge.length === 0, 'μόνο έξω: Overpass (χωρίς δίκτυο → τίποτα)');
+  const mix = await R._coastLines({ s: 35.0, n: 36.2, w: 32.3, e: 32.5 }); assert.ok(mix && mix.gap === true && mix.length === 1, 'μισό μέσα/μισό έξω: οι γραμμές + κενό');
+  const nav = () => { const c2 = vm.createContext({ window: { AK: { T: (a) => a, ls: { get: (k, d) => d } } } }); vm.runInContext(SRC('v4/navsafe.js'), c2); return c2.window.AK.navSafe; };
+  assert.match(nav().status({ pts: [[0, 0], [1, 1]], coast: 'partial' }, 200, 3).txt, /Λείπει ακτογραμμή/);
+});
+test('routefix 4: το ίδιο αίτημα πριν και μετά από άλλο (μεγαλύτερο) πλαίσιο στη μνήμη → ίδια διαδρομή', async () => {
+  let n = 0; const R = load(() => { n++; const g = sea(400); for (let j = 150; j < 250; j++) for (let i = 180; i < 190; i++) g.data[j * 400 + i] = -5; return g; });
+  const A = { lat: 34.58, lon: 33.07 }, B = { lat: 34.58, lon: 33.12 };
+  const r1 = await R.plan(A, B, 50, 1, { minDepth: 3, shoals: [], osm: false });
+  await R.plan({ lat: 34.52, lon: 33.02 }, { lat: 34.66, lon: 33.18 }, 50, 1, { minDepth: 3, shoals: [], osm: false });
+  const r2 = await R.plan(A, B, 50, 1, { minDepth: 3, shoals: [], osm: false });
+  assert.equal(JSON.stringify(r1.pts || r1), JSON.stringify(r2.pts || r2));
+});
+test('routefix 5: καμία διαδρομή με τα όρια → unsafe με κομμάτια σημαδεμένα (r.bad) και μήνυμα για το τι λείπει', async () => {
+  const R = load(() => { const g = sea(140, 1.5); return g; }); /* όλα ρηχά 1,5 m < 3 m */
+  const r = await R.plan({ lat: 34.53, lon: 33.01 }, { lat: 34.55, lon: 33.06 }, 50, 1, { minDepth: 3, shoals: [], osm: false });
+  assert.ok(r.unsafe, JSON.stringify(r).slice(0, 200));
+  const ctx = vm.createContext({ window: { AK: { T: (a) => a, ls: { get: (k, d) => d } } } }); vm.runInContext(SRC('v4/navsafe.js'), ctx);
+  assert.match(ctx.window.AK.navSafe.status({ pts: [[0, 0], [1, 1]], unsafe: true, bad: [[0, 1]] }, 200, 3).txt, /μακριά από ρηχά/);
+  const m = SRC('v4/map-view.js'); assert.match(m, /dashArray:'10 8'/); assert.match(m, /Δείξε τη χωρίς οδηγίες/); assert.match(m, /needAck/);
+});
+test('routefix 6: μετακίνηση 400 m χωρίς εκτροπή → κανένας νέος υπολογισμός (μόνο εκτροπή, αλλαγή στόχου/ρυθμίσεων ή κάθε 10′)', () => {
+  const m = SRC('v4/map-view.js');
+  assert.ok(!/hav\(dtPlan\.from,f\)>300/.test(m), 'όχι πια κάθε 300 m');
+  assert.match(m, /Date\.now\(\)-\(dtPlan\.at\|\|0\)>600000/);
+});
+test('routefix (review R1): «Πήγαινε εκεί» προς ναυάγιο/ξέρα με άγνωστο βάθος → κανονική διαδρομή (όχι unsafe)', async () => {
+  const R = load(() => sea(140)); const wreck = [34.53, 33.05];
+  const r = await R.plan({ lat: 34.53, lon: 33.01 }, { lat: wreck[0], lon: wreck[1] }, 50, 1, { minDepth: 3, shoals: [[wreck[0], wreck[1], null, 'w', '']], osm: false });
+  assert.ok((r.pts || r.straight) && !r.unsafe, JSON.stringify(r).slice(0, 200));
+});

@@ -52,7 +52,7 @@ function win(){ var w=ls.get('alkyon-v4-bswin',null); if(w&&w.h0!=null&&w.h1!=nu
 function rule(f){ var ru=B.zoneRule?B.zoneRule(f):null; if(ru) return ru.k==='ban'?1:ru.k==='info'?2:null;
   var sp=(B.prof?B.prof():'boat')==='spear', r=sp?f.sp:(f.hl===1||f.rf===1)?1:(f.hl===2||f.rf===2)?2:null; return r===1&&f.se==='Seasonal'?2:r; }
 function navName(f){ var n=f.n||'', m=/^(.*?)\s*\(([^)]+)\)\s*$/.exec(n); return m&&/[Ͱ-Ͽ]/.test(m[1])?(EN?m[2]:m[1]):n; }
-function restr(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var hs=[]; try{ hs=N.hits(la,lo); }catch(e){ return null; }
+function restr(la,lo){ var N=window.AlkyonNav; if(!N||!N.hits||!N.data||!N.data()) return null; var hs=[]; try{ hs=N.hits(la,lo,true); /* cyzones 1.14.265: ίδιοι περιορισμοί με πριν, και όπου ο χάρτης δείχνει πια τη ζώνη του Τμήματος Αλιείας */ }catch(e){ return null; }
   var ban=null, rst=null; hs.forEach(function(f){ var r=rule(f); if(r===1&&!ban) ban=f; else if(r===2&&!rst) rst=f; });
   return ban?{k:'ban',n:navName(ban)}:rst?{k:'rst',n:navName(rst)}:{k:null}; }
 /* στάδιο 4: βεβαιότητα του βαθμού τόπου = πόσα από τα βασικά δεδομένα υπάρχουν στο σημείο (βυθός, κύμα, θερμοκρασία νερού, χλωροφύλλη).

@@ -49,7 +49,7 @@ function cacheGet(k){ try{ if(!window.caches) return Promise.resolve(null); retu
 function cachePut(k,g){ try{ if(!window.caches) return; var p=pack(g), ps=g.safe?pack({data:g.safe}):null, b=new ArrayBuffer(48+p.q.byteLength*(ps?2:1)); new Float64Array(b,0,6).set([p.w,p.h,p.x0,p.y0,p.dx,p.dy]); new Int16Array(b,48).set(p.q); if(ps) new Int16Array(b,48+p.q.byteLength).set(ps.q);
     caches.open(CN).then(function(c){ return c.put('/__sh/'+k,new Response(b,{headers:{'content-type':'application/octet-stream'}})); }).catch(function(){}); }catch(e){} }
 function tile(i,j){ var k=tkey(i,j); if(TILES[k]) return Promise.resolve(TILES[k]); if(PEND[k]) return PEND[k];
-  var DB=B.depthBest&&B.depthBest.on()?B.depthBest:null; /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers)· χωρίς την κοινή μνήμη (κρατά και το «safe») */
+  var DB=B.depthBest&&(B.depthBest.on()||(B.depthBest.any&&B.depthBest.any()))?B.depthBest:null; /* depth 1.14.266: και τα πακέτα για όλους */ /* dls-data Γ 1.14.222: καλύτερη πηγή ανά ζώνη (admin + testers)· χωρίς την κοινή μνήμη (κρατά και το «safe») */
   var ck=DB?'b'+(window.ALKYON_VERSION||'')+'_'+k:k;
   PEND[k]=cacheGet(ck).then(function(g){ if(g) return g; var b={w:+(i*TS).toFixed(4),s:+(j*TS).toFixed(4),e:+((i+1)*TS).toFixed(4),n:+((j+1)*TS).toFixed(4)};
       return loadBathy().then(function(){ if(!window.AlkyonBathy) throw new Error('nobathy'); return window.AlkyonBathy.fetchGrid(b,RES); }).then(function(gg){ if(DB) return DB.improve(b,gg).then(function(g2){ cachePut(ck,g2||gg); return g2||gg; }); cachePut(k,gg); return gg; }); })
@@ -72,7 +72,7 @@ function kind(c){ return KIND[c]||T('ξέρα','shoal'); }
 function isHaz(s){ return !(s&&s[3]==='w'&&s[2]!=null&&s[2]>LIM); }
 /* dls-data Γ 1.14.222: βράχοι ΤΚΧ (layer 26) πάνω από 30 m από την ακτογραμμή → ⚠ (admin + testers)· διπλοί με OSM (≤ ~50 m) → ένας */
 var DR=null, DRP=null;
-function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=fetch('data/cy-rocks.json').then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
+function dlsRocks(){ if(!(B.depthBest&&B.depthBest.on())) return []; if(DR) return DR; if(!DRP) DRP=(B.dlsGet?B.dlsGet('cy-rocks.json'):fetch('data/cy-rocks.json')).then(function(r){ return r.ok?r.json():null; }).then(function(j){ DR=(j&&j.r||[]).map(function(x){ return [x[0],x[1],null,'R','',1]; }); try{ draw(); }catch(e){} return DR; }).catch(function(){ DRP=null; return []; }); return []; }
 /* shoal-calm: υπολογίζεται μία φορά (ξανά μόνο όταν αλλάξουν SH ή οι βράχοι ΤΚΧ)· διπλά ΤΚΧ/OSM σε ~50 m με χωρικό πλέγμα αντί για σάρωση όλης της λίστας */
 var ASm={sh:null,r:null,v:null};
 function allShoals(){ var R=dlsRocks(), S0=SH||[]; if(!R.length) return S0; if(ASm.sh===S0&&ASm.r===R) return ASm.v; var cell={}, ck=function(a,b){ return Math.floor(a/0.00045)+'_'+Math.floor(b/0.00055); };

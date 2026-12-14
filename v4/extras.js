@@ -75,7 +75,7 @@ B.navWorldZones=function(){ return NWZ; };
 function nwZonesFor(lat,lon){ if(B.region&&B.region(lat,lon)) { NWZ=[]; return Promise.resolve(NWZ); }
   return B.navTiles(lat,lon,0.3).then(function(fs){ NWZ=fs.filter(function(f){ return f._s===2; }).map(function(f){ return {n:f.n,d:[f.c,f.d].filter(Boolean).join(' · '),p:f.g,b:f.b,w:1,i:f.i,se:f.se==='Seasonal'?1:0}; }); return NWZ; }); }
 B.navWorldZonesFor=nwZonesFor;
-B.zoneCheck=function(lat,lon){ var DZ=B.dlsZones&&B.dlsZones.bans&&B.dlsZones.bans(); var Z=(DZ?DZ.concat(B.dlsZones.restr()):(window.ZONES||[])).concat(window.ZONES_GR||[]) /* dls-data Β 1.14.221: στην Κύπρο το ΤΚΧ για admin + testers */.concat(NWZ.filter(function(z){ var b=z.b; return !b||(lat>b[0]-0.05&&lat<b[2]+0.05&&lon>b[1]-0.06&&lon<b[3]+0.06); })), pt=[lat,lon], best=null; /* 1.11.0: και Ελλάδα· 1.11.3: και ο υπόλοιπος κόσμος */
+B.zoneCheck=function(lat,lon){ var DR=B.dlsZones&&B.dlsZones.restr?B.dlsZones.restr():[]; var Z=(window.ZONES||[]).concat(DR||[]).concat(window.ZONES_GR||[]) /* cyzones 1.14.265: Τμήμα Αλιείας (με φράγματα) για όλους· ΤΚΧ μόνο οι περιορισμοί για testers */ /* dls-data Β 1.14.221: στην Κύπρο το ΤΚΧ για admin + testers */.concat(NWZ.filter(function(z){ var b=z.b; return !b||(lat>b[0]-0.05&&lat<b[2]+0.05&&lon>b[1]-0.06&&lon<b[3]+0.06); })), pt=[lat,lon], best=null; /* 1.11.0: και Ελλάδα· 1.11.3: και ο υπόλοιπος κόσμος */
   /* 1.14.115: περιοχή με κανόνα εποχής/τρόπου (zone-rules.js) που σήμερα δεν αφορά αυτό που κάνεις → δεν μετρά */
   var md=B.zoneMode?B.zoneMode():null;
   Z.forEach(function(z){ var ru=B.zoneRule?B.zoneRule(z,md):null; if(ru&&ru.k==='ok') return; var rs=rings(z.p), inside=rs.some(function(r){ return inRing(pt,r); }), d=1e9;
