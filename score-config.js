@@ -12,7 +12,7 @@
 (function(g){
 'use strict';
 g.AlkyonScoreConfig={
-  version:'2026.11-1',
+  version:'2026.12-1',
   base:50,
   clamp:[5,98],
   /* «μόνο τσίμπημα» (bite): σαν να ήταν ήρεμη η θάλασσα */

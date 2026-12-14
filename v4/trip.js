@@ -262,7 +262,7 @@ function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 function start(o){
   var d=load(); try{ var nid=o.id||''; if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt)) pendAdd(d.id); }catch(e){}
   var s=Object.assign({},d,{prof:(o.prof&&B.PROF[o.prof])?o.prof:(B.profBase?B.profBase():'boat'),active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,autoExt:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
-  save(s); ls.set('alkyon-track',null); watch(); startTimer();
+  save(s); ls.set('alkyon-track',null); watch(); startTimer(); setTimeout(cond0Fill,1500); /* cond-v2 */
   /* sect-aim 1.14.236: έξοδος από στεριά → η Τομή βυθού της θέσης αποθηκεύεται για χρήση χωρίς σήμα */
   try{ var pq=B.lastPos&&B.lastPos(); if(s.prof==='shore'&&pq&&B.section&&B.section.prefetch) B.section.prefetch(pq.lat,pq.lon); }catch(e){}
   /* 1.6.1: με την έναρξη κατεβαίνουν χάρτης και πρόγνωση γύρω από τη θέση σου (αν υπάρχει σήμα και το επιτρέπει η ρύθμιση), για να δουλεύουν χωρίς σήμα */
@@ -283,8 +283,12 @@ function start(o){
   else B.toast(hasContact(d)?T('Καλή έξοδος! Η επαφή σου ενημερώθηκε.','Have a good trip! Your contact has been notified.'):T('Καλή έξοδος! Δεν έχεις επαφή ασφαλείας, θα έχεις μόνο υπενθύμιση στο κινητό.','Have a good trip! You have no safety contact, so you only get a reminder on your phone.'));
 }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
-function cond0(){ var p=B.lastPos(); if(!p) return null; var fc=ls.get('alkyon-fc7',null), o={lat:p.lat,lon:p.lon};
-  try{ var d=fc.fc.days[0], q=d.hours.filter(function(x){ return x.hr===new Date().getHours(); })[0]; if(q){ o.press=q.pres; o.ptrend=q.ptrend; o.wind=q.wind; o.wave=q.wave; o.cloud=q.cloud; o.sst=q.sst; } }catch(e){} return o; }
+/* cond-v2 (Στάδιο Α): συνθήκες έναρξης ΣΤΗ ΘΕΣΗ του σκάφους, με την ώρα στη ζώνη της πρόγνωσης (B.condNow). Πριν: fc7.days[0] χωρίς έλεγχο
+   τόπου, απόστασης ή ημερομηνίας (χθεσινό fc7 = χθεσινή μέρα). Μετά την έναρξη ξαναζητιέται στο σημείο (cond0Fill). */
+function cond0(){ var p=B.lastPos(); if(!p) return null; var o={lat:p.lat,lon:p.lon};
+  try{ var c=B.condNow?B.condNow(p.lat,p.lon,Date.now()):{}; ['press','ptrend','wind','wave','cloud','sst','tide'].forEach(function(k){ if(c[k]!=null) o[k]=c[k]; }); if(c.cond){ o.src=c.cond.src; if(c.cond.dist!=null) o.dist=c.cond.dist; if(c.condNeed) o.condNeed=1; } }catch(e){} return o; }
+function cond0Fill(){ var s=ls.get(KEY,null); if(!s||!s.active||!s.cond0||!B.condAt||(s.cond0.src==='fc'&&!s.cond0.condNeed)) return; var id=s.id, c0=s.cond0;
+  B.condAt(c0.lat,c0.lon,s.start||Date.now()).then(function(c){ if(!c) return; var s2=ls.get(KEY,null); if(!s2||s2.id!==id) return; var o=Object.assign({},s2.cond0); ['press','ptrend','wind','wave','cloud','sst','tide'].forEach(function(k){ if(c[k]!=null) o[k]=c[k]; }); o.src=c.cond.src; delete o.dist; delete o.condNeed; s2.cond0=o; ls.set(KEY,s2); }).catch(function(){}); }
 function bms(b){ if(!b.date||!b.time) return null; var p=b.date.split('-').map(Number), q=b.time.split(':').map(Number); if(p.length<3||q.length<2||isNaN(p[0])||isNaN(q[0])) return null; return new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(); }
 function summary(s){
   var n=0,kg=0,pn=0,pkg=0,mi=0,sp={}, lo=Math.floor((s.start||0)/60000)*60000, hi=Date.now()+10*60000, prev=B.store.raw('trips').filter(function(t){ return t.startMs&&t.endMs&&t.startMs<(s.start||0); });
@@ -364,7 +368,8 @@ B.tripRate=rateQuestion; B.RATE=RATE;
 function seaQuestion(id,pos,next){ var done=false, fin=function(){ if(done) return; done=true; if(next) setTimeout(next,250); };   /* trip-type: ο τύπος της εξόδου που μόλις έκλεισε (load().prof) */
   if((load().prof||B.prof())==='lake'||!pos){ fin(); return; } var body=h('div',{class:'bform'}), sh;
   [[-1,T('Πιο ήρεμη','Calmer')],[0,T('Όπως έλεγε','As forecast')],[1,T('Πιο άγρια','Rougher')]].forEach(function(o){ body.append(h('button',{class:'btn full',type:'button',text:o[1],onclick:function(){
-    var a=(ls.get('alkyon-seaobs',[])||[]).filter(function(x){ return x.trip!==id; }); a.push({t:Date.now(),lat:+pos.lat.toFixed(4),lon:+pos.lon.toFixed(4),f:o[0],trip:id}); ls.set('alkyon-seaobs',a.slice(-200)); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }})); });
+    var a=(ls.get('alkyon-seaobs',[])||[]).filter(function(x){ return x.trip!==id; }); var ob={t:Date.now(),lat:+pos.lat.toFixed(4),lon:+pos.lon.toFixed(4),f:o[0],trip:id,hr:new Date().getHours()}; /* cond-v2 Α5: και τι έδειχνε η εφαρμογή (σημείο / ανοιχτά), για να μετρηθεί ποια μέθοδος βγαίνει σωστή */
+    try{ var cn=B.condNow?B.condNow(pos.lat,pos.lon,Date.now()):{}; if(cn.cond){ ob.shownOpen=cn.cond.waveM; ob.shownSpot=cn.cond.waveLoc!=null?cn.cond.waveLoc:cn.cond.waveM; ob.src=cn.cond.src; } }catch(x){} a.push(ob); ls.set('alkyon-seaobs',a.slice(-200)); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }})); });
   sh=B.sheet({title:T('Πώς ήταν η θάλασσα σε σχέση με την πρόγνωση;','How was the sea compared with the forecast?'),body:body,onclose:fin}); }
 function ext(){ var s=load(); s.due=Math.max(s.due,Date.now())+30*60000; save(s); pushTrip(); B.toast(T('Η ώρα επιστροφής έγινε ','Return time is now ')+hm(s.due)+'.'); }
 function sos(){

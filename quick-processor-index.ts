@@ -50,7 +50,7 @@ globalThis.self = globalThis.self || globalThis;
 (function(g){
 'use strict';
 g.AlkyonScoreConfig={
-  version:'2026.11-1',
+  version:'2026.12-1',
   base:50,
   clamp:[5,98],
   /* «μόνο τσίμπημα» (bite): σαν να ήταν ήρεμη η θάλασσα */
@@ -241,15 +241,18 @@ function explain(sm,hr,w,ctx,cfg){ cfg=cfg||CFG0; var out=[], score=hour(sm,hr,w
 /* ---------- παράθυρο ημέρας ----------
    hours = όλες οι ώρες της ημέρας με τη σειρά ({hr, …}), cand = οι ώρες που επιτρέπονται (υποσύνολο, ίδια αντικείμενα), key = 'score' | 'bite'.
    best = ο μεγαλύτερος βαθμός στις επιτρεπόμενες· win = η μεγαλύτερη συνεχόμενη σειρά επιτρεπόμενων ωρών έως «within» βαθμούς κάτω από τον best
-   (σε ισοπαλία η πρώτη της ημέρας). Χωρίς επιτρεπόμενες ώρες: {best:null, win:null}. */
+   (2026.12-1: η σειρά που περιέχει την καλύτερη ώρα· σε ισοπαλία η μακρύτερη, μετά η πρώτη). Χωρίς επιτρεπόμενες ώρες: {best:null, win:null}. */
 function windowOf(hours,cand,key,within){
   if(within==null) within=CFG0.window.within;
   if(!cand||!cand.length) return {best:null,win:null};
   /* όπως το Math.max(...τιμές): αριθμητική σύγκριση· αν κάποια τιμή δεν είναι αριθμός, το αποτέλεσμα είναι NaN (και δεν βγαίνει παράθυρο) */
   var best=-Infinity, i, v; for(i=0;i<cand.length;i++){ v=+cand[i][key]; if(v!==v){ best=NaN; break; } if(v>best) best=v; }
   var thr=best-within, groups=[], cur=null;
-  for(i=0;i<hours.length;i++){ var h=hours[i]; if(cand.indexOf(h)>=0&&h[key]>=thr){ if(cur&&cur.e===h.hr-1) cur.e=h.hr; else { cur={s:h.hr,e:h.hr}; groups.push(cur); } } }
-  var win=null; for(i=0;i<groups.length;i++) if(!win||(groups[i].e-groups[i].s)>(win.e-win.s)) win=groups[i];
+  /* best-window (2026.12-1, Στάδιο Δ, Dinos 14/12 19:16): το παράθυρο ΠΕΡΙΕΧΕΙ την καλύτερη ώρα της μέρας· αν το μέγιστο εμφανίζεται σε πολλές ώρες,
+     η μακρύτερη σειρά, μετά η πρώτη. Πριν: η μακρύτερη σειρά οπουδήποτε (σε ισοπαλία η πρώτη της μέρας) → «06–07 · 77» με το 77 στις 16:00. */
+  for(i=0;i<hours.length;i++){ var h=hours[i]; if(cand.indexOf(h)>=0&&h[key]>=thr){ if(cur&&cur.e===h.hr-1) cur.e=h.hr; else { cur={s:h.hr,e:h.hr,top:false}; groups.push(cur); } if(+h[key]===best) cur.top=true; } }
+  var win=null; for(i=0;i<groups.length;i++){ var g=groups[i]; if(!g.top) continue; if(!win||(g.e-g.s)>(win.e-win.s)) win=g; }
+  if(win) win={s:win.s,e:win.e};
   return {best:best,win:win};
 }
 /* ώρα φωτός (με περιθώριο): ανατολή−pad έως δύση+pad */

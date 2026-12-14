@@ -22,6 +22,7 @@ function rowOf(kind,x){
     return {cond:cd,ref:'t:'+x.id,kind:'trip',sp:x.target?String(x.target.latin||x.target.name||'').toLowerCase().slice(0,80)||null:null,day:x.date||new Date(x.startMs).toISOString().slice(0,10),ms:x.startMs,ms2:x.endMs,lat:la,lon:lo,cnt:Math.min(999,(x.count|0)),tech:x.tech?String(x.tech).slice(0,40):null,prof:x.prof||null}; } /* 1.14.28: cond.rt = «Πώς ήταν το ψάρεμα;» */
   if(!x.date||x.priv) return null; /* nc262: «Ιδιωτικό» ψάρι δεν πάει ούτε ανώνυμα στην κοινότητα */ var la2=r1(x.lat), lo2=r1(x.lon); if(la2==null) return null;
   var c={}; CK.forEach(function(k){ var v=x[k]; if(typeof v==='number'&&isFinite(v)) c[k]=Math.round(v*10)/10; else if(typeof v==='string'&&v.length<=12) c[k]=v; });
+  if(x.cond&&x.cond.v===2){ c.wv=x.cond.wv||'open'; if(x.cond.src) c.csrc=String(x.cond.src).slice(0,6); } /* cond-v2: σε ποια κλίμακα είναι το κύμα και από πού ήρθαν οι συνθήκες */
   if(x.species) c.nm=String(x.species).trim().slice(0,40); /* 1.14.28: όνομα είδους για το «Τι πιάνεται τώρα» */
   if(typeof x.len==='number'&&x.len>0) c.len=Math.round(x.len); /* 1.14.25: μικρά/μεγάλα */
   /* 1.14.26: ποιο τεχνητό έπιασε (από τον Εξοπλισμό): χρώμα, μέγεθος, είδος, για το «Δούλεψε» */

@@ -3981,6 +3981,38 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# cond-v2 1.14.282 (Στάδια Α + Δ): συνθήκες ψαριού στο σημείο του, cond v2, fc7 μόνο προσωρινά, waveFactor στο τελικό κύμα, παράθυρο με την καλύτερη ώρα')
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.70,'longitude':33.00})
+    c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__cv){sessionStorage.__cv=1;localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Τόπος',lat:34.70,lon:33.00}]));}")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, S=AK.store;
+      const fc=await PF.getForecast(34.70,33.00,undefined,{days:2}); localStorage.setItem('alkyon-fc7',JSON.stringify({id:'p1',t:Date.now(),fc}));
+      /* 1: με σήμα, ψάρι 20 km από τον τόπο → πρόγνωση ΣΤΟ σημείο του ψαριού */
+      const near=await AK.condAt(34.70,33.22,Date.now()); o.at=near&&near.cond; o.atFlat=near&&{cloud:near.cloud,ptrend:near.ptrend,wave:near.wave};
+      /* 2: χωρίς σήμα: fc7 μόνο προσωρινά (≤ 30 km, τόπος γνωστός), με condNeed και dist */
+      const on0=Object.getOwnPropertyDescriptor(Navigator.prototype,'onLine'); Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+      for(const k in AK._condMem()) delete AK._condMem()[k];
+      const p=AK.condNow(34.71,33.20,Date.now()); o.prov=p&&p.cond?{src:p.cond.src,dist:p.cond.dist,need:p.condNeed}:null;
+      o.far=Object.keys(AK.condNow(34.70,33.40,Date.now())).length; /* ~37 km */
+      const c7=JSON.parse(localStorage.getItem('alkyon-fc7')); c7.id='άγνωστος'; localStorage.setItem('alkyon-fc7',JSON.stringify(c7)); o.noPlace=Object.keys(AK.condNow(34.70,33.01,Date.now())).length; c7.id='p1'; localStorage.setItem('alkyon-fc7',JSON.stringify(c7));
+      /* 3: γρήγορο ψάρι χωρίς σήμα → condNeed· με σήμα → γεμίζει στο σημείο */
+      const st=JSON.stringify({active:true,id:'trip-cv',start:Date.now()-60000,due:Date.now()+3600000,prof:'boat',last:{lat:34.71,lon:33.20,t:Date.now()}}); localStorage.setItem('alkyon-safe',st);
+      const id=AK.quickRec(false,{lat:34.71,lon:33.20},null,true); await W(300); const b1=S.get('bites',id); o.q1={need:b1.condNeed,src:b1.cond&&b1.cond.src};
+      Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true}); await AK.condFill(id); await W(300); const b2=S.get('bites',id); o.q2={need:b2.condNeed||0,src:b2.cond&&b2.cond.src,v:b2.cond&&b2.cond.v,ll:b2.cond&&b2.cond.ll,cloud:b2.cloud,pt:b2.ptrend,fp:!!(b2.cond&&b2.cond.fp)};
+      /* 4: waveFactor στο τελικό κύμα: με f=1,3 όλα τα κύματα (και όσα πέρασαν από το localWave) ×1,3 */
+      const A=await PF.getForecast(34.70,33.00,undefined,{days:1}), Bf=await PF.getForecast(34.70,33.00,AK.wfFetch(1.3),{days:1}); const rs=[];
+      A.days[0].hours.forEach((h,i)=>{ const g=Bf.days[0].hours[i]; if(h.wave>0.2&&g&&g.wave!=null) rs.push([g.wave/h.wave,h.waveOff!=null]); }); o.wf=rs; o.wfLocal=rs.filter(x=>x[1]).length;
+      /* 5: Δ: σε κάθε μέρα το παράθυρο περιέχει την ώρα με τον καλύτερο βαθμό */
+      const F=await PF.getForecast(34.70,33.00,undefined,{days:7}); o.win=F.days.filter(d=>d.safe&&d.win).map(d=>d.hours.some(h=>h.hr>=d.win.s&&h.hr<=d.win.e&&h.score===d.best));
+      o.cfg=AlkyonScore.VERSION; return o; }""")
+    check('cond-v2 Α1: με σήμα, ψάρι 20 km από τον τόπο της Πρόγνωσης → συνθήκες στο ΔΙΚΟ του σημείο (src fc, πλέγμα 0,05°)', r['at'] and r['at']['src']=='fc' and abs(r['at']['ll'][1]-33.20)<0.03 and r['at']['v']==2, r['at'])
+    check('cond-v2 Α3: cloud και ptrend πάντα λέξη· κύμα στην κλίμακα «ανοιχτά» (wv open)', r['atFlat']['cloud'] in ('clear','part','over') and r['atFlat']['ptrend'] in ('fast','slow','stable','rise') and r['at']['wv']=='open', r['atFlat'])
+    check('cond-v2 Α1: χωρίς σήμα → fc7 μόνο προσωρινά (src fc7, dist, condNeed)· > 30 km ή άγνωστος τόπος → τίποτα (όχι «χωρίς έλεγχο απόστασης»)', r['prov'] and r['prov']['src']=='fc7' and r['prov']['need']==1 and 15<r['prov']['dist']<25 and r['far']==0 and r['noPlace']==0, r)
+    check('cond-v2 Α1: γρήγορο ψάρι χωρίς σήμα → condNeed· με σήμα γεμίζει στο σημείο του (src fc, v2, fp), χωρίς condNeed', r['q1']['need']==1 and r['q2']['need']==0 and r['q2']['src']=='fc' and r['q2']['v']==2 and r['q2']['fp'] and abs(r['q2']['ll'][1]-33.20)<0.03, r)
+    check('cond-v2 Α4: η διόρθωση κύματος (×1,3) φτάνει στο τελικό κύμα, και στις ώρες με τοπική εκτίμηση (άνεμος από στεριά)', len(r['wf'])>=5 and all(1.2<x[0]<1.4 for x in r['wf']), (r['wfLocal'],r['wf'][:6]))
+    check('cond-v2 Δ: σε κάθε μέρα το παράθυρο περιέχει την ώρα του καλύτερου βαθμού· score-config 2026.12-1', r['win'] and all(r['win']) and r['cfg']=='2026.12-1', (r['win'],r['cfg']))
+    check('cond-v2: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# trip-fix 1.14.281 (Στάδιο Ζ, Dinos 14/12 17:15/17:41): MOB πάντα ορατό · ονόματα ειδών μέσα στο κουμπί · καιρός στη θέση του σκάφους · μήνυμα όχι πάνω στη φόρμα')
     for _tl,_vp in [('el',(360,640)),('en',(390,844))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})

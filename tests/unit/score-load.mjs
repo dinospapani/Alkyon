@@ -23,7 +23,14 @@ function ctxOf({ now, storage, extra } = {}) {
 /* ο σημερινός κώδικας. opt: {now, storage: {κλειδί: τιμή} | null (χωρίς localStorage, όπως στον server), extra: {SPKB, …}} */
 export function loadNew(opt) { const ctx = ctxOf(opt); for (const f of SCORE_FILES) vm.runInContext(SRC(f), ctx, { filename: f }); return { PF: ctx.self.PF, AS: ctx.self.AlkyonScore, CFG: ctx.self.AlkyonScoreConfig, ctx }; }
 /* η αναφορά: το forecast.js της 1.14.83, όπως ήταν */
-export function loadOld(opt) { const ctx = ctxOf(opt); vm.runInContext(SRC(GOLDEN), ctx, { filename: GOLDEN }); return { PF: ctx.self.PF, ctx }; }
+/* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ best-window (2026.12-1, Στάδιο Δ, Dinos 14/12 19:16): στην αναφορά αλλάζει ΜΟΝΟ η επιλογή του παραθύρου της ημέρας (σειρά που περιέχει την καλύτερη ώρα·
+   σε ισοπαλία η μακρύτερη, μετά η πρώτη). Το αρχείο της 1.14.83 μένει αυτούσιο στον δίσκο· όλα τα άλλα συγκρίνονται όπως πριν. */
+export const WIN2 = '(gs,hs,k,b)=>{ let w=null; for(const g of gs){ const top=hs.some(h=>h.hr>=g.s&&h.hr<=g.e&&h[k]===b); if(top&&(!w||(g.e-g.s)>(w.e-w.s))) w=g; } return w; }';
+function goldenW() { let s = SRC(GOLDEN); const n0 = s.length;
+  s = s.replace('win=groups.sort((a,b)=>(b.e-b.s)-(a.e-a.s))[0]||null;', 'win=(' + WIN2 + ')(groups,hours.filter(h=>cand.includes(h)),"score",best);');
+  s = s.replace('biteWin=g2.sort((a,b)=>(b.e-b.s)-(a.e-a.s))[0]||null;', 'biteWin=(' + WIN2 + ')(g2,bc,"bite",bite);');
+  if (s.length === n0) throw new Error('golden window patch did not apply'); return s; }
+export function loadOld(opt) { const ctx = ctxOf(opt); vm.runInContext(goldenW(), ctx, { filename: GOLDEN }); return { PF: ctx.self.PF, ctx }; }
 /* επαναλήψιμη «τύχη» (mulberry32), ώστε κάθε αποτυχία να αναπαράγεται */
 export function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export const pick = (r, a) => a[Math.floor(r() * a.length)];

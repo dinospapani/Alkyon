@@ -46,7 +46,7 @@ function prepOne(s,bites,misses,utcMin){
   const inM=s.manual?[]:(misses||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win);
   /* tz-history (§25): ζώνη του τόπου της εξόδου (s.tz, αλλιώς των ψαριών της, αλλιώς της συσκευής) για ήλιο/φάση ημέρας */
   const stz=typeof s.tz==='number'?s.tz:((inS.concat(inM).find(x=>typeof x.b.tz==='number')||{b:{tz:utcMin}}).b.tz);
-  const cH={}; if(Array.isArray(s.condH)) s.condH.forEach(r=>{ if(Array.isArray(r)) cH[r[0]]={pt:r[1],w:r[2]}; });
+  const cH={}; if(Array.isArray(s.condH)) s.condH.forEach(r=>{ if(Array.isArray(r)) cH[r[0]]={pt:typeof r[1]==='string'?PTS.indexOf(r[1]):r[1],w:r[2]}; }); /* cond-v2: λέξη (νέες) ή 0–3 (παλιές) */
   const cd0=s.cond0||{}, hasH=!s.manual&&Object.keys(cH).length>0;
   const cond=ms=>{ const r=hasH?cH[Math.floor(ms/3600000)]:null; return r?{ptrend:r.pt,wind:windCls(r.w)}:{ptrend:PTS.indexOf(cd0.ptrend),wind:windCls(cd0.wind)}; };
   const ev=inS.concat(inM).map(x=>{ const ms=Math.min(Math.max(x.ms,s.startMs),s.endMs-1), q=cond(ms), bp=PTS.indexOf(x.b.ptrend), bw=windCls(x.b.wind!=null?+x.b.wind:null);
@@ -116,8 +116,9 @@ function day(model,d,nowHourKey){
   const cand=hours.filter(h=>h.safe&&dl(h)&&(!nowHourKey||h.t>=nowHourKey));
   if(!cand.length) return {best:0,win:null,hours,safe:false};
   const best=Math.max(...cand.map(h=>h.score)), thr=best-6; let cur=null,groups=[];
-  for(const h of hours){ if(cand.includes(h)&&h.score>=thr){ if(cur&&cur.e===h.hr-1) cur.e=h.hr; else {cur={s:h.hr,e:h.hr};groups.push(cur);} } }
-  const win=groups.sort((a,b)=>(b.e-b.s)-(a.e-a.s))[0]||null;
+  for(const h of hours){ if(cand.includes(h)&&h.score>=thr){ if(cur&&cur.e===h.hr-1) cur.e=h.hr; else {cur={s:h.hr,e:h.hr,top:false};groups.push(cur);} if(h.score===best) cur.top=true; } }
+  /* best-window (2026.12-1): η σειρά που περιέχει την καλύτερη ώρα (ίδιος κανόνας με το score-core windowOf) */
+  let win=null; for(const g of groups){ if(g.top&&(!win||(g.e-g.s)>(win.e-win.s))) win=g; } if(win) win={s:win.s,e:win.e};
   return {best,win,hours,safe:true};
 }
 /* διαστήματα πλεύσης από μια διαδρομή GPS με χρόνους [[lat,lon,ms],…]: ταχύτητα πάνω από MOVE_KN για τουλάχιστον 2 λεπτά */

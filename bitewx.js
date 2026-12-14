@@ -135,7 +135,7 @@ function pump(){
   if(running||!q.length) return; running=true; var b=q.shift();
   fetchWx(b.lat,b.lon,C.biteMs(b)).then(function(wx){
     if(wx){ var pt={wx:wx,wxNA:false}; /* 1.14.66: και στα πεδία του ψαριού, για στατιστικά και εξαγωγή */
-      if(wx.c){ pt.cloud=wx.c.t; if(wx.c.lo!=null){ pt.cloudLo=wx.c.lo; pt.cloudMid=wx.c.mi; pt.cloudHi=wx.c.hi; } }
+      if(wx.c){ if(typeof wx.c.t==='number'){ pt.cloudPct=Math.round(wx.c.t); pt.cloud=wx.c.t<20?'clear':wx.c.t<70?'part':'over'; } else pt.cloud=wx.c.t; /* cond-v2 Α3: cloud πάντα λέξη, ο αριθμός στο cloudPct */ if(wx.c.lo!=null){ pt.cloudLo=wx.c.lo; pt.cloudMid=wx.c.mi; pt.cloudHi=wx.c.hi; } }
       if(wx.s){ pt.satCloud=wx.s.pt; pt.satCloudPct=wx.s.f; if(wx.s.ray!=null) pt.moonRay=wx.s.ray; }
       if(wx.m){ pt.moonAlt=wx.m.alt; pt.moonAz=wx.m.az; pt.moonIll=wx.m.ill; pt.sunAlt=wx.m.sun; if(wx.m.light!=null) pt.moonLight=wx.m.sun>-6?0:wx.m.light; if(wx.m.cov!=null) pt.moonCov=wx.m.cov; }
       /* Φάση 1 τεχνητών: φως στο βάθος, υπολογισμένο μία φορά και κρατημένο με το ψάρι (όχι για δίχτυα/παραγάδια) */

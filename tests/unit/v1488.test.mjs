@@ -88,7 +88,7 @@ test('zero-fish trip: "caught nothing" counts, "caught but not logged" leaves th
   assert.deepEqual(S(live()), { kind: 'live', valid: true, why: null, k: 'l' }, 'no answer: as before');
   /* ο server βλέπει μόνο το cond.k */
   assert.equal(S({ ms: T0, ms2: T0 + 3 * HR, lat: 35, cnt: 0, cond: { k: 'u' } }).valid, false); assert.equal(S({ ms: T0, ms2: T0 + 3 * HR, lat: 35, cnt: 0, cond: { k: 'l' } }).valid, true);
-  assert.equal(CFG.version, '2026.11-1', 'the score config did not change');
+  assert.equal(CFG.version, '2026.12-1', 'the score config did not change');
 });
 
 test('zero-fish trip: the question, its three answers and the catch form tied to the trip', () => {
@@ -167,7 +167,7 @@ test('map: switching radar source keeps the time bar in place (the main menu no 
 });
 
 test('1.14.88 does not touch the score: config, weights and golden parity inputs are unchanged', () => {
-  assert.equal(CFG.version, '2026.11-1'); assert.deepEqual(plain(CFG.learn), { shrink: 60, min: 0.85, max: 1.15, minN: 15 }); assert.deepEqual(plain(CFG.confidence.adjust), { modelDisagree: -1, noLocal: 0, evidenceStrong: 0 });
+  assert.equal(CFG.version, '2026.12-1'); assert.deepEqual(plain(CFG.learn), { shrink: 60, min: 0.85, max: 1.15, minN: 15 }); assert.deepEqual(plain(CFG.confidence.adjust), { modelDisagree: -1, noLocal: 0, evidenceStrong: 0 });
 });
 
 // ---------- 1.14.89 ----------

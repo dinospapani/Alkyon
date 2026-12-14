@@ -42,6 +42,13 @@ function waveFactor(lat,lon){
   if(n<2||!sw) return 1; var avg=sv/sw, f=1+(avg-1)*n/(n+2); return Math.max(0.6,Math.min(1.5,f));
 }
 
+/* cond-v2 Α4 (Στάδιο Α, Dinos 14/12 19:01): η διόρθωση εφαρμόζεται στο ΤΕΛΙΚΟ κύμα. Πριν κλιμακωνόταν μόνο το wave_height, ενώ το localWave
+   (άνεμος από στεριά) χρησιμοποιεί swell_wave_height/wind_wave_height → η διόρθωση χανόταν σιωπηλά. Τώρα κλιμακώνονται και τα τρία (το localWave είναι γραμμικό σε αυτά). */
+function wfFetch(f){ if(!(f>0)||Math.abs(f-1)<0.03) return null; var K=['wave_height','swell_wave_height','wind_wave_height'];
+  return function(url,o){ return fetch(url,o).then(function(r){ if(!/marine-api/.test(url)||!r.ok) return r;
+    return r.json().then(function(j){ try{ K.forEach(function(k){ var a=j.hourly&&j.hourly[k]; if(Array.isArray(a)) j.hourly[k]=a.map(function(v){ return typeof v==='number'?Math.round(v*f*100)/100:v; }); }); }catch(e){} return {ok:true,status:200,json:function(){ return Promise.resolve(j); }}; }); }); }; }
+B.waveFactor=waveFactor; B.wfFetch=wfFetch;
+
 /* ---------- φόρτωση ---------- */
 var busy=null;
 function load(force){
@@ -53,9 +60,7 @@ function load(force){
   if(fresh&&!force){ st.loading=false; draw(); return; }
   st.loading=true; draw();
   var my=busy={};
-  var f=waveFactor(p.lat,p.lon), ff=Math.abs(f-1)<0.03?null:function(url,o){ return fetch(url,o).then(function(r){
-    if(!/marine-api/.test(url)||!r.ok) return r;
-    return r.json().then(function(j){ try{ j.hourly.wave_height=j.hourly.wave_height.map(function(v){ return typeof v==='number'?Math.round(v*f*100)/100:v; }); }catch(e){} return {ok:true,status:200,json:function(){ return Promise.resolve(j); }}; }); }); };
+  var f=waveFactor(p.lat,p.lon), ff=wfFetch(f);
   PF.getForecast(p.lat,p.lon,ff,{days:7,sp:sp,ens:true,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){
     if(busy!==my) return; ls.set('alkyon-fc7',{id:p.id,sp:spk,t:Date.now(),fc:fc}); saveHist(p,fc); st.fc=fc; st.t=Date.now(); st.loading=false; draw();
   }).catch(function(){
@@ -164,7 +169,8 @@ function saveHist(p,fc){ try{ if(!p||p.lat==null||!fc||!fc.days||!fc.nowLocal) r
        προστίθενται από τις κάρτες τους (B.dayNote) όταν φορτώνονται. Ό,τι υπάρχει ήδη για τη μέρα δεν σβήνεται. */
     var r1=function(x,k){ return x==null||!isFinite(x)?null:Math.round(x*(k||10))/(k||10); };
     allDays(fc).forEach(function(d){ if(d.date>td) return; var x=d.wx||{}, o=m[d.date]||{};
-      var v={b:d.safe?d.best:null,w:d.safe&&d.win?[d.win.s,d.win.e]:null,y:d.safe?'':(d.why||''),wi:r1(d.avgWind),wa:r1(d.avgWave,100),n:p.name||'',
+      /* best-window 2026.12-1: wn:2 = το παράθυρο περιέχει την καλύτερη ώρα (το «wv» είναι ήδη το μέγιστο κύμα, γι' αυτό wn) */
+      var v={b:d.safe?d.best:null,w:d.safe&&d.win?[d.win.s,d.win.e]:null,wn:d.safe&&d.win?2:null,y:d.safe?'':(d.why||''),wi:r1(d.avgWind),wa:r1(d.avgWave,100),n:p.name||'',
         wm:r1(x.windMax),g:r1(x.gustMax),dir:x.windDir!=null?Math.round(x.windDir):null,wv:r1(x.waveMax,100),pd:r1(x.period),sst:r1(x.sst),tx:r1(x.tmax),tn:r1(x.tmin),rn:r1(x.rainMm),cd:x.code!=null?x.code:null,cl:x.cloudAvg!=null?Math.round(x.cloudAvg):null,
         p0:r1(x.pStart),p1:r1(x.pEnd),f:r1(d.f,100),il:x.illum!=null?Math.round(x.illum*100):null,sr:d.rise!=null?Math.round(d.rise):null,ss:d.set!=null?Math.round(d.set):null,
         h:(d.hours||[]).length===24?d.hours.map(function(q){ return q.safe===false?-1:Math.round(q.score||0); }):(o.h||null)};
@@ -222,9 +228,7 @@ B.fcBg=function(){ try{
   if(cache&&cache.id===p.id&&(cache.sp||'')===spk&&cache.fc&&Date.now()-cache.t<3600e3) return Promise.resolve(cache);
   if(st.loading) return Promise.resolve(null);   /* η σελίδα Πρόγνωση φορτώνει ήδη */
   if(bgBusy) return bgBusy;
-  var f=waveFactor(p.lat,p.lon), ff=Math.abs(f-1)<0.03?null:function(url,o){ return fetch(url,o).then(function(r){
-    if(!/marine-api/.test(url)||!r.ok) return r;
-    return r.json().then(function(j){ try{ j.hourly.wave_height=j.hourly.wave_height.map(function(v){ return typeof v==='number'?Math.round(v*f*100)/100:v; }); }catch(e){} return {ok:true,status:200,json:function(){ return Promise.resolve(j); }}; }); }); };
+  var f=waveFactor(p.lat,p.lon), ff=wfFetch(f);
   bgBusy=PF.getForecast(p.lat,p.lon,ff,{days:7,sp:sp,ens:true,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){
     var c={id:p.id,sp:spk,t:Date.now(),fc:fc}; ls.set('alkyon-fc7',c); saveHist(p,fc); bgBusy=null; try{ B.emit('store','alkyon-fc7'); }catch(e){} return c;
   }).catch(function(){ bgBusy=null; return null; });
