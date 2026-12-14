@@ -22,7 +22,10 @@ function info(){ var out=[], now=Date.now(), s=null; try{ s=B.trip.state(); }cat
   /* trip-fix Ζ3 (Dinos 14/12 17:41: 17 nm από το λιμάνι, καιρός του τόπου της Πρόγνωσης): καιρός στη ΘΕΣΗ του σκάφους, όπως η πάνω μπάρα του Χάρτη σε έξοδο
      (PF.getForecast στο σημείο, ξανά κάθε 25′ ή ~5 km)· χωρίς θέση GPS, κανένας καιρός (όχι του τόπου). Άνεμος και κύμα σε χωριστά κουτάκια. */
   try{ var q=boatHour(); if(q&&q.wind!=null){ var U=window.AlkyonUnits; out.push([U&&U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:Math.round(q.wind)+' kn',T('άνεμος εδώ','wind here')]);
-      if(q.wave!=null) out.push([U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m',T('κύμα εδώ','waves here')]); } }catch(e){}
+      /* wave-one: «στο σημείο · ανοιχτά» όταν διαφέρουν > 0,2 m (B.waveAt στη θέση του σκάφους) */
+      var p2=B.lastPos&&B.lastPos(), wn=p2&&B.waveNow?B.waveNow(p2.lat,p2.lon,Date.now()):null; if(p2&&B.waveDay&&!wn) B.waveDay(p2.lat,p2.lon).then(function(m){ if(m&&el) paint(); });
+      if(wn&&wn.diff) out.push([U&&U.wave?U.wave(wn.spot):B.num(wn.spot,1)+' m',T('κύμα εδώ · ανοιχτά ','waves here · offshore ')+B.num(wn.open,1)+' m']);
+      else if(q.wave!=null) out.push([U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m',T('κύμα εδώ','waves here')]); } }catch(e){}
   return out; }
 function counts(){ try{ return B.tripCounts(); }catch(e){ return {n:0,miss:0,pest:0}; } }
 function hold(btn,ms,fn){ var t=null; btn.addEventListener('pointerdown',function(){ btn.classList.add('hold'); clearTimeout(t); t=setTimeout(function(){ btn.classList.remove('hold'); fn(); },ms); });

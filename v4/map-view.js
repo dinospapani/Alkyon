@@ -544,7 +544,7 @@ function classicMods(){
   window.ALKYON_BASE='../'; if(mbtns&&!document.getElementById('bZones')) mbtns.append(h('span',{id:'bZones',hidden:true}));
   Object.defineProperty(window,'AlkyonDepthLayers',{configurable:true,get:function(){ applyDepthInit(); return {c:depthC,k:depthK}; }});
   /* 1.5.2: κατεβαίνουν όλα μαζί και εκτελούνται με τη σειρά (async=false) */
-  var list=['../bathy-lines.js','../windmap.js','../windlocal.js','../seastate.js','../ruler.js','../ports.js','../orient.js','../navigator.js','../route.js'];
+  var list=['../bathy-lines.js','../windmap.js','../windlocal.js','../seastate-core.js','../seastate.js','../ruler.js','../ports.js','../orient.js','../navigator.js','../route.js'];
   mods=Promise.all(list.map(loadScript)).then(function(){ restoreWx(); placeOrient(); }); return mods;
 }
 function applyDepthInit(){ if(!depthC&&map) applyDepth(); }
@@ -792,7 +792,9 @@ function wcDraw(){
   var cs;
   if(r&&r.hs>=0){ var LV=window.AlkyonSeaState.levels||[], lv=LV[r.level]||{}, g=window.AlkyonSeaState.grad?window.AlkyonSeaState.grad(r.hs):null, gc=g?'rgb('+g.map(Math.round).join(',')+')':'';
     cs=cell(T('Κύμα','Waves'),r.wdir!=null?wcArrow(r.wdir,'#4aa8e0'):'',(U&&U.wave?U.wave(r.hs):B.num(r.hs,1)+' m'),(EN?(lv.en||'').split(' /')[0]:(lv.el||'').split(' ')[0])||'',(r.period>0?Math.round(r.period)+' s':'')+(r.wdir!=null?(r.period>0?' · ':'')+T('από ','from ')+COMP[Math.round((((r.wdir%360)+360)%360)/45)%8]:''));
-    var ln=cs.querySelector('.wcs'); if(ln&&gc){ ln.classList.add('wclv'); ln.style.setProperty('--lv',gc); } }
+    var ln=cs.querySelector('.wcs'); if(ln&&gc){ ln.classList.add('wclv'); ln.style.setProperty('--lv',gc); }
+    /* wave-one (Στάδιο Β): η ίδια «ανοιχτά» τιμή με την Πρόγνωση (best_match στο σημείο), όταν διαφέρει > 0,2 m από την εκτίμηση ακτής */
+    try{ var wo=B.waveNow?B.waveNow(wcLL.lat,wcLL.lng,Date.now()):null; if(B.waveDay&&!wo){ var ll0=wcLL; B.waveDay(ll0.lat,ll0.lng).then(function(m){ if(m&&wcEl&&wcLL===ll0) wcDraw(); }); } if(wo&&Math.abs(r.hs-wo.open)>0.2&&ln) ln.textContent+=' · '+T('ανοιχτά ','offshore ')+B.num(wo.open,1)+' m'; }catch(e){} }
   else if(seaOn()){ var S3=window.AlkyonSeaState, mm=S3&&S3.modelAt?S3.modelAt(wcLL.lat,wcLL.lng):null;
     if(mm&&mm.h>=0){ var LV3=S3.levels||[], li=0; for(var q=0;q<LV3.length;q++){ if(mm.h<LV3[q].max){ li=q; break; } } var lv3=LV3[li]||{}, g3=S3.grad?S3.grad(mm.h):null;
       cs=cell(T('Κύμα','Waves'),mm.dir!=null?wcArrow(mm.dir,'#4aa8e0'):'',(U&&U.wave?U.wave(mm.h):B.num(mm.h,1)+' m'),(EN?(lv3.en||'').split(' /')[0]:(lv3.el||'').split(' ')[0])||'',(mm.tp>0?Math.round(mm.tp)+' s · ':'')+T('ανοιχτά','offshore'));

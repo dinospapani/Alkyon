@@ -3981,6 +3981,25 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# wave-one 1.14.283 (Στάδιο Β): ένα κύμα παντού — seastate-core (ίδια φυσική με τον Χάρτη), B.waveAt {spot, open}, δύο τιμές όταν διαφέρουν > 0,2 m')
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
+    c.add_init_script(init(lang='el')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
+    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={};
+      const m=await AK.waveDay(35.0749,32.3527); o.coast=!!(m&&m.coast); const hs=m?Object.values(m.h):[]; o.n=hs.length; o.srcs=[...new Set(hs.map(x=>x.src))]; o.ok=hs.every(x=>x.lo<=x.spot+1e-9&&x.spot<=x.hi+1e-9&&x.cons>=x.hi-1e-9); o.diff=hs.some(x=>x.diff);
+      o.txt=AK.waveTxt({spot:0.3,open:0.9,diff:true}); o.one=AK.waveTxt({spot:0.5,open:0.6,diff:false});
+      const far=await AK.waveDay(36.5,18.0); o.far=far?[...new Set(Object.values(far.h).map(x=>x.src))]:null; /* ανοιχτό Ιόνιο, χωρίς πλακίδιο */
+      /* ο Χάρτης παίρνει τη φυσική από το seastate-core */
+      AlkyonCore.map().setView([35.07,32.35],12,{animate:false}); await W(600); for(let k=0;k<30&&!window.AlkyonSeaState;k++) await W(300);
+      o.shared=!!window.AlkyonSeaCore&&window.AlkyonSeaState&&window.AlkyonSeaState.hsWind===window.AlkyonSeaCore.hsWind;
+      AlkyonSeaState.start(); let pi=null; for(let k=0;k<40;k++){ await W(500); pi=AlkyonSeaState.pointInfo(35.0749,32.3527); if(pi&&pi.hs>=0) break; } o.mapHs=pi?pi.hs:null; AlkyonSeaState.stop();
+      return o; }""")
+    check('wave-one: B.waveAt στο σημείο του Dinos (Λατσί) = εκτίμηση ακτής (src coast) με lo ≤ σημείο ≤ hi ≤ συντηρητική', r['coast'] and r['n']>=48 and r['srcs']==['coast'] and r['ok'], r)
+    check('wave-one: εκτός πλακιδίων (ανοιχτό Ιόνιο) → μόνο το μοντέλο (src model)', r['far']==['model'], r['far'])
+    check('wave-one: κείμενο «0,3 m στο σημείο · 0,9 m ανοιχτά» όταν διαφέρουν > 0,2 m, αλλιώς μία τιμή', r['txt'].replace(',','.')=='0.3 m στο σημείο · 0.9 m ανοιχτά' and r['one'].replace(',','.')=='0.5 m', (r['txt'],r['one']))
+    check('wave-one: ο Χάρτης χρησιμοποιεί την ίδια φυσική (seastate-core) και δίνει τιμή στο σημείο', r['shared'] and r['mapHs'] is not None and r['mapHs']>=0, r)
+    check('wave-one: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# cond-v2 1.14.282 (Στάδια Α + Δ): συνθήκες ψαριού στο σημείο του, cond v2, fc7 μόνο προσωρινά, waveFactor στο τελικό κύμα, παράθυρο με την καλύτερη ώρα')
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.70,'longitude':33.00})
     c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__cv){sessionStorage.__cv=1;localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Τόπος',lat:34.70,lon:33.00}]));}")
