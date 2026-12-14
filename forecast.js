@@ -5,7 +5,9 @@
    το hourScore, το learnBins, το learnAdj και το παράθυρο της ημέρας καλούν τον πυρήνα. Ίδια αποτελέσματα με την 1.14.83 (tests/unit/score-parity). */
 (function(g){
 'use strict';
-const AS=g.AlkyonScore, CFG=g.AlkyonScoreConfig;
+const AS=g.AlkyonScore, CFG=g.AlkyonScoreConfig, G2=g.AlkyonScoreConfig2;
+/* score-gate: το είδος με ώρα/μήνα (tod, m) του SPKB για τον νέο βαθμό */
+function spFull(sp){ if(!sp) return null; try{ const kb=(typeof self!=='undefined'&&self.SPKB)||[], l=(sp.l||'').toLowerCase(), n=sp.n||''; const e=kb.find(k=>(l&&(k.l||'').toLowerCase()===l)||k.n===n); return e?Object.assign({},sp,{tod:e.tod,m:e.m,sst:sp.sst||e.sst}):sp; }catch(e){ return sp; } }
 if(!AS||!CFG) throw new Error('forecast.js: φόρτωσε πρώτα score-config.js και score-core.js');
 const clamp=AS.clamp;
 const pad=n=>String(n).padStart(2,'0');
@@ -174,13 +176,29 @@ async function getForecast(lat,lon,fetchFn,opt){
      opt.sp = είδος-στόχος, opt.prof = προφίλ ψαρέματος ('boat'|'shore'|'lake'|'spear'), opt.limits = τα όρια «ασφαλούς» ώρας του χρήστη. Χωρίς αυτά όλα μένουν όπως ήταν. */
   const UX=(opt&&(opt.sp||opt.prof))?Object.assign({},opt.sp?{sp:opt.sp}:null,opt.prof?{prof:opt.prof}:null):null;
   const SAFE=(opt&&opt.limits&&typeof opt.limits==='object')?safeWith(Object.assign({},LIMD,opt.limits)):safeHour;
+  /* score-gate (Στάδια Ι + Λ, 2026.12-2): ο Δείκτης = ΜΟΝΟ ψάρια (AS.hour2), ο παλιός βαθμός κρυφά (scoreOld), πύλη θάλασσας (gate).
+     opt.legacy = ακριβώς η παλιά πρόγνωση (tests ισοτιμίας με την 1.14.83· τίποτα νέο στις ώρες). */
+  const NEW=!(opt&&opt.legacy)&&!!(AS.hour2&&G2);
+  const ctx0=scoreCtx(UX||{}), sp2=spFull(ctx0.sp), cc2=(opt&&opt.cc)||(()=>{ try{ return typeof window!=='undefined'&&window.AK&&window.AK.region?window.AK.region(lat,lon):null; }catch(e){ return null; } })();
+  const lights2=(opt&&opt.lights!=null)?!!opt.lights:(()=>{ try{ return typeof localStorage!=='undefined'&&localStorage.getItem('alkyon-v4-lights')==='true'; }catch(e){ return false; } })();
+  const prof2=ctx0.prof||'boat', ctx2={sp:sp2,prof:prof2,lights:lights2,cc:cc2}, closed2=AS.closedFor?AS.closedFor(sp2,cc2):false;
+  /* Β.4: στο σκάφος, όταν ο τόπος ΔΕΝ είναι επιλεγμένο σημείο στη θάλασσα (GPS, λιμάνι, πόλη), τα όρια κρίνονται με το κύμα ΑΝΟΙΧΤΑ */
+  const judge=h=>(NEW&&prof2==='boat'&&!(opt&&opt.seaSpot)&&h.waveOff!=null)?Object.assign({},h,{wave:h.waveOff}):h;
+  const newHour=(h,sm,date,mal,chl,thd)=>{ const w2={sst:h.sst,sstD48:h.sD,rain:h.rain,rain48:h.r48,stormAgo:h.stA,pres:h.pres,ptrend:h.ptrend,cloud:h.cloud,temp:h.temp,wind:h.wind,wave:h.waveOff!=null?h.waveOff:h.wave,month:+date.slice(5,7)-1};
+    const s2=AS.hour2(sm,h.hr,w2,ctx2), sOld=hourScore(sm,h.hr,UX?Object.assign({},UX,h):h), safe=SAFE(judge(h));
+    return {chl,thd,mal,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,
+      score:s2,bite:s2,scoreOld:sOld,biteOld:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe,gate:safe?'ok':'no',closed:closed2||undefined,r48:h.r48,sD:h.sD}; };
   const byDay={};
   for(let i=0;i<T.length;i++){
     const t=T[i], date=t.slice(0,10); if(date<past0) continue;
     const p=at('pressure_msl',i), p0=i>=3?H.pressure_msl[i-3]:null, c=at('cloud_cover',i), ws=at('wind_speed_10m',i);
     if(ws==null) continue;
     const mm=mar[t]||{};
-    (byDay[date]=byDay[date]||[]).push({t,hr:+t.slice(11,13),pres:p,wind:ws,gust:nn(at('wind_gusts_10m',i)),dir:nn(at('wind_direction_10m',i)),temp:nn(at('temperature_2m',i)),rain:nn(at('precipitation_probability',i)),mm:nn(at('precipitation',i)),code:nn(at('weather_code',i)),p:nn(p),cc:nn(c),
+    /* score-gate (2026.12-2): ιστορικό 48 h για τον νέο βαθμό (βροχή, καταιγίδα 1–3 μέρες πριν, μεταβολή SST)· στις legacy ώρες δεν αντιγράφονται */
+    let r48=null; if(H.precipitation&&i>=48){ r48=0; for(let k=i-48;k<i;k++){ const v=H.precipitation[k]; if(typeof v==='number') r48+=v; } }
+    let stA=false; if(H.weather_code) for(let k=Math.max(0,i-72);k<=i-24;k++){ if(H.weather_code[k]>=95){ stA=true; break; } }
+    const m48=i>=48?mar[T[i-48]]:null, sD=(m48&&typeof m48.sst==='number'&&typeof mm.sst==='number')?mm.sst-m48.sst:null;
+    (byDay[date]=byDay[date]||[]).push({r48,stA,sD,t,hr:+t.slice(11,13),pres:p,wind:ws,gust:nn(at('wind_gusts_10m',i)),dir:nn(at('wind_direction_10m',i)),temp:nn(at('temperature_2m',i)),rain:nn(at('precipitation_probability',i)),mm:nn(at('precipitation',i)),code:nn(at('weather_code',i)),p:nn(p),cc:nn(c),
       wave:(()=>{ const lw=localWave(mm,ws,nn(at('wind_direction_10m',i))); return lw!=null?lw:nn(mm.wave); })(),waveOff:localWave(mm,ws,nn(at('wind_direction_10m',i)))!=null?nn(mm.wave):null,period:nn(mm.period),sst:nn(mm.sst),tide:tideAt(t),ptrend:(p!=null&&p0!=null)?ptrendOf(p-p0):'stable',clp:c,cloud:c==null?'part':c<20?'clear':c<70?'part':'over'});
   }
   const num=a=>a.filter(v=>typeof v==='number'), av=a=>{a=num(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}, mx=a=>{a=num(a);return a.length?Math.max(...a):null;}, mn=a=>{a=num(a);return a.length?Math.min(...a):null;};
@@ -189,9 +207,9 @@ async function getForecast(lat,lon,fetchFn,opt){
     const zn=(typeof w.value.timezone==='string')?w.value.timezone:null, tzd=zn?nicOffAt(date,tz,zn):(tz===120||tz===180)?nicOffAt(date,tz):tz, sm=sunMoon(date,lat,lon,tzd), rows=byDay[date];
     const LRN=learnPick((opt&&opt.learn)||(opt&&opt.learn===false?null:(typeof window!=='undefined'&&window.AlkyonLearn)||null),opt&&opt.sp);
     const chl=(opt&&typeof opt.chl==='number'&&(Date.parse(date)-Date.parse(today))/864e5<=2)?opt.chl:null, thd=(opt&&typeof opt.thd==='number'&&(Date.parse(date)-Date.parse(today))/864e5<=2)?opt.thd:null;
-    const hours=rows.map(h=>learnAdj(LRN,sm,{chl,thd,mal:LRN?moonAlt(Date.parse(h.t+':00Z')-tzd*60000,lat,lon):null,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,score:hourScore(sm,h.hr,UX?Object.assign({},UX,h):h),bite:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe:SAFE(h)}));
+    const hours=rows.map(h=>learnAdj(LRN,sm,NEW?newHour(h,sm,date,LRN?moonAlt(Date.parse(h.t+':00Z')-tzd*60000,lat,lon):null,chl,thd):{chl,thd,mal:LRN?moonAlt(Date.parse(h.t+':00Z')-tzd*60000,lat,lon):null,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,score:hourScore(sm,h.hr,UX?Object.assign({},UX,h):h),bite:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe:SAFE(h)}));
     const day=h=>AS.daylight(sm,h.hr);
-    const cand=hours.filter(h=>h.safe&&day(h)&&(date!==today||h.t>=nowLocal.slice(0,13)+':00'));
+    const cand=hours.filter(h=>h.safe&&!h.closed&&day(h)&&(date!==today||h.t>=nowLocal.slice(0,13)+':00'));
     /* παράθυρο της ημέρας (AlkyonScore.window): η μεγαλύτερη σειρά ασφαλών ωρών φωτός κοντά στον καλύτερο βαθμό */
     const W1=AS.window(hours,cand,'score'), best=cand.length?W1.best:0, win=W1.win;
     /* 1.9.32: τσίμπημα της μέρας: καλύτερη ώρα φωτός ανεξάρτητα από άνεμο/κύμα (και στις ώρες εκτός ορίων) */
@@ -436,7 +454,7 @@ async function checkPlaces(cfg,fetchFn){
   for(const p of (cfg.onlyPlans?[]:cfg.places||[])){
     if(p.watch===false||p.lat==null) continue;
     try{
-      const fc=await getForecast(p.lat,p.lon,fetchFn,{days:7,sp:cfg.sp||null,prof:cfg.prof||null});
+      const fc=await getForecast(p.lat,p.lon,fetchFn,{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy});
       okN++;
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
       let gd=goodDays(fc,thr); const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
@@ -484,7 +502,7 @@ async function checkPlaces(cfg,fetchFn){
   for(const pl of (cfg.plans||[]).slice(0,6)){
     if(!pl||pl.lat==null||!pl.date) continue;
     try{
-      const fc=await getForecast(+pl.lat,+pl.lon,fetchFn,{days:7,sp:cfg.sp||null,prof:cfg.prof||null}); okN++;
+      const fc=await getForecast(+pl.lat,+pl.lon,fetchFn,{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy}); okN++;
       const nowD=fc.nowLocal.slice(0,10), nowM=+fc.nowLocal.slice(11,13)*60+(+fc.nowLocal.slice(14,16)||0), tmr=new Date(Date.parse(nowD+'T12:00:00Z')+864e5).toISOString().slice(0,10);
       if(pl.date<nowD) continue; const d=fc.days.find(x=>x.date===pl.date); if(!d) continue;
       const xk='plan:x:'+pl.date, ek='plan:eve:'+pl.date, ak='plan:am:'+pl.date, bad=!d.safe?'unsafe':(d.best<thr-8?'worse':null);
@@ -495,7 +513,7 @@ async function checkPlaces(cfg,fetchFn){
     }catch(e){ errs.push((pl.name||'plan')+': '+(e&&e.message||e)); }
   }
   if(area&&!cfg.onlyPlans&&!areaDone&&(cfg.pressure!==false||cfg.turn)){
-    try{ const fc=await getForecast(area.lat,area.lon,fetchFn,{days:3,sp:cfg.sp||null,prof:cfg.prof||null}); okN++; await doPressure(fc,{name:area.name,lat:area.lat,lon:area.lon}); }
+    try{ const fc=await getForecast(area.lat,area.lon,fetchFn,{days:3,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy}); okN++; await doPressure(fc,{name:area.name,lat:area.lat,lon:area.lon}); }
     catch(e){ errs.push((area.name||'area')+': '+(e&&e.message||e)); }
   }
   goods.sort((a,b)=>b.best-a.best);
@@ -562,17 +580,22 @@ async function checkPlaces(cfg,fetchFn){
 function scoreHour(sm,h,o){ o=o||{}; const c=scoreCtx(Object.assign({},h,o.sp?{sp:o.sp}:null,o.prof?{prof:o.prof}:null));
   /* τα κοινά ευρήματα διαλέγονται όπως στο getForecast (ανά είδος ή ανά προφίλ) */
   const L=learnPick(o.learn||(o.learn===false?null:(typeof window!=='undefined'&&window.AlkyonLearn)||null),o.sp);
-  return AS.evaluate(sm,h,{sp:c.sp,prof:c.prof,learn:L,dayOffset:o.dayOffset,unc:o.unc,local:o.local,evidence:o.evidence,src:o.src,extra:o.extra}); }
+  const ev=AS.evaluate(sm,h,{sp:c.sp,prof:c.prof,learn:L,dayOffset:o.dayOffset,unc:o.unc,local:o.local,evidence:o.evidence,src:o.src,extra:o.extra});
+  /* score-gate (2026.12-2): ο Δείκτης της ώρας = ο νέος βαθμός (μόνο ψάρια)· ο παλιός μένει στο coreOld/scoreOld για τη σύγκριση */
+  if(o.legacy||!G2||!AS.hour2) return ev;
+  const w2={sst:h.sst,sstD48:h.sD,rain:h.rain,rain48:h.r48,pres:h.pres,ptrend:h.ptrend,cloud:h.cloud,temp:h.temp,wind:h.wind,wave:h.waveOff!=null?h.waveOff:h.wave,month:h.t?+h.t.slice(5,7)-1:null};
+  const ctx=Object.assign({sp:spFull(c.sp),prof:c.prof||'boat',lights:!!o.lights,cc:o.cc||null}), s2=AS.hour2(sm,h.hr,w2,ctx);
+  return Object.assign({},ev,{coreOld:ev.core,scoreOld:ev.score,biteOld:ev.bite,core:s2,score:typeof h.score==='number'&&h.scoreOld!=null?h.score:s2,bite:s2,cfgOld:ev.cfg,cfg:G2.version,gate:h.gate||(ev.safe===false?'no':'ok')}); }
 /* P1.2 (αξιολόγηση): στιγμιότυπο της πρόγνωσης για αποθήκευση στην αρχή μιας εξόδου, ώστε αργότερα να συγκρίνεται με το τι έγινε.
    Γραμμή ανά ώρα: [ώρα UTC (ms/3600000), βαθμός όπως τον είδε ο χρήστης, βαθμός πυρήνα πριν από τη μάθηση, βεβαιότητα 0–2,
    τοπική διόρθωση κύματος 0/1, εφαρμόστηκαν κοινά ευρήματα 0/1]. Οι δύο πρώτες στήλες είναι ό,τι κρατούσε το scoreH ως τώρα (συμβατό με τις παλιές εξόδους).
    Δεν αλλάζει κανέναν βαθμό και δεν εμφανίζεται πουθενά. */
-function scoreRows(fc,lat,lon,o){ const out=[]; if(!fc||!fc.days) return {cfg:CFG.version,h:out};
+function scoreRows(fc,lat,lon,o){ const out=[], V=(o&&o.legacy)||!G2?CFG.version:G2.version; if(!fc||!fc.days) return {cfg:V,h:out};
   fc.days.forEach((d,di)=>{ let sm=null; try{ sm=sunMoon(d.date,+lat,+lon,fc.tz); }catch(e){}
     for(const x of d.hours){ if(x.score==null) continue; const row=[Math.floor((Date.parse(x.t+':00Z')-fc.tz*60000)/3600000),x.score];
-      try{ if(sm){ const e=scoreHour(sm,x,Object.assign({dayOffset:di,unc:d.unc},o)); row.push(e.core,e.confidence.n,x.waveOff!=null?1:0,e.learn?1:0); } }catch(e){}
+      try{ if(sm){ const e=scoreHour(sm,x,Object.assign({dayOffset:di,unc:d.unc},o)); row.push(e.core,e.confidence.n,x.waveOff!=null?1:0,e.learn?1:0); if(x.scoreOld!=null) row.push(x.scoreOld,x.gate==='ok'?0:x.gate==='shel'?1:2); } /* score-gate: + παλιός βαθμός και πύλη (0 ✓ / 1 ⚠ / 2 ⛔) */ }catch(e){}
       out.push(row); } });
-  return {cfg:CFG.version,h:out}; }
+  return {cfg:V,cfgOld:V!==CFG.version?CFG.version:undefined,h:out}; }
 /* 1.14.87 (P1.3a): οι ρυθμίσεις βαθμολόγησης ενός χρήστη για όσους υπολογίζουν ΧΩΡΙΣ το κινητό του μπροστά (quick-processor, ρολόι). Ένας κανόνας, καθαρή συνάρτηση.
    Πηγές, με αυτή τη σειρά: (1) ό,τι έστειλε η ίδια η εφαρμογή μαζί με τις τοποθεσίες των ειδοποιήσεων (places[].prof, places[].sp),
    (2) οι ρυθμίσεις του λογαριασμού (settings: alkyon-fprof, alkyon-limits), (3) το προφίλ της πιο πρόσφατης καταγραφής του (έξοδος/ψάρι).

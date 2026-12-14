@@ -5,7 +5,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { ROOT } from './harness.mjs';
 
-export const SCORE_FILES = ['score-config.js', 'score-core.js', 'forecast.js'];
+export const SCORE_FILES = ['score-config.js', 'score-config2.js', 'score-core.js', 'forecast.js'];
 export const GOLDEN = 'tests/unit/golden/forecast-1.14.83.js';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 

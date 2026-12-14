@@ -10,9 +10,10 @@ import re, sys, json
 
 # 1.14.84 (P1.1): ο βαθμός είναι στον ενιαίο πυρήνα· μπαίνουν με αυτή τη σειρά πριν από το forecast.js, όπως στη σελίδα
 sc = open("score-config.js", encoding="utf-8").read()
+sc2 = open("score-config2.js", encoding="utf-8").read()  # score-gate (2026.12-2): ο νέος βαθμός, μαζί με τον παλιό
 co = open("score-core.js", encoding="utf-8").read()
 fc = open("forecast.js", encoding="utf-8").read()
-SCORE = "// ---- score-config.js ----\n" + sc.rstrip() + "\n\n// ---- score-core.js ----\n" + co.rstrip() + "\n\n"
+SCORE = "// ---- score-config.js ----\n" + sc.rstrip() + "\n\n// ---- score-config2.js ----\n" + sc2.rstrip() + "\n\n// ---- score-core.js ----\n" + co.rstrip() + "\n\n"
 sj = open("safety-job.mjs", encoding="utf-8").read()
 # wx-proxy-srv (1.14.192): οι κλήσεις του server στο Open-Meteo μέσω του Worker «wx» (με μόνιμη εφεδρεία) — μπαίνει πρώτο σε κάθε function
 OMR = open("om-route.js", encoding="utf-8").read().rstrip() + "\n"

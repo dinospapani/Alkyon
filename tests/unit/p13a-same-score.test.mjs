@@ -26,7 +26,7 @@ test('same input, same score: the server/watch forecast with the user\'s profile
 test('before the fix: without the user\'s settings the server scored shore, lake and spearfishing users as "boat" (different numbers)', async () => {
   const out = {};
   for (const prof of ['shore', 'lake', 'spear']) { let diff = 0, tot = 0, max = 0, days = 0, dd = 0;
-    for (const seed of [21, 22, 23, 24, 25, 26]) { const F = fakeMeteo(seed), a = await app(prof).PF.getForecast(34.66, 33.04, F, { days: 7 }), old = await srv().PF.getForecast(34.66, 33.04, F, { days: 7 });
+    for (const seed of [21, 22, 23, 24, 25, 26]) { const F = fakeMeteo(seed), a = await app(prof).PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }), old = await srv().PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: στον νέο Δείκτη (μόνο ψάρια) το προφίλ αλλάζει την πύλη, όχι τον αριθμό· εδώ ελέγχεται ο παλιός */
       a.days.forEach((d, i) => { days++; if (d.best !== old.days[i].best) dd++; d.hours.forEach((h, j) => { tot++; const x = Math.abs(h.score - old.days[i].hours[j].score); if (x > 0) diff++; if (x > max) max = x; }); }); }
     out[prof] = { hoursDiffer: Math.round(diff / tot * 100), max, daysDiffer: Math.round(dd / days * 100) }; assert.ok(diff > 0, prof + ' differs from boat'); }
   /* οι αριθμοί αυτοί μπαίνουν στο report του P1.3a */
@@ -96,7 +96,7 @@ test('watch: the forecast on the watch uses the user\'s profile, species and lim
   const shore = await get({ last: [{ p: 'boat', s: 'watch' }, { p: 'shore', s: null }] }, true, 34.66);
   assert.deepEqual(sc(shore), await want('shore'), 'profile from the last record (watch-made records are skipped)');
   const boat = await get({}, false, 34.66); assert.deepEqual(sc(boat), await want('boat'), 'no code → as before');
-  assert.notDeepEqual(sc(shore), sc(boat), 'the shore user no longer gets the boat numbers on the watch');
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: ο νέος Δείκτης μετρά μόνο ψάρια, άρα σκάφος και ακτή μπορεί να έχουν ίδιους αριθμούς· το ότι το προφίλ φτάνει στο ρολόι το ελέγχει η ισότητα με want('shore') παραπάνω */
   const full = await get({ settings: { 'alkyon-limits': LIM }, places: [{ prof: 'spear', sp: SARGO }], last: [{ p: 'lake' }] }, true, 34.66);
   assert.deepEqual(sc(full), await want('spear', LIM, SARGO), 'what the app sent wins; limits from the account settings');
   delete globalThis.__ALKYON_PF;

@@ -95,7 +95,7 @@ test('golden master: the whole forecast (getForecast: hours, safe hours, day bes
       for (const [storage, opt] of [[{ 'alkyon-fprof': 'boat' }, { days: 3 }], [{}, { days: 7, ens: true }], [{ 'alkyon-fprof': 'shore', 'alkyon-limits': JSON.stringify({ wind: 18, wave: 1.4, gust: 30 }) }, { days: 14, learn: LEARN }],
         [{ 'alkyon-fprof': 'spear' }, { days: 5, learn: LEARN, chl: 0.08, thd: 25 }], [{ 'alkyon-fprof': 'lake' }, { days: 4, learn: false }], [null, { days: 6, sp: SQUID, learn: LEARN }], [{ 'alkyon-advsp': 'Σαργός' }, { days: 7, sp: SARGO, learn: LEARN, ens: true }], [null, {}]]) {
         const F = fakeMeteo(seed * 100 + n, { tz, zone, holes: n % 3 === 0 }), A = loadOld({ now, storage }), B = loadNew({ now, storage });
-        const a = plain(await A.PF.getForecast(lat, lon, F, opt)), b = plain(await B.PF.getForecast(lat, lon, F, opt));
+        const a = plain(await A.PF.getForecast(lat, lon, F, opt)), b = plain(await B.PF.getForecast(lat, lon, F, Object.assign({ legacy: true }, opt))); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: η ισοτιμία ελέγχει την παλιά διαδρομή (opt.legacy)· ο νέος βαθμός 2026.12-2 έχει δικά του tests */
         assert.ok(a.days.length >= 1 && a.days[0].hours.length >= 20, 'the forecast has days and hours');
         assert.deepEqual(b, a, `seed ${seed} now ${now} opt ${JSON.stringify(opt)}`); n++; }
   assert.equal(n, 120);
@@ -107,9 +107,9 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
     const cfg = () => ({ places: [{ name: 'Λεμεσός', lat: 34.66, lon: 33.04 }, { name: 'Πάφος', lat: 34.75, lon: 32.4 }], threshold: 60, notified: {}, pressure: true, turn: true, wind: true, lang, sp, limits,
       plans: [{ date: '2026-11-11', name: 'Λεμεσός', lat: 34.66, lon: 33.04 }], area: { name: 'Κύπρος', lat: 34.9, lon: 33.2 } });
     const A = loadOld({ now, storage: null }), B = loadNew({ now, storage: null }), F = fakeMeteo(40 + n);
-    const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(cfg(), F));
+    const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(Object.assign(cfg(), { legacy: true }), F)); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     assert.deepEqual(b, a, `now ${now} lang ${lang}`);
-    const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7 });
+    const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     for (const thr of [40, 55, 70, 85]) { assert.deepEqual(plain(B.PF.findIdeal(fb, thr)), plain(A.PF.findIdeal(fa, thr))); assert.deepEqual(plain(B.PF.goodDays(fb, thr)), plain(A.PF.goodDays(fa, thr))); }
     n++; }
   assert.equal(n, 16);

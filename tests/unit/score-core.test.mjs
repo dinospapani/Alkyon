@@ -188,8 +188,8 @@ test('confidence: comes from data quality and horizon, never from the score', ()
 test('one result per forecast hour: scoreHour reproduces the score and bite of the forecast, with reasons, contract, confidence and config version', async () => {
   const LEARN = { by: { sea: { ins: [{ f: 'sun', b: 1, lift: 1.6, n: 80, src: 'both' }, { f: 'wind', b: 1, lift: 1.4, n: 60, src: 'both' }, { f: 'pt', b: 0, lift: 0.6, n: 40, src: 'both' }] } } }; let n = 0, learned = 0;
   for (const [prof, sp] of [['boat', null], ['shore', SARGO], ['spear', null], ['lake', null], ['boat', SQUID]]) {
-    const U = loadNew({ now: '2026-11-09T04:00:00Z', storage: { 'alkyon-fprof': prof } }), fc = await U.PF.getForecast(34.66, 33.04, fakeMeteo(500 + n, { holes: true }), { days: 8, learn: LEARN, sp, ens: true });
-    fc.days.forEach((d, di) => { const sm = U.PF.sunMoon(d.date, 34.66, 33.04, 120); for (const h of d.hours) { const e = U.PF.scoreHour(sm, h, { dayOffset: di, unc: d.unc, sp, learn: LEARN });
+    const U = loadNew({ now: '2026-11-09T04:00:00Z', storage: { 'alkyon-fprof': prof } }), fc = await U.PF.getForecast(34.66, 33.04, fakeMeteo(500 + n, { holes: true }), { days: 8, learn: LEARN, sp, ens: true, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: ο παλιός πυρήνας (legacy)· ο νέος: score-gate.test.mjs */
+    fc.days.forEach((d, di) => { const sm = U.PF.sunMoon(d.date, 34.66, 33.04, 120); for (const h of d.hours) { const e = U.PF.scoreHour(sm, h, { dayOffset: di, unc: d.unc, sp, learn: LEARN, legacy: true });
       assert.equal(e.score, h.score, `${prof} ${d.date} ${h.hr}`); assert.equal(e.bite, h.bite); assert.equal(e.cfg, '2026.12-1'); assert.deepEqual(plain(U.AS.validate(e.input)), []);
       assert.ok(['low', 'medium', 'high'].includes(e.confidence.level)); if (h.learn) { learned++; assert.deepEqual(plain(e.learn), plain(h.learn)); assert.equal(e.core === e.score, !e.reasons.some(x => x.k === 'learn')); assert.equal(e.confidence.pillars.evidence, 1); } else assert.equal(e.learn, null);
       if (di > CFG.confidence.horizon.mediumTo) assert.equal(e.confidence.level, 'low'); n++; } }); }
