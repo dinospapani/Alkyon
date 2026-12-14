@@ -276,13 +276,16 @@ function draw(){
   /* 1.14.41: η τοποθεσία στη θέση του τίτλου (ο τίτλος «Πρόγνωση» φαίνεται ήδη στην κάτω μπάρα): κερδίζει μία γραμμή ύψος */
   var pl=h('button',{class:'place',type:'button','aria-label':T('Αλλαγή τοποθεσίας','Change location'),onclick:placeSheet},B.icon(p.gps?'gps':'pin'),h('b',{text:placeLabel(p)}),h('i',{text:'▾'}));
   top.classList.add('ftop'); top.append(pl,h('div',{style:{display:'flex',gap:'8px',flex:'none'}},bell,rf)); page.append(top);
+  /* fix-1214 4β (Dinos 14/12 08:36, φίλος στο Χονγκ Κονγκ): ο τόπος της Πρόγνωσης είναι > 200 km από εκεί που είσαι → ερώτηση, όχι σιωπηλά πρόγνωση για άλλη χώρα */
+  var far=B.farPlace?B.farPlace(p):null; if(far) page.append(h('div',{class:'card farnote',role:'note'},h('p',{text:T('Είσαι μακριά από «','You are far from “')+far.name+T('» (','” (')+far.km+' km). '+T('Η πρόγνωση, ο Δείκτης και τα σημεία είναι για εκεί.','The forecast, the Index and the spots are for there.')}),
+    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Πρόγνωση εδώ','Forecast here'),onclick:function(){ select('gps'); }}),h('button',{class:'btn',type:'button',text:T('Κράτα το','Keep it'),onclick:function(){ try{ ls.set('alkyon-far-ok',p.id); }catch(e){} draw(); }}))));
   /* 1.11.0: Μάιος στην Ελλάδα: ψαροντούφεκο και παραγάδι απαγορεύονται (ΠΔ 373/1985) */
   if(new Date().getMonth()===4&&p&&B.region&&B.region(p.lat,p.lon)==='gr') page.append(h('div',{class:'offline lawnote',role:'note',text:T('Μάιος: στην Ελλάδα απαγορεύονται το ψαροντούφεκο και το παραγάδι (ΠΔ 373/1985). Οδηγός › Νόμοι.','May: in Greece spearfishing and longlines are not allowed (PD 373/1985). Guide › Laws.')}));
   if(navigator.onLine===false) page.append(h('div',{class:'offline',text:T('Χωρίς σύνδεση. Βλέπεις την τελευταία πρόγνωση που αποθηκεύτηκε.','Offline. Showing the last saved forecast.')}));
   page.append(B.seg([['today',T('Ημέρες','Days')],['adv',T('Είδη','Species')],['mine',T('Δικά μου','Mine')]],st.view,function(v){ st.view=v; st.day=null; st.hour=null; draw(); },T('Όψη πρόγνωσης','Forecast view')));
 
   if(!fc){
-    if(st.err==='nopos') page.append(stCls('isloc',emptyBox(T('Χρειάζεται τοποθεσία','A location is needed'),T('Επίτρεψε την πρόσβαση στη θέση σου ή διάλεξε μια τοποθεσία.','Allow location access or choose a place.'),T('Διάλεξε τοποθεσία','Choose a place'),placeSheet)));
+    if(st.err==='nopos') page.append(stCls('isloc',emptyBox(T('Χρειάζεται τοποθεσία','A location is needed'),T('Επίτρεψε την πρόσβαση στη θέση σου ή διάλεξε μια τοποθεσία.','Allow location access or choose a place.'),T('Διάλεξε τοποθεσία','Choose a place'),placeSheet,B.permSheet?[T('Άδεια θέσης ›','Location permission ›'),function(){ B.permSheet('loc',{alt:{label:T('Διάλεξε τοποθεσία','Choose a place'),fn:placeSheet}}); }]:null))); /* fix-1214 8 */
     else if(st.err==='net') page.append(stCls('iserr',emptyBox(T('Η πρόγνωση δεν φορτώθηκε','The forecast did not load'),T('Έλεγξε τη σύνδεση και δοκίμασε ξανά.','Check your connection and try again.'),T('Δοκίμασε ξανά','Try again'),function(){ load(true); })));
     else page.append(skeleton());
   } else if(st.view==='week') week(page,fc);
@@ -295,7 +298,7 @@ function draw(){
   root.replaceChildren(page);
 }
 function stCls(c,el){ el.classList.add(c); return el; }   /* Γ+ βήμα 3: είδος κατάστασης (iserr σφάλμα, isloc χρειάζεται θέση) */
-function emptyBox(t,p,btn,fn){ return h('div',{class:'card empty'},h('h3',{text:t}),h('p',{text:p}),h('button',{class:'btn pri',type:'button',text:btn,onclick:fn})); }
+function emptyBox(t,p,btn,fn,b2){ return h('div',{class:'card empty'},h('h3',{text:t}),h('p',{text:p}),h('button',{class:'btn pri',type:'button',text:btn,onclick:fn}),b2?h('button',{class:'btn',type:'button',style:{marginLeft:'8px'},text:b2[0],onclick:b2[1]}):null); }
 function skeleton(){ return h('div',{role:'status','aria-label':T('Φόρτωση πρόγνωσης','Loading forecast')},
   h('div',{class:'hero'},h('div',{class:'sk',style:{height:'22px',width:'60%',marginBottom:'12px'}}),h('div',{class:'sk',style:{height:'44px',width:'45%',marginBottom:'18px'}}),h('div',{class:'sk',style:{height:'120px'}})),
   h('div',{class:'card'},h('div',{class:'sk',style:{height:'150px'}}))); }
@@ -320,6 +323,9 @@ B.nearKnown=nearKnown;
 function kmTo(a,b){ var R=6371, r=Math.PI/180, dl=(b[0]-a[0])*r, dn=(b[1]-a[1])*r, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.sqrt(x)); }
 /* 1.8.33: όνομα για τοποθεσίες χωρίς όνομα («Σημείο χάρτη»): πρώτα δικό σου σημείο σε ≤1,5 km, αλλιώς η κοντινότερη περιοχή (≤15 km) */
 function genName(n){ return /^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point|Τοποθεσία|Place)?$/.test(String(n||'').trim()); }
+/* fix-1214 4β: ο επιλεγμένος τόπος (όχι «Η θέση μου») απέχει > 200 km από τη θέση σου των τελευταίων 12 ωρών; → {name,km} ή null */
+B.farPlace=function(p){ try{ p=p||current(); if(!p||p.gps||p.id==='gps'||p.lat==null) return null; if(ls.get('alkyon-far-ok','')===p.id) return null; var me=B.lastPos&&B.lastPos(); if(!me||me.lat==null||!(me.t&&Date.now()-me.t<12*3600000)) return null;
+  var km=kmTo([me.lat,me.lon],[p.lat,p.lon]); return km>200?{name:B.placeName(p)||p.name||'',km:Math.round(km)}:null; }catch(e){ return null; } };
 B.placeName=function(p){ if(!p) return ''; if(!genName(p.name)||p.lat==null) return p.name||'';
   var sp=null, sd=1.5; try{ B.store.raw('spots').forEach(function(x){ if(x.deleted||typeof x.lat!=='number'||!x.name) return; var d=kmTo([p.lat,p.lon],[x.lat,x.lon]); if(d<sd){ sd=d; sp=x; } }); }catch(e){} if(sp) return sp.name;
   var nk=nearKnown(p.lat,p.lon); if(nk&&nk.km<15){ return nk.km<1.5?nk.name:T('Κοντά: ','Near ')+nk.name; }

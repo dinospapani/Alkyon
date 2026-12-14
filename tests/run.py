@@ -1407,7 +1407,7 @@ with sync_playwright() as p:
       const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
       o.loaded=Object.keys(window.TACKLE_LIB_K||{}).join(); const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='real fish 2.5'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
       const opt=[...sh.querySelectorAll('.tksgo')]; o.sug=opt.map(x=>x.textContent); const hit=opt.find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300);
-      const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file])')]; o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
+      const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file]),textarea')]; /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */ o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
@@ -2668,7 +2668,7 @@ with sync_playwright() as p:
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       o.focus=document.activeElement&&document.activeElement.tagName; o.pickTop=sh.querySelector('.tkpick').getBoundingClientRect().top;
       const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
-      const nm=sh.querySelector('.tksw input'), inps=()=>[...sh.querySelectorAll('input:not([type=file])')], sels=()=>[...sh.querySelectorAll('select')];
+      const nm=sh.querySelector('.tksw input'), inps=()=>[...sh.querySelectorAll('input:not([type=file]),textarea')] /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */, sels=()=>[...sh.querySelectorAll('select')];
       const pick=async q=>{ nm.focus(); nm.value=q; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const hit=[...sh.querySelectorAll('.tksgo')].find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300); };
       await pick('real fish 2.5'); o.filled=inps().some(x=>/sink 6,5 s[/]m/.test(x.value))&&sels().some(x=>x.value==='egi');
       const notes=inps().find(x=>x.placeholder===''&&x.type==='text'&&!x.value&&x.closest('.fld')&&/Σημειώσεις/.test(x.closest('.fld').textContent)); if(notes) notes.value='δικό μου';
@@ -2889,8 +2889,9 @@ with sync_playwright() as p:
       P('troll').click(); await W(1500); const a=st(), ap=P('troll').getAttribute('aria-pressed');
       P('clean').click(); await W(1500); const b=st(), bp=P('clean').getAttribute('aria-pressed');
       return {names:[...sh.querySelectorAll('.lprb')].map(x=>x.textContent), a, ap, b, bp}; }""")
-    check('Χάρτης: «Έτοιμοι συνδυασμοί» (Συρτή, Βυθός, Ακτή, Ασφάλεια, Καθαρός)· «Συρτή» ανοίγει νερό, τροφή, ρεύματα και τίποτα άλλο· «Καθαρός» τα κλείνει (stage4)',
-      r['names']==['Συρτή','Βυθός, καθετή','Ακτή','Ασφάλεια','Καθαρός'] and all(x in r['a'] for x in ['sst=true','chl=true','cur=true','depth=false','wave=false','best=false']) and r['ap']=='true' and 'true' not in r['b'].replace('none','') and r['bp']=='true', r)
+    # nc265 (δηλωμένη αλλαγή test): το έτοιμο «Ακτή» λέγεται πλέον «Στεριά» (Dinos 14/12 09:13 «Βάρκα/Στεριά»)
+    check('Χάρτης: «Έτοιμοι συνδυασμοί» (Συρτή, Βυθός, Στεριά, Ασφάλεια, Καθαρός)· «Συρτή» ανοίγει νερό, τροφή, ρεύματα και τίποτα άλλο· «Καθαρός» τα κλείνει (stage4)',
+      r['names']==['Συρτή','Βυθός, καθετή','Στεριά','Ασφάλεια','Καθαρός'] and all(x in r['a'] for x in ['sst=true','chl=true','cur=true','depth=false','wave=false','best=false']) and r['ap']=='true' and 'true' not in r['b'].replace('none','') and r['bp']=='true', r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const out=[]; const m=AlkyonCore.map();
       for(const dv of [35,6,200]){ AK.closeSheet&&AK.closeSheet(); await W(300); AK.depthAt=()=>Promise.resolve(dv); AK.lastDepthSrc=null; m.fire('contextmenu',{latlng:L.latLng(34.6,33.0)}); await W(700);
         const sh=[...document.querySelectorAll('.sheet.on')].pop(); const n=sh&&sh.querySelector('.pmnote'); out.push(n?n.textContent:''); }
@@ -5536,7 +5537,7 @@ with sync_playwright() as p:
       for(let i=0;i<40&&!sg;i++){ nm.focus(); nm.value='super 8 slick'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(250); sg=[...sh.querySelectorAll('.tksgo')].find(x=>x.textContent==='PowerPro Super 8 Slick'); }   /* η βιβλιοθήκη νημάτων φορτώνει αργά όταν τρέχουν πολλά μαζί */
       if(!sg) return {err:'no suggestion'}; sg.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(400);
       o.ask=(sh.querySelector('.tkvars small')||{}).textContent||''; const vb=[...sh.querySelectorAll('.tkvar')]; o.n=vb.length; const v20=vb.find(x=>/20lb 274m/.test(x.textContent)); if(!v20) return Object.assign(o,{err:'no 20lb'}); v20.click(); await W(400);
-      const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input').value; };
+      const val=l=>{ const e=[...sh.querySelectorAll('label')].find(x=>(x.textContent||'').startsWith(l)); return e&&e.querySelector('input,textarea').value; }; /* fix-1214 (δηλωμένη αλλαγή test): τα «Χαρακτηριστικά» είναι πλέον textarea */
       o.name=nm.value; o.spec=val('Χαρακτηριστικά'); o.m=val('Μέτρα'); o.hid=sh.querySelector('.tkvars').hidden; return o; }""")
     check('fixes-1206b: βιβλιοθήκη: σειρά νήματος → «Ποιο μέγεθος έχεις;» με τα μεγέθη της → το πάτημα γράφει το συγκεκριμένο (20 lb, 274 m)',
           r and not r.get('err') and 'Ποιο μέγεθος' in r['ask'] and r['n']>=20 and r['name'].endswith('20lb 274m') and '20 lb' in (r['spec'] or '') and '–' not in (r['spec'] or '') and r['m']=='274' and r['hid'] and not pg._errs, [r,pg._errs]); c.close()
@@ -7188,6 +7189,121 @@ with sync_playwright() as p:
     check('nc264: ψαροντούφεκο: επιφάνεια, πτώση, κυματισμός, χταπόδι με το χέρι', _a64(lambda o: len(o['spear'])>=8 and all(re.search(p,_j(o['spear'])) for p in ['επιφάνεια|Surface','πτώση|Drop','κυματισμό|Surf-zone','χέρι|by hand'])), [o['spear'] for _t,o,_e in _p64])
     check('nc264: feeder και στην ακτή· νέες προτάσεις δολωμάτων (Φαραώ / Ragworm)', _a64(lambda o: re.search('Feeder',_j(o['shoreRigs'])) and any(re.search('Φαραώ|Ragworm',x) for x in o['dl'])), [(o['shoreRigs'],o['dl'][-8:]) for _t,o,_e in _p64])
     check('nc264: χωρίς σφάλματα JS', all(not e for *_x,e in _p64), [e for *_x,e in _p64])
+
+    print('# nc265 (1.14.269, Part K 110 Α, Dinos 14/12 09:13 «Βάρκα/Στεριά»): ώρες φραγμάτων Κύπρου · «Αποθήκευση» στο πληκτρολόγιο · μία προτροπή λογαριασμού · Βάρκα/Στεριά · «+ ώρες τσιμπήματος»')
+    _p65=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.98,'longitude':33.25})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__p265){sessionStorage.__p265=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.98,lon:33.25,t:Date.now()})); localStorage.removeItem('alkyon-v4-acctask'); localStorage.setItem('alkyon-bites','[]'); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const prof=async(s,pf)=>{ s.querySelector('.nctab[data-v=gear]').click(); await W(200); const sel=s.querySelector('select.bfpfs'); sel.value=pf; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400); };
+          const setSp=async(s,name)=>{ const sp=s.querySelector('.spwrap input'); sp.value=name; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); await W(400); s.querySelector('.nctab[data-v=catch]').click(); await W(150); };
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } localStorage.removeItem('alkyon-bf-draft'); };
+          const hm=x=>{ const d=new Date(x); return d.getUTCHours()*60+d.getUTCMinutes(); };
+          // 1) ανατολή/δύση Λευκωσία 14/12 (≈04:44Z / 14:34Z) και 21/6 (≈02:31Z / 17:02Z)
+          const a=AK.sunRS(35.0,33.25,Date.parse('2026-12-14T10:00:00Z')), j=AK.sunRS(35.0,33.25,Date.parse('2026-06-21T10:00:00Z'));
+          o.sun=[hm(a.rise),hm(a.set),hm(j.rise),hm(j.set)];
+          o.dh=[AK.damHours(35,33.25,Date.parse('2026-12-14T10:00:00Z')).ok, AK.damHours(35,33.25,Date.parse('2026-12-14T03:30:00Z')).ok, AK.damHours(35,33.25,Date.parse('2026-12-14T15:20:00Z')).ok, AK.damHours(35,33.25,Date.parse('2026-12-14T15:50:00Z')).ok];
+          // 2) νέο ψάρι λίμνη στην Κύπρο: 23:30 → «Εκτός ωρών», όχι «Αφέθηκε»· 12:00 → τίποτα
+          AK.biteForm(); await W(1100); let s=top(); await prof(s,'lake'); await setSp(s,EN?'Rainbow trout':'Πέστροφα');
+          const wh=s.querySelector('input[type=datetime-local]'); const day=new Date().toISOString().slice(0,10);
+          wh.value=day+'T23:30'; wh.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+          o.night=[(s.querySelector('.lawnote')||{}).textContent||'', s.querySelector('.ncst [data-v=rel]').getAttribute('aria-checked')];
+          wh.value=day+'T12:00'; wh.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+          o.noon=(s.querySelector('.lawnote')||{}).textContent||'';
+          // 3) πληκτρολόγιο: «Αποθήκευση» μέσα στο πληκτρολόγιο → αποθηκεύει
+          await prof(s,'boat'); await setSp(s,EN?'European seabass':'Λαβράκι'); const pz=new Date(Date.now()-30*60000), p2=n=>String(n).padStart(2,'0'); wh.value=pz.getFullYear()+'-'+p2(pz.getMonth()+1)+'-'+p2(pz.getDate())+'T'+p2(pz.getHours())+':'+p2(pz.getMinutes()); wh.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+          const kg=s.querySelectorAll('.ncwl input')[0]; kg.focus(); kg.click(); await W(200);
+          const key=k=>[...s.querySelectorAll('.nckeys button')].find(x=>x.textContent===k).click(); key('1'); key(EN?'.':','); key('2'); await W(100);
+          const sv=s.querySelector('.nckeys .ncsv'), bar=s.querySelector('.bfsavebar'); o.pad=[!!sv, sv&&sv.textContent, sv&&sv.getBoundingClientRect().bottom<=innerHeight, getComputedStyle(bar).display];
+          const n0=JSON.parse(localStorage.getItem('alkyon-bites')||'[]').length; sv.click(); await W(1200);  for(let i=0;i<3;i++){ const y=[...document.querySelectorAll('.sheet.on button')].find(x=>/Ναι, αποθήκευση|Yes, save/.test(x.textContent)); if(y){ y.click(); await W(900); } }
+          const B1=JSON.parse(localStorage.getItem('alkyon-bites')||'[]'); o.saved=[B1.length-n0, (B1[B1.length-1]||{}).kg];
+          // 4) μετά το πρώτο ψάρι: αν μόλις «Συνέχεια χωρίς λογαριασμό», όχι «Να κρατήσουμε αντίγραφο;»
+          await W(2600); o.backup=!![...document.querySelectorAll('.sheet.on h2,.sheet.on .sht,.sheet.on header')].find(x=>/αντίγραφο|backup/i.test(x.textContent));
+          await shut();
+          // 5) λέξεις: Βάρκα/Στεριά στη φόρμα (Ψάρεμα) και «+ ώρες τσιμπήματος»
+          AK.biteForm(); await W(1100); s=top(); s.querySelector('.nctab[data-v=gear]').click(); await W(200); o.pf=[...s.querySelectorAll('select.bfpfs option')].map(x=>x.textContent);
+          s.querySelector('.nctab[data-v=catch]').click(); await W(150); const pl=s.querySelector('.ncst + * .ncplus,.nccnt .ncplus')||[...s.querySelectorAll('button')].find(x=>x.textContent.trim()==='+'); if(pl){ pl.click(); await W(150); }
+          o.link=(s.querySelector('.ncblink')||{}).textContent||''; await shut();
+          // 6) έναρξη εξόδου: Λίμνη στην Κύπρο → ώρες φραγμάτων· Βάρκα → όχι
+          AK.tripStart(); await W(1200); const ts=top(); const pick=async re=>{ [...ts.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(400); };
+          await pick(/Λίμνη|Lake/); const dmh=ts.querySelector('.damhint'); o.trip=[dmh&&!dmh.hidden, dmh&&dmh.textContent]; await pick(/Βάρκα|Boat|Offshore/); o.tripBoat=dmh&&dmh.hidden;
+          o.tp=[...ts.querySelectorAll('.tptype .tpb')].map(x=>x.textContent.trim()); await shut();
+          return o; }""")
+        _p65.append((_tl,o,pg._errs[:])); c.close()
+    def _a65(f): return all(f(o) for _t,o,_e in _p65)
+    check('nc265: ανατολή/δύση ±4′ (Λευκωσία 14/12 και 21/6)· ώρες φραγμάτων = 1 ώρα πριν την ανατολή – 1 ώρα μετά τη δύση', _a65(lambda o: all(abs(x-y)<=4 for x,y in zip(o['sun'],[284,874,151,1022])) and o['dh']==[True,False,True,False]), [(o['sun'],o['dh']) for _t,o,_e in _p65])
+    check('nc265: νέο ψάρι λίμνης στην Κύπρο στις 23:30 → «Εκτός ωρών» χωρίς αυτόματο «Αφέθηκε»· στις 12:00 όχι', _a65(lambda o: re.search('Εκτός ωρών|Outside the hours',o['night'][0]) and o['night'][1]=='false' and not re.search('Εκτός ωρών|Outside the hours',o['noon'])), [(o['night'],o['noon']) for _t,o,_e in _p65])
+    check('nc265: «Αποθήκευση» μέσα στο πληκτρολόγιο, ορατή, αποθηκεύει το ψάρι με το βάρος', _a65(lambda o: o['pad'][0] and re.search('Αποθήκευση|Save',o['pad'][1]) and o['pad'][2] and o['pad'][3]=='none' and o['saved'][0]==1 and abs((o['saved'][1] or 0)-1.2)<1e-9), [(o['pad'],o['saved']) for _t,o,_e in _p65])
+    check('nc265: Βάρκα/Στεριά στη φόρμα και στην έναρξη εξόδου (όχι Σκάφος/Ακτή)· «+ ώρες τσιμπήματος»', _a65(lambda o: not any(re.search('Σκάφος|Ακτή',x) for x in o['pf']+o['tp'])) and any('Βάρκα' in x for x in _p65[0][1]['pf']) and any('Στεριά' in x for x in _p65[0][1]['pf']) and _p65[0][1]['link'] in ('','+ ώρες τσιμπήματος') and _p65[1][1]['link'] in ('','+ bite times') and 'από–έως' not in _j([o['link'] for _t,o,_e in _p65]), [(o['pf'],o['tp'],o['link']) for _t,o,_e in _p65])
+    check('nc265: έναρξη εξόδου Λίμνη στην Κύπρο → ώρες φραγμάτων· Βάρκα → κρυφό', _a65(lambda o: o['trip'][0] and re.search('Φράγματα Κύπρου|Cyprus reservoirs',o['trip'][1] or '') and o['tripBoat']), [(o['trip'],o['tripBoat']) for _t,o,_e in _p65])
+    check('nc265: χωρίς σφάλματα JS', all(not e for *_x,e in _p65), [e for *_x,e in _p65])
+    # μία προτροπή λογαριασμού: «Συνέχεια χωρίς λογαριασμό» στην υποδοχή → το πρώτο ψάρι δεν φέρνει «Να κρατήσουμε αντίγραφο;»
+    _pa=[]
+    for _acc in [True,False]:
+        c=ctx(b); c.add_init_script("if(!sessionStorage.__pa){sessionStorage.__pa=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.removeItem('alkyon-v4-acctask'); localStorage.setItem('alkyon-bites','[]'); %s }"%("localStorage.setItem('alkyon-acct-no',JSON.stringify(Date.now()));" if _acc else ""))
+        pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.store.save('bites',{species:'Λαβράκι',date:'2026-12-14',time:'10:00',lat:34.7,lon:32.9}); await W(2400+1200);
+          return !![...document.querySelectorAll('.sheet.on')].find(x=>/αντίγραφο|backup/i.test(x.textContent)); }""")
+        _pa.append(r); c.close()
+    check('nc265: μετά από «Συνέχεια χωρίς λογαριασμό» όχι δεύτερη προτροπή στο πρώτο ψάρι· χωρίς αυτό, η προτροπή μένει', _pa==[False,True], _pa)
+
+    print('# fix-1214 (1.14.270, Dinos 14/12 08:41 «Ναι πρόσθεσε»): 4β τόπος μακριά (Χονγκ Κονγκ) · 4α/Π zoom μόνο στον χάρτη, πεδία ≥ 16 px · 3 τίτλος ειδοποίησης · 2 εξοπλισμός · 5 πρόσκληση · 9 είδος τεχνητού · 1 νυχτερινός χάρτης · 8 άδειες')
+    _f14=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':22.28,'longitude':114.16})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__f14){sessionStorage.__f14=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1');
+          localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:22.28,lon:114.16,t:Date.now()})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p3500_3300',name:'Cyprus',lat:35.0,lon:33.0,watch:false}])); localStorage.setItem('alkyon-fcsel',JSON.stringify('p3500_3300'));
+          localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stella 4000',brand:'Shimano Stella 4000',spec:'4000 · 5.8:1 · 225 g · drag 11 kg · PE 1.5-200 m · bearings 13+1',_u:1},{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',_u:1}])); }""")
+        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'arcgisonline' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } };
+          // 4β: τόπος «Cyprus» ενώ είσαι στο Χονγκ Κονγκ → σημείωση με απόσταση· «Πρόγνωση εδώ» → η θέση σου
+          const fn=document.querySelector('.farnote'); o.far=fn?fn.textContent:''; o.farB=AK.farPlace({id:'x',name:'Near',lat:22.3,lon:114.2});
+          if(fn){ [...fn.querySelectorAll('button')][0].click(); await W(600); } o.sel=JSON.parse(localStorage.getItem('alkyon-fcsel')||'null');
+          // 4α/Π: viewport και touch-action
+          o.vp=(document.querySelector('meta[name=viewport]')||{}).content||''; o.ta=getComputedStyle(document.body).touchAction;
+          // Π: κανένα πεδίο < 16 px σε οθόνες και φόρμες
+          const small=[]; const scan=nm=>document.querySelectorAll('input,textarea,select').forEach(e=>{ if(/^(hidden|checkbox|radio|range|button|submit|color|file|image|reset)$/.test(e.type)) return; const r=e.getBoundingClientRect(); if(r.width<1||r.height<1) return; for(let x=e;x;x=x.parentElement){ const c2=getComputedStyle(x); if(c2.display==='none'||c2.visibility==='hidden') return; } const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<15.95) small.push(nm+': '+e.tagName+'.'+e.className+' '+fs); });
+          for(const hh of ['#forecast','#log','#profile','#tackle','#boat','#friends','#guide','#alerts','#map']){ location.hash=hh; await W(1500); scan(hh); }
+          AK.biteForm(); await W(1100); scan('newcatch'); top().querySelector('.nctab[data-v=more]').click(); await W(200); scan('newcatch-more'); await shut();
+          AK.tripStart(); await W(1000); scan('trip'); await shut(); if(AK.authSheet){ AK.authSheet({mode:'up'}); await W(500); scan('auth'); await shut(); }
+          o.small=small;
+          // 3: τίτλος ειδοποίησης καιρού = τι πέρασε το όριο
+          const got=[]; AK.inboxAdd=(t,b)=>got.push([t,b]); const nowL=new Date(); const p2=n=>String(n).padStart(2,'0'); const d=nowL.getFullYear()+'-'+p2(nowL.getMonth()+1)+'-'+p2(nowL.getDate()), hr=nowL.getHours();
+          const hrs=[0,1,2,3,4,5].map(k=>({t:d+'T'+p2(Math.min(23,hr+k))+':00',hr:Math.min(23,hr+k),wind:6,gust:8,wave:k===2?2.0:0.4}));
+          localStorage.setItem('alkyon-wxa',JSON.stringify({t:Date.now(),lat:22.28,lon:114.16,f:{nowLocal:d+'T'+p2(hr)+':00',days:[{date:d,hours:hrs}]}})); localStorage.removeItem('alkyon-wxa-sent'); localStorage.setItem('alkyon-wxal','true');
+          document.dispatchEvent(new Event('visibilitychange')); await W(2500); o.alert=got.filter(x=>/⚠/.test(x[0]));
+          // 2 + 9: εξοπλισμός
+          location.hash='#tackle'; await W(1500); AK.tackleEdit('R1'); await W(800); let s=top(); const ins=[...s.querySelectorAll('.fld')]; const brF=ins.find(x=>/Μάρκα|Brand/.test(x.textContent)); o.brand=brF?brF.querySelector('input').value:null; const spT=s.querySelector('textarea.tkspt'); o.spec=spT?[spT.value.length, spT.scrollHeight<=spT.clientHeight+2]:null;
+          const sv=[...s.querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)); o.saveBottom=sv?getComputedStyle(sv).bottom:''; await shut();
+          AK.tackleEdit('L1'); await W(800); s=top(); const sel=s.querySelector('.tkpsel'); o.kind=[!!sel&&!sel.hidden, sel?sel.textContent:'', !!s.querySelector('.tklk')&&s.querySelector('.tklk').closest('.tkpickw').querySelector('.tkgrp').hidden];
+          if(sel){ sel.querySelector('.tkpchg').click(); await W(150); o.kind2=[sel.hidden, s.querySelector('.tklk .tkgrp').hidden]; const t2=[...s.querySelectorAll('.tklk .tkpk')].find(x=>x.getAttribute('data-v')==='popper'); if(t2){ t2.click(); await W(150); } o.kind3=[!sel.hidden, sel.textContent]; } await shut();
+          // 5: κωδικός από όλο το μήνυμα
+          o.code=[AK.friendCode?AK.friendCode('Πρόσθεσέ με στο Alkyon.\\nΚωδικός: ABCD-2345\\nΉ πάτα: https://alkyonfishing.com/#addfriend=ABCD-2345'):null, AK.friendCode?AK.friendCode('capacitor://localhost/v4/#addfriend=WXYZ-6789'):null, AK.friendCode?AK.friendCode('abcd2345'):null, AK.friendCode?AK.friendCode('hello world'):null];
+          // 8: φύλλο άδειας
+          AK.permSheet('notif'); await W(400); s=top(); o.perm=s?[s.textContent.slice(0,200), [...s.querySelectorAll('button')].length]:null; await shut();
+          return o; }""")
+        # 1: νυχτερινός χάρτης με ονόματα
+        pg.evaluate("()=>{ AK.night&&AK.night.set('on'); location.hash='#map'; }"); pg.wait_for_timeout(3500)
+        o['night']=pg.evaluate("()=>[document.documentElement.classList.contains('night'), !!document.querySelector('.leaflet-layer.nightref, .nightref')]"); o['ref']=any('World_Dark_Gray_Reference' in u for u in _tiles)
+        _f14.append((_tl,o,pg._errs[:])); c.close()
+    def _af(f): return all(f(o) for _t,o,_e in _f14)
+    check('fix-1214 4β: τόπος «Cyprus» ενώ είσαι στο Χονγκ Κονγκ → «Είσαι μακριά… (km)» + «Πρόγνωση εδώ» → η θέση σου· κοντινός τόπος → τίποτα', _af(lambda o: re.search('Cyprus',o['far']) and re.search(r'\d{4} km',o['far']) and o['sel']=='gps' and o['farB'] is None), [(o['far'][:120],o['sel'],o['farB']) for _t,o,_e in _f14])
+    check('fix-1214 4α/Π: viewport χωρίς zoom σελίδας (maximum-scale=1, user-scalable=no)', _af(lambda o: 'maximum-scale=1' in o['vp'] and 'user-scalable=no' in o['vp']), [o['vp'] for _t,o,_e in _f14])
+    check('fix-1214 Π: κανένα πεδίο κειμένου < 16 px (Πρόγνωση, Ημερολόγιο, Προφίλ, Εξοπλισμός, Σκάφος, Φίλοι, Οδηγός, Ειδοποιήσεις, Χάρτης, νέο ψάρι, έξοδος, λογαριασμός · 360 px)', _af(lambda o: not o['small']), [o['small'] for _t,o,_e in _f14])
+    _nat=open(os.path.join(ROOT,'ios','App','App','SceneDelegate.swift'),encoding='utf-8').read(), open(os.path.join(ROOT,'android','app','src','main','java','com','alkyonfishing','app','MainActivity.java'),encoding='utf-8').read()
+    check('fix-1214 Π: κλείδωμα zoom και στις εφαρμογές (iOS maximumZoomScale = 1, Android setSupportZoom(false))', 'maximumZoomScale = 1' in _nat[0] and 'setSupportZoom(false)' in _nat[1])
+    check('fix-1214 3: ειδοποίηση καιρού: ο τίτλος λέει τι πέρασε το όριο (κύμα), όχι «Δυνατός καιρός»· «ειδοποίηση ασφάλειας» στο κείμενο', _af(lambda o: len(o['alert'])==1 and re.search('Κύμα έως|Waves up to',o['alert'][0][0]) and not re.search('Δυνατός καιρός|Rough weather',o['alert'][0][0]) and re.search('ασφάλειας|Safety alert',o['alert'][0][1])), [o['alert'] for _t,o,_e in _f14])
+    check('fix-1214 2: εξοπλισμός: όχι ίδιο κείμενο σε Όνομα και Μάρκα· Χαρακτηριστικά ολόκληρα σε πολλές γραμμές· «Αποθήκευση» πάνω από τη μπάρα', _af(lambda o: o['brand']=='' and o['spec'] and o['spec'][0]>40 and o['spec'][1] and o['saveBottom'] not in ('','auto')), [(o['brand'],o['spec'],o['saveBottom']) for _t,o,_e in _f14])
+    check('fix-1214 9: είδος τεχνητού: μένει μόνο η επιλογή + «Αλλαγή ›» → όλα ξανά → νέα επιλογή', _af(lambda o: o['kind'][0] and o['kind'][2] and o.get('kind2')==[True,False] and o.get('kind3',[False])[0]), [(o['kind'],o.get('kind2'),o.get('kind3')) for _t,o,_e in _f14])
+    check('fix-1214 5: κωδικός φίλου από ολόκληρο μήνυμα / σύνδεσμο / σκέτο· τίποτα από άσχετο κείμενο· ποτέ capacitor:// στο μήνυμα', _af(lambda o: o['code']==['ABCD-2345','WXYZ-6789','ABCD-2345','']) and 'location.origin+location.pathname' not in open(os.path.join(ROOT,'v4','friends-view.js'),encoding='utf-8').read(), [o['code'] for _t,o,_e in _f14])
+    check('fix-1214 8: άρνηση άδειας → φύλλο με «γιατί» και οδηγίες ρυθμίσεων', _af(lambda o: o['perm'] and re.search('ειδοποιήσεις|Notifications',o['perm'][0]) and o['perm'][1]>=1), [o['perm'] for _t,o,_e in _f14])
+    check('fix-1214 1: νυχτερινός χάρτης με στρώση ονομάτων (Esri Dark Gray Reference)', _af(lambda o: o['night'][0] and o['ref']), [(o['night'],o['ref']) for _t,o,_e in _f14])
+    check('fix-1214: χωρίς σφάλματα JS', all(not e for *_x,e in _f14), [e for *_x,e in _f14])
 
 
 

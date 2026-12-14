@@ -407,15 +407,20 @@ B.tripJoin=function(tid,startMs){ if(load().active||!tid) return false; var lure
 B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = σημείο από την αυτόματη ερώτηση */
   var d=load();
   if(d.active){ B.tripSheet(); return; }
+  /* nc265 (Part K 110 Α1): λίμνη στην Κύπρο → ώρες φραγμάτων (1 ώρα πριν την ανατολή – 1 ώρα μετά τη δύση)· προειδοποίηση αν τώρα ή η επιστροφή είναι εκτός */
+  var damEl=h('p',{class:'trhint damhint',hidden:true});
+  function damDraw(){ try{ var pp=B.lastPos?B.lastPos():null, on=typeof tProf!=='undefined'&&tProf==='lake'&&B.damCy&&B.damCy(pp&&pp.lat,pp&&pp.lon), dh=on&&B.damText?B.damText(pp&&pp.lat,pp&&pp.lon):null;
+    damEl.hidden=!dh; if(!dh) return; var bk=tm.value?toMs(tm.value):0, x=!dh.w.ok?T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '):bk>dh.w.b?T('⚠ Η επιστροφή σου είναι μετά τις ','⚠ Your return is after ')+B.damHM(dh.w.b)+'. ':'';
+    damEl.textContent=x+dh.t; damEl.classList.toggle('warn',!!x); }catch(e){ damEl.hidden=true; } }
   var tm=h('input',{type:'time'}), chips=h('div',{class:'chips',style:{margin:'0'}});
   /* trip-type (1.14.172, Dinos 21:51 «ναι, επιλογή στην έναρξη»): από πού ψαρεύεις σε αυτή την έξοδο· προεπιλογή ο τύπος της προηγούμενης εξόδου, αλλιώς του Προφίλ.
      Ο τύπος μένει στην έξοδο και στα ψάρια της· αλλάζει το εικονίδιο και την οθόνη εξόδου. Το Προφίλ δεν αλλάζει. */
   var tp0=ls.get('alkyon-trip-prof-last',null), tProf=B.PROF[tp0]?tp0:(B.profBase?B.profBase():B.prof()), tpRow=h('div',{class:'tptype',role:'radiogroup','aria-label':T('Από πού ψαρεύεις;','Where are you fishing from?')});
   function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ if(tProf===k) return; tProf=k; tpDraw(); typeParts(); }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:B.PROF[k]})); })); }
   tpDraw();
-  function setDur(hrs){ var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); }
+  function setDur(hrs){ var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); damDraw(); }
   [2,3,4,6,8].forEach(function(x){ chips.append(h('button',{type:'button',class:'chip',data:{h:x},text:x+T(' ώρες',' h'),onclick:function(){ setDur(x); }})); }); setDur(4);
-  tm.addEventListener('input',function(){ [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed','false'); }); });
+  tm.addEventListener('input',function(){ [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed','false'); }); damDraw(); });
   /* v31z530: χωρίς αυτόματη συμπλήρωση του browser (έβαζε το όνομα του χρήστη)· παλιά τιμή που είναι όνομα ανθρώπου αγνοείται */
   var rv=String((o&&o.where)||d.route||'').trim(), ses=(B.cloud&&B.cloud.session&&B.cloud.session())||{}, bad=[ses.name,ses.email,d.name,d.contactName,(d.contact&&d.contact.name)].filter(Boolean).map(function(x){ return String(x).trim().toLowerCase(); });
   if(rv&&bad.indexOf(rv.toLowerCase())>=0) rv='';
@@ -458,7 +463,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     lureW.replaceChildren.apply(lureW,[lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null].filter(Boolean)); lureW.hidden=!lureW.firstChild;
     exW.replaceChildren.apply(exW,ex?ex.nodes:[]);
     if(pestEl) pestEl.hidden=!(tProf==='boat'||tProf==='shore');
-    tgDraw(); if(pcLink&&pcLink.refresh) pcLink.refresh(); }
+    tgDraw(); damDraw(); if(pcLink&&pcLink.refresh) pcLink.refresh(); }
   var pcLink=null; typeParts();
   var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Τι ψάχνεις; (προαιρετικό, έως 4)','What are you after? (optional, up to 4)'),tgN),tgChips);
   var more=h('details',{class:'tmore'},h('summary',{text:T('Περισσότερες ρυθμίσεις','More settings')}),
@@ -468,7 +473,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var gpRow=h('div',null,h('label',{class:'tg'},gp,h('span',{text:T('Καταγραφή διαδρομής GPS (περισσότερη μπαταρία)','Record GPS route (uses more battery)')})),gpAuto?h('p',{class:'trhint warn',text:T('Την προηγούμενη φορά το κινητό δεν έδωσε άδεια θέσης και η καταγραφή έκλεισε. Την άνοιξα ξανά: αν σε ρωτήσει το κινητό, πάτα «Να επιτρέπεται».','Last time the phone did not allow location and recording turned off. Ticked again: if the phone asks, tap “Allow”.')}):null);
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf); start({prof:tProf,due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null}); }});
-  var body=h('div',{class:'bform tstart'},info,(pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; }):null) /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
+  var body=h('div',{class:'bform tstart'},info,(pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; }):null) /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
     c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); body.insertBefore(pestEl,go); } }catch(e){}
@@ -482,6 +487,8 @@ B.tripSheet=function(){
   body.append(h('div',{class:'card tripcard'+(lt?' late':''),style:{margin:'0'}},h('b',{text:lt?T('Πέρασε η ώρα επιστροφής (','Past your return time (')+hm(s.due)+')':T('Επιστροφή στις ','Back at ')+hm(s.due)+' ('+T('σε ','in ')+dur(s.due-Date.now())+')'}),
     h('p',{class:'sub',style:{margin:'4px 0 0'},text:[T('Έξοδος ','Out ')+dur(Date.now()-s.start),t&&t.m>=100?B.num(t.m/1000,1)+' km':'',sm.n+' '+T('ψάρια','catches')+(sm.kg?', '+B.num(sm.kg,1)+' kg':'')].filter(Boolean).join(' · ')}),
     srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:srv}):null));
+  /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
+  try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
   var sx=B.tripSheetExtras&&B.tripSheetExtras(); if(sx) body.append(sx);
   body.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('+30 λεπτά','+30 min'),onclick:function(){ ext(); sh.close(); }}),h('button',{class:'btn',type:'button',text:T('Στείλε το σχέδιο','Send the plan'),onclick:function(){ sh.close(); chooseSend(load(),'plan'); }})));
   body.append(h('button',{class:'btn full endtrip',type:'button',text:'■ '+T('Τέλος εξόδου','End trip'),onclick:function(){ sh.close(); back(); }}));

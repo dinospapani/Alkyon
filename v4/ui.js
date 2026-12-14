@@ -63,7 +63,7 @@ function camera(o){ o=o||{}; var md=navigator.mediaDevices;
   function stop(){ try{ stream&&stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} stream=null; }
   function close(){ if(done) return; done=true; stop(); ov.remove(); }
   function start(){ stop(); md.getUserMedia({video:{facingMode:{ideal:face},width:{ideal:1920},height:{ideal:1440}},audio:false}).then(function(s){ if(done){ s.getTracks().forEach(function(t){ t.stop(); }); return; } stream=s; vid.srcObject=s; var p=vid.play(); if(p&&p.catch) p.catch(function(){}); })
-    .catch(function(){ if(face!=='environment'){ face='environment'; return; } close(); if(o.fallback) o.fallback(); }); }
+    .catch(function(er){ if(face!=='environment'){ face='environment'; return; } close(); if(er&&er.name==='NotAllowedError'&&B.permSheet){ B.permSheet('cam',o.fallback?{alt:{label:T('Από τη συλλογή','From the gallery'),fn:o.fallback}}:null); return; } /* fix-1214 8 */ if(o.fallback) o.fallback(); }); }
   shut.addEventListener('click',function(){ var w=vid.videoWidth, hh=vid.videoHeight; if(!w||!hh) return; var c=document.createElement('canvas'); c.width=w; c.height=hh; c.getContext('2d').drawImage(vid,0,0,w,hh);
     shut.disabled=true; c.toBlob(function(b){ close(); if(b&&o.onPhotos) o.onPhotos([b]); },'image/jpeg',0.92); });
   galB.addEventListener('click',function(){ gal.click(); });
@@ -73,6 +73,16 @@ function camera(o){ o=o||{}; var md=navigator.mediaDevices;
   document.body.append(ov); start();
   return {close:close}; }
 B.camera=camera;
+/* fix-1214 8 (Dinos 14/12): όταν αρνηθείς μια άδεια, φύλλο «γιατί τη χρειάζεται» + «Άνοιγμα Ρυθμίσεων» (στις εφαρμογές: AlkTrip.appSettings), αντί για σιωπή.
+   kind: 'cam' | 'loc' | 'notif'. o.alt = {label, fn}: δεύτερη επιλογή (π.χ. συλλογή, διάλεξε τόπο). */
+B.permSheet=function(kind,o){ o=o||{}; var ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''), nat=!!window.AKN, tp=nat&&window.AKN.trip, sh;
+  var W={cam:[T('Η κάμερα είναι κλειστή','The camera is off'),T('Η κάμερα χρειάζεται για φωτογραφία του ψαριού και για την ετικέτα του εξοπλισμού. Οι φωτογραφίες μένουν στο κινητό σου.','The camera is used to photograph your catch and to read gear labels. Photos stay on your phone.'),T('Κάμερα','Camera')],
+    loc:[T('Η θέση σου είναι κλειστή','Your location is off'),T('Με τη θέση σου βλέπεις την πρόγνωση εκεί που είσαι και η έξοδος έχει ασφάλεια με διαδρομή. Η θέση μένει στο κινητό σου.','With your location you see the forecast where you are and trips get safety tracking. Your location stays on your phone.'),T('Τοποθεσία','Location')],
+    notif:[T('Οι ειδοποιήσεις είναι κλειστές','Notifications are off'),T('Οι ειδοποιήσεις σε προειδοποιούν για καιρό εκτός των ορίων σου και για την ασφάλεια της εξόδου.','Notifications warn you about weather beyond your limits and about trip safety.'),T('Ειδοποιήσεις','Notifications')]}[kind]||[T('Άδεια','Permission'),'',''];
+  var how=nat?(ios?T('Ρυθμίσεις του iPhone › Alkyon › ','iPhone Settings › Alkyon › ')+W[2]+'.':T('Ρυθμίσεις του κινητού › Εφαρμογές › Alkyon › Άδειες › ','Phone Settings › Apps › Alkyon › Permissions › ')+W[2]+'.'):T('Ρυθμίσεις του browser › Ιστότοποι › ','Browser settings › Site settings › ')+W[2]+T(' › επίτρεψε για αυτή τη σελίδα.',' › allow for this site.');
+  var setB=tp&&tp.appSettings?h('button',{class:'btn pri',type:'button',text:T('Άνοιγμα Ρυθμίσεων','Open Settings'),onclick:function(){ var me=this; Promise.resolve().then(function(){ return tp.appSettings(); }).then(function(r){ if(r&&r.ok===false) throw 0; },function(){ throw 0; }).catch(function(){ me.hidden=true; B.toast(how,7000); }); }}):null;
+  sh=B.sheet({title:W[0],body:h('div',{class:'bform permsh'},h('p',{class:'sub',text:W[1]}),h('p',{class:'note',text:how}),
+    h('div',{class:'acts'},setB,o.alt?h('button',{class:'btn'+(setB?'':' pri'),type:'button',text:o.alt.label,onclick:function(){ sh.close(true); o.alt.fn(); }}):null,h('button',{class:'btn',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ sh.close(true); }})))}); return sh; };
 /* σύρσιμο προς τα αριστερά για διαγραφή (λίστες): content = το στοιχείο της γραμμής, onDel = διαγραφή */
 function swipeDel(content,onDel){
   var w=h('div',{class:'swp'}), bg=h('button',{class:'swbg',type:'button',tabindex:'-1','aria-hidden':'true',text:T('Διαγραφή','Delete'),onclick:function(){ go(); }}), fg=h('div',{class:'swfg'},content);

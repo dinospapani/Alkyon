@@ -112,6 +112,24 @@ window.AK.saveFile=function(name,data,type,title){
 /* v31z542: χωροκατακτητικά τοξικά (λαγοκέφαλοι) και «έφαγε το δόλωμα / έκοψε»: καταγράφονται, αλλά δεν μετράνε ως ψάρια */
 var PEST_L=['Lagocephalus sceleratus','Lagocephalus lagocephalus','Lagocephalus suezensis','Lagocephalus spadiceus','Torquigener flavimaculosus','Sphoeroides pachygaster'];
 window.AK.PEST_L=PEST_L;
+(function(B){
+/* nc265 (Part K 110 Α1, Dinos 13/12): ανατολή/δύση (ύψος −0,833°, ίδιοι τύποι χαμηλής ακρίβειας με το pwchart/bitewx, ~1′) και ώρες ψαρέματος
+   στα φράγματα της Κύπρου: από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση. Μόνο ενημέρωση· δεν αλλάζει κανέναν βαθμό ούτε αποθήκευση. */
+function sunAltC(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+180+102.9372)*RD, e=(23.4393-3.6e-7*d)*RD;
+  var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.46061837+360.98564736629*d)*RD+lon*RD-ra, ph=lat*RD;
+  return Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(Hh))/RD; }
+B.sunRS=function(lat,lon,ms){ var d=new Date(ms==null?Date.now():ms), noon=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)-lon/15*3600000, H=-0.833;
+  function cross(a,b){ for(var i=0;i<30;i++){ var m=(a+b)/2; if((sunAltC(a,lat,lon)-H)*(sunAltC(m,lat,lon)-H)<=0) b=m; else a=m; } return Math.round((a+b)/2); }
+  function find(dir){ var p=noon; for(var k=1;k<=72;k++){ var q=noon+dir*k*600000; if((sunAltC(p,lat,lon)-H)*(sunAltC(q,lat,lon)-H)<=0) return dir<0?cross(q,p):cross(p,q); p=q; } return null; }
+  return {rise:find(-1),set:find(1)}; };
+B.damHours=function(lat,lon,ms){ ms=ms==null?Date.now():ms; var s=B.sunRS(lat,lon,ms); if(!s.rise||!s.set) return null; var a=s.rise-3600000, b=s.set+3600000; return {a:a,b:b,ok:ms>=a&&ms<=b}; };
+B.damHM=function(x){ var d=new Date(x); return pad(d.getHours())+':'+pad(d.getMinutes()); };
+/* φράγμα Κύπρου εδώ; (τύπος «λίμνη» και θέση στην Κύπρο, ή χωρίς θέση με χώρα Κύπρο) */
+B.damCy=function(lat,lon){ var r=lat!=null&&lon!=null&&window.AK&&AK.region?AK.region(lat,lon):null; if(r) return r==='cy'; try{ return (B.country?B.country():'')==='cy'; }catch(e){ return false; } };
+/* κείμενο ωρών για σήμερα (ή για τη μέρα του ms) */
+B.damText=function(lat,lon,ms){ var w=B.damHours(lat==null?35:lat,lon==null?33:lon,ms); if(!w) return null;
+  return {w:w,t:T('Φράγματα Κύπρου: ψάρεμα μόνο από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση','Cyprus reservoirs: fishing only from 1 hour before sunrise to 1 hour after sunset')+' ('+B.damHM(w.a)+'–'+B.damHM(w.b)+').'}; };
+})(window.AK);
 /* 1.11.0: χώρα από τη θέση: 'cy' Κύπρος, 'gr' Ελλάδα, αλλιώς null. Χοντρικά όρια· τα τουρκικά παράλια του Αιγαίου εξαιρούνται. */
 window.AK.region=function(lat,lon){ if(lat==null||lon==null||isNaN(lat)||isNaN(lon)) return null; lat=+lat; lon=+lon;
   if(lat>34.4&&lat<35.8&&lon>32.1&&lon<34.7) return 'cy';
@@ -171,4 +189,12 @@ if(!EN){
   try{ var CP=CanvasRenderingContext2D.prototype; ['fillText','strokeText'].forEach(function(k){ var o=CP[k]; CP[k]=function(t){ var a=[].slice.call(arguments); if(typeof t==='string') a[0]=decEl(t); else if(typeof t==='number') a[0]=decEl(String(t)); return o.apply(this,a); }; }); }catch(e){}
 }
 window.AK.pest=function(b){ if(!b) return false; if(b.pest) return true; if(b.latin&&PEST_L.indexOf(b.latin)>=0) return true; return /λαγοκ[εέ]φαλ|κουνελ[οό]ψαρ|toadfish|puffer ?fish|lagocephalus|torquigener/i.test(b.species||''); };
+/* fix-1214 Π (δίχτυ ασφαλείας): η σελίδα δεν πρέπει να μεγεθύνεται (μόνο ο χάρτης). Το iPhone δεν το σέβεται πάντα (π.χ. πεδίο < 16 px),
+   οπότε: όχι χειρονομία μεγέθυνσης εκτός χάρτη, και αν παρ' όλα αυτά visualViewport.scale ≠ 1 → επαναφορά + μία καταγραφή στο app_errors με την οθόνη. */
+try{ document.addEventListener('gesturestart',function(e){ if(!(e.target&&e.target.closest&&e.target.closest('.leaflet-container'))) e.preventDefault(); },{passive:false}); }catch(e){}
+(function(){ var vv=window.visualViewport, told=false, busy=false; if(!vv) return;
+  function fix(){ if(busy||!(vv.scale>1.02)) return; busy=true; var m=document.querySelector('meta[name=viewport]'), c=m&&m.getAttribute('content');
+    if(m){ m.setAttribute('content',c.replace(/maximum-scale=[^,]*,?/,'')+',maximum-scale=1.0001'); setTimeout(function(){ m.setAttribute('content',c); busy=false; },60); } else busy=false;
+    if(!told){ told=true; try{ var a=document.activeElement, f=a&&a.tagName&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)?a.tagName.toLowerCase()+(a.className?'.'+String(a.className).split(' ')[0]:'')+' '+getComputedStyle(a).fontSize:''; if(window.AlkyonErr&&AlkyonErr.report) AlkyonErr.report('page-zoom '+(Math.round(vv.scale*100)/100)+' '+(location.hash||'#')+(f?' · '+f:''),{src:'zoomguard'}); }catch(e){} } }
+  vv.addEventListener('resize',fix); })();
 })();

@@ -6,8 +6,8 @@
 var B=window.AK, h=B.h, T=B.T, ls=B.ls, S=B.s;
 function raw(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function put(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
-var SIDE={shore:{n:T('Ακτή','Shore'),d:T('Παραλία · Βράχια · Μόλος','Beach · Rocks · Pier'),img:'alk-card-shore.jpg'},
-  boat:{n:T('Σκάφος','Offshore'),d:T('Ανοιχτή θάλασσα · Βάρκα','Open sea · Boat'),img:'alk-card-boat.jpg'}};
+var SIDE={shore:{n:T('Στεριά','Shore'),d:T('Παραλία · Βράχια · Μόλος','Beach · Rocks · Pier'),img:'alk-card-shore.jpg'},
+  boat:{n:T('Βάρκα','Offshore'),d:T('Ανοιχτή θάλασσα · Βάρκα','Open sea · Boat'),img:'alk-card-boat.jpg'}};
 /* εικονίδια γραμμής (ίδιο στυλ με την υπόλοιπη εφαρμογή) */
 var IC={rod:'<path d="M4 20L18.5 5.5"/><path d="M18.5 5.5c1.2-1.2 2.5-.4 2.5 1v5"/><circle cx="7.5" cy="16.5" r="2.2"/><path d="M21 11.5v2.5a1.5 1.5 0 0 1-3 0"/>',
   spear:'<path d="M2 14h13"/><path d="M15 12.5h3l4 1.5-4 1.5h-3z"/><path d="M5 14v3.5M8 14v2"/><path d="M2 11.5l2.5 2.5L2 16.5"/>',
@@ -19,7 +19,7 @@ var METH={shore:[{p:'shore',n:T('Καλάμι','Rod'),d:T('Βυθός · Spinnin
   boat:[{p:'boat',n:T('Καλάμι','Rod'),d:T('Βυθός · Συρτή · Jigging · Casting','Bottom · Trolling · Jigging · Casting'),i:'rod',th:'alk-th-boatrod.jpg'},{p:'spear',n:T('Ψαροντούφεκο','Spearfishing'),d:T('Βουτιά · Ψαροντούφεκο · Σημαδούρα','Dive · Speargun · Float · Safety'),i:'spear',th:'alk-th-spear.jpg'}]};
 function cur(){ return (B.profBase||B.prof)(); }
 function side(){ var p=cur(), s=raw('alkyon-fside'); if(p==='boat') return 'boat'; if(p==='shore'||p==='lake') return 'shore'; return s==='boat'?'boat':'shore'; }
-function label(p,s){ return s==='boat'?(p==='boat'?T('Σκάφος, καλάμι','Offshore, rod'):T('Σκάφος, ψαροντούφεκο','Offshore, spearfishing')):(p==='lake'?T('Φράγμα ή λίμνη','Dam or lake'):p==='spear'?T('Ακτή, ψαροντούφεκο','Shore, spearfishing'):T('Ακτή, καλάμι','Shore, rod')); }
+function label(p,s){ return s==='boat'?(p==='boat'?T('Βάρκα, καλάμι','Offshore, rod'):T('Βάρκα, ψαροντούφεκο','Offshore, spearfishing')):(p==='lake'?T('Φράγμα ή λίμνη','Dam or lake'):p==='spear'?T('Στεριά, ψαροντούφεκο','Shore, spearfishing'):T('Στεριά, καλάμι','Shore, rod')); }
 B.fishSide=side;
 var CHK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', CHEV='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
@@ -319,7 +319,7 @@ B.tour=function(){
   function key(e){ if(e.key==='Escape') finish(); else if(e.key==='ArrowLeft'&&step>0){ step--; paint(); } }
   function paint(){ if(step>=STEPS.length) step=STEPS.length-1; mark(); var x=STEPS[step]; pg.replaceChildren();
     var dots=h('div',{class:'obd','aria-hidden':'true'}); STEPS.forEach(function(_,i){ dots.append(h('i',{class:i===step?'on':null})); });
-    var hero=h('div',{class:'sphero'+(x.pick?'':' tall'),style:{backgroundImage:'url('+x.img+')'}},h('span',{class:'spheroshade'}),x.last?null:h('button',{class:'spskip',type:'button',text:T('Παράλειψη','Skip'),onclick:finish}),brand(),
+    var hero=h('div',{class:'sphero'+(x.pick?'':' tall'),style:{backgroundImage:'url('+x.img+')'}},h('span',{class:'spheroshade'}),x.last?null:h('button',{class:'spskip',type:'button',text:T('Παράλειψη','Skip'),onclick:function(){ try{ ls.set('alkyon-acct-no',Date.now()); }catch(e){} finish(); }}),brand(),
       h('div',{class:'sptitle'},h('h1',{text:x.t}),h('p',{text:x.b})));
     var body=h('div',{class:'spbody'}); if(x.pick) body.append(picker(st,null)); if(step===0) body.append(langRow(),country());
     /* 1.9.38: και «Πίσω», όχι μόνο «Επόμενο» */
@@ -327,7 +327,7 @@ B.tour=function(){
     body.append(dots,h('div',{class:'spnav'},back,h('button',{class:'spgo',type:'button',onclick:function(){ if(x.pick) save(); if(x.acct){ finish(); setTimeout(function(){ B.authSheet&&B.authSheet({mode:'up'}); },300); return; } if(x.last) finish(); else { step++; paint(); pg.scrollTop=0; } }},h('span',{text:x.acct?T('Δημιουργία λογαριασμού','Create account'):x.last?T('Ξεκινάμε','Get started'):T('Επόμενο','Next')}),h('i',{html:CHEV}))));
     if(x.alerts){ body.append(h('button',{class:'spsec',type:'button',text:'🔔 '+T('Άνοιγμα ειδοποιήσεων','Turn on alerts'),onclick:function(){ finish(); location.hash='#alerts'; }}));
       if((B.fishSide?B.fishSide():side())==='boat') body.append(h('button',{class:'spsec',type:'button',text:'⚓ '+T('Στοιχεία σκάφους και λιμάνι','Boat details and port'),onclick:function(){ finish(); location.hash='#boat'; }})); }
-    if(x.acct) body.append(h('button',{class:'spsec',type:'button',text:T('Συνέχεια χωρίς λογαριασμό','Continue without an account'),onclick:finish}),h('button',{class:'spsec',type:'button',text:T('Έχω ήδη λογαριασμό · Σύνδεση','I already have an account · Sign in'),onclick:function(){ finish(); setTimeout(function(){ B.authSheet&&B.authSheet({mode:'in'}); },300); }}));
+    if(x.acct) body.append(h('button',{class:'spsec',type:'button',text:T('Συνέχεια χωρίς λογαριασμό','Continue without an account'),onclick:function(){ try{ ls.set('alkyon-acct-no',Date.now()); }catch(e){} finish(); }}) /* nc265: όχι δεύτερη προτροπή αμέσως μετά */,h('button',{class:'spsec',type:'button',text:T('Έχω ήδη λογαριασμό · Σύνδεση','I already have an account · Sign in'),onclick:function(){ finish(); setTimeout(function(){ B.authSheet&&B.authSheet({mode:'in'}); },300); }}));
     if(x.alerts) body.append(h('button',{class:'spsec',type:'button',text:T('Ορισμός επαφής ασφαλείας','Set a safety contact'),onclick:function(){ finish(); location.hash='#profile'; setTimeout(function(){ var c=[].slice.call(document.querySelectorAll('section.card')).filter(function(n){ return /Επαφή ασφαλείας|Safety contact/.test(n.textContent); }); if(c[0]) c[0].scrollIntoView({block:'start',behavior:'smooth'}); },500); }}));
     pg.append(hero,body); }
   /* 1.12.22: στην εφαρμογή Android το «πίσω» πηγαίνει ένα βήμα πίσω στο καλωσόρισμα· στο πρώτο βήμα βγάζει την εφαρμογή στο παρασκήνιο, όπως πριν */

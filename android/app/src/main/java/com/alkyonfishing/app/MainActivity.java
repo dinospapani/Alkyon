@@ -15,6 +15,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AlkKeyPlugin.class); /* 1.14.213: κουμπί Bluetooth / ένταση = ψάρι σε έξοδο */
         registerPlugin(AlkUpdatePlugin.class); /* 1.14.102: νέα έκδοση από το Google Play μέσα στην εφαρμογή */
         super.onCreate(savedInstanceState);
+        /* fix-1214 4α (Dinos 14/12): όχι zoom σε όλη τη σελίδα· ο χάρτης κάνει το δικό του zoom (Leaflet, με JS) */
+        try {
+            android.webkit.WebSettings ws = getBridge().getWebView().getSettings();
+            ws.setSupportZoom(false); ws.setBuiltInZoomControls(false); ws.setDisplayZoomControls(false);
+        } catch (Exception ignored) { }
     }
 
     /* 1.14.213 rod-key: όσο είναι ενεργό (έξοδος ή δοκιμή), ένταση +/−, Enter, play/pause και κάμερα γίνονται «πάτημα» για την εφαρμογή
