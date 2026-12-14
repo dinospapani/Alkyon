@@ -115,5 +115,19 @@ def write(did, tiles):
     for rg, (a1, a2, a3) in by.items(): L.append(f'| {rg} | {a1} | {a2} | {a3} |')
     open(f'{OUT}/README.md', 'w').write('\n'.join(L) + '\n'); open(f'{OUT}/log.txt', 'w').write('\n'.join(LOG)); print('\n'.join(L))
 
+def refs():
+    """14/12: μόνο ανανέωση των κελιών SDB στο index.json (χωρίς Copernicus) — τρέχει μετά από κάθε κύκλο SDB."""
+    idx = json.load(open(f'{OUT}/index.json')); tiles = {t['id']: t for t in idx['tiles']}; SDB = sdb_cells(); n0 = sum(len(t.get('sdb', [])) for t in tiles.values())
+    for t in tiles.values(): t.pop('sdb', None)
+    for c in SDB:
+        for s in np.arange(np.floor(c['s'] / TILE) * TILE, c['n'], TILE):
+            for w in np.arange(np.floor(c['w'] / TILE) * TILE, c['e'], TILE):
+                s1, w1 = round(float(s), 1), round(float(w), 1); k = tid(s1, w1)
+                if k not in tiles:
+                    tiles[k] = {'id': k, 'region': c['path'].split('/')[1], 's': s1, 'w': w1, 'n': round(s1 + TILE, 1), 'e': round(w1 + TILE, 1)}
+                tiles[k].setdefault('sdb', []).append({'id': c['id'], 'file': c['path'], 'rmse': c['rmse'], 'n': c['n'], 'w': c['w'], 'st': c['st'], 'px': c['px']})
+    log('κελιά SDB στο ευρετήριο:', n0, '→', sum(len(t.get('sdb', [])) for t in tiles.values()))
+    write(idx['sources']['cop']['dataset'], tiles)
+
 if __name__ == '__main__':
-    main()
+    refs() if sys.argv[1:2] == ['refs'] else main()

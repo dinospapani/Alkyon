@@ -1,7 +1,1 @@
-περιοχές: ['gr', 'cy']
-dataset: cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static όλα: ['cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_irte_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_it_my_100m-l4-s2_static', 'cmems_obs-sdb_glo_phy_wk_my_100m-l4-s2_static']
-κελιά SDB: 228
-gr μεταβλητή height μέγεθος {'latitude': 6720, 'longitude': 10560}
-gr πλακίδια: 158 (870 s)
-cy μεταβλητή height μέγεθος {'latitude': 1440, 'longitude': 2592}
-cy πλακίδια: 12 (882 s)
+κελιά SDB στο ευρετήριο: 321 → 396

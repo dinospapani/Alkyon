@@ -109,8 +109,9 @@ jobs:
           git config user.name "alkyon-bot"; git config user.email "actions@users.noreply.github.com"
           git pull --rebase --autostash -q || true
           python3 tools/sdb/world/collect_world.py
+          python3 tools/depthprobe/pack_build.py refs || true
           python3 tools/depthprobe/status.py || true
-          git add sdb tools/sdb/out tools/sdb/world STATUS.md
+          git add sdb tools/sdb/out tools/sdb/world STATUS.md depthpacks/index.json depthpacks/README.md
           git diff --cached --quiet || git commit -m "SDB world: παρτίδα $SDB_CC"
           for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 10; done
   next:
