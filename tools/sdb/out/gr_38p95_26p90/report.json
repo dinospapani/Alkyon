@@ -1,0 +1,23 @@
+{
+ "area": "gr_38p95_26p90",
+ "pass": false,
+ "error": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''",
+ "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 288, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 194, in main\n    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te\n                                                                               ^^^\nTypeError: ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n",
+ "log": [
+  "ATL24: ATL24_20250506190919_07772702_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20250603060038_11962706_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20250707161225_03352802_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20250804030401_07542806_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20250805144812_07772802_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20250902013953_11962806_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20251102224346_07542906_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20251104102749_07772902_007_01_003_01.h5 σημεία βυθού συνολικά 261",
+  "ATL24: ATL24_20260105073135_03353002_007_01_003_01.h5 σημεία βυθού συνολικά 329",
+  "ATL24: ATL24_20260201182333_07543006_007_01_003_01.h5 σημεία βυθού συνολικά 330",
+  "ATL24: ATL24_20260203060743_07773002_007_01_003_01.h5 σημεία βυθού συνολικά 330",
+  "ATL24: ATL24_20260302165946_11963006_007_01_003_01.h5 σημεία βυθού συνολικά 330",
+  "ATL24: ATL24_20260503140316_07543106_007_01_003_01.h5 σημεία βυθού συνολικά 331",
+  "ATL24: ATL24_20260505014726_07773102_007_01_003_01.h5 σημεία βυθού συνολικά 331",
+  "Κελιά με λέιζερ και δορυφόρο: 0 τροχιές 0"
+ ]
+}
