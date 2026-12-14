@@ -7392,6 +7392,77 @@ with sync_playwright() as p:
     check('forecast-b: όταν κλείνει το φύλλο, τα κομμάτια επιστρέφουν (Ανά ώρα, γράφημα, ήλιος)· το φύλλο ακολουθεί τη μέρα που διάλεξες', _ab(lambda o: all(o['back']) and o['title2']!=o['title']), [(o['back'],o['title2']) for _t,o,_e in _fb])
     check('forecast-b: κείμενο φύλλου ≥ 13 px', _ab(lambda o: o['minFont']>=13), [o['minFont'] for _t,o,_e in _fb])
     check('forecast-b: χωρίς σφάλματα JS', all(not e for *_x,e in _fb), [e for *_x,e in _fb])
+    print('# quicklog (1.14.271, Dinos 13/12 11:05 «Ναι. Γράψε» + εντολή 13/12 15:38): 🐟 δεν σκεπάζεται · «Ποιο ψάρι;» με ένα πάτημα · όριο · Αναίρεση/Αλλαγή/Ίδιο ξανά · διπλό πάτημα · Μεγάλα κουμπιά · chips στόχων · σύνοψη είδους/βάρους · κράτημα = κουμπιά')
+    _ql=[]
+    for _tl in ['el','en']:
+        _now=int(time.time()*1000)
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__ql){sessionStorage.__ql=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1'); localStorage.setItem('alkyon-bites','[]'); localStorage.removeItem('alkyon-ql-ord'); localStorage.removeItem('alkyon-v4-fishpos');
+          localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));
+          localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'Q1',prof:'boat',start:%d,due:%d,targets:[{name:'Συναγρίδα',latin:'Dentex dentex'}],target:{name:'Συναγρίδα',latin:'Dentex dentex'}})); }"""%(_now-600000,_now+3600000))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
+          const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]').filter(x=>!x.deleted), shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } localStorage.removeItem('alkyon-bf-draft'); await W(500); };
+          const fb=document.querySelector('.fb.fbc'), tact=()=>[...document.querySelectorAll('.toast.on .tact')];
+          // 1) η κάρτα της μέρας δεν σκεπάζει το 🐟
+          const dc=document.createElement('div'); dc.className='daycard'; dc.textContent='66 · test'; document.body.append(dc); await W(150);
+          const r=fb.getBoundingClientRect(), at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); o.cover=[!!(at&&at.closest('.fb.fbc')), getComputedStyle(dc).display, +getComputedStyle(document.querySelector('.fishbtns')).zIndex]; dc.remove();
+          // 2) λίστα: στόχος πρώτος, μετά τα συνηθισμένα της Κύπρου
+          o.list=AK.qlList('boat').map(x=>x.n);
+          // 3) 🐟 → «Ποιο ψάρι;»
+          fb.click(); await W(120); let s=top(); o.sheet=!!(s&&s.classList.contains('qlsheet'));
+          o.tiles=[...s.querySelectorAll('.qlt b')].map(x=>x.textContent.trim()); o.tg=(s.querySelector('.qlt.tg b')||{}).textContent; o.pest=!!s.querySelector('.qlpest'); o.seg=[...s.querySelectorAll('.qlkr button')].map(x=>x.getAttribute('aria-pressed'));
+          o.tileH=Math.min(...[...s.querySelectorAll('.qlt')].map(x=>x.getBoundingClientRect().height));
+          s.querySelector('.qlt').click(); o.early=bites().length; await W(400);
+          s.querySelector('.qlt.tg').click(); await W(900);
+          let q=bites().slice(-1)[0]||{}; o.rec=[bites().length,q.species,q.latin,q.trip,q.spq,!!q.rel,q.lat!=null,q.src,q.kg];
+          o.toast=tact().map(x=>x.textContent);
+          // 4) «Ίδιο ξανά» → 2η συναγρίδα → προειδοποίηση ορίου · «Αναίρεση»
+          tact().pop().click(); await W(900); o.again=bites().length; o.bag=(document.querySelector('.toast.on')||{}).textContent||'';
+          tact()[0].click(); await W(600); o.undo=bites().length;
+          // 5) διπλό πάτημα: ίδιο είδος σε < 20″ → ερώτηση
+          fb.click(); await W(450); top().querySelector('.qlt.tg').click(); await W(900); const n2=bites().length;
+          fb.click(); await W(450); top().querySelector('.qlt.tg').click(); await W(900);
+          const yb=[...document.querySelectorAll('.sheet.on button')].find(x=>/Δεύτερο ψάρι|Second fish/.test(x.textContent)); o.dbl=[n2, !!yb, (top()||{}).textContent&&/διπλό πάτημα|double tap/.test(top().textContent)]; if(yb){ yb.click(); await W(900); } o.dbl.push(bites().length);
+          // 6) ❓ Δεν ξέρω · Αφέθηκε
+          fb.click(); await W(450); top().querySelector('.qlt.qlu').click(); await W(900); q=bites().slice(-1)[0]; o.unk=[q.species,q.spq||'',q.src];
+          fb.click(); await W(450); s=top(); [...s.querySelectorAll('.qlkr button')][1].click(); await W(100); s.querySelectorAll('.qlt')[1].click(); await W(900); q=bites().slice(-1)[0]; o.rel=[q.species,!!q.rel];
+          fb.click(); await W(450); s=top(); o.relKept=[...s.querySelectorAll('.qlkr button')][1].getAttribute('aria-pressed'); [...s.querySelectorAll('.qlkr button')][0].click(); await shut();
+          // 7) μπάρα ορίου: «+ N χωρίς βάρος»
+          o.bagTxt=AK.bag.text(AK.bag.of('Q1',null,null,'boat'));
+          // 8) Μεγάλα κουμπιά: 2 είδη, ένα πάτημα
+          AK.bigTrip.open(); await W(500); const bs=[...document.querySelectorAll('.bigtrip .bt-sp')]; o.big=bs.map(x=>x.textContent.trim()); const nb=bites().length; if(bs[0]) bs[0].click(); await W(700); q=bites().slice(-1)[0]; o.bigRec=[bites().length-nb,q.species,q.spq]; AK.bigTrip.close(); await W(300);
+          // 9) φόρμα «Νέο ψάρι»: ο στόχος πρώτος στα chips
+          AK.biteForm(); await W(1100); s=top(); o.chip=((s.querySelector('.qchips .chip'))||{}).textContent||''; await shut();
+          // 10) σύνοψη στο τέλος: είδος και βάρος
+          AK.speciesFill('Q1'); await W(600); s=top(); o.fill=[(s.querySelector('.sub')||{}).textContent||'', s.querySelectorAll('.spf').length, s.querySelectorAll('.spfkg').length];
+          const ki=s.querySelector('.spfkg'); o.kgFont=ki?parseFloat(getComputedStyle(ki).fontSize):0; if(ki){ ki.value='1.4'; ki.dispatchEvent(new Event('change',{bubbles:true})); await W(300); } o.kgSaved=bites().filter(x=>x.kg===1.4).length; await shut();
+          // 11) κράτημα στο 🐟 (χάρτης όχι «καθαρός») → κουμπιά, όχι ερώτηση διαγραφής
+          const rr=fb.getBoundingClientRect(), ev=(t,bt)=>fb.dispatchEvent(new PointerEvent(t,{pointerId:7,clientX:rr.left+rr.width/2,clientY:rr.top+rr.height/2,bubbles:true,buttons:bt,pointerType:'touch'}));
+          const nh=bites().length; ev('pointerdown',1); await W(750); ev('pointerup',0); await W(400); o.hold=[!!document.querySelector('.fdial'), !top(), bites().length===nh, document.body.classList.contains('mapclean')]; const fdl=document.querySelector('.fdial'); if(fdl) fdl.click(); await W(400);
+          // 12) συρμένο 🐟 πάνω στο .bsPill → ανεβαίνει πάνω του
+          const pill=document.createElement('button'); pill.className='bsPill'; pill.textContent='Best spots test'; document.body.append(pill); localStorage.setItem('alkyon-v4-fishpos',JSON.stringify({r:Math.round(innerWidth/2-32),b:100})); dispatchEvent(new Event('resize')); await W(400);
+          const a1=document.querySelector('.fishbtns').getBoundingClientRect(), p1=pill.getBoundingClientRect(); o.avoid=[getComputedStyle(pill).display, !(a1.left<p1.right&&a1.right>p1.left&&a1.top<p1.bottom&&a1.bottom>p1.top)]; pill.remove(); localStorage.removeItem('alkyon-v4-fishpos'); dispatchEvent(new Event('resize'));
+          // 13) χωρίς κανένα είδος να προτείνει → η πλήρης φόρμα όπως πριν
+          const L0=AK.qlList; localStorage.removeItem('alkyon-ql-ord'); AK.qlList=()=>[]; AK.quickFish(); await W(1100); o.noList=!!(top()&&top().querySelector('form')); AK.qlList=L0; await shut();
+          return o; }""")
+        _ql.append((_tl,o,pg._errs[:])); c.close()
+    def _aq(f): return all(f(o) for _t,o,_e in _ql)
+    check('quicklog 1: η κάρτα της μέρας δεν σκεπάζει το 🐟 στην έξοδο (elementFromPoint = το κουμπί, κάρτα κρυφή, z-index ≥ 46)', _aq(lambda o: o['cover'][0] and o['cover'][1]=='none' and o['cover'][2]>=46), [o['cover'] for _t,o,_e in _ql])
+    check('quicklog 2α: 🐟 → «Ποιο ψάρι;»: 4 είδη (στόχος πρώτος, τονισμένος) + «❓ Δεν ξέρω» + «Άλλο / φωτογραφία» + 🐡 + Κρατήθηκε | Αφέθηκε (Κρατήθηκε προεπιλογή)· πλακίδια ≥ 72 px', _aq(lambda o: o['sheet'] and len(o['tiles'])==6 and o['tiles'][0]==o['tg'] and o['pest'] and o['seg']==['true','false'] and o['tileH']>=72) and _ql[0][1]['tiles'][0]=='Συναγρίδα' and _ql[0][1]['list']==['Συναγρίδα','Φαγκρί','Σαργός','Μελανούρι'] and not re.search('[α-ωΑ-Ω]',' '.join(_ql[1][1]['tiles'])), [(o['tiles'],o['tg'],o['seg'],o['tileH'],o['list']) for _t,o,_e in _ql])
+    check('quicklog 2α: ένα πάτημα = ψάρι με είδος, λατινικό, έξοδο, θέση, spq «tap», κρατημένο, βάρος κενό (όχι 0)· πάτημα στα πρώτα 300 ms αγνοείται', _aq(lambda o: o['early']==0 and o['rec'][0]==1 and o['rec'][2]=='Dentex dentex' and o['rec'][3]=='Q1' and o['rec'][4]=='tap' and not o['rec'][5] and o['rec'][6] and o['rec'][7]=='quick' and o['rec'][8] is None) and _ql[0][1]['rec'][1]=='Συναγρίδα', [(o['early'],o['rec']) for _t,o,_e in _ql])
+    check('quicklog: toast «Αναίρεση · Αλλαγή · Ίδιο ξανά»· «Ίδιο ξανά» = 2η συναγρίδα με προειδοποίηση ορίου (1 ανά έξοδο)· «Αναίρεση» τη σβήνει', _aq(lambda o: len(o['toast'])==3 and o['again']==2 and re.search('επιτρέπεται 1|only 1 allowed',o['bag']) and o['undo']==1) and _ql[0][1]['toast']==['Αναίρεση','Αλλαγή','Ίδιο ξανά'], [(o['toast'],o['again'],o['bag'][:90],o['undo']) for _t,o,_e in _ql])
+    check('quicklog: ίδιο είδος ξανά σε < 20″ στο ίδιο σημείο → «Δεύτερο ψάρι ή διπλό πάτημα;»· «Δεύτερο ψάρι» το γράφει', _aq(lambda o: o['dbl'][1] and o['dbl'][2] and o['dbl'][3]==o['dbl'][0]+1), [o['dbl'] for _t,o,_e in _ql])
+    check('quicklog: «❓ Δεν ξέρω» = ψάρι χωρίς είδος· «Αφέθηκε» γράφει rel και το θυμάται μέσα στην έξοδο', _aq(lambda o: o['unk'][0]=='' and o['unk'][2]=='quick' and o['rel'][0] and o['rel'][1] and o['relKept']=='true'), [(o['unk'],o['rel'],o['relKept']) for _t,o,_e in _ql])
+    check('quicklog: μπάρα ορίου «… kg + N χωρίς βάρος»', _aq(lambda o: re.search(r'\+ \d+ (χωρίς βάρος|without a weight)',o['bagTxt'])), [o['bagTxt'] for _t,o,_e in _ql])
+    check('quicklog 2β: Μεγάλα κουμπιά με «+ Συναγρίδα» και 2ο είδος· ένα πάτημα = ψάρι με είδος (spq «big»)', _aq(lambda o: len(o['big'])==2 and o['bigRec'][0]==1 and o['bigRec'][2]=='big') and _ql[0][1]['big'][0].endswith('+ Συναγρίδα') and _ql[0][1]['bigRec'][1]=='Συναγρίδα', [(o['big'],o['bigRec']) for _t,o,_e in _ql])
+    check('quicklog 2γ: φόρμα «Νέο ψάρι» σε έξοδο: ο στόχος πρώτο chip', _ql[0][1]['chip']=='Συναγρίδα' and _ql[1][1]['chip'] and not re.search('[α-ωΑ-Ω]',_ql[1][1]['chip']), [o['chip'] for _t,o,_e in _ql])
+    check('quicklog: τέλος εξόδου: ψάρια χωρίς είδος και κρατημένα χωρίς βάρος, με πεδίο kg (≥ 16 px) που αποθηκεύει', _aq(lambda o: re.search('χωρίς είδος|without a species',o['fill'][0]) and re.search('χωρίς βάρος|without a weight',o['fill'][0]) and o['fill'][2]>=1 and o['kgFont']>=16 and o['kgSaved']==1), [(o['fill'],o['kgFont'],o['kgSaved']) for _t,o,_e in _ql])
+    check('quicklog §8: κράτημα στο 🐟 (και όχι «καθαρός» χάρτης) ανοίγει τα κουμπιά, δεν σβήνει και δεν ρωτά διαγραφή', _aq(lambda o: o['hold'][0] and o['hold'][1] and o['hold'][2] and not o['hold'][3]), [o['hold'] for _t,o,_e in _ql])
+    check('quicklog: συρμένο 🐟 δεν μένει κάτω από το .bsPill', _aq(lambda o: o['avoid'][0]!='none' and o['avoid'][1]), [o['avoid'] for _t,o,_e in _ql])
+    check('quicklog: χωρίς είδη να προτείνει → η πλήρης φόρμα όπως πριν', _aq(lambda o: o['noList']), [o['noList'] for _t,o,_e in _ql])
+    check('quicklog: χωρίς σφάλματα JS', all(not e for *_x,e in _ql), [e for *_x,e in _ql])
 
 
 
