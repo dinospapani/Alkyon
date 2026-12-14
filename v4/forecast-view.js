@@ -704,7 +704,9 @@ function cardA(page,hero,k0,o){
   /* --- γιατί (βοηθούν ▲) + Λεπτομέρειες --- */
   var why=null; try{ if(W&&PF.explainHour){ var pk=null; whs.forEach(function(q){ if(q.score!=null&&(!pk||q.score>pk.score)) pk=q; }); if(pk){ var smx=PF.sunMoon(D.date,+p.lat,+p.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()), ex=PF.explainHour(smx,pk,sp);
       var LB={pt:T('πίεση','pressure'),sky:T('ουρανός','sky'),water:T('νερό','water'),time:T('ώρα & σελήνη','time & moon'),learn:T('ευρήματα','findings'),wind:T('ήπιος άνεμος','light wind'),wave:T('ήρεμη θάλασσα','calm sea')};
-      var up=(ex&&ex.parts||[]).filter(function(x){ return LB[x.k]&&x.d>=2; }).sort(function(a,b){ return b.d-a.d; }).slice(0,3); if(up.length) why=T('Βοηθούν: ','Helps: ')+up.map(function(x){ return '▲ '+LB[x.k]; }).join(' · '); } } }catch(e){}
+      var up=(ex&&ex.parts||[]).filter(function(x){ return LB[x.k]&&x.d>=2; }).sort(function(a,b){ return b.d-a.d; }).slice(0,3); if(up.length) why=T('Βοηθούν: ','Helps: ')+up.map(function(x){ return '▲ '+LB[x.k]; }).join(' · ');
+      /* score-gate: με τον νέο Δείκτη, οι ομάδες που βοηθούν (μόνο ψάρια) */
+      if(pk.scoreOld!=null&&PF.explainHour2){ var e2=PF.explainHour2(smx,pk,{sp:sp}); if(e2){ var gu=e2.groups.filter(function(x){ return x.d>=2; }).sort(function(a,b){ return b.d-a.d; }).slice(0,3); why=gu.length?T('Βοηθούν: ','Helps: ')+gu.map(function(x){ var k=x.k.slice(6); return '▲ '+T(RG[k][0],RG[k][1]).toLowerCase(); }).join(' · '):null; } } } } }catch(e){}
   var det=page.querySelector('details.fcmore');
   var openD=function(tab){ if(det) detSheet(page,det,{D:D,W:W,fc:fc,sc:S.sc},tab); }; /* forecast-b: ένα φύλλο με καρτέλες */
   card.append(h('div',{class:'fcawhy'},why?h('button',{type:'button',class:'fcawhyb',text:why,onclick:function(){ openD('why'); }}):h('span'),det?h('button',{type:'button',class:'fcadet',text:T('Λεπτομέρειες ›','Details ›'),onclick:function(e){ openD(e.currentTarget.dataset.tab||null); e.currentTarget.dataset.tab=''; }}):null));
@@ -734,10 +736,34 @@ var DTABS=[['why',T('Γιατί','Why')],['charts',T('Γραφήματα','Chart
 var DSEL={why:['.hbout','details.hwhy2','.hwhy2.hzl','.hlearn','.hplan','.hworse','p.hwhy','.perschip','.mooncard','.simcard','.yrs','details.fold[data-k=best]'],
   charts:['details.fold[data-k=pw]','.clar','details.fold[data-k=under]'],hours:['.hcard','.nowcard'],sun:['.hsun1','.sqb'],coast:['details.fold[data-k=expo]','.expo-none','.fcsect']};
 function dayLong(ds,td){ var dt=new Date(ds+'T12:00:00'), s=dt.toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'long',day:'numeric',month:'long'}); return ds===td?T('Σήμερα, ','Today, ')+s:s.charAt(0).toUpperCase()+s.slice(1); }
+
+var RW={twilight:['λυκαυγές / σούρουπο','dawn / dusk'],midday:['μεσημέρι','midday'],speciesTod:['ώρα του είδους','the species’ time of day'],speciesDusk:['δύση (καλαμάρι)','sunset (squid)'],dentexNight:['νύχτα (η συναγρίδα τρώει τη μέρα)','night (dentex feeds by day)'],
+  moonLights:['σελήνη, με φώτα','moon, with lights'],moonDark:['σκοτεινή νύχτα μετά τα μεσάνυχτα','dark night after midnight'],moonMahi:['πανσέληνος (κυνηγός)','full moon (mahi-mahi)'],moonGrouper:['σελήνη που μεγαλώνει (ροφός)','waxing moon (grouper)'],
+  sstIn:['νερό μέσα στο εύρος του είδους','water within the species’ range'],sstOut:['νερό έξω από το εύρος του είδους','water outside the species’ range'],season:['εποχή του είδους','the species’ season'],sstDrop:['το νερό κρύωσε απότομα','sudden drop in water temperature'],
+  turbid:['θολό νερό (βροχή / καταιγίδα)','murky water (rain / storm)'],amberjackWinter:['χειμώνας (μαγιάτικο)','winter (amberjack)'],pressureFast:['η πίεση πέφτει γρήγορα','pressure falling fast'],squidPres:['χαμηλή πίεση (καλαμάρι)','low pressure (squid)'],
+  cloud:['συννεφιά τη μέρα','cloud by day'],rain:['πιθανή βροχή','likely rain'],squidWind:['άνεμος (καλαμάρι)','wind (squid)'],seabassFoam:['λίγος αφρός (λαβράκι)','some surf (seabass)'],airTemp:['θερμοκρασία αέρα','air temperature'],lightRain:['ελαφριά βροχή','light rain']};
+var RG={light:['Φως & ώρα','Light & time'],moon:['Σελήνη','Moon'],water:['Νερό','Water'],weather:['Καιρός','Weather']};
+function why2(pk,e2,W,fc,D){
+  var bar=function(lab,d,sub){ var w=Math.min(12,Math.abs(d))/12*100; return h('div',{class:'fbr fbr2'},h('span',{class:'fbl'},h('b',{text:lab}),sub?h('small',{text:sub}):null),h('span',{class:'fbt'},h('i',{style:{width:w+'%'}})),h('b',{text:(d>0?'+':d<0?'−':'')+Math.abs(Math.round(d))})); };
+  var gs=e2.groups.filter(function(x){ return Math.round(x.d)!==0; }).sort(function(a,b){ return Math.abs(b.d)-Math.abs(a.d); });
+  var rows=gs.map(function(gk){ var k=gk.k.slice(6), rs=e2.reasons.filter(function(r){ return r.g===k; }).map(function(r){ var t=RW[r.k]; return t?T(t[0],t[1]):r.k; }); return bar(T(RG[k][0],RG[k][1]),gk.d,rs.join(' · ')); });
+  var raw=Math.round(e2.raw), card=Math.round(pk.score), lk=card-e2.score;
+  var box=h('div',{class:'fbwhy'},h('p',{class:'fbh',text:B.pad(pk.hr)+':00'+(W&&pk.hr>=W.s&&pk.hr<=W.e?T(' (καλύτερη ώρα)',' (best hour)'):'')+T(' · ξεκινά από 50',' · starts at 50')}),
+    h('h3',{text:T('Ψάρια','Fish')}),rows.length?rows:h('p',{class:'sub',text:T('Τίποτα δεν ξεχωρίζει αυτή την ώρα.','Nothing stands out at this hour.')}),
+    lk?bar(T('Τα ψάρια σου','Your catches'),lk,T('από όσα μετρήθηκαν','from what was measured')):null,
+    h('p',{class:'fbtot',text:T('Τσίμπημα = 50 ','Bite = 50 ')+(raw>=0?'+ ':'− ')+Math.abs(raw)+T(' πόντοι ψαριών (σε κλίμακα) = ',' fish points (scaled) = ')+e2.score}),
+    h('p',{class:'fbtot',text:T('Δείκτης = Τσίμπημα','Index = Bite')+(lk?(lk>0?' + ':' − ')+Math.abs(lk)+T(' τα ψάρια σου',' your catches'):'')+' = '+card}),
+    h('h3',{text:T('Θάλασσα (χωριστά)','Sea (separately)')}),
+    h('p',{class:'fbsea '+(pk.safe===false?'bad':'ok'),text:pk.safe===false?'⛔ '+T('Εκτός των ορίων σου','Over your limits')+(overWhy(pk)?' · '+overWhy(pk):''):'✓ '+T('Μέσα στα όριά σου','Within your limits')}),
+    h('p',{class:'foot',text:T('Ο Δείκτης μετρά μόνο τα ψάρια (φως, σελήνη, νερό, καιρός). Η θάλασσα δεν αλλάζει τον αριθμό: κρίνεται χωριστά με τα όριά σου. Περίοδοι solunar: παράδοση, δεν μετράμε.','The Index counts the fish only (light, moon, water, weather). The sea does not change the number: it is judged separately against your limits. Solunar periods: tradition, not counted.')}));
+  try{ var cf=simpleConf({fc:fc,td:today(),d:D,pday:Object.assign({},D,{win:W||{s:pk.hr,e:pk.hr}})}); if(cf) box.append(h('div',{class:'fbconf cf-'+cf.lv},h('b',{text:T('Βεβαιότητα πρόγνωσης: ','Forecast confidence: ')+cf.txt.toLowerCase()}))); }catch(e){}
+  return box; }
 /* Γιατί: Ψάρια → Τσίμπημα, Θάλασσα → Δείκτης (ακριβώς: Δείκτης − Τσίμπημα = θάλασσα) */
 function whyBreak(D,W,fc,sp,sc){ try{ var p=st.place||current(), hs=(D.hours||[]).filter(function(q){ return W?(q.hr>=W.s&&q.hr<=W.e):true; }), pk=null; hs.forEach(function(q){ if(q.score!=null&&(!pk||q.score>pk.score)) pk=q; });
   /* fix-fcb (CI 14/12 18:41): ο Δείκτης της κάρτας είναι η καλύτερη ώρα της μέρας (AlkyonScore.window), που μπορεί να είναι έξω από το παράθυρο· το «Γιατί» εξηγεί αυτή την ώρα */
   if(sc!=null&&(!pk||Math.round(pk.score)!==sc)){ var nh0=D.date===today()?nowHr():-1, alt=(D.hours||[]).filter(function(q){ return q.hr>=nh0&&q.safe!==false&&q.score!=null&&Math.round(q.score)===sc; })[0]; if(alt) pk=alt; } if(!pk||!PF.explainHour) return null;
+  /* score-gate (Λ, 2026.12-2): ο νέος Δείκτης = μόνο ψάρια· ακριβείς αιτίες ανά ομάδα (χωρίς «υπόλοιπο»)· η θάλασσα σε δική της ενότητα */
+  if(pk.scoreOld!=null&&PF.explainHour2){ var sm2=PF.sunMoon(D.date,+p.lat,+p.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()), e2=PF.explainHour2(sm2,pk,{sp:sp}); if(e2) return why2(pk,e2,W,fc,D); }
   var sm=PF.sunMoon(D.date,+p.lat,+p.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()), ex=PF.explainHour(sm,pk,sp), LB={pt:T('πίεση','pressure'),sky:T('ουρανός / βροχή','sky / rain'),water:T('νερό / θερμοκρασία','water / temperature'),time:T('ώρα & σελήνη','time & moon'),learn:T('από όσα μετρήθηκαν','from what was measured')};
   var fish=(ex.parts||[]).filter(function(x){ return LB[x.k]; }), fsum=fish.reduce(function(a,x){ return a+x.d; },0), bite=pk.bite!=null?Math.round(pk.bite):Math.round(ex.score), rest=bite-50-fsum, sea=Math.round(pk.score)-bite;
   if(Math.abs(rest)>=1) fish.push({k:'rest',d:rest}); LB.rest=T('υπόλοιπα','other');
