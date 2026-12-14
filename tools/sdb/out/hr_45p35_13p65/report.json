@@ -1,23 +1,12 @@
 {
  "area": "hr_45p35_13p65",
- "pass": false,
- "error": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 288, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 194, in main\n    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te\n                                                                               ^^^\nTypeError: ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n",
- "log": [
-  "ATL24: ATL24_20250311224010_13112602_007_01_003_01.h5 σημεία βυθού συνολικά 373",
-  "ATL24: ATL24_20250409211634_03662702_007_01_003_01.h5 σημεία βυθού συνολικά 373",
-  "ATL24: ATL24_20250416091505_04652706_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20250709165520_03662802_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20250716045427_04652806_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20250909135840_13112802_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20251008123418_03662902_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20251015003412_04652906_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260107081437_03663002_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260113201351_04653006_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260310051824_13113002_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260316171733_00233106_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260408035428_03663102_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "ATL24: ATL24_20260414155341_04653106_007_01_003_01.h5 σημεία βυθού συνολικά 474",
-  "Κελιά με λέιζερ και δορυφόρο: 0 τροχιές 0"
- ]
+ "bbox": [
+  45.35,
+  13.65,
+  45.5,
+  13.85
+ ],
+ "scenes": 13,
+ "atl24_points": 170,
+ "pass": false
 }

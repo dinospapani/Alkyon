@@ -1,23 +1,89 @@
 {
  "area": "hr_44p95_14p85",
- "pass": false,
- "error": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p95_14p85.png'",
- "trace": "8, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 227, in main\n    write(rep, depth, (X, D, te, m1, m0, (F @ coef[:-1] + coef[-1]) if multi else None), tr, crs)\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 282, in write\n    export_app(rep, depth, tr, crs)\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 257, in export_app\n    Image.fromarray(v, 'L').save(os.path.join(d, cid + '.png'), optimize=True)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/PIL/Image.py\", line 2707, in save\n    fp = builtins.open(filename, \"w+b\")\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p95_14p85.png'\n",
- "log": [
-  "ATL24: ATL24_20250803153928_07472802_007_01_003_01.h5 σημεία βυθού συνολικά 3176",
-  "ATL24: ATL24_20250908021430_12882806_007_01_003_01.h5 σημεία βυθού συνολικά 3188",
-  "ATL24: ATL24_20251102111916_07472902_007_01_003_01.h5 σημεία βυθού συνολικά 3246",
-  "ATL24: ATL24_20251108231834_08462906_007_01_003_01.h5 σημεία βυθού συνολικά 3246",
-  "ATL24: ATL24_20251201095507_11892902_007_01_003_01.h5 σημεία βυθού συνολικά 3246",
-  "ATL24: ATL24_20251207215435_12882906_007_01_003_01.h5 σημεία βυθού συνολικά 3246",
-  "ATL24: ATL24_20260201065901_07473002_007_01_003_01.h5 σημεία βυθού συνολικά 3272",
-  "ATL24: ATL24_20260308173418_12883006_007_01_003_01.h5 σημεία βυθού συνολικά 3325",
-  "ATL24: ATL24_20260503023845_07473102_007_01_003_01.h5 σημεία βυθού συνολικά 3325",
-  "ATL24: ATL24_20260509143800_08463106_007_01_003_01.h5 σημεία βυθού συνολικά 3325",
-  "ATL24: ATL24_20260601011458_11893102_007_01_003_01.h5 σημεία βυθού συνολικά 3325",
-  "ATL24: ATL24_20260607131401_12883106_007_01_003_01.h5 σημεία βυθού συνολικά 3325",
-  "Κελιά με λέιζερ και δορυφόρο: 259 τροχιές 24",
-  "Έλεγχος: Stumpf RMSE 1.49 · πολλά κανάλια RMSE 1.99",
-  "Αποτέλεσμα: {\"area\": \"hr_44p95_14p85\", \"bbox\": [44.95, 14.85, 45.1, 15.05], \"scenes\": 14, \"atl24_points\": 3325, \"model\": \"stumpf\", \"coef\": [207.3931913804364, -46.58129593381462, 47.76068945558075, -3.437714990719195, -198.16649925635562], \"m1\": 60.53750171874612, \"m0\": -55.905178916110266, \"train\": 161, \"test\": 98, \"rmse\": 1.49, \"bias\": 0.1, \"mae\": 1.1, \"by_depth\": {\"0-5\": {\"n\": 15, \"rmse\": 0.89}, \"5-10\": {\"n\": 66, \"rmse\": 1.42}, \"10-15\": {\"n\": 17, \"rmse\": 2.07}}, \"pass\": true, \"vs_emodnet\": {\"n\": 3289, \"median_diff_m\": 1.95}, \"seen_cells\": 6729, \"depth_cells\": 6251, \"seconds\": 1342}"
- ]
+ "bbox": [
+  44.95,
+  14.85,
+  45.1,
+  15.05
+ ],
+ "scenes": 14,
+ "atl24_points": 3325,
+ "model": "stumpf",
+ "coef": [
+  207.3931913804364,
+  -46.58129593381462,
+  47.76068945558075,
+  -3.437714990719195,
+  -198.16649925635562
+ ],
+ "m1": 60.53750171874612,
+ "m0": -55.905178916110266,
+ "train": 161,
+ "test": 98,
+ "rmse": 1.49,
+ "bias": 0.1,
+ "mae": 1.1,
+ "by_depth": {
+  "0-5": {
+   "n": 15,
+   "rmse": 0.89
+  },
+  "5-10": {
+   "n": 66,
+   "rmse": 1.42
+  },
+  "10-15": {
+   "n": 17,
+   "rmse": 2.07
+  }
+ },
+ "pass": true,
+ "vs_emodnet": {
+  "n": 3289,
+  "median_diff_m": 1.95
+ },
+ "seen_cells": 6729,
+ "depth_cells": 6251,
+ "seconds": 784,
+ "shape": [
+  1667,
+  1578
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  488160.0,
+  0.0,
+  -10.0,
+  4994070.0
+ ],
+ "crs": "EPSG:32633",
+ "app": {
+  "id": "hr_44p95_14p85",
+  "n": 45.08592592592593,
+  "w": 14.85,
+  "st": 9.259259259259259e-05,
+  "px": [
+   837,
+   1468
+  ],
+  "rmse": 1.49,
+  "by_depth": {
+   "0-5": {
+    "n": 15,
+    "rmse": 0.89
+   },
+   "5-10": {
+    "n": 66,
+    "rmse": 1.42
+   },
+   "10-15": {
+    "n": 17,
+    "rmse": 2.07
+   }
+  },
+  "bias": 0.1,
+  "scenes": 14,
+  "test": 98
+ }
 }

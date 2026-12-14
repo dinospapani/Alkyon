@@ -1,4 +1,137 @@
 {
+"hr_42p35_14p05": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p35_14p25": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p35_16p25": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"hr_42p35_18p25": {
+"rmse": 2.34,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 2.34 > 2 m"
+},
+"hr_42p35_18p45": {
+"rmse": 3.22,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 3.22 > 2 m"
+},
+"hr_42p50_13p85": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p50_14p05": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p50_18p05": {
+"rmse": 1.32,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 1.32 > 2 m"
+},
+"hr_42p50_18p25": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p65_13p85": {
+"rmse": 1.27,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": null
+},
+"hr_42p65_16p45": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p65_16p65": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"hr_42p65_16p85": {
+"rmse": 2.47,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 2.47 > 2 m"
+},
+"hr_42p65_17p05": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p65_17p25": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"hr_42p65_17p45": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"hr_42p65_17p65": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"hr_42p65_17p85": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"hr_42p65_18p05": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
 "hr_42p80_13p85": {
 "rmse": 4.4,
 "st": "fail",
@@ -34,6 +167,27 @@
 "try": 1,
 "why": "RMSE 2.76 > 2 m"
 },
+"hr_42p80_17p25": {
+"rmse": 3.4,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 3.4 > 2 m"
+},
+"hr_42p80_17p45": {
+"rmse": 3.73,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 3.73 > 2 m"
+},
+"hr_42p80_17p65": {
+"rmse": 3.15,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 1,
+"why": "RMSE 3.15 > 2 m"
+},
 "hr_42p95_13p65": {
 "rmse": 0.94,
 "st": "pass",
@@ -50,8 +204,8 @@
 },
 "hr_42p95_15p45": {
 "st": "err",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "hr_42p95_15p65": {
@@ -420,8 +574,8 @@
 },
 "hr_43p95_15p45": {
 "st": "err",
-"t": "2026-12-14T14:55:20Z",
-"try": 1,
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "hr_44p10_14p65": {
@@ -544,10 +698,11 @@
 "why": "RMSE 3.77 > 2 m"
 },
 "hr_44p50_14p05": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p50_14p05.png'"
+"rmse": 1.43,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p50_14p25": {
 "rmse": 2.16,
@@ -592,10 +747,11 @@
 "why": "RMSE 2.06 > 2 m"
 },
 "hr_44p65_14p05": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p65_14p05.png'"
+"rmse": 1.13,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p65_14p25": {
 "rmse": 3.0,
@@ -612,10 +768,11 @@
 "why": "RMSE 2.53 > 2 m"
 },
 "hr_44p65_14p65": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p65_14p65.png'"
+"rmse": 1.97,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p65_14p85": {
 "rmse": 1.57,
@@ -625,16 +782,18 @@
 "why": "RMSE 1.57 > 2 m"
 },
 "hr_44p80_13p65": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p80_13p65.png'"
+"rmse": 1.54,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p80_13p85": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p80_13p85.png'"
+"rmse": 1.96,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p80_14p05": {
 "rmse": 18.96,
@@ -686,10 +845,11 @@
 "why": "RMSE 2.38 > 2 m"
 },
 "hr_44p95_13p85": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p95_13p85.png'"
+"rmse": 1.26,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p95_14p05": {
 "rmse": 3.81,
@@ -706,10 +866,11 @@
 "why": "RMSE 3.36 > 2 m"
 },
 "hr_44p95_14p45": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p95_14p45.png'"
+"rmse": 1.84,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_44p95_14p65": {
 "rmse": 2.28,
@@ -719,10 +880,11 @@
 "why": "RMSE 2.28 > 2 m"
 },
 "hr_44p95_14p85": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_44p95_14p85.png'"
+"rmse": 1.49,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_45p10_13p45": {
 "rmse": 2.38,
@@ -775,8 +937,8 @@
 },
 "hr_45p25_13p65": {
 "st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
 "why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
 },
 "hr_45p25_14p25": {
@@ -787,10 +949,11 @@
 "why": "RMSE 4.54 > 2 m"
 },
 "hr_45p25_14p45": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/hr/hr_45p25_14p45.png'"
+"rmse": 1.45,
+"st": "pass",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": null
 },
 "hr_45p35_13p45": {
 "rmse": 2.68,
@@ -800,10 +963,11 @@
 "why": "RMSE 2.68 > 2 m"
 },
 "hr_45p35_13p65": {
-"st": "err",
-"t": "2026-12-14T12:26:17Z",
-"try": 1,
-"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+"rmse": null,
+"st": "fail",
+"t": "2026-12-14T22:41:18Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "hr_45p35_14p25": {
 "rmse": 0.49,
