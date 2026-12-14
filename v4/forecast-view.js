@@ -598,6 +598,8 @@ function aState(fc,d,td,nh){ var isToday=d.date===td, nextSafe=function(after){ 
   if(d.safe&&d.win&&!wpast) return {k:'today',D:d,W:d.win,sc:d.best};
   /* πέρασε το παράθυρο (ή νύχτα): ό,τι μένει σήμερα μέσα στα όρια με Δείκτη ≥ 50 */
   var rest=(d.hours||[]).filter(function(q){ return q.hr>=nh; }), rb=bestRun(rest);
+  /* fix-fcb (CI 14/12 18:41): ο αριθμός της κάρτας = η καλύτερη ώρα ΜΕΣΑ στο παράθυρο που δείχνει (όπως το «Γιατί»)· ο υπολογισμός δεν αλλάζει */
+  if(rb){ var wp=null; rest.forEach(function(q){ if(q.hr>=rb.s&&q.hr<=rb.e&&q.safe!==false&&q.score!=null&&(wp==null||q.score>wp)) wp=q.score; }); if(wp!=null) rb.best=Math.round(wp); }
   if(rb&&rb.best>=50) return {k:d.why==='night'||(d.set!=null&&rb.s*60>=d.set)?'tonight':'rest',D:d,W:{s:rb.s,e:rb.e},sc:rb.best};
   var over=rest.some(function(q){ return q.safe===false; }), nx=nextSafe(td);
   if(over&&(d.why==='night'||(d.set!=null&&nh*60>=d.set-60))) return {k:'tonightBad',D:d,W:null,sc:null,nx:nx};
