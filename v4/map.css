@@ -1634,3 +1634,5 @@ body.scaim .sctk b{display:inline;font:700 10.5px system-ui,sans-serif;opacity:.
 .mcbar.mcsec .mct{font-weight:800}
 .sectp .sclvm{display:block;margin:2px 2px 0;font-size:12px;color:#9fb6c0}
 .scam .scaiml.t{left:14px;right:auto;top:auto;bottom:28px;transform:translateX(-50%)}.scam .scaiml.b{left:14px;right:auto;top:28px;transform:translateX(-50%)}
+/* sect-fix P0-5 (έλεγχος 11/12: ▶ και στάθμη κάτω από τα κουμπιά Android σε 384/360/320, μεγάλο φύλλο): η γραμμή ώρας μένει πάντα ορατή στο κάτω μέρος του φύλλου */
+.sectp .sclv{position:sticky;bottom:-16px;background:#06171f;z-index:3;padding-bottom:4px;box-shadow:0 -6px 10px -6px rgba(0,0,0,.5)}
