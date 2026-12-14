@@ -47,6 +47,9 @@ function toast(msg,ms,act){
   tT=setTimeout(function(){ tEl.classList.remove('on'); },ms||Math.min(9000,Math.max(act?5000:2600,String(msg||'').length*60)));
 }
 
+/* quicklog (1.14.271): «ήπιο» μήνυμα (πίεση, πρώτη φορά/ρεκόρ): αν φαίνεται μήνυμα με κουμπιά (π.χ. «Αναίρεση» του γρήγορου ψαριού), περιμένει να φύγει (έως ~12″) */
+function toastSoft(msg,ms,ok){ var n=0; (function go(){ if(tEl&&tEl.classList.contains('on')&&tEl.classList.contains('act')&&n++<6){ setTimeout(go,2000); return; } if(ok&&!ok()) return; toast(msg,ms); })(); }
+
 /* 1.14.16: κάμερα μέσα στην εφαρμογή, όπως η κάμερα του κινητού: κουμπί λήψης στη μέση, συλλογή κάτω αριστερά, αλλαγή κάμερας δεξιά.
    o.onPhotos(πίνακας Blob/File)· o.fallback(): αν δεν επιτρέπεται η κάμερα (π.χ. άρνηση άδειας), ανοίγει η κάμερα του συστήματος. */
 function camera(o){ o=o||{}; var md=navigator.mediaDevices;
@@ -256,5 +259,5 @@ function suggestList(inp){ if(!inp||inp._sl) return; var id=inp.getAttribute('li
   if(document.activeElement===inp) show(); }
 document.addEventListener('focusin',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true);
 document.addEventListener('pointerdown',function(e){ var t=e.target; if(t&&t.tagName==='INPUT'&&t.hasAttribute('list')) suggestList(t); },true); /* πριν ανοίξει η λίστα του συστήματος */
-Object.assign(B,{suggestList:suggestList,icon:icon,iconSvg:iconSvg,toast:toast,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },dropLimbo:dropLimbo,sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
+Object.assign(B,{suggestList:suggestList,icon:icon,iconSvg:iconSvg,toast:toast,toastSoft:toastSoft,coordText:coordText,copyCoord:copyCoord,copyCoordBtn:copyCoordBtn,swipeDel:swipeDel,sheet:sheet,closeSheet:function(){ if(openSheet) openSheet.close(true,'hard'); dropLimbo(); },dropLimbo:dropLimbo,sheetBack:function(){ if(openSheet&&openSheet.el.querySelector('.shback')){ openSheet.close(false,'back'); return true; } return false; },seg:seg,longPress:longPress,ask:ask});
 })();
