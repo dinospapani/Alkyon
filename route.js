@@ -12,7 +12,7 @@
      ώστε η απόσταση από την ακτή να μετρά από την πραγματική ακτή (όχι από κελιά EMODnet ~120 m), με περιθώριο μισό κελί
    - μπαινοβγαίνει σε λιμάνι με λεπτό πλέγμα ~8 m γύρω από αρχή/τέλος, που δεν περνά από κυματοθραύστες
    - ξέρες/βράχια/ναυάγια με άγνωστο βάθος: 150 m (200 m όσα σκεπάζονται ή είναι στην επιφάνεια)· ρηχά: και τα γειτονικά κελιά
-   - ίδια ανάλυση (1/960°) για διαδρομές έως ~80 km και πλέγμα «κουμπωμένο», ώστε μικρή αλλαγή στον προορισμό να μην αλλάζει όλη τη διαδρομή
+   - ίδια ανάλυση (1/960°) για διαδρομές έως ~35–40 km (με το περιθώριο +0,6 του bbox· πιο μακριά αραιώνει — η πραγματική λύση, χοντρό+λεπτό A*, στο routeplan) και πλέγμα «κουμπωμένο», ώστε μικρή αλλαγή στον προορισμό να μην αλλάζει όλη τη διαδρομή
    - χωρίς σύνδεση με το Overpass: όπως πριν, με coast:'grid' για προειδοποίηση
    Χωρίς opt η συμπεριφορά είναι ακριβώς η παλιά (κλασική εφαρμογή). */
 (function(){
@@ -26,11 +26,12 @@ function bboxFor(a,b,mul){
 }
 function snapBB(bb){ var q=0.05; return {s:Math.floor(bb.s/q)*q,n:Math.ceil(bb.n/q)*q,w:Math.floor(bb.w/q)*q,e:Math.ceil(bb.e/q)*q}; }
 function getGrid(bb,safe){
-  if(last&&last.safe===!!safe&&bb.s>=last.s&&bb.n<=last.n&&bb.w>=last.w&&bb.e<=last.e&&Date.now()-last.t<600000) return Promise.resolve(last.g);
   var res=Math.max(RES0,Math.max(bb.n-bb.s,bb.e-bb.w)/(safe?MAXC_SAFE:MAXC));
+  /* routefix 4: η cache μόνο με ίδια ανάλυση και ίδιο «safe» → το ίδιο αίτημα δίνει πάντα την ίδια διαδρομή */
+  if(last&&last.safe===!!safe&&last.res===res&&bb.s>=last.s&&bb.n<=last.n&&bb.w>=last.w&&bb.e<=last.e&&Date.now()-last.t<600000) return Promise.resolve(last.g);
   if(!window.AlkyonBathy||!window.AlkyonBathy.fetchGrid) return Promise.reject(new Error('nodata'));
   var DB=window.AK&&window.AK.depthBest; /* dls-data Γ 1.14.222: ασφαλής διαδρομή με το συντηρητικό βάθος (ρηχότερο στη διαφωνία) — admin + testers */
-  return window.AlkyonBathy.fetchGrid(bb,res).then(function(g){ return DB&&(DB.on()||(DB.any&&DB.any()))?DB.improve(bb,g,true).then(function(g2){ return g2&&g2.safe?{w:g2.w,h:g2.h,data:g2.safe,x0:g2.x0,y0:g2.y0,dx:g2.dx,dy:g2.dy,res:g2.res,nodata:null,dls:g2.dls}:g2; }):g; }).then(function(g){ last={s:bb.s,n:bb.n,w:bb.w,e:bb.e,t:Date.now(),g:g,safe:!!safe}; return g; });
+  return window.AlkyonBathy.fetchGrid(bb,res).then(function(g){ return DB&&(DB.on()||(DB.any&&DB.any()))?DB.improve(bb,g,true).then(function(g2){ return g2&&g2.safe?{w:g2.w,h:g2.h,data:g2.safe,x0:g2.x0,y0:g2.y0,dx:g2.dx,dy:g2.dy,res:g2.res,nodata:null,dls:g2.dls}:g2; }):g; }).then(function(g){ last={s:bb.s,n:bb.n,w:bb.w,e:bb.e,t:Date.now(),g:g,safe:!!safe,res:res}; return g; });
 }
 /* route-safe: ακτογραμμή + κυματοθραύστες/μώλοι/προβλήτες από το OpenStreetMap → [[[lat,lon],…],…] (null αν δεν φορτώθηκε) */
 var OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'], osmC={};
@@ -50,12 +51,25 @@ function base(){ return (typeof window!=='undefined'&&window.ALKYON_BASE)||''; }
 function coastIndex(){ if(!cIdx) cIdx=fetch(base()+'coast/index.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); }).then(function(j){ return j.tiles||[]; }).catch(function(){ cIdx=null; return []; }); return cIdx; }
 function coastTile(n){ if(!cTiles[n]) cTiles[n]=fetch(base()+'coast/'+n+'.json').then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
     .then(function(j){ return (j.l||[]).map(function(a){ var o=[]; for(var i=0;i+1<a.length;i+=2) o.push([a[i],a[i+1]]); return o; }); }).catch(function(e){ delete cTiles[n]; throw e; }); return cTiles[n]; }
+/* routefix 2: μια γραμμή «αγγίζει» το bbox αν κάποιο ΤΜΗΜΑ της το τέμνει (όχι μόνο αν κάποια κορυφή είναι μέσα) —
+   ένας κυματοθραύστης δύο κόμβων με τα άκρα έξω από το bbox δεν πετιέται πια */
+function segHit(L,s,n,w,e){ for(var i=0;i<L.length;i++){ var a=L[i]; if(a[0]>=s&&a[0]<=n&&a[1]>=w&&a[1]<=e) return true;
+    if(i&&clipSeg(L[i-1],a,s,n,w,e)) return true; } return false; }
+function clipSeg(p,q,s,n,w,e){ var t0=0,t1=1,dx=q[1]-p[1],dy=q[0]-p[0], P=[-dx,dx,-dy,dy], Q=[p[1]-w,e-p[1],p[0]-s,n-p[0]];
+  for(var k=0;k<4;k++){ if(P[k]===0){ if(Q[k]<0) return false; } else { var r=Q[k]/P[k]; if(P[k]<0){ if(r>t1) return false; if(r>t0) t0=r; } else { if(r<t0) return false; if(r<t1) t1=r; } } } return true; }
+/* routefix 3: κάλυψη ανά πλακίδιο 1°. Πλακίδιο μέσα στην περιοχή των αρχείων coast/ αλλά χωρίς αρχείο = μόνο θάλασσα·
+   έξω από αυτήν = άγνωστο → Overpass για εκείνο το κομμάτι. → {lines, gaps:[ονόματα]} | null (κανένα αρχείο) */
 function staticLines(bb){ if(typeof fetch!=='function') return Promise.resolve(null);
-  return coastIndex().then(function(ix){ var need=[]; for(var la=Math.floor(bb.s);la<=Math.floor(bb.n);la++) for(var lo=Math.floor(bb.w);lo<=Math.floor(bb.e);lo++){ var n='c_'+la+'_'+lo; if(ix.indexOf(n)>=0) need.push(n); }
+  return coastIndex().then(function(ix){ if(!ix.length) return null; var y0=99,y1=-99,x0=999,x1=-999; ix.forEach(function(n){ var m=/^c_(-?\d+)_(-?\d+)$/.exec(n); if(m){ y0=Math.min(y0,+m[1]); y1=Math.max(y1,+m[1]); x0=Math.min(x0,+m[2]); x1=Math.max(x1,+m[2]); } });
+    var need=[], gaps=[]; for(var la=Math.floor(bb.s);la<=Math.floor(bb.n);la++) for(var lo=Math.floor(bb.w);lo<=Math.floor(bb.e);lo++){ var n='c_'+la+'_'+lo; if(ix.indexOf(n)>=0) need.push(n); else if(la<y0||la>y1||lo<x0||lo>x1) gaps.push(n); }
     if(!need.length) return null;
-    return Promise.all(need.map(coastTile)).then(function(ts){ var out=[]; ts.forEach(function(L){ L.forEach(function(ln){ if(ln.some(function(x){ return x[0]>=bb.s-0.01&&x[0]<=bb.n+0.01&&x[1]>=bb.w-0.01&&x[1]<=bb.e+0.01; })) out.push(ln); }); }); return out; }); })
+    return Promise.all(need.map(coastTile)).then(function(ts){ var out=[]; ts.forEach(function(L){ L.forEach(function(ln){ if(segHit(ln,bb.s-0.01,bb.n+0.01,bb.w-0.01,bb.e+0.01)) out.push(ln); }); }); return {lines:out,gaps:gaps}; }); })
     .catch(function(){ return null; }); }
-function coastLines(bb){ return staticLines(bb).then(function(L){ return L&&L.length?L:osmLines(bb); }); }
+/* → γραμμές (πίνακας) με .gap = true όταν κάποιο κομμάτι έμεινε χωρίς ακτογραμμή */
+function coastLines(bb){ return staticLines(bb).then(function(S){ if(!S) return osmLines(bb);
+    if(!S.gaps.length) return S.lines.length?S.lines:osmLines(bb); /* όπως πριν */
+    var gb={s:90,n:-90,w:180,e:-180}; S.gaps.forEach(function(n){ var m=/^c_(-?\d+)_(-?\d+)$/.exec(n); gb.s=Math.max(bb.s,Math.min(gb.s,+m[1])); gb.n=Math.min(bb.n,Math.max(gb.n,+m[1]+1)); gb.w=Math.max(bb.w,Math.min(gb.w,+m[2])); gb.e=Math.min(bb.e,Math.max(gb.e,+m[2]+1)); });
+    return osmLines(gb).then(function(O){ var L=S.lines.concat(O||[]); if(!O) L.gap=true; return L; },function(){ var L=S.lines.slice(); L.gap=true; return L; }); }); }
 /* σημειώνει ως εμπόδιο τα κελιά που κόβει κάθε γραμμή (δείγμα ανά 1/3 κελιού) */
 function burn(blk,g,w,h,lines,step){ if(!lines) return; for(var a=0;a<lines.length;a++){ var Ln=lines[a];
   for(var q=1;q<Ln.length;q++){ var y0=Ln[q-1][0],x0=Ln[q-1][1],y1=Ln[q][0],x1=Ln[q][1], n=Math.max(1,Math.ceil(Math.max(Math.abs((x1-x0)/g.dx),Math.abs((y1-y0)/g.dy))*(step||3)));
@@ -99,13 +113,17 @@ function toLL(P,i,j){ var g=P.g; return [g.y0+g.dy*(j+.5),g.x0+g.dx*(i+.5)]; }
 function inside(P,i,j){ return i>=0&&j>=0&&i<P.w&&j<P.h; }
 /* route-safe: από p=[lat,lon] (π.χ. θέση μέσα σε λιμάνι) ως q=[lat,lon] (κελί θάλασσας του χοντρού πλέγματος), σε πλέγμα ~FINE m
    με εμπόδια τις γραμμές του OSM (ακτή, κυματοθραύστες, μώλοι, προβλήτες). → [[lat,lon],…] από p ως q, ή null */
-function fineLeg(p,q,lines,mg){ var lat0=(p[0]+q[0])/2, kx=111320*Math.cos(lat0*R), ky=111320;
+function fineLeg(p,q,lines,mg){ /* routefix 2: πρώτα περιθώριο ~16 m· αν έτσι κλείνει στενή είσοδος λιμανιού (ή ο δρόμος κόβει γραμμή), όπως πριν ~8 m */
+  var r=fineLeg0(p,q,lines,mg,16); if(r&&!cross(r,lines)) return r; var r8=fineLeg0(p,q,lines,mg,8); return r8||r; }
+function cross(pts,lines){ for(var i=1;i<pts.length;i++){ var a=pts[i-1], b=pts[i]; for(var k=0;k<lines.length;k++){ var L=lines[k]; for(var j=1;j<L.length;j++) if(segX(a,b,L[j-1],L[j])) return true; } } return false; }
+function segX(a,b,c,d){ function o(p,q,r){ var v=(q[1]-p[1])*(r[0]-p[0])-(q[0]-p[0])*(r[1]-p[1]); return v>0?1:v<0?-1:0; } return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b); }
+function fineLeg0(p,q,lines,mg,marg){ var lat0=(p[0]+q[0])/2, kx=111320*Math.cos(lat0*R), ky=111320;
   var s=Math.min(p[0],q[0])-mg/ky, n=Math.max(p[0],q[0])+mg/ky, w=Math.min(p[1],q[1])-mg/kx, e=Math.max(p[1],q[1])+mg/kx;
   var res=Math.max(FINE,Math.max((n-s)*ky,(e-w)*kx)/420), dx=res/kx, dy=res/ky, W=Math.ceil((e-w)/dx), H=Math.ceil((n-s)/dy), N=W*H;
   var g={x0:w,y0:s,dx:dx,dy:dy}, free=new Uint8Array(N).fill(1);
-  burn(free,g,W,H,lines.filter(function(L){ return L.some(function(x){ return x[0]>=s&&x[0]<=n&&x[1]>=w&&x[1]<=e; }); }),4);
-  /* ~1 κελί (8 m) περιθώριο γύρω από ακτή/κυματοθραύστη */
-  var fr2=free.slice(); for(var jj0=0;jj0<H;jj0++) for(var ii0=0;ii0<W;ii0++){ var k0=jj0*W+ii0; if(free[k0]) continue; if(ii0>0) fr2[k0-1]=0; if(ii0<W-1) fr2[k0+1]=0; if(jj0>0) fr2[k0-W]=0; if(jj0<H-1) fr2[k0+W]=0; } free=fr2;
+  burn(free,g,W,H,lines.filter(function(L){ return segHit(L,s,n,w,e); }),4);
+  /* routefix 2: περιθώριο ~16 m (15–20 m) γύρω από ακτή/κυματοθραύστη, όχι ~8 m */
+  for(var it0=0,nIt=Math.max(1,Math.round(marg/res));it0<nIt;it0++){ var fr2=free.slice(); for(var jj0=0;jj0<H;jj0++) for(var ii0=0;ii0<W;ii0++){ var k0=jj0*W+ii0; if(free[k0]) continue; if(ii0>0) fr2[k0-1]=0; if(ii0<W-1) fr2[k0+1]=0; if(jj0>0) fr2[k0-W]=0; if(jj0<H-1) fr2[k0+W]=0; } free=fr2; }
   function ij(ll){ return [Math.floor((ll[1]-w)/dx),Math.floor((ll[0]-s)/dy)]; }
   function ok(i,j){ return i>=0&&j>=0&&i<W&&j<H&&free[j*W+i]===1; }
   /* η θάλασσα = ό,τι φτάνει κανείς από το q (κελί θάλασσας) χωρίς να κόψει γραμμή· έτσι το εσωτερικό της στεριάς δεν μετρά ποτέ ως θάλασσα,
@@ -143,9 +161,13 @@ function plan(from,to,clr,mul,opt){
       for(var dj=-rad;dj<=rad;dj++) for(var di=-rad;di<=rad;di++){ var i=c[0]+di,j=c[1]+dj; if(!inside(P,i,j)||!P.sea[j*P.w+i]) continue; var d=di*di*P.mx*P.mx+dj*dj*P.my*P.my; if(d<bd){ bd=d; best=[i,j]; } }
       return best; }
     var a=nearSea(A), b=nearSea(B); if(!a||!b) return {err:'nosea',which:a?'end':'start'};
+    /* review R1: αφετηρία/προορισμός ΠΑΝΩ σε ξέρα/ναυάγιο (≤ 1 κελί) → επιτρέπεται η ζώνη του γύρω από εκείνο το άκρο */
+    var onSh=function(pt){ var cm=Math.max(P.mx,P.my); return !!(SF&&opt&&(opt.shoals||[]).some(function(x){ return hav(pt.lat,pt.lon,+x[0],+x[1])<=cm; })); }, aIn=onSh(from), bIn=onSh(to);
     function ok(i,j){ if(!inside(P,i,j)) return false; var k=j*P.w+i; if(!P.sea[k]) return false;
       var dA, dB;
-      if(useSF&&SF.blk[k]){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); if(dA>END_FREE&&dB>END_FREE) return false; }
+      if(useSF&&SF.blk[k]){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my);
+        /* routefix 1: κοντά στα άκρα επιτρέπονται μόνο τα ρηχά (blk 1)· ξέρες/βράχια/ναυάγια (blk 2) ποτέ, εκτός από το ίδιο το κελί αφετηρίας/τέλους */
+        if(SF.blk[k]===2){ if(!((aIn&&dA<=END_FREE)||(bIn&&dB<=END_FREE)||(i===a[0]&&j===a[1])||(i===b[0]&&j===b[1]))) return false; } else if(dA>END_FREE&&dB>END_FREE) return false; } /* review R1: προορισμός/αφετηρία πάνω σε ξέρα ή ναυάγιο → επιτρέπεται η δική του ζώνη */
       if(P.dist[k]>=minClr) return true;
       if(dA==null){ dA=Math.hypot((i-a[0])*P.mx,(j-a[1])*P.my); dB=Math.hypot((i-b[0])*P.mx,(j-b[1])*P.my); } return dA<=free||dB<=free; }
     function los(p,q){ var n=Math.max(1,Math.ceil(Math.max(Math.abs(q[0]-p[0]),Math.abs(q[1]-p[1]))*2));
@@ -158,7 +180,7 @@ function plan(from,to,clr,mul,opt){
       for(var q=LA?1:0;q<cells.length-(LB?1:0);q++) pts.push(toLL(P,cells[q][0],cells[q][1]));
       if(LB){ for(var z2=LB.length-1;z2>=0;z2--) pts.push(LB[z2]); } else pts.push([to.lat,to.lon]);
       var len=0; for(var z=1;z<pts.length;z++) len+=hav(pts[z-1][0],pts[z-1][1],pts[z][0],pts[z][1]);
-      var r={pts:pts,len:len,direct:hav(from.lat,from.lon,to.lat,to.lon)}; if(SAFE){ r.coast=lines?'osm':'grid'; if(lines&&(!LA||!LB)) r.harbour='fail'; } return r; }
+      var r={pts:pts,len:len,direct:hav(from.lat,from.lon,to.lat,to.lon)}; if(SAFE){ r.coast=lines?(lines.gap?'partial':'osm'):'grid'; if(lines&&(!LA||!LB)) r.harbour='fail'; } return r; }
     function search(){
     if(los(a,b)) return SAFE&&lines?build([a,b]):{straight:true};
     /* A* */
@@ -185,10 +207,22 @@ function plan(from,to,clr,mul,opt){
     }
     var r=search();
     if(!r&&mul<3) return plan(from,to,clr,mul*2.5,opt);   /* πρώτα μεγαλύτερη περιοχή, με τους ίδιους περιορισμούς */
-    if(!r&&useSF){ useSF=false; r=search(); if(r) r.unsafe=true; } /* δεν βρέθηκε ασφαλής: μόνο γύρω από στεριά, με προειδοποίηση */
+    if(!r&&useSF){ useSF=false; r=search(); if(r){ r.unsafe=true; if(r.pts){
+        /* routefix 5: ποια κομμάτια περνούν ρηχά (1) ή εμπόδια (2) → r.bad=[[δείκτης τμήματος, είδος],…] */
+        var bad=[]; for(var z=1;z<r.pts.length;z++){ var p0=r.pts[z-1], p1=r.pts[z], ns=Math.max(2,Math.ceil(hav(p0[0],p0[1],p1[0],p1[1])/Math.max(20,Math.min(P.mx,P.my)/2))), kind=0;
+          for(var u=0;u<=ns;u++){ var c=toIJ(P,p0[0]+(p1[0]-p0[0])*u/ns,p0[1]+(p1[1]-p0[1])*u/ns); if(inside(P,c[0],c[1])){ var bk=SF.blk[c[1]*P.w+c[0]]; if(bk>kind) kind=bk; } }
+          if(kind) bad.push([z-1,kind]); }
+        r.bad=bad; } } } /* δεν βρέθηκε διαδρομή με τα όρια: μόνο γύρω από στεριά, με προειδοποίηση */
     if(!r) return {err:'nopath'};
-    if(info) r.safety=info; return r;
+    if(info) r.safety=info;
+    /* routefix 1: ξέρες/βράχια/ναυάγια κοντά στην αρχή ή στο τέλος → σημάδια ⚠ στον χάρτη */
+    if(SAFE&&opt&&opt.shoals){ var eh=[]; opt.shoals.forEach(function(x){ var la=+x[0], lo=+x[1]; if(x[2]!=null&&isFinite(+x[2])&&+x[2]>=Math.max(+opt.minDepth||0,MINDEPTH)) return; if(hav(from.lat,from.lon,la,lo)<=END_FREE+SHOAL_AWASH||hav(to.lat,to.lon,la,lo)<=END_FREE+SHOAL_AWASH) eh.push([la,lo]); }); if(eh.length) r.endHaz=eh.slice(0,30); }
+    return r;
   });
 }
-window.AlkyonRoute={plan:plan,_prep:prep,_safety:safety,_fineLeg:fineLeg,_osmLines:osmLines,_coastLines:coastLines};
+/* routefix 7: περνά η ευθεία p→q από στεριά (κατά το τελευταίο πλέγμα βάθους); null αν δεν ξέρουμε */
+function overLand(p,q){ if(!last||!last.g) return null; var g=last.g, n=Math.max(2,Math.ceil(hav(p[0],p[1],q[0],q[1])/20));
+  for(var u=0;u<=n;u++){ var la=p[0]+(q[0]-p[0])*u/n, lo=p[1]+(q[1]-p[1])*u/n, i=Math.floor((lo-g.x0)/g.dx), j=Math.floor((la-g.y0)/g.dy); if(i<0||j<0||i>=g.w||j>=g.h) return null; var v=g.data[j*g.w+i]; if(!(v>0)) return true; }
+  return false; }
+window.AlkyonRoute={overLand:overLand,_segHit:segHit,plan:plan,_prep:prep,_safety:safety,_fineLeg:fineLeg,_osmLines:osmLines,_coastLines:coastLines};
 })();
