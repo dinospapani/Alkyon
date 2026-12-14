@@ -232,7 +232,7 @@ function jigStats(){ var B2=S().raw('bites').filter(function(b){ return !b.delet
 function mineSheet(r){ var sh, nm=h('input',{type:'text',value:r.name||'','aria-label':T('Όνομα','Name')}), st=h('input',{type:'checkbox',checked:!!r.star});
   var DNt=function(x){ return x&&window.dataName?window.dataName(x):x; }, det=[DNt(r.tech),DNt(r.bait),r.rig&&B.rigName?B.rigName(r.rig):r.rig].filter(Boolean).join(' · '), nf=S().raw('bites').filter(function(b){ return !b.deleted&&b.mine===r.id; }).length;
   var b=h('div',{class:'stack'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('label',{class:'tg'},st,h('span',{text:T('★ Πάντα πρώτο','★ Always first')})),
-    det?h('p',{class:'sub',text:det}):null,h('p',{class:'sub',text:(r.prof==='shore'?T('Στεριά','Shore'):r.prof==='lake'?T('Λίμνη','Lake'):T('Σκάφος','Boat'))+(nf?' · 🐟 '+nf:'')}),
+    det?h('p',{class:'sub',text:det}):null,h('p',{class:'sub',text:(r.prof==='shore'?T('Στεριά','Shore'):r.prof==='lake'?T('Λίμνη','Lake'):T('Βάρκα','Boat'))+(nf?' · 🐟 '+nf:'')}),
     h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ var v=nm.value.trim()||r.name; S().save('tackle',Object.assign({},r,{name:v,star:st.checked})); sh.close(); draw(); }}),
     h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(r.name||'')+'»; Τα ψάρια μένουν ίδια.','Delete “'+(r.name||'')+'”? Catches stay the same.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',r.id); sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}));
   sh=B.sheet({title:T('Τα δικά σου','Yours'),body:b}); }

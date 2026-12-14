@@ -105,7 +105,7 @@ B.authForm=function(o){ o=o||{}; var mode=o.mode==='up'?'up':'in', codeType='sig
   /* αν περιμέναμε κωδικό (π.χ. πήγες στο email και γύρισες), η φόρμα ανοίγει κατευθείαν στο βήμα του κωδικού */
   var pd=!logged()&&pend(); if(pd) showCode(pd.type,pd.email,'',true);
   return f; };
-B.authSheet=function(o){ o=Object.assign({},o||{}); var sh; o.close=function(){ sh&&sh.close(); }; sh=B.sheet({title:T('Λογαριασμός','Account'),body:B.authForm(o)}); return sh; };
+B.authSheet=function(o){ o=Object.assign({},o||{}); var sh; try{ ls.set('alkyon-acct-seen',Date.now()); }catch(e){} /* nc265: πότε ρωτήθηκε για λογαριασμό */ o.close=function(){ sh&&sh.close(); }; sh=B.sheet({title:T('Λογαριασμός','Account'),body:B.authForm(o)}); return sh; };
 B.accountBtn=function(reason,label){ return h('button',{class:'btn pri',type:'button',text:label||T('Σύνδεση ή νέος λογαριασμός','Sign in or create account'),onclick:function(){ B.authSheet({reason:reason}); }}); };
 B.needAccount=function(reason,then){ if(logged()){ then&&then(); return; } B.authSheet({mode:'up',reason:reason,done:function(){ remount(); then&&then(); }}); };
 
@@ -120,9 +120,12 @@ B.newPassSheet=newPassSheet;
 /* ---------- πρόταση λογαριασμού μία φορά, μετά το πρώτο ψάρι ---------- */
 var ASK='alkyon-v4-acctask';
 function nBites(){ try{ return B.store.raw('bites').filter(function(b){ return !b.deleted; }).length; }catch(e){ return 0; } }
-B.on('store',function(k){ if(k!=='alkyon-bites'||logged()||ls.get(ASK,0)) return; if(nBites()<1) return;
+/* nc265 (Part K 110 Α3): όχι δεύτερη προτροπή λογαριασμού στη σειρά — αν μέσα στις τελευταίες 24 ώρες ρωτήθηκε ήδη (υποδοχή «Συνέχεια χωρίς λογαριασμό»,
+   «Παράλειψη» ή φόρμα λογαριασμού), το «Να κρατήσουμε αντίγραφο;» περιμένει το επόμενο ψάρι μετά από 24 ώρες */
+function askedLately(){ var t=Math.max(+ls.get('alkyon-acct-seen',0)||0,+ls.get('alkyon-acct-no',0)||0); return t&&Date.now()-t<24*3600000; }
+B.on('store',function(k){ if(k!=='alkyon-bites'||logged()||ls.get(ASK,0)) return; if(nBites()<1) return; if(askedLately()) return;
   ls.set(ASK,Date.now());
-  setTimeout(function go(n){ n=n||0; if(!logged()&&n<30&&document.querySelector('.ncsaved')){ setTimeout(function(){ go(n+1); },1000); return; } /* nc263: όχι πάνω στο μήνυμα «Αποθηκεύτηκε» */ if(logged()||document.querySelector('.sheet')){ if(!logged()) ls.set(ASK,0); return; }
+  setTimeout(function go(n){ n=n||0; if(!logged()&&n<30&&document.querySelector('.ncsaved')){ setTimeout(function(){ go(n+1); },1000); return; } /* nc263: όχι πάνω στο μήνυμα «Αποθηκεύτηκε» */ if(logged()||document.querySelector('.sheet')||askedLately()){ if(!logged()) ls.set(ASK,0); return; }
     var sh=B.sheet({title:T('Να κρατήσουμε αντίγραφο;','Keep a backup?'),body:h('div',{class:'bform'},
       h('p',{class:'sub',text:T('Το πρώτο σου ψάρι είναι μόνο σε αυτό το κινητό. Με δωρεάν λογαριασμό κρατιέται και στο cloud, ώστε να μη χαθεί αν αλλάξεις ή χάσεις το κινητό, και το βλέπεις και σε άλλη συσκευή.','Your first catch is only on this phone. With a free account it is also kept in the cloud, so it is not lost if you change or lose your phone, and you can see it on other devices.')}),
       h('button',{class:'btn pri full',type:'button',text:T('Δημιουργία λογαριασμού','Create account'),onclick:function(){ sh.close(); B.authSheet({mode:'up'}); }}),

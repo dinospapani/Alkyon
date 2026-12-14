@@ -194,7 +194,7 @@ B.lureSugSheet=function(sg){ sg=sg||suggest({}); var lt=sg.ctx.lt, body=h('div',
   var sh=B.sheet({title:T('Τεχνητό: λεπτομέρειες','Lure: details'),body:body}); return sh; };
 function k2b(ctx){ var s=ls.get('alkyon-safe',{})||{}; return s.active&&s.lure&&s.lure.light?T('με φως βάρκας','with a boat light'):null; }
 /* 4) Ημερολόγιο › «Τι μου δουλεύει»: ανά είδος, τρόπο, μέρα/νύχτα */
-var MODEN={shore:T('Ακτή','Shore'),drift:T('Κάθετο','Vertical'),troll:T('Συρτή','Trolling'),deep:T('Βαθιά','Deep')};
+var MODEN={shore:T('Στεριά','Shore'),drift:T('Κάθετο','Vertical'),troll:T('Συρτή','Trolling'),deep:T('Βαθιά','Deep')};
 B.lureWorks=function(){ var rows=collect(), sp={}, modes={};
   rows.forEach(function(r){ if(r.mode) modes[r.mode]=1; Object.keys(r.sp).forEach(function(k){ var o=r.sp[k]; if(o.unk||!(o.fish+o.lost)) return; var a=sp[k]||(sp[k]={n:0,name:o.name,latin:o.latin}); a.n+=o.fish; }); });
   var spl=Object.keys(sp).sort(function(a,b){ return sp[b].n-sp[a].n; }).slice(0,8).map(function(k){ return sp[k]; });

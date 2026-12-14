@@ -52,7 +52,7 @@ B.zoneMode=mode;
 B.zoneRule=function(z,m,d){ var r=ruleOf(z); return r?r.at(m||mode(),d||new Date()):null; };
 /* για το φύλλο της περιοχής στον χάρτη: σήμερα, για κάθε τρόπο ψαρέματος */
 B.zoneToday=function(z,d){ var r=ruleOf(z); if(!r) return null; d=d||new Date();
-  var M=[['boat',T('Σκάφος','Boat')],['shore',T('Καλάμι από ακτή','Rod from shore')],['spear',T('Ψαροντούφεκο','Spearfishing')]];
+  var M=[['boat',T('Βάρκα','Boat')],['shore',T('Καλάμι από στεριά','Rod from shore')],['spear',T('Ψαροντούφεκο','Spearfishing')]];
   var rows=M.map(function(x){ var o=r.at(x[0],d); return {m:x[0],n:x[1],k:o.k,t:o.t}; });
   return {rows:rows,off:rows.every(function(x){ return x.k!=='ban'; })}; };
 B.zoneSeasonal=function(z){ return !!(z&&(z.se===1||z.se==='Seasonal')); };

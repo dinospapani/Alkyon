@@ -192,7 +192,7 @@ function pastTrip(){ var sh, td=new Date(), today=td.getFullYear()+'-'+B.pad(td.
   var sps=h('input',{type:'text',maxlength:'80',placeholder:T('π.χ. σαργός, λιθρίνι','e.g. white bream, pandora')});
   var cn=h('input',{type:'number',min:'0',step:'1',inputmode:'numeric',value:'0'}), kg=h('input',{type:'number',min:'0',step:'0.1',inputmode:'decimal',value:'0'});
   var nt=h('textarea',{maxlength:'500',rows:'3',placeholder:T('Δόλωμα, άνεμος, τι δούλεψε','Bait, wind, what worked')}), msg=h('p',{class:'err',role:'alert'});
-  var pseg=B.seg([['boat',T('Βάρκα','Boat')],['shore',T('Ακτή','Shore')],['spear',T('Τουφέκι','Spear')],['lake',T('Λίμνη','Lake')]],prof,function(v){ prof=v; },T('Τύπος','Type'));
+  var pseg=B.seg([['boat',T('Βάρκα','Boat')],['shore',T('Στεριά','Shore')],['spear',T('Τουφέκι','Spear')],['lake',T('Λίμνη','Lake')]],prof,function(v){ prof=v; },T('Τύπος','Type'));
   function f(l,el){ return h('label',{class:'fld'},h('span',{text:l}),el); }
   function save(){ msg.textContent=''; var d=dt.value; if(!/^\d{4}-\d\d-\d\d$/.test(d)){ msg.textContent=T('Διάλεξε ημερομηνία.','Pick a date.'); return; } if(d>today){ msg.textContent=T('Η ημερομηνία είναι στο μέλλον.','The date is in the future.'); return; }
     var rec={date:d,spot:sp.value.trim(),prof:prof,tech:tc.value.trim(),species:sps.value.trim(),count:Math.max(0,Math.round(+cn.value||0)),kg:Math.max(0,+kg.value||0),notes:nt.value.trim(),manual:true};

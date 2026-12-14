@@ -1742,3 +1742,9 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .ncgnone{margin-bottom:10px}
 .bf3 .bfcard.bfmorec{padding:0} /* nc263: τα «Λοιπά» στην ίδια ευθεία με τις καρτέλες */
 .ncback{margin:0 0 12px}
+/* nc265: ώρες φραγμάτων Κύπρου (έναρξη εξόδου, έξοδος σε εξέλιξη, φύλλο φράγματος) */
+.damhint{margin:6px 0;padding:9px 12px;border-radius:12px;font:500 13.5px/1.35 var(--font);background:color-mix(in srgb,var(--accent) 10%,var(--surface-2));color:var(--ink)}
+.damhint.warn{background:color-mix(in srgb,#F5B83D 22%,var(--surface));border:1px solid #F5B83D;font-weight:650}
+/* nc265 (110 Α2): «Αποθήκευση» μέσα στο πληκτρολόγιο βάρους/μήκους· «Μήκος →» / «OK» δίπλα, δευτερεύον */
+.bf3 .nckeys .ncgo{grid-column:span 2;background:var(--surface-2);color:var(--ink);border:1.5px solid var(--line);font-size:17px}
+.bf3 .nckeys .ncsv{grid-column:span 2;background:var(--accent,#ff7a4d);color:var(--accent-ink,#1A0E08);font-size:17px;font-weight:850}

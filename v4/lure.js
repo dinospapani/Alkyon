@@ -78,7 +78,7 @@ function label(t){ if(!t) return T('άγνωστο','unknown'); var c=lureColors
 function myLures(){ var pr=B.prof?B.prof():'boat'; try{ return B.store.raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }catch(e){ return []; } }
 function spear(){ return (B.prof?B.prof():'')==='spear'; }
 /* ---------- έξοδος: τρόπος, κουτί, καλάμια ---------- */
-var MODES=[['shore',T('Ακτή','Shore')],['drift',T('Κάθετο / drift','Vertical / drift')],['troll',T('Συρτή','Trolling')],['deep',T('Βαθιά','Deep')]];
+var MODES=[['shore',T('Στεριά','Shore')],['drift',T('Κάθετο / drift','Vertical / drift')],['troll',T('Συρτή','Trolling')],['deep',T('Βαθιά','Deep')]];
 function safe(){ return ls.get('alkyon-safe',{})||{}; }
 function setSafe(patch){ var s=safe(); if(!s.active) return null; var n=Object.assign({},s,patch); ls.set('alkyon-safe',n); return n; }
 function usage(k){ var u=ls.get('alkyon-lure-usage',{})||{}; u[k]=(u[k]||0)+1; ls.set('alkyon-lure-usage',u); }
