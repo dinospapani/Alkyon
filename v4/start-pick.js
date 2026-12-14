@@ -7,7 +7,7 @@ var B=window.AK, h=B.h, T=B.T, ls=B.ls, S=B.s;
 function raw(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function put(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 var SIDE={shore:{n:T('Στεριά','Shore'),d:T('Παραλία · Βράχια · Μόλος','Beach · Rocks · Pier'),img:'alk-card-shore.jpg'},
-  boat:{n:T('Βάρκα','Offshore'),d:T('Ανοιχτή θάλασσα','Open sea'),img:'alk-card-boat.jpg'}};
+  boat:{n:T('Βάρκα','Offshore'),d:T('Ανοιχτή θάλασσα · Βάρκα','Open sea · Boat'),img:'alk-card-boat.jpg'}};
 /* εικονίδια γραμμής (ίδιο στυλ με την υπόλοιπη εφαρμογή) */
 var IC={rod:'<path d="M4 20L18.5 5.5"/><path d="M18.5 5.5c1.2-1.2 2.5-.4 2.5 1v5"/><circle cx="7.5" cy="16.5" r="2.2"/><path d="M21 11.5v2.5a1.5 1.5 0 0 1-3 0"/>',
   spear:'<path d="M2 14h13"/><path d="M15 12.5h3l4 1.5-4 1.5h-3z"/><path d="M5 14v3.5M8 14v2"/><path d="M2 11.5l2.5 2.5L2 16.5"/>',
