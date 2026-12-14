@@ -112,8 +112,9 @@ window.ALKYON_LAWS_LOCAL={
   {t:["Χειρισμός αλιεύματος και ειδικά είδη", "Handling the catch and special species"],i:[
    ["Απαγορεύεται η πώληση και κάθε εμπόριο ερασιτεχνικού αλιεύματος.", "Selling or trading recreational catch in any way is not allowed."],
    ["Κόκκινος τόνος, μακρύπτερος τόνος και ξιφίας: μόνο από επαγγελματίες με ειδική άδεια. Αν πιαστεί ζωντανός, απελευθέρωση αμέσως. Αν πεθάνει, ενημερώνεις το Λιμενικό.", "Bluefin tuna, albacore and swordfish: only by professionals with a special licence. If caught alive, release it immediately. If it dies, inform the Coast Guard."],
-   ["Λαγοκέφαλος: τοξικός, δεν τρώγεται.", "Silver-cheeked toadfish: toxic, do not eat it."]],
-   src:[["ΠΔ 373/1985, άρθρο 1 παρ. 7 · Λιμενικό, συχνές ερωτήσεις", "Presidential Decree 373/1985, art. 1 para. 7 · Coast Guard FAQ"]]},
+   ["Λαγοκέφαλος: τοξικός, δεν τρώγεται.", "Silver-cheeked toadfish: toxic, do not eat it."],
+   ["Χταπόδι: απαγορεύεται σε όλη τη χώρα η αλιεία, εκφόρτωση και εμπορία χταποδιών κάτω από 750 γραμμάρια.", "Octopus: fishing, landing and selling octopus under 750 grams is not allowed anywhere in the country."]],
+   src:[["ΠΔ 373/1985, άρθρο 1 παρ. 7 · Λιμενικό, συχνές ερωτήσεις · ΠΔ 144/1986 όπως ισχύει με το ΠΔ 62/2024 (ΦΕΚ Α' 176/7.11.2024)", "Presidential Decree 373/1985, art. 1 para. 7 · Coast Guard FAQ · Presidential Decree 144/1986 as amended by PD 62/2024 (Gazette A' 176/7.11.2024)"]]},
   {dyn:"min"},
   {t:["Προστατευόμενες περιοχές", "Protected areas"],i:[
    ["Εθνικό Θαλάσσιο Πάρκο Αλοννήσου Βορείων Σποράδων: στη ζώνη Α ερασιτεχνικό ψάρεμα μόνο στην περιοχή Α9 και μόνο με συρτή και καθετή. Στη ζώνη Β συρτή και καθετή παντού, ψαροντούφεκο μόνο σε συγκεκριμένες περιοχές. Γύρω από την Ψαθούρα (1,5 ναυτικά μίλια) καθόλου ψάρεμα.", "National Marine Park of Alonissos and the Northern Sporades: in zone A recreational fishing only in area A9 and only by trolling and hand line. In zone B trolling and hand line everywhere, spearfishing only in specific areas. No fishing at all around Psathoura (1.5 nautical miles)."],
