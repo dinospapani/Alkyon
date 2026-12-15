@@ -1756,3 +1756,6 @@ body.kbon .sheet form.bform .bfsavebar,body.kbon .sheet .bform:has(.tkpickw)>.bt
 .farnote{margin:0 0 12px;padding:12px 14px;border:1.5px solid #F5B83D;background:color-mix(in srgb,#F5B83D 16%,var(--surface))}
 .farnote p{margin:0 0 10px;font:600 15px/1.4 var(--font);color:var(--ink)}
 .farnote .acts{display:flex;gap:8px;flex-wrap:wrap}.farnote .btn{min-height:44px}
+
+/* trip-fix Ζ4 (1.14.281): θέση πάνω από τα κουμπιά ψαριού μόνο χωρίς ανοιχτό φύλλο (πριν: inline bottom + top της φόρμας = τεράστιο μήνυμα) */
+body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}

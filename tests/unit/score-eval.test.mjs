@@ -66,8 +66,8 @@ test('power: more trips and a stronger score are easier to prove; a useless scor
 test('trip snapshot (PF.scoreRows): the first two columns are exactly what scoreH kept before; the rest record core score, confidence, local wave correction and learned findings', async () => {
   const now = '2026-11-09T04:00:00Z', LEARN = { by: { sea: { ins: [{ f: 'sun', b: 1, lift: 1.6, n: 80, src: 'both' }, { f: 'wind', b: 1, lift: 1.4, n: 60, src: 'both' }] } } };
   const U = loadNew({ now, storage: { 'alkyon-fprof': 'boat' } }), O = loadOld({ now, storage: { 'alkyon-fprof': 'boat' } }), F = fakeMeteo(321, { holes: true });
-  const fc = await U.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true }), fo = await O.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true });
-  const R = U.PF.scoreRows(fc, 34.66, 33.04, { learn: LEARN }); assert.equal(R.cfg, '2026.11-1');
+  const fc = await U.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true, legacy: true }) /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: η παλιά διαδρομή· ο νέος: score-gate.test.mjs */, fo = await O.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true });
+  const R = U.PF.scoreRows(fc, 34.66, 33.04, { learn: LEARN, legacy: true }); assert.equal(R.cfg, '2026.12-1');
   /* ό,τι έγραφε το trip-extra.js της 1.14.84 */
   const old = []; fo.days.forEach(d => d.hours.forEach(x => { if (x.score == null) return; old.push([Math.floor((Date.parse(x.t + ':00Z') - fo.tz * 60000) / 3600000), x.score]); }));
   assert.ok(old.length > 20); assert.deepEqual(plain(R.h.map(r => r.slice(0, 2))), old, 'hour index and displayed score unchanged');
@@ -76,7 +76,7 @@ test('trip snapshot (PF.scoreRows): the first two columns are exactly what score
     assert.ok(Number.isInteger(core) && core >= 5 && core <= 98); assert.ok([0, 1, 2].includes(conf)); assert.ok(loc === 0 || loc === 1); assert.ok(ev === 0 || ev === 1);
     assert.equal(ev, h.learn ? 1 : 0); assert.equal(loc, h.waveOff != null ? 1 : 0); if (!ev) assert.equal(core, score, 'without findings the displayed score is the core score'); learned += ev; local += loc; });
   assert.ok(learned > 0, 'some hours had learned findings');
-  assert.deepEqual(plain(U.PF.scoreRows(null, 1, 2)), { cfg: '2026.11-1', h: [] }, 'no forecast → empty, no error');
+  assert.deepEqual(plain(U.PF.scoreRows(null, 1, 2, { legacy: true })), { cfg: '2026.12-1', h: [] }, 'no forecast → empty, no error');
   /* η αποθήκευση δεν αλλάζει την πρόγνωση */
-  assert.deepEqual(plain(await U.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true })), plain(fc));
+  assert.deepEqual(plain(await U.PF.getForecast(34.66, 33.04, F, { days: 2, learn: LEARN, ens: true, legacy: true })), plain(fc));
 });

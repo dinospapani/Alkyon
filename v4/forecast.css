@@ -713,3 +713,21 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .fbrow .nwar svg{width:14px;height:14px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:2.4}
 .fbrow .skyw svg{width:22px;height:22px}
 .fbsheet .sc.lv-poor{color:color-mix(in srgb,var(--poor) 70%,var(--ink))}
+/* fc-week (1.14.274): καλύτερη μέρα της εβδομάδας + chips είδους-στόχου */
+.fcabest{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;width:100%;min-height:52px;margin:0 0 8px;padding:6px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-align:left}
+.fcabest span{font:700 13px var(--font);letter-spacing:.02em;color:var(--ink-2)}.fcabest b{font:800 16px var(--font)}.fcabest .sc{grid-row:1/span 2;grid-column:2;font:800 16px var(--font);font-style:normal;padding:4px 10px;border-radius:999px}
+.fcabest.on{border-color:var(--ink-2)}
+.fcasprow{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fcasprow::-webkit-scrollbar{display:none}
+.fcaspc{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink-2);font:700 14px var(--font);white-space:nowrap}
+.fcaspc.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+/* score-gate (Λ): γραμμές ομάδων του νέου «Γιατί»: όνομα και αιτίες σε δύο γραμμές */
+.fbwhy .fbr2 .fbl{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;min-width:0}
+.fbwhy .fbr2 .fbl b{font-size:15px}
+.fbwhy .fbr2 .fbl small{font-size:13px;color:var(--ink-2);line-height:1.25}
+.fbwhy .fbsea{font-weight:700;font-size:15px;margin:4px 0 8px}
+.fbwhy .fbsea.bad{color:var(--danger,#e5484d)}
+/* score-gate: ⚠ μόνο σε προφυλαγμένα νερά (κεχριμπαρί, πάντα με εικονίδιο και λέξη) */
+.fcasea.shel{background:rgba(227,189,91,.16);color:#E3BD5B;border-left:4px solid #E3BD5B}
+.fcapill.shel{background:rgba(227,189,91,.18);color:#E3BD5B;border:1px solid #E3BD5B}
+body.light .fcasea.shel,body.light .fcapill.shel{color:#A15C00;border-color:#A15C00}

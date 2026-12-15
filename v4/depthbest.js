@@ -40,7 +40,7 @@ function sIdx(){ if(!SP) SP=idx('../sdb/cy/index.json'); return SP; }
 function img(url,dec){ if(CELLS[url]) return CELLS[url];
   CELLS[url]=new Promise(function(res){ var im=new Image(); im.onload=function(){ try{ var c=document.createElement('canvas'); c.width=im.width; c.height=im.height; var x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(im,0,0);
       var d=x.getImageData(0,0,im.width,im.height).data, n=im.width*im.height, out=new Float32Array(n); for(var i=0;i<n;i++){ var o=i*4; out[i]=d[o+3]>0?dec(d[o],d[o+1]):NaN; } res({W:im.width,H:im.height,v:out}); }catch(e){ res(null); } };
-    im.onerror=function(){ res(null); }; if(/^https?:/.test(url)) im.crossOrigin='anonymous'; /* depth 1.14.266: πακέτα από άλλο origin → CORS */ if(B.dlsImg&&/^data\//.test(url)) B.dlsImg(url.slice(5)).then(function(u){ if(u) im.src=u; else res(null); }); else im.src=url; }); /* cyzones: και από ιδιωτικό χώρο */
+    im.onerror=function(){ res(null); }; if(/^https?:/.test(url)) im.crossOrigin='anonymous'; /* depth 1.14.266: πακέτα από άλλο origin → CORS */ if(B.dlsImg&&/^data\//.test(url)) B.dlsImg(url.slice(5)).then(function(u){ if(u){ var fr=function(){ try{ URL.revokeObjectURL(u); }catch(x){} }; im.addEventListener('load',fr); im.addEventListener('error',fr); im.src=u; } else res(null); }); else im.src=url; }); /* cyz-p2 Z5: το blob URL ελευθερώνεται μετά τη φόρτωση */ /* cyzones: και από ιδιωτικό χώρο */
   return CELLS[url]; }
 function hit(c,b){ var s=c.n-c.px[1]*c.st, e=c.w+c.px[0]*c.st; return !(s>b.n||c.n<b.s||c.w>b.e||e<b.w); }
 /* section-land 1.14.223 (Dinos 9/12 13:56): ΑΦΑΙΡΕΘΗΚΕ η «ρηχότερη γειτονική τιμή» του 1.14.222 — γέμιζε τα νησάκια με νερό.

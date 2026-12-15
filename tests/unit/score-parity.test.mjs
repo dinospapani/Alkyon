@@ -95,7 +95,7 @@ test('golden master: the whole forecast (getForecast: hours, safe hours, day bes
       for (const [storage, opt] of [[{ 'alkyon-fprof': 'boat' }, { days: 3 }], [{}, { days: 7, ens: true }], [{ 'alkyon-fprof': 'shore', 'alkyon-limits': JSON.stringify({ wind: 18, wave: 1.4, gust: 30 }) }, { days: 14, learn: LEARN }],
         [{ 'alkyon-fprof': 'spear' }, { days: 5, learn: LEARN, chl: 0.08, thd: 25 }], [{ 'alkyon-fprof': 'lake' }, { days: 4, learn: false }], [null, { days: 6, sp: SQUID, learn: LEARN }], [{ 'alkyon-advsp': 'Σαργός' }, { days: 7, sp: SARGO, learn: LEARN, ens: true }], [null, {}]]) {
         const F = fakeMeteo(seed * 100 + n, { tz, zone, holes: n % 3 === 0 }), A = loadOld({ now, storage }), B = loadNew({ now, storage });
-        const a = plain(await A.PF.getForecast(lat, lon, F, opt)), b = plain(await B.PF.getForecast(lat, lon, F, opt));
+        const a = plain(await A.PF.getForecast(lat, lon, F, opt)), b = plain(await B.PF.getForecast(lat, lon, F, Object.assign({ legacy: true }, opt))); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: η ισοτιμία ελέγχει την παλιά διαδρομή (opt.legacy)· ο νέος βαθμός 2026.12-2 έχει δικά του tests */
         assert.ok(a.days.length >= 1 && a.days[0].hours.length >= 20, 'the forecast has days and hours');
         assert.deepEqual(b, a, `seed ${seed} now ${now} opt ${JSON.stringify(opt)}`); n++; }
   assert.equal(n, 120);
@@ -107,9 +107,9 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
     const cfg = () => ({ places: [{ name: 'Λεμεσός', lat: 34.66, lon: 33.04 }, { name: 'Πάφος', lat: 34.75, lon: 32.4 }], threshold: 60, notified: {}, pressure: true, turn: true, wind: true, lang, sp, limits,
       plans: [{ date: '2026-11-11', name: 'Λεμεσός', lat: 34.66, lon: 33.04 }], area: { name: 'Κύπρος', lat: 34.9, lon: 33.2 } });
     const A = loadOld({ now, storage: null }), B = loadNew({ now, storage: null }), F = fakeMeteo(40 + n);
-    const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(cfg(), F));
+    const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(Object.assign(cfg(), { legacy: true }), F)); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     assert.deepEqual(b, a, `now ${now} lang ${lang}`);
-    const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7 });
+    const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     for (const thr of [40, 55, 70, 85]) { assert.deepEqual(plain(B.PF.findIdeal(fb, thr)), plain(A.PF.findIdeal(fa, thr))); assert.deepEqual(plain(B.PF.goodDays(fb, thr)), plain(A.PF.goodDays(fa, thr))); }
     n++; }
   assert.equal(n, 16);
@@ -118,12 +118,14 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
 test('golden master: every other function of forecast.js is unchanged (sun, moon, solunar, pressure events)', () => {
   const A = loadOld({ now: '2026-11-09T04:00:00Z' }), B = loadNew({ now: '2026-11-09T04:00:00Z' });
   assert.deepEqual(Object.keys(A.PF).filter(k => !(k in B.PF)), [], 'nothing was removed from PF');
-  assert.deepEqual(Object.keys(B.PF).filter(k => !(k in A.PF)).sort(), ['readiness', 'scoreConfig', 'scoreHour', 'scoreRows', 'session', 'userPrefs'], 'only the new score entries were added (1.14.86: + session, the valid-trip rule; 1.14.87: + userPrefs, which user settings the server and watch score with, + readiness, the data meter; none of them scores anything)');
+  assert.deepEqual(Object.keys(B.PF).filter(k => !(k in A.PF)).sort(), ['explainHour2', 'readiness', 'scoreConfig', 'scoreConfig2', 'scoreHour', 'scoreRows', 'session', 'userPrefs'], 'only the new score entries were added (score-gate 1.14.284: + explainHour2, + scoreConfig2, the new Index (declared); 1.14.86: + session, the valid-trip rule; 1.14.87: + userPrefs, which user settings the server and watch score with, + readiness, the data meter; none of them scores anything)');
   for (const [lat, lon, tz] of [[34.66, 33.04, 120], [37.94, 23.64, 120], [-33.9, 151.2, 660], [69.6, 18.9, 60]]) for (const d of ['2026-01-10', '2026-06-21', '2026-11-18', '2026-12-25']) {
     assert.equal(JSON.stringify(B.PF.sunMoon(d, lat, lon, tz)), JSON.stringify(A.PF.sunMoon(d, lat, lon, tz)));
     const ms = Date.parse(d + 'T00:00:00Z'); assert.equal(JSON.stringify(B.PF.solunarPeriods(ms, ms + 864e5, lat, lon)), JSON.stringify(A.PF.solunarPeriods(ms, ms + 864e5, lat, lon)));
     assert.equal(JSON.stringify(B.PF.moonPhase(ms)), JSON.stringify(A.PF.moonPhase(ms))); }
-  for (const sp of [undefined, null, SQUID, SWORD, SARGO, { n: 'Παλαμίδα' }, { n: 'Συναγρίδα' }]) assert.equal(JSON.stringify(B.PF.moonInfo(sp)), JSON.stringify(A.PF.moonInfo(sp)));
+  /* score-gate 1.14.284 (δηλωμένη αλλαγή): το κείμενο σελήνης του σαργού διορθώθηκε (Giacalone 2022 δεν εξετάζει τη σελήνη) και της παλαμίδας («Μεγάλα πελαγικά»: η Andrzejaczek 2024 δεν αφορά σκουμπρί/σαφρίδι)· έλεγχος πηγών 14/12 */
+  for (const sp of [undefined, null, SQUID, SWORD, { n: 'Συναγρίδα' }]) assert.equal(JSON.stringify(B.PF.moonInfo(sp)), JSON.stringify(A.PF.moonInfo(sp)));
+  assert.match(B.PF.moonInfo(SARGO).el, /δεν εξετάζει τη σελήνη/); assert.equal(B.PF.moonInfo(SARGO).k, 'none'); assert.match(B.PF.moonInfo({ n: 'Παλαμίδα' }).el, /^Μεγάλα πελαγικά/); assert.equal(B.PF.moonInfo({ n: 'Σκουμπρί' }).k, null);
   for (const w of [0, 3, 11, 22, 40, 70]) assert.equal(B.PF.bft(w), A.PF.bft(w));
   assert.equal(JSON.stringify(B.PF.lims()), JSON.stringify(A.PF.lims()));
 });

@@ -50,7 +50,10 @@ function platform(){ try{ var c=window.Capacitor; if(c&&typeof c.getPlatform==='
 function scoreSnap(){
   var s=st(); if(!s.active||!s.id||!window.PF) return; var cur=ls.get('alkyon-tscore',null); if(cur&&cur.id===s.id&&(cur.snap||!snapOk())) return; /* stage2: με «Ναι» μέσα στην έξοδο ξανατρέχει για να προστεθεί το στιγμιότυπο (θα σημειωθεί ως αργό αν πέρασαν > 10′) */
   var p=pos(); if(!p) return;
-  PF.getForecast(+p.lat,+p.lon,undefined,{days:2}).then(function(fc){ var out=[], cfg=null;
+  /* cond-v2 Α4: ίδια διόρθωση κύματος με την κάρτα και τα ψάρια (πριν: καμία). ΚΑΝΟΝΑΣ ML: εδώ μόνο ό,τι ήξερε η πρόγνωση στην αρχή της εξόδου·
+     οι συνθήκες των ψαριών (cond) δεν μπαίνουν ποτέ ως features του μοντέλου «≥ 1 ψάρι». */
+  var wf=B.waveFactor?B.waveFactor(+p.lat,+p.lon):1;
+  PF.getForecast(+p.lat,+p.lon,B.wfFetch?B.wfFetch(wf):undefined,{days:2}).then(function(fc){ var out=[], cfg=null;
     /* 1.14.85 (P1.2): μαζί με τον βαθμό κρατιούνται ο βαθμός πυρήνα, η βεβαιότητα, αν υπήρχε τοπική διόρθωση κύματος και αν εφαρμόστηκαν κοινά ευρήματα,
        και η έκδοση των βαρών (scoreCfg). Έτσι αργότερα μετριέται αν αυτά προβλέπουν κάτι. Οι δύο πρώτες στήλες μένουν όπως ήταν. */
     try{ if(PF.scoreRows){ var R=PF.scoreRows(fc,+p.lat,+p.lon); out=R.h; cfg=R.cfg; } }catch(e){ out=[]; }
@@ -70,7 +73,7 @@ function condH(t){
     var ts=(j.hourly&&j.hourly.time)||[], ps=(j.hourly&&j.hourly.pressure_msl)||[], ws=(j.hourly&&j.hourly.wind_speed_10m)||[], byH={};
     ts.forEach(function(x,i){ byH[Math.floor(Date.parse(x+'Z')/3600000)]={p:ps[i],w:ws[i]}; });
     var out=[]; for(var hh=Math.floor(t.startMs/3600000);hh<=Math.floor((t.endMs-1)/3600000);hh++){ var a=byH[hh], b=byH[hh-3]; if(!a||typeof a.p!=='number') continue;
-      var d=b&&typeof b.p==='number'?a.p-b.p:null, pt=d==null?2:d<=-3?0:d<=-1?1:d>=1?3:2; out.push([hh,pt,typeof a.w==='number'?Math.round(a.w*10)/10:null]); }
+      var d=b&&typeof b.p==='number'?a.p-b.p:null, pt=d==null?'stable':d<=-3?'fast':d<=-1?'slow':d>=1?'rise':'stable'; out.push([hh,pt,typeof a.w==='number'?Math.round(a.w*10)/10:null]); } /* cond-v2 Α3: ptrend πάντα λέξη (παλιές έξοδοι έχουν 0–3· το personal.js διαβάζει και τα δύο) */
     if(!out.length) return false; patchTrip(t.id,{condH:out}); return true; });
 }
 B.on('tripend',function(e){ var id=e&&e.id; if(!id) { ls.set('alkyon-tscore',null); return; }

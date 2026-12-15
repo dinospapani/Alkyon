@@ -8,13 +8,24 @@ var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, el=null, tm=null;
 function tripOn(){ try{ return !!(B.trip&&B.trip.active()); }catch(e){ return false; } }
 function hm(ms){ var d=new Date(ms); return B.pad(d.getHours())+':'+B.pad(d.getMinutes()); }
 function km(a,b,c,d){ var r=Math.PI/180, x=(d-b)*r*Math.cos((a+c)/2*r), y=(c-a)*r; return Math.sqrt(x*x+y*y)*6371; }
+var bw={fc:null,lat:0,lon:0,t:0,busy:false,fail:0};
+function boatHour(){ var p=null; try{ p=B.lastPos(); }catch(e){} if(!p||typeof p.lat!=='number'||!window.PF||!PF.getForecast) return null; var now=Date.now();
+  var far=!bw.fc||Math.abs(bw.lat-p.lat)>0.045||Math.abs(bw.lon-p.lon)>0.055, old=now-bw.t>25*60000;
+  if((far||old)&&!bw.busy&&now-bw.fail>60000&&navigator.onLine!==false){ bw.busy=true; var la=p.lat, lo=p.lon; PF.getForecast(la,lo,undefined,{days:2}).then(function(fc){ bw.busy=false; if(fc&&fc.days){ bw.fc=fc; bw.lat=la; bw.lon=lo; bw.t=Date.now(); if(el) paint(); } else bw.fail=Date.now(); }).catch(function(){ bw.busy=false; bw.fail=Date.now(); }); }
+  var fc=bw.fc; if(!fc||now-bw.t>3*3600000||Math.abs(bw.lat-p.lat)>0.2||Math.abs(bw.lon-p.lon)>0.25) return null;
+  var tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(now+tz*60000).toISOString().slice(0,13), q=null; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(x){ if(!q&&x&&x.t&&x.t.slice(0,13)>=nowK) q=x; }); }); return q; }
+B.bigTripWx=boatHour; /* για τα tests */
 function info(){ var out=[], now=Date.now(), s=null; try{ s=B.trip.state(); }catch(e){}
   out.push([hm(now),T('ώρα','time')]);
   if(s&&s.due){ var m=Math.round((s.due-now)/60000); out.push([hm(s.due),m>=0?T('επιστροφή · σε ','back · in ')+(m>=60?Math.floor(m/60)+T('ω ','h ')+(m%60)+'′':m+'′'):T('πέρασε η ώρα επιστροφής','past return time')]); }
   try{ var sm=B.smart&&B.smart.state(), p=B.lastPos(); if(sm&&sm.home&&p&&B.prof()==='boat'){   /* trip-type: απόσταση λιμανιού μόνο στη βάρκα */ var d=km(p.lat,p.lon,sm.home.lat,sm.home.lon)*1.1, nm=d/1.852, eta=nm/(sm.cruise||15)*60; out.push([nm<10?B.num(nm,1)+' nm':Math.round(nm)+' nm',T('λιμάνι · ~','port · ~')+Math.max(1,Math.round(eta))+'′']); } }catch(e){}
-  try{ var fc=(ls.get('alkyon-fc7',null)||{}).fc, d0=new Date(), td=d0.getFullYear()+'-'+B.pad(d0.getMonth()+1)+'-'+B.pad(d0.getDate()), q=null;
-    (fc&&fc.days||[]).forEach(function(d){ if(d.date===td) (d.hours||[]).forEach(function(x){ if(x.hr===d0.getHours()) q=x; }); });
-    if(q&&q.wind!=null){ var U=window.AlkyonUnits; out.push([U&&U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:Math.round(q.wind)+' kn',T('άνεμος','wind')+(q.wave!=null?' · '+B.num(q.wave,1)+' m':'')]); } }catch(e){}
+  /* trip-fix Ζ3 (Dinos 14/12 17:41: 17 nm από το λιμάνι, καιρός του τόπου της Πρόγνωσης): καιρός στη ΘΕΣΗ του σκάφους, όπως η πάνω μπάρα του Χάρτη σε έξοδο
+     (PF.getForecast στο σημείο, ξανά κάθε 25′ ή ~5 km)· χωρίς θέση GPS, κανένας καιρός (όχι του τόπου). Άνεμος και κύμα σε χωριστά κουτάκια. */
+  try{ var q=boatHour(); if(q&&q.wind!=null){ var U=window.AlkyonUnits; out.push([U&&U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:Math.round(q.wind)+' kn',T('άνεμος εδώ','wind here')]);
+      /* wave-one: «στο σημείο · ανοιχτά» όταν διαφέρουν > 0,2 m (B.waveAt στη θέση του σκάφους) */
+      var p2=B.lastPos&&B.lastPos(), wn=p2&&B.waveNow?B.waveNow(p2.lat,p2.lon,Date.now()):null; if(p2&&B.waveDay&&!wn) B.waveDay(p2.lat,p2.lon).then(function(m){ if(m&&el) paint(); });
+      if(wn&&wn.diff) out.push([U&&U.wave?U.wave(wn.spot):B.num(wn.spot,1)+' m',T('κύμα εδώ · ανοιχτά ','waves here · offshore ')+B.num(wn.open,1)+' m']);
+      else if(q.wave!=null) out.push([U&&U.wave?U.wave(q.wave):B.num(q.wave,1)+' m',T('κύμα εδώ','waves here')]); } }catch(e){}
   return out; }
 function counts(){ try{ return B.tripCounts(); }catch(e){ return {n:0,miss:0,pest:0}; } }
 function hold(btn,ms,fn){ var t=null; btn.addEventListener('pointerdown',function(){ btn.classList.add('hold'); clearTimeout(t); t=setTimeout(function(){ btn.classList.remove('hold'); fn(); },ms); });
@@ -40,7 +51,7 @@ function open(){
   hold(mob,900,function(){ if(B.mob) B.mob(); flash(mob); });
   /* quicklog 2β: τα 2 πρώτα είδη του «Ποιο ψάρι;» (στόχοι εξόδου πρώτοι) ως μεγάλα κουμπιά, ένα πάτημα· σταθερή σειρά σε όλη την έξοδο */
   var qs=B.qlBig?B.qlBig():[], spRow=qs.length?h('div',{class:'btrow btsp'+(qs.length===1?' one':'')}):null;
-  qs.forEach(function(it){ var nm=EN&&window.spName?window.spName(it.n):it.n, bb=h('button',{type:'button',class:'btb btm bt-sp'},h('span',{class:'bti',text:'🐟'}),h('span',{text:'+ '+nm})); bb.addEventListener('click',function(){ if(B.qlLog) B.qlLog(it,'big'); flash(bb); }); spRow.append(bb); });
+  qs.forEach(function(it){ var nm=EN&&window.spName?window.spName(it.n):it.n, bb=h('button',{type:'button',class:'btb btm bt-sp','aria-label':'+ '+nm},h('span',{class:'bti','aria-hidden':'true',text:'🐟'}),h('span',{class:'btspn',text:'+ '+nm})); /* trip-fix Ζ2: το όνομα κόβεται με «…», ολόκληρο στο aria-label */ bb.addEventListener('click',function(){ if(B.qlLog) B.qlLog(it,'big'); flash(bb); }); spRow.append(bb); });
   /* στάδιο 5 (28/11/2026): «Σημείο» (αποθήκευση εδώ με ένα πάτημα, όνομα με την ώρα) και «Άγκυρα» (συναγερμός άγκυρας του χάρτη) */
   var spot=h('button',{type:'button',class:'btb btm bt-spot'},h('span',{class:'bti',text:'📍'}),h('span',{text:T('Σημείο εδώ','Spot here')}));
   var anc=h('button',{type:'button',class:'btb btm bt-anc'},h('span',{class:'bti',text:'⚓'}),h('span',{class:'btal',text:T('Άγκυρα','Anchor')}));

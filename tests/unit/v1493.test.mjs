@@ -16,7 +16,7 @@ const META = { at: Date.parse(NOW) + 4000, app: '1.14.93', pf: 'android', prof: 
 
 test('snapshot: one row per forecast hour with the exact inputs the score saw, their quality and source', async () => {
   const { U, fc } = await setup(), s = plain(SN.build(fc, LAT, LON, U.PF, META));
-  assert.equal(s.v, 1); assert.equal(s.at, META.at); assert.equal(s.app, '1.14.93'); assert.equal(s.pf, 'android'); assert.equal(s.cfg, '2026.11-1'); assert.equal(s.prof, 'boat');
+  assert.equal(s.v, 1); assert.equal(s.at, META.at); assert.equal(s.app, '1.14.93'); assert.equal(s.pf, 'android'); assert.equal(s.cfg, '2026.12-1') /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ best-window */; assert.equal(s.prof, 'boat');
   assert.ok(SN.valid(s)); const hs = fc.days.flatMap((d, di) => d.hours.filter(x => x.score != null).map(x => ({ x, d, di }))); assert.equal(s.h.length, hs.length); assert.ok(s.h.length > 20);
   for (const c of ['wind', 'gust', 'wave', 'pressure', 'pressureTrend', 'sst', 'airTemp', 'rainProb', 'rainMm', 'cloud', 'moonPhase', 'minute', 'month']) assert.ok(s.cols.includes(c), c);
   /* κάθε τιμή είναι ακριβώς το input του βαθμού εκείνης της ώρας */

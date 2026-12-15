@@ -19,114 +19,13 @@
 var EN=window.LANG==='en', T=function(a,b){ return EN?b:a; };
 var STEP=0.01, LAT_TOP=42, LON_LEFT=19; /* κοινό πλέγμα όλων των πλακιδίων */
 
-/* ---------- φυσική ---------- */
-var g=9.81;
-/* SPM 1984: fetch- και duration-limited· ρηχά νερά (εξ. 3-39) όταν το βάθος περιορίζει */
-function hsWind(u10,fkm,durH,depth){
-  if(!(u10>0.2)) return 0;
-  var ua=0.71*Math.pow(u10,1.23), U2=ua*ua, F=fkm*1000;
-  if(durH>0&&isFinite(durH)){ var t=durH*3600, Fd=(U2/g)*Math.pow((g*t/ua)/68.8,1.5); if(Fd<F) F=Fd; }
-  var gF=g*F/U2, deep=Math.min(0.0016*Math.sqrt(gF),0.2433);
-  if(depth>0&&isFinite(depth)){
-    var A=Math.tanh(0.530*Math.pow(g*depth/U2,0.75));
-    if(A<0.98){ var sh=0.283*A*Math.tanh(0.00565*Math.sqrt(gF)/A); return Math.min(sh,deep)*U2/g; }
-  }
-  return deep*U2/g;
-}
-/* SPM 1984 περίοδος κορυφής κύματος ανέμου (βαθιά: 3-34, ρηχά: 3-40), με το ίδιο ενεργό fetch/διάρκεια */
-function tpWind(u10,fkm,durH,depth){
-  if(!(u10>0.2)) return 0;
-  var ua=0.71*Math.pow(u10,1.23), U2=ua*ua, F=fkm*1000;
-  if(durH>0&&isFinite(durH)){ var t=durH*3600, Fd=(U2/g)*Math.pow((g*t/ua)/68.8,1.5); if(Fd<F) F=Fd; }
-  var gF=g*F/U2, deep=Math.min(0.2857*Math.pow(gF,1/3),8.134);
-  if(depth>0&&isFinite(depth)){ var B=Math.tanh(0.833*Math.pow(g*depth/U2,0.375)); if(B<0.98){ var sh=7.54*B*Math.tanh(0.0379*Math.pow(gF,1/3)/B); return Math.min(sh,deep)*ua/g; } }
-  return deep*ua/g;
-}
-function swellOpen(fkm){ return Math.max(0,Math.min(1,(fkm-5)/55)); }
-function clamp01(x){ return x<0?0:x>1?1:x; }
-var LV=[
-  {max:0.5, el:'Ήρεμη / λεία', en:'Calm / smooth', r:'< 0,5 m', ren:'< 0.5 m'},
-  {max:1.25,el:'Ελαφρά κυματώδης', en:'Slight', r:'0,5–1,25 m', ren:'0.5–1.25 m'},
-  {max:2.5, el:'Μέτρια', en:'Moderate', r:'1,25–2,5 m', ren:'1.25–2.5 m'},
-  {max:1e9, el:'Ταραγμένη', en:'Rough', r:'≥ 2,5 m', ren:'≥ 2.5 m'}
-];
-var BOUNDS=[0.5,1.25,2.5];
-var GS=[[0,[52,168,120]],[0.25,[52,168,120]],[0.875,[240,200,80]],[1.875,[238,136,62]],[3,[208,66,72]]];
-function grad(h){
-  if(window.ALKYON_WAVEGRAD) return window.ALKYON_WAVEGRAD(h); /* v31z525: η v4 χρησιμοποιεί την κλίμακα του Windy (γαλάζιο → μπλε → μωβ) */
-  if(!(h>0)) return GS[0][1];
-  for(var i=1;i<GS.length;i++){ if(h<=GS[i][0]){ var a=GS[i-1], b=GS[i], t=(h-a[0])/(b[0]-a[0]); return [a[1][0]+(b[1][0]-a[1][0])*t,a[1][1]+(b[1][1]-a[1][1])*t,a[1][2]+(b[1][2]-a[1][2])*t]; } }
-  return GS[GS.length-1][1];
-}
-function levelOf(h){ for(var i=0;i<LV.length;i++) if(h<LV[i].max) return i; return LV.length-1; }
-function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
-
-/* ---------- πλακίδια ---------- */
-var IDXJ=null, IDXP=null, TL={};
-function pad(n,w){ var s=String(Math.abs(n)); while(s.length<w) s='0'+s; return s; }
-function tkey(la,lo){ return 'N'+pad(la,2)+'E'+pad(lo,3); }
+/* ---------- φυσική + πλακίδια: από το seastate-core.js (wave-one 1.14.283· μία φυσική για Χάρτη, Πρόγνωση, Έξοδο, ψάρια) ---------- */
+var SC=window.AlkyonSeaCore; if(!SC) return;
+var g=9.81, hsWind=SC.hsWind, tpWind=SC.tpWind, swellOpen=SC.swellOpen, clamp01=SC.clamp01, LV=SC.LV, BOUNDS=SC.BOUNDS, GS=SC.GS, grad=SC.grad, levelOf=SC.levelOf, adiff=SC.adiff;
+var IDXJ=null, IDXP=null, TL=SC.TL, pad=SC.pad, tkey=SC.tkey, rle=SC.rle, bytes=SC.bytes, decodeTile=SC.decodeTile, tileAt=SC.tileAt, cellAt=SC.cellAt, qkm=SC.qkm, fetchKm=SC.fetchKm, swellExpo=SC.swellExpo, fetchEff=SC.fetchEff, distKm=SC.distKm, depthM=SC.depthM, loadTile=SC.loadTile;
 function tileInView(k,b){ var la=parseInt(k.substr(1,2),10), lo=parseInt(k.substr(4),10); return la+1>b.getSouth()&&la<b.getNorth()&&lo+1>b.getWest()&&lo<b.getEast(); }
-function loadIndex(){
-  if(IDXP) return IDXP;
-  IDXP=fetch((window.ALKYON_BASE||'')+'cx_index.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(function(j){ IDXJ=(j&&Array.isArray(j.tiles))?j:{tiles:[]}; return IDXJ; })
-    .catch(function(){ IDXP=null; IDXJ=null; return null; });
-  return IDXP;
-}
+function loadIndex(){ if(IDXP) return IDXP; IDXP=SC.loadIndex().then(function(j){ IDXJ=j; if(!j) IDXP=null; return j; }); return IDXP; }
 function hasTile(key){ return !!(IDXJ&&IDXJ.tiles.indexOf('cx_'+key)>=0); }
-function rle(s,n,cb){ var i=0,pos=0,on=0; while(i<s.length&&pos<n){ var v=0,sh=0,b; do{ b=s.charCodeAt(i++); v|=(b&127)<<sh; sh+=7; }while(b&128&&i<s.length); if(on) cb(pos,Math.min(n,pos+v)); pos+=v; on^=1; } return pos===n; }
-function bytes(b64){ var s=atob(b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
-function decodeTile(j){
-  try{
-    var n=j.w*j.h, idx=new Int32Array(n).fill(-1), k=0;
-    if(!rle(atob(j.cells),n,function(a,b){ for(var q=a;q<b;q++) idx[q]=k++; })||k!==j.n) return null;
-    var f=bytes(j.f); if(f.length!==k*16) return null;
-    var d=j.d?bytes(j.d):null, z=j.z?bytes(j.z):null;
-    var rings=[];
-    (j.land||[]).forEach(function(fl){
-      var m=fl.length>>1, xy=new Float64Array(fl.length), x=0, y=0, mnx=1e9, mny=1e9, mxx=-1e9, mxy=-1e9;
-      for(var i=0;i<m;i++){ x+=fl[2*i]; y+=fl[2*i+1]; var lo=x/1e5, la=y/1e5; xy[2*i]=lo; xy[2*i+1]=la; if(lo<mnx) mnx=lo; if(lo>mxx) mxx=lo; if(la<mny) mny=la; if(la>mxy) mxy=la; }
-      rings.push({xy:xy,b:[mnx,mny,mxx,mxy]});
-    });
-    return {lat1:j.lat1,lon0:j.lon0,w:j.w,h:j.h,idx:idx,f:f,d:d,z:z,rings:rings,hasLand:Array.isArray(j.land)};
-  }catch(e){ return null; }
-}
-function loadTile(key){
-  var o=TL[key]; if(o) return o.p;
-  o={st:'loading'}; TL[key]=o;
-  o.p=fetch((window.ALKYON_BASE||'')+'cx_'+key+'.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(function(j){ o.t=decodeTile(j); o.st=o.t?'ok':'bad'; })
-    .catch(function(){ o.st='bad'; setTimeout(function(){ if(TL[key]===o) delete TL[key]; },60000); });
-  return o.p;
-}
-function tileAt(lat,lon){ var o=TL[tkey(Math.floor(lat),Math.floor(lon))]; return o&&o.st==='ok'?o.t:null; }
-/* κελί: {t,k} */
-function cellAt(lat,lon){
-  var t=tileAt(lat,lon); if(!t) return null;
-  var c=Math.floor((lon-t.lon0)/STEP), r=Math.floor((t.lat1-lat)/STEP); if(c<0||r<0||c>=t.w||r>=t.h) return null;
-  var k=t.idx[r*t.w+c]; return k<0?null:{t:t,k:k};
-}
-function qkm(q){ return q<=200?q*0.25:50+(q-200)*3; }
-function fetchKm(cl,dir){
-  var x=((dir%360)+360)%360/22.5, i0=Math.floor(x)%16, i1=(i0+1)%16, t=x-Math.floor(x), F=cl.t.f, k=cl.k*16;
-  return qkm(F[k+i0])*(1-t)+qkm(F[k+i1])*t;
-}
-/* v31z384 · Κύμα που «στρίβει» γύρω από ακρωτήρια (περίθλαση) και προς την ακτή στα ρηχά (διάθλαση), κατά προσέγγιση:
-   αντί για μία μόνο κατεύθυνση, το κύμα έρχεται σε μια βεντάλια γύρω από την κύρια κατεύθυνση (κατανομή cos^2s).
-   Πίσω από ακρωτήριο φτάνει μέρος της ενέργειας από τις γειτονικές κατευθύνσεις που είναι ανοιχτές.
-   Στα ρηχά (βάθος < μισό μήκος κύματος) η βεντάλια ανοίγει, γιατί το κύμα στρέφεται προς την ακτή.
-   Ύψος = ύψος ανοιχτά × √(μέση ενέργεια που περνά). Ενδεικτικό, όχι φασματικό μοντέλο (SWAN κ.λπ.). */
-function swellExpo(cl,dir,depth,per){
-  var L0=1.56*Math.pow(per>0?per:7,2), shallow=isFinite(depth)&&depth<L0/2;
-  /* v31z387: πιο φαρδιά βεντάλια (±60°, ρηχά ±80°): σε κόλπους πίσω από ακρωτήρια έδειχνε λιγότερο κύμα απ' όσο βλέπει κανείς */
-  var span=shallow?80:60, pw=shallow?1:2, sw=0, se=0;
-  for(var d=-span;d<=span;d+=10){ var c=Math.cos(d*Math.PI/180); if(c<=0) continue; var w=Math.pow(c,pw), o=swellOpen(fetchKm(cl,dir+d)); sw+=w; se+=w*o*o; }
-  return sw?Math.sqrt(se/sw):swellOpen(fetchKm(cl,dir));
-}
-/* ενεργό fetch για κύμα ανέμου (μέθοδος SPM: μέσος όρος ±45° με βάρος cos²), ώστε στενά ανοίγματα να μη μετρούν σαν ανοιχτή θάλασσα */
-function fetchEff(cl,dir){ var sw=0, sf=0; for(var d=-45;d<=45;d+=15){ var c=Math.cos(d*Math.PI/180), w=c*c; sw+=w; sf+=w*fetchKm(cl,dir+d); } return sf/sw; }
-function distKm(cl){ return cl.t.d?cl.t.d[cl.k]*0.05:5; }
-function depthM(cl){ if(!cl.t.z) return Infinity; var z=cl.t.z[cl.k]; return (z>0&&z<255)?z:Infinity; }
 
 /* ---------- εξωτερικά δεδομένα ανά περιοχή χάρτη: ιστορικό ανέμου (διάρκεια) και μοντέλα κύματος ---------- */
 /* v31z382: ECMWF WAM λέγεται πλέον ecmwf_wam025 στο Open-Meteo· το EWAM απορρίπτει όλο το αίτημα αν έστω ένα σημείο είναι στη στεριά, γι' αυτό υπάρχει και το best_match ως εφεδρικό */

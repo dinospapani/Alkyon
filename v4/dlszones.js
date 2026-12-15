@@ -32,7 +32,12 @@ function bbox(z){ var b=[90,180,-90,-180]; rs(z.p).forEach(function(r){ r.forEac
 function frac(a,b){ var bb=bbox(a), n=0, k=0, N=24; for(var i=0;i<N;i++) for(var j=0;j<N;j++){ var la=bb[0]+(bb[2]-bb[0])*(i+.5)/N, lo=bb[1]+(bb[3]-bb[1])*(j+.5)/N; if(!inZ(la,lo,a)) continue; n++; if(inZ(la,lo,b)) k++; } return n?k/n:0; }
 var XM=null;
 function extra(z){ if(!active()||!z||!z.p) return ''; if(!XM) XM=new Map(); if(XM.has(z)) return XM.get(z);
-  var t=''; DATA.forEach(function(d){ if(t||!BANK[d.rk]||!XN.test(String(d.n||'').trim())) return; if(frac(z,d)>=0.9||frac(d,z)>=0.9) t=d.d||''; }); XM.set(z,t); return t; }
+  /* cyz-p2 Z4: όλα τα κείμενα που ταιριάζουν, όχι μόνο το πρώτο (π.χ. Αγία Νάπα + KERYNIA 150 m), χωρίς διπλά */
+  var tt=[]; DATA.forEach(function(d){ if(!BANK[d.rk]||!XN.test(String(d.n||'').trim())) return; if(frac(z,d)>=0.9||frac(d,z)>=0.9){ var s=String(d.d||'').trim(); if(s&&tt.indexOf(s)<0) tt.push(s); } });
+  /* ένα κείμενο που ήδη περιέχεται (≥ 85 % των λέξεών του) σε άλλο δεν ξαναγράφεται */
+  var W=function(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^0-9a-zα-ω]+/).filter(function(w){ return w.length>2; }); };
+  tt=tt.filter(function(s,i){ var ws=W(s); return !tt.some(function(o,j){ if(j===i||o.length<s.length||(o.length===s.length&&j>i)) return false; var wo=W(o); return ws.length&&ws.filter(function(w){ return wo.indexOf(w)>=0; }).length/ws.length>=0.85; }); });
+  var t=tt.join(' · '); XM.set(z,t); return t; }
 /* «Περιορισμοί» στην Κύπρο (λουόμενοι, δίχτυα ως 5 m). Τα επαγγελματικά (γριγρί/τράτα, «Από την ακτή ως 50 m») δεν φαίνονται στον ερασιτεχνικό χάρτη. */
 function restr(){ return active()?DATA.filter(function(z){ return RK[z.rk]&&z.rk!=='pro'; }):[]; }
 /* ProtectedSeas: το φιλτράρει πια το navigator.js με επικάλυψη, για όλους */

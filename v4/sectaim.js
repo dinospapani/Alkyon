@@ -31,7 +31,7 @@ function bandFromTg(){ if(!S) return; var t=tgs()[0]; if(!t){ return; } var R=B.
 function bandsOf(){ var out=[]; tgs().forEach(function(n){ var R=B.habRange?B.habRange([n]):null; if(R&&R.b>R.a) out.push({n:n,a:R.a,b:R.b}); }); return out; }
 /* ---------- βάθος / βυθός σε σημείο ---------- */
 /* βάθος για εμφάνιση· όταν οι πηγές διαφωνούν: «≈1–3,8 m» */
-function zTxt(e){ return e&&e.dis?'≈'+num(e.z,0)+' m ('+num(e.dis[0],0)+'–'+num(e.dis[1],0)+')':num(e.z)+' m'; }   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
+function zTxt(e){ if(e&&e.dis){ var a=num(e.dis[0],0), b=num(e.dis[1],0); return a===b?a+' m':a+'–'+b+' m'; } return num(e.z)+' m'; }   /* sect-p1 P1-6 (όλοι οι testers): όταν οι πηγές διαφωνούν, μόνο το εύρος «3–9 m» (όχι «≈9 m (3–9)»)· ίδια μορφή σε κάρτα, χάρτη, γράφημα και «Καλύτερα» */   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
 function aimDeg(e){ return e&&e.x>0?Math.atan2(e.y||0,e.x)*180/Math.PI:0; }   /* >0: ο άνεμος/ρεύμα το πάει δεξιά → σημάδεψε αριστερά */
 function aimTxt(e){ var a=aimDeg(e); return Math.abs(a)>=3?T('Σημάδεψε ','Aim ')+Math.round(Math.abs(a))+'° '+(a>0?T('αριστερά','left'):T('δεξιά','right')):null; }
 function depthAt(la,lo){ var X=H(); if(!S||!X) return null; var o=X.depthPt?X.depthPt(la,lo):null; return o?o.z:null; }
@@ -175,7 +175,7 @@ function chart(c,o){ S=SEC().state(); var p=plan; if(!S||!p||!p.line||p.line.bad
   var col=good?'#3ccf8e':'#ffd23f'; c.save(); c.strokeStyle=col; c.lineWidth=2.5; c.setLineDash([5,4]); c.beginPath(); c.moveTo(x,ys); c.lineTo(x,yb); c.stroke(); c.setLineDash([]);
   c.fillStyle=col; c.beginPath(); c.arc(x,yb,6,0,7); c.fill(); c.strokeStyle='#06231a'; c.lineWidth=2; c.stroke();
   if(e.dr>=1&&e.de){ var dx=e.dr*Math.cos(((p.ctx.cur?p.ctx.cur.dir:0)-S.brg)*D2R); c.strokeStyle='#4fd8ff'; c.lineWidth=2; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x,ys+4); c.quadraticCurveTo(x,(ys+yb)/2,X0(Math.max(0,Math.min(S.L,e.x+dx))),yb-6); c.stroke(); c.setLineDash([]); }
-  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 11px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; 
+  var t=(good?'✓ ':'')+T('Πέφτει ','Lands ')+zTxt(e);   /* sect-ux3 Β */ c.font='800 12px system-ui,sans-serif'; var w=c.measureText(t).width+14, lx=Math.max(o.pl,Math.min(o.W-o.pr-w,x-w/2)), wb=S.wbt; 
   var ly=yb-30; if(ly<o.pt+46) ly=yb+10; if(ly+20>o.Hb-2) ly=Math.max(o.pt+46,yb-30); if(wb&&lx<wb.x+wb.w+4&&lx+w>wb.x-4&&ly<wb.y+4&&ly+20>wb.y-12) ly=(wb.y+8+20<=o.Hb-2)?wb.y+8:Math.max(o.pt+2,wb.y-36);   /* review: έλεγχος και κάθετα */   /* fix-1211: η ετικέτα δίπλα στην κουκίδα της, όχι στην πάνω σειρά (άνεμος/ζώνη/κύμα/θερμοκρασία) */
   c.fillStyle=col; c.beginPath(); if(c.roundRect) c.roundRect(lx,ly,w,20,10); else c.rect(lx,ly,w,20); c.fill(); c.fillStyle='#06231a'; c.textAlign='left'; c.fillText(t,lx+7,ly+14); c.restore(); }
 /* ---------- χάρτης ---------- */
@@ -236,5 +236,5 @@ function closeAll(){ capH=null; if(ml){ try{ ml.remove(); }catch(e){} ml=null; }
 /* ---------- πυξίδα: δόνηση στην προτεινόμενη κατεύθυνση ---------- */
 function ori(hd){ var p=plan; if(!p||!p.best) return; var d=Math.abs(((hd-p.best.b+540)%360)-180); if(d<=5&&!buzz){ buzz=true; try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){} } else if(d>10) buzz=false; }
 function open(st){ S=st; plan=null; pkey=''; buzz=false; if(!S.tg){ var t=fromTrip()||ls.get(KTG,null)||(S.band&&S.band.sp?[S.band.sp]:[]); S.tg=(t||[]).slice(0,3); } if(S.tg.length) bandFromTg(); }
-B.sectAim={topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
+B.sectAim={_zTxt:function(e){ return zTxt(e); },topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
 })();

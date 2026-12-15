@@ -14,8 +14,8 @@ const SQUID = { n: 'Καλαμάρι', l: 'Loligo vulgaris', sst: [14, 24] }, SA
 const W = o => Object.assign({ wind: 6, wave: 0.3, gust: 10, ptrend: 'stable', cloud: 'part' }, o);
 const PROFS = ['boat', 'shore', 'lake', 'spear'];
 
-test('config: version 2026.11-1, data only, and cannot be changed while the app runs', () => {
-  assert.equal(CFG.version, '2026.11-1'); assert.equal(AS.VERSION, CFG.version); assert.equal(PF.scoreConfig, CFG.version);
+test('config: version 2026.12-1 (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ best-window), data only, and cannot be changed while the app runs', () => {
+  assert.equal(CFG.version, '2026.12-1'); assert.equal(AS.VERSION, CFG.version); assert.equal(PF.scoreConfig, CFG.version);
   assert.match(CFG.version, /^\d{4}\.\d{2}-\d+$/);
   assert.throws(() => { 'use strict'; CFG.profiles.boat.wind[0].d = 99; }, TypeError);
   assert.throws(() => { 'use strict'; CFG.base = 60; }, TypeError);
@@ -68,7 +68,7 @@ test('reasons: every term is a real input, the terms add up to the score, and mi
     const w = W({ wind: r() * 40, wave: r() < 0.1 ? null : r() * 4, gust: r() < 0.3 ? null : r() * 60, sst: r() < 0.3 ? null : 8 + r() * 24, temp: r() < 0.3 ? null : r() * 38, rain: r() < 0.3 ? null : r() * 100, pres: r() < 0.3 ? null : 995 + r() * 40, code: pick(r, [null, 1, 95]), ptrend: pick(r, ['slow', 'stable', 'rise', 'fast']), cloud: pick(r, ['clear', 'part', 'over']), bite: r() < 0.25 });
     const ctx = { sp: pick(r, [null, SQUID, SARGO, { n: 'Ξιφίας', l: 'Xiphias gladius' }]), prof: pick(r, PROFS) }, e = AS.explain(sm, hr, w, ctx);
     assert.equal(e.score, AS.hour(sm, hr, w, ctx), 'explain gives the same score as hour');
-    assert.equal(e.cfg, '2026.11-1'); assert.equal(e.base, CFG.base);
+    assert.equal(e.cfg, '2026.12-1'); assert.equal(e.base, CFG.base);
     const sum = e.reasons.reduce((a, x) => a + x.d, 0);
     assert.ok(Math.abs(e.base + sum - e.raw) < 1e-9, 'base + Σd = raw');
     assert.equal(e.score, Math.max(CFG.clamp[0], Math.min(CFG.clamp[1], Math.round(e.raw))), 'score = rounded raw within bounds');
@@ -83,13 +83,16 @@ test('reasons: every term is a real input, the terms add up to the score, and mi
   for (const k of ['pressure', 'wind', 'wave', 'cloud', 'gust', 'sst', 'sstCold', 'storm', 'rain', 'twilight', 'solunarMajor', 'solunarMinor', 'midday', 'moon', 'speciesWind', 'speciesPressure', 'speciesDusk', 'airTemp', 'lightRain']) assert.ok(seen.has(k), 'reason exercised: ' + k);
 });
 
-test('day window: one algorithm; it returns the longest run within 6 points of the best, first on ties, only among the allowed hours', () => {
+test('day window (2026.12-1): one algorithm; the run within 6 points of the best that CONTAINS the best hour; several best hours → the longest run, then the first; only among the allowed hours', () => {
   const H = s => s.map((score, hr) => ({ hr, score, bite: score }));
   let hs = H([10, 20, 70, 72, 71, 40, 73, 75, 74, 30]);
-  assert.deepEqual(plain(AS.window(hs, hs, 'score')), { best: 75, win: { s: 2, e: 4 } }, 'two runs of equal length → the first');
+  assert.deepEqual(plain(AS.window(hs, hs, 'score')), { best: 75, win: { s: 6, e: 8 } }, 'two runs of equal length → the one with the best hour (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ best-window, πριν: η πρώτη)');
   hs = H([10, 20, 70, 72, 40, 73, 75, 74, 30]); assert.deepEqual(plain(AS.window(hs, hs, 'score')), { best: 75, win: { s: 5, e: 7 } }, 'the longest run wins');
-  hs = H([70, 71, 10, 72, 73, 10, 74, 75]); assert.deepEqual(plain(AS.window(hs, hs, 'score')), { best: 75, win: { s: 0, e: 1 } }, 'tie → the first run of the day');
-  assert.deepEqual(plain(AS.window(hs, hs.filter(h => h.hr >= 3), 'score')), { best: 75, win: { s: 3, e: 4 } }, 'only allowed hours');
+  hs = H([70, 71, 10, 72, 73, 10, 74, 75]); assert.deepEqual(plain(AS.window(hs, hs, 'score')), { best: 75, win: { s: 6, e: 7 } }, 'tie → the run with the best hour (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ best-window, πριν: η πρώτη της μέρας)');
+  assert.deepEqual(plain(((x) => AS.window(x, x, 'score'))(H([75, 10, 75, 75]))), { best: 75, win: { s: 2, e: 3 } }, 'several best hours → the longest run');
+  assert.deepEqual(plain(((x) => AS.window(x, x, 'score'))(H([75, 10, 75]))), { best: 75, win: { s: 0, e: 0 } }, 'several best hours, equal runs → the first');
+  assert.deepEqual(plain(((x) => AS.window(x, x, 'score'))(H([10, 71, 70, 10, 10, 10, 77, 10]))), { best: 77, win: { s: 6, e: 6 } }, 'Dinos 15/12: 06:00 = 71, 16:00 = 77 → the window is the 77 hour');
+  assert.deepEqual(plain(AS.window(hs, hs.filter(h => h.hr >= 3), 'score')), { best: 75, win: { s: 6, e: 7 } }, 'only allowed hours');
   assert.deepEqual(plain(AS.window(hs, [], 'score')), { best: null, win: null });
   assert.deepEqual(plain(AS.window(hs, hs, 'score', 0)), { best: 75, win: { s: 7, e: 7 } }, 'custom tolerance');
   const r = rng(8);
@@ -185,9 +188,9 @@ test('confidence: comes from data quality and horizon, never from the score', ()
 test('one result per forecast hour: scoreHour reproduces the score and bite of the forecast, with reasons, contract, confidence and config version', async () => {
   const LEARN = { by: { sea: { ins: [{ f: 'sun', b: 1, lift: 1.6, n: 80, src: 'both' }, { f: 'wind', b: 1, lift: 1.4, n: 60, src: 'both' }, { f: 'pt', b: 0, lift: 0.6, n: 40, src: 'both' }] } } }; let n = 0, learned = 0;
   for (const [prof, sp] of [['boat', null], ['shore', SARGO], ['spear', null], ['lake', null], ['boat', SQUID]]) {
-    const U = loadNew({ now: '2026-11-09T04:00:00Z', storage: { 'alkyon-fprof': prof } }), fc = await U.PF.getForecast(34.66, 33.04, fakeMeteo(500 + n, { holes: true }), { days: 8, learn: LEARN, sp, ens: true });
-    fc.days.forEach((d, di) => { const sm = U.PF.sunMoon(d.date, 34.66, 33.04, 120); for (const h of d.hours) { const e = U.PF.scoreHour(sm, h, { dayOffset: di, unc: d.unc, sp, learn: LEARN });
-      assert.equal(e.score, h.score, `${prof} ${d.date} ${h.hr}`); assert.equal(e.bite, h.bite); assert.equal(e.cfg, '2026.11-1'); assert.deepEqual(plain(U.AS.validate(e.input)), []);
+    const U = loadNew({ now: '2026-11-09T04:00:00Z', storage: { 'alkyon-fprof': prof } }), fc = await U.PF.getForecast(34.66, 33.04, fakeMeteo(500 + n, { holes: true }), { days: 8, learn: LEARN, sp, ens: true, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate: ο παλιός πυρήνας (legacy)· ο νέος: score-gate.test.mjs */
+    fc.days.forEach((d, di) => { const sm = U.PF.sunMoon(d.date, 34.66, 33.04, 120); for (const h of d.hours) { const e = U.PF.scoreHour(sm, h, { dayOffset: di, unc: d.unc, sp, learn: LEARN, legacy: true });
+      assert.equal(e.score, h.score, `${prof} ${d.date} ${h.hr}`); assert.equal(e.bite, h.bite); assert.equal(e.cfg, '2026.12-1'); assert.deepEqual(plain(U.AS.validate(e.input)), []);
       assert.ok(['low', 'medium', 'high'].includes(e.confidence.level)); if (h.learn) { learned++; assert.deepEqual(plain(e.learn), plain(h.learn)); assert.equal(e.core === e.score, !e.reasons.some(x => x.k === 'learn')); assert.equal(e.confidence.pillars.evidence, 1); } else assert.equal(e.learn, null);
       if (di > CFG.confidence.horizon.mediumTo) assert.equal(e.confidence.level, 'low'); n++; } }); }
   assert.ok(n > 800 && learned > 50, `hours ${n}, learned ${learned}`);

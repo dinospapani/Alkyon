@@ -29,6 +29,12 @@ window.SPHAB={
  'Lagocephalus sceleratus':{hab:['sand','rock'],src:FB},
  'Loligo vulgaris':{hab:['open'],src:SLB},
  'Sepia officinalis':{hab:['sand','mud'],src:SLB},
+ 'Epinephelus marginatus':{hab:['rock'],src:FB},
+ 'Coryphaena hippurus':{hab:['open'],src:FB},
+ 'Pomatomus saltatrix':{hab:['open','sand'],src:FB},
+ 'Siganus rivulatus':{hab:['rock','posi'],src:FB},
+ 'Pterois miles':{hab:['rock'],src:FB},
+ 'Trachurus mediterraneus':{hab:['open'],src:FB},
  'Octopus vulgaris':{hab:['rock','sand','mud'],src:SLB,d:[0,100],n:'Χταπόδι',en:'Common octopus'},
  'Todarodes sagittatus':{hab:['open'],src:SLB,d:[80,200],n:'Θράψαλο',en:'European flying squid'},
  'Illex coindetii':{hab:['open'],src:SLB,d:[100,600],n:'Θράψαλο κόκκινο',en:'Broadtail shortfin squid'} /* nc254: SeaLifeBase summary «usually 100 - 600 m», pelagic-oceanic */

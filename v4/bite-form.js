@@ -45,15 +45,11 @@ window.baitBase=baitBase; B.adjLost=function(ids,d){ return adjLost(ids,d,null);
 function datalist(id,items){ var d=h('datalist',{id:id}); items.slice(0,80).forEach(function(v){ d.append(h('option',{value:v})); }); return d; }
 function field(label,input,hint){ return h('label',{class:'fld'},h('span',{text:label}),input,hint?h('small',{text:hint}):null); }
 
-/* συνθήκες της ώρας (για ψάρι που καταγράφεται τώρα ή πριν λίγο): από την πρόγνωση που είναι ήδη αποθηκευμένη */
-function condFor(lat,lon,date,time){
-  var fc=ls.get('alkyon-fc7',null), out={}; if(!fc||!fc.fc||!fc.fc.days) return out;
-  var pl=(ls.get('alkyon-places',[])||[]).concat([B.lastPos()?{id:'gps',lat:B.lastPos().lat,lon:B.lastPos().lon}:null]).filter(Boolean).filter(function(p){ return p.id===fc.id; })[0];
-  if(pl&&lat!=null&&km(lat,lon,pl.lat,pl.lon)>30) return out;
-  var d=fc.fc.days.filter(function(x){ return x.date===date; })[0]; if(!d) return out;
-  var q=(d.hours||[]).filter(function(x){ return x.hr===+time.slice(0,2); })[0]; if(!q) return out;
-  ['wind','wave','gust','temp','sst','ptrend','cloud'].forEach(function(k){ if(q[k]!=null) out[k]=q[k]; }); if(q.pres!=null) out.press=Math.round(q.pres*10)/10; if(q.dir!=null) out.wdeg=Math.round(q.dir); if(q.period!=null) out.wavePeriod=q.period;
-  return out;
+/* συνθήκες της ώρας (για ψάρι που καταγράφεται τώρα ή πριν λίγο). cond-v2 (1.14.282, Στάδιο Α): ΣΤΟ ΣΗΜΕΙΟ του ψαριού (condat.js).
+   Πριν: από την πρόγνωση του τόπου της Πρόγνωσης (alkyon-fc7) έως 30 km μακριά, ή χωρίς έλεγχο απόστασης αν ο τόπος δεν βρισκόταν. */
+function condFor(lat,lon,date,time,ms){
+  if(!B.condNow) return {}; if(!(ms>0)){ var p=String(date||'').split('-').map(Number), q=String(time||'').split(':').map(Number); ms=new Date(p[0],p[1]-1,p[2],q[0],q[1]).getTime(); }
+  return B.condNow(lat,lon,ms);
 }
 
 /* εξοπλισμός: ίδιοι τύποι και ίδιο φιλτράρισμα με την κλασική (ψαροντούφεκο / καλάμι, θάλασσα / λίμνη) */
@@ -206,8 +202,8 @@ B.biteForm=function(edit,opt){
     if(!hit) (window.SPECIES_DB||[]).some(function(r){ var el=String(r[0]||''); if((lw&&String(r[2]||'').toLowerCase()===lw)||el.toLowerCase().split('/').map(function(x){ return x.trim(); }).indexOf(q)>=0){ hit=r[1]||null; return !!hit; } return false; });
     return hit||(window.spName?window.spName(v):v); }
   var cyLoc=false; try{ cyLoc=!!(B.country&&B.country()==='cy'); }catch(x){} var SPI=null; function spIndex(){ if(SPI) return SPI; var seen={}; SPI=[];
-    var ALS={'loligo vulgaris':'common squid calamari calamaro','dicentrarchus labrax':'sea bass seabass','sparus aurata':'sea bream seabream','octopus vulgaris':'common octopus','sepia officinalis':'common cuttlefish'}; /* nc263: λέξεις που λένε οι ψαράδες */
-    (window.SPKB||[]).forEach(function(k){ var la=(k.l||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; SPI.push({n:EN&&k.en?k.en:k.n,alt:EN?k.n:(k.en||''),la:k.l,all:ALS[la]||'',med:1}); });
+    var ALS={'loligo vulgaris':'common squid calamari calamaro','dicentrarchus labrax':'sea bass seabass','sparus aurata':'sea bream seabream','octopus vulgaris':'common octopus','sepia officinalis':'common cuttlefish','epinephelus marginatus':'ορφος orfos'}; /* score-gate: ο ροφός μπήκε στο SPKB· το κυπριακό «ορφός» να βρίσκεται ακόμα */ /* nc263: λέξεις που λένε οι ψαράδες */
+    (window.SPKB||[]).forEach(function(k){ var la=(k.l||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; SPI.push({n:EN&&k.en?k.en:(cyLoc&&la==='epinephelus marginatus'?'Ορφός':k.n),alt:EN?k.n:(k.en||''),la:k.l,all:ALS[la]||'',med:1}); }); /* 1.13.7: ροφός = «ορφός» στην Κύπρο */
     (window.SPECIES_DB||[]).forEach(function(r){ var la=(r[2]||'').toLowerCase(); if(!la||seen[la]) return; seen[la]=1; var parts=r[0]?String(r[0]).split('/').map(function(x){ return x.trim(); }):[], el=parts[0]||''; /* 1.13.7: ροφός = «ορφός» στην Κύπρο */ if(cyLoc&&parts.length>1&&/^Ορφ/.test(parts[1])) el=parts[1]; SPI.push({n:EN?(r[1]||el):(el||r[1]),alt:EN?el:(r[1]||''),la:r[2],all:parts.join(' ')+' '+({'illex coindetii':'flying squid','ommastrephidae':'flying squid'}[la]||'')+' '+(ALS[la]||'')}); }); /* nc256: λέξεις αναζήτησης */
     return SPI; }
   /* nc251 (Dinos 12/12): στην αναζήτηση, πριν γράψεις, λίστα με τα είδη σου (πιο συχνά πρώτα) και κοινά είδη, αντί για κενή οθόνη */
@@ -1208,7 +1204,7 @@ B.biteForm=function(edit,opt){
     var sets=tkSel.map(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&(x.type==='set'||x.type==='rod'||x.type==='reel'||(prof==='spear'&&x.type==='gun'))?x:null; }).filter(Boolean); if(sets.some(function(x){ return x.type==='set'; })) sets=sets.filter(function(x){ return x.type==='set'||x.type==='gun'; }); /* nc263: με καλάμι/μηχανή χωρίς σετ δεν λέει «Πετονιά» */ /* nc258: και το όπλο */
     rSet.ic.replaceChildren(prof==='spear'?h('span',{class:'ncgg0 ncrod',html:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 13h15"/><path d="M17 13l5-1"/><path d="M20 10.5l2 1.5-2 1.5"/><path d="M6 13v4h3l1-4"/><path d="M4 11h9"/></svg>'}):h('span',{class:'ncgg0 ncrod',html:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21L19 5"/><path d="M19 5c1.5 0 2.5 1 2.5 2.5V11"/><circle cx="21.5" cy="13" r="1.3"/><circle cx="7.5" cy="16.5" r="2.2"/></svg>'}));
     if(!tkItems.length){ rSet.v.textContent=T('Πρόσθεσε τον εξοπλισμό σου','Add your tackle'); src(rSet,''); }
-    else { rSet.v.textContent=sets.length?sets.map(function(x){ return x.name; }).join(', '):prof==='spear'?(tkItems.some(function(x){ return x.type==='gun'||x.type==='set'; })?T('Διάλεξε ψαροντούφεκο','Pick a speargun'):T('Πρόσθεσε ψαροντούφεκο','Add speargun')):(gUser.set?T('Πετονιά · χωρίς καλάμι','Hand line · no rod'):e&&!(e.tk||[]).length?'—':T('Διάλεξε σετ ή «Πετονιά»','Pick a set or “Hand line”')) ; /* nc258: παλιό ψάρι χωρίς εξοπλισμό = «—», όχι «Πετονιά» */ rSet.v.classList.toggle('ncgph',!sets.length&&!gUser.set); /* nc249 · nc257: «Πετονιά» μόνο αν το διάλεξες */ src(rSet,sets.length?(gUser.set?T('το διάλεξες','you picked it'):e?'':T('AUTO · το συνηθισμένο σου','AUTO · your usual')):'',sets.length&&!gUser.set&&!e?'auto':''); }
+    else { rSet.v.textContent=sets.length?sets.map(function(x){ var gm=x.type==='gun'?[x.glen?x.glen+' cm':'',x.gk?({band:T('λάστιχο','band'),pneu:T('αεροβόλο','pneumatic'),roller:'roller',pole:T('καμάκι','pole')})[x.gk]||'':''].filter(Boolean).join(' '):''; /* spear-f: μήκος + τύπος όπλου */ return x.name+(gm&&String(x.name).indexOf(String(x.glen||'§'))<0?' · '+gm:''); }).join(', '):prof==='spear'?(tkItems.some(function(x){ return x.type==='gun'||x.type==='set'; })?T('Διάλεξε ψαροντούφεκο','Pick a speargun'):T('Πρόσθεσε ψαροντούφεκο','Add speargun')):(gUser.set?T('Πετονιά · χωρίς καλάμι','Hand line · no rod'):e&&!(e.tk||[]).length?'—':T('Διάλεξε σετ ή «Πετονιά»','Pick a set or “Hand line”')) ; /* nc258: παλιό ψάρι χωρίς εξοπλισμό = «—», όχι «Πετονιά» */ rSet.v.classList.toggle('ncgph',!sets.length&&!gUser.set); /* nc249 · nc257: «Πετονιά» μόνο αν το διάλεξες */ src(rSet,sets.length?(gUser.set?T('το διάλεξες','you picked it'):e?'':T('AUTO · το συνηθισμένο σου','AUTO · your usual')):'',sets.length&&!gUser.set&&!e?'auto':''); }
     var spr=prof==='spear'; rMeth.el.querySelector('.ncgl').textContent=spr?T('Πώς ψάρεψες','How did you fish'):T('Μέθοδος','Method'); rDet.el.querySelector('.ncgl').textContent=spr?T('Βουτιά','Dive'):T('Βάθος, βαρίδι…','Depth & setup'); rSet.el.querySelector('.ncgl').textContent=spr?T('Ψαροντούφεκο','Speargun'):T('Καλάμι & μηχανή','Rod & reel');
   }catch(x){} }
   /* τα κοντρόλ περιμένουν κρυμμένα μέσα στη φόρμα (τα ίδια πεδία, ίδιες τιμές) */
@@ -1381,9 +1377,10 @@ B.biteForm=function(edit,opt){
     if(wA.value&&wB.value){ var nw={a:wA.value,b:wB.value}; if(!(e&&e.win&&e.win.a===nw.a&&e.win.b===nw.b&&e.date===date)) delete rec.winx; rec.win=nw; } else { delete rec.win; delete rec.winx; }
     var moved=e&&(e.date!==date||e.time!==time||e.lat!==lat||e.lon!==lon);
     if(moved) delete rec.winx;
-    if(!e&&recent){ var c=condFor(lat,lon,date,time); Object.keys(c).forEach(function(k){ rec[k]=c[k]; }); if(!Object.keys(c).length&&lat!=null) needHist=true; }
+    /* cond-v2 (Στάδιο Α): συνθήκες ΣΤΟ ΣΗΜΕΙΟ του ψαριού (B.condNow/condAt)· το fc7 μόνο προσωρινά, με condNeed, και ξαναζητιέται με σήμα */
+    if(!e&&recent){ var c=condFor(lat,lon,date,time,ms); Object.keys(c).forEach(function(k){ rec[k]=c[k]; }); if((!Object.keys(c).length||c.condNeed)&&lat!=null&&navigator.onLine!==false) needHist=true; }
     else if(lat!=null&&(!e||moved||HK.every(function(k){ return e[k]==null||e[k]===''; }))) needHist=true;
-    if(moved){ HK.forEach(function(k){ rec[k]=null; }); delete rec.wavePeriod; delete rec.hist; }
+    if(moved){ HK.forEach(function(k){ rec[k]=null; }); delete rec.wavePeriod; delete rec.hist; if(rec.cond&&rec.cond.v!==2) rec.cond1=rec.cond; delete rec.cond; delete rec.condNeed; }
     /* ενεργή έξοδος (από την κλασική): σύνδεση με την έξοδο */
     if(!e){ var sf=ls.get('alkyon-safe',{})||{}, tid=(sf.active&&sf.id)?sf.id:(opt&&opt.trip)||null; if(!tid&&trip0){ try{ var t0=S.raw('trips').filter(function(t){ return t.sid===trip0||t.id===trip0; })[0]; if(t0&&!t0.deleted) tid=trip0; }catch(x){} } /* nc262: όχι σε έξοδο που σβήστηκε */ /* nc261: έξοδος που τελείωσε όσο ήταν ανοιχτή η φόρμα */ /* 1.14.88: opt.trip = ψάρι που γράφεται αμέσως μετά το τέλος της εξόδου («Έπιασα, θα τα γράψω τώρα») */ if(tid){ rec.trip=tid; rec.n=S.raw('bites').filter(function(b){ return b.trip===tid&&!!b.miss===!!rec.miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; } }
     if(e&&tsel){ if(tsel.value&&tsel.value!==e.trip){ rec.trip=tsel.value; rec.n=S.raw('bites').filter(function(b){ return b.trip===tsel.value&&!!b.miss===!!rec.miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; } else if(!tsel.value){ delete rec.trip; delete rec.n; } }
@@ -1391,7 +1388,7 @@ B.biteForm=function(edit,opt){
     save.disabled=true; if(nextB) nextB.disabled=true;
     /* ιστορικός καιρός (ίδια πηγή με την κλασική: Open-Meteo, εκτίμηση μοντέλου ~25 km) */
     if(needHist&&window.AlkyonHist&&navigator.onLine!==false){ save.textContent=T('Αναζήτηση καιρού…','Looking up weather…');
-      window.AlkyonHist.fetch(lat,lon,ms).then(function(hc){ if(hc){ HK.forEach(function(k){ if(hc[k]!=null) rec[k]=hc[k]; }); if(hc.wavePeriod!=null) rec.wavePeriod=hc.wavePeriod; if(!recent) rec.hist=true; }
+      (B.condAt?B.condAt(lat,lon,ms):window.AlkyonHist.fetch(lat,lon,ms)).then(function(hc){ if(hc){ HK.forEach(function(k){ if(hc[k]!=null) rec[k]=hc[k]; }); if(hc.wavePeriod!=null) rec.wavePeriod=hc.wavePeriod; if(hc.cond){ rec.cond=hc.cond; delete rec.condNeed; } if(!recent) rec.hist=true; }
         else if(!recent) B.toast(T('Δεν βρέθηκε καιρός για εκείνη την ώρα. Έμεινε κενό.','No weather found for that time. Left blank.')); }).catch(function(){}).then(store); return; }
     store();
   }
@@ -1468,7 +1465,7 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   if(miss) rec.miss=true;
   if(extra&&!miss) ['species','latin','rel','spq'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
   var tk=lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
-  var c=condFor(rec.lat,rec.lon,date,time); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
+  var c=condFor(rec.lat,rec.lon,date,time,tms||Date.now()); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }
   if(!miss&&B.gearTag) B.gearTag(rec);
   var lask=B.lureAssign?B.lureAssign(rec,miss,tms||null):null; /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
@@ -1482,8 +1479,8 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   try{ navigator.vibrate&&navigator.vibrate(25); }catch(e){}
   if(!quiet) B.toast(miss?T('Καταγράφηκε χαμένο τσίμπημα ✕','Miss logged ✕'):T('Το ψάρι καταγράφηκε 🐟 Πρόσθεσε το είδος αργότερα από το Ημερολόγιο.','Catch logged 🐟 Add the species later from the Logbook.'));
   /* χωρίς συνθήκες από την πρόγνωση: ιστορικός καιρός στο παρασκήνιο */
-  if(!Object.keys(c).length&&rec.lat!=null&&window.AlkyonHist&&navigator.onLine!==false){ var HK=AlkyonHist.keys||['wind','wdeg','wave','press','ptrend','cloud','temp','sst','tide'];
-    AlkyonHist.fetch(rec.lat,rec.lon,Date.now()).then(function(hc){ if(!hc) return; var cur=S.get('bites',id); if(!cur) return; var nx=Object.assign({},cur); HK.forEach(function(k){ if(hc[k]!=null&&nx[k]==null) nx[k]=hc[k]; }); S.save('bites',nx); }).catch(function(){}); }
+  /* cond-v2: χωρίς συνθήκες στο σημείο (ή με προσωρινές από το fc7) → πρόγνωση στο σημείο του ψαριού, στο παρασκήνιο· χωρίς σήμα, όταν επανέλθει */
+  if((!c.cond||c.condNeed)&&rec.lat!=null){ if(!c.cond){ var cur0=S.get('bites',id); if(cur0){ S.save('bites',Object.assign({},cur0,{condNeed:1})); } } if(B.condFill&&navigator.onLine!==false) B.condFill(id); }
   if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
   if(!miss&&!quiet&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot: σε ενεργή έξοδο δεν ρωτά (μένει στο Ημερολόγιο › Σημεία) */
   return id;
