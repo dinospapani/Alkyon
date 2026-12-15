@@ -143,7 +143,7 @@ function ocSpot(lat,lon,raw,S,ms){ var SC=window.AlkyonSeaCore; if(!SC||!SC.cell
     var inp={windKn:raw.wind||0,windDir:raw.dir,open:raw.open,swH:raw.swH||0,swDir:raw.swDir,swPer:raw.swPer||0}, D=1;
     for(var k=1;k<=24;k++){ var t=ms-k*HOUR, s=ocLerp(S.wt,S.w.wind_speed_10m||[],t), dd=ocLerpDir(S.wt,S.w.wind_direction_10m||[],t); if(s!=null&&dd!=null&&raw.wind!=null&&raw.dir!=null&&s>=Math.max(3,0.5*raw.wind)&&Math.abs(((dd-raw.dir+540)%360)-180)<=45) D++; else break; } inp.dur=D;
     var r=SC.spot(cl,inp); return {spot:Math.round(r.spot*100)/100,open:Math.round(raw.open*100)/100,src:'coast',distKm:Math.round(r.distKm*10)/10}; }).catch(function(){ return null; }); }
-function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof==='lake'||b.miss&&!b.species) return false; var c=b.cond; if(c&&c.gv>=OC_GV) return false;
+function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof==='lake') return false; /* m-old-cond-miss (Dinos 15/12 23:16): και τα τσιμπήματα χωρίς ψάρι με θέση (ίδιοι κανόνες) */ var c=b.cond; if(c&&c.gv>=OC_GV) return false;
   var ms=B.biteMs?B.biteMs(b):null; if(!(ms>0)||ms>Date.now()-HOUR) return false;
   if(c&&c.v===2&&c.src==='fc') return ms+7*HOUR<Date.now();   /* νέο ψάρι: μόνο pre/aft, όταν περάσουν οι 6 ώρες */
   return true; }

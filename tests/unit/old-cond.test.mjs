@@ -66,3 +66,12 @@ test('κάρτα: διορθωμένες τιμές + «Διορθώθηκαν �
   assert.match(SRC, /ΚΑΝΟΝΑΣ ML: pre\/aft και όλες οι συνθήκες ψαριού δεν γίνονται ποτέ features/);
   assert.match(SRC, /kind:'oclock'/); assert.match(SRC, /now-\(\+d\.t\|\|0\)<20\*60000\) return false;/, 'μία συσκευή ανά λογαριασμό');
 });
+
+test('m-old-cond-miss (Dinos 15/12 23:16): τσίμπημα χωρίς ψάρι με θέση μπαίνει στη διόρθωση· χωρίς θέση όχι· ήδη διορθωμένο όχι', async () => {
+  const calls = [];
+  const { OC, store } = app({ bites: [b('m1', 53, { miss: true, src: 'miss', species: '' }), b('m2', 53, { miss: true, src: 'miss', species: '', lat: null }),
+    b('m3', 53, { miss: true, src: 'miss', species: '', cond: { v: 2, gv: 1 } })], calls });
+  assert.deepEqual(OC.list().map(x => x.id), ['m1']);
+  await OC.one('m1'); const m = store.bites.find(x => x.id === 'm1');
+  assert.equal(m.cond.v, 2); assert.equal(m.cond.src, 'fcpast'); assert.ok(m.cond.pre && m.cond.aft); assert.equal(m.miss, true); assert.equal(m.species, '');
+});
