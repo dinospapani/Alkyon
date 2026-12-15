@@ -2209,7 +2209,8 @@ with sync_playwright() as p:
     check('law-tabs: χωρίς θέση, με χώρα Προφίλ Ιταλία → ανοίγει Ιταλία', t['n']==1 and t['cur']=='Ιταλία' and t['pos'] is None and not t['ask'], t)
     check('law-tabs: χωρίς σφάλματα JS (Ελλάδα/Ιταλία)', not pg._errs, pg._errs); c.close()
     print('# 1.11.6: παράθυρο τσιμπήματος')
-    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    # score-gate (αλλαγή test, δηλωμένη, 15/12): ρολόι στις 10:00 τοπικά. Πριν τις 06:00 το «από 19:00» γίνεται «χθες» (nc263) και η φόρμα ανοίγει μόνη της το «Πότε & πού», οπότε το test αποτύγχανε και στο main μετά τα μεσάνυχτα
+    c=ctx(b); import datetime as _dt; c.clock.install(time=_dt.datetime.now().replace(hour=10,minute=0,second=0,microsecond=0)); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>AK.biteForm()"); pg.wait_for_timeout(800)
     pg.fill('.bform .spwrap input', 'Θράψαλο')
     # newcatch-a 1.14.245 (αλλαγή test, δηλωμένη): οι «Ώρες που τσιμπούσαν» βγήκαν από το «Πότε · Πού» και είναι στην καρτέλα «Λοιπά» (mockup v23, Dinos 11:19)· ανοίγουμε την καρτέλα αντί για το «Πότε · Πού». Οι έλεγχοι μένουν ίδιοι.
