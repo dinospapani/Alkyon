@@ -364,13 +364,45 @@ function zeroQuestion(id,sid,pos,rate,sea){ var body=h('div',{class:'bform zeroq
   sh=B.sheet({title:T('Έπιασες κάτι;','Did you catch anything?'),body:body,onclose:function(){ fin(rate); }}); }
 B.tripZero=zeroQuestion;
 B.tripRate=rateQuestion; B.RATE=RATE;
-/* «Πώς ήταν η θάλασσα;» (διορθώνει την πρόγνωση κύματος της περιοχής, alkyon-seaobs) */
+/* sea-ask Στάδιο Ε (1.14.288, Dinos 14/12 19:13/19:16 + κλίμακα 22:18, «ναι» 15/12 12:46): «Πώς είναι το κύμα;» με ΜΙΑ κλίμακα παντού
+   (φόρμα ψαριού και τέλος εξόδου): Λάδι · Ρυτίδες · Κυματάκι χωρίς αφρούς · Αφροί εδώ κι εκεί · Πολλοί αφροί. Χωρίς μέτρα στα κουμπιά.
+   Εσωτερικά Douglas 0 / 1 (≤0,1 m) / 2 (0,1–0,5) / 3 (0,5–1,25) / ≥4 (>1,25 m). Ο αριθμός της εφαρμογής ΔΕΝ φαίνεται πριν την απάντηση (anchoring).
+   Η διόρθωση κύματος (waveFactor) μένει ίδια: κάθε απάντηση γίνεται f = −1 / 0 / +1 σε σχέση με ό,τι έδειχνε η εφαρμογή στο σημείο.
+   Οι παρατηρήσεις μένουν ΜΟΝΟ στο κινητό (Dinos 14/12 21:57). */
+var SEAC=[{k:'oil',dg:0,lo:0,hi:0.05,el:'Λάδι',en:'Glassy'},{k:'rip',dg:1,lo:0,hi:0.1,el:'Ρυτίδες',en:'Ripples'},{k:'small',dg:2,lo:0.1,hi:0.5,el:'Κυματάκι χωρίς αφρούς',en:'Small waves, no whitecaps'},
+  {k:'foam',dg:3,lo:0.5,hi:1.25,el:'Αφροί εδώ κι εκεί',en:'Some whitecaps'},{k:'many',dg:4,lo:1.25,hi:9,el:'Πολλοί αφροί',en:'Many whitecaps'}];
+/* μικρά δικά μας εικονίδια (SVG): ύψος κύματος = κατηγορία, τελείες = αφροί */
+function seaIco(i){ var A=[0,1.2,3,5,7][i], n=[0,0,0,2,5][i], NS='http://www.w3.org/2000/svg', sv=document.createElementNS(NS,'svg'); sv.setAttribute('viewBox','0 0 48 24'); sv.setAttribute('aria-hidden','true'); sv.setAttribute('class','seaico');
+  var d='M2 14'; for(var x=2;x<46;x+=11) d+=' Q'+(x+2.75)+' '+(14-A)+' '+(x+5.5)+' 14 T'+(x+11)+' 14';
+  var pa=document.createElementNS(NS,'path'); pa.setAttribute('d',i===0?'M2 14 L46 14':d); pa.setAttribute('fill','none'); pa.setAttribute('stroke','currentColor'); pa.setAttribute('stroke-width','2.4'); pa.setAttribute('stroke-linecap','round'); sv.append(pa);
+  for(var j=0;j<n;j++){ var c=document.createElementNS(NS,'circle'); c.setAttribute('cx',String(7.5+j*(n>2?8:22))); c.setAttribute('cy',String(14-A-2.5)); c.setAttribute('r','1.7'); c.setAttribute('fill','currentColor'); sv.append(c); }
+  return sv; }
+/* f σε σχέση με ό,τι έδειχνε η εφαρμογή: −1 = πιο ήρεμη, +1 = πιο άγρια, 0 = όπως έλεγε (ή άγνωστο) */
+function seaF(i,shown){ var r=SEAC[i]; if(!r||!(shown>=0)) return 0; if(shown>r.hi*1.3+0.05) return -1; if(r.lo>0&&shown<r.lo*0.7) return 1; return 0; }
+function seaRec(i,o){ /* o: {lat,lon,trip,kind,hr,ms} → εγγραφή στο alkyon-seaobs και το αντικείμενο για το ψάρι */
+  var r=SEAC[i], ob={t:Date.now(),lat:+(+o.lat).toFixed(4),lon:+(+o.lon).toFixed(4),trip:o.trip||'',kind:o.kind||'trip',hr:o.hr!=null?o.hr:new Date().getHours(),cat:r.k,dg:r.dg};
+  try{ var wn=B.waveNow?B.waveNow(o.lat,o.lon,o.ms||Date.now()):null; if(wn){ ob.shownSpot=wn.spot; ob.shownOpen=wn.open; ob.src=wn.src; if(wn.distKm!=null) ob.distKm=wn.distKm; }
+    else { var cn=B.condNow?B.condNow(o.lat,o.lon,o.ms||Date.now()):{}; if(cn.cond){ ob.shownOpen=cn.cond.waveM; ob.shownSpot=cn.cond.waveLoc!=null?cn.cond.waveLoc:cn.cond.waveM; ob.src=cn.cond.src; } } }catch(x){}
+  ob.f=seaF(i,ob.shownSpot!=null?ob.shownSpot:ob.shownOpen);
+  var a=(ls.get('alkyon-seaobs',[])||[]); if(ob.kind==='trip') a=a.filter(function(x){ return !(x.trip===ob.trip&&(x.kind||'trip')==='trip'); }); a.push(ob); ls.set('alkyon-seaobs',a.slice(-200));
+  return {cat:ob.cat,dg:ob.dg,hr:ob.hr,spot:ob.shownSpot!=null?ob.shownSpot:null,open:ob.shownOpen!=null?ob.shownOpen:null,distKm:ob.distKm!=null?ob.distKm:null,src:ob.src||null}; }
+/* ρωτάμε στη φόρμα ψαριού μόνο όταν αξίζει: σημείο ≠ ανοιχτά (> 0,2 m) ή αβέβαιη τιμή σημείου (χωρίς πλακίδιο ακτής / χωρίς δεδομένα)· το πολύ 1 φορά / 2 ώρες / έξοδο */
+function seaWorth(lat,lon,trip){ if(lat==null||lon==null) return false; try{ var q=ls.get('alkyon-seaask',null); if(q&&q.trip===(trip||'')&&Date.now()-q.t<2*3600000) return false; }catch(x){}
+  var wn=B.waveNow?B.waveNow(lat,lon,Date.now()):null; return !wn||!!wn.diff||wn.src!=='coast'; }
+function seaAsked(trip){ ls.set('alkyon-seaask',{trip:trip||'',t:Date.now()}); }
+/* κουμπιά κλίμακας (ένα πάτημα, ξανά πάτημα = ακύρωση) */
+function seaRow(onPick,cur){ var row=h('div',{class:'seaask',role:'radiogroup','aria-label':T('Πώς είναι το κύμα;','How are the waves?')}), sel=cur==null?null:cur;
+  SEAC.forEach(function(r,i){ var b=h('button',{type:'button',class:'btn seab',role:'radio','aria-checked':String(sel===i),onclick:function(){ sel=sel===i?null:i; [].forEach.call(row.children,function(x,j){ x.setAttribute('aria-checked',String(sel===j)); }); onPick(sel); }},seaIco(i),h('span',{text:EN?r.en:r.el})); row.append(b); });
+  return row; }
+B.seaAsk={cats:SEAC,ico:seaIco,f:seaF,rec:seaRec,worth:seaWorth,asked:seaAsked,row:seaRow};
+/* τέλος εξόδου: «Πώς ήταν η θάλασσα εκεί που ψάρευες;» με την ίδια κλίμακα (αντικαθιστά «Πιο ήρεμη / Όπως έλεγε / Πιο άγρια»).
+   Η ώρα: του τελευταίου ψαριού της εξόδου που δεν έχει απάντηση κύματος (π.χ. από ρολόι ή γρήγορη καταγραφή), αλλιώς τώρα. */
 function seaQuestion(id,pos,next){ var done=false, fin=function(){ if(done) return; done=true; if(next) setTimeout(next,250); };   /* trip-type: ο τύπος της εξόδου που μόλις έκλεισε (load().prof) */
-  if((load().prof||B.prof())==='lake'||!pos){ fin(); return; } var body=h('div',{class:'bform'}), sh;
-  [[-1,T('Πιο ήρεμη','Calmer')],[0,T('Όπως έλεγε','As forecast')],[1,T('Πιο άγρια','Rougher')]].forEach(function(o){ body.append(h('button',{class:'btn full',type:'button',text:o[1],onclick:function(){
-    var a=(ls.get('alkyon-seaobs',[])||[]).filter(function(x){ return x.trip!==id; }); var ob={t:Date.now(),lat:+pos.lat.toFixed(4),lon:+pos.lon.toFixed(4),f:o[0],trip:id,hr:new Date().getHours()}; /* cond-v2 Α5: και τι έδειχνε η εφαρμογή (σημείο / ανοιχτά), για να μετρηθεί ποια μέθοδος βγαίνει σωστή */
-    try{ var cn=B.condNow?B.condNow(pos.lat,pos.lon,Date.now()):{}; if(cn.cond){ ob.shownOpen=cn.cond.waveM; ob.shownSpot=cn.cond.waveLoc!=null?cn.cond.waveLoc:cn.cond.waveM; ob.src=cn.cond.src; } }catch(x){} a.push(ob); ls.set('alkyon-seaobs',a.slice(-200)); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }})); });
-  sh=B.sheet({title:T('Πώς ήταν η θάλασσα σε σχέση με την πρόγνωση;','How was the sea compared with the forecast?'),body:body,onclose:fin}); }
+  if((load().prof||B.prof())==='lake'||!pos){ fin(); return; } var body=h('div',{class:'bform'}), sh, at={lat:pos.lat,lon:pos.lon,ms:Date.now()};
+  try{ B.store.raw('bites').forEach(function(b){ if(b.deleted||b.trip!==id||b.seaObs||typeof b.lat!=='number'||!b.date) return; var t=Date.parse(b.date+'T'+(b.time||'12:00')+':00'); if(isFinite(t)&&(!at.b||t>at.ms)) at={lat:b.lat,lon:b.lon,ms:t,b:1}; }); }catch(x){}
+  body.append(h('p',{class:'sub',text:at.b?T('Την ώρα του τελευταίου ψαριού (','At the time of your last catch (')+hm(at.ms)+')':T('Ένα πάτημα. Βοηθά την πρόγνωση κύματος εδώ.','One tap. It helps the wave forecast here.')}),
+    seaRow(function(i){ if(i==null) return; seaRec(i,{lat:at.lat,lon:at.lon,trip:id,kind:'trip',hr:new Date(at.ms).getHours(),ms:at.ms}); sh.close(); B.toast(T('Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','Thanks. The wave forecast here will adapt.')); }));
+  sh=B.sheet({title:T('Πώς ήταν η θάλασσα εκεί που ψάρευες;','How was the sea where you fished?'),body:body,onclose:fin}); }
 function ext(){ var s=load(); s.due=Math.max(s.due,Date.now())+30*60000; save(s); pushTrip(); B.toast(T('Η ώρα επιστροφής έγινε ','Return time is now ')+hm(s.due)+'.'); }
 function sos(){
   var s=load(); s.due=Date.now()-60000; s.sosAt=Date.now(); save(s);

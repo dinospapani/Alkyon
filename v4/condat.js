@@ -56,7 +56,8 @@ function condAt(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==null
   var age=Date.now()-ms;
   if(age<=90*60000) return Promise.all([fcAt(lat,lon),B.waveAt?B.waveAt(lat,lon,ms).catch(function(){ return null; }):null]).then(function(r){ var m=r[0], wa=r[1]; if(!m) return null; var H=hourOf(m.fc,ms); if(!H) return null; var o=fromHour(H,'fc',m.ll,m.wf);
     /* wave-one: και το κύμα στο σημείο (εκτίμηση ακτής) με την πηγή του, χωρίς να αλλάζει το flat wave (κλίμακα «ανοιχτά») */
-    if(wa){ o.cond.waveSpot=wa.spot; o.cond.waveOpen=wa.open; o.cond.waveSrc=wa.src; if(wa.distKm!=null) o.cond.distKm=wa.distKm; } return o; });
+    if(wa){ o.cond.waveSpot=wa.spot; o.cond.waveOpen=wa.open; o.cond.waveSrc=wa.src; if(wa.distKm!=null) o.cond.distKm=wa.distKm;
+      /* sea-ask Ε.1: έκθεση σημείου ως features (μόνο όπου υπάρχουν πλακίδια ακτής· αλλού λείπουν) */ if(wa.fetchKm!=null) o.cond.fetchKm=wa.fetchKm; if(wa.depth!=null) o.cond.depthM=wa.depth; if(wa.swExpo!=null) o.cond.swExpo=wa.swExpo; } return o; });
   if(!window.AlkyonHist) return Promise.resolve(null);
   return AlkyonHist.fetch(lat,lon,ms).then(function(h){ if(!h) return null; var o={}; CK.forEach(function(k){ if(h[k]!=null) o[k]=k==='cloud'?cloudW(h[k]):k==='ptrend'?ptW(h[k]):h[k]; });
     o.cond={v:2,src:age<85*DAY?'fcpast':'era5',at:Date.now(),ll:[+lat.toFixed(4),+lon.toFixed(4)],wv:'open',waveM:num(h.wave),waveLoc:null,wf:1,cloudPct:null,dP3h:null,tide:h.tide||null};

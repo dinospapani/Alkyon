@@ -4109,6 +4109,47 @@ with sync_playwright() as p:
         check('trip-fix ('+_tl+'): με ανοιχτή φόρμα ψαριού το μήνυμα έχει κανονικό ύψος (όχι τεντωμένο), χωρίς inline bottom', r['tH']<=max(160,r['tBefore']+20) and not r['tInline'], r)
         check('trip-fix ('+_tl+'): ήπιο μήνυμα περιμένει να κλείσει η φόρμα ψαριού', not r['softWhileForm'] and r['softAfter'], r)
         check('trip-fix ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# sea-ask 1.14.288 (Στάδιο Ε, Dinos 14/12 19:16 + κλίμακα 22:18): «Πώς είναι το κύμα τώρα;» στο νέο ψάρι και στο τέλος εξόδου, μία κλίμακα, χωρίς αριθμό πριν την απάντηση')
+    _sa=[]
+    for _tl,_vp in [('el',(360,740)),('en',(390,844))]:
+        c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sa){sessionStorage.__sa=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-sa',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',prof:'boat'}));}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const saveOne=async(sp)=>{ AK.biteForm(); await W(1500); const s=top(); o.inForm=o.inForm||!!s.querySelector('.ncsea'); const i=s.querySelector('.spwrap input'); i.value=sp; i.dispatchEvent(new Event('input',{bubbles:true})); await W(300); i.blur(); await W(200);
+            s.querySelector('.bfsave').click(); await W(2200); return document.querySelector('.ncsaved'); };
+          let sv=await saveOne('Ροφός'); const bx=sv&&sv.querySelector('.ncsea'); o.shown=!!bx; if(!o.shown) return o;
+          const bs=[...bx.querySelectorAll('.seab')]; o.n=bs.length; o.labels=bs.map(b=>b.textContent.trim()); o.noNum=!/\d+[.,]?\d*\s*m\b/.test(sv.textContent);
+          o.minH=Math.min(...bs.map(b=>b.getBoundingClientRect().height)); o.minF=Math.min(...bs.map(b=>parseFloat(getComputedStyle(b).fontSize))); o.icons=bs.every(b=>!!b.querySelector('svg'));
+          o.inView=bs.every(b=>{ const r=b.getBoundingClientRect(); return r.left>=0&&r.right<=innerWidth+0.5&&r.bottom<=innerHeight+0.5; });
+          const id=sv.dataset.id; bs[3].click(); await W(300); o.thanks=/Ευχαριστώ|Thanks/.test(sv.textContent);
+          const last=AK.store.get('bites',id)||{}; o.seaObs=last.seaObs||null;
+          const ob=JSON.parse(localStorage.getItem('alkyon-seaobs')||'[]'); o.obs=ob.map(x=>[x.kind,x.cat,x.dg,x.trip,typeof x.f]);
+          await W(3300); o.gone=!document.querySelector('.ncsaved');
+          sv=await saveOne('Σαργός'); o.again=!!(sv&&sv.querySelector('.ncsea')); document.querySelectorAll('.ncsaved').forEach(x=>x.remove());
+          localStorage.removeItem('alkyon-seaask'); const L=AK.prof; AK.prof=()=>'lake'; sv=await saveOne('Πέστροφα'); o.lake=!!(sv&&sv.querySelector('.ncsea')); AK.prof=L; document.querySelectorAll('.ncsaved').forEach(x=>x.remove());
+          localStorage.removeItem('alkyon-seaask'); AK.biteForm(AK.store.get('bites',id)); await W(1500); let s=top(); s.querySelector('.bfsave').click(); await W(2000); o.edit=!!document.querySelector('.ncsaved .ncsea');
+          const F=AK.seaAsk.f; o.f=[F(0,0.9),F(0,0.04),F(2,0.3),F(4,0.4),F(3,0.8),F(1,null)];
+          return o; }""")
+        _sa.append((_tl,r))
+        check('sea-ask ('+_tl+'): νέο ψάρι χωρίς σίγουρη τιμή κύματος → μετά την αποθήκευση η ερώτηση στο «✓ Αποθηκεύτηκε» με 5 κουμπιά-εικόνες, χωρίς αριθμό κύματος· ΟΧΙ μέσα στη φόρμα (χωρά χωρίς κύλιση)', r.get('shown') and r.get('n')==5 and r.get('noNum') and r.get('icons') and not r.get('inForm'), r)
+        check('sea-ask ('+_tl+'): κλίμακα '+('Λάδι … Πολλοί αφροί' if _tl=='el' else 'Glassy … Many whitecaps'), r.get('labels',[''])[0]==('Λάδι' if _tl=='el' else 'Glassy') and r.get('labels',['',''])[-1]==('Πολλοί αφροί' if _tl=='el' else 'Many whitecaps'), r.get('labels'))
+        check('sea-ask ('+_tl+'): κουμπιά ≥ 48 px, κείμενο ≥ 13 px, μέσα στην οθόνη· ένα πάτημα γράφει και λέει «Ευχαριστώ», μετά το μήνυμα κλείνει', r.get('minH',0)>=48 and r.get('minF',0)>=13 and r.get('inView') and r.get('thanks') and r.get('gone'), r)
+        check('sea-ask ('+_tl+'): η απάντηση γράφεται στο ψάρι (seaObs) και στις παρατηρήσεις θάλασσας (kind catch, ίδια έξοδος)', bool(r.get('seaObs')) and r['seaObs'].get('cat')=='foam' and r['seaObs'].get('dg')==3 and ['catch','foam',3,'trip-sa','number'] in r.get('obs',[]), r)
+        check('sea-ask ('+_tl+'): όχι ξανά μέσα σε 2 ώρες στην ίδια έξοδο · όχι στη λίμνη · όχι σε αλλαγή ψαριού', r.get('again') is False and r.get('lake') is False and r.get('edit') is False, r)
+        check('sea-ask ('+_tl+'): f σε σχέση με ό,τι έδειχνε η εφαρμογή (Λάδι με 0,9 m → −1 · Λάδι με 0,04 → 0 · Κυματάκι με 0,3 → 0 · Πολλοί αφροί με 0,4 → +1 · άγνωστο → 0)', r.get('f')==[-1,0,0,1,0,0], r.get('f'))
+        check('sea-ask ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # τέλος εξόδου: ίδια κλίμακα (αντικαθιστά «Πιο ήρεμη / Όπως έλεγε / Πιο άγρια»)
+    c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
+    c.add_init_script(init(lang='el')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const row=AK.seaAsk.row(()=>{}); document.body.append(row); await W(50);
+      o.n=row.querySelectorAll('.seab').length; o.src=(AK.seaAsk.rec+'').length>0; row.remove();
+      const ob=AK.seaAsk.rec(1,{lat:35.08,lon:32.3,trip:'T1',kind:'trip',hr:9}); const ob2=AK.seaAsk.rec(4,{lat:35.08,lon:32.3,trip:'T1',kind:'trip',hr:10});
+      const L=JSON.parse(localStorage.getItem('alkyon-seaobs')||'[]'); o.trip=L.filter(x=>x.trip==='T1').map(x=>x.cat); o.fac=(typeof AK.fcWaveFactor==='function')?AK.fcWaveFactor(35.08,32.3):null; return o; }""")
+    check('sea-ask (τέλος εξόδου): ίδια κλίμακα 5 κουμπιών· μία απάντηση ανά έξοδο (η νεότερη αντικαθιστά)', r.get('n')==5 and r.get('trip')==['many'], r)
+    check('sea-ask (τέλος εξόδου): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# fix-fcb 1.14.280 (CI 14/12 18:41): το «Γιατί» εξηγεί την ώρα του αριθμού της κάρτας (απόγευμα / νύχτα / ξημερώματα)')
     for _now in ['2026-12-14T17:16:00Z','2026-12-15T01:30:00Z']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
