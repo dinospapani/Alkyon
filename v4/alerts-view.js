@@ -13,7 +13,9 @@ var ROOT=new URL('../',location.href).href;
 (function(){ try{ if(ls.get('alkyon-mpfix2',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
   a.forEach(function(p){ if(p&&/^(Σημείο χάρτη|Map point|Σημείο|Point)$/.test(String(p.name||'').trim())&&p.watch!==false){ p.watch=false; ch=true; } });
   if(ch) ls.set('alkyon-places',a); ls.set('alkyon-mpfix2',1); }catch(e){} })();
-function nt(){ return Object.assign({on:false,threshold:75,notified:{},server:false,gpsWatch:true,pressure:true,turn:false},ls.get('alkyon-notify',{})); }
+/* m-good 1.14.287: το όριο «Καλή μέρα» στη νέα κλίμακα του Δείκτη (εκατοστημόρια). Παλιές τιμές (65–85) μετατρέπονται μία φορά, με το ίδιο νόημα. */
+function thrOf(v){ var A=window.AlkyonScore; return A&&A.alertThr?A.alertThr(v):(+v||56); }
+function nt(){ var o=Object.assign({on:false,threshold:thrOf(),notified:{},server:false,gpsWatch:true,pressure:true,turn:false},ls.get('alkyon-notify',{})); if(o.thrV!==2){ o.threshold=thrOf(o.threshold); o.thrV=2; } return o; }
 function setNt(o){ ls.set('alkyon-notify',o); }
 function places(){ var g=B.lastPos(), a=(ls.get('alkyon-places',[])||[]).slice(); if(g) a.unshift({id:'gps',name:T('Η θέση μου','My location'),lat:g.lat,lon:g.lon,watch:nt().gpsWatch!==false}); return a; }
 function cfgPlaces(){ return places().map(function(p){ return {id:p.id,name:p.name,lat:+(+p.lat).toFixed(3),lon:+(+p.lon).toFixed(3),watch:p.watch!==false}; }); }
@@ -77,7 +79,8 @@ function draw(){
   if(perm==='denied'&&n.on) c.append(h('p',{class:'err',text:T('Ο browser έχει μπλοκάρει τις ειδοποιήσεις για το Alkyon.','The browser has blocked notifications for Alkyon.')}));
   page.append(c);
   var c2=h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Τι να σου στέλνει','What to send')}));
-  var thr=h('select',{class:'select'}); [65,70,75,80,85].forEach(function(v){ thr.append(h('option',{value:String(v),text:String(v)})); }); thr.value=String(n.threshold||75);
+  var thr=h('select',{class:'select'}), LO=(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{}).alertOpts||[50,53,56,59,62], LL=(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50});
+  LO.forEach(function(v){ thr.append(h('option',{value:String(v),text:String(v)+(v===LL.good?T(' · Καλή',' · Good'):v===LL.vgood?T(' · Πολύ καλή',' · Very good'):v===LL.fair?T(' · Μέτρια',' · Fair'):'')})); }); thr.value=String(n.threshold);
   thr.addEventListener('change',function(){ var q=nt(); q.threshold=+thr.value; q.notified={}; setNt(q); sync(); });
   var pr=h('input',{type:'checkbox',checked:n.pressure!==false}); pr.addEventListener('change',function(){ var q=nt(); q.pressure=pr.checked; setNt(q); sync(); });
   /* v31z539: ώρες ησυχίας 23:00–07:00 (οι ειδοποιήσεις ασφαλείας και εξόδου έρχονται πάντα) */
@@ -236,7 +239,7 @@ function goodRows(txt){
   if(rows.length<1) return null;
   var one=rows.every(function(r){ return r.pl===rows[0].pl; }), gen=/^(Σημείο χάρτη|Map point|Η θέση μου|My location)$/;
   return h('span',{class:'ibgood'},one&&!gen.test(rows[0].pl)?h('small',{class:'ibpl',text:'📍 '+rows[0].pl}):null,rows.map(function(r){
-    return h('span',{class:'ibday'},h('span',{class:'ibd1'},h('span',{class:'ibsc '+(r.sc>=70?'g':r.sc>=50?'m':'b'),text:String(r.sc)}),h('strong',{text:r.day}),h('span',{class:'ibw',text:r.win}),!one?h('small',{text:' · '+r.pl}):null),r.why?h('small',{class:'ibwhy',text:r.why.charAt(0).toUpperCase()+r.why.slice(1)}):null); })); }
+    return h('span',{class:'ibday'},h('span',{class:'ibd1'},h('span',{class:'ibsc '+(function(L){ return r.sc>=L.good?'g':r.sc>=L.fair?'m':'b'; })((window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50})),text:String(r.sc)}),h('strong',{text:r.day}),h('span',{class:'ibw',text:r.win}),!one?h('small',{text:' · '+r.pl}):null),r.why?h('small',{class:'ibwhy',text:r.why.charAt(0).toUpperCase()+r.why.slice(1)}):null); })); }
 function ibDraw(){ var r=ib.root; if(!r) return; var page=h('div',{class:'page'}), s0=ib.seen;
   page.append(h('div',{class:'top'},h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},h('a',{class:'iconbtn',href:'#map','aria-label':T('Πίσω','Back'),html:B.iconSvg('back')}),h('h1',{class:'lt',text:T('Ειδοποιήσεις','Notifications')})),h('a',{class:'iconbtn',href:'#alerts','aria-label':T('Ρυθμίσεις ειδοποιήσεων','Notification settings'),html:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'})));
   var n=nt(); if(!n.on) page.append(h('a',{class:'card ibon',href:'#alerts'},h('span',{class:'ibic',html:'<svg viewBox="0 0 24 24">'+KI.bell+'</svg>'}),h('span',{class:'tx'},h('b',{text:T('Οι ειδοποιήσεις πρόγνωσης είναι κλειστές','Forecast alerts are off')}),h('small',{text:T('Πάτα για να τις ανοίξεις: καλές μέρες, αλλαγές πίεσης και ανέμου.','Tap to turn them on: good days, pressure and wind changes.')})),B.icon('chev')));

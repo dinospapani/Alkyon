@@ -72,11 +72,13 @@ function load(force){
 }
 
 /* ---------- βοηθητικά ---------- */
-function lvl(sc){ return sc>=70?'good':sc>=50?'fair':'poor'; }
+/* m-good 1.14.287: όρια από εκατοστημόρια (score-config2 levels: Καλή = p80, Μέτρια = διάμεσος)· η «Πολύ καλή» (p90) φαίνεται μόνο στη φράση της μέρας */
+function LVS(){ return (window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50}); }
+function lvl(sc){ var L=LVS(); return sc>=L.good?'good':sc>=L.fair?'fair':'poor'; }
 function verdict(d){
   if(!d.safe&&d.why==='closed') return T('Απαγορεύεται για ερασιτέχνες εδώ','Closed to recreational anglers here');
   if(!d.safe) return d.why==='night'?T('Δεν μένει φως σήμερα','No daylight left today'):T('Δεν συνιστάται έξοδος','Not a day to go out');
-  return d.best>=80?T('Εξαιρετική μέρα για ψάρεμα','Excellent day for fishing'):d.best>=70?T('Καλή μέρα για ψάρεμα','Good day for fishing'):d.best>=50?T('Μέτρια μέρα','Fair day'):T('Δύσκολη μέρα','Tough day');
+  var L=LVS(); return d.best>=L.vgood?T('Πολύ καλή μέρα για ψάρεμα','Very good day for fishing'):d.best>=L.good?T('Καλή μέρα για ψάρεμα','Good day for fishing'):d.best>=L.fair?T('Μέτρια μέρα','Fair day'):T('Δύσκολη μέρα','Tough day');
 }
 /* v31z539: τα όρια ασφαλείας του χρήστη (όχι σταθερά 14 kn / 0,9 m / 24 kn) */
 function LIM(){ try{ return PF.lims(); }catch(e){ return {wind:14,wave:0.9,gust:24}; } }
@@ -1074,7 +1076,7 @@ function hourCard(fc,d,selH,nh){
     /* 1.14.79: η «Έκθεση ακτής» πηγαίνει στην ίδια ώρα (και αντίστροφα) */ if(!quiet){ try{ window.dispatchEvent(new CustomEvent('alkyon-fchour',{detail:{date:d.date,hr:q.hr,src:'hourly'}})); }catch(e){} }
     bars.forEach(function(b,j){ b.classList.toggle('sel',j===i); b.setAttribute('aria-selected',String(j===i)); });
     head.className='hsel lv-'+(q.safe?lvl(q.score):'poor');
-    var lw=!q.safe?T('εκτός ορίων','over limits'):q.score>=70?T('καλή ώρα','good hour'):q.score>=50?T('μέτρια ώρα','fair hour'):T('δύσκολη ώρα','tough hour');
+    var lw=!q.safe?T('εκτός ορίων','over limits'):q.score>=LVS().good?T('καλή ώρα','good hour'):q.score>=LVS().fair?T('μέτρια ώρα','fair hour'):T('δύσκολη ώρα','tough hour');
     head.replaceChildren.apply(head,[h('b',{text:(nh!=null&&q.hr===nh?T('Τώρα','Now')+', ':'')+B.pad(q.hr)+':00–'+B.pad((q.hr+1)%24)+':00'}),h('span',{class:'hs',text:T('δείκτης ','index ')+q.score+'/100 · '+lw+(q.bite!=null&&q.bite!==q.score?' · 🐟 '+T('τσίμπημα (μόνο ψάρια) ','bite (fish only) ')+q.bite:'')}),].filter(Boolean)); var ow=q.safe?'':overWhy(q);
     huLine.hidden=q.safe; huLine.replaceChildren(h('b',{text:T('Πάνω από τα όριά σου','Over your limits')}),h('span',{text:ow?': '+ow:''}),h('a',{href:'#',text:T('Αλλαγή ορίων','Change limits'),onclick:function(e){ e.preventDefault(); limSheet(); }}));
     rows.replaceChildren.apply(rows,hourRows(q,pform(fc,p,q),ccond(fc,q)).map(function(r){ return h('div',{class:'row'+(r[2]==='wide'?' wide':'')},h('span',{text:r[0]}),h('b',null,r[1])); }));

@@ -58,5 +58,5 @@ test('πρόγνωση: score = bite = νέος Δείκτης, scoreOld = πα�
   fc.days.forEach(d => { d.hours.forEach(h => { n++; assert.equal(h.score, h.bite); assert.ok(typeof h.scoreOld === 'number'); assert.ok(['ok', 'no'].includes(h.gate)); assert.equal(h.gate === 'ok', h.safe); });
     if (d.win) for (let hr = d.win.s; hr <= d.win.e; hr++) assert.equal(d.hours.find(h => h.hr === hr).gate, 'ok'); });
   assert.ok(n > 60);
-  const R = U.PF.scoreRows(fc, 34.66, 33.04); assert.equal(R.cfg, '2026.12-2'); assert.equal(R.cfgOld, '2026.12-1'); assert.equal(R.h[0].length, 8, '+ παλιός βαθμός + πύλη');
+  const R = U.PF.scoreRows(fc, 34.66, 33.04); assert.equal(R.cfg, '2026.12-3'); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (m-good 1.14.287): νέα έκδοση config για τα όρια από εκατοστημόρια· τα βάρη ίδια */ assert.equal(R.cfgOld, '2026.12-1'); assert.equal(R.h[0].length, 8, '+ παλιός βαθμός + πύλη');
 });

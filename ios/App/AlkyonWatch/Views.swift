@@ -10,7 +10,7 @@ let NIGHT: [UInt32] = [0xFF4A3A, 0xFF2A1A, 0xFF4A3A, 0xFF4A3A, 0xFF4A3A, 0xFF6B5
 extension Color { init(hex: UInt32) { self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255) } }
 func pc(_ i: Int) -> Color { Color(hex: Engine.shared.isNight() ? NIGHT[i] : DAY[i]) }
 func hx(_ c: UInt32) -> Color { Engine.shared.isNight() ? pc(0) : Color(hex: c) }
-func scoreCol(_ s: Int?) -> Color { guard let s = s else { return pc(1) }; return s >= 70 ? pc(2) : s >= 50 ? pc(3) : pc(4) }
+func scoreCol(_ s: Int?) -> Color { guard let s = s else { return pc(1) }; return s >= 56 ? pc(2) : s >= 50 ? pc(3) : pc(4) } // m-good 1.14.287: Καλή = p80 του νέου Δείκτη
 func glyph(_ n: String?) -> String {
     switch n { case "fish": return "🐟"; case "check": return "✓"; case "x": return "✕"; case "play": return "▶"; case "stop": return "■"; case "anchor": return "⚓"
     case "up": return "↑"; case "down": return "↓"; case "undo": return "↩"; case "home": return "⌂"; case "pin": return "◉"; case "speed": return "⏱"; case "path": return "↝"
