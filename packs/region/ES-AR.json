@@ -1,0 +1,377 @@
+{
+ "id": "ES-AR",
+ "extends": [
+  "ES"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "ES",
+  "sub": "AR"
+ },
+ "langs": [
+  "el",
+  "en",
+  "es"
+ ],
+ "types": {
+  "order": [
+   "river",
+   "lake"
+  ],
+  "hide": [
+   "boat",
+   "shore",
+   "spear",
+   "ice"
+  ]
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "t.clonk": "Clonk (siluro)"
+  }
+ },
+ "bait": {
+  "L": [
+   "b-corn",
+   "b-boilie",
+   "b-pellet",
+   "b-worm",
+   "b-maggot",
+   "b-bread"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "ar-fishbait",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "bait": [
+     "b-sardine",
+     "b-minnow",
+     "b-fishstrip"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται κάθε ψάρι (ζωντανό ή νεκρό) ή κομμάτι του ως δόλωμα",
+    "en": "Any fish, live or dead, or its parts banned as bait"
+   },
+   "source": {
+    "url": "https://www.aragon.es/documents/d/guest/la-pesca-en-aragon-temporada-2026",
+    "ref": "Orden MAT/1888/2025, Plan General de Pesca de Aragón 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "ar-livefish",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανό ψάρι ως δόλωμα απαγορεύεται",
+    "en": "Live fish bait banned"
+   },
+   "source": {
+    "url": "https://www.aragon.es/documents/d/guest/la-pesca-en-aragon-temporada-2026",
+    "ref": "Orden MAT/1888/2025 (PGP 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "ar-trout",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "geo": "ar-trout-waters"
+   },
+   "msg": {
+    "el": "Νερά πέστροφας: 1 καλάμι, μόνο τεχνητά με μονό αγκίστρι χωρίς σκαλίδα, όχι φυσικό δόλωμα/μαλάγρα",
+    "en": "Trout waters: 1 rod, artificial lures with single barbless hook only, no natural bait or groundbait"
+   },
+   "source": {
+    "url": "https://www.aragon.es/documents/d/guest/la-pesca-en-aragon-temporada-2026",
+    "ref": "PGP 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "ar-cyprinid",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Νερά κυπρινιδών: έως 2 καλάμια, 2 αγκίστρια το καθένα",
+    "en": "Cyprinid waters: max 2 rods, 2 hooks each"
+   },
+   "source": {
+    "url": "https://www.aragon.es/documents/d/guest/la-pesca-en-aragon-temporada-2026",
+    "ref": "PGP 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "ar-hours",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "time": "night",
+    "sunMarginMin": 60
+   },
+   "msg": {
+    "el": "Ψάρεμα 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση",
+    "en": "Fishing from 1 h before sunrise to 1 h after sunset"
+   },
+   "source": {
+    "url": "https://www.aragon.es/documents/d/guest/la-pesca-en-aragon-temporada-2026",
+    "ref": "PGP 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "ar-invasive-kill",
+   "action": "mustKill",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Silurus glanis",
+     "Micropterus salmoides",
+     "Cyprinus carpio",
+     "Alburnus alburnus",
+     "Sander lucioperca"
+    ],
+    "geo": {
+     "not": "ar-annex-xii"
+    }
+   },
+   "msg": {
+    "el": "Χωροκατακτητικά: εκτός περιοχών Παρ. XII δεν επιστρέφονται, θανατώνονται αμέσως",
+    "en": "Invasive species: outside Annex XII areas must not be returned, kill immediately"
+   },
+   "source": {
+    "url": "https://www.aragon.es/-/que-y-cuanto-pescar",
+    "ref": "PGP Aragón, Anexo XII (page updated 06/05/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ar-pike-kill",
+   "action": "mustKill",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Esox lucius"
+    ],
+    "geo": {
+     "not": "ar-gallego-cr"
+    }
+   },
+   "msg": {
+    "el": "Λούτσος: απελευθέρωση μόνο σε τμήματα του Gállego",
+    "en": "Pike: release only in set stretches of the Gállego"
+   },
+   "source": {
+    "url": "https://www.aragon.es/-/que-y-cuanto-pescar",
+    "ref": "PGP Aragón"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ar-catfish-kill",
+   "action": "mustKill",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Ameiurus melas",
+     "Ictalurus punctatus",
+     "Lepomis gibbosus"
+    ]
+   },
+   "msg": {
+    "el": "Γατόψαρο (pez gato) και ηλιόψαρο: θανατώνονται σε όλα τα νερά",
+    "en": "Pez gato and pumpkinseed: must be killed in all waters"
+   },
+   "source": {
+    "url": "https://www.aragon.es/-/que-y-cuanto-pescar",
+    "ref": "PGP Aragón"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

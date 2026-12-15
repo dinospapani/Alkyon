@@ -1,0 +1,620 @@
+{
+ "id": "HR",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "HR",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "hr"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "spear",
+   "lake",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Καθετή με ζωντανό",
+     "Τσαπαρί",
+     "Light jigging (LJ)"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή με ζωντανό",
+     "Συρτή βυθού",
+     "Συρτή με φύλακα",
+     "t.biggame"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Καλαμαριέρα",
+     "Popping / stickbait",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Πεταχτάρι (πετονιά χειρός)",
+     "Βυθού",
+     "Surf casting",
+     "Feeder"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Καλαμαριέρα",
+     "Popping / stickbait",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Μπολονέζ",
+     "Πεταχτάρι με ψωμί",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "hr-kancenica",
+   "label": {
+    "el": "Kančenica (πετονιά βυθού από σκάφος)",
+    "en": "Kančenica (boat bottom hand line)",
+    "hr": "Kančenica"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "gear": "handline"
+   }
+  },
+  {
+   "id": "hr-panula",
+   "label": {
+    "el": "Panula (συρτή με πετονιά χειρός)",
+    "en": "Panula (hand trolling line)",
+    "hr": "Panula"
+   },
+   "set": {
+    "tech": "Συρτή αφρού",
+    "gear": "handline"
+   }
+  },
+  {
+   "id": "hr-squidline",
+   "label": {
+    "el": "Povraz za glavonošce (έως 3 καλαμαριέρες)",
+    "en": "Cephalopod line (max 3 jigs)",
+    "hr": "Povraz za lignje"
+   },
+   "set": {
+    "tech": "Καθετή με καλαμαριέρες",
+    "gear": "handline"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "Πεταχτάρι (πετονιά χειρός)": "Odmet",
+   "card:troll": "Panula / curenje",
+   "t.biggame": "Big game",
+   "b-eunice": "Veliki morski crv"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-sardine",
+   "b-squid",
+   "b-prawn",
+   "b-mussel",
+   "b-worm",
+   "b-eunice",
+   "b-bread",
+   "b-crab"
+  ],
+  "V": [
+   "b-squid",
+   "b-picarel",
+   "b-bogue",
+   "b-horsemack",
+   "b-garfish"
+  ],
+  "L": [
+   "b-corn",
+   "b-worm",
+   "b-maggot",
+   "b-boilie",
+   "b-bread",
+   "b-pellet",
+   "b-sardine"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-single",
+   "r-keeper",
+   "r-float",
+   "r-thieves",
+   "r-surf",
+   "r-bomb"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "egi",
+  "troll",
+  "skirt",
+  "jig",
+  "slow",
+  "minnow",
+  "pencil",
+  "popper",
+  "octo",
+  "soft",
+  "spoon"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ],
+  "hide": [
+   "net"
+  ]
+ },
+ "rules": [
+  {
+   "id": "hr-licence",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Χρειάζεται άδεια (ετήσια/ημερήσια/πολυήμερη)· ψαροντούφεκο μόνο με αθλητική άδεια",
+    "en": "Licence required (annual/daily/multi-day); spearfishing only with a sport licence"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 5(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-net",
+   "action": "hide",
+   "when": {
+    "gear": "net"
+   },
+   "msg": {
+    "el": "Δίχτυα εκτός επιτρεπόμενων εργαλείων",
+    "en": "Nets are not among permitted gear"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 5(1)-(2) (gear list)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-special",
+   "action": "warn",
+   "when": {
+    "gear": [
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Παραγάδι/κιούρτοι: ειδική άδεια· έως 100 αγκίστρια, 3 κιούρτοι",
+    "en": "Longline/pots: special permit; max 100 hooks, 3 pots"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 5(2), 7(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-counts",
+   "action": "validate",
+   "when": {
+    "gear": "handline",
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Έως 2 από κάθε: odmet, kančenica, panula, πετονιά καλαμαριών (≤3 καλαμαριέρες)",
+    "en": "Max 2 each of odmet, kančenica, panula, squid line (≤3 jigs each)"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 7(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-light",
+   "action": "warn",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Τεχνητό φως: μόνο με ειδική άδεια· όχι για καλαμάρια 1/3–30/9",
+    "en": "Artificial light: special permit only; not for squid 1 Mar–30 Sep"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 5(2), 7(2), 8(5)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-reel",
+   "action": "info",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "el": "Ηλεκτρικά μηχανάκια έως 800 W",
+    "en": "Electric reels max 800 W"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 8(6)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται συλλογή με αναπνευστική συσκευή· όχι ρυμούλκηση/scooter",
+    "en": "No collecting with diving apparatus; no towing or scooters"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 8(7), 9(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-biggame",
+   "action": "warn",
+   "when": {
+    "tech": "t.biggame"
+   },
+   "msg": {
+    "el": "Big game (≥30 lb): ειδική άδεια· κυκλικά μη ανοξείδωτα αγκίστρια με φυσικό δόλωμα",
+    "en": "Big game (≥30 lb): special permit; non-stainless circle hooks with natural bait"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 3(8), 10"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-bft",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ]
+   },
+   "msg": {
+    "el": "Τόνος: μόνο τρόπαιο/αγώνες με ποσόστωση· δήλωση στο mTunaRek",
+    "en": "Bluefin: trophy or quota competitions only; report in mTunaRek"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 8(13)-(14), 14, 15(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-caps",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Octopus vulgaris",
+     "Epinephelus",
+     "Polyprion americanus",
+     "Mycteroperca",
+     "Eunice roussaei",
+     "Selachimorpha",
+     "Batoidea"
+    ]
+   },
+   "msg": {
+    "el": "Ανά ψαρά: χταπόδια 2, ροφοί σύνολο 1, Eunice 2, καρχαρίες/σελάχια 0",
+    "en": "Per angler: octopus 2, groupers 1 in total, Eunice 2, sharks/rays 0"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 11(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-shellfish",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Bivalvia",
+     "Gastropoda",
+     "Mytilus galloprovincialis"
+    ]
+   },
+   "msg": {
+    "el": "Δίθυρα/γαστερόποδα 2 kg, μύδια 5 kg",
+    "en": "Bivalves/gastropods 2 kg, mussels 5 kg"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 8(9)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-protected",
+   "action": "warn",
+   "when": {
+    "geo": "hr-protected-areas"
+   },
+   "msg": {
+    "el": "Προστατευόμενες περιοχές: ειδική άδεια ή κλειστές",
+    "en": "Protected areas: special permit or closed"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Pravilnik o sportskom i rekreacijskom ribolovu na moru, NN 48/2026 (in force 1/6/2026), Art. 13"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "hr-daily-kg",
+   "action": "limit",
+   "when": {
+    "type": [
+     "boat",
+     "shore",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Ημερήσιο όριο βάρους (συχνά 5 kg) – μη επιβεβαιωμένο",
+    "en": "Daily weight limit (often cited 5 kg) – not confirmed"
+   },
+   "source": {
+    "url": "https://narodne-novine.nn.hr/clanci/sluzbeni/full/2026_05_48_592.html",
+    "ref": "Fisheries Act (not read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-03-15"
+  }
+ ],
+ "noRulesBanner": false
+}

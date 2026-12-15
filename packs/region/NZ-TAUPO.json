@@ -1,0 +1,253 @@
+{
+ "id": "NZ-TAUPO",
+ "extends": [
+  "NZ"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "NZ",
+  "sub": "TAUPO",
+  "geo": "nz-taupo-district"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "river",
+   "lake",
+   "boat",
+   "shore"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "Fly fishing"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_streamer",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger",
+     "Jigging",
+     "Spinning"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {
+  "L": []
+ },
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "taupo-nobait",
+   "action": "hide",
+   "when": {
+    "type": [
+     "river",
+     "lake"
+    ],
+    "bait": "*"
+   },
+   "msg": {
+    "el": "Taupō: όχι δόλωμα, μόνο μύγες ή τεχνητά",
+    "en": "Taupō: no bait, only artificial flies or lures"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "Taupō Fishery Regulations 2004 / Anglers Notice 2026 No.2 (DOC page)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-flyonly",
+   "action": "warn",
+   "when": {
+    "type": "river",
+    "card": "cast"
+   },
+   "msg": {
+    "el": "Τα περισσότερα ποτάμια Taupō μόνο με μύγα",
+    "en": "Most Taupō rivers are fly fishing only"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 3 μύγες/τεχνητά· άνοιγμα ≤14 χιλ.",
+    "en": "Max 3 flies or lures; hook gap ≤14 mm"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-onerod",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "el": "Μόνο ένα καλάμι",
+    "en": "Only one rod at a time"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-hours",
+   "action": "warn",
+   "when": {
+    "time": {
+     "from": "00:00",
+     "to": "05:00"
+    }
+   },
+   "msg": {
+    "el": "Ψάρεμα μόνο 05:00–24:00",
+    "en": "Fishing only 05:00–24:00"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-size",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Oncorhynchus mykiss",
+     "Salmo trutta"
+    ],
+    "size": {
+     "min": 35
+    }
+   },
+   "msg": {
+    "el": "Ελάχ. 35 εκ.· 8 πέστροφες/ημέρα",
+    "en": "Min 35 cm (snout to fork); bag 8 trout/day in most waters"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-mouth",
+   "action": "warn",
+   "when": {
+    "geo": "nz-taupo-stream-mouth-200m",
+    "card": "cast"
+   },
+   "msg": {
+    "el": "Όχι συρτή/jigging εντός 200 μ. από εκβολές",
+    "en": "No trolling or jigging within 200 m of stream-mouth posts"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "taupo-licence",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Απαιτείται άδεια Taupō",
+    "en": "Taupō fishing licence required"
+   },
+   "source": {
+    "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/central-north-island/places/taupo-trout-fishery/other-pages/rules-and-regulation---what-you-need-to-know/",
+    "ref": "DOC Taupō rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

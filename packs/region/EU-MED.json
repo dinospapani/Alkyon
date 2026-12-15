@@ -1,0 +1,219 @@
+{
+ "id": "EU-MED",
+ "extends": [
+  "EU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": [
+   "CY",
+   "GR",
+   "IT",
+   "MT",
+   "HR",
+   "SI",
+   "ES",
+   "FR"
+  ],
+  "sub": null,
+  "geo": "med"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {},
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "eu-med-net",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "gear": "net",
+    "geo": "med"
+   },
+   "msg": {
+    "el": "Συρόμενα, κυκλωτικά, απλάδια, μανωμένα δίχτυα απαγορεύονται στην ερασιτεχνική αλιεία",
+    "en": "Towed, surrounding, gill and trammel nets are banned in recreational fishing"
+   },
+   "source": {
+    "url": "https://www.legislation.gov.uk/eur/2006/1967/article/17/2019-08-14",
+    "ref": "Reg. (EC) 1967/2006 Art. 17(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "note": "Warn, not hide: Art. 17(1) names net types; IT allows cast/lift nets (DPR 1639/1968 Art. 138). National packs hide 'net' where their gear list excludes all nets."
+  },
+  {
+   "id": "eu-med-hms-longline",
+   "action": "warn",
+   "when": {
+    "gear": "longline",
+    "species": [
+     "Thunnus",
+     "Xiphias gladius",
+     "Thunnus alalunga",
+     "Istiophoridae",
+     "Coryphaena hippurus"
+    ],
+    "geo": "med"
+   },
+   "msg": {
+    "el": "Παραγάδι για μεγάλους μεταναστευτικούς απαγορεύεται",
+    "en": "Longlines for highly migratory species are banned"
+   },
+   "source": {
+    "url": "https://www.legislation.gov.uk/eur/2006/1967/article/17/2019-08-14",
+    "ref": "Reg. (EC) 1967/2006 Art. 17(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eu-med-nosale",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Απαγορεύεται η πώληση ερασιτεχνικής αλιείας",
+    "en": "Recreational catch may not be sold"
+   },
+   "source": {
+    "url": "https://www.legislation.gov.uk/eur/2006/1967/article/17/2019-08-14",
+    "ref": "Reg. (EC) 1967/2006 Art. 17(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eu-med-eel",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Anguilla anguilla"
+    ],
+    "type": [
+     "boat",
+     "shore",
+     "lake",
+     "river",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Χέλι: απαγορεύεται η ερασιτεχνική αλιεία (Μεσόγειος, υφάλμυρα και γλυκά νερά)",
+    "en": "Eel: recreational fishing prohibited (Mediterranean, brackish and fresh waters)"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/266/2026-01-30/eng/pdf",
+    "ref": "Reg. (EU) 2026/266 Art. 4(1),(6)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31",
+   "note": "Art. 4(1) covers GSA 1-27 plus brackish and freshwaters; freshwater outside the Med basin (e.g. FR/ES Atlantic rivers) not confirmed."
+  },
+  {
+   "id": "eu-med-dolphin-season",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Coryphaena hippurus"
+    ],
+    "geo": "med",
+    "date": {
+     "notIn": {
+      "from": "08-15",
+      "to": "12-31",
+      "recurring": false
+     }
+    }
+   },
+   "msg": {
+    "el": "Κυνηγός (λαμπούκα): ερασιτεχνική αλιεία μόνο 15/8–31/12",
+    "en": "Dolphinfish: recreational fishing only 15 Aug–31 Dec"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/266/2026-01-30/eng/pdf",
+    "ref": "Reg. (EU) 2026/266 Art. 6(1),(5)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-med-dolphin-bag",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Coryphaena hippurus"
+    ],
+    "geo": "med"
+   },
+   "msg": {
+    "el": "Κυνηγός (λαμπούκα): έως 10 kg ή 5 ψάρια ανά άτομο/ημέρα",
+    "en": "Dolphinfish: max 10 kg or 5 fish per person per day"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/266/2026-01-30/eng/pdf",
+    "ref": "Reg. (EU) 2026/266 Art. 6(5), Annex III Table 2"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-med-blackspot-alboran",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Pagellus bogaraveo"
+    ],
+    "geo": "gfcm-gsa-1-3"
+   },
+   "msg": {
+    "el": "Pagellus bogaraveo στη θάλασσα Αλμποράν: απαγορεύεται",
+    "en": "Blackspot seabream in the Alboran Sea: recreational fishing prohibited"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/266/2026-01-30/eng/pdf",
+    "ref": "Reg. (EU) 2026/266 Art. 19(5)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  }
+ ],
+ "noRulesBanner": false
+}

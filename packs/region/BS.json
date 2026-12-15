@@ -1,0 +1,290 @@
+{
+ "id": "BS",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "BS",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": [
+   "lake",
+   "river",
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Fly fishing",
+     "Spinning",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Fly fishing",
+     "Spinning",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Surf casting"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Αναμονή"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "bs-flats",
+   "label": {
+    "en": "Bonefishing (flats)"
+   },
+   "set": {
+    "tech": "Fly fishing",
+    "spot": "flats"
+   }
+  },
+  {
+   "id": "bs-sling",
+   "label": {
+    "en": "Hawaiian sling"
+   },
+   "set": {
+    "gear": "sling"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-prawn": "Shrimp"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-prawn",
+   "b-crab",
+   "b-sardine",
+   "b-fishstrip",
+   "b-ballyhoo"
+  ],
+  "V": [
+   "b-sardine",
+   "b-prawn",
+   "b-crab"
+  ]
+ },
+ "lures": [
+  "skirt",
+  "troll",
+  "fly",
+  "jig",
+  "pencil",
+  "popper",
+  "bucktail",
+  "head",
+  "soft",
+  "minnow"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "net",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "bs-speargun",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "gear": "speargun"
+   },
+   "msg": {
+    "en": "Spear guns are not allowed in The Bahamas"
+   },
+   "source": {
+    "url": "https://www.bahamas.com/fishing-faq",
+    "ref": "Ministry of Tourism fishing FAQ"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bs-scuba",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "en": "Scuba or air compressor may not be used for fishing"
+   },
+   "source": {
+    "url": "https://www.bahamas.com/fishing-faq",
+    "ref": "Ministry of Tourism fishing FAQ"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bs-sling",
+   "action": "info",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "Hawaiian sling only, with permission on the sport fishing permit (visitors). No spearing within 1 mile of New Providence or 200 yd of any Out Island"
+   },
+   "source": {
+    "url": "https://www.bahamas.com/fishing-faq",
+    "ref": "Ministry of Tourism fishing FAQ"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bs-rods",
+   "action": "validate",
+   "when": {
+    "type": "boat",
+    "lines": {
+     "gt": 6
+    }
+   },
+   "msg": {
+    "en": "Max 6 rods in use"
+   },
+   "source": {
+    "url": "https://www.bahamas.com/fishing-faq",
+    "ref": "Ministry of Tourism fishing FAQ"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bs-flats",
+   "action": "info",
+   "when": {
+    "species": [
+     "Albula vulpes",
+     "Trachinotus falcatus",
+     "Megalops atlanticus",
+     "Centropomus",
+     "Rachycentron canadum"
+    ],
+    "spot": "flats"
+   },
+   "msg": {
+    "en": "Flats species: hook and line only; catch and release unless one fish kept for food"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/bha169355.pdf",
+    "ref": "Flats Fishing Regulations 2017 (S.I. 2/2017)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bs-bag",
+   "action": "info",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "en": "Foreign vessel: 18 pelagics; 20 demersal or 60 lb; 10 lobster in season; 6 conch"
+   },
+   "source": {
+    "url": "https://www.bahamas.com/fishing-faq",
+    "ref": "Ministry of Tourism fishing FAQ"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

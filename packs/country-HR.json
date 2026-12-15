@@ -1,0 +1,1 @@
+{"format":"alkyon-region/2","id":"HR","iso":"hr","name":null,"extends":["EU-MED"],"embed":false,"basins":[],"checked":"2026-12-15","src":[{"u":"https://www.gov.hr/en/marine-recreational-and-sport-fisheries/1542","n":"gov.hr: Marine recreational and sport fisheries"}],"match":{"country":"HR","sub":null},"parts":{"pack":["rp-HR"],"laws":["laws2-HR"]},"subs":[]}

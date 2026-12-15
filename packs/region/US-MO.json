@@ -1,0 +1,72 @@
+{
+ "id": "US-MO",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "MO"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "boat",
+   "shore",
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "mo-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Max 3 hooks per pole (each A-rig lure counts)"
+   },
+   "source": {
+    "url": "https://mdc.mo.gov/fishing/regulations/alabama-rig-regulations",
+    "ref": "MDC Alabama rig regulations"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mo-poles",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Max 3 unlabeled poles, 33 hooks total (Mississippi River: 2 poles, 50 hooks)"
+   },
+   "source": {
+    "url": "https://mdc.mo.gov/fishing/regulations/alabama-rig-regulations",
+    "ref": "MDC Alabama rig regulations"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

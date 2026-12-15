@@ -1,0 +1,391 @@
+{
+ "id": "GB",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "GB",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "lake",
+   "river",
+   "boat",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού",
+     "t.uptide"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Popping / stickbait",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Τσαπαρί",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "t.uptide",
+     "Drifting",
+     "Jigging",
+     "Τσαπαρί",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "coarse",
+    "tech": [
+     "Απίκο",
+     "Waggler",
+     "Με πλωτήρα",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "t.deadbait"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_wet",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Ψωμί στην επιφάνεια (κυπρίνος)",
+     "Με πλωτήρα",
+     "Waggler"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "coarse",
+    "tech": [
+     "t.trot",
+     "Waggler",
+     "Feeder / κυπρίνος",
+     "Βυθού με δόλωμα",
+     "Απίκο"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "t.deadbait"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "gb-flying-collar",
+   "label": {
+    "en": "Flying collar",
+    "el": "Flying collar (boom)"
+   },
+   "set": {
+    "tech": "Drifting",
+    "rig": "r-boom",
+    "lure": "soft"
+   }
+  },
+  {
+   "id": "gb-feathers",
+   "label": {
+    "en": "Mackerel feathers",
+    "el": "Φτερά σκουμπριού (τσαπαρί)"
+   },
+   "set": {
+    "tech": "Τσαπαρί",
+    "lure": "sabiki"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Τσαπαρί": "Feathers / sabiki",
+   "Απίκο": "Pole / whip",
+   "Βυθού με δόλωμα": "Legering",
+   "Hair rig": "Carp (boilies, hair rig)",
+   "b-bloodworm": "Ragworm",
+   "Jigging": "Pirking / wreck jigging",
+   "Light / ultralight": "LRF",
+   "Surf casting": "Beachcasting",
+   "Feeder / κυπρίνος": "Feeder (quiver tip)",
+   "Drifting": "Drift fishing",
+   "sabiki": "Feathers / hokkai",
+   "jig": "Pirk",
+   "spoon": "Spoon (Toby)"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-lug",
+   "b-bloodworm",
+   "b-crab",
+   "b-mackerel",
+   "b-mackstrip",
+   "b-squid",
+   "b-sandeel",
+   "b-razor",
+   "b-mussel",
+   "b-prawn"
+  ],
+  "V": [
+   "b-sandeel",
+   "b-mackerel",
+   "b-prawn",
+   "b-crab"
+  ],
+  "L": [
+   "b-maggot",
+   "b-caster",
+   "b-worm",
+   "b-bread",
+   "b-corn",
+   "b-pellet",
+   "b-boilie",
+   "b-hemp",
+   "b-meat",
+   "b-sardine"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "bcast",
+   "r-pulley",
+   "r-gang",
+   "single",
+   "float",
+   "feeder",
+   "r-leadclip",
+   "r-zig",
+   "r-snap",
+   "apiko",
+   "r-boom"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float"
+  ]
+ },
+ "lures": [
+  "soft",
+  "jig",
+  "sabiki",
+  "minnow",
+  "pencil",
+  "spoon",
+  "spin",
+  "jerk",
+  "fly",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "gb-bass-cr",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "date": {
+     "from": "02-01",
+     "to": "03-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Λαβράκι: μόνο απελευθέρωση 1/2-31/3",
+    "en": "Sea bass: catch and release only 1 Feb-31 Mar (rod and line)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/government/publications/bass-industry-guidance-2026/bass-fishing-guidance-2025",
+    "ref": "MMO Bass fishing guidance 2026 §6.1 (updated 27 Feb 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-02-28"
+  },
+  {
+   "id": "gb-bass-bag",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ]
+   },
+   "msg": {
+    "el": "Λαβράκι: έως 3/ημέρα· ελάχιστο 42 cm",
+    "en": "Sea bass: max 3 per day; minimum 42 cm"
+   },
+   "source": {
+    "url": "https://www.gov.uk/government/publications/bass-industry-guidance-2026/bass-fishing-guidance-2025",
+    "ref": "MMO Bass fishing guidance 2026 §6.1, §6.3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-02-28",
+   "bag": 3,
+   "size": {
+    "min": 42
+   }
+  },
+  {
+   "id": "gb-spear-sea",
+   "action": "info",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: δεν βρέθηκε εθνικός κανόνας· ισχύουν όρια μεγέθους",
+    "en": "Spearfishing at sea: no national licence found; species size/bag rules still apply"
+   },
+   "source": {
+    "url": "https://www.gov.uk/government/publications/bass-industry-guidance-2026/bass-fishing-guidance-2025",
+    "ref": "no official spearfishing text found"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "gb-passive",
+   "action": "warn",
+   "when": {
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Δίχτυα/παραγάδια/παγίδες ίσως απαγορεύονται",
+    "en": "Nets, long-lines and pots may be restricted (local byelaws)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/government/collections/local-fishing-byelaws",
+    "ref": "local byelaws, not checked"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

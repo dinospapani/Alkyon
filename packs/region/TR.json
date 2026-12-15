@@ -1,0 +1,200 @@
+{
+  "id": "TR",
+  "extends": [],
+  "version": 1,
+  "checked": "2026-12-15",
+  "match": { "country": "TR", "sub": null },
+  "langs": ["el", "en", "tr"],
+  "types": { "order": ["shore", "boat", "lake", "spear", "river"], "hide": ["ice"] },
+  "cards": {
+    "shore": [
+      { "card": "apiko", "tech": ["Τσαπαρί", "Με πλωτήρα", "Φελλός με ψωμί / ζύμη"] },
+      { "card": "cast", "tech": ["Spinning", "Light / ultralight", "Jigging", "Καλαμαριέρα"] },
+      { "card": "surf", "tech": ["Βυθού", "Surf casting", "Πεταχτάρι (πετονιά χειρός)"] }
+    ],
+    "boat": [
+      { "card": "vert", "tech": ["Τσαπαρί", "Βυθού", "Καθετή με ζωντανό", "Jigging", "Slow jigging", "Light jigging (LJ)"] },
+      { "card": "troll", "tech": ["Συρτή αφρού", "Συρτή με ζωντανό", "Συρτή βυθού", "Συρτή καλαμαριών"] },
+      { "card": "cast", "tech": ["Spinning", "Popping / stickbait", "Καλαμαριέρα", "Light / ultralight"] },
+      { "card": "float", "tech": ["Με πλωτήρα"] }
+    ],
+    "lake": [
+      { "card": "bottom", "tech": ["Feeder / κυπρίνος", "Βυθού με δόλωμα", "Hair rig", "Method feeder"] },
+      { "card": "cast", "tech": ["Spinning", "Μικρό spinner (πέρκα)", "Soft plastic (black bass)", "t.softjig"] },
+      { "card": "float", "tech": ["Με πλωτήρα", "Waggler"] }
+    ],
+    "spear": [
+      { "card": "spear", "tech": ["Αναμονή", "Τρύπες και φωλιές", "Περιπλάνηση", "Βαθιά κατάδυση", "Χταπόδι με το χέρι", "Στην επιφάνεια"] }
+    ],
+    "river": [
+      { "card": "cast", "tech": ["Μικρό spinner (πέρκα)", "Spinning", "t.softjig"] },
+      { "card": "fly", "tech": ["t.fly_nymph", "t.fly_dry", "t.fly_wet", "t.fly_streamer"] }
+    ]
+  },
+  "presets": [],
+  "labels": {
+    "el": {},
+    "en": {},
+    "local": {
+      "Τσαπαρί": "çapari",
+      "Surf casting": "surf casting / uzak atış",
+      "Spinning": "spin / at-çek",
+      "Light / ultralight": "LRF",
+      "Με πλωτήρα": "şamandıralı olta",
+      "Καλαμαριέρα": "kalamar oltası (eging)",
+      "Παραγάδι": "parakete",
+      "Ζεμπίλι / παγίδα": "sepet",
+      "Δίχτυ": "ağ",
+      "r-thieves": "hırsız iğne",
+      "r-float": "şamandıra",
+      "spoon": "kaşık",
+      "jig": "zoka / jig",
+      "sabiki": "çapari",
+      "b-sardine": "sardalya",
+      "b-anchovy": "hamsi",
+      "b-horsemack": "istavrit",
+      "b-squid": "kalamar",
+      "b-prawn": "karides",
+      "b-mussel": "midye",
+      "b-garfish": "zargana",
+      "b-picarel": "izmarit",
+      "b-chub": "kolyoz",
+      "b-bread": "ekmek / hamur",
+      "b-corn": "mısır"
+    }
+  },
+  "bait": {
+    "B": ["b-sardine", "b-anchovy", "b-horsemack", "b-squid", "b-prawn", "b-mussel", "b-worm", "b-bloodworm", "b-bread", "b-crab"],
+    "V": ["b-horsemack", "b-garfish", "b-picarel", "b-chub", "b-prawn", "b-mullet"],
+    "L": ["b-corn", "b-bread", "b-worm", "b-maggot", "b-boilie", "b-pellet"],
+    "liveFresh": []
+  },
+  "rigs": {
+    "B": ["r-multi", "r-thieves", "r-float", "r-single", "r-bcast", "r-surf", "r-feeder", "r-bomb"],
+    "V": ["r-sinker", "r-free", "r-float", "r-thieves", "r-keeper", "r-short"]
+  },
+  "lures": ["micro", "jig", "spoon", "sabiki", "minnow", "pencil", "egi", "soft", "head", "popper", "troll", "slow", "spin"],
+  "gear": { "show": ["rod", "handline", "castnet"], "hide": ["longline", "trap", "net"] },
+  "rules": [
+    {
+      "id": "tr-sea-passive", "action": "hide",
+      "when": { "type": ["boat", "shore"], "gear": ["longline", "trap", "net"] },
+      "msg": { "el": "Θάλασσα: παραγάδι (parakete), παγίδες (sepet), çırpma και bırakma απαγορεύονται· πεζόβολος επιτρέπεται", "en": "Sea: longline (parakete), traps (sepet), çırpma and bırakma lines are banned; cast net allowed" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 6/2 No. 2024/21 (RG 32629) Art. 16(2)(a)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-sea-hooks", "action": "validate",
+      "when": { "type": ["boat", "shore"], "hooks": { "gt": 6 }, "rig": { "not": "sabiki" } },
+      "msg": { "el": "Θάλασσα: έως 4 πετονιές × 6 αγκίστρια· 1 τσαπαρί έως 15· κάθε τεχνητό = 1 αγκίστρι", "en": "Sea: max 4 lines × 6 hooks; one çapari up to 15 hooks; each lure counts as 1 hook" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 16(3), Art. 3(2)(ş)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-sea-lines", "action": "validate",
+      "when": { "type": ["boat", "shore"], "lines": { "gt": 4 } },
+      "msg": { "el": "Θάλασσα: έως 4 πετονιές ανά άτομο", "en": "Sea: max 4 lines per person" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 16(3)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-sea-bag", "action": "limit",
+      "when": { "type": ["boat", "shore", "spear"] },
+      "msg": { "el": "Θάλασσα: είδη με όριο βάρους έως 5 kg· είδη με όριο αριθμού έως 3 ψάρια συνολικά", "en": "Sea: weight-limited species max 5 kg; count-limited species max 3 fish in total" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 15(4)-(5)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-light", "action": "warn",
+      "when": { "light": true },
+      "msg": { "el": "Φως για ψάρεμα απαγορεύεται (φωτισμός ασφαλείας έως 50 W επιτρέπεται)", "en": "Lights for fishing are banned (safety lighting up to 50 W allowed)" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 8(8)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-spear-night", "action": "warn",
+      "when": { "type": "spear", "time": "night" },
+      "msg": { "el": "Υποβρύχιο ψάρεμα: όχι από τη δύση ως την ανατολή· σημαδούρα υποχρεωτική", "en": "Spearfishing: not from sunset to sunrise; buoy mandatory" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 16(4)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-spear-scuba", "action": "hide",
+      "when": { "type": "spear", "scuba": true },
+      "msg": { "el": "Υποβρύχιο ψάρεμα: απαγορεύεται κάθε αναπνευστική συσκευή εκτός από αναπνευστήρα", "en": "Spearfishing: no breathing apparatus except a snorkel" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 16(4)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-spear-licence", "action": "info",
+      "when": { "type": "spear", "date": { "from": "2026-01-01" } },
+      "msg": { "el": "Από 1/1/2026 το υποβρύχιο ψάρεμα θέλει Amatör Balıkçı Belgesi (κατάδυση)", "en": "From 1/1/2026 spearfishing requires an Amateur Fisher Certificate (diving)" },
+      "source": { "url": "https://www.turkiyegazetesi.com.tr/gundem/balik-avinda-kurallar-degisti-o-tarihlere-dikkat-1109160", "ref": "2025 amendment to Tebliğ 2024/21 (news report; RG text not read)" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-03-15"
+    },
+    {
+      "id": "tr-swim-zone", "action": "info",
+      "when": { "type": ["shore", "spear"], "date": { "from": "04-01", "to": "11-15", "recurring": true } },
+      "msg": { "el": "1/4–15/11: όχι ψάρεμα σε σημαδεμένες ζώνες κολύμβησης ως 200 m από την ακτή", "en": "1 Apr–15 Nov: no fishing in buoyed swimming zones within 200 m of shore" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 16(5)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-inland-livebait", "action": "hide",
+      "when": { "type": ["lake", "river"], "live": true },
+      "msg": { "el": "Εσωτερικά νερά: ζωντανό ψάρι ως δόλωμα απαγορεύεται", "en": "Inland waters: live fish as bait is banned" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 7(2)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-inland-gear", "action": "hide",
+      "when": { "type": ["lake", "river"], "gear": ["longline", "trap", "net", "speargun"] },
+      "msg": { "el": "Εσωτερικά νερά: όχι παραγάδι, παγίδες, δίχτυα, ψαροντούφεκο/καμάκι", "en": "Inland waters: no longline, traps, nets, spearguns or spears" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 13(2)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-inland-hooks", "action": "validate",
+      "when": { "type": ["lake", "river"], "hooks": { "gt": 3 } },
+      "msg": { "el": "Εσωτερικά: έως 4 πετονιές × 3 αγκίστρια (πέστροφα: 2 × 2)", "en": "Inland: max 4 lines × 3 hooks (trout: 2 × 2)" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 13(4)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-river-trout-lures-only", "action": "hide",
+      "when": { "type": "river", "species": ["Salmo", "Oncorhynchus"], "tab": ["bait", "live"] },
+      "msg": { "el": "Πέστροφα σε ποτάμια: κάθε φυσικό δόλωμα απαγορεύεται", "en": "Trout in streams: all natural bait is banned" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 13(5)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-lake-trout-bait", "action": "hide",
+      "when": { "type": "lake", "species": ["Salmo", "Oncorhynchus"], "bait": ["b-maggot", "b-sardine"] },
+      "msg": { "el": "Πέστροφα σε λίμνες: ορισμένα ζωντανά/νεκρά δολώματα (προνύμφες, ψάρι) απαγορεύονται", "en": "Trout in lakes: some live/dead baits (larvae, fish) are banned" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 13(5) (exact bait list not read)" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-inland-bag", "action": "limit",
+      "when": { "type": ["lake", "river"] },
+      "msg": { "el": "Εσωτερικά: είδη με όριο αριθμού έως 10 ψάρια συνολικά", "en": "Inland: count-limited species max 10 fish in total" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 11(5)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-tourist-boat", "action": "info",
+      "when": { "type": ["boat", "lake", "river"], "resident": false },
+      "msg": { "el": "Ξένοι τουρίστες: χρειάζεται τουριστική άδεια ή «avlanma fişi»", "en": "Foreign tourists: need a tourism permit or an 'avlanma fişi'" },
+      "source": { "url": "https://www.lexpera.com.tr/resmi-gazete/metin/6-2-numarali-amator-amacli-su-urunleri-avciliginin-duzenlenmesi-hakkinda-teblig-no-2024-21-32629", "ref": "Tebliğ 2024/21 Art. 5(2)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": "2028-08-31", "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "tr-amendment-2026", "action": "info",
+      "when": {},
+      "msg": { "el": "Ο κανονισμός τροποποιήθηκε 16/09/2026 (Tebliğ 2026/26): έλεγξε τοπικά", "en": "Rules amended 16/09/2026 (Tebliğ 2026/26): check locally" },
+      "source": { "url": "https://www.bloomberght.com/resmi-gazete-de-bugun-16092026-3788330", "ref": "Tebliğ 2026/26 amending 2024/21 (text not read)" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-01-31"
+    }
+  ],
+  "noRulesBanner": false
+}

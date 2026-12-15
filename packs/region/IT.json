@@ -1,0 +1,625 @@
+{
+ "id": "IT",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "IT",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "it"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "spear",
+   "lake",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί",
+     "Tai Rubber"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή με ζωντανό",
+     "Συρτή με φύλακα",
+     "Συρτή βυθού",
+     "t.biggame",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Καλαμαριέρα",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού",
+     "Feeder"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Texas / Carolina",
+     "Καλαμαριέρα",
+     "Jigging",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Μπολονέζ",
+     "Εγγλέζικο (waggler)",
+     "Με πλωτήρα",
+     "Απίκο",
+     "Πεταχτάρι με ψωμί",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "it-bolentino",
+   "label": {
+    "el": "Bolentino (βυθού από σκάφος)",
+    "en": "Bolentino (boat bottom bait)",
+    "it": "Bolentino"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "rig": "r-multi"
+   }
+  },
+  {
+   "id": "it-rockfishing",
+   "label": {
+    "el": "Rockfishing (σιλικόνη στα βράχια)",
+    "en": "Rockfishing (soft plastics on rocks)",
+    "it": "Rockfishing"
+   },
+   "set": {
+    "tech": "Texas / Carolina",
+    "lure": "soft"
+   }
+  },
+  {
+   "id": "it-bombarda-lure",
+   "label": {
+    "el": "Μπομπάρδα με τεχνητό",
+    "en": "Bombarda with lure/fly",
+    "it": "Bombarda / sbirolino"
+   },
+   "set": {
+    "tech": "Spinning",
+    "rig": "r-bomb"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "Συρτή με φύλακα": "Traina con piombo guardiano",
+   "Πεταχτάρι με ψωμί": "Bombarda con pane",
+   "Απίκο": "Canna fissa",
+   "Εγγλέζικο (waggler)": "Pesca all'inglese",
+   "Μπολονέζ": "Bolognese",
+   "Τσαπαρί": "Sabiki",
+   "t.chum_drift": "Drifting al tonno",
+   "t.biggame": "Traina d'altura",
+   "Drifting": "Pesca in deriva (scarroccio)",
+   "Αναμονή": "Aspetto",
+   "Περιπλάνηση": "Agguato",
+   "Τρύπες και φωλιές": "Tana",
+   "Βουτιά από πάνω (πτώση)": "Caduta",
+   "Tai Rubber": "Kabura",
+   "Σαλαγκιά": "Polpara",
+   "Χταποδιέρα από ακτή": "Polpara da riva",
+   "t.driftbait": "Pesca a tocco",
+   "Fly fishing": "Pesca a mosca",
+   "card:troll": "Traina",
+   "r-keeper": "Piombo guardiano",
+   "b-worm@B": "Coreano"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-worm",
+   "b-glycera",
+   "b-bibi",
+   "b-sardine",
+   "b-squid",
+   "b-prawn",
+   "b-mussel",
+   "b-bread",
+   "b-razor",
+   "b-lug",
+   "b-crab"
+  ],
+  "V": [
+   "b-garfish",
+   "b-horsemack",
+   "b-bogue",
+   "b-squid",
+   "b-mullet",
+   "b-saddled"
+  ],
+  "L": [
+   "b-maggot",
+   "b-corn",
+   "b-boilie",
+   "b-pellet",
+   "b-worm",
+   "b-bread",
+   "b-sardine"
+  ],
+  "liveFresh": [
+   "b-minnow"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-single",
+   "r-float",
+   "r-bomb",
+   "r-surf",
+   "r-keeper",
+   "r-thieves",
+   "r-zoka",
+   "r-feeder",
+   "r-apiko",
+   "r-sinker",
+   "r-free"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "jig",
+  "slow",
+  "tai",
+  "inch",
+  "egi",
+  "octo",
+  "soft",
+  "head",
+  "minnow",
+  "pencil",
+  "popper",
+  "troll",
+  "skirt",
+  "spoon",
+  "spin",
+  "sabiki",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap",
+   "net"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "it-spear-apnea",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο μόνο σε άπνοια",
+    "en": "Spearfishing on breath-hold only"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 128-bis"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-spear-night",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: όχι από τη δύση ως την ανατολή· 500 m από παραλίες λουομένων",
+    "en": "Spearfishing: not sunset to sunrise; 500 m from bathing beaches"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 129"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-spear-flag",
+   "action": "info",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Σημαδούρα με κόκκινη σημαία/λευκή διαγώνιο, έως 50 m· όπλο οπλισμένο μόνο στο νερό",
+    "en": "Float with red flag/white diagonal, stay within 50 m; gun loaded only underwater"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 130, 131"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "light": true
+   },
+   "msg": {
+    "el": "Φωτεινές πηγές απαγορεύονται (εκτός φακού ψαροντουφέκου)",
+    "en": "Light sources banned (except the spearfishing torch)"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 140(f) (as replaced by DPR 219/1983)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-gear-limits",
+   "action": "warn",
+   "when": {
+    "gear": [
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Έως 200 αγκίστρια παραγαδιού και 2 κιούρτους ανά σκάφος",
+    "en": "Max 200 longline hooks and 2 pots per boat"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 140(d),(e)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-rods",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 5
+    }
+   },
+   "msg": {
+    "el": "Έως 5 καλάμια ανά ψαρά",
+    "en": "Max 5 rods per angler"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 140(c)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-bag",
+   "action": "limit",
+   "when": {
+    "type": [
+     "boat",
+     "shore",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Έως 5 kg/ημέρα ψάρια, μαλάκια, καρκινοειδή· 1 ροφός/ημέρα",
+    "en": "Max 5 kg/day fish, molluscs, crustaceans; 1 grouper/day"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 142"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-pro-distance",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Τουλάχιστον 500 m από επαγγελματικά σκάφη σε αλιεία",
+    "en": "Keep 500 m from professional boats fishing"
+   },
+   "source": {
+    "url": "https://www.edizionieuropee.it/law/html/3/zn16_01_020.html",
+    "ref": "DPR 1639/1968 Art. 139"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "it-spear-age",
+   "action": "info",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ιταλία: απαγορεύεται να δοθεί ψαροντούφεκο σε άτομο κάτω των 16",
+    "en": "Italy: a speargun may not be given or lent to anyone under 16"
+   },
+   "source": {
+    "url": "https://www.masaf.gov.it",
+    "ref": "MASAF «Guida rapida» pesca dilettantistica: «Fucile subacqueo (vietata la cessione ai minori di 16 anni)». Not in DPR 1639/1968 Arts 128–131 (read on Normattiva 15/12/2026)."
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-06-15"
+  },
+  {
+   "id": "it-spear-molluscs",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "tech": "Χταπόδι με το χέρι"
+   },
+   "msg": {
+    "el": "Ιταλία: ο ερασιτέχνης ψαροντουφεκάς δεν επιτρέπεται να μαζεύει μαλάκια (και χταπόδι) ή κοράλλι",
+    "en": "Italy: sport spearfishers may not take molluscs (octopus included) or coral"
+   },
+   "source": {
+    "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1968-10-02;1639~art128bis",
+    "ref": "DPR 1639/1968 Art. 128-bis (Normattiva, text in force, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome"
+  },
+  {
+   "id": "it-spear-molluscs-sp",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Octopus vulgaris",
+     "Sepia officinalis",
+     "Mollusca"
+    ]
+   },
+   "msg": {
+    "el": "Ιταλία: τα μαλάκια δεν επιτρέπονται στο ψαροντούφεκο",
+    "en": "Italy: molluscs may not be taken when spearfishing"
+   },
+   "source": {
+    "url": "https://www.normattiva.it/uri-res/N2Ls?urn:nir:presidente.repubblica:decreto:1968-10-02;1639~art128bis",
+    "ref": "DPR 1639/1968 Art. 128-bis"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome"
+  }
+ ],
+ "noRulesBanner": false
+}

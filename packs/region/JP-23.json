@@ -1,0 +1,87 @@
+{
+ "id": "JP-23",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "23"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp23-troll",
+   "action": "warn",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή χρειάζεται έγκριση της επιτροπής (μόνο έξω από Atsumi)",
+    "en": "Trolling needs Aichi Sea-Area Committee approval (outer Atsumi only)"
+   },
+   "source": {
+    "url": "https://www.pref.aichi.jp/soshiki/suisan/0000003320.html",
+    "ref": "愛知海区漁業調整委員会 承認 (pref. page 2023-09-01)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp23-speargun",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "gear": [
+     "band",
+     "pneumatic",
+     "roller"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται το ψαροτούφεκο στο Άιτσι",
+    "en": "Spearguns banned in Aichi"
+   },
+   "source": {
+    "url": "https://www.pref.aichi.jp/soshiki/suisan/0000003320.html",
+    "ref": "Pref. page: 水中銃（発射装置を有する刺突具類…）禁止"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

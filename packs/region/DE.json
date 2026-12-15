@@ -1,0 +1,357 @@
+{
+ "id": "DE",
+ "extends": [
+  "EU-BALTIC"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "DE",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "de"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "Texas / Carolina / Ned",
+     "t.deadbait",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "Hair rig"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Απίκο",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "Texas / Carolina / Ned",
+     "t.deadbait"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Βυθού με δόλωμα",
+     "Method feeder"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "t.trot",
+     "Απίκο",
+     "Waggler",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "Drifting",
+     "Τσαπαρί",
+     "t.softjig",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Τρόλινγκ"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Fly fishing"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "de-sbirolino",
+   "label": {
+    "en": "Trout lake: Sbirolino",
+    "el": "Λίμνη πέστροφας: sbirolino"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "bomb",
+    "bait": "b-dough"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm",
+   "Jigging": "Pilk (sea jigging)"
+  },
+  "local": {
+   "t.softjig": "Gufieren / Faulenzen / Jiggen",
+   "Drop shot": "Dropshot",
+   "t.deadbait": "Köderfischangeln (tot)",
+   "Feeder / κυπρίνος": "Feederangeln",
+   "Βυθού με δόλωμα": "Grundangeln",
+   "Hair rig": "Karpfenangeln",
+   "Με πλωτήρα": "Posenangeln",
+   "Απίκο": "Stippen",
+   "Jigging": "Pilken",
+   "Drifting": "Driftangeln",
+   "Τσαπαρί": "Heringsvorfach / Paternoster",
+   "Surf casting": "Brandungsangeln",
+   "Τρόλινγκ": "Schleppangeln",
+   "bomb": "Sbirolino / Spirolino",
+   "soft": "Gummifisch / Shad",
+   "head": "Jigkopf",
+   "spoon": "Blinker",
+   "minnow": "Wobbler",
+   "jig": "Pilker",
+   "b-lug": "Wattwurm",
+   "b-bloodworm": "Seeringelwurm",
+   "b-chiro": "Zuckmückenlarve",
+   "b-dough": "Forellenteig",
+   "b-maggot": "Maden"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-lug",
+   "b-bloodworm",
+   "b-mussel",
+   "b-herring"
+  ],
+  "V": [],
+  "L": [
+   "b-maggot",
+   "b-caster",
+   "b-worm",
+   "b-corn",
+   "b-boilie",
+   "b-pellet",
+   "b-bread",
+   "b-chiro",
+   "b-dough",
+   "b-sardine"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "feeder",
+   "bcast",
+   "bomb",
+   "multi",
+   "r-leadclip",
+   "r-snap",
+   "r-pulley"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "spin",
+  "spoon",
+  "minnow",
+  "jerk",
+  "jig",
+  "sabiki",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "de-live",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανό ψάρι-δόλωμα απαγορεύεται στα περισσότερα κρατίδια",
+    "en": "Live baitfish is banned in most German states (verified: BY, NW, BB)"
+   },
+   "source": {
+    "url": "https://recht.nrw.de/lrgv/rechtsverordnung/03072026-landesfischereiverordnung-lfischvo/",
+    "ref": "per-Land rules; other Länder not read"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "de-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: απαγορεύεται σε πολλά κρατίδια",
+    "en": "Spears and harpoons are banned in several states (BY, BB); coastal rules not confirmed"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/ger108420.pdf",
+    "ref": "SH KüFVO § 9 (expired 31.12.2023); successor not read"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "de-cr",
+   "action": "info",
+   "when": {
+    "fate": "released"
+   },
+   "msg": {
+    "el": "Γερμανία: κατέγραψε λόγο επιστροφής",
+    "en": "Germany: releasing fish without a reasonable reason can be an animal-welfare issue; record why (undersize, closed season, protected)"
+   },
+   "source": {
+    "url": "https://www.dafv.de/images/dafv/Angeln_und_Fischen/AKA-Veroeffentlichungen/Ver%C3%B6ffentlichung_Nr._6_AKA_-_Catch_and_Release.pdf",
+    "ref": "DAFV paper (not law)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "de-sh-seatrout",
+   "action": "warn",
+   "when": {
+    "geo": "de-sh-coast",
+    "species": [
+     "Salmo trutta"
+    ],
+    "date": {
+     "from": "10-01",
+     "to": "12-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "SH: πέστροφα σε χρώματα ωοτοκίας 1/10-31/12",
+    "en": "SH coast: sea trout in spawning colours protected 1 Oct-31 Dec (min 40 cm) - rule from expired 2019 ordinance, check current"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/ger108420.pdf",
+    "ref": "KüFVO SH 2018 Anlage 1 Nr. 4 (expired 31.12.2023)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

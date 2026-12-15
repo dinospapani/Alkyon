@@ -1,0 +1,479 @@
+{
+ "id": "NZ",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "NZ",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "t.softjig",
+     "Tai Rubber",
+     "Slow jigging",
+     "Micro jigging",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "t.biggame",
+     "Συρτή με ζωντανό",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Popping / stickbait",
+     "t.softjig",
+     "Spinning",
+     "Fly fishing"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού",
+     "Παραγάδι"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "t.softjig",
+     "Spinning",
+     "Jigging",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Ζωντανό δόλωμα",
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Μικρό spinner (πέρκα)",
+     "Spinning"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_streamer",
+     "t.fly_dry",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger",
+     "Μικρό spinner (πέρκα)",
+     "Spinning"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "nz-kontiki",
+   "label": {
+    "el": "Παραγάδι με kontiki",
+    "en": "Kontiki longline"
+   },
+   "set": {
+    "tech": "Παραγάδι",
+    "gear": "longline",
+    "deploy": "kontiki"
+   }
+  },
+  {
+   "id": "nz-drone",
+   "label": {
+    "el": "Παραγάδι με drone",
+    "en": "Drone longline"
+   },
+   "set": {
+    "tech": "Παραγάδι",
+    "gear": "longline",
+    "deploy": "drone"
+   }
+  },
+  {
+   "id": "nz-kite",
+   "label": {
+    "el": "Παραγάδι με χαρταετό",
+    "en": "Kite longline"
+   },
+   "set": {
+    "tech": "Παραγάδι",
+    "gear": "longline",
+    "deploy": "kite"
+   }
+  },
+  {
+   "id": "nz-harling",
+   "label": {
+    "el": "Harling (συρτή με μύγα)",
+    "en": "Harling (trolled fly)"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "lure": "fly"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "t.chum_drift": "Stray-lining (burley trail)",
+   "t.softjig": "Softbaiting",
+   "Tai Rubber": "Slider / kabura",
+   "b-sardine": "Pilchard",
+   "b-horsemack": "Jack mackerel",
+   "b-chub": "Blue / slimy mackerel",
+   "b-clam": "Pipi / tuatua",
+   "Παραγάδι": "Longline (set line)",
+   "Τσαπαρί": "Sabiki"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-sardine",
+   "b-squid",
+   "b-fishstrip",
+   "b-mullet",
+   "b-clam",
+   "b-crab",
+   "b-mussel",
+   "b-prawn"
+  ],
+  "V": [
+   "b-horsemack",
+   "b-chub",
+   "b-mullet",
+   "b-squid"
+  ],
+  "L": [
+   "b-worm",
+   "b-insect"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "sinker",
+   "free",
+   "single",
+   "multi",
+   "r-gang",
+   "surf",
+   "float"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "tai",
+  "slow",
+  "micro",
+  "jig",
+  "pencil",
+  "popper",
+  "skirt",
+  "troll",
+  "fly",
+  "minnow",
+  "spoon",
+  "spin"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "net"
+  ]
+ },
+ "rules": [
+  {
+   "id": "nz-setline-hooks",
+   "action": "validate",
+   "when": {
+    "gear": "longline",
+    "hooks": {
+     "gt": 25
+    }
+   },
+   "msg": {
+    "el": "Παραγάδι (και kontiki): μέχρι 25 αγκίστρια",
+    "en": "Set line (incl. kontiki): max 25 hooks"
+   },
+   "source": {
+    "url": "https://www.legislation.govt.nz/secondary-legislation/pco-drafted/2013/482/en/latest/",
+    "ref": "Fisheries (Amateur Fishing) Regulations 2013 reg 42(2) (as at 5 Apr 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-setline-person",
+   "action": "validate",
+   "when": {
+    "gear": "longline",
+    "lines": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "el": "1 παραγάδι ανά άτομο· 2 ανά σκάφος",
+    "en": "Max 1 set line per person; max 2 per vessel"
+   },
+   "source": {
+    "url": "https://www.legislation.govt.nz/secondary-legislation/pco-drafted/2013/482/en/latest/",
+    "ref": "reg 42(3)-(4); MPI: kontikis are set lines"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-setline-float",
+   "action": "info",
+   "when": {
+    "gear": "longline"
+   },
+   "msg": {
+    "el": "Σημαδούρα με όνομα· όχι σε θαλάσσια καταφύγια",
+    "en": "Surface float marked with initials and surname; no set lines in marine reserves"
+   },
+   "source": {
+    "url": "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules-for-gear-methods-and-species/rules-for-fishing-gear-methods-and-measuring/",
+    "ref": "MPI gear rules (reviewed 25.09.24); reg 42(1A)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-deploy-drone",
+   "action": "info",
+   "when": {
+    "deploy": [
+     "drone",
+     "kite"
+    ]
+   },
+   "msg": {
+    "el": "Drone/χαρταετός δεν αναφέρονται· ισχύουν τα όρια παραγαδιού",
+    "en": "Drones and kites are not named in the amateur rules; set-line limits apply"
+   },
+   "source": {
+    "url": "https://www.legislation.govt.nz/secondary-legislation/pco-drafted/2013/482/en/latest/",
+    "ref": "No mention in regs or MPI page"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-spear-crays",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Jasus",
+     "Sagmariasus verreauxi"
+    ]
+   },
+   "msg": {
+    "el": "Ο αστακός δεν επιτρέπεται με ψαροτούφεκο",
+    "en": "Rock lobster may not be speared"
+   },
+   "source": {
+    "url": "https://www.legislation.govt.nz/secondary-legislation/pco-drafted/2013/482/en/latest/",
+    "ref": "reg 29(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-spear-salmonids",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Salmo",
+     "Oncorhynchus"
+    ]
+   },
+   "msg": {
+    "el": "Σολομός και πέστροφα όχι με ψαροτούφεκο",
+    "en": "Salmon and trout may not be speared"
+   },
+   "source": {
+    "url": "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules-for-gear-methods-and-species/rules-for-fishing-gear-methods-and-measuring/",
+    "ref": "MPI gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-paua-scuba",
+   "action": "warn",
+   "when": {
+    "scuba": true,
+    "species": [
+     "Haliotis iris",
+     "Haliotis australis"
+    ]
+   },
+   "msg": {
+    "el": "Όχι scuba για pāua",
+    "en": "No underwater breathing apparatus while taking pāua"
+   },
+   "source": {
+    "url": "https://www.legislation.govt.nz/secondary-legislation/pco-drafted/2013/482/en/latest/",
+    "ref": "reg 48(1)(a)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-setnet",
+   "action": "info",
+   "when": {
+    "gear": "net"
+   },
+   "msg": {
+    "el": "Δίχτυ ≤60 μ., χωρίς δόλωμα, ένα ανά άτομο",
+    "en": "Set net ≤60 m, unbaited, one per person"
+   },
+   "source": {
+    "url": "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules-for-gear-methods-and-species/rules-for-fishing-gear-methods-and-measuring/",
+    "ref": "MPI gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nz-fresh-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "river",
+     "lake"
+    ]
+   },
+   "msg": {
+    "el": "Χρειάζεται άδεια Fish & Game",
+    "en": "Freshwater sports fishing needs a Fish & Game licence (Taupō: DOC licence)"
+   },
+   "source": {
+    "url": "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules-for-gear-methods-and-species/rules-for-fishing-gear-methods-and-measuring/",
+    "ref": "not read today"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

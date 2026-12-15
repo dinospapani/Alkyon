@@ -1,0 +1,626 @@
+{
+ "id": "PT",
+ "extends": [
+  "EU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "PT",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "pt"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "lake",
+   "spear",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Καλαμαριέρα",
+     "Jigging",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Μπολονέζ",
+     "Πεταχτάρι με ψωμί"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Καθετή με ζωντανό"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή βυθού",
+     "Συρτή με ζωντανό",
+     "t.biggame"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Καλαμαριέρα"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "card:troll": "Corrico",
+   "egi": "Toneira",
+   "Με πλωτήρα": "Pesca à bóia",
+   "Βυθού": "Pesca de fundo",
+   "Αναμονή": "Espera",
+   "Τρύπες και φωλιές": "À toca",
+   "Soft plastic (black bass)": "Vinis (achigã)"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-bloodworm",
+   "b-worm",
+   "b-razor",
+   "b-mussel",
+   "b-prawn",
+   "b-crab",
+   "b-sardine",
+   "b-squid",
+   "b-cuttle",
+   "b-bread"
+  ],
+  "V": [
+   "b-horsemack",
+   "b-mackerel",
+   "b-bogue",
+   "b-squid",
+   "b-mullet",
+   "b-prawn"
+  ],
+  "L": [
+   "b-corn",
+   "b-boilie",
+   "b-worm",
+   "b-maggot",
+   "b-bread"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-surf",
+   "r-multi",
+   "r-single",
+   "r-float",
+   "r-bomb",
+   "r-free",
+   "r-keeper"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "egi",
+  "minnow",
+  "pencil",
+  "popper",
+  "soft",
+  "head",
+  "jig",
+  "slow",
+  "troll",
+  "skirt",
+  "spoon",
+  "fly",
+  "frog"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "net",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "pt-gear",
+   "action": "hide",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Μόνο πετονιά χειρός, καλάμι, συρτή (corrico) και toneira",
+    "en": "Only hand line, rod, trolling line (corrico) and squid jig (toneira)"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 3(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-deploy",
+   "action": "hide",
+   "when": {
+    "deploy": [
+     "drone",
+     "baitboat"
+    ]
+   },
+   "msg": {
+    "el": "Drones/ROV δεν είναι επιτρεπόμενα εργαλεία",
+    "en": "Drones/ROVs are not permitted gear"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "Portaria 14/2014 Art. 3(1) (DGRM FAQ 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "light": true,
+    "lure": {
+     "not": "egi"
+    }
+   },
+   "msg": {
+    "el": "Φως μόνο με toneira (καλαμαριέρα) και φωτεινούς δείκτες",
+    "en": "Lights only with squid jigs (toneiras) and bite-indicator floats"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 3(5)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-counts",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 3
+    },
+    "hooks": {
+     "gt": 9
+    }
+   },
+   "msg": {
+    "el": "Έως 3 καλάμια/πετονιές και 9 αγκίστρια ανά ψαρά",
+    "en": "Max 3 rods/lines and 9 hooks per angler"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "DL 246/2000 Art. 9 (DGRM FAQ 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-bag",
+   "action": "limit",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "el": "10 kg/ημέρα (εκτός του μεγαλύτερου)· σκάφος >3 ψαράδες 25 kg",
+    "en": "10 kg/day (largest excluded); boat with >3 anglers 25 kg"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 12(1),(5)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-bag-spear",
+   "action": "limit",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο 15 kg/ημέρα",
+    "en": "Spearfishing 15 kg/day"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 12(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-undersize",
+   "action": "info",
+   "when": {
+    "fate": "returned-undersize"
+   },
+   "msg": {
+    "el": "Μικρότερα του ορίου επιστρέφονται αμέσως, ακόμη και νεκρά",
+    "en": "Undersized fish returned immediately, even if dead"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "Portaria 14/2014 Art. 10(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-bft",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ]
+   },
+   "msg": {
+    "el": "Τόνος: απαγορεύεται η διατήρηση (εξαίρεση εγκεκριμένα τουριστικά σκάφη)",
+    "en": "Bluefin: retention banned (exception: authorised tourist boats)"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "Portaria 14/2014 Art. 11 (DGRM FAQ 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-protected",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Anguilla anguilla",
+     "Epinephelus",
+     "Palinuridae",
+     "Homarus gammarus",
+     "Salmo salar",
+     "Alosa alosa",
+     "Alosa fallax",
+     "Petromyzon marinus",
+     "Mola mola",
+     "Syngnathidae",
+     "Cetorhinus maximus",
+     "Carcharodon carcharias",
+     "Lamna nasus",
+     "Alopias",
+     "Hexanchus griseus"
+    ]
+   },
+   "msg": {
+    "el": "Προστατευμένο είδος: απαγορεύεται η διατήρηση",
+    "en": "Protected species: may not be kept"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "DGRM FAQ 2026 (protected species list)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-recfishing",
+   "action": "info",
+   "when": {
+    "species": [
+     "Thunnus thynnus",
+     "Makaira nigricans",
+     "Kajikia albida",
+     "Tetrapturus georgii",
+     "Dicentrarchus labrax"
+    ]
+   },
+   "msg": {
+    "el": "Δήλωση στο RecFishing από 1/2026",
+    "en": "Report in RecFishing since Jan 2026"
+   },
+   "source": {
+    "url": "https://dgrm.pt/documents/20143/121104/FAQ-Pesca+Ludica+2026.pdf/586f6137-df78-25e7-e7ad-8a3dcc1f9ffc",
+    "ref": "DGRM FAQ 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-spear-night",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο όχι από δύση ως ανατολή",
+    "en": "No spearfishing between sunset and sunrise"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 8(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Μόνο άπνοια· όχι όπλο και αναπνευστική συσκευή μαζί στο σκάφος",
+    "en": "Breath-hold only; no speargun with breathing gear on the same boat"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "DL 101/2013 Art. 9(3); Portaria 14/2014 Art. 3(6)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-spear-bait",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "chum": true
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: όχι δολώματα ή μαλάγρα",
+    "en": "Spearfishing: no bait or groundbait"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 5(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pt-spear-gun",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "spearGun": "pneumatic"
+   },
+   "msg": {
+    "el": "Πνευματικά όπλα: πιθανώς εκτός ορισμού («όχι συμπιεσμένο αέριο»)",
+    "en": "Pneumatic guns: possibly outside the legal definition (no compressed gas)"
+   },
+   "source": {
+    "url": "https://ccdr-lvt.pt/wp-content/uploads/2024/12/Portaria-14-2014.pdf",
+    "ref": "Portaria 14/2014 Art. 2(m) (interpretation)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-06-15"
+  }
+ ],
+ "noRulesBanner": false
+}

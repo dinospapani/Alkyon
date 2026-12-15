@@ -1,0 +1,130 @@
+{
+ "id": "JP-40",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "40"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp40-troll",
+   "action": "hide",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή απαγορεύεται στους ερασιτέχνες στη Φουκουόκα",
+    "en": "Trolling is banned for anglers in Fukuoka"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-rule.html",
+    "ref": "福岡県漁業調整規則 第43条: 「遊漁者はトローリング（曳き縄）はできません」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp40-speargun",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "gear": [
+     "band",
+     "pneumatic",
+     "roller"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται το ψαροτούφεκο στη Φουκουόκα",
+    "en": "Spearguns (with launcher) banned in Fukuoka"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-rule.html",
+    "ref": "福岡県漁業調整規則 第34条: 水中鉄砲（発射装置を有する漁具）禁止"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp40-light-ariake",
+   "action": "warn",
+   "when": {
+    "light": true,
+    "geo": "jp-ariake-sea"
+   },
+   "msg": {
+    "el": "Απαγορεύεται το φως στη θάλασσα Αριάκε",
+    "en": "Lights banned in the Ariake Sea (elsewhere rod anglers may use up to 10 kW)"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-qanda.html",
+    "ref": "福岡県漁業調整規則 第43条第1項第1号 (Q&A Q6)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp40-octopus",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Octopus"
+    ]
+   },
+   "msg": {
+    "el": "Χταπόδι μόνο σε ορισμένες περιοχές Kanmon",
+    "en": "Anglers may take octopus only in some Kanmon areas"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-qanda.html",
+    "ref": "Fukuoka Q&A Q2 (規則第43条)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

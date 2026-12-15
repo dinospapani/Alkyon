@@ -1,0 +1,32 @@
+{
+  "id": "LB",
+  "extends": [],
+  "version": 1,
+  "checked": "2026-12-15",
+  "match": { "country": "LB", "sub": null },
+  "langs": ["el", "en"],
+  "types": { "order": ["shore", "spear", "boat"], "hide": ["ice", "river"] },
+  "cards": {
+    "shore": [
+      { "card": "apiko", "tech": ["Με πλωτήρα"] },
+      { "card": "surf", "tech": ["Βυθού", "Surf casting"] },
+      { "card": "cast", "tech": ["Spinning"] }
+    ],
+    "boat": [
+      { "card": "vert", "tech": ["Βυθού", "Jigging"] },
+      { "card": "troll", "tech": ["Συρτή αφρού"] }
+    ]
+  },
+  "presets": [],
+  "labels": { "el": {}, "en": {}, "local": {} },
+  "rules": [
+    {
+      "id": "lb-spear", "action": "warn",
+      "when": { "type": "spear" },
+      "msg": { "el": "Ψαροντούφεκο: ετήσια άδεια Υπουργείου Γεωργίας· όχι τη νύχτα· όχι αστακοί/σφουγγάρια", "en": "Spearfishing: annual Ministry of Agriculture licence; not at night; no lobsters/sponges" },
+      "source": { "url": "https://leap.unep.org/en/countries/lb/national-legislation/resolution-no-1261-2001-regulating-diving-sport", "ref": "Resolution 126/1 of 2001, arts 2-4 (FAOLEX abstract only)" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-06-15"
+    }
+  ],
+  "noRulesBanner": true
+}

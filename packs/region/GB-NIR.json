@@ -1,0 +1,37 @@
+{
+ "id": "GB-NIR",
+ "extends": [
+  "GB"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "GB",
+  "sub": "NIR"
+ },
+ "rules": [
+  {
+   "id": "nir-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Άδεια καλαμιού (DAERA / Loughs Agency) σε γλυκά νερά",
+    "en": "Rod licence (DAERA or Loughs Agency) needed in fresh water; sea angling exempt except salmon/sea trout"
+   },
+   "source": {
+    "url": "https://www.nidirect.gov.uk/articles/angling-rod-licences-explained",
+    "ref": "nidirect rod licences"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

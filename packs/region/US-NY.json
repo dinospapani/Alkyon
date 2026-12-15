@@ -1,0 +1,127 @@
+{
+ "id": "US-NY",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "NY"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "boat",
+   "shore",
+   "river",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "ny-baitfish",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow"
+    ]
+   },
+   "msg": {
+    "en": "Baitfish: certified bait with receipt ≤10 days; own-caught baitfish may not be moved by motor vehicle; banned on some waters"
+   },
+   "source": {
+    "url": "https://dec.ny.gov/node/122181",
+    "ref": "NYSDEC Personal use of baitfish"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ny-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Max 3 lines, each ≤5 lures/baits and ≤15 hook points"
+   },
+   "source": {
+    "url": "https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/general",
+    "ref": "NYSDEC general freshwater regulations"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ny-ice-lines",
+   "action": "validate",
+   "when": {
+    "type": "ice",
+    "lines": {
+     "gt": 7
+    }
+   },
+   "msg": {
+    "en": "Ice: max 7 lines (any devices), in immediate attendance"
+   },
+   "source": {
+    "url": "https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/general",
+    "ref": "NYSDEC general freshwater regulations"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ny-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ]
+   },
+   "msg": {
+    "en": "Freshwater spearfishing = hand-propelled spear only; species and waters are limited"
+   },
+   "source": {
+    "url": "https://dec.ny.gov/things-to-do/freshwater-fishing/regulations/general",
+    "ref": "NYSDEC definition (species rules not read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

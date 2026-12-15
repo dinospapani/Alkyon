@@ -1,0 +1,266 @@
+{
+ "id": "AT",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AT",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "de"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "vert",
+    "tech": [
+     "t.hegene",
+     "t.softjig",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Drop shot",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Βυθού με δόλωμα",
+     "Feeder / κυπρίνος"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "t.hegene",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "alp-sbirolino",
+   "label": {
+    "en": "Trout pond: Sbirolino",
+    "el": "Λίμνη πέστροφας: sbirolino"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "bomb",
+    "bait": "b-dough"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "t.hegene": "Hegene / Gambe (Felchen, Renken)",
+   "Τρόλινγκ": "Schleppangeln",
+   "bomb": "Sbirolino",
+   "spoon": "Löffel / Blinker",
+   "minnow": "Wobbler",
+   "b-dough": "Forellenteig",
+   "Με πλωτήρα": "Posenangeln"
+  }
+ },
+ "bait": {
+  "B": [],
+  "V": [],
+  "L": [
+   "b-worm",
+   "b-maggot",
+   "b-dough",
+   "b-corn",
+   "b-chiro",
+   "b-sardine",
+   "b-bread"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "r-hegene",
+   "bomb",
+   "float",
+   "bcast"
+  ]
+ },
+ "lures": [
+  "spoon",
+  "spin",
+  "minnow",
+  "soft",
+  "fly",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod"
+  ]
+ },
+ "rules": [
+  {
+   "id": "at-licence",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Νόμος ανά κρατίδιο: κάρτα + άδεια ιδιοκτήτη",
+    "en": "Fishing law is per state: Fischerkarte plus permit of the water owner"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen.html",
+    "ref": "not re-read 15/12/2026"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "at-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Καμάκι απαγορεύεται σε πολλά κρατίδια",
+    "en": "Harpoons/stabbing banned in several states (verified: Salzburg, Tirol)"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/7/Seite3170060.html",
+    "ref": "other states not read"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "at-live",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανό ψάρι-δόλωμα ίσως απαγορεύεται",
+    "en": "Live baitfish may be banned (verified: Salzburg)"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/5/Seite.3170048.html",
+    "ref": "other states not read"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

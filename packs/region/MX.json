@@ -1,0 +1,462 @@
+{
+ "id": "MX",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "MX",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "es"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "spear",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό",
+     "t.chum_drift"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Τσαπαρί",
+     "Slow jigging"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Fly fishing",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Ζωντανό δόλωμα",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "labels": {
+  "el": {},
+  "en": {
+   "b-prawn": "Shrimp"
+  },
+  "local": {
+   "es": {
+    "Συρτή αφρού": "Curricán",
+    "t.biggame": "Pesca de altura (curricán)",
+    "Ζωντανό δόλωμα": "Carnada viva",
+    "Βυθού": "Pesca a fondo",
+    "Fly fishing": "Pesca con mosca",
+    "spear": "Pesca submarina",
+    "bass": "Lobina",
+    "b-sardine": "Sardina"
+   }
+  }
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-sardine",
+   "b-mackerel",
+   "b-prawn",
+   "b-fishstrip"
+  ],
+  "V": [
+   "b-sardine",
+   "b-mackerel",
+   "b-mullet",
+   "b-squid"
+  ],
+  "L": [
+   "b-worm",
+   "b-corn",
+   "b-dough"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "single",
+   "multi",
+   "sinker",
+   "float"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float"
+  ]
+ },
+ "lures": [
+  "skirt",
+  "troll",
+  "pencil",
+  "popper",
+  "jig",
+  "slow",
+  "minnow",
+  "soft",
+  "head",
+  "spoon",
+  "fly",
+  "crank",
+  "frog",
+  "spin",
+  "chatter"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "net",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "mx-no-molluscs",
+   "action": "hide",
+   "when": {
+    "card": "octo"
+   },
+   "msg": {
+    "en": "Sport fishing may not take crustaceans or molluscs (squid excepted)"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 (mod. 2013) 4.2"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-spear-scuba",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "en": "Spearfishing: breath-hold only"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.5"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-spear-light",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "light": true
+   },
+   "msg": {
+    "en": "Spearfishing: light attraction devices prohibited"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.5"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-spear-permit",
+   "action": "info",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "Individual permit required; one rubber/spring/pneumatic speargun; max 5 fish/day"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.3 c), 4.5, 4.9.4"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-electric",
+   "action": "warn",
+   "when": {
+    "gear": "electric"
+   },
+   "msg": {
+    "en": "Electric reels only for people with disabilities"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.6 e)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-inland-rod",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "en": "Inland waters: one rod in use"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.6 b)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-inland-livefish",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow",
+     "b-sardine"
+    ]
+   },
+   "msg": {
+    "en": "Inland waters: live fish as bait prohibited"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.7 c)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-deep-hooks",
+   "action": "validate",
+   "when": {
+    "type": "boat",
+    "tech": [
+     "Καθετή βαθιά",
+     "Βυθού"
+    ],
+    "hooks": {
+     "gt": 4
+    }
+   },
+   "msg": {
+    "en": "Deep-water fishing: one rod or hand line, max 4 hooks; robador/grampín banned"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.6 c)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-passive",
+   "action": "hide",
+   "when": {
+    "gear": [
+     "longline",
+     "net"
+    ]
+   },
+   "msg": {
+    "en": "Longlines and nets prohibited in sport fishing"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.16 a)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-bag",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "en": "10 fish/day (≤5 per species); billfish or shark 1/day; dorado, tarpon, roosterfish max 2. Fresh water 5/day"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.9.1-4.9.2"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mx-chum",
+   "action": "info",
+   "when": {
+    "chum": true
+   },
+   "msg": {
+    "en": "Chumming banned in tournaments; live animals may not be thrown as bait unless hooked"
+   },
+   "source": {
+    "url": "https://dof.gob.mx/nota_detalle_popup.php?codigo=5323155",
+    "ref": "NOM-017-PESC-1994 4.8"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

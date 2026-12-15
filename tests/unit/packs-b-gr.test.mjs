@@ -29,7 +29,8 @@ test('packs-b-gr: κανένα σημείο δεν φορτώνει πια απ�
 });
 
 test('packs-b-gr: build και service worker με τα 2 packs της Ελλάδας· τα παλιά .js μένουν ως εφεδρεία', () => {
-  assert.match(SRC('tools/build-web.mjs'), /'region-gr\.json', 'region-gr-local\.json'/);
+/* r-model (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): το build παίρνει τα packs από το packs/index.json (όχι λίστα με το χέρι)· ελέγχεται ότι αυτά είναι ενσωματωμένα στο index */
+  { const bw = SRC('tools/build-web.mjs'), I = JSON.parse(SRC('packs/index.json')); assert.match(bw, /packs', 'index\.json'/); for (const id of ["region-gr", "region-gr-local"]) assert.equal(I.packs[id] && I.packs[id].embed, true, id); }
   const sw = SRC('v4/sw.js');
   for (const f of ['../packs/region-gr.json', '../packs/region-gr-local.json', '../zones-gr.js', '../gr-local.js']) assert.ok(sw.includes("'" + f + "'"), f);
 });

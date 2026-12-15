@@ -29,6 +29,10 @@ jobs:
           python-version: '3.12'
       - name: Unit tests (συγχρονισμός, αντίγραφα, ρολόι, ασφάλεια, βαθμός)
         run: node --test tests/unit/*.test.mjs
+      - name: Πακέτα χώρας και index (r-model) — lint validate.py + packs/index.json / sw.js ενημερωμένα
+        run: |
+          python3 -I tools/region/validate.py
+          node tools/build-packs.mjs --check
       - name: SQL migrations (τοπικό Postgres, RLS / SOS / κωδικοί ρολογιού)
         run: bash tests/sql/run.sh
       - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts

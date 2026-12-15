@@ -1,0 +1,498 @@
+{
+ "id": "SE",
+ "extends": [
+  "EU-BALTIC"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "SE",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "sv"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "boat",
+   "shore",
+   "river",
+   "spear"
+  ],
+  "hide": [],
+  "seasonal": {
+   "ice": {
+    "months": [
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "firstInSeason": true
+   }
+  }
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "Texas / Carolina / Ned",
+     "t.deadbait",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "Jigging",
+     "t.ice_bait",
+     "t.tipup"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Τσαπαρί",
+     "Jigging",
+     "Βυθού",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Τσαπαρί",
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "se-kustfiske",
+   "label": {
+    "en": "Coastal sea trout (spoon)",
+    "el": "Θαλ. πέστροφα από ακτή"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "spoon"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm",
+   "Τσαπαρί": "Herring / mackerel feathers"
+  },
+  "local": {
+   "Spinning": "spinnfiske",
+   "Με πλωτήρα": "mete",
+   "Jigging": "pilk (hav) / pimpel (is)",
+   "t.ice_bait": "pimpelfiske",
+   "t.tipup": "angelfiske / ismete",
+   "t.softjig": "jiggfiske / vertikalfiske",
+   "Τσαπαρί": "sillpaternoster / makrillhäckla",
+   "Τρόλινγκ": "trolling",
+   "spoon": "skeddrag / kustwobbler",
+   "minnow": "wobbler",
+   "bal": "balanspirk",
+   "b-worm": "mask",
+   "b-herring": "sill / strömming"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-herring",
+   "b-bloodworm",
+   "b-mussel",
+   "b-prawn"
+  ],
+  "V": [],
+  "L": [
+   "b-worm",
+   "b-maggot",
+   "b-chiro",
+   "b-sardine",
+   "b-corn",
+   "b-bread"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "single",
+   "multi",
+   "r-snap"
+  ]
+ },
+ "lures": [
+  "soft",
+  "jerk",
+  "spoon",
+  "spin",
+  "crank",
+  "minnow",
+  "troll",
+  "fly",
+  "bal",
+  "mormy",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "net",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "se-live",
+   "action": "hide",
+   "when": {
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανό ψάρι ως δόλωμα απαγορεύεται· μόνο νεκρό",
+    "en": "Live fish as bait is prohibited (Animal Welfare Act); use dead baitfish"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/download/18.531e1a571a0865dff191113a/1789111606066/Fiskeregler%20i%20havet%20Lst%20VG%202026.pdf",
+    "ref": "Länsstyrelsen VG 'Fiskeregler i havet' Sept 2026 (Djurskyddslagen 2018:1192)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-handgear",
+   "action": "validate",
+   "when": {
+    "type": [
+     "shore",
+     "boat"
+    ],
+    "hooks": {
+     "gt": 10
+    }
+   },
+   "msg": {
+    "el": "Εργαλείο χειρός: έως 10 αγκίστρια",
+    "en": "Hand gear: line with max 10 hooks"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/halland/djur/fiske/fiskeregler-i-havet-i-halland.html",
+    "ref": "Länsstyrelsen Halland / VG 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-tourist-gear",
+   "action": "hide",
+   "when": {
+    "resident": false,
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Μη μόνιμοι κάτοικοι: μόνο εργαλεία χειρός",
+    "en": "Foreign non-residents may only fish with hand gear at sea"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/halland/djur/fiske/fiskeregler-i-havet-i-halland.html",
+    "ref": "Länsstyrelsen Halland"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-west-salmonid",
+   "action": "warn",
+   "when": {
+    "geo": "se-west-coast",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta"
+    ],
+    "date": {
+     "from": "10-01",
+     "to": "03-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Δυτ. ακτή: σολομός/πέστροφα κλειστά 1/10-31/3",
+    "en": "West coast: salmon and sea trout closed 1 Oct-31 Mar in coastal waters"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/download/18.531e1a571a0865dff191113a/1789111606066/Fiskeregler%20i%20havet%20Lst%20VG%202026.pdf",
+    "ref": "FIFS 2004:36 via Länsstyrelsen VG 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-west-salmonid-limit",
+   "action": "limit",
+   "when": {
+    "geo": "se-west-coast",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta"
+    ]
+   },
+   "msg": {
+    "el": "Δυτ. ακτή: ελάχ. 45 cm· έως 2/ημέρα",
+    "en": "West coast: min 45 cm; max 2 salmon/sea trout per angler per day"
+   },
+   "source": {
+    "url": "https://www.havochvatten.se/download/18.4cae583b19e9848661670440/1784123969462/HVMFS-FIFS%202004-36%20keu%20260701.pdf",
+    "ref": "FIFS 2004:36 3 kap. 18 §"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 2,
+   "size": {
+    "min": 45
+   }
+  },
+  {
+   "id": "se-west-cod",
+   "action": "warn",
+   "when": {
+    "geo": "se-west-coast",
+    "species": [
+     "Gadus morhua",
+     "Pollachius pollachius",
+     "Melanogrammus aeglefinus"
+    ],
+    "date": {
+     "from": "01-01",
+     "to": "03-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Δυτ. ακτή: μπακαλιάρος κλειστός 1/1-31/3",
+    "en": "West coast inside trawl limit: cod, pollack, haddock closed 1 Jan-31 Mar; cod min 30 cm"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/download/18.531e1a571a0865dff191113a/1789111606066/Fiskeregler%20i%20havet%20Lst%20VG%202026.pdf",
+    "ref": "Länsstyrelsen VG 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-eel",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Anguilla anguilla"
+    ]
+   },
+   "msg": {
+    "el": "Χέλι προστατευόμενο: απελευθέρωση",
+    "en": "Eel is protected: release immediately"
+   },
+   "source": {
+    "url": "https://www.havochvatten.se/download/18.4cae583b19e984866166e392/1781258119883/HVMFS-FIFS-2004-37-keu-260612.pdf",
+    "ref": "FIFS 2004:37 1 kap. 8 §; FIFS 2004:36 3 kap. 1 §"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-vg-spear",
+   "action": "hide",
+   "when": {
+    "geo": "se-vastra-gotaland",
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Västra Götaland: απαγορεύεται το ψαροντούφεκο",
+    "en": "Västra Götaland sea: harpoon guns and fish spears prohibited"
+   },
+   "source": {
+    "url": "https://www.lansstyrelsen.se/download/18.531e1a571a0865dff191113a/1789111606066/Fiskeregler%20i%20havet%20Lst%20VG%202026.pdf",
+    "ref": "Länsstyrelsen VG 2026 'Förbjudna fiskeredskap'"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-spear-other",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: έλεγξε κανόνες νομού",
+    "en": "Spearfishing rules vary by county; check Länsstyrelsen"
+   },
+   "source": {
+    "url": "https://www.havochvatten.se/download/18.4cae583b19e9848661670440/1784123969462/HVMFS-FIFS%202004-36%20keu%20260701.pdf",
+    "ref": "national rule not located"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "se-vanern",
+   "action": "forceRelease",
+   "when": {
+    "geo": "se-vanern",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta"
+    ],
+    "fishState": {
+     "adipose": true
+    }
+   },
+   "msg": {
+    "el": "Vänern: άκοπο λιπώδες πτερύγιο → απελευθέρωση",
+    "en": "Vänern: salmon/trout with intact adipose fin must be released; max 3 per day"
+   },
+   "source": {
+    "url": "https://www.havochvatten.se/download/18.4cae583b19e984866166e392/1781258119883/HVMFS-FIFS-2004-37-keu-260612.pdf",
+    "ref": "FIFS 2004:37 2 kap. 17 §, 23 §"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

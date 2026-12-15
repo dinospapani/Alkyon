@@ -1,0 +1,66 @@
+{
+ "id": "JP-25",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "25"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp25-biwa-norelease",
+   "action": "mustKill",
+   "when": {
+    "species": [
+     "Micropterus",
+     "Lepomis macrochirus"
+    ],
+    "geo": "jp-lake-biwa"
+   },
+   "msg": {
+    "el": "Λίμνη Μπίβα: απαγορεύεται η απελευθέρωση black bass / bluegill",
+    "en": "Lake Biwa: releasing black bass / bluegill is banned"
+   },
+   "source": {
+    "url": "https://www.pref.shiga.lg.jp/dk00/2908.html",
+    "ref": "滋賀県琵琶湖のレジャー利用の適正化に関する条例 (リリース禁止)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

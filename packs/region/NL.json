@@ -1,0 +1,346 @@
+{
+ "id": "NL",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "NL",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "nl"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "shore",
+   "boat",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "t.deadbait",
+     "Fly fishing",
+     "Texas / Carolina / Ned"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Απίκο",
+     "Waggler",
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Βυθού με δόλωμα",
+     "Feeder / κυπρίνος"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Ψωμί στην επιφάνεια (κυπρίνος)",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "t.deadbait"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Waggler",
+     "Απίκο",
+     "t.trot"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "Βυθού",
+     "Τσαπαρί",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm",
+   "b-lug": "Lugworm"
+  },
+  "local": {
+   "Spinning": "roofvissen / spinnen",
+   "t.softjig": "verticalen / jiggen",
+   "t.deadbait": "dood aas",
+   "Feeder / κυπρίνος": "feederen",
+   "Απίκο": "vaste stok",
+   "Με πλωτήρα": "dobberen",
+   "Hair rig": "karpervissen",
+   "Surf casting": "strandvissen",
+   "Jigging": "wrakvissen / pilken",
+   "Τσαπαρί": "makreelvissen (paternoster)",
+   "b-lug": "pier",
+   "b-bloodworm": "zager",
+   "b-maggot": "maden",
+   "b-chiro": "muggenlarve",
+   "b-worm": "worm / dauwpier"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-lug",
+   "b-bloodworm",
+   "b-mussel",
+   "b-squid",
+   "b-herring"
+  ],
+  "V": [],
+  "L": [
+   "b-maggot",
+   "b-caster",
+   "b-worm",
+   "b-corn",
+   "b-boilie",
+   "b-pellet",
+   "b-bread",
+   "b-chiro",
+   "b-sardine"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "feeder",
+   "bcast",
+   "multi",
+   "r-leadclip",
+   "r-snap",
+   "apiko"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "spin",
+  "spoon",
+  "minnow",
+  "jerk",
+  "jig",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "nl-live",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "shore",
+     "boat"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανά σπονδυλωτά απαγορεύονται ως δόλωμα",
+    "en": "Live fish, amphibians, reptiles, birds or mammals may not be used as bait"
+   },
+   "source": {
+    "url": "https://zoek.officielebekendmakingen.nl/stb-2014-210.html",
+    "ref": "Besluit houders van dieren art. 1.18 (Stb. 2014, 210)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nl-spring-bait",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "date": {
+     "from": "04-01",
+     "to": "05-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "1/4 έως τελευταίο Σάββατο Μαΐου: απαγόρευση ψαριού-δολώματος και τεχνητών",
+    "en": "1 Apr to last Saturday of May: no fishing with fish/dead fish, meat or most lures (flies up to 2.5 cm allowed); IJsselmeer 16 Mar-1 Jul; some Zeeland waters exempt"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/net17576.PDF",
+    "ref": "Reglement voor de binnenvisserij 1985 art. 6; end date per Uitvoeringsregeling visserij art. 61 (not read)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nl-release",
+   "action": "forceRelease",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Anguilla anguilla",
+     "Cyprinus carpio",
+     "Ctenopharyngodon idella"
+    ]
+   },
+   "msg": {
+    "el": "Χέλι και κυπρίνος επιστρέφονται",
+    "en": "Eel and carp must be released immediately (VISpas conditions)"
+   },
+   "source": {
+    "url": "https://a.storyblok.com/f/287388201423845/x/33768665d0/veldgids-controle-visdocumenten-sportvisunie-2026.pdf",
+    "ref": "VISpas conditions 2026 (federation document)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nl-slots",
+   "action": "limit",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Esox lucius",
+     "Sander lucioperca",
+     "Perca fluviatilis"
+    ]
+   },
+   "msg": {
+    "el": "Λούτσος 1 (45-80), ποταμολάβρακο 2 (42-70), πέρκα 3 (22-45)",
+    "en": "Take-home: pike 1 (45-80 cm), zander 2 (42-70), perch 3 (22-45); max 15 fish"
+   },
+   "source": {
+    "url": "https://a.storyblok.com/f/287388201423845/x/33768665d0/veldgids-controle-visdocumenten-sportvisunie-2026.pdf",
+    "ref": "VISpas conditions 2026 (federation document)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nl-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Νομιμότητα ψαροντούφεκου ανεπιβεβαίωτη",
+    "en": "Spearfishing legality not confirmed"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/net17576.PDF",
+    "ref": "not found"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

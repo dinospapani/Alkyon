@@ -1,0 +1,136 @@
+{
+ "id": "GB-WLS",
+ "extends": [
+  "GB"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "GB",
+  "sub": "WLS"
+ },
+ "rules": [
+  {
+   "id": "ew-coarse-close",
+   "action": "warn",
+   "when": {
+    "type": "river",
+    "species": [
+     "coarse",
+     "Anguilla anguilla"
+    ],
+    "date": {
+     "from": "03-15",
+     "to": "06-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος ποταμών για coarse και χέλι: 15/3-15/6",
+    "en": "River close season for coarse fish and eels: 15 Mar-15 Jun (some canals/eel areas differ)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/when-and-where-you-can-fish",
+    "ref": "EA/NRW national byelaws via gov.uk (England & Wales)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ew-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Απαιτείται άδεια καλαμιού (13+ ετών)",
+    "en": "Rod licence needed for salmon, trout, freshwater fish, smelt, eel (age 13+; 13-16 free)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/fishing-licences/when-you-need-licence",
+    "ref": "gov.uk rod licence guide"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wls-salmon-release",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "el": "Ουαλία: όλοι οι σολομοί επιστρέφονται",
+    "en": "Wales: all salmon must be returned (all rivers, all year)"
+   },
+   "source": {
+    "url": "https://naturalresources.wales/guidance-and-advice/business-sectors/fisheries/angling-byelaws/minimum-fish-size-and-catch-limits/?lang=en",
+    "ref": "All Wales rod & line byelaws (NRW)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wls-seatrout-60",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo trutta"
+    ],
+    "size": {
+     "min": 60
+    }
+   },
+   "msg": {
+    "el": "Ουαλία: θαλάσσια πέστροφα >60 cm επιστρέφεται",
+    "en": "Wales: sea trout over 60 cm must be released"
+   },
+   "source": {
+    "url": "https://naturalresources.wales/guidance-and-advice/business-sectors/fisheries/angling-byelaws/minimum-fish-size-and-catch-limits/?lang=en",
+    "ref": "All Wales rod & line byelaws (NRW)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wls-salmon-worm",
+   "action": "hide",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ],
+    "bait": "b-worm"
+   },
+   "msg": {
+    "el": "Ουαλία: σκουλήκι για σολομό απαγορεύεται",
+    "en": "Wales: worm fishing for salmon prohibited; barbless hooks"
+   },
+   "source": {
+    "url": "https://www.naturalresourceswales.gov.uk/guidance-and-advice/business-sectors/fisheries/angling-byelaws/using-lures-and-baits/?lang=en",
+    "ref": "NRW lures and baits byelaws"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

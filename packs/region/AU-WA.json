@@ -1,0 +1,406 @@
+{
+ "id": "AU-WA",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "WA"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "wa-wc-demersal-boat",
+   "action": "forceRelease",
+   "when": {
+    "type": "boat",
+    "geo": "wa-west-coast-region",
+    "species": [
+     "Glaucosoma hebraicum",
+     "Chrysophrys auratus",
+     "Choerodon",
+     "Epinephelidae",
+     "Serranidae",
+     "Lethrinidae",
+     "Lutjanidae",
+     "Berycidae",
+     "Centrolophidae",
+     "Polyprion",
+     "Bodianus",
+     "Plectropomus",
+     "Achoerodus gouldii",
+     "Nemadactylus valenciennesi",
+     "Glaucosoma"
+    ]
+   },
+   "msg": {
+    "el": "Δυτική Ακτή: κλειστό το ψάρεμα βυθού από σκάφος από 16/12/2025",
+    "en": "West Coast: recreational demersal fishing closed from 16 Dec 2025 (boat line and boat spear); only shore fishing, or a charter outside the Metro area"
+   },
+   "source": {
+    "url": "https://www.wa.gov.au/system/files/2025-12/prohibition_on_fishing_for_demersal_scalefish_order_2025.pdf",
+    "ref": "Prohibition on Fishing for Demersal Scalefish Order 2025 cl 4 (FRMA s 43; GG 150, 15 Dec 2025); reopening 'Spring 2027' is policy, no expiry in the order"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-09-01"
+  },
+  {
+   "id": "wa-wc-dhufish-spear",
+   "action": "forceRelease",
+   "when": {
+    "type": "spear",
+    "geo": "wa-west-coast-region",
+    "species": [
+     "Glaucosoma hebraicum"
+    ]
+   },
+   "msg": {
+    "el": "Δυτική Ακτή: απαγορεύεται dhufish με ψαροτούφεκο",
+    "en": "West Coast: dhufish may not be speared (any platform)"
+   },
+   "source": {
+    "url": "https://www.wa.gov.au/system/files/2025-12/prohibition_on_fishing_for_demersal_scalefish_order_2025.pdf",
+    "ref": "Order 2025 cl 4(2)(b)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-09-01"
+  },
+  {
+   "id": "wa-wc-boat-spear",
+   "action": "forceRelease",
+   "when": {
+    "type": "spear",
+    "platform": "boat",
+    "geo": "wa-west-coast-region",
+    "species": [
+     "Glaucosoma hebraicum",
+     "Chrysophrys auratus",
+     "Choerodon",
+     "Epinephelidae",
+     "Serranidae",
+     "Lethrinidae",
+     "Lutjanidae",
+     "Berycidae",
+     "Centrolophidae",
+     "Polyprion",
+     "Bodianus",
+     "Plectropomus",
+     "Achoerodus gouldii",
+     "Nemadactylus valenciennesi",
+     "Glaucosoma"
+    ]
+   },
+   "msg": {
+    "el": "Δυτική Ακτή: ψαροτούφεκο βυθού μόνο από ακτή",
+    "en": "West Coast: demersal spearfishing only from the shore"
+   },
+   "source": {
+    "url": "https://www.wa.gov.au/system/files/2025-12/prohibition_on_fishing_for_demersal_scalefish_order_2025.pdf",
+    "ref": "Order 2025 cl 4(2)(b)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-09-01"
+  },
+  {
+   "id": "wa-cockburn-snapper",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Chrysophrys auratus"
+    ],
+    "geo": "wa-cockburn-warnbro",
+    "date": {
+     "from": null,
+     "to": "2027-02-01",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος pink snapper ως 1/2/2027",
+    "en": "Cockburn & Warnbro Sounds: pink snapper spawning closure until 1 Feb 2027 (shore too)"
+   },
+   "source": {
+    "url": "https://www.wa.gov.au/government/announcements/reminder-demersal-fishing-closures-remain-protect-stocks",
+    "ref": "WA Gov announcement 1 Dec 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": "2027-02-02",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-shore-lines",
+   "action": "validate",
+   "when": {
+    "type": "shore",
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Από ακτή: μέχρι 2 πετονιές, υπό επίβλεψη",
+    "en": "Shore: max 2 lines, rods must be attended"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-wc-demersal-1hook",
+   "action": "validate",
+   "when": {
+    "geo": "wa-west-coast-region",
+    "species": [
+     "Glaucosoma hebraicum",
+     "Chrysophrys auratus",
+     "Choerodon",
+     "Epinephelidae",
+     "Serranidae",
+     "Lethrinidae",
+     "Lutjanidae",
+     "Berycidae",
+     "Centrolophidae",
+     "Polyprion",
+     "Bodianus",
+     "Plectropomus",
+     "Achoerodus gouldii",
+     "Nemadactylus valenciennesi",
+     "Glaucosoma"
+    ],
+    "hooks": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "el": "1 δόλωμα ανά πετονιά για ψάρια βυθού",
+    "en": "West Coast demersals: 1 bait or lure per line (3 elsewhere)"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-sabiki",
+   "action": "validate",
+   "when": {
+    "lure": "sabiki",
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Τσαπαρί με >3 αγκίστρια παράνομο",
+    "en": "Bait jigs with more than 3 hooks are illegal in WA"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-setline",
+   "action": "hide",
+   "when": {
+    "gear": "longline"
+   },
+   "msg": {
+    "el": "Απαγορεύονται τα παραγάδια",
+    "en": "Set lines are banned"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-berley",
+   "action": "warn",
+   "when": {
+    "chum": true
+   },
+   "msg": {
+    "el": "Η μαλάγρα δεν επιτρέπεται με αίμα/σάρκα θηλαστικών ή πουλιών",
+    "en": "Berley may not contain blood, flesh, offal or skin of mammals or birds"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-release-weight",
+   "action": "info",
+   "when": {
+    "type": "boat",
+    "species": [
+     "Glaucosoma hebraicum",
+     "Chrysophrys auratus",
+     "Choerodon",
+     "Epinephelidae",
+     "Serranidae",
+     "Lethrinidae",
+     "Lutjanidae",
+     "Berycidae",
+     "Centrolophidae",
+     "Polyprion",
+     "Bodianus",
+     "Plectropomus",
+     "Achoerodus gouldii",
+     "Nemadactylus valenciennesi",
+     "Glaucosoma"
+    ]
+   },
+   "msg": {
+    "el": "Βαρίδι απελευθέρωσης υποχρεωτικό· άδεια RFBL",
+    "en": "Boat fishing for demersals anywhere in WA: release weight on board; RFBL for powered boats"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-spear-inland",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "spear"
+   },
+   "msg": {
+    "el": "Εσωτερικά νερά κλειστά για ψαροτούφεκο",
+    "en": "All inland waters closed to spearfishing"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-spear-scuba-parks",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true,
+    "geo": [
+     "wa-ningaloo-mp",
+     "wa-sharkbay-mp"
+    ]
+   },
+   "msg": {
+    "el": "Ψαροτούφεκο με scuba απαγορεύεται σε θαλάσσια πάρκα",
+    "en": "Scuba spearfishing banned in some marine parks (Ningaloo, Shark Bay)"
+   },
+   "source": {
+    "url": "https://www.designsystem.dpird.wa.gov.au/siteassets/documents/fisheries/recreational/guides-and-infographics/recreational-fishing-guide.pdf",
+    "ref": "WA Rec Fishing Guide June 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wa-barra-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Lates calcarifer"
+    ]
+   },
+   "msg": {
+    "el": "Barramundi με ψαροτούφεκο μόνο σε ανοιχτή θάλασσα",
+    "en": "Barramundi may be speared in oceanic waters only"
+   },
+   "source": {
+    "url": "https://dpird.wa.gov.au/individuals/recreational-fishing/recreational-fishing-rules",
+    "ref": "DPIRD recreational fishing rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

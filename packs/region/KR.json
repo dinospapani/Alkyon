@@ -1,0 +1,254 @@
+{
+ "id": "KR",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "KR",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "ko"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Καλαμαριέρα",
+     "Light / ultralight",
+     "Spinning"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Slow jigging",
+     "Tai Rubber",
+     "Drop shot",
+     "Τσαπαρί",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Καλαμαριέρα",
+     "Tip run"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Απίκο"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Drop shot",
+     "Texas / Carolina / Ned"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "t.ice_bait"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "kr-fukase",
+   "label": {
+    "el": "Φουκασέ (ελεύθερος φελλός με μαλάγρα)",
+    "en": "Fukase (free float + chum)",
+    "local": "갯바위 찌낚시"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "r-freefloat",
+    "chum": true
+   }
+  },
+  {
+   "id": "kr-bungeo",
+   "label": {
+    "el": "Κυπρίνος με απίκο και ζύμη",
+    "en": "Crucian pole + dough",
+    "local": "붕어 낚시 (떡밥)"
+   },
+   "set": {
+    "tech": "Απίκο",
+    "bait": "b-bread"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-worm": "Ragworm"
+  },
+  "local": {
+   "Με πλωτήρα": "찌낚시",
+   "Καλαμαριέρα": "에깅",
+   "Tip run": "팁런",
+   "Ika Metal": "이카메탈",
+   "Slow jigging": "슬로우 지깅",
+   "Tai Rubber": "타이라바",
+   "Drop shot": "다운샷",
+   "Βυθού": "바닥 낚시",
+   "Surf casting": "원투 낚시",
+   "Τσαπαρί": "카드채비 (사비키)",
+   "b-krill": "크릴",
+   "b-worm": "청갯지렁이",
+   "b-bread": "떡밥",
+   "r-freefloat": "전유동 채비"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-krill",
+   "b-worm",
+   "b-prawn",
+   "b-squid",
+   "b-bread"
+  ],
+  "V": [
+   "b-prawn",
+   "b-horsemack"
+  ],
+  "L": [
+   "b-bread",
+   "b-worm",
+   "b-corn"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "r-freefloat",
+   "multi",
+   "single",
+   "sinker"
+  ]
+ },
+ "lures": [
+  "egi",
+  "sutte",
+  "tai",
+  "slow",
+  "jig",
+  "soft",
+  "head",
+  "sabiki"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "kr-nonfisher-gear",
+   "action": "warn",
+   "when": {
+    "gear": [
+     "net",
+     "trap",
+     "longline"
+    ]
+   },
+   "msg": {
+    "el": "Μη αλιείς: μόνο μικρά εργαλεία, ένα από κάθε είδος",
+    "en": "Non-fishers: only listed small gear, one of each kind; no powered gear or fish-attracting lights"
+   },
+   "source": {
+    "url": "https://www.nepla.ai/law/%EC%88%98%EC%82%B0%EC%9E%90%EC%9B%90%EA%B4%80%EB%A6%AC%EB%B2%95-%EC%8B%9C%ED%96%89%EB%A0%B9",
+    "ref": "수산자원관리법 시행령 제7조의2 (mirror text, 시행 2026-07-01; law.go.kr not readable)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "kr-scuba",
+   "action": "warn",
+   "when": {
+    "scuba": true
+   },
+   "msg": {
+    "el": "Μόνο μάσκα, αναπνευστήρας, στολή, βατραχοπέδιλα",
+    "en": "Diving gear beyond mask, snorkel, suit and fins is not allowed for non-fishers"
+   },
+   "source": {
+    "url": "https://www.nepla.ai/law/%EC%88%98%EC%82%B0%EC%9E%90%EC%9B%90%EA%B4%80%EB%A6%AC%EB%B2%95-%EC%8B%9C%ED%96%89%EB%A0%B9",
+    "ref": "시행령 제7조의2 제1항제2호 (mirror)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": true
+}

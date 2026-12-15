@@ -1,0 +1,649 @@
+{
+ "id": "FR",
+ "extends": [
+  "EU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "FR",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "fr"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Tai Rubber",
+     "Tenya",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή βυθού",
+     "Συρτή με ζωντανό",
+     "t.biggame"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Καλαμαριέρα",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Texas / Carolina",
+     "Καλαμαριέρα",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Απίκο",
+     "Πεταχτάρι με ψωμί",
+     "Μπολονέζ"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "fr-palangrotte",
+   "label": {
+    "el": "Palangrotte (πετονιά βυθού)",
+    "en": "Palangrotte (bottom hand line)",
+    "fr": "Palangrotte"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "gear": "handline"
+   }
+  },
+  {
+   "id": "fr-coup",
+   "label": {
+    "el": "Pêche au coup (καλάμι χωρίς μηχανάκι, φελλός)",
+    "en": "Pole / match fishing",
+    "fr": "Pêche au coup"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "r-apiko"
+   }
+  },
+  {
+   "id": "fr-mortmanie",
+   "label": {
+    "el": "Mort manié",
+    "en": "Worked dead bait (mort manié)",
+    "fr": "Mort manié"
+   },
+   "set": {
+    "tech": "t.deadbait"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "card:troll": "Traîne",
+   "Jigging": "Dandine / jigging",
+   "Τσαπαρί": "Mitraillette",
+   "t.chum_drift": "Broumé",
+   "t.biggame": "Traîne au gros",
+   "Βυθού": "Pêche au posé",
+   "Με πλωτήρα": "Pêche au flotteur / bouchon",
+   "Πεταχτάρι με ψωμί": "Bombette (pain)",
+   "egi": "Turlutte",
+   "Αναμονή": "Agachon",
+   "Περιπλάνηση": "Coulée",
+   "Τρύπες και φωλιές": "Trou",
+   "Βαθιά κατάδυση": "Chasse en pleine eau",
+   "Fly fishing": "Pêche à la mouche",
+   "t.driftbait": "Pêche au toc",
+   "Drifting": "Pêche à la dérive",
+   "Hair rig": "Carpe (bouillettes)"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-glycera",
+   "b-worm",
+   "b-bloodworm",
+   "b-lug",
+   "b-razor",
+   "b-mussel",
+   "b-prawn",
+   "b-sardine",
+   "b-squid",
+   "b-crab",
+   "b-bread"
+  ],
+  "V": [
+   "b-sandeel",
+   "b-mullet",
+   "b-mackerel",
+   "b-horsemack",
+   "b-squid",
+   "b-bogue"
+  ],
+  "L": [
+   "b-boilie",
+   "b-corn",
+   "b-pellet",
+   "b-maggot",
+   "b-worm",
+   "b-bread",
+   "b-sardine"
+  ],
+  "liveFresh": [
+   "b-minnow"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-surf",
+   "r-float",
+   "r-bomb",
+   "r-feeder",
+   "r-keeper",
+   "r-free",
+   "r-single"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "minnow",
+  "jerk",
+  "crank",
+  "spin",
+  "spoon",
+  "vib",
+  "pencil",
+  "popper",
+  "jig",
+  "slow",
+  "tai",
+  "egi",
+  "octo",
+  "troll",
+  "skirt",
+  "sabiki",
+  "fly",
+  "frog"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "fr-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο όχι από δύση ως ανατολή· όχι φως για προσέλκυση/αναζήτηση ψαριών",
+    "en": "Spearfishing not sunset to sunrise; no light to attract or find fish"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "service-public F2087 (checked 17/04/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-spear-light",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "light": true
+   },
+   "msg": {
+    "el": "Φως για προσέλκυση ή αναζήτηση ψαριών απαγορεύεται",
+    "en": "Using a light to attract or find fish is banned"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-spear-age",
+   "action": "info",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: όχι κάτω των 16· 150 m από σκάφη· σημαδούρα· όχι οστρακοειδή",
+    "en": "Speargun: not under 16; 150 m from boats; buoy; no crustaceans"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Όχι αναπνευστική συσκευή με ψαροντούφεκο",
+    "en": "No breathing apparatus with spear gear"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-boat-gear",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "gear": [
+     "longline",
+     "trap",
+     "handline"
+    ]
+   },
+   "msg": {
+    "el": "Σκάφος: πετονιές ≤12 αγκίστρια, 2 παραγάδια × 30, 2 κιούρτοι, ηλεκτρικά ≤3 × 800 W",
+    "en": "Boat: hand lines ≤12 hooks total, 2 longlines × 30 hooks, 2 pots, electric haulers ≤3 × 800 W"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-tailmark",
+   "action": "info",
+   "when": {
+    "fate": "kept"
+   },
+   "msg": {
+    "el": "Σήμανση ουράς (αφαίρεση κάτω λοβού) για είδη της λίστας",
+    "en": "Tail-fin marking (remove lower lobe) for listed species"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087; order 17/05/2011"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-bft",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ]
+   },
+   "msg": {
+    "el": "Τόνος: άδεια και δήλωση εκφόρτωσης",
+    "en": "Bluefin: authorisation and landing declaration"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087; order 24/03/2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-fresh-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Ελεύθερα νερά: χρειάζεται carte de pêche",
+    "en": "Open waters: carte de pêche required"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2117",
+    "ref": "F2117 (checked 27/11/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-fresh-hours",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "time": "night",
+    "sunMarginMin": 30
+   },
+   "msg": {
+    "el": "Ψάρεμα ½ ώρα πριν την ανατολή ως ½ ώρα μετά τη δύση (κυπρίνος τη νύχτα μόνο σε ορισμένα τμήματα)",
+    "en": "Fishing ½ h before sunrise to ½ h after sunset (night carp only on designated stretches)"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2117",
+    "ref": "F2117"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-fresh-pike",
+   "action": "forceRelease",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Esox lucius"
+    ],
+    "geo": "fr-cat1",
+    "date": {
+     "from": "03-08",
+     "to": "04-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "1η κατηγορία: λούτσος 2ο Σάββατο Μαρτίου–τελευταία Παρασκευή Απριλίου επιστρέφεται",
+    "en": "1st category: pike caught 2nd Sat of March–last Fri of April must be released"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2117",
+    "ref": "F2117"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "note": "Engine must compute exact dates (2nd Saturday of March, last Friday of April)."
+  },
+  {
+   "id": "fr-fresh-eel",
+   "action": "forceRelease",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Anguilla anguilla"
+    ]
+   },
+   "msg": {
+    "el": "Χέλι (γυαλόχελο, κίτρινο, ασημί): απαγορεύεται για ερασιτέχνες",
+    "en": "Eel (glass, yellow, silver): banned for recreational anglers"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2117",
+    "ref": "F2117"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fr-nightcarp-bait",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "time": "night",
+    "species": [
+     "Cyprinus carpio"
+    ]
+   },
+   "msg": {
+    "el": "Κυπρίνος τη νύχτα: συχνά μόνο φυτικά δολώματα (τοπική νομαρχιακή απόφαση)",
+    "en": "Night carp: often vegetable baits only (local prefect order)"
+   },
+   "source": {
+    "url": "https://www.drieat.ile-de-france.developpement-durable.gouv.fr/IMG/pdf/projet_ap_permanent_peche_2024_75_ltd.pdf",
+    "ref": "Prefectural order (Île-de-France); national basis not read"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-06-15"
+  }
+ ],
+ "noRulesBanner": false
+}

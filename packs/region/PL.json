@@ -1,0 +1,390 @@
+{
+ "id": "PL",
+ "extends": [
+  "EU-BALTIC"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "PL",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "pl"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "ice",
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": [],
+  "seasonal": {
+   "ice": {
+    "months": [
+     12,
+     1,
+     2,
+     3
+    ],
+    "firstInSeason": false
+   }
+  }
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "Texas / Carolina / Ned",
+     "t.deadbait"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "Με πλωτήρα",
+     "Απίκο",
+     "Waggler",
+     "Feeder / κυπρίνος",
+     "Method feeder"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Βυθού με δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot",
+     "t.deadbait"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Με πλωτήρα",
+     "t.trot"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "t.ice_bait",
+     "Jigging",
+     "t.tipup"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm"
+  },
+  "local": {
+   "Spinning": "spinning",
+   "t.softjig": "jigowanie / opad",
+   "Με πλωτήρα": "spławik",
+   "Απίκο": "bat / tyczka",
+   "Feeder / κυπρίνος": "feeder / drgająca szczytówka",
+   "Hair rig": "karpiowanie",
+   "t.ice_bait": "mormyszka (podlodowe)",
+   "Jigging": "pilkerowanie / błystka podlodowa",
+   "t.tipup": "żywcówka (martwa rybka)",
+   "Τσαπαρί": "śledziówka",
+   "t.fly_nymph": "nimfa (polska nimfa)",
+   "soft": "guma / ripper / kopyto",
+   "spin": "obrotówka",
+   "spoon": "wahadłówka",
+   "minnow": "wobler",
+   "jig": "pilker",
+   "mormy": "mormyszka",
+   "bal": "balanser",
+   "b-chiro": "ochotka",
+   "b-maggot": "białe robaki",
+   "b-worm": "dżdżownica / rosówka",
+   "b-caster": "kastery"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-bloodworm",
+   "b-herring"
+  ],
+  "V": [],
+  "L": [
+   "b-maggot",
+   "b-chiro",
+   "b-caster",
+   "b-worm",
+   "b-corn",
+   "b-pellet",
+   "b-boilie",
+   "b-bread",
+   "b-sardine"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "feeder",
+   "apiko",
+   "bcast",
+   "r-snap",
+   "r-leadclip"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "spin",
+  "spoon",
+  "minnow",
+  "jig",
+  "mormy",
+  "bal",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod"
+  ]
+ },
+ "rules": [
+  {
+   "id": "pl-hooks",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "rig": [
+     "multi"
+    ]
+   },
+   "msg": {
+    "el": "Γλυκά νερά: 1 αγκίστρι με δόλωμα ή 1 τεχνητό ≤3 αγκίστρια",
+    "en": "Fresh water: 1 baited hook, or max 2 flies, or 1 lure with max 3 hooks (ice: max 2)"
+   },
+   "source": {
+    "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1373/text.html",
+    "ref": "Dz.U. 2023 poz. 1373 (not re-read 15/12/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pl-light",
+   "action": "warn",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται τεχνητό φως",
+    "en": "Artificial light for fishing banned in fresh water"
+   },
+   "source": {
+    "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1373/text.html",
+    "ref": "Dz.U. 2023 poz. 1373 (not re-read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pl-pike-season",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Esox lucius"
+    ],
+    "date": {
+     "from": "01-01",
+     "to": "04-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Λούτσος κλειστός 1/1-30/4",
+    "en": "Pike closed 1 Jan-30 Apr (min 45 cm)"
+   },
+   "source": {
+    "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1373/text.html",
+    "ref": "Dz.U. 2023 poz. 1373 (not re-read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pl-zander-season",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Sander lucioperca"
+    ],
+    "date": {
+     "from": "03-01",
+     "to": "05-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Ποταμολάβρακο κλειστό 1/3-31/5",
+    "en": "Zander closed 1 Mar-31 May (min 45 cm)"
+   },
+   "source": {
+    "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1373/text.html",
+    "ref": "Dz.U. 2023 poz. 1373 (not re-read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pl-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Υποβρύχια αλιεία μόνο ημέρα",
+    "en": "Underwater fishing: daytime only (1 h after sunrise to 1 h before sunset), buoy required"
+   },
+   "source": {
+    "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1373/text.html",
+    "ref": "Dz.U. 2023 poz. 1373 § 3 (not re-read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "pl-trolling",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή απαγορεύεται σε πολλά νερά",
+    "en": "Trolling is banned on many Wody Polskie waters (e.g. Lublin district 2026); check the water's rules"
+   },
+   "source": {
+    "url": "https://www.gov.pl/web/wody-polskie-lublin/regulamin-amatorskiego-polowu-ryb-na-2026-r",
+    "ref": "RZGW Lublin regulamin 2026 (not re-read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

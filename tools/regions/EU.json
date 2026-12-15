@@ -1,0 +1,4 @@
+{
+  "id": "EU", "name": ["Ευρωπαϊκή Ένωση", "European Union"], "embed": true,
+  "parts": { "laws": ["laws2-EU"] }
+}

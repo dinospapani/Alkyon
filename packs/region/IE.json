@@ -1,0 +1,408 @@
+{
+ "id": "IE",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "IE",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "lake",
+   "river",
+   "boat",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "t.softjig",
+     "Light / ultralight",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Τσαπαρί",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Drifting",
+     "Βυθού",
+     "t.uptide",
+     "Jigging",
+     "Τσαπαρί",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_wet",
+     "t.fly_dry",
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_streamer"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "t.deadbait",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Waggler",
+     "Απίκο",
+     "Με πλωτήρα",
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   },
+   {
+    "card": "coarse",
+    "tech": [
+     "t.trot",
+     "Feeder / κυπρίνος"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "ie-dapping",
+   "label": {
+    "en": "Dapping (live mayfly)",
+    "el": "Dapping (ζωντανό έντομο)"
+   },
+   "set": {
+    "tech": "t.fly_dry",
+    "bait": "b-insect"
+   }
+  },
+  {
+   "id": "ie-rubby",
+   "label": {
+    "en": "Shark drift with rubby dubby",
+    "el": "Καρχαρίας με μαλάγρα"
+   },
+   "set": {
+    "tech": "Drifting",
+    "bait": "b-mackerel",
+    "chum": true
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Τσαπαρί": "Feathers / sabiki",
+   "Απίκο": "Pole / whip",
+   "Βυθού με δόλωμα": "Legering",
+   "Hair rig": "Carp (boilies, hair rig)",
+   "b-bloodworm": "Ragworm",
+   "Jigging": "Pirking / wreck jigging",
+   "Light / ultralight": "LRF",
+   "Surf casting": "Beachcasting",
+   "Feeder / κυπρίνος": "Feeder (quiver tip)",
+   "Drifting": "Drift fishing",
+   "sabiki": "Feathers / hokkai",
+   "jig": "Pirk",
+   "spoon": "Spoon (Toby)"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-lug",
+   "b-bloodworm",
+   "b-crab",
+   "b-mackerel",
+   "b-mackstrip",
+   "b-sandeel",
+   "b-squid",
+   "b-razor",
+   "b-mussel"
+  ],
+  "V": [
+   "b-sandeel",
+   "b-mackerel"
+  ],
+  "L": [
+   "b-maggot",
+   "b-worm",
+   "b-corn",
+   "b-bread",
+   "b-sardine",
+   "b-caster",
+   "b-pellet"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "bcast",
+   "r-pulley",
+   "single",
+   "float",
+   "feeder",
+   "r-snap",
+   "r-boom"
+  ],
+  "V": [
+   "sinker",
+   "free"
+  ]
+ },
+ "lures": [
+  "soft",
+  "jig",
+  "sabiki",
+  "minnow",
+  "pencil",
+  "spoon",
+  "spin",
+  "fly",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "ie-live-fresh",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Το ζωντανό ψάρι ως δόλωμα απαγορεύεται εδώ",
+    "en": "Live fish as bait is prohibited here"
+   },
+   "source": {
+    "url": "https://www.fisheriesireland.ie/news/media-releases/angling-regulations-reminder-ahead-of-summer-season",
+    "ref": "Prohibition on the Use of Live Fish as Bait in Fresh Water Bye-law No. 592, 1977 (listed in S.I. 587/2008); IFI release 27/06/2022"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ie-pike",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Esox lucius"
+    ]
+   },
+   "msg": {
+    "el": "Λούτσος: 1/ημέρα· >50 cm δεν θανατώνεται",
+    "en": "Pike: 1 per day; pike over 50 cm may not be killed"
+   },
+   "source": {
+    "url": "https://www.fisheriesireland.ie/news/media-releases/angling-regulations-reminder-ahead-of-summer-season",
+    "ref": "Conservation of Pike Bye-law No. 809, 2006 (under review 2025)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 1,
+   "size": {
+    "maxKill": 50
+   }
+  },
+  {
+   "id": "ie-coarse",
+   "action": "limit",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "coarse"
+    ]
+   },
+   "msg": {
+    "el": "Coarse: 4/ημέρα· >25 cm δεν θανατώνεται· έως 2 καλάμια",
+    "en": "Coarse fish: 4 per day; none over 25 cm may be killed; max 2 rods"
+   },
+   "source": {
+    "url": "https://www.fisheriesireland.ie/news/media-releases/angling-regulations-reminder-ahead-of-summer-season",
+    "ref": "Bye-law No. 806, 2006 (under review 2025)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 4,
+   "size": {
+    "maxKill": 25
+   },
+   "lines": {
+    "max": 2
+   }
+  },
+  {
+   "id": "ie-bass-closed",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "date": {
+     "from": "05-15",
+     "to": "06-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Λαβράκι: κλειστό 15/5-15/6",
+    "en": "Bass: closed to rod fishing 15 May-15 Jun"
+   },
+   "source": {
+    "url": "https://www.irishstatutebook.ie/eli/2007/si/368",
+    "ref": "S.I. 368/2007 (Bye-law 826) Art. 5"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ie-bass-bag",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ]
+   },
+   "msg": {
+    "el": "Λαβράκι: έως 2 ανά 24ωρο",
+    "en": "Bass: max 2 per 24 hours"
+   },
+   "source": {
+    "url": "https://www.irishstatutebook.ie/eli/2007/si/368",
+    "ref": "S.I. 368/2007 (Bye-law 826) Art. 4"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 2
+  },
+  {
+   "id": "ie-bass-min",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ]
+   },
+   "msg": {
+    "el": "Λαβράκι: ελάχιστο 40 cm",
+    "en": "Bass: minimum size 40 cm (not re-checked)"
+   },
+   "source": {
+    "url": "https://www.irishstatutebook.ie/2006/en/si/0230.html",
+    "ref": "S.I. 230/2006 (page failed to load 15/12/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 40
+   }
+  }
+ ],
+ "noRulesBanner": false
+}

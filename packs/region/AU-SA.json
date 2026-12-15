@@ -1,0 +1,152 @@
+{
+ "id": "AU-SA",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "SA"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "sa-lines",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 2 καλάμια ή 2 πετονιές",
+    "en": "Max 2 rods or 2 handlines (or one of each)"
+   },
+   "source": {
+    "url": "https://pir.sa.gov.au/fishing-and-aquaculture/recreational-fishing/rules/gear-bait-and-berley/permitted-gear-combinations",
+    "ref": "PIRSA gear combinations (updated 29 Jan 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "sa-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 3 αγκίστρια ανά πετονιά",
+    "en": "Max 3 hooks per line (a gang of ≤5 counts as 1)"
+   },
+   "source": {
+    "url": "https://pir.sa.gov.au/fishing-and-aquaculture/recreational-fishing/rules/gear-bait-and-berley/permitted-gear-combinations",
+    "ref": "PIRSA gear combinations"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "sa-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο με scuba/hookah",
+    "en": "No spear or spear gun while using hookah or scuba"
+   },
+   "source": {
+    "url": "https://pir.sa.gov.au/fishing/fishing_gear/permitted_devices/devices/fish_spear_or_hand_spear",
+    "ref": "PIRSA fish spear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "sa-spear-fresh",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "spear"
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο σε γλυκά νερά",
+    "en": "Spears banned in the River Murray and all SA fresh rivers/streams"
+   },
+   "source": {
+    "url": "https://pir.sa.gov.au/fishing/fishing_gear/permitted_devices/devices/fish_spear_or_hand_spear",
+    "ref": "PIRSA fish spear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "sa-spear-jetty",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "geo": "sa-jetty-100m"
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο εντός 100 μ. από προβλήτες",
+    "en": "No spearing within 100 m of jetties, landings or wharves"
+   },
+   "source": {
+    "url": "https://pir.sa.gov.au/fishing/fishing_gear/permitted_devices/devices/fish_spear_or_hand_spear",
+    "ref": "PIRSA fish spear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

@@ -1,0 +1,125 @@
+{
+ "id": "US-NC",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "NC"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "nc-drone-ok",
+   "action": "suppress",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "en": "North Carolina: drone bait deployment and fish spotting are legal; National Seashores and military bases may differ"
+   },
+   "source": {
+    "url": "https://www.deq.nc.gov/about/divisions/marine-fisheries/public-information-and-education/using-drones-fishing",
+    "ref": "G.S. 14-401.24(b) exception (NC DMF)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "target": "us-drone-aha"
+  },
+  {
+   "id": "nc-spear-species",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Sciaenops ocellatus",
+     "Morone saxatilis",
+     "Selachimorpha",
+     "Panulirus argus",
+     "Menippe mercenaria",
+     "Megalops atlanticus"
+    ]
+   },
+   "msg": {
+    "en": "Coastal: no spearing or gigging of red drum, striped bass, sharks, spiny lobster, stone crab, tarpon"
+   },
+   "source": {
+    "url": "https://deq.nc.gov/about/divisions/marine-fisheries/rules-proclamations-and-size-and-bag-limits/recreational-size-and-bag-limits",
+    "ref": "NC DMF limits notes A, C; gig/spear guide (2022)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Drifting",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό",
+     "t.kite"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ]
+ }
+}

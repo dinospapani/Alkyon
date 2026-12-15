@@ -1,0 +1,125 @@
+{
+ "id": "ID",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "ID",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "spear",
+   "lake"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "cast",
+    "tech": [
+     "Popping / stickbait",
+     "Spinning"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "Slow jigging",
+     "Βυθού",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "t.biggame"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Πεταχτάρι (πετονιά χειρός)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {
+   "Popping / stickbait": "GT popping"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-sardine",
+   "b-prawn",
+   "b-fishstrip"
+  ],
+  "V": [
+   "b-horsemack",
+   "b-sardine"
+  ],
+  "L": [
+   "b-bread",
+   "b-pellet",
+   "b-worm"
+  ]
+ },
+ "rigs": {},
+ "lures": [
+  "popper",
+  "pencil",
+  "jig",
+  "slow",
+  "minnow",
+  "skirt",
+  "soft",
+  "spoon"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [],
+ "noRulesBanner": true
+}

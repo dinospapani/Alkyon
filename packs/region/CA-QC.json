@@ -1,0 +1,256 @@
+{
+ "id": "CA-QC",
+ "extends": [
+  "CA"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "CA",
+  "sub": "QC"
+ },
+ "langs": [
+  "el",
+  "en",
+  "fr"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "river",
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "t.tipup",
+     "Jigging",
+     "t.ice_bait",
+     "t.deadstick"
+    ]
+   }
+  ]
+ },
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "fr": {
+    "t.tipup": "Brimbale",
+    "Jigging": "Dandinette",
+    "b-minnow": "Ménés",
+    "b-leech": "Sangsue",
+    "b-worm": "Ver de terre",
+    "Τρόλινγκ": "Pêche à la traîne",
+    "Fly fishing": "Pêche à la mouche",
+    "Spinning": "Pêche au lancer",
+    "spear": "Pêche sous-marine",
+    "ice": "Pêche blanche"
+   }
+  }
+ },
+ "bait": {
+  "liveFresh": []
+ },
+ "rules": [
+  {
+   "id": "qc-live-baitfish",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow"
+    ]
+   },
+   "msg": {
+    "en": "Live baitfish banned everywhere in Québec (since 1 Apr 2017), incl. winter"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-et-loisirs/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/utilisation-appats",
+    "ref": "Québec, Utilisation des appâts (updated 16/01/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-dead-baitfish",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "bait": [
+     "b-sardine",
+     "b-minnow"
+    ],
+    "live": false
+   },
+   "msg": {
+    "en": "Dead baitfish only in listed waters in winter; bass, pike, walleye, perch, trout etc. banned even dead; import banned"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-et-loisirs/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/utilisation-appats",
+    "ref": "Québec, Utilisation des appâts"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "en": "One line under constant watch"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-et-loisirs/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/ligne-et-mouche",
+    "ref": "Québec, Pêche à la ligne ou à la mouche (04/03/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-ice-lines",
+   "action": "validate",
+   "when": {
+    "type": "ice",
+    "lines": {
+     "gt": 10
+    }
+   },
+   "msg": {
+    "en": "Winter: up to 5 or 10 lines depending on zone"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-loisirs-sport/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/autres-types-de-peche",
+    "ref": "Québec, Autres types de pêche (18/06/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Max 3 hooks per line (zone 25 / west L. St-François 4; salmon rivers 1)"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-et-loisirs/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/ligne-et-mouche",
+    "ref": "Québec, Pêche à la ligne ou à la mouche"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-salmon-fly",
+   "action": "info",
+   "when": {
+    "type": "river",
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "en": "Most salmon rivers are fly-only; 1 fly, 2 points"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-et-loisirs/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/ligne-et-mouche",
+    "ref": "Québec, Pêche à la ligne ou à la mouche"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Salmo salar",
+     "Morone saxatilis",
+     "Esox masquinongy",
+     "Salvelinus namaycush",
+     "Acipenser"
+    ]
+   },
+   "msg": {
+    "en": "Spearing banned for Atlantic salmon/ouananiche, striped bass, muskellunge, lake trout, sturgeon; and in zones 17, 22-24"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-loisirs-sport/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/autres-types-de-peche",
+    "ref": "Québec, Autres types de pêche"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qc-night-salmon",
+   "action": "warn",
+   "when": {
+    "type": "river",
+    "time": "night",
+    "geo": "ca-qc-salmon-river"
+   },
+   "msg": {
+    "en": "Salmon rivers: no fishing from 1 h after sunset"
+   },
+   "source": {
+    "url": "https://www.quebec.ca/tourisme-loisirs-sport/activites-sportives-et-de-plein-air/peche-sportive/techniques-peche/autres-types-de-peche",
+    "ref": "Québec, Autres types de pêche"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

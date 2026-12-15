@@ -1,0 +1,306 @@
+{
+ "id": "AU",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Surf casting",
+     "Πεταχτάρι (πετονιά χειρός)"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "t.softjig",
+     "Spinning",
+     "Jigging",
+     "Καλαμαριέρα",
+     "Popping / stickbait",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Micro jigging",
+     "Τσαπαρί",
+     "Tai Rubber"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "t.softjig",
+     "Spinning",
+     "Popping / stickbait",
+     "Light / ultralight",
+     "Fly fishing",
+     "Καλαμαριέρα"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή βυθού",
+     "Συρτή αφρού",
+     "t.biggame",
+     "Συρτή με ζωντανό"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "Επιφάνειας (topwater)",
+     "t.softjig",
+     "Τρόλινγκ"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "Τρόλινγκ",
+     "Επιφάνειας (topwater)",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "au-lbg",
+   "label": {
+    "el": "Ζωντανό με μπαλόνι (LBG)",
+    "en": "Balloon live bait (land-based game)"
+   },
+   "set": {
+    "tech": "Ζωντανό δόλωμα",
+    "deploy": "balloon"
+   }
+  },
+  {
+   "id": "au-drone",
+   "label": {
+    "el": "Δόλωμα με drone",
+    "en": "Drone-dropped bait"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "deploy": "drone"
+   }
+  },
+  {
+   "id": "au-codlure",
+   "label": {
+    "el": "Spinnerbait για Murray cod",
+    "en": "Murray cod spinnerbait"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "spin"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "t.chum_drift": "Floatlining / berley trail",
+   "b-sardine": "Pilchard (sardine)",
+   "b-horsemack": "Yakka / jack mackerel",
+   "b-chub": "Slimy mackerel",
+   "b-prawn": "Prawn",
+   "b-clam": "Pipi",
+   "b-yabby": "Yabby / nipper",
+   "b-beachworm": "Beach worm",
+   "Βυθού": "Bottom bait fishing",
+   "Τσαπαρί": "Bait jig (sabiki)",
+   "Συρτή με ζωντανό": "Slow-trolled live bait",
+   "pred": "Natives (barra, cod, bass)",
+   "sabiki": "Bait jig",
+   "head": "Jig head"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-sardine",
+   "b-squid",
+   "b-prawn",
+   "b-mullet",
+   "b-fishstrip",
+   "b-beachworm",
+   "b-clam",
+   "b-yabby",
+   "b-garfish",
+   "b-crab"
+  ],
+  "V": [
+   "b-horsemack",
+   "b-chub",
+   "b-prawn",
+   "b-squid",
+   "b-mullet",
+   "b-garfish",
+   "b-yabby"
+  ],
+  "L": [
+   "b-yabby",
+   "b-prawn",
+   "b-worm",
+   "b-maggot",
+   "b-sardine"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "sinker",
+   "free",
+   "single",
+   "multi",
+   "r-gang",
+   "float",
+   "surf"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float",
+   "r-gang"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "vib",
+  "minnow",
+  "crank",
+  "jerk",
+  "popper",
+  "pencil",
+  "spoon",
+  "jig",
+  "slow",
+  "micro",
+  "egi",
+  "skirt",
+  "spin",
+  "swim",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "trap"
+  ]
+ },
+ "rules": [],
+ "noRulesBanner": true
+}

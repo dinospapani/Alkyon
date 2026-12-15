@@ -1,0 +1,439 @@
+{
+ "id": "AU-QLD",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "QLD"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "qld-drone",
+   "action": "info",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "el": "Επιτρέπεται drone για ρίψη αρματωσιάς στο Κουίνσλαντ",
+    "en": "Drones may be used to deploy fishing gear in Queensland"
+   },
+   "source": {
+    "url": "https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing/rules/equipment",
+    "ref": "qld.gov.au equipment rules (updated 11 Dec 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Μόνο αναπνευστήρας στο ψαροτούφεκο",
+    "en": "No underwater breathing apparatus other than a snorkel to catch fish"
+   },
+   "source": {
+    "url": "https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing/rules/equipment",
+    "ref": "qld.gov.au equipment rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-fresh-spear",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "spear"
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο σε γλυκά νερά",
+    "en": "No spears or spear guns in fresh water"
+   },
+   "source": {
+    "url": "https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing/rules/equipment",
+    "ref": "qld.gov.au equipment rules (fresh waters)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-lines",
+   "action": "warn",
+   "when": {
+    "lines": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Ισχύουν όρια πετονιών/αγκιστριών",
+    "en": "Line and hook limits apply (commonly 3 lines / 6 hooks): check"
+   },
+   "source": {
+    "url": "https://www.qld.gov.au/recreation/activities/boating-fishing/rec-fishing/rules/equipment",
+    "ref": "not read today (section collapsed)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-barra-east",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Lates calcarifer"
+    ],
+    "geo": "qld-east-coast",
+    "date": {
+     "from": "11-01",
+     "to": "01-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος barramundi 1/11–31/1",
+    "en": "Barramundi closed season 1 Nov–31 Jan (east coast)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-barra-gulf",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Lates calcarifer"
+    ],
+    "geo": "qld-gulf",
+    "date": {
+     "from": "10-07",
+     "to": "01-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος barramundi 7/10–31/1 (Κόλπος)",
+    "en": "Barramundi closed season 7 Oct–31 Jan (Gulf)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-snapper",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Chrysophrys auratus",
+     "Glaucosoma scapulare"
+    ],
+    "date": {
+     "from": "07-15",
+     "to": "08-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος 15/7–15/8",
+    "en": "Snapper and pearl perch closed 15 Jul–15 Aug"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-spanish-s",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Scomberomorus commerson"
+    ],
+    "geo": "qld-south-22S",
+    "date": {
+     "from": "02-01",
+     "to": "02-21",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 1–21/2",
+    "en": "Spanish mackerel closed 1–21 Feb (south of 22°S)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-spanish-s2",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Scomberomorus commerson"
+    ],
+    "geo": "qld-south-22S",
+    "date": {
+     "from": "03-01",
+     "to": "03-21",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 1–21/3",
+    "en": "Spanish mackerel closed 1–21 Mar (south of 22°S)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-spanish-n-2027a",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Scomberomorus commerson"
+    ],
+    "geo": "qld-north-22S",
+    "date": {
+     "from": "2027-10-26",
+     "to": "2027-11-16",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 26/10–16/11/2027",
+    "en": "Spanish mackerel closed 26 Oct–16 Nov 2027 (north of 22°S)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": "2027-11-17",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-spanish-n-2027b",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Scomberomorus commerson"
+    ],
+    "geo": "qld-north-22S",
+    "date": {
+     "from": "2027-11-25",
+     "to": "2027-12-16",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 25/11–16/12/2027",
+    "en": "Spanish mackerel closed 25 Nov–16 Dec 2027 (north of 22°S)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": "2027-12-17",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-crff-2027a",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Plectropomus",
+     "Lutjanus",
+     "Lethrinus",
+     "Epinephelinae"
+    ],
+    "date": {
+     "from": "2027-10-26",
+     "to": "2027-10-30",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 26–30/10/2027",
+    "en": "Coral reef fin fish closed 26–30 Oct 2027"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": "2027-10-31",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-crff-2027b",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Plectropomus",
+     "Lutjanus",
+     "Lethrinus",
+     "Epinephelinae"
+    ],
+    "date": {
+     "from": "2027-11-25",
+     "to": "2027-11-29",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 25–29/11/2027",
+    "en": "Coral reef fin fish closed 25–29 Nov 2027"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": "2027-11-30",
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-bass",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Percalates novemaculeata"
+    ],
+    "date": {
+     "from": "06-01",
+     "to": "08-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 1/6–31/8",
+    "en": "Australian bass closed 1 Jun–31 Aug (tidal waters)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "qld-jewfish",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Protonibea diacanthus"
+    ],
+    "date": {
+     "from": "11-01",
+     "to": "01-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή 1/11–31/1",
+    "en": "Black jewfish closed 1 Nov–31 Jan (east coast)"
+   },
+   "source": {
+    "url": "https://www.dpi.qld.gov.au/services/fisheries/closures/tidal-seasons",
+    "ref": "QLD tidal closed seasons"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

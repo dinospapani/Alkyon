@@ -52,12 +52,130 @@ function sameShape(a, b) { /* undefined/NaN/συναρτήσεις χάνοντ�
   if (b && typeof b === 'object') return Object.keys(b).every(k => sameShape(a && a[k], b[k]));
   return true;
 }
+/* ---------- r-model (Φάση 1.1–1.2, 15/12/2026): μοντέλο περιοχής «alkyon-region/2», ενιαίοι νόμοι, index, λίστα του service worker ----------
+   Από τα ίδια αρχεία φτιάχνονται επιπλέον:
+     packs/laws2-<ID>.json   ενιαίο σχήμα νόμων (laws2.js): CY, GR από laws-local.js · HR, SI, ES, IT, FR, MT από laws-world.js · EU
+     packs/country-<ID>.json manifest περιοχής (μία ανά χώρα ISO-2, με υπο-περιοχές): χειρόγραφα στο tools/regions/, τα υπόλοιπα από laws-world.js
+     packs/index.json        κάθε pack με hash (SHA-256, 12 χαρακτήρες), μέγεθος, εξαρτήσεις, «ενσωματωμένο» ή όχι, και rev όλου του συνόλου
+     v4/sw.js                η γραμμή «const PACKS = […]»: ό,τι είναι ενσωματωμένο (μπαίνει στην αποθήκη της έκδοσης)
+   Τα ενσωματωμένα (CY, GR, ΕΕ) έρχονται με την εφαρμογή. Τα άλλα κατεβαίνουν όταν χρειαστούν και μένουν στην αποθήκη «alkyon-region»
+   με το hash τους, οπότε δεν σβήνονται σε κάθε αναβάθμιση. Οι παλιές μορφές (laws-local.json, laws-world.json) μένουν όπως είναι για τις
+   σημερινές οθόνες· το laws2 → παλιό ελέγχεται εδώ ότι δίνει ακριβώς τα ίδια (αλλιώς το build σταματά). */
+import crypto from 'node:crypto';
+export const FORMAT_REGION = 'alkyon-region/2', FORMAT_INDEX = 'alkyon-packs/1';
+/* τα packs που φορτώνει σήμερα η εφαρμογή (ενσωματωμένα)· το species-med δεν φορτώνεται ακόμα */
+export const LIVE = ['laws-local', 'laws-world', 'region-cy', 'species-cy100', 'species-cy100-en', 'region-gr', 'region-gr-local'];
+export function laws2() {
+  const g = {}; vm.runInContext(fs.readFileSync(path.join(ROOT, 'laws2.js'), 'utf8'), vm.createContext({ window: g, JSON, Object, Array, Error, String }));
+  return g.AlkyonLaws2;
+}
+const J = x => JSON.parse(JSON.stringify(x));
+function readRegions() {
+  const dir = path.join(ROOT, 'tools/regions'), out = {};
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort()) { const r = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); out[r.id] = r; }
+  return out;
+}
+/* πακέτα χώρας των agents (packs/region/<ID>.json, 78, γύρος 2 15/12): δεδομένα όπως ήρθαν· ο έλεγχος είναι το tools/region/validate.py */
+export function regionPacks() {
+  const dir = path.join(ROOT, 'packs/region'), out = {};
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
+    const t = fs.readFileSync(path.join(dir, f), 'utf8'), p = JSON.parse(t);
+    if (p.id + '.json' !== f) throw new Error('packs/region/' + f + ': id ' + p.id);
+    out[p.id] = { p, t };
+  }
+  return out;
+}
+const isoOf = m => (m && typeof m.country === 'string') ? m.country : null;
+export function buildRegion() {
+  const L2 = laws2(), files = {}, problems = [], over = readRegions(), RP = regionPacks();
+  const loc = globalsOf(['laws-local.js']).ALKYON_LAWS_LOCAL, w = globalsOf(['laws-world.js']), world = w.ALKYON_LAWS;
+  const put = (id, obj) => { files[id] = JSON.stringify(obj) + '\n'; };
+  const check = (L, legacy) => { if (!_eq(J(L2.toLegacy(J(L))), J(legacy))) throw new Error(L.id + ': το laws2 δεν δίνει ίδια τα παλιά δεδομένα'); };
+  for (const c of Object.keys(loc)) { const ID = c.toUpperCase(), L = J(L2.fromLocal(ID, loc[c], over[ID] && over[ID].checked)); check(L, loc[c]); put('laws2-' + ID, L); }
+  for (const c of Object.keys(world)) { const ID = c.toUpperCase(), L = J(L2.fromWorld(ID, world[c])); check(L, world[c]); put('laws2-' + ID, L); }
+  { const L = J(L2.fromEu(w.ALKYON_LAWS_EU, over.EU && over.EU.checked)); check(L, w.ALKYON_LAWS_EU); put('laws2-EU', L); }
+  for (const id of Object.keys(files)) problems.push(...L2.lint(JSON.parse(files[id])));
+  /* manifests: ένα ανά χώρα ISO-2 (υπο-περιοχές = τα πακέτα με match.sub) και ένα ανά ομάδα (EU, EU-MED, EU-BALTIC) */
+  const regions = {};
+  for (const [id, { p }] of Object.entries(RP)) {
+    const iso = isoOf(p.match), sub = p.match && p.match.sub;
+    if (iso && sub) continue;                                   /* υπο-περιοχή: πάει μέσα στη χώρα της */
+    regions[id] = { id, iso: iso ? iso.toLowerCase() : null, name: null, extends: p.extends || [], embed: false, basins: [], checked: p.checked || null,
+      src: [], parts: { pack: ['rp-' + id] }, subs: [], match: p.match || null };
+  }
+  for (const [id, { p }] of Object.entries(RP)) {
+    const iso = isoOf(p.match), sub = p.match && p.match.sub; if (!(iso && sub)) continue;
+    if (!regions[iso]) throw new Error(id + ': λείπει η χώρα ' + iso);
+    const s = { id, sub: String(sub), extends: p.extends || [], checked: p.checked || null, parts: { pack: ['rp-' + id] }, geo: p.match.geo || null };
+    regions[iso].subs.push(s);
+  }
+  for (const id of Object.keys(regions)) { const r = regions[id], L = files['laws2-' + id];
+    if (L) { r.parts.laws = ['laws2-' + id]; const W = world[id.toLowerCase()]; if (W && W.off && !r.src.length) r.src = W.off.map(o => ({ u: o[0], n: o[1] })); } }
+  for (const [id, o] of Object.entries(over)) {                 /* χειρόγραφα (tools/regions/): όνομα, πηγή, ενσωμάτωση, επιπλέον κομμάτια και υπο-περιοχές */
+    const r = regions[id]; if (!r) throw new Error('tools/regions/' + id + ': δεν υπάρχει πακέτο');
+    for (const k of ['name', 'basins', 'src', 'embed']) if (o[k] !== undefined) r[k] = o[k];
+    if (o.checked && !r.checked) r.checked = o.checked;
+    for (const [k, ids] of Object.entries(o.parts || {})) r.parts[k] = Array.from(new Set((r.parts[k] || []).concat(ids)));
+    for (const s of o.subs || []) { if (r.subs.some(x => x.id === s.id)) throw new Error(id + ': διπλή υπο-περιοχή ' + s.id); r.subs.push(s); }
+  }
+  for (const r of Object.values(regions)) {
+    const srcs = new Set(); for (const ru of (RP[r.id].p.rules || [])) if (ru.source && ru.source.url) srcs.add(ru.source.url);
+    if (!r.src.length) r.src = Array.from(srcs).slice(0, 3).map(u => ({ u, n: null }));
+    const m = { format: FORMAT_REGION, id: r.id, iso: r.iso, name: r.name, extends: r.extends, embed: !!r.embed, basins: r.basins,
+      checked: r.checked, src: r.src, match: r.match, parts: r.parts, subs: r.subs };
+    for (const e of m.extends.concat(...m.subs.map(s => s.extends || []))) if (!regions[e] && !m.subs.some(s => s.id === e)) throw new Error(r.id + ': extends άγνωστο ' + e);
+    for (const ids of Object.values(m.parts).concat(...m.subs.map(s => Object.values(s.parts || {})))) for (const id of ids)
+      if (!files[id] && !PACKS[id] && !(id.startsWith('rp-') && RP[id.slice(3)])) throw new Error(r.id + ': άγνωστο κομμάτι ' + id);
+    if (!m.src.length) problems.push('country-' + r.id + ': χωρίς πηγή');
+    if (!m.checked) problems.push('country-' + r.id + ': χωρίς ημερομηνία ελέγχου');
+    put('country-' + r.id, m);
+  }
+  return { files, regions, problems, RP };
+}
+const sha = t => crypto.createHash('sha256').update(t, 'utf8').digest('hex').slice(0, 12);
+/* index: όλα τα packs (παλιά + νέα) με hash. Εξαρτήσεις manifest = τα κομμάτια του + οι manifests που επεκτείνει */
+export function buildIndex(legacyTxt, region) {
+  const packs = {}, R = region.regions;
+  for (const id of Object.keys(PACKS)) { const t = legacyTxt[id]; packs[id] = { f: id + '.json', h: sha(t), b: Buffer.byteLength(t), kind: PACKS[id].kind, embed: LIVE.includes(id), deps: [] }; }
+  const embedOf = {}; for (const r of Object.values(R)) if (r.embed) { embedOf['country-' + r.id] = 1; for (const ids of Object.values(r.parts || {})) ids.forEach(i => { embedOf[i] = 1; }); }
+  for (const [id, { t }] of Object.entries(region.RP)) packs['rp-' + id] = { f: 'region/' + id + '.json', h: sha(t), b: Buffer.byteLength(t), kind: 'region-pack', embed: !!embedOf['rp-' + id], deps: [] };
+  for (const id of Object.keys(region.files).sort()) {
+    const t = region.files[id], m = id.startsWith('country-') ? JSON.parse(t) : null;
+    const deps = m ? [].concat(...Object.values(m.parts)).concat(m.extends.map(e => 'country-' + e)) : [];   /* υπο-περιοχές: φορτώνονται μόνο όταν χρειαστούν */
+    packs[id] = { f: id + '.json', h: sha(t), b: Buffer.byteLength(t), kind: m ? 'country' : 'laws', embed: !!embedOf[id], deps };
+  }
+  for (const [id, p] of Object.entries(packs)) for (const d of p.deps) if (!packs[d]) throw new Error(id + ': λείπει εξάρτηση ' + d);
+  const ids = Object.keys(packs).sort(), countries = {};
+  for (const r of Object.values(R)) if (r.iso) countries[r.iso] = r.id;
+  const o = { format: FORMAT_INDEX, rev: sha(ids.map(i => i + ':' + packs[i].h).join(',')), countries: Object.fromEntries(Object.entries(countries).sort()), packs: Object.fromEntries(ids.map(i => [i, packs[i]])) };
+  return JSON.stringify(o) + '\n';
+}
+/* η γραμμή του service worker με τα ενσωματωμένα */
+export function swLine(indexTxt) {
+  const I = JSON.parse(indexTxt), list = ['../packs/index.json'].concat(Object.keys(I.packs).filter(i => I.packs[i].embed).map(i => '../packs/' + I.packs[i].f));
+  return "const PACKS = [" + list.map(x => "'" + x + "'").join(', ') + "]; /* @generated: node tools/build-packs.mjs (από packs/index.json) */";
+}
+export function buildAll() {
+  const out = {}, legacy = {};
+  for (const id of Object.keys(PACKS)) { legacy[id] = JSON.stringify(build(id)) + '\n'; out['packs/' + id + '.json'] = legacy[id]; }
+  const region = buildRegion();
+  for (const [id, t] of Object.entries(region.files)) out['packs/' + id + '.json'] = t;
+  const idx = buildIndex(legacy, region); out['packs/index.json'] = idx;
+  const swp = path.join(ROOT, 'v4/sw.js'), sw = fs.readFileSync(swp, 'utf8');
+  if (!/^const PACKS = .*$/m.test(sw)) throw new Error('v4/sw.js: λείπει η γραμμή const PACKS');
+  out['v4/sw.js'] = sw.replace(/^const PACKS = .*$/m, swLine(idx));
+  return { out, problems: region.problems };
+}
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check'); let bad = 0;
-  for (const id of Object.keys(PACKS)) {
-    const f = path.join(ROOT, 'packs', id + '.json'), txt = JSON.stringify(build(id)) + '\n';
-    if (check) { const cur = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''; if (cur !== txt) { console.log('ΠΑΛΙΟ: packs/' + id + '.json'); bad++; } }
-    else { fs.writeFileSync(f, txt); console.log('packs/' + id + '.json', Math.round(txt.length / 1024) + ' KB'); }
+  const { out, problems } = buildAll();
+  const known = new Set(fs.readdirSync(path.join(ROOT, 'packs')).filter(f => /^(laws2|country)-.*\.json$/.test(f)).map(f => 'packs/' + f));
+  for (const [f, txt] of Object.entries(out)) {
+    known.delete(f); const fp = path.join(ROOT, f);
+    if (check) { const cur = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : ''; if (cur !== txt) { console.log('ΠΑΛΙΟ: ' + f); bad++; } }
+    else { fs.writeFileSync(fp, txt); if (f.startsWith('packs/')) console.log(f, Math.round(txt.length / 1024) + ' KB'); }
   }
+  for (const f of known) { if (check) { console.log('ΠΕΡΙΤΤΟ: ' + f); bad++; } else { fs.unlinkSync(path.join(ROOT, f)); console.log('σβήστηκε ' + f); } }
+  if (problems.length) console.log('Σημειώσεις lint (' + problems.length + '):\n  ' + problems.join('\n  '));
   if (bad) process.exit(1);
 }

@@ -1,0 +1,152 @@
+{
+ "id": "JP-02",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "02"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp02-troll",
+   "action": "hide",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή απαγορεύεται στους ερασιτέχνες στο Αομόρι",
+    "en": "Trolling is banned for anglers in Aomori"
+   },
+   "source": {
+    "url": "https://www.pref.aomori.lg.jp/soshiki/nourin/sshinko/suisan_yugyo_umituri.html",
+    "ref": "青森県漁業調整規則 第44条; pref. page: ひき釣（トローリング） not allowed"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp02-speargun",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "gear": [
+     "band",
+     "pneumatic",
+     "roller"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται το ψαροτούφεκο στο Αομόρι (επιτρέπεται καμάκι χωρίς μηχανισμό)",
+    "en": "Spearguns banned in Aomori (hand spear without launcher allowed)"
+   },
+   "source": {
+    "url": "https://www.pref.aomori.lg.jp/soshiki/nourin/sshinko/files/tyouseikisoku.pdf",
+    "ref": "青森県漁業調整規則 (令和2年規則第59号) 第44条: 「やす（発射装置を有するものを除く。）」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp02-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Απαγορεύονται συσκευές κατάδυσης στο Αομόρι",
+    "en": "Diving apparatus (incl. aqualung) banned for anglers in Aomori"
+   },
+   "source": {
+    "url": "https://www.pref.aomori.lg.jp/soshiki/nourin/sshinko/files/tyouseikisoku.pdf",
+    "ref": "青森県漁業調整規則 第44条: 「徒手採捕（潜水器により行うものを除く。）」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp02-chum",
+   "action": "warn",
+   "when": {
+    "chum": true
+   },
+   "msg": {
+    "el": "Η μαλάγρα απαγορεύεται σε ορισμένες περιοχές του Αομόρι",
+    "en": "Chum fishing is banned in some Aomori sea areas"
+   },
+   "source": {
+    "url": "https://www.pref.aomori.lg.jp/soshiki/nourin/sshinko/suisan_yugyo_umituri.html",
+    "ref": "Pref. page: 「一部海域ではまき餌釣りが禁止されています」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp02-inland-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "river",
+     "lake"
+    ],
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται το ψάρεμα με φως σε εσωτερικά νερά",
+    "en": "Fishing with lights is banned in inland waters"
+   },
+   "source": {
+    "url": "https://www.pref.aomori.lg.jp/soshiki/nourin/sshinko/files/tyouseikisoku.pdf",
+    "ref": "青森県漁業調整規則 第36条第2項第6号 (光力を利用してする漁法)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

@@ -1,0 +1,544 @@
+{
+ "id": "DK",
+ "extends": [
+  "EU-BALTIC"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "DK",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "da"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Surf casting"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "Βυθού",
+     "Τσαπαρί",
+     "Drifting",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "dk-bombarda-flue",
+   "label": {
+    "en": "Bombarda + fly",
+    "el": "Μπομπάρδα με μύγα"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "bomb",
+    "lure": "fly"
+   }
+  },
+  {
+   "id": "dk-put-take",
+   "label": {
+    "en": "Put & take (trout dough)",
+    "el": "Put & take (ζύμη πέστροφας)"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "bait": "b-dough"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm",
+   "Jigging": "Pirk"
+  },
+  "local": {
+   "Spinning": "kystfiskeri / spinnefiskeri",
+   "Jigging": "pirkfiskeri",
+   "Βυθού": "bundfiskeri / medefiskeri",
+   "Τσαπαρί": "sildeforfang",
+   "Με πλωτήρα": "flådfiskeri",
+   "spoon": "blink / kystwobbler",
+   "jig": "pirk",
+   "bomb": "bombarda / spirolino",
+   "b-bloodworm": "børsteorm",
+   "b-lug": "sandorm",
+   "b-herring": "sild"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-bloodworm",
+   "b-lug",
+   "b-herring",
+   "b-mussel",
+   "b-prawn",
+   "b-mackstrip"
+  ],
+  "V": [],
+  "L": [
+   "b-dough",
+   "b-worm",
+   "b-maggot",
+   "b-corn"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "bomb",
+   "float",
+   "multi",
+   "bcast"
+  ]
+ },
+ "lures": [
+  "spoon",
+  "soft",
+  "jig",
+  "sabiki",
+  "minnow",
+  "fly",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "net",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "dk-licence",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Απαιτείται lystfisketegn (18+)",
+    "en": "Lystfisketegn needed age 18 to state pension age (also for spearfishing); nets/traps need fritidsfisketegn"
+   },
+   "source": {
+    "url": "https://www.borger.dk/kultur-og-fritid/ud-i-naturen/fisketegn",
+    "ref": "borger.dk 2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "dk-seatrout-colour",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo trutta",
+     "Salmo salar"
+    ],
+    "fishState": {
+     "coloured": true
+    },
+    "date": {
+     "from": "11-16",
+     "to": "01-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Σολομοειδή σε χρώματα ωοτοκίας: προστασία 16/11-15/1",
+    "en": "Salmon/sea trout in spawning colours: protected 16 Nov-15 Jan (sea)"
+   },
+   "source": {
+    "url": "https://cdn2.gopublic.dk/fvstfisk/Media/638618188005114033/Fredning_og_mindstemaal_i_saltvand_2024.pdf",
+    "ref": "Fiskeristyrelsen list 2024 (BEK 1473/2016); 2026 edition not found"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-03-01"
+  },
+  {
+   "id": "dk-wadden-seatrout",
+   "action": "forceRelease",
+   "when": {
+    "geo": "dk-wadden-sea",
+    "species": [
+     "Salmo trutta"
+    ],
+    "date": {
+     "from": "09-16",
+     "to": "02-28",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Wadden: θαλ. πέστροφα προστατεύεται 16/9-28/2",
+    "en": "Wadden Sea: all sea trout protected 16 Sep-end Feb"
+   },
+   "source": {
+    "url": "https://cdn2.gopublic.dk/fvstfisk/Media/638618188005114033/Fredning_og_mindstemaal_i_saltvand_2024.pdf",
+    "ref": "Fiskeristyrelsen list 2024"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-03-01"
+  },
+  {
+   "id": "dk-seatrout-min",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Salmo trutta"
+    ]
+   },
+   "msg": {
+    "el": "Θαλ. πέστροφα: ελάχ. 40 cm",
+    "en": "Sea trout: min 40 cm"
+   },
+   "source": {
+    "url": "https://www.retsinformation.dk/eli/lta/2018/791/pdf",
+    "ref": "BEK 791/2018 bilag 1; fresh: BEK 1198/2021 § 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 40
+   }
+  },
+  {
+   "id": "dk-salmon",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "el": "Σολομός: 60 cm· 1/ημέρα",
+    "en": "Salmon: min 60 cm (sea); max 1 adipose-clipped salmon per person per day"
+   },
+   "source": {
+    "url": "https://cdn2.gopublic.dk/fvstfisk/Media/638618188005114033/Fredning_og_mindstemaal_i_saltvand_2024.pdf",
+    "ref": "BEK 791/2018; Fiskeristyrelsen list 2024"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 1,
+   "size": {
+    "min": 60
+   }
+  },
+  {
+   "id": "dk-bass-min",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ]
+   },
+   "msg": {
+    "el": "Λαβράκι: ελάχ. 42 cm",
+    "en": "Sea bass: min 42 cm (bag/C&R zones change yearly)"
+   },
+   "source": {
+    "url": "https://www.retsinformation.dk/eli/lta/2018/791/pdf",
+    "ref": "BEK 791/2018 bilag 1"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 42
+   }
+  },
+  {
+   "id": "dk-eel-salt",
+   "action": "forceRelease",
+   "when": {
+    "type": [
+     "shore",
+     "boat",
+     "spear"
+    ],
+    "species": [
+     "Anguilla anguilla"
+    ]
+   },
+   "msg": {
+    "el": "Χέλι σε αλμυρό νερό: απαγορεύεται· απελευθέρωση",
+    "en": "Recreational eel fishing in salt water is not allowed: release"
+   },
+   "source": {
+    "url": "https://www.retsinformation.dk/eli/lta/2025/486/pdf",
+    "ref": "BEK 486/2025 §§ 6-8"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "dk-spear-rules",
+   "action": "warn",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: μόνο θάλασσα, χωρίς αναπνευστική, ημέρα",
+    "en": "Spearfishing: salt water only, single-point spear, snorkel only (no scuba), sunrise to sunset, 300 m from others' gear"
+   },
+   "source": {
+    "url": "https://www.fiskepleje.dk/-/media/sites/fiskepleje/kyst/fiskeriregulering/uv-jagt.pdf",
+    "ref": "Fiskeristyrelsen UV-jagt folder (Jan 2023)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-06-01"
+  },
+  {
+   "id": "dk-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται με αναπνευστική συσκευή",
+    "en": "Spear with breathing apparatus prohibited"
+   },
+   "source": {
+    "url": "https://www.fiskepleje.dk/-/media/sites/fiskepleje/kyst/fiskeriregulering/uv-jagt.pdf",
+    "ref": "Fiskeristyrelsen UV-jagt folder"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "dk-spear-night",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο μόνο ημέρα",
+    "en": "Spearfishing only sunrise to sunset"
+   },
+   "source": {
+    "url": "https://www.fiskepleje.dk/-/media/sites/fiskepleje/kyst/fiskeriregulering/uv-jagt.pdf",
+    "ref": "Fiskeristyrelsen UV-jagt folder"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "dk-pike-sj",
+   "action": "forceRelease",
+   "when": {
+    "geo": "dk-sydsjaelland-lolland-falster",
+    "species": [
+     "Esox lucius"
+    ]
+   },
+   "msg": {
+    "el": "Λούτσος: όχι διατήρηση στις περιοχές της Ν. Ζηλανδίας",
+    "en": "Pike may not be landed in listed South Zealand / Møn / Lolland-Falster waters"
+   },
+   "source": {
+    "url": "https://www.retsinformation.dk/api/pdf/253718",
+    "ref": "BEK 1673/2025 § 3 (from 1 Jan 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "dk-perch-sj",
+   "action": "limit",
+   "when": {
+    "geo": "dk-sydsjaelland-lolland-falster",
+    "species": [
+     "Perca fluviatilis"
+    ]
+   },
+   "msg": {
+    "el": "Πέρκα: 24-30 cm, έως 3/ημέρα",
+    "en": "Perch in listed waters: keep only 24-30 cm, max 3/day"
+   },
+   "source": {
+    "url": "https://www.retsinformation.dk/api/pdf/253718",
+    "ref": "BEK 1673/2025 §§ 5-7"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 3,
+   "size": {
+    "min": 24,
+    "max": 30
+   }
+  },
+  {
+   "id": "dk-mouth-zones",
+   "action": "warn",
+   "when": {
+    "geo": "dk-stream-mouths"
+   },
+   "msg": {
+    "el": "Ζώνες προστασίας εκβολών",
+    "en": "Stream-mouth protection zones (fredningsbælter) may apply"
+   },
+   "source": {
+    "url": "https://fiskeristyrelsen.dk/fileadmin/user_upload/Fiskeristyrelsen/Lyst-_og_fritidsfiskeri/Saerlig_lokale_regler/Kolding_Fjord.pdf",
+    "ref": "BEK 769/2004 (not read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

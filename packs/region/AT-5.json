@@ -1,0 +1,74 @@
+{
+ "id": "AT-5",
+ "extends": [
+  "AT"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AT",
+  "sub": "5"
+ },
+ "rules": [
+  {
+   "id": "at5-live",
+   "action": "hide",
+   "when": {
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανά σπονδυλωτά ως δόλωμα απαγορεύονται",
+    "en": "Live vertebrates as bait prohibited (unless the state government permits)"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/5/Seite.3170048.html",
+    "ref": "Salzburger Fischereigesetz 2002 §§ 22, 23, 51 (page updated 23.04.2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "at5-spear",
+   "action": "hide",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Απαγορεύεται καμάκι/ψαροντούφεκο",
+    "en": "Harpoons, fish spears and stabbing are banned"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/5/Seite.3170048.html",
+    "ref": "Salzburger Fischereigesetz 2002 §§ 22, 23"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "at5-light",
+   "action": "hide",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται τεχνητό φως",
+    "en": "Artificial light sources banned"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/5/Seite.3170048.html",
+    "ref": "Salzburger Fischereigesetz 2002"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+{"format":"alkyon-region/2","id":"MT","iso":"mt","name":null,"extends":["EU-MED"],"embed":false,"basins":[],"checked":"2026-12-15","src":[{"u":"https://dfa.gov.mt/","n":"Department of Fisheries and Aquaculture"}],"match":{"country":"MT","sub":null},"parts":{"pack":["rp-MT"],"laws":["laws2-MT"]},"subs":[]}

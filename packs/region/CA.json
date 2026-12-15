@@ -1,0 +1,383 @@
+{
+ "id": "CA",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "CA",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "river",
+   "boat",
+   "shore",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "bottom",
+    "tech": [
+     "Jigging",
+     "Βυθού με δόλωμα"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "Jigging",
+     "t.tipup",
+     "t.deadstick",
+     "t.ice_bait"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "float",
+    "tech": [
+     "t.trot",
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή με downrigger",
+     "t.mooching",
+     "Συρτή αφρού"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Τσαπαρί",
+     "Drifting"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "us-crank",
+   "label": {
+    "en": "Cranking"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "crank"
+   }
+  },
+  {
+   "id": "us-jerk",
+   "label": {
+    "en": "Jerkbait"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "jerk"
+   }
+  },
+  {
+   "id": "us-lindy",
+   "label": {
+    "en": "Lindy / live-bait rigging (walleye)"
+   },
+   "set": {
+    "tech": "Βυθού με δόλωμα",
+    "rig": "sinker"
+   }
+  },
+  {
+   "id": "us-harness",
+   "label": {
+    "en": "Crawler harness"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-harness"
+   }
+  },
+  {
+   "id": "us-bouncer",
+   "label": {
+    "en": "Bottom bouncer"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-bouncer"
+   }
+  },
+  {
+   "id": "us-planer",
+   "label": {
+    "en": "Planer boards"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-planer"
+   }
+  },
+  {
+   "id": "us-dipsy",
+   "label": {
+    "en": "Diver (Dipsy) trolling"
+   },
+   "set": {
+    "tech": "Συρτή βυθού",
+    "rig": "r-diver"
+   }
+  },
+  {
+   "id": "us-leadcore",
+   "label": {
+    "en": "Lead core / copper"
+   },
+   "set": {
+    "tech": "Συρτή βυθού",
+    "rig": "r-leadcore"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Τσαπαρί": "Sabiki",
+   "b-maggot": "Maggots",
+   "b-fishstrip": "Cut bait",
+   "float": "Bobber / slip float",
+   "sinker": "Sliding sinker"
+  },
+  "local": {}
+ },
+ "bait": {
+  "L": [
+   "b-worm",
+   "b-minnow",
+   "b-leech",
+   "b-sardine",
+   "b-eggs",
+   "b-maggot",
+   "b-crayfish",
+   "b-corn"
+  ],
+  "liveFresh": [
+   "b-minnow",
+   "b-leech"
+  ],
+  "B": [
+   "b-herring",
+   "b-anchovy",
+   "b-squid",
+   "b-mackerel",
+   "b-clam",
+   "b-prawn"
+  ],
+  "V": [
+   "b-herring",
+   "b-mackerel"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "single",
+   "sinker",
+   "float",
+   "r-harness",
+   "r-bouncer",
+   "r-3way",
+   "r-spawn",
+   "r-planer",
+   "r-diver",
+   "r-leadcore"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float"
+  ]
+ },
+ "lures": [
+  "spoon",
+  "spin",
+  "jig",
+  "head",
+  "soft",
+  "crank",
+  "jerk",
+  "minnow",
+  "flasher",
+  "fly",
+  "bucktail",
+  "chatter",
+  "swim",
+  "bassjig",
+  "frog",
+  "troll",
+  "sabiki",
+  "umbrella"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "trap"
+  ],
+  "hide": [
+   "net",
+   "longline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "ca-spear-generic",
+   "action": "warn",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "Spearfishing rules differ by province (ON bans spear guns; BC fresh water closed; QC allowed with exceptions)"
+   },
+   "source": {
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-237/FullText.html",
+    "ref": "Generic; see provincial packs"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

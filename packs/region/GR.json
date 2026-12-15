@@ -1,0 +1,181 @@
+{
+  "id": "GR",
+  "extends": ["EU-MED"],
+  "version": 1,
+  "checked": "2026-12-15",
+  "match": { "country": "GR", "sub": null },
+  "langs": ["el", "en"],
+  "types": { "order": ["boat", "shore", "spear", "lake", "river"], "hide": ["ice"] },
+  "cards": {
+    "boat": [
+      { "card": "vert", "tech": ["Βυθού", "Καθετή με ζωντανό", "Τσαπαρί", "Slow jigging", "Jigging", "Light jigging (LJ)"] },
+      { "card": "troll", "tech": ["Συρτή αφρού", "Συρτή βυθού", "Συρτή με ζωντανό", "Συρτή με φύλακα", "Συρτή καλαμαριών", "Συρτή με downrigger"] },
+      { "card": "cast", "tech": ["Spinning", "Καλαμαριέρα", "Popping / stickbait", "Light / ultralight"] },
+      { "card": "float", "tech": ["Με πλωτήρα"] },
+      { "card": "octo", "tech": ["Σαλαγκιά", "Πρακαρόλα"] }
+    ],
+    "shore": [
+      { "card": "surf", "tech": ["Surf casting", "Πεταχτάρι (πετονιά χειρός)", "Βυθού", "Feeder"] },
+      { "card": "apiko", "tech": ["Απίκο", "Με πλωτήρα", "Μπολονέζ", "Εγγλέζικο (waggler)", "Πεταχτάρι με ψωμί", "Φελλός με ψωμί / ζύμη"] },
+      { "card": "cast", "tech": ["Spinning", "Light / ultralight", "Καλαμαριέρα", "Jigging", "Popping / stickbait", "Τσαπαρί"] },
+      { "card": "octo", "tech": ["Χταποδιέρα από ακτή", "Χταποδόσχοινο"] }
+    ],
+    "spear": [
+      { "card": "spear", "tech": ["Αναμονή", "Τρύπες και φωλιές", "Περιπλάνηση", "Βαθιά κατάδυση", "Χταπόδι με το χέρι", "Στην επιφάνεια"] }
+    ],
+    "lake": [
+      { "card": "float", "tech": ["Με πλωτήρα", "Waggler", "Ψωμί στην επιφάνεια (κυπρίνος)"] },
+      { "card": "bottom", "tech": ["Βυθού με δόλωμα", "Feeder / κυπρίνος", "Hair rig", "Method feeder"] },
+      { "card": "cast", "tech": ["Spinning", "Μικρό spinner (πέρκα)", "Soft plastic (black bass)", "Drop shot", "Επιφάνειας (topwater)", "Fly fishing"] }
+    ],
+    "river": [
+      { "card": "cast", "tech": ["Μικρό spinner (πέρκα)", "Spinning", "t.softjig"] },
+      { "card": "fly", "tech": ["t.fly_nymph", "t.fly_dry", "t.fly_wet", "t.fly_streamer"] },
+      { "card": "float", "tech": ["Με πλωτήρα", "t.trot"] },
+      { "card": "bottom", "tech": ["Βυθού με δόλωμα", "t.driftbait"] }
+    ]
+  },
+  "presets": [],
+  "labels": { "el": { "Βυθού": "Καθετή (βυθού)" }, "en": {}, "local": {} },
+  "bait": {
+    "B": ["b-squid", "b-sardine", "b-prawn", "b-worm", "b-cuttle", "b-bogue", "b-octopus", "b-bloodworm", "b-bread", "b-hermit", "b-limpet", "b-mussel"],
+    "V": ["b-picarel", "b-bogue", "b-horsemack", "b-squid", "b-prawn", "b-crab"],
+    "L": ["b-worm", "b-corn", "b-bread", "b-maggot", "b-boilie", "b-sardine"],
+    "liveFresh": []
+  },
+  "rigs": {
+    "B": ["r-multi", "r-single", "r-bcast", "r-surf", "r-apiko", "r-float", "r-bomb", "r-zoka", "r-thieves", "r-keeper", "r-short", "r-tenya", "r-needle", "r-feeder"],
+    "V": ["r-keeper", "r-short", "r-sinker", "r-free", "r-float", "r-thieves", "r-zoka"]
+  },
+  "lures": ["slow", "jig", "egi", "micro", "minnow", "pencil", "popper", "soft", "head", "tai", "inch", "octo", "troll", "skirt", "spoon", "spin"],
+  "gear": { "show": ["rod", "handline", "longline", "trap", "castnet"], "hide": ["net"] },
+  "rules": [
+    {
+      "id": "gr-shore-longline", "action": "hide",
+      "when": { "type": "shore", "gear": "longline" },
+      "msg": { "el": "Παραγάδι από την ακτή δεν επιτρέπεται", "en": "Longline from the shore is not allowed" },
+      "source": { "url": "https://alieia.hcg.gr/faq/faq_eng.php", "ref": "Hellenic Coast Guard FAQ on PD 373/1985" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-remote-delivery", "action": "hide",
+      "when": { "deploy": ["drone", "baitboat"] },
+      "msg": { "el": "Τηλεκατευθυνόμενα μέσα που μεταφέρουν/ρίχνουν αγκίστρια δεν επιτρέπονται", "en": "Remote-controlled devices carrying or releasing hooks are not allowed" },
+      "source": { "url": "https://alieia.hcg.gr/faq/faq_eng.php", "ref": "Hellenic Coast Guard FAQ on PD 373/1985" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-longline-hooks", "action": "validate",
+      "when": { "gear": "longline", "hooks": { "gt": 150 } },
+      "msg": { "el": "Παραγάδι: έως 150 αγκίστρια ανά ερασιτέχνη, 300 ανά σκάφος", "en": "Longline: max 150 hooks per angler, 300 per boat" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(1)(β)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-longline-may", "action": "warn",
+      "when": { "gear": "longline", "date": { "from": "05-01", "to": "05-31", "recurring": true } },
+      "msg": { "el": "Τον Μάιο απαγορεύεται το παραγάδι", "en": "Longlines are banned in May" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(1)(β)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-pots", "action": "info",
+      "when": { "gear": "trap" },
+      "msg": { "el": "Κιούρτοι/κοφινέλλα: έως 2 ανά ερασιτέχνη, μάτι > 40 mm", "en": "Pots: max 2 per angler, mesh side > 40 mm" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(1)(γ)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-castnet", "action": "info",
+      "when": { "gear": "castnet" },
+      "msg": { "el": "Πεζόβολος: 1 ανά ερασιτέχνη, μάτι > 30 mm, διάμετρος < 10 m, όχι 500 m από εκβολές", "en": "Cast net: 1 per angler, mesh > 30 mm, diameter < 10 m, not within 500 m of river mouths" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(1)(δ)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-light", "action": "warn",
+      "when": { "light": true, "type": ["boat", "shore", "lake", "river"] },
+      "msg": { "el": "Ερασιτεχνική αλιεία με φωτεινές πηγές απαγορεύεται", "en": "Recreational fishing with lights is prohibited" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 1(3)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-bag", "action": "limit",
+      "when": { "type": ["boat", "shore", "spear"] },
+      "msg": { "el": "Έως 5 kg ψάρια/κεφαλόποδα ανά 24ωρο (10 kg με παραγάδι)· ένα ψάρι πάνω από το όριο εξαιρείται· 1 ροφοειδές", "en": "Max 5 kg fish/cephalopods per 24 h (10 kg with longline); a single fish over the limit is exempt; 1 grouper" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(2)(α)-(β)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-spear-may", "action": "warn",
+      "when": { "type": "spear", "date": { "from": "05-01", "to": "05-31", "recurring": true } },
+      "msg": { "el": "Ψαροντούφεκο απαγορεύεται τον Μάιο", "en": "Spearfishing is banned in May" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 3" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-spear-150g", "action": "warn",
+      "when": { "type": "spear", "weightKg": { "lt": 0.15 } },
+      "msg": { "el": "Ψαροντούφεκο: απαγορεύονται ψάρια κάτω των 150 g", "en": "Spearfishing: fish under 150 g may not be taken" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 3" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-inland-shore-only", "action": "hide",
+      "when": { "type": ["lake", "river"], "platform": ["boat", "kayak", "bellyboat"] },
+      "msg": { "el": "Εσωτερικά νερά: μόνο από την όχθη, χωρίς σκάφος", "en": "Inland waters: from the bank only, no boat" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 4(1) as replaced by PD 99/2003" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-inland-gear", "action": "hide",
+      "when": { "type": ["lake", "river"], "gear": ["longline", "net", "trap", "castnet"] },
+      "msg": { "el": "Εσωτερικά νερά: μόνο εργαλεία με αγκίστρι (όχι παραγάδι)", "en": "Inland waters: hook gear only (no longline)" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 4(1)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-inland-bag", "action": "limit",
+      "when": { "type": ["lake", "river"] },
+      "msg": { "el": "Εσωτερικά νερά: έως 2 kg ή 3 ψάρια ανά 24ωρο", "en": "Inland waters: max 2 kg or 3 fish per 24 h" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 4(2)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-large-pelagics", "action": "forceRelease",
+      "when": { "species": ["Thunnus thynnus", "Xiphias gladius"] },
+      "msg": { "el": "Μεγάλα πελαγικά μόνο από επαγγελματίες με ειδική άδεια· απελευθέρωση ζωντανού", "en": "Large pelagics only by licensed professionals; release alive" },
+      "source": { "url": "https://alieia.hcg.gr/faq/faq_eng.php", "ref": "Hellenic Coast Guard FAQ" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-eel", "action": "forceRelease",
+      "when": { "species": ["Anguilla anguilla"] },
+      "msg": { "el": "Η ερασιτεχνική αλιεία χελιού απαγορεύεται όλο το έτος", "en": "Recreational eel fishing is banned all year" },
+      "source": { "url": "https://www.pamth.gov.gr/wp-content/uploads/2026/06/2026.06.23_00-ΔΕΛΤΙΟ-ΤΥΠΟΥ-ΑΠΑΓΟΡΕΥΣΗ-ΑΛΙΕΙΑΣ-ΕΥΡΩΠΑΙΚΟΥ-ΧΕΛΙΟΥ.pdf", "ref": "ΥΑ 643/39462/2013 (Β΄883) per official notice; also Reg. (EU) 2026/266 Art. 4(6)" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-octopus-750", "action": "warn",
+      "when": { "species": ["Octopus vulgaris"], "weightKg": { "lt": 0.75 } },
+      "msg": { "el": "Χταπόδι κάτω των 750 g: απαγορεύεται η αλιεία", "en": "Octopus under 750 g: fishing prohibited" },
+      "source": { "url": "https://faolex.fao.org/docs/pdf/gre23609.pdf", "ref": "PD 144/1986 Art. 1 as amended by PD 62/2024 (ΦΕΚ Α 176/2024); amending text not read on an official site" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-06-15"
+    },
+    {
+      "id": "gr-urchin", "action": "limit",
+      "when": { "species": ["Paracentrotus lividus"] },
+      "msg": { "el": "Αχινοί: 20 ανά ερασιτέχνη, 30 ανά σκάφος την ημέρα· μόνο Ιαν–Μαρ, Ιούλ, Αύγ, Δεκ", "en": "Sea urchins: 20 per angler, 30 per boat per day; only Jan–Mar, Jul, Aug, Dec" },
+      "source": { "url": "https://alieia.hcg.gr/NOMOTHESIA/PD373-85_enop.pdf", "ref": "PD 373/1985 Art. 2(1)(ζ), 2(2)(γ) added by PD 65/2014" },
+      "verified": true, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-12-15"
+    },
+    {
+      "id": "gr-shore-octoline", "action": "warn",
+      "when": { "type": "shore", "tech": "Χταποδόσχοινο" },
+      "msg": { "el": "Χταποδόσχοινο από ακτή: ίσως μετράει ως παραγάδι (απαγορεύεται από ακτή)", "en": "Octopus line from shore: may count as a longline (banned from shore)" },
+      "source": { "url": "https://alieia.hcg.gr/faq/faq_eng.php", "ref": "interpretation of the shore-longline ban; not confirmed" },
+      "verified": false, "checked": "2026-12-15", "checkedBy": "verify-east-med", "expires": null, "reviewBy": "2027-06-15"
+    }
+  ],
+  "noRulesBanner": false
+}

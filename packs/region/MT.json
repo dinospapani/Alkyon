@@ -1,0 +1,205 @@
+{
+ "id": "MT",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "MT",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "mt"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "spear"
+  ],
+  "hide": [
+   "ice",
+   "river"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Πεταχτάρι (πετονιά χειρός)",
+     "Surf casting"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Απίκο",
+     "Με πλωτήρα",
+     "Μπολονέζ",
+     "Φελλός με ψωμί / ζύμη"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Light / ultralight",
+     "Spinning",
+     "Καλαμαριέρα"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή με ζωντανό",
+     "t.biggame",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Καλαμαριέρα",
+     "Spinning",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-worm",
+   "b-prawn",
+   "b-eunice",
+   "b-bread",
+   "b-maggot",
+   "b-squid",
+   "b-octopus",
+   "b-sardine",
+   "b-mackstrip"
+  ],
+  "V": [
+   "b-bogue",
+   "b-horsemack",
+   "b-squid",
+   "b-picarel"
+  ],
+  "L": [],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-float",
+   "r-apiko",
+   "r-bomb",
+   "r-single",
+   "r-surf"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "egi",
+  "troll",
+  "skirt",
+  "minnow",
+  "jig",
+  "soft",
+  "head",
+  "pencil",
+  "slow",
+  "octo"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "mt-light-repeal",
+   "action": "info",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Μάλτα: η απαγόρευση φωτός σε κόλπους και λιμάνια καταργήθηκε (L.N. 296/2025, 26/12/2025). Ψαροντούφεκο: όχι νύχτα, όχι φιάλη (ΕΕ).",
+    "en": "Malta: the ban on lights in bays and harbours was repealed (L.N. 296/2025, 26/12/2025). Spearfishing: no night, no scuba (EU)."
+   },
+   "source": {
+    "url": "https://legislation.mt/eli/ln/2025/296/eng",
+    "ref": "L.N. 296 of 2025, Fishery (Amendment) Regulations 2025, Gazette 21,564 (26/12/2025) — title in the official legislation.mt index; text not opened (site did not load); content per divinginfo.mt 10/01/2026"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-03-15"
+  }
+ ],
+ "noRulesBanner": false
+}

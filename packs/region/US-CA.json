@@ -1,0 +1,311 @@
+{
+ "id": "US-CA",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "CA"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "ca-spear-species",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Stereolepis gigas",
+     "Hypsypops rubicundus",
+     "Mycteroperca jordani",
+     "Mycteroperca xenarcha",
+     "Oncorhynchus",
+     "Salmo",
+     "Xiphias gladius"
+    ]
+   },
+   "msg": {
+    "en": "Spearing not allowed for giant sea bass, garibaldi, gulf/broomtail grouper, trout, salmon, broadbill"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 28.90"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-spear-streams",
+   "action": "info",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "No spear within 100 yd of stream mouths north of Ventura County"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 28.90, 28.95"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-inland-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "en": "Inland spearing only for listed species in Colorado River and Valley districts (Valley: 1 May-15 Sep)"
+   },
+   "source": {
+    "url": "https://regulations.justia.com/states/california/title-14/division-1/subdivision-1/chapter-2/article-1/section-2-30",
+    "ref": "14 CCR 2.30"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-sfbay-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "geo": "us-ca-sf-bay",
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "San Francisco Bay: one line, max 3 hooks"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 28.65"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-groundfish-hooks",
+   "action": "validate",
+   "when": {
+    "type": "boat",
+    "species": [
+     "Sebastes",
+     "Ophiodon elongatus",
+     "Hexagrammos",
+     "Scorpaenichthys marmoratus",
+     "Scorpaena guttata"
+    ],
+    "hooks": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "en": "Rockfish, lingcod, cabezon, greenlings aboard: one line, max 2 hooks"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 28.65"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-salmon",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Oncorhynchus tshawytscha",
+     "Oncorhynchus kisutch"
+    ],
+    "geo": "us-ca-north-pt-conception"
+   },
+   "msg": {
+    "en": "Ocean salmon north of Pt Conception: one rod, max 2 single barbless hooks"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Regions/Marine/FAQ/general-commercial-and-recreational-recreational-alabama-or-umbrella-rigs",
+    "ref": "14 CCR 27.80, 28.65"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-pier",
+   "action": "info",
+   "when": {
+    "type": "shore",
+    "spot": "pier"
+   },
+   "msg": {
+    "en": "Public piers: max 2 rods/lines or 2 crab nets/traps"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 28.65"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ca-sfbay-night",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "geo": "us-ca-sf-bay",
+    "time": "night"
+   },
+   "msg": {
+    "en": "SF Bay (Golden Gate-Carquinez): no finfish from boats 1 h after sunset to 1 h before sunrise"
+   },
+   "source": {
+    "url": "https://wildlife.ca.gov/Fishing/Ocean/Regulations/Sport-Fishing/General-Ocean-Fishing-Regs",
+    "ref": "14 CCR 27.56"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Drifting",
+     "Καθετή βαθιά",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή με downrigger",
+     "t.mooching",
+     "Συρτή αφρού",
+     "t.biggame"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Light / ultralight",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Τσαπαρί",
+     "Ζωντανό δόλωμα"
+    ]
+   }
+  ]
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-anchovy",
+   "b-sardine",
+   "b-prawn",
+   "b-mussel",
+   "b-clam",
+   "b-bloodworm",
+   "b-sandflea",
+   "b-herring",
+   "b-fishstrip"
+  ],
+  "V": [
+   "b-anchovy",
+   "b-sardine",
+   "b-mackerel",
+   "b-squid"
+  ]
+ }
+}
