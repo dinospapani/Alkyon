@@ -61,7 +61,7 @@ test('ψάρι > 85 ημερών → ERA5 (archive)· νέο cond.v2 «fc» → 
 test('κάρτα: διορθωμένες τιμές + «Διορθώθηκαν … · πριν: …»· η δική σου παρατήρηση πρώτη· κανόνας ML στα σχόλια', () => {
   const L = fs.readFileSync(path.join(ROOT, 'v4/log-view.js'), 'utf8');
   assert.match(L, /\[T\('Κύμα','Waves'\),waveRow\(b,U\)\],fixRow\(b,U\),/);
-  assert.match(L, /T\('Διορθώθηκαν ','Corrected '\)\+ds\+\(bits\.length\?T\(' · πριν: ',' · before: '\)/);
+  assert.match(L, /T\('Ενημερώθηκαν ','Updated '\)\+ds\+T\(' στο σημείο του ψαριού · προηγούμενη εκτίμηση: '/); assert.match(L, /χωρίς ουσιαστική αλλαγή/);
   assert.match(L, /T\(' \(δική σου παρατήρηση\)',' \(your observation\)'\)/);
   assert.match(SRC, /ΚΑΝΟΝΑΣ ML: pre\/aft και όλες οι συνθήκες ψαριού δεν γίνονται ποτέ features/);
   assert.match(SRC, /kind:'oclock'/); assert.match(SRC, /now-\(\+d\.t\|\|0\)<20\*60000\) return false;/, 'μία συσκευή ανά λογαριασμό');
