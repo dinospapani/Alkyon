@@ -113,7 +113,7 @@ jobs:
           python3 tools/depthprobe/status.py || true
           git add sdb tools/sdb/out tools/sdb/world STATUS.md depthpacks/index.json depthpacks/README.md
           git diff --cached --quiet || git commit -m "SDB world: παρτίδα $SDB_CC"
-          for i in 1 2 3; do git pull --rebase --autostash && git push && break; sleep 10; done
+          for i in 1 2 3 4 5 6 7 8; do git pull --rebase --autostash && git push && break; sleep $((5 + RANDOM % 20)); done
   next:
     needs: [gate, plan, collect]
     if: always() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && needs.plan.outputs.cells != '[]'
@@ -121,6 +121,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { ref: sdb-world }
+      - name: Ανέβασμα στο Cloudflare (Dinos 16/12 00:22 «αν είναι σωστό ναι» — το πρωινό cron του main δεν ξεκινά)
+        if: needs.collect.result == 'success'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run depth-upload.yml --ref main && echo "ξεκίνησε το ανέβασμα" || echo "::warning::δεν ξεκίνησε το ανέβασμα"
       - name: Επόμενος κύκλος (αν δεν δόθηκε «stop» και δεν πέρασε η ώρα)
         env:
           GH_TOKEN: ${{ github.token }}
