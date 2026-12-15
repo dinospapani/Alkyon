@@ -385,6 +385,7 @@ B.biteForm=function(edit,opt){
     else if(rg==='other'&&(B.PEST_L||[]).indexOf(la)<0&&!B.pest({species:sp.value})){ if(String(sp.value||'').trim()) t=T('Μέγεθος, ποσότητα και προστατευόμενα είδη: έλεγξε τους επίσημους κανόνες της περιοχής σου.','Size, bag limits and protected species: check the official rules where you fish.'); }
     else if((rg==='cy'&&(la==='Thunnus thynnus'||la==='Xiphias gladius'))||(rg==='gr'&&(la==='Thunnus thynnus'||la==='Xiphias gladius'||la==='Thunnus alalunga'))){ t=T('Απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).','Not allowed to keep (recreational).'); warn=true; } /* nc263: και Ελλάδα (τόνος, μακρύπτερος, ξιφίας μόνο για επαγγελματίες) */
     else if((B.PEST_L||[]).indexOf(la)>=0||B.pest({species:sp.value})){ t=(B.pestWarn?B.pestWarn():T('⚠ Τοξικός. Μην τον φας και μην τον δώσεις.','⚠ Toxic. Do not eat it or give it away.'))+' '+T('Δεν μετράει στα ψάρια σου. Αν έκοψε αγκίστρι ή τεχνητό, σημείωσέ το στην καρτέλα Εξοπλισμός.','It does not count in your catches. If it cut a hook or lure, mark it on the Gear tab.'); warn=true; }
+    else if(rg==='gr'&&/^Octopus vulgaris$/i.test(la||'')){ var okg=parseFloat(String(kg.value||'').replace(',','.'))||0; t=T('Ελλάδα: ελάχιστο βάρος χταποδιού 750 g (ΠΔ 62/2024).','Greece: minimum octopus weight 750 g (PD 62/2024).'); if(okg&&okg<0.75){ t='⚠ '+t+(spr?T(' · Κάτω από το όριο: δεν επιτρέπεται.',' · Under the limit: not allowed.'):T(' · κάτω από το όριο, ελευθέρωσέ το.',' · under the limit, release it.')); warn=true; } else if(okg){ t='✓ '+t+T(' · εντάξει.',' · OK.'); ok=true; } } /* octo-gr (Dinos 14/12 17:11 «και με το χταπόδι»): ΠΔ 144/1986 όπως ισχύει με το ΠΔ 62/2024 */
     else if(mn){ t=T('Ελάχιστο νόμιμο μήκος: ','Minimum legal length: ')+mn+' cm'; if(L&&L<mn){ t='⚠ '+t+(spr?T(' · Κάτω από το όριο: δεν επιτρέπεται να χτυπηθεί.',' · Under the limit: it may not be shot.'):T(' · κάτω από το όριο, ελευθέρωσέ το.',' · under the limit, release it.')); warn=true; } else if(L){ t='✓ '+t+T(' · εντάξει, πάνω από το όριο.',' · OK, at or above the limit.'); ok=true; } } /* 1.14.12: πράσινο ≥ όριο, κόκκινο κάτω */
     if(rg==='cy'&&prof!=='lake'&&/καρχαρ|γαλεο|σκυλοψαρ|σαλαχ|τρυγον|βατοσ|βατος|shark|\bray\b|skate|stingray/i.test(nrmS(sp.value||''))){ /* nc263: και με τόνους (Σαλάχι, Τρυγόνα) */ t=T('⚠ Καρχαρίες και σαλάχια δεν επιτρέπονται ως ερασιτεχνικό αλίευμα: ελευθέρωσέ τα.','⚠ Sharks and rays are not allowed as a recreational catch: release them.'); warn=true; }
     /* 1.14.31: κάτω από το όριο / δεν κρατιέται → σημειώνει «Το άφησα ελεύθερο» (αν δεν το άλλαξες εσύ)· δεν μετρά στο όριο ποσότητας */
@@ -766,19 +767,21 @@ B.biteForm=function(edit,opt){
   /* μετά την αποθήκευση: μήνυμα 5″ με εικόνα και ολόκληρο τον εξοπλισμό, «Αλλαγή» (ανοίγει τον Εξοπλισμό του ψαριού) και «Αναίρεση» */
   function gearTxt(r){ var parts=[], l=wiOn?wiSel()[0]:null; if(l) parts.push(l.name); else { var ss=tkSel.map(function(id){ var x=tkItems.filter(function(y){ return y.id===id; })[0]; return x&&x.type==='set'?x.name:null; }).filter(Boolean); if(ss.length) parts.push(ss.join(', ')); }
     if(r.rig) parts.push(B.rigName(r.rig)); if(r.bait) parts.push(window.dataName?window.dataName(r.bait):r.bait); if(r.tech) parts.push(techShow(r.tech)); return parts.filter(Boolean).join(' · '); } /* nc262: και η αρματωσιά */
-  function savedToast(r,id,addL,lostMsg){ try{ var o=document.querySelector('.ncsaved'); if(o) o.remove(); }catch(x){}
+  function savedToast(r,id,addL,lostMsg,sq){ try{ var o=document.querySelector('.ncsaved'); if(o) o.remove(); }catch(x){}
     var g=gearTxt(r), l=wiOn?wiSel()[0]:null, art=l?wiArt(l):null, tail=false, open=function(){ return !!(form&&document.body.contains(form)&&!saved); }, unLimbo=function(){ try{ if(!open()&&B.dropLimbo) B.dropLimbo(); }catch(x){} }; /* nc261: «Αλλαγή» αμέσως μετά το κλείσιμο δεν ξαναφέρνει την κλειδωμένη φόρμα */
     try{ if(!r.miss&&!r.rel&&r.trip&&typeof r.lat==='number'&&B.region&&B.region(r.lat,r.lon)==='cy'){ var tc=ls.get('alkyon-tailcut',{})||{}; if(!tc[r.trip]){ tc[r.trip]=Date.now(); ls.set('alkyon-tailcut',tc); tail=true; } } }catch(x){} var tailTrip=tail?r.trip:null;
     var el, tm, kill=function(){ clearTimeout(tm); if(el&&el.parentNode) el.remove(); };
     el=h('div',{class:'ncsaved',role:'status','aria-live':'polite',data:{id:String(id)}},art?h('span',{class:'ncsa'},art):null,
       h('span',{class:'tx'},h('b',{text:'✓ '+(r.miss?T('Το χαμένο τσίμπημα καταγράφηκε','Lost bite logged'):T('Αποθηκεύτηκε','Saved'))}),h('small',{text:g?T('με ','with ')+g:T('χωρίς εξοπλισμό','no gear set')}),
         tail?h('small',{class:'tail',text:T('Κύπρος: κόψε τον πάνω λοβό της ουράς (μία φορά ανά έξοδο)','Cyprus: cut the upper tail-fin lobe (once per trip)')}):null,lostMsg&&lostMsg.length?h('small',{text:lostMsg.join(' · ')}):null),
+      sq?h('div',{class:'ncsea'},h('b',{class:'ncsea-h',text:T('Πώς είναι το κύμα τώρα;','How are the waves right now?')}),B.seaAsk.row(function(i){ if(i==null) return; clearTimeout(tm); try{ var rr=S.get('bites',id); if(rr){ rr.seaObs=B.seaAsk.rec(i,{lat:sq.lat,lon:sq.lon,trip:sq.trip,kind:'catch',hr:new Date(sq.ms).getHours(),ms:sq.ms}); S.save('bites',rr); } }catch(x){}
+        var w=el.querySelector('.ncsea'); if(w) w.replaceChildren(h('small',{text:T('✓ Ευχαριστώ. Η πρόγνωση κύματος εδώ θα προσαρμόζεται.','✓ Thanks. The wave forecast here will adapt.')})); tm=setTimeout(kill,3000); })):null,
       h('div',{class:'ncsbs'},h('button',{type:'button',class:'ncsb',text:T('Αλλαγή','Change'),onclick:function(){ kill(); unLimbo(); var rr=S.get('bites',id); if(rr) B.biteForm(rr,{tab:'gear',stack:open()}); }}),
       e||open()?null:h('button',{type:'button',class:'ncsb ncsame',text:T('+ Ίδιο','+ Same'),'aria-label':T('Νέο ψάρι με τον ίδιο εξοπλισμό','New catch with the same gear'),onclick:function(){ kill(); unLimbo(); var rr=S.get('bites',id); B.biteForm(null,{same:rr||r}); }}),
       h('button',{type:'button',class:'ncsb pri',text:T('Αναίρεση','Undo'),onclick:function(){ kill(); unLimbo(); undoSave(id,addL); if(tailTrip){ try{ var tc2=ls.get('alkyon-tailcut',{})||{}; delete tc2[tailTrip]; ls.set('alkyon-tailcut',tc2); }catch(x){} } }})));
     document.body.append(el);
     try{ var bar=open()?form.querySelector('.bfsavebar'):null, rb=bar?bar.getBoundingClientRect():null; if(rb&&rb.height) el.style.bottom=Math.round(window.innerHeight-rb.top+10)+'px'; }catch(x){}
-    tm=setTimeout(kill,8000); } /* nc261: 8″ ώστε να προλαβαίνεις το «+ Ίδιο» */
+    tm=setTimeout(kill,sq?15000:8000); } /* nc261: 8″ ώστε να προλαβαίνεις το «+ Ίδιο» · sea-ask: 15″ όταν ρωτά για το κύμα */
   function undoSave(id,addL){ var x=S.get('bites',id); if(!x) return; try{ S.phKeys(x).forEach(function(k){ S.Photos.del(k).catch(function(){}); }); }catch(z){}
     adjLost(addL||[],1,null); S.remove('bites',id); recount(x.trip); B.emit('store','alkyon-bites'); if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
     if(snap&&form&&document.body.contains(form)&&!sp.value.trim()&&!kg.value&&!len.value){ var q=snap; snap=null; sp.value=q.sp; pickLa=q.la; kg.value=q.kg; len.value=q.len; cntSet(q.cnt); notes.value=q.notes; priv.checked=!!q.priv; try{ if(ln&&q.lst){ ln.st=q.lst.slice(); lnDraw(); } }catch(z){} /* nc260: η Αναίρεση φέρνει πίσω Ιδιωτικό και ★ */ if(q.st!=='kept') stSet(q.st); law(); try{ if(q.szM){ szV=q.szV; szManual=true; szPaint(); } }catch(x){} } /* η Αναίρεση κρατά και το μέγεθος που διάλεξες με το χέρι */
@@ -807,6 +810,10 @@ B.biteForm=function(edit,opt){
   var nchold=h('div',{class:'nchold',hidden:true},spLbl,spChips,h('small',{class:'spopt',text:T('Για χαμένο ψάρι είναι προαιρετικό.','Optional for a lost fish.')}),h('label',{class:'tg'},many,h('span',{text:T('Πολλά ψάρια μαζί (μία εγγραφή)','Several fish together (one entry)')})),cntRow,h('label',{class:'tg'},rel,h('span',{text:T('Το άφησα ελεύθερο','I released it')})));
   depFld=field(T('Βάθος','Depth')+' ('+(window.AlkyonUnits&&AlkyonUnits.depthUnit?AlkyonUnits.depthUnit():'m')+')',dep); depFld.classList.add('ncdepf'); snkFld=field(T('Βαρίδι (g)','Sinker (g)'),snk); snkFld.classList.add('ncsnkf');
   visFld=h('label',{class:'fld',hidden:prof!=='spear'},h('span',{text:T('Ορατότητα νερού (m)','Water visibility (m)')}),vis,h('small',{text:T('Πόσα μέτρα έβλεπες. Έτσι η Πρόγνωση μαθαίνει τα νερά σου.','How many metres you could see. This teaches the Forecast your waters.')}));
+  /* sea-ask Ε (1.14.288): «Πώς είναι το κύμα τώρα;» — ΜΕΤΑ την αποθήκευση, στο μήνυμα «✓ Αποθηκεύτηκε» (η καρτέλα «Ψάρι» πρέπει να χωρά χωρίς κύλιση, newcatch-a).
+     Προαιρετικό, ένα πάτημα. Μόνο σε ΝΕΟ ψάρι της στιγμής (όχι επεξεργασία, όχι λίμνη, όχι ρολόι/γρήγορη καταγραφή), όταν αξίζει (B.seaAsk.worth), ≤ 1 φορά / 2 ώρες / έξοδο.
+     Ο αριθμός κύματος της εφαρμογής δεν φαίνεται εκεί (anchoring). */
+  var seaAsk=false;
   var catchP=h('div',{class:'ncpane',data:{p:'catch'}},
     /* voice-offline (§18): ψάρι από τη θάλασσα χωρίς σήμα: άκου τη σημείωση και συμπλήρωσε (🎤 ή με το χέρι) */
     e&&e.vnote&&B.vnote?h('div',{class:'vnplay'},h('button',{class:'btn full',type:'button',text:T('▶ Άκου τη φωνητική σημείωση','▶ Play the voice note'),onclick:function(){ var me=this; B.vnote.get(e.id).then(function(bl){ if(!bl){ B.toast(T('Η ηχογράφηση δεν βρέθηκε σε αυτό το κινητό.','The recording is not on this phone.')); return; } var au=h('audio',{controls:true,src:URL.createObjectURL(bl)}); me.replaceWith(au); try{ var pr=au.play(); if(pr&&pr.catch) pr.catch(function(){}); }catch(x){} }); }}),!e.species?h('small',{class:'wn',text:T('Άκου τη σημείωση και συμπλήρωσε είδος, βάρος, μήκος (ή πάτα το μικρόφωνο πάνω δεξιά και πες τα ξανά). Τίποτα δεν αποθηκεύεται χωρίς «Αποθήκευση».','Play the note and fill in species, weight, length (or tap the microphone at the top right and say them again). Nothing is saved without “Save”.')}):null):null,
@@ -1370,6 +1377,8 @@ B.biteForm=function(edit,opt){
     if(rel.checked) rec.rel=true; else delete rec.rel;
     delete rec.vauto;   /* voice-auto: το «από φωνή — έλεγξε» φεύγει όταν το αποθηκεύσεις εσύ */
     if(priv.checked) rec.priv=true; else delete rec.priv;
+    /* sea-ask Ε: η απάντηση στο ψάρι και στις παρατηρήσεις θάλασσας (μόνο στο κινητό)· «ερωτήθηκε» μετρά για το όριο των 2 ωρών */
+    seaAsk=false; try{ if(!e&&B.seaAsk&&lat!=null&&rec.prof!=='lake'&&Math.abs(Date.now()-Date.parse(dt))<=90*60000&&B.seaAsk.worth(lat,lon,trip0||'')){ seaAsk={lat:lat,lon:lon,trip:trip0||'',ms:Date.parse(dt)}; B.seaAsk.asked(trip0||''); } }catch(x){}
     if(rec.miss){ delete rec.rel; delete rec.cnt; rec.kg=null; rec.len=null; delete rec.kgEst; } /* nc261: «Χάθηκε» δεν κρατά κρυφά βάρος/μήκος/πλήθος/«αφέθηκε» */
     /* συνθήκες: για νέο ψάρι κοντά στην τρέχουσα ώρα */
     var ms=Date.parse(dt), recent=Math.abs(Date.now()-ms)<=90*60000, needHist=false;
@@ -1414,7 +1423,7 @@ B.biteForm=function(edit,opt){
       var pup=ls.get('alkyon-pup',{})||{}; photos.map(function(_,i){ return i===0?id:id+'~'+i; }).forEach(function(k){ delete pup[k]; }); ls.set('alkyon-pup',pup); }
     p.catch(function(){}).then(function(){ recount(rec.trip); if(e&&e.trip!==rec.trip) recount(e.trip); saved=true; if(!e) ls.set(DRAFT,null); var nx=nextMode&&!e; if(!nx){ try{ if(gSh) gSh.close(true,'user'); if(measSh) measSh.close(true,'user'); }catch(x){} sh.close(); } B.emit('store','alkyon-bites');
       /* newcatch-a: νέο ψάρι → μήνυμα 5″ με τον εξοπλισμό, «Αλλαγή» και «Αναίρεση»· «ίδιος εξοπλ.» → η φόρμα μένει ανοιχτή για το επόμενο */
-      if(e) B.toast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.')+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0); else savedToast(rec,id,addL,lostMsg);
+      if(e) B.toast(T('Οι αλλαγές αποθηκεύτηκαν.','Changes saved.')+(lostMsg.length?' '+lostMsg.join(' · '):''),lostMsg.length?5000:0); else savedToast(rec,id,addL,lostMsg,seaAsk);
       if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
       if(!e&&!rec.miss&&B.autoSpot) B.autoSpot.offer(id); /* auto-spot 1.14.127: «Να γίνει σημείο;» όταν το ψάρι κλείνει τον κανόνα */
       if(nx) resetNext(); /* newcatch-a: μετά το auto-spot (χρειάζεται το rec) */ });

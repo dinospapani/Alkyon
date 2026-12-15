@@ -336,6 +336,11 @@ function hour2(sm,hr,w,ctx,C,out){
 function explain2(sm,hr,w,ctx,C){ C=C||g.AlkyonScoreConfig2; var out=[], score=hour2(sm,hr,w,ctx,C,out), raw=out.raw, hyp=out.hyp; delete out.raw; delete out.hyp;
   return {score:score,raw:raw,base:C.base,reasons:out.filter(function(x){ return !x.sum; }),groups:out.filter(function(x){ return x.sum; }),hyp:hyp,cfg:C.version,closed:closedFor(ctx&&ctx.sp,ctx&&ctx.cc,C)}; }
 
-g.AlkyonScore={VERSION:CFG0.version,VERSION2:g.AlkyonScoreConfig2?g.AlkyonScoreConfig2.version:null,hour2:hour2,explain2:explain2,closedFor:closedFor,readiness:readiness,session:session,config:CFG0,hour:hour,explain:explain,window:windowOf,daylight:daylight,bins:bins,learn:learn,kindOf:kindOf,profOf:profOf,
+/* m-good 1.14.287: ΕΝΑ σημείο για τα όρια «Πολύ καλή / Καλή / Μέτρια / Χαμηλή» και για το όριο ειδοποιήσεων (εκατοστημόρια, score-config2 levels) */
+function LV(C){ C=C||g.AlkyonScoreConfig2; return (C&&C.levels)||{vgood:59,good:56,fair:50,alert:56,legacy:{}}; }
+function level(sc,C){ var L=LV(C); sc=+sc; return !(sc===sc)?null:sc>=L.vgood?'vgood':sc>=L.good?'good':sc>=L.fair?'fair':'poor'; }
+/* όριο ειδοποιήσεων: τιμή του χρήστη· παλιές τιμές (65–85, παλιός βαθμός, π.χ. από κινητό 1.14.273) → νέα κλίμακα· κενό → προεπιλογή */
+function alertThr(t,C){ var L=LV(C), n=+t; if(!(n>0)) return L.alert; if(L.legacy&&L.legacy[n]!=null) return L.legacy[n]; if(n>=64) return L.vgood+3; return n; }
+g.AlkyonScore={VERSION:CFG0.version,level:level,levels:LV,alertThr:alertThr,VERSION2:g.AlkyonScoreConfig2?g.AlkyonScoreConfig2.version:null,hour2:hour2,explain2:explain2,closedFor:closedFor,readiness:readiness,session:session,config:CFG0,hour:hour,explain:explain,window:windowOf,daylight:daylight,bins:bins,learn:learn,kindOf:kindOf,profOf:profOf,
   contract:contract,validate:validate,confidence:confidence,evaluate:evaluate,step:step,cls:cls,circDist:circDist,nearMin:nearMin,clamp:clamp};
 })(typeof self!=='undefined'?self:this);

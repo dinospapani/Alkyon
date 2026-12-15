@@ -273,7 +273,7 @@ function message(f){
 async function check(cfg,fetchFn){
   if(!cfg||cfg.lat==null) return null;
   const fc=await getForecast(cfg.lat,cfg.lon,fetchFn);
-  const f=findIdeal(fc,cfg.threshold||75);
+  const f=findIdeal(fc,AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75)); /* m-good 1.14.287: όριο από εκατοστημόρια· παλιές τιμές → νέα κλίμακα */
   if(!f||f.key===cfg.last) return null;
   const m=message(f); return {title:m.title,body:m.body,key:f.key};
 }
@@ -426,7 +426,7 @@ async function s2wave(lat,lon,fetchFn){
 }
 async function checkPlaces(cfg,fetchFn){
   LIMO=(cfg&&cfg.limits&&typeof cfg.limits==='object')?cfg.limits:null;
-  const thr=cfg.threshold||75, notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
+  const thr=AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75), /* m-good 1.14.287 */ notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
   const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;

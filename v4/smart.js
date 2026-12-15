@@ -211,7 +211,7 @@ function weekly(){ S=load(); var now=Date.now(); if(S.weekly&&now-S.weekly<7*864
   /* v31z542: και λαγοκέφαλοι (χωριστά), καλύτερη μέρα, επόμενη καλή μέρα από την πρόγνωση */
   var nf=b.reduce(function(a2,x){ return a2+Math.max(1,Math.floor(+x.cnt)||1); },0), pc=(B.store.pests?B.store.pests():[]).filter(function(x){ return (x.date||'')>=lo; }).length;
   var byD={}; b.forEach(function(x){ byD[x.date]=(byD[x.date]||0)+Math.max(1,Math.floor(+x.cnt)||1); }); var bd=Object.keys(byD).sort(function(a2,c){ return byD[c]-byD[a2]; })[0];
-  var ng=null; try{ var fc=(ls.get('alkyon-fc7',null)||{}).fc, thr=(ls.get('alkyon-notify',{})||{}).threshold||75; (fc&&fc.days||[]).forEach(function(dd){ if(!ng&&dd.date>today()&&dd.safe&&dd.win&&dd.best>=thr) ng=dd; }); }catch(e){}
+  var ng=null; try{ var fc=(ls.get('alkyon-fc7',null)||{}).fc, thr=(window.AlkyonScore&&window.AlkyonScore.alertThr?window.AlkyonScore.alertThr((ls.get('alkyon-notify',{})||{}).threshold):56); /* m-good 1.14.287 */ (fc&&fc.days||[]).forEach(function(dd){ if(!ng&&dd.date>today()&&dd.safe&&dd.win&&dd.best>=thr) ng=dd; }); }catch(e){}
   var rows=[[T('Έξοδοι','Trips'),String(t.length)],[T('Ψάρια','Catches'),String(nf)],[T('Κιλά','Kilos'),B.num(kg,1)],top?[T('Συχνότερο','Most frequent'),top]:null,bd&&nf>1?[T('Καλύτερη μέρα','Best day'),B.dayName(bd)+' ('+byD[bd]+')']:null,pc?['🐡 '+T('Λαγοκέφαλοι','Toadfish'),pc+T(' (δεν μετράνε)',' (not counted)')]:null,
     ng?[T('Επόμενη καλή μέρα','Next good day'),B.dayName(ng.date)+' '+B.pad(ng.win.s)+':00–'+B.pad((ng.win.e+1)%24)+':00 · '+ng.best]:null].filter(Boolean);
   if(B.inboxAdd) try{ B.inboxAdd('📅 '+T('Η εβδομάδα σου','Your week'),rows.map(function(r){ return r[0]+': '+r[1]; }).join(' · '),'info'); }catch(e){}

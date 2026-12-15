@@ -55,7 +55,7 @@ function whyTxt(it){ var m=it.m||{}, out=[];
   var U=window.AlkyonUnits; if(it.wind!=null) out.push((U?U.wind(it.wind):Math.round(it.wind)+' kn')+(it.wave!=null?' · '+(U?U.wave(it.wave):B.num(it.wave,1)+' m'):''));
   return out.join(' · '); }
 function notifyBest(top){
-  var best=top[0]; if(!best||best.score<70) return; var lbl=dayLbl(best.date); if(lbl!==T('Σήμερα','Today')&&lbl!==T('Αύριο','Tomorrow')) return;
+  var best=top[0]; if(!best||best.score<(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50}).good) return; /* m-good 1.14.287 */ var lbl=dayLbl(best.date); if(lbl!==T('Σήμερα','Today')&&lbl!==T('Αύριο','Tomorrow')) return;
   var today=new Date().toISOString().slice(0,10), sent=ls.get(SENT,null); if(sent===today) return; ls.set(SENT,today);
   var title=T('Καλή ευκαιρία: ','Good chance: ')+best.name, body=lbl+' '+B.pad(best.s)+':00–'+B.pad((best.e+1)%24)+':00 · '+T('δείκτης ','score ')+best.score+(whyTxt(best)?' · '+whyTxt(best):'');
   if(B.inboxAdd) B.inboxAdd(title,body,'good',{place:{name:best.name,lat:best.lat,lon:best.lon},t:best.date});
@@ -73,7 +73,7 @@ B.oppsCard=function(max,opt){ opt=opt||{};
   function paint(items){ list.replaceChildren(); items=(items||[]).slice(0,max||3); if(opt.onPaint) setTimeout(function(){ try{ opt.onPaint(items); }catch(e){} },0);
     if(!items.length){ if(opt.hideEmpty){ box.hidden=true; return; } list.append(h('p',{class:'sub',text:cands().length?T('Καμία καλή και ασφαλής ευκαιρία τις επόμενες μέρες.','No good, safe chance in the coming days.'):T('Πρόσθεσε τοποθεσίες στις Ειδοποιήσεις ή σημεία με ψάρια για να βλέπεις ευκαιρίες εδώ.','Add places in Alerts or spots with catches to see chances here.')})); return; }
     box.hidden=false;
-    items.forEach(function(it){ var cls=it.score>=80?'hi':it.score>=65?'mid':'lo';
+    items.forEach(function(it){ var L=(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50}), cls=it.score>=L.vgood?'hi':it.score>=L.good?'mid':'lo'; /* m-good 1.14.287 (ήταν 80/65) */
       list.append(h('button',{type:'button',class:'opr',onclick:function(){ if(B.mapGo) B.mapGo(it.lat,it.lon,13,null,{lab:it.name,sea:true}); }},
         h('span',{class:'ops '+cls,text:String(it.score)}),
         h('span',{class:'opt'},h('b',{text:it.name}),h('small',{class:'opw',text:dayLbl(it.date)+' '+B.pad(it.s)+':00–'+B.pad((it.e+1)%24)+':00'}),h('small',{text:whyTxt(it)||T('Καλές συνθήκες','Good conditions')}),it.base!=null&&it.score>it.base?h('small',{class:'opb',text:T('πρόγνωση ','forecast ')+it.base+' + '+(it.score-it.base)+T(' από τα ψάρια σου εκεί',' from your catches there')}):null,it.more&&it.more.length?h('small',{class:'opmore',text:T('Και: ','Also: ')+it.more.map(function(x){ return dayLbl(x.date)+' '+x.score; }).join(' · ')}):null),B.icon?B.icon('chev'):null)); }); }

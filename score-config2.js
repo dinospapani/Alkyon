@@ -7,7 +7,7 @@
 (function(g){
 'use strict';
 g.AlkyonScoreConfig2={
-  version:'2026.12-2',
+  version:'2026.12-3',
   base:50,
   /* μαλακή συμπίεση (3ος έλεγχος): score = 50 + amp·tanh(raw/scale), αντί για σκληρό όριο 5–98 */
   squash:{amp:48,scale:40},
@@ -72,8 +72,11 @@ g.AlkyonScoreConfig2={
   /* ΥΠΟΘΕΣΕΙΣ με βάρος 0: υπολογίζονται και αποθηκεύονται (explain2 → hyp), ΔΕΝ φαίνονται ως «+0» */
   hyp:['solunarMajor','solunarMinor','preFront','postFront','moonNoLights','tideRange','windOnshore'],
   solunar:{major:45,minor:30},
-  /* όρια «Καλή»/ειδοποιήσεων: θα βγουν από εκατοστημόρια (thresholds.yml, ERA5, 12 σημεία αναφοράς)· μέχρι τότε τα παλιά */
-  levels:{good:70,fair:50,src:'provisional'}
+  /* m-good 1.14.287 (Dinos 15/12 12:46 «Ναι»): όρια από εκατοστημόρια του ΝΕΟΥ Δείκτη. Workflow «Alkyon score thresholds» run 49458097539
+     (ERA5, 12 σημεία Κύπρου/Ελλάδας, όλα τα ψάρια, n=10.277 ώρες φωτός): p50=50 · p80=56 · p90=59.
+     Καλή = πάνω 20% (p80) · Πολύ καλή = πάνω 10% (p90) · Μέτρια = από τη διάμεσο. Ανά είδος/περιοχή/μέθοδο: Δείκτης v3.
+     legacy: τα παλιά όρια ειδοποιήσεων (65–85, προεπιλογή 75) του παλιού βαθμού → ίδιο νόημα στη νέα κλίμακα. */
+  levels:{vgood:59,good:56,fair:50,src:'p80/p90 ERA5 2026-12-15',alert:56,alertOpts:[50,53,56,59,62],legacy:{65:53,70:56,75:56,80:59,85:62}}
 };
 (function fr(o){ if(o&&typeof o==='object'&&!Object.isFrozen(o)){ Object.freeze(o); for(var k in o) fr(o[k]); } })(g.AlkyonScoreConfig2);
 })(typeof self!=='undefined'?self:this);

@@ -151,7 +151,7 @@ g.AlkyonScoreConfig={
 (function(g){
 'use strict';
 g.AlkyonScoreConfig2={
-  version:'2026.12-2',
+  version:'2026.12-3',
   base:50,
   /* μαλακή συμπίεση (3ος έλεγχος): score = 50 + amp·tanh(raw/scale), αντί για σκληρό όριο 5–98 */
   squash:{amp:48,scale:40},
@@ -216,8 +216,11 @@ g.AlkyonScoreConfig2={
   /* ΥΠΟΘΕΣΕΙΣ με βάρος 0: υπολογίζονται και αποθηκεύονται (explain2 → hyp), ΔΕΝ φαίνονται ως «+0» */
   hyp:['solunarMajor','solunarMinor','preFront','postFront','moonNoLights','tideRange','windOnshore'],
   solunar:{major:45,minor:30},
-  /* όρια «Καλή»/ειδοποιήσεων: θα βγουν από εκατοστημόρια (thresholds.yml, ERA5, 12 σημεία αναφοράς)· μέχρι τότε τα παλιά */
-  levels:{good:70,fair:50,src:'provisional'}
+  /* m-good 1.14.287 (Dinos 15/12 12:46 «Ναι»): όρια από εκατοστημόρια του ΝΕΟΥ Δείκτη. Workflow «Alkyon score thresholds» run 49458097539
+     (ERA5, 12 σημεία Κύπρου/Ελλάδας, όλα τα ψάρια, n=10.277 ώρες φωτός): p50=50 · p80=56 · p90=59.
+     Καλή = πάνω 20% (p80) · Πολύ καλή = πάνω 10% (p90) · Μέτρια = από τη διάμεσο. Ανά είδος/περιοχή/μέθοδο: Δείκτης v3.
+     legacy: τα παλιά όρια ειδοποιήσεων (65–85, προεπιλογή 75) του παλιού βαθμού → ίδιο νόημα στη νέα κλίμακα. */
+  levels:{vgood:59,good:56,fair:50,src:'p80/p90 ERA5 2026-12-15',alert:56,alertOpts:[50,53,56,59,62],legacy:{65:53,70:56,75:56,80:59,85:62}}
 };
 (function fr(o){ if(o&&typeof o==='object'&&!Object.isFrozen(o)){ Object.freeze(o); for(var k in o) fr(o[k]); } })(g.AlkyonScoreConfig2);
 })(typeof self!=='undefined'?self:this);
@@ -561,7 +564,12 @@ function hour2(sm,hr,w,ctx,C,out){
 function explain2(sm,hr,w,ctx,C){ C=C||g.AlkyonScoreConfig2; var out=[], score=hour2(sm,hr,w,ctx,C,out), raw=out.raw, hyp=out.hyp; delete out.raw; delete out.hyp;
   return {score:score,raw:raw,base:C.base,reasons:out.filter(function(x){ return !x.sum; }),groups:out.filter(function(x){ return x.sum; }),hyp:hyp,cfg:C.version,closed:closedFor(ctx&&ctx.sp,ctx&&ctx.cc,C)}; }
 
-g.AlkyonScore={VERSION:CFG0.version,VERSION2:g.AlkyonScoreConfig2?g.AlkyonScoreConfig2.version:null,hour2:hour2,explain2:explain2,closedFor:closedFor,readiness:readiness,session:session,config:CFG0,hour:hour,explain:explain,window:windowOf,daylight:daylight,bins:bins,learn:learn,kindOf:kindOf,profOf:profOf,
+/* m-good 1.14.287: ΕΝΑ σημείο για τα όρια «Πολύ καλή / Καλή / Μέτρια / Χαμηλή» και για το όριο ειδοποιήσεων (εκατοστημόρια, score-config2 levels) */
+function LV(C){ C=C||g.AlkyonScoreConfig2; return (C&&C.levels)||{vgood:59,good:56,fair:50,alert:56,legacy:{}}; }
+function level(sc,C){ var L=LV(C); sc=+sc; return !(sc===sc)?null:sc>=L.vgood?'vgood':sc>=L.good?'good':sc>=L.fair?'fair':'poor'; }
+/* όριο ειδοποιήσεων: τιμή του χρήστη· παλιές τιμές (65–85, παλιός βαθμός, π.χ. από κινητό 1.14.273) → νέα κλίμακα· κενό → προεπιλογή */
+function alertThr(t,C){ var L=LV(C), n=+t; if(!(n>0)) return L.alert; if(L.legacy&&L.legacy[n]!=null) return L.legacy[n]; if(n>=64) return L.vgood+3; return n; }
+g.AlkyonScore={VERSION:CFG0.version,level:level,levels:LV,alertThr:alertThr,VERSION2:g.AlkyonScoreConfig2?g.AlkyonScoreConfig2.version:null,hour2:hour2,explain2:explain2,closedFor:closedFor,readiness:readiness,session:session,config:CFG0,hour:hour,explain:explain,window:windowOf,daylight:daylight,bins:bins,learn:learn,kindOf:kindOf,profOf:profOf,
   contract:contract,validate:validate,confidence:confidence,evaluate:evaluate,step:step,cls:cls,circDist:circDist,nearMin:nearMin,clamp:clamp};
 })(typeof self!=='undefined'?self:this);
 
@@ -841,7 +849,7 @@ function message(f){
 async function check(cfg,fetchFn){
   if(!cfg||cfg.lat==null) return null;
   const fc=await getForecast(cfg.lat,cfg.lon,fetchFn);
-  const f=findIdeal(fc,cfg.threshold||75);
+  const f=findIdeal(fc,AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75)); /* m-good 1.14.287: όριο από εκατοστημόρια· παλιές τιμές → νέα κλίμακα */
   if(!f||f.key===cfg.last) return null;
   const m=message(f); return {title:m.title,body:m.body,key:f.key};
 }
@@ -994,7 +1002,7 @@ async function s2wave(lat,lon,fetchFn){
 }
 async function checkPlaces(cfg,fetchFn){
   LIMO=(cfg&&cfg.limits&&typeof cfg.limits==='object')?cfg.limits:null;
-  const thr=cfg.threshold||75, notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
+  const thr=AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75), /* m-good 1.14.287 */ notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
   const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;

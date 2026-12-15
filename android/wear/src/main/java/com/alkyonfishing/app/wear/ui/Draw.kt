@@ -41,7 +41,7 @@ val DAY = longArrayOf(0xF6B744, 0xFF5A4E, 0x3DDC97, 0xFFD23A, 0xFF8A50, 0xF4F6F8
 val NIGHT = longArrayOf(0xFF4A3A, 0xFF2A1A, 0xFF4A3A, 0xFF4A3A, 0xFF4A3A, 0xFF6B57, 0xE0503E, 0xB33A2C, 0x2A0B08, 0x1E0907, 0xFF6B57, 0xD8402F, 0xFF4A3A, 0xFF4A3A, 0xFF4A3A, 0x6E2018)
 fun pc(i: Int): Color = Color(0xFF000000 or (if (Engine.isNight()) NIGHT[i] else DAY[i]))
 fun hx(c: Long): Color = if (Engine.isNight()) pc(0) else Color(0xFF000000 or c)
-fun scoreCol(s: Int?): Color = when { s == null -> pc(1); s >= 70 -> pc(2); s >= 50 -> pc(3); else -> pc(4) }
+fun scoreCol(s: Int?): Color = when { s == null -> pc(1); s >= 56 -> pc(2); s >= 50 -> pc(3); /* m-good 1.14.287: Καλή = p80 του νέου Δείκτη */ else -> pc(4) }
 
 /** εικονίδια ως σύμβολα (ίδια ονόματα με το Garmin) */
 fun glyph(n: String?): String = when (n) {

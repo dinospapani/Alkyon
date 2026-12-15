@@ -129,7 +129,8 @@ test('trip-summary: wired at End trip (after the sea question) and in trip detai
   assert.match(t, /var sum=function\(\)\{ if\(B\.tripSum\) B\.tripSum\.show\(id\); \}, loss=function\(\)\{ lossQuestion\(id,s,sum\); \}, sea=function\(\)\{ seaQuestion\(id,pos,loss\); \}/);
   /* trip-type (1.14.172): δηλωμένη αλλαγή test — η ερώτηση θάλασσας κοιτάζει τον τύπο της εξόδου που έκλεισε (load().prof), αλλιώς του Προφίλ */
   assert.match(t, /function seaQuestion\(id,pos,next\)\{[^\n]*\n  if\(\(load\(\)\.prof\|\|B\.prof\(\)\)==='lake'\|\|!pos\)\{ fin\(\); return; \}/);
-  assert.match(t, /How was the sea compared with the forecast\?'\),body:body,onclose:fin\}\); \}/);
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (sea-ask Ε, 1.14.288): η ερώτηση τέλους εξόδου έγινε η κλίμακα «Λάδι … Πολλοί αφροί» με νέο τίτλο (ίδια θέση στη σειρά) */
+  assert.match(t, /How was the sea where you fished\?'\),body:body,onclose:fin\}\); \}/);
   assert.match(l, /if\(B\.tripSum&&t\.startMs\)\{ var tsb=h\('button',\{class:'btn full tsumb',type:'button',text:T\('Δες τη σύνοψη','See the summary'\)/);
   assert.match(SRC('v4/tripsum.js'), /B\.toast\(T\('Η έξοδος αποθηκεύτηκε\.','Trip saved\.'\),12000,\{label:T\('Δες τη σύνοψη','See the summary'\)/);
   assert.match(ix, /<script src="whycatch\.js"><\/script>\n<script src="tripsum\.js"><\/script>/);

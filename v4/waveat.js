@@ -33,7 +33,10 @@ function waveDay(lat,lon){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) 
       /* διάρκεια ανέμου: συνεχόμενες ώρες με περίπου ίδιο άνεμο (±45°, ≥ 50 %), όπως ο Χάρτης */
       if(wd.sp!=null&&wd.dir!=null){ var D=1, j=keys.indexOf(ms)-1; for(;j>=0;j--){ var x=wind[keys[j]]; if(x&&x.sp!=null&&x.dir!=null&&x.sp>=Math.max(3,0.5*wd.sp)&&adiff(x.dir,wd.dir)<=45) D++; else break; } inp.dur=j<0?Math.max(D,24):D; }
       var o={open:Math.round(open*100)/100,per:num(mh.wave_period&&mh.wave_period[i]),swDir:inp.swDir,src:'model'};
-      if(cl&&SC){ var s=SC.spot(cl,inp), c=SC.conservative(cl,inp,s); o.spot=Math.round(s.spot*100)/100; o.lo=Math.round(s.lo*100)/100; o.hi=Math.round(s.hi*100)/100; o.cons=Math.round(c*100)/100; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; }
+      if(cl&&SC){ var s=SC.spot(cl,inp), c=SC.conservative(cl,inp,s); o.spot=Math.round(s.spot*100)/100; o.lo=Math.round(s.lo*100)/100; o.hi=Math.round(s.hi*100)/100; o.cons=Math.round(c*100)/100; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10;
+        /* sea-ask Ε.1 (1.14.288): έκθεση του σημείου (χωρίς ερώτηση): fetch προς τον άνεμο, μέρος του swell που φτάνει, βάθος */
+        if(isFinite(s.fetchKm)) o.fetchKm=Math.round(s.fetchKm); if(isFinite(s.depth)) o.depth=Math.round(s.depth*10)/10;
+        if(inp.swDir!=null&&SC.swellExpo&&inp.swH>0){ try{ var se=SC.swellExpo(cl,inp.swDir,s.depth,inp.swPer); if(isFinite(se)) o.swExpo=Math.round(Math.min(1,se)*100)/100; }catch(x){} } }
       else { o.spot=o.lo=o.hi=o.cons=o.open; }
       o.diff=Math.abs(o.spot-o.open)>0.2; H[ms]=o; });
     var res={t:Date.now(),k:k,lat:lat,lon:lon,coast:!!cl,h:H}; mem[k]=res; return res; },function(){ delete fly[k]; return null; });
