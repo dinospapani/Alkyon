@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import Sentry
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,7 +8,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        AlkCrashPlugin.start() // m-crash: Sentry (ΕΕ), αν δεν το έκλεισε ο χρήστης
         return true
     }
 
@@ -49,5 +50,45 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
         return config
+    }
+}
+
+/* Alkyon m-crash (Dinos 15/12/2026 21:54 «Ναι»): αναφορές καταρρεύσεων (Sentry, ΕΕ: de.sentry.io), ανοιχτές από προεπιλογή, διακόπτης στο Προφίλ.
+   Χωρίς IP, χωρίς χρήστη, χωρίς θέση, χωρίς στιγμιότυπα οθόνης, χωρίς sessions· μόνο κινητό, έκδοση και σημείο του κώδικα.
+   JS: Capacitor.registerPlugin('AlkCrash') → get() {on}, set({on}) — κλείνει αμέσως, ανοίγει στην επόμενη εκκίνηση. Καταχωρείται στο SceneDelegate. */
+@objc(AlkCrashPlugin)
+public class AlkCrashPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "AlkCrashPlugin"
+    public let jsName = "AlkCrash"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "get", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)
+    ]
+    static let key = "alkyon-crash-on"
+    static func isOn() -> Bool { return UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static func start() {
+        guard isOn() else { return }
+        let ver = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "?"
+        SentrySDK.start { o in
+            o.dsn = "https://b6e86fda951696a71b1caa73cf991edf@o4512606667997184.ingest.de.sentry.io/4512607181733968"
+            o.sendDefaultPii = false
+            o.attachScreenshot = false
+            o.attachViewHierarchy = false
+            o.enableAutoSessionTracking = false
+            o.releaseName = "alkyon@" + ver
+            #if DEBUG
+            o.environment = "debug"
+            #else
+            o.environment = "production"
+            #endif
+            o.beforeSend = { e in e.user = nil; e.serverName = nil; return e }
+        }
+    }
+    @objc func get(_ call: CAPPluginCall) { call.resolve(["on": AlkCrashPlugin.isOn()]) }
+    @objc func set(_ call: CAPPluginCall) {
+        let v = call.getBool("on") ?? true
+        UserDefaults.standard.set(v, forKey: AlkCrashPlugin.key)
+        if !v { SentrySDK.close() }
+        call.resolve(["on": v])
     }
 }

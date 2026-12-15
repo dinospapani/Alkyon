@@ -391,7 +391,14 @@ function privGroup(page,s){ var nbl=(ls.get('alkyon-comm-block',[])||[]).length;
     B.contrib?row('stats',T('Βοήθησε την πρόγνωση','Help the forecast'),B.contrib.on()?T('Συμμετέχεις ανώνυμα · ευχαριστούμε','Taking part anonymously · thank you'):T('Ανώνυμα στοιχεία τσιμπημάτων','Anonymous bite data'),null,function(){ B.contrib.sheet(); }):null,
     /* stage2 (28/11/2026): συγκατάθεση για τα στιγμιότυπα πρόγνωσης ανά έξοδο */
     (s&&B.snapConsent)?row('stats',T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),B.snapConsent.on()?T('Κρατά τι πρόβλεπε σε κάθε έξοδο','Keeps what it predicted for each trip'):T('Ανενεργό','Off'),null,function(){ B.snapConsent.sheet(); }):null,
+    (window.AKN&&window.AKN.crash)?crashRow():null,
     nbl?row('block',T('Αποκλεισμένοι χρήστες','Blocked users'),String(nbl),null,blockedSheet):null])); }
+/* m-crash (Dinos 15/12/2026 21:54): αναφορές καταρρεύσεων (Sentry ΕΕ), ανοιχτές από προεπιλογή· μόνο στην εφαρμογή Android/iPhone */
+function crashRow(){ var A=window.AKN.crash, cb=h('input',{type:'checkbox',checked:true,'aria-label':T('Αναφορές καταρρεύσεων','Crash reports')}), sub=h('small',{text:T('Ανοιχτό','On')});
+  var set=function(v){ cb.checked=!!v; sub.textContent=v?T('Ανοιχτό · χωρίς IP, θέση ή στοιχεία σου','On · no IP, location or personal details'):T('Κλειστό','Off'); };
+  try{ A.get().then(function(r){ set(!r||r.on!==false); },function(){}); }catch(e){}
+  cb.addEventListener('change',function(){ var v=cb.checked; set(v); try{ A.set({on:v}).catch(function(){}); }catch(e){} B.toast(v?T('Ανοιχτό από την επόμενη εκκίνηση','On from the next start'):T('Κλειστό · δεν στέλνεται τίποτα','Off · nothing is sent')); });
+  return h('label',{class:'li crashrow'},pic('stats'),h('span',{class:'tx'},h('b',{text:T('Αναφορές καταρρεύσεων','Crash reports')}),sub,h('small',{text:T('Μόνο κινητό, έκδοση και σημείο του σφάλματος · Sentry, ΕΕ · 90 μέρες','Only phone model, version and where it failed · Sentry, EU · 90 days')})),cb); }
 /* ---------- λογαριασμός ---------- */
 function accountCard(s){
   var c=h('section',{class:'card acc'}), st=C().state();
