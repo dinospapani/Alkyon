@@ -450,3 +450,6 @@ body.mapclean .mcpanel.fish .mprow,body.mapclean .mcpanel.fish .mpto{grid-column
 /* 1.14.114: 📋 αντιγραφή συντεταγμένων (φόρμα ψαριού, λεπτομέρειες) */
 .wps .cpcopy{align-self:flex-start;margin-top:6px}
 .row.cprow{align-items:center;gap:8px}.row.cprow b{flex:1;min-width:0;font-variant-numeric:tabular-nums}.row.cprow .cpcopy{flex:none}
+
+/* m-snaps: συγκατάθεση ακρίβειας πρόγνωσης */
+.snapul{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
