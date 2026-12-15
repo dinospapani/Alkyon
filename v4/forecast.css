@@ -722,7 +722,7 @@ details.spmore>summary::-webkit-details-marker{display:none}
 .fcaspc{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--ink-2);font:700 14px var(--font);white-space:nowrap}
 .fcaspc.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 /* score-gate (Λ): γραμμές ομάδων του νέου «Γιατί»: όνομα και αιτίες σε δύο γραμμές */
-.fbwhy .fbr2 .fbl{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fbwhy .fbr2 .fbl{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;min-width:0}
 .fbwhy .fbr2 .fbl b{font-size:15px}
 .fbwhy .fbr2 .fbl small{font-size:13px;color:var(--ink-2);line-height:1.25}
 .fbwhy .fbsea{font-weight:700;font-size:15px;margin:4px 0 8px}
