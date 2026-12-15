@@ -1,0 +1,151 @@
+{
+ "id": "JP-37",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "37"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp37-troll",
+   "action": "hide",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή απαγορεύεται στους ερασιτέχνες στην Καγκάουα",
+    "en": "Trolling is banned for anglers in Kagawa"
+   },
+   "source": {
+    "url": "https://www.pref.kagawa.lg.jp/suisan/yugyo/rule/yuuryou.html",
+    "ref": "香川県 遊漁ルール: 「ひき釣りは禁止されている」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp37-boat-chum",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "chum": true
+   },
+   "msg": {
+    "el": "Μαλάγρα από σκάφος δεν επιτρέπεται στην Καγκάουα",
+    "en": "Chum fishing from a boat is not allowed in Kagawa"
+   },
+   "source": {
+    "url": "https://www.pref.kagawa.lg.jp/suisan/yugyo/rule/yuuryou.html",
+    "ref": "香川県 遊漁ルール: 「船を使ったまき餌釣りとまだこ釣りを除く」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp37-boat-octo",
+   "action": "hide",
+   "when": {
+    "type": "boat",
+    "card": "octo"
+   },
+   "msg": {
+    "el": "Χταπόδι από σκάφος δεν επιτρέπεται στην Καγκάουα",
+    "en": "Octopus fishing from a boat is not allowed in Kagawa"
+   },
+   "source": {
+    "url": "https://www.pref.kagawa.lg.jp/suisan/yugyo/rule/yuuryou.html",
+    "ref": "香川県 遊漁ルール: まだこ釣り（船）除外"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp37-light",
+   "action": "warn",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται το ψάρεμα με φως στην Καγκάουα",
+    "en": "Fishing with lights is banned in Kagawa"
+   },
+   "source": {
+    "url": "https://www.pref.kagawa.lg.jp/suisan/yugyo/rule/yuuryou.html",
+    "ref": "香川県 遊漁ルール: 「火光を利用してする漁法は禁止」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp37-ayu-closed",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Plecoglossus altivelis"
+    ],
+    "date": {
+     "from": "01-01",
+     "to": "05-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος αγιού 1/1–31/5",
+    "en": "Ayu closed season 1 Jan–31 May"
+   },
+   "source": {
+    "url": "https://www.pref.kagawa.lg.jp/suisan/yugyo/rule/yuuryou.html",
+    "ref": "香川県漁業調整規則 (pref. page)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

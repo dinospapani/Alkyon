@@ -1,0 +1,38 @@
+{
+ "id": "DE-NW",
+ "extends": [
+  "DE"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "DE",
+  "sub": "NW"
+ },
+ "rules": [
+  {
+   "id": "nw-live",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Το ζωντανό ψάρι ως δόλωμα απαγορεύεται εδώ",
+    "en": "Live fish as bait is prohibited here"
+   },
+   "source": {
+    "url": "https://recht.nrw.de/lrgv/rechtsverordnung/03072026-landesfischereiverordnung-lfischvo/",
+    "ref": "LFischVO NRW § 6 Abs. 2 (Fassung 03.07.2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

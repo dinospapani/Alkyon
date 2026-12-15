@@ -1,0 +1,1 @@
+{"format":"alkyon-region/2","id":"CH","iso":"ch","name":null,"extends":[],"embed":false,"basins":[],"checked":"2026-12-15","src":[{"u":"https://app.omnilex.ai/de/sources/commentaries/ch-fedlex--455.1--23","n":null},{"u":"https://juriup.ch/de/gesetze/vbgf/vbgf-2021-01-01.pdf","n":null}],"match":{"country":"CH","sub":null},"parts":{"pack":["rp-CH"]},"subs":[]}

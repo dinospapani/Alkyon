@@ -1,0 +1,617 @@
+{
+ "id": "NO",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "NO",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "no"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": [],
+  "seasonal": {
+   "ice": {
+    "months": [
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "firstInSeason": false
+   }
+  }
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Jigging",
+     "t.softjig",
+     "Βυθού",
+     "Τσαπαρί",
+     "Drifting",
+     "Καθετή βαθιά"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Fly fishing",
+     "Light / ultralight",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_spey",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_dry",
+     "t.fly_nymph"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "Jigging",
+     "t.ice_bait",
+     "t.tipup"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Στην επιφάνεια",
+     "Στον κυματισμό",
+     "Βαθιά κατάδυση"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {
+   "b-bloodworm": "Ragworm",
+   "Jigging": "Pirk / jigging",
+   "Τσαπαρί": "Mackerel feathers (sabiki)"
+  },
+  "local": {
+   "Jigging": "pilk / pilkfiske",
+   "t.softjig": "gummifisk / jigg",
+   "Βυθού": "bunnfiske (agn)",
+   "Τσαπαρί": "makrellslo",
+   "Drifting": "drivfiske",
+   "Με πλωτήρα": "dupp / mark og dupp",
+   "Καθετή βαθιά": "dypvannsfiske",
+   "spoon": "sluk",
+   "minnow": "wobbler",
+   "jig": "pilk",
+   "b-herring": "sild",
+   "b-bloodworm": "fjæremark",
+   "b-worm": "mark",
+   "t.ice_bait": "isfiske (blink og mark)",
+   "t.fly_spey": "fluefiske etter laks (tohånd)"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-herring",
+   "b-mackerel",
+   "b-mackstrip",
+   "b-squid",
+   "b-prawn",
+   "b-mussel",
+   "b-bloodworm"
+  ],
+  "V": [
+   "b-herring",
+   "b-mackerel"
+  ],
+  "L": [
+   "b-worm",
+   "b-maggot",
+   "b-corn",
+   "b-dough"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "single",
+   "sinker",
+   "float"
+  ]
+ },
+ "lures": [
+  "jig",
+  "soft",
+  "spoon",
+  "sabiki",
+  "spin",
+  "minnow",
+  "fly",
+  "bal",
+  "mormy"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "net",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "no-tourist-gear",
+   "action": "hide",
+   "when": {
+    "resident": false,
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Ξένοι τουρίστες: μόνο εργαλεία χειρός",
+    "en": "Foreign tourists may only use hand-held tackle"
+   },
+   "source": {
+    "url": "https://fiskeridir.no/English/Fishing-in-Norway/Minimum-sizes",
+    "ref": "Fiskeridirektoratet (tourist rules)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-export",
+   "action": "info",
+   "when": {
+    "resident": false
+   },
+   "msg": {
+    "el": "Εξαγωγή 18 kg, 2 φορές/έτος, μόνο από εγγεγραμμένη επιχείρηση",
+    "en": "Export quota 18 kg fish, max twice a year, only via a registered tourist fishing business"
+   },
+   "source": {
+    "url": "https://www.regjeringen.no/no/tema/mat-fiske-og-landbruk/fiskeri-og-havbruk/1/fiskeri/turistfiske/id2601773/",
+    "ref": "Regjeringen turistfiske (page 2022)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-06-01"
+  },
+  {
+   "id": "no-halibut-south",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Hippoglossus hippoglossus"
+    ],
+    "geo": "lat<62"
+   },
+   "msg": {
+    "el": "Ιππόγλωσσα: απαγόρευση όλο το χρόνο νότια του Stad",
+    "en": "Halibut: fishing banned all year south of Stad (62°N)"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/kveite-for-fritidsfiskarar",
+    "ref": "Høstingsforskrifta 2021-12-23-3910"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-halibut-north",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Hippoglossus hippoglossus"
+    ],
+    "geo": "lat>=62",
+    "date": {
+     "from": "12-20",
+     "to": "04-20",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Ιππόγλωσσα βόρεια: κλειστή 20/12-20/4",
+    "en": "Halibut north of Stad: closed 20 Dec-20 Apr"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/kveite-for-fritidsfiskarar",
+    "ref": "Høstingsforskrifta 2021-12-23-3910"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-halibut-size",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Hippoglossus hippoglossus"
+    ]
+   },
+   "msg": {
+    "el": "Ιππόγλωσσα: 84 cm - 2 m",
+    "en": "Halibut: min 84 cm; release over 2 m (1.6 m headless)"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/kveite-for-fritidsfiskarar",
+    "ref": "Høstingsforskrifta 2021-12-23-3910"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 84,
+    "max": 200
+   }
+  },
+  {
+   "id": "no-line-hooks",
+   "action": "validate",
+   "when": {
+    "gear": "longline",
+    "hooks": {
+     "gt": 100
+    }
+   },
+   "msg": {
+    "el": "Παραγάδι: έως 100 αγκίστρια/άτομο",
+    "en": "Line: max 100 hooks per person; nets max 210 m total"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/kveite-for-fritidsfiskarar",
+    "ref": "Høstingsforskrifta 2021-12-23-3910"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-protected",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Squalus acanthias",
+     "Lamna nasus",
+     "Cetorhinus maximus",
+     "Carcharhinus falciformis",
+     "Molva dypterygia",
+     "Anguilla anguilla"
+    ]
+   },
+   "msg": {
+    "el": "Πλήρως προστατευόμενο είδος: απελευθέρωση",
+    "en": "Fully protected species: release"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/freda-og-delvis-freda-artar",
+    "ref": "Fiskeridirektoratet: freda artar (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-oslofjord-cod",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Gadus morhua"
+    ],
+    "geo": "no-oslofjord"
+   },
+   "msg": {
+    "el": "Όσλοφιορδ: μπακαλιάρος απαγορεύεται όλο το χρόνο",
+    "en": "Oslofjord (Telemark to Swedish border, inside baseline): cod fishing banned all year"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/freda-og-delvis-freda-artar",
+    "ref": "Fiskeridirektoratet: freda artar (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-spawn-areas",
+   "action": "warn",
+   "when": {
+    "geo": "no-skagerrak-cod-spawning",
+    "date": {
+     "from": "01-01",
+     "to": "04-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Περιοχές ωοτοκίας: κάθε αλιεία απαγορεύεται 1/1-30/4",
+    "en": "Cod spawning areas (Skagerrak coast): all fishing banned 1 Jan-30 Apr (spearfishing allowed)"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/freda-og-delvis-freda-artar",
+    "ref": "Fiskeridirektoratet: freda artar (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-redfish-north",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Sebastes norvegicus"
+    ],
+    "geo": "lat>=62"
+   },
+   "msg": {
+    "el": "Κοκκινόψαρο βόρεια του Stad: απαγόρευση εκτός jukse 1/6-31/8",
+    "en": "Redfish (uer) north of Stad: banned all year, except jig/hand-line (jukse) 1 Jun-31 Aug"
+   },
+   "source": {
+    "url": "https://www.fiskeridir.no/fritidsfiske/freda-og-delvis-freda-artar",
+    "ref": "Fiskeridirektoratet: freda artar (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-oslofjord-salmon",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo salar",
+     "Salmo trutta"
+    ],
+    "geo": "no-oslofjord-zero-zones"
+   },
+   "msg": {
+    "el": "Όσλοφιορδ: απαγόρευση σολομού/θαλ. πέστροφας",
+    "en": "Oslofjord zero-fishing zones: salmon and sea trout rod fishing banned all year (from 2026)"
+   },
+   "source": {
+    "url": "https://www.miljodirektoratet.no/aktuelt/fagmeldinger/2026/januar-2026/forbud-mot-fiske-etter-laks-og-sjoorret-i-oslofjorden/",
+    "ref": "Forskrift om fiske etter anadrome laksefisk i sjøen (2026 change)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-anad-gear",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta",
+     "Salvelinus alpinus"
+    ]
+   },
+   "msg": {
+    "el": "Σολομοειδή: μόνο καλάμι και πετονιά",
+    "en": "Salmon, sea trout, sea char: rod and hand line only"
+   },
+   "source": {
+    "url": "https://www.statsforvalteren.no/contentassets/3c41e79e65bf476f848a939282444765/for-2026-05-18-859-forskrift-om-utoving-av-fiske-etter-anadrome-laksefisk.pdf",
+    "ref": "FOR-2026-05-18-859 § 4"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-anad-bait",
+   "action": "warn",
+   "when": {
+    "type": "river",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta",
+     "Salvelinus alpinus"
+    ],
+    "tab": "bait",
+    "notBait": [
+     "b-worm"
+    ]
+   },
+   "msg": {
+    "el": "Σολομοειδή σε ποτάμι: μόνο σκουλήκι ή τεχνητά",
+    "en": "Salmonids in rivers: only worm, spoon, spinner, wobbler or fly allowed"
+   },
+   "source": {
+    "url": "https://www.statsforvalteren.no/contentassets/3c41e79e65bf476f848a939282444765/for-2026-05-18-859-forskrift-om-utoving-av-fiske-etter-anadrome-laksefisk.pdf",
+    "ref": "FOR-2026-05-18-859 § 5"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-live-fresh",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Το ζωντανό ψάρι ως δόλωμα απαγορεύεται εδώ",
+    "en": "Live fish as bait is prohibited here"
+   },
+   "source": {
+    "url": "https://www.statsforvalteren.no/contentassets/73222a9967e64228be74848e67c1d375/stop-spredning-av-fremmed-arter-2025.pdf",
+    "ref": "Statsforvalteren Agder 2025 ('forbudt og straffbart'); statute § not identified"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "no-fiskeravgift",
+   "action": "info",
+   "when": {
+    "type": "river",
+    "species": [
+     "Salmo salar",
+     "Salmo trutta",
+     "Salvelinus alpinus"
+    ]
+   },
+   "msg": {
+    "el": "Σολομοειδή σε ποτάμι: κρατικό τέλος + τοπική άδεια",
+    "en": "Anadromous salmonids in rivers: state fishing fee (18+) and local permit"
+   },
+   "source": {
+    "url": "https://www.miljodirektoratet.no/ansvarsomrader/arter-naturtyper/fiske/nar-kan-jeg-fiske-laks-sjoorret-og-sjoroye/betale-fiskeravgift/",
+    "ref": "not re-read 15/12/2026"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

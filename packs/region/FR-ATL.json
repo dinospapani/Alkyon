@@ -1,0 +1,202 @@
+{
+ "id": "FR-ATL",
+ "extends": [
+  "FR"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "FR",
+  "sub": "ATL",
+  "geo": "fr-atl"
+ },
+ "langs": [
+  "el",
+  "en",
+  "fr"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap",
+   "net"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "fratl-net",
+   "action": "warn",
+   "when": {
+    "gear": "net"
+   },
+   "msg": {
+    "el": "Δίχτυ: μόνο trammel, σε Ατλαντικό/Μάγχη/Β. Θάλασσα, εκτός τοπικών απαγορεύσεων",
+    "en": "Net: trammel only, Atlantic/Channel/North Sea, unless locally banned"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fratl-bass-47",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "geo": "ices-4-7",
+    "date": {
+     "from": "04-01",
+     "to": "12-31",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Λαβράκι (CIEM 4, 7): 3 ανά ψαρά/ημέρα 1/4–31/12/2026, όχι δίχτυα",
+    "en": "Sea bass (ICES 4, 7): 3 per angler per day 1 Apr–31 Dec 2026, no nets"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "fratl-bass-47-early",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "geo": "ices-4-7",
+    "date": {
+     "from": "01-01",
+     "to": "03-31",
+     "recurring": false
+    }
+   },
+   "msg": {
+    "el": "Λαβράκι Ιαν–Μαρ: πιθανώς μόνο απελευθέρωση",
+    "en": "Sea bass Jan–Mar: probably catch-and-release only"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng",
+    "ref": "Reg. (EU) 2026/249 Art. 10(5)(a)-(b) (limits not read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "fratl-bass-8",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "geo": "ices-8"
+   },
+   "msg": {
+    "el": "Λαβράκι (CIEM 8): 2 ανά ψαρά/ημέρα, όχι δίχτυα",
+    "en": "Sea bass (ICES 8): 2 per angler per day, no nets"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087; Reg. (EU) 2026/249 Art. 11(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "fratl-pollack",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Pollachius pollachius"
+    ],
+    "geo": "ices-7-8",
+    "date": {
+     "notIn": {
+      "from": "01-01",
+      "to": "04-30",
+      "recurring": false
+     }
+    }
+   },
+   "msg": {
+    "el": "Pollack (CIEM 7, 8): 2 ανά ημέρα· καμία διατήρηση 1/1–30/4",
+    "en": "Pollack (ICES 7, 8): 2 per day; none kept 1 Jan–30 Apr"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "fratl-mackerel",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Scomber scombrus"
+    ],
+    "geo": "ices-4-7-8"
+   },
+   "msg": {
+    "el": "Σκουμπρί: 10 ανά ψαρά/ημέρα",
+    "en": "Mackerel: 10 per angler per day"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  }
+ ],
+ "noRulesBanner": false
+}

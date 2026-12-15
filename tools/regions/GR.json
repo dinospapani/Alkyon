@@ -1,0 +1,5 @@
+{
+  "id": "GR", "name": ["Ελλάδα", "Greece"], "embed": true, "basins": ["m"], "checked": "2026-11-10",
+  "src": [{ "u": "https://alieia.hcg.gr/faq/faq.php", "n": ["Λιμενικό Σώμα, συχνές ερωτήσεις αλιείας", "Hellenic Coast Guard, fishing FAQ"] }],
+  "parts": { "zones": ["region-gr", "region-gr-local"] }
+}

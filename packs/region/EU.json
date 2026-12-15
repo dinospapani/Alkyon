@@ -1,0 +1,305 @@
+{
+ "id": "EU",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": [
+   "AT",
+   "BE",
+   "BG",
+   "CY",
+   "CZ",
+   "DE",
+   "DK",
+   "EE",
+   "ES",
+   "FI",
+   "FR",
+   "GR",
+   "HR",
+   "HU",
+   "IE",
+   "IT",
+   "LT",
+   "LU",
+   "LV",
+   "MT",
+   "NL",
+   "PL",
+   "PT",
+   "RO",
+   "SE",
+   "SI",
+   "SK"
+  ],
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {},
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "eu-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο με αναπνευστική συσκευή (aqualung) απαγορεύεται",
+    "en": "Spearguns with breathing apparatus (aqualung) are prohibited"
+   },
+   "source": {
+    "url": "https://www.legislation.gov.uk/eur/2019/1241/article/7/2020-01-31",
+    "ref": "Reg. (EU) 2019/1241 Art. 7(1)(g), applied to recreational fishing by Art. 2(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "note": "Text read on the legislation.gov.uk point-in-time copy of the EU text (EUR-Lex rate-limited for the fetch tool today); EU wording unchanged since. Replaces the deleted Reg. 1967/2006 Art. 8(4)."
+  },
+  {
+   "id": "eu-spear-night",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο μόνο από την αυγή ως το σούρουπο",
+    "en": "Spearfishing only from dawn until dusk"
+   },
+   "source": {
+    "url": "https://www.legislation.gov.uk/eur/2019/1241/article/7/2020-01-31",
+    "ref": "Reg. (EU) 2019/1241 Art. 7(1)(g) + Art. 2(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eu-bft-size",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ],
+    "size": {
+     "lt": 115
+    }
+   },
+   "msg": {
+    "el": "Τόνος <115 cm ή <30 kg: απαγορεύεται η διατήρηση",
+    "en": "Bluefin under 115 cm or 30 kg: may not be kept"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/eur223599.pdf",
+    "ref": "Reg. (EU) 2023/2053 Art. 19(1) (incl. recreational)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eu-bft-rec",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ]
+   },
+   "msg": {
+    "el": "Τόνος: χρειάζεται άδεια σκάφους· μέγιστο 1 ανά σκάφος ανά ημέρα· απαγορεύεται η πώληση",
+    "en": "Bluefin: vessel authorisation needed; max 1 per vessel per day; no sale"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/eur223599.pdf",
+    "ref": "Reg. (EU) 2023/2053 Art. 24(1)-(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eu-atl-eel",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Anguilla anguilla"
+    ],
+    "geo": "ices-3-4-6-7-8-9-marine-brackish"
+   },
+   "msg": {
+    "el": "Χέλι: απαγορεύεται η ερασιτεχνική αλιεία (θάλασσα/υφάλμυρα Ατλαντικού-Β. Θάλασσας)",
+    "en": "Eel: recreational fishing prohibited (Atlantic / North Sea marine and brackish waters)"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng",
+    "ref": "Reg. (EU) 2026/249 Art. 14(1),(8)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-bass-8ab",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Dicentrarchus labrax"
+    ],
+    "geo": "ices-8a-8b"
+   },
+   "msg": {
+    "el": "Λαβράκι (Βισκαϊκός 8a/8b): έως 2 ανά ψαρά/ημέρα",
+    "en": "Sea bass (Biscay 8a/8b): max 2 per fisher per day"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng",
+    "ref": "Reg. (EU) 2026/249 Art. 11(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-pollack-67",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Pollachius pollachius"
+    ],
+    "geo": "ices-6-7"
+   },
+   "msg": {
+    "el": "Pollack 6/7: έως 3 ανά ψαρά/ημέρα",
+    "en": "Pollack (ICES 6, 7): max 3 per fisher per day"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng",
+    "ref": "Reg. (EU) 2026/249 Art. 12(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-pollack-8910",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Pollachius pollachius"
+    ],
+    "geo": "ices-8-9-10-cecaf-34.1.1"
+   },
+   "msg": {
+    "el": "Pollack 8/9/10: έως 2 ανά ημέρα· καμία διατήρηση 1/1–30/4",
+    "en": "Pollack (ICES 8, 9, 10): max 2 per day; none kept 1 Jan–30 Apr"
+   },
+   "source": {
+    "url": "https://eur-lex.europa.eu/eli/reg/2026/249/oj/eng",
+    "ref": "Reg. (EU) 2026/249 Art. 13(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "eu-baltic-cod",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Gadus morhua"
+    ],
+    "geo": "baltic-sd22-32"
+   },
+   "msg": {
+    "el": "Βαλτική (SD 22–32): απαγορεύεται η ερασιτεχνική αλιεία γάδου, επιστροφή",
+    "en": "Baltic (SD 22–32): recreational cod fishing prohibited, release"
+   },
+   "source": {
+    "url": "https://www.boe.es/doue/2025/2454/L00001-00015.pdf",
+    "ref": "Reg. (EU) 2025/2454 Art. 10(1) (SD 27–32 accidental by-catch may be kept, Art. 10(2))"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31",
+   "note": "Read on the BOE copy of the Official Journal (Spanish)."
+  },
+  {
+   "id": "eu-baltic-salmon",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ],
+    "geo": "baltic-sd22-32"
+   },
+   "msg": {
+    "el": "Βαλτική: σολομός με όρια (1 με κομμένο λιπώδες πτερύγιο ανά ημέρα)",
+    "en": "Baltic: salmon restricted (1 adipose-clipped fish per day)"
+   },
+   "source": {
+    "url": "https://www.boe.es/doue/2025/2454/L00001-00015.pdf",
+    "ref": "Reg. (EU) 2025/2454 Art. 11"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31",
+   "note": "Summary of Art. 11 read today was contradictory; re-read Art. 11(1)-(3)."
+  },
+  {
+   "id": "eu-recfishing",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Ορισμένα είδη δηλώνονται στην εφαρμογή RecFishing της ΕΕ",
+    "en": "Some species must be reported in the EU RecFishing app"
+   },
+   "source": {
+    "url": "https://oceans-and-fisheries.ec.europa.eu/news/questions-and-answers-recfishing-2026-01-12_en",
+    "ref": "Reg. (EU) 2023/2842 (Control), applicable 10/01/2026"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

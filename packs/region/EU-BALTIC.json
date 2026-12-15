@@ -1,0 +1,57 @@
+{
+ "id": "EU-BALTIC",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "geo": "ices-sd-22-32"
+ },
+ "rules": [
+  {
+   "id": "baltic-cod",
+   "action": "forceRelease",
+   "when": {
+    "geo": "ices-sd-22-32",
+    "species": [
+     "Gadus morhua"
+    ]
+   },
+   "msg": {
+    "el": "Βαλτική SD 22-32: απαγορεύεται ο μπακαλιάρος· απελευθέρωση",
+    "en": "Baltic SD 22-32: recreational cod fishing prohibited; release (by-catch may be kept in SD 27-32)"
+   },
+   "source": {
+    "url": "https://lawplayer.com/eu/act/32026R2707",
+    "ref": "Council Reg. (EU) 2026/2707 Art. 9 (2027; secondary mirror) / Council doc 14179/25 Art. 10 (2026 draft)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "baltic-salmon",
+   "action": "warn",
+   "when": {
+    "geo": "ices-sd-22-31",
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "el": "Βαλτική SD 22-31: απαγορεύεται ο σολομός εκτός εξαιρέσεων",
+    "en": "Baltic SD 22-31: recreational salmon fishing prohibited except listed derogations (e.g. 1 adipose-clipped salmon/day where allowed, north of 59°30'N 1 May-31 Aug)"
+   },
+   "source": {
+    "url": "https://lawplayer.com/eu/act/32026R2707",
+    "ref": "Council Reg. (EU) 2026/2707 Art. 10 (2027; secondary mirror) / Council doc 14179/25 Art. 11 (2026 draft)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-01-31"
+  }
+ ]
+}

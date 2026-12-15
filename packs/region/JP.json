@@ -1,0 +1,545 @@
+{
+ "id": "JP",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "apiko",
+    "tech": [
+     "Τσαπαρί",
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα",
+     "Απίκο"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Light / ultralight",
+     "Καλαμαριέρα",
+     "Jigging",
+     "Spinning",
+     "Texas / Carolina",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Tai Rubber",
+     "Light jigging (LJ)",
+     "Slow jigging",
+     "Καθετή με ζωντανό",
+     "Tenya"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Popping / stickbait",
+     "Spinning",
+     "Καλαμαριέρα",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "drift",
+    "tech": [
+     "t.ayu",
+     "t.driftbait"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.tenkara",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Μικρό spinner (πέρκα)",
+     "Spinning"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.wacky",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Απίκο"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Μικρό spinner (πέρκα)",
+     "Spinning",
+     "Fly fishing"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "t.ice_bait"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "t.handspear",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "jp-komase",
+   "label": {
+    "el": "Κομασέ (κοφίνι μαλάγρας)",
+    "en": "Komase / bishi (chum basket)",
+    "local": "コマセ釣り / ビシ釣り"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "rig": "r-bishi",
+    "chum": true
+   }
+  },
+  {
+   "id": "jp-kago",
+   "label": {
+    "el": "Κάγκο (φελλός με κοφίνι)",
+    "en": "Kago (float + chum basket)",
+    "local": "カゴ釣り"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "r-bishi",
+    "chum": true
+   }
+  },
+  {
+   "id": "jp-fukase",
+   "label": {
+    "el": "Φουκασέ (ελεύθερος φελλός με μαλάγρα)",
+    "en": "Fukase (free float + chum)",
+    "local": "フカセ釣り"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "r-freefloat",
+    "chum": true
+   }
+  },
+  {
+   "id": "jp-herabuna",
+   "label": {
+    "el": "Χεραμπούνα (απίκο με ζύμη)",
+    "en": "Herabuna (pole + dough)",
+    "local": "ヘラブナ釣り"
+   },
+   "set": {
+    "tech": "Απίκο",
+    "bait": "b-bread"
+   }
+  },
+  {
+   "id": "jp-areatrout",
+   "label": {
+    "el": "Area trout (μικρό κουτάλι)",
+    "en": "Area trout (micro spoon)",
+    "local": "エリアトラウト"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "spoon"
+   }
+  },
+  {
+   "id": "jp-wakasagi",
+   "label": {
+    "el": "Ουακασάγκι (πολυάγκιστρο στον πάγο)",
+    "en": "Wakasagi (ice, multi-hook)",
+    "local": "ワカサギ釣り"
+   },
+   "set": {
+    "tech": "t.ice_bait",
+    "rig": "multi"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Surf casting": "Nage / choi-nage (beach casting)",
+   "Light / ultralight": "Light game (ajing / mebaring)",
+   "b-worm": "Ragworm (aoisome)",
+   "Τσαπαρί": "Sabiki"
+  },
+  "local": {
+   "Τσαπαρί": "サビキ釣り",
+   "Με πλωτήρα": "ウキ釣り",
+   "Ζωντανό δόλωμα": "泳がせ釣り",
+   "Καθετή με ζωντανό": "泳がせ釣り",
+   "Surf casting": "投げ釣り / ちょい投げ",
+   "Βυθού": "胴突き / 底釣り",
+   "Light / ultralight": "ライトゲーム",
+   "Καλαμαριέρα": "エギング",
+   "Jigging": "ジギング",
+   "Spinning": "ルアー（スピニング）",
+   "Texas / Carolina": "テキサスリグ",
+   "Popping / stickbait": "キャスティング（トップ）",
+   "Tai Rubber": "タイラバ",
+   "Tenya": "ひとつテンヤ",
+   "Slow jigging": "スロージギング",
+   "Light jigging (LJ)": "ライトジギング",
+   "Inchiku": "インチク",
+   "Ika Metal": "イカメタル",
+   "Tip run": "ティップラン",
+   "Drifting": "ドテラ流し",
+   "Συρτή αφρού": "ひき縄釣り",
+   "Χταποδιέρα από ακτή": "岸タコ",
+   "t.ayu": "鮎の友釣り",
+   "t.tenkara": "テンカラ",
+   "t.driftbait": "脈釣り",
+   "Soft plastic (black bass)": "ワーム",
+   "Drop shot": "ダウンショット",
+   "t.wacky": "ネコリグ / ワッキー",
+   "Επιφάνειας (topwater)": "トップウォーター",
+   "Απίκο": "のべ竿",
+   "Μικρό spinner (πέρκα)": "スピナー（渓流ルアー）",
+   "b-krill": "オキアミ",
+   "b-mysid": "アミエビ",
+   "b-worm": "青イソメ",
+   "b-bloodworm": "岩イソメ",
+   "b-sardine": "イワシ",
+   "b-horsemack": "アジ",
+   "b-insect": "川虫",
+   "b-ayu": "おとり鮎",
+   "b-bread": "練り餌",
+   "r-bishi": "ビシ / コマセカゴ",
+   "r-freefloat": "フカセ仕掛け",
+   "r-ayu": "友釣り仕掛け",
+   "multi": "胴突き仕掛け",
+   "egi": "エギ",
+   "sutte": "スッテ",
+   "tai": "タイラバ / テンヤ",
+   "sabiki": "サビキ",
+   "fly": "毛鉤 / フライ"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-krill",
+   "b-worm",
+   "b-mysid",
+   "b-squid",
+   "b-prawn",
+   "b-bloodworm",
+   "b-sardine",
+   "b-mussel",
+   "b-crab",
+   "b-bread"
+  ],
+  "V": [
+   "b-horsemack",
+   "b-sardine",
+   "b-prawn",
+   "b-squid"
+  ],
+  "L": [
+   "b-worm",
+   "b-bread",
+   "b-insect",
+   "b-maggot",
+   "b-ayu"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "r-bishi",
+   "float",
+   "r-freefloat",
+   "surf",
+   "single",
+   "tenya",
+   "sinker",
+   "free"
+  ],
+  "V": [
+   "sinker",
+   "float",
+   "free",
+   "r-ayu"
+  ]
+ },
+ "lures": [
+  "egi",
+  "tai",
+  "slow",
+  "jig",
+  "micro",
+  "head",
+  "soft",
+  "sutte",
+  "sabiki",
+  "minnow",
+  "pencil",
+  "popper",
+  "vib",
+  "spoon",
+  "inch",
+  "octo",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "longline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "jp-longline",
+   "action": "hide",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "gear": "longline"
+   },
+   "msg": {
+    "el": "Το παραγάδι απαγορεύεται στους ερασιτέχνες στην Ιαπωνία",
+    "en": "Longlines are banned for recreational anglers in Japan"
+   },
+   "source": {
+    "url": "https://www.jfa.maff.go.jp/j/kanri/attach/pdf/gaikokujin_yugyo-4.pdf",
+    "ref": "Fisheries Agency, 遊漁のルール: 「はえ縄づり等は禁止です」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-boat-castnet",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "gear": "net"
+   },
+   "msg": {
+    "el": "Απαγορεύεται το πεζόβολο από σκάφος",
+    "en": "Cast nets from a boat are banned"
+   },
+   "source": {
+    "url": "https://www.jfa.maff.go.jp/j/kanri/attach/pdf/gaikokujin_yugyo-4.pdf",
+    "ref": "Fisheries Agency, 遊漁のルール: 「船からの投網は禁止です」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-troll",
+   "action": "warn",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "el": "Η συρτή επιτρέπεται μόνο σε ορισμένα νερά/περιόδους· απαγορεύεται σε αρκετούς νομούς",
+    "en": "Trolling is allowed only in some waters and periods; banned in several prefectures"
+   },
+   "source": {
+    "url": "https://www.jfa.maff.go.jp/j/kanri/attach/pdf/gaikokujin_yugyo-4.pdf",
+    "ref": "Fisheries Agency: 「ひき縄づり（トローリング）は実施できる水域と期間が限られます」"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "gear": [
+     "band",
+     "pneumatic",
+     "roller"
+    ]
+   },
+   "msg": {
+    "el": "Το ψαροτούφεκο απαγορεύεται σε πολλούς νομούς· ελέγξτε τους κανόνες του νομού",
+    "en": "Spearguns are banned in many prefectures (hand spear usually allowed); check the prefecture rules"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-rule.html",
+    "ref": "Prefectural 漁業調整規則 vary; verified only for Aomori, Fukuoka, Aichi"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-specified-species",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Haliotis",
+     "Apostichopus",
+     "Holothuroidea",
+     "Anguilla japonica"
+    ]
+   },
+   "msg": {
+    "el": "Αυτί της θάλασσας, αγγούρι και γυαλόχελα απαγορεύονται σε μη αλιείς",
+    "en": "Abalone, sea cucumber and glass eels may not be taken by non-fishers"
+   },
+   "source": {
+    "url": "https://laws.e-gov.go.jp/law/324AC0000000267",
+    "ref": "漁業法 第132条 (特定水産動植物の採捕の禁止); species named on Fukuoka/Kagawa/Aichi pages"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-bass-alive",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Micropterus",
+     "Lepomis macrochirus"
+    ]
+   },
+   "msg": {
+    "el": "Χωροκατακτητικό είδος: μην μεταφέρετε ζωντανό black bass / bluegill",
+    "en": "Invasive species: do not carry black bass / bluegill away alive"
+   },
+   "source": {
+    "url": "https://www.pref.tottori.lg.jp/305482.htm",
+    "ref": "特定外来生物法 (平成16年法律第78号), as stated by Tottori Pref."
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "jp-river-ticket",
+   "action": "info",
+   "when": {
+    "type": [
+     "river",
+     "lake"
+    ]
+   },
+   "msg": {
+    "el": "Σε ποτάμια με αλιευτικά δικαιώματα χρειάζεται εισιτήριο (遊漁券)",
+    "en": "Rivers with fishery rights need a day ticket (遊漁券)"
+   },
+   "source": {
+    "url": "https://www.pref.fukuoka.lg.jp/contents/yugyo-rule.html",
+    "ref": "福岡県漁業調整規則 第34条 (inland: rod, landing net, hand; ticket where fishery rights exist)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

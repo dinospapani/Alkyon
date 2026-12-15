@@ -1,0 +1,420 @@
+{
+ "id": "FI",
+ "extends": [
+  "EU-BALTIC"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "FI",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "fi"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "boat",
+   "river",
+   "shore"
+  ],
+  "hide": [
+   "spear"
+  ],
+  "seasonal": {
+   "ice": {
+    "months": [
+     12,
+     1,
+     2,
+     3,
+     4
+    ],
+    "firstInSeason": true
+   }
+  }
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "t.ice_bait",
+     "Jigging",
+     "t.tipup"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "t.softjig",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_dry",
+     "t.fly_nymph",
+     "t.fly_wet",
+     "t.fly_streamer",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {
+   "Τσαπαρί": "Herring rig (silakkalitka)"
+  },
+  "local": {
+   "t.ice_bait": "pilkkiminen (mormuska)",
+   "Jigging": "jigaus / pilkki jäällä",
+   "t.tipup": "syöttikoukku / pilkkionki",
+   "Τρόλινγκ": "vetouistelu",
+   "Spinning": "heittokalastus / virvelöinti",
+   "Με πλωτήρα": "onginta",
+   "Τσαπαρί": "silakkalitka",
+   "minnow": "vaappu",
+   "spoon": "lusikka",
+   "spin": "lippa",
+   "bal": "tasapainopilkki",
+   "mormy": "mormuska",
+   "b-worm": "mato",
+   "b-maggot": "toukka",
+   "b-chiro": "surviaissääsken toukka"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-worm",
+   "b-herring"
+  ],
+  "V": [],
+  "L": [
+   "b-worm",
+   "b-maggot",
+   "b-chiro",
+   "b-sardine",
+   "b-bread",
+   "b-corn"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "float",
+   "single"
+  ]
+ },
+ "lures": [
+  "minnow",
+  "spoon",
+  "spin",
+  "soft",
+  "troll",
+  "bal",
+  "mormy",
+  "fly",
+  "head"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "fi-spear",
+   "action": "hide",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Απαγορεύονται καμάκι και ψαροντούφεκο",
+    "en": "Harpoons, fish spears and similar pointed gear are prohibited"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/fin169562.pdf",
+    "ref": "Fishing Act 379/2015 § 46(1)(6)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fi-free-right",
+   "action": "info",
+   "when": {
+    "tech": [
+     "Με πλωτήρα",
+     "t.ice_bait",
+     "Jigging",
+     "Τσαπαρί"
+    ]
+   },
+   "msg": {
+    "el": "Πλωτήρας, πάγος και ρέγγα: ελεύθερο δικαίωμα",
+    "en": "Angling, ice fishing and herring jigging (one rod) are free public rights"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/fin169562.pdf",
+    "ref": "Fishing Act 379/2015 § 7(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fi-fee",
+   "action": "info",
+   "when": {
+    "tab": "lure"
+   },
+   "msg": {
+    "el": "Τεχνητά 18-69 ετών: τέλος διαχείρισης",
+    "en": "Lure fishing ages 18-69: fisheries management fee (exempt if 65+ by 31 Dec 2023)"
+   },
+   "source": {
+    "url": "https://www.eraluvat.fi/en/fishing",
+    "ref": "Fishing Act § 7(2), § 79; eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fi-rapids",
+   "action": "info",
+   "when": {
+    "type": "river"
+   },
+   "msg": {
+    "el": "Ορμητικά νερά: άδεια ιδιοκτήτη",
+    "en": "Rapids and flowing water: owner's permit needed; general rights do not apply in migratory-fish rapids"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/fin169562.pdf",
+    "ref": "Fishing Act § 7(3), § 46(1)(7)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fi-wild-trout",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo trutta"
+    ],
+    "fishState": {
+     "adipose": true
+    },
+    "geo": "fi-sea-or-inland-south-64"
+   },
+   "msg": {
+    "el": "Άγρια πέστροφα (με λιπώδες): πλήρως προστατευόμενη",
+    "en": "Wild trout (adipose fin intact): fully protected at sea and inland south of 64°N"
+   },
+   "source": {
+    "url": "https://eraluvat.fi/en/fishing/fisheries-management/minimum-catch-sizes-and-protection-periods.html",
+    "ref": "Fishing Decree via eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fi-trout-clipped",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Salmo trutta"
+    ],
+    "fishState": {
+     "adipose": false
+    }
+   },
+   "msg": {
+    "el": "Πέστροφα κομμένο πτερύγιο: ελάχ. 50 cm",
+    "en": "Clipped trout: min 50 cm; protected 1 Sep-30 Nov in rivers"
+   },
+   "source": {
+    "url": "https://eraluvat.fi/en/fishing/fisheries-management/minimum-catch-sizes-and-protection-periods.html",
+    "ref": "Fishing Decree via eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 50
+   }
+  },
+  {
+   "id": "fi-zander",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Sander lucioperca"
+    ]
+   },
+   "msg": {
+    "el": "Ποταμολάβρακο: ελάχ. 42 cm",
+    "en": "Zander: min 42 cm"
+   },
+   "source": {
+    "url": "https://eraluvat.fi/en/fishing/fisheries-management/minimum-catch-sizes-and-protection-periods.html",
+    "ref": "Fishing Decree via eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "size": {
+    "min": 42
+   }
+  },
+  {
+   "id": "fi-salmon",
+   "action": "limit",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "el": "Σολομός: 60 cm· 2/ημέρα",
+    "en": "Salmon: min 60 cm (50 cm Bay of Bothnia N of 63°30'); 2 per day"
+   },
+   "source": {
+    "url": "https://eraluvat.fi/en/fishing/fisheries-management/minimum-catch-sizes-and-protection-periods.html",
+    "ref": "Fishing Decree via eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "bag": 2,
+   "size": {
+    "min": 60
+   }
+  },
+  {
+   "id": "fi-grayling",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thymallus thymallus"
+    ]
+   },
+   "msg": {
+    "el": "Θύμαλλος: προστασία στη Βαλτική",
+    "en": "Grayling: protected in the Baltic Sea; inland S of 67°N closed 1 Apr-31 May; min 35 cm S / 30 cm N"
+   },
+   "source": {
+    "url": "https://eraluvat.fi/en/fishing/fisheries-management/minimum-catch-sizes-and-protection-periods.html",
+    "ref": "Fishing Decree via eraluvat.fi"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

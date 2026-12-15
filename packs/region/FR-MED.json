@@ -1,0 +1,111 @@
+{
+ "id": "FR-MED",
+ "extends": [
+  "FR",
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "FR",
+  "sub": "MED",
+  "geo": "fr-med"
+ },
+ "langs": [
+  "el",
+  "en",
+  "fr"
+ ],
+ "types": {},
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ],
+  "hide": [
+   "net"
+  ]
+ },
+ "rules": [
+  {
+   "id": "frmed-net",
+   "action": "hide",
+   "when": {
+    "gear": "net"
+   },
+   "msg": {
+    "el": "Μεσόγειος: δίχτυα (trammel) μόνο σε Ατλαντικό/Μάγχη/Β. Θάλασσα",
+    "en": "Mediterranean: trammel net only allowed in Atlantic/Channel/North Sea"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "frmed-register",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Μεσόγειος: εγγραφή για ψαράδες 16+ (τουλάχιστον μία ημέρα πριν), ισχύει 12 μήνες",
+    "en": "Mediterranean: anglers 16+ must register (at least the day before), valid 12 months"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "frmed-declare",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Pagellus bogaraveo",
+     "Coryphaena hippurus"
+    ]
+   },
+   "msg": {
+    "el": "Pagellus bogaraveo και κυνηγός: δήλωση εντός 24 ωρών",
+    "en": "Blackspot seabream and dolphinfish: declare within 24 h"
+   },
+   "source": {
+    "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2087",
+    "ref": "F2087"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

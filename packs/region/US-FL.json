@@ -1,0 +1,336 @@
+{
+ "id": "US-FL",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "FL"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "fl-fresh-spear",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "spear"
+   },
+   "msg": {
+    "en": "No spearing and no speargun in fresh water"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/saltwater/recreational/spearing/",
+    "ref": "FWC spearing rules; FWC freshwater taking fish"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fl-spear-species",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Istiophoridae",
+     "Aetobatus narinari",
+     "Mobula birostris",
+     "Acipenser",
+     "Selachimorpha",
+     "Albula vulpes",
+     "Megalops atlanticus",
+     "Epinephelus itajara",
+     "Centropomus",
+     "Callinectes sapidus",
+     "Epinephelus striatus",
+     "Cynoscion nebulosus",
+     "Sciaenops ocellatus",
+     "Cynoscion regalis",
+     "Menippe mercenaria",
+     "Trachinotus carolinus",
+     "Alectis ciliaris",
+     "Trachinotus falcatus",
+     "Lobotes surinamensis",
+     "Panulirus argus",
+     "Acanthuridae",
+     "Aulostomidae",
+     "Pomacanthidae",
+     "Chaetodontidae",
+     "Diodontidae",
+     "Fistulariidae",
+     "Holocentridae",
+     "Ostraciidae",
+     "Pomacentridae",
+     "Scaridae",
+     "Syngnathidae",
+     "Tetraodontidae",
+     "Balistidae"
+    ]
+   },
+   "msg": {
+    "en": "Spearing prohibited for this species in Florida"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/saltwater/recreational/spearing/",
+    "ref": "FWC spearing: prohibited species"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fl-spear-areas",
+   "action": "info",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "No powerheads, bangsticks or rebreathers. No spearing within 100 yd of public beaches, fishing piers and bridges, 100 ft of jetties, or in Monroe Co. from Long Key north"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/saltwater/recreational/spearing/",
+    "ref": "FWC spearing: gear and areas"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fl-beach-chum",
+   "action": "warn",
+   "when": {
+    "type": "shore",
+    "spot": "beach",
+    "chum": true
+   },
+   "msg": {
+    "en": "Chumming from the beach is prohibited (any species)"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
+    "ref": "FWC shark rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fl-shark",
+   "action": "warn",
+   "when": {
+    "type": [
+     "shore",
+     "boat"
+    ],
+    "species": [
+     "Selachimorpha"
+    ]
+   },
+   "msg": {
+    "en": "Sharks: non-offset non-stainless circle hook with natural bait, no treble/multiple hook, cutting device required; shore anglers 16+ need the free shore-based shark permit"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/saltwater/recreational/sharks/",
+    "ref": "FWC shark rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "fl-fresh-gamebait",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "en": "Live game fish may not be used as bait"
+   },
+   "source": {
+    "url": "https://myfwc.com/fishing/freshwater/regulations/taking-fish/",
+    "ref": "FWC freshwater taking fish"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "boat": [
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "t.kite",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Drifting",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Fly fishing",
+     "Popping / stickbait",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Fly fishing",
+     "Popping / stickbait",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Ζωντανό δόλωμα",
+     "Με πλωτήρα",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Ζωντανό δόλωμα",
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Drifting",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   }
+  ]
+ },
+ "bait": {
+  "B": [
+   "b-prawn",
+   "b-squid",
+   "b-menhaden",
+   "b-pinfish",
+   "b-mullet",
+   "b-sardine",
+   "b-crab",
+   "b-ballyhoo",
+   "b-clam",
+   "b-sandflea",
+   "b-fishstrip"
+  ],
+  "V": [
+   "b-prawn",
+   "b-pinfish",
+   "b-sardine",
+   "b-mullet",
+   "b-crab",
+   "b-menhaden",
+   "b-ballyhoo"
+  ]
+ },
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ }
+}

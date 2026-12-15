@@ -1,0 +1,28 @@
+{
+  "id": "EG",
+  "extends": [],
+  "version": 1,
+  "checked": "2026-12-15",
+  "match": { "country": "EG", "sub": null },
+  "langs": ["el", "en"],
+  "types": { "order": ["boat", "shore", "lake", "spear"], "hide": ["ice", "river"] },
+  "cards": {
+    "boat": [
+      { "card": "cast", "tech": ["Popping / stickbait", "Spinning"] },
+      { "card": "vert", "tech": ["Jigging", "Slow jigging", "Βυθού"] },
+      { "card": "troll", "tech": ["Συρτή αφρού", "Συρτή βυθού"] }
+    ],
+    "shore": [
+      { "card": "surf", "tech": ["Surf casting", "Βυθού"] },
+      { "card": "cast", "tech": ["Spinning"] },
+      { "card": "apiko", "tech": ["Με πλωτήρα"] }
+    ],
+    "lake": [
+      { "card": "cast", "tech": ["Spinning", "Τρόλινγκ"] }
+    ]
+  },
+  "presets": [],
+  "labels": { "el": {}, "en": {}, "local": {} },
+  "rules": [],
+  "noRulesBanner": true
+}

@@ -1,0 +1,808 @@
+{
+ "id": "CY",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "CY",
+  "sub": null,
+  "excludeGeo": "cy-north"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "river",
+   "ice"
+  ]
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή με ζωντανό",
+     "Τσαπαρί",
+     "Slow jigging",
+     "Jigging",
+     "Light jigging (LJ)"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή βυθού",
+     "Συρτή με ζωντανό",
+     "Συρτή με φύλακα",
+     "Συρτή καλαμαριών",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά",
+     "Πρακαρόλα"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Καλαμαριέρα",
+     "Popping / stickbait",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Surf casting",
+     "Πεταχτάρι (πετονιά χειρός)",
+     "Feeder"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Φελλός με ψωμί / ζύμη",
+     "Πεταχτάρι με ψωμί",
+     "Απίκο",
+     "Τσαπαρί",
+     "Εγγλέζικο (waggler)"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Καλαμαριέρα",
+     "Jigging",
+     "Popping / stickbait",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Hair rig"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Soft plastic (black bass)",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "Texas / Carolina / Ned",
+     "Επιφάνειας (topwater)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Χταπόδι με το χέρι",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "cy-katheti-handline",
+   "label": {
+    "el": "Καθετή με πετονιά χειρός",
+    "en": "Hand-line bottom drop"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "gear": "handline"
+   }
+  }
+ ],
+ "labels": {
+  "el": {
+   "Σαλαγκιά": "Σαγλαντζιά",
+   "Βυθού": "Καθετή (βυθού)"
+  },
+  "en": {},
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-sardine",
+   "b-prawn",
+   "b-worm",
+   "b-bogue",
+   "b-cuttle",
+   "b-octopus",
+   "b-bloodworm",
+   "b-bread",
+   "b-limpet",
+   "b-hermit",
+   "b-mussel"
+  ],
+  "V": [
+   "b-picarel",
+   "b-bogue",
+   "b-horsemack",
+   "b-squid",
+   "b-prawn",
+   "b-crab"
+  ],
+  "L": [
+   "b-corn",
+   "b-bread",
+   "b-worm",
+   "b-boilie",
+   "b-pellet",
+   "b-maggot",
+   "b-sardine"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-single",
+   "r-bcast",
+   "r-float",
+   "r-zoka",
+   "r-thieves",
+   "r-keeper",
+   "r-short",
+   "r-surf",
+   "r-apiko",
+   "r-bomb",
+   "r-feeder",
+   "r-tenya",
+   "r-needle"
+  ],
+  "V": [
+   "r-keeper",
+   "r-short",
+   "r-sinker",
+   "r-float",
+   "r-free",
+   "r-thieves",
+   "r-zoka"
+  ]
+ },
+ "lures": [
+  "slow",
+  "jig",
+  "egi",
+  "octo",
+  "tai",
+  "troll",
+  "skirt",
+  "sabiki",
+  "minnow",
+  "pencil",
+  "micro",
+  "soft",
+  "head",
+  "popper",
+  "spoon",
+  "inch"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ],
+  "hide": [
+   "net"
+  ]
+ },
+ "rules": [
+  {
+   "id": "cy-shore-hookline",
+   "action": "hide",
+   "when": {
+    "type": "shore",
+    "gear": [
+     "longline",
+     "net"
+    ]
+   },
+   "msg": {
+    "el": "Από την ακτή επιτρέπεται μόνο καλάμι/πετονιά με αγκίστρι",
+    "en": "From the shore only rod / hook and line is allowed"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "Fisheries Regulations 1990 as amended by ΚΔΠ 416/2019, Reg. 17(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-shore-trap",
+   "action": "warn",
+   "when": {
+    "type": "shore",
+    "gear": "trap"
+   },
+   "msg": {
+    "el": "Ψαροπαγίδες χωρίς σκάφος: μόνο με άδεια, έως 4, με σήμανση",
+    "en": "Fish traps without a boat: licence needed, max 4, marked"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "ΚΔΠ 416/2019, Reg. 19A"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-shore-octoline",
+   "action": "hide",
+   "when": {
+    "type": "shore",
+    "tech": "Χταποδόσχοινο"
+   },
+   "msg": {
+    "el": "Χταποδόσχοινο από ακτή: πιθανώς μη προβλεπόμενο εργαλείο",
+    "en": "Octopus set line from shore: probably gear not provided for"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "ΚΔΠ 416/2019, Reg. 17(4) (interpretation: set line vs hand line not confirmed)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-06-15"
+  },
+  {
+   "id": "cy-boat-longline",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "gear": "longline"
+   },
+   "msg": {
+    "el": "Μόνο παραγάδι βυθού: έως 2 × 200 αγκίστρια, με σήμανση· όχι παραγάδι επιφανείας",
+    "en": "Bottom longline only: max 2 × 200 hooks, marked; no surface longline"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnkon-adeion-alieias-thalassa/",
+    "ref": "DFMR recreational licence terms 2026 (v3.0, 30/12/2025) — v3.0 (30/12/2025) confirmed current on gov.cy 15/12/2026; content as summarised in app laws-local.js (checked 11/11/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-boat-longline-days",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "gear": "longline",
+    "weekday": {
+     "not": [
+      "tue-12:00..wed-12:00",
+      "fri-12:00..sun-12:00",
+      "holidayEve-12:00..+24h"
+     ]
+    },
+    "date": {
+     "notIn": {
+      "from": "07-01",
+      "to": "08-31",
+      "recurring": true
+     }
+    }
+   },
+   "msg": {
+    "el": "Παραγάδι βυθού: μόνο 12:00 Τρίτης/Παρασκευής/Σαββάτου/παραμονής αργίας ως 12:00 επομένης (Ιούλ–Αύγ ελεύθερα)",
+    "en": "Bottom longline: only 12:00 Tue/Fri/Sat/eve of holiday to 12:00 next day (Jul–Aug free)"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnkon-adeion-alieias-thalassa/",
+    "ref": "DFMR recreational licence terms 2026 — v3.0 (30/12/2025) confirmed current on gov.cy 15/12/2026; content as summarised in app laws-local.js (checked 11/11/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-boat-octo-days",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "card": "octo",
+    "weekday": {
+     "not": [
+      "mon",
+      "wed",
+      "sat",
+      "sun",
+      "holiday"
+     ]
+    },
+    "date": {
+     "notIn": {
+      "from": "07-01",
+      "to": "08-31",
+      "recurring": true
+     }
+    }
+   },
+   "msg": {
+    "el": "Σαγλαντζιά/χταπόδι στο σκάφος: μόνο μέρα, Δευ/Τετ/Σαβ/Κυρ/αργίες (Ιούλ–Αύγ ελεύθερα)",
+    "en": "Octopus jig / octopus on board: daytime, Mon/Wed/Sat/Sun/holidays only (Jul–Aug free)"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnkon-adeion-alieias-thalassa/",
+    "ref": "DFMR recreational licence terms 2026 — v3.0 (30/12/2025) confirmed current on gov.cy 15/12/2026; content as summarised in app laws-local.js (checked 11/11/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-boat-limits",
+   "action": "limit",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "el": "Ανά σκάφος: 10 kg, ή 5 kg + 1 ψάρι, ή 3 μακρύπτεροι + 5 kg",
+    "en": "Per boat: 10 kg, or 5 kg + 1 fish, or 3 albacore + 5 kg"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "ΚΔΠ 416/2019, Reg. 17B(1)(ε)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-spear-limits",
+   "action": "limit",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο: 5 kg + 1 ψάρι ανά αλιέα",
+    "en": "Spearfishing: 5 kg + 1 fish per fisher"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "ΚΔΠ 416/2019, Reg. 17B(1)(ε)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-spear-light",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "light": true
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο με φως απαγορεύεται",
+    "en": "Spearfishing with a light is prohibited"
+   },
+   "source": {
+    "url": "https://www.cylaw.org/KDP/data/2019_1_416.pdf",
+    "ref": "ΚΔΠ 416/2019, Reg. 17(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "light": true
+   },
+   "msg": {
+    "el": "Φωτεινές πηγές για ψάρεμα απαγορεύονται",
+    "en": "Lights for fishing are prohibited"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnkon-adeion-alieias-thalassa/",
+    "ref": "DFMR recreational licence terms 2026 — v3.0 (30/12/2025) confirmed current on gov.cy 15/12/2026; content as summarised in app laws-local.js (checked 11/11/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-protected-pelagics",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Thunnus thynnus",
+     "Xiphias gladius",
+     "Selachimorpha",
+     "Batoidea"
+    ]
+   },
+   "msg": {
+    "el": "Κόκκινος τόνος, ξιφίας, καρχαρίες και σελάχια: απαγορεύεται η αλιεία/κατοχή, απελευθέρωση",
+    "en": "Bluefin tuna, swordfish, sharks and rays: no fishing/keeping, release"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnkon-adeion-alieias-thalassa/",
+    "ref": "DFMR recreational licence terms 2026 §8 — v3.0 (30/12/2025) confirmed current on gov.cy 15/12/2026; content as summarised in app laws-local.js (checked 11/11/2026)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-shore-only",
+   "action": "hide",
+   "when": {
+    "type": "lake",
+    "platform": [
+     "boat",
+     "kayak",
+     "bellyboat"
+    ]
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: μόνο από την όχθη",
+    "en": "Reservoirs: from the bank only"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-onehook",
+   "action": "validate",
+   "when": {
+    "type": "lake",
+    "hooks": {
+     "gt": 1
+    },
+    "lure": null
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: ένα καλάμι, ένα αγκίστρι (το τριπλό μετρά για ένα)",
+    "en": "Reservoirs: one rod, one hook (a treble counts as one)"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-hours",
+   "action": "warn",
+   "when": {
+    "type": "lake",
+    "time": "night",
+    "sunMarginMin": 60
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: μόνο από 1 ώρα πριν την ανατολή ως 1 ώρα μετά τη δύση",
+    "en": "Reservoirs: only from 1 h before sunrise to 1 h after sunset"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-release",
+   "action": "forceRelease",
+   "when": {
+    "type": "lake",
+    "species": [
+     "Cyprinus carpio",
+     "Micropterus salmoides",
+     "Anguilla anguilla",
+     "Scardinius erythrophthalmus"
+    ]
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: κυπρίνος, λαυράκι (black bass), χέλι, κοκκινοφτέρα επιστρέφονται",
+    "en": "Reservoirs: carp, black bass, eel and rudd must be released"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-pike-kill",
+   "action": "mustKill",
+   "when": {
+    "type": "lake",
+    "species": [
+     "Esox lucius"
+    ]
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: η τούρνα δεν επιστρέφεται",
+    "en": "Reservoirs: pike must not be returned"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-recfishing",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Η Κύπρος χρησιμοποιεί την εφαρμογή RecFishing της ΕΕ για ημερήσια δήλωση ορισμένων ειδών",
+    "en": "Cyprus uses the EU RecFishing app for daily reporting of certain species"
+   },
+   "source": {
+    "url": "https://oceans-and-fisheries.ec.europa.eu/news/questions-and-answers-recfishing-2026-01-12_en",
+    "ref": "Reg. (EU) 2023/2842 (revised Control Reg.), applicable 10/01/2026; EC Q&A"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-east-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "cy-dam-bag",
+   "action": "limit",
+   "when": {
+    "type": "lake",
+    "species": [
+     "Sander lucioperca",
+     "Oncorhynchus mykiss",
+     "Acipenser"
+    ]
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: έως 2 λουτσιόπερκες, 5 πέστροφες, 1 οξύρυγχος· σύνολο έως 5 ψάρια τη μέρα",
+    "en": "Reservoirs: up to 2 pikeperch, 5 trout, 1 sturgeon; 5 fish a day in total"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026) — wording in the PDF is ambiguous (missing comma); confirm with DFMR"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-size",
+   "action": "limit",
+   "when": {
+    "type": "lake",
+    "species": [
+     "Oncorhynchus mykiss",
+     "Acipenser"
+    ],
+    "size": {
+     "min": {
+      "Oncorhynchus mykiss": 20,
+      "Acipenser": 70
+     }
+    }
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: πέστροφα ≥ 20 cm, οξύρυγχος ≥ 70 cm",
+    "en": "Reservoirs: trout at least 20 cm, sturgeon at least 70 cm"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-nofloat",
+   "action": "hide",
+   "when": {
+    "type": "lake",
+    "deploy": [
+     "drone",
+     "baitboat",
+     "kite",
+     "balloon"
+    ]
+   },
+   "msg": {
+    "el": "Υδατοφράκτες: απαγορεύονται τηλεκατευθυνόμενα και πλωτά μέσα",
+    "en": "Reservoirs: no remote-controlled or floating devices"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-achna",
+   "action": "info",
+   "when": {
+    "type": "lake",
+    "geo": "cy-dam-achna",
+    "date": {
+     "from": "01-01",
+     "to": "06-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Άχνα: κλειστή 1/1–30/6· Άχνα και Πολεμίδια: όλα τα ψάρια επιστρέφονται ζωντανά",
+    "en": "Achna closed 1 Jan–30 Jun; Achna and Polemidia: every fish goes back alive"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  },
+  {
+   "id": "cy-dam-closed",
+   "action": "info",
+   "when": {
+    "type": "lake",
+    "geo": "cy-dams-closed"
+   },
+   "msg": {
+    "el": "Κλειστοί: Αργάκα, Μαυροκόλυμπος, Λύμπια, Ξυλιάτος, Καλοπαναγιώτης, Παλαιχώρι",
+    "en": "Closed reservoirs: Argaka, Mavrokolympos, Lympia, Xyliatos, Kalopanagiotis, Palaichori"
+   },
+   "source": {
+    "url": "https://www.gov.cy/moa-dfmr/documents/oroi-erasitechnikon-adeion-alieias-ydatofraktes/",
+    "ref": "DFMR: Όροι άδειας ερασιτεχνικής αλιείας σε υδατοφράκτες 2026 (PDF, read in Chrome 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome",
+   "expires": "2026-12-31",
+   "reviewBy": "2027-01-31"
+  }
+ ],
+ "noRulesBanner": false
+}

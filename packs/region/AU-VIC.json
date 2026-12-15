@@ -1,0 +1,142 @@
+{
+ "id": "AU-VIC",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "VIC"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "vic-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "lines": {
+     "gt": 4
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 4 πετονιές",
+    "en": "Marine: max 4 lines per person"
+   },
+   "source": {
+    "url": "https://vfa.vic.gov.au/recreational-fishing/recreational-fishing-guide/marine-fishing-equipment/using-equipment-in-marine-waters",
+    "ref": "VFA marine equipment (updated 21 May 2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "vic-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "hooks": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 2 αγκίστρια ή 1 τσαπαρί ανά πετονιά",
+    "en": "Max 2 hooks or 1 bait jig (≤6 unbaited lures, hooks <2 cm) per line"
+   },
+   "source": {
+    "url": "https://vfa.vic.gov.au/recreational-fishing/recreational-fishing-guide/marine-fishing-equipment/using-equipment-in-marine-waters",
+    "ref": "VFA marine equipment"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "vic-attended",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "el": "Οι πετονιές σε οπτική επαφή και εντός 50 μ.",
+    "en": "Lines must be in sight and within 50 m"
+   },
+   "source": {
+    "url": "https://vfa.vic.gov.au/recreational-fishing/recreational-fishing-guide/marine-fishing-equipment/using-equipment-in-marine-waters",
+    "ref": "VFA marine equipment"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "vic-spear-zones",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "geo": [
+     "vic-jetty-30m",
+     "vic-rivermouth-30m",
+     "vic-marine-np"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται ψαροτούφεκο εντός 30 μ. από προβλήτες/εκβολές",
+    "en": "Spear guns banned within 30 m of jetties and creek/river mouths, and in marine national parks/sanctuaries"
+   },
+   "source": {
+    "url": "https://vfa.vic.gov.au/recreational-fishing/recreational-fishing-guide/marine-fishing-equipment/using-equipment-in-marine-waters",
+    "ref": "VFA marine equipment"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

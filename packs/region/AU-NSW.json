@@ -1,0 +1,281 @@
+{
+ "id": "AU-NSW",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "NSW"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "nsw-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "lines": {
+     "gt": 4
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 4 πετονιές ανά άτομο",
+    "en": "Max 4 lines per person (coastal waters)"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "Fisheries Management (General) Regulation 2019 cl 43(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 3 αγκίστρια (ή σειρές ≤5) ανά πετονιά",
+    "en": "Max 3 hooks (or gangs of ≤5) per line; one hand-held jig line may carry 6 hook-lures"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 43(1)-(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-inland-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Εσωτερικά νερά: μέχρι 2 πετονιές με 2 αγκίστρια",
+    "en": "Inland waters: max 2 lines, 2 hooks each"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 43(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-driftline",
+   "action": "warn",
+   "when": {
+    "gear": "longline"
+   },
+   "msg": {
+    "el": "Απαγορεύονται οι ελεύθερες πετονιές σε σημαδούρα",
+    "en": "Drift lines (float-borne lines not held or secured) are banned"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 44(2)-(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Ψαροτούφεκο: μόνο με αναπνευστήρα",
+    "en": "Spearfishing: snorkel only (scuba only for scallops and sea urchins)"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 51"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-spear-inland",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "card": "spear"
+   },
+   "msg": {
+    "el": "Όλα τα εσωτερικά νερά κλειστά για ψαροτούφεκο",
+    "en": "All inland waters are closed to spearfishing"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 52(1)(a)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-spear-light",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται ψαροτούφεκο με φως",
+    "en": "Spear guns aided by lights are banned"
+   },
+   "source": {
+    "url": "https://www.legislation.nsw.gov.au/regulations/2019-407.pdf",
+    "ref": "cl 52(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-spear-groper",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Achoerodus viridis",
+     "Achoerodus gouldii"
+    ]
+   },
+   "msg": {
+    "el": "Ο groper δεν επιτρέπεται με ψαροτούφεκο",
+    "en": "Groper may not be speared"
+   },
+   "source": {
+    "url": "https://www.dpi.nsw.gov.au/fishing/recreational/resources/spearfishing",
+    "ref": "NSW DPI spearfishing rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-bass-closed",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Percalates novemaculeata",
+     "Percalates colonorum"
+    ],
+    "type": [
+     "river",
+     "shore",
+     "boat"
+    ],
+    "date": {
+     "from": "05-01",
+     "to": "08-31",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Μηδενικό όριο 1/5–31/8",
+    "en": "Australian bass / estuary perch: zero bag 1 May–31 Aug in rivers and estuaries"
+   },
+   "source": {
+    "url": "https://dpird-web.matrix.squiz.cloud/__data/assets/pdf_file/0008/711890/18842-NSW-Rec-Fishing-Guide-DL-Saltwater-20250813v1.pdf",
+    "ref": "NSW Rec Fishing Guide Oct 2025"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "nsw-fee",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Απαιτείται τέλος ερασιτεχνικής αλιείας NSW",
+    "en": "NSW Recreational Fishing Fee required (incl. spearfishing and bait collecting)"
+   },
+   "source": {
+    "url": "https://dpird-web.matrix.squiz.cloud/__data/assets/pdf_file/0008/711890/18842-NSW-Rec-Fishing-Guide-DL-Saltwater-20250813v1.pdf",
+    "ref": "NSW Rec Fishing Guide Oct 2025"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

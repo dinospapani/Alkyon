@@ -1,0 +1,461 @@
+{
+ "id": "SI",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "SI",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "sl"
+ ],
+ "types": {
+  "order": [
+   "river",
+   "lake",
+   "shore",
+   "boat",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "river": [
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Βυθού",
+     "Surf casting"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Μπολονέζ"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Καλαμαριέρα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Καλαμαριέρα"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "Fly fishing": "Muharjenje",
+   "t.fly_nymph": "Nimfa",
+   "t.fly_dry": "Suha muha"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-worm",
+   "b-prawn",
+   "b-mussel",
+   "b-sardine",
+   "b-squid",
+   "b-bread"
+  ],
+  "V": [],
+  "L": [
+   "b-maggot",
+   "b-corn",
+   "b-worm",
+   "b-boilie",
+   "b-bread"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-single",
+   "r-float",
+   "r-bomb"
+  ],
+  "V": []
+ },
+ "lures": [
+  "egi",
+  "soft",
+  "minnow",
+  "spoon",
+  "spin",
+  "fly",
+  "jig"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "net",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "si-hooks-only",
+   "action": "hide",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Μόνο αγκίστρια (και καλαμαριέρες)",
+    "en": "Hooks (and cephalopod jigs) only"
+   },
+   "source": {
+    "url": "https://tax-fin-lex.si/Dokument/Podrobnosti/7990e5c9-057c-4b1b-8d09-e3348aebecd2",
+    "ref": "Pravilnik o prostočasnem ribolovu na morju (Uradni list RS 64/2008), Art. 2"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "lines": {
+     "gt": 2
+    },
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "el": "Έως 2 πετονιές με έως 3 αγκίστρια/καλαμαριέρες",
+    "en": "Max 2 lines with max 3 hooks or jigs each"
+   },
+   "source": {
+    "url": "https://tax-fin-lex.si/Dokument/Podrobnosti/7990e5c9-057c-4b1b-8d09-e3348aebecd2",
+    "ref": "Pravilnik o prostočasnem ribolovu na morju (Uradni list RS 64/2008), Art. 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-livebait",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανά σπονδυλωτά ως δόλωμα: πιθανώς απαγορεύονται (ασαφής διατύπωση)",
+    "en": "Live vertebrates as bait: probably banned (wording ambiguous)"
+   },
+   "source": {
+    "url": "https://tax-fin-lex.si/Dokument/Podrobnosti/7990e5c9-057c-4b1b-8d09-e3348aebecd2",
+    "ref": "Pravilnik o prostočasnem ribolovu na morju (Uradni list RS 64/2008), Art. 5(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15",
+   "note": "'ni dovoljeno ... z živimi vretenčarji in naravnimi vabami, ki izvirajo iz živali, ki so ogrožene ali zavarovane' – the protected-species clause may limit the whole ban. Warn, not hide, until the ministry confirms."
+  },
+  {
+   "id": "si-spear",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο μόνο από ανατολή ως δύση, σε άπνοια· φακός επιτρέπεται",
+    "en": "Spearfishing sunrise to sunset only, breath-hold; torch allowed"
+   },
+   "source": {
+    "url": "https://tax-fin-lex.si/Dokument/Podrobnosti/7990e5c9-057c-4b1b-8d09-e3348aebecd2",
+    "ref": "Pravilnik o prostočasnem ribolovu na morju (Uradni list RS 64/2008), Art. 6(1)-(2)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Όχι αναπνευστική συσκευή (ούτε στο σκάφος)",
+    "en": "No breathing apparatus (not even on the boat)"
+   },
+   "source": {
+    "url": "https://tax-fin-lex.si/Dokument/Podrobnosti/7990e5c9-057c-4b1b-8d09-e3348aebecd2",
+    "ref": "Pravilnik o prostočasnem ribolovu na morju (Uradni list RS 64/2008), Art. 6(3)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-licence",
+   "action": "info",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "el": "Σκάφος: ημερήσια/εβδομαδιαία άδεια· από ακτή χωρίς άδεια",
+    "en": "Boat: daily/weekly licence; shore: no licence"
+   },
+   "source": {
+    "url": "https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/rekreacijski-morski-ribolov",
+    "ref": "SPOT gov portal (updated 27/9/2023)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-bag",
+   "action": "limit",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "el": "Έως 5 kg/ημέρα (ή 1 ψάρι >5 kg)",
+    "en": "Max 5 kg/day (or one fish over 5 kg)"
+   },
+   "source": {
+    "url": "https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/rekreacijski-morski-ribolov",
+    "ref": "SPOT gov portal"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-snag",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "el": "Απαγορεύεται τριπλό αγκίστρι για τράβηγμα (snagging)",
+    "en": "Treble snag (jerk) hook banned"
+   },
+   "source": {
+    "url": "https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/rekreacijski-morski-ribolov",
+    "ref": "SPOT gov portal ('trnek trojček na poteg')"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "si-zones",
+   "action": "info",
+   "when": {
+    "type": [
+     "shore",
+     "spear"
+    ],
+    "date": {
+     "from": "05-01",
+     "to": "10-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Όχι σε ακτές κολύμβησης 1/5–30/10, λιμάνια, <50 m από δίχτυα",
+    "en": "Not at bathing areas 1 May–30 Oct, ports, or within 50 m of marked nets"
+   },
+   "source": {
+    "url": "https://spot.gov.si/sl/dejavnosti-in-poklici/dejavnosti/rekreacijski-morski-ribolov",
+    "ref": "SPOT gov portal"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

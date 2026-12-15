@@ -1,0 +1,186 @@
+{
+ "id": "CA-ON",
+ "extends": [
+  "CA"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "CA",
+  "sub": "ON"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "boat",
+   "shore"
+  ]
+ },
+ "rules": [
+  {
+   "id": "on-bmz",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow",
+     "b-leech"
+    ]
+   },
+   "msg": {
+    "en": "Bait Management Zones: no moving baitfish/leeches between BMZs; receipt outside home BMZ; use within 2 weeks"
+   },
+   "source": {
+    "url": "https://www.ontario.ca/document/ontario-fishing-regulations-summary/bait",
+    "ref": "Ontario fishing regulations summary, Bait"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-crayfish",
+   "action": "info",
+   "when": {
+    "bait": [
+     "b-crayfish"
+    ]
+   },
+   "msg": {
+    "en": "Crayfish: use only in the water where caught"
+   },
+   "source": {
+    "url": "https://www.ontario.ca/document/ontario-fishing-regulations-summary/bait",
+    "ref": "Ontario fishing regulations summary, Bait"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-lines",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "lines": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "en": "One line (2 from a boat on the Great Lakes)"
+   },
+   "source": {
+    "url": "https://www.ontario.ca/page/rules-using-fishing-tackle",
+    "ref": "Ontario, Rules for using fishing tackle"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-ice-lines",
+   "action": "validate",
+   "when": {
+    "type": "ice",
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "en": "Ice: 2 lines, within 60 m and in clear view"
+   },
+   "source": {
+    "url": "https://www.ontario.ca/page/rules-using-fishing-tackle",
+    "ref": "Ontario, Rules for using fishing tackle"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 4
+    }
+   },
+   "msg": {
+    "en": "Max 4 hooks per line; each lure hook counts"
+   },
+   "source": {
+    "url": "https://www.ontario.ca/page/rules-using-fishing-tackle",
+    "ref": "Ontario, Rules for using fishing tackle"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-speargun",
+   "action": "hide",
+   "when": {
+    "card": "spear",
+    "gear": "speargun"
+   },
+   "msg": {
+    "en": "Spear guns are prohibited in Ontario"
+   },
+   "source": {
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-237/FullText.html",
+    "ref": "Ontario Fishery Regulations 2007 (SOR/2007-237), prohibited gear (e)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "on-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "Hand spear only for listed species, zones and seasons"
+   },
+   "source": {
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-2007-237/FullText.html",
+    "ref": "SOR/2007-237 Schedule 6 (not read)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

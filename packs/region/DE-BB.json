@@ -1,0 +1,80 @@
+{
+ "id": "DE-BB",
+ "extends": [
+  "DE"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "DE",
+  "sub": "BB"
+ },
+ "rules": [
+  {
+   "id": "bb-live",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ζωντανό ψάρι-δόλωμα απαγορεύεται (εκτός ειδικής άδειας)",
+    "en": "Live fish as bait is prohibited (authority may allow exceptions for named waters)"
+   },
+   "source": {
+    "url": "https://bravors.brandenburg.de/de/verordnungen-213998",
+    "ref": "BbgFischO § 6 Abs. 1 (as amended 2009)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bb-spear",
+   "action": "hide",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Απαγορεύονται καμάκια",
+    "en": "Harpoons and spears are banned"
+   },
+   "source": {
+    "url": "https://bravors.brandenburg.de/de/verordnungen-213998",
+    "ref": "BbgFischO § 4 Abs. 1 Nr. 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bb-rods",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 2
+    }
+   },
+   "msg": {
+    "el": "Έως 2 καλάμια· 1 με spinning/μύγα",
+    "en": "Max 2 rods; only 1 when spinning or fly fishing"
+   },
+   "source": {
+    "url": "https://bravors.brandenburg.de/de/verordnungen-213998",
+    "ref": "BbgFischO § 7 Abs. 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

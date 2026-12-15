@@ -1,0 +1,10 @@
+{
+  "id": "CY", "name": ["Κύπρος", "Cyprus"], "embed": true, "basins": ["m"], "checked": "2026-11-11",
+  "src": [{ "u": "https://www.gov.cy/moa-dfmr/documents/", "n": ["ΤΑΘΕ: Όροι ερασιτεχνικής άδειας αλιείας 2026", "DFMR: 2026 recreational fishing licence terms"] }],
+  "parts": { "zones": ["region-cy"], "species": ["species-cy100", "species-cy100-en"] },
+  "subs": [
+    { "id": "CY-N", "sub": "N", "extends": [], "checked": null, "laws": "none", "geo": "cy-north",
+      "note": ["Εδώ δεν δείχνουμε τους κανόνες της Κυπριακής Δημοκρατίας. Έλεγξε τους τοπικούς κανόνες.", "Republic of Cyprus rules are not shown here. Check the local rules."],
+      "parts": {} }
+  ]
+}

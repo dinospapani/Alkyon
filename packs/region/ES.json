@@ -1,0 +1,596 @@
+{
+ "id": "ES",
+ "extends": [
+  "EU-MED"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "ES",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en",
+  "es"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "lake",
+   "spear",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Light / ultralight",
+     "Texas / Carolina",
+     "Καλαμαριέρα",
+     "Jigging",
+     "Popping / stickbait"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Μπολονέζ",
+     "Εγγλέζικο (waggler)",
+     "Απίκο",
+     "Πεταχτάρι με ψωμί"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Χταποδιέρα από ακτή"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Slow jigging",
+     "Καθετή βαθιά",
+     "Καθετή με ζωντανό",
+     "Light jigging (LJ)"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή βυθού",
+     "Συρτή με ζωντανό",
+     "t.biggame"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "Καλαμαριέρα",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift"
+    ]
+   },
+   {
+    "card": "octo",
+    "tech": [
+     "Σαλαγκιά"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Waggler",
+     "Ψωμί στην επιφάνεια (κυπρίνος)"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "pred",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Μικρό spinner (πέρκα)",
+     "Drop shot",
+     "t.deadbait",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Drop shot",
+     "Επιφάνειας (topwater)",
+     "Spinning",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Hair rig",
+     "Feeder / κυπρίνος",
+     "Method feeder",
+     "Βυθού με δόλωμα",
+     "t.clonk"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.trot",
+     "Μικρό spinner (πέρκα)"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βουτιά από πάνω (πτώση)",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "es-volantin",
+   "label": {
+    "el": "Volantín (πετονιά βυθού)",
+    "en": "Volantín (bottom hand line)",
+    "es": "Volantín"
+   },
+   "set": {
+    "tech": "Βυθού",
+    "gear": "handline"
+   }
+  },
+  {
+   "id": "es-rockfishing",
+   "label": {
+    "el": "Rockfishing",
+    "en": "Rockfishing (soft plastics on rocks)",
+    "es": "Rockfishing"
+   },
+   "set": {
+    "tech": "Texas / Carolina",
+    "lure": "soft"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {
+   "t.chum_drift": "Brumeo",
+   "card:troll": "Curricán",
+   "t.biggame": "Curricán de altura",
+   "Βυθού": "Fondo",
+   "Με πλωτήρα": "Pesca al corcho / boya",
+   "r-multi": "Chambel",
+   "egi": "Potera",
+   "octo": "Pulpera",
+   "Drifting": "Pesca a la deriva",
+   "Αναμονή": "Espera",
+   "Τρύπες και φωλιές": "Agujero",
+   "Περιπλάνηση": "Recorrido",
+   "Βαθιά κατάδυση": "Pesca en azul",
+   "t.clonk": "Clonk",
+   "Fly fishing": "Pesca a mosca",
+   "Soft plastic (black bass)": "Vinilos (black bass)"
+  }
+ },
+ "bait": {
+  "B": [
+   "b-worm",
+   "b-glycera",
+   "b-bloodworm",
+   "b-razor",
+   "b-mussel",
+   "b-prawn",
+   "b-sardine",
+   "b-squid",
+   "b-crab",
+   "b-bread",
+   "b-mackerel"
+  ],
+  "V": [
+   "b-bogue",
+   "b-mackerel",
+   "b-horsemack",
+   "b-mullet",
+   "b-squid",
+   "b-prawn"
+  ],
+  "L": [
+   "b-corn",
+   "b-boilie",
+   "b-pellet",
+   "b-worm",
+   "b-maggot",
+   "b-bread"
+  ],
+  "liveFresh": []
+ },
+ "rigs": {
+  "B": [
+   "r-multi",
+   "r-surf",
+   "r-float",
+   "r-bomb",
+   "r-feeder",
+   "r-keeper",
+   "r-free",
+   "r-single",
+   "r-subfloat"
+  ],
+  "V": [
+   "r-keeper",
+   "r-float",
+   "r-free",
+   "r-sinker",
+   "r-short",
+   "r-thieves"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "crank",
+  "jerk",
+  "spin",
+  "vib",
+  "pencil",
+  "popper",
+  "minnow",
+  "jig",
+  "slow",
+  "egi",
+  "octo",
+  "troll",
+  "skirt",
+  "frog",
+  "fly"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ],
+  "hide": [
+   "net",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "es-gear",
+   "action": "hide",
+   "when": {
+    "type": "boat",
+    "gear": [
+     "net",
+     "longline",
+     "trap"
+    ]
+   },
+   "msg": {
+    "el": "Επιτρέπονται μόνο πετονιά χειρός, καλάμι, συρτή, volantín, potera",
+    "en": "Only hand line, rod, trolling line, volantín and squid jig allowed"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 Art. 11(1) (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται η προσέλκυση με φώτα· επιτρέπεται brumeo με μικρά πελαγικά",
+    "en": "Attracting fish with lights banned; chumming (brumeo) with small pelagics allowed"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-reels",
+   "action": "info",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "el": "Έως 2 ηλεκτρικά μηχανάκια ανά σκάφος",
+    "en": "Max 2 electric reels per boat"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-distance",
+   "action": "info",
+   "when": {
+    "type": "boat"
+   },
+   "msg": {
+    "el": "300 m από επαγγελματικά σκάφη, 500 m για τόνο με καλάμι",
+    "en": "300 m from professional boats; 500 m when tuna fishing with rod"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-annexI",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore",
+     "spear"
+    ]
+   },
+   "msg": {
+    "el": "Μόνο είδη του Παραρτήματος I",
+    "en": "Only Annex I species may be caught"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 Annex I (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-bft",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Thunnus thynnus"
+    ]
+   },
+   "msg": {
+    "el": "Τόνος: ειδική άδεια 3 ετών και μηνιαία δήλωση (5 πρώτες ημέρες)",
+    "en": "Bluefin: specific 3-year authorisation and monthly declaration (first 5 days)"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 Art. 10(1),(3) (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-spear-night",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Ψαροντούφεκο όχι από δύση ως ανατολή· φακός χειρός επιτρέπεται",
+    "en": "Spearfishing not sunset to sunrise; hand torch allowed"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-spear-scuba",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "el": "Όχι ψαροντούφεκο και αναπνευστική συσκευή μαζί στο σκάφος",
+    "en": "No spear gear together with breathing apparatus on board"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-spear-buoy",
+   "action": "info",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Σημαδούρα, έως 25 m· όχι οπλισμένο εκτός νερού, όχι scooter",
+    "en": "Buoy, stay within 25 m; gun not loaded out of water; no scooters"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 Art. 15 + MAPA (BOE consolidated text, last update 20/11/2026, read 15/12/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-west-med+claude-chrome",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "es-catch-report",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore",
+     "spear"
+    ],
+    "species": [
+     "Thunnus thynnus",
+     "Thunnus alalunga",
+     "Thunnus obesus",
+     "Xiphias gladius",
+     "Makaira",
+     "Tetrapturus",
+     "Istiophorus albicans",
+     "Merluccius merluccius",
+     "Pagellus bogaraveo",
+     "Dicentrarchus labrax",
+     "Gadus morhua",
+     "Pollachius pollachius",
+     "Solea solea",
+     "Coryphaena hippurus"
+    ]
+   },
+   "msg": {
+    "el": "Ισπανία: δήλωση αλιεύματος (κράτηση ή απελευθέρωση) στην εφαρμογή του Υπουργείου μέσα σε 24 ώρες",
+    "en": "Spain: report this catch (kept or released) in the Ministry app within 24 hours"
+   },
+   "source": {
+    "url": "https://www.boe.es/buscar/act.php?id=BOE-A-2011-6099",
+    "ref": "RD 347/2011 Art. 3 bis(2) + Annex II, added by RD 214/2026 (in force 20/03/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "claude-chrome"
+  }
+ ],
+ "noRulesBanner": false
+}

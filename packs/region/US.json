@@ -1,0 +1,737 @@
+{
+ "id": "US",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "boat",
+   "shore",
+   "river",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Drifting",
+     "Jigging"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger",
+     "t.spider"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Drifting",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού",
+     "Συρτή με downrigger"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό",
+     "t.kite"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Jigging",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα",
+     "Τσαπαρί"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_nymph",
+     "t.fly_dry",
+     "t.fly_streamer",
+     "t.fly_wet",
+     "t.fly_spey"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "t.trot"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.backtroll"
+    ]
+   }
+  ],
+  "ice": [
+   {
+    "card": "ice",
+    "tech": [
+     "Jigging",
+     "t.tipup",
+     "t.deadstick",
+     "t.ice_bait",
+     "t.ice_spear"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Περιπλάνηση",
+     "Αναμονή",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "us-sight",
+   "label": {
+    "en": "Sight fishing (flats)"
+   },
+   "set": {
+    "tech": "Spinning",
+    "spot": "flats"
+   }
+  },
+  {
+   "id": "us-crank",
+   "label": {
+    "en": "Cranking"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "crank"
+   }
+  },
+  {
+   "id": "us-jerk",
+   "label": {
+    "en": "Jerkbait"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "jerk"
+   }
+  },
+  {
+   "id": "us-spinnerbait",
+   "label": {
+    "en": "Spinnerbait / chatterbait"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "chatter"
+   }
+  },
+  {
+   "id": "us-swimbait",
+   "label": {
+    "en": "Swimbait"
+   },
+   "set": {
+    "tech": "Spinning",
+    "lure": "swim"
+   }
+  },
+  {
+   "id": "us-shaky",
+   "label": {
+    "en": "Shaky head"
+   },
+   "set": {
+    "tech": "t.wacky",
+    "lure": "head"
+   }
+  },
+  {
+   "id": "us-lindy",
+   "label": {
+    "en": "Lindy / live-bait rigging (walleye)"
+   },
+   "set": {
+    "tech": "Βυθού με δόλωμα",
+    "rig": "sinker"
+   }
+  },
+  {
+   "id": "us-harness",
+   "label": {
+    "en": "Crawler harness"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-harness"
+   }
+  },
+  {
+   "id": "us-bouncer",
+   "label": {
+    "en": "Bottom bouncer"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-bouncer"
+   }
+  },
+  {
+   "id": "us-santee",
+   "label": {
+    "en": "Catfish drifting (Santee rig)"
+   },
+   "set": {
+    "tech": "Drifting",
+    "rig": "r-santee"
+   }
+  },
+  {
+   "id": "us-fluke",
+   "label": {
+    "en": "Fluke drift (bucktail + teaser)"
+   },
+   "set": {
+    "tech": "Drifting",
+    "rig": "r-fluke",
+    "lure": "bucktail"
+   }
+  },
+  {
+   "id": "us-planer",
+   "label": {
+    "en": "Planer boards"
+   },
+   "set": {
+    "tech": "Τρόλινγκ",
+    "rig": "r-planer"
+   }
+  },
+  {
+   "id": "us-dipsy",
+   "label": {
+    "en": "Diver (Dipsy) trolling"
+   },
+   "set": {
+    "tech": "Συρτή βυθού",
+    "rig": "r-diver"
+   }
+  },
+  {
+   "id": "us-leadcore",
+   "label": {
+    "en": "Lead core / copper"
+   },
+   "set": {
+    "tech": "Συρτή βυθού",
+    "rig": "r-leadcore"
+   }
+  },
+  {
+   "id": "us-lbsf",
+   "label": {
+    "en": "Land-based shark fishing"
+   },
+   "set": {
+    "tech": "Surf casting",
+    "hookType": "circle"
+   }
+  },
+  {
+   "id": "us-popcork",
+   "label": {
+    "en": "Popping cork"
+   },
+   "set": {
+    "tech": "Με πλωτήρα",
+    "rig": "r-pcork"
+   }
+  },
+  {
+   "id": "us-lionfish",
+   "label": {
+    "en": "Lionfish (pole spear)"
+   },
+   "set": {
+    "tech": "Περιπλάνηση",
+    "gear": "pole"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Καθετή βαθιά": "Deep dropping",
+   "Drifting": "Drift fishing",
+   "t.chum_drift": "Chunking",
+   "b-prawn": "Shrimp",
+   "b-mullet": "Finger mullet",
+   "b-glycera": "Bloodworm",
+   "b-bloodworm": "Sandworm (ragworm)",
+   "b-maggot": "Spikes (maggots)",
+   "b-fishstrip": "Cut bait / cut shad",
+   "Τσαπαρί": "Sabiki",
+   "multi": "Hi-lo rig",
+   "sinker": "Fish-finder / sliding sinker",
+   "free": "Freeline",
+   "float": "Bobber / slip float",
+   "longline": "Trotline / setline"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-squid",
+   "b-prawn",
+   "b-menhaden",
+   "b-fishstrip",
+   "b-clam",
+   "b-glycera",
+   "b-bloodworm",
+   "b-crab",
+   "b-mullet",
+   "b-sandflea",
+   "b-mackerel",
+   "b-herring"
+  ],
+  "V": [
+   "b-prawn",
+   "b-menhaden",
+   "b-pinfish",
+   "b-mullet",
+   "b-sardine",
+   "b-crab",
+   "b-eel",
+   "b-killie",
+   "b-herring"
+  ],
+  "L": [
+   "b-worm",
+   "b-minnow",
+   "b-leech",
+   "b-crayfish",
+   "b-maggot",
+   "b-insect",
+   "b-liver",
+   "b-stink",
+   "b-eggs",
+   "b-dough",
+   "b-corn",
+   "b-sardine",
+   "b-fishstrip"
+  ],
+  "liveFresh": [
+   "b-minnow",
+   "b-leech",
+   "b-crayfish"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "multi",
+   "single",
+   "sinker",
+   "free",
+   "float",
+   "bcast",
+   "r-fluke",
+   "r-pcork",
+   "r-knocker",
+   "r-3way",
+   "r-santee",
+   "r-harness",
+   "r-bouncer",
+   "r-spawn",
+   "r-planer",
+   "r-diver",
+   "r-leadcore"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "float",
+   "r-pcork",
+   "r-knocker",
+   "r-3way"
+  ]
+ },
+ "lures": [
+  "soft",
+  "head",
+  "crank",
+  "jerk",
+  "spin",
+  "chatter",
+  "swim",
+  "bassjig",
+  "frog",
+  "buzz",
+  "pencil",
+  "popper",
+  "spoon",
+  "jig",
+  "minnow",
+  "bucktail",
+  "troll",
+  "skirt",
+  "flasher",
+  "fly",
+  "sabiki",
+  "umbrella",
+  "vib",
+  "slow"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "trap",
+   "longline"
+  ],
+  "hide": [
+   "net"
+  ]
+ },
+ "rules": [
+  {
+   "id": "us-drone-aha",
+   "action": "warn",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "en": "Drone bait drops: TPWD says the federal Airborne Hunting Act forbids drones to aid taking fish; state rules differ"
+   },
+   "source": {
+    "url": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/general-rules-regulations/legal-devices-for-fish",
+    "ref": "TPWD Outdoor Annual 2026-27, Legal Devices (50 CFR 19.11)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-striper-circle",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Morone saxatilis"
+    ],
+    "bait": "natural",
+    "geo": "us-atlantic"
+   },
+   "msg": {
+    "en": "Striped bass with natural bait: inline circle hook required"
+   },
+   "source": {
+    "url": "https://www.asmfc.org/species/atlantic-striped-bass",
+    "ref": "ASMFC Atlantic Striped Bass FMP, Addendum VI"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-gulf-reef-circle",
+   "action": "warn",
+   "when": {
+    "type": "boat",
+    "species": [
+     "Lutjanidae",
+     "Epinephelidae",
+     "Serranidae",
+     "Balistidae"
+    ],
+    "bait": "natural",
+    "geo": "us-gulf-federal"
+   },
+   "msg": {
+    "en": "Gulf reef fish: non-stainless circle hooks with natural bait; dehooking device on board"
+   },
+   "source": {
+    "url": "https://www.ecfr.gov/current/title-50/chapter-VI/part-622/subpart-B/section-622.30",
+    "ref": "50 CFR 622.30(a)-(b)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-gulf-descend",
+   "action": "info",
+   "when": {
+    "type": "boat",
+    "species": [
+     "Lutjanidae",
+     "Epinephelidae",
+     "Serranidae"
+    ],
+    "geo": "us-gulf-federal"
+   },
+   "msg": {
+    "en": "Descending device recommended (federal requirement expired 14 Jan 2026; continuation under review)"
+   },
+   "source": {
+    "url": "https://www.fisheries.noaa.gov/action/continuation-management-measures-reduce-reef-fish-release-mortality",
+    "ref": "50 CFR 622.30(c) expired; NOAA framework action (info gathering 07/2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-06-15"
+  },
+  {
+   "id": "us-hms-permit",
+   "action": "info",
+   "when": {
+    "type": "boat",
+    "species": [
+     "Thunnus",
+     "Istiophoridae",
+     "Xiphias gladius",
+     "Selachimorpha"
+    ],
+    "geo": "us-atlantic-federal"
+   },
+   "msg": {
+    "en": "Atlantic HMS: vessel needs an HMS Angling permit (shark endorsement for sharks)"
+   },
+   "source": {
+    "url": "https://www.fisheries.noaa.gov/permit/atlantic-highly-migratory-species-angling-permit-open-access",
+    "ref": "NOAA HMS Angling permit"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-hms-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Thunnus thynnus",
+     "Istiophoridae",
+     "Xiphias gladius"
+    ],
+    "geo": "us-atlantic-federal"
+   },
+   "msg": {
+    "en": "Speargun allowed only for free-swimming albacore, bigeye, skipjack and yellowfin"
+   },
+   "source": {
+    "url": "https://www.fisheries.noaa.gov/permit/atlantic-highly-migratory-species-angling-permit-open-access",
+    "ref": "NOAA HMS Angling permit, authorized gears"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-arig-generic",
+   "action": "warn",
+   "when": {
+    "lure": "umbrella"
+   },
+   "msg": {
+    "en": "Alabama/umbrella rig: hook and lure limits per line differ by state"
+   },
+   "source": {
+    "url": "https://dnr.state.mn.us/regulations/fishing/alabamarig.html",
+    "ref": "State rules differ (MN, MO, CA, WI, MI, NY checked)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-livefresh-generic",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow",
+     "b-leech",
+     "b-crayfish"
+    ]
+   },
+   "msg": {
+    "en": "Live baitfish: use and transport are restricted in many states (VHS, invasives); check local rules"
+   },
+   "source": {
+    "url": "https://dec.ny.gov/node/122181",
+    "ref": "Generic; NY verified, others not"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "us-spearfresh-generic",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "en": "Freshwater spearing: most states allow only listed rough/nongame fish in listed waters"
+   },
+   "source": {
+    "url": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/general-rules-regulations/legal-devices-for-fish",
+    "ref": "Generic (FL, TX, KY, MN, CA verified separately)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

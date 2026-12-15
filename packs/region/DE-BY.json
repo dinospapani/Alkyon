@@ -1,0 +1,123 @@
+{
+ "id": "DE-BY",
+ "extends": [
+  "DE"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "DE",
+  "sub": "BY"
+ },
+ "rules": [
+  {
+   "id": "by-live",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Το ζωντανό ψάρι ως δόλωμα απαγορεύεται εδώ",
+    "en": "Live fish as bait is prohibited here"
+   },
+   "source": {
+    "url": "https://www.gesetze-bayern.de/Content/Document/BayAVFiG-15",
+    "ref": "AVBayFiG § 15 Abs. 1 Nr. 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "by-spear",
+   "action": "hide",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Απαγορεύονται καμάκια και ψαροντούφεκα",
+    "en": "Fish forks, harpoons, spears and arrows are banned"
+   },
+   "source": {
+    "url": "https://www.gesetze-bayern.de/Content/Document/BayAVFiG-15",
+    "ref": "AVBayFiG § 15 Abs. 1 Nr. 1"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "by-drone",
+   "action": "hide",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "el": "Απαγορεύονται τα drones",
+    "en": "Drones are banned for fishing"
+   },
+   "source": {
+    "url": "https://www.gesetze-bayern.de/Content/Document/BayAVFiG-15",
+    "ref": "AVBayFiG § 15 Abs. 1 Nr. 1"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "by-light",
+   "action": "hide",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύονται ηλεκτρικά φώτα",
+    "en": "Electric light sources are banned"
+   },
+   "source": {
+    "url": "https://www.gesetze-bayern.de/Content/Document/BayAVFiG-15",
+    "ref": "AVBayFiG § 15 Abs. 1 Nr. 1"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "by-rods",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 2
+    },
+    "hooks": {
+     "gt": 6
+    }
+   },
+   "msg": {
+    "el": "Έως 2 καλάμια, 6 αιχμές συνολικά",
+    "en": "Max 2 hand rods, together max 6 hook points"
+   },
+   "source": {
+    "url": "https://www.gesetze-bayern.de/Content/Document/BayAVFiG-15",
+    "ref": "AVBayFiG § 15 Abs. 1 Nr. 6"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

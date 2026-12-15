@@ -1,0 +1,143 @@
+{
+ "id": "AU-TAS",
+ "extends": [
+  "AU"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AU",
+  "sub": "TAS"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {
+  "show": [
+   "rod",
+   "handline",
+   "longline",
+   "trap"
+  ]
+ },
+ "rules": [
+  {
+   "id": "tas-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "hooks": {
+     "gt": 5
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 5 αγκίστρια ανά πετονιά",
+    "en": "Rod and line: up to 5 hooks per line"
+   },
+   "source": {
+    "url": "https://fishing.tas.gov.au/recreational-fishing/rules/gear/scalefish-and-bait-fishing-gear",
+    "ref": "Tas. scalefish gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "tas-setline",
+   "action": "validate",
+   "when": {
+    "gear": "longline",
+    "hooks": {
+     "gt": 15
+    }
+   },
+   "msg": {
+    "el": "Παραγάδι (με άδεια): μέχρι 15 αγκίστρια, όχι νύχτα",
+    "en": "Set line (licence): max 15 hooks, max 4 per boat, not at night"
+   },
+   "source": {
+    "url": "https://fishing.tas.gov.au/recreational-fishing/rules/gear/scalefish-and-bait-fishing-gear",
+    "ref": "Tas. scalefish gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "tas-setline-night",
+   "action": "warn",
+   "when": {
+    "gear": "longline",
+    "time": "night"
+   },
+   "msg": {
+    "el": "Όχι παραγάδι τη νύχτα",
+    "en": "Set lines cannot be set at night"
+   },
+   "source": {
+    "url": "https://fishing.tas.gov.au/recreational-fishing/rules/gear/scalefish-and-bait-fishing-gear",
+    "ref": "Tas. scalefish gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "tas-spear-species",
+   "action": "warn",
+   "when": {
+    "type": "spear",
+    "species": [
+     "Acanthopagrus butcheri",
+     "Pentacerotidae"
+    ]
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο σε bream και boarfish",
+    "en": "Bream and boarfish may not be speared"
+   },
+   "source": {
+    "url": "https://fishing.tas.gov.au/recreational-fishing/rules/gear/scalefish-and-bait-fishing-gear",
+    "ref": "Tas. scalefish gear rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

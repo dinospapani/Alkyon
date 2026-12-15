@@ -1,0 +1,139 @@
+{
+ "id": "US-MI",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "MI"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "boat",
+   "shore"
+  ]
+ },
+ "rules": [
+  {
+   "id": "mi-lines",
+   "action": "validate",
+   "when": {
+    "lines": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Max 3 lines"
+   },
+   "source": {
+    "url": "https://www.legislature.mi.gov/documents/mcl/pdf/mcl-324-48703.pdf",
+    "ref": "MCL 324.48703"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mi-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 6
+    }
+   },
+   "msg": {
+    "en": "Max 6 hooks on all lines"
+   },
+   "source": {
+    "url": "https://www.legislature.mi.gov/documents/mcl/pdf/mcl-324-48703.pdf",
+    "ref": "MCL 324.48703"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "mi-tipup",
+   "action": "info",
+   "when": {
+    "type": "ice",
+    "tech": "t.tipup"
+   },
+   "msg": {
+    "en": "Tip-ups must be marked with owner's name and address"
+   },
+   "source": {
+    "url": "https://www.legislature.mi.gov/documents/mcl/pdf/mcl-324-48703.pdf",
+    "ref": "MCL 324.48703"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "lake": [
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger",
+     "t.spider"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Jigging",
+     "Βυθού με δόλωμα",
+     "Drifting"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   }
+  ]
+ }
+}

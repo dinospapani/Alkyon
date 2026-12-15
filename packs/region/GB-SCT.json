@@ -1,0 +1,59 @@
+{
+ "id": "GB-SCT",
+ "extends": [
+  "GB"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "GB",
+  "sub": "SCT"
+ },
+ "rules": [
+  {
+   "id": "sct-no-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Σκωτία: χωρίς άδεια καλαμιού· χρειάζεται άδεια ιδιοκτήτη",
+    "en": "Scotland: no rod licence; you need the fishing-rights owner's permission"
+   },
+   "source": {
+    "url": "https://www.gov.scot/policies/salmon-and-recreational-fisheries/recreational-fishing/",
+    "ref": "gov.scot recreational fishing"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "sct-salmon-grade",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ]
+   },
+   "msg": {
+    "el": "Ποτάμια 'poor': υποχρεωτική απελευθέρωση σολομού· όχι Κυριακή",
+    "en": "Rivers graded 'poor' (below conservation limit): mandatory catch and release; no salmon rod fishing on Sundays"
+   },
+   "source": {
+    "url": "https://www.gov.scot/policies/salmon-and-recreational-fisheries/conservation/",
+    "ref": "Conservation of Salmon (Scotland) Regulations as amended 2025; annual gradings"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-03-01"
+  }
+ ]
+}

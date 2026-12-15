@@ -14,8 +14,11 @@ const OUT = path.resolve(ROOT, args.find(a => !a.startsWith('--')) || 'dist/web'
 const NATIVE = args.includes('--native');
 
 /* φάκελοι και αρχεία που δεν ανεβαίνουν */
-/* packs (§13): από 1.14.131 (β, βήμα 2) μπαίνουν το packs.js και ΜΟΝΟ τα packs που διαβάζει η εφαρμογή (PACKS_LIVE)· τα άλλα προστίθενται βήμα-βήμα */
-const PACKS_LIVE = new Set(['laws-local.json', 'laws-world.json', 'region-cy.json', 'species-cy100.json', 'species-cy100-en.json', 'region-gr.json', 'region-gr-local.json']);   // 1.14.133: + Κύπρος · 1.14.140: + Ελλάδα
+/* packs (§13): από 1.14.131 (β, βήμα 2) μπαίνουν το packs.js και ΜΟΝΟ τα packs που διαβάζει η εφαρμογή.
+   r-model (15/12/2026): η λίστα βγαίνει από το packs/index.json (όχι με το χέρι): ό,τι είναι ενσωματωμένο (embed) + όλα τα πακέτα περιοχής
+   (country-*, laws2-*, region/*). Στο web τα μη ενσωματωμένα κατεβαίνουν όταν χρειαστούν· στις εφαρμογές είναι ήδη μέσα (≈1 MB συνολικά). */
+const PIDX = JSON.parse(await fs.readFile(path.join(ROOT, 'packs', 'index.json'), 'utf8'));
+const PACKS_LIVE = new Set(['index.json'].concat(Object.values(PIDX.packs).filter(p => p.embed || ['country', 'laws', 'region-pack'].includes(p.kind)).map(p => p.f)));
 const SKIP_DIRS = new Set(['.git', '.github', 'github', 'node_modules', 'android', 'ios', 'dist', 'www', 'tests', 'tools',
   'garmin', 'dams_xlsx', 'cloudflare', 'native', '.wrangler', '.claude', '__pycache__']);
 const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json', 'wrangler.jsonc', '.gitignore',
@@ -30,7 +33,7 @@ async function copyDir(src, dst) {
     /* social/: εικόνες και βίντεο για Instagram/Facebook/TikTok (τα παίρνει το Buffer από το alkyonfishing.com) — μόνο στην ιστοσελίδα, όχι μέσα στις εφαρμογές */
     if (e.isDirectory()) { if (!SKIP_DIRS.has(e.name) && !(NATIVE && src === ROOT && (e.name === 'social' || e.name === 'site'))) n += await copyDir(s, d); continue; }
     if (SKIP_FILES.has(e.name) || SKIP_EXT.has(path.extname(e.name))) continue;
-    if (src === path.join(ROOT, 'packs') && !PACKS_LIVE.has(e.name)) continue;
+    if (s.startsWith(path.join(ROOT, 'packs') + path.sep) && !PACKS_LIVE.has(path.relative(path.join(ROOT, 'packs'), s).split(path.sep).join('/'))) continue;
     await fs.copyFile(s, d); n++;
   }
   return n;

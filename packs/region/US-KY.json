@@ -1,0 +1,107 @@
+{
+ "id": "US-KY",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "KY"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "boat",
+   "shore",
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "ky-drone",
+   "action": "hide",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "en": "Kentucky: drones may not be used to fish"
+   },
+   "source": {
+    "url": "https://apps.legislature.ky.gov/law/kar/titles/301/003/140/",
+    "ref": "301 KAR 3:140 §1(1)(a), eff. 16/10/2025"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ky-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear"
+   },
+   "msg": {
+    "en": "Underwater spearing: rough fish only, lakes ≥1,000 acres, 15/day (≤5 catfish)"
+   },
+   "source": {
+    "url": "https://apps.legislature.ky.gov/Law/kar/titles/301/001/410/",
+    "ref": "301 KAR 1:410 §3(7)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ky-scuba",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "scuba": true
+   },
+   "msg": {
+    "en": "Skin or scuba diving prohibited in department-owned lakes"
+   },
+   "source": {
+    "url": "https://apps.legislature.ky.gov/Law/kar/titles/301/001/410/",
+    "ref": "301 KAR 1:410 §3(1)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ky-trotline",
+   "action": "info",
+   "when": {
+    "gear": "longline"
+   },
+   "msg": {
+    "en": "Max 2 trotlines (≤50 hooks), 25 set lines or 50 jug lines (1 hook each)"
+   },
+   "source": {
+    "url": "https://apps.legislature.ky.gov/Law/kar/titles/301/001/410/",
+    "ref": "301 KAR 1:410 §4"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

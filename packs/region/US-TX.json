@@ -1,0 +1,171 @@
+{
+ "id": "US-TX",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "TX"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "rules": [
+  {
+   "id": "tx-drone",
+   "action": "hide",
+   "when": {
+    "deploy": "drone"
+   },
+   "msg": {
+    "en": "Texas: drones may not be used to deploy bait"
+   },
+   "source": {
+    "url": "https://tpwd.texas.gov/newsmedia/releases/?req=20251208a",
+    "ref": "TPWD release 08/12/2025; Outdoor Annual 2026-27 (50 CFR 19.11)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "tx-fresh-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "en": "Fresh water: spear and speargun for nongame fish only; no speargun on Community Fishing Lakes"
+   },
+   "source": {
+    "url": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/general-rules-regulations/legal-devices-for-fish",
+    "ref": "TPWD Outdoor Annual 2026-27, Legal Devices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "tx-fresh-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "hooks": {
+     "gt": 100
+    }
+   },
+   "msg": {
+    "en": "Fresh water: max 100 hooks on all devices"
+   },
+   "source": {
+    "url": "https://tpwd.texas.gov/regulations/outdoor-annual/fishing/general-rules-regulations/legal-devices-for-fish",
+    "ref": "TPWD Outdoor Annual 2026-27, Legal Devices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "boat": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Light / ultralight",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Drifting",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό",
+     "t.kite"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "t.biggame",
+     "Συρτή αφρού",
+     "Συρτή βυθού"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα",
+     "Τσαπαρί"
+    ]
+   }
+  ]
+ }
+}

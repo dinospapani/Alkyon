@@ -1,0 +1,393 @@
+{
+ "id": "ZA",
+ "extends": [],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "ZA",
+  "sub": null
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "spear",
+   "lake",
+   "river"
+  ],
+  "hide": [
+   "ice"
+  ]
+ },
+ "cards": {
+  "shore": [
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Popping / stickbait",
+     "t.softjig"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Ζωντανό δόλωμα",
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Καθετή με ζωντανό",
+     "Slow jigging"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "Συρτή με ζωντανό",
+     "t.biggame",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Popping / stickbait",
+     "Spinning"
+    ]
+   }
+  ],
+  "lake": [
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "Επιφάνειας (topwater)",
+     "Drop shot",
+     "Spinning"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Βυθού με δόλωμα",
+     "Feeder / κυπρίνος",
+     "Hair rig",
+     "Method feeder"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "Fly fishing",
+     "t.fly_nymph"
+    ]
+   }
+  ],
+  "spear": [
+   {
+    "card": "spear",
+    "tech": [
+     "Αναμονή",
+     "Περιπλάνηση",
+     "Τρύπες και φωλιές",
+     "Βαθιά κατάδυση",
+     "Στην επιφάνεια",
+     "Χταπόδι με το χέρι"
+    ]
+   }
+  ]
+ },
+ "presets": [
+  {
+   "id": "za-couta",
+   "label": {
+    "el": "Συρτή με ζωντανό (couta)",
+    "en": "Bridled live bait (couta)"
+   },
+   "set": {
+    "tech": "Συρτή με ζωντανό",
+    "rig": "r-gang"
+   }
+  }
+ ],
+ "labels": {
+  "el": {},
+  "en": {
+   "Surf casting": "Rock & surf angling",
+   "Βυθού": "Bottom fishing",
+   "Καθετή με καλαμαριέρες": "Chokka jigging",
+   "b-sardine": "Sardine / pilchard",
+   "b-squid": "Squid (chokka)",
+   "b-horsemack": "Maasbanker",
+   "b-mullet": "Mullet (harder)",
+   "b-yabby": "Sand / mud prawn"
+  },
+  "local": {}
+ },
+ "bait": {
+  "B": [
+   "b-sardine",
+   "b-squid",
+   "b-redbait",
+   "b-mussel",
+   "b-bloodworm",
+   "b-yabby",
+   "b-octopus",
+   "b-mackerel",
+   "b-fishstrip"
+  ],
+  "V": [
+   "b-mackerel",
+   "b-horsemack",
+   "b-mullet"
+  ],
+  "L": [
+   "b-worm",
+   "b-bread",
+   "b-corn",
+   "b-pellet",
+   "b-boilie"
+  ]
+ },
+ "rigs": {
+  "B": [
+   "surf",
+   "sinker",
+   "single",
+   "multi",
+   "r-gang",
+   "float"
+  ],
+  "V": [
+   "sinker",
+   "free",
+   "r-gang"
+  ]
+ },
+ "lures": [
+  "spoon",
+  "minnow",
+  "popper",
+  "pencil",
+  "jig",
+  "skirt",
+  "egi",
+  "soft",
+  "head",
+  "slow"
+ ],
+ "gear": {
+  "show": [
+   "rod",
+   "handline"
+  ]
+ },
+ "rules": [
+  {
+   "id": "za-hooks",
+   "action": "validate",
+   "when": {
+    "hooks": {
+     "gt": 10
+    }
+   },
+   "msg": {
+    "el": "Μέχρι 10 αγκίστρια ανά πετονιά",
+    "en": "Angling: max 10 hooks per line"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/saf77701.pdf",
+    "ref": "MLRA Regs GNR 1111 (1998) reg 1 'angling'"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-scuba",
+   "action": "hide",
+   "when": {
+    "scuba": true
+   },
+   "msg": {
+    "el": "Μόνο αναπνευστήρας",
+    "en": "No breathing apparatus other than a snorkel"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/saf77701.pdf",
+    "ref": "GNR 1111 reg 22(4)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-spear-estuary",
+   "action": "hide",
+   "when": {
+    "type": "spear",
+    "geo": "za-estuary"
+   },
+   "msg": {
+    "el": "Όχι ψαροτούφεκο σε εκβολές",
+    "en": "No spearfishing in estuaries"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/saf77701.pdf",
+    "ref": "GNR 1111 reg 22(14), 23(g)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-shad-closed",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Pomatomus saltatrix"
+    ],
+    "date": {
+     "from": "10-01",
+     "to": "11-30",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος shad 1/10–30/11",
+    "en": "Shad (elf) closed season 1 Oct–30 Nov"
+   },
+   "source": {
+    "url": "https://www.gov.za/news/media-statements/forestry-fisheries-and-environment-clarifies-seasonal-closure-shad-south",
+    "ref": "DFFE statement 12 Sep 2025"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-bag10",
+   "action": "warn",
+   "when": {},
+   "msg": {
+    "el": "Συνολικό όριο 10 ψάρια/ημέρα",
+    "en": "Overall bag limit 10 fish per person per day (species limits apply)"
+   },
+   "source": {
+    "url": "https://www.oritag.org.za/Content/UserContent/documents/Linefishing-regs-for-the-smart-phone-interactive.pdf",
+    "ref": "ORI summary of linefish regs"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-galjoen",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Dichistius capensis"
+    ],
+    "date": {
+     "from": "10-15",
+     "to": "02-28",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Galjoen κλειστή 15/10–τέλος Φεβ.",
+    "en": "Galjoen closed 15 Oct–end Feb; 35 cm; 2/day"
+   },
+   "source": {
+    "url": "https://www.oritag.org.za/Content/UserContent/documents/Linefishing-regs-for-the-smart-phone-interactive.pdf",
+    "ref": "ORI summary"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-prohibited",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Polysteganus undulosus",
+     "Epinephelus lanceolatus",
+     "Epinephelus tukula",
+     "Cheilinus trilobatus",
+     "Latimeria chalumnae",
+     "Carcharodon carcharias",
+     "Rhincodon typus",
+     "Cetorhinus maximus",
+     "Pristidae",
+     "Syngnathidae",
+     "Polyprion americanus"
+    ]
+   },
+   "msg": {
+    "el": "Προστατευόμενο είδος: απελευθέρωση",
+    "en": "Prohibited species: release"
+   },
+   "source": {
+    "url": "https://www.oritag.org.za/Content/UserContent/documents/Linefishing-regs-for-the-smart-phone-interactive.pdf",
+    "ref": "ORI summary"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "za-permit",
+   "action": "info",
+   "when": {},
+   "msg": {
+    "el": "Απαιτείται άδεια ερασιτεχνικής αλιείας",
+    "en": "Recreational fishing permit required"
+   },
+   "source": {
+    "url": "https://faolex.fao.org/docs/pdf/saf77701.pdf",
+    "ref": "GNR 1111 reg 22 (permit holders)"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

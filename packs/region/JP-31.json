@@ -1,0 +1,69 @@
+{
+ "id": "JP-31",
+ "extends": [
+  "JP"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "JP",
+  "sub": "31"
+ },
+ "langs": [
+  "el",
+  "en",
+  "ja"
+ ],
+ "types": {
+  "order": [
+   "shore",
+   "boat",
+   "river",
+   "lake",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {},
+ "presets": [],
+ "labels": {
+  "el": {},
+  "en": {},
+  "local": {}
+ },
+ "bait": {},
+ "rigs": {},
+ "lures": [],
+ "gear": {},
+ "rules": [
+  {
+   "id": "jp31-norelease",
+   "action": "mustKill",
+   "when": {
+    "species": [
+     "Micropterus",
+     "Lepomis macrochirus"
+    ],
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Τοτόρι: απαγορεύεται η απελευθέρωση black bass / bluegill",
+    "en": "Tottori: releasing black bass / bluegill is banned in all public inland waters"
+   },
+   "source": {
+    "url": "https://www.pref.tottori.lg.jp/305482.htm",
+    "ref": "鳥取県内水面漁場管理委員会指示 (since 2007-11-01, no end date since 2012)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-asia-pacific",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "noRulesBanner": false
+}

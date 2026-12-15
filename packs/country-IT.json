@@ -1,0 +1,1 @@
+{"format":"alkyon-region/2","id":"IT","iso":"it","name":null,"extends":["EU-MED"],"embed":false,"basins":[],"checked":"2026-12-15","src":[{"u":"https://www.guardiacostiera.gov.it/","n":"Guardia Costiera"},{"u":"https://www.masaf.gov.it/","n":"MASAF (Υπουργείο Γεωργίας, Αλιείας)"}],"match":{"country":"IT","sub":null},"parts":{"pack":["rp-IT"],"laws":["laws2-IT"]},"subs":[]}

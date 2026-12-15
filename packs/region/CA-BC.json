@@ -1,0 +1,271 @@
+{
+ "id": "CA-BC",
+ "extends": [
+  "CA"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "CA",
+  "sub": "BC"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "river",
+   "lake",
+   "shore",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "cards": {
+  "boat": [
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή με downrigger",
+     "t.mooching",
+     "Συρτή αφρού"
+    ]
+   },
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Jigging",
+     "Τσαπαρί",
+     "Drifting"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "river": [
+   {
+    "card": "float",
+    "tech": [
+     "t.trot",
+     "Με πλωτήρα"
+    ]
+   },
+   {
+    "card": "fly",
+    "tech": [
+     "t.fly_spey",
+     "t.fly_nymph",
+     "t.fly_streamer",
+     "t.fly_dry"
+    ]
+   },
+   {
+    "card": "drift",
+    "tech": [
+     "t.driftbait",
+     "t.backtroll"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)"
+    ]
+   }
+  ]
+ },
+ "bait": {
+  "liveFresh": []
+ },
+ "rules": [
+  {
+   "id": "bc-barbless",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "species": [
+     "Oncorhynchus"
+    ]
+   },
+   "msg": {
+    "en": "Tidal waters: barbless hooks for salmon, cutthroat and steelhead"
+   },
+   "source": {
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/illegal-illegales-eng.html",
+    "ref": "DFO Pacific, illegal practices (2023-03-22)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-spear-species",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Oncorhynchus",
+     "Salvelinus",
+     "Acipenser",
+     "Octopodidae",
+     "Enteroctopus dofleini"
+    ]
+   },
+   "msg": {
+    "en": "Tidal: spears prohibited for salmon, trout, char, sturgeon, octopus, shellfish except shrimp"
+   },
+   "source": {
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/illegal-illegales-eng.html",
+    "ref": "DFO Pacific, illegal practices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-single-hook",
+   "action": "validate",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "hooks": {
+     "gt": 1
+    }
+   },
+   "msg": {
+    "en": "Tidal: one hook/lure/fly (except bait-holding hooks, Fraser bar rig, and herring, mackerel, anchovy, sand lance, sardine, squid)"
+   },
+   "source": {
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/illegal-illegales-eng.html",
+    "ref": "DFO Pacific, illegal practices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-light",
+   "action": "warn",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ],
+    "light": true
+   },
+   "msg": {
+    "en": "Lights only if submerged on the line within 1 m of the hook"
+   },
+   "source": {
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/illegal-illegales-eng.html",
+    "ref": "DFO Pacific, illegal practices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-fresh-livefish",
+   "action": "hide",
+   "when": {
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ],
+    "live": true,
+    "bait": [
+     "b-minnow"
+    ]
+   },
+   "msg": {
+    "en": "Non-tidal waters: live fin fish as bait closed all year"
+   },
+   "source": {
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-137/page-3.html",
+    "ref": "BC Sport Fishing Regs 1996 (SOR/96-137) s.63 item 10"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-fresh-spear",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "type": [
+     "lake",
+     "river",
+     "ice"
+    ]
+   },
+   "msg": {
+    "en": "Non-tidal: spear fishing closed unless a regional schedule opens it"
+   },
+   "source": {
+    "url": "https://laws-lois.justice.gc.ca/eng/regulations/SOR-96-137/page-3.html",
+    "ref": "SOR/96-137 s.53, s.63 item 3"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "bc-unattended",
+   "action": "info",
+   "when": {
+    "type": [
+     "boat",
+     "shore"
+    ]
+   },
+   "msg": {
+    "en": "Never leave a line unattended; fixed sinker >1 kg only on a downrigger"
+   },
+   "source": {
+    "url": "https://www.pac.dfo-mpo.gc.ca/fm-gp/rec/illegal-illegales-eng.html",
+    "ref": "DFO Pacific, illegal practices"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

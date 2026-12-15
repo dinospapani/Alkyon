@@ -1,0 +1,165 @@
+{
+ "id": "US-WI",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "WI"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "lake",
+   "ice",
+   "river",
+   "spear"
+  ],
+  "hide": [
+   "boat",
+   "shore"
+  ]
+ },
+ "rules": [
+  {
+   "id": "wi-hooks",
+   "action": "validate",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "hooks": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Inland: max 3 hooks, baits or lures per person (multi-hook lure counts as one)"
+   },
+   "source": {
+    "url": "https://dnr.wisconsin.gov/topic/Fishing/questions/rodsbaits",
+    "ref": "WI DNR (NR 20)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wi-troll",
+   "action": "info",
+   "when": {
+    "card": "troll"
+   },
+   "msg": {
+    "en": "Motor trolling: Florence, Iron, Oneida, Vilas counties 1 per person, max 3 per boat"
+   },
+   "source": {
+    "url": "https://dnr.wisconsin.gov/topic/Fishing/questions/troll.html",
+    "ref": "NR 20.03(40)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wi-ice-lines",
+   "action": "validate",
+   "when": {
+    "type": "ice",
+    "lines": {
+     "gt": 3
+    }
+   },
+   "msg": {
+    "en": "Ice: max 3 lines"
+   },
+   "source": {
+    "url": "https://dnr.wisconsin.gov/topic/Fishing/icefishing/IcefishTechniques.html",
+    "ref": "Not read in code"
+   },
+   "verified": false,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "wi-minnows",
+   "action": "info",
+   "when": {
+    "live": true,
+    "bait": [
+     "b-minnow"
+    ]
+   },
+   "msg": {
+    "en": "Minnows are illegal on some lakes"
+   },
+   "source": {
+    "url": "https://dnr.wisconsin.gov/topic/Fishing/icefishing/IcefishTechniques.html",
+    "ref": "WI DNR ice fishing page"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "lake": [
+   {
+    "card": "troll",
+    "tech": [
+     "Τρόλινγκ",
+     "Συρτή με downrigger",
+     "t.spider"
+    ]
+   },
+   {
+    "card": "bass",
+    "tech": [
+     "Soft plastic (black bass)",
+     "Texas / Carolina / Ned",
+     "t.flip",
+     "t.wacky",
+     "Επιφάνειας (topwater)",
+     "Drop shot"
+    ]
+   },
+   {
+    "card": "bottom",
+    "tech": [
+     "Jigging",
+     "Βυθού με δόλωμα",
+     "Drifting"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "Μικρό spinner (πέρκα)",
+     "t.softjig",
+     "Fly fishing"
+    ]
+   }
+  ]
+ }
+}

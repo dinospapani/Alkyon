@@ -1,0 +1,215 @@
+{
+ "id": "GB-ENG",
+ "extends": [
+  "GB"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "GB",
+  "sub": "ENG"
+ },
+ "rules": [
+  {
+   "id": "ew-coarse-close",
+   "action": "warn",
+   "when": {
+    "type": "river",
+    "species": [
+     "coarse",
+     "Anguilla anguilla"
+    ],
+    "date": {
+     "from": "03-15",
+     "to": "06-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Κλειστή περίοδος ποταμών για coarse και χέλι: 15/3-15/6",
+    "en": "River close season for coarse fish and eels: 15 Mar-15 Jun (some canals/eel areas differ)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/when-and-where-you-can-fish",
+    "ref": "EA/NRW national byelaws via gov.uk (England & Wales)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ew-licence",
+   "action": "info",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ]
+   },
+   "msg": {
+    "el": "Απαιτείται άδεια καλαμιού (13+ ετών)",
+    "en": "Rod licence needed for salmon, trout, freshwater fish, smelt, eel (age 13+; 13-16 free)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/fishing-licences/when-you-need-licence",
+    "ref": "gov.uk rod licence guide"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eng-salmon-spring",
+   "action": "forceRelease",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ],
+    "date": {
+     "from": "01-01",
+     "to": "06-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Σολομός πριν τις 16/6: υποχρεωτική απελευθέρωση· μόνο μύγα/τεχνητό",
+    "en": "Salmon before 16 June: mandatory release; artificial fly or lure only"
+   },
+   "source": {
+    "url": "https://consult.environment-agency.gov.uk/fisheries/proposed-national-salmon-byelaws",
+    "ref": "EA National Salmon & Sea Trout Protection Byelaws (confirmed Dec 2018, in force 1 Jan 2019)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-06-01"
+  },
+  {
+   "id": "eng-salmon-spring-bait",
+   "action": "hide",
+   "when": {
+    "species": [
+     "Salmo salar"
+    ],
+    "tab": "bait",
+    "date": {
+     "from": "01-01",
+     "to": "06-15",
+     "recurring": true
+    }
+   },
+   "msg": {
+    "el": "Σολομός πριν τις 16/6: μόνο τεχνητά",
+    "en": "Salmon before 16 June: artificial fly or lure only"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/tackle-you-can-use",
+    "ref": "gov.uk tackle rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eng-live-samewater",
+   "action": "warn",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "live": true
+   },
+   "msg": {
+    "el": "Ψάρι-δόλωμα μόνο στο ίδιο νερό που πιάστηκε",
+    "en": "Fish used as bait only on the same water where caught"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/tackle-you-can-use",
+    "ref": "EA byelaws via gov.uk tackle rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eng-crayfish-bait",
+   "action": "hide",
+   "when": {
+    "bait": "b-crayfish"
+   },
+   "msg": {
+    "el": "Η καραβίδα απαγορεύεται ως δόλωμα",
+    "en": "Crayfish may not be used as bait"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/tackle-you-can-use",
+    "ref": "EA byelaws via gov.uk tackle rules"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eng-eel-release",
+   "action": "forceRelease",
+   "when": {
+    "type": [
+     "lake",
+     "river"
+    ],
+    "species": [
+     "Anguilla anguilla"
+    ]
+   },
+   "msg": {
+    "el": "Τα χέλια απελευθερώνονται ζωντανά",
+    "en": "Eels must be released alive (conger excepted)"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/fish-size-and-catch-limits",
+    "ref": "gov.uk fish size and catch limits"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "eng-river-limits",
+   "action": "limit",
+   "when": {
+    "type": "river",
+    "species": [
+     "Esox lucius",
+     "Thymallus thymallus"
+    ]
+   },
+   "msg": {
+    "el": "Ποτάμια: 1 λούτσος ≤65 cm· 2 θύμαλλοι 30-38 cm",
+    "en": "Rivers: 1 pike/day up to 65 cm; 2 grayling/day 30-38 cm; 15 small fish up to 20 cm"
+   },
+   "source": {
+    "url": "https://www.gov.uk/freshwater-rod-fishing-rules/fish-size-and-catch-limits",
+    "ref": "gov.uk fish size and catch limits"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

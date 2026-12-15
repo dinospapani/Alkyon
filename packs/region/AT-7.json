@@ -1,0 +1,54 @@
+{
+ "id": "AT-7",
+ "extends": [
+  "AT"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "AT",
+  "sub": "7"
+ },
+ "rules": [
+  {
+   "id": "at7-spear",
+   "action": "hide",
+   "when": {
+    "type": "spear"
+   },
+   "msg": {
+    "el": "Απαγορεύεται καμάκι/ψαροντούφεκο",
+    "en": "Harpoons and stabbing are banned"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/7/Seite3170060.html",
+    "ref": "Tiroler Fischereigesetz (page updated 24.03.2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "at7-light",
+   "action": "hide",
+   "when": {
+    "light": true
+   },
+   "msg": {
+    "el": "Απαγορεύεται τεχνητό φως",
+    "en": "Artificial light sources banned"
+   },
+   "source": {
+    "url": "https://www.oesterreich.gv.at/themen/reisen_und_freizeit/freizeit-in-der-natur/fischen/7/Seite3170060.html",
+    "ref": "Tiroler Fischereigesetz"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-europe",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ]
+}

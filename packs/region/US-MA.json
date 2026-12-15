@@ -1,0 +1,170 @@
+{
+ "id": "US-MA",
+ "extends": [
+  "US"
+ ],
+ "version": 1,
+ "checked": "2026-12-15",
+ "match": {
+  "country": "US",
+  "sub": "MA"
+ },
+ "langs": [
+  "el",
+  "en"
+ ],
+ "types": {
+  "order": [
+   "boat",
+   "shore",
+   "lake",
+   "river",
+   "ice",
+   "spear"
+  ],
+  "hide": []
+ },
+ "rules": [
+  {
+   "id": "ma-spear-species",
+   "action": "warn",
+   "when": {
+    "card": "spear",
+    "species": [
+     "Morone saxatilis",
+     "Homarus americanus"
+    ]
+   },
+   "msg": {
+    "en": "Striped bass and lobster may not be taken by spearfishing"
+   },
+   "source": {
+    "url": "https://www.mass.gov/info-details/recreational-saltwater-fishing-regulations",
+    "ref": "MA DMF recreational saltwater regulations (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ma-shark-circle",
+   "action": "warn",
+   "when": {
+    "species": [
+     "Selachimorpha"
+    ],
+    "bait": "natural"
+   },
+   "msg": {
+    "en": "Sharks: circle hooks required (except flies/artificial lures)"
+   },
+   "source": {
+    "url": "https://www.mass.gov/info-details/recreational-saltwater-fishing-regulations",
+    "ref": "MA DMF recreational saltwater regulations (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  },
+  {
+   "id": "ma-striper-gaff",
+   "action": "info",
+   "when": {
+    "species": [
+     "Morone saxatilis"
+    ]
+   },
+   "msg": {
+    "en": "Striped bass: no gaff, no stringer or live-well holding; slot 28 to <31 in, 1 fish"
+   },
+   "source": {
+    "url": "https://www.mass.gov/info-details/recreational-saltwater-fishing-regulations",
+    "ref": "MA DMF recreational saltwater regulations (2026)"
+   },
+   "verified": true,
+   "checked": "2026-12-15",
+   "checkedBy": "verify-north-america",
+   "expires": null,
+   "reviewBy": "2027-12-15"
+  }
+ ],
+ "cards": {
+  "boat": [
+   {
+    "card": "vert",
+    "tech": [
+     "Βυθού",
+     "Καθετή βαθιά",
+     "Drifting",
+     "Jigging",
+     "Slow jigging",
+     "Τσαπαρί"
+    ]
+   },
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "troll",
+    "tech": [
+     "Συρτή αφρού",
+     "t.biggame",
+     "Συρτή βυθού"
+    ]
+   },
+   {
+    "card": "chum",
+    "tech": [
+     "t.chum_drift",
+     "Καθετή με ζωντανό",
+     "Συρτή με ζωντανό",
+     "t.kite"
+    ]
+   },
+   {
+    "card": "float",
+    "tech": [
+     "Με πλωτήρα"
+    ]
+   }
+  ],
+  "shore": [
+   {
+    "card": "cast",
+    "tech": [
+     "Spinning",
+     "t.softjig",
+     "Popping / stickbait",
+     "Fly fishing",
+     "Light / ultralight"
+    ]
+   },
+   {
+    "card": "surf",
+    "tech": [
+     "Surf casting",
+     "Βυθού"
+    ]
+   },
+   {
+    "card": "apiko",
+    "tech": [
+     "Με πλωτήρα",
+     "Ζωντανό δόλωμα",
+     "Τσαπαρί"
+    ]
+   }
+  ]
+ }
+}
