@@ -877,3 +877,5 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fcpage .fcrfb{display:inline-flex;align-items:center;gap:6px;width:auto;min-width:44px;padding:0 12px;margin:4px 0 0;font:600 14px var(--font)}
 :root[data-theme=sun] .dtile.on,:root[data-theme=sun] .fcaspc.on,:root[data-theme=sun] .fbtb.on{border-color:var(--accent)}
 .fcabest span{max-width:118px;font-size:12px;line-height:1.15}.fcabest b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fca .fcah1{flex-wrap:nowrap;gap:6px;font-size:15px;white-space:nowrap}.fca .fcah1 .fcapill{font-size:13px;padding:1px 7px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.fca{gap:6px}

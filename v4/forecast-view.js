@@ -679,7 +679,7 @@ function cardA(page,hero,k0,o){
   var shelOnly=!lake&&whs.some(function(q){ return q.safe===false; })&&whs.every(function(q){ return q.safe!==false||gateOf(q,fc)==='shel'; }), shQ=shelOnly?whs.filter(function(q){ return q.safe===false; })[0]:null;
   var bad=shelOnly?null:whs.filter(function(q){ return q.safe===false; })[0], wd=mx(whs,'wind'), gs=mx(whs,'gust'), wv=mx(whs,'wave');
   wvLoad(); var w2=lake?null:wvMax(whs,fc);
-  var vals=[wd!=null?U.wind(wd)+(gs!=null&&gs-wd>=4?T(', ριπές ',', gusts ')+U.wind(gs):''):null,(!lake&&wv!=null)?T('κύμα ','waves ')+(w2?B.waveTxt(w2):U.wave(wv)):null].filter(Boolean).join(' · ');
+  var vals=[wd!=null?U.wind(wd)+(gs!=null&&gs-wd>=4?T(', ριπές ',', gusts ')+(U.windP?U.windP(gs)[0]:U.wind(gs)):''):null,(!lake&&wv!=null)?T('κύμα ','waves ')+(w2?B.waveTxt(w2,'short'):U.wave(wv)):null].filter(Boolean).join(' · ');
   var who=lake?T('Συνθήκες','Conditions'):shore?T('Η ακτή σου','Your shore'):T('Θάλασσα','Sea');
   var seaTxt=bad||stay?who+(W?' '+winTxt(W):'')+T(': εκτός ορίων σου',': over your limits')+((bad&&overWhy(bad))||unsafeWhy(D)?' · '+((bad&&overWhy(bad))||unsafeWhy(D)):''):who+' '+winTxt(W)+T(': μέσα στα όριά σου',': within your limits')+(vals?' · '+vals:'');
   if(CL) card.append(h('div',{class:'fcasea bad',role:'alert'},h('i',{'aria-hidden':'true',text:'⛔'}),h('span',{text:T('Απαγορεύεται','Not allowed')+T(' για ερασιτέχνες εδώ (νόμος)· δεν δίνουμε καλύτερη ώρα. Διάλεξε «Όλα τα ψάρια» ή άλλο είδος.',' for recreational anglers here (law); no best time is given. Pick «All fish» or another species.')})));
@@ -716,7 +716,8 @@ function cardA(page,hero,k0,o){
     /* fc-style (Η): 2 γραμμές: άνεμος · ριπές  /  κύμα · νερό */
     ln2.textContent=q.wind!=null?U.wind(q.wind)+' '+windWord(q.dir)+gst:''; ln2.title=q.pres!=null?(U.press?U.press(q.pres):Math.round(q.pres)+' hPa')+' '+arr(dp):''; /* fc-style (Η): η πίεση στις Λεπτομέρειες (Γιατί › πίεση, Γραφήματα): δεν μετρά στον Δείκτη */
     var wq=lake?null:wvQ(q,fc);
-    ln3.textContent=[(!lake&&q.wave!=null)?T('κύμα ','waves ')+(wq&&wq.diff?B.waveTxt(wq)+(q.period!=null?' · '+Math.round(q.period)+' s':''):U.wave(q.wave)+(q.period!=null?' · '+Math.round(q.period)+' s':'')):null,(!lake&&q.sst!=null)?T('νερό ','water ')+(U.temp?U.temp(q.sst):Math.round(q.sst)+' °C'):(q.temp!=null?T('αέρας ','air ')+(U.temp?U.temp(q.temp):Math.round(q.temp)+' °C'):null)].filter(Boolean).join(' · '); }
+    ln3.textContent=[(!lake&&q.wave!=null)?T('κύμα ','waves ')+(wq&&wq.diff?B.waveTxt(wq,'short')+(q.period!=null?' · '+Math.round(q.period)+' s':''):U.wave(q.wave)+(q.period!=null?' · '+Math.round(q.period)+' s':'')):null].filter(Boolean).join(' · ');
+    var wtx=(!lake&&q.sst!=null)?T('νερό ','water ')+(U.temp?U.temp(q.sst):Math.round(q.sst)+' °C'):(q.temp!=null?T('αέρας ','air ')+(U.temp?U.temp(q.temp):Math.round(q.temp)+' °C'):null); if(wtx) ln2.textContent=(ln2.textContent?ln2.textContent+' · ':'')+wtx; } /* fc-style (Η): το νερό δίπλα στον άνεμο, ώστε κάθε γραμμή να χωρά σε μία */
   /* σύρσιμο: όλη η λωρίδα, κούμπωμα ανά ώρα, ξεκινά μετά από ~8 px οριζόντια ώστε η κάρτα να κυλά κάθετα */
   (function(){ var x0=null, y0=0, drag=false, pid=null; strip.style.touchAction='pan-y';
     var at=function(e){ var r=strip.getBoundingClientRect(); return Math.floor(Math.max(0,Math.min(0.9999,(e.clientX-r.left)/r.width))*hs.length); };

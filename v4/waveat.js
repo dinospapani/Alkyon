@@ -44,6 +44,7 @@ function waveNow(lat,lon,ms){ var m=mem[key(lat,lon)]; return m&&Date.now()-m.t<
 function fmt(v){ var U=window.AlkyonUnits; return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }
 /* μία ή δύο τιμές· full=false → σύντομο («0,3 m · 0,9 ανοιχτά») για στενά κουτάκια */
 function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
+  if(full==='short') return fmt(w.spot)+B.T(' εδώ · ',' here · ')+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'); /* fc-style: σύντομο για την κάρτα (χωρά σε μία γραμμή) */
   return full===false?fmt(w.spot)+' · '+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'):fmt(w.spot)+B.T(' στο σημείο · ',' at the spot · ')+fmt(w.open)+B.T(' ανοιχτά',' offshore'); }
 B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; };
 })();
