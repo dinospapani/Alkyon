@@ -47,7 +47,7 @@ function snapSheet(){ var cb=h('input',{type:'checkbox',checked:snapOk()}); cb.a
   B.sheet({title:T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),body:h('div',{class:'bform'},h('p',{class:'sub',text:snapText()}),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Να κρατάει τι πρόβλεπε σε κάθε έξοδο','Keep what it predicted for each trip')}))))}); }
 B.snapConsent={on:snapOk,set:snapSet,ask:snapAsk,sheet:snapSheet,asked:function(){ return ls.get(SOK,null)!==null; }};
 function snapSess(){ try{ return B.cloud&&B.cloud.session&&B.cloud.session(); }catch(e){ return null; } }
-function snapUp(){ var SN=window.AlkyonSnapshot, s=snapSess(); if(snBusy||!snapOk()||!SN||!s||!s.uid||!B.cloud||!B.cloud.rest) return Promise.resolve(false);
+function snapUp(){ var SN=window.AlkyonSnapshot, s=snapSess(); if((B.flag&&!B.flag('snaps'))||snBusy||!snapOk()||!SN||!s||!s.uid||!B.cloud||!B.cloud.rest) return Promise.resolve(false);
   var q=ls.get(SNQ,[])||[], items=SN.qPick(q,s.uid).slice(0,20); if(!items.length){ var c=SN.qAfter(q,s.uid,[],true); if(c.length!==q.length) ls.set(SNQ,c); return Promise.resolve(false); }
   snBusy=true; var ids=items.map(function(x){ return x.id; }), fin=function(ok){ try{ ls.set(SNQ,SN.qAfter(ls.get(SNQ,[])||[],s.uid,ids,ok)); }catch(e){} snBusy=false; return ok; };
   /* ignore-duplicates: αν υπάρχει ήδη στιγμιότυπο για την έξοδο, μένει το πρώτο (ο πίνακας δεν επιτρέπει ενημέρωση) */
