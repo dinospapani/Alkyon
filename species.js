@@ -59,7 +59,7 @@ window.SPECIES_DB=[
 ["Γλώσσα","Common sole","Solea solea"],
 ["Καλκάνι","Turbot","Scophthalmus maximus"],
 ["Πεσκανδρίτσα","Angler (monkfish)","Lophius piscatorius"],
-["Μερλούτσο","European hake","Merluccius merluccius"],
+["Μερλούτσο / Μπακαλιάρος","European hake","Merluccius merluccius"],
 [null,"Greater forkbeard","Phycis blennoides"],
 [null,"Silver scabbardfish","Lepidopus caudatus"],
 [null,"Pearly razorfish","Xyrichtys novacula"],
@@ -105,7 +105,7 @@ window.SPECIES_DB=[
 [null,"Frigate tuna","Auxis thazard"],
 ["Κοπάνι","Bullet tuna","Auxis rochei"],
 ["Σκουμπρί","Atlantic mackerel","Scomber scombrus"],
-[null,"Chub mackerel","Scomber japonicus"],
+[null,"Pacific chub mackerel","Scomber japonicus"],
 [null,"Indian mackerel","Rastrelliger kanagurta"],
 [null,"King mackerel","Scomberomorus cavalla"],
 [null,"Atlantic Spanish mackerel","Scomberomorus maculatus"],
@@ -230,7 +230,7 @@ window.SPECIES_DB=[
 [null,"Wreckfish","Polyprion americanus"],
 [null,"Blue-eye trevalla","Hyperoglyphe antarctica"],
 /* Βόρειος Ατλαντικός και Ειρηνικός */
-["Μπακαλιάρος","Atlantic cod","Gadus morhua"],
+["Μπακαλιάρος Ατλαντικού","Atlantic cod","Gadus morhua"],
 [null,"Pacific cod","Gadus macrocephalus"],
 [null,"Pollack","Pollachius pollachius"],
 [null,"Saithe","Pollachius virens"],
@@ -268,7 +268,8 @@ window.SPECIES_DB=[
 /* Γλυκά νερά: λαβρακίδες και ψάρια λιμνών */
 [null,"Striped bass","Morone saxatilis"],
 [null,"White bass","Morone chrysops"],
-[null,"Largemouth bass","Micropterus salmoides"],
+[null,"Largemouth bass","Micropterus nigricans"],
+[null,"Florida bass","Micropterus salmoides"],
 [null,"Smallmouth bass","Micropterus dolomieu"],
 [null,"Spotted bass","Micropterus punctulatus"],
 ["Πέρκα","European perch","Perca fluviatilis"],
@@ -283,7 +284,7 @@ window.SPECIES_DB=[
 [null,"Black crappie","Pomoxis nigromaculatus"],
 [null,"White crappie","Pomoxis annularis"],
 [null,"Rock bass","Ambloplites rupestris"],
-["Λούτσος","Northern pike","Esox lucius"],
+["Τούρνα","Northern pike","Esox lucius"],
 [null,"Muskellunge","Esox masquinongy"],
 [null,"Chain pickerel","Esox niger"],
 ["Κυπρίνος","Common carp","Cyprinus carpio"],
@@ -377,10 +378,11 @@ window.SPECIES_DB=[
 [null,"Blonde ray","Raja brachyura"],
 [null,"Spotted ray","Raja montagui"],
 [null,"Undulate ray","Raja undulata"],
-[null,"Common skate","Dipturus batis"]
+[null,"Common skate","Dipturus batis"],
+[null,"Flapper skate","Dipturus intermedius"]
 ];
 
 /* 1.9.42: είδη του Οδηγού (μαλάκια, καρκινοειδή, «100 είδη» του Τμήματος Αλιείας) που έλειπαν από εδώ, για να βγαίνουν και στην καταγραφή ψαριού */
 (function(){ var A=[["Χταπόδι", "Common octopus", "Octopus vulgaris"], ["Καλαμάρι", "European squid", "Loligo vulgaris"], ["Σουπιά", "Common cuttlefish", "Sepia officinalis"], ["Μοσχιός", "Musky octopus", "Eledone moschata"], ["Μύδι", "Mediterranean mussel", "Mytilus galloprovincialis"], ["Πεταλίδα", "Limpet", "Patella caerulea"], ["Πίνα", "Noble pen shell", "Pinna nobilis"], ["Θαλάσσιος χουρμάς", "Date mussel", "Lithophaga lithophaga"], ["Σουπιοκαλάμαρο", "Bigfin reef squid", "Sepioteuthis lessoniana"], ["Θράψαλο", "European flying squid", "Todarodes sagittatus"],
 ["Θράψαλο κόκκινο (Illex)", "Broadtail shortfin squid (Illex)", "Illex coindetii"],
-["Θράψαλο (δεν ξέρω ποιο)", "Flying squid (not sure which)", "Ommastrephidae"], ["Στρείδι", "European flat oyster", "Ostrea edulis"], ["Αχιβάδα", "Warty venus", "Venus verrucosa"], ["Χτένι", "Great Mediterranean scallop", "Pecten jacobaeus"], ["Μούρεξ", "Banded dye-murex", "Hexaplex trunculus"], ["Τρίτωνας", "Mediterranean triton", "Charonia seguenzae"], ["Καραβίδα", "Common spiny lobster", "Palinurus elephas"], ["Αστακός", "European lobster", "Homarus gammarus"], ["Αρκούδα", "Mediterranean slipper lobster", "Scyllarides latus"], ["Γαρίδα", "Caramote prawn", "Melicertus kerathurus"], ["Καβούρι πέτρας", "Warty crab", "Eriphia verrucosa"], ["Γαλάζιο καβούρι", "Blue swimmer crab", "Portunus segnis"], ["Αράχνη (καβούρι)", "Spiny spider crab", "Maja squinado"], ["Αθερίνα", "Hardyhead silverside", "Atherinomorus lacunosus"], ["Ασπρόβλαχος", "Dogtooth grouper", "Epinephelus caninus"], ["Βατί", "Roughtail stingray", "Dasyatis centroura"], ["Βιόλα", "Blackchin guitarfish", "Rhinobatos cemiculus"], ["Γάρος", "Forkbeard", "Phycis phycis"], ["Γουρλομάτης", "Shortnose greeneye", "Chlorophthalmus agassizi"], ["Γωβιός", "Black goby", "Gobius niger"], ["Καπόνι", "Streaked gurnard", "Trigloporus lastoviza"], ["Καραγκίδα", "White trevally", "Pseudocaranx dentex"], ["Κοκκινόχαννος", "Swallowtail seaperch", "Anthias anthias"], ["Κορδέλα", "Red bandfish", "Cepola macrophthalma"], ["Κρομμύδι", "Cardinal fish", "Apogon imberbis"], ["Λιτσούι", "Derbio", "Trachinotus ovatus"], ["Λύχνος", "Stargazer", "Uranoscopus scaber"], ["Μαρίδα αμερικάνα", "Curled picarel", "Centracanthus cirrus"], ["Μπράμα", "Atlantic pomfret", "Brama brama"], ["Ξιφιούδι", "Longspine spinefish", "Macroramphosus scolopax"], ["Όρνιθα", "Flying gurnard", "Dactylopterus volitans"], ["Παπαθκιά", "Damselfish", "Chromis chromis"], ["Πεσκαντρίτσα", "Black-bellied angler", "Lophius budegassa"], ["Πίγγα", "Mottled grouper", "Mycteroperca rubra"], ["Ποντικός", "Pearly razorfish", "Xyrichthys novacula"], ["Ρώσσος", "Red soldier fish", "Sargocentron rubrum"], ["Σάλιαρος", "Butterfly blenny", "Blennius ocellaris"], ["Σαυρίδι", "Horse mackerel", "Trachurus sp."], ["Σιακός", "Brown meagre", "Sciaena umbra"], ["Σκαρμός", "Bluestriped lizardfish", "Synodus saurus"], ["Σκάρος", "Parrotfish", "Sparisome cretense"], ["Σκυλοψαράκι", "Lesser Spotted Dogfish", "Schyliorhinus canicula"], ["Σούρος", "Blue runner", "Caranx crysos"], ["Στήρα", "Goldblotch grouper", "Epinephelus costae"], ["Στρογγυλόρεγγα", "Round herring", "Etrumeus teres"], ["Τουρκομπάρμπουνο", "Goldband goatfish", "Upeneus moluccensis"], ["Τσιρίτζι", "Oilfish", "Ruvettus pretiosus"], ["Φαγκρί κορωνάτο", "Pink dentex", "Dentex gibbosus"], ["Φατσούι", "Vanikoro sweeper", "Pempheris vanicolensis"], ["Χειλού", "Peacock wrasse", "Symphodus tinca"], ["Χελιδονόψαρο", "African sailfin flyingfish", "Parexocoetus mento"]]; var have={}; window.SPECIES_DB.forEach(function(r){ have[String(r[2]||'').toLowerCase()]=1; }); A.forEach(function(r){ if(!have[r[2].toLowerCase()]) window.SPECIES_DB.push(r); }); })();
+["Θράψαλο (δεν ξέρω ποιο)", "Flying squid (not sure which)", "Ommastrephidae"], ["Στρείδι", "European flat oyster", "Ostrea edulis"], ["Αχιβάδα", "Warty venus", "Venus verrucosa"], ["Χτένι", "Great Mediterranean scallop", "Pecten jacobaeus"], ["Μούρεξ", "Banded dye-murex", "Hexaplex trunculus"], ["Τρίτωνας", "Mediterranean triton", "Charonia seguenzae"], ["Αστακός / Καραβίδα", "Common spiny lobster", "Palinurus elephas"], ["Ευρωπαϊκός αστακός", "European lobster", "Homarus gammarus"], ["Αρκούδα", "Mediterranean slipper lobster", "Scyllarides latus"], ["Γαρίδα", "Caramote prawn", "Melicertus kerathurus"], ["Καβούρι πέτρας", "Warty crab", "Eriphia verrucosa"], ["Γαλάζιο καβούρι", "Blue swimmer crab", "Portunus segnis"], ["Αράχνη (καβούρι)", "Spiny spider crab", "Maja squinado"], ["Αθερίνα", "Hardyhead silverside", "Atherinomorus forskalii"], ["Ασπρόβλαχος", "Dogtooth grouper", "Epinephelus caninus"], ["Βατί", "Roughtail stingray", "Bathytoshia centroura"], ["Βιόλα", "Blackchin guitarfish", "Glaucostegus cemiculus"], ["Γάρος", "Forkbeard", "Phycis phycis"], ["Γουρλομάτης", "Shortnose greeneye", "Chlorophthalmus agassizi"], ["Γωβιός", "Black goby", "Gobius niger"], ["Καπόνι", "Streaked gurnard", "Chelidonichthys lastoviza"], ["Καραγκίδα", "White trevally", "Pseudocaranx dentex"], ["Κοκκινόχαννος", "Swallowtail seaperch", "Anthias anthias"], ["Κορδέλα", "Red bandfish", "Cepola macrophthalma"], ["Κρομμύδι", "Cardinal fish", "Apogon imberbis"], ["Λιτσούι", "Derbio", "Trachinotus ovatus"], ["Λύχνος", "Stargazer", "Uranoscopus scaber"], ["Μαρίδα αμερικάνα", "Curled picarel", "Centracanthus cirrus"], ["Μπράμα", "Atlantic pomfret", "Brama brama"], ["Ξιφιούδι", "Longspine spinefish", "Macroramphosus scolopax"], ["Όρνιθα", "Flying gurnard", "Dactylopterus volitans"], ["Παπαθκιά", "Damselfish", "Chromis chromis"], ["Πεσκαντρίτσα", "Black-bellied angler", "Lophius budegassa"], ["Πίγγα", "Mottled grouper", "Mycteroperca rubra"], ["Ποντικός", "Pearly razorfish", "Xyrichthys novacula"], ["Ρώσσος", "Red soldier fish", "Sargocentron rubrum"], ["Σάλιαρος", "Butterfly blenny", "Blennius ocellaris"], ["Σαυρίδι", "Horse mackerel", "Trachurus sp."], ["Σιακός", "Brown meagre", "Sciaena umbra"], ["Σκαρμός", "Bluestriped lizardfish", "Synodus saurus"], ["Σκάρος", "Parrotfish", "Sparisoma cretense"], ["Σκυλοψαράκι", "Lesser Spotted Dogfish", "Scyliorhinus canicula"], ["Σούρος", "Blue runner", "Caranx crysos"], ["Στήρα", "Goldblotch grouper", "Epinephelus costae"], ["Στρογγυλόρεγγα", "Round herring", "Etrumeus golanii"], ["Τουρκομπάρμπουνο", "Goldband goatfish", "Upeneus moluccensis"], ["Τσιρίτζι", "Oilfish", "Ruvettus pretiosus"], ["Φαγκρί κορωνάτο", "Pink dentex", "Dentex gibbosus"], ["Φατσούι", "Vanikoro sweeper", "Pempheris rhomboidea"], ["Χειλού", "Peacock wrasse", "Symphodus tinca"], ["Χελιδονόψαρο", "African sailfin flyingfish", "Parexocoetus mento"]]; var have={}; window.SPECIES_DB.forEach(function(r){ have[String(r[2]||'').toLowerCase()]=1; }); A.forEach(function(r){ if(!have[r[2].toLowerCase()]) window.SPECIES_DB.push(r); }); })();

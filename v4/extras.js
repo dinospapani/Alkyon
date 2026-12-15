@@ -145,7 +145,7 @@ var LW={'Dicentrarchus labrax':[0.0099,3.03],'Sparus aurata':[0.0144,2.98],'Seri
   'Coryphaena hippurus':[0.0071,2.96],'Mullus surmuletus':[0.0089,3.11],'Mullus barbatus':[0.0090,3.10],'Pagellus erythrinus':[0.0112,3.03],'Oblada melanura':[0.0122,3.0],
   'Lithognathus mormyrus':[0.0098,3.06],'Spondyliosoma cantharus':[0.0146,2.98],'Sciaena umbra':[0.0115,3.05],'Lichia amia':[0.0119,3.0],'Pomatomus saltatrix':[0.0094,3.07],
   'Mugil cephalus':[0.0108,2.98],'Scorpaena scrofa':[0.0151,3.05],'Siganus rivulatus':[0.0105,3.04],'Lagocephalus sceleratus':[0.0099,3.0],'Seriola rivoliana':[0.0140,2.95],
-  'Pagellus acarne':[0.0110,3.03],'Boops boops':[0.0080,3.08],'Scomber japonicus':[0.0068,3.17],'Trachurus mediterraneus':[0.0071,3.06],'Belone belone':[0.0012,3.1],
+  'Pagellus acarne':[0.0110,3.03],'Boops boops':[0.0080,3.08],'Scomber japonicus':[0.0068,3.17],'Scomber colias':[0.0068,3.17],'Trachurus mediterraneus':[0.0071,3.06],'Belone belone':[0.0012,3.1],
   'Serranus cabrilla':[0.0101,3.08],'Sargocentron rubrum':[0.0160,3.0],'Pterois miles':[0.0125,3.07],'Mycteroperca rubra':[0.0110,3.05]};
 /* weight-sure 1.14.195 (Κ1.7, Dinos 7/12 21:17 «Κάνε 1 και 2»): «Σίγουρα;» για αφύσικο βάρος/μήκος. Συνηθισμένο μέγιστο ανά είδος [kg, cm]
    (στρογγυλά, περίπου τα μεγαλύτερα γνωστά· κεφαλόποδα: μήκος μανδύα). Ερώτηση μόνο πάνω από +30% στο βάρος / +20% στο μήκος· ποτέ μπλοκάρισμα. */
@@ -156,7 +156,7 @@ var SZMAX={'Seriola dumerili':[80,190],'Seriola rivoliana':[60,160],'Dentex dent
   'Lithognathus mormyrus':[1.5,55],'Sarpa salpa':[2.5,51],'Boops boops':[0.5,40],'Spicara smaris':[0.2,21],'Spicara maena':[0.4,25],'Mullus surmuletus':[1,40],'Mullus barbatus':[0.6,33],
   'Sciaena umbra':[4,70],'Umbrina cirrosa':[12,100],'Argyrosomus regius':[55,230],'Thunnus alalunga':[40,140],'Euthynnus alletteratus':[17,122],'Sarda sarda':[11,91],
   'Auxis rochei':[2,50],'Katsuwonus pelamis':[35,110],'Coryphaena hippurus':[40,210],'Sphyraena sphyraena':[12,165],'Sphyraena viridensis':[12,130],'Pomatomus saltatrix':[15,130],
-  'Lichia amia':[32,200],'Trachurus mediterraneus':[1.5,60],'Trachurus trachurus':[2,70],'Scomber japonicus':[3,64],'Scomber scombrus':[3.4,66],'Belone belone':[1.5,95],
+  'Lichia amia':[32,200],'Trachurus mediterraneus':[1.5,60],'Trachurus trachurus':[2,70],'Scomber japonicus':[3,64],'Scomber colias':[3,64],'Scomber scombrus':[3.4,66],'Belone belone':[1.5,95],
   'Mugil cephalus':[8,100],'Chelon labrosus':[6,75],'Chelon auratus':[2.5,59],'Scorpaena scrofa':[3.5,60],'Scorpaena porcus':[1,37],'Serranus cabrilla':[0.7,40],'Serranus scriba':[0.6,36],
   'Siganus rivulatus':[1,30],'Siganus luridus':[0.7,30],'Lagocephalus sceleratus':[7,110],'Pterois miles':[1.5,40],'Sargocentron rubrum':[0.5,32],'Conger conger':[110,300],
   'Muraena helena':[15,150],'Zeus faber':[8,90],'Phycis phycis':[4,65],'Labrus merula':[2,45],'Labrus viridis':[2,47],'Coris julis':[0.1,25],'Sparisoma cretense':[1,50],
