@@ -10,7 +10,9 @@
   /* ελληνικά ονόματα που στη θάλασσα σημαίνουν άλλο ψάρι από ό,τι στο γλυκό νερό */
   var SEA={'πέρκα':'serranus scriba','λούτσος':'sphyraena sphyraena'}, LAKE={'πέρκα':'perca fluviatilis','λούτσος':'esox lucius'};
   /* r-a1 (Dinos 15/12/2026 19:14 «Ναι»): παλιά/λάθος λατινικά → σωστά. Ψάρια που γράφτηκαν με το παλιό λατινικό (ή το βρήκε έτσι το spKey)
-     μετρούν μαζί με το σωστό· οι αποθηκευμένες τιμές ΔΕΝ αλλάζουν. Η «Τούρνα» (Esox) λέγεται και «λούτσος» στη λίμνη (LAKE). */
+     μετρούν μαζί με το σωστό· οι αποθηκευμένες τιμές ΔΕΝ αλλάζουν. Η «Τούρνα» (Esox) λέγεται και «λούτσος» στη λίμνη (LAKE).
+     Αστακοί (κατάλογος εμπορικών ονομασιών ΕΕ, Dinos 19:38 «Ναι»): Palinurus = «Αστακός» (ΕΛ+ΚΥ)· Homarus = «Ευρωπαϊκός αστακός» (ΕΛ: «Αστακοκαραβίδα»,
+     ΚΥ: «αστακός»· στην Κύπρο «αστακοκαραβίδα» = Nephrops)· η παλιά «Καραβίδα» της εφαρμογής ήταν ο Palinurus. */
   var REN={'sparisome cretense':'sparisoma cretense','schyliorhinus canicula':'scyliorhinus canicula','trigloporus lastoviza':'chelidonichthys lastoviza','dasyatis centroura':'bathytoshia centroura','rhinobatos cemiculus':'glaucostegus cemiculus','atherinomorus lacunosus':'atherinomorus forskalii','etrumeus teres':'etrumeus golanii','pempheris vanicolensis':'pempheris rhomboidea','καραβίδα':'palinurus elephas'};
   window.spRenamed=REN;
   var OVR={}; [SEA,LAKE].forEach(function(o){ Object.keys(o).forEach(function(k){ OVR[o[k]]=1; }); });

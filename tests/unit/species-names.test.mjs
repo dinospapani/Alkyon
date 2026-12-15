@@ -17,11 +17,11 @@ function load(lang = 'el', prof = '"boat"') {
 }
 const db = w => Object.fromEntries(w.SPECIES_DB.map(r => [r[2], r]));
 
-test('ονόματα: Τούρνα, Αστακός/Καραβίδα, Ευρωπαϊκός αστακός, Μερλούτσο/Μπακαλιάρος, Μπακαλιάρος Ατλαντικού, Pacific chub mackerel', () => {
+test('ονόματα: Τούρνα, Αστακός, Ευρωπαϊκός αστακός, Μερλούτσο/Μπακαλιάρος, Μπακαλιάρος Ατλαντικού, Pacific chub mackerel', () => {
   const d = db(load());
   assert.equal(d['Esox lucius'][0], 'Τούρνα');
-  assert.equal(d['Palinurus elephas'][0], 'Αστακός / Καραβίδα');
-  assert.equal(d['Homarus gammarus'][0], 'Ευρωπαϊκός αστακός');
+  assert.equal(d['Palinurus elephas'][0], 'Αστακός');
+  assert.equal(d['Homarus gammarus'][0], 'Ευρωπαϊκός αστακός / Αστακοκαραβίδα'); assert.equal(load().spKey('Αστακοκαραβίδα'), 'homarus gammarus');
   assert.equal(d['Merluccius merluccius'][0], 'Μερλούτσο / Μπακαλιάρος');
   assert.equal(d['Gadus morhua'][0], 'Μπακαλιάρος Ατλαντικού');
   assert.equal(d['Scomber japonicus'][1], 'Pacific chub mackerel');
