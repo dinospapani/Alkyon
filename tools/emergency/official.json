@@ -1,0 +1,30 @@
+{
+  "_": "Αριθμοί έκτακτης ανάγκης από ΕΠΙΣΗΜΕΣ πηγές (υπερισχύουν του base.csv). v:true = ελέγχθηκε στην επίσημη σελίδα· v:false = μόνο από ανεπίσημες πηγές (η εφαρμογή γράφει «έλεγξε τοπικά»). checked = πότε ελέγχθηκε.",
+  "checked": "2026-12-15",
+  "eu112": {
+    "iso": ["at","be","bg","hr","cy","cz","dk","ee","fi","fr","de","gr","hu","ie","it","lv","lt","lu","mt","nl","pl","pt","ro","sk","si","es","se"],
+    "src": { "u": "https://europa.eu/youreurope/citizens/travel/security-and-emergencies/emergency/", "n": "Your Europe: 112, the single European emergency number" }
+  },
+  "c": {
+    "gr": { "call": ["112"], "police": "100", "amb": "166", "fire": "199", "v": true,
+      "src": [{ "u": "https://www.gov.gr/en/sdg/healthcare/national-emergency-numbers", "n": "gov.gr: National emergency numbers" }],
+      "sea": [{ "n": ["Λιμενικό", "Coast Guard"], "tel": "108", "v": true, "src": { "u": "https://www.gov.gr/en/sdg/healthcare/national-emergency-numbers", "n": "gov.gr: 108 Hellenic Coast Guard" } }] },
+    "cy": { "call": ["112", "199"], "v": true,
+      "sea": [{ "n": ["JRCC Λάρνακας", "JRCC Larnaca"], "tel": "+35724643005", "v": true, "src": { "u": "https://archive.coastguard.europa.eu/national-authorities/cyprus", "n": "European Coast Guard Functions Forum: Cyprus national authorities" } }],
+      "subs": { "CY-N": { "call": ["112"], "police": "155", "amb": "112", "fire": "199", "v": false, "note": ["Αριθμοί από δημόσιο κατάλογο για τη βόρεια Κύπρο.", "Numbers from a public list for northern Cyprus."] } } },
+    "it": { "v": true, "sea": [{ "n": ["Guardia Costiera", "Guardia Costiera"], "tel": "1530", "v": true, "src": { "u": "https://www.mit.gov.it/index.php/come-fare-per/sicurezza/sicurezza-mare/1530-emergenza-mare", "n": "MIT: 1530 Emergenza in mare" } }] },
+    "fr": { "v": true, "sea": [{ "n": ["CROSS", "CROSS"], "tel": "196", "v": true, "src": { "u": "https://www.mer.gouv.fr/comment-alerter-les-secours-en-mer", "n": "mer.gouv.fr: Comment alerter les secours en mer" } }] },
+    "hr": { "v": true, "sea": [{ "n": ["MRCC Rijeka", "MRCC Rijeka"], "tel": "195", "v": true, "src": { "u": "https://gov.hr/en/195-maritime-search-and-rescue-service/1188", "n": "gov.hr: 195 Maritime Search and Rescue Service" } }] },
+    "es": { "v": true, "sea": [{ "n": ["Salvamento Marítimo", "Salvamento Marítimo"], "tel": "+34900202202", "v": false, "src": { "u": "https://www.salvamentomaritimo.es/", "n": "Salvamento Marítimo" } }] },
+    "jp": { "call": ["110", "119"], "police": "110", "amb": "119", "fire": "119", "v": true,
+      "src": [{ "u": "https://www.moj.go.jp/isa/content/001451207.pdf", "n": "Ministry of Justice: 110 police, 118 Coast Guard, 119 fire" }],
+      "sea": [{ "n": ["Ακτοφυλακή", "Coast Guard"], "tel": "118", "v": true, "src": { "u": "https://www.kaiho.mlit.go.jp/e/mission/saving_lives.html", "n": "Japan Coast Guard: emergency number 118" } }] },
+    "kr": { "call": ["112", "119"], "police": "112", "amb": "119", "fire": "119", "v": true,
+      "src": [{ "u": "https://mois.go.kr/eng/sub/a03/bestPractices3/screen.do", "n": "MOIS: Emergency 112 · 119" }],
+      "sea": [{ "n": ["Ακτοφυλακή", "Coast Guard"], "tel": "122", "v": false, "src": { "u": "https://www.kcg.go.kr/", "n": "Korea Coast Guard" } }] },
+    "tr": { "sea": [{ "n": ["Ακτοφυλακή", "Coast Guard"], "tel": "158", "v": false, "src": { "u": "https://www.sg.gov.tr/", "n": "Sahil Güvenlik Komutanlığı" } }] },
+    "cn": { "sea": [{ "n": ["Ακτοφυλακή", "Coast guard"], "tel": "95110", "v": false, "src": null }] },
+    "ae": { "sea": [{ "n": ["Ακτοφυλακή", "Coast guard"], "tel": "996", "v": false, "src": null }] },
+    "me": { "sea": [{ "n": ["Θάλασσα", "Sea"], "tel": "129", "v": false, "src": null }] }
+  }
+}

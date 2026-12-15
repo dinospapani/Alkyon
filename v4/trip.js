@@ -377,7 +377,10 @@ function sos(){
   var manual=function(){ chooseSend(load(),'sos'); };
   /* 1.14.0: και στα κοντινά σκάφη (sosnear.js): η επαφή ασφαλείας ειδοποιείται όπως πριν */
   try{ if(B.sosNear) B.sosNear.start({quiet:true}); }catch(e){}
-  trackPos().then(function(){ var d=load(); if(d.tgLinked&&d.synced!==false) B.toast(T('SOS στάλθηκε. Η επαφή σου ειδοποιείται αυτόματα στο Telegram.','SOS sent. Your contact is being notified on Telegram.')); else manual(); },manual);
+  /* r-sos (15/12/2026): μετά το SOS ανοίγει το φύλλο βοήθειας: VHF 16 / DSC → θέση με μεγάλα γράμματα → αριθμός έκτακτης ανάγκης της χώρας
+     (και λιμενικό) → επαφή (αυτόματα μέσω Telegram ή κουμπί WhatsApp/SMS). Χωρίς sosnear.js: όπως πριν. */
+  var help=function(auto){ var H=B.sosNear&&B.sosNear.helpSheet; if(!H) return false; var f=null; try{ f=B.trip&&B.trip.fix&&B.trip.fix(); }catch(e){} H(f&&f.lat!=null?f:B.lastPos(),null,{kind:'sos',auto:auto,contact:auto?null:manual}); return true; };
+  trackPos().then(function(){ var d=load(), auto=!!(d.tgLinked&&d.synced!==false); if(auto) B.toast(T('SOS στάλθηκε. Η επαφή σου ειδοποιείται αυτόματα στο Telegram.','SOS sent. Your contact is being notified on Telegram.')); if(!help(auto)&&!auto) manual(); },function(){ if(!help(false)) manual(); });
 }
 
 /* ---------- οθόνες ---------- */
@@ -558,7 +561,10 @@ B.anchorOff=function(){ ls.set('alkyon-anchor',null); silence(); watch(); B.emit
 
 /* ---------- MOB ---------- */
 B.mobs=function(){ var m=ls.get('alkyon-mob',[]); return Array.isArray(m)?m:[]; };
-B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(); m.push({lat:p.lat,lon:p.lon,t:Date.now()}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); B.toast(T('MOB σημειώθηκε: ','MOB marked: ')+hm(Date.now())); },function(){ B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); }); };
+/* r-sos (15/12/2026): μετά το σημάδι, το ίδιο φύλλο βοήθειας με το SOS (VHF 16 / DSC, θέση MOB με μεγάλα γράμματα, αριθμός της χώρας, «Πήγαινε στο σημείο») */
+B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(); m.push({lat:p.lat,lon:p.lon,t:Date.now()}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); B.toast(T('MOB σημειώθηκε: ','MOB marked: ')+hm(Date.now()));
+  try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(p,null,{kind:'mob',go:B.goTo?function(){ if(location.hash!=='#map') location.hash='#map'; setTimeout(function(){ B.goTo(p.lat,p.lon,'MOB · '+hm(Date.now())); },400); }:null}); }catch(e){} },
+  function(){ B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(null,T('Δεν βρέθηκε θέση GPS. Δώσε όσο πιο ακριβή περιγραφή μπορείς.','No GPS fix. Give as exact a description as you can.'),{kind:'mob'}); }catch(e){} }); };
 B.mobDel=function(t){ ls.set('alkyon-mob',B.mobs().filter(function(x){ return x.t!==t; })); B.emit('mob'); };
 
 /* εκκίνηση: αν υπάρχει ενεργή έξοδος ή άγκυρα, συνεχίζει */

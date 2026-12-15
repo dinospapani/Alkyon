@@ -10,6 +10,7 @@
      AlkyonRegion.resolve(lat,lon)  → {id:'CY', iso:'cy', sub:null, basin:'m', known:true} ή null (χωρίς θέση / δεν φορτώθηκε ακόμα η χώρα)
      AlkyonRegion.current(ctx)      → ίδιο + source: σειρά GPS ψαριού (ctx.fish) → έξοδος (ctx.trip ή η ενεργή) → προφίλ/ρύθμιση (AK.country)
      AlkyonRegion.need(id, parts)   → Promise {id, manifest, chain:[manifests με τη σειρά extends], parts:{pack:[…], laws:[…], …}}
+     AlkyonRegion.emergency(ctx)    → αριθμοί έκτακτης ανάγκης {call:[…], police, amb, fire, sea:[…], vhf:16, v, source} (συγχρονικό· r-sos)
      AlkyonRegion.guard(rule, now)  → η ενέργεια που εφαρμόζεται (φύλακες νόμων· ο νόμος ποτέ δεν μπλοκάρει την αποθήκευση)
      event 'alkyon-region' (window): όταν αλλάζει η τρέχουσα περιοχή (detail = το αποτέλεσμα του current()).
    Το packs.js (AlkyonPacks) μένει όπως είναι για τις σημερινές οθόνες· το need() με παλιό id περνά σε αυτό (shim). */
@@ -95,10 +96,32 @@ function guard(rule,now){ now=now==null?Date.now():+now;
   if(ck==null||now-ck>MONTHS18){ out.action='info'; out.why=ck==null?'unchecked':'stale'; return out; }
   if(STRONG[a]&&rule.verified!==true){ out.action='warn'; out.why='unverified'; }
   return out; }
-root.AlkyonRegion={resolve:resolve,current:current,need:need,guard:guard,index:index,
-  _reset:function(){ idxP=null; files={}; lastIdx=null; }, _sha12:sha12};
+/* ---------- r-sos (Φάση 2.1): αριθμοί έκτακτης ανάγκης (packs/emergency.json, ενσωματωμένο) ----------
+   Χώρα με τη σειρά: GPS τώρα (ctx.pos) → τελευταίο σημείο (AK.lastPos) → ρύθμιση/προφίλ (AK.country) → 112.
+   Συγχρονικό: το SOS δεν περιμένει δίκτυο. Το αρχείο φορτώνεται νωρίς· η καταχώριση της χώρας κρατιέται και στο ls για την επόμενη φορά. */
+var EM=null, emP=null, EMK='alkyon-emergency-last', FALL={call:['112'],v:false};
+function emLoad(){ if(EM) return Promise.resolve(EM);
+  if(!emP) emP=index().then(function(I){ lastIdx=I; return file(I,'emergency'); }).then(function(d){ if(!d||d.format!=='alkyon-emergency/1'||!d.c) throw new Error('emergency: μορφή'); EM=d; return d; })
+    .catch(function(e){ emP=null; throw e; });
+  return emP; }
+function emOf(iso){ if(!iso) return null; iso=String(iso).toLowerCase();
+  if(EM&&EM.c[iso]) return EM.c[iso];
+  var L=ls(), last=L?L.get(EMK,null):null; return last&&last.iso===iso?last.e:null; }
+function emergency(ctx){ ctx=ctx||{}; var A=AK(), iso=null, src='fallback', p;
+  if(ctx.iso&&/^[a-z]{2}$/i.test(ctx.iso)){ iso=String(ctx.iso).toLowerCase(); src='given'; }   /* συγκεκριμένη χώρα (π.χ. ο Οδηγός) */
+  if(!iso&&(p=pos(ctx.pos))&&A&&A.countryAt){ iso=A.countryAt(p.lat,p.lon); if(iso) src='gps'; }
+  if(!iso){ try{ p=pos(A&&A.lastPos&&A.lastPos()); if(p&&A.countryAt){ iso=A.countryAt(p.lat,p.lon); if(iso) src='last'; } }catch(e){} }
+  if(!iso){ var c=A&&A.country?A.country():null; if(c&&c!=='xx'){ iso=c; src='setting'; } }
+  var e=emOf(iso), out={iso:iso||null,source:e?src:'fallback',vhf:16,dsc:true};
+  if(e){ var L=ls(); if(L&&EM&&EM.c[iso]) L.set(EMK,{iso:iso,e:e}); }
+  else e=FALL;
+  ['call','police','amb','fire','sea','v','note','src'].forEach(function(k){ if(e[k]!==undefined) out[k]=e[k]; });
+  if(!out.call||!out.call.length) out.call=['112'];
+  return out; }
+root.AlkyonRegion={resolve:resolve,current:current,need:need,guard:guard,emergency:emergency,emergencyLoad:emLoad,index:index,
+  _reset:function(){ idxP=null; files={}; lastIdx=null; EM=null; emP=null; }, _sha12:sha12};
 /* μόλις φορτωθεί ο πίνακας χωρών ή αλλάξει η ρύθμιση/θέση, ξαναϋπολογίζεται η τρέχουσα περιοχή (μόνο το event, χωρίς δίκτυο) */
 try{ root.addEventListener('alkyon-country',function(){ try{ current(); }catch(e){} });
-  setTimeout(function(){ index().then(function(I){ lastIdx=I; }).catch(function(){}); },4000);   /* index νωρίς (από την αποθήκη· συμμαζεύει την «alkyon-region») */
+  setTimeout(function(){ emLoad().catch(function(){}); try{ if(root.AlkyonCountry&&root.AlkyonCountry.at) root.AlkyonCountry.at(0,0); }catch(e){} },1500);   /* + ο πίνακας χωρών (country.bin), ώστε το SOS να ξέρει τη χώρα από το GPS χωρίς αναμονή */   /* αριθμοί έκτακτης ανάγκης νωρίς (από την αποθήκη· συμμαζεύει και την «alkyon-region») */   /* index νωρίς (από την αποθήκη· συμμαζεύει την «alkyon-region») */
   var A0=AK(); if(A0&&A0.on) A0.on('store',function(k){ if(k==='alkyon-country'||k==='alkyon-v4-pos'){ try{ current(); }catch(e){} } }); }catch(e){}
 })(typeof window!=='undefined'?window:globalThis);

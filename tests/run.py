@@ -4928,6 +4928,33 @@ with sync_playwright() as p:
         check('section-land ('+lang+'): ⚠ χωρίς στοίβαγμα (κανένα ζευγάρι < 17 px)', r['nmk']>=1 and r['close']==0, r)
         check('section-land ('+lang+'): ελληνικό όνομα OSM με λατινικά στα αγγλικά', r['gl']=='Akro Geranissos', r)
         check('section-land: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# r-sos (Φάση 2.1, 15/12/2026): αριθμός έκτακτης ανάγκης ανά χώρα· φύλλο SOS/MOB: VHF 16 → θέση → κλήση → «δεν είναι υπηρεσία έκτακτης ανάγκης»')
+    for lang in ('el','en'):
+        c=ctx(b,lang=lang); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; await AlkyonRegion.emergencyLoad(); AK.countryAt(25.76,-80.19); await W(1500);
+          const read=()=>{ const s=[...document.querySelectorAll('.sosh')].pop(); if(!s) return null; const k=[...s.children];
+            const ix=c=>k.findIndex(e=>e.matches(c)); return {vhf:ix('.sosvhf'),pos:ix('.sospos'),call:ix('.sosc'),disc:ix('.sosdisc'),
+              first:(s.querySelector('.sosc')||{}).getAttribute&&s.querySelector('.sosc').getAttribute('href'), calls:[...s.querySelectorAll('.sosc')].map(a=>a.getAttribute('href')),
+              txt:s.innerText, title:((s.closest('.sheet')||document).querySelector('h2,h3,.sht,.title')||{}).textContent||''}; };
+          AK.sosNear.helpSheet({lat:34.70,lon:33.02},null,{kind:'sos',contact:()=>{}}); await W(400); o.cy=read(); AK.closeSheet&&AK.closeSheet(); await W(300);
+          o.us=AlkyonRegion.emergency({pos:{lat:25.76,lon:-80.19}});
+          AK.sosNear.helpSheet({lat:25.76,lon:-80.19},null,{kind:'sos'}); await W(400); o.usS=read(); AK.closeSheet&&AK.closeSheet(); await W(300);
+          o.jp=AlkyonRegion.emergency({iso:'jp'}); o.au=AlkyonRegion.emergency({iso:'au'}); o.gr=AlkyonRegion.emergency({iso:'gr'});
+          AK.sosNear.helpSheet({lat:34.70,lon:33.02},null,{kind:'mob',go:()=>{}}); await W(400); o.mob=read(); AK.closeSheet&&AK.closeSheet();
+          o.pr=AK.sosNear.primary({lat:-33.86,lon:151.21});
+          return o; }""")
+        EL=lang=='el'
+        check('r-sos ('+lang+'): φύλλο SOS με σειρά VHF 16 / DSC → θέση (μοίρες, λεπτά) → κλήση → «δεν είναι υπηρεσία έκτακτης ανάγκης»',
+              r['cy'] and 0<=r['cy']['vhf']<r['cy']['pos']<r['cy']['call']<r['cy']['disc'] and 'DSC' in r['cy']['txt'] and '34°42' in r['cy']['txt'] and
+              (('είναι υπηρεσία έκτακτης ανάγκης' in r['cy']['txt'] and 'EPIRB' in r['cy']['txt']) if EL else ('not an emergency service' in r['cy']['txt'] and 'EPIRB' in r['cy']['txt'])), r['cy'])
+        check('r-sos ('+lang+'): Κύπρος → 112 πρώτο και JRCC Λάρνακας (+357 24 643 005)· κουμπί «Ειδοποίησε την επαφή σου»', r['cy']['first']=='tel:112' and 'tel:+35724643005' in r['cy']['calls'] and
+              (('Ειδοποίησε την επαφή σου' in r['cy']['txt']) if EL else ('Alert your contact' in r['cy']['txt'])), r['cy'])
+        check('r-sos ('+lang+'): ΗΠΑ (Μαϊάμι, από GPS) → 911, όχι 112, και «έλεγξε τοπικά»', r['us']['call'][0]=='911' and r['us']['source']=='gps' and r['usS']['first']=='tel:911' and 'tel:112' not in r['usS']['calls'] and
+              (('έλεγξε τοπικά' in r['usS']['txt']) if EL else ('check locally' in r['usS']['txt'])), [r['us'],r['usS']])
+        check('r-sos ('+lang+'): Ιαπωνία 110/119 + Ακτοφυλακή 118 · Αυστραλία 000 · Ελλάδα 112 + Λιμενικό 108 (επίσημα)', r['jp']['call'][:2]==['110','119'] and r['jp']['sea'][0]['tel']=='118' and r['au']['call'][0]=='000' and r['gr']['sea'][0]['tel']=='108' and r['gr']['v'] is True, [r['jp'],r['au'],r['gr']])
+        check('r-sos ('+lang+'): MOB → ίδιο φύλλο με «Θέση MOB» και «Πήγαινε στο σημείο MOB»· Σίδνεϊ από θέση → 000', r['mob'] and r['mob']['vhf']<r['mob']['pos']<r['mob']['call'] and
+              (('Θέση MOB' in r['mob']['txt'] and 'Πήγαινε στο σημείο MOB' in r['mob']['txt']) if EL else ('MOB position' in r['mob']['txt'] and 'Go to the MOB point' in r['mob']['txt'])) and r['pr']=='000', [r['mob'],r['pr']])
+        check('r-sos: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# gibs 1.14.219 (Κ1.48β, Dinos 9/12 10:41): πλακίδια NASA GIBS στη «Θάλασσα» + MUR εκτός Μεσογείου')
     import struct as _st, zlib as _zz
     def _gp(): raw=b''.join(b'\x00'+bytes([200,60,40,255])*4 for _ in range(4)); ch=lambda t,d: _st.pack('>I',len(d))+t+d+_st.pack('>I',_zz.crc32(t+d)&0xffffffff); return b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',_st.pack('>IIBBBBB',4,4,8,6,0,0,0))+ch(b'IDAT',_zz.compress(raw))+ch(b'IEND',b'')
