@@ -35,6 +35,13 @@ function pollTg(){ var cl=Cl(); if(!cl) return Promise.resolve();
   return cl.rest('safety_contacts?select=tg_chat_id,tg_name,self_chat_id').then(function(r){ return r.json(); }).catch(function(){ return cl.rest('safety_contacts?select=tg_chat_id,tg_name').then(function(r){ return r.json(); }).catch(function(){ return null; }); })
     .then(function(j){ if(!j) return; var c=j[0], d=load(); d.tgLinked=!!(c&&c.tg_chat_id); d.tgName=c&&c.tg_name||''; d.selfLinked=!!(c&&c.self_chat_id); save(d); }); }
 var hbkOK=true;
+/* r-sos (15/12/2026): γλώσσα, ζώνη ώρας, αριθμός έκτακτης ανάγκης της χώρας και τύπος εξόδου, για σωστά μηνύματα στην επαφή.
+   Αν ο server δεν έχει ακόμα τις στήλες (sql/2026-12-15-safety-locale.sql), όπως πριν (ένα σφάλμα στήλης → χωρίς αυτά για τη συνεδρία). */
+var locOK=true;
+function safeLoc(s){ var o={lang:B.EN?'en':'el',prof:s.prof||(B.profBase?B.profBase():null)||null}; try{ o.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||null; }catch(e){}
+  try{ var p=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null), e=B.sosNear&&B.sosNear.em?B.sosNear.em(p):null; o.em=e&&e.call&&e.call[0]||null; }catch(x){}
+  /* ίδιοι κανόνες με τον server (safety_trips_locale_ok): ό,τι δεν ταιριάζει δεν στέλνεται, για να μη χαθεί ποτέ η δήλωση εξόδου */
+  if(['boat','shore','lake','spear'].indexOf(o.prof)<0) o.prof=null; if(!/^\+?\d{2,15}$/.test(String(o.em||''))) o.em=null; if(!o.tz||String(o.tz).length>64) o.tz=null; return o; }
 function pushTrip(){
   var s=load(), cl=Cl(); if(!s.id||!cl) return Promise.resolve();
   if(s.noAlert&&!s.sosAt){ srv=''; return Promise.resolve(); }
@@ -50,7 +57,9 @@ function pushTrip(){
      έκλεινε για όλη τη συνεδρία την αποστολή μπαταρίας/παλμού/σιωπής (extOK). Τώρα ένα σφάλμα δικτύου ή server αφήνει την έξοδο «μη συγχρονισμένη»
      και ξαναστέλνεται ολόκληρη (tick / online). */
   var SKIP={}, schema=function(e){ return /PGRST204|42703/.test(String(e&&e.message||e)); };
-  return (extK&&hbkOK?post(extK):Promise.reject(SKIP)).catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; if(/hb_key/.test(String(e&&e.message||e))) hbkOK=false; } return extOK?post(ext):Promise.reject(SKIP); })
+  var full=extK&&hbkOK?extK:extOK?ext:base;
+  return (locOK?post(Object.assign({},full,safeLoc(s))):Promise.reject(SKIP)).catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; var m=String(e&&e.message||e); if(/hb_key/.test(m)) hbkOK=false; else if(/battery|hb_at|silence_min/.test(m)) extOK=false; else locOK=false; } return extK&&hbkOK?post(extK):Promise.reject(SKIP); })
+    .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; if(/hb_key/.test(String(e&&e.message||e))) hbkOK=false; } return extOK?post(ext):Promise.reject(SKIP); })
     .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; extOK=false; } return post(base); })
     .then(function(){ srv=s.active?T('Η δήλωση έφτασε στον server: η επαφή θα ειδοποιηθεί αυτόματα αν κάτι δεν πάει καλά.','The plan reached the server: your contact will be alerted automatically if something goes wrong.'):'';
       var q=load(); q.synced=true;
@@ -377,7 +386,10 @@ function sos(){
   var manual=function(){ chooseSend(load(),'sos'); };
   /* 1.14.0: και στα κοντινά σκάφη (sosnear.js): η επαφή ασφαλείας ειδοποιείται όπως πριν */
   try{ if(B.sosNear) B.sosNear.start({quiet:true}); }catch(e){}
-  trackPos().then(function(){ var d=load(); if(d.tgLinked&&d.synced!==false) B.toast(T('SOS στάλθηκε. Η επαφή σου ειδοποιείται αυτόματα στο Telegram.','SOS sent. Your contact is being notified on Telegram.')); else manual(); },manual);
+  /* r-sos (15/12/2026): μετά το SOS ανοίγει το φύλλο βοήθειας: VHF 16 / DSC → θέση με μεγάλα γράμματα → αριθμός έκτακτης ανάγκης της χώρας
+     (και λιμενικό) → επαφή (αυτόματα μέσω Telegram ή κουμπί WhatsApp/SMS). Χωρίς sosnear.js: όπως πριν. */
+  var help=function(auto){ var H=B.sosNear&&B.sosNear.helpSheet; if(!H) return false; var f=null; try{ f=B.trip&&B.trip.fix&&B.trip.fix(); }catch(e){} H(f&&f.lat!=null?f:B.lastPos(),null,{kind:'sos',auto:auto,contact:auto?null:manual}); return true; };
+  trackPos().then(function(){ var d=load(), auto=!!(d.tgLinked&&d.synced!==false); if(auto) B.toast(T('SOS στάλθηκε. Η επαφή σου ειδοποιείται αυτόματα στο Telegram.','SOS sent. Your contact is being notified on Telegram.')); if(!help(auto)&&!auto) manual(); },function(){ if(!help(false)) manual(); });
 }
 
 /* ---------- οθόνες ---------- */
@@ -558,7 +570,10 @@ B.anchorOff=function(){ ls.set('alkyon-anchor',null); silence(); watch(); B.emit
 
 /* ---------- MOB ---------- */
 B.mobs=function(){ var m=ls.get('alkyon-mob',[]); return Array.isArray(m)?m:[]; };
-B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(); m.push({lat:p.lat,lon:p.lon,t:Date.now()}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); B.toast(T('MOB σημειώθηκε: ','MOB marked: ')+hm(Date.now())); },function(){ B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); }); };
+/* r-sos (15/12/2026): μετά το σημάδι, το ίδιο φύλλο βοήθειας με το SOS (VHF 16 / DSC, θέση MOB με μεγάλα γράμματα, αριθμός της χώρας, «Πήγαινε στο σημείο») */
+B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(); m.push({lat:p.lat,lon:p.lon,t:Date.now()}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); B.toast(T('MOB σημειώθηκε: ','MOB marked: ')+hm(Date.now()));
+  try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(p,null,{kind:'mob',go:B.goTo?function(){ if(location.hash!=='#map') location.hash='#map'; setTimeout(function(){ B.goTo(p.lat,p.lon,'MOB · '+hm(Date.now())); },400); }:null}); }catch(e){} },
+  function(){ B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(null,T('Δεν βρέθηκε θέση GPS. Δώσε όσο πιο ακριβή περιγραφή μπορείς.','No GPS fix. Give as exact a description as you can.'),{kind:'mob'}); }catch(e){} }); };
 B.mobDel=function(t){ ls.set('alkyon-mob',B.mobs().filter(function(x){ return x.t!==t; })); B.emit('mob'); };
 
 /* εκκίνηση: αν υπάρχει ενεργή έξοδος ή άγκυρα, συνεχίζει */

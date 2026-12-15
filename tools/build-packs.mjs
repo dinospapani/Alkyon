@@ -95,6 +95,7 @@ export function buildRegion() {
   for (const c of Object.keys(world)) { const ID = c.toUpperCase(), L = J(L2.fromWorld(ID, world[c])); check(L, world[c]); put('laws2-' + ID, L); }
   { const L = J(L2.fromEu(w.ALKYON_LAWS_EU, over.EU && over.EU.checked)); check(L, w.ALKYON_LAWS_EU); put('laws2-EU', L); }
   for (const id of Object.keys(files)) problems.push(...L2.lint(JSON.parse(files[id])));
+  put('emergency', buildEmergency());
   /* manifests: ένα ανά χώρα ISO-2 (υπο-περιοχές = τα πακέτα με match.sub) και ένα ανά ομάδα (EU, EU-MED, EU-BALTIC) */
   const regions = {};
   for (const [id, { p }] of Object.entries(RP)) {
@@ -132,6 +133,45 @@ export function buildRegion() {
   }
   return { files, regions, problems, RP };
 }
+/* ---------- r-sos (Φάση 2.1, 15/12/2026): packs/emergency.json — αριθμοί έκτακτης ανάγκης για ~230 χώρες/περιοχές, πάντα ενσωματωμένο ----------
+   Βάση: tools/emergency/base.csv (Wikipedia «List of emergency telephone numbers», 15/12/2026· ΑΝΕΠΙΒΕΒΑΙΩΤΟ → «έλεγξε τοπικά»).
+   Από πάνω: tools/emergency/official.json (επίσημες πηγές: 112 σε όλη την ΕΕ, Ελλάδα, Κύπρος, Ιαπωνία, Κορέα, λιμενικά). Το VHF κανάλι 16 / DSC ισχύει παντού. */
+const EM_ALIAS = { 'republic of congo': 'CG', 'democratic republic of congo': 'CD', 'ivory coast': 'CI', 'saint helena': 'SH', 'sao tome and principe': 'ST',
+  'antigua and barbuda': 'AG', 'curacao': 'CW', 'saint barthélemy': 'BL', 'saint kitts and nevis': 'KN', 'saint lucia': 'LC', 'saint martin': 'MF',
+  'saint vincent and the grenadines': 'VC', 'trinidad and tobago': 'TT', 'turks and caicos': 'TC', 'saint pierre and miquelon': 'PM', 'hong kong': 'HK',
+  'macau': 'MO', 'myanmar': 'MM', 'palestine': 'PS', 'bosnia and herzegovina': 'BA', 'wallis and futuna': 'WF', 'turkey': 'TR' };
+export function buildEmergency() {
+  const names = {}, D = new Intl.DisplayNames(['en'], { type: 'region' }), AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const OLD = new Set(['CS', 'DD', 'NH', 'RH', 'VD', 'YD', 'BU', 'TP', 'ZR', 'YU', 'SU', 'UK', 'EU', 'EZ', 'UN', 'QO', 'FX', 'AN', 'DY', 'HV', 'NT', 'EA', 'IC', 'CP', 'DG', 'XA', 'XB', 'CT', 'JT', 'MI', 'NQ', 'PC', 'PU', 'PZ', 'WK', 'AQ']);   /* παλιοί/ειδικοί κωδικοί που το Intl ονομάζει όπως τις σημερινές χώρες */
+  for (const a of AZ) for (const b of AZ) { const c = a + b; if (OLD.has(c)) continue; try { const n = D.of(c); if (n && n !== c && !names[n.toLowerCase()]) names[n.toLowerCase()] = c; } catch (e) { /* */ } }
+  const O = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/emergency/official.json'), 'utf8'));
+  const rows = fs.readFileSync(path.join(ROOT, 'tools/emergency/base.csv'), 'utf8').trim().split('\n').slice(1);
+  const BASE = { u: 'https://en.wikipedia.org/wiki/List_of_emergency_telephone_numbers', n: 'Wikipedia: List of emergency telephone numbers (2026-12-15)' };
+  const nums = s => String(s || '').split(/ or | and |\//).map(x => x.replace(/\s+/g, '')).filter(x => /^\+?\d[\d-]*$/.test(x)).map(x => x.replace(/-/g, ''));
+  const c = {};
+  for (const r of rows) {
+    const [name, pol, amb, fire, notes] = r.split(','), iso = (EM_ALIAS[name.toLowerCase()] || names[name.toLowerCase()] || '').toLowerCase();
+    if (!iso) throw new Error('emergency: άγνωστη χώρα ' + name);
+    const e = { call: nums(pol), v: false, src: [BASE] }, nt = notes || '';
+    const pick = (re) => { const m = nt.match(re); return m ? nums(m[1])[0] : null; };
+    e.police = pick(/Police (\d[\d ]*)/); e.amb = nums(amb)[0] || pick(/Ambulance (\d[\d ]*)/); e.fire = nums(fire)[0] || pick(/Fire (\d[\d ]*)/);
+    const gen = pick(/(?:General emergency|Emergency) (\d+)/); if (gen && !e.call.includes(gen)) e.call.unshift(gen);
+    const mob = pick(/Mobile (\d+)/); if (mob && !e.call.includes(mob)) e.call.push(mob);
+    const sea = pick(/(?:Coast guard|Sea emergency|Maritime) (\d+)/); if (sea) e.sea = [{ n: ['Θάλασσα', 'Sea'], tel: sea, v: false, src: BASE }];
+    if (!e.call.length) e.call = [e.amb || e.fire].filter(Boolean);
+    for (const k of ['police', 'amb', 'fire']) if (!e[k] || e.call[0] === e[k] && e.call.length === 1) delete e[k];
+    c[iso] = e;
+  }
+  for (const iso of O.eu112.iso) { const e = c[iso] || (c[iso] = { call: [], v: false, src: [] });
+    e.call = ['112'].concat(e.call.filter(x => x !== '112')); e.v = true; e.src = [O.eu112.src].concat(e.src); }
+  for (const [iso, o] of Object.entries(O.c)) { const e = c[iso] || (c[iso] = { call: [], v: false, src: [] });
+    if (o.call) e.call = o.call.concat(e.call.filter(x => !o.call.includes(x)));
+    for (const k of ['police', 'amb', 'fire', 'note', 'subs']) if (o[k] !== undefined) e[k] = o[k];
+    if (o.v !== undefined) e.v = o.v; if (o.src) e.src = o.src.concat(e.src);
+    if (o.sea) e.sea = o.sea; }
+  for (const [iso, e] of Object.entries(c)) { if (!e.call.length) throw new Error('emergency ' + iso + ': χωρίς αριθμό'); for (const x of e.call.concat((e.sea || []).map(s => s.tel))) if (!/^\+?\d{2,15}$/.test(x)) throw new Error('emergency ' + iso + ': ' + x); }
+  return { format: 'alkyon-emergency/1', checked: O.checked, vhf: { ch: 16, dsc: true }, fallback: ['112'], c: Object.fromEntries(Object.entries(c).sort()) };
+}
 const sha = t => crypto.createHash('sha256').update(t, 'utf8').digest('hex').slice(0, 12);
 /* index: όλα τα packs (παλιά + νέα) με hash. Εξαρτήσεις manifest = τα κομμάτια του + οι manifests που επεκτείνει */
 export function buildIndex(legacyTxt, region) {
@@ -142,7 +182,7 @@ export function buildIndex(legacyTxt, region) {
   for (const id of Object.keys(region.files).sort()) {
     const t = region.files[id], m = id.startsWith('country-') ? JSON.parse(t) : null;
     const deps = m ? [].concat(...Object.values(m.parts)).concat(m.extends.map(e => 'country-' + e)) : [];   /* υπο-περιοχές: φορτώνονται μόνο όταν χρειαστούν */
-    packs[id] = { f: id + '.json', h: sha(t), b: Buffer.byteLength(t), kind: m ? 'country' : 'laws', embed: !!embedOf[id], deps };
+    packs[id] = { f: id + '.json', h: sha(t), b: Buffer.byteLength(t), kind: m ? 'country' : id === 'emergency' ? 'emergency' : 'laws', embed: !!embedOf[id] || id === 'emergency', deps };
   }
   for (const [id, p] of Object.entries(packs)) for (const d of p.deps) if (!packs[d]) throw new Error(id + ': λείπει εξάρτηση ' + d);
   const ids = Object.keys(packs).sort(), countries = {};
@@ -169,7 +209,7 @@ export function buildAll() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check'); let bad = 0;
   const { out, problems } = buildAll();
-  const known = new Set(fs.readdirSync(path.join(ROOT, 'packs')).filter(f => /^(laws2|country)-.*\.json$/.test(f)).map(f => 'packs/' + f));
+  const known = new Set(fs.readdirSync(path.join(ROOT, 'packs')).filter(f => /^(laws2|country)-.*\.json$|^emergency\.json$/.test(f)).map(f => 'packs/' + f));
   for (const [f, txt] of Object.entries(out)) {
     known.delete(f); const fp = path.join(ROOT, f);
     if (check) { const cur = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : ''; if (cur !== txt) { console.log('ΠΑΛΙΟ: ' + f); bad++; } }

@@ -1097,6 +1097,23 @@ html.nightred .btn.pri,html.nightred button.pri{background:#000!important;color:
 body.sosme .wxbar,body.sosme .mcbar{margin-top:62px}
 .sosh .sosbig{font-size:18px;font-weight:800;line-height:1.35;margin:4px 0 10px}
 .sosh .btn{margin-top:8px;text-align:center;display:block}
+/* r-sos (15/12/2026): φύλλο βοήθειας SOS/MOB: VHF 16 πρώτο, θέση με μεγάλα γράμματα, κουμπιά κλήσης ≥ 52 px, γραμμή «δεν είναι υπηρεσία έκτακτης ανάγκης» */
+.sosh .sosvhf{display:block;font-size:18px;line-height:1.35;margin:2px 0 10px;padding:12px 14px;border-radius:14px;border:3px solid #ff3b30}
+.sosh .sosvhf b{display:block;font-size:22px;font-weight:800;margin-bottom:4px}
+.sosh .sosact{margin:2px 0 10px;padding:12px 14px;border-radius:14px;background:#ff3b30;color:#fff;font-size:17px;line-height:1.35}
+.sosh .sosact b{display:block;font-size:24px;font-weight:800}
+.sosh .soscall{min-height:64px;flex-direction:column;gap:0}
+.sosh .sosc{flex-direction:column;gap:0}
+.sosh .sosc small{font-size:15px;font-weight:600}
+.sosh .sosgo{min-height:56px;font-size:19px;font-weight:800;border-width:2px}
+.sosh .sospos{display:grid;gap:2px;margin:0 0 6px;padding:10px 12px;border-radius:14px;background:var(--card2,rgba(127,127,127,.12))}
+.sosh .sospos b{font-size:26px;font-weight:800;letter-spacing:.01em;font-variant-numeric:tabular-nums;line-height:1.2}
+.sosh .sospos small{font-size:15px;font-weight:600}
+.sosh .sospos .btn{justify-self:start;margin-top:6px;min-height:48px;min-width:48px}
+.sosh .sosc{min-height:52px;font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.sosh .sosmore{font-size:16px;margin:8px 0 0}
+.sosh .sosmore a{font-weight:800}
+.sosh .sosdisc{margin-top:12px;font-size:15px}
 .fbin .fbm.fbnew{border-left:4px solid #ff7a4d}
 .fbin .fbdot{display:inline-block;margin-right:6px;padding:0 7px;border-radius:999px;background:#ff7a4d;color:#fff;font-size:11px;font-weight:800}
 /* 1.14.3: χάρτης χωρίς θόλωμα πίσω από την κάτω μπάρα: το backdrop-filter ξαναθόλωνε όλο τον χάρτη σε κάθε καρέ (κόλλημα στο σύρσιμο στο κινητό) */

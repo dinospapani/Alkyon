@@ -350,6 +350,14 @@ function lawsLoad(){
   return lawsP;
 }
 /* 1.11.5: άλλες χώρες, από το laws-world.js (από 1.14.131 μέσω packs) */
+function emLines(c,X,t,EN){
+  let e=null; try{ const R=window.AlkyonRegion; if(R&&R.emergency&&c&&c!=='xx'){ R.emergencyLoad&&R.emergencyLoad().catch(()=>{}); e=R.emergency({pos:null,iso:c}); if(e.iso!==c) e=null; } }catch(x){ e=null; }
+  if(!e||e.source==='fallback') return [X&&X.sos?t(X.sos):(EN?'112 works in most countries · VHF channel 16 at sea':'Το 112 λειτουργεί στις περισσότερες χώρες · VHF κανάλι 16 στη θάλασσα')];
+  const out=[(EN?'Call ':'Κάλεσε ')+e.call.join(EN?' or ':' ή ')+(EN?' · VHF channel 16 at sea':' · VHF κανάλι 16 στη θάλασσα')];
+  (e.sea||[]).forEach(x=>out.push((Array.isArray(x.n)?(EN?x.n[1]:x.n[0]):x.n)+': '+x.tel+(x.v===false?(EN?' (check locally)':' (έλεγξε τοπικά)'):'')));
+  if(!e.v) out.push(EN?'Numbers from a public list; check locally.':'Αριθμοί από δημόσιο κατάλογο· έλεγξε τοπικά.');
+  return out;
+}
 function renderLawW(L,c){
   const EN=window.LANG==='en', t=x=>Array.isArray(x)?(EN?x[1]:x[0]):x, W=window.ALKYON_LAWS, nm=c&&c!=='xx'&&AK.countryName?AK.countryName(c):'';
   if(!W){ lawsLoad(); L.append(h('p',{class:'note',text:'…'})); return; }
@@ -364,7 +372,8 @@ function renderLawW(L,c){
     X.cards.forEach(k=>L.append(lawCard(t(k.t),k.i.map(t),k.src?src(k.src):null)));
   }
   if(X&&X.eu&&window.ALKYON_LAWS_EU){ const E=window.ALKYON_LAWS_EU; L.append(lawCard(t(E.t),E.i.map(t),src(E.src))); }
-  L.append(lawCard(EN?'Emergency':'Έκτακτη ανάγκη',[X&&X.sos?t(X.sos):(EN?'112 works in most countries · VHF channel 16 at sea':'Το 112 λειτουργεί στις περισσότερες χώρες · VHF κανάλι 16 στη θάλασσα')]));
+  /* r-sos (15/12/2026): οι αριθμοί από το packs/emergency.json (AlkyonRegion), όχι κείμενο μόνο για 6 χώρες */
+  L.append(lawCard(EN?'Emergency':'Έκτακτη ανάγκη',emLines(c,X,t,EN)));
   L.append(h('div',{class:'card lawwarn'},h('p',{text:EN?'Always check the official websites and regulations before fishing.':'Πάντα να ελέγχεις τις επίσημες σελίδες και τους κανονισμούς πριν ψαρέψεις.'})));
 }
 const MIN_EU={'Dicentrarchus labrax':25,'Diplodus annularis':12,'Diplodus puntazzo':18,'Diplodus sargus':23,'Diplodus vulgaris':18,'Engraulis encrasicolus':9,'Epinephelus spp.':45,'Lithognathus mormyrus':20,'Merluccius merluccius':20,'Mullus spp.':11,'Pagellus acarne':17,'Pagellus bogaraveo':33,'Pagellus erythrinus':15,'Pagrus pagrus':18,'Polyprion americanus':45,'Sardina pilchardus':11,'Scomber spp.':18,'Solea vulgaris':20,'Sparus aurata':23,'Trachurus spp.':15};

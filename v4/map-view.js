@@ -481,14 +481,16 @@ function drawOverlays(){
 /* 1.13.3: Λιμενικές Αρχές (σήμα ⚓, πατάς για τους κανόνες) και οι περιοχές τους με συντεταγμένες */
 /* 1.14.0: ενεργά SOS άλλων χρηστών (sosnear.js): κόκκινο σημάδι που πάλλεται· πάτημα → απόσταση και «Πήγαινε εκεί» */
 var sosL=null;
+/* r-sos: ο αριθμός έκτακτης ανάγκης της χώρας (όχι σταθερά 112) */
+function SOSN(){ try{ if(B.sosNear&&B.sosNear.primary) return B.sosNear.primary(fixNow||B.lastPos()); }catch(e){} return '112'; }
 function drawSos(){ if(!map||!B.sosNear) return; if(!sosL) sosL=L.layerGroup().addTo(map); sosL.clearLayers();
   B.sosNear.active().forEach(function(x){ var mins=Math.round((Date.now()-Date.parse(x.created_at||x.at))/60000);
     L.marker([x.lat,x.lon],{zIndexOffset:2000,keyboard:false,icon:L.divIcon({className:'mk sosmk',iconSize:null,html:'<i>SOS</i>'})}).addTo(sosL)
       .on('click',function(){ var f=fixNow||B.lastPos(), km=f?hav(f,{lat:x.lat,lon:x.lon})/1000:null;
         B.sheet({title:'🆘 SOS',body:h('div',{class:'bform sosh'},h('p',{class:'sosbig',text:(x.name||T('Ένας ψαράς','An angler'))+T(' ζήτησε βοήθεια πριν από ',' asked for help ')+(mins<1?T('λίγο',''):mins+'′')+(B.EN?' ago':'')+(km!=null?' · '+B.num(km/1.852,1)+T(' ν.μ. από σένα',' nm from you'):'')+'.'}),
-          h('p',{class:'sub',text:T('Αν μπορείς με ασφάλεια, πήγαινε. Ειδοποίησε και το 112 / VHF 16 με τη θέση.','If you can do so safely, go. Also tell 112 / VHF 16 the position.')}),
+          h('p',{class:'sub',text:T('Αν μπορείς με ασφάλεια, πήγαινε. Ειδοποίησε και το ','If you can do so safely, go. Also tell ')+SOSN()+T(' / VHF 16 με τη θέση.',' / VHF 16 the position.')}),
           h('button',{class:'btn pri full',type:'button',text:'➜ '+T('Πήγαινε εκεί','Go there'),onclick:function(){ B.closeSheet(); B.goTo(x.lat,x.lon,'SOS · '+(x.name||'')); }}),
-          h('a',{class:'btn full',href:'tel:112',text:'📞 112'}))}); }); }); }
+          h('a',{class:'btn full',href:'tel:'+SOSN(),text:'📞 '+SOSN()}))}); }); }); }
 function drawGrLocal(){ var G=window.GR_LOCAL; ov.grl=L.layerGroup();
   G.a.forEach(function(a){ L.marker(a.c,{icon:icon('grl','<b>⚓</b>'),title:T('Τοπικοί κανόνες: ','Local rules: ')+(EN?a.e:a.n)}).on('click',function(){ B.grLocal.sheet(a); }).addTo(ov.grl);
     (a.g||[]).forEach(function(g){ var on=B.grLocal.inWin(g.w), col=g.s===0?'#34c759':g.s===1?'#af52de':(g.w?'#ff9500':'#ff3b30'), st={color:col,weight:g.t==='line'?(g.s===0?7:3):1.6,dashArray:g.s===0?null:'6 5',opacity:on?.9:.45,fillColor:col,fillOpacity:on?.12:.04,bubblingMouseEvents:false};

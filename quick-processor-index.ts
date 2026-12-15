@@ -1217,6 +1217,40 @@ const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.co
    - τα βήματα που ΔΕΝ είναι ασφάλεια (πρόγνωση, κοινότητα, καλαμάρια, «πότε τσιμπάνε») δεν ξεκινούν αν έχουν περάσει BUDGET_MS·
      τρέχουν στην επόμενη εκτέλεση. Τα βήματα ασφαλείας (1–5), η πτώση πίεσης (7), ο καιρός εξόδου (8) και η υγεία (9) τρέχουν πάντα.
    - stats.ms: πόσο κράτησε κάθε ομάδα βημάτων, για να φαίνεται στα logs τι αργεί. */
+/* r-sos (Φάση 2.2, 15/12/2026): μηνύματα ασφαλείας στη γλώσσα του ψαρά, με την ώρα της ζώνης του, τον αριθμό έκτακτης ανάγκης
+   της χώρας του και τον σωστό τύπο εξόδου. Η εφαρμογή στέλνει lang / tz / em / prof (sql/2026-12-15-safety-locale.sql)· χωρίς αυτά:
+   ελληνικά, ώρα Κύπρου, 112, «έξοδο ψαρέματος» (όπως πριν, αλλά χωρίς να λέει «με σκάφος» για ψάρεμα από ακτή). */
+export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
+export function safetyMsg(kind, t, o = {}) {
+  const en = t && t.lang === 'en', z = tzValid(t && t.tz) ? t.tz : TZ, em = /^\+?\d{2,15}$/.test(String(t && t.em || '')) ? t.em : '112';
+  const L = (el, e) => en ? e : el;
+  const hmz = iso => iso ? new Intl.DateTimeFormat(en ? 'en-GB' : 'el-GR', { timeZone: z, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso)) : '';   /* 24ωρο (πριν: «05:00 μ.μ.») */
+  const who = (t && t.user_name) || L('Ο φίλος σου', 'Your friend');
+  const P = { boat: ['έξοδο με σκάφος', 'boat trip'], shore: ['έξοδο ψαρέματος από ακτή', 'shore fishing trip'], lake: ['έξοδο ψαρέματος σε λίμνη', 'lake fishing trip'], spear: ['έξοδο για ψαροντούφεκο', 'spearfishing trip'] }[t && t.prof] || ['έξοδο ψαρέματος', 'fishing trip'];
+  const trip = L(P[0], P[1]) + (t && t.route ? ' (' + t.route + ')' : '');
+  const link = o.link || '', pos = link ? L('Τελευταία γνωστή θέση (', 'Last known position (') + hmz(t.last_at) + '): ' + link + '\n' : L('Δεν υπάρχει καταγεγραμμένη θέση.\n', 'No position recorded.\n');
+  const call = L('Δοκίμασε να τον/την καλέσεις. Αν δεν απαντά, κάλεσε το ' + em + '.', 'Try calling them. If there is no answer, call ' + em + '.');
+  switch (kind) {
+    case 'start': return L(`${who} ξεκίνησε ${trip}. Επιστροφή στις ${hmz(t.due_at)}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ότι γύρισε, αν χαθεί η επαφή μαζί του ή αν το κινητό του μείνει από μπαταρία.`,
+      `${who} started a ${trip}. Due back at ${hmz(t.due_at)}. You will be alerted automatically if they do not confirm they are back, if contact with their phone is lost or if its battery runs out.`);
+    case 'done': return (t.alerted_at || t.silence_sent || t.lowbat_sent)
+      ? L(`ΟΛΑ ΚΑΛΑ: ${who} επιβεβαίωσε ότι γύρισε ασφαλής. Ευχαριστούμε.`, `ALL OK: ${who} confirmed they are back safe. Thank you.`)
+      : L(`✅ ${who} γύρισε από την ${trip}. Όλα καλά.`, `✅ ${who} is back from the ${trip}. All OK.`);
+    case 'overdue': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: ${who} είχε δηλώσει επιστροφή στις ${hmz(t.due_at)} από ${trip} και δεν έχει επιβεβαιώσει ότι γύρισε.\n`,
+      `SAFETY ALERT: ${who} was due back at ${hmz(t.due_at)} from a ${trip} and has not confirmed they are back.\n`) + pos + call;
+    case 'overdue2': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ (2η): ${who} ακόμα δεν έχει επιβεβαιώσει ότι γύρισε από ${trip}. Επιστροφή ήταν στις ${hmz(t.due_at)}.\n`,
+      `SAFETY ALERT (2nd): ${who} has still not confirmed they are back from a ${trip}. They were due back at ${hmz(t.due_at)}.\n`) + pos + call;
+    case 'lowbat': return L(`ΜΠΑΤΑΡΙΑ: το κινητό της εφαρμογής (${who}) έχει ${t.battery}% μπαταρία και μπορεί να σβήσει σύντομα, ενώ είναι σε ${trip}. Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
+      `BATTERY: the app phone (${who}) is at ${t.battery}% and may switch off soon, during a ${trip}. Due back at ${hmz(t.due_at)}.\n`) + (link ? pos.trim() : '');
+    case 'silence': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: χάθηκε η επαφή με το κινητό (${who}) εδώ και ${o.age} λεπτά, σε ${trip}, και δεν απάντησε στον έλεγχο «είσαι καλά;». Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
+      `SAFETY ALERT: contact with the phone (${who}) was lost ${o.age} minutes ago, during a ${trip}, and they did not answer the “are you OK?” check. Due back at ${hmz(t.due_at)}.\n`) + pos + call + L(' Μπορεί απλώς να είναι εκτός δικτύου.', ' They may simply be out of coverage.');
+    case 'ping': return L(`Είσαι καλά; Δεν έχουμε σήμα από το κινητό σου εδώ και ${o.age} λεπτά στην έξοδό σου. Πάτα το κουμπί αν όλα πάνε καλά. Αν δεν απαντήσεις σε ${o.wait} λεπτά, θα ειδοποιηθεί η επαφή ασφαλείας σου.`,
+      `Are you OK? We have had no signal from your phone for ${o.age} minutes during your trip. Tap the button if all is well. If you do not answer within ${o.wait} minutes, your safety contact will be alerted.`);
+    case 'okBtn': return L('✅ Είμαι καλά', '✅ I am OK');
+    case 'latePush': return { title: L('⚠️ Δεν γύρισε ακόμα', '⚠️ Not back yet'), body: (t.user_name || L('Ο φίλος σου', 'Your friend')) + L(': είχε δηλώσει επιστροφή στις ', ': was due back at ') + hmz(t.due_at) + L(' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, ', ' and has not confirmed. Call them; if there is no answer, ') + em + '.' };
+  }
+  throw new Error('safetyMsg: ' + kind);
+}
 export const NET_MS = 20000, SEND_MS = 15000, BUDGET_MS = 100000;
 export function timedFetch(F0, ms = NET_MS) {
   return (u, o) => (o && o.signal) ? F0(u, o) : F0(u, { ...(o || {}), signal: AbortSignal.timeout(ms) });
@@ -1487,10 +1521,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     return sent;
   };
   const who = t => (t.user_name || 'Ο φίλος σου');
-  const startText = t => `${who(t)} ξεκίνησε έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''}. Επιστροφή στις ${hm(t.due_at)}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ότι γύρισε, αν χαθεί η επαφή μαζί του ή αν το κινητό του μείνει από μπαταρία.`;
-  const doneText = t => (t.alerted_at || t.silence_sent || t.lowbat_sent)
-    ? `ΟΛΑ ΚΑΛΑ: ${who(t)} επιβεβαίωσε ότι γύρισε ασφαλής. Ευχαριστούμε.`
-    : `✅ ${who(t)} γύρισε από την έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''}. Όλα καλά.`;
+  const startText = t => safetyMsg('start', t);   /* r-sos: γλώσσα, ώρα, τύπος εξόδου του ψαρά */
+  const doneText = t => safetyMsg('done', t);
   const nowIso = new Date().toISOString();
 
   // Άμεση ενημέρωση από την εφαρμογή (phase: start | end) για μία έξοδο ενός χρήστη. Δεν τρέχει τα υπόλοιπα βήματα.
@@ -1676,16 +1708,14 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   for (const t of (await sb(`safety_trips?status=eq.active&alerted_at=is.null&due_at=lt.${encodeURIComponent(nowIso)}&select=*`)) || []) {
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
-    const text = `ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: ${who(t)} είχε δηλώσει επιστροφή στις ${hm(t.due_at)} από έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''} και δεν έχει επιβεβαιώσει ότι γύρισε.\n` +
-      (link ? `Τελευταία γνωστή θέση (${hm(t.last_at)}): ${link}\n` : 'Δεν υπάρχει καταγεγραμμένη θέση.\n') +
-      'Δοκίμασε να τον/την καλέσεις. Αν δεν απαντά, κάλεσε το 112.';
+    const text = safetyMsg('overdue', t, { link });
     await notify(c, text, t, true);
     // 1.14.13: και push στους φίλους του στην εφαρμογή (όπου κι αν βρίσκονται)
     if (webpush) try {
       const fr = ((await sb(`friends?owner=eq.${encodeURIComponent(t.user_id)}&select=viewer`)) || []).map(x => x.viewer).filter(v => v && v !== t.user_id);
       const nm = String(t.user_name || '').slice(0, 40) || 'Ο φίλος σου';
-      const pl = { id: 'late:' + t.id, kind: 'sos', tag: 'late-' + t.id, url: '#map', title: '⚠️ Δεν γύρισε ακόμα · Not back yet',
-        body: nm + ': είχε δηλώσει επιστροφή στις ' + hm(t.due_at) + ' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, 112. · Was due back and has not confirmed.',
+      const lp = safetyMsg('latePush', t);
+      const pl = { id: 'late:' + t.id, kind: 'sos', tag: 'late-' + t.id, url: '#map', title: lp.title, body: lp.body,
         place: (typeof t.last_lat === 'number' && typeof t.last_lon === 'number') ? { name: nm, lat: t.last_lat, lon: t.last_lon } : undefined };
       for (const f of fr) for (const r of ((await sb(`push_subs?user_id=eq.${encodeURIComponent(f)}&select=id,sub`)) || [])) {
         try { await webpush.sendNotification(r.sub, JSON.stringify(pl), { TTL: 6 * 3600, urgency: 'high' }); } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await sb(`push_subs?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE' }).catch(() => {}); }
@@ -1695,12 +1725,22 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     stats.alert++;
   }
 
+  // 3α) r-sos: δεύτερη ειδοποίηση (κλιμάκωση) αν 30′ μετά την πρώτη δεν έχει επιβεβαιώσει. Θέλει τη στήλη alert2_at
+  //     (sql/2026-12-15-safety-locale.sql)· αν λείπει, το βήμα απλώς δεν τρέχει (καταγράφεται), χωρίς να σταματά ο κύκλος.
+  const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString();
+  for (const t of (await sb(`safety_trips?status=eq.alerted&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
+    const c = await contactOf(t.user_id);
+    await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
+    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ alert2_at: nowIso }) });
+    stats.alert2 = (stats.alert2 || 0) + 1;
+  }
+
   // 3β) Χαμηλή μπαταρία
   /* small-1203: σφάλμα ανάγνωσης δεν είναι πια σιωπηλό (πριν .catch(() => []) έκρυβε ότι ο έλεγχος δεν έγινε)· η συμπεριφορά μένει ίδια (κενή λίστα) */
   for (const t of (await sb(`safety_trips?status=eq.active&lowbat_sent=eq.false&battery=lte.${LOWBAT}&select=*`).catch(e => { log('safety read: lowbat ' + e.message); return []; })) || []) {
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
-    await notify(c, `ΜΠΑΤΑΡΙΑ: το κινητό της εφαρμογής (${who(t)}) έχει ${t.battery}% μπαταρία και μπορεί να σβήσει σύντομα, ενώ είναι σε έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''}. Επιστροφή δηλωμένη στις ${hm(t.due_at)}.\n` + (link ? `Τελευταία γνωστή θέση (${hm(t.last_at)}): ${link}` : ''), t, true);
+    await notify(c, safetyMsg('lowbat', t, { link }), t, true);
     await patch(t.id, { lowbat_sent: true });
     stats.lowbat++;
   }
@@ -1716,14 +1756,13 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       const c = await contactOf(t.user_id);
       if (!c || c.self_chat_id == null || !TG) continue;
       try {
-        await tg('sendMessage', { chat_id: c.self_chat_id, text: `Είσαι καλά; Δεν έχουμε σήμα από το κινητό σου εδώ και ${age} λεπτά στην έξοδό σου. Πάτα το κουμπί αν όλα πάνε καλά. Αν δεν απαντήσεις σε ${PING_WAIT_MIN} λεπτά, θα ειδοποιηθεί η επαφή ασφαλείας σου.`, reply_markup: { inline_keyboard: [[{ text: '✅ Είμαι καλά', callback_data: 'ok:' + t.id }]] } });
+        await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: 'ok:' + t.id }]] } });
         await patch(t.id, { ping_at: nowIso }); stats.ping++;
       } catch (e) { log('Telegram ping: ' + e.message); }
     } else if (nowMs - Date.parse(t.ping_at) >= PING_WAIT_MIN * 60000) {
       const c = await contactOf(t.user_id);
       const link = mapLink(t.last_lat, t.last_lon);
-      await notify(c, `ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: χάθηκε η επαφή με το κινητό (${who(t)}) εδώ και ${age} λεπτά, σε έξοδο με σκάφος${t.route ? ' (' + t.route + ')' : ''}, και δεν απάντησε στον έλεγχο «είσαι καλά;». Επιστροφή δηλωμένη στις ${hm(t.due_at)}.\n` +
-        (link ? `Τελευταία γνωστή θέση (${hm(t.last_at)}): ${link}\n` : 'Δεν υπάρχει καταγεγραμμένη θέση.\n') + 'Δοκίμασε να τον/την καλέσεις. Αν δεν απαντά, κάλεσε το 112. Μπορεί απλώς να είναι εκτός δικτύου.', t, true);
+      await notify(c, safetyMsg('silence', t, { link, age }), t, true);
       await patch(t.id, { silence_sent: true }); stats.silence++;
     }
   }
