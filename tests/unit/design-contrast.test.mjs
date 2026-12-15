@@ -85,7 +85,7 @@ const LOCK = {
 };
 const allVars = block => Object.fromEntries([...block.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
 const norm = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, /^#/.test(v) ? v.toUpperCase() : v]));
-const darkSys = first(ref, /:root:not\(\[data-theme=light\]\)\{([\s\S]*?)\n\}\}/);
+const darkSys = first(ref, /:root:not\(\[data-theme=light\]\)(?::not\(\[data-theme=sun\]\))?\{([\s\S]*?)\n\}\}/);
 
 test('DESIGN LOCK: οι μεταβλητές του φωτεινού θέματος στο refine.css είναι οι κλειδωμένες', () => {
   assert.deepEqual(norm(allVars(first(ref, /:root\{([\s\S]*?)\n\}/))), norm(LOCK.light));
@@ -97,7 +97,7 @@ test('DESIGN LOCK: το σκοτεινό του κινητού (prefers-color-sc
   assert.deepEqual(norm(allVars(darkSys)), norm(LOCK.dark));
 });
 test('DESIGN LOCK: καμία μεταβλητή σχεδίου ορισμένη έξω από τα τρία κλειδωμένα μπλοκ του refine.css', () => {
-  const rest = ref.replace(/:root\{[\s\S]*?\n\}/, '').replace(/@media \(prefers-color-scheme:dark\)\{ :root:not\(\[data-theme=light\]\)\{[\s\S]*?\n\}\}/, '').replace(/:root\[data-theme=dark\]\{[\s\S]*?\n\}/, '');
+  const rest = ref.replace(/:root\{[\s\S]*?\n\}/, '').replace(/@media \(prefers-color-scheme:dark\)\{ :root:not\(\[data-theme=light\]\)(?::not\(\[data-theme=sun\]\))?\{[\s\S]*?\n\}\}/, '').replace(/:root\[data-theme=dark\]\{[\s\S]*?\n\}/, '');
   const extra = [...rest.matchAll(/(?:^|[{;\s])(--[a-z0-9-]+)\s*:/g)].map(m => m[1]);
   assert.deepEqual(extra, [], 'νέα μεταβλητή έξω από το κλείδωμα: ' + extra.join(', '));
 });

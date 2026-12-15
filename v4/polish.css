@@ -172,7 +172,7 @@ details.cmmore[open]>summary::after,details.patmore[open]>summary::after,details
 /* 5) χρώματα με ένα νόημα: πράσινο καλό, κίτρινο μέτριο, κόκκινο κακό, γαλάζιο ουδέτερο· το πορτοκαλί μόνο για ενέργειες */
 :root{--wind:#8A6D3B}
 html[data-theme=dark],html.dark{--wind:#D9C7A3}
-@media (prefers-color-scheme:dark){html:not([data-theme=light]){--wind:#D9C7A3}}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]):not([data-theme=sun]){--wind:#D9C7A3}}
 .pwc .wl,.pwc .gl2,.pwc .dot.w{stroke:var(--wind)}.pwc .wa,.pwc .arr,.pwc .axh.wk{fill:var(--wind)}
 .pwl .k2::before{background:var(--wind)!important}
 .sp .bt.lv2 i,.bar.up .bt i{background:var(--good)}

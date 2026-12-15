@@ -233,7 +233,7 @@ function miniMap(t,bs,W,H){ var tr=(t.track||[]).filter(function(p){ return p&&i
   bs.forEach(function(b){ if(isFinite(+b.lat)&&isFinite(+b.lon)&&b.lat) pts.push([+b.lat,+b.lon]); });
   var cv=h('canvas',{class:'tmap','aria-hidden':'true'}), dpr=Math.min(2,window.devicePixelRatio||1); cv.width=W*dpr; cv.height=H*dpr; cv.style.width=W+'px'; cv.style.height=H+'px';
   var g=cv.getContext('2d'); if(!g) return cv; g.scale(dpr,dpr);
-  var dth=document.documentElement.getAttribute('data-theme'), dark=document.documentElement.classList.contains('night')||dth==='dark'||matchMedia('(prefers-color-scheme: dark)').matches&&dth!=='light';
+  var dth=document.documentElement.getAttribute('data-theme'), dark=document.documentElement.classList.contains('night')||dth==='dark'||matchMedia('(prefers-color-scheme: dark)').matches&&dth!=='light'&&dth!=='sun';
   var bg=g.createLinearGradient(0,0,W,H); bg.addColorStop(0,dark?'#0c3346':'#1d6a88'); bg.addColorStop(1,dark?'#06202d':'#0b3a52'); g.fillStyle=bg; g.fillRect(0,0,W,H);
   g.strokeStyle='rgba(255,255,255,.07)'; g.lineWidth=1; for(var k=1;k<5;k++){ g.beginPath(); g.moveTo(0,H*k/5+Math.sin(k)*6); g.bezierCurveTo(W*.3,H*k/5-8,W*.6,H*k/5+8,W,H*k/5-4); g.stroke(); }
   if(!pts.length){ g.fillStyle='rgba(255,255,255,.55)'; g.font='600 11px '+getComputedStyle(document.body).fontFamily; g.textAlign='center'; g.fillText(T('χωρίς','no'),W/2,H/2-3); g.fillText(T('διαδρομή','route'),W/2,H/2+11); return cv; }
@@ -403,6 +403,8 @@ function whenCard(page,bs){
     c.append(h('div',{class:'wh'},h('b',{text:T('Μήνας','Month')}),h('span',{text:T('Καλύτερος: ','Best: ')+MF[mo.indexOf(mm)]})),cols(mo,mm,M,'w12')); }
   page.append(c); }
 function stats(page){
+  /* fc-style 1.14.285: η «προσωπική σου πρόγνωση» (πρώην Πρόγνωση › Δικά μου) */
+  if(B.fcMineSheet) page.append(h('button',{type:'button',class:'btn full fcminebtn',text:T('📈 Η προσωπική σου πρόγνωση ›','📈 Your personal forecast ›'),onclick:function(){ B.fcMineSheet(); }}));
   var bs=S().bites().filter(function(b){ return !b.gear&&inRange(b.date||''); }), ts=S().raw('trips').filter(function(t){ return inRange(t.date||''); });
   if(!bs.length&&!ts.length){ page.append(h('div',{class:'card empty'},h('h3',{text:T('Δεν υπάρχουν ακόμα στοιχεία','No data yet')}),h('p',{text:T('Τα στατιστικά εμφανίζονται μόλις καταγράψεις ψάρια.','Stats appear once you log catches.')}),seeAll())); pestCard(page); if(B.yearsCard) page.append(B.yearsCard()); return; }
   var n=bs.reduce(function(s,b){ return s+bc(b); },0), kg=bs.reduce(function(s,b){ return s+(b.rel?0:(+b.kg||0)); },0), hrs=ts.reduce(function(s,t){ return s+(dur(t)||0); },0), rel=bs.filter(function(b){ return b.rel; }).reduce(function(s,b){ return s+bc(b); },0);

@@ -18,7 +18,7 @@
   --fair-mark:#B07A0E;           /* κίτρινο για σημάδια κατάστασης (όργανο, κουκκίδες, γραμμές) ≥ 3:1 */
   --bar-good:#2A9467; --bar-fair:#B07A0E; --bar-past:#D3DEDC; --bar-bad:#F3DEDB;
 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]){
   --bg:#041219; --surface:#0D2A36; --surface-2:#143848; --surface-3:#1D4A5D;
   --ink:#EAF3F4; --ink-2:#B6CCD4; --ink-3:#8DA8B2; --line:#2A5466; --accent:#FF7A4D; --line-strong:#55808F; --poor-ink:#F07A6C; --fair-mark:#E9B949;
   --good:#3CCB8A; --fair:#E9B949; --poor:#E2625A;
@@ -248,7 +248,7 @@ body:not(.mapon) .btn:not(.pri):not(.del):not(.endtrip),.sheet .btn:not(.pri):no
 @media (prefers-reduced-motion:reduce){.card.empty.lzload::before{animation:none}}
 
 /* σελήνη στο σκοτεινό θέμα του κινητού (χωρίς data-theme): κείμενο ≥ 4,5:1 (ήταν 2,9:1) */
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .hero .hsun .mj,:root:not([data-theme=light]) .hero .hsun1 .mj{color:#9A93EC} }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .hero .hsun .mj,:root:not([data-theme=light]):not([data-theme=sun]) .hero .hsun1 .mj{color:#9A93EC} }
 :root[data-theme=dark] .hero .hsun1 .mj{color:#9A93EC}
 html.nightred .hero .hsun1 .mj{color:inherit}
 
@@ -666,7 +666,7 @@ span.mph svg circle{fill:none;stroke:#7f93a3;stroke-opacity:.55;stroke-width:3}
 .hero .searow.sea-mid{background:var(--fair-bg)}.hero .searow.sea-mid .sri{color:#a06a0a}
 .hero .searow.sea-bad{background:var(--poor-bg)}.hero .searow.sea-bad .sri,.hero .searow.sea-bad b{color:#9d2f1a}
 :root[data-theme=dark] .hero .searow.sea-mid{background:#3a3020}:root[data-theme=dark] .hero .searow.sea-bad{background:#3d2420}:root[data-theme=dark] .hero .searow.sea-bad b,:root[data-theme=dark] .hero .searow.sea-bad .sri{color:#ff9a85}
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .hero .searow.sea-mid{background:#3a3020} :root:not([data-theme=light]) .hero .searow.sea-bad{background:#3d2420} :root:not([data-theme=light]) .hero .searow.sea-bad b,:root:not([data-theme=light]) .hero .searow.sea-bad .sri{color:#ff9a85} }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .hero .searow.sea-mid{background:#3a3020} :root:not([data-theme=light]):not([data-theme=sun]) .hero .searow.sea-bad{background:#3d2420} :root:not([data-theme=light]):not([data-theme=sun]) .hero .searow.sea-bad b,:root:not([data-theme=light]):not([data-theme=sun]) .hero .searow.sea-bad .sri{color:#ff9a85} }
 html.nightred .hero .searow{background:#000!important;outline:1px solid currentColor}
 .hero .nowln{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line);font:750 15px/1.3 var(--font);color:var(--ink)}
 .hero .nowln .nlk{font:700 12px/1 var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);background:var(--surface-2);padding:5px 8px;border-radius:8px}
@@ -724,8 +724,8 @@ body.btopen input,body.btopen textarea{-webkit-user-select:text;user-select:text
 :root[data-theme=dark] .chl button[aria-pressed=true],:root[data-theme=dark] .tptype .tpb[aria-checked=true]{color:#06171F}
 :root[data-theme=dark] .hero .nowln small.gw{color:var(--fair-ink)}
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .chl button[aria-pressed=true],:root:not([data-theme=light]) .tptype .tpb[aria-checked=true]{color:#06171F}
-  :root:not([data-theme=light]) .hero .nowln small.gw{color:var(--fair-ink)}
+  :root:not([data-theme=light]):not([data-theme=sun]) .chl button[aria-pressed=true],:root:not([data-theme=light]):not([data-theme=sun]) .tptype .tpb[aria-checked=true]{color:#06171F}
+  :root:not([data-theme=light]):not([data-theme=sun]) .hero .nowln small.gw{color:var(--fair-ink)}
 }
 /* a11y-44 1.14.197 (Dinos 7/12 23:03: «δεν κατάλαβα διαφορά, τι νομίζεις;» → Claude: ναι, 44 px · «Νομίζω Β»):
    (1) τα τελευταία κουμπιά κάτω από 44 px → 44 px (σχεδόν αόρατη αλλαγή) */
@@ -779,7 +779,7 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .hero2 .fcwhy i{font-style:normal;color:var(--ink-3)}
 .hero2 .fcwhy .up{color:var(--good-ink)}
 .hero2 .fcwhy .dn{color:#b0412a}
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .hero2 .fcwhy .dn{color:var(--poor)} }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .hero2 .fcwhy .dn{color:var(--poor)} }
 :root[data-theme=dark] .hero2 .fcwhy .dn{color:var(--poor)}
 .hero2 .planbtn{margin-top:12px}
 
@@ -793,3 +793,87 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .opps details.bsflt[open]{padding-bottom:12px}
 .opps details.bsflt .fdo{flex:none;width:10px;height:10px;border-right:2.4px solid var(--ink-2);border-bottom:2.4px solid var(--ink-2);transform:rotate(45deg);margin:-4px 6px 0 0;transition:transform .15s}
 .opps details.bsflt[open] .fdo{transform:rotate(-135deg);margin-top:4px}
+/* ---------- fc-style 1.14.285 (Στάδιο Κ, Design System): Πρόγνωση με «ένα χρώμα = ένα νόημα» ----------
+   Δείκτης = μόνο τιρκουάζ (--idx-*), πάντα με αριθμό και λέξη · θάλασσα = μόνο --gate-* με εικονίδιο + λέξη, ως αριστερή μπάρα/λωρίδα (όχι γεμάτο chip)
+   · πορτοκαλί (--accent) μόνο κουμπιά/επιλογή · επιλεγμένη μέρα = περίγραμμα · επιλεγμένη ώρα = περίγραμμα 2px με κενό 1px · νύχτα γκρι. */
+.fcaring.lv-good{color:var(--idx-high)}.fcaring.lv-fair{color:var(--idx-mid)}.fcaring.lv-poor{color:var(--idx-low)}
+:is(.fcalv,.sc,.fcapill,.fcabest .sc).lv-good{background:var(--idx-high);color:var(--idx-ink)}
+:is(.fcalv,.sc,.fcapill,.fcabest .sc).lv-fair{background:var(--idx-mid);color:var(--idx-ink)}
+:is(.fcalv,.sc,.fcapill,.fcabest .sc).lv-poor,.fca .fcapill.lv-poor,.fca .sc.lv-poor,.fca .fcalv.lv-poor,.fbsheet .sc.lv-poor{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--idx-low)}
+/* θάλασσα: πάντα εικονίδιο + λέξη, αριστερή μπάρα */
+.fcasea{border-left:4px solid transparent;color:var(--ink)}
+.fcasea.ok{background:var(--gate-ok-bg);border-left-color:var(--gate-ok);color:var(--ink)}
+.fcasea.ok i{color:var(--gate-ok)}
+.fcasea.shel,body.light .fcasea.shel{background:var(--gate-warn-bg);border-left-color:var(--gate-warn);color:var(--ink)}
+.fcasea.shel i{color:var(--gate-warn)}
+.fcasea.bad,.fca .fcasea.bad{background:var(--gate-no-bg);border-left-color:var(--gate-no);color:var(--ink)}
+.fcasea.bad i{color:var(--gate-no-ink)}
+.fcapill.ov,.fca .fcapill.ov{background:transparent;color:var(--gate-no-ink);box-shadow:inset 0 0 0 2px var(--gate-no)}
+.fcapill.shel,body.light .fcapill.shel{background:transparent;color:var(--ink);border:0;box-shadow:inset 0 0 0 2px var(--gate-warn)}
+.fcaamb{background:var(--gate-warn-bg);color:var(--ink);border-left:4px solid var(--gate-warn)}
+/* λωρίδα ωρών: ύψος/χρώμα = Δείκτης (δεν ξαναχρωματίζεται ποτέ) · λεπτή λωρίδα πύλης από κάτω (ριγέ ⚠, γεμάτη ⛔) */
+.fcastrip{padding-bottom:30px}
+.fcanight{bottom:30px;background:var(--night)}
+.fcab,.fcab.ov{opacity:1;border:0}
+.fcab.s-good{background:var(--idx-high)}.fcab.s-fair{background:var(--idx-mid)}.fcab.s-poor{background:var(--idx-low)}
+.fcab.ov{background:var(--idx-low)}
+.fcab.g-no::after,.fcab.g-shel::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:4px;border-radius:2px;background:var(--gate-no)}
+.fcab.g-shel::after{background:repeating-linear-gradient(90deg,var(--gate-warn) 0 3px,transparent 3px 5px)}
+.fcab.best{box-shadow:0 0 0 2px var(--idx-text)}
+.fcab.past{opacity:.4}
+.fcab.sel{outline:2px solid var(--focus);outline-offset:1px;opacity:1}
+.fcab u{bottom:-12px;height:3px;background:var(--ink-3)}
+.fcaleg .best::before{box-shadow:inset 0 0 0 2px var(--idx-text)}
+.fcaleg .ov::before{background:var(--gate-no);border:0;height:4px;vertical-align:2px}
+.fcaleg .night::before{background:var(--night);box-shadow:inset 0 0 0 1px var(--line)}.fcaleg .moon::before{background:var(--ink-3)}
+/* μέρες: τιρκουάζ αριθμός, σύμβολο πύλης από κάτω, επιλεγμένη = περίγραμμα (όχι γέμισμα) */
+.dtile.lv-good .dsc{background:var(--idx-high);color:var(--idx-ink)}.dtile.lv-fair .dsc{background:var(--idx-mid);color:var(--idx-ink)}.dtile.lv-poor .dsc{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--idx-low)}
+.dtile.on{background:var(--surface);border:2px solid var(--accent);box-shadow:none}
+.dtile.on .dn,.dtile.on .dw,.dtile.on .dd{color:var(--ink)}
+.dtile.on.lv-good .dsc{background:var(--idx-high)!important;color:var(--idx-ink)!important;box-shadow:none}.dtile.on.lv-fair .dsc{background:var(--idx-mid)!important;color:var(--idx-ink)!important;box-shadow:none}.dtile.on.lv-poor .dsc{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 2px var(--idx-low)}
+.dtile .dsc.dim{opacity:.45}
+.dtile .dgate{position:absolute;top:4px;left:6px;font:800 12px/1 var(--font)}
+.dtile .dgate.g-ok{color:var(--gate-ok)}.dtile .dgate.g-shel{color:var(--gate-warn)}.dtile .dgate.g-no{color:var(--gate-no-ink)}
+/* «Γιατί»: μπάρες σε τιρκουάζ· το «−» ουδέτερο με πρόσημο */
+.fbr .fbt i{background:var(--idx-mid)}.fbr.dn .fbt i{background:var(--ink-3)}
+.fbwhy .fbsea.bad{color:var(--gate-no-ink)}
+.fbrow.ov{box-shadow:inset 4px 0 0 var(--gate-no)}.fbrow.best{box-shadow:inset 4px 0 0 var(--idx-text)}
+.fbtb.on{background:var(--surface);color:var(--ink);border:2px solid var(--accent)}
+.fcaspc.on{background:var(--surface);color:var(--ink);border:2px solid var(--accent)}
+.dstrip.stuck .dtile .dgate{display:none}
+/* fc-style (Η): Ημέρες σε μία οθόνη · χαμηλότερη λωρίδα ωρών · υπόμνημα στις Λεπτομέρειες › Ώρες */
+.fcastrip{height:80px}
+.fca .fcaleg{display:none}
+.fbleg{display:flex}
+.ftop .fctopseg{flex:none;display:inline-grid;grid-template-columns:1fr 1fr;gap:0;padding:2px;border-radius:12px;min-height:44px}
+.ftop .fctopseg{padding:0}
+.ftop .fctopseg button{min-height:44px;padding:0 10px;font:700 14px var(--font)}
+.fcptr{display:flex;justify-content:center;align-items:center;height:0;overflow:hidden;color:var(--ink-2);font:600 14px var(--font);transition:height .15s}
+.fcptr.on{height:40px}
+/* fc-style (Θ): «Γιατί»: Δείκτης + λέξη + είδος πάνω, σήμα πηγής, πόντοι μικροί δεξιά */
+.fbwhy .fbtop{display:flex;align-items:center;gap:10px;margin:0;font:800 17px var(--font)}
+.fbwhy .fbtop .sc{font:800 20px var(--font);padding:4px 12px;border-radius:999px;font-style:normal}
+.fbwhy .fbsrc{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2);font:600 12px var(--font);font-style:normal}
+.fbwhy .fbr2 .fbpts{font:700 13px var(--font);color:var(--ink-2)}
+.fbwhy .fbsea{padding:8px 10px;border-radius:10px;border-left:4px solid transparent;color:var(--ink)}
+.fbwhy .fbsea.g-ok{background:var(--gate-ok-bg);border-left-color:var(--gate-ok)}.fbwhy .fbsea.g-shel{background:var(--gate-warn-bg);border-left-color:var(--gate-warn)}.fbwhy .fbsea.g-no{background:var(--gate-no-bg);border-left-color:var(--gate-no);color:var(--ink)}
+.fbwhy .fbwave{margin:0;font:600 14px var(--font);color:var(--ink-2)}
+.fbwhy .fbpres summary{min-height:44px;display:flex;align-items:center;font:700 14px var(--font);color:var(--ink-2);cursor:pointer}
+/* fc-style (Η): τόπος σε δύο σειρές (όνομα / τρόπος ▾), ώστε να χωρούν και τα Ημέρες/Είδη χωρίς να κόβεται το όνομα */
+.fcpage .ftop .place{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:6px;row-gap:0;align-items:center;text-align:left;min-height:44px}
+.fcpage .ftop .place>svg,.fcpage .ftop .place>.ico{grid-row:1/span 2}
+.fcpage .ftop .place b{grid-column:2;grid-row:1;font-size:16px;line-height:1.2}
+.fcpage .ftop .place .fcamode{grid-column:2;grid-row:2;font-size:13px;line-height:1.2}
+.fcpage .ftop .place>i{grid-column:3;grid-row:1/span 2}
+.dtile .dgate{top:auto;left:auto;bottom:24px;right:3px;font-size:12px}
+.fbwhy .fbr2{grid-template-columns:minmax(0,1fr) 72px 34px}
+/* fc-style (Η): λίγα px ακόμη για να χωρά η κάρτα ως τα «Πού να πάω / Θύμισε» σε 390×844 */
+.fca{gap:8px;padding:12px 14px 12px}
+.fcastrip{height:72px}
+.fcabest{min-height:44px;padding:4px 12px;margin:0 0 6px;grid-template-columns:auto 1fr auto;column-gap:8px}
+.fcabest span{grid-row:1;grid-column:1}.fcabest b{grid-row:1;grid-column:2}.fcabest .sc{grid-row:1;grid-column:3}
+.fcasprow{padding:2px 0 6px}
+.dstrip:not(.stuck) .dtile{padding:6px 4px 6px}
+.fcpage .fcrfb{display:inline-flex;align-items:center;gap:6px;width:auto;min-width:44px;padding:0 12px;margin:4px 0 0;font:600 14px var(--font)}
+:root[data-theme=sun] .dtile.on,:root[data-theme=sun] .fcaspc.on,:root[data-theme=sun] .fbtb.on{border-color:var(--accent)}
+.fcabest span{max-width:118px;font-size:12px;line-height:1.15}.fcabest b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
