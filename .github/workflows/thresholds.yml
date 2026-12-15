@@ -1,0 +1,27 @@
+name: Alkyon score thresholds
+# score-gate (Στάδιο Λ, 15/12/2026): κατώφλια του νέου Δείκτη από εκατοστημόρια (ERA5, 12 σημεία αναφοράς Κύπρου/Ελλάδας).
+# Μόνο με το χέρι. Δεν αλλάζει την εφαρμογή: ανεβάζει το thresholds.json ως artifact· τα όρια μπαίνουν στο score-config2.js μόνο με απόφαση του Dinos.
+on:
+  workflow_dispatch:
+    inputs:
+      weeks:
+        description: 'Εβδομάδες ανά μήνα (1–4)'
+        default: '2'
+permissions:
+  contents: read
+jobs:
+  thresholds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node tools/thresholds.mjs --weeks "$(echo "$WEEKS" | tr -cd '0-9' | head -c 1)" --out thresholds.json
+        env:
+          WEEKS: ${{ github.event.inputs.weeks || '2' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: score-thresholds
+          path: thresholds.json
