@@ -808,6 +808,11 @@ async function ensSpread0(lat,lon,fetchFn,nd){
   const out={}; for(const d of Object.keys(by)){ const mean=by[d].map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null).filter(v=>v!=null); if(mean.length<2) continue; const lo=Math.min(...mean), hi=Math.max(...mean); out[d]={lo:Math.round(lo),hi:Math.round(hi),spread:Math.round(hi-lo),bad:hi-lo>=6&&hi>=10}; }
   return out; }
 /* 1.14.28: «Γιατί 72;»: πόσο ανεβάζει/κατεβάζει τον βαθμό κάθε παράγοντας (σύγκριση με «ουδέτερη» τιμή), συν όσα μετρήθηκαν (μάθηση). */
+/* score-gate (Λ / Θ): οι ακριβείς αιτίες του νέου Δείκτη (μόνο ψάρια), ανά ομάδα· χωρίς «υπόλοιπο» */
+function explainHour2(sm,h,o){ o=o||{}; if(!AS.explain2||!G2) return null; const c=scoreCtx(Object.assign({},h,o.sp?{sp:o.sp}:null,o.prof?{prof:o.prof}:null));
+  const w2={sst:h.sst,sstD48:h.sD,rain:h.rain,rain48:h.r48,pres:h.pres,ptrend:h.ptrend,cloud:h.cloud,temp:h.temp,wind:h.wind,wave:h.waveOff!=null?h.waveOff:h.wave,month:h.t?+h.t.slice(5,7)-1:null};
+  let lights=o.lights; if(lights==null){ try{ lights=typeof localStorage!=='undefined'&&localStorage.getItem('alkyon-v4-lights')==='true'; }catch(e){ lights=false; } }
+  return AS.explain2(sm,h.hr,w2,{sp:spFull(c.sp),prof:c.prof||'boat',lights:!!lights,cc:o.cc||null}); }
 function explainHour(sm,h,sp){ const w=Object.assign({},h,{bite:true}); if(sp) w.sp=sp; delete w.learn; const base=hourScore(sm,h.hr,w);
   const G={pt:{ptrend:'stable',pres:null},wind:{wind:8,gust:null},wave:{wave:0.3},sky:{cloud:'part',code:null,rain:0},water:{sst:null,temp:null}}, parts=[]; let sum=0;
   for(const k of Object.keys(G)){ const v=hourScore(sm,h.hr,Object.assign({},w,G[k])), d=base-v; if(Math.abs(d)>=1){ parts.push({k,d}); sum+=d; } }
@@ -1177,7 +1182,7 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   const spo=(P.find(p=>p&&p.sp&&typeof p.sp==='object'&&(p.sp.n||p.sp.l))||{}).sp||null, sp=spo?{n:spo.n,l:spo.l,sst:Array.isArray(spo.sst)?spo.sst:undefined}:null;
   const L=S['alkyon-limits'], lim={}; if(L&&typeof L==='object') for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) lim[k]=L[k];
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
-g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,explainHour,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
+g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
 g.PFwave=s2wave;   /* alert-s2: έξω από το PF, ώστε το PF να μείνει ίδιο με το golden master */
 })(typeof self!=='undefined'?self:this);
 
