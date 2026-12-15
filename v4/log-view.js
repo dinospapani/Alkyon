@@ -97,6 +97,18 @@ function fish(page){
   }
   fill();
 }
+/* m-old-cond (Στάδιο Γ): κύμα στο σημείο/ανοιχτά όταν υπάρχει· η ΔΙΚΗ ΣΟΥ απάντηση (seaObs) πάντα πρώτη· και «Διορθώθηκε … · πριν: …» */
+function waveRow(b,U){ var c=b.cond||{}, sea=b.seaObs, base=b.wave!=null?U.wave(b.wave):'–';
+  if(c.waveSpot!=null&&c.waveOpen!=null&&Math.abs(c.waveSpot-c.waveOpen)>0.2) base=U.wave(c.waveSpot)+T(' στο σημείο · ',' at the spot · ')+B.num(c.waveOpen,1)+T(' ανοιχτά',' offshore');
+  if(sea&&sea.cat&&B.seaAsk&&B.seaAsk.cats){ var r=B.seaAsk.cats.filter(function(x){ return x.k===sea.cat; })[0]; if(r) return (B.EN?r.en:r.el)+T(' (δική σου παρατήρηση)',' (your observation)')+(base!=='–'?' · '+T('εκτίμηση μοντέλου ','model estimate ')+base:''); }
+  return base; }
+function fixRow(b,U){ var f=b.cond&&b.cond.fix; if(!f||!f.at) return null; var p=f.prev||{}, d=new Date(f.at), ds=d.getDate()+'/'+(d.getMonth()+1), bits=[];
+  if(p.wave!=null&&b.wave!=null&&Math.abs(p.wave-b.wave)>0.05) bits.push(U.wave(p.wave));
+  if(p.wind!=null&&b.wind!=null&&Math.abs(p.wind-b.wind)>=1.5) bits.push(U.wind(p.wind));
+  if(p.press!=null&&b.press!=null&&Math.abs(p.press-b.press)>=0.95) bits.push(U.press(p.press));
+  /* ChatGPT 15/12: «Ενημερώθηκαν» + «προηγούμενη εκτίμηση»· χωρίς ουσιαστική αλλαγή το λέει ρητά (όχι σιωπή) */
+  return [T('Συνθήκες','Conditions'),bits.length?T('Ενημερώθηκαν ','Updated ')+ds+T(' στο σημείο του ψαριού · προηγούμενη εκτίμηση: ',' at the catch spot · previous estimate: ')+bits.join(', ')
+    :T('Υπολογίστηκαν ξανά ','Recalculated ')+ds+T(' στο σημείο του ψαριού · χωρίς ουσιαστική αλλαγή',' at the catch spot · no meaningful change')]; }
 function moonRow(b){ try{ if(!window.PF||!PF.moonPhase||!B.biteMs) return null; var ms=B.biteMs(b); if(!isFinite(ms)) return null; var ph=PF.moonPhase(ms), i=Math.floor(ph.f*8+0.5)%8;
   var nm=[T('νέα σελήνη','new moon'),T('αύξουσα ημισέληνος','waxing crescent'),T('πρώτο τέταρτο','first quarter'),T('αύξων αμφίκυρτος','waxing gibbous'),T('πανσέληνος','full moon'),T('φθίνων αμφίκυρτος','waning gibbous'),T('τελευταίο τέταρτο','last quarter'),T('φθίνουσα ημισέληνος','waning crescent')][i];
   var t=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][i]+' '+nm+' · '+Math.round(ph.illum*100)+'%';
@@ -114,7 +126,7 @@ function detail(b){
     [T('Ταχύτητα','Speed'),b.spd!=null?B.num(b.spd,1)+' kn':'–'],
     [T('Στρώμα','Layer'),b.lay?({bottom:T('κοντά στον βυθό','near the bottom'),mid:T('μέση','mid-water'),top:T('ψηλά','high')})[b.lay]:'–'],
     b.troll?[T('Συρτή','Trolling'),[b.troll.kn!=null?B.num(b.troll.kn,1)+' kn':'',b.troll.hd!=null?b.troll.hd+'°':'',b.troll.lead?b.troll.lead+' g':'',b.troll.leads?b.troll.leads+T(' μολύβια',' leads')+(b.troll.auto?T(' (αυτόματα)',' (auto)'):'')+(b.troll.dl!=null?' · ~'+Math.round(b.troll.dl/1.83)+T(' οργ.',' fm'):''):'',b.troll.lb!=null?T('δόλωμα ~','lure ~')+b.troll.lb+T(' m πίσω από τη βάρκα',' m behind the boat'):''].filter(Boolean).join(' · ')||'✓']:null,
-    [T('Άνεμος','Wind'),b.wind!=null?U.wind(b.wind)+(b.hist?' ('+T('εκτίμηση','estimate')+')':''):'–'],[T('Κύμα','Waves'),b.wave!=null?U.wave(b.wave):'–'],[T('Πίεση','Pressure'),b.press!=null?U.press(b.press):'–'],[T('Θάλασσα','Sea temp'),b.sst!=null?U.temp(b.sst):'–'],
+    [T('Άνεμος','Wind'),b.wind!=null?U.wind(b.wind)+(b.hist?' ('+T('εκτίμηση','estimate')+')':''):'–'],[T('Κύμα','Waves'),waveRow(b,U)],fixRow(b,U),[T('Πίεση','Pressure'),b.press!=null?U.press(b.press):'–'],[T('Θάλασσα','Sea temp'),b.sst!=null?U.temp(b.sst):'–'],
     /* 1.14.64: η νέφωση της ώρας που πιάστηκε το ψάρι (αποθηκεύεται ήδη με κάθε ψάρι) */
     /* Dinos 2/12 19:47: η σελήνη τη στιγμή του ψαριού: φάση, φωτισμός και αν ήταν πάνω ή κάτω από τον ορίζοντα (υπολογισμός, όχι μέτρηση) */
     moonRow(b),
