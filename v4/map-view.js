@@ -1120,7 +1120,7 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
     (function(){ var tb=tile('marks',T('Ναυτικά σήματα','Sea marks'),'OpenSeaMap',function(){ return !!cfg.sea; },function(v){ cfg.sea=v; saveCfg(); drawBase(); applyDepth(); });
       return h('div',{class:'ltw'},tb,h('button',{type:'button',class:'ltinfo','aria-label':T('Τι σημαίνουν τα σύμβολα','What the symbols mean'),title:T('Τι σημαίνουν τα σύμβολα','What the symbols mean'),text:'i',
         onclick:function(ev){ ev.stopPropagation(); if(B.seamarks) B.seamarks.legend(); else if(B.loadScripts) B.loadScripts(['seamarks.js']).then(function(){ if(B.seamarks) B.seamarks.legend(); }); }})); })(),
-    B.dlsNames&&B.dlsNames.ok()?tile('dlsn',T('Τοπωνύμια θάλασσας','Sea place names'),T('ΤΚΧ · δοκιμαστικό','DLS · trial'),function(){ return B.dlsNames.on(); },function(v){ B.dlsNames.set(v); }):null, /* dls-data 1.14.220: μόνο admin + testers */
+    B.dlsNames&&B.dlsNames.ok()?tile('dlsn',T('Τοπωνύμια θάλασσας','Sea place names'),T('ΤΚΧ · CC BY 4.0','DLS · CC BY 4.0'),function(){ return B.dlsNames.on(); },function(v){ B.dlsNames.set(v); }):null, /* dls-data 1.14.220: μόνο admin + testers */
     cbtn('bPorts')?tile('port',T('Λιμάνια','Ports'),T('και ράμπες','and ramps'),function(){ return pressed('bPorts'); },function(v){ if(pressed('bPorts')!==v){ var b=cbtn('bPorts'); if(b) b.click(); } }):null]);
   grid(T('Τα δικά μου','My data'),[
     tile('spot',T('Σημεία','Spots'),T('τα σημεία σου','your spots'),function(){ return !!cfg.spots; },function(v){ cfg.spots=v; saveCfg(); drawData(); }),
