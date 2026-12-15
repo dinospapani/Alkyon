@@ -124,6 +124,8 @@ Deno.serve(async (req) => {
       } catch (e) { return J({ ok: false, error: e.message }, 500); }
     }
     // 1.14.83 (P0.7): παλμός από το native GPS (σβηστή οθόνη) — κλειδί εξόδου αντί για token χρήστη
+    // r-overdue Α2 (15/12): παράταση ώρας επιστροφής από την εφαρμογή → νέα ώρα στον server + μήνυμα στην επαφή (κλειδί εξόδου, όπως ο παλμός)
+    if (body && body.action === 'ext') { try { const r = await run({ env, sendMail: null, log: m => console.log(String(m)), only: { ext: body } }); return J(r, r.status || 200); } catch (e) { console.log('ext error: ' + e.message); return J({ ok: false, error: e.message }, 500); } }
     if (body && body.action === 'hb') { try { const r = await heartbeat({ env }, body); return J(r.body, r.status); } catch (e) { return J({ ok: false, error: e.message }, 500); } }
     if (!body || body.action !== 'trip' || !/^[\w.-]{3,80}$/.test(String(body.id || '')) || !['start', 'end'].includes(body.phase)) return J({ ok: false, error: 'bad request' }, 400);
     try {

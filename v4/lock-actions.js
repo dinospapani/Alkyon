@@ -18,6 +18,11 @@ function shortLab(t){ if(!t) return ''; var c=B.lure&&B.lure.label?B.lure.label(
 function nextOf(s){ var L=s.lure; if(!L||!(L.box||[]).length) return null; var a=B.lure?B.lure.active(s):{}, cur=a[1]?a[1].tk:null, box=L.box, i=box.indexOf(cur); return box[(i+1)%box.length]===cur?null:box[(i+1)%box.length]; }
 function wanted(){ var s=safe(); return !!(s.active&&s.lure&&(s.lure.box||[]).length&&!(B.prof&&B.prof()==='spear')); }
 var IOS_ID=777001, regd=false;
+/* r-overdue Α1 (15/12): ΕΝΑ μητρώο κατηγοριών για το LocalNotifications. Στο iOS το registerActionTypes ΑΝΤΙΚΑΘΙΣΤΑ όλες τις κατηγορίες:
+   «Ψάρι/Άλλαξα» (ALK_TRIP) και «+30′/+1 ώρα/Άνοιξε» (ALK_DUE, trip.js) γράφονται πάντα μαζί. B.lnTypes(id, type) → Promise. */
+var LNT={};
+B.lnTypes=function(id,type){ var ln=LN(); if(type) LNT[id]=type; else delete LNT[id]; if(!ln||!ln.registerActionTypes) return Promise.resolve(false);
+  return ln.registerActionTypes({types:Object.keys(LNT).map(function(k){ return LNT[k]; })}).then(function(){ return true; },function(){ return false; }); };
 function labels(){ var s=safe(), a=B.lure?B.lure.active(s):{}, cur=a[1]?tk(a[1].tk):null, nx=tk(nextOf(s));
   return {fish:T('🐟 Ψάρι','🐟 Fish'),change:nx?T('Άλλαξα → ','Changed → ')+shortLab(nx):'',text:cur?T('Στο νερό: ','In the water: ')+shortLab(cur):''}; }
 /* ενημέρωση της ειδοποίησης (ή καθάρισμα όταν δεν χρειάζεται) */
@@ -25,7 +30,7 @@ B.lockSync=function(){ try{ var on=wanted(), t=trip();
   if(t&&t.label){ var L=on?labels():{fish:'',change:'',text:''}; t.label(L).catch&&t.label(L).catch(function(){}); return L; }
   var ln=LN(); if(ln&&ios()){ if(!on){ ln.cancel({notifications:[{id:IOS_ID}]}).catch(function(){}); return null; } var L2=labels();
     var go=function(){ return ln.schedule({notifications:[{id:IOS_ID,title:'Alkyon · '+T('έξοδος','trip'),body:L2.text||T('Πάτα παρατεταμένα για «Ψάρι» / «Άλλαξα».','Long-press for «Fish» / «Changed».'),actionTypeId:'ALK_TRIP',extra:{alkLock:1}}]}); };
-    (regd?Promise.resolve():ln.registerActionTypes({types:[{id:'ALK_TRIP',actions:[{id:'fish',title:L2.fish},{id:'change',title:L2.change||T('Άλλαξα','Changed')}]}]}).then(function(){ regd=true; })).then(go).catch(function(){});
+    (regd?Promise.resolve():B.lnTypes('ALK_TRIP',{id:'ALK_TRIP',actions:[{id:'fish',title:L2.fish},{id:'change',title:L2.change||T('Άλλαξα','Changed')}]}).then(function(){ regd=true; })).then(go).catch(function(){});
     regd=false; /* οι τίτλοι αλλάζουν με το επόμενο τεχνητό: ξαναγράφεται η κατηγορία */ return L2; }
   return null; }catch(e){ return null; } };
 /* εφαρμογή ενός πατήματος (από οθόνη κλειδώματος, ζωντανά ή από την ουρά) */
