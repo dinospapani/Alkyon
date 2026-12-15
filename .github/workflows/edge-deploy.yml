@@ -1,0 +1,78 @@
+# Alkyon · deploy των Supabase Edge Functions (quick-processor / watch) από το CI — m-edge-ci (Dinos 15/12 17:36 «όπως προτείνεις»).
+# ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Χρειάζεται το GitHub secret SUPABASE_ACCESS_TOKEN.
+# Πριν: το SHA είναι στο main · «Alkyon tests» πράσινο για αυτό το SHA · build_edge.py --check.
+# Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
+# Επιστροφή σε παλιά έκδοση: Run workflow με sha = το παλιό SHA (το log γράφει ποια έκδοση έτρεχε πριν).
+name: Alkyon edge deploy
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Ποια function'
+        type: choice
+        options: [quick-processor, watch, both]
+        default: quick-processor
+      sha:
+        description: 'Πλήρες SHA του main (κενό = το τελευταίο main)'
+        required: false
+        default: ''
+      rollback:
+        description: 'Επιστροφή σε παλιό SHA (δεν ζητά πράσινο CI, μόνο ότι είναι στο main)'
+        type: boolean
+        default: false
+concurrency:
+  group: deploy-edge
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT: sgfohmqwdwtkhtrebnix
+      BASE: https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Ποιο SHA
+        id: sha
+        run: |
+          S="${{ inputs.sha }}"; [ -z "$S" ] && S=$(git rev-parse origin/main)
+          [[ "$S" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Χρειάζεται ΠΛΗΡΕΣ SHA (40 χαρακτήρες): $S"; exit 1; }
+          git merge-base --is-ancestor "$S" origin/main || { echo "::error::Το $S δεν είναι στο main"; exit 1; }
+          echo "sha=$S" >> "$GITHUB_OUTPUT"; git checkout -q "$S"
+      - name: Πράσινο «Alkyon tests» για το SHA
+        if: ${{ !inputs.rollback }}
+        run: |
+          C=$(gh api "repos/${{ github.repository }}/actions/workflows/tests.yml/runs?head_sha=${{ steps.sha.outputs.sha }}&status=success&per_page=1" --jq '.total_count')
+          [ "${C:-0}" -ge 1 ] || { echo "::error::Δεν υπάρχει πράσινο «Alkyon tests» για ${{ steps.sha.outputs.sha }}"; exit 1; }
+      - name: build_edge.py --check (τα αρχεία του server ταιριάζουν με τις πηγές)
+        run: python3 build_edge.py --check
+      - name: Προηγούμενη έκδοση (για επιστροφή)
+        run: |
+          for f in quick-processor watch; do echo "$f πριν: $(curl -fsS "$BASE/$f?build=1" || echo '?')"; done
+      - name: Deploy
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Λείπει το GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
+          T="${{ inputs.target }}"; S="${{ steps.sha.outputs.sha }}"
+          dep(){ fn=$1; src=$2; mkdir -p "supabase/functions/$fn"
+            printf "import 'https://raw.githubusercontent.com/${{ github.repository }}/%s/%s';\n" "$S" "$src" > "supabase/functions/$fn/index.ts"
+            cat "supabase/functions/$fn/index.ts"
+            npx --yes supabase@2 functions deploy "$fn" --project-ref "$PROJECT" --no-verify-jwt --use-api; }
+          [ "$T" = quick-processor -o "$T" = both ] && dep quick-processor quick-processor-index.ts
+          [ "$T" = watch -o "$T" = both ] && dep watch watch-edge-index.ts
+          true
+      - name: Έλεγχος build-sha (τρέχει ο σωστός κώδικας;)
+        run: |
+          T="${{ inputs.target }}"; ok=1
+          chk(){ fn=$1; src=$2; want=$(python3 tools/edge-build.py "$src"); got=''
+            for i in $(seq 1 18); do got=$(curl -fsS "$BASE/$fn?build=1" | python3 -c 'import sys,json; print((json.load(sys.stdin) or {}).get("build") or "")' 2>/dev/null || true); [ "$got" = "$want" ] && break; sleep 10; done
+            if [ "$got" = "$want" ]; then echo "✅ $fn τρέχει $want (${{ steps.sha.outputs.sha }})"; else echo "::error::$fn: περίμενα $want, τρέχει '$got'"; ok=0; fi; }
+          [ "$T" = quick-processor -o "$T" = both ] && chk quick-processor quick-processor-index.ts
+          [ "$T" = watch -o "$T" = both ] && chk watch watch-edge-index.ts
+          [ $ok = 1 ]

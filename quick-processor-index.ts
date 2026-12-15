@@ -1,4 +1,5 @@
 // @ts-nocheck
+globalThis.__ALKYON_EDGE_BUILD = '66a1cbdfe56b';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -2710,6 +2711,8 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  // m-edge-ci (15/12): ποιος κώδικας τρέχει (αποτύπωμα του build_edge.py) — το edge-deploy.yml το συγκρίνει μετά το deploy
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('build')) return J({ ok: true, build: globalThis.__ALKYON_EDGE_BUILD || null });
   const secret = Deno.env.get('CRON_SECRET');
   const E = k => Deno.env.get(k) || '';
   /* 1.9.25: τα κλειδιά VAPID πρέπει να είναι base64url χωρίς «=» (το web-push απέρριπτε το κλειδί και δεν έφευγε καμία ειδοποίηση).
