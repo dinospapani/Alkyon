@@ -151,6 +151,12 @@ function autoCountry(lat,lon){ var r=window.AK.region(lat,lon); if(r) return r; 
   v=/^[a-z]{2}$/.test(v)?v:'xx'; ls.set('alkyon-country-at',{k:key,c:v}); return v; }
 window.AK.country=function(){ var c=ls.get('alkyon-country','auto'); if(c&&c!=='auto'&&/^[a-z]{2}$/.test(c)) return c; var p=lastPos(); if(p&&typeof p.lat==='number'){ var r=autoCountry(p.lat,p.lon); ls.set('alkyon-country-last',r); return r; } return ls.get('alkyon-country-last','')||''; };
 /* η χώρα όπου βρίσκεται ένα σημείο (π.χ. το ψάρι), ανεξάρτητα από τη ρύθμιση: 'cy', 'gr', κωδικός ISO, 'xx' (ανοιχτή θάλασσα / άγνωστη) ή null (δεν φορτώθηκε ακόμα) */
+/* r-a1 Α (Dinos 15/12/2026 21:06 «Ναι»): αστακοί στη Μεσόγειο της ΕΕ — Καν. (ΕΕ) 2019/1241, Παράρτημα IX (ίδιο και το ΤΑΘΕ Κύπρου «Το μέγεθος μετρά»):
+   Palinuridae 90 mm μήκος κελύφους (CL)· Homarus gammarus 105 mm CL ή 300 mm ολικό (TL). Η φόρμα ζητά ολικό μήκος: για τον Palinurus το 24 cm είναι
+   ΕΚΤΙΜΗΣΗ (όχι νόμος) και το κείμενο το λέει. Χώρες: ΚΥ, ΕΛ, ΙΤ, ΚΡ, ΜΤ, ΣΛ ολόκληρες· ΙΣ/ΓΑ μόνο οι ακτές της Μεσογείου. Άλλες χώρες: r-species. */
+window.AK.lobsterLaw=function(la,cc,lat,lon){ la=String(la||''); var k=/^Palinur/.test(la)?'pal':la==='Homarus gammarus'?'hom':''; if(!k) return null;
+  cc=String(cc||'').toLowerCase(); var med=/^(cy|gr|it|hr|mt|si)$/.test(cc)||(cc==='es'&&lat!=null&&+lon>-5.6&&+lat<42.9&&+lat>35)||(cc==='fr'&&lat!=null&&+lat<43.8&&+lon>3); if(!med) return null;
+  return k==='pal'?{k:k,cl:9,tl:24,est:true}:{k:k,cl:10.5,tl:30,est:false}; };
 window.AK.countryAt=function(lat,lon){ if(lat==null||lon==null||isNaN(lat)||isNaN(lon)) return null; var r=window.AK.region(+lat,+lon); if(r) return r; var C=window.AlkyonCountry, v=C&&C.at?C.at(+lat,+lon):null; return v==null?null:(/^[a-z]{2}$/.test(v)?v:'xx'); };
 /* μονάδες καιρού: η χώρα δίνει την αρχική προεπιλογή (units.js). Ξαναελέγχεται όταν φορτωθεί το πλέγμα χωρών ή αλλάξει η χώρα/θέση. */
 function unitsCountry(){ try{ var U=window.AlkyonUnits; if(U&&U.country&&U.country(window.AK.country())) emit('store','alkyon-units'); }catch(e){} }

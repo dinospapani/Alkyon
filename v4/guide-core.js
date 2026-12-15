@@ -183,7 +183,7 @@ function spIsCy(){ try{ const A=window.AK; if(!A) return false; const p=A.lastPo
 let spCy=true;
 function spBadges(sp){ const en=window.LANG==='en', b=h('span',{class:'spbd'}), mn=spCy?minOf(sp.la):0, k=kbOf(sp.la);
   if(noKeep(sp)) b.append(h('i',{class:'bd no',text:en?'Release':'Ελευθέρωσε'}));
-  else if(mn) b.append(h('i',{class:'bd mn',text:(en?'Min ':'Ελάχ. ')+mn+' cm'}));
+  else if(mn) b.append(h('i',{class:'bd mn',text:/^Palinur/.test(sp.la||'')?(en?'Min carapace 9 cm':'Ελάχ. κέλυφος 9 cm'):sp.la==='Homarus gammarus'?(en?'Min 30 cm · carapace 10.5':'Ελάχ. 30 cm · κέλυφος 10,5'):(en?'Min ':'Ελάχ. ')+mn+' cm'})); /* r-a1 Α: αστακοί όπως ο νόμος (κέλυφος) */
   if(k&&k.m&&k.m[new Date().getMonth()]>=2) b.append(h('i',{class:'bd ss',text:en?'In season':'Εποχή του'}));
   if(k&&k.d) b.append(h('i',{class:'bd dp',text:k.d[0]+'–'+k.d[1]+' m'}));
   return b.children.length?b:null; }

@@ -1447,8 +1447,8 @@
 0
 ]
 },
-"guide-el": "041632d1e924cb58cb79051a4701b4153705cce54cdcddbda4f75e7c1f0b0c24",
-"guidelen-el": 155984,
+"guide-el": "8954a21d27f77666c2586755efd3661f5e64ff85fc78a3e030e663ff7cad42dd",
+"guidelen-el": 156006,
 "min-el": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1464,10 +1464,10 @@
 "{\"la\":\"Dentex dentex\",\"min\":0}",
 "{\"la\":\"Palinurus elephas\",\"min\":24}"
 ],
-"minlist-el": "f4f908766fec33ff6dc6f56ca279c56175c30a5ad3b9e8ef4d3f0797f6a6d781",
+"minlist-el": "5a4d0f04ac73ac0487faecf10e10bbeb6c842e66525895a2101240d0022f3f2b",
 "log-el": "ΗμερολόγιοΈξοδοιΣημείαΨάριαΕργαλείαΣτατιστικάΔιάστημαΌλα",
-"guide-en": "5d7e63db294b68c569840771eafaf7468d49907d37c980f5ce286b9f158d9da6",
-"guidelen-en": 149092,
+"guide-en": "519e21c54d320092c399d28cc076743d4b0e77a8a53cc6594b9f45f17ef8431d",
+"guidelen-en": 149116,
 "min-en": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1483,6 +1483,6 @@
 "{\"la\":\"Dentex dentex\",\"min\":0}",
 "{\"la\":\"Palinurus elephas\",\"min\":24}"
 ],
-"minlist-en": "503c1dd897884193ebd5d7ba3644865bcc7e25b8654b8d4b60b050d563cb6b44",
+"minlist-en": "8d90652fddc1a4d90369202a2e888f4cd1e97a09d217977cb563fc21c6aef54b",
 "log-en": "LogbookTripsSpotsCatchesGearStatsPeriodAll"
 }
