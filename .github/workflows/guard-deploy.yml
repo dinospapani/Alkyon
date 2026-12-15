@@ -34,8 +34,8 @@ jobs:
           [ -n "$S_SB" ] && printf '%s' "$S_SB" | npx --yes wrangler@4 secret put SUPABASE_SERVICE_KEY --config wrangler.toml || echo "::error::Λείπει το GitHub secret SUPABASE_SERVICE_KEY"
           [ -n "$S_TG" ] && printf '%s' "$S_TG" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN --config wrangler.toml || echo "::warning::Λείπει το TELEGRAM_BOT_TOKEN: χωρίς Telegram"
           if [ -n "$S_RS" ]; then printf '%s' "$S_RS" | npx --yes wrangler@4 secret put RESEND_API_KEY --config wrangler.toml; else echo "::warning::Λείπει το GitHub secret RESEND_API_KEY: ο φύλακας στέλνει μόνο Telegram (πρόσθεσέ το και ξανατρέξε για email)"; fi
-      - name: Έλεγχος (/guard/status μετά από ~6′)
+      - name: Έλεγχος (/guard/status μετά από ~10′)
         run: |
-          sleep 360
+          sleep 600
           curl -fsS https://alkyonfishing.com/guard/status | tee /tmp/s.json
           grep -q '"checked":"' /tmp/s.json || { echo "::error::Ο φύλακας δεν έτρεξε ακόμα"; exit 1; }
