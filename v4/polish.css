@@ -452,11 +452,11 @@ body.mapclean .mcpanel.fish .mprow,body.mapclean .mcpanel.fish .mpto{grid-column
 .row.cprow{align-items:center;gap:8px}.row.cprow b{flex:1;min-width:0;font-variant-numeric:tabular-nums}.row.cprow .cpcopy{flex:none}
 /* r-overdue Πακέτο Α (15/12/2026): παράταση με τη νέα ώρα, «Επιστροφή στις 17:00;», «Γύρισα» με σύρσιμο (68 px), «Πριν φύγεις» */
 .extrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn.extb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:8px 10px}
+.btn.extb{white-space:normal;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:8px 10px}
 .btn.extb b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
 .btn.extb small{font-size:12.5px;font-weight:650;opacity:.85}
 .duebig{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 12px;border-radius:16px;background:var(--surface-2);border:1.5px solid var(--line)}
-.duebig small{font-size:13px;font-weight:800;letter-spacing:.08em;color:var(--accent)}
+.duebig small{font-size:15px;font-weight:800;color:var(--accent)}
 .duebig b{font-size:44px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums}
 .duebig span{font-size:15px;font-weight:600}
 .duebig.late{border-color:#D92D20;background:rgba(217,45,32,.1)}
@@ -474,3 +474,6 @@ body.mapclean .mcpanel.fish .mprow,body.mapclean .mcpanel.fish .mpto{grid-column
 .bgwarn b{font-size:16px}
 .beforego .btn.pri{display:flex;flex-direction:column;gap:2px;min-height:60px}
 .beforego .btn.pri small{font-weight:600;opacity:.9}
+
+.slidewrap{display:flex;flex-direction:column;gap:4px}
+.slsub{text-align:center;font-size:12.5px;color:var(--ink-2)}

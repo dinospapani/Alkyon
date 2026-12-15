@@ -102,7 +102,7 @@ test('Α1 εφαρμογή: καμία αυτόματη παράταση· ει�
   assert.match(s, /schedule:\{at:new Date\(s\.due-DUE_LEAD\),allowWhileIdle:true\}/);
   assert.match(s, /\+x\.due===s\.due/, 'παλιά ειδοποίηση (άλλαξε η ώρα) → ανοίγει το φύλλο, δεν παρατείνει');
   assert.match(s, /function dueCheck\(\)[\s\S]{0,200}s\.dueAsk===s\.due/, 'το φύλλο μία φορά ανά ώρα επιστροφής');
-  assert.match(s, /T\('ΜΕΝΟΥΝ ',''\)\+mins/); assert.match(s, /T\('Αλλιώς ειδοποιείται ','Otherwise '\)\+who\(s\)/);
+  assert.match(s, /T\('Επιστροφή σε ','Return in '\)\+mins/); assert.doesNotMatch(s, /ΜΕΝΟΥΝ|ΠΕΡΑΣΕ Η ΩΡΑ/, 'όχι κεφαλαία στα ελληνικά (ChatGPT 15/12)'); assert.match(s, /T\('Αλλιώς ειδοποιείται ','Otherwise '\)\+who\(s\)/);
 });
 
 test('Α1 κοινό μητρώο κατηγοριών (στο iOS το registerActionTypes τις αντικαθιστά όλες)· τα κουμπιά εξόδου δεν ανοίγουν το «Ιστορικό»', () => {
@@ -128,6 +128,7 @@ test('Α2 εφαρμογή: όσο η παράταση δεν έφτασε, ο s
 test('Α3 «Γύρισα» με σύρσιμο 68 px στο φύλλο εξόδου και στο «Επιστροφή στις…;»· όχι στην οθόνη κλειδώματος', () => {
   const s = SRC('v4/trip.js'), c = SRC('v4/polish.css');
   assert.doesNotMatch(s, /class:'btn full endtrip'/);
+  assert.match(s, /Τέλος εξόδου· σταματά η ειδοποίηση της επαφής\./); assert.match(s, /T\('Στείλε το πλάνο σε κάποιον','Share the plan with someone'\)/); assert.match(s, /Ως τότε ισχύει η /);
   assert.equal((s.match(/slideBack\(function\(\)\{ setTimeout\(function\(\)\{ (sh\.close|close)\(\); back\(\); \},250\); \}\)/g) || []).length, 2);
   assert.match(c, /\.slideback\{position:relative;height:68px;/);
   assert.match(s, /dx>=mx\*0\.85/); assert.match(s, /e\.key==='Enter'\|\|e\.key===' '/);
@@ -136,11 +137,12 @@ test('Α3 «Γύρισα» με σύρσιμο 68 px στο φύλλο εξόδ�
 
 test('Α4 χωρίς λογαριασμό: «Πριν φύγεις» πριν την έναρξη· το πλάνο γράφει τον αριθμό της χώρας', () => {
   const s = SRC('v4/trip.js');
-  assert.match(s, /if\(!Cl\(\)\) beforeGo\(args\); else start\(args\);/);
+  assert.match(s, /if\(!Cl\(\)&&bgDue\(\)\) beforeGo\(args\); else start\(args\);/);
+  assert.match(s, /return \(b\.n\|\|0\)<3\|\|Date\.now\(\)-\(b\.t\|\|0\)>30\*864e5;/, '3 πρώτες εξόδους, μετά μία φορά τον μήνα');
   assert.match(s, /'⚠ '\+T\('Χωρίς αυτόματη ειδοποίηση','No automatic alert'\)/);
   assert.match(s, /T\('Άνοιξε ειδοποιήσεις ασφαλείας','Turn on safety alerts'\)/);
   assert.match(s, /T\('Στείλε το πλάνο μου \(χειροκίνητα\)','Send my plan \(manually\)'\)/);
-  assert.match(s, /T\('Συνέχεια χωρίς ειδοποιήσεις','Continue without alerts'\)/);
+  assert.match(s, /T\('Συνέχεια χωρίς αυτόματες ειδοποιήσεις','Continue without automatic alerts'\)/);
   assert.match(s, /κάλεσε το ',' If I am not back by then and do not answer, call '\)\+emNum\(s\)/);
   assert.match(s, /function emNum\(s\)\{[^\n]*B\.sosNear\.em\(p\)[^\n]*return '112'; \}/);
 });

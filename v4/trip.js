@@ -418,7 +418,7 @@ function seaQuestion(id,pos,next){ var done=false, fin=function(){ if(done) retu
   sh=B.sheet({title:T('Πώς ήταν η θάλασσα εκεί που ψάρευες;','How was the sea where you fished?'),body:body,onclose:fin}); }
 /* ---------- r-overdue Πακέτο Α (Dinos 15/12 15:16 «Ναι και στα 2») ----------
    Α1 · 15′ πριν την ώρα επιστροφής: ειδοποίηση στο κινητό (LocalNotifications, iOS + Android) «Επιστροφή στις 17:00;» [+30′ → 17:30][+1 ώρα → 18:00][Άνοιξε]
-        και φύλλο στην εφαρμογή «ΜΕΝΟΥΝ 15 ΛΕΠΤΑ · 17:00 · αλλιώς ειδοποιείται η επαφή σου». Τα κουμπιά δείχνουν τη ΝΕΑ ώρα.
+        και φύλλο στην εφαρμογή «Επιστροφή σε 15′ · 17:00 · Αλλιώς ειδοποιείται η επαφή σου». Τα κουμπιά δείχνουν τη ΝΕΑ ώρα.
    Α2 · κάθε παράταση πάει στον server με τη διαδρομή «ext» (κλειδί εξόδου hb_key) και η επαφή παίρνει μήνυμα με τη νέα ώρα.
         Όσο η παράταση δεν έχει φτάσει, ο server κρατά την ΠΑΛΙΑ ώρα (dueFor), για να μη «χαθεί» το μήνυμα στην επαφή. Αν δεν φτάσει:
         «Η παράταση δεν στάλθηκε» (όχι ψεύτικη σιγουριά) και ξαναδοκιμάζει (tick / online). Server χωρίς «ext» (παλιό deploy): η νέα ώρα πάει
@@ -437,7 +437,7 @@ function who(s){ var n=cName(s); return T('η επαφή σου','your contact')
 function cap(t){ return t.charAt(0).toUpperCase()+t.slice(1); }
 function extLine(s){ var e=s.extN; if(!e||e.due!==s.due) return '';
   if(e.st==='sent') return '✓ '+cap(who(s))+T(' πήρε τη νέα ώρα ',' got the new time ')+hm(e.due)+'.';
-  if(e.st==='pend') return T('Στέλνεται η νέα ώρα ','Sending the new time ')+hm(e.due)+T(' στην επαφή σου…',' to your contact…');
+  if(e.st==='pend') return T('Στέλνεται η νέα ώρα ','Sending the new time ')+hm(e.due)+T('… Ως τότε ισχύει η ','… Until then ')+hm(e.prev)+T('.',' still applies.');
   if(e.st==='fail') return '⚠ '+T('Η παράταση δεν στάλθηκε (χωρίς σήμα;). Ξαναδοκιμάζω. Αν δεν φτάσει, η επαφή σου ειδοποιείται μετά τις ','The extension was not sent (no signal?). Retrying. If it does not get through, your contact is alerted after ')+hm(e.prev)+'.';
   if(e.st==='srv') return T('Η νέα ώρα ','The new time ')+hm(e.due)+T(' έφτασε στον server. Η επαφή σου δεν πήρε μήνυμα για την αλλαγή.',' reached the server. Your contact got no message about the change.');
   return ''; }
@@ -471,12 +471,12 @@ function slideBack(onDone){ var knob=h('span',{class:'slk','aria-hidden':'true',
   var up=function(){ if(x0==null) return; x0=null; el.classList.remove('drag'); if(mx>0&&dx>=mx*0.85){ set(mx); fin(); } else set(0); };
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fin(); } });
-  return el; }
+  return h('div',{class:'slidewrap'},el,h('small',{class:'slsub',text:T('Τέλος εξόδου· σταματά η ειδοποίηση της επαφής.','Ends the trip and stops the alert to your contact.')})); }
 /* Α1: φύλλο «Επιστροφή στις 17:00;» (με την εφαρμογή ανοιχτή 15′ πριν, μετά την ώρα, ή από την ειδοποίηση) */
 function dueSheet(){ var s=load(); if(!s.active) return; var lt=late(s), on=alertOn(s), sh, mins=Math.max(1,Math.ceil((s.due-Date.now())/60000)), close=function(){ try{ sh.close(); }catch(e){} };
-  var big=h('div',{class:'duebig'+(lt?' late':'')},h('small',{text:lt?T('ΠΕΡΑΣΕ Η ΩΡΑ ΕΠΙΣΤΡΟΦΗΣ','PAST YOUR RETURN TIME'):T('ΜΕΝΟΥΝ ','')+mins+T(mins===1?' ΛΕΠΤΟ':' ΛΕΠΤΑ',mins===1?' MINUTE LEFT':' MINUTES LEFT')}),h('b',{text:hm(s.due)}),
+  var big=h('div',{class:'duebig'+(lt?' late':'')},h('small',{text:lt?T('Αργείς ','Late by ')+Math.max(1,Math.round((Date.now()-s.due)/60000))+T('′',' min'):T('Επιστροφή σε ','Return in ')+mins+T('′',' min')}),h('b',{text:hm(s.due)}),
     h('span',{text:on?(lt?cap(who(s))+T(' ειδοποιείται σε λίγα λεπτά.',' is alerted within minutes.'):T('Αλλιώς ειδοποιείται ','Otherwise ')+who(s)+T('.',' is alerted.')):T('Σε αυτή την έξοδο δεν ειδοποιείται κανείς αυτόματα.','Nobody is alerted automatically on this trip.')}));
-  var body=h('div',{class:'bform dueq'},big,extBtns(s,close),on?h('p',{class:'sub extnote',text:cap(who(s))+T(' παίρνει τη νέα ώρα.',' gets the new time.')}):null,
+  var body=h('div',{class:'bform dueq'},big,extBtns(s,close),on?h('p',{class:'sub extnote',text:cap(who(s))+T(' παίρνει τη νέα ώρα μόλις επιβεβαιωθεί.',' gets the new time once it is confirmed.')}):null,
     slideBack(function(){ setTimeout(function(){ close(); back(); },250); }),h('button',{class:'linkbtn',type:'button',text:T('Κλείσε','Close'),onclick:close}));
   sh=B.sheet({title:lt?T('Πέρασε η ώρα επιστροφής','Past your return time'):T('Επιστροφή στις ','Back at ')+hm(s.due)+T(';','?'),body:body}); }
 function dueCheck(){ var s=load(); if(!s.active||s.sosAt||document.hidden||Date.now()<s.due-DUE_LEAD||s.dueAsk===s.due) return; if(document.querySelector('.sheet')) return;
@@ -606,7 +606,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf);
     var args={prof:tProf,due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null};
-    if(!Cl()) beforeGo(args); else start(args); }});
+    if(!Cl()&&bgDue()) beforeGo(args); else start(args); }});
   var body=h('div',{class:'bform tstart'},info,(pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; }):null) /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
     c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
@@ -615,13 +615,16 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var sh=B.sheet({title:T('Έξοδος για ψάρεμα','Fishing trip'),body:body});
 };
 /* r-overdue Α4: χωρίς λογαριασμό, πριν την έναρξη: «Πριν φύγεις» — καμία αυτόματη ειδοποίηση· λογαριασμός (δωρεάν) ή πλάνο χειροκίνητα */
-function beforeGo(args){ var sh, done=false, go=function(fn){ if(done) return; done=true; try{ sh.close(true); }catch(e){} fn(); };
+/* Dinos 16:14: στις 3 πρώτες εξόδους χωρίς λογαριασμό και μετά μία φορά τον μήνα· στις άλλες μένει η γραμμή «Χωρίς λογαριασμό» στη φόρμα */
+function bgDue(){ var b=ls.get('alkyon-bg',null)||{n:0,t:0}; return (b.n||0)<3||Date.now()-(b.t||0)>30*864e5; }
+function bgSeen(){ var b=ls.get('alkyon-bg',null)||{n:0,t:0}; ls.set('alkyon-bg',{n:(b.n||0)+1,t:Date.now()}); }
+function beforeGo(args){ bgSeen(); var sh, done=false, go=function(fn){ if(done) return; done=true; try{ sh.close(true); }catch(e){} fn(); };
   var body=h('div',{class:'bform beforego'},h('div',{class:'bgwarn',role:'note'},h('b',{text:'⚠ '+T('Χωρίς αυτόματη ειδοποίηση','No automatic alert')}),
       h('span',{text:T('Χωρίς λογαριασμό, κανείς δεν ειδοποιείται αν δεν γυρίσεις. Η εφαρμογή σού θυμίζει μόνο την ώρα επιστροφής.','Without an account, nobody is alerted if you do not come back. The app only reminds you of your return time.')})),
     h('button',{class:'btn pri full',type:'button',onclick:function(){ go(function(){ if(B.authSheet) B.authSheet({reason:T('Οι ειδοποιήσεις ασφαλείας στέλνονται από τον server μέσω του λογαριασμού σου, ακόμα κι αν το κινητό σου κλείσει. Μετά τη σύνδεση πάτα ξανά «Έναρξη εξόδου».','Safety alerts are sent by the server through your account, even if your phone is off. After signing in, tap “Start trip” again.')}); }); }},
       h('b',{text:T('Άνοιξε ειδοποιήσεις ασφαλείας','Turn on safety alerts')}),h('small',{text:T('δωρεάν λογαριασμός · email, Google ή Apple','free account · email, Google or Apple')})),
     h('button',{class:'btn full',type:'button',text:T('Στείλε το πλάνο μου (χειροκίνητα)','Send my plan (manually)'),onclick:function(){ go(function(){ start(args); setTimeout(function(){ chooseSend(load(),'plan'); },300); }); }}),
-    h('button',{class:'linkbtn',type:'button',text:T('Συνέχεια χωρίς ειδοποιήσεις','Continue without alerts'),onclick:function(){ go(function(){ start(args); }); }}));
+    h('button',{class:'linkbtn',type:'button',text:T('Συνέχεια χωρίς αυτόματες ειδοποιήσεις','Continue without automatic alerts'),onclick:function(){ go(function(){ start(args); }); }}));
   sh=B.sheet({title:T('Πριν φύγεις','Before you go'),body:body}); }
 B.tripSheet=function(){
   var s=load(); if(!s.active){ B.tripStart(); return; }
@@ -635,7 +638,7 @@ B.tripSheet=function(){
   try{ var dp=B.lastPos?B.lastPos():null; if(s.prof==='lake'&&B.damCy&&B.damCy(dp&&dp.lat,dp&&dp.lon)){ var dh=B.damText(dp&&dp.lat,dp&&dp.lon); if(dh) body.append(h('p',{class:'trhint damhint'+(dh.w.ok?'':' warn'),text:(dh.w.ok?'':T('⚠ Τώρα είναι εκτός ωρών. ','⚠ It is outside the hours now. '))+dh.t})); } }catch(e){}
   var sx=B.tripSheetExtras&&B.tripSheetExtras(); if(sx) body.append(sx);
   /* r-overdue Α1/Α3: παράταση με τη νέα ώρα στο κουμπί· «Γύρισα» με σύρσιμο (πριν: κουμπί «Τέλος εξόδου», ένα πάτημα) */
-  body.append(extBtns(s,function(){ sh.close(); }),h('button',{class:'btn full',type:'button',text:T('Στείλε το σχέδιο','Send the plan'),onclick:function(){ sh.close(); chooseSend(load(),'plan'); }}));
+  body.append(extBtns(s,function(){ sh.close(); }),h('button',{class:'btn full',type:'button',text:T('Στείλε το πλάνο σε κάποιον','Share the plan with someone'),onclick:function(){ sh.close(); chooseSend(load(),'plan'); }}));
   body.append(slideBack(function(){ setTimeout(function(){ sh.close(); back(); },250); }));
   body.append(h('button',{class:'btn full sos',type:'button',text:'SOS',onclick:function(){ B.ask(T('Να σταλεί SOS με τη θέση σου στην επαφή ασφαλείας, στους φίλους σου στην εφαρμογή και στα σκάφη με Alkyon έως 10 ναυτικά μίλια;','Send an SOS with your location to your safety contact, your friends in the app and boats with Alkyon within 10 nautical miles?'),T('Αποστολή SOS','Send SOS'),true).then(function(y){ if(y){ sh.close(); sos(); } }); }}));
   sh=B.sheet({title:T('Έξοδος σε εξέλιξη','Trip in progress'),body:body});
