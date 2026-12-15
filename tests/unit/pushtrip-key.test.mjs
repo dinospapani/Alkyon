@@ -21,8 +21,10 @@ function make(plan) {
     if (a === 'net') throw new TypeError('Failed to fetch');
     if (a.startsWith('col:')) throw new Error(`HTTP 400 {"code":"PGRST204","message":"Could not find the '${a.slice(4)}' column of 'safety_trips' in the schema cache"}`);
     if (a === '500') throw new Error('HTTP 500 boom'); return { ok: true }; } };
-  const src = 'var extOK=true, srv=\'\'; var hbkOK=true;\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK})};';
-  const M = new Function('load', 'save', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', src)(load, save, () => cl, x => x, () => 80, async () => {}, () => {});
+  /* r-sos (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): η pushTrip στέλνει πρώτα και γλώσσα / ζώνη / αριθμό / τύπο εξόδου (safeLoc, locOK)· εδώ ο ψεύτικος
+     server τα δέχεται (ίδια σειρά απαντήσεων), οπότε οι έλεγχοι για κλειδί / μπαταρία / βασική μορφή μένουν ίδιοι. */
+  const src = 'var extOK=true, srv=\'\'; var hbkOK=true; var locOK=true;\n' + fn(TRIP, 'safeLoc') + '\n' + fn(TRIP, 'pushTrip') + '\nreturn {pushTrip, st:()=>({extOK, hbkOK}), loc:()=>locOK};';
+  const M = new Function('load', 'save', 'Cl', 'T', 'battPct', 'fn', 'nativeSync', 'B', src)(load, save, () => cl, x => x, () => 80, async () => {}, () => {}, { EN: false });
   return { M, sent, load };
 }
 
@@ -68,4 +70,13 @@ test('regression guard: the old chain resent without the key after a network err
   const old = TRIP.includes("hbkOK=false; /* μόνο αν λείπει η στήλη· όχι σε σφάλμα δικτύου */ return extOK?post(ext)");
   assert.equal(old, false, 'the old one-line fallback is gone');
   assert.match(fn(TRIP, 'pushTrip'), /if\(!schema\(e\)\) throw e;/);
+});
+
+test('r-sos: the first send carries language / time zone / trip type; an old server without those columns → sent again without them, nothing else switched off', async () => {
+  const a = make(['ok']); await a.M.pushTrip();
+  assert.equal(a.sent[0].lang, 'el'); assert.equal(a.sent[0].hb_key, 'k'.repeat(48)); assert.equal(a.sent[0].battery, 80);
+  const b = make(['col:lang', 'ok']); await b.M.pushTrip();
+  assert.equal(b.sent.length, 2); assert.equal(b.sent[1].lang, undefined); assert.equal(b.sent[1].hb_key, 'k'.repeat(48)); assert.equal(b.sent[1].battery, 80);
+  assert.equal(b.M.loc(), false); assert.deepEqual(b.M.st(), { extOK: true, hbkOK: true }); assert.equal(b.load().synced, true);
+  const c = make(['net']); await c.M.pushTrip(); assert.equal(c.sent.length, 1); assert.equal(c.M.loc(), true, 'a network error does not drop the fields');
 });

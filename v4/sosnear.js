@@ -27,12 +27,12 @@ function show(n){ n=String(n); if(n.charAt(0)!=='+') return n; return n.replace(
 function dm(v,pos,neg){ var a=Math.abs(v), d=Math.floor(a), m=(a-d)*60; return d+'°'+B.num(m,3).replace(/^(\d)([.,])/,'0$1$2')+'′'+(v>=0?pos:neg); }
 function posTxt(p){ return dm(p.lat,T('Β','N'),T('Ν','S'))+'  '+dm(p.lon,T('Α','E'),T('Δ','W')); }
 function seaName(x){ return Array.isArray(x.n)?(B.EN?x.n[1]:x.n[0]):(x.n||T('Λιμενικό','Coast guard')); }
-function callBtns(e){ var out=[h('a',{class:'btn pri full sosc',href:tel(e.call[0]),text:'📞 '+show(e.call[0])})];
-  (e.sea||[]).forEach(function(x){ out.push(h('a',{class:'btn full sosc',href:tel(x.tel),text:'⚓ '+seaName(x)+' · '+show(x.tel)+(x.v===false?' *':'')})); });
+function callBtns(e){ var out=[h('a',{class:'btn pri full sosc soscall',href:tel(e.call[0])},h('b',{text:'📞 '+T('Κάλεσε ','Call ')+show(e.call[0])}),h('small',{text:T('Έκτακτη ανάγκη','Emergency services')}))];
+  (e.sea||[]).forEach(function(x){ out.push(h('a',{class:'btn full sosc',href:tel(x.tel)},h('b',{text:'⚓ '+T('Κάλεσε ','Call ')+seaName(x)+(x.v===false?' *':'')}),h('small',{text:show(x.tel)}))); });
   var more=[]; e.call.slice(1).forEach(function(n){ more.push([T('Επίσης','Also'),n]); });
   [['police',T('Αστυνομία','Police')],['amb',T('Ασθενοφόρο','Ambulance')],['fire',T('Πυροσβεστική','Fire')]].forEach(function(k){ var n=e[k[0]]; if(n&&e.call.indexOf(n)<0&&!more.some(function(m){ return m[1]===n; })) more.push([k[1],n]); });
   if(more.length) out.push(h('p',{class:'sub sosmore'},...more.map(function(m,i){ return [i?' · ':'',m[0]+' ',h('a',{href:tel(m[1]),text:show(m[1])})]; }).flat()));
-  if(!e.v||(e.sea||[]).some(function(x){ return x.v===false; })) out.push(h('p',{class:'note',text:(e.v?'* ':'')+T('Αριθμοί από δημόσιο κατάλογο· έλεγξε τοπικά. Το VHF κανάλι 16 ισχύει παντού.','Numbers from a public list; check locally. VHF channel 16 works everywhere.')}));
+  if(!e.v||(e.sea||[]).some(function(x){ return x.v===false; })) out.push(h('p',{class:'note',text:(e.v?'* ':'')+T('Οι αριθμοί δεν έχουν επιβεβαιωθεί από επίσημη πηγή· έλεγξε τοπικά.','These numbers are not confirmed by an official source; check locally.')}));
   return out; }
 function disclaimer(e){ return h('p',{class:'note sosdisc',text:T('Το SOS του Alkyon ειδοποιεί τις επαφές σου. Δεν είναι υπηρεσία έκτακτης ανάγκης και δεν αντικαθιστά το VHF 16 / ','Alkyon SOS alerts your contacts. It is not an emergency service and does not replace VHF 16 / ')+e.call[0]+' / EPIRB.'}); }
 function call(phase){ var s=sess(); if(!s) return Promise.resolve(null);
@@ -52,22 +52,28 @@ function start(o){ o=o||{}; var p=fix();
 function keepUpdating(){ clearInterval(upT); upT=setInterval(function(){ var m=mine(); if(!m){ clearInterval(upT); return; } var p=fix(); if(!p) return; put(p,'active',false).then(function(){ if(!m.sent) call('start').then(function(r){ if(r&&r.ok){ var mm=mine(); if(mm){ mm.sent=1; ls.set(K,mm); } } }); }).catch(function(){}); },60000); }
 function ok(){ var m=mine(); if(!m) return Promise.resolve(); var p=fix()||{lat:m.lat,lon:m.lon}; clearInterval(upT); ls.set(K,null); paintBar();
   return put(p,'ok',false).then(function(){ return call('ok'); }).then(function(){ B.toast(T('SOS έληξε. Όσοι ειδοποιήθηκαν μαθαίνουν ότι είσαι καλά.','SOS ended. Those alerted are told you are OK.'),7000); }).catch(function(){}); }
-/* o: {kind:'sos'|'mob', contact: συνάρτηση «στείλε στην επαφή» (όταν δεν ειδοποιείται αυτόματα), auto: η επαφή ειδοποιείται αυτόματα, go: πήγαινε στο σημείο MOB} */
-function helpSheet(p,note,o){ o=o||{}; var e=em(p), mob=o.kind==='mob', cp=null;
-  var body=h('div',{class:'bform sosh'},
+/* o: {kind:'sos'|'mob', contact: συνάρτηση «στείλε στην επαφή» (όταν δεν ειδοποιείται αυτόματα), auto: η επαφή ειδοποιείται αυτόματα, go: πήγαινε στο σημείο MOB}
+   Σχεδίαση (Dinos 15/12 13:26: «ρώτα και το ChatGPT για το σχεδιαστικό»· κριτική ChatGPT 15/12): τίτλος-πράξη, MOB πρώτα «ρίξε σωσίβιο · μην τον χάσεις από τα μάτια σου»,
+   VHF 16 «πες MAYDAY» + DSC «στον ασύρματο», θέση με ώρα (GPS ή «τελευταία γνωστή» με ηλικία), «Κάλεσε 112» 64 px, χωρίς «ισχύει παντού». */
+function age(p){ var t=p&&+p.t; return t>0?Math.round((Date.now()-t)/60000):null; }
+function helpSheet(p,note,o){ o=o||{}; var e=em(p), mob=o.kind==='mob', cp=null, ag=age(p);
+  var body=h('div',{class:'bform sosh'+(mob?' sosmob':'')},
     note?h('p',{class:'wn',text:note}):null,
-    h('p',{class:'sosvhf'},h('b',{text:'📻 VHF '+T('κανάλι 16','channel 16')}),h('span',{text:'DSC: '+T('κράτα πατημένο το κόκκινο DISTRESS','hold the red DISTRESS button')})),
-    p?h('div',{class:'sospos'},h('small',{text:mob?T('Θέση MOB','MOB position'):T('Η θέση σου','Your position')}),h('b',{text:posTxt(p)}),
+    mob?h('p',{class:'sosact'},h('b',{text:T('Ρίξε σωσίβιο','Throw a lifebuoy')}),h('span',{text:T('Μην τον χάσεις από τα μάτια σου· δείξε τον με το χέρι.','Keep your eyes on the person; point at them.')})):null,
+    h('div',{class:'sosvhf'},h('b',{text:'VHF '+T('κανάλι 16 · πες MAYDAY','channel 16 · call MAYDAY')}),
+      h('span',{text:T('Αν ο ασύρματος έχει DSC: κράτα πατημένο το κόκκινο κουμπί DISTRESS (στον ασύρματο, όχι εδώ).','If your radio has DSC: press and hold its red DISTRESS button (on the radio, not here).')})),
+    p?h('div',{class:'sospos'},h('small',{text:(mob?T('Θέση MOB','MOB position'):ag!=null&&ag>5?T('Τελευταία γνωστή θέση','Last known position'):T('Η θέση σου','Your position'))+(ag!=null?(ag>5?T(' · πριν ',' · ')+ag+T(' λεπτά',' min ago'):' · GPS '+B.hm(+p.t)):'')}),
+      h('b',{text:posTxt(p)}),
       h('small',{text:B.num(p.lat,5)+', '+B.num(p.lon,5)}),
-      cp=h('button',{class:'btn sm',type:'button',text:T('Αντιγραφή','Copy'),onclick:function(){ try{ navigator.clipboard.writeText(posTxt(p)+' ('+(+p.lat).toFixed(5)+', '+(+p.lon).toFixed(5)+')'); cp.textContent=T('Αντιγράφηκε ✓','Copied ✓'); }catch(x){} }})):h('p',{class:'sosbig',text:T('Δεν υπάρχει θέση GPS ακόμα. Περιέγραψε πού είσαι.','No GPS position yet. Describe where you are.')}),
+      cp=h('button',{class:'btn',type:'button',text:T('Αντιγραφή θέσης','Copy position'),onclick:function(){ try{ navigator.clipboard.writeText(posTxt(p)+' ('+(+p.lat).toFixed(5)+', '+(+p.lon).toFixed(5)+')'); cp.textContent=T('Αντιγράφηκε ✓','Copied ✓'); }catch(x){} }})):h('p',{class:'sosbig',text:T('Δεν υπάρχει θέση GPS ακόμα. Περιέγραψε πού είσαι.','No GPS position yet. Describe where you are.')}),
+    mob&&o.go?h('button',{class:'btn full sosgo',type:'button',text:'➜ '+T('Πήγαινε στο σημείο MOB','Go to the MOB point'),onclick:function(){ sh.close(); o.go(); }}):null,
     ...callBtns(e),
     o.auto?h('p',{class:'sub',text:T('Η επαφή ασφαλείας σου ειδοποιείται αυτόματα (Telegram).','Your safety contact is being notified automatically (Telegram).')}):null,
     o.contact?h('button',{class:'btn full',type:'button',text:'✉ '+T('Ειδοποίησε την επαφή σου (WhatsApp / SMS)','Alert your contact (WhatsApp / SMS)'),onclick:function(){ sh.close(); o.contact(); }}):null,
-    o.go?h('button',{class:'btn full',type:'button',text:'➜ '+T('Πήγαινε στο σημείο MOB','Go to the MOB point'),onclick:function(){ sh.close(); o.go(); }}):null,
     !mob&&mine()?h('p',{class:'sub',text:T('Τα κοντινά σκάφη με Alkyon βλέπουν το SOS και τη θέση σου όσο είναι ενεργό.','Nearby boats with Alkyon see the SOS and your position while it is active.')}):null,
     !mob&&mine()?h('button',{class:'btn full',type:'button',text:'✓ '+T('Είμαι καλά · Τέλος SOS','I am OK · End SOS'),onclick:function(){ sh.close(); ok(); }}):null,
     disclaimer(e));
-  var sh=B.sheet({title:mob?'MOB':'SOS',body:body}); return sh; }
+  var sh=B.sheet({title:mob?T('MOB · Άνθρωπος στη θάλασσα','MOB · Person overboard'):'SOS · MAYDAY',body:body}); return sh; }
 function paintBar(){ var m=mine();
   if(!m){ if(bar){ bar.remove(); bar=null; } document.body.classList.remove('sosme'); return; }
   if(!bar){ bar=h('div',{class:'sosbar',role:'alert'}); document.body.append(bar); }

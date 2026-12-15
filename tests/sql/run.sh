@@ -100,3 +100,12 @@ $P -f "$ROOT/sql/2026-12-06-s2-cells-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-06-s2-cells-rollback.sql" >/dev/null   # idempotent
 $P -t -A -c "select case when to_regclass('public.s2_cells') is null and to_regprocedure('public.admin_s2_series()') is null then 'ok   s2-cells rollback removes table and functions' else 'FAIL: s2-cells rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-06-s2-cells.sql" >/dev/null
+# 15/12/2026 (r-sos): safety_trips: γλώσσα / ζώνη / αριθμός έκτακτης ανάγκης / τύπος εξόδου + δεύτερη ειδοποίηση
+$P -f "$ROOT/sql/2026-12-15-safety-locale.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-15-safety-locale.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/safety-locale.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-15-safety-locale-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-15-safety-locale-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when (select count(*) from information_schema.columns where table_name = 'safety_trips' and column_name in ('lang','tz','em','prof','alert2_at')) = 0 then 'ok   safety-locale rollback removes the columns' else 'FAIL: safety-locale rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-15-safety-locale.sql" >/dev/null
+$P -t -A -c "select case when (select count(*) from information_schema.columns where table_name = 'safety_trips' and column_name in ('lang','tz','em','prof','alert2_at')) = 5 then 'ok   safety-locale re-applies after a rollback' else 'FAIL: safety-locale re-apply' end" | tee /dev/stderr | grep -q '^ok'

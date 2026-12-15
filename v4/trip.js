@@ -35,6 +35,13 @@ function pollTg(){ var cl=Cl(); if(!cl) return Promise.resolve();
   return cl.rest('safety_contacts?select=tg_chat_id,tg_name,self_chat_id').then(function(r){ return r.json(); }).catch(function(){ return cl.rest('safety_contacts?select=tg_chat_id,tg_name').then(function(r){ return r.json(); }).catch(function(){ return null; }); })
     .then(function(j){ if(!j) return; var c=j[0], d=load(); d.tgLinked=!!(c&&c.tg_chat_id); d.tgName=c&&c.tg_name||''; d.selfLinked=!!(c&&c.self_chat_id); save(d); }); }
 var hbkOK=true;
+/* r-sos (15/12/2026): γλώσσα, ζώνη ώρας, αριθμός έκτακτης ανάγκης της χώρας και τύπος εξόδου, για σωστά μηνύματα στην επαφή.
+   Αν ο server δεν έχει ακόμα τις στήλες (sql/2026-12-15-safety-locale.sql), όπως πριν (ένα σφάλμα στήλης → χωρίς αυτά για τη συνεδρία). */
+var locOK=true;
+function safeLoc(s){ var o={lang:B.EN?'en':'el',prof:s.prof||(B.profBase?B.profBase():null)||null}; try{ o.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||null; }catch(e){}
+  try{ var p=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null), e=B.sosNear&&B.sosNear.em?B.sosNear.em(p):null; o.em=e&&e.call&&e.call[0]||null; }catch(x){}
+  /* ίδιοι κανόνες με τον server (safety_trips_locale_ok): ό,τι δεν ταιριάζει δεν στέλνεται, για να μη χαθεί ποτέ η δήλωση εξόδου */
+  if(['boat','shore','lake','spear'].indexOf(o.prof)<0) o.prof=null; if(!/^\+?\d{2,15}$/.test(String(o.em||''))) o.em=null; if(!o.tz||String(o.tz).length>64) o.tz=null; return o; }
 function pushTrip(){
   var s=load(), cl=Cl(); if(!s.id||!cl) return Promise.resolve();
   if(s.noAlert&&!s.sosAt){ srv=''; return Promise.resolve(); }
@@ -50,7 +57,9 @@ function pushTrip(){
      έκλεινε για όλη τη συνεδρία την αποστολή μπαταρίας/παλμού/σιωπής (extOK). Τώρα ένα σφάλμα δικτύου ή server αφήνει την έξοδο «μη συγχρονισμένη»
      και ξαναστέλνεται ολόκληρη (tick / online). */
   var SKIP={}, schema=function(e){ return /PGRST204|42703/.test(String(e&&e.message||e)); };
-  return (extK&&hbkOK?post(extK):Promise.reject(SKIP)).catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; if(/hb_key/.test(String(e&&e.message||e))) hbkOK=false; } return extOK?post(ext):Promise.reject(SKIP); })
+  var full=extK&&hbkOK?extK:extOK?ext:base;
+  return (locOK?post(Object.assign({},full,safeLoc(s))):Promise.reject(SKIP)).catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; var m=String(e&&e.message||e); if(/hb_key/.test(m)) hbkOK=false; else if(/battery|hb_at|silence_min/.test(m)) extOK=false; else locOK=false; } return extK&&hbkOK?post(extK):Promise.reject(SKIP); })
+    .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; if(/hb_key/.test(String(e&&e.message||e))) hbkOK=false; } return extOK?post(ext):Promise.reject(SKIP); })
     .catch(function(e){ if(e!==SKIP){ if(!schema(e)) throw e; extOK=false; } return post(base); })
     .then(function(){ srv=s.active?T('Η δήλωση έφτασε στον server: η επαφή θα ειδοποιηθεί αυτόματα αν κάτι δεν πάει καλά.','The plan reached the server: your contact will be alerted automatically if something goes wrong.'):'';
       var q=load(); q.synced=true;

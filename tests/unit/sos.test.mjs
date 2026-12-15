@@ -82,3 +82,48 @@ test('no hard-coded 112 left in the SOS code (sosnear.js, map-view.js SOS lines)
   assert.match(sn, /It is not an emergency service and does not replace VHF 16/);
   assert.match(SRC('v4/trip.js'), /kind:'mob'/); assert.match(SRC('v4/trip.js'), /kind:'sos',auto:auto/);
 });
+
+/* ---------- «Δεν γύρισα» (Φάση 2.2): μηνύματα στη γλώσσα / ώρα / αριθμό / τύπο εξόδου του ψαρά, και 2η ειδοποίηση ---------- */
+import { pathToFileURL } from 'node:url';
+const SJ = () => import(pathToFileURL(path.join(ROOT, 'safety-job.mjs')).href + '?rsos');
+test('safety messages: English, New York time, 911, shore trip; Greek defaults (Cyprus time, 112) when the app sent nothing', async () => {
+  const { safetyMsg } = await SJ();
+  const t = { user_name: 'Nick', route: 'Pier', due_at: '2026-12-15T15:00:00Z', last_at: '2026-12-15T14:10:00Z', lang: 'en', tz: 'America/New_York', em: '911', prof: 'shore' };
+  const en = safetyMsg('overdue', t, { link: 'https://maps.google.com/?q=1,2' });
+  assert.match(en, /^SAFETY ALERT: Nick was due back at 10:00 from a shore fishing trip \(Pier\)/); assert.match(en, /call 911\.$/); assert.doesNotMatch(en, /112|σκάφος|[Ͱ-Ͽ]/);
+  assert.match(en, /Last known position \(09:10\)/);
+  const el = safetyMsg('overdue', { user_name: 'Νίκος', due_at: '2026-12-15T15:00:00Z' });
+  assert.match(el, /επιστροφή στις 17:00 από έξοδο ψαρέματος και/); assert.match(el, /κάλεσε το 112\.$/); assert.doesNotMatch(el, /μ\.μ\./);
+  assert.match(safetyMsg('start', { prof: 'boat', due_at: '2026-12-15T15:00:00Z' }), /ξεκίνησε έξοδο με σκάφος\. Επιστροφή στις 17:00/);
+  assert.match(safetyMsg('start', { prof: 'spear', lang: 'en', due_at: '2026-12-15T15:00:00Z' }), /started a spearfishing trip/);
+  assert.match(safetyMsg('overdue', { em: '112; drop', due_at: '2026-12-15T15:00:00Z' }), /κάλεσε το 112\.$/, 'μη έγκυρος αριθμός → 112');
+  assert.match(safetyMsg('overdue2', t), /^SAFETY ALERT \(2nd\): Nick has still not confirmed/);
+  assert.deepEqual(J(safetyMsg('latePush', t)), { title: '⚠️ Not back yet', body: 'Nick: was due back at 10:00 and has not confirmed. Call them; if there is no answer, 911.' });
+  assert.match(safetyMsg('ping', { lang: 'en' }, { age: 40, wait: 15 }), /^Are you OK\? .*40 minutes.*15 minutes/);
+  assert.equal(safetyMsg('okBtn', { lang: 'en' }), '✅ I am OK');
+});
+test('second alert: 30 minutes after the first, the contact is alerted again once (alert2_at); a missing column never stops the job', async () => {
+  const { run } = await SJ();
+  const res = (o, s = 200) => ({ ok: s < 400, status: s, json: async () => o, text: async () => (o == null ? '' : JSON.stringify(o)), headers: new Map() });
+  const mk = (cols) => { const st = { tg: [], patch: [] };
+    const trip = { id: 'tr1', user_id: 'u1', user_name: 'Nick', status: 'alerted', due_at: new Date(Date.now() - 3 * 3600e3).toISOString(), alerted_at: new Date(Date.now() - 45 * 60e3).toISOString(), lang: 'en', em: '911', prof: 'boat' };
+    st.F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
+      if (url.includes('api.telegram.org')) { st.tg.push(JSON.parse(opt.body || '{}')); return res({ ok: true, result: [] }); }
+      if (url.includes('safety_contacts')) return res([{ user_id: 'u1', tg_chat_id: 99 }]);
+      if (/safety_trips\?status=eq\.alerted&alert2_at=is\.null/.test(url)) return cols ? res([trip]) : res({ code: '42703', message: 'column safety_trips.alert2_at does not exist' }, 400);
+      if (m === 'PATCH' && url.includes('safety_trips?id=eq.tr1')) { st.patch.push(JSON.parse(opt.body)); return res(null, 204); }
+      return res(m === 'GET' ? [] : null, 200); };
+    return st; };
+  const ENV = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', TELEGRAM_BOT_TOKEN: 't' };
+  const a = mk(true); await run({ env: ENV, fetch: a.F, PF: null, webpush: null, sendMail: null, log: () => {} });
+  assert.ok(a.tg.some(x => /^SAFETY ALERT \(2nd\): Nick/.test(x.text || '') && /call 911/.test(x.text)), JSON.stringify(a.tg).slice(0, 300));
+  assert.ok(a.patch.some(p => p.alert2_at));
+  const b = mk(false); const logs = []; await run({ env: ENV, fetch: b.F, PF: null, webpush: null, sendMail: null, log: x => logs.push(String(x)) });
+  assert.ok(!b.tg.some(x => /\(2nd\)/.test(x.text || ''))); assert.ok(logs.some(l => /escalate/.test(l)), 'καταγράφεται');
+});
+test('the app sends language / time zone / emergency number / trip type with the trip, cleaned, and retries without them on an old server', () => {
+  const tr = SRC('v4/trip.js');
+  assert.match(tr, /function safeLoc\(s\)/); assert.match(tr, /\['boat','shore','lake','spear'\]\.indexOf\(o\.prof\)<0/);
+  assert.match(tr, /else locOK=false;/);
+  assert.match(SRC('sql/2026-12-15-safety-locale.sql'), /add column if not exists alert2_at timestamptz/);
+});
