@@ -3,8 +3,10 @@
    Γραμματοσειρά: Commissioner (Κώστας Μπαρτσόκας), με πλήρη ελληνικά και αριθμούς σταθερού πλάτους. */
 :root{
   color-scheme:light dark;
-  --bg:#E9F0EF; --surface:#FFFFFF; --surface-2:#F2F6F5; --ink:#0A2633; --ink-2:#4B6570; --ink-3:#7D949C; --line:#D5E0DE;
+  --bg:#E9F0EF; --surface:#FFFFFF; --surface-2:#F2F6F5; --ink:#0A2633; --ink-2:#4B6570; --ink-3:#627B85; --line:#D5E0DE;
   --accent:#CC4521; --accent-ink:#FFFFFF; --sea:#1C6E8C; --sea-2:#BFDCE6;
+  /* fc-style 1.14.285 (Στάδιο Κ, Design System tokens.json): ένα χρώμα = ένα νόημα. Δείκτης = μόνο τιρκουάζ · θάλασσα = μόνο gate-* (πάντα με εικονίδιο + λέξη) · accent = μόνο κουμπιά/επιλογή · νύχτα γκρι */
+  --idx-low:#7FA6B5; --idx-mid:#1F7891; /* DS #2B8DA8 + άσπρο = 3,83:1 → σκουρότερο για ≥ 4,5:1 (a11y-pass) */ --idx-high:#0B5C70; --idx-ink:#FFFFFF; --idx-text:#0B5C70; --gate-ok:#1E8449; --gate-ok-bg:#DDF2E7; --gate-warn:#A15C00; --gate-warn-bg:#FBEFD2; --gate-no:#B42318; --gate-no-ink:#B42318; --gate-no-bg:#FADDD7; --night:#DCE6E8; --focus:#0A2633;
   --good:#2E9E6B; --fair:#D99A1E; --poor:#D2452F; --good-ink:#1E7A4F; --fair-ink:#8A5A00;
   --good-bg:#DDF2E7; --fair-bg:#FBEFD2; --poor-bg:#FADDD7;
   --r-lg:24px; --r-md:16px; --r-sm:12px;
@@ -12,20 +14,34 @@
   --font:'Commissioner',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   --nav-h:64px; --safe-b:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)); /* nc263: και τα κουμπιά Android (Capacitor) σε όλα τα φύλλα */ --safe-t:env(safe-area-inset-top,0px);
 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]){
-  --bg:#06171F; --surface:#0D2A36; --surface-2:#123545; --ink:#E6F1F2; --ink-2:#9BB5BE; --ink-3:#6C8893; --line:#1C4253;
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]){
+  --bg:#06171F; --surface:#0D2A36; --surface-2:#123545; --ink:#E6F1F2; --ink-2:#9BB5BE; --ink-3:#7E9AA5; --line:#1C4253;
+  --idx-low:#5A7A8C; --idx-mid:#3FA6BF; --idx-high:#5ED3E6; --idx-ink:#06222A; --idx-text:#7BE3F0; --gate-ok:#3DBE85; --gate-ok-bg:#103A2A; --gate-warn:#F5C542; --gate-warn-bg:#3A2E10; --gate-no:#E0553F; --gate-no-ink:#F06A55; --gate-no-bg:#3D1B16; --night:#0A2230; --focus:#FFFFFF;
   --accent:#FF7A4D; --accent-ink:#1A0A04; --sea:#4FB3D9; --sea-2:#1B4A5C;
   --good:#3DBE85; --fair:#F0B93A; --poor:#F06A55; --good-ink:#3DBE85; --fair-ink:#F0B93A;
   --good-bg:#103A2A; --fair-bg:#3A2E10; --poor-bg:#3D1B16;
   --shadow:0 1px 0 rgba(0,0,0,.2),0 10px 28px -18px rgba(0,0,0,.7);
 }}
 :root[data-theme=dark]{
-  --bg:#06171F; --surface:#0D2A36; --surface-2:#123545; --ink:#E6F1F2; --ink-2:#9BB5BE; --ink-3:#6C8893; --line:#1C4253;
+  --bg:#06171F; --surface:#0D2A36; --surface-2:#123545; --ink:#E6F1F2; --ink-2:#9BB5BE; --ink-3:#7E9AA5; --line:#1C4253;
+  --idx-low:#5A7A8C; --idx-mid:#3FA6BF; --idx-high:#5ED3E6; --idx-ink:#06222A; --idx-text:#7BE3F0; --gate-ok:#3DBE85; --gate-ok-bg:#103A2A; --gate-warn:#F5C542; --gate-warn-bg:#3A2E10; --gate-no:#E0553F; --gate-no-ink:#F06A55; --gate-no-bg:#3D1B16; --night:#0A2230; --focus:#FFFFFF;
   --accent:#FF7A4D; --accent-ink:#1A0A04; --sea:#4FB3D9; --sea-2:#1B4A5C;
   --good:#3DBE85; --fair:#F0B93A; --poor:#F06A55; --good-ink:#3DBE85; --fair-ink:#F0B93A;
   --good-bg:#103A2A; --fair-bg:#3A2E10; --poor-bg:#3D1B16;
   --shadow:0 1px 0 rgba(0,0,0,.2),0 10px 28px -18px rgba(0,0,0,.7);
 }
+
+:root[data-theme=sun]{ /* fc-style 1.14.285: «Ήλιος» (Dinos 14/12 22:07): άσπρο φόντο, μαύρα γράμματα, χωρίς γκρι κείμενο, περιγράμματα 2 px, σκούρα κορεσμένα χρώματα */
+  color-scheme:light;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F0F0F0; --ink:#000000; --ink-2:#1A1A1A; --ink-3:#333333; --line:#000000;
+  --accent:#B83300; --accent-ink:#FFFFFF; --sea:#004E63; --sea-2:#CFE3EA;
+  --good:#006B2E; --fair:#8A4A00; --poor:#B00000; --good-ink:#006B2E; --fair-ink:#8A4A00;
+  --good-bg:#CDEFD9; --fair-bg:#FFE7A8; --poor-bg:#FFD3CC;
+  --idx-low:#8FA9B4; --idx-mid:#006A85; --idx-high:#004E63; --idx-ink:#FFFFFF; --idx-text:#004E63; --gate-ok:#006B2E; --gate-ok-bg:#CDEFD9; --gate-warn:#8A4A00; --gate-warn-bg:#FFE7A8; --gate-no:#B00000; --gate-no-ink:#B00000; --gate-no-bg:#FFD3CC; --night:#E2E2E2; --focus:#000000;
+  --shadow:0 0 0 2px #000;
+}
+:root[data-theme=sun] body{font-weight:500}
+:root[data-theme=sun] :is(.card,.fca,.sheet,.dtile,.chip,.btn,.seg){border:2px solid #000}
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

@@ -500,7 +500,7 @@ input[list]::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .fishrow.pest .tx b{color:#6c4fa3}
 .pestc .kpis.k6 .kpi b{color:#6c4fa3}
 .pestw{margin:0 0 12px}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .fishrow.pest .tx b,:root:not([data-theme=light]) .pestc .kpis.k6 .kpi b{color:#b39ae8}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sun]) .fishrow.pest .tx b,:root:not([data-theme=light]):not([data-theme=sun]) .pestc .kpis.k6 .kpi b{color:#b39ae8}}
 :root[data-theme=dark] .fishrow.pest .tx b,:root[data-theme=dark] .pestc .kpis.k6 .kpi b{color:#b39ae8}
 .pesthint{margin:0;padding:10px 12px;border-radius:12px;background:var(--fair-bg);font-size:13.5px;line-height:1.4;color:var(--ink)}
 /* v31z545 · στόχοι και ρεκόρ */
@@ -726,7 +726,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 
 /* 29/11 δεύτερο πέρασμα: σε σκούρο θέμα πιο απαλό φόντο πίσω από τα σχέδια, για να μη «φωτίζουν» οι κάρτες */
 :root[data-theme=dark] .tkprev,:root[data-theme=dark] .tkcov.art,:root[data-theme=dark] .tkth.art,html.night .tkprev,html.night .tkcov.art,html.night .tkth.art{background:#c3cfd7!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkprev,:root:not([data-theme=light]) .tkcov.art,:root:not([data-theme=light]) .tkth.art{background:#c3cfd7!important}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sun]) .tkprev,:root:not([data-theme=light]):not([data-theme=sun]) .tkcov.art,:root:not([data-theme=light]):not([data-theme=sun]) .tkth.art{background:#c3cfd7!important}}
 
 /* 3/12/2026 (Dinos) νέα εμφάνιση επιλογής είδους: κάρτα ενιαία (εικόνα + όνομα), ομάδες με τίτλο, επιλογή πορτοκαλί με ✓,
    3 στήλες σε μικρά κινητά. Εικόνες 3D (.tk3): στρώματα χρώματος με μάσκα + εικόνα hard-light (tackle-art.js) */
@@ -742,14 +742,14 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkcov.art .tk3{width:auto;height:82px;margin:0 auto}.tkprev .tk3{width:100%}
 :root{--tk-plate-1:#ffffff;--tk-plate-2:#e3ecef;--tk-card:#f4f8f8}
 :root[data-theme=dark],html.night{--tk-plate-1:#17465a;--tk-plate-2:#0e2c38;--tk-card:#0f2f3d}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--tk-plate-1:#17465a;--tk-plate-2:#0e2c38;--tk-card:#0f2f3d}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sun]){--tk-plate-1:#17465a;--tk-plate-2:#0e2c38;--tk-card:#0f2f3d}}
 .tkpick{gap:8px}
 @media (max-width:379px){.tkpick{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tkpk{position:relative;padding:0;gap:0;border-radius:14px;background:var(--tk-card);border:1px solid var(--line);overflow:hidden;min-height:44px}
 .tkpk .tkpa{border-radius:0;padding:4px 6px 2px;background:radial-gradient(120% 100% at 50% 35%,var(--tk-plate-1),var(--tk-plate-2))}
 .tkpk .tkpa:has(svg){background:#e9f0f4}
 :root[data-theme=dark] .tkpk .tkpa:has(svg),html.night .tkpk .tkpa:has(svg){background:#c3cfd7}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkpk .tkpa:has(svg){background:#c3cfd7}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sun]) .tkpk .tkpa:has(svg){background:#c3cfd7}}
 .tkpk small{display:flex;align-items:center;justify-content:center;min-height:2.5em;padding:5px 4px 6px;font-size:12px;font-weight:550;color:var(--ink-2)}
 .tkpk.on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--tk-card))}
 .tkpk.on small{color:var(--ink);font-weight:700}
@@ -792,7 +792,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .tkbrr span{color:var(--ink-2);flex:none}.tkbrr b{text-align:right;font-weight:600;overflow-wrap:anywhere}
 .tkbrback{margin:0 0 4px}
 :root[data-theme=dark] .tkbri.tkbart,:root[data-theme=dark] .tkbrbig.tkbart,html.night .tkbri.tkbart,html.night .tkbrbig.tkbart{background:#c3cfd7}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tkbri.tkbart,:root:not([data-theme=light]) .tkbrbig.tkbart{background:#c3cfd7}}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]):not([data-theme=sun]) .tkbri.tkbart,:root:not([data-theme=light]):not([data-theme=sun]) .tkbrbig.tkbart{background:#c3cfd7}}
 /* 1.14.115: χρώματα του μοντέλου (βιβλιοθήκη, φωτογραφία ανά χρώμα DTD) */
 .tkcols{margin:-2px 0 10px}.tkcols>.sub{display:block;margin-bottom:6px;color:var(--ink-3)}
 .tkcolg{display:flex;flex-wrap:wrap;gap:6px}
