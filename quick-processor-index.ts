@@ -1229,6 +1229,8 @@ const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.co
    της χώρας του και τον σωστό τύπο εξόδου. Η εφαρμογή στέλνει lang / tz / em / prof (sql/2026-12-15-safety-locale.sql)· χωρίς αυτά:
    ελληνικά, ώρα Κύπρου, 112, «έξοδο ψαρέματος» (όπως πριν, αλλά χωρίς να λέει «με σκάφος» για ψάρεμα από ακτή). */
 export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
+/* r-overdue (15/12, συμβάν 13:00: 4 δεύτερες ειδοποιήσεις για εξόδους που είχαν μείνει «alerted» από τον Οκτ/Νοέ): ΜΟΝΟ αν η πρώτη έγινε τις τελευταίες 2 ώρες */
+export const SAFE_ESCALATE_MAX_MIN = 120;
 export function safetyMsg(kind, t, o = {}) {
   const en = t && t.lang === 'en', z = tzValid(t && t.tz) ? t.tz : TZ, em = /^\+?\d{2,15}$/.test(String(t && t.em || '')) ? t.em : '112';
   const L = (el, e) => en ? e : el;
@@ -1255,6 +1257,12 @@ export function safetyMsg(kind, t, o = {}) {
     case 'ping': return L(`Είσαι καλά; Δεν έχουμε σήμα από το κινητό σου εδώ και ${o.age} λεπτά στην έξοδό σου. Πάτα το κουμπί αν όλα πάνε καλά. Αν δεν απαντήσεις σε ${o.wait} λεπτά, θα ειδοποιηθεί η επαφή ασφαλείας σου.`,
       `Are you OK? We have had no signal from your phone for ${o.age} minutes during your trip. Tap the button if all is well. If you do not answer within ${o.wait} minutes, your safety contact will be alerted.`);
     case 'okBtn': return L('✅ Είμαι καλά', '✅ I am OK');
+    /* r-overdue Α2 (15/12): η επαφή μαθαίνει κάθε παράταση. o.prev = η προηγούμενη ώρα, o.alerted = είχε ήδη σταλεί ειδοποίηση */
+    case 'ext': return o.alerted
+      ? L(`ΕΝΗΜΕΡΩΣΗ: ${who} έδωσε νέα ώρα επιστροφής από την εφαρμογή, ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Η αυτόματη ειδοποίηση ισχύει ξανά για τη νέα ώρα.`,
+        `UPDATE: ${who} set a new return time in the app, ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. The automatic alert applies again to the new time.`)
+      : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ως τότε ότι γύρισε.`,
+        `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. You will be alerted automatically if they do not confirm they are back by then.`);
     case 'latePush': return { title: L('⚠️ Δεν γύρισε ακόμα', '⚠️ Not back yet'), body: (t.user_name || L('Ο φίλος σου', 'Your friend')) + L(': είχε δηλώσει επιστροφή στις ', ': was due back at ') + hmz(t.due_at) + L(' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, ', ' and has not confirmed. Call them; if there is no answer, ') + em + '.' };
   }
   throw new Error('safetyMsg: ' + kind);
@@ -1682,6 +1690,26 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   }
   };
   if (only && only.comm) { await commStep(); return { ok: true, stats }; }
+  /* r-overdue Α2 (15/12): παράταση από την εφαρμογή. Χωρίς token χρήστη: η έξοδος αποδεικνύεται με το hb_key (όπως ο παλμός).
+     Μόνο προς τα εμπρός (PATCH με όρο due_at < νέα ώρα: δύο ίδιες κλήσεις → ένα μήνυμα), έως 24 ώρες από τώρα.
+     Ξαναοπλίζει τον έλεγχο (status active, alerted_at/alert2_at null) και ενημερώνει την επαφή αν ήξερε για την έξοδο (start_sent). */
+  if (only && only.ext) {
+    const b = only.ext, id = String(b.id || ''), key = String(b.key || ''), due = Date.parse(String(b.due || '')), now = Date.now();
+    if (!/^[\w.-]{3,80}$/.test(id) || !/^[a-f0-9]{32,128}$/.test(key) || !Number.isFinite(due)) return { ok: false, status: 400, error: 'bad request' };
+    if (due < now - 60e3 || due > now + 24 * 3600e3) return { ok: false, status: 400, error: 'bad due' };
+    const rows = (await sb(`safety_trips?id=eq.${encodeURIComponent(id)}&hb_key=eq.${key}&status=in.(active,alerted)&select=*`)) || [];
+    const t = rows[0]; if (!t) return { ok: false, status: 404, error: 'no active trip' };
+    const prev = t.due_at, iso = new Date(due).toISOString();
+    if (!(Date.parse(prev) < due)) return { ok: true, sent: 0, why: 'same', due: prev };
+    const o = { due_at: iso };
+    if (due > now) Object.assign(o, { status: 'active', alerted_at: null, alert2_at: null });
+    const up = await sb(`safety_trips?id=eq.${encodeURIComponent(id)}&hb_key=eq.${key}&due_at=lt.${encodeURIComponent(iso)}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(o) });
+    if (!Array.isArray(up) || !up.length) return { ok: true, sent: 0, why: 'same', due: prev };
+    if (!t.start_sent) return { ok: true, sent: 0, why: 'nostart', due: iso };
+    const c = await contactOf(t.user_id);
+    const n = await notify(c, safetyMsg('ext', Object.assign({}, t, { due_at: iso }), { prev, alerted: !!t.alerted_at }), t, false);
+    return { ok: true, sent: n, why: n ? '' : 'nocontact', due: iso };
+  }
   if (only) {
     const rows = (await sb(`safety_trips?id=eq.${encodeURIComponent(only.id)}&user_id=eq.${encodeURIComponent(only.uid)}&select=*`)) || [];
     const t = rows[0]; if (!t) return { ok: true, sent: 0, why: 'no trip' };
@@ -1735,8 +1763,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
   // 3α) r-sos: δεύτερη ειδοποίηση (κλιμάκωση) αν 30′ μετά την πρώτη δεν έχει επιβεβαιώσει. Θέλει τη στήλη alert2_at
   //     (sql/2026-12-15-safety-locale.sql)· αν λείπει, το βήμα απλώς δεν τρέχει (καταγράφεται), χωρίς να σταματά ο κύκλος.
-  const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString();
-  for (const t of (await sb(`safety_trips?status=eq.alerted&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
+  const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString(), escMax = Date.now() - SAFE_ESCALATE_MAX_MIN * 60000;
+  for (const t of (await sb(`safety_trips?status=in.(active,alerted)&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&alerted_at=gt.${encodeURIComponent(new Date(escMax).toISOString())}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
+    if (!(Date.parse(t.alerted_at) > escMax)) { log('safety: escalate skip (πρώτη ειδοποίηση παλιότερη από ' + SAFE_ESCALATE_MAX_MIN + '′) ' + t.id); continue; }   /* και στον κώδικα, όχι μόνο στο φίλτρο */
     const c = await contactOf(t.user_id);
     await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
     await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ alert2_at: nowIso }) });
@@ -1776,8 +1805,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   }
 
   // 4) Επέκταση ώρας μετά από ειδοποίηση: ξανά σε ετοιμότητα
-  for (const t of (await sb(`safety_trips?status=eq.alerted&due_at=gt.${encodeURIComponent(nowIso)}&select=id`)) || [])
-    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'active', alerted_at: null }) });
+  /* r-overdue (15/12): και status 'active' με alerted_at. Η εφαρμογή ξαναγράφει την έξοδο (upsert, status 'active') κάθε λίγα λεπτά και άφηνε
+     το alerted_at: μετά από παράταση ο έλεγχος δεν ξαναοπλιζόταν, και η 2η ειδοποίηση (που ζητούσε status 'alerted') δεν έφευγε. */
+  for (const t of (await sb(`safety_trips?status=in.(active,alerted)&alerted_at=not.is.null&due_at=gt.${encodeURIComponent(nowIso)}&select=id`)) || [])
+    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ status: 'active', alerted_at: null, alert2_at: null }) });
 
   // 5) Γύρισε ασφαλής: σε κάθε έξοδο για την οποία η επαφή ενημερώθηκε ότι ξεκίνησε (τελευταίες 6 ώρες), και πάντα μετά από ειδοποίηση
   const doneQ = 'safety_trips?status=eq.done&done_sent=eq.false&select=*&';
@@ -2733,6 +2764,8 @@ Deno.serve(async (req) => {
       } catch (e) { return J({ ok: false, error: e.message }, 500); }
     }
     // 1.14.83 (P0.7): παλμός από το native GPS (σβηστή οθόνη) — κλειδί εξόδου αντί για token χρήστη
+    // r-overdue Α2 (15/12): παράταση ώρας επιστροφής από την εφαρμογή → νέα ώρα στον server + μήνυμα στην επαφή (κλειδί εξόδου, όπως ο παλμός)
+    if (body && body.action === 'ext') { try { const r = await run({ env, sendMail: null, log: m => console.log(String(m)), only: { ext: body } }); return J(r, r.status || 200); } catch (e) { console.log('ext error: ' + e.message); return J({ ok: false, error: e.message }, 500); } }
     if (body && body.action === 'hb') { try { const r = await heartbeat({ env }, body); return J(r.body, r.status); } catch (e) { return J({ ok: false, error: e.message }, 500); } }
     if (!body || body.action !== 'trip' || !/^[\w.-]{3,80}$/.test(String(body.id || '')) || !['start', 'end'].includes(body.phase)) return J({ ok: false, error: 'bad request' }, 400);
     try {

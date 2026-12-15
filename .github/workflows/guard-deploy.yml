@@ -1,0 +1,41 @@
+# Alkyon · ανέβασμα του Worker «alkyon-guard» (cloudflare/guard) στο Cloudflare: φύλακας του ελέγχου ασφαλείας κάθε 5′ (r-overdue Β).
+# ΜΟΝΟ με το χέρι (Actions › «Alkyon guard Worker (Cloudflare)» › Run workflow). Δεν τρέχει ποτέ σε push.
+# Περνά στον Worker τα secrets SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN και (αν υπάρχει) RESEND_API_KEY από τα GitHub secrets.
+name: Alkyon guard Worker (Cloudflare)
+on:
+  workflow_dispatch:
+concurrency:
+  group: deploy-guard
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests του φύλακα
+        run: node --test tests/unit/guard.test.mjs
+      - name: Ανέβασμα
+        working-directory: cloudflare/guard
+        run: npx --yes wrangler@4 deploy --config wrangler.toml
+      - name: Secrets του Worker (από τα GitHub secrets)
+        working-directory: cloudflare/guard
+        env:
+          S_SB: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          S_TG: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          S_RS: ${{ secrets.RESEND_API_KEY }}
+        run: |
+          [ -n "$S_SB" ] && printf '%s' "$S_SB" | npx --yes wrangler@4 secret put SUPABASE_SERVICE_KEY --config wrangler.toml || echo "::error::Λείπει το GitHub secret SUPABASE_SERVICE_KEY"
+          [ -n "$S_TG" ] && printf '%s' "$S_TG" | npx --yes wrangler@4 secret put TELEGRAM_BOT_TOKEN --config wrangler.toml || echo "::warning::Λείπει το TELEGRAM_BOT_TOKEN: χωρίς Telegram"
+          if [ -n "$S_RS" ]; then printf '%s' "$S_RS" | npx --yes wrangler@4 secret put RESEND_API_KEY --config wrangler.toml; else echo "::warning::Λείπει το GitHub secret RESEND_API_KEY: ο φύλακας στέλνει μόνο Telegram (πρόσθεσέ το και ξανατρέξε για email)"; fi
+      - name: Έλεγχος (/guard/status μετά από ~6′)
+        run: |
+          sleep 360
+          curl -fsS https://alkyonfishing.com/guard/status | tee /tmp/s.json
+          grep -q '"checked":"' /tmp/s.json || { echo "::error::Ο φύλακας δεν έτρεξε ακόμα"; exit 1; }

@@ -450,3 +450,30 @@ body.mapclean .mcpanel.fish .mprow,body.mapclean .mcpanel.fish .mpto{grid-column
 /* 1.14.114: 📋 αντιγραφή συντεταγμένων (φόρμα ψαριού, λεπτομέρειες) */
 .wps .cpcopy{align-self:flex-start;margin-top:6px}
 .row.cprow{align-items:center;gap:8px}.row.cprow b{flex:1;min-width:0;font-variant-numeric:tabular-nums}.row.cprow .cpcopy{flex:none}
+/* r-overdue Πακέτο Α (15/12/2026): παράταση με τη νέα ώρα, «Επιστροφή στις 17:00;», «Γύρισα» με σύρσιμο (68 px), «Πριν φύγεις» */
+.extrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.extb{white-space:normal;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:8px 10px}
+.btn.extb b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.btn.extb small{font-size:12.5px;font-weight:650;opacity:.85}
+.duebig{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:14px 12px;border-radius:16px;background:var(--surface-2);border:1.5px solid var(--line)}
+.duebig small{font-size:15px;font-weight:800;color:var(--accent)}
+.duebig b{font-size:44px;line-height:1.05;font-weight:850;font-variant-numeric:tabular-nums}
+.duebig span{font-size:15px;font-weight:600}
+.duebig.late{border-color:#D92D20;background:rgba(217,45,32,.1)}
+.duebig.late small{color:#D92D20}
+.extnote{text-align:center;margin:-2px 0 0}
+.extline.warn{color:#B42318;font-weight:650}
+.slideback{position:relative;height:68px;border-radius:34px;background:#0E5E78;color:#fff;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none;cursor:grab;overflow:hidden}
+.slideback .sll{font-size:17px;font-weight:800;letter-spacing:.02em;padding-left:56px;pointer-events:none}
+.slideback .slk{position:absolute;left:4px;top:4px;width:60px;height:60px;border-radius:30px;background:#fff;color:#0E5E78;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s ease;pointer-events:none}
+.slideback.drag .slk{transition:none}
+.slideback.done{background:#12805C}
+.slideback.done .slk{color:#12805C}
+:root[data-theme=sun] .slideback{border:2px solid #000}
+.bgwarn{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;border:1.5px solid #D97706;background:rgba(217,119,6,.12)}
+.bgwarn b{font-size:16px}
+.beforego .btn.pri{display:flex;flex-direction:column;gap:2px;min-height:60px}
+.beforego .btn.pri small{font-weight:600;opacity:.9}
+
+.slidewrap{display:flex;flex-direction:column;gap:4px}
+.slsub{text-align:center;font-size:12.5px;color:var(--ink-2)}

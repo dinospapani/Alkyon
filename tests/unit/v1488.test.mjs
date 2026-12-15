@@ -267,5 +267,6 @@ test('1.14.90 server stats: when the check passes, nothing is switched off (the 
   assert.ok(s.includes("if (!learnOpen) { A0.data.learnOff = true; A0.data.learnLock = true; }"));
   assert.ok(/only = null, learnOpen = false \}\)/.test(s), 'locked unless the caller opens it');
   assert.ok(!/learnOpen\s*[:=]\s*(env|Deno|process)|ALKYON_LEARN/.test(s), 'no environment switch can open it');
-  const qp = rd('quick-processor-index.ts'); assert.equal((qp.match(/await run\(\{/g) || []).length, 3); assert.ok(!/await run\(\{[^}]*learnOpen/.test(qp), 'the production function never passes learnOpen');
+  /* r-overdue Α2 (15/12, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): 4η κλήση, η παράταση «ext» (only.ext)· ο έλεγχος learnOpen μένει ίδιος */
+  const qp = rd('quick-processor-index.ts'); assert.equal((qp.match(/await run\(\{/g) || []).length, 4); assert.ok(!/await run\(\{[^}]*learnOpen/.test(qp), 'the production function never passes learnOpen');
 });

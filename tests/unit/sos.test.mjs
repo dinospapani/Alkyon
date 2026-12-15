@@ -102,6 +102,7 @@ test('safety messages: English, New York time, 911, shore trip; Greek defaults (
   assert.match(safetyMsg('ping', { lang: 'en' }, { age: 40, wait: 15 }), /^Are you OK\? .*40 minutes.*15 minutes/);
   assert.equal(safetyMsg('okBtn', { lang: 'en' }), '✅ I am OK');
 });
+/* r-overdue Α (15/12, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): το φίλτρο είναι πια status=in.(active,alerted), γιατί η εφαρμογή ξαναγράφει «active» μετά την ειδοποίηση */
 test('second alert: 30 minutes after the first, the contact is alerted again once (alert2_at); a missing column never stops the job', async () => {
   const { run } = await SJ();
   const res = (o, s = 200) => ({ ok: s < 400, status: s, json: async () => o, text: async () => (o == null ? '' : JSON.stringify(o)), headers: new Map() });
@@ -110,7 +111,7 @@ test('second alert: 30 minutes after the first, the contact is alerted again onc
     st.F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
       if (url.includes('api.telegram.org')) { st.tg.push(JSON.parse(opt.body || '{}')); return res({ ok: true, result: [] }); }
       if (url.includes('safety_contacts')) return res([{ user_id: 'u1', tg_chat_id: 99 }]);
-      if (/safety_trips\?status=eq\.alerted&alert2_at=is\.null/.test(url)) return cols ? res([trip]) : res({ code: '42703', message: 'column safety_trips.alert2_at does not exist' }, 400);
+      if (/safety_trips\?status=in\.\(active,alerted\)&alert2_at=is\.null/.test(url)) return cols ? res([trip]) : res({ code: '42703', message: 'column safety_trips.alert2_at does not exist' }, 400);
       if (m === 'PATCH' && url.includes('safety_trips?id=eq.tr1')) { st.patch.push(JSON.parse(opt.body)); return res(null, 204); }
       return res(m === 'GET' ? [] : null, 200); };
     return st; };
@@ -121,6 +122,24 @@ test('second alert: 30 minutes after the first, the contact is alerted again onc
   const b = mk(false); const logs = []; await run({ env: ENV, fetch: b.F, PF: null, webpush: null, sendMail: null, log: x => logs.push(String(x)) });
   assert.ok(!b.tg.some(x => /\(2nd\)/.test(x.text || ''))); assert.ok(logs.some(l => /escalate/.test(l)), 'καταγράφεται');
 });
+test('second alert: NEVER for a trip whose first alert is older than 2 hours (incident 15/12 13:00: 4 stale October/November trips)', async () => {
+  const { run } = await SJ();
+  const res = (o, s = 200) => ({ ok: s < 400, status: s, json: async () => o, text: async () => (o == null ? '' : JSON.stringify(o)), headers: new Map() });
+  const st = { tg: [], patch: [], q: [] };
+  const old = { id: 'old1', user_id: 'u1', user_name: 'Nick', status: 'alerted', due_at: '2026-10-19T09:07:00Z', alerted_at: '2026-10-19T09:10:21Z', lang: 'en', em: '911', prof: 'boat' };
+  st.F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
+    if (url.includes('api.telegram.org')) { st.tg.push(JSON.parse(opt.body || '{}')); return res({ ok: true, result: [] }); }
+    if (url.includes('safety_contacts')) return res([{ user_id: 'u1', tg_chat_id: 99 }]);
+    if (/safety_trips\?status=in\.\(active,alerted\)&alert2_at=is\.null/.test(url)) { st.q.push(url); return res([old]); }   /* και αν το φίλτρο δεν κόψει, ο κώδικας κόβει */
+    if (m === 'PATCH' && url.includes('safety_trips?id=eq.old1')) { st.patch.push(JSON.parse(opt.body)); return res(null, 204); }
+    return res(m === 'GET' ? [] : null, 200); };
+  const ENV = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', TELEGRAM_BOT_TOKEN: 't' };
+  await run({ env: ENV, fetch: st.F, PF: null, webpush: null, sendMail: null, log: () => {} });
+  assert.ok(!st.tg.some(x => /\(2nd\)/.test(x.text || '')), 'καμία 2η ειδοποίηση');
+  assert.ok(!st.patch.some(p => p.alert2_at), 'καμία εγγραφή');
+  assert.ok(st.q.some(u => /alerted_at=gt\./.test(u)), 'και το φίλτρο της βάσης έχει κάτω όριο');
+});
+
 test('the app sends language / time zone / emergency number / trip type with the trip, cleaned, and retries without them on an old server', () => {
   const tr = SRC('v4/trip.js');
   assert.match(tr, /function safeLoc\(s\)/); assert.match(tr, /\['boat','shore','lake','spear'\]\.indexOf\(o\.prof\)<0/);

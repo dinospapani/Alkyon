@@ -152,7 +152,7 @@ if(Push){
     try{ var a=JSON.parse(localStorage.getItem('alkyon-v4-inbox')||'[]'); a.unshift({at:new Date().toISOString(),title:String(n.title||d.title||''),body:String(n.body||d.body||''),kind:d.kind||'info',local:1}); localStorage.setItem('alkyon-v4-inbox',JSON.stringify(a.slice(0,150))); }catch(e){} try{ window.dispatchEvent(new Event('alkyon-push')); }catch(e){} });
   Push.addListener('pushNotificationActionPerformed',function(a){ openFrom(a&&a.notification&&a.notification.data); });
 }
-if(LN) LN.addListener('localNotificationActionPerformed',function(a){ openFrom(a&&a.notification&&a.notification.extra); });
+if(LN) LN.addListener('localNotificationActionPerformed',function(a){ var x=a&&a.notification&&a.notification.extra; if(x&&(x.alkDue||x.alkLock)) return; /* r-overdue: τα κουμπιά εξόδου τα χειρίζονται trip.js / lock-actions.js (όχι άνοιγμα «Ιστορικού») */ openFrom(x); });
 function openFrom(d){ if(d&&/^(msg|fb)$/.test(d.kind||'')){ var k=d.kind; if(/\/v4\/index\.html$/.test(location.pathname)){ location.hash='#profile'; setTimeout(function(){ try{ window.AK&&AK.openMessages&&AK.openMessages(k); }catch(e){} },600); } else location.replace(ROOT+'v4/index.html?m='+k+'#profile'); return; } var u=d&&(d.hash||d.url)||''; var m=/#[a-z]+(=[^&\s]*)?$/i.exec(String(u)); var h=m?m[0]:'#inbox';
   if(/\/v4\/index\.html$/.test(location.pathname)){ if(location.hash===h){ try{ window.dispatchEvent(new Event('alkyon-push')); }catch(e){} } else location.hash=h; } else location.replace(ROOT+'v4/index.html'+h); }
 function token(){ if(!Push) return Promise.reject(new Error('no push'));

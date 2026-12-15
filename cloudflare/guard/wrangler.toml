@@ -1,0 +1,11 @@
+# Alkyon · Worker «alkyon-guard» (r-overdue Β, 15/12/2026): φύλακας του ελέγχου ασφαλείας, κάθε 5′.
+# Deploy: GitHub › Actions › «Alkyon guard Worker (Cloudflare)» › Run workflow (μόνο με το χέρι). Τα secrets τα περνά το workflow
+# από τα GitHub secrets (SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, RESEND_API_KEY)· ή από PC: npx wrangler secret put <ΟΝΟΜΑ>.
+name = "alkyon-guard"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [ { pattern = "alkyonfishing.com/guard/*", zone_name = "alkyonfishing.com" } ]
+
+[triggers]
+crons = ["*/5 * * * *"]

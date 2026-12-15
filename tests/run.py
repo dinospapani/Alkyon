@@ -256,7 +256,7 @@ with sync_playwright() as p:
     pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500); pg.evaluate("()=>AK.tripStart()"); pg.wait_for_timeout(1000)
     tg=pg.evaluate("()=>[...document.querySelectorAll('.sheet.on .tgchips .chip')].map(x=>x.textContent)")
     pg.click('.sheet.on .tgchips .chip:not(.tgfind) >> nth=0'); pg.wait_for_timeout(200)
-    pg.evaluate("()=>{ const b=document.querySelector('.sheet.on .tgo'); b.click(); }"); pg.wait_for_timeout(800)
+    pg.evaluate("()=>{ const b=document.querySelector('.sheet.on .tgo'); b.click(); }"); pg.wait_for_timeout(500); pg.evaluate("()=>{ (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); }"); pg.wait_for_timeout(500)   # r-overdue Α4: χωρίς λογαριασμό «Πριν φύγεις» → «Συνέχεια χωρίς ειδοποιήσεις"
     tr=pg.evaluate("()=>AK.trip.state().target")
     check('Έναρξη εξόδου: «Τι ψάχνεις;» με τα είδη σου, κρατιέται ο στόχος (1.14.23)', 'Λαβράκι' in tg and tr and tr.get('latin')=='Dicentrarchus labrax', [tg,tr])
     c.close()
@@ -2937,7 +2937,7 @@ with sync_playwright() as p:
       AK.closeSheet&&AK.closeSheet(); location.hash='#map'; await W(2500); AK.tripStart(); await W(900); sh=[...document.querySelectorAll('.sheet.on')].pop();
       const det=sh.querySelector('details.tlure'); if(det) det.open=true; const md=[...sh.querySelectorAll('.lstart .seg button')].find(x=>/Κάθετο/.test(x.textContent)); md&&md.click();
       for(const n of ['Yamashita','Yo-Zuri']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(n)); ch&&ch.click(); await W(150); }
-      const go=sh.querySelector('.tgo'); go.click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.trip=[sf.active, sf.lure&&sf.lure.mode, sf.lure&&sf.lure.box, sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk)];
+      const go=sh.querySelector('.tgo'); go.click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.trip=[sf.active, sf.lure&&sf.lure.mode, sf.lure&&sf.lure.box, sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk)];
       AK.closeSheet&&AK.closeSheet(); await W(300);
       const b1=AK.quickRec(false,null,null,true); await W(200); o.b1=(x=>[x.lure,x.tk])(AK.store.get('bites',b1));
       /* «Άλλαξα» από τα μεγάλα κουμπιά */
@@ -3031,7 +3031,7 @@ with sync_playwright() as p:
       location.hash='#map'; await W(2200); AK.tripStart(); await W(1000); sh=[...document.querySelectorAll('.sheet.on')].pop();
       const tc=[...sh.querySelectorAll('.tgchips .chip')].find(x=>x.textContent==='Καλαμάρι'); tc&&tc.click(); await W(400);
       const sb=sh.querySelector('.lsugb'); o.sug=sb&&!sb.hidden?sb.textContent:''; const go=sb&&[...sb.querySelectorAll('.lgo')].find(x=>/Ξεκίνα/.test(x.textContent)); go&&go.click(); await W(300);
-      sh.querySelector('.tgo').click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.seg=sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk); o.targets=(sf.targets||[]).map(x=>x.latin);
+      sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.seg=sf.lure&&sf.lure.seg&&sf.lure.seg.map(x=>x.tk); o.targets=(sf.targets||[]).map(x=>x.latin);
       AK.closeSheet&&AK.closeSheet(); return o; }""")
     check('Σήμερα: μικρή κάρτα «Καλαμαριέρα σήμερα/απόψε» με εμπιστοσύνη και πλήθος· πάτημα → φύλλο λεπτομερειών → «Τι μου δουλεύει» με 1 τύπος, 2 μέγεθος, 3 χρώμα (lure-phase2)', ('Καλαμαριέρα σήμερα' in r['card'] or 'Καλαμαριέρα απόψε' in r['card']) and 'Μέτρια εμπιστοσύνη' in r['card'] and 'ψάρια' in r['card'] and 'Σε τέτοιες συνθήκες' in r['sheet'] and all(x in r['works'] for x in ['1 · Τύπος τεχνητού','2 · Μέγεθος','3 · Χρώμα','πορτοκαλί']), r)
     check('Ημερολόγιο › «Τι μου δουλεύει» και ιστορικό τεχνητού στον Εξοπλισμό (6 ψάρια, ώρες, είδη) (lure-phase2)', r['logBtn'] and '7 ψάρια' in r['hist'] and 'ώρες στο νερό' in r['hist'] and 'Καλαμάρι' in r['hist'], r)
@@ -3062,7 +3062,7 @@ with sync_playwright() as p:
       const md=[...sh.querySelectorAll('.lstart .seg button')].find(x=>/Βαθιά/.test(x.textContent)); md&&md.click(); await W(200); const rig=sh.querySelector('.lrig'); o.rigShown=!!(rig&&!rig.hidden);
       const ins=rig?[...rig.querySelectorAll('input')]:[]; if(ins.length>=3){ ins[0].value='400'; ins[1].value='5'; ins[2].checked=true; }
       for(const nm of ['Pinky','Naturale']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(nm)); ch&&ch.click(); await W(120); }
-      sh.querySelector('.tgo').click(); await W(1200); AK.closeSheet&&AK.closeSheet(); let sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.rig=sf.lure&&sf.lure.rig; o.mode=sf.lure&&sf.lure.mode;
+      sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); AK.closeSheet&&AK.closeSheet(); let sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.rig=sf.lure&&sf.lure.rig; o.mode=sf.lure&&sf.lure.mode;
       const bf=AK.lureBiteFields(null); o.bf=!!bf; if(bf){ bf.el.querySelector('input').value='90'; const rec={depth:100}; bf.apply(rec); o.lay=[rec.lz,rec.lay]; }
       o.rate=[AK.lureAdv.sinkRate({kind:'egi'}),AK.lureAdv.sinkRate(AK.store.get('tackle','L3')),AK.lureAdv.sinkRate({kind:'jig'}),AK.lureAdv.sinkRate({kind:'egi'},{sink:400})].map(x=>x&&[x.r,x.src]);
       const said=[]; o.sec=AK.lureSink(20,3,{say:(t)=>said.push(t)}); o.said=said.slice();
@@ -3151,7 +3151,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
       AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const det=sh.querySelector('details.tlure'); if(det) det.open=true;
       for(const nm of ['Ora','Rosa']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(nm)); ch&&ch.click(); await W(120); }
-      sh.querySelector('.tgo').click(); await W(1200); AK.closeSheet&&AK.closeSheet(); const L=AK.lockSync(); o.lbl=L; o.called=window.__lbl.length>0;
+      sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); AK.closeSheet&&AK.closeSheet(); const L=AK.lockSync(); o.lbl=L; o.called=window.__lbl.length>0;
       await W(1500); const t1=Date.now()-200; window.__ll&&window.__ll({act:'fish',t:t1}); await W(300); const b=AK.store.raw('bites').filter(x=>!x.deleted).pop(); o.bite=b&&[b.lure,b.time];
       const t2=Date.now()-300; window.__lq.push(['change',t2,34.6,32.9]); AK.lockActions.drain(); await W(400); const sf=JSON.parse(localStorage.getItem('alkyon-safe')); const last=sf.lure.seg[sf.lure.seg.length-1]; o.change=[last.tk,last.t===t2,!!last.lock];
       o.lbl2=window.__lbl[window.__lbl.length-1]; return o; }""")
@@ -3161,7 +3161,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={};
       AK.tripStart(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const det=sh.querySelector('details.tlure'); if(det) det.open=true;
       for(const nm of ['Ora','Rosa']){ const ch=[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(nm)); ch&&ch.click(); await W(120); }
-      sh.querySelector('.tgo').click(); await W(1200); AK.closeSheet&&AK.closeSheet(); await W(1500);
+      sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); AK.closeSheet&&AK.closeSheet(); await W(1500);
       o.lw=AK.lureWatchSync(); o.lwStored=JSON.parse(localStorage.getItem('alkyon-lure-watch')||'null');
       const d=new Date(); const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), ds=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
       const bid=AK.store.save('bites',{date:ds,time:hm,tz:-d.getTimezoneOffset(),species:'',src:'watch'}); await W(500); o.wb=AK.store.get('bites',bid).lure;
@@ -3483,7 +3483,7 @@ with sync_playwright() as p:
     tg=pg.evaluate("()=>{ const bx=document.querySelector('.sheet.on .tgchips'), cs=[...bx.querySelectorAll('.chip')], rs=cs.map(x=>x.getBoundingClientRect()); const oneRow=rs.every(r=>Math.abs(r.top-rs[0].top)<2); const bd=document.querySelector('.sheet.on .body')||document.querySelector('.sheet.on'); return [cs.filter(x=>x.getAttribute('aria-pressed')==='true').length, oneRow, cs[0].classList.contains('tgfind'), document.querySelector('.sheet.on .tgn').textContent, cs.slice(1,5).every(x=>x.getAttribute('aria-pressed')==='true')]; }")
     pg.evaluate("()=>document.querySelector('.sheet.on .tgfind').click()"); pg.wait_for_timeout(700)
     sr=pg.evaluate("()=>!!document.querySelector('.sppick input[type=search]')"); pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); const x=s&&s.querySelector('.x,.close,[aria-label=Κλείσιμο]'); if(x) x.click(); }"); pg.wait_for_timeout(500)
-    pg.evaluate("()=>document.querySelector('.tgo').click()"); pg.wait_for_timeout(900)
+    pg.evaluate("()=>document.querySelector('.tgo').click()"); pg.wait_for_timeout(500); pg.evaluate("()=>{ (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); }"); pg.wait_for_timeout(900)   # r-overdue Α4
     st=pg.evaluate("()=>{ const s=AK.trip.state(); const row=AK.contrib._rowOf('trip',{id:'t1',date:'2026-11-10',startMs:1,endMs:7200001,lat:34.7,lon:32.4,count:0,target:s.target,targets:s.targets}); return [s.target&&s.target.name, (s.targets||[]).length, row.sp, row.cond&&row.cond.tg&&row.cond.tg.length]; }")
     check('Έναρξη εξόδου: στόχοι σε μία γραμμή με «Αναζήτηση» πρώτο, έως 4 επιλεγμένα μπροστά, η αναζήτηση ανοίγει τη λίστα ειδών, και όλοι οι στόχοι πάνε στα ανώνυμα στοιχεία (1.14.78)', tg[0]==4 and tg[1] and tg[2] and '4' in tg[3] and tg[4] and sr and st[0] and st[1]==4 and st[2] and st[3]==4, [tg,sr,st])
     c2=ctx(b); pg2=page(c2); pg2.goto(BASE+'/v4/#map'); pg2.wait_for_timeout(2500); pg2.evaluate("()=>{ AK.store.raw('bites').forEach(x=>AK.store.remove&&AK.store.remove('bites',x.id)); }"); pg2.evaluate("()=>AK.tripStart()"); pg2.wait_for_timeout(1000)
@@ -5879,7 +5879,7 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       const tb=[...sh.querySelectorAll('.tptype .tpb')]; o.types=tb.map(x=>x.textContent); o.def=(tb.find(x=>x.getAttribute('aria-checked')==='true')||{}).textContent;
-      tb.find(x=>/Στεριά/.test(x.textContent)).click(); await W(200); sh.querySelector('.tgo').click(); await W(1200);
+      tb.find(x=>/Στεριά/.test(x.textContent)).click(); await W(200); sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200);
       o.st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}').prof; o.prof=AK.prof(); o.base=AK.profBase(); o.fab=document.querySelector('.nav .fab').innerHTML.indexOf(AK.profIcon('shore').slice(0,60))>=0;
       AK.bigTrip.open(); await W(500); const el=document.querySelector('.bigtrip'); o.mob=!!el.querySelector('.bt-mob'); o.anc=!!el.querySelector('.bt-anc'); o.head=el.querySelector('.bthead b').textContent; o.foot=el.querySelector('.btfoot').textContent; AK.bigTrip.close();
       const asks=[]; const ask0=AK.ask; AK.ask=(q)=>{ asks.push(q); return Promise.resolve(false); };
@@ -5905,7 +5905,7 @@ with sync_playwright() as p:
       const rt=sh.querySelector('.twhere input'); rt.value='Πωμός'; o.boat=st();
       await pick(/Ψαροντούφεκο/); o.spear=st(); o.keep=sh.querySelector('.twhere input').value;
       await pick(/Λίμνη/); o.lake=st(); await pick(/Στεριά/); o.shore=st(); await pick(/Βάρκα/); o.boat2=st();
-      await pick(/Ψαροντούφεκο/); o.base0=AK.prof(); sh.querySelector('.tgo').click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.sp=sf.prof; o.lureSaved=sf.lure||null;
+      await pick(/Ψαροντούφεκο/); o.base0=AK.prof(); sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.sp=sf.prof; o.lureSaved=sf.lure||null;
       return o; }""")
     check('trip-type-form: Βάρκα: τεχνητά + λίστα ελέγχου + «Λιμάνι αναχώρησης»· Ψαροντούφεκο: χωρίς προτάσεις/τεχνητά/λίστα, «Λιμάνι ή σημείο εκκίνησης», το «Πού πας» μένει',
           r and r['boat']['lure'] and r['boat']['cl'] and r['boat']['port']=='Λιμάνι αναχώρησης' and not r['spear']['lure'] and not r['spear']['sug'] and not r['spear']['cl'] and r['spear']['port']=='Λιμάνι ή σημείο εκκίνησης' and r['keep']=='Πωμός', r)
