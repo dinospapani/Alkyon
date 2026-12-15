@@ -215,7 +215,7 @@ async function getForecast(lat,lon,fetchFn,opt){
     /* 1.9.32: τσίμπημα της μέρας: καλύτερη ώρα φωτός ανεξάρτητα από άνεμο/κύμα (και στις ώρες εκτός ορίων) */
     const bc=hours.filter(h=>day(h)&&(date!==today||h.t>=nowLocal.slice(0,13)+':00')), W2=AS.window(hours,bc,'bite'), bite=W2.best, biteWin=W2.win;
     const used=win?hours.filter(h=>h.hr>=win.s&&h.hr<=win.e):hours;
-    const why=cand.length?'':(hours.some(h=>h.safe&&day(h))?'night':'unsafe');
+    const why=cand.length?'':(hours.some(h=>h.closed)?'closed':hours.some(h=>h.safe&&day(h))?'night':'unsafe'); /* score-gate (Λ): περίοδος απαγόρευσης για το είδος-στόχο → 'closed' */
     const dr=rows.filter(r=>AS.daylight(sm,r.hr)), use=dr.length?dr:rows;
     const cnt={}; let storm=false; use.forEach(r=>{ if(r.code!=null){ cnt[r.code]=(cnt[r.code]||0)+1; if(r.code>=95) storm=true; } });
     const mode=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];

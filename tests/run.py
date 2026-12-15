@@ -3981,6 +3981,23 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# score-gate 1.14.284 (Στάδια Ι + Λ): νέος Δείκτης = μόνο ψάρια· θάλασσα χωριστά ✓/⚠/⛔· είδη μόνο για επαγγελματίες = «Απαγορεύεται»')
+    for _sp in ('','Ξιφίας'):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
+        c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__sg){sessionStorage.__sg=1; localStorage.removeItem('alkyon-fc-a');} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"+("localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας'));" if _sp else ''))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const card=document.querySelector('.fca'); o.card=card?card.innerText:'';
+          o.tiles=[...document.querySelectorAll('.fcdays .dsc, .dbar .dsc, .dsc')].slice(0,5).map(x=>x.textContent);
+          o.g=[AK.fcaGate({safe:true}), AK.fcaGate({safe:false,code:95,wind:5,wave:0.2}), AK.fcaGate({safe:false,wind:30,wave:0.2}), AK.fcaGate({safe:false,wind:5,wave:3,t:'2099-01-01T10:00',hr:10})];
+          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.sheet.on'); const wb=s&&[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why'); if(wb){ wb.click(); await W(600); } o.why=s?s.innerText:''; }
+          return o; }""")
+        if not _sp:
+            check('score-gate: «Γιατί» με τον νέο Δείκτη: «Τσίμπημα = 50 ± … πόντοι ψαριών» και «Θάλασσα (χωριστά)»', 'Τσίμπημα = 50' in r.get('why','') and 'Θάλασσα (χωριστά)' in r.get('why','') and 'σε κλίμακα' in r.get('why',''), r.get('why','')[:600])
+            check('score-gate: πύλη θάλασσας: μέσα στα όρια ✓ (ok)· καταιγίδα/άνεμος ⛔ (no)· κύμα χωρίς εκτίμηση ακτής ⛔ (όχι ⚠)', r['g']==['ok','no','no','no'], r['g'])
+        else:
+            check('score-gate: είδος μόνο για επαγγελματίες (Ξιφίας, Κύπρος) → «Απαγορεύεται», ⛔ στις μέρες, καμία καλύτερη ώρα', 'Απαγορεύεται' in r['card'] and 'για ερασιτέχνες' in r['card'] and '⛔' in ''.join(r['tiles']) and 'ΚΑΛΥΤΕΡΗ ΩΡΑ' not in r['card'], (r['card'][:300],r['tiles']))
+        check('score-gate'+(' (Ξιφίας)' if _sp else '')+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# wave-one 1.14.283 (Στάδιο Β): ένα κύμα παντού — seastate-core (ίδια φυσική με τον Χάρτη), B.waveAt {spot, open}, δύο τιμές όταν διαφέρουν > 0,2 m')
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
     c.add_init_script(init(lang='el')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
