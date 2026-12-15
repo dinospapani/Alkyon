@@ -123,7 +123,9 @@ test('golden master: every other function of forecast.js is unchanged (sun, moon
     assert.equal(JSON.stringify(B.PF.sunMoon(d, lat, lon, tz)), JSON.stringify(A.PF.sunMoon(d, lat, lon, tz)));
     const ms = Date.parse(d + 'T00:00:00Z'); assert.equal(JSON.stringify(B.PF.solunarPeriods(ms, ms + 864e5, lat, lon)), JSON.stringify(A.PF.solunarPeriods(ms, ms + 864e5, lat, lon)));
     assert.equal(JSON.stringify(B.PF.moonPhase(ms)), JSON.stringify(A.PF.moonPhase(ms))); }
-  for (const sp of [undefined, null, SQUID, SWORD, SARGO, { n: 'Παλαμίδα' }, { n: 'Συναγρίδα' }]) assert.equal(JSON.stringify(B.PF.moonInfo(sp)), JSON.stringify(A.PF.moonInfo(sp)));
+  /* score-gate 1.14.284 (δηλωμένη αλλαγή): το κείμενο σελήνης του σαργού διορθώθηκε (Giacalone 2022 δεν εξετάζει τη σελήνη) και της παλαμίδας («Μεγάλα πελαγικά»: η Andrzejaczek 2024 δεν αφορά σκουμπρί/σαφρίδι)· έλεγχος πηγών 14/12 */
+  for (const sp of [undefined, null, SQUID, SWORD, { n: 'Συναγρίδα' }]) assert.equal(JSON.stringify(B.PF.moonInfo(sp)), JSON.stringify(A.PF.moonInfo(sp)));
+  assert.match(B.PF.moonInfo(SARGO).el, /δεν εξετάζει τη σελήνη/); assert.equal(B.PF.moonInfo(SARGO).k, 'none'); assert.match(B.PF.moonInfo({ n: 'Παλαμίδα' }).el, /^Μεγάλα πελαγικά/); assert.equal(B.PF.moonInfo({ n: 'Σκουμπρί' }).k, null);
   for (const w of [0, 3, 11, 22, 40, 70]) assert.equal(B.PF.bft(w), A.PF.bft(w));
   assert.equal(JSON.stringify(B.PF.lims()), JSON.stringify(A.PF.lims()));
 });
