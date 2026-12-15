@@ -40,7 +40,9 @@ window.AKN={
   /* 1.14.102: Google Play In-App Updates (μόνο Android): info() → {available, code, inProgress}, start() → οθόνη ενημέρωσης του Play */
   upd:IOS?null:reg('AlkUpdate'),
   /* 1.14.213 rod-key: κουμπιά έντασης / τηλεχειριστήριο κάμερας Bluetooth = ψάρι σε έξοδο (v4/rodkey.js) */
-  rodkey:reg('AlkKey')
+  rodkey:reg('AlkKey'),
+  /* m-crash (15/12/2026): διακόπτης αναφορών καταρρεύσεων (Sentry ΕΕ) → get() {on}, set({on}) */
+  crash:reg('AlkCrash')
 };
 try{ document.documentElement.classList.add('native','native-'+window.AKN.platform); }catch(e){}
 

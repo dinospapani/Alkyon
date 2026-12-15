@@ -10,6 +10,7 @@ import MediaPlayer
    στο παρασκήνιο δεν ξεκινούσε καθόλου: κάθε κλήση start / fixes απέτυχε σιωπηλά (διάγνωση εξόδου 20/11/2026: 0 σημεία παρασκηνίου, 4 σφάλματα ανάγνωσης, κενό 7,5 ωρών). */
 class AlkBridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
+        bridge?.registerPluginInstance(AlkCrashPlugin()) /* m-crash: διακόπτης αναφορών καταρρεύσεων (AppDelegate.swift) */
         bridge?.registerPluginInstance(AlkBaroPlugin())
         bridge?.registerPluginInstance(AlkTripPlugin())
         /* 1.14.96: και το AlkWatch (αυτόματη αποστολή του κωδικού σύνδεσης στο Apple Watch). Ήταν στο MainViewController, που δεν εμφανίζεται,

@@ -8,6 +8,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        AlkCrashPlugin.start(getApplicationContext()); /* m-crash: Sentry (ΕΕ), αν δεν το έκλεισε ο χρήστης */
+        registerPlugin(AlkCrashPlugin.class);
         registerPlugin(AlkBaroPlugin.class); /* 1.13.8: βαρόμετρο του κινητού */
         registerPlugin(AlkNetPlugin.class); /* 1.13.1: «Δίκτυο σκάφους» (NMEA μέσω WiFi) */
         registerPlugin(AlkWatchPlugin.class); /* ρολόι Wear OS: κωδικός σύνδεσης */
