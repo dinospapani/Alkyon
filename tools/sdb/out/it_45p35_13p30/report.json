@@ -1,0 +1,23 @@
+{
+ "area": "it_45p35_13p30",
+ "pass": false,
+ "error": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_45p35_13p30.png'",
+ "trace": "8, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 227, in main\n    write(rep, depth, (X, D, te, m1, m0, (F @ coef[:-1] + coef[-1]) if multi else None), tr, crs)\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 282, in write\n    export_app(rep, depth, tr, crs)\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 257, in export_app\n    Image.fromarray(v, 'L').save(os.path.join(d, cid + '.png'), optimize=True)\n  File \"/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/PIL/Image.py\", line 2707, in save\n    fp = builtins.open(filename, \"w+b\")\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_45p35_13p30.png'\n",
+ "log": [
+  "ATL24: ATL24_20250617061845_00232806_007_01_003_01.h5 σημεία βυθού συνολικά 5569",
+  "ATL24: ATL24_20250811152255_08692802_007_01_003_01.h5 σημεία βυθού συνολικά 5632",
+  "ATL24: ATL24_20250909135840_13112802_007_01_003_01.h5 σημεία βυθού συνολικά 5632",
+  "ATL24: ATL24_20250916015758_00232906_007_01_003_01.h5 σημεία βυθού συνολικά 6057",
+  "ATL24: ATL24_20251110110237_08692902_007_01_003_01.h5 σημεία βυθού συνολικά 6057",
+  "ATL24: ATL24_20251209093847_13112902_007_01_003_01.h5 σημεία βυθού συνολικά 6103",
+  "ATL24: ATL24_20251215213753_00233006_007_01_003_01.h5 σημεία βυθού συνολικά 6103",
+  "ATL24: ATL24_20260209064220_08693002_007_01_003_01.h5 σημεία βυθού συνολικά 6106",
+  "ATL24: ATL24_20260310051824_13113002_007_01_003_01.h5 σημεία βυθού συνολικά 6106",
+  "ATL24: ATL24_20260316171733_00233106_007_01_003_01.h5 σημεία βυθού συνολικά 6106",
+  "ATL24: ATL24_20260517142125_09683106_007_01_003_01.h5 σημεία βυθού συνολικά 6143",
+  "ATL24: ATL24_20260609005812_13113102_007_01_003_01.h5 σημεία βυθού συνολικά 6181",
+  "Κελιά με λέιζερ και δορυφόρο: 474 τροχιές 13",
+  "Έλεγχος: Stumpf RMSE 1.37 · πολλά κανάλια RMSE 1.13",
+  "Αποτέλεσμα: {\"area\": \"it_45p35_13p30\", \"bbox\": [45.35, 13.3, 45.5, 13.5], \"scenes\": 13, \"atl24_points\": 6181, \"model\": \"multi\", \"coef\": [385.04361886959083, -83.87083652893516, 81.85001228572843, -0.7668904929535267, -371.046690180289], \"m1\": 75.56475717771464, \"m0\": -71.33385474850125, \"train\": 350, \"test\": 124, \"rmse\": 1.13, \"bias\": 0.22, \"mae\": 0.84, \"by_depth\": {\"0-5\": {\"n\": 65, \"rmse\": 0.7}, \"5-10\": {\"n\": 47, \"rmse\": 1.14}, \"10-15\": {\"n\": 12, \"rmse\": 2.36}}, \"pass\": true, \"vs_emodnet\": {\"n\": 14467, \"median_diff_m\": -0.69}, \"seen_cells\": 27561, \"depth_cells\": 17141, \"seconds\": 847}"
+ ]
+}

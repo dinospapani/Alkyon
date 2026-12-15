@@ -1,0 +1,270 @@
+{
+"it_44p90_11p50": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_44p90_11p70": {
+"rmse": 0.71,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 0.71 > 2 m"
+},
+"it_44p90_11p90": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_44p90_11p90.png'"
+},
+"it_44p90_12p10": {
+"rmse": 0.32,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 0.32 > 2 m"
+},
+"it_44p90_12p30": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_44p90_12p30.png'"
+},
+"it_44p90_12p50": {
+"rmse": 2.61,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.61 > 2 m"
+},
+"it_45p05_11p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"it_45p05_11p70": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p05_11p90": {
+"rmse": 2.18,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.18 > 2 m"
+},
+"it_45p05_12p10": {
+"rmse": 4.57,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 4.57 > 2 m"
+},
+"it_45p05_12p30": {
+"rmse": 2.84,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.84 > 2 m"
+},
+"it_45p20_11p70": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p20_11p90": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p20_12p10": {
+"rmse": 2.58,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.58 > 2 m"
+},
+"it_45p20_12p30": {
+"rmse": 2.74,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.74 > 2 m"
+},
+"it_45p35_11p90": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p35_12p10": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_45p35_12p10.png'"
+},
+"it_45p35_12p30": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_45p35_12p30.png'"
+},
+"it_45p35_12p50": {
+"rmse": 3.74,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.74 > 2 m"
+},
+"it_45p35_13p30": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/it/it_45p35_13p30.png'"
+},
+"it_45p50_12p10": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p50_12p30": {
+"rmse": 2.03,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.03 > 2 m"
+},
+"it_45p50_12p50": {
+"rmse": 2.93,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.93 > 2 m"
+},
+"it_45p50_12p70": {
+"rmse": 3.67,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.67 > 2 m"
+},
+"it_45p50_12p90": {
+"rmse": 3.48,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.48 > 2 m"
+},
+"it_45p50_13p10": {
+"rmse": 5.05,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 5.05 > 2 m"
+},
+"it_45p60_12p30": {
+"rmse": 0.75,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 0.75 > 2 m"
+},
+"it_45p60_12p50": {
+"rmse": 0.7,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 0.7 > 2 m"
+},
+"it_45p60_12p70": {
+"rmse": 2.65,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.65 > 2 m"
+},
+"it_45p60_12p90": {
+"rmse": 2.68,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.68 > 2 m"
+},
+"it_45p60_13p10": {
+"rmse": 2.76,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.76 > 2 m"
+},
+"it_45p60_13p30": {
+"rmse": 3.57,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.57 > 2 m"
+},
+"it_45p60_13p50": {
+"rmse": 3.53,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.53 > 2 m"
+},
+"it_45p60_13p70": {
+"rmse": 3.56,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.56 > 2 m"
+},
+"it_45p75_12p50": {
+"st": "err",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_45p75_12p70": {
+"rmse": 1.26,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 1.26 > 2 m"
+},
+"it_45p75_12p90": {
+"rmse": 0.76,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 0.76 > 2 m"
+},
+"it_45p75_13p10": {
+"rmse": 2.51,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.51 > 2 m"
+},
+"it_45p75_13p30": {
+"rmse": 2.58,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 2.58 > 2 m"
+},
+"it_45p75_13p50": {
+"rmse": 3.54,
+"st": "fail",
+"t": "2026-12-15T01:40:52Z",
+"try": 1,
+"why": "RMSE 3.54 > 2 m"
+}
+}

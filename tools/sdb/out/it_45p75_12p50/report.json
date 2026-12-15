@@ -1,0 +1,23 @@
+{
+ "area": "it_45p75_12p50",
+ "pass": false,
+ "error": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''",
+ "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 288, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 194, in main\n    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te\n                                                                               ^^^\nTypeError: ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n",
+ "log": [
+  "ATL24: ATL24_20250621061019_00842806_007_01_003_01.h5 σημεία βυθού συνολικά 1095",
+  "ATL24: ATL24_20250815151432_09302802_007_01_003_01.h5 σημεία βυθού συνολικά 1095",
+  "ATL24: ATL24_20250822031329_10292806_007_01_003_01.h5 σημεία βυθού συνολικά 1095",
+  "ATL24: ATL24_20250913135024_13722802_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20250920014939_00842906_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20251120225338_10292906_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20251213093023_13722902_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20251219212931_00843006_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20260213063359_09303002_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20260219183315_10293006_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20260314051000_13723002_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20260515021352_09303102_007_01_003_01.h5 σημεία βυθού συνολικά 1121",
+  "ATL24: ATL24_20260521141307_10293106_007_01_003_01.h5 σημεία βυθού συνολικά 1142",
+  "ATL24: ATL24_20260613004956_13723102_007_01_003_01.h5 σημεία βυθού συνολικά 1142",
+  "Κελιά με λέιζερ και δορυφόρο: 0 τροχιές 0"
+ ]
+}
