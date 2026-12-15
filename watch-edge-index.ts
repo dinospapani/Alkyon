@@ -1,4 +1,5 @@
 // @ts-nocheck
+globalThis.__ALKYON_EDGE_BUILD = 'cb3777ac26be';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1568,6 +1569,8 @@ export async function handle(req, F = fetch, now = Date.now()) {
   /* small-1203 (5/12/2026): ?health=1 για εξωτερικό έλεγχο (UptimeRobot) και το watchdog. 200 όταν ο quick-processor έγραψε heartbeat
      τα τελευταία 30′ και ο έλεγχος ασφαλείας δεν απέτυχε 3 φορές στη σειρά· αλλιώς 503. Μόνο ηλικία και μετρητής, κανένα στοιχείο χρήστη. */
   if (req.method === 'GET' && new URL(req.url).searchParams.get('health') === '1') return health(F, now);
+  /* m-edge-ci (15/12): ποιος κώδικας τρέχει (αποτύπωμα του build_edge.py) — το edge-deploy.yml το συγκρίνει μετά το deploy */
+  if (req.method === 'GET' && new URL(req.url).searchParams.has('build')) return new Response(JSON.stringify({ ok: true, build: globalThis.__ALKYON_EDGE_BUILD || null }), { headers: { 'Content-Type': 'application/json' } });
   const via = await regionProxy(req, F); if (via) return via;
   const u = new URL(req.url), q = u.searchParams, ip = await ipOfReq(req);
   const user = async (code) => { const v = await userOf(F, code, now, ip).catch(() => null); return v && v.limited ? null : v; };

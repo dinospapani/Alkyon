@@ -71,6 +71,15 @@ wout = (
     "// ---- watch-index.ts ----\n" + re.sub(r"^// @ts-nocheck\n", "", wi)
 )
 
+# m-edge-ci (15/12/2026): αποτύπωμα κώδικα (12 χαρακτήρες sha256 του αρχείου ΧΩΡΙΣ αυτή τη γραμμή). Η function το δίνει στο ?build,
+# το edge-deploy.yml το ξαναϋπολογίζει από το αρχείο του commit και συγκρίνει μετά το deploy (tools/edge-build.py).
+import hashlib
+STAMP = "globalThis.__ALKYON_EDGE_BUILD = '%s';\n"
+def stamp(t):
+    h = hashlib.sha256(t.encode("utf-8")).hexdigest()[:12]
+    head, rest = t.split("\n", 1)
+    return head + "\n" + (STAMP % h) + rest
+out = stamp(out); wout = stamp(wout)
 outs = {"quick-processor-index.ts": out, "watch-edge-index.ts": wout}
 # wx-proxy-srv: και οι δύο functions που δεν παράγονται από εδώ (water-clarity, wind-grid) έχουν το ίδιο μπλοκ, αμέσως μετά το // @ts-nocheck
 for f in ("water-clarity-index.ts", "wind-grid-index.ts"):
