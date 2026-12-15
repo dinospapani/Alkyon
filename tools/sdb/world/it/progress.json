@@ -1,4 +1,281 @@
 {
+"it_44p05_8p10": {
+"rmse": 1.31,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p05_8p30": {
+"rmse": 0.86,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p05_9p50": {
+"rmse": 3.95,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 3.95 > 2 m"
+},
+"it_44p05_9p70": {
+"rmse": 3.65,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 3.65 > 2 m"
+},
+"it_44p20_12p10": {
+"rmse": 1.08,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p20_12p30": {
+"rmse": 3.52,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 3.52 > 2 m"
+},
+"it_44p20_14p50": {
+"rmse": 1.53,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p20_8p30": {
+"rmse": 2.41,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.41 > 2 m"
+},
+"it_44p20_8p50": {
+"rmse": 2.81,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.81 > 2 m"
+},
+"it_44p20_9p10": {
+"rmse": 5.57,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 5.57 > 2 m"
+},
+"it_44p20_9p30": {
+"rmse": 3.73,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 3.73 > 2 m"
+},
+"it_44p20_9p50": {
+"rmse": 4.44,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 4.44 > 2 m"
+},
+"it_44p35_11p90": {
+"st": "err",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_44p35_12p10": {
+"rmse": 1.58,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p35_12p30": {
+"rmse": 4.02,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 4.02 > 2 m"
+},
+"it_44p35_14p30": {
+"rmse": 2.17,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.17 > 2 m"
+},
+"it_44p35_14p50": {
+"rmse": 1.73,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p35_8p50": {
+"rmse": 1.45,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p35_8p70": {
+"rmse": 4.6,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 4.6 > 2 m"
+},
+"it_44p35_8p90": {
+"rmse": 4.13,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 4.13 > 2 m"
+},
+"it_44p35_9p10": {
+"rmse": 2.05,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.05 > 2 m"
+},
+"it_44p50_11p50": {
+"st": "err",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_44p50_11p70": {
+"rmse": 2.37,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.37 > 2 m"
+},
+"it_44p50_11p90": {
+"rmse": 0.29,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p50_12p10": {
+"rmse": 4.41,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 4.41 > 2 m"
+},
+"it_44p50_14p10": {
+"rmse": 1.47,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p50_14p30": {
+"rmse": 1.93,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p50_14p50": {
+"rmse": 2.33,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.33 > 2 m"
+},
+"it_44p60_11p50": {
+"rmse": 0.33,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p60_11p70": {
+"rmse": 0.04,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p60_11p90": {
+"rmse": 5.56,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 5.56 > 2 m"
+},
+"it_44p60_12p10": {
+"rmse": 3.84,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 3.84 > 2 m"
+},
+"it_44p60_14p10": {
+"rmse": 1.45,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p60_14p30": {
+"rmse": 2.62,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.62 > 2 m"
+},
+"it_44p60_14p50": {
+"rmse": 2.65,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.65 > 2 m"
+},
+"it_44p75_11p50": {
+"rmse": 0.32,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p75_11p70": {
+"rmse": 0.5,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"it_44p75_11p90": {
+"st": "err",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''"
+},
+"it_44p75_12p10": {
+"rmse": 1.93,
+"st": "pass",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": null
+},
+"it_44p75_12p30": {
+"rmse": 2.36,
+"st": "fail",
+"t": "2026-12-15T04:05:20Z",
+"try": 1,
+"why": "RMSE 2.36 > 2 m"
+},
 "it_44p90_11p50": {
 "st": "err",
 "t": "2026-12-15T01:40:52Z",
