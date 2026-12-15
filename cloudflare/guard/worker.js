@@ -1,0 +1,54 @@
+// Alkyon · Worker «alkyon-guard» (r-overdue Β, 15/12/2026): κάθε 5′ ελέγχει ότι ο έλεγχος ασφαλείας του server τρέχει.
+// Αν όχι: email στον διαχειριστή (Resend) ΚΑΙ Telegram στους διαχειριστές· το πολύ ένα ανά 6 ώρες ανά πρόβλημα, και «ξανά εντάξει».
+// Secrets (Cloudflare): SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, RESEND_API_KEY (προαιρετικό: χωρίς αυτό μόνο Telegram).
+// Κατάσταση: backups/_system/guard.json στο Supabase Storage (ίδιος χώρος με το heartbeat). Δεν διαβάζει/στέλνει προσωπικά δεδομένα.
+import { decide } from './guard-core.mjs';
+
+const URL_DEF = 'https://sgfohmqwdwtkhtrebnix.supabase.co';
+export async function check(env, F = fetch, now = Date.now()) {
+  const URL_ = env.SUPABASE_URL || URL_DEF, KEY = env.SUPABASE_SERVICE_KEY;
+  const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
+  const obj = p => URL_ + '/storage/v1/object/backups/_system/' + p;
+  const getJ = async p => { const r = await F(obj(p), { headers: H }); if (r.status === 404 || r.status === 400) return { ok: true, v: null }; if (!r.ok) return { ok: false }; return { ok: true, v: await r.json() }; };
+  let hb = null, read = false, st = {};
+  try { const a = await getJ('heartbeat.json'); read = a.ok; hb = a.v; } catch (e) { read = false; }
+  try { const b = await getJ('guard.json'); st = (b.ok && b.v) || {}; } catch (e) {}
+  let watch = null;
+  try { const r = await F(URL_ + '/functions/v1/watch?health=1', { signal: AbortSignal.timeout(15000) }); watch = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { watch = null; }
+  const d = decide({ hb, st, watch, now, read });
+  const sent = [];
+  for (const m of d.msgs) {
+    if (env.RESEND_API_KEY) {
+      try { const r = await F('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: env.MAIL_FROM || 'Alkyon <hello@alkyonfishing.com>', to: [env.ADMIN_EMAIL || 'alkyonfishingapp@gmail.com'], subject: m.subject, text: m.text }) }); sent.push('mail:' + r.status); } catch (e) { sent.push('mail:err'); }
+    }
+    if (env.TELEGRAM_BOT_TOKEN && KEY) {
+      try {
+        const rest = async p => { const r = await F(URL_ + '/rest/v1/' + p, { headers: H }); return r.ok ? r.json() : []; };
+        const a = await rest('app_admins?select=user_id');
+        const c = a.length ? await rest(`safety_contacts?user_id=in.(${a.map(x => x.user_id).join(',')})&select=self_chat_id`) : [];
+        for (const chat of c.map(x => Number(x.self_chat_id)).filter(x => x && !isNaN(x))) {
+          const r = await F(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text: m.text }) });
+          sent.push('tg:' + r.status);
+        }
+      } catch (e) { sent.push('tg:err'); }
+    }
+  }
+  try { await F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }); } catch (e) {}
+  return { age: d.age, msgs: d.msgs.map(m => m.key), sent };
+}
+
+export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(check(env)); },
+  /* alkyonfishing.com/guard/status: μόνο αν έτρεξε ο φύλακας (χωρίς δεδομένα χρηστών, χωρίς κλειδιά) */
+  async fetch(req, env) {
+    const u = new URL(req.url);
+    if (u.pathname.endsWith('/status')) {
+      try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'safe', 'watch'].filter(k => s[k] && s[k].down);
+        return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }); }
+      catch (e) { return Response.json({ ok: false }, { status: 500 }); }
+    }
+    return new Response('alkyon-guard', { status: 200 });
+  }
+};

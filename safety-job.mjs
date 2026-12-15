@@ -29,6 +29,8 @@ const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.co
    της χώρας του και τον σωστό τύπο εξόδου. Η εφαρμογή στέλνει lang / tz / em / prof (sql/2026-12-15-safety-locale.sql)· χωρίς αυτά:
    ελληνικά, ώρα Κύπρου, 112, «έξοδο ψαρέματος» (όπως πριν, αλλά χωρίς να λέει «με σκάφος» για ψάρεμα από ακτή). */
 export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
+/* r-overdue (15/12, συμβάν 13:00: 4 δεύτερες ειδοποιήσεις για εξόδους που είχαν μείνει «alerted» από τον Οκτ/Νοέ): ΜΟΝΟ αν η πρώτη έγινε τις τελευταίες 2 ώρες */
+export const SAFE_ESCALATE_MAX_MIN = 120;
 export function safetyMsg(kind, t, o = {}) {
   const en = t && t.lang === 'en', z = tzValid(t && t.tz) ? t.tz : TZ, em = /^\+?\d{2,15}$/.test(String(t && t.em || '')) ? t.em : '112';
   const L = (el, e) => en ? e : el;
@@ -535,8 +537,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
   // 3α) r-sos: δεύτερη ειδοποίηση (κλιμάκωση) αν 30′ μετά την πρώτη δεν έχει επιβεβαιώσει. Θέλει τη στήλη alert2_at
   //     (sql/2026-12-15-safety-locale.sql)· αν λείπει, το βήμα απλώς δεν τρέχει (καταγράφεται), χωρίς να σταματά ο κύκλος.
-  const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString();
-  for (const t of (await sb(`safety_trips?status=eq.alerted&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
+  const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString(), escMax = Date.now() - SAFE_ESCALATE_MAX_MIN * 60000;
+  for (const t of (await sb(`safety_trips?status=eq.alerted&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&alerted_at=gt.${encodeURIComponent(new Date(escMax).toISOString())}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
+    if (!(Date.parse(t.alerted_at) > escMax)) { log('safety: escalate skip (πρώτη ειδοποίηση παλιότερη από ' + SAFE_ESCALATE_MAX_MIN + '′) ' + t.id); continue; }   /* και στον κώδικα, όχι μόνο στο φίλτρο */
     const c = await contactOf(t.user_id);
     await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
     await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ alert2_at: nowIso }) });
