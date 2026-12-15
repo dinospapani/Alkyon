@@ -88,6 +88,99 @@ function fillPending(){ try{ if(navigator.onLine===false||!B.store) return; var 
 try{ window.addEventListener('online',function(){ setTimeout(fillPending,4000); }); }catch(e){}
 setTimeout(fillPending,20000);
 
+
+/* ---- m-old-cond (Στάδιο Γ, Dinos 15/12 16:51 «άμεσα», «ναι» 16:56 με (α) + «ό,τι έγραψες εσύ δεν αλλάζει») ----
+   Διόρθωση συνθηκών ΠΑΛΙΩΝ ψαριών: τιμές ΣΤΟ ΣΗΜΕΙΟ του ψαριού, στο λεπτό (γραμμική παρεμβολή ανάμεσα σε δύο ώρες),
+   με «πριν» (cond.pre) και «μετά» (cond.aft). Πηγή: forecast past_days (λεπτό πλέγμα, < 85 μέρες) = 'fcpast', αλλιώς ERA5 = 'era5'.
+   - Ποια: όσα δεν έχουν cond.gv (δεν διορθώθηκαν ακόμα). Όχι λίμνη, όχι χωρίς θέση, όχι σβησμένα. Τα νέα (cond.v2 'fc') κρατούν τις τιμές
+     της στιγμής και παίρνουν μόνο pre/aft, όταν περάσουν ≥ 6 ώρες (aftSrc 'real').
+   - Σειρά: πρώτα όσα πλησιάζουν το όριο των 85 ημερών (για να προλάβουν την καλή πηγή), μετά τα νεότερα, στο τέλος τα παλιά (ERA5).
+   - Οι παλιές τιμές μένουν στο cond1 (δεν σβήνονται ποτέ: επιστροφή δυνατή). Ό,τι έγραψε ο χρήστης ΔΕΝ αλλάζει: seaObs, pbaro/wbaro (χωριστά πεδία).
+   - Τρέχει μόνο του με σήμα, σε παρτίδες, με κοινές κλήσεις ανά κελί 0,05° και μέρα· σε λογαριασμό με πολλές συσκευές μόνο μία (κλείδωμα).
+   ΚΑΝΟΝΑΣ ML: pre/aft και όλες οι συνθήκες ψαριού δεν γίνονται ποτέ features του μοντέλου «≥ 1 ψάρι». */
+var OC_GV=1, OC_BATCH=8, OC_GAP=900;
+function ocAge(ms){ return Date.now()-ms; }
+function ocLerp(ts,vs,ms){ /* ts: ms ανά ώρα (αύξουσα), vs: τιμές · γραμμική παρεμβολή στο ms */
+  for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null) return b; if(b==null) return a; var f=(ms-ts[i])/(ts[i+1]-ts[i]); return a+(b-a)*f; } }
+  return null; }
+function ocLerpDir(ts,vs,ms){ for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null) return b; if(b==null) return a; var d=((b-a+540)%360)-180, f=(ms-ts[i])/(ts[i+1]-ts[i]); return ((a+d*f)%360+360)%360; } } return null; }
+function ocRange(ts,vs,t0,t1){ var o=[]; for(var i=0;i<ts.length;i++){ if(ts[i]>=t0&&ts[i]<=t1&&num(vs[i])!=null) o.push(vs[i]); } return o; }
+function ocMax(a){ return a.length?Math.max.apply(null,a):null; }
+function ocMean(a){ return a.length?a.reduce(function(s,x){ return s+x; },0)/a.length:null; }
+function r1(v){ return v==null?null:Math.round(v*10)/10; }
+/* κοινή κλήση ανά κελί 0,05° και διάστημα ημερών (πολλά ψάρια της ίδιας μέρας/περιοχής → μία κλήση) */
+var ocMem={};
+function ocJ(u){ if(ocMem[u]) return ocMem[u]; var p=fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); ocMem[u]=p; p.catch(function(){ delete ocMem[u]; }); return p; }
+function ocSeries(lat,lon,ms){ var la=grid(lat).toFixed(2), lo=grid(lon).toFixed(2), age=ocAge(ms), fp=age<85*DAY, pos='latitude='+la+'&longitude='+lo+'&timezone=GMT';
+  var d=function(x){ return new Date(x).toISOString().slice(0,10); }, d1=d(ms-DAY), d2=d(Math.min(Date.now()-HOUR,ms+DAY)), past=Math.min(92,Math.ceil(age/DAY)+2);
+  var wv='pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,temperature_2m,precipitation,weather_code', mv='wave_height,wave_period,sea_surface_temperature,sea_level_height_msl,swell_wave_height,swell_wave_direction,swell_wave_period';
+  var wu=fp?'https://api.open-meteo.com/v1/forecast?'+pos+'&hourly='+wv+'&past_days='+past+'&forecast_days=1&wind_speed_unit=kn':'https://archive-api.open-meteo.com/v1/archive?'+pos+'&hourly='+wv+'&start_date='+d1+'&end_date='+d2+'&wind_speed_unit=kn';
+  var mu='https://marine-api.open-meteo.com/v1/marine?'+pos+'&hourly='+mv+'&cell_selection=sea'+(fp?'&past_days='+past+'&forecast_days=1':'&start_date='+d1+'&end_date='+d2);
+  return Promise.all([ocJ(wu),ocJ(mu).catch(function(){ return null; })]).then(function(r){ var w=r[0]&&r[0].hourly, m=r[1]&&r[1].hourly; if(!w||!w.time) return null;
+    var T=function(a){ return (a||[]).map(function(t){ return Date.parse(t+'Z'); }); };
+    return {src:fp?'fcpast':'era5',ll:[+la,+lo],w:w,wt:T(w.time),m:m,mt:m?T(m.time):[]}; }); }
+/* τιμές στη στιγμή ms + pre/aft από τις ωριαίες σειρές */
+function ocCompute(S,ms){ var w=S.w, wt=S.wt, m=S.m, mt=S.mt, L=function(k,t){ return ocLerp(wt,w[k]||[],t); }, LM=function(k,t){ return m?ocLerp(mt,m[k]||[],t):null; };
+  var o={}, p=L('pressure_msl',ms), ws=L('wind_speed_10m',ms), g=L('wind_gusts_10m',ms), cc=L('cloud_cover',ms), tp=L('temperature_2m',ms), wd=ocLerpDir(wt,w.wind_direction_10m||[],ms);
+  if(ws!=null) o.wind=Math.round(ws); if(wd!=null) o.wdeg=Math.round(wd); if(g!=null) o.gust=Math.round(g); if(p!=null) o.press=r1(p); if(tp!=null) o.temp=r1(tp);
+  var cw=cloudW(cc); if(cw) o.cloud=cw;
+  var p3=L('pressure_msl',ms-3*HOUR), p6=L('pressure_msl',ms-6*HOUR), d3=p!=null&&p3!=null?p-p3:null; if(d3!=null) o.ptrend=d3<=-3?'fast':d3<=-1?'slow':d3>=1?'rise':'stable';
+  var wave=LM('wave_height',ms), per=LM('wave_period',ms), sst=LM('sea_surface_temperature',ms);
+  if(wave!=null) o.wave=r1(wave); if(per!=null) o.wavePeriod=r1(per); if(sst!=null) o.sst=r1(sst);
+  var sl=function(t){ return LM('sea_level_height_msl',t); }, s0=sl(ms-HOUR), s1=sl(ms+HOUR); if(s0!=null&&s1!=null){ var da=s1-s0; o.tide=da>0.01?'up':da<-0.01?'down':'slack'; }
+  var W3=ocRange(wt,w.wind_speed_10m||[],ms-3*HOUR,ms), V3=m?ocRange(mt,m.wave_height||[],ms-3*HOUR,ms):[], w3=L('wind_speed_10m',ms-3*HOUR), v3=LM('wave_height',ms-3*HOUR);
+  var pre={dP3:d3!=null?r1(d3):null,dP6:p!=null&&p6!=null?r1(p-p6):null,wMean3:r1(ocMean(W3)),wMax3:r1(ocMax(W3)),wTrend3:ws!=null&&w3!=null?r1(ws-w3):null,vMax3:r1(ocMax(V3)),vTrend3:wave!=null&&v3!=null?r1(wave-v3):null};
+  var aft=null, last=Math.max(wt.length?wt[wt.length-1]:0,0);
+  if(ms+6*HOUR<=Math.min(last,Date.now()-HOUR)){ var P=function(k){ var x=L('pressure_msl',ms+k*HOUR); return p!=null&&x!=null?r1(x-p):null; }, wa=L('wind_speed_10m',ms+3*HOUR), da3=ocLerpDir(wt,w.wind_direction_10m||[],ms+3*HOUR), va=LM('wave_height',ms+3*HOUR);
+    var Wa=ocRange(wt,w.wind_speed_10m||[],ms,ms+3*HOUR), R6=ocRange(wt,w.precipitation||[],ms,ms+6*HOUR), C6=ocRange(wt,w.weather_code||[],ms,ms+6*HOUR);
+    aft={dP1:P(1),dP3:P(3),dP6:P(6),wTrend3:ws!=null&&wa!=null?r1(wa-ws):null,wMax3:r1(ocMax(Wa)),wShift3:wd!=null&&da3!=null?Math.round(((da3-wd+540)%360)-180):null,vTrend3:wave!=null&&va!=null?r1(va-wave):null,
+      rain6:R6.length?r1(R6.reduce(function(s,x){ return s+x; },0)):null,storm6:C6.length?C6.some(function(c){ return c>=95; }):null,tideTurn:null};
+    if(o.tide&&o.tide!=='slack'){ for(var k=15;k<=12*60;k+=15){ var a=sl(ms+(k-60)*60000), b2=sl(ms+(k+60)*60000); if(a==null||b2==null) break; var dir=b2-a>0.01?'up':b2-a<-0.01?'down':'slack'; if(dir!==o.tide){ aft.tideTurn=k; break; } } } }
+  return {flat:o,pre:pre,aft:aft,raw:{wind:ws,dir:wd,open:wave,swH:LM('swell_wave_height',ms),swDir:LM('swell_wave_direction',ms),swPer:LM('swell_wave_period',ms)}}; }
+/* κύμα ΣΤΟ ΣΗΜΕΙΟ για παλιά ώρα: ίδια εκτίμηση ακτής με το B.waveAt (seastate-core), με τις ιστορικές τιμές· αλλού = ανοιχτά */
+function ocSpot(lat,lon,raw,S,ms){ var SC=window.AlkyonSeaCore; if(!SC||!SC.cellLoad||raw.open==null) return Promise.resolve(null);
+  return SC.cellLoad(lat,lon).then(function(cl){ if(!cl) return {spot:raw.open,open:raw.open,src:'model'};
+    var inp={windKn:raw.wind||0,windDir:raw.dir,open:raw.open,swH:raw.swH||0,swDir:raw.swDir,swPer:raw.swPer||0}, D=1;
+    for(var k=1;k<=24;k++){ var t=ms-k*HOUR, s=ocLerp(S.wt,S.w.wind_speed_10m||[],t), dd=ocLerpDir(S.wt,S.w.wind_direction_10m||[],t); if(s!=null&&dd!=null&&raw.wind!=null&&raw.dir!=null&&s>=Math.max(3,0.5*raw.wind)&&Math.abs(((dd-raw.dir+540)%360)-180)<=45) D++; else break; } inp.dur=D;
+    var r=SC.spot(cl,inp); return {spot:Math.round(r.spot*100)/100,open:Math.round(raw.open*100)/100,src:'coast',distKm:Math.round(r.distKm*10)/10}; }).catch(function(){ return null; }); }
+function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof==='lake'||b.miss&&!b.species) return false; var c=b.cond; if(c&&c.gv>=OC_GV) return false;
+  var ms=B.biteMs?B.biteMs(b):null; if(!(ms>0)||ms>Date.now()-HOUR) return false;
+  if(c&&c.v===2&&c.src==='fc') return ms+7*HOUR<Date.now();   /* νέο ψάρι: μόνο pre/aft, όταν περάσουν οι 6 ώρες */
+  return true; }
+function ocList(){ var S=B.store; if(!S) return []; var L=(S.raw('bites')||[]).filter(ocWant).map(function(b){ return {id:b.id,ms:B.biteMs(b)}; });
+  L.sort(function(a,b){ var A=ocAge(a.ms), Bb=ocAge(b.ms), fa=A<85*DAY, fb=Bb<85*DAY; if(fa!==fb) return fa?-1:1; return fa?Bb-A:A-Bb; }); return L; }
+function ocOne(id){ var S=B.store, b=S&&S.get('bites',id); if(!ocWant(b)) return Promise.resolve(false); var ms=B.biteMs(b);
+  return ocSeries(+b.lat,+b.lon,ms).then(function(Sr){ if(!Sr) return false; var R=ocCompute(Sr,ms);
+    return ocSpot(+b.lat,+b.lon,R.raw,Sr,ms).then(function(wa){ var cur=S.get('bites',id); if(!ocWant(cur)) return false; var nx=Object.assign({},cur), c0=cur.cond||null, now=Date.now();
+      if(c0&&c0.v===2&&c0.src==='fc'){ nx.cond=Object.assign({},c0,{pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,gv:OC_GV}); }
+      else { var prev={}; CK.forEach(function(k){ if(cur[k]!=null) prev[k]=cur[k]; });
+        if(!cur.cond1) nx.cond1=Object.assign({at:now,flat:prev},c0?{cond:c0}:{},cur.hist?{hist:true}:{});   /* οι παλιές τιμές: μία φορά, δεν σβήνονται */
+        CK.forEach(function(k){ if(R.flat[k]!=null) nx[k]=R.flat[k]; });
+        nx.cond={v:2,src:Sr.src,gv:OC_GV,at:now,ll:Sr.ll,wv:'open',waveM:R.raw.open!=null?Math.round(R.raw.open*100)/100:null,waveLoc:wa&&wa.src==='coast'?wa.spot:null,wf:1,
+          cloudPct:null,dP3h:R.pre.dP3,tide:R.flat.tide||null,pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,
+          fix:{at:now,prev:{wave:prev.wave!=null?prev.wave:null,wind:prev.wind!=null?prev.wind:null,press:prev.press!=null?prev.press:null}}};
+        if(wa){ nx.cond.waveSpot=wa.spot; nx.cond.waveOpen=wa.open; nx.cond.waveSrc=wa.src; if(wa.distKm!=null) nx.cond.distKm=wa.distKm; }
+        nx.cond.fp=fp(nx); nx.hist=true; delete nx.condNeed; }
+      /* seaObs (δική σου απάντηση), pbaro/wbaro (μετρήσεις) μένουν όπως είναι: η αντιγραφή κράτησε τα πεδία */
+      S.save('bites',nx); return true; }); }).catch(function(){ return false; }); }
+/* κλείδωμα ανά λογαριασμό: μία συσκευή τρέχει (εγγραφή kind 'oclock'· λήγει σε 20′). Χωρίς λογαριασμό/χωρίς απάντηση: τρέχει τοπικά. */
+function ocDev(){ var d=ls.get('alkyon-dev-id',null); if(!d){ d='d'+Math.random().toString(36).slice(2,10); ls.set('alkyon-dev-id',d); } return d; }
+function ocLock(){ var cl=B.cloud, s=null; try{ s=cl&&cl.session&&cl.session(); }catch(e){} if(!s||!s.uid||!cl.rest) return Promise.resolve(true);
+  var me=ocDev(), now=Date.now();
+  return cl.rest('records?kind=eq.oclock&id=eq.main&select=data&limit=1').then(function(r){ return r&&r.ok?r.json():[]; }).then(function(a){ var d=a&&a[0]&&a[0].data;
+    if(d&&d.dev!==me&&now-(+d.t||0)<20*60000) return false;
+    return cl.rest('records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:s.uid,kind:'oclock',id:'main',data:{dev:me,t:now},deleted:false,updated_at:new Date(now).toISOString()}])})
+      .then(function(){ return true; },function(){ return true; }); },function(){ return true; }); }
+var ocBusy=false;
+function ocRun(max){ if(ocBusy||navigator.onLine===false||!B.store||!B.biteMs) return Promise.resolve(0); var L=ocList().slice(0,max||OC_BATCH); if(!L.length) return Promise.resolve(0);
+  ocBusy=true; return ocLock().then(function(ok){ if(!ok){ ocBusy=false; return 0; } var n=0;
+    return L.reduce(function(p,x){ return p.then(function(){ if(navigator.onLine===false) return; return ocOne(x.id).then(function(y){ if(y) n++; return new Promise(function(z){ setTimeout(z,OC_GAP); }); }); }); },Promise.resolve())
+      .then(function(){ ocBusy=false; if(n){ try{ B.emit('store','alkyon-bites'); }catch(e){} } if(n&&ocList().length) setTimeout(function(){ ocRun(); },60000); return n; }); },function(){ ocBusy=false; return 0; }); }
+setTimeout(function(){ ocRun(); },25000);
+try{ window.addEventListener('online',function(){ setTimeout(function(){ ocRun(); },8000); }); }catch(e){}
+setInterval(function(){ if(!document.hidden) ocRun(); },30*60000);   /* νέα ψάρια: τα «μετά» όταν περάσουν οι 6 ώρες */
+B.oldCond={list:ocList,one:ocOne,run:ocRun,compute:ocCompute,lerp:ocLerp,lerpDir:ocLerpDir,want:ocWant,GV:OC_GV};
+
 B.condAt=condAt; B.condNow=condNow; B.condFill=condFill; B.condFillPending=fillPending; B.condKeys=CK;
 B._condMem=function(){ return mem; }; /* για τα tests */
 })();
