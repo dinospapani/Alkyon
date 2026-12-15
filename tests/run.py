@@ -3740,7 +3740,7 @@ with sync_playwright() as p:
       AK.trip.back(); await W(900); const bt=[...document.querySelectorAll('.sheet.on .zeroq .btn')].find(x=>x.textContent==='Δεν έπιασα τίποτα'); bt&&bt.click(); await W(3600);
       const tr=()=>JSON.parse(localStorage.getItem('alkyon-trips')||'[]').filter(t=>!t.deleted); let t=tr().find(x=>x.sid==='trip-s1'); if(!t) return {held:o.held,err:'no trip'};
       const lo=Math.floor(t.startMs/3600000), hi=Math.floor(t.endMs/3600000), Q=()=>JSON.parse(localStorage.getItem('alkyon-snapq')||'[]'), q0=Q(), it=q0.find(x=>x.id===t.id), sn=it&&it.snap;
-      o.trip=[!('snap' in t), !/"cols"/.test(JSON.stringify(t)), q0.length, !!sn, sn&&SN.valid(sn), sn&&sn.h.every(r=>r[0]>=lo&&r[0]<=hi), Array.isArray(t.scoreH)&&t.scoreH.length===(sn?sn.h.length:-1), t.scoreCfg===PF.scoreConfig, SN.late(sn,t.startMs)];
+      o.trip=[!('snap' in t), !/"cols"/.test(JSON.stringify(t)), q0.length, !!sn, sn&&SN.valid(sn), sn&&sn.h.every(r=>r[0]>=lo&&r[0]<=hi), Array.isArray(t.scoreH)&&t.scoreH.length===(sn?sn.h.length:-1), t.scoreCfg===(PF.scoreConfig2||PF.scoreConfig), SN.late(sn,t.startMs)]; /* score-gate 1.14.284 (δηλωμένη αλλαγή): η έξοδος γράφει την έκδοση των βαρών που βαθμολόγησαν (νέος Δείκτης 2026.12-2) */
       o.keys=sn?Object.keys(sn).sort().join(','):''; o.size=sn?JSON.stringify(sn).length:0;
       const row=AK.contrib._rowOf('trip',t); o.sent=[!(row.cond&&row.cond.snap), !/"snap"|"cols"/.test(JSON.stringify(row)), row.cond&&row.cond.k, !/34\\.7\\d|32\\.4\\d/.test(JSON.stringify(sn))];
       /* δεν ξαναγράφεται: δεύτερο τέλος της ίδιας εξόδου με άλλο στιγμιότυπο δεν αλλάζει την ουρά */
