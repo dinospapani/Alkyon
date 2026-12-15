@@ -17,7 +17,8 @@ test('packs-b-load: ο Οδηγός φορτώνει τους νόμους με 
 
 test('packs-b-load: το build ανεβάζει packs.js και μόνο τα packs που διαβάζει η εφαρμογή· ο service worker τα κρατά για χωρίς σήμα', () => {
   const bw = SRC('tools/build-web.mjs');
-  assert.match(bw, /const PACKS_LIVE = new Set\(\['laws-local\.json', 'laws-world\.json'/);
+/* r-model (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): το build παίρνει τα packs από το packs/index.json (όχι λίστα με το χέρι)· ελέγχεται ότι αυτά είναι ενσωματωμένα στο index */
+  { const bw = SRC('tools/build-web.mjs'), I = JSON.parse(SRC('packs/index.json')); assert.match(bw, /packs', 'index\.json'/); for (const id of ["laws-local", "laws-world"]) assert.equal(I.packs[id] && I.packs[id].embed, true, id); }
   assert.doesNotMatch(bw, /'packs\.js'/); assert.doesNotMatch(bw, /'tools', 'packs'/);
   const sw = SRC('v4/sw.js');
   for (const f of ['../packs.js', '../packs/laws-local.json', '../packs/laws-world.json', '../laws-local.js', '../laws-world.js']) assert.ok(sw.includes("'" + f + "'"), f);

@@ -31,7 +31,8 @@ test('packs-b-cy: κανένα σημείο δεν φορτώνει πια απ�
 });
 
 test('packs-b-cy: build και service worker με τα 3 packs της Κύπρου· τα παλιά .js μένουν ως εφεδρεία', () => {
-  assert.match(SRC('tools/build-web.mjs'), /'region-cy\.json', 'species-cy100\.json', 'species-cy100-en\.json'/);
+/* r-model (15/12/2026, ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): το build παίρνει τα packs από το packs/index.json (όχι λίστα με το χέρι)· ελέγχεται ότι αυτά είναι ενσωματωμένα στο index */
+  { const bw = SRC('tools/build-web.mjs'), I = JSON.parse(SRC('packs/index.json')); assert.match(bw, /packs', 'index\.json'/); for (const id of ["region-cy", "species-cy100", "species-cy100-en"]) assert.equal(I.packs[id] && I.packs[id].embed, true, id); }
   const sw = SRC('v4/sw.js');
   for (const f of ['../packs/region-cy.json', '../packs/species-cy100.json', '../packs/species-cy100-en.json', '../rules.js', '../zones.js', '../cy100.js', '../cy100-en.js']) assert.ok(sw.includes("'" + f + "'"), f);
 });
