@@ -191,7 +191,7 @@ def main():
     K, D, TR, X, F = K[okf], D[okf], TR[okf], X[okf], F[okf]
     log('Κελιά με λέιζερ και δορυφόρο:', len(K), 'τροχιές', len(set(TR.tolist())))
     tracks = sorted(set(TR.tolist())); rng = np.random.default_rng(7); rng.shuffle(tracks)
-    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te
+    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR], dtype=bool); trn = ~te  # 15/12: dtype=bool (άδειο TR → σφάλμα invert)
     if trn.sum() < 30 or te.sum() < 30:
         te = (np.arange(len(K)) % 3 == 0); trn = ~te; log('Λίγες τροχιές: έλεγχος με τυχαίο 1/3 των κελιών (πιο αισιόδοξος).')
     m1, m0 = robust_fit(X[trn], D[trn])

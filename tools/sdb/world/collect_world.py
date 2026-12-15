@@ -24,7 +24,7 @@ for c in batch:
             prog[cid] = {'st': 'err', 'why': r['error'][:160], 'try': tr, 't': now}
         else:
             st = 'pass' if (r.get('pass') and app) else 'fail'
-            why = None if st == 'pass' else ('χωρίς σημεία λέιζερ' if not r.get('atl24_points') else (f"RMSE {r.get('rmse')} > 2 m" if r.get('rmse') else 'λίγα σημεία ελέγχου'))
+            why = None if st == 'pass' else ('χωρίς σημεία λέιζερ' if not r.get('atl24_points') else (f"RMSE {r.get('rmse')} > 2 m" if r.get('rmse') and r.get('rmse') > 2 else 'λίγα σημεία ελέγχου'))
             prog[cid] = {'st': st, 'rmse': r.get('rmse'), 'why': why, 'try': tr, 't': now}
     else:
         prog[cid] = {'st': 'err', 'try': tr, 't': now}
