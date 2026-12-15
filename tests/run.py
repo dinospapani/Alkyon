@@ -3843,7 +3843,7 @@ with sync_playwright() as p:
     check('B3: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# dls-data Α 1.14.220 (Dinos 9/12 10:35): Τοπωνύμια θάλασσας ΤΚΧ — κρυφά (admin + testers), OSM Κύπρου κρυμμένα')
     for lang in ('el','en'):
-        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+        c=ctx(b,lang=lang); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');localStorage.setItem('alkyon-v4-dlsnames','false');}"); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)   # m-dls-public (ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ): τα τοπωνύμια είναι πια ανοιχτά από προεπιλογή· εδώ ο χρήστης τα έχει κλείσει, για να μετρηθεί το πριν/μετά
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; const m=AlkyonCore.map(); m.setView([35.078,32.316],14,{animate:false}); await W(600);
           document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
           const g=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Κανόνες και πλοήγηση|Rules and navigation)$/.test(d.querySelector('.mcst').textContent));

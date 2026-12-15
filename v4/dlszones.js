@@ -1,6 +1,6 @@
 /* Alkyon 4 · dls-data Β 1.14.221 (Dinos 9/12/2026 10:35 «Β ΝΑΙ, χωρίς νέο κουμπί» · 11:39 «Κάνε ό,τι νομίζεις είναι σωστό» στον πίνακα):
    Απαγορεύσεις αλιείας Κύπρου από το ΤΚΧ (Hydrography_Data_EN, layer 64: 210 πολύγωνα, 36 κανόνες) — v4/data/cy-fish-rules.json.
-   ΚΡΥΦΟ μέχρι τη γραπτή άδεια του ΤΚΧ: μόνο admin + λίστα testers (ίδια πύλη με τα «Τοπωνύμια θάλασσας», B.dlsNames.ok()).
+   m-dls-public (15/12): άδεια ΤΚΧ CC BY 4.0 → για όλους (B.dlsNames.ok() = true εκτός από τους αυτόματους ελέγχους).
    Χωρίς νέο κουμπί:
    - «Απαγόρευση»: στην Κύπρο οι περιοχές του ΤΚΧ (rk ban / neut / lara / aqua) αντί για το αρχείο του Τμήματος Αλιείας (zones.js)
    - «Περιορισμοί»: οι περιοχές του ΤΚΧ ανά τρόπο / εποχή / επαγγελματικά (rk swim / nets5 / pro), πορτοκαλί· οι περιοχές ProtectedSeas που
@@ -47,7 +47,7 @@ function M(){ return window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore
 function sheet(z){ var ru=B.zoneToday?B.zoneToday(z):null;
   var body=h('div',null,h('p',{class:'p',text:z.d}),
     ru?h('div',{class:'ztoday'},ru.rows.map(function(x){ return h('p',{class:'sub',text:(x.k==='ban'?'⛔ ':x.k==='info'?'ℹ️ ':'✅ ')+x.n+': '+x.t}); })):null,
-    h('p',{class:'foot',text:T('Πηγή: Τμήμα Κτηματολογίου και Χωρομετρίας (Spatial Fishery Restrictions). Έλεγξε την ισχύουσα νομοθεσία. Δοκιμαστικό: μόνο admin και testers.','Source: Department of Lands and Surveys (Spatial Fishery Restrictions). Check the law in force. Trial: admin and testers only.')}));
+    h('p',{class:'foot',text:B.dlsAttr()+' '+T('Η πηγή είναι οδηγός· ισχύει το επίσημο κείμενο.','The source is a guide; the official text applies.')}));
   B.sheet({title:z.n,body:body}); }
 function drawR(on){ map=M(); if(!map) return; if(grpR){ map.removeLayer(grpR); grpR=null; } if(!on||!active()) return;
   grpR=L.layerGroup(); restr().forEach(function(z){ var c=COL[z.rk]||'#e8890c';
