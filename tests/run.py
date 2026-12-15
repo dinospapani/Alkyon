@@ -1015,9 +1015,10 @@ with sync_playwright() as p:
     n=pg.evaluate("()=>document.querySelectorAll('.fdial .fdi').length"); pg.mouse.click(60,300); pg.wait_for_timeout(400)
     check('κράτημα στο «ψάρι»: κουμπιά πάνω από το ψάρι, κλείνουν με πάτημα δίπλα (1.9.9)', n>=4 and not pg.evaluate("()=>!!document.querySelector('.fdial')") and not pg._errs, [n,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-limits',JSON.stringify({wave:0.19}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1200)
-    v=pg.evaluate("()=>[...document.querySelectorAll('.dstrip .dtile:not(.past) .dsc.nov')].map(x=>x.textContent)")
+    # fc-style 1.14.285 (αλλαγή test, δηλωμένη· Στάδιο Λ): η μέρα εκτός ορίων δείχνει πλέον τον Δείκτη αχνό (.dsc.dim) + ⛔/⚠ θάλασσας, και τον λόγο με λέξη κάτω· πριν έδειχνε την τιμή κύματος (.dsc.nov)
+    v=pg.evaluate("()=>[...document.querySelectorAll('.dstrip .dtile:not(.past)')].filter(t=>t.querySelector('.dsc.dim')).map(t=>t.querySelector('.dsc.dim').textContent+(t.querySelector('.dgate.g-no,.dgate.g-shel')?'':'NOGATE'))")
     pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(700)
-    r=[len(v)>0 and all(any(ch.isdigit() for ch in x) for x in v), pg.evaluate("()=>!document.querySelector('.hero .tag')&&!document.querySelector('.hero .plan, .hero .planbtn')")]
+    r=[len(v)>0 and all(any(ch.isdigit() for ch in x) and 'NOGATE' not in x for x in v), pg.evaluate("()=>!document.querySelector('.hero .tag')&&!document.querySelector('.hero .plan, .hero .planbtn')")]
     check('Πρόγνωση: μέρα εκτός ορίων δείχνει την τιμή, χωρίς ετικέτα/«Θα βγω» (1.9.9)', all(r) and not pg._errs, [v[:3],r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(800)
@@ -1244,7 +1245,8 @@ with sync_playwright() as p:
     check('Alkyon ή μόνο σελήνη: σύγκριση με τα ψάρια σου (1.9.33)', r['n']==8 and r['hiA']==8 and r['loA']==0 and not pg._errs, [r,pg._errs]); c.close()
     print('# 1.14.88+ μέρος 14: έξοδοι από τα ψάρια της ημέρας (1.9.34)')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
-    pg.evaluate("()=>{const b=[...document.querySelectorAll('.seg button')].find(x=>/Δικά μου/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
+    # fc-style 1.14.285 (αλλαγή test, δηλωμένη): η καρτέλα «Δικά μου» έφυγε (Dinos 11/12 09:36)· το ίδιο περιεχόμενο ανοίγει ως σελίδα με AK.fcMineSheet() (Ημερολόγιο › Στατιστικά, «Για σένα»)· οι έλεγχοι διαβάζουν τη σελίδα αντί για το #main
+    pg.evaluate("()=>AK.fcMineSheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>({card:!!document.querySelector('.tfcard'), miss:AK.tripFill.missing().length})")
     pg.evaluate("()=>document.querySelector('.tfcard .btn').click()"); pg.wait_for_timeout(600)
     n=pg.evaluate("()=>document.querySelectorAll('.tfill .tfr').length")
@@ -1646,7 +1648,7 @@ with sync_playwright() as p:
     for i,rt in enumerate([2,2,1,0,0]):
         st=1793500000000+i*86400000; trips.append({'id':'rt%d'%i,'date':'2026-10-2%d'%i,'startMs':st,'endMs':st+3*3600000,'rate':rt,'scoreH':[[st//3600000,80 if rt==2 else 60 if rt==1 else 45],[st//3600000+1,78 if rt==2 else 58 if rt==1 else 40]],'_u':1})
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-trips',JSON.stringify(%s))"%_json.dumps(trips)); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
-    pg.evaluate("()=>{const b=[...document.querySelectorAll('.seg button')].find(x=>/Δικά μου/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>AK.fcMineSheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const c=[...document.querySelectorAll('section.card')].find(x=>/Πρόγνωση και πώς ήταν/.test(x.textContent)); return c?c.innerText:''}")
     pg.evaluate("()=>AK.tripRate('rt2')"); pg.wait_for_timeout(500)
     q=pg.evaluate("()=>{const b=[...document.querySelectorAll('.rateq .btn')]; const n=b.length; b.find(x=>x.textContent==='Καλό').click(); return n}"); pg.wait_for_timeout(400)
@@ -1779,7 +1781,7 @@ with sync_playwright() as p:
     R=[("2024-03-11","12:01","Dusky grouper",5,"stable",5,0.5,18),("2025-01-02","11:30","Dusky grouper",3,"slow",3,0.3,19.4),("2025-02-26","08:11","Dusky grouper",7,"stable",1,0.2,17.5),("2026-10-23","07:23","Χάννος",0.6,"stable",5,0.2,23.8),("2026-10-25","07:23","Πέρκα",0.2,"stable",4,0.4,24.1)]
     cb=[{'id':'cm%d'%i,'date':r[0],'time':r[1],'species':r[2],'kg':r[3],'ptrend':r[4],'wind':r[5],'wave':r[6],'sst':r[7],'tech':'Βυθού','lat':34.75,'lon':32.38,'_u':1} for i,r in enumerate(R)]
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-bites',JSON.stringify(%s))"%json.dumps(cb)); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
-    pg.evaluate("()=>{const b=[...document.querySelectorAll('.seg button')].find(x=>/Δικά μου/.test(x.textContent)); b&&b.click()}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>AK.fcMineSheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{const c=document.querySelector('.cmcard'); if(!c) return ''; const d=c.closest('details'); if(d) d.open=true; c.querySelectorAll('details').forEach(x=>x.open=true); return c.innerText}")
     check('«Τι κοινό είχαν τα ψαρέματά σου» (1.9.59)', 'Μεγάλα ψάρια (ροφοί, συναγρίδα, μαγιάτικο…) · 3 μέρες' in ' '.join(r.split()) and 'Ιανουάριος–Μάρτιος' in r and 'κοντά στη νέα σελήνη' in r and 'Άλλα ψάρια · 2 μέρες' in ' '.join(r.split()) and not pg._errs, [r[:500],pg._errs]); c.close()
     print('# 1.14.88+ μέρος 53: τεχνική και δόλωμα: το chip ανάβει όταν το διαλέ')   # ci-fast (1.14.150): το μεγάλο μπλοκ σε μικρότερες ενότητες, για να μοιράζονται στα 4 κομμάτια
@@ -2557,10 +2559,10 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>{ const s=document.querySelector('main .infob'), q=[...document.querySelectorAll('main summary,main .hwhy2 summary')].map(x=>x.textContent).join('|'); let o=null; if(s){ s.click(); o=s.nextElementSibling; } const pn=document.querySelector('main .infot:not([hidden])'); return [!!s, !!pn, !/;$/.test('x'), document.querySelectorAll('main .opps').length]; }")
     pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Είδη/.test(x.textContent)).click()"); pg.wait_for_timeout(2500)
     sp=pg.evaluate("()=>[document.querySelectorAll('main .splv').length, /\\d%/.test((document.querySelector('main .spl')||{}).textContent||''), !document.querySelector('main .extcard')]")
-    pg.evaluate("()=>[...document.querySelectorAll('main .seg button')].find(x=>/Δικά μου/.test(x.textContent)).click()"); pg.wait_for_timeout(2500)
+    pg.evaluate("()=>AK.fcMineSheet()"); pg.wait_for_timeout(2500)
     # 27/11/2026 (αλλαγή test, εγκεκριμένη από τον Dinos): χωρίς καθόλου δεδομένα, η κάρτα «Έλεγχος της πρόγνωσης» με μηδενικά δεν εμφανίζεται
     # και η προσωπική πρόγνωση γράφει μία πρόταση αντί για «0 από 15»· πριν το test απαιτούσε την κάρτα και το «από 15»
-    mn=pg.evaluate("()=>{ const t=document.getElementById('main').innerText; return [!/Έλεγχος της πρόγνωσης/.test(t), !/Ο βαθμός στην πράξη/.test(t), /Δεν έχει ακόμα δεδομένα\. Χρειάζονται 15 ώρες/.test(t), !/ από 15/.test(t)]; }")
+    mn=pg.evaluate("()=>{ const t=(document.querySelector('.sheet.on')||document.getElementById('main')).innerText; return [!/Έλεγχος της πρόγνωσης/.test(t), !/Ο βαθμός στην πράξη/.test(t), /Δεν έχει ακόμα δεδομένα\. Χρειάζονται 15 ώρες/.test(t), !/ από 15/.test(t)]; }")
     check('Πρόγνωση: (i) ανοίγει εξήγηση, χωρίς διπλές «Ευκαιρίες» στις Μέρες· Είδη με «Καλές/Μέτριες» όχι %· Δικά μου χωρίς δεδομένα: μία πρόταση, χωρίς κάρτες με μηδενικά (1.14.37, 27/11/2026)', r[0] and r[1] and r[3]==0 and sp[0]>0 and not sp[1] and sp[2] and mn==[True,True,True,True], [r,sp,mn])
     check('1.14.37: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
@@ -3290,12 +3292,13 @@ with sync_playwright() as p:
     print('# 1.14.55 ενότητες')
     c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
     r=[pg.evaluate("()=>[...document.querySelectorAll('.pgsec')].map(e=>e.textContent+'>'+((e.nextElementSibling.querySelector('h2,summary b')||{}).textContent||'').slice(0,14)).join('|')")]
-    pg.evaluate("()=>{[...document.querySelectorAll('main .seg button')].find(x=>/Mine/.test(x.textContent)).click()}"); pg.wait_for_timeout(2500)
-    r.append(pg.evaluate("()=>[[...document.querySelectorAll('.pgsec')].map(e=>e.textContent).join('|'), [...document.querySelectorAll('.pgsec')].every(e=>e.nextElementSibling&&/card|sfold/.test(e.nextElementSibling.className))]"))
+    pg.evaluate("()=>AK.fcMineSheet()"); pg.wait_for_timeout(2500)
+    r.append(pg.evaluate("()=>[[...(document.querySelector('.sheet.on')||document).querySelectorAll('.pgsec')].map(e=>e.textContent).join('|'), [...(document.querySelector('.sheet.on')||document).querySelectorAll('.pgsec')].every(e=>e.nextElementSibling&&/card|sfold/.test(e.nextElementSibling.className))]"))
     # 27/11/2026 (αλλαγή test, δηλωμένη): χωρίς δεδομένα η κάρτα «Έλεγχος της πρόγνωσης» δεν εμφανίζεται, άρα ούτε η επικεφαλίδα «Checks and history»· πριν το test την απαιτούσε.
     # Ελέγχεται ότι υπάρχει μόνο αν υπάρχει και η κάρτα (Checking the forecast), και ότι κάθε επικεφαλίδα μένει πριν από κάρτα.
-    hasChk=pg.evaluate("()=>/Checking the forecast/.test(document.getElementById('main').innerText)")
-    check('Ενότητες: «Conditions» πριν από την Έκθεση ακτής· στα «Δικά μου» κάθε επικεφαλίδα πριν από κάρτα (1.14.55, 27/11/2026)', r[0].startswith('Conditions>') and ('Checks and history' in r[1][0])==hasChk and 'Personal forecast' in r[1][0] and 'Conditions' not in r[1][0] and r[1][1] and not pg._errs, [r,hasChk,pg._errs]); c.close()
+    hasChk=pg.evaluate("()=>/Checking the forecast/.test((document.querySelector('.sheet.on')||document.getElementById('main')).innerText)")
+    # fc-style 1.14.285 (δηλωμένη): τα «Δικά μου» είναι πλέον σελίδα «Your personal forecast» (χωρίς ενότητες .pgsec)· ελέγχεται ότι ανοίγει, χωρίς ενότητες της Πρόγνωσης
+    check('Ενότητες: «Conditions» πριν από την Έκθεση ακτής· στα «Δικά μου» κάθε επικεφαλίδα πριν από κάρτα (1.14.55, 27/11/2026)', r[0].startswith('Conditions>') and 'Conditions' not in r[1][0] and r[1][1] and pg.evaluate("()=>/Your personal forecast/.test((document.querySelector('.sheet.on')||{}).innerText||'')") and not pg._errs, [r,hasChk,pg._errs]); c.close()
 
     print('# 1.14.57 φωτογραφίες, φύλλα')
     c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
@@ -3982,6 +3985,38 @@ with sync_playwright() as p:
         check('log-ux ('+_tl+'): «+ Γράψε ψάρι» ≥ 48 px, ορατό πάνω από τη μπάρα και τα κουμπιά Android, ανοίγει τη φόρμα', r.get('txt') in ('+ Γράψε ψάρι','+ Log a catch') and r['h']>=48 and r['top'] and r['bot']<=r['navTop']+1 and r['form'], r)
         check('log-ux ('+_tl+'): «Τι νέο» σύντομο: έως 3 σημεία, το καθένα ≤ 141 χαρακτήρες', r.get('news') is not None and 1<=len(r['news'])<=3 and all(len(x)<=141 for x in r['news']), r.get('news'))
         check('log-ux ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# fc-style 1.14.285 (Στάδια Κ + Θ + Η): χρώματα ένα-νόημα · «Γιατί» με προτάσεις · Ημέρες σε μία οθόνη · χωρίς «Δικά μου» · θέμα «Ήλιος»')
+    for _th,_vp,_tl in [('dark',(390,844),'el'),('light',(390,844),'en'),('sun',(390,844),'el')]:
+        c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-theme',JSON.stringify(%s));} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"%json.dumps(_th))
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, cs=e=>getComputedStyle(e);
+          o.theme=document.documentElement.getAttribute('data-theme'); o.bg=cs(document.body).backgroundColor;
+          o.segs=[...document.querySelectorAll('.ftop .fctopseg button')].map(x=>x.textContent); o.mine=[...document.querySelectorAll('.seg button')].some(x=>/Δικά μου|Mine/.test(x.textContent));
+          const act=document.querySelector('.fca .fcaact'), nav=document.querySelector('nav.nav, .bnav, nav'); o.fit=act&&nav?Math.round(nav.getBoundingClientRect().top-act.getBoundingClientRect().bottom):null; o.amb=[...document.querySelectorAll('.fca .fcaamb')].reduce((a,e)=>a+e.getBoundingClientRect().height+8,0); /* οι κεχριμπαρί σημειώσεις ασφάλειας δεν κόβονται ποτέ· χωρίς αυτές η κάρτα πρέπει να χωρά */
+          o.gates=[...document.querySelectorAll('.dtile .dgate')].map(x=>x.textContent+'|'+x.getAttribute('aria-label')).slice(0,3);
+          const ov=[...document.querySelectorAll('.fcab.ov')]; o.ovIdx=ov.every(x=>/s-(good|fair|poor)/.test(x.className)&&/g-(no|shel)/.test(x.className)); o.nOv=ov.length;
+          const sel=document.querySelector('.dtile.on'); o.selBg=sel?cs(sel).backgroundColor:''; o.acc=cs(document.documentElement).getPropertyValue('--accent').trim(); o.selBorder=sel?cs(sel).borderTopColor:'';
+          const ring=document.querySelector('.fcaring'); o.ring=ring?cs(ring).color:''; o.idx=['--idx-low','--idx-mid','--idx-high'].map(k=>cs(document.documentElement).getPropertyValue(k).trim());
+          const sea=document.querySelector('.fca .fcasea'); o.sea=sea?[sea.className, (sea.querySelector('i')||{}).textContent]:null;
+          o.leg=!!document.querySelector('.fca .fcaleg')&&cs(document.querySelector('.fca .fcaleg')).display==='none'; o.rf=!!document.querySelector('.fcrfb');
+          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.sheet.on'); const wb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why'); wb&&wb.click(); await W(500); o.why=s.innerText; o.src=s.querySelectorAll('.fbwhy .fbsrc').length; const hb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='hours'); hb&&hb.click(); await W(500); o.hleg=!!s.querySelector('.fbleg'); AK.closeSheet(); await W(400); }
+          return o; }""")
+        rgb=lambda hx: 'rgb(%d, %d, %d)'%tuple(int(hx[i:i+2],16) for i in (1,3,5))
+        check('fc-style ('+_th+'): θέμα εφαρμόζεται'+(' (Ήλιος = άσπρο φόντο)' if _th=='sun' else ''), r['theme']==_th and (_th!='sun' or r['bg']=='rgb(255, 255, 255)'), (r['theme'],r['bg']))
+        check('fc-style ('+_th+'): χωρίς «Δικά μου»· Ημέρες/Είδη στην πάνω μπάρα', not r['mine'] and len(r['segs'])==2, (r['mine'],r['segs']))
+        check('fc-style ('+_th+' '+str(_vp[0])+'×'+str(_vp[1])+'): η κάρτα χωρά ως τα «Πού να πάω / Θύμισε» πάνω από την κάτω μπάρα (εκτός από τις κεχριμπαρί σημειώσεις ασφάλειας, όταν υπάρχουν)', r['fit'] is not None and r['fit']+r['amb']>=0, (r['fit'],r['amb']))
+        check('fc-style ('+_th+'): κάθε μέρα έχει σύμβολο θάλασσας ✓/⚠/⛔ με λέξεις', len(r['gates'])>=3 and all(g.split('|')[0] in ('✓','⚠','⛔') and len(g.split('|')[1])>5 for g in r['gates']), r['gates'])
+        check('fc-style ('+_th+'): οι ώρες εκτός ορίων κρατούν το χρώμα του Δείκτη + λωρίδα θάλασσας', r['ovIdx'], (r['nOv'],r['ovIdx']))
+        check('fc-style ('+_th+'): επιλεγμένη μέρα = περίγραμμα accent, όχι γέμισμα· Δείκτης σε τιρκουάζ (κύκλος)', r['selBorder']==rgb(r['acc']) and r['selBg']!=rgb(r['acc']) and r['ring'] in [rgb(x) for x in r['idx']], (r['selBg'],r['selBorder'],r['acc'],r['ring'],r['idx']))
+        check('fc-style ('+_th+'): γραμμή θάλασσας με εικονίδιο (✓/⛔/⚠)· υπόμνημα στις Λεπτομέρειες › Ώρες· κουμπί Ανανέωση κάτω', r['sea'] and r['sea'][1] in ('✓','⛔','⚠') and r['leg'] and r['hleg'] and r['rf'], (r['sea'],r['leg'],r['hleg'],r['rf']))
+        check('fc-style ('+_th+'): «Γιατί» με σήμα πηγής και «Γιατί αγνοούμε την πίεση»', r['src']>=1 and re.search('αγνοούμε την πίεση|ignore pressure',r.get('why','')), (r['src'],r.get('why','')[:200]))
+        check('fc-style ('+_th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const s=[...document.querySelectorAll('.seg button')].find(x=>/Στατιστικά/.test(x.textContent)); s&&s.click(); await W(800); const bt=document.querySelector('.fcminebtn'); if(!bt) return null; bt.click(); await W(1200); const sh=document.querySelector('.sheet.on'); return sh?sh.innerText.slice(0,400):''; }""")
+    check('fc-style: Ημερολόγιο › Στατιστικά › «Η προσωπική σου πρόγνωση» ανοίγει τη σελίδα (πρώην «Δικά μου»)', bool(r) and 'Η προσωπική σου πρόγνωση' in r, r)
+    check('fc-style: χωρίς σφάλματα JS (Στατιστικά)', not pg._errs, pg._errs); c.close()
     print('# score-gate 1.14.284 (Στάδια Ι + Λ): νέος Δείκτης = μόνο ψάρια· θάλασσα χωριστά ✓/⚠/⛔· είδη μόνο για επαγγελματίες = «Απαγορεύεται»')
     for _sp in ('','Ξιφίας'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})

@@ -104,7 +104,7 @@ B.startPick=function(){ try{ sessionStorage.setItem('alkyon-sp-seen','1'); }catc
   function arm(){ if(hist||gone) return; try{ history.pushState({spk:1},''); hist=true; window.addEventListener('popstate',onPop); }catch(e){} }
   pg.addEventListener('pointerdown',arm,true); pg.addEventListener('keydown',arm,true);
 };
-function isLight(){ var r=document.documentElement, t=r.getAttribute('data-theme'); if(r.classList.contains('night')) return false; if(t==='light') return true; if(t==='dark') return false; try{ return !matchMedia('(prefers-color-scheme: dark)').matches; }catch(e){ return false; } }
+function isLight(){ var r=document.documentElement, t=r.getAttribute('data-theme'); if(r.classList.contains('night')) return false; if(t==='light'||t==='sun') return true; if(t==='dark') return false; try{ return !matchMedia('(prefers-color-scheme: dark)').matches; }catch(e){ return false; } }
 /* 1.12.15: χαιρετισμός και «σήμερα» από την τελευταία πρόγνωση (χωρίς δίκτυο, από το κινητό) */
 function hello(){ var hr=new Date().getHours(), g=hr<5?T('Καλή νύχτα','Good night'):hr<12?T('Καλημέρα','Good morning'):hr<18?T('Καλησπέρα','Good afternoon'):T('Καλό βράδυ','Good evening');
   var nm=''; try{ var s=B.cloud&&B.cloud.session&&B.cloud.session(); nm=s&&(s.name||'').trim().split(/\s+/)[0]||''; }catch(e){} return nm?g+', '+nm:g; }

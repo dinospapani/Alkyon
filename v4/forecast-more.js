@@ -83,6 +83,12 @@ var LAB={
   wind:function(i){ return [T('Ήπιος, έως 3 Bft','Light, up to 3 Bft'),T('Μέτριος, 3–4 Bft','Moderate, 3–4 Bft'),T('Δυνατός, 5+ Bft','Strong, 5+ Bft')][i]; }
 };
 var TITLE={block:T('Φως','Light'),moon:T('Σελήνη','Moon'),ptrend:T('Πίεση','Pressure'),wind:T('Άνεμος','Wind')};
+/* fc-style 1.14.285 (Πρόγνωση Δ, Dinos 11/12 09:36): η «Η προσωπική σου πρόγνωση» (πρώην «Δικά μου») ανοίγει ως σελίδα από το Ημερολόγιο › Στατιστικά και από το «Για σένα» */
+B.fcMineSheet=function(){ var c7=null; try{ c7=JSON.parse(localStorage.getItem('alkyon-fc7')||'null'); }catch(e){}
+  var fc=c7&&c7.fc&&c7.fc.days?c7.fc:null, body=h('div',{class:'fcmine'}), td=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+  if(B.oppsCard) body.append(B.oppsCard(5));
+  if(fc&&fc.nowLocal) B.fcMine(body,fc,{place:null,today:td}); else body.append(h('p',{class:'sub',text:T('Άνοιξε μία φορά την Πρόγνωση για να φανεί η σύγκριση με τη δική σου πρόγνωση.','Open the Forecast once to see the comparison with your own forecast.')}));
+  return B.sheet({page:true,title:T('Η προσωπική σου πρόγνωση','Your personal forecast'),body:body}); };
 B.fcMine=function(page,fc,ctx){
   /* 1.9.34: ψάρια χωρίς έξοδο → πρόσκληση να μπουν οι ώρες */
   if(B.tripFill){ var tf=B.tripFill.card(function(){ rerender(); }); if(tf) page.append(tf); }

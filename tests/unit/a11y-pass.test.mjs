@@ -8,7 +8,7 @@ test('CSS: 12 px, contrast (light + dark), 44 px / invisible hit areas', () => {
   assert.match(C, /\.bf2 \.bfsec\{font-size:12px\}/); assert.match(C, /\.guide \.spbd \.bd\.ss\{color:var\(--good-ink\)\}/); assert.match(C, /\.bd\.no\{color:#963C30;color:color-mix/);
   assert.match(A, /\.iconbtn\{display:inline-grid;place-items:center;width:44px;height:44px;/);
   assert.match(C, /\.infob::after\{content:'';position:absolute;top:-10px/); assert.match(C, /\.hgo::after\{content:''/);
-  assert.match(C, /:root\[data-theme=dark\] \.chl button\[aria-pressed=true\]/); assert.match(C, /prefers-color-scheme:dark\)\{\n  :root:not\(\[data-theme=light\]\) \.chl/);
+  assert.match(C, /:root\[data-theme=dark\] \.chl button\[aria-pressed=true\]/); assert.match(C, /prefers-color-scheme:dark\)\{\n  :root:not\(\[data-theme=light\]\)(:not\(\[data-theme=sun\]\))? \.chl/); /* fc-style 1.14.285 (δηλωμένη): το θέμα «Ήλιος» εξαιρείται από το σκούρο του συστήματος */
 });
 test('audit tool: thresholds, exceptions, ::after hit area; NEWS ΕΛ/EN + version', () => {
   const T = R('tools/a11y_audit.py');

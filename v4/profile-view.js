@@ -293,10 +293,10 @@ function sheetOf(title,body){ return B.sheet({title:title,body:body}); }
 /* screen-rule 1.14.204 (κανόνας οθονών, Dinos 8/12 07:23): «Δεδομένα» = σελίδα με ← */
 function pageOf(title,body){ return B.sheet({page:true,title:title,body:body}); }
 /* 1.12.14: θέμα: αυτόματο (όπως το κινητό), φωτεινό, σκούρο. Εφαρμόζεται και νωρίς στο index.html, για να μην αναβοσβήνει */
-function themeGet(){ var v=ls.get('alkyon-theme','auto'); return v==='light'||v==='dark'?v:'auto'; }
-function themeLab(v){ return {auto:T('Αυτόματο (όπως το κινητό)','Automatic (like your phone)'),light:T('Φωτεινό','Light'),dark:T('Σκούρο','Dark')}[v]; }
+function themeGet(){ var v=ls.get('alkyon-theme','auto'); return v==='light'||v==='dark'||v==='sun'?v:'auto'; }
+function themeLab(v){ return {auto:T('Αυτόματο (όπως το κινητό)','Automatic (like your phone)'),light:T('Φωτεινό','Light'),dark:T('Σκούρο','Dark'),sun:T('Ήλιος (υψηλή αντίθεση)','Sun (high contrast)')}[v]; }
 function themeSet(v){ ls.set('alkyon-theme',v); var r=document.documentElement; if(r.classList.contains('night')) return; if(v==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',v);
-  try{ var dk=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); [].forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(m){ m.setAttribute('content',dk?'#06171F':'#E9F0EF'); }); }catch(e){}
+  try{ var dk=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); [].forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(m){ m.setAttribute('content',dk?'#06171F':v==='sun'?'#FFFFFF':'#E9F0EF'); }); }catch(e){}
   B.emit('store','alkyon-theme'); }
 function settingsTab(page){
   var sf=ls.get('alkyon-safe',null)||{}, n=Object.assign({on:false},ls.get('alkyon-notify',{}));
@@ -334,8 +334,8 @@ function settingsTab(page){
     ]);
   var apL=apG.querySelector('.list'), apFirst=apL.firstChild;
   [row('theme',T('Θέμα','Theme'),themeLab(themeGet()),null,function(){ sheetOf(T('Θέμα','Theme'),h('div',{class:'bform'},
-      h('p',{class:'sub',text:T('«Αυτόματο»: ακολουθεί το κινητό. Το φωτεινό διαβάζεται καλύτερα στον δυνατό ήλιο.','“Automatic”: follows your phone. Light is easier to read in strong sun.')}),
-      B.seg([['auto',T('Αυτόματο','Automatic')],['light',T('Φωτεινό','Light')],['dark',T('Σκούρο','Dark')]],themeGet(),function(v){ themeSet(v); draw(); },T('Θέμα','Theme')))); }),
+      h('p',{class:'sub',text:T('«Αυτόματο»: ακολουθεί το κινητό. Το φωτεινό διαβάζεται καλύτερα στον δυνατό ήλιο· ο «Ήλιος» είναι άσπρο φόντο με μαύρα γράμματα, για τη βάρκα στο μεσημέρι.','“Automatic”: follows your phone. Light is easier to read in strong sun; “Sun” is a white background with black text, for the boat at midday.')}),
+      B.seg([['auto',T('Αυτόματο','Automatic')],['light',T('Φωτεινό','Light')],['dark',T('Σκούρο','Dark')],['sun',T('Ήλιος','Sun')]],themeGet(),function(v){ themeSet(v); draw(); },T('Θέμα','Theme')))); }),
     B.night?row('night',T('Νυχτερινή λειτουργία','Night mode'),{auto:T('Αυτόματα στην έξοδο μετά τη δύση','Automatic on trips after sunset'),on:T('Πάντα','Always'),off:T('Ποτέ','Never')}[B.night.mode()],null,function(){ sheetOf(T('Νυχτερινή λειτουργία','Night mode'),h('div',{class:'bform'},
       h('p',{class:'sub',text:T('Κόκκινη οθόνη για το σκοτάδι: τα μάτια δεν χάνουν την προσαρμογή τους. Στον χάρτη, το κουμπί 🌙 την ανοίγει ή την κλείνει για την τρέχουσα έξοδο.','Red screen for the dark: your eyes keep their night vision. On the map, the 🌙 button turns it on or off for the current trip.')}),
       B.seg([['auto',T('Αυτόματα','Automatic')],['on',T('Πάντα','Always')],['off',T('Ποτέ','Never')]],B.night.mode(),function(v){ B.night.set(v); draw(); },T('Νυχτερινή λειτουργία','Night mode')))); }):null

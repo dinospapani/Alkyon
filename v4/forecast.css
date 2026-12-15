@@ -423,7 +423,7 @@ html.nightred .hero .hsun1 .mj{color:inherit}
 .hero .hsb.lv-good b{color:var(--good-ink,#2e7d4f)}.hero .hsb.lv-fair b{color:#a87a12}.hero .hsb.lv-poor b{color:#b0412a}
 .hero .hsb.sea-good{background:var(--good-bg)}.hero .hsb.sea-mid{background:#fbf0d9}.hero .hsb.sea-bad{background:#f8e0da}
 .hero .hsb.sea-good b{color:var(--good-ink,#2e7d4f)}.hero .hsb.sea-mid b{color:#a06a0a}.hero .hsb.sea-bad b{color:#b0412a}
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .hero .hsb.sea-mid{background:#3a3020} :root:not([data-theme=light]) .hero .hsb.sea-bad{background:#3d2420} }
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .hero .hsb.sea-mid{background:#3a3020} :root:not([data-theme=light]):not([data-theme=sun]) .hero .hsb.sea-bad{background:#3d2420} }
 :root[data-theme=dark] .hero .hsb.sea-mid{background:#3a3020} :root[data-theme=dark] .hero .hsb.sea-bad{background:#3d2420}
 html.nightred .hero .hsb{background:#000!important;outline:1px solid currentColor}
 /* 1.9.34: Πού είναι ήρεμα τώρα */
