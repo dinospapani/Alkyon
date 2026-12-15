@@ -3988,6 +3988,7 @@ with sync_playwright() as p:
     print('# fc-style 1.14.285 (Στάδια Κ + Θ + Η): χρώματα ένα-νόημα · «Γιατί» με προτάσεις · Ημέρες σε μία οθόνη · χωρίς «Δικά μου» · θέμα «Ήλιος»')
     for _th,_vp,_tl in [('dark',(390,844),'el'),('light',(390,844),'en'),('sun',(390,844),'el')]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
+        import datetime as _dtf; c.clock.install(time=_dtf.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0))  # m-flags: σταθερή ώρα (το «Γιατί» της ώρας 16:00 μπορεί να μην έχει καμία ομάδα → έπεφτε το απόγευμα)
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-theme',JSON.stringify(%s));} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"%json.dumps(_th))
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
