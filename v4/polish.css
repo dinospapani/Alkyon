@@ -477,3 +477,6 @@ body.mapclean .mcpanel.fish .mprow,body.mapclean .mcpanel.fish .mpto{grid-column
 
 .slidewrap{display:flex;flex-direction:column;gap:4px}
 .slsub{text-align:center;font-size:12.5px;color:var(--ink-2)}
+
+/* m-snaps: συγκατάθεση ακρίβειας πρόγνωσης */
+.snapul{margin:0 0 6px;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}

@@ -28,12 +28,21 @@ var SOK='alkyon-snapok';
 function snapOk(){ return ls.get(SOK,null)===true; }
 function snapSet(v){ ls.set(SOK,!!v); if(!v){ ls.set(SNQ,[]); var s=snapSess(); if(s&&s.uid&&B.cloud&&B.cloud.rest) B.cloud.rest('trip_snaps?user_id=eq.'+encodeURIComponent(s.uid),{method:'DELETE',headers:{Prefer:'return=minimal'}}).catch(function(){}); }
   else if(on()) setTimeout(scoreSnap,500); }
-function snapText(){ return T('Να κρατάει το Alkyon, στον λογαριασμό σου, τι πρόβλεπε για τις συνθήκες στην αρχή κάθε εξόδου; Χρησιμεύει μόνο για να μετράμε πόσο σωστή είναι η πρόγνωση. Δεν περιέχει θέση ή όνομα και δεν το βλέπει κανείς άλλος. Αλλάζει από Προφίλ › Ρυθμίσεις.','Keep, in your account, what Alkyon predicted for the conditions at the start of each trip? It is used only to measure how accurate the forecast is. It has no location or name and nobody else sees it. Change it in Profile › Settings.'); }
-function snapAsk(){ if(ls.get(SOK,null)!==null||!on()) return; var s=snapSess(); if(!s||!s.uid) return;
-  if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden){ setTimeout(snapAsk,30000); return; }
-  var sh=B.sheet({title:T('Πόσο σωστή είναι η πρόγνωση;','How accurate is the forecast?'),body:h('div',{class:'bform snapq'},h('p',{text:snapText()}),
-    h('button',{class:'btn pri full',type:'button',text:T('Ναι','Yes'),onclick:function(){ snapSet(true); sh.close(); }}),
-    h('button',{class:'btn full',type:'button',text:T('Όχι','No'),onclick:function(){ snapSet(false); sh.close(); }}))}); }
+function snapText(){ return T('Να κρατάει το Alkyon, στον λογαριασμό σου, τι έλεγε η πρόγνωση στην αρχή κάθε εξόδου, για να φαίνεται αν ο Δείκτης έπεσε μέσα; Χρησιμεύει μόνο για να μετράμε πόσο σωστή είναι η πρόγνωση. Δεν περιέχει θέση ή όνομα και δεν το βλέπει κανείς άλλος. Αλλάζει από Προφίλ › Ρυθμίσεις.','Keep, in your account, what the forecast said at the start of each trip, so you can see whether the Index got it right? It is used only to measure how accurate the forecast is. It has no location or name and nobody else sees it. Change it in Profile › Settings.'); }
+/* m-snaps (Dinos 15/12 16:35): η ερώτηση στο ΤΕΛΟΣ της εξόδου (μετά τις ερωτήσεις/σύνοψη), όχι στην έναρξη πάνω στα άλλα μηνύματα.
+   [Ναι] [Όχι] [Όχι τώρα]· το «Όχι τώρα» ξαναρωτά σε επόμενη έξοδο, το πολύ 3 φορές συνολικά. Μένει opt-in: χωρίς «Ναι» δεν κρατιέται τίποτα. */
+var SASK='alkyon-snapask', SASK_MAX=3;
+function snapAskDue(){ if(ls.get(SOK,null)!==null) return false; var a=ls.get(SASK,null)||{n:0}; return (a.n||0)<SASK_MAX; }
+function snapAsk(tries){ tries=tries||0; if(!snapAskDue()) return; var s=snapSess(); if(!s||!s.uid) return;
+  if(document.querySelector('.sheet.on,.sppage,.camov')||document.hidden){ if(tries<40) setTimeout(function(){ snapAsk(tries+1); },15000); return; }
+  var a=ls.get(SASK,null)||{n:0}; ls.set(SASK,{n:(a.n||0)+1,t:Date.now()});
+  /* ChatGPT 15/12: η ερώτηση να λέει καθαρά ότι ζητά άδεια· σύντομα σημεία· κουμπιά που λένε τι συμφωνείς. Το κλείσιμο (✕) = «Όχι τώρα», ποτέ «Ναι». */
+  var li=function(t){ return h('li',{text:t}); };
+  var sh=B.sheet({title:T('Ακρίβεια πρόγνωσης','Forecast accuracy'),body:h('div',{class:'bform snapq'},h('p',null,h('b',{text:T('Να κρατάμε τι έλεγε η πρόγνωση, για να μετράμε αν έπεσε μέσα;','Can we save what the forecast said, to check whether it was right?')})),
+    h('ul',{class:'snapul'},li(T('Τι έδειχνε ο Δείκτης στην αρχή κάθε εξόδου, για σύγκριση με το τι έπιασες.','What the Index showed at the start of each trip, to compare with what you caught.')),li(T('Χωρίς θέση και χωρίς όνομα· δεν το βλέπει κανείς άλλος.','No location and no name; nobody else sees it.')),li(T('Το κλείνεις όποτε θέλεις από Προφίλ › Ρυθμίσεις· τότε σβήνεται.','Turn it off any time in Profile › Settings; it is then deleted.'))),
+    h('button',{class:'btn pri full',type:'button',text:T('Ναι, κράτα την πρόγνωση','Yes, save the forecast'),onclick:function(){ snapSet(true); sh.close(); B.toast('✓ '+T('Ευχαριστούμε! Η μέτρηση ακρίβειας ξεκινά από την επόμενη έξοδο.','Thank you! Forecast accuracy tracking starts with your next trip.'),4000); }}),
+    h('button',{class:'btn full',type:'button',text:T('Όχι, ευχαριστώ','No, thanks'),onclick:function(){ snapSet(false); sh.close(); }}),
+    h('button',{class:'linkbtn',type:'button',text:T('Όχι τώρα','Not now'),onclick:function(){ sh.close(); }}))}); }
 function snapSheet(){ var cb=h('input',{type:'checkbox',checked:snapOk()}); cb.addEventListener('change',function(){ snapSet(cb.checked); B.toast(cb.checked?T('Ενεργό · ευχαριστούμε','On · thank you'):T('Ανενεργό · σβήστηκαν από τον λογαριασμό σου','Off · deleted from your account')); });
   B.sheet({title:T('Ακρίβεια της πρόγνωσης','Forecast accuracy'),body:h('div',{class:'bform'},h('p',{class:'sub',text:snapText()}),h('label',{class:'tg',style:'padding:10px 4px'},cb,h('span',null,h('b',{text:T('Να κρατάει τι πρόβλεπε σε κάθε έξοδο','Keep what it predicted for each trip')}))))}); }
 B.snapConsent={on:snapOk,set:snapSet,ask:snapAsk,sheet:snapSheet,asked:function(){ return ls.get(SOK,null)!==null; }};
@@ -47,8 +56,18 @@ function snapUp(){ var SN=window.AlkyonSnapshot, s=snapSess(); if(snBusy||!snapO
 B.snapUp=snapUp;
 setTimeout(function(){ snapUp(); },15000); try{ window.addEventListener('online',function(){ setTimeout(snapUp,3000); }); }catch(e){}
 function platform(){ try{ var c=window.Capacitor; if(c&&typeof c.getPlatform==='function') return String(c.getPlatform()); }catch(e){} return 'web'; }
+/* m-snaps (15/12): μία δοκιμή 4″ μετά την έναρξη δεν έφτανε (χωρίς σήμα στο λιμάνι → καμία πρόγνωση για την έξοδο: 8 από 32 έξοδοι).
+   Τώρα ξαναδοκιμάζει όταν έρθει σήμα, όταν ξανανοίξει η εφαρμογή και κάθε 10′, έως 12 φορές ανά έξοδο. Ό,τι πάρθηκε αργά σημειώνεται
+   («at», snapshot.late) και μένει εκτός αξιολόγησης· ποτέ δεν μπαίνει κάτι που έγινε μετά. */
+var SNT={id:'',n:0,last:0}, SN_MAX=12, SN_EVERY=10*60000;
+function snapNeed(){ var s=st(); if(!s.active||!s.id) return false; var cur=ls.get('alkyon-tscore',null); return !(cur&&cur.id===s.id&&(cur.snap||!snapOk())); }
+function snapRetry(force){ var s=st(); if(!snapNeed()) return; if(SNT.id!==s.id) SNT={id:s.id,n:0,last:0}; if(SNT.n>=SN_MAX||navigator.onLine===false) return;
+  if(!force&&Date.now()-SNT.last<SN_EVERY) return; scoreSnap(); }
+setInterval(function(){ if(on()) snapRetry(false); },60000);
+try{ window.addEventListener('online',function(){ setTimeout(function(){ snapRetry(true); },3000); }); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(function(){ snapRetry(false); },5000); }); }catch(e){}
 function scoreSnap(){
-  var s=st(); if(!s.active||!s.id||!window.PF) return; var cur=ls.get('alkyon-tscore',null); if(cur&&cur.id===s.id&&(cur.snap||!snapOk())) return; /* stage2: με «Ναι» μέσα στην έξοδο ξανατρέχει για να προστεθεί το στιγμιότυπο (θα σημειωθεί ως αργό αν πέρασαν > 10′) */
+  var s=st(); if(!s.active||!s.id||!window.PF) return; var cur=ls.get('alkyon-tscore',null); if(cur&&cur.id===s.id&&(cur.snap||!snapOk())) return;
+  if(SNT.id!==s.id) SNT={id:s.id,n:0,last:0}; SNT.n++; SNT.last=Date.now(); /* stage2: με «Ναι» μέσα στην έξοδο ξανατρέχει για να προστεθεί το στιγμιότυπο (θα σημειωθεί ως αργό αν πέρασαν > 10′) */
   var p=pos(); if(!p) return;
   /* cond-v2 Α4: ίδια διόρθωση κύματος με την κάρτα και τα ψάρια (πριν: καμία). ΚΑΝΟΝΑΣ ML: εδώ μόνο ό,τι ήξερε η πρόγνωση στην αρχή της εξόδου·
      οι συνθήκες των ψαριών (cond) δεν μπαίνουν ποτέ ως features του μοντέλου «≥ 1 ψάρι». */
@@ -77,6 +96,7 @@ function condH(t){
     if(!out.length) return false; patchTrip(t.id,{condH:out}); return true; });
 }
 B.on('tripend',function(e){ var id=e&&e.id; if(!id) { ls.set('alkyon-tscore',null); return; }
+  if(!st().sosAt) setTimeout(function(){ snapAsk(0); },8000);   /* ποτέ μετά από έξοδο με SOS */   /* m-snaps: μετά τις ερωτήσεις του τέλους (περιμένει να κλείσουν τα φύλλα) */
   setTimeout(function(){ var t=B.store.get('trips',id), sc=ls.get('alkyon-tscore',null);
     if(t&&sc&&Array.isArray(sc.h)&&(t.sid===sc.id||!t.sid)){ var lo=Math.floor(t.startMs/3600000), hi=Math.floor(t.endMs/3600000), hs=sc.h.filter(function(r){ return r[0]>=lo&&r[0]<=hi; });
       if(hs.length) patchTrip(id,{scoreH:hs,scoreSp:sc.sp||undefined,scoreCfg:sc.cfg||undefined});
@@ -151,7 +171,7 @@ setInterval(restCheck,5*60000);
     if(p>25) warned[20]=warned[10]=false; }
   navigator.getBattery().then(function(b){ b.addEventListener('levelchange',function(){ chk(b); }); b.addEventListener('chargingchange',function(){ chk(b); }); setInterval(function(){ chk(b); },60000); }).catch(function(){}); })();
 
-B.on('tripstart',function(){ setTimeout(pressBrief,2500); setTimeout(scoreSnap,4000); setTimeout(snapAsk,6000); dv.on=false; dv.lastDive=0; dv.lastSurf=0; paintSp(); });
+B.on('tripstart',function(){ setTimeout(pressBrief,2500); setTimeout(scoreSnap,4000); /* m-snaps: η ερώτηση συγκατάθεσης στο τέλος της εξόδου */ dv.on=false; dv.lastDive=0; dv.lastSurf=0; paintSp(); });
 if(on()){ setTimeout(pressBrief,6000); setTimeout(scoreSnap,8000); }
 
 /* ---------- ψαροντούφεκο ---------- */
