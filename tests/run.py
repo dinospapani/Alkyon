@@ -1015,9 +1015,10 @@ with sync_playwright() as p:
     n=pg.evaluate("()=>document.querySelectorAll('.fdial .fdi').length"); pg.mouse.click(60,300); pg.wait_for_timeout(400)
     check('κράτημα στο «ψάρι»: κουμπιά πάνω από το ψάρι, κλείνουν με πάτημα δίπλα (1.9.9)', n>=4 and not pg.evaluate("()=>!!document.querySelector('.fdial')") and not pg._errs, [n,pg._errs]); c.close()
     c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-limits',JSON.stringify({wave:0.19}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1200)
-    v=pg.evaluate("()=>[...document.querySelectorAll('.dstrip .dtile:not(.past) .dsc.nov')].map(x=>x.textContent)")
+    # fc-style 1.14.285 (αλλαγή test, δηλωμένη· Στάδιο Λ): η μέρα εκτός ορίων δείχνει πλέον τον Δείκτη αχνό (.dsc.dim) + ⛔/⚠ θάλασσας, και τον λόγο με λέξη κάτω· πριν έδειχνε την τιμή κύματος (.dsc.nov)
+    v=pg.evaluate("()=>[...document.querySelectorAll('.dstrip .dtile:not(.past)')].filter(t=>t.querySelector('.dsc.dim')).map(t=>t.querySelector('.dsc.dim').textContent+(t.querySelector('.dgate.g-no,.dgate.g-shel')?'':'NOGATE'))")
     pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(700)
-    r=[len(v)>0 and all(any(ch.isdigit() for ch in x) for x in v), pg.evaluate("()=>!document.querySelector('.hero .tag')&&!document.querySelector('.hero .plan, .hero .planbtn')")]
+    r=[len(v)>0 and all(any(ch.isdigit() for ch in x) and 'NOGATE' not in x for x in v), pg.evaluate("()=>!document.querySelector('.hero .tag')&&!document.querySelector('.hero .plan, .hero .planbtn')")]
     check('Πρόγνωση: μέρα εκτός ορίων δείχνει την τιμή, χωρίς ετικέτα/«Θα βγω» (1.9.9)', all(r) and not pg._errs, [v[:3],r,pg._errs]); c.close()
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_selector('.dstrip .dtile:not(.past)'); pg.wait_for_timeout(1500)
     pg.evaluate("()=>document.querySelectorAll('.dstrip .dtile:not(.past)')[1].click()"); pg.wait_for_timeout(800)
