@@ -1447,8 +1447,8 @@
 0
 ]
 },
-"guide-el": "35ee872d933114b2e325813b0f3515193d9a93a6b80698b0b8bb9b1adee36df2",
-"guidelen-el": 155944,
+"guide-el": "8954a21d27f77666c2586755efd3661f5e64ff85fc78a3e030e663ff7cad42dd",
+"guidelen-el": 156006,
 "min-el": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1462,12 +1462,12 @@
 "{\"la\":\"Scomber scombrus\",\"min\":18}",
 "{\"la\":\"Boops boops\",\"min\":0}",
 "{\"la\":\"Dentex dentex\",\"min\":0}",
-"{\"la\":\"Homarus gammarus\",\"min\":30}"
+"{\"la\":\"Palinurus elephas\",\"min\":24}"
 ],
-"minlist-el": "86a95ea5ff5f6b17681800e77a64ec4a0872cdaab127558518fa740c035ccaf2",
+"minlist-el": "5a4d0f04ac73ac0487faecf10e10bbeb6c842e66525895a2101240d0022f3f2b",
 "log-el": "ΗμερολόγιοΈξοδοιΣημείαΨάριαΕργαλείαΣτατιστικάΔιάστημαΌλα",
-"guide-en": "8c11e897fcbd6cc92da482b73ea2ff4d90a86aae418343029fdce9c4c703ce50",
-"guidelen-en": 149065,
+"guide-en": "519e21c54d320092c399d28cc076743d4b0e77a8a53cc6594b9f45f17ef8431d",
+"guidelen-en": 149116,
 "min-en": [
 "null",
 "{\"la\":\"Sparus aurata\",\"min\":20}",
@@ -1481,8 +1481,8 @@
 "{\"la\":\"Scomber scombrus\",\"min\":18}",
 "{\"la\":\"Boops boops\",\"min\":0}",
 "{\"la\":\"Dentex dentex\",\"min\":0}",
-"{\"la\":\"Homarus gammarus\",\"min\":30}"
+"{\"la\":\"Palinurus elephas\",\"min\":24}"
 ],
-"minlist-en": "a4aed0dcb8a1e135bf98653b4ab13cedfd148be93fcbd1286ec0f1fb9cdbccc2",
+"minlist-en": "8d90652fddc1a4d90369202a2e888f4cd1e97a09d217977cb563fc21c6aef54b",
 "log-en": "LogbookTripsSpotsCatchesGearStatsPeriodAll"
 }
