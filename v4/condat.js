@@ -172,7 +172,7 @@ function ocLock(){ var cl=B.cloud, s=null; try{ s=cl&&cl.session&&cl.session(); 
     return cl.rest('records',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify([{user_id:s.uid,kind:'oclock',id:'main',data:{dev:me,t:now},deleted:false,updated_at:new Date(now).toISOString()}])})
       .then(function(){ return true; },function(){ return true; }); },function(){ return true; }); }
 var ocBusy=false;
-function ocRun(max){ if(ocBusy||navigator.onLine===false||!B.store||!B.biteMs) return Promise.resolve(0); var L=ocList().slice(0,max||OC_BATCH); if(!L.length) return Promise.resolve(0);
+function ocRun(max){ if((B.flag&&!B.flag('oldcond'))||ocBusy||navigator.onLine===false||!B.store||!B.biteMs) return Promise.resolve(0); var L=ocList().slice(0,max||OC_BATCH); if(!L.length) return Promise.resolve(0);
   ocBusy=true; return ocLock().then(function(ok){ if(!ok){ ocBusy=false; return 0; } var n=0;
     return L.reduce(function(p,x){ return p.then(function(){ if(navigator.onLine===false) return; return ocOne(x.id).then(function(y){ if(y) n++; return new Promise(function(z){ setTimeout(z,OC_GAP); }); }); }); },Promise.resolve())
       .then(function(){ ocBusy=false; if(n){ try{ B.emit('store','alkyon-bites'); }catch(e){} } if(n&&ocList().length) setTimeout(function(){ ocRun(); },60000); return n; }); },function(){ ocBusy=false; return 0; }); }
