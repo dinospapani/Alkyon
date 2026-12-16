@@ -35,7 +35,7 @@ B.fcAdv=function(page,fc,ctx){
   else {
     /* m-fc-fish: κάθε είδος με το καλύτερο διάστημά του εκείνη τη μέρα (σήμερα από τώρα)· στο καλαμάρι και η δύση της σελήνης ως πληροφορία, χωρίς βάρος */
     var fromH=sel.di===0?nh:null, msetTxt=''; try{ var pl=ctx.place, sm=pl&&window.PF&&PF.sunMoon?PF.sunMoon(d.date,+pl.lat,+pl.lon,Number.isFinite(+fc.tz)?+fc.tz:0):null; if(sm&&sm.mset!=null) msetTxt=T('δύση σελήνης ','moonset ')+B.hm(Math.round(sm.mset)); }catch(e){}
-    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; r._sp=sp?T('καλύτερα ','best ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
+    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; r._sp=sp?T('πιθανότερα ','likeliest ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
     var mx=S.species[0].p, l=h('div',{class:'spl'}), l0=l, rest=null;
     S.species.forEach(function(r,ri){ /* 1.14.42: τα 5 πρώτα· τα υπόλοιπα ανοίγουν με «Περισσότερα είδη» */ if(ri===5){ rest=h('div',{class:'spl'}); l=rest; }
       /* 1.14.43: «Άλλο» δεν λέει τίποτα· από το δόλωμα βγαίνει η πραγματική τεχνική (καλαμαριέρα, σαμπίκι) */
