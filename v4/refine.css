@@ -891,3 +891,36 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .sph .spspan{font-weight:600;font-size:13px;color:var(--ink-2)}
 .limnight{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;min-height:48px}.limnight input{width:22px;height:22px;flex:none;margin-top:2px}.limnight span{display:flex;flex-direction:column;gap:2px}.limnight small{color:var(--ink-2);font-size:13px;line-height:1.35}
 .fcasea.warn{background:rgba(227,189,91,.16);border-left:4px solid #E3BD5B}
+/* ===== m-fcd-days (C1, 16/12/2026): Ημέρες — σχέδιο Β (λωρίδα 24 ωρών από τώρα) + κουμπιά Α ===== */
+.fca .fcastrip{height:78px;padding-bottom:22px}
+.fca .fcaax span.now{transform:none;font-weight:800;color:var(--ink)}
+.fca .fcawrow,.fca .fcabrow{display:flex;gap:2px;margin-top:2px}
+.fca .fcawrow{height:28px;align-items:stretch}
+.fca .fcawrow .w{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;min-width:0;line-height:1}
+.fca .fcawrow .w i{display:block;font:800 16px/16px var(--font);font-style:normal;color:var(--ink)}
+.fca .fcawrow .w i.cm{font-size:12px;color:var(--ink-2)}
+.fca .fcawrow .w small{font:700 11px/12px var(--font);color:var(--ink-2)}
+.fca .fcawrow .w.on{background:rgba(227,189,91,.28);box-shadow:inset 0 0 0 1.5px #E3BD5B}
+.fca .fcawrow .w.on i,.fca .fcawrow .w.on small{color:#E3BD5B}
+body.light .fca .fcawrow .w.on i,body.light .fca .fcawrow .w.on small{color:#8A5A00}
+:root[data-theme=sun] .fca .fcawrow .w.on{background:#FFE08A;box-shadow:inset 0 0 0 2px #000}
+:root[data-theme=sun] .fca .fcawrow .w.on i,:root[data-theme=sun] .fca .fcawrow .w.on small{color:#000}
+.fca .fcabrow{height:6px}
+.fca .fcabrow span{flex:1;border-radius:2px}
+.fca .fcabrow span.rn{background:#4aa8e0}.fca .fcabrow span.ts{background:#9B7FE6}
+.fca .fcatiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.fca .fcat{min-width:0;padding:7px 8px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);display:flex;flex-direction:column;gap:1px}
+.fca .fcat small{font:650 12px/1.2 var(--font);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fca .fcat b{font:800 17px/1.2 var(--font);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fca .fcat span{font:600 12px/1.25 var(--font);color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+:root[data-theme=sun] .fca .fcat{border:2px solid #000;background:#fff}:root[data-theme=sun] .fca .fcat small,:root[data-theme=sun] .fca .fcat span{color:#000}
+.fca .fcasea .fcaw1{display:block;margin-top:3px;font-weight:800}
+.fca .fcawhere{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--accent);font:800 14px var(--font);white-space:nowrap;cursor:pointer}
+.fca .fcawhere svg{width:18px;height:18px}
+.fca .fcaact .btn.fcarem{background:transparent;border:2px solid var(--accent);color:var(--ink)}
+.fca .fcaact.one{grid-template-columns:1fr}
+.fca .fcah2[hidden],.fca .fcah3[hidden]{display:none}
+@media (max-width:370px){ .fca .fcastrip{height:70px} .fca .fcat b{font-size:15px} .fca .fcat{padding:6px} }
+.fca .fcaw.txt{font-size:23px;line-height:1.15}
+.fca .fcasea{font-size:14px;line-height:1.3;padding:8px 10px}
+@media (max-width:370px){ .fcaring{width:96px;height:90px}.fcaring>svg.gauge{width:96px;height:90px} .fca .fcaw{font-size:26px} .fca .fcaw.txt{font-size:20px} .fca .fcaconf,.fca .fcawhen{font-size:13px} .fca .fcasea{font-size:13.5px} }
