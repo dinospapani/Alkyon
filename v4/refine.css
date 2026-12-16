@@ -973,3 +973,31 @@ body.light .fca .fcawrow .w.on i,body.light .fca .fcawrow .w.on small{color:#8A5
 .fcanmr .m svg{width:18px;height:18px;vertical-align:-3px}
 .fcanmr .ch{text-align:right;color:var(--ink-2);font-size:16px}
 .fcanmr .mt{display:flex;flex-direction:column;line-height:1.3}.fcanmr .mt b{font-weight:800}
+/* m-fcd-details (C2a, 1.14.303): κεφαλίδα της Ανάλυσης, 5 καρτέλες εικονίδιο + λέξη, κάρτα εξόδου, Θάλασσα, μπάρες ± γύρω από το 0 */
+.fcanhd{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.fcanhl{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:6px 10px;margin:0 -2px;border-radius:12px;background:var(--surface);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.12);font:700 15px var(--font);color:var(--ink)}
+.fcanhl .fcanhw{white-space:nowrap}
+.fcanhl .fcanhs{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font:700 14px var(--font)}
+.fcanhl .fcanhs i{font-style:normal;font-weight:800}
+.fcanhl.st-ok .fcanhs i{color:var(--gate-ok)}.fcanhl.st-warn .fcanhs i,.fcanhl.st-ret .fcanhs i{color:#E3BD5B}.fcanhl.st-bad .fcanhs i{color:var(--gate-no-ink)}
+body.light .fcanhl.st-warn .fcanhs i,body.light .fcanhl.st-ret .fcanhs i{color:#A15C00}
+.fcan .fcanbox{font-size:14px;line-height:1.35;padding:8px 10px}
+.fcan .fcanbox .fcaw1{display:block;margin-top:3px;font-weight:800}
+.fcan .fbtabs.fbtabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.fcan .fbtb.fbti{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 1px;font:700 13px/1.1 var(--font);letter-spacing:-.01em}
+.fcan .fbtb.fbti i{display:block;width:22px;height:22px}
+.fcan .fbtb.fbti svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fcan .fbtb.fbti span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcanexit{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.fcanxr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.fcanxc{display:flex;flex-direction:column;gap:1px;min-width:0}
+.fcanxc small{font:600 13px var(--font);color:var(--ink-2)}
+.fcanxc b{font:800 18px var(--font);color:var(--ink);white-space:nowrap}
+.fcanxc span{font:600 13px var(--font);color:var(--ink-2)}
+.fcanxf{margin:0;font:600 14px/1.35 var(--font);color:var(--ink)}
+.fcanexit .foot{margin:0}
+.fcansh{margin:0;font:800 15px var(--font);color:var(--ink)}
+.fcansea>div{min-height:36px}
+.fcanbed{margin:0}
+.fbr2.fbc .fbt::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
+.fbr2.fbc .fbt i{border-radius:3px}

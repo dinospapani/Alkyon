@@ -4014,7 +4014,7 @@ with sync_playwright() as p:
           const ring=document.querySelector('.fcaring'); o.ring=ring?cs(ring).color:''; o.idx=['--idx-low','--idx-mid','--idx-high'].map(k=>cs(document.documentElement).getPropertyValue(k).trim());
           const sea=document.querySelector('.fca .fcasea'); o.sea=sea?[sea.className, (sea.querySelector('i')||{}).textContent]:null;
           o.leg=!!document.querySelector('.fca .fcaleg')&&cs(document.querySelector('.fca .fcaleg')).display==='none'; o.rf=!!document.querySelector('.fcrfb');
-          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.fcan'); const wb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why'); wb&&wb.click(); await W(500); o.why=s.innerText; o.src=s.querySelectorAll('.fbwhy .fbsrc').length; const hb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='hours'); hb&&hb.click(); await W(500); o.hleg=!!s.querySelector('.fbleg'); AK.fcAnClose(); await W(400); }
+          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.fcan'); const wb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='sum'); wb&&wb.click(); await W(500); o.why=s.innerText; o.src=s.querySelectorAll('.fbwhy .fbsrc').length; const hb=[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='wx'); hb&&hb.click(); await W(500); o.hleg=!!s.querySelector('.fbleg'); AK.fcAnClose(); await W(400); }
           return o; }""")
         rgb=lambda hx: 'rgb(%d, %d, %d)'%tuple(int(hx[i:i+2],16) for i in (1,3,5))
         check('fc-style ('+_th+'): θέμα εφαρμόζεται'+(' (Ήλιος = άσπρο φόντο)' if _th=='sun' else ''), r['theme']==_th and (_th!='sun' or r['bg']=='rgb(255, 255, 255)'), (r['theme'],r['bg']))
@@ -4039,7 +4039,7 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const card=document.querySelector('.fca'); o.card=card?card.innerText:'';
           o.tiles=[...document.querySelectorAll('.fcdays .dsc, .dbar .dsc, .dsc')].slice(0,5).map(x=>x.textContent);
           o.g=[AK.fcaGate({safe:true}), AK.fcaGate({safe:false,code:95,wind:5,wave:0.2}), AK.fcaGate({safe:false,wind:30,wave:0.2}), AK.fcaGate({safe:false,wind:5,wave:3,t:'2099-01-01T10:00',hr:10})];
-          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.fcan'); const wb=s&&[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why'); if(wb){ wb.click(); await W(600); } o.why=s?s.innerText:''; }
+          const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.fcan'); const wb=s&&[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='sum'); if(wb){ wb.click(); await W(600); } o.why=s?s.innerText:''; }
           return o; }""")
         if not _sp:
             check('score-gate: «Γιατί» με τον νέο Δείκτη: «Δείκτης = 50 ± …» (m-fc-fix, δηλωμένη: αθροίζει, χωρίς «σε κλίμακα») και «Θάλασσα (χωριστά)»', 'Δείκτης = 50' in r.get('why','') and 'Θάλασσα (χωριστά)' in r.get('why','') and 'σε κλίμακα' not in r.get('why',''), r.get('why','')[:600])
@@ -4171,7 +4171,7 @@ with sync_playwright() as p:
         c.clock.install(time=_now)
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), q=s=>document.querySelector(s), o={}; if(!q('.fca')) return o; o.num=q('.fca .fcanum b').textContent; q('.fca .fcadet').click(); await W(700);
-          const s=q('.fcan'); [...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why').click(); await W(500); o.why=[...s.querySelectorAll('.fbpane .fbtot')].map(x=>x.textContent); return o; }""")
+          const s=q('.fcan'); [...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='sum').click(); await W(500); o.why=[...s.querySelectorAll('.fbpane .fbtot')].map(x=>x.textContent); return o; }""")
         check('fix-fcb ('+_now[11:16]+' UTC): «Δείκτης = … = N» στο «Γιατί» = ο αριθμός της κάρτας (ή «—» = μείνε μέσα)', r.get('num') and len(r.get('why',[]))==1 and (r['why'][0].endswith('= '+r['num']) or r['num']=='—'), r)   # m-fc-fix (δηλωμένη): μία γραμμή «Δείκτης = 50 + … = N»
         check('fix-fcb ('+_now[11:16]+' UTC): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# cyz-p2 1.14.279 (έλεγχος 13/12 Z3–Z5): όλα τα κείμενα διέλευσης · PS ξαναζωγραφίζεται όταν έρθουν οι ζώνες · ελευθέρωση blob URL')
@@ -7674,7 +7674,8 @@ with sync_playwright() as p:
     check('forecast-a: με τον διακόπτη η κάρτα απάντησης πάνω· ο Δείκτης ίδιος με την παλιά προβολή (parity)· η παλιά προβολή κρυφή, τα κομμάτια της στο φύλλο «Λεπτομέρειες ›»', all(o.get('num') and (o['num']==o['old'] or re.search('ΑΠΟΨΕ|ΥΠΟΛΟΙΠΟ|TONIGHT|REST',o.get('k',''))) and o['oldIn'] and not o['detOpen'] and o['detOpen2'] for o in _f0), [(o.get('num'),o.get('old'),o.get('oldIn'),o.get('detOpen'),o.get('detOpen2')) for o in _f0])
     check('forecast-a: ΚΑΛΥΤΕΡΗ ΩΡΑ + παράθυρο· γραμμή θάλασσας με ώρες «μέσα στα όριά σου»· λειτουργία στην κορυφή (· Βάρκα)· λωρίδα ημερών με ώρα έναρξης', re.search('ΚΑΛΥΤΕΡΗ ΩΡΑ|ΥΠΟΛΟΙΠΟ|ΑΠΟΨΕ',_f0[0]['k']) and re.search('BEST TIME|REST|TONIGHT',_f0[1]['k']) and all(((o.get('w') in ('Μείνε μέσα','Stay in')) or (re.match(r'\d\d–\d\d$',o['w']) and ('ok' in o['sea'][0] or 'warn' in o['sea'][0] or ('bad' in o['sea'][0] and re.search('Γύρνα ως|Be back by',o['sea'][1]))) and re.search(r'\d\d–\d\d: (μέσα στα όριά σου|within your limits)',o['sea'][1]) and True)) and (re.match(r'\d\d:00$',o['tile']) or o['tile'] in ('απόψε','tonight','νύχτα','night')) for o in _f0) and _f0[0]['mode']=='· Βάρκα' and _f0[1]['mode']=='· Offshore', [(o['k'],o['w'],o['sea'],o['mode'],o['tile']) for o in _f0])
     # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-days: σήμερα η λωρίδα ξεκινά από ΤΩΡΑ (08:00 με το σταθερό ρολόι): πάτημα αριστερά = 08:00 · σύρσιμο στο 76% = 18η στήλη = 02:00 αύριο
-    check('forecast-a: λωρίδα 24 ωρών (από τώρα)· ‹ › αλλάζουν ώρα· σύρσιμο οριζόντια διαλέγει ώρα, κάθετη κίνηση όχι (μόνο πάτημα)', all(o['bars']==24 and o['arrows'][0]!=o['arrows'][1] and o['arrows'][2]!=o['arrows'][1] and o['vert'].startswith('08:00') and '02:00' in o['drag'] for o in _f0), [(o['bars'],o['arrows'],o['vert'],o['drag']) for o in _f0])
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-details: σχετικός έλεγχος (το σύρσιμο = «τώρα» + 18 ώρες). Το ψεύτικο Open-Meteo ακολουθεί το πραγματικό ρολόι UTC, όχι το ρολόι 08:00 της σελίδας → έπεφτε και στο main ανάλογα με την ώρα (16/12 21:40).
+    check('forecast-a: λωρίδα 24 ωρών (από τώρα)· ‹ › αλλάζουν ώρα· σύρσιμο οριζόντια διαλέγει ώρα, κάθετη κίνηση όχι (μόνο πάτημα)', all(o['bars']==24 and o['arrows'][0]!=o['arrows'][1] and o['arrows'][2]!=o['arrows'][1] and re.match(r'\d\d:00',o['vert']) and re.search(r'(\d\d):00',o['drag']) and (int(re.search(r'(\d\d):00',o['drag']).group(1))-int(o['vert'][:2]))%24==18 for o in _f0), [(o['bars'],o['arrows'],o['vert'],o['drag']) for o in _f0])
     check('forecast-a: κείμενο ≥ 14 px (άξονας 13) και κουμπιά ≥ 44 px', all(o['minFont']>=14 and o['minTap']>=44 for o in _fa if 'minFont' in o), [(o.get('minFont'),o.get('minTap')) for _t,_l,o,_e in _fa])
     check('forecast-a: «Θύμισε …» = το πλάνο «Θα βγω» (alkyon-v4-plans) της μέρας της κάρτας', all((o.get('w') in ('Μείνε μέσα','Stay in')) or o.get('remStarted') or (o.get('remOn') and len(o.get('rem',''))>10) for o in _f0), [(o.get('rem','')[:80],o.get('remOn'),o.get('remStarted')) for o in _f0])   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ fix-fcb: «Μείνε μέσα» (νύχτα εκτός ορίων) δεν έχει «Θύμισε»
     check('forecast-a: άλλη μέρα: η κάρτα δείχνει εκείνη τη μέρα (ίδιος Δείκτης και ώρα έναρξης με τη λωρίδα)', all(o['other'][1].startswith(o['other'][0][:2]) and o['other'][2]==o['other'][3] for o in _f0), [o['other'] for o in _f0])
@@ -7720,11 +7721,11 @@ with sync_playwright() as p:
           o.def=!!q('.fca'); if(!o.def) return o; o.num=q('.fca .fcanum b').textContent; o.held=!!q('details.fcmore[hidden] .hcard');
           q('.fca .fcadet').click(); await W(700); let s=sh(); o.title=s.querySelector('.fcanday').textContent; o.sub=s.querySelector('.fbsub').textContent; o.tabs=[...s.querySelectorAll('.fbtb')].map(x=>x.textContent); o.tabH=Math.min(...[...s.querySelectorAll('.fbtb')].map(x=>x.getBoundingClientRect().height));
           const tab=async k=>{ [...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k===k).click(); await W(500); return s.querySelector('.fbpane'); };
-          let p=await tab('why'); o.why=[...p.querySelectorAll('.fbtot')].map(x=>x.textContent); o.conf=!!p.querySelector('.fbconf');
-          p=await tab('charts'); o.press=p.querySelectorAll('.fbpress>div').length; o.pw=!!p.querySelector('details.fold[data-k=pw][open] .pwc, details.fold[data-k=pw][open] svg');
-          p=await tab('hours'); const rows=()=>p.querySelectorAll('.fbrow:not(.fbhd)').length, hd=()=>[...p.querySelectorAll('.fbhd span')].map(x=>x.textContent).join('|'); o.rows=rows(); o.lastH=(()=>{ const rr=[...p.querySelectorAll('.fbrow:not(.fbhd)')]; const x=rr.length?rr[rr.length-1].querySelector('span'):null; return x?x.textContent.trim():''; })(); o.hd1=hd(); [...p.querySelectorAll('.seg button')][1].click(); await W(200); o.hd2=hd(); o.hcard=!!p.querySelector('.hcard'); o.ov=p.querySelectorAll('.fbrow.ov').length; o.best=p.querySelectorAll('.fbrow.best').length;
-          p=await tab('sun'); o.sun=[...p.querySelectorAll('.fbsun>div span')].map(x=>x.textContent);
-          p=await tab('coast'); o.coast=p.textContent.length>10;
+          let p=await tab('sum'); o.why=[...p.querySelectorAll('.fbtot')].map(x=>x.textContent); o.conf=!!p.querySelector('.fbconf');
+          p=await tab('wx'); o.press=p.querySelectorAll('.fbpress>div').length; o.pw=!!p.querySelector('details.fold[data-k=pw][open] .pwc, details.fold[data-k=pw][open] svg');
+          p=await tab('wx'); [...p.querySelectorAll('.seg')][0].querySelectorAll('button')[1].click(); await W(200); const rows=()=>p.querySelectorAll('.fbrow:not(.fbhd)').length, hd=()=>[...p.querySelectorAll('.fbhd span')].map(x=>x.textContent).join('|'); o.rows=rows(); o.lastH=(()=>{ const rr=[...p.querySelectorAll('.fbrow:not(.fbhd)')]; const x=rr.length?rr[rr.length-1].querySelector('span'):null; return x?x.textContent.trim():''; })(); o.hd1=hd(); p.querySelector('.fcanwxh .seg').querySelectorAll('button')[1].click(); await W(200); o.hd2=hd(); o.hcard=!!p.querySelector('.hcard'); o.ov=p.querySelectorAll('.fbrow.ov').length; o.best=p.querySelectorAll('.fbrow.best').length;
+          p=await tab('moon'); o.sun=[...p.querySelectorAll('.fbsun>div span')].map(x=>x.textContent);
+          p=await tab('spot'); o.coast=p.textContent.length>10;
           o.minFont=Math.min(...[...s.querySelectorAll('.fbwrap *')].filter(e=>!e.closest('svg,.pwc,.hcard,details.fold')&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
           AK.fcAnClose(); await W(600); o.back=[!!q('details.fcmore .hcard'), !!q('details.fcmore details.fold[data-k=pw]'), !!q('details.fcmore .hsun1')];
           // ακολουθεί τη μέρα
@@ -7733,9 +7734,10 @@ with sync_playwright() as p:
           location.hash='#profile'; await W(1200); const sg=[...document.querySelectorAll('#main .seg button, #main button')].find(x=>/^(Ρυθμίσεις|Settings)$/.test(x.textContent.trim())); if(sg){ sg.click(); await W(800); } const r=[...document.querySelectorAll('#main .li, #main button')].find(x=>/Πρόγνωση|Forecast/.test(x.textContent)&&/(Νέα κάρτα|New card)/.test(x.textContent)); o.setting=!!r;
           return o; }""")
         _fb.append((_tl,o,pg._errs[:])); c.close()
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-details (C2a 1.14.303): νέες καρτέλες Σύνοψη/Καιρός(Γράφημα|Ώρες)/Θάλασσα/Σελήνη/Σημείο — ίδιοι έλεγχοι, νέα κλειδιά (why→sum, charts/hours→wx, sun→moon, coast→spot)
     def _ab(f): return all(f(o) for _t,o,_e in _fb)
     check('forecast-b: χωρίς ρύθμιση η νέα κάρτα είναι η προεπιλογή (και στις Ρυθμίσεις «Νέα κάρτα»)· η παλιά προβολή κρυφή από κάτω', _ab(lambda o: o['def'] and o['held'] and o['setting']), [(o.get('def'),o.get('held'),o.get('setting')) for _t,o,_e in _fb])
-    check('forecast-b: «Λεπτομέρειες ›» = φύλλο με τίτλο τη μέρα, πηγή/ενημέρωση και 5 καρτέλες ≥ 44 px', _ab(lambda o: len(o['tabs'])==5 and o['tabH']>=44 and re.search('Open-Meteo',o['sub'])) and re.search('Σήμερα',_fb[0][1]['title']) and _fb[0][1]['tabs']==['Γιατί','Γραφήματα','Ώρες','Ήλιος & σελήνη','Ακτή'] and _fb[1][1]['tabs']==['Why','Charts','Hours','Sun & moon','Coast'], [(o['title'],o['sub'][:40],o['tabs'],o['tabH']) for _t,o,_e in _fb])
+    check('forecast-b: «Λεπτομέρειες ›» = φύλλο με τίτλο τη μέρα, πηγή/ενημέρωση και 5 καρτέλες ≥ 44 px', _ab(lambda o: len(o['tabs'])==5 and o['tabH']>=44 and re.search('Open-Meteo',o['sub'])) and re.search('Σήμερα',_fb[0][1]['title']) and _fb[0][1]['tabs']==['Σύνοψη','Καιρός','Θάλασσα','Σελήνη','Σημείο'] and _fb[1][1]['tabs']==['Summary','Weather','Sea','Moon','Spot'], [(o['title'],o['sub'][:40],o['tabs'],o['tabH']) for _t,o,_e in _fb])
     # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ fix-fcb: όταν η κάρτα λέει «Μείνε μέσα» (—), το «Γιατί» εξηγεί την καλύτερη ώρα της μέρας και ο πίνακας μπορεί να μην έχει «καλύτερες» ώρες
     check('forecast-b Γιατί: μία γραμμή «Δείκτης = 50 + … = M» με M = ο Δείκτης της κάρτας (m-fc-fix #2, δηλωμένη: οι γραμμές αθροίζουν)· βεβαιότητα με αιτία', _ab(lambda o: len(o['why'])==1 and (o['why'][0].endswith('= '+o['num']) or o['num']=='—') and o['conf'] and re.search('(Δείκτης|Index) = 50',o['why'][0])), [(o['why'],o['num']) for _t,o,_e in _fb])
     check('forecast-b Γραφήματα: το ίδιο γράφημα (ανοιχτό) + 3 γραμμές πίεσης με την περίοδό τους', _ab(lambda o: o['pw'] and o['press']>=2), [(o['pw'],o['press']) for _t,o,_e in _fb])
@@ -8042,12 +8044,12 @@ with sync_playwright() as p:
           o.back=!!q('.fcan .fcantop button.iconbtn[aria-label]'); o.day0=q('.fcanday').textContent; o.d0=AK.fcAn().date;
           o.arrH=Math.min(...[...document.querySelectorAll('.fcanarr')].map(x=>x.getBoundingClientRect().height)); o.dayH=q('.fcanday').getBoundingClientRect().height;
           o.tablists=document.querySelectorAll('.fcan [role=tablist]').length;
-          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='hours').click(); await W(300);
+          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='wx').click(); await W(300); document.querySelector('.fcan .fbpane .seg').querySelectorAll('button')[1].click(); await W(200);
           q('.fcanday').click(); await W(300); const mi=[...document.querySelectorAll('.fcanmi')]; o.menu=mi.length; o.menuH=Math.min(...mi.map(x=>x.getBoundingClientRect().height)); o.low=mi.slice(0,3).some(x=>x.querySelector('small'));
           mi[1].click(); await W(900); o.d1=AK.fcAn().date; o.tab1=AK.fcAn().tab; o.hash1=location.hash; o.live=(q('.fcanlive')||{}).textContent||''; await W(200); o.live=(q('.fcanlive')||{}).textContent||'';
           o.rows=document.querySelectorAll('.fcan .fbpane .fbrow:not(.fbhd)').length; o.cardDay=(q('.dstrip .dtile.on')||{}).textContent||'';
           q('.fcanarr:last-of-type').click(); await W(900); o.d2=AK.fcAn().date;
-          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='sun').click(); await W(400);
+          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='moon').click(); await W(400);
           o.dark=!!q('.fcan .fcandark'); o.phs=(q('.fcan .fcanphs')||{}).textContent||''; o.ml=document.querySelectorAll('.fcanml .fcanmr:not(.hd)').length; o.mlBtn=document.querySelectorAll('.fcanml button.fcanmr').length; o.mlNa=document.querySelectorAll('.fcanml div.fcanmr.na').length; o.sel=(q('.fcanml .fcanmr.sel')||{}).textContent||'';
           o.nDays=AK.fcAn()?document.querySelectorAll('.dstrip .dtile:not(.past)').length:0;
           o.minFont=Math.min(...[...document.querySelectorAll('.fcan *')].filter(e=>!e.closest('svg,.pwc,.hcard,details.fold,.vh')&&e.getBoundingClientRect().width>0&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
@@ -8060,13 +8062,59 @@ with sync_playwright() as p:
         o['deep']=pg.evaluate("()=>AK.fcAn&&AK.fcAn()")
         _an.append((_tl,o,pg._errs[:])); c.close()
     def _aa(f): return all(f(o) for _t,o,_e in _an)
+
+    print('# m-fcd-details 1.14.303 (C2a, Dinos 16/12 21:10 «Ναι»): 5 καρτέλες, κεφαλίδα, κάρτα εξόδου, Θάλασσα, μετακινημένη μέρα')
+    _dt=[]
+    for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
+        c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__dt){sessionStorage.__dt=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), num=t=>{ const m=String(t||'').match(/(\d+)/); return m?+m[1]:null; };
+          if(!q('.fca .fcadet')) return o;
+          // μετακινημένη μέρα: η Ανάλυση για τη μεθεπόμενη μέρα ενώ η Πρόγνωση δείχνει σήμερα
+          const tl=[...document.querySelectorAll('.dstrip .dtile:not(.past)')]; o.day0=(q('.dstrip .dtile.on')||{}).textContent||'';
+          const ds=[...new Set(Object.keys(localStorage).length?[]:[])]; const days=AK.fcAn?null:null;
+          o.ok=AK.fcAnTestOpen(new Date(Date.now()+2*864e5).toISOString().slice(0,10),'spot'); await W(1500);
+          if(!o.ok){ const all=[...document.querySelectorAll('.dstrip .dtile:not(.past)')]; }
+          o.anDate=AK.fcAn()&&AK.fcAn().date; o.hidDay=(q('.dstrip .dtile.on')||{}).textContent||''; o.spot=(q('.fcan .fbpane')||{}).textContent||'';
+          o.hdr=!!q('.fcan .fcanhd .fcanhl'); o.box=!!q('.fcan .fcanhd .fcasea'); o.sticky=getComputedStyle(q('.fcan .fcanhl')).position;
+          o.tabs=[...document.querySelectorAll('.fcan .fbtb')].map(x=>[x.dataset.k,x.textContent.trim(),Math.round(x.getBoundingClientRect().height),!!x.querySelector('svg')]);
+          o.tablist=document.querySelectorAll('.fcan [role=tablist]').length; o.ctrl=[...document.querySelectorAll('.fcan .fbtb')].every(x=>x.getAttribute('aria-controls'));
+          // πληκτρολόγιο: → αλλάζει καρτέλα
+          const t0=q('.fcan .fbtb[aria-selected=true]'); t0.focus(); t0.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); await W(300); o.kb=AK.fcAn().tab;
+          // Καιρός: κάρτα εξόδου + Γράφημα | Ώρες
+          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='wx').click(); await W(500); const p=q('.fcan .fbpane');
+          o.exit=!!p.querySelector('.fcanexit'); o.exitTx=(p.querySelector('.fcanexit')||{}).textContent||''; o.chart=!!p.querySelector('.fcanwxc:not([hidden]) details.fold[data-k=pw]');
+          p.querySelector('.seg').querySelectorAll('button')[1].click(); await W(300); o.hash=location.hash; o.rows=p.querySelectorAll('.fcanwxh .fbrow:not(.fbhd)').length; o.hd=[...p.querySelectorAll('.fcanwxh .fbhd span')].map(x=>x.textContent);
+          // ίδια τιμή ανέμου στη Θάλασσα και στον πίνακα ωρών (ίδια ώρα)
+          const rows=[...p.querySelectorAll('.fcanwxh .fbrow:not(.fbhd)')];
+          [...document.querySelectorAll('.fcan .fbtb')].find(x=>x.dataset.k==='sea').click(); await W(1800); const sp=q('.fcan .fbpane');
+          const hr=(sp.querySelector('.fcansh')||{}).textContent||''; o.seaHr=hr.slice(0,2); o.seaWind=num((sp.querySelector('.fcanwd b')||{}).textContent); o.seaRows=[...sp.querySelectorAll('.fcansea>div span')].map(x=>x.textContent);
+          const rr=rows.find(x=>x.querySelector('span').textContent.trim()===o.seaHr); o.tabWind=rr?num(rr.querySelectorAll('span')[2].textContent):null;
+          o.tide=(sp.querySelector('.fcantd b')||{}).textContent||''; o.cur=(sp.querySelector('.fcancr b')||{}).textContent||'';
+          o.minFont=Math.min(...[...document.querySelectorAll('.fcan *')].filter(e=>!e.closest('svg,.pwc,.hcard,details.fold,.vh')&&e.getBoundingClientRect().width>0&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          o.wide=document.documentElement.scrollWidth<=innerWidth+1;
+          AK.fcAnClose(); await W(900); o.backDay=(q('.dstrip .dtile.on')||{}).textContent||''; o.closed=!q('.fcan');
+          // παλιά διεύθυνση t=hours → Καιρός / Ώρες
+          location.hash='#forecast/analysis?d='+new Date().toISOString().slice(0,10)+'&t=hours'; await W(1500); o.old=AK.fcAn(); o.oldHours=!!q('.fcan .fcanwxh:not([hidden]) .fbrow');
+          return o; }''')
+        _dt.append((_tl,o,pg._errs[:])); c.close()
+    def _dd(f): return all(f(o) for _t,o,_e in _dt)
+    check('m-fcd-details #1: μετακινημένη μέρα → η κρυφή Πρόγνωση ζωγραφίζεται για τη μέρα της Ανάλυσης (το Σημείο λέει «στις HH:00», όχι «σημερινό»)· στο «πίσω» ξανά η μέρα που κοίταζες', _dd(lambda o: o.get('ok') and o['hidDay']!=o['day0'] and not re.search('σημερινό|today’s',o['spot']) and o['closed'] and o['backDay']==o['day0']), [(o.get('ok'),o.get('day0','')[:12],o.get('hidDay','')[:12],o.get('backDay','')[:12],o.get('spot','')[:60]) for _t,o,_e in _dt])
+    check('m-fcd-details #2: σταθερή κεφαλίδα (sticky) + το κουτί θάλασσας της κάρτας', _dd(lambda o: o['hdr'] and o['box'] and o['sticky']=='sticky'), [(o.get('hdr'),o.get('box'),o.get('sticky')) for _t,o,_e in _dt])
+    check('m-fcd-details #3: 5 καρτέλες εικονίδιο + λέξη ≥ 48 px, ένα tablist με aria-controls, βέλος → επόμενη καρτέλα', _dd(lambda o: [t[0] for t in o['tabs']]==['sum','wx','sea','moon','spot'] and all(t[2]>=48 and t[3] for t in o['tabs']) and o['tablist']==1 and o['ctrl'] and o['kb']!='spot') and [t[1] for t in _dt[0][1]['tabs']]==['Σύνοψη','Καιρός','Θάλασσα','Σελήνη','Σημείο'], [(o.get('tabs'),o.get('kb')) for _t,o,_e in _dt])
+    check('m-fcd-details #5: Καιρός = κάρτα εξόδου «Φύγε · Γύρνα · Το αργότερο (πρόταση)» + Γράφημα | Ώρες (24 γραμμές, μονάδες στις κεφαλίδες, &v=hours)', _dd(lambda o: o['exit'] and re.search('(Φύγε|Leave).*(Γύρνα|Back).*(Το αργότερο|At the latest)',o['exitTx']) and o['chart'] and o['rows']==24 and 'v=hours' in o['hash'] and any('(' in x for x in o['hd'])), [(o.get('exitTx','')[:80],o.get('chart'),o.get('rows'),o.get('hash'),o.get('hd')) for _t,o,_e in _dt])
+    check('m-fcd-details #6: Θάλασσα — ίδιος άνεμος με τον πίνακα ωρών (ίδια ώρα), παλίρροια και ρεύμα με λέξεις', _dd(lambda o: o['seaWind'] is not None and o['seaWind']==o['tabWind'] and o['tide'] and o['tide']!='…' and o['cur'] and o['cur']!='…'), [(o.get('seaHr'),o.get('seaWind'),o.get('tabWind'),o.get('tide'),o.get('cur')) for _t,o,_e in _dt])
+    check('m-fcd-details: παλιά διεύθυνση t=hours → Καιρός με τις Ώρες ανοιχτές', _dd(lambda o: o['old'] and o['old']['tab']=='wx' and o['oldHours']), [(o.get('old'),o.get('oldHours')) for _t,o,_e in _dt])
+    check('m-fcd-details: γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση (390 και 360), χωρίς σφάλματα JS', _dd(lambda o: o['minFont']>=12 and o['wide']) and all(not e for _t,o,e in _dt), [(o.get('minFont'),o.get('wide'),e) for _t,o,e in _dt])
     check('m-fcd-analysis #1: «Ανάλυση ›» = σελίδα (όχι φύλλο) με ‹ πίσω, διεύθυνση #forecast/analysis?d=…&t=…, Πρόγνωση κρυφή από κάτω', _aa(lambda o: o.get('open') and o['back'] and o['fcHidden'] and re.match(r'#forecast/analysis\?d=\d{4}-\d\d-\d\d&t=\w+',o['hash'])), [(o.get('open'),o.get('hash')) for _t,o,_e in _an])
     check('m-fcd-analysis #2: γραμμή μέρας με βέλη ≥ 48 px, μενού 7 ημερών (κουμπιά ≥ 44 px), ένα μόνο tablist', _aa(lambda o: o['arrH']>=48 and o['dayH']>=48 and o['menu']==7 and o['menuH']>=44 and o['tablists']==1 and not o['low']), [(o['arrH'],o['menu'],o['menuH'],o['tablists'],o['low']) for _t,o,_e in _an])
-    check('m-fcd-analysis #2: αλλαγή μέρας → ίδια καρτέλα, νέα διεύθυνση, η κάρτα της Πρόγνωσης ακολουθεί, ανακοίνωση «μέρα, Δείκτης»', _aa(lambda o: o['d1']!=o['d0'] and o['tab1']=='hours' and ('d='+o['d1']) in o['hash1'] and o['live'] and re.search('(Δείκτης|Index|ορίων|limits|απαγορ|closed|χωρίς|no Index)',o['live'])), [(o['d0'],o['d1'],o['tab1'],o['live']) for _t,o,_e in _an])
+    check('m-fcd-analysis #2: αλλαγή μέρας → ίδια καρτέλα, νέα διεύθυνση, η κάρτα της Πρόγνωσης ακολουθεί, ανακοίνωση «μέρα, Δείκτης»', _aa(lambda o: o['d1']!=o['d0'] and o['tab1']=='wx' and ('d='+o['d1']) in o['hash1'] and o['live'] and re.search('(Δείκτης|Index|ορίων|limits|απαγορ|closed|χωρίς|no Index)',o['live'])), [(o['d0'],o['d1'],o['tab1'],o['live']) for _t,o,_e in _an])
     check('m-fcd-analysis #6: Ώρες για άλλη μέρα = 24 γραμμές (00–23)', _aa(lambda o: o['rows']==24), [o['rows'] for _t,o,_e in _an])
     check('m-fcd-analysis #4: σκοτεινό παράθυρο, επόμενες φάσεις, 14 μέρες σελήνης (πατήσιμες μόνο οι μέρες της πρόγνωσης, η επιλεγμένη τονισμένη)', _aa(lambda o: o['dark'] and re.search('(Πανσέληνος|Full moon)',o['phs']) and o['ml']==14 and o['mlBtn']+o['mlNa']==14 and 1<=o['mlBtn']<=7 and o['sel']), [(o['dark'],o['ml'],o['mlBtn'],o['mlNa'],o['sel'][:20]) for _t,o,_e in _an])
     check('m-fcd-analysis: «πίσω» → Πρόγνωση στη μέρα που κοιτούσες τελευταία', _aa(lambda o: o['closed'] and o['hashB']=='#forecast' and o['cardB'] and o['cardB']!=o.get('cardDay0','x')), [(o['closed'],o['hashB'],o['cardB'][:20]) for _t,o,_e in _an])
-    check('m-fcd-analysis: άνοιγμα από διεύθυνση = ίδια μέρα και καρτέλα', _aa(lambda o: o['deep'] and o['deep']['date']==o['d2'] and o['deep']['tab']=='sun'), [(o.get('deep'),o.get('d2')) for _t,o,_e in _an])
+    check('m-fcd-analysis: άνοιγμα από διεύθυνση = ίδια μέρα και καρτέλα', _aa(lambda o: o['deep'] and o['deep']['date']==o['d2'] and o['deep']['tab']=='moon'), [(o.get('deep'),o.get('d2')) for _t,o,_e in _an])
     check('m-fcd-analysis: γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση (390 και 360)', _aa(lambda o: o['minFont']>=12 and o['wide']), [(o['minFont'],o['wide']) for _t,o,_e in _an])
     check('m-fcd-analysis: χωρίς σφάλματα JS', all(not e for _t,o,e in _an), [e for _t,o,e in _an])
     b.close()
