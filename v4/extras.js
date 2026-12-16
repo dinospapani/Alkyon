@@ -22,6 +22,12 @@ function learnL(pf){ var by={}; try{ B.store.raw('bites').forEach(function(b){ i
   var w=q('wind'), g=q('gust'), v=q('wave'); if(w==null||v==null) return null; var cl=function(x,a,b){ return Math.max(a,Math.min(b,x)); };
   return {wind:cl(Math.round(w),6,30),gust:cl(Math.round(g!=null?g:w*1.5),10,40),wave:cl(Math.round(v*10)/10,0.3,2.5),days:days.filter(function(d){ return d.wind!=null; }).length}; }
 B.limitsLearn=learnL;
+/* m-fc-fish (Dinos 16/12 15:01 «ό,τι προτείνεις»· agent ασφάλειας): προαιρετικά αυστηρότερα όρια τη νύχτα, ΚΛΕΙΣΤΑ από προεπιλογή:
+   άνεμος −1 Bft, ριπές −5 kn, κύμα −25%. Η νύχτα δείχνει πάντα «!» (όχι σκέτο ✓), είτε είναι ανοιχτό είτε όχι. */
+var BFT=[1,4,7,11,17,22,28,34,41,48,56,64];
+function bftDown(kn){ var b=BFT.filter(function(x){ return x<=Math.round(kn); }).length; return b<=1?kn:BFT[b-1]-0.5; }
+B.nightStrict=function(){ return ls.get('alkyon-limits-night',false)===true; };
+B.nightLims=function(L){ return {wind:bftDown(L.wind),gust:Math.max(0,L.gust-5),wave:Math.round(L.wave*0.75*100)/100}; };
 B.limitsCard=function(){
   var U=window.AlkyonUnits, L=getL(), card=h('section',{class:'card limc'});
   function wtxt(kn){ var p=U&&U.windP?U.windP(kn):[String(Math.round(kn)),'kn']; return p[0]+' '+p[1]+(p[1]!=='kn'?' ('+Math.round(kn)+' kn)':''); }
@@ -52,6 +58,8 @@ B.limitsCard=function(){
     row(T('Άνεμος έως','Wind up to'),'wind',6,30,1,wtxt),
     row(T('Ριπές έως','Gusts up to'),'gust',10,40,1,wtxt),
     row(T('Κύμα έως','Waves up to'),'wave',0.3,2.5,0.1,function(v){ return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }),
+    (function(){ var cb=h('input',{type:'checkbox',checked:B.nightStrict()}); cb.addEventListener('change',function(){ ls.set('alkyon-limits-night',cb.checked); setL(getL()); });
+      return h('label',{class:'limnight'},cb,h('span',null,h('b',{text:T('Αυστηρότερα όρια τη νύχτα','Stricter limits at night')}),h('small',{text:T('Άνεμος −1 Bft, ριπές −5 kn, κύμα −25%. Τη νύχτα σε βλέπουν και σε βρίσκουν πιο δύσκολα· πάρε σωσίβιο με φως, PLB, κορδόνι διακοπής και πες σε κάποιον το πλάνο σου.','Wind −1 Bft, gusts −5 kn, waves −25%. At night you are harder to see and to find; take a lifejacket with a light, a PLB, a kill cord, and tell someone your plan.')}))); })(),
     h('p',{class:'note',text:T('Ενδεικτικά. Η απόφαση να βγεις είναι πάντα δική σου: έλεγξε και τον επίσημο καιρό.','Indicative. The decision to go out is always yours: check the official forecast too.')}));
   return card; };
 

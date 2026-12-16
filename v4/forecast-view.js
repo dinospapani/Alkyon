@@ -85,6 +85,7 @@ function LIM(){ try{ return PF.lims(); }catch(e){ return {wind:14,wave:0.9,gust:
 /* γιατί μια ώρα είναι πάνω από τα όρια: «άνεμος 15 kn (όριό σου 14)» */
 function overWhy(q){ var L=LIM(), r=[];
   if(q.code!=null&&q.code>=95) r.push(T('καταιγίδα με κεραυνούς ⚡ (μείνε στη στεριά)','thunderstorm with lightning ⚡ (stay ashore)'));
+  if(q._ngt) r.push(T('νύχτα (αυστηρότερα όρια νύχτας)','night (stricter night limits)'));
   /* αν στρογγυλεμένα βγαίνουν ίδια (π.χ. 0,92 και 0,9 m), γράφει «λίγο πάνω από το όριό σου» */
   function one(lab,v,lim,f){ var a=f(v), b=f(lim); r.push(lab+(a===b?T('λίγο πάνω από το όριο (',' just over the limit (')+b+')':a+T(' (όριό σου ',' (your limit ')+b+')')); }
   if(q.wind!=null&&q.wind>L.wind) one(T('άνεμος ','wind '),q.wind,L.wind,U.wind);
@@ -632,8 +633,11 @@ function spChipList(){ var KB=window.SPKB||[], cur=ls.get('alkyon-advsp',''), ou
   function add(k){ if(!k||seen[k.n]||out.length>=5) return; seen[k.n]=1; out.push(k); }
   if(cur) add(KB.filter(function(k){ return k.n===cur; })[0]);
   var cnt={}; try{ B.store.raw('bites').forEach(function(b){ if(b.deleted||b.miss||!b.species) return; var k=byL[String(b.latin||'').toLowerCase()]||byN[String(b.species).toLowerCase()]; if(k) cnt[k.n]=(cnt[k.n]||0)+1; }); }catch(e){}
-  Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).forEach(function(n){ add(byN[n.toLowerCase()]); });
-  var mo=new Date().getMonth(); if(B.prof()!=='lake') KB.filter(function(k){ return k.m&&k.m[mo]>=3; }).forEach(add);
+  /* m-fc-fish #7: η εποχή πρώτα — τα δικά σου ψάρια ανεβάζουν ένα είδος της εποχής, αλλά είδος εκτός εποχής (μήνας < 2) δεν κρύβει τα είδη της εποχής */
+  var mo=new Date().getMonth(), lake=B.prof()==='lake', inS=function(k){ return lake||!k||!k.m||k.m[mo]>=2; }, own=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; }).map(function(n){ return byN[n.toLowerCase()]; });
+  own.filter(inS).forEach(add);
+  if(!lake) KB.filter(function(k){ return k.m&&k.m[mo]>=3; }).forEach(add);
+  own.filter(function(k){ return !inS(k); }).forEach(add);
   return out; }
 function spChips(){ var cur=ls.get('alkyon-advsp',''), l=spChipList(); if(!l.length) return null;
   var row=h('div',{class:'fcasprow',role:'group','aria-label':T('Βαθμός για είδος','Score for a species')});
@@ -641,7 +645,8 @@ function spChips(){ var cur=ls.get('alkyon-advsp',''), l=spChipList(); if(!l.len
   row.append(mk('',T('Όλα τα ψάρια','All fish'))); l.forEach(function(k){ row.append(mk(k.n,EN&&k.en?k.en:k.n)); }); return row; }
 /* fc-week: «Καλύτερη μέρα της εβδομάδας» πάνω από τη λωρίδα ημερών (η ψηλότερη μέρα μέσα στα όρια, με το παράθυρό της) */
 function bestWeek(fc,td,sel){ var ds=(fc.days||[]).filter(function(x){ return x.date>=td&&x.safe&&x.win&&x.best!=null; }); if(ds.length<2) return null;
-  var b=ds.slice().sort(function(a,c){ return c.best-a.best||(a.date<c.date?-1:1); })[0], lv=lvl(b.best);
+  var so=ds.slice().sort(function(a,c){ return c.best-a.best||(a.date<c.date?-1:1); }), b=so[0], lv=lvl(b.best);
+  if(so[1]&&b.best-so[1].best<5) return null; /* m-fc-fish #5: «Καλύτερη μέρα» μόνο όταν ξεχωρίζει (≥ 5 μονάδες από τη 2η)· αλλιώς δεν υπάρχει μία καλύτερη */
   return h('button',{type:'button',class:'fcabest'+(b.date===sel?' on':''),onclick:function(){ openDay(b.date); }},h('span',{text:T('Καλύτερη μέρα της εβδομάδας','Best day this week')}),
     h('b',{text:B.dayName(b.date,td)+' · '+winTxt(b.win)}),h('i',{class:'sc lv-'+lv,text:String(b.best)})); }
 /* wave-one (Στάδιο Β): «στο σημείο / ανοιχτά» από το B.waveAt όταν διαφέρουν > 0,2 m (αλλιώς η τιμή της Πρόγνωσης, όπως πριν) */
@@ -677,8 +682,10 @@ function pullRefresh(page,ind,go){ var y0=null, d=0;
 /* m-fc-fix2 #2: τα όρια κύματος ελέγχονται με το ΙΔΙΟ κύμα που φαίνεται (στο σημείο × διόρθωσή σου, waveOf).
    Μόνο αυστηρότερα: αν το κύμα που φαίνεται είναι πάνω από το όριο, η ώρα γίνεται «εκτός ορίων»· ποτέ το αντίθετο. Ο Δείκτης (q.score) δεν αλλάζει. */
 function wvGate(fc){ if(!fc||!fc.days||B.prof()==='lake') return; var L=LIM();
-  fc.days.forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q._safe0===undefined) q._safe0=q.safe; var v=wvV(q,fc), over=v!=null&&v>L.wave+1e-9;
-    q.safe=q._safe0===false?false:(over?false:q._safe0); q._wvOver=over&&q._safe0!==false?v:null; });
+  var NS=B.nightStrict&&B.nightStrict()&&B.nightLims?B.nightLims(L):null; /* m-fc-fish: προαιρετικά αυστηρότερα όρια τη νύχτα (κλειστό από προεπιλογή) */
+  fc.days.forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q._safe0===undefined) q._safe0=q.safe; var v=wvV(q,fc), ngt=NS&&d.rise!=null&&d.set!=null&&(q.hr*60+30<d.rise||q.hr*60+30>d.set), LW=ngt?NS.wave:L.wave;
+    var over=(v!=null&&v>LW+1e-9)||(ngt&&((q.wind!=null&&q.wind>NS.wind)||(q.gust!=null&&q.gust>NS.gust)||(v==null&&q.wave!=null&&q.wave>NS.wave)));
+    q.safe=q._safe0===false?false:(over?false:q._safe0); q._wvOver=over&&q._safe0!==false?(v!=null?v:-1):null; q._ngt=!!(ngt&&over&&q._safe0!==false); });
     /* το παράθυρο της μέρας δεν μένει πάνω σε ώρα που βγήκε εκτός ορίων: ξαναβρίσκεται από τις ώρες εντός (ίδιος κανόνας bestRun)· οι βαθμοί των ωρών ίδιοι */
     if(d._w0===undefined) d._w0={win:d.win,best:d.best,safe:d.safe};
     var w0=d._w0, hs=d.hours||[], hit=w0.win&&hs.some(function(q){ return q.hr>=w0.win.s&&q.hr<=w0.win.e&&q._wvOver!=null; });
@@ -699,14 +706,17 @@ function cardA(page,hero,k0,o){
   if(stay) [].forEach.call(ring.querySelectorAll('.gv,.gm'),function(x){ x.remove(); });
   var dn=B.dayName(D.date,td), lab=S.k==='today'?T('ΚΑΛΥΤΕΡΗ ΩΡΑ','BEST TIME'):S.k==='rest'?T('ΥΠΟΛΟΙΠΟ ΣΗΜΕΡΑ','REST OF TODAY'):(S.k==='tonight'||S.k==='tonightBad')?T('ΑΠΟΨΕ','TONIGHT'):S.k==='day'?T('ΚΑΛΥΤΕΡΗ ΩΡΑ','BEST TIME'):UP(dn);
   if(S.k==='moved') lab=UP(dn)+' · '+T('ΚΑΛΥΤΕΡΗ ΩΡΑ','BEST TIME');
+  /* m-fc-fish #3: χωρίς σήμα (όλες οι ώρες της μέρας = 50 + 0) → «Χωρίς σαφές σήμα — μέσες συνθήκες», χωρίς «καλύτερη ώρα» και υπενθύμιση· η βεβαιότητα αφορά μόνο τον καιρό. Δεν αλλάζει ο υπολογισμός. */
+  var sigH=(D.hours||[]).filter(function(q){ return (!isT||q.hr>=nh)&&q.safe!==false&&q.score!=null; }), noSig=!stay&&!CL&&sigH.length>0&&sigH.every(function(q){ return Math.round(q.score)===50; });
+  if(noSig) lab=T('ΧΩΡΙΣ ΣΑΦΕΣ ΣΗΜΑ','NO CLEAR SIGNAL');
   var when=stay?(S.nx?T('Επόμενη ώρα μέσα στα όριά σου: ','Next time within your limits: ')+B.dayName(S.nx.date,td):T('Εκτός ορίων όλη τη μέρα','Over your limits all day')):(isT?(S.k==='tonight'?T('απόψε','tonight'):T('σήμερα','today')):dn)+(W?' · '+(W.e-W.s+1)+T(' ώρ.',' h'):'');
   var sp=spCfg(), chips=h('div',{class:'fcachips'});
   if(sp) chips.append(h('button',{type:'button',class:'fcasp','aria-label':T('Χωρίς είδος-στόχο','No target species'),onclick:function(){ ls.set('alkyon-advsp',''); load(false); }},T('για ','for ')+sp.n+' ✕'));
   var pd=null; try{ pd=!stay?persDay(D,isT):null; }catch(e){} if(pd) chips.append(h('span',{class:'fcafy'},T('Για σένα ','For you '),h('b',{text:String(pd.best)})));
   var cf=null; try{ cf=W?simpleConf({fc:fc,td:td,d:D,pday:Object.assign({},D,{win:W})}):null; }catch(e){}
-  var conf=cf?h('div',{class:'fcaconf cf-'+cf.lv,title:cf.why},h('i',{class:'bars','aria-hidden':'true'},h('b'),h('b'),h('b')),T('Βεβαιότητα: ','Confidence: ')+cf.txt.toLowerCase()):null;
+  var conf=cf?h('div',{class:'fcaconf cf-'+cf.lv,title:cf.why},h('i',{class:'bars','aria-hidden':'true'},h('b'),h('b'),h('b')),(noSig?T('Βεβαιότητα καιρού: ','Weather confidence: '):T('Βεβαιότητα: ','Confidence: '))+cf.txt.toLowerCase()):null;
   card.append(h('div',{class:'fcatop'},ring,h('div',{class:'fcatx'},h('span',{class:'fcak',text:stay?(S.k==='tonightBad'?T('ΑΠΟΨΕ','TONIGHT'):UP(dn)):lab}),
-    h('b',{class:'fcaw',text:CL?T('Απαγορεύεται','Not allowed'):stay?T('Μείνε μέσα','Stay in'):winTxt(W)}),h('span',{class:'fcawhen',text:CL?(spN?spN+T(': ',': '):'')+T('μόνο για επαγγελματίες εδώ','professionals only here'):when}),
+    h('b',{class:'fcaw',text:CL?T('Απαγορεύεται','Not allowed'):stay?T('Μείνε μέσα','Stay in'):noSig?T('Μέσες συνθήκες','Average conditions'):winTxt(W)}),h('span',{class:'fcawhen',text:CL?(spN?spN+T(': ',': '):'')+T('μόνο για επαγγελματίες εδώ','professionals only here'):noSig?(isT?T('Χωρίς σαφές σήμα σήμερα','No clear signal today'):T('Χωρίς σαφές σήμα','No clear signal')):when}),
     stay?null:h('span',{class:'fcalv lv-'+plv,text:lvWord3(plv)}),chips.children.length?chips:null,conf)));
   /* --- γραμμή θάλασσας (πάντα, με τις ώρες της) --- */
   var mx=function(hs,k){ var a=hs.map(function(q){ return q[k]; }).filter(function(v){ return typeof v==='number'; }); return a.length?Math.max.apply(null,a):null; };
@@ -716,15 +726,22 @@ function cardA(page,hero,k0,o){
   wvLoad(); var w2=lake?null:wvMax(whs,fc);
   var vals=[wd!=null?U.wind(wd)+(gs!=null&&gs-wd>=4?T(', ριπές ',', gusts ')+(U.windP?U.windP(gs)[0]:U.wind(gs)):''):null,(!lake&&wv!=null)?(whs.length>1?T('κύμα έως ','waves up to '):T('κύμα ','waves '))+(w2?B.waveTxt(w2,'short'):U.wave(wv)):null].filter(Boolean).join(' · '); /* m-fc-fix2 (ChatGPT): το παράθυρο δείχνει το μέγιστο κύμα του — «έως», για να μη μοιάζει αντίφαση με το «Γιατί» της μίας ώρας */
   var who=lake?T('Συνθήκες','Conditions'):shore?T('Η ακτή σου','Your shore'):T('Θάλασσα','Sea');
-  var seaTxt=bad||stay?who+(W?' '+winTxt(W):'')+T(': εκτός ορίων σου',': over your limits')+((bad&&overWhy(bad))||unsafeWhy(D)?' · '+((bad&&overWhy(bad))||unsafeWhy(D)):''):who+' '+winTxt(W)+T(': μέσα στα όριά σου',': within your limits')+(vals?' · '+vals:'');
+  /* m-fc-fish #4: ασφάλεια στη γραμμή θάλασσας: σκοτάδι, βροχή, νύχτα, χειροτέρευση μετά το παράθυρο → «!» αντί για σκέτο ✓ */
+  var isNightH=function(q){ return D.rise!=null&&D.set!=null&&(q.hr*60+30<D.rise||q.hr*60+30>D.set); };
+  var nightW=!lake&&!bad&&!stay&&whs.some(isNightH), darkAt=!bad&&!stay&&W&&D.set!=null&&W.s*60<D.set&&(W.e+1)*60>D.set?D.set:null;
+  var rainQ=!bad&&!stay?whs.filter(function(q){ return q.code!=null&&((q.code>=51&&q.code<=67)||(q.code>=80&&q.code<=82)); })[0]:null;
+  var wzE=W&&!bad&&!stay?worsens(Object.assign({},D,{win:W,safe:true})):null;
+  var xtra=[darkAt!=null?T('σκοτάδι από ','dark from ')+B.hm(Math.round(darkAt)):null,rainQ?T('βροχή από ','rain from ')+hh(rainQ.hr):null,nightW?T('νύχτα: δύσκολα σε βλέπουν ή σε βρίσκουν','night: harder to be seen or found'):null].filter(Boolean);
+  var seaWarn=nightW||!!wzE;
+  var seaTxt=bad||stay?who+(W?' '+winTxt(W):'')+T(': εκτός ορίων σου',': over your limits')+((bad&&overWhy(bad))||unsafeWhy(D)?' · '+((bad&&overWhy(bad))||unsafeWhy(D)):''):who+' '+winTxt(W)+T(': μέσα στα όριά σου',': within your limits')+(vals?' · '+vals:'')+(xtra.length&&!(bad||stay)?' · '+xtra.join(' · '):'');
   if(CL) card.append(h('div',{class:'fcasea bad',role:'alert'},h('i',{'aria-hidden':'true',text:'⛔'}),h('span',{text:T('Απαγορεύεται','Not allowed')+T(' για ερασιτέχνες εδώ (νόμος)· δεν δίνουμε καλύτερη ώρα. Διάλεξε «Όλα τα ψάρια» ή άλλο είδος.',' for recreational anglers here (law); no best time is given. Pick «All fish» or another species.')})));
   else if(shelOnly&&!stay) card.append(h('div',{class:'fcasea shel',role:'status'},h('i',{'aria-hidden':'true',text:'⚠'}),h('span',{text:who+' '+winTxt(W)+': '+shelTxt(shQ,fc).slice(2)+(vals?' · '+vals:'')})));
-  else card.append(h('div',{class:'fcasea '+(bad||stay?'bad':'ok'),role:bad||stay?'alert':null},h('i',{'aria-hidden':'true',text:bad||stay?'⛔':'✓'}),h('span',{text:seaTxt})));
+  else card.append(h('div',{class:'fcasea '+(bad||stay?'bad':seaWarn?'warn':'ok'),role:bad||stay?'alert':null},h('i',{'aria-hidden':'true',text:bad||stay?'⛔':seaWarn?'!':'✓'}),h('span',{text:seaTxt})));
   /* --- κεχριμπαρί: εκτός ορίων ΠΡΙΝ το παράθυρο (από τώρα) και χειροτέρευση ΜΕΤΑ (§9.4) --- */
   if(W&&!bad){ var amb=[];
     if(isT){ var pre=(D.hours||[]).filter(function(q){ return q.hr>=nh&&q.hr<W.s&&q.safe===false; });
       if(pre.length){ var ow=overWhy(pre[0]); amb.push(winTxt({s:pre[0].hr,e:pre[pre.length-1].hr})+T(' εκτός ορίων σου',' over your limits')+(ow?': '+ow:'')+T(' · βγες μετά τις ',' · go after ')+hh(pre[pre.length-1].hr+1)); } }
-    var wz=worsens(Object.assign({},D,{win:W,safe:true})); if(wz) amb.push(wz+T(' · γύρνα ως τις ',' · be back by ')+hh(+((wz.match(/(\d\d):00/)||[0,W.e+1])[1])));
+    var wz=wzE; if(wz) amb.push(wz+T(' · γύρνα ως τις ',' · be back by ')+hh(+((wz.match(/(\d\d):00/)||[0,W.e+1])[1])));
     amb.forEach(function(t){ card.append(h('p',{class:'fcaamb',text:t})); }); }
   if(D.unc&&D.unc.bad) card.append(h('p',{class:'fcaamb',text:'⚠ '+T('Τα μοντέλα διαφωνούν για τον άνεμο (','The models disagree about the wind (')+D.unc.lo+'–'+D.unc.hi+' kn)'}));
   if(S.k==='moved') card.append(h('p',{class:'fcanote',text:T('Σήμερα δεν μένει ώρα μέσα στα όριά σου με καλό Δείκτη.','No hours left today within your limits with a good Index.')}));
@@ -781,7 +798,7 @@ function cardA(page,hero,k0,o){
   else acts.append(h('button',{type:'button',class:'btn pri',onclick:whereGo},ik('pin'),T('Πού να πάω','Where to go')));
   /* m-fc-fix #10: το κουμπί γράφει την ώρα που ΑΡΧΙΖΕΙ το παράθυρο (η ειδοποίηση έρχεται 1 ώρα πριν)· όχι όταν το παράθυρο έχει ήδη αρχίσει */
   var wStarted=isT&&W&&W.s*60<=nowHr()*60+(st.fc&&st.fc.nowLocal?+st.fc.nowLocal.slice(14,16):0);
-  if(!stay&&W&&D.date>=td&&B.plans&&!wStarted){ var pl=B.plans.get(D.date), rmTxt=(isT?'':new Date(D.date+'T12:00:00').toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'short'}).replace('.','')+' ')+B.pad(W.s)+':00';
+  if(!stay&&!noSig&&W&&D.date>=td&&B.plans&&!wStarted){ var pl=B.plans.get(D.date), rmTxt=(isT?'':new Date(D.date+'T12:00:00').toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'short'}).replace('.','')+' ')+B.pad(W.s)+':00';
     acts.append(h('button',{type:'button',class:'btn fcarem'+(pl?' on':''),title:T('Η ειδοποίηση έρχεται 1 ώρα πριν','The notification comes 1 hour before'),onclick:function(){ var pb=planBtn(D); pb.click(); }},pl?'✓ '+T('Υπενθύμιση για ','Reminder for ')+rmTxt:T('Θύμισε για ','Remind for ')+rmTxt)); }
   card.append(acts);
   /* η παλιά προβολή ολόκληρη κάτω από τις «Λεπτομέρειες» (ως το κομμάτι Β) */
@@ -1071,7 +1088,7 @@ function dayView(page,fc,d){
       try{ new MutationObserver(usync).observe(ug,{subtree:true,attributes:true,attributeFilter:['hidden']}); }catch(e){} var ugh=ug.querySelector(':scope>h2'); if(ugh) ugh.remove(); ug.classList.remove('card'); var ugf=fold('under',T('Κάτω από την επιφάνεια','Below the surface'),T('θερμοκρασία σε βάθος, ρεύμα','temperature at depth, current'),[ug]); page.append(ugf); new MutationObserver(function(){ ugf.hidden=ug.hidden; }).observe(ug,{attributes:true,attributeFilter:['hidden']}); ugf.hidden=ug.hidden; } }
   var ww=workedCard(d); if(ww) page.append(ww); /* v31z545 */
   if(isToday&&B.lastYearCard){ var ly=B.lastYearCard(); if(ly) page.append(ly); }
-  if(isToday&&B.bestDaysCard&&hr){ var bd=B.bestDaysCard({press:hr.pres,wind:hr.wind,wave:hr.waveOff!=null?hr.waveOff:hr.wave,sst:hr.sst,temp:hr.temp}); /* m-fc-fix #11: ανοιχτό κύμα με ανοιχτό (οι παλιές μέρες έχουν το ανοιχτό του μοντέλου) */ if(bd){ var bh=bd.querySelector('h2'), pc=bd.querySelector('.simhead b'); if(bh) bh.remove(); bd.classList.remove('card'); page.append(fold('best',T('Σε σχέση με τις καλύτερες μέρες σου','Compared with your best days'),pc?pc.textContent+T(' ομοιότητα',' similar'):'',[bd])); } }
+  if(isToday&&B.bestDaysCard&&hr){ var bd=B.bestDaysCard({press:hr.pres,wind:hr.wind,wave:hr.waveOff!=null?hr.waveOff:hr.wave,sst:hr.sst,temp:hr.temp,date:d.date,hr:hr.hr}); /* m-fc-fix #11: ανοιχτό κύμα με ανοιχτό (οι παλιές μέρες έχουν το ανοιχτό του μοντέλου) */ if(bd){ var bh=bd.querySelector('h2'), pc=bd.querySelector('.simhead b'); if(bh) bh.remove(); bd.classList.remove('card'); page.append(fold('best',T('Σε σχέση με τις καλύτερες μέρες σου','Compared with your best days'),pc?pc.textContent+T(' ομοιότητα',' similar'):'',[bd])); } }
 
   /* forecast-simple (Dinos 5/12/2026, εκδοχή A): απάντηση πρώτα· όλα τα υπόλοιπα στα «Περισσότερα» (τίποτα δεν χάνεται) */
   var so={d:d,fc:fc,td:td,isToday:isToday,pday:pday,psc:psc,plv:plv,tn:tn,nbt:nbt,nowLn:nowLn};

@@ -887,3 +887,7 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fbsw.ov{background:var(--gate-no)}.fbsw.best{background:var(--idx-text);margin-left:2px}
 .hsun1{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .hsun1 .nmxs{display:inline-flex;flex-wrap:wrap;gap:4px 12px}
+/* m-fc-fish: καλύτερο διάστημα κάθε είδους */
+.sph .spspan{font-weight:600;font-size:13px;color:var(--ink-2)}
+.limnight{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;min-height:48px}.limnight input{width:22px;height:22px;flex:none;margin-top:2px}.limnight span{display:flex;flex-direction:column;gap:2px}.limnight small{color:var(--ink-2);font-size:13px;line-height:1.35}
+.fcasea.warn{background:rgba(227,189,91,.16);border-left:4px solid #E3BD5B}

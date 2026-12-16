@@ -33,6 +33,9 @@ B.fcAdv=function(page,fc,ctx){
   var S=q?A().suggest(D,A().slot(d,q)):{species:[],tech:[]};
   if(!S.species.length) c.append(h('p',{class:'sub',text:B.prof()==='lake'?T('Για λίμνη οι προτάσεις έρχονται από τα δικά σου ψάρια. Καταγράψε μερικά για να εμφανιστούν.','For lakes the suggestions come from your own catches. Log a few to see them.'):T('Δεν υπάρχουν ακόμα προτάσεις για αυτό το προφίλ.','No suggestions for this profile yet.')}));
   else {
+    /* m-fc-fish: κάθε είδος με το καλύτερο διάστημά του εκείνη τη μέρα (σήμερα από τώρα)· στο καλαμάρι και η δύση της σελήνης ως πληροφορία, χωρίς βάρος */
+    var fromH=sel.di===0?nh:null, msetTxt=''; try{ var pl=ctx.place, sm=pl&&window.PF&&PF.sunMoon?PF.sunMoon(d.date,+pl.lat,+pl.lon,Number.isFinite(+fc.tz)?+fc.tz:0):null; if(sm&&sm.mset!=null) msetTxt=T('δύση σελήνης ','moonset ')+B.hm(Math.round(sm.mset)); }catch(e){}
+    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; r._sp=sp?T('καλύτερα ','best ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
     var mx=S.species[0].p, l=h('div',{class:'spl'}), l0=l, rest=null;
     S.species.forEach(function(r,ri){ /* 1.14.42: τα 5 πρώτα· τα υπόλοιπα ανοίγουν με «Περισσότερα είδη» */ if(ri===5){ rest=h('div',{class:'spl'}); l=rest; }
       /* 1.14.43: «Άλλο» δεν λέει τίποτα· από το δόλωμα βγαίνει η πραγματική τεχνική (καλαμαριέρα, σαμπίκι) */
@@ -40,7 +43,7 @@ B.fcAdv=function(page,fc,ctx){
       var tk=r.tech.map(function(x){ return (x==='Άλλο'||x==='Other')&&oth?oth:x; });
       var det=[tk.length?T('Τεχνική: ','Technique: ')+tk.join(', '):'',r.bait.length?T('Δόλωμα: ','Bait: ')+r.bait.join(', '):'',r.depth?T('Βάθος: ','Depth: ')+r.depth:''].filter(Boolean);
       /* 27/11/2026: η γραμμή τεχνικής/δολώματος/βάθους ανοίγει με πάτημα (λιγότερο κείμενο με την πρώτη ματιά)· οι προειδοποιήσεις μένουν πάντα ορατές */
-      l.append(h('div',{class:'sp spx',role:'button',tabindex:'0','aria-expanded':'false',onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},h('div',{class:'sph'},h('b',{text:r.name}),h('span',{class:'splv lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0'),text:lvlTxt(r.p/mx)})),h('span',{class:'bt lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0')},h('i',{style:{width:Math.max(3,Math.round(r.p/mx*100))+'%'}})),
+      l.append(h('div',{class:'sp spx',role:'button',tabindex:'0','aria-expanded':'false',onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},h('div',{class:'sph'},h('b',{text:r.name},spSpanTxt(r)?h('small',{class:'spspan',text:' · '+spSpanTxt(r)}):null),h('span',{class:'splv lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0'),text:lvlTxt(r.p/mx)})),h('span',{class:'bt lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0')},h('i',{style:{width:Math.max(3,Math.round(r.p/mx*100))+'%'}})),
         h('p',{class:'spd',text:det.join('. ')+(det.length?'. ':'')+(r.n?T('Από ','From ')+r.n+T(' δικά σου ψάρια.',' of your catches.'):T('Από γενική γνώση.','From general knowledge.'))}),
         r.warn?h('p',{class:'spw',text:r.warn}):null));
     });

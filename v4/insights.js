@@ -37,7 +37,7 @@ B.costCard=function(){
   c.append(h('p',{class:'foot',text:T('Μετρούν μόνο οι έξοδοι με καταγεγραμμένο κόστος.','Only trips with a recorded cost are counted.')})); return c;
 };
 var VARS=[['press',6,'hPa'],['wind',8,'kn'],['wave',0.8,'m'],['sst',3,'°C'],['temp',5,'°C']];
-function dayTable(){ var D={}; bites().forEach(function(b){ if(!b.date||b.miss) return; var o=D[b.date]||(D[b.date]={date:b.date,n:0,kg:0,v:{}}); o.n+=Math.max(1,Math.floor(+b.cnt)||1); /* nc263: ψάρια, όχι καταχωρήσεις */ o.kg+=b.rel?0:(+b.kg||0);
+function dayTable(){ var D={}; bites().forEach(function(b){ if(!b.date||b.miss) return; var o=D[b.date]||(D[b.date]={date:b.date,n:0,kg:0,v:{}}); o.n+=Math.max(1,Math.floor(+b.cnt)||1); /* nc263: ψάρια, όχι καταχωρήσεις */ o.kg+=b.rel?0:(+b.kg||0); if(b.time&&/^\d\d:/.test(b.time)) (o.hrs=o.hrs||[]).push(+b.time.slice(0,2)); /* m-fc-fish #6 */
     VARS.forEach(function(x){ var k=x[0]; if(b[k]!=null&&!isNaN(+b[k])) (o.v[k]=o.v[k]||[]).push(+b[k]); }); });
   return Object.keys(D).map(function(k){ var o=D[k], m={}; Object.keys(o.v).forEach(function(q){ m[q]=o.v[q].reduce(function(a,b){ return a+b; },0)/o.v[q].length; }); o.m=m; o.nv=Object.keys(m).length; o.score=o.n+o.kg*0.5; return o; }).filter(function(o){ return o.nv>=2; }); }
 /* στάδιο 4: ίδιος κανόνας με πριν (ίσα βάρη, κλίμακα ανά μεταβλητή, τουλάχιστον 2 μεταβλητές), υπολογισμός στο κοινό similar.js */
@@ -46,6 +46,10 @@ function simScore(now,m){ var S=window.AlkyonSim, diff=[], parts=[]; VARS.forEac
 /* now = {press,wind,wave,sst,temp} της ώρας που βλέπεις */
 B.bestDaysCard=function(now){
   var days=dayTable(); if(!now||days.length<5) return null;
+  /* m-fc-fish #6: «Παρόμοια με τις καλές σου μέρες» = ίδια εποχή (±45 μέρες στο έτος) και ίδια ώρα της μέρας (ψάρι ±3 ώρες από την ώρα που βλέπεις), όταν μένουν ≥ 3 μέρες */
+  var doy=function(ds){ var t=new Date(ds+'T12:00:00Z'); return Math.floor((t-Date.UTC(t.getUTCFullYear(),0,1))/864e5); }, cd=function(a,b){ var x=Math.abs(a-b)%365; return Math.min(x,365-x); };
+  if(now.date){ var dn=doy(now.date), ss=days.filter(function(o){ return cd(doy(o.date),dn)<=45; }); if(ss.length>=3) days=ss; }
+  if(now.hr!=null){ var hh=days.filter(function(o){ return (o.hrs||[]).some(function(x){ var d=Math.abs(x-now.hr)%24; return Math.min(d,24-d)<=3; }); }); if(hh.length>=3) days=hh; }
   var good=days.slice().sort(function(a,b){ return b.score-a.score; }).slice(0,Math.max(3,Math.ceil(days.length*0.3)));
   var rows=good.map(function(g){ var r=simScore(now,g.m); return r?{g:g,r:r}:null; }).filter(Boolean); if(!rows.length) return null;
   var avg=rows.reduce(function(a,x){ return a+x.r.p; },0)/rows.length, p=Math.round(avg*100); rows.sort(function(a,b){ return b.r.p-a.r.p; });

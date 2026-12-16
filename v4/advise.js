@@ -46,7 +46,33 @@ function lnTod(e,hr){ var w=e.tod[Math.floor(hr/3)]; return Math.log(0.4+1.2*w);
 function lnMonth(e,mo){ var w=e.m[mo]/3; return Math.log(0.4+1.2*w); }
 function lnSst(e,sst){ if(sst==null) return 0; var lo=e.sst[0], hi=e.sst[1], d=sst<lo?lo-sst:sst>hi?sst-hi:0; var w=clamp(1-d/4,0,1); return Math.log(0.4+1.2*w); }
 function lnWind(e,wc){ if(wc==null) return 0; return Math.log(0.4+1.2*e.w[wc]); }
-function prior(e,x){ return lnTod(e,x.hr)+lnMonth(e,x.month)+lnSst(e,x.sst)+lnWind(e,x.wc); }
+/* m-fc-fish (Dinos 16/12 14:07/15:01/16:43, brief claude/alkyon-m-fc-fish-brief-2026-12-16.md): η ώρα κατατάσσεται με τον ΗΛΙΟ της μέρας
+   (νύχτα / λυκαυγές / μέρα / σούρουπο, ±1 ώρα γύρω από ανατολή/δύση), όχι με 3ωρα ρολογιού· τα βάρη από τα ΥΠΑΡΧΟΝΤΑ tod του είδους:
+   μέρα = μέσος 09–18, λυκαυγές = 06–09, σούρουπο = 18–21, νύχτα = μέσος 21–03. Ο Δείκτης δεν αγγίζεται (μόνο η σειρά των ειδών). */
+function lightPh(x){ if(x.rise==null||x.set==null||x.hr==null) return null; var a=x.hr*60, b=a+60, m=a+30;
+  if(Math.abs(m-x.rise)<=60) return 'dawn'; if(Math.abs(m-x.set)<=60) return 'dusk'; if(m>x.rise&&m<x.set) return 'day'; return 'night'; }
+function todPh(e){ var t=e.tod; return {day:(t[3]+t[4]+t[5])/3,dawn:t[2],dusk:t[6],night:(t[7]+t[0])/2}; }
+var LAT={}; KB.forEach(function(k){ LAT[(k.l||'').toLowerCase()]=k; });
+/* Arndt & Evans 2022, ESM Part 1 (κατηγορία ενήλικων): όπου το tod διαφωνεί, οι τιμές από είδος της ΙΔΙΑΣ κατηγορίας (όχι νέα νούμερα) */
+function phW(e,x){ var l=(e.l||'').toLowerCase(), w=todPh(e), cp=function(lat){ var o=LAT[lat]; return o?todPh(o):null; };
+  if(l==='lagocephalus sceleratus'){ var sg=cp('siganus rivulatus'); if(sg) w.night=sg.night; }            /* DD: ξεκουράζεται στον βυθό τη νύχτα (= σιγανός, DD) */
+  else if(l==='oblada melanura'){ var dx=cp('dentex dentex'); if(dx) w=dx; }                               /* CRE: κυρίως λυκόφως (= συναγρίδα, CRE) */
+  else if(l==='coryphaena hippurus'){ var tr=cp('trachurus mediterraneus'); if(tr) w.night=tr.night; }    /* CAT: τρώει μέρα και νύχτα (= σαφρίδι, CAT) */
+  else if(l==='dicentrarchus labrax'&&x.month!=null&&x.month>=3&&x.month<=8) w.night=w.day;               /* CAT: νυχτόβιο μόνο τον χειμώνα, κυρίως ημερόβιο Απρ–Σεπ */
+  return w; }
+/* μελέτες (πόντοι ≈ 15·ln(λόγος)): πολλαπλασιαστές στη φάση φωτός */
+function studyL(e,x,ph){ var l=(e.l||'').toLowerCase(), m=1, a=x.hr*60, b=a+60;
+  if(l==='dentex dentex'){ if(ph==='night') m=0.5; else if(ph==='dawn'||ph==='dusk') m=1.3; }              /* Frontiers 2022, Sci Rep 2017 */
+  else if(l==='seriola dumerili'){ if(ph==='night') m=0.6; }                                                /* Fishes 8:184 */
+  else if(l==='loligo vulgaris'&&x.set!=null){ if(a<x.set+30&&b>x.set) m=2.6; else if(a<x.set+90&&b>x.set+30) m=2; } /* Cabanellas-Reboredo 2012: 30′ μετά τη δύση ×2,6, μετά ×2 */
+  else if(l==='sepia officinalis'){ if(ph==='dusk'||ph==='night') m=1.5; }
+  else if(l==='octopus vulgaris'){ if(ph==='dawn'||ph==='dusk') m=1.5; else if(x.hr>=0&&x.hr<3) m=0.8; }  /* Anim Biotelem 2024 */
+  else if(l==='epinephelus marginatus'){ if(ph==='dusk') m=1.5; }                                         /* MEPS 325:187 */
+  else if(l==='pterois miles'){ if(ph==='dawn'||ph==='dusk') m=1.3; }
+  return Math.log(m); }
+function lnLight(e,x){ var ph=lightPh(x); if(!ph) return lnTod(e,x.hr); var w=phW(e,x)[ph]; return Math.log(0.4+1.2*w)+studyL(e,x,ph); }
+function prior(e,x){ return lnLight(e,x)+lnMonth(e,x.month)+lnSst(e,x.sst)+lnWind(e,x.wc); }
+B.adviseLight=function(e,x){ var ph=lightPh(x); return {ph:ph,w:ph?phW(e,x)[ph]:null,L:lnLight(e,x)}; }; /* για τα tests */
 function dataL(D,o,x){
   if(!D.H||D.H<2||!o||o.n<2) return 0;
   var F=D.model.factors, r=o.n/D.H, L=0;
@@ -67,10 +93,12 @@ function kbFits(e,p){
   var land=e.t.some(function(t){ return t==='Βυθού'||t==='Spinning'||t==='Ζωντανό δόλωμα'||t==='Άλλο'; });
   return land&&e.d[0]<=30;
 }
+var BFT_RX=/thynnus|bluefin|ερυθρ\S* τον|ερυθροτον/;
 function rank(D,x){
   var out=[], seen={}, P=B.prof(), tot=0;
   KB.forEach(function(e){ seen[e.n]=1; if(!kbFits(e,P)) return; out.push({e:e,o:D.by[e.n],name:e.n,common:e.c}); });
-  Object.keys(D.by).forEach(function(k){ if(!seen[k]){ seen[k]=1; out.push({e:null,o:D.by[k],name:D.by[k].name,common:1}); } });
+  /* m-fc-fish: ο ερυθρός τόνος δεν προτείνεται ποτέ (ερασιτέχνες: Κύπρος απελευθέρωση αμέσως, ΤΑΘΕ 8/2024· Ελλάδα μόνο επαγγελματίες με άδεια· Καν. ΕΕ 2023/2053) */
+  Object.keys(D.by).forEach(function(k){ if(!seen[k]&&!BFT_RX.test(norm(k+' '+(D.by[k].name||'')))){ seen[k]=1; out.push({e:null,o:D.by[k],name:D.by[k].name,common:1}); } });
   out.forEach(function(c){ var n=c.o?c.o.n:0; c.L=lscore(D,c.e,c.o,x); c.s=(n+0.6*c.common)*Math.exp(clamp(c.L,-2,2)); tot+=c.s; });
   out.forEach(function(c){ c.p=tot?c.s/tot:0; });
   return out.sort(function(a,b){ return b.s-a.s; });
@@ -90,7 +118,7 @@ function suggest(D,x){
     var e=r.e, tl=tally(r), tq=topKeys(tl.t,2), bq=topKeys(tl.b,2);
     var dv=r.o?r.o.bites.filter(function(q){ return q.depth!=null&&q.depth!==''; }).map(function(q){ return +q.depth; }):[];
     var depth=dv.length>=3?(window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(Math.round(dv.reduce(function(a,b){ return a+b; },0)/dv.length)):Math.round(dv.reduce(function(a,b){ return a+b; },0)/dv.length)+' m'):(e&&e.d?(window.AlkyonUnits&&AlkyonUnits.depthRange?AlkyonUnits.depthRange(e.d[0],e.d[1]):e.d[0]+'–'+e.d[1]+' m'):'');
-    return {name:e?sName(e):r.name,p:r.p,n:r.o?r.o.n:0,tech:kt(tq.length?tq:(e?e.t.slice(0,2):[])),bait:kt(bq.length?bq:(e?e.b.slice(0,2):[])),depth:depth,warn:e&&e.warn?(EN?e.warn[1]:e.warn[0]):''};
+    return {key:r.name,name:e?sName(e):r.name,p:r.p,n:r.o?r.o.n:0,tech:kt(tq.length?tq:(e?e.t.slice(0,2):[])),bait:kt(bq.length?bq:(e?e.b.slice(0,2):[])),depth:depth,warn:e&&e.warn?(EN?e.warn[1]:e.warn[0]):''};
   });
   var tw={};
   R.slice(0,8).forEach(function(r){ var tl=tally(r), n=r.o?r.o.n:0, a=D.H>=2?n/(n+NEED_A):0, e=r.e, sum=0;
@@ -126,5 +154,12 @@ function species(D,key,fc){
 function speciesList(D){ var m={}; KB.forEach(function(e){ m[e.n]={v:e.n,t:sName(e)}; }); Object.keys(D.by).forEach(function(k){ if(!m[k]) m[k]={v:k,t:D.by[k].name}; });
   return Object.keys(m).map(function(k){ var o=m[k]; o.n=D.by[k]?D.by[k].n:0; return o; }).sort(function(a,b){ return (b.n-a.n)||a.t.localeCompare(b.t,EN?'en':'el'); }); }
 
-B.adv={collect:collect,suggest:suggest,species:species,speciesList:speciesList,slot:slot,model:model,calib:calib,vsMoon:vsMoon,trips:trips,act:act,utcMin:utcMin,PTS:PTS};
+/* m-fc-fish: το καλύτερο διάστημα ενός είδους μέσα σε μια μέρα (ώρες εντός ορίων, από fromHr): η συνεχόμενη σειρά γύρω από το μέγιστο,
+   όσο το είδος μένει κοντά στο καλύτερό του (λόγος ≥ 0,8)· null αν δεν υπάρχει ώρα */
+function spanFor(D,name,d,fromHr){ var e=KB.filter(function(k){ return k.n===name; })[0]||null, o=D.by[name]||null; if(!e&&!o) return null;
+  var hs=(d.hours||[]).filter(function(q){ return q.safe!==false&&(fromHr==null||q.hr>=fromHr); }); if(!hs.length) return null;
+  var L=hs.map(function(q){ return lscore(D,e,o,slot(d,q)); }), mi=0; L.forEach(function(v,i){ if(v>L[mi]) mi=i; });
+  var thr=L[mi]+Math.log(0.8), a=mi, b=mi; while(a>0&&hs[a-1].hr===hs[a].hr-1&&L[a-1]>=thr) a--; while(b<hs.length-1&&hs[b+1].hr===hs[b].hr+1&&L[b+1]>=thr) b++;
+  return {s:hs[a].hr,e:hs[b].hr}; }
+B.adv={spanFor:spanFor,collect:collect,suggest:suggest,species:species,speciesList:speciesList,slot:slot,model:model,calib:calib,vsMoon:vsMoon,trips:trips,act:act,utcMin:utcMin,PTS:PTS};
 })();
