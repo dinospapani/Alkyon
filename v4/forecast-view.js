@@ -659,7 +659,7 @@ B.fcTz=function(){ return st.fc&&typeof st.fc.tz==='number'?st.fc.tz:null; }; /*
 B.fcWaveOf=function(q){ return waveOf(q,st.fc); }; B.fcWaveTxt=function(q,mode){ return wvTxt(q,st.fc,mode); };
 function wvMax(hs,fc){ var s=null, o=null, any=false; hs.forEach(function(q){ var w=waveOf(q,fc); if(!w||w.open==null) return; if(s==null||w.v>s) s=w.v; if(o==null||w.open>o) o=w.open; if(w.diff) any=true; }); return any&&s!=null&&o!=null&&Math.abs(s-o)>0.2?{spot:s,open:o,diff:true}:null; }
 /* m-fc-fix #4: λέξεις θάλασσας κατά WMO/Douglas (ύψος κύματος): ≤ 0,1 ήρεμη · ≤ 0,5 ήπια · ≤ 1,25 λίγος κυματισμός · ≤ 2,5 μέτρια · πάνω ταραγμένη */
-function seaWord(m){ return m==null?'':m<=0.1?T('ήρεμη θάλασσα','calm sea'):m<=0.5?T('ήπια θάλασσα','smooth sea'):m<=1.25?T('λίγος κυματισμός','slight sea'):m<=2.5?T('μέτρια θάλασσα','moderate sea'):T('ταραγμένη θάλασσα','rough sea'); }
+function seaWord(m){ return m==null?'':m<=0.1?T('ήρεμη θάλασσα','calm sea'):m<=0.5?T('ήπια θάλασσα','smooth sea'):m<=1.25?T('θάλασσα με λίγο κυματισμό','slight sea'):m<=2.5?T('μέτρια θάλασσα','moderate sea'):T('ταραγμένη θάλασσα','rough sea'); }
 B.fcSeaWord=seaWord;
 /* score-gate (Λ + Β.4): πύλη θάλασσας ανά ώρα: 'ok' ✓ · 'shel' ⚠ μόνο σε προφυλαγμένα (ανοιχτά > όριο ≥ συντηρητική τιμή σημείου) · 'no' ⛔ */
 /* fc-style (Κ/Λ): σύμβολο θάλασσας κάτω από τον αριθμό της μέρας (✓ / ⚠ μόνο προφυλαγμένα / ⛔), πάντα με title σε λέξεις */

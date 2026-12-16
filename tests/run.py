@@ -4033,7 +4033,7 @@ with sync_playwright() as p:
           const det=document.querySelector('.fca .fcadet'); if(det){ det.click(); await W(800); const s=document.querySelector('.sheet.on'); const wb=s&&[...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why'); if(wb){ wb.click(); await W(600); } o.why=s?s.innerText:''; }
           return o; }""")
         if not _sp:
-            check('score-gate: «Γιατί» με τον νέο Δείκτη: «Τσίμπημα = 50 ± … πόντοι ψαριών» και «Θάλασσα (χωριστά)»', 'Τσίμπημα = 50' in r.get('why','') and 'Θάλασσα (χωριστά)' in r.get('why','') and 'σε κλίμακα' in r.get('why',''), r.get('why','')[:600])
+            check('score-gate: «Γιατί» με τον νέο Δείκτη: «Δείκτης = 50 ± …» (m-fc-fix, δηλωμένη: αθροίζει, χωρίς «σε κλίμακα») και «Θάλασσα (χωριστά)»', 'Δείκτης = 50' in r.get('why','') and 'Θάλασσα (χωριστά)' in r.get('why','') and 'σε κλίμακα' not in r.get('why',''), r.get('why','')[:600])
             check('score-gate: πύλη θάλασσας: μέσα στα όρια ✓ (ok)· καταιγίδα/άνεμος ⛔ (no)· κύμα χωρίς εκτίμηση ακτής ⛔ (όχι ⚠)', r['g']==['ok','no','no','no'], r['g'])
         else:
             check('score-gate: είδος μόνο για επαγγελματίες (Ξιφίας, Κύπρος) → «Απαγορεύεται», ⛔ στις μέρες, καμία καλύτερη ώρα', 'Απαγορεύεται' in r['card'] and 'για ερασιτέχνες' in r['card'] and '⛔' in ''.join(r['tiles']) and 'ΚΑΛΥΤΕΡΗ ΩΡΑ' not in r['card'], (r['card'][:300],r['tiles']))
@@ -4163,7 +4163,7 @@ with sync_playwright() as p:
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), q=s=>document.querySelector(s), o={}; if(!q('.fca')) return o; o.num=q('.fca .fcanum b').textContent; q('.fca .fcadet').click(); await W(700);
           const s=q('.sheet.on.fbsheet'); [...s.querySelectorAll('.fbtb')].find(x=>x.dataset.k==='why').click(); await W(500); o.why=[...s.querySelectorAll('.fbpane .fbtot')].map(x=>x.textContent); return o; }""")
-        check('fix-fcb ('+_now[11:16]+' UTC): «Δείκτης = … = N» στο «Γιατί» = ο αριθμός της κάρτας (ή «—» = μείνε μέσα)', r.get('num') and len(r.get('why',[]))==2 and (r['why'][1].endswith('= '+r['num']) or r['num']=='—'), r)
+        check('fix-fcb ('+_now[11:16]+' UTC): «Δείκτης = … = N» στο «Γιατί» = ο αριθμός της κάρτας (ή «—» = μείνε μέσα)', r.get('num') and len(r.get('why',[]))==1 and (r['why'][0].endswith('= '+r['num']) or r['num']=='—'), r)   # m-fc-fix (δηλωμένη): μία γραμμή «Δείκτης = 50 + … = N»
         check('fix-fcb ('+_now[11:16]+' UTC): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# cyz-p2 1.14.279 (έλεγχος 13/12 Z3–Z5): όλα τα κείμενα διέλευσης · PS ξαναζωγραφίζεται όταν έρθουν οι ζώνες · ελευθέρωση blob URL')
     c=ctx(b,lang='el'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dls-test','1');}")

@@ -19,7 +19,7 @@ test('#2 «Γιατί»: οι γραμμές αθροίζουν ακριβώς �
 });
 test('#4 λέξεις θάλασσας κατά WMO: 0,7 m = λίγος κυματισμός, όχι «μέτρια»', () => {
   const src = V.slice(V.indexOf('function seaWord('), V.indexOf('B.fcSeaWord=')); const seaWord = new Function('T', src + '; return seaWord;')((a) => a);
-  assert.equal(seaWord(0.05), 'ήρεμη θάλασσα'); assert.equal(seaWord(0.4), 'ήπια θάλασσα'); assert.equal(seaWord(0.7), 'λίγος κυματισμός'); assert.equal(seaWord(1.6), 'μέτρια θάλασσα'); assert.equal(seaWord(3), 'ταραγμένη θάλασσα');
+  assert.equal(seaWord(0.05), 'ήρεμη θάλασσα'); assert.equal(seaWord(0.4), 'ήπια θάλασσα'); assert.equal(seaWord(0.7), 'θάλασσα με λίγο κυματισμό'); assert.equal(seaWord(1.6), 'μέτρια θάλασσα'); assert.equal(seaWord(3), 'ταραγμένη θάλασσα');
 });
 test('#1 ένα κύμα: κάρτα, λωρίδα, Ώρες, ανά ώρα, Γιατί και Είδη από το ίδιο waveOf', () => {
   for (const s of ["wv=mxW(whs,fc)", "var wtq=lake?'':wvTxt(q,fc,'short')", "var v=wvV(q,st.fc); return v!=null?U.waveP(v)", "var wo=waveOf(hr)", "wv=waveOf(pk,fc)?wvTxt(pk,fc)"]) assert.ok(V.includes(s), s);
