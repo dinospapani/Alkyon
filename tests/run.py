@@ -574,7 +574,8 @@ with sync_playwright() as p:
     check('χωρίς τη λαβή στη δεξιά άκρη (1.9.7)', pg.evaluate("()=>!document.querySelector('.mcedge')"), None)
     g=pg.evaluate("()=>[[...document.querySelectorAll('.mcpan .mcgrp>h4, .mcpan .mcacc>summary .mcst')].map(e=>e.textContent), [...document.querySelectorAll('.mcg3 .mctile b')].map(e=>e.textContent)]")
     # map-menu 1.14.216 (Κ1.49, δηλωμένη αλλαγή test): νέες ομάδες και σειρά — Έτοιμα · Πού να πάω · Καιρός · Θάλασσα · Βυθός και βάθη · Κανόνες και πλοήγηση · Τα δικά μου · Εργαλεία · Ενέργειες · Χάρτης · Υπόμνημα
-    ORD=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Ενέργειες','Χάρτης','Υπόμνημα']
+    # m-layers-menu (δηλωμένη αλλαγή test): οι «Ενέργειες» μπήκαν μέσα στα «Εργαλεία»
+    ORD=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Χάρτης','Υπόμνημα']
     check('μενού: ομάδες σε σειρά (Έτοιμα … Εργαλεία, Ενέργειες, Χάρτης, Υπόμνημα) και εργαλεία χωρίς στρώματα', all(x in g[0] for x in ORD) and [g[0].index(x) for x in ORD]==sorted(g[0].index(x) for x in ORD) and 'Βάθη θάλασσας' not in g[0] and 'Χάρτης και βάθη' not in g[0] and 'Καιρός και θάλασσα' not in g[0] and 'Χάρακας' in g[1] and not any('Σταθμοί' in x or 'Λιμάνια' in x for x in g[1]), g)
     pg.evaluate("()=>document.querySelectorAll('.mcg5 .mctile')[2].click()"); pg.wait_for_timeout(500)
     check('όλες οι ομάδες του μενού ανοιγοκλείνουν (1.9.7)', pg.evaluate("()=>document.querySelectorAll('.mcpan details.mcacc').length>=6&&!document.querySelector('.mcpan .mcgrp>h4')"), None)
@@ -2890,7 +2891,7 @@ with sync_playwright() as p:
     check('Καλύτερα σημεία: βεβαιότητα από τα δεδομένα του σημείου (με κύμα, νερό, χλωροφύλλη χωρίς βυθό: μέτρια· χωρίς αυτά: χαμηλή) (stage4)', sorted(x[0] for x in r['res']['top'])==['low','medium'], r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.closeSheet&&AK.closeSheet(); await W(400); document.querySelector('button[aria-label="Στρώματα"]').click(); await W(1200);
       const sh=[...document.querySelectorAll('.sheet.on')].pop(); const P=k=>sh.querySelector('.lprb[data-pre="'+k+'"]'); const on=k=>{ const t=sh.querySelector('.ltile[data-fk="l:'+k+'"]'); return t?t.getAttribute('aria-pressed'):'none'; };
-      const keys=['sst','chl','cur','depth','relief','wave','wind','shoal','rainfc','nav','best']; const st=()=>keys.map(k=>k+'='+on(k)).join(' ');
+      const keys=['sst','chl','cur','depth','relief','wave','wind','shoal','rain','nav','best']; /* m-layers-menu: ένα «Βροχή» */ const st=()=>keys.map(k=>k+'='+on(k)).join(' ');
       P('troll').click(); await W(1500); const a=st(), ap=P('troll').getAttribute('aria-pressed');
       P('clean').click(); await W(1500); const b=st(), bp=P('clean').getAttribute('aria-pressed');
       return {names:[...sh.querySelectorAll('.lprb')].map(x=>x.textContent), a, ap, b, bp}; }""")
@@ -3367,7 +3368,7 @@ with sync_playwright() as p:
     check('Γλώσσα: η επιλογή φαίνεται μόνο για Κύπρο/Ελλάδα (Προφίλ και πρώτη οθόνη)· στρώμα «Βροχή, καταιγίδες»· κύμα όχι πάνω σε μακρινή στεριά· προφόρτωση· «Ανανέωση» εικονίδιο (1.14.62)',
       l1[:3]==[False,'Appearance',False] and l2[:3]==[True,'Appearance and language',True] and l3[0] is True and not (l1[3] or l2[3] or l3[3])
       and t0==[False,False] and t1==[True,True] and not te
-      and "tile('rainfc'" in mv and 'hourly=precipitation,weather_code' in mv and 'ML.isLand(la,lo)' in ss and 'loadRegion(b)' in ss and 'pxMem[u]' in wm and "class:'oprf'" in op, [l1,l2,l3,t0,t1,te]); 
+      and "tile('rain'" in mv and 'hourly=precipitation,weather_code' in mv and 'ML.isLand(la,lo)' in ss and 'loadRegion(b)' in ss and 'pxMem[u]' in wm and "class:'oprf'" in op, [l1,l2,l3,t0,t1,te]); 
 
     print('# 1.14.66 φως φεγγαριού στο ψάρι')
     c=ctx(b,lang='en'); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
@@ -5024,7 +5025,11 @@ with sync_playwright() as p:
           document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(200);
           const sea=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Θάλασσα|Sea)$/.test(d.querySelector('.mcst').textContent));
           o.tiles=sea?[...sea.querySelectorAll('.ltile b')].map(b=>b.textContent):[];
-          for(const k of ['gsat','ganom','gchl']){ const t=sea&&sea.querySelector('.ltile[data-fk="l:'+k+'"]'); if(t) t.click(); await W(300); }
+          /* m-layers-menu (δηλωμένη αλλαγή test): «Δορυφόρος (χθες)» στην ομάδα Χάρτης· «Νερό vs κανονικό» = «Νερό › Απόκλιση»· «Τροφή (NASA)» έφυγε (η τροφή από το Copernicus) */
+          const mapg=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/^(Χάρτης|Map)$/.test(d.querySelector('.mcst').textContent)); o.mapTiles=mapg?[...mapg.querySelectorAll('.ltile b')].map(b=>b.textContent):[];
+          const gs=mapg&&mapg.querySelector('.ltile[data-fk="l:gsat"]'); if(gs) gs.click(); await W(300);
+          const ws=sea&&sea.querySelector('.ltile[data-fk="l:sst"]'); if(ws) ws.click(); await W(400); const seg=sea&&sea.querySelector('.lsst'); o.seg=seg?seg.textContent:''; const an=seg&&[...seg.querySelectorAll('button')].find(b=>/Απόκλιση|Difference/.test(b.textContent)); if(an) an.click(); await W(500);
+          o.cfg=JSON.parse(localStorage.getItem('alkyon-v4-map')||'{}');
           document.querySelector('.mcdim').click(); await W(1500);
           o.leg=(document.querySelector('.gibsleg')||{}).innerText||''; o.legVis=!!document.querySelector('.gibsleg:not([hidden])');
           o.y1=AK.gibsUrl('gsat'); o.y2=AK.gibsUrl('ganom');
@@ -5032,9 +5037,9 @@ with sync_playwright() as p:
         u=' '.join(GU); EL=lang=='el'
         import datetime as _d
         y1=(_d.datetime.utcnow()-_d.timedelta(days=1)).strftime('%Y-%m-%d'); y2=(_d.datetime.utcnow()-_d.timedelta(days=2)).strftime('%Y-%m-%d')
-        check('gibs ('+lang+'): 3 νέα πλακίδια στη «Θάλασσα»', all(x in r['tiles'] for x in (['Δορυφόρος (χθες)','Νερό vs κανονικό','Τροφή (NASA)'] if EL else ['Satellite (yesterday)','Water vs normal','Food (NASA)'])), r)
+        check('gibs ('+lang+'): «Δορυφόρος (χθες)» στον Χάρτη· «Νερό» με διακόπτη Πραγματική/Απόκλιση· χωρίς «Τροφή (NASA)» και «Νερό vs κανονικό»', ('Δορυφόρος (χθες)' if EL else 'Satellite (yesterday)') in r['mapTiles'] and ('Απόκλιση' if EL else 'Difference') in r['seg'] and r['cfg'].get('ganom') and not any(x in r['tiles'] for x in ('Τροφή (NASA)','Νερό vs κανονικό','Food (NASA)','Water vs normal')), r)
         check('gibs ('+lang+'): ζητά GIBS WMTS με σωστό layer και ημερομηνία (χθες / προχθές) και δείχνει υπόμνημα −3…+3°',
-              'VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/'+y1 in u and 'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/'+y2 in u and 'VIIRS_NOAA20_Chlorophyll_a/default/'+y1 in u and r['legVis'] and '+3°' in r['leg'], [r,u[:300]])
+              'VIIRS_NOAA20_CorrectedReflectance_TrueColor/default/'+y1 in u and 'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies/default/'+y2 in u and r['legVis'] and '+3°' in r['leg'], [r,u[:300]])
         r2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); localStorage.setItem('alkyon-v4-sstsrc',JSON.stringify('sat')); AK.sst.set(true); AlkyonCore.map().setView([40,-30],6,{animate:false}); await W(2500);
           return [(document.querySelector('.sstleg')||{}).innerText||'']; }""")
         check('gibs ('+lang+'): «Νερό › Δορυφόρος» στον Ατλαντικό → NASA MUR (GIBS)', 'GHRSST_L4_MUR_Sea_Surface_Temperature/default/'+y2 in ' '.join(GU) and 'MUR' in r2[0], [r2,' '.join(GU)[-300:]])
@@ -5096,7 +5101,7 @@ with sync_playwright() as p:
           const t=[...document.querySelectorAll('.mcg3 .mctile')].find(x=>/Τομή βυθού|Seabed section/.test(x.textContent)); if(t) t.click(); await W(1800);
           const s=AK.section&&AK.section.state&&AK.section.state(); o.sec=!!(s&&s.lat); o.dlat=s?Math.abs(s.lat-c0.lat):9; o.dlng=s?Math.abs(s.lon-c0.lng):9; if(AK.section) AK.section.close(); await W(300);
           return o; }""")
-        G=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Ενέργειες','Χάρτης','Υπόμνημα'] if L else ['Presets','Weather','Sea','Seabed and depths','Rules and navigation','My data','Tools','Actions','Map','Legend']
+        G=['Έτοιμα','Καιρός','Θάλασσα','Βυθός και βάθη','Κανόνες και πλοήγηση','Τα δικά μου','Εργαλεία','Χάρτης','Υπόμνημα'] if L else ['Presets','Weather','Sea','Seabed and depths','Rules and navigation','My data','Tools','Map','Legend']  # m-layers-menu: Ενέργειες μέσα στα Εργαλεία
         ok=all(x in r['groups'] for x in G) and [r['groups'].index(x) for x in G]==sorted(r['groups'].index(x) for x in G)
         check(('ΕΛ' if L else 'EN')+': μενού χάρτη σε 10+ ομάδες με τη νέα σειρά, ΕΝΑ «Έτοιμα» (5 έτοιμα, χωρίς το παλιό), «Πηγές χάρτη» στο Υπόμνημα', ok and r['presets']==0 and r['lprb']==5 and r['src'], r)
         check(('ΕΛ' if L else 'EN')+': Εργαλεία: «Τομή βυθού» μέσα, «Ειδοποιήσεις» και «Πηγές χάρτη» έξω· η Τομή έφυγε από τις Ενέργειες', any(x==('Τομή βυθού' if L else 'Seabed section') for x in r['tools']) and not any(x in ('Ειδοποιήσεις','Notifications','Πηγές χάρτη','Map sources') for x in r['tools']) and not r['asect'], r)
@@ -7908,6 +7913,27 @@ with sync_playwright() as p:
     r2=pg.evaluate("""()=>{ const e=document.querySelector('div.wxtop'), w=AlkyonWindMap; return {back:w.idx()===w.nowIdx(), closed:getComputedStyle(e.querySelector('.wttrack')).display==='none'}; }""")
     check('m-topcard-trip: «Τώρα ▾» ανοίγει την ταινία με αντίστροφη μέτρηση· μελλοντική ώρα με σήμα· 20″ χωρίς άγγιγμα → πίσω στο τώρα και κλείνει',
           r and r['btn'] and r['open'] and r['cd'] and r['fut']==5 and r['badge'] and r2['back'] and r2['closed'] and not pg._errs, [r,r2,pg._errs]); c.close()
+
+    print('# m-layers-menu (1.14.295, Dinos 16/12 08:34 «Ναι»): ένα «Βροχή» · ένα «Νερό» (Πραγματική/Απόκλιση) · μία «Τροφή» · Σκιές/Σημεία βυθού · ρυθμίσεις στο Προφίλ › Χάρτης · «N ενεργά» · κανείς δεν χάνει στρώμα')
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));if(!sessionStorage.__lm){sessionStorage.__lm=1;localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',gchl:true,cloudfc:true,ganom:true,spots:true,fish:false,zones:true}));localStorage.setItem('alkyon-v4-favs',JSON.stringify(['l:rainfc','l:gchl','l:cloudfc','l:ganom','q:wind']));}")
+    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; o.cfg=JSON.parse(localStorage.getItem('alkyon-v4-map'));
+      document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300);
+      const grp=t=>[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>d.querySelector('.mcst').textContent===t);
+      const tiles=d=>d?[...d.querySelectorAll('.ltile b')].map(b=>b.textContent):[];
+      o.wx=tiles(grp('Καιρός')); o.sea=tiles(grp('Θάλασσα')); o.bed=tiles(grp('Βυθός και βάθη')); o.map=tiles(grp('Χάρτης'));
+      o.groups=[...document.querySelectorAll('.mcpan details.mcacc .mcst')].map(x=>x.textContent); o.cnt=[...document.querySelectorAll('.mcpan summary .mcon')].map(x=>x.hidden?'':x.textContent).filter(Boolean);
+      o.favs=[...document.querySelectorAll('.mcfav .mctile b')].map(b=>b.textContent); o.set=!!document.querySelector('.mcpan .lmset'); o.legRows=document.querySelectorAll('.mcpan .legend .lgrow').length;
+      o.fishLeg=[...document.querySelectorAll('.mcpan .legend .lgrow')].some(x=>/Λαβράκια/.test(x.textContent)); o.zoneLeg=[...document.querySelectorAll('.mcpan .legend .lgrow')].some(x=>/Απαγόρευση αλιείας/.test(x.textContent));
+      document.querySelector('.mcdim').click(); await W(400); location.hash='#profile'; await W(1200); AK.mapSettings(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.prof=sh?sh.textContent:''; return o; }""")
+    check('m-layers-menu: Καιρός = Άνεμος · Βροχή, καταιγίδες · Σταθμοί · Σύννεφα (δορυφόρος) — χωρίς «Βροχή (ραντάρ)», «Σύννεφα (πρόγνωση)», «Κάρτα καιρού»',
+          r and r['wx']==['Άνεμος','Βροχή, καταιγίδες','Σταθμοί','Σύννεφα (δορυφόρος)'] and not pg._errs, [r and r['wx'],pg._errs])
+    check('m-layers-menu: Θάλασσα χωρίς «Τροφή (NASA)» / «Νερό vs κανονικό» / «Δορυφόρος (χθες)» (πήγε στον Χάρτη)· βυθός «Σκιές βυθού» + «Σημεία βυθού»',
+          r and 'Τροφή' in r['sea'] and 'Νερό' in r['sea'] and not any(x in r['sea'] for x in ('Τροφή (NASA)','Νερό vs κανονικό','Δορυφόρος (χθες)')) and 'Δορυφόρος (χθες)' in r['map'] and 'Σκιές βυθού' in r['bed'] and 'Σημεία βυθού' in r['bed'], r)
+    check('m-layers-menu: χωρίς ομάδα «Ενέργειες» · μετρητής «N ενεργά/ενεργό» · γραμμή «Ρυθμίσεις χάρτη ›» · Προφίλ › Χάρτης με σταυρό, κουμπιά αριστερά, άνεμο στη στεριά',
+          r and 'Ενέργειες' not in r['groups'] and r['cnt'] and all(('ενεργά' in x or 'ενεργό' in x) for x in r['cnt']) and r['set'] and 'Σταυρός' in r['prof'] and 'Κουμπιά αριστερά' in r['prof'] and 'Άνεμος πάνω από τη στεριά' in r['prof'], r)
+    check('m-layers-menu: κανείς δεν χάνει στρώμα — gchl→Τροφή, cloudfc→Σύννεφα (δορυφόρος), ganom μένει (Νερό › Απόκλιση)· αγαπημένα με παλιά κλειδιά → νέα πλακίδια· υπόμνημα μόνο για ό,τι είναι ανοιχτό',
+          r and r['cfg'].get('chl') and not r['cfg'].get('gchl') and r['cfg'].get('cloudsat') and not r['cfg'].get('cloudfc') and r['cfg'].get('ganom') and all(x in r['favs'] for x in ('Βροχή, καταιγίδες','Τροφή','Σύννεφα (δορυφόρος)','Νερό')) and not r['fishLeg'] and r['zoneLeg'], r); c.close()
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u

@@ -305,6 +305,20 @@ function themeLab(v){ return {auto:T('Αυτόματο (όπως το κινητ
 function themeSet(v){ ls.set('alkyon-theme',v); var r=document.documentElement; if(r.classList.contains('night')) return; if(v==='auto') r.removeAttribute('data-theme'); else r.setAttribute('data-theme',v);
   try{ var dk=v==='dark'||(v==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches); [].forEach.call(document.querySelectorAll('meta[name=theme-color]'),function(m){ m.setAttribute('content',dk?'#06171F':v==='sun'?'#FFFFFF':'#E9F0EF'); }); }catch(e){}
   B.emit('store','alkyon-theme'); }
+/* m-layers-menu (16/12/2026): Ρυθμίσεις › Χάρτης — οι ρυθμίσεις που ήταν μέσα στα στρώματα (άνεμος πάνω από τη στεριά, σταυρός, κουμπιά αριστερά, κάρτα καιρού)
+   μαζί με το «η οθόνη αλλάζει μόνη της». Αν ο χάρτης έχει φορτωθεί, αλλάζει αμέσως (B.mapSet / B.landWx)· αλλιώς γράφεται και ισχύει στο άνοιγμα. */
+B.mapSettings=function(){ var mc=ls.get('alkyon-v4-map',{})||{};
+  function tg(lab,sub,on,fn){ var i=h('input',{type:'checkbox',checked:!!on}); i.addEventListener('change',function(){ fn(i.checked); }); return h('label',{class:'tg',style:'padding:10px 14px'},i,h('span',null,h('b',{text:lab}),sub?h('small',{class:'tgs',text:sub}):null)); }
+  var lw=ls.get('alkyon-v4-landwx','mid'); if(lw!=='faint'&&lw!=='full') lw='mid';
+  var body=h('div',{class:'bform'},
+    h('div',{class:'list'},
+      tg(T('Η οθόνη αλλάζει μόνη της','Screen changes by itself'),T('Σε έξοδο: ΠΗΓΑΙΝΩ πάνω από 6 kn, ΨΑΡΕΥΩ αργά ή με συρτή, ΑΓΚΥΡΑ με συναγερμό άγκυρας','On a trip: UNDERWAY above 6 kn, FISHING slow or trolling, ANCHORED with the anchor alarm'),ls.get('alkyon-v4-automode',true)!==false,function(v){ ls.set('alkyon-v4-automode',v); }),
+      tg(T('Σταυρός','Crosshair'),T('στο κέντρο του χάρτη','in the map centre'),mc.cross!==false,function(v){ if(B.mapSet) B.mapSet('cross',v); else { var c=ls.get('alkyon-v4-map',{})||{}; c.cross=v; ls.set('alkyon-v4-map',c); } }),
+      tg(T('Κουμπιά αριστερά','Buttons on the left'),T('για αριστερόχειρες: στόχευση, στρώματα (και MOB σε έξοδο) στην αριστερή άκρη','for left-handers: locate, layers (and MOB on a trip) on the left edge'),ls.get('alkyon-v4-lefty',false)===true,function(v){ ls.set('alkyon-v4-lefty',v); if(B.colPos) B.colPos(); }),
+      tg(T('Κάρτα καιρού (κλασικός χάρτης)','Weather card (classic map)'),T('πάνω στον χάρτη','on the map'),ls.get('alkyon-v4-mapwx',true)!==false,function(v){ ls.set('alkyon-v4-mapwx',v); })),
+    h('div',{class:'fld'},h('span',{text:T('Άνεμος πάνω από τη στεριά','Wind over land')}),B.seg([['faint',T('Αχνός','Faint')],['mid',T('Κανονικός','Normal')],['full',T('Πλήρης','Full')]],lw,function(v){ if(B.landWx) B.landWx(v); else ls.set('alkyon-v4-landwx',v); },T('Άνεμος πάνω από τη στεριά','Wind over land')),
+      h('small',{class:'wn',text:T('Πόσο φαίνεται το χρώμα του ανέμου πάνω από τη στεριά.','How much the wind colour shows over land.')})));
+  B.sheet({title:T('Χάρτης','Map'),body:body}); };
 function settingsTab(page){
   var sf=ls.get('alkyon-safe',null)||{}, n=Object.assign({on:false},ls.get('alkyon-notify',{}));
   var uLab=function(k){ var v=U&&U.cfg&&U.cfg[k], o=U&&U.options&&U.options[k], m=o&&o.filter(function(x){ return x[0]===v; })[0]; return m?m[1]:v; }, uSum=U&&U.cfg?['wind','wave','depth','temp'].filter(function(k){ return k!=='depth'||U.cfg.depth!=='m'; }).map(uLab).filter(Boolean).join(' · '):'';
@@ -335,9 +349,7 @@ function settingsTab(page){
       h('p',{class:'sub',text:T('«Νέα κάρτα»: η νέα Πρόγνωση σε δοκιμή (μία κάρτα με την απάντηση και λωρίδα ωρών· όλα τα υπόλοιπα στις «Λεπτομέρειες»).','“New card”: the new Forecast on trial (one answer card and an hour strip; everything else under “Details”).')}),
       B.seg([['new',T('Νέα κάρτα','New card')],['simple',T('Απλή','Simple')],['full',T('Πλήρης','Full')]],ls.get('alkyon-fc-a',true)!==false?'new':ls.get('alkyon-v4-fcfull',false)===true?'full':'simple',function(v){ ls.set('alkyon-fc-a',v==='new'); ls.set('alkyon-v4-fcfull',v==='full'); B.emit&&B.emit('store','alkyon-v4-fcfull'); draw(); },T('Πρόγνωση','Forecast')))); }), /* forecast-a: η νέα κάρτα με διακόπτη, η παλιά ως εφεδρεία */
     /* 1.12.2: ο κλασικός χάρτης αφαιρέθηκε· εδώ μένει μόνο το «η οθόνη αλλάζει μόνη της» */
-    row('map',T('Χάρτης','Map'),(ls.get('alkyon-v4-automode',true)!==false)?T('Η οθόνη αλλάζει μόνη της στην έξοδο','Screen changes by itself on trips'):T('Σταθερή οθόνη στην έξοδο','Fixed screen on trips'),null,function(){ var sh;
-      var am=h('input',{type:'checkbox',checked:ls.get('alkyon-v4-automode',true)!==false}); am.addEventListener('change',function(){ ls.set('alkyon-v4-automode',am.checked); B.render&&B.render(); });
-      sh=B.sheet({title:T('Χάρτης','Map'),body:h('div',{class:'list'},h('label',{class:'tg',style:'padding:10px 14px'},am,h('span',null,h('b',{text:T('Η οθόνη αλλάζει μόνη της','Screen changes by itself')}),h('small',{class:'tgs',text:T('Σε έξοδο: ΠΗΓΑΙΝΩ πάνω από 6 kn, ΨΑΡΕΥΩ αργά ή με συρτή, ΑΓΚΥΡΑ με συναγερμό άγκυρας','On a trip: UNDERWAY above 6 kn, FISHING slow or trolling, ANCHORED with the anchor alarm')}))))}); }),
+    row('map',T('Χάρτης','Map'),(ls.get('alkyon-v4-automode',true)!==false)?T('Η οθόνη αλλάζει μόνη της στην έξοδο','Screen changes by itself on trips'):T('Σταθερή οθόνη στην έξοδο','Fixed screen on trips'),null,function(){ B.mapSettings(); }),
     ]);
   var apL=apG.querySelector('.list'), apFirst=apL.firstChild;
   [row('theme',T('Θέμα','Theme'),themeLab(themeGet()),null,function(){ sheetOf(T('Θέμα','Theme'),h('div',{class:'bform'},

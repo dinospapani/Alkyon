@@ -28,6 +28,8 @@ def init(lang, extra):
       )%(json.dumps(lang),extra,COAST)
 TRIP=("localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-prev',start:Date.now()-55*60000,due:Date.now()+3*3600000,route:'Λεμεσός',fish:0}));")
 SC={
+ 'menu1':('', "()=>{ document.querySelector('.mclay').click(); setTimeout(()=>{ [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>{ if(/Καιρός|Weather|Θάλασσα|Sea/.test(d.querySelector('.mcst').textContent)) d.open=true; }); const w=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/Καιρός|Weather/.test(d.querySelector('.mcst').textContent)); w&&w.scrollIntoView(); },900); }", 2200),
+ 'menu2':('', "()=>{ document.querySelector('.mclay').click(); setTimeout(()=>{ [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>{ if(/Βυθός|Seabed|Εργαλεία|Tools/.test(d.querySelector('.mcst').textContent)) d.open=true; }); const w=[...document.querySelectorAll('.mcpan details.mcacc')].find(d=>/Βυθός|Seabed/.test(d.querySelector('.mcst').textContent)); w&&w.scrollIntoView(); },900); }", 2200),
  'plain':('', "()=>{}", 1500),
  'wx':('', "()=>{ const b=[...document.querySelectorAll('.mchips .mchip')]; b[0]&&b[0].click(); setTimeout(()=>b[1]&&b[1].click(),400); }", 6500),
  'fut':('', "()=>{ const b=[...document.querySelectorAll('.mchips .mchip')]; b[0]&&b[0].click(); setTimeout(()=>b[1]&&b[1].click(),400); setTimeout(()=>{ if(window.AK&&AK.wxTrack&&AK.wxTrack.go) AK.wxTrack.go(18); else { const s=document.getElementById('ndWindSl'); if(s){ s.value=String(+s.value+18); s.dispatchEvent(new Event('input',{bubbles:true})); } } },5000); }", 7500),
