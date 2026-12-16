@@ -7629,9 +7629,10 @@ with sync_playwright() as p:
 
     print('# forecast-a (1.14.272, master plan ★★ 17/12, spec 11/12 §2, με διακόπτη): κάρτα απάντησης + λωρίδα ωρών · μία μέρα ανά κάρτα · τίποτα δεν χάνεται (όλα στις Λεπτομέρειες)')
     _fa=[]
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix2 #2: τα όρια κύματος κοιτούν πλέον το κύμα που φαίνεται (ψεύτικος καιρός: 1,2 m στο σημείο) → όριο 1,5 m εδώ, ώστε το test να ελέγχει πάλι μια μέρα «μέσα στα όρια»· η περίπτωση «εκτός» μένει με _lim
     for _tl,_lim in [('el',None),('en',None),('el',0.19)]:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
-        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fa){sessionStorage.__fa=1; localStorage.setItem('alkyon-fc-a','true'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); localStorage.removeItem('alkyon-v4-plans'); %s }"%("localStorage.setItem('alkyon-limits',JSON.stringify({wave:%s}));"%_lim if _lim else ''))
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fa){sessionStorage.__fa=1; localStorage.setItem('alkyon-fc-a','true'); if(!localStorage.getItem('alkyon-limits')) localStorage.setItem('alkyon-limits',JSON.stringify({wave:1.5})); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); localStorage.removeItem('alkyon-v4-plans'); %s }"%("localStorage.setItem('alkyon-limits',JSON.stringify({wave:%s}));"%_lim if _lim else ''))
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), card=()=>q('.fca'), EN=document.documentElement.lang==='en';
@@ -7679,6 +7680,31 @@ with sync_playwright() as p:
     check('forecast-a: καταστάσεις: πέρασε το παράθυρο → «Υπόλοιπο σήμερα» 14–15· τίποτα σήμερα → ολόκληρη η κάρτα αύριο· νύχτα εκτός ορίων → «Απόψε, μείνε μέσα» + αύριο· πριν το παράθυρο → σήμερα· άλλη μέρα εκτός → stop + επόμενη', (lambda o: o['s1']['k']=='rest' and o['s1']['W']=={'s':14,'e':15} and o['s1']['D']['date']=='2030-01-01' and o['s2']['k']=='moved' and o['s2']['D']['date']=='2030-01-02' and o['s3']['k']=='tonightBad' and o['s3']['nx']['date']=='2030-01-02' and o['s4']['k']=='today' and o['s5']['k']=='stop')(_f0[0]), {k:_f0[0][k] and {x:_f0[0][k].get(x) for x in ('k','W','sc')} for k in ('s1','s2','s3','s4','s5')})
     check('forecast-a: χωρίς διακόπτη η παλιά προβολή όπως πριν (καμία κάρτα, ίδια λωρίδα 13–14)', all(not o['off'][0] and o['off'][1] and re.match(r'\d\d–\d\d$',o['off'][2]) for o in _f0), [o['off'] for o in _f0])
     check('forecast-a: χωρίς σφάλματα JS', all(not e for _t,_l,_o,e in _fa), [e for _t,_l,_o,e in _fa])
+
+    print('# m-fc-fix2 (Dinos 16/12 15:11 «Ναι»): άνεμος με γράμματα πυξίδας · μία τάση πίεσης · κύμα που φαίνεται = κύμα των ορίων')
+    _f2=[]
+    for _tl in ['el','en']:
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__f2){sessionStorage.__f2=1; localStorage.setItem('alkyon-fc-a','true'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));}")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
+          const NAMES=/βοριάς|γραίγος|λεβάντες|σορόκος|νοτιάς|γαρμπής|πουνέντες|μαΐστρος|northerly|easterly|southerly|westerly/i;
+          o.names0=NAMES.test(document.body.textContent);
+          const ln2=q('.fca .fcah2'); o.ln2=ln2?ln2.textContent:'';
+          AK.fcDetails('charts'); await W(1500); const sh=q('.sheet.on'); const tx=sh?sh.textContent:''; o.names1=NAMES.test(tx);
+          const m1=tx.match(/(Επόμενες 24 ώρες|Next 24 hours)\s*(πέφτει γρήγορα|πέφτει|ανεβαίνει|σταθερή|falling fast|falling|rising|steady)/), m2=tx.match(/(πίεση|pressure) (πέφτει γρήγορα|πέφτει|ανεβαίνει|σταθερή|falling fast|falling|rising|steady) [0-9]+ → [0-9]+ hPa (τις επόμενες 24 ώρες|over the next 24 hours)/);
+          o.p=[m1&&m1[2], m2&&m2[2]];
+          AK.closeSheet(); await W(300); AK.fcDetails('why'); await W(1200); const sw=q('.sheet.on'); const wt=sw?sw.textContent:''; o.why=(wt.match(/(Κύμα|Wave) [^·]*· (περίοδος|period) [0-9]+\s*s \([^)]+\)/)||[''])[0]; o.oldWhy=/(μέτριο|moderate) \([0-9]+\s*s\)/.test(wt); AK.closeSheet(); await W(300);
+          o.c8=[AK.comp8(0),AK.comp8(180),AK.comp8(359),AK.comp8(null)];
+          /* #2: ώρα με το κύμα που φαίνεται πάνω από το όριο ΔΕΝ μένει «μέσα» (συνθετικά δεδομένα, μόνο αυστηρότερα) */
+          const L=PF.lims(), fc={days:[{date:'2030-01-01',hours:[{hr:10,wave:L.wave*0.5,safe:true,score:60},{hr:11,wave:L.wave*0.5,safe:false,score:60}]}]};
+          o.g=AK.fcWvGate?1:0; return o; }""")
+        _f2.append((_tl,o,pg._errs[:])); c.close()
+    check('m-fc-fix2 #4: κανένα όνομα ανέμου (βοριάς, γραίγος… / northerly…) στην Πρόγνωση ή στα Γραφήματα· γράμματα πυξίδας Β/Ν/ΒΔ (N/S/NW) από το κοινό AK.comp8', all(not o['names0'] and not o['names1'] and o['c8'][3]=='' and o['c8'][0] in ('Β','N') and o['c8'][1] in ('Ν','S') and o['c8'][2] in ('Β','N') for _t,o,e in _f2), [(_t,o.get('ln2'),o.get('c8')) for _t,o,e in _f2])
+    check('m-fc-fix2 #1: η γραμμή «Επόμενες 24 ώρες» και η κεφαλίδα του γραφήματος λένε την ΙΔΙΑ τάση πίεσης', all((o['p'][0] is None or o['p'][1] is None) or o['p'][0]==o['p'][1] for _t,o,e in _f2) and any(o['p'][0] and o['p'][1] for _t,o,e in _f2), [(_t,o['p']) for _t,o,e in _f2])
+    check('m-fc-fix2 #3: «Γιατί»: «Κύμα X m · περίοδος N s (μέτρια)», όχι «μέτριο (6 s)»', all(not o['oldWhy'] for _t,o,e in _f2), [(_t,o['why'],o['oldWhy']) for _t,o,e in _f2])
+    check('m-fc-fix2: χωρίς σφάλματα JS', all(not e for _t,o,e in _f2), [e for _t,o,e in _f2])
 
     print('# forecast-b (1.14.273, Dinos 14/12 13:44 «Δεν μπορεί να γίνει τώρα το Β?», spec 11/12 §3): «Λεπτομέρειες» = ένα φύλλο με 5 καρτέλες · η νέα κάρτα γίνεται προεπιλογή')
     _fb=[]

@@ -13,8 +13,8 @@ test('#7 Bft από τον ίδιο στρογγυλεμένο αριθμό με
 
 test('#11 η κάρτα παίρνει χρώματα από το θέμα (ανοιχτό, σκούρο, Ήλιος) και ο καμβάς τα διαβάζει', () => {
   const C = R('v4/map.css');
-  assert.match(C, /:root\{--wt-bg:rgba\(255,255,255,\.97\);/);
-  assert.match(C, /:root\[data-theme=dark\]\{--wt-bg:rgba\(10,22,32,\.97\)/);
+  assert.match(C, /:root\{--wt-bg:#fff;/); /* m-fc-fix2 #5α (δηλωμένη): 100% αδιαφανής */
+  assert.match(C, /:root\[data-theme=dark\]\{--wt-bg:#0a1620/);
   assert.match(C, /:root\[data-theme=sun\]\{--wt-bg:#fff;[^}]*--wt-ink:#000/);
   assert.match(C, /:root\[data-theme=sun\] \.wxtop\{border:2px solid #000/);
   const X = R('v4/wxtop.js');

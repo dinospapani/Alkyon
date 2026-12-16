@@ -1782,9 +1782,9 @@ body.mapclean .rainbar{display:none!important}
 .wxtop .wtfc.obs.old{background:#B4541A;border-color:#F0A060}
 /* ===== m-topcard-fix (16/12/2026) ===== */
 /* #11: η πάνω κάρτα ακολουθεί το θέμα (μεταβλητές --wt-*: ανοιχτό = λευκή, σκούρο = navy, Ήλιος = άσπρο/μαύρο, περίγραμμα 2 px) */
-:root{--wt-bg:rgba(255,255,255,.97);--wt-bgs:#fff;--wt-ink:#0B1B24;--wt-rgb:11,27,36;--wt-okink:#0E5A3A;--wt-warn:#B07800;--wt-night:rgba(11,27,36,.12);--wt-wave:#0B1B24}
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]){--wt-bg:rgba(10,22,32,.97);--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff} }
-:root[data-theme=dark]{--wt-bg:rgba(10,22,32,.97);--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff}
+:root{--wt-bg:#fff;--wt-bgs:#fff;--wt-ink:#0B1B24;--wt-rgb:11,27,36;--wt-okink:#0E5A3A;--wt-warn:#B07800;--wt-night:rgba(11,27,36,.12);--wt-wave:#0B1B24}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]){--wt-bg:#0a1620;--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff} }
+:root[data-theme=dark]{--wt-bg:#0a1620;--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff}
 :root[data-theme=sun]{--wt-bg:#fff;--wt-bgs:#fff;--wt-ink:#000;--wt-rgb:0,0,0;--wt-okink:#00381f;--wt-warn:#8A5A00;--wt-night:rgba(0,0,0,.14);--wt-wave:#000}
 :root[data-theme=sun] .wxtop{border:2px solid #000;border-top:0;box-shadow:none}
 :root[data-theme=sun] .wxtop :is(.wtsrc,.wtscale,.wtsep){opacity:1;color:#000}

@@ -29,9 +29,14 @@ function draw(){ map=M(); if(!map) return; if(!grp){ grp=L.layerGroup(); map.on(
   if(!DATA){ load().then(function(){ if(on) draw(); }); return; }
   var z=map.getZoom(), bd=map.getBounds().pad(.05), used={}, n=0;
   if(z<10){ if(map.hasLayer(grp)) map.removeLayer(grp); return; }
-  for(var i=0;i<DATA.length&&n<120;i++){ var r=DATA[i]; if(z<zMin(r[4])||!bd.contains([r[2],r[3]])) continue;
-    var cp=map.latLngToContainerPoint([r[2],r[3]]), key=Math.floor(cp.x/96)+'_'+Math.floor(cp.y/22); if(used[key]) continue; used[key]=1; n++;
-    var nm=EN&&r[1]?r[1]:r[0];
+  /* m-fc-fix2 #5β: πραγματικός έλεγχος επικάλυψης (πλαίσιο κάθε ετικέτας), όχι πλέγμα 96×22 που άφηνε ετικέτες πάνω-πάνω στα όρια κελιών.
+     Πρώτα οι πιο σημαντικές (κόλποι/νησιά, μετά οι υπόλοιπες, με τη σειρά των δεδομένων)· όποια πέφτει πάνω σε ήδη τοποθετημένη κρύβεται. */
+  var cand=[]; for(var i=0;i<DATA.length;i++){ var r0=DATA[i]; if(z<zMin(r0[4])||!bd.contains([r0[2],r0[3]])) continue; cand.push([zMin(r0[4]),i]); }
+  cand.sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
+  var boxes=[], hit=function(q){ for(var k=0;k<boxes.length;k++){ var o=boxes[k]; if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]) return true; } return false; };
+  for(var ci=0;ci<cand.length&&n<120;ci++){ var r=DATA[cand[ci][1]];
+    var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='b'||r[4]==='i', cp=map.latLngToContainerPoint([r[2],r[3]]), wpx=(big?0:11)+String(nm).length*(big?7.6:6.9), bx=[cp.x-5,cp.y-9,cp.x+wpx+4,cp.y+9];
+    if(hit(bx)) continue; boxes.push(bx); n++;
     (function(r){ L.marker([r[2],r[3]],{keyboard:false,icon:L.divIcon({className:'dlsn k'+r[4],iconSize:null,html:'<i></i><span>'+esc(nm)+'</span>'})}).on('click',function(){ sheet(r); }).addTo(grp); })(r); }
   if(!map.hasLayer(grp)) grp.addTo(map); }
 function sheet(r){ var body=h('div',{class:'bform dlssheet'},

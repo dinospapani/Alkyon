@@ -97,7 +97,10 @@ var profTmp=null;
 function prof(){ return tripProf()||profTmp||profBase(); }
 function withProf(p,fn){ var o=profTmp; profTmp=PROF[p]?p:null; try{ return fn(); }finally{ profTmp=o; } }
 
-window.AK={LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
+/* m-fc-fix2 #4 (Dinos 16/12 15:02 «α»): ΕΝΑ σημείο για τα γράμματα πυξίδας του ανέμου (από πού έρχεται): Β, ΒΑ… / N, NE…· ίδια στην Πρόγνωση και στον Χάρτη, όχι ονόματα ανέμων */
+var COMP8=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];
+function comp8(dir){ return dir==null||!isFinite(dir)?'':COMP8[Math.round(((dir%360)+360)%360/45)%8]; }
+window.AK={comp8:comp8,COMP8:COMP8,LANG:LANG,EN:EN,T:T,ls:ls,records:records,KINDS:KINDS,on:on,emit:emit,h:h,s:s,pad:pad,hm:hm,dayName:dayName,dateShort:dateShort,DAYS3:DAYS3,num:num,lastPos:lastPos,locate:locate,prof:prof,withProf:withProf,profBase:profBase,tripProf:tripProf,PROF:PROF,
   classic:function(q){ return '../'+(q||''); }};   /* 1.10.11: το classic.html αφαιρέθηκε· η ρίζα κάνει την ίδια ανακατεύθυνση */
 /* native-files (1.14.134): ΜΙΑ συνάρτηση για κάθε «κατέβασμα» αρχείου (αντίγραφο, CSV, εξοπλισμός, κάρτα…).
    Στην εφαρμογή (Android και iPhone) το <a download> δεν κάνει τίποτα μέσα στο WebView: το αρχείο γράφεται στην cache
