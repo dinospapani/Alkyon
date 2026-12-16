@@ -35,7 +35,8 @@
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'GET, OPTIONS' };
 const FRESH_MS = 60 * 60e3;
 const STALE_MAX_MS = 12 * 3600e3;
-const HOURS = 120; /* 5 μέρες πρόγνωση (πριν 48)· μπαίνει και στο κλειδί, ώστε να μη σερβίρονται παλιά πλέγματα 48 ωρών */
+const PAST = 18; /* m-topcard: προηγούμενες ώρες για την ταινία ώρας (πριν 1) */
+const HOURS = 168; /* m-topcard: 7 μέρες όπως η Πρόγνωση (πριν 120, αρχικά 48)· μπαίνει και στο κλειδί, ώστε να μη σερβίρονται παλιά πλέγματα 48 ωρών */
 const J = (o, status = 200, extra = {}) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json', ...CORS, ...extra } });
 
 export function plan(q) {
@@ -55,9 +56,9 @@ export function plan(q) {
   for (let k = 0; k < N; k++) { lat.push(+(sn + (nn - sn) * k / (N - 1)).toFixed(4)); lon.push(+(wn + (en - wn) * k / (N - 1)).toFixed(4)); }
   const la = [], lo = [];
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { la.push(lat[j].toFixed(3)); lo.push(lon[i].toFixed(3)); }
-  const key = [sn, nn, wn, en, N, models || 'auto', 'h' + HOURS].join('_');
+  const key = [sn, nn, wn, en, N, models || 'auto', 'h' + HOURS, 'p' + PAST].join('_');
   const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + la.join(',') + '&longitude=' + lo.join(',') +
-    '&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=1&forecast_hours=' + HOURS + '&timezone=UTC' + (models ? '&models=' + models : '');
+    '&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=' + PAST + '&forecast_hours=' + HOURS + '&timezone=UTC' + (models ? '&models=' + models : '');
   return { key, lat, lon, N, url };
 }
 

@@ -27,7 +27,8 @@ function dock(){
   d=document.createElement('div'); d.id='ndMapDock'; d.hidden=true;
   d.style.cssText='position:fixed;left:8px;right:8px;bottom:calc(var(--navh,64px) + 30px + env(safe-area-inset-bottom,0px));z-index:900;background:var(--card,var(--bg,#fff));color:var(--ink,#111);border:1px solid var(--line,#8886);border-radius:14px;box-shadow:0 4px 18px #0004;max-height:52vh;overflow:auto';
   document.body.appendChild(d);
-  function sync(){ var any=[].some.call(d.children,function(c){ return !c.hidden; }); d.hidden=!any; [].forEach.call(d.children,function(c,i){ c.style.borderTop=(i>0&&!c.hidden&&[].slice.call(d.children,0,i).some(function(x){ return !x.hidden; }))?'1px solid var(--line,#8883)':'0'; });
+  function vis(c){ if(c.hidden) return false; try{ return getComputedStyle(c).display!=='none'; }catch(e){ return true; } } /* m-topcard: με την πάνω κάρτα ο άνεμος/υπόμνημα κρύβονται με CSS */
+  function sync(){ var any=[].some.call(d.children,vis); d.hidden=!any; [].forEach.call(d.children,function(c,i){ c.style.borderTop=(i>0&&!c.hidden&&[].slice.call(d.children,0,i).some(function(x){ return !x.hidden; }))?'1px solid var(--line,#8883)':'0'; });
     document.documentElement.style.setProperty('--ndwh',any?Math.round(d.getBoundingClientRect().height)+'px':'0px'); }
   try{ new MutationObserver(function(ms){ if(ms.some(function(m){ return m.type==='childList'||m.target.parentNode===d; })) sync(); }).observe(d,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']}); }catch(e){}
   try{ if(window.ResizeObserver) new ResizeObserver(sync).observe(d); }catch(e){}
@@ -247,7 +248,7 @@ async function load(){
   var qd=Math.max(0.125,Math.pow(2,Math.ceil(Math.log(Math.max(n-s,e-w)/4)/Math.LN2))); s=Math.floor(s/qd)*qd; n=Math.ceil(n/qd)*qd; w=Math.floor(w/qd)*qd; e=Math.ceil(e/qd)*qd;
   var lat=[], lon=[]; for(var k=0;k<N;k++){ lat.push(s+(n-s)*k/(N-1)); lon.push(w+(e-w)*k/(N-1)); }
   var la=[], lo=[]; for(var j=0;j<N;j++) for(var i=0;i<N;i++){ la.push(lat[j].toFixed(3)); lo.push(lon[i].toFixed(3)); }
-  var base='https://api.open-meteo.com/v1/forecast?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=1&forecast_hours=120&timezone=UTC';
+  var base='https://api.open-meteo.com/v1/forecast?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=18&forecast_hours=168&timezone=UTC'; /* m-topcard: 7 μέρες, όπως η Πρόγνωση (πριν 120)· και οι 18 προηγούμενες ώρες για το αριστερό μισό της ταινίας (πριν 1) */
   var keepT=hours.length?hours[hi]:null, keepSc=panel?panel.scrollTop:0;
   if(!grid){ drawPanel(T('Φόρτωση ανέμου…','Loading wind…'));
     /* 1.14.113: αν αργεί, λέμε ότι η σύνδεση είναι αργή αντί για ατελείωτο «Φόρτωση» */
@@ -394,5 +395,7 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
   var q=qBounds(); if(stInside(q.s,q.n,q.w,q.e)) stFetch().catch(function(){}); else fetchPx({s:q.s,n:q.n,w:q.w,e:q.e},SETS[0]).catch(function(){}); }catch(e){} },1200);
 /* 1.14.113: όταν επιστρέψει η σύνδεση, ο άνεμος ξαναφορτώνει αμέσως (όχι μετά από 45″ ή 3′) */
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr){ clearTimeout(window._wRetry); loadId++; load(); } });
-window.AlkyonWindMap={start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt};
+/* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
+function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); if(i===hi) return; hi=i; if(playing) pause(); sync(); label(); seed(); }
+window.AlkyonWindMap={start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
 })();

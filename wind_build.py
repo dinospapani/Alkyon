@@ -8,7 +8,8 @@ import json, sys, time, urllib.request, datetime
 S, NN, W, E = 33.0, 36.4, 31.0, 35.8   # νότια, βόρεια, δυτικά, ανατολικά (μοίρες)
 N = 17                                  # 17 x 17 = 289 σημεία (~25 km)
 MODELS = ['ecmwf_ifs', 'icon_eu']
-HOURS = 120
+HOURS = 168  # m-topcard: 7 μέρες όπως η Πρόγνωση (πριν 120)
+PAST = 18    # m-topcard: οι προηγούμενες ώρες για την ταινία ώρας (πριν 1)
 
 lat = [round(S + (NN - S) * k / (N - 1), 4) for k in range(N)]
 lon = [round(W + (E - W) * k / (N - 1), 4) for k in range(N)]
@@ -17,7 +18,7 @@ for j in range(N):
     for i in range(N):
         la.append('%.3f' % lat[j]); lo.append('%.3f' % lon[i])
 url = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(la) + '&longitude=' + ','.join(lo) +
-       '&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=1&forecast_hours=%d&timezone=UTC&models=%s' % (HOURS, ','.join(MODELS)))
+       '&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=%d&forecast_hours=%d&timezone=UTC&models=%s' % (PAST, HOURS, ','.join(MODELS)))
 
 # wx-proxy-srv (1.14.192, Κ5.1): πρώτα μέσω του Worker «wx» (αν υπάρχει WX_SRV_KEY), ΜΟΝΙΜΗ εφεδρεία απευθείας στο Open-Meteo
 # με το εμπορικό κλειδί (OM_KEY → customer-api) αν υπάρχει. Χωρίς secrets: όπως πριν.

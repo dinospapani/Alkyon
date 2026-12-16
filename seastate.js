@@ -53,7 +53,7 @@ function loadRegion(bounds){
   /* v31z388: οι τελευταίες περιοχές μένουν στη μνήμη, ώστε πήγαινε-έλα στον χάρτη να μην ξαναζητά από το Open-Meteo */
   var old=(window.__ndSeaRegs||[]).filter(function(x){ return covers(x,bounds)&&Date.now()-x.at<3600000&&!x.retry; })[0]; if(old){ REG=old; return old.p; }
   var b=regionFor(bounds), R={b:b,at:Date.now(),t0:Date.now(),done:false,wind:null,waves:[]}, NP=lattice(b,25), WP=lattice(b,Math.min(150,Math.max(49,Math.round((b.n-b.s)*(b.e-b.w)/3)))); /* 1.5.3: μεγαλύτερη περιοχή → περισσότερα σημεία (έως 150) */
-  var pw=getJ('https://api.open-meteo.com/v1/forecast?'+latQ(NP)+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=24&forecast_hours=121&timezone=UTC')
+  var pw=getJ('https://api.open-meteo.com/v1/forecast?'+latQ(NP)+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=24&forecast_hours=169&timezone=UTC')
     .then(function(j){ var a=arrOf(j); if(!a||a.length!==NP.nla*NP.nlo||!a[0].hourly) return; R.wind={L:NP,t:a[0].hourly.time,sp:a.map(function(p){ return (p.hourly&&p.hourly.wind_speed_10m)||[]; }),dir:a.map(function(p){ return (p.hourly&&p.hourly.wind_direction_10m)||[]; })}; })
     .catch(function(){ R.retry=true; });
   /* v31z383: κάθε μοντέλο ζητιέται σε μικρά κομμάτια (20 σημεία), ώστε ένα σημείο στη στεριά ή ένα όριο να μη χαλάει όλο τον χάρτη.
@@ -66,7 +66,7 @@ function loadRegion(bounds){
     var all=new Array(pts.length), okN=0, lastErr='';
     return chunks.reduce(function(pr,ch,ci){ return pr.then(function(){ return ci?new Promise(function(r){ setTimeout(r,400); }):null; }).then(function(){
       var q='latitude='+ch.map(function(x){ return x[0]; }).join(',')+'&longitude='+ch.map(function(x){ return x[1]; }).join(',');
-      return getJ('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period'+(model?'&models='+model:'')+'&past_hours=24&forecast_hours=121&timezone=UTC') /* 1.9.28: και οι 24 περασμένες ώρες, όπως ο άνεμος· αλλιώς στις πρώτες ώρες του slider το κύμα έμενε μόνο κοντά στην ακτή */
+      return getJ('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=wave_height,wave_period,wave_direction,swell_wave_height,swell_wave_direction,swell_wave_period'+(model?'&models='+model:'')+'&past_hours=24&forecast_hours=169&timezone=UTC') /* 1.9.28: και οι 24 περασμένες ώρες, όπως ο άνεμος· αλλιώς στις πρώτες ώρες του slider το κύμα έμενε μόνο κοντά στην ακτή */
         .then(function(j){ var a=arrOf(j); if(!a) return; a.forEach(function(p,k){ all[ci*CH+k]=p; }); okN++; })
         .catch(function(e){ lastErr=(e&&e.message)||'error'; });
     }); },Promise.resolve()).then(function(){
@@ -470,6 +470,15 @@ window.AlkyonSeaState.modelAt=function(lat,lon){ if(!on||!REG) return null; var 
 function modelIn(RG,lat,lon){ var b=RG.b; if(b&&(lat<b.s-0.05||lat>b.n+0.05||lon<b.w-0.05||lon>b.e+0.05)) return null; var P=prepFor(RG), hs=0, u=0, v=0, tp=0, n=0;
   P.waves.forEach(function(m){ var s=latSample(m.L,lat,lon,function(p){ return m.ok[p]?[m.h[p],m.wu[p],m.wv[p],m.tp[p]]:null; }); if(s){ hs+=s[0]; u+=s[1]; v+=s[2]; tp+=s[3]; n++; } });
   if(!n) return null; return {h:hs/n,dir:(u||v)?(Math.atan2(u,v)*180/Math.PI+360)%360:null,tp:tp/n}; }
+/* m-topcard (16/12/2026): σειρά κύματος ανά ώρα σε ένα σημείο, από τα ίδια μοντέλα με το χρώμα του χάρτη (για την ταινία ώρας και την πάνω κάρτα).
+   Μέσος όρος των μοντέλων· κατεύθυνση ως διάνυσμα. Δουλεύει και πριν πατηθεί «Κύμα» αν η περιοχή έχει ήδη φορτωθεί (προφόρτωση). Ώρες UTC «YYYY-MM-DDTHH:00». */
+window.AlkyonSeaState.seriesAt=function(lat,lon){ var RS=(window.__ndSeaRegs||[]).concat(REG?[REG]:[]).filter(function(x){ var b=x&&x.b; return x&&x.waves&&x.waves.length&&b&&lat>=b.s&&lat<=b.n&&lon>=b.w&&lon<=b.e; }); var RG=RS[0]; if(!RG) return null;
+  var T0=RG.waves[0].t, out={t:T0,h:[],tp:[],dir:[]};
+  for(var ti=0;ti<T0.length;ti++){ var hs=0, u=0, v=0, tp=0, n=0, tpn=0;
+    RG.waves.forEach(function(m){ var k=m.t===T0?ti:m.t.indexOf(T0[ti]); if(k<0) return; var s=latSample(m.L,lat,lon,function(p){ var h=m.h[p][k]; if(h==null) return null; var d=m.wd[p][k], tq=m.tp[p][k]; return [h,d==null?0:Math.sin(d*Math.PI/180),d==null?0:Math.cos(d*Math.PI/180),tq==null?0:tq,tq==null?0:1]; });
+      if(s){ hs+=s[0]; u+=s[1]; v+=s[2]; if(s[4]>0){ tp+=s[3]/s[4]; tpn++; } n++; } });
+    out.h.push(n?hs/n:null); out.tp.push(tpn?tp/tpn:null); out.dir.push(n&&(u||v)?(Math.atan2(u,v)*180/Math.PI+360)%360:null); }
+  return out; };
 window.AlkyonSeaState.ready=function(){ return !!(on&&REG&&regs().some(function(x){ return x.waves&&x.waves.length; })); };
 /* 1.14.62: προφόρτωση. Μόλις ανοίξει ο Χάρτης (πριν πατηθεί το «Κύμα») ζητιούνται τα πλακίδια ακτής και τα μοντέλα κύματος της περιοχής,
    ώστε το στρώμα να ανοίγει χωρίς αναμονή. Μένουν στη μνήμη 1 ώρα (__ndSeaRegs). */

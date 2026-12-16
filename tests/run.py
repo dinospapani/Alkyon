@@ -7825,6 +7825,61 @@ with sync_playwright() as p:
     check('small2-1208: Βάρκα 6 γραμμές· Στεριά/Ψαροντούφεκο χωρίς «Βάθη» (5)· Λίμνη χωρίς «Βάθη» και κανόνες θάλασσας (4)· πίσω σε Βάρκα 6',
           r and r['boat']==6 and r['shore']==5 and r['spear']==5 and r['lake']==4 and r['boat2']==6 and 'depth' in r['rowsBoat'] and 'depth' not in r['rowsShore'] and 'rules' in r['rowsShore'] and 'rules' not in r['rowsLake'] and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# m-topcard (1.14.295, Dinos 16/12 07:12 «Οκ»): πάνω κάρτα άκρη-άκρη με ταινία ώρας · 7 μέρες · στήλη κουμπιών στη μέση · αριστερόχειρες · μενού ως έχει')
+    _tcI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));if(!sessionStorage.__tc){sessionStorage.__tc=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
+    _tcON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(600); return true; }"""
+    _tcM=[]
+    def _tcRoute(route):
+        _tcM.append(route.request.url); return respond(route)
+    c=ctx(b); c.add_init_script(_tcI); c.route('**/*open-meteo.com/**',_tcRoute); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_tcON)
+    r=pg.evaluate("""()=>{ const e=document.querySelector('.wxtop'), r=e.getBoundingClientRect(), Wd=innerWidth, cs=s=>{ const x=document.querySelector(s); return x?getComputedStyle(x).display:'none'; }, w=AlkyonWindMap, hs=w.hours();
+      const D=document.getElementById('ndMapDock'), nav=document.querySelector('.nav>div').getBoundingClientRect(), om=document.querySelector('.omcred .omlink');
+      const z=e.querySelector('.wtzone').getBoundingClientRect(), btn=[...e.querySelectorAll('button')].filter(x=>x.offsetParent).map(x=>{ const q=x.getBoundingClientRect(); return {c:x.className,l:Math.round(q.left),r:Math.round(Wd-q.right),w:Math.round(q.width),h:Math.round(q.height)}; });
+      return {act:document.body.classList.contains('wxtopon'), edge:[Math.round(r.left),Math.round(Wd-r.right),Math.round(r.top)], h:Math.round(r.height), panel:cs('#ndWindPanel'), leg:cs('#wxLeg'), dockH:D&&!D.hidden?Math.round(D.getBoundingClientRect().height):0,
+        slid:document.body.classList.contains('navslid'), navVis:nav.top<innerHeight-20, mcbar:cs('.mcbar'), om:om?getComputedStyle(om).display:'none', zone:[Math.round(z.left),Math.round(Wd-z.right)], btn,
+        n:hs.length, ahead:Math.round((Date.parse(hs[hs.length-1]+'Z')-Date.parse(hs[w.nowIdx()]+'Z'))/3600000), past:w.nowIdx(), l1:e.querySelector('.wtl1').textContent, src:e.querySelector('.wtsrct').textContent }; }""")
+    check('m-topcard: με άνεμο+κύμα η πάνω κάρτα είναι άκρη-άκρη από το πάνω μέρος· φεύγουν slider/υπόμνημα κάτω, η μπάρα «Weather data by…» και η πάνω μπάρα· το κάτω μενού μένει (όχι navslid)',
+          r and r['act'] and r['edge']==[0,0,0] and r['panel']=='none' and r['leg']=='none' and r['dockH']==0 and not r['slid'] and r['navVis'] and r['mcbar']=='none' and r['om']=='none' and 'Open-Meteo' in r['src'] and not pg._errs, [r,pg._errs])
+    check('m-topcard: τίποτα αγγίσιμο μέσα στα 32 px των άκρων εκτός από ▶/Τώρα (48×48)· η ζώνη συρσίματος ≥ 32 px από κάθε άκρη',
+          r and r['zone'][0]>=32 and r['zone'][1]>=32 and all((b2['l']>=32 and b2['r']>=32) or (b2['c'].startswith(('wtplay','wtnow')) and b2['w']>=48 and b2['h']>=48) for b2 in r['btn']) and any(b2['c'].startswith('wtplay') for b2 in r['btn']) and any(b2['c'].startswith('wtnow') for b2 in r['btn']), r)
+    check('m-topcard: 7 μέρες στον χάρτη (άνεμος 168 h + 18 προηγούμενες, κύμα 169 h) και γραμμή τιμών με ριπές και κύμα',
+          r and r['ahead']>=160 and r['past']>=12 and any('forecast_hours=168' in u and 'past_hours=18' in u and 'wind_speed_10m' in u for u in _tcM) and any('marine' in u and 'forecast_hours=169' in u for u in _tcM)
+          and ('ριπές' in r['l1']) and (' m' in r['l1']), [r and {k:r[k] for k in ('ahead','past','l1')}, [u[:90] for u in _tcM[:6]]])
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), w=AlkyonWindMap, e=document.querySelector('.wxtop'), z=e.querySelector('.wtzone'), q=z.getBoundingClientRect(), o={}, n0=w.nowIdx(), pxh=q.width/36, y=q.top+q.height/2;
+      const ev=(t,x)=>z.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:x,clientY:y,pointerId:7,pointerType:'touch',isPrimary:true}));
+      o.i0=w.idx(); ev('pointerdown',q.left+q.width*0.8); for(let k=1;k<=10;k++){ ev('pointermove',q.left+q.width*0.8-k*pxh); await W(20); } await W(80); ev('pointerup',q.left+q.width*0.8-10*pxh); await W(1500);
+      o.i1=w.idx(); o.badge=(e.querySelector('.wtfc')||{}).textContent||''; o.bub=e.querySelector('.wtbub').textContent;
+      e.querySelector('.wtnow').click(); await W(300); o.i2=w.idx(); o.badge2=!!e.querySelector('.wtfc');
+      z.focus(); z.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); await W(200); o.i3=w.idx(); o.vt=z.getAttribute('aria-valuetext'); z.dispatchEvent(new KeyboardEvent('keydown',{key:'Home',bubbles:true})); await W(200); o.i4=w.idx(); o.n0=n0;
+      const s=AK.wxTop.series(); let j=-1; for(let i=n0+3;i<n0+16;i++){ if(s.lv[i]===2&&s.lv[i-1]===2){ j=i; break; } } o.j=j;
+      if(j>0){ let st=j; while(st>0&&s.lv[st-1]===2) st--; o.st=st; const v0=w.idx()-18+0.5, x=q.left+(j-v0+0.5)*pxh; ev('pointerdown',x); ev('pointerup',x); await W(300); o.i5=w.idx(); }
+      e.querySelector('.wthd').click(); await W(300); o.col=[e.classList.contains('col'),Math.round(e.getBoundingClientRect().height),getComputedStyle(e.querySelector('.wttrack')).display]; e.querySelector('.wthd').click(); await W(300); o.exp=!e.classList.contains('col');
+      return o; }""")
+    check('m-topcard: σύρσιμο της ταινίας προς τα αριστερά → μελλοντική ώρα με σήμα «ΠΡΟΓΝΩΣΗ · +Nh» · «Τώρα» → τρέχουσα ώρα χωρίς σήμα · ← → και Home από το πληκτρολόγιο',
+          r and r['i1']>=r['i0']+6 and 'ΠΡΟΓΝΩΣΗ' in r['badge'] and '+' in r['badge'] and r['i2']==r['n0'] and not r['badge2'] and r['i3']==r['n0']+1 and r['vt'] and r['i4']==r['n0'] and not pg._errs, [r,pg._errs])
+    check('m-topcard: πάτημα σε κόκκινο → πρώτη ώρα εκτός ορίων εκείνου του διαστήματος · πάτημα στην κεφαλίδα → μία γραμμή και πίσω',
+          r and r['j']>0 and r['i5']==r['st'] and r['col'][0] and r['col'][1]<80 and r['col'][2]=='none' and r['exp'], r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, g=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l=document.querySelector('.mclay').getBoundingClientRect(), c=document.querySelector('.wxtop').getBoundingClientRect(), n=document.querySelector('.nav>div').getBoundingClientRect();
+      o.r=[Math.round(innerWidth-g.right),Math.round(innerWidth-l.right)]; o.sz=[Math.round(g.width),Math.round(l.width)]; o.mid=Math.round((g.top+l.bottom)/2-(c.bottom+n.top)/2); o.gap=[Math.round(g.top-c.bottom),Math.round(n.top-l.bottom)];
+      AK.ls.set('alkyon-v4-lefty',true); AK.colPos(); await W(200); const g2=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l2=document.querySelector('.mclay').getBoundingClientRect(); o.l=[Math.round(g2.left),Math.round(l2.left)]; AK.ls.set('alkyon-v4-lefty',false); AK.colPos(); return o; }""")
+    check('m-topcard: στόχευση + στρώματα σε στήλη 16 px από τη δεξιά άκρη, 50 px, στη μέση ανάμεσα στην κάρτα και το μενού · «Κουμπιά αριστερά» → 16 px από την αριστερή άκρη',
+          r and r['r']==[16,16] and r['sz']==[50,50] and abs(r['mid'])<=14 and min(r['gap'])>=40 and r['l']==[16,16], r)
+    pg.set_viewport_size({'width':360,'height':780}); pg.wait_for_timeout(900)
+    r=pg.evaluate("""()=>{ const c=document.querySelector('.wxtop').getBoundingClientRect(), g=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l=document.querySelector('.mclay').getBoundingClientRect(), n=document.querySelector('.nav>div').getBoundingClientRect(), x=document.querySelector('.wxcross');
+      const xr=x&&!x.hidden?x.getBoundingClientRect():null; return {h:Math.round(c.height), ok:g.top>c.bottom+8&&l.bottom<n.top-8, cross:xr?Math.round((xr.top+xr.height/2)-(c.bottom+n.top)/2):null}; }""")
+    check('m-topcard: 360×780 — κάρτα ≤ 200 px, η στήλη χωρά ανάμεσα σε κάρτα και μενού, ο σταυρός στη μέση του ορατού χάρτη (κάτω από την κάρτα, πάνω από το μενού)',
+          r and r['h']<=200 and r['ok'] and r['cross'] is not None and abs(r['cross'])<=24 and not pg._errs, [r,pg._errs]); c.close()
+    r=None
+    c=ctx(b,lang='en'); c.add_init_script(_tcI); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_tcON)
+    r=pg.evaluate("""()=>{ const e=document.querySelector('.wxtop'); return {t:e.textContent, lv:[AK.wxTopLevel({wind:14,wave:0.9,gust:24},15,null,null,null,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},12,null,0.3,6,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.5,3,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,25,0.2,6,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.3,6,95),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.3,6,null)]}; }""")
+    check('m-topcard: αγγλικά (gusts · Now · Open-Meteo) · όρια: άνεμος/ριπές/κύμα/καταιγίδα = ✕, ≥ 80% ή κοντό απότομο κύμα = !, αλλιώς μέσα',
+          r and 'gusts' in r['t'] and 'Now' in r['t'] and 'Open-Meteo' in r['t'] and r['lv']==[2,1,1,2,2,0] and not pg._errs, [r,pg._errs]); c.close()
+    c=ctx(b); c.add_init_script(_tcI); c.add_init_script("if(!sessionStorage.__tct){sessionStorage.__tct=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tc',start:Date.now()-30*60000,due:Date.now()+3*3600000,route:'',fish:0}));}")
+    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); if(window.AlkyonWindMap) AlkyonWindMap.start(); await W(3500); return {trip:document.body.classList.contains('ontrip'), top:document.body.classList.contains('wxtopon'), card:!!document.querySelector('.wxtop:not([hidden])'), panel:!!document.querySelector('#ndWindPanel')&&getComputedStyle(document.querySelector('#ndWindPanel')).display!=='none'}; }""")
+    check('m-topcard: σε έξοδο τίποτα δεν αλλάζει ακόμα (η κάρτα έρχεται στο m-topcard-trip): χωρίς πάνω κάρτα, η μπάρα ώρας κάτω όπως πριν',
+          r and r['trip'] and not r['top'] and not r['card'] and r['panel'] and not pg._errs, [r,pg._errs]); c.close()
+
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

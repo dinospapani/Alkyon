@@ -1666,3 +1666,60 @@ body.maptrip .fishbtns,body.trsim .fishbtns{z-index:46}
 .bigtrip .btrow.one{grid-template-columns:minmax(0,1fr)}
 .bigtrip .btb.bt-sp{min-width:0;overflow:hidden}
 .bigtrip .btb.bt-sp .btspn{min-width:0;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
+/* ---------- m-topcard (16/12/2026): πάνω κάρτα καιρού άκρη-άκρη με ταινία ώρας (v4/wxtop.js) ----------
+   Navy ~94%, χωρίς blur, πίσω και από τη γραμμή κατάστασης· πάνω γωνίες ίσιες, κάτω 18 px· 1 px γραμμή κάτω. Χρώματα από το design system. */
+.wxtop{position:fixed;left:0;right:0;top:0;z-index:31;padding:calc(var(--safe-t,0px) + 6px) 0 6px;background:rgba(10,22,32,.94);color:#fff;border-radius:0 0 18px 18px;border-bottom:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px -10px rgba(0,0,0,.55);font-family:var(--font);user-select:none;-webkit-user-select:none}
+.wxtop[hidden]{display:none}
+.wxtop .wthd{display:flex;align-items:center;gap:8px;width:calc(100% - 64px);margin:0 32px;min-height:42px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.wxtop .wtl1{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;font:650 15px/1.25 var(--font)}
+.wxtop .wtl1 b{font-weight:800;font-size:17px;white-space:nowrap}
+.wxtop .wtl1 em{font-style:normal;opacity:.8;font-weight:600}
+.wxtop .wta{display:inline-grid;place-items:center;width:20px;height:20px}
+.wxtop .wta svg{display:block}
+.wxtop .wtsep{opacity:.5}
+.wxtop .wtfc{margin-left:auto;padding:2px 7px;border-radius:7px;border:1.5px dashed rgba(255,255,255,.85);color:#fff;font:800 12px/1.3 var(--font);letter-spacing:.05em;white-space:nowrap}
+.wxtop .wtchev{flex:none;width:22px;height:22px;opacity:.75;transition:transform .2s}
+.wxtop .wtchev svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
+.wxtop.col .wtchev svg{transform:none}
+.wxtop .wtsrc{display:flex;align-items:center;gap:4px;margin:0 32px;min-height:28px;font:600 12px var(--font);color:rgba(255,255,255,.72)}
+.wxtop .wtinfo{position:relative;width:44px;height:28px;margin-left:2px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:700 15px/1 var(--font);cursor:pointer}
+.wxtop .wttrack{display:flex;align-items:stretch;gap:0;margin-top:4px}
+.wxtop .wtplay,.wxtop .wtnow{flex:none;width:48px;height:48px;align-self:center;margin:0 4px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;font:800 12px var(--font)}
+.wxtop .wtplay svg{width:20px;height:20px;fill:#fff;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.wxtop .wtnow{background:var(--accent);color:var(--accent-ink,#fff)}
+.wxtop .wtnow.dim{background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+.wxtop button:disabled{opacity:.4}
+.wxtop .wtinfo::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}  /* περιοχή αφής 44×44 */
+.wxtop .wtzone{position:relative;flex:1;min-width:0;height:74px;margin:0 4px;padding-top:18px;box-sizing:border-box;cursor:grab;touch-action:none;outline:none;border-radius:10px}
+.wxtop .wtzone:focus-visible{box-shadow:0 0 0 2px #fff}
+.wxtop .wtcv{position:absolute;left:0;top:18px;display:block}
+.wxtop .wtptr{position:absolute;left:50%;top:16px;bottom:0;width:2px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+.wxtop .wtbub{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:1px 8px;border-radius:8px;background:#fff;color:#0a1620;font:800 11.5px/16px var(--font);white-space:nowrap;pointer-events:none}
+.wxtop .wtbub.no{background:var(--gate-no);color:#fff}.wxtop .wtbub.wa{background:var(--gate-warn);color:#1b1300}
+.wxtop .wtscale{display:flex;align-items:center;gap:8px;margin:4px 16px 0;font:700 12px var(--font);color:rgba(255,255,255,.8)}
+.wxtop .wtst{flex:none;font-weight:800}
+.wxtop .wtsw{position:relative;flex:1;min-width:0;height:20px}
+.wxtop .wtsb{position:absolute;left:0;right:0;top:2px;height:5px;border-radius:3px}
+.wxtop .wtstk{position:absolute;left:0;right:0;top:8px}
+.wxtop .wtstk span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.wxtop .wtstk span:first-child{transform:none}
+.wxtop .wtstk span:last-child{transform:translateX(-100%)}
+.wxtop .wtlg{flex:none;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.wxtop .wtlg i{display:inline-grid;place-items:center;width:12px;height:9px;border-radius:2px;font:900 8px/9px var(--font);font-style:normal;margin-left:4px}
+.wxtop .wtlg i.ok{background:var(--gate-ok)}.wxtop .wtlg i.wa{background:var(--gate-warn);color:#1b1300}.wxtop .wtlg i.no{background:var(--gate-no);color:#fff}
+.wxtop.col .wtsrc,.wxtop.col .wttrack,.wxtop.col .wtscale{display:none}
+@media (max-width:370px){ .wxtop .wtlg{display:none} .wxtop .wtl1{font-size:14px} .wxtop .wtl1 b{font-size:16px} }
+@media (orientation:landscape) and (min-width:640px){ .wxtop{left:50%;right:auto;width:min(600px,calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));transform:translateX(-50%)} }
+html.nightred .wxtop{background:#120000;border-color:#ff5a45}
+/* με την πάνω κάρτα: φεύγει η κάτω κάρτα ανέμου/κύματος (slider, υπόμνημα)· μένει μόνο η κάρτα σημείου όταν πατάς στον χάρτη */
+body.wxtopon #ndWindPanel,body.wxtopon #wxLeg,body.wxtopon #ndSeaLeg{display:none!important}
+body.wxtopon .mcbar{display:none!important}
+body.wxtopon .omcred .omlink{display:none}  /* η πηγή (Open-Meteo, CC BY 4.0) είναι μέσα στην κάρτα */
+/* στήλη κουμπιών (στόχευση, στρώματα): δεξιά άκρη, κάθετα στη μέση, 16 px από την άκρη, 50 px· αριστερόχειρες → αριστερά */
+body.mapclean:not(.maptrip):not(.ontrip) .mapbar{top:var(--colY,calc(var(--safe-t,0px) + 12px))!important;right:16px!important}
+body.mapclean:not(.maptrip):not(.ontrip) .mapbar .gpsb,body.mapclean:not(.maptrip):not(.ontrip) .mclay,body.mapclean:not(.maptrip):not(.ontrip) .mapbar>.bellb.has{width:50px!important;height:50px!important}
+body.mapclean:not(.maptrip):not(.ontrip) .mapbar>.bellb.has{right:16px}
+body.lefty.mapclean:not(.maptrip):not(.ontrip) .mapbar>.bellb.has{right:auto;left:16px}
+body.mapclean:not(.maptrip):not(.ontrip) .mclay{right:16px}
+body.lefty.mapclean:not(.maptrip):not(.ontrip) .mapbar,body.lefty.mapclean:not(.maptrip):not(.ontrip) .mclay{right:auto!important;left:16px!important}
+body.mapclean:not(.maptrip):not(.ontrip) .mcbar{right:12px!important}
