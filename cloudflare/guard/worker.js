@@ -2,20 +2,40 @@
 // Αν όχι: email στον διαχειριστή (Resend) ΚΑΙ Telegram στους διαχειριστές· το πολύ ένα ανά 6 ώρες ανά πρόβλημα, και «ξανά εντάξει».
 // Secrets (Cloudflare): SUPABASE_SERVICE_KEY, TELEGRAM_BOT_TOKEN, RESEND_API_KEY (προαιρετικό: χωρίς αυτό μόνο Telegram).
 // Κατάσταση: backups/_system/guard.json στο Supabase Storage (ίδιος χώρος με το heartbeat). Δεν διαβάζει/στέλνει προσωπικά δεδομένα.
-import { decide } from './guard-core.mjs';
+import { decide, READ_FAILS, REPEAT_MS } from './guard-core.mjs';
+/* μνήμη του Worker (best effort, χάνεται όταν ξαναξεκινά): μόνο για όταν δεν διαβάζεται ούτε το guard.json */
+const MEM = {};
+export const _mem = MEM; // για tests
 
 const URL_DEF = 'https://sgfohmqwdwtkhtrebnix.supabase.co';
-export async function check(env, F = fetch, now = Date.now()) {
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* guard-retry (16/12/2026): 429/5xx/σφάλμα δικτύου → ξαναδοκιμάζει έως 2 φορές με 20″ αναμονή (Storage είχε στιγμιαίο 429). */
+export async function retry(fn, { tries = 3, wait = 20000, sl = sleep } = {}) {
+  let last = { ok: false };
+  for (let i = 0; i < tries; i++) {
+    if (i) await sl(wait);
+    try { const r = await fn(); if (r && (r.status === 429 || r.status >= 500)) { last = r; continue; } return r; }
+    catch (e) { last = { ok: false, status: 0, err: e }; }
+  }
+  return last;
+}
+export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   const URL_ = env.SUPABASE_URL || URL_DEF, KEY = env.SUPABASE_SERVICE_KEY;
   const H = { apikey: KEY, Authorization: 'Bearer ' + KEY };
   const obj = p => URL_ + '/storage/v1/object/backups/_system/' + p;
-  const getJ = async p => { const r = await F(obj(p), { headers: H }); if (r.status === 404 || r.status === 400) return { ok: true, v: null }; if (!r.ok) return { ok: false }; return { ok: true, v: await r.json() }; };
-  let hb = null, read = false, st = {};
+  const getJ = async p => { const r = await retry(() => F(obj(p), { headers: H, signal: AbortSignal.timeout(15000) }), opt);
+    if (r.status === 404 || r.status === 400) return { ok: true, v: null }; if (!r.ok) return { ok: false }; return { ok: true, v: await r.json() }; };
+  let hb = null, read = false, st = {}, stOk = false;
   try { const a = await getJ('heartbeat.json'); read = a.ok; hb = a.v; } catch (e) { read = false; }
-  try { const b = await getJ('guard.json'); st = (b.ok && b.v) || {}; } catch (e) {}
+  try { const b = await getJ('guard.json'); stOk = b.ok; st = (b.ok && b.v) || {}; } catch (e) {}
   let watch = null;
   try { const r = await F(URL_ + '/functions/v1/watch?health=1', { signal: AbortSignal.timeout(15000) }); watch = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { watch = null; }
-  const d = decide({ hb, st, watch, now, read });
+  /* Η κατάσταση δεν διαβάστηκε (όχι 404) μετά τις επαναλήψεις: το Storage έχει πρόβλημα για > 40″ και σε δύο αρχεία.
+     Δεν μπορούμε να μετρήσουμε κύκλους, άρα αν ούτε το heartbeat διαβάζεται, μετράμε αυτόν τον κύκλο ως 2ο (ειδοποίηση).
+     Χωρίς «ξανά εντάξει», χωρίς εγγραφή guard.json (να μη σβηστεί η παλιά κατάσταση), όχι ίδιο μήνυμα ξανά πριν τις 6 ώρες (μνήμη Worker). */
+  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read });
+  if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
+  for (const m of d.msgs) MEM[m.key] = now;
   const sent = [];
   for (const m of d.msgs) {
     if (env.RESEND_API_KEY) {
@@ -34,7 +54,7 @@ export async function check(env, F = fetch, now = Date.now()) {
       } catch (e) { sent.push('tg:err'); }
     }
   }
-  try { await F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }); } catch (e) {}
+  if (stOk) { try { await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) {} }
   return { age: d.age, msgs: d.msgs.map(m => m.key), sent };
 }
 
@@ -45,7 +65,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname.endsWith('/status')) {
       try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
-        const s = r.ok ? await r.json() : {}; const down = ['server', 'safe', 'watch'].filter(k => s[k] && s[k].down);
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch'].filter(k => s[k] && s[k].down);
         return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }); }
       catch (e) { return Response.json({ ok: false }, { status: 500 }); }
     }
