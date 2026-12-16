@@ -38,7 +38,13 @@ for f in sorted(glob.glob(os.path.join(ROOT, 'sdb', cc, '*.json'))):
 json.dump({'v': 1, 'cc': cc, 'src': 'Sentinel-2 L2A (ESA/Copernicus) + ICESat-2 ATL24 (NASA)', 'unit': 'depth_dm', 'cells': cells},
           open(os.path.join(ROOT, 'sdb', cc, 'index.json'), 'w'))
 
-try: total = len(json.load(open(os.path.join(d, 'cells.json'))))
+try:  # 16/12: χωρίς τα κελιά που εξαιρέσαμε (π.χ. Μαρμαράς), για να μη φαίνονται σαν να λείπουν
+    _cl = json.load(open(os.path.join(d, 'cells.json'))); _cl = _cl['cells'] if isinstance(_cl, dict) else _cl
+    _ex = next((a.get('exclude', []) for a in json.load(open(os.path.join(ROOT, 'tools/sdb/world/queue.json')))['areas'] if a['cc'] == cc), [])
+    def _in(c):
+        b = [float(v) for v in c['bbox'].split(',')]; la, lo = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        return any(e[0] <= la <= e[2] and e[1] <= lo <= e[3] for e in _ex)
+    total = sum(1 for c in _cl if not _in(c))
 except Exception: total = 0
 n = {k: sum(1 for v in prog.values() if v.get('st') == k) for k in ('pass', 'fail', 'err')}
 rm = sorted(v['rmse'] for v in prog.values() if v.get('st') == 'pass' and isinstance(v.get('rmse'), (int, float)))
