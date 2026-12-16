@@ -1,0 +1,12 @@
+{
+ "area": "es_38p05_m0p70",
+ "bbox": [
+  38.05,
+  -0.7,
+  38.2,
+  -0.5
+ ],
+ "scenes": 14,
+ "atl24_points": 0,
+ "pass": false
+}
