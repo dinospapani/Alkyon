@@ -45,6 +45,10 @@ var NETS5={is:function(z){ return z.rk==='nets5'; },
   at:function(m,d){ var s=inMd(d,'05-01','10-31'); return {k:'ok',t:s?T('Ως την ισοβαθή των 5 m: απαγορεύονται τα δίχτυα από σκάφος 1/5–31/10· το καλάμι και το ψαροντούφεκο επιτρέπονται.','To the 5 m depth line: nets from a boat are prohibited 1/5–31/10; rod and spearfishing are allowed.'):T('Ως την ισοβαθή των 5 m: τα δίχτυα από σκάφος απαγορεύονται 1/5–31/10 (σήμερα όχι).','To the 5 m depth line: nets from a boat are prohibited 1/5–31/10 (not today).')}; }};
 var PRO={is:function(z){ return z.rk==='pro'; },
   at:function(){ return {k:'ok',t:T('Αφορά μόνο επαγγελματικά εργαλεία (γριγρί, τράτα, δράγα)· όχι το καλάμι, το ψαροντούφεκο ή τη συρτή.','Applies only to commercial gear (purse seine, trawl, dredge); not rod, spearfishing or trolling.')}; }};
+/* m-zones-fix: μόνο για τη σχεδίαση (χάρτης/υπόμνημα/φύλλο), όχι για τον έλεγχο της εξόδου: πότε απαγορεύεται και η διέλευση σκαφών.
+   Θαλασσινές Σπηλιές Αγίας Νάπας (ΚΔΠ 46/2023): ψάρεμα όλο τον χρόνο· διέλευση/αγκυροβόληση σκαφών 1/11–30/4 */
+var BOATWIN=[{is:function(z){ return /Θαλασσινών Σπηλιών Αγίας Νάπας/.test(z.n||''); },boats:function(d){ return inMd(d,'11-01','04-30'); },bwin:'1/11–30/4'}];
+LARA.boats=function(d){ return inMd(d,'05-01','10-31'); }; LARA.from='1/5'; LARA.win=[T('Σκάφη 1/5–31/10','Boats 1/5–31/10'),T('ψάρεμα (εκτός ακτής) 1/6–30/9','fishing (except shore) 1/6–30/9')];
 var RULES=[SWIM,NETS5,PRO,LARA];
 function ruleOf(z){ if(!z) return null; for(var i=0;i<RULES.length;i++) if(RULES[i].is(z)) return RULES[i]; return null; }
 
@@ -55,5 +59,13 @@ B.zoneToday=function(z,d){ var r=ruleOf(z); if(!r) return null; d=d||new Date();
   var M=[['boat',T('Βάρκα','Boat')],['shore',T('Καλάμι από στεριά','Rod from shore')],['spear',T('Ψαροντούφεκο','Spearfishing')]];
   var rows=M.map(function(x){ var o=r.at(x[0],d); return {m:x[0],n:x[1],k:o.k,t:o.t}; });
   return {rows:rows,off:rows.every(function(x){ return x.k!=='ban'; })}; };
+/* m-zones-fix (Dinos 15/12 19:17): μία κατάσταση ανά περιοχή για χάρτη, υπόμνημα και φύλλο.
+   'noentry' = ισχύει τώρα και απαγορεύει και τη διέλευση σκαφών · 'nofish' = ισχύει τώρα · 'off' = εποχική, σήμερα δεν ισχύει (from: πότε ξεκινά) */
+var NOBOAT=/διέλευση[^.]*σκαφ/i, DATED=/από\s*\d+\/\d+|κατά τους μήνες|μέχρι\s*\d+\/\d+/i;
+B.zoneState=function(z,d){ d=d||new Date(); var r=ruleOf(z); for(var bi=0;bi<BOATWIN.length;bi++) if(BOATWIN[bi].is(z||{})) return {k:BOATWIN[bi].boats(d)?'noentry':'nofish',bwin:BOATWIN[bi].bwin};
+  if(r&&r.boats){ if(r.boats(d)) return {k:'noentry'}; var td=B.zoneToday(z,d); if(td&&td.off) return {k:'off',from:r.from||null,win:r.win||null}; return {k:'nofish'}; }
+  if(r){ var t2=B.zoneToday(z,d); if(t2&&t2.off) return {k:'off',from:r.from||null,win:r.win||null}; }
+  var tx=String(z&&z.d||''); if(NOBOAT.test(tx)&&!DATED.test(tx)&&!/διέλευση[^.]*επιτρέπεται/i.test(tx)) return {k:'noentry'}; /* Δασούδι: «Η διέλευση σκαφών επιτρέπεται» */
+  return {k:'nofish'}; };
 B.zoneSeasonal=function(z){ return !!(z&&(z.se===1||z.se==='Seasonal')); };
 })();

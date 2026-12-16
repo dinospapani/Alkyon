@@ -218,7 +218,7 @@ body.ontrip .mk.me.hd i::after{display:none}
 .lg.fish.many{width:22px;height:22px;font:800 10.5px var(--font);color:#fff}
 .lg.spot{width:16px;height:16px;border-radius:50%;background:var(--accent);border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lg.mob{padding:2px 4px;border-radius:5px;background:#e53935;color:#fff;font:800 9px var(--font)}
-.lg.zn{width:24px;height:16px;border-radius:4px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 30%,transparent)}
+.lg.zn{width:24px;height:16px;border-radius:4px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent)}.lg.zn.ne{border-width:2.5px;background:color-mix(in srgb,var(--c) 38%,transparent)}.lg.zn.off{border-style:dashed;background:transparent}
 /* καθαρότερος χάρτης: δεξιά μόνο Στρώματα, Θέση, Μέτρηση· τα υπόλοιπα στα γρήγορα στρώματα και στο μενού */
 .mapbtns #bNav,.mapbtns #bWindSt,.mapbtns #bPorts,.mapbtns #bWind,.mapbtns #bSeaState{display:none!important}
 .mapbar .gearbtn[hidden]{display:none}
@@ -843,6 +843,8 @@ body.mapclean.ontrip .seabar>.mo-btn{display:flex!important}
 .mcpan .mcg5{gap:6px!important}
 .mcpan .mcg5 .mctile{min-height:64px!important;padding:8px 2px!important}
 .mcpan .mcg5 .mctile b{font-size:10.5px!important}
+/* m-zones-fix: μακριές λέξεις (Currents) δεν σπάνε στη μέση· λίγο πιο στενά γράμματα ώστε να χωρούν στα 360 px */
+.mcpan .mcg5 .mctile b{word-break:normal!important;overflow-wrap:normal!important;-webkit-hyphens:auto;hyphens:auto;letter-spacing:-.02em;max-width:100%}
 .mcpan .mcg5 .mctile .mcti svg{width:22px!important;height:22px!important}
 .mcpan .mcg3 .mctile{min-height:72px!important}
 .mcpan .mcg3 .mctile b{font-size:12px!important}
@@ -1261,6 +1263,8 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 .lpre .lprb{min-height:40px;padding:0 14px;font:600 14px var(--font)}
 .lpre .lprb[aria-pressed="true"]{background:var(--accent,#c8452c);color:#fff;border-color:transparent}
 /* 1.14.115: «Σήμερα» στο φύλλο περιοχής (κανόνες ανά εποχή και τρόπο ψαρέματος) */
+.zst{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.35;border-left:4px solid var(--c,#e02020);background:color-mix(in srgb,var(--c,#e02020) 10%,transparent)}.zst.boat{--c:#9f1239}
+.leaflet-tooltip.zlab{background:#fff;border:1.5px solid #e8890c;color:#8a4b00;font:800 12px var(--font);padding:2px 7px;border-radius:9px;box-shadow:none}.leaflet-tooltip.zlab::before{display:none}
 .ztoday{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.ztoday b{display:block;margin-bottom:4px}
 .ztoday .zt{margin:4px 0;font-size:14px;line-height:1.35}.ztoday .zt span{font-weight:700}.ztoday .zt.ban span{color:#d63a2f}
 /* 1.14.115 (Dinos 1/12, screenshots iPhone «Αντιγραφή» στον χάρτη και Android «Copy · Select all» στην οθόνη εξόδου):

@@ -1409,6 +1409,12 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .ncsaved .ncsbs{flex:1 1 100%;display:flex;justify-content:flex-end;gap:8px}
 .ncsaved .ncsb{flex:none;height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #0A2230;background:transparent;color:#0A2230;font:800 14px var(--font);cursor:pointer}
 .ncsaved .ncsb.pri{background:#0A2230;color:#F2F8F9}
+/* m-zones-fix (Dinos 15/12 19:17): σκούρα κάρτα, να ξεχωρίζει από το φόντο (και στο σκοτεινό θέμα)· τα κουμπιά κύματος το πιο έντονο, η «Αναίρεση» λιγότερο */
+.ncsaved{background:#0A2230;color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14)}
+.ncsaved .tx small{color:#B7CCD6}.ncsaved .tx small.tail{color:#FFC861}
+.ncsaved .ncsb{border-color:rgba(255,255,255,.55);color:#fff}
+.ncsaved .ncsb.pri{background:transparent;border-color:transparent;color:#B7CCD6;text-decoration:underline;text-underline-offset:3px;padding:0 8px}
+:root[data-theme=dark] .ncsaved,html.dark .ncsaved{background:#123448}
 /* μικρές οθόνες (π.χ. 360×740 με κουμπιά Android) */
 @media (max-height:780px){
 .bf3 .nctabs{padding:3px}
@@ -1800,9 +1806,9 @@ body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}
 .seaask .btn.seab .seaico{width:40px;height:20px;color:var(--sea)}
 .seaask .btn.seab[aria-checked="true"]{border:2px solid var(--accent);font-weight:800}
 .seaask .btn.seab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-/* μέσα στο ανοιχτόχρωμο «✓ Αποθηκεύτηκε»: σταθερά χρώματα του μηνύματος, σε όλα τα θέματα */
+/* μέσα στο «✓ Αποθηκεύτηκε» (σκούρο από m-zones-fix): σταθερά χρώματα, σε όλα τα θέματα */
 .ncsaved .ncsea{flex:1 1 100%}
-.ncsaved .ncsea-h{color:#0A2230}
-.ncsaved .seaask .btn.seab{background:#FFFFFF;color:#0A2230;border-color:#0A2230}
+.ncsaved .ncsea-h{color:#fff} /* m-zones-fix: σκούρα κάρτα */
+.ncsaved .seaask .btn.seab{background:#FFFFFF;color:#0A2230;border-color:#FFFFFF}.ncsaved .seaask .btn.seab[aria-checked=true]{background:#7FD3FF;border-color:#7FD3FF}
 .ncsaved .seaask .btn.seab .seaico{color:#1C6E8C}
-.ncsaved .ncsea small{font-size:14px;font-weight:700;color:#3C5A66}
+.ncsaved .ncsea small{font-size:14px;font-weight:700;color:#B7CCD6}

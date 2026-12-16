@@ -6126,18 +6126,19 @@ with sync_playwright() as p:
     print('# phase-i-home (1.14.198, Φάση I, Dinos 8/12 07:23): «Γιατί» ορατό στην Αρχική · μικρή κάρτα στον Χάρτη για όσους έχουν «Να μη ρωτάει»')
     import math as _pm
     # η καλύτερη ώρα πάντα μπροστά από την τρέχουσα (CI 8/12 08:00: με σταθερό 06–08 το «Γιατί» δεν βγαίνει μετά τις 08, σωστά)· ώρα συσκευής = ζώνη της πρόγνωσης
-    _pnow=_dt.datetime.now(); _ph0=min(_pnow.hour+1,22); _ptz=int(round((_dt.datetime.now().astimezone().utcoffset().total_seconds())/60))
+    _pnow=_dt.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0);  # m-zones-fix: σταθερή ώρα 08:00 (μετά τις 23:00 η «καλύτερη ώρα» έμενε πίσω από την τρέχουσα → χωρίς «Γιατί»· έπεφτε στο CI 23–24 UTC)
+    _ph0=min(_pnow.hour+1,22); _ptz=int(round((_dt.datetime.now().astimezone().utcoffset().total_seconds())/60))
     _phrs=[{'hr':_h,'score':round(35+30*_pm.exp(-((_h-_ph0)/2.2)**2),1),'safe':True,'wind':8,'dir':300,'wave':0.4} for _h in range(24)]
-    _pfc=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'tz':_ptz,'days':[{'date':_pnow.date().isoformat(),'best':65,'safe':True,'win':{'s':_ph0,'e':min(_ph0+1,23)},'rise':395,'set':1005,'avgWind':8,'avgWave':0.4,'hours':_phrs}]}}))
+    _pfc=_jj.dumps(_jj.dumps({'id':'p1','t':int(_pnow.timestamp()*1000),'fc':{'tz':_ptz,'days':[{'date':_pnow.date().isoformat(),'best':65,'safe':True,'win':{'s':_ph0,'e':min(_ph0+1,23)},'rise':395,'set':1005,'avgWind':8,'avgWave':0.4,'hours':_phrs}]}}))
     _ppl="localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Λάρνακα',lat:34.9,lon:33.65}]));"
     _pr=[]
     for (vw,vh) in [(360,640),(390,844)]:
-        c=ctx(b); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
+        c=ctx(b); c.clock.install(time=_pnow); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','boat');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
         pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3000)
         _pr.append(pg.evaluate("""()=>{ const p=document.querySelector('.sppage'); if(!p) return null; const w=p.querySelector('.sptoday .stwhy'), a=p.querySelector('.spask').getBoundingClientRect(), g=p.querySelector('.spbar').getBoundingClientRect();
           return {why:w?w.textContent:'', fit:a.bottom<=g.top+1, sc:p.scrollHeight<=p.clientHeight+1}; }""")); c.close()
     check('phase-i-home: Αρχική «Γιατί: ▲ …» φαίνεται χωρίς πάτημα κάτω από τον βαθμό, και χωρά (360×640, 390×844)', all(x and x['why'].startswith('Γιατί:') and '▲' in x['why'] and x['fit'] and x['sc'] for x in _pr), _pr)
-    c=ctx(b); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.setItem('alkyon-askfp','0');localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof','boat');localStorage.removeItem('alkyon-hc-off');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
+    c=ctx(b); c.clock.install(time=_pnow); c.add_init_script("if(!sessionStorage.ph){sessionStorage.ph=1;localStorage.setItem('alkyon-askfp','0');localStorage.setItem('alkyon-fprof-done','1');localStorage.setItem('alkyon-fprof','boat');localStorage.removeItem('alkyon-hc-off');localStorage.setItem('alkyon-fc7',%s);%s}"%(_pfc,_ppl))
     pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const cd=document.querySelector('.daycard'); o.sp=!!document.querySelector('.sppage'); o.card=!!cd;
       if(!cd) return o; o.txt=cd.textContent; const r=cd.getBoundingClientRect(), nav=document.querySelector('.nav>div').getBoundingClientRect(); o.above=r.bottom<=nav.top; o.go=!!cd.querySelector('.hcgo');
@@ -7559,6 +7560,7 @@ with sync_playwright() as p:
     _f14=[]
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':22.28,'longitude':114.16})
+        import datetime as _dt14; c.clock.install(time=_dt14.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0))  # m-zones-fix: σταθερή ώρα (μετά τις 21:00 οι ώρες +k κολλούσαν στο 23 → καμία ειδοποίηση· έπεφτε στο CI 23–24 UTC)
         c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__f14){sessionStorage.__f14=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1');
           localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:22.28,lon:114.16,t:Date.now()})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p3500_3300',name:'Cyprus',lat:35.0,lon:33.0,watch:false}])); localStorage.setItem('alkyon-fcsel',JSON.stringify('p3500_3300'));
           localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stella 4000',brand:'Shimano Stella 4000',spec:'4000 · 5.8:1 · 225 g · drag 11 kg · PE 1.5-200 m · bearings 13+1',_u:1},{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',_u:1}])); }""")
