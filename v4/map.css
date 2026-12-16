@@ -1577,7 +1577,7 @@ body.scaim .scland{display:none!important}
 /* leg-dock 1.14.240 (Dinos 10/12 15:02): ΟΛΑ τα υπομνήματα στρώσεων σε ένα σημείο κάτω αριστερά· κλειστά = μικρό κουμπί με χρώματα, πάτημα = ανοίγει προς τα πάνω */
 .legdock{position:fixed;left:12px;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 44px);z-index:20;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:min(calc(100vw - 84px),420px);max-height:calc(100dvh - var(--safe-t,0px) - 200px - var(--nav-h,64px) - var(--safe-b,0px) - var(--ndwh,0px));pointer-events:none}
 .legdock:empty,body:not(.mapon) .legdock{display:none}
-body.mapon:has(.rainbar) .legdock,body.mapon:has(.rfcbar) .legdock{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 128px)}
+body.mapon:not(.mapclean):has(.rainbar) .legdock,body.mapon:not(.mapclean):has(.rfcbar) .legdock{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 128px)}
 body.mapon:has(.heatpill:not([hidden])):not(.maptrip) .legdock{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--ndwh,0px) + 100px)}
 .legdock .ldk{display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;min-height:0;pointer-events:auto}
 .legdock .ldk[hidden]{display:none}
@@ -1772,3 +1772,11 @@ body.lefty.mapclean.wxtopon.maptrip .mapbar,body.lefty.mapclean.wxtopon.ontrip .
 .rainbar .rbfc{flex:none;min-height:40px;padding:0 10px;border:0;border-radius:12px;background:var(--surface-2);color:var(--ink);font:800 12.5px var(--font);cursor:pointer}
 .lyr .lmset{display:flex;width:100%;text-align:left;margin-top:6px}
 .lyr .lsst[hidden]{display:none}
+
+/* ===== m-timeline (16/12/2026): ραντάρ, πρόγνωση βροχής/νέφωσης και δορυφόρος στην πάνω ταινία ===== */
+body.mapclean .rainbar{display:none!important}
+.wxtop .wtfc.obs{background:#2F6FB8;color:#fff;border-style:solid;border-color:#9CC4F2}
+.wxtop .wtth{font-weight:800;color:#FFD84A;white-space:nowrap}
+.wxtop .wtbub.obs{background:#2F6FB8;color:#fff}
+.wxtop .wtlg .wtlth{color:#FFD84A;font-weight:900;margin-right:6px}
+.wxtop .wtfc.obs.old{background:#B4541A;border-color:#F0A060}

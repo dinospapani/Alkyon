@@ -72,7 +72,7 @@ function navSlide(nv,bar){
   window.addEventListener('hashchange',function(){ if(!/^#map/.test(location.hash||'')) set(false); });
   /* στρώμα καιρού με μπάρα χρόνου (ραντάρ, βροχή, σύννεφα, δορυφόρος, άνεμος/κύμα): άνοιξε → μαζεύεται, έκλεισε → επιστρέφει */
   var dock=null, dockObs=null;
-  function bars(){ var d=document.getElementById('ndMapDock'); if(d&&d!==dock){ dock=d; try{ dockObs=new MutationObserver(check); dockObs.observe(d,{attributes:true,attributeFilter:['hidden']}); }catch(e){} } var cl=document.body.classList; return !!(document.querySelector('.rainbar')||(d&&!d.hidden&&!cl.contains('mapclean'))); } /* m-topcard: στον καθαρό χάρτη ο άνεμος/κύμα είναι στην πάνω κάρτα· το κάτω μενού δεν μαζεύεται */
+  function bars(){ var d=document.getElementById('ndMapDock'); if(d&&d!==dock){ dock=d; try{ dockObs=new MutationObserver(check); dockObs.observe(d,{attributes:true,attributeFilter:['hidden']}); }catch(e){} } var cl=document.body.classList; return !!((!cl.contains('mapclean')&&document.querySelector('.rainbar'))||(d&&!d.hidden&&!cl.contains('mapclean'))); /* m-timeline: στον καθαρό χάρτη ραντάρ/πρόγνωση/δορυφόρος είναι στην πάνω ταινία· το κάτω μενού δεν μαζεύεται ποτέ */ } /* m-topcard: στον καθαρό χάρτη ο άνεμος/κύμα είναι στην πάνω κάρτα· το κάτω μενού δεν μαζεύεται */
   function check(){ var m=onMap(); if(!m){ mapAt=0; had=false; if(slid()) set(false); return; } if(!mapAt) mapAt=Date.now();
     var now=bars(); if(now&&!had){ if(!slid()) set(true,true); } /* 1.14.75: και όταν μπαίνεις στον Χάρτη με στρώμα καιρού ήδη ανοιχτό */ else if(!now&&had){ if(auto&&slid()) set(false); auto=false; } had=now; }
   try{ new MutationObserver(check).observe(document.body,{childList:true,attributes:true,attributeFilter:['class']}); }catch(e){}

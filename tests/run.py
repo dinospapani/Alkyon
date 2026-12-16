@@ -1115,7 +1115,7 @@ with sync_playwright() as p:
     RVQ=[]
     def rvr(route):
         RVQ.append(route.request.url); return route.fulfill(body=_png,content_type='image/png')
-    c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
+    c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('classic'));localStorage.setItem('alkyon-v4-mapui-test','true');localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")   # m-timeline 1.14.296: η κάτω μπάρα ραντάρ μένει μόνο στον κλασικό· στον καθαρό ελέγχεται στο «m-timeline»
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radr); c.route('**/*rainviewer.com/**',rvr); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
       o.cy=[document.querySelectorAll('.rainbar').length,document.body.classList.contains('navslid'),(document.querySelector('.rainbar .rbt i')||{}).textContent,!!document.querySelector('.rainbar .rbs'),document.querySelectorAll('.domradar').length];
@@ -7936,6 +7936,37 @@ with sync_playwright() as p:
     check('m-layers-menu: κανείς δεν χάνει στρώμα — gchl→Τροφή, cloudfc→Σύννεφα (δορυφόρος), ganom μένει (Νερό › Απόκλιση)· αγαπημένα με παλιά κλειδιά → νέα πλακίδια· υπόμνημα μόνο για ό,τι είναι ανοιχτό',
           r and r['cfg'].get('chl') and not r['cfg'].get('gchl') and r['cfg'].get('cloudsat') and not r['cfg'].get('cloudfc') and r['cfg'].get('ganom') and all(x in r['favs'] for x in ('Βροχή, καταιγίδες','Τροφή','Σύννεφα (δορυφόρος)','Νερό')) and not r['fishLeg'] and r['zoneLeg'], r); c.close()
 
+    print('# m-timeline (1.14.296, Dinos 16/12 08:52 «Ναι»): ραντάρ + πρόγνωση βροχής, δορυφόρος + πρόγνωση νέφωσης στην πάνω ταινία · χωρίς κάτω μπάρες στον καθαρό · ο κλασικός ως έχει')
+    import datetime as _tld
+    _tln=_tld.datetime.now(_tld.timezone.utc).replace(second=0,microsecond=0); _tln-=_tld.timedelta(minutes=_tln.minute%10+10)
+    _tlfr=[{'t':(_tln-_tld.timedelta(minutes=10*(2-k))).strftime('%Y%m%d%H%M'),'img':'radar_%d.png'%k} for k in range(3)]
+    _tlpng=bytes.fromhex('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360f8cfc0f01f0005000201e2a8a2a40000000049454e44ae426082')
+    def _tlrad(route):
+        if 'radar.json' in route.request.url: return route.fulfill(json={'frames':_tlfr,'bounds':[[33.6,30.9],[36.15,35.25]],'tz':'utc'},headers={'Access-Control-Allow-Origin':'*'})
+        return route.fulfill(body=_tlpng,content_type='image/png',headers={'Access-Control-Allow-Origin':'*'})
+    _TLON="""async(t)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300);
+      const b=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>x.textContent===t); b&&b.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(4500); }"""
+    _TLST="""()=>{ const e=document.querySelector('div.wxtop'), x=AK.tlExt&&AK.tlExt(), cu=AK.wxTop&&AK.wxTop.cur(), op=s=>[...document.querySelectorAll(s)].map(i=>+getComputedStyle(i).opacity);
+      return {on:document.body.classList.contains('wxtopon')&&!!e&&!e.hidden, kind:x&&x.kind, nobs:x?x.obs.length:0, last:x&&x.obs.length?x.obs[x.obs.length-1]:null, cur:cu, l1:e?e.querySelector('.wtl1').textContent:'', src:e?e.querySelector('.wtsrct').textContent:'', bub:e?e.querySelector('.wtbub').textContent:'',
+        bars:[...document.querySelectorAll('.rainbar')].filter(b=>getComputedStyle(b).display!=='none').length, slid:document.body.classList.contains('navslid'), rad:op('.domradar'), rfc:op('.rfcimg'), scale:e?e.querySelector('.wtscale').textContent:'' }; }"""
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
+    c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',_tlrad)
+    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    pg.evaluate(_TLON,'Βροχή, καταιγίδες'); r1=pg.evaluate(_TLST)
+    pg.evaluate("()=>AK.wxTop.go(1)"); pg.wait_for_timeout(700); r2=pg.evaluate(_TLST)
+    pg.evaluate("()=>document.querySelector('div.wxtop .wtnow').click()"); pg.wait_for_timeout(700); r3=pg.evaluate(_TLST)
+    check('m-timeline: η «Βροχή» ανοίγει την πάνω κάρτα με ραντάρ (3 εικόνες) πίσω και πρόγνωση μπροστά· ξεκινά στην πιο πρόσφατη εικόνα· καμία κάτω μπάρα, το μενού δεν μαζεύεται',
+          r1['on'] and r1['kind']=='rain' and r1['nobs']==3 and r1['cur'] and r1['cur']['obs'] and r1['cur']['ms']==r1['last'] and r1['bars']==0 and not r1['slid'] and 'ΡΑΝΤΑΡ' in r1['l1'] and 'Ραντάρ ΤΜ Κύπρου' in r1['src'] and 'ραντάρ' in r1['bub'] and not pg._errs, [r1,pg._errs])
+    check('m-timeline: στο ραντάρ φαίνεται μόνο η εικόνα (πρόγνωση κρυμμένη)· ένα βήμα μπροστά → πρόγνωση ανά ώρα (ραντάρ κρυμμένο), «ΠΡΟΓΝΩΣΗ · +Nh» και τιμή βροχής στον σταυρό',
+          r1['rad'] and max(r1['rad'])>0.7 and all(v==0 for v in r1['rfc']) and r2['cur'] and not r2['cur']['obs'] and all(v==0 for v in r2['rad']) and r2['rfc'] and max(r2['rfc'])>0.8 and 'ΠΡΟΓΝΩΣΗ' in r2['l1'] and 'Χωρίς βροχή' in r2['l1'] and 'mm/3ώρο' in r2['scale'], [r1,r2])
+    check('m-timeline: «Τώρα» γυρίζει στην πιο πρόσφατη εικόνα του ραντάρ', r3['cur'] and r3['cur']['obs'] and r3['cur']['ms']==r3['last'], r3); c.close()
+    c=ctx(b); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
+    c.route('**/view.eumetsat.int/**',lambda route: route.fulfill(body=_tlpng,content_type='image/png'))
+    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+    pg.evaluate(_TLON,'Σύννεφα (δορυφόρος)'); pg.wait_for_timeout(1500); r4=pg.evaluate(_TLST)
+    pg.evaluate("()=>AK.wxTop.go(3)"); pg.wait_for_timeout(700); r5=pg.evaluate(_TLST)
+    check('m-timeline: τα «Σύννεφα» = δορυφόρος (ανά 10′) πίσω + πρόγνωση νέφωσης μπροστά, στην ίδια κάρτα· κλίμακα σε %',
+          r4['on'] and r4['kind']=='cloud' and r4['nobs']>=7 and r4['cur'] and r4['cur']['obs'] and 'EUMETSAT' in r4['src'] and 'ΔΟΡΥΦΟΡΟΣ' in r4['l1'] and r4['bars']==0 and r5['cur'] and not r5['cur']['obs'] and 'Νέφωση' in r5['l1'] and r5['scale'].startswith('%') and not pg._errs, [r4,r5,pg._errs]); c.close()
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

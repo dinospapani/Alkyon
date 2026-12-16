@@ -13,14 +13,14 @@ test('το wxtop.js φορτώνεται με τον χάρτη και είνα�
   assert.match(R('v4/lazy.js'), /'wxfx\.js','wxtop\.js',/); assert.match(R('v4/sw.js'), /'wxfx\.js', 'wxtop\.js', /);
 });
 test('το κάτω μενού δεν μαζεύεται για τον άνεμο/κύμα στον καθαρό χάρτη (και σε έξοδο· μόνο κλασικό και ραντάρ μαζεύουν)', () => {
-  assert.match(R('v4/shell.js'), /return !!\(document\.querySelector\('\.rainbar'\)\|\|\(d&&!d\.hidden&&!cl\.contains\('mapclean'\)\)\);/);
+  assert.match(R('v4/shell.js'), /return !!\(\(!cl\.contains\('mapclean'\)&&document\.querySelector\('\.rainbar'\)\)\|\|\(d&&!d\.hidden&&!cl\.contains\('mapclean'\)\)\);/); /* m-timeline: ούτε το ραντάρ μαζεύει το μενού στον καθαρό */
 });
 test('με την πάνω κάρτα κρύβονται slider/υπόμνημα κάτω και η πάνω μπάρα· η κάρτα σημείου μένει', () => {
   const C = R('v4/map.css'); assert.match(C, /body\.wxtopon #ndWindPanel,body\.wxtopon #wxLeg,body\.wxtopon #ndSeaLeg\{display:none!important\}/); assert.doesNotMatch(C, /body\.wxtopon #wxCard\{display:none/);
   assert.match(R('windmap.js'), /function vis\(c\)\{ if\(c\.hidden\) return false; try\{ return getComputedStyle\(c\)\.display!=='none'; \}/);
 });
 test('το wxtop μόνο στον καθαρό χάρτη· σε έξοδο πάντα (m-topcard-trip)', () => {
-  const X = R('v4/wxtop.js'); assert.match(X, /function eligible\(\)\{ return bc\('mapon'\)&&bc\('mapclean'\)&&!bc\('mappick'\)/); assert.match(X, /var want=eligible\(\)&&\(trip\(\)\|\|wxAny\(\)\)/);
+  const X = R('v4/wxtop.js'); assert.match(X, /function eligible\(\)\{ return bc\('mapon'\)&&bc\('mapclean'\)&&!bc\('mappick'\)/); assert.match(X, /var want=eligible\(\)&&\(trip\(\)\|\|anyOn\(\)\)/);
 });
 test('MOB: ένα πάτημα, επιβεβαίωση και «Ακύρωση» 10″· όχι κράτημα στα μεγάλα κουμπιά', () => {
   assert.match(R('v4/trip.js'), /mobOk\(t0\);/); assert.match(R('v4/trip.js'), /B\.mobDel\(t\)/); assert.doesNotMatch(R('v4/bigtrip.js'), /hold\(mob,900/);

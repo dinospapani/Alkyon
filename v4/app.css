@@ -810,8 +810,8 @@ body:has(.sheet.on) .mcdrw{z-index:70}
 /* 1.9.13: το υπόμνημα του «Νερό» πάντα στο ίδιο σημείο με τα άλλα στρώματα (κάτω, πάνω από τη μπάρα πλοήγησης, όπως του ανέμου/κύματος)· αν φαίνεται και η μπάρα ανέμου/κύματος, μπαίνει ακριβώς από πάνω της */
 body.mapon .sstleg.sstleg{top:auto!important;left:12px!important;right:12px!important;transform:none!important;width:auto!important;max-width:540px;margin:0 auto;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 30px)!important}
 body.mapon:has(#ndMapDock:not([hidden])) .sstleg.sstleg{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 38px + var(--ndwh,0px))!important}
-body.mapon:has(.rainbar) .sstleg.sstleg{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 92px)!important}
-body.mapon:has(#ndMapDock:not([hidden])):has(.rainbar) .sstleg.sstleg{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 100px + var(--ndwh,0px))!important}
+body.mapon:not(.mapclean):has(.rainbar) .sstleg.sstleg{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 92px)!important}
+body.mapon:not(.mapclean):has(#ndMapDock:not([hidden])):has(.rainbar) .sstleg.sstleg{bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 100px + var(--ndwh,0px))!important}
 body.mapon.maptrip .sstleg small{display:none}
 /* 1.9.13: νυχτερινή: ο χάρτης βάσης (δορυφόρος) ήταν πολύ σκοτεινός και δεν φαινόταν η ακτή· λιγότερο σκοτείνιασμα και περισσότερη αντίθεση. Τα στρώματα (κύμα, νερό) μένουν όπως ήταν, για να φαίνονται οι γραμμές από πάνω */
 html.nightred .leaflet-tile-pane{filter:brightness(.8) contrast(1.25)!important}
