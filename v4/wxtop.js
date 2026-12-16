@@ -186,7 +186,7 @@ function paint0(){ var w=W(); A=axis();
   if(sp!=null) parts.push('<span class="wta">'+(B.arrowSvg&&dir!=null?B.arrowSvg((dir+180)%360,'#fff',18):'')+'</span><b>'+(dir!=null?dn(dir)+' ':'')+windTxt(sp)+'</b>');
   if(s&&hi>=0&&s.g[hi]!=null&&sp!=null) parts.push(T('ριπές ','gusts ')+windNum(s.g[hi]));
   if(s&&hi>=0&&s.h[hi]!=null) parts.push('<b>'+waveTxt(s.h[hi])+'</b>'+(s.tp[hi]>=2?' · '+Math.round(s.tp[hi])+' s':''));
-  var badge=cur&&cur.obs?obsBadge():dh?'<span class="wtfc">'+T('ΠΡΟΓΝΩΣΗ','FORECAST')+' · '+(dh>0?'+':'−')+Math.abs(dh)+'h</span>':'';
+  var badge=cur&&cur.obs?obsBadge():(dh||(A.x&&cur))?'<span class="wtfc">'+T('ΠΡΟΓΝΩΣΗ','FORECAST')+' · '+(dh?(dh>0?'+':'−')+Math.abs(dh)+'h':T('τώρα','now'))+'</span>':''; /* με εικόνες ραντάρ/δορυφόρου και η τρέχουσα ώρα γράφει «ΠΡΟΓΝΩΣΗ · τώρα», για να μη μοιάζει με μέτρηση */
   var err=window.AlkyonWindErr, ld=empty?(A.x?(A.x.kind==='rain'?T('Βροχή','Rain'):T('Σύννεφα','Clouds'))+' · '+(navigator.onLine===false?T('χωρίς σύνδεση','no connection'):T('φόρτωση…','loading…')):err==='offline'?T('Χωρίς σύνδεση · ο άνεμος θα φορτώσει μόλις έρθει σήμα','No connection · wind will load when there is signal'):err==='slow'?T('Αργή σύνδεση, ακόμα προσπαθώ…','Slow connection, still trying…'):err?T('Ο άνεμος δεν ήρθε · ξανά σε λίγο','No wind data · retrying shortly'):T('Φόρτωση…','Loading…')):'';
   var html=(ld?'<em>'+ld+'</em>':parts.join('<span class="wtsep">·</span>'))+badge; if(!trip()){ if(l1.innerHTML!==html) l1.innerHTML=html;
   el.classList.toggle('fut',!!dh||!!(cur&&cur.obs)); }

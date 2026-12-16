@@ -6256,7 +6256,7 @@ with sync_playwright() as p:
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
     # (1) μακρύ toast → πάτημα (ολόκληρο) → πάτημα (κλείνει) → η μπάρα βροχής από κάτω απαντά
     _t1=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms));
-      const bar=document.createElement('div'); bar.className='rainbar rfcbar'; bar.style.cssText='position:fixed;left:0;right:0;bottom:60px;height:120px;z-index:90;display:flex;align-items:center;justify-content:space-between';
+      const bar=document.createElement('div'); bar.className='xbar'; /* m-timeline 1.14.296 (δηλωμένη αλλαγή test): στον καθαρό χάρτη το .rainbar κρύβεται· μια οποιαδήποτε μπάρα κάτω από το toast */ bar.style.cssText='position:fixed;left:0;right:0;bottom:60px;height:120px;z-index:90;display:flex;align-items:center;justify-content:space-between';
       let hit=0; const x=document.createElement('button'); x.className='rbx'; x.textContent='✕'; x.style.cssText='width:44px;height:44px'; x.onclick=()=>{ hit++; };
       const pb=document.createElement('button'); pb.className='rbp'; pb.textContent='▶'; pb.style.cssText='width:44px;height:44px'; pb.onclick=()=>{ hit++; }; bar.append(pb,x); document.body.append(bar);
       let t=null, full=false; for(let k=0;k<3&&!full;k++){ AK.toast('This is a long message about something that happened on the map and it is longer than ninety characters for sure.',8000); await W(150);
