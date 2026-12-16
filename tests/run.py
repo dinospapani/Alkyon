@@ -2865,7 +2865,8 @@ with sync_playwright() as p:
       localStorage.setItem('alkyon-anchor',JSON.stringify({lat:34.7,lon:32.4,r:30})); AK.bigTrip.close(); AK.bigTrip.open(); await W(400); const el2=document.querySelector('.bigtrip'); const al=el2.querySelector('.bt-anc').textContent, aon=el2.querySelector('.bt-anc').classList.contains('on');
       localStorage.removeItem('alkyon-anchor'); el2.querySelector('.bt-anc').click(); await W(600); const closed=!document.querySelector('.bigtrip');
       return {names, minBig:Math.min(...big), added:sp.length-n0, last:last&&[last.name,last.lat,last.lon], fits, al, aon, closed}; }""")
-    check('Μεγάλα κουμπιά: Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB + «Σημείο εδώ» και «Άγκυρα»· όλα ≥ 64 px· χωρούν χωρίς κύλιση (stage5)', [x.replace('✕','') for x in r.get('names',[])[:6]]==['Ψάρι','Χάθηκε','Λαγοκέφαλος','MOBΚράτα πατημένο','Σημείο εδώ','Άγκυρα'] and r['minBig']>=64 and r['fits'], r)
+    # m-topcard-trip (δηλωμένη αλλαγή test): MOB με ένα πάτημα + «Ακύρωση» 10″, όχι κράτημα → νέο κείμενο κουμπιού
+    check('Μεγάλα κουμπιά: Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB + «Σημείο εδώ» και «Άγκυρα»· όλα ≥ 64 px· χωρούν χωρίς κύλιση (stage5)', [x.replace('✕','') for x in r.get('names',[])[:6]]==['Ψάρι','Χάθηκε','Λαγοκέφαλος','MOBΈνα πάτημα · ακύρωση 10″','Σημείο εδώ','Άγκυρα'] and r['minBig']>=64 and r['fits'], r)
     check('Μεγάλα κουμπιά: «Σημείο εδώ» αποθηκεύει με ένα πάτημα σημείο στη θέση GPS με όνομα την ώρα (stage5)', r['added']==1 and r['last'][1]==34.70123 and r['last'][2]==32.40456 and r['last'][0].startswith('Σημείο '), r)
     check('Μεγάλα κουμπιά: «Άγκυρα» δείχνει αν είναι ενεργή (ακτίνα) και ανοίγει τον συναγερμό του χάρτη (stage5)', r['aon'] and 'Άγκυρα ✓ 30 m' in r['al'] and r['closed'] and not pg._errs, [r,pg._errs]); c.close()
     print('# stage4: χάρτης (μεγάλες περιοχές μόνο με περίγραμμα) και Καλύτερα σημεία (βαθμός τόπου, βεβαιότητα, περιορισμοί)')
@@ -7874,11 +7875,39 @@ with sync_playwright() as p:
     r=pg.evaluate("""()=>{ const e=document.querySelector('.wxtop'); return {t:e.textContent, lv:[AK.wxTopLevel({wind:14,wave:0.9,gust:24},15,null,null,null,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},12,null,0.3,6,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.5,3,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,25,0.2,6,null),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.3,6,95),AK.wxTopLevel({wind:14,wave:0.9,gust:24},5,10,0.3,6,null)]}; }""")
     check('m-topcard: αγγλικά (gusts · Now · Open-Meteo) · όρια: άνεμος/ριπές/κύμα/καταιγίδα = ✕, ≥ 80% ή κοντό απότομο κύμα = !, αλλιώς μέσα',
           r and 'gusts' in r['t'] and 'Now' in r['t'] and 'Open-Meteo' in r['t'] and r['lv']==[2,1,1,2,2,0] and not pg._errs, [r,pg._errs]); c.close()
-    c=ctx(b); c.add_init_script(_tcI); c.add_init_script("if(!sessionStorage.__tct){sessionStorage.__tct=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tc',start:Date.now()-30*60000,due:Date.now()+3*3600000,route:'',fish:0}));}")
-    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); if(window.AlkyonWindMap) AlkyonWindMap.start(); await W(3500); return {trip:document.body.classList.contains('ontrip'), top:document.body.classList.contains('wxtopon'), card:!!document.querySelector('.wxtop:not([hidden])'), panel:!!document.querySelector('#ndWindPanel')&&getComputedStyle(document.querySelector('#ndWindPanel')).display!=='none'}; }""")
-    check('m-topcard: σε έξοδο τίποτα δεν αλλάζει ακόμα (η κάρτα έρχεται στο m-topcard-trip): χωρίς πάνω κάρτα, η μπάρα ώρας κάτω όπως πριν',
-          r and r['trip'] and not r['top'] and not r['card'] and r['panel'] and not pg._errs, [r,pg._errs]); c.close()
+    print('# m-topcard-trip (1.14.295, Dinos 16/12 08:05 «Ναι»): σε έξοδο η ίδια πάνω κάρτα · γραμμή ορίων · ταινία μόνο με πάτημα, πίσω στο τώρα σε 20″ · Back by +1 ώρα · στήλη MOB · MOB με «Ακύρωση» 10″')
+    c=ctx(b); c.add_init_script(_tcI); c.add_init_script("if(!sessionStorage.__tct){sessionStorage.__tct=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tc',start:Date.now()-30*60000,due:Date.now()+20*60000,route:'',fish:0}));}")
+    c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, e=document.querySelector('div.wxtop'); for(let k=0;k<30&&!(e&&!e.hidden&&e.querySelector('.mcpanel'));k++) await W(300);
+      const R=s=>{ const x=document.querySelector(s); return x?x.getBoundingClientRect():null; }, c=e.getBoundingClientRect();
+      o.card=!e.hidden&&e.classList.contains('trip'); o.panelIn=!!e.querySelector('.wtpanel .mcpanel'); o.slid=document.body.classList.contains('navslid');
+      o.lim=(e.querySelector('.wtlim')||{}).textContent||''; o.strip=getComputedStyle(e.querySelector('.wttrack')).display; o.openHidden=e.querySelector('.wtopen').hidden;
+      const m=R('.seabar .mobbtn'), mo=R('.seabar .mo-btn'), g=R('.mapbar .gpsb'), l=R('.mclay'), f=R('.fishbtns'), n=R('.nav>div');
+      o.mob=m&&[Math.round(m.width),Math.round(innerWidth-m.right),Math.round(m.top-c.bottom)]; o.order=m&&g&&l&&m.bottom<g.top&&g.bottom<l.top&&(!mo||mo.height===0||(m.bottom+16<=mo.top&&mo.bottom<g.top));
+      o.fishGap=f&&l?Math.round(f.top-l.bottom):null; o.mobFish=f&&m?Math.round(f.top-m.bottom):null;
+      const ext=e.querySelector('.mpext'); o.soon=!!e.querySelector('.mpc.soon'); o.ext=!!ext&&ext.getBoundingClientRect().height>=48;
+      const d0=AK.trip.state().due; if(ext){ ext.click(); await W(500); o.d1=Math.round((AK.trip.state().due-d0)/60000); o.warn=[...document.querySelectorAll('.toast,[role=status],[role=alert]')].some(x=>/Πάτα ξανά για παράταση/.test(x.textContent)); const ext2=document.querySelector('div.wxtop .mpext'); if(ext2) ext2.click(); await W(900); } o.dueMore=Math.round((AK.trip.state().due-d0)/60000);
+      return o; }""")
+    check('m-topcard-trip: σε έξοδο η ίδια πάνω κάρτα με το πάνελ Speed/Back by μέσα, γραμμή ορίων, ταινία κλειστή, μενού στη θέση του',
+          r and r['card'] and r['panelIn'] and not r['slid'] and r['lim'] and r['strip']=='none' and not pg._errs, [r,pg._errs])
+    check('m-topcard-trip: MOB 62 px πρώτο στη στήλη (16 px από την άκρη, κάτω από την κάρτα) · μετά πυξίδα, στόχευση, στρώματα · ≥ 24 px από το κουμπί ψαριού',
+          r and r['mob'] and r['mob'][0]==62 and r['mob'][1]==16 and r['mob'][2]>=8 and r['order'] and r['fishGap'] is not None and r['fishGap']>=24, r)
+    check('m-topcard-trip: Back by 20′ πριν → πορτοκαλί + «+1 ώρα» (≥ 48 px)· αν η παράταση περνά την ώρα που χαλάει: πρώτα προειδοποίηση, με 2ο πάτημα παράταση 60′',
+          r and r['soon'] and r['ext'] and r.get('d1')==0 and r.get('warn') and r['dueMore']==60, r)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const n0=AK.mobs().length; document.querySelector('.seabar .mobbtn').click(); await W(1500);
+      const bar=document.querySelector('.mobok'); o.bar=!!bar; o.txt=bar?bar.textContent:''; o.added=AK.mobs().length===n0+1; const cb=bar&&bar.querySelector('button'); o.big=cb?Math.round(cb.getBoundingClientRect().height):0;
+      if(cb) cb.click(); await W(400); o.removed=AK.mobs().length===n0; o.gone=!document.querySelector('.mobok'); return o; }""")
+    check('m-topcard-trip: MOB με ΕΝΑ πάτημα σημειώνεται αμέσως, φανερή επιβεβαίωση, «Ακύρωση» (≥ 56 px) σβήνει το σημάδι',
+          r and r['bar'] and 'MOB' in r['txt'] and r['added'] and r['big']>=56 and r['removed'] and r['gone'] and not pg._errs, [r,pg._errs])
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, e=document.querySelector('div.wxtop'), w=AlkyonWindMap; w.start(); for(let k=0;k<40&&!(w.hours().length&&!e.querySelector('.wtopen').hidden);k++) await W(250);
+      o.btn=!e.querySelector('.wtopen').hidden; e.querySelector('.wtopen').click(); await W(400); o.open=getComputedStyle(e.querySelector('.wttrack')).display!=='none'; o.cd=e.querySelector('.wtcd').textContent;
+      const z=e.querySelector('.wtzone'); z.focus(); for(let k=0;k<5;k++){ z.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})); await W(60); } o.fut=w.idx()-w.nowIdx(); o.badge=!!e.querySelector('.wtfc');
+      return o; }""")
+    pg.clock.install() if False else None
+    pg.wait_for_timeout(21500)
+    r2=pg.evaluate("""()=>{ const e=document.querySelector('div.wxtop'), w=AlkyonWindMap; return {back:w.idx()===w.nowIdx(), closed:getComputedStyle(e.querySelector('.wttrack')).display==='none'}; }""")
+    check('m-topcard-trip: «Τώρα ▾» ανοίγει την ταινία με αντίστροφη μέτρηση· μελλοντική ώρα με σήμα· 20″ χωρίς άγγιγμα → πίσω στο τώρα και κλείνει',
+          r and r['btn'] and r['open'] and r['cd'] and r['fut']==5 and r['badge'] and r2['back'] and r2['closed'] and not pg._errs, [r,r2,pg._errs]); c.close()
 
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u

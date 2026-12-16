@@ -1723,3 +1723,47 @@ body.lefty.mapclean:not(.maptrip):not(.ontrip) .mapbar>.bellb.has{right:auto;lef
 body.mapclean:not(.maptrip):not(.ontrip) .mclay{right:16px}
 body.lefty.mapclean:not(.maptrip):not(.ontrip) .mapbar,body.lefty.mapclean:not(.maptrip):not(.ontrip) .mclay{right:auto!important;left:16px!important}
 body.mapclean:not(.maptrip):not(.ontrip) .mcbar{right:12px!important}
+/* ---------- m-topcard-trip (16/12/2026): σε έξοδο η ίδια πάνω κάρτα· στήλη MOB · πυξίδα · στόχευση · στρώματα στη μέση ---------- */
+.wxtop.trip{border-top:4px solid var(--accent)}
+.wxtop .wtfish{flex:none;padding:2px 7px;border-radius:7px;background:var(--accent);color:var(--accent-ink,#fff);font:800 12px/1.3 var(--font);letter-spacing:.05em}
+.wxtop .wtl1 .mbme,.wxtop .wtl1 .mbl1,.wxtop .wtl1 .mbl2{display:inline;font:inherit;color:inherit}
+.wxtop .wtl1 .mbl2{opacity:.85}
+.wxtop .wtl1 .mbl2::before{content:" · "}
+.wxtop .wtl1 i{font-style:normal}
+.wxtop .wtl1 svg{display:inline-block;vertical-align:-3px;margin-right:3px}
+.wxtop .wtlrow{display:flex;align-items:center;gap:8px;margin:2px 32px 0}
+.wxtop:not(.trip) .wtlrow{display:none}
+.wxtop .wtlim{flex:1;min-width:0;padding:6px 10px;border-radius:10px;font:700 13.5px/1.3 var(--font)}
+.wxtop .wtlim[hidden]{display:none}
+.wxtop .wtlim.ok{background:color-mix(in srgb,var(--gate-ok) 22%,transparent);color:#d9fbe9}
+.wxtop .wtlim.no{background:var(--gate-no);color:#fff}
+.wxtop .wtopen{flex:none;min-width:84px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:800 13px var(--font);cursor:pointer}
+.wxtop .wtopen[hidden]{display:none}
+.wxtop .wtcd{margin-left:auto;font-weight:700;color:#fff}
+.wxtop.trip.col .wtsrc{display:none}
+.wxtop .wtpanel:empty{display:none}
+.wxtop .wtpanel{position:relative;margin:14px 12px 0}
+.wxtop .wtpanel .mcpanel{position:static!important;left:auto!important;right:auto!important;top:auto!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:rgba(255,255,255,.06)!important;color:#fff!important;border-radius:14px!important}
+html:not(.night) body.mapclean .wxtop .wtpanel .mcpanel{background:rgba(255,255,255,.06)!important;color:#fff!important}
+body.wxtopon .mcmode{display:none!important}
+/* Back by: πορτοκαλί 30′ πριν + «+1 ώρα» */
+.mcpanel .mpc.soon b,.mcpanel .mpc.soon small{color:var(--accent)!important}
+.mcpanel .mpext{min-width:56px;min-height:48px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink,#fff);display:grid;place-items:center;align-content:center;cursor:pointer;font-family:var(--font)}
+.mcpanel .mpext b{font:900 17px/1 var(--font);color:inherit!important}.mcpanel .mpext small{font:700 11px/1.1 var(--font);color:inherit!important}
+.mcpanel.fish.c4{grid-template-columns:repeat(3,1fr) auto!important}
+/* στήλη σε έξοδο: MOB πρώτο 62 px με κενό 18 px, μετά πυξίδα, στόχευση, στρώματα — 16 px από την άκρη */
+body.mapclean.wxtopon.maptrip .seabar,body.mapclean.wxtopon.ontrip .seabar{position:fixed;left:auto!important;right:16px!important;top:var(--colT,calc(var(--safe-t,0px) + 200px))!important;flex-direction:column!important;align-items:center;gap:18px!important;width:62px!important}
+body.mapclean.wxtopon.maptrip .seabar .mobbtn,body.mapclean.wxtopon.ontrip .seabar .mobbtn{width:62px!important;height:62px!important;font-size:15px!important;border-width:3px!important}
+body.mapclean.wxtopon.maptrip .seabar .mo-btn,body.mapclean.wxtopon.ontrip .seabar .mo-btn{width:50px!important;height:50px!important}
+body.mapclean.wxtopon.maptrip .mapbar,body.mapclean.wxtopon.ontrip .mapbar{top:var(--colY)!important;right:22px!important}
+body.mapclean.wxtopon.maptrip .mapbar .gpsb,body.mapclean.wxtopon.ontrip .mapbar .gpsb,body.mapclean.wxtopon.maptrip .mclay,body.mapclean.wxtopon.ontrip .mclay{width:50px!important;height:50px!important}
+body.mapclean.wxtopon.maptrip .mclay,body.mapclean.wxtopon.ontrip .mclay{right:22px}
+body.lefty.mapclean.wxtopon.maptrip .seabar,body.lefty.mapclean.wxtopon.ontrip .seabar{right:auto!important;left:16px!important}
+body.lefty.mapclean.wxtopon.maptrip .mapbar,body.lefty.mapclean.wxtopon.ontrip .mapbar,body.lefty.mapclean.wxtopon.maptrip .mclay,body.lefty.mapclean.wxtopon.ontrip .mclay{right:auto!important;left:22px!important}
+/* MOB: άμεση επιβεβαίωση + μεγάλο «Ακύρωση» 10″ */
+.mobok{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 12px);z-index:100000;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#d81b1b;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);font-family:var(--font)}
+.mobok b{flex:1;font:900 17px/1.25 var(--font)}
+.mobok button{flex:none;min-width:120px;min-height:56px;border:3px solid #fff;border-radius:14px;background:#fff;color:#b00;font:900 16px var(--font);cursor:pointer}
+
+.wxtop .wtnowb{flex:none;padding:2px 7px;border-radius:7px;background:#fff;color:#0a1620;font:800 12px/1.3 var(--font);letter-spacing:.05em}
+.wxtop .wtsay{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

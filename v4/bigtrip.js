@@ -44,11 +44,11 @@ function open(){
   var fish=h('button',{type:'button',class:'btb bt-fish'},h('span',{class:'bti',text:'🐟'}),h('span',{text:T('Ψάρι','Fish')}),h('b',{text:'0'}));
   var miss=h('button',{type:'button',class:'btb bt-miss'},h('span',{class:'bti',text:'✕'}),h('span',{text:T('Χάθηκε','Lost')}),h('b',{text:'0'}));
   var pest=h('button',{type:'button',class:'btb bt-pest'},h('span',{class:'bti',text:'🐡'}),h('span',{text:T('Λαγοκέφαλος','Toadfish')}),h('b',{text:'0'}));
-  var mob=h('button',{type:'button',class:'btb bt-mob'},h('span',{class:'bti',text:'MOB'}),h('span',{text:T('Κράτα πατημένο','Press and hold')}));
+  var mob=h('button',{type:'button',class:'btb bt-mob'},h('span',{class:'bti',text:'MOB'}),h('span',{text:T('Ένα πάτημα · ακύρωση 10″','One tap · 10″ to cancel')}));
   fish.addEventListener('click',function(){ B.quickRec(false,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(fish); });
   miss.addEventListener('click',function(){ B.quickRec(true,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(miss); });
   pest.addEventListener('click',function(){ if(B.quickPest) B.quickPest('fish',null); flash(pest); });
-  hold(mob,900,function(){ if(B.mob) B.mob(); flash(mob); });
+  mob.addEventListener('click',function(){ if(B.mob) B.mob(); flash(mob); }); /* m-topcard-trip: ένα πάτημα, με «Ακύρωση» 10″ (όχι κράτημα) */
   /* quicklog 2β: τα 2 πρώτα είδη του «Ποιο ψάρι;» (στόχοι εξόδου πρώτοι) ως μεγάλα κουμπιά, ένα πάτημα· σταθερή σειρά σε όλη την έξοδο */
   var qs=B.qlBig?B.qlBig():[], spRow=qs.length?h('div',{class:'btrow btsp'+(qs.length===1?' one':'')}):null;
   qs.forEach(function(it){ var nm=EN&&window.spName?window.spName(it.n):it.n, bb=h('button',{type:'button',class:'btb btm bt-sp','aria-label':'+ '+nm},h('span',{class:'bti','aria-hidden':'true',text:'🐟'}),h('span',{class:'btspn',text:'+ '+nm})); /* trip-fix Ζ2: το όνομα κόβεται με «…», ολόκληρο στο aria-label */ bb.addEventListener('click',function(){ if(B.qlLog) B.qlLog(it,'big'); flash(bb); }); spRow.append(bb); });

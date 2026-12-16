@@ -703,7 +703,14 @@ B.anchorOff=function(){ ls.set('alkyon-anchor',null); silence(); watch(); B.emit
 /* ---------- MOB ---------- */
 B.mobs=function(){ var m=ls.get('alkyon-mob',[]); return Array.isArray(m)?m:[]; };
 /* r-sos (15/12/2026): μετά το σημάδι, το ίδιο φύλλο βοήθειας με το SOS (VHF 16 / DSC, θέση MOB με μεγάλα γράμματα, αριθμός της χώρας, «Πήγαινε στο σημείο») */
-B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(); m.push({lat:p.lat,lon:p.lon,t:Date.now()}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); B.toast(T('MOB σημειώθηκε: ','MOB marked: ')+hm(Date.now()));
+/* m-topcard-trip (16/12/2026): το MOB ενεργοποιείται ΑΜΕΣΑ με ένα πάτημα (όχι κράτημα, όχι «σίγουρα;»), φανερή επιβεβαίωση
+   και μεγάλο «Ακύρωση» για 10″ (σβήνει το σημάδι και κλείνει το φύλλο βοήθειας). */
+function mobOk(t){ var old=document.querySelector('.mobok'); if(old) old.remove(); var left=10, bar=h('div',{class:'mobok',role:'alert'}), txt=h('b',{},T('MOB σημειώθηκε ','MOB marked ')+hm(t)+' ✓',h('small',{style:'display:block;font:700 12px/1.3 var(--font);opacity:.95',text:T('Το σημάδι μπήκε στον χάρτη. Δεν στάλθηκε μήνυμα σε κανέναν — κάλεσε ή στείλε από το φύλλο.','The mark is on the map. No message was sent to anyone — call or send from the sheet.')})), cancel=h('button',{type:'button','aria-label':T('Ακύρωση του MOB (λάθος πάτημα)','Cancel the MOB (wrong tap)'),text:T('Ακύρωση','Cancel')+' (10)'});
+  var iv=setInterval(function(){ left--; if(left<=0||!bar.isConnected){ clearInterval(iv); bar.remove(); return; } cancel.textContent=T('Ακύρωση','Cancel')+' ('+left+')'; },1000);
+  cancel.addEventListener('click',function(){ clearInterval(iv); bar.remove(); B.mobDel(t); try{ var sh=document.querySelector('.sheet.on'); if(sh&&/MOB/.test(sh.textContent)&&B.closeSheet) B.closeSheet(); }catch(e){} B.toast(T('Το MOB ακυρώθηκε.','MOB cancelled.'),3000); });
+  bar.append(txt,cancel); document.body.append(bar); try{ cancel.focus(); }catch(e){} }
+B.mobOk=mobOk;
+B.mob=function(){ vib([200,100,200]); getPos().then(function(p){ var m=B.mobs(), t0=Date.now(); m.push({lat:p.lat,lon:p.lon,t:t0}); ls.set('alkyon-mob',m.slice(-10)); B.emit('mob',m[m.length-1]); mobOk(t0);
   try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(p,null,{kind:'mob',go:B.goTo?function(){ if(location.hash!=='#map') location.hash='#map'; setTimeout(function(){ B.goTo(p.lat,p.lon,'MOB · '+hm(Date.now())); },400); }:null}); }catch(e){} },
   function(){ B.toast(T('Δεν βρέθηκε θέση GPS.','No GPS fix.')); try{ if(B.sosNear&&B.sosNear.helpSheet) B.sosNear.helpSheet(null,T('Δεν βρέθηκε θέση GPS. Δώσε όσο πιο ακριβή περιγραφή μπορείς.','No GPS fix. Give as exact a description as you can.'),{kind:'mob'}); }catch(e){} }); };
 B.mobDel=function(t){ ls.set('alkyon-mob',B.mobs().filter(function(x){ return x.t!==t; })); B.emit('mob'); };

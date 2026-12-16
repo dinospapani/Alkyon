@@ -12,13 +12,16 @@ test('7 μέρες + 18 προηγούμενες ώρες σε όλους του
 test('το wxtop.js φορτώνεται με τον χάρτη και είναι στο cache του service worker', () => {
   assert.match(R('v4/lazy.js'), /'wxfx\.js','wxtop\.js',/); assert.match(R('v4/sw.js'), /'wxfx\.js', 'wxtop\.js', /);
 });
-test('το κάτω μενού δεν μαζεύεται για τον άνεμο/κύμα στον καθαρό χάρτη (μόνο σε έξοδο/κλασικό, και πάντα για το ραντάρ)', () => {
-  assert.match(R('v4/shell.js'), /return !!\(document\.querySelector\('\.rainbar'\)\|\|\(d&&!d\.hidden&&!\(cl\.contains\('mapclean'\)&&!cl\.contains\('ontrip'\)\)\)\);/);
+test('το κάτω μενού δεν μαζεύεται για τον άνεμο/κύμα στον καθαρό χάρτη (και σε έξοδο· μόνο κλασικό και ραντάρ μαζεύουν)', () => {
+  assert.match(R('v4/shell.js'), /return !!\(document\.querySelector\('\.rainbar'\)\|\|\(d&&!d\.hidden&&!cl\.contains\('mapclean'\)\)\);/);
 });
 test('με την πάνω κάρτα κρύβονται slider/υπόμνημα κάτω και η πάνω μπάρα· η κάρτα σημείου μένει', () => {
   const C = R('v4/map.css'); assert.match(C, /body\.wxtopon #ndWindPanel,body\.wxtopon #wxLeg,body\.wxtopon #ndSeaLeg\{display:none!important\}/); assert.doesNotMatch(C, /body\.wxtopon #wxCard\{display:none/);
   assert.match(R('windmap.js'), /function vis\(c\)\{ if\(c\.hidden\) return false; try\{ return getComputedStyle\(c\)\.display!=='none'; \}/);
 });
-test('το wxtop δεν εμφανίζεται σε έξοδο και μόνο στον καθαρό χάρτη', () => {
-  assert.match(R('v4/wxtop.js'), /function eligible\(\)\{ return bc\('mapon'\)&&bc\('mapclean'\)&&!bc\('ontrip'\)&&!bc\('maptrip'\)/);
+test('το wxtop μόνο στον καθαρό χάρτη· σε έξοδο πάντα (m-topcard-trip)', () => {
+  const X = R('v4/wxtop.js'); assert.match(X, /function eligible\(\)\{ return bc\('mapon'\)&&bc\('mapclean'\)&&!bc\('mappick'\)/); assert.match(X, /var want=eligible\(\)&&\(trip\(\)\|\|wxAny\(\)\)/);
+});
+test('MOB: ένα πάτημα, επιβεβαίωση και «Ακύρωση» 10″· όχι κράτημα στα μεγάλα κουμπιά', () => {
+  assert.match(R('v4/trip.js'), /mobOk\(t0\);/); assert.match(R('v4/trip.js'), /B\.mobDel\(t\)/); assert.doesNotMatch(R('v4/bigtrip.js'), /hold\(mob,900/);
 });
