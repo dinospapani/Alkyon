@@ -1455,7 +1455,7 @@ function cleanSetup(el,qc,seab,bar){ mcRefs={qc:qc,seab:seab,bar:bar}; document.
   function colPos(){ var cl=document.body.classList; cl.toggle('lefty',ls.get('alkyon-v4-lefty',false)===true); if(!cl.contains('mapclean')) return false; var trip=cl.contains('maptrip')||cl.contains('ontrip'); if(trip) return colTrip();
     /* m-topcard-fix #9 (Dinos 12:17): η στήλη ΔΕΝ μετακινείται. Θέση σταθερή, ακριβώς κάτω από το ΜΕΓΙΣΤΟ ύψος της πάνω κάρτας (ανοιχτή ταινία),
        ίδια με κάρτα ανοιχτή, μαζεμένη ή χωρίς κάρτα (πριν κεντραριζόταν ανάμεσα σε κάρτα και μενού και πηδούσε με άνεμο/κύμα/μάζεμα). */
-    var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, mh=B.wxTop&&B.wxTop.maxH?B.wxTop.maxH():201, y=Math.round(st+mh+12);
+    var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, mh=B.wxTop&&B.wxTop.maxH?B.wxTop.maxH():193, y=Math.round(st+mh+12);
     var bl=document.querySelector('.mapbar>.bellb'), bh=bl&&bl.classList.contains('has')?60:0; /* ειδοποιήσεις (καμπανάκι, όταν υπάρχουν αδιάβαστες) τρίτο στη στήλη */
     document.documentElement.style.setProperty('--colY',y+'px'); lay.style.top=(y+60)+'px'; if(bl) bl.style.top=bh?(y+120)+'px':''; colHide(y+110+bh); return true; }
   /* φύλλο από κάτω (κάρτα «Σημείο» κ.λπ.) που φτάνει ως τη στήλη: τα κουμπιά δεν μετακινούνται, σβήνουν απαλά και ξαναφαίνονται στο κλείσιμο (ποτέ μισοκομμένα)· σε έξοδο το MOB μένει */

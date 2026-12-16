@@ -1795,7 +1795,7 @@ body.mapclean .rainbar{display:none!important}
 /* #9: φύλλο από κάτω ως τη στήλη → τα κουμπιά σβήνουν απαλά (δεν μετακινούνται)· σε έξοδο όχι */
 body.mapclean .mapbar,body.mapclean .mclay{transition:opacity .2s}
 body.mapclean.colhide:not(.ontrip):not(.maptrip) :is(.mapbar,.mclay){opacity:0;pointer-events:none}
-.wxtop .wtlimb{flex:none;min-height:32px;padding:0 10px;border:1.5px solid rgba(var(--wt-rgb),.35);border-radius:10px;background:transparent;color:var(--wt-ink);font:800 12px var(--font);white-space:nowrap;cursor:pointer}
+.wxtop .wtlimb{flex:none;min-height:28px;margin:-2px 16px -2px 6px;padding:0 10px;border:1.5px solid rgba(var(--wt-rgb),.35);border-radius:10px;background:transparent;color:var(--wt-ink);font:800 12px var(--font);white-space:nowrap;cursor:pointer}
 .wxtop .wtlimst{margin:2px 16px 0;font:700 12.5px var(--font);color:var(--wt-okink)}
 .wxtop .wtlimst[hidden],.wxtop.col .wtlimst{display:none}
 /* #3: σε καθαρό χάρτη με την πάνω κάρτα, η γραμμή πηγών κάτω από το μενού φεύγει (οι πηγές είναι στο «© πηγές» της κάρτας) */

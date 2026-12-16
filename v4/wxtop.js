@@ -99,7 +99,7 @@ function build(){
   try{ new ResizeObserver(function(){ paint(); posVar(); }).observe(el); }catch(e){}
 }
 /* m-topcard-fix #9: το ΜΕΓΙΣΤΟ ύψος της κάρτας (ανοιχτή ταινία, όχι σε έξοδο) για τη σταθερή στήλη κουμπιών· κρατιέται ανά πλάτος οθόνης */
-function maxH(){ var k='w'+window.innerWidth, m=B.ls.get('alkyon-v4-wxtopmh',{})||{}; return Math.max(m[k]||0,201); } /* 201 = ανοιχτή κάρτα με ταινία και λωρίδα ορίων (μέτρηση 384 και 360 px) */
+function maxH(){ var k='w'+window.innerWidth, m=B.ls.get('alkyon-v4-wxtopmh',{})||{}; return Math.max(m[k]||0,193); } /* 193 = ανοιχτή κάρτα με ταινία και λωρίδα ορίων (μέτρηση 384 και 360 px) */
 function noteH(){ try{ if(!el||el.hidden||collapsed()||trip()) return; var st=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t'))||0, hh=Math.round(el.getBoundingClientRect().bottom-st), k='w'+window.innerWidth, m=B.ls.get('alkyon-v4-wxtopmh',{})||{}; if(hh>60&&hh<320&&hh!==m[k]&&(m[k]==null||hh>m[k])){ m[k]=hh; B.ls.set('alkyon-v4-wxtopmh',m); } }catch(e){} }
 /* m-topcard-fix #2: η γραμμή κατάστασης (native) παίρνει το χρώμα της κάρτας όταν φαίνεται, αλλιώς του φόντου· εικονίδια σκούρα σε ανοιχτό/Ήλιο, ανοιχτά σε σκούρο */
 var sbKey='';
@@ -265,7 +265,7 @@ function draw(s,lv){ if(!cv||collapsed()) return; var r=zone.getBoundingClientRe
   /* ώρες ανά 3 h, ονόματα ημερών στα μεσάνυχτα */
   var dayX=[]; for(m=h0;m<=h1;m+=HR){ var d0=new Date(m); if(d0.getHours()===0){ var x0=X(m-HR/2); c.font='800 11px '+F; var tx=hourLab(m,false)+' '+d0.getDate(); dayX.push([x0,x0+4+c.measureText(tx).width+4]);
       c.fillStyle='rgba('+RGB+',.95)'; c.fillText(tx,x0+4,LY); c.fillRect(x0,1,1.5,BB-1); } }
-  c.font='600 10px '+F; c.fillStyle='rgba('+RGB+',.55)'; var every=pxh*3<26?6:V<20?2:3;
+  c.font='600 10px '+F; c.fillStyle='rgba('+RGB+',.78)'; /* ChatGPT 16/12: ετικέτες ωρών ≥ 4,5:1 και στα δύο φόντα */ var every=pxh*3<26?6:V<20?2:3;
   for(m=h0;m<=h1;m+=HR){ var H=new Date(m).getHours(); x=X(m); if(H===0||H%every) continue; if(dayX.some(function(q){ return x+7>q[0]&&x-7<q[1]; })) continue; if(x-7<0||x+7>Wd||Math.abs(x-px)<16||Math.abs(x-X(Date.now()))<12) continue; /* m-topcard-fix #4: όχι κάτω από τον δείκτη/το «τώρα», όχι κομμένη στην άκρη */ c.fillText(pad(H),x-6,LY); }
   /* τώρα */
   var xn=X(Date.now()); if(xn>-4&&xn<Wd+4){ c.fillStyle=css('--accent','#CC4521'); c.beginPath(); c.moveTo(xn-4,BT-3); c.lineTo(xn+4,BT-3); c.lineTo(xn,BT+2); c.closePath(); c.fill(); }

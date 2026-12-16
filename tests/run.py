@@ -7877,8 +7877,9 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, g=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l=document.querySelector('.mclay').getBoundingClientRect(), c=document.querySelector('.wxtop').getBoundingClientRect(), n=document.querySelector('.nav>div').getBoundingClientRect();
       o.r=[Math.round(innerWidth-g.right),Math.round(innerWidth-l.right)]; o.sz=[Math.round(g.width),Math.round(l.width)]; o.mid=Math.round((g.top+l.bottom)/2-(c.bottom+n.top)/2); o.gap=[Math.round(g.top-c.bottom),Math.round(n.top-l.bottom)];
       AK.ls.set('alkyon-v4-lefty',true); AK.colPos(); await W(200); const g2=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l2=document.querySelector('.mclay').getBoundingClientRect(); o.l=[Math.round(g2.left),Math.round(l2.left)]; AK.ls.set('alkyon-v4-lefty',false); AK.colPos(); return o; }""")
-    check('m-topcard: στόχευση + στρώματα σε στήλη 16 px από τη δεξιά άκρη, 50 px, στη μέση ανάμεσα στην κάρτα και το μενού · «Κουμπιά αριστερά» → 16 px από την αριστερή άκρη',
-          r and r['r']==[16,16] and r['sz']==[50,50] and abs(r['mid'])<=14 and min(r['gap'])>=40 and r['l']==[16,16], r)
+    # m-topcard-fix #9 (Dinos 16/12 12:17, δηλωμένη αλλαγή): η στήλη ΔΕΝ κεντράρεται πια· είναι σταθερή 12 px κάτω από το μέγιστο ύψος της κάρτας
+    check('m-topcard: στόχευση + στρώματα σε στήλη 16 px από τη δεξιά άκρη, 50 px, σταθερά 12 px κάτω από το μέγιστο ύψος της κάρτας · «Κουμπιά αριστερά» → 16 px από την αριστερή άκρη',
+          r and r['r']==[16,16] and r['sz']==[50,50] and 10<=r['gap'][0]<=16 and r['gap'][1]>=40 and r['l']==[16,16], r)
     pg.set_viewport_size({'width':360,'height':780}); pg.wait_for_timeout(900)
     r=pg.evaluate("""()=>{ const c=document.querySelector('.wxtop').getBoundingClientRect(), g=document.querySelector('.mapbar .gpsb').getBoundingClientRect(), l=document.querySelector('.mclay').getBoundingClientRect(), n=document.querySelector('.nav>div').getBoundingClientRect(), x=document.querySelector('.wxcross');
       const xr=x&&!x.hidden?x.getBoundingClientRect():null; return {h:Math.round(c.height), ok:g.top>c.bottom+8&&l.bottom<n.top-8, cross:xr?Math.round((xr.top+xr.height/2)-(c.bottom+n.top)/2):null}; }""")
