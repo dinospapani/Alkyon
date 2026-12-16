@@ -1320,8 +1320,9 @@ with sync_playwright() as p:
     nxt=pg.evaluate("()=>{const b=document.querySelector('.hb.sel'); return b?b.getAttribute('aria-label').slice(0,5):null}")
     pg.evaluate("()=>{window.__off=0; [...document.querySelectorAll('main .seg button')].find(x=>/Είδη/.test(x.textContent)).click()}"); pg.wait_for_timeout(1500)
     spx=pg.evaluate("()=>{const e=document.querySelector('.sp.spx'); if(!e) return null; const d=e.querySelector('.spd'); const a=getComputedStyle(d).display; e.click(); return [a, getComputedStyle(d).display, e.getAttribute('aria-expanded')]}")
+    # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-int-303 (CI 49891307063): ανοχή 1 px — στρογγυλοποίηση υποεικονοστοιχείων (379 / 378), όχι αλλαγή διάταξης (ίδιο και στο Κ1.181)
     check('Τσίμπημα/Θάλασσα ίδια διάταξη· η ώρα που διάλεξες μένει την ίδια μέρα και μηδενίζεται την επόμενη· Είδη: λεπτομέρεια με πάτημα (27/11/2026)',
-          len(hs)==2 and hs[0][0] and hs[1][0] and hs[0][1]==hs[1][1] and same=='22:00' and nxt is not None and nxt!='22:00' and spx==['none','block','true'] and not pg._errs, [hs,sel0,same,nxt,spx,pg._errs]); c.close()
+          len(hs)==2 and hs[0][0] and hs[1][0] and abs(hs[0][1]-hs[1][1])<=1 and same=='22:00' and nxt is not None and nxt!='22:00' and spx==['none','block','true'] and not pg._errs, [hs,sel0,same,nxt,spx,pg._errs]); c.close()
     # 27/11/2026: στη Λειτουργία ψαρέματος το μήνυμα δεν σκεπάζει το πράσινο κουμπί ψαριού
     now=int(time.time()*1000); c=ctx(b); c.add_init_script("if(!sessionStorage.fm27){sessionStorage.fm27=1;localStorage.setItem('alkyon-smart',JSON.stringify({weekly:Date.now()+9e9}));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'T9',start:%d,due:%d}));}"%(now-600000,now+3*3600000))
     pg=page(c); pg.goto(BASE+'/v4/#map')
