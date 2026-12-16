@@ -92,6 +92,7 @@ function overWhy(q){ var L=LIM(), r=[];
   if(q.gust!=null&&q.gust>L.gust) one(T('ριπές ','gusts '),q.gust,L.gust,U.wind);
   var qv=B.prof()==='lake'?null:(wvV(q,st.fc)!=null?wvV(q,st.fc):q.wave); /* m-fc-fix2 #2: το κύμα που φαίνεται */
   if(qv!=null&&qv>L.wave) one(T('κύμα ','waves '),qv,L.wave,U.wave);
+  else if(B.prof()!=='lake'&&q.wave!=null&&q.wave>L.wave) one(T('κύμα ανοιχτά ','offshore waves '),q.wave,L.wave,U.wave); /* m-fc-fish: εκτός ορίων από το κύμα ανοιχτά (πρόγνωση) ενώ στο σημείο φαίνεται μικρότερο — να λέει πάντα γιατί */
   return r.join(', '); }
 function unsafeWhy(d){
   var w=d.wx||{}, r=[], L=LIM();

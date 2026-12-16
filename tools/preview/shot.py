@@ -6,7 +6,7 @@
 import sys, os, json, math, datetime, argparse, socket, threading, functools, http.server
 HERE=os.path.dirname(os.path.abspath(__file__)); REPO=os.path.dirname(os.path.dirname(HERE))
 ap=argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('scenes'); ap.add_argument('--lang',default='el'); ap.add_argument('--theme',default='dark')
-ap.add_argument('--vw',type=int,default=390); ap.add_argument('--vh',type=int,default=844); ap.add_argument('--root',default=REPO); ap.add_argument('--full',action='store_true'); ap.add_argument('--probe',default='')
+ap.add_argument('--vw',type=int,default=390); ap.add_argument('--vh',type=int,default=844); ap.add_argument('--root',default=REPO); ap.add_argument('--full',action='store_true'); ap.add_argument('--probe',default=''); ap.add_argument('--hour',type=int,default=None)
 A=ap.parse_args(); ROOT=os.path.abspath(A.root); os.makedirs(A.out,exist_ok=True)
 sys.path.insert(0,os.path.join(REPO,'tests')); from fakeom import respond
 from playwright.sync_api import sync_playwright
@@ -36,6 +36,7 @@ SC={'gear-row':('#profile',"()=>{ const h=[...document.querySelectorAll('.listh'
     'tackle-lure-f':('#tackle',"()=>{ document.querySelector('[aria-label=\"Νέο κομμάτι\"],[aria-label=\"New item\"]').click(); setTimeout(()=>{ document.querySelector('.sheet.on .tkpk[data-v=\"lure\"]').click(); setTimeout(()=>{ document.querySelector('.sheet.on .tkchips .chip[data-f=\"3\"]').click(); document.querySelector('.sheet.on .tkgrp').scrollIntoView({block:'start'}); },700); },600); }",3000),
     'tackle-lure':('#tackle',"()=>{ document.querySelector('[aria-label=\"Νέο κομμάτι\"],[aria-label=\"New item\"]').click(); setTimeout(()=>{ const t=document.querySelector('.sheet.on .tkpk[data-v=\"lure\"]'); if(t) t.click(); setTimeout(()=>{ const g=document.querySelector('.sheet.on .tkgrp'); if(g) g.scrollIntoView({block:'start'}); },700); },600); }",3000),
     'fc-why':('#forecast',"()=>AK.fcDetails('why')",2500),
+    'fc-species':('#forecast',"()=>{ const b=[...document.querySelectorAll('button')].find(x=>/^(Είδη|Species)$/.test(x.textContent.trim())); b&&b.click(); }",2500),
     'fc-charts':('#forecast',"()=>AK.fcDetails('charts')",2500),
     'fc-hours':('#forecast',"()=>AK.fcDetails('hours')",2500),
     'fc-sun':('#forecast',"()=>AK.fcDetails('sun')",2500),
@@ -48,6 +49,8 @@ with sync_playwright() as p:
     for name in A.scenes.split(','):
         h,js,ms=SC[name] if name in SC else ('#'+name,None,2500)   # οποιαδήποτε σελίδα: π.χ. profile, alerts, guide
         c=b.new_context(viewport={'width':A.vw,'height':A.vh},device_scale_factor=2,service_workers='block',color_scheme='dark' if A.theme=='dark' else 'light',timezone_id='Asia/Nicosia',has_touch=True)
+        if A.hour is not None:
+            import datetime as _d; c.clock.install(time=_d.datetime.now(_d.timezone(_d.timedelta(hours=2))).replace(hour=A.hour,minute=10,second=0,microsecond=0))
         c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.67,'longitude':33.04})
         c.add_init_script(init)
         if name in ('trip','fishmode','trip-end'): c.add_init_script(TRIP_INIT)

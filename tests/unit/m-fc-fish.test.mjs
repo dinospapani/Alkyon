@@ -69,3 +69,11 @@ test('χωρίς σήμα, «Καλύτερη μέρα» μόνο με διαφ�
 test('ο Δείκτης δεν αλλάζει: κανένα αρχείο του σκορ στο branch', () => {
   assert.doesNotMatch(R('v4/advise.js'), /PF\.|scoreHour|explainHour/);
 });
+
+test('εκτός ορίων από το κύμα ανοιχτά, ενώ στο σημείο φαίνεται μικρότερο: η αιτία γράφεται («κύμα ανοιχτά …»)', () => {
+  const F = R('v4/forecast-view.js');
+  const c = { LIM: () => ({ wind: 14, wave: 0.9, gust: 24 }), T: (a) => a, U: { wind: v => v + ' kn', wave: v => v.toFixed(1) + ' m' }, B: { prof: () => 'boat' }, st: { fc: {} }, wvV: () => 0.2 };
+  const overWhy = vm.runInNewContext('(' + fn(F, 'overWhy') + ')', c);
+  assert.match(overWhy({ wave: 0.95, safe: false }), /κύμα ανοιχτά λίγο πάνω από το όριο \(0\.9 m\)/); assert.match(overWhy({ wave: 1.4 }), /κύμα ανοιχτά 1\.4 m/);
+  c.wvV = () => 1.2; assert.match(vm.runInNewContext('(' + fn(F, 'overWhy') + ')', c)({ wave: 0.95 }), /^κύμα 1\.2 m/);
+});
