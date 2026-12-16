@@ -8062,6 +8062,15 @@ with sync_playwright() as p:
         o['deep']=pg.evaluate("()=>AK.fcAn&&AK.fcAn()")
         _an.append((_tl,o,pg._errs[:])); c.close()
     def _aa(f): return all(f(o) for _t,o,_e in _an)
+    check('m-fcd-analysis #1: «Ανάλυση ›» = σελίδα (όχι φύλλο) με ‹ πίσω, διεύθυνση #forecast/analysis?d=…&t=…, Πρόγνωση κρυφή από κάτω', _aa(lambda o: o.get('open') and o['back'] and o['fcHidden'] and re.match(r'#forecast/analysis\?d=\d{4}-\d\d-\d\d&t=\w+',o['hash'])), [(o.get('open'),o.get('hash')) for _t,o,_e in _an])
+    check('m-fcd-analysis #2: γραμμή μέρας με βέλη ≥ 48 px, μενού 7 ημερών (κουμπιά ≥ 44 px), ένα μόνο tablist', _aa(lambda o: o['arrH']>=48 and o['dayH']>=48 and o['menu']==7 and o['menuH']>=44 and o['tablists']==1 and not o['low']), [(o['arrH'],o['menu'],o['menuH'],o['tablists'],o['low']) for _t,o,_e in _an])
+    check('m-fcd-analysis #2: αλλαγή μέρας → ίδια καρτέλα, νέα διεύθυνση, η κάρτα της Πρόγνωσης ακολουθεί, ανακοίνωση «μέρα, Δείκτης»', _aa(lambda o: o['d1']!=o['d0'] and o['tab1']=='wx' and ('d='+o['d1']) in o['hash1'] and o['live'] and re.search('(Δείκτης|Index|ορίων|limits|απαγορ|closed|χωρίς|no Index)',o['live'])), [(o['d0'],o['d1'],o['tab1'],o['live']) for _t,o,_e in _an])
+    check('m-fcd-analysis #6: Ώρες για άλλη μέρα = 24 γραμμές (00–23)', _aa(lambda o: o['rows']==24), [o['rows'] for _t,o,_e in _an])
+    check('m-fcd-analysis #4: σκοτεινό παράθυρο, επόμενες φάσεις, 14 μέρες σελήνης (πατήσιμες μόνο οι μέρες της πρόγνωσης, η επιλεγμένη τονισμένη)', _aa(lambda o: o['dark'] and re.search('(Πανσέληνος|Full moon)',o['phs']) and o['ml']==14 and o['mlBtn']+o['mlNa']==14 and 1<=o['mlBtn']<=7 and o['sel']), [(o['dark'],o['ml'],o['mlBtn'],o['mlNa'],o['sel'][:20]) for _t,o,_e in _an])
+    check('m-fcd-analysis: «πίσω» → Πρόγνωση στη μέρα που κοιτούσες τελευταία', _aa(lambda o: o['closed'] and o['hashB']=='#forecast' and o['cardB'] and o['cardB']!=o.get('cardDay0','x')), [(o['closed'],o['hashB'],o['cardB'][:20]) for _t,o,_e in _an])
+    check('m-fcd-analysis: άνοιγμα από διεύθυνση = ίδια μέρα και καρτέλα', _aa(lambda o: o['deep'] and o['deep']['date']==o['d2'] and o['deep']['tab']=='moon'), [(o.get('deep'),o.get('d2')) for _t,o,_e in _an])
+    check('m-fcd-analysis: γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση (390 και 360)', _aa(lambda o: o['minFont']>=12 and o['wide']), [(o['minFont'],o['wide']) for _t,o,_e in _an])
+    check('m-fcd-analysis: χωρίς σφάλματα JS', all(not e for _t,o,e in _an), [e for _t,o,e in _an])
 
     print('# m-fcd-details 1.14.303 (C2a, Dinos 16/12 21:10 «Ναι»): 5 καρτέλες, κεφαλίδα, κάρτα εξόδου, Θάλασσα, μετακινημένη μέρα')
     _dt=[]
@@ -8108,15 +8117,33 @@ with sync_playwright() as p:
     check('m-fcd-details #6: Θάλασσα — ίδιος άνεμος με τον πίνακα ωρών (ίδια ώρα), παλίρροια και ρεύμα με λέξεις', _dd(lambda o: o['seaWind'] is not None and o['seaWind']==o['tabWind'] and o['tide'] and o['tide']!='…' and o['cur'] and o['cur']!='…'), [(o.get('seaHr'),o.get('seaWind'),o.get('tabWind'),o.get('tide'),o.get('cur')) for _t,o,_e in _dt])
     check('m-fcd-details: παλιά διεύθυνση t=hours → Καιρός με τις Ώρες ανοιχτές', _dd(lambda o: o['old'] and o['old']['tab']=='wx' and o['oldHours']), [(o.get('old'),o.get('oldHours')) for _t,o,_e in _dt])
     check('m-fcd-details: γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση (390 και 360), χωρίς σφάλματα JS', _dd(lambda o: o['minFont']>=12 and o['wide']) and all(not e for _t,o,e in _dt), [(o.get('minFont'),o.get('wide'),e) for _t,o,e in _dt])
-    check('m-fcd-analysis #1: «Ανάλυση ›» = σελίδα (όχι φύλλο) με ‹ πίσω, διεύθυνση #forecast/analysis?d=…&t=…, Πρόγνωση κρυφή από κάτω', _aa(lambda o: o.get('open') and o['back'] and o['fcHidden'] and re.match(r'#forecast/analysis\?d=\d{4}-\d\d-\d\d&t=\w+',o['hash'])), [(o.get('open'),o.get('hash')) for _t,o,_e in _an])
-    check('m-fcd-analysis #2: γραμμή μέρας με βέλη ≥ 48 px, μενού 7 ημερών (κουμπιά ≥ 44 px), ένα μόνο tablist', _aa(lambda o: o['arrH']>=48 and o['dayH']>=48 and o['menu']==7 and o['menuH']>=44 and o['tablists']==1 and not o['low']), [(o['arrH'],o['menu'],o['menuH'],o['tablists'],o['low']) for _t,o,_e in _an])
-    check('m-fcd-analysis #2: αλλαγή μέρας → ίδια καρτέλα, νέα διεύθυνση, η κάρτα της Πρόγνωσης ακολουθεί, ανακοίνωση «μέρα, Δείκτης»', _aa(lambda o: o['d1']!=o['d0'] and o['tab1']=='wx' and ('d='+o['d1']) in o['hash1'] and o['live'] and re.search('(Δείκτης|Index|ορίων|limits|απαγορ|closed|χωρίς|no Index)',o['live'])), [(o['d0'],o['d1'],o['tab1'],o['live']) for _t,o,_e in _an])
-    check('m-fcd-analysis #6: Ώρες για άλλη μέρα = 24 γραμμές (00–23)', _aa(lambda o: o['rows']==24), [o['rows'] for _t,o,_e in _an])
-    check('m-fcd-analysis #4: σκοτεινό παράθυρο, επόμενες φάσεις, 14 μέρες σελήνης (πατήσιμες μόνο οι μέρες της πρόγνωσης, η επιλεγμένη τονισμένη)', _aa(lambda o: o['dark'] and re.search('(Πανσέληνος|Full moon)',o['phs']) and o['ml']==14 and o['mlBtn']+o['mlNa']==14 and 1<=o['mlBtn']<=7 and o['sel']), [(o['dark'],o['ml'],o['mlBtn'],o['mlNa'],o['sel'][:20]) for _t,o,_e in _an])
-    check('m-fcd-analysis: «πίσω» → Πρόγνωση στη μέρα που κοιτούσες τελευταία', _aa(lambda o: o['closed'] and o['hashB']=='#forecast' and o['cardB'] and o['cardB']!=o.get('cardDay0','x')), [(o['closed'],o['hashB'],o['cardB'][:20]) for _t,o,_e in _an])
-    check('m-fcd-analysis: άνοιγμα από διεύθυνση = ίδια μέρα και καρτέλα', _aa(lambda o: o['deep'] and o['deep']['date']==o['d2'] and o['deep']['tab']=='moon'), [(o.get('deep'),o.get('d2')) for _t,o,_e in _an])
-    check('m-fcd-analysis: γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση (390 και 360)', _aa(lambda o: o['minFont']>=12 and o['wide']), [(o['minFont'],o['wide']) for _t,o,_e in _an])
-    check('m-fcd-analysis: χωρίς σφάλματα JS', all(not e for _t,o,e in _an), [e for _t,o,e in _an])
+
+    print('# m-fcd-chart 1.14.303 (C2b): γράφημα Καιρού — λωρίδα παραθύρου, «όριό σου», Επιλογές N/11, «+ γράφημα»')
+    _ch=[]
+    for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
+        c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__ch){sessionStorage.__ch=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.removeItem('alkyon-v4-fclayers'); localStorage.setItem('alkyon-pwrange',JSON.stringify('d7')); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s); if(!q('.fca .fcadet')) return o;
+          AK.fcDetails('wx'); await W(1200); for(let i=0;i<30&&!q('.fcan svg.pwc');i++) await W(200); const p=q('.fcan .fbpane');
+          o.win=p.querySelectorAll('svg.pwc rect.shd.winb').length; o.lim=[...p.querySelectorAll('svg.pwc .limt')].map(x=>x.textContent); o.limLines=p.querySelectorAll('svg.pwc line.limln').length;
+          o.chips=p.querySelectorAll('.fcopts .chl button').length; o.btn=(p.querySelector('.fcobtn')||{}).textContent||''; o.scroll=getComputedStyle(p.querySelector('.fcopts .chl')).overflowX;
+          o.off=[...p.querySelectorAll('.fcoff .fcoadd')].map(x=>x.dataset.k);
+          p.querySelector('.fcobtn').click(); await W(600); const sh=q('.sheet.on'); o.sw=sh?sh.querySelectorAll('[role=switch]').length:0; o.swH=sh?Math.min(...[...sh.querySelectorAll('[role=switch]')].map(x=>x.getBoundingClientRect().height)):0;
+          o.sub=sh?[...sh.querySelectorAll('.fcost small')].every(x=>x.textContent.length>3):false;
+          const sst=sh&&sh.querySelector('[role=switch][data-k=sst]'); if(sst){ sst.click(); await W(500); } o.sstOn=sh&&sh.querySelector('[role=switch][data-k=sst]').getAttribute('aria-checked');
+          const df=sh&&[...sh.querySelectorAll('.fcosf .btn')][0]; if(df){ df.click(); await W(500); } o.def=JSON.parse(localStorage.getItem('alkyon-v4-fclayers')||'null');
+          const dn=sh&&[...sh.querySelectorAll('.fcosf .btn')][1]; if(dn){ dn.click(); await W(600); } o.closed=!q('.sheet.on');
+          const p2=q('.fcan .fbpane'); const add=p2.querySelector('.fcoff .fcoadd[data-k=sst]'); if(add){ add.click(); await W(800); } o.sstChip=(q('.fcan .fcopts .chl button[data-k=sst]')||{getAttribute:()=>null}).getAttribute('aria-pressed'); o.offAfter=[...q('.fcan .fbpane').querySelectorAll('.fcoff .fcoadd')].map(x=>x.dataset.k);
+          o.btn2=(q('.fcan .fcobtn')||{}).textContent||''; o.wide=document.documentElement.scrollWidth<=innerWidth+1;
+          return o; }''')
+        _ch.append((_tl,o,pg._errs[:])); c.close()
+    def _cc(f): return all(f(o) for _t,o,_e in _ch)
+    check('m-fcd-chart: λωρίδα παραθύρου στο γράφημα + γραμμές «όριό σου» σε άνεμο και κύμα', _cc(lambda o: o.get('win',0)>=1 and o['limLines']>=2 and all(re.search('(όριό σου|your limit)',x) for x in o['lim'])), [(o.get('win'),o.get('limLines'),o.get('lim')) for _t,o,_e in _ch])
+    check('m-fcd-chart: όλες οι 11 επιλογές σε σειρά που κυλά οριζόντια + «Επιλογές 5/11»· οι κλειστές με τιμή = γραμμή «+ γράφημα»', _cc(lambda o: o['chips']==11 and o['scroll'] in ('auto','scroll') and re.search('(Επιλογές|Options) 5/11',o['btn']) and 'sst' in o['off'] and 'cur' in o['off']), [(o.get('chips'),o.get('scroll'),o.get('btn'),o.get('off')) for _t,o,_e in _ch])
+    check('m-fcd-chart: φύλλο «Επιλογές» με 11 διακόπτες (≥ 48 px, εξήγηση μιας γραμμής), Προεπιλογή, Έτοιμο', _cc(lambda o: o['sw']==11 and o['swH']>=48 and o['sub'] and o['sstOn']=='true' and o['def'] is None and o['closed']), [(o.get('sw'),o.get('swH'),o.get('sstOn'),o.get('def'),o.get('closed')) for _t,o,_e in _ch])
+    check('m-fcd-chart: «+ γράφημα» ανοίγει την επιλογή (chip ✓, φεύγει η γραμμή, «Επιλογές 6/11»), χωρίς οριζόντια κύλιση και σφάλματα JS', _cc(lambda o: o['sstChip']=='true' and 'sst' not in o['offAfter'] and re.search('6/11',o['btn2']) and o['wide']) and all(not e for _t,o,e in _ch), [(o.get('sstChip'),o.get('offAfter'),o.get('btn2'),o.get('wide'),e) for _t,o,e in _ch])
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

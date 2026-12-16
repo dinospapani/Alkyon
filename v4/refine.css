@@ -1001,3 +1001,29 @@ body.light .fcanhl.st-warn .fcanhs i,body.light .fcanhl.st-ret .fcanhs i{color:#
 .fcanbed{margin:0}
 .fbr2.fbc .fbt::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink-2);border-radius:1px}
 .fbr2.fbc .fbt i{border-radius:3px}
+/* m-fcd-chart (C2b, 1.14.303): γράφημα C v2 — λωρίδα παραθύρου, «όριό σου», άνεμος προς την ακτή, Επιλογές N/11, «+ γράφημα» */
+.pwc .shd.winb{fill:var(--idx-high);opacity:.13}
+.pwc .limln{stroke:var(--gate-no-ink,#e5484d);stroke-width:1.2;stroke-dasharray:4 3;fill:none}
+.pwc .limt{font:700 12px var(--font);fill:var(--gate-no-ink,#e5484d)}
+.pwc .onsh{fill:#E3BD5B;opacity:.2}
+.pwc .arr.on{fill:#E3BD5B;font-weight:900}
+body.light .pwc .arr.on{fill:#A15C00}
+.fcopts{display:flex;gap:6px;align-items:center;min-width:0}
+.fcopts .chl.fcochl{flex:1;min-width:0;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
+.fcopts .chl.fcochl::-webkit-scrollbar{display:none}
+.fcopts .chl.fcochl button{flex:none;white-space:nowrap}
+.fcopts .chl.fcochl button[aria-pressed=true]::before{content:'✓ '}
+.fcopts .chl.fcochl button[aria-pressed=false]:not(:disabled)::before{content:'+ ';opacity:.8}
+.fcopts .chl.fcochl button[aria-pressed=false]{border-style:dashed}
+.fcobtn{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font:700 14px var(--font)}
+.fcoff{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.fcofr{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:4px 10px;border-radius:10px;background:var(--surface-2);font:600 14px var(--font);color:var(--ink)}
+.fcoadd{flex:none;min-height:36px;padding:0 10px;border-radius:18px;border:1.5px dashed var(--line);background:transparent;color:var(--ink);font:700 13px var(--font)}
+.fcosl{display:flex;flex-direction:column}
+.fcosw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:56px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;width:100%}
+.fcosw:disabled{opacity:.5}
+.fcost{display:flex;flex-direction:column;gap:2px;min-width:0}.fcost b{font:700 15px var(--font)}.fcost small{font:500 13px var(--font);color:var(--ink-2)}
+.fcotg{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative}
+.fcotg::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.fcosw.on .fcotg{background:var(--idx-high)}.fcosw.on .fcotg::after{left:21px}
+.fcosf{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}

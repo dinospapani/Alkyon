@@ -64,3 +64,14 @@ test('καρτέλες: ARIA tabs με βέλη πληκτρολογίου, ει
   assert.match(p, /if\(t\[0\]==='spot'&&B\.prof\(\)==='lake'\) return;/);
   assert.match(p, /el\.append\(anHead\(D,W,ctx,isT\)\);/);
 });
+
+test('m-fcd-chart: το γράφημα παίρνει λωρίδα παραθύρου, «όριό σου» και «προς την ακτή» μόνο από την Πρόγνωση (το γράφημα του ψαριού όπως πριν)', () => {
+  const PW = R('v4/pwchart.js');
+  assert.match(PW, /var LIMC=cfg\.lim\|\|null;/);
+  assert.match(PW, /if\(LIMC&&LIMC\.wind\)\{ var yl=YW\(LIMC\.wind\);/);
+  assert.match(PW, /if\(cfg\.onshore\)\{/); assert.match(PW, /class:'arr'\+\(cfg\.onshore&&cfg\.onshore\(i\)\?' on':''\)/);
+  const pf = fn(F, 'pwFill');
+  assert.match(pf, /shade:wins,lim:limC,onshore:lake0\?null:function\(i\)\{ var q=qOf\(i\); return !!\(q&&coastF\(q,fc\)\.on\); \}/);
+  assert.match(pf, /keep\.unshift\(fcOpts\(C,redraw\)\)/);
+  assert.match(fn(F, 'fcOptSheet'), /role:'switch'/); assert.match(fn(F, 'fcOptSheet'), /ls\.set\(FCLKEY,null\)/);
+});

@@ -44,7 +44,8 @@ B.pwChart=function(pts,cfg){
   /* catch-baro3 (1.14.151): και η πίεση του κινητού [[ms,hPa]] (μπλε διακεκομμένη), στην ίδια κλίμακα */
   var meas2=(cfg.meas2||[]).filter(function(m){ return m&&isFinite(m[0])&&isFinite(m[1])&&m[0]>=pts[0].t-1800000&&m[0]<=pts[n-1].t+1800000; });
   var ps=pts.map(function(q){ return q.p; }).filter(function(v){ return v!=null; }).concat(meas.map(function(m){ return m[1]; })).concat(meas2.map(function(m){ return m[1]; })), pmin=Math.floor(Math.min.apply(null,ps)-0.5), pmax=Math.ceil(Math.max.apply(null,ps)+0.5); if(pmax-pmin<4){ pmin-=1; pmax+=1; }
-  var wmaxKn=Math.max(rk==='catch'?16:30,Math.max.apply(null,pts.map(function(q){ return q.g||q.w||0; })));
+  var LIMC=cfg.lim||null; /* m-fcd-chart (C2b, 1.14.303): γραμμές «όριό σου» (μόνο από την Πρόγνωση) */
+  var wmaxKn=Math.max(rk==='catch'?16:30,Math.max.apply(null,pts.map(function(q){ return q.g||q.w||0; })),LIMC&&LIMC.wind?LIMC.wind*1.15:0);
   var X=function(i){ return Lm+(W-Lm-R)*i/(n-1); }, Y=function(pv){ return pT+pH-(pv-pmin)/(pmax-pmin)*pH; }, YW=function(kn){ return wT+wH-Math.min(1,kn/wmaxKn)*wH; };
   var svg=s('svg',{viewBox:'0 0 '+W+' '+H,class:'pwc',role:'img','aria-label':T('Πίεση, άνεμος, σελήνη και παλίρροια ανά ώρα','Pressure, wind, moon and tide by hour')});
   var tx=function(x,y,t,cls,anc){ var e=s('text',{x:x,y:y,class:cls||'ax','text-anchor':anc||'start'}); e.textContent=t; svg.appendChild(e); return e; };
@@ -58,7 +59,8 @@ B.pwChart=function(pts,cfg){
   if(shP){ for(var g=pmin;g<=pmax;g+=stp){ svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:Y(g),y2:Y(g),class:'gl'})); tx(W-R+4,Y(g)+3.5,String(g)); }
     tx(Lm,pT-4,'hPa','axh'); }
   if(shW){ [[0,0],[11,4],[28,7]].forEach(function(b){ if(b[0]>wmaxKn) return; svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:YW(b[0]),y2:YW(b[0]),class:'gl'})); tx(W-R+4,YW(b[0])+3.5,String(b[1])); });
-    tx(Lm,wT-4,'Bft','axh wk'); }
+    tx(Lm,wT-4,'Bft','axh wk');
+    if(LIMC&&LIMC.wind){ var yl=YW(LIMC.wind); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yl,y2:yl,class:'limln'})); tx(W-R-2,yl-3,LIMC.windTxt||'',"limt",'end'); } }
   /* χρόνος */
   pts.forEach(function(q,i){ var lt=loc(q.t), hr=+lt.slice(11,13);
     if(hr===0&&i>0) svg.appendChild(s('line',{x1:X(i),x2:X(i),y1:pT,y2:bot,class:'dl'}));
@@ -79,10 +81,12 @@ B.pwChart=function(pts,cfg){
   if(rk!=='catch'){ tx(X(iHi),Y(pts[iHi].p)-6,'▲','hl','middle'); tx(X(iLo),Y(pts[iLo].p)+12,'▼','hl','middle'); } }
   var every=Math.max(1,Math.round(n/18));
   if(shW){ var wd='M'+X(0)+','+YW(0); pts.forEach(function(q,i){ if(q.w!=null) wd+=' L'+X(i).toFixed(1)+','+YW(q.w).toFixed(1); }); wd+=' L'+X(n-1)+','+YW(0)+' Z';
+  /* m-fcd-chart: ώρες που ο άνεμος φυσά προς την ακτή = κίτρινη ζώνη πίσω από τον άνεμο (όπως η λωρίδα των Ημερών) */
+  if(cfg.onshore){ var hw=(W-Lm-R)/Math.max(1,n-1)/2; pts.forEach(function(q,i){ if(cfg.onshore(i)) svg.appendChild(s('rect',{x:Math.max(Lm,X(i)-hw),y:wT,width:Math.min(W-R,X(i)+hw)-Math.max(Lm,X(i)-hw),height:wH+18,class:'onsh'})); }); }
   svg.appendChild(s('path',{d:wd,class:'wa'}));
   path(0,ni,function(q){ return q.w==null?null:YW(q.w); },'wl'); if(ni<n-1) path(ni,n-1,function(q){ return q.w==null?null:YW(q.w); },'wl fut');
   path(0,n-1,function(q){ return q.g==null?null:YW(q.g); },'gl2');
-  pts.forEach(function(q,i){ if(i%every||q.d==null) return; var a=s('text',{x:X(i),y:wT+wH+14,class:'arr','text-anchor':'middle',transform:'rotate('+((q.d+180)%360)+' '+X(i).toFixed(1)+' '+(wT+wH+10)+')'}); a.textContent='↑'; svg.appendChild(a); });
+  pts.forEach(function(q,i){ if(i%every||q.d==null) return; var a=s('text',{x:X(i),y:wT+wH+14,class:'arr'+(cfg.onshore&&cfg.onshore(i)?' on':''),'text-anchor':'middle',transform:'rotate('+((q.d+180)%360)+' '+X(i).toFixed(1)+' '+(wT+wH+10)+')'}); a.textContent='↑'; svg.appendChild(a); });
   /* cond-turns στρώση 4: γύρισμα ανέμου ≥ 45° */
   if(LY&&LY.wshift) (cfg.wshifts||[]).forEach(function(z){ if(z.t<t0||z.t>t1) return; var x=Xt(z.t); svg.appendChild(s('line',{x1:x,x2:x,y1:wT,y2:wT+wH,class:'wsh'})); tx(Math.min(W-R-2,Math.max(Lm+14,x)),wT+9,T('στροφή ','turns ')+Math.abs(z.deg)+'°','wshl','middle'); /* m-fc-fix #8: «στροφή ανέμου 128°» αντί για σκέτο «↻128°» */ }); }
   /* σελήνη */
@@ -135,7 +139,8 @@ B.pwChart=function(pts,cfg){
     var lbl=function(r,d){ if(!r) return; tx(W-R+4,y0+8,B.num(r[1],d)); tx(W-R+4,y1,B.num(r[0],d)); };
     if(k==='sst') lbl(line('sst','stl'),1);
     else if(k==='cur'){ lbl(line('cv','cvl'),1); pts.forEach(function(q,i){ if(i%every||q.cd==null||!(q.cv>0.05)) return; var a=s('text',{x:X(i),y:y0+SH/2+4,class:'carr','text-anchor':'middle',transform:'rotate('+q.cd+' '+X(i).toFixed(1)+' '+(y0+SH/2)+')'}); a.textContent='↑'; svg.appendChild(a); }); }
-    else if(k==='wave'){ var r=rng(pts.map(function(q){ return q.wh; })); if(r){ r[0]=Math.min(0,r[0]); var dd='M'+X(0)+','+y1; pts.forEach(function(q,i){ if(typeof q.wh==='number') dd+=' L'+X(i).toFixed(1)+','+(y1-(q.wh-r[0])/(r[1]-r[0])*(SH-2)).toFixed(1); }); dd+=' L'+X(n-1)+','+y1+' Z'; svg.appendChild(s('path',{d:dd,class:'wvh'})); lbl(r,1);
+    else if(k==='wave'){ var r=rng(pts.map(function(q){ return q.wh; })); if(r){ r[0]=Math.min(0,r[0]); if(LIMC&&LIMC.wave) r[1]=Math.max(r[1],LIMC.wave*1.15); var dd='M'+X(0)+','+y1; pts.forEach(function(q,i){ if(typeof q.wh==='number') dd+=' L'+X(i).toFixed(1)+','+(y1-(q.wh-r[0])/(r[1]-r[0])*(SH-2)).toFixed(1); }); dd+=' L'+X(n-1)+','+y1+' Z'; svg.appendChild(s('path',{d:dd,class:'wvh'})); lbl(r,1);
+      if(LIMC&&LIMC.wave){ var yw=y1-(LIMC.wave-r[0])/(r[1]-r[0])*(SH-2); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yw,y2:yw,class:'limln'})); tx(W-R-2,yw-2,LIMC.waveTxt||'','limt','end'); }
         pts.forEach(function(q,i){ if(i%(every*3)||typeof q.wp!=='number') return; tx(X(i),y0+8,Math.round(q.wp)+'s','wvp','middle'); }); } }
     else if(k==='sky'){ var cw=(W-Lm-R)/(n-1); pts.forEach(function(q,i){ if(typeof q.cc==='number'&&q.cc>0) svg.appendChild(s('rect',{x:X(i)-cw/2,y:y0,width:cw,height:SH/2,class:'cc',style:'opacity:'+(0.08+0.6*Math.min(1,q.cc/100)).toFixed(2)})); });
       var pm=Math.max(1,Math.max.apply(null,pts.map(function(q){ return typeof q.pr==='number'?q.pr:0; }))); pts.forEach(function(q,i){ if(typeof q.pr==='number'&&q.pr>=0.1){ var hh=Math.max(2,q.pr/pm*(SH/2)); svg.appendChild(s('rect',{x:X(i)-cw*0.3,y:y1-hh,width:cw*0.6,height:hh,class:'rn'})); } }); }
