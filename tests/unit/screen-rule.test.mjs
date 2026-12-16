@@ -21,8 +21,8 @@ test('CSS: .sheet.aspage όλη η οθόνη, από δεξιά, χωρίς λ�
   assert.match(c, /\.sheet\.aspage>\.grab\{display:none\}/);
 });
 test('έκδοση 1.14.203 και «Τι νέο» ΕΛ/EN', () => {
-  assert.match(R('version.js'), /ALKYON_VERSION='1\.14\.(20[3-9]|2[1-9]\d)'/);
-  assert.match(R('v4/sw.js'), /alkyon4-1\.14\.(20[3-9]|2[1-9]\d)/);
+  assert.match(R('version.js'), /ALKYON_VERSION='1\.14\.(20[3-9]|2[1-9]\d|[3-9]\d\d)'/); /* m-fcd-days: και 1.14.3xx (η 1.14.300 έσπαγε το test) */
+  assert.match(R('v4/sw.js'), /alkyon4-1\.14\.(20[3-9]|2[1-9]\d|[3-9]\d\d)/);
   const hp = R('v4/help.js'); const i = hp.indexOf("['1.14.203'");
   assert.ok(i > 0); const e = hp.slice(i, i + 600);
   assert.match(e, /Βυθόμετρο/); assert.match(e, /Sounder/);
