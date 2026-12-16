@@ -1,23 +1,44 @@
 {
  "area": "it_44p75_11p90",
+ "bbox": [
+  44.75,
+  11.9,
+  44.9,
+  12.1
+ ],
+ "scenes": 13,
+ "atl24_points": 49289,
+ "model": "stumpf",
+ "coef": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "m1": 0.0,
+ "m0": 0.0,
+ "train": 0,
+ "test": 0,
+ "rmse": NaN,
+ "bias": NaN,
+ "mae": NaN,
+ "by_depth": {},
  "pass": false,
- "error": "ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''",
- "trace": "Traceback (most recent call last):\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 288, in <module>\n    main()\n  File \"/home/runner/work/Alkyon/Alkyon/tools/sdb/sdb.py\", line 194, in main\n    test_t = set(tracks[::2]); te = np.array([t in test_t for t in TR]); trn = ~te\n                                                                               ^^^\nTypeError: ufunc 'invert' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\n",
- "log": [
-  "ATL24: ATL24_20250520192659_09912702_007_01_003_01.h5 σημεία βυθού συνολικά 45001",
-  "ATL24: ATL24_20250618180254_00462802_007_01_003_01.h5 σημεία βυθού συνολικά 45275",
-  "ATL24: ATL24_20250724043745_05872806_007_01_003_01.h5 σημεία βυθού συνολικά 46028",
-  "ATL24: ATL24_20250819150604_09912802_007_01_003_01.h5 σημεία βυθού συνολικά 46028",
-  "ATL24: ATL24_20250917134208_00462902_007_01_003_01.h5 σημεία βυθού συνολικά 48172",
-  "ATL24: ATL24_20250924014124_01452906_007_01_003_01.h5 σημεία βυθού συνολικά 48172",
-  "ATL24: ATL24_20251023001726_05872906_007_01_003_01.h5 σημεία βυθού συνολικά 48172",
-  "ATL24: ATL24_20251217092204_00463002_007_01_003_01.h5 σημεία βυθού συνολικά 48192",
-  "ATL24: ATL24_20251223212117_01453006_007_01_003_01.h5 σημεία βυθού συνολικά 48192",
-  "ATL24: ATL24_20260121195720_05873006_007_01_003_01.h5 σημεία βυθού συνολικά 48192",
-  "ATL24: ATL24_20260217062544_09913002_007_01_003_01.h5 σημεία βυθού συνολικά 48192",
-  "ATL24: ATL24_20260318050144_00463102_007_01_003_01.h5 σημεία βυθού συνολικά 48291",
-  "ATL24: ATL24_20260324170054_01453106_007_01_003_01.h5 σημεία βυθού συνολικά 49289",
-  "ATL24: ATL24_20260422153702_05873106_007_01_003_01.h5 σημεία βυθού συνολικά 49289",
-  "Κελιά με λέιζερ και δορυφόρο: 0 τροχιές 0"
- ]
+ "seen_cells": 4164,
+ "depth_cells": 0,
+ "seconds": 913,
+ "shape": [
+  1725,
+  1643
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  728960.0,
+  0.0,
+  -10.0,
+  4976520.0
+ ],
+ "crs": "EPSG:32632"
 }
