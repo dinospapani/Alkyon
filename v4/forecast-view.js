@@ -1076,7 +1076,7 @@ function anHead(D,W,ctx,isT){ var td=today(), same=AN.last&&AN.last.D===D, box=n
     box=h('div',{class:'fcasea fcanbox '+(st0==='ok'?'ok':'bad')},h('i',{'aria-hidden':'true',text:st0==='ok'?'✓':'⛔'}),h('span',{text:tx})); }
   /* «μέσα στα όρια, αλλά γύρνα ως…»: το κουτί είναι κόκκινο για την επιστροφή, όχι για το παράθυρο → στη γραμμή «Εντός ορίων · γύρνα ως HH:00» */
   var wOk=W&&(D.hours||[]).filter(function(q){ return q.hr>=W.s&&q.hr<=W.e; }).every(function(q){ return q.safe!==false; }), xp=wOk?exitPlan(D,W,st.fc,isT,nowHr()):null;
-  if(wOk&&st0==='bad') st0='ret';
+  if(wOk&&st0==='bad'){ st0='ret'; box.classList.remove('bad'); box.classList.add('warn'); var bi=box.querySelector('i'); if(bi) bi.textContent='!'; } /* ChatGPT P0 16/12: το παράθυρο είναι εντός ορίων — η επιστροφή είναι η προειδοποίηση, όχι «τώρα κίνδυνος» */
   var lab=W?(isT?(D.set!=null&&W.s*60>=D.set?T('Απόψε ','Tonight '):T('Σήμερα ','Today ')):B.dayName(D.date,td)+' ')+hh(W.s)+'–'+hh((W.e+1)%24):(CL?T('Απαγορεύεται','Not allowed'):T('Χωρίς παράθυρο εντός ορίων','No window within your limits'));
   var word=st0==='ret'?T('γύρνα ως ','back by ')+(xp&&xp.late?hh(xp.late.hr):hh((W.e+1)%24)):st0==='ok'?T('Εντός ορίων','Within limits'):st0==='warn'?T('Εντός ορίων · πρόσεξε','Within limits · take care'):T('Εκτός ορίων','Over your limits');
   var line=h('div',{class:'fcanhl st-'+st0,role:'group','aria-label':lab+(W&&ctx.sc!=null?', '+T('Δείκτης ','Index ')+ctx.sc:'')+', '+word},
@@ -1092,8 +1092,8 @@ function exitPlan(D,W,fc,isT,nh){ if(!W||!D) return null; var ds=fc.days||[], di
 B.fcExitPlan=exitPlan; /* για τα tests */
 function exitCard(D,W,fc,isT){ var td=today(), x=exitPlan(D,W,fc,isT,nowHr()); if(!x) return null;
   var dn=function(d,hr){ return (d===D?'':B.dayName(d.date,td)+' ')+hh(hr); }, cell=function(k,v,s){ return h('div',{class:'fcanxc'},h('small',{text:k}),h('b',{text:v}),s?h('span',{text:s}):null); };
-  var lateTx=x.late?dn(x.late.d,x.late.hr):T('—','—');
-  return h('section',{class:'fcanexit','aria-label':T('Έξοδος','Trip')},h('div',{class:'fcanxr'},cell(T('Φύγε','Leave'),x.go==null?T('τώρα','now'):hh(x.go)),cell(T('Γύρνα','Back'),dn(x.back.d,x.back.hr)),cell(T('Το αργότερο','At the latest'),lateTx,T('πρόταση','suggestion'))),
+  var lateTx=x.late?dn(x.late.d,x.late.hr):T('—','—'), same=x.late&&x.late.d===x.back.d&&x.late.hr===x.back.hr; /* ChatGPT P1 16/12: όχι δύο ίδιες ώρες */
+  return h('section',{class:'fcanexit','aria-label':T('Έξοδος','Trip')},h('div',{class:'fcanxr'+(same?' two':'')},cell(T('Φύγε','Leave'),x.go==null?T('τώρα','now'):hh(x.go)),same?cell(T('Γύρνα ως','Back by'),dn(x.back.d,x.back.hr),T('μετά εκτός ορίων','then over limits')):cell(T('Γύρνα','Back'),dn(x.back.d,x.back.hr)),same?null:cell(T('Το αργότερο','At the latest'),lateTx,T('πρόταση','suggestion'))),
     h('p',{class:'fcanxf',text:x.late?T('Από ','From ')+dn(x.late.d,x.late.hr)+T(' εκτός ορίων σου',' over your limits')+(x.late.why?' ('+x.late.why+')':'')+'.':T('Εντός ορίων σου και τις επόμενες ','Within your limits for the next ')+x.span+T(' ώρες μετά το παράθυρο.',' hours after the window.')}),
     h('p',{class:'foot',text:T('Πρόταση από την πρόγνωση και τα όριά σου, όχι εγγύηση. Πάντα κοίτα τη θάλασσα πριν βγεις.','A suggestion from the forecast and your limits, not a guarantee. Always check the sea before you go.')})); }
 /* η ώρα που εξηγεί η Σύνοψη (ίδιος κανόνας με το whyBreak): η καλύτερη ώρα του παραθύρου, ή η ώρα του Δείκτη της κάρτας */
@@ -1105,9 +1105,9 @@ B.fcAnPk=anPk;
 function tideTxt(cm){ return cm==null?null:cm<30?T('αμελητέα (','negligible (')+(cm<2?'< 1':'±'+Math.round(cm/2))+' cm)':T('εύρος ','range ')+Math.round(cm)+' cm'; }
 function curTxt(kn,dir){ if(kn==null) return null; return kn<0.05?T('Χωρίς αισθητό ρεύμα','No noticeable current'):B.num(kn,kn<1?2:1)+' kn'+(dir!=null?T(' προς ',' towards ')+B.comp8(dir):''); }
 B.fcTideTxt=tideTxt; B.fcCurTxt=curTxt;
-function seaPane(D,W,fc,sc){ var pk=anPk(D,W,sc); if(!pk) return null; var lake=B.prof()==='lake', p=st.place||current();
+function seaPane(D,W,fc,sc){ var pk=anPk(D,W,null); if(!pk) return null; /* ChatGPT P0 16/12: η ώρα του παραθύρου της κεφαλίδας (όχι η ώρα του Δείκτη της κάρτας, όταν είναι έξω από το παράθυρο) */ var lake=B.prof()==='lake', p=st.place||current();
   var r=function(a,b,cls){ return h('div',{class:cls||null},h('span',{text:a}),h('b',{text:b})); }, rows=h('div',{class:'fbsun fcansea'}), gk=pk.safe===false?gateOf(pk,fc):'ok';
-  var head=h('p',{class:'fcansh',text:B.pad(pk.hr)+':00'+(W&&pk.hr>=W.s&&pk.hr<=W.e?T(' (καλύτερη ώρα)',' (best hour)'):'')});
+  var head=h('p',{class:'fcansh',text:(W&&pk.hr>=W.s&&pk.hr<=W.e?T('Στο παράθυρο, ','In the window, ')+B.pad(pk.hr)+':00'+T(' (καλύτερη ώρα)',' (best hour)'):(D.date===today()?T('Τώρα, ','Now, '):'')+B.pad(pk.hr)+':00')});
   var gate=h('p',{class:'fbsea g-'+gk,text:gk==='ok'?'✓ '+T('Μέσα στα όριά σου','Within your limits'):gk==='shel'?shelTxt(pk,fc):'⛔ '+T('Εκτός των ορίων σου','Over your limits')+(overWhy(pk)?' · '+overWhy(pk):'')});
   if(!lake){ var wv=waveOf(pk,fc); if(wv) rows.append(r(T('Κύμα εδώ','Waves here'),wvTxt(pk,fc)+(pk.period!=null?' · '+Math.round(pk.period)+' s ('+wavePer(pk.period)+')':''),'fcanwv')); }
   if(pk.wind!=null) rows.append(r(T('Άνεμος','Wind'),(pk.dir!=null&&U.windP(pk.wind)[0]!=='0'?B.comp8(pk.dir)+' ':'')+U.wind(pk.wind)+(pk.gust!=null&&pk.gust-pk.wind>=4?T(' · ριπές ',' · gusts ')+(U.windP?U.windP(pk.gust)[0]:U.wind(pk.gust)):''),'fcanwd'));
