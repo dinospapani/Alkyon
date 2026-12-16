@@ -174,7 +174,7 @@ var COLN={B:T('μπλε','blue'),G:T('πράσινο','green'),R:T('κόκκιν
   TU:T('φυσικό (τόνος)','natural (tuna)'),WO:T('φυσικό (wahoo)','natural (wahoo)'),BA:T('φυσικό (λούτσος)','natural (barracuda)'),PC:T('φυσικό (πέρκα)','natural (painted comber)'),
   NC:T('φυσικό (χάνος)','natural (comber)'),C:T('φυσικό (καλογριά)','natural (damselfish)'),OM:T('φυσικό (μελανούρι)','natural (saddled bream)'),DX:T('φυσικό (συναγρίδα)','natural (dentex)'),
   PB:T('φυσικό (μαρίδα, μπλε)','natural (picarel, blue)'),PG:T('φυσικό (μαρίδα, πράσινο)','natural (picarel, green)'),NW:T('φυσικό (δράκαινα)','natural (weever)'),
-  KZ:T('φυσικό (γύλος)','natural (rainbow wrasse)'),LK:T('φυσικό (χειλού)','natural (peacock wrasse)')};
+  KZ:T('φυσικό (γύλος)','natural (rainbow wrasse)'),FP:T('φωσφοριζέ ροζ','fluo pink'),LK:T('φυσικό (χειλού)','natural (peacock wrasse)')};
 /* 2/12/2026: ονόματα χρωμάτων Misaki ανά σειρά (οι κωδικοί διαφέρουν από σειρά σε σειρά, π.χ. GS)· μόνο όσα φαίνονται καθαρά στις φωτογραφίες του καταλόγου */
 var MG=T('πράσινο','green'), MO=T('πορτοκαλί','orange'), MP=T('ροζ','pink'), MY=T('κίτρινο','yellow'), MB=T('μπλε','blue'), MR=T('κόκκινο','red');
 var MSUN={IG:MG,IO:MO,IP:MP,IY:MY,RB:MB,RG:MG,RO:MO,RP:MP}, MKAN={GG:T('πράσινο (glow)','green (glow)'),OG:T('πορτοκαλί-χρυσό','orange-gold'),PG:T('ροζ-χρυσό','pink-gold'),PKS:T('ροζ ριγέ','pink stripes'),PST:T('μωβ ριγέ','purple stripes'),RW:T('ουράνιο τόξο','rainbow')};
@@ -182,7 +182,7 @@ var MCOLN={'egi-tune-sunao':MSUN,'egi-tune-shallow-sunao':MSUN,'egi-tune-shallow
   'ebi-kaji-redhead-stripe':{RHB:T('κόκκινο κεφάλι, μπλε','red head, blue'),RHG:T('κόκκινο κεφάλι, πράσινο','red head, green'),RHO:T('κόκκινο κεφάλι, πορτοκαλί','red head, orange'),RHP:T('κόκκινο κεφάλι, ροζ','red head, pink'),RHR:T('κόκκινο κεφάλι, κόκκινο','red head, red'),
     STG:T('τίγρης, πράσινο','tiger stripes, green'),STO:T('τίγρης, πορτοκαλί','tiger stripes, orange'),STP:T('τίγρης, ροζ','tiger stripes, pink'),STY:T('τίγρης, κίτρινο','tiger stripes, yellow')},
   'egi-tune-kaname':MKAN,'ebi-kaji-kaname':MKAN,'ebi-madani':MKAN,'squid-minnow':{LC:T('λάιμ','lime'),MA:T('σκουμπρί','mackerel'),PS:T('ροζ','pink')}};
-function colList(d){ var m=d&&typeof d.cols==='string'?d.cols:'', sid=d&&(/^(dtd)\/(\d+)\.webp$/.exec(d.img||'')||/^(misaki|fishus|yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img||'')), CN={}; if(d&&typeof d.cn==='string') d.cn.split('|').forEach(function(x){ var p=x.split('='); if(p[1]) CN[p[0]]=p[1]; }); return m?m.split(',').map(function(c){ var ph=/\*$/.test(c); c=c.replace('*','');
+function colList(d){ var m=d&&typeof d.cols==='string'?d.cols:'', sid=d&&(/^(dtd)\/(\d+|cat-[a-z0-9-]+)\.webp$/.exec(d.img||'')||/^(misaki|fishus|yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img||'')), CN={}; if(d&&typeof d.cn==='string') d.cn.split('|').forEach(function(x){ var p=x.split('='); if(p[1]) CN[p[0]]=p[1]; }); return m?m.split(',').map(function(c){ var ph=/\*$/.test(c); c=c.replace('*','');
   /* 2/12/2026: και Misaki (φωτογραφία ανά χρώμα από τον κατάλογο)· τα ονόματα COLN είναι της DTD, στη Misaki μένει ο κωδικός */
   return {c:c,n:CN[c]||(sid&&sid[1]==='dtd'&&COLN[c])||(sid&&sid[1]==='misaki'&&MCOLN[sid[2]]&&MCOLN[sid[2]][c])||(!sid&&COLN[c])||T('χρώμα ','colour ')+c,img:ph&&sid?sid[1]+'/c/'+sid[2]+'-'+c.toLowerCase()+'.webp':null}; }):[]; }
 function libCredit(x){ var i=x&&x.img||''; return /^dtd\//.test(i)?'DTD':/^kz\//.test(i)?'KZ Lures':/^misaki\//.test(i)?'Misaki':/^fishus\//.test(i)?'Fishus':/^yuki\//.test(i)?'Yuki':''; }
