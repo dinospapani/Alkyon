@@ -236,7 +236,8 @@ if __name__ == '__main__':
         '[\n' + ',\n'.join(json.dumps(r, ensure_ascii=False) for r in new) + '\n]\n', encoding='utf-8')
     refs = {v['img'] for v in fill.values() if isinstance(v, dict) and 'img' in v} | {r[3]['img'] for r in new if 'img' in r[3]}
     for f in (root / 'img/tackle/dtd').glob('*.webp'):
-        if 'dtd/' + f.name not in refs: f.unlink(); print('  unused image removed', f.name)
+        # 16/12/2026: μόνο οι εικόνες του dtd.hr (<αριθμός σελίδας>.webp)· οι cat-*.webp είναι από τον κατάλογο (fill/dtd-base-img.json)
+        if re.fullmatch(r'\d+\.webp', f.name) and 'dtd/' + f.name not in refs: f.unlink(); print('  unused image removed', f.name)
     print('images', imgs, 'fill', len(fill) - 1, 'new', len(new), 'ambiguous', len(unmatched), 'weight mismatches', len(mism))
     for u in unmatched: print('  ?', u[:6], u[7])
     print('shop rows', len(shop), '(drop', sum(1 for v in shop.values() if v.get('drop')), ') left', left)

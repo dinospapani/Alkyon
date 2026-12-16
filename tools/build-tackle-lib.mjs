@@ -46,11 +46,11 @@ function check(r, f) {
   if (d.cap != null && !(Array.isArray(d.cap) && d.cap.every((c) => Array.isArray(c) && c.length === 2 && num(c[0]) && num(c[1])))) errs.push('cap ' + at);
   if (d.qty != null && !num(d.qty)) errs.push('qty ' + at);
   if (d.sz != null && !(Array.isArray(d.sz) && d.sz.length)) errs.push('sz ' + at);
-  /* 1.14.115: χρώματα του κατασκευαστή «B*,G,R*» (* = φωτογραφία χρώματος img/tackle/dtd/c/<σειρά>-<κωδ>.webp, μόνο DTD, από τον κατάλογο με άδεια) */
+  /* 16/12/2026: και σειρές μόνο του καταλόγου (dtd/cat-<σειρά>.webp, χρώματα dtd/c/cat-<σειρά>-<κωδ>.webp) · 1.14.115: χρώματα του κατασκευαστή «B*,G,R*» (* = φωτογραφία χρώματος img/tackle/dtd/c/<σειρά>-<κωδ>.webp, μόνο DTD, από τον κατάλογο με άδεια) */
   if (d.cols != null) {
     /* 2/12/2026: και Misaki (κωδικοί και με αριθμούς, π.χ. Elochibi 09/12) · img/tackle/misaki/c/<σειρά>-<κωδ>.webp, άδεια ArtFishing 30/11 */
     if (typeof d.cols !== 'string' || !/^[A-Z0-9]{1,4}\*?(,[A-Z0-9]{1,4}\*?)*$/.test(d.cols)) errs.push('cols ' + at);
-    else if (/\*/.test(d.cols)) { const m = (b === 'DTD' && /^(dtd)\/(\d+)\.webp$/.exec(d.img || '')) || (b === 'Misaki' && /^(misaki)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Fishus' && /^(fishus)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Yuki' && /^(yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img || ''));
+    else if (/\*/.test(d.cols)) { const m = (b === 'DTD' && /^(dtd)\/(\d+|cat-[a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Misaki' && /^(misaki)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Fishus' && /^(fishus)\/([a-z0-9-]+)\.webp$/.exec(d.img || '')) || (b === 'Yuki' && /^(yuki)\/([a-z0-9-]+)\.webp$/.exec(d.img || ''));
       if (!m) errs.push('cols * χωρίς φωτογραφία σειράς (DTD/Misaki/Fishus/Yuki) ' + at);
       else d.cols.split(',').filter((c) => c.endsWith('*')).forEach((c) => { if (!fs.existsSync(path.join(root, 'img', 'tackle', m[1], 'c', m[2] + '-' + c.slice(0, -1).toLowerCase() + '.webp'))) errs.push('cols εικόνα ' + c + ' ' + at); }); }
   }
@@ -88,6 +88,9 @@ function applyFill(r) {
 const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.endsWith('.json')).sort() : [];
 const rows = [], seen = new Set(), stats = {};
 let dup = 0;
+/* 16/12/2026: όταν μια γραμμή αρχείου είναι ίδια με γραμμή του base.js, κρατιέται η γραμμή του base.js
+   αλλά παίρνει από τη διπλή όσα της λείπουν από φωτογραφία/χρώματα (π.χ. DTD Pirka 1.5 από το dtd-hr.json) */
+const DUP_KEEP = ['img', 'cols', 'cn'], dupInfo = new Map();
 for (const f of files) {
   let arr;
   try { arr = JSON.parse(fs.readFileSync(path.join(dataDir, f), 'utf8')); } catch (e) { errs.push(`${f}: bad JSON ${e.message}`); continue; }
@@ -97,13 +100,15 @@ for (const f of files) {
     const fk = fixKind(r); if (fk) { kindFix.push([f, r[1], r[2], (r[3] && r[3].kind) || '', fk[3].kind]); r = fk; }
     check(r, f);
     const key = r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase();
-    if (have.has(key) || seen.has(key)) { dup++; continue; }
+    if (have.has(key)) { dup++; const o = dupInfo.get(key) || {}; for (const f of DUP_KEEP) if (r[3] && r[3][f] != null && o[f] == null) o[f] = r[3][f]; dupInfo.set(key, o); continue; }
+    if (seen.has(key)) { dup++; continue; }
     seen.add(key); rows.push(r);
     const s = (stats[r[1]] = stats[r[1]] || {}); s[r[0]] = (s[r[0]] || 0) + 1;
   }
 }
 /* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
-const baseF = baseEl.map((r, i) => { let a = applyFill(r) || r, b = applyFill(baseEn[i]) || baseEn[i]; if (a !== r && b !== baseEn[i]) filled--; if (a && a[3] && a[3].img) check(a, 'base.js');
+const withDup = (r) => { const o = dupInfo.get(r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase()); if (!o) return r; const d = { ...(r[3] || {}) }; let ch = false; for (const [k, v] of Object.entries(o)) if (d[k] == null) { d[k] = v; ch = true; } return ch ? [r[0], r[1], r[2], d] : r; };
+const baseF = baseEl.map((r, i) => { let a = withDup(applyFill(r) || r), b = withDup(applyFill(baseEn[i]) || baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; if (a && a[3] && a[3].img) check(a, 'base.js');
   const fa = fixKind(a), fb = fixKind(b); if (fa) { kindFix.push(['base.js', a[1], a[2], (a[3] && a[3].kind) || '', fa[3].kind]); a = fa; } if (fb) b = fb; return [a, b]; });
 /* αγγλικό όνομα για όσα έχουν ελληνικό όνομα (μάρκα και μοντέλο)· στα ελληνικά μένει το ελληνικό */
 let enN = 0; const enRow = (r) => { const b = enName(r[1]), m = enName(r[2]); if (!b && !m) return r; enN++; return [r[0], b || r[1], m || r[2]].concat(r.length > 3 ? [r[3]] : []); };
