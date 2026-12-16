@@ -683,7 +683,7 @@ function wvGate(fc){ if(!fc||!fc.days||B.prof()==='lake') return; var L=LIM();
     if(d._w0===undefined) d._w0={win:d.win,best:d.best,safe:d.safe};
     var w0=d._w0, hs=d.hours||[], hit=w0.win&&hs.some(function(q){ return q.hr>=w0.win.s&&q.hr<=w0.win.e&&q._wvOver!=null; });
     if(!hit){ d.win=w0.win; d.best=w0.best; d.safe=w0.safe; return; }
-    var rb=bestRun(hs); d.win=rb?{s:rb.s,e:rb.e}:null; d.best=rb?rb.best:w0.best; d.safe=w0.safe&&!!rb; }); }
+    var td0=today(), nh0=nowHr(), rb=bestRun(d.date===td0?hs.filter(function(q){ return q.hr>=nh0; }):hs); d.win=rb?{s:rb.s,e:rb.e}:null; /* σήμερα: μόνο οι ώρες από τώρα */ d.best=rb?rb.best:w0.best; d.safe=w0.safe&&!!rb; }); }
 B.fcWvGate=wvGate;
 function gateOf(q,fc){ if(!q) return 'ok'; if(q.safe!==false) return 'ok'; var L=LIM();
   if(q.code!=null&&q.code>=95) return 'no'; if(q.wind!=null&&q.wind>L.wind) return 'no'; if(q.gust!=null&&q.gust>L.gust) return 'no';
