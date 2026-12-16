@@ -403,7 +403,7 @@ function whyGood(d,win,en){
   const w=avg(hs.map(h=>h.wind)), dirs=hs.map(h=>h.dir).filter(x=>typeof x==='number');
   let dir=null; if(dirs.length){ let sx=0,sy=0; dirs.forEach(a=>{ sx+=Math.sin(a*Math.PI/180); sy+=Math.cos(a*Math.PI/180); }); dir=(Math.atan2(sx,sy)*180/Math.PI+360)%360; }
   const wv=avg(hs.map(h=>h.wave)), sst=avg(hs.map(h=>h.sst));
-  const out=[MP[Math.floor(((d.f%1)+1)%1*8+0.5)%8]];
+  const out=[MP[g.AlkyonMoonIdx(d.f)]];
   if(pt&&PT[pt]) out.push(PT[pt]);
   if(w!=null) out.push((w<1?t('άπνοια','calm'):(dir!=null&&w>=3?D8[Math.round(dir/45)%8]+' ':'')+bft(w)+' Bft'));
   if(wv!=null) out.push(t('κύμα ','waves ')+(Math.round(wv*10)/10).toFixed(1).replace('.',en?'.':',')+' m');
@@ -618,5 +618,8 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   const L=S['alkyon-limits'], lim={}; if(L&&typeof L==='object') for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) lim[k]=L[k];
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
 g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
-g.PFwave=s2wave;   /* alert-s2: έξω από το PF, ώστε το PF να μείνει ίδιο με το golden master */
+g.PFwave=s2wave;
+/* m-fc-fix #3 (16/12/2026): όνομα φάσης σελήνης. Πριν 8 ίσα κουτιά (floor(f·8+0.5)) → «Πρώτο τέταρτο» για ±1,8 μέρες (15/12 = αύξων μηνίσκος 35%, όχι πρώτο τέταρτο).
+   Τώρα νέα/πρώτο τέταρτο/πανσέληνος/τελευταίο τέταρτο μόνο ±1 μέρα από τη στιγμή τους, αλλιώς μηνίσκος/αύξουσα/φθίνουσα. Μόνο για ονόματα/εικονίδια· τα στατιστικά μένουν ως έχουν. */
+g.AlkyonMoonIdx=function(f){ f=((+f%1)+1)%1; const E=1/29.530588853; if(f<E||f>1-E) return 0; if(Math.abs(f-0.25)<E) return 2; if(Math.abs(f-0.5)<E) return 4; if(Math.abs(f-0.75)<E) return 6; return f<0.25?1:f<0.5?3:f<0.75?5:7; };   /* alert-s2: έξω από το PF, ώστε το PF να μείνει ίδιο με το golden master */
 })(typeof self!=='undefined'?self:this);

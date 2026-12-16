@@ -36,7 +36,7 @@ function hourLab(ms,long){ var d=new Date(ms); try{ return d.toLocaleString(EN?'
 function pad(n){ return (n<10?'0':'')+n; }
 /* ύψος ήλιου (μοίρες), ίδιοι τύποι χαμηλής ακρίβειας με το pwchart.js / bitewx.js */
 function sunAlt(ms,lat,lon){ var RD=Math.PI/180, d=ms/86400000+2440587.5-2451545, M=(357.529+0.98560028*d)*RD, lam=(M/RD+1.9148*Math.sin(M)+0.02*Math.sin(2*M)+180+102.9372)*RD, e=(23.4393-3.6e-7*d)*RD;
-  var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.46061837+360.98564736629*d)*RD+lon*RD-ra, ph=lat*RD;
+  var ra=Math.atan2(Math.sin(lam)*Math.cos(e),Math.cos(lam)), dec=Math.asin(Math.sin(e)*Math.sin(lam)), Hh=(280.1470+360.9856235*d)*RD /* m-fc-fix #8: σταθερές του ίδιου (χαμηλής ακρίβειας) συστήματος με τα λ/M· με τις GMST η ανατολή/δύση έβγαινε 2′ νωρίτερα (PyEphem Πόλις 15/12: 06:50:47 / 16:39:52) */+lon*RD-ra, ph=lat*RD;
   return Math.asin(Math.sin(ph)*Math.sin(dec)+Math.cos(ph)*Math.cos(dec)*Math.cos(Hh))/RD; }
 /* όρια: τα όρια ασφαλείας του χρήστη (Πρόγνωση › όρια: άνεμος, ριπές, κύμα). 2 = εκτός ορίων ✕ · 1 = κοντά στο όριο ! · 0 = μέσα.
    Κοντά = ≥ 80% κάποιου ορίου, ή κοντό απότομο κύμα (περίοδος < 4 s με κύμα ≥ μισό όριο). Καταιγίδα (κωδικός ≥ 95) = εκτός. */

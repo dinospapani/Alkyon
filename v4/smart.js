@@ -266,7 +266,7 @@ var DIR8=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν',
 function d8(g){ return g==null?'':DIR8[Math.round(((g%360)+360)%360/45)%8]; }
 var PTN={fast:T('πέφτει γρήγορα','falling fast'),slow:T('πέφτει αργά','falling slowly'),stable:T('σταθερή','steady'),rise:T('ανεβαίνει','rising')};
 var MPH=EN?['new moon','waxing crescent','first quarter','waxing gibbous','full moon','waning gibbous','last quarter','waning crescent']:['νέα σελήνη','αύξων μηνίσκος','πρώτο τέταρτο','αύξουσα αμφίκυρτη','πανσέληνος','φθίνουσα αμφίκυρτη','τελευταίο τέταρτο','φθίνων μηνίσκος'];
-function phName(f){ return MPH[Math.floor(((f%1)+1)%1*8+0.5)%8]; }
+function phName(f){ return MPH[window.AlkyonMoonIdx?AlkyonMoonIdx(f):Math.floor(((f%1)+1)%1*8+0.5)%8]; }
 function bHour(b){ var m=/^(\d{1,2})/.exec(b.time||''); return m?Math.min(23,+m[1]):7; }
 function bMs(b){ var hr=bHour(b); return Date.UTC(+b.date.slice(0,4),+b.date.slice(5,7)-1,+b.date.slice(8,10),hr-2); }
 function circ(a,b,p){ var d=Math.abs(a-b)%p; return Math.min(d,p-d); }
