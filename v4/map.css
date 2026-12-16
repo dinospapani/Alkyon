@@ -1668,7 +1668,7 @@ body.maptrip .fishbtns,body.trsim .fishbtns{z-index:46}
 .bigtrip .btb.bt-sp .btspn{min-width:0;overflow:hidden;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left;font-size:16px;line-height:1.2;overflow-wrap:anywhere}
 /* ---------- m-topcard (16/12/2026): πάνω κάρτα καιρού άκρη-άκρη με ταινία ώρας (v4/wxtop.js) ----------
    Navy ~94%, χωρίς blur, πίσω και από τη γραμμή κατάστασης· πάνω γωνίες ίσιες, κάτω 18 px· 1 px γραμμή κάτω. Χρώματα από το design system. */
-.wxtop{position:fixed;left:0;right:0;top:0;z-index:31;padding:calc(var(--safe-t,0px) + 6px) 0 6px;background:rgba(10,22,32,.94);color:#fff;border-radius:0 0 18px 18px;border-bottom:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px -10px rgba(0,0,0,.55);font-family:var(--font);user-select:none;-webkit-user-select:none}
+.wxtop{position:fixed;left:0;right:0;top:0;z-index:31;padding:calc(var(--safe-t,0px) + 6px) 0 6px;background:var(--wt-bg);color:var(--wt-ink);border-radius:0 0 18px 18px;border-bottom:1px solid rgba(var(--wt-rgb),.16);box-shadow:0 8px 22px -10px rgba(0,0,0,.55);font-family:var(--font);user-select:none;-webkit-user-select:none}
 .wxtop[hidden]{display:none}
 .wxtop .wthd{display:flex;align-items:center;gap:8px;width:calc(100% - 64px);margin:0 32px;min-height:42px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .wxtop .wtl1{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:2px 6px;font:650 15px/1.25 var(--font)}
@@ -1677,26 +1677,26 @@ body.maptrip .fishbtns,body.trsim .fishbtns{z-index:46}
 .wxtop .wta{display:inline-grid;place-items:center;width:20px;height:20px}
 .wxtop .wta svg{display:block}
 .wxtop .wtsep{opacity:.5}
-.wxtop .wtfc{margin-left:auto;padding:2px 7px;border-radius:7px;border:1.5px dashed rgba(255,255,255,.85);color:#fff;font:800 12px/1.3 var(--font);letter-spacing:.05em;white-space:nowrap}
+.wxtop .wtfc{margin-left:auto;padding:2px 7px;border-radius:7px;border:1.5px dashed rgba(var(--wt-rgb),.85);color:var(--wt-ink);font:800 12px/1.3 var(--font);letter-spacing:.05em;white-space:nowrap}
 .wxtop .wtchev{flex:none;width:22px;height:22px;opacity:.75;transition:transform .2s}
 .wxtop .wtchev svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transform:rotate(180deg)}
 .wxtop.col .wtchev svg{transform:none}
-.wxtop .wtsrc{display:flex;align-items:center;gap:4px;margin:0 32px;min-height:28px;font:600 12px var(--font);color:rgba(255,255,255,.72)}
-.wxtop .wtinfo{position:relative;width:44px;height:28px;margin-left:2px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font:700 15px/1 var(--font);cursor:pointer}
+.wxtop .wtsrc{display:flex;align-items:center;gap:4px;margin:0 32px;min-height:28px;font:600 12px var(--font);color:rgba(var(--wt-rgb),.72)}
+.wxtop .wtinfo{position:relative;width:44px;height:28px;margin-left:2px;border:0;border-radius:10px;background:rgba(var(--wt-rgb),.08);color:var(--wt-ink);font:700 15px/1 var(--font);cursor:pointer}
 .wxtop .wttrack{display:flex;align-items:stretch;gap:0;margin-top:4px}
-.wxtop .wtplay,.wxtop .wtnow{flex:none;width:48px;height:48px;align-self:center;margin:0 4px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;display:grid;place-items:center;cursor:pointer;font:800 12px var(--font)}
-.wxtop .wtplay svg{width:20px;height:20px;fill:#fff;stroke:#fff;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.wxtop .wtplay,.wxtop .wtnow{flex:none;width:48px;height:48px;align-self:center;margin:0 4px;border:0;border-radius:14px;background:rgba(var(--wt-rgb),.1);color:var(--wt-ink);display:grid;place-items:center;cursor:pointer;font:800 12px var(--font)}
+.wxtop .wtplay svg{width:20px;height:20px;fill:var(--wt-ink);stroke:var(--wt-ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
 .wxtop .wtnow{background:var(--accent);color:var(--accent-ink,#fff)}
-.wxtop .wtnow.dim{background:rgba(255,255,255,.1);color:rgba(255,255,255,.75)}
+.wxtop .wtnow.dim{background:rgba(var(--wt-rgb),.1);color:rgba(var(--wt-rgb),.75)}
 .wxtop button:disabled{opacity:.4}
 .wxtop .wtinfo::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}  /* περιοχή αφής 44×44 */
 .wxtop .wtzone{position:relative;flex:1;min-width:0;height:74px;margin:0 4px;padding-top:18px;box-sizing:border-box;cursor:grab;touch-action:none;outline:none;border-radius:10px}
-.wxtop .wtzone:focus-visible{box-shadow:0 0 0 2px #fff}
+.wxtop .wtzone:focus-visible{box-shadow:0 0 0 2px var(--wt-ink)}
 .wxtop .wtcv{position:absolute;left:0;top:18px;display:block}
-.wxtop .wtptr{position:absolute;left:50%;top:16px;bottom:0;width:2px;margin-left:-1px;background:#fff;border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
-.wxtop .wtbub{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:1px 8px;border-radius:8px;background:#fff;color:#0a1620;font:800 11.5px/16px var(--font);white-space:nowrap;pointer-events:none}
+.wxtop .wtptr{position:absolute;left:50%;top:16px;bottom:0;width:2px;margin-left:-1px;background:var(--wt-ink);border-radius:1px;box-shadow:0 0 0 1px rgba(0,0,0,.45);pointer-events:none}
+.wxtop .wtbub{position:absolute;left:50%;top:0;transform:translateX(-50%);padding:1px 8px;border-radius:8px;background:var(--wt-ink);color:var(--wt-bgs);font:800 11.5px/16px var(--font);white-space:nowrap;pointer-events:none}
 .wxtop .wtbub.no{background:var(--gate-no);color:#fff}.wxtop .wtbub.wa{background:var(--gate-warn);color:#1b1300}
-.wxtop .wtscale{display:flex;align-items:center;gap:8px;margin:4px 16px 0;font:700 12px var(--font);color:rgba(255,255,255,.8)}
+.wxtop .wtscale{display:flex;align-items:center;gap:8px;margin:4px 16px 0;font:700 12px var(--font);color:rgba(var(--wt-rgb),.8)}
 .wxtop .wtst{flex:none;font-weight:800}
 .wxtop .wtsw{position:relative;flex:1;min-width:0;height:20px}
 .wxtop .wtsb{position:absolute;left:0;right:0;top:2px;height:5px;border-radius:3px}
@@ -1735,16 +1735,16 @@ body.mapclean:not(.maptrip):not(.ontrip) .mcbar{right:12px!important}
 .wxtop:not(.trip) .wtlrow{display:none}
 .wxtop .wtlim{flex:1;min-width:0;padding:6px 10px;border-radius:10px;font:700 13.5px/1.3 var(--font)}
 .wxtop .wtlim[hidden]{display:none}
-.wxtop .wtlim.ok{background:color-mix(in srgb,var(--gate-ok) 22%,transparent);color:#d9fbe9}
+.wxtop .wtlim.ok{background:color-mix(in srgb,var(--gate-ok) 22%,transparent);color:var(--wt-okink)}
 .wxtop .wtlim.no{background:var(--gate-no);color:#fff}
-.wxtop .wtopen{flex:none;min-width:84px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:800 13px var(--font);cursor:pointer}
+.wxtop .wtopen{flex:none;min-width:84px;height:44px;border:0;border-radius:12px;background:rgba(var(--wt-rgb),.12);color:var(--wt-ink);font:800 13px var(--font);cursor:pointer}
 .wxtop .wtopen[hidden]{display:none}
-.wxtop .wtcd{margin-left:auto;font-weight:700;color:#fff}
+.wxtop .wtcd{margin-left:auto;font-weight:700;color:var(--wt-ink)}
 .wxtop.trip.col .wtsrc{display:none}
 .wxtop .wtpanel:empty{display:none}
 .wxtop .wtpanel{position:relative;margin:14px 12px 0}
-.wxtop .wtpanel .mcpanel{position:static!important;left:auto!important;right:auto!important;top:auto!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:rgba(255,255,255,.06)!important;color:#fff!important;border-radius:14px!important}
-html:not(.night) body.mapclean .wxtop .wtpanel .mcpanel{background:rgba(255,255,255,.06)!important;color:#fff!important}
+.wxtop .wtpanel .mcpanel{position:static!important;left:auto!important;right:auto!important;top:auto!important;max-width:none!important;margin:0!important;box-shadow:none!important;background:rgba(var(--wt-rgb),.06)!important;color:var(--wt-ink)!important;border-radius:14px!important}
+html:not(.night) body.mapclean .wxtop .wtpanel .mcpanel{background:rgba(var(--wt-rgb),.06)!important;color:var(--wt-ink)!important}
 body.wxtopon .mcmode{display:none!important}
 /* Back by: πορτοκαλί 30′ πριν + «+1 ώρα» */
 .mcpanel .mpc.soon b,.mcpanel .mpc.soon small{color:var(--accent)!important}
@@ -1765,7 +1765,7 @@ body.lefty.mapclean.wxtopon.maptrip .mapbar,body.lefty.mapclean.wxtopon.ontrip .
 .mobok b{flex:1;font:900 17px/1.25 var(--font)}
 .mobok button{flex:none;min-width:120px;min-height:56px;border:3px solid #fff;border-radius:14px;background:#fff;color:#b00;font:900 16px var(--font);cursor:pointer}
 
-.wxtop .wtnowb{flex:none;padding:2px 7px;border-radius:7px;background:#fff;color:#0a1620;font:800 12px/1.3 var(--font);letter-spacing:.05em}
+.wxtop .wtnowb{flex:none;padding:2px 7px;border-radius:7px;background:var(--wt-ink);color:var(--wt-bgs);font:800 12px/1.3 var(--font);letter-spacing:.05em}
 .wxtop .wtsay{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* m-layers-menu */
@@ -1780,3 +1780,27 @@ body.mapclean .rainbar{display:none!important}
 .wxtop .wtbub.obs{background:#2F6FB8;color:#fff}
 .wxtop .wtlg .wtlth{color:#FFD84A;font-weight:900;margin-right:6px}
 .wxtop .wtfc.obs.old{background:#B4541A;border-color:#F0A060}
+/* ===== m-topcard-fix (16/12/2026) ===== */
+/* #11: η πάνω κάρτα ακολουθεί το θέμα (μεταβλητές --wt-*: ανοιχτό = λευκή, σκούρο = navy, Ήλιος = άσπρο/μαύρο, περίγραμμα 2 px) */
+:root{--wt-bg:rgba(255,255,255,.97);--wt-bgs:#fff;--wt-ink:#0B1B24;--wt-rgb:11,27,36;--wt-okink:#0E5A3A;--wt-warn:#B07800;--wt-night:rgba(11,27,36,.12);--wt-wave:#0B1B24}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]){--wt-bg:rgba(10,22,32,.97);--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff} }
+:root[data-theme=dark]{--wt-bg:rgba(10,22,32,.97);--wt-bgs:#0a1620;--wt-ink:#fff;--wt-rgb:255,255,255;--wt-okink:#d9fbe9;--wt-warn:#F5C542;--wt-night:rgba(0,0,0,.38);--wt-wave:#fff}
+:root[data-theme=sun]{--wt-bg:#fff;--wt-bgs:#fff;--wt-ink:#000;--wt-rgb:0,0,0;--wt-okink:#00381f;--wt-warn:#8A5A00;--wt-night:rgba(0,0,0,.14);--wt-wave:#000}
+:root[data-theme=sun] .wxtop{border:2px solid #000;border-top:0;box-shadow:none}
+:root[data-theme=sun] .wxtop :is(.wtsrc,.wtscale,.wtsep){opacity:1;color:#000}
+/* #1: πάνω από όλα τα στρώματα του χάρτη (ετικέτες, σημάδια, ζώνες) — η κάρτα σχεδόν αδιαφανής και ψηλότερα από τον χάρτη */
+.wxtop{z-index:60}
+/* #10 Ήλιος: κάθε κουμπί της στήλης με το ίδιο μαύρο περίγραμμα 2 px όπως η Στόχευση και το κάτω μενού */
+:root[data-theme=sun] body.mapclean :is(.mclay,.mapbar button,.seabar button){border:2px solid #000!important}
+/* #9: φύλλο από κάτω ως τη στήλη → τα κουμπιά σβήνουν απαλά (δεν μετακινούνται)· σε έξοδο όχι */
+body.mapclean .mapbar,body.mapclean .mclay{transition:opacity .2s}
+body.mapclean.colhide:not(.ontrip):not(.maptrip) :is(.mapbar,.mclay){opacity:0;pointer-events:none}
+.wxtop .wtlimb{flex:none;min-height:32px;padding:0 10px;border:1.5px solid rgba(var(--wt-rgb),.35);border-radius:10px;background:transparent;color:var(--wt-ink);font:800 12px var(--font);white-space:nowrap;cursor:pointer}
+.wxtop .wtlimst{margin:2px 16px 0;font:700 12.5px var(--font);color:var(--wt-okink)}
+.wxtop .wtlimst[hidden],.wxtop.col .wtlimst{display:none}
+/* #3: σε καθαρό χάρτη με την πάνω κάρτα, η γραμμή πηγών κάτω από το μενού φεύγει (οι πηγές είναι στο «© πηγές» της κάρτας) */
+body.wxtopon .omcred{display:none!important}
+.wxtop .wtcred{flex:none;margin-left:auto;min-height:32px;padding:0 6px;border:0;background:transparent;color:rgba(var(--wt-rgb),.78);font:700 11px var(--font);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+:root[data-theme=sun] .wxtop .wtcred{color:#000}
+/* #2: σε καθαρό χάρτη με την κάρτα, το κομμάτι πίσω από τη γραμμή κατάστασης έχει το χρώμα της κάρτας (iOS/όταν η WebView είναι από κάτω) */
+body.wxtopon .sbbg{background:var(--wt-bgs)!important}

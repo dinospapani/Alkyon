@@ -27,7 +27,7 @@ U.reload=function(){ U.cfg=load(); };
 U.country=function(c){ c=typeof c==='string'?c:''; if(c===CTRY) return false; CTRY=c; var a=JSON.stringify(U.cfg); U.cfg=load(); var ch=a!==JSON.stringify(U.cfg);
   if(ch) try{ window.dispatchEvent(new Event('alkyon-units')); }catch(e){} return ch; };
 U.defaults=function(c){ var d=cdef(c), r={}; Object.keys(D).forEach(function(k){ r[k]=d[k]||D[k]; }); return r; };
-function bft(w){ return [1,4,7,11,17,22,28,34,41,48,56,64].filter(function(x){ return x<=w; }).length; }
+function bft(w){ w=Math.round(w); return [1,4,7,11,17,22,28,34,41,48,56,64].filter(function(x){ return x<=w; }).length; } /* m-topcard-fix #7: από τον ίδιο στρογγυλεμένο αριθμό με τους κόμβους που γράφονται (3,6 kn = «4 kn» = 2 Bft, όχι 1 Bft) */
 function lab(k){ var c=U.cfg[k]; for(var i=0;i<OPT[k].length;i++) if(OPT[k][i][0]===c) return OPT[k][i][1]; return ''; }
 function r1(v){ return Math.round(v*10)/10; }
 /* num: [αριθμός ως κείμενο, μονάδα] */
