@@ -1,0 +1,268 @@
+{
+"es_35p90_0p10": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_35p90_0p10.png'"
+},
+"es_35p90_m0p10": {
+"rmse": 4.62,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 4.62 > 2 m"
+},
+"es_35p90_m0p50": {
+"rmse": 2.41,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.41 > 2 m"
+},
+"es_35p90_m5p30": {
+"rmse": 4.69,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 4.69 > 2 m"
+},
+"es_35p90_m5p50": {
+"rmse": 2.59,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.59 > 2 m"
+},
+"es_35p90_m5p70": {
+"rmse": 2.24,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.24 > 2 m"
+},
+"es_36p05_0p10": {
+"rmse": 3.53,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 3.53 > 2 m"
+},
+"es_36p05_0p30": {
+"rmse": 2.48,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.48 > 2 m"
+},
+"es_36p05_m5p50": {
+"rmse": 2.58,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.58 > 2 m"
+},
+"es_36p05_m5p70": {
+"rmse": 2.26,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.26 > 2 m"
+},
+"es_36p20_0p30": {
+"rmse": 3.67,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 3.67 > 2 m"
+},
+"es_36p20_0p50": {
+"rmse": 2.0,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_36p20_0p70": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_0p70.png'"
+},
+"es_36p20_m5p30": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_m5p30.png'"
+},
+"es_36p20_m5p50": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_m5p50.png'"
+},
+"es_36p35_0p70": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_0p70.png'"
+},
+"es_36p35_0p90": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_0p90.png'"
+},
+"es_36p35_1p10": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_1p10.png'"
+},
+"es_36p35_m4p70": {
+"rmse": 5.51,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 5.51 > 2 m"
+},
+"es_36p35_m4p90": {
+"rmse": 2.8,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.8 > 2 m"
+},
+"es_36p35_m5p10": {
+"rmse": 2.06,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.06 > 2 m"
+},
+"es_36p35_m5p30": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_m5p30.png'"
+},
+"es_36p50_1p10": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p10.png'"
+},
+"es_36p50_1p30": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p30.png'"
+},
+"es_36p50_1p50": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p50.png'"
+},
+"es_36p50_1p70": {
+"rmse": 2.16,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.16 > 2 m"
+},
+"es_36p50_1p90": {
+"rmse": 4.38,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 4.38 > 2 m"
+},
+"es_36p50_2p10": {
+"rmse": 3.64,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 3.64 > 2 m"
+},
+"es_36p50_2p30": {
+"rmse": 2.47,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.47 > 2 m"
+},
+"es_36p50_2p50": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_2p50.png'"
+},
+"es_36p50_m4p50": {
+"rmse": 4.3,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 4.3 > 2 m"
+},
+"es_36p50_m4p70": {
+"rmse": 2.65,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.65 > 2 m"
+},
+"es_36p50_m4p90": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_m4p90.png'"
+},
+"es_36p50_m5p10": {
+"st": "err",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_m5p10.png'"
+},
+"es_36p65_m3p50": {
+"rmse": 2.87,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.87 > 2 m"
+},
+"es_36p65_m3p70": {
+"rmse": 2.45,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.45 > 2 m"
+},
+"es_36p65_m3p90": {
+"rmse": 2.0,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_36p65_m4p10": {
+"rmse": 2.38,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.38 > 2 m"
+},
+"es_36p65_m4p30": {
+"rmse": 2.39,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 2.39 > 2 m"
+},
+"es_36p65_m4p50": {
+"rmse": 3.0,
+"st": "fail",
+"t": "2026-12-16T15:14:32Z",
+"try": 1,
+"why": "RMSE 3.0 > 2 m"
+}
+}
