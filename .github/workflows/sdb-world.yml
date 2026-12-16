@@ -30,7 +30,7 @@ jobs:
         env: { IN_UNTIL: '${{ github.event.inputs.until }}' }
         run: |
           L=$(head -n1 tools/sdb/world/RUN.md 2>/dev/null || echo stop)
-          U=$(echo "$L" | awk '{print $2}'); [ -n "$IN_UNTIL" ] && U="$IN_UNTIL"
+          U=$(echo "$L" | awk '{print $2}'); [ -n "$IN_UNTIL" ] && { [ -z "$U" ] || [ "$IN_UNTIL" -gt "$U" ] 2>/dev/null; } && U="$IN_UNTIL"  # 16/12: η πιο μακρινή λήξη (για παράταση χωρίς νέα αλυσίδα)
           NOW=$(date +%s)
           GO=false
           case "$L" in start*) [ -n "$U" ] && [ "$NOW" -lt "$U" ] && GO=true ;; esac
