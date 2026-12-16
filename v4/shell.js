@@ -110,6 +110,7 @@ function route(){
   /* συντομεύσεις: #new = νέο ψάρι, #trip = έναρξη εξόδου */
   if(name==='new'||name==='trip'){ var act=name; history.replaceState(null,'',location.pathname+(act==='new'?'#log':'#map')); name=act==='new'?'log':'map'; setTimeout(function(){ if(act==='new'&&B.biteForm) B.biteForm(); else if(B.tripStart) B.tripStart(); },500); }
   if(/^share=/.test(name)) name='map';
+  if(/^forecast\//.test(name)) name='forecast'; /* m-fcd-analysis: #forecast/analysis?d=…&t=… = σελίδα μέσα στην Πρόγνωση */
   /* v31z537: σύνδεσμος πρόσκλησης φίλου (#addfriend=ΚΩΔΙΚΟΣ): κρατά τον κωδικό και ανοίγει τους Φίλους με τον κωδικό συμπληρωμένο */
   if(/^addfriend=/.test(name)){ var fcd=decodeURIComponent(name.slice(10)).replace(/[^A-Za-z0-9]/g,'').toUpperCase(); try{ if(fcd.length>=6) localStorage.setItem('alk-friend-code',JSON.stringify({c:fcd,t:Date.now()})); }catch(e){} history.replaceState(null,'',location.pathname+'#friends'); name='friends'; }
   if(!VIEWS[name]) name=VIEWS[HOME]?HOME:'forecast';
@@ -139,7 +140,7 @@ B.goBack=function(fb,strict){ var nm=(fb||'').replace(/^#/,'')||'forecast', prev
 document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.closest&&ev.target.closest('a[href^="#"]'); if(!a||ev.defaultPrevented||ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey||a.target||a.hasAttribute('download')) return;
   var href=a.getAttribute('href')||''; if(href==='#'){ ev.preventDefault(); return; }
   var nm=href.slice(1)||'forecast'; ev.preventDefault();
-  if(VIEWS[nm]&&nm===cur&&(location.hash||'').slice(1)!==nm){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){} return; }
+  if(VIEWS[nm]&&nm===cur&&(location.hash||'').slice(1)!==nm&&!/^#forecast\//.test(location.hash||'')){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){} return; }
   if(location.hash!==href) location.hash=href; else if(VIEWS[nm]&&nm===cur){ try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){} } });
 document.addEventListener('click',function(ev){ var a=ev.target&&ev.target.closest&&ev.target.closest('.top a.iconbtn[href^="#"]'); if(!a||!/^(Πίσω|Back)/.test(a.getAttribute('aria-label')||'')) return;
   if(ev.button||ev.ctrlKey||ev.metaKey||ev.shiftKey) return; ev.preventDefault(); B.goBack(a.getAttribute('href')); },true);

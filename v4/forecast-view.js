@@ -313,6 +313,7 @@ function draw(){
   if(fc){ rf.classList.add('fcrfb'); rf.append(h('span',{text:T('Ανανέωση','Refresh')})); page.append(rf); } /* fc-style (Η): το ↻ έφυγε από την πάνω μπάρα (τράβηγμα προς τα κάτω)· εδώ για όποιον δεν σέρνει (πληκτρολόγιο, αναγνώστης οθόνης) */
   if(fc) page.append(h('p',{class:'foot'+(B.dq&&B.dq.stale(st.t)?' dqold':'')},(B.dq&&B.dq.stale(st.t)?'⏱ '+T('Παλιά πρόγνωση: ','Old forecast: '):'')+T('Ενημέρωση ','Updated ')+ago(st.t)+'. '+T('Καιρός και κύμα από ','Weather and waves from '),h('a',{href:'https://open-meteo.com',target:'_blank',rel:'noopener',text:'Open-Meteo'}),T('. Ενδεικτική πρόγνωση, όχι επίσημη.','. Indicative, not an official forecast.')));
   root.replaceChildren(page);
+  if(AN.on) anPaint(); else if(fc&&!AN.tried&&anRx()){ AN.tried=true; setTimeout(function(){ if(root&&!AN.on&&anRx()) anFromUrl(); },0); }
 }
 function stCls(c,el){ el.classList.add(c); return el; }   /* Γ+ βήμα 3: είδος κατάστασης (iserr σφάλμα, isloc χρειάζεται θέση) */
 function emptyBox(t,p,btn,fn,b2){ return h('div',{class:'card empty'},h('h3',{text:t}),h('p',{text:p}),h('button',{class:'btn pri',type:'button',text:btn,onclick:fn}),b2?h('button',{class:'btn',type:'button',style:{marginLeft:'8px'},text:b2[0],onclick:b2[1]}):null); }
@@ -833,7 +834,7 @@ function cardA(page,hero,k0,o){
       /* score-gate: με τον νέο Δείκτη, οι ομάδες που βοηθούν (μόνο ψάρια) */
       if(pk.scoreOld!=null&&PF.explainHour2){ var e2=PF.explainHour2(smx,pk,{sp:sp}); if(e2){ var gu=e2.groups.filter(function(x){ return x.d>=2; }).sort(function(a,b){ return b.d-a.d; }).slice(0,3); why=gu.length?T('Βοηθούν: ','Helps: ')+gu.map(function(x){ var k=x.k.slice(6); return '▲ '+T(RG[k][0],RG[k][1]).toLowerCase(); }).join(' · '):null; } } } } }catch(e){}
   var det=page.querySelector('details.fcmore');
-  var openD=function(tab){ if(det) detSheet(page,det,{D:D,W:W,fc:fc,sc:S.sc},tab); }; /* forecast-b: ένα φύλλο με καρτέλες */
+  AN.last={D:D,W:W,fc:fc,sc:S.sc,holder:det}; var openD=function(tab){ if(det) detSheet(page,det,{D:D,W:W,fc:fc,sc:S.sc},tab); }; /* forecast-b: ένα φύλλο με καρτέλες */
   /* m-fcd-days: χωρίς ξεχωριστή γραμμή «Βοηθούν» (η εξήγηση στην «Ανάλυση › Γιατί»)· το «Πού να πάω» ως εικονίδιο 44 px στη γωνία της κάρτας — έτσι χωρά σε μία οθόνη */
   card.append(h('button',{type:'button',class:'fcawhere','aria-label':T('Πού να πάω','Where to go'),title:T('Πού να πάω','Where to go'),onclick:whereGo},ik('pin')));
   if(why) card.setAttribute('aria-description',why);
@@ -957,30 +958,119 @@ function hoursTable(D,W,isT){ var nh=nowHr(), L=LIM(), lake=B.prof()==='lake', v
   var seg=B.seg([['ww',T('Άνεμος & κύμα','Wind & waves')],['sw',T('Ουρανός & νερό','Sky & water')]],view,function(v){ view=v; paint(); },T('Όψη','View'));
   paint(); wrap.append(seg,tb,h('p',{class:'foot'},h('i',{class:'fbsw ov','aria-hidden':'true'}),T('άνεμος πάνω από ','wind above ')+U.wind(L.wind)+(lake?'':T(' ή κύμα πάνω από ',' or waves above ')+U.wave(L.wave))+T(' (τα όριά σου, αλλάζουν στο Προφίλ) · ',' (your limits, change in Profile) · '),h('i',{class:'fbsw best','aria-hidden':'true'}),T('καλύτερες ώρες','best hours'))); return wrap; } /* m-fc-fix #9: το υπόμνημα με το ίδιο χρώμα που φαίνεται, όχι «Πορτοκαλί» */
 /* Ήλιος & σελήνη: ανατολή/δύση, πρώτο/τελευταίο φως (πολιτικό λυκόφως ≈ ±28′ στο γεωγραφικό πλάτος της Μεσογείου), φάση, άνοδος/δύση σελήνης */
-function sunMoonBox(D,fc){ var p=st.place||current(), sm=null; try{ sm=PF.sunMoon(D.date,+p.lat,+p.lon,fc.tz||0); }catch(e){} if(!sm) return null;
+function sunMoonBox(D,fc){ var p=st.place||current(), sm=null; try{ sm=PF.sunMoon(D.date,+p.lat,+p.lon,fc.tz!=null?fc.tz:-new Date().getTimezoneOffset()); }catch(e){} if(!sm) return null;
   var tw=Math.round(4*6/Math.max(0.5,Math.cos((+p.lat)*Math.PI/180))), ill=Math.round(((1-Math.cos(2*Math.PI*sm.f))/2)*100), r=function(a,b){ return h('div',null,h('span',{text:a}),h('b',{text:b})); };
   return h('div',{class:'fbsun'},r(T('Ανατολή – δύση','Sunrise – sunset'),B.hm(sm.rise)+' – '+B.hm(sm.set)),r(T('Πρώτο φως – τελευταίο φως','First light – last light'),B.hm(sm.rise-tw)+' – '+B.hm(sm.set+tw)),
     h('div',null,h('span',{text:T('Σελήνη','Moon')}),h('b',{html:moonImg(sm.f)+' '+moonName(sm.f)+' · '+ill+'%'})),sm.mrise!=null||sm.mset!=null?r(T('Ανατολή – δύση σελήνης','Moonrise – moonset'),(sm.mrise!=null?B.hm(sm.mrise):'–')+' – '+(sm.mset!=null?B.hm(sm.mset):'–')):null,
     (sm.maj||[]).length?r(T('Κύριες περίοδοι σελήνης','Major moon periods'),sm.maj.filter(function(m){ return m>=0&&m<1440; }).map(function(m){ return spanHm(m,60); }).join(' · ')):null,(sm.min||[]).length?r(T('Δευτερεύουσες περίοδοι','Minor periods'),sm.min.filter(function(m){ return m>=0&&m<1440; }).map(function(m){ return spanHm(m,30); }).join(' · ')):null, /* m-fc-fix #3: solunar ως διαστήματα (κύρια ±1 ώρα από τη μεσουράνηση, δευτερεύουσα ±30′ από ανατολή/δύση) */
     h('p',{class:'foot',text:T('Περίοδοι σελήνης (solunar): παράδοση, δεν μετρούν στον Δείκτη. Στη λωρίδα ωρών φαίνονται με μωβ.','Moon periods (solunar): tradition, not counted in the Index. The hour strip marks them in purple.')})); }
-function detSheet(page,holder,ctx,tab){ var D=ctx.D, W=ctx.W, fc=ctx.fc, td=today(), isT=D.date===td, moved=[], panes={}, cur=null, sp=spCfg();
-  var foot=[].filter.call(document.querySelectorAll('#main p.foot, p.foot'),function(x){ return /Open-Meteo/.test(x.textContent); }).pop(), sub=h('p',{class:'fbsub',text:foot?foot.textContent:T('Ενδεικτική πρόγνωση, όχι επίσημη.','Indicative forecast, not official.')});
-  var bar=h('div',{class:'fbtabs',role:'tablist'}), body=h('div',{class:'fbbody'});
-  var new2=(D.hours||[]).some(function(q){ return q.scoreOld!=null; }); /* score-gate: η παλιά ανάλυση «Γιατί N στις…» (παλιός βαθμός) δεν μπαίνει στο νέο «Γιατί» */
-  function grab(k){ var out=[]; (DSEL[k]||[]).forEach(function(s){ if(new2&&k==='why'&&/hwhy2/.test(s)) return; [].forEach.call(holder.querySelectorAll(s),function(el){ if(moved.some(function(m){ return m.el===el; })) return; var mk=document.createComment('fb'); el.before(mk); moved.push({el:el,mk:mk}); if(el.tagName==='DETAILS') el.open=true; out.push(el); }); }); return out; }
+/* m-fcd-analysis (1.14.302, Dinos 16/12 19:40 «ναι» 19:44, brief claude/alkyon-fc-analysis-days-brief-2026-12-16.md):
+   η «Ανάλυση» γίνεται σελίδα πλήρους οθόνης (‹ πίσω, δική της διεύθυνση #forecast/analysis?d=…&t=…) με γραμμή μέρας ‹ μέρα ›,
+   μενού 7 ημερών, chip για καλύτερο παράθυρο μετά τα μεσάνυχτα και σελήνη 14 ημερών με σκοτεινό παράθυρο.
+   Η σελίδα της Πρόγνωσης μένει από κάτω (κρυφή) και ξαναζωγραφίζεται για τη μέρα που κοιτάς: έτσι οι καρτέλες παίρνουν στοιχεία
+   της σωστής μέρας (πριν: σταθερή μέρα D, άλλη μέρα = κλείσε → πλακίδιο → ξανά). Ο Δείκτης και οι υπολογισμοί δεν αλλάζουν. */
+var AN={on:false,el:null,date:null,tab:null,ctx:null,last:null,moved:[],panes:{},y:0,tried:false,menu:false};
+function anRx(){ return /^#forecast\/analysis/.test(location.hash||''); }
+function anUrl(){ return '#forecast/analysis?d='+AN.date+'&t='+(AN.tab||'why'); }
+function anRestore(){ AN.moved.forEach(function(m){ try{ m.mk.replaceWith(m.el); }catch(e){} }); AN.moved=[]; AN.panes={}; }
+function anDays(){ var fc=st.fc, td=today(); return ((fc&&fc.days)||[]).filter(function(d){ return d.date>=td; }).slice(0,7); }
+function anSc(d){ var fc=st.fc, td=today(); if(!d) return null; try{ var S=aState(fc,d,td,nowHr()); return S.D===d&&S.sc!=null?Math.round(S.sc):null; }catch(e){ return null; } }
+function anPill(d,short){ var sc=anSc(d); if(sc!=null) return h('span',{class:'fcanpill lv-'+lvl(sc),text:String(sc)});
+  var cl=d&&d.why==='closed', ov=d&&!d.safe; return h('span',{class:'fcanpill anx',text:short&&(cl||ov)?'⛔':cl?'⛔ '+T('απαγορεύεται','closed'):ov?'⛔ '+T('εκτός ορίων','over limits'):'—'}); }
+function anScTxt(d){ var sc=anSc(d); return sc!=null?T('Δείκτης ','Index ')+sc:d&&d.why==='closed'?T('απαγορεύεται','closed'):d&&!d.safe?T('εκτός ορίων','over your limits'):T('χωρίς Δείκτη','no Index'); }
+function anShort(ds,td,mon){ var s=new Date(ds+'T12:00:00').toLocaleDateString(EN?'en-GB':'el-GR',mon?{weekday:'short',day:'numeric',month:'short'}:{weekday:'short',day:'numeric'}).replace(/,/g,''); return (ds===td?T('Σήμερα, ','Today, '):'')+s; }
+function anAdd(ds,n){ var t=new Date(ds+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); }
+function anLow(d,i){ if(i<3) return false; var cf=null; try{ cf=simpleConf({fc:st.fc,td:today(),d:d,pday:Object.assign({},d,{win:d.win||{s:6,e:18}})}); }catch(e){} return !cf||cf.lv==='low'; }
+/* μετά τα μεσάνυχτα: καλύτερο κομμάτι της επόμενης μέρας πριν την ανατολή (Δείκτης ≥ 55 (όχι «μέσες συνθήκες») και πάνω από τον Δείκτη αυτής της μέρας) */
+function anNight(D){ var ds=anDays(), i=ds.indexOf(D), nx=i>=0?ds[i+1]:null; if(!nx||!nx.hours) return null;
+  var pre=nx.hours.filter(function(q){ return q.hr*60+60<=(nx.rise!=null?nx.rise:360); }), rb=bestRun(pre), cur=anSc(D); var Lv=typeof LVS==='function'?LVS():{fair:50}; if(!rb||rb.best<Math.max(55,Lv.fair+5)||(cur!=null&&rb.best<=cur)) return null; /* ChatGPT 16/12: όχι chip για «μέσες συνθήκες» (50) */ return {d:nx,s:rb.s,e:rb.e,sc:rb.best}; }
+function anOpen(ctx,tab,noPush){ if(!ctx||!ctx.D) return; AN.on=true; AN.date=ctx.D.date; AN.ctx=ctx; AN.tab=tab||AN.tab||ls.get('alkyon-fcb-tab','why')||'why'; AN.menu=false;
+  if(!DTABS.some(function(t){ return t[0]===AN.tab; })||(AN.tab==='coast'&&B.prof()==='lake')) AN.tab='why';
+  AN.y=window.scrollY||0; if(B.closeSheet) B.closeSheet();
+  if(!noPush){ try{ history.pushState({fcan:1},'',location.pathname+location.search+anUrl()); }catch(e){} } else { try{ history.replaceState(history.state,'',location.pathname+location.search+anUrl()); }catch(e){} }
+  anPaint(); try{ window.scrollTo(0,0); }catch(e){} }
+function anClose(fromPop){ if(!AN.on) return; AN.on=false; AN.menu=false; anRestore(); if(AN.el){ AN.el.remove(); AN.el=null; }
+  if(!fromPop){ if(history.state&&history.state.fcan){ try{ history.back(); }catch(e){} } else { try{ history.replaceState(null,'',location.pathname+location.search+'#forecast'); }catch(e){} } }
+  if(root){ draw(); var y=AN.y; setTimeout(function(){ try{ window.scrollTo(0,y); }catch(e){} },0); } }
+B.fcAnClose=function(){ anClose(false); };
+B.fcAn=function(){ return AN.on?{date:AN.date,tab:AN.tab}:null; }; /* για τα tests */
+/* αλλαγή μέρας: η Πρόγνωση από κάτω ξαναζωγραφίζεται για τη νέα μέρα (η κάρτα ακολουθεί), ίδια καρτέλα, κύλιση στην αρχή, ανακοίνωση */
+function anGo(ds,hr){ if(!AN.on||!ds) return; var same=ds===AN.date; AN.menu=false; anRestore(); AN.date=ds; st.view='today'; st.day=ds; st.hour=hr==null?null:hr;
+  try{ history.replaceState(history.state,'',location.pathname+location.search+anUrl()); }catch(e){}
+  draw(); try{ window.scrollTo(0,0); }catch(e){}
+  if(!same){ var d=anDays().filter(function(x){ return x.date===ds; })[0], lv=AN.el&&AN.el.querySelector('.fcanlive'); if(lv) setTimeout(function(){ lv.textContent=dayLong(ds,today())+', '+anScTxt(d); },60); var db=AN.el&&AN.el.querySelector('.fcanday'); if(db) try{ db.focus({preventScroll:true}); }catch(e){} } }
+/* η σελίδα ζωγραφίζεται στο τέλος κάθε draw() όσο είναι ανοιχτή (η Πρόγνωση από κάτω κρυφή, για να «δανείζονται» οι καρτέλες στοιχεία της ίδιας μέρας) */
+function anPaint(){ if(!AN.on||!root) return; var fc=st.fc, td=today(); if(!fc){ return; }
+  var pg=root.querySelector('.fcpage'); if(pg) pg.hidden=true;
+  var days=anDays(), D=days.filter(function(x){ return x.date===AN.date; })[0]||(AN.ctx&&AN.ctx.D);
+  if(!D){ anClose(false); return; }
+  var L=AN.last&&AN.last.D===D?AN.last:null, ctx=L||{D:D,W:D.safe?D.win:null,fc:fc,sc:anSc(D),holder:AN.last&&AN.last.holder};
+  if(AN.ctx&&AN.ctx.holder!==ctx.holder) anRestore(); AN.ctx=ctx; ctx.fc=fc;
+  var W=ctx.W, isT=D.date===td, sp=spCfg(), holder=ctx.holder;
+  var el=h('div',{class:'page fcan fbsheet'});
+  var back=h('button',{type:'button',class:'iconbtn fcanbk','aria-label':T('Πίσω στην Πρόγνωση','Back to Forecast'),html:B.iconSvg('back'),onclick:function(){ anClose(false); }});
+  el.append(h('div',{class:'top fcantop'},h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},back,h('h1',{class:'lt',text:T('Ανάλυση','Analysis')}))));
+  var foot=[].filter.call(root.querySelectorAll('p.foot'),function(x){ return /Open-Meteo/.test(x.textContent); }).pop();
+  /* γραμμή μέρας: ‹ μέρα ▾ › (κουμπιά, όχι δεύτερο tablist) */
+  var i=days.indexOf(D), pv=i>0?days[i-1]:null, nx=i>=0&&i<days.length-1?days[i+1]:null, scD=anSc(D);
+  var arr=function(d,txt,lab){ return h('button',{type:'button',class:'fcanarr','aria-label':lab+(d?': '+dayLong(d.date,td):''),disabled:!d,text:txt,onclick:function(){ if(d) anGo(d.date); }}); };
+  var dbtn=h('button',{type:'button',class:'fcanday lv-'+(scD!=null?lvl(scD):'none'),'aria-haspopup':'true','aria-expanded':String(!!AN.menu),'aria-label':dayLong(D.date,td)+', '+anScTxt(D)+'. '+T('Άλλαξε μέρα','Change day'),onclick:function(){ AN.menu=!AN.menu; anPaint(); }},
+    h('span',{class:'fcandt',text:anShort(D.date,td,true)}),anPill(D,true),h('i',{'aria-hidden':'true',text:'▾'}));
+  var bar=h('div',{class:'fcandb'},arr(pv,'‹',T('Προηγούμενη μέρα','Previous day')),dbtn,arr(nx,'›',T('Επόμενη μέρα','Next day')));
+  el.append(bar);
+  if(AN.menu){ var mn=h('div',{class:'fcanmenu',role:'group','aria-label':T('Μέρες πρόγνωσης','Forecast days')});
+    days.forEach(function(d,j){ var lo=anLow(d,j); mn.append(h('button',{type:'button',class:'fcanmi'+(d===D?' on':''),'aria-current':d===D?'true':null,onclick:function(){ anGo(d.date); }},
+      h('span',{class:'fcanmd'},h('b',{text:anShort(d.date,td)}),lo?h('small',{text:T('χαμηλή βεβαιότητα','low confidence')}):null),anPill(d))); });
+    el.append(mn); setTimeout(function(){ var on=mn.querySelector('.on')||mn.firstChild; try{ on.focus({preventScroll:true}); }catch(e){} },0); }
+  var ng=anNight(D); if(ng) el.append(h('button',{type:'button',class:'fcanchip',onclick:function(){ anGo(ng.d.date); }},
+    h('span',{text:'★ '+T('Καλύτερο: ','Best: ')+B.dayName(ng.d.date,td).toLowerCase()+' '+hh(ng.s)+'–'+hh((ng.e+1)%24)+' · '+ng.sc}),h('i',{'aria-hidden':'true',text:'›'})));
+  var sub=h('p',{class:'fbsub',text:foot?foot.textContent:T('Ενδεικτική πρόγνωση, όχι επίσημη.','Indicative forecast, not official.')});
+  var tb=h('div',{class:'fbtabs',role:'tablist','aria-label':T('Ανάλυση','Analysis')}), body=h('div',{class:'fbbody'});
+  var new2=(D.hours||[]).some(function(q){ return q.scoreOld!=null; });
+  function grab(k){ var out=[]; if(!holder) return out; (DSEL[k]||[]).forEach(function(s){ if(new2&&k==='why'&&/hwhy2/.test(s)) return; [].forEach.call(holder.querySelectorAll(s),function(x){ if(AN.moved.some(function(m){ return m.el===x; })) return; var mk=document.createComment('fb'); x.before(mk); AN.moved.push({el:x,mk:mk}); if(x.tagName==='DETAILS') x.open=true; out.push(x); }); }); return out; }
   function build(k){ var p=h('div',{class:'fbpane',role:'tabpanel'});
     if(k==='why'){ var wb=whyBreak(D,W,fc,sp,ctx.sc); if(wb) p.append(wb); }
     if(k==='charts'){ var pl=pressLines(fc,D,W); if(pl) p.append(pl); }
-    if(k==='hours'){ var lg=document.querySelector('.fca .fcaleg'); if(lg){ lg=lg.cloneNode(true); lg.classList.add('fbleg'); p.append(lg); } p.append(hoursTable(D,W,isT)); } /* fc-style (Η): το υπόμνημα της λωρίδας εδώ (στην κάρτα κρύβεται) */
-    if(k==='sun'){ var sb=sunMoonBox(D,fc); if(sb) p.append(sb); }
-    grab(k).forEach(function(el){ p.append(el); });
+    if(k==='hours'){ var lg=root.querySelector('.fca .fcaleg'); if(lg){ lg=lg.cloneNode(true); lg.classList.add('fbleg'); p.append(lg); } p.append(hoursTable(D,W,isT)); }
+    if(k==='sun'){ var sb=sunMoonBox(D,fc); if(sb) p.append(sb); var mx=anMoon(D,fc); if(mx) p.append(mx); }
+    grab(k).forEach(function(x){ p.append(x); });
     if(![].some.call(p.children,function(x){ return !x.hidden; })) p.append(h('p',{class:'sub',text:k==='coast'?T('Η έκθεση ακτής βγαίνει μόνο κοντά στην ακτή.','Coast exposure shows only near the coast.'):T('Τίποτα για αυτή τη μέρα.','Nothing for this day.')}));
     return p; }
-  function go(k){ cur=k; [].forEach.call(bar.children,function(b){ var on=b.dataset.k===k; b.setAttribute('aria-selected',String(on)); b.classList.toggle('on',on); }); if(!panes[k]) panes[k]=build(k); body.replaceChildren(panes[k]); try{ body.scrollTop=0; }catch(e){} ls.set('alkyon-fcb-tab',k); }
-  DTABS.forEach(function(t){ if(t[0]==='coast'&&B.prof()==='lake') return; bar.append(h('button',{type:'button',role:'tab',class:'fbtb',data:{k:t[0]},text:t[1],onclick:function(){ go(t[0]); }})); });
-  var sh=B.sheet({title:dayLong(D.date,td),cls:'fbsheet',body:h('div',{class:'fbwrap'},sub,bar,body),onclose:function(){ moved.forEach(function(m){ try{ m.mk.replaceWith(m.el); }catch(e){} }); moved=[]; }});
-  go(tab||ls.get('alkyon-fcb-tab','why')||'why'); return sh; }
+  function go(k){ AN.tab=k; [].forEach.call(tb.children,function(b){ var on=b.dataset.k===k; b.setAttribute('aria-selected',String(on)); b.classList.toggle('on',on); }); if(!AN.panes[k]) AN.panes[k]=build(k); body.replaceChildren(AN.panes[k]); ls.set('alkyon-fcb-tab',k);
+    try{ history.replaceState(history.state,'',location.pathname+location.search+anUrl()); }catch(e){} }
+  DTABS.forEach(function(t){ if(t[0]==='coast'&&B.prof()==='lake') return; tb.append(h('button',{type:'button',role:'tab',class:'fbtb',data:{k:t[0]},text:t[1],onclick:function(){ go(t[0]); }})); });
+  el.append(h('div',{class:'fbwrap'},sub,tb,body),h('p',{class:'vh fcanlive',role:'status','aria-live':'polite'}));
+  if(AN.el) AN.el.remove(); AN.el=el; root.append(el); go(AN.tab||'why'); }
+/* Ήλιος & σελήνη (m-fcd-analysis #4): σκοτεινό παράθυρο της νύχτας, επόμενες φάσεις, 14 μέρες σελήνης (πατήσιμες μόνο οι μέρες της πρόγνωσης) */
+function anHm(m){ m=((Math.round(m)%1440)+1440)%1440; return B.pad(Math.floor(m/60))+':'+B.pad(m%60); }
+function anDur(n){ var hh0=Math.floor(n/60), mm=Math.round(n%60); return hh0+T(' ώ',' h')+(mm?' '+mm+'′':''); }
+function anMoon(D,fc){ var p=st.place||current(), td=today(); if(!p||p.lat==null||!PF.sunMoon) return null; var tz=fc.tz!=null?fc.tz:-new Date().getTimezoneOffset(), lat=+p.lat, lon=+p.lon, out=h('div',{class:'fcanmoon'});
+  var dw=null; try{ dw=PF.darkWin?PF.darkWin(D.date,D.set,D.rise,lat,lon,tz):null; }catch(e){}
+  if(dw){ var fromM=D.set!=null&&dw.s>D.set+40; out.append(h('div',{class:'fcandark'},h('b',{text:T('Σκοτάδι ','Dark ')+anHm(dw.s)+' – '+anHm(dw.e)+' ('+anDur(dw.e-dw.s)+')'}),
+    h('small',{text:(fromM?T('από τη δύση της σελήνης','from moonset'):T('από το σούρουπο','from dusk'))+(dw.why==='moon'?T(' ως την ανατολή της σελήνης',' until moonrise'):T(' ως το πρώτο φως',' until first light'))+T(' · για καλαμάρι με φώτα',' · for squid with lights')})));
+  } else if(D.set!=null) out.append(h('div',{class:'fcandark none'},h('b',{text:T('Χωρίς σκοτάδι αυτή τη νύχτα','No dark spell this night')}),h('small',{text:T('η σελήνη φωτίζει όλη τη νύχτα','the moon lights the whole night')})));
+  try{ var nm=PF.nextMoon&&PF.nextMoon(Date.now()); if(nm&&(nm.nw||nm.full)){ var fd=function(ms){ return new Date(ms).toLocaleDateString(EN?'en-GB':'el-GR',{weekday:'short',day:'numeric',month:'short'}).replace(/,/g,''); };
+    var ph=[]; if(nm.full) ph.push([nm.full,T('Πανσέληνος ','Full moon ')]); if(nm.nw) ph.push([nm.nw,T('Νέα σελήνη ','New moon ')]); ph.sort(function(a,b){ return a[0]-b[0]; });
+    out.append(h('p',{class:'fcanphs'},T('Επόμενες φάσεις: ','Next phases: '),ph.map(function(x,j){ return h('span',null,j?' · ':'',h('b',{text:x[1]+fd(x[0])})); }))); } }catch(e){}
+  var fdays={}; anDays().forEach(function(d){ fdays[d.date]=1; });
+  var ls0=h('div',{class:'fcanml',role:'list','aria-label':T('Σελήνη τις επόμενες 14 μέρες','Moon over the next 14 days')});
+  ls0.append(h('div',{class:'fcanmr hd','aria-hidden':'true'},h('span',{text:T('Μέρα','Day')}),h('span'),h('span',{text:'%'}),h('span',{text:T('Σελήνη ↑ – ↓ / σκοτάδι','Moon ↑ – ↓ / dark')}),h('span')));
+  for(var k=0;k<14;k++){ var ds=anAdd(td,k), sm=null; try{ sm=PF.sunMoon(ds,lat,lon,tz); }catch(e){} if(!sm) continue;
+    var ill=Math.round(((1-Math.cos(2*Math.PI*sm.f))/2)*100), d2=null; try{ d2=PF.darkWin?PF.darkWin(ds,sm.set,sm.rise,lat,lon,tz):null; }catch(e){}
+    var mt=(sm.mrise!=null?'↑ '+anHm(sm.mrise):'↑ –')+'  '+(sm.mset!=null?'↓ '+anHm(sm.mset):'↓ –'), dt=d2?anHm(d2.s)+'–'+anHm(d2.e):'—', can=!!fdays[ds], sel=ds===D.date;
+    var cells=[h('span',{class:'d',text:anShort(ds,td).replace(/^(Σήμερα|Today), /,'')}),h('span',{class:'m',html:moonImg(sm.f)}),h('span',{text:ill+'%'}),h('span',{class:'mt'},h('span',{text:mt}),h('b',{text:d2?T('σκοτάδι ','dark ')+dt:T('χωρίς σκοτάδι','no dark')})),h('span',{class:'ch','aria-hidden':'true',text:can?'›':''})];
+    var lab=dayLong(ds,td)+': '+moonName(sm.f)+' '+ill+'%, '+T('σελήνη ','moon ')+mt+', '+T('σκοτάδι ','dark ')+dt;
+    ls0.append(can?h('button',{type:'button',role:'listitem',class:'fcanmr'+(sel?' sel':''),'aria-current':sel?'date':null,'aria-label':lab,onclick:(function(x){ return function(){ anGo(x); }; })(ds)},cells)
+      :h('div',{role:'listitem',class:'fcanmr na','aria-label':lab},cells)); }
+  out.append(h('h3',{class:'fcanh3',text:T('Επόμενες μέρες','Coming days')}),ls0,h('p',{class:'foot',text:T('Μόνο οι μέρες με πρόγνωση ανοίγουν (›). Σκοτάδι: από το σούρουπο όσο η σελήνη είναι κάτω από τον ορίζοντα ή πολύ λεπτή.','Only days with a forecast open (›). Dark: from dusk while the moon is below the horizon or very thin.')}));
+  return out; }
+function detSheet(page,holder,ctx,tab){ anOpen(Object.assign({},ctx,{holder:holder}),tab); }
 B.fcDetails=function(tab){ var b=document.querySelector('.fca .fcadet'); if(b){ b.dataset.tab=tab||''; b.click(); } };
+function anNav(){ var m=anRx(); if(AN.on&&!m) anClose(true); else if(!AN.on&&m&&root&&st.fc) anFromUrl(); }
+window.addEventListener('popstate',anNav); window.addEventListener('hashchange',anNav);
+function anFromUrl(){ var q=(location.hash.split('?')[1]||''), g=function(k){ var x=q.match(new RegExp('(?:^|&)'+k+'=([^&]+)')); return x?decodeURIComponent(x[1]):null; }, d=g('d'), t=g('t');
+  if(d&&anDays().some(function(x){ return x.date===d; })){ st.view='today'; st.day=d; st.hour=null; }
+  st.view='today'; draw(); if(AN.last) anOpen(AN.last,t,true); }
 /* ---------- μία μέρα ---------- */
 function dayView(page,fc,d){
   if(!d) return;
@@ -1569,7 +1659,7 @@ B.view('forecast',{
   mount:function(el){ root=el; quietTo=0; st.view=st.view||'today'; load(false); tick();
     /* η θέση: γρήγορα από την τελευταία γνωστή, μετά ανανέωση στο παρασκήνιο */
     var p=current(); if(p.gps){ var old=B.lastPos(); B.locate(8000).then(function(n){ if(!n) return; if(!old||Math.abs(n.lat-old.lat)+Math.abs(n.lon-old.lon)>0.02) load(true); }); } },
-  unmount:function(){ root=null; clearInterval(tickT); tickT=0; },
+  unmount:function(){ if(AN.on){ AN.on=false; AN.menu=false; anRestore(); AN.el=null; } AN.tried=false; root=null; clearInterval(tickT); tickT=0; },
   resume:function(){ if(st.t&&Date.now()-st.t>3600e3) load(true); else draw(); }
 });
 /* 26/11/2026: όσο η Πρόγνωση είναι ανοιχτή και φαίνεται: νέα ώρα → ξαναζωγράφισμα· πρόγνωση πάνω από 1 ώρα παλιά → ξαναφόρτωμα
