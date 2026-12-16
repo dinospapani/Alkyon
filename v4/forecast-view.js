@@ -746,7 +746,7 @@ function cardA(page,hero,k0,o){
   var cfW=whs.map(function(q){ return coastF(q,fc); }), onW=cfW.some(function(c){ return c.on; }), offW=boat&&cfW.some(function(c){ return c.off; });
   var onL=null; if(boat&&!onW&&!bad&&!stay&&wIdx>=0){ var lim=isT?24-(seq[wIdx]._dd===D?seq[wIdx].hr-nh:0):24; seq.slice(wIdx+1,wIdx+1+Math.max(0,lim)).some(function(q){ if(coastF(q,fc).on){ onL=q; return true; } return false; }); }
   var bigW=shore&&whs.filter(function(q){ var v=wvV(q,fc); return v!=null&&v>=0.5&&q.period!=null&&q.period>=7; })[0], gustW=whs.filter(function(q){ return q.gust!=null&&q.wind!=null&&q.gust-q.wind>=10; })[0];
-  var ndW=!lake&&cfW.length&&cfW.every(function(c){ return c.nd; })&&whs.some(function(q){ return (q.wind||0)>=11; });
+  var ndW=!lake&&cfW.length&&cfW.every(function(c){ return c.nd; }); /* ChatGPT C1: πάντα ρητά όταν δεν ξέρουμε (όχι μόνο με δυνατό άνεμο) — αλλιώς τα κανονικά βέλη μοιάζουν με «όχι προς την ακτή» */
   var warn1=retQ?T('Γύρνα ως ','Be back by ')+hh(retQ.hr)+T(': μετά εκτός ορίων σου',': after that over your limits')+(overWhy(retQ)?' ('+overWhy(retQ)+')':''):
     onL?(relT(onL)+': '+B.comp8(onL.dir)+' '+(U.windP?U.windP(onL.wind)[0]+' '+U.windP(onL.wind)[1]:U.wind(onL.wind))+T(', προς την ακτή',', towards the shore')):
     offW?T('Άνεμος από τη στεριά: στα ανοιχτά πιο άγρια, σε σπρώχνει έξω','Wind from the land: rougher further out, it pushes you out'):
