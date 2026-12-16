@@ -1,9 +1,10 @@
 {
 "es_35p90_0p10": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_35p90_0p10.png'"
+"rmse": 1.29,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_35p90_m0p10": {
 "rmse": 4.62,
@@ -83,40 +84,46 @@
 "why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "es_36p20_0p70": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_0p70.png'"
+"rmse": 1.07,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p20_m5p30": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_m5p30.png'"
+"rmse": 1.49,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p20_m5p50": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p20_m5p50.png'"
+"rmse": 3.32,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": "RMSE 3.32 > 2 m"
 },
 "es_36p35_0p70": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_0p70.png'"
+"rmse": 1.51,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p35_0p90": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_0p90.png'"
+"rmse": 1.35,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p35_1p10": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_1p10.png'"
+"rmse": 1.78,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p35_m4p70": {
 "rmse": 5.51,
@@ -140,10 +147,11 @@
 "why": "RMSE 2.06 > 2 m"
 },
 "es_36p35_m5p30": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p35_m5p30.png'"
+"rmse": 1.41,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p50_1p10": {
 "st": "err",
@@ -218,10 +226,11 @@
 "why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_m4p90.png'"
 },
 "es_36p50_m5p10": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_m5p10.png'"
+"rmse": 1.92,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 2,
+"why": null
 },
 "es_36p65_2p70": {
 "rmse": 2.43,
@@ -1102,5 +1111,222 @@
 "t": "2026-12-16T21:38:38Z",
 "try": 1,
 "why": "RMSE 3.32 > 2 m"
+},
+"es_40p50_0p70": {
+"rmse": 3.78,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 3.78 > 2 m"
+},
+"es_40p65_0p50": {
+"rmse": 4.53,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 4.53 > 2 m"
+},
+"es_40p65_0p70": {
+"rmse": 2.76,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.76 > 2 m"
+},
+"es_40p80_0p50": {
+"rmse": 0.41,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_40p80_0p70": {
+"rmse": 3.12,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 3.12 > 2 m"
+},
+"es_40p90_0p70": {
+"rmse": 1.05,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_40p90_0p90": {
+"rmse": 2.38,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.38 > 2 m"
+},
+"es_41p05_0p90": {
+"rmse": 1.12,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p05_1p10": {
+"rmse": 1.38,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p05_1p30": {
+"rmse": 1.94,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p05_1p50": {
+"rmse": 3.54,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 3.54 > 2 m"
+},
+"es_41p20_1p50": {
+"rmse": 1.86,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p20_1p70": {
+"rmse": 2.78,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.78 > 2 m"
+},
+"es_41p20_1p90": {
+"rmse": 2.38,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.38 > 2 m"
+},
+"es_41p20_2p10": {
+"rmse": 4.27,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 4.27 > 2 m"
+},
+"es_41p35_2p10": {
+"rmse": 2.02,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.02 > 2 m"
+},
+"es_41p35_2p30": {
+"rmse": 2.48,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.48 > 2 m"
+},
+"es_41p50_2p30": {
+"rmse": 1.94,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p50_2p50": {
+"rmse": 1.37,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p50_2p70": {
+"rmse": 1.08,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p65_2p70": {
+"rmse": 1.84,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p65_2p90": {
+"rmse": 2.02,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.02 > 2 m"
+},
+"es_41p80_2p90": {
+"rmse": 1.06,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_41p80_3p10": {
+"rmse": 2.47,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "RMSE 2.47 > 2 m"
+},
+"es_41p90_3p10": {
+"rmse": 1.71,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_42p05_2p90": {
+"rmse": 0.01,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_42p05_3p10": {
+"rmse": 1.7,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_42p20_2p90": {
+"rmse": NaN,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_42p20_3p10": {
+"rmse": 1.4,
+"st": "pass",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": null
+},
+"es_42p20_3p30": {
+"rmse": NaN,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"es_42p35_3p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-16T23:53:14Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 }
 }
