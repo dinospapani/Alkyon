@@ -3999,8 +3999,9 @@ with sync_playwright() as p:
     print('# fc-style 1.14.285 (Στάδια Κ + Θ + Η): χρώματα ένα-νόημα · «Γιατί» με προτάσεις · Ημέρες σε μία οθόνη · χωρίς «Δικά μου» · θέμα «Ήλιος»')
     for _th,_vp,_tl in [('dark',(390,844),'el'),('light',(390,844),'en'),('sun',(390,844),'el')]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
+        # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix2 #2: τα όρια κύματος κοιτούν το κύμα που φαίνεται (ψεύτικος καιρός ~1,2 m) → όριο κύματος 1,5 m εδώ, ώστε η καλύτερη ώρα να μείνει η ίδια με πριν και το «Γιατί» να έχει ομάδες
         import datetime as _dtf; c.clock.install(time=_dtf.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0))  # m-flags: σταθερή ώρα (το «Γιατί» της ώρας 16:00 μπορεί να μην έχει καμία ομάδα → έπεφτε το απόγευμα)
-        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-theme',JSON.stringify(%s));} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"%json.dumps(_th))
+        c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-limits',JSON.stringify({wave:1.5})); localStorage.setItem('alkyon-theme',JSON.stringify(%s));} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"%json.dumps(_th))
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, cs=e=>getComputedStyle(e);
@@ -4651,7 +4652,7 @@ with sync_playwright() as p:
     FX=os.path.join(HERE,'fixtures','section'); TIF=open(os.path.join(FX,'latsi-emodnet.tif'),'rb').read()
     for lang,fail in (('el',False),('en',False),('el',True)):
         HELD=[]
-        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1');}")
+        c=ctx(b,lang=lang,prof='shore'); c.add_init_script("if(!sessionStorage.__dl){sessionStorage.__dl=1;localStorage.setItem('alkyon-dsign2','-1'); var _s={}; for(var _i=-1;_i<4;_i++){ _s['win'+new Date(Date.now()+_i*864e5).toISOString().slice(0,10)]=Date.now(); } localStorage.setItem('alkyon-wxa-sent',JSON.stringify(_s));}")  # m-fc-fix2 (δηλωμένη): χωρίς το μήνυμα «Έρχεται καλή ώρα…» (20–75′ πριν από το παράθυρο), που κάλυπτε το μήνυμα της Τομής ανάλογα με την ώρα του CI
         c.route('**/ows.emodnet-bathymetry.eu/**',lambda r: HELD.append(r))
         if fail: c.route('**/sdb/cy/index.json',lambda r: r.fulfill(status=404,body=''))   # depth 1.14.266 (αλλαγή test, δηλωμένη): χωρίς EMODnet η Τομή παίρνει πλέγμα από τον δορυφόρο· εδώ ελέγχεται η περίπτωση «τίποτα»
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
