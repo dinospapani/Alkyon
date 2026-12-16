@@ -1109,7 +1109,7 @@ with sync_playwright() as p:
         return route.fulfill(body=_png,content_type='image/png')
     c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radr); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
-    r=pg.evaluate("()=>[document.querySelectorAll('.domradar').length, /ΤΜ ΚΥΠΡΟΥ|ΤΜ Κύπρου/i.test((document.querySelector('.rainbar')||{}).innerText||'')]")
+    r=pg.evaluate("()=>[document.querySelectorAll('.domradar').length, /ΤΜ ΚΥΠΡΟΥ|ΤΜ Κύπρου/i.test((document.querySelector('.rainbar')||{}).textContent||'')] /* m-timeline (δηλωμένη): στον καθαρό χάρτη η μπάρα είναι κρυφή, το κείμενο μένει */")
     check('ραντάρ ΤΜ Κύπρου στη Βροχή (1.9.20)', r[0]==1 and r[1] and not pg._errs, [r,pg._errs]); c.close()
     print('# 1.14.88 / 1.14.118 ραντάρ: μόνο ΤΜ Κύπρου, χωρίς RainViewer και χωρίς «⇄» · έξοδος με 0 ψάρια · φίλτρο ακινησίας')
     RVQ=[]
@@ -2600,11 +2600,19 @@ with sync_playwright() as p:
 
     # 28/11/2026: Αρχική «Πού ψαρεύεις σήμερα;»: τίποτα πίσω από το «Συνέχεια»/μπάρα, σειρά χαιρετισμός → βαθμός → ερώτηση, πορτοκαλί μόνο σε κάρτα/σημάδι/Συνέχεια
     _fch=_jj.dumps(_jj.dumps({'id':'p1','t':int(_tt.time()*1000),'fc':{'days':[{'date':_dt.date.today().isoformat(),'best':72,'safe':True,'win':{'s':16,'e':16},'avgWind':2,'avgWave':0.3}]}}))
+    # m-timeline 1.14.296 (δηλωμένη αλλαγή test): στο CI το goto εδώ έπεφτε σε timeout 30″ (4 στα 5 runs από 16/12, και στο main 1.14.295), τοπικά ποτέ.
+    # Διάγνωση: γράφει ποια αιτήματα έμειναν ανοιχτά και ξαναδοκιμάζει μία φορά· οι έλεγχοι από κάτω μένουν ίδιοι.
+    def _goto_diag(pg,url):
+        _pend={}
+        pg.on('request',lambda r: _pend.__setitem__(id(r),r.url)); pg.on('requestfinished',lambda r: _pend.pop(id(r),None)); pg.on('requestfailed',lambda r: _pend.pop(id(r),None))
+        try: pg.goto(url)
+        except Exception as e:
+            print('  DIAG goto timeout '+url+' · ανοιχτά αιτήματα: '+repr(list(_pend.values())[:12])); pg.goto(url,wait_until='domcontentloaded')
     hp=[]
     for (vw,vh) in [(360,640),(390,844),(412,915)]:
       for sd in ['shore','boat']:
         c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.hp){sessionStorage.hp=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fprof','%s');localStorage.setItem('alkyon-fside','%s');localStorage.setItem('alkyon-fc7',%s);}"%(sd,sd,_fch))
-        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); _goto_diag(pg,BASE+'/v4/'); pg.wait_for_timeout(2500)
         hp.append(pg.evaluate("""()=>{ const p=document.querySelector('.sppage'); if(!p) return null; const bar=p.querySelector('.spbar'), ask=p.querySelector('.spask'), go=p.querySelector('.spgo'); if(!bar||!ask||!go) return null;
           const kids=[...p.querySelectorAll('.sptitle > *')].map(e=>e.classList.contains('sptoday')?'score':e.tagName==='H1'?'q':e.classList.contains('sphi')?'hi':'?');
           const fits=p.scrollHeight<=p.clientHeight+1, foot=getComputedStyle(p.querySelector('.spfoot')).display!=='none';
