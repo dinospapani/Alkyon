@@ -880,3 +880,10 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fca .fcah1{flex-wrap:nowrap;gap:6px;font-size:15px;white-space:nowrap}.fca .fcah1 .fcapill{font-size:13px;padding:1px 7px;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fca{gap:6px}
 :root[data-theme=sun] .fca{padding:10px 11px}
+
+/* m-fc-fix (16/12/2026) */
+.fbrow.c4{grid-template-columns:44px 52px 1.3fr 1fr}
+.fbsw{display:inline-block;width:4px;height:14px;border-radius:2px;margin:0 6px -2px 0;vertical-align:baseline}
+.fbsw.ov{background:var(--gate-no)}.fbsw.best{background:var(--idx-text);margin-left:2px}
+.hsun1{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.hsun1 .nmxs{display:inline-flex;flex-wrap:wrap;gap:4px 12px}

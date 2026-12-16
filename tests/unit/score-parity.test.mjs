@@ -101,6 +101,8 @@ test('golden master: the whole forecast (getForecast: hours, safe hours, day bes
   assert.equal(n, 120);
 });
 
+const MOONW = /(Νέα σελήνη|Αύξων μηνίσκος|Πρώτο τέταρτο|Αύξουσα σελήνη|Πανσέληνος|Φθίνουσα σελήνη|Τελευταίο τέταρτο|Φθίνων μηνίσκος|new moon|waxing crescent|first quarter|waxing gibbous|full moon|waning gibbous|last quarter|waning crescent)/g;
+const noMoon = x => JSON.parse(JSON.stringify(x).replace(MOONW, 'MOON'));
 test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same items and texts', async () => {
   let n = 0;
   for (const now of ['2026-11-09T04:00:00Z', '2026-11-10T17:30:00Z']) for (const lang of ['el', 'en']) for (const sp of [null, SQUID]) for (const limits of [null, { wind: 20, wave: 1.5, gust: 32 }]) {
@@ -108,7 +110,7 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
       plans: [{ date: '2026-11-11', name: 'Λεμεσός', lat: 34.66, lon: 33.04 }], area: { name: 'Κύπρος', lat: 34.9, lon: 33.2 } });
     const A = loadOld({ now, storage: null }), B = loadNew({ now, storage: null }), F = fakeMeteo(40 + n);
     const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(Object.assign(cfg(), { legacy: true }), F)); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
-    assert.deepEqual(b, a, `now ${now} lang ${lang}`);
+    assert.deepEqual(noMoon(b), noMoon(a), `now ${now} lang ${lang}`); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix #3: μόνο το όνομα φάσης σελήνης στο κείμενο αλλάζει (τέταρτα ±1 μέρα)· όλα τα άλλα ίδια */
     const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     for (const thr of [40, 55, 70, 85]) { assert.deepEqual(plain(B.PF.findIdeal(fb, thr)), plain(A.PF.findIdeal(fa, thr))); assert.deepEqual(plain(B.PF.goodDays(fb, thr)), plain(A.PF.goodDays(fa, thr))); }
     n++; }

@@ -13,7 +13,7 @@ var COMP=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν',
 function dn(d){ return COMP[Math.round((((d%360)+360)%360)/45)%8]; }
 function num(v){ return (typeof v==='number'&&isFinite(v))?v:null; }
 function r1(v){ return v==null?null:Math.round(v*10)/10; }
-function moonAt(ms){ var a=((ms-REF)/DAY)%SYN; if(a<0) a+=SYN; var f=a/SYN; return {i:Math.floor(f*8+0.5)%8,illum:(1-Math.cos(2*Math.PI*f))/2,age:a}; }
+function moonAt(ms){ var a=((ms-REF)/DAY)%SYN; if(a<0) a+=SYN; var f=a/SYN; return {i:window.AlkyonMoonIdx?AlkyonMoonIdx(f):Math.floor(f*8+0.5)%8,illum:(1-Math.cos(2*Math.PI*f))/2,age:a}; }
 function moonTxt(ms){ var m=moonAt(ms); return '🌙 '+MOON[m.i]+' · '+T('φωτισμός ','illumination ')+Math.round(m.illum*100)+'% · '+T('ηλικία ','age ')+m.age.toFixed(1)+T(' ημέρες',' days'); }
 
 /* ---------- 1.14.66: φεγγάρι και φως φεγγαριού την ώρα του ψαριού ----------

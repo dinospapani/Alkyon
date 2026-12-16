@@ -109,7 +109,7 @@ function fixRow(b,U){ var f=b.cond&&b.cond.fix; if(!f||!f.at) return null; var p
   /* ChatGPT 15/12: «Ενημερώθηκαν» + «προηγούμενη εκτίμηση»· χωρίς ουσιαστική αλλαγή το λέει ρητά (όχι σιωπή) */
   return [T('Συνθήκες','Conditions'),bits.length?T('Ενημερώθηκαν ','Updated ')+ds+T(' στο σημείο του ψαριού · προηγούμενη εκτίμηση: ',' at the catch spot · previous estimate: ')+bits.join(', ')
     :T('Υπολογίστηκαν ξανά ','Recalculated ')+ds+T(' στο σημείο του ψαριού · χωρίς ουσιαστική αλλαγή',' at the catch spot · no meaningful change')]; }
-function moonRow(b){ try{ if(!window.PF||!PF.moonPhase||!B.biteMs) return null; var ms=B.biteMs(b); if(!isFinite(ms)) return null; var ph=PF.moonPhase(ms), i=Math.floor(ph.f*8+0.5)%8;
+function moonRow(b){ try{ if(!window.PF||!PF.moonPhase||!B.biteMs) return null; var ms=B.biteMs(b); if(!isFinite(ms)) return null; var ph=PF.moonPhase(ms), i=window.AlkyonMoonIdx?AlkyonMoonIdx(ph.f):Math.floor(ph.f*8+0.5)%8;
   var nm=[T('νέα σελήνη','new moon'),T('αύξουσα ημισέληνος','waxing crescent'),T('πρώτο τέταρτο','first quarter'),T('αύξων αμφίκυρτος','waxing gibbous'),T('πανσέληνος','full moon'),T('φθίνων αμφίκυρτος','waning gibbous'),T('τελευταίο τέταρτο','last quarter'),T('φθίνουσα ημισέληνος','waning crescent')][i];
   var t=['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][i]+' '+nm+' · '+Math.round(ph.illum*100)+'%';
   if(typeof b.lat==='number'&&typeof b.lon==='number'&&PF.moonAlt){ var al=PF.moonAlt(ms,b.lat,b.lon); if(isFinite(al)) t+=' · '+(al>0?T('πάνω από τον ορίζοντα','above the horizon'):T('κάτω από τον ορίζοντα','below the horizon')); }

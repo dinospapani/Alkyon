@@ -10,7 +10,7 @@ function bar(label,v,max,right,cls){ return h('div',{class:'bar'+(cls?' '+cls:''
 function card(title,sub){ var t=h('h2',{text:title}), c=h('section',{class:'card'},t); if(sub){ if(B.infoAdd) B.infoAdd(t,sub); else c.append(h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:sub})); } return c; }
 function lvlTxt(r){ return r>=0.75?T('Καλές πιθανότητες','Good chance'):r>=0.45?T('Μέτριες','Fair'):T('Λιγότερες','Lower'); }
 function rerender(){ B.emit('fc-redraw'); }
-function moonTxt(f){ var i=Math.floor(f*8+0.5)%8; return (EN?['new moon','waxing crescent','first quarter','waxing gibbous','full moon','waning gibbous','last quarter','waning crescent']:['νέα σελήνη','αύξουσα ημισέληνος','πρώτο τέταρτο','αύξων αμφίκυρτος','πανσέληνος','φθίνων αμφίκυρτος','τελευταίο τέταρτο','φθίνουσα ημισέληνος'])[i]; }
+function moonTxt(f){ var i=window.AlkyonMoonIdx?AlkyonMoonIdx(f):Math.floor(f*8+0.5)%8; return (EN?['new moon','waxing crescent','first quarter','waxing gibbous','full moon','waning gibbous','last quarter','waning crescent']:['νέα σελήνη','αύξουσα ημισέληνος','πρώτο τέταρτο','αύξων αμφίκυρτος','πανσέληνος','φθίνων αμφίκυρτος','τελευταίο τέταρτο','φθίνουσα ημισέληνος'])[i]; }
 function ptTxt(t){ return {fast:T('πίεση πέφτει απότομα','pressure falling fast'),slow:T('πίεση πέφτει αργά','pressure falling slowly'),stable:T('σταθερή πίεση','steady pressure'),rise:T('πίεση ανεβαίνει','pressure rising')}[t]||''; }
 
 /* ---------- Τι ψαρεύω ---------- */
@@ -28,7 +28,7 @@ B.fcAdv=function(page,fc,ctx){
   var step=function(dv){ return function(){ sel.hr=(sel.hr+dv+24)%24; rerender(); }; };
   var hp=h('div',{class:'hrpick'},h('button',{type:'button',class:'iconbtn sm','aria-label':T('Μία ώρα νωρίτερα','One hour earlier'),text:'−',onclick:step(-1)}),h('b',{'aria-live':'polite',text:B.pad(sel.hr)+':00'}),h('button',{type:'button',class:'iconbtn sm','aria-label':T('Μία ώρα αργότερα','One hour later'),text:'+',onclick:step(1)}));
   c.append(chips,hp);
-  if(q){ var bits=[]; if(q.wind!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.wind)); if(q.wave!=null&&B.prof()!=='lake') bits.push(T('κύμα ','waves ')+U.wave(q.wave)); if(q.ptrend) bits.push(ptTxt(q.ptrend)); bits.push(moonTxt(d.f));
+  if(q){ var bits=[]; if(q.wind!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.wind)); if(q.wave!=null&&B.prof()!=='lake') bits.push(T('κύμα ','waves ')+(B.fcWaveTxt?B.fcWaveTxt(q,false):U.wave(q.wave))); /* m-fc-fix #1: ίδιο κύμα με τις Ημέρες */ if(q.ptrend) bits.push(ptTxt(q.ptrend)); bits.push(moonTxt(d.f));
     c.append(h('p',{class:'sub',style:{margin:'10px 0 4px'},text:bits.join(', ')+'.'})); }
   var S=q?A().suggest(D,A().slot(d,q)):{species:[],tech:[]};
   if(!S.species.length) c.append(h('p',{class:'sub',text:B.prof()==='lake'?T('Για λίμνη οι προτάσεις έρχονται από τα δικά σου ψάρια. Καταγράψε μερικά για να εμφανιστούν.','For lakes the suggestions come from your own catches. Log a few to see them.'):T('Δεν υπάρχουν ακόμα προτάσεις για αυτό το προφίλ.','No suggestions for this profile yet.')}));
