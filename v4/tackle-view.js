@@ -515,8 +515,10 @@ function form(it){
 
 /* ---------- «Τι να χρησιμοποιήσω για…» ---------- */
 function findSp(q){ q=(q||'').trim().toLowerCase(); if(!q) return null; var db=window.SPECIES_DB||[], r=null;
-  db.some(function(d){ if((d[0]&&d[0].toLowerCase()===q)||(d[1]&&d[1].toLowerCase()===q)||(d[2]&&d[2].toLowerCase()===q)){ r=d; return true; } return false; });
+  var nm=function(s){ return String(s||'').split('/').map(function(x){ return x.trim().toLowerCase(); }); }; /* m-sp-names: κάθε όνομα χωριστά («Σαργός / Σορκός» → «σαργός», «σορκός») */
+  db.some(function(d){ if((d[0]&&(d[0].toLowerCase()===q||nm(d[0]).indexOf(q)>=0))||(d[1]&&d[1].toLowerCase()===q)||(d[2]&&d[2].toLowerCase()===q)){ r=d; return true; } return false; });
   if(!r) db.some(function(d){ if((d[0]&&d[0].toLowerCase().indexOf(q)>=0)||(d[1]&&d[1].toLowerCase().indexOf(q)>=0)){ r=d; return true; } return false; }); return r; }
+B.tkFindSp=findSp; /* για τα tests (m-sp-names) */
 function advise(qs,out){
   out.replaceChildren(); var sp=findSp(qs); if(!sp){ out.append(h('p',{class:'sub',text:T('Δεν βρήκα αυτό το ψάρι. Δοκίμασε το όνομα όπως στη λίστα.','Fish not found. Try the name as in the list.')})); return; }
   var lat=sp[2], G=(window.TACKLE_GUIDE||{})[lat], inv=items(), info=byId(), sec=function(t,lines,note){ var c=h('div',{class:'card advc'},h('h3',{class:'h3',style:{marginTop:'0'},text:t})); lines.forEach(function(l){ c.append(h('div',{class:'lyrow'},h('span',{text:l}))); }); if(note) c.append(h('p',{class:'sub',style:{margin:'6px 0 0'},text:note})); out.append(c); };
@@ -542,7 +544,7 @@ B.tackleAdvise=advise;
 B.tackleEdit=function(id){ var x=items().filter(function(y){ return y.id===id; })[0]; if(x) form(x); }; /* 1.14.115: άνοιγμα της φόρμας ενός κομματιού (tests, συνδέσμοι) */
 var advQ='';
 function advisor(){ var qi=h('input',{type:'search',list:'tkSpDL',maxlength:'40',value:advQ,placeholder:T('π.χ. Παλαμίδα','e.g. Bonito'),enterkeyhint:'search'}), dl=h('datalist',{id:'tkSpDL'}), out=h('div');
-  (window.SPECIES_DB||[]).forEach(function(r){ var n=EN?(r[1]||r[0]):(r[0]||r[1]); if(n) dl.append(h('option',{value:n})); });
+  var seenO={}; (window.SPECIES_DB||[]).forEach(function(r){ var n=EN?(r[1]||r[0]):(r[0]||r[1]); if(!n) return; String(n).split('/').map(function(x){ return x.trim(); }).filter(Boolean).forEach(function(x){ if(!seenO[x]){ seenO[x]=1; dl.append(h('option',{value:x})); } }); }); /* m-sp-names: μία επιλογή ανά όνομα */
   var run=function(){ advQ=qi.value; if(qi.value.trim().length>=2) lib().then(function(){ advise(qi.value,out); }); };
   qi.addEventListener('change',run); qi.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); run(); } });
   B.sheet({title:T('Τι να χρησιμοποιήσω για…','What should I use for…'),body:h('div',{class:'bform'},h('div',{class:'search'},B.icon('search'),qi),dl,h('button',{class:'btn pri full',type:'button',text:T('Πρότεινε','Suggest'),onclick:run}),out),focus:advQ?null:'input'});

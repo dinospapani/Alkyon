@@ -8084,6 +8084,32 @@ with sync_playwright() as p:
         for _vw in ((384,832),(360,780)):
             pg.set_viewport_size({'width':_vw[0],'height':_vw[1]}); pg.wait_for_timeout(500); _r=_cxAt(pg,[34.85,33.65],ms=3000); _ov.append(_r and _r['ov'])
         check('m-crossbar ('+_cxL+'): 384×832 και 360×780 — η 1η γραμμή της μπάρας χωρά (χωρίς «…» κοψίματος)· χωρίς σφάλματα JS', all(x is not None and x<=1 for x in _ov) and not pg._errs, [_ov,pg._errs]); c.close()
+    print('# m-sp-names (Dinos 17/12 04:52): τα είδη του Οδηγού (CY100) βρίσκονται σε κάθε αναζήτηση ψαριού · και τα δύο ονόματα (Σαργός = Σορκός) · Βελονίδα/Αγριόψαρο χωριστά')
+    _snI="if(!sessionStorage.__sn){sessionStorage.__sn=1;localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'Σαργός',kg:0.6,lat:34.7,lon:33.1,_u:1},{id:'b2',date:'2026-10-21',time:'08:00',species:'Λαβράκι',kg:1.2,lat:34.7,lon:33.1,_u:1}]));}"
+    c=ctx(b); c.add_init_script(_snI); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={};
+      const db=window.SPECIES_DB, by=l=>db.filter(r=>r[2].toLowerCase()===l)[0]; o.miss=(window.CY100||[]).filter(c=>{ const r=by(c.l.toLowerCase()); return !r||!r[0]; }).map(c=>c.n);
+      o.zarg=[AK.spKey?AK.spKey('Ζαργάνα'):window.spLatin('Ζαργάνα'), window.spLatin('Βελονίδα'), window.spLatin('Αγριόψαρο'), window.spLatin('Σορκός'), window.spLatin('Σαργός')];
+      o.kyp=db.some(r=>/Κύπρ/.test(r[0]||''));
+      let got=null; const pick=q=>new Promise(async z=>{ AK.speciesPick(()=>{}); await W(500); const s=[...document.querySelectorAll('.sheet.on')].pop(), i=s.querySelector('.sppick input'); i.value=q; i.dispatchEvent(new Event('input',{bubbles:true})); await W(300); const t=[...s.querySelectorAll('.list .li b')].map(x=>x.textContent); s.querySelector('.x,[aria-label="Κλείσιμο"],[aria-label="Close"]')?.click(); document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'})); await W(400); z(t); });
+      o.pk=[await pick('Σκαθ'), await pick('Χαρα'), await pick('Σορκ'), await pick('Ζαργ')];
+      const q=document.querySelector('main .search input'); q.value='Σορκός'; q.dispatchEvent(new Event('input',{bubbles:true})); await W(700); o.log=[...document.querySelectorAll('main .list .li, main .bite, main .card.bitec')].length; o.logTxt=document.querySelector('main').innerText.slice(0,400);
+      q.value=''; q.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
+      return o; }""")
+    check('m-sp-names: κάθε είδος του CY100 έχει ελληνικό όνομα στη λίστα, πουθενά «Κύπρος»· «Ζαργάνα»/«Βελονίδα» = Belone, «Αγριόψαρο» = Tetrapturus, «Σορκός» = «Σαργός»',
+          r and not r['miss'] and not r['kyp'] and r['zarg'][1]=='belone belone' and r['zarg'][2]=='tetrapturus belone' and r['zarg'][3]==r['zarg'][4]=='diplodus sargus', r and {k:r[k] for k in ('miss','zarg','kyp')})
+    check('m-sp-names: φύλλο «Είδη ψαριών» — «Σκαθ» → Σκαθάρι, «Χαρα» → Χαρατζίδα, «Σορκ» → Σαργός, «Ζαργ» → και τα δύο (βελονίδα, αγριόψαρο)',
+          r and 'Σκαθάρι' in r['pk'][0] and 'Χαρατζίδα' in r['pk'][1] and 'Σαργός' in r['pk'][2] and 'Ζαργάνα' in r['pk'][3] and 'Αγριόψαρο' in r['pk'][3], r and r['pk'])
+    check('m-sp-names: Ημερολόγιο › Αναζήτηση «Σορκός» βρίσκει το ψάρι γραμμένο «Σαργός» (το κείμενο μένει «Σαργός»)', r and 'Σαργός' in r['logTxt'] and 'Λαβράκι' not in r['logTxt'], r and r['logTxt'][:200])
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.biteForm(); await W(1200); const s=[...document.querySelectorAll('.sheet.on')].pop(), sp=s.querySelector('.spwrap input');
+      const sug=async q=>{ sp.value=q; sp.dispatchEvent(new Event('input',{bubbles:true})); await W(350); return [...s.querySelectorAll('.spsug .sugi')].map(x=>x.textContent).join('|'); };
+      o.a=await sug('Σκαθ'); o.b=await sug('Χαρατ'); o.c=await sug('Σορκ'); return o; }""")
+    check('m-sp-names: φόρμα ψαριού, προτάσεις καθώς γράφεις — «Σκαθ», «Χαρατ», «Σορκ» (το «Σορκ» βρίσκει τον Σαργό του SPKB)', r and 'Σκαθάρι' in r['a'] and 'Χαρατζίδα' in r['b'] and 'Σαργός' in r['c'], r)
+    pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); for(let k=0;k<20&&!AK.tkFindSp;k++) await W(200); const f=AK.tkFindSp, o={a:(f('Σκαθάρι')||[])[2], b:(f('Σορκός')||[])[2], c:(f('σαργός')||[])[2]};
+      const bt=[...document.querySelectorAll('button')].find(x=>/Τι να βάλω/.test(x.textContent)); if(bt){ bt.click(); await W(600); const dl=document.getElementById('tkSpDL'); o.opt=dl?[...dl.options].map(x=>x.value):[]; } return o; }""")
+    check('m-sp-names: Εξοπλισμός › «Τι να βάλω;» — «Σκαθάρι» και «Σορκός» βρίσκουν το είδος, μία επιλογή ανά όνομα στη λίστα',
+          r and r['a']=='Spondyliosoma cantharus' and r['b']=='Diplodus sargus' and r['c']=='Diplodus sargus' and (not r.get('opt') or ('Σορκός' in r['opt'] and 'Σαργός' in r['opt'] and not any('/' in x for x in r['opt']))) and not pg._errs, [r and {k:r[k] for k in ('a','b','c')}, r and len(r.get('opt') or []), pg._errs]); c.close()
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
