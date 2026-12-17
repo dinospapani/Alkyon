@@ -907,7 +907,7 @@
 "cols": "B*,G*,R*,O*,P,Y*"
 },
 "lure|DTD|Octopus Kabura 80 g": {
-"cols": "B*,O,P*"
+"cols": "B,O,P"
 },
 "lure|DTD|Panic Egi 3.0": {
 "cols": "B*,G,R,O,P*,BK,RH"
@@ -1243,7 +1243,7 @@
 "cols": "B,W,O,BK,P,R*,G"
 },
 "lure|DTD|Red Shrimp 3.0": {
-"cols": "B*,G*,R*,O*,P*,BR,BW"
+"cols": "B,G,R,O,P,BR,BW"
 },
 "lure|DTD|Retro Bukva 1.0": {
 "cols": "YR*,B*,G*,R,O*,P,DG,BK,BN*,W"
