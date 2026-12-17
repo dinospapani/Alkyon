@@ -28,6 +28,8 @@ const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.co
 /* r-sos (Φάση 2.2, 15/12/2026): μηνύματα ασφαλείας στη γλώσσα του ψαρά, με την ώρα της ζώνης του, τον αριθμό έκτακτης ανάγκης
    της χώρας του και τον σωστό τύπο εξόδου. Η εφαρμογή στέλνει lang / tz / em / prof (sql/2026-12-15-safety-locale.sql)· χωρίς αυτά:
    ελληνικά, ώρα Κύπρου, 112, «έξοδο ψαρέματος» (όπως πριν, αλλά χωρίς να λέει «με σκάφος» για ψάρεμα από ακτή). */
+/* m-safety-server (Dinos 17/12/2026 21:32): η επαφή ειδοποιείται 15′ μετά την ώρα επιστροφής (πριν: στο ίδιο λεπτό). Προς τα πάνω μόνο με απόφαση Dinos. */
+export const SAFE_GRACE_MIN = 15;
 export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
 /* r-overdue (15/12, συμβάν 13:00: 4 δεύτερες ειδοποιήσεις για εξόδους που είχαν μείνει «alerted» από τον Οκτ/Νοέ): ΜΟΝΟ αν η πρώτη έγινε τις τελευταίες 2 ώρες */
 export const SAFE_ESCALATE_MAX_MIN = 120;
@@ -63,6 +65,7 @@ export function safetyMsg(kind, t, o = {}) {
         `UPDATE: ${who} set a new return time in the app, ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. The automatic alert applies again to the new time.`)
       : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ως τότε ότι γύρισε.`,
         `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. You will be alerted automatically if they do not confirm they are back by then.`);
+    case 'failPush': return { title: L('⚠️ Η επαφή σου δεν ειδοποιήθηκε', '⚠️ Your contact was not alerted'), body: L('Αργείς να επιστρέψεις και το μήνυμα προς την επαφή σου δεν έφυγε (Telegram/email). Αν είσαι καλά, σύρε «Γύρισα» ή δώσε νέα ώρα. Αν όχι, κάλεσε 112 / VHF 16.', 'You are overdue and the message to your contact did not go out (Telegram/email). If you are OK, slide “I’m back” or set a new time. If not, call 112 / VHF 16.') };
     case 'latePush': return { title: L('⚠️ Δεν γύρισε ακόμα', '⚠️ Not back yet'), body: (t.user_name || L('Ο φίλος σου', 'Your friend')) + L(': είχε δηλώσει επιστροφή στις ', ': was due back at ') + hmz(t.due_at) + L(' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, ', ' and has not confirmed. Call them; if there is no answer, ') + em + '.' };
   }
   throw new Error('safetyMsg: ' + kind);
@@ -257,6 +260,24 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     const at = new Date().toISOString();
     await sb(`job_state?name=eq.${encodeURIComponent(name)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ last_ok: at }) }).catch(e => log('job_state: ' + e.message)); };
   const patch = (id, o) => sb(`safety_trips?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(o) });
+  /* m-safety-server: ατομικό «πάρσιμο» μιας γραμμής safety_trips. Επιστρέφει true μόνο αν αυτή η εκτέλεση άλλαξε τη γραμμή (Prefer return=representation).
+     Αν η βάση δεν απαντήσει, δεν στέλνει (η επόμενη εκτέλεση ξαναδοκιμάζει) — καλύτερα 5′ αργότερα παρά διπλό ή χωρίς κλείδωμα. */
+  const claim = async (id, cond, o) => { try { const up = await sb(`safety_trips?id=eq.${encodeURIComponent(id)}&${cond}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(o) }); return Array.isArray(up) && up.length === 1; } catch (e) { log('safety read: claim ' + e.message); return false; } };
+  /* καμία παράδοση: ξεκλείδωμα (μόνο αν η γραμμή είναι ακόμα όπως την αφήσαμε), ειδοποίηση διαχειριστών και push στον ψαρά — μία φορά ανά 30′ ανά έξοδο */
+  const undoClaim = async (t, cond, o, kind, c) => {
+    try { await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}&${cond}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(o) }); } catch (e) { log('safety read: unclaim ' + e.message); }
+    const why = !c ? 'χωρίς επαφή' : (!c.tg_chat_id && !c.email) ? 'η επαφή δεν έχει Telegram/email' : 'Telegram/email απέτυχαν';
+    log('Telegram send: ' + kind + ' ΔΕΝ παραδόθηκε (' + why + ') ' + t.id);
+    const slot = Math.floor(Date.now() / (30 * 60000)), key = 'safefail:' + kind + ':' + t.id + ':' + slot;
+    let first = true;
+    try { const ins = await sb('notif_log', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify({ id: (t.user_id + '|' + key).slice(0, 250), user_id: t.user_id, at: new Date().toISOString(), kind: 'safety', title: 'safety fail', body: why }) }); first = Array.isArray(ins) && ins.length === 1; } catch (e) { first = true; }
+    if (!first) return;
+    try { if (TG) for (const ch of await adminChats()) await tg('sendMessage', { chat_id: ch, text: '⚠️ Alkyon ασφάλεια: η ειδοποίηση «' + kind + '» για την έξοδο ' + t.id + ' (' + (t.user_name || '?') + ') ΔΕΝ παραδόθηκε: ' + why + '. Νέα προσπάθεια σε ~5′.' }).catch(() => {}); } catch (e) {}
+    if (webpush) try {
+      const pl = { id: 'safefail:' + t.id, kind: 'sos', tag: 'safefail-' + t.id, url: '#map', title: safetyMsg('failPush', t).title, body: safetyMsg('failPush', t).body };
+      for (const r of ((await sb(`push_subs?user_id=eq.${encodeURIComponent(t.user_id)}&select=id,sub`)) || [])) { try { await webpush.sendNotification(r.sub, JSON.stringify(pl), { TTL: 3600, urgency: 'high' }); } catch (e) {} }
+    } catch (e) {}
+  };
   // 1.9.19: τα Telegram των διαχειριστών (app_admins → το δικό τους Telegram από safety_contacts.self_chat_id)
   let ADM = null;
   const adminChats = async () => {
@@ -517,8 +538,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     if (only.phase === 'start') {
       if (t.status !== 'active' || t.start_sent) return { ok: true, sent: 0, why: 'already' };
       if (Date.parse(t.due_at) <= Date.now()) return { ok: true, sent: 0, why: 'late' };
+      if (!(await claim(t.id, 'start_sent=eq.false', { start_sent: true }))) return { ok: true, sent: 0, why: 'already' };   /* m-safety-server: όχι διπλό «ξεκίνησε» με τον scheduler */
       const n = await notify(c, startText(t), t, false);
-      await patch(t.id, { start_sent: true });
       return { ok: true, sent: n };
     }
     if (only.phase === 'end') {
@@ -532,20 +553,29 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
   // 2) Νέες έξοδοι: ενημέρωση "ξεκίνησε" (εφεδρικά, αν δεν πρόλαβε η άμεση ειδοποίηση από την εφαρμογή).
   //    Αν η ώρα επιστροφής έχει ήδη περάσει, δεν στέλνουμε «ξεκίνησε» (θα ακολουθήσει η ειδοποίηση ασφαλείας).
+  /* m-safety-server: πρώτα «παίρνουμε» τη γραμμή (start_sent=false → true, ατομικά)· στέλνει μόνο όποια εκτέλεση την πήρε, ώστε δύο schedulers να μη στέλνουν διπλό «ξεκίνησε» */
   for (const t of (await sb(`safety_trips?status=eq.active&start_sent=eq.false&select=*`)) || []) {
+    if (!(await claim(t.id, 'start_sent=eq.false', { start_sent: true }))) continue;
     const late = Date.parse(t.due_at) <= Date.now();
     const c = late ? null : await contactOf(t.user_id);
     const n = late ? 0 : await notify(c, startText(t), t, false);
-    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ start_sent: true }) });
     if (n) stats.start++;
   }
 
   // 3) Εκπρόθεσμες έξοδοι: ειδοποίηση
-  for (const t of (await sb(`safety_trips?status=eq.active&alerted_at=is.null&due_at=lt.${encodeURIComponent(nowIso)}&select=*`)) || []) {
+  /* m-safety-server (17/12/2026):
+     α) περιθώριο SAFE_GRACE_MIN μετά την ώρα επιστροφής·
+     β) ατομικό κλείδωμα: PATCH με όρο alerted_at=is.null ΠΡΙΝ την αποστολή· στέλνει μόνο η εκτέλεση που πήρε τη γραμμή (GitHub + pg_cron μαζί = ένα μήνυμα)·
+     γ) «ειδοποιήθηκε» μόνο αν παραδόθηκε σε ≥1 κανάλι (Telegram/email). Αλλιώς η γραμμή ξεκλειδώνεται (νέα προσπάθεια στην επόμενη εκτέλεση, ~5′),
+        οι διαχειριστές ενημερώνονται και ο ψαράς παίρνει push «η επαφή σου δεν ειδοποιήθηκε» (το πολύ μία φορά ανά 30′ ανά έξοδο). */
+  const graceIso = new Date(Date.now() - SAFE_GRACE_MIN * 60000).toISOString();
+  for (const t of (await sb(`safety_trips?status=eq.active&alerted_at=is.null&due_at=lt.${encodeURIComponent(graceIso)}&select=*`)) || []) {
+    if (!(await claim(t.id, 'status=eq.active&alerted_at=is.null', { alerted_at: nowIso, status: 'alerted' }))) { log0('safety: overdue claimed elsewhere ' + t.id); continue; }
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
     const text = safetyMsg('overdue', t, { link });
-    await notify(c, text, t, true);
+    const n = await notify(c, text, t, true);
+    if (!n) { await undoClaim(t, 'alerted_at=eq.' + encodeURIComponent(nowIso), { alerted_at: null, status: 'active' }, 'overdue', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     // 1.14.13: και push στους φίλους του στην εφαρμογή (όπου κι αν βρίσκονται)
     if (webpush) try {
       const fr = ((await sb(`friends?owner=eq.${encodeURIComponent(t.user_id)}&select=viewer`)) || []).map(x => x.viewer).filter(v => v && v !== t.user_id);
@@ -557,7 +587,6 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         try { await webpush.sendNotification(r.sub, JSON.stringify(pl), { TTL: 6 * 3600, urgency: 'high' }); } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await sb(`push_subs?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE' }).catch(() => {}); }
       }
     } catch (e) { log('late friends: ' + e.message); }
-    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ alerted_at: nowIso, status: 'alerted' }) });
     stats.alert++;
   }
 
@@ -566,9 +595,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString(), escMax = Date.now() - SAFE_ESCALATE_MAX_MIN * 60000;
   for (const t of (await sb(`safety_trips?status=in.(active,alerted)&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&alerted_at=gt.${encodeURIComponent(new Date(escMax).toISOString())}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
     if (!(Date.parse(t.alerted_at) > escMax)) { log('safety: escalate skip (πρώτη ειδοποίηση παλιότερη από ' + SAFE_ESCALATE_MAX_MIN + '′) ' + t.id); continue; }   /* και στον κώδικα, όχι μόνο στο φίλτρο */
+    if (!(await claim(t.id, 'alert2_at=is.null', { alert2_at: nowIso }))) { log0('safety: overdue2 claimed elsewhere ' + t.id); continue; }   /* m-safety-server: κλείδωμα και στη 2η */
     const c = await contactOf(t.user_id);
-    await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
-    await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ alert2_at: nowIso }) });
+    const n = await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
+    if (!n) { await undoClaim(t, 'alert2_at=eq.' + encodeURIComponent(nowIso), { alert2_at: null }, 'overdue2', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     stats.alert2 = (stats.alert2 || 0) + 1;
   }
 

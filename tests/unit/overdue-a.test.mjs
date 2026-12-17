@@ -84,7 +84,7 @@ test('server: έξοδος «active» (upsert της εφαρμογής) με 1�
     if (url.includes('safety_contacts')) return res([{ user_id: 'u1', tg_chat_id: 99 }]);
     if (/safety_trips\?status=in\.\(active,alerted\)&alert2_at=is\.null/.test(url)) return res([t2]);
     if (/safety_trips\?status=in\.\(active,alerted\)&alerted_at=not\.is\.null&due_at=gt\./.test(url)) return res([{ id: 'tr3' }]);
-    if (m === 'PATCH') { patch.push([url, JSON.parse(opt.body)]); return res(null, 204); }
+    if (m === 'PATCH') { patch.push([url, JSON.parse(opt.body)]); return res([Object.assign({}, t2, JSON.parse(opt.body))]); }   /* m-safety-server (δηλωμένη αλλαγή test): το κλείδωμα ζητά Prefer return=representation */
     return res(m === 'GET' ? [] : null); };
   await run({ env: ENV, fetch: F, PF: null, webpush: null, sendMail: null, log: () => {} });
   assert.ok(tg.some(x => /^SAFETY ALERT \(2nd\): Nick/.test(x.text || '')), '2η ειδοποίηση και για status active');
