@@ -44,7 +44,7 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   function lenF(g){ return num(inG(g)?e.len:null,T('cm','cm')); }
   function clF(g,i){ return palSel(inG(g)?(i?e.cl2:e.cl)||old[i]||'':'','')[1]; }
   var F={egi:{glow:h('input',{type:'checkbox',checked:!!(e.glow&&inG('egi'))}),cloth:palSel(e.cloth||(e.kind==='egi'?old[0]:''),T('Πανί','Cloth'))[1],foil:sel(FOIL,e.foil||(e.kind==='egi'&&old[1]&&FOIL.some(function(x){ return x[0]===old[1]; })?old[1]:'')),sizeEgi:sel([['1.8','1.8'],['2.0','2.0'],['2.2','2.2'],['2.5','2.5'],['3.0','3.0'],['3.5','3.5'],['4.0','4.0']],e.sizeEgi),sink:num(inG('egi')?e.sink:null,T('δευτ./m','s/m'))},
-    plug:{back:palSel(e.back||(inG('plug')?old[0]:''),'')[1],belly:palSel(e.belly||(inG('plug')?old[1]:''),'')[1],len:lenF('plug'),dive:num(e.dive,T('m','m')),sink:num(inG('plug')?e.sink:null,T('δευτ./m','s/m')),
+    plug:{back:palSel(e.back||(inG('plug')?old[0]:''),'')[1],belly:palSel(e.belly||(inG('plug')?old[1]:''),'')[1],len:lenF('plug'),dive:num(e.dive,T('m','m')),sink:num(inG('plug')?e.sink:null,T('π.χ. 3 (δευτ. για 1 m)','e.g. 3 (s per 1 m)')),
       buoy:sel([['float',T('επιπλέει','floating')],['sink',T('βυθίζεται','sinking')],['susp',T('αιωρείται','suspending')]],e.buoy)},
     soft:{cl:clF('soft',0),cl2:clF('soft',1),len:lenF('soft'),tail:sel([['paddle',T('paddle','paddle')],['curly',T('curly (σπιράλ)','curly')],['straight',T('ίσια','straight')],['split',T('διχαλωτή','split')]],e.tail)},
     trsq:{cl:clF('trsq',0),cl2:clF('trsq',1),len:lenF('trsq'),kn:num(e.kn,T('kn','kn'))},
@@ -54,7 +54,7 @@ B.lureFields=function(e,kindSel){ e=e||{}; var box=h('div',{class:'lfx'});
   Object.keys(ACTG).forEach(function(g){ if(F[g]) F[g].act=sel(ACT.filter(function(a){ return ACTG[g].indexOf(a[0])>=0; }),inG(g)?e.act:''); });
   var ACTL=T('Κίνηση','Action'), CL=T('Χρώμα','Colour'), CL2=T('Δεύτερο χρώμα','Second colour'), LEN=T('Μήκος (cm)','Length (cm)'), SNK=T('Βύθιση (δευτ. ανά μέτρο)','Sink rate (seconds per metre)');
   var rows={egi:[fld(T('Πανί','Cloth'),F.egi.cloth),fld(T('Ταινία (foil)','Foil'),F.egi.foil),fld(T('Μέγεθος (#)','Size (#)'),F.egi.sizeEgi),h('label',{class:'tg'},F.egi.glow,h('span',{text:T('Φωσφοριζέ (glow)','Glow')})),fld(SNK,F.egi.sink)], /* nc253: glow και στις καλαμαριέρες */
-    plug:[fld(T('Χρώμα πλάτης','Back colour'),F.plug.back),fld(T('Χρώμα κοιλιάς','Belly colour'),F.plug.belly),fld(LEN,F.plug.len),fld(T('Μέγιστο βάθος (m)','Max depth (m)'),F.plug.dive),fld(T('Επίπλευση','Buoyancy'),F.plug.buoy),fld(SNK,F.plug.sink),fld(ACTL,F.plug.act)],
+    plug:[fld(T('Χρώμα πλάτης','Back colour'),F.plug.back),fld(T('Χρώμα κοιλιάς','Belly colour'),F.plug.belly),fld(LEN,F.plug.len),fld(T('Μέγιστο βάθος πλεύσης (m)','Max running depth (m)'),F.plug.dive),fld(T('Επίπλευση','Buoyancy'),F.plug.buoy),fld(SNK,F.plug.sink),fld(ACTL,F.plug.act)],
     soft:[fld(CL,F.soft.cl),fld(CL2,F.soft.cl2),fld(LEN,F.soft.len),fld(T('Ουρά','Tail'),F.soft.tail)],
     trsq:[fld(CL,F.trsq.cl),fld(CL2,F.trsq.cl2),fld(LEN,F.trsq.len),fld(T('Ταχύτητα συρτής (kn)','Trolling speed (kn)'),F.trsq.kn)],
     col:[fld(CL,F.col.cl),fld(CL2,F.col.cl2)],

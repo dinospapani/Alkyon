@@ -635,7 +635,7 @@ function form(it){
       var go=function(){ if(B.speciesPick) B.speciesPick(function(nm,sp){ var l=(sp&&sp.la)||''; if(tsp.some(function(y){ return (l&&y.l===l)||y.n===nm; })) return; tsp.push({n:String(nm).slice(0,40),l:l}); tspPaint(); }); };
       if(B.speciesPick) go(); else if(B.loadScripts) B.loadScripts(['datatools.js']).then(go,function(){}); }})])); }
   tspPaint();
-  var tspF=h('div',{class:'fld ltsp'},h('span',{class:'lrl'},h('span',{text:T('Για ποια ψάρια','Target species')})),tspChips,h('small',{class:'sub',text:T('Προαιρετικό: για ποια ψάρια το χρησιμοποιείς.','Optional: which fish you use it for.')}));
+  var tspF=h('div',{class:'fld ltsp'},h('span',{class:'lrl'},h('span',{text:T('Είδη-στόχοι','Target species')})),tspChips,h('small',{class:'sub',text:T('Προαιρετικό: για ποια ψάρια το χρησιμοποιείς.','Optional: which fish you use it for.')}));
   /* πόσα */
   var qv=h('b',{class:'lqv','aria-live':'polite'});
   function qSet(n){ qt.value=n==null?'':String(Math.max(0,Math.min(999,n))); qv.textContent=qt.value===''?'–':qt.value; qv.classList.toggle('lqv0',qt.value===''); qv.setAttribute('aria-label',qt.value===''?T('δεν ορίστηκε','not set'):qt.value); }
