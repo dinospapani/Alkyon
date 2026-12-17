@@ -138,7 +138,9 @@ function detail(b){
   if(b.posOld&&typeof b.lat==='number') body.lastChild.firstChild.append(h('div',{class:'row posold'},h('span',{class:'wn',text:T('⚠ Η θέση μπορεί να είναι παλιά (το κινητό δεν είχε νέα θέση τη στιγμή του ψαριού).','⚠ The position may be old (the phone had no fresh position at the moment of the catch).')}),h('button',{type:'button',class:'btn sm',text:T('Διόρθωση','Fix'),onclick:function(){ fixPos(); }})));
   /* στάδιο 7: από πού ήρθαν οι συνθήκες και τι λείπει */
   if(B.whyCatch&&B.whyCatch.qual){ var dqx=B.whyCatch.qual(b); if(dqx) body.lastChild.append(dqx); }
-  if(b.tk&&b.tk.length){ var tkn=b.tk.map(function(id){ var x=S().get('tackle',id); return x?x.name:null; }).filter(Boolean); if(tkn.length) body.append(h('div',{class:'card'},h('h2',{text:T('Εξοπλισμός','Tackle')}),h('p',{class:'p',text:tkn.join(', ')}))); }
+  if(b.tk&&b.tk.length){ var tkn=b.tk.map(function(id){ var x=S().get('tackle',id), sp=b.tkSp&&b.tkSp[id], LH=B.lureHook;
+    /* m-lure-hooks (κριτική #8): το τεχνητό όπως ήταν στην ψαριά· αν σβήστηκε μένει το όνομα, αν άλλαξαν τα αγκίστρια φαίνονται τα τότε */
+    if((!x||x.deleted)&&sp) return sp.n||null; if(!x) return null; var n=x.name; if(sp&&LH&&sp.hk&&!LH.eq(sp.hk,LH.cur(x))) n+=' ('+T('αγκίστρια τότε: ','hooks then: ')+LH.name(sp.hk)+')'; return n; }).filter(Boolean); if(tkn.length) body.append(h('div',{class:'card'},h('h2',{text:T('Εξοπλισμός','Tackle')}),h('p',{class:'p',text:tkn.join(', ')}))); }
   if(b.notes) body.append(h('div',{class:'card'},h('p',{class:'p',text:b.notes})));
   if(b.win&&B.biteWin){ try{ var wc=B.biteWin.card(b); if(wc) body.append(wc); }catch(e){} } /* 1.11.6 */
   if(window.AlkyonBiteWx&&!b.gear){ var wx=h('div',{class:'card bwxcard'},h('h2',{text:T('Καιρός γύρω από το πιάσιμο','Weather around the catch')})); try{ wx.append(AlkyonBiteWx.slot(b)); body.append(wx); }catch(e){}

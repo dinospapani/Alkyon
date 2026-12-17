@@ -999,3 +999,11 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .lpbar b{flex:1;min-width:0;font-size:15px}.lpbar .btn{min-height:44px}
 .lorgp{font:700 15px var(--font)}
 .btn.larch{margin-top:4px}
+/* m-lure-hooks (Φ3): αγκίστρια μέσα στα Χαρακτηριστικά */
+.lhk{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.lhk .lrl{display:flex;align-items:center;gap:8px;font-weight:700}
+.lhk .lrl .lreset{margin-left:auto}
+.lhk .lhkf{color:var(--ink-2);font-size:13px}
+.lhk .lhkn{display:flex;align-items:center;gap:10px;font-size:14px}
+.lhk .lhkn input{width:96px;min-height:44px;font-size:16px}
+.lhk .lhkm{font-size:13px}

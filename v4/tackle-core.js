@@ -82,6 +82,30 @@ function tcAuto(kind){ return (TECHK[kind]||[]).slice(); }
 function tcName(k){ for(var i=0;i<TECHL.length;i++) if(TECHL[i][0]===k) return TECHL[i][1]; return k; }
 B.lureBox={DEF:BOXD,key:bxKey,label:bxLabel,name:bxName,auto:bxAuto,list:bxList,set:bxSet};
 B.lureTech={LIST:TECHL,auto:tcAuto,name:tcName,of:function(x){ return x&&Array.isArray(x.techs)?x.techs.slice():tcAuto(x&&x.kind); }};
+/* m-lure-hooks (Φ3, κριτική #6/#8, Dinos 17/12 21:57): ΑΓΚΙΣΤΡΙΑ τεχνητού «από το εργοστάσιο» (hk0) και «τώρα» (hk).
+   {t:τύπος, n:νούμερο χωρίς «#» (π.χ. '6', '1/0'), c:πόσα}. Από τη Βιβλιοθήκη διαβάζεται μόνο καθαρό κείμενο (π.χ. «Treble #6», «2 × Treble #6»)·
+   ό,τι δεν είναι σίγουρο μένει στο κείμενο των χαρακτηριστικών. hk λείπει = ίδια με το εργοστάσιο. */
+var HKT=[['treble',T('Τριπλό','Treble')],['single',T('Μονό','Single')],['inline',T('Inline μονό','Inline single')],['assist',T('Assist','Assist')],['crown',T('Στεφάνι','Crown')]];
+function hkTName(t){ for(var i=0;i<HKT.length;i++) if(HKT[i][0]===t) return HKT[i][1]; return ''; }
+function hkNum(v){ var m=/^#?\s*(\d{1,2}(?:\/0)?)$/.exec(String(v==null?'':v).trim()); return m?m[1]:''; }
+function hkClean(o){ if(!o||typeof o!=='object') return null; var t=HKT.some(function(x){ return x[0]===o.t; })?o.t:'', n=hkNum(o.n), c=+o.c>0&&+o.c<10?Math.round(+o.c):0; if(!t&&!n) return null; var r={}; if(t) r.t=t; if(n) r.n=n; if(c) r.c=c; return r; }
+function hkParseSeg(s){ s=String(s||'').trim(); var m;
+  if((m=/^(?:(\d)\s*(?:×|x)?\s*)?(treble|single|inline|assist)(?:\s+hooks?)?\s*#\s*(\d{1,2}(?:\/0)?)(?:\s+\d?x)?$/i.exec(s))) return hkClean({t:m[2].toLowerCase(),n:m[3],c:m[1]});
+  if((m=/^(\d)\s+hooks?\s*#\s*(\d{1,2}(?:\/0)?)$/i.exec(s))) return hkClean({n:m[2],c:m[1]});
+  if(/^assist hooks?$/i.test(s)) return {t:'assist'};
+  return null; }
+function hkParse(spec){ var out=null, seg=''; String(spec||'').split(/\s*·\s*/).some(function(x){ var r=hkParseSeg(x); if(r){ out=r; seg=x.trim(); return true; } return false; }); return out?{hk:out,seg:seg}:null; }
+function hkName(o){ o=hkClean(o); if(!o) return ''; return [o.c>1?o.c+' × ':'',hkTName(o.t),o.n?(o.t?' ':'')+'#'+o.n:''].join('').trim(); }
+function hkEq(a,b){ a=hkClean(a); b=hkClean(b); return JSON.stringify(a)===JSON.stringify(b); }
+function hkCur(x){ return x?(hkClean(x.hk)||hkClean(x.hk0)):null; }
+B.lureHook={TYPES:HKT,tName:hkTName,num:hkNum,clean:hkClean,parse:hkParse,seg:hkParseSeg,name:hkName,eq:hkEq,cur:hkCur};
+/* κριτική #8: η ψαριά κρατά αντίγραφο των χαρακτηριστικών κάθε τεχνητού της (tkSp) όπως ήταν εκείνη τη στιγμή.
+   Καλείται από το store.save('bites'): ό,τι υπάρχει ήδη στην εγγραφή μένει (το «τότε»), μπαίνουν μόνο τα τεχνητά που προστέθηκαν, φεύγουν όσα αφαιρέθηκαν. */
+function lureSnap(x,rec){ var o={n:String(x.name||'').slice(0,120)}; if(x.brand) o.b=String(x.brand).slice(0,60); if(x.kind) o.k=x.kind; if(x.len) o.len=x.len; if(x.buoy) o.buoy=x.buoy; if(x.dive) o.dive=x.dive;
+  var w=rec&&rec.tkw&&rec.tkw[x.id]!=null?rec.tkw[x.id]:(Array.isArray(x.w)&&x.w.length===1?x.w[0]:null); if(w!=null) o.w=w; if(x.color) o.c=String(x.color).slice(0,60); if(x.sizeEgi) o.se=x.sizeEgi; var hk=hkCur(x); if(hk) o.hk=hk; return o; }
+B.lureSnapFix=function(rec){ try{ if(!rec) return rec; var ids=Array.isArray(rec.tk)?rec.tk:[], old=rec.tkSp&&typeof rec.tkSp==='object'?rec.tkSp:{}, out={}, TK=null;
+    ids.forEach(function(id){ if(old[id]){ out[id]=old[id]; return; } if(!TK){ TK={}; B.store.raw('tackle').forEach(function(y){ if(y&&y.id) TK[y.id]=y; }); } var x=TK[id]; if(x&&!x.deleted&&x.type==='lure') out[id]=lureSnap(x,rec); });
+    if(Object.keys(out).length) rec.tkSp=out; else delete rec.tkSp; }catch(e){} return rec; };
 B.tackleKind=function(k){ return kname(k)||k; };
 /* σύντομο όνομα είδους (πλακίδια της φόρμας, ρολόι): χωρίς παρενθέσεις και δεύτερα ονόματα (29/11) */
 var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',head:T('Ζόκα','Jig head'),trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};

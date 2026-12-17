@@ -8492,6 +8492,48 @@ with sync_playwright() as p:
         check('m-lure-migrate (%s): παλιό κείμενο «120 mm · 18 g · suspending» → επίπλευση + μήκος 12 cm με σήμα «Έλεγξε», αποθηκεύονται μία φορά (mig), το κείμενο ίδιο'%_lg,
               o['check'] in ('Έλεγξε','Check') and 'susp' in o['buoy'] and o['len']=='12' and o['saved'][0]=='susp' and o['saved'][2]==1 and o['saved'][3]=='120 mm · 18 g · suspending', o)
         check('m-lure-migrate (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-lure-hooks (Φ3, Dinos 17/12 21:57, κριτική #6/#8): αγκίστρια «από το εργοστάσιο / τώρα» και αντίγραφο του τεχνητού στην ψαριά
+    print('# m-lure-hooks (Φ3): αγκίστρια εργοστασίου/τώρα, αντίγραφο στην ψαριά')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
+          document.querySelector('button[aria-label="Νέο κομμάτι"],button[aria-label="New item"]').click(); await W(700);
+          let sh=document.querySelector('.sheet.tkform'); sh.querySelector('.tkkind .tkpk[data-v="lure"]').click(); await W(1500);
+          const nm=[...sh.querySelectorAll('input')].find(i=>/Shimano/.test(i.placeholder)); nm.value='Fishus Espetit Jerk SP 85'; nm.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
+          [...sh.querySelectorAll('.tkcol')].find(x=>x.title==='Pink Yamame').click(); await W(300);
+          const sr=()=>[...sh.querySelectorAll('.lrow')].filter(x=>!x.hidden)[2];
+          o.sum0=sr().querySelector('.lrv').textContent; sr().click(); await W(200);
+          const hk=sh.querySelector('.lspp .lhk'); o.inSpecs=!!hk&&!hk.hidden&&hk.parentNode.lastElementChild===hk;
+          o.fac=hk.querySelector('.lhkf').textContent; o.badge0=hk.querySelector('.lrb').textContent; o.reset0=hk.querySelector('.lreset').hidden;
+          o.on0=[...hk.querySelectorAll('.chip[aria-pressed=true]')].map(x=>x.textContent); o.no0=hk.querySelector('.lhkn input').value;
+          [...hk.querySelectorAll('.chip')].find(x=>/^(Μονό|Single)$/.test(x.textContent)).click(); await W(100);
+          const ni=hk.querySelector('.lhkn input'); ni.value='8/6'; ni.dispatchEvent(new Event('input',{bubbles:true})); await W(50); o.bad=!hk.querySelector('.lhkm').hidden;
+          ni.value='#4'; ni.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          const hk2=sh.querySelector('.lspp .lhk'); o.badge1=hk2.querySelector('.lrb').textContent; o.reset1=hk2.querySelector('.lreset').hidden; o.sum1=sr().querySelector('.lrv').textContent; o.rowBadge=sr().querySelector('.lrb').textContent;
+          o.fs=Math.min(...[...hk2.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().width>0&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          sh.querySelector('button[type=submit]').click(); await W(900);
+          let L=AK.store.raw('tackle').find(x=>x.type==='lure'&&/Espetit/.test(x.name)); o.saved=[L.hk0,L.hk,L.spec];
+          const bid=AK.store.save('bites',{date:'2026-12-01',time:'07:00',species:'Λαβράκι',kg:1,lat:35.1,lon:32.5,tk:[L.id]}); o.snap=AK.store.get('bites',bid).tkSp;
+          AK.tackleEdit(L.id); await W(1200); sh=[...document.querySelectorAll('.sheet.tkform')].pop(); [...sh.querySelectorAll('.lrow')].filter(x=>!x.hidden)[2].click(); await W(200);
+          const hk3=sh.querySelector('.lspp .lhk'); o.edit=[hk3.querySelector('.lrb').textContent,hk3.querySelector('.lhkn input').value]; hk3.querySelector('.lreset').click(); await W(100);
+          o.afterReset=[sh.querySelector('.lspp .lhk .lrb').textContent,sh.querySelector('.lspp .lhk .lhkn input').value];
+          sh.querySelector('button[type=submit]').click(); await W(900);
+          L=AK.store.get('tackle',L.id); o.saved2=[L.hk0,'hk' in L];
+          AK.store.save('bites',Object.assign({},AK.store.get('bites',bid),{notes:'x'})); o.snap2=AK.store.get('bites',bid).tkSp[L.id].hk;
+          document.querySelectorAll('.sheet').forEach(x=>x.close&&x.close()); await W(300); AK.biteDetail(AK.store.get('bites',bid)); await W(900);
+          o.detail=[...document.querySelectorAll('.sheet .card')].map(x=>x.textContent).find(t=>/Εξοπλισμός|Tackle/.test(t))||'';
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:900])
+        el=_lg=='el'
+        check('m-lure-hooks (%s): από τη Βιβλιοθήκη «Treble #6» → «Από το εργοστάσιο: Τριπλό #6», σήμα «Βιβλιοθήκη», τελευταίο μέσα στα Χαρακτηριστικά, γραμμή χωρίς το αγγλικό κείμενο'%_lg,
+              o['inSpecs'] and o['fac'].endswith('Τριπλό #6' if el else 'Treble #6') and o['badge0']==('Βιβλιοθήκη' if el else 'Library') and o['reset0'] and o['no0']=='6' and ('Τριπλό #6' in o['sum0'] if el else 'Treble #6' in o['sum0']) and (el and 'Treble' not in o['sum0'] or not el), o)
+        check('m-lure-hooks (%s): «Μονό #4» → «Το άλλαξες» + «Επαναφορά», γραμμή «… (εργοστάσιο: …)», «8/6» απορρίπτεται, γράμματα ≥ 13 px'%_lg,
+              o['bad'] and o['badge1']==('Το άλλαξες' if el else 'You changed it') and not o['reset1'] and ('(εργοστάσιο: Τριπλό #6)' if el else '(as shipped: Treble #6)') in o['sum1'] and o['rowBadge']==('Το άλλαξες' if el else 'You changed it') and o['fs']>=13, o)
+        check('m-lure-hooks (%s): αποθήκευση hk0 {treble,6} + hk {single,4}, το κείμενο spec ίδιο· η ψαριά κρατά αντίγραφο (Μονό #4) και μετά την Επαναφορά'%_lg,
+              o['saved'][0]=={'t':'treble','n':'6'} and o['saved'][1]=={'t':'single','n':'4'} and 'Treble #6' in o['saved'][2] and o['snap'] and list(o['snap'].values())[0].get('hk')=={'t':'single','n':'4'}
+              and o['edit'][1]=='4' and o['afterReset'][1]=='6' and o['saved2']==[{'t':'treble','n':'6'},False] and o['snap2']=={'t':'single','n':'4'}, o)
+        check('m-lure-hooks (%s): λεπτομέρειες ψαριού «αγκίστρια τότε: Μονό #4»'%_lg, ('αγκίστρια τότε: Μονό #4' if el else 'hooks then: Single #4') in o['detail'], o)
+        check('m-lure-hooks (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

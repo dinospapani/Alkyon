@@ -604,7 +604,24 @@ function form(it){
   var wchF=h('div',{class:'fld'},h('span',{text:T('Νερό','Water')}),wch);
   function libChanged(){ return auto.some(function(a){ return a[0].value!==a[1]&&a[0]!==co&&a[0]!==br; }); }
   var spReset=h('button',{type:'button',class:'linkbtn lreset',hidden:true,text:T('Επαναφορά','Reset'),onclick:function(){ auto.forEach(function(a){ if(a[0]===co||a[0]===br) return; a[0].value=a[1]; try{ a[0].dispatchEvent(new Event(a[0].tagName==='SELECT'?'change':'input',{bubbles:true})); }catch(x){} }); try{ spPaint(); }catch(x){} lvis(); }});
-  spPanel.append(h('div',{class:'lsph'},h('small',{class:'sub',text:T('Τα πεδία αλλάζουν ανά είδος τεχνητού.','Fields depend on the lure kind.')}),spReset));
+  var spHint=h('small',{class:'sub',text:T('Τα πεδία αλλάζουν ανά είδος τεχνητού.','Fields depend on the lure kind.')}); spPanel.append(h('div',{class:'lsph'},spHint,spReset));
+  /* m-lure-hooks (Φ3, κριτική #6): αγκίστρια «από το εργοστάσιο» (Βιβλιοθήκη ή το πρώτο που έγραψες) και «τώρα» (αν τα άλλαξες) */
+  var LH=B.lureHook, hkSel=e&&LH.clean(e.hk)?LH.clean(e.hk):null, hkB=h('span',{class:'lrb',hidden:true}), hkFac=h('small',{class:'sub lhkf'}), hkTy=h('div',{class:'chips lchips',role:'group','aria-label':T('Τύπος αγκιστριού','Hook type')}),
+    hkNo=h('input',{type:'text',inputmode:'text',maxlength:'5',autocomplete:'off',placeholder:T('π.χ. 6 ή 1/0','e.g. 6 or 1/0'),'aria-label':T('Νούμερο αγκιστριού','Hook size')}), hkCn=h('div',{class:'chips lchips',role:'group','aria-label':T('Πόσα αγκίστρια','How many hooks')}), hkMsg=h('small',{class:'wn lhkm',hidden:true});
+  function hkLib(){ var r=findLibRow(), p=r&&r[3]&&r[3].spec?LH.parse(r[3].spec):null; return p?p.hk:null; }
+  function hkFac0(){ return hkLib()||(e&&LH.clean(e.hk0))||null; }
+  function hkNow(){ return hkSel||hkFac0(); }
+  function hkEdit(f){ var c=Object.assign({},hkNow()||{}); f(c); hkSel=LH.clean(c)||{}; hkPaint(); lvis(); }
+  var hkReset=h('button',{type:'button',class:'linkbtn lreset',hidden:true,text:T('Επαναφορά','Reset'),onclick:function(){ hkSel=null; hkMsg.hidden=true; hkPaint(); lvis(); }});
+  function hkChanged(){ var f0=hkFac0(); return !!(f0&&hkSel&&!LH.eq(hkSel,f0)); }
+  function hkPaint(){ var cur=hkNow()||{}, f0=hkFac0();
+    hkFac.textContent=f0?T('Από το εργοστάσιο: ','As shipped: ')+LH.name(f0):T('Γράψε τα αγκίστρια που έχει. Αν τα αλλάξεις αργότερα, θα φαίνονται και τα αρχικά.','Enter the hooks it has. If you change them later, the originals stay visible.');
+    hkTy.replaceChildren.apply(hkTy,LH.TYPES.map(function(t){ return h('button',{type:'button',class:'chip','aria-pressed':String(cur.t===t[0]),text:t[1],onclick:function(){ hkEdit(function(c){ if(c.t===t[0]) delete c.t; else c.t=t[0]; }); }}); }));
+    if(document.activeElement!==hkNo) hkNo.value=cur.n||'';
+    hkCn.replaceChildren.apply(hkCn,[1,2,3,4].map(function(n){ return h('button',{type:'button',class:'chip','aria-pressed':String((cur.c||0)===n),text:'× '+n,onclick:function(){ hkEdit(function(c){ if((c.c||0)===n) delete c.c; else c.c=n; }); }}); }));
+    var lib=!!hkLib(), ch=hkChanged(); hkB.hidden=!f0; hkB.textContent=ch?T('Το άλλαξες','You changed it'):lib?T('Βιβλιοθήκη','Library'):T('Αρχικά','Original'); hkB.className='lrb'+(ch?' chg':' lib'); hkReset.hidden=!ch; }
+  hkNo.addEventListener('input',function(){ var v=hkNo.value.trim(); if(v&&!LH.num(v)){ hkMsg.textContent=T('Νούμερο όπως 6, 2 ή 1/0.','A size like 6, 2 or 1/0.'); hkMsg.hidden=false; return; } hkMsg.hidden=true; hkEdit(function(c){ if(v) c.n=LH.num(v); else delete c.n; }); });
+  var hkF=h('div',{class:'fld lhk'},h('span',{class:'lrl'},h('span',{text:T('Αγκίστρια','Hooks')}),hkB,hkReset),hkFac,h('small',{class:'sub',text:T('Τώρα','Now')}),hkTy,h('label',{class:'lhkn'},h('span',{text:T('Νούμερο #','Size #')}),hkNo),hkMsg,h('small',{class:'sub',text:T('Πόσα','How many')}),hkCn);
   /* τεχνικές */
   var tcSel=e&&Array.isArray(e.techs)?e.techs.slice():null, tcB=h('span',{class:'lrb',hidden:true}), tcChips=h('div',{class:'chips lchips',role:'group','aria-label':T('Τεχνικές','Techniques')});
   function tcCur(){ return tcSel||LTC.auto(kd.value); }
@@ -623,6 +640,7 @@ function form(it){
     lcard.hidden=!lc; L.nm.hidden=lc&&!manual; brwRow.hidden=(lc&&!manual)||LIBK.indexOf(ty.value)<0; if(on) L.br.hidden=lc;
     if(!homes.length) [L.sp,lx?lx.el:null,L.wt,wchF].forEach(function(x){ if(x&&x.parentNode){ var c=document.createComment('lf'); x.parentNode.insertBefore(c,x); homes.push([c,x]); } else if(x) homes.push([null,x]); });
     homes.forEach(function(hm){ if(on){ if(hm[1].parentNode!==spPanel) spPanel.append(hm[1]); } else if(hm[0]&&hm[0].parentNode){ hm[0].parentNode.insertBefore(hm[1],hm[0].nextSibling); } });
+    if(on){ spPanel.append(hkF); try{ hkPaint(); }catch(x){} } spHint.textContent=r?T('Το κείμενο είναι της Βιβλιοθήκης, όπως ήρθε από το εργοστάσιο. Τα πεδία αλλάζουν ανά είδος τεχνητού.','The text is from the Library, as shipped. Fields depend on the lure kind.'):T('Τα πεδία αλλάζουν ανά είδος τεχνητού.','Fields depend on the lure kind.'); /* ChatGPT Φ3 P1: το «Treble #6» του κειμένου είναι το εργοστασιακό */ /* Φ3: τα αγκίστρια στο τέλος των χαρακτηριστικών */
     wchF.hidden=!on; if(on){ L.wa.hidden=true; L.qt.hidden=true; L.wt.hidden=!!(r&&modelW().length); wchPaint(); qSet(qt.value===''?null:+qt.value); }
     if(!on) return;
     if(lc){ var li=libImg({img:libI}); if(li&&lcImg.getAttribute('src')!==li) lcImg.src=li; lcTop.textContent=((r&&r[1])||'')+(r?' · ':'')+T('Τεχνητό','Lure'); lcTi.textContent=autoName(r?r[2]:nm.value)||nm.value; lcSub.textContent=T('Από τη Βιβλιοθήκη','From the Library')+(libCredit({img:libI})?' · '+T('φωτογραφία ','photo ')+libCredit({img:libI}):''); }
@@ -630,8 +648,9 @@ function form(it){
     var bk=bxCur(); bxRow._v.textContent=bk?bxLab(bk):T('Χωρίς κουτί','No box'); badge(bxRow,(!bxPicked&&bk)?T('Πρόταση','Suggested'):'','sug');
     var S0=sibs(), ws=modelW(); szRow.hidden=!r; szRow._v.textContent=sizeTxt(r&&r[3])||'—'; if(S0.length<2&&ws.length<2){ szRow.classList.add('lrnone'); } else szRow.classList.remove('lrnone');
     var stx=sp.value.trim()?B.tkUnits.specText(sp.value.trim().replace(/\s*\n\s*/g,' · ').split(/\s*·\s*/).filter(function(x){ return !(r&&/^\d+(?:[.,]\d+)?\s*(mm|cm|g)$/i.test(x)); }).join(' · '),'lure'):'', /* μήκος/βάρος φαίνονται στο «Μέγεθος» (κριτική #1) */ wtx=wa.value==='sea'?T('θάλασσα','sea'):wa.value==='fresh'?T('γλυκό νερό','fresh water'):T('θάλασσα & γλυκό','sea & fresh');
-    spRow._v.textContent=[stx,wtx].filter(Boolean).join(' · ');
-    var ch=r&&libChanged(); badge(spRow,r?(ch?T('Το άλλαξες','You changed it'):T('Βιβλιοθήκη','Library')):(mig?T('Έλεγξε','Check'):''),r?(ch?'chg':'lib'):'chg'); spReset.hidden=!ch;
+    var hkL=null; try{ var r3=findLibRow(), pz=r3&&r3[3]&&r3[3].spec?LH.parse(r3[3].spec):null; if(pz&&stx) stx=stx.split(/\s*·\s*/).filter(function(x){ return !LH.seg(x); }).join(' · '); var hn=hkNow(); if(hn) hkL=LH.name(hn)+(hkChanged()?T(' (εργοστάσιο: ',' (as shipped: ')+LH.name(hkFac0())+')':''); }catch(x){}
+    spRow._v.textContent=[stx,hkL,wtx].filter(Boolean).join(' · ');
+    var ch=r&&(libChanged()||hkChanged()); badge(spRow,r?(ch?T('Το άλλαξες','You changed it'):T('Βιβλιοθήκη','Library')):(mig?T('Έλεγξε','Check'):''),r?(ch?'chg':'lib'):'chg'); spReset.hidden=!(r&&libChanged());
     tcPaint(); }
   ty.addEventListener('change',function(){ coOther=false; lvis(); }); kd.addEventListener('change',function(){ lvis(); }); co.addEventListener('input',function(){ lvis(); }); sp.addEventListener('input',function(){ lvis(); }); wt.addEventListener('input',function(){ lvis(); });
   nm.addEventListener('change',function(){ setTimeout(lvis,0); });
@@ -659,6 +678,8 @@ function form(it){
       /* m-lure-form: κουτί (κωδικός + όνομα για τις παλιές εκδόσεις), τεχνικές, όνομα «Μοντέλο · Χρώμα» */
       var bk2=bxCur(); if(bk2) LBX.set(o,bk2,bxNames[bk2]||bxLab(bk2)); else { delete o.boxId; delete o.box; }
       var tc2=tcCur(); if(tc2.length) o.techs=tc2.slice(); else delete o.techs;
+      /* Φ3: αγκίστρια· χωρίς εργοστασιακά, τα πρώτα που γράφεις γίνονται τα «αρχικά» */
+      var f0=hkFac0(), hs0=hkSel&&LH.clean(hkSel); if(f0){ o.hk0=f0; if(hs0&&!LH.eq(hs0,f0)) o.hk=hs0; else delete o.hk; } else if(hs0){ o.hk0=hs0; delete o.hk; } else { delete o.hk0; delete o.hk; }
       var an=autoName(name); if(an) o.name=an.slice(0,120); if(mig) o.mig=1; /* η μετατροπή έγινε μία φορά (δεν ξαναγεμίζει όσα έσβησες) */ }
     if(v==='acc'){ if(ak.value) o.kind=ak.value; else if(e&&e.kind&&e.kind.indexOf('c:')===0) o.kind=e.kind; }
     if(v==='hook'){ var zs=hs.value.split(/[,;]+/).map(function(x){ return x.trim(); }).filter(Boolean); zs=zs.filter(function(x,i){ return zs.indexOf(x)===i; }); if(zs.length) o.sz=zs; if(hc.value.trim()) o.cord=hc.value.trim(); }

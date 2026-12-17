@@ -21,6 +21,7 @@ function prevU(k,id,obj){ var p=id?raw(k).filter(function(x){ return x.id===id; 
 function save(k,obj){
   var id=obj.id||newId(), data=Object.assign({},obj,{id:id,_u:SM.nextU(prevU(k,obj.id,obj),Date.now())});
   if(!obj.id&&!data.prof&&(k==='trips'||k==='bites')) data.prof=B.prof();
+  if(k==='bites'&&B.lureSnapFix&&(data.tk||data.tkSp)) B.lureSnapFix(data); /* m-lure-hooks (κριτική #8): αντίγραφο των χαρακτηριστικών του τεχνητού εκείνης της στιγμής */
   put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([data]));
   ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&t.id===id); }));
   B.emit('store','alkyon-'+k); sched(); return id;

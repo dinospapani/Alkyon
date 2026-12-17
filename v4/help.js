@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.312',[T('Εξοπλισμός › Τεχνητό › Χαρακτηριστικά: Αγκίστρια «από το εργοστάσιο» και «τώρα». Αν τα αλλάξεις, φαίνονται και τα αρχικά, με «Επαναφορά». Κάθε ψάρι κρατά το τεχνητό όπως ήταν εκείνη τη στιγμή.','Tackle › Lure › Specs: Hooks “as shipped” and “now”. If you change them, the originals stay visible, with “Reset”. Each catch keeps the lure as it was at that moment.')]],
  ['1.14.311',[T('Εξοπλισμός › Τεχνητά: ομάδες ανά κουτί, φίλτρο τεχνικής, «Οργάνωσε σε κουτιά» με ένα πάτημα, «Επιλογή» για μετακίνηση πολλών σε κουτί, και Αρχείο για όσα δεν έχεις πια.','Tackle › Lures: grouped by box, technique filter, one-tap “Organise into boxes”, “Select” to move many into a box, and an Archive for lures you no longer have.')]],
  ['1.14.310',[T('Εξοπλισμός › Τεχνητό: νέα φόρμα με κάρτα του μοντέλου, μέγεθος, χαρακτηριστικά σε μία γραμμή, χρώματα σε πλακίδια, «Πόσα έχεις». Κάθε τεχνητό έχει Κουτί (και δικά σου κουτιά) και Τεχνικές.','Tackle › Lure: new form with the model card, size, specs in one line, colour tiles and “How many”. Each lure has a Box (your own boxes too) and Techniques.')]],
  ['1.14.309',[T('Χάρτης: φαίνεται πού είναι ο τόπος της πρόγνωσης· πάτα το σημάδι για να ανοίξεις την Πρόγνωση ή να αλλάξεις τόπο.','Map: your forecast place is now shown; tap the marker to open the Forecast or change place.')]],
