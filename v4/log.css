@@ -1007,3 +1007,7 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .lhk .lhkn{display:flex;align-items:center;gap:10px;font-size:14px}
 .lhk .lhkn input{width:96px;min-height:44px;font-size:16px}
 .lhk .lhkm{font-size:13px}
+/* m-lure-more: είδη-στόχοι */
+.ltsp .lrl{display:flex;align-items:center;gap:8px;font-weight:700}
+.ltsp .chip b{margin-left:2px;color:var(--ink-2)}
+.ltsp .ltspadd{border-style:dashed}

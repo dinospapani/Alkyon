@@ -628,11 +628,19 @@ function form(it){
   function tcPaint(){ var c=tcCur(); tcChips.replaceChildren.apply(tcChips,LTC.LIST.map(function(t){ var on=c.indexOf(t[0])>=0; return h('button',{type:'button',class:'chip'+(on&&tcSel===null?' lsug':''),'aria-pressed':String(on),text:t[1],onclick:function(){ var a=tcCur().slice(), i=a.indexOf(t[0]); if(i>=0) a.splice(i,1); else a.push(t[0]); tcSel=a; tcPaint(); }}); }));
     tcB.hidden=!(tcSel===null&&c.length); tcB.textContent=T('Πρόταση','Suggested'); }
   var tcF=h('div',{class:'fld ltech'},h('span',{class:'lrl'},h('span',{text:T('Τεχνικές','Techniques')}),tcB),tcChips,h('small',{class:'sub',text:T('Σε τι το χρησιμοποιείς. Στην έναρξη εξόδου βγαίνουν πρώτα όσα ταιριάζουν στην τεχνική.','What you use it for. At trip start the ones that fit the technique come first.')}));
+  /* m-lure-more (Dinos 17/12 22:07, κριτική #14): είδη-στόχοι του τεχνητού (έως 6, προαιρετικό)· όνομα + λατινικό */
+  var tsp=e&&Array.isArray(e.tsp)?e.tsp.slice(0,6):[], tspChips=h('div',{class:'chips lchips',role:'group','aria-label':T('Είδη-στόχοι','Target species')});
+  function tspPaint(){ tspChips.replaceChildren.apply(tspChips,tsp.map(function(x,i){ return h('button',{type:'button',class:'chip','aria-pressed':'true','aria-label':T('Αφαίρεση ','Remove ')+x.n,onclick:function(){ tsp.splice(i,1); tspPaint(); }},h('span',{text:x.n}),h('b',{'aria-hidden':'true',text:' ×'})); }).concat([h('button',{type:'button',class:'chip ltspadd',text:'+ '+T('Είδος','Species'),onclick:function(){
+      if(tsp.length>=6){ B.toast(T('Έως 6 είδη.','Up to 6 species.'),2500); return; }
+      var go=function(){ if(B.speciesPick) B.speciesPick(function(nm,sp){ var l=(sp&&sp.la)||''; if(tsp.some(function(y){ return (l&&y.l===l)||y.n===nm; })) return; tsp.push({n:String(nm).slice(0,40),l:l}); tspPaint(); }); };
+      if(B.speciesPick) go(); else if(B.loadScripts) B.loadScripts(['datatools.js']).then(go,function(){}); }})])); }
+  tspPaint();
+  var tspF=h('div',{class:'fld ltsp'},h('span',{class:'lrl'},h('span',{text:T('Για ποια ψάρια','Target species')})),tspChips,h('small',{class:'sub',text:T('Προαιρετικό: για ποια ψάρια το χρησιμοποιείς.','Optional: which fish you use it for.')}));
   /* πόσα */
   var qv=h('b',{class:'lqv','aria-live':'polite'});
   function qSet(n){ qt.value=n==null?'':String(Math.max(0,Math.min(999,n))); qv.textContent=qt.value===''?'–':qt.value; qv.classList.toggle('lqv0',qt.value===''); qv.setAttribute('aria-label',qt.value===''?T('δεν ορίστηκε','not set'):qt.value); }
   var qtyRow=h('div',{class:'lqty'},h('span',{text:T('Πόσα έχεις','How many')}),h('div',{class:'lqb'},h('button',{type:'button',class:'btn lqm','aria-label':T('Ένα λιγότερο','One less'),text:'−',onclick:function(){ qSet(qt.value===''?0:(+qt.value||0)-1); }}),qv,h('button',{type:'button',class:'btn lqm','aria-label':T('Ένα ακόμα','One more'),text:'+',onclick:function(){ qSet((+qt.value||0)+1); }})));
-  var lureEls=[lcard,bxRow,szRow,spRow,tcF,qtyRow]; /* τα πάνελ (Μέγεθος, Χαρακτηριστικά) ανοίγουν μόνο με «Αλλαγή ›» */
+  var lureEls=[lcard,bxRow,szRow,spRow,tcF,tspF,qtyRow]; /* τα πάνελ (Μέγεθος, Χαρακτηριστικά) ανοίγουν μόνο με «Αλλαγή ›» */
   /* τα κοινά πεδία μπαίνουν στο «Χαρακτηριστικά» μόνο όσο το είδος είναι «Τεχνητό» και γυρίζουν στη θέση τους για τα άλλα είδη */
   var homes=[];
   function lvis(){ var on=isLure(), lc=lcOn(), r=on?findLibRow():null;
@@ -660,7 +668,7 @@ function form(it){
   libK('lure').then(function(){ libRow=null; var r=findLibRow(); if(e&&!r&&isLure()&&e.spec&&!e.mig){ var n0=auto.length; specFill(e.spec); mig=auto.length>n0; }
     if(e&&r&&isLure()&&!colBox.querySelector('.tkcol')){ var c0=co.value, i0i=libI; colPick(r[3]||{}); libI=i0i;
       var t=[].filter.call(colBox.querySelectorAll('.tkcol'),function(y){ return y.title===c0; })[0]; if(t) t.setAttribute('aria-pressed','true'); else if(c0) coOther=true; } lvis(); });
-  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),lcard,brwRow,L.nm,varBox,dl,memBox,L.br,L.sp,L.gk,L.gl,L.fk,L.fr,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,bxRow,szRow,szPanel,spRow,spPanel,lx?lx.el:null,tcF,qtyRow,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,colBox,L.co,L.hs,L.hc,L.sn,L.wa,wchF,L.nt,phRow,msg,err,
+  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),lcard,brwRow,L.nm,varBox,dl,memBox,L.br,L.sp,L.gk,L.gl,L.fk,L.fr,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,bxRow,szRow,szPanel,spRow,spPanel,lx?lx.el:null,tcF,tspF,qtyRow,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,colBox,L.co,L.hs,L.hc,L.sn,L.wa,wchF,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
     sugBtn(e),
     (e&&e.type==='lure')?h('button',{class:'btn full larch',type:'button',text:e.archived?T('Επαναφορά από το αρχείο','Restore from archive'):T('Αρχειοθέτηση (δεν το έχω πια)','Archive (no longer have it)'),onclick:function(){ var o2=Object.assign({},e); if(e.archived) delete o2.archived; else o2.archived=true; put(o2); sh.close(); draw(); B.toast(e.archived?T('Επαναφέρθηκε.','Restored.'):T('Στο αρχείο. Τα ψάρια του μένουν.','Archived. Its catches stay.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ put(e); draw(); }}); }}):null,
@@ -678,6 +686,7 @@ function form(it){
       /* m-lure-form: κουτί (κωδικός + όνομα για τις παλιές εκδόσεις), τεχνικές, όνομα «Μοντέλο · Χρώμα» */
       var bk2=bxCur(); if(bk2) LBX.set(o,bk2,bxNames[bk2]||bxLab(bk2)); else { delete o.boxId; delete o.box; }
       var tc2=tcCur(); if(tc2.length) o.techs=tc2.slice(); else delete o.techs;
+      if(tsp.length) o.tsp=tsp.slice(0,6); else delete o.tsp; /* m-lure-more */
       /* Φ3: αγκίστρια· χωρίς εργοστασιακά, τα πρώτα που γράφεις γίνονται τα «αρχικά» */
       var f0=hkFac0(), hs0=hkSel&&LH.clean(hkSel); if(f0){ o.hk0=f0; if(hs0&&!LH.eq(hs0,f0)) o.hk=hs0; else delete o.hk; } else if(hs0){ o.hk0=hs0; delete o.hk; } else { delete o.hk0; delete o.hk; }
       var an=autoName(name); if(an) o.name=an.slice(0,120); if(mig) o.mig=1; /* η μετατροπή έγινε μία φορά (δεν ξαναγεμίζει όσα έσβησες) */ }
