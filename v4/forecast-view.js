@@ -1140,7 +1140,8 @@ function seaPane(D,W,fc,sc){ var pk=anPk(D,W,null); if(!pk) return null; /* Chat
       tr.lastChild.textContent=amp==null?T('χωρίς στοιχεία για αυτή τη μέρα','no data for this day'):tideTxt(amp)+(amp>=30?' · '+T('ψηλά ','high ')+loc(hi.t).slice(11,16)+' · '+T('χαμηλά ','low ')+loc(lo.t).slice(11,16):'');
       var cq=dd.filter(function(q){ return +loc(q.t).slice(11,13)===pk.hr; })[0]; var cvs=dd.filter(function(q){ return q.cv!=null; }).map(function(q){ return q.cv; }), cmx=cvs.length?Math.max.apply(null,cvs):null, cmn=cvs.length?Math.min.apply(null,cvs):null;
       /* m-fc-fix3 C5: η ώρα που δείχνει + το εύρος της μέρας */
-      cr.lastChild.textContent=cq&&cq.cv!=null?T('στις ','at ')+B.pad(pk.hr)+':00: '+curTxt(cq.cv,cq.cd)+(cmx!=null&&cmx>=0.05&&cvs.length>=6?' · '+T('μέρα ','day ')+B.num(cmn,cmn<1?2:1)+'–'+B.num(cmx,cmx<1?2:1)+' kn':''):T('χωρίς στοιχεία','no data'); })
+      cr.lastChild.textContent=cq&&cq.cv!=null?T('στις ','at ')+B.pad(pk.hr)+':00: '+curTxt(cq.cv,cq.cd):T('χωρίς στοιχεία','no data');
+      if(cq&&cq.cv!=null&&cmx!=null&&cmx>=0.05&&cvs.length>=6) cr.lastChild.append(h('small',{class:'fcancr',text:T('μέρα ','day ')+B.num(cmn,cmn<1?2:1)+'–'+B.num(cmx,cmx<1?2:1)+' kn'})); /* ChatGPT P1: το εύρος σε μικρή δεύτερη γραμμή */ })
       .catch(function(){ tr.lastChild.textContent=T('δεν φορτώθηκε','did not load'); cr.lastChild.textContent=T('δεν φορτώθηκε','did not load'); }); }
   var notToday=D.date!==today()&&!lake?h('p',{class:'foot',text:T('Ορατότητα, θερμοκρασία σε βάθος και ρεύμα από δορυφόρο: μόνο για σήμερα.','Visibility, temperature at depth and satellite current: today only.')}):null;
   return h('div',{class:'fbwhy fcanseaw'},head,gate,rows,notToday); }

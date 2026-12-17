@@ -41,9 +41,9 @@ test('E1: «Βάθος στο σημείο της πρόγνωσης» με τη
 });
 test('C4/C5/D1–D6: προφίλ ως τον βυθό, ρεύμα με ώρα και εύρος, ετικέτες, λωρίδες, πλέγμα', () => {
   assert.match(CL, /lim=bd!=null&&bd>0\?Math\.min\(110,bd\+2\):110/);
-  assert.match(F, /T\('στις ','at '\)\+B\.pad\(pk\.hr\)\+':00: '/);
+  assert.match(F, /T\('στις ','at '\)\+B\.pad\(pk\.hr\)\+':00: '/); assert.match(F, /class:'fcancr',text:T\('μέρα ','day '\)/);
   assert.match(PW, /if\(e\.hi&&e\.x<Lm\+90\) return;/); assert.match(PW, /if\(limTop&&X\(i\)>W-R-78\) return;/);
-  assert.match(CSS, /\.fca \.fcastrip\{padding-bottom:34px\}/);
+  assert.match(CSS, /\.fca \.fcastrip\{padding-bottom:28px\} \.fca \.fcaax\{height:15px\}/);
   assert.match(CL, /some\(function\(x\)\{ return x\.kn>=CALM; \}\)/);
   assert.match(F, /'Κύμα \(στο σημείο\)':'wave'/); assert.match(F, /'Πίεση \(ωμή\)':'pres'/); assert.match(F, /sort\(function\(a,b\)\{ return \(a\[2\]==='wide'\?1:0\)-\(b\[2\]==='wide'\?1:0\); \}\)/);
   assert.match(CSS, /\.bar\.tq\{grid-template-columns:9\.5em minmax\(0,1fr\) 4\.6em\}/); assert.match(M, /'tq lv'\+lvlK/);
