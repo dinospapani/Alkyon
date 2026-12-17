@@ -106,6 +106,13 @@ function lureSnap(x,rec){ var o={n:String(x.name||'').slice(0,120)}; if(x.brand)
 B.lureSnapFix=function(rec){ try{ if(!rec) return rec; var ids=Array.isArray(rec.tk)?rec.tk:[], old=rec.tkSp&&typeof rec.tkSp==='object'?rec.tkSp:{}, out={}, TK=null;
     ids.forEach(function(id){ if(old[id]){ out[id]=old[id]; return; } if(!TK){ TK={}; B.store.raw('tackle').forEach(function(y){ if(y&&y.id) TK[y.id]=y; }); } var x=TK[id]; if(x&&!x.deleted&&x.type==='lure') out[id]=lureSnap(x,rec); });
     if(Object.keys(out).length) rec.tkSp=out; else delete rec.tkSp; }catch(e){} return rec; };
+/* m-lure-bag (Dinos 17/12 22:07, «Δ αργότερα»): ΤΣΑΝΤΕΣ = ονομασμένες ομάδες κουτιών (π.χ. «Βαθιά Λάτσι» = Jigging + Χύμα).
+   Κρατιούνται στο κινητό (alkyon-lure-bags) και μπαίνουν στο αντίγραφο ασφαλείας. Δεν αλλάζει τίποτα στα τεχνητά. [{id,n,boxes:[κλειδιά κουτιών]}] */
+function bagsGet(){ var a=ls.get('alkyon-lure-bags',[]); return Array.isArray(a)?a.filter(function(b){ return b&&b.id&&Array.isArray(b.boxes); }):[]; }
+function bagsSet(a){ return ls.set('alkyon-lure-bags',(a||[]).slice(0,20)); }
+B.lureBags={list:bagsGet,save:function(b){ var a=bagsGet().filter(function(x){ return x.id!==b.id; }); a.push({id:b.id||('g'+Date.now().toString(36)),n:String(b.n||'').trim().slice(0,40),boxes:(b.boxes||[]).filter(Boolean).slice(0,12)}); return bagsSet(a); },
+  del:function(id){ return bagsSet(bagsGet().filter(function(x){ return x.id!==id; })); },
+  has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
 B.tackleKind=function(k){ return kname(k)||k; };
 /* σύντομο όνομα είδους (πλακίδια της φόρμας, ρολόι): χωρίς παρενθέσεις και δεύτερα ονόματα (29/11) */
 var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',head:T('Ζόκα','Jig head'),trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};
@@ -120,7 +127,7 @@ var SAFE_KEEP=['name','phone','email','tgCode','tgLinked','tgName','selfCode','s
 function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.get('alkyon-safe',null)||{}, out=Object.assign({},cur), ch=false;
   SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
 B.backupSafeMerge=safeMerge;
-var SETK=['alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no']; /* nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο */
+var SETK=['alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no']; /* nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; }); return o; }
 B.backup={
   build:function(withPhotos){

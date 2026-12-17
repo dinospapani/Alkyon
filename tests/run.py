@@ -8613,6 +8613,30 @@ with sync_playwright() as p:
         check('m-lure-more (%s): είδος-στόχος από τη λίστα ειδών → chip· αποθήκευση act=wtd, sink 2.5, tsp· ξανανοίγει ίδια'%_lg,
               o['picker'] and o['chips']==[o['pn']] and o['saved'][0]=='wtd' and o['saved'][1]==2.5 and o['saved'][2]==[o['pn']] and o['edit'][0] and o['edit'][1]==[o['pn']], o)
         check('m-lure-more (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-lure-bag (Dinos 17/12 22:07): τσάντες = ομάδες κουτιών· φίλτρο στην έναρξη εξόδου
+    print('# m-lure-bag: Τσάντες στον Εξοπλισμό, φίλτρο στην έναρξη εξόδου')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__lb){sessionStorage.__lb=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'J1',type:'lure',name:'Jig A',kind:'jig',boxId:'jig',box:'Jigging',_u:1},{id:'C1',type:'lure',name:'Popper B',kind:'popper',boxId:'cast',box:'Ρίψεις',_u:2},{id:'S1',type:'lure',name:'Egi C',kind:'egi',boxId:'squid',box:'Καλαμάρι',_u:3}]));}")
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          const cat=[...document.querySelectorAll('.tkcat')].find(x=>x.classList.contains('ty-lure')); cat.click(); await W(600);
+          const bb=[...document.querySelectorAll('.ltka .btn')].find(x=>/Τσάντες|Bags/.test(x.textContent)); o.btn=!!bb; bb.click(); await W(500);
+          let s=top(); [...s.querySelectorAll('.btn.pri')].pop().click(); await W(500); s=top();
+          s.querySelector('input').value='Βαθιά'; [...s.querySelectorAll('.chip')].filter(x=>/Jigging|Καλαμάρι|Squid/.test(x.textContent)).forEach(x=>x.click()); await W(100);
+          [...s.querySelectorAll('.btn.pri')].pop().click(); await W(500);
+          o.bags=AK.lureBags.list().map(g=>[g.n,g.boxes.sort().join('+')]); o.row=(top().querySelector('.lbagr small')||{}).textContent||'';
+          document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(400);
+          location.hash='#map'; await W(1500); AK.tripStart(); await W(1500); s=top();
+          const det=s.querySelector('details.tlure'); if(det) det.open=true; await W(100);
+          const all=()=>[...s.querySelectorAll('.lbox .chip span')].map(x=>x.textContent);
+          o.before=all(); const bc=[...s.querySelectorAll('.lbagc .chip')].find(x=>/Βαθιά/.test(x.textContent)); o.bagChip=!!bc; if(bc) bc.click(); await W(100); o.after=all();
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
+        check('m-lure-bag (%s): «Τσάντες» → νέα τσάντα «Βαθιά» με Jigging + Καλαμάρι, γραμμή με τα κουτιά και «2 τεχνητά»'%_lg,
+              o['btn'] and o['bags']==[['Βαθιά','jig+squid']] and ('2' in o['row']), o)
+        check('m-lure-bag (%s): έναρξη εξόδου: πάτημα «👜 Βαθιά» → μόνο Jig A + Egi C (όχι Popper B)'%_lg,
+              o['bagChip'] and len(o['before'])==3 and sorted(x.split(' ·')[0] for x in o['after'])==['Egi C','Jig A'], o)
+        check('m-lure-bag (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

@@ -314,7 +314,24 @@ function draw(){
     var acts=h('div',{class:'ltka'});
     if(noBox.length&&!lArch) acts.append(h('button',{type:'button',class:'btn sm',text:T('Οργάνωσε ','Organise ')+noBox.length+T(' χωρίς κουτί',' without a box'),onclick:function(){ organise(noBox); }}));
     acts.append(h('button',{type:'button',class:'btn sm','aria-pressed':String(!!lPick),text:lPick?T('Τέλος επιλογής','Done selecting'):T('Επιλογή','Select'),onclick:function(){ lPick=lPick?null:{}; fill(); }}));
+    if(!lArch) acts.append(h('button',{type:'button',class:'btn sm',text:T('Τσάντες','Bags')+(B.lureBags.list().length?' · '+B.lureBags.list().length:''),onclick:function(){ bags(live); }})); /* m-lure-bag */
     return h('div',{class:'ltkbar'},tc,acts); }
+  /* m-lure-bag: τσάντες = ομάδες κουτιών· στην έναρξη εξόδου διαλέγεις τσάντα και φαίνονται μόνο τα τεχνητά των κουτιών της */
+  function bags(live){ var LBX=B.lureBox, LG=B.lureBags, sh, body=h('div',{class:'bform lbags'});
+    function boxes(){ return LBX.list(live).filter(function(b){ return b.c>0||b.def; }); }
+    function paint(){ var L=LG.list(); body.replaceChildren(h('small',{class:'sub',text:T('Μια τσάντα έχει πολλά κουτιά. Στην έναρξη εξόδου πατάς την τσάντα και βλέπεις μόνο τα τεχνητά της.','A bag holds several boxes. At trip start you tap the bag and see only its lures.')}));
+      L.forEach(function(g){ var n=live.filter(function(x){ return LG.has(g,x); }).length;
+        body.append(h('button',{type:'button',class:'li lbagr',onclick:function(){ edit(g); }},h('span',{class:'tx'},h('b',{text:g.n}),h('small',{text:g.boxes.map(function(k){ return LBX.label(k,live.filter(function(x){ return LBX.key(x)===k; })[0]); }).join(' · ')+' · '+n+' '+(n===1?T('τεχνητό','lure'):T('τεχνητά','lures'))})),B.icon('chev'))); });
+      body.append(h('button',{type:'button',class:'btn pri full',text:'+ '+T('Νέα τσάντα','New bag'),onclick:function(){ edit(null); }})); }
+    function edit(g){ var sel={}, sh2, nm=h('input',{type:'text',maxlength:'40',value:g?g.n:'',placeholder:T('π.χ. Βαθιά Λάτσι','e.g. Deep reef'),'aria-label':T('Όνομα τσάντας','Bag name')}), err=h('small',{class:'err'});
+      (g?g.boxes:[]).forEach(function(k){ sel[k]=1; });
+      var list=h('div',{class:'chips lchips',role:'group','aria-label':T('Κουτιά','Boxes')}); boxes().forEach(function(b){ var bt=h('button',{type:'button',class:'chip','aria-pressed':String(!!sel[b.k]),onclick:function(){ if(sel[b.k]) delete sel[b.k]; else sel[b.k]=1; bt.setAttribute('aria-pressed',String(!!sel[b.k])); }},h('span',{text:b.n}),h('i',{text:' '+b.c})); list.append(bt); });
+      var b2=h('div',{class:'bform'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('div',{class:'fld'},h('span',{text:T('Κουτιά μέσα στην τσάντα','Boxes in the bag')}),list),err,
+        h('button',{type:'button',class:'btn pri full',text:T('Αποθήκευση','Save'),onclick:function(){ var n=nm.value.trim(), ks=Object.keys(sel); if(!n){ err.textContent=T('Γράψε όνομα.','Enter a name.'); return; } if(!ks.length){ err.textContent=T('Διάλεξε τουλάχιστον ένα κουτί.','Pick at least one box.'); return; }
+          if(LG.save({id:g&&g.id,n:n,boxes:ks})===false){ if(B.storeFail) B.storeFail('bags'); return; } sh2.close(); paint(); fill(); B.toast(T('Αποθηκεύτηκε.','Saved.')); }}),
+        g?h('button',{type:'button',class:'btn full del',text:T('Διαγραφή τσάντας','Delete bag'),onclick:function(){ var prev=g; LG.del(g.id); sh2.close(); paint(); fill(); B.toast(T('Η τσάντα διαγράφηκε. Τα κουτιά και τα τεχνητά μένουν.','Bag deleted. Boxes and lures stay.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ LG.save(prev); paint(); fill(); }}); }}):null);
+      sh2=B.sheet({title:g?g.n:T('Νέα τσάντα','New bag'),body:b2,stack:true}); }
+    paint(); sh=B.sheet({title:T('Τσάντες','Bags'),body:body}); }
   function organise(list){ var LBX=B.lureBox, LTC=B.lureTech, by={}; list.forEach(function(x){ var k=LBX.auto(x.kind); by[k]=(by[k]||0)+1; }); var sh;
     var pv=LBX.DEF.filter(function(b){ return by[b[0]]; }).map(function(b){ return b[1]+' '+by[b[0]]; }).join(' · ');
     var body=h('div',{class:'bform'},h('p',{text:T('Τα ','The ')+list.length+T(' τεχνητά χωρίς κουτί μπαίνουν στο κουτί του είδους τους:',' lures without a box go into the box of their kind:')}),h('p',{class:'lorgp',text:pv}),
