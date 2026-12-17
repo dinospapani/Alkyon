@@ -47,5 +47,5 @@ test('C4/C5/D1–D6: προφίλ ως τον βυθό, ρεύμα με ώρα �
   assert.match(CL, /some\(function\(x\)\{ return x\.kn>=CALM; \}\)/);
   assert.match(F, /'Κύμα \(στο σημείο\)':'wave'/); assert.match(F, /'Πίεση \(ωμή\)':'pres'/); assert.match(F, /sort\(function\(a,b\)\{ return \(a\[2\]==='wide'\?1:0\)-\(b\[2\]==='wide'\?1:0\); \}\)/);
   assert.match(CSS, /\.bar\.tq\{grid-template-columns:9\.5em minmax\(0,1fr\) 4\.6em\}/); assert.match(M, /'tq lv'\+lvlK/);
-  assert.match(F, /var seaWarn=!!wzE\|\|!!warn1;/);
+  assert.match(F, /var seaWarn=!!wzE\|\|!!warn1\|\|stRed;/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-wx1: και η κόκκινη καταιγίδα */
 });
