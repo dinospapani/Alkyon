@@ -8587,6 +8587,32 @@ with sync_playwright() as p:
     _src={f:open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','v4',f),encoding='utf8').read() for f in ('bigtrip.js','help.js','alerts-view.js')}
     check('m-safety-ui: MOB = ένα πάτημα παντού (όχι «Κράτα πατημένο / παρατεταμένο»)· Ειδοποιήσεις χωρίς «όπως πριν την 1.14.169» και με «δεν είναι υπηρεσία έκτακτης ανάγκης»',
           'Κράτα πατημένο το MOB' not in _src['bigtrip.js'] and 'MOB με παρατεταμένο' not in _src['help.js'] and 'καμπές (όπως πριν την 1.14.169)' not in _src['alerts-view.js'] and 'as before 1.14.169' not in _src['alerts-view.js'] and 'δεν είναι υπηρεσία έκτακτης ανάγκης' in _src['alerts-view.js'], None)
+    # m-lure-more (Dinos 17/12 22:07, κριτική #14): Κίνηση, Μέγιστο βάθος, βύθιση στα σκληρά, είδη-στόχοι
+    print('# m-lure-more: Κίνηση, Μέγιστο βάθος, βύθιση, «Για ποια ψάρια»')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          document.querySelector('button[aria-label="Νέο κομμάτι"],button[aria-label="New item"]').click(); await W(700);
+          let sh=document.querySelector('.sheet.tkform'); sh.querySelector('.tkkind .tkpk[data-v="lure"]').click(); await W(1500);
+          const nm=[...sh.querySelectorAll('input')].find(i=>/Shimano/.test(i.placeholder)); nm.value='Fishus Espetit Jerk SP 85'; nm.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
+          [...sh.querySelectorAll('.tkcol')].find(x=>x.title==='Pink Yamame').click(); await W(300);
+          [...sh.querySelectorAll('.lrow')].filter(x=>!x.hidden)[2].click(); await W(200);
+          const g=sh.querySelector('.lfg[data-g="plug"]'); o.labels=[...g.querySelectorAll('.fld>span')].map(x=>x.textContent);
+          const act=[...g.querySelectorAll('select')].find(x=>[...x.options].some(op=>op.value==='wtd')); act.value='wtd'; act.dispatchEvent(new Event('change',{bubbles:true}));
+          const bu=[...g.querySelectorAll('select')].find(x=>[...x.options].some(op=>op.value==='susp')); o.sinkHid=g.querySelector('input[placeholder="δευτ./m"],input[placeholder="s/m"]').closest('.fld').hidden; bu.value='sink'; bu.dispatchEvent(new Event('change',{bubbles:true})); const sk=[...g.querySelectorAll('input')].find(x=>/s\/m|δευτ/.test(x.placeholder)); sk.value='2.5'; sk.dispatchEvent(new Event('input',{bubbles:true}));
+          sh.querySelector('.ltsp .ltspadd').click(); await W(1500); const ps=top(); const it=ps.querySelector('.sppick .list .li'); o.picker=!!it; const pn=it?it.querySelector('b').textContent:''; o.pn=pn; if(it) it.click(); await W(400);
+          o.chips=[...sh.querySelectorAll('.ltsp .chip[aria-pressed=true] span')].map(x=>x.textContent);
+          sh.querySelector('button[type=submit]').click(); await W(900);
+          const L=AK.store.raw('tackle').find(x=>x.type==='lure'&&/Espetit/.test(x.name)); o.saved=[L.act,L.sink,L.tsp&&L.tsp.map(x=>x.n)];
+          AK.tackleEdit(L.id); await W(1200); sh=[...document.querySelectorAll('.sheet.tkform')].pop(); o.edit=[[...sh.querySelectorAll('.lfg[data-g="plug"] select')].some(x=>x.value==='wtd'),[...sh.querySelectorAll('.ltsp .chip[aria-pressed=true] span')].map(x=>x.textContent)];
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
+        el=_lg=='el'
+        check('m-lure-more (%s): σκληρό τεχνητό: «Μέγιστο βάθος», «Κίνηση», βύθιση μόνο όταν βυθίζεται'%_lg,
+              ('Μέγιστο βάθος (m)' if el else 'Max depth (m)') in o['labels'] and ('Κίνηση' if el else 'Action') in o['labels'] and any(('Βύθιση' if el else 'Sink rate') in x for x in o['labels']) and o['sinkHid'], o)
+        check('m-lure-more (%s): είδος-στόχος από τη λίστα ειδών → chip· αποθήκευση act=wtd, sink 2.5, tsp· ξανανοίγει ίδια'%_lg,
+              o['picker'] and o['chips']==[o['pn']] and o['saved'][0]=='wtd' and o['saved'][1]==2.5 and o['saved'][2]==[o['pn']] and o['edit'][0] and o['edit'][1]==[o['pn']], o)
+        check('m-lure-more (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
