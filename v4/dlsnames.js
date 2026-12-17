@@ -33,7 +33,7 @@ function draw(){ map=M(); if(!map) return; if(!grp){ grp=L.layerGroup(); map.on(
      Πρώτα οι πιο σημαντικές (κόλποι/νησιά, μετά οι υπόλοιπες, με τη σειρά των δεδομένων)· όποια πέφτει πάνω σε ήδη τοποθετημένη κρύβεται. */
   var cand=[]; for(var i=0;i<DATA.length;i++){ var r0=DATA[i]; if(z<zMin(r0[4])||!bd.contains([r0[2],r0[3]])) continue; cand.push([zMin(r0[4]),i]); }
   cand.sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; });
-  var boxes=[], hit=function(q){ for(var k=0;k<boxes.length;k++){ var o=boxes[k]; if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]) return true; } return false; };
+  var boxes=[], fb=B.fcpBox&&B.fcpBox(); if(fb) boxes.push(fb); /* m-fcplace-pin: η ετικέτα του τόπου πρόγνωσης κερδίζει */ var hit=function(q){ for(var k=0;k<boxes.length;k++){ var o=boxes[k]; if(q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1]) return true; } return false; };
   for(var ci=0;ci<cand.length&&n<120;ci++){ var r=DATA[cand[ci][1]];
     var nm=EN&&r[1]?r[1]:r[0], big=r[4]==='b'||r[4]==='i', cp=map.latLngToContainerPoint([r[2],r[3]]), wpx=(big?0:11)+String(nm).length*(big?7.6:6.9), bx=[cp.x-5,cp.y-9,cp.x+wpx+4,cp.y+9];
     if(hit(bx)) continue; boxes.push(bx); n++;
@@ -63,7 +63,7 @@ B.dlsGet=function(path){ var C=B.cloud, s=C&&C.session&&C.session(); var local=f
   return (C.ensure?C.ensure().catch(function(){ return s; }):Promise.resolve(s)).then(function(s2){ return fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/storage/v1/object/authenticated/dls/'+path,{headers:{apikey:'sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA',Authorization:'Bearer '+(s2||s).access_token}}); })
     .then(function(r){ if(r.ok) return r; if(r.status===400||r.status===404) return r.text().then(function(t){ if(/bucket/i.test(t||'')) PRIV.off=true; /* δεν υπάρχει ακόμα το bucket */ return local(); },local); return local(); },local); };
 B.dlsImg=function(path){ return B.dlsGet(path).then(function(r){ return r.ok?r.blob():null; }).then(function(b){ return b?URL.createObjectURL(b):null; }).catch(function(){ return null; }); };
-B.dlsNames={ok:function(){ var t=dTest(); return t!=null?t:okNow; },gate:gate,on:function(){ return on&&B.dlsNames.ok(); },
+B.dlsNames={redraw:function(){ if(on&&okNow) draw(); } /* m-fcplace-pin: όταν αλλάζει το σημάδι του τόπου πρόγνωσης */,ok:function(){ var t=dTest(); return t!=null?t:okNow; },gate:gate,on:function(){ return on&&B.dlsNames.ok(); },
   set:function(v){ okNow=B.dlsNames.ok(); on=!!v&&okNow; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} try{ B.shallows&&B.shallows.on()&&B.shallows.set(true); }catch(e){} },
   hideOsm:function(r){ return on&&okNow&&inCy(r[2],r[3])&&!(r[4]==='i'&&r[5]>0.5)&&KEEP.indexOf(r[0])<0&&KEEP.indexOf(r[1])<0; },
   _keep:KEEP,_data:function(){ return load(); },draw:draw};

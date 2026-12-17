@@ -1815,3 +1815,15 @@ body.wxtopon .sbbg{background:var(--wt-bgs)!important}
 .mcbar .mbcx .cxage,.wxtop .wtl1 .cxage{font-weight:800;padding:0 5px;border-radius:7px;background:color-mix(in srgb,#f59e0b 32%,transparent)}
 html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underline}
 .cxsheet .cxbad{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--bad,#c0392b);color:#fff;font:800 12px/16px var(--font);text-align:center}
+/* m-fcplace-pin (17/12/2026): σημάδι του τόπου πρόγνωσης — στόχος (δαχτυλίδι + κέντρο) στο χρώμα του Δείκτη, ετικέτα με όνομα· διαφορετικό από την μπλε κουκκίδα GPS και το πορτοκαλί σημάδι */
+.mk.fcpmk{position:relative;cursor:pointer}
+.mk.fcpmk::before{content:'';position:absolute;left:-22px;top:-22px;width:44px;height:44px} /* περιοχή αφής 44 px */
+.mk.fcpmk .fcpt{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3px var(--idx-high),0 1px 5px rgba(0,0,0,.55);background:color-mix(in srgb,var(--idx-high) 18%,transparent)}
+.mk.fcpmk .fcpt i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--idx-high);box-shadow:0 0 0 2px #fff}
+.mk.fcpmk b{position:absolute;left:21px;top:-12px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;font:800 12px/14px var(--font);padding:5px 9px;border-radius:12px;background:var(--idx-high);color:var(--idx-ink);box-shadow:0 1px 4px rgba(0,0,0,.45)}
+:root[data-theme=sun] .mk.fcpmk b{background:#000;color:#fff;border:2px solid #fff}:root[data-theme=sun] .mk.fcpmk .fcpt{box-shadow:0 0 0 3px #000}
+.fcpsheet .fcpll{margin:0 2px 6px}
+.fcpsheet .fcpidx{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font:600 14px var(--font);color:var(--ink-2)}
+.fcpsheet .fcpsc{display:inline-grid;place-items:center;min-width:40px;height:32px;padding:0 8px;border-radius:10px;background:var(--idx-high);color:var(--idx-ink);font:800 17px var(--font)}
+.fcpsheet .fcpland{margin:0 2px 10px;padding:8px 10px;border-radius:10px;background:var(--gate-warn-bg);color:var(--ink);font:600 13px/1.35 var(--font);border-left:4px solid var(--gate-warn)}
+.fcpsheet .acts{margin-top:8px}
