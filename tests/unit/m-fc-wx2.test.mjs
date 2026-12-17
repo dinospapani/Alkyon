@@ -61,3 +61,9 @@ test('κάρτα εξόδου: «αισθ.» μόνο όταν το δείχνο
   const sec = CSS.slice(CSS.indexOf('/* m-fc-wx2 (17/12/2026)'));
   for (const m of sec.matchAll(/(?:font-size:|font:\s*\d+\s+)(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, m[0]);
 });
+
+test('Ημέρες (Dinos 15:38 «Ναι»): το chip και το φύλλο βροχής δεν ενώνουν ξεχωριστά διαστήματα', () => {
+  assert.ok(FV.includes('var rRng=function(f){ var rs=WX&&W?WX.runs(whs,WX.isRain):[];'));
+  assert.ok(FV.includes("rainTx=WXR.inW?'💧 '+rRng(") && FV.includes('+rRng(rngT)+'), 'chip και φύλλο');
+  assert.ok(!FV.includes("hh(WXR.inW.first.hr)+'–'+hh((WXR.inW.last.hr+1)%24)"), 'όχι πρώτο–τελευταίο');
+});
