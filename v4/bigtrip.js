@@ -45,8 +45,8 @@ function open(){
   var miss=h('button',{type:'button',class:'btb bt-miss'},h('span',{class:'bti',text:'✕'}),h('span',{text:T('Χάθηκε','Lost')}),h('b',{text:'0'}));
   var pest=h('button',{type:'button',class:'btb bt-pest'},h('span',{class:'bti',text:'🐡'}),h('span',{text:T('Λαγοκέφαλος','Toadfish')}),h('b',{text:'0'}));
   var mob=h('button',{type:'button',class:'btb bt-mob'},h('span',{class:'bti',text:'MOB'}),h('span',{text:T('Ένα πάτημα · ακύρωση 10″','One tap · 10″ to cancel')}));
-  fish.addEventListener('click',function(){ B.quickRec(false,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(fish); });
-  miss.addEventListener('click',function(){ B.quickRec(true,null,null,true); try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(miss); });
+  fish.addEventListener('click',function(){ if(!B.quickRec(false,null,null,true)) return; /* m-store-guard */ try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(fish); });
+  miss.addEventListener('click',function(){ if(!B.quickRec(true,null,null,true)) return; /* m-store-guard */ try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(miss); });
   pest.addEventListener('click',function(){ if(B.quickPest) B.quickPest('fish',null); flash(pest); });
   mob.addEventListener('click',function(){ if(B.mob) B.mob(); flash(mob); }); /* m-topcard-trip: ένα πάτημα, με «Ακύρωση» 10″ (όχι κράτημα) */
   /* quicklog 2β: τα 2 πρώτα είδη του «Ποιο ψάρι;» (στόχοι εξόδου πρώτοι) ως μεγάλα κουμπιά, ένα πάτημα· σταθερή σειρά σε όλη την έξοδο */
@@ -57,7 +57,7 @@ function open(){
   var anc=h('button',{type:'button',class:'btb btm bt-anc'},h('span',{class:'bti',text:'⚓'}),h('span',{class:'btal',text:T('Άγκυρα','Anchor')}));
   spot.addEventListener('click',function(){ var p=null; try{ p=B.lastPos(); }catch(e){}
     if(!p||typeof p.lat!=='number'){ B.toast(T('Δεν υπάρχει ακόμα θέση GPS. Δοκίμασε σε λίγο.','No GPS position yet. Try again shortly.')); return; }
-    var nm=T('Σημείο ','Spot ')+hm(Date.now()); B.store.save('spots',{name:nm,type:'',lat:+(+p.lat).toFixed(6),lon:+(+p.lon).toFixed(6),depth:null,notes:''});
+    var nm=T('Σημείο ','Spot ')+hm(Date.now()); if(!B.store.save('spots',{name:nm,type:'',lat:+(+p.lat).toFixed(6),lon:+(+p.lon).toFixed(6),depth:null,notes:''})) return; /* m-store-guard */
     try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){} flash(spot); B.toast(T('Αποθηκεύτηκε «','Saved “')+nm+T('». Όνομα και λεπτομέρειες από τον Χάρτη.','”. Name and details from the Map.'),5000); });
   anc.addEventListener('click',function(){ close(); var go=function(){ var b=document.querySelector('.ancbtn'); if(b) b.click(); else B.toast(T('Άνοιξε τον Χάρτη για την άγκυρα.','Open the Map for the anchor.')); };
     if(!/^#map/.test(location.hash||'')){ location.hash='#map'; setTimeout(go,1200); } else go(); });

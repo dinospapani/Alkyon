@@ -20,7 +20,8 @@ function T(el,en){ return EN?((typeof en==='string'&&en.indexOf('\u00ab')>=0)?en
 /* ---------- αποθήκευση ---------- */
 var ls={
   get:function(k,d){ try{ var v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
-  set:function(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  /* m-store-guard (17/12/2026): επιστρέφει true/false· πριν το σφάλμα (γεμάτος χώρος, ιδιωτική λειτουργία) χανόταν σιωπηλά και η φόρμα έλεγε «Αποθηκεύτηκε» */
+  set:function(k,v){ var j; try{ j=JSON.stringify(v); localStorage.setItem(k,j); return true; }catch(e){ try{ if(window.AK&&window.AK._lsFail) window.AK._lsFail(k,j?j.length:0,e); }catch(x){} return false; } },
   raw:function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 };
 /* εγγραφές (ψάρια, έξοδοι, σημεία, εξοπλισμός): μόνο ανάγνωση σε αυτή τη φάση· η κλασική έκδοση κάνει τον συγχρονισμό */

@@ -13,7 +13,7 @@ function tn(t){ var x=TYPES[t]||TYPES.net; return EN?x.en:x.el; }
 var SZ={ll:[T('Αγκίστρια','Hooks'),100,T(' ανά 100 αγκίστρια',' per 100 hooks')],net:[T('Μήκος δικτυού (m)','Net length (m)'),100,T(' ανά 100 m',' per 100 m')],trap:[T('Κλουβιά (κομμάτια)','Pots (pieces)'),1,T(' ανά κλουβί',' per pot')]};
 function szOf(it){ var v=+(it&&it.sz); return v>0&&v<100000?v:null; }
 function G(){ var g=ls.get(KEY,null); if(!g||!Array.isArray(g.items)) g={items:[],seq:{}}; if(!g.seq) g.seq={}; return g; }
-function put(g){ ls.set(KEY,g); B.emit('store',KEY); watch(); }
+function put(g){ if(ls.set(KEY,g)===false){ if(B.storeFail) B.storeFail('gear'); return false; } B.emit('store',KEY); watch(); return true; } /* m-store-guard */
 /* 1.10.4: εργαλείο από το ρολόι που το άλλαξες στο κινητό: μένει η αλλαγή του κινητού (δεν το ξαναγράφει ο συγχρονισμός) */
 function mine(it){ if(it&&it.src==='watch'){ it.edited=true; it._u=Date.now(); } }
 /* 1.10.4: σβήσιμο εργαλείου του ρολογιού: διαγραφή και στο cloud, για να μην ξαναέρθει με τον επόμενο συγχρονισμό */
@@ -332,7 +332,7 @@ function edit(id){
     if(sv){ x.set=x.set||{}; x.set.ta=sv; delete x.set.unknown; } if(hv&&x.haul) x.haul.ta=hv;
     var tt=nt.value.trim().slice(0,300); if(tt) x.notes=tt; else delete x.notes;
     var zv=parseInt(szI.value,10); if(zv>0&&zv<100000) x.sz=zv; else delete x.sz;
-    put(g); sh.close(); B.toast(T('Αποθηκεύτηκε.','Saved.')); });
+    if(!put(g)) return; sh.close(); B.toast(T('Αποθηκεύτηκε.','Saved.')); });
   var sh=B.sheet({title:T('Επεξεργασία εργαλείου','Edit gear'),body:f});
 }
 })();

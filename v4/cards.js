@@ -257,7 +257,7 @@ function costSheet(t,done){
   var s=tripStats(t); if(s.fish||s.kg) f.append(h('p',{class:'sub',text:T('Το κόστος ανά ψάρι και ανά κιλό φαίνεται στη λεπτομέρεια της εξόδου.','Cost per catch and per kilo shows in the trip details.')}));
   f.append(h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}));
   f.addEventListener('submit',function(ev){ ev.preventDefault(); var v={fuel:+ins.fuel.value||0,bait:+ins.bait.value||0,other:+ins.other.value||0}, nt=Object.assign({},t);
-    if(v.fuel||v.bait||v.other) nt.cost=v; else delete nt.cost; B.store.save('trips',nt); sh.close(); B.toast(T('Αποθηκεύτηκε.','Saved.')); if(done) done(nt); });
+    if(v.fuel||v.bait||v.other) nt.cost=v; else delete nt.cost; if(!B.store.save('trips',nt)) return; /* m-store-guard */ sh.close(); B.toast(T('Αποθηκεύτηκε.','Saved.')); if(done) done(nt); });
   var sh=B.sheet({title:T('Κόστος εξόδου','Trip cost'),body:f,focus:'input'});
 }
 
@@ -301,7 +301,7 @@ function recordNote(id,secs){ secs=secs||8; if(!navigator.mediaDevices||!navigat
     .catch(function(){ sh.close(); B.toast(T('Δεν δόθηκε άδεια μικροφώνου.','Microphone permission denied.')); }); }
 B.vnoteRecord=recordNote;
 /* χωρίς σήμα: γράφει αμέσως ψάρι (θέση, ώρα, συνθήκες) και ηχογράφηση για να το συμπληρώσεις μετά */
-function offlineLog(why){ if(!B.quickRec) return; var id=B.quickRec(false,null,null,true); try{ if(B.say) B.say(T('Χωρίς σήμα. Έγραψα το ψάρι, πες μου τι είναι.','No signal. Catch logged, tell me what it is.'),null,'vno',0); }catch(e){}
+function offlineLog(why){ if(!B.quickRec) return; var id=B.quickRec(false,null,null,true); if(!id) return; /* m-store-guard */ try{ if(B.say) B.say(T('Χωρίς σήμα. Έγραψα το ψάρι, πες μου τι είναι.','No signal. Catch logged, tell me what it is.'),null,'vno',0); }catch(e){}
   B.toast(T('Χωρίς σήμα: το ψάρι γράφτηκε. Πες είδος και βάρος και θα κρατηθούν ως ηχογράφηση.','No signal: catch logged. Say species and weight to record a note.')); setTimeout(function(){ recordNote(id,8); },900); return id; }
 B.voiceOffline=offlineLog;
 /* voice-offline (§18, 3/12/2026, μικρή εκδοχή): ψάρια με φωνητική σημείωση χωρίς είδος = «θέλουν συμπλήρωση».
@@ -450,9 +450,9 @@ function vcHandle(alts){ var now=Date.now(); if(now<VC.pauseTo||now-VC.last<4000
   if(B.lureVoice){ var lv=null; alts.some(function(a){ lv=B.lureVoice(a); return !!(lv&&lv.ok); }); if(lv&&lv.ok){ VC.last=now; return; } if(lv&&lv.ok===false){ VC.last=now; if(B.say) B.say(T('Δεν βρήκα τέτοιο τεχνητό','I did not find that lure'),null,'vlc0',0); return; } }
   var r=best(alts), q=null; alts.some(function(a){ q=qOf(a); return !!q; });
   if(q&&!(r&&r.species)){ VC.last=now; answer(q); return; }
-  if(r&&r.species&&(r.kg!=null||r.len!=null||r.cnt||VC_CATCH.test(t))){ VC.last=now; logParsed(r,false); var sp=spoken(r); if(B.say) B.say(sp+T('. Το έγραψα.','. Logged.'),null,'vcs',0); B.toast('🎤 '+sp+T(' · γράφτηκε. Πες «ακύρωση» αν είναι λάθος.',' · logged. Say “cancel” if wrong.')); return; }
-  if(VC_MISS.test(t)){ VC.last=now; VLAST={id:B.quickRec(true,null,null,true),t:now}; if(B.say) B.say(T('Χαμένο, το έγραψα','Lost one, logged'),null,'vcm',0); B.toast(T('🎤 Γράφτηκε χαμένο τσίμπημα','🎤 Bite logged')); }
-  else if(VC_CATCH.test(t)){ VC.last=now; VLAST={id:B.quickRec(false,null,null,true),t:now}; if(B.say) B.say(T('Το έγραψα','Logged'),null,'vcc',0); B.toast(T('🎤 Το ψάρι γράφτηκε στη θέση του δολώματος','🎤 Catch logged where the lure is')); } }
+  if(r&&r.species&&(r.kg!=null||r.len!=null||r.cnt||VC_CATCH.test(t))){ VC.last=now; if(!logParsed(r,false)) return; /* m-store-guard */ var sp=spoken(r); if(B.say) B.say(sp+T('. Το έγραψα.','. Logged.'),null,'vcs',0); B.toast('🎤 '+sp+T(' · γράφτηκε. Πες «ακύρωση» αν είναι λάθος.',' · logged. Say “cancel” if wrong.')); return; }
+  if(VC_MISS.test(t)){ VC.last=now; VLAST={id:B.quickRec(true,null,null,true),t:now}; if(!VLAST.id) return; /* m-store-guard */ if(B.say) B.say(T('Χαμένο, το έγραψα','Lost one, logged'),null,'vcm',0); B.toast(T('🎤 Γράφτηκε χαμένο τσίμπημα','🎤 Bite logged')); }
+  else if(VC_CATCH.test(t)){ VC.last=now; VLAST={id:B.quickRec(false,null,null,true),t:now}; if(!VLAST.id) return; /* m-store-guard */ if(B.say) B.say(T('Το έγραψα','Logged'),null,'vcc',0); B.toast(T('🎤 Το ψάρι γράφτηκε στη θέση του δολώματος','🎤 Catch logged where the lure is')); } }
 function vcLoop(){ if(!VC.on||!SR) return; if(Date.now()<VC.pauseTo){ setTimeout(vcLoop,1000); return; }
   var r; try{ r=new SR(); }catch(e){ VC.on=false; return; } r.lang=vlang(); r.continuous=true; r.interimResults=false; r.maxAlternatives=3; if(LOCAL) try{ r.processLocally=true; }catch(e){}
   r.onresult=function(e){ for(var i=e.resultIndex;i<e.results.length;i++){ var res=e.results[i]; if(!res.isFinal) continue; var alts=[]; for(var k=0;k<res.length;k++) alts.push(res[k].transcript); vcHandle(alts); } };

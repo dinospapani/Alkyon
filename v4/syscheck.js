@@ -75,6 +75,9 @@ var CHECKS=[
    return Promise.all([S.estimate(),S.persisted?S.persisted():Promise.resolve(null)]).then(function(a){ var e=a[0], mb=function(x){ return Math.round((x||0)/1048576); };
      var txt=mb(e.usage)+' MB'+(e.quota?T(' από ~',' of ~')+(e.quota>1073741824?B.num(e.quota/1073741824,1)+' GB':mb(e.quota)+' MB'):'');
      return a[1]===false?R('warn',txt+T(' · μπορεί να σβηστεί αν γεμίσει το κινητό',' · may be cleared if the phone runs low'),T('Πάτα «Προστασία δεδομένων».','Tap “Protect data”.'),{persist:1}):R('ok',txt+(a[1]?T(' · προστατευμένα',' · protected'):'')); }); }],
+ /* m-store-guard: το ημερολόγιο (ψάρια, έξοδοι, σημεία, εξοπλισμός) είναι στο localStorage, που έχει όριο ~5 εκατ. χαρακτήρες· στο 80% ήπια προειδοποίηση */
+ ['lsq',T('Χώρος ημερολογίου','Log storage'),function(){ var n=B.lsUsed?B.lsUsed()/2:0, pc=Math.min(100,Math.round(n/5e6*100)); var txt=pc+T('% του ορίου',' % of the limit')+' · '+B.num(n/1e6,1)+T(' εκατ. χαρακτήρες',' million characters');
+   return Promise.resolve(pc>=80?R('warn',txt,T('Κάνε αντίγραφο ασφαλείας και σβήσε παλιές διαδρομές ή ψάρια που δεν χρειάζεσαι.','Back up, then delete old tracks or catches you don’t need.')):R('ok',txt)); }],
  ['gps',T('Θέση (GPS)','Location (GPS)'),function(){ if(!navigator.permissions||!navigator.permissions.query) return Promise.resolve(R('off','–'));
    return navigator.permissions.query({name:'geolocation'}).then(function(p){ return p.state==='granted'?R('ok',T('Επιτρέπεται.','Allowed.')):p.state==='denied'?R('bad',T('Μπλοκαρισμένη.','Blocked.'),T('Ρυθμίσεις browser › Ιστότοποι › Τοποθεσία › επίτρεψε.','Browser settings › Sites › Location › allow.')):R('warn',T('Θα ρωτήσει την πρώτη φορά.','Will ask the first time.')); },function(){ return R('off','–'); }); }]
 ];

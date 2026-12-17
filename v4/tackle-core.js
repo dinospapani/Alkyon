@@ -128,8 +128,8 @@ B.backup={
     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
     return p.then(function(){ var g=ls.get('alkyon-gear',null);
       return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
-  exportAll:function(){
-    return B.backup.build(true).then(function(data){ var keys={length:data.nphotos};
+  exportAll:function(extra){ /* m-store-guard: extra = εγγραφή που δεν χώρεσε στο κινητό· μπαίνει στο αρχείο */
+    return B.backup.build(true).then(function(data){ var keys={length:data.nphotos}; try{ if(extra&&extra.obj&&Array.isArray(data[extra.k])) data[extra.k]=data[extra.k].filter(function(x){ return x.id!==extra.obj.id; }).concat([extra.obj]); }catch(e){}
       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
       /* native-files (1.14.134): μέσω B.saveFile· στην εφαρμογή ανοίγει το μενού αποθήκευσης. Αν ο χρήστης το κλείσει, δεν γράφεται «Τελευταίο αντίγραφο». */
       return B.saveFile(name,JSON.stringify(data),'application/json',T('Αντίγραφο ασφαλείας Alkyon','Alkyon backup')).then(function(how){

@@ -10,7 +10,7 @@ var KINDS=['spots','trips','bites','tackle'];
 
 /* ---------- εγγραφές ---------- */
 function raw(k){ var a=ls.get('alkyon-'+k,[]); return Array.isArray(a)?a:[]; }
-function put(k,a){ ls.set('alkyon-'+k,a); }
+function put(k,a){ return ls.set('alkyon-'+k,a)!==false; }
 function tombs(){ var a=ls.get('alkyon-tomb',[]); return Array.isArray(a)?a:[]; }
 function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
 /* 1.14.83: v4/syncmerge.js. Αν για οποιονδήποτε λόγο δεν φορτώθηκε, η αποθήκευση δουλεύει κανονικά και ο συγχρονισμός περιμένει (δεν χάνεται τίποτα). */
@@ -18,22 +18,32 @@ var SM=window.AKSync||{nextU:function(p,n){ return Math.max(+n||0,(+p||0)+1); },
 /* 1.14.83: το _u μιας αλλαγής είναι πάντα μεγαλύτερο από την έκδοση που αλλάζει (και από διαγραφή της), ώστε η σύγκρουση να λύνεται σωστά ακόμα και με λάθος ρολόι */
 function prevU(k,id,obj){ var p=id?raw(k).filter(function(x){ return x.id===id; })[0]:null, t=id?tombs().filter(function(x){ return x.k===k&&x.id===id; })[0]:null;
   return Math.max(p?(+p._u||0):0,obj&&+obj._u||0,t?(+t.u||0):0); }
-function save(k,obj){
+function save(k,obj,opt){
   var id=obj.id||newId(), data=Object.assign({},obj,{id:id,_u:SM.nextU(prevU(k,obj.id,obj),Date.now())});
   if(!obj.id&&!data.prof&&(k==='trips'||k==='bites')) data.prof=B.prof();
   if(k==='bites'&&B.lureSnapFix&&(data.tk||data.tkSp)) B.lureSnapFix(data); /* m-lure-hooks (κριτική #8): αντίγραφο των χαρακτηριστικών του τεχνητού εκείνης της στιγμής */
-  put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([data]));
+  /* m-store-guard: αν το κινητό αρνηθεί την εγγραφή, τίποτα δεν αλλάζει και επιστρέφει null (ποτέ ψεύτικο «Αποθηκεύτηκε») */
+  if(!put(k,raw(k).filter(function(x){ return x.id!==id; }).concat([data]))){ failed(k,Object.assign({},opt||{},{obj:data}),function(){ return save(k,obj,opt); }); return null; }
   ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&t.id===id); }));
   B.emit('store','alkyon-'+k); sched(); return id;
 }
-function remove(k,id){
+function remove(k,id,opt){
   var u=SM.nextU(prevU(k,id,null),Date.now());
-  put(k,raw(k).filter(function(x){ return x.id!==id; }));
+  if(!put(k,raw(k).filter(function(x){ return x.id!==id; }))){ failed(k,opt,function(){ return remove(k,id,opt); }); return false; }
   ls.set('alkyon-tomb',tombs().filter(function(t){ return !(t.k===k&&t.id===id); }).concat([{k:k,id:id,u:u}]));
   if(k==='bites'&&S()){ storage('DELETE','photos/'+S().uid+'/'+id+'.jpg').catch(function(){}); }
   B.emit('store','alkyon-'+k); sched();
 }
 function get(k,id){ return raw(k).filter(function(x){ return x.id===id; })[0]||null; }
+/* m-store-guard: μία ορατή ειδοποίηση όταν δεν γράφτηκε κάτι. opt.retry = τι κάνει το «Δοκίμασε ξανά» (π.χ. ξανά «Αποθήκευση» της φόρμας)· αλλιώς ξανά η ίδια εγγραφή.
+   opt.quiet = ο καλών δείχνει δικό του μήνυμα. Ένα φύλλο τη φορά. */
+var failSh=null;
+function failed(k,opt,again){ opt=opt||{}; try{ B.emit('storefail',{k:k}); }catch(e){} if(opt.quiet) return; if(failSh) return;
+  try{ var h=B.h, body=h('div',{class:'bform sgfail'},
+      h('p',{class:'p',text:T('Δεν ήταν δυνατή η αποθήκευση. Συνήθως έχει γεμίσει ο χώρος της εφαρμογής στο κινητό. Ελευθέρωσε λίγο χώρο (π.χ. κάνε αντίγραφο και σβήσε παλιές διαδρομές) και δοκίμασε ξανά. Ό,τι έγραψες είναι ακόμα στη φόρμα.','Could not save. Usually the app storage on your phone is full. Free some space (e.g. back up and delete old tracks) and try again. What you entered is still in the form.')}),
+      h('button',{type:'button',class:'btn pri full',text:T('Δοκίμασε ξανά','Try again'),onclick:function(){ var s0=failSh; failSh=null; try{ s0&&s0.close(); }catch(e){} setTimeout(function(){ if(opt.retry) opt.retry(); else { var r=again(); if(r) B.toast(T('Αποθηκεύτηκε.','Saved.')); } },60); }}),
+      h('button',{type:'button',class:'btn full',text:T('Αντίγραφο ασφαλείας τώρα','Back up now'),onclick:function(){ try{ B.backup.exportAll(opt.obj?{k:k,obj:opt.obj}:null).catch(function(){ B.toast(T('Το αντίγραφο δεν έγινε. Τα στοιχεία είναι ακόμα στη φόρμα.','The backup failed. Your entries are still in the form.'),6000); }); }catch(e){} /* ChatGPT P0: και η εγγραφή που δεν γράφτηκε */ }}));
+    failSh=B.sheet({title:T('Δεν αποθηκεύτηκε','Not saved'),body:body,stack:true,cls:'sgfailsh',onclose:function(){ failSh=null; }}); }catch(e){ try{ B.toast(T('Δεν αποθηκεύτηκε: ο χώρος της εφαρμογής στο κινητό γέμισε.','Not saved: the app storage on your phone is full.'),6000); }catch(x){} } }
 
 /* ---------- φωτογραφίες ---------- */
 var dbp=null;
@@ -262,6 +272,13 @@ function restoreRec(k,it){ var st=loadSt(), r=SM.restoreRec(st,k,it);
   if(r==='restored'){ storeSt(st); B.emit('store','alkyon-'+k); sched(); }
   else if(r==='new') save(k,it);
   return r; }
+B.storeFail=function(k,opt){ failed(k,opt||{},function(){ return null; }); };
+/* m-store-guard: κάθε άρνηση εγγραφής στο app_errors (μόνο κλειδί + μέγεθος, όχι περιεχόμενο/θέση)· το errlog κόβει τα ίδια μηνύματα */
+B._lsFail=function(k,n,e){ try{ if(window.AlkyonErr&&AlkyonErr.report&&!/^alkyon-v4-err/.test(k)) AlkyonErr.report('storage write refused '+String(k).replace(/[^a-z0-9-]/gi,'').slice(0,40),{src:'store.js',stack:'bytes '+(n|0)+' · '+((e&&e.name)||'')+' · used '+lsUsed()}); }catch(x){} };
+function lsUsed(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i), v=localStorage.getItem(k)||''; n+=(k.length+v.length)*2; } }catch(e){} return n; }
+B.lsUsed=lsUsed;
+/* m-store-guard: ζητά από το κινητό να μη σβήσει τα δεδομένα της εφαρμογής όταν γεμίσει (μία φορά ανά εκκίνηση, μόνο αν δεν είναι ήδη προστατευμένα) */
+setTimeout(function(){ try{ var S0=navigator.storage; if(S0&&S0.persisted&&S0.persist) S0.persisted().then(function(p){ if(!p) return S0.persist(); }).catch(function(){}); }catch(e){} },4000);
 B.store={shrinkOld:function(){ return shrinkOld(); },recountTrip:recountTrip,setsSync:setsSync,raw:raw,get:get,save:save,remove:remove,restoreRec:restoreRec,tombs:tombs,Photos:Photos,phKeys:phKeys,resize:resize,
 
   /* v31z542: τα ψάρια χωρίς τους λαγοκέφαλους· αυτοί χωριστά στο pests() */

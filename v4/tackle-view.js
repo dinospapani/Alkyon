@@ -83,7 +83,7 @@ function bites(){ return S().raw('bites').filter(function(b){ return !b.deleted&
 function bc(b){ return Math.max(1,Math.floor(+b.cnt)||1); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 function days(a,b){ return Math.round((Date.parse(b)-Date.parse(a))/86400000); }
-function put(o){ S().save('tackle',o); }
+function put(o,opt){ return S().save('tackle',o,opt); } /* m-store-guard: null = δεν γράφτηκε */
 /* 1.14.115 (βήμα 5): «Πρότεινέ το για τη βιβλιοθήκη» σε αποθηκευμένο κομμάτι που δεν είναι από τη βιβλιοθήκη (χωρίς σετ και ψαροντούφεκο).
    Στέλνει μόνο αφού το δει ο χρήστης (v4/tackle-suggest.js)· μετά το κομμάτι κρατά sug = ημερομηνία και το κουμπί γίνεται «Προτάθηκε ✓». */
 function sugBtn(e){ if(!e||LIBK.indexOf(e.type)<0||e.img) return null;
@@ -693,7 +693,7 @@ function form(it){
     if(libI&&!isSet) o.img=libI;
     if(e&&e.lost) o.lost=e.lost; if(isSet){ o.members=['rod','reel','line','leader'].map(function(k){ return mem[k].value; }).filter(Boolean); if(tkSel.value) o.tech=tkSel.value; }
     var ph=Promise.resolve(); if(newBlob){ o.photo=true; ph=S().Photos.put('tk-'+o.id,newBlob).then(function(){ urls['tk-'+o.id]=null; }); } else if(rmPh){ ph=S().Photos.del('tk-'+o.id).catch(function(){}); } else if(e&&e.photo) o.photo=true;
-    ph.catch(function(){}).then(function(){ put(o); sh.close(); draw(); B.toast(T('Αποθηκεύτηκε.','Saved.')); }); });
+    ph.catch(function(){}).then(function(){ if(!put(o)) return; /* m-store-guard: η φόρμα μένει ανοιχτή */ sh.close(); draw(); B.toast(T('Αποθηκεύτηκε.','Saved.')); }); });
   var sh=B.sheet({title:e?T('Επεξεργασία','Edit'):T('Νέο κομμάτι','New item'),body:f,cls:'tkform'}); /* 2/12/2026 (Dinos): χωρίς αυτόματο focus στο «Όνομα»· το πληκτρολόγιο έσπρωχνε τα εικονίδια «Είδος» προς τα πάνω */
 }
 

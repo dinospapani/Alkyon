@@ -112,13 +112,16 @@ function need(a,b){ return Math.max(12,Math.min(25,Math.max(+a[3]||0,+b[3]||0)))
    Αν σε 2′ από την έναρξη δεν έρθει τέτοια, δεχόμαστε ό,τι ≤ 60 m, όπως πριν, για να μη μείνει η έξοδος χωρίς διαδρομή. */
 var START_ACC=30, START_WAIT=120000;
 function startBad(pt){ var s=load(); return (+pt[3]||0)>START_ACC&&pt[2]-(+s.start||0)<START_WAIT; }
-function track(){ var s=load(); if(!s.active) return null; var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(t.pts)||t.id!==s.id){ t={id:s.id,pts:[],m:0}; ls.set('alkyon-track',t); } return t; }
+/* m-store-guard: αν το κινητό αρνηθεί την εγγραφή της διαδρομής, τα σημεία μένουν στη μνήμη (TMEM) και βγαίνει μία προειδοποίηση, όχι σε κάθε σημείο */
+var TMEM=null, TWARN=0;
+function tset(t){ if(ls.set('alkyon-track',t)!==false){ TMEM=null; return true; } TMEM=t; if(!TWARN){ TWARN=1; try{ B.toast(T('Ο χώρος της εφαρμογής γέμισε: η διαδρομή κρατιέται προσωρινά. Μην κλείσεις την εφαρμογή πριν τελειώσεις την έξοδο.','App storage is full: the track is kept for now. Don’t close the app before you end the trip.'),9000); }catch(e){} } return false; }
+function track(){ var s=load(); if(!s.active) return null; if(TMEM&&TMEM.id===s.id) return TMEM; var t=ls.get('alkyon-track',null); if(!t||!Array.isArray(t.pts)||t.id!==s.id){ t={id:s.id,pts:[],m:0}; ls.set('alkyon-track',t); } return t; }
 function onPos(p){ var c=p.coords; fixP={lat:c.latitude,lon:c.longitude,t:Date.now(),spd:c.speed,hd:c.heading}; /* 1.6.0: ταχύτητα/πορεία για τη συρτή */ onAnchor(c); if(load().active&&!(c.accuracy>60)){ if(B.hazardCheck) try{ B.hazardCheck(fixP); }catch(eh){} else if(B.loadScripts&&!onPos.hl){ onPos.hl=1; B.loadScripts(['shallows.js']).catch(function(){}); } } /* 1.14.9: στεριά/ρηχά/ξέρα μπροστά (φορτώνει το shallows.js και χωρίς χάρτη) */ var t=track(); if(!t) return; if(c.accuracy&&c.accuracy>60){ dgm('jsAcc'); return; }
   var pt=[+c.latitude.toFixed(6),+c.longitude.toFixed(6),Date.now(),Math.round(c.accuracy||0)], last=t.pts[t.pts.length-1];
   if(!last&&startBad(pt)){ dgm('jsStart'); B.emit('track'); return; }   /* trip-pos (1.14.138): η διαδρομή αρχίζει από την πρώτη ακριβή θέση */
   if(last){ var d=dist(last,pt); if(d<need(last,pt)){ dgm('jsNear'); B.emit('track'); return; } if(d>2000&&pt[2]-last[2]<20000){ dgm('jsJump'); return; } t.m+=d; }
   t.pts.push(pt); dgf(t); t.d.js=(t.d.js||0)+1; if(t.pts.length>3000){ t.pts=t.pts.filter(function(_,i){ return i%2===0||i===t.pts.length-1; }); t.d.half=(t.d.half||0)+1; }
-  ls.set('alkyon-track',t); B.emit('track'); }
+  tset(t); B.emit('track'); }
 function watch(){
   var s=load(), need=(s.active&&gpsOn())||!!anc();
   if(need&&wid==null&&navigator.geolocation){ try{ wid=navigator.geolocation.watchPosition(onPos,function(e){ if(e&&e.code===1){ ls.set('alkyon-gps','0'); ls.set('alkyon-gps-auto','1'); /* 1.8.31: κλειστό από άρνηση άδειας, όχι από εσένα → ξαναρωτάει στην επόμενη έξοδο */ B.toast(T('Δεν δόθηκε άδεια θέσης. Η διαδρομή απενεργοποιήθηκε.','Location permission denied. Route recording is off.')); } },{enableHighAccuracy:true,maximumAge:5000,timeout:30000}); }catch(e){} }
@@ -192,7 +195,7 @@ function trackTimes(dpts,tr,raw,st){ if(!(st>0)||!tr||tr.length<2) return null; 
     for(var k=j;k<raw.length&&+raw[k][2]<a1;k++){ if(dist(tr[i],raw[k])<=2*STOP_R) te=+raw[k][2]; }
     if(te-a0>=60000){ var ws=Math.round((te-st)/1000); if(ws>t[i]&&ws<=t[i+1]){ w[i]=ws; nw++; } } }
   return {t:t,w:nw?w:null}; }
-function takeTrack(endMs){ var s=load(), t=ls.get('alkyon-track',null), out=null;
+function takeTrack(endMs){ var s=load(), t=(TMEM&&TMEM.id===s.id)?TMEM:ls.get('alkyon-track',null), out=null; TMEM=null; TWARN=0; /* m-store-guard: και τα σημεία που έμειναν στη μνήμη */
   if(t&&t.id===s.id&&Array.isArray(t.pts)){ var dw=null, tr=null, eps=0;
     if(t.pts.length>1&&t.m>=100){ dw=dwell(t.pts); eps=6; tr=simplify(dw.pts,eps); while(tr.length>400&&eps<400){ eps*=1.6; tr=simplify(tr,eps); }
       out={km:Math.round(pathM(dw.pts)/100)/10,moving:(window.PP&&window.PP.movingFrom?window.PP.movingFrom(t.pts):undefined),track:tr.map(function(p){ return [+p[0].toFixed(5),+p[1].toFixed(5)]; })};
@@ -220,7 +223,7 @@ function nativeStart(s,up){ var n=NT(); if(!n||!s||!s.active||!s.hbk||!gpsOn()) 
     .then(function(r){ natSt(r&&r.ok?'ok':'no:'+String((r&&r.err)||'?').slice(0,20),up); },function(e){ natSt('err:'+String((e&&(e.code||e.message))||e||'?').slice(0,40),up); }); }
 /* 1.14.95: η έξοδος μόλις καταχωρήθηκε στον server ενώ η υπηρεσία τρέχει χωρίς διεύθυνση παλμού (SOS σε έξοδο χωρίς ειδοποίηση, ή σύνδεση σε λογαριασμό μέσα στην έξοδο) */
 function nativeSync(){ var s=load(); if(s.active&&NATW===s.id+'|0'&&hbWant(s)) nativeStart(s,true); }
-function natSt(v,up){ try{ var t=track(); if(t){ t.d=t.d||{}; t.d[up?'nu':'ns']=v; ls.set('alkyon-track',t); } else if(!up) NS0=v; }catch(e){} }
+function natSt(v,up){ try{ var t=track(); if(t){ t.d=t.d||{}; t.d[up?'nu':'ns']=v; tset(t); } else if(!up) NS0=v; }catch(e){} }
 var NS0='', MGE='';
 function nativeStop(){ var n=NT(); if(n) n.stop().catch(function(){}); }
 /* σημεία που κατέγραψε το native GPS όσο η οθόνη ήταν σβηστή: μπαίνουν στη διαδρομή με τη σειρά του χρόνου */
@@ -233,19 +236,19 @@ function mergeQ(){ var p=mfQ.then(function(){ return mergeFixes(); },function(){
    δεν έδινε θέση» από «η υπηρεσία σταμάτησε». */
 function svcCheck(n){ if(!n||!n.status) return Promise.resolve();
   return n.status().then(function(r){ var q=track(); if(!q||!r) return; q.d=q.d||{};
-    if(r.running) q.d.svcOn=Date.now(); else if(q.d.ns==='ok'&&!q.d.svcOff) q.d.svcOff=Date.now(); ls.set('alkyon-track',q); }).catch(function(){}); }
+    if(r.running) q.d.svcOn=Date.now(); else if(q.d.ns==='ok'&&!q.d.svcOff) q.d.svcOff=Date.now(); tset(q); }).catch(function(){}); }
 function mergeFixes(){ var n=NT(), s=load(); if(!n||!s.active) return Promise.resolve(0);
   var t=track(); if(!t) return Promise.resolve(0); var since=t.nat||s.start||0;
   return svcCheck(n).then(function(){ return n.fixes({id:s.id,since:since}); }).then(function(r){ var a=(r&&r.fixes)||[], q=track(); if(!q||q.id!==s.id) return 0;
     /* 21/11/2026: η διάγνωση της υπηρεσίας ανανεώνεται ΚΑΙ όταν δεν ήρθαν νέα σημεία (πριν έμενε η τελευταία με σημεία· ένα σταμάτημα δεν φαινόταν) */
-    if(!a.length){ if(r&&r.diag&&typeof r.diag==='object'){ dgf(q); q.d.n=r.diag; ls.set('alkyon-track',q); } return 0; }
+    if(!a.length){ if(r&&r.diag&&typeof r.diag==='object'){ dgf(q); q.d.n=r.diag; tset(q); } return 0; }
     var add=a.filter(function(f){ return f&&f.length>=3&&!(f[3]>60); }).map(function(f){ return [+(+f[0]).toFixed(6),+(+f[1]).toFixed(6),+f[2],Math.max(0,Math.round(+f[3]||0))]; });
     dgf(q); q.d.mg=(q.d.mg||0)+1; q.d.nat=(q.d.nat||0)+a.length; q.d.natAcc=(q.d.natAcc||0)+(a.length-add.length); if(r&&r.diag&&typeof r.diag==='object') q.d.n=r.diag;
-    if(!add.length){ ls.set('alkyon-track',q); return 0; } var all=q.pts.concat(add).sort(function(x,y){ return x[2]-y[2]; }), out=[], m=0, nr=0, jp=0;
+    if(!add.length){ tset(q); return 0; } var all=q.pts.concat(add).sort(function(x,y){ return x[2]-y[2]; }), out=[], m=0, nr=0, jp=0;
     var sb=0; all.forEach(function(p){ var last=out[out.length-1]; if(!last&&startBad(p)){ sb++; return; } if(last){ var d=dist(last,p); if(d<need(last,p)){ nr++; return; } if(d>2000&&p[2]-last[2]<20000){ jp++; return; } m+=d; } out.push(p); });
     q.d.mNear=(q.d.mNear||0)+nr; q.d.mJump=(q.d.mJump||0)+jp; if(sb) q.d.mStart=(q.d.mStart||0)+sb;
     if(out.length>3000){ out=out.filter(function(_,i){ return i%2===0||i===out.length-1; }); q.d.half=(q.d.half||0)+1; }
-    q.pts=out; q.m=m; q.nat=Math.max(since,add[add.length-1][2]); ls.set('alkyon-track',q); B.emit('track'); return add.length; }).catch(function(e){ dgm('mgErr'); MGE=String((e&&(e.code||e.message))||e||'?').slice(0,40); return 0; }); }
+    q.pts=out; q.m=m; q.nat=Math.max(since,add[add.length-1][2]); tset(q); B.emit('track'); return add.length; }).catch(function(e){ dgm('mgErr'); MGE=String((e&&(e.code||e.message))||e||'?').slice(0,40); return 0; }); }
 /* ---------- έξοδος ---------- */
 var timer=null, lastTrack=0, lastAct=0;
 function trackPos(){ var s=load(); if(!s.active) return Promise.resolve(); lastTrack=Date.now();
@@ -332,7 +335,7 @@ function back(endAt,merged){
     if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.trackT){ rec.trackT=tk.trackT; if(tk.trackW) rec.trackW=tk.trackW; } if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
     var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure;
     if(Array.isArray(s.tkLoss)&&s.tkLoss.length) rec.tkLoss=s.tkLoss.slice();   /* tackle-loss: οι απώλειες της εξόδου μένουν στην εγγραφή της */ /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
-    var id=B.store.save('trips',rec), gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
+    var id=B.store.save('trips',rec,{retry:function(){ keep(); }}); if(!id) return; /* m-store-guard: «Δοκίμασε ξανά» ξαναγράφει την έξοδο (η διαδρομή μένει στη μνήμη) */ var gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
     /* 1.6.1: πρώτα τα ψάρια χωρίς είδος (ένα πάτημα το καθένα), μετά η ερώτηση για τη θάλασσα */
     /* trip-summary (§16): στο τέλος των ερωτήσεων, η «Σύνοψη εξόδου» (Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις) */

@@ -8534,6 +8534,29 @@ with sync_playwright() as p:
               and o['edit'][1]=='4' and o['afterReset'][1]=='6' and o['saved2']==[{'t':'treble','n':'6'},False] and o['snap2']=={'t':'single','n':'4'}, o)
         check('m-lure-hooks (%s): λεπτομέρειες ψαριού «αγκίστρια τότε: Μονό #4»'%_lg, ('αγκίστρια τότε: Μονό #4' if el else 'hooks then: Single #4') in o['detail'], o)
         check('m-lure-hooks (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-store-guard (17/12/2026, απόφαση Dinos 21:24): όταν το κινητό αρνείται την εγγραφή, ποτέ ψεύτικο «Αποθηκεύτηκε», η φόρμα κρατά τα στοιχεία
+    print('# m-store-guard: γεμάτος χώρος → «Δεν αποθηκεύτηκε», η φόρμα μένει, «Δοκίμασε ξανά» γράφει μία φορά')
+    for _lg,_vp in (('el',(360,740)),('en',(390,844))):
+        c=ctx(b,lang=_lg); c.add_init_script("""(function(){ const o=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ if(window.__full&&/^alkyon-(bites|trips|spots|tackle|gear|track)$/.test(k)){ const e=new Error('quota'); e.name='QuotaExceededError'; throw e; } return o.call(this,k,v); }; })();
+          if(!sessionStorage.__sg){sessionStorage.__sg=1;localStorage.setItem('alkyon-spots',JSON.stringify([{id:'s1',name:'Α',lat:35,lon:32.4,_u:1}]));localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'t1',type:'lure',name:'Jig',kind:'jig',_u:1}]));}""")
+        pg=page(c); pg.set_viewport_size({'width':_vp[0],'height':_vp[1]}); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, S=AK.store, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), shut=()=>document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); });
+          const b0=S.raw('bites').length; o.b0=b0; window.__full=1;
+          o.api=[S.save('bites',{species:'X',date:'2026-12-01',time:'07:00'}),S.raw('bites').length,S.remove('spots','s1'),S.raw('spots').length,S.save('tackle',{id:'t1',type:'lure',name:'Jig 2'}),S.get('tackle','t1').name,AK.quickRec(false,null,null,true),S.raw('bites').length,S.save('trips',{sid:'x',date:'2026-12-01'}),S.raw('trips').length,S.save('spots',{name:'B',lat:35,lon:32}),S.raw('spots').length];
+          await W(300); const fs=top(); o.sheet=fs?fs.querySelector('h2,header')?.textContent||'':''; o.btns=fs?[...fs.querySelectorAll('.sgfail .btn')].map(x=>x.textContent):[]; shut(); await W(400);
+          AK.biteForm(); await W(1500); let s=top(); const i=s.querySelector('.spwrap input'); i.value='Ροφός'; i.dispatchEvent(new Event('input',{bubbles:true})); await W(300); i.blur(); await W(200);
+          s.querySelector('.bfsave').click(); await W(1800);
+          o.noOk=!document.querySelector('.ncsaved'); o.formOpen=!!s.closest('.sheet.on')||s.classList.contains('on'); o.kept=s.querySelector('.spwrap input').value; o.n0=S.raw('bites').length-b0;
+          const fs2=top(); o.fail2=!!fs2.querySelector('.sgfail'); window.__full=0; [...fs2.querySelectorAll('.sgfail .btn')][0].click(); await W(2500);
+          o.n1=S.raw('bites').length-b0; o.sp=S.raw('bites').slice(b0).map(b=>b.species); o.ok=!!document.querySelector('.ncsaved'); o.errs=(window.AlkyonErr?AlkyonErr.list():[]).filter(e=>/storage write refused/.test(e.msg)).length;
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:700])
+        el=_lg=='el'
+        check('m-store-guard (%s): save/remove/quickRec επιστρέφουν αποτυχία, τίποτα δεν αλλάζει, φύλλο «Δεν αποθηκεύτηκε» με «Δοκίμασε ξανά» / «Αντίγραφο ασφαλείας τώρα»'%_lg,
+              o['api']==[None,o['b0'],False,1,None,'Jig',None,o['b0'],None,0,None,1] and ('Δεν αποθηκεύτηκε' if el else 'Not saved') in o['sheet'] and len(o['btns'])==2, o)
+        check('m-store-guard (%s): νέο ψάρι με γεμάτο χώρο → όχι «✓», η φόρμα μένει με το «Ροφός», καμία εγγραφή'%_lg, o['noOk'] and o['formOpen'] and o['kept']=='Ροφός' and o['n0']==0 and o['fail2'], o)
+        check('m-store-guard (%s): «Δοκίμασε ξανά» μετά το άδειασμα → ένα ψάρι (όχι διπλό), «✓ Αποθηκεύτηκε», καταγραφή στο app_errors'%_lg, o['n1']==1 and o['sp']==['Ροφός'] and o['ok'] and o['errs']>=1, o)
+        check('m-store-guard (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

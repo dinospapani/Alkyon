@@ -532,7 +532,7 @@ function calibrate(){ var set=curSet(); if(!set) return; var m=memOf(set), rod=m
       set.cal={d:d,w:w,k:'sinker',t:Date.now()}; B.store.save('tackle',set); B.closeSheet(); castBox(); req(); drawMap(); }}))}); }
 /* αποθήκευση της γραμμής ως σημείο (θέση, κατεύθυνση, κλίμακα, σετ, βάρος) — ανοίγει έτοιμη την επόμενη φορά */
 function saveLine(){ if(!st) return; var set=curSet(), nm=T('Τομή ','Section ')+dirTxt(st.brg);
-  var id=B.store.save('spots',{name:nm,type:'',lat:+st.lat.toFixed(6),lon:+st.lon.toFixed(6),depth:null,notes:'',sect:{brg:Math.round(st.brg),L:st.L,set:set?set.id:null,w:st.w||null,k:st.wk||null}});
+  var id=B.store.save('spots',{name:nm,type:'',lat:+st.lat.toFixed(6),lon:+st.lon.toFixed(6),depth:null,notes:'',sect:{brg:Math.round(st.brg),L:st.L,set:set?set.id:null,w:st.w||null,k:st.wk||null}}); if(!id) return; /* m-store-guard */
   B.toast(T('Αποθηκεύτηκε ως σημείο: ','Saved as a spot: ')+nm+'. '+T('Ανοίγει έτοιμη όταν ανοίξεις Τομή εδώ.','It opens ready when you open a section here.'),4500); return id; }
 function savedLine(la,lo){ try{ var best=null; B.store.raw('spots').forEach(function(s){ if(s.deleted||!s.sect||typeof s.lat!=='number') return; var d=hav(la,lo,s.lat,s.lon); if(d<=15&&(!best||d<best.d)) best={d:d,s:s}; }); return best&&best.s; }catch(e){ return null; } }
 /* μικρή καμπύλη του Δείκτη ώρα-ώρα (ίδια τιμή με την Πρόγνωση· μόνο αν η πρόγνωση είναι για αυτό το μέρος) */

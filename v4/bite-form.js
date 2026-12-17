@@ -146,7 +146,7 @@ B.tkLossSheet=function(o){ o=o||{}; var S=st(), tripRec=o.trip?S.get('trips',o.t
 B.biteForm=function(edit,opt){
   try{ var oT=document.querySelector('.ncsaved'); if(oT) oT.remove(); }catch(x){} /* nc261: το μήνυμα της προηγούμενης αποθήκευσης δεν μένει πάνω από νέα φόρμα */
   if(opt&&!edit&&!opt.trip){ var otr=(opt.resume&&opt.resume.trip)||(opt.same&&opt.same.trip)||null; if(otr) opt=Object.assign({},opt,{trip:otr}); } /* nc261: ίδια έξοδος για «+ Ίδιο», «Αναίρεση» και επαναφορά */
-  try{ var dO=ls.get('alkyon-bf-draft',null); if(dO&&dO.open){ dO.open=0; ls.set('alkyon-bf-draft',dO); } }catch(x){} var formT=Date.now(), saving=false;
+  try{ var dO=ls.get('alkyon-bf-draft',null); if(dO&&dO.open){ dO.open=0; ls.set('alkyon-bf-draft',dO); } }catch(x){} var formT=Date.now(), saving=false, failOnce=false;
   var dep0=null;
   var trip0=null; try{ var sf00=ls.get('alkyon-safe',{})||{}; if(!edit&&sf00.active&&sf00.id) trip0=sf00.id; }catch(x){}
   var S=st(), all=S.bites(), e=edit||null, photos=[], phDirty=false, prof=e?(e.prof||'boat'):B.prof(), gearIt=opt&&opt.gear||(e&&e.gear&&B.gearOf?B.gearOf(e.gear):null);
@@ -1312,7 +1312,7 @@ B.biteForm=function(edit,opt){
       if(typeof lat==='number'&&typeof b.lat==='number'&&hvM(lat,lon,b.lat,b.lon)>150) return false; if((b.tk||[]).slice().sort().join(',')!==mine) return false; if(String(b.tech||'')!==String(techV||'')) return false; if(String(b.bait||'')!==bv) return false;
       var lk=function(L){ return L&&L.s?JSON.stringify([L.s,(L.st||[]).slice().sort()]):''; }; if(lk(b.line)!==lk(ln&&ln.s.some(Boolean)?ln:null)) return false; /* nc252: ίδια γραμμή και ίδια ★ */
       if(!!b.rel!==(stv==='rel')) return false; return true; }).sort(function(a,b){ return (b._u||0)-(a._u||0); })[0]||null; }catch(x){ return null; } }
-  function addTo(pv){ var o=Object.assign({},pv), n=cntGet(), k1=num(kg); o.cnt=(+pv.cnt||1)+n; if(k1!=null&&k1>0) o.kg=Math.round(((+pv.kg||0)+k1)*100)/100; delete o.kgEst; st().save('bites',o); saved=true; try{ ls.set('alkyon-nc-back',0); }catch(x){} if(!nextMode) ls.set(DRAFT,null);
+  function addTo(pv){ var o=Object.assign({},pv), n=cntGet(), k1=num(kg); o.cnt=(+pv.cnt||1)+n; if(k1!=null&&k1>0) o.kg=Math.round(((+pv.kg||0)+k1)*100)/100; delete o.kgEst; if(!st().save('bites',o,{retry:function(){ addTo(pv); }})) return; /* m-store-guard */ saved=true; try{ ls.set('alkyon-nc-back',0); }catch(x){} if(!nextMode) ls.set(DRAFT,null);
     B.toast(T('Έγινε '+o.cnt+' ψάρια στο ίδιο ('+(o.time||'')+').','Now '+o.cnt+' fish in that catch ('+(o.time||'')+').'),0); B.emit('store','alkyon-bites'); try{ recount(o.trip); }catch(x){} if(B.cloud&&B.cloud.session()) B.cloud.sync(false);
     if(nextMode) resetNext(); else sh.close(); }
   function lakeLa(n){ if(prof!=='lake') return ''; n=String(n||'').trim().toLowerCase(); return {'πέρκα':'Perca fluviatilis','perch':'Perca fluviatilis','λούτσος':'Esox lucius','τούρνα':'Esox lucius','pike':'Esox lucius'}[n]||''; } /* nc260: στη λίμνη τα ψάρια του γλυκού νερού */
@@ -1443,7 +1443,7 @@ B.biteForm=function(edit,opt){
       else { if(gUser.pick||gUser.set) aSet('tk',false); if(gUser.meth) aSet('tech',false); if(String(dep.value)!==dep0) aSet('depth',false); }
       if(!rec.tech) aSet('tech',false); if(!(rec.tk&&rec.tk.length)) aSet('tk',false); if(rec.depth==null) aSet('depth',false); /* nc251 */
       if(au.length) rec.auto=au; else delete rec.auto; }catch(x){}
-    saving=true; var oldKeys=e?S.phKeys(e):[], id=S.save('bites',rec); if(!e) mineAsk(rec);
+    saving=true; var oldKeys=e?S.phKeys(e):[], id=S.save('bites',rec,{retry:function(){ store(); }}); if(!id){ saving=false; failOnce=true; return; } /* m-store-guard: δεν γράφτηκε → η φόρμα μένει ανοιχτή με ό,τι έγραψες, όχι «Αποθηκεύτηκε» */ if(!e) mineAsk(rec);
     try{ if(window.AlkyonBiteWx&&!rec.gear) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e2){}
     var p=Promise.resolve();
     if(phDirty){ photos.forEach(function(b,i){ p=p.then(function(){ return S.Photos.put(i===0?id:id+'~'+i,b); }); }); oldKeys.forEach(function(k){ var m=k.indexOf('~'), ix=m<0?0:+k.slice(m+1); if(ix>=photos.length) p=p.then(function(){ return S.Photos.del(k); }); });
@@ -1463,6 +1463,7 @@ B.biteForm=function(edit,opt){
   var sh=B.sheet({title:e?T('Επεξεργασία ψαριού','Edit catch'):T('Νέο ψάρι','New catch'),body:form,focus:e||(opt&&opt.auto)?null:'input[list=bfSp]',cls:'bfsheet',stack:!!(opt&&opt.stack),onclose:onClose,
     inner:function(){ if(form.classList.contains('ncsrch')){ srch(false); try{ sp.blur(); }catch(x){} return true; } if(pad){ padClose(); return true; } if(!wwBox.hidden){ wwOpen(false); return true; }
       if(mapOv&&mapOv.parentNode){ try{ mapOv.remove(); }catch(x){} return true; } /* nc263: το «Πίσω» κλείνει πρώτα τον χάρτη */
+      if(failOnce&&!saved&&!saving&&!dropOk){ B.ask(T('Το ψάρι δεν αποθηκεύτηκε. Να χαθεί;','This catch was not saved. Discard it?'),[T('Ναι, να χαθεί','Yes, discard'),T('Συνέχεια','Keep editing')],true,true).then(function(y){ if(y){ dropOk=true; sh.close(false,'user'); } }); return true; } /* m-store-guard (ChatGPT P0) */
       if(e&&!saved&&!saving&&!save.disabled&&snap0&&!dropOk&&fSnap()!==snap0){ B.ask(T('Να χαθούν οι αλλαγές σε αυτό το ψάρι;','Discard the changes to this catch?'),[T('Ναι, να χαθούν','Yes, discard'),T('Συνέχεια','Keep editing')],true,true).then(function(y){ if(y){ dropOk=true; sh.close(false,'user'); } }); return true; } return false; }}); /* nc263: το ✕ στην επεξεργασία ρωτά πριν χαθούν οι αλλαγές */
   var snap0='', dropOk=false; function fSnap(){ try{ return JSON.stringify([sp.value,kg.value,len.value,notes.value,tech.value,bait.value,rel.checked,miss.checked,priv.checked,cntGet(),when.value,where.value,dep.value,wA.value,wB.value,snk.value,szV,tkSel.slice().sort().join(','),tkLost.join(','),rigSel,bol,lkSel,bForm,bState,phDirty]); }catch(x){ return ''; } } /* τιμές με όνομα (όχι σειρά στο DOM) */
   if(e) setTimeout(function(){ snap0=fSnap(); },900); /* newcatch-a: ✕ / Πίσω κλείνουν πρώτα το πληκτρολόγιο ή το «Πότε & πού» */
@@ -1507,7 +1508,7 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   if(!miss&&B.gearTag) B.gearTag(rec);
   var lask=B.lureAssign?B.lureAssign(rec,miss,tms||null):null; /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
   if(!at&&pf.q!=='map'){ rec.posq=pf.q; if(pf.q==='old') rec.posOld=1; }   /* trip-pos (1.14.138): πόσο φρέσκια ήταν η θέση */
-  var id=S.save('bites',rec); rec.id=id;
+  var id=S.save('bites',rec); if(!id) return null; /* m-store-guard: φαίνεται το «Δεν αποθηκεύτηκε», όχι το «✓» */ rec.id=id;
   if(pf.q!=='live'&&pf.q!=='map') posRefine(id,tms);
   if(lask&&lask.ask&&B.lureAsk) setTimeout(function(){ B.lureAsk(id,lask.ask,miss); },quiet?150:900); /* δύο καλάμια: «Με ποια;» */
   try{ if(window.AlkyonBiteWx) AlkyonBiteWx.ensure(Object.assign({},rec,{id:id})); }catch(e){}
