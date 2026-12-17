@@ -1462,6 +1462,8 @@ B.meSheet=function(){ try{ return meSheet(); }catch(e){ return false; } };
 B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc).slice(0,24); if(!hs.length) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){}
   var due=ts&&ts.active&&ts.due?ts.due:null, bad=null; for(var i=0;i<hs.length;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } }
   var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; };
+  /* m-safety-ui (17/12/2026, οθόνη 09: «Χαλάει 19:00 — γύρνα ως 18:30» στις 20:57): ώρες που πέρασαν δεν μετρούν· η τρέχουσα ώρα είναι το «τώρα» */
+  var nw=Date.now(); hs=hs.filter(function(q){ return ms(q)+3600000>nw; }); if(!hs.length) return null; bad=null; for(var j=0;j<hs.length;j++){ if(hs[j].safe===false){ bad=hs[j]; break; } }
   if(!bad) return {ok:true,until:null,hrs:hs.length};
   var bms=ms(bad); return {ok:bad!==hs[0]&&!(due&&bms<=due)?true:false,now:bad===hs[0],at:bad.t.slice(11,13)+':00',beforeDue:!!(due&&bms<=due),what:meOver(bad),ms:bms}; };
 var mcBarT=null, mcBarRaf=0;

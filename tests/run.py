@@ -8557,6 +8557,36 @@ with sync_playwright() as p:
         check('m-store-guard (%s): νέο ψάρι με γεμάτο χώρο → όχι «✓», η φόρμα μένει με το «Ροφός», καμία εγγραφή'%_lg, o['noOk'] and o['formOpen'] and o['kept']=='Ροφός' and o['n0']==0 and o['fail2'], o)
         check('m-store-guard (%s): «Δοκίμασε ξανά» μετά το άδειασμα → ένα ψάρι (όχι διπλό), «✓ Αποθηκεύτηκε», καταγραφή στο app_errors'%_lg, o['n1']==1 and o['sp']==['Ροφός'] and o['ok'] and o['errs']>=1, o)
         check('m-store-guard (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-safety-ui (17/12/2026, απόφαση Dinos 21:24): MOB μία οδηγία + άμεση ένδειξη, ώρα επιστροφής 24ωρη «Σήμερα/Αύριο», κατάσταση επαφής, SOS ορατό
+    print('# m-safety-ui: MOB αμέσως με την ηλικία της θέσης, «Σήμερα · 23:57», «✓/✗ επαφή», SOS κάτω από την κάρτα εξόδου, κείμενα')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.9,'longitude':32.3})
+        c.add_init_script("if(!sessionStorage.__su){sessionStorage.__su=1;localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.9001,lon:32.3001,t:Date.now()-40000}));}")
+        c.add_init_script("(function(){ const G=navigator.geolocation; if(!G) return; G.watchPosition=function(){ return 1; }; G.clearWatch=function(){}; G.getCurrentPosition=function(ok,er){ if(window.__geoOn) setTimeout(function(){ ok({coords:{latitude:34.9,longitude:32.3,accuracy:5,speed:null,heading:null},timestamp:Date.now()}); },800); else setTimeout(function(){ er&&er({code:3,message:'timeout'}); },50); }; })();")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          window.__geoOn=1; const n0=AK.mobs().length; AK.mob(); await W(250); const bar=document.querySelector('.mobok'); o.mobFast=!!bar&&AK.mobs().length===n0+1; o.mobTxt0=bar?bar.textContent:'';
+          await W(2500); o.mobTxt1=(document.querySelector('.mobok .mobpos')||{}).textContent||''; const mm=AK.mobs().slice(-1)[0]; o.mobAge=mm&&mm.age; o.mobLat=mm&&mm.lat;
+          document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(400);
+          AK.tripStart(); await W(1200); let s=top(); o.cline=(s.querySelector('.tcontact small')||{}).textContent||''; o.tout=(s.querySelector('.ttout')||{}).textContent||'';
+          document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(300);
+          localStorage.setItem('alkyon-safe',JSON.stringify(Object.assign({},JSON.parse(localStorage.getItem('alkyon-safe')||'{}'),{active:true,id:'trip-su',start:Date.now()-3600e3,due:Date.now()+3*3600e3,prof:'boat'})));
+          AK.tripSheet(); await W(900); s=top(); const card=s.querySelector('.tripcard'); o.card=card?card.querySelector('b').textContent:''; o.tc=(card&&card.querySelector('.tcline')||{}).textContent||''; o.sosNext=!!card&&!!card.nextElementSibling&&card.nextElementSibling.classList.contains('sos');
+          o.sosVis=(()=>{ const b=s.querySelector('.btn.sos'); if(!b) return false; const r=b.getBoundingClientRect(); return r.top>0&&r.bottom<=innerHeight; })();
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:700])
+        el=_lg=='el'
+        check('m-safety-ui (%s): MOB < 300 ms με σημάδι και την ηλικία της θέσης («θέση πριν 4x″»), μετά φρέσκια θέση κοντά στη στιγμή του MOB (age 0, ±m ακρίβεια)'%_lg,
+              o['mobFast'] and re.search(r'θέση πριν 4\d″' if el else r'position 4\d″ ago',o['mobTxt0']) and o['mobAge']==0 and abs(o['mobLat']-34.9)<0.00005 and (('θέση τη στιγμή του MOB' if el else 'position at the MOB moment') in o['mobTxt1'] or re.search(r'θέση πριν [1-3]″|position [1-3]″ ago',o['mobTxt1'])) and '±5 m' in o['mobTxt1'], o)
+        check('m-safety-ui (%s): Έναρξη: «✗ Χωρίς λογαριασμό: μόνο υπενθύμιση» και ώρα «Σήμερα/Αύριο · ΩΩ:ΛΛ · 4 h 00′» (24ωρο)'%_lg,
+              o['cline'].startswith('✗') and re.search(r'(Σήμερα|Αύριο|Today|Tomorrow) · \d\d:\d\d · [34] h \d\d′',o['tout']) and 'AM' not in o['tout'] and 'PM' not in o['tout'], o)
+        check('m-safety-ui (%s): ενεργή έξοδος: «Επιστροφή: Σήμερα/Αύριο · ΩΩ:ΛΛ», γραμμή επαφής ✗, SOS αμέσως κάτω από την κάρτα και ορατό'%_lg,
+              re.search(r'(Επιστροφή: |Back by: )(Σήμερα|Αύριο|Today|Tomorrow) · \d\d:\d\d',o['card']) and o['tc'].startswith('✗') and o['sosNext'] and o['sosVis'], o)
+        check('m-safety-ui (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    import subprocess as _spu
+    _src={f:open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','v4',f),encoding='utf8').read() for f in ('bigtrip.js','help.js','alerts-view.js')}
+    check('m-safety-ui: MOB = ένα πάτημα παντού (όχι «Κράτα πατημένο / παρατεταμένο»)· Ειδοποιήσεις χωρίς «όπως πριν την 1.14.169» και με «δεν είναι υπηρεσία έκτακτης ανάγκης»',
+          'Κράτα πατημένο το MOB' not in _src['bigtrip.js'] and 'MOB με παρατεταμένο' not in _src['help.js'] and 'καμπές (όπως πριν την 1.14.169)' not in _src['alerts-view.js'] and 'as before 1.14.169' not in _src['alerts-view.js'] and 'δεν είναι υπηρεσία έκτακτης ανάγκης' in _src['alerts-view.js'], None)
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

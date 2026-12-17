@@ -1,7 +1,7 @@
 /* Alkyon 4 · Μεγάλα κουμπιά κατά την έξοδο (v31z545)
    Για βρεγμένα χέρια, γάντια και κύμα: μία οθόνη με 4 μεγάλα κουμπιά (Ψάρι, Χάθηκε, Λαγοκέφαλος, MOB), 2 μεσαία (Σημείο, Άγκυρα· στάδιο 5) και τα βασικά
    (ώρα, ώρα επιστροφής, απόσταση από το λιμάνι, άνεμος). Το «Ψάρι» καταγράφεται αμέσως· το είδος συμπληρώνεται μετά από το Ημερολόγιο.
-   Το MOB θέλει παρατεταμένο πάτημα (1 δευτ.), για να μη γίνεται κατά λάθος. */
+   Το MOB θέλει ένα πάτημα, με «Ακύρωση» για 10″ (m-topcard-trip· m-safety-ui 17/12: ίδιο κείμενο παντού). */
 (function(){
 'use strict';
 var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, el=null, tm=null;
@@ -68,7 +68,7 @@ function open(){
     h('div',{class:'btinfo'}),h('button',{type:'button',class:'btcur',hidden:true,onclick:function(){ if(B.curSheet&&curR) B.curSheet(curR); }},h('i',{'aria-hidden':'true',text:'🌊'}),h('span'),h('b',{'aria-hidden':'true',text:'›'})),B.lureStrip?B.lureStrip(paint):null,h('div',{class:'btgrid'},fish,miss,pest,hasMob?mob:spot),hasMob?h('div',{class:'btrow'+(hasAnc?'':' one')},spot,hasAnc?anc:null):null,spRow, /* quicklog 2β: κάτω, κοντά στον αντίχειρα */
     /* v31z550: φωνή — «τρία λαβράκια ενάμισι κιλό με γαρίδα», «χάθηκε», «λαγοκέφαλος» */
     B.voice&&B.voice.ok?h('button',{type:'button',class:'btb bt-voice',onclick:function(){ B.voice.log(); }},h('span',{class:'bti',html:B.voice.MIC}),h('span',{text:T('Πες το: «λαβράκι δύο κιλά»','Say it: “sea bass two kilos”')})):null,
-    h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή.','Species and details are added later from the Logbook or by voice.')+(hasMob?T(' Κράτα πατημένο το MOB για 1 δευτερόλεπτο.',' Hold MOB for 1 second.'):'')}));
+    h('p',{class:'btfoot',text:T('Το είδος και οι λεπτομέρειες συμπληρώνονται μετά από το Ημερολόγιο ή με τη φωνή.','Species and details are added later from the Logbook or by voice.')+(hasMob?T(' MOB: ένα πάτημα, και 10″ για «Ακύρωση» αν το πάτησες κατά λάθος.',' MOB: one tap, with 10″ to “Cancel” if you tapped it by mistake.'):'')}));
   /* fixes-1206b (1.14.171, Dinos 21:36: λαβές αντιγραφής στο Android): κανένα παρατεταμένο πάτημα δεν ξεκινά επιλογή κειμένου ή μενού αντιγραφής */
   ['selectstart','contextmenu'].forEach(function(n){ el.addEventListener(n,function(e){ var tg=e.target; if(!(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA'))) e.preventDefault(); }); });
   try{ var sel0=window.getSelection&&window.getSelection(); if(sel0) sel0.removeAllRanges(); }catch(e){}
