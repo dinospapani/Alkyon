@@ -5832,9 +5832,9 @@ with sync_playwright() as p:
     _fcl="()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(!d) return null; const ch=[...d.querySelectorAll('.chl button')]; return {n:ch.length,on:ch.filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.dataset.k),dis:ch.filter(x=>x.disabled).map(x=>x.dataset.k),sk:[...d.querySelectorAll('svg.pwc text.sk')].map(x=>x.getAttribute('class').split(' ').pop()),pl:d.querySelectorAll('svg.pwc path.pl').length,hl:d.querySelector('.hline')?d.querySelector('.hline').innerText:'',good:d.querySelector('.pwgood')?d.querySelector('.pwgood').innerText:'',ls:localStorage.getItem('alkyon-v4-fclayers'),fish:localStorage.getItem('alkyon-v4-chlayers')}; }"
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
     pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
-    r0=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
-    check('fc-layers: 11 κουμπιά κάτω από το εύρος· ανοιχτά Πίεση, Άνεμος, Φεγγάρι, Παλίρροια, Κύμα· λωρίδα κύματος στο γράφημα· «Επόμενες καλές ώρες σελήνης» μένει',
-          r0 and r0['n']==11 and sorted(r0['on'])==sorted(['press','wind','moon','tide','wave']) and r0['sk']==['wave'] and r0['pl']>=1 and 'Επόμενες καλές ώρες σελήνης' in r0['good'], r0)
+    r0=poll(pg,_fcl,lambda x: x and x['n']==12, 8000)   # m-fc-wx2 (δηλωμένη αλλαγή test): 12 επιλογές (νέα «Θερμ. αέρα», κλειστή)
+    check('fc-layers: 12 κουμπιά κάτω από το εύρος· ανοιχτά Πίεση, Άνεμος, Φεγγάρι, Παλίρροια, Κύμα· λωρίδα κύματος στο γράφημα· «Επόμενες καλές ώρες σελήνης» μένει',
+          r0 and r0['n']==12 and sorted(r0['on'])==sorted(['press','wind','moon','tide','wave']) and r0['sk']==['wave'] and r0['pl']>=1 and 'Επόμενες καλές ώρες σελήνης' in r0['good'], r0)
     pg.click("details.fold[data-k=pw] .chl button[data-k=sst]"); pg.wait_for_timeout(600); pg.click("details.fold[data-k=pw] .chl button[data-k=press]"); pg.wait_for_timeout(600)
     r1=pg.evaluate(_fcl)
     pg.click("details.fold[data-k=pw] .chl button[data-k=wshift]"); pg.wait_for_timeout(600); r1b=pg.evaluate("()=>[document.querySelector('details.fold[data-k=pw] .chl button[data-k=wshift]').getAttribute('aria-pressed'),AlkyonBiteWx.windShifts([{t:0,d:10,w:8},{t:3600000,d:20,w:8},{t:7200000,d:40,w:8},{t:10800000,d:90,w:8}]).length]")
@@ -5842,12 +5842,12 @@ with sync_playwright() as p:
     check('fc-layers: πάτημα Νερό → λωρίδα νερού και «νερό … °C» στις ετικέτες· Πίεση κλείνει· η επιλογή μένει χωριστά από το ψάρι',
           r1 and 'sst' in r1['sk'] and 'νερό' in r1['hl'] and r1['pl']==0 and '"sst":1' in (r1['ls'] or '') and '"press":0' in (r1['ls'] or '') and r1['fish'] is None, r1)
     pg.reload(); pg.wait_for_timeout(5000); pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
-    r2=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
+    r2=poll(pg,_fcl,lambda x: x and x['n']==12, 8000)
     check('fc-layers: μετά την επανεκκίνηση οι ίδιες στρώσεις', r2 and 'sst' in r2['on'] and 'press' not in r2['on'], r2)
     check('fc-layers: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,prof='lake'); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
     pg.evaluate("()=>{const d=document.querySelector('details.fold[data-k=pw]'); if(d) d.open=true;}")
-    r3=poll(pg,_fcl,lambda x: x and x['n']==11, 8000)
+    r3=poll(pg,_fcl,lambda x: x and x['n']==12, 8000)
     check('fc-layers: λίμνη: Κύμα, Νερό, Ρεύμα, Παλίρροια γκρι (χωρίς δεδομένα θάλασσας), καμία λωρίδα θάλασσας',
           r3 and all(k in r3['dis'] for k in ['wave','sst','cur','tide']) and not r3['sk'] and not pg._errs, [r3,pg._errs]); c.close()
 
@@ -8159,6 +8159,52 @@ with sync_playwright() as p:
     _wxS[0]='a'; c=ctx(b); c.add_init_script(_wxI); c.route('**/*open-meteo.com/**',_wxRoute); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5500)
     r=poll(pg,_wxQ,lambda r: r and r['cls'],6000); tw=pg.evaluate("()=>[...document.querySelectorAll('.fca .fcat')].map(x=>{ const b=x.querySelector('b'); return b?b.scrollWidth-b.clientWidth:0; })")
     check('m-fc-wx1: 360×780 — λωρίδα χωρίς υπερχείλιση, οι τιμές των πλακιδίων χωράνε', r and r['ov']<=1 and max(tw)<=1 and not pg._errs, [r and r['ov'],tw,pg._errs]); c.close()
+    print('# m-fc-wx2 (Dinos 17/12 14:25 «Ναι»): Ανάλυση › Καιρός — ζώνη ⚡ πιθανή σε όλα τα πάνελ, βροχή mm/ώρα + ομίχλη, Θερμ. αέρα, επιλογές σε ομάδες 12/12, γραμμή κλειστού πάνελ, κάρτα εξόδου')
+    _w2Q=r'''async(o0)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), q=s=>document.querySelector(s), o={}; for(let i=0;i<30&&!q('.fca .fcadet');i++) await W(200); if(!q('.fca .fcadet')) return null;
+      AK.fcDetails('wx'); await W(1200); for(let i=0;i<40&&!q('.fcan svg.pwc');i++) await W(200); const p=q('.fcan .fbpane'); if(!p) return o;
+      const sv=p.querySelector('svg.pwc'); o.tsb=[...sv.querySelectorAll('rect.tsb')].map(x=>x.getAttribute('class')); o.tsl=[...sv.querySelectorAll('text.tsl')].map(x=>x.textContent);
+      if(o.tsb.length){ const r=sv.querySelector('rect.tsb'), top=+r.getAttribute('y'), hh=+r.getAttribute('height'), vb=sv.viewBox.baseVal.height; o.tsSpan=[top,top+hh,vb]; }
+      o.cap=(p.querySelector('.pwtsn')||{}).textContent||''; o.dayNo=[...document.querySelectorAll('.dstrip .dtile .dsc')].some(x=>x.textContent==='⛔'); o.btn=(p.querySelector('.fcobtn')||{}).textContent||'';
+      o.offSky=[...p.querySelectorAll('.fcoff .fcofr')].map(x=>x.innerText).filter(t=>/Σύννεφα|Cloud/.test(t));
+      o.xw=(p.querySelector('.fcanexit .fcanxw')||{}).innerText||''; o.xwRed=!!p.querySelector('.fcanexit .fcanxw .xs.red');
+      const add=p.querySelector('.fcoff .fcoadd[data-k=sky]'); if(add){ add.click(); await W(900); }
+      const p2=q('.fcan .fbpane'), s2=p2.querySelector('svg.pwc'); o.sk=[...s2.querySelectorAll('text.sk')].map(x=>x.getAttribute('class').split(' ').pop());
+      o.rn=[...s2.querySelectorAll('rect.rn')].map(x=>x.getAttribute('class')); o.rnl=s2.querySelectorAll('line.rnl').length; o.rnt=[...s2.querySelectorAll('text.rnt')].map(x=>x.textContent); o.fog=s2.querySelectorAll('rect.fgc').length;
+      /* άγγιγμα σε ώρα ομίχλης και σε ώρα καταιγίδας */
+      const tap=async ms=>{ const C=AK.pwChart, sv2=p2.querySelector('svg.pwc'), r=sv2.getBoundingClientRect(); return null; };
+      o.chips=[]; const hl=()=>[...p2.querySelectorAll('.hline .hlchip')].map(x=>x.textContent);
+      const fgR=s2.querySelector('rect.fgc'), tsR=s2.querySelector('rect.tsb');
+      for(const el of [fgR,tsR]){ if(!el) { o.chips.push([]); continue; } const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+Math.min(10,r.height/2); const ev=(t)=>s2.dispatchEvent(new PointerEvent(t,{clientX:x,clientY:y,bubbles:true,pointerId:1})); ev('pointerdown'); ev('pointerup'); await W(250); o.chips.push(hl()); }
+      const sw=q('.fcan .fcopts .chl button[data-k=air]'); o.airChip=sw?sw.getAttribute('aria-pressed'):null; if(sw){ sw.click(); await W(900); }
+      const s3=q('.fcan .fbpane svg.pwc'); o.air=s3?s3.querySelectorAll('path.atl').length+s3.querySelectorAll('path.afl').length:0; o.btn2=(q('.fcan .fcobtn')||{}).textContent||'';
+      q('.fcan .fcobtn').click(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.grp=sh?[...sh.querySelectorAll('.fcog')].map(x=>x.textContent):[]; o.sw=sh?sh.querySelectorAll('[role=switch]').length:0;
+      o.grpK=sh?[...sh.querySelectorAll('.fcog')].map(g=>{ const ks=[]; let n=g.nextElementSibling; while(n&&!n.classList.contains('fcog')&&n.matches('[role=switch]')){ ks.push(n.dataset.k); n=n.nextElementSibling; } return ks.join(','); }):[]; o.note=sh?(sh.querySelector('.fcosn')||{}).textContent:'';
+      o.small=[...document.querySelectorAll('.sheet.on .fcog,.sheet.on .fcosn,.fcan .pwtsn,.fcan .fcanxw')].map(x=>parseFloat(getComputedStyle(x).fontSize)).filter(v=>v<12);
+      o.wide=document.documentElement.scrollWidth<=innerWidth+1; return o; }'''
+    import re
+    _w2=[]
+    for _wl,_vp,_ws in [('el',(390,844),'a'),('en',(360,780),'a'),('el',(390,844),'c'),('el',(390,844),'n')]:
+        _wxS[0]=_ws; c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_wl)); c.add_init_script(_wxI+"if(!sessionStorage.__w2){sessionStorage.__w2=1; localStorage.removeItem('alkyon-v4-fclayers'); localStorage.setItem('alkyon-pwrange',JSON.stringify('d1')); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.route('**/*open-meteo.com/**',_wxRoute); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
+        _w2.append((_wl,_ws,pg.evaluate(_w2Q,None) or {},pg._errs[:])); c.close()
+    _wa=[x for x in _w2 if x[1]=='a']; _wc=[x for x in _w2 if x[1]=='c'][0]; _wn=[x for x in _w2 if x[1]=='n'][0]
+    check('m-fc-wx2: ζώνη «⚡ πιθανή» πάντα ορατή (χωρίς επιλογή), από πάνω ως κάτω σε όλα τα πάνελ, κόκκινη μόνο όταν και οι Ημέρες δείχνουν ⛔ (CAPE > 800 στην έξοδο)· λεζάντα «μοντέλο, όχι κεραυνοί σε πραγματικό χρόνο»',
+          all(o.get('tsb') and any('red' in x for x in o['tsb'])==o['dayNo'] and o['tsSpan'][0]<=16 and o['tsSpan'][1]>=o['tsSpan'][2]-30 and any('⚡' in t for t in o['tsl']) and ('μοντέλο, όχι κεραυνοί' if l=='el' else 'not live lightning') in o['cap'] for l,_s,o,_e in _wa), [(l,o.get('tsb'),o.get('dayNo'),o.get('tsSpan'),o.get('tsl'),o.get('cap')) for l,_s,o,_e in _wa])
+    check('m-fc-wx2: καταιγίδα με CAPE > 800 μέσα στην έξοδο (παράθυρο + 2 ώρες) → κόκκινη ζώνη και κόκκινο «⚡ πιθανή» στην κάρτα εξόδου· χωρίς καταιγίδα → καμία ζώνη, καμία λεζάντα',
+          any('red' in x for x in _wc[2].get('tsb',[])) and _wc[2].get('xwRed') and not _wn[2].get('tsb') and not _wn[2].get('cap') and not _wn[2].get('xw'), [_wc[2].get('tsb'),_wc[2].get('xw'),_wc[2].get('xwRed'),_wn[2].get('tsb'),_wn[2].get('xw')])
+    check('m-fc-wx2: κλειστό «Σύννεφα/βροχή/ομίχλη» με βροχή/καταιγίδα στη μέρα → γραμμή «⚡ πιθανή ΩΩ–ΩΩ · βροχή ΩΩ–ΩΩ · N mm» + «+ γράφημα»',
+          all(o.get('offSky') and re.search(r'(βροχή|rain) \d\d–\d\d · [\d,.]+ mm',o['offSky'][0]) and re.search(r'\+ (γράφημα|chart)',o['offSky'][0]) for l,_s,o,_e in _wa)
+          and (lambda t: bool(t) and bool(re.search(r'⚡ πιθανή \d\d–\d\d',t[0])))(_wc[2].get('offSky')), [o.get('offSky') for l,_s,o,_e in _wa]+[_wc[2].get('offSky')])   # στο σενάριο «a» η καταιγίδα πέφτει αύριο → μόνο βροχή στη μέρα· στο «c» καταιγίδα σήμερα
+    check('m-fc-wx2: «+ γράφημα» → λωρίδα βροχής σε mm/ώρα με 3 εντάσεις και γραμμές 2,5 / 7,6, διαγράμμιση ομίχλης· στο άγγιγμα «ορατότητα < 500 m (εκτίμηση)» και «⚡ πιθανή καταιγίδα» με «βροχή N mm · N%»',
+          all('sky' in o.get('sk',[]) and any('r1' in x for x in o['rn']) and any('r3' in x for x in o['rn']) and o['rnl']==2 and o['rnt']==(['2,5','7,6'] if l=='el' else ['2.5','7.6']) and o['fog']>=1
+              and any('< 500 m' in x and ('εκτίμηση' if l=='el' else 'estimate') in x for x in o['chips'][0]) and any(('πιθανή καταιγίδα' if l=='el' else 'possible thunderstorm') in x for x in o['chips'][1]) and any(re.search(r'(βροχή|rain) [\d,.]+ mm · \d+%',x) for x in o['chips'][1]) for l,_s,o,_e in _wa),
+          [(o.get('sk'),o.get('rn') and len(o['rn']),o.get('rnt'),o.get('fog'),o.get('chips')) for l,_s,o,_e in _wa])
+    check('m-fc-wx2: «Θερμ. αέρα» κλειστή από προεπιλογή, ανοίγει πάνελ θερμοκρασίας + διακεκομμένη «αισθάνεσαι»· «Επιλογές» 12 διακόπτες σε 3 ομάδες (Καιρός/Θάλασσα/Ουρανός) με τη σημείωση για την καταιγίδα',
+          all(o.get('airChip')=='false' and o['air']==2 and re.search('/12',o['btn2']) and o['sw']==12 and len(o['grp'])==3 and o['grpK']==['press,wind,wshift,pw,air','wave,tide,sst,cur','sky,dn,moon'] and '⚡' in (o['note'] or '') for l,_s,o,_e in _wa), [(o.get('airChip'),o.get('air'),o.get('btn2'),o.get('sw'),o.get('grp'),o.get('grpK'),o.get('note')) for l,_s,o,_e in _wa])
+    check('m-fc-wx2: κάρτα εξόδου «💧 … · ⚡ πιθανή …» μόνο όταν υπάρχει κάτι· γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση, χωρίς σφάλματα JS (390 ΕΛ, 360 EN)',
+          all(('⚡' in o.get('xw','')) and not o['small'] and o['wide'] for l,_s,o,_e in _wa) and all(not e for _l,_s,_o,e in _w2), [(l,_s,o.get('xw'),o.get('small'),o.get('wide'),e) for l,_s,o,e in _w2])
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)
@@ -8292,9 +8338,9 @@ with sync_playwright() as p:
         _ch.append((_tl,o,pg._errs[:])); c.close()
     def _cc(f): return all(f(o) for _t,o,_e in _ch)
     check('m-fcd-chart: λωρίδα παραθύρου στο γράφημα + γραμμές «όριό σου» σε άνεμο και κύμα', _cc(lambda o: o.get('win',0)>=1 and o['limLines']>=2 and all(re.search('(όριό σου|your limit)',x) for x in o['lim'])), [(o.get('win'),o.get('limLines'),o.get('lim')) for _t,o,_e in _ch])
-    check('m-fcd-chart: όλες οι 11 επιλογές σε σειρά που κυλά οριζόντια + «Επιλογές 5/11»· οι κλειστές με τιμή = γραμμή «+ γράφημα»', _cc(lambda o: o['chips']==11 and o['scroll'] in ('auto','scroll') and re.search('(Επιλογές|Options) 5/11',o['btn']) and 'sst' in o['off'] and 'cur' in o['off']), [(o.get('chips'),o.get('scroll'),o.get('btn'),o.get('off')) for _t,o,_e in _ch])
-    check('m-fcd-chart: φύλλο «Επιλογές» με 11 διακόπτες (≥ 48 px, εξήγηση μιας γραμμής), Προεπιλογή, Έτοιμο', _cc(lambda o: o['sw']==11 and o['swH']>=48 and o['sub'] and o['sstOn']=='true' and o['def'] is None and o['closed']), [(o.get('sw'),o.get('swH'),o.get('sstOn'),o.get('def'),o.get('closed')) for _t,o,_e in _ch])
-    check('m-fcd-chart: «+ γράφημα» ανοίγει την επιλογή (chip ✓, φεύγει η γραμμή, «Επιλογές 6/11»), χωρίς οριζόντια κύλιση και σφάλματα JS', _cc(lambda o: o['sstChip']=='true' and 'sst' not in o['offAfter'] and re.search('6/11',o['btn2']) and o['wide']) and all(not e for _t,o,e in _ch), [(o.get('sstChip'),o.get('offAfter'),o.get('btn2'),o.get('wide'),e) for _t,o,e in _ch])
+    check('m-fcd-chart: όλες οι 12 επιλογές σε σειρά που κυλά οριζόντια + «Επιλογές 5/12»· οι κλειστές με τιμή = γραμμή «+ γράφημα» (m-fc-wx2: δηλωμένη αλλαγή 11 → 12)', _cc(lambda o: o['chips']==12 and o['scroll'] in ('auto','scroll') and re.search('(Επιλογές|Options) 5/12',o['btn']) and 'sst' in o['off'] and 'cur' in o['off']), [(o.get('chips'),o.get('scroll'),o.get('btn'),o.get('off')) for _t,o,_e in _ch])
+    check('m-fcd-chart: φύλλο «Επιλογές» με 12 διακόπτες (≥ 48 px, εξήγηση μιας γραμμής), Προεπιλογή, Έτοιμο', _cc(lambda o: o['sw']==12 and o['swH']>=48 and o['sub'] and o['sstOn']=='true' and o['def'] is None and o['closed']), [(o.get('sw'),o.get('swH'),o.get('sstOn'),o.get('def'),o.get('closed')) for _t,o,_e in _ch])
+    check('m-fcd-chart: «+ γράφημα» ανοίγει την επιλογή (chip ✓, φεύγει η γραμμή, «Επιλογές 6/12»), χωρίς οριζόντια κύλιση και σφάλματα JS', _cc(lambda o: o['sstChip']=='true' and 'sst' not in o['offAfter'] and re.search('6/12',o['btn2']) and o['wide']) and all(not e for _t,o,e in _ch), [(o.get('sstChip'),o.get('offAfter'),o.get('btn2'),o.get('wide'),e) for _t,o,e in _ch])
 
     print('# m-fcd-species 1.14.304 (C3, Dinos 17/12 04:19 «Ναι»): κάρτα ανά είδος, ένα χρώμα ανά βαθμό με λέξη, μπάρα χρόνου, «Πάτου»')
     _sc=[]

@@ -7,6 +7,7 @@
 (function(){
 'use strict';
 var B=window.AK, h=B.h, s=B.s, T=B.T, PF=window.PF, U=window.AlkyonUnits;
+var fogN=0;
 var DIRS=B.EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];
 function dirTxt(d){ return d==null?'':DIRS[Math.round((((d%360)+360)%360)/45)%8]; }
 function scrub(el,fn){ var on=false; function at(e){ var r=el.getBoundingClientRect(); fn(Math.max(0,Math.min(0.9999,(e.clientX-r.left)/r.width))); }
@@ -36,9 +37,11 @@ B.pwChart=function(pts,cfg){
   var hasK=function(k){ return pts.filter(function(q){ return typeof q[k]==='number'; }).length>=Math.min(4,n); };
   var shP=on('press'), shW=on('wind'), shM=hasM&&on('moon'), EV=LY&&LY.trip?(cfg.events||[]).filter(function(e){ return e&&e.t>=pts[0].t&&e.t<=pts[n-1].t; }):[];
   var BO=cfg.boat||{spd:[],dep:[]}, strips=[];
-  if(LY){ if(LY.sst&&hasK('sst')) strips.push('sst'); if(LY.cur&&hasK('cv')) strips.push('cur'); if(LY.wave&&hasK('wh')) strips.push('wave'); if(LY.sky&&(hasK('cc')||hasK('pr'))) strips.push('sky'); if(LY.boat&&((BO.spd||[]).length>=2||(BO.dep||[]).length>=2)) strips.push('boat'); }
+  /* m-fc-wx2 (17/12/2026): μόνο από την Πρόγνωση (cfg.wx): «Σύννεφα/βροχή/ομίχλη» με mm/ώρα, νέα «Θερμ. αέρα», ζώνη «πιθανή καταιγίδα» (cfg.storm). Το ψάρι δεν στέλνει cfg.wx → όπως πριν. */
+  var WXM=!!cfg.wx, PX=window.PFwx, hasT=hasK('temp')||hasK('atp');
+  if(LY){ if(LY.sst&&hasK('sst')) strips.push('sst'); if(LY.cur&&hasK('cv')) strips.push('cur'); if(LY.wave&&hasK('wh')) strips.push('wave'); if(LY.sky&&(hasK('cc')||hasK('pr'))) strips.push('sky'); if(WXM&&LY.air&&hasT) strips.push('air'); if(LY.boat&&((BO.spd||[]).length>=2||(BO.dep||[]).length>=2)) strips.push('boat'); }
   var W=340, Lm=6, R=38, pT=14+(EV.length?14:0), pH=shP?86:0, wT=pT+(shP?pH+22:0), wH=shW?56:0, mT=wT+(shW?wH+34:0), mH=LY?(shM?30:0):30, tT=mT+mH+(hasL?24:0), tH=hasL?34:0, bot=hasL?tT+tH:mT+mH;
-  var SH=26, SG=22, sY={}; strips.forEach(function(k){ sY[k]=bot+SG; bot=sY[k]+SH; }); var H=bot+(hasL||strips.length?24:16);
+  var SH=26, SG=22, sY={}, sH=function(k){ return WXM&&k==='sky'?46:WXM&&k==='air'?36:SH; }; strips.forEach(function(k){ sY[k]=bot+SG; bot=sY[k]+sH(k); }); var H=bot+(hasL||strips.length?24:16);
   /* garmin-baro (6/12/2026): μετρημένη πίεση (π.χ. βαρόμετρο Garmin) [[ms,hPa],…] ως δεύτερη γραμμή, στην ίδια κλίμακα */
   var meas=(cfg.meas||[]).filter(function(m){ return m&&isFinite(m[0])&&isFinite(m[1])&&m[0]>=pts[0].t-1800000&&m[0]<=pts[n-1].t+1800000; });
   /* catch-baro3 (1.14.151): και η πίεση του κινητού [[ms,hPa]] (μπλε διακεκομμένη), στην ίδια κλίμακα */
@@ -52,6 +55,11 @@ B.pwChart=function(pts,cfg){
   var t0=pts[0].t, t1=pts[n-1].t, Xt=function(ms){ return Lm+(W-Lm-R)*(ms-t0)/(t1-t0); };
   /* σκιασμένα διαστήματα (π.χ. όσο τσιμπούσαν) */
   (cfg.shade||[]).forEach(function(z){ var a=Math.max(Lm,Xt(z.a)), b=Math.min(W-R,Xt(z.b)); if(b>a) svg.appendChild(s('rect',{x:a,y:pT,width:b-a,height:bot-pT,class:'shd '+(z.cls||'')})); });
+  /* m-fc-wx2 #1: «πιθανή καταιγίδα» πάντα ορατή, πίσω από όλα τα πάνελ (κεχριμπαρί· κόκκινη μόνο με CAPE > 800 μέσα στην έξοδο) */
+  var stB=[]; (cfg.storm||[]).forEach(function(z){ var a=Math.max(Lm,Xt(z.a)), b=Math.min(W-R,Xt(z.b)); if(b<=a) return; stB.push(z); var cl=z.red?' red':'';
+    svg.appendChild(s('rect',{x:a,y:pT,width:b-a,height:bot-pT,class:'tsb'+cl}));
+    svg.appendChild(s('line',{x1:a,x2:a,y1:pT,y2:bot,class:'tse'+cl}));
+    tx(Math.min(W-R-2,Math.max(Lm+24,(a+b)/2)),pT-3,b-a>=54?T('⚡ πιθανή','⚡ possible'):'⚡','tsl'+cl,'middle'); });
   /* πλέγμα πίεσης */
   /* cond-turns: μέρα / λυκόφως / νύχτα (στρώση 1) */
   if(LY&&LY.dn&&isFinite(lat)&&isFinite(lon)) dayNight();
@@ -132,8 +140,9 @@ B.pwChart=function(pts,cfg){
         lastX[k]=e.x; var mm=Math.round(e.t/60000)*60000; tx(Math.min(W-R-14,e.x),e.hi?ym-5:ym+11,loc(mm).slice(11,16),'tt',e.x<Lm+14?'start':'middle'); } });
   }
   /* cond-turns στρώσεις 5–7, 9, 10: λωρίδες κάτω από το γράφημα (νερό, ρεύμα, κύμα, σύννεφα/βροχή, βάρκα) */
-  var STL={sst:T('νερό °C','water °C'),cur:T('ρεύμα kn','current kn'),wave:T('κύμα (m) · περίοδος (s)','waves (m) · period (s)'),sky:T('σύννεφα · βροχή','cloud · rain'),boat:T('βάρκα kn · βάθος','boat kn · depth')};
-  strips.forEach(function(k){ var y0=sY[k], y1=y0+SH; tx(Lm,y0-4,STL[k],'axh sk '+k); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:y1,y2:y1,class:'gl'}));
+  var STL={sst:T('νερό °C','water °C'),cur:T('ρεύμα kn','current kn'),wave:T('κύμα (m) · περίοδος (s)','waves (m) · period (s)'),sky:WXM?T('σύννεφα · βροχή mm/ώρα · ομίχλη','cloud · rain mm/h · fog'):T('σύννεφα · βροχή','cloud · rain'),air:T('αέρας °C · αισθάνεσαι','air °C · feels like'),boat:T('βάρκα kn · βάθος','boat kn · depth')};
+  var fogId=null; if(WXM&&strips.indexOf('sky')>=0&&PX){ fogId='pwfog'+(++fogN); var pat=s('pattern',{id:fogId,width:5,height:5,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'}); pat.appendChild(s('rect',{width:5,height:5,class:'fgb'})); pat.appendChild(s('rect',{width:2,height:5,class:'fgs'})); var df=s('defs',{}); df.appendChild(pat); svg.insertBefore(df,svg.firstChild); }
+  strips.forEach(function(k){ var y0=sY[k], y1=y0+sH(k); tx(Lm,y0-4,STL[k],'axh sk '+k); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:y1,y2:y1,class:'gl'}));
     var rng=function(a){ var v=a.filter(function(x){ return typeof x==='number'; }); if(!v.length) return null; var lo=Math.min.apply(null,v), hi=Math.max.apply(null,v); if(hi-lo<1e-6){ lo-=0.5; hi+=0.5; } return [lo,hi]; };
     var line=function(key,cls,inv){ var r=rng(pts.map(function(q){ return q[key]; })); if(!r) return null; var fy=function(v){ var f=(v-r[0])/(r[1]-r[0]); return inv?y0+2+f*(SH-4):y1-2-f*(SH-4); }; path(0,n-1,function(q){ return typeof q[key]==='number'?fy(q[key]):null; },cls); return r; };
     var lbl=function(r,d){ if(!r) return; tx(W-R+4,y0+8,B.num(r[1],d)); tx(W-R+4,y1,B.num(r[0],d)); };
@@ -143,6 +152,15 @@ B.pwChart=function(pts,cfg){
       if(LIMC&&LIMC.wave){ var yw=y1-(LIMC.wave-r[0])/(r[1]-r[0])*(SH-2); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yw,y2:yw,class:'limln'})); tx(W-R-2,yw-2,LIMC.waveTxt||'','limt','end'); }
         var limTop=LIMC&&LIMC.wave&&(y1-(LIMC.wave-r[0])/(r[1]-r[0])*(SH-2))<y0+16; /* m-fc-fix3 D1: η περίοδος δεν πέφτει πάνω στην ετικέτα του ορίου */
         pts.forEach(function(q,i){ if(i%(every*3)||typeof q.wp!=='number') return; if(limTop&&X(i)>W-R-78) return; tx(X(i),y0+8,Math.round(q.wp)+'s','wvp','middle'); }); } }
+    else if(k==='sky'&&WXM){ var cw=(W-Lm-R)/(n-1), cT=8, rT=y0+cT+3, rH=y1-rT, YR=function(mm){ return y1-Math.min(10,mm)/10*rH; };
+      /* πάνω σειρά: νεφοκάλυψη· διαγράμμιση όπου ομίχλη (code 45/48 ή ορατότητα < 1 km) */
+      pts.forEach(function(q,i){ if(PX&&PX.isFog(q)) svg.appendChild(s('rect',{x:X(i)-cw/2,y:y0,width:cw,height:cT,fill:'url(#'+fogId+')',class:'fgc'})); else if(typeof q.cc==='number'&&q.cc>0) svg.appendChild(s('rect',{x:X(i)-cw/2,y:y0,width:cw,height:cT,class:'cc',style:'opacity:'+(0.08+0.6*Math.min(1,q.cc/100)).toFixed(2)})); });
+      /* βροχή σε mm/ώρα (κλίμακα 0–10), γραμμές 2,5 και 7,6 · μόνο ώρες με «βροχή» κατά PFwx (≥ 0,2 mm και πιθανότητα ≥ 30%) */
+      [[2.5,'2,5'],[7.6,'7,6']].forEach(function(z){ var y=YR(z[0]); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:y,y2:y,class:'rnl'})); tx(W-R+4,y+4,B.EN?z[1].replace(',','.'):z[1],'rnt'); });
+      pts.forEach(function(q,i){ if(!PX||!PX.isRain(q)) return; var lv=PX.lvl(q.mm), y=YR(q.mm); svg.appendChild(s('rect',{x:X(i)-cw*0.35,y:y,width:cw*0.7,height:Math.max(1.5,y1-y),class:'rn r'+lv})); }); }
+    else if(k==='air'){ var ra=rng(pts.map(function(q){ return q.temp; }).concat(pts.map(function(q){ return q.atp; }))); if(ra){ var fy=function(v){ return y1-2-(v-ra[0])/(ra[1]-ra[0])*(sH(k)-4); };
+        path(0,n-1,function(q){ return typeof q.temp==='number'?fy(q.temp):null; },'atl'); path(0,n-1,function(q){ return typeof q.atp==='number'?fy(q.atp):null; },'afl');
+        tx(W-R+4,y0+8,Math.round(ra[1])+'°'); tx(W-R+4,y1,Math.round(ra[0])+'°'); } }
     else if(k==='sky'){ var cw=(W-Lm-R)/(n-1); pts.forEach(function(q,i){ if(typeof q.cc==='number'&&q.cc>0) svg.appendChild(s('rect',{x:X(i)-cw/2,y:y0,width:cw,height:SH/2,class:'cc',style:'opacity:'+(0.08+0.6*Math.min(1,q.cc/100)).toFixed(2)})); });
       var pm=Math.max(1,Math.max.apply(null,pts.map(function(q){ return typeof q.pr==='number'?q.pr:0; }))); pts.forEach(function(q,i){ if(typeof q.pr==='number'&&q.pr>=0.1){ var hh=Math.max(2,q.pr/pm*(SH/2)); svg.appendChild(s('rect',{x:X(i)-cw*0.3,y:y1-hh,width:cw*0.6,height:hh,class:'rn'})); } }); }
     else if(k==='boat'){ var sp=(BO.spd||[]).filter(function(q){ return q[0]>=t0&&q[0]<=t1; }), dp=(BO.dep||[]).filter(function(q){ return q[0]>=t0&&q[0]<=t1; });
@@ -162,7 +180,8 @@ B.pwChart=function(pts,cfg){
     ri=Math.max(0,Math.min(n-1,ri)); var q=pts[ri], d3=ri>=3&&q.p!=null&&pts[ri-3].p!=null?q.p-pts[ri-3].p:null;
     if(show){ [sl,sd,sw].forEach(function(e){ e.setAttribute('visibility','visible'); }); sl.setAttribute('x1',X(ri)); sl.setAttribute('x2',X(ri)); if(shP&&q.p!=null){ sd.setAttribute('cx',X(ri)); sd.setAttribute('cy',Y(q.p)); } else sd.setAttribute('visibility','hidden');
       if(shW&&q.w!=null){ sw.setAttribute('cx',X(ri)); sw.setAttribute('cy',YW(q.w)); } else sw.setAttribute('visibility','hidden'); if(cfg.onSel) cfg.onSel(ri); }
-    var bits=[cfg.timeLabel?cfg.timeLabel(q.t,ri,nowI):loc(q.t).slice(11,16)]; if(q.p!=null) bits.push(U.press(q.p));
+    var bits=[cfg.timeLabel?cfg.timeLabel(q.t,ri,nowI):loc(q.t).slice(11,16)], tsk=-1; if(q.p!=null) bits.push(U.press(q.p));
+    if(stB.some(function(z){ return q.t>=z.a&&q.t<z.b; })){ bits.push(T('⚡ πιθανή καταιγίδα','⚡ possible thunderstorm')); tsk=bits.length-1; } /* m-fc-wx2: η ζώνη φαίνεται πάντα, άρα και στο άγγιγμα */
     if(d3!=null) bits.push(T('τάση ','trend ')+(d3>0?'+':d3<0?'−':'')+B.num(Math.abs(d3),1)+'\u00a0hPa/3'+T('\u00a0ώρες','\u00a0h'));
     if(q.w!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.w)+(q.d!=null?' '+dirTxt(q.d):'')+(q.g!=null?', '+T('ριπές ','gusts ')+U.wind(q.g):''));
     /* moon-times (5/12/2026): η σελήνη στην ώρα που διάλεξες, πάντα (όχι μόνο μέσα σε περίοδο)· «✓ καλή» όταν η περίοδος είναι και καλή (άνεμος, πίεση, ριπές), αλλιώς «εκτός περιόδου · επόμενη …» */
@@ -172,12 +191,17 @@ B.pwChart=function(pts,cfg){
     if(LY){ if(strips.indexOf('sst')>=0&&typeof q.sst==='number') bits.push(T('νερό ','water ')+(U&&U.temp?U.temp(q.sst,1):B.num(q.sst,1)+'\u00a0°C'));
       if(strips.indexOf('cur')>=0&&typeof q.cv==='number') bits.push(q.cv<0.05?T('ρεύμα: κανένα αισθητό','current: none noticeable'):T('ρεύμα ','current ')+B.num(q.cv,q.cv<1?2:1)+'\u00a0kn'+(q.cd!=null?T(' προς ',' towards ')+dirTxt(q.cd):'')); /* m-fc-fix #5: ίδιο όριο και ίδια σύμβαση «προς» με την κάρτα ρεύματος */
       if(strips.indexOf('wave')>=0&&typeof q.wh==='number') bits.push(T('κύμα ','waves ')+(U&&U.wave?U.wave(q.wh):B.num(q.wh,1)+'\u00a0m')+(typeof q.wp==='number'?' · '+Math.round(q.wp)+'\u00a0s':''));
-      if(strips.indexOf('sky')>=0&&(typeof q.cc==='number'||typeof q.pr==='number')) bits.push((typeof q.cc==='number'?T('νέφωση ','cloud ')+Math.round(q.cc)+'%':'')+(q.pr>=0.1?' · '+T('βροχή ','rain ')+B.num(q.pr,1)+' mm':''));
+      if(strips.indexOf('sky')>=0&&WXM){ /* m-fc-wx2: «βροχή 3 mm · 70% · ορατότητα < 500 m (εκτίμηση)» — ίδιοι κανόνες με τη διαγράμμιση */
+        if(PX&&PX.isRain(q)) bits.push(T('βροχή ','rain ')+B.num(q.mm,1)+' mm'+(typeof q.rain==='number'?' · '+Math.round(q.rain)+'%':''));
+        if(PX&&PX.isFog(q)) bits.push(typeof q.vis==='number'&&q.vis<1000?T('ορατότητα ','visibility ')+(q.vis<200?'< 200 m':q.vis<500?'< 500 m':'< 1 km')+T(' (εκτίμηση)',' (estimate)'):T('ομίχλη (εκτίμηση)','fog (estimate)'));
+        if(typeof q.cc==='number') bits.push(T('νέφωση ','cloud ')+Math.round(q.cc)+'%'); }
+      else if(strips.indexOf('sky')>=0&&(typeof q.cc==='number'||typeof q.pr==='number')) bits.push((typeof q.cc==='number'?T('νέφωση ','cloud ')+Math.round(q.cc)+'%':'')+(q.pr>=0.1?' · '+T('βροχή ','rain ')+B.num(q.pr,1)+' mm':''));
+      if(strips.indexOf('air')>=0&&(typeof q.temp==='number'||typeof q.atp==='number')) bits.push([typeof q.temp==='number'?T('αέρας ','air ')+Math.round(q.temp)+'°':null,typeof q.atp==='number'?T('αισθ. ','feels ')+Math.round(q.atp)+'°':null].filter(Boolean).join(' · '));
       if(strips.indexOf('boat')>=0){ var bq=null; (BO.spd||[]).forEach(function(z){ if(Math.abs(z[0]-q.t)<=1800000&&(!bq||Math.abs(z[0]-q.t)<Math.abs(bq[0]-q.t))) bq=z; }); if(bq) bits.push(T('βάρκα ','boat ')+B.num(bq[1],1)+' kn'); } }
     if(lmean!=null&&typeof q.l==='number'){ var nx=pts[Math.min(n-1,ri+1)].l, pv=pts[Math.max(0,ri-1)].l, tr=typeof nx==='number'&&typeof pv==='number'?nx-pv:0, cmv=Math.round((q.l-lmean)*100);
       bits.push(T('στάθμη ','sea level ')+(cmv>0?'+':'')+cmv+' cm'+(Math.abs(tr)<0.006?T(' (νεκρό νερό)',' (slack)'):tr>0?' ↑':' ↓')); }
     /* 1.14.39: η ώρα ως τίτλος και οι τιμές σε ετικέτες, αντί για μία πυκνή γραμμή */
-    rd.replaceChildren(h('b',{class:'hlt',text:bits[0]}),h('span',{class:'hlc'},bits.slice(1).map(function(x,j){ return h('span',{class:'hlchip'+(j+1===mk?' mgood':''),text:x}); })));
+    rd.replaceChildren(h('b',{class:'hlt',text:bits[0]}),h('span',{class:'hlc'},bits.slice(1).map(function(x,j){ return h('span',{class:'hlchip'+(j+1===mk?' mgood':'')+(j+1===tsk?' tsc':''),text:x}); })));
   }
   function dayNight(){ var steps=Math.min(288,Math.max(24,n*6)), seg=null, out=[], alt=function(ms){ return sunAlt(ms,lat,lon); };
     for(var k=0;k<=steps;k++){ var ms=t0+(t1-t0)*k/steps, a=alt(ms), c=a<-6?'n':a<0?'t':null; if(seg&&seg.c===c) seg.e=ms; else { if(seg&&seg.c) out.push(seg); seg={c:c,s:ms,e:ms}; } }
@@ -186,6 +210,6 @@ B.pwChart=function(pts,cfg){
   scrub(svg,function(fx){ var x=fx*W; setSel(Math.round((x-Lm)/((W-Lm-R)/(n-1))),true); });
   if(cfg.sel!=null&&cfg.sel<n) setSel(cfg.sel,true); else setSel(Math.max(0,nowI),false);
   return {svg:svg,rd:rd,per:per,moonAt:moonAt,mLbl:mLbl,setSel:setSel,hasTide:hasL,hasMeas:meas.length>=2,hasMeas2:meas2.length>=2,
-    avail:{tide:pts.filter(function(q){ return typeof q.l==='number'; }).length>=Math.min(6,n),sst:hasK('sst'),cur:hasK('cv'),wave:hasK('wh'),sky:hasK('cc')||hasK('pr'),boat:(BO.spd||[]).length>=2||(BO.dep||[]).length>=2,moon:hasM,trip:(cfg.events||[]).length>0,wshift:(cfg.wshifts||[]).length>0,pw:!!window.AlkyonPdyn},strips:strips};
+    avail:{air:hasT,tide:pts.filter(function(q){ return typeof q.l==='number'; }).length>=Math.min(6,n),sst:hasK('sst'),cur:hasK('cv'),wave:hasK('wh'),sky:hasK('cc')||hasK('pr'),boat:(BO.spd||[]).length>=2||(BO.dep||[]).length>=2,moon:hasM,trip:(cfg.events||[]).length>0,wshift:(cfg.wshifts||[]).length>0,pw:!!window.AlkyonPdyn},strips:strips};
 };
 })();
