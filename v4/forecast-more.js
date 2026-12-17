@@ -47,7 +47,7 @@ B.fcAdv=function(page,fc,ctx){
     var mx=S.species[0].p, l=h('div',{class:'spl spc'}), l0=l, rest=null;
     /* υπόμνημα: χρώμα + λέξη + άξονας της μπάρας χρόνου (κοινός για όλα τα είδη) */
     var leg=h('div',{class:'spleg','aria-hidden':'true'},h('span',{class:'k lv2',text:lvlShort(1)}),h('span',{class:'k lv1',text:lvlShort(0.5)}),h('span',{class:'k lv0',text:lvlShort(0)})), ax=h('div',{class:'spax','aria-hidden':'true'},h('i',{text:'00'}),h('i',{text:'06'}),h('i',{text:'12'}),h('i',{text:'18'}),h('i',{text:'24'}));
-    c.append(h('p',{class:'sub splegt',text:T('Σχετικά ανάμεσα στα είδη · η μπάρα = πότε μέσα στη μέρα είναι πιθανότερα.','Relative between species · the bar = when in the day they are likeliest.')}),leg,ax);
+    c.append(h('p',{class:'sub splegt',text:T('Σχετική δραστηριότητα ανάμεσα στα είδη, όχι βέβαιο ψάρι · η μπάρα = πότε μέσα στη μέρα είναι πιθανότερα.','Relative activity between species, not a sure catch · the bar = when in the day they are likeliest.')}),leg,ax);
     S.species.forEach(function(r,ri){ /* 1.14.42: τα 5 πρώτα· τα υπόλοιπα ανοίγουν με «Περισσότερα είδη» */ if(ri===5){ rest=h('div',{class:'spl spc'}); l=rest; }
       /* 1.14.43: «Άλλο» δεν λέει τίποτα· από το δόλωμα βγαίνει η πραγματική τεχνική (καλαμαριέρα, σαμπίκι) */
       var bj=(r.bait||[]).join(' ').toLowerCase(), oth=/καλαμαρι[έε]ρ|squid jig|egi/.test(bj)?T('Καλαμαριέρα (eging)','Squid jigging (eging)'):/σαμπ[ίι]κι|sabiki/.test(bj)?'Sabiki':null;
@@ -59,7 +59,7 @@ B.fcAdv=function(page,fc,ctx){
       if(sp){ var a=sp.s, b2=sp.e+1; if(b2<=a) b2+=24; [[a,Math.min(24,b2)],b2>24?[0,b2-24]:null].forEach(function(z){ if(z) tl.append(h('i',{class:'lv'+k,style:{left:(z[0]/24*100)+'%',width:Math.max(2,(z[1]-z[0])/24*100)+'%'}})); }); }
       if(sel.di===0) tl.append(h('b',{class:'now',style:{left:(nh/24*100)+'%'}}));
       var tline=[tk.length?techShort(tk[0]):'',r.bait&&r.bait.length?r.bait[0]:''].filter(Boolean).join(' · ');
-      var aria=r.name+', '+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:'');
+      var aria=r.name+', '+T('σχετική δραστηριότητα: ','relative activity: ')+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:'');
       l.append(h('div',{class:'sp spx spc2',role:'button',tabindex:'0','aria-expanded':'false','aria-label':aria,onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},
         h('div',{class:'sph'},h('b',{text:r.name}),h('span',{class:'splv lv'+k,text:lvlShort(r.p/mx)})),
         h('div',{class:'sptr'},tl),

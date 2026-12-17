@@ -1044,12 +1044,12 @@ body.light .pwc .arr.on{fill:#A15C00}
 .sptl{display:block;width:100%;position:relative;height:10px;border-radius:5px;background:var(--surface-2,rgba(127,127,127,.15));overflow:hidden}
 .sptl i{position:absolute;top:0;bottom:0;border-radius:5px}
 .sptl i.lv2{background:var(--idx-high)}.sptl i.lv1{background:var(--idx-mid)}.sptl i.lv0{background:var(--idx-low)}
-.sptl .now{position:absolute;top:-1px;bottom:-1px;width:2px;margin-left:-1px;background:var(--ink)}
+.sptl{overflow:visible}.sptl .now{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 .sptk .spspan{color:var(--ink-2)}
-.sptk{margin:4px 0 0;font:600 13.5px var(--font);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sptk{margin:4px 0 0;font:600 13.5px/1.3 var(--font);color:var(--ink)} /* ChatGPT P1: χωρίς αποκοπή — μακριά ονόματα σε 2 γραμμές */
 .spleg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 8px}
 .spleg .k{padding:2px 8px;border-radius:999px;font:700 12.5px var(--font)}
-.spax{display:flex;justify-content:space-between;margin:0 10px 2px;font:600 12px var(--font);color:var(--ink-2)}
+.spax{display:flex;justify-content:space-between;margin:0 10px 2px;font:700 12.5px var(--font);color:var(--ink)}
 .spax i{font-style:normal}
 .splegt{margin:6px 0 2px}
 .bar.lv2 .bt i{background:var(--idx-high)}.bar.lv1 .bt i{background:var(--idx-mid)}.bar.lv0 .bt i{background:var(--idx-low)}

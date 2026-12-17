@@ -24,6 +24,6 @@ test('«Βυθού» → «Πάτου (δόλωμα)» στην κάρτα, «Ψ
 test('κάρτα: μπάρα χρόνου 00–24 στον ίδιο άξονα (διάστημα spanFor, και πέρα από τα μεσάνυχτα), «τώρα» μόνο σήμερα, TalkBack με την πλήρη φράση', () => {
   assert.match(M, /if\(sp\)\{ var a=sp\.s, b2=sp\.e\+1; if\(b2<=a\) b2\+=24;/);
   assert.match(M, /if\(sel\.di===0\) tl\.append\(h\('b',\{class:'now'/);
-  assert.match(M, /var aria=r\.name\+', '\+lvlTxt\(r\.p\/mx\)/);
+  assert.match(M, /var aria=r\.name\+', '\+T\('σχετική δραστηριότητα: ','relative activity: '\)\+lvlTxt\(r\.p\/mx\)/);
   assert.doesNotMatch(M, /Γραίγος|Τραμουντάνα|Λεβάντες|Σιρόκος|Όστρια|Γαρμπής|Πουνέντες|Μαΐστρος/);
 });

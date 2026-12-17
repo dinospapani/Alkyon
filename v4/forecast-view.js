@@ -1079,12 +1079,12 @@ function anHead(D,W,ctx,isT){ var td=today(), same=AN.last&&AN.last.D===D, box=n
   var wOk=W&&(D.hours||[]).filter(function(q){ return q.hr>=W.s&&q.hr<=W.e; }).every(function(q){ return q.safe!==false; }), xp=wOk?exitPlan(D,W,st.fc,isT,nowHr()):null;
   var pkH=wOk?packBy(D,W,st.fc):null; if(pkH) st0=pkH.red?'bad':'ret'; /* ίδιος κανόνας με την κάρτα (κεχριμπαρί / κόκκινο ανάλογα με το περιθώριο) */
   var lab=W?(isT?(D.set!=null&&W.s*60>=D.set?T('Απόψε ','Tonight '):T('Σήμερα ','Today ')):B.dayName(D.date,td)+' ')+hh(W.s)+'–'+hh((W.e+1)%24):(CL?T('Απαγορεύεται','Not allowed'):T('Χωρίς παράθυρο εντός ορίων','No window within your limits'));
-  var word=pkH?T('μάζεψε ως ','pack up by ')+B.hm(pkH.pMin):st0==='ok'?T('Εντός ορίων','Within limits'):st0==='warn'?T('Εντός ορίων · πρόσεξε','Within limits · take care'):T('Εκτός ορίων','Over your limits');
+  var word=pkH?T('ξεκίνα επιστροφή ως ','head back by ')+B.hm(pkH.pMin):st0==='ok'?T('Εντός ορίων','Within limits'):st0==='warn'?T('Εντός ορίων · πρόσεξε','Within limits · take care'):T('Εκτός ορίων','Over your limits');
   var line=h('div',{class:'fcanhl st-'+st0,role:'group','aria-label':lab+(W&&ctx.sc!=null?', '+T('Δείκτης ','Index ')+ctx.sc:'')+', '+word},
     h('b',{class:'fcanhw',text:lab}),W&&ctx.sc!=null?h('span',{class:'fcanpill lv-'+lvl(ctx.sc),text:String(ctx.sc)}):null,h('span',{class:'fcanhs'},h('i',{'aria-hidden':'true',text:st0==='ok'?'✓':st0==='warn'||st0==='ret'?'!':'⛔'}),h('span',{text:word})));
   return h('div',{class:'fcanhd'},line,box); }
 /* m-fcd-species (C2-fix, 1.14.304, Dinos 17/12 04:19 «Ναι» μετά από σχεδιαστή + καπετάνιο):
-   T = η πρώτη ώρα εκτός ορίων μετά το παράθυρο (ως 3 ώρες μετά το τέλος του)· «Μάζεψε ως» = T − 1 ώρα (τη νύχτα T − 1,5 ώρα, για μάζεμα και επιστροφή).
+   T = η πρώτη ώρα εκτός ορίων μετά το παράθυρο (ως 3 ώρες μετά το τέλος του)· «Ξεκίνα επιστροφή ως» = T − 1 ώρα (τη νύχτα T − 1,5 ώρα, για μάζεμα και επιστροφή).
    Κεχριμπαρί «!» όταν το «Μάζεψε ως» είναι μετά το τέλος του παραθύρου· κόκκινο ⛔ όταν πέφτει μέσα στο παράθυρο (μικρό περιθώριο: ≤ 1 ώρα, τη νύχτα ≤ 1,5). */
 function packBy(D,W,fc,horizon){ if(!W||!D) return null; var ds=fc.days||[], di=ds.indexOf(D), nx=di>=0?ds[di+1]:null, seq=[];
   (D.hours||[]).forEach(function(q){ seq.push([D,q]); }); if(nx) (nx.hours||[]).forEach(function(q){ seq.push([nx,q]); });
@@ -1095,7 +1095,7 @@ function packBy(D,W,fc,horizon){ if(!W||!D) return null; var ds=fc.days||[], di=
   var pMin=(t.q.hr*60-buf+1440)%1440;
   return {d:t.d,hr:t.q.hr,q:t.q,why:overWhy(t.q),night:night,buf:buf,margin:margin,red:margin<=buf,pMin:pMin}; }
 B.fcPackBy=packBy; /* για τα tests */
-function packTxt(pk){ return T('Μάζεψε ως ','Pack up by ')+B.hm(pk.pMin); }
+function packTxt(pk){ return T('Ξεκίνα επιστροφή ως ','Head back by ')+B.hm(pk.pMin); } /* ChatGPT P0 17/12: σαφές = σταματάς και ξεκινάς για επιστροφή (όχι «είσαι στο λιμάνι») */
 /* «Φύγε · Γύρνα · Το αργότερο (πρόταση)»: το αργότερο = η πρώτη ώρα μετά το παράθυρο (ως 24 ώρες) που η θάλασσα βγαίνει εκτός ορίων σου */
 function exitPlan(D,W,fc,isT,nh){ if(!W||!D) return null; var ds=fc.days||[], di=ds.indexOf(D), nx=di>=0?ds[di+1]:null, seq=[];
   (D.hours||[]).forEach(function(q){ seq.push([D,q]); }); if(nx) (nx.hours||[]).forEach(function(q){ seq.push([nx,q]); });
@@ -1106,9 +1106,9 @@ function exitPlan(D,W,fc,isT,nh){ if(!W||!D) return null; var ds=fc.days||[], di
 B.fcExitPlan=exitPlan; /* για τα tests */
 function exitCard(D,W,fc,isT){ var td=today(), x=exitPlan(D,W,fc,isT,nowHr()); if(!x) return null;
   var dn=function(d,hr){ return (d===D?'':B.dayName(d.date,td)+' ')+hh(hr); }, cell=function(k,v,s){ return h('div',{class:'fcanxc'},h('small',{text:k}),h('b',{text:v}),s?h('span',{text:s}):null); };
-  var pk=packBy(D,W,fc,24), lateTx=pk?B.hm(pk.pMin):T('—','—'), same=!!(pk&&pk.red); /* m-fcd-species: «Μάζεψε ως» = T − 1 ώρα (νύχτα 1,5)· όταν πέφτει μέσα στο παράθυρο, ένα κελί */
-  return h('section',{class:'fcanexit','aria-label':T('Έξοδος','Trip')},h('div',{class:'fcanxr'+(same?' two':'')},cell(T('Φύγε','Leave'),x.go==null?T('τώρα','now'):hh(x.go)),same?cell(T('Μάζεψε ως','Pack up by'),lateTx,T('νωρίτερα από το παράθυρο','earlier than the window')):cell(T('Γύρνα','Back'),dn(x.back.d,x.back.hr)),same?null:cell(T('Μάζεψε ως','Pack up by'),lateTx,T('πρόταση','suggestion'))),
-    h('p',{class:'fcanxf',text:x.late?T('Από ','From ')+dn(x.late.d,x.late.hr)+T(' εκτός ορίων σου',' over your limits')+(x.late.why?' ('+x.late.why+')':'')+'. '+T('Μάζεψε 1 ώρα νωρίτερα (τη νύχτα 1½) — τα μέτωπα συχνά έρχονται νωρίτερα.','Pack up 1 hour earlier (1½ at night) — fronts often arrive early.'):T('Εντός ορίων σου και τις επόμενες ','Within your limits for the next ')+x.span+T(' ώρες μετά το παράθυρο.',' hours after the window.')}),
+  var pk=packBy(D,W,fc,24), lateTx=pk?B.hm(pk.pMin):T('—','—'), same=!!(pk&&pk.red); /* m-fcd-species: «Ξεκίνα επιστροφή ως» = T − 1 ώρα (νύχτα 1,5)· όταν πέφτει μέσα στο παράθυρο, ένα κελί */
+  return h('section',{class:'fcanexit','aria-label':T('Έξοδος','Trip')},h('div',{class:'fcanxr'+(same?' two':'')},cell(T('Φύγε','Leave'),x.go==null?T('τώρα','now'):hh(x.go)),same?cell(T('Ξεκίνα επιστροφή ως','Head back by'),lateTx,T('νωρίτερα από το παράθυρο','earlier than the window')):cell(T('Γύρνα','Back'),dn(x.back.d,x.back.hr)),same?null:cell(T('Ξεκίνα επιστροφή ως','Head back by'),lateTx,T('πρόταση','suggestion'))),
+    h('p',{class:'fcanxf',text:x.late?T('Από ','From ')+dn(x.late.d,x.late.hr)+T(' εκτός ορίων σου',' over your limits')+(x.late.why?' ('+x.late.why+')':'')+'. '+T('Ξεκίνα επιστροφή 1 ώρα πριν (τη νύχτα 1½): τα μέτωπα συχνά έρχονται νωρίτερα. Ως τότε η θάλασσα είναι μέσα στα όριά σου.','Head back 1 hour before (1½ at night): fronts often arrive early. Until then the sea is within your limits.'):T('Εντός ορίων σου και τις επόμενες ','Within your limits for the next ')+x.span+T(' ώρες μετά το παράθυρο.',' hours after the window.')}),
     h('p',{class:'foot',text:T('Πρόταση από την πρόγνωση και τα όριά σου, όχι εγγύηση. Πάντα κοίτα τη θάλασσα πριν βγεις.','A suggestion from the forecast and your limits, not a guarantee. Always check the sea before you go.')})); }
 /* η ώρα που εξηγεί η Σύνοψη (ίδιος κανόνας με το whyBreak): η καλύτερη ώρα του παραθύρου, ή η ώρα του Δείκτη της κάρτας */
 function anPk(D,W,sc){ var hs=(D.hours||[]).filter(function(q){ return W?(q.hr>=W.s&&q.hr<=W.e):true; }), pk=null; hs.forEach(function(q){ if(q.score!=null&&(!pk||q.score>pk.score)) pk=q; });
