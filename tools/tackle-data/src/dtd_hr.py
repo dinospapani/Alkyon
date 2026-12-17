@@ -77,6 +77,21 @@ def slug_of(url):
     return re.search(r'-(\d+)$', url.rstrip('/')).group(1)
 
 
+# 17/12/2026: σε 26 σειρές η εικόνα της λίστας του dtd.hr είναι εξώφυλλο (ψαριά, το ψάρι του ονόματος, κολάζ, σχέδιο).
+# Γι' αυτές η φωτογραφία του προϊόντος ήρθε από την ίδια τη σελίδα (/uploads/images/…-3d…) και δεν αντικαθίσταται.
+PRODUCT_SHOTS = set(json.load(open(Path(__file__).resolve().parent / 'dtd-product-shots.json', encoding='utf-8'))['shots'])
+
+
+def is_cover(data_uri):
+    """Φωτογραφία προϊόντος = κυρίως λευκό φόντο. Κάτω από 25% λευκά pixel = εξώφυλλο."""
+    from PIL import Image
+    im = Image.open(io.BytesIO(base64.b64decode(data_uri.split(',', 1)[1]))).convert('RGBA')
+    bg = Image.new('RGB', im.size, (255, 255, 255)); bg.paste(im, mask=im.split()[3])
+    raw = bg.resize((120, max(1, round(120 * bg.height / bg.width)))).tobytes()
+    n = len(raw) // 3
+    return sum(1 for i in range(0, len(raw), 3) if raw[i] > 235 and raw[i + 1] > 235 and raw[i + 2] > 235) / n < 0.25
+
+
 def save_img(data_uri, out):
     from PIL import Image
     raw = base64.b64decode(data_uri.split(',', 1)[1])
@@ -103,8 +118,13 @@ def main(src, root):
         if cat in SKIP_CAT: continue
         slug = slug_of(it['u'])
         img = 'dtd/' + slug + '.webp'
-        if it.get('thumb', '').startswith('data:image'):
-            save_img(it['thumb'], root / 'img/tackle' / img); imgs += 1
+        if slug in PRODUCT_SHOTS and (root / 'img/tackle' / img).exists():
+            pass  # 17/12/2026: φωτογραφία προϊόντος από τη σελίδα του dtd.hr (όχι το εξώφυλλο της λίστας)
+        elif it.get('thumb', '').startswith('data:image'):
+            if is_cover(it['thumb']):
+                img = None  # εξώφυλλο (ψαριά, ψάρι, κολάζ, σχέδιο), όχι το προϊόν: καλύτερα το δικό μας σχέδιο
+            else:
+                save_img(it['thumb'], root / 'img/tackle' / img); imgs += 1
         else:
             img = None
         series_rows = [r for t in it['tb'] for r in t[1:] if r and r[0].strip()]

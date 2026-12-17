@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fixKind, enName } from './tackle-data/rules.mjs'; /* 4/12/2026: διορθώσεις είδους τεχνητού και αγγλικά ονόματα */
+import { fixKind, fixBrand, enName } from './tackle-data/rules.mjs'; /* 4/12/2026: διορθώσεις είδους τεχνητού και αγγλικά ονόματα */
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const basePath = path.join(root, 'tools', 'tackle-data', 'base.js');
@@ -21,7 +21,7 @@ const FIELDS = { rod: ['model','spec','lw','pe','tech','img'], reel: ['model','s
   hook: ['model','spec','sz','img'], lure: ['model','spec','kind','w','img','cols','cn'], acc: ['model','spec','kind','qty','img'] };
 /* 30/11/2026: φωτογραφία κατασκευαστή μόνο με γραπτή άδεια. Σήμερα μόνο η DTD (email 30/11/2026: «μόνο για προϊόντα DTD, όχι άλλες μάρκες»).
    Αρχεία στο img/tackle/<μάρκα>/…webp, από το dtd.hr (όχι από το dtdshop.eu, που είναι άλλη εταιρεία). */
-const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/, 'KZ Lures': /^kz\/[a-z0-9-]+\.webp$/, Misaki: /^misaki\/[a-z0-9-]+\.webp$/, Fishus: /^fishus\/[a-z0-9-]+\.webp$/, Yuki: /^yuki\/[a-z0-9-]+\.webp$/ }; /* 2/12/2026: Yuki (ArtFishing, ίδια άδεια 30/11: «photos for all our articles») */ /* Misaki: άδεια ArtFishing 30/11/2026 */ /* 2/12/2026: KZ με άδεια (ο Dinos μίλησε με την KZ), από το kzlures.com */
+const IMG_OK = { DTD: /^dtd\/[a-z0-9-]+\.webp$/, 'KZ Lures': /^kz\/[a-z0-9-]+\.webp$/, Misaki: /^misaki\/[a-z0-9-]+\.webp$/, Fishus: /^fishus\/[a-z0-9-]+\.webp$/, Yuki: /^yuki\/[a-z0-9-]+\.webp$/, Seaguar: /^yuki\/l-[a-z0-9-]+\.webp$/ } /* 17/12/2026: Seaguar μόνο με φωτογραφία νήματος από τον κατάλογο Yuki (άδεια ArtFishing) */; /* 2/12/2026: Yuki (ArtFishing, ίδια άδεια 30/11: «photos for all our articles») */ /* Misaki: άδεια ArtFishing 30/11/2026 */ /* 2/12/2026: KZ με άδεια (ο Dinos μίλησε με την KZ), από το kzlures.com */
 
 const errs = [];
 const num = (x) => typeof x === 'number' && isFinite(x) && x > 0;
@@ -87,7 +87,7 @@ function applyFill(r) {
 }
 const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.endsWith('.json')).sort() : [];
 const rows = [], seen = new Set(), stats = {};
-let dup = 0;
+let dup = 0, brandFix = 0;
 /* 16/12/2026: όταν μια γραμμή αρχείου είναι ίδια με γραμμή του base.js, κρατιέται η γραμμή του base.js
    αλλά παίρνει από τη διπλή όσα της λείπουν από φωτογραφία/χρώματα (π.χ. DTD Pirka 1.5 από το dtd-hr.json) */
 const DUP_KEEP = ['img', 'cols', 'cn'], dupInfo = new Map();
@@ -97,6 +97,7 @@ for (const f of files) {
   for (const r0 of arr) {
     let r = applyFill(r0);
     if (!r) { dropped++; continue; }
+    const fb0 = fixBrand(r); if (fb0) { brandFix++; r = fb0; }
     const fk = fixKind(r); if (fk) { kindFix.push([f, r[1], r[2], (r[3] && r[3].kind) || '', fk[3].kind]); r = fk; }
     check(r, f);
     const key = r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase();
