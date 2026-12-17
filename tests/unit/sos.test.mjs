@@ -112,7 +112,7 @@ test('second alert: 30 minutes after the first, the contact is alerted again onc
       if (url.includes('api.telegram.org')) { st.tg.push(JSON.parse(opt.body || '{}')); return res({ ok: true, result: [] }); }
       if (url.includes('safety_contacts')) return res([{ user_id: 'u1', tg_chat_id: 99 }]);
       if (/safety_trips\?status=in\.\(active,alerted\)&alert2_at=is\.null/.test(url)) return cols ? res([trip]) : res({ code: '42703', message: 'column safety_trips.alert2_at does not exist' }, 400);
-      if (m === 'PATCH' && url.includes('safety_trips?id=eq.tr1')) { st.patch.push(JSON.parse(opt.body)); return res(null, 204); }
+      if (m === 'PATCH' && url.includes('safety_trips?id=eq.tr1')) { st.patch.push(JSON.parse(opt.body)); return res([Object.assign({}, trip, JSON.parse(opt.body))]); }   /* m-safety-server (δηλωμένη αλλαγή test): το κλείδωμα ζητά Prefer return=representation */
       return res(m === 'GET' ? [] : null, 200); };
     return st; };
   const ENV = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_KEY: 'k', TELEGRAM_BOT_TOKEN: 't' };

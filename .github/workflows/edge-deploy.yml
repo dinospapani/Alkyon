@@ -61,8 +61,10 @@ jobs:
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Λείπει το GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
           T="${{ inputs.target }}"; S="${{ steps.sha.outputs.sha }}"
           dep(){ fn=$1; src=$2; mkdir -p "supabase/functions/$fn"
-            printf "import 'https://raw.githubusercontent.com/${{ github.repository }}/%s/%s';\n" "$S" "$src" > "supabase/functions/$fn/index.ts"
-            cat "supabase/functions/$fn/index.ts"
+            # m-safety-server (17/12/2026): ο κώδικας ανεβαίνει από τα αρχεία του checkout (το SHA παραπάνω), όχι με import από raw.githubusercontent,
+            # ώστε το deploy της ασφάλειας να δουλεύει και αν το repo γίνει ιδιωτικό. Ο έλεγχος build-sha παρακάτω μένει ίδιος.
+            cp "$src" "supabase/functions/$fn/index.ts"
+            echo "$fn ← $src ($(wc -c < "supabase/functions/$fn/index.ts") bytes, $S)"
             npx --yes supabase@2 functions deploy "$fn" --project-ref "$PROJECT" --no-verify-jwt --use-api; }
           [ "$T" = quick-processor -o "$T" = both ] && dep quick-processor quick-processor-index.ts
           [ "$T" = watch -o "$T" = both ] && dep watch watch-edge-index.ts
