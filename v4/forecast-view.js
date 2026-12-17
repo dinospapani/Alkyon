@@ -1163,7 +1163,7 @@ function exitWx(D,W,fc,isT){ var X=window.PFwx; if(!X||!W||!D) return null; var 
   var whs=seq.filter(function(z){ return z.k>=W.s&&z.k<=W.e; }).map(function(z){ return z.q; }), h24=seq.filter(function(z){ return z.k>=(isT?nh:0); }).slice(0,24);
   var inW=function(q){ var z=h24.filter(function(y){ return y.q===q; })[0]; return !!z&&z.k>=W.s&&z.k<=W.e+2; };
   var rn=X.rain(whs), stm=X.storm(h24.map(function(z){ return z.q; }),inW), fl=X.feel(whs), bits=[];
-  if(rn) bits.push(h('span',{class:'xr',text:'💧 '+B.pad(rn.first.hr)+'–'+B.pad((rn.last.hr+1)%24)+' · '+mmF(rn.tot)+' mm'}));
+  if(rn) bits.push(h('span',{class:'xr',text:'💧 '+rainRuns(whs)+' · '+mmF(rn.tot)+' mm'}));
   if(stm) bits.push(h('span',{class:'xs'+(stm.inWin&&stm.red?' red':''),text:'⚡ '+T('πιθανή ','possible ')+hh(stm.first.hr)}));
   if(fl&&(fl.cold<=10||fl.hot>=X.C.hot)) bits.push(h('span',{class:'xf',text:T('αισθ. ','feels ')+(fl.cold<=10?fl.cold:fl.hot)+'°'}));
   if(!bits.length) return null; var line=h('p',{class:'fcanxw'}); bits.forEach(function(b,i){ if(i) line.append(h('span',{class:'xd','aria-hidden':'true',text:'·'})); line.append(b); }); return line; }
@@ -1707,9 +1707,11 @@ function wxDayTxt(pts,fc,d,nowI){ var X=window.PFwx; if(!X||!d||!d.date) return 
   var hs=[]; pts.forEach(function(q,i){ var lt=loc(q.t); if(lt.slice(0,10)===d.date&&(d.date!==td||i>=nowI)) hs.push(Object.assign({},q,{hr:+lt.slice(11,13)})); });
   var stm=X.storm(hs), rn=X.rain(hs), rg=function(a,b){ return B.pad(a.hr)+'–'+B.pad((b.hr+1)%24); }, bits=[];
   if(stm) bits.push('⚡ '+T('πιθανή ','possible ')+rg(stm.first,stm.last));
-  if(rn) bits.push(T('βροχή ','rain ')+rg(rn.first,rn.last)+' · '+mmF(rn.tot)+' mm');
+  if(rn) bits.push(T('βροχή ','rain ')+rainRuns(hs)+' · '+mmF(rn.tot)+' mm');
   return bits.length?bits.join(' · '):null; }
-B.fcWxBands=wxBands; B.fcWxDayTxt=wxDayTxt; /* για τα tests */
+/* ChatGPT P0 (17/12): ξεχωριστά διαστήματα βροχής ποτέ ενωμένα — «13–15, 17–21» αντί για «13–21» (ως 3, μετά «…») */
+function rainRuns(hs){ var X=window.PFwx; if(!X) return ''; var rs=X.runs(hs,X.isRain); return rs.slice(0,3).map(function(r){ return B.pad(r.hs[0].hr)+'–'+B.pad((r.hs[r.hs.length-1].hr+1)%24); }).join(', ')+(rs.length>3?', …':''); }
+B.fcWxBands=wxBands; B.fcWxDayTxt=wxDayTxt; B.fcRainRuns=rainRuns; /* για τα tests */
 function pwFill(body,v,p,fc,rk,wb,dday){
   var pts=v.pts||[], N=pts.length; if(N<6){ body.replaceChildren(h('p',{class:'sub',text:T('Δεν υπάρχουν δεδομένα πίεσης.','No pressure data.')})); return; }
   var nowI=-1; pts.forEach(function(q,i){ if(q.t<=Date.now()) nowI=i; });
@@ -1738,6 +1740,7 @@ function pwFill(body,v,p,fc,rk,wb,dday){
   var svg=C.svg, rd=C.rd, per=C.per, moonAt=C.moonAt, mLbl=C.mLbl, hasM=!!(PF.moonAlt&&PF.solunarPeriods);
   var out=[svg,rd];
   if(bands.length) out.splice(1,0,h('p',{class:'sub pwtsn',text:T('⚡ πιθανή καταιγίδα · μοντέλο, όχι κεραυνοί σε πραγματικό χρόνο','⚡ possible thunderstorm · model, not live lightning')})); /* m-fc-wx2 #1: λεζάντα της ζώνης (ορατή, όχι στο «Υπόμνημα») */
+  if(C.strips&&C.strips.indexOf('sky')>=0&&window.PFwx&&pts.some(window.PFwx.isFog)) out.splice(1,0,h('p',{class:'sub pwtsn pwfgn',text:T('▨ διαγράμμιση = ομίχλη, ορατότητα κάτω από 1 km (εκτίμηση)','▨ hatching = fog, visibility under 1 km (estimate)')})); /* ChatGPT P1: η διαγράμμιση εξηγείται εκεί που φαίνεται */
   /* πώς αλλάζει η πίεση στις επόμενες 24 ώρες */
   if(nowI>=0&&nowI+24<n){ var dp=pts[nowI+24].p-pts[nowI].p, pk=pKey(dp,24), tt=pk==='steady'?T('Σταθερή πίεση τις επόμενες 24 ώρες','Steady pressure over the next 24 hours')+(Math.abs(dp)>=1?' ('+(dp>0?'+':'\u2212')+Math.round(Math.abs(dp))+' hPa)':''):(dp>0?T('Ανεβαίνει ','Rising ')+Math.round(dp)+T(' hPa τις επόμενες 24 ώρες',' hPa over the next 24 hours'):T('Πέφτει ','Falling ')+Math.round(-dp)+T(' hPa τις επόμενες 24 ώρες',' hPa over the next 24 hours'));
     var past=nowI>=24?pts[nowI].p-pts[nowI-24].p:null;

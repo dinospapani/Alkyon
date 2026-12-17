@@ -8129,7 +8129,8 @@ with sync_playwright() as p:
                     if 0<=dh<2: put('precipitation',0.8); put('precipitation_probability',70); put('rain',0.8); put('weather_code',61)
                     if 18<=dh<21: put('precipitation',[3,9,5][int(dh-18)]); put('precipitation_probability',80); put('showers',6); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',30)
                     if 9<=dh<12: put('visibility',400); put('weather_code',45)
-                if _wxS[0]=='c' and (dh<1 or dh>=4) and dh<30: put('precipitation',4); put('precipitation_probability',80); put('showers',4); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',14)
+                # m-fc-wx2 (δηλωμένη αλλαγή test): κενό 2 ωρών, όχι 3 — με 3 ώρες, όταν το παράθυρο έβγαινε 1 ώρα στην αρχή του κενού, το «παράθυρο + 2 ώρες» δεν έφτανε την καταιγίδα (έπεφτε ανάλογα με την ώρα και στο main 3cf300c, 17/12 13:08 UTC)
+                if _wxS[0]=='c' and (dh<1 or dh>=3) and dh<30: put('precipitation',4); put('precipitation_probability',80); put('showers',4); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',14)
             return route.fulfill(json=j)
         return respond(route)
     _wxI="localStorage.setItem('alkyon-fc-a','true');if(!sessionStorage.__wx){sessionStorage.__wx=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:20,wave:1.5,gust:28}));}"
@@ -8195,7 +8196,7 @@ with sync_playwright() as p:
     check('m-fc-wx2: καταιγίδα με CAPE > 800 μέσα στην έξοδο (παράθυρο + 2 ώρες) → κόκκινη ζώνη και κόκκινο «⚡ πιθανή» στην κάρτα εξόδου· χωρίς καταιγίδα → καμία ζώνη, καμία λεζάντα',
           any('red' in x for x in _wc[2].get('tsb',[])) and _wc[2].get('xwRed') and not _wn[2].get('tsb') and not _wn[2].get('cap') and not _wn[2].get('xw'), [_wc[2].get('tsb'),_wc[2].get('xw'),_wc[2].get('xwRed'),_wn[2].get('tsb'),_wn[2].get('xw')])
     check('m-fc-wx2: κλειστό «Σύννεφα/βροχή/ομίχλη» με βροχή/καταιγίδα στη μέρα → γραμμή «⚡ πιθανή ΩΩ–ΩΩ · βροχή ΩΩ–ΩΩ · N mm» + «+ γράφημα»',
-          all(o.get('offSky') and re.search(r'(βροχή|rain) \d\d–\d\d · [\d,.]+ mm',o['offSky'][0]) and re.search(r'\+ (γράφημα|chart)',o['offSky'][0]) for l,_s,o,_e in _wa)
+          all(o.get('offSky') and re.search(r'(βροχή|rain) \d\d–\d\d(, \d\d–\d\d)* · [\d,.]+ mm',o['offSky'][0]) and re.search(r'\+ (γράφημα|chart)',o['offSky'][0]) for l,_s,o,_e in _wa)
           and (lambda t: bool(t) and bool(re.search(r'⚡ πιθανή \d\d–\d\d',t[0])))(_wc[2].get('offSky')), [o.get('offSky') for l,_s,o,_e in _wa]+[_wc[2].get('offSky')])   # στο σενάριο «a» η καταιγίδα πέφτει αύριο → μόνο βροχή στη μέρα· στο «c» καταιγίδα σήμερα
     check('m-fc-wx2: «+ γράφημα» → λωρίδα βροχής σε mm/ώρα με 3 εντάσεις και γραμμές 2,5 / 7,6, διαγράμμιση ομίχλης· στο άγγιγμα «ορατότητα < 500 m (εκτίμηση)» και «⚡ πιθανή καταιγίδα» με «βροχή N mm · N%»',
           all('sky' in o.get('sk',[]) and any('r1' in x for x in o['rn']) and any('r3' in x for x in o['rn']) and o['rnl']==2 and o['rnt']==(['2,5','7,6'] if l=='el' else ['2.5','7.6']) and o['fog']>=1

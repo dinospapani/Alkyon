@@ -58,7 +58,7 @@ B.pwChart=function(pts,cfg){
   /* m-fc-wx2 #1: «πιθανή καταιγίδα» πάντα ορατή, πίσω από όλα τα πάνελ (κεχριμπαρί· κόκκινη μόνο με CAPE > 800 μέσα στην έξοδο) */
   var stB=[]; (cfg.storm||[]).forEach(function(z){ var a=Math.max(Lm,Xt(z.a)), b=Math.min(W-R,Xt(z.b)); if(b<=a) return; stB.push(z); var cl=z.red?' red':'';
     svg.appendChild(s('rect',{x:a,y:pT,width:b-a,height:bot-pT,class:'tsb'+cl}));
-    svg.appendChild(s('line',{x1:a,x2:a,y1:pT,y2:bot,class:'tse'+cl}));
+    svg.appendChild(s('line',{x1:a,x2:a,y1:pT,y2:bot,class:'tse'+cl})); svg.appendChild(s('line',{x1:b,x2:b,y1:pT,y2:bot,class:'tse'+cl}));
     tx(Math.min(W-R-2,Math.max(Lm+24,(a+b)/2)),pT-3,b-a>=54?T('⚡ πιθανή','⚡ possible'):'⚡','tsl'+cl,'middle'); });
   /* πλέγμα πίεσης */
   /* cond-turns: μέρα / λυκόφως / νύχτα (στρώση 1) */

@@ -1089,8 +1089,8 @@ body.light .pwc .arr.on{fill:#A15C00}
 .wxsheet .btn.full{margin-top:14px}
 :root[data-theme=sun] .fca .fcamore{border:2px solid #000;background:#fff;color:#000}
 /* m-fc-wx2 (17/12/2026): Ανάλυση › Καιρός — ζώνη «πιθανή καταιγίδα» σε όλα τα πάνελ, βροχή mm/ώρα με γραμμές 2,5/7,6, ομίχλη (διαγράμμιση), αέρας °C, επιλογές σε ομάδες, γραμμή καιρού στην κάρτα εξόδου */
-.pwc .tsb{fill:var(--gate-warn);opacity:.14}.pwc .tsb.red{fill:var(--gate-no);opacity:.18}
-.pwc .tse{stroke:var(--gate-warn);stroke-width:1.2;stroke-dasharray:3 3}.pwc .tse.red{stroke:var(--gate-no)}
+.pwc .tsb{fill:var(--gate-warn);opacity:.24}.pwc .tsb.red{fill:var(--gate-no);opacity:.26}
+.pwc .tse{stroke:var(--gate-warn);stroke-width:1.6;stroke-dasharray:4 2}.pwc .tse.red{stroke:var(--gate-no)} /* ChatGPT P1: πιο έντονη ζώνη, περίγραμμα και στις δύο άκρες */
 .pwc .tsl{font:800 12px var(--font);fill:var(--gate-warn)}.pwc .tsl.red{fill:var(--gate-no-ink)}
 .pwc .rnl{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:2 3;opacity:.7}
 .pwc .rnt{font:600 12px var(--font);fill:var(--ink-2)}
