@@ -19,6 +19,15 @@ const NOKIND = [ /* σειρά = προτεραιότητα· μόνο για τ
 
 /* σειρές που οι λέξεις-κλειδιά θα τις έβαζαν λάθος (έλεγχος με το χέρι 4/12/2026)· null = μένει χωρίς είδος (μικτή σειρά) */
 const BYNAME = { 'Illex|Squirrel': 'jerk', 'Illex|Chubby': 'crank', 'Rapala|Tail Dancer': 'crank', 'Yo-Zuri|3D Inshore': null };
+/* 17/12/2026 (Dinos «να μπαίνουν όπως πρέπει σωστά»): ο κατάλογος Yuki (ArtFishing) έχει και νήματα Seaguar.
+   Μάρκα = Seaguar, όνομα χωρίς το «Seaguar». Μόνο νήματα/leaders: τα «Sabiki Seaguar R2xx», «Surf Rig Seaguar»,
+   «Tied … Seaguar» είναι αρματωσιές της Yuki με νήμα Seaguar και μένουν Yuki. */
+export function fixBrand(r) {
+  if (r[1] !== 'Yuki' || (r[0] !== 'line' && r[0] !== 'leader') || !/^Seaguar\s+\S/.test(r[2])) return null;
+  const d = r[3] || {}, nd = { ...d };
+  if (typeof d.model === 'string') nd.model = d.model.replace(/^Yuki\s+Seaguar\s+/, 'Seaguar ');
+  return [r[0], 'Seaguar', r[2].replace(/^Seaguar\s+/, ''), nd];
+}
 export function fixKind(r) {
   if (r[0] !== 'lure') return null;
   const d = r[3] || {}, s = low(r[2] + ' ' + (d.spec || '') + ' ' + (d.model || '')), k = d.kind || '';
