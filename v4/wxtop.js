@@ -65,8 +65,12 @@ function series(){ var w=W(); if(!w||!w.hours) return null; var hs=w.hours()||[]
     o.g.push(q&&q.gust!=null?q.gust:null); o.code.push(q&&q.code!=null?q.code:null);
     var Lh=o.night[j]&&NS?NS:L, lvv=level(Lh,o.w[j],o.g[j],o.h[j],o.tp[j],o.code[j]); if(lvv===0&&o.night[j]) lvv=1; o.lv.push(lvv); } /* m-fc-fish: τη νύχτα ποτέ σκέτο ✓ («!» νύχτα)· προαιρετικά αυστηρότερα όρια */
   ser=o; serKey=key; return o; }
-/* πρόγνωση σημείου για ριπές (7 μέρες, ίδια με την Πρόγνωση)· μία ανά ~5 km και 30′ */
-function pfLoad(){ var c=cross(); if(!c||!window.PF||!PF.getForecast||pfBusy||navigator.onLine===false) return; var k=(Math.round(c.lat*20)/20)+','+(Math.round(c.lng*20)/20);
+/* πρόγνωση σημείου για ριπές (7 μέρες, ίδια με την Πρόγνωση)· μία ανά ~5 km και 30′.
+   m-crossbar (17/12/2026): από το κοινό B.crossFc (wxfx.js, κελί 0,05°, LRU), ίδιο με την πάνω μπάρα του χάρτη — ένα αίτημα για τα δύο. */
+function pfLoad(){ var c=cross(); if(!c) return;
+  if(B.crossFc){ if(!pfLoad.on){ pfLoad.on=1; B.crossFc.on(function(){ if(on) pfLoad(); }); } var s=B.crossFc(c.lat,c.lng), e=s&&s.e;
+    if(e&&e.fc&&(e.k!==pfKey||e.at!==pfAt)){ pfc=e.fc; pfKey=e.k; pfAt=e.at; ser=null; paint(); } return; }
+  if(!window.PF||!PF.getForecast||pfBusy||navigator.onLine===false) return; var k=(Math.round(c.lat*20)/20)+','+(Math.round(c.lng*20)/20);
   if(k===pfKey&&Date.now()-pfAt<30*60000) return; pfBusy=true;
   PF.getForecast(c.lat,c.lng,undefined,{days:7}).then(function(fc){ pfBusy=false; if(fc&&fc.days){ pfc=fc; pfKey=k; pfAt=Date.now(); ser=null; paint(); } }).catch(function(){ pfBusy=false; pfKey=k; pfAt=Date.now()-25*60000; }); }
 /* ---------- DOM ---------- */
@@ -138,6 +142,7 @@ function tripPaint(){ var s=A&&A.wh.length?series():null, hi=windI(), dh=stripOp
   lim.hidden=!txt; lim.textContent=txt; lim.className='wtlim'+(cls?' '+cls:'');
   var can=anyOn(); openB.hidden=!can; openB.textContent=stripOpen?T('Κλείσιμο ▴','Close ▴'):T('Τώρα ▾','Now ▾'); openB.setAttribute('aria-expanded',String(stripOpen)); openB.setAttribute('aria-label',stripOpen?T('Κλείσιμο της ταινίας ώρας','Close the time strip'):T('Άνοιγμα της ταινίας ώρας (ο χάρτης δείχνει τώρα)','Open the time strip (the map shows now)'));
   var mp=document.querySelector('.mcpanel'); if(mp&&mp.parentNode!==panelSlot) panelSlot.append(mp); }
+B.wxTopPaint=function(){ try{ paint(); }catch(e){} };
 B.wxTop={check:check,maxH:maxH,active:function(){ return on; },series:function(){ return series(); },go:function(d){ A=axis(); var i=idxOf(cur?cur.ms:0); if(i<0) return; atNow=false; apply(i+d); pms=cur.ms; paint(); },axis:function(){ return axis(); },cur:function(){ return cur; },now:function(){ goNow(); }};
 /* ---------- ζωγραφική ---------- */
 function css(v,f){ try{ var x=getComputedStyle(document.documentElement).getPropertyValue(v).trim(); return x||f; }catch(e){ return f; } }

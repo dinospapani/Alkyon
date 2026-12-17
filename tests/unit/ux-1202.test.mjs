@@ -49,7 +49,7 @@ test('Ημερολόγιο: το «Διάστημα» μέσα σε κουτί �
   assert.match(rd('v4/log-view.js'), /h\('label',\{class:'rngrow'\}/);
   assert.match(rd('v4/refine.css'), /\.rngrow\{[^}]*box-shadow:inset 0 0 0 1px var\(--line-strong\)/);
   const m = rd('v4/map-view.js');
-  assert.doesNotMatch(m, /text:'⋯',onclick/); assert.match(m, /function crossLabel\(\)/); assert.match(m, /function mcPlace\(\)/);
+  assert.doesNotMatch(m, /text:'⋯',onclick/); assert.match(m, /function crossLabel\(\)/); assert.doesNotMatch(m, /function mcPlace\(\)/); /* m-crossbar (Dinos 17/12, δηλωμένη αλλαγή): η μπάρα δεν γράφει πια το όνομα του τόπου της Πρόγνωσης (τον σταυρό: m-crossbar.test.mjs) */
   /* map-pin (Dinos 2/12/2026): η ετικέτα «Εδώ ›» αφαιρέθηκε· το σημείο ανοίγει με παρατεταμένο πάτημα και σημάδι που σέρνεται */
   assert.doesNotMatch(m, /class:'crossb'/); assert.match(m, /draggable:true/); assert.match(m, /function pinRender\(/); assert.match(m, /noName:true/);
 });

@@ -13,6 +13,11 @@ var ROOT=new URL('../',location.href).href;
 (function(){ try{ if(ls.get('alkyon-mpfix2',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
   a.forEach(function(p){ if(p&&/^(Σημείο χάρτη|Map point|Σημείο|Point)$/.test(String(p.name||'').trim())&&p.watch!==false){ p.watch=false; ch=true; } });
   if(ch) ls.set('alkyon-places',a); ls.set('alkyon-mpfix2',1); }catch(e){} })();
+/* m-crossbar (Dinos 17/12/2026): μία φορά, οι τόποι με το παλιό όνομα «Spot χάρτη» (εκδόσεις πριν την 1.14.17) γίνονται «Σημείο χάρτη»
+   (στα αγγλικά φαίνεται «Map point», start-pick.js). Οι ειδοποιήσεις τους δεν αλλάζουν. */
+(function(){ try{ if(ls.get('alkyon-mpfix3',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
+  a.forEach(function(p){ if(p&&/^Spot χάρτη$/i.test(String(p.name||'').trim())){ p.name='Σημείο χάρτη'; ch=true; } });
+  if(ch) ls.set('alkyon-places',a); ls.set('alkyon-mpfix3',1); }catch(e){} })();
 /* m-good 1.14.287: το όριο «Καλή μέρα» στη νέα κλίμακα του Δείκτη (εκατοστημόρια). Παλιές τιμές (65–85) μετατρέπονται μία φορά, με το ίδιο νόημα. */
 function thrOf(v){ var A=window.AlkyonScore; return A&&A.alertThr?A.alertThr(v):(+v||56); }
 function nt(){ var o=Object.assign({on:false,threshold:thrOf(),notified:{},server:false,gpsWatch:true,pressure:true,turn:false},ls.get('alkyon-notify',{})); if(o.thrV!==2){ o.threshold=thrOf(o.threshold); o.thrV=2; } return o; }

@@ -2768,12 +2768,13 @@ with sync_playwright() as p:
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.add_init_script(MBI)   # χωρίς άδεια θέσης
     c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); m1=pg.evaluate(MBQ)
-    pg.evaluate("()=>document.querySelector('.mcbar').click()"); pg.wait_for_timeout(700); m1s=pg.evaluate("()=>{const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[s.querySelector('h2').textContent,s.querySelectorAll('.acts .btn').length]:null}"); c.close()
+    # m-crossbar (Dinos 17/12, δηλωμένη αλλαγή): η μπάρα δείχνει πάντα τον σταυρό (δεν χρειάζεται θέση)· η οδηγία «Η θέση σου είναι κλειστή» ανοίγει από το κουμπί θέσης
+    pg.evaluate("()=>document.querySelector('.mapbar .gpsb').click()"); pg.wait_for_timeout(1200); m1s=pg.evaluate("()=>{const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[s.querySelector('h2').textContent,s.querySelectorAll('.acts .btn').length]:null}"); c.close()
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.add_init_script(init()); c.add_init_script(MBI)
     c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); m2=pg.evaluate(MBQ); c.set_offline(True); pg.evaluate("()=>{ localStorage.removeItem('alkyon-fc7'); window.dispatchEvent(new Event('offline')); }"); pg.wait_for_timeout(800); m3=pg.evaluate(MBQ)
-    check('Χάρτης: πάνω μπάρα χωρίς θέση = «Άνοιξε τη θέση σου ›» (χωρίς ✕) → φύλλο «Η θέση σου είναι κλειστή» με «Δοκίμασε ξανά» και «Διάλεξε τόπο»· με θέση = τιμές (όχι κενή)· χωρίς σύνδεση = «χωρίς σύνδεση» (map-pin)',
-          m1 and 'Άνοιξε τη θέση σου' in m1[0] and m1[1] and not m1[2] and m1s==['Η θέση σου είναι κλειστή',2] and m2 and m2[0].startswith('Η θέση μου · ') and 'Bft' in m2[0] and not m2[1] and m3 and m3[0]=='Η θέση μου · χωρίς σύνδεση' and not pg._errs, [m1,m1s,m2,m3,pg._errs]); c.close()
+    check('Χάρτης: χωρίς θέση η πάνω μπάρα δείχνει τον σταυρό (⊕ Εδώ, χωρίς ✕)· το κουμπί θέσης → φύλλο «Η θέση σου είναι κλειστή» με «Δοκίμασε ξανά» και «Διάλεξε τόπο»· με θέση = τιμές του σταυρού· χωρίς σύνδεση = τιμή του κελιού με την ηλικία της (map-pin → m-crossbar)',
+          m1 and m1[0].startswith('⊕ Εδώ') and not m1[1] and not m1[2] and m1s==['Η θέση σου είναι κλειστή',2] and m2 and m2[0].startswith('⊕ Εδώ') and 'Bft' in m2[0] and not m2[1] and m3 and m3[0].startswith('⊕ Εδώ') and 'πριν ' in m3[0] and 'Η θέση μου' not in m3[0] and not pg._errs, [m1,m1s,m2,m3,pg._errs]); c.close()
     # map-pin (Dinos 2/12/2026): στην εφαρμογή «Άνοιγμα ρυθμίσεων» (AlkTrip.appSettings)· παλιό build χωρίς τη μέθοδο → το κουμπί κρύβεται και βγαίνουν οι οδηγίες
     AKS="window.AKN={platform:'android',site:location.origin+'/',openExternal:function(){},trip:{start:function(){return Promise.resolve({ok:true});},stop:function(){return Promise.resolve({ok:true});},status:function(){return Promise.resolve({running:false});},fixes:function(){return Promise.resolve({fixes:[]});},actions:function(){return Promise.resolve({acts:[]});},label:function(){return Promise.resolve({});},appSettings:function(){ window.__set=(window.__set||0)+1; return window.__old?Promise.reject(new Error('not implemented')):Promise.resolve({ok:true}); }}};"
     ST=[]
@@ -2781,8 +2782,8 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.add_init_script(MBI); c.add_init_script(AKS+("window.__old=1;" if old else ""))
         c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
-        ST.append(pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); document.querySelector('.mcbar').click(); await W(700);
-          if(!top()){ await W(1500); document.querySelector('.mcbar').click(); await W(700); } const s=top(); const bs=s?[...s.querySelectorAll('.acts .btn')]:[]; const sb=bs.find(x=>/ρυθμίσεων/.test(x.textContent));
+        ST.append(pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); document.querySelector('.mapbar .gpsb').click(); await W(1200);
+          if(!top()){ await W(1500); document.querySelector('.mapbar .gpsb').click(); await W(1200); } const s=top(); const bs=s?[...s.querySelectorAll('.acts .btn')]:[]; const sb=bs.find(x=>/ρυθμίσεων/.test(x.textContent)); /* m-crossbar: από το κουμπί θέσης (δείτε πάνω) */
           const o={btns:bs.map(x=>x.textContent), pri:!!(sb&&sb.classList.contains('pri'))}; if(sb){ sb.click(); await W(500); o.hidden=sb.hidden; } o.calls=window.__set||0; o.toast=(document.querySelector('.toast')||{}).textContent||''; return o; }"""))
         c.close()
     check('Χάρτης › «Η θέση σου είναι κλειστή» στην εφαρμογή: «Άνοιγμα ρυθμίσεων» (κύριο) καλεί AlkTrip.appSettings· σε παλιό build χωρίς τη μέθοδο το κουμπί κρύβεται και βγαίνουν οι οδηγίες (map-pin)',
@@ -3569,7 +3570,7 @@ with sync_playwright() as p:
       const o=[cs().length, on().length]; cs().find(x=>/Pressure/.test(x.textContent)).click(); await W(150); o.push(on().length); cs().find(x=>/Gusts/.test(x.textContent)).click(); cs().find(x=>/Waves/.test(x.textContent)).click(); cs().find(x=>/Limits/.test(x.textContent)).click(); await W(100); cs().find(x=>/Pressure/.test(x.textContent)).click(); await W(500);
       const m=document.querySelector('.mcbar'); o.push(on().join('|'), m.textContent, JSON.parse(localStorage.getItem('alkyon-v4-mebar')||'null')); const pn=document.querySelector('.mcpanel.fish'); o.push(pn?Math.round(pn.getBoundingClientRect().height):-1); return o; }""")
     check('Έξοδος: επιλογή στοιχείων της πάνω μπάρας (έως 3), η μπάρα αλλάζει αμέσως και η επιλογή αποθηκεύεται· το πλαίσιο εξόδου είναι λεπτό (1.14.80)', pk[0]==10 and pk[1]==3 and pk[2]==3 and pk[3]=='Pressure' and 'hPa' in pk[4] and 'gusts' not in pk[4] and pk[5]==['pres'] and 0<pk[6]<=56, pk)
-    check('Έξοδος: η πάνω μπάρα δείχνει καιρό στη θέση του σκάφους (κατεύθυνση με βέλος, ένταση, κύμα) και με πάτημα ανοίγει πρόγνωση 6 ωρών, όχι το μενού (1.14.79)', mb[0] and mb[1] and any(ch.isdigit() for ch in mb[2]) and mb[4] and ms[0]==7 and not ms[1] and ms[2]=='Now' and not pg._errs, [mb,ms,pg._errs]); c.close()
+    check('Έξοδος: η πάνω μπάρα δείχνει καιρό στη θέση του σκάφους (κατεύθυνση με βέλος, ένταση, κύμα) και με πάτημα ανοίγει πρόγνωση 6 ωρών, όχι το μενού (1.14.79)', mb[0] and mb[1] and any(ch.isdigit() for ch in mb[2]) and mb[4] and ms[0]==7 and not ms[1] and ms[2]=='Now' and mb[2].startswith('⛵ Boat · ') and not pg._errs, [mb,ms,pg._errs]); c.close()  # m-crossbar: και «⛵ Boat» μπροστά (η μπάρα σε έξοδο είναι το σκάφος, όχι ο σταυρός)
     c=ctx(b,lang='en'); c.set_geolocation({'latitude':35.045,'longitude':32.40}); c.add_init_script("localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({expo:1}))"); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(6500)
     ex=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelectorAll('details').forEach(d=>{ if(d.querySelector('#fcExposure')) d.open=true; }); await W(400);
       const x=document.querySelector('#fcExposure'); if(!x||x.hidden) return ['noexpo']; const rg=x.querySelector('.exbar input'), tl=x.querySelector('.extime'); if(!rg) return ['nobar', x.innerHTML.length];
@@ -4543,13 +4544,13 @@ with sync_playwright() as p:
           /* 11β: αν μετακινήσεις τη μπάρα μέσα σε 1,2″ από το τέλος, ΔΕΝ γυρίζει στο τώρα */ S.t=23.95; AK.section._info(); q('.scplay').click(); await W(400); const sl=q('.sctl'); sl.value='10'; sl.dispatchEvent(new Event('input',{bubbles:true})); await W(1600); o.t11b=S.t;
           /* review: στάθμη/κύμα δεν μένει από άλλο σημείο */ const mar0=S.mar; S.mar=null; AK.section._info(); await W(200); o.lvm=(q('.sclvm')||{}).textContent||''; S.mar=mar0; AK.section._info();
           /* 4: χωρίς Δείκτη → το λέει */ S.fcH.forEach(x=>{ x.score=null; }); AK.section._info(); await W(300); o.lvt4=(q('.sclvt')||{}).textContent||'';
-          /* 1: μετά το κλείσιμο η μπάρα ξαναγράφει τον τόπο της Πρόγνωσης */ AK.section.close(); await W(500); o.barX=(document.querySelector('.mcbar .mct')||{}).textContent||'';
+          /* 1: μετά το κλείσιμο η μπάρα ξαναγράφει τον σταυρό (m-crossbar: όχι πια τον τόπο της Πρόγνωσης) */ AK.section.close(); await W(1500); o.barX=(document.querySelector('.mcbar .mct')||{}).textContent||'';
           return o; }""")
         EL=lang=='el'; import re as _re
         def num(t): m=_re.search(r'([\d]+(?:[.,]\d)?) m',t or ''); return float(m.group(1).replace(',','.')) if m else None
         bf=_re.search(r'(\d+) Bft',r['bar'] or ''); kn=_re.search(r'(\d+) kn',r['cap'] or '')
-        check('fix-1211 ('+lang+'): με ανοιχτή Τομή η πάνω μπάρα γράφει «📍 Τομή · άνεμος/κύμα του σημείου» (ίδιος άνεμος με το πλαίσιο)· στο κλείσιμο ξανά ο τόπος της Πρόγνωσης',
-              r['bar'].lstrip('📍 ').startswith('Τομή' if EL else 'Section') and bf and kn and abs(int(bf.group(1))-{0:0,1:1,2:1,3:1,4:2,5:2,6:2,7:3,8:3,9:3,10:3,11:4,12:4,13:4,14:4,15:4,16:4,17:5}.get(int(kn.group(1)),int(bf.group(1))))<=1 and not r['barX'].lstrip('📍 ').startswith('Τομή' if EL else 'Section'), [r['bar0'],r['bar'],r['cap'],r['barX']])
+        check('fix-1211 ('+lang+'): με ανοιχτή Τομή η πάνω μπάρα γράφει «📍 Τομή · άνεμος/κύμα του σημείου» (ίδιος άνεμος με το πλαίσιο)· στο κλείσιμο ξανά ο σταυρός (⊕ Εδώ)',
+              r['bar'].lstrip('📍 ').startswith('Τομή' if EL else 'Section') and bf and kn and abs(int(bf.group(1))-{0:0,1:1,2:1,3:1,4:2,5:2,6:2,7:3,8:3,9:3,10:3,11:4,12:4,13:4,14:4,15:4,16:4,17:5}.get(int(kn.group(1)),int(bf.group(1))))<=1 and not r['barX'].lstrip('📍 ').startswith('Τομή' if EL else 'Section') and r['barX'].startswith('⊕'), [r['bar0'],r['bar'],r['cap'],r['barX']])  # m-crossbar (δηλωμένη αλλαγή): μετά το κλείσιμο «⊕ Εδώ …», όχι ο τόπος της Πρόγνωσης
         ft=r['ft']; wind=[x for x in ft if x[0] in ('wind','άνεμος')]; band=[x for x in ft if x[0].startswith('band:') or x[0].startswith('ζώνη:')]; wave=[x for x in ft if 'waves break' in x[0] or 'σπάει το κύμα' in x[0]]; land=[x for x in ft if x[0].startswith('Lands') or x[0].startswith('Πέφτει') or x[0].startswith('✓')]
         def box(x): w=x[3]; l=x[1]-w if x[4]=='right' else (x[1]-w/2 if x[4]=='center' else x[1]); return (l,x[2]-11,l+w,x[2]+2)
         def ov(a,c): return not (a[2]<=c[0] or a[0]>=c[2] or a[3]<=c[1] or a[1]>=c[3])
@@ -8009,6 +8010,80 @@ with sync_playwright() as p:
     pg.evaluate("()=>AK.wxTop.go(3)"); pg.wait_for_timeout(700); r5=pg.evaluate(_TLST)
     check('m-timeline: τα «Σύννεφα» = δορυφόρος (ανά 10′) πίσω + πρόγνωση νέφωσης μπροστά, στην ίδια κάρτα· κλίμακα σε %',
           r4['on'] and r4['kind']=='cloud' and r4['nobs']>=7 and r4['cur'] and r4['cur']['obs'] and 'EUMETSAT' in r4['src'] and 'ΔΟΡΥΦΟΡΟΣ' in r4['l1'] and r4['bars']==0 and r5['cur'] and not r5['cur']['obs'] and 'Νέφωση' in r5['l1'] and r5['scale'].startswith('%') and not pg._errs, [r4,r5,pg._errs]); c.close()
+    print('# m-crossbar (1.14.306, Dinos 17/12 08:21 «Οκ»): η πάνω μπάρα δείχνει ΠΑΝΤΑ τον καιρό στον σταυρό · κελί 0,05° · LRU · 429 · χωρίς σύνδεση · στεριά · «Σε αυτό το σημείο» · ποτέ ο τόπος της Πρόγνωσης')
+    import urllib.parse as _cxup
+    _cxM=[]; _cx429=[False]
+    class _CxF:
+        def __init__(self,u): self.request=type('Q',(),{'url':u})(); self.j=None
+        def fulfill(self,json=None,**k): self.j=json
+    def _cxRoute(route):
+        u=route.request.url
+        if '/v1/forecast' in u and 'pressure_msl' in u:   # η πρόγνωση σημείου (PF.getForecast)
+            _q=dict(_cxup.parse_qsl(_cxup.urlparse(u).query))
+            if abs(float(_q.get('latitude','0.013'))*20-round(float(_q.get('latitude','0.013'))*20))<1e-6 and abs(float(_q.get('longitude','0.013'))*20-round(float(_q.get('longitude','0.013'))*20))<1e-6: _cxM.append(u)   # μόνο του σταυρού (κελί 0,05°), όχι της σελίδας Πρόγνωση
+            if _cx429[0]: return route.fulfill(status=429,body='{"error":true,"reason":"Too many"}',content_type='application/json')
+            la=float(dict(_cxup.parse_qsl(_cxup.urlparse(u).query)).get('latitude','0')); f=_CxF(u); respond(f); j=f.j
+            if j and j.get('hourly',{}).get('wind_speed_10m'): j['hourly']['wind_speed_10m']=[(20.0 if la>=35.2 else 3.0) for _ in j['hourly']['wind_speed_10m']]   # βόρεια 5 Bft, νότια 1 Bft
+            return route.fulfill(json=j)
+        return respond(route)
+    def _cxLat(u): return dict(_cxup.parse_qsl(_cxup.urlparse(u).query)).get('latitude')
+    _cxI="if(!sessionStorage.__cx){sessionStorage.__cx=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Spot χάρτη',lat:35.05,lon:32.30}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('p1'));}"
+    _cxQ="()=>{ const m=document.querySelector('.mcbar'), t=m?m.querySelector('.mct'):null, l1=t&&t.querySelector('.mbl1'), cc=AK.crossAt&&AK.crossAt(), bx=t&&t.querySelector('.mbcx'); return {k:bx?bx.getAttribute('data-k'):'', ck:cc&&AK.crossFc?AK.crossFc.cell(cc.lat,cc.lng).k:'', t:t?t.textContent:'', cx:!!(m&&m.classList.contains('mccx')), dim:!!(t&&t.querySelector('.mbcx.dim')), vis:!!(m&&getComputedStyle(m).display!=='none'), st:AK.crossFc?AK.crossFc._st():null, ov:l1?l1.scrollWidth-l1.clientWidth:null}; }"
+    _cxGo="(ll)=>{ AlkyonCore.map().setView(ll,11,{animate:false}); }"
+    def _cxAt(pg,ll,ok=lambda r: r and r['cx'] and 'Bft' in r['t'] and not r['dim'],ms=6000):
+        pg.evaluate(_cxGo,ll); return poll(pg,_cxQ,lambda r: r and r['k']==r['ck'] and ok(r),ms)
+    for _cxL in ('el','en'):
+        EL=_cxL=='el'; _cxM.clear(); _cx429[0]=False
+        c=ctx(b,lang=_cxL); c.add_init_script(_cxI); c.route('**/*open-meteo.com/**',_cxRoute); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        H='⊕ Εδώ' if EL else '⊕ Here'
+        r1=_cxAt(pg,[34.85,33.65]); n1=len(_cxM)
+        ll1=pg.evaluate("()=>{ const c=AK.crossAt(); return [c.lat,c.lng]; }"); cell1='%.2f'%(round(ll1[0]*20)/20)
+        check('m-crossbar ('+_cxL+'): χωρίς στρώμα η μπάρα δείχνει τον σταυρό «'+H+' · άνεμος (ριπές) · κύμα · περίοδος», ποτέ το όνομα του τόπου της Πρόγνωσης· η πρόγνωση ζητήθηκε για το κελί 0,05° του σταυρού',
+              r1 and r1['vis'] and r1['t'].startswith(H+' · ') and ('1 Bft' in r1['t']) and (('ριπές ' if EL else 'gusts ') in r1['t']) and (('κύμα ' if EL else 'waves ') in r1['t']) and ' s' in r1['t'] and 'χάρτη' not in r1['t'] and 'Spot' not in r1['t'] and 'Map point' not in r1['t']
+              and n1>=1 and _cxLat(_cxM[-1]) in (cell1,cell1+'00',str(float(cell1))+'000'), [r1,[_cxLat(u) for u in _cxM],cell1])
+        pg.evaluate(_cxGo,[34.858,33.66]); pg.wait_for_timeout(1500); r2=pg.evaluate(_cxQ)
+        check('m-crossbar ('+_cxL+'): μετακίνηση μέσα στο ίδιο κελί → κανένα νέο αίτημα, ίδιες τιμές', r2['t']==r1['t'] and len(_cxM)==n1, [r2['t'],r1['t'],len(_cxM),n1])
+        pg.evaluate(_cxGo,[35.45,33.30]); pg.wait_for_timeout(400); r3a=pg.evaluate(_cxQ); n3a=len(_cxM)
+        r3=poll(pg,_cxQ,lambda r: r and '5 Bft' in r['t'] and not r['dim'],6000)
+        check('m-crossbar ('+_cxL+'): μετακίνηση > 0,05° → πρώτα οι παλιές τιμές αχνές με «…» (χωρίς αίτημα ακόμα: αναμονή ~600 ms), μετά ΑΚΡΙΒΩΣ 1 αίτημα και νέες τιμές (5 Bft)',
+              r3a['dim'] and '…' in r3a['t'] and n3a==n1 and r3 and '5 Bft' in r3['t'] and len(_cxM)==n1+1, [r3a,n3a,r3,len(_cxM),n1])
+        r4=_cxAt(pg,[34.85,33.65],ms=1500)
+        check('m-crossbar ('+_cxL+'): πίσω στο πρώτο κελί → τιμές από τη μνήμη (LRU), κανένα αίτημα', r4 and r4['t']==r1['t'] and len(_cxM)==n1+1, [r4,len(_cxM)])
+        r5=_cxAt(pg,[35.05,33.20],ok=lambda r: r and ('(στεριά)' if EL else '(land)') in r['t'] and not r['dim'])
+        check('m-crossbar ('+_cxL+'): σταυρός στη στεριά → «'+H+(' (στεριά)' if EL else ' (land)')+'», χωρίς κύμα', r5 and r5['t'].startswith(H+(' (στεριά)' if EL else ' (land)')) and ('κύμα' if EL else 'waves') not in r5['t'], r5)
+        # με στρώμα ανέμου: η πάνω κάρτα (wxtop) και οι τιμές του χάρτη (wxAt), όπως πριν
+        r6=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); for(let k=0;k<40;k++){ await W(250); const w=window.AlkyonWindMap; if(w&&w.hours&&w.hours().length&&document.body.classList.contains('wxtopon')) break; }
+          const h=AK.mcBarHTML(); const o={h:h.slice(0,200), wx:/class="mbi"/.test(h), cx:/mbcx/.test(h), bar:getComputedStyle(document.querySelector('.mcbar')).display}; b[0].click(); await W(600); return o; }""")
+        check('m-crossbar ('+_cxL+'): με στρώμα ανέμου → τιμές του χάρτη (wxAt), όχι η πρόγνωση σημείου· η πάνω μπάρα κρυφή κάτω από την κάρτα', r6 and r6['wx'] and not r6['cx'] and r6['bar']=='none', r6)
+        _cxAt(pg,[34.85,33.65])
+        r7=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bar=document.querySelector('.mcbar .mbl1').textContent; document.querySelector('.mcbar').click(); await W(700);
+          const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return {err:'nosheet'}; const rows=[...s.querySelectorAll('.mefc .mer:not(.meh)')]; const bs=[...s.querySelectorAll('.acts .btn')];
+          return {bar, title:(s.querySelector('h2')||{}).textContent, n:rows.length, w0:rows[0]?rows[0].children[1].textContent:'', t0:rows[0]?rows[0].children[0].textContent:'', btn:bs.map(x=>x.textContent), bh:bs.map(x=>Math.round(x.getBoundingClientRect().height)), foot:(s.querySelector('.foot')||{}).textContent||'', drw:!!document.querySelector('.mcdrw')}; }""")
+        _w0=(r7.get('w0') or '').strip()
+        check('m-crossbar ('+_cxL+'): πάτημα στη μπάρα → «'+('Σε αυτό το σημείο' if EL else 'At this point')+'»: 6 ώρες για το ίδιο κελί (1η ώρα = ίδιος άνεμος με τη μπάρα), ώρα ενημέρωσης Open-Meteo, «Πρόγνωση εδώ ›» (≥ 44 px), όχι το μενού',
+              r7.get('title')==('Σε αυτό το σημείο' if EL else 'At this point') and r7.get('n')==6 and _w0 and _w0 in r7.get('bar','') and r7.get('t0')==('Τώρα' if EL else 'Now') and (('Πρόγνωση εδώ ›' if EL else 'Forecast here ›') in r7.get('btn',[])) and min(r7.get('bh') or [0])>=44
+              and ('Open-Meteo · '+('ενημ. ' if EL else 'updated ')) in r7.get('foot','') and not r7.get('drw'), r7)
+        r8=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const s=[...document.querySelectorAll('.sheet.on')].pop(); [...s.querySelectorAll('.acts .btn')].find(x=>/›/.test(x.textContent)&&x.classList.contains('pri')).click(); await W(1500);
+          const id=JSON.parse(localStorage.getItem('alkyon-fcsel')||'null'), pl=(JSON.parse(localStorage.getItem('alkyon-places')||'[]')).find(x=>x.id===id)||{}; return {hash:location.hash, id, name:pl.name, lat:pl.lat, names:(JSON.parse(localStorage.getItem('alkyon-places')||'[]')).map(x=>x.name)}; }""")
+        check('m-crossbar ('+_cxL+'): «Πρόγνωση εδώ ›» → αποθηκεύεται ο τόπος «'+('Σημείο χάρτη' if EL else 'Map point')+'» στον σταυρό και ανοίγει η Πρόγνωση· το παλιό «Spot χάρτη» έγινε «Σημείο χάρτη» μία φορά',
+              r8['hash'].startswith('#forecast') and r8['name']==('Σημείο χάρτη' if EL else 'Map point') and r8['lat'] and abs(r8['lat']-ll1[0])<0.05 and 'Spot χάρτη' not in r8['names'] and r8['names'].count('Σημείο χάρτη')>=(2 if EL else 1), r8)
+        pg.evaluate("h=>location.hash=h",'#map'); pg.wait_for_timeout(1500)
+        _cx429[0]=True; n9=len(_cxM)
+        r9=_cxAt(pg,[34.60,33.12],ok=lambda r: r and r['st'] and r['st']['pause']>0,ms=6000)
+        pg.evaluate(_cxGo,[34.52,33.40]); pg.wait_for_timeout(1500); r9b=pg.evaluate(_cxQ)
+        check('m-crossbar ('+_cxL+'): 429 → παύση 60″, «δεν ήρθε» (ποτέ τιμές άλλου σημείου ή του τόπου της Πρόγνωσης)· νέο κελί μέσα στην παύση → κανένα αίτημα',
+              r9 and r9['st']['pause']>50000 and len(_cxM)==n9+1 and (('δεν ήρθε' if EL else 'No forecast yet') in r9['t']) and len(_cxM)==n9+1 and r9b['st']['pause']>0 and 'Bft' not in r9b['t'] and 'χάρτη' not in r9b['t'], [r9,r9b,len(_cxM),n9])
+        _cx429[0]=False
+        c.set_offline(True); pg.evaluate("()=>window.dispatchEvent(new Event('offline'))")
+        r10=_cxAt(pg,[34.85,33.65],ok=lambda r: r and ('πριν ' if EL else ' ago') in r['t'],ms=3000)
+        r11=_cxAt(pg,[34.95,34.10],ok=lambda r: r and ('Χωρίς σύνδεση' if EL else 'Offline') in r['t'],ms=3000)
+        check('m-crossbar ('+_cxL+'): χωρίς σύνδεση → η τιμή του κελιού με την ηλικία της· κελί χωρίς τιμή → «'+('Χωρίς σύνδεση — δεν υπάρχει πρόγνωση εδώ' if EL else 'Offline — no forecast for this spot')+'»',
+              r10 and '1 Bft' in r10['t'] and r11 and r11['t']==H+('Χωρίς σύνδεση — δεν υπάρχει πρόγνωση εδώ' if EL else 'Offline — no forecast for this spot'), [r10,r11])
+        c.set_offline(False); pg.evaluate("()=>window.dispatchEvent(new Event('online'))")
+        _ov=[]
+        for _vw in ((384,832),(360,780)):
+            pg.set_viewport_size({'width':_vw[0],'height':_vw[1]}); pg.wait_for_timeout(500); _r=_cxAt(pg,[34.85,33.65],ms=3000); _ov.append(_r and _r['ov'])
+        check('m-crossbar ('+_cxL+'): 384×832 και 360×780 — η 1η γραμμή της μπάρας χωρά (χωρίς «…» κοψίματος)· χωρίς σφάλματα JS', all(x is not None and x<=1 for x in _ov) and not pg._errs, [_ov,pg._errs]); c.close()
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

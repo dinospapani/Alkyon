@@ -1300,8 +1300,6 @@ body.mapon .sheet :not(button),body.mapon input,body.mapon textarea,body.mapon [
 .pmcrow .pmadj{flex:none}
 .pmhead .pmhint{display:block;color:var(--ink-3);font:500 12.5px/1.35 var(--font);margin-top:2px}
 /* map-pin: πάνω μπάρα χωρίς θέση: προτροπή «📍 Άνοιξε τη θέση σου ›» (μένει ως να ανοίξει η θέση) */
-body.mapclean .mcbar.mcask .mct{color:var(--accent)!important;font-weight:800}
-body.mapclean .mcbar.mcask{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent),0 4px 14px rgba(0,0,0,.18)}
 .locask .note{font:600 14px/1.45 var(--font);color:var(--ink)}
 /* ===== pin-fit (Dinos 2/12/2026 20:23): το «Σε αυτό το σημείο» χωρά χωρίς κύλιση σε κοινό κινητό (~390×800) =====
    4 πλακίδια ανά σειρά, εικονίδιο πάνω και κείμενο κάτω· «Ρύθμιση θέσης» μέσα στο πλέγμα· η οδηγία «Σύρε…» μόνο ως το πρώτο σύρσιμο. */
@@ -1804,3 +1802,16 @@ body.wxtopon .omcred{display:none!important}
 :root[data-theme=sun] .wxtop .wtcred{color:#000}
 /* #2: σε καθαρό χάρτη με την κάρτα, το κομμάτι πίσω από τη γραμμή κατάστασης έχει το χρώμα της κάρτας (iOS/όταν η WebView είναι από κάτω) */
 body.wxtopon .sbbg{background:var(--wt-bgs)!important}
+/* m-crossbar (17/12/2026): η μπάρα στον σταυρό. Όσο φορτώνει άλλο κελί ή σέρνεις, οι προηγούμενες τιμές αχνές (60 %) με «…» */
+.mcbar .mbcx.dim .mbl1{opacity:.6}
+.mcbar .mbcx .cxupd,.wxtop .wtl1 .cxupd{color:inherit!important;font-style:normal;font-weight:700}
+.mcbar .mbcx em{font-style:normal;font-weight:650;opacity:.85}
+.mcbar .mbcx .mbl2{font:700 12.5px/1.15 var(--font);opacity:.85}
+.wxtop .wtl1 .mbcx.dim .mbl1{opacity:.6}
+.cxsheet .cxll{margin:0 0 8px}
+.cxsheet .acts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.cxsheet .acts .btn{flex:1 1 140px;min-height:48px}
+.mcbar .mbme .mbboat,.wxtop .wtl1 .mbboat{font-weight:700;opacity:.8}
+.mcbar .mbxc,.wxtop .wtl1 .mbxc{display:inline-block;padding:0 6px;border-radius:9px;background:color-mix(in srgb,currentColor 12%,transparent);font-weight:700}
+.mcbar .mbcx .cxage,.wxtop .wtl1 .cxage{font-weight:800;padding:0 5px;border-radius:7px;background:color-mix(in srgb,#f59e0b 32%,transparent)}
+html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underline}
+.cxsheet .cxbad{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:8px;background:var(--bad,#c0392b);color:#fff;font:800 12px/16px var(--font);text-align:center}

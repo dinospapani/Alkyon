@@ -183,6 +183,38 @@ B.wxAt=function(lat,lng){ var o={}, Wx=W(), Sx=S();
   if(seaOn()){ try{ var r=Sx&&Sx.pointInfo?Sx.pointInfo(lat,lng):null; if(r&&r.hs>=0){ o.hs=r.hs; o.hdir=r.wdir; o.hsSrc='local'; } else { var m=Sx&&Sx.modelAt?Sx.modelAt(lat,lng):null; if(m){ o.hs=m.h; o.hdir=m.dir; o.hsSrc='model'; } } /* data-quality (§21): από πού είναι το κύμα */ }catch(e){} }
   return o; };
 B.arrowSvg=arrowSvg;
+/* m-crossbar (Dinos 17/12/2026 07:00): πρόγνωση στον σταυρό, ΚΟΙΝΗ για την πάνω μπάρα του χάρτη (map-view.js) και την πάνω κάρτα (wxtop.js).
+   Ίδιο μοντέλο με την Πρόγνωση (PF.getForecast, 7 μέρες), σε κελί 0,05° (~5 km): ίδιο κελί = ίδια κλήση και ίδιο URL (cache του sw).
+   Πριν: κάθε σημείο έστελνε lat.toFixed(4) → καμία επανάληψη στο cache.
+   - LRU έως 20 κελιά· φρέσκο για 30′· ηλικία ως 24 ώρες για χρήση χωρίς σύνδεση (τα επόμενα 72 ώρες ανά κελί μένουν και μετά από επανεκκίνηση).
+   - Αίτημα ~600 ms αφού ο σταυρός μείνει στο ίδιο κελί, ένα τη φορά· απάντηση για παλιό κελί κρατιέται, αλλά δεν φαίνεται αλλού.
+   - Λάθος ή 429: παύση 60″ (όπως η πρόγνωση στη θέση του σκάφους). */
+var CF={m:{},busy:null,pause:0,tm:0,rt:0,want:null,ls:[],err:0,loaded:false}, CFK='alkyon-crossfc', CFMAX=20, CFAGE=30*60000, CFOLD=24*3600000, CFWAIT=600;
+function cfCell(lat,lng){ var a=Math.round(lat*20)/20, b=Math.round(lng*20)/20; return {k:a.toFixed(2)+','+b.toFixed(2),lat:+a.toFixed(2),lng:+b.toFixed(2)}; }
+function cfPack(fc){ var tz=Number.isFinite(+fc.tz)?+fc.tz:0, o=[]; (fc.days||[]).forEach(function(d){ (d.hours||[]).forEach(function(q){ if(q&&q.t) o.push([Date.parse(String(q.t).slice(0,13)+':00:00Z')-tz*60000,q.wind,q.gust,q.dir,q.wave,q.period,q.code]); }); }); return o; }
+function cfLoad(){ if(CF.loaded) return; CF.loaded=true; try{ var a=JSON.parse(localStorage.getItem(CFK)||'[]'); (Array.isArray(a)?a:[]).forEach(function(e){ if(e&&e.k&&Array.isArray(e.h)&&Date.now()-e.at<CFOLD) CF.m[e.k]=e; }); }catch(x){} }
+function cfSave(){ try{ var now=Date.now(), a=Object.keys(CF.m).map(function(k){ return CF.m[k]; }).filter(function(e){ return now-e.at<CFOLD; }).sort(function(x,y){ return y.used-x.used; }).slice(0,CFMAX)
+    .map(function(e){ return {k:e.k,lat:e.lat,lng:e.lng,at:e.at,used:e.used,h:e.h.filter(function(r){ return r[0]>now-3600000&&r[0]<now+72*3600000; })}; }); localStorage.setItem(CFK,JSON.stringify(a)); }catch(x){} }
+function cfPut(c,fc){ var e={k:c.k,lat:c.lat,lng:c.lng,at:Date.now(),used:Date.now(),h:cfPack(fc),fc:fc}; CF.m[c.k]=e;
+  var ks=Object.keys(CF.m); if(ks.length>CFMAX){ ks.sort(function(a,b){ return CF.m[a].used-CF.m[b].used; }).slice(0,ks.length-CFMAX).forEach(function(k){ delete CF.m[k]; }); } cfSave(); return e; }
+function cfEmit(k){ CF.ls.forEach(function(fn){ try{ fn(k); }catch(x){} }); }
+function cfFresh(e){ return !!(e&&e.fc&&Date.now()-e.at<CFAGE); }
+function cfSched(){ clearTimeout(CF.tm); CF.tm=setTimeout(cfGo,CFWAIT); }
+function cfGo(){ CF.tm=0; var w=CF.want; if(!w||CF.busy||!window.PF||!PF.getForecast||navigator.onLine===false) return; if(Date.now()<CF.pause){ clearTimeout(CF.rt); CF.rt=setTimeout(cfGo,CF.pause-Date.now()+50); return; } if(cfFresh(CF.m[w.k])) return;
+  CF.busy=w; PF.getForecast(w.lat,w.lng,undefined,{days:7}).then(function(fc){ CF.busy=null; if(!fc||!fc.days) throw new Error('empty'); CF.err=0; cfPut(w,fc); cfEmit(w.k); if(CF.want&&CF.want.k!==w.k&&!cfFresh(CF.m[CF.want.k])) cfSched(); })
+    .catch(function(){ CF.busy=null; CF.err=Date.now(); CF.pause=Date.now()+60000; cfEmit(w.k); clearTimeout(CF.rt); CF.rt=setTimeout(cfGo,60050); }); }
+/* B.crossFc(lat,lng) → {k, e (τιμές του κελιού ή null), fresh, loading, offline, err}. Ζητά το κελί αν χρειάζεται (με την αναμονή). */
+B.crossFc=function(lat,lng){ cfLoad(); if(lat==null||lng==null||isNaN(lat)||isNaN(lng)) return null; var c=cfCell(lat,lng), e=CF.m[c.k]||null, off=navigator.onLine===false, fr=cfFresh(e);
+  if(e) e.used=Date.now();
+  if(!fr&&!off){ if(!CF.want||CF.want.k!==c.k){ CF.want=c; cfSched(); } else if(!CF.tm&&!CF.busy) cfSched(); } else if(CF.want&&CF.want.k===c.k&&fr) CF.want=null;
+  if(e&&Date.now()-e.at>CFOLD) e=null;
+  return {k:c.k,cell:c,e:e,fresh:fr,loading:!fr&&!off&&!(CF.err&&Date.now()<CF.pause),busy:!!(CF.busy&&CF.busy.k===c.k),offline:off,err:!!(CF.err&&Date.now()<CF.pause)}; };
+/* η ώρα του κελιού που περιέχει το ms (ωριαία) */
+B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };
+B.crossFc.on=function(fn){ CF.ls.push(fn); };
+B.crossFc.cell=cfCell;
+B.crossFc._st=function(){ return {keys:Object.keys(CF.m),want:CF.want&&CF.want.k,busy:CF.busy&&CF.busy.k,pause:Math.max(0,CF.pause-Date.now())}; }; /* για τα tests */
+B.crossFc._reset=function(){ CF.m={}; CF.want=null; CF.busy=null; CF.pause=0; CF.err=0; clearTimeout(CF.tm); clearTimeout(CF.rt); CF.tm=0; try{ localStorage.removeItem(CFK); }catch(x){} };
 function crossAt(mc){ if(roMoving&&roXY){ var ll0; try{ ll0=roXY.rot?map.getCenter():map.containerPointToLatLng([roXY.x,roXY.y]); }catch(e){ ll0=map.getCenter(); } B.crossLL=ll0; return ll0; }
   var R=mc.getBoundingClientRect(), top=R.top, bot=R.bottom;
   function vis(e){ if(!e||e.hidden) return null; var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') return null; var r=e.getBoundingClientRect(); return r.width&&r.height?r:null; }
