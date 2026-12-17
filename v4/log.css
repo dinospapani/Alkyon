@@ -1011,3 +1011,6 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 .ltsp .lrl{display:flex;align-items:center;gap:8px;font-weight:700}
 .ltsp .chip b{margin-left:2px;color:var(--ink-2)}
 .ltsp .ltspadd{border-style:dashed}
+/* m-lure-bag */
+.lbags .lbagr{border-radius:var(--r-md,12px)}
+.lbagc{margin-bottom:6px}
