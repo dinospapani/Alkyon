@@ -8599,7 +8599,7 @@ with sync_playwright() as p:
           [...sh.querySelectorAll('.lrow')].filter(x=>!x.hidden)[2].click(); await W(200);
           const g=sh.querySelector('.lfg[data-g="plug"]'); o.labels=[...g.querySelectorAll('.fld>span')].map(x=>x.textContent);
           const act=[...g.querySelectorAll('select')].find(x=>[...x.options].some(op=>op.value==='wtd')); act.value='wtd'; act.dispatchEvent(new Event('change',{bubbles:true}));
-          const bu=[...g.querySelectorAll('select')].find(x=>[...x.options].some(op=>op.value==='susp')); o.sinkHid=g.querySelector('input[placeholder="δευτ./m"],input[placeholder="s/m"]').closest('.fld').hidden; bu.value='sink'; bu.dispatchEvent(new Event('change',{bubbles:true})); const sk=[...g.querySelectorAll('input')].find(x=>/s\/m|δευτ/.test(x.placeholder)); sk.value='2.5'; sk.dispatchEvent(new Event('input',{bubbles:true}));
+          const bu=[...g.querySelectorAll('select')].find(x=>[...x.options].some(op=>op.value==='susp')); o.sinkHid=[...g.querySelectorAll('input')].find(x=>/s per 1 m|δευτ\. για 1 m/.test(x.placeholder)).closest('.fld').hidden; bu.value='sink'; bu.dispatchEvent(new Event('change',{bubbles:true})); const sk=[...g.querySelectorAll('input')].find(x=>/s per 1 m|δευτ\. για 1 m/.test(x.placeholder)); sk.value='2.5'; sk.dispatchEvent(new Event('input',{bubbles:true}));
           sh.querySelector('.ltsp .ltspadd').click(); await W(1500); const ps=top(); const it=ps.querySelector('.sppick .list .li'); o.picker=!!it; const pn=it?it.querySelector('b').textContent:''; o.pn=pn; if(it) it.click(); await W(400);
           o.chips=[...sh.querySelectorAll('.ltsp .chip[aria-pressed=true] span')].map(x=>x.textContent);
           sh.querySelector('button[type=submit]').click(); await W(900);
@@ -8609,7 +8609,7 @@ with sync_playwright() as p:
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
         el=_lg=='el'
         check('m-lure-more (%s): σκληρό τεχνητό: «Μέγιστο βάθος», «Κίνηση», βύθιση μόνο όταν βυθίζεται'%_lg,
-              ('Μέγιστο βάθος (m)' if el else 'Max depth (m)') in o['labels'] and ('Κίνηση' if el else 'Action') in o['labels'] and any(('Βύθιση' if el else 'Sink rate') in x for x in o['labels']) and o['sinkHid'], o)
+              ('Μέγιστο βάθος πλεύσης (m)' if el else 'Max running depth (m)') in o['labels'] and ('Κίνηση' if el else 'Action') in o['labels'] and any(('Βύθιση' if el else 'Sink rate') in x for x in o['labels']) and o['sinkHid'], o)
         check('m-lure-more (%s): είδος-στόχος από τη λίστα ειδών → chip· αποθήκευση act=wtd, sink 2.5, tsp· ξανανοίγει ίδια'%_lg,
               o['picker'] and o['chips']==[o['pn']] and o['saved'][0]=='wtd' and o['saved'][1]==2.5 and o['saved'][2]==[o['pn']] and o['edit'][0] and o['edit'][1]==[o['pn']], o)
         check('m-lure-more (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
