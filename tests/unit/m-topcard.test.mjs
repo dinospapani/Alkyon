@@ -23,5 +23,5 @@ test('το wxtop μόνο στον καθαρό χάρτη· σε έξοδο π�
   const X = R('v4/wxtop.js'); assert.match(X, /function eligible\(\)\{ return bc\('mapon'\)&&bc\('mapclean'\)&&!bc\('mappick'\)/); assert.match(X, /var want=eligible\(\)&&\(trip\(\)\|\|anyOn\(\)\)/);
 });
 test('MOB: ένα πάτημα, επιβεβαίωση και «Ακύρωση» 10″· όχι κράτημα στα μεγάλα κουμπιά', () => {
-  assert.match(R('v4/trip.js'), /mobOk\(t0\);/); assert.match(R('v4/trip.js'), /B\.mobDel\(t\)/); assert.doesNotMatch(R('v4/bigtrip.js'), /hold\(mob,900/);
+  assert.match(R('v4/trip.js'), /mobOk\(t0[,)]/); /* m-safety-ui (δηλωμένη αλλαγή test): mobOk(t0, κείμενο θέσης) */ assert.match(R('v4/trip.js'), /B\.mobDel\(t\)/); assert.doesNotMatch(R('v4/bigtrip.js'), /hold\(mob,900/);
 });
