@@ -126,7 +126,8 @@ const SPEN={
 const strip=x=>(x||'').toLowerCase().replace(/ς/g,'σ').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const CY=(window.CY100||[]);
 const CYL={}; CY.forEach(c=>{const k=c.l.toLowerCase(); if(!CYL[k]) CYL[k]=c;});
-const DB=(window.SPECIES_DB||[]).map(r=>({el:r[0],en:r[1],la:r[2],k:''}));
+const CYN=new Set(CY.map(c=>String(c.n||'').trim())); /* m-sp-names: οι κυπριακές γραφές που μπήκαν στο species.js («Σαργός / Σορκός») δεν αλλάζουν το όνομα του Οδηγού· μπαίνουν στο alt από το CY100 όπως πριν */
+const DB=(window.SPECIES_DB||[]).map(r=>{ const ps=r[0]?String(r[0]).split('/').map(x=>x.trim()).filter(Boolean):[], kp=ps.filter(x=>!CYN.has(x)); return {el:kp.length?kp.join(' / '):(ps[0]||null),en:r[1],la:r[2],k:''}; });
 for(const c of CY){
   const row=DB.find(x=>x.la.toLowerCase()===c.l.toLowerCase());
   if(row){ if(!row.el) row.el=c.n; if(!row.en) row.en=c.e; row.alt=(row.alt||'')+' '+c.n; }
@@ -146,7 +147,7 @@ function searchDB(q,max){
 }
 const dispName=sp=>sp.el||sp.en;
 const shownName=sp=>window.LANG==='en'?(sp.en||sp.el):(sp.el||sp.en);
-const matchSp=txt=>{ const n=strip((txt||'').trim()); if(!n) return null; return DB.find(d=>(d.el&&strip(d.el)===n)||(d.en&&strip(d.en)===n))||DB.find(d=>d.alt&&strip(d.alt).split(/[\/,;]/).some(w=>w.trim()===n))||null; };
+const matchSp=txt=>{ const n=strip((txt||'').trim()); if(!n) return null; return DB.find(d=>(d.el&&(strip(d.el)===n||strip(d.el).split('/').some(w=>w.trim()===n)))||(d.en&&strip(d.en)===n)) /* m-sp-names: και κάθε γραφή χωριστά («Λαβράκι / Λαυράκι» → «Λαβράκι») */||DB.find(d=>d.alt&&strip(d.alt).split(/[\/,;]/).some(w=>w.trim()===n))||null; };
 let gbifSeen=[];
 async function gbifSearch(q){
   const j=await fetchJson('https://api.gbif.org/v1/species/search?q='+encodeURIComponent(q)+'&rank=SPECIES&status=ACCEPTED&datasetKey=d7dddbf4-2cf0-4f39-9b2a-bb099caae36c&limit=15');
