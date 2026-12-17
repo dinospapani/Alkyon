@@ -15,10 +15,14 @@ function fc(lat, wind) { // σχήμα του PF.getForecast: days[].hours[] μ�
 function env(opt = {}) {
   const store = opt.store || {}, calls = [];
   const ls = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
-  const PF = { getForecast: (la, lo, f, o) => { calls.push([la, lo, o && o.days]); return opt.fail ? Promise.reject(new Error('429')) : Promise.resolve(fc(la, la >= 35.2 ? 20 : 3)); } };
+  const PF = { getForecast: (la, lo, f, o) => { calls.push([la, lo, o && o.days]); if (opt.fail) return Promise.reject(new Error('429'));
+    if (opt.swDays != null) return f('https://api.open-meteo.com/v1/forecast?latitude=' + la + '&hourly=pressure_msl').then(r => r.json()).then(() => fc(la, 3)); // όπως το forecast.js: περνά από το fetchFn
+    return Promise.resolve(fc(la, la >= 35.2 ? 20 : 3)); } };
+  const swFetch = () => { const d = new Date(Date.now() - (opt.swDays + 2) * 864e5); d.setUTCHours(0, 0, 0, 0); const j = { utc_offset_seconds: 0, hourly: { time: [d.toISOString().slice(0, 16)] } };
+    const res = { ok: true, json: () => Promise.resolve(j), clone: () => res }; return Promise.resolve(res); };
   const nav = { onLine: opt.offline ? false : true };
   const uST = (f, ms) => { const t = setTimeout(f, ms); if (t && t.unref) t.unref(); return t; }; // οι χρονομετρητές του κώδικα δεν κρατούν ζωντανό το test
-  const ctx = { B: {}, PF, window: {}, navigator: nav, localStorage: ls, setTimeout: uST, clearTimeout, Date, Math, JSON, Object, Array, isNaN, Number, Promise };
+  const ctx = { fetch: swFetch, B: {}, PF, window: {}, navigator: nav, localStorage: ls, setTimeout: uST, clearTimeout, Date, Math, JSON, Object, Array, isNaN, Number, Promise };
   ctx.window.PF = PF; vm.createContext(ctx); vm.runInContext(SRC, ctx);
   return { B: ctx.B, calls, store, nav };
 }
@@ -58,7 +62,7 @@ test('λάθος / 429 → παύση 60″: νέο κελί μέσα στην �
 test('χωρίς σύνδεση: κανένα αίτημα· η τελευταία τιμή του κελιού (και μετά από επανεκκίνηση) με την ηλικία της', async () => {
   const a = env(); a.B.crossFc(34.86, 33.66); await sleep(700); assert.equal(a.calls.length, 1);
   const b = env({ store: a.store, offline: true }); const s = b.B.crossFc(34.86, 33.66);
-  assert.equal(b.calls.length, 0); assert.ok(s.offline); assert.ok(s.e && s.e.h.length > 0); assert.ok(!s.fresh, 'από το localStorage χωρίς όλη την πρόγνωση → όχι «φρέσκο»');
+  assert.equal(b.calls.length, 0); assert.ok(s.offline); assert.ok(s.e && s.e.h.length > 0); assert.ok(!('fc' in s.e), 'από το localStorage μόνο οι ώρες, όχι όλη η πρόγνωση'); assert.ok(s.e.at <= Date.now(), 'με την ώρα λήψης (η ηλικία φαίνεται στη μπάρα)');
   assert.equal(b.B.crossFc.hour(s.e, Date.now())[1], 3);
   const n = b.B.crossFc(36.5, 30.1); assert.equal(n.e, null); await sleep(700); assert.equal(b.calls.length, 0);
 });
@@ -76,4 +80,14 @@ test('wxtop: οι ριπές από το ίδιο κοινό B.crossFc (ένα �
 });
 test('μία φορά: «Spot χάρτη» → «Σημείο χάρτη»', () => {
   assert.match(R('v4/alerts-view.js'), /if\(ls\.get\('alkyon-mpfix3',0\)\) return;[\s\S]{0,200}\/\^Spot χάρτη\$\/i[\s\S]{0,80}p\.name='Σημείο χάρτη'/);
+});
+test('παλιά απάντηση από τον service worker (χωρίς δεδομένα αλλά «online») → ποτέ «φρέσκια»: λάθος + παύση, και πάνω από 24 ώρες δεν φαίνεται', async () => {
+  const a = env({ swDays: 3 }); a.B.crossFc(34.86, 33.66); await sleep(750);
+  const s = a.B.crossFc(34.86, 33.66); assert.ok(!s.fresh); assert.ok(s.err); assert.equal(s.e, null, 'πάνω από 24 ώρες: δεν φαίνεται καθόλου (η μπάρα γράφει «δεν ήρθε»)');
+  const b = env({ swDays: 0 }); b.B.crossFc(34.86, 33.66); await sleep(750); const t = b.B.crossFc(34.86, 33.66); assert.ok(t.fresh && !t.err, 'σημερινή απάντηση = φρέσκια');
+});
+test('όλη η πρόγνωση (για την πάνω κάρτα) μόνο στα 3 πιο πρόσφατα κελιά· τα άλλα μένουν φρέσκα με τις ώρες τους', async () => {
+  const { B, calls } = env();
+  for (let i = 0; i < 5; i++) { B.crossFc(30 + i * 0.1, 30); await sleep(625); }
+  const n = calls.length; const s = B.crossFc(30, 30); assert.ok(s.fresh); assert.ok(!('fc' in s.e)); await sleep(700); assert.equal(calls.length, n, 'κανένα νέο αίτημα');
 });
