@@ -135,8 +135,13 @@ function live(){ return st.d!=null&&Date.now()-st.dAt<15000?st.d:null; }
 function liveAt(lat,lon,maxM){ var d=live(); if(d==null) return null; var p=boatPos(); if(!p||lat==null) return d; return hav(lat,lon,p.lat,p.lon)<=(maxM||60)?Math.round(d*10)/10:null; }
 
 /* ---------- B.depthAt: βυθόμετρο → ο βυθός μου → χάρτης ---------- */
+/* m-fc-fix3 E2 (Dinos 17/12 05:20): στο βήμα «χάρτης» πρώτα η καλύτερη πηγή (ΤΚΧ / δορυφόρος / Copernicus, B.depthBest.at), μετά EMODnet/GEBCO.
+   B.lastDepthSrc = 'dls' | 'dls+sdb' | 'sdb' | 'cop' (καλύτερη πηγή) ή 'chart' (EMODnet, όπως πριν). Το ωμό κελί ~115 m έδινε π.χ. 13 m εκεί που ο βυθός είναι 6. */
+function bestP(lat,lon){ try{ if(B.depthBest&&B.depthBest.at) return B.depthBest.at(lat,lon); if(B.loadMap) return B.loadMap().then(function(){ return B.depthBest&&B.depthBest.at?B.depthBest.at(lat,lon):null; },function(){ return null; }); }catch(e){} return Promise.resolve(null); }
+function chartBest(lat,lon,base){ var to=new Promise(function(r){ setTimeout(function(){ r(null); },4000); }); /* χωρίς σύνδεση / αργό: σε 4 s πίσω στο EMODnet */ return Promise.race([bestP(lat,lon),to]).then(function(bx){ if(bx&&bx.v>0){ B.lastDepthSrc=bx.src; return bx.v; } return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); },function(){ return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); }); }
+B.depthSrcTxt=function(src){ return src==='sounder'?T('βυθόμετρο','sounder'):src==='mine'?T('«Ο βυθός μου»','“My depths”'):src==='dls'?T('χάρτης ΤΚΧ','DLS chart'):src==='dls+sdb'?T('χάρτης ΤΚΧ + δορυφόρος','DLS chart + satellite'):src==='sdb'?T('δορυφόρος','satellite'):src==='cop'?'Copernicus':T('EMODnet (χοντρό πλέγμα)','EMODnet (coarse grid)'); };
 function wrap(){ var base=B.depthAt; if(!base||base._snd) return; var f=function(lat,lon){ var lv=liveAt(lat,lon,60); if(lv!=null){ B.lastDepthSrc='sounder'; return Promise.resolve(lv); }
-    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; } return base(lat,lon).then(function(x){ B.lastDepthSrc='chart'; return x; }); }); };
+    return near(lat,lon,35).then(function(v){ if(v!=null){ B.lastDepthSrc='mine'; return v; } return chartBest(lat,lon,base); }); };
   f._snd=true; f._base=base; B.depthAt=f; }
 wrap(); setTimeout(wrap,0); document.addEventListener('DOMContentLoaded',wrap);
 

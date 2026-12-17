@@ -101,6 +101,7 @@ B.rateCard=function(trs,bites,spKey,DN){ var tb=table(trs,bites,null,spKey); if(
 var memo=null; B.on&&B.on('store',function(k){ if(/^alkyon-(bites|trips)$/.test(k)) memo=null; });
 B.rateTip=function(dim,k){ try{ if(k==null) return ''; if(!memo) memo=table(B.store.raw('trips'),B.store.raw('bites')); var tb=memo; if(!tb||!tb.ok) return '';
   var b=bins(tb,dim).filter(function(x){ return String(x.k)===String(k); })[0]; if(!b||b.few) return '';
-  return T('τα ψάρια σου: ','your catches: ')+rnum(b.s)+T('/ώρα σε τέτοια συνθήκη (μέσος ','/h in such conditions (avg ')+rnum(tb.rate)+')'; }catch(e){ return ''; } };
+  var cw=dim==='press'?T('/ώρα με τέτοια πίεση (μέσος ','/h with such pressure (avg '):T('/ώρα σε τέτοια συνθήκη (μέσος ','/h in such conditions (avg '); /* m-fc-fix3 A6: αφορά μόνο το μοτίβο της πίεσης */
+  return T('τα ψάρια σου: ','your catches: ')+rnum(b.s)+cw+rnum(tb.rate)+')'; }catch(e){ return ''; } };
 if(!navigator.webdriver) tm=setTimeout(step,60000);
 })(typeof window!=='undefined'?window:globalThis);

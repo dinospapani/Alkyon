@@ -68,16 +68,18 @@ B.fcAdv=function(page,fc,ctx){
         r.warn?h('p',{class:'spw',text:r.warn}):null));
     });
     c.append(l0); if(rest) c.append(h('details',{class:'spmore'},h('summary',{text:T('Περισσότερα είδη (','More species (')+(S.species.length-5)+')'}),rest));
-    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):techLong(t.name),t.p,S.tech[0].p,lvlShort(t.p/S.tech[0].p),'lv'+lvlK(t.p/S.tech[0].p)+' '+(t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low'))); }); }
+    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):techLong(t.name),t.p,S.tech[0].p,lvlShort(t.p/S.tech[0].p),'tq lv'+lvlK(t.p/S.tech[0].p)+' '+(t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low'))); }); } /* m-fc-fix3 D5: tq = σταθερές στήλες */
   }
   if(B.infoAdd) B.infoAdd(c.querySelector('h2'),T('Τα είδη ταξινομημένα από το πιο πιθανό για αυτή την ώρα, από τα δικά σου ψάρια και τη γενική γνώση για κάθε είδος. Σχετική σύγκριση ανάμεσα στα είδη, όχι σίγουρο αποτέλεσμα.','Species ordered from most likely at this hour, from your own catches and general knowledge of each species. A relative comparison between species, not a certain result.'));
   page.append(c);
 
   /* πότε και πού για ένα είδος */
-  var key=B.ls.get('alkyon-advsp',''), c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος. Ο βαθμός της πρόγνωσης προσαρμόζεται σε αυτό.','Choose a species. The forecast score adapts to it.'));
+  /* m-fc-fix3 A1 (Dinos 17/12 05:15, επιλογή Α): το «Πότε και πού» έχει δικό του κλειδί — δεν αλλάζει το είδος όλης της Πρόγνωσης (αυτό το κάνουν μόνο τα chips πάνω) */
+  var key=B.ls.get('alkyon-ww-sp',null); if(key==null) key=B.ls.get('alkyon-advsp','')||'';
+  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast.'));
   var opts=A().speciesList(D), ss=h('select',{class:'select','aria-label':T('Είδος','Species')},h('option',{value:'',text:T('Όλα τα είδη','All species')}));
   opts.forEach(function(o){ ss.append(h('option',{value:o.v,text:o.t+(o.n?' ('+o.n+')':'')})); });
-  ss.value=key; ss.addEventListener('change',function(){ B.ls.set('alkyon-advsp',ss.value); if(ctx.reload) ctx.reload(); });
+  ss.value=key; ss.addEventListener('change',function(){ B.ls.set('alkyon-ww-sp',ss.value); rerender(); });
   c2.append(ss);
   if(key){
     var R=A().species(D,key,fc);

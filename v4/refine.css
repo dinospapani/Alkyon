@@ -892,7 +892,7 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .limnight{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;min-height:48px}.limnight input{width:22px;height:22px;flex:none;margin-top:2px}.limnight span{display:flex;flex-direction:column;gap:2px}.limnight small{color:var(--ink-2);font-size:13px;line-height:1.35}
 .fcasea.warn{background:rgba(227,189,91,.16);border-left:4px solid #E3BD5B}
 /* ===== m-fcd-days (C1, 16/12/2026): Ημέρες — σχέδιο Β (λωρίδα 24 ωρών από τώρα) + κουμπιά Α ===== */
-.fca .fcastrip{height:78px;padding-bottom:22px}
+.fca .fcastrip{padding-bottom:28px} .fca .fcaax{height:15px} .fca .fcaax span{line-height:15px} /* m-fc-fix3 D2: τα σημάδια σελήνης (-12px) πάνω από τις ώρες του άξονα, χωρίς να ψηλώσει η κάρτα */
 .fca .fcaax span.now{transform:none;font-weight:800;color:var(--ink)}
 .fca .fcawrow,.fca .fcabrow{display:flex;gap:2px;margin-top:2px}
 .fca .fcawrow{height:28px;align-items:stretch}
@@ -1054,3 +1054,13 @@ body.light .pwc .arr.on{fill:#A15C00}
 .splegt{margin:6px 0 2px}
 .bar.lv2 .bt i{background:var(--idx-high)}.bar.lv1 .bt i{background:var(--idx-mid)}.bar.lv0 .bt i{background:var(--idx-low)}
 
+.nmx .nmxi span.mph{width:15px;height:15px;display:inline-block;vertical-align:-3px}
+
+/* ===== m-fc-fix3 (17/12/2026) ===== */
+/* D4: οι ετικέτες «Ανά ώρα» σπάνε σε γραμμές αντί να ξεχειλίζουν */
+.hcard .rows .row span{white-space:normal;overflow-wrap:normal;hyphens:auto;line-height:1.2}
+/* D5: τεχνική — σταθερές στήλες (οι μπάρες στην ίδια θέση), λέξεις χωρίς σπάσιμο στη μέση */
+.bar.tq{grid-template-columns:9.5em minmax(0,1fr) 4.6em}
+.bar.tq>span:last-child{text-align:right}
+.spkg .bar .bl,.bar .bl{overflow-wrap:normal;word-break:normal;hyphens:auto}
+.fcancr{display:block;font-size:12px;font-weight:500;color:var(--ink-2)}

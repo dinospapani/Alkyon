@@ -60,7 +60,7 @@ B.pwChart=function(pts,cfg){
     tx(Lm,pT-4,'hPa','axh'); }
   if(shW){ [[0,0],[11,4],[28,7]].forEach(function(b){ if(b[0]>wmaxKn) return; svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:YW(b[0]),y2:YW(b[0]),class:'gl'})); tx(W-R+4,YW(b[0])+3.5,String(b[1])); });
     tx(Lm,wT-4,'Bft','axh wk');
-    if(LIMC&&LIMC.wind){ var yl=YW(LIMC.wind); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yl,y2:yl,class:'limln'})); tx(W-R-2,yl-3,LIMC.windTxt||'',"limt",'end'); } }
+    if(LIMC&&LIMC.wind){ var yl=YW(LIMC.wind); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yl,y2:yl,class:'limln'})); tx(W-R-2,yl<wT+24?yl+11:yl-3,LIMC.windTxt||'',"limt",'end'); /* m-fc-fix3 D1: κοντά στην κορυφή (εκεί που γράφεται η «στροφή») η ετικέτα πάει κάτω από τη γραμμή */ } }
   /* χρόνος */
   pts.forEach(function(q,i){ var lt=loc(q.t), hr=+lt.slice(11,13);
     if(hr===0&&i>0) svg.appendChild(s('line',{x1:X(i),x2:X(i),y1:pT,y2:bot,class:'dl'}));
@@ -128,7 +128,7 @@ B.pwChart=function(pts,cfg){
     for(var guard=0;guard<40&&EX.length>2;guard++){ var bi=-1, bd=1e9; for(var e2=0;e2<EX.length-1;e2++){ var dd=Math.abs(EX[e2].v-EX[e2+1].v); if(dd<bd){ bd=dd; bi=e2; } } if(bi<0||bd>=0.18*rng) break; EX.splice(bi,2); }
     var lastX={h:-99,l:-99};
     EX.forEach(function(e){ var ym=YL(e.v); svg.appendChild(s('circle',{cx:e.x.toFixed(1),cy:ym.toFixed(1),r:3,class:e.hi?'th':'tlo'}));
-      if(rk==='d1'||rk==='catch'){ var k=e.hi?'h':'l'; if(e.x-lastX[k]<40) return; if(e.hi&&e.x<Lm+34) return;   /* δίπλα στον τίτλο «παλίρροια» δεν χωρά ώρα */
+      if(rk==='d1'||rk==='catch'){ var k=e.hi?'h':'l'; if(e.x-lastX[k]<40) return; if(e.hi&&e.x<Lm+90) return; /* m-fc-fix3 D1: ο τίτλος «παλίρροια» πιάνει ~90 px */   /* δίπλα στον τίτλο «παλίρροια» δεν χωρά ώρα */
         lastX[k]=e.x; var mm=Math.round(e.t/60000)*60000; tx(Math.min(W-R-14,e.x),e.hi?ym-5:ym+11,loc(mm).slice(11,16),'tt',e.x<Lm+14?'start':'middle'); } });
   }
   /* cond-turns στρώσεις 5–7, 9, 10: λωρίδες κάτω από το γράφημα (νερό, ρεύμα, κύμα, σύννεφα/βροχή, βάρκα) */
@@ -141,7 +141,8 @@ B.pwChart=function(pts,cfg){
     else if(k==='cur'){ lbl(line('cv','cvl'),1); pts.forEach(function(q,i){ if(i%every||q.cd==null||!(q.cv>0.05)) return; var a=s('text',{x:X(i),y:y0+SH/2+4,class:'carr','text-anchor':'middle',transform:'rotate('+q.cd+' '+X(i).toFixed(1)+' '+(y0+SH/2)+')'}); a.textContent='↑'; svg.appendChild(a); }); }
     else if(k==='wave'){ var r=rng(pts.map(function(q){ return q.wh; })); if(r){ r[0]=Math.min(0,r[0]); if(LIMC&&LIMC.wave) r[1]=Math.max(r[1],LIMC.wave*1.15); var dd='M'+X(0)+','+y1; pts.forEach(function(q,i){ if(typeof q.wh==='number') dd+=' L'+X(i).toFixed(1)+','+(y1-(q.wh-r[0])/(r[1]-r[0])*(SH-2)).toFixed(1); }); dd+=' L'+X(n-1)+','+y1+' Z'; svg.appendChild(s('path',{d:dd,class:'wvh'})); lbl(r,1);
       if(LIMC&&LIMC.wave){ var yw=y1-(LIMC.wave-r[0])/(r[1]-r[0])*(SH-2); svg.appendChild(s('line',{x1:Lm,x2:W-R,y1:yw,y2:yw,class:'limln'})); tx(W-R-2,yw-2,LIMC.waveTxt||'','limt','end'); }
-        pts.forEach(function(q,i){ if(i%(every*3)||typeof q.wp!=='number') return; tx(X(i),y0+8,Math.round(q.wp)+'s','wvp','middle'); }); } }
+        var limTop=LIMC&&LIMC.wave&&(y1-(LIMC.wave-r[0])/(r[1]-r[0])*(SH-2))<y0+16; /* m-fc-fix3 D1: η περίοδος δεν πέφτει πάνω στην ετικέτα του ορίου */
+        pts.forEach(function(q,i){ if(i%(every*3)||typeof q.wp!=='number') return; if(limTop&&X(i)>W-R-78) return; tx(X(i),y0+8,Math.round(q.wp)+'s','wvp','middle'); }); } }
     else if(k==='sky'){ var cw=(W-Lm-R)/(n-1); pts.forEach(function(q,i){ if(typeof q.cc==='number'&&q.cc>0) svg.appendChild(s('rect',{x:X(i)-cw/2,y:y0,width:cw,height:SH/2,class:'cc',style:'opacity:'+(0.08+0.6*Math.min(1,q.cc/100)).toFixed(2)})); });
       var pm=Math.max(1,Math.max.apply(null,pts.map(function(q){ return typeof q.pr==='number'?q.pr:0; }))); pts.forEach(function(q,i){ if(typeof q.pr==='number'&&q.pr>=0.1){ var hh=Math.max(2,q.pr/pm*(SH/2)); svg.appendChild(s('rect',{x:X(i)-cw*0.3,y:y1-hh,width:cw*0.6,height:hh,class:'rn'})); } }); }
     else if(k==='boat'){ var sp=(BO.spd||[]).filter(function(q){ return q[0]>=t0&&q[0]<=t1; }), dp=(BO.dep||[]).filter(function(q){ return q[0]>=t0&&q[0]<=t1; });
@@ -165,7 +166,7 @@ B.pwChart=function(pts,cfg){
     if(d3!=null) bits.push(T('τάση ','trend ')+(d3>0?'+':d3<0?'−':'')+B.num(Math.abs(d3),1)+'\u00a0hPa/3'+T('\u00a0ώρες','\u00a0h'));
     if(q.w!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.w)+(q.d!=null?' '+dirTxt(q.d):'')+(q.g!=null?', '+T('ριπές ','gusts ')+U.wind(q.g):''));
     /* moon-times (5/12/2026): η σελήνη στην ώρα που διάλεξες, πάντα (όχι μόνο μέσα σε περίοδο)· «✓ καλή» όταν η περίοδος είναι και καλή (άνεμος, πίεση, ριπές), αλλιώς «εκτός περιόδου · επόμενη …» */
-    var mq=moonAt(q.t+1800000), mk=null;
+    var mq=moonAt(ri===nowI?Date.now():q.t+1800000), mk=null; /* m-fc-fix3 B1: στη στήλη «τώρα» η σελήνη τώρα (όπως το κείμενο), όχι στο μέσο της ώρας */
     if(mq){ bits.push(T('σελήνη: ','moon: ')+mLbl(mq)+(mq.good?T(' ✓ καλή',' ✓ good'):'')); if(mq.good) mk=bits.length-1; }
     else if(per.length&&rk!=='catch'){ var nq=per.filter(function(x){ return x.s>q.t+1800000; })[0]; bits.push(T('σελήνη: εκτός περιόδου','moon: no period')+(nq?T(' · επόμενη ',' · next ')+loc(nq.s).slice(11,16):'')); }
     if(LY){ if(strips.indexOf('sst')>=0&&typeof q.sst==='number') bits.push(T('νερό ','water ')+(U&&U.temp?U.temp(q.sst,1):B.num(q.sst,1)+'\u00a0°C'));

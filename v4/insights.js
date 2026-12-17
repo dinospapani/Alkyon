@@ -53,7 +53,7 @@ B.bestDaysCard=function(now){
   var good=days.slice().sort(function(a,b){ return b.score-a.score; }).slice(0,Math.max(3,Math.ceil(days.length*0.3)));
   var rows=good.map(function(g){ var r=simScore(now,g.m); return r?{g:g,r:r}:null; }).filter(Boolean); if(!rows.length) return null;
   var avg=rows.reduce(function(a,x){ return a+x.r.p; },0)/rows.length, p=Math.round(avg*100); rows.sort(function(a,b){ return b.r.p-a.r.p; });
-  var nm={press:T('πίεση','pressure'),wind:T('άνεμος','wind'),wave:T('κύμα','wave'),sst:T('νερό','sea temp'),temp:T('αέρας','air')};
+  var nm={press:T('πίεση','pressure'),wind:T('άνεμος','wind'),wave:T('κύμα','wave'),sst:T('νερό','sea temp'),temp:T('θερμ. αέρα τότε → τώρα:','air temp. then → now:')}; /* m-fc-fix3 C7: «αέρας 18,4 → 10,2» διαβαζόταν σαν άνεμος */
   var c=h('section',{class:'card simcard'},h('h2',{text:T('Σε σχέση με τις καλύτερες μέρες σου','Compared with your best days')}),
     /* m-fc-fix #11: ο τίτλος = η πιο κοντινή μέρα (όχι ο μέσος όρος, που έμοιαζε με τη 2η γραμμή)· ο μέσος όρος γράφεται χωριστά */
     (function(){ var bp=Math.round(rows[0].r.p*100); p=bp; return null; })(),
