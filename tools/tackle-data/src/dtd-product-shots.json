@@ -1,5 +1,5 @@
 {
- "_src": "17/12/2026: φωτογραφία προϊόντος από τη σελίδα κάθε σειράς στο dtd.hr (άδεια DTD 30/11/2026), αντί για το εξώφυλλο της λίστας. Κόψιμο στο προϊόν, 360 px, λευκό φόντο, WebP.",
+ "_src": "17/12/2026: φωτογραφία προϊόντος από τη σελίδα κάθε σειράς στο dtd.hr (άδεια DTD 30/11/2026), αντί για το εξώφυλλο της λίστας. Κόψιμο στο προϊόν, 360 px, λευκό φόντο, WebP. Ακόμα 2 (58, 283): εικόνες λίστας με λευκό φόντο αλλά με κείμενο/σύγκριση, που ο αυτόματος έλεγχος δεν πιάνει.",
  "shots": {
   "5": {
    "page": "https://dtd.hr/en/product/squid-jigs-bukva/red-killer-5",
@@ -104,6 +104,16 @@
   "274": {
    "page": "https://dtd.hr/en/product/soft-squid-jigs/tataki-set-old-school-274",
    "image": "https://dtd.hr/uploads/images/0_tataki-set-3d-old-school.jpg.webp"
+  },
+  "58": {
+   "page": "https://dtd.hr/en/product/soft-squid-jigs/soft-real-fish-58",
+   "image": "https://dtd.hr/uploads/images/0_soft-real-fish-3d-knez.png.webp",
+   "why": "η εικόνα της λίστας ήταν σύγκριση «OLD COLORS / NEW COLORS» (17/12 07:15)"
+  },
+  "283": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/zebra-283",
+   "image": "https://dtd.hr/uploads/images/0_zebra-web-dimenzija6.png.webp",
+   "why": "η εικόνα της λίστας ήταν διαφημιστικό banner «zebra NEW» (17/12 07:15)"
   }
  }
 }
