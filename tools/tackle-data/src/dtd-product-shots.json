@@ -1,0 +1,109 @@
+{
+ "_src": "17/12/2026: φωτογραφία προϊόντος από τη σελίδα κάθε σειράς στο dtd.hr (άδεια DTD 30/11/2026), αντί για το εξώφυλλο της λίστας. Κόψιμο στο προϊόν, 360 px, λευκό φόντο, WebP.",
+ "shots": {
+  "5": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/red-killer-5",
+   "image": "https://dtd.hr/uploads/images/0_red-killer-2.jpg.webp"
+  },
+  "10": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/red-killer-egi-deep-10",
+   "image": "https://dtd.hr/uploads/images/0_red-killer-egi-deep-a.jpg.webp"
+  },
+  "14": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/real-fish-egi-tip-run-14",
+   "image": "https://dtd.hr/uploads/images/0_real-fish-3d-tip-run.png.webp"
+  },
+  "16": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/full-color-egi-tip-run-16",
+   "image": "https://dtd.hr/uploads/images/0_full-color-egi-3d-tip-run.jpg.webp"
+  },
+  "18": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/x-egi-18",
+   "image": "https://dtd.hr/uploads/images/0_x-egi-3d-blue-web.jpg.webp"
+  },
+  "34": {
+   "page": "https://dtd.hr/en/product/soft-squid-jigs/soft-wounded-fish-34",
+   "image": "https://dtd.hr/uploads/images/0_soft-wounded-fish-3d.jpg.webp"
+  },
+  "40": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/red-shrimp-40",
+   "image": "https://dtd.hr/uploads/images/0_red-shrimp-3d-red-lead.jpg.webp"
+  },
+  "41": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/toro-41",
+   "image": "https://dtd.hr/uploads/images/0_toro-3d.jpg.webp"
+  },
+  "43": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/cro-egi-43",
+   "image": "https://dtd.hr/uploads/images/0_cro-egi-3d.jpg.webp"
+  },
+  "44": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/panic-fish-44",
+   "image": "https://dtd.hr/uploads/images/0_panic-fish-3d.png.webp"
+  },
+  "45": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/panic-egi-45",
+   "image": "https://dtd.hr/uploads/images/0_panic-egi-3d.png.webp"
+  },
+  "98": {
+   "page": "https://dtd.hr/en/product/trolling-squid-jigs/trlja-platno-98",
+   "image": "https://dtd.hr/uploads/images/0_trlja-platno-3d.png.webp"
+  },
+  "126": {
+   "page": "https://dtd.hr/en/product/lures/crystal-gavun-dd-126",
+   "image": "https://dtd.hr/uploads/images/0_lures-crystal-gavun-dd-3d.png.webp"
+  },
+  "132": {
+   "page": "https://dtd.hr/en/product/lures/gavun-60-hologram-132",
+   "image": "https://dtd.hr/uploads/images/0_lures-gavun-60.png.webp"
+  },
+  "142": {
+   "page": "https://dtd.hr/en/product/octopus-fishing/octopus-jig-xl--crab-xl-142",
+   "image": "https://dtd.hr/uploads/images/0_octopus-jig-xl--crab-xl.png.webp"
+  },
+  "143": {
+   "page": "https://dtd.hr/en/product/octopus-fishing/octopus-jig-xxl--crab-xxl-143",
+   "image": "https://dtd.hr/uploads/images/0_octopus-jig-xxl--crab-xxl.png.webp"
+  },
+  "144": {
+   "page": "https://dtd.hr/en/product/octopus-fishing/octopus-jig-xxl--crab-jumbo-144",
+   "image": "https://dtd.hr/uploads/images/0_octopus-jig-xxl--crab-jumbo.png.webp"
+  },
+  "200": {
+   "page": "https://dtd.hr/en/product/lead-squid-jigs/pauk-200",
+   "image": "https://dtd.hr/uploads/images/0_lead-pauk-3d.png.webp"
+  },
+  "201": {
+   "page": "https://dtd.hr/en/product/lead-squid-jigs/kanjac-201",
+   "image": "https://dtd.hr/uploads/images/0_lead-kanjac-3d.png.webp"
+  },
+  "223": {
+   "page": "https://dtd.hr/en/product/trolling-squid-jigs/srdela-223",
+   "image": "https://dtd.hr/uploads/images/0_srdela-3d.png.webp"
+  },
+  "231": {
+   "page": "https://dtd.hr/en/product/egi-squid-jigs/bijela-oita-231",
+   "image": "https://dtd.hr/uploads/images/0_bijela-oita-3d.png.webp"
+  },
+  "245": {
+   "page": "https://dtd.hr/en/product/soft-squid-jigs/tataki-set-245",
+   "image": "https://dtd.hr/uploads/images/0_tataki-set-3d-new.png.webp"
+  },
+  "254": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/pauk-254",
+   "image": "https://dtd.hr/uploads/images/0_pauk-3d.png.webp"
+  },
+  "256": {
+   "page": "https://dtd.hr/en/product/squid-jigs-bukva/bijela-gira-256",
+   "image": "https://dtd.hr/uploads/images/0_bijela-gira-3d.png.webp"
+  },
+  "272": {
+   "page": "https://dtd.hr/en/product/lures/panic-shad-120-272",
+   "image": "https://dtd.hr/uploads/images/0_panic-shad.png.webp"
+  },
+  "274": {
+   "page": "https://dtd.hr/en/product/soft-squid-jigs/tataki-set-old-school-274",
+   "image": "https://dtd.hr/uploads/images/0_tataki-set-3d-old-school.jpg.webp"
+  }
+ }
+}

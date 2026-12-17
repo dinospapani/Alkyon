@@ -52,3 +52,16 @@ test('16/12/2026: όλα τα τεχνητά DTD έχουν φωτογραφία
   const pk = L.find((x) => x[1] === 'DTD' && x[2] === 'Pirka 1.5');
   assert.equal(pk[3].img, 'dtd/258.webp', 'η γραμμή του base.js παίρνει τη φωτογραφία της διπλής');
 });
+
+test('17/12/2026: φωτογραφίες προϊόντος (όχι εξώφυλλα) για τις 26 σειρές του src/dtd-product-shots.json', () => {
+  const shots = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/tackle-data/src/dtd-product-shots.json'), 'utf8')).shots;
+  assert.equal(Object.keys(shots).length, 26);
+  for (const [id, s] of Object.entries(shots)) {
+    assert.ok(fs.existsSync(path.join(ROOT, 'img/tackle/dtd', id + '.webp')), id);
+    assert.match(s.image, /^https:\/\/dtd\.hr\/uploads\/images\//, 'μόνο από το dtd.hr ' + id);
+  }
+  for (const n of ['Kanjac Lead 10 g', 'Pauk Lead 70 g 2H', 'X Egi 3.0']) {
+    const r = L.find((x) => x[1] === 'DTD' && x[2] === n);
+    assert.ok(r && shots[r[3].img.replace(/^dtd\/|\.webp$/g, '')], n);
+  }
+});
