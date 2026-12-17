@@ -892,7 +892,7 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .limnight{display:flex;gap:10px;align-items:flex-start;margin:10px 0 4px;min-height:48px}.limnight input{width:22px;height:22px;flex:none;margin-top:2px}.limnight span{display:flex;flex-direction:column;gap:2px}.limnight small{color:var(--ink-2);font-size:13px;line-height:1.35}
 .fcasea.warn{background:rgba(227,189,91,.16);border-left:4px solid #E3BD5B}
 /* ===== m-fcd-days (C1, 16/12/2026): Ημέρες — σχέδιο Β (λωρίδα 24 ωρών από τώρα) + κουμπιά Α ===== */
-.fca .fcastrip{height:78px;padding-bottom:22px}
+.fca .fcastrip{padding-bottom:34px} /* m-fc-fix3 D2: τα σημάδια σελήνης (-12px) πάνω από τις ώρες του άξονα */
 .fca .fcaax span.now{transform:none;font-weight:800;color:var(--ink)}
 .fca .fcawrow,.fca .fcabrow{display:flex;gap:2px;margin-top:2px}
 .fca .fcawrow{height:28px;align-items:stretch}
@@ -920,19 +920,19 @@ body.light .fca .fcawrow .w.on i,body.light .fca .fcawrow .w.on small{color:#8A5
 .fca .fcaact .btn.fcarem{background:transparent;border:2px solid var(--accent);color:var(--ink)}
 .fca .fcaact.one{grid-template-columns:1fr}
 .fca .fcah2[hidden],.fca .fcah3[hidden]{display:none}
-@media (max-width:370px){ .fca .fcastrip{height:70px} .fca .fcat b{font-size:15px} .fca .fcat{padding:6px} }
+@media (max-width:370px){ .fca .fcastrip{height:82px} .fca .fcat b{font-size:15px} .fca .fcat{padding:6px} }
 .fca .fcaw.txt{font-size:23px;line-height:1.15}
 .fca .fcasea{font-size:14px;line-height:1.3;padding:8px 10px}
 @media (max-width:370px){ .fcaring{width:96px;height:90px}.fcaring>svg.gauge{width:96px;height:90px} .fca .fcaw{font-size:26px} .fca .fcaw.txt{font-size:20px} .fca .fcaconf,.fca .fcawhen{font-size:13px} .fca .fcasea{font-size:13.5px} }
 .fca{position:relative}
 .fca .fcawhere{position:absolute;top:6px;right:6px;width:44px;height:44px;padding:0;justify-content:center;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .fca .fcawhere svg{width:20px;height:20px}
-.fca .fcastrip{height:66px}
+.fca .fcastrip{height:78px}
 .fca .fcawrow{height:24px}.fca .fcawrow .w i{font-size:15px;line-height:15px}.fca .fcawrow .w small{font-size:12px;line-height:12px}
 .fca .fcat{padding:5px 8px;gap:0}.fca .fcat b{font-size:16px}
 .fca .fcat span{-webkit-line-clamp:1}
 .fca .fcatiles{margin-top:4px}
-@media (max-width:370px){ .fca .fcastrip{height:60px} }
+@media (max-width:370px){ .fca .fcastrip{height:72px} }
 .fca .fcat span{display:none}
 .fca .fcat{padding:4px 8px}
 .fca .fcawrow{height:22px;margin-top:1px}
@@ -1055,3 +1055,11 @@ body.light .pwc .arr.on{fill:#A15C00}
 .bar.lv2 .bt i{background:var(--idx-high)}.bar.lv1 .bt i{background:var(--idx-mid)}.bar.lv0 .bt i{background:var(--idx-low)}
 
 .nmx .nmxi span.mph{width:15px;height:15px;display:inline-block;vertical-align:-3px}
+
+/* ===== m-fc-fix3 (17/12/2026) ===== */
+/* D4: οι ετικέτες «Ανά ώρα» σπάνε σε γραμμές αντί να ξεχειλίζουν */
+.hcard .rows .row span{white-space:normal;overflow-wrap:normal;hyphens:auto;line-height:1.2}
+/* D5: τεχνική — σταθερές στήλες (οι μπάρες στην ίδια θέση), λέξεις χωρίς σπάσιμο στη μέση */
+.bar.tq{grid-template-columns:9.5em minmax(0,1fr) 4.6em}
+.bar.tq>span:last-child{text-align:right}
+.spkg .bar .bl,.bar .bl{overflow-wrap:normal;word-break:normal;hyphens:auto}
