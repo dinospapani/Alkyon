@@ -64,3 +64,11 @@ test('the catch form filters lures by box key, not by the translated name', () =
   assert.match(s, /bxK\(x\)===boxF/); assert.ok(!/x\.box===boxF/.test(s));
   assert.match(s, /LB\.set\(o,LB\.auto\(x\.kind\)\)/, 'automatic boxes write boxId too');
 });
+
+test('Φ2: archived lures stay out of the catch form grid, trip start, suggestions and trolling (unless that catch already has them)', () => {
+  const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  assert.match(R('v4/bite-form.js'), /x\.type==='lure'&&\(!x\.archived\|\|!!\(e&&e\.tk&&e\.tk\.indexOf\(x\.id\)>=0\)\)/);
+  assert.match(R('v4/lure.js'), /x\.type==='lure'&&!x\.archived/);
+  assert.match(R('v4/lure-sug.js'), /x\.type==='lure'&&!x\.archived/);
+  assert.match(R('v4/troll.js'), /x\.type==='lure'&&!x\.archived/);
+});

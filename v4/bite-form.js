@@ -154,7 +154,7 @@ B.biteForm=function(edit,opt){
   /* εξοπλισμός */
   var tkItems=tackleFor(prof), tkSel=e?(e.tk||[]).slice():lastTk(prof), tkBox=h('div',{class:'tkchips nosub'}), tkDet=h('div',{class:'tkdet nosub'}), tkSug=h('small',{class:'wn tksug nosub'}); /* nc263: τα ονόματα του εξοπλισμού σου δεν μεταφράζονται κομμάτι-κομμάτι */
   /* with-what 1.14.206 (Κ1.23, Dinos 8/12 15:42 «Β»): «Με τι» = καρτέλες «Τεχνητό | Δόλωμα» με πλέγμα των δικών σου τεχνητών (εικόνες 3D)· η Τεχνική συμπληρώνεται από το είδος τεχνητού. Ίδια δεδομένα (rec.tk, bait, tech) */
-  var wiLures=tkItems.filter(function(x){ return x.type==='lure'; }), wiOn=wiLures.length>0&&prof!=='spear', wiGrid=null;
+  var wiLures=tkItems.filter(function(x){ return x.type==='lure'&&(!x.archived||!!(e&&e.tk&&e.tk.indexOf(x.id)>=0)); }), /* Φ2: τα αρχειοθετημένα τεχνητά όχι στο πλέγμα (μόνο αν τα έχει ήδη αυτό το ψάρι) */ wiOn=wiLures.length>0&&prof!=='spear', wiGrid=null;
   var tkw=Object.assign({},e&&e.tkw||{}), tks=Object.assign({},e&&e.tks||{});
   /* v31z530: χαμένος εξοπλισμός (αγκίστρι, τεχνητό) στο ίδιο ψάρι, είτε το έπιασες είτε το έχασες: −1 από την ποσότητα */
   var tkLost=(e&&e.tkLost||[]).slice(), tkLostBox=h('div',{class:'tklost'});
@@ -1158,7 +1158,7 @@ B.biteForm=function(edit,opt){
         hl.addEventListener('click',function(){ tkItems.forEach(function(x){ if(setIds.indexOf(x.id)<0||tkSel.indexOf(x.id)<0) return; [x.id].concat(memOf(x).filter(function(id){ var y=tkItems.filter(function(z){ return z.id===id; })[0]; return !(y&&y.type==='lure'); })).forEach(function(id){ /* nc262: η «Πετονιά» δεν βγάζει τεχνητό */ var i=tkSel.indexOf(id); if(i>=0) tkSel.splice(i,1); }); }); gUser.set=true; drawTk(); tkPaint(); hp(); });
         hpNow=hp; body.append(hl); hp(); } if(prof==='spear'&&!tkItems.some(function(x){ return x.type==='gun'||x.type==='set'; })) body.append(h('button',{type:'button',class:'btn full',text:T('Πρόσθεσε ψαροντούφεκο','Add a speargun'),onclick:function(){ goTackle(''); }})); /* nc262: ψαροντούφεκο χωρίς όπλο → κουμπί */ /* «Πετονιά» = κανένα σετ (χωρίς νέο πεδίο) */
       mv(tkBox); mv(tkLostBox); drawLost(); }); }
-  function pfReset(){ try{ mineAp=null; setTimeout(mineDraw,0); }catch(x){} var isSp=prof==='spear'; tkItems=tackleFor(prof); wiLures=tkItems.filter(function(x){ return x.type==='lure'; }); wiOn=wiLures.length>0&&!isSp; /* nc263: όχι «sp» (κρύβει το πεδίο είδους) */
+  function pfReset(){ try{ mineAp=null; setTimeout(mineDraw,0); }catch(x){} var isSp=prof==='spear'; tkItems=tackleFor(prof); wiLures=tkItems.filter(function(x){ return x.type==='lure'&&(!x.archived||!!(e&&e.tk&&e.tk.indexOf(x.id)>=0)); }); wiOn=wiLures.length>0&&!isSp; /* nc263: όχι «sp» (κρύβει το πεδίο είδους) */
     if(wiOn&&!wiGrid) wiGrid=h('div',{class:'wig nosub',role:'group','aria-label':T('Τα τεχνητά σου','Your lures')});
     var ok={}; tkItems.forEach(function(x){ ok[x.id]=1; }); tkSel=(e?(e.tk||[]).slice():lastTk(prof)).filter(function(id){ return ok[id]; }); /* nc251: στην επεξεργασία ξεκινά από τα αρχικά του ψαριού· τα χαμένα μένουν χαμένα */ bForm=''; bState=''; fPick=false; sPick=false;
     tech.value=''; wiAutoT=false; rigAuto=false; rigSel=''; lkSel=''; bol=''; gTab=''; gUser.pick=gUser.meth=gUser.set=false; if(wiNote) wiNote.hidden=true;

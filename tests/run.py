@@ -8449,6 +8449,49 @@ with sync_playwright() as p:
         check('m-lure-form (%s): αποθήκευση: όνομα «Μοντέλο · Χρώμα», spec και w ίδια με τη Βιβλιοθήκη, τεχνικές + Καθετή, qty 2, γράμματα ≥ 13 px'%_lg,
               o['saved']['name']=='Espetit Jerk SP 55 · Flashy Shad' and o['saved']['spec'].startswith('55 mm · 4,4 g') and o['saved']['w']==[4.4] and o['saved']['kind']=='jerk' and sorted(o['saved']['techs'])==sorted(['troll','cast','vert']) and o['saved']['qty']==2 and o['fs']>=13, o)
         check('m-lure-form (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-lure-migrate (Φ2, Dinos 17/12 19:08 «συνέχισε με Φ2»): ομάδες ανά κουτί, φίλτρο τεχνικής, «Οργάνωσε σε κουτιά», επιλογή πολλών → κουτί / αρχείο, μετατροπή παλιών specs με «Έλεγξε»
+    print('# m-lure-migrate (Φ2): κουτιά στη λίστα, τεχνικές, οργάνωση, επιλογή, αρχείο, μετατροπή')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__lm){sessionStorage.__lm=1;localStorage.setItem('alkyon-tackle',JSON.stringify(["
+            "{id:'M1',type:'lure',name:'Jig A',kind:'jig',w:[60],_u:1},{id:'M2',type:'lure',name:'Minnow B',kind:'minnow',spec:'120 mm · 18 g · suspending',_u:2},{id:'M3',type:'lure',name:'Egi C',kind:'egi',box:'Squid',_u:3},"
+            "{id:'M4',type:'lure',name:'Octo D',kind:'octo',_u:4},{id:'M5',type:'lure',name:'Old E',kind:'popper',archived:true,_u:5}]));"
+            "localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',kg:1.2,lat:35.1,lon:32.5,tk:['M5'],_u:1}]));}")
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate('''async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, R=()=>AK.store.raw('tackle'), rec=id=>R().find(x=>x.id===id);
+          const cat=[...document.querySelectorAll('.tkcat')].find(x=>x.classList.contains('ty-lure')); cat.click(); await W(500);
+          const heads=()=>[...document.querySelectorAll('.lbxh')].map(x=>x.textContent);
+          o.h0=heads(); o.cards0=document.querySelectorAll('.tkcard').length;
+          o.tech=[...document.querySelectorAll('.ltkf .chip')].map(x=>x.textContent);
+          [...document.querySelectorAll('.ltkf .chip')].find(x=>/Συρτή|Trolling/.test(x.textContent)).click(); await W(300); o.trollCards=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent);
+          [...document.querySelectorAll('.ltkf .chip')][0].click(); await W(300);
+          [...document.querySelectorAll('.ltka .btn')].find(x=>/Οργάνωσε|Organise/.test(x.textContent)&&/χωρίς κουτί|without a box/.test(x.textContent)).click(); await W(500);
+          const os=[...document.querySelectorAll('.sheet')].pop(); o.prev=os.querySelector('.lorgp').textContent; os.querySelector('.btn.pri').click(); await W(600);
+          o.after=['M1','M2','M4'].map(id=>[rec(id).boxId,rec(id).box,(rec(id).techs||[]).join('+')]); o.h1=heads();
+          [...document.querySelectorAll('.ltka .btn')].find(x=>/Επιλογή|Select/.test(x.textContent)).click(); await W(300);
+          const cs=[...document.querySelectorAll('.tkcard')]; cs.find(x=>/Jig A/.test(x.textContent)).click(); cs.find(x=>/Minnow B/.test(x.textContent)).click(); await W(300);
+          o.selN=document.querySelector('.lpbar b').textContent; o.noForm=!document.querySelector('.sheet.tkform');
+          [...document.querySelectorAll('.lpbar .btn')][0].click(); await W(500); const ms=[...document.querySelectorAll('.sheet')].pop(); ms.querySelector('.lbxnew input').value='Βαθιά Λάτσι'; ms.querySelector('.lbxnew .btn').click(); await W(600);
+          o.moved=['M1','M2'].map(id=>[rec(id).boxId.slice(0,2),rec(id).box]); o.h2=heads();
+          [...document.querySelectorAll('.ltka .btn')].find(x=>/Επιλογή|Select/.test(x.textContent)).click(); await W(300);
+          [...document.querySelectorAll('.tkcard')].find(x=>/Octo D/.test(x.textContent)).click(); await W(200); [...document.querySelectorAll('.lpbar .btn')][1].click(); await W(500);
+          o.arch=!!rec('M4').archived; o.visible=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent);
+          const ac=document.querySelector('.larchc'); o.archChip=ac?ac.textContent:''; ac.click(); await W(300); o.archList=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent); ac.click(); await W(300);
+          AK.tackleEdit('M2'); await W(1300); const sh=document.querySelector('.sheet.tkform'); const sr=[...sh.querySelectorAll('.lrow')].find(x=>/Χαρακτηριστικά|Specs/.test(x.textContent));
+          o.check=sr.querySelector('.lrb').textContent; const g=sh.querySelector('.lfg[data-g="plug"]'); o.buoy=[...g.querySelectorAll('select')].map(s=>s.value).filter(Boolean); o.len=g.querySelector('input[placeholder="cm"]').value;
+          sh.querySelector('button[type=submit]').click(); await W(700); o.saved=[rec('M2').buoy,rec('M2').len,rec('M2').mig,rec('M2').spec];
+          location.hash='#new'; await W(1500); o.bfLures=AK.store.raw('tackle').length; return o; }''')
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:700])
+        check('m-lure-migrate (%s): Τεχνητά σε ομάδες ανά κουτί («Χωρίς κουτί» στο τέλος), αρχειοθετημένο κρυφό, φίλτρο τεχνικής (Συρτή → Minnow)'%_lg,
+              len(o['h0'])==2 and o['h0'][-1].startswith(('Χωρίς κουτί','No box')) and o['cards0']==4 and o['trollCards']==['Minnow B'], o)
+        check('m-lure-migrate (%s): «Οργάνωσε σε κουτιά» με προεπισκόπηση → κουτί + τεχνικές από το είδος (χταποδιέρα → Χύμα), χωρίς «Χωρίς κουτί» μετά'%_lg,
+              o['after'][0][0]=='jig' and o['after'][1][0]=='cast' and o['after'][2][0]=='loose' and o['after'][0][2]=='jig' and o['after'][1][2]=='troll+cast' and not any(x.startswith(('Χωρίς','No box')) for x in o['h1']), o)
+        check('m-lure-migrate (%s): «Επιλογή» → πάτημα επιλέγει (όχι φόρμα), «Σε κουτί ›» με νέο κουτί → 2 τεχνητά στο «Βαθιά Λάτσι»'%_lg,
+              o['selN'].startswith('2') and o['noForm'] and o['moved']==[['c:','Βαθιά Λάτσι'],['c:','Βαθιά Λάτσι']] and any('Βαθιά Λάτσι' in x for x in o['h2']), o)
+        check('m-lure-migrate (%s): αρχειοθέτηση πολλών → κρυφά από τη λίστα, «Αρχείο 2» τα δείχνει'%_lg,
+              o['arch'] and 'Octo D' not in o['visible'] and o['archChip'].endswith('2') and sorted(o['archList'])==['Octo D','Old E'], o)
+        check('m-lure-migrate (%s): παλιό κείμενο «120 mm · 18 g · suspending» → επίπλευση + μήκος 12 cm με σήμα «Έλεγξε», αποθηκεύονται μία φορά (mig), το κείμενο ίδιο'%_lg,
+              o['check'] in ('Έλεγξε','Check') and 'susp' in o['buoy'] and o['len']=='12' and o['saved'][0]=='susp' and o['saved'][2]==1 and o['saved'][3]=='120 mm · 18 g · suspending', o)
+        check('m-lure-migrate (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

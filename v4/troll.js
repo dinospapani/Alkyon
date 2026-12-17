@@ -306,7 +306,7 @@ function paint(){ var c=cfg(), show=on()&&!(c.mode==='bottom'&&document.body.cla
 }
 
 /* ---------- ρυθμίσεις ---------- */
-function lures(){ var S=B.store; return S?S.raw('tackle').filter(function(x){ return !x.deleted&&x.type==='lure'; }):[]; } /* 1.7.1: μόνο τεχνητά (όχι καλάμια/σετ) */
+function lures(){ var S=B.store; return S?S.raw('tackle').filter(function(x){ return !x.deleted&&x.type==='lure'&&!x.archived; }):[]; } /* Φ2: όχι τα αρχειοθετημένα */ /* 1.7.1: μόνο τεχνητά (όχι καλάμια/σετ) */
 function sheet(){ var c=cfg(), sh;
   var num=function(v,min,max,step){ return h('input',{type:'number',inputmode:'decimal',min:String(min),max:String(max),step:String(step||1),value:v!=null?String(v):''}); };
   var mn=num(c.min,0.5,20,0.5), mx=num(c.max,0.5,25,0.5), ln=num(c.line,5,300), ld=num(c.leads,0,60,1), gp=num(c.gap,0.5,30,0.5), v0=num(c.v0,1,8,0.5), lr=num(c.leader,0,60), lb=num(c.lineB,0,500);

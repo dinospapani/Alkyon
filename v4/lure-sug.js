@@ -123,7 +123,7 @@ function sizeAdvice(grp,depth,cur){ if(!(depth>0)) return null; var why=T('βυ�
   return null; }
 function curNow(p){ try{ var c=ls.get('alkyon-v4-clar',{})||{}, key='c'+(+p.lat).toFixed(2)+','+(+p.lon).toFixed(2), hit=c[key]; return hit&&hit.v&&hit.v.now&&Date.now()-hit.at<6*3600000?+hit.v.now.kn:null; }catch(e){ return null; } }
 /* ---------- πρόταση ---------- */
-function myLures(){ var pr=B.prof?B.prof():'boat'; return raw('tackle').filter(function(x){ return x.type==='lure'&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }
+function myLures(){ var pr=B.prof?B.prof():'boat'; return raw('tackle').filter(function(x){ return x.type==='lure'&&!x.archived&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }
 function usualTargets(mode){ var c={}; collect().forEach(function(r){ if(mode&&r.mode&&r.mode!==mode) return; Object.keys(r.sp).forEach(function(k){ var o=r.sp[k]; if(o.unk) return; var a=c[k]||(c[k]={n:0,name:o.name,latin:o.latin}); a.n+=o.fish; }); });
   return Object.keys(c).sort(function(a,b){ return c[b].n-c[a].n; }).slice(0,1).map(function(k){ return {name:c[k].name,latin:c[k].latin}; }); }
 /* επιστρέφει {items:[{tk,t,o,targets,cover,little}], practice, ctx, test, conf} */

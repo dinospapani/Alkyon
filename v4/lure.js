@@ -75,7 +75,7 @@ function lureColors(t){ if(!t) return []; var g=grpOf(t.kind), a=g==='egi'?[t.cl
 function swatch(t){ var c=lureColors(t), p0=pal(c[0]), p1=pal(c[1]); if(!p0&&t&&B.tkArt){ try{ return h('i',{class:'lsw art','aria-hidden':'true',html:B.tkArt('lure',t.kind||'')}); }catch(e){} } var bg=p0?(p1?'linear-gradient(135deg,'+(p0[2].indexOf('gradient')<0?p0[2]:'#ccc')+' 50%,'+(p1[2].indexOf('gradient')<0?p1[2]:'#ccc')+' 50%)':p0[2]):'var(--surface-2)'; return h('i',{class:'lsw',style:{background:bg},'aria-hidden':'true'}); }
 function tk(id){ try{ return B.store.get('tackle',id); }catch(e){ return null; } }
 function label(t){ if(!t) return T('άγνωστο','unknown'); var c=lureColors(t).map(palName).join('/'); return (t.name||'')+(c&&(t.name||'').toLowerCase().indexOf(c.toLowerCase())<0?' · '+c:'')+(t.sizeEgi?' #'+t.sizeEgi:t.len?' '+t.len+' cm':''); }
-function myLures(){ var pr=B.prof?B.prof():'boat'; try{ return B.store.raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }catch(e){ return []; } }
+function myLures(){ var pr=B.prof?B.prof():'boat'; try{ return B.store.raw('tackle').filter(function(x){ return x&&!x.deleted&&x.type==='lure'&&!x.archived&&(!x.water||(pr==='lake'?x.water==='fresh':x.water==='sea')); }); }catch(e){ return []; } }
 function spear(){ return (B.prof?B.prof():'')==='spear'; }
 /* ---------- έξοδος: τρόπος, κουτί, καλάμια ---------- */
 var MODES=[['shore',T('Στεριά','Shore')],['drift',T('Κάθετο / drift','Vertical / drift')],['troll',T('Συρτή','Trolling')],['deep',T('Βαθιά','Deep')]];

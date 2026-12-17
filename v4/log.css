@@ -987,3 +987,15 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* ChatGPT 17/12 (P1): προτεινόμενες τεχνικές με διακεκομμένο πλαίσιο μέχρι να τις αγγίξεις· επιλεγμένο κουτί με ✓ */
 .lchips .chip.lsug{border:1.5px dashed var(--accent)!important;background:transparent!important;color:var(--ink)!important}
 .lbxok{color:var(--accent)}
+/* m-lure-migrate (Φ2): Τεχνητά — φίλτρο τεχνικής, αρχείο, οργάνωση σε κουτιά, επιλογή πολλών */
+.ltkbar{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.ltkf{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}.ltkf .chip{flex:none}.ltkf .chip i{font-style:normal;color:var(--ink-2)}
+.ltka{display:flex;flex-wrap:wrap;gap:8px}.ltka .btn{min-height:44px}
+.lbxh{display:flex;align-items:center;gap:6px}
+.tkcard.lmsel,.tkli.lmsel{position:relative}
+.tkcard.lmsel.lon,.tkli.lmsel.lon{outline:3px solid var(--accent);outline-offset:-3px}
+.tkcard.lmsel.lon::after,.tkli.lmsel.lon::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:12px;background:var(--accent);color:var(--accent-ink,#1A0A04);font:800 14px/24px var(--font);text-align:center}
+.lpbar{position:sticky;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 8px);z-index:5;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin-top:12px;border-radius:var(--r-lg,16px);background:var(--surface-2);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.lpbar b{flex:1;min-width:0;font-size:15px}.lpbar .btn{min-height:44px}
+.lorgp{font:700 15px var(--font)}
+.btn.larch{margin-top:4px}
