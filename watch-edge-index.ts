@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '6293513a5f97';
+globalThis.__ALKYON_EDGE_BUILD = 'ff8027c2730f';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -730,7 +730,7 @@ async function getForecast(lat,lon,fetchFn,opt){
   const nd=Math.min(14,Math.max(1,(opt&&opt.days)||3));
   const q='latitude='+lat.toFixed(4)+'&longitude='+lon.toFixed(4);
   const [w,m]=await Promise.allSettled([
-    fetchJson('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,temperature_2m,precipitation_probability,precipitation,weather_code&wind_speed_unit=kn&timezone=auto&past_days=2&forecast_days='+(nd+1),fetchFn),
+    fetchJson('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,temperature_2m,precipitation_probability,precipitation,weather_code,rain,showers,visibility,apparent_temperature,cape&wind_speed_unit=kn&timezone=auto&past_days=2&forecast_days='+(nd+1),fetchFn),
     fetchJson('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=wave_height,wave_period,wind_wave_height,swell_wave_height,sea_surface_temperature,sea_level_height_msl&timezone=auto&past_days=2&forecast_days='+(nd+1),fetchFn)
   ]);
   if(w.status!=='fulfilled') throw new Error('weather');
@@ -764,7 +764,7 @@ async function getForecast(lat,lon,fetchFn,opt){
   const judge=h=>(NEW&&prof2==='boat'&&!(opt&&opt.seaSpot)&&h.waveOff!=null)?Object.assign({},h,{wave:h.waveOff}):h;
   const newHour=(h,sm,date,mal,chl,thd)=>{ const w2={sst:h.sst,sstD48:h.sD,rain:h.rain,rain48:h.r48,stormAgo:h.stA,pres:h.pres,ptrend:h.ptrend,cloud:h.cloud,temp:h.temp,wind:h.wind,wave:h.waveOff!=null?h.waveOff:h.wave,month:+date.slice(5,7)-1};
     const s2=AS.hour2(sm,h.hr,w2,ctx2), sOld=hourScore(sm,h.hr,UX?Object.assign({},UX,h):h), safe=SAFE(judge(h));
-    return {chl,thd,mal,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,
+    return {chl,thd,mal,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,rmm:h.rmm,shw:h.shw,vis:h.vis,atp:h.atp,cape:h.cape, /* m-fc-wx: βροχή/μπόρες mm, ορατότητα m, «αισθάνεσαι» °C, CAPE J/kg (μόνο εμφάνιση, όχι Δείκτης) */
       score:s2,bite:s2,scoreOld:sOld,biteOld:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe,gate:safe?'ok':'no',closed:closed2||undefined,r48:h.r48,sD:h.sD}; };
   const byDay={};
   for(let i=0;i<T.length;i++){
@@ -776,7 +776,7 @@ async function getForecast(lat,lon,fetchFn,opt){
     let r48=null; if(H.precipitation&&i>=48){ r48=0; for(let k=i-48;k<i;k++){ const v=H.precipitation[k]; if(typeof v==='number') r48+=v; } }
     let stA=false; if(H.weather_code) for(let k=Math.max(0,i-72);k<=i-24;k++){ if(H.weather_code[k]>=95){ stA=true; break; } }
     const m48=i>=48?mar[T[i-48]]:null, sD=(m48&&typeof m48.sst==='number'&&typeof mm.sst==='number')?mm.sst-m48.sst:null;
-    (byDay[date]=byDay[date]||[]).push({r48,stA,sD,t,hr:+t.slice(11,13),pres:p,wind:ws,gust:nn(at('wind_gusts_10m',i)),dir:nn(at('wind_direction_10m',i)),temp:nn(at('temperature_2m',i)),rain:nn(at('precipitation_probability',i)),mm:nn(at('precipitation',i)),code:nn(at('weather_code',i)),p:nn(p),cc:nn(c),
+    (byDay[date]=byDay[date]||[]).push({r48,stA,sD,t,hr:+t.slice(11,13),pres:p,wind:ws,gust:nn(at('wind_gusts_10m',i)),dir:nn(at('wind_direction_10m',i)),temp:nn(at('temperature_2m',i)),rain:nn(at('precipitation_probability',i)),mm:nn(at('precipitation',i)),code:nn(at('weather_code',i)),p:nn(p),cc:nn(c),rmm:nn(at('rain',i)),shw:nn(at('showers',i)),vis:nn(at('visibility',i)),atp:nn(at('apparent_temperature',i)),cape:nn(at('cape',i)),
       wave:(()=>{ const lw=localWave(mm,ws,nn(at('wind_direction_10m',i))); return lw!=null?lw:nn(mm.wave); })(),waveOff:localWave(mm,ws,nn(at('wind_direction_10m',i)))!=null?nn(mm.wave):null,period:nn(mm.period),sst:nn(mm.sst),tide:tideAt(t),ptrend:(p!=null&&p0!=null)?ptrendOf(p-p0):'stable',clp:c,cloud:c==null?'part':c<20?'clear':c<70?'part':'over'});
   }
   const num=a=>a.filter(v=>typeof v==='number'), av=a=>{a=num(a);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;}, mx=a=>{a=num(a);return a.length?Math.max(...a):null;}, mn=a=>{a=num(a);return a.length?Math.min(...a):null;};
@@ -1194,6 +1194,38 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
 g.PF={userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
 g.PFwave=s2wave;
+/* m-fc-wx (Dinos 17/12/2026, mockup «ναι» 10:07): καιρός για την απόφαση «πάω ή όχι». ΜΟΝΟ εμφάνιση· ο Δείκτης και το «safe» δεν αλλάζουν.
+   Κανόνες (κριτικές 3 agents + ChatGPT): βροχή μόνο με πιθανότητα ≥ 30% ΚΑΙ ≥ 0,2 mm/ώρα· ένταση από τη μέγιστη ωριαία (ελαφριά < 2,5 · μέτρια ως 7,6 · δυνατή)·
+   καταιγίδα πάντα «πιθανή» (weather_code 95/96/99), κόκκινη μόνο με CAPE > 800 J/kg· ομίχλη = code 45/48 ή ορατότητα < 1000 m· μπουρίνι = ριπές ≥ μέσος + 2 Bft
+   ή ριπές/μέσος ≥ 1,5 (με ριπές ≥ 4 Bft) ή πτώση πίεσης ≥ 3 hPa σε 3 ώρες. Τιμή που λείπει (null) → τίποτα, ποτέ «0». */
+g.PFwx=(()=>{
+  const C={capeRed:800,rainP:30,rainMm:0.2,light:2.5,mod:7.6,fog:1000,fogRed:200,coldNight:5,hot:35,boatKn:15};
+  const bft=k=>{ const w=Math.round(k); return [1,4,7,11,17,22,28,34,41,48,56,64].filter(x=>x<=w).length; };
+  const isRain=q=>q&&typeof q.mm==='number'&&q.mm>=C.rainMm&&(q.rain==null||q.rain>=C.rainP);
+  const isStorm=q=>q&&(q.code===95||q.code===96||q.code===99);
+  const isFog=q=>q&&(q.code===45||q.code===48||(typeof q.vis==='number'&&q.vis<C.fog));
+  const lvl=mm=>mm==null||mm<C.rainMm?0:mm<C.light?1:mm<=C.mod?2:3;
+  /* συνεχόμενα διαστήματα ωρών που ικανοποιούν το f: [{a,b,hs}] (a,b δείκτες στη λίστα) */
+  const runs=(hs,f)=>{ const o=[]; let cur=null; hs.forEach((q,i)=>{ if(f(q)){ if(!cur) cur={a:i,b:i,hs:[]}; cur.b=i; cur.hs.push(q); } else if(cur){ o.push(cur); cur=null; } }); if(cur) o.push(cur); return o; };
+  const rain=hs=>{ const r=hs.filter(isRain); if(!r.length) return null; const max=Math.max(...r.map(q=>q.mm)), tot=r.reduce((s,q)=>s+q.mm,0);
+    const sh=r.reduce((s,q)=>s+(q.shw||0),0), rn=r.reduce((s,q)=>s+(q.rmm||0),0);
+    return {max:Math.round(max*10)/10,tot:Math.round(tot*10)/10,lvl:lvl(max),shw:sh>rn,first:r[0],last:r[r.length-1],n:r.length}; };
+  const storm=(hs,win)=>{ const rs=runs(hs,isStorm); if(!rs.length) return null; const inW=win?hs.filter(q=>isStorm(q)&&win(q)):[], r=(inW.length&&rs.find(x=>x.hs.indexOf(inW[0])>=0))||rs[0]; /* το διάστημα που αφορά την έξοδο πρώτα */
+    const red=inW.some(q=>typeof q.cape==='number'&&q.cape>C.capeRed);
+    const gm=Math.max(...r.hs.map(q=>q.gust||0)), mm=Math.max(...r.hs.map(q=>q.mm||0));
+    return {first:r.hs[0],last:r.hs[r.hs.length-1],inWin:inW.length>0,red,gust:gm||null,mm:mm||null}; };
+  const fog=(hs,prof)=>{ const f=hs.filter(isFog); if(!f.length) return null; const vs=f.map(q=>q.vis).filter(v=>typeof v==='number'), mv=vs.length?Math.min(...vs):null;
+    const lv=prof==='shore'||prof==='lake'?'info':(prof==='boat'&&mv!=null&&mv<C.fogRed)?'red':'amb';
+    return {first:f[0],last:f[f.length-1],minVis:mv,lv,txt:mv==null?null:mv<200?'< 200 m':mv<500?'< 500 m':'< 1 km'}; };
+  const squall=hs=>{ for(let i=0;i<hs.length;i++){ const q=hs[i]; if(q.gust==null||q.wind==null) continue; const gb=bft(q.gust), wb=bft(q.wind);
+      if(gb>=4&&(gb-wb>=2||q.gust/Math.max(1,q.wind)>=1.5)) return {q,kind:'gust',gb,wb}; }
+    for(let i=0;i+3<hs.length;i++){ const a=hs[i].pres, b=hs[i+3].pres; if(typeof a==='number'&&typeof b==='number'&&a-b>=3) return {q:hs[i],kind:'pres',drop:Math.round((a-b)*10)/10}; } return null; };
+  /* wind chill (Environment Canada) με τον άνεμο + ταχύτητα σκάφους· μόνο ως εκτίμηση, για T ≤ 10 °C */
+  const chill=(t,kn)=>{ const v=(kn+C.boatKn)*1.852; if(t==null||t>10||v<4.8) return null; const p=Math.pow(v,0.16); return Math.round(13.12+0.6215*t-11.37*p+0.3965*t*p); };
+  const feel=hs=>{ const a=hs.filter(q=>typeof q.atp==='number'); if(!a.length) return null; let lo=a[0], hi=a[0]; a.forEach(q=>{ if(q.atp<lo.atp) lo=q; if(q.atp>hi.atp) hi=q; });
+    return {lo,hi,cold:Math.round(lo.atp),hot:Math.round(hi.atp),move:chill(lo.temp,lo.wind||0)}; };
+  return {C,bft,isRain,isStorm,isFog,lvl,runs,rain,storm,fog,squall,feel,chill};
+})();
 /* m-fc-fix #3 (16/12/2026): όνομα φάσης σελήνης. Πριν 8 ίσα κουτιά (floor(f·8+0.5)) → «Πρώτο τέταρτο» για ±1,8 μέρες (15/12 = αύξων μηνίσκος 35%, όχι πρώτο τέταρτο).
    Τώρα νέα/πρώτο τέταρτο/πανσέληνος/τελευταίο τέταρτο μόνο ±1 μέρα από τη στιγμή τους, αλλιώς μηνίσκος/αύξουσα/φθίνουσα. Μόνο για ονόματα/εικονίδια· τα στατιστικά μένουν ως έχουν. */
 g.AlkyonMoonIdx=function(f){ f=((+f%1)+1)%1; const E=1/29.530588853; if(f<E||f>1-E) return 0; if(Math.abs(f-0.25)<E) return 2; if(Math.abs(f-0.5)<E) return 4; if(Math.abs(f-0.75)<E) return 6; return f<0.25?1:f<0.5?3:f<0.75?5:7; };   /* alert-s2: έξω από το PF, ώστε το PF να μείνει ίδιο με το golden master */

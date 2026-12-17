@@ -8110,6 +8110,55 @@ with sync_playwright() as p:
       const bt=[...document.querySelectorAll('button')].find(x=>/Τι να βάλω/.test(x.textContent)); if(bt){ bt.click(); await W(600); const dl=document.getElementById('tkSpDL'); o.opt=dl?[...dl.options].map(x=>x.value):[]; } return o; }""")
     check('m-sp-names: Εξοπλισμός › «Τι να βάλω;» — «Σκαθάρι» και «Σορκός» βρίσκουν το είδος, μία επιλογή ανά όνομα στη λίστα',
           r and r['a']=='Spondyliosoma cantharus' and r['b']=='Diplodus sargus' and r['c']=='Diplodus sargus' and (not r.get('opt') or ('Σορκός' in r['opt'] and 'Σαργός' in r['opt'] and not any('/' in x for x in r['opt']))) and not pg._errs, [r and {k:r[k] for k in ('a','b','c')}, r and len(r.get('opt') or []), pg._errs]); c.close()
+    print('# m-fc-wx1 (Dinos 17/12 11:10 «Ναι», mockup 10:07): Ημέρες — πιθανή καταιγίδα / ομίχλη / μπουρίνι / βροχή σε mm / αισθάνεσαι · μία θέση + «+N ακόμα» · λωρίδα με εντάσεις βροχής, ⚡, ομίχλη · πλακίδιο Αέρας')
+    import datetime as _wxd, urllib.parse as _wxu
+    _wxS=['n']
+    class _WxF:
+        def __init__(self,u): self.request=type('Q',(),{'url':u})(); self.j=None
+        def fulfill(self,json=None,**k): self.j=json
+    def _wxRoute(route):
+        u=route.request.url
+        if '/v1/forecast' in u and 'hourly=' in u and _wxS[0]!='n':
+            f=_WxF(u); respond(f); j=f.j; H=j.get('hourly',{}); now=_wxd.datetime.now(_wxd.timezone.utc).replace(tzinfo=None)
+            for i,t in enumerate(H.get('time',[])):
+                dh=(_wxd.datetime.strptime(t,'%Y-%m-%dT%H:%M')-now).total_seconds()/3600
+                def put(k,v):
+                    if k in H: H[k][i]=v
+                put('wind_speed_10m',4); put('wind_gusts_10m',6); put('precipitation',0); put('precipitation_probability',5); put('rain',0); put('showers',0); put('weather_code',1); put('cape',100); put('visibility',20000); put('apparent_temperature',13); put('temperature_2m',15)
+                if _wxS[0]=='a':
+                    if 0<=dh<2: put('precipitation',0.8); put('precipitation_probability',70); put('rain',0.8); put('weather_code',61)
+                    if 18<=dh<21: put('precipitation',[3,9,5][int(dh-18)]); put('precipitation_probability',80); put('showers',6); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',30)
+                    if 9<=dh<12: put('visibility',400); put('weather_code',45)
+                if _wxS[0]=='c' and (dh<1 or dh>=4) and dh<30: put('precipitation',4); put('precipitation_probability',80); put('showers',4); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',14)
+            return route.fulfill(json=j)
+        return respond(route)
+    _wxI="localStorage.setItem('alkyon-fc-a','true');if(!sessionStorage.__wx){sessionStorage.__wx=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:20,wave:1.5,gust:28}));}"
+    _wxQ="""()=>{ const c=document.querySelector('.fca'), box=c&&c.querySelector('.fcasea'), m=c&&c.querySelector('.fcamore'), st=c&&c.querySelector('.fcastorm'), b=[...document.querySelectorAll('.fca .fcabrow span')].map(x=>x.className.trim()), br=document.querySelector('.fca .fcabrow'), t3=[...document.querySelectorAll('.fca .fcat')][2];
+      return {box:box?box.innerText:'', more:m?m.textContent:'', mh:m?Math.round(m.getBoundingClientRect().height):0, storm:st?st.innerText:'', cls:b, ov:br?br.scrollWidth-br.clientWidth:0, leg:(c&&c.querySelector('.fcawleg')||{}).innerText||'', t3:t3?t3.innerText:'', day0:(document.querySelector('.dstrip .dtile.on .dsc')||{}).textContent||'', aria:(document.querySelector('.fca .fcastrip')||{getAttribute:()=>''}).getAttribute('aria-description')||''}; }"""
+    for _wxL in ('el','en'):
+        EL=_wxL=='el'
+        for _wxs in ('n','a','c'):
+            _wxS[0]=_wxs; c=ctx(b,lang=_wxL); c.add_init_script(_wxI); c.route('**/*open-meteo.com/**',_wxRoute); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5500)
+            r=poll(pg,_wxQ,lambda r: r and r['cls'],6000)
+            if _wxs=='n':
+                check('m-fc-wx1 ('+_wxL+'): χωρίς βροχή/καταιγίδα/ομίχλη → καμία νέα ένδειξη (όχι «+N», όχι υπόμνημα), το 3ο πλακίδιο «'+('Αέρας' if EL else 'Air')+'»',
+                      r and not r['more'] and not r['leg'] and not r['storm'] and not any(('ts' in x or 'fg' in x) for x in r['cls']) and r['t3'].startswith('Αέρας' if EL else 'Air') and not pg._errs, [r,pg._errs])
+            elif _wxs=='a':
+                check('m-fc-wx1 ('+_wxL+'): πιθανή καταιγίδα εκτός παραθύρου στη μία θέση (⚡, κεχριμπαρί) + «+N ακόμα» ≥ 44 px· λωρίδα με εντάσεις βροχής, ⚡ και ομίχλη, υπόμνημα μόνο γι\' αυτά, TalkBack με καταιγίδα/ομίχλη, χωρίς υπερχείλιση',
+                      r and ('Πιθανή καταιγίδα' if EL else 'Possible thunderstorm') in r['box'] and r['more'].startswith('+') and r['mh']>=44 and not r['storm']
+                      and any('r1' in x for x in r['cls']) and any('r3' in x and 'ts' in x for x in r['cls']) and any('fg' in x for x in r['cls']) and ('καταιγίδα' if EL else 'storm') in r['leg'] and ('ομίχλη' if EL else 'fog') in r['leg']
+                      and ('καταιγίδα' if EL else 'thunderstorm') in r['aria'] and r['ov']<=1, r)
+                s2=pg.evaluate("""async()=>{ document.querySelector('.fca .fcamore').click(); await new Promise(z=>setTimeout(z,700)); const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?{t:(s.querySelector('h2')||{}).textContent, g:[...s.querySelectorAll('.wxg')].map(x=>x.textContent), i:[...s.querySelectorAll('.wxi b')].map(x=>x.textContent), d:s.innerText}:null; }""")
+                check('m-fc-wx1 ('+_wxL+'): «+N ακόμα» → φύλλο «'+('Προειδοποιήσεις · επόμενες 24 ώρες' if EL else 'Warnings · next 24 hours')+'» σε ενότητες, καταιγίδα πρώτη, ομίχλη με «(εκτίμηση)», βροχή «περνά πριν φύγεις», αβεβαιότητα μοντέλου',
+                      s2 and s2['t']==('Προειδοποιήσεις · επόμενες 24 ώρες' if EL else 'Warnings · next 24 hours') and s2['g'][0]==('ΠΡΟΕΙΔΟΠΟΙΗΣΕΙΣ' if EL else 'WARNINGS') and s2['i'][0].startswith('Πιθανή καταιγίδα' if EL else 'Possible thunderstorm')
+                      and ('< 500 m' in s2['d']) and (('εκτίμηση' if EL else 'estimate') in s2['d']) and (('~10 km') in s2['d']) and not pg._errs, [s2,pg._errs])
+            else:
+                check('m-fc-wx1 ('+_wxL+'): πιθανή καταιγίδα με CAPE > 800 στην έξοδο (παράθυρο + 2 ώρες επιστροφής) → κόκκινο κουτί «'+('Ο Δείκτης ψαρέματος δεν κρίνει την ασφάλεια.' if EL else 'The fishing Index does not judge safety.')+'», ΜΕ το «Ξεκίνα επιστροφή ως», και ⛔ στη μέρα',
+                      r and ('Πιθανή καταιγίδα' if EL else 'Possible thunderstorm') in r['storm'] and ('Ο Δείκτης ψαρέματος δεν κρίνει την ασφάλεια.' if EL else 'The fishing Index does not judge safety.') in r['storm'] and ('Ξεκίνα επιστροφή ως' if EL else 'Head back by') in r['storm'] and r['day0']=='⛔' and any('tsr' in x for x in r['cls']) and not pg._errs, [r,pg._errs])
+            c.close()
+    _wxS[0]='a'; c=ctx(b); c.add_init_script(_wxI); c.route('**/*open-meteo.com/**',_wxRoute); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5500)
+    r=poll(pg,_wxQ,lambda r: r and r['cls'],6000); tw=pg.evaluate("()=>[...document.querySelectorAll('.fca .fcat')].map(x=>{ const b=x.querySelector('b'); return b?b.scrollWidth-b.clientWidth:0; })")
+    check('m-fc-wx1: 360×780 — λωρίδα χωρίς υπερχείλιση, οι τιμές των πλακιδίων χωράνε', r and r['ov']<=1 and max(tw)<=1 and not pg._errs, [r and r['ov'],tw,pg._errs]); c.close()
     print('# a11y-pass (1.14.196, Φάση I βήμα 1): §35 κείμενο ≥ 12 px · αντίθεση ≥ 4,5:1 (φωτεινό + σκούρο) · στόχοι ≥ 44 px εκτός από τη γνωστή λίστα που περιμένει απόφαση')
     import importlib.util as _a11u
     _a11s=_a11u.spec_from_file_location('a11y_audit',os.path.join(ROOT,'tools','a11y_audit.py')); _a11m=_a11u.module_from_spec(_a11s); _a11s.loader.exec_module(_a11m)

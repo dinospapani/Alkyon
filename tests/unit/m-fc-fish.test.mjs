@@ -54,7 +54,7 @@ test('νύχτα: προαιρετικά αυστηρότερα όρια (κλε
   assert.match(E, /B\.nightStrict=function\(\)\{ return ls\.get\('alkyon-limits-night',false\)===true; \};/);
   assert.match(E, /gust:Math\.max\(0,L\.gust-5\),wave:Math\.round\(L\.wave\*0\.75\*100\)\/100/);
   const X = R('v4/wxtop.js'); assert.match(X, /if\(lvv===0&&o\.night\[j\]\) lvv=1;/); assert.match(X, /νύχτα: δύσκολα σε βλέπουν ή σε βρίσκουν/);
-  const F = R('v4/forecast-view.js'); assert.match(F, /h\('i',\{'aria-hidden':'true',text:bad\|\|stay\|\|retRed\?'⛔':seaWarn\?'!':'✓'\}\)/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-species: κόκκινο μόνο με μικρό περιθώριο (retRed), αλλιώς «!» */
+  const F = R('v4/forecast-view.js'); assert.match(F, /h\('i',\{'aria-hidden':'true',text:bad\|\|stay\|\|retRed\?'⛔':seaWarn\?\(wxTop&&wxTop\.ic==='⚡'\?'⚡':'!'\):'✓'\}\)/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-wx1: «⚡» όταν η πρώτη προειδοποίηση είναι πιθανή καταιγίδα */ /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-species: κόκκινο μόνο με μικρό περιθώριο (retRed), αλλιώς «!» */
 });
 
 test('χωρίς σήμα, «Καλύτερη μέρα» μόνο με διαφορά ≥ 5, εποχή πρώτα στα chips, παρόμοιες μέρες με εποχή/ώρα', () => {
