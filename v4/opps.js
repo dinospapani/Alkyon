@@ -30,19 +30,24 @@ function score(d,m){ var s=d.best||0, why=[];
   if(m.season){ s+=Math.min(12,m.season*3); }
   if(m.h0!=null&&d.win&&!(d.win.e<m.h0-1||d.win.s>m.h1+1)) s+=6;
   return Math.min(100,Math.round(s)); }
+/* m-fc-fix3 A5: το είδος της Πρόγνωσης περνά στην πρόγνωση και στο κλειδί του cache· με «συνήθεις ώρες» το παράθυρο διαλέγεται μέσα σε αυτές */
+function spNow(){ var n=ls.get('alkyon-advsp',''); if(!n) return null; var e=(window.SPKB||[]).filter(function(k){ return k.n===n; })[0]; return e?{n:e.n,l:e.l,sst:e.sst}:{n:n}; }
+function winIn(d,m){ if(m.h0==null||!d.hours) return null; var lo=m.h0-1, hi=m.h1+1, hs=d.hours.filter(function(q){ return q.safe!==false&&q.score!=null&&q.hr>=lo&&q.hr<=hi; }); if(!hs.length) return null;
+  var pk=hs.reduce(function(a,q){ return q.score>a.score?q:a; }), thr=pk.score-6, s0=pk.hr, e0=pk.hr, ok=function(h){ return hs.some(function(q){ return q.hr===h&&q.score>=thr; }); };
+  while(ok(s0-1)) s0--; while(ok(e0+1)) e0++; return {s:s0,e:e0,best:Math.round(pk.score)}; }
 function compute(force){
-  var c=ls.get(KEY,null); if(!force&&c&&Date.now()-c.t<3*3600000) return Promise.resolve(c.items);
+  var spn=spNow(), spk=spn?spn.n:'', c=ls.get(KEY,null); if(!force&&c&&(c.sp||'')===spk&&Date.now()-c.t<3*3600000) return Promise.resolve(c.items);
   if(busy) return busy; var PF=window.PF; if(!PF||!PF.getForecast) return Promise.resolve([]);
-  var cs=cands(); if(!cs.length){ ls.set(KEY,{t:Date.now(),items:[]}); return Promise.resolve([]); }
+  var cs=cands(); if(!cs.length){ ls.set(KEY,{t:Date.now(),sp:spk,items:[]}); return Promise.resolve([]); }
   var items=[];
-  busy=cs.reduce(function(pr,cd){ return pr.then(function(){ return PF.getForecast(cd.lat,cd.lon,null,{days:4}).then(function(fc){
-      (fc.days||[]).slice(0,4).forEach(function(d){ if(!d.safe||!d.win) return; var m=mine(cd,+d.date.slice(5,7)), sc=score(d,m);
-        items.push({name:cd.name,lat:cd.lat,lon:cd.lon,date:d.date,s:d.win.s,e:d.win.e,base:d.best,score:sc,wind:d.avgWind,wave:d.avgWave,m:m}); });
+  busy=cs.reduce(function(pr,cd){ return pr.then(function(){ return PF.getForecast(cd.lat,cd.lon,null,{days:4,sp:spn}).then(function(fc){
+      (fc.days||[]).slice(0,4).forEach(function(d){ if(!d.safe||!d.win) return; var m=mine(cd,+d.date.slice(5,7)), wi=winIn(d,m), w=wi||d.win, sc=score(wi?Object.assign({},d,{win:wi,best:wi.best}):d,m);
+        items.push({name:cd.name,lat:cd.lat,lon:cd.lon,date:d.date,s:w.s,e:w.e,base:wi?wi.best:d.best,score:sc,wind:d.avgWind,wave:d.avgWave,m:m}); });
     }).catch(function(){}); }); },Promise.resolve()).then(function(){
     items.sort(function(a,b){ return b.score-a.score; }); var top=[], seen={};
     /* 1.14.37: ένα κουτί ανά σημείο (η καλύτερη μέρα του) και δίπλα οι άλλες καλές μέρες, αντί για το ίδιο σημείο ξανά και ξανά */
     items.forEach(function(it){ var k=it.name; if(!seen[k]){ if(top.length<5){ seen[k]=it; it.more=[]; top.push(it); } } else if(seen[k].more&&seen[k].more.length<3&&seen[k].date!==it.date&&!seen[k].more.some(function(x){ return x.date===it.date; })) seen[k].more.push({date:it.date,score:it.score,s:it.s,e:it.e}); });
-    ls.set(KEY,{t:Date.now(),items:top}); busy=null; notifyBest(top); return top; });
+    ls.set(KEY,{t:Date.now(),sp:spk,items:top}); busy=null; notifyBest(top); return top; });
   return busy;
 }
 B.opps={compute:compute,mine:mine};

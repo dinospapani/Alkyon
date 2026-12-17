@@ -165,7 +165,7 @@ B.pwChart=function(pts,cfg){
     if(d3!=null) bits.push(T('τάση ','trend ')+(d3>0?'+':d3<0?'−':'')+B.num(Math.abs(d3),1)+'\u00a0hPa/3'+T('\u00a0ώρες','\u00a0h'));
     if(q.w!=null) bits.push(T('άνεμος ','wind ')+U.wind(q.w)+(q.d!=null?' '+dirTxt(q.d):'')+(q.g!=null?', '+T('ριπές ','gusts ')+U.wind(q.g):''));
     /* moon-times (5/12/2026): η σελήνη στην ώρα που διάλεξες, πάντα (όχι μόνο μέσα σε περίοδο)· «✓ καλή» όταν η περίοδος είναι και καλή (άνεμος, πίεση, ριπές), αλλιώς «εκτός περιόδου · επόμενη …» */
-    var mq=moonAt(q.t+1800000), mk=null;
+    var mq=moonAt(ri===nowI?Date.now():q.t+1800000), mk=null; /* m-fc-fix3 B1: στη στήλη «τώρα» η σελήνη τώρα (όπως το κείμενο), όχι στο μέσο της ώρας */
     if(mq){ bits.push(T('σελήνη: ','moon: ')+mLbl(mq)+(mq.good?T(' ✓ καλή',' ✓ good'):'')); if(mq.good) mk=bits.length-1; }
     else if(per.length&&rk!=='catch'){ var nq=per.filter(function(x){ return x.s>q.t+1800000; })[0]; bits.push(T('σελήνη: εκτός περιόδου','moon: no period')+(nq?T(' · επόμενη ',' · next ')+loc(nq.s).slice(11,16):'')); }
     if(LY){ if(strips.indexOf('sst')>=0&&typeof q.sst==='number') bits.push(T('νερό ','water ')+(U&&U.temp?U.temp(q.sst,1):B.num(q.sst,1)+'\u00a0°C'));

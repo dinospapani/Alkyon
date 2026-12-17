@@ -74,10 +74,12 @@ B.fcAdv=function(page,fc,ctx){
   page.append(c);
 
   /* πότε και πού για ένα είδος */
-  var key=B.ls.get('alkyon-advsp',''), c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος. Ο βαθμός της πρόγνωσης προσαρμόζεται σε αυτό.','Choose a species. The forecast score adapts to it.'));
+  /* m-fc-fix3 A1 (Dinos 17/12 05:15, επιλογή Α): το «Πότε και πού» έχει δικό του κλειδί — δεν αλλάζει το είδος όλης της Πρόγνωσης (αυτό το κάνουν μόνο τα chips πάνω) */
+  var key=B.ls.get('alkyon-ww-sp',null); if(key==null) key=B.ls.get('alkyon-advsp','')||'';
+  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast.'));
   var opts=A().speciesList(D), ss=h('select',{class:'select','aria-label':T('Είδος','Species')},h('option',{value:'',text:T('Όλα τα είδη','All species')}));
   opts.forEach(function(o){ ss.append(h('option',{value:o.v,text:o.t+(o.n?' ('+o.n+')':'')})); });
-  ss.value=key; ss.addEventListener('change',function(){ B.ls.set('alkyon-advsp',ss.value); if(ctx.reload) ctx.reload(); });
+  ss.value=key; ss.addEventListener('change',function(){ B.ls.set('alkyon-ww-sp',ss.value); rerender(); });
   c2.append(ss);
   if(key){
     var R=A().species(D,key,fc);

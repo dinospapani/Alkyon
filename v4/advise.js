@@ -134,7 +134,8 @@ function species(D,key,fc){
   var e=KB.filter(function(k){ return k.n===key; })[0]||null, o=D.by[key]||null, res=[];
   if(fc&&fc.days) fc.days.forEach(function(d){
     var hrs=d.hours.filter(function(q){ return q.safe&&(d.date>fc.nowLocal.slice(0,10)||q.t>=fc.nowLocal.slice(0,13)+':00'); }).map(function(q){
-      var L=lscore(D,e,o,slot(d,q)); return {hr:q.hr,idx:clamp(Math.round(50+38*Math.tanh(0.9*L)),5,95)}; });
+      /* m-fc-fix3 A3: οι ώρες βγαίνουν από τον Δείκτη (AlkyonScore, q.score), όχι από δεύτερο μοντέλο· το προσωπικό μοντέλο μένει μόνο για τις «συνθήκες που σου δουλεύουν» */
+      return {hr:q.hr,idx:q.score!=null?Math.round(q.score):clamp(Math.round(50+38*Math.tanh(0.9*lscore(D,e,o,slot(d,q)))),5,95)}; });
     if(!hrs.length) return; var best=Math.max.apply(null,hrs.map(function(q){ return q.idx; })), thr=best-6, g=[], cur=null;
     hrs.forEach(function(q){ if(q.idx>=thr){ if(cur&&cur.e===q.hr-1) cur.e=q.hr; else { cur={s:q.hr,e:q.hr}; g.push(cur); } } });
     res.push({date:d.date,best:best,win:g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0]});
