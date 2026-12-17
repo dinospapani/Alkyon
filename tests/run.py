@@ -1599,7 +1599,7 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
           o.cards=[...document.querySelectorAll('#main .tkcov.art :is(svg.tkart,.tk3)')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
           [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop();
-          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&x.querySelector('svg.tkart,.tk3')).length; sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
+          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&!x.classList.contains('tkpkmore')&&x.querySelector('svg.tkart,.tk3')).length; /* m-lure-form (δηλωμένη αλλαγή test): το «Ψαροντούφεκο» είναι πλέον πλακίδιο με «›» και δεν μετρά ως είδος */ sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
           const kg=sh.querySelectorAll('.tkpickw')[1]; o.kinds=[...kg.querySelectorAll('.tkpk')].map(x=>x.dataset.v);
           o.lab=[...kg.querySelectorAll('.tkpk')].filter(x=>['octo','skirt','feather','head','jig'].includes(x.dataset.v)).map(x=>x.querySelector('small').textContent+'|'+x.title);
           kg.querySelector('.tkpk[data-v=octo]').click(); await W(300); o.on=kg.querySelector('.tkpk.on').dataset.v;
@@ -7605,7 +7605,7 @@ with sync_playwright() as p:
           // 2 + 9: εξοπλισμός
           location.hash='#tackle'; await W(1500); AK.tackleEdit('R1'); await W(800); let s=top(); const ins=[...s.querySelectorAll('.fld')]; const brF=ins.find(x=>/Μάρκα|Brand/.test(x.textContent)); o.brand=brF?brF.querySelector('input').value:null; const spT=s.querySelector('textarea.tkspt'); o.spec=spT?[spT.value.length, spT.scrollHeight<=spT.clientHeight+2]:null;
           const sv=[...s.querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)); o.saveBottom=sv?getComputedStyle(sv).bottom:''; await shut();
-          AK.tackleEdit('L1'); await W(800); s=top(); const sel=s.querySelector('.tkpsel'); o.kind=[!!sel&&!sel.hidden, sel?sel.textContent:'', !!s.querySelector('.tklk')&&s.querySelector('.tklk').closest('.tkpickw').querySelector('.tkgrp').hidden];
+          AK.tackleEdit('L1'); await W(800); s=top(); const sel=(s.querySelector('.tklk')||s).closest('.tkpickw').querySelector('.tkpsel'); /* m-lure-form (δηλωμένη αλλαγή test): και το «Είδος» είναι πλέον γραμμή .tkpsel· εδώ ελέγχεται το «Είδος τεχνητού» */ o.kind=[!!sel&&!sel.hidden, sel?sel.textContent:'', !!s.querySelector('.tklk')&&s.querySelector('.tklk').closest('.tkpickw').querySelector('.tkgrp').hidden];
           if(sel){ sel.querySelector('.tkpchg').click(); await W(150); o.kind2=[sel.hidden, s.querySelector('.tklk .tkgrp').hidden]; const t2=[...s.querySelectorAll('.tklk .tkpk')].find(x=>x.getAttribute('data-v')==='popper'); if(t2){ t2.click(); await W(150); } o.kind3=[!sel.hidden, sel.textContent]; } await shut();
           // 5: κωδικός από όλο το μήνυμα
           o.code=[AK.friendCode?AK.friendCode('Πρόσθεσέ με στο Alkyon.\\nΚωδικός: ABCD-2345\\nΉ πάτα: https://alkyonfishing.com/#addfriend=ABCD-2345'):null, AK.friendCode?AK.friendCode('capacitor://localhost/v4/#addfriend=WXYZ-6789'):null, AK.friendCode?AK.friendCode('abcd2345'):null, AK.friendCode?AK.friendCode('hello world'):null];
@@ -8393,6 +8393,62 @@ with sync_playwright() as p:
     check('m-fcd-species: υπόμνημα (3 λέξεις + άξονας 00–24), TalkBack με όνομα + πλήρη φράση, τεχνική «Πάτου» (όχι «Βυθού»)', _ss(lambda o: len(o['leg'])==3 and o['ax']==['00','06','12','18','24'] and ',' in o['aria'] and not o['bad']) and re.search('πιθανότερα',_sc[0][1]['tk']), [(o.get('leg'),o.get('ax'),o.get('aria'),o.get('tk','')[:120]) for _t,o,_e in _sc])
     check('m-fcd-species: πάτημα ανοίγει λεπτομέρειες, γράμματα ≥ 12 px, χωρίς οριζόντια κύλιση, χωρίς σφάλματα JS', _ss(lambda o: o['open']=='true' and o['det'] and o['minFont']>=12 and o['wide']) and all(not e for _t,o,e in _sc), [(o.get('open'),o.get('minFont'),o.get('wide'),e) for _t,o,e in _sc])
 
+    # m-lure-form (Φ1, Dinos 17/12 19:08, Κ1.204): φόρμα τεχνητού με κάρτα, γραμμές «Αλλαγή ›», Κουτί (σταθερός κωδικός + όνομα), Τεχνικές, Πόσα, χρώματα πλακίδια
+    print('# m-lure-form (Φ1): κάρτα Βιβλιοθήκης, Κουτί, Τεχνικές, Μέγεθος, Χαρακτηριστικά, Ψαροντούφεκο ως πλακίδιο')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__lf){sessionStorage.__lf=1;localStorage.setItem('alkyon-theme',JSON.stringify('dark'));localStorage.setItem('alkyon-tackle',JSON.stringify(["
+            "{id:'O1',type:'lure',name:'Παλιό jig',kind:'jig',box:'Jigging',_u:1},{id:'O2',type:'lure',name:'Old minnow',kind:'minnow',box:'Ρίψεις / ακτή',_u:1},{id:'O3',type:'lure',name:'Βαθιά',kind:'slow',box:'Βαθιά Λάτσι',_u:2}]));}")
+        pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate('''async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}; const LB=AK.lureBox;
+          o.keys=['O1','O2','O3'].map(id=>LB.key(AK.store.raw('tackle').find(x=>x.id===id)));
+          o.alias=[LB.key({box:'Squid'}),LB.key({box:'Καλαμάρι'}),LB.key({box:'Casting / shore'}),LB.key({box:'Ρίψεις'})];
+          o.auto=[LB.auto('egi'),LB.auto('octo'),LB.auto('minnow'),LB.auto('skirt'),LB.auto('slow')]; o.tech=[AK.lureTech.auto('minnow').join('+'),AK.lureTech.auto('slow').join('+'),AK.lureTech.auto('sabiki').join('+')];
+          document.querySelector('button[aria-label="Νέο κομμάτι"],button[aria-label="New item"]').click(); await W(700);
+          const sh=document.querySelector('.sheet.tkform'); o.form=!!sh;
+          const sp=sh.querySelector('.tkpk.tkpkmore'); o.spTile=!!sp&&sp.closest('.tkpick')!==null&&!sh.querySelector('button.tkpkmore:not(.tkpk)');
+          sp.click(); await W(150); o.spOnly=[...sh.querySelectorAll('.tkpick2 .tkpk')].filter(x=>x.offsetParent).length>=6&&!sh.querySelector('.tkkind .tkpk[data-v="rod"]').offsetParent; sh.querySelector('.tkpkback').click(); await W(150);
+          sh.querySelector('.tkkind .tkpk[data-v="lure"]').click(); await W(1500);
+          o.kindRow=!!sh.querySelector('.tkkind .tkpsel:not([hidden])');
+          const nm=[...sh.querySelectorAll('input')].find(i=>/Shimano/.test(i.placeholder)); nm.value='Fishus Espetit Jerk SP 85'; nm.dispatchEvent(new Event('change',{bubbles:true})); await W(900);
+          const pk=[...sh.querySelectorAll('.tkcol')].find(x=>x.title==='Pink Yamame'); pk.click(); await W(300);
+          o.card=sh.querySelector('.lcard:not([hidden]) .lcti')?.textContent||''; o.nameHidden=nm.closest('.fld').hidden;
+          o.lkCollapsed=!!sh.querySelector('.tklk .tkpsel:not([hidden])');
+          o.coHidden=[...sh.querySelectorAll('input')].find(i=>i.value==='Pink Yamame')?.closest('.fld').hidden;
+          const rows=[...sh.querySelectorAll('.lrow')].filter(x=>!x.hidden); o.rows=rows.map(x=>x.querySelector('.lrl span').textContent);
+          o.box=rows[0].querySelector('.lrv').textContent; o.boxSug=!rows[0].querySelector('.lrb').hidden;
+          o.size=rows[1].querySelector('.lrv').textContent; o.specs=rows[2].querySelector('.lrv').textContent; o.specBadge=rows[2].querySelector('.lrb').textContent;
+          o.techOn=[...sh.querySelectorAll('.ltech .chip[aria-pressed=true]')].map(x=>x.textContent);
+          [...sh.querySelectorAll('.tkcol')].find(x=>x.title==='Flashy Shad').click(); await W(200);
+          rows[1].click(); await W(150); const s55=[...sh.querySelectorAll('.lpan .chip')].find(x=>/^55/.test(x.textContent)); s55.click(); await W(1000);
+          o.after55=sh.querySelector('.lcard .lcti').textContent; rows[1].click();
+          rows[2].click(); await W(150); o.specOpen=!sh.querySelector('.lspp').hidden&&!!sh.querySelector('.lspp textarea');
+          const ta=sh.querySelector('.lspp textarea'); ta.value=ta.value.replace('floating','sinking'); ta.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          o.chg=rows[2].querySelector('.lrb').textContent; sh.querySelector('.lreset').click(); await W(100); o.reset=/floating/.test(ta.value)&&rows[2].querySelector('.lrb').textContent;
+          const tch=[...sh.querySelectorAll('.ltech .chip')].find(x=>/Καθετή|Vertical/.test(x.textContent)&&!/Βαθιά|Deep/.test(x.textContent)); tch.click(); await W(50);
+          sh.querySelector('.lqty .lqm[aria-label]:last-child').click(); sh.querySelector('.lqty .lqm[aria-label]:last-child').click(); await W(50); o.qty=sh.querySelector('.lqv').textContent;
+          rows[0].click(); await W(400); const bs=[...document.querySelectorAll('.sheet')].pop(); o.boxList=[...bs.querySelectorAll('.lbxp b')].map(x=>x.textContent);
+          const ni=bs.querySelector('.lbxnew input'); ni.value='jigging'; bs.querySelector('.lbxnew .btn').click(); await W(400); o.dupBox=rows[0].querySelector('.lrv').textContent;
+          rows[0].click(); await W(400); const bs2=[...document.querySelectorAll('.sheet')].pop(); bs2.querySelector('.lbxnew input').value='Πλάνα 2026'; bs2.querySelector('.lbxnew .btn').click(); await W(400);
+          o.fs=Math.min(...[...sh.querySelectorAll('.lrow *,.lcard *,.lqty *,.ltech *')].filter(e=>e.getBoundingClientRect().width>0&&[...e.childNodes].some(n=>n.nodeType===3&&n.nodeValue.trim())).map(e=>parseFloat(getComputedStyle(e).fontSize)));
+          sh.querySelector('button[type=submit]').click(); await W(900);
+          const L=AK.store.raw('tackle').find(x=>x.type==='lure'&&/Espetit/.test(x.name)); o.saved=L?{name:L.name,boxId:L.boxId,box:L.box,techs:L.techs,qty:L.qty,spec:L.spec,w:L.w,kind:L.kind,color:L.color}:null;
+          return o; }''')
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:900])
+        check('m-lure-form (%s): παλιά κουτιά → σταθεροί κωδικοί (ΕΛ/EN, «Ρίψεις / ακτή» = cast, δικό σου = c:…), αυτόματα κουτιά/τεχνικές του ψαρά'%_lg,
+              o['keys']==['jig','cast','c:βαθιά λάτσι'] and o['alias']==['squid','squid','cast','cast'] and o['auto']==['squid','loose','cast','troll','jig'] and o['tech']==['troll+cast','jig+deep','vert'], o)
+        check('m-lure-form (%s): Ψαροντούφεκο πλακίδιο με «›» (όχι σύνδεσμος) → μόνο τα είδη ψαροντούφεκου, «‹ Πίσω»· Είδος μαζεύει σε γραμμή'%_lg, o['spTile'] and o['spOnly'] and o['kindRow'], o)
+        check('m-lure-form (%s): κάρτα «Espetit Jerk SP 85 · Pink Yamame», όνομα/μάρκα κρυφά, Είδος τεχνητού μαζεμένο, πεδίο χρώματος κρυφό (μόνο πλακίδια)'%_lg,
+              o['card']=='Espetit Jerk SP 85 · Pink Yamame' and o['nameHidden'] and o['lkCollapsed'] and o['coHidden'], o)
+        check('m-lure-form (%s): γραμμές Κουτί (Πρόταση: Ρίψεις) / Μέγεθος / Χαρακτηριστικά (χωρίς mm/g, με νερό, «Βιβλιοθήκη»), τεχνικές πρόταση Συρτή+Ρίψεις'%_lg,
+              len(o['rows'])==3 and o['boxSug'] and o['box'] in ('Ρίψεις','Casting') and '8,6 g' in o['size'] and 'mm' not in o['specs'] and 'suspending' in o['specs'] and o['specBadge'] in ('Βιβλιοθήκη','Library') and len(o['techOn'])==2, o)
+        check('m-lure-form (%s): Μέγεθος 55 κρατά το χρώμα· «Το άλλαξες» + «Επαναφορά» επαναφέρει· Πόσα −/+'%_lg,
+              o['after55']=='Espetit Jerk SP 55 · Flashy Shad' and o['specOpen'] and o['chg'] in ('Το άλλαξες','You changed it') and o['reset'] in ('Βιβλιοθήκη','Library') and o['qty']=='2', o)
+        check('m-lure-form (%s): φύλλο κουτιών (5 έτοιμα + δικό σου), «jigging» = Jigging (όχι διπλό), νέο κουτί αποθηκεύεται με κωδικό c: και όνομα'%_lg,
+              all(any(k in x for x in o['boxList']) for k in (['Καλαμάρι','Jigging','Συρτή','Ρίψεις','Χύμα / τσάντα','Βαθιά Λάτσι'] if _lg=='el' else ['Squid','Jigging','Trolling','Casting','Loose / bag','Βαθιά Λάτσι'])) and o['dupBox']=='Jigging'
+              and o['saved'] and o['saved']['boxId'].startswith('c:') and o['saved']['box']=='Πλάνα 2026', o)
+        check('m-lure-form (%s): αποθήκευση: όνομα «Μοντέλο · Χρώμα», spec και w ίδια με τη Βιβλιοθήκη, τεχνικές + Καθετή, qty 2, γράμματα ≥ 13 px'%_lg,
+              o['saved']['name']=='Espetit Jerk SP 55 · Flashy Shad' and o['saved']['spec'].startswith('55 mm · 4,4 g') and o['saved']['w']==[4.4] and o['saved']['kind']=='jerk' and sorted(o['saved']['techs'])==sorted(['troll','cast','vert']) and o['saved']['qty']==2 and o['fs']>=13, o)
+        check('m-lure-form (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

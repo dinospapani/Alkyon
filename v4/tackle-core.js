@@ -57,6 +57,31 @@ function specText(s,type,U){ if(!s) return s||''; U=U||uget(); var t=String(s), 
 B.tkUnits={keys:UK,opts:UOPT,get:uget,set:uput,reset:ureset,mine:uset,defaults:udef,country:ctryNow,specText:specText};
 function Wu(){ return uget().w; } function W(g){ g=+g; return Wu()==='oz'?rnd(g/28.3495,2):rnd(g,1); }
 B.tkCore={KINDS:KINDS,ACCK:ACCK,kname:kname,b2u:function(bl){ return b2u(bl); }};
+/* m-lure-form (Φ1, Dinos 17/12 19:08, Κ1.204): ΚΟΥΤΙΑ και ΤΕΧΝΙΚΕΣ τεχνητού.
+   Κουτί: ένα ανά τεχνητό. Σταθερός κωδικός (boxId) για τα έτοιμα (squid/jig/troll/cast/loose) και 'c:…' για τα δικά σου.
+   Το όνομα γράφεται ΚΑΙ στο παλιό πεδίο box, ώστε οι παλιές εκδόσεις (φόρμα ψαριού, ρολόι) να δουλεύουν όπως πριν.
+   Παλιά τεχνητά: ο κωδικός βγαίνει από το όνομα (ΕΛ ή EN) μόνο στην ανάγνωση· τίποτα δεν ξαναγράφεται μαζικά.
+   Τεχνικές: πολλές ανά τεχνητό (techs), πρόταση από το είδος (ψαράς, 17/12). Καμία δεν είναι υποχρεωτική. */
+var BOXD=[['squid',T('Καλαμάρι','Squid')],['jig',T('Jigging','Jigging')],['troll',T('Συρτή','Trolling')],['cast',T('Ρίψεις','Casting')],['loose',T('Χύμα / τσάντα','Loose / bag')]];
+var BOXAL={'καλαμάρι':'squid','squid':'squid','jigging':'jig','συρτή':'troll','trolling':'troll','ρίψεις / ακτή':'cast','casting / shore':'cast','ρίψεις':'cast','casting':'cast','χύμα / τσάντα':'loose','loose / bag':'loose','χύμα':'loose'};
+var BOXK={egi:'squid',trsq:'squid',octo:'loose',jig:'jig',slow:'jig',micro:'jig',inch:'jig',tai:'jig',head:'jig',sabiki:'jig',troll:'troll',skirt:'troll',feather:'troll'};
+var TECHL=[['troll',T('Συρτή','Trolling')],['cast',T('Ρίψεις','Casting')],['jig',T('Jigging','Jigging')],['vert',T('Καθετή','Vertical')],['deep',T('Βαθιά καθετή','Deep vertical')],['squid',T('Καλαμάρι','Squid')],['octo',T('Χταπόδι','Octopus')]];
+var TECHK={minnow:['troll','cast'],jerk:['troll','cast'],crank:['troll','cast'],spoon:['troll','cast'],popper:['cast'],pencil:['cast'],vib:['cast'],spin:['cast'],
+  jig:['jig'],slow:['jig','deep'],micro:['jig','cast'],inch:['jig','vert'],tai:['jig','vert'],sabiki:['vert'],soft:['cast','vert'],head:['cast','vert'],
+  egi:['squid'],trsq:['squid','troll'],octo:['octo'],troll:['troll'],skirt:['troll'],feather:['troll']};
+function bxName(k){ for(var i=0;i<BOXD.length;i++) if(BOXD[i][0]===k) return BOXD[i][1]; return ''; }
+/* ο κωδικός κουτιού ενός τεχνητού: boxId, αλλιώς από το όνομα (παλιά/άλλη γλώσσα), αλλιώς προσαρμοσμένο κουτί με το όνομα· '' = χωρίς κουτί */
+function bxKey(x){ if(!x) return ''; if(x.boxId) return String(x.boxId); var n=String(x.box||'').trim(); if(!n) return ''; return BOXAL[n.toLowerCase()]||('c:'+n.toLowerCase()); }
+function bxLabel(k,x){ if(!k) return ''; if(k.indexOf('c:')!==0) return bxName(k)||k; return (x&&x.box)||k.slice(2); }
+function bxAuto(kind){ return BOXK[kind]||'cast'; }
+function bxList(lures){ var o=BOXD.map(function(b){ return {k:b[0],n:b[1],c:0,t:0,def:1}; }), by={}; o.forEach(function(b){ by[b.k]=b; });
+  (lures||[]).forEach(function(x){ var k=bxKey(x); if(!k) return; var b=by[k]; if(!b){ b=by[k]={k:k,n:bxLabel(k,x),c:0,t:0}; o.push(b); } b.c++; b.t=Math.max(b.t,+x._u||+x.ts||0); if(k.indexOf('c:')===0&&x.box&&(+x._u||0)>=b.t) b.n=x.box; });
+  return o; }
+function bxSet(o,k,name){ if(!k){ delete o.boxId; delete o.box; return o; } o.boxId=k; o.box=k.indexOf('c:')===0?String(name||k.slice(2)).trim().slice(0,40):bxName(k); return o; }
+function tcAuto(kind){ return (TECHK[kind]||[]).slice(); }
+function tcName(k){ for(var i=0;i<TECHL.length;i++) if(TECHL[i][0]===k) return TECHL[i][1]; return k; }
+B.lureBox={DEF:BOXD,key:bxKey,label:bxLabel,name:bxName,auto:bxAuto,list:bxList,set:bxSet};
+B.lureTech={LIST:TECHL,auto:tcAuto,name:tcName,of:function(x){ return x&&Array.isArray(x.techs)?x.techs.slice():tcAuto(x&&x.kind); }};
 B.tackleKind=function(k){ return kname(k)||k; };
 /* σύντομο όνομα είδους (πλακίδια της φόρμας, ρολόι): χωρίς παρενθέσεις και δεύτερα ονόματα (29/11) */
 var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',head:T('Ζόκα','Jig head'),trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};

@@ -930,3 +930,60 @@ html.nightred .kpis .kpi{outline:1px solid #fff;outline-offset:-1px;background:#
 /* log-ux (1.14.276): μεγάλο «+ Γράψε ψάρι» στα Ψάρια, πάνω από τη μπάρα και τα κουμπιά του Android */
 .bigaddw{position:sticky;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 12px);z-index:5;display:flex;justify-content:center;margin-top:14px;pointer-events:none}
 .bigaddw .btn.pri.bigadd{pointer-events:auto;min-height:52px;height:52px;width:min(100%,360px);border-radius:16px;font:800 17px var(--font);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+/* m-lure-form (Φ1, 17/12): φόρμα τεχνητού — κάρτα, γραμμές «Αλλαγή ›», κουτί, τεχνικές, πόσα, χρώματα σε όλο το πλάτος.
+   Χρώματα μόνο από tokens. Γράμματα ≥ 13 px. */
+.sheet.tkform>header{border-bottom:1px solid var(--line)}
+.lcard{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:var(--r-lg,20px);background:var(--surface-2);border:1px solid var(--line)}
+.lchd{display:flex;gap:12px;align-items:center}
+.lcph{flex:none;width:104px;height:104px;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lcph img{width:100%;height:100%;object-fit:contain}
+.lctx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lctop{font:700 13px var(--font);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.lcti{font:700 18px/1.3 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.lcsub{font-size:13px;color:var(--ink-2)}
+.lcpick{align-self:flex-start;min-height:44px;font-size:15px;font-weight:600}
+.lrow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:56px;padding:8px 10px 8px 12px;border:1px solid var(--line);border-radius:var(--r-md,12px);background:var(--surface-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lrt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lrl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.lrv{font:600 15px/1.35 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.lrc{flex:none;font:600 15px var(--font);color:var(--accent);white-space:nowrap}
+.lrb{font:600 13px var(--font);padding:1px 8px;border-radius:999px;background:var(--surface-3,var(--surface));color:var(--ink-2)}
+.lrb.chg{color:var(--ink);border:1px solid var(--accent)}
+.lrow.lrnone .lrc{visibility:hidden}
+.lpan{padding:4px 2px 2px;display:flex;flex-direction:column;gap:10px}
+.lsph{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lreset{min-height:44px;font-size:15px;font-weight:600}
+.lchips{display:flex;flex-wrap:wrap;gap:8px}
+.lchips .chip{min-height:44px;padding:0 14px;font-size:15px}
+.lchips .chip small{font-size:13px;color:var(--ink-2)}
+.ltech>.lrl{font-size:15px;font-weight:600}
+.lqty{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:6px 6px 6px 12px;border-radius:var(--r-md,12px);background:var(--surface-2);border:1px solid var(--line);font-size:15px;color:var(--ink-2)}
+.lqb{display:flex;align-items:center;gap:4px}
+.lqb .lqm{width:44px;height:44px;min-height:44px;padding:0;font-size:22px}
+.lqv{min-width:36px;text-align:center;font-size:17px;color:var(--ink)}
+.lbxnew{display:flex;gap:8px}.lbxnew input{flex:1;min-width:0}
+.lbxl{display:flex;flex-direction:column;gap:6px}
+.lbxr{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:var(--r-md,12px);background:var(--surface-2)}
+.lbxr.on{border:2px solid var(--accent)}
+.lbxp{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:6px 12px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.lbxp b{font-size:15px}.lbxp small{font-size:13px;color:var(--ink-2)}
+.lbxm{flex:none;font-size:20px}
+/* χρώματα: πλέγμα σε όλο το πλάτος, όπως το πλέγμα «Είδος τεχνητού» (4 στήλες, 3 κάτω από 380 px) */
+.tkcolg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:379px){.tkcolg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tkcol{width:auto;min-width:0}
+.tkcol img,.tkcol .tkcolsw{width:100%;height:auto;aspect-ratio:1/1}
+.tkcol small{font-size:13px;line-height:1.25;min-height:32px}
+.tkcolx{border-style:dashed;background:transparent}
+.tkcolx .tkcolsw{background:none;font-size:24px;color:var(--ink-2)}
+/* «Ψαροντούφεκο» ως πλακίδιο με «›» */
+.tkpk.tkpkmore{margin:0;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);font:inherit}
+.tkpk.tkpkmore .tkpkgo{color:var(--accent)}
+.tkpkback{margin:6px 0}
+.lqv.lqv0{color:var(--ink-3,var(--ink-2));font-weight:500}
+/* η γραμμή «Είδος · Αλλαγή ›» στη φόρμα εξοπλισμού: ίδιο σχήμα με τις άλλες γραμμές (κριτική #3) */
+.sheet.tkform .tkpsel{min-height:56px;padding:6px 10px 6px 12px;border:1px solid var(--line);border-radius:var(--r-md,12px);background:var(--surface-2)}
+.sheet.tkform .tkpsel .btn.tkpchg{background:none!important;border:0!important;box-shadow:none!important;color:var(--accent);font:600 15px var(--font);min-height:44px;padding:0 4px}
+/* ChatGPT 17/12 (P1): προτεινόμενες τεχνικές με διακεκομμένο πλαίσιο μέχρι να τις αγγίξεις· επιλεγμένο κουτί με ✓ */
+.lchips .chip.lsug{border:1.5px dashed var(--accent)!important;background:transparent!important;color:var(--ink)!important}
+.lbxok{color:var(--accent)}

@@ -30,7 +30,7 @@ function artHtml(x){ return artOf(x.type,x.kind,artCols(x)); }
 /* 3/12/2026 (Dinos): τα 23 τεχνητά σε ομάδες με τίτλο και αριθμό (μόνο εμφάνιση· ίδια select, ίδια ids, ίδια αποθήκευση) */
 var KGROUPS=[[T('Jigs','Jigs'),['jig','slow','micro','inch'],'Jigs'],[T('Τεχνητά πετάγματος','Casting lures'),['minnow','popper','pencil','crank','jerk','vib','spoon','spin'],T('Πετάγματος','Casting')],
   [T('Βυθού & σιλικόνες','Bottom & soft'),['tai','soft','head','sabiki'],T('Βυθού','Bottom')],[T('Συρτή','Trolling'),['troll','trsq','skirt','feather']],[T('Καλαμάρι & χταπόδι','Squid & octopus'),['egi','octo'],T('Καλαμάρι','Squid')],[T('Άλλο','Other'),['other']]];
-function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',role:'radiogroup'});
+function pickGrid(selEl,opts,art,more,groups,coll0){ /* m-lure-form: coll0 = μαζεύει σε γραμμή «… · Αλλαγή ›» και χωρίς ομάδες (Είδος εξοπλισμού): true/false στο άνοιγμα, μετά από κάθε επιλογή μαζεύει */ var g=h('div',{class:'tkpick',role:'radiogroup'});
   function open(G,on){ G.body.hidden=!on; G.hd.setAttribute('aria-expanded',String(!!on)); G.hd.classList.toggle('op',!!on); }
   function paint(){ [].forEach.call(g.querySelectorAll('.tkpk'),function(b){ var on=b.getAttribute('data-v')===selEl.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',String(on)); });
     grps.forEach(function(G,i){ var has=G.keys.indexOf(selEl.value)>=0; G.hd.classList.toggle('has',has); if(has&&(flt==='all'||flt===i)) open(G,true); }); }
@@ -53,16 +53,22 @@ function pickGrid(selEl,opts,art,more,groups){ var g=h('div',{class:'tkpick',rol
       grps.forEach(function(G,i){ chips.append(h('button',{type:'button',class:'chip','data-f':String(i),onclick:function(){ filt(i); }},h('span',{text:G.sh}),h('i',{text:String(G.keys.length)}))); });
       g.insertBefore(chips,g.firstChild); } }
   else opts.forEach(function(o){ g.append(tile(o)); });
-  if(more&&more.opts.length){ var mg=h('div',{class:'tkpick tkpick2',hidden:!more.open}), mb=h('button',{type:'button',class:'tkpkmore',text:more.label+(more.open?' ▾':' ▸'),onclick:function(){ mg.hidden=!mg.hidden; mb.textContent=more.label+(mg.hidden?' ▸':' ▾'); }});
-    more.opts.forEach(function(o){ mg.append(tile(o)); }); g=h('div',{},g,mb,mg); }
+  /* m-lure-form (Φ1, απόφαση Dinos 17/12 06:06 + κριτική #11): το «Ψαροντούφεκο» δεν είναι πια πορτοκαλί σύνδεσμος κάτω από το πλέγμα·
+     είναι πλακίδιο στο ίδιο πλέγμα, με δικό του σχέδιο και «›». Το πάτημα δείχνει ΜΟΝΟ τα είδη του ψαροντούφεκου, με «‹ Πίσω». */
+  if(more&&more.opts.length){ var mg=h('div',{class:'tkpick tkpick2',hidden:!more.open}), g0=g, bk;
+    var mb=h('button',{type:'button',class:'tkpk tkpkmore','aria-expanded':String(!!more.open),onclick:function(){ var on=mg.hidden; mg.hidden=!on; g0.hidden=on; bk.hidden=!on; mb.setAttribute('aria-expanded',String(on)); }},
+      h('span',{class:'tkpa',html:more.art||''}),h('small',{},h('span',{text:more.label}),h('b',{class:'tkpkgo','aria-hidden':'true',text:' ›'})));
+    bk=h('button',{type:'button',class:'btn sm tkpkback',hidden:!more.open,text:'‹ '+T('Πίσω','Back'),onclick:function(){ mg.hidden=true; g0.hidden=false; bk.hidden=true; mb.setAttribute('aria-expanded','false'); }});
+    if(more.open) g0.hidden=true;
+    g0.append(mb); more.opts.forEach(function(o){ mg.append(tile(o)); }); g=h('div',{},g0,bk,mg); }
   if(chips) filt('all'); else grps.forEach(function(G,i){ open(G,G.keys.indexOf(selEl.value)>=0); });
   /* fix-1214 9 (Dinos 14/12): σε μεγάλο πλέγμα με ομάδες (π.χ. είδος τεχνητού), μετά την επιλογή μένει μόνο αυτή με «Αλλαγή» (όχι μόνο ξαναπάτημα).
      Μόνο εμφάνιση: ίδιο select, ίδια αποθήκευση. */
   var wrap=h('div',{class:'tkpickw'},selEl,g);
-  if(groups){ var selBar=h('div',{class:'tkpsel',hidden:true}), coll=false;
-    function selPaint(){ var o=opts.filter(function(x){ return x[0]===selEl.value; })[0]; coll=coll&&!!o; selBar.hidden=!coll; g.hidden=coll; if(!coll) return;
+  if(groups||coll0!=null){ var selBar=h('div',{class:'tkpsel',hidden:true}), coll=false;
+    function selPaint(){ var o=opts.concat(more&&more.opts||[]).filter(function(x){ return x[0]===selEl.value; })[0]; coll=coll&&!!o; selBar.hidden=!coll; g.hidden=coll; if(!coll) return;
       selBar.replaceChildren(h('span',{class:'tkpa',html:art(o[0])}),h('b',{text:o[2]||o[1]}),h('button',{type:'button',class:'btn sm tkpchg',text:T('Αλλαγή ›','Change ›'),onclick:function(){ coll=false; selPaint(); }})); }
-    g._unc=function(){ if(coll){ coll=false; selPaint(); } }; wrap.append(selBar); coll=!!selEl.value; selEl.addEventListener('change',function(){ coll=!!selEl.value; selPaint(); }); setTimeout(selPaint,0); }
+    g._unc=function(){ if(coll){ coll=false; selPaint(); } }; wrap.append(selBar); coll=coll0!=null?!!(coll0&&selEl.value):!!selEl.value; selEl.addEventListener('change',function(){ coll=!!selEl.value; selPaint(); }); setTimeout(selPaint,0); }
   selEl.addEventListener('change',paint); selEl.hidden=true; setTimeout(paint,0); return wrap; }
 var KINDS=B.tkCore.KINDS, ACCK=B.tkCore.ACCK; /* 1.3.2: οι πίνακες είναι στο tackle-core.js */
 var TECH=[['slow',T('Slow pitch jigging','Slow pitch jigging'),['slow']],['jig',T('Jigging (μεταλλικά jig)','Jigging (metal jigs)'),['jig','slow','inch','micro']],['cast',T('Casting / spinning','Casting / spinning'),['jig','micro','minnow','popper','pencil','crank','jerk','soft','head','spoon','spin','vib']],['pop',T('Popping / επιφάνεια','Popping / surface'),['popper','pencil']],['egi',T('Καλαμαριά (eging)','Squid (eging)'),['egi']],['bottom',T('Βυθός / tai rubber','Bottom / tai rubber'),['tai','inch','sabiki','soft','head','octo']],['troll',T('Συρτή (trolling)','Trolling'),['troll','trsq','skirt','feather','minnow','crank']],['any',T('Γενικό','General'),[]]];
@@ -403,6 +409,7 @@ function form(it){
   nm.setAttribute('autocomplete','off'); nm.addEventListener('input',showSug); nm.addEventListener('focus',showSug); nm.addEventListener('blur',function(){ setTimeout(function(){ sug.hidden=true; },150); }); ty.addEventListener('change',function(){ sug.hidden=true; libI=null; needLib(); });
   /* 2/12/2026 (Dinos): ό,τι συμπλήρωσε η βιβλιοθήκη θυμάται την τιμή του· αν αλλάξεις/σβήσεις το μοντέλο, σβήνει ό,τι έμεινε ίδιο
      (όχι ό,τι διόρθωσες με το χέρι) και μετά μπαίνουν τα στοιχεία του νέου μοντέλου */
+  var libRow=null, manual=false, coOther=false; /* m-lure-form: η γραμμή της Βιβλιοθήκης που διάλεξες· manual = «Όχι αυτό; Διάλεξε άλλο»· coOther = «Άλλο χρώμα…» */
   var auto=[]; function unAuto(){ auto.forEach(function(a){ if(a[0].value===a[1]){ a[0].value=''; if(a[0].tagName==='SELECT') try{ a[0].dispatchEvent(new Event('change',{bubbles:true})); }catch(x){} } }); auto=[]; colBox.replaceChildren(); colBox.hidden=true; msg.textContent=''; try{ spPaint(); }catch(x){} }
   nm.addEventListener('input',function(){ if(!nm.value.trim()&&auto.length){ unAuto(); libI=null; } });
   /* fixes-1206b (1.14.171, Dinos 21:36 «νήματα: από–έως lb», «τα στοιχεία δεν περνούν»): η βιβλιοθήκη έχει τη ΣΕΙΡΑ (π.χ. «PowerPro Super 8 Slick», σειρά · 8–80 lb)
@@ -415,18 +422,26 @@ function form(it){
     varBox.append(h('small',{class:'sub',text:T('Ποιο μέγεθος έχεις; ','Which size do you have? ')+vs.length+T(' στη βιβλιοθήκη',' in the library')}));
     var g=h('div',{class:'tkvarg'}), base=(r[1]+' '+r[2]).trim(); varBox.append(g);
     vs.slice(0,120).forEach(function(x){ var full=(x[1]+' '+x[2]).trim(); g.append(h('button',{type:'button',class:'tkvar',text:full.slice(base.length).trim()||full,onclick:function(){ nm.value=full; nm.dispatchEvent(new Event('change',{bubbles:true})); }})); }); }
-  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(), rows=libRows(ty.value); if(auto.length) unAuto(); if(rows.length) libI=null; varBox.hidden=true; rows.some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; if(isSeries(d)) varPick(r,rows); libI=d&&libImg(d)?d.img:null; if(!br.value){ br.value=(d&&d.model)||(r[1]+' '+r[2]).trim(); auto.push([br,br.value]); } /* 29/11: το model λείπει όταν είναι «μάρκα + όνομα» */
-    if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; auto.push([x,x.value]); } };
-      set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); colPick(d); }
+  nm.addEventListener('change',function(){ var v=nm.value.trim().toLowerCase(), rows=libRows(ty.value); if(auto.length) unAuto(); if(rows.length){ libI=null; libRow=null; } varBox.hidden=true; rows.some(function(r){ if(r[0]!==ty.value||(r[1]+' '+r[2]).trim().toLowerCase()!==v) return false; var d=r[3]||null; libRow=r; manual=false; if(isSeries(d)) varPick(r,rows); libI=d&&libImg(d)?d.img:null; if(!br.value){ br.value=(d&&d.model)||(r[1]+' '+r[2]).trim(); auto.push([br,br.value]); } /* 29/11: το model λείπει όταν είναι «μάρκα + όνομα» */
+    if(d){ var did=false, set=function(x,val){ if(val!=null&&val!==''&&!x.value){ x.value=val; did=true; auto.push([x,x.value]); if(x.tagName==='SELECT') try{ x.dispatchEvent(new Event('change',{bubbles:true})); }catch(z){} } }; /* m-lure-form: το είδος από τη Βιβλιοθήκη μαζεύει το πλέγμα σε γραμμή (πριν έμενε ανοιχτό στο Jigs) */
+      set(sp,d.spec); if(r[0]==='line'||r[0]==='leader') set(qt,d.qty!=null?Lm(d.qty):null); if(r[0]==='acc') set(ak,d.kind); if(r[0]==='lure'){ set(kd,d.kind); if(d.w) set(wt,d.w.map(W).join(', ')); colPick(d); specFill(d.spec); }
       if(r[0]==='hook'&&d.sz) set(hs,d.sz.join(', ')); if(r[0]==='rod'){ set(rw,fr(wr(d.lw))); set(rp,fr(d.pe)); set(rt,d.tech); } if(r[0]==='reel'){ set(ha,d.hand); set(dr,d.drag!=null?D(d.drag):null); set(cp,pairStr((d.cap||[]).map(function(c){ return [c[0],Lm(c[1])]; }))); }
       try{ spPaint(); }catch(x){}
       if(did) msg.textContent=T('Συμπληρώθηκαν τα στοιχεία του μοντέλου. Έλεγξέ τα πριν την αποθήκευση.','Model details filled in. Check them before saving.'); }
     return true; }); });
+  /* m-lure-form (Β): από το κείμενο της Βιβλιοθήκης, μόνο καθαρές τιμές στα πεδία του είδους (επίπλευση, μήκος σε cm)· ό,τι δεν είναι σίγουρο μένει στο κείμενο */
+  function specFill(t){ if(!lx||!t) return; var segs=String(t).toLowerCase().split(/\s*·\s*/), g0=lx.el.querySelector('.lfg[data-g="plug"]'); if(!g0) return;
+    var by=function(v){ return [].filter.call(g0.querySelectorAll('select'),function(x){ return [].some.call(x.options,function(op){ return op.value===v; }); })[0]; };
+    var bu=segs.indexOf('suspending')>=0?'susp':segs.indexOf('floating')>=0?'float':segs.indexOf('sinking')>=0?'sink':'', bs=bu?by(bu):null; if(bs&&!bs.value){ bs.value=bu; auto.push([bs,bu]); }
+    var mm=null; segs.forEach(function(x){ var m=/^(\d+(?:[.,]\d+)?)\s*mm$/.exec(x.trim()); if(m&&mm==null) mm=parseFloat(m[1].replace(',','.')); });
+    var li=g0.querySelector('input[placeholder="cm"]'); if(li&&mm>0&&!li.value){ li.value=String(rnd(mm/10,1)); auto.push([li,li.value]); } }
   function colPick(d){ var cs=colList(d); colBox.replaceChildren(); colBox.hidden=!cs.length; if(!cs.length) return;
     colBox.append(h('small',{class:'sub',text:T('Χρώματα του μοντέλου · πάτα το δικό σου','Colours of this model · tap yours')}));
     var row=h('div',{class:'tkcolg'}); colBox.append(row);
     cs.forEach(function(x){ var b=h('button',{type:'button',class:'tkcol','aria-pressed':'false','data-c':x.c,title:x.n,onclick:function(){ co.value=x.n; auto=auto.filter(function(a){ return a[0]!==co; }); auto.push([co,x.n]); if(x.img) libI=x.img; [].forEach.call(row.children,function(y){ y.setAttribute('aria-pressed',String(y===b)); }); try{ co.dispatchEvent(new Event('input',{bubbles:true})); }catch(z){} upd(); }},
-      x.img?h('img',{src:'../img/tackle/'+x.img,alt:'',loading:'lazy'}):h('span',{class:'tkcolsw',text:x.c}),h('small',{text:x.n})); row.append(b); }); }
+      x.img?h('img',{src:'../img/tackle/'+x.img,alt:'',loading:'lazy'}):h('span',{class:'tkcolsw',text:x.c}),h('small',{text:x.n})); row.append(b); });
+    /* m-lure-form (Γ): μόνο πλακίδια· το πεδίο κειμένου μόνο με «Άλλο χρώμα…» */
+    row.append(h('button',{type:'button',class:'tkcol tkcolx','aria-pressed':'false',onclick:function(){ coOther=true; [].forEach.call(row.children,function(y){ y.setAttribute('aria-pressed','false'); }); co.value=''; lvis(); try{ co.focus(); }catch(z){} }},h('span',{class:'tkcolsw','aria-hidden':'true',text:'+'}),h('small',{text:T('Άλλο χρώμα…','Other colour…')}))); }
   var L={nm:fld(T('Όνομα','Name'),h('div',{class:'tksw'},nm,sug),T('Γράψε μάρκα και μοντέλο: θα σου προτείνει από τη βιβλιοθήκη.','Type brand and model: suggestions come from the library.')),br:fld(T('Μάρκα / μοντέλο','Brand / model'),br),sp:fld(T('Χαρακτηριστικά','Specs'),h('div',{},sp,spU)),
     rw:fld(T('Βάρος δολώματος καλαμιού (','Rod lure weight (')+Wu()+')',rw),rp:fld(T('PE καλαμιού','Rod PE rating'),rp),rt:fld(T('Τεχνική καλαμιού','Rod technique'),rt),
     ha:fld(T('Χέρι μουλινέ','Reel handle'),ha),dr:fld(T('Drag max (','Max drag (')+Du()+')',dr),cp:fld(T('Χωρητικότητα: PE-','Capacity: PE-')+(Lu()==='yd'?T('γιάρδες','yards'):T('μέτρα','metres')),cp),sv:fld(T('Τελευταία συντήρηση','Last service'),sv),mi:fld(T('Υπενθύμιση κάθε (ψάρια / ώρες εξόδων)','Remind every (fish / trip hours)'),h('div',{class:'row2'},miF,miH),T('Κενό: η προεπιλογή. Οι ώρες μετρούν όλες τις εξόδους σου από την ημερομηνία.','Empty: the default. Hours count all your trips since the date.')),
@@ -467,7 +482,7 @@ function form(it){
     if(qa.length||info.length) quick=h('div',{class:'card',style:{margin:'0'}},info.length?h('p',{class:'sub',style:{margin:'0 0 8px'},text:info.join(' · ')}):null,qa.length?h('div',{class:'acts'},qa):null); }
   /* πλέγματα επιλογής με τα σχέδια (το select μένει κρυφό: ίδια λογική και αποθήκευση) */
   var spearNow=B.prof()==='spear'||SPEARTY.indexOf(ty.value)>=0, TYF=TY.filter(function(t){ return SPEARTY.indexOf(t[0])<0; }), TYS=TY.filter(function(t){ return SPEARTY.indexOf(t[0])>=0; });
-  var tyPick=pickGrid(ty,(spearNow?TYS.concat(TYF):TYF).map(function(t){ return [t[0],t[2].replace(/ \(leader\)/,'')]; }),function(k){ return (B.tkKindArt&&B.tkKindArt(k))||artOf(k,k==='lure'?'minnow':'',null); },spearNow?null:{label:T('Ψαροντούφεκο','Spearfishing'),opts:TYS.map(function(t){ return [t[0],t[2]]; }),open:false});
+  var tyPick=pickGrid(ty,(spearNow?TYS.concat(TYF):TYF).map(function(t){ return [t[0],t[2].replace(/ \(leader\)/,'')]; }),function(k){ return (B.tkKindArt&&B.tkKindArt(k))||artOf(k,k==='lure'?'minnow':'',null); },spearNow?null:{label:T('Ψαροντούφεκο','Spearfishing'),art:(B.tkKindArt&&B.tkKindArt('gun'))||artOf('gun','',null),opts:TYS.map(function(t){ return [t[0],t[2]]; }),open:SPEARTY.indexOf(ty.value)>=0},null,!!e); /* m-lure-form: σε επεξεργασία το Είδος είναι μία γραμμή «… · Αλλαγή ›»· σε νέο κομμάτι ανοιχτό, και μαζεύει μόλις διαλέξεις */
   /* σύντομα ονόματα στα πλακίδια (το πλήρες όνομα μένει στη λίστα, στις κάρτες και στο title του πλακιδίου): B.tackleKindShort στο tackle-core.js */
   /* 4/12/2026 (Dinos): μέσα στην ομάδα αρκεί σύντομο όνομα σε μία γραμμή (το πλήρες μένει στο title/aria-label) */
   var KSH={jig:T('Μεταλλικό','Metal jig'),slow:'Slow pitch',micro:'Micro jig',troll:T('Πλάνο','Plug'),trsq:T('Σουπιά','Squid'),skirt:T('Χταποδάκι','Skirt'),feather:T('Φτερό','Feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};
@@ -480,14 +495,114 @@ function form(it){
   var prev=h('span',{class:'tkprev art'});
   function upd(){ var v=ty.value, o={type:v,kind:v==='acc'?ak.value:kd.value,color:co.value}; if(v==='lure'){ try{ if(lx) lx.read(o); }catch(x){} }
     var li=libImg({img:libI}); if(li&&v!=='set'){ prev.className='tkprev lib'; prev.replaceChildren(h('img',{src:li,alt:''}),h('small',{text:T('Φωτογραφία: ','Photo: ')+libCredit({img:libI})})); } else { prev.className='tkprev art'; prev.innerHTML=artHtml(o); }
-    prev.hidden=!pv.hidden||v==='set';
+    prev.hidden=!pv.hidden||v==='set'||lcOn();
     var t=kdPick.querySelector('.tkpk.on .tkpa'); if(t&&v==='lure') t.innerHTML=artOf('lure',kd.value,artCols(o)); }
   phRow.insertBefore(prev,pv);
-  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),brwRow,L.nm,varBox,dl,memBox,L.br,L.sp,L.gk,L.gl,L.fk,L.fr,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,lx?lx.el:null,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,L.co,colBox,L.hs,L.hc,L.sn,L.wa,L.nt,phRow,msg,err,
+  /* ===== m-lure-form (Φ1, Dinos 17/12 19:08 · brief claude/alkyon-m-lure-form-brief-2026-12-17.md + Κ1.204) =====
+     Μόνο για «Τεχνητό»: κάρτα (μάρκα, «Μοντέλο · Χρώμα», φωτογραφία, «Όχι αυτό; Διάλεξε άλλο»), γραμμές με «Αλλαγή ›»
+     (Είδος τεχνητού, Κουτί, Μέγεθος, Χαρακτηριστικά), Τεχνικές (chips), Πόσα (−/+), χρώματα μόνο πλακίδια. Τίποτα υποχρεωτικό.
+     Ίδια πεδία αποθήκευσης με πριν (spec, w, water, qty, kind, color, img): οι 5 που διαβάζουν το spec και όσοι διαβάζουν το w δεν αλλάζουν.
+     Νέα πεδία: boxId (+ box με το όνομα, για τις παλιές εκδόσεις) και techs. */
+  var LBX=B.lureBox, LTC=B.lureTech;
+  function isLure(){ return ty.value==='lure'; }
+  function libFull(r){ return r?(r[1]+' '+r[2]).trim():''; }
+  function findLibRow(){ if(libRow||manual) return libRow; var want=[br.value,nm.value,e&&e.brand,e&&e.model].map(function(x){ return String(x||'').trim().toLowerCase(); }).filter(Boolean), rows=libRows('lure');
+    for(var i=0;i<rows.length;i++){ if(rows[i][0]!=='lure') continue; var f0=libFull(rows[i]).toLowerCase(); if(want.indexOf(f0)>=0){ libRow=rows[i]; break; } } return libRow; }
+  function lcOn(){ return isLure()&&!!libI&&!manual; }
+  function curCo(){ return co.value.trim(); }
+  /* όνομα «Μοντέλο · Χρώμα» (απόφαση Dinos 06:06)· μόνο όταν το όνομα είναι ακόμα αυτό της Βιβλιοθήκης ή το αυτόματο (δεν πατά όνομα που έγραψες) */
+  function autoName(n){ var r=findLibRow(); if(!r) return null; var t=String(n||'').trim(), lo=t.toLowerCase(), base=String(r[2]).trim(); if(lo&&lo!==libFull(r).toLowerCase()&&lo!==base.toLowerCase()&&lo.indexOf(base.toLowerCase()+' · ')!==0) return null; return base+(curCo()?' · '+curCo():''); }
+  function lrow(label,onTap,cls){ var v=h('span',{class:'lrv'}), bd=h('span',{class:'lrb',hidden:true}), b=h('button',{type:'button',class:'lrow'+(cls?' '+cls:''),'aria-expanded':'false',onclick:onTap},h('span',{class:'lrt'},h('span',{class:'lrl'},h('span',{text:label}),bd),v),h('span',{class:'lrc'},T('Αλλαγή','Change'),h('b',{'aria-hidden':'true',text:' ›'}))); b._v=v; b._b=bd; return b; }
+  function badge(r,txt,cls){ r._b.textContent=txt||''; r._b.hidden=!txt; r._b.className='lrb'+(cls?' '+cls:''); }
+  /* κάρτα */
+  var lcImg=h('img',{alt:''}), lcTop=h('div',{class:'lctop'}), lcTi=h('div',{class:'lcti'}), lcSub=h('div',{class:'lcsub'});
+  var lcard=h('div',{class:'lcard',hidden:true},h('div',{class:'lchd'},h('span',{class:'lcph'},lcImg),h('div',{class:'lctx'},lcTop,lcTi,lcSub)),
+    h('button',{type:'button',class:'linkbtn lcpick',text:T('Όχι αυτό; Διάλεξε άλλο','Not this lure? Pick another'),onclick:function(){ manual=true; libRow=null; libI=null; unAuto(); nm.value=''; br.value=''; sp.value=''; lvis(); try{ upd(); }catch(x){} try{ nm.focus(); }catch(x){} }}));
+  /* κουτί */
+  var bxPicked=e?LBX.key(e):'', bxNames={}; if(bxPicked&&bxPicked.indexOf('c:')===0) bxNames[bxPicked]=e.box||'';
+  function bxCur(){ return bxPicked||(kd.value?LBX.auto(kd.value):''); }
+  function bxLab(k){ if(!k) return ''; if(bxNames[k]) return bxNames[k]; var x=items().filter(function(y){ return y.type==='lure'&&LBX.key(y)===k; })[0]; return LBX.label(k,x); }
+  var bxRow=lrow(T('Κουτί','Box'),function(){ boxSheet(); });
+  function boxSheet(){ var sh2, list=h('div',{class:'lbxl',role:'radiogroup','aria-label':T('Κουτί','Box')}), nmI=h('input',{type:'text',maxlength:'40',placeholder:T('π.χ. Βαθιά Λάτσι','e.g. Deep reef'),'aria-label':T('Νέο κουτί','New box')});
+    function lures(){ return items().filter(function(x){ return x.type==='lure'&&(!e||x.id!==e.id); }); }
+    function paint(){ var cur=bxCur(), L0=LBX.list(lures()); if(cur&&!L0.some(function(b){ return b.k===cur; })) L0.push({k:cur,n:bxLab(cur),c:0,t:Date.now()});
+      L0.sort(function(a,b){ return (b.t||0)-(a.t||0); }); /* τα πρόσφατα πρώτα (ψαράς 17/12)· τα έτοιμα χωρίς χρήση με τη σειρά τους */
+      list.replaceChildren.apply(list,L0.map(function(b){ var on=b.k===cur, cust=b.k.indexOf('c:')===0, nmB=bxNames[b.k]||b.n;
+        var pick=h('button',{type:'button',class:'lbxp',role:'radio','aria-checked':String(on),onclick:function(){ bxPicked=b.k; if(cust) bxNames[b.k]=nmB; sh2.close(); lvis(); }},h('b',{},on?h('span',{class:'lbxok','aria-hidden':'true',text:'✓ '}):null,nmB),h('small',{text:T('μέσα: ','inside: ')+b.c+' '+(b.c===1?T('τεχνητό','lure'):T('τεχνητά','lures'))}));
+        var more=cust?h('button',{type:'button',class:'iconbtn lbxm','aria-label':T('Επιλογές κουτιού ','Box options ')+nmB,text:'⋯',onclick:function(){ boxMenu(b,nmB,paint,sh2); }}):null;
+        return h('div',{class:'lbxr'+(on?' on':'')},pick,more); })); }
+    var add=h('button',{type:'button',class:'btn',text:'+ '+T('Νέο κουτί','New box'),onclick:function(){ var n=nmI.value.trim(); if(!n){ try{ nmI.focus(); }catch(x){} return; }
+      var ex=LBX.list(lures()).filter(function(b){ return String(bxNames[b.k]||b.n).trim().toLowerCase()===n.toLowerCase(); })[0]; /* «jigging» και «Jigging» = το ίδιο κουτί (ψαράς) */
+      if(ex){ bxPicked=ex.k; } else { bxPicked='c:'+Date.now().toString(36); bxNames[bxPicked]=n.slice(0,40); } sh2.close(); lvis(); }});
+    nmI.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add.click(); } });
+    var body=h('div',{class:'bform lbx'},h('div',{class:'lbxnew'},nmI,add),h('small',{class:'sub',text:T('Σε ποιο κουτί είναι αυτό το τεχνητό. Τα κουτιά τα διαλέγεις στην έναρξη εξόδου.','Which box this lure is in. You pick boxes when you start a trip.')}),list);
+    paint(); sh2=B.sheet({title:T('Κουτί','Box'),body:body,stack:true}); }
+  function boxMenu(b,nmB,repaint,sh2){ var body=h('div',{class:'bform'}), sh3, inp=h('input',{type:'text',maxlength:'40',value:nmB,'aria-label':T('Όνομα κουτιού','Box name')});
+    function all(){ return items().filter(function(x){ return x.type==='lure'&&LBX.key(x)===b.k; }); }
+    body.append(h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),inp),
+      h('button',{type:'button',class:'btn pri full',text:T('Μετονομασία','Rename'),onclick:function(){ var n=inp.value.trim().slice(0,40); if(!n) return; bxNames[b.k]=n; all().forEach(function(x){ put(Object.assign({},x,{boxId:b.k,box:n})); }); sh3.close(); repaint(); lvis(); B.toast(T('Το κουτί μετονομάστηκε.','Box renamed.')); }}),
+      h('button',{type:'button',class:'btn full del',text:T('Διαγραφή κουτιού','Delete box'),onclick:function(){ var L1=all(); B.ask(T('Να διαγραφεί το κουτί «','Delete the box “')+nmB+T('»; Τα ',' ”? Its ')+L1.length+T(' τεχνητά του μένουν χωρίς κουτί.',' lures will have no box.'),T('Διαγραφή','Delete'),true,true).then(function(y){ if(!y) return;
+        var prev=L1.map(function(x){ return Object.assign({},x); }); L1.forEach(function(x){ var o2=Object.assign({},x); delete o2.boxId; delete o2.box; put(o2); }); if(bxPicked===b.k) bxPicked=''; delete bxNames[b.k];
+        sh3.close(); repaint(); lvis(); B.toast(T('Το κουτί διαγράφηκε.','Box deleted.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ prev.forEach(put); repaint(); lvis(); draw(); }}); }); }}));
+    sh3=B.sheet({title:nmB,body:body,stack:true}); }
+  /* μέγεθος: τα αδέλφια του μοντέλου στη Βιβλιοθήκη (π.χ. Espetit Jerk SP 55 / 85 / 120) και τα βάρη του μοντέλου */
+  function famOf(n){ return String(n||'').replace(/\s*\d+(?:[.,]\d+)?\s*(?:mm|cm|g|gr|in)?\s*$/i,'').trim().toLowerCase(); }
+  function sibs(){ var r=findLibRow(); if(!r) return []; var f0=famOf(r[2]); if(!f0||f0===String(r[2]).trim().toLowerCase()) return []; return libRows('lure').filter(function(x){ return x[0]==='lure'&&x[1]===r[1]&&famOf(x[2])===f0; }); }
+  function sizeTxt(d){ var sp0=String(d&&d.spec||sp.value||''); return sp0.split(/\s*·\s*/).filter(function(x){ return /^\d+(?:[.,]\d+)?\s*(mm|cm|g)$/i.test(x.trim()); }).slice(0,2).map(function(x){ return B.tkUnits.specText(x,'lure'); }).join(' · '); }
+  var szPanel=h('div',{class:'lpan',hidden:true}), szRow=lrow(T('Μέγεθος','Size'),function(){ szPanel.hidden=!szPanel.hidden; szRow.setAttribute('aria-expanded',String(!szPanel.hidden)); szPaint(); });
+  function modelW(){ var r=findLibRow(), d=r&&r[3]; return d&&Array.isArray(d.w)?d.w:[]; }
+  function szPaint(){ szPanel.replaceChildren(); var S0=sibs(), r=findLibRow(), base=r?famOf(r[2]):'', ws=modelW(); if(S0.length>1) szPanel.append(h('small',{class:'sub',text:T('Άλλο μέγεθος του ίδιου μοντέλου:','Another size of the same model:')}));
+    if(S0.length>1){ var g1=h('div',{class:'chips lchips'}); S0.forEach(function(x){ var on=r&&x[2]===r[2], lab=String(x[2]).slice(base.length).trim()||x[2], st=sizeTxt(x[3]);
+      g1.append(h('button',{type:'button',class:'chip','aria-pressed':String(!!on),onclick:function(){ if(on) return; var cn=curCo(); nm.value=libFull(x); nm.dispatchEvent(new Event('change',{bubbles:true}));
+        if(cn) setTimeout(function(){ var t=[].filter.call(colBox.querySelectorAll('.tkcol'),function(y){ return y.title===cn; })[0]; if(t) t.click(); else msg.textContent=T('Το χρώμα «','The colour “')+cn+T('» δεν υπάρχει σε αυτό το μέγεθος. Διάλεξε άλλο.','” is not made in this size. Pick another.'); },0); setTimeout(lvis,0); }},h('b',{text:lab}),st?h('small',{text:' '+st}):null)); }); szPanel.append(g1); }
+    if(ws.length>1){ var g2=h('div',{class:'chips lchips'}), cur=num(wt.value); szPanel.append(h('small',{class:'sub',text:T('Βάρος','Weight')})); ws.forEach(function(w){ g2.append(h('button',{type:'button',class:'chip','aria-pressed':String(cur===rnd(W(w),2)),text:W(w)+' '+Wu(),onclick:function(){ wt.value=String(W(w)); szPaint(); lvis(); }})); }); szPanel.append(g2); }
+    if(!szPanel.firstChild) szPanel.append(h('small',{class:'sub',text:T('Το μοντέλο έχει ένα μέγεθος. Άλλαξέ το στα Χαρακτηριστικά.','This model has one size. Change it in Specs.')})); }
+  /* χαρακτηριστικά: μία γραμμή· ανοίγει τα πεδία (κείμενο, πεδία ανά είδος, βάρη, νερό) */
+  var spPanel=h('div',{class:'lpan lspp',hidden:true}), spRow=lrow(T('Χαρακτηριστικά','Specs'),function(){ spPanel.hidden=!spPanel.hidden; spRow.setAttribute('aria-expanded',String(!spPanel.hidden)); try{ spGrow(); }catch(x){} });
+  var WA=[['',T('Και τα δύο','Both')],['sea',T('Θάλασσα','Sea')],['fresh',T('Γλυκό νερό','Fresh water')]], wch=h('div',{class:'chips lchips',role:'group','aria-label':T('Νερό','Water')});
+  function wchPaint(){ wch.replaceChildren.apply(wch,WA.map(function(o){ return h('button',{type:'button',class:'chip','aria-pressed':String(wa.value===o[0]),text:o[1],onclick:function(){ wa.value=o[0]; wchPaint(); lvis(); }}); })); }
+  var wchF=h('div',{class:'fld'},h('span',{text:T('Νερό','Water')}),wch);
+  function libChanged(){ return auto.some(function(a){ return a[0].value!==a[1]&&a[0]!==co&&a[0]!==br; }); }
+  var spReset=h('button',{type:'button',class:'linkbtn lreset',hidden:true,text:T('Επαναφορά','Reset'),onclick:function(){ auto.forEach(function(a){ if(a[0]===co||a[0]===br) return; a[0].value=a[1]; try{ a[0].dispatchEvent(new Event(a[0].tagName==='SELECT'?'change':'input',{bubbles:true})); }catch(x){} }); try{ spPaint(); }catch(x){} lvis(); }});
+  spPanel.append(h('div',{class:'lsph'},h('small',{class:'sub',text:T('Τα πεδία αλλάζουν ανά είδος τεχνητού.','Fields depend on the lure kind.')}),spReset));
+  /* τεχνικές */
+  var tcSel=e&&Array.isArray(e.techs)?e.techs.slice():null, tcB=h('span',{class:'lrb',hidden:true}), tcChips=h('div',{class:'chips lchips',role:'group','aria-label':T('Τεχνικές','Techniques')});
+  function tcCur(){ return tcSel||LTC.auto(kd.value); }
+  function tcPaint(){ var c=tcCur(); tcChips.replaceChildren.apply(tcChips,LTC.LIST.map(function(t){ var on=c.indexOf(t[0])>=0; return h('button',{type:'button',class:'chip'+(on&&tcSel===null?' lsug':''),'aria-pressed':String(on),text:t[1],onclick:function(){ var a=tcCur().slice(), i=a.indexOf(t[0]); if(i>=0) a.splice(i,1); else a.push(t[0]); tcSel=a; tcPaint(); }}); }));
+    tcB.hidden=!(tcSel===null&&c.length); tcB.textContent=T('Πρόταση','Suggested'); }
+  var tcF=h('div',{class:'fld ltech'},h('span',{class:'lrl'},h('span',{text:T('Τεχνικές','Techniques')}),tcB),tcChips,h('small',{class:'sub',text:T('Σε τι το χρησιμοποιείς. Στην έναρξη εξόδου βγαίνουν πρώτα όσα ταιριάζουν στην τεχνική.','What you use it for. At trip start the ones that fit the technique come first.')}));
+  /* πόσα */
+  var qv=h('b',{class:'lqv','aria-live':'polite'});
+  function qSet(n){ qt.value=n==null?'':String(Math.max(0,Math.min(999,n))); qv.textContent=qt.value===''?'–':qt.value; qv.classList.toggle('lqv0',qt.value===''); qv.setAttribute('aria-label',qt.value===''?T('δεν ορίστηκε','not set'):qt.value); }
+  var qtyRow=h('div',{class:'lqty'},h('span',{text:T('Πόσα έχεις','How many')}),h('div',{class:'lqb'},h('button',{type:'button',class:'btn lqm','aria-label':T('Ένα λιγότερο','One less'),text:'−',onclick:function(){ qSet(qt.value===''?0:(+qt.value||0)-1); }}),qv,h('button',{type:'button',class:'btn lqm','aria-label':T('Ένα ακόμα','One more'),text:'+',onclick:function(){ qSet((+qt.value||0)+1); }})));
+  var lureEls=[lcard,bxRow,szRow,spRow,tcF,qtyRow]; /* τα πάνελ (Μέγεθος, Χαρακτηριστικά) ανοίγουν μόνο με «Αλλαγή ›» */
+  /* τα κοινά πεδία μπαίνουν στο «Χαρακτηριστικά» μόνο όσο το είδος είναι «Τεχνητό» και γυρίζουν στη θέση τους για τα άλλα είδη */
+  var homes=[];
+  function lvis(){ var on=isLure(), lc=lcOn(), r=on?findLibRow():null;
+    lureEls.forEach(function(x){ x.hidden=!on; }); if(!on){ szPanel.hidden=spPanel.hidden=true; }
+    lcard.hidden=!lc; L.nm.hidden=lc&&!manual; brwRow.hidden=(lc&&!manual)||LIBK.indexOf(ty.value)<0; if(on) L.br.hidden=lc;
+    if(!homes.length) [L.sp,lx?lx.el:null,L.wt,wchF].forEach(function(x){ if(x&&x.parentNode){ var c=document.createComment('lf'); x.parentNode.insertBefore(c,x); homes.push([c,x]); } else if(x) homes.push([null,x]); });
+    homes.forEach(function(hm){ if(on){ if(hm[1].parentNode!==spPanel) spPanel.append(hm[1]); } else if(hm[0]&&hm[0].parentNode){ hm[0].parentNode.insertBefore(hm[1],hm[0].nextSibling); } });
+    wchF.hidden=!on; if(on){ L.wa.hidden=true; L.qt.hidden=true; L.wt.hidden=!!(r&&modelW().length); wchPaint(); qSet(qt.value===''?null:+qt.value); }
+    if(!on) return;
+    if(lc){ var li=libImg({img:libI}); if(li&&lcImg.getAttribute('src')!==li) lcImg.src=li; lcTop.textContent=((r&&r[1])||'')+(r?' · ':'')+T('Τεχνητό','Lure'); lcTi.textContent=autoName(r?r[2]:nm.value)||nm.value; lcSub.textContent=T('Από τη Βιβλιοθήκη','From the Library')+(libCredit({img:libI})?' · '+T('φωτογραφία ','photo ')+libCredit({img:libI}):''); }
+    var hasCols=!!colBox.querySelector('.tkcol:not(.tkcolx)'); L.co.hidden=hasCols&&!coOther; colBox.hidden=!hasCols;
+    var bk=bxCur(); bxRow._v.textContent=bk?bxLab(bk):T('Χωρίς κουτί','No box'); badge(bxRow,(!bxPicked&&bk)?T('Πρόταση','Suggested'):'','sug');
+    var S0=sibs(), ws=modelW(); szRow.hidden=!r; szRow._v.textContent=sizeTxt(r&&r[3])||'—'; if(S0.length<2&&ws.length<2){ szRow.classList.add('lrnone'); } else szRow.classList.remove('lrnone');
+    var stx=sp.value.trim()?B.tkUnits.specText(sp.value.trim().replace(/\s*\n\s*/g,' · ').split(/\s*·\s*/).filter(function(x){ return !(r&&/^\d+(?:[.,]\d+)?\s*(mm|cm|g)$/i.test(x)); }).join(' · '),'lure'):'', /* μήκος/βάρος φαίνονται στο «Μέγεθος» (κριτική #1) */ wtx=wa.value==='sea'?T('θάλασσα','sea'):wa.value==='fresh'?T('γλυκό νερό','fresh water'):T('θάλασσα & γλυκό','sea & fresh');
+    spRow._v.textContent=[stx,wtx].filter(Boolean).join(' · ');
+    var ch=r&&libChanged(); badge(spRow,r?(ch?T('Το άλλαξες','You changed it'):T('Βιβλιοθήκη','Library')):'',ch?'chg':'lib'); spReset.hidden=!ch;
+    tcPaint(); }
+  ty.addEventListener('change',function(){ coOther=false; lvis(); }); kd.addEventListener('change',function(){ lvis(); }); co.addEventListener('input',function(){ lvis(); }); sp.addEventListener('input',function(){ lvis(); }); wt.addEventListener('input',function(){ lvis(); });
+  nm.addEventListener('change',function(){ setTimeout(lvis,0); });
+  /* σε επεξεργασία τεχνητού της Βιβλιοθήκης: τα πλακίδια χρωμάτων του μοντέλου, με το δικό σου επιλεγμένο (πριν φαινόταν μόνο το πεδίο κειμένου) */
+  libK('lure').then(function(){ libRow=null; var r=findLibRow(); if(e&&r&&isLure()&&!colBox.querySelector('.tkcol')){ var c0=co.value, i0i=libI; colPick(r[3]||{}); libI=i0i;
+      var t=[].filter.call(colBox.querySelectorAll('.tkcol'),function(y){ return y.title===c0; })[0]; if(t) t.setAttribute('aria-pressed','true'); else if(c0) coOther=true; } lvis(); });
+  var f=h('form',{class:'bform',novalidate:true},quick,fld(T('Είδος','Kind'),tyPick),lcard,brwRow,L.nm,varBox,dl,memBox,L.br,L.sp,L.gk,L.gl,L.fk,L.fr,L.rw,L.rp,L.rt,L.ha,L.dr,L.cp,L.sv,L.mi,L.qt,L.kd,bxRow,szRow,szPanel,spRow,spPanel,lx?lx.el:null,tcF,qtyRow,(e&&e.type==='lure'&&B.lureHistory)?B.lureHistory(e):null /* Φάση 2: ιστορικό ανά τεχνητό */,L.ak,L.wt,colBox,L.co,L.hs,L.hc,L.sn,L.wa,wchF,L.nt,phRow,msg,err,
     h('button',{class:'btn pri full',type:'submit',text:T('Αποθήκευση','Save')}),
     sugBtn(e),
     e?h('button',{class:'btn full del',type:'button',text:T('Διαγραφή','Delete'),onclick:function(){ B.ask(T('Να διαγραφεί «'+(e.name||'')+'»; Τα ψάρια μένουν.','Delete “'+(e.name||'')+'”? Catches stay.'),T('Διαγραφή','Delete'),true).then(function(y){ if(y){ S().remove('tackle',e.id); if(e.photo){ try{ S().Photos.del('tk-'+e.id); }catch(x){} } sh.close(); draw(); B.toast(T('Διαγράφηκε.','Deleted.')); } }); }}):null);
-  vis(); upd(); f.addEventListener('input',upd); f.addEventListener('change',upd);
+  vis(); lvis(); upd(); f.addEventListener('input',upd); f.addEventListener('change',upd);
   f.addEventListener('submit',function(ev){ ev.preventDefault(); var v=ty.value, isSet=v==='set', name=nm.value.trim(), mm=byId();
     if(isSet){ if(!mem.rod.value){ err.textContent=T('Διάλεξε καλάμι για το σετ.','Choose a rod for the set.'); return; } if(!name){ var r0=mm[mem.rod.value], r1=mm[mem.reel.value]; name=(r0&&r0.name||T('Σετ','Set'))+(r1?' + '+r1.name:''); } }
     else if(!name){ err.textContent=T('Γράψε όνομα.','Enter a name.'); nm.focus(); return; }
@@ -496,7 +611,11 @@ function form(it){
     var KEEP=Object.assign({},e||{}); ['type','name','brand','spec','notes','ts','qty','w','color','kind','sz','cord','since','lw','pe','tech','hand','drag','cap','svc','water','members','photo','lost','img','gk','glen','fk','frope'].forEach(function(k){ delete KEEP[k]; });
     var o=Object.assign(KEEP,{id:e?e.id:'tk'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),type:v,name:name.slice(0,120),brand:isSet?'':br.value.trim(),spec:isSet?'':sp.value.replace(/\s*\n\s*/g,' · ').trim(),notes:nt.value.trim(),ts:(e&&e.ts)||Date.now()});
     var qn=parseInt(qt.value,10); if(!isSet&&qt.value!==''&&qn>=0) o.qty=(v==='line'||v==='leader')?((qt.value===i0.qt&&e&&e.qty!=null)?e.qty:lIn(qn)):qn;
-    if(v==='lure'){ var ws=wt.value.split(/[,;\s]+/).map(function(x){ return wIn(parseFloat(x.replace(',','.'))); }).filter(function(x){ return x>0&&x<5000; }); ws=ws.filter(function(x,i){ return ws.indexOf(x)===i; }).sort(function(a,b){ return a-b; }); if(ws.length) o.w=(wt.value===i0.wt&&e&&e.w)?e.w:ws; if(co.value.trim()) o.color=co.value.trim(); if(kd.value) o.kind=kd.value; if(lx) lx.read(o); }
+    if(v==='lure'){ var ws=wt.value.split(/[,;\s]+/).map(function(x){ return wIn(parseFloat(x.replace(',','.'))); }).filter(function(x){ return x>0&&x<5000; }); ws=ws.filter(function(x,i){ return ws.indexOf(x)===i; }).sort(function(a,b){ return a-b; }); if(ws.length) o.w=(wt.value===i0.wt&&e&&e.w)?e.w:ws; if(co.value.trim()) o.color=co.value.trim(); if(kd.value) o.kind=kd.value; if(lx) lx.read(o);
+      /* m-lure-form: κουτί (κωδικός + όνομα για τις παλιές εκδόσεις), τεχνικές, όνομα «Μοντέλο · Χρώμα» */
+      var bk2=bxCur(); if(bk2) LBX.set(o,bk2,bxNames[bk2]||bxLab(bk2)); else { delete o.boxId; delete o.box; }
+      var tc2=tcCur(); if(tc2.length) o.techs=tc2.slice(); else delete o.techs;
+      var an=autoName(name); if(an) o.name=an.slice(0,120); }
     if(v==='acc'){ if(ak.value) o.kind=ak.value; else if(e&&e.kind&&e.kind.indexOf('c:')===0) o.kind=e.kind; }
     if(v==='hook'){ var zs=hs.value.split(/[,;]+/).map(function(x){ return x.trim(); }).filter(Boolean); zs=zs.filter(function(x,i){ return zs.indexOf(x)===i; }); if(zs.length) o.sz=zs; if(hc.value.trim()) o.cord=hc.value.trim(); }
     if((v==='line'||v==='leader')&&sn.value) o.since=sn.value;
@@ -510,7 +629,7 @@ function form(it){
     if(e&&e.lost) o.lost=e.lost; if(isSet){ o.members=['rod','reel','line','leader'].map(function(k){ return mem[k].value; }).filter(Boolean); if(tkSel.value) o.tech=tkSel.value; }
     var ph=Promise.resolve(); if(newBlob){ o.photo=true; ph=S().Photos.put('tk-'+o.id,newBlob).then(function(){ urls['tk-'+o.id]=null; }); } else if(rmPh){ ph=S().Photos.del('tk-'+o.id).catch(function(){}); } else if(e&&e.photo) o.photo=true;
     ph.catch(function(){}).then(function(){ put(o); sh.close(); draw(); B.toast(T('Αποθηκεύτηκε.','Saved.')); }); });
-  var sh=B.sheet({title:e?T('Επεξεργασία','Edit'):T('Νέο κομμάτι','New item'),body:f}); /* 2/12/2026 (Dinos): χωρίς αυτόματο focus στο «Όνομα»· το πληκτρολόγιο έσπρωχνε τα εικονίδια «Είδος» προς τα πάνω */
+  var sh=B.sheet({title:e?T('Επεξεργασία','Edit'):T('Νέο κομμάτι','New item'),body:f,cls:'tkform'}); /* 2/12/2026 (Dinos): χωρίς αυτόματο focus στο «Όνομα»· το πληκτρολόγιο έσπρωχνε τα εικονίδια «Είδος» προς τα πάνω */
 }
 
 /* ---------- «Τι να χρησιμοποιήσω για…» ---------- */
