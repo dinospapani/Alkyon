@@ -86,7 +86,9 @@ function thermo(P){ if(!P||P.length<3) return null; var best=null;
   var a=best.i, b=best.i+1; while(a>0&&(P[a-1].t-P[a].t)/Math.max(0.5,P[a].d-P[a-1].d)>=best.g*0.5) a--; while(b<P.length-1&&(P[b].t-P[b+1].t)/Math.max(0.5,P[b+1].d-P[b].d)>=best.g*0.5) b++;
   return {top:P[a].d,bot:P[b].d,t1:P[a].t,t2:P[b].t}; }
 B.thermoCard=function(p){ if(!p||p.lat==null) return null; var box=h('section',{class:'card thermo',hidden:true});
-  prof(+p.lat,+p.lon).then(function(v){ if(!v||!v.prof||v.prof.length<3) return; var P=v.prof.filter(function(x){ return x.d<=110; }), th=thermo(P), U=window.AlkyonUnits, f=function(t){ return U&&U.temp?U.temp(t,1):B.num(t,1)+'°'; };
+  /* m-fc-fix3 C4: το προφίλ σταματά στον βυθό του σημείου (+2 m): όχι θερμοκρασίες «στα 70 m» εκεί που η θάλασσα έχει 25 */
+  var depP=B.depthAt?Promise.race([B.depthAt(+p.lat,+p.lon).catch(function(){ return null; }),new Promise(function(r){ setTimeout(function(){ r(null); },3500); })]):Promise.resolve(null);
+  Promise.all([prof(+p.lat,+p.lon),depP]).then(function(r){ var v=r[0], bd=r[1]; if(!v||!v.prof||v.prof.length<3) return; var lim=bd!=null&&bd>0?Math.min(110,bd+2):110, P=v.prof.filter(function(x){ return x.d<=lim; }); if(P.length<2) return; var th=thermo(P), U=window.AlkyonUnits, f=function(t){ return U&&U.temp?U.temp(t,1):B.num(t,1)+'°'; };
     var lo=Math.min.apply(null,P.map(function(x){ return x.t; })), hi=Math.max.apply(null,P.map(function(x){ return x.t; }));
     /* 1.8.6: ένα διάγραμμα αντί για μπάρες: βάθος προς τα κάτω, θερμοκρασία οριζόντια, το θερμοκλινές σημαδεμένο */
     var DU=function(d){ return window.AlkyonUnits&&AlkyonUnits.depth?AlkyonUnits.depth(Math.round(d)):Math.round(d)+' m'; };

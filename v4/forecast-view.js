@@ -128,7 +128,7 @@ function seaTag(hr){
 var DIRS=EN?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'];
 /* 27/11/2026: 16 κατευθύνσεις, ίδιες με την «Έκθεση ακτής» (πριν: 8 εδώ, 16 εκεί, π.χ. «ΝΑ» και «ΝΝΑ» για τον ίδιο άνεμο) */
 var DIRS16=EN?['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']:['Β','ΒΒΑ','ΒΑ','ΑΒΑ','Α','ΑΝΑ','ΝΑ','ΝΝΑ','Ν','ΝΝΔ','ΝΔ','ΔΝΔ','Δ','ΔΒΔ','ΒΔ','ΒΒΔ'];
-function dirTxt(d){ return d==null?'':DIRS16[Math.round(((d%360)+360)%360/22.5)%16]; }
+function dirTxt(d){ return d==null?'':(B.comp8?B.comp8(d):DIRS16[Math.round(((d%360)+360)%360/22.5)%16]); } /* m-fc-fix3 C3: ένας κοινός helper (8 σημεία, AK.comp8) παντού — «ΒΒΔ» εδώ / «ΒΔ» στο γράφημα ήταν το ίδιο */
 function wxIco(c){ if(c==null) return ''; return c>=95?'⛈️':c>=80?'🌦️':c>=71&&c<80?'❄️':c>=51?'🌧️':c>=45?'🌫️':c>=3?'☁️':c>=2?'⛅':c>=1?'🌤️':'☀️'; } /* 1.8.6 */
 function sky(c){ if(c==null) return ''; return c>=95?T('Καταιγίδα','Thunderstorm'):c>=80?T('Μπόρες','Showers'):c>=61?T('Βροχή','Rain'):c>=51?T('Ψιχάλα','Drizzle'):c>=45?T('Ομίχλη','Fog'):c>=3?T('Συννεφιά','Overcast'):c>=1?T('Λίγα σύννεφα','Partly cloudy'):T('Καθαρός','Clear'); }
 function trendTxt(t){ return {fast:T('πέφτει απότομα','falling fast'),slow:T('πέφτει αργά','falling'),rise:T('ανεβαίνει','rising'),stable:T('σταθερή','steady')}[t]||''; }
@@ -809,7 +809,7 @@ function cardA(page,hero,k0,o){
     var wtx=(!lake&&q.sst!=null)?T('νερό ','water ')+(U.temp?U.temp(q.sst):Math.round(q.sst)+' °C'):(q.temp!=null?T('αέρας ','air ')+(U.temp?U.temp(q.temp):Math.round(q.temp)+' °C'):null); if(wtx) ln2.textContent=(ln2.textContent?ln2.textContent+' · ':'')+wtx;
     /* m-fcd-days: 3 πλακίδια της επιλεγμένης ώρας (κύμα στο σημείο · άνεμος · θερμ. θάλασσας) */
     var wo=lake?null:waveOf(q,fc), cfq=lake?null:coastF(q,fc);
-    tl1.replaceChildren(h('small',{text:lake?T('Αέρας','Air'):T('Κύμα εδώ','Wave here')}),h('b',{text:lake?(q.temp!=null?(U.temp?U.temp(q.temp):Math.round(q.temp)+' °C'):'—'):(wo?wvTxt(q,fc,'short').split(' ')[0]+' m':(q.wave!=null?U.wave(q.wave):'—'))}),h('span',{text:lake?'':(wo&&wo.open!=null?B.num(wo.open,1)+' m '+T('ανοιχτά','offshore'):(q.period!=null?Math.round(q.period)+'\u00a0s':''))}));
+    tl1.replaceChildren(h('small',{text:lake?T('Αέρας','Air'):T('Κύμα εδώ','Wave here')}),h('b',{text:lake?(q.temp!=null?(U.temp?U.temp(q.temp):Math.round(q.temp)+' °C'):'—'):(wo?(wvV(q,fc)!=null?U.wave(wvV(q,fc)):wvTxt(q,fc,'short')):(q.wave!=null?U.wave(q.wave):'—')) /* m-fc-fix3 C2: μονάδα του χρήστη (όχι σταθερό «m»)· ίδια τιμή με το «Κύμα εδώ» της Θάλασσας (wvV) */}),h('span',{text:lake?'':(wo&&wo.open!=null?B.num(wo.open,1)+' m '+T('ανοιχτά','offshore'):(q.period!=null?Math.round(q.period)+'\u00a0s':''))}));
     tl2.replaceChildren(h('small',{text:T('Άνεμος','Wind')}),h('b',{text:q.wind==null?'—':calm(q.wind)?T('Νηνεμία','Calm'):(U.windP?U.windP(q.wind)[0]+' '+U.windP(q.wind)[1]:U.wind(q.wind))+' '+windWord(q.dir)}),h('span',{text:(q.gust!=null?T('Ριπές ','Gusts ')+(U.windP?U.windP(q.gust)[0]+' '+U.windP(q.gust)[1]:U.wind(q.gust)):'')+(cfq&&cfq.on?T(' · προς την ακτή',' · onshore'):cfq&&cfq.off?T(' · από τη στεριά',' · offshore wind'):'')}));
     tl3.replaceChildren(h('small',{text:lake?T('Πίεση','Pressure'):T('Νερό','Water')}),h('b',{text:lake?(q.pres!=null?(U.press?U.press(q.pres):Math.round(q.pres)+' hPa'):'—'):(q.sst!=null?(U.temp?U.temp(q.sst):Math.round(q.sst)+' °C'):'—')}),h('span',{text:!lake&&q.pres!=null?(U.press?U.press(q.pres):Math.round(q.pres)+' hPa')+' '+arr(dp):''}));
     [tl1,tl2,tl3].forEach(function(x){ var sp=x.querySelector('span'); if(sp&&sp.textContent) x.title=sp.textContent; });
@@ -1145,7 +1145,8 @@ function seaPane(D,W,fc,sc){ var pk=anPk(D,W,null); if(!pk) return null; /* Chat
 /* Σημείο: βάθος εδώ (ίδια πηγή με το φύλλο σημείου του Χάρτη) */
 function bedLine(){ var p=st.place||current(); if(!p||p.lat==null||!B.depthAt||B.prof()==='lake') return null; var el=h('p',{class:'fbsea g-ok fcanbed',hidden:true});
   try{ B.depthAt(+p.lat,+p.lon).then(function(d){ if(d==null||!(d>0)) return; var sb=null; try{ sb=B.seabedAt?B.seabedAt(+p.lat,+p.lon):null; }catch(e){}
-    el.textContent=T('Βυθός εδώ: βάθος ~','Seabed here: depth ~')+B.num(d,d<10?1:0)+' m'+(sb&&sb.name?' · '+sb.name:'')+' (EMODnet)'; el.hidden=false; }).catch(function(){}); }catch(e){} return el; }
+    var src=B.lastDepthSrc; /* m-fc-fix3 E1: η πηγή όπως ήρθε (ΤΚΧ/δορυφόρος/Copernicus/EMODnet, βυθόμετρο), όχι πάντα «EMODnet» */
+    el.textContent=T('Βάθος στο σημείο της πρόγνωσης: ~','Depth at the forecast point: ~')+B.num(d,d<10?1:0)+' m'+(sb&&sb.name?' · '+sb.name:'')+' ('+(B.depthSrcTxt?B.depthSrcTxt(src):'EMODnet')+')'; el.hidden=false; }).catch(function(){}); }catch(e){} return el; }
 /* Ήλιος & σελήνη (m-fcd-analysis #4): σκοτεινό παράθυρο της νύχτας, επόμενες φάσεις, 14 μέρες σελήνης (πατήσιμες μόνο οι μέρες της πρόγνωσης) */
 function anHm(m){ m=((Math.round(m)%1440)+1440)%1440; return B.pad(Math.floor(m/60))+':'+B.pad(m%60); }
 function anDur(n){ var hh0=Math.floor(n/60), mm=Math.round(n%60); return hh0+T(' ώ',' h')+(mm?' '+mm+'′':''); }
@@ -1350,7 +1351,7 @@ function hourRows(hr,pf,cc){
     [T('Ριπές','Gusts'),val(U.windP(hr.gust))],
     lake?null:(function(){ var wo=waveOf(hr); /* m-fc-fix #1: ίδιο κύμα με την κάρτα· «ανοιχτά» μόνο η πραγματικά ανοιχτή τιμή */ return [T('Κύμα (στο σημείο)','Waves (at the spot)'),wo?[U.waveP(wo.v)[0],h('small',{text:U.waveP(wo.v)[1]}),(hr.period||(wo.diff&&wo.open!=null))?h('small',{class:'wsub',text:[hr.period?T('κάθε ','every ')+Math.round(hr.period)+'\u00a0s':'',wo.diff&&wo.open!=null?T('ανοιχτά ','offshore ')+U.wave(wo.open):''].filter(Boolean).join(' · ')}):null]:'–']; })(),
     lake?null:[T('Θάλασσα','Sea temp'),val(U.tempP(hr.sst))],
-    [T('Πίεση','Pressure'),P?[(P[1]==='hPa'?String(Math.round(hr.pres)):P[0]),h('small',{text:(P[1]==='hPa'?'':P[1]+' ')+({fast:'↓↓',slow:'↘',rise:'↗',stable:'→'}[hr.ptrend]||''),title:trendTxt(hr.ptrend)})]:'–'],
+    [T('Πίεση (ωμή)','Pressure (raw)'),P?[P[0],h('small',{text:(P[1]==='hPa'?'hPa ':P[1]+' ')+({fast:'↓↓',slow:'↘',rise:'↗',stable:'→'}[hr.ptrend]||''),title:trendTxt(hr.ptrend)})]:'–'], /* m-fc-fix3 C1: ίδια στρογγυλοποίηση με το γράφημα (U.press), ετικέτα «ωμή» — η «Πίεση καιρού» από κάτω είναι χωρίς το καθημερινό κύμα */
     cc&&B.cdyn&&((cc.wind&&(cc.wind.shift||cc.wind.turn))||(cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3))?[T('Αλλαγές','Changes'),h('small',{class:'wsub cdfc',text:[cc.wind&&(cc.wind.shift||cc.wind.turn)?T('άνεμος: ','wind: ')+B.cdyn.windTxt({shift:cc.wind.shift,turn:cc.wind.turn},tzf):'',cc.sst&&cc.sst.d24!=null&&Math.abs(cc.sst.d24)>=0.3?T('νερό: ','water: ')+B.cdyn.sstTxt({d24:cc.sst.d24},tzf):''].filter(Boolean).join(' · ')}),'wide']:null,
     pf&&pf.form&&PD?[T('Πίεση καιρού','Weather pressure'),[PD.formTxt(pf.form),h('small',{class:'wsub pdfc',text:[pf.turn?PD.turnTxt(pf.turn,tzf):'',PD.diTxt(pf.di).split(' (')[0],B.rateTip?B.rateTip('press',pf.form):''].filter(Boolean).join(' · ')})],'wide']:null,   /* fixes-1206b (1.14.171, screenshot Dinos 21:23): τα δύο μεγάλα κείμενα σε όλο το πλάτος, όχι κομμένα σε στενό κελί */
     [T('Αέρας','Air temp'),val(U.tempP(hr.temp))],

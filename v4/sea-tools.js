@@ -35,6 +35,23 @@ function fillDepths(){
     B.depthAt(b.lat,b.lon).then(function(d){ tried[b.id]=1; var cur=B.store.get('bites',b.id); if(!cur||(cur.depth!=null&&cur.depth!=='')) return; if(d!=null&&d>0) B.store.save('bites',Object.assign({},cur,{depth:d,depthSrc:'chart'})); })
       .catch(function(){}).then(function(){ setTimeout(next,1200); }); })();
 }
+/* m-fc-fix3 E2 (Dinos 17/12 05:23): μία φορά σε κάθε κινητό, για όλους — ψάρια σκάφους με βάθος από το ωμό EMODnet → καλύτερη πηγή (ΤΚΧ/δορυφόρος/Copernicus).
+   Υποψήφια: depthSrc 'chart', ή χωρίς depthSrc όταν το βάθος = round(EMODnet) ±1 m στη θέση του (σχεδόν σίγουρα μπήκε αυτόματα από τη φόρμα).
+   Αλλάζει μόνο όταν η καλύτερη πηγή υπάρχει και διαφέρει > 2 m ΚΑΙ > 15%. Κρατά depthOld (επαναφορά), depthFix:'1217'. Βυθόμετρο/«Βυθός μου»/μολύβια/ό,τι έγραψες: δεν αγγίζονται. */
+var FIXK='alkyon-depfix-1217';
+function depCand(b){ if(b.deleted||typeof b.lat!=='number'||typeof b.lon!=='number'||b.depth==null||b.depth===''||!(+b.depth>0)||b.depthFix) return false;
+  if(b.depthSrc==='sounder'||b.depthSrc==='mine'||b.depthSrc==='leads') return false; var boat=b.prof?b.prof==='boat':(B.prof?B.prof():'boat')==='boat'; if(!boat) return false; return true; }
+function depNeed(old,best){ return best!=null&&best>0&&Math.abs(best-old)>2&&Math.abs(best-old)>0.15*old; }
+B.depFix1217={cand:depCand,need:depNeed}; /* για τα tests */
+function depFix(){ try{ if(B.ls.get(FIXK,false)||navigator.onLine===false) return; }catch(e){ return; }
+  var list=B.store.raw('bites').filter(depCand), i=0, n=0; if(!list.length){ B.ls.set(FIXK,true); return; }
+  var best=function(la,lo){ try{ if(B.depthBest&&B.depthBest.at) return B.depthBest.at(la,lo); if(B.loadMap) return B.loadMap().then(function(){ return B.depthBest&&B.depthBest.at?B.depthBest.at(la,lo):null; },function(){ return null; }); }catch(e){} return Promise.resolve(null); };
+  (function next(){ if(i>=list.length){ B.ls.set(FIXK,true); if(n) try{ console.log('[depfix-1217] διορθώθηκαν',n); }catch(e){} return; } if(navigator.onLine===false){ return; } var b=list[i++], old=+b.depth;
+    var isAuto=b.depthSrc==='chart'?Promise.resolve(true):(inEmod(b.lat,b.lon)?emodDepth(b.lat,b.lon).then(function(e){ return e!=null&&Math.abs(old-Math.round(e))<=1; },function(){ return false; }):Promise.resolve(false));
+    isAuto.then(function(ok){ if(!ok) return null; return best(b.lat,b.lon).then(function(bx){ var cur=B.store.get('bites',b.id); if(!bx||!cur||+cur.depth!==old||!depNeed(old,bx.v)) return;
+        B.store.save('bites',Object.assign({},cur,{depth:Math.round(bx.v*10)/10,depthSrc:'chart',depthBy:bx.src,depthFix:'1217',depthOld:old})); n++; }); })
+      .catch(function(){}).then(function(){ setTimeout(next,900); }); })(); }
+setTimeout(depFix,45000);
 /* forms-1202: μία φορά: ψάρια ακτής/λίμνης/ψαροντούφεκου που είχαν πάρει βάθος ΧΑΡΤΗ στο παρασκήνιο (depthSrc 'chart') → χωρίς βάθος.
    Μόνο όσα ξέρουμε σίγουρα τον τρόπο (b.prof)· ό,τι έγραψε ο χρήστης (χωρίς depthSrc) δεν αγγίζεται. */
 setTimeout(function(){ try{ if(B.ls.get('alkyon-depfix-1202',false)) return; var n=0; B.store.raw('bites').forEach(function(b){ if(b.deleted||!b.prof||b.prof==='boat'||b.depthSrc!=='chart') return; var c=Object.assign({},b); c.depth=null; delete c.depthSrc; B.store.save('bites',c); n++; }); B.ls.set('alkyon-depfix-1202',true); }catch(e){} },20000);

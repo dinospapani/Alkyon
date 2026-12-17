@@ -521,7 +521,7 @@ B.biteForm=function(edit,opt){
     setW('none'); oldHint.hidden=false; wwOpen(true); }
   when.addEventListener('change',oldCheck); when.addEventListener('input',oldCheck); locP.then(function(){ wwPaint(); depFollow(); }); wwPaint();
   /* βάθος από τον χάρτη βυθού όταν δεν το έγραψες (εκτίμηση, σημειώνεται) */
-  var depNote=h('small',{class:'wn depnote',hidden:true}), depAuto=false;
+  var depNote=h('small',{class:'wn depnote',hidden:true}), depAuto=false, depSrc=null; /* m-fc-fix3 E2: η πηγή του αυτόματου βάθους αποθηκεύεται (depthSrc) */
   /* sect-a 1.14.226: «Έπιασα εδώ» από την Τομή βυθού → βάθος από την τομή (με την πηγή του) */
   if(!e&&opt&&opt.depth!=null){ var U0=window.AlkyonUnits, dv=U0&&U0.depthOut?U0.depthOut(opt.depth):opt.depth; dep.value=String(Math.round(dv*10)/10); depNote.hidden=!opt.depthNote; depNote.textContent=opt.depthNote||''; }
   /* 1.13.7: το βάθος ακολουθεί τη θέση που διάλεξες (GPS, χάρτης, συντεταγμένες, σημείο), όχι μόνο το GPS */
@@ -532,7 +532,7 @@ B.biteForm=function(edit,opt){
     if(depAuto||(!first&&!dep.value)){ dep.value=''; depAuto=false; depNote.hidden=true; } if(p) autoDepth(); }
   function autoDepth(){ var p=effPos(); if((e&&where.value==='keep')||dep.value||!p||!B.depthAt||prof!=='boat') return; /* forms-1202: αυτόματο βάθος μόνο για σκάφος (όχι ακτή, λίμνη, ψαροντούφεκο) */ var k=depKey; B.depthAt(p.lat,p.lon).then(function(v){ if(v==null||v<1||dep.value||k!==depKey) return; var U=window.AlkyonUnits, o=U&&U.depthOut?U.depthOut(v):Math.round(v);
       dep.value=String(Math.round(o)); depAuto=true; depNote.hidden=false; var src=B.lastDepthSrc; /* 1.10.12: από το βυθόμετρο ή τον «Βυθό μου» όταν υπάρχουν */
-      depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από τον χάρτη· άλλαξέ το αν ξέρεις το πραγματικό','depth from the chart; change it if you know the real one'); }).catch(function(){}); }
+      depSrc=src||'chart'; depNote.textContent=src==='sounder'?T('βάθος από το βυθόμετρο','depth from the sounder'):src==='mine'?T('βάθος από τον «Βυθό μου» (το βυθόμετρό σου)','depth from “My depths” (your sounder)'):'≈ '+T('βάθος από ','depth from ')+(B.depthSrcTxt?B.depthSrcTxt(src):T('τον χάρτη','the chart'))+T('· άλλαξέ το αν ξέρεις το πραγματικό','; change it if you know the real one'); }).catch(function(){}); }
   dep.addEventListener('input',function(){ depAuto=false; depNote.hidden=true; });
   /* εξοπλισμός σε μία γραμμή (τα επιλεγμένα· πάτα για αλλαγή) */
   var lbf=B.lureBiteFields?B.lureBiteFields(e):null;
@@ -1378,6 +1378,7 @@ B.biteForm=function(edit,opt){
     if(lkSel&&!(wiOn&&wiSel().length)) rec.lk=lkSel; else delete rec.lk;
     rec.prof=PFN[prof]?prof:'boat'; /* forms-1202: ο τρόπος ψαρέματος μένει πάνω στο ψάρι (πριν: μόνο η γρήγορη καταγραφή) */
     if(!e&&opt&&opt.from&&w==='at'){ rec.from={lat:+(+opt.from.lat).toFixed(5),lon:+(+opt.from.lon).toFixed(5)}; if(opt.dist>0) rec.dist=Math.round(opt.dist); } /* sect-a: θέση του ψαρά χωριστά (μόνο στα δικά σου δεδομένα· όχι σε φίλους/κοινότητα) */
+    if(depAuto&&dep.value&&rec.depth!=null){ rec.depthSrc=depSrc==='sounder'||depSrc==='mine'?depSrc:'chart'; if(depSrc&&depSrc!=='chart'&&depSrc!=='sounder'&&depSrc!=='mine') rec.depthBy=depSrc; } else if(!depAuto&&dep.value&&e&&dep0!==null&&dep.value!==dep0){ delete rec.depthSrc; delete rec.depthBy; } /* m-fc-fix3 E2 */
     if(rec.prof!=='boat'&&rec.depthSrc==='chart'){ delete rec.depthSrc; } /* forms-1202: μέγεθος κεφαλόποδου s/m/l */
     var vv=num(vis); if(prof==='spear'&&vv!=null&&vv>0){ rec.vis=vv; if(!(e&&e.vis===vv&&e.visEst)){ var ve=B.clarityEst&&lat!=null?B.clarityEst(lat,lon,date,time):null; if(ve) rec.visEst=ve; else delete rec.visEst; } } else { delete rec.vis; delete rec.visEst; }
     var sk=num(snk); if(prof!=='spear'&&sk>0) rec.snk=sk; else delete rec.snk; /* nc250 */

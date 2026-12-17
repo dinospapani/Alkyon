@@ -1054,4 +1054,4 @@ body.light .pwc .arr.on{fill:#A15C00}
 .splegt{margin:6px 0 2px}
 .bar.lv2 .bt i{background:var(--idx-high)}.bar.lv1 .bt i{background:var(--idx-mid)}.bar.lv0 .bt i{background:var(--idx-low)}
 
-.nmx .nmxi .mph{width:15px;height:15px;display:inline-block;vertical-align:-3px}
+.nmx .nmxi span.mph{width:15px;height:15px;display:inline-block;vertical-align:-3px}

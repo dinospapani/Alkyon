@@ -16,12 +16,12 @@ test('moon-sel: the chart selection updates the moon line (onSel → moonSel), a
 });
 test('moon-sel: «now» keeps the old text; another time uses the same period as the chips (middle of the hour)', () => {
   assert.match(FV, /ri===nowI\|\|!pts\[ri\]\)\{ var cur=moonAt\(now\); return cur\?T\('Σελήνη: τώρα ','Moon: now '\)/);
-  assert.match(FV, /q=moonAt\(t\+1800000\)/); assert.match(PW, /var mq=moonAt\(q\.t\+1800000\)/);
+  assert.match(FV, /q=moonAt\(t\+1800000\)/); assert.match(PW, /var mq=moonAt\(ri===nowI\?Date\.now\(\):q\.t\+1800000\)/); /* m-fc-fix3 B1: η «τώρα» βλέπει τη σελήνη τώρα */
   assert.match(FV, /T\('Σελήνη στις ','Moon at '\)\+when\+': '\+T\('εκτός περιόδου','no period'\)/);
   assert.ok(!/text:T\('Σελήνη: τώρα ','Moon: now '\)\+mLbl\(cur\)/.test(FV), 'the fixed «now» line is gone');
 });
 test('moon-sel: «Next good moon times» still count from now (decision 5/12)', () => {
-  assert.match(FV, /var gd=per\.filter\(function\(x\)\{ return x\.good&&x\.s>now; \}\)/);
+  assert.match(FV, /var gd=per\.filter\(function\(x\)\{ return x\.good&&x\.e>now; \}\)/); /* m-fc-fix3 B2: και η τρέχουσα περίοδος (x.e>now) */
 });
 test('moon-sel: «What\'s new» 1.14.139 ΕΛ/EN and version', () => {
   const H = rd('v4/help.js'); assert.match(H, /\['1\.14\.139',\[T\('Πρόγνωση › «Πίεση, άνεμος, σελήνη»/); assert.match(H, /Moon at Tomorrow 09:00/);
