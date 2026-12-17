@@ -75,3 +75,32 @@ test('m-fcd-chart: το γράφημα παίρνει λωρίδα παραθύ�
   assert.match(pf, /keep\.unshift\(fcOpts\(C,redraw\)\)/);
   assert.match(fn(F, 'fcOptSheet'), /role:'switch'/); assert.match(fn(F, 'fcOptSheet'), /ls\.set\(FCLKEY,null\)/);
 });
+
+// m-fcd-species (1.14.304, Dinos 17/12 04:19): «Μάζεψε ως» = T − 1 ώρα (νύχτα T − 1,5)· κεχριμπαρί, κόκκινο μόνο με μικρό περιθώριο
+function packCtx() {
+  const ctx = { B: { pad: n => String(n).padStart(2, '0') }, T: a => a, overWhy: q => q.why || '' };
+  return vm.runInNewContext('(' + fn(F, 'packBy') + ')', ctx);
+}
+test('packBy: «Μάζεψε ως» = T − 1 ώρα (μέρα) / T − 1,5 ώρα (νύχτα)· κόκκινο όταν πέφτει μέσα στο παράθυρο· > 3 ώρες μετά = τίποτα', () => {
+  const packBy = packCtx();
+  const mk = (date, unsafeFrom, rise = 400, set = 1000) => ({ date, rise, set, hours: Array.from({ length: 24 }, (_, hr) => ({ hr, safe: unsafeFrom == null || hr < unsafeFrom, why: 'κύμα 1,2 m' })) });
+  // μέρα: παράθυρο 08–10 (τέλος 11:00), εκτός ορίων 14:00 → περιθώριο 3 ώρες → κεχριμπαρί, Μάζεψε ως 13:00
+  let D = mk('2026-12-17', 14), fc = { days: [D, mk('2026-12-18', null)] };
+  let p = packBy(D, { s: 8, e: 10 }, fc); assert.equal(p.hr, 14); assert.equal(p.red, false); assert.equal(p.pMin, 13 * 60); assert.equal(p.margin, 180); assert.equal(p.why, 'κύμα 1,2 m');
+  // μέρα: εκτός ορίων 12:00 → περιθώριο 1 ώρα → κόκκινο, Μάζεψε ως 11:00 (= τέλος παραθύρου)
+  D = mk('2026-12-17', 12); fc = { days: [D] }; p = packBy(D, { s: 8, e: 10 }, fc); assert.equal(p.red, true); assert.equal(p.pMin, 11 * 60);
+  // > 3 ώρες μετά → τίποτα (στην κάρτα)· στην κάρτα εξόδου (ορίζοντας 24) υπάρχει
+  D = mk('2026-12-17', 16); fc = { days: [D] }; assert.equal(packBy(D, { s: 8, e: 10 }, fc), null); assert.equal(packBy(D, { s: 8, e: 10 }, fc, 24).hr, 16);
+  // νύχτα: παράθυρο 21–23 (τέλος 00:00), εκτός ορίων 02:00 την επόμενη → περιθώριο 2 ώρες > 1,5 → κεχριμπαρί, Μάζεψε ως 00:30
+  D = mk('2026-12-17', null); const N = mk('2026-12-18', 2); fc = { days: [D, N] };
+  p = packBy(D, { s: 21, e: 23 }, fc); assert.equal(p.night, true); assert.equal(p.buf, 90); assert.equal(p.red, false); assert.equal(p.pMin, 30); assert.equal(p.d, N);
+  // νύχτα: εκτός ορίων 01:00 → περιθώριο 1 ώρα ≤ 1,5 → κόκκινο, Μάζεψε ως 23:30
+  const N2 = mk('2026-12-18', 1); fc = { days: [D, N2] }; p = packBy(D, { s: 21, e: 23 }, fc); assert.equal(p.red, true); assert.equal(p.pMin, 23 * 60 + 30);
+  assert.equal(packBy(D, null, fc), null);
+});
+test('ίδιος κανόνας παντού: κάρτα Ημερών, κεφαλίδα Ανάλυσης, κάρτα εξόδου («Μάζεψε ως»)· σημείωση για τα μέτωπα', () => {
+  assert.match(F, /var PB=!bad&&!stay&&wIdx>=0\?packBy\(D,W,fc\):null/);
+  assert.match(fn(F, 'anHead'), /var pkH=wOk\?packBy\(D,W,st\.fc\):null; if\(pkH\) st0=pkH\.red\?'bad':'ret';/);
+  assert.match(fn(F, 'exitCard'), /var pk=packBy\(D,W,fc,24\)/); assert.match(fn(F, 'exitCard'), /cell\(T\('Μάζεψε ως','Pack up by'\)/);
+  assert.match(fn(F, 'exitCard'), /τα μέτωπα συχνά έρχονται νωρίτερα/);
+});

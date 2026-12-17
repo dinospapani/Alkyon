@@ -9,6 +9,13 @@ function bar(label,v,max,right,cls){ return h('div',{class:'bar'+(cls?' '+cls:''
 /* 1.14.37: η επεξήγηση κάθε κάρτας ανοίγει με το (i) δίπλα στον τίτλο */
 function card(title,sub){ var t=h('h2',{text:title}), c=h('section',{class:'card'},t); if(sub){ if(B.infoAdd) B.infoAdd(t,sub); else c.append(h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:sub})); } return c; }
 function lvlTxt(r){ return r>=0.75?T('Καλές πιθανότητες','Good chance'):r>=0.45?T('Μέτριες','Fair'):T('Λιγότερες','Lower'); }
+/* m-fcd-species (C3, 1.14.304): μία λέξη στην κάρτα (χωρά σε μία γραμμή), ίδια χρώματα με τον Δείκτη (--idx-high/mid/low), πάντα με λέξη */
+function lvlK(r){ return r>=0.75?2:r>=0.45?1:0; }
+function lvlShort(r){ return [T('Λίγες','Low'),T('Μέτριες','Fair'),T('Καλές','Good')][lvlK(r)]; }
+/* «Βυθού…» → «Πάτου…» (η λέξη του ψαρά· το «Βυθός» μένει για βάθος/πυθμένα): σύντομο στην κάρτα, πλήρες στο άνοιγμα */
+function techShort(x){ if(EN) return x; return x==='Βυθού με δόλωμα'?'Πάτου (δόλωμα)':String(x).replace(/^Βυθού/,'Πάτου'); }
+function techLong(x){ if(EN) return x; return x==='Βυθού με δόλωμα'?'Ψάρεμα πάτου (με δόλωμα)':String(x).replace(/^Βυθού/,'Ψάρεμα πάτου'); }
+B.fcTechShort=techShort; B.fcTechLong=techLong; B.fcLvlShort=lvlShort;
 function rerender(){ B.emit('fc-redraw'); }
 function moonTxt(f){ var i=window.AlkyonMoonIdx?AlkyonMoonIdx(f):Math.floor(f*8+0.5)%8; return (EN?['new moon','waxing crescent','first quarter','waxing gibbous','full moon','waning gibbous','last quarter','waning crescent']:['νέα σελήνη','αύξουσα ημισέληνος','πρώτο τέταρτο','αύξων αμφίκυρτος','πανσέληνος','φθίνων αμφίκυρτος','τελευταίο τέταρτο','φθίνουσα ημισέληνος'])[i]; }
 function ptTxt(t){ return {fast:T('πίεση πέφτει απότομα','pressure falling fast'),slow:T('πίεση πέφτει αργά','pressure falling slowly'),stable:T('σταθερή πίεση','steady pressure'),rise:T('πίεση ανεβαίνει','pressure rising')}[t]||''; }
@@ -35,20 +42,33 @@ B.fcAdv=function(page,fc,ctx){
   else {
     /* m-fc-fish: κάθε είδος με το καλύτερο διάστημά του εκείνη τη μέρα (σήμερα από τώρα)· στο καλαμάρι και η δύση της σελήνης ως πληροφορία, χωρίς βάρος */
     var fromH=sel.di===0?nh:null, msetTxt=''; try{ var pl=ctx.place, sm=pl&&window.PF&&PF.sunMoon?PF.sunMoon(d.date,+pl.lat,+pl.lon,Number.isFinite(+fc.tz)?+fc.tz:0):null; if(sm&&sm.mset!=null) msetTxt=T('δύση σελήνης ','moonset ')+B.hm(Math.round(sm.mset)); }catch(e){}
-    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; r._sp=sp?T('πιθανότερα ','likeliest ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
-    var mx=S.species[0].p, l=h('div',{class:'spl'}), l0=l, rest=null;
-    S.species.forEach(function(r,ri){ /* 1.14.42: τα 5 πρώτα· τα υπόλοιπα ανοίγουν με «Περισσότερα είδη» */ if(ri===5){ rest=h('div',{class:'spl'}); l=rest; }
+    var spSpan=function(r){ if(r._spo!==undefined) return r._spo; r._spo=r.key&&A().spanFor?A().spanFor(D,r.key,d,fromH):null; return r._spo; };
+    var spSpanTxt=function(r){ if(r._sp!==undefined) return r._sp; var sp=spSpan(r); r._sp=sp?T('πιθανότερα ','likeliest ')+B.pad(sp.s)+'–'+B.pad((sp.e+1)%24)+(/loligo/i.test(r.key)||/Καλαμάρι|Squid/.test(r.name)?(msetTxt?' · '+msetTxt:''):''):''; return r._sp; };
+    var mx=S.species[0].p, l=h('div',{class:'spl spc'}), l0=l, rest=null;
+    /* υπόμνημα: χρώμα + λέξη + άξονας της μπάρας χρόνου (κοινός για όλα τα είδη) */
+    var leg=h('div',{class:'spleg','aria-hidden':'true'},h('span',{class:'k lv2',text:lvlShort(1)}),h('span',{class:'k lv1',text:lvlShort(0.5)}),h('span',{class:'k lv0',text:lvlShort(0)})), ax=h('div',{class:'spax','aria-hidden':'true'},h('i',{text:'00'}),h('i',{text:'06'}),h('i',{text:'12'}),h('i',{text:'18'}),h('i',{text:'24'}));
+    c.append(h('p',{class:'sub splegt',text:T('Σχετικά ανάμεσα στα είδη · η μπάρα = πότε μέσα στη μέρα είναι πιθανότερα.','Relative between species · the bar = when in the day they are likeliest.')}),leg,ax);
+    S.species.forEach(function(r,ri){ /* 1.14.42: τα 5 πρώτα· τα υπόλοιπα ανοίγουν με «Περισσότερα είδη» */ if(ri===5){ rest=h('div',{class:'spl spc'}); l=rest; }
       /* 1.14.43: «Άλλο» δεν λέει τίποτα· από το δόλωμα βγαίνει η πραγματική τεχνική (καλαμαριέρα, σαμπίκι) */
       var bj=(r.bait||[]).join(' ').toLowerCase(), oth=/καλαμαρι[έε]ρ|squid jig|egi/.test(bj)?T('Καλαμαριέρα (eging)','Squid jigging (eging)'):/σαμπ[ίι]κι|sabiki/.test(bj)?'Sabiki':null;
       var tk=r.tech.map(function(x){ return (x==='Άλλο'||x==='Other')&&oth?oth:x; });
-      var det=[tk.length?T('Τεχνική: ','Technique: ')+tk.join(', '):'',r.bait.length?T('Δόλωμα: ','Bait: ')+r.bait.join(', '):'',r.depth?T('Βάθος: ','Depth: ')+r.depth:''].filter(Boolean);
+      var det=[tk.length?T('Τεχνική: ','Technique: ')+tk.map(techLong).join(', '):'',r.bait.length?T('Δόλωμα: ','Bait: ')+r.bait.join(', '):'',r.depth?T('Βάθος: ','Depth: ')+r.depth:''].filter(Boolean);
       /* 27/11/2026: η γραμμή τεχνικής/δολώματος/βάθους ανοίγει με πάτημα (λιγότερο κείμενο με την πρώτη ματιά)· οι προειδοποιήσεις μένουν πάντα ορατές */
-      l.append(h('div',{class:'sp spx',role:'button',tabindex:'0','aria-expanded':'false',onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},h('div',{class:'sph'},h('b',{text:r.name},spSpanTxt(r)?h('small',{class:'spspan',text:' · '+spSpanTxt(r)}):null),h('span',{class:'splv lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0'),text:lvlTxt(r.p/mx)})),h('span',{class:'bt lv'+(r.p/mx>=0.75?'2':r.p/mx>=0.45?'1':'0')},h('i',{style:{width:Math.max(3,Math.round(r.p/mx*100))+'%'}})),
+      /* m-fcd-species: κάρτα ~64 px — όνομα + λέξη βαθμού · μπάρα χρόνου 00–24 (ίδιος άξονας για όλα) με «πιθανότερα HH–HH» · τεχνική σε μία γραμμή */
+      var k=lvlK(r.p/mx), sp=spSpan(r), tl=h('span',{class:'sptl','aria-hidden':'true'});
+      if(sp){ var a=sp.s, b2=sp.e+1; if(b2<=a) b2+=24; [[a,Math.min(24,b2)],b2>24?[0,b2-24]:null].forEach(function(z){ if(z) tl.append(h('i',{class:'lv'+k,style:{left:(z[0]/24*100)+'%',width:Math.max(2,(z[1]-z[0])/24*100)+'%'}})); }); }
+      if(sel.di===0) tl.append(h('b',{class:'now',style:{left:(nh/24*100)+'%'}}));
+      var tline=[tk.length?techShort(tk[0]):'',r.bait&&r.bait.length?r.bait[0]:''].filter(Boolean).join(' · ');
+      var aria=r.name+', '+lvlTxt(r.p/mx)+(spSpanTxt(r)?', '+spSpanTxt(r):'')+(tline?', '+tline:'');
+      l.append(h('div',{class:'sp spx spc2',role:'button',tabindex:'0','aria-expanded':'false','aria-label':aria,onclick:function(){ var o=this.classList.toggle('open'); this.setAttribute('aria-expanded',String(o)); },onkeydown:function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.click(); } }},
+        h('div',{class:'sph'},h('b',{text:r.name}),h('span',{class:'splv lv'+k,text:lvlShort(r.p/mx)})),
+        h('div',{class:'sptr'},tl),
+        h('p',{class:'sptk'},h('span',{class:'spspan',text:spSpanTxt(r)||T('χωρίς σαφές διάστημα','no clear time')}),tline?' · '+tline:''),
         h('p',{class:'spd',text:det.join('. ')+(det.length?'. ':'')+(r.n?T('Από ','From ')+r.n+T(' δικά σου ψάρια.',' of your catches.'):T('Από γενική γνώση.','From general knowledge.'))}),
         r.warn?h('p',{class:'spw',text:r.warn}):null));
     });
     c.append(l0); if(rest) c.append(h('details',{class:'spmore'},h('summary',{text:T('Περισσότερα είδη (','More species (')+(S.species.length-5)+')'}),rest));
-    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):t.name,t.p,S.tech[0].p,lvlTxt(t.p/S.tech[0].p),t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low')); }); }
+    if(S.tech.length){ c.append(h('h3',{class:'h3',text:T('Προτεινόμενη τεχνική','Suggested technique')})); S.tech.forEach(function(t){ c.append(bar((t.name==='Άλλο'||t.name==='Other')?T('Καλαμαριέρα, σαμπίκι','Squid jig, sabiki'):techLong(t.name),t.p,S.tech[0].p,lvlShort(t.p/S.tech[0].p),'lv'+lvlK(t.p/S.tech[0].p)+' '+(t.p/S.tech[0].p>=0.75?'up':t.p/S.tech[0].p>=0.45?'mid':'low'))); }); }
   }
   if(B.infoAdd) B.infoAdd(c.querySelector('h2'),T('Τα είδη ταξινομημένα από το πιο πιθανό για αυτή την ώρα, από τα δικά σου ψάρια και τη γενική γνώση για κάθε είδος. Σχετική σύγκριση ανάμεσα στα είδη, όχι σίγουρο αποτέλεσμα.','Species ordered from most likely at this hour, from your own catches and general knowledge of each species. A relative comparison between species, not a certain result.'));
   page.append(c);

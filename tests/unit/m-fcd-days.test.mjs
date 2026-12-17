@@ -18,12 +18,13 @@ test('άνεμος ως προς την ακτή από το fetch: προς τ�
 });
 
 test('μία προειδοποίηση με προτεραιότητα: επιστροφή (2 ώρες μετά) > προς την ακτή αργότερα > από τη στεριά > μεγάλα κύματα (ακτή) > ριπές· νύχτα μόνο αν δεν υπάρχει άλλη', () => {
-  assert.match(F, /var retQ=!bad&&!stay&&wIdx>=0\?seq\.slice\(wIdx\+1,wIdx\+3\)\.filter\(function\(q\)\{ return q\.safe===false; \}\)\[0\]:null;/);
-  const order = ['Γύρνα ως ', "relT(onL)+': '", 'Άνεμος από τη στεριά', 'Μεγάλα κύματα στα βράχια', 'Ριπές έως '].map(t => F.indexOf(t));
+  // ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-species (1.14.304): η επιστροφή από τον κοινό κανόνα packBy (ως 3 ώρες μετά, «Μάζεψε ως» = T − 1 ώρα / νύχτα 1,5)
+  assert.match(F, /var PB=!bad&&!stay&&wIdx>=0\?packBy\(D,W,fc\):null, retQ=PB\?PB\.q:null, retRed=!!\(PB&&PB\.red\);/);
+  const order = ['Η θάλασσα χαλάει νωρίς: από ', "relT(onL)+': '", 'Άνεμος από τη στεριά', 'Μεγάλα κύματα στα βράχια', 'Ριπές έως '].map(t => F.indexOf(t));
   assert.ok(order.every(i => i > 0)); assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.match(F, /if\(warn1\) xtra=xtra\.filter\(function\(t\)\{ return !\/\^\(νύχτα\|night\)\/\.test\(t\); \}\);/);
   assert.match(F, /if\(pre\.length&&!warn1\)/); // και η κεχριμπαρί «πριν το παράθυρο» μόνο όταν δεν υπάρχει ήδη προειδοποίηση
-  assert.match(F, /class:'fcasea '\+\(bad\|\|stay\|\|retQ\?'bad':seaWarn\?'warn':'ok'\)/);
+  assert.match(F, /class:'fcasea '\+\(bad\|\|stay\|\|retRed\?'bad':seaWarn\?'warn':'ok'\)/);
   assert.match(F, /bigW=shore&&whs\.filter\(function\(q\)\{ var v=wvV\(q,fc\); return v!=null&&v>=0\.5&&q\.period!=null&&q\.period>=7; \}\)\[0\]/);
   assert.match(F, /gustW=whs\.filter\(function\(q\)\{ return q\.gust!=null&&q\.wind!=null&&q\.gust-q\.wind>=10; \}\)\[0\]/);
 });
