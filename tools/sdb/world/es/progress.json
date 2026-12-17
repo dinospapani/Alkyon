@@ -154,22 +154,25 @@
 "why": null
 },
 "es_36p50_1p10": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p10.png'"
+"rmse": 1.62,
+"st": "pass",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": null
 },
 "es_36p50_1p30": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p30.png'"
+"rmse": 1.76,
+"st": "pass",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": null
 },
 "es_36p50_1p50": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_1p50.png'"
+"rmse": 1.71,
+"st": "pass",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": null
 },
 "es_36p50_1p70": {
 "rmse": 2.16,
@@ -200,10 +203,11 @@
 "why": "RMSE 2.47 > 2 m"
 },
 "es_36p50_2p50": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_2p50.png'"
+"rmse": 1.93,
+"st": "pass",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": null
 },
 "es_36p50_m4p50": {
 "rmse": 4.3,
@@ -220,10 +224,11 @@
 "why": "RMSE 2.65 > 2 m"
 },
 "es_36p50_m4p90": {
-"st": "err",
-"t": "2026-12-16T15:14:32Z",
-"try": 1,
-"why": "[Errno 2] No such file or directory: '/home/runner/work/Alkyon/Alkyon/tools/sdb/../../sdb/es/es_36p50_m4p90.png'"
+"rmse": 1.52,
+"st": "pass",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": null
 },
 "es_36p50_m5p10": {
 "rmse": 1.92,
@@ -1045,9 +1050,11 @@
 "why": null
 },
 "es_39p90_m0p10": {
-"st": "err",
-"t": "2026-12-16T21:38:38Z",
-"try": 1
+"rmse": 2.37,
+"st": "fail",
+"t": "2026-12-17T00:20:04Z",
+"try": 2,
+"why": "RMSE 2.37 > 2 m"
 },
 "es_40p05_0p10": {
 "rmse": 3.07,
