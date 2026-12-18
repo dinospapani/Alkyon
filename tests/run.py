@@ -8150,8 +8150,9 @@ with sync_playwright() as p:
               and ('Open-Meteo · '+('ενημ. ' if EL else 'updated ')) in r7.get('foot','') and not r7.get('drw'), r7)
         r8=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const s=[...document.querySelectorAll('.sheet.on')].pop(); [...s.querySelectorAll('.acts .btn')].find(x=>/›/.test(x.textContent)&&x.classList.contains('pri')).click(); await W(1500);
           const id=JSON.parse(localStorage.getItem('alkyon-fcsel')||'null'), pl=(JSON.parse(localStorage.getItem('alkyon-places')||'[]')).find(x=>x.id===id)||{}; return {hash:location.hash, id, name:pl.name, lat:pl.lat, names:(JSON.parse(localStorage.getItem('alkyon-places')||'[]')).map(x=>x.name)}; }""")
-        check('m-crossbar ('+_cxL+'): «Πρόγνωση εδώ ›» → αποθηκεύεται ο τόπος «'+('Σημείο χάρτη' if EL else 'Map point')+'» στον σταυρό και ανοίγει η Πρόγνωση· το παλιό «Spot χάρτη» έγινε «Σημείο χάρτη» μία φορά',
-              r8['hash'].startswith('#forecast') and r8['name']==('Σημείο χάρτη' if EL else 'Map point') and r8['lat'] and abs(r8['lat']-ll1[0])<0.05 and 'Spot χάρτη' not in r8['names'] and r8['names'].count('Σημείο χάρτη')>=(2 if EL else 1), r8)
+        # m-fcpoint (1.14.324, δηλωμένη αλλαγή): ο τόπος λέγεται πλέον «Σημείο πρόγνωσης» (κλειδί, kind fcpoint)· τα παλιά «Spot χάρτη/Σημείο χάρτη/Map point» μετατρέπονται
+        check('m-crossbar ('+_cxL+'): «Πρόγνωση εδώ ›» → αποθηκεύεται ο τόπος «Σημείο πρόγνωσης» στον σταυρό και ανοίγει η Πρόγνωση· τα παλιά «Spot χάρτη»/«Σημείο χάρτη» έγιναν «Σημείο πρόγνωσης»',
+              r8['hash'].startswith('#forecast') and r8['name']=='Σημείο πρόγνωσης' and r8['lat'] and abs(r8['lat']-ll1[0])<0.05 and 'Spot χάρτη' not in r8['names'] and 'Σημείο χάρτη' not in r8['names'] and r8['names'].count('Σημείο πρόγνωσης')>=(2 if EL else 1), r8)
         pg.evaluate("h=>location.hash=h",'#map'); pg.wait_for_timeout(1500)
         _cx429[0]=True; n9=len(_cxM)
         r9=_cxAt(pg,[34.60,33.12],ok=lambda r: r and r['st'] and r['st']['pause']>0,ms=6000)
