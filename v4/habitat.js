@@ -7,7 +7,7 @@
 'use strict';
 /* hab-admin (1.14.211, Dinos 8/12 21:50: «κρύψε από όλους το seabed habitat εκτός από εμένα»): η στρώση φαίνεται και δουλεύει ΜΟΝΟ για τον
    διαχειριστή (portNotes.isAdmin, όπως η φωνή 1.14.187)· για τους άλλους δεν υπάρχει πλακίδιο, δεν φορτώνει, το πάτημα δεν ρωτά τίποτα.
-   Για να ανοίξει ξανά σε όλους: ok() → true. Στους αυτόματους ελέγχους (webdriver) φαίνεται, εκτός αν alkyon-hab-test = '0'. */
+   Για να ανοίξει ξανά σε όλους: ok() → true. Από 1.14.323 και η λίστα hab_viewers (βλ. srvOk). Στους αυτόματους ελέγχους (webdriver) φαίνεται, εκτός αν alkyon-hab-test = '0'. */
 var OKK='alkyon-hab-ok';
 function hTest(){ try{ return navigator.webdriver?(localStorage.getItem('alkyon-hab-test')!=='0'):null; }catch(e){ return null; } }
 function ok(){ var t=hTest(); if(t!==null) return t; return window.AK.ls.get(OKK,false)===true; }
@@ -112,8 +112,13 @@ B.habitat={ok:ok,on:function(){ return on&&ok(); },set:function(v){ if(v&&!ok())
 B.habCat=habCat;
 setTimeout(draw,1500);
 /* hab-admin: έλεγχος διαχειριστή (μία φορά ανά άνοιγμα, αποθηκεύεται)· αν αλλάξει, ξαναζωγραφίζει χάρτη και μενού */
+/* hab-viewers 1.14.323 (Dinos 18/12 16:35 «Το 2ο»): η στρώση φαίνεται στον διαχειριστή ΚΑΙ σε όσους είναι στη λίστα hab_viewers (βάση).
+   rpc hab_ok() = διαχειριστής ή στη λίστα. Αν ο server δεν απαντήσει (π.χ. χωρίς δίκτυο) → null → ο παλιός έλεγχος διαχειριστή. */
+function srvOk(){ var C=B.cloud; if(!C||!C.session||!C.session()||!C.rest) return Promise.resolve(false);
+  return C.rest('rpc/hab_ok',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){ return r.ok?r.json():null; }).then(function(v){ return v===true?true:v===false?false:null; },function(){ return null; }); }
 function gate(){ if(hTest()!==null||!B.loadScripts) return; var was=ok();
-  B.loadScripts(['portnotes.js']).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; })
+  srvOk().then(function(y){ if(y===true||y===false) return y;
+    return B.loadScripts(['portnotes.js']).then(function(){ return B.portNotes&&B.portNotes.isAdmin?B.portNotes.isAdmin():false; }); })
     .then(function(y){ y=!!y; ls.set(OKK,y); if(y!==was){ draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} } },function(){}); }
 setTimeout(gate,2500);
 })();
