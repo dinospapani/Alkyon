@@ -1,0 +1,12 @@
+{
+ "area": "dz_35p50_m5p50",
+ "bbox": [
+  35.5,
+  -5.5,
+  35.65,
+  -5.3
+ ],
+ "scenes": 14,
+ "atl24_points": 0,
+ "pass": false
+}
