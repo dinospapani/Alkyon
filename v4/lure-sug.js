@@ -127,16 +127,18 @@ function myLures(){ var pr=B.prof?B.prof():'boat'; return raw('tackle').filter(f
 function usualTargets(mode){ var c={}; collect().forEach(function(r){ if(mode&&r.mode&&r.mode!==mode) return; Object.keys(r.sp).forEach(function(k){ var o=r.sp[k]; if(o.unk) return; var a=c[k]||(c[k]={n:0,name:o.name,latin:o.latin}); a.n+=o.fish; }); });
   return Object.keys(c).sort(function(a,b){ return c[b].n-c[a].n; }).slice(0,1).map(function(k){ return {name:c[k].name,latin:c[k].latin}; }); }
 /* επιστρέφει {items:[{tk,t,o,targets,cover,little}], practice, ctx, test, conf} */
-function suggest(o){ o=o||{}; var ctx=o.ctx||ctxNow({mode:o.mode}), tg=(o.targets&&o.targets.length?o.targets:usualTargets(ctx.mode)).slice(0,4), byTk={}, per=[];
-  tg.forEach(function(t){ var q=query(t,ctx); per.push({t:t,q:q}); q.list.filter(function(x){ return x.fish>0; }).slice(0,3).forEach(function(x){ var a=byTk[x.tk]||(byTk[x.tk]={tk:x.tk,t:x.t,o:x,targets:[],fish:0,bites:0,near:false}); a.targets.push(t); a.fish+=x.fish; a.bites+=q.bites; a.near=a.near||q.near; if(x.rate!=null&&(a.o.rate==null||x.rate>a.o.rate)) a.o=x; }); });
-  if(!tg.length){ var q0=query(null,ctx); per.push({t:null,q:q0}); q0.list.filter(function(x){ return x.fish>0; }).slice(0,3).forEach(function(x){ byTk[x.tk]={tk:x.tk,t:x.t,o:x,targets:[],fish:x.fish,bites:q0.bites,near:q0.near}; }); }
+function suggest(o){ o=o||{}; var AL=Array.isArray(o.allowed)?o.allowed:null, ctx=o.ctx||ctxNow({mode:o.mode}), tg=(o.targets&&o.targets.length?o.targets:usualTargets(ctx.mode)).slice(0,4), byTk={}, per=[];
+  tg.forEach(function(t){ var q=query(t,ctx); per.push({t:t,q:q}); q.list.filter(function(x){ return x.fish>0&&(!AL||AL.indexOf(x.tk)>=0); }).slice(0,3).forEach(function(x){ var a=byTk[x.tk]||(byTk[x.tk]={tk:x.tk,t:x.t,o:x,targets:[],fish:0,bites:0,near:false}); a.targets.push(t); a.fish+=x.fish; a.bites+=q.bites; a.near=a.near||q.near; if(x.rate!=null&&(a.o.rate==null||x.rate>a.o.rate)) a.o=x; }); });
+  if(!tg.length){ var q0=query(null,ctx); per.push({t:null,q:q0}); q0.list.filter(function(x){ return x.fish>0&&(!AL||AL.indexOf(x.tk)>=0); }).slice(0,3).forEach(function(x){ byTk[x.tk]={tk:x.tk,t:x.t,o:x,targets:[],fish:x.fish,bites:q0.bites,near:q0.near}; }); }
+  /* m-tripstart-gear (P0 1.14.321): με επιλεγμένα κουτιά, προτάσεις ΜΟΝΟ από τα τεχνητά τους (o.allowed)· χωρίς κουτιά, όλα */
+  if(AL) Object.keys(byTk).forEach(function(k){ if(AL.indexOf(k)<0) delete byTk[k]; });
   var items=Object.keys(byTk).map(function(k){ var a=byTk[k]; a.cover=a.targets.length; a.little=per.filter(function(p){ return !p.t||a.targets.indexOf(p.t)>=0; }).every(function(p){ return p.q.bites<MIN_BITES; }); return a; })
     .sort(function(a,b){ return b.cover-a.cover||(b.o.rate||0)-(a.o.rate||0)||b.fish-a.fish; }).slice(0,3);
   var pr=[]; per.forEach(function(p){ if(p.q.bites<MIN_BITES&&p.t) practice(p.t,ctx).forEach(function(x){ if(!pr.some(function(y){ return y.t===x.t; })) pr.push(x); }); });
   var best=per.reduce(function(a,p){ return !a||p.q.bites>a.q.bites?p:a; },null);
   /* «Δοκίμασε για να μάθουμε»: τεχνητό του κουτιού που έχει μπει λίγο (< 30′) σε τέτοιο φως, μία φορά ανά έξοδο, πάντα σημειωμένο ως δοκιμή */
   var test=null; if(o.allowTest!==false&&ctx.light&&collect().length){ /* μόνο όταν υπάρχουν ήδη δικά του δεδομένα */ var used={}; collect().forEach(function(r){ if(r.light===ctx.light&&(!ctx.mode||r.mode===ctx.mode)) used[r.tk]=(used[r.tk]||0)+r.ms; });
-    var cand=(o.box&&o.box.length?o.box.map(tk).filter(Boolean):myLures()).filter(function(x){ return !byTk[x.id]&&(used[x.id]||0)<30*60000; });
+    var cand=(o.box&&o.box.length?o.box.map(tk).filter(Boolean):myLures()).filter(function(x){ return !byTk[x.id]&&(!AL||AL.indexOf(x.id)>=0)&&(used[x.id]||0)<30*60000; });
     var G=window.TACKLE_GUIDE||{}, kinds=[]; tg.forEach(function(t){ var g=t.latin&&G[t.latin]; if(g&&g.k) kinds=kinds.concat(g.k); });
     cand.sort(function(a,b){ return (kinds.indexOf(b.kind)>=0)-(kinds.indexOf(a.kind)>=0)||(used[a.id]||0)-(used[b.id]||0); });
     if(cand[0]&&(items.length||kinds.indexOf(cand[0].kind)>=0||!tg.length)) test={tk:cand[0].id,t:cand[0],min:Math.round((used[cand[0].id]||0)/60000)}; }
@@ -161,7 +163,7 @@ function cardBody(sg,onPick){ var box=h('div',{class:'lsug'});
 /* 1) φόρμα έναρξης εξόδου: «Τι να βάλεις σήμερα» με «Ξεκίνα με αυτό» */
 B.lureSugBlock=function(lb){ if((B.prof&&B.prof())==='spear'||!lb) return null; var el=h('div',{class:'fld lsugb'}), tg=[], depth=null, bp=B.prof?B.prof():null; /* trip-type-form: ο τύπος της φόρμας, και στα ξαναζωγραφίσματα μετά */
   function draw(){ if(B.withProf&&bp) return B.withProf(bp,draw0); return draw0(); }
-  function draw0(){ var mode=lb.mode?lb.mode():null, sg=suggest({targets:tg,ctx:ctxNow({mode:mode,boat:lb.light?!!lb.light():null}),box:lb.box?lb.box():null,depth:depth});
+  function draw0(){ var mode=lb.mode?lb.mode():null, sg=suggest({targets:tg,ctx:ctxNow({mode:mode,boat:lb.light?!!lb.light():null}),box:lb.box?lb.box():null,allowed:lb.allowed?lb.allowed():null,depth:depth});
     el.replaceChildren(); if(!sg.items.length&&!sg.practice.length&&!sg.test){ el.hidden=true; return; } el.hidden=false;
     el.append(h('span',{},T('Τι να βάλεις σήμερα','What to use today'),h('em',{class:'tgn',text:ctxLine(sg.ctx)?' · '+ctxLine(sg.ctx):''})),cardBody(sg,function(id,test){ lb.first(id,test); B.toast((test?T('Δοκιμή: ','Test: '):T('Στο νερό: ','In the water: '))+(B.lure?B.lure.label(tk(id)):''),2500); draw(); }),
       h('small',{class:'sub',text:CONFN[sg.conf]+(sg.q&&sg.q.near?T(' · με λίγα δεδομένα μετράνε και κοντινές συνθήκες φωτός',' · with little data, nearby light counts too'):'')})); }
