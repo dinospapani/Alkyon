@@ -21,8 +21,12 @@ test('m-tripstart-one: τα args του ▶ (prof, due, route, sil, notify, targ
   assert.ok(a, 'args');
   assert.equal(h(a[0]), 'c26fbc46e9465769');
 });
-test('m-tripstart-one: η εξοπλισμού/τύπου μνήμη δεν γράφει διακόπτη, σήμα, επαφή ή ώρα', () => {
-  // το alkyon-trip-prof-last κρατά μόνο τον τύπο· καμία γραμμή που γράφει noAlert/sil/name/due από «Ίδια με την τελευταία»
-  const m = s.match(/Ίδια με την τελευταία[^\n]*/g) || [];
-  for (const ln of m) assert.ok(!/noAlert|\.sil=|silBy|\.name=|\.due=|nt\.checked=/.test(ln), ln.slice(0, 120));
+test('m-tripstart-one: τύπος και λεπτά σήματος γράφονται ΜΟΝΟ στο ▶ (μετά την ερώτηση GPS)', () => {
+  const g = s.indexOf('gpsAsked=true');
+  assert.ok(g > 0);
+  for (const re of [/ls\.set\('alkyon-trip-prof-last'/g, /d\.silBy=sb/g, /var args=\{prof:tProf/g]) {
+    const all = [...s.matchAll(re)];
+    assert.equal(all.length, 1, String(re));
+    assert.ok(all[0].index > g && all[0].index - g < 4000, String(re));
+  }
 });
