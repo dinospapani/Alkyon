@@ -1843,3 +1843,21 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsafe .tx .tsl.off{color:var(--ink-2)}
 .tsafe .tx .tsl.warn{color:var(--gate-warn)}
 .tsil{margin-top:4px}
+/* m-tripstart β1: Τεχνική και εξοπλισμός */
+.tgear>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.tgear>summary .tgsum{font:500 13px/1.35 var(--font);color:var(--muted);flex:1 1 100%}
+.lstart .lsh{display:block;margin:12px 0 6px;font:700 13px/1.3 var(--font);letter-spacing:.04em;color:var(--ink)}
+.lstart .lsh small{font-weight:500;letter-spacing:0;color:var(--muted)}
+.tstart .lstart .ltech,.tstart .lstart .lsets,.tstart .lstart .lboxes,.tstart .lstart .lbagc{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.tstart .lstart .ltech .chip,.tstart .lstart .lsets .chip,.tstart .lstart .lboxes .chip,.tstart .lstart .lbagc .chip{min-width:0;padding:0 14px;min-height:44px;flex:0 0 auto}
+.lstart .lpick{display:block;margin:6px 0 4px;font:600 13px/1.3 var(--font);color:var(--muted)}
+.lstart .lboxes .chip{display:inline-flex;align-items:center;gap:6px}
+.lstart .lbxn{font:700 12px/1 var(--font);min-width:20px;padding:3px 6px;border-radius:99px;background:var(--line,rgba(0,0,0,.08));text-align:center}
+.lstart .lsetn{display:block;margin-top:4px;font-size:13px}
+.lstart .lnight{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.lstart .lnight li{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 8px;border:1px solid var(--line,rgba(0,0,0,.12));border-radius:12px;background:var(--card,#fff)}
+.lstart .lnight .lnn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:700 13px/1 var(--font);flex:none}
+.lstart .lnight .lnl{flex:1;min-width:0;font:600 14px/1.3 var(--font);overflow:hidden;text-overflow:ellipsis}
+.lstart .lnight .linkbtn{min-width:48px;min-height:48px;font-size:17px}
+.lstart .lbox .chip.lfit{border-color:var(--accent)}
+.lstart .lnightw{margin-top:4px}
