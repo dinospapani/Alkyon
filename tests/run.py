@@ -2925,6 +2925,7 @@ with sync_playwright() as p:
       const sg=sh.querySelector('.tksug'); const a=nm.getBoundingClientRect(), q=sg.getBoundingClientRect(); o.sug=[!sg.hidden, q.top>=a.bottom-1, [...sg.querySelectorAll('.tksgo')].map(x=>x.textContent)];
       o.list=!!nm.getAttribute('list'); const opt=sg.querySelector('.tksgo'); opt&&opt.click(); await W(400); o.picked=nm.value; o.hidden=sg.hidden;
       AK.closeSheet&&AK.closeSheet(); location.hash='#map'; await W(2500); AK.tripStart(); await W(900); sh=[...document.querySelectorAll('.sheet.on')].pop();
+      { const fb=sh.querySelector('.tsfish'); if(fb){ fb.click(); await W(300); } } /* m-tripstart-one (δηλωμένη αλλαγή): ο εξοπλισμός είναι στο πάνελ «Ψάρεμα και εργαλεία» */
       const det=sh.querySelector('details.tlure'); if(det) det.open=true; await W(200);
       const tg=sh.querySelector('.lstart .tg input'), sm=sh.querySelector('.lstart .lbox > small'), bx=sh.querySelector('.lstart .lbox');
       o.tg=tg?[Math.round(tg.getBoundingClientRect().height), Math.round(tg.getBoundingClientRect().width)]:null; o.sm=sm&&bx?[Math.round(sm.getBoundingClientRect().width), Math.round(bx.getBoundingClientRect().width)]:null;
