@@ -697,7 +697,7 @@ with sync_playwright() as p:
         L=lang=='el'
         check('%s offline-areas: λίστα 2 περιοχών (μία «παλιά»), όριο 500 MB, διαγραφή μίας χωρίς τα κοινά πλακίδια, Έλεγχος πριν βγεις (6 γραμμές, «Κατέβασε ό,τι λείπει») στη λίστα ελέγχου και στην έναρξη εξόδου, γράμματα ≥ 12 px'%lang,
               r['n1']==2 and sorted(r['old'])==[False,True] and r['sel']=='500' and ('Όριο 500 MB' if L else 'Limit 500 MB') in r['sum'] and r['n2']==1 and r['left']==['Πάφος'] and r['keys']==2 and r['fs']>=12
-              and len(r['pc'])==6 and r['dl'] and (('Έλεγχος πριν βγεις: ' if L else 'Pre-departure check: ') in r['link']) and ((' από 6 εντάξει' if L else ' of 6 OK') in r['link']) and not pg._errs, [r,pg._errs]); c.close()   # phase-i-trip 1.14.202: ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ κειμένου («4/6 ✓» → «4 από 6 εντάξει»)
+              and len(r['pc'])==6 and r['dl'] and re.search(r'(Έλεγχος|Check) \d+/5',r['link']) and not pg._errs, [r,pg._errs]); c.close()   # phase-i-trip 1.14.202: ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ κειμένου («4/6 ✓» → «4 από 6 εντάξει»)· m-tripstart β2 (δηλωμένη): στην έναρξη μία γραμμή «✓ Έλεγχος n/5» χωρίς την επαφή (τη δείχνει η κάρτα ασφάλειας)
     # ουρά sync: ψάρι που γράφτηκε χωρίς σήμα ανεβαίνει μόλις έρθει σήμα (χωρίς να ξαναπατήσεις τίποτα)
     SENT=[]
     def supa_q(route):
@@ -7874,12 +7874,12 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(1500); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(900); };
-      const n=()=>{ const t=sh.querySelector('.prelink').textContent, m=t.match(/από (\\d+) εντάξει/); return m?+m[1]:null; };
+      const n=()=>{ const t=sh.querySelector('.prelink').textContent, m=t.match(/Έλεγχος \\d+\/(\\d+)/); return m?+m[1]:null; /* m-tripstart β2 (δηλωμένη αλλαγή test): «✓ Έλεγχος n/N» χωρίς την επαφή → N − 1 */ };
       o.boat=n(); await pick(/Στεριά/); o.shore=n(); await pick(/Λίμνη/); o.lake=n(); await pick(/Ψαροντούφεκο/); o.spear=n(); await pick(/Βάρκα/); o.boat2=n();
       o.rowsShore=(await AK.offline.precheck('shore')).rows.map(x=>x.k); o.rowsLake=(await AK.offline.precheck('lake')).rows.map(x=>x.k); o.rowsBoat=(await AK.offline.precheck('boat')).rows.map(x=>x.k);
       return o; }""")
     check('small2-1208: Βάρκα 6 γραμμές· Στεριά/Ψαροντούφεκο χωρίς «Βάθη» (5)· Λίμνη χωρίς «Βάθη» και κανόνες θάλασσας (4)· πίσω σε Βάρκα 6',
-          r and r['boat']==6 and r['shore']==5 and r['spear']==5 and r['lake']==4 and r['boat2']==6 and 'depth' in r['rowsBoat'] and 'depth' not in r['rowsShore'] and 'rules' in r['rowsShore'] and 'rules' not in r['rowsLake'] and not pg._errs, [r,pg._errs]); c.close()
+          r and r['boat']==5 and r['shore']==4 and r['spear']==4 and r['lake']==3 and r['boat2']==5 and 'depth' in r['rowsBoat'] and 'depth' not in r['rowsShore'] and 'rules' in r['rowsShore'] and 'rules' not in r['rowsLake'] and not pg._errs, [r,pg._errs]); c.close()
 
     print('# m-topcard (1.14.295, Dinos 16/12 07:12 «Οκ»): πάνω κάρτα άκρη-άκρη με ταινία ώρας · 7 μέρες · στήλη κουμπιών στη μέση · αριστερόχειρες · μενού ως έχει')
     _tcI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));if(!sessionStorage.__tc){sessionStorage.__tc=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
@@ -8726,6 +8726,39 @@ with sync_playwright() as p:
         check('m-tripstart-gear ('+_lg+'): η έξοδος κρατά tech/mode/rods=2/σετ/κουτιά/τεχνητά (αρματωσιά μόνο με τιμές), χωρίς φως τη μέρα · μνήμη ανά τύπο ΧΩΡΙΣ ρυθμίσεις ασφάλειας · σήμα/ειδοποίηση ίδια',
               o and o['lure'][:5]==['deep','deep',2,2,['jig']] and o['lure'][5][0]=='G1' and o['lure'][7] is None
               and o['memKeys']==['bag','box','boxes','sets','tech'] and o['safety'][0]==90 and not o['safety'][1] and o['safety'][2], o)
+        c.close()
+
+    print('# m-tripstart-what (β2): Τι και πώς (ζευγάρια με λέξη Δείκτη, πάτημα → στόχος + τεχνική), γραμμή ελέγχου στην κάρτα, Περισσότερα με περίληψη, γραμμή συνθηκών')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__tw){sessionStorage.__tw=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          AK.lastPos=()=>({lat:35.0,lon:33.3,t:Date.now()}); const fc=await PF.getForecast(35.0,33.3,undefined,{days:2}); let at=Date.now(); AK.meWxPeek=()=>({fc:fc,at:at});
+          AK.tripStart(); await W(1300); let s=top();
+          o.pairs=[...s.querySelectorAll('.tpair')].map(x=>x.textContent); o.lv=[...s.querySelectorAll('.tpair .tpl')].length;
+          const p0=s.querySelector('.tpair'); p0.click(); await W(200); o.on=s.querySelector('.tpair').getAttribute('aria-pressed'); o.sum=s.querySelector('.tgsum').textContent; o.tg=[...s.querySelectorAll('.tgchips .chip[aria-pressed=true]')].map(x=>x.textContent);
+          o.cond=s.querySelector('.tcond').textContent; o.condCls=s.querySelector('.tcond').className;
+          o.pre=!!s.querySelector('.tsafe .prelink.pcompact'); o.preTx=s.querySelector('.tsafe .prelink').textContent;
+          const m=s.querySelector('details.tmore2'); o.more=[!!m.querySelector('.twhere'),!!m.querySelector('.tsil'),m.textContent.includes('GPS')]; o.msum=m.querySelector('.tmsum').textContent;
+          o.order=[...s.querySelector('.tstart').children].map(x=>{ const c=x.classList; return c.contains('tpairs')?'tpairs':c.contains('tlurew')?'tlurew':c.contains('tmore2')?'tmore':c.contains('tcond')?'tcond':c.contains('tgo')?'btn':(c[0]||x.tagName); });
+          const fs=[...s.querySelectorAll('.tpair, .tpair *, .tcond, .tcond *, .tmsum, .prelink')].filter(x=>x.textContent.trim()).map(x=>parseFloat(getComputedStyle(x).fontSize)); o.minFs=Math.min(...fs); o.ovf=document.documentElement.scrollWidth>innerWidth+1;
+          const tp=[...s.querySelectorAll('.tpb')]; tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)).click(); await W(300); o.spearHidden=s.querySelector('.tpairs').hidden; tp.find(x=>/Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
+          if(s.querySelector('.tpair').getAttribute('aria-pressed')!=='true') s.querySelector('.tpair').click(); await W(150); o.sum2=s.querySelector('.tgsum').textContent;
+          at=Date.now()-4*3600000; [...s.querySelectorAll('.chips .chip')].find(x=>/^3 /.test(x.textContent)).click(); await W(100); o.condOld=s.querySelector('.tcond').textContent;
+          s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go/.test(bg.textContent)){ [...bg.querySelectorAll('button')].pop().click(); await W(800); }
+          const st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.st=[!!st.active,st.sil,!!st.noAlert,(st.targets||[]).length,st.lure&&st.lure.tech];
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:1500])
+        EL=_lg=='el'
+        check('m-tripstart-what ('+_lg+'): 1–3 ζευγάρια «είδος · τεχνική» με λέξη Δείκτη· πάτημα → επιλεγμένο, στόχος στα chips, τεχνική στην περίληψη «Τεχνική και εξοπλισμός»· στο ψαροντούφεκο κρυφά',
+              o and 1<=len(o['pairs'])<=3 and o['lv']>=1 and o['on']=='true' and len(o['tg'])==1 and o['tg'][0] in o['pairs'][0] and o['sum'] and o['spearHidden'], o)
+        check('m-tripstart-what ('+_lg+'): γραμμή ελέγχου «Έλεγχος n/N ›» μέσα στην κάρτα ασφάλειας· «Περισσότερα» με Πού πας/σήμα/GPS και περίληψη «διαδρομή GPS …»· σειρά κάρτα → πόσο → τι και πώς → άλλο είδος → εξοπλισμός → περισσότερα → συνθήκες → ▶',
+              o and o['pre'] and re.search(r'(Έλεγχος|Check) \d+/\d+',o['preTx']) and all(o['more']) and ('GPS' in o['msum']) and re.search(r'(σήμα|signal) 90′',o['msum'])
+              and o['order'].index('tpairs')<o['order'].index('tlurew')<o['order'].index('tmore')<o['order'].index('tcond')<o['order'].index('btn'), o)
+        check('m-tripstart-what ('+_lg+'): γραμμή συνθηκών με ✓/⚠ και άνεμο/ριπές/κύμα από την υπάρχουσα πρόγνωση· παλιά (4 ώρες) → «⚠ Παλιά πρόγνωση (ενημ. ΩΩ:ΛΛ)» χωρίς ✓ (ChatGPT P0) · ≥12 px, χωρίς οριζόντια κύλιση',
+              o and re.match(r'^(✓|⚠)',o['cond']) and (('Άνεμος' if EL else 'Wind') in o['cond']) and o['condOld'].startswith('⚠ Παλιά πρόγνωση (ενημ.' if EL else '⚠ Old forecast (upd.') and '✓' not in o['condOld'] and o['minFs']>=12 and not o['ovf'] and not pg._errs, [o,pg._errs])
+        check('m-tripstart-what ('+_lg+'): η έξοδος ξεκινά με στόχο + τεχνική του ζευγαριού· σήμα 90′ και ειδοποίηση ίδια',
+              o and o['st'][0] and o['st'][1]==90 and not o['st'][2] and o['st'][3]==1 and o['st'][4], o)
         c.close()
 
     b.close()

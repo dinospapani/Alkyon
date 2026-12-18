@@ -634,20 +634,61 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     exW.replaceChildren.apply(exW,ex?ex.nodes:[]);
     if(pestEl) pestEl.hidden=!(tProf==='boat'||tProf==='shore');
     if(!silTouched){ sil.value=String(silDef(tProf)); silDraw(); } try{ scPaint(); }catch(e){}
-    tgDraw(); damDraw(); if(pcLink&&pcLink.refresh) pcLink.refresh(); }
+    tgDraw(); damDraw(); if(pcLink&&pcLink.refresh) pcLink.refresh(); try{ if(pairOn){ var O2=(B.lureTripTech&&B.lureTripTech.OPT[tProf])||[]; if(O2.indexOf(pairOn.tech)>=0&&lb&&lb.setTech) lb.setTech(pairOn.tech); else { pairOn=null; } } pairDraw(); condDraw(); if(typeof moreDraw==='function'&&moreSum) moreDraw(); }catch(e){} }
   var pcLink=null; typeParts();
-  var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Τι ψάχνεις; (προαιρετικό, έως 4)','What are you after? (optional, up to 4)'),tgN),tgChips);
-  var more=h('details',{class:'tmore'},h('summary',{text:T('Περισσότερες ρυθμίσεις','More settings')}),
+  /* m-tripstart β2 (Dinos 18/12 09:18 «Ναι»): «ΤΙ ΚΑΙ ΠΩΣ» — ζευγάρια «είδος · τεχνική» για σήμερα εδώ (SPKB + δικά σου, B.adv.suggest),
+     με τη λέξη του Δείκτη του είδους (ίδια με την Πρόγνωση › Είδη· ο Δείκτης δεν αλλάζει)· πάτημα = στόχος + τεχνική στο «Τεχνική και εξοπλισμός».
+     Πρόγνωση μόνο από ό,τι υπάρχει ήδη (πάνω κάρτα / σκάφος), χωρίς νέα κλήση· χωρίς πρόγνωση: είδη της εποχής, χωρίς λέξη. */
+  function fcHave(){ var me=B.lastPos?B.lastPos():null, a=B.meWxPeek?B.meWxPeek():null; if(a) return a; var c=B.crossLL||null, p=me||(c?{lat:c.lat,lon:c.lng}:null); return B.crossFc&&B.crossFc.peek?B.crossFc.peek(p?p.lat:null,p?p.lon:null):null; }
+  var TMAP={'Τρόλινγκ':'troll','Jigging':'jig','Spinning':'cast','Βυθού':'bottom','Ζωντανό δόλωμα':'bottom'};
+  function techOf(e,pr){ var O=(B.lureTripTech&&B.lureTripTech.OPT[pr])||[], nm=String((e&&(e.n+' '+(e.en||'')+' '+(e.l||'')))||'').toLowerCase(), out=null;
+    if(/καλαμ|squid|loligo|σουπι|sepia|θράψαλ|todarod|illex/.test(nm)) out='squid'; else if(/χταπ|octop/.test(nm)) out=pr==='boat'?null:'octo';
+    if(!out) (e&&e.t||[]).some(function(t){ var k=TMAP[t]; if(k==='bottom'&&pr==='boat') k=(e.d&&e.d[1]>=150)?'deep':'vert'; if(k==='cast'&&pr==='boat') k=null; if(k&&O.indexOf(k)>=0){ out=k; return true; } return false; });
+    return out&&O.indexOf(out)>=0?out:null; }
+  function pairsNow(pr){ var KB=window.SPKB||[], byN={}, out=[]; KB.forEach(function(e){ byN[e.n]=e; }); var f=fcHave(), S=null;
+    try{ if(f&&f.fc&&f.fc.days&&f.fc.days.length&&B.adv){ var d0=f.fc.days[0], nh=new Date().getHours(), q=(d0.hours||[]).filter(function(x){ return x.hr===nh; })[0]||(d0.hours||[])[0]; if(q) S=B.withProf(pr,function(){ return B.adv.suggest(B.adv.collect(),B.adv.slot(d0,q)); }); } }catch(e){ S=null; }
+    if(S&&S.species&&S.species.length){ var mx=Math.max.apply(null,S.species.map(function(x){ return x.p||0; }))||1;
+      S.species.forEach(function(x){ var e=byN[x.key]; if(!e) return; var t=techOf(e,pr); if(!t) return; out.push({name:x.name,latin:e.l||'',tech:t,lv:B.fcLvlShort?B.fcLvlShort(x.p/mx):'',k:x.p/mx>=0.75?2:x.p/mx>=0.45?1:0}); }); }
+    if(!out.length){ var mi=new Date().getMonth(); KB.filter(function(e){ return e.m&&(e.m[mi]||0)>=2; }).sort(function(a,b){ return (b.m[mi]||0)-(a.m[mi]||0); }).forEach(function(e){ var t=techOf(e,pr); if(t) out.push({name:EN?(e.en||e.n):e.n,latin:e.l||'',tech:t,lv:'',k:-1}); }); }
+    return out.slice(0,8); }
+  var pairW=h('div',{class:'fld tpairs'}), pairOn=null;
+  function pairDraw(){ if(tProf==='spear'){ pairW.hidden=true; return; } pairW.hidden=false; var P=pairsNow(tProf), tn=function(k){ return B.lureTripTech?B.lureTripTech.name(k):k; };
+    pairW.replaceChildren(h('span',{class:'tph'},T('ΤΙ ΚΑΙ ΠΩΣ','WHAT AND HOW'),h('small',{text:' · '+T('για σήμερα, εδώ','for today, here')})));
+    P.slice(0,3).forEach(function(x){ var on=!!pairOn&&pairOn.name===x.name&&pairOn.tech===x.tech;
+      pairW.append(h('button',{type:'button',class:'tpair','aria-pressed':String(on),onclick:function(){ if(on){ pairOn=null; tgs=[]; } else { pairOn=x; tgs=[{name:x.name,latin:x.latin}]; if(lb&&lb.setTech) lb.setTech(x.tech); } tgDraw(); pairDraw(); }},
+        h('span',{class:'tpn'},h('b',{text:x.name}),h('span',{text:' · '+tn(x.tech)})),x.lv?h('span',{class:'tpl lv'+x.k,text:x.lv}):null)); });
+    pairW.append(h('div',{class:'chips sm tpx'},h('button',{type:'button',class:'chip sm','aria-pressed':String(!tgs.length),text:T('Ό,τι πιάσω','Whatever bites'),onclick:function(){ pairOn=null; tgs=[]; tgDraw(); pairDraw(); }})));
+    if(P.some(function(x){ return x.lv; })) pairW.append(h('small',{class:'sub tpnote',text:T('Καλές / Μέτριες = πιθανότητες για ψάρι, όχι καιρός ή ασφάλεια.','Good / Fair = chance of fish, not weather or safety.')}));
+    if(!P.length) pairW.append(h('small',{class:'sub',text:T('Διάλεξε είδος παρακάτω.','Pick a species below.')})); }
+  var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Άλλο είδος (έως 4)','Another species (up to 4)'),tgN),tgChips);
+  /* γραμμή συνθηκών πάνω από το ▶ (ίδια όρια με την πάνω κάρτα)· παλιά πρόγνωση → «ενημ. ΩΩ:ΛΛ», χωρίς ✓ */
+  var cond=h('p',{class:'tcond',role:'status'});
+  function condDraw(){ var f=fcHave(); if(!f||!f.fc||tProf==='lake'&&false){ cond.hidden=true; return; } try{ var fc=f.fc, tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(Date.now()+tz*60000).toISOString().slice(0,13), due=dueNow()||Date.now()+4*3600000, hs=[];
+      (fc.days||[]).forEach(function(d0){ (d0.hours||[]).forEach(function(q){ if(q&&q.t&&q.t.slice(0,13)>=nowK) hs.push(q); }); }); if(!hs.length){ cond.hidden=true; return; }
+      var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; }, q0=hs[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000, bad=null;
+      for(var i=0;i<hs.length&&ms(hs[i])<due;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } }
+      var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',q0.wave!=null&&tProf!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(q0.wave):B.num(q0.wave,1)+' m'):''].filter(Boolean).join(' · ');
+      var hd=old?'⚠ '+T('Παλιά πρόγνωση (ενημ. ','Old forecast (upd. ')+B.hm(f.at)+')':bad?'⚠ '+(bad===q0?T('Εκτός ορίων τώρα','Over your limits now'):T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00'):'✓ '+T('Μέσα στα όριά σου','Within your limits');
+      cond.replaceChildren(h('b',{text:hd}),h('span',{text:' · '+vals})); cond.className='tcond'+(old?' old':bad?' warn':' ok'); cond.hidden=false; }catch(e){ cond.hidden=true; } }
+
+  var moreSum=h('small',{class:'tmsum'}), liveEl=B.liveToggle?B.liveToggle():null;
+  var more=h('details',{class:'tmore tmore2'},h('summary',null,h('span',{text:T('Περισσότερα','More')}),moreSum),h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),
     h('div',{class:'fld'},h('span',{text:T('Αν χαθεί το σήμα του κινητού','If the phone signal is lost')}),silRow,h('small',{text:T('«Όχι» = μόνο αν αργήσεις. Το σήμα έρχεται από το κινητό, όχι από το ρολόι.','“No” = only if you are late. The signal comes from the phone, not the watch.')}),h('small',{text:T('Αν το κινητό σταματήσει να στέλνει σήμα για τόσο χρόνο, σε ρωτά στο Telegram και μετά ειδοποιεί την επαφή.','If the phone stops sending a signal this long, it asks you on Telegram, then alerts your contact.')})),
     exW);
   /* 1.8.31: έξω από τις «Περισσότερες ρυθμίσεις», για να φαίνεται */
   var gpRow=h('div',null,h('label',{class:'tg'},gp,h('span',{text:T('Καταγραφή διαδρομής GPS (περισσότερη μπαταρία)','Record GPS route (uses more battery)')})),gpAuto?h('p',{class:'trhint warn',text:T('Την προηγούμενη φορά το κινητό δεν έδωσε άδεια θέσης και η καταγραφή έκλεισε. Την άνοιξα ξανά: αν σε ρωτήσει το κινητό, πάτα «Να επιτρέπεται».','Last time the phone did not allow location and recording turned off. Ticked again: if the phone asks, tap “Allow”.')}):null);
+  /* m-tripstart β2: «Περισσότερα» = Πού πας, λιμάνι, σήμα, ζωντανή θέση, διαδρομή GPS· η περίληψη φαίνεται κλειστό */
+  if(liveEl) more.insertBefore(liveEl,more.children[2]||null); more.insertBefore(gpRow,more.children[2]||null);
+  function moreDraw(){ var lv=liveEl&&liveEl.querySelector('input'), sv=+sil.value||0, b=[rt.value.trim(),T('σήμα ','signal ')+(sv?sv+'′':T('όχι','off')),T('διαδρομή GPS ','GPS route ')+(gp.checked?T('ναι','on'):T('όχι','off'))]; if(lv) b.push(T('φίλοι ','friends ')+(lv.checked?T('ναι','on'):T('όχι','off'))); moreSum.textContent=b.filter(Boolean).join(' · '); }
+  more.addEventListener('change',moreDraw); more.addEventListener('click',function(){ setTimeout(moreDraw,0); }); rt.addEventListener('input',moreDraw); moreDraw();
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf);
     var dueA=dueNow(); d=load(); var sb=Object.assign({},d.silBy||{}); sb[tProf]=+sil.value||0; d.silBy=sb; save(d); var args={prof:tProf,due:dueA,route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null};
     if(!Cl()&&bgDue()) beforeGo(args); else start(args); }});
-  var body=h('div',{class:'bform tstart'},info,(pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; }):null) /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
-B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
+  pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; },{compact:true}):null; /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου· m-tripstart β2: μία γραμμή μέσα στην κάρτα ασφάλειας */
+  if(pcLink){ var itx=info.querySelector('.tx'); (itx||info).append(pcLink); }
+  pairDraw(); condDraw(); chips.addEventListener('click',function(){ setTimeout(condDraw,0); }); tm.addEventListener('input',condDraw);
+  var body=h('div',{class:'bform tstart'},info,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,pairW,tgRow,lureW,more,cond,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); body.insertBefore(pestEl,go); } }catch(e){}
   body.insertBefore(h('div',{class:'fld'},h('span',{text:T('Από πού ψαρεύεις;','Where are you fishing from?')}),tpRow),body.firstChild);   /* trip-type: πρώτο στη φόρμα */

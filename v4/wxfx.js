@@ -221,6 +221,8 @@ B.crossFc=function(lat,lng){ cfLoad(); if(lat==null||lng==null||isNaN(lat)||isNa
 /* η ώρα του κελιού που περιέχει το ms (ωριαία) */
 B.crossFc.hour=function(e,ms){ if(!e||!e.h) return null; for(var i=0;i<e.h.length;i++){ var r=e.h[i]; if(r[0]<=ms&&ms<r[0]+3600000) return r; } return null; };
 B.crossFc.on=function(fn){ CF.ls.push(fn); };
+/* m-tripstart β2: η πιο πρόσφατη πλήρης πρόγνωση κοντά σε ένα σημείο (≤ 0,2°), ΧΩΡΙΣ νέα κλήση· για τη φόρμα έναρξης εξόδου */
+B.crossFc.peek=function(lat,lng){ try{ cfLoad(); var best=null; Object.keys(CF.m).forEach(function(k){ var e=CF.m[k]; if(!e||!e.fc||!e.fc.days) return; if(lat!=null&&(Math.abs(e.lat-lat)>0.2||Math.abs(e.lng-lng)>0.25)) return; if(!best||e.at>best.at) best=e; }); return best?{fc:best.fc,at:best.at}:null; }catch(x){ return null; } };
 B.crossFc.cell=cfCell;
 B.crossFc._st=function(){ return {keys:Object.keys(CF.m),want:CF.want&&CF.want.k,busy:CF.busy&&CF.busy.k,pause:Math.max(0,CF.pause-Date.now())}; }; /* για τα tests */
 B.crossFc._reset=function(){ CF.m={}; CF.want=null; CF.busy=null; CF.pause=0; CF.err=0; clearTimeout(CF.tm); clearTimeout(CF.rt); CF.tm=0; try{ localStorage.removeItem(CFK); }catch(x){} };

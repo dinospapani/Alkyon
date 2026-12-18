@@ -8,7 +8,7 @@ test('Κ1.32: έλεγχος πριν βγεις ανά τύπο', () => {
   assert.match(o, /function precheck\(prof\)\{/);
   assert.match(o, /if\(prof!=='boat'\) rows=rows\.filter\(function\(r\)\{ return r\.k!=='depth'; \}\); if\(prof==='lake'\) rows=rows\.filter\(function\(r\)\{ return r\.k!=='rules'; \}\);/);
   assert.match(o, /b\.refresh=paint;/);
-  assert.match(R('v4/trip.js'), /precheckLink\(function\(\)\{ return tProf; \}\)/);
+  assert.match(R('v4/trip.js'), /precheckLink\(function\(\)\{ return tProf; \},\{compact:true\}\)/ /* m-tripstart β2 (δηλωμένη αλλαγή test) */);
 });
 test('Κ1.27δ: λεπτή κλίμακα πίεσης (0,5 / 1,5 / 3,5)', () => {
   const l = R('v4/log-view.js');

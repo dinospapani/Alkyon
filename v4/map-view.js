@@ -1457,6 +1457,7 @@ function mcBarHTML(){ cxMode=false; if(!map) return ''; meMode=false;
   return '<span class="mbw" title="'+(me?T('Στη θέση σου','At your position'):T('Στον σταυρό στο κέντρο','At the centre cross'))+'">'+(me?'📍':'✛')+'</span>'+out.join(''); }
 /* m-topcard-trip (16/12/2026): η πάνω κάρτα (wxtop.js) σε έξοδο δείχνει τον καιρό στη θέση του σκάφους και μία γραμμή ορίων:
    «✓ Μέσα στα όριά σου ως 13:00 · μετά 5 Bft» ή «⚠ Χαλάει 09:00 — πριν το Back by». Ίδια πρόγνωση σημείου με το φύλλο των 6 ωρών (meWxFc). */
+B.meWxPeek=function(){ try{ return meWx.fc&&Date.now()-meWx.t<3*3600000?{fc:meWx.fc,at:meWx.t}:null; }catch(e){ return null; } }; /* m-tripstart β2: χωρίς νέα κλήση */
 B.mcBarHTML=function(){ try{ return mcBarHTML(); }catch(e){ return ''; } };
 B.meSheet=function(){ try{ return meSheet(); }catch(e){ return false; } };
 B.meLimits=function(){ var fc=meWxFc(); if(!fc) return null; var hs=meHours(fc).slice(0,24); if(!hs.length) return null; var tz=Number.isFinite(+fc.tz)?+fc.tz:0, ts=null; try{ ts=B.trip&&B.trip.state&&B.trip.state(); }catch(e){}
