@@ -414,7 +414,8 @@ var PK='alkyon-v4-plans';
 function plansAll(){ var a=ls.get(PK,[]); return Array.isArray(a)?a:[]; }
 B.plans={list:function(){ var td=today(); return plansAll().filter(function(x){ return x&&x.date>=td; }).slice(0,6); },
   get:function(date){ return plansAll().filter(function(x){ return x.date===date; })[0]||null; },
-  set:function(date,p){ var td=today(), a=plansAll().filter(function(x){ return x.date!==date&&x.date>=td; }); if(p) a.push({date:date,id:p.id||'',name:p.name||'',lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),t:Date.now()}); a.sort(function(x,y){ return x.date<y.date?-1:1; }); ls.set(PK,a); try{ if(B.pushSync) B.pushSync(); }catch(e){} }};
+  pub:function(){ return B.plans.list().map(function(x){ return {date:x.date,id:x.id,name:x.name,lat:x.lat,lon:x.lon,t:x.t}; }); },
+  set:function(date,p){ var td=today(), a=plansAll().filter(function(x){ return x.date!==date&&x.date>=td; }); if(p) a.push(Object.assign({},p,{date:date,id:p.id||'',name:p.name||'',lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4),t:Date.now()})); /* m-plan-a: κρατά και τα πεδία του σχεδίου (ώρα, εξοπλισμός, λίστα)· στον server πάνε μόνο τα βασικά (B.plans.pub) */ a.sort(function(x,y){ return x.date<y.date?-1:1; }); ls.set(PK,a); try{ if(B.pushSync) B.pushSync(); }catch(e){} }};
 var pmMemo={t:0,m:null};
 function persDay(d,isToday){ try{ if(!window.PP||!B.adv||!B.adv.model) return null; if(!pmMemo.m||Date.now()-pmMemo.t>120000){ pmMemo={t:Date.now(),m:B.adv.model()}; } var m=pmMemo.m;
   if(!m||!m.ready||!m.valid||!(m.valid.gain>0.05)) return null; var nk=isToday?(st.fc&&st.fc.nowLocal?st.fc.nowLocal.slice(0,13)+':00':null):null, r=PP.day(m,d,nk); return r&&r.safe&&r.best!=null?r:null; }catch(e){ return null; } }
@@ -1330,6 +1331,8 @@ function dayView(page,fc,d){
     hero.append(h('p',{class:'hsun1'},h('span',{title:T('ανατολή – δύση','sunrise – sunset')},ik('rise'),B.hm(d.rise)+' – '+B.hm(d.set)),h('span',{class:'mphw',title:moonName(d.f),html:moonImg(d.f)+' '+ill+'%'}),nmSpan(),mj.length?h('span',{class:'mj',title:T('Περίοδοι solunar: παράδοση, δεν μετρούν στον Δείκτη','Solunar periods: tradition, not counted in the Index'),text:T('περίοδοι σελήνης ','moon periods ')+mj.join(' · ')}):null)); })();
   (function(){ var q=sqBest(fc); if(q) hero.append(q); })();
   if(d.date>=td&&d.safe) hero.append(planBtn(d)); /* 1.9.9: όχι «Θα βγω» σε μέρα που δεν συνιστάται έξοδος */
+  if(d.date>=td&&B.planSheet){ var pd=d; hero.append(h('button',{type:'button',class:'btn fcplan',text:(B.plans.get(d.date)&&B.plans.get(d.date).dep?T('Σχέδιο εξόδου ›','Trip plan ›'):T('Ετοίμασε έξοδο ›','Plan a trip ›')),onclick:function(){ var p0=st.place||current(); B.planSheet(pd.date,{place:p0&&p0.lat!=null?{id:p0.id,name:p0.gps?T('Η θέση μου','My location'):p0.name,lat:p0.lat,lon:p0.lon}:null,hr:pd.win?pd.win.s:null,onSave:draw}); }})); } /* m-plan-a */
+  if(B.planCard){ var pcd=B.planCard(draw); if(pcd) page.append(pcd); }
   var k0=page.children.length; page.append(hero);
   /* ψαροντούφεκο: ορατότητα νερού (δορυφόρος όταν υπάρχει, αλλιώς εκτίμηση από κύμα και βροχή) */
   if(B.prof()==='spear'&&B.clarityCard){ var cc=B.clarityCard(fc,d,st.place,isToday,isToday?nh:null); if(cc) page.append(cc); }

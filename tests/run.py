@@ -8761,6 +8761,44 @@ with sync_playwright() as p:
               o and o['st'][0] and o['st'][1]==90 and not o['st'][2] and o['st'][3]==1 and o['st'][4], o)
         c.close()
 
+    print('# m-plan-a: Σχέδιο εξόδου — αποθήκευση με ώρα/διάρκεια/τύπο/εξοπλισμό/λίστα/ξύπνημα, τοπικές υπενθυμίσεις, κάρτα, Έναρξη από σχέδιο (φόρμα, επιστροφή από τώρα), καμία ασφάλεια στο σχέδιο')
+    import datetime as _pd
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.clock.install(time=_pd.datetime(2026,12,18,10,0,0,tzinfo=_pd.timezone.utc))
+        c.add_init_script("""window.__ln=[];window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:()=>{},registerActionTypes:()=>Promise.resolve()}}};
+          if(!sessionStorage.__pl){sessionStorage.__pl=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));}""")
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          const pb=document.querySelector('.btn.fcplan'); o.btn=pb?pb.textContent:''; if(!pb){ AK.planSheet(new Date(Date.now()+864e5).toISOString().slice(0,10),{place:{name:'Λάτσι',lat:35.04,lon:32.39},hr:5}); } else pb.click(); await W(900);
+          let s=top(); o.badge=s.querySelector('.tplbadge').textContent; const tm=s.querySelector('.tplan input[type=time]'); tm.value='05:30'; tm.dispatchEvent(new Event('input',{bubbles:true}));
+          [...s.querySelectorAll('.tpldays .chip')][1].click(); await W(100); [...s.querySelectorAll('.tpldur .chip')].find(x=>/^3/.test(x.textContent)).click(); await W(100);
+          o.wake=s.querySelector('.tplwk').textContent; o.rem=s.querySelector('.tplrem').textContent; o.safe=s.querySelector('.tplsafe').textContent;
+          s.querySelector('details.tpld').open=true; o.eve=[...s.querySelectorAll('.tpllist .chkrow')].length;
+          const fs=[...s.querySelectorAll('.tplan *')].filter(x=>x.childElementCount===0&&x.textContent.trim()&&x.offsetParent).map(x=>parseFloat(getComputedStyle(x).fontSize)); o.minFs=Math.min(...fs); o.ovf=document.documentElement.scrollWidth>innerWidth+1;
+          window.__ln=[]; s.querySelector('.tplsave').click(); await W(600);
+          const td=new Date(Date.now()+864e5); const ds=td.getFullYear()+'-'+String(td.getMonth()+1).padStart(2,'0')+'-'+String(td.getDate()).padStart(2,'0');
+          const pl=AK.plans.get(ds); o.pl=pl?[pl.dur,new Date(pl.dep).getHours()+':'+new Date(pl.dep).getMinutes(),pl.st,!!pl.wake,pl.prof]:null; o.keys=pl?Object.keys(pl).sort():[];
+          o.pub=AK.plans.pub().map(x=>Object.keys(x).sort().join(','));
+          const sc=window.__ln.filter(x=>x[0]==='s').flatMap(x=>x[1].notifications); o.notif=sc.map(n=>[n.extra.kind,new Date(n.schedule.at).getHours()+':'+String(new Date(n.schedule.at).getMinutes()).padStart(2,'0')]);
+          o.trips=JSON.parse(localStorage.getItem('alkyon-safe')||'{}').active||false;
+          location.hash='#forecast'; await W(1500); const card=document.querySelector('.tplcard'); o.card=card?card.textContent:'';
+          /* Έναρξη από σχέδιο: η κανονική φόρμα με τη διάρκεια του σχεδίου και γραμμή «Από το σχέδιο» */
+          AK.planStart(ds); await W(1600); s=top(); o.form=!!s&&!!s.querySelector('.tstart'); o.pln=(s.querySelector('.tplanln')||{}).textContent||''; o.dur=(s.querySelector('.chips .chip[aria-pressed=true]')||{}).textContent||'';
+          const t0=Date.now(); s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go/.test(bg.textContent)){ [...bg.querySelectorAll('button')].pop().click(); await W(800); }
+          const st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.st=[!!st.active,Math.round((st.due-t0)/60000),st.sil]; await W(400);
+          o.after=AK.plans.get(ds).st; o.cancelled=window.__ln.filter(x=>x[0]==='c').length>0;
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:1600])
+        EL=_lg=='el'
+        check('m-plan-a ('+_lg+'): φύλλο «ΣΧΕΔΙΟ · ΔΕΝ ΕΧΕΙ ΞΕΚΙΝΗΣΕΙ» με μέρα/ώρα/διάρκεια, ξύπνημα ανάποδα (05:30 − 50′ = 04:40), λίστα, υπενθυμίσεις, «η επαφή δεν ειδοποιείται» · ≥12 px, χωρίς οριζόντια κύλιση',
+              o and ('ΣΧΕΔΙΟ' if EL else 'PLAN') in o['badge'] and '04:40' in o['wake'] and o['eve']>=4 and ('Βάλε και ξυπνητήρι' if EL else 'Also set an alarm') in o['rem'] and ('δεν ειδοποιείται' if EL else 'not alerted') in o['safe'] and o['minFs']>=12 and not o['ovf'], o)
+        check('m-plan-a ('+_lg+'): αποθήκευση: αύριο 05:30 · 3 ώρες · ready · ξύπνημα· στον server μόνο date/id/lat/lon/name/t · υπενθυμίσεις βράδυ 20:00, πρωί 04:40, «Βγήκες;» 06:30 · καμία έξοδος δεν ξεκίνησε',
+              o and o['pl'] and o['pl'][0]==3 and o['pl'][1]=='5:30' and o['pl'][2]=='ready' and o['pub'] and all(k=='date,id,lat,lon,name,t' for k in o['pub'])
+              and sorted(o['notif'])==sorted([['eve','20:00'],['am','4:40'],['out','6:30']]) and not o['trips'], o)
+        check('m-plan-a ('+_lg+'): κάρτα σχεδίου στην Πρόγνωση · «Έναρξη…» ανοίγει την κανονική φόρμα με 3 ώρες και «Από το σχέδιο», επιστροφή = τώρα + 3 ώρες, σήμα 90′ · μετά: σχέδιο «started», υπενθυμίσεις σβηστές · χωρίς σφάλματα JS',
+              o and o['card'] and o['form'] and ('Από το σχέδιο' if EL else 'From the plan') in o['pln'] and o['dur'].startswith('3') and o['st'][0] and abs(o['st'][1]-180)<=2 and o['st'][2]==90 and o['after']=='started' and o['cancelled'] and not pg._errs, [o,pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

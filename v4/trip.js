@@ -568,7 +568,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var durSel=4, tmManual=false; /* m-tripstart-a (§2): η ώρα επιστροφής υπολογίζεται στο ▶ (τώρα + διάρκεια), όχι στο άνοιγμα της φόρμας */
   function dueNow(){ if(!tmManual&&durSel) return Date.now()+durSel*3600000; return tm.value?toMs(tm.value):0; }
   function setDur(hrs){ durSel=hrs; tmManual=false; try{ if(lb&&lb.night) lb.night(); }catch(e){} var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); try{ tmPaint(); }catch(e){} [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); damDraw(); }
-  [2,3,4,6,8].forEach(function(x){ chips.append(h('button',{type:'button',class:'chip',data:{h:x},text:x+T(' ώρες',' h'),onclick:function(){ setDur(x); }})); }); setDur(4);
+  [2,3,4,6,8].forEach(function(x){ chips.append(h('button',{type:'button',class:'chip',data:{h:x},text:x+T(' ώρες',' h'),onclick:function(){ setDur(x); }})); }); setDur(o&&o.plan&&+o.plan.dur>0?+o.plan.dur:4); /* m-plan-a: διάρκεια του σχεδίου· η επιστροφή μετρά από το ▶ */
   tm.addEventListener('input',function(){ tmManual=true; durSel=0; [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed','false'); }); damDraw(); try{ scPaint(); }catch(e){} });
   /* v31z530: χωρίς αυτόματη συμπλήρωση του browser (έβαζε το όνομα του χρήστη)· παλιά τιμή που είναι όνομα ανθρώπου αγνοείται */
   var rv=String((o&&o.where)||d.route||'').trim(), ses=(B.cloud&&B.cloud.session&&B.cloud.session())||{}, bad=[ses.name,ses.email,d.name,d.contactName,(d.contact&&d.contact.name)].filter(Boolean).map(function(x){ return String(x).trim().toLowerCase(); });
@@ -604,7 +604,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   /* 1.14.23: στόχος (προαιρετικό): κάνει σωστά τα στοιχεία «πότε τσιμπάνε» ανά είδος */
   /* 1.14.78: μία γραμμή που σέρνεται οριζόντια (η φόρμα χωράει σε μία οθόνη), πρώτο το «Αναζήτηση» για οποιοδήποτε είδος, μετά τα επιλεγμένα,
      μετά οι προτάσεις: τα είδη που πιάνεις πιο συχνά και, για νέο χρήστη χωρίς ψάρια, τα είδη της εποχής στην περιοχή του. Έως 4 στόχοι. */
-  var tgs=[], tgChips=h('div',{class:'chips sm tgchips'}), tgN=h('em',{class:'tgn',text:''}), sugg=[], EN_=EN;
+  var tgs=(o&&o.plan&&Array.isArray(o.plan.tg)?o.plan.tg.slice(0,4):[]), tgChips=h('div',{class:'chips sm tgchips'}), tgN=h('em',{class:'tgn',text:''}), sugg=[], EN_=EN;
   function tgKey(o){ return String(o.latin||o.name||'').toLowerCase(); }
   function tgAdd(o){ var k=tgKey(o); if(!k) return; for(var i=0;i<tgs.length;i++) if(tgKey(tgs[i])===k) return; if(tgs.length>=4){ B.toast(T('Έως 4 είδη.','Up to 4 species.'),2500); return; } tgs.push(o); tgDraw(); }
   function tgDel(o){ var k=tgKey(o); tgs=tgs.filter(function(x){ return tgKey(x)!==k; }); tgDraw(); }
@@ -688,7 +688,8 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; },{compact:true}):null; /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου· m-tripstart β2: μία γραμμή μέσα στην κάρτα ασφάλειας */
   if(pcLink){ var itx=info.querySelector('.tx'); (itx||info).append(pcLink); }
   pairDraw(); condDraw(); chips.addEventListener('click',function(){ setTimeout(condDraw,0); }); tm.addEventListener('input',condDraw);
-  var body=h('div',{class:'bform tstart'},info,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,pairW,tgRow,lureW,more,cond,go);
+  var planLn=null; if(o&&o.plan&&o.plan.dep){ var lateM=Math.round((Date.now()-o.plan.dep)/60000); planLn=h('p',{class:'trhint tplanln',text:T('Από το σχέδιο · αναχώρηση ','From the plan · departure ')+B.hm(new Date(o.plan.dep).getHours()*60+new Date(o.plan.dep).getMinutes())+(Math.abs(lateM)>=5?' ('+(Math.abs(lateM)>=60?Math.floor(Math.abs(lateM)/60)+T(' ώρ. ',' h ')+(Math.abs(lateM)%60)+'′':Math.abs(lateM)+'′')+' '+(lateM>0?T('αργότερα','later'):T('νωρίτερα','earlier'))+')':'')+T(' · η επιστροφή μετρά από τώρα',' · return time counts from now')}); }
+  var body=h('div',{class:'bform tstart'},planLn,info,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,pairW,tgRow,lureW,more,cond,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); body.insertBefore(pestEl,go); } }catch(e){}
   body.insertBefore(h('div',{class:'fld'},h('span',{text:T('Από πού ψαρεύεις;','Where are you fishing from?')}),tpRow),body.firstChild);   /* trip-type: πρώτο στη φόρμα */
