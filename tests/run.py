@@ -1605,7 +1605,7 @@ with sync_playwright() as p:
           kg.querySelector('.tkpk[data-v=octo]').click(); await W(300); o.on=kg.querySelector('.tkpk.on').dataset.v;
           const g=sh.querySelector('[data-g=soft]'); const ss=g.querySelectorAll('select'); ss[0].value='pink'; ss[0].dispatchEvent(new Event('change',{bubbles:true})); ss[1].value='white'; ss[1].dispatchEvent(new Event('change',{bubbles:true})); await W(300);
           const pv=sh.querySelector('.tkprev'); o.prev=!!pv&&!pv.hidden&&/#ff6fae/i.test(pv.innerHTML); o.tile=/#ff6fae/i.test(kg.querySelector('.tkpk[data-v=octo]').innerHTML);
-          sh.querySelector('.tkpk[data-v=spin]').click(); await W(300); o.spinCol=!sh.querySelector('[data-g=col]').hidden&&sh.querySelector('[data-g=col]').querySelectorAll('select').length===2;
+          sh.querySelector('.tkpk[data-v=spin]').click(); await W(300); o.spinCol=!sh.querySelector('[data-g=col]').hidden&&sh.querySelector('[data-g=col]').querySelectorAll('select').length===3; /* m-lure-more (δηλωμένη αλλαγή test): 2 χρώματα + «Κίνηση» */
           o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundImage; o.groups=[...kg.querySelectorAll('.tkgh')].length; o.img3=kg.querySelectorAll('.tkpk .tk3 img').length; return o; }""")
         L=r['lab']
         okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό|Μεταλλικό jig') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Skirt|Trolling skirt (octopus)') for x in L)) # 4/12 tackle-look: σύντομα ονόματα μέσα στην ομάδα
