@@ -8694,7 +8694,7 @@ with sync_playwright() as p:
           location.hash='#map'; await W(1500); AK.tripStart(); await W(1500); s=top();
           const det=s.querySelector('details.tlure'); if(det) det.open=true; await W(100);
           const all=()=>[...s.querySelectorAll('.lbox .chip span')].map(x=>x.textContent);
-          o.before=all(); const bc=[...s.querySelectorAll('.lbagc .chip')].find(x=>/Βαθιά/.test(x.textContent)); o.bagChip=!!bc; if(bc) bc.click(); await W(100); o.after=all();
+          o.before=all(); /* c2 (δηλωμένη αλλαγή): οι τσάντες είναι στη λίστα «Όλα ›» των κουτιών */ const la=s.querySelector('.lboxes .lall'); if(la){ la.click(); await W(400); } const L2=top(); const bc=L2&&[...L2.querySelectorAll('.lrow')].find(x=>/Βαθιά/.test(x.textContent)); o.bagChip=!!bc; if(bc){ bc.click(); await W(100); L2.querySelector('.lalld').click(); await W(300); } o.after=all();
           return o; }""")
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
         check('m-lure-bag (%s): «Τσάντες» → νέα τσάντα «Βαθιά» με Jigging + Καλαμάρι, γραμμή με τα κουτιά και «2 τεχνητά»'%_lg,
