@@ -5898,7 +5898,7 @@ with sync_playwright() as p:
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       const tb=[...sh.querySelectorAll('.tptype .tpb')]; o.types=tb.map(x=>x.textContent); o.def=(tb.find(x=>x.getAttribute('aria-checked')==='true')||{}).textContent;
-      tb.find(x=>/Στεριά/.test(x.textContent)).click(); await W(200); sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200);
+      tb.find(x=>/Ακτή|Στεριά/.test(x.textContent)).click(); await W(200); sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200);
       o.st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}').prof; o.prof=AK.prof(); o.base=AK.profBase(); o.fab=document.querySelector('.nav .fab').innerHTML.indexOf(AK.profIcon('shore').slice(0,60))>=0;
       AK.bigTrip.open(); await W(500); const el=document.querySelector('.bigtrip'); o.mob=!!el.querySelector('.bt-mob'); o.anc=!!el.querySelector('.bt-anc'); o.head=el.querySelector('.bthead b').textContent; o.foot=el.querySelector('.btfoot').textContent; AK.bigTrip.close();
       const asks=[]; const ask0=AK.ask; AK.ask=(q)=>{ asks.push(q); return Promise.resolve(false); };
@@ -5907,7 +5907,7 @@ with sync_playwright() as p:
       o.spot=!!AK.smartLand.state().spot;
       for(let k=0;k<3;k++){ const tt=t0+(13+k)*60000; fx={lat:35.02+k*0.01,lon:33.3,t:tt,spd:14}; AK.smartLand.check({lat:35.02+k*0.01,lon:33.3},tt); }
       o.asks=asks.slice(); AK.ask=ask0; AK.trip.fix=f0; return o; }""")
-    check('trip-type: η έναρξη εξόδου ρωτά «Από πού ψαρεύεις;» (4 τύποι, προεπιλογή ο τύπος του Προφίλ)', r and len(r['types'])==4 and r['def'] and 'Βάρκα' in r['def'], r)
+    check('trip-type: η έναρξη εξόδου ρωτά «Από πού ψαρεύεις;» (4 τύποι, προεπιλογή ο τύπος του Προφίλ)', r and len(r['types'])==4 and r['def'] and ('Σκάφος' in r['def'] or 'Βάρκα' in r['def']), r)
     check('trip-type: έξοδος από στεριά: ο τύπος μένει στην έξοδο (το Προφίλ ίδιο), κεντρικό κουμπί με το εικονίδιο της στεριάς', r and r['st']=='shore' and r['prof']=='shore' and r['base']=='boat' and r['fab'], r)
     check('trip-type: οθόνη εξόδου στεριάς χωρίς MOB και άγκυρα, «Έξοδος · Στεριά»', r and not r['mob'] and not r['anc'] and 'Στεριά' in r['head'] and 'MOB' not in r['foot'], r)
     check('trip-type: στεριά: μετά από 10′+ στο σημείο, όταν φεύγεις γρήγορα > 1 km ρωτά μία φορά «Να τελειώσει η έξοδος;»', r and r['spot'] and len(r['asks'])==1 and 'Να τελειώσει η έξοδος' in r['asks'][0], r)
@@ -5923,7 +5923,7 @@ with sync_playwright() as p:
       const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(250); };
       const rt=sh.querySelector('.twhere input'); rt.value='Πωμός'; o.boat=st();
       await pick(/Ψαροντούφεκο/); o.spear=st(); o.keep=sh.querySelector('.twhere input').value;
-      await pick(/Λίμνη/); o.lake=st(); await pick(/Στεριά/); o.shore=st(); await pick(/Βάρκα/); o.boat2=st();
+      await pick(/Λίμνη/); o.lake=st(); await pick(/Ακτή|Στεριά/); o.shore=st(); await pick(/Σκάφος|Βάρκα/); o.boat2=st();
       await pick(/Ψαροντούφεκο/); o.base0=AK.prof(); sh.querySelector('.tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1200); const sf=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.sp=sf.prof; o.lureSaved=sf.lure||null;
       return o; }""")
     check('trip-type-form: Βάρκα: τεχνητά + λίστα ελέγχου + «Λιμάνι αναχώρησης»· Ψαροντούφεκο: χωρίς προτάσεις/τεχνητά/λίστα, «Λιμάνι ή σημείο εκκίνησης», το «Πού πας» μένει',
@@ -7560,7 +7560,7 @@ with sync_playwright() as p:
           o.link=(s.querySelector('.ncblink')||{}).textContent||''; await shut();
           // 6) έναρξη εξόδου: Λίμνη στην Κύπρο → ώρες φραγμάτων· Βάρκα → όχι
           AK.tripStart(); await W(1200); const ts=top(); const pick=async re=>{ [...ts.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(400); };
-          await pick(/Λίμνη|Lake/); const dmh=ts.querySelector('.damhint'); o.trip=[dmh&&!dmh.hidden, dmh&&dmh.textContent]; await pick(/Βάρκα|Boat|Offshore/); o.tripBoat=dmh&&dmh.hidden;
+          await pick(/Λίμνη|Lake/); const dmh=ts.querySelector('.damhint'); o.trip=[dmh&&!dmh.hidden, dmh&&dmh.textContent]; await pick(/Σκάφος|Βάρκα|Boat|Offshore/); o.tripBoat=dmh&&dmh.hidden;
           o.tp=[...ts.querySelectorAll('.tptype .tpb')].map(x=>x.textContent.trim()); await shut();
           return o; }""")
         _p65.append((_tl,o,pg._errs[:])); c.close()
@@ -7860,7 +7860,7 @@ with sync_playwright() as p:
       const on=()=>[...sh.querySelectorAll('.lbox .chip[aria-pressed=true]')].map(x=>x.textContent.trim()).sort();
       const tap=n=>[...sh.querySelectorAll('.lbox .chip')].find(x=>x.textContent.includes(n)).click();
       tap('Jig A'); await W(100); tap('Egi B'); await W(100); o.b=on();
-      await pick(/Στεριά/); o.s=on(); await pick(/Βάρκα/); o.b2=on(); await pick(/Ψαροντούφεκο/); await pick(/Βάρκα/); o.b3=on();
+      await pick(/Ακτή|Στεριά/); o.s=on(); await pick(/Σκάφος|Βάρκα/); o.b2=on(); await pick(/Ψαροντούφεκο/); await pick(/Σκάφος|Βάρκα/); o.b3=on();
       return o; }""")
     check('small-1208: Βάρκα → Στεριά → Βάρκα (και μέσω Ψαροντούφεκου): τα 2 τεχνητά που διάλεξες μένουν επιλεγμένα',
           r and r['b']==r['s']==r['b2']==r['b3'] and len(r['b'])==2 and not pg._errs, [r,pg._errs]); c.close()
@@ -7875,7 +7875,7 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripStart(); await W(1500); const sh=[...document.querySelectorAll('.sheet.on')].pop();
       const pick=async re=>{ [...sh.querySelectorAll('.tptype .tpb')].find(x=>re.test(x.textContent)).click(); await W(900); };
       const n=()=>{ const t=sh.querySelector('.prelink').textContent, m=t.match(/Έλεγχος \\d+\/(\\d+)/); return m?+m[1]:null; /* m-tripstart β2 (δηλωμένη αλλαγή test): «✓ Έλεγχος n/N» χωρίς την επαφή → N − 1 */ };
-      o.boat=n(); await pick(/Στεριά/); o.shore=n(); await pick(/Λίμνη/); o.lake=n(); await pick(/Ψαροντούφεκο/); o.spear=n(); await pick(/Βάρκα/); o.boat2=n();
+      o.boat=n(); await pick(/Ακτή|Στεριά/); o.shore=n(); await pick(/Λίμνη/); o.lake=n(); await pick(/Ψαροντούφεκο/); o.spear=n(); await pick(/Σκάφος|Βάρκα/); o.boat2=n();
       o.rowsShore=(await AK.offline.precheck('shore')).rows.map(x=>x.k); o.rowsLake=(await AK.offline.precheck('lake')).rows.map(x=>x.k); o.rowsBoat=(await AK.offline.precheck('boat')).rows.map(x=>x.k);
       return o; }""")
     check('small2-1208: Βάρκα 6 γραμμές· Στεριά/Ψαροντούφεκο χωρίς «Βάθη» (5)· Λίμνη χωρίς «Βάθη» και κανόνες θάλασσας (4)· πίσω σε Βάρκα 6',
@@ -8707,8 +8707,8 @@ with sync_playwright() as p:
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
           AK.tripStart(); await W(1300); let s=top(); const card=s.querySelector('.tsafe'); o.card=card?card.textContent:'';
           const sil=()=>[...s.querySelectorAll('.tsil .chip')].map(x=>x.getAttribute('aria-checked')==='true'?'['+x.textContent+']':x.textContent).join(' ');
-          o.boat=sil(); const tp=[...s.querySelectorAll('.tpb')]; const sh=tp.find(x=>/Στεριά|Shore/.test(x.textContent)); sh.click(); await W(300); o.shore=sil();
-          const sp=tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)); sp.click(); await W(300); o.spear=sil(); tp.find(x=>/Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
+          o.boat=sil(); const tp=[...s.querySelectorAll('.tpb')]; const sh=tp.find(x=>/Ακτή|Στεριά|Shore/.test(x.textContent)); sh.click(); await W(300); o.shore=sil();
+          const sp=tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)); sp.click(); await W(300); o.spear=sil(); tp.find(x=>/Σκάφος|Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
           o.chk=!s.querySelector('.tsafe .tscsw').hidden; const cb=s.querySelector('.tsafe input[type=checkbox]'); cb.click(); await W(100); o.off=s.querySelector('.tsafe').textContent; cb.click(); await W(100);
           [...s.querySelectorAll('.chips .chip')].find(x=>/^2 /.test(x.textContent)).click(); await W(100); const t0=Date.now(); window.__t0=t0;
           s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go/.test(bg.textContent)){ [...bg.querySelectorAll('button')].pop().click(); await W(800); }
@@ -8726,8 +8726,8 @@ with sync_playwright() as p:
           o.self=await run({name:'Μαρία',email:'m@x.com',selfLinked:true}); o.phone=await run({name:'Μαρία',phone:'+35799000000'}); o.none=await run({}); shut();
           return o; }""")
         print('   ',_lg,json.dumps(o2,ensure_ascii=False)[:900])
-        check('m-tripstart-a (%s): με λογαριασμό: «• αν δεν γυρίσεις έως ΩΩ:ΛΛ (15′…)» + γκρι «θέλει σύνδεση Telegram»· διακόπτης κλειστός → «ΔΕΝ θα ειδοποιηθεί · SOS»· δικό Telegram → «αν χαθεί το σήμα 90′»· μόνο τηλέφωνο → ✗· χωρίς επαφή → «όρισε ›»'%_lg,
-              re.search(r'• (αν δεν γυρίσεις έως|if you are not back by) \d\d:\d\d',o2['on']) and ('θέλει σύνδεση' if el else 'needs your own Telegram') in o2['on'] and ('ΔΕΝ θα ειδοποιηθεί' if el else 'will NOT be alerted') in o2['off'] and ('σήμα 90′' if el else 'for 90′') in o2['self']
+        check('m-tripstart-a (%s): (m-tripstart-one, δηλωμένη αλλαγή λεκτικού) με λογαριασμό: «ΩΩ:ΛΛ αν δεν γυρίσεις (επιστροφή + 15′)» + γκρι «θέλει σύνδεση Telegram»· διακόπτης κλειστός → «ΔΕΝ θα ειδοποιηθεί · SOS»· δικό Telegram → «αν χαθεί το σήμα 90′»· μόνο τηλέφωνο → ✗· χωρίς επαφή → «όρισε ›»'%_lg,
+              re.search(r'\d\d:\d\d (αν δεν γυρίσεις|if you are not back)',o2['on']) and ('θέλει σύνδεση' if el else 'needs your own Telegram') in o2['on'] and ('ΔΕΝ θα ειδοποιηθεί' if el else 'will NOT be alerted') in o2['off'] and ('90′ χωρίς σήμα και χωρίς απάντηση' if el else '90′ no signal and no answer') in o2['self']
               and o2['phone'].startswith('✗') and ('όρισε' if el else 'set one') in o2['none'], o2)
         check('m-tripstart-a (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     print('# m-tripstart-gear (β1): Τεχνική και εξοπλισμός — τεχνική ανά τύπο, σετ = καλάμια, κουτιά/τσάντα → τεχνητά, 1–5 με σειρά, νύχτα μόνο καλαμάρι/μετά τη δύση, μνήμη ανά τύπο χωρίς ασφάλεια')
@@ -8744,9 +8744,9 @@ with sync_playwright() as p:
           AK.tripStart(); await W(1300); let s=top(); const det=s.querySelector('details.tgear'); o.det=!!det; det.open=true; await W(150);
           const tech=()=>[...s.querySelectorAll('.ltech button')].map(x=>x.textContent);
           o.boat=tech(); const tp=[...s.querySelectorAll('.tpb')];
-          tp.find(x=>/Στεριά|Shore/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true; o.shore=tech();
+          tp.find(x=>/Ακτή|Στεριά|Shore/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true; o.shore=tech();
           tp.find(x=>/Λίμνη|Lake/.test(x.textContent)).click(); await W(300); o.lake=[...s.querySelectorAll('.ltech button')].map(x=>x.textContent);
-          tp.find(x=>/Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true;
+          tp.find(x=>/Σκάφος|Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true;
           const night=()=>!s.querySelector('.lnightw').hidden;
           [...s.querySelectorAll('.ltech button')].find(x=>/Συρτή|Trolling/.test(x.textContent)).click(); await W(100); o.nightTroll=night();
           [...s.querySelectorAll('.ltech button')].find(x=>/Καλαμάρι|Squid/.test(x.textContent)).click(); await W(100); o.nightSquid=night();
@@ -8793,11 +8793,11 @@ with sync_playwright() as p:
           o.pairs=[...s.querySelectorAll('.tpair')].map(x=>x.textContent); o.lv=[...s.querySelectorAll('.tpair .tpl')].length;
           const p0=s.querySelector('.tpair'); p0.click(); await W(200); o.on=s.querySelector('.tpair').getAttribute('aria-pressed'); o.sum=s.querySelector('.tgsum').textContent; o.tg=[...s.querySelectorAll('.tgchips .chip[aria-pressed=true]')].map(x=>x.textContent);
           o.cond=s.querySelector('.tcond').textContent; o.condCls=s.querySelector('.tcond').className;
-          o.pre=!!s.querySelector('.tsafe .prelink.pcompact'); o.preTx=s.querySelector('.tsafe .prelink').textContent;
+          o.pre=!s.querySelector('.tsafe .prelink')&&!!s.querySelector('.tsp-more .prelink'); o.preTx=(s.querySelector('.tsp-more .prelink')||{}).textContent||''; /* m-tripstart-one: δηλωμένη αλλαγή — ο έλεγχος φεύγει από την κάρτα (mockup v12) */
           const m=s.querySelector('details.tmore2'); o.more=[!!m.querySelector('.twhere'),!!m.querySelector('.tsil'),m.textContent.includes('GPS')]; o.msum=m.querySelector('.tmsum').textContent;
-          o.order=[...s.querySelector('.tstart').children].map(x=>{ const c=x.classList; return c.contains('tpairs')?'tpairs':c.contains('tlurew')?'tlurew':c.contains('tmore2')?'tmore':c.contains('tcond')?'tcond':c.contains('tgo')?'btn':(c[0]||x.tagName); });
+          o.order=[...s.querySelector('.tsmain').children].map(x=>{ const c=x.classList; return c.contains('tsfish')?'fish':c.contains('tsret')?'ret':c.contains('tsafe')?'safe':(c[0]||x.tagName); }); o.inPanels=[!!s.querySelector('.tsp-fish .tpairs'),!!s.querySelector('.tsp-fish .tlurew'),!!s.querySelector('.tsp-more details.tmore2'),!!s.querySelector('.tsafe .tcond'),!!s.querySelector('.tsfoot .tgo')];
           const fs=[...s.querySelectorAll('.tpair, .tpair *, .tcond, .tcond *, .tmsum, .prelink')].filter(x=>x.textContent.trim()).map(x=>parseFloat(getComputedStyle(x).fontSize)); o.minFs=Math.min(...fs); o.ovf=document.documentElement.scrollWidth>innerWidth+1;
-          const tp=[...s.querySelectorAll('.tpb')]; tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)).click(); await W(300); o.spearHidden=s.querySelector('.tpairs').hidden; tp.find(x=>/Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
+          const tp=[...s.querySelectorAll('.tpb')]; tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)).click(); await W(300); o.spearHidden=s.querySelector('.tpairs').hidden; tp.find(x=>/Σκάφος|Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
           if(s.querySelector('.tpair').getAttribute('aria-pressed')!=='true') s.querySelector('.tpair').click(); await W(150); o.sum2=s.querySelector('.tgsum').textContent;
           at=Date.now()-4*3600000; [...s.querySelectorAll('.chips .chip')].find(x=>/^3 /.test(x.textContent)).click(); await W(100); o.condOld=s.querySelector('.tcond').textContent;
           s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go/.test(bg.textContent)){ [...bg.querySelectorAll('button')].pop().click(); await W(800); }
@@ -8807,9 +8807,9 @@ with sync_playwright() as p:
         EL=_lg=='el'
         check('m-tripstart-what ('+_lg+'): 1–3 ζευγάρια «είδος · τεχνική» με λέξη Δείκτη· πάτημα → επιλεγμένο, στόχος στα chips, τεχνική στην περίληψη «Τεχνική και εξοπλισμός»· στο ψαροντούφεκο κρυφά',
               o and 1<=len(o['pairs'])<=3 and o['lv']>=1 and o['on']=='true' and len(o['tg'])==1 and o['tg'][0] in o['pairs'][0] and o['sum'] and o['spearHidden'], o)
-        check('m-tripstart-what ('+_lg+'): γραμμή ελέγχου «Έλεγχος n/N ›» μέσα στην κάρτα ασφάλειας· «Περισσότερα» με Πού πας/σήμα/GPS και περίληψη «διαδρομή GPS …»· σειρά κάρτα → πόσο → τι και πώς → άλλο είδος → εξοπλισμός → περισσότερα → συνθήκες → ▶',
+        check('m-tripstart-what ('+_lg+'): (m-tripstart-one, δηλωμένη αλλαγή) ο έλεγχος «n/N» φεύγει από την κάρτα και μένει στο «Ασφάλεια και ρυθμίσεις»· «Περισσότερα» με Πού πας/σήμα/GPS· σελίδα: Ψάρεμα → Επιστροφή → Ασφάλεια (με τις συνθήκες)· ζευγάρια/εξοπλισμός στο πάνελ «Ψάρεμα», ▶ στερεωμένο κάτω',
               o and o['pre'] and re.search(r'(Έλεγχος|Check) \d+/\d+',o['preTx']) and all(o['more']) and ('GPS' in o['msum']) and re.search(r'(σήμα|signal) 90′',o['msum'])
-              and o['order'].index('tpairs')<o['order'].index('tlurew')<o['order'].index('tmore')<o['order'].index('tcond')<o['order'].index('btn'), o)
+              and o['order'].index('fish')<o['order'].index('ret')<o['order'].index('safe') and all(o['inPanels']), o)
         check('m-tripstart-what ('+_lg+'): γραμμή συνθηκών με ✓/⚠ και άνεμο/ριπές/κύμα από την υπάρχουσα πρόγνωση· παλιά (4 ώρες) → «⚠ Παλιά πρόγνωση (ενημ. ΩΩ:ΛΛ)» χωρίς ✓ (ChatGPT P0) · ≥12 px, χωρίς οριζόντια κύλιση',
               o and re.match(r'^(✓|⚠)',o['cond']) and (('Άνεμος' if EL else 'Wind') in o['cond']) and o['condOld'].startswith('⚠ Παλιά πρόγνωση (ενημ.' if EL else '⚠ Old forecast (upd.') and '✓' not in o['condOld'] and o['minFs']>=12 and not o['ovf'] and not pg._errs, [o,pg._errs])
         check('m-tripstart-what ('+_lg+'): η έξοδος ξεκινά με στόχο + τεχνική του ζευγαριού· σήμα 90′ και ειδοποίηση ίδια',
@@ -8924,6 +8924,62 @@ with sync_playwright() as p:
         check('m-plan-b ('+_lg+'): πρόταση μόνο μετά τη 2η όμοια έξοδο (όχι με 1), «Κράτησέ το» φτιάχνει σενάριο Σκάφος · Συρτή · 3 ώρες χωρίς επαφή/όρια/ώρα/μέρα, και δεν ξαναεμφανίζεται · ≥12 px · χωρίς σφάλματα JS',
               o and not o['ask0'] and o['askCard'] and '2' in o['askCard'] and o['prop'][0]==1 and o['prop'][1]=='troll' and o['prop'][2]==3 and o['prop'][3]=='boat' and safe_free(o['propJson']) and not o['askAgain'] and o['fs3']>=12 and not pg._errs, [o,pg._errs])
         c.close()
+
+    print('# m-tripstart-one (mockup v12): Έναρξη σε μία σελίδα — φύλλο όλου του ύψους, ▶ στερεωμένο, επιστροφή στο ▶, ακριβής ώρα/ΑΥΡΙΟ, κάρτα ασφάλειας, GPS, σημείο πρόγνωσης για Σκάφος')
+    import datetime as _ts1
+    for _lg,_vp in (('el',(390,844)),('en',(360,800))):
+        c=ctx(b,lang=_lg); c.clock.install(time=_ts1.datetime(2026,12,18,14,39,0,tzinfo=_ts1.timezone.utc))
+        c.add_init_script("""if(!sessionStorage.__t1){sessionStorage.__t1=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));
+          localStorage.setItem('alkyon-places',JSON.stringify([{id:'pL',kind:'fcpoint',name:'Σημείο πρόγνωσης',lat:35.05,lon:32.40}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('pL'));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));}""")
+        pg=page(c); pg.set_viewport_size({'width':_vp[0],'height':_vp[1]}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; }; AK.cloud.rest=function(){ return Promise.resolve({ok:true,json:()=>Promise.resolve([])}); };
+          AK.lastPos=()=>({lat:35.06,lon:32.42,t:Date.now()}); const fc=await PF.getForecast(35.05,32.40,undefined,{days:2}); AK.ls.set('alkyon-fc7',{id:'pL',sp:'',t:Date.now(),fc:fc});
+          AK.tripStart(); await W(1400); let s=top(); const r=s.getBoundingClientRect(), go=s.querySelector('.tsfoot .tgo').getBoundingClientRect(), main=s.querySelector('.tsmain');
+          o.full=[Math.round(r.height),innerHeight]; o.goVis=go.bottom<=innerHeight+1&&go.top>0; o.scroll=s.querySelector('.body').scrollHeight-s.querySelector('.body').clientHeight;
+          o.pt=s.querySelector('.tspt').textContent; o.title=s.querySelector('header h2').textContent; o.cap=s.querySelector('.tsfish .tscap').textContent; o.hd=s.querySelector('.tsafe .tschd').textContent; o.badge=s.querySelector('.tsafe .tsbadge').textContent;
+          o.al=(s.querySelector('.tsafe .tsal')||{}).textContent||''; o.rule=(s.querySelector('.tsafe .tsrule')||{}).textContent||''; o.cond=(s.querySelector('.tsafe .tcond')||{}).textContent||'';
+          /* πορτοκαλί μόνο στο ▶ */ const acc=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toLowerCase();
+          const hex=c=>{ const m=c.match(/\d+/g); return m?'#'+m.slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join(''):''; };
+          o.orange=[...s.querySelectorAll('.tsmain *')].filter(x=>x.offsetParent&&(hex(getComputedStyle(x).backgroundColor)===acc||hex(getComputedStyle(x).color)===acc)).length;
+          const fs=[...main.querySelectorAll('*')].filter(x=>x.childElementCount===0&&x.textContent.trim()&&x.offsetParent).map(x=>parseFloat(getComputedStyle(x).fontSize)); o.minFs=Math.min(...fs); o.ovf=document.documentElement.scrollWidth>innerWidth+1;
+          /* ακριβής ώρα πριν από τώρα → αύριο */
+          s.querySelector('.tsbig').click(); await W(200); const tm=s.querySelector('.tsret input[type=time]'); tm.value='02:30'; tm.dispatchEvent(new Event('input',{bubbles:true})); await W(150);
+          o.day=s.querySelector('.tsday').textContent; o.al2=(s.querySelector('.tsafe .tsal')||{}).textContent||'';
+          /* διάρκεια: ξαναϋπολογίζεται στο ▶ */
+          [...s.querySelectorAll('.tsseg .chip')].find(x=>/^4 /.test(x.textContent)).click(); await W(100); o.big=s.querySelector('.tsbig').textContent; o.bigHidden=s.querySelector('.tsbig').hidden;
+          /* διακόπτης κλειστός → κόκκινη γραμμή */ const sw=s.querySelector('.tsafe .tscsw input'); sw.click(); await W(100); o.off=(s.querySelector('.tsafe .tsoff')||{}).textContent||''; sw.click(); await W(100);
+          /* πάνελ «Ψάρεμα» και πίσω */ s.querySelector('.tsfish').click(); await W(200); o.fishP=!s.querySelector('.tsp-fish').hidden&&s.querySelector('.tsmain').hidden&&s.querySelector('.tsfoot').hidden; o.fishT=s.querySelector('header h2').textContent; s.querySelector('.tsp-fish .tsdone').click(); await W(200); o.back=!s.querySelector('.tsmain').hidden;
+          /* κανόνας σήματος → πάνελ με τον πλήρη κανόνα */ s.querySelector('.tsafe .tsrule').click(); await W(200); o.full2=(s.querySelector('.tsrulefull')||{}).textContent||''; s.querySelector('.tsp-more .tsdone').click(); await W(150);
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:1500])
+        EL=_lg=='el'
+        check('m-tripstart-one ('+_lg+'): φύλλο όλου του ύψους, ▶ ορατό στερεωμένο κάτω χωρίς κύλιση ('+str(_vp[0])+'×'+str(_vp[1])+')· τίτλος «'+('Έξοδος' if EL else 'Trip')+'»· πορτοκαλί μόνο το ▶ · ≥13 px · χωρίς οριζόντια κύλιση',
+              o['full'][0]>=o['full'][1]-20 and o['goVis'] and o['scroll']<=2 and o['title']==('Έξοδος' if EL else 'Trip') and o['orange']==0 and o['minFs']>=13 and not o['ovf'], o)
+        check('m-tripstart-one ('+_lg+'): Σκάφος → «📍 '+('Πρόγνωση' if EL else 'Forecast')+': <σημείο> · '+('θάλασσα' if EL else 'sea')+' ›» (ποτέ «Here (land)»)· «ΨΑΡΕΜΑ ΚΑΙ ΕΡΓΑΛΕΙΑ» · «ΜΕ ΤΗΝ ΕΝΑΡΞΗ · ΣΟΥΖΑΝΑ» + «Telegram συνδεδεμένο ✓» · «ΩΩ:ΛΛ αν δεν γυρίσεις (επιστροφή + 15′)» · «ή 90′ χωρίς σήμα και χωρίς απάντηση ›» · όρια όλη την έξοδο',
+              o['pt'].startswith('Πρόγνωση: ' if EL else 'Forecast: ') and (('θάλασσα' if EL else 'sea') in o['pt']) and 'land' not in o['pt'] and o['cap']==('ΨΑΡΕΜΑ ΚΑΙ ΕΡΓΑΛΕΙΑ' if EL else 'FISHING AND GEAR') and 'ΣΟΥΖΑΝΑ' in o['hd'] and 'Telegram' in o['badge']
+              and re.search(r'\d\d:\d\d (αν δεν γυρίσεις|if you are not back)',o['al']) and ('15′' in o['al']) and ('90′ χωρίς σήμα και χωρίς απάντηση' if EL else '90′ no signal and no answer') in o['rule'] and re.search(r'(όλη την έξοδο|whole trip|Εκτός ορίων|Over your limits|Παλιά|Old)',o['cond']), o)
+        check('m-tripstart-one ('+_lg+'): ακριβής ώρα 02:30 (πριν από τώρα) → «'+('ΑΥΡΙΟ' if EL else 'TOMORROW')+' · '+('σε' if EL else 'in')+' Νώ ΛΛ′» και ειδοποίηση «'+('αύριο' if EL else 'tomorrow')+' 02:45»· πίσω σε «4 ώ» → μεγάλη ώρα ξανά · διακόπτης κλειστός → «⛔ '+('Χωρίς ειδοποίηση' if EL else 'No alert')+'…» · πάνελ Ψάρεμα/κανόνα με «Έτοιμο» και πλήρη κανόνα (15′ στο Telegram σου)',
+              o['day'].startswith('ΑΥΡΙΟ' if EL else 'TOMORROW') and (' σε ' if EL else ' in ') in o['day'] and o['al2'].startswith(('αύριο 02:45' if EL else 'tomorrow 02:45')) and not o['bigHidden'] and re.match(r'\d\d:\d\d$',o['big'])
+              and o['off'].startswith('⛔') and o['fishP'] and o['fishT']==('Ψάρεμα και εργαλεία' if EL else 'Fishing and gear') and o['back'] and ('15′' in o['full2'] and 'Telegram' in o['full2']), o)
+        # διάρκεια στο ▶: άνοιγμα 16:39, ▶ 17:00 → επιστροφή 21:00 (4 ώ από το ▶)
+        o2=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); const s=top(); [...s.querySelectorAll('.tsseg .chip')].find(x=>/^4 /.test(x.textContent)).click(); await W(50); return Date.now(); }""")
+        pg.clock.fast_forward(21*60*1000); pg.wait_for_timeout(300)
+        o3=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); const s=top(); const t0=Date.now(); s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go|GPS/.test(bg.textContent)){ [...bg.querySelectorAll('button.btn')][0].click(); await W(1200); }
+          const st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); return [!!st.active, Math.round((st.due-t0)/60000), st.sil, Object.keys(st).filter(k=>/^(due|sil|prof|route|noAlert|target|targets|lure)$/.test(k)).sort()]; }""")
+        check('m-tripstart-one ('+_lg+'): η διάρκεια ξαναϋπολογίζεται στο ▶ (άνοιγμα, ▶ 21′ αργότερα → επιστροφή = ▶ + 4 ώρες) · ίδιο payload (due/sil/prof/…) · χωρίς σφάλματα JS',
+              o3[0] and abs(o3[1]-240)<=1 and o3[2]==90 and 'due' in o3[3] and not pg._errs, [o3,pg._errs])
+        c.close()
+    # GPS κλειστό: γραμμή «⚠ GPS κλειστό · χωρίς θέση · Άνοιγμα ›», όρια γκρι χωρίς ✓, το ▶ ξαναρωτά και δεν μπλοκάρει
+    c=ctx(b,lang='el'); c.clear_permissions(); c.add_init_script("""Object.defineProperty(navigator,'permissions',{value:{query:()=>Promise.resolve({state:'denied'})}});if(!sessionStorage.__t2){sessionStorage.__t2=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}""")
+    pg=page(c); pg.set_viewport_size({'width':360,'height':800}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    g=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; };
+      const fc=await PF.getForecast(35.0,33.3,undefined,{days:2}); AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.tripStart(); await W(1500); const s=top(); const gl=s.querySelector('.tsgps');
+      const bd=s.querySelector('.body'); const o={gps:gl&&!gl.hidden?gl.textContent.replace(/\u00a0/g,' '):'', cond:(s.querySelector('.tsafe .tcond')||{}).textContent||'', vp:[innerWidth,innerHeight], gscroll:bd.scrollHeight-bd.clientHeight}; s.querySelector('.tgo').click(); await W(700); const a=top(); o.ask=a&&a!==s?a.textContent:''; o.active=!!JSON.parse(localStorage.getItem('alkyon-safe')||'{}').active; return o; }""")
+    check('m-tripstart-one: GPS κλειστό → «⚠ GPS κλειστό · χωρίς θέση · Άνοιγμα ›», όρια «ⓘ Όρια: θα ελεγχθούν με GPS» (ποτέ ✓)· το ▶ ρωτά «Έναρξη χωρίς GPS» αντί να ξεκινήσει σιωπηλά',
+          'GPS κλειστό · χωρίς θέση' in g['gps'] and 'Άνοιγμα' in g['gps'] and 'θα ελεγχθούν με GPS' in g['cond'] and '✓' not in g['cond'] and 'Έναρξη χωρίς GPS' in g['ask'] and not g['active'], g)
+    check('m-tripstart-one: GPS κλειστό (γραμμή GPS + γκρι όρια) → η σελίδα χωράει ακόμα χωρίς scroll ('+'×'.join(map(str,g['vp']))+')', g['gscroll']<=2, g)
+    c.close()
 
     b.close()
 

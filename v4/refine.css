@@ -1107,3 +1107,75 @@ body.light .pwc .atl{stroke:#B5541C}body.light .pwc .afl{stroke:#2F6FA8}
 .fcanxw{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:0;font:600 14px/1.35 var(--font);color:var(--ink)}
 .fcanxw .xd{color:var(--ink-3)}.fcanxw .xs{color:var(--gate-warn);font-weight:800}.fcanxw .xs.red{color:var(--gate-no-ink)}
 body.light .fcanxw .xs{color:var(--gate-warn)}
+/* ---------- m-tripstart-one (mockup v12, Dinos 18/12): Έναρξη σε μία σελίδα, φύλλο όλου του ύψους, ▶ στερεωμένο κάτω ----------
+   Κανόνας επιλογής (Design System, 18/12): επιλογή = navy περίγραμμα 2 px + ✓ + απαλό φόντο (ink 9 % πάνω στο surface). Πορτοκαλί ΜΟΝΟ στο ▶. */
+.sheet.tsfull{height:calc(100dvh - 10px - env(safe-area-inset-top,0px));max-height:none}
+.sheet.tsfull .body{display:flex;flex-direction:column;padding-bottom:0;flex:1;min-height:0}
+.tsone{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.tsone .tsmain,.tsone .tspanel{display:flex;flex-direction:column;gap:10px}
+.tsone .tsmain[hidden],.tsone .tspanel[hidden],.tsone .tsfoot[hidden]{display:none}
+.tsone .tsfoot{position:sticky;bottom:0;margin-top:auto;padding:10px 0 calc(12px + var(--safe-b,0px));background:var(--bg);z-index:2}
+.tsone .tsfoot .tgo{min-height:58px;font-size:19px;font-weight:800;border-radius:16px}
+.tsone .tspt svg{width:15px;height:15px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+.tsone .tspt{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font:600 15px/1.3 var(--font);color:var(--ink-2);text-align:left}
+.tsone .tstype{margin:0}
+.tsone .tptype{display:grid;grid-template-columns:1fr .8fr .8fr 1.45fr;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+.tsone .tptype .tpb{min-height:44px;border:0;border-radius:11px;background:transparent;box-shadow:none;font:500 14px/1.1 var(--font);color:var(--ink);padding:0 2px;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:4px}
+.tsone .tptype .tpb i{display:none}
+.tsone .tptype .tpb[aria-checked=true]{background:color-mix(in srgb,var(--ink) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
+.tsone .tptype .tpb[aria-checked=true] span::before{content:'✓ '}
+.tsone .tscard{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px;border:0;border-radius:20px;background:var(--surface);color:var(--ink);text-align:left;font-family:var(--font);box-shadow:none}
+.tsone .tsfish{flex-direction:row;align-items:center;gap:12px;cursor:pointer}
+.tsone .tsfx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tsone .tscap,.tsone .tschd{font:700 13px/1.3 var(--font);letter-spacing:.06em;color:var(--ink-2)}
+.tsone .tsfsp{font:700 17px/1.3 var(--font)}
+.tsone .tsfix{font:700 14px/1.3 var(--font);color:var(--idx-text,#0B5C70)}
+.tsone .tsfgr{font:500 14px/1.3 var(--font);color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsone .tschev{flex:none;font-size:26px;color:var(--ink-2)}
+.tsone .tsretr{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}
+.tsone .tsretl{font:500 15px var(--font);color:var(--ink-2)}
+.tsone .tsbig{min-height:44px;padding:0 2px;border:0;background:none;font:800 30px/1 var(--font);color:var(--ink);text-decoration:underline dotted var(--line);text-underline-offset:6px;font-variant-numeric:tabular-nums}
+.tsone .tsret .ttime{display:contents}
+.tsone .tsret .ttime input[type=time]{font:800 26px var(--font);min-height:44px;padding:0 6px;border-radius:12px;border:2px solid var(--ink);background:var(--surface);color:var(--ink)}
+.tsone .tsret .ttime input[hidden]{display:none}
+.tsone .tsday{font:500 14px var(--font);color:var(--ink-2)}
+.tsone .tsday.tmw{font-weight:800;color:var(--ink);background:color-mix(in srgb,var(--ink) 12%,var(--surface));border-radius:8px;padding:2px 6px}
+.tsone .tsseg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,var(--surface));margin:0}
+.tsone .tsseg .chip{min-height:44px;margin:0;padding:0 2px;border:0;border-radius:10px;background:transparent;box-shadow:none;font:500 15px var(--font);color:var(--ink);justify-content:center}
+.tsone .tsseg .chip[aria-pressed=true]{background:color-mix(in srgb,var(--ink) 9%,var(--surface));box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
+.tsone .tsseg .chip[aria-pressed=true]:not(.tsclk)::before{content:'✓'}
+.tsone .tsseg .tsclk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.tsone .tcontact.tsafe{background:var(--surface);border-radius:20px;padding:12px 14px 6px}
+.tsone .tsafe .tci{background:none!important;color:var(--ink)!important;width:28px;height:28px}
+.tsone .tsafe .tx{position:relative}
+.tsone .tsafe .tshd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-right:62px;min-height:32px}
+.tsone .tsafe .tsbadge{font:600 13px var(--font);color:var(--good-ink);background:var(--good-bg,#DDF2E7);border-radius:999px;padding:1px 8px}
+.tsone .tsafe .tscsw{position:absolute;right:0;top:0;margin:0;min-height:32px}
+.tsone .tsafe .tscsw .tscswl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tsone .tsafe .tscsw input{appearance:none;-webkit-appearance:none;width:52px!important;min-width:52px;height:32px!important;padding:0;border:0;border-radius:16px;background:var(--ink-3);position:relative;margin:0;cursor:pointer;flex:none}
+.tsone .tsafe .tscsw input::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s;transform:none!important}
+.tsone .tsafe .tscsw input:checked{background:var(--ink)}
+.tsone .tsafe .tscsw input:checked::after{left:24px}
+:root[data-theme=dark] .tsone .tsafe .tscsw input:checked::after,:root.night .tsone .tsafe .tscsw input:checked::after{background:var(--bg)}
+.tsone .tsafe .tsal{font:700 16px/1.3 var(--font)!important}
+.tsone .tsafe .tsalx{font:500 13.5px var(--font);color:var(--ink-2);white-space:nowrap}
+.tsone .tsafe .tsalS{display:none}
+/* m-tripstart-one: στα στενά (≤ 380 px) «(+15′)» αντί για «(επιστροφή + 15′)» και πιο σφιχτή κεφαλίδα, ώστε η κάρτα να μη σπάει σε δύο γραμμές */
+@media (max-width:380px){.tsone .tsafe .tsalL{display:none}.tsone .tsafe .tsalS{display:inline}.tsone .tschd{letter-spacing:.01em}}
+.tsone .tsafe .tsrule{min-height:36px!important;display:flex!important;align-items:center;font:500 14px/1.3 var(--font)!important;color:var(--ink-2)!important;background:none;border:0}
+.tsone .tsafe .tsoff{font:800 16px/1.3 var(--font)!important;color:var(--poor)!important}
+.tsone .tsgps{display:flex;align-items:center;gap:8px;min-height:44px;margin:6px 0 0;padding:0 10px;border:0;border-radius:12px;background:var(--fair-bg,#FBEFD2);color:var(--fair-ink);font:700 14px var(--font);text-align:left;width:100%}
+.tsone .tsgps[hidden]{display:none}
+.tsone .tsgps .tsgpst{flex:1}.tsone .tsgps .tsgpsa{color:var(--ink)}
+.tsone .tsafe .tcond{margin:4px 0 0;padding:8px 0;border-top:1px solid var(--line);border-radius:0;background:none;font:500 13.5px/1.35 var(--font)}
+.tsone .tsafe .tcond b{display:block;font:700 15px/1.3 var(--font)}
+.tsone .tsafe .tcond.ok b{color:var(--good-ink)}.tsone .tsafe .tcond.warn b{color:var(--fair-ink)}
+.tsone .tsafe .tcond.nogps b,.tsone .tsafe .tcond.old b{color:var(--ink-2)}
+.tsone .tsafe .tcond .tcv{color:var(--ink-2)}
+.tsone .tsnight{display:flex;align-items:center;min-height:40px;margin:0;border-top:1px solid var(--line);font:500 14px var(--font);color:var(--ink-2)}
+.tsone .tsnight[hidden]{display:none}
+.tsone .tspanel .tsdone{position:sticky;bottom:calc(8px + var(--safe-b,0px));min-height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font:800 17px var(--font);border:0;margin-top:6px}
+.tsone .tsrulefull{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface);font:500 14px/1.45 var(--font)}
+@media (max-height:820px){.tsone,.tsone .tsmain{gap:8px}.tsone .tscard,.tsone .tcontact.tsafe{padding:10px 12px}.tsone .tcontact.tsafe{padding-bottom:4px}.tsone .tsbig{font-size:28px}.tsone .tsafe .tcond{padding:6px 0}.tsone .tsafe .tsrule{min-height:32px!important}.tsone .tsnight{min-height:34px}.tsone .tsfoot{padding-top:8px}.tsone .tsfoot .tgo{min-height:54px}.tsone .tsafe .tsal{font-size:15px!important}.tsone .tsafe .tsalx{font-size:13px}}
+/* m-tripstart-one: με GPS κλειστό (γραμμή GPS + γκρι όρια) η κάρτα ασφάλειας ψηλώνει· σφίγγουν τα κενά ώστε 390×844 και 360×800 να χωρούν χωρίς scroll. Αφή ≥ 44 px μένει. */
+@media (max-height:900px){.tsone:has(.tsgps:not([hidden])),.tsone:has(.tsgps:not([hidden])) .tsmain{gap:6px}.tsone:has(.tsgps:not([hidden])) .tscard{padding:8px 12px}.tsone:has(.tsgps:not([hidden])) .tcontact.tsafe{padding:8px 12px 2px}.tsone:has(.tsgps:not([hidden])) .tsafe .tcond{padding:5px 0;margin-top:2px}.tsone:has(.tsgps:not([hidden])) .tsnight{min-height:30px}.tsone:has(.tsgps:not([hidden])) .tsgps{margin-top:4px}.tsone:has(.tsgps:not([hidden])) .tsafe .tsrule{min-height:30px!important}.tsone:has(.tsgps:not([hidden])) .tsfoot{padding-top:6px}}
