@@ -1833,3 +1833,13 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tripcard .tcline{display:block;margin:8px 0 0;padding:0;text-align:left;font:700 14px/1.35 var(--font);text-decoration:none}
 .tripcard .tcline.ok{color:var(--gate-ok)}
 .tripcard .tcline.warn{color:var(--gate-warn)}
+/* m-tripstart-a: κάρτα ασφάλειας με διακόπτη και πραγματική κατάσταση */
+.tcontact.tsafe{align-items:flex-start;cursor:default}
+.tsafe .tx{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.tsafe .tscsw{display:flex;align-items:center;gap:10px;font:700 15px/1.3 var(--font);color:var(--ink)}
+.tsafe .tx .tsl{display:block;text-align:left;font:600 14px/1.35 var(--font);padding:0;margin:0;min-height:0;height:auto;white-space:normal;overflow:visible}
+.tsafe .tsclines{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.tsafe .tx .tsl.ok{color:var(--ink)}
+.tsafe .tx .tsl.off{color:var(--ink-2)}
+.tsafe .tx .tsl.warn{color:var(--gate-warn)}
+.tsil{margin-top:4px}

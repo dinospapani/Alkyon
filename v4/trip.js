@@ -565,21 +565,38 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var tp0=ls.get('alkyon-trip-prof-last',null), tProf=B.PROF[tp0]?tp0:(B.profBase?B.profBase():B.prof()), tpRow=h('div',{class:'tptype',role:'radiogroup','aria-label':T('Από πού ψαρεύεις;','Where are you fishing from?')});
   function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ if(tProf===k) return; tProf=k; tpDraw(); typeParts(); }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:B.PROF[k]})); })); }
   tpDraw();
-  function setDur(hrs){ var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); try{ tmPaint(); }catch(e){} [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); damDraw(); }
+  var durSel=4, tmManual=false; /* m-tripstart-a (§2): η ώρα επιστροφής υπολογίζεται στο ▶ (τώρα + διάρκεια), όχι στο άνοιγμα της φόρμας */
+  function dueNow(){ if(!tmManual&&durSel) return Date.now()+durSel*3600000; return tm.value?toMs(tm.value):0; }
+  function setDur(hrs){ durSel=hrs; tmManual=false; var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); try{ tmPaint(); }catch(e){} [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); damDraw(); }
   [2,3,4,6,8].forEach(function(x){ chips.append(h('button',{type:'button',class:'chip',data:{h:x},text:x+T(' ώρες',' h'),onclick:function(){ setDur(x); }})); }); setDur(4);
-  tm.addEventListener('input',function(){ [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed','false'); }); damDraw(); });
+  tm.addEventListener('input',function(){ tmManual=true; durSel=0; [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed','false'); }); damDraw(); try{ scPaint(); }catch(e){} });
   /* v31z530: χωρίς αυτόματη συμπλήρωση του browser (έβαζε το όνομα του χρήστη)· παλιά τιμή που είναι όνομα ανθρώπου αγνοείται */
   var rv=String((o&&o.where)||d.route||'').trim(), ses=(B.cloud&&B.cloud.session&&B.cloud.session())||{}, bad=[ses.name,ses.email,d.name,d.contactName,(d.contact&&d.contact.name)].filter(Boolean).map(function(x){ return String(x).trim().toLowerCase(); });
   if(rv&&bad.indexOf(rv.toLowerCase())>=0) rv='';
   var rt=h('input',{type:'text',maxlength:'80',value:rv,placeholder:T('Πού πας; (προαιρετικό) π.χ. Πωμός','Where? (optional) e.g. Pomos'),autocomplete:'off',autocapitalize:'sentences',name:'alk-trip-where',enterkeyhint:'done',spellcheck:'false'});
-  var sil=h('select',{class:'select'}); [[0,T('Χωρίς','Off')],[30,T('Μετά από 30 λεπτά','After 30 minutes')],[60,T('Μετά από 60 λεπτά','After 60 minutes')],[90,T('Μετά από 90 λεπτά','After 90 minutes')]].forEach(function(o){ sil.append(h('option',{value:String(o[0]),text:o[1]})); }); sil.value=String(d.sil!=null?d.sil:60);
+  /* m-tripstart-a (brief m-tripstart §4, Dinos 17/12 18:43): «Απώλεια σήματος» chips 60′ / 90′ / 120′ / Όχι. Προεπιλογή ανά τύπο (Σκάφος 90′, Ακτή/Λίμνη 60′, Ψαροντούφεκο Όχι)·
+     ό,τι διάλεξες σε έναν τύπο θυμάται για τον ίδιο τύπο (silBy)· παλιά τιμή 30′ κρατιέται ως «30′» μέχρι να αλλάξει. Ίδιο πεδίο sil στον server. */
+  var SILD={boat:90,shore:60,lake:60,spear:0}, silTouched=false, silRow=h('div',{class:'chips lchips tsil',role:'radiogroup','aria-label':T('Απώλεια σήματος','Lost signal')}), sil={value:'0'};
+  function silDef(tp){ var by=d.silBy||{}; if(by[tp]!=null) return +by[tp]; if(d.sil===30) return 30; return SILD[tp]!=null?SILD[tp]:60; }
+  function silDraw(){ var opts=[60,90,120,0]; if(+sil.value===30) opts.unshift(30); silRow.replaceChildren.apply(silRow,opts.map(function(m){ return h('button',{type:'button',class:'chip',role:'radio','aria-checked':String(+sil.value===m),'aria-pressed':String(+sil.value===m),text:m?m+'′':T('Όχι','No'),onclick:function(){ sil.value=String(m); silTouched=true; silDraw(); try{ scPaint(); }catch(e){} }}); })); }
   var nt=h('input',{type:'checkbox',checked:true}), gpAuto=ls.get('alkyon-gps-auto','0')==='1', gp=h('input',{type:'checkbox',checked:gpsOn()||gpAuto});
   var c=hasContact(d), logged=!!Cl(), ex=null, lb=null, lsg=null; /* trip-type-form: χτίζονται στο typeParts() με τον τύπο της εξόδου */
   /* απλή μορφή: επαφή σε μία γραμμή, πότε γυρνάς, πού πας, ειδοποίηση· τα υπόλοιπα στο «Περισσότερα» */
   var SH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
-  var info=h('button',{type:'button',class:'tcontact'+(contactLine(d).ok?' ok':' warn'),onclick:function(){ if(B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }},h('span',{class:'tci',html:SH}),
-    h('span',{class:'tx'},h('b',{text:c?T('Επαφή ασφαλείας: ','Safety contact: ')+(d.name||d.phone||d.email||(d.tgLinked?'Telegram':'')):T('Χωρίς επαφή ασφαλείας','No safety contact')}),
-      h('small',{text:contactLine(d).t})));   /* m-safety-ui: «✓ θα ειδοποιηθεί» μόνο με Telegram/email + λογαριασμό */
+  /* m-tripstart-a (brief §3): μία κάρτα ασφάλειας με διακόπτη και τις δύο αιτίες με την ΠΡΑΓΜΑΤΙΚΗ κατάσταση (Ε1: χωρίς δικό σου Telegram ο έλεγχος σήματος δεν τρέχει· Ε6: κλειστός διακόπτης = καμία ειδοποίηση) */
+  function openContact(){ if(B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }
+  var scBody=h('div',{class:'tsclines'}), scSw=h('label',{class:'tg tscsw'},nt,h('span',{class:'tscswl'}));
+  var info=h('div',{class:'tcontact tsafe'},h('span',{class:'tci',html:SH}),h('div',{class:'tx'},scSw,scBody));
+  function scPaint(){ var nm=d.name||T('η επαφή σου','your contact'), cl=contactLine(d), lines=[];
+    scSw.hidden=!(logged&&c); scSw.querySelector('.tscswl').textContent=T('Ειδοποίηση επαφής: ','Alert contact: ')+nm;
+    if(!logged){ lines.push(h('small',{text:cl.t})); }
+    else if(!c){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn',text:T('Χωρίς επαφή ασφαλείας · όρισε ›','No safety contact · set one ›'),onclick:openContact})); }
+    else if(!nt.checked){ lines.push(h('small',{class:'tsl off',text:nm+T(' ΔΕΝ θα ειδοποιηθεί σε αυτή την έξοδο · το SOS λειτουργεί',' will NOT be alerted on this trip · SOS still works')})); }
+    else if(!chanOk(d)){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn',text:T('✗ Η επαφή δεν έχει Telegram ή email: δεν ειδοποιείται αυτόματα · Ρύθμιση ›','✗ Your contact has no Telegram or email: not alerted automatically · Set up ›'),onclick:openContact})); }
+    else { var due=dueNow(); lines.push(h('small',{class:'tsl ok',text:'• '+T('αν δεν γυρίσεις έως ','if you are not back by ')+(due?hm(due+15*60000):'—')+T(' (15′ μετά την ώρα σου)',' (15′ after your time)')}));
+      var sv=+sil.value||0; if(sv>0) lines.push(d.selfLinked?h('small',{class:'tsl ok',text:'• '+T('αν χαθεί το σήμα ','if the signal is lost for ')+sv+T('′ και δεν απαντήσεις στο Telegram','′ and you do not answer on Telegram')}):h('button',{type:'button',class:'linkbtn tsl off',text:T('Απώλεια σήματος: θέλει σύνδεση του δικού σου Telegram ›','Lost signal: needs your own Telegram connected ›'),onclick:openContact})); }
+    scBody.replaceChildren.apply(scBody,lines); info.classList.toggle('ok',!!(logged&&c&&nt.checked&&chanOk(d))); info.classList.toggle('warn',!(logged&&c&&nt.checked&&chanOk(d))); }
+  nt.addEventListener('change',scPaint);
   var tmOut=h('b',{class:'ttout','aria-live':'polite'});   /* m-safety-ui: 24ωρη ώρα με «Σήμερα / Αύριο» και πόσο μακριά (το πεδίο ώρας του κινητού μπορεί να δείχνει 12ωρο «12:57 AM») */
   function tmPaint(){ var v=/^(\d\d):(\d\d)$/.exec(tm.value||''); if(!v){ tmOut.textContent=''; return; } var n=new Date(), t=new Date(n.getFullYear(),n.getMonth(),n.getDate(),+v[1],+v[2]).getTime(); if(t<=Date.now()) t+=864e5; var m=Math.round((t-Date.now())/60000); tmOut.textContent=dueTxt(t)+' · '+Math.floor(m/60)+' h '+B.pad(m%60)+'′'; }
   tm.addEventListener('input',tmPaint); setTimeout(tmPaint,0);
@@ -613,20 +630,21 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     lureW.replaceChildren.apply(lureW,[lsg?lsg.el:null,lb?h('details',{class:'tmore tlure'},h('summary',{text:T('Τεχνητά (προαιρετικό)','Lures (optional)')}),lb.el):null].filter(Boolean)); lureW.hidden=!lureW.firstChild;
     exW.replaceChildren.apply(exW,ex?ex.nodes:[]);
     if(pestEl) pestEl.hidden=!(tProf==='boat'||tProf==='shore');
+    if(!silTouched){ sil.value=String(silDef(tProf)); silDraw(); } try{ scPaint(); }catch(e){}
     tgDraw(); damDraw(); if(pcLink&&pcLink.refresh) pcLink.refresh(); }
   var pcLink=null; typeParts();
   var tgRow=h('div',{class:'fld tgfld'},h('span',{},T('Τι ψάχνεις; (προαιρετικό, έως 4)','What are you after? (optional, up to 4)'),tgN),tgChips);
   var more=h('details',{class:'tmore'},h('summary',{text:T('Περισσότερες ρυθμίσεις','More settings')}),
-    h('label',{class:'fld'},h('span',{text:T('Αν χαθεί η επαφή με το κινητό','If contact with the phone is lost')}),sil,h('small',{text:T('Αν το κινητό σταματήσει να στέλνει σήμα για τόσο χρόνο, σε ρωτά στο Telegram και μετά ειδοποιεί την επαφή.','If the phone stops sending a signal this long, it asks you on Telegram, then alerts your contact.')})),
+    h('div',{class:'fld'},h('span',{text:T('Αν χαθεί το σήμα του κινητού','If the phone signal is lost')}),silRow,h('small',{text:T('«Όχι» = μόνο αν αργήσεις. Το σήμα έρχεται από το κινητό, όχι από το ρολόι.','“No” = only if you are late. The signal comes from the phone, not the watch.')}),h('small',{text:T('Αν το κινητό σταματήσει να στέλνει σήμα για τόσο χρόνο, σε ρωτά στο Telegram και μετά ειδοποιεί την επαφή.','If the phone stops sending a signal this long, it asks you on Telegram, then alerts your contact.')})),
     exW);
   /* 1.8.31: έξω από τις «Περισσότερες ρυθμίσεις», για να φαίνεται */
   var gpRow=h('div',null,h('label',{class:'tg'},gp,h('span',{text:T('Καταγραφή διαδρομής GPS (περισσότερη μπαταρία)','Record GPS route (uses more battery)')})),gpAuto?h('p',{class:'trhint warn',text:T('Την προηγούμενη φορά το κινητό δεν έδωσε άδεια θέσης και η καταγραφή έκλεισε. Την άνοιξα ξανά: αν σε ρωτήσει το κινητό, πάτα «Να επιτρέπεται».','Last time the phone did not allow location and recording turned off. Ticked again: if the phone asks, tap “Allow”.')}):null);
   var go=h('button',{class:'btn pri full tgo',type:'button',text:'▶ '+T('Έναρξη εξόδου','Start trip'),onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf);
-    var args={prof:tProf,due:toMs(tm.value),route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null};
+    var dueA=dueNow(); d=load(); var sb=Object.assign({},d.silBy||{}); sb[tProf]=+sil.value||0; d.silBy=sb; save(d); var args={prof:tProf,due:dueA,route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null};
     if(!Cl()&&bgDue()) beforeGo(args); else start(args); }});
   var body=h('div',{class:'bform tstart'},info,(pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; }):null) /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου */,h('div',{class:'fld'},h('span',{text:T('Πόση ώρα θα λείψεις;','How long will you be out?')}),chips,tmRow),damEl,h('label',{class:'fld twhere','aria-label':T('Πού πας (προαιρετικό)','Where (optional)')},rt),tgRow,
-    c?h('label',{class:'tg'},nt,h('span',{text:T('Ειδοποίηση της επαφής μου σε αυτή την έξοδο','Alert my contact on this trip')})):null,B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
+B.liveToggle?B.liveToggle():null,gpRow,lureW,more,go);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); body.insertBefore(pestEl,go); } }catch(e){}
   body.insertBefore(h('div',{class:'fld'},h('span',{text:T('Από πού ψαρεύεις;','Where are you fishing from?')}),tpRow),body.firstChild);   /* trip-type: πρώτο στη φόρμα */

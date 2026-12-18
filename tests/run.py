@@ -8637,6 +8637,37 @@ with sync_playwright() as p:
         check('m-lure-bag (%s): έναρξη εξόδου: πάτημα «👜 Βαθιά» → μόνο Jig A + Egi C (όχι Popper B)'%_lg,
               o['bagChip'] and len(o['before'])==3 and sorted(x.split(' ·')[0] for x in o['after'])==['Egi C','Jig A'], o)
         check('m-lure-bag (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+    # m-tripstart-a (brief m-tripstart §2–§4, Dinos 17/12 18:43): κάρτα ασφάλειας με διακόπτη + πραγματική κατάσταση, σήμα 60/90/120/Όχι ανά τύπο, ώρα επιστροφής στο ▶
+    print('# m-tripstart-a: κάρτα ασφάλειας, σήμα ανά τύπο, ώρα στο ▶')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__ta){sessionStorage.__ta=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:false,selfLinked:false}));}")
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          AK.tripStart(); await W(1300); let s=top(); const card=s.querySelector('.tsafe'); o.card=card?card.textContent:'';
+          const sil=()=>[...s.querySelectorAll('.tsil .chip')].map(x=>x.getAttribute('aria-checked')==='true'?'['+x.textContent+']':x.textContent).join(' ');
+          o.boat=sil(); const tp=[...s.querySelectorAll('.tpb')]; const sh=tp.find(x=>/Στεριά|Shore/.test(x.textContent)); sh.click(); await W(300); o.shore=sil();
+          const sp=tp.find(x=>/Ψαροντούφεκο|Spear/.test(x.textContent)); sp.click(); await W(300); o.spear=sil(); tp.find(x=>/Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300);
+          o.chk=!s.querySelector('.tsafe .tscsw').hidden; const cb=s.querySelector('.tsafe input[type=checkbox]'); cb.click(); await W(100); o.off=s.querySelector('.tsafe').textContent; cb.click(); await W(100);
+          [...s.querySelectorAll('.chips .chip')].find(x=>/^2 /.test(x.textContent)).click(); await W(100); const t0=Date.now(); window.__t0=t0;
+          s.querySelector('.tgo').click(); await W(1500); const bg=top(); if(bg&&/Πριν φύγεις|Before you go/.test(bg.textContent)){ [...bg.querySelectorAll('button')].pop().click(); await W(800); }
+          const st=JSON.parse(localStorage.getItem('alkyon-safe')||'{}'); o.st=[st.active,st.sil,st.noAlert,Math.round((st.due-t0)/60000),st.silBy];
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:800])
+        el=_lg=='el'
+        check('m-tripstart-a (%s): χωρίς λογαριασμό → «✗ Χωρίς λογαριασμό», χωρίς διακόπτη'%_lg, ('Χωρίς λογαριασμό' if el else 'No account') in o['card'] and not o['chk'], o)
+        check('m-tripstart-a (%s): σήμα: Σκάφος [90′], Στεριά [60′], Ψαροντούφεκο [Όχι]'%_lg, '[90′]' in o['boat'] and '[60′]' in o['shore'] and ('[Όχι]' if el else '[No]') in o['spear'], o)
+        check('m-tripstart-a (%s): ▶ με «2 ώρες» → due = τώρα + 120′ (στο πάτημα), sil 90, silBy.boat 90'%_lg, o['st'][0] and o['st'][1]==90 and abs(o['st'][3]-120)<=1 and o['st'][4]=={'boat':90}, o)
+        o2=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), shut=()=>document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); });
+          AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; }; AK.cloud.rest=function(){ return Promise.resolve({ok:true,json:()=>Promise.resolve([])}); };
+          const run=async(st)=>{ shut(); await W(300); localStorage.setItem('alkyon-safe',JSON.stringify(st)); AK.tripStart(); await W(1100); const s=top(); const c=s.querySelector('.tsafe'); return c?[...c.querySelectorAll('.tsl,small')].map(x=>x.textContent).join(' | '):''; };
+          o.on=await run({name:'Μαρία',email:'m@x.com'}); const s=top(); s.querySelector('.tsafe input[type=checkbox]').click(); await W(100); o.off=[...s.querySelectorAll('.tsafe .tsl')].map(x=>x.textContent).join(' | ');
+          o.self=await run({name:'Μαρία',email:'m@x.com',selfLinked:true}); o.phone=await run({name:'Μαρία',phone:'+35799000000'}); o.none=await run({}); shut();
+          return o; }""")
+        print('   ',_lg,json.dumps(o2,ensure_ascii=False)[:900])
+        check('m-tripstart-a (%s): με λογαριασμό: «• αν δεν γυρίσεις έως ΩΩ:ΛΛ (15′…)» + γκρι «θέλει σύνδεση Telegram»· διακόπτης κλειστός → «ΔΕΝ θα ειδοποιηθεί · SOS»· δικό Telegram → «αν χαθεί το σήμα 90′»· μόνο τηλέφωνο → ✗· χωρίς επαφή → «όρισε ›»'%_lg,
+              re.search(r'• (αν δεν γυρίσεις έως|if you are not back by) \d\d:\d\d',o2['on']) and ('θέλει σύνδεση' if el else 'needs your own Telegram') in o2['on'] and ('ΔΕΝ θα ειδοποιηθεί' if el else 'will NOT be alerted') in o2['off'] and ('σήμα 90′' if el else 'for 90′') in o2['self']
+              and o2['phone'].startswith('✗') and ('όρισε' if el else 'set one') in o2['none'], o2)
+        check('m-tripstart-a (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
