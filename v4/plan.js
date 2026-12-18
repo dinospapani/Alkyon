@@ -86,7 +86,7 @@ function scGet(id){ return id?scAll().filter(function(s){ return s.id===id; })[0
 function profName(k){ return (PROFS.filter(function(x){ return x[0]===k; })[0]||[])[1]||''; }
 function techNm(k){ try{ return k&&B.lureTripTech?B.lureTripTech.name(k)||'':''; }catch(e){ return ''; } }
 function kmBetween(a,b){ var R=6371, r=Math.PI/180, dl=(b.lat-a.lat)*r, dn=(b.lon-a.lon)*r, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(x))); }
-var GEN=/^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point)$/;
+var GEN=/^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο πρόγνωσης|Forecast point|Σημείο|Point)$/;
 /* σύντομο όνομα τόπου: όνομα που έδωσες / σημείο σου / γνωστό μέρος· ποτέ συντεταγμένες στο όνομα */
 function placeShort(pl){ if(!pl) return ''; if(pl.name&&!GEN.test(pl.name)) return pl.name; var n=''; try{ n=B.placeName?B.placeName({name:'',lat:pl.lat,lon:pl.lon}):''; }catch(e){} n=String(n||'').replace(/^(Κοντά: |Near )/,''); return /^-?\d/.test(n)?'':n; }
 function scAuto(s,skip){ var a=techNm(s.gear&&s.gear.tech)||profName(s.prof), b=placeShort(s.place), base=[a,b].filter(Boolean).join(' · ')||T('Σενάριο','Scenario'), n=base, i=2, names=scAll().filter(function(x){ return x.id!==skip; }).map(function(x){ return x.name; });

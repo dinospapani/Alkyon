@@ -10,7 +10,7 @@ test('η πύλη ρωτά πρώτα το rpc hab_ok και πέφτει στο
   assert.match(h, /B\.portNotes\.isAdmin\(\)/);
   assert.match(h, /if\(!C\|\|!C\.session\|\|!C\.session\(\)\|\|!C\.rest\) return Promise\.resolve\(false\);/);
 });
-test('έκδοση 1.14.323', () => {
-  assert.match(R('version.js'), /'1\.14\.323'/);
-  assert.match(R('v4/sw.js'), /alkyon4-1\.14\.323/);
+test('έκδοση ≥ 1.14.323 (m-fcpoint: δηλωμένη αλλαγή — όχι καρφωμένη έκδοση)', () => {
+  const v = /'1\.14\.(\d+)'/.exec(R('version.js'))[1];
+  assert.ok(+v >= 323); assert.match(R('v4/sw.js'), new RegExp('alkyon4-1\\.14\\.' + v));
 });

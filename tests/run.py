@@ -8024,7 +8024,7 @@ with sync_playwright() as p:
     _fpS=r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m=document.querySelector('#lmap .mk.fcpmk'); const r=m.getBoundingClientRect(); m.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.left+2,clientY:r.top+2})); await W(700);
       const sh=[...document.querySelectorAll('.sheet.on')].pop(); if(!sh) return null; const sc=[...document.querySelectorAll('.scrim')].pop();
       const o={t:(sh.querySelector('h2')||{}).textContent||'', b:[...sh.querySelectorAll('button.btn')].map(x=>x.textContent), land:(sh.querySelector('.fcpland')||{}).textContent||'', cls:sh.className, pins:document.querySelectorAll('#lmap .mk.mpin').length, scrim:sc?getComputedStyle(sc).backgroundColor:''};
-      let picked=0; const old=AK.fcMapPick; AK.fcMapPick=()=>{ picked=1; }; const cb=[...sh.querySelectorAll('button.btn')].find(x=>/Αλλαγή τόπου|Change place/.test(x.textContent)); if(cb) cb.click(); await W(400); AK.fcMapPick=old; o.picked=picked; return o; }'''
+      let picked=0; const old=AK.fcMapPick; AK.fcMapPick=()=>{ picked=1; }; const cb=[...sh.querySelectorAll('button.btn')].find(x=>/Αλλαγή σημείου|Change point/.test(x.textContent)); if(cb) cb.click(); await W(400); AK.fcMapPick=old; o.picked=picked; return o; }'''
     for _fpL,_fpV in (('el',(384,832)),('en',(360,780))):
         EL=_fpL=='el'; c=ctx(b,lang=_fpL); c.add_init_script(_fpI); c.set_geolocation({'latitude':34.67,'longitude':33.04}); pg=page(c); pg.set_viewport_size({'width':_fpV[0],'height':_fpV[1]}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
         r1=poll(pg,_fpQ,lambda r: r and r['n']==1,6000)
@@ -8036,11 +8036,65 @@ with sync_playwright() as p:
         check('m-fcplace-pin ('+_fpL+'): αλλαγή τόπου → το σημάδι μετακινείται χωρίς reload, ποτέ δύο· ο Χάρτης κεντράρει στο σημάδι μία φορά (μετά δεν ξανακεντράρει)',
               r2['n']==1 and abs(r2['ll'][0]-34.85)<1e-5 and abs(r2['ll'][1]-33.70)<1e-5 and abs(r2['ctr'][0]-34.85)<1e-3 and abs(r2['ctr'][1]-33.70)<1e-3 and r3['n']==1 and abs(r3['ctr'][0]-34.6)<1e-3 and nr, [r2,r3,nr])
         pg.evaluate("()=>{ location.hash='#log'; }"); pg.wait_for_timeout(800); pg.evaluate("()=>{ AK.ls.set('alkyon-fcsel','p3'); location.hash='#map'; }"); pg.wait_for_timeout(1500); s1=pg.evaluate(_fpS)
-        check('m-fcplace-pin ('+_fpL+'): πάτημα στο σημάδι → φύλλο «'+('Τόπος πρόγνωσης' if EL else 'Forecast place')+' · …» χωρίς σκοτεινό φόντο, «'+('Άνοιγμα Πρόγνωσης ›' if EL else 'Open Forecast ›')+'», «'+('Αλλαγή τόπου' if EL else 'Change place')+'» (= fcMapPick), «'+('Χρήση της θέσης μου' if EL else 'Use my location')+'», σημείωση στεριάς· κανένα νέο σημάδι πατήματος',
-              s1 and s1['t'].startswith('Τόπος πρόγνωσης · ' if EL else 'Forecast place · ') and 'Λευκωσία' in s1['t'] and any(('Άνοιγμα Πρόγνωσης' if EL else 'Open Forecast') in x for x in s1['b']) and any(('Χρήση της θέσης μου' if EL else 'Use my location') in x for x in s1['b']) and s1['picked']==1
+        check('m-fcplace-pin ('+_fpL+'): πάτημα στο σημάδι → φύλλο «'+('Σημείο πρόγνωσης' if EL else 'Forecast point')+' · …» (m-fcpoint: δηλωμένη αλλαγή όρου) χωρίς σκοτεινό φόντο, «'+('Άνοιγμα Πρόγνωσης ›' if EL else 'Open Forecast ›')+'», «'+('Αλλαγή σημείου' if EL else 'Change point')+'» (= fcMapPick), «'+('Χρήση της θέσης μου' if EL else 'Use my location')+'», σημείωση στεριάς· κανένα νέο σημάδι πατήματος',
+              s1 and s1['t'].startswith('Σημείο πρόγνωσης · ' if EL else 'Forecast point · ') and 'Λευκωσία' in s1['t'] and any(('Άνοιγμα Πρόγνωσης' if EL else 'Open Forecast') in x for x in s1['b']) and any(('Χρήση της θέσης μου' if EL else 'Use my location') in x for x in s1['b']) and s1['picked']==1
               and ('στεριά' if EL else 'on land') in s1['land'] and 'pmsheet' in s1['cls'] and s1['pins']==0 and s1['scrim'] in ('rgba(0, 0, 0, 0)','transparent'), s1)
         r4=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); for(const s of document.querySelectorAll('.sheet.on')) s.querySelector('.x,[aria-label=Κλείσιμο],[aria-label=Close]')?.click(); await W(300); AK.fcpSheet(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(); const bt=sh&&[...sh.querySelectorAll('button.btn')].find(x=>/Χρήση της θέσης μου|Use my location/.test(x.textContent)); if(bt) bt.click(); await W(600); return [document.querySelectorAll('#lmap .mk.fcpmk').length, JSON.parse(localStorage.getItem('alkyon-fcsel'))]; }")
         check('m-fcplace-pin ('+_fpL+'): «Χρήση της θέσης μου» → η Πρόγνωση πάει στη θέση σου και το σημάδι φεύγει αμέσως (η κουκκίδα GPS είναι ο τόπος), χωρίς σφάλματα JS', r4==[0,'gps'] and not pg._errs, [r4,pg._errs]); c.close()
+    print('# m-fcpoint + m-zone-details (Dinos 17/12 20:07 «Ναι»): «Σημείο πρόγνωσης» ως κλειδί, ετικέτα με τοπωνύμιο ΤΚΧ ≤1 km, αριθμός Δείκτη στην πινέζα, σύρσιμο με παρατεταμένο πάτημα + Αναίρεση, ζώνες χωρίς ετικέτα ημερομηνίας, «ριπές N Bft»')
+    _fqI="""if(!sessionStorage.__fq){sessionStorage.__fq=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');
+      localStorage.setItem('alkyon-places',JSON.stringify([{id:'pA',name:'Spot χάρτη',lat:35.1441,lon:32.5245},{id:'pB',name:'Map point',lat:35.30,lon:32.20},{id:'pC',name:'Ύφαλος',lat:34.70,lon:33.10}]));
+      localStorage.setItem('alkyon-fcsel',JSON.stringify('pA'));localStorage.setItem('alkyon-v4-fcpseen',JSON.stringify('pA@35.1441,32.5245'));}"""
+    _fqP=r"""()=>{ const m=document.querySelector('#lmap .mk.fcpmk'); return m?{lbl:(m.querySelector('b')||{}).textContent||'', num:(m.querySelector('.fcpt span')||{}).textContent||'', cls:(m.querySelector('.fcpt')||{}).className||''}:null; }"""
+    for _fqL,_fqV in (('el',(390,844)),('en',(360,800))):
+        EL=_fqL=='el'; c=ctx(b,lang=_fqL); c.add_init_script(_fqI); pg=page(c); pg.set_viewport_size({'width':_fqV[0],'height':_fqV[1]}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
+        mig=pg.evaluate("()=>JSON.parse(localStorage.getItem('alkyon-places')).map(p=>[p.id,p.kind||'',p.name])")
+        r1=poll(pg,_fqP,lambda r: r and ('Γαλαταρ' in r['lbl'] or 'Galatar' in r['lbl']),8000)
+        check('m-fcpoint ('+_fqL+'): τα παλιά «Spot χάρτη» / «Map point» γίνονται κλειδί (kind fcpoint) σε κάθε άνοιγμα· ετικέτα «'+('Πρόγνωση · Αγία Γαλαταριά' if EL else 'Forecast · Agía Galatariá')+'» (τοπωνύμιο ΤΚΧ ≤ 1 km, στη γλώσσα του UI)',
+              mig[0][1]=='fcpoint' and mig[1][1]=='fcpoint' and mig[2][1]=='' and r1 and r1['lbl']==('Πρόγνωση · Αγία Γαλαταριά' if EL else 'Forecast · Agía Galatariá'), [mig,r1])
+        # αριθμός Δείκτη: φρέσκια πρόγνωση του ίδιου σημείου → αριθμός· παλιότερη από 3 ώρες → «–»
+        def _fc(age_h, sc):
+            return pg.evaluate("""([ah,sc])=>{ const lt=new Date(Date.now()).toISOString(); const d=lt.slice(0,10), hr=+lt.slice(11,13); AK.ls.set('alkyon-fc7',{id:'pA',sp:'',t:Date.now()-ah*3600e3,fc:{tz:0,days:[{date:d,hours:[{hr:hr,score:sc}]}]}}); AK.emit('store','alkyon-fc7'); return 1; }""",[age_h,sc])
+        _fc(0,61); pg.wait_for_timeout(400); r2=pg.evaluate(_fqP); _fc(4,61); pg.wait_for_timeout(400); r3=pg.evaluate(_fqP)
+        fs=pg.evaluate("()=>{ const e=document.querySelector('#lmap .mk.fcpmk .fcpt'); const r=e.getBoundingClientRect(); return [parseFloat(getComputedStyle(e).fontSize), r.width]; }")
+        check('m-fcpoint ('+_fqL+'): αριθμός Δείκτη μέσα στην πινέζα (61, χρώμα «υψηλός») από πρόγνωση ≤ 3 ωρών· παλιότερη → «–», ποτέ παλιός αριθμός · αριθμός ≥ 12 px, κύκλος 32 px',
+              r2 and r2['num']=='61' and 'fcp-hi' in r2['cls'] and r3 and r3['num']=='–' and fs[0]>=12 and abs(fs[1]-32)<2, [r2,r3,fs])
+        # πάτημα ≠ σύρσιμο
+        t1=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const m=document.querySelector('#lmap .mk.fcpmk'), r=m.getBoundingClientRect(), x=r.left+2, y=r.top+2;
+          m.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:x,clientY:y,pointerId:5,isPrimary:true})); await W(120); document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:x,clientY:y,pointerId:5}));
+          m.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:x,clientY:y})); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+          const o={t:sh?(sh.querySelector('h2')||{}).textContent:'', near:sh?(sh.querySelector('.fcpnear')||{}).textContent||'':'', forl:sh?(sh.querySelector('.fcpfor')||{}).textContent||'':'', sel:JSON.parse(localStorage.getItem('alkyon-fcsel')), pl:JSON.parse(localStorage.getItem('alkyon-places'))[0]};
+          sh&&sh.querySelector('.x')&&sh.querySelector('.x').click(); await W(400); return o; }""")
+        check('m-fcpoint ('+_fqL+'): πάτημα → φύλλο «'+('Σημείο πρόγνωσης' if EL else 'Forecast point')+'» με «στο/ν.μ. από <τοπωνύμιο>» και «ο Δείκτης και ο καιρός είναι για αυτό το σημείο»· το απλό πάτημα δεν μετακινεί',
+              t1['t']==('Σημείο πρόγνωσης' if EL else 'Forecast point') and ('Γαλαταρ' in t1['near'] or 'Galatar' in t1['near']) and (('για αυτό το σημείο' if EL else 'for this point') in t1['forl']) and t1['sel']=='pA' and abs(t1['pl']['lat']-35.1441)<1e-6, t1)
+        # παρατεταμένο πάτημα → σύρσιμο → άφημα → αποθήκευση + Αναίρεση
+        t2=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const M=AlkyonCore.map(); const c0=M.getCenter(); const m=document.querySelector('#lmap .mk.fcpmk'), r=m.getBoundingClientRect(), x=r.left+2, y=r.top+2;
+          m.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,clientX:x,clientY:y,pointerId:6,isPrimary:true})); await W(650); const lifted=m.classList.contains('lift');
+          for(let i=1;i<=5;i++){ document.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,clientX:x+i*16,clientY:y+i*12,pointerId:6})); await W(40); }
+          const mid=(document.querySelector('#lmap .mk.fcpmk .fcpt span')||{}).textContent;
+          document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:x+80,clientY:y+60,pointerId:6})); await W(500); const c1=M.getCenter();
+          const pl=JSON.parse(localStorage.getItem('alkyon-places'))[0], sel=JSON.parse(localStorage.getItem('alkyon-fcsel')); const toast=(document.querySelector('.toast')||{}).textContent||'';
+          const u=document.querySelector('.toast .tact'); if(u) u.click(); await W(500); const back=JSON.parse(localStorage.getItem('alkyon-places')).find(p=>p.id==='pA'), sel2=JSON.parse(localStorage.getItem('alkyon-fcsel'));
+          return {lifted, mid, moved:[pl.id,pl.lat,pl.lon,pl.kind], sel, toast, mapStill:Math.abs(c0.lat-c1.lat)<1e-6&&Math.abs(c0.lng-c1.lng)<1e-6, back:!!back&&Math.abs(back.lat-35.1441)<1e-6, sel2}; }""")
+        check('m-fcpoint ('+_fqL+'): παρατεταμένο πάτημα → σηκώνεται, σύρεται («…» όσο σέρνεται), ο χάρτης δεν κινείται· άφημα → νέα θέση αποθηκεύεται (κλειδί μένει) + «'+('Η πρόγνωση μετακινήθηκε' if EL else 'Forecast moved')+' · '+('Αναίρεση' if EL else 'Undo')+'» που επαναφέρει',
+              t2['lifted'] and t2['mid']=='…' and t2['moved'][0]!='pA' and abs(t2['moved'][1]-35.1441)>1e-4 and t2['moved'][3]=='fcpoint' and t2['sel']==t2['moved'][0] and ('μετακινήθηκε' if EL else 'Forecast moved') in t2['toast'] and t2['mapStill'] and t2['back'] and t2['sel2']=='pA', t2)
+        t3=pg.evaluate("async()=>{ AK.fcpDrop(35.10,33.40); await new Promise(z=>setTimeout(z,500)); return (document.querySelector('.toast')||{}).textContent||''; }")
+        check('m-fcpoint ('+_fqL+'): άφημα στη στεριά → προειδοποίηση στο μήνυμα', ('στεριά' if EL else 'on land') in t3, t3)
+        # ζώνες: καμία ετικέτα ημερομηνίας· πάτημα στη Λάρα → φύλλο με «Περίοδος» και σημείωση παραλίας· «ριπές N <μονάδα>»
+        z1=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const M=AlkyonCore.map(); M.setView([34.96,32.31],12,{animate:false}); await W(900);
+          const lab=document.querySelectorAll('.leaflet-tooltip.zlab').length; let hit=null; M.eachLayer(l=>{ if(!hit&&l instanceof L.Polygon&&l.options&&l.options.dashArray&&l.getBounds().contains([34.965,32.307])) hit=l; });
+          if(!hit) return {lab, hit:0}; hit.fire('click',{latlng:L.latLng(34.965,32.307)}); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
+          const o={lab, hit:1, per:sh?[...sh.querySelectorAll('.zst')].map(e=>e.textContent).join(' | '):'', land:sh?(sh.querySelector('.zland')||{}).textContent||'':''}; sh&&sh.querySelector('.x')&&sh.querySelector('.x').click(); await W(300); return o; }""")
+        g1=poll(pg,"()=>(document.querySelector('.mcbar .mct')||{}).textContent||''",lambda t: ('ριπές' in t or 'gusts' in t),8000)
+        import re as _re
+        check('m-zone-details ('+_fqL+'): καμία ετικέτα «Από 1/5» στον χάρτη· πάτημα στη Λάρα → φύλλο με την περίοδο «… 1/5–31/10 …» (μία φορά) και «'+('περιλαμβάνει και την παραλία' if EL else 'includes the beach')+'» · πάνω μπάρα «'+('ριπές' if EL else 'gusts')+' N <μονάδα>» · χωρίς σφάλματα JS',
+              z1['lab']==0 and z1['hit']==1 and '1/5–31/10' in z1['per'] and ('περιλαμβάνει και την παραλία' if EL else 'includes the beach') in z1['land'] and g1 and _re.search(r'(ριπές|gusts) \d+ (Bft|kn|km/h|m/s|mph)',g1) and not pg._errs, [z1,g1,pg._errs])
+        # EN UI: η Πρόγνωση με «Map point» → ποτέ ελληνικά στην κεφαλίδα
+        if not EL:
+            pg.evaluate("()=>{ AK.ls.set('alkyon-fcsel','pB'); location.hash='#forecast'; }"); pg.wait_for_timeout(2500)
+            hd=pg.evaluate("()=>(document.querySelector('button.place')||{}).textContent||''")
+            check('m-fcpoint (en): κεφαλίδα Πρόγνωσης για παλιό «Map point» → «Forecast point», κανένα ελληνικό γράμμα', 'Forecast point' in hd and not _re.search('[Α-ω]',hd), hd)
+        c.close()
     print('# m-crossbar (1.14.306, Dinos 17/12 08:21 «Οκ»): η πάνω μπάρα δείχνει ΠΑΝΤΑ τον καιρό στον σταυρό · κελί 0,05° · LRU · 429 · χωρίς σύνδεση · στεριά · «Σε αυτό το σημείο» · ποτέ ο τόπος της Πρόγνωσης')
     import urllib.parse as _cxup
     _cxM=[]; _cx429=[False]

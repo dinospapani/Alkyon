@@ -7,11 +7,11 @@ var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls, root=null, msg='', hist=null, s
 var ROOT=new URL('../',location.href).href;
 /* 1.2.2: τα «Σημείο χάρτη» (Πρόγνωση εδώ από τον χάρτη) έστελναν ειδοποιήσεις. Μία φορά: κλείνουν οι ειδοποιήσεις τους (ανοίγουν ξανά από εδώ) */
 (function(){ try{ if(ls.get('alkyon-mpfix',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
-  a.forEach(function(p){ if(p&&/^p-?\d+_-?\d+$/.test(String(p.id))&&(p.name==='Σημείο χάρτη'||p.name==='Map point')&&p.watch!==false){ p.watch=false; p.map=1; ch=true; } });
+  a.forEach(function(p){ if(p&&/^p-?\d+_-?\d+$/.test(String(p.id))&&(p.name==='Σημείο χάρτη'||p.name==='Map point'||p.kind==='fcpoint')&&p.watch!==false){ p.watch=false; p.map=1; ch=true; } });
   if(ch) ls.set('alkyon-places',a); ls.set('alkyon-mpfix',1); }catch(e){} })();
 /* 1.10.7: μία φορά: όσα «Σημείο χάρτη / Map point» έχουν ακόμα ειδοποιήσεις (με οποιοδήποτε id) κλείνουν· ανοίγουν ξανά με το 🔔 στις τοποθεσίες */
 (function(){ try{ if(ls.get('alkyon-mpfix2',0)) return; var a=ls.get('alkyon-places',[])||[], ch=false;
-  a.forEach(function(p){ if(p&&/^(Σημείο χάρτη|Map point|Σημείο|Point)$/.test(String(p.name||'').trim())&&p.watch!==false){ p.watch=false; ch=true; } });
+  a.forEach(function(p){ if(p&&(/^(Σημείο χάρτη|Map point|Σημείο πρόγνωσης|Forecast point|Σημείο|Point)$/.test(String(p.name||'').trim())||p.kind==='fcpoint')&&p.watch!==false){ p.watch=false; ch=true; } });
   if(ch) ls.set('alkyon-places',a); ls.set('alkyon-mpfix2',1); }catch(e){} })();
 /* m-crossbar (Dinos 17/12/2026): μία φορά, οι τόποι με το παλιό όνομα «Spot χάρτη» (εκδόσεις πριν την 1.14.17) γίνονται «Σημείο χάρτη»
    (στα αγγλικά φαίνεται «Map point», start-pick.js). Οι ειδοποιήσεις τους δεν αλλάζουν. */
@@ -242,7 +242,7 @@ function goodRows(txt){
   var L=String(txt).split('\n'), rows=[], re=/^(.+?): (.+?) · (?:δείκτης|score) (\d+) · (\d\d:\d\d–\d\d:\d\d)$/;
   for(var i=0;i<L.length;i++){ var m=re.exec(L[i].trim()); if(m){ rows.push({pl:m[1],day:m[2],sc:+m[3],win:m[4],why:''}); } else if(rows.length&&/^\s+\S/.test(L[i])) rows[rows.length-1].why=L[i].trim(); else return null; }
   if(rows.length<1) return null;
-  var one=rows.every(function(r){ return r.pl===rows[0].pl; }), gen=/^(Σημείο χάρτη|Map point|Η θέση μου|My location)$/;
+  var one=rows.every(function(r){ return r.pl===rows[0].pl; }), gen=/^(Σημείο χάρτη|Map point|Σημείο πρόγνωσης|Forecast point|Η θέση μου|My location)$/; /* m-fcpoint */
   return h('span',{class:'ibgood'},one&&!gen.test(rows[0].pl)?h('small',{class:'ibpl',text:'📍 '+rows[0].pl}):null,rows.map(function(r){
     return h('span',{class:'ibday'},h('span',{class:'ibd1'},h('span',{class:'ibsc '+(function(L){ return r.sc>=L.good?'g':r.sc>=L.fair?'m':'b'; })((window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50})),text:String(r.sc)}),h('strong',{text:r.day}),h('span',{class:'ibw',text:r.win}),!one?h('small',{text:' · '+r.pl}):null),r.why?h('small',{class:'ibwhy',text:r.why.charAt(0).toUpperCase()+r.why.slice(1)}):null); })); }
 function ibDraw(){ var r=ib.root; if(!r) return; var page=h('div',{class:'page'}), s0=ib.seen;

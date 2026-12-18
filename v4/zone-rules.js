@@ -67,5 +67,6 @@ B.zoneState=function(z,d){ d=d||new Date(); var r=ruleOf(z); for(var bi=0;bi<BOA
   if(r){ var t2=B.zoneToday(z,d); if(t2&&t2.off) return {k:'off',from:r.from||null,win:r.win||null}; }
   var tx=String(z&&z.d||''); if(NOBOAT.test(tx)&&!DATED.test(tx)&&!/διέλευση[^.]*επιτρέπεται/i.test(tx)) return {k:'noentry'}; /* Δασούδι: «Η διέλευση σκαφών επιτρέπεται» */
   return {k:'nofish'}; };
+B.zonePeriod=function(z){ var r=ruleOf(z); if(r&&r.win) return r.win.slice(); var b=null; for(var i=0;i<BOATWIN.length;i++) if(BOATWIN[i].is(z||{})) b=BOATWIN[i]; return b?[T('Σκάφη ','Boats ')+b.bwin]:null; }; /* m-zone-details */
 B.zoneSeasonal=function(z){ return !!(z&&(z.se===1||z.se==='Seasonal')); };
 })();

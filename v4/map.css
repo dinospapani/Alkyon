@@ -1263,6 +1263,11 @@ body.ontrip .sbleg.shleg,body.ontrip .sbleg.sfleg,body.maptrip .sbleg.shleg,body
 .lpre .lprb{min-height:40px;padding:0 14px;font:600 14px var(--font)}
 .lpre .lprb[aria-pressed="true"]{background:var(--accent,#c8452c);color:#fff;border-color:transparent}
 /* 1.14.115: «Σήμερα» στο φύλλο περιοχής (κανόνες ανά εποχή και τρόπο ψαρέματος) */
+.zst.per{--c:var(--ink-2,#3E5862)}
+.zsrc{display:inline-flex;align-items:center;min-height:44px;font:700 14px var(--font);color:var(--ink)}
+.fcpbody .fcpnear{margin:0;font-weight:600}
+.fcpbody .fcpfor{font-size:13.5px}
+.fcpbody .fcpold{font:500 13px var(--font);color:var(--ink-2,#3E5862)}
 .zst{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:15px;line-height:1.35;border-left:4px solid var(--c,#e02020);background:color-mix(in srgb,var(--c,#e02020) 10%,transparent)}.zst.boat{--c:#9f1239}
 .leaflet-tooltip.zlab{background:#fff;border:1.5px solid #e8890c;color:#8a4b00;font:800 12px var(--font);padding:2px 7px;border-radius:9px;box-shadow:none}.leaflet-tooltip.zlab::before{display:none}
 .ztoday{margin:6px 0 10px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}.ztoday b{display:block;margin-bottom:4px}
@@ -1818,10 +1823,14 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 /* m-fcplace-pin (17/12/2026): σημάδι του τόπου πρόγνωσης — στόχος (δαχτυλίδι + κέντρο) στο χρώμα του Δείκτη, ετικέτα με όνομα· διαφορετικό από την μπλε κουκκίδα GPS και το πορτοκαλί σημάδι */
 .mk.fcpmk{position:relative;cursor:pointer}
 .mk.fcpmk::before{content:'';position:absolute;left:-22px;top:-22px;width:44px;height:44px} /* περιοχή αφής 44 px */
-.mk.fcpmk .fcpt{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 3px var(--idx-high),0 1px 5px rgba(0,0,0,.55);background:color-mix(in srgb,var(--idx-high) 18%,transparent)}
-.mk.fcpmk .fcpt i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--idx-high);box-shadow:0 0 0 2px #fff}
+.mk.fcpmk .fcpt{position:absolute;left:-16px;top:-16px;width:32px;height:32px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 5px rgba(0,0,0,.55);background:var(--surface,#fff);color:var(--ink,#0A2633);font:800 13px/1 var(--font);font-variant-numeric:tabular-nums}
+.mk.fcpmk .fcpt.fcp-hi{background:var(--idx-high);color:var(--idx-ink)}
+.mk.fcpmk .fcpt.fcp-mid{background:var(--idx-mid);color:var(--idx-ink)}
+.mk.fcpmk .fcpt.fcp-lo,.mk.fcpmk .fcpt.fcp-nd{background:var(--surface,#fff);color:var(--ink,#0A2633);box-shadow:0 0 0 2px var(--idx-low),0 1px 5px rgba(0,0,0,.55)}
+.mk.fcpmk.lift .fcpt{transform:translateY(-10px) scale(1.15);box-shadow:0 8px 14px rgba(0,0,0,.45)}
+.mk.fcpmk.lift{touch-action:none}
 .mk.fcpmk b{position:absolute;left:21px;top:-12px;white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis;font:800 12px/14px var(--font);padding:5px 9px;border-radius:12px;background:var(--idx-high);color:var(--idx-ink);box-shadow:0 1px 4px rgba(0,0,0,.45)}
-:root[data-theme=sun] .mk.fcpmk b{background:#000;color:#fff;border:2px solid #fff}:root[data-theme=sun] .mk.fcpmk .fcpt{box-shadow:0 0 0 3px #000}
+:root[data-theme=sun] .mk.fcpmk b{background:#000;color:#fff;border:2px solid #fff}:root[data-theme=sun] .mk.fcpmk .fcpt{border-color:#000;box-shadow:0 0 0 2px #fff}
 .fcpsheet .fcpll{margin:0 2px 6px}
 .fcpsheet .fcpidx{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font:600 14px var(--font);color:var(--ink-2)}
 .fcpsheet .fcpsc{display:inline-grid;place-items:center;min-width:40px;height:32px;padding:0 8px;border-radius:10px;background:var(--idx-high);color:var(--idx-ink);font:800 17px var(--font)}

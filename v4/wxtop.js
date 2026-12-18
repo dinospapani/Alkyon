@@ -129,7 +129,7 @@ function setStrip(v){ v=!!v&&trip()&&anyOn(); if(v===stripOpen){ layout(); retur
 function tripPaint(){ var s=A&&A.wh.length?series():null, hi=windI(), dh=stripOpen&&cur?Math.round((cur.ms-nowRef())/3600000):0;
   var html='';
   if(stripOpen&&cur&&cur.obs) html=l1Ext(true)+obsBadge(); /* m-timeline: εικόνα ραντάρ/δορυφόρου, με την ηλικία της */
-  else if(stripOpen&&dh&&(s||(A&&A.x))){ html=l1Ext(false)+(html?'':''); if(s&&hi>=0){ var dir=s.d[hi], sp=s.w[hi], parts=[]; if(sp!=null) parts.push('<span class="wta">'+(B.arrowSvg&&dir!=null?B.arrowSvg((dir+180)%360,css('--wt-ink','#fff'),18):'')+'</span><b>'+(dir!=null?dn(dir)+' ':'')+windTxt(sp)+'</b>'); if(s.g[hi]!=null&&sp!=null) parts.push(T('ριπές ','gusts ')+windNum(s.g[hi])); if(s.h[hi]!=null) parts.push('<b>'+waveTxt(s.h[hi])+'</b>');
+  else if(stripOpen&&dh&&(s||(A&&A.x))){ html=l1Ext(false)+(html?'':''); if(s&&hi>=0){ var dir=s.d[hi], sp=s.w[hi], parts=[]; if(sp!=null) parts.push('<span class="wta">'+(B.arrowSvg&&dir!=null?B.arrowSvg((dir+180)%360,css('--wt-ink','#fff'),18):'')+'</span><b>'+(dir!=null?dn(dir)+' ':'')+windTxt(sp)+'</b>'); if(s.g[hi]!=null&&sp!=null) parts.push(T('ριπές ','gusts ')+windTxt(s.g[hi])); /* m-fcpoint: μονάδα και στις ριπές */ if(s.h[hi]!=null) parts.push('<b>'+waveTxt(s.h[hi])+'</b>');
     html=[l1Ext(false)].concat(parts).filter(Boolean).join('<span class="wtsep">·</span>'); } html+='<span class="wtfc">'+T('ΠΡΟΓΝΩΣΗ','FORECAST')+' · '+(dh>0?'+':'−')+Math.abs(dh)+'h</span>'; }
   else { var b=B.mcBarHTML?B.mcBarHTML():''; b=b.replace(/\s*·\s*<em>[\s\S]*?<\/em>/g,'').replace(/<i>\s*·\s*<em>[\s\S]*?<\/em><\/i>/g,'').replace(/<span class="mbl2">\s*<\/span>/,''); /* η προειδοποίηση ορίων έχει δική της γραμμή */ html=b?'<span class="wtnowb">'+T('ΤΩΡΑ','NOW')+'</span>'+b:'<em class="wtld">'+T('Καιρός στη θέση σου · φορτώνει…','Weather at your position · loading…')+'</em>'; } /* ChatGPT: φανερό ότι είναι τώρα, όχι η ώρα της ταινίας */
   if(l1.innerHTML!==html) l1.innerHTML=html; el.classList.toggle('fut',!!dh||!!(stripOpen&&cur&&cur.obs));
@@ -202,7 +202,7 @@ function paint0(){ var w=W(); A=axis();
   /* γραμμή 1 */
   var parts=[], xp=l1Ext(), dir=s&&hi>=0?s.d[hi]:null, sp=s&&hi>=0?s.w[hi]:null; if(xp) parts.push(xp);
   if(sp!=null) parts.push('<span class="wta">'+(B.arrowSvg&&dir!=null?B.arrowSvg((dir+180)%360,css('--wt-ink','#fff'),18):'')+'</span><b>'+(dir!=null?dn(dir)+' ':'')+windTxt(sp)+'</b>');
-  if(s&&hi>=0&&s.g[hi]!=null&&sp!=null) parts.push(T('ριπές ','gusts ')+windNum(s.g[hi]));
+  if(s&&hi>=0&&s.g[hi]!=null&&sp!=null) parts.push(T('ριπές ','gusts ')+windTxt(s.g[hi])); /* m-fcpoint: μονάδα και στις ριπές */
   if(s&&hi>=0&&s.h[hi]!=null) parts.push('<b>'+waveTxt(s.h[hi])+'</b>'+(s.tp[hi]>=2?' · '+Math.round(s.tp[hi])+' s':''));
   var badge=cur&&cur.obs?obsBadge():(dh||(A.x&&cur))?'<span class="wtfc">'+T('ΠΡΟΓΝΩΣΗ','FORECAST')+' · '+(dh?(dh>0?'+':'−')+Math.abs(dh)+'h':T('τώρα','now'))+'</span>':''; /* με εικόνες ραντάρ/δορυφόρου και η τρέχουσα ώρα γράφει «ΠΡΟΓΝΩΣΗ · τώρα», για να μη μοιάζει με μέτρηση */
   var err=window.AlkyonWindErr, ld=empty?(A.x?(A.x.kind==='rain'?T('Βροχή','Rain'):T('Σύννεφα','Clouds'))+' · '+(navigator.onLine===false?T('χωρίς σύνδεση','no connection'):T('φόρτωση…','loading…')):err==='offline'?T('Χωρίς σύνδεση · ο άνεμος θα φορτώσει μόλις έρθει σήμα','No connection · wind will load when there is signal'):err==='slow'?T('Αργή σύνδεση, ακόμα προσπαθώ…','Slow connection, still trying…'):err?T('Ο άνεμος δεν ήρθε · ξανά σε λίγο','No wind data · retrying shortly'):T('Φόρτωση…','Loading…')):'';

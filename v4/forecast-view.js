@@ -13,6 +13,20 @@ var root=null;
 
 /* ---------- τοποθεσίες (κοινές με την κλασική: alkyon-places, alkyon-fcsel) ---------- */
 function saved(){ var a=ls.get('alkyon-places',[]); return Array.isArray(a)?a:[]; }
+/* m-fcpoint (Dinos 17/12 20:07 «Ναι», brief claude/alkyon-m-fcpoint-bestspots-brief-2026-12-17.md §Α): «Σημείο πρόγνωσης» / «Forecast point».
+   Το όνομα ενός σημείου από τον χάρτη είναι ΚΛΕΙΔΙ (kind:'fcpoint'), όχι κείμενο: η ετικέτα φτιάχνεται στη γλώσσα του UI («Πρόγνωση · <τοπωνύμιο ≤1 km>»).
+   Το name μένει «Σημείο πρόγνωσης» μόνο για παλιές εκδόσεις και για τον server. Η μετατροπή των παλιών ονομάτων («Spot χάρτη», «Σημείο χάρτη», «Map point»…)
+   γίνεται σε ΚΑΘΕ άνοιγμα (όχι μία φορά όπως το alkyon-mpfix3, που ο συγχρονισμός λογαριασμού μπορούσε να ξαναφέρει τα παλιά ονόματα). */
+var FCPN=/^(Spot χάρτη|Σημείο χάρτη|Map point|Σημείο πρόγνωσης|Forecast point|Τόπος πρόγνωσης|Forecast place)$/i;
+B.fcpIs=function(p){ return !!(p&&!p.gps&&p.id!=='gps'&&(p.kind==='fcpoint'||FCPN.test(String(p.name||'').trim()))); };
+function fcpMig(){ try{ var a=ls.get('alkyon-places',[]); if(!Array.isArray(a)) return; var ch=false;
+  a.forEach(function(p){ if(p&&p.kind!=='fcpoint'&&B.fcpIs(p)){ p.kind='fcpoint'; p.name='Σημείο πρόγνωσης'; ch=true; } }); if(ch) ls.set('alkyon-places',a); }catch(e){} }
+fcpMig();
+/* ετικέτα: επίσημο τοπωνύμιο ΤΚΧ ≤ 1 km → «Πρόγνωση · Λατσί»· αλλιώς «Σημείο πρόγνωσης». Χωρίς πρόθεση/άρθρο (ποτέ «Ανοιχτά …», «Πρόγνωση εδώ», «Spot») */
+var fcpLd=0; window.addEventListener('alkyon-dlsnear',function(){ try{ if(/^#forecast/.test(location.hash||'#forecast')&&st.fc) draw(); }catch(e){} });
+B.fcpLabel=function(p){ if(!B.dlsNames&&B.loadScripts&&!fcpLd){ fcpLd=1; B.loadScripts(['dlsnames.js']).then(function(){ try{ if(B.dlsNames&&B.dlsNames.near) B.dlsNames.near(+p.lat,+p.lon,1); }catch(e){} }).catch(function(){ fcpLd=0; }); }
+  var n=B.dlsNames&&B.dlsNames.near?B.dlsNames.near(+p.lat,+p.lon,1):null; return n?T('Πρόγνωση · ','Forecast · ')+n.name:T('Σημείο πρόγνωσης','Forecast point'); };
+B.fcpTitle=function(p){ return B.fcpIs(p)?B.fcpLabel(p):(p&&p.name)||''; };
 function gpsPlace(){ var p=B.lastPos(); return p?{id:'gps',name:T('Η θέση μου','My location'),lat:p.lat,lon:p.lon,gps:true}:{id:'gps',name:T('Η θέση μου','My location'),gps:true}; }
 function allPlaces(){ return [gpsPlace()].concat(saved()); }
 function current(){ var id=ls.get('alkyon-fcsel','gps'), a=allPlaces(); return a.filter(function(p){ return p.id===id; })[0]||a[0]; }
@@ -20,7 +34,7 @@ function pid(lat,lon){ return 'p'+Math.round(lat*100)+'_'+Math.round(lon*100); }
 function select(id){ ls.set('alkyon-fcsel',id); st.day=null; st.hour=null; st.view='today'; load(false); }
 function addPlace(name,lat,lon){
   var a=saved(), id=pid(lat,lon);
-  if(!a.some(function(p){ return p.id===id; })){ a.unshift({id:id,name:name,lat:+(+lat).toFixed(4),lon:+(+lon).toFixed(4),watch:false}); /* 1.10.7: νέα περιοχή χωρίς ειδοποιήσεις· τις ανοίγεις με το 🔔 */ ls.set('alkyon-places',a.slice(0,10)); }
+  if(!a.some(function(p){ return p.id===id; })){ var o0={id:id,name:name,lat:+(+lat).toFixed(4),lon:+(+lon).toFixed(4),watch:false}; if(B.fcpIs(o0)){ o0.kind='fcpoint'; o0.name='Σημείο πρόγνωσης'; } a.unshift(o0); /* 1.10.7: νέα περιοχή χωρίς ειδοποιήσεις· τις ανοίγεις με το 🔔 */ ls.set('alkyon-places',a.slice(0,10)); }
   select(id);
 }
 function delPlace(id){ ls.set('alkyon-places',saved().filter(function(p){ return p.id!==id; })); if(ls.get('alkyon-fcsel','gps')===id) select('gps'); }
@@ -341,7 +355,7 @@ function nearKnown(lat,lon){ var reg=B.region?B.region(lat,lon):null, best=null,
 B.nearKnown=nearKnown;
 function kmTo(a,b){ var R=6371, r=Math.PI/180, dl=(b[0]-a[0])*r, dn=(b[1]-a[1])*r, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.sqrt(x)); }
 /* 1.8.33: όνομα για τοποθεσίες χωρίς όνομα («Σημείο χάρτη»): πρώτα δικό σου σημείο σε ≤1,5 km, αλλιώς η κοντινότερη περιοχή (≤15 km) */
-function genName(n){ return /^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point|Τοποθεσία|Place)?$/.test(String(n||'').trim()); }
+function genName(n){ return /^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο πρόγνωσης|Forecast point|Σημείο|Point|Τοποθεσία|Place)?$/.test(String(n||'').trim()); }
 /* fix-1214 4β: ο επιλεγμένος τόπος (όχι «Η θέση μου») απέχει > 200 km από τη θέση σου των τελευταίων 12 ωρών; → {name,km} ή null */
 B.farPlace=function(p){ try{ p=p||current(); if(!p||p.gps||p.id==='gps'||p.lat==null) return null; if(ls.get('alkyon-far-ok','')===p.id) return null; var me=B.lastPos&&B.lastPos(); if(!me||me.lat==null||!(me.t&&Date.now()-me.t<12*3600000)) return null;
   var km=kmTo([me.lat,me.lon],[p.lat,p.lon]); return km>200?{name:B.placeName(p)||p.name||'',km:Math.round(km)}:null; }catch(e){ return null; } };
@@ -349,7 +363,7 @@ B.placeName=function(p){ if(!p) return ''; if(!genName(p.name)||p.lat==null) ret
   var sp=null, sd=1.5; try{ B.store.raw('spots').forEach(function(x){ if(x.deleted||typeof x.lat!=='number'||!x.name) return; var d=kmTo([p.lat,p.lon],[x.lat,x.lon]); if(d<sd){ sd=d; sp=x; } }); }catch(e){} if(sp) return sp.name;
   var nk=nearKnown(p.lat,p.lon); if(nk&&nk.km<15){ return nk.km<1.5?nk.name:T('Κοντά: ','Near ')+nk.name; }
   return (+p.lat).toFixed(3)+', '+(+p.lon).toFixed(3); };
-function placeLabel(p){ if(!p||p.lat==null) return p&&p.name||''; var gen=p.gps||/^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point)$/.test(p.name||''); if(!gen) return p.name; var sn=B.placeName(p); if(sn&&!/^(Κοντά|Near)|^\d/.test(sn)&&!p.gps) return sn;
+function placeLabel(p){ if(!p||p.lat==null) return p&&p.name||''; if(B.fcpIs(p)){ var nf=B.fcpLabel(p), me0=B.lastPos&&B.lastPos(); if(me0&&me0.lat!=null){ var d0=kmTo([me0.lat,me0.lon],[p.lat,p.lon]); nf+=' · '+(d0<1?T('εδώ','here'):(d0<10?B.num(d0,1):Math.round(d0))+' km '+T('από σένα','from you')); } return nf; } /* m-fcpoint */ var gen=p.gps||/^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point)$/.test(p.name||''); if(!gen) return p.name; var sn=B.placeName(p); if(sn&&!/^(Κοντά|Near)|^\d/.test(sn)&&!p.gps) return sn;
   var nk=nearKnown(p.lat,p.lon), bd=nk?nk.km:1e9, nm=nk&&bd<15?nk.name:p.name; /* περιοχή, όχι ακριβής τοποθεσία (έως 15 km) */
   if(nk&&bd>=2&&bd<15) nm=T('Κοντά σε ','Near ')+nm+' ('+Math.round(bd)+' km)'; /* 1.9.31: να μη μοιάζει ότι το σημείο είναι πάνω στο χωριό */
   if(p.gps) return nm+(nm!==p.name?' · '+T('εδώ','here'):'');
@@ -1846,16 +1860,16 @@ function placeSheet(){
   var l=h('div',{class:'list'});
   allPlaces().forEach(function(p){
     var row=h('div',{class:'li',style:{padding:0}});
-    var pick=h('button',{class:'li',type:'button',style:{borderBottom:0,flex:1},onclick:function(){ sh.close(); select(p.id); }},h('span',{class:'ic'},B.icon(p.gps?'gps':'pin')),h('span',{class:'tx'},h('b',{text:p.name}),h('small',{text:p.gps?T('Ακολουθεί το κινητό σου','Follows your phone'):(+p.lat).toFixed(3)+', '+(+p.lon).toFixed(3)})),p.id===cur.id?B.icon('check'):null);
+    var pick=h('button',{class:'li',type:'button',style:{borderBottom:0,flex:1},onclick:function(){ sh.close(); select(p.id); }},h('span',{class:'ic'},B.icon(p.gps?'gps':'pin')),h('span',{class:'tx'},h('b',{text:B.fcpTitle(p)}),h('small',{text:p.gps?T('Ακολουθεί το κινητό σου','Follows your phone'):(+p.lat).toFixed(3)+', '+(+p.lon).toFixed(3)})),p.id===cur.id?B.icon('check'):null);
     if(p.id===cur.id) pick.lastChild.setAttribute('class','ck');
     row.append(pick);
     /* 1.10.7: 🔔 ειδοποιήσεις για αυτή την τοποθεσία (ανοιχτό = ο server στέλνει καλές μέρες, άνεμο κ.λπ. γι' αυτήν) */
     if(!p.gps){ var bell=h('button',{class:'bell',type:'button'}), paint=function(on){ bell.className='bell'+(on?' on':''); bell.textContent=on?'🔔':'🔕'; bell.setAttribute('aria-pressed',String(on)); bell.setAttribute('aria-label',(on?T('Κλείσιμο ειδοποιήσεων για ','Turn off alerts for '):T('Ειδοποιήσεις για ','Alerts for '))+p.name); };
       paint(p.watch!==false);
       bell.onclick=function(){ var a=saved(), on=false; a.forEach(function(x){ if(x.id===p.id){ x.watch=x.watch===false; on=x.watch; } }); ls.set('alkyon-places',a); paint(on); if(B.pushSync) try{ B.pushSync(); }catch(e){}
-        B.toast(on?T('Ειδοποιήσεις για «','Alerts on for “')+p.name+T('» ανοιχτές.','”.'):T('Ειδοποιήσεις για «','Alerts off for “')+p.name+T('» κλειστές.','”.')); };
+        B.toast(on?T('Ειδοποιήσεις για «','Alerts on for “')+B.fcpTitle(p)+T('» ανοιχτές.','”.'):T('Ειδοποιήσεις για «','Alerts off for “')+B.fcpTitle(p)+T('» κλειστές.','”.')); };
       row.append(bell); }
-    if(!p.gps) row.append(h('button',{class:'del',type:'button','aria-label':T('Διαγραφή ','Delete ')+p.name,html:B.iconSvg('trash'),onclick:function(){ wrap.querySelector('.swbg').click(); }}));
+    if(!p.gps) row.append(h('button',{class:'del',type:'button','aria-label':T('Διαγραφή ','Delete ')+B.fcpTitle(p),html:B.iconSvg('trash'),onclick:function(){ wrap.querySelector('.swbg').click(); }}));
     var wrap=p.gps?row:B.swipeDel(row,function(){ var before=saved(), wasSel=ls.get('alkyon-fcsel','gps')===p.id; delPlace(p.id);
       B.toast(T('Η τοποθεσία «','Place “')+p.name+T('» διαγράφηκε.','” deleted.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ ls.set('alkyon-places',before); if(wasSel) select(p.id); if(sh&&sh.el&&sh.el.isConnected) placeSheet(); B.toast(T('Επαναφέρθηκε.','Restored.')); }}); });
     l.append(wrap);
@@ -1879,7 +1893,7 @@ function mapPick(){
   /* 1.5.3: στον κανονικό Χάρτη (όχι μικρός χάρτης σε παράθυρο) */
   var c=current(), st0=(c&&c.lat!=null)?c:(B.lastPos()||null);
   B.mapPick({lat:st0?+st0.lat:undefined,lon:st0?+st0.lon:undefined,z:12,back:'#forecast',title:T('Νέα τοποθεσία πρόγνωσης','New forecast place'),saveLabel:T('Αποθήκευση και πρόγνωση','Save and show forecast'),
-    onPick:function(la,lo,nm){ addPlace(nm||T('Σημείο χάρτη','Map point'),la,lo); }});
+    onPick:function(la,lo,nm){ addPlace(nm||'Σημείο πρόγνωσης',la,lo); }}); /* m-fcpoint: κλειδί, όχι «Σημείο χάρτη» */
 }
 
 /* ---------- σύνδεση με το κέλυφος ---------- */

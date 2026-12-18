@@ -202,7 +202,7 @@ function todayChip(){ try{ var c=ls.get('alkyon-fc7',null); if(!c||!c.fc||!c.fc.
   var lab=T('Σήμερα','Today'); if(!d.safe&&d.why==='night'){ var i0=c.fc.days.indexOf(d), d2=c.fc.days[i0+1]; if(!d2) return null; d=d2; lab=T('Αύριο','Tomorrow'); }
   /* 28/11/2026: ο αριθμός είναι ο καλύτερος βαθμός της μέρας (το «τώρα» είναι στο γράφημα): το λέει ρητά */
   var lab2=lab===T('Σήμερα','Today')?T('Καλύτερο σήμερα','Today’s best'):T('Αύριο: καλύτερο','Tomorrow’s best');
-  var pl=(ls.get('alkyon-places',[])||[]).filter(function(x){ return x&&x.id===c.id; })[0], nm=pl&&pl.name?pl.name:'', U=window.AlkyonUnits; if(B.EN){ nm=({'Σημείο χάρτη':'Map point','Η θέση μου':'My location','Έξοδος τώρα':'Trip now'})[nm]||nm; } /* 1.14.17: όχι «Spot χάρτη» */
+  var pl=(ls.get('alkyon-places',[])||[]).filter(function(x){ return x&&x.id===c.id; })[0], nm=pl&&B.fcpIs&&B.fcpIs(pl)?B.fcpLabel(pl):pl&&pl.name?pl.name:'', U=window.AlkyonUnits; if(B.EN){ /* m-fcpoint */ nm=({'Σημείο χάρτη':'Map point','Η θέση μου':'My location','Έξοδος τώρα':'Trip now'})[nm]||nm; } /* 1.14.17: όχι «Spot χάρτη» */
   var wx=[d.avgWind!=null?(U&&U.windP?U.windP(d.avgWind).join(' '):Math.round(d.avgWind)+' kn'):'',d.avgWave!=null?B.num(d.avgWave,1)+' m':''].filter(Boolean).join(' · ');
   var an=d.safe?dayAnswer():null;
   var past=lab===T('Σήμερα','Today')&&d.win&&d.win.e<d0.getHours(), ch=h('div',{class:'sptoday'+(d.safe?'':' bad')},

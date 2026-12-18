@@ -66,7 +66,11 @@ B.dlsImg=function(path){ return B.dlsGet(path).then(function(r){ return r.ok?r.b
 B.dlsNames={redraw:function(){ if(on&&okNow) draw(); } /* m-fcplace-pin: όταν αλλάζει το σημάδι του τόπου πρόγνωσης */,ok:function(){ var t=dTest(); return t!=null?t:okNow; },gate:gate,on:function(){ return on&&B.dlsNames.ok(); },
   set:function(v){ okNow=B.dlsNames.ok(); on=!!v&&okNow; ls.set(KEY,on); draw(); try{ window.dispatchEvent(new Event('alkyon-wxchange')); }catch(e){} try{ B.shallows&&B.shallows.on()&&B.shallows.set(true); }catch(e){} },
   hideOsm:function(r){ return on&&okNow&&inCy(r[2],r[3])&&!(r[4]==='i'&&r[5]>0.5)&&KEEP.indexOf(r[0])<0&&KEEP.indexOf(r[1])<0; },
-  _keep:KEEP,_data:function(){ return load(); },draw:draw};
+  _keep:KEEP,_data:function(){ return load(); },draw:draw,
+  /* m-fcpoint: το κοντινότερο επίσημο τοπωνύμιο ΤΚΧ ≤ km (ελληνικά στα ΕΛ, επίσημη μεταγραφή στα EN)· σύγχρονο: πριν φορτωθούν τα δεδομένα → null (και ξεκινά το φόρτωμα) */
+  near:function(lat,lon,km){ if(!isFinite(lat)||!isFinite(lon)||!inCy(lat,lon)) return null; if(!DATA){ load().then(function(d){ if(d&&d.length) try{ window.dispatchEvent(new Event('alkyon-dlsnear')); }catch(e){} }); return null; }
+    var best=null, bd=1e9, ck=Math.cos(lat*Math.PI/180); for(var i=0;i<DATA.length;i++){ var r=DATA[i], dy=(r[2]-lat)*111.2, dx=(r[3]-lon)*111.2*ck, d=Math.sqrt(dx*dx+dy*dy); if(d<bd){ bd=d; best=r; } }
+    return best&&bd<=(km||1)?{name:EN&&best[1]?best[1]:best[0],km:bd}:null; }};
 gate().then(function(){ if(on) draw(); });
 setTimeout(function(){ gate().then(function(){ if(on) draw(); }); },3000);
 })();

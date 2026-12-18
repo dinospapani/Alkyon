@@ -18,8 +18,8 @@ test('κεντράρισμα μία φορά ανά αλλαγή τόπου (alk
   assert.equal((MV.match(/drawFcp\(\); fcpCenter\(\);/g) || []).length, 3, 'πρώτο άνοιγμα, ξανά άνοιγμα, resume');
 });
 
-test('φύλλο: «Άνοιγμα Πρόγνωσης», «Αλλαγή τόπου» = fcMapPick, «Χρήση της θέσης μου», στεριά με τον υπάρχοντα έλεγχο, χωρίς σκοτεινό φόντο', () => {
-  for (const t of ['Άνοιγμα Πρόγνωσης ›', 'Open Forecast ›', 'Αλλαγή τόπου', 'Change place', 'Χρήση της θέσης μου', 'Use my location', 'Τόπος πρόγνωσης · ', 'Forecast place · ']) assert.ok(MV.includes(t), t);
+test('φύλλο: «Άνοιγμα Πρόγνωσης», «Αλλαγή σημείου» (m-fcpoint: δηλωμένη αλλαγή όρου) = fcMapPick, «Χρήση της θέσης μου», στεριά με τον υπάρχοντα έλεγχο, χωρίς σκοτεινό φόντο', () => {
+  for (const t of ['Άνοιγμα Πρόγνωσης ›', 'Open Forecast ›', 'Αλλαγή σημείου', 'Change point', 'Χρήση της θέσης μου', 'Use my location', 'Σημείο πρόγνωσης · ', 'Forecast point · ']) assert.ok(MV.includes(t), t);
   assert.ok(MV.includes('B.fcMapPick(); },120)') && MV.includes('land=isLandAt(lat,lon)') && MV.includes("cls:'pmsheet fcpsheet'"));
 });
 
