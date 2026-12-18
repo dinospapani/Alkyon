@@ -8799,6 +8799,77 @@ with sync_playwright() as p:
               o and o['card'] and o['form'] and ('Από το σχέδιο' if EL else 'From the plan') in o['pln'] and o['dur'].startswith('3') and o['st'][0] and abs(o['st'][1]-180)<=2 and o['st'][2]==90 and o['after']=='started' and o['cancelled'] and not pg._errs, [o,pg._errs])
         c.close()
 
+    print('# m-plan-b: Σενάρια — «Κράτησέ το ως σενάριο» (αυτόματο όνομα), χωρίς επαφή/όρια/ώρα/μέρα, αντίγραφο ασφαλείας, «Ξεκίνα από σενάριο», «Ενημέρωση σεναρίου;» ποτέ σιωπηλά, Ρυθμίσεις › Σενάρια, πρόταση μία φορά μετά τη 2η όμοια έξοδο')
+    import datetime as _pb
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.clock.install(time=_pb.datetime(2026,12,18,10,0,0,tzinfo=_pb.timezone.utc))
+        c.add_init_script("""window.__ln=[];window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:()=>{},registerActionTypes:()=>Promise.resolve()}}};
+          if(!sessionStorage.__pb){sessionStorage.__pb=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:17,wave:1.2,gust:23}));}""")
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          const dsx=i=>{ const d=new Date(Date.now()+i*864e5); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+          const fsz=el=>Math.min(...[...el.querySelectorAll('*')].filter(x=>x.childElementCount===0&&x.textContent.trim()&&x.offsetParent).map(x=>parseFloat(getComputedStyle(x).fontSize)));
+          /* 1. νέο σχέδιο + «Κράτησέ το ως σενάριο» */
+          AK.planSheet(dsx(1),{place:{name:'Λάτσι',lat:35.04,lon:32.39},hr:5}); await W(900); let s=top();
+          o.scRow0=!s.querySelector('.tplscnf')||s.querySelector('.tplscnf').hidden;
+          const tm=s.querySelector('.tplan input[type=time]'); tm.value='05:30'; tm.dispatchEvent(new Event('input',{bubbles:true}));
+          [...s.querySelectorAll('.tpldur .chip')].find(x=>/^3/.test(x.textContent)).click(); await W(100);
+          const cb=s.querySelector('.tscnsave input[type=checkbox]'); o.nameHidden0=s.querySelector('.tscnnw').hidden; cb.click(); await W(100);
+          o.auto=s.querySelector('.tscnname').value; o.nameShown=!s.querySelector('.tscnnw').hidden; o.fs1=fsz(s.querySelector('.tplan')); o.ovf1=document.documentElement.scrollWidth>innerWidth+1;
+          s.querySelector('.tplsave').click(); await W(700);
+          let L=AK.planScen.list(); o.n1=L.length; const sc=L[0]||{}; o.scKeys=Object.keys(sc).sort(); o.scJson=JSON.stringify(sc); o.scDur=sc.dur; o.scPlace=sc.place&&sc.place.name;
+          o.planScen=(AK.plans.get(dsx(1))||{}).scen===sc.id; o.pub=AK.plans.pub().map(x=>Object.keys(x).sort().join(','));
+          /* 2. αντίγραφο ασφαλείας */
+          const bk=await AK.backup.build(false); o.bk=!!(bk.settings&&Array.isArray(bk.settings['alkyon-plan-scen'])&&bk.settings['alkyon-plan-scen'].length===1);
+          localStorage.removeItem('alkyon-plan-scen'); o.gone=AK.planScen.list().length; try{ await AK.backup.apply({app:'alkyon',v:3,settings:bk.settings}); }catch(e){ o.bkErr=String(e); } o.back=AK.planScen.list().length;
+          /* 3. «Ξεκίνα από σενάριο» σε άλλη μέρα: δεν αλλάζει μέρα/ώρα */
+          AK.planSheet(dsx(2),{place:{name:'Λεμεσός',lat:34.67,lon:33.04},hr:7}); await W(900); s=top();
+          const chip=s.querySelector('.tplscn .chip'); o.chip=chip?chip.textContent:''; o.dur0=(s.querySelector('.tpldur .chip[aria-pressed=true]')||{}).textContent||'';
+          chip.click(); await W(300); s=top(); o.dur1=(s.querySelector('.tpldur .chip[aria-pressed=true]')||{}).textContent||''; o.place1=(s.querySelector('.tplplace')||{}).textContent||''; o.time1=s.querySelector('.tplan input[type=time]').value;
+          o.day1=(s.querySelector('.tpldays .chip[aria-pressed=true]')||{}).textContent||''; o.from1=(s.querySelector('.tscnfrom')||{}).textContent||''; o.cbHidden=s.querySelector('.tscnsave').hidden;
+          s.querySelector('.tplsave').click(); await W(700); o.askSame=!!(top()&&/Ενημέρωση σεναρίου|Update scenario/.test(top().textContent)); const p2=AK.plans.get(dsx(2))||{}; o.p2=[p2.scen===sc.id,p2.dur,new Date(p2.dep).getHours(),p2.date];
+          /* 4. αλλαγή σχεδίου από σενάριο → ρωτά· «Μόνο αυτό το σχέδιο» δεν αλλάζει το σενάριο */
+          AK.planSheet(dsx(2)); await W(900); s=top(); [...s.querySelectorAll('.tpldur .chip')].find(x=>/^6/.test(x.textContent)).click(); await W(100); s.querySelector('.tplsave').click(); await W(700);
+          let a=top(); o.ask1=a?a.textContent:''; const btns=[...a.querySelectorAll('button.btn')]; btns.find(x=>/Μόνο αυτό|This plan only/.test(x.textContent)).click(); await W(700);
+          o.after1=[AK.planScen.get(sc.id).dur,(AK.plans.get(dsx(2))||{}).dur];
+          AK.planSheet(dsx(2)); await W(900); s=top(); [...s.querySelectorAll('.tpldur .chip')].find(x=>/^8/.test(x.textContent)).click(); await W(100); s.querySelector('.tplsave').click(); await W(700);
+          a=top(); [...a.querySelectorAll('button.btn')].find(x=>/Ενημέρωση σεναρίου|Update scenario/.test(x.textContent)).click(); await W(700);
+          o.after2=[AK.planScen.get(sc.id).dur,(AK.plans.get(dsx(2))||{}).dur,/1990|2026-12/.test(JSON.stringify(AK.planScen.get(sc.id)))];
+          /* 5. Ρυθμίσεις › Σενάρια: μετονομασία, διαγραφή, Αναίρεση */
+          location.hash='#profile'; await W(1200); AK.planScenSheet(); await W(700); s=top(); o.setTxt=s.textContent; o.fs2=fsz(s);
+          [...s.querySelectorAll('button')].find(x=>/^(Μετονομασία|Rename)$/.test(x.textContent)).click(); await W(600); let r=top(); const ri=r.querySelector('input'); ri.value='Πρωινή συρτή'; ri.dispatchEvent(new Event('input',{bubbles:true}));
+          [...r.querySelectorAll('button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent)).click(); await W(600); o.renamed=AK.planScen.get(sc.id).name; s=top(); o.rowName=(s.querySelector('.tscnn')||{}).textContent||'';
+          [...s.querySelectorAll('button')].find(x=>/^(Διαγραφή|Delete)$/.test(x.textContent)).click(); await W(400); o.del=AK.planScen.list().length; o.empty=!!top().querySelector('.tscnemp');
+          const ua=document.querySelector('.toast .tact'); if(ua) ua.click(); await W(300); o.undo=AK.planScen.list().length; o.plansKept=!!AK.plans.get(dsx(2));
+          top().querySelector('.x,[aria-label]')&&0; AK.closeSheet&&AK.closeSheet(); await W(400);
+          /* 6. πρόταση μία φορά μετά τη 2η όμοια έξοδο (ίδιος τύπος + τεχνική + αφετηρία ≤ 5 km) */
+          localStorage.removeItem('alkyon-plan-scen');
+          const mk=(dd,lat)=>AK.store.save('trips',{prof:'boat',date:dsx(-dd),startMs:Date.now()-dd*864e5,endMs:Date.now()-dd*864e5+3*3600e3,count:0,lat:lat,lon:33.10,cond0:{lat:lat,lon:33.10},lure:{mode:'troll',tech:'troll',box:[],rods:1,seg:[]}});
+          mk(9,34.700); location.hash='#log'; await W(500); location.hash='#forecast'; await W(1800); o.ask0=!!document.querySelector('.tscnask');
+          mk(2,34.710); location.hash='#log'; await W(500); location.hash='#forecast'; await W(1800); const ak=document.querySelector('.tscnask'); o.askCard=ak?ak.textContent:''; o.fs3=ak?fsz(ak):99;
+          if(ak) [...ak.querySelectorAll('button')].find(x=>/Κράτησέ το|Keep it/.test(x.textContent)).click(); await W(800);
+          const s3=AK.planScen.list()[0]||{}; o.prop=[AK.planScen.list().length,(s3.gear||{}).tech,s3.dur,s3.prof]; o.propJson=JSON.stringify(s3);
+          location.hash='#log'; await W(500); location.hash='#forecast'; await W(1800); o.askAgain=!!document.querySelector('.tscnask');
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:2400])
+        EL=_lg=='el'
+        safe_free=lambda j: j and 'Μαρία' not in j and 'm@x.com' not in j and '"dep"' not in j and '"date"' not in j and 'limit' not in j and 'notify' not in j and 'sil' not in j
+        check('m-plan-b ('+_lg+'): «Κράτησέ το ως σενάριο»: αυτόματο όνομα «Τεχνική · Τόπος» με Λάτσι, το σενάριο κρατά διάρκεια/τόπο, το σχέδιο δείχνει το σενάριο · ≥12 px, χωρίς οριζόντια κύλιση',
+              o and o['scRow0'] and o['nameHidden0'] and o['nameShown'] and 'Λάτσι' in o['auto'] and o['n1']==1 and o['scDur']==3 and o['scPlace']=='Λάτσι' and o['planScen'] and o['fs1']>=12 and not o['ovf1'], o)
+        check('m-plan-b ('+_lg+'): το σενάριο δεν κρατά ποτέ επαφή, όρια, ώρα ή μέρα · στον server πάνε ίδια πεδία (date/id/lat/lon/name/t)',
+              o and safe_free(o['scJson']) and o['scKeys']==sorted(['clX','dur','gear','id','name','place','prof','rem','t','tg','wake']) and all(k=='date,id,lat,lon,name,t' for k in o['pub']), o)
+        check('m-plan-b ('+_lg+'): αντίγραφο ασφαλείας: το σενάριο μπαίνει στο settings (SETK) και επιστρέφει με την επαναφορά',
+              o and o['bk'] and o['gone']==0 and o['back']==1, o)
+        check('m-plan-b ('+_lg+'): «Ξεκίνα από σενάριο» σε άλλη μέρα: διάρκεια 3 ώρες και τόπος Λάτσι από το σενάριο, μέρα και ώρα ίδιες (07:00, μεθαύριο) · αποθήκευση χωρίς αλλαγές = καμία ερώτηση',
+              o and o['chip'] and o['dur0'].startswith('4') and o['dur1'].startswith('3') and 'Λάτσι' in o['place1'] and o['time1']=='07:00' and o['cbHidden'] and o['from1'] and not o['askSame'] and o['p2'][0] and o['p2'][1]==3 and o['p2'][2]==7, o)
+        check('m-plan-b ('+_lg+'): αλλαγή σχεδίου από σενάριο → «Ενημέρωση σεναρίου;» (ποτέ σιωπηλά): «Μόνο αυτό το σχέδιο» κρατά το σενάριο 3 ώρες, «Ενημέρωση σεναρίου» το κάνει 8 ώρες',
+              o and o['ask1'] and o['after1']==[3,6] and o['after2'][:2]==[8,8] and not o['after2'][2], o)
+        check('m-plan-b ('+_lg+'): Ρυθμίσεις › Σενάρια: «χωρίς επαφή, όρια, ώρα ή μέρα», μετονομασία, διαγραφή με Αναίρεση, τα σχέδια μένουν · ≥12 px',
+              o and (('ποτέ επαφή' if EL else 'never keep a contact') in o['setTxt']) and o['renamed']=='Πρωινή συρτή' and o['rowName']=='Πρωινή συρτή' and o['del']==0 and o['empty'] and o['undo']==1 and o['plansKept'] and o['fs2']>=12, o)
+        check('m-plan-b ('+_lg+'): πρόταση μόνο μετά τη 2η όμοια έξοδο (όχι με 1), «Κράτησέ το» φτιάχνει σενάριο Σκάφος · Συρτή · 3 ώρες χωρίς επαφή/όρια/ώρα/μέρα, και δεν ξαναεμφανίζεται · ≥12 px · χωρίς σφάλματα JS',
+              o and not o['ask0'] and o['askCard'] and '2' in o['askCard'] and o['prop'][0]==1 and o['prop'][1]=='troll' and o['prop'][2]==3 and o['prop'][3]=='boat' and safe_free(o['propJson']) and not o['askAgain'] and o['fs3']>=12 and not pg._errs, [o,pg._errs])
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

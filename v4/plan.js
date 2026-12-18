@@ -75,15 +75,96 @@ function seaLine(p){ try{ var f=B.crossFc&&B.crossFc.peek?B.crossFc.peek(p.lat,p
     var hd=bad?'⚠ '+T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00':old?T('Πρόγνωση','Forecast'):'✓ '+T('Μέσα στα όριά σου','Within your limits');
     return {txt:hd+' · '+vals+' · '+T('ενημ. ','upd. ')+hmMs(f.at),cls:bad?'warn':old?'old':'ok'}; }catch(e){ return null; } }
 
+/* ---------- m-plan-b · Σενάρια (Dinos 18/12/2026 13:55 «Ναι» στο brief claude/alkyon-m-plan-brief-2026-12-18.md)
+   Έτοιμες επιλογές για το σχέδιο: τύπος, τεχνική/εξοπλισμός, στόχοι, διάρκεια, τόπος, ξύπνημα, δικά σου στη λίστα, υπενθυμίσεις ναι/όχι.
+   ΠΟΤΕ επαφή, όρια ασφαλείας, ώρα αναχώρησης ή μέρα. Τοπικά (alkyon-plan-scen) και στο αντίγραφο ασφαλείας (SETK του tackle-core).
+   Ποτέ σιωπηλή αλλαγή: όταν αλλάζει ένα σχέδιο που ήρθε από σενάριο, ρωτά «Ενημέρωση σεναρίου;». */
+var SK='alkyon-plan-scen', SKA='alkyon-plan-scen-ask', SCN_MAX=30;
+function scAll(){ var a=ls.get(SK,[]); return Array.isArray(a)?a.filter(function(s){ return s&&s.id&&typeof s.name==='string'; }):[]; }
+function scPut(a){ var ok=ls.set(SK,a.slice(0,SCN_MAX)); B.emit&&B.emit('store',SK); return ok!==false; }
+function scGet(id){ return id?scAll().filter(function(s){ return s.id===id; })[0]||null:null; }
+function profName(k){ return (PROFS.filter(function(x){ return x[0]===k; })[0]||[])[1]||''; }
+function techNm(k){ try{ return k&&B.lureTripTech?B.lureTripTech.name(k)||'':''; }catch(e){ return ''; } }
+function kmBetween(a,b){ var R=6371, r=Math.PI/180, dl=(b.lat-a.lat)*r, dn=(b.lon-a.lon)*r, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2); return 2*R*Math.asin(Math.min(1,Math.sqrt(x))); }
+var GEN=/^(Η θέση μου|My location|Σημείο χάρτη|Map point|Σημείο|Point)$/;
+/* σύντομο όνομα τόπου: όνομα που έδωσες / σημείο σου / γνωστό μέρος· ποτέ συντεταγμένες στο όνομα */
+function placeShort(pl){ if(!pl) return ''; if(pl.name&&!GEN.test(pl.name)) return pl.name; var n=''; try{ n=B.placeName?B.placeName({name:'',lat:pl.lat,lon:pl.lon}):''; }catch(e){} n=String(n||'').replace(/^(Κοντά: |Near )/,''); return /^-?\d/.test(n)?'':n; }
+function scAuto(s,skip){ var a=techNm(s.gear&&s.gear.tech)||profName(s.prof), b=placeShort(s.place), base=[a,b].filter(Boolean).join(' · ')||T('Σενάριο','Scenario'), n=base, i=2, names=scAll().filter(function(x){ return x.id!==skip; }).map(function(x){ return x.name; });
+  while(names.indexOf(n)>=0){ n=base+' '+i; i++; } return n; }
+function gearOf(g){ if(!g||typeof g!=='object') return null; return {tech:g.tech||'',sets:(g.sets||[]).slice(0,10),boxes:(g.boxes||[]).slice(0,20),box:(g.box||[]).slice(0,5),bag:g.bag||''}; }
+/* μόνο τα επιτρεπτά πεδία: εδώ δεν μπαίνει ποτέ date, dep, επαφή ή όρια */
+function scFrom(p){ var w=p.wake||wakeDef(), cl=p.cl||{};
+  return {prof:p.prof||'boat',gear:p.prof==='spear'?null:gearOf(p.gear),tg:(p.tg||[]).slice(0,4).map(function(x){ return {name:x.name||'',latin:x.latin||''}; }),dur:+p.dur||4,
+    place:p.lat!=null?{id:p.id||'',name:p.name||'',lat:+(+p.lat).toFixed(4),lon:+(+p.lon).toFixed(4)}:null,
+    wake:{drive:+w.drive||0,ice:+w.ice||0,pick:+w.pick||0,prep:+w.prep||0},clX:{eveX:(cl.eveX||[]).slice(0,30),amX:(cl.amX||[]).slice(0,30)},rem:{eve:(p.rem||{}).eve!==false,am:(p.rem||{}).am!==false}}; }
+function scSig(s){ var g=s.gear||{}; return JSON.stringify([s.prof,g.tech||'',(g.sets||[]).slice().sort(),(g.boxes||[]).slice().sort(),g.box||[],g.bag||'',(s.tg||[]).map(function(x){ return x.latin||x.name; }),+s.dur,s.place?[s.place.name,s.place.lat,s.place.lon]:null,s.wake,s.clX,s.rem]); }
+function scSum(s){ var g=s.gear||{}, n=[profName(s.prof),techNm(g.tech),placeShort(s.place),(+s.dur||4)+T(' ώρες',' h')];
+  if((g.sets||[]).length) n.push(g.sets.length+T(' σετ',' sets')); if((g.boxes||[]).length) n.push(g.boxes.length+T(g.boxes.length===1?' κουτί':' κουτιά',g.boxes.length===1?' box':' boxes'));
+  return n.filter(Boolean).join(' · '); }
+function scAdd(p,name){ var s=Object.assign(scFrom(p),{id:'sc-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:Date.now()}); s.name=String(name||'').trim().slice(0,40)||scAuto(s); var a=scAll(); if(a.length>=SCN_MAX) return null; a.unshift(s); return scPut(a)?s:null; }
+function scUpd(id,p){ var a=scAll(), i=-1; a.forEach(function(x,j){ if(x.id===id) i=j; }); if(i<0) return false; a[i]=Object.assign({},a[i],scFrom(p),{t:Date.now()}); return scPut(a); }
+function scRen(id,name){ name=String(name||'').trim().slice(0,40); if(!name) return false; var a=scAll(); a.forEach(function(x){ if(x.id===id) x.name=name; }); return scPut(a); }
+function scDel(id){ var a=scAll(), i=-1; a.forEach(function(x,j){ if(x.id===id) i=j; }); if(i<0) return null; var d=a.splice(i,1)[0]; scPut(a); return {s:d,i:i}; }
+/* εφαρμογή σεναρίου σε σχέδιο: ΔΕΝ αγγίζει μέρα/ώρα (date, dep) */
+function scApply(p,s){ p.prof=s.prof||p.prof; p.gear=s.gear?Object.assign({},s.gear):null; p.tg=(s.tg||[]).slice(); p.dur=+s.dur||p.dur;
+  if(s.place&&s.place.lat!=null){ p.id=s.place.id||''; p.name=s.place.name||''; p.lat=s.place.lat; p.lon=s.place.lon; }
+  p.wake=Object.assign(wakeDef(),s.wake||{}); p.cl=Object.assign({},p.cl||{},{eveX:((s.clX||{}).eveX||[]).slice(),amX:((s.clX||{}).amX||[]).slice()}); p.rem=Object.assign({eve:true,am:true},s.rem||{}); p.scen=s.id; return p; }
+B.planScen={list:scAll,get:scGet,from:scFrom,sig:scSig,sum:scSum,auto:scAuto,add:scAdd,upd:scUpd,ren:scRen,del:scDel,apply:scApply,KEY:SK};
+
+/* πρόταση ΜΙΑ φορά, μετά τη 2η όμοια έξοδο (ίδιος τύπος + ίδια τεχνική + αφετηρία ≤ 5 km), αν δεν υπάρχει ήδη τέτοιο σενάριο.
+   Μένει ως κάρτα στην Πρόγνωση ώσπου να απαντήσεις (ή 7 μέρες από την πρώτη φορά)· μετά ποτέ ξανά για τον ίδιο συνδυασμό. */
+function tripPos(t){ var c=t&&t.cond0; if(c&&c.lat!=null&&c.lon!=null) return {lat:+c.lat,lon:+c.lon}; if(t&&t.lat!=null&&t.lon!=null) return {lat:+t.lat,lon:+t.lon}; return null; }
+function tripTech(t){ return (t&&t.lure&&t.lure.tech)||''; }
+function scKey(t,pos){ return (t.prof||'boat')+'|'+tripTech(t)+'|'+pos.lat.toFixed(2)+','+pos.lon.toFixed(2); }
+function scSuggest(){ try{ if(scAll().length>=SCN_MAX) return null; var T0=(B.store&&B.store.raw?B.store.raw('trips'):[]).filter(function(t){ return t&&!t.deleted&&t.startMs&&tripPos(t); }).sort(function(a,b){ return b.startMs-a.startMs; });
+    var last=T0[0]; if(!last||Date.now()-last.startMs>30*864e5) return null; var pos=tripPos(last), pr=last.prof||'boat', tc=tripTech(last);
+    var same=T0.filter(function(t){ return (t.prof||'boat')===pr&&tripTech(t)===tc&&kmBetween(pos,tripPos(t))<=5; }); if(same.length<2) return null;
+    if(scAll().some(function(s){ return s.prof===pr&&((s.gear&&s.gear.tech)||'')===tc&&s.place&&kmBetween(pos,s.place)<=5; })) return null;
+    var A=ls.get(SKA,{})||{}, key=scKey(last,pos), done=A.done||{}, shown=A.shown||{}; if(done[key]) return null; if(shown[key]&&Date.now()-shown[key]>7*864e5) return null;
+    var hrs=Math.max(1,Math.round(((last.endMs||last.startMs)-last.startMs)/3600000)), dur=[2,3,4,6,8].reduce(function(b,x){ return Math.abs(x-hrs)<Math.abs(b-hrs)?x:b; },4);
+    var pl={id:'',name:'',lat:+pos.lat.toFixed(4),lon:+pos.lon.toFixed(4)}; pl.name=placeShort(pl);
+    var p={prof:pr,gear:pr==='spear'?null:gearOf(last.lure||null),tg:(last.targets||(last.target?[last.target]:[])||[]),dur:dur,lat:pl.lat,lon:pl.lon,name:pl.name,id:'',wake:wakeDef(),rem:{eve:true,am:true}};
+    return {key:key,n:same.length,p:p,name:scAuto(scFrom(p))}; }catch(e){ return null; } }
+function askMark(key,k){ var A=ls.get(SKA,{})||{}; A[k]=Object.assign({},A[k]||{}); if(k==='done'||!A[k][key]) A[k][key]=Date.now(); ls.set(SKA,A); }
+B.planScenAsk=function(redraw){ var sg=scSuggest(); if(!sg) return null; askMark(sg.key,'shown');
+  var c=h('section',{class:'card tscnask',role:'region','aria-label':T('Πρόταση σεναρίου','Scenario suggestion')},
+    h('p',{class:'tplbadge',text:T('ΣΕΝΑΡΙΟ','SCENARIO')}),
+    h('b',{class:'tplh',text:sg.name}),
+    h('p',{class:'sub',text:T('Βγήκες '+sg.n+' φορές έτσι. Να το κρατήσω ως σενάριο; Την επόμενη φορά το σχέδιο γεμίζει με ένα πάτημα (τύπος, τεχνική, εξοπλισμός, διάρκεια, τόπος). Δεν κρατά επαφή, όρια, ώρα ή μέρα.','You went out like this '+sg.n+' times. Keep it as a scenario? Next time the plan fills in with one tap (type, technique, gear, duration, place). It keeps no contact, limits, time or day.')}),
+    h('div',{class:'tplacts'},
+      h('button',{type:'button',class:'btn pri',text:T('Κράτησέ το','Keep it'),onclick:function(){ askMark(sg.key,'done'); var s=scAdd(sg.p,sg.name); if(s) B.toast(T('Κρατήθηκε: «','Kept: “')+s.name+T('». Το βρίσκεις στο Σχέδιο εξόδου και στις Ρυθμίσεις › Σενάρια.','”. Find it in Trip plan and in Settings › Scenarios.'),5000,{label:T('Αναίρεση','Undo'),fn:function(){ scDel(s.id); if(redraw) redraw(); }}); else B.toast(T('Δεν αποθηκεύτηκε.','Not saved.'),3000); if(redraw) redraw(); }}),
+      h('button',{type:'button',class:'btn ghost',text:T('Όχι, ευχαριστώ','No, thanks'),onclick:function(){ askMark(sg.key,'done'); c.remove(); }})));
+  return c; };
+
+/* Ρυθμίσεις › Σενάρια: μετονομασία, διαγραφή (με Αναίρεση), «Σχέδιο ›» */
+function nextFree(){ for(var i=1;i<3;i++){ var d=ds(Date.now()+i*864e5); if(!B.plans.get(d)) return d; } return null; }
+function renSheet(s,done){ var inp=h('input',{type:'text',maxlength:'40',value:s.name,'aria-label':T('Όνομα σεναρίου','Scenario name')}), sh;
+  var ok=h('button',{type:'button',class:'btn pri full',text:T('Αποθήκευση','Save'),onclick:function(){ var v=inp.value.trim(); if(!v){ inp.focus(); return; } if(scAll().some(function(x){ return x.id!==s.id&&x.name===v; })){ B.toast(T('Υπάρχει ήδη σενάριο με αυτό το όνομα.','There is already a scenario with that name.'),3000); return; } scRen(s.id,v); sh.close(); if(done) done(); }});
+  sh=B.sheet({stack:true,title:T('Μετονομασία','Rename'),body:h('div',{class:'bform tscnren'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),inp),ok)}); setTimeout(function(){ try{ inp.focus(); inp.select(); }catch(e){} },250); }
+B.planScenSheet=function(onClose){ var body=h('div',{class:'bform tscn'}), sh;
+  function draw(){ var a=scAll(); body.replaceChildren(h('p',{class:'sub',text:T('Έτοιμες επιλογές για το Σχέδιο εξόδου: τύπος, τεχνική και εξοπλισμός, διάρκεια, τόπος, ξύπνημα και τα δικά σου στη λίστα. Δεν κρατούν ποτέ επαφή, όρια ασφαλείας, ώρα ή μέρα.','Ready choices for the Trip plan: type, technique and gear, duration, place, wake-up and your own list items. They never keep a contact, safety limits, time or day.')}));
+    if(!a.length){ body.append(h('p',{class:'tscnemp',text:T('Δεν έχεις σενάρια ακόμα. Στο Σχέδιο εξόδου τσέκαρε «Κράτησέ το ως σενάριο».','No scenarios yet. In the Trip plan, tick “Keep it as a scenario”.')})); return; }
+    a.forEach(function(s){ body.append(h('div',{class:'tscnrow'},h('b',{class:'tscnn',text:s.name}),h('small',{class:'tscns',text:scSum(s)}),
+      h('div',{class:'tplacts'},
+        h('button',{type:'button',class:'btn',text:T('Σχέδιο ›','Plan ›'),'aria-label':T('Νέο σχέδιο από ','New plan from ')+s.name,onclick:function(){ var d=nextFree(); if(!d){ B.toast(T('Υπάρχουν ήδη σχέδια για αύριο και μεθαύριο.','There are already plans for tomorrow and the day after.'),3500); return; } sh.close(); setTimeout(function(){ B.planSheet(d,{scen:s.id}); },250); }}),
+        h('button',{type:'button',class:'btn',text:T('Μετονομασία','Rename'),'aria-label':T('Μετονομασία: ','Rename: ')+s.name,onclick:function(){ renSheet(s,draw); }}),
+        h('button',{type:'button',class:'btn ghost',text:T('Διαγραφή','Delete'),'aria-label':T('Διαγραφή: ','Delete: ')+s.name,onclick:function(){ var r=scDel(s.id); draw(); if(r) B.toast(T('Διαγράφηκε: «','Deleted: “')+r.s.name+T('». Τα σχέδια που έχεις δεν αλλάζουν.','”. Your existing plans do not change.'),6000,{label:T('Αναίρεση','Undo'),fn:function(){ var b=scAll(); b.splice(Math.min(r.i,b.length),0,r.s); scPut(b); draw(); }}); }})))); }); }
+  draw(); sh=B.sheet({title:T('Σενάρια εξόδου','Trip scenarios'),body:body,onclose:onClose||null}); return sh; };
+
 /* ---------- φύλλο σχεδίου ---------- */
 B.planSheet=function(date,opt){ opt=opt||{}; var ex=B.plans.get(date), td=ds(Date.now());
   var p=Object.assign({date:date,dur:4,prof:ls.get('alkyon-trip-prof-last',null)||(B.profBase?B.profBase():B.prof()),rem:{eve:true,am:true},cl:{done:{},eveX:[],amX:[]},wake:wakeDef()},ex||{});
   if(!p.dep){ var hr=opt.hr!=null?opt.hr:6; p.dep=atOf(date,pad(hr)+':00'); }
   if(opt.place&&!ex){ p.id=opt.place.id||''; p.name=opt.place.name||''; p.lat=opt.place.lat; p.lon=opt.place.lon; }
+  if(opt.scen&&!ex){ var s00=scGet(opt.scen); if(s00) scApply(p,s00); } /* m-plan-b: «Σχέδιο ›» από τις Ρυθμίσεις › Σενάρια */
   if(p.lat==null){ var me=B.lastPos?B.lastPos():null; if(me){ p.lat=me.lat; p.lon=me.lon; p.name=p.name||T('Η θέση μου','My location'); } }
   p.cl=Object.assign({done:{},eveX:[],amX:[]},p.cl||{}); p.wake=Object.assign(wakeDef(),p.wake||{});
   var sh, body=h('div',{class:'bform tplan'}), lb=null;
   var badge=h('p',{class:'tplbadge',text:T('ΣΧΕΔΙΟ · ΔΕΝ ΕΧΕΙ ΞΕΚΙΝΗΣΕΙ','PLAN · NOT STARTED')});
+  /* m-plan-b: «Ξεκίνα από σενάριο» (μόνο αν έχεις σενάρια)· αλλάζει τύπο/εξοπλισμό/διάρκεια/τόπο/ξύπνημα/λίστα, ποτέ μέρα ή ώρα */
+  var scRow=h('div',{class:'chips tplscn',role:'radiogroup','aria-label':T('Ξεκίνα από σενάριο','Start from a scenario')}), scFld=h('div',{class:'fld tplscnf'},h('span',{text:T('Ξεκίνα από σενάριο','Start from a scenario')}),scRow);
+  function scRowDraw(){ var a=scAll(); scFld.hidden=!a.length; scRow.replaceChildren.apply(scRow,a.map(function(s){ var on=p.scen===s.id; return h('button',{type:'button',class:'chip',role:'radio','aria-checked':String(on),'aria-pressed':String(on),text:s.name,onclick:function(){ if(p.scen===s.id) return; scApply(p,s); nameEd=false; scRowDraw(); durDraw(); tpDraw(); gearBuild(); wkDraw(); listDraw(); rEve.checked=p.rem.eve!==false; rAm.checked=p.rem.am!==false; paint(); }}); })); }
+  var nameEd=false;
   /* μέρα / ώρα / διάρκεια */
   var dayRow=h('div',{class:'chips tpldays',role:'radiogroup','aria-label':T('Μέρα','Day')}), tmIn=h('input',{type:'time',value:hmMs(p.dep)}), durRow=h('div',{class:'chips tpldur'});
   function dayDraw(){ dayRow.replaceChildren.apply(dayRow,[0,1,2].map(function(i){ var dd=ds(Date.now()+i*864e5); return h('button',{type:'button',class:'chip',role:'radio','aria-checked':String(dd===p.date),'aria-pressed':String(dd===p.date),text:dayTxt(dd),onclick:function(){ if(dd===p.date) return; if(B.plans.get(dd)&&dd!==date){ B.toast(T('Υπάρχει ήδη σχέδιο εκείνη τη μέρα.','There is already a plan that day.'),3000); return; } p.date=dd; p.dep=atOf(dd,tmIn.value); dayDraw(); paint(); }}); })); }
@@ -97,14 +178,16 @@ B.planSheet=function(date,opt){ opt=opt||{}; var ex=B.plans.get(date), td=ds(Dat
   function gearBuild(){ lb=null; gearW.replaceChildren(); if(p.prof==='spear'||!B.lureStartBlock) return; B.withProf(p.prof,function(){ lb=B.lureStartBlock(p.gear||null); }); if(!lb) return;
     var det=h('details',{class:'tmore tlure tgear'},h('summary',null,h('span',{text:T('Τεχνική και εξοπλισμός','Technique and gear')}),gsum),lb.el);
     function gn(){ p.gearNames={tech:lb.tech?lb.tech():'',setNames:lb.setNames?lb.setNames():[],boxNames:lb.boxNames?lb.boxNames():[]}; }
-    if(lb.onChange) lb.onChange(function(){ gsum.textContent=lb.sum()||T('όπως την προηγούμενη','as last time'); gn(); listDraw(); paint(); }); gn(); gsum.textContent=lb.sum()||T('όπως την προηγούμενη','as last time');
-    gearW.append(h('small',{class:'sub',text:p.gear?T('Από το σχέδιο','From the plan'):T('Ξεκινά από: όπως την προηγούμενη φορά','Starts from: as last time')}),det); }
+    var gs0=function(){ return lb.sum()||(p.gear?T('χωρίς τεχνική ή εξοπλισμό','no technique or gear'):T('όπως την προηγούμενη','as last time')); }; /* m-plan-b: όχι «όπως την προηγούμενη» όταν ο εξοπλισμός ήρθε από σχέδιο/σενάριο */
+    if(lb.onChange) lb.onChange(function(){ gsum.textContent=gs0(); gn(); listDraw(); paint(); }); gn(); gsum.textContent=gs0();
+    var scn=scGet(p.scen); gearW.append(h('small',{class:'sub',text:scn&&p.gear?T('Από το σενάριο «','From the scenario “')+scn.name+T('»','”'):p.gear?T('Από το σχέδιο','From the plan'):T('Ξεκινά από: όπως την προηγούμενη φορά','Starts from: as last time')}),det); }
   /* θάλασσα */
-  var sea=h('p',{class:'tcond tplsea',role:'status'});
+  var sea=h('p',{class:'tcond tplsea',role:'status'}), placeEl=h('p',{class:'sub tplplace'});
   /* ξύπνημα ανάποδα */
   var wkOut=h('b',{class:'tplwk'}), wkRow=h('div',{class:'tplwkr'});
   function stp(k,lab){ var v=h('b',{text:p.wake[k]+'′'}); return h('div',{class:'tplst'},h('span',{text:lab}),h('button',{type:'button',class:'iconbtn sm','aria-label':lab+' −5′',text:'−',onclick:function(){ p.wake[k]=Math.max(0,(+p.wake[k]||0)-5); v.textContent=p.wake[k]+'′'; paint(); }}),v,h('button',{type:'button',class:'iconbtn sm','aria-label':lab+' +5′',text:'+',onclick:function(){ p.wake[k]=Math.min(180,(+p.wake[k]||0)+5); v.textContent=p.wake[k]+'′'; paint(); }})); }
-  wkRow.append(stp('drive',T('Δρόμος','Drive')),stp('ice',T('Πάγος','Ice')),stp('pick',T('Παραλαβή φίλου','Pick up a friend')),stp('prep',T('Ετοιμασία','Getting ready')));
+  function wkDraw(){ wkRow.replaceChildren(stp('drive',T('Δρόμος','Drive')),stp('ice',T('Πάγος','Ice')),stp('pick',T('Παραλαβή φίλου','Pick up a friend')),stp('prep',T('Ετοιμασία','Getting ready'))); }
+  wkDraw();
   /* λίστα */
   var listW=h('div',{class:'tpllist'});
   function listDraw(){ var L=lists(p); listW.replaceChildren();
@@ -116,6 +199,7 @@ B.planSheet=function(date,opt){ opt=opt||{}; var ex=B.plans.get(date), td=ds(Dat
   rEve.addEventListener('change',paint); rAm.addEventListener('change',paint);
   var permOff=false; (function(){ var ln=LN(); if(ln&&ln.checkPermissions) try{ ln.checkPermissions().then(function(r){ permOff=!!(r&&r.display&&r.display!=='granted'); paint(); },function(){}); }catch(e){} })();
   function paint(){ tmIn.value=hmMs(p.dep); var wa=wakeAt(p), ea=eveAt(p);
+    placeEl.hidden=!p.name; placeEl.textContent=p.name?T('Τόπος: ','Place: ')+p.name:''; scPaint();
     wkOut.textContent=T('Ξύπνημα ','Get up at ')+hmMs(wa)+(ds(wa)!==p.date?' ('+dayTxt(ds(wa)).toLowerCase()+')':'');
     var sl=seaLine(p); sea.hidden=!sl; if(sl){ sea.textContent=sl.txt; sea.className='tcond tplsea '+sl.cls; }
     var b=[]; if(rEve.checked) b.push(ea>Date.now()+60000?T('Βράδυ ','Evening ')+hmMs(ea)+(ds(ea)!==p.date?' ('+dayTxt(ds(ea)).toLowerCase()+')':''):T('η βραδινή πέρασε','evening already passed'));
@@ -124,24 +208,38 @@ B.planSheet=function(date,opt){ opt=opt||{}; var ex=B.plans.get(date), td=ds(Dat
   function collect(){ var q=Object.assign({},p,{rem:{eve:rEve.checked,am:rAm.checked},st:'ready'}); delete q.gearNames;
     if(lb&&lb.peek){ q.gear=lb.peek(); q.gearNames={tech:q.gear.tech,setNames:lb.setNames?lb.setNames():[],boxNames:lb.boxNames?lb.boxNames():[]}; } else if(p.prof==='spear'){ q.gear=null; }
     ls.set(WK,{drive:p.wake.drive,ice:p.wake.ice,pick:p.wake.pick,prep:p.wake.prep}); return q; }
+  /* m-plan-b: «Κράτησέ το ως σενάριο» (με αυτόματο όνομα «Τεχνική · Τόπος», που αλλάζει) ή, αν το σχέδιο ήρθε από σενάριο, μόνο ενημέρωση */
+  var scCb=h('input',{type:'checkbox'}), scName=h('input',{type:'text',maxlength:'40',class:'tscnname','aria-label':T('Όνομα σεναρίου','Scenario name')}), scNameW=h('label',{class:'fld tscnnw',hidden:true},h('span',{text:T('Όνομα σεναρίου','Scenario name')}),scName);
+  var scNew=h('div',{class:'tscnsave'},h('label',{class:'tg'},scCb,h('span',null,h('b',{text:T('Κράτησέ το ως σενάριο','Keep it as a scenario')}),h('small',{class:'tgs',text:T('για να το ξαναβρείς με ένα πάτημα· χωρίς ώρα, μέρα, επαφή ή όρια','to reuse it with one tap; no time, day, contact or limits')}))),scNameW);
+  var scFrom0=h('p',{class:'sub tscnfrom'});
+  scCb.addEventListener('change',function(){ scNameW.hidden=!scCb.checked; scPaint(); }); scName.addEventListener('input',function(){ nameEd=true; });
+  function scPaint(){ var s0=scGet(p.scen); scNew.hidden=!!s0; scFrom0.hidden=!s0;
+    if(s0){ scFrom0.textContent=T('Από το σενάριο «','From the scenario “')+s0.name+T('». Η μέρα, η ώρα και η ασφάλεια (επαφή, όρια) δεν αλλάζουν από το σενάριο. Αν αλλάξεις κάτι, θα σε ρωτήσω αν θα ενημερωθεί και το σενάριο.','”. The day, time and safety (contact, limits) are not changed by the scenario. If you change something, I will ask whether to update the scenario too.'); return; }
+    if(!nameEd){ var tc=lb&&lb.tech?lb.tech():(p.gear&&p.gear.tech)||''; scName.value=scAuto({prof:p.prof,gear:{tech:p.prof==='spear'?'':tc},place:p.lat!=null?{name:p.name,lat:p.lat,lon:p.lon}:null}); } }
   var saveB=h('button',{type:'button',class:'btn pri full tplsave',text:T('Αποθήκευση σχεδίου','Save plan'),onclick:function(){ var q=collect(); if(q.lat==null){ B.toast(T('Διάλεξε πρώτα τοποθεσία στην Πρόγνωση.','Pick a place in the Forecast first.'),3500); return; }
-    if(date!==q.date){ cancelN(date); B.plans.set(date,null); } B.plans.set(q.date,q); var ln0=LN(); if(permOff&&ln0&&ln0.requestPermissions){ try{ ln0.requestPermissions().then(function(){ sched(B.plans.get(q.date)); },function(){}); }catch(e){} } else sched(B.plans.get(q.date)); sh.close(); B.toast(T('Το σχέδιο αποθηκεύτηκε. Δεν ειδοποιείται κανείς: η ασφάλεια ξεκινά μόνο με ▶ Έναρξη.','Plan saved. Nobody is alerted: safety starts only with ▶ Start.'),4500); if(opt.onSave) try{ opt.onSave(); }catch(e){} }});
+    var s0=scGet(q.scen); if(!s0) delete q.scen;
+    function fin(note){ if(date!==q.date){ cancelN(date); B.plans.set(date,null); } B.plans.set(q.date,q); var ln0=LN(); if(permOff&&ln0&&ln0.requestPermissions){ try{ ln0.requestPermissions().then(function(){ sched(B.plans.get(q.date)); },function(){}); }catch(e){} } else sched(B.plans.get(q.date)); sh.close(); B.toast(T('Το σχέδιο αποθηκεύτηκε.','Plan saved.')+(note||'')+' '+T('Δεν ειδοποιείται κανείς: η ασφάλεια ξεκινά μόνο με ▶ Έναρξη.','Nobody is alerted: safety starts only with ▶ Start.'),note?6000:4500); if(opt.onSave) try{ opt.onSave(); }catch(e){} }
+    if(s0){ if(scSig(scFrom(q))===scSig(s0)){ fin(''); return; } /* ποτέ σιωπηλά: ρωτά */
+      B.ask(T('Άλλαξες το σχέδιο. Να ενημερωθεί και το σενάριο «','You changed the plan. Update the scenario “')+s0.name+T('»;','” too?'),[T('Ενημέρωση σεναρίου','Update scenario'),T('Μόνο αυτό το σχέδιο','This plan only')],false,true).then(function(y){ var ok=y&&scUpd(s0.id,q); fin(ok?T(' Το σενάριο ενημερώθηκε.',' The scenario was updated.'):''); },function(){ fin(''); }); return; }
+    if(scCb.checked){ var nm=scName.value.trim()||scAuto(scFrom(q)); if(scAll().some(function(x){ return x.name===nm; })){ B.toast(T('Υπάρχει ήδη σενάριο με αυτό το όνομα.','There is already a scenario with that name.'),3000); scName.focus(); return; }
+      var ns=scAdd(q,nm); if(ns){ q.scen=ns.id; fin(T(' Κρατήθηκε και ως σενάριο «',' Also kept as the scenario “')+ns.name+T('».','”.')); } else fin(T(' Το σενάριο δεν κρατήθηκε (έως '+SCN_MAX+' σενάρια).',' The scenario was not kept (up to '+SCN_MAX+' scenarios).')); return; }
+    fin(''); }});
   var acts=h('div',{class:'tplacts'});
   if(ex){ acts.append(h('button',{type:'button',class:'btn',text:T('Έναρξη…','Start…'),onclick:function(){ var q=collect(); B.plans.set(q.date,q); sh.close(); B.planStart(q.date); }}),
       h('button',{type:'button',class:'btn',text:T('Αναβολή 1 μέρα','Postpone 1 day'),onclick:function(){ var q=collect(), nd=ds(q.dep+864e5); if(B.plans.get(nd)){ B.toast(T('Υπάρχει ήδη σχέδιο την επόμενη μέρα.','There is already a plan the next day.'),3000); return; } cancelN(q.date); B.plans.set(q.date,null); q.date=nd; q.dep+=864e5; q.cl=Object.assign({},q.cl,{done:{}}); /* ChatGPT P1: νέα μέρα, η λίστα ξανά από την αρχή */ B.plans.set(nd,q); sched(B.plans.get(nd)); sh.close(); B.toast(T('Μεταφέρθηκε: ','Moved to: ')+dayTxt(nd)+' '+hmMs(q.dep),3000); if(opt.onSave) try{ opt.onSave(); }catch(e){} }}),
       h('button',{type:'button',class:'btn ghost',text:T('Ακύρωση σχεδίου','Cancel plan'),onclick:function(){ cancelN(date); B.plans.set(date,null); sh.close(); B.toast(T('Το σχέδιο ακυρώθηκε.','Plan cancelled.')); if(opt.onSave) try{ opt.onSave(); }catch(e){} }})); }
-  dayDraw(); durDraw(); tpDraw(); gearBuild(); listDraw();
-  body.append(badge,
+  dayDraw(); durDraw(); tpDraw(); gearBuild(); listDraw(); scRowDraw();
+  body.append(badge,scFld,
     h('div',{class:'fld'},h('span',{text:T('Πότε','When')}),dayRow,h('label',{class:'ttime'},h('span',{text:T('Αναχώρηση','Departure')}),tmIn)),
     h('div',{class:'fld'},h('span',{text:T('Πόση ώρα','How long')}),durRow),
-    p.name?h('p',{class:'sub tplplace',text:T('Τόπος: ','Place: ')+p.name}):null,
+    placeEl,
     h('div',{class:'fld'},h('span',{text:T('Από πού','From where')}),tpRow),
     gearW,sea,
     h('div',{class:'fld tplwake'},h('span',{text:T('Ξύπνημα (μετρά ανάποδα από την αναχώρηση)','Wake-up (counted back from departure)')}),wkOut,wkRow),
     h('details',{class:'tmore tpld',open:!!opt.list},h('summary',{text:T('Λίστα «Απόψε» / «Το πρωί»','“Tonight” / “Morning” list')}),listW),
     h('div',{class:'fld tplrems'},h('span',{text:T('Υπενθυμίσεις','Reminders')}),h('label',{class:'tg'},rEve,h('span',{text:T('Το βράδυ: μόνο τα «Απόψε»','In the evening: only “Tonight”')})),h('label',{class:'tg'},rAm,h('span',{text:T('Το πρωί, στην ώρα του ξυπνήματος','In the morning, at wake-up time')})),remInfo),
     h('p',{class:'tplsafe',text:'🛡 '+T('Η επαφή σου δεν ειδοποιείται από το σχέδιο. Η ασφάλεια ξεκινά μόνο όταν πατήσεις ▶ Έναρξη.','Your contact is not alerted by the plan. Safety starts only when you tap ▶ Start.')}),
-    acts.children.length?acts:null,saveB);
+    acts.children.length?acts:null,scFrom0,scNew,saveB);
   paint();
   sh=B.sheet({title:T('Σχέδιο εξόδου','Trip plan'),body:body});
   return sh; };

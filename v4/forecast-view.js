@@ -1403,6 +1403,7 @@ function dayView(page,fc,d){
   var so={d:d,fc:fc,td:td,isToday:isToday,pday:pday,psc:psc,plv:plv,tn:tn,nbt:nbt,nowLn:nowLn};
   if(fcA()){ simplify(page,hero,k0,so); try{ cardA(page,hero,k0,so); }catch(e){ try{ window.AlkyonErr&&AlkyonErr.report('fca',{src:'forecast-view.js',stack:String(e&&e.stack||e).slice(0,600)}); }catch(x){} } } /* forecast-a: με τον διακόπτη η νέα κάρτα πάνω, όλη η παλιά προβολή στις «Λεπτομέρειες» */
   else if(!fcFull()) simplify(page,hero,k0,so);
+  if(B.planScenAsk&&d.date===today()){ var sca=B.planScenAsk(draw); if(sca){ if(hero.parentNode===page) hero.after(sca); else page.append(sca); } } /* m-plan-b: πρόταση σεναρίου μία φορά μετά τη 2η όμοια έξοδο· κάτω από την κύρια κάρτα (ChatGPT P1) */
 }
 /* 24 μπάρες: πάτημα = λεπτομέρειες της ώρας. Χρώμα: καλύτερο παράθυρο, περίοδος σελήνης, μη ασφαλής ώρα. */
 /* catch-baro3 (1.14.151, Dinos 12:03 Β1 + 12:45): ανά ώρα η μορφή της πίεσης «καιρού» από το μοντέλο (χωρίς το καθημερινό κύμα)
