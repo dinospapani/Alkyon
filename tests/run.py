@@ -6041,6 +6041,13 @@ with sync_playwright() as p:
     r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/todarodes|serranus-scriba|epinephelus-costae|sepia-officinalis/.test(x[0]))")
     check('sp-img2 / sp-alias: τα 3 είδη του screenshot + «Cuttlefish» (1.14.184) έχουν εικόνα και φορτώνει', len(r)>=4 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
 
+    print('# m-sp-art (1.14.318): ζωγραφιές για τα 40 είδη του cy100 χωρίς εικόνα (Κολαούζος, Μπράμα, Σαυρίδι = Trachurus sp., Πεσκαντρίτσα, Μουγγρί, Βατί)')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2000)
+    pg.evaluate("()=>{ ['Κολαούζος','Μπράμα','Σαυρίδι','Πεσκαντρίτσα','Μουγγρί','Βατί'].forEach((n,i)=>AK.store.save('bites',{date:'2026-12-1'+i,time:'07:00',species:n})); }")
+    pg.reload(); pg.wait_for_timeout(3500)
+    r=pg.evaluate("()=>[...document.querySelectorAll('main img')].map(i=>[(i.getAttribute('src')||'').split('/').pop(),i.naturalWidth]).filter(x=>/polyprion|brama-brama|trachurus-trachurus|lophius-budegassa|conger-conger|bathytoshia/.test(x[0]))")
+    check('m-sp-art: τα 6 είδη (και το «Σαυρίδι» = Trachurus sp.) δείχνουν τη ζωγραφιά τους και φορτώνει', len(set(x[0] for x in r))>=6 and all(x[1]>0 for x in r) and not pg._errs, [r,pg._errs]); c.close()
+
     print('# headback-sea (1.14.183): «Πότε να γυρίσεις» μόνο αφού βγεις (θάλασσα ή > 300 m από την αρχή)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""()=>{ const st=AK.trip.state; AK.trip.state=()=>({active:true,id:'hb1'}); const f=AK.smartOutYet, o={};
