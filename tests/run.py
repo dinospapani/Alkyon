@@ -6309,10 +6309,10 @@ with sync_playwright() as p:
         c=ctx(b,lang=_tl); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
         pg.evaluate("()=>AK.tripStart&&AK.tripStart()"); pg.wait_for_timeout(2500)
         _tr.append((_tl,pg.evaluate("""()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); if(!s) return null; const g=s.querySelector('.tgo'), r=g&&g.getBoundingClientRect(), bd=s.querySelector('.body').getBoundingClientRect();
-          const top=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null; const pc=[...s.querySelectorAll('button,a')].find(x=>/Έλεγχος πριν βγεις|Pre-departure check/.test(x.textContent));
+          const top=r?document.elementFromPoint(r.left+r.width/2,r.top+r.height/2):null; const pc=s.querySelector('.prelink'); /* m-tripstart β2 (δηλωμένη αλλαγή test): «✓ Έλεγχος n/N ›» μέσα στην κάρτα ασφάλειας */
           return {vis:!!(r&&r.top>=bd.top&&r.bottom<=Math.min(innerHeight,bd.bottom)+1), hit:!!(top&&g.contains(top)), h:r?r.height:0, pc:pc?pc.textContent:''} }"""),list(pg._errs))); c.close()
     check('phase-i-trip: «▶ Έναρξη εξόδου» φαίνεται χωρίς κύλιση και πατιέται (390×844 ΕΛ, 360×640 EN), ≥ 44 px', all(r and r['vis'] and r['hit'] and r['h']>=44 for _,r,_e in _tr), _tr)
-    check('phase-i-trip: «Έλεγχος πριν βγεις: N από 6 εντάξει» / «Pre-departure check: N of 6 OK»', all(r and ((' από 6 εντάξει' in r['pc']) if l=='el' else (' of 6 OK' in r['pc'])) and '/6' not in r['pc'] for l,r,_e in _tr), _tr)
+    check('phase-i-trip: «✓/⚠ Έλεγχος n/5» / «Check n/5» μέσα στην κάρτα ασφάλειας (m-tripstart β2: χωρίς την επαφή)', all(r and re.search(r'(Έλεγχος|Check) \d+/5',r['pc']) and r['pc'].rstrip().endswith('›') for l,r,_e in _tr), _tr)
     check('phase-i-trip: χωρίς σφάλματα JS', all(not e for *_x,e in _tr), _tr)
 
     print('# screen-rule (1.14.203, Φάση I κανόνας οθονών, Dinos 8/12 14:14 «Ναι»): Εισαγωγή και Βυθόμετρο = σελίδα με ←')
