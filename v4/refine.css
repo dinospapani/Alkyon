@@ -1114,7 +1114,7 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
 .tsone .tsmain,.tsone .tspanel{display:flex;flex-direction:column;gap:10px}
 .tsone .tsmain[hidden],.tsone .tspanel[hidden],.tsone .tsfoot[hidden]{display:none}
-.tsone .tsfoot{position:sticky;bottom:0;margin-top:auto;padding:10px 0 calc(12px + var(--safe-b,0px));background:var(--bg);z-index:2}
+.tsone .tsfoot{position:sticky;bottom:0;margin-top:auto;padding:10px 0 12px;background:var(--bg);z-index:2}
 .tsone .tsfoot .tgo{min-height:58px;font-size:19px;font-weight:800;border-radius:16px}
 .tsone .tspt svg{width:15px;height:15px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
 .tsone .tspt{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;font:600 15px/1.3 var(--font);color:var(--ink-2);text-align:left}
@@ -1174,7 +1174,7 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsafe .tcond .tcv{color:var(--ink-2)}
 .tsone .tsnight{display:flex;align-items:center;min-height:40px;margin:0;border-top:1px solid var(--line);font:500 14px var(--font);color:var(--ink-2)}
 .tsone .tsnight[hidden]{display:none}
-.tsone .tspanel .tsdone{position:sticky;bottom:calc(8px + var(--safe-b,0px));min-height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font:800 17px var(--font);border:0;margin-top:6px}
+.tsone .tspanel .tsdone{position:sticky;bottom:8px;min-height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font:800 17px var(--font);border:0;margin-top:6px}
 .tsone .tsrulefull{margin:0;padding:10px 12px;border-radius:12px;background:var(--surface);font:500 14px/1.45 var(--font)}
 @media (max-height:820px){.tsone,.tsone .tsmain{gap:8px}.tsone .tscard,.tsone .tcontact.tsafe{padding:10px 12px}.tsone .tcontact.tsafe{padding-bottom:4px}.tsone .tsbig{font-size:28px}.tsone .tsafe .tcond{padding:6px 0}.tsone .tsafe .tsrule{margin:-6px 0!important}.tsone .tsnight{min-height:34px}.tsone .tsfoot{padding-top:8px}.tsone .tsfoot .tgo{min-height:54px}.tsone .tsafe .tsal{font-size:15px!important}}
 /* m-tripstart-one: με GPS κλειστό (γραμμή GPS + γκρι όρια) η κάρτα ασφάλειας ψηλώνει· σφίγγουν τα κενά ώστε 390×844 και 360×800 να χωρούν χωρίς scroll. Αφή ≥ 44 px μένει. */
@@ -1205,10 +1205,28 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .lallsh .lrck.on,.lallsh .lrck.part{background:var(--ink);border-color:var(--ink)}
 .lallsh .lrn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lallsh .lrr{flex:none;font:600 14px var(--font);color:var(--ink-2)}
-.lallsh .lallf{position:sticky;bottom:0;padding:10px 0 calc(10px + var(--safe-b,0px));background:var(--bg)}
+.lallsh .lallf{position:sticky;bottom:0;padding:10px 0 10px;background:var(--bg)}
 .lallsh .lalld{min-height:52px;background:var(--ink);color:#fff;font-weight:800}
 /* m-tripstart-gear: στο πάνελ «Ψάρεμα και εργαλεία» καμία επιλογή ή σύνοψη σε πορτοκαλί (πορτοκαλί μόνο στο ▶) */
 .tsone .tsp-fish .tgear>summary,.tsone .tsp-fish .tgear>summary *{color:var(--ink)!important}
 .tsone .tsp-fish .tgear>summary .tgsum{color:var(--ink-2)!important}
 .tsone .tsp-fish .lbox .chip[aria-pressed=true]{border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important;background:color-mix(in srgb,var(--ink) 9%,var(--surface))!important}
 .tsone .tsp-fish .lbox .chip.lfit:not([aria-pressed=true]){border-color:var(--ink-3);border-style:dashed}
+
+/* m-tripstart-fix (Dinos 19/12 00:35, screenshots Android): το φύλλο έχει ήδη padding-bottom: --safe-b (κουμπιά Android)·
+   το ▶ και το «Έτοιμο» το πρόσθεταν δεύτερη φορά → κενό κάτω από το ▶, κομμένη γραμμή ορίων, περιεχόμενο να φαίνεται κάτω από το «Έτοιμο». */
+.tsone .tsp-fish .tsdone,.tsone .tsp-more .tsdone{position:sticky;bottom:0;margin-bottom:0;box-shadow:0 -10px 0 var(--bg),0 12px 0 var(--bg)}
+/* σκούρο θέμα: «Έτοιμο» όχι λευκό μπλοκ· ήπιο γεμάτο κουμπί με περίγραμμα */
+[data-theme=dark] .tsone .tsdone,[data-theme=dark] .lallsh .lalld{background:color-mix(in srgb,var(--ink) 16%,var(--surface));color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 45%,transparent),0 -10px 0 var(--bg),0 12px 0 var(--bg)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .tsone .tsdone,:root:not([data-theme=light]):not([data-theme=sun]) .lallsh .lalld{background:color-mix(in srgb,var(--ink) 16%,var(--surface));color:var(--ink);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 45%,transparent),0 -10px 0 var(--bg),0 12px 0 var(--bg)} }
+/* πορτοκαλί μόνο στο ▶: αριθμοί/↑/✕ της λίστας τεχνητών σε navy */
+.tsone .tsp-fish .lnight .lnn{background:var(--ink);color:var(--bg)}
+.tsone .tsp-fish .lnight .linkbtn{color:var(--ink)}
+/* m-tripstart-fix: στον Χάρτη το --safe-b έχει +20 px για τη γραμμή πηγών (map.css)· το φύλλο Έναρξης/«Όλα» παίρνει μόνο το πραγματικό κάτω περιθώριο της συσκευής */
+.sheet.tsfull,.sheet.lallsh{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}
+/* m-tripstart-fix: «Έτοιμο» στερεωμένο κάτω και όταν το πάνελ είναι κοντό */
+.tsone .tspanel:not([hidden]){flex:1}
+.tsone .tspanel>.tsdone{margin-top:auto}
+/* m-tripstart-fix (Dinos 19/12 00:47): σκούρο θέμα — η επιλεγμένη επιλογή (Βάρκα/Στεριά/…, 2–8 ώ) με ανοιχτά γράμματα· διακόπτης ορατός και στο «αυτόματο» σκούρο */
+.tsone .tptype .tpb[aria-checked=true],.tsone .tptype .tpb[aria-checked=true] span,.tsone .tsseg .chip[aria-pressed=true]{color:var(--ink)!important}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .tsone .tsafe .tscsw input:checked::after{background:var(--bg)} }

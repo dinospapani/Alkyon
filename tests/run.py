@@ -9055,6 +9055,34 @@ with sync_playwright() as p:
     check('m-tripstart-gear: «Ίδια με την τελευταία» επαναφέρει τις 2 τεχνικές της τελευταίας εξόδου (Jigging + Καλαμάρι)', g['techs']==2 and g['techs0']==0 and g['sameVis'] and len(g['techs1'])==2, g)
     check('m-tripstart-gear: χωρίς σφάλματα JS (13 κουτιά)', not pg._errs, pg._errs); c.close()
 
+    # m-tripstart-fix (1.14.327, screenshots Dinos 19/12 00:35): με κάτω περιθώριο συσκευής (κουμπιά Android) το ▶ και το «Έτοιμο» δεν το μετρούν δύο φορές
+    print('# m-tripstart-fix: κάτω περιθώριο συσκευής μία φορά (▶, «Έτοιμο»), σκούρο «Έτοιμο» όχι λευκό')
+    for _th in ('light','dark'):
+        c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-theme',JSON.stringify('"+_th+"'));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));}")
+        pg=page(c); pg.set_viewport_size({'width':412,'height':891}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        g=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          document.documentElement.style.setProperty('--safe-area-inset-bottom','48px'); AK.tripStart(); await W(1400); const s=top();
+          const go=s.querySelector('.tsfoot .tgo').getBoundingClientRect(); o.goGap=Math.round(innerHeight-go.bottom); o.pad=getComputedStyle(s).paddingBottom;
+          s.querySelector('.tsfish').click(); await W(300); const bd=s.querySelector('.body'); bd.scrollTop=bd.scrollHeight; await W(200);
+          const dn=s.querySelector('.tsp-fish .tsdone'), r=dn.getBoundingClientRect(); o.doneGap=Math.round(innerHeight-r.bottom);
+          const cv=document.createElement('canvas'); cv.width=cv.height=1; const cx=cv.getContext('2d'); cx.fillStyle=getComputedStyle(dn).backgroundColor; cx.fillRect(0,0,1,1); const bg=cx.getImageData(0,0,1,1).data; o.bgLum=Math.round((bg[0]+bg[1]+bg[2])/3); return o; }""")
+        check('m-tripstart-fix ('+_th+'): με 48 px κάτω περιθώριο το ▶ κάθεται 48 + 12 px από κάτω (όχι διπλό), το «Έτοιμο» ακριβώς πάνω από το περιθώριο',
+              g['pad']=='48px' and 56<=g['goGap']<=64 and 46<=g['doneGap']<=50, g)
+        if _th=='dark': check('m-tripstart-fix (dark): το «Έτοιμο» δεν είναι λευκό μπλοκ', g['bgLum']<140, g)
+        check('m-tripstart-fix ('+_th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # m-tripstart-fix: Λίμνη → ζευγάρια και «Άλλο είδος» μόνο γλυκού νερού (όχι Συναγρίδα/Λαβράκι/Ροφός)· «Πρόγνωση:» χωρίς διπλό «Πρόγνωση ·»
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('lake'));localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-12-01',time:'07:00',species:'Dusky grouper',latin:'Epinephelus marginatus',prof:'boat'},{id:'b2',date:'2026-12-02',time:'07:00',species:'Common carp',latin:'Cyprinus carpio',prof:'lake'}]));localStorage.setItem('alkyon-places',JSON.stringify([{id:'pM',kind:'fcpoint',name:'Σημείο πρόγνωσης',lat:34.70,lon:32.70}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('pM'));}")
+    pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    g=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+      AK.tripStart(); await W(1400); const s=top(); const lk=[...s.querySelectorAll('.tptype .tpb')].find(x=>/Lake/.test(x.textContent)); if(lk&&lk.getAttribute('aria-checked')!=='true'){ lk.click(); await W(300); }
+      s.querySelector('.tsfish').click(); await W(300);
+      o.pairs=[...s.querySelectorAll('.tsp-fish .tpair .tpn b')].map(x=>x.textContent); o.sugg=[...s.querySelectorAll('.tsp-fish .tgchips .chip:not(.tgfind)')].map(x=>x.textContent);
+      [...s.querySelectorAll('.tptype .tpb')].find(x=>/Boat/.test(x.textContent)).click(); await W(300); o.pt=(s.querySelector('.tspt')||{}).textContent||''; return o; }""")
+    check('m-tripstart-fix: Λίμνη → ζευγάρια μόνο γλυκού νερού (κυπρίνος, πέρκα…), όχι Common dentex / seabass', g['pairs'] and not any(re.search('dentex|seabass|seabream|grouper|squid',x,re.I) for x in g['pairs']), g)
+    check('m-tripstart-fix: Λίμνη → «Άλλο είδος» χωρίς ψάρια θάλασσας (όχι Dusky grouper από τα ψάρια σκάφους)', not any(re.search('grouper|barracuda|dentex|seabass',x,re.I) for x in g['sugg']) and any(re.search('carp',x,re.I) for x in g['sugg']), g)
+    check('m-tripstart-fix: «Forecast:» χωρίς δεύτερο «Forecast ·»', g['pt'].startswith('Forecast: ') and 'Forecast: Forecast ·' not in g['pt'], g)
+    check('m-tripstart-fix: χωρίς σφάλματα JS (λίμνη)', not pg._errs, pg._errs); c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
