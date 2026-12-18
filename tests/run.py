@@ -8154,7 +8154,7 @@ with sync_playwright() as p:
                 put('wind_speed_10m',4); put('wind_gusts_10m',6); put('precipitation',0); put('precipitation_probability',5); put('rain',0); put('showers',0); put('weather_code',1); put('cape',100); put('visibility',20000); put('apparent_temperature',13); put('temperature_2m',15)
                 if _wxS[0]=='a':
                     if 0<=dh<2: put('precipitation',0.8); put('precipitation_probability',70); put('rain',0.8); put('weather_code',61)
-                    if 18<=dh<21: put('precipitation',[3,9,5][int(dh-18)]); put('precipitation_probability',80); put('showers',6); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',30)
+                    if 18<=dh<21: put('precipitation',[9,3,5][int(dh-18)]); put('precipitation_probability',80); put('showers',6); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',30)   # δηλωμένη αλλαγή test (18/12): η ώρα 9 mm πρώτη — το γράφημα λεπτομερειών κόβει ~05:00 τοπική και η 2η ώρα έπεφτε έξω ανάλογα με την ημερομηνία
                     if 9<=dh<12: put('visibility',400); put('weather_code',45)
                 if _wxS[0]=='c' and (dh<1 or dh>=4) and dh<30: put('precipitation',4); put('precipitation_probability',80); put('showers',4); put('weather_code',95); put('cape',1200); put('wind_gusts_10m',14)
             return route.fulfill(json=j)
