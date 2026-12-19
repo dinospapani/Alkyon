@@ -1,0 +1,148 @@
+/* m-tk-fix (Κύμα 0 εξοπλισμού, 19/12/2026, brief claude/alkyon-m-tk-briefs-2026-12-19.md §1 + §3Β, Βήμα 0 claude/alkyon-m-tk-fix-step0-2026-12-19.md, Dinos 21:18 «Ναι»).
+   Έλεγχοι κώδικα και λογικής· ο έλεγχος στον browser: tests/run.py «m-tk-fix». */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT } from './harness.mjs';
+const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const V = SRC('v4/tackle-view.js'), C = SRC('v4/tackle-core.js'), CSS = SRC('v4/log.css'), ST = SRC('v4/store.js');
+const fnSrc = (s, name) => { const i = s.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = s.indexOf('{', i); for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } return s.slice(i, j + 1); };
+
+test('m-tk-fix 1: one «Model» field; «Enter…» only when both model and brand are empty; old items with a different brand keep both', () => {
+  assert.match(V, /var L=\{nm:fld\(T\('Μοντέλο','Model'\)/);
+  assert.match(V, /brOld=!!br\.value/);
+  assert.match(V, /L\.br\.hidden=s\|\|!brOld;/);
+  assert.match(V, /if\(on\) L\.br\.hidden=lc\|\|!brOld;/);
+  assert.match(V, /else if\(!name\)\{ name=br\.value\.trim\(\); if\(!name\)\{ err\.textContent=T\('Γράψε μοντέλο\.','Enter a model\.'\);/);
+  assert.doesNotMatch(V.slice(V.indexOf('function form(')), /err\.textContent=T\('Γράψε όνομα\.','Enter a name\.'\); nm\.focus\(\)/, 'the old required-name check is gone');
+});
+
+test('m-tk-fix 2: examples per kind — the rod no longer shows a reel', () => {
+  const m = /var NMPH=(\{[^;]*\});/.exec(V); assert.ok(m);
+  const NMPH = Function('return ' + m[1])();
+  assert.ok(!/Vanquish/.test(NMPH.rod.join(' ')), 'rod example is not a reel');
+  assert.match(NMPH.reel[0], /Vanquish 4000/);
+  for (const k of ['rod', 'reel', 'line', 'leader', 'hook', 'lure', 'acc', 'gun', 'other']) assert.ok(NMPH[k] && NMPH[k][0] && NMPH[k][1], k);
+  assert.match(V, /nm\.placeholder=s\?T\('Όνομα σετ \(προαιρετικό\)','Set name \(optional\)'\):nmPh\(v\);/);
+  assert.doesNotMatch(V, /T\('π\.χ\. Shimano Vanquish 4000','e\.g\. Shimano Vanquish 4000'\)/);
+});
+
+test('m-tk-fix 3: Save sits in an opaque full-width bar (like .bfsavebar), hidden with the keyboard; scroll padding keeps Camera/Gallery visible', () => {
+  assert.match(V, /h\('div',\{class:'tksavebar'\},h\('button',\{class:'btn pri full',type:'submit'/);
+  assert.match(CSS, /\.bform \.tksavebar\{position:sticky;bottom:-18px;[^}]*background:var\(--bg\)/);
+  assert.match(CSS, /\.sheet\.tkform \.body\{scroll-padding-bottom:96px\}/);
+  assert.match(CSS, /body\.kbon \.sheet \.bform \.tksavebar\{display:none!important\}/);
+  assert.doesNotMatch(CSS, /\.bform:has\(\.tkpickw\)>\.btn\.pri\.full\{/, 'the old see-through sticky button rules are gone');
+});
+
+test('m-tk-fix 4: no empty «match» frame', () => {
+  assert.match(V, /mb=matchBox\(cpx\); chkOut\.replaceChildren\(\); if\(mb\.childNodes\.length\) chkOut\.append\(mb\);/);
+  assert.match(CSS, /\.tkmatch:empty,\.tkmatchw:empty\{display:none\}/);
+});
+
+test('m-tk-fix 5–6: «Water» empty when not chosen (no «sea & fresh»), lower in the form; «Quantity not tracked ›»; rod and reel without Quantity', () => {
+  assert.doesNotMatch(V, /T\('θάλασσα & γλυκό','sea & fresh'\)/);
+  assert.match(V, /wtx=wa\.value==='sea'\?T\('θάλασσα','sea'\):wa\.value==='fresh'\?T\('γλυκό νερό','fresh water'\):'';/);
+  assert.match(V, /var WA=\[\['sea',T\('Θάλασσα','Sea'\)\],\['fresh',T\('Γλυκό νερό','Fresh water'\)\]\]/);
+  assert.match(V, /L\.sn,L\.nt,L\.wa,wchF,phRow,/);
+  assert.match(V, /T\('Χωρίς παρακολούθηση ποσότητας','Quantity not tracked'\)/);
+  assert.doesNotMatch(V, /qv\.textContent=qt\.value===''\?'–'/, 'no «–» that looks like the minus button');
+  assert.match(V, /L\.qt\.hidden=s\|\|v==='rod'\|\|v==='reel';/);
+});
+
+test('m-tk-fix 7: set «☑ Automatically at trip start» (techniques only when ticked) · full «Spearfishing» · «Search the Library» with a search icon', () => {
+  assert.match(V, /T\('Αυτόματα στην Έναρξη εξόδου','Automatically at trip start'\)/);
+  assert.match(V, /if\(tsAuto\.checked&&tsOn\.length\) o\.techs=tsOn\.slice\(\);/);
+  assert.doesNotMatch(V, /when you pick a pair with this technique/);
+  assert.match(CSS, /\.tkkind \.tkpk\.tkpkmore small\{white-space:normal;/);
+  assert.match(V, /B\.icon\('search'\),h\('span',\{class:'tkbrl',text:T\('Αναζήτηση στη Βιβλιοθήκη','Search the Library'\)\}\)/);
+  assert.doesNotMatch(V, /'📚 '\+T\('Βιβλιοθήκη','Library'\)/);
+});
+
+test('m-tk-fix 7: decimal formatter — comma in Greek (PE 0,8 · 5,2:1), never in «#3.0», versions or words; English keeps the point', () => {
+  const src = fnSrc(C, 'decTxt');
+  const mk = en => Function('B', src + '; return decTxt;')({ EN: en });
+  const el = mk(false), en = mk(true);
+  assert.equal(el('PE 0.8'), 'PE 0,8');
+  assert.equal(el('FC 0.35 · 1.93 m'), 'FC 0,35 · 1,93 m');
+  assert.equal(el('4000 · 5.2:1'), '4000 · 5,2:1');
+  assert.equal(el('PE1.5'), 'PE1,5');
+  assert.equal(el('#3.0 · 15 g'), '#3.0 · 15 g');
+  assert.equal(el('Egi #2.5/#3.0'), 'Egi #2.5/#3.0');
+  assert.equal(el('V2.0'), 'V2.0');
+  assert.equal(el('1.14.332'), '1.14.332');
+  assert.equal(el('2,7 m'), '2,7 m');
+  assert.equal(en('PE 0.8'), 'PE 0.8');
+  assert.match(V, /m\.push\(B\.tkDec\('PE '\+frd\(it\.pe\)\)\)/);
+  assert.match(V, /spRow\._v\.textContent=B\.tkDec\(/);
+});
+
+test('m-tk-fix 8 (T3): every Undo reverts only what changed, on the current record (no old record written over)', () => {
+  assert.doesNotMatch(V, /prev\.forEach\(put\)/);
+  assert.doesNotMatch(V, /fn:function\(\)\{ put\(prev\);/);
+  assert.doesNotMatch(V, /fn:function\(\)\{ put\(e\); draw\(\); \}/);
+  assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 3, 'organise, select, delete box');
+  assert.match(V, /undoDiff\(\[\[e,o2\]\]\)\(\)/, 'archive');
+  assert.match(V, /fn:function\(\)\{ qtyAdj\(x\.id,\+1\); draw\(\); \}/, '−1 long-press');
+});
+
+test('m-tk-fix 8 (T3): undoDiff / qtyAdj logic — a change made in between stays', () => {
+  const db = {};
+  const env = { byId: () => Object.assign({}, db), put: o => { db[o.id] = JSON.parse(JSON.stringify(o)); return true; } };
+  const make = Function('byId', 'put', fnSrc(V, 'tkJ') + fnSrc(V, 'undoDiff') + fnSrc(V, 'qtyAdj') + '; return {undoDiff, qtyAdj};');
+  const { undoDiff, qtyAdj } = make(env.byId, env.put);
+  db.L1 = { id: 'L1', type: 'lure', name: 'A', qty: 3 };
+  qtyAdj('L1', -1); assert.deepEqual([db.L1.qty, db.L1.lost], [2, 1]);
+  db.L1 = Object.assign({}, db.L1, { qty: 7, name: 'B' });              // άλλο κινητό / άλλη ενέργεια στο μεταξύ
+  qtyAdj('L1', +1); assert.deepEqual([db.L1.qty, db.L1.lost, db.L1.name], [8, undefined, 'B'], '+1 on the current value, not the old 3');
+  // μαζική αλλαγή κουτιού → αλλαγή ονόματος στο μεταξύ → Αναίρεση: το κουτί γυρίζει, το όνομα μένει
+  const before = { id: 'L2', type: 'lure', name: 'X', techs: ['cast'] }, after = Object.assign({}, before, { boxId: 'jig', box: 'Jigging' });
+  db.L2 = Object.assign({}, after, { name: 'Y' });
+  assert.equal(undoDiff([[before, after]])(), 1);
+  assert.deepEqual([db.L2.boxId, db.L2.box, db.L2.name, db.L2.techs], [undefined, undefined, 'Y', ['cast']]);
+  // πεδίο που ξανάλλαξε στο μεταξύ (άλλο κουτί) δεν πατιέται
+  db.L3 = { id: 'L3', type: 'lure', boxId: 'cast', box: 'Ρίψεις' };
+  assert.equal(undoDiff([[{ id: 'L3', type: 'lure' }, { id: 'L3', type: 'lure', boxId: 'jig', box: 'Jigging' }]])(), 0);
+  assert.equal(db.L3.boxId, 'cast');
+  // σβησμένο κομμάτι: τίποτα
+  assert.equal(undoDiff([[{ id: 'ZZ' }, { id: 'ZZ', archived: true }]])(), 0);
+});
+
+test('m-tk-fix 9 (T5): accessories count the same way in reminders, list warning and −1', () => {
+  assert.match(V, /function countable\(x\)\{ return !!x&&\(x\.type==='hook'\|\|x\.type==='lure'\|\|x\.type==='acc'\); \}/);
+  assert.match(V, /if\(countable\(it\)&&it\.qty!=null&&it\.qty<=2\) out\.low\.push\(it\);/);
+  assert.match(V, /if\(x\.qty!=null&&x\.qty<=2&&countable\(x\)\) warn=/);
+  assert.match(V, /function lostOne\(x\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/);
+  assert.match(V, /if\(countable\(e\)&&e\.qty>0\) qa\.push\(/);
+});
+
+test('m-tk-fix 10: shopping list and tackle units in the backup (SETK) — never in store.js SETS', () => {
+  const m = /var SETK=(\[[^\]]*\]);/.exec(C); assert.ok(m);
+  const SETK = Function('return ' + m[1])();
+  for (const k of ['alkyon-tk-shop', 'alkyon-tk-units', 'alkyon-tk-units-set', 'alkyon-lure-bags']) assert.ok(SETK.includes(k), k);
+  assert.doesNotMatch(ST, /alkyon-tk-shop|alkyon-tk-units/, 'not synced as one blob');
+});
+
+test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags (with Undo); no raw «c:…» label', () => {
+  const ls = { v: {}, get(k, d) { return k in this.v ? JSON.parse(this.v[k]) : d; }, set(k, x) { this.v[k] = JSON.stringify(x); return true; } };
+  const B = {};
+  const body = ['bagsGet', 'bagsSet', 'bagBoxName', 'bagNm', 'bxName', 'bxLabel'].map(n => fnSrc(C, n)).join('\n');
+  const lb = /B\.lureBags=\{[\s\S]*?\n  has:function/.exec(C)[0].replace(/\n  has:function$/, ' has:function(){ return false; }};');
+  Function('ls', 'B', 'T', 'bxKey', 'BOXD', body + '\n' + lb + '\nB._label=bxLabel;')(ls, B, (a) => a, () => '', [['jig', 'Jigging']]);
+  B.lureBags.save({ n: 'Βάρκα', boxes: ['jig', 'c:mj1abc23', 'c:παλιό'], nm: { 'c:mj1abc23': 'Βαθιά Λάτσι', jig: 'Jigging' } });
+  let g = B.lureBags.list()[0];
+  assert.deepEqual(g.nm, { 'c:mj1abc23': 'Βαθιά Λάτσι' }, 'only own boxes are named');
+  assert.equal(B._label('c:mj1abc23'), 'Βαθιά Λάτσι', 'an emptied box keeps its name');
+  assert.equal(B._label('c:zz9yy8xx'), 'Κουτί', 'unknown generated key → «Box», not «zz9yy8xx»');
+  assert.equal(B._label('c:παλιό'), 'παλιό');
+  const undo = B.lureBags.dropBox('c:mj1abc23');
+  g = B.lureBags.list()[0];
+  assert.deepEqual([g.boxes, g.nm], [['jig', 'c:παλιό'], undefined]);
+  undo();
+  g = B.lureBags.list()[0];
+  assert.deepEqual([g.boxes, g.nm], [['jig', 'c:mj1abc23', 'c:παλιό'], { 'c:mj1abc23': 'Βαθιά Λάτσι' }]);
+  assert.equal(B.lureBags.dropBox('nope'), null);
+  assert.match(V, /var bagUndo=B\.lureBags\.dropBox\(b\.k\);/);
+  assert.match(V, /LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf\}\)/);
+});
