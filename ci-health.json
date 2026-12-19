@@ -1,0 +1,37 @@
+{
+ "from": "2026-12-18T16:33:48.891846+00:00",
+ "days": 1,
+ "runs": 260,
+ "tests_runs": 31,
+ "tests_wall_avg": 30.3,
+ "tests_wall_max": 37.2,
+ "runner_min_by_workflow": {
+  "Alkyon tests": 3401,
+  "Satellite depth world (SDB, night)": 2588,
+  "Alkyon depth upload (R2)": 80,
+  "Alkyon iOS": 71,
+  "Radar sync (DoM Cyprus)": 60,
+  "Alkyon Android": 54,
+  "Alkyon web (Cloudflare)": 16,
+  "pages build and deployment": 8,
+  "Alkyon watchdog": 1,
+  "Wind grid sync (Open-Meteo)": 1,
+  "Alkyon depth Worker (Cloudflare)": 0,
+  "Dams fullness sync (WDD)": 0,
+  ".github/workflows/android.yml": 0,
+  ".github/workflows/ios.yml": 0
+ },
+ "goto_retries": 0,
+ "flaky": {
+  "(complete: χωρίς FAILED — μάλλον timeout/εγκατάσταση)": 3,
+  "(browser (2): χωρίς FAILED — μάλλον timeout/εγκατάσταση)": 1,
+  "(browser (3): χωρίς FAILED — μάλλον timeout/εγκατάσταση)": 1
+ },
+ "cancelled": 22,
+ "reran": 3,
+ "target_min": null,
+ "warnings": [
+  "μέσος χρόνος «Alkyon tests» 30.3′ > 10′",
+  "ασταθές 3 φορές: (complete: χωρίς FAILED — μάλλον timeout/εγκατάσταση)"
+ ]
+}

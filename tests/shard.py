@@ -8,7 +8,7 @@
 Χρήση:
   python tests/shard.py --shard 0 --of 4 [--out shard-0.json]   τρέχει το κομμάτι 0 από 4
   python tests/shard.py --list --of 4                            δείχνει τον χωρισμό
-  python tests/shard.py --verify shard-*.json                    κάθε ενότητα έτρεξε ακριβώς μία φορά; σύνολο ok/fail
+  python tests/shard.py --verify shard-*.json [--times-out t.json] κάθε ενότητα έτρεξε ακριβώς μία φορά; σύνολο ok/fail; χρόνοι
   python tests/shard.py --times job.log                          ξαναγράφει το shard-times.json από log του CI
   python tests/shard.py --match 'ραντάρ|m-fc' --out /tmp/x.json  μόνο οι ενότητες που ταιριάζουν (tools/pre-push.sh)
 
@@ -175,13 +175,28 @@ def run_shard(k, n, out, match=None):
     for i in mine:
         keep |= set(secs[i]['lines'])
     src = [l if i in keep else '' for i, l in enumerate(lines)]
+    # m-ci-speed-b (σημείο 3): χρόνος κάθε ενότητας (σημάδι στην ίδια γραμμή με το print('# …'), άρα οι αριθμοί γραμμής μένουν ίδιοι)
+    for i in mine:
+        a = secs[i]['lines'][0]
+        if src[a].lstrip().startswith("print('# "):
+            ind = src[a][:len(src[a]) - len(src[a].lstrip())]
+            src[a] = ind + '_shT(%r); ' % secs[i]['title'][:40] + src[a].lstrip()
     ids = [secs[i]['id'] for i in mine]
     S = summary[0]
-    hook = ("import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY},"
+    hook = ("_shT(None); import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY,'times':_shTD},"
             "open(%r,'w',encoding='utf-8'),ensure_ascii=False)") % (k, n, ids, out)
     src.insert(S, hook)
     print('# shard %d/%d: %d ενότητες, ~%d″ (εκτίμηση)' % (k, n, len(mine), bins[k][0]))
     g = {'__file__': RUN, '__name__': '__main__'}
+    import time as _t
+    TD, last = {}, [None, None]
+
+    def mark(title):
+        now = _t.time()
+        if last[0] is not None:
+            TD[last[0]] = TD.get(last[0], 0) + round(now - last[1])
+        last[0], last[1] = title, now
+    g['_shT'], g['_shTD'] = mark, TD
     import importlib
     for nm, (mod, attr) in pre.items():  # π.χ. `_os` που η ενότητα «offline» παίρνει από το `import os as _os` άλλης ενότητας
         m = importlib.import_module(mod)
@@ -190,10 +205,10 @@ def run_shard(k, n, out, match=None):
     exec(compile('\n'.join(src), RUN, 'exec'), g)
 
 
-def verify(files):
+def verify(files, times_out=None):
     _, _, secs, _, _, _, _ = plan(1)
     want = [s['id'] for s in secs]
-    seen, ok, fail, failed, gr = [], 0, 0, [], []
+    seen, ok, fail, failed, gr, tm = [], 0, 0, [], [], {}
     for f in files:
         d = json.load(open(f, encoding='utf-8'))
         seen += d['ids']
@@ -201,12 +216,18 @@ def verify(files):
         fail += d['fail']
         failed += d['failed']
         gr += d.get('goto_retries', [])
+        tm.update(d.get('times', {}))
     miss = [i for i in want if i not in seen]
     dup = sorted({i for i in seen if seen.count(i) > 1})
     extra = [i for i in seen if i not in want]
     print('ενότητες: %d αναμενόμενες, %d έτρεξαν' % (len(want), len(seen)))
     print('σύνολο: %d ok, %d fail' % (ok, fail))
     print('goto retries: %d' % len(gr) + (' · ' + ', '.join(gr[:10]) if gr else ''))
+    if times_out and tm:   # m-ci-speed-b: χρόνοι αυτού του run → artifact «shard-times» (το επόμενο run μοιράζει με αυτούς)
+        old = json.load(open(TIMES, encoding='utf-8')) if os.path.exists(TIMES) else {}
+        old.update(tm)
+        json.dump({k: old[k] for k in sorted(old) if any(s['title'][:40] == k for s in secs)}, open(times_out, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+        print('χρόνοι: %d ενότητες, %d′ συνολικά' % (len(tm), sum(tm.values()) // 60))
     sm = os.environ.get('GITHUB_STEP_SUMMARY')   # m-ci-speed-a: σύνοψη του run
     if sm:
         with open(sm, 'a', encoding='utf-8') as f:
@@ -255,7 +276,9 @@ def times(log):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if '--verify' in a:
-        verify(a[a.index('--verify') + 1:])
+        to = a[a.index('--times-out') + 1] if '--times-out' in a else None
+        fs = [f for f in a[a.index('--verify') + 1:] if f not in ('--times-out', to)]
+        verify(fs, to)
     elif '--times' in a:
         times(a[a.index('--times') + 1])
     else:

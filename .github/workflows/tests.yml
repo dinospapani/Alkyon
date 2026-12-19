@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
 # small-1203 (5/12/2026): νέο push στο ίδιο branch ακυρώνει το παλιό run (το αποτέλεσμά του δεν μετρά πια).
 # Στο main ΔΕΝ ακυρώνεται τίποτα: κάθε run του main οδηγεί σε deploy του web (deploy-web.yml) και πρέπει να ολοκληρώνεται με τη σειρά.
+permissions:
+  contents: read
+  actions: read   # m-ci-speed-b: για να διαβάζει τους χρόνους ενοτήτων (artifact «shard-times») του τελευταίου πράσινου run του main
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -37,6 +40,22 @@ jobs:
         run: bash tests/sql/run.sh
       - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts
         run: python build_edge.py --check
+      # m-ci-speed-b (σημείο 3): ΜΙΑ φορά εδώ (όχι σε κάθε κομμάτι) οι χρόνοι ενοτήτων, ώστε όλα τα κομμάτια να μοιράζουν με τους ίδιους
+      - name: Χρόνοι ενοτήτων από το τελευταίο πράσινο run του main (αλλιώς από το repo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p times-in
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow tests.yml --branch main --status success -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n shard-times -D /tmp/st 2>/dev/null && [ -s /tmp/st/shard-times.json ]; then
+            cp /tmp/st/shard-times.json times-in/shard-times.json; echo "χρόνοι από το run $id"
+          else
+            cp tests/shard-times.json times-in/shard-times.json; echo "χρόνοι από το repo (tests/shard-times.json)"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: times-in
+          path: times-in/shard-times.json
   browser:
     needs: fast   # m-ci-speed-a (σημείο 7, fail fast): ο browser ξεκινά μόνο αν περάσουν unit/SQL/packs/edge (λάθος σε unit → τέλος σε ~2′)
     runs-on: ubuntu-latest
@@ -44,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false        # ένα κόκκινο κομμάτι δεν σταματά τα άλλα: βλέπουμε όλες τις αποτυχίες
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]   # m-ci-speed-b (σημείο 3): 8 κομμάτια (ήταν 4)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,8 +85,13 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - if: steps.pwcache.outputs.cache-hit == 'true'
         run: python -m playwright install-deps chromium
-      - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από 4
-        run: python tests/shard.py --shard ${{ matrix.shard }} --of 4 --out shard-${{ matrix.shard }}.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: times-in
+          path: times-in
+      - run: cp times-in/shard-times.json tests/shard-times.json
+      - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από 8
+        run: python tests/shard.py --shard ${{ matrix.shard }} --of 8 --out shard-${{ matrix.shard }}.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -85,11 +109,24 @@ jobs:
           python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
-          pattern: shard-*
+          pattern: shard-[0-9]*
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: needs.browser.result != 'skipped'
+        with:
+          name: times-in
+          path: times-in
+      - run: cp times-in/shard-times.json tests/shard-times.json || true
+        if: needs.browser.result != 'skipped'
       - name: Κάθε ενότητα έτρεξε ακριβώς μία φορά · σύνολο ok/fail · goto retries
         if: needs.browser.result != 'skipped'
-        run: python tests/shard.py --verify shard-*.json
+        run: python tests/shard.py --verify shard-[0-9]*.json --times-out shard-times.json
+      - if: always() && needs.browser.result != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shard-times
+          path: shard-times.json
+          if-no-files-found: ignore
       - name: Όλα τα jobs πέρασαν
         if: needs.fast.result != 'success' || needs.browser.result != 'success'
         run: |

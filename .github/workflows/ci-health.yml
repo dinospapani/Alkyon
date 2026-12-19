@@ -1,0 +1,29 @@
+# Alkyon · ci-health (m-ci-speed-b, σημείο 15, Dinos 19/12/2026): εβδομαδιαία ματιά στο CI (χρόνος, λεπτά runner,
+# επαναλήψεις goto, ασταθή tests). Μόνο ανάγνωση του GitHub API· αναφορά στο Job Summary + artifact ci-health.json.
+# Κάθε Δευτέρα 06:37 ώρα Κύπρου (04:37 UTC) και με το χέρι.
+name: Alkyon ci-health
+on:
+  schedule:
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      days: { description: 'πόσες μέρες πίσω', required: false, default: '7' }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Μέτρηση
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_DAYS: ${{ github.event.inputs.days || '7' }}
+          CI_TARGET_MIN: ${{ vars.CI_TARGET_MIN }}
+        run: python3 tools/ci_health.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-health
+          path: ci-health.json
