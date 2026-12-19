@@ -8257,7 +8257,18 @@ with sync_playwright() as p:
     def _wxRoute(route):
         u=route.request.url
         if '/v1/forecast' in u and 'hourly=' in u and _wxS[0]!='n':
-            f=_WxF(u); respond(f); j=f.j; H=j.get('hourly',{}); now=_wxNow[0]
+            f=_WxF(u); respond(f); j=f.j
+            # δηλωμένη αλλαγή test (19/12, m-fishctx-data): το fakeom φτιάχνει ώρες από το ΠΡΑΓΜΑΤΙΚΟ ρολόι, ενώ ο browser έχει σταθερό ρολόι (_wxNow).
+            # Από 19/12 τα δεδομένα ξεκινούσαν μία μέρα μετά το «σήμερα» του browser και τα σενάρια «a» δεν είχαν βροχή «σήμερα» (έπεφτε και στο main d126dd8).
+            # Οι ώρες μετακινούνται ώστε να ξεκινούν όπως αν το CI έτρεχε στις _wxNow — ίδια δεδομένα κάθε μέρα.
+            _dl=_wxNow[0].replace(minute=0,second=0,microsecond=0)-_wxd.datetime.utcnow().replace(minute=0,second=0,microsecond=0)
+            for _o in (j if isinstance(j,list) else [j]):
+                for _k in ('hourly','minutely_15','current'):
+                    _b=_o.get(_k)
+                    if not _b or 'time' not in _b: continue
+                    _sh=lambda t:(_wxd.datetime.strptime(t,'%Y-%m-%dT%H:%M')+_dl).strftime('%Y-%m-%dT%H:%M')
+                    _b['time']=[_sh(t) for t in _b['time']] if isinstance(_b['time'],list) else _sh(_b['time'])
+            H=j.get('hourly',{}); now=_wxNow[0]
             for i,t in enumerate(H.get('time',[])):
                 dh=(_wxd.datetime.strptime(t,'%Y-%m-%dT%H:%M')-now).total_seconds()/3600
                 def put(k,v):
