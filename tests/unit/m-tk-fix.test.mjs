@@ -124,6 +124,7 @@ test('m-tk-fix 9 (T5): accessories count the same way in reminders, list warning
   assert.match(V, /if\(x\.qty!=null&&x\.qty<=2&&countable\(x\)\) warn=/);
   assert.match(V, /function lostOne\(x\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/);
   assert.match(V, /if\(countable\(e\)&&e\.qty>0\) qa\.push\(/);
+  assert.match(V, /if\(countable\(x\)\) B\.longPress\(card,function\(\)\{ lostOne\(x\); \}\);/, 'long-press −1 on accessory cards too');
 });
 
 test('m-tk-fix 10: shopping list and tackle units in the backup (SETK) — never in store.js SETS', () => {

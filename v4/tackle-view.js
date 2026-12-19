@@ -408,10 +408,10 @@ function draw(){
             h('span',{class:'tkcb'},br?h('small',{class:'tkbr',text:br}):null,h('b',{class:'tkmd',text:mdl}),ch2.length?h('span',{class:'tktags'},ch2.map(function(t2){ return h('span',{class:'tktag',text:t2}); })):null,
               c.f?h('small',{class:'tkperf',text:(c.best?T('καλύτερο ','best ')+B.num(+c.best.kg,1)+' kg':c.f+' '+T('ψάρια','fish'))+(c.last?' · '+ago(c.last):'')}):null,
               warn?h('span',{class:warn.charAt(0)==='⚠'?'tkw2 bad':'tkw2 ok',text:warn.replace(/^[⚠✔]\s*/,'')}):null)));
-          if(x.type==='hook'||x.type==='lure') B.longPress(card,function(){ lostOne(x); });
+          if(countable(x)) B.longPress(card,function(){ lostOne(x); }); /* m-tk-fix 9 (T5): και τα αξεσουάρ */
           if(lPick&&x.type==='lure'){ card.classList.add('lmsel'); card.classList.toggle('lon',!!lPick[x.id]); card.setAttribute('role','checkbox'); card.setAttribute('aria-checked',String(!!lPick[x.id])); }
           return; }
-        var row=h('button',{class:'li tkli'+(lPick&&x.type==='lure'?' lmsel'+(lPick[x.id]?' lon':''):''),type:'button',role:lPick&&x.type==='lure'?'checkbox':null,'aria-checked':lPick&&x.type==='lure'?String(!!lPick[x.id]):null,onclick:function(){ if(lPick&&x.type==='lure'){ if(lPick[x.id]) delete lPick[x.id]; else lPick[x.id]=1; fill(); return; } form(x); }},ic,body,B.icon('chev')); if(x.type==='hook'||x.type==='lure') B.longPress(row,function(){ lostOne(x); }); l.append(B.swipeDel(row,function(){ S().delUndo('tackle',x,T('Διαγράφηκε: ','Deleted: ')+(x.name||'')); })); });
+        var row=h('button',{class:'li tkli'+(lPick&&x.type==='lure'?' lmsel'+(lPick[x.id]?' lon':''):''),type:'button',role:lPick&&x.type==='lure'?'checkbox':null,'aria-checked':lPick&&x.type==='lure'?String(!!lPick[x.id]):null,onclick:function(){ if(lPick&&x.type==='lure'){ if(lPick[x.id]) delete lPick[x.id]; else lPick[x.id]=1; fill(); return; } form(x); }},ic,body,B.icon('chev')); if(countable(x)) B.longPress(row,function(){ lostOne(x); }); l.append(B.swipeDel(row,function(){ S().delUndo('tackle',x,T('Διαγράφηκε: ','Deleted: ')+(x.name||'')); })); });
       out.push(l); }
     if(lPick&&fType==='lure') out.push(pickBar());
     if(!out.length) out.push(h('p',{class:'sub',style:{margin:'12px 4px'},text:T('Δεν βρέθηκε κάτι.','Nothing found.')}));
