@@ -15,6 +15,13 @@ def serve():
     return 'http://127.0.0.1:%d'%port
 BASE=serve()
 
+# m-ci-speed (CI 50519045297…): ίδιο φίλτρο με πριν («ό,τι δεν είναι ο τοπικός server και δεν είναι open-meteo → abort»), αλλά ως regex
+# αντί για lambda. Με lambda ο Playwright στέλνει ΚΑΘΕ αίτημα (και τα τοπικά) στην Python για απόφαση· στο CI αυτό κολλούσε αιτήματα
+# στον browser (ο server απαντούσε σε 0,0″) και το goto έληγε. Με regex η απόφαση γίνεται μέσα στον browser και τα τοπικά δεν περνούν από την Python.
+import re as _re_nl
+NOT_LOCAL=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')(?!.*open-meteo)')
+NOT_BASE=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')')
+
 # m-ci-speed-a (Dinos 19/12, σημείο 1): μία επανάληψη του page.goto ΜΟΝΟ σε timeout/δίκτυο (tests/gotoretry.py)· μετριέται στη σύνοψη.
 from gotoretry import GOTO_RETRY, goto_wrap as _goto_wrap
 def init(lang='el', news=None, prof='boat'):
@@ -29,7 +36,7 @@ def ctx(b, sw=False, **kw):
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
     c.add_init_script(init(**kw))
     c.route('**/*open-meteo.com/**',respond)
-    c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route(NOT_LOCAL, lambda r: r.abort())
     return c
 def page(c):
     pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return _goto_wrap(pg)
