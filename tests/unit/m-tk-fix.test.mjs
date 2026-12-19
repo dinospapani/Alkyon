@@ -30,7 +30,7 @@ test('m-tk-fix 2: examples per kind — the rod no longer shows a reel', () => {
 
 test('m-tk-fix 3: Save sits in an opaque full-width bar (like .bfsavebar), hidden with the keyboard; scroll padding keeps Camera/Gallery visible', () => {
   assert.match(V, /h\('div',\{class:'tksavebar'\},h\('button',\{class:'btn pri full',type:'submit'/);
-  assert.match(CSS, /\.bform \.tksavebar\{position:sticky;bottom:-18px;[^}]*background:var\(--bg\)/);
+  assert.match(CSS, /\.bform \.tksavebar\{position:sticky;bottom:calc\(-18px - var\(--safe-b,0px\)\);[^}]*background:var\(--bg\)/);
   assert.match(CSS, /\.sheet\.tkform \.body\{scroll-padding-bottom:96px\}/);
   assert.match(CSS, /body\.kbon \.sheet \.bform \.tksavebar\{display:none!important\}/);
   assert.doesNotMatch(CSS, /\.bform:has\(\.tkpickw\)>\.btn\.pri\.full\{/, 'the old see-through sticky button rules are gone');
@@ -49,14 +49,17 @@ test('m-tk-fix 5–6: «Water» empty when not chosen (no «sea & fresh»), lowe
   assert.match(V, /T\('Χωρίς παρακολούθηση ποσότητας','Quantity not tracked'\)/);
   assert.doesNotMatch(V, /qv\.textContent=qt\.value===''\?'–'/, 'no «–» that looks like the minus button');
   assert.match(V, /L\.qt\.hidden=s\|\|v==='rod'\|\|v==='reel';/);
+  assert.match(V, /if\(v==='rod'\|\|v==='reel'\)\{ if\(e&&e\.qty!=null&&e\.type===v\) o\.qty=e\.qty; \}/, 'rod/reel keep only the stored qty, never a hidden new one');
 });
 
 test('m-tk-fix 7: set «☑ Automatically at trip start» (techniques only when ticked) · full «Spearfishing» · «Search the Library» with a search icon', () => {
   assert.match(V, /T\('Αυτόματα στην Έναρξη εξόδου','Automatically at trip start'\)/);
-  assert.match(V, /if\(tsAuto\.checked&&tsOn\.length\) o\.techs=tsOn\.slice\(\);/);
+  assert.match(V, /delete o\.techs0; if\(tsAuto\.checked\) o\.techs=tsOn\.slice\(\); else if\(tsOn\.length\) o\.techs0=tsOn\.slice\(\);/, 'unticking keeps the techniques (techs0), only auto-pick stops');
+  assert.match(V, /if\(tsAuto\.checked&&!tsOn\.length\)\{ err\.textContent=T\('Διάλεξε τουλάχιστον μία τεχνική για την Έναρξη εξόδου\.'/);
   assert.doesNotMatch(V, /when you pick a pair with this technique/);
   assert.match(CSS, /\.tkkind \.tkpk\.tkpkmore small\{white-space:normal;/);
-  assert.match(V, /B\.icon\('search'\),h\('span',\{class:'tkbrl',text:T\('Αναζήτηση στη Βιβλιοθήκη','Search the Library'\)\}\)/);
+  assert.match(V, /B\.icon\('search'\),h\('span',\{class:'tkbrl',text:T\('Βιβλιοθήκη','Library'\)\}\)/, 'short visible text (ChatGPT 21:42: no 2-line wrap)');
+  assert.match(V, /brw\.setAttribute\('aria-label',T\('Βιβλιοθήκη · αναζήτηση','Library · search'\)/, 'accessible name starts with the visible text');
   assert.doesNotMatch(V, /'📚 '\+T\('Βιβλιοθήκη','Library'\)/);
 });
 
@@ -70,6 +73,9 @@ test('m-tk-fix 7: decimal formatter — comma in Greek (PE 0,8 · 5,2:1), never 
   assert.equal(el('PE1.5'), 'PE1,5');
   assert.equal(el('#3.0 · 15 g'), '#3.0 · 15 g');
   assert.equal(el('Egi #2.5/#3.0'), 'Egi #2.5/#3.0');
+  assert.equal(el('#2.5/3.0'), '#2.5/3.0');
+  assert.equal(el('PE 0.6/0.8'), 'PE 0,6/0,8', 'slash lists all converted (agent P1)');
+  assert.equal(el('FC 0.35,0.4'), 'FC 0.35,0.4', 'comma lists left as they are (never «0,35,0,4»)');
   assert.equal(el('V2.0'), 'V2.0');
   assert.equal(el('1.14.332'), '1.14.332');
   assert.equal(el('2,7 m'), '2,7 m');
@@ -105,6 +111,9 @@ test('m-tk-fix 8 (T3): undoDiff / qtyAdj logic — a change made in between stay
   db.L3 = { id: 'L3', type: 'lure', boxId: 'cast', box: 'Ρίψεις' };
   assert.equal(undoDiff([[{ id: 'L3', type: 'lure' }, { id: 'L3', type: 'lure', boxId: 'jig', box: 'Jigging' }]])(), 0);
   assert.equal(db.L3.boxId, 'cast');
+  // −1 στο 0: τίποτα (όχι φάντασμα +1 στην Αναίρεση)
+  db.L4 = { id: 'L4', type: 'lure', qty: 0 };
+  assert.equal(qtyAdj('L4', -1), false); assert.deepEqual([db.L4.qty, db.L4.lost], [0, undefined]);
   // σβησμένο κομμάτι: τίποτα
   assert.equal(undoDiff([[{ id: 'ZZ' }, { id: 'ZZ', archived: true }]])(), 0);
 });
@@ -136,6 +145,7 @@ test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags
   assert.equal(B._label('c:mj1abc23'), 'Βαθιά Λάτσι', 'an emptied box keeps its name');
   assert.equal(B._label('c:zz9yy8xx'), 'Κουτί', 'unknown generated key → «Box», not «zz9yy8xx»');
   assert.equal(B._label('c:παλιό'), 'παλιό');
+  assert.equal(B._label('c:jigs2024'), 'jigs2024', 'a legacy name-derived key is not mistaken for a generated one');
   const undo = B.lureBags.dropBox('c:mj1abc23');
   g = B.lureBags.list()[0];
   assert.deepEqual([g.boxes, g.nm], [['jig', 'c:παλιό'], undefined]);
@@ -145,4 +155,5 @@ test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags
   assert.equal(B.lureBags.dropBox('nope'), null);
   assert.match(V, /var bagUndo=B\.lureBags\.dropBox\(b\.k\);/);
   assert.match(V, /LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf\}\)/);
+  assert.match(V, /if\(n0&&n0!==T\('Κουτί','Box'\)\) nmOf\[b\.k\]=n0;/, 'the generic «Box» label is never stored as a name');
 });

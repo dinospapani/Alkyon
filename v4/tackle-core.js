@@ -56,7 +56,7 @@ function specText(s,type,U){ if(!s) return s||''; U=U||uget(); var t=String(s), 
   return tkEN(t); }
 /* m-tk-fix 7 (§3Β, formatter δεκαδικών): στην οθόνη, στα ελληνικά, δεκαδικό κόμμα (PE 0,8 · FC 0,35 · 1,93 m · 5,2:1).
    Όχι στο «#3.0» της καλαμαριέρας, όχι σε ημερομηνίες/εκδόσεις (1.2.3) και όχι μέσα σε λέξεις (V2.0), εκτός από «PE1.5». Μόνο για εμφάνιση· τίποτα δεν αποθηκεύεται. */
-function decTxt(t){ if(t==null) return t; t=String(t); if(B.EN) return t; return t.replace(/(^|[^\w#.,\/]|PE)(\d+)\.(\d+)(?![\d.]|[A-Za-z\u0370-\u03ff]*\.\d)/g,'$1$2,$3'); }
+function decTxt(t){ if(t==null) return t; t=String(t); if(B.EN) return t; if(/\d\.\d+,\s?\d/.test(t)) return t; /* λίστα «0.35,0.4»: μένει όπως είναι (αλλιώς «0,35,0,4») */ return t.replace(/(^|PE|[^\w#.,\/]|(?<!#\d+(?:\.\d+)?)\/)(\d+)\.(\d+)(?![\d.]|[A-Za-z\u0370-\u03ff]*\.\d)/g,'$1$2,$3'); }
 B.tkDec=decTxt;
 B.tkUnits={keys:UK,opts:UOPT,get:uget,set:uput,reset:ureset,mine:uset,defaults:udef,country:ctryNow,specText:specText};
 function Wu(){ return uget().w; } function W(g){ g=+g; return Wu()==='oz'?rnd(g/28.3495,2):rnd(g,1); }
@@ -77,7 +77,7 @@ function bxName(k){ for(var i=0;i<BOXD.length;i++) if(BOXD[i][0]===k) return BOX
 /* ο κωδικός κουτιού ενός τεχνητού: boxId, αλλιώς από το όνομα (παλιά/άλλη γλώσσα), αλλιώς προσαρμοσμένο κουτί με το όνομα· '' = χωρίς κουτί */
 function bxKey(x){ if(!x) return ''; if(x.boxId) return String(x.boxId); var n=String(x.box||'').trim(); if(!n) return ''; return BOXAL[n.toLowerCase()]||('c:'+n.toLowerCase()); }
 /* m-tk-fix 11 (T4): κουτί χωρίς τεχνητά → όνομα από τις τσάντες (nm)· κωδικός «c:<χρόνος>» χωρίς όνομα → «Κουτί» (όχι ακατανόητο κείμενο) */
-function bxLabel(k,x){ if(!k) return ''; if(k.indexOf('c:')!==0) return bxName(k)||k; if(x&&x.box) return x.box; var n=bagBoxName(k); if(n) return n; var r=k.slice(2); return /^[0-9a-z]{7,9}$/.test(r)&&/\d/.test(r)&&/[a-z]/.test(r)?T('Κουτί','Box'):r; }
+function bxLabel(k,x){ if(!k) return ''; if(k.indexOf('c:')!==0) return bxName(k)||k; if(x&&x.box) return x.box; var n=bagBoxName(k); if(n) return n; var r=k.slice(2); return /^[0-9a-z]{8}$/.test(r)&&/\d/.test(r)&&parseInt(r,36)>1.6e12&&parseInt(r,36)<4.1e12?T('Κουτί','Box'):r; } /* κωδικός = Date.now().toString(36) (2020–2099) */
 function bxAuto(kind){ return BOXK[kind]||'cast'; }
 function bxList(lures){ var o=BOXD.map(function(b){ return {k:b[0],n:b[1],c:0,t:0,def:1}; }), by={}; o.forEach(function(b){ by[b.k]=b; });
   (lures||[]).forEach(function(x){ var k=bxKey(x); if(!k) return; var b=by[k]; if(!b){ b=by[k]={k:k,n:bxLabel(k,x),c:0,t:0}; o.push(b); } b.c++; b.t=Math.max(b.t,+x._u||+x.ts||0); if(k.indexOf('c:')===0&&x.box&&(+x._u||0)>=b.t) b.n=x.box; });
