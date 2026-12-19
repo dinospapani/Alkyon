@@ -208,6 +208,19 @@ def run_shard(k, n, out, match=None, only_file=None):
             TD[last[0]] = TD.get(last[0], 0) + round(now - last[1])
         last[0], last[1] = title, now
     g['_shT'], g['_shTD'] = mark, TD
+    # m-ci-speed-c: διάγνωση των goto timeout — αρχείο δικτύου του Chromium (net-log), μόνο όταν ALK_NETLOG=1 (commit με «[netlog]»)
+    if os.environ.get('ALK_NETLOG') == '1':
+        try:
+            from playwright.sync_api._generated import BrowserType as _BT
+            _ol = _BT.launch
+
+            def launch(self, **kw):
+                kw['args'] = list(kw.get('args') or []) + ['--log-net-log=%s' % os.path.abspath('netlog-%d.json' % k), '--net-log-capture-mode=Default']
+                return _ol(self, **kw)
+            _BT.launch = launch
+            print('netlog: netlog-%d.json' % k)
+        except Exception as e:
+            print('netlog: όχι (%s)' % e)
     # m-ci-speed-c (σημείο 5): ποια αρχεία της εφαρμογής ζητά κάθε ενότητα (μόνο τοπικά .js/.css/.json/.html) → χάρτης επηρεασμού
     FD = {}
     g['_shFD'] = FD

@@ -116,6 +116,8 @@ jobs:
           path: times-in
       - run: cp times-in/shard-times.json tests/shard-times.json
       - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από ${{ needs.fast.outputs.n }} (${{ needs.fast.outputs.mode }})
+        env:
+          ALK_NETLOG: ${{ contains(github.event.head_commit.message, '[netlog]') && '1' || '' }}   # m-ci-speed-c: διάγνωση goto timeout
         run: |
           O=""; [ -s times-in/only.json ] && O="--only times-in/only.json"
           python tests/shard.py --shard ${{ matrix.shard }} --of ${{ needs.fast.outputs.n }} $O --out shard-${{ matrix.shard }}.json
@@ -125,6 +127,13 @@ jobs:
           name: shard-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
           if-no-files-found: ignore
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: netlog-${{ matrix.shard }}
+          path: netlog-*.json
+          if-no-files-found: ignore
+          retention-days: 5
   complete:
     needs: [fast, browser]
     if: always()
