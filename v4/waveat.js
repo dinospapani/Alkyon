@@ -72,15 +72,17 @@ function waveDay(lat,lon){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) 
   var pC=SC&&SC.cellLoad?SC.cellLoad(lat,lon).catch(function(){ return null; }):Promise.resolve(null);
   return Promise.all([getRaw(lat,lon),pC]).then(function(r){ var R=r[0], cl=r[1]; if(!R) return null;
     var k=mkey(lat,lon,SC,cl), m=mem[k]; if(m&&m.rt===R.t) return m;
-    var res={t:Date.now(),rt:R.t,k:k,lat:lat,lon:lon,coast:!!cl,cell:cid(SC,cl),h:compute(R,cl,SC)}; mem[k]=res; prune(mem); return res; }); }
+    /* m-wave-1a #3 (review ChatGPT 99de7c2): ηλικία = του ΑΙΤΗΜΑΤΟΣ (t = rt = πότε ήρθαν τα δεδομένα), όχι του υπολογισμού (ct).
+       Πριν, offline, ένα νέο γειτονικό σημείο υπολογιζόταν από δεδομένα 4 ωρών και φαινόταν «φρέσκο». */
+    var res={t:R.t,rt:R.t,ct:Date.now(),k:k,lat:lat,lon:lon,coast:!!cl,cell:cid(SC,cl),h:compute(R,cl,SC)}; mem[k]=res; prune(mem); return res; }); }
 function pick(m,ms){ if(!m) return null; var o=m.h[hk(ms)]; return o||null; }
 function waveAt(lat,lon,ms){ return waveDay(lat,lon).then(function(m){ return pick(m,ms||Date.now()); }); }
 function waveNow(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return null; var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon); if(cl===undefined) return null;
-  var m=mem[mkey(lat,lon,SC,cl)]; return m&&Date.now()-m.t<3*HOUR?pick(m,ms||Date.now()):null; }
+  var m=mem[mkey(lat,lon,SC,cl)]; return m&&Date.now()-m.rt<3*HOUR?pick(m,ms||Date.now()):null; } /* m-wave-1a #3: φρεσκάδα από τον χρόνο λήψης */
 function fmt(v){ var U=window.AlkyonUnits; return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }
 /* μία ή δύο τιμές· full=false → σύντομο («0,3 m · 0,9 ανοιχτά») για στενά κουτάκια */
 function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
   if(full==='short') return fmt(w.spot)+B.T(' εδώ · ',' here · ')+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'); /* fc-style: σύντομο για την κάρτα (χωρά σε μία γραμμή) */
   return full===false?fmt(w.spot)+' · '+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'):fmt(w.spot)+B.T(' στο σημείο · ',' at the spot · ')+fmt(w.open)+B.T(' ανοιχτά',' offshore'); }
-B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; };
+B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
 })();

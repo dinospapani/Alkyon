@@ -238,7 +238,7 @@ test('seaPlace (review 9d9f18f): τόπος kind=port ή αποθηκευμέν�
   assert.equal(mk({ id: 'p1', kind: 'fcpoint', lat: 35, lon: 32 }, 8), 'shel');
 });
 test('ocLerp/ocLerpDir (review 9d9f18f): κενό δεν γεμίζει με την άλλη ώρα· σε ακριβή ώρα με τιμή, η τιμή', () => {
-  const C = SRC('v4/condat.js'), box = { Math, isFinite }; vm.createContext(box);
+  const C = SRC('v4/condat.js'), box = { Math, isFinite, HOUR }; vm.createContext(box);
   vm.runInContext(fnSrc(C, 'num') + '\n' + fnSrc(C, 'ocLerp') + '\n' + fnSrc(C, 'ocLerpDir'), box);
   const ts = [0, HOUR, 2 * HOUR];
   assert.equal(box.ocLerp(ts, [10, null, 20], HOUR), null); assert.equal(box.ocLerp(ts, [10, null, 20], HOUR / 2), null);
@@ -248,8 +248,49 @@ test('ocLerp/ocLerpDir (review 9d9f18f): κενό δεν γεμίζει με τ�
 test('condWaveQ (review 9d9f18f): waveSpot χωρίς walg = potential_cache_conflict· μόνο το ok επιτρέπεται για αξιολόγηση', () => {
   const C = SRC('v4/condat.js'), box = {}; vm.createContext(box); vm.runInContext(fnSrc(C, 'waveQ'), box);
   assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast' }), 'potential_cache_conflict');
-  assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a' }), 'ok');
+  assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a', waveDurQ: 'complete', waveBreaking: false, waveDepthQ: 'emodnet' }), 'ok');
+  assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a', waveDurQ: 'missing_gap', waveBreaking: false, waveDepthQ: 'emodnet' }), 'uncertain');
   assert.equal(box.waveQ({ waveSpot: 0.9, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a', waveNoLocal: true }), 'no_local');
   assert.equal(box.waveQ({ waveSpot: 0.9, waveOpen: 0.9, waveSrc: 'model', walg: 'w1a' }), 'model');
   assert.equal(box.waveQ({}), 'none'); assert.match(C, /B\.condWaveQ=waveQ/);
+});
+
+/* ---------- 3ο commit: review του ChatGPT στο 99de7c2 (Alkyon-review-99de7c2) ---------- */
+test('ανεπαρκή τοπικά δεδομένα (review 99de7c2): με ακτή και nolocal → ⚪ «unk», ποτέ «εντός»· με άλλη υπέρβαση → ⛔', () => {
+  const w = { src: 'model', open: 0.8, spot: 0.8, cons: 0.8, hi: 0.8, nolocal: true };
+  const mk = wind => { const b = gateBox({ w, prof: 'shore', night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind, gust: 10, wave: 0.8, safe: true, code: 0 }, fc = { tz: 0, days: [day(q)] }; b.wvGate(fc); return [q.safe, b.gateOf(q, fc)]; };
+  assert.deepEqual(mk(8), [false, 'unk']); assert.deepEqual(mk(25), [false, 'no']);
+  const FVs = SRC('v4/forecast-view.js'); assert.match(FVs, /unk:\['⚪'/); assert.match(SRC('v4/refine.css'), /\.fbsea\.g-unk/);
+});
+test('offline (review 99de7c2): νέο γειτονικό σημείο από δεδομένα 4 ωρών δεν φαίνεται φρέσκο (ηλικία = λήψης, όχι υπολογισμού)', async () => {
+  const f = omFake(), b = waveBox(f); await b.AK.waveAt(34.735, 32.4399, f.now);
+  const R = b.AK._waveRaw(); Object.keys(R).forEach(k => { R[k].t -= 4 * HOUR; }); b.navigator.onLine = false;
+  const r = await b.AK.waveAt(34.735, 32.4401, f.now); assert.ok(r, 'η παλιά πρόγνωση χρησιμοποιείται για την ώρα της');
+  assert.equal(b.AK.waveNow(34.735, 32.4401, f.now), null, 'αλλά δεν δίνεται ως τρέχουσα');
+  const m = Object.values(b.AK._waveMem()).sort((x, y) => y.ct - x.ct)[0]; /* ο τελευταίος υπολογισμός = σημείο Β */ assert.ok(m.ct - m.rt >= 4 * HOUR - 1000, 'rt = χρόνος λήψης, ct = υπολογισμού');
+});
+test('τόπος (review 99de7c2, πραγματικά fcpIs/fcpMig): ρητό kind=port δεν γίνεται ποτέ fcpoint από το όνομα· seaPlace θέλει ρητό kind', () => {
+  const FVs = SRC('v4/forecast-view.js'), store = {};
+  const box = { B: {}, ls: { get: (k, d) => k in store ? store[k] : d, set: (k, v) => { store[k] = v; } }, String };
+  vm.createContext(box);
+  vm.runInContext(FVs.match(/var FCPN=[^\n]*/)[0] + '\n' + FVs.match(/B\.fcpIs=function[^\n]*/)[0] + '\n' + fnSrc(FVs, 'fcpMig') + '\n' + fnSrc(FVs, 'seaPlace'), box);
+  store['alkyon-places'] = [{ id: 'p', kind: 'port', name: 'Map point', lat: 35, lon: 32 }, { id: 'q', name: 'Map point', lat: 35, lon: 32 }];
+  box.fcpMig(); const [port, old] = store['alkyon-places'];
+  assert.equal(port.kind, 'port'); assert.equal(box.B.fcpIs(port), false); assert.equal(box.seaPlace(port, { src: 'coast' }), false);
+  assert.equal(old.kind, 'fcpoint', 'παλιά καρφίτσα χάρτη χωρίς kind → fcpoint (μόνο με θαλάσσιο κελί δίνει ⚠)');
+  assert.equal(box.seaPlace(old, { src: 'coast' }), true); assert.equal(box.seaPlace(old, { src: 'model' }), false);
+  assert.equal(box.seaPlace({ id: 'z', name: 'Map point', lat: 35, lon: 32 }, { src: 'coast' }), false, 'χωρίς ρητό kind (πριν τη μετατροπή) → όχι');
+});
+test('ocLerp (review 99de7c2): λείπει ολόκληρη η ώρα από τη σειρά → null· κανονική παρεμβολή ανάμεσα σε διαδοχικές ώρες μένει', () => {
+  const C = SRC('v4/condat.js'), box = { Math, isFinite, HOUR }; vm.createContext(box);
+  vm.runInContext(fnSrc(C, 'num') + '\n' + fnSrc(C, 'ocLerp') + '\n' + fnSrc(C, 'ocLerpDir'), box);
+  assert.equal(box.ocLerp([0, 2 * HOUR], [10, 30], HOUR), null); assert.equal(box.ocLerpDir([0, 2 * HOUR], [350, 10], HOUR), null);
+  assert.ok(Math.abs(box.ocLerp([0, HOUR], [10, 20], 35 * 60000) - (10 + 10 * 35 / 60)) < 1e-9);
+});
+test('waveAt (review 99de7c2): κάθε τοπική εκτίμηση έχει durQ, breaking, depthQ· το shelOk θέλει durQ complete', async () => {
+  const f = omFake(), b = waveBox(f), r = await b.AK.waveAt(34.735, 32.4401, f.now);
+  assert.equal(r.src, 'coast'); assert.ok(['complete', 'history_start', 'missing_gap'].includes(r.durQ)); assert.equal(typeof r.breaking, 'boolean'); assert.ok(r.depthQ);
+  const w = { src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, breaking: false, depthQ: 'emodnet' }; /* χωρίς durQ */
+  const g = gateBox({ w, night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 1.3, safe: false, code: 0 }, fc = { tz: 0, days: [day(q)] };
+  g.wvGate(fc); assert.equal(g.gateOf(q, fc), 'no');
 });

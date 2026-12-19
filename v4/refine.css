@@ -857,6 +857,11 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fbwhy .fbr2 .fbpts{font:700 13px var(--font);color:var(--ink-2)}
 .fbwhy .fbsea{padding:8px 10px;border-radius:10px;border-left:4px solid transparent;color:var(--ink)}
 .fbwhy .fbsea.g-ok{background:var(--gate-ok-bg);border-left-color:var(--gate-ok)}.fbwhy .fbsea.g-shel{background:var(--gate-warn-bg);border-left-color:var(--gate-warn)}.fbwhy .fbsea.g-no{background:var(--gate-no-bg);border-left-color:var(--gate-no);color:var(--ink)}
+/* m-wave-1a #3: ⚪ ανεπαρκή τοπικά δεδομένα (ουδέτερο, ούτε πράσινο ούτε κόκκινο) */
+.fbwhy .fbsea.g-unk{background:var(--surface-2);border-left-color:var(--ink-3);color:var(--ink)}
+.fcab.g-unk::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:4px;border-radius:2px;background:var(--ink-3)}
+.dtile .dgate.g-unk{color:var(--ink-2)}
+.fcapill.unk{background:var(--surface-2);color:var(--ink)}
 .fbwhy .fbwave{margin:0;font:600 14px var(--font);color:var(--ink-2)}
 .fbwhy .fbpres summary{min-height:44px;display:flex;align-items:center;font:700 14px var(--font);color:var(--ink-2);cursor:pointer}
 /* fc-style (Η): τόπος σε δύο σειρές (όνομα / τρόπος ▾), ώστε να χωρούν και τα Ημέρες/Είδη χωρίς να κόβεται το όνομα */
