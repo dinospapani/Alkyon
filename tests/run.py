@@ -8204,7 +8204,7 @@ with sync_playwright() as p:
     _wxS=['n']
     # m-fc-wx2 (δηλωμένη αλλαγή test): σταθερό ρολόι 07:10 UTC (browser + ψεύτικα δεδομένα), όπως e8e66e9/m-flags. Με το πραγματικό ρολόι το σενάριο «c»
     # έπεφτε ανάλογα με την ώρα του CI (13:08 UTC: παράθυρο 1 ώρας στην αρχή του κενού · 14:07 UTC: κανένα παράθυρο), και στο main 3cf300c.
-    _wxNow=[_wxd.datetime.now(_wxd.timezone.utc).replace(tzinfo=None,hour=7,minute=10,second=0,microsecond=0)]
+    _wxNow=[_wxd.datetime(2026,12,18,7,10,0)]  # δηλωμένη αλλαγή 19/12: σταθερή μέρα (το παράθυρο εξαρτάται από τη σελήνη της μέρας· έπεφτε 19/12 και στο main)
     class _WxF:
         def __init__(self,u): self.request=type('Q',(),{'url':u})(); self.j=None
         def fulfill(self,json=None,**k): self.j=json
