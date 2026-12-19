@@ -116,3 +116,11 @@ $P -f "$ROOT/sql/2026-12-15-safety-locale-rollback.sql" >/dev/null   # idempoten
 $P -t -A -c "select case when (select count(*) from information_schema.columns where table_name = 'safety_trips' and column_name in ('lang','tz','em','prof','alert2_at')) = 0 then 'ok   safety-locale rollback removes the columns' else 'FAIL: safety-locale rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-15-safety-locale.sql" >/dev/null
 $P -t -A -c "select case when (select count(*) from information_schema.columns where table_name = 'safety_trips' and column_name in ('lang','tz','em','prof','alert2_at')) = 5 then 'ok   safety-locale re-applies after a rollback' else 'FAIL: safety-locale re-apply' end" | tee /dev/stderr | grep -q '^ok'
+# 19/12/2026 m-fishctx-grace: safety_trips.grace_min (5–60, null = 15′) — ΔΕΝ έχει εφαρμοστεί στην παραγωγή
+$P -f "$ROOT/sql/2026-12-19-safety-grace.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-19-safety-grace.sql" >/dev/null   # idempotent
+$P -t -A -c "do \$\$ begin begin insert into public.safety_trips (id, user_id, due_at, grace_min) values ('g-bad', gen_random_uuid(), now(), 90); raise notice 'FAIL: grace_min 90 accepted'; exception when check_violation or not_null_violation or foreign_key_violation then null; end; end \$\$; select case when exists (select 1 from information_schema.columns where table_name = 'safety_trips' and column_name = 'grace_min') then 'ok   safety-grace: optional grace_min column with 5–60 check' else 'FAIL: safety-grace' end" 2>&1 | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-19-safety-grace-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-19-safety-grace-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when not exists (select 1 from information_schema.columns where table_name = 'safety_trips' and column_name = 'grace_min') then 'ok   safety-grace rollback removes the column' else 'FAIL: safety-grace rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-19-safety-grace.sql" >/dev/null
