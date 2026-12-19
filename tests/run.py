@@ -1529,7 +1529,8 @@ with sync_playwright() as p:
     for lg in ('el','en'):
         c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__sg){sessionStorage.__sg=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'X',kind:'jig',_u:1}]));}")
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
-        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bt=document.querySelector('button[aria-label="What to use?"],button[aria-label="Τι να βάλω;"]'); if(!bt) return {err:'nobtn'}; bt.click(); await W(700);
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); /* m-tk-main 1 (δηλωμένη αλλαγή test): το «Τι να βάλω;» είναι πλέον στο ⋯ της κεφαλίδας */ const mo=document.querySelector('.tkhbs .tkmore'); if(!mo) return {err:'nomore'}; mo.click(); await W(500);
+          const bt=[...[...document.querySelectorAll('.sheet.on')].pop().querySelectorAll('button.li')].find(x=>/Τι να βάλω;|What to use\?/.test(x.textContent)); if(!bt) return {err:'nobtn'}; bt.click(); await W(900);
           const sh=[...document.querySelectorAll('.sheet.on')].pop(), qi=sh.querySelector('input[type=search]'); qi.focus(); qi.value='amber'; qi.dispatchEvent(new Event('input',{bubbles:true})); await W(200);
           const box=sh.querySelector('.sgl'); if(!box) return {err:'nobox'}; const opts=[...box.querySelectorAll('.tksgo')].map(x=>x.textContent), ib=qi.getBoundingClientRect(), bb=box.getBoundingClientRect();
           const o={list:qi.getAttribute('list'),n:opts.length,below:bb.top>=ib.bottom-1,shown:!box.hidden}; box.querySelector('.tksgo').click(); await W(900); o.val=qi.value; o.ran=sh.querySelectorAll('.card, .hcard, p').length>0&&qi.value.length>3; o.closed=box.hidden; return o; }""")
