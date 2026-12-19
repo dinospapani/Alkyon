@@ -1033,3 +1033,74 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .tkbrw2{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 .tkbrw2 .tkbrbtn{display:flex;align-items:center;gap:8px;white-space:normal;line-height:1.2;text-align:left}
 .tkbrw2 .tkbrbtn .ik{width:20px;height:20px;flex:none}.tkbrw2 .tkbrbtn .ik svg{width:100%;height:100%}
+/* ===== m-tk-main (Κύμα 1, Dinos 19/12 23:06): κύρια οθόνη Εξοπλισμού =====
+   Ένας κανόνας επιλογής (§3Β): πετρόλ --sel + ✓ για ενεργή επιλογή · πορτοκαλί μόνο για κύριες ενέργειες · κεχριμπαρί για προειδοποίηση.
+   Το token ορίζεται πρώτα μόνο στον Εξοπλισμό (Dinos 23:06 Γ)· γίνεται κοινό με το restyle «A+». */
+:root{--sel:var(--sea);--sel-bg:color-mix(in srgb,var(--sea) 18%,var(--surface))}
+.top.tktop2 .tkplus{border:1.5px solid var(--accent);color:var(--accent);width:44px;height:44px}
+.top.tktop2 .tkhb.tkmore{width:44px;height:44px}
+.tkhbs .tkhb.tkmore svg{fill:currentColor;stroke:none}
+.tksrow{margin:0 0 10px}.tksrow .search{flex:1 1 100%}
+.seg.tktabs{margin:0 0 10px}
+.seg.tktabs button{min-height:44px;font-size:14.5px}
+.seg.tktabs button[aria-selected=true]{background:var(--sel-bg);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--sel)}
+.tkattn{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:0 0 10px;padding:8px 10px 8px 14px;border-radius:14px;border:1.5px solid var(--fair);background:color-mix(in srgb,var(--fair) 12%,var(--surface));color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.tkattn .tkatt{flex:none;font:800 12px/1.2 var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--fair-ink)}
+.tkattn .tkatl{flex:1;min-width:0;font:650 14.5px/1.3 var(--font)}
+.tkattn.late{border-color:var(--fair);border-width:2px;background:color-mix(in srgb,var(--fair) 16%,var(--surface))}.tkattn.late .tkatt{color:var(--fair)} /* ChatGPT P1: κεχριμπαρί, το κόκκινο μένει για κρίσιμα */
+.tkattn.cmp{min-height:48px}.tkattn.cmp .tkatt{display:none}
+.tkattns .tkarow,.tkarow{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line);margin:0 0 6px;width:100%;color:var(--ink);text-align:left}
+.tkarow .tkatx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tkarow .tkatx b{font:700 15px/1.25 var(--font)}.tkarow .tkatx small{font:500 13.5px/1.3 var(--font);color:var(--ink-2)}
+.tkarow.late{border-color:var(--fair)}.tkarow.late .tkatx small{color:var(--fair)}
+.tkarow .btn{min-height:44px;flex:none}
+.tkgadd{margin-top:8px;min-height:48px}
+/* chips κατηγορίας σε μία σειρά (αντί για το πλέγμα 8 πλακιδίων) */
+.tkcats.tkchiprow{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;margin:0 -16px 10px;padding:2px 16px 4px;scrollbar-width:none}
+.tkcats.tkchiprow::-webkit-scrollbar{display:none}
+.tkchiprow .tkcat{flex:none;flex-direction:row;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 8px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);box-shadow:none;opacity:1!important}
+.tkchiprow .tkcat .tkci{width:28px;height:28px;margin:0}.tkchiprow .tkcat .tkci.k3{width:30px;height:28px}
+.tkchiprow .tkcat small{order:1;font:650 14px/1 var(--font);color:var(--ink);white-space:nowrap;display:block;-webkit-line-clamp:unset}
+.tkchiprow .tkcat b{order:2;font:600 13px/1 var(--font);color:var(--ink-2)}
+.tkchiprow .tkcat.ty-all{padding-left:12px}
+.tkchiprow .tkcat.on{border-color:var(--sel);background:var(--sel-bg)}
+.tkchiprow .tkcat.on small::before{content:"✓ ";color:var(--sel)}
+.tkchiprow .tksort{flex:none;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);padding:0 12px}
+/* συμπαγείς γραμμές 64 px */
+.list.tkrows{display:flex;flex-direction:column;gap:6px}
+.tkliw{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:14px}
+.tkliw>.li.tkc64{flex:1;min-width:0;min-height:64px;align-items:center!important;padding:6px 8px!important;gap:10px;background:none;border:0;box-shadow:none}
+.tkc64 .tkth{width:52px!important;height:44px!important;border-radius:10px!important;flex:none}
+.tkc64 .tkx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tkc64 .tkmd{font:700 15.5px/1.25 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkc64 .tksub{font:500 13.5px/1.3 var(--font);color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tkc64 .tksub.bad{color:var(--fair-ink)}
+.tkc64 .tkq{flex:none;padding:4px 9px;border-radius:999px;background:var(--surface-2);font:750 14px/1 var(--font);color:var(--ink)}
+.tkc64 .tkq.low{background:color-mix(in srgb,var(--fair) 22%,var(--surface));color:var(--fair-ink);box-shadow:inset 0 0 0 1.5px var(--fair)}
+.tkliw .tkm1{flex:none;width:44px;height:44px;margin-right:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface-2);color:var(--ink);font:800 15px var(--font);cursor:pointer}
+.tkliw .tkm1:disabled{opacity:.35}
+.tkdots{display:inline-flex;flex-wrap:wrap;gap:6px}.tkdot{font:700 13.5px/1 var(--font);color:var(--ink-3)}
+.tkwhich{min-height:56px}.tkwhich .tkdot{font-size:20px}.tkwhich .tkm1x{flex:none;font:800 15px var(--font);color:var(--accent)}
+/* Κουτιά */
+.tkboxes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.tkbox{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:96px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-align:left;font:inherit;cursor:pointer;position:relative}
+.tkbox>svg:last-child{position:absolute;top:10px;right:8px}
+.tkbox .tx{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%}.tkbox b{font:700 15px/1.25 var(--font);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.tkbox small{font:500 13.5px var(--font);color:var(--ink-2)}
+.tkbxth{display:flex;gap:4px;height:30px}.tkbxi{width:34px;height:30px;display:flex;align-items:center;justify-content:center}.tkbxi svg,.tkbxi img,.tkbxi .tk3{max-width:100%;max-height:100%}
+.tkback{min-height:44px;margin:0 0 8px}
+.tkshop{margin:0 0 10px}.tkshadd{display:flex;gap:8px;margin:0 0 8px}.tkshadd input{flex:1;min-width:0}.tkshadd .btn{min-height:44px}
+.tkshr{min-height:48px}.tkshr .tg{flex:1;margin:0;display:flex;align-items:center;gap:10px;min-height:44px}.tkshr .tg span.done{text-decoration:line-through;opacity:.6}.tkshr .iconbtn{width:44px;height:44px}
+/* ένας κανόνας επιλογής και στις φόρμες εξοπλισμού (chips, πλακίδια είδους) */
+.sheet.tkform .lchips .chip[aria-pressed=true],.sheet.tkform .chips .chip[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.sheet.tkform .lchips .chip[aria-pressed=true]::before{content:"✓ ";color:var(--sel)}
+.tkpk.on{border-color:var(--sel)!important;box-shadow:inset 0 0 0 1.5px var(--sel)}
+.tkpk.on::after{background:var(--sel)!important;color:#fff!important}
+.tkchips .chip.on{background:var(--sel-bg)!important;border-color:var(--sel)!important;color:var(--ink)!important}
+.tkchips .chip.on i{color:var(--ink-2)!important}
+.ltkbar .chip[aria-pressed=true]{border-color:var(--sel);background:var(--sel-bg);color:var(--ink)}
+.tkattn>svg,.tkattn>.ik,.tkbox>svg,.tkbox>.ik,.tkarow>svg,.tkarow>.ik,.tkwhich>svg,.tkwhich>.ik,.tkbag>svg{width:20px!important;height:20px!important;flex:none;fill:none;stroke:currentColor;stroke-width:2;color:var(--ink-3)}
+.tkshadd input{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:500 16px var(--font)}
+.tkhbs .tkhb.tkmore{display:inline-flex!important}
+.tkattn{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;row-gap:2px}
+.tkattn .tkatt{grid-column:1;grid-row:1}.tkattn .tkatl{grid-column:1;grid-row:2}.tkattn>svg{grid-column:2;grid-row:1/3;align-self:center}
+.tkattn.cmp .tkatl{grid-row:1/3;align-self:center}
+.tkrows+.tkrows{margin-top:6px}

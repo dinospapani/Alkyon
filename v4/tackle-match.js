@@ -41,12 +41,12 @@ function capFor(reel,p){ if(!reel||!reel.cap||!reel.cap.length||p==null) return 
 function dragPct(l,isBraid){ if(isBraid) return l<=20?0.15:l<=65?0.20:0.25; return l<=20?0.20:l<=50?0.25:0.30; }
 function check(o,f){ o=o||{}; f=f||{}; var rod=o.rod, reel=o.reel, line=o.line, leader=o.leader;
   var Lm=f.Lm||function(m){ return Math.round(m); }, Lu=f.Lu||'m', D=f.D||function(k){ return n(k); }, Du=f.Du||'kg', Wg=f.W||function(g){ return n(g); }, Wu=f.Wu||'g';
-  var key=techOf(rod,o.tech), w=key?WIN[key]:null, rows=[], p=line?pe(line):null, add=function(k,st,s){ rows.push({k:k,st:st,txt:s}); };
+  var key=techOf(rod,o.tech), w=key?WIN[key]:null, rows=[], p=line?pe(line):null, add=function(k,st,s,sh){ var r={k:k,st:st,txt:s}; if(sh) r.sh=sh; rows.push(r); }; /* sh: σύντομη μορφή για τη γραμμή λίστας (m-tk-main, ChatGPT P1) */
   /* 1. νήμα ↔ καλάμι (κατασκευαστής) */
   if(rod&&line){ if(rod.pe&&p!=null){ if(p<rod.pe[0]-0.001||p>rod.pe[1]+0.001) add('rodpe','warn',T('Το νήμα PE ','Line PE ')+n(p)+T(' είναι εκτός ορίων του καλαμιού (PE ',' is outside the rod range (PE ')+rs(rod.pe)+')'); else add('rodpe','ok',T('Νήμα PE ','Line PE ')+n(p)+T(' μέσα στα όρια του καλαμιού (PE ',' within the rod range (PE ')+rs(rod.pe)+')'); }
     else add('rodpe','na',T('PE καλαμιού ή νήματος: δεν υπάρχουν στοιχεία','Rod or line PE: no data')); }
   /* 2. τεχνική: PE νήματος και βάρος δολώματος καλαμιού σε σχέση με το παράθυρο */
-  if(w&&w.pe&&p!=null){ if(p<w.pe[0]-0.001||p>w.pe[1]+0.001) add('winpe','warn',T('Για ','For ')+w.n+T(' συνήθως PE ',' usually PE ')+rs(w.pe)+T(' (το νήμα είναι PE ',' (the line is PE ')+n(p)+')'); else add('winpe','ok',T('PE ','PE ')+n(p)+T(' ταιριάζει για ',' suits ')+w.n); }
+  if(w&&w.pe&&p!=null){ if(p<w.pe[0]-0.001||p>w.pe[1]+0.001) add('winpe','warn',T('Για ','For ')+w.n+T(' συνήθως PE ',' usually PE ')+rs(w.pe)+T(' (το νήμα είναι PE ',' (the line is PE ')+n(p)+')','PE '+n(p)+T(' · προτείνεται ',' · suggested ')+rs(w.pe)); else add('winpe','ok',T('PE ','PE ')+n(p)+T(' ταιριάζει για ',' suits ')+w.n); }
   if(w&&w.lw&&rod&&rod.lw){ if(rod.lw[1]<w.lw[0]||rod.lw[0]>w.lw[1]) add('winlw','warn',T('Το καλάμι (','The rod (')+rs(rod.lw.map(Wg))+' '+Wu+T(') δεν είναι για ',') is not for ')+w.n+T(' (συνήθως ',' (usually ')+rs(w.lw.map(Wg))+' '+Wu+')'); else add('winlw','ok',T('Βάρος δολώματος καλαμιού ','Rod lure weight ')+rs(rod.lw.map(Wg))+' '+Wu+T(' ταιριάζει',' suits')); }
   /* 3. μπομπίνα ↔ νήμα */
   if(reel&&line){ var c=capFor(reel,p);
@@ -69,7 +69,7 @@ function check(o,f){ o=o||{}; f=f||{}; var rod=o.rod, reel=o.reel, line=o.line, 
     else add('lead','ok',T('Παράμαλλο ','Leader ')+n(a,0)+T(' lb · κύρια ',' lb · main ')+n(m,0)+' lb'); }
   /* 6. slow jig: βάρος jig ≈ 1 g ανά πόδι βάθους (~3,3 g/m) */
   if(key==='slow'&&rod&&rod.lw){ add('depth','info',T('Jig ','Jig ')+rs(rod.lw.map(Wg))+' '+Wu+T(' ≈ βάθος ~',' ≈ depth ~')+Math.round(rod.lw[0]/G_PER_M)+'–'+Math.round(rod.lw[1]/G_PER_M)+T(' m χωρίς ρεύμα (1 g ανά πόδι)',' m without current (1 g per foot)')); }
-  var warn=rows.filter(function(r){ return r.st==='warn'; }).map(function(r){ return r.txt; });
-  return {tech:key,name:w?w.n:'',src:w?w.src:'',rows:rows,w:warn,ok:rows.filter(function(r){ return r.st==='ok'; }).length}; }
+  var wr=rows.filter(function(r){ return r.st==='warn'; }), warn=wr.map(function(r){ return r.txt; }), wsh=wr.map(function(r){ return r.sh||r.txt; });
+  return {tech:key,name:w?w.n:'',src:w?w.src:'',rows:rows,w:warn,ws:wsh,ok:rows.filter(function(r){ return r.st==='ok'; }).length}; }
 B.tackleMatch={check:check,techOf:techOf,WIN:WIN,ORDER:ORDER,pe:pe,lb:lb,capFor:capFor,dragPct:dragPct};
 })();
