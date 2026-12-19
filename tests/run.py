@@ -36,6 +36,8 @@ BASE=serve()
 import re as _re_nl
 NOT_LOCAL=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')(?!.*open-meteo)')
 NOT_BASE=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')')
+def not_local(*also):   # όπως NOT_LOCAL, και επιπλέον αφήνει όσα περιέχουν αυτές τις λέξεις (π.χ. 'supabase.co' που το test απαντά μόνο του)
+    return _re_nl.compile('^(?!'+_re_nl.escape(BASE)+')(?!.*open-meteo)'+''.join('(?!.*'+_re_nl.escape(x)+')' for x in also))
 FAIL=[]; OK=[0]
 
 # m-ci-speed-a (Dinos 19/12, σημείο 1): μία επανάληψη του page.goto ΜΟΝΟ σε timeout/δίκτυο (tests/gotoretry.py)· μετριέται στη σύνοψη.
@@ -2547,7 +2549,7 @@ with sync_playwright() as p:
     check('1.14.32: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# profile-tabs (1.14.146): σταθερές καρτέλες, Εισαγωγή στα «Τα δικά μου», σειρά Λογαριασμού')
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(NOT_LOCAL and 'supabase.co' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(not_local('supabase.co'), lambda r: r.abort())
     c.add_init_script("if(!sessionStorage.__pt){sessionStorage.__pt=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d@x.com',name:'Dinos'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('mine'));}")
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     PG="()=>[...document.querySelectorAll('main .pgrp')].map(g=>((g.querySelector('.listh')||{}).textContent||'')+':'+[...g.querySelectorAll('.li b')].map(b=>b.firstChild?b.firstChild.textContent:b.textContent).join('|'))"
@@ -2840,7 +2842,7 @@ with sync_playwright() as p:
       AK.speciesPick=function(cb){ cb('Σαργός'); }; btn.click(); await W(300); o.szOff=!!sz&&sz.hidden; o.baitBack=!!bc&&!bc.hidden;
       AK.speciesPick=keep; return o; }""")
     check('Κεφαλόποδα: είδος από «Λίστα ειδών» (χωρίς πληκτρολόγηση) → φαίνεται «Μέγεθος» με τα όρια σουπιάς· άλλο είδος → φεύγει (ceph-size-fix, iPhone 2/12 · nc260 ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST: το δόλωμα μένει ορατό)', r['sz'] and '0.3' in r['hint'].replace(',','.') and not r['baitHidden'] and r['szOff'] and r['baitBack'] and not pg._errs, [r,pg._errs]); c.close()
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(NOT_LOCAL and 'supabase.co' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(not_local('supabase.co'), lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const av=document.querySelector('.phid .av.avtap'); o.av=!!av; av.click(); await W(500); o.toast=(document.querySelector('.toast')||{}).textContent||''; o.tab=JSON.parse(localStorage.getItem('alkyon-v4-ptab')||'null'); return o; }""")
     c.add_init_script("if(!sessionStorage.__rl){sessionStorage.__rl=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'tpszn74scy@privaterelay.appleid.com',name:'Marios'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('acc'));}")
@@ -7686,7 +7688,7 @@ with sync_playwright() as p:
         c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__f14){sessionStorage.__f14=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1');
           localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:22.28,lon:114.16,t:Date.now()})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p3500_3300',name:'Cyprus',lat:35.0,lon:33.0,watch:false}])); localStorage.setItem('alkyon-fcsel',JSON.stringify('p3500_3300'));
           localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stella 4000',brand:'Shimano Stella 4000',spec:'4000 · 5.8:1 · 225 g · drag 11 kg · PE 1.5-200 m · bearings 13+1',_u:1},{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',_u:1}])); }""")
-        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(NOT_LOCAL and 'arcgisonline' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(not_local('arcgisonline'), lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } };
