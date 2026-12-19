@@ -374,3 +374,45 @@ test('Ασφάλεια (μπλοκάρει το release): golden payload και 
   const job = SRC('safety-job.mjs'); assert.ok(/SAFE_GRACE_MIN = 15/.test(job) && !/grace_min/.test(job), 'το grace_min είναι σε δικό του branch');
   assert.ok(!/grace_min/.test(SRC('quick-processor-index.ts')));
 });
+
+test('Native GPS εργαλείου (ψεύτικο πρόσθετο): χωρίς έξοδο start με url κενό· σημεία στα τοπικά· 60′ → stop χωρίς επανεκκίνηση· με έξοδο κανένα start', async () => {
+  const d = dev(new FakeServer()), calls = [], tick = () => new Promise(r => setImmediate(r));
+  let fx = [];
+  d.ctx.AKN = { trip: { start: o => { calls.push(['start', o]); return Promise.resolve({ ok: true }); }, stop: () => { calls.push(['stop']); return Promise.resolve(); }, fixes: o => { calls.push(['fixes', o.id]); const a = fx; fx = []; return Promise.resolve({ fixes: a }); } } };
+  const now = Date.now();
+  d.ctx.AK.gearPut({ items: [{ id: 'n1', type: 'net', name: 'Δίχτυ 1', state: 'setting', set: { a: [35, 33], ta: now, pts: [[35, 33]] }, haul: null }], seq: {} });
+  for (let i = 0; i < 4; i++) await tick();
+  const st = calls.find(c => c[0] === 'start'); assert.ok(st, 'ξεκίνησε η υπηρεσία');
+  assert.equal(st[1].id, 'gear-n1'); assert.equal(st[1].url, ''); assert.ok(st[1].key.length >= 16); assert.match(st[1].title, /εργαλείο στη θάλασσα/);
+  fx = [[35.001, 33, now + 1000, 5], [35.002, 33, now + 2000, 5], [35.5, 33, now + 3000, 90]];   /* το τελευταίο: ακρίβεια > 60 m → έξω */
+  d.ctx.AK.gearPut(d.ls.get('alkyon-gear')); for (let i = 0; i < 4; i++) await tick();
+  assert.equal(calls.filter(c => c[0] === 'start').length, 1, 'μία υπηρεσία ανά φάση');
+  /* 60′: σταματά και δεν ξαναρχίζει */
+  const o = d.ls.get('alkyon-gear-nat'); o.t0 = now - 61 * 60000; d.ls.set('alkyon-gear-nat', o);
+  d.ctx.AK.gearPut(d.ls.get('alkyon-gear')); for (let i = 0; i < 6; i++) await tick();
+  assert.equal(calls.filter(c => c[0] === 'stop').length, 1); assert.equal(d.ls.get('alkyon-gear-nat').stopped, 1);
+  d.ctx.AK.gearPut(d.ls.get('alkyon-gear')); for (let i = 0; i < 6; i++) await tick();
+  assert.equal(calls.filter(c => c[0] === 'start').length, 1, 'όχι επανεκκίνηση μετά τα 60′');
+  assert.deepEqual(JSON.parse(JSON.stringify(d.ls.get('alkyon-gear-pts').n1.pts)), [[35.001, 33], [35.002, 33]]);
+  /* μέσα σε έξοδο: κανένα start (τα σημεία από τη διαδρομή της εξόδου) */
+  const e = dev(new FakeServer()), c2 = [];
+  e.ctx.AKN = { trip: { start: o => { c2.push('start'); return Promise.resolve({ ok: true }); }, stop: () => { c2.push('stop'); return Promise.resolve(); }, fixes: () => Promise.resolve({ fixes: [] }) } };
+  e.ctx.AK.trip = { active: () => true, track: () => null };
+  e.ctx.AK.gearPut({ items: [{ id: 'n2', type: 'net', name: 'Δίχτυ 2', state: 'hauling', set: { a: [35, 33], ta: now, pts: [] }, haul: { a: [35, 33], ta: now, pts: [] } }], seq: {} });
+  for (let i = 0; i < 6; i++) await tick(); assert.deepEqual(c2, []);
+});
+
+test('Τέλος ανεβάσματος μέσα σε έξοδο: att = id εξόδου, τα ψάρια παίρνουν την έξοδο, σημεία από τη διαδρομή της εξόδου (≤ 120)', async () => {
+  const d = dev(new FakeServer()), now = Date.now(), ta = now - 3600e3;
+  const pts = Array.from({ length: 400 }, (_, i) => [35 + i * 0.0005, 33, ta + (i + 1) * 5000, 5]);
+  d.ctx.AK.trip = { active: () => true, track: () => ({ pts }), mergeNow: () => Promise.resolve(1) };
+  d.ls.set('alkyon-safe', { active: true, id: 'trip-X', start: ta - 60000 });
+  d.ctx.AK.gearPut({ items: [{ id: 'h1', type: 'll', name: 'Παραγάδι 1', state: 'hauling', set: { a: [35, 33], ta: ta - 9e6, tb: ta - 8e6, pts: [[35, 33]] }, haul: { a: [35, 33], ta, pts: [[35, 33]] } }], seq: {} });
+  const bid = d.store.save('bites', { date: '2026-12-19', time: '06:00', gear: 'h1', gt: 'll', tech: 'Παραγάδι' });
+  d.ctx.AK.gearEnd.haul('h1'); for (let i = 0; i < 10 && d.ls.get('alkyon-gear').items[0].state !== 'done'; i++) await new Promise(r => setImmediate(r));
+  const it = d.ls.get('alkyon-gear').items[0];
+  assert.equal(it.state, 'done'); assert.equal(it.att, 'trip-X'); assert.equal(d.store.get('bites', bid).trip, 'trip-X');
+  assert.ok(it.haul.pts.length > 50 && it.haul.pts.length <= 121, String(it.haul.pts.length));
+  assert.equal(d.store.get('gear', 'h1').haul.pts.length, it.haul.pts.length, 'και στην εγγραφή');
+  assert.equal((d.ls.get('alkyon-gear-pts') || {}).h1, undefined, 'τα τοπικά σβήνουν στο τέλος της φάσης');
+});

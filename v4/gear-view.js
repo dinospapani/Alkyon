@@ -110,16 +110,16 @@ function natStart(it){ var n=NTv(), o=natState(); if(!n||!it) return; if(o&&o.gi
     n.start({id:'gear-'+it.id,key:hexKey(),url:'',apikey:'',interval:180,title:T('Alkyon · εργαλείο στη θάλασσα','Alkyon · gear at sea'),text:T('Καταγραφή της διαδρομής του εργαλείου. Τέλος από την εφαρμογή.','Recording the gear line. Finish it in the app.')})
       .then(function(r){ var q=natState(); if(q&&q.gid===it.id){ q.ns=r&&r.ok?'ok':'no:'+String((r&&r.err)||'?').slice(0,20); ls.set(NK,q); } },function(e){ var q=natState(); if(q&&q.gid===it.id){ q.ns='err:'+String((e&&(e.code||e.message))||e||'?').slice(0,40); ls.set(NK,q); } }); }); }
 /* σταματά την υπηρεσία του εργαλείου· ΠΟΤΕ την υπηρεσία μιας εξόδου που τρέχει (την πήρε η έξοδος) */
-function natStop(){ var n=NTv(), o=natState(); if(!n||!o) return Promise.resolve(); return natPull().then(function(){ ls.set(NK,null); remind(0); if(!tripOn()&&n.stop) return n.stop().catch(function(){}); }); }
+function natStop(cap){ var n=NTv(), o=natState(); if(!n||!o||o.stopped) return Promise.resolve(); return natPull().then(function(){ ls.set(NK,cap?{gid:o.gid,t0:o.t0,stopped:1}:null); if(!cap) remind(0); if(!tripOn()&&n.stop) return n.stop().catch(function(){}); }); }   /* cap = 60′: σταματά και ΔΕΝ ξαναρχίζει για το ίδιο εργαλείο (η υπενθύμιση έχει ήδη προγραμματιστεί) */
 var wid=null, wl=null, nT=0;
 function webStop(){ if(wid!=null){ try{ navigator.geolocation.clearWatch(wid); }catch(e){} wid=null; } if(wl){ try{ wl.release(); }catch(e){} wl=null; } }
 function watch(){
   var a=active();
-  if(!a){ webStop(); natStop(); clearInterval(nT); nT=0; return; }
+  if(!a){ webStop(); natStop(); if(natState()&&natState().stopped){ ls.set(NK,null); remind(0); } clearInterval(nT); nT=0; return; }
   if(NTv()){ webStop();
     if(tripOn()){ natStop(); }   /* μέσα σε έξοδο: τα σημεία από τη διαδρομή της εξόδου, στο τέλος της φάσης */
-    else { var o=natState(); if(o&&Date.now()-(o.t0||0)>=NMAX){ natStop(); } else if(!o||o.gid!==a.id){ if(!(o&&o.stopped)) natStart(a); } }
-    if(!nT) nT=setInterval(function(){ if(!document.hidden){ natPull(); var o=natState(); if(o&&Date.now()-(o.t0||0)>=NMAX) natStop(); } },60000);
+    else { var o=natState(); if(o&&o.gid===a.id&&!o.stopped&&Date.now()-(o.t0||0)>=NMAX){ natStop(true); } else if(!o||o.gid!==a.id){ natStart(a); } }
+    if(!nT) nT=setInterval(function(){ var o=natState(); if(o&&!o.stopped){ if(!document.hidden) natPull(); if(Date.now()-(o.t0||0)>=NMAX) natStop(true); } },60000);
     return; }
   /* web/PWA: η οθόνη μένει αναμμένη όσο τρέχει ρίψη ή ανέβασμα (αλλιώς ο browser σταματά το GPS) */
   if(!wl&&navigator.wakeLock&&!document.hidden){ try{ navigator.wakeLock.request('screen').then(function(l){ wl=l; l.addEventListener('release',function(){ wl=null; }); }).catch(function(){}); }catch(e){} }
@@ -173,6 +173,7 @@ function endHaul(id,then){ Promise.all([here(),natPull(),withTrip()]).then(funct
 /* για τη φόρμα ψαριού: σύνδεση με το εργαλείο που ανεβαίνει τώρα.
    m-fishctx-data: (α) όχι αν διάλεξες εξοπλισμό καλαμιού (rec.tk) · (β) ρητό gt, μία τιμή tech · (γ) χωρίς τεχνητό/εξοπλισμό καλαμιού · (δ) «Ιδιωτικό» από προεπιλογή. */
 B.gearHauling=function(){ return hauling(); };
+B.gearEnd={set:function(id,f){ endSet(id,f); },haul:function(id,f){ endHaul(id,f); }};   /* για τα tests και για το catch */
 B.gearTag=function(rec,o){ var it=hauling(); if(!it||rec.miss||rec.gear) return rec; if(rec.tk&&rec.tk.length&&!(o&&o.force)) return rec;
   rec.gear=it.id; rec.gt=it.type; rec.gearName=nm(it); if(!rec.tech) rec.tech=TECH[it.type]||''; B.gearStrip(rec); if(!(o&&o.keepPriv)) rec.priv=true; return rec; };
 /* ψάρι από εργαλείο: τίποτα από τον εξοπλισμό καλαμιού (τεχνητό, βάρος, νούμερο, αγκίστρι) */
