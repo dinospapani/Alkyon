@@ -41,5 +41,12 @@ jobs:
           git config user.name "bitecast-bot"
           git config user.email "actions@users.noreply.github.com"
           git add dams_levels.json
-          git diff --cached --quiet || git commit -m "Dams fullness update"
-          git push
+          git diff --cached --quiet && { echo "no change"; exit 0; }
+          git commit -m "Dams fullness update"
+          # main αλλάζει συχνά (merges, άλλα workflows): pull --rebase και ξαναδοκιμή, αλλιώς push rejected (19/12)
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push origin HEAD:main && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 7))
+          done
+          exit 1
