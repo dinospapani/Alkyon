@@ -1357,3 +1357,20 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsp-fish .tphr .tpinfo{margin:-8px 0 -8px -2px;flex:none}
 /* c3b (ανεξάρτητος έλεγχος P1): «Έτοιμο» του φύλλου 12 px πάνω από το κάτω περιθώριο, όπως το ▶ και το mockup (όχι κολλημένο στην άκρη) */
 .tsone .tsp-fish .tsdone,.tsone .tsp-more .tsdone{bottom:12px;margin-bottom:12px}
+/* ---------- c3b (Dinos 19/12 09:44): σελίδα Έναρξης όπως το artboard Main ---------- */
+/* γραμμές GPS / ορίων / νύχτας σε όλο το πλάτος της κάρτας ασφάλειας, με εικονίδιο στη στήλη αριστερά */
+.tsone .tcontact.tsafe{flex-wrap:wrap;column-gap:12px;row-gap:0}
+.tsone .tcontact.tsafe>.tx{flex:1 1 0}
+.tsone .tsafe>.tsgps,.tsone .tsafe>.tcond,.tsone .tsafe>.tsnight{flex:1 1 100%;box-sizing:border-box}
+.tsone .tsafe>.tcond{display:flex;align-items:flex-start;gap:8px}
+.tsone .tsafe>.tcond[hidden]{display:none}
+.tsone .tsafe .tcond .tcico{flex:none;width:18px;text-align:center;font:700 15px/1.3 var(--font)}
+.tsone .tsafe .tcond.ok .tcico{color:var(--good-ink)}.tsone .tsafe .tcond.warn .tcico{color:var(--fair-ink)}.tsone .tsafe .tcond.nogps .tcico,.tsone .tsafe .tcond.old .tcico{color:var(--ink-2)}
+.tsone .tsafe .tcond .tcbd{flex:1;min-width:0}
+.tsone .tsnight{gap:8px}
+.tsone .tsnight .tsmoon{flex:none;width:18px;height:18px;fill:none;stroke:var(--ink-2);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ▶ όπως το mockup: τρίγωνο 16 px και κενό 10 px πριν από το κείμενο */
+.tsone .tsfoot .tgo{display:flex;align-items:center;justify-content:center;gap:10px}
+.tsone .tsfoot .tgo .tgoi{flex:none;width:16px;height:16px;fill:currentColor}
+/* κεφαλίδα: «Πρόγνωση: …» ακριβώς κάτω από το «Έξοδος», όπως το mockup (≈ 35 px αντί για ≈ 55) */
+.sheet.tsfull:not(.tspanel-on)>header{padding-bottom:0;margin-bottom:-6px}

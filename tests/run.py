@@ -9169,8 +9169,8 @@ with sync_playwright() as p:
           return o; }""")
         EL=_lg=='el'; tag='%s · %s · %d'%(_lg,_th,_vw); print('   ',tag,json.dumps(g,ensure_ascii=False)[:900])
         words=('Καλή','Μέτρια','Χαμηλή') if EL else ('Good','Fair','Low')
-        check('m-tripstart-gear-c3b ('+tag+') [1/6]: ζευγάρια με ΜΟΝΟ λέξη (Καλή/Μέτρια/Χαμηλή), κανένας αριθμός, τιρκουάζ κείμενο χωρίς φόντο (όχι πράσινο badge .tpl)· ίδια λέξη στην κάρτα Έναρξης',
-              g['idx'] and all(x['t'] in words and x['bg'] in ('rgba(0, 0, 0, 0)','transparent') for x in g['idx']) and g['oldBadge']==0 and not re.search(r'\d',g['card']) and all(w in words for w in g['card'].split(' · ') if w), g)
+        check('m-tripstart-gear-c3b ('+tag+') [1/6]: ζευγάρια με ΜΟΝΟ λέξη (Καλή/Μέτρια/Χαμηλή), κανένας αριθμός, τιρκουάζ κείμενο χωρίς φόντο (όχι πράσινο badge .tpl)· κάρτα Έναρξης «Είδος: Λέξη» (Dinos 09:44)',
+              g['idx'] and all(x['t'] in words and x['bg'] in ('rgba(0, 0, 0, 0)','transparent') for x in g['idx']) and g['oldBadge']==0 and not re.search(r'\d',g['card']) and all((': ' not in w) or w.split(': ')[1] in words for w in g['card'].split(' · ') if w), g)
         dn=(('rgb(227, 236, 242)','rgb(10, 38, 51)') if _th=='dark' else ('rgb(10, 38, 51)','rgb(255, 255, 255)'))
         check('m-tripstart-gear-c3b ('+tag+') [2/6]: «Έτοιμο» (φύλλο και λίστα Κουτιά) '+('#E3ECF2 με navy κείμενο' if _th=='dark' else 'navy με λευκό κείμενο'), tuple(g['done'])==dn and g['ldone'] and tuple(g['ldone'])==dn, g)
         check('m-tripstart-gear-c3b ('+tag+') [3/6]: όνομα τόπου (πλησιέστερο χωριό/λιμάνι) αντί για «Σημείο πρόγνωσης» στη σελίδα Έναρξης και στο «ΤΙ ΚΑΙ ΠΩΣ»',
@@ -9179,6 +9179,23 @@ with sync_playwright() as p:
         check('m-tripstart-gear-c3b ('+tag+') [5/6]: 3 γραμμές ζευγαριών με τις 2 επιλεγμένες πρώτες (όπως το mockup)', g['rows']==3 and g['firstOn']==['true','true'], g)
         check('m-tripstart-gear-c3b ('+tag+') [6/6]: χωρίς προηγούμενη έξοδο δεν φαίνεται άδειο «Ίδια με την τελευταία»', not g['sameShown'], g)
         check('m-tripstart-gear-c3b ('+tag+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-tripstart-gear-c3b δύση (Dinos 19/12 09:44): η δύση σε τοπική ώρα του τόπου — Λεμεσός 19/12 ≈ 16:40 Κύπρου, Λονδίνο ≈ 15:53 Λονδίνου (όχι ώρα UTC ως τοπική)')
+    from fakeom import respond_tz as _rtz
+    import datetime as _dtz
+    for _zn,_off,_tzid,_la,_lo,_lo_m,_hi_m in (('Asia/Nicosia',7200,'Asia/Nicosia',34.672,33.043,16*60+30,16*60+50),('Europe/London',0,'Europe/London',51.507,-0.128,15*60+44,16*60+2)):
+        c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id=_tzid)
+        c.clock.install(time=_dtz.datetime(2026,12,19,15,40,tzinfo=_dtz.timezone(_dtz.timedelta(seconds=_off))))
+        c.add_init_script(init()); c.add_init_script(C3JS)
+        c.add_init_script("if(!sessionStorage.__sd){sessionStorage.__sd=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}")
+        c.route('**/*open-meteo.com/**',_rtz(_zn,_off)); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        g=pg.evaluate("""async(a)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const fc=await PF.getForecast(a.la,a.lo,undefined,{days:2}); const d=(fc.days||[]).find(x=>x.date==='2026-12-19')||{};
+          AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.lastPos=()=>({lat:a.la,lon:a.lo,t:Date.now()}); AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; };
+          AK.tripStart(); await W(1500); const s=[...document.querySelectorAll('.sheet.on')].pop(); const nl=s&&s.querySelector('.tsnight'); return {tz:fc.tz,set:d.set,hm:d.set!=null?AK.hm(d.set):'',night:nl?nl.textContent:''}; }""",{'la':_la,'lo':_lo})
+        print('   ',_zn,g)
+        check('m-tripstart-gear-c3b δύση ('+_zn+'): 19/12 δύση '+str(_lo_m//60)+':'+str(_lo_m%60).zfill(2)+'–'+str(_hi_m//60)+':'+str(_hi_m%60).zfill(2)+' τοπική ώρα, και η γραμμή νύχτας της Έναρξης γράφει την ίδια ώρα',
+              g['set'] is not None and _lo_m<=g['set']<=_hi_m and g['hm'] in g['night'], g)
+        check('m-tripstart-gear-c3b δύση ('+_zn+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     b.close()
 

@@ -30,3 +30,23 @@ def respond(route):
         if mv: o['minutely_15']={'time':ts}; [o['minutely_15'].__setitem__(v,[val(v,i,k) for k in range(n)]) for v in mv]
         out.append(o)
     route.fulfill(json=out if len(out)>1 else out[0])
+
+def respond_tz(zone, off_sec):
+    """c3b (19/12): όπως το respond, αλλά όπως το πραγματικό API με timezone=auto: ώρες σε τοπική ώρα του τόπου + utc_offset_seconds.
+    Το respond μένει ίδιο (GMT), για να μην αλλάξουν τα υπάρχοντα tests."""
+    def r(route):
+        u=route.request.url; q=dict(up.parse_qsl(up.urlparse(u).query))
+        lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=datetime.datetime.utcnow().replace(minute=0,second=0,microsecond=0)+datetime.timedelta(seconds=off_sec)
+        st=now-datetime.timedelta(hours=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0))
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0)
+        ts=[(st+datetime.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]
+        out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':off_sec,'timezone':zone}
+            if hv: o['hourly']={'time':ts}; [o['hourly'].__setitem__(v,[val(v,i,k) for k in range(n)]) for v in hv]
+            if cv: o['current']={'time':now.strftime('%Y-%m-%dT%H:%M')}; [o['current'].__setitem__(v,val(v,i,0)) for v in cv]
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    return r
