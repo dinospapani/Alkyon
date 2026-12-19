@@ -29,6 +29,13 @@ def serve():
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',port),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
     return 'http://127.0.0.1:%d'%port
 BASE=serve()
+
+# m-ci-speed (CI 50519045297…): ίδιο φίλτρο με πριν («ό,τι δεν είναι ο τοπικός server και δεν είναι open-meteo → abort»), αλλά ως regex
+# αντί για lambda. Με lambda ο Playwright στέλνει ΚΑΘΕ αίτημα (και τα τοπικά) στην Python για απόφαση· στο CI αυτό κολλούσε αιτήματα
+# στον browser (ο server απαντούσε σε 0,0″) και το goto έληγε. Με regex η απόφαση γίνεται μέσα στον browser και τα τοπικά δεν περνούν από την Python.
+import re as _re_nl
+NOT_LOCAL=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')(?!.*open-meteo)')
+NOT_BASE=_re_nl.compile('^(?!'+_re_nl.escape(BASE)+')')
 FAIL=[]; OK=[0]
 
 # m-ci-speed-a (Dinos 19/12, σημείο 1): μία επανάληψη του page.goto ΜΟΝΟ σε timeout/δίκτυο (tests/gotoretry.py)· μετριέται στη σύνοψη.
@@ -92,7 +99,7 @@ def ctx(b, sw=False, touch=False, **kw):
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
     c.add_init_script(init(**kw)); c.add_init_script(C3JS) # c3: βοηθός δοκιμών για το νέο φύλλο «Ψάρεμα και εργαλεία»
     c.route('**/*open-meteo.com/**',respond)
-    c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route(NOT_LOCAL, lambda r: r.abort())
     return c
 def page(c):
     pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return _goto_wrap(pg)
@@ -145,7 +152,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', timezone_id=tz)
         c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.92,'longitude':33.63}); c.add_init_script(init(lang=lang))
         if lang=='en': c.add_init_script(ENSEED)
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         print('  · A4',lang,tz)
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
         for v in FULL+LIGHT:
@@ -792,7 +799,7 @@ with sync_playwright() as p:
 
     print('# tz-history (§25): έξοδος στην Κύπρο, κινητό στο Λονδίνο')
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Europe/London'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
-    c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     c.add_init_script("""if(!sessionStorage.tzh){sessionStorage.tzh=1; const S=Date.UTC(2026,11,3,4,30), E=Date.UTC(2026,11,3,8,0);
       localStorage.setItem('alkyon-trips',JSON.stringify([{id:'tz1',sid:'S9',date:'2026-12-03',spot:'Ζώνη',startMs:S,endMs:E,tz:120,tzn:'Asia/Nicosia',count:1,_u:1},{id:'tz2',date:'2026-12-01',spot:'Χωρίς ζώνη',startMs:S-2*864e5,endMs:E-2*864e5,count:0,_u:1}]));
       localStorage.setItem('alkyon-bites',JSON.stringify([{id:'tzb',date:'2026-12-03',time:'07:10',tz:120,trip:'S9',species:'Σαργός',kg:0.5,lat:34.7,lon:32.4,_u:1}]));
@@ -1435,7 +1442,7 @@ with sync_playwright() as p:
     check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
     for lg,vw,vh in (('el',390,844),('en',360,640)):
-        c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async(EN)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
           document.querySelector('.top .iconbtn[aria-label="'+(EN?'New item':'Νέο κομμάτι')+'"]').click(); await W(700); const sh=top();
@@ -1453,7 +1460,7 @@ with sync_playwright() as p:
               r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'])
               and r['reel']=='spin,bait,conv,elec,other' and 'Tanacom' in r['elec'] and r['setHidden'] and r['gunHidden'] and not pg._errs, [r,pg._errs]); c.close()
     # brand-az (Dinos 2/12 20:36): μάρκες A→Z, χωρίς ελληνικές λέξεις ως «μάρκες» στα αγγλικά («No brand», «Handmade» στο τέλος), Lemax σωστά
-    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init(lang='en')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init(lang='en')); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       document.querySelector('.top .iconbtn[aria-label="New item"]').click(); await W(700); const sh=top();
@@ -1465,7 +1472,7 @@ with sync_playwright() as p:
       br.querySelector('header .iconbtn:last-child').click(); await W(500); [br,bs,L]=await brands('rod'); o.rod=L.filter(x=>/lemax|λεμαχ/i.test(x)); br.querySelector('header .iconbtn:last-child').click(); await W(300); return o; }""")
     check('Βιβλιοθήκη (EN): μάρκες με αλφαβητική σειρά· καμία ελληνική λέξη ως μάρκα («No brand», «Handmade» στο τέλος)· «No brand» δείχνει τα γενικά· καλάμια: «Lemax» (όχι «Lεμαχ») (brand-az)', r['sorted'] and r['tail']==['No brand','Handmade'] and r['greek']==[] and r['genN']>=10 and set(r['gen'])=={'No brand'} and r['rod']==['Lemax'] and not pg._errs, [r,pg._errs]); c.close()
     # tkback (Dinos 2/12 19:58): στις λεπτομέρειες της βιβλιοθήκης το ✕ και το «Πίσω» του κινητού γυρίζουν στη λίστα (ίδια φίλτρα), όχι στη «Νέα καταχώριση»
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(700); const sh=top(); window.__sh=sh;
@@ -1485,7 +1492,7 @@ with sync_playwright() as p:
     CXJS='async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), A=window.AK, o={}, q=s=>document.querySelector(s), disp=s=>{const e=q(s); return e?getComputedStyle(e).display:null;};\n  o.cross=disp(\'.cross\'); o.btn=disp(\'.crossb\'); const m=AlkyonCore.map(); m.setView([34.95,32.35],13,{animate:false}); await W(600);\n  if(!q(\'[data-fk="a:spot"]\')){ const lb=[...document.querySelectorAll(\'button\')].find(b=>/Στρώματα|Layers/i.test(b.getAttribute(\'aria-label\')||\'\')); o.lb=lb&&lb.className; if(lb) lb.click(); await W(800); }\n  const sp=q(\'[data-fk="a:spot"]\'); o.spotLab=sp&&sp.querySelector(\'b\').textContent; sp.click(); await W(600); const ll=A.crossLL; o.ll=ll;\n  const sh=[...document.querySelectorAll(\'.sheet.on\')].pop(); sh.querySelector(\'input[type=text]\').value=\'Σταυρός τεστ\'; sh.querySelector(\'form\').dispatchEvent(new Event(\'submit\',{cancelable:true,bubbles:true})); await W(500);\n  const s=A.store.raw(\'spots\').find(x=>x.name===\'Σταυρός τεστ\'); const c=m.getCenter(); o.s=s&&[s.lat,s.lon];\n  o.saved=!!s&&Math.abs(s.lat-ll.lat)<2e-5&&Math.abs(s.lon-ll.lng)<2e-5; o.notCentre=!!s&&Math.abs(s.lat-c.lat)>1e-5;\n  const R=m.getContainer().getBoundingClientRect(), cp=m.latLngToContainerPoint([s.lat,s.lon]), cr=q(\'.cross\').getBoundingClientRect(); o.under=Math.abs(R.left+cp.x-(cr.left+cr.width/2))<2&&Math.abs(R.top+cp.y-(cr.top+cr.height/2))<2;\n  await W(300); o.nb=document.querySelectorAll(\'.crossb\').length; o.sheets=[...document.querySelectorAll(\'.sheet.on\')].map(x=>x.querySelector(\'h2\').textContent); const cl=A.crossLL||m.getCenter(); m.fire(\'contextmenu\',{latlng:L.latLng(cl.lat,cl.lng),originalEvent:{preventDefault(){}}}); await W(600); o.pin=document.querySelectorAll(\'.mk.mpin .mpgrab\').length; const pm=[...document.querySelectorAll(\'.sheet.on\')].pop(); o.menu=pm&&pm.querySelector(\'h2\').textContent; if(pm) pm.querySelector(\'header .iconbtn:last-child\').click(); await W(400);\n  A.mapSet(\'cross\',false); await W(200); o.offCross=disp(\'.cross\'); o.offBtn=disp(\'.crossb\'); o.cfg=JSON.parse(localStorage.getItem(\'alkyon-v4-map\')).cross;\n  A.mapSet(\'cross\',true); await W(200); o.onAgain=disp(\'.cross\');\n  document.body.classList.add(\'ontrip\'); o.follow=disp(\'.cross\'); document.body.classList.remove(\'ontrip\');\n  return o; }\n'
     for lg in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init(lang=lg)); c.add_init_script("if(!sessionStorage.__cx){sessionStorage.__cx=1;localStorage.removeItem('alkyon-v4-mapui');localStorage.removeItem('alkyon-v4-mapui-test');}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); r=pg.evaluate(CXJS); pg.reload(); pg.wait_for_timeout(3000)
         r['keep']=pg.evaluate("()=>JSON.parse(localStorage.getItem('alkyon-v4-map')).cross!==false&&getComputedStyle(document.querySelector('.cross')).display==='block'")
         # map-pin (Dinos 2/12/2026, ΑΛΛΑΓΗ TEST δηλωμένη): η ετικέτα «Εδώ ›» αφαιρέθηκε με απόφαση Dinos· ο ίδιος έλεγχος τώρα απαιτεί ΚΑΜΙΑ .crossb
@@ -1496,7 +1503,7 @@ with sync_playwright() as p:
     for ua in ('ios','android'):
         kw=dict(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True)
         if ua=='ios': kw['user_agent']='Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-        c=b.new_context(**kw); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c=b.new_context(**kw); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); cdp=c.new_cdp_session(pg)
         def tch(t,x=0,y=0): cdp.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[] if t=='touchEnd' else [{'x':x,'y':y}]})
         th=pg.evaluate("()=>!!(AlkyonCore.map().tapHold&&AlkyonCore.map().tapHold.enabled())")
@@ -2052,7 +2059,7 @@ with sync_playwright() as p:
     print('# 1.10.5: κείμενα μέσα στα κουτιά (360 px), Εργαλεία, παλιά ρίψη με θέση')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':360,'height':780}, service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
-        c.add_init_script(init(lang=lang)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.add_init_script(init(lang=lang)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500); pg.evaluate("()=>AK.logTab('gear')"); pg.wait_for_timeout(1200)
         ov=pg.evaluate("""()=>{const r=[]; document.querySelectorAll('#main .seg button, #main .btn').forEach(e=>{ const b=e.getBoundingClientRect(); if(e.offsetParent&&(e.scrollWidth>e.clientWidth+1||b.right>innerWidth+1)) r.push(e.textContent.trim()); });
           document.querySelectorAll('#main input[placeholder]').forEach(i=>{ if(!i.offsetParent) return; const st=getComputedStyle(i), cv=document.createElement('canvas').getContext('2d'); cv.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; if(cv.measureText(i.placeholder).width>i.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight)+1) r.push('ph:'+i.placeholder); }); return r;}""")
@@ -2069,7 +2076,7 @@ with sync_playwright() as p:
         check('%s: χωρίς σφάλματα JS (1.10.5)'%lang, not pg._errs, pg._errs); c.close()
     print('# 1.10.6: διαδρομή εργαλείου με σημεία, ✕ του χάρτη πίσω, ελληνικά ονόματα')
     c=b.new_context(viewport={'width':360,'height':780}, service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
-    c.add_init_script(init(lang='el')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.add_init_script(init(lang='el')); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     pg.evaluate("""()=>{ const now=Date.now(); localStorage.setItem('alkyon-v4-acctask',JSON.stringify(now)); const sm=JSON.parse(localStorage.getItem('alkyon-smart')||'{}'); sm.weekly=now; localStorage.setItem('alkyon-smart',JSON.stringify(sm)); localStorage.setItem('alkyon-gear',JSON.stringify({items:[{id:'gx1',type:'ll',name:'Longline 17',state:'done',past:true,set:{a:[35,33.3],ta:now-9e6,tb:now-9e6,pts:[[35,33.3]],b:[35,33.3]},haul:{a:[35,33.3],ta:now-1e6,tb:now-1e6,pts:[[35,33.3]],b:[35,33.3]},done:now-1e6}],seq:{}}));
       AK.store.save('bites',{id:'bx1',date:new Date().toISOString().slice(0,10),time:'07:00',species:'Dusky grouper',cnt:1,kg:4,gear:'gx1',bait:'Live squid',place:'Rocks / reef'}); AK.logTab('gear'); }""")
@@ -2210,7 +2217,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':390,'height':844}, service_workers='block'); c.add_init_script(init())   # χωρίς άδεια θέσης: η θέση μόνο από το localStorage
         c.add_init_script("if(!sessionStorage.__lt){sessionStorage.__lt=1;localStorage.removeItem('alkyon-v4-pos');localStorage.removeItem('alkyon-cond');localStorage.removeItem('alkyon-country-last');localStorage.setItem('alkyon-country',%s);%s%s}"%(
             json.dumps(json.dumps(setting)), ("localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:%s,lon:%s,t:Date.now()}));"%tuple(pos.split(','))) if pos else '', ("localStorage.setItem('alkyon-law-last',%s);"%json.dumps(json.dumps(last))) if last else ''))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#guide'); pg.wait_for_timeout(3000); pg.click('button[data-g=law]'); pg.wait_for_timeout(1500); return c,pg
     c,pg=lawpage(None); t=pg.evaluate(LT)
     check('law-tabs: θέση άγνωστη → επιλογή χώρας (μήνυμα, επισημασμένη λίστα), χωρίς σταθερά κουμπιά Κύπρου/Ελλάδας· Κύπρος και Ελλάδα στη λίστα (law-one: ένα κουμπί «Διάλεξε χώρα ▾», χωρίς 📍)',
@@ -2387,7 +2394,7 @@ with sync_playwright() as p:
     check('1.12.19 χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # 19/11/2026: τα δύο παρακάτω contexts δεν έκοβαν τα εξωτερικά αιτήματα όπως όλα τα άλλα (ctx)· όταν μια εξωτερική υπηρεσία αργούσε, το goto έληγε στο GitHub. Τώρα είναι κι αυτά χωρίς δίκτυο.
     # 1.12.22: είσοδος: «Συνέχεια» πάντα ορατό, «πίσω» κλείνει την ερώτηση, Continue αφαιρεί την εγγραφή ιστορικού, βήμα πίσω στο καλωσόρισμα
-    c=b.new_context(viewport={'width':411,'height':640},is_mobile=True,has_touch=True); c.add_init_script("localStorage.setItem('alkyon-onboard','1')"); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    c=b.new_context(viewport={'width':411,'height':640},is_mobile=True,has_touch=True); c.add_init_script("localStorage.setItem('alkyon-onboard','1')"); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
     pg.evaluate("()=>{const p=document.querySelector('.sppage'); if(p) p.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}")   # 1.12.28: η εγγραφή ιστορικού μπαίνει στο πρώτο άγγιγμα
     sp1=pg.evaluate("()=>{const g=document.querySelector('.sppage .spgo'); return g?[Math.round(g.getBoundingClientRect().bottom)<=innerHeight,!!(history.state&&history.state.spk)]:null}")
     pg.go_back(); pg.wait_for_timeout(600); sp2=pg.evaluate("()=>[!!document.querySelector('.sppage'),location.hash]")
@@ -2395,7 +2402,7 @@ with sync_playwright() as p:
     sp3=pg.evaluate("()=>[!!document.querySelector('.sppage'),location.hash,!!(history.state&&history.state.spk)]")
     check('Είσοδος: «Συνέχεια» ορατό σε μικρή οθόνη, «πίσω» την κλείνει, «Συνέχεια» δεν αφήνει νεκρό «πίσω» (1.12.22)', sp1==[True,True] and sp2==[False,'#map'] and sp3==[False,'#map',False], [sp1,sp2,sp3])
     c.close()
-    c=b.new_context(viewport={'width':411,'height':740}); c.add_init_script("localStorage.setItem('alkyon-country',JSON.stringify('cy'))"); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)   # 1.14.62: η γλώσσα φαίνεται μόνο για Κύπρο/Ελλάδα
+    c=b.new_context(viewport={'width':411,'height':740}); c.add_init_script("localStorage.setItem('alkyon-country',JSON.stringify('cy'))"); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort()); pg=page(c); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)   # 1.14.62: η γλώσσα φαίνεται μόνο για Κύπρο/Ελλάδα
     tb=pg.evaluate("()=>{const r=[AK.backHook()]; document.querySelector('.sppage .spgo').click(); r.push(document.querySelectorAll('.obd i')[1].className==='on'); r.push(AK.backHook()); r.push(document.querySelectorAll('.obd i')[0].className==='on'); const l=document.querySelector('.splang .lnk'); r.push(l?getComputedStyle(l).backgroundColor:''); return r}")
     check('Καλωσόρισμα: «πίσω» της εφαρμογής = ένα βήμα πίσω, στο πρώτο βήμα όχι· κουμπιά γλώσσας χωρίς λευκό κουτί (1.12.22)', tb[:4]==[False,True,True,True] and tb[4] in ('rgba(0, 0, 0, 0)','transparent'), tb)
     c.close()
@@ -2540,7 +2547,7 @@ with sync_playwright() as p:
     check('1.14.32: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# profile-tabs (1.14.146): σταθερές καρτέλες, Εισαγωγή στα «Τα δικά μου», σειρά Λογαριασμού')
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'supabase.co' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(NOT_LOCAL and 'supabase.co' not in u, lambda r: r.abort())
     c.add_init_script("if(!sessionStorage.__pt){sessionStorage.__pt=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d@x.com',name:'Dinos'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('mine'));}")
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     PG="()=>[...document.querySelectorAll('main .pgrp')].map(g=>((g.querySelector('.listh')||{}).textContent||'')+':'+[...g.querySelectorAll('.li b')].map(b=>b.firstChild?b.firstChild.textContent:b.textContent).join('|'))"
@@ -2715,7 +2722,7 @@ with sync_playwright() as p:
     # pin-fit (Dinos 2/12 20:23): «Σε αυτό το σημείο» χωρίς κύλιση σε κινητό ~384×832 (Galaxy) και 390×844, ΕΛ/EN· 4 πλακίδια ανά σειρά, γράμματα ≥ 12 px, αφή ≥ 44 px
     for lg,vw,vh in (('en',384,832),('el',390,844)):
         c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block',has_touch=True); c.add_init_script(init(lang=lg)); c.add_init_script("if(!sessionStorage.__pf){sessionStorage.__pf=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; m.setView([34.57,32.42],12,{animate:false}); await W(400); const R=m.getContainer().getBoundingClientRect();
           const open=async()=>{ m.fire('contextmenu',{latlng:m.containerPointToLatLng([R.width/2,R.height*0.5]),originalEvent:{preventDefault(){}}}); await W(1500); return [...document.querySelectorAll('.sheet.on')].pop(); };
@@ -2729,7 +2736,7 @@ with sync_playwright() as p:
               r['fit'] and r['n']==12 and r['cols']==3 and r['minH']>=44 and r['minF']>=12 and r['adj'] and r['pinAbove'] and r['hint'] and not r['hint2'] and not pg._errs, [r,pg._errs]); c.close()
     # one-cross (Dinos 2/12 21:19): ένας σταυρός παντού, ίδιο σχήμα με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία)· πιο διάφανος χωρίς στρώμα, πλήρης στην επιλογή σημείου
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__oc){sessionStorage.__oc=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""()=>{ const x=document.querySelector('.cross'); const cs=getComputedStyle(x), a=getComputedStyle(x,'::after'); const w=document.createElement('div'); w.className='wxcross'; document.body.append(w); const ws=getComputedStyle(w);
       const o={w:cs.width,op:cs.opacity,same:cs.backgroundImage===ws.backgroundImage&&cs.backgroundSize===ws.backgroundSize&&cs.width===ws.width,dot:a.width,before:getComputedStyle(x,'::before').content,vis:cs.display}; w.remove();
@@ -2737,7 +2744,7 @@ with sync_playwright() as p:
     check('Χάρτης: ένας σταυρός παντού, ίδιος με τον σταυρό του καιρού (44 px, κενό στη μέση, τελεία στο κέντρο)· χωρίς στρώμα 75% ορατός, στην επιλογή σημείου πλήρης (one-cross)', r['same'] and r['w']=='44px' and r['op']=='0.75' and r['dot']=='4px' and r['before']=='none' and r['vis']=='block' and r['pick']==['44px','1'] and not pg._errs, [r,pg._errs]); c.close()
     # pin-hold (Dinos 2/12 21:00, Android): κράτα πατημένο και ΣΥΝΕΧΙΣΕ να σέρνεις: κινείται το σημάδι, όχι ο χάρτης· και το σύρσιμο από τη λαβή δεν κινεί τον χάρτη
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__ph){sessionStorage.__ph=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
     def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
     pg.evaluate("()=>{ AlkyonCore.map().setView([34.62,32.95],13,{animate:false}); }"); pg.wait_for_timeout(500)
@@ -2758,7 +2765,7 @@ with sync_playwright() as p:
     # map-pin (Dinos 2/12/2026): ΑΝΤΙΚΑΤΑΣΤΑΣΗ του ελέγχου «Εδώ ›» (η ετικέτα αφαιρέθηκε με απόφασή του): παρατεταμένο πάτημα = σημάδι με λαβή κάτω από τη μύτη,
     # σύρσιμο με το δάχτυλο (CDP touch) μετακινεί το σημείο και ξαναγράφει το φύλλο, «Ρύθμιση θέσης» με τον σταυρό, πάτημα αλλού κλείνει, διπλό πάτημα στο κέντρο = ζουμ
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__pn){sessionStorage.__pn=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=AlkyonCore.map(), o={}; m.setView([34.62,32.95],13,{animate:false}); await W(400);
       o.crossb=document.querySelectorAll('.crossb').length; const R=m.getContainer().getBoundingClientRect();
@@ -2784,12 +2791,12 @@ with sync_playwright() as p:
     MBI="if(!sessionStorage.__mb){sessionStorage.__mb=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');localStorage.removeItem('alkyon-fc7');}"
     MBQ="()=>{const b=document.querySelector('.mcbar'); return b?[b.querySelector('.mct').textContent,b.classList.contains('mcask'),!!b.querySelector('.x')]:null}"
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.add_init_script(MBI)   # χωρίς άδεια θέσης
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); m1=pg.evaluate(MBQ)
     # m-crossbar (Dinos 17/12, δηλωμένη αλλαγή): η μπάρα δείχνει πάντα τον σταυρό (δεν χρειάζεται θέση)· η οδηγία «Η θέση σου είναι κλειστή» ανοίγει από το κουμπί θέσης
     pg.evaluate("()=>document.querySelector('.mapbar .gpsb').click()"); pg.wait_for_timeout(1200); m1s=pg.evaluate("()=>{const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[s.querySelector('h2').textContent,s.querySelectorAll('.acts .btn').length]:null}"); c.close()
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.add_init_script(init()); c.add_init_script(MBI)
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); m2=pg.evaluate(MBQ); c.set_offline(True); pg.evaluate("()=>{ localStorage.removeItem('alkyon-fc7'); window.dispatchEvent(new Event('offline')); }"); pg.wait_for_timeout(800); m3=pg.evaluate(MBQ)
     check('Χάρτης: χωρίς θέση η πάνω μπάρα δείχνει τον σταυρό (⊕ Εδώ, χωρίς ✕)· το κουμπί θέσης → φύλλο «Η θέση σου είναι κλειστή» με «Δοκίμασε ξανά» και «Διάλεξε τόπο»· με θέση = τιμές του σταυρού· χωρίς σύνδεση = τιμή του κελιού με την ηλικία της (map-pin → m-crossbar)',
           m1 and m1[0].startswith('⊕ Εδώ') and not m1[1] and not m1[2] and m1s==['Η θέση σου είναι κλειστή',2] and m2 and m2[0].startswith('⊕ Εδώ') and 'Bft' in m2[0] and not m2[1] and m3 and m3[0].startswith('⊕ Εδώ') and 'πριν ' in m3[0] and 'Η θέση μου' not in m3[0] and not pg._errs, [m1,m1s,m2,m3,pg._errs]); c.close()
@@ -2798,7 +2805,7 @@ with sync_playwright() as p:
     ST=[]
     for old in (False,True):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.add_init_script(MBI); c.add_init_script(AKS+("window.__old=1;" if old else ""))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
         ST.append(pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(); document.querySelector('.mapbar .gpsb').click(); await W(1200);
           if(!top()){ await W(1500); document.querySelector('.mapbar .gpsb').click(); await W(1200); } const s=top(); const bs=s?[...s.querySelectorAll('.acts .btn')]:[]; const sb=bs.find(x=>/ρυθμίσεων/.test(x.textContent)); /* m-crossbar: από το κουμπί θέσης (δείτε πάνω) */
@@ -2809,7 +2816,7 @@ with sync_playwright() as p:
     print('# forms-1202 (Dinos 2/12): φόρμες από πάνω, «Σημείο μου», όνομα σημείου, κεφαλόποδα, φωτογραφία προφίλ, email Apple')
     seedF=r"""(()=>{ localStorage.setItem('alkyon-spots',JSON.stringify([{id:'sp1',name:'Ξέρα Τεστ',lat:34.70,lon:33.10,_u:1}])); })();"""
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init()); c.add_init_script("if(!sessionStorage.__f1){sessionStorage.__f1=1;"+seedF+"}")
-    c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
       AK.spotFormAt(34.71,33.11,'Ύφαλος Δοκιμής'); await W(700); let s=top(); o.spotTitle=s.querySelector('h2').textContent; o.spotName=s.querySelector('form input[type=text]').value; o.spotTop=s.querySelector('.body').scrollTop; o.focus=document.activeElement&&document.activeElement.tagName; AK.closeSheet(); await W(400);
@@ -2824,7 +2831,7 @@ with sync_playwright() as p:
     check('Νέο ψάρι › «Σημείο μου»: η λίστα ανοίγει πάνω από τη φόρμα και η επιλογή ΔΕΝ βγάζει από τη φόρμα· το ψάρι γράφεται στο σημείο (forms-1202)', r['list'] and r['formStill'] and r['saved'] and r['saved'][1]=='Ξέρα Τεστ', r)
     check('Κεφαλόποδα: «Μέγεθος» Μικρό/Μεσαίο/Μεγάλο, Βάρος/Μήκος/Βάθος στην ίδια ευθεία· 20 cm σώμα → Μεσαίο αυτόματα και αποθήκευση sz (forms-1202 · nc260 ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST: το δόλωμα δεν κρύβεται πια στα κεφαλόποδα)', r['sz'] and not r['baitHidden'] and r['aligned'] and r['auto']==['m'] and r['saved'] and r['saved'][0]=='m' and not pg._errs, [r,pg._errs]); c.close()
     # ceph-size-fix (Dinos 2/12 19:38, iPhone): είδος από «Λίστα ειδών» / κουμπάκι (χωρίς συμβάν input) → πρέπει να φανεί το «Μέγεθος»
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
       const keep=AK.speciesPick; AK.speciesPick=function(cb){ cb('Cuttlefish'); };
@@ -2833,7 +2840,7 @@ with sync_playwright() as p:
       AK.speciesPick=function(cb){ cb('Σαργός'); }; btn.click(); await W(300); o.szOff=!!sz&&sz.hidden; o.baitBack=!!bc&&!bc.hidden;
       AK.speciesPick=keep; return o; }""")
     check('Κεφαλόποδα: είδος από «Λίστα ειδών» (χωρίς πληκτρολόγηση) → φαίνεται «Μέγεθος» με τα όρια σουπιάς· άλλο είδος → φεύγει (ceph-size-fix, iPhone 2/12 · nc260 ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ TEST: το δόλωμα μένει ορατό)', r['sz'] and '0.3' in r['hint'].replace(',','.') and not r['baitHidden'] and r['szOff'] and r['baitBack'] and not pg._errs, [r,pg._errs]); c.close()
-    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'supabase.co' not in u, lambda r: r.abort())
+    c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init()); c.route('**/*open-meteo.com/**',respond); c.route('**/*supabase.co/**',lambda r: r.fulfill(json=[])); c.route(NOT_LOCAL and 'supabase.co' not in u, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const av=document.querySelector('.phid .av.avtap'); o.av=!!av; av.click(); await W(500); o.toast=(document.querySelector('.toast')||{}).textContent||''; o.tab=JSON.parse(localStorage.getItem('alkyon-v4-ptab')||'null'); return o; }""")
     c.add_init_script("if(!sessionStorage.__rl){sessionStorage.__rl=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'tpszn74scy@privaterelay.appleid.com',name:'Marios'}));localStorage.setItem('alkyon-v4-ptab',JSON.stringify('acc'));}")
@@ -2844,7 +2851,7 @@ with sync_playwright() as p:
     # forms-1202 (Dinos 2/12/2026 13:38): πεδία ανά ψάρεμα (προφίλ), «Ψάρεμα» για αυτό το ψάρι, rec.prof, βάθος χάρτη μόνο για σκάφος, καθάρισμα παλιών
     seedP=r"""(()=>{ localStorage.setItem('alkyon-fprof','shore'); localStorage.setItem('alkyon-bites',JSON.stringify([{id:'o1',date:'2026-10-01',time:'08:00',species:'Σαργός',lat:34.70,lon:33.10,prof:'shore',depth:14,depthSrc:'chart',_u:1},{id:'o2',date:'2026-10-02',time:'08:00',species:'Συναγρίδα',lat:34.60,lon:32.90,prof:'boat',depth:60,depthSrc:'chart',_u:1},{id:'o3',date:'2026-10-03',time:'08:00',species:'Σαργός',lat:34.70,lon:33.10,prof:'shore',depth:3,_u:1}])); })();"""
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.add_init_script(init(prof='shore')); c.add_init_script("if(!sessionStorage.__pf){sessionStorage.__pf=1;"+seedP+"}")
-    c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.04}); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
       AK.biteForm(); await W(900); const s=top(); const sel=s.querySelector('.bfpfs'); o.sel=sel&&sel.value; const ins=()=>[...s.querySelectorAll('.g3 input'),s.querySelector('.ncdepf input')]; /* newcatch-a2a 1.14.246 (αλλαγή test, δηλωμένη): Βάθος στο φύλλο «Στοιχεία» (.ncdepf), δόλωμα στο φύλλο «Σε τι τσίμπησε;» (.bform .bfbtc) */ const dl=()=>ins()[2].placeholder; const al=()=>{ const t=ins().slice(0,2).map(x=>Math.round(x.getBoundingClientRect().top)); return t[0]===t[1]; }; /* newcatch-a 1.14.245 (αλλαγή test, δηλωμένη): το Βάθος πήγε στην καρτέλα «Εξοπλισμός» (spec §5)· στην ίδια ευθεία ελέγχονται Βάρος/Μήκος, το placeholder του βάθους ελέγχεται όπως πριν */ o.dShore=dl(); o.alShore=al();
@@ -3228,7 +3235,7 @@ with sync_playwright() as p:
         _p=[{'id':'p1','name':'Λεμεσός','lat':34.67,'lon':33.04}]; _s=[{'id':'s1','name':'Πέτρα του Λιμανιού','lat':34.6703,'lon':33.0405,'_u':1}]
         c=b.new_context(viewport={'width':vp[0],'height':vp[1]},service_workers='block',timezone_id=tzid); c.add_init_script(init(lang=lang))
         if bs is not None: c.add_init_script("if(!sessionStorage.s3b){sessionStorage.s3b=1;localStorage.setItem('alkyon-bs-top',%s);}"%json.dumps(json.dumps(bs)))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         c.add_init_script("if(!sessionStorage.s3){sessionStorage.s3=1;localStorage.removeItem('alkyon-fprof-done');localStorage.setItem('alkyon-askfp','1');localStorage.setItem('alkyon-fc7',%s);localStorage.setItem('alkyon-places',%s);localStorage.setItem('alkyon-bites',%s);localStorage.setItem('alkyon-spots',%s);}"%(json.dumps(json.dumps(_f)),json.dumps(json.dumps(_p)),json.dumps(json.dumps(_b)),json.dumps(json.dumps(_s))))
         pg=c.new_page(); pg.clock.install(time=_t.timestamp()); pg.goto(BASE+'/v4/'); pg.wait_for_timeout(2500)
         if after:
@@ -4015,7 +4022,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True)
         c.add_init_script(init(lang=_tl,news='1.14.260')); c.add_init_script("document.addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent=':root{--safe-area-inset-bottom:48px!important}'; document.head.append(s); });")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(8000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const sh=document.querySelector('.sheet.on'); o.news=sh?[...sh.querySelectorAll('.hnew li')].map(x=>x.textContent):null; if(sh){ AK.closeSheet(); await W(600); }
           const bb=document.querySelector('.bigadd'); if(!bb) return o; const q=bb.getBoundingClientRect(); o.txt=bb.textContent; o.bot=q.bottom; o.vh=innerHeight; o.h=q.height; const at=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2); o.top=!!(at&&at.closest('.bigadd'));
@@ -4030,7 +4037,7 @@ with sync_playwright() as p:
         # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix2 #2: τα όρια κύματος κοιτούν το κύμα που φαίνεται (ψεύτικος καιρός ~1,2 m) → όριο κύματος 1,5 m εδώ, ώστε η καλύτερη ώρα να μείνει η ίδια με πριν και το «Γιατί» να έχει ομάδες
         import datetime as _dtf; c.clock.install(time=_dtf.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0))  # m-flags: σταθερή ώρα (το «Γιατί» της ώρας 16:00 μπορεί να μην έχει καμία ομάδα → έπεφτε το απόγευμα)
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fs){sessionStorage.__fs=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-limits',JSON.stringify({wave:1.5})); localStorage.setItem('alkyon-theme',JSON.stringify(%s));} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"%json.dumps(_th))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, cs=e=>getComputedStyle(e);
           o.theme=document.documentElement.getAttribute('data-theme'); o.bg=cs(document.body).backgroundColor;
@@ -4062,7 +4069,7 @@ with sync_playwright() as p:
     for _sp in ('','Ξιφίας'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
         c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__sg){sessionStorage.__sg=1; localStorage.removeItem('alkyon-fc-a');} localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:35.0749,lon:32.3527,t:Date.now()}));"+("localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας'));" if _sp else ''))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(5000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const card=document.querySelector('.fca'); o.card=card?card.innerText:'';
           o.tiles=[...document.querySelectorAll('.fcdays .dsc, .dbar .dsc, .dsc')].slice(0,5).map(x=>x.textContent);
@@ -4078,7 +4085,7 @@ with sync_playwright() as p:
     print('# wave-one 1.14.283 (Στάδιο Β): ένα κύμα παντού — seastate-core (ίδια φυσική με τον Χάρτη), B.waveAt {spot, open}, δύο τιμές όταν διαφέρουν > 0,2 m')
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0749,'longitude':32.3527})
     c.add_init_script(init(lang='el')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={};
       const m=await AK.waveDay(35.0749,32.3527); o.coast=!!(m&&m.coast); const hs=m?Object.values(m.h):[]; o.n=hs.length; o.srcs=[...new Set(hs.map(x=>x.src))]; o.ok=hs.every(x=>x.lo<=x.spot+1e-9&&x.spot<=x.hi+1e-9&&x.cons>=x.hi-1e-9); o.diff=hs.some(x=>x.diff);
@@ -4097,7 +4104,7 @@ with sync_playwright() as p:
     print('# cond-v2 1.14.282 (Στάδια Α + Δ): συνθήκες ψαριού στο σημείο του, cond v2, fc7 μόνο προσωρινά, waveFactor στο τελικό κύμα, παράθυρο με την καλύτερη ώρα')
     c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.70,'longitude':33.00})
     c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__cv){sessionStorage.__cv=1;localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Τόπος',lat:34.70,lon:33.00}]));}")
-    c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, S=AK.store;
       const fc=await PF.getForecast(34.70,33.00,undefined,{days:2}); localStorage.setItem('alkyon-fc7',JSON.stringify({id:'p1',t:Date.now(),fc}));
@@ -4131,7 +4138,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-advsp',JSON.stringify('Ροφός'));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-tf',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',prof:'boat',last:{lat:35.08,lon:32.30,t:Date.now()}}));"
           "localStorage.setItem('alkyon-fc7',JSON.stringify({id:'far',t:Date.now(),fc:{nowLocal:'x',days:[{date:new Date().toISOString().slice(0,10),hours:Array.from({length:24},(_,i)=>({hr:i,t:'x',wind:40,wave:3.3}))}]}}));}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.bigTrip.open(); await W(800); const el=document.querySelector('.bigtrip'); const cu=el.querySelector('.btcur'); cu.hidden=false; await W(200);
           for(let k=0;k<20&&![...el.querySelectorAll('.btinfo small')].some(s=>/κύμα εδώ|waves here/.test(s.textContent));k++){ AK.bigTrip.close(); AK.bigTrip.open(); await W(500); }
@@ -4155,7 +4162,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(360,740)),('en',(390,844))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sa){sessionStorage.__sa=1;localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-sa',start:Date.now()-20*60000,due:Date.now()+3*3600000,route:'N',prof:'boat'}));}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
           const saveOne=async(sp)=>{ AK.biteForm(); await W(1500); const s=top(); o.inForm=o.inForm||!!s.querySelector('.ncsea'); const i=s.querySelector('.spwrap input'); i.value=sp; i.dispatchEvent(new Event('input',{bubbles:true})); await W(300); i.blur(); await W(200);
@@ -4183,7 +4190,7 @@ with sync_playwright() as p:
         check('sea-ask ('+_tl+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # τέλος εξόδου: ίδια κλίμακα (αντικαθιστά «Πιο ήρεμη / Όπως έλεγε / Πιο άγρια»)
     c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.08,'longitude':32.30})
-    c.add_init_script(init(lang='el')); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+    c.add_init_script(init(lang='el')); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
     pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const row=AK.seaAsk.row(()=>{}); document.body.append(row); await W(50);
       o.n=row.querySelectorAll('.seab').length; o.src=(AK.seaAsk.rec+'').length>0; row.remove();
@@ -4195,7 +4202,7 @@ with sync_playwright() as p:
     for _now in ['2026-12-14T17:16:00Z','2026-12-15T01:30:00Z']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang='el')); c.add_init_script("if(!sessionStorage.__ff){sessionStorage.__ff=1; localStorage.removeItem('alkyon-fc-a'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95}));}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         c.clock.install(time=_now)
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), q=s=>document.querySelector(s), o={}; if(!q('.fca')) return o; o.num=q('.fca .fcanum b').textContent; q('.fca .fcadet').click(); await W(700);
@@ -4222,7 +4229,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
         c.add_init_script(init(lang=_tl,prof='spear')); c.add_init_script("if(!sessionStorage.sf){sessionStorage.sf=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'G1',type:'gun',name:'Omer Cayman',ts:1,_u:1},{id:'F1',type:'float',name:'Cressi Torpedo',ts:1,_u:1},{id:'R9',type:'rod',name:'Rod X',ts:1,_u:1}]));}")
-        c.route(lambda u: not u.startswith(BASE), lambda r: r.abort())
+        c.route(NOT_BASE, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), L=t=>[...top().querySelectorAll('.fld')].find(x=>t.test(x.firstChild&&x.firstChild.textContent||''));
           const save=async()=>{ [...top().querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)).click(); await W(700); };
@@ -4241,7 +4248,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
         c.add_init_script(init(lang=_tl,prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(3500);
           const p=document.querySelector('.sectp'), vis=e=>{ const r=e.getBoundingClientRect(), s=getComputedStyle(e); return r.width>0&&r.height>0&&s.visibility!='hidden'; };
@@ -4258,7 +4265,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':36.40,'longitude':28.22})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__og){sessionStorage.__og=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:36.40,lon:28.22,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           AK.biteForm(); await W(1200); const s=top(); const sp=s.querySelector('.spwrap input'); sp.value=EN?'Octopus':'Χταπόδι'; sp.dispatchEvent(new Event('input',{bubbles:true})); sp.dispatchEvent(new Event('change',{bubbles:true})); await W(500);
@@ -4271,7 +4278,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':384,'height':832},service_workers='block',has_touch=True)
         c.add_init_script(init(lang=_tl,prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(3000);
           const mk=f=>{ const P=[]; for(let i=0;i<=150;i++) P.push(Object.assign({d:i,z:1+i*0.08,k:'sand',unk:false,land:false},f(i)||{})); return P; };
@@ -4289,7 +4296,7 @@ with sync_playwright() as p:
     for W_,H_ in ((384,832),(360,740),(320,640)):
         c=b.new_context(viewport={'width':W_,'height':H_},service_workers='block',has_touch=True)
         c.add_init_script(init(lang='el',prof='shore')); c.add_init_script("localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));document.addEventListener('DOMContentLoaded',()=>{ const s=document.createElement('style'); s.textContent=':root{--safe-area-inset-bottom:48px!important}'; document.head.append(s); });")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.section.open(35.077423,32.316681,{brg:20}); await W(2500);
           for(const m of ['m','l']){ AK.section._setMode(m); await W(800); const a=document.querySelector('.scplay').getBoundingClientRect(); o[m]=Math.round(a.bottom); }
@@ -4641,7 +4648,7 @@ with sync_playwright() as p:
     print('# pin-drag 1.14.233 (Κ1.65, Dinos 9/12 19:59): σύρσιμο σημαδιού/Χάρακα χωρίς κίνηση χάρτη · «Φόρτωση βάθους…» στην Τομή')
     for lang in ('el','en'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.add_init_script(init(lang=lang)); c.add_init_script("if(!sessionStorage.__pd){sessionStorage.__pd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.removeItem('alkyon-v4-mapui-test');localStorage.setItem('alkyon-pin-hint','true');}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000); cdp=c.new_cdp_session(pg)
         def tch(kind,x=None,y=None): cdp.send('Input.dispatchTouchEvent',{'type':kind,'touchPoints':[] if x is None else [{'x':x,'y':y}]})
         st0=lambda: pg.evaluate("()=>{ const m=AlkyonCore.map(), c=m.getCenter(), d=document.querySelector('.mk.mpin .mpdot'), r=d&&d.getBoundingClientRect(); return {c:[c.lat,c.lng], dot:r?[r.left+r.width/2,r.top+r.height/2]:null, drag:m.dragging.enabled(), co:([...document.querySelectorAll('.sheet.on')].pop()||{querySelector(){return null}}).querySelector('.pmc')?.textContent||''}; }")
@@ -7379,7 +7386,7 @@ with sync_playwright() as p:
     _p61=[]
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',timezone_id='Asia/Nicosia'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.91667,'longitude':33.66667})
-        c.add_init_script(init(lang=_tl)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort()); c.add_init_script(_SEED61)
+        c.add_init_script(init(lang=_tl)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort()); c.add_init_script(_SEED61)
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]').filter(b=>!b.deleted), byN=n=>bites().find(b=>b.notes===n)||{};
@@ -7546,7 +7553,7 @@ with sync_playwright() as p:
     _p63=[]
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.73,'longitude':32.93})
-        c.add_init_script(init(lang=_tl)); c.add_init_script(_SEED63); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.add_init_script(init(lang=_tl)); c.add_init_script(_SEED63); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]').filter(b=>!b.deleted), byId=i=>bites().find(b=>b.id===i)||{};
@@ -7616,7 +7623,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':360,'height':740},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.98,'longitude':33.25})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__p265){sessionStorage.__p265=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.98,lon:33.25,t:Date.now()})); localStorage.removeItem('alkyon-v4-acctask'); localStorage.setItem('alkyon-bites','[]'); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(2200)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const prof=async(s,pf)=>{ s.querySelector('.nctab[data-v=gear]').click(); await W(200); const sel=s.querySelector('select.bfpfs'); sel.value=pf; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400); };
@@ -7679,7 +7686,7 @@ with sync_playwright() as p:
         c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__f14){sessionStorage.__f14=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1');
           localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:22.28,lon:114.16,t:Date.now()})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p3500_3300',name:'Cyprus',lat:35.0,lon:33.0,watch:false}])); localStorage.setItem('alkyon-fcsel',JSON.stringify('p3500_3300'));
           localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'R1',type:'reel',name:'Shimano Stella 4000',brand:'Shimano Stella 4000',spec:'4000 · 5.8:1 · 225 g · drag 11 kg · PE 1.5-200 m · bearings 13+1',_u:1},{id:'L1',type:'lure',name:'Minnow 9',kind:'minnow',_u:1}])); }""")
-        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u and 'arcgisonline' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); _tiles=[]; c.route('**/*arcgisonline.com/**',lambda r: (_tiles.append(r.request.url), r.abort())); c.route(NOT_LOCAL and 'arcgisonline' not in u, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } };
@@ -7734,7 +7741,7 @@ with sync_playwright() as p:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         import datetime as _dtfa; c.clock.install(time=_dtfa.datetime.now().replace(hour=8,minute=0,second=0,microsecond=0))  # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fcd-days: σταθερή ώρα 08:00 (όπως το fc-style)· το απόγευμα ο ψεύτικος καιρός δεν έχει ώρα με σήμα → «Χωρίς σαφές σήμα» (m-fc-fish) και το test έπεφτε ανάλογα με την ώρα του CI (και στο main 1.14.300, 16:41 UTC)
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fa){sessionStorage.__fa=1; localStorage.setItem('alkyon-fc-a','true'); if(!localStorage.getItem('alkyon-limits')) localStorage.setItem('alkyon-limits',JSON.stringify({wave:1.5})); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); localStorage.removeItem('alkyon-v4-plans'); %s }"%("localStorage.setItem('alkyon-limits',JSON.stringify({wave:%s}));"%_lim if _lim else ''))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), card=()=>q('.fca'), EN=document.documentElement.lang==='en';
           const c0=card(); if(!c0) return {nocard:true};
@@ -7789,7 +7796,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__f2){sessionStorage.__f2=1; localStorage.setItem('alkyon-fc-a','true'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));}")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
           const NAMES=/βοριάς|γραίγος|λεβάντες|σορόκος|νοτιάς|γαρμπής|πουνέντες|μαΐστρος|northerly|easterly|southerly|westerly/i;
@@ -7814,7 +7821,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fb){sessionStorage.__fb=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-v4-fcfull'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), sh=()=>q('.fcan');
           o.def=!!q('.fca'); if(!o.def) return o; o.num=q('.fca .fcanum b').textContent; o.held=!!q('details.fcmore[hidden] .hcard');
@@ -7851,7 +7858,7 @@ with sync_playwright() as p:
     for _tl in ['el','en']:
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__fw){sessionStorage.__fw=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
           const bw=q('.fcabest'); o.best=bw?[bw.querySelector('b').textContent, bw.querySelector('.sc').textContent]:null;
@@ -7875,7 +7882,7 @@ with sync_playwright() as p:
         c.add_init_script(init(lang=_tl)); c.add_init_script("""if(!sessionStorage.__ql){sessionStorage.__ql=1; localStorage.setItem('alkyon-bf-tour','3'); localStorage.setItem('alkyon-v4-acctask','1'); localStorage.setItem('alkyon-bites','[]'); localStorage.removeItem('alkyon-ql-ord'); localStorage.removeItem('alkyon-v4-fishpos');
           localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));
           localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'Q1',prof:'boat',start:%d,due:%d,targets:[{name:'Συναγρίδα',latin:'Dentex dentex'}],target:{name:'Συναγρίδα',latin:'Dentex dentex'}})); }"""%(_now-600000,_now+3600000))
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, EN=document.documentElement.lang==='en';
           const bites=()=>JSON.parse(localStorage.getItem('alkyon-bites')||'[]').filter(x=>!x.deleted), shut=async()=>{ for(let i=0;i<4&&top();i++){ AK.closeSheet(); await W(350); } localStorage.removeItem('alkyon-bf-draft'); await W(500); };
@@ -8376,7 +8383,7 @@ with sync_playwright() as p:
     for _wl,_vp,_ws in [('el',(390,844),'a'),('en',(360,780),'a'),('el',(390,844),'c'),('el',(390,844),'n')]:
         _wxS[0]=_ws; c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.clock.install(time=_wxNow[0].replace(tzinfo=_wxd.timezone.utc)); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_wl)); c.add_init_script(_wxI+"if(!sessionStorage.__w2){sessionStorage.__w2=1; localStorage.removeItem('alkyon-v4-fclayers'); localStorage.setItem('alkyon-pwrange',JSON.stringify('d1')); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',_wxRoute); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',_wxRoute); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
         _w2.append((_wl,_ws,pg.evaluate(_w2Q,None) or {},pg._errs[:])); c.close()
     _wa=[x for x in _w2 if x[1]=='a']; _wc=[x for x in _w2 if x[1]=='c'][0]; _wn=[x for x in _w2 if x[1]=='n'][0]
@@ -8403,7 +8410,7 @@ with sync_playwright() as p:
     _a11bad={'font':[],'contrast':[],'tap':[]}
     for _a11th in ('light','dark'):
         c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
-        c.add_init_script(_a11m.init('el',_a11th)); c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.add_init_script(_a11m.init('el',_a11th)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
         for _a11p in ('forecast','log','guide','alerts','boat','check','help','new'):
             pg.evaluate("h=>{ try{ AK.closeSheet&&AK.closeSheet(); }catch(e){} location.hash=h; }",'#'+_a11p); pg.wait_for_timeout(1800)
@@ -8424,7 +8431,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__an){sessionStorage.__an=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s); if(!q('.fca .fcadet')) return o;
           q('.fca .fcadet').click(); await W(700); const an=q('.fcan'); o.open=!!an&&!an.closest('.sheet'); o.hash=location.hash; o.fcHidden=!!q('.fcpage[hidden]');
@@ -8464,7 +8471,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__dt){sessionStorage.__dt=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), num=t=>{ const m=String(t||'').match(/(\d+)/); return m?+m[1]:null; };
           if(!q('.fca .fcadet')) return o;
@@ -8510,7 +8517,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__ch){sessionStorage.__ch=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-fcb-tab'); localStorage.removeItem('alkyon-v4-fclayers'); localStorage.setItem('alkyon-pwrange',JSON.stringify('d7')); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s); if(!q('.fca .fcadet')) return o;
           AK.fcDetails('wx'); await W(1200); for(let i=0;i<30&&!q('.fcan svg.pwc');i++) await W(200); const p=q('.fcan .fbpane');
@@ -8537,7 +8544,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
-        c.route('**/*open-meteo.com/**',respond); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
         o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
           const sw=[...document.querySelectorAll('button')].find(x=>/^(Είδη|Species)$/.test(x.textContent.trim())); if(sw){ sw.click(); await W(1500); }
@@ -9267,7 +9274,7 @@ with sync_playwright() as p:
         c.clock.install(time=_dtz.datetime(2026,12,19,15,40,tzinfo=_dtz.timezone(_dtz.timedelta(seconds=_off))))
         c.add_init_script(init()); c.add_init_script(C3JS)
         c.add_init_script("if(!sessionStorage.__sd){sessionStorage.__sd=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}")
-        c.route('**/*open-meteo.com/**',_rtz(_zn,_off)); c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
+        c.route('**/*open-meteo.com/**',_rtz(_zn,_off)); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
         g=pg.evaluate("""async(a)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const fc=await PF.getForecast(a.la,a.lo,undefined,{days:2}); const d=(fc.days||[]).find(x=>x.date==='2026-12-19')||{};
           AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.lastPos=()=>({lat:a.la,lon:a.lo,t:Date.now()}); AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; };
