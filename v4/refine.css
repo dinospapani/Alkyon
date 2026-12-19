@@ -1341,3 +1341,17 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .c3list .c3q,.c3list .c3q:focus{border:1px solid var(--line)!important;box-shadow:none}
 .tsone .tssame,.tssame{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:42px;padding-right:12px}
 .tpair.tpdim{opacity:.78}
+/* ---------- c3b (Dinos 19/12 06:42) ---------- */
+/* 1. λέξη Δείκτη ανά είδος: τιρκουάζ κείμενο, ποτέ πράσινο badge (πράσινο = μόνο ασφάλεια) */
+.tsone .tsp-fish .tpair .tpidx{background:none!important;box-shadow:none!important;padding:0;border-radius:0;color:var(--idx-text);font:700 14px var(--font);white-space:nowrap}
+/* 2. «Έτοιμο»: ανοιχτό = navy με λευκό κείμενο · σκούρο = γεμάτο #E3ECF2 με navy κείμενο (όχι γκρι, όχι μόνο περίγραμμα· αντίθεση 14,9:1 και 13,4:1) */
+.tsone .tspanel .tsdone,.c3list .c3done{background:#0A2633;color:#FFFFFF;border:0}
+[data-theme=dark] .tsone .tspanel .tsdone,[data-theme=dark] .c3list .c3done{background:#E3ECF2;color:#0A2633;box-shadow:0 -10px 0 var(--bg),0 12px 0 var(--bg)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .tsone .tspanel .tsdone,:root:not([data-theme=light]):not([data-theme=sun]) .c3list .c3done{background:#E3ECF2;color:#0A2633;box-shadow:0 -10px 0 var(--bg),0 12px 0 var(--bg)} }
+/* 4. ασφάλεια: «20:55 αν δεν γυρίσεις» πάντα σε μία γραμμή (390 και 360), το «(επιστροφή + 15′)» μπορεί να πάει από κάτω */
+.tsone .tsafe .tsal .tsalM{white-space:nowrap}
+/* c3b: χωρίς προηγούμενη έξοδο το «Ίδια με την τελευταία» δεν φαίνεται καθόλου (το display:block!important του c3 έδειχνε άδειο κουμπί) */
+.tsone .tssame[hidden],.tssame[hidden]{display:none!important}
+/* c3b: ⓘ δίπλα στο «ΤΙ ΚΑΙ ΠΩΣ · …» όπως το mockup (όχι στη δεξιά άκρη)· αφή 44 px */
+.tsone .tsp-fish .tphr{justify-content:flex-start;gap:0}
+.tsone .tsp-fish .tphr .tpinfo{margin:-8px 0 -8px -2px;flex:none}

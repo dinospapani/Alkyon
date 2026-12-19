@@ -8813,7 +8813,7 @@ with sync_playwright() as p:
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
           AK.lastPos=()=>({lat:35.0,lon:33.3,t:Date.now()}); const fc=await PF.getForecast(35.0,33.3,undefined,{days:2}); let at=Date.now(); AK.meWxPeek=()=>({fc:fc,at:at});
           AK.tripStart(); await W(1300); let s=top();
-          o.pairs=[...s.querySelectorAll('.tpair')].map(x=>x.textContent); o.lv=[...s.querySelectorAll('.tpair .tpl')].length;
+          o.pairs=[...s.querySelectorAll('.tpair')].map(x=>x.textContent); o.lv=[...s.querySelectorAll('.tpair .tpidx')].length; /* c3b (δηλωμένη αλλαγή, Dinos 19/12 06:42): η λέξη είναι τιρκουάζ κείμενο .tpidx, όχι badge .tpl */
           const p0=s.querySelector('.tpair'); p0.click(); await W(200); o.on=s.querySelector('.tpair').getAttribute('aria-pressed'); o.sum=s.querySelector('.tsfish .tsfgr').textContent; o.tg=s.querySelector('.tsfish .tsfsp').textContent.split(' · ').filter(Boolean); /* c3 (δηλωμένη αλλαγή): χωρίς chips «Άλλο είδος» και περίληψη .tgsum — στόχος και εξοπλισμός στην κάρτα «ΨΑΡΕΜΑ ΚΑΙ ΕΡΓΑΛΕΙΑ» */
           o.cond=s.querySelector('.tcond').textContent; o.condCls=s.querySelector('.tcond').className;
           o.pre=!s.querySelector('.tsafe .prelink')&&!!s.querySelector('.tsp-more .prelink'); o.preTx=(s.querySelector('.tsp-more .prelink')||{}).textContent||''; /* m-tripstart-one: δηλωμένη αλλαγή — ο έλεγχος φεύγει από την κάρτα (mockup v12) */
@@ -9078,10 +9078,11 @@ with sync_playwright() as p:
           const go=s.querySelector('.tsfoot .tgo').getBoundingClientRect(); o.goGap=Math.round(innerHeight-go.bottom); o.pad=getComputedStyle(s).paddingBottom;
           s.querySelector('.tsfish').click(); await W(300); const bd=s.querySelector('.body'); bd.scrollTop=bd.scrollHeight; await W(200);
           const dn=s.querySelector('.tsp-fish .tsdone'), r=dn.getBoundingClientRect(); o.doneGap=Math.round(innerHeight-r.bottom);
-          const cv=document.createElement('canvas'); cv.width=cv.height=1; const cx=cv.getContext('2d'); cx.fillStyle=getComputedStyle(dn).backgroundColor; cx.fillRect(0,0,1,1); const bg=cx.getImageData(0,0,1,1).data; o.bgLum=Math.round((bg[0]+bg[1]+bg[2])/3); return o; }""")
+          const cv=document.createElement('canvas'); cv.width=cv.height=1; const cx=cv.getContext('2d'); cx.fillStyle=getComputedStyle(dn).backgroundColor; cx.fillRect(0,0,1,1); const bg=cx.getImageData(0,0,1,1).data; o.bgLum=Math.round((bg[0]+bg[1]+bg[2])/3); o.bg=getComputedStyle(dn).backgroundColor; o.fg=getComputedStyle(dn).color; return o; }""")
         check('m-tripstart-fix ('+_th+'): με 48 px κάτω περιθώριο το ▶ κάθεται 48 + 12 px από κάτω (όχι διπλό), το «Έτοιμο» ακριβώς πάνω από το περιθώριο',
               g['pad']=='48px' and 56<=g['goGap']<=64 and 46<=g['doneGap']<=50, g)
-        if _th=='dark': check('m-tripstart-fix (dark): το «Έτοιμο» δεν είναι λευκό μπλοκ', g['bgLum']<140, g)
+        # c3b (δηλωμένη αλλαγή, απόφαση Dinos 19/12 06:42): σκούρο = γεμάτο #E3ECF2 με navy κείμενο· ανοιχτό = navy με λευκό (όχι γκρι, όχι περίγραμμα)
+        check('m-tripstart-fix ('+_th+'): «Έτοιμο» '+('γεμάτο #E3ECF2 με navy κείμενο' if _th=='dark' else 'navy με λευκό κείμενο'), (g['bg'],g['fg'])==(('rgb(227, 236, 242)','rgb(10, 38, 51)') if _th=='dark' else ('rgb(10, 38, 51)','rgb(255, 255, 255)')), g)
         check('m-tripstart-fix ('+_th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     # m-tripstart-fix: Λίμνη → ζευγάρια και «Άλλο είδος» μόνο γλυκού νερού (όχι Συναγρίδα/Λαβράκι/Ροφός)· «Πρόγνωση:» χωρίς διπλό «Πρόγνωση ·»
     c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.__tl){sessionStorage.__tl=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('lake'));localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-12-01',time:'07:00',species:'Dusky grouper',latin:'Epinephelus marginatus',prof:'boat'},{id:'b2',date:'2026-12-02',time:'07:00',species:'Common carp',latin:'Cyprinus carpio',prof:'lake'}]));localStorage.setItem('alkyon-places',JSON.stringify([{id:'pM',kind:'fcpoint',name:'Σημείο πρόγνωσης',lat:34.70,lon:32.70}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('pM'));}")
@@ -9147,6 +9148,37 @@ with sync_playwright() as p:
                 check('m-tripstart-gear-c3 ('+tag+') [2/5]: χωρίς κουτί → 0 τεχνητά («· 0 ΤΕΧΝΗΤΑ») και η έξοδος ξεκινά χωρίς τεχνητά· χωρίς ζευγάρια 0/2',
                       g['pairsOn']==0 and g['bx0']==[] and re.search('· 0 (ΤΕΧΝΗΤΑ|LURES)',g['head0']) and g['started'] and g['lbox']==[] and g['safe']==[90,False], g)
             check('m-tripstart-gear-c3 ('+tag+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-tripstart-gear-c3b (Dinos 19/12 06:42): λέξη Δείκτη χωρίς αριθμό (τιρκουάζ), «Έτοιμο» σκούρο/ανοιχτό, όνομα τόπου, «αν δεν γυρίσεις» σε μία γραμμή — 6 τεστ που αποτυγχάνουν στο 280a859')
+    for _lg,_th,_vw,_vh in (('el','dark',360,800),('en','light',390,844)):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__c3b){sessionStorage.__c3b=1;localStorage.setItem('alkyon-theme',JSON.stringify('"+_th+"'));localStorage.setItem('alkyon-tackle',JSON.stringify("+json.dumps(_c3T)+"));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));"
+            "localStorage.setItem('alkyon-trip-last-boat',JSON.stringify("+json.dumps(_c3L,ensure_ascii=False)+"));localStorage.setItem('alkyon-places',JSON.stringify([{id:'pX',kind:'fcpoint',name:'Σημείο πρόγνωσης',lat:34.632,lon:33.085}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('pX'));"
+            "localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':_vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        g=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), C=window.__c3;
+          AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; }; const fc=await PF.getForecast(34.66,33.04,undefined,{days:2}); AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.lastPos=()=>({lat:34.66,lon:33.04,t:Date.now()});
+          AK.tripStart(); await W(1600); const s=top(); o.pt=(s.querySelector('.tspt')||{}).textContent||'';
+          const m=s.querySelector('.tsafe .tsal .tsalM'); o.alLines=m?Math.round(m.getBoundingClientRect().height/parseFloat(getComputedStyle(m).lineHeight||'20')):0; o.alTxt=m?m.textContent:'';
+          o.card=(s.querySelector('.tsfix')||{}).textContent||''; await C.fish(s); const P=s.querySelector('.tsp-fish');
+          o.hdr=(P.querySelector('.tph')||{}).textContent||''; const rows=[...P.querySelectorAll('.tpair')]; o.rows=rows.length; o.firstOn=rows.slice(0,2).map(x=>x.getAttribute('aria-pressed'));
+          o.idx=[...P.querySelectorAll('.tpair .tpidx')].map(x=>({t:x.textContent,bg:getComputedStyle(x).backgroundColor,c:getComputedStyle(x).color}));
+          o.idxTok=getComputedStyle(P).getPropertyValue('--idx-text').trim(); o.oldBadge=P.querySelectorAll('.tpair .tpl').length;
+          const dn=P.querySelector('.tsdone'); o.done=[getComputedStyle(dn).backgroundColor,getComputedStyle(dn).color];
+          const ch=C.chips('box',s); ch.querySelector('.c3all').click(); await W(400); const dl=top().querySelector('.c3done'); o.ldone=dl?[getComputedStyle(dl).backgroundColor,getComputedStyle(dl).color]:null; dl&&dl.click(); await W(300);
+          localStorage.removeItem('alkyon-trip-last-boat'); try{ s.querySelector('header .close,[aria-label="Κλείσιμο"],[aria-label="Close"]').click(); }catch(e){} await W(500);
+          AK.tripStart(); await W(1400); const s2=top(); await C.fish(s2); const sb=s2.querySelector('.tssame'); o.sameShown=!!sb&&getComputedStyle(sb).display!=='none'&&sb.getBoundingClientRect().height>0;
+          return o; }""")
+        EL=_lg=='el'; tag='%s · %s · %d'%(_lg,_th,_vw); print('   ',tag,json.dumps(g,ensure_ascii=False)[:900])
+        words=('Καλή','Μέτρια','Χαμηλή') if EL else ('Good','Fair','Low')
+        check('m-tripstart-gear-c3b ('+tag+') [1/6]: ζευγάρια με ΜΟΝΟ λέξη (Καλή/Μέτρια/Χαμηλή), κανένας αριθμός, τιρκουάζ κείμενο χωρίς φόντο (όχι πράσινο badge .tpl)· ίδια λέξη στην κάρτα Έναρξης',
+              g['idx'] and all(x['t'] in words and x['bg'] in ('rgba(0, 0, 0, 0)','transparent') for x in g['idx']) and g['oldBadge']==0 and not re.search(r'\d',g['card']) and all(w in words for w in g['card'].split(' · ') if w), g)
+        dn=(('rgb(227, 236, 242)','rgb(10, 38, 51)') if _th=='dark' else ('rgb(10, 38, 51)','rgb(255, 255, 255)'))
+        check('m-tripstart-gear-c3b ('+tag+') [2/6]: «Έτοιμο» (φύλλο και λίστα Κουτιά) '+('#E3ECF2 με navy κείμενο' if _th=='dark' else 'navy με λευκό κείμενο'), tuple(g['done'])==dn and g['ldone'] and tuple(g['ldone'])==dn, g)
+        check('m-tripstart-gear-c3b ('+tag+') [3/6]: όνομα τόπου (πλησιέστερο χωριό/λιμάνι) αντί για «Σημείο πρόγνωσης» στη σελίδα Έναρξης και στο «ΤΙ ΚΑΙ ΠΩΣ»',
+              'Σημείο πρόγνωσης' not in g['pt'] and 'Forecast point' not in g['pt'] and 'ΣΗΜΕΙΟ ΠΡΟΓΝΩΣΗΣ' not in g['hdr'] and 'FORECAST POINT' not in g['hdr'] and re.search('(Πρόγνωση|Forecast): [^\\d·]+ ·',g['pt']), g)
+        check('m-tripstart-gear-c3b ('+tag+') [4/6]: «ΩΩ:ΛΛ αν δεν γυρίσεις» σε μία γραμμή', g['alLines']==1 and re.search(r'\d\d:\d\d (αν δεν γυρίσεις|if you are not back)',g['alTxt']), g)
+        check('m-tripstart-gear-c3b ('+tag+') [5/6]: 3 γραμμές ζευγαριών με τις 2 επιλεγμένες πρώτες (όπως το mockup)', g['rows']==3 and g['firstOn']==['true','true'], g)
+        check('m-tripstart-gear-c3b ('+tag+') [6/6]: χωρίς προηγούμενη έξοδο δεν φαίνεται άδειο «Ίδια με την τελευταία»', not g['sameShown'], g)
+        check('m-tripstart-gear-c3b ('+tag+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     b.close()
 
