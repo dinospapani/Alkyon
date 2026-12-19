@@ -120,10 +120,10 @@ function gateBox(o) {
   o = Object.assign({ prof: 'boat', f: 1, place: { id: 'p1', kind: 'fcpoint', lat: 35.07, lon: 32.35 }, w: null, night: true }, o);
   const B = { prof: () => o.prof, nightStrict: () => o.night, nightLims: L => ({ wind: 10, gust: 15, wave: 0.75 }), waveNow: () => o.w, fcpIs: p => !!(p && p.kind === 'fcpoint') };
   const box = { B, PF: { lims: () => ({ wind: 20, gust: 30, wave: 1.0 }) }, st: { place: o.place, fc: null }, waveFactor: () => o.f,
-    today: () => '2026-12-19', nowHr: () => 0, bestRun: () => null, Math, Date, JSON, isFinite };
+    today: () => '2026-12-19', nowHr: () => 0, bestRun: () => null, window: o.window || {}, Math, Date, JSON, isFinite, String };
   vm.createContext(box);
   const names = ['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf'];
-  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
+  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv', 'locPend', 'dayGateK']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
   vm.runInContext(names.map(n => fnSrc(FV, n)).join('\n'), box);
   return box;
 }
@@ -260,7 +260,7 @@ test('ανεπαρκή τοπικά δεδομένα (review 99de7c2): με ακ
   const w = { src: 'model', open: 0.8, spot: 0.8, cons: 0.8, hi: 0.8, nolocal: true };
   const mk = wind => { const b = gateBox({ w, prof: 'shore', night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind, gust: 10, wave: 0.8, safe: true, code: 0 }, fc = { tz: 0, days: [day(q)] }; b.wvGate(fc); return [q.safe, b.gateOf(q, fc)]; };
   assert.deepEqual(mk(8), [false, 'unk']); assert.deepEqual(mk(25), [false, 'no']);
-  const FVs = SRC('v4/forecast-view.js'); assert.match(FVs, /unk:\['⚪'/); assert.match(SRC('v4/refine.css'), /\.fbsea\.g-unk/);
+  const FVs = SRC('v4/forecast-view.js'); assert.match(FVs, /unk:\['\?'/); assert.match(SRC('v4/refine.css'), /\.fbsea\.g-unk/);
 });
 test('offline (review 99de7c2): νέο γειτονικό σημείο από δεδομένα 4 ωρών δεν φαίνεται φρέσκο (ηλικία = λήψης, όχι υπολογισμού)', async () => {
   const f = omFake(), b = waveBox(f); await b.AK.waveAt(34.735, 32.4399, f.now);
@@ -293,4 +293,50 @@ test('waveAt (review 99de7c2): κάθε τοπική εκτίμηση έχει d
   const w = { src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, breaking: false, depthQ: 'emodnet' }; /* χωρίς durQ */
   const g = gateBox({ w, night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 1.3, safe: false, code: 0 }, fc = { tz: 0, days: [day(q)] };
   g.wvGate(fc); assert.equal(g.gateOf(q, fc), 'no');
+});
+
+/* ---- review ChatGPT 40f776d ---- */
+function _unused_loadBox(o) {
+  const calls = [], B = { waveDay: (la, lo) => { calls.push([la, lo]); return o.fail ? Promise.reject(new Error('x')) : Promise.resolve({ h: { a: 1 } }); }, waveNow: () => o.have || null };
+  let now = 1e12; const D = { now: () => now };
+  const box = { B, st: { place: o.place }, draw: () => {}, Date: D, String, Promise };
+  vm.createContext(box); vm.runInContext('var wvKey=null;\n' + fnSrc(FV, 'wvLoad').replace(/^\/\*[\s\S]*?\*\/\s*/, ''), box);
+  box.vmVars = SRC; return { box, calls, tick: ms => { now += ms; } };
+}
+test('wvLoad (review 40f776d P0.1): σημείο Β 18 m από το Α (ίδια 2 δεκαδικά) → νέα φόρτωση· ίδιο σημείο με φρέσκα δεδομένα → καμία', async () => {
+  const pre = FV.match(/var wvAt=0, wvBusy=false;/); assert.ok(pre, 'wvAt/wvBusy');
+  const calls = [], B = { waveDay: (la, lo) => { calls.push([la, lo]); return Promise.resolve({ h: { a: 1 } }); }, waveNow: () => B._have };
+  const box = { B, st: { place: { lat: 34.735, lon: 32.4399 } }, draw: () => {}, Date, String, Promise };
+  vm.createContext(box); vm.runInContext('var wvKey=null, wvAt=0, wvBusy=false;\n' + fnSrc(FV, 'wvLoad'), box);
+  box.wvLoad(); await new Promise(r => setTimeout(r, 0));
+  box.st.place = { lat: 34.735, lon: 32.4401 }; box.wvLoad(); await new Promise(r => setTimeout(r, 0));
+  assert.equal(calls.length, 2); assert.deepEqual(calls[1], [34.735, 32.4401]);
+  B._have = { spot: 1 }; box.wvLoad(); assert.equal(calls.length, 2);
+});
+test('wvLoad (review 40f776d P0.1): μετά από αποτυχία ξαναδοκιμάζει (όχι αμέσως, όχι βρόχος)· όταν λήξουν τα δεδομένα ξαναφορτώνει', async () => {
+  let now = 1e12, fail = true; const calls = [];
+  const B = { waveDay: () => { calls.push(1); return fail ? Promise.reject(new Error('x')) : Promise.resolve({ h: { a: 1 } }); }, waveNow: () => null };
+  const box = { B, st: { place: { lat: 34.7, lon: 32.4 } }, draw: () => {}, Date: { now: () => now }, String, Promise };
+  vm.createContext(box); vm.runInContext('var wvKey=null, wvAt=0, wvBusy=false;\n' + fnSrc(FV, 'wvLoad'), box);
+  box.wvLoad(); await new Promise(r => setTimeout(r, 0)); box.wvLoad(); assert.equal(calls.length, 1);
+  now += 61000; fail = false; box.wvLoad(); await new Promise(r => setTimeout(r, 0)); assert.equal(calls.length, 2);
+});
+test('dayGateK (review 40f776d P0.2): «νύχτα» δεν σημαίνει εντός· 21:00 με 25 kn → ⛔, με ανεπαρκή δεδομένα → unk', () => {
+  const mk = (wind, w) => { const b = gateBox({ w, prof: 'shore', night: false }), q = { hr: 21, t: '2026-12-19T21:00', wind, gust: 10, wave: 0.3, safe: wind <= 20, code: 0 },
+    d = { date: '2026-12-19', rise: 6 * 60, set: 17 * 60, safe: false, why: 'night', win: null, best: null, hours: [q] }, fc = { tz: 0, days: [d] }; b.wvGate(fc); return b.dayGateK(fc, d); };
+  assert.equal(mk(25, null), 'no');
+  assert.equal(mk(8, { src: 'model', open: 0.8, spot: 0.8, cons: 0.8, hi: 0.8, nolocal: true }), 'unk');
+  assert.equal(mk(8, null), 'ok');
+});
+test('εκκρεμής τοπική αξιολόγηση (review 40f776d): περιοχή με πλακίδια ακτής, ώρα σε 72 h, χωρίς τοπικά δεδομένα ακόμα → όχι πράσινο', () => {
+  const t = new Date(Date.now() + 2 * HOUR).toISOString().slice(0, 13) + ':00';
+  const SC = { hasTile: () => true, tkey: () => 'N34E032' };
+  const run = sc => { const b = gateBox({ w: null, prof: 'shore', night: false, window: { AlkyonSeaCore: sc } }), q = { hr: 10, t, wind: 8, gust: 10, wave: 0.3, safe: true, code: 0 }, fc = { tz: 0, days: [day(q)] }; b.wvGate(fc); return [q.safe, b.gateOf(q, fc)]; };
+  assert.deepEqual(run(SC), [false, 'unk']);
+  assert.deepEqual(run({ hasTile: () => false, tkey: () => 'x' }), [true, 'ok']);
+});
+test('κύρια κάρτα (review 40f776d UX): μόνη αιτία ανεπαρκή δεδομένα → ουδέτερη ένδειξη, όχι «Μείνε μέσα»· SVG «?», όχι emoji, χωρίς κόψιμο', () => {
+  assert.match(FV, /unkOnly=!lake&&!CL&&!shelOnly/); assert.match(FV, /unkEl\(unkQ,fc,'fcasea unk'\)/);
+  assert.match(FV, /Δεν υπάρχουν αρκετά στοιχεία για το κύμα εδώ/); assert.match(FV, /Άγνωστο τοπικό κύμα/); assert.doesNotMatch(FV, /'⚪/);
+  const css = SRC('v4/refine.css'); assert.match(css, /\.fcasea\.unk\{[^}]*white-space:normal/); assert.match(css, /\.qico\{/);
 });
