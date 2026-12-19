@@ -66,7 +66,7 @@ jobs:
       - name: Αρχεία εφαρμογής → www → ios
         run: |
           node tools/build-web.mjs www --native
-      - name: Minify .js (terser) στο www — m-protect-min (Dinos 19/12 07:30): ο κώδικας της εφαρμογής χωρίς σχόλια/αναγνώσιμα ονόματα
+      - name: Minify .js (terser) στο www (m-protect-min, κώδικας χωρίς σχόλια)
         run: |
           npm i --no-save --no-audit --no-fund terser@5.51.4
           node tools/minify-web.mjs www
