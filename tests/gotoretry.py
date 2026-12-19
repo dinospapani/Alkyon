@@ -18,6 +18,11 @@ def goto_wrap(pg):
         except Exception as e:
             if not goto_net(e): raise
             op=[u[-70:] for u in list(pend.values())[:8]]
+            try:   # διάγνωση: απαντά ο τοπικός server έξω από τον browser; (αν ναι, το κόλλημα είναι στον browser/στη δρομολόγηση)
+                import urllib.request, urllib.parse, time as _t; t0=_t.time(); pu=urllib.parse.urlsplit(str(url))
+                with urllib.request.urlopen('%s://%s/version.js'%(pu.scheme,pu.netloc),timeout=5) as rr: probe='server %d σε %.1f″'%(rr.status,_t.time()-t0)
+            except Exception as pe: probe='server ΔΕΝ απαντά: '+type(pe).__name__
+            op.append(probe)
             GOTO_RETRY.append(str(url)[:120]); print('  goto retry ('+type(e).__name__+'): '+str(url)[:120]+' · '+str(e).splitlines()[0][:120]+' · ανοιχτά: '+repr(op))
             # CI 50512903552: ξανά με «load» κόλλησε πάλι στο ίδιο ανοιχτό αίτημα → η επανάληψη περιμένει το DOM (όπως το _goto_diag)·
             # οι έλεγχοι από κάτω έχουν ούτως ή άλλως τη δική τους αναμονή
