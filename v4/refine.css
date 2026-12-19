@@ -1230,3 +1230,53 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 /* m-tripstart-fix (Dinos 19/12 00:47): σκούρο θέμα — η επιλεγμένη επιλογή (Βάρκα/Στεριά/…, 2–8 ώ) με ανοιχτά γράμματα· διακόπτης ορατός και στο «αυτόματο» σκούρο */
 .tsone .tptype .tpb[aria-checked=true],.tsone .tptype .tpb[aria-checked=true] span,.tsone .tsseg .chip[aria-pressed=true]{color:var(--ink)!important}
 @media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .tsone .tsafe .tscsw input:checked::after{background:var(--bg)} }
+/* ---------- m-fish-v12 (Dinos 19/12 01:48: «όπως το mockup v12») — «Ψάρεμα και εργαλεία» σε μία στήλη: Ίδια με την τελευταία · Τι και πώς · Κουτιά · Σετ · Νύχτα · Έτοιμο ---------- */
+.tsone .tsp-fish{gap:10px}
+.tsone .tssame{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2,var(--ink-3));background:transparent;color:var(--ink);font:600 15px/1.25 var(--font);text-align:left}
+.tsone .tssame[hidden]{display:none}
+.tsone .tsp-fish .tpx2{display:flex;gap:8px}
+.tsone .tsp-fish .tpxb{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--font)}
+.tsone .tsp-fish .tpxb[aria-pressed=true]{border:2px solid var(--ink);background:color-mix(in srgb,var(--ink) 9%,var(--surface));font-weight:700}
+.tsone .tsp-fish .tpnote{display:none}
+.tsone .tsp-fish .tgflat{display:flex;flex-direction:column;gap:10px}
+.tsone .tsp-fish .lstart{display:flex;flex-direction:column;gap:8px;margin:0}
+.tsone .tsp-fish .lstart .lsh,.tsone .tsp-fish .tph{font:700 12px/1.3 var(--font);letter-spacing:.08em;color:var(--ink-2);text-transform:none}
+.tsone .tsp-fish .lstart .lsh small{display:none}
+.tsone .tsp-fish .lsetn{display:none}
+.tsone .tsp-fish .lauto{margin-top:-4px}
+/* νύχτα: κάρτα με γραμμές */
+.tsone .tsp-fish .lnightw{display:flex;flex-direction:column;gap:6px}
+.tsone .tsp-fish .lnightw[hidden]{display:none}
+.tsone .tsp-fish .lnightw>.fld,.tsone .tsp-fish .lnightw>.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;margin:0;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+.tsone .tsp-fish .lnightw>.fld:first-of-type{border-radius:16px 16px 0 0;margin-top:2px}
+.tsone .tsp-fish .lnightw>.tg{border-radius:0 0 16px 16px;border-bottom:0;flex-direction:row-reverse}
+.tsone .tsp-fish .lnightw>.fld>span{font:500 15px var(--font);color:var(--ink)}
+.tsone .tsp-fish .lnightw>.fld .select{width:auto;max-width:55%;min-height:40px;border:0;background:transparent;color:var(--ink-2);font:500 15px var(--font);text-align:right;padding:0 4px}
+.tsone .tsp-fish .lnightw{gap:0}
+.tsone .tsp-fish .lnightw>.lsh{margin-bottom:6px}
+/* «Περισσότερα»: τεχνική και τεχνητά απόψε */
+.tsone .tsp-fish .lmore{border-top:1px solid var(--line);padding-top:4px}
+.tsone .tsp-fish .lmore>summary{min-height:44px;display:flex;align-items:center;font:600 15px var(--font);color:var(--ink);cursor:pointer}
+.tsone .tsp-fish .lmore[open]{display:flex;flex-direction:column;gap:8px}
+/* m-fish-v12: σφίξιμο μόνο όταν η σελίδα Έναρξης δεν χωρά (fitNow στο trip.js) */
+.tsone.tsfit1,.tsone.tsfit1 .tsmain{gap:6px}
+.tsone.tsfit1 .tscard{padding:8px 12px}
+.tsone.tsfit1 .tcontact.tsafe{padding:8px 12px 2px}
+.tsone.tsfit1 .tspt{min-height:40px}
+.tsone.tsfit1 .tsafe .tcond{padding:5px 0;margin-top:2px}
+.tsone.tsfit1 .tsnight{min-height:30px}
+.tsone.tsfit1 .tsafe .tsrule{margin:-7px 0!important}
+.tsone.tsfit1 .tsfoot{padding-top:6px;padding-bottom:8px}
+.tsone.tsfit1 .tsfoot .tgo{min-height:52px}
+.tsone.tsfit2 .tsfish .tscap{display:none}
+.tsone.tsfit2 .tsafe .tsalx{display:none}
+.tsone.tsfit2 .tsafe .tcond .tcv{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsone.tsfit2 .tsret .tsretr{min-height:40px}
+.tsone.tsfit3 .tsnight{display:none!important}
+.tsone .tsp-fish .lnightw>label.fld{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;text-align:left}
+.tsone .tsp-fish .lnightw>label.fld>span{flex:1;text-align:left}
+.tsone .tsp-fish .lnightw>label.fld .select{flex:none;margin:0}
+.tsone .tsp-fish .lstart .chips{padding-left:0;padding-right:0;margin-left:0}
+.tsone .tsp-fish .lmore>summary{justify-content:flex-start}
+.tsone .tsp-fish .lmore{align-self:stretch;width:100%}
+.tsone .tsp-fish .lmore>summary{text-align:left;width:100%}

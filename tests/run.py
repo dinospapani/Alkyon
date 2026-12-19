@@ -2927,7 +2927,7 @@ with sync_playwright() as p:
       AK.closeSheet&&AK.closeSheet(); location.hash='#map'; await W(2500); AK.tripStart(); await W(900); sh=[...document.querySelectorAll('.sheet.on')].pop();
       { const fb=sh.querySelector('.tsfish'); if(fb){ fb.click(); await W(300); } } /* m-tripstart-one (δηλωμένη αλλαγή): ο εξοπλισμός είναι στο πάνελ «Ψάρεμα και εργαλεία» */
       const det=sh.querySelector('details.tlure'); if(det) det.open=true; await W(200);
-      const tg=sh.querySelector('.lstart .tg input'), sm=sh.querySelector('.lstart .lbox > small'), bx=sh.querySelector('.lstart .lbox');
+      const tg=sh.querySelector('.lstart .ltwo input'), sm=sh.querySelector('.lstart .lbox > small'), bx=sh.querySelector('.lstart .lbox');
       o.tg=tg?[Math.round(tg.getBoundingClientRect().height), Math.round(tg.getBoundingClientRect().width)]:null; o.sm=sm&&bx?[Math.round(sm.getBoundingClientRect().width), Math.round(bx.getBoundingClientRect().width)]:null;
       return o; }""")
     check('Εξοπλισμός: οι προτάσεις της βιβλιοθήκης ανοίγουν ΚΑΤΩ από το «Όνομα» (όχι datalist), βρίσκουν «zebra» μέσα στο όνομα και το πάτημα συμπληρώνει (29/11)', r['sug'][0] and r['sug'][1] and any('Zebra' in x for x in r['sug'][2]) and not r['list'] and 'Zebra' in r['picked'] and r['hidden'] and not pg._errs, [r,pg._errs])
@@ -8744,19 +8744,19 @@ with sync_playwright() as p:
           [['Xoco jig','jig','jig'],['Tokuri jig','jig','jig'],['Egi pink','egi','squid'],['Rapala','plug','troll']].forEach((x,i)=>S.save('tackle',{id:'G'+i,type:'lure',name:x[0],kind:x[1],boxId:x[2],box:x[2]}));
           S.save('tackle',{id:'S1',type:'set',name:'Σετ βαθιάς',members:[]}); S.save('tackle',{id:'S2',type:'set',name:'Jigging 200g',members:[]});
           AK.lureBags.save({id:'gb',n:'Βαθιά',boxes:['jig']});
-          AK.tripStart(); await W(1300); let s=top(); const det=s.querySelector('details.tgear'); o.det=!!det; det.open=true; await W(150);
+          AK.tripStart(); await W(1300); let s=top(); const det=s.querySelector('.tgear'); o.det=!!det; det.open=true; await W(150);
           const tech=()=>[...s.querySelectorAll('.ltech button')].map(x=>x.textContent);
           o.boat=tech(); const tp=[...s.querySelectorAll('.tpb')];
-          tp.find(x=>/Ακτή|Στεριά|Shore/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true; o.shore=tech();
+          tp.find(x=>/Ακτή|Στεριά|Shore/.test(x.textContent)).click(); await W(300); s.querySelector('.tgear').open=true; o.shore=tech();
           tp.find(x=>/Λίμνη|Lake/.test(x.textContent)).click(); await W(300); o.lake=[...s.querySelectorAll('.ltech button')].map(x=>x.textContent);
-          tp.find(x=>/Σκάφος|Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300); s.querySelector('details.tgear').open=true;
+          tp.find(x=>/Σκάφος|Βάρκα|Offshore|Boat/.test(x.textContent)).click(); await W(300); s.querySelector('.tgear').open=true;
           const night=()=>!s.querySelector('.lnightw').hidden;
           /* m-tripstart-gear c2 (δηλωμένη αλλαγή): η τεχνική είναι πλέον έως 2 (πάτημα = μπαίνει/βγαίνει), όχι radio· εδώ μία κάθε φορά */
           const tb=re=>[...s.querySelectorAll('.ltech button')].find(x=>re.test(x.textContent));
           tb(/Συρτή|Trolling/).click(); await W(100); o.nightTroll=night(); tb(/Συρτή|Trolling/).click(); await W(50);
           tb(/Καλαμάρι|Squid/).click(); await W(100); o.nightSquid=night(); tb(/Καλαμάρι|Squid/).click(); await W(50);
           tb(/Βαθιά καθετή|Deep vertical/).click(); await W(200); o.rig=!!s.querySelector('.lrig')&&!s.querySelector('.lrig').hidden;
-          o.two=!s.querySelector('.lstart .tg').hidden;
+          o.two=!s.querySelector('.lstart .ltwo').hidden /* m-fish-v12: η νύχτα έχει κι αυτή .tg */;
           [...s.querySelectorAll('.lsets .chip')].forEach(x=>x.click()); await W(100); o.setn=s.querySelector('.lsetn').textContent;
           /* c2 (δηλωμένη αλλαγή): οι τσάντες είναι στη λίστα «Όλα» (πάτημα = όλα τα κουτιά της) */
           s.querySelector('.lboxes .lall').click(); await W(300); { const L=top(); [...L.querySelectorAll('.lrow')].find(x=>/Βαθιά/.test(x.textContent)).click(); await W(100); L.querySelector('.lalld').click(); await W(300); }
@@ -9082,6 +9082,16 @@ with sync_playwright() as p:
     check('m-tripstart-fix: Λίμνη → «Άλλο είδος» χωρίς ψάρια θάλασσας (όχι Dusky grouper από τα ψάρια σκάφους)', not any(re.search('grouper|barracuda|dentex|seabass',x,re.I) for x in g['sugg']) and any(re.search('carp',x,re.I) for x in g['sugg']), g)
     check('m-tripstart-fix: «Forecast:» χωρίς δεύτερο «Forecast ·»', g['pt'].startswith('Forecast: ') and 'Forecast: Forecast ·' not in g['pt'], g)
     check('m-tripstart-fix: χωρίς σφάλματα JS (λίμνη)', not pg._errs, pg._errs); c.close()
+    # m-fish-v12 (Dinos 19/12 02:02 «πάλι κόβεται»): χαμηλή οθόνη (γραμμή κατάστασης + κουμπιά Android + μεγάλα γράμματα) → η σελίδα σφίγγει και χωράει
+    for _hh in (760,690):
+        c=ctx(b,lang='el'); c.add_init_script("if(!sessionStorage.__ft){sessionStorage.__ft=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}")
+        pg=page(c); pg.set_viewport_size({'width':411,'height':_hh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+        g=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          document.documentElement.style.setProperty('--safe-area-inset-bottom','48px'); AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; };
+          const fc=await PF.getForecast(35.0,33.3,undefined,{days:2}); AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.lastPos=()=>({lat:35.0,lon:33.3,t:Date.now()}); AK.tripStart(); await W(1800);
+          const s=top(), bd=s.querySelector('.body'); return {over:bd.scrollHeight-bd.clientHeight, cls:s.querySelector('.tsone').className, rule:!!s.querySelector('.tsrule')&&s.querySelector('.tsrule').getBoundingClientRect().height>0, al:s.querySelector('.tsal').getBoundingClientRect().height>0}; }""")
+        check('m-fish-v12: οθόνη 411×'+str(_hh)+' με 48 px κουμπιά Android → χωράει χωρίς scroll (σφίγγει μόνο όσο χρειάζεται), ώρα ειδοποίησης και κανόνας σήματος πάντα ορατά', g['over']<=2 and g['rule'] and g['al'], g)
+        check('m-fish-v12 (411×'+str(_hh)+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     b.close()
 

@@ -138,11 +138,13 @@ B.lureStartBlock=function(init){ if(spear()) return null; /* m-plan-a: init = ο
   function autoNote(el,names){ el.textContent=names.length?(names.length>2?names.length+T(' επιλογές',' picks'):names.join(T(' και ',' and ')))+T(': μπήκαν αυτόματα από τα ζευγάρια',': added automatically from the pairs'):''; el.hidden=!names.length; }
   function chipOf(on,label,count,fn){ return h('button',{type:'button',class:'chip sm'+(on?' lon':''),'aria-pressed':String(on),onclick:fn},on?h('span',{class:'lck','aria-hidden':'true',text:'✓ '}):null,h('span',{text:label}),count!=null?h('b',{class:'lbxn',text:String(count),'aria-label':count+(count===1?T(' τεχνητό',' lure'):T(' τεχνητά',' lures'))}):null); }
   /* σετ */
+  var setHead=h('span',{class:'lsh lhd'}), boxHead=h('span',{class:'lsh lhd'}); /* mockup v12 «Fishing»: «ΣΕΤ · k ΕΠΙΛΕΓΜΕΝΑ», «ΚΟΥΤΙΑ · k ΕΠΙΛΕΓΜΕΝΑ · n ΤΕΧΝΗΤΑ» */
   var setRow=SETS.length?h('div',{class:'chips sm lsets',role:'group','aria-label':T('Σετ','Sets')}):null, setNote=h('small',{class:'sub lsetn'}), setAuto=h('small',{class:'sub lauto',hidden:true});
   function setDraw(){ if(!setRow) return; var wasS=(lp.sets||[]), r=top4(SETS,function(x){ return sets.indexOf(x.id)>=0; },setFits,function(x){ return wasS.indexOf(x.id)>=0; },ordS,function(x){ return x.id; }); ordS=r.ord;
     setRow.replaceChildren.apply(setRow,r.shown.map(function(x){ var on=sets.indexOf(x.id)>=0; return chipOf(on,x.name||T('Σετ','Set'),null,function(){ sets=on?sets.filter(function(y){ return y!==x.id; }):sets.concat([x.id]); manS[x.id]=1; delete autoS[x.id]; setDraw(); ch(); }); })
       .concat(r.more?[h('small',{class:'sub lmore',text:'+'+r.more+T(' επιλεγμένα',' selected')})]:[]).concat(SETS.length>4?[h('button',{type:'button',class:'chip sm lall',text:T('Όλα (','All (')+SETS.length+') ›',onclick:function(){ allSheet('sets'); }})]:[]));
     setNote.textContent=sets.length?sets.length+(sets.length===1?T(' σετ = 1 καλάμι.',' set = 1 rod.'):T(' σετ = 2 καλάμια.',' sets = 2 rods.'))+T(' Μπαίνουν στο ψάρι που γράφεις.',' They go on the catch you log.'):T('Πάτα τα σετ που παίρνεις.','Tap the sets you take.');
+    setHead.textContent=T('ΣΕΤ · ','SETS · ')+sets.length+T(' ΕΠΙΛΕΓΜΕΝΑ',' SELECTED');
     autoNote(setAuto,SETS.filter(function(x){ return autoS[x.id]&&sets.indexOf(x.id)>=0; }).map(function(x){ return x.name||''; })); }
   /* κουτιά (οι τσάντες ζουν στη λίστα «Όλα») */
   var boxRow=BX.length?h('div',{class:'chips sm lboxes',role:'group','aria-label':T('Κουτιά','Boxes')}):null, bagRow=null, boxAuto=h('small',{class:'sub lauto',hidden:true});
@@ -150,6 +152,7 @@ B.lureStartBlock=function(init){ if(spear()) return null; /* m-plan-a: init = ο
   function boxDraw(){ if(!boxRow) return; var wasB=(lp.boxes||[]), r=top4(BX,function(x){ return boxes.indexOf(x.k)>=0; },function(x){ return boxFits(x.k); },function(x){ return wasB.indexOf(x.k)>=0; },ordB,function(x){ return x.k; }); ordB=r.ord;
     boxRow.replaceChildren.apply(boxRow,r.shown.map(function(x){ var on=boxes.indexOf(x.k)>=0; return chipOf(on,x.n,x.c,function(){ boxes=on?boxes.filter(function(y){ return y!==x.k; }):boxes.concat([x.k]); manB[x.k]=1; delete autoB[x.k]; bag=bagOf(); boxDraw(); draw(); ch(); }); })
       .concat(r.more?[h('small',{class:'sub lmore',text:'+'+r.more+T(' επιλεγμένα',' selected')})]:[]).concat((BX.length>4||BG.length)?[h('button',{type:'button',class:'chip sm lall',text:T('Όλα (','All (')+BX.length+') ›',onclick:function(){ allSheet('boxes'); }})]:[]));
+    boxHead.textContent=T('ΚΟΥΤΙΑ · ','BOXES · ')+boxes.length+T(' ΕΠΙΛΕΓΜΕΝΑ · ',' SELECTED · ')+lures.filter(function(t){ return boxes.indexOf(B.lureBox?B.lureBox.key(t):'')>=0; }).length+T(' ΤΕΧΝΗΤΑ',' LURES');
     autoNote(boxAuto,BX.filter(function(x){ return autoB[x.k]&&boxes.indexOf(x.k)>=0; }).map(function(x){ return x.n; })); }
   /* λίστα «Όλα»: τσάντες πρώτες (− = μερικά κουτιά, πάτημα = όλα), γραμμές 54 px, η σειρά μένει σταθερή όσο τσεκάρεις, «Έτοιμο» σταθερό */
   function allSheet(kind){ var isB=kind==='boxes', items=isB?BX.slice():SETS.slice(), key=function(x){ return isB?x.k:x.id; }, sel=function(){ return isB?boxes:sets; };
@@ -183,7 +186,7 @@ B.lureStartBlock=function(init){ if(spear()) return null; /* m-plan-a: init = ο
     if(!L.length){ chips.append(h('small',{class:'sub',text:T('Κανένα τεχνητό σε αυτά τα κουτιά. Πάτα «Όλα».','No lures in these boxes. Tap “All”.')})); return; }
     L.sort(function(a,b){ return (box.indexOf(b.id)>=0)-(box.indexOf(a.id)>=0)||fits(b)-fits(a)||(a.name||'').localeCompare(b.name||''); }).forEach(function(t){ var on=box.indexOf(t.id)>=0;
       chips.append(h('button',{type:'button',class:'chip sm'+(fits(t)?' lfit':''),'aria-pressed':String(on),onclick:function(){ if(on) box=box.filter(function(x){ return x!==t.id; }); else { if(box.length>=5){ B.toast(T('Έως 5 τεχνητά.','Up to 5 lures.'),2500); return; } box.push(t.id); } draw(); ch(); }},swatch(t),h('span',{text:label(t)}))); }); }
-  var two=h('input',{type:'checkbox',checked:rods===2}), twoL=h('label',{class:'tg'},two,h('span',{text:T('Δύο καλάμια','Two rods')})); twoL.hidden=!!SETS.length;
+  var two=h('input',{type:'checkbox',checked:rods===2}), twoL=h('label',{class:'tg ltwo'},two,h('span',{text:T('Δύο καλάμια','Two rods')})); twoL.hidden=!!SETS.length;
   /* νύχτα: φως βάρκας/λιμανιού, υπενθύμιση χωρίς τσίμπημα, αλλαγή φωτός — μόνο Καλαμάρι ή μετά τη δύση */
   var lt=h('select',{class:'select'},[['',T('Χωρίς φως','No light')],['white',T('Λευκό LED','White LED')],['green',T('Πράσινο φως','Green light')],['other',T('Άλλο φως','Other light')]].map(function(o){ return h('option',{value:o[0],text:o[1]}); })); lt.value=last.light||'';
   var nc=B.lureNtCfg?B.lureNtCfg():{nobite:25,light:true}, nb=h('select',{class:'select'},[[0,T('Όχι','Off')],[15,'15′'],[25,'25′'],[40,'40′']].map(function(o){ return h('option',{value:String(o[0]),text:o[1]}); })); nb.value=String(nc.nobite);
@@ -195,11 +198,15 @@ B.lureStartBlock=function(init){ if(spear()) return null; /* m-plan-a: init = ο
   function nightOn(){ return techs.indexOf('squid')>=0||nightNow(dueF?dueF():0); }
   /* m-tripstart-gear: με καλαμάρι, προεπιλογή η τελευταία επιλογή φωτός, αλλιώς «Λευκό LED» (όχι «Χωρίς φως») */
   var autoLt=false; function nightDraw(){ nightW.hidden=!nightOn(); if(techs.indexOf('squid')>=0){ if(!ltTouched&&!lt.value&&!last.light){ lt.value='white'; autoLt=true; } } else if(autoLt&&!ltTouched){ lt.value=last.light||''; autoLt=false; } }
+  autoApply(); /* m-fish-v12: οι τεχνικές της τελευταίας εξόδου τσεκάρουν και τα σετ/κουτιά τους στο άνοιγμα (ποτέ αφαίρεση) */
   techDraw(); setDraw(); bagDraw(); boxDraw(); draw(); nightDraw();
-  wrap.append(sh(T('ΤΕΧΝΙΚΗ','TECHNIQUE')),techRow,
-    setRow?sh(T('ΣΕΤ ΠΟΥ ΠΑΙΡΝΕΙΣ','SETS YOU TAKE'),T('καλάμι + μηχανή + νήμα','rod + reel + line')):null,setRow,setRow?setAuto:null,setRow?setNote:null,
-    boxRow?sh(T('ΚΟΥΤΙΑ ΠΟΥ ΠΑΙΡΝΕΙΣ','BOXES YOU TAKE')):null,boxRow,boxRow?boxAuto:null,boxRow?h('small',{class:'sub',text:T('Ο αριθμός = πόσα τεχνητά έχει το κουτί. Τα τεχνητά παρακάτω βγαίνουν από τα κουτιά που διάλεξες.','The number = lures in the box. The lures below come from the boxes you chose.')}):null,
-    sh(T('ΤΕΧΝΗΤΑ ΑΠΟΨΕ','LURES TODAY'),T('ως 5 · το 1 μπαίνει πρώτο','up to 5 · no. 1 goes in first')),list,h('small',{class:'lpick',text:T('+ Από τα κουτιά (πάτα για να μπει ή να βγει)','+ From the boxes (tap to add or remove)')}),chips,twoL,nightW);
+  /* m-fish-v12 (Dinos 19/12 01:48, mockup v12 «Fishing»): πρώτα κουτιά και σετ, μετά η νύχτα· τεχνική και «τεχνητά απόψε» μέσα στο «Περισσότερα» */
+  var more=h('details',{class:'lmore'},h('summary',null,h('span',{text:T('Τεχνική και τεχνητά απόψε','Technique and lures today')})),
+    sh(T('ΤΕΧΝΙΚΗ · ΕΩΣ 2','TECHNIQUE · UP TO 2')),techRow,
+    sh(T('ΤΕΧΝΗΤΑ ΑΠΟΨΕ','LURES TODAY'),T('ως 5 · το 1 μπαίνει πρώτο','up to 5 · no. 1 goes in first')),list,h('small',{class:'lpick',text:T('+ Από τα κουτιά (πάτα για να μπει ή να βγει)','+ From the boxes (tap to add or remove)')}),chips,twoL);
+  wrap.append(boxRow?boxHead:null,boxRow,boxRow?boxAuto:null,
+    setRow?setHead:null,setRow,setRow?setAuto:null,setRow?setNote:null,
+    nightW,more);
   function nRods(){ return SETS.length?(sets.length>=2?2:1):(two.checked?2:1); }
   function sum(){ var b=[]; if(techs.length) b.push(techs.map(techName).join(' + ')); if(sets.length) b.push(sets.length+T(' σετ',' sets')); if(boxes.length) b.push(boxes.length+(boxes.length===1?T(' κουτί',' box'):T(' κουτιά',' boxes'))); if(box.length) b.push(box.length+(box.length===1?T(' τεχνητό',' lure'):T(' τεχνητά',' lures'))); return b.join(' · '); }
   return {el:wrap,techs:function(){ return techs.slice(); },
