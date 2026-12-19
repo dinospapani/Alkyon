@@ -23,7 +23,7 @@ function rigBlock(last){ last=last||{}; var el=h('div',{class:'lrig',hidden:true
   return {el:el,sync:function(mode){ el.hidden=mode!=='deep'; },read:function(){ var o={}, s=parseFloat(String(sink.value).replace(',','.')), b=parseInt(br.value,10); if(s>0) o.sink=s; if(b>0) o.br=b; if(fl.checked) o.flash=1; if(st.checked) o.strobe=1; if(bait.value.trim()) o.bait=bait.value.trim().slice(0,40); return Object.keys(o).length?o:null; }}; }
 var origStart=B.lureStartBlock;
 if(origStart) B.lureStartBlock=function(){ var lb=origStart.apply(this,arguments); if(!lb) return lb; var last=ls.get('alkyon-lure-last',{})||{}, rb=rigBlock(last.rig);
-  lb.el.append(rb.el); rb.sync(lb.mode&&lb.mode()); lb.el.addEventListener('click',function(){ setTimeout(function(){ rb.sync(lb.mode&&lb.mode()); },0); });
+  lb.el.append(rb.el); lb.rigEl=rb.el; lb.rigSum=function(){ var r=rb.read(); return r&&B.lureRigText?B.lureRigText(r):''; }; /* c3: «Αρματωσιά ›» στο φύλλο της Έναρξης */ rb.sync(lb.mode&&lb.mode()); lb.el.addEventListener('click',function(){ setTimeout(function(){ rb.sync(lb.mode&&lb.mode()); },0); });
   var g=lb.get; lb.get=function(){ var o=g.apply(this,arguments); if(o&&o.mode==='deep'){ var r=rb.read(); if(r){ o.rig=r; var l=ls.get('alkyon-lure-last',{})||{}; l.rig=r; ls.set('alkyon-lure-last',l); } } return o; }; return lb; };
 B.lureRigText=function(r){ if(!r) return ''; return [r.sink?r.sink+' g':'',r.br?r.br+T(' παράμαλλα',' branches'):'',r.flash?'flasher':'',r.strobe?T('φωτάκι','light'):'',r.bait?T('δόλωμα: ','bait: ')+r.bait:''].filter(Boolean).join(' · '); };
 /* βάθος της αρματωσιάς στο τσίμπημα (φόρμα ψαριού): δείχνεται όταν το ψάρι έχει τεχνητό ή η έξοδος είναι «Βαθιά» */

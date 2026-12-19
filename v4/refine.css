@@ -1181,7 +1181,7 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 @media (max-height:900px){.tsone:has(.tsgps:not([hidden])),.tsone:has(.tsgps:not([hidden])) .tsmain{gap:6px}.tsone:has(.tsgps:not([hidden])) .tscard{padding:8px 12px}.tsone:has(.tsgps:not([hidden])) .tcontact.tsafe{padding:8px 12px 2px}.tsone:has(.tsgps:not([hidden])) .tsafe .tcond{padding:5px 0;margin-top:2px}.tsone:has(.tsgps:not([hidden])) .tsnight{min-height:30px}.tsone:has(.tsgps:not([hidden])) .tsgps{margin-top:4px}.tsone:has(.tsgps:not([hidden])) .tsafe .tsrule{margin:-7px 0!important}.tsone:has(.tsgps:not([hidden])) .tsfoot{padding-top:6px}}
 /* ---------- m-tripstart-gear (brief c2, mockup v12 «Fishing»/«Boxes»): Ψάρεμα και εργαλεία ----------
    Επιλογή = navy περίγραμμα 2 px + ✓ + απαλό φόντο (ink 9 % πάνω στο surface). Πορτοκαλί ΜΟΝΟ στο ▶. */
-.tsone .tsp-fish .tpair[aria-pressed=true]{border:2px solid var(--ink);padding:7px 11px;background:color-mix(in srgb,var(--ink) 9%,var(--surface))}
+.tsone .tsp-fish .tpair[aria-pressed=true]{border:2px solid var(--ink);padding:7px 11px;background:color-mix(in srgb,var(--idx-low) 25%,var(--surface))}
 .tsone .tsp-fish .tpair.tpdim{opacity:.6;border-style:dashed}
 .tsone .tsp-fish .tphr{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .tsone .tsp-fish .tpinfo{min-width:44px;min-height:44px;margin:-8px -10px -8px 0;border:0;background:none;color:var(--ink-2);font:500 18px var(--font);cursor:pointer}
@@ -1280,3 +1280,64 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsp-fish .lmore>summary{justify-content:flex-start}
 .tsone .tsp-fish .lmore{align-self:stretch;width:100%}
 .tsone .tsp-fish .lmore>summary{text-align:left;width:100%}
+/* ---------- c3 (mockup v12 «Fishing» + «Boxes»): φύλλο «Ψάρεμα και εργαλεία» και λίστες «Κουτιά» / «Σετ» ---------- */
+.tsone .tsp-fish .tpair .tpidx{background:none;padding:0;color:var(--idx-text);font:700 14px var(--font);white-space:nowrap}
+.tsone .tsp-fish .tpair[aria-pressed=true] .tpidx{color:var(--idx-text)}
+.tsone .c3gear{display:flex;flex-direction:column;gap:8px}
+.tsone .c3gear[hidden]{display:none}
+.tsone .c3h,.c3list .c3h{margin:2px 0 0;font:700 12px/1.3 var(--font);letter-spacing:.08em;color:var(--ink-2)}
+.tsone .c3chips{display:flex;flex-wrap:wrap;gap:8px}
+.tsone .c3chip{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 15px var(--font);display:inline-flex;align-items:center}
+.tsone .c3chip[aria-pressed=true]{border:2px solid var(--ink);padding:0 13px;background:color-mix(in srgb,var(--idx-low) 25%,var(--surface));font-weight:700}
+.tsone .c3chip.c3all{border:1px solid var(--ink);font-weight:700}
+.tsone .c3ck{font-weight:800}
+.tsone .c3more{align-self:center;font-size:13px;color:var(--ink-2)}
+.tsone .c3note{margin-top:-4px;font:500 13px/1.35 var(--font);color:var(--ink-2)}
+.tsone .c3card{display:flex;flex-direction:column;border-radius:16px;background:var(--surface);overflow:hidden}
+.tsone .c3line,.c3list .c3line{display:flex;align-items:center;gap:10px;min-height:46px;width:100%;padding:0 12px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px var(--font);text-align:left}
+.tsone .c3card>.c3line:last-child{border-bottom:0}
+.tsone .c3line .c3l{flex:1;min-width:0}
+.tsone .c3line .c3v{flex:none;color:var(--ink-2)}
+.tsone .c3sw input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:32px;border-radius:16px;background:var(--ink-3);position:relative;margin:0;border:0;cursor:pointer}
+.tsone .c3sw input::after{content:'';position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s}
+.tsone .c3sw input:checked{background:var(--ink)}
+.tsone .c3sw input:checked::after{left:24px;background:var(--bg)}
+.tsone .tsp-fish .tpx2 .tpother{font-weight:500}
+/* λίστες */
+.sheet.c3list{height:calc(100dvh - 54px - env(safe-area-inset-top,0px));max-height:none}
+.sheet.c3list .body{display:flex;flex-direction:column;flex:1;min-height:0;padding-bottom:0}
+.c3list .c3lw{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.c3list .c3lh{align-self:flex-end;margin-top:-6px;font:700 15px var(--font);color:var(--ink)}
+.c3list .c3q{min-height:48px;border-radius:14px;padding-left:44px!important;background:var(--surface) no-repeat 14px 50%/20px 20px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356707A' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E")}
+.c3list header .c3lh{margin:0 10px 0 auto;align-self:center;white-space:nowrap}
+.c3list .c3rows{display:flex;flex-direction:column;gap:8px}
+.c3list .c3group{display:flex;flex-direction:column;border-radius:16px;background:var(--surface);overflow:hidden}
+.c3list .c3row{display:flex;align-items:center;gap:12px;min-height:54px;width:100%;padding:6px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:500 16px var(--font);text-align:left;cursor:pointer}
+.c3list .c3group>.c3row:last-child{border-bottom:0}
+.c3list .c3row[aria-pressed=true]{background:color-mix(in srgb,var(--idx-low) 25%,var(--surface))}
+.c3list .c3row[aria-pressed=true] .c3rn b{font-weight:700}
+.c3list .c3bag{min-height:60px}
+.c3list .c3box{flex:none;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;border:2px solid var(--ink-3);font:800 16px/1 var(--font);font-style:normal;color:var(--bg)}
+.c3list .c3box.on{background:var(--ink);border-color:var(--ink)}
+.c3list .c3box.part{border-color:var(--ink);color:var(--ink)}
+.c3list .c3rn{flex:1;min-width:0;display:flex;flex-direction:column}
+.c3list .c3rn b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c3list .c3rn small{font:500 13.5px/1.3 var(--font);color:var(--ink-2)}
+.c3list .c3rr{flex:none;font:500 14px var(--font);color:var(--ink-2)}
+.c3list .c3bag .c3rr{font-weight:700;color:var(--ink)}
+.c3list .c3auto{flex:none;font:600 13px var(--font);color:var(--idx-text)}
+.c3list .c3addtech{align-self:flex-start;min-height:44px;font:600 15px var(--font);color:var(--ink)}
+.c3list .c3foot{position:sticky;bottom:0;margin-top:auto;padding:10px 0 12px;background:var(--bg);border-top:1px solid var(--line)}
+.c3list .c3done{min-height:54px;border-radius:16px;background:var(--ink);color:var(--bg);font:800 17px var(--font);border:0}
+.c3list .c3pick{display:flex;flex-direction:column;border-radius:16px;background:var(--surface);overflow:hidden}
+.sheet.c3list:has(.c3pick){height:auto}
+.c3list .c3rigw .lrig{display:block!important}
+/* σκούρο θέμα: «Έτοιμο» γεμάτο navy (όχι λευκό μπλοκ, όχι γκρι με περίγραμμα) */
+[data-theme=dark] .tsone .tsdone,[data-theme=dark] .c3list .c3done{background:color-mix(in srgb,var(--sea) 55%,var(--surface));color:#fff;box-shadow:0 -10px 0 var(--bg),0 12px 0 var(--bg)}
+@media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .tsone .tsdone,:root:not([data-theme=light]):not([data-theme=sun]) .c3list .c3done{background:color-mix(in srgb,var(--sea) 55%,var(--surface));color:#fff;box-shadow:0 -10px 0 var(--bg),0 12px 0 var(--bg)} }
+.tsone .tsp-fish .tph,.tsone .tsp-fish .tph small{font:700 12px/1.3 var(--font);letter-spacing:.08em;color:var(--ink-2)}
+.tssame{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:42px} /* c3: μία γραμμή όπως το mockup */
+.c3badge{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:8px;background:color-mix(in srgb,var(--idx-low) 25%,var(--surface));color:var(--ink);font:700 13px/1.5 var(--font)}
+.c3list .c3q,.c3list .c3q:focus{border:1px solid var(--line)!important;box-shadow:none}
+.tsone .tssame,.tssame{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:42px;padding-right:12px}
+.tpair.tpdim{opacity:.78}
