@@ -11,7 +11,11 @@
    - Επαναφορά αντιγράφου: δεν ξαναζωντανεύει ό,τι σβήστηκε μετά το αντίγραφο, δεν πατά νεότερη έκδοση. */
 (function(root,factory){ if(typeof module==='object'&&module.exports) module.exports=factory(); else root.AKSync=factory(); })(this,function(){
 'use strict';
-var KINDS=['spots','trips','bites','tackle'], PAGE=1000, OVERLAP_MS=120000;
+var KINDS=['spots','trips','bites','tackle','vessels','gear'], PAGE=1000, OVERLAP_MS=120000;   /* m-fishctx-data: + σκάφη και ριξιές εργαλείων (όχι στις ρυθμίσεις: δεν τα σβήνει blob παλιού κινητού) */
+/* Σ6: όρια σκάφους — σε σύγκρουση κερδίζει το ΜΙΚΡΟΤΕΡΟ ανά πεδίο (η εφαρμογή δεν χαλαρώνει ποτέ μόνη της) */
+var LIMK=['wind','gust','wave'];
+function minLim(a,b){ a=a&&typeof a==='object'?a:null; b=b&&typeof b==='object'?b:null; if(!a) return b?Object.assign({},b):b; if(!b) return Object.assign({},a);
+  var o=Object.assign({},b,a); LIMK.forEach(function(k){ var x=+a[k], y=+b[k], ok1=a[k]!=null&&isFinite(x), ok2=b[k]!=null&&isFinite(y); if(ok1&&ok2) o[k]=Math.min(x,y); else if(ok2) o[k]=y; else if(ok1) o[k]=x; }); return o; }
 function num(v){ v=+v; return isFinite(v)?v:0; }
 function remoteU(x){ return num(x&&x.data&&x.data._u)||Date.parse(x&&x.updated_at)||0; }
 function dirtyRec(o){ return !!o&&(o._su===undefined||o._su===null||num(o._u)>num(o._su)); }
@@ -39,6 +43,9 @@ function mergeRow(st,x,opt){
     if(exp!=null){ var nowU=cur?num(cur._u):t?num(t.u):null; if(nowU!==exp) return {changed:false}; }
     return {changed:takeRemote(st,x,ru),took:true}; }
   if(!cur&&!t) return {changed:takeRemote(st,x,ru),took:true};
+  /* m-fishctx-data: ριξιά εργαλείου που σβήστηκε σε αυτό το κινητό δεν ξαναζωντανεύει (διπλό μήνυμα Garmin, ή γραμμή που ξανάστειλε παλιό κινητό)·
+     η διαγραφή ξαναστέλνεται (γίνεται «βρώμικη», με u μεγαλύτερο από του server) */
+  if(k==='gear'&&!cur&&t&&!x.deleted){ t.u=Math.max(num(t.u),ru)+1; delete t.su; return {changed:true}; }
   var localU=Math.max(cur?num(cur._u):0,t?num(t.u):0), localDel=!cur&&!!t, dirty=cur?dirtyRec(cur):dirtyTomb(t);
   if(!dirty){
     var same=cur?(num(cur._u)===ru&&!x.deleted):(num(t.u)===ru&&!!x.deleted);
@@ -46,6 +53,9 @@ function mergeRow(st,x,opt){
     return {changed:takeRemote(st,x,ru),took:true};
   }
   /* βρώμικη τοπική αλλαγή */
+  /* Σ6 (m-fishctx-data): το ίδιο σκάφος άλλαξε και εδώ και αλλού → κρατά τη νεότερη εγγραφή ΑΛΛΑ με τα μικρότερα όρια, και ξαναανεβαίνει */
+  if(k==='vessels'&&cur&&!x.deleted&&x.data&&ru!==localU){ var rw=ru>localU, win=rw?x.data:cur, los=rw?cur:x.data, rec=strip(win);
+    rec.id=x.id; rec.limits=minLim(win.limits,los.limits); rec._u=Math.max(ru,localU)+1; delete rec._su; a[i]=rec; if(ti>=0) st.tombs.splice(ti,1); return {changed:true,took:rw}; }
   if(ru>localU) return {changed:takeRemote(st,x,ru),took:true};
   if(ru===localU){
     if(!!x.deleted===localDel){ /* ίδια έκδοση και στις δύο πλευρές: σημειώνεται ως συγχρονισμένη */ if(cur) cur._su=ru; else t.su=ru; return {changed:true}; }
@@ -119,6 +129,6 @@ function pagePath(uid,cur,limit){
   return 'records?select=kind,id,data,deleted,updated_at&user_id=eq.'+encodeURIComponent(uid)+(f?'&'+f:'')+'&order=updated_at.asc,kind.asc,id.asc&limit='+(limit||PAGE);
 }
 function lastOf(rows){ var x=rows[rows.length-1]; return x?{ts:x.updated_at,kind:x.kind,id:x.id}:null; }
-return {KINDS:KINDS,PAGE:PAGE,OVERLAP_MS:OVERLAP_MS,remoteU:remoteU,dirtyRec:dirtyRec,dirtyTomb:dirtyTomb,nextU:nextU,strip:strip,mergeRow:mergeRow,mergePage:mergePage,
+return {KINDS:KINDS,minLim:minLim,PAGE:PAGE,OVERLAP_MS:OVERLAP_MS,remoteU:remoteU,dirtyRec:dirtyRec,dirtyTomb:dirtyTomb,nextU:nextU,strip:strip,mergeRow:mergeRow,mergePage:mergePage,
   collectOut:collectOut,markMissing:markMissing,wire:wire,markPushed:markPushed,restoreRec:restoreRec,afterFilter:afterFilter,startCursor:startCursor,safeCursor:safeCursor,pagePath:pagePath,lastOf:lastOf};
 });

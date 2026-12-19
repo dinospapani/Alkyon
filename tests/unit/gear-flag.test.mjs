@@ -56,7 +56,7 @@ test('the contribution sends the gear type as tech, so the server keeps it out o
 test('older catches without gt: the type comes from the gear item itself', () => {
   const B = app({ gear: [{ id: 'g7', type: 'trap', name: 'Ζεμπίλι 1', state: 'done', set: {}, haul: {} }] });
   const row = B.contrib._rowOf('b', fish({ tech: 'Ψάρεμα', gear: 'g7' }));
-  assert.equal(row.tech, 'Ζεμπίλι / παγίδα'); assert.ok(serverPassive(row));
+  assert.equal(row.tech, 'Κλουβί'); assert.ok(serverPassive(row));   /* m-fishctx-data (1.14.330): «Κλουβί» παντού· ο server το ξέρει ήδη ως παθητικό */
 });
 
 test('nothing changes for rod catches, or when the gear type cannot be found (the user\'s tech is sent as before)', () => {

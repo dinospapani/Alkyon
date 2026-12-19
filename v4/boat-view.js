@@ -34,8 +34,8 @@ function dueList(b,s){ var out=[];
 function inp(type,val,ph,on){ var i=h('input',{type:type,value:val==null?'':val,placeholder:ph||null}); if(type==='number'){ i.inputMode='decimal'; i.step='any'; i.min='0'; }
   i.addEventListener('change',function(){ on(type==='number'?(i.value===''?null:+i.value):i.value.trim()); }); return i; }
 function fld(label,input){ return h('label',{class:'fld'},h('span',{text:label}),input); }
-function saveB(b){ ls.set('alkyon-boat',b); }
-function saveS(s){ ls.set('alkyon-smart',s); }
+function saveB(b){ ls.set('alkyon-boat',b); try{ if(B.vessels) B.vessels.fromLocal(); }catch(e){} }   /* m-fishctx-data Σ4: η αλλαγή περνά στο ★ σκάφος */
+function saveS(s){ ls.set('alkyon-smart',s); try{ if(B.vessels) B.vessels.fromLocal(); }catch(e){} }
 
 /* λιμάνι, γραμμή επιστροφής, αυτονομία, αυτόματες προτάσεις, λίστα ελέγχου (κοινά με την κλασική: alkyon-smart) */
 function portCard(){

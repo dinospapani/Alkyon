@@ -325,12 +325,17 @@ function summary(s){
     if(b.miss){ mi++; return; } if(b.gear){ pn++; pkg+=b.rel?0:(+b.kg||0); return; } n++; kg+=b.rel?0:(+b.kg||0); if(b.species) sp[b.species]=(sp[b.species]||0)+1; });
   return {n:n,kg:Math.round(kg*10)/10,species:Object.keys(sp).sort(function(a,b){ return sp[b]-sp[a]; })[0]||'',miss:mi,pn:pn,pkg:Math.round(pkg*10)/10};
 }
-/* ολοκληρωμένα εργαλεία (δίχτυα κ.λπ.) μπαίνουν σύνοψη μέσα στην έξοδο, όπως στην κλασική */
-function gearCompact(tid){ var g=ls.get('alkyon-gear',null); if(!g||!Array.isArray(g.items)) return null; var out=[];
-  g.items.forEach(function(it){ if(it.state!=='done'||it.att) return; var n=0,kg=0; B.store.raw('bites').forEach(function(b){ if(b.gear===it.id&&!b.miss&&!B.pest(b)){ n+=Math.max(1,Math.floor(+b.cnt)||1); kg+=b.rel?0:(+b.kg||0); } });
+/* ολοκληρωμένα εργαλεία (δίχτυα κ.λπ.) μπαίνουν σύνοψη μέσα στην έξοδο, όπως στην κλασική.
+   m-fishctx-data (§18Β 8): μία ριξιά σε ΜΙΑ έξοδο. Μπαίνει: (α) όσες ανέβηκαν μέσα σε αυτή την έξοδο (att = id εξόδου, από το «Τέλος ανεβάσματος»), ή
+   (β) αν ισχύουν ΚΑΙ τα τρία: δεν έχει att, δεν έχει δική της έξοδο 'g'+id («Παλιά ρίψη» / ρολόι), και η ώρα ανεβάσματος είναι μέσα στην έξοδο. */
+function gearCompact(tid,sid,t0,t1){ var g=ls.get('alkyon-gear',null); if(!g||!Array.isArray(g.items)) return null; var out=[], own={}, lo=Math.floor((+t0||0)/60000)*60000;
+  B.store.raw('trips').forEach(function(t){ if(t&&!t.deleted&&/^g/.test(String(t.sid||''))) own[String(t.sid).slice(1)]=1; });
+  g.items.forEach(function(it){ if(it.state!=='done') return;
+    if(!(sid&&it.att===sid)){ if(it.att||own[it.id]) return; var hb=it.haul&&(it.haul.tb||it.haul.ta); if(!(hb&&lo&&t1&&hb>=lo&&hb<=t1)) return; }
+    var n=0,kg=0; B.store.raw('bites').forEach(function(b){ if(b.gear===it.id&&!b.miss&&!B.pest(b)){ n+=Math.max(1,Math.floor(+b.cnt)||1); kg+=b.rel?0:(+b.kg||0); } });
     var thin=function(p){ if(!p||p.length<=120) return p||[]; var k=Math.ceil(p.length/120); return p.filter(function(_,i){ return i%k===0||i===p.length-1; }); };
     out.push({id:it.id,type:it.type,name:it.name||it.type,set:{a:it.set.a||null,b:it.set.b,ta:it.set.ta,tb:it.set.tb,pts:thin(it.set.pts)},haul:it.haul?{a:it.haul.a,b:it.haul.b,ta:it.haul.ta,tb:it.haul.tb,pts:thin(it.haul.pts)}:null,n:n,kg:Math.round(kg*10)/10}); it.att=tid; });
-  if(out.length) ls.set('alkyon-gear',g); return out.length?out:null; }
+  if(out.length){ if(B.gearPut) B.gearPut(g); else ls.set('alkyon-gear',g); } return out.length?out:null; }   /* m-fishctx-data: και στις εγγραφές kind 'gear' */
 function back(endAt,merged){
   /* 1.14.83: πρώτα τα σημεία του native GPS (σβηστή οθόνη), μετά το κλείσιμο της διαδρομής */
   if(!merged&&NT()&&load().active){ var once=false, go=function(how){ if(once) return; once=true; endHow=how; back(endAt,true); }; endHow='';
@@ -346,8 +351,10 @@ function back(endAt,merged){
     var rec={prof:s.prof||(B.profBase?B.profBase():B.prof()),   /* trip-type: ο τύπος της εξόδου */target:s.target||null,targets:s.targets||null,sid:s.id,date:s.startDate||todayStr(),spot:s.route||'',tech:'',species:sm.species,count:sm.n,miss:sm.miss,kg:sm.kg,pn:sm.pn||0,pkg:sm.pkg||0,startMs:s.start,endMs:NOW,tz:-new Date(s.start||NOW).getTimezoneOffset(),tzn:B.tzh?B.tzh.zone().tzn:'' /* tz-history (§25) */,cond0:s.cond0||null,lat:pos?pos.lat:null,lon:pos?pos.lon:null,notes:T('Καταγράφηκε από Έναρξη/Τέλος εξόδου','Recorded from Start/End trip')};
     if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.trackT){ rec.trackT=tk.trackT; if(tk.trackW) rec.trackW=tk.trackW; } if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
     var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure;
+    /* m-fishctx-data: πλαίσιο ψαρέματος (ΠΟΥ/ΑΠΟ ΠΟΥ/ΠΩΣ) δίπλα στο prof· σε βάρκα το σκάφος που ισχύει και αντίγραφό του (Σ8/Σ9). Το prof μένει όπως ήταν. */
+    try{ if(B.fishCtx){ var vm=rec.prof==='boat'&&B.vessels?B.vessels.forTime(s.start):null; if(vm&&vm.kind==='shore') vm=null; B.fishCtx.stamp(rec,{vesselId:vm?vm.id:null,src:s.fromWatch?'watch':'prof'}); if(vm) rec.vesselSnap=B.vessels.snapOf(vm.id); } }catch(e){}
     if(Array.isArray(s.tkLoss)&&s.tkLoss.length) rec.tkLoss=s.tkLoss.slice();   /* tackle-loss: οι απώλειες της εξόδου μένουν στην εγγραφή της */ /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
-    var id=B.store.save('trips',rec,{retry:function(){ keep(); }}); if(!id) return; /* m-store-guard: «Δοκίμασε ξανά» ξαναγράφει την έξοδο (η διαδρομή μένει στη μνήμη) */ var gc=gearCompact(id); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
+    var id=B.store.save('trips',rec,{retry:function(){ keep(); }}); if(!id) return; /* m-store-guard: «Δοκίμασε ξανά» ξαναγράφει την έξοδο (η διαδρομή μένει στη μνήμη) */ var gc=gearCompact(id,s.id,s.start,NOW); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
     /* 1.6.1: πρώτα τα ψάρια χωρίς είδος (ένα πάτημα το καθένα), μετά η ερώτηση για τη θάλασσα */
     /* trip-summary (§16): στο τέλος των ερωτήσεων, η «Σύνοψη εξόδου» (Τι δούλεψε / Τι δεν δούλεψε / Τι να δοκιμάσεις) */
