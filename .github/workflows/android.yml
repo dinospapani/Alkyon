@@ -65,7 +65,17 @@ jobs:
       - name: Αρχεία εφαρμογής → www → android
         run: |
           node tools/build-web.mjs www --native
-          npx cap sync android
+      - name: Minify .js (terser) στο www — m-protect-min (Dinos 19/12 07:30): ο κώδικας της εφαρμογής χωρίς σχόλια/αναγνώσιμα ονόματα
+        run: |
+          npm i --no-save --no-audit --no-fund terser@5.51.4
+          node tools/minify-web.mjs www
+          # έλεγχος σύνταξης όλων των .js μετά το minify — αν κάτι χάλασε, δεν χτίζεται
+          find www -name '*.js' -print0 | xargs -0 -n1 node --check
+          # τα σχόλια του κώδικα δεν πρέπει να υπάρχουν πια στο πακέτο (δείγμα από το v4/store.js)
+          if grep -q 'σταδιακός συγχρονισμός' www/v4/store.js; then echo "::error::σχόλια έμειναν στο www"; exit 1; fi
+          if find www -name '*.map' | grep -q .; then echo "::error::source maps στο www"; exit 1; fi
+      - name: www → android
+        run: npx cap sync android
 
       - name: Κλειδί υπογραφής
         id: ks

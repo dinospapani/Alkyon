@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Alkyon · μικραίνει τα .js της ιστοσελίδας ΜΟΝΟ στο αντίγραφο ανεβάσματος (dist/web), με terser.
    node tools/minify-web.mjs dist/web
-   Το repo μένει αναγνώσιμο. Οι εφαρμογές Android/iOS (www) δεν αγγίζονται.
+   Το repo μένει αναγνώσιμο. m-protect-min (19/12/2026): και οι εφαρμογές Android/iOS (node tools/minify-web.mjs www, στα android.yml/ios.yml).
    - sw.js και version.js μένουν όπως είναι (ο έλεγχος μετά το ανέβασμα διαβάζει την έκδοση από το version.js,
      και τα tests διαβάζουν το sw.js ως κείμενο).
    - Τα ονόματα στο πάνω επίπεδο δεν αλλάζουν (τα αρχεία μοιράζονται globals: window.AK, AlkyonNav κ.λπ.).
