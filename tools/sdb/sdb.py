@@ -31,7 +31,7 @@ def log(*a):
 # ---------- 1. Sentinel-2 ----------
 def s2_items():
     body = {'collections': ['sentinel-2-l2a'], 'bbox': [W, S, E, N], 'limit': 100,
-            'datetime': '2023-05-15T00:00:00Z/2025-10-15T00:00:00Z',
+            'datetime': os.environ.get('SDB_DATES') or '2023-05-15T00:00:00Z/2025-10-15T00:00:00Z',  # 19/12: 2ο πέρασμα με νεότερες λήψεις
             'query': {'eo:cloud_cover': {'lt': 5}}}
     r = requests.post('https://earth-search.aws.element84.com/v1/search', json=body, timeout=60); r.raise_for_status()
     it = [f for f in r.json()['features'] if 5 <= int(f['properties']['datetime'][5:7]) <= 10]

@@ -99,10 +99,30 @@ def main():
             with open(o, 'a') as f:
                 f.write('cc=' + cc + '\n'); f.write('cells=' + json.dumps(pick) + '\n'); f.write('left=' + str(left) + '\n')
         return
+    # 19/12 (Dinos «θα τα ξαναπεράσεις;»): δεύτερο πέρασμα για κελιά που ΣΧΕΔΟΝ πέρασαν — λίγα σημεία ελέγχου, χωρίς λέιζερ,
+    # ή RMSE ≤ 3 m — με περισσότερες και νεότερες λήψεις (καλοκαίρια 2023–2026) και ό,τι νέο λέιζερ έβγαλε η NASA. Μία φορά ανά κελί.
+    for area in Q['areas']:
+        cc = area['cc']; d = os.path.join(HERE, cc)
+        cells = load(os.path.join(d, 'cells.json'), None) or []
+        prog = load(os.path.join(d, 'progress.json'), {})
+        def ok(c):
+            v = prog.get(c['id'], {})
+            if v.get('st') != 'fail' or v.get('try', 1) >= 2: return False
+            r = v.get('rmse'); w = v.get('why') or ''
+            return w in ('λίγα σημεία ελέγχου', 'χωρίς σημεία λέιζερ') or (isinstance(r, (int, float)) and r <= 3.0)
+        cand = [c for c in cells if ok(c)]
+        if not cand: continue
+        pick = cand[:BATCH]; left = len(cand) - len(pick)
+        print(cc, ': 2ο πέρασμα', len(pick), '· μένουν', left, flush=True)
+        o = os.environ.get('GITHUB_OUTPUT')
+        if o:
+            with open(o, 'a') as f:
+                f.write('cc=' + cc + '\n'); f.write('cells=' + json.dumps(pick) + '\n'); f.write('left=' + str(left) + '\n'); f.write('pass2=1\n')
+        return
     o = os.environ.get('GITHUB_OUTPUT')
     if o:
         with open(o, 'a') as f: f.write('cc=\ncells=[]\nleft=0\n')
-    print('όλες οι περιοχές τελείωσαν')
+    print('όλες οι περιοχές τελείωσαν (και το 2ο πέρασμα)')
 
 
 if __name__ == '__main__':

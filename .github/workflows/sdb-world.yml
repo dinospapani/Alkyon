@@ -44,6 +44,7 @@ jobs:
       cc: ${{ steps.p.outputs.cc }}
       cells: ${{ steps.p.outputs.cells }}
       left: ${{ steps.p.outputs.left }}
+      pass2: ${{ steps.p.outputs.pass2 }}
     steps:
       - uses: actions/checkout@v5
         with: { ref: sdb-world }
@@ -81,6 +82,8 @@ jobs:
           SDB_ID: ${{ matrix.c.id }}
           SDB_BBOX: ${{ matrix.c.bbox }}
           SDB_CC: ${{ needs.plan.outputs.cc }}
+          SDB_DATES: ${{ needs.plan.outputs.pass2 == '1' && '2023-05-15T00:00:00Z/2026-10-15T00:00:00Z' || '' }}
+          SDB_MAX_SCENES: ${{ needs.plan.outputs.pass2 == '1' && '20' || '14' }}
         run: python3 tools/sdb/sdb.py || echo "::warning::κελί ${{ matrix.c.id }} απέτυχε"
       - uses: actions/upload-artifact@v4
         if: always()
