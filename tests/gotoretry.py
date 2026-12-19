@@ -9,10 +9,18 @@ def goto_net(e):
     return n=='TimeoutError' or ('Timeout' in m and 'exceeded' in m) or 'net::ERR_' in m
 def goto_wrap(pg):
     orig=pg.goto
+    pend={}
+    try:   # ποια αιτήματα έμειναν ανοιχτά όταν λήγει ο χρόνος (διάγνωση, όπως το _goto_diag του m-timeline)
+        pg.on('request',lambda r: pend.__setitem__(id(r),r.url)); pg.on('requestfinished',lambda r: pend.pop(id(r),None)); pg.on('requestfailed',lambda r: pend.pop(id(r),None))
+    except Exception: pass
     def goto(url,*a,**kw):
         try: return orig(url,*a,**kw)
         except Exception as e:
             if not goto_net(e): raise
-            GOTO_RETRY.append(str(url)[:120]); print('  goto retry ('+type(e).__name__+'): '+str(url)[:120]+' · '+str(e).splitlines()[0][:120])
+            op=[u[-70:] for u in list(pend.values())[:8]]
+            GOTO_RETRY.append(str(url)[:120]); print('  goto retry ('+type(e).__name__+'): '+str(url)[:120]+' · '+str(e).splitlines()[0][:120]+' · ανοιχτά: '+repr(op))
+            # CI 50512903552: ξανά με «load» κόλλησε πάλι στο ίδιο ανοιχτό αίτημα → η επανάληψη περιμένει το DOM (όπως το _goto_diag)·
+            # οι έλεγχοι από κάτω έχουν ούτως ή άλλως τη δική τους αναμονή
+            kw=dict(kw); kw['wait_until']='domcontentloaded'
             return orig(url,*a,**kw)
     pg.goto=goto; return pg
