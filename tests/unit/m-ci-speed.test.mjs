@@ -31,3 +31,15 @@ test('goto: δύο timeouts στη σειρά → αποτυγχάνει (όχι
 test('goto: άλλο σφάλμα (όχι timeout/δίκτυο) → καμία επανάληψη', () => {
   assert.deepEqual(py(FAKE + `print(json.dumps(run([Error('Target page, context or browser has been closed')])))`), ['raised:Error', 1, 0]);
 });
+test('goto: η επανάληψη περιμένει το DOM (domcontentloaded), όχι ξανά το «load» που κόλλησε', () => {
+  const r = py(`import gotoretry as G
+class TimeoutError(Exception): pass
+kws=[]
+class P:
+    def goto(self,url,**kw):
+        kws.append(kw.get('wait_until'))
+        if len(kws)==1: raise TimeoutError('Timeout 30000ms exceeded')
+        return 'ok'
+pg=G.goto_wrap(P()); G.GOTO_RETRY.clear(); print(json.dumps([pg.goto('http://x/'), kws]))`);
+  assert.deepEqual(r, ['ok', [null, 'domcontentloaded']]);
+});
