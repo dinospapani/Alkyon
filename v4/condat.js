@@ -102,10 +102,12 @@ setTimeout(fillPending,20000);
    ΚΑΝΟΝΑΣ ML: pre/aft και όλες οι συνθήκες ψαριού δεν γίνονται ποτέ features του μοντέλου «≥ 1 ψάρι». */
 var OC_GV=1, OC_BATCH=8, OC_GAP=900;
 function ocAge(ms){ return Date.now()-ms; }
+/* m-wave-1a #2 (review ChatGPT): ΧΩΡΙΣ γέμισμα κενών. Αν λείπει μία από τις δύο ώρες, τιμή μόνο όταν η ζητούμενη στιγμή είναι ακριβώς η ώρα που υπάρχει·
+   αλλιώς null (πριν επέστρεφε την άλλη ώρα, ακόμη και σε ακριβή ώρα με null → «επινοημένος» άνεμος σε ώρα χωρίς δεδομένα). */
 function ocLerp(ts,vs,ms){ /* ts: ms ανά ώρα (αύξουσα), vs: τιμές · γραμμική παρεμβολή στο ms */
-  for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null) return b; if(b==null) return a; var f=(ms-ts[i])/(ts[i+1]-ts[i]); return a+(b-a)*f; } }
+  for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null||b==null){ if(a!=null&&ms===ts[i]) return a; if(b!=null&&ms===ts[i+1]) return b; return null; } var f=(ms-ts[i])/(ts[i+1]-ts[i]); return a+(b-a)*f; } }
   return null; }
-function ocLerpDir(ts,vs,ms){ for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null) return b; if(b==null) return a; var d=((b-a+540)%360)-180, f=(ms-ts[i])/(ts[i+1]-ts[i]); return ((a+d*f)%360+360)%360; } } return null; }
+function ocLerpDir(ts,vs,ms){ for(var i=0;i<ts.length-1;i++){ if(ts[i]<=ms&&ts[i+1]>=ms){ var a=num(vs[i]), b=num(vs[i+1]); if(a==null||b==null){ if(a!=null&&ms===ts[i]) return a; if(b!=null&&ms===ts[i+1]) return b; return null; } var d=((b-a+540)%360)-180, f=(ms-ts[i])/(ts[i+1]-ts[i]); return ((a+d*f)%360+360)%360; } } return null; }
 function ocRange(ts,vs,t0,t1){ var o=[]; for(var i=0;i<ts.length;i++){ if(ts[i]>=t0&&ts[i]<=t1&&num(vs[i])!=null) o.push(vs[i]); } return o; }
 function ocMax(a){ return a.length?Math.max.apply(null,a):null; }
 function ocMean(a){ return a.length?a.reduce(function(s,x){ return s+x; },0)/a.length:null; }
@@ -185,6 +187,11 @@ try{ window.addEventListener('online',function(){ setTimeout(function(){ ocRun()
 setInterval(function(){ if(!document.hidden) ocRun(); },30*60000);   /* νέα ψάρια: τα «μετά» όταν περάσουν οι 6 ώρες */
 B.oldCond={list:ocList,one:ocOne,run:ocRun,compute:ocCompute,lerp:ocLerp,lerpDir:ocLerpDir,want:ocWant,GV:OC_GV};
 
+/* m-wave-1a #2: ΚΟΙΝΗ αξιολόγηση ποιότητας του κύματος ενός ψαριού, για κάθε μελλοντική μάθηση/αξιολόγηση κύματος (καμία δεν το διαβάζει ακόμα):
+   'ok' = εκτίμηση ακτής με έκδοση αλγορίθμου · 'potential_cache_conflict' = waveSpot χωρίς walg (1.14.283 ως το m-wave-1a) · 'no_local' = ελλιπή τοπικά δεδομένα ·
+   'model' = μόνο μοντέλο (χωρίς πλακίδιο ακτής) · 'none' = χωρίς κύμα. Μόνο το 'ok' επιτρέπεται για αξιολόγηση της εκτίμησης ακτής. */
+function waveQ(c){ if(!c||c.waveSpot==null) return 'none'; if(c.waveSrc==='coast'&&!c.walg) return 'potential_cache_conflict'; if(c.waveNoLocal) return 'no_local'; if(c.waveSrc!=='coast') return 'model'; return 'ok'; }
+B.condWaveQ=waveQ;
 B.condAt=condAt; B.condNow=condNow; B.condFill=condFill; B.condFillPending=fillPending; B.condKeys=CK;
 B._condMem=function(){ return mem; }; /* για τα tests */
 })();

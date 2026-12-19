@@ -716,14 +716,17 @@ function pullRefresh(page,ind,go){ var y0=null, d=0;
   page.addEventListener('touchend',function(){ if(y0!=null&&d>70){ ind.textContent=T('Ανανέωση…','Refreshing…'); go(); } else { ind.classList.remove('on'); ind.textContent=''; } y0=null; d=0; },{passive:true}); }
 /* m-fc-fix2 #2: τα όρια κύματος ελέγχονται με το ΙΔΙΟ κύμα που φαίνεται (στο σημείο × διόρθωσή σου, waveOf).
    Μόνο αυστηρότερα: αν το κύμα που φαίνεται είναι πάνω από το όριο, η ώρα γίνεται «εκτός ορίων»· ποτέ το αντίθετο. Ο Δείκτης (q.score) δεν αλλάζει. */
-/* m-wave-1a (κοινό σχέδιο Claude + ChatGPT, Dinos 19/12 22:34): η τιμή ελέγχου ορίων ανά ώρα, πάντα ΜΟΝΟ αυστηρότερη:
-   - το κύμα που φαίνεται (στο σημείο × διόρθωσή σου)·
-   - σκάφος: και το ΩΜΟ κύμα ανοιχτά (η βάρκα περνά από εκεί)· ακτή/ψαροντούφεκο: και η ΣΥΝΤΗΡΗΤΙΚΗ τιμή σημείου (cons), όπως εγκρίθηκε στο Β.4·
-   - η διόρθωση του χρήστη (waveFactor < 1) δεν χαλαρώνει ποτέ τον έλεγχο: χωρίς τοπική εκτίμηση κρίνει το κύμα ÷ f (το ωμό). */
+/* m-wave-1a (κοινό σχέδιο Claude + ChatGPT, Dinos 19/12 22:34· 2ο commit μετά το review του ChatGPT στο 9d9f18f): η τιμή ελέγχου ορίων ανά ώρα,
+   πάντα ΜΟΝΟ αυστηρότερη. Κοινός κανόνας ωμών/διορθωμένων τιμών (ίδιος με το shelOk): για κάθε τιμή v, και v και v×f.
+   - ακτή/ψαροντούφεκο: max(spot, spot×f, cons, cons×f)·
+   - σκάφος: max(open, open×f, spot, spot×f, cons, cons×f) (η βάρκα περνά από τα ανοιχτά, αλλά και το τοπικό μπορεί να είναι μεγαλύτερο)·
+   - χωρίς τοπική εκτίμηση: το κύμα της πρόγνωσης και, με f<1, και το ωμό (κύμα ÷ f).
+   Η διόρθωση του χρήστη (waveFactor) δεν χαλαρώνει ποτέ τον έλεγχο. */
+function vv(a,v,f){ if(typeof v==='number'&&isFinite(v)){ a.push(v); if(f>0&&isFinite(f)) a.push(v*f); } }
 function safeV(q,fc){ var v=wvV(q,fc), w=wvQ(q,fc), f=wvF(), a=[];
   if(v!=null) a.push(v);
-  if(w){ if(B.prof()==='boat'){ if(w.open!=null) a.push(w.open); } else if(w.cons!=null) a.push(w.cons); else if(w.spot!=null) a.push(w.spot); }
-  else if(f>0&&f<1){ var q0=q.waveOff!=null?q.waveOff:q.wave; if(q0!=null) a.push(q0/f); }
+  if(w){ vv(a,w.spot,f); vv(a,w.cons,f); if(B.prof()==='boat') vv(a,w.open,f); }
+  else { var q0=q.waveOff!=null?q.waveOff:q.wave; if(q0!=null){ a.push(q0); if(f>0&&f<1) a.push(q0/f); } }
   return a.length?Math.max.apply(null,a):null; }
 function wvGate(fc){ if(!fc||!fc.days||B.prof()==='lake') return; var L=LIM();
   var NS=B.nightStrict&&B.nightStrict()&&B.nightLims?B.nightLims(L):null; /* m-fc-fish: προαιρετικά αυστηρότερα όρια τη νύχτα (κλειστό από προεπιλογή) */
@@ -739,18 +742,20 @@ function wvGate(fc){ if(!fc||!fc.days||B.prof()==='lake') return; var L=LIM();
 B.fcWvGate=wvGate;
 /* m-wave-1a: γιατί μια ώρα είναι εκτός ορίων, με τα ενεργά όρια της ώρας (και της νύχτας): 'storm' · 'wind' · 'gust' · 'wave_spot' (και στο σημείο) ·
    'wave_open' (μόνο ανοιχτά) · 'other' (άγνωστη αιτία). Πριν η πύλη ξαναδιάβαζε τα ημερήσια όρια και έβγαζε ⚠ και όταν έφταιγε ο νυχτερινός άνεμος. */
-function gateWhy(q,fc){ var lim=q._lim||LIM(), r=[], w=wvQ(q,fc), f=wvF();
-  if(q.code!=null&&q.code>=95) r.push('storm'); if(q.wind!=null&&q.wind>lim.wind) r.push('wind'); if(q.gust!=null&&q.gust>lim.gust) r.push('gust');
-  var off=Math.max(w&&w.open!=null?w.open:-1,q.wave!=null?q.wave:-1, f>0&&f<1&&q.wave!=null?q.wave/f:-1);
-  if(w&&w.src==='coast'&&w.cons!=null&&Math.max(w.cons,w.cons*f)>lim.wave+1e-9) r.push('wave_spot'); else if(off>lim.wave+1e-9) r.push('wave_open');
+function gateWhy(q,fc){ var lim=q._lim||LIM(), r=[], w=wvQ(q,fc), f=wvF(), m=function(v){ return typeof v==='number'&&isFinite(v)?Math.max(v,v*f):-1; };
+  if(q.code!=null&&q.code>=95) r.push('storm'); if(q.wind==null) r.push('wind_unknown'); else if(q.wind>lim.wind) r.push('wind'); if(q.gust!=null&&q.gust>lim.gust) r.push('gust');
+  var off=Math.max(w?m(w.open):-1,q.wave!=null?q.wave:-1,f>0&&f<1&&q.wave!=null?q.wave/f:-1);
+  if(w&&w.src==='coast'&&Math.max(m(w.cons),m(w.spot))>lim.wave+1e-9) r.push('wave_spot'); else if(off>lim.wave+1e-9) r.push('wave_open');
   if(!r.length) r.push('other'); return r; }
-/* είδος τόπου για σκάφος: GPS/λιμάνι/πόλη κρίνονται ανοιχτά· μόνο επιλεγμένο σημείο στη θάλασσα (καρφίτσα πρόγνωσης, ή αποθηκευμένο σημείο ≥ 0,5 km από την ακτή) μπορεί να πάρει ⚠ */
-function seaPlace(p,w){ if(!p||p.gps||p.id==='gps') return false; if(B.fcpIs&&B.fcpIs(p)) return true; return !!(w&&w.distKm!=null&&w.distKm>=0.5); }
-/* ⚠ μόνο όταν: η ΜΟΝΑΔΙΚΗ αιτία είναι το κύμα ανοιχτά · υπάρχει έγκυρη εκτίμηση ακτής (όχι ελλιπή δεδομένα, όχι πιθανή θραύση, γνωστό βάθος ≥ 5 m) ·
-   η συντηρητική τιμή (και × διόρθωση) είναι μέσα στο όριο · σκάφος: ο τόπος είναι επιλεγμένο σημείο στη θάλασσα. Ποτέ πράσινο λόγω τόπου. */
+/* είδος τόπου για σκάφος (m-wave-1a #2): ⚠ ΜΟΝΟ για καρφίτσα πρόγνωσης (kind 'fcpoint') που είναι σε θαλάσσιο κελί ακτής (src 'coast').
+   GPS, λιμάνι, πόλη, αποθηκευμένος τόπος χωρίς ρητό τύπο: όχι. (Ρητός τύπος «σημείο στη θάλασσα» για αποθηκευμένους τόπους: επόμενο βήμα.) */
+function seaPlace(p,w){ if(!p||p.gps||p.id==='gps'||(p.kind&&p.kind!=='fcpoint')) return false; return !!(B.fcpIs&&B.fcpIs(p)&&w&&w.src==='coast'); }
+/* ⚠ μόνο με ΘΕΤΙΚΑ επιβεβαιωμένη ποιότητα: εκτίμηση ακτής · breaking===false · depthQ==='emodnet' (γνωστό βάθος ≥ 5 m) · πλήρης διάρκεια ανέμου ·
+   όχι ελλιπή δεδομένα · max(cons, cons×f, spot, spot×f) ≤ όριο < ανοιχτά · σκάφος: επιλεγμένο σημείο στη θάλασσα. Ποτέ πράσινο λόγω τόπου. */
 function shelOk(q,fc){ var lim=q._lim||LIM(), w=wvQ(q,fc), f=wvF();
-  if(!w||w.src!=='coast'||w.nolocal||w.breaking||w.depthQ==='unknown'||w.depthQ==='shallow'||w.cons==null||w.open==null) return false;
-  if(Math.max(w.cons,w.cons*f)>lim.wave+1e-9||!(w.open>lim.wave)) return false;
+  if(!w||w.src!=='coast'||w.nolocal===true||w.breaking!==false||w.depthQ!=='emodnet'||(w.durQ&&w.durQ!=='complete')) return false;
+  if(typeof w.cons!=='number'||typeof w.spot!=='number'||typeof w.open!=='number') return false;
+  if(Math.max(w.cons,w.cons*f,w.spot,w.spot*f)>lim.wave+1e-9||!(w.open>lim.wave)) return false;
   return B.prof()!=='boat'||seaPlace(st.place,w); }
 function gateOf(q,fc){ if(!q) return 'ok'; if(q.safe!==false) return 'ok'; var r=gateWhy(q,fc);
   return r.length===1&&r[0]==='wave_open'&&shelOk(q,fc)?'shel':'no'; }

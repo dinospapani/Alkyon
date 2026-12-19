@@ -123,7 +123,7 @@ function gateBox(o) {
     today: () => '2026-12-19', nowHr: () => 0, bestRun: () => null, Math, Date, JSON, isFinite };
   vm.createContext(box);
   const names = ['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf'];
-  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
+  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
   vm.runInContext(names.map(n => fnSrc(FV, n)).join('\n'), box);
   return box;
 }
@@ -139,14 +139,14 @@ test('πύλη: ακτή, κύμα που φαίνεται 0,95 αλλά συν�
   b.wvGate(fc); assert.equal(q.safe, false);
 });
 test('πύλη: σκάφος με τόπο GPS → ⛔ (κρίνει το ανοιχτά)· με επιλεγμένο σημείο στη θάλασσα → ⚠, ποτέ πράσινο', () => {
-  const w = { src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, distKm: 1.5, depth: 30 };
+  const w = { src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, distKm: 1.5, depth: 30, breaking: false, depthQ: 'emodnet', durQ: 'complete' };
   const mk = place => { const b = gateBox({ w, place, night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 1.3, safe: false, code: 0 }, fc = { tz: 0, days: [day(q)] }; b.wvGate(fc); return [q.safe, b.gateOf(q, fc)]; };
   assert.deepEqual(mk({ id: 'gps', gps: true, lat: 35.07, lon: 32.35 }), [false, 'no']);
   assert.deepEqual(mk({ id: 'p1', kind: 'fcpoint', lat: 35.07, lon: 32.35 }), [false, 'shel']);
 });
 test('πύλη: χωρίς ⚠ όταν υπάρχει πιθανή θραύση ή ελλιπή τοπικά δεδομένα', () => {
-  for (const extra of [{ breaking: true }, { nolocal: true }]) {
-    const w = Object.assign({ src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, distKm: 1.5, depth: 30 }, extra);
+  for (const extra of [{ breaking: true }, { nolocal: true }, { breaking: undefined }, { depthQ: undefined }, { depthQ: 'shallow' }, { durQ: 'missing_gap' }]) {
+    const w = Object.assign({ src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, distKm: 1.5, depth: 30, breaking: false, depthQ: 'emodnet', durQ: 'complete' }, extra);
     const b = gateBox({ w, night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 1.3, safe: false, code: 0 }, fc = { tz: 0, days: [day(q)] };
     b.wvGate(fc); assert.equal(b.gateOf(q, fc), 'no', JSON.stringify(extra));
   }
@@ -188,4 +188,68 @@ test('cond: νέο ψάρι κρατά την έκδοση αλγορίθμου 
   assert.match(SRC('v4/condat.js'), /walg/);
   const f = omFake(), b = waveBox(f); const r = await b.AK.waveAt(34.735, 32.435, f.now);
   assert.equal(r.alg, b.AlkyonSeaCore.ALG); assert.ok(b.AlkyonSeaCore.ALG);
+});
+
+/* ---------- 2ο commit: review του ChatGPT στο 9d9f18f (Alkyon-review-9d9f18f) ---------- */
+test('cache (review 9d9f18f): δύο σημεία 18 m μακριά, σε διαφορετικά κελιά, ίδιο κλειδί 3 δεκαδικών → το καθένα τη δική του τιμή', async () => {
+  const A = [34.735, 32.4399], Bp = [34.735, 32.4401];
+  async function one(p) { const f = omFake(), b = waveBox(f); return (await b.AK.waveAt(p[0], p[1], f.now)).spot; }
+  const a0 = await one(A), b0 = await one(Bp);
+  assert.ok(Math.abs(a0 - b0) > 0.2, a0 + ' / ' + b0);
+  for (const order of [[A, Bp], [Bp, A]]) {
+    const f = omFake(), b = waveBox(f), res = {};
+    for (const p of order) res[p.join()] = (await b.AK.waveAt(p[0], p[1], f.now)).spot;
+    assert.equal(res[A.join()], a0); assert.equal(res[Bp.join()], b0);
+    assert.equal(b.AK.waveNow(A[0], A[1], f.now).spot, a0); assert.equal(b.AK.waveNow(Bp[0], Bp[1], f.now).spot, b0);
+    /* και ένα μόνο αίτημα στο Open-Meteo για τα δύο σημεία (ίδιο αίτημα 3 δεκαδικών) */
+    assert.equal(f.calls.filter(u => /marine-api/.test(u)).length, 1);
+  }
+});
+test('διάρκεια (review 9d9f18f): αν λείπει η ώρα t−1 του ανέμου, η συντηρητική τιμή δεν πέφτει (ποτέ ευνοϊκότερη ένδειξη)', async () => {
+  const P = [34.735, 32.4401], opt = { windKn: 18, windDir: 270, open: 0.8, swH: 0.2, swDir: 270, swPer: 7 };
+  const f1 = omFake(opt), b1 = waveBox(f1), full = await b1.AK.waveAt(P[0], P[1], f1.now);
+  /* ίδιο, αλλά η ώρα t−1 h λείπει από τον άνεμο */
+  const f2 = omFake(opt), b2 = waveBox((u) => { const r = f2(u); if (!/api\.open-meteo\.com\/v1\/forecast/.test(String(u))) return r;
+    return r.then(x => ({ ok: true, status: 200, json: () => x.json().then(j => { const k = j.hourly.time.indexOf(new Date(f2.now - HOUR).toISOString().slice(0, 16)); j.hourly.wind_speed_10m[k] = null; j.hourly.wind_direction_10m[k] = null; return j; }) })); });
+  const gap = await b2.AK.waveAt(P[0], P[1], f2.now);
+  assert.equal(full.durQ, 'complete'); assert.equal(gap.durQ, 'missing_gap');
+  assert.ok(gap.cons >= full.cons - 1e-9, 'cons με κενό ' + gap.cons + ' ≥ πλήρες ' + full.cons);
+  assert.ok(gap.hi >= full.hi - 1e-9, 'hi με κενό ' + gap.hi + ' ≥ πλήρες ' + full.hi);
+});
+test('ελλιπή arrays (review 9d9f18f): απάντηση ανέμου χωρίς wind_direction_10m → καμία εξαίρεση JS, τιμή μοντέλου', async () => {
+  const f = omFake(), b = waveBox((u) => { const r = f(u); if (!/api\.open-meteo\.com\/v1\/forecast/.test(String(u))) return r;
+    return r.then(x => ({ ok: true, status: 200, json: () => x.json().then(j => { delete j.hourly.wind_direction_10m; return j; }) })); });
+  const r = await b.AK.waveAt(34.735, 32.435, f.now);
+  assert.equal(r.src, 'model'); assert.equal(r.spot, 1.6); assert.equal(r.nolocal, true);
+});
+test('safeV (review 9d9f18f): σκάφος f<1 κρατά και το ωμό σημείο· ακτή f>1 κρατά και cons×f', () => {
+  const day1 = q => ({ date: '2026-12-19', rise: 6 * 60, set: 17 * 60, safe: true, win: null, best: 50, hours: [q] });
+  const b1 = gateBox({ w: { src: 'coast', open: 0.9, spot: 1.1, cons: 1.3, hi: 1.2 }, f: 0.875, night: false }), q1 = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 0.9, safe: true, code: 0 };
+  b1.wvGate({ tz: 0, days: [day1(q1)] }); assert.equal(q1.safe, false, 'σκάφος');
+  const b2 = gateBox({ w: { src: 'coast', open: 0.9, spot: 0.85, cons: 0.96, hi: 0.9 }, f: 1.1, prof: 'shore', night: false }), q2 = { hr: 10, t: '2026-12-19T10:00', wind: 8, gust: 10, wave: 0.85, safe: true, code: 0 };
+  b2.wvGate({ tz: 0, days: [day1(q2)] }); assert.equal(q2.safe, false, 'ακτή');
+});
+test('seaPlace (review 9d9f18f): τόπος kind=port ή αποθηκευμένος χωρίς τύπο → όχι ⚠ για σκάφος· άγνωστος άνεμος → όχι ⚠', () => {
+  const w = { src: 'coast', open: 1.3, spot: 0.3, cons: 0.5, hi: 0.4, distKm: 1.0, depth: 30, breaking: false, depthQ: 'emodnet', durQ: 'complete' };
+  const mk = (place, wind) => { const b = gateBox({ w, place, night: false }), q = { hr: 10, t: '2026-12-19T10:00', wind, gust: 10, wave: 1.3, safe: false, code: 0 }, fc = { tz: 0, days: [day(q)] }; b.wvGate(fc); return b.gateOf(q, fc); };
+  assert.equal(mk({ id: 'port', kind: 'port', lat: 35, lon: 32 }, 8), 'no');
+  assert.equal(mk({ id: 'p7', name: 'Λατσί', lat: 35, lon: 32 }, 8), 'no');
+  assert.equal(mk({ id: 'p1', kind: 'fcpoint', lat: 35, lon: 32 }, null), 'no');
+  assert.equal(mk({ id: 'p1', kind: 'fcpoint', lat: 35, lon: 32 }, 8), 'shel');
+});
+test('ocLerp/ocLerpDir (review 9d9f18f): κενό δεν γεμίζει με την άλλη ώρα· σε ακριβή ώρα με τιμή, η τιμή', () => {
+  const C = SRC('v4/condat.js'), box = { Math, isFinite }; vm.createContext(box);
+  vm.runInContext(fnSrc(C, 'num') + '\n' + fnSrc(C, 'ocLerp') + '\n' + fnSrc(C, 'ocLerpDir'), box);
+  const ts = [0, HOUR, 2 * HOUR];
+  assert.equal(box.ocLerp(ts, [10, null, 20], HOUR), null); assert.equal(box.ocLerp(ts, [10, null, 20], HOUR / 2), null);
+  assert.equal(box.ocLerp(ts, [10, null, 20], 0), 10); assert.equal(box.ocLerp(ts, [10, 20, 30], HOUR / 2), 15);
+  assert.equal(box.ocLerpDir(ts, [350, null, 10], HOUR), null); assert.equal(box.ocLerpDir(ts, [350, 10, 30], HOUR / 2), 0);
+});
+test('condWaveQ (review 9d9f18f): waveSpot χωρίς walg = potential_cache_conflict· μόνο το ok επιτρέπεται για αξιολόγηση', () => {
+  const C = SRC('v4/condat.js'), box = {}; vm.createContext(box); vm.runInContext(fnSrc(C, 'waveQ'), box);
+  assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast' }), 'potential_cache_conflict');
+  assert.equal(box.waveQ({ waveSpot: 0.4, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a' }), 'ok');
+  assert.equal(box.waveQ({ waveSpot: 0.9, waveOpen: 0.9, waveSrc: 'coast', walg: 'w1a', waveNoLocal: true }), 'no_local');
+  assert.equal(box.waveQ({ waveSpot: 0.9, waveOpen: 0.9, waveSrc: 'model', walg: 'w1a' }), 'model');
+  assert.equal(box.waveQ({}), 'none'); assert.match(C, /B\.condWaveQ=waveQ/);
 });
