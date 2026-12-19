@@ -56,7 +56,9 @@ function condAt(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==null
   var age=Date.now()-ms;
   if(age<=90*60000) return Promise.all([fcAt(lat,lon),B.waveAt?B.waveAt(lat,lon,ms).catch(function(){ return null; }):null]).then(function(r){ var m=r[0], wa=r[1]; if(!m) return null; var H=hourOf(m.fc,ms); if(!H) return null; var o=fromHour(H,'fc',m.ll,m.wf);
     /* wave-one: και το κύμα στο σημείο (εκτίμηση ακτής) με την πηγή του, χωρίς να αλλάζει το flat wave (κλίμακα «ανοιχτά») */
-    if(wa){ o.cond.waveSpot=wa.spot; o.cond.waveOpen=wa.open; o.cond.waveSrc=wa.src; if(wa.distKm!=null) o.cond.distKm=wa.distKm;
+    /* m-wave-1a: walg = έκδοση αλγορίθμου κύματος. Ψάρια με waveSpot ΧΩΡΙΣ walg (1.14.283 ως τη διόρθωση) = πιθανή σύγκρουση cache: οι τιμές τους δεν αλλάζουν,
+       αλλά δεν χρησιμοποιούνται για μάθηση/αξιολόγηση κύματος (κοινό σχέδιο: waveQuality 'potential_cache_conflict'). */
+    if(wa){ o.cond.waveSpot=wa.spot; o.cond.waveOpen=wa.open; o.cond.waveSrc=wa.src; if(wa.alg) o.cond.walg=wa.alg; if(wa.nolocal) o.cond.waveNoLocal=true; if(wa.distKm!=null) o.cond.distKm=wa.distKm;
       /* sea-ask Ε.1: έκθεση σημείου ως features (μόνο όπου υπάρχουν πλακίδια ακτής· αλλού λείπουν) */ if(wa.fetchKm!=null) o.cond.fetchKm=wa.fetchKm; if(wa.depth!=null) o.cond.depthM=wa.depth; if(wa.swExpo!=null) o.cond.swExpo=wa.swExpo; } return o; });
   if(!window.AlkyonHist) return Promise.resolve(null);
   return AlkyonHist.fetch(lat,lon,ms).then(function(h){ if(!h) return null; var o={}; CK.forEach(function(k){ if(h[k]!=null) o[k]=k==='cloud'?cloudW(h[k]):k==='ptrend'?ptW(h[k]):h[k]; });
@@ -139,10 +141,12 @@ function ocCompute(S,ms){ var w=S.w, wt=S.wt, m=S.m, mt=S.mt, L=function(k,t){ r
   return {flat:o,pre:pre,aft:aft,raw:{wind:ws,dir:wd,open:wave,swH:LM('swell_wave_height',ms),swDir:LM('swell_wave_direction',ms),swPer:LM('swell_wave_period',ms)}}; }
 /* κύμα ΣΤΟ ΣΗΜΕΙΟ για παλιά ώρα: ίδια εκτίμηση ακτής με το B.waveAt (seastate-core), με τις ιστορικές τιμές· αλλού = ανοιχτά */
 function ocSpot(lat,lon,raw,S,ms){ var SC=window.AlkyonSeaCore; if(!SC||!SC.cellLoad||raw.open==null) return Promise.resolve(null);
-  return SC.cellLoad(lat,lon).then(function(cl){ if(!cl) return {spot:raw.open,open:raw.open,src:'model'};
+  return SC.cellLoad(lat,lon).then(function(cl){ if(!cl) return {spot:raw.open,open:raw.open,src:'model',alg:SC.ALG};
+    /* m-wave-1a: χωρίς άνεμο/διεύθυνση ή ύψος swell → η τιμή του μοντέλου, όχι «μπουνάτσα» */
+    if(raw.wind==null||raw.dir==null||raw.swH==null) return {spot:raw.open,open:raw.open,src:'model',nolocal:true,alg:SC.ALG};
     var inp={windKn:raw.wind||0,windDir:raw.dir,open:raw.open,swH:raw.swH||0,swDir:raw.swDir,swPer:raw.swPer||0}, D=1;
     for(var k=1;k<=24;k++){ var t=ms-k*HOUR, s=ocLerp(S.wt,S.w.wind_speed_10m||[],t), dd=ocLerpDir(S.wt,S.w.wind_direction_10m||[],t); if(s!=null&&dd!=null&&raw.wind!=null&&raw.dir!=null&&s>=Math.max(3,0.5*raw.wind)&&Math.abs(((dd-raw.dir+540)%360)-180)<=45) D++; else break; } inp.dur=D;
-    var r=SC.spot(cl,inp); return {spot:Math.round(r.spot*100)/100,open:Math.round(raw.open*100)/100,src:'coast',distKm:Math.round(r.distKm*10)/10}; }).catch(function(){ return null; }); }
+    var r=SC.spot(cl,inp); return {spot:Math.round(r.spot*100)/100,open:Math.round(raw.open*100)/100,src:'coast',distKm:Math.round(r.distKm*10)/10,alg:SC.ALG}; }).catch(function(){ return null; }); }
 function ocWant(b){ if(!b||b.deleted||num(b.lat)==null||num(b.lon)==null||b.prof==='lake') return false; /* m-old-cond-miss (Dinos 15/12 23:16): και τα τσιμπήματα χωρίς ψάρι με θέση (ίδιοι κανόνες) */ var c=b.cond; if(c&&c.gv>=OC_GV) return false;
   var ms=B.biteMs?B.biteMs(b):null; if(!(ms>0)||ms>Date.now()-HOUR) return false;
   if(c&&c.v===2&&c.src==='fc') return ms+7*HOUR<Date.now();   /* νέο ψάρι: μόνο pre/aft, όταν περάσουν οι 6 ώρες */
@@ -159,7 +163,7 @@ function ocOne(id){ var S=B.store, b=S&&S.get('bites',id); if(!ocWant(b)) return
         nx.cond={v:2,src:Sr.src,gv:OC_GV,at:now,ll:Sr.ll,wv:'open',waveM:R.raw.open!=null?Math.round(R.raw.open*100)/100:null,waveLoc:wa&&wa.src==='coast'?wa.spot:null,wf:1,
           cloudPct:null,dP3h:R.pre.dP3,tide:R.flat.tide||null,pre:R.pre,aft:R.aft,aftSrc:R.aft?'real':null,
           fix:{at:now,prev:{wave:prev.wave!=null?prev.wave:null,wind:prev.wind!=null?prev.wind:null,press:prev.press!=null?prev.press:null}}};
-        if(wa){ nx.cond.waveSpot=wa.spot; nx.cond.waveOpen=wa.open; nx.cond.waveSrc=wa.src; if(wa.distKm!=null) nx.cond.distKm=wa.distKm; }
+        if(wa){ nx.cond.waveSpot=wa.spot; nx.cond.waveOpen=wa.open; nx.cond.waveSrc=wa.src; if(wa.alg) nx.cond.walg=wa.alg; if(wa.nolocal) nx.cond.waveNoLocal=true; if(wa.distKm!=null) nx.cond.distKm=wa.distKm; }
         nx.cond.fp=fp(nx); nx.hist=true; delete nx.condNeed; }
       /* seaObs (δική σου απάντηση), pbaro/wbaro (μετρήσεις) μένουν όπως είναι: η αντιγραφή κράτησε τα πεδία */
       S.save('bites',nx); return true; }); }).catch(function(){ return false; }); }
