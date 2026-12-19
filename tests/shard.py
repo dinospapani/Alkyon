@@ -202,7 +202,17 @@ def run_shard(k, n, out, match=None, only_file=None):
     import time as _t
     TD, last = {}, [None, None]
 
+    import faulthandler as _fh
+
     def mark(title):
+        # m-ci-speed-c: αν μια ενότητα κολλήσει > 5′ (π.χ. evaluate σε «παγωμένη» σελίδα, χωρίς timeout), γράφεται η στοίβα της Python
+        # (σε ποια γραμμή του run.py περιμένει) — αλλιώς το κομμάτι έφτανε σιωπηλά στο όριο των 45′ (CI 50535581707)
+        try:
+            _fh.cancel_dump_traceback_later()
+            if title is not None:
+                _fh.dump_traceback_later(300, repeat=True)
+        except Exception:
+            pass
         now = _t.time()
         if last[0] is not None:
             TD[last[0]] = TD.get(last[0], 0) + round(now - last[1])
