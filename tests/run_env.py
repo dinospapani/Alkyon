@@ -9,9 +9,14 @@ def serve():
     class Q(http.server.SimpleHTTPRequestHandler):
         def log_message(self,*a): pass
     H=functools.partial(Q, directory=ROOT)
+    http.server.ThreadingHTTPServer.request_queue_size=128   # m-ci-speed-a (όπως run.py)
+    http.server.ThreadingHTTPServer.daemon_threads=True
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',port),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
     return 'http://127.0.0.1:%d'%port
 BASE=serve()
+
+# m-ci-speed-a (Dinos 19/12, σημείο 1): μία επανάληψη του page.goto ΜΟΝΟ σε timeout/δίκτυο (tests/gotoretry.py)· μετριέται στη σύνοψη.
+from gotoretry import GOTO_RETRY, goto_wrap as _goto_wrap
 def init(lang='el', news=None, prof='boat'):
     return ("if(!sessionStorage.__t){sessionStorage.__t=1;localStorage.clear();"
       "localStorage.setItem('alkyon-lang',%s);localStorage.setItem('alkyon-onboard','1');localStorage.setItem('alkyon-askfp','0');"
@@ -27,4 +32,4 @@ def ctx(b, sw=False, **kw):
     c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     return c
 def page(c):
-    pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return pg
+    pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return _goto_wrap(pg)

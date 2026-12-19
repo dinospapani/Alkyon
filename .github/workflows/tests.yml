@@ -38,6 +38,7 @@ jobs:
       - name: Edge Functions σε συμφωνία με forecast.js / safety-job.mjs / watch-index.ts
         run: python build_edge.py --check
   browser:
+    needs: fast   # m-ci-speed-a (σημείο 7, fail fast): ο browser ξεκινά μόνο αν περάσουν unit/SQL/packs/edge (λάθος σε unit → τέλος σε ~2′)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -86,7 +87,8 @@ jobs:
         with:
           pattern: shard-*
           merge-multiple: true
-      - name: Κάθε ενότητα έτρεξε ακριβώς μία φορά · σύνολο ok/fail
+      - name: Κάθε ενότητα έτρεξε ακριβώς μία φορά · σύνολο ok/fail · goto retries
+        if: needs.browser.result != 'skipped'
         run: python tests/shard.py --verify shard-*.json
       - name: Όλα τα jobs πέρασαν
         if: needs.fast.result != 'success' || needs.browser.result != 'success'

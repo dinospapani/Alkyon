@@ -1,6 +1,6 @@
 # Alkyon · χτίσιμο της εφαρμογής Android (Capacitor) και ανέβασμα στο Google Play.
 # Πότε τρέχει:
-#   - όταν αλλάζει το version.js στο main (νέα έκδοση) → AAB + APK, και αν υπάρχει το secret του Play, ανέβασμα στο «Internal testing»
+#   - (ως 19/12/2026 και όταν άλλαζε το version.js στο main· m-ci-speed-a: πια μόνο με το χέρι)
 #   - με το χέρι (Actions › Alkyon Android › Run workflow), με επιλογή track: internal / alpha (κλειστό τεστ) / none (μόνο αρχεία)
 # Secrets (Settings › Secrets and variables › Actions):
 #   ANDROID_KEYSTORE_BASE64   το alkyon-upload.jks σε base64      ANDROID_KEYSTORE_PASSWORD   ο κωδικός του
@@ -10,9 +10,8 @@
 # Χωρίς keystore χτίζεται μόνο APK για δοκιμή (debug), που εγκαθίσταται με το χέρι στο κινητό.
 name: Alkyon Android
 on:
-  push:
-    branches: [main]
-    paths: ['version.js', 'android/**', 'native.js', 'capacitor.config.json', 'package.json', '.github/workflows/android.yml']
+  # m-ci-speed-a (Dinos 19/12, σημείο 6): ΟΧΙ αυτόματα στο push του main (ακυρώνονταν με το χέρι σε κάθε έκδοση)·
+  # μόνο Run workflow (track internal / alpha / none), όπως γίνεται ήδη για το Play.
 # Χτίζει και το ρολόι Wear OS (android/wear): AAB/APK στα Artifacts ως alkyon-wear-<έκδοση>.
   workflow_dispatch:
     inputs:

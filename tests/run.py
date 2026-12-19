@@ -24,10 +24,15 @@ def serve():
                 b=open(f,'rb').read(); self.send_response(404); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(b))); self.end_headers(); self.wfile.write(b); return
             return super().send_error(code,message,explain)
     H=functools.partial(Q, directory=ROOT)
+    http.server.ThreadingHTTPServer.request_queue_size=128   # m-ci-speed-a: ουρά 5 → 128 (ο Chromium ανοίγει πολλές συνδέσεις μαζί· στο CI έμεναν αιτήματα «ανοιχτά» στο goto timeout)
+    http.server.ThreadingHTTPServer.daemon_threads=True
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',port),H); threading.Thread(target=srv.serve_forever,daemon=True).start()
     return 'http://127.0.0.1:%d'%port
 BASE=serve()
 FAIL=[]; OK=[0]
+
+# m-ci-speed-a (Dinos 19/12, σημείο 1): μία επανάληψη του page.goto ΜΟΝΟ σε timeout/δίκτυο (tests/gotoretry.py)· μετριέται στη σύνοψη.
+from gotoretry import GOTO_RETRY, goto_wrap as _goto_wrap
 def check(name, cond, info=''):
     if cond: OK[0]+=1; print('  ok  ', name)
     else: FAIL.append(name); print('  FAIL', name, info)
@@ -90,7 +95,7 @@ def ctx(b, sw=False, touch=False, **kw):
     c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
     return c
 def page(c):
-    pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return pg
+    pg=c.new_page(); pg._errs=[]; pg.on('pageerror',lambda e: pg._errs.append(str(e)[:200])); return _goto_wrap(pg)
 def state(pg):
     return pg.evaluate("""()=>{const m=document.getElementById('main');
       return {n:m?m.querySelectorAll('*').length:0, fail:!!(m&&/Δεν φορτώθηκε|Could not load/.test(m.textContent)), loading:!!(m&&m.querySelector('.lzload')),
@@ -9291,5 +9296,6 @@ for _l in _r.stdout.splitlines():
     if _l.startswith('  ok   '): check('server: '+_l[7:], True, None)
 for _n in _j.get('fail',[]): check('server: '+_n, False, _r.stdout[-600:])
 check('server: τρέχουν τα tests', _j.get('ok',0)>=30, [_r.returncode,_r.stderr[-300:]])
+print('goto retries: %d'%len(GOTO_RETRY))   # m-ci-speed-a
 print('\n%d ok, %d fail'%(OK[0],len(FAIL)))
 if FAIL: print('FAILED:', ', '.join(FAIL)); sys.exit(1)

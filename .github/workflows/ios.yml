@@ -1,7 +1,7 @@
 # Alkyon · χτίσιμο της εφαρμογής iOS (iPhone + iPad, Capacitor) και ανέβασμα στο App Store Connect / TestFlight.
 # Χτίζεται σε μηχάνημα macOS του GitHub (Xcode 26): δεν χρειάζεται Mac.
 # Πότε τρέχει:
-#   - όταν αλλάζει το version.js στο main (νέα έκδοση) ή κάτι στο ios/
+#   - (ως 19/12/2026 και όταν άλλαζε το version.js / ios/ στο main· m-ci-speed-a: πια μόνο με το χέρι)
 #   - με το χέρι (Actions › Alkyon iOS › Run workflow)
 # Χωρίς τα secrets της Apple: μόνο έλεγχος ότι χτίζεται (για τον προσομοιωτή, χωρίς υπογραφή).
 # Με τα secrets ΚΑΙ Run workflow με upload = true: υπογεγραμμένο archive → App Store Connect / TestFlight (~10–30′).
@@ -16,9 +16,7 @@
 # ανάπτυξης θέλει καταχωρημένη συσκευή. Η πραγματική υπογραφή διανομής γίνεται στο -exportArchive (cloud signing, κλειδί API Admin).
 name: Alkyon iOS
 on:
-  push:
-    branches: [main]
-    paths: ['version.js', 'ios/**', 'native.js', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
+  # m-ci-speed-a (Dinos 19/12, σημείο 6): ΟΧΙ αυτόματα στο push του main· μόνο Run workflow (upload = true για TestFlight).
   workflow_dispatch:
     inputs:
       upload:

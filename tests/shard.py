@@ -10,6 +10,7 @@
   python tests/shard.py --list --of 4                            δείχνει τον χωρισμό
   python tests/shard.py --verify shard-*.json                    κάθε ενότητα έτρεξε ακριβώς μία φορά; σύνολο ok/fail
   python tests/shard.py --times job.log                          ξαναγράφει το shard-times.json από log του CI
+  python tests/shard.py --match 'ραντάρ|m-fc' --out /tmp/x.json  μόνο οι ενότητες που ταιριάζουν (tools/pre-push.sh)
 
 Ασφάλεια: αν μια ενότητα λείπει ή τρέξει δύο φορές, το --verify βγαίνει με 1 (CI κόκκινο).
 """
@@ -160,16 +161,23 @@ def plan(n):
     return lines, common, secs, summary, [(t, sorted(ks)) for t, ks in bins], gs, pre
 
 
-def run_shard(k, n, out):
-    lines, common, secs, summary, bins, _, pre = plan(n)
+def run_shard(k, n, out, match=None):
+    lines, common, secs, summary, bins, gs, pre = plan(n)
     keep = set(common) | set(summary)
-    mine = bins[k][1]
+    if match:   # m-ci-speed-a (σημείο 9): μόνο οι ενότητες που ταιριάζουν (μαζί με όσες χρειάζονται), για τον τοπικό έλεγχο πριν το push
+        rx = re.compile(match, re.I)
+        mine = sorted({i for g in gs if any(rx.search(secs[j]['title']) for j in g) for i in g})
+        bins = [(sum(15 for _ in mine), mine)]; k = 0; n = 1
+        if not mine:
+            print('καμία ενότητα δεν ταιριάζει με', match); sys.exit(2)
+    else:
+        mine = bins[k][1]
     for i in mine:
         keep |= set(secs[i]['lines'])
     src = [l if i in keep else '' for i, l in enumerate(lines)]
     ids = [secs[i]['id'] for i in mine]
     S = summary[0]
-    hook = ("import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL},"
+    hook = ("import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY},"
             "open(%r,'w',encoding='utf-8'),ensure_ascii=False)") % (k, n, ids, out)
     src.insert(S, hook)
     print('# shard %d/%d: %d ενότητες, ~%d″ (εκτίμηση)' % (k, n, len(mine), bins[k][0]))
@@ -185,18 +193,26 @@ def run_shard(k, n, out):
 def verify(files):
     _, _, secs, _, _, _, _ = plan(1)
     want = [s['id'] for s in secs]
-    seen, ok, fail, failed = [], 0, 0, []
+    seen, ok, fail, failed, gr = [], 0, 0, [], []
     for f in files:
         d = json.load(open(f, encoding='utf-8'))
         seen += d['ids']
         ok += d['ok']
         fail += d['fail']
         failed += d['failed']
+        gr += d.get('goto_retries', [])
     miss = [i for i in want if i not in seen]
     dup = sorted({i for i in seen if seen.count(i) > 1})
     extra = [i for i in seen if i not in want]
     print('ενότητες: %d αναμενόμενες, %d έτρεξαν' % (len(want), len(seen)))
     print('σύνολο: %d ok, %d fail' % (ok, fail))
+    print('goto retries: %d' % len(gr) + (' · ' + ', '.join(gr[:10]) if gr else ''))
+    sm = os.environ.get('GITHUB_STEP_SUMMARY')   # m-ci-speed-a: σύνοψη του run
+    if sm:
+        with open(sm, 'a', encoding='utf-8') as f:
+            f.write('### Alkyon tests\n\n| ενότητες | ok | fail | goto retries |\n|---|---|---|---|\n| %d/%d | %d | %d | %d |\n' % (len(set(seen)), len(want), ok, fail, len(gr)))
+            if gr:
+                f.write('\nΕπαναλήψεις goto (μόνο timeout/δίκτυο):\n' + ''.join('- `%s`\n' % u for u in gr))
     bad = False
     if miss:
         bad = True
@@ -254,6 +270,6 @@ if __name__ == '__main__':
             for k, (t, ks) in enumerate(bins):
                 print('κομμάτι %d: %d ενότητες, ~%d′' % (k, len(ks), t // 60))
         else:
-            k = int(a[a.index('--shard') + 1])
+            k = int(a[a.index('--shard') + 1]) if '--shard' in a else 0
             out = a[a.index('--out') + 1] if '--out' in a else 'shard-%d.json' % k
-            run_shard(k, n, out)
+            run_shard(k, n, out, a[a.index('--match') + 1] if '--match' in a else None)
