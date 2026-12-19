@@ -1355,3 +1355,5 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 /* c3b: ⓘ δίπλα στο «ΤΙ ΚΑΙ ΠΩΣ · …» όπως το mockup (όχι στη δεξιά άκρη)· αφή 44 px */
 .tsone .tsp-fish .tphr{justify-content:flex-start;gap:0}
 .tsone .tsp-fish .tphr .tpinfo{margin:-8px 0 -8px -2px;flex:none}
+/* c3b (ανεξάρτητος έλεγχος P1): «Έτοιμο» του φύλλου 12 px πάνω από το κάτω περιθώριο, όπως το ▶ και το mockup (όχι κολλημένο στην άκρη) */
+.tsone .tsp-fish .tsdone,.tsone .tsp-more .tsdone{bottom:12px;margin-bottom:12px}

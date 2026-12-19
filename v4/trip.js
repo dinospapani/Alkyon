@@ -791,10 +791,10 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     s2=B.sheet({stack:true,title:title,body:body,cls:'c3list'}); }
   function c3Draw(){ try{ gearC3.replaceChildren(); if(!lb||tProf==='spear'||!lb.boxRows){ gearC3.hidden=true; return; } gearC3.hidden=false;
     var bx=lb.boxRows(), st=lb.setRows(), on=bx.filter(function(r){ return r.on; });
-    if(bx.length){ gearC3.append(h('div',{class:'c3h',text:T('ΚΟΥΤΙΑ · ','BOXES · ')+on.length+T(' ΕΠΙΛΕΓΜΕΝΑ · ',' SELECTED · ')+lb.lureN()+T(' ΤΕΧΝΗΤΑ',' LURES')}),
+    if(bx.length){ gearC3.append(h('div',{class:'c3h',text:T('ΚΟΥΤΙΑ · ','BOXES · ')+on.length+(on.length===1?T(' ΕΠΙΛΕΓΜΕΝΟ · ',' SELECTED · '):T(' ΕΠΙΛΕΓΜΕΝΑ · ',' SELECTED · '))+lb.lureN()+T(' ΤΕΧΝΗΤΑ',' LURES')}),
         c3chips('box',bx,function(r){ return r.n+' · '+r.c; },function(r,v){ lb.setBoxOn(r.k,v); },function(){ c3List('box'); }));
       var ab=c3auto(bx); gearC3.append(h('small',{class:'c3note',text:ab||(on.length?T('Τα κουτιά τα διάλεξες εσύ.','You picked the boxes.'):T('Χωρίς κουτί: κανένα τεχνητό στην έξοδο.','No box: no lures on this trip.'))})); }
-    if(st.length){ var so=st.filter(function(r){ return r.on; }); gearC3.append(h('div',{class:'c3h',text:T('ΣΕΤ · ','SETS · ')+so.length+T(' ΕΠΙΛΕΓΜΕΝΑ',' SELECTED')}),
+    if(st.length){ var so=st.filter(function(r){ return r.on; }); gearC3.append(h('div',{class:'c3h',text:T('ΣΕΤ · ','SETS · ')+so.length+(so.length===1?T(' ΕΠΙΛΕΓΜΕΝΟ',' SELECTED'):T(' ΕΠΙΛΕΓΜΕΝΑ',' SELECTED'))}),
         c3chips('set',st,function(r){ return r.n; },function(r,v){ lb.setSetOn(r.id,v); },function(){ c3List('set'); }));
       var as=c3auto(st); if(as) gearC3.append(h('small',{class:'c3note',text:as})); }
     else if(lb.twoRods) gearC3.append(h('div',{class:'c3card'},c3switch(T('Δύο καλάμια','Two rods'),lb.twoRods(),function(v){ lb.twoRods(v); })));

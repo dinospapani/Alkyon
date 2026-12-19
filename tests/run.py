@@ -9080,7 +9080,7 @@ with sync_playwright() as p:
           const dn=s.querySelector('.tsp-fish .tsdone'), r=dn.getBoundingClientRect(); o.doneGap=Math.round(innerHeight-r.bottom);
           const cv=document.createElement('canvas'); cv.width=cv.height=1; const cx=cv.getContext('2d'); cx.fillStyle=getComputedStyle(dn).backgroundColor; cx.fillRect(0,0,1,1); const bg=cx.getImageData(0,0,1,1).data; o.bgLum=Math.round((bg[0]+bg[1]+bg[2])/3); o.bg=getComputedStyle(dn).backgroundColor; o.fg=getComputedStyle(dn).color; return o; }""")
         check('m-tripstart-fix ('+_th+'): με 48 px κάτω περιθώριο το ▶ κάθεται 48 + 12 px από κάτω (όχι διπλό), το «Έτοιμο» ακριβώς πάνω από το περιθώριο',
-              g['pad']=='48px' and 56<=g['goGap']<=64 and 46<=g['doneGap']<=50, g)
+              g['pad']=='48px' and 56<=g['goGap']<=64 and 56<=g['doneGap']<=64, g)  # c3b (δηλωμένη αλλαγή): «Έτοιμο» 48 + 12 px όπως το ▶ και το mockup
         # c3b (δηλωμένη αλλαγή, απόφαση Dinos 19/12 06:42): σκούρο = γεμάτο #E3ECF2 με navy κείμενο· ανοιχτό = navy με λευκό (όχι γκρι, όχι περίγραμμα)
         check('m-tripstart-fix ('+_th+'): «Έτοιμο» '+('γεμάτο #E3ECF2 με navy κείμενο' if _th=='dark' else 'navy με λευκό κείμενο'), (g['bg'],g['fg'])==(('rgb(227, 236, 242)','rgb(10, 38, 51)') if _th=='dark' else ('rgb(10, 38, 51)','rgb(255, 255, 255)')), g)
         check('m-tripstart-fix ('+_th+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
