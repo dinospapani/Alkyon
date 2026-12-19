@@ -27,11 +27,41 @@ def _retry(pg,orig,url,a,kw):
             with urllib.request.urlopen('%s://%s/version.js'%(pu.scheme,pu.netloc),timeout=5) as rr: probe='server %d σε %.1f″'%(rr.status,_t.time()-t0)
         except Exception as pe: probe='server ΔΕΝ απαντά: '+type(pe).__name__
         op.append(probe)
+        op.append('js: '+_js_where(pg))
         GOTO_RETRY.append(str(url)[:120]); print('  goto retry ('+type(e).__name__+'): '+str(url)[:120]+' · '+str(e).splitlines()[0][:120]+' · ανοιχτά: '+repr(op))
         # CI 50512903552: ξανά με «load» κόλλησε πάλι στο ίδιο ανοιχτό αίτημα → η επανάληψη περιμένει το DOM (όπως το _goto_diag)·
         # οι έλεγχοι από κάτω έχουν ούτως ή άλλως τη δική τους αναμονή
         kw=dict(kw); kw['wait_until']='domcontentloaded'
         return orig(url,*a,**kw)
+import os as _os
+JSDIAG=_os.environ.get('ALK_NETLOG')=='1'
+def _js_arm(pg):
+    """Με [netlog]: ο Debugger ενεργός από πριν (το Debugger.enable δεν περνά όσο το JS είναι απασχολημένο)."""
+    if not JSDIAG or getattr(pg,'_alkcdp',None) is not None: return
+    try:
+        cdp=pg.context.new_cdp_session(pg); got=[]
+        cdp.on('Debugger.paused',lambda ev: got.append(ev))
+        cdp.send('Debugger.enable'); pg._alkcdp=(cdp,got)
+    except Exception: pg._alkcdp=False
+def _js_where(pg):
+    """m-ci-speed-c: το net-log έδειξε ότι κανένα τοπικό αίτημα δεν άργησε → μάλλον η σελίδα (JS) είναι απασχολημένη.
+    Παύση του JS μέσω CDP και οι πρώτες γραμμές της στοίβας: πού βρίσκεται ο κώδικας τη στιγμή του κολλήματος."""
+    a=getattr(pg,'_alkcdp',None)
+    if not a: return 'χωρίς διάγνωση JS (μόνο με [netlog])'
+    cdp,got=a
+    try:
+        del got[:]; cdp.send('Debugger.pause')
+        for _ in range(10):
+            if got: break
+            pg.wait_for_timeout(300)
+        if not got: return 'δεν σταμάτησε σε 3″ (δεν τρέχει JS)'
+        fr=got[0].get('callFrames') or []
+        out=' ← '.join('%s@%s:%s'%(f.get('functionName') or '(anon)',(f.get('url') or '?').split('/')[-1],f.get('location',{}).get('lineNumber','?')) for f in fr[:8])
+        try: cdp.send('Debugger.resume')
+        except Exception: pass
+        return out or 'χωρίς στοίβα'
+    except Exception as ee:
+        return 'CDP: '+type(ee).__name__+' '+str(ee)[:80]
 INSTALLED=[False]
 def install():
     """m-ci-speed-c: η επανάληψη σε ΚΑΘΕ σελίδα (και όσες φτιάχνει ένα test με c.new_page() χωρίς το page() — CI 50528003680, stage3)."""
@@ -42,7 +72,7 @@ def install():
         return
     _orig=_P.goto
     def goto(self,url,*a,**kw):
-        _track(self)
+        _track(self); _js_arm(self)
         return _retry(self,lambda u,*aa,**kk: _orig(self,u,*aa,**kk),url,a,kw)
     _P.goto=goto; INSTALLED[0]=True
 def goto_wrap(pg):
