@@ -50,6 +50,37 @@ def main(p):
         ended = any(tn.get(e['type']) == 'REQUEST_ALIVE' and ph.get(e['phase']) == 'PHASE_END' for e in es)
         if not ended:
             open_reqs.append((int(es[0]['time']), url, es))
+    # τα πιο αργά τοπικά αιτήματα (το κόλλημα φαίνεται ως μεγάλο κενό ανάμεσα σε δύο γεγονότα· ο browser τα κλείνει στο τέλος)
+    slow = []
+    for sid, es in by.items():
+        if sn.get(es[0]['source']['type']) != 'URL_REQUEST':
+            continue
+        url = next(((e.get('params') or {}).get('url') for e in es if 'url' in (e.get('params') or {})), None)
+        if not url or '127.0.0.1' not in url:
+            continue
+        ts = [int(e['time']) for e in es]
+        dur = ts[-1] - ts[0]
+        if dur < 15000:
+            continue
+        gi = max(range(1, len(es)), key=lambda i: ts[i] - ts[i - 1]) if len(es) > 1 else 0
+        g = (ts[gi] - ts[gi - 1]) / 1000 if gi else 0
+        slow.append((dur, url, '%s → [%.1f″] → %s' % (tn.get(es[gi - 1]['type']) + '(' + ph.get(es[gi - 1]['phase'], '?')[6:] + ')', g, tn.get(es[gi]['type']) + '(' + ph.get(es[gi]['phase'], '?')[6:] + ')') if gi else '-', (t_end - ts[0]) / 1000))
+    slow.sort(reverse=True)
+    print('τοπικά αιτήματα > 15″: %d' % len(slow))
+    for dur, url, gap, ago in slow[:15]:
+        print('  %5.1f″ · ξεκίνησε %.0f″ πριν το τέλος · %s\n      μεγαλύτερο κενό: %s' % (dur / 1000, ago, url[-70:], gap))
+    # το ίδιο για τα HTTP_STREAM_JOB / SOCKET (πού περίμεναν)
+    waits = collections.Counter()
+    for sid, es in by.items():
+        if len(es) < 2:
+            continue
+        ts = [int(e['time']) for e in es]
+        for i in range(1, len(es)):
+            if ts[i] - ts[i - 1] > 15000:
+                waits['%s: %s → %s' % (sn.get(es[0]['source']['type']), tn.get(es[i - 1]['type']), tn.get(es[i]['type']))] += 1
+    print('αναμονές > 15″ ανά είδος πηγής:')
+    for k, v in waits.most_common(12):
+        print('  %3d × %s' % (v, k))
     print('τοπικά αιτήματα που ΔΕΝ τελείωσαν: %d' % len(open_reqs))
     for t0, url, es in sorted(open_reqs)[:20]:
         tail = ['%s%s' % (tn.get(e['type']), '' if ph.get(e['phase']) == 'PHASE_NONE' else '(' + ph.get(e['phase'], '?')[6:] + ')') for e in es[-6:]]
