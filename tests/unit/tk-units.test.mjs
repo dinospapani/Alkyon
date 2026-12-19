@@ -87,5 +87,6 @@ test('the tackle page reads units only through B.tkUnits and the Units sheet off
   assert.match(V, /seg\(T\('Μήκος καλαμιού','Rod length'\),'r',\[\['m','m'\],\['ft','ft'\]\]\)/);
   assert.match(V, /seg\(T\('Μήκος τεχνητού','Lure length'\),'s',\[\['mm','mm'\],\['in','in'\]\]\)/);
   assert.match(V, /B\.tkUnits\.set\(key,o\[0\]\)/);
-  assert.match(V, /if\(it\.spec\) m\.push\(B\.tkUnits\.specText\(it\.spec,it\.type\)\)/);
+  /* m-tk-fix 7 (δηλωμένη αλλαγή test): το κείμενο περνά και από τον formatter δεκαδικών B.tkDec (μόνο εμφάνιση) — οι μονάδες διαβάζονται ακόμα μόνο μέσω B.tkUnits */
+  assert.match(V, /if\(it\.spec\) m\.push\(B\.tkDec\(B\.tkUnits\.specText\(it\.spec,it\.type\)\)\)/);
 });
