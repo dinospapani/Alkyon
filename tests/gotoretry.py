@@ -12,7 +12,7 @@ def _track(pg):
     if pend is None:
         pend={}
         try:   # ποια αιτήματα έμειναν ανοιχτά όταν λήγει ο χρόνος (διάγνωση, όπως το _goto_diag του m-timeline)
-            pg.on('request',lambda r: pend.__setitem__(id(r),r.url)); pg.on('requestfinished',lambda r: pend.pop(id(r),None)); pg.on('requestfailed',lambda r: pend.pop(id(r),None))
+            pg.on('request',lambda r: pend.__setitem__(id(r),(r.url,r.resource_type,__import__('time').time()))); pg.on('requestfinished',lambda r: pend.pop(id(r),None)); pg.on('requestfailed',lambda r: pend.pop(id(r),None))
         except Exception: pass
         try: pg._alkpend=pend
         except Exception: pass
@@ -21,7 +21,8 @@ def _retry(pg,orig,url,a,kw):
     try: return orig(url,*a,**kw)
     except Exception as e:
         if not goto_net(e): raise
-        op=[u[-70:] for u in list(_track(pg).values())[:8]]
+        _now=__import__('time').time(); _pv=list(_track(pg).values())
+        op=['%s %s %.0f″'%(rt,u.split('/')[-1][:40],_now-t0) for (u,rt,t0) in _pv[:40]]+(['… +%d'%(len(_pv)-40)] if len(_pv)>40 else [])
         try:   # διάγνωση: απαντά ο τοπικός server έξω από τον browser; (αν ναι, το κόλλημα είναι στον browser/στη δρομολόγηση)
             import urllib.request, urllib.parse, time as _t; t0=_t.time(); pu=urllib.parse.urlsplit(str(url))
             with urllib.request.urlopen('%s://%s/version.js'%(pu.scheme,pu.netloc),timeout=5) as rr: probe='server %d σε %.1f″'%(rr.status,_t.time()-t0)
