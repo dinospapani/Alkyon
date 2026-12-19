@@ -9356,7 +9356,7 @@ with sync_playwright() as p:
           o.m1=[...document.querySelectorAll('.tkm1')].map(x=>x.closest('.tkliw').textContent.replace('−1','').trim().slice(0,14));
           const small=[...document.querySelectorAll('#app button, .tkm1, .tktabs button, .tkplus, .tkmore')].filter(x=>x.offsetParent&&x.closest('.tkrows,.tktabs,.tkhbs')).filter(x=>{ const r=x.getBoundingClientRect(); return r.height<44||r.width<44&&!x.closest('.tktabs'); }).map(x=>x.className+':'+Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height));
           o.small=small;
-          const b1=[...document.querySelectorAll('.tkliw')].find(x=>/Owner/.test(x).textContent||/Owner/.test(x.textContent)).querySelector('.tkm1'); b1.click(); await W(500);
+          const b1=[...document.querySelectorAll('.tkliw')].find(x=>/Owner/.test(x.textContent)).querySelector('.tkm1'); b1.click(); await W(500);
           o.q1=rec('H1').qty; const tb=document.querySelector('.toast'); o.toast=tb?tb.textContent:''; const ub=tb&&[...tb.querySelectorAll('button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.q2=rec('H1').qty;
           // σύνολο ίδιου μοντέλου: «Ποιο;»
           AK.store.save('tackle',{id:'L2',type:'lure',name:'Jig A',kind:'jig',qty:4,color:'Κόκκινο'}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(1200);

@@ -18,8 +18,8 @@ test('m-tk-main 1: one-row header ‹ Tackle · ⋯ · ＋ — 💡 and 🔔 mov
   assert.match(CSS, /\.tkhbs \.tkhb\.tkmore\{display:inline-flex!important\}/, '⋯ never hidden on narrow phones');
 });
 
-test('m-tk-main 4: four tabs All · Boxes · Nets & traps · Shopping (Nets & traps only after a first set)', () => {
-  assert.match(V, /var TABS=\[\['all',T\('Όλα','All'\)\],\['boxes',T\('Κουτιά','Boxes'\)\]\]\.concat\(hasGear\?\[\['gear',T\('Εργαλεία','Nets & traps'\)\]\]:\[\]\)\.concat\(\[\['shop',T\('Αγορές','Shopping'\)\]\]\);/);
+test('m-tk-main 4: four tabs All · Boxes · Gear · Shopping (Gear only after a first set)', () => {
+  assert.match(V, /var TABS=\[\['all',T\('Όλα','All'\)\],\['boxes',T\('Κουτιά','Boxes'\)\]\]\.concat\(hasGear\?\[\['gear',T\('Εργαλεία','Gear'\)\]\]:\[\]\)\.concat\(\[\['shop',T\('Αγορές','Shopping'\)\]\]\);/);
   assert.match(V, /role:'tab','aria-selected':String\(on\)/);
   assert.match(V, /class:'tkcat ty-all'/, 'first chip «All kinds»');
   assert.match(V, /T\('Όλα τα είδη','All kinds'\)/);
@@ -50,7 +50,7 @@ test('m-tk-main 5: a lure model in several colours is one row «×N (●1 ●1)�
   assert.match(V, /if\(!grid&&t\[0\]==='lure'&&!lPick\)\{ var byK=\{\}, units=\[\];/);
 });
 
-test('m-tk-main 3: «Needs attention» — gear at sea first, red when past its usual time (median of done sets, else 12 h)', () => {
+test('m-tk-main 3: «Needs attention» — gear at sea first, amber (late) when past its usual time (median of done sets, else 12 h)', () => {
   const env = { ls: { v: {}, get(k, d) { return k in this.v ? this.v[k] : d; } } };
   const make = Function('ls', 'T', fnSrc(V, 'gearAll') + fnSrc(V, 'gSince') + fnSrc(V, 'gUsualH') + fnSrc(V, 'gearOut') + '; return {gearOut, gUsualH};');
   const { gearOut, gUsualH } = make(env.ls, a => a);
@@ -69,8 +69,10 @@ test('m-tk-main 3: «Needs attention» — gear at sea first, red when past its 
   assert.equal(o[1].late, false);
   env.ls.v['alkyon-gear'] = null; assert.deepEqual(gearOut(), []);
   assert.match(V, /function attnCard\(full\)/);
-  assert.match(V, /var ac=\(all\.length\|\|hasGear\|\|shop\(\)\.length\)\?attnCard\(tab==='all'\):null;/, 'full only in «All», compact elsewhere');
-  assert.match(V, /if\(full\)\{ var nl=A\.low\.length;/, 'shopping/service only in the full card; gear everywhere');
+  assert.match(V, /var tabsOn=!!\(all\.length\|\|hasGear\|\|shop\(\)\.length\); if\(!tabsOn\) tab='all';/, 'no tabs → back to «All»');
+  assert.match(V, /var ac=tabsOn&&tab!=='gear'\?attnCard\(tab==='all'\):null;/, 'full only in «All», compact elsewhere, none in «Gear» (would repeat the list)');
+  assert.match(V, /if\(full\)\{ var nl=A\.low\.filter\(/, 'shopping/service only in the full card; gear everywhere');
+  assert.match(V, /parts\.push\(nl\+' '\+\(nl===1\?T\('έλλειψη'/, 'low items not yet on the list'); assert.match(V, /if\(A\.shop\) parts\.push\(A\.shop\+T\(' στη λίστα'/, 'list count separate (same numbers as the sheet)');
 });
 
 test('m-tk-main 3: Serviced / Changed line ask for a date and confirm, with Undo', () => {
