@@ -134,7 +134,7 @@ B.backup={
     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
     return p.then(function(){ var g=ls.get('alkyon-gear',null);
-      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
+      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
   exportAll:function(extra){ /* m-store-guard: extra = εγγραφή που δεν χώρεσε στο κινητό· μπαίνει στο αρχείο */
     return B.backup.build(true).then(function(data){ var keys={length:data.nphotos}; try{ if(extra&&extra.obj&&Array.isArray(data[extra.k])) data[extra.k]=data[extra.k].filter(function(x){ return x.id!==extra.obj.id; }).concat([extra.obj]); }catch(e){}
       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
@@ -157,6 +157,9 @@ B.backup={
       Object.keys(ph).forEach(function(id){ var base=id.replace(/^tk-/,'').replace(/~\d+$/,''); if(!keep[base]) return; delete pup[id];
         p=p.then(function(){ return fetch(ph[id]).then(function(r){ return r.blob(); }).then(function(bl){ return S().Photos.put(id,bl); }).catch(function(){}); }); });
       ls.set('alkyon-pup',pup);
+      /* m-fishctx-data Σ4β: νέο αντίγραφο → τα σκάφη επιστρέφουν· παλιό (χωρίς σκάφη) → μετάβαση / τα όρια του ★ μόνο αυστηρότερα. Εργαλεία: blob → εγγραφές. */
+      try{ if(B.vessels) n+=B.vessels.restore(d.vessels); }catch(e){}
+      try{ if(B.gearSync) B.gearSync(); }catch(e){}
       return p.then(function(){ return n; }); });
   }
 };

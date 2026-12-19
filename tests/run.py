@@ -5570,6 +5570,34 @@ with sync_playwright() as p:
           r and 'στη στεριά' in r['land'] and r['landSaved'], r)
     check('catch-baro3: χωρίς σφάλματα JS (φόρμα)', not pg._errs, pg._errs); c.close()
 
+    print('# m-fishctx-data (1.14.330): ψάρι από εργαλείο (gt, Κλουβί, Ιδιωτικό, χωρίς εξοπλισμό καλαμιού), Παλιά ρίψη στη δική της έξοδο, σκάφος v_legacy')
+    c=ctx(b); c.add_init_script("if(!sessionStorage.__fx){sessionStorage.__fx=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:16,wave:1.1,gust:26}));localStorage.setItem('alkyon-fprof','boat');}")
+    pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      o.v=AK.vessels.list().map(v=>[v.id,v.name,v.len,v.limits.wind,v.main]); o.lim=localStorage.getItem('alkyon-limits'); o.boat=localStorage.getItem('alkyon-boat');
+      const now=Date.now(); localStorage.setItem('alkyon-gear',JSON.stringify({items:[{id:'tr1',type:'trap',name:'Κλουβί 1',state:'hauling',set:{a:[35,33.3],ta:now-9e6,pts:[[35,33.3]]},haul:{a:[35,33.3],ta:now-6e4,pts:[[35,33.3]]}}],seq:{trap:1}}));
+      AK.gearSync(); o.rec=!!AK.store.get('gear','tr1');
+      AK.biteForm(null,{gear:AK.gearOf('tr1')}); await W(900); let s=top(); const pl=[...s.querySelectorAll('label')].find(l=>/Ιδιωτικό/.test(l.textContent)); o.privBox=pl?pl.querySelector('input').checked:null;
+      const i=s.querySelector('.spwrap input'); i.value='Σκορπιός'; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+      s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900); const q=top(); if(q&&q!==s){ const y=[...q.querySelectorAll('button')].find(x=>/Ναι/.test(x.textContent)); if(y) y.click(); await W(700); }
+      const f=AK.store.raw('bites').filter(x=>x.species==='Σκορπιός').pop()||{}; o.form=[f.gear,f.gt,f.tech,f.priv,!!f.tk,!!f.lure,f.how,f.water];
+      AK.closeSheet(); await W(400);
+      const qid=AK.quickRec(false,null,null,true), x=AK.store.get('bites',qid)||{}; o.quick=[x.gear,x.gt,x.tech,x.priv,!!x.tk,!!x.lure];
+      const g=JSON.parse(localStorage.getItem('alkyon-gear')); g.items[0].state='done'; g.items[0].haul.tb=Date.now(); AK.gearPut(g);
+      AK.gearPast(); await W(1000); s=top(); const rr=s.querySelector('.gprow'), ii=rr.querySelectorAll('input'); ii[0].value='Σφυρίδα'; ii[1].value='2'; [...s.querySelectorAll('.btn.pri')].pop().click(); await W(1200);
+      const gg=JSON.parse(localStorage.getItem('alkyon-gear')), it=gg.items[gg.items.length-1]; o.past=[it.att==='g'+it.id, !!AK.store.raw('trips').find(t=>t.sid==='g'+it.id), !!AK.store.get('gear',it.id)];
+      const pb=AK.store.raw('bites').filter(x=>x.species==='Σφυρίδα').pop()||{}; o.pastBite=[pb.gt,pb.tech,pb.priv];
+      return o; }""")
+    check('m-fishctx-data: μετάβαση: ένα σκάφος v_legacy (★) από το alkyon-boat/limits, τα παλιά κλειδιά δεν άλλαξαν',
+          r and r['v']==[['v_legacy','CAPTAIN',7.6,16,True]] and r['lim']=='{"wind":16,"wave":1.1,"gust":26}' and r['boat']=='{"boat":{"name":"CAPTAIN","len":7.6}}', r)
+    check('m-fishctx-data: φόρμα από εργαλείο (κλουβί): «Ιδιωτικό» τσεκαρισμένο, gt, «Κλουβί», χωρίς τεχνητό/εξοπλισμό καλαμιού, πλαίσιο how=trap',
+          r and r['rec'] and r['privBox'] is True and r['form']==['tr1','trap','Κλουβί',True,False,False,'trap','sea'], r)
+    check('m-fishctx-data: γρήγορη καταγραφή όσο ανεβαίνει το κλουβί: στο εργαλείο, Ιδιωτικό, χωρίς tk/τεχνητό',
+          r and r['quick']==['tr1','trap','Κλουβί',True,False,False], r)
+    check('m-fishctx-data: «Παλιά ρίψη»: att = δική της έξοδος g…, εγγραφή gear, ψάρια Ιδιωτικά με gt',
+          r and r['past']==[True,True,True] and r['pastBite']==['net','Δίχτυ',True], r)
+    check('m-fishctx-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
     print('# weight-sure (1.14.195, Κ1.7): «Σίγουρα;» για αφύσικο βάρος / μήκος / ασυμφωνία μήκους–βάρους (ποτέ μπλοκάρισμα)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
@@ -8229,7 +8257,18 @@ with sync_playwright() as p:
     def _wxRoute(route):
         u=route.request.url
         if '/v1/forecast' in u and 'hourly=' in u and _wxS[0]!='n':
-            f=_WxF(u); respond(f); j=f.j; H=j.get('hourly',{}); now=_wxNow[0]
+            f=_WxF(u); respond(f); j=f.j
+            # δηλωμένη αλλαγή test (19/12, m-fishctx-data): το fakeom φτιάχνει ώρες από το ΠΡΑΓΜΑΤΙΚΟ ρολόι, ενώ ο browser έχει σταθερό ρολόι (_wxNow).
+            # Από 19/12 τα δεδομένα ξεκινούσαν μία μέρα μετά το «σήμερα» του browser και τα σενάρια «a» δεν είχαν βροχή «σήμερα» (έπεφτε και στο main d126dd8).
+            # Οι ώρες μετακινούνται ώστε να ξεκινούν όπως αν το CI έτρεχε στις _wxNow — ίδια δεδομένα κάθε μέρα.
+            _dl=_wxNow[0].replace(minute=0,second=0,microsecond=0)-_wxd.datetime.utcnow().replace(minute=0,second=0,microsecond=0)
+            for _o in (j if isinstance(j,list) else [j]):
+                for _k in ('hourly','minutely_15','current'):
+                    _b=_o.get(_k)
+                    if not _b or 'time' not in _b: continue
+                    _sh=lambda t:(_wxd.datetime.strptime(t,'%Y-%m-%dT%H:%M')+_dl).strftime('%Y-%m-%dT%H:%M')
+                    _b['time']=[_sh(t) for t in _b['time']] if isinstance(_b['time'],list) else _sh(_b['time'])
+            H=j.get('hourly',{}); now=_wxNow[0]
             for i,t in enumerate(H.get('time',[])):
                 dh=(_wxd.datetime.strptime(t,'%Y-%m-%dT%H:%M')-now).total_seconds()/3600
                 def put(k,v):

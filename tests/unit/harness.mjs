@@ -90,6 +90,7 @@ export function device(server, { uid = 'u1', now = () => Date.now() } = {}) {
     navigator: { onLine: true, userAgent: 'node', storage: null },
     document: { addEventListener() {}, hidden: false, createElement() { return {}; } },
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
+    setInterval: () => 0, clearInterval() {}, Uint8Array,
     Date, Math, JSON, Promise, Object, Array, String, Number, Error, encodeURIComponent, decodeURIComponent, isFinite, URL,
   };
   ctx.window = ctx; ctx.self = ctx;
@@ -99,6 +100,8 @@ export function device(server, { uid = 'u1', now = () => Date.now() } = {}) {
   vm.runInContext(SRC('v4/store.js'), ctx, { filename: 'store.js' });
   ls.set('alkyon-sess', { access_token: 't', refresh_token: 'r', exp: Date.now() + 3600e3, uid, email: uid + '@x' });
   const store = ctx.AK.store, cloud = ctx.AK.cloud;
-  return { quota, ls, store, cloud, sync: () => cloud.sync(true), state: () => cloud.state(), mem, emitted, timers,
+  /* m-fishctx-data: και άλλα αρχεία του v4/ στην ίδια «συσκευή» (fishctx.js, vessels.js, gear-view.js) */
+  const load = f => vm.runInContext(SRC(f), ctx, { filename: f });
+  return { ctx, load, quota, ls, store, cloud, sync: () => cloud.sync(true), state: () => cloud.state(), mem, emitted, timers,
     recs: k => store.raw(k), rec: (k, id) => store.get(k, id), tombs: () => store.tombs() };
 }

@@ -411,7 +411,8 @@ NOW = RealDate.parse('2026-11-09T10:00:00Z');
     { kind: 'gear', id: 'c', data: { id: 'c', src: 'watch', state: 'out', _u: 9 } }, { kind: 'gear', id: 'd', data: { id: 'd', src: 'watch', state: 'out', _u: 9 } }, { kind: 'bites', id: 'x', data: { id: 'x' } }]);
   const it = Object.fromEntries(ls.get('alkyon-gear').items.map(x => [x.id, x.state]));
   check('Εφαρμογή: εργαλεία από το ρολόι στα Εργαλεία· οι αλλαγές και τα σβησίματα του κινητού μένουν (1.10.4)', n === 2 && it.a === 'done' && it.b === 'out' && it.c === 'out' && !('d' in it), { n, it });
-  check('Εφαρμογή: το gearMerge τρέχει στον συγχρονισμό (1.10.4)', /got\+=setsSync\(ex,other\);\s*got\+=gearMerge\(ex\);/.test(st));
+  /* m-fishctx-data (1.14.330): οι γραμμές 'gear' (και του ρολογιού) μπαίνουν ως εγγραφές (KINDS) και το gearSync τις περνά στα Εργαλεία με τους ίδιους κανόνες (tests/unit/m-fishctx-data.test.mjs) */
+  check('Εφαρμογή: οι γραμμές gear του ρολογιού μπαίνουν ως εγγραφές και περνούν στα Εργαλεία στον συγχρονισμό (1.10.4 → 1.14.330)', /var KINDS=\['spots','trips','bites','tackle','vessels','gear'\]/.test(st) && /if\(B\.gearSync\) B\.gearSync\(\);/.test(st));
   check('Νέα: η έκδοση 1.10.4 υπάρχει στα «Τι νέο»', /\['1\.10\.4',\[T\('Ρολόι Garmin: δίχτυ/.test(fs.readFileSync(path.join(ROOT, 'v4', 'help.js'), 'utf8')));
 }
 

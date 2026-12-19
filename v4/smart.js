@@ -13,7 +13,7 @@ function load(){ var S=ls.get(KEY,{}); if(!S||typeof S!=='object'||Array.isArray
   S.cl=S.cl||{items:null,done:{}}; if(!Array.isArray(S.cl.items)) S.cl.items=T(['Σωσίβια για όλους','Καύσιμα επαρκή','Δολώματα και εξοπλισμός','Άδεια ψαρέματος','Φορτισμένο κινητό','Νερό και φαγητό','Φαρμακείο πρώτων βοηθειών','Φακός / VHF'],['Lifejackets for everyone','Enough fuel','Bait and tackle','Fishing licence','Phone charged','Water and food','First aid kit','Torch / VHF']); if(!S.cl.done) S.cl.done={};
   return S; }
 var S=load();
-function save(){ ls.set(KEY,S); }
+function save(){ ls.set(KEY,S); try{ if(B.vessels) B.vessels.fromLocal(); }catch(e){} }   /* m-fishctx-data Σ4: η ταχύτητα (cruise) περνά στο ★ σκάφος */
 B.on('store',function(k){ if(k===KEY) S=load(); });
 window.addEventListener('storage',function(e){ if(e.key===KEY) S=load(); });
 function distKm(a,b,c,d){ var dl=(c-a)*R, dn=(d-b)*R, x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a*R)*Math.cos(c*R)*Math.sin(dn/2)*Math.sin(dn/2); return 12742*Math.asin(Math.min(1,Math.sqrt(x))); }

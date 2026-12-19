@@ -20,7 +20,7 @@ function rowOf(kind,x){
        'c' «από τα ψάρια της ημέρας» · 'x' άκυρη. Ο έλεγχος «πόσο έπεσε μέσα» στον server αφήνει έξω τις 'c' (έχουν πάντα ψάρια) και τις 'x'. */
     try{ var se=window.PF&&PF.session?PF.session(x):null; if(se&&se.k){ cd=cd||{}; cd.k=se.k; } }catch(e){}
     return {cond:cd,ref:'t:'+x.id,kind:'trip',sp:x.target?String(x.target.latin||x.target.name||'').toLowerCase().slice(0,80)||null:null,day:x.date||new Date(x.startMs).toISOString().slice(0,10),ms:x.startMs,ms2:x.endMs,lat:la,lon:lo,cnt:Math.min(999,(x.count|0)),tech:x.tech?String(x.tech).slice(0,40):null,prof:x.prof||null}; } /* 1.14.28: cond.rt = «Πώς ήταν το ψάρεμα;» */
-  if(!x.date||x.priv) return null; /* nc262: «Ιδιωτικό» ψάρι δεν πάει ούτε ανώνυμα στην κοινότητα */ var la2=r1(x.lat), lo2=r1(x.lon); if(la2==null) return null;
+  if(!x.date||x.priv) return null; /* nc262: «Ιδιωτικό» ψάρι δεν πάει ούτε ανώνυμα στην κοινότητα */ var gF=!!x.gear, la2=gF?null:r1(x.lat), lo2=gF?null:r1(x.lon); if(la2==null&&!gF) return null; /* m-fishctx-data (§18Β 18): ψάρι από εργαλείο φεύγει ΧΩΡΙΣ θέση (το εργαλείο δείχνει πού το έχεις) */
   var c={}; CK.forEach(function(k){ var v=x[k]; if(typeof v==='number'&&isFinite(v)) c[k]=Math.round(v*10)/10; else if(typeof v==='string'&&v.length<=12) c[k]=v; });
   if(x.cond&&x.cond.v===2){ c.wv=x.cond.wv||'open'; if(x.cond.src) c.csrc=String(x.cond.src).slice(0,6); } /* cond-v2: σε ποια κλίμακα είναι το κύμα και από πού ήρθαν οι συνθήκες */
   if(x.species) c.nm=String(x.species).trim().slice(0,40); /* 1.14.28: όνομα είδους για το «Τι πιάνεται τώρα» */

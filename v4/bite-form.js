@@ -21,7 +21,7 @@ function techList(prof,used){ var d=h('datalist',{id:'bfTech'}), seen={}; functi
 /* 1.9.58: στα αγγλικά το πεδίο δείχνει την αγγλική ονομασία (π.χ. «Bottom fishing» αντί «Βυθού»)· αποθηκεύεται πάντα η ελληνική, όπως πριν, για να μη χωρίζονται τα στατιστικά */
 function techShow(v){ v=String(v||''); if(!EN||!v) return v; for(var k in TECH){ for(var i=0;i<TECH[k].length;i++){ if(TECH[k][i][0]===v) return TECH[k][i][1]; } } return TECHX[v]||v; }
 /* nc258: το TECHN του common.js είναι μέσα σε δικό του closure — οι τεχνικές καλαμαριών/σουπιάς (1.14.254) και τα νέα στυλ (1.14.257) έμεναν ελληνικά στα αγγλικά */
-var TECHX={'Παραγάδι':'Longline','Δίχτυ':'Net','Ζεμπίλι / παγίδα':'Trap / pot','Light jigging (LJ)':'Light jigging (LJ)','Καθετή με ζωντανό':'Live-bait drop','Τσαπαρί':'Sabiki','Συρτή με ζωντανό':'Live-bait trolling','Popping / stickbait':'Popping / stickbait','Καλαμαριέρα με φελλό':'Squid jig under a float','Χταποδιέρα από ακτή':'Octopus jig from shore','Ρηχά':'Shallow','Πεταχτάρι με ψωμί':'Bread on a bombarda','Φελλός με ψωμί / ζύμη':'Bread / dough under a float','Feeder / κυπρίνος':'Feeder / carp','Μικρό spinner (πέρκα)':'Small spinner (perch)','Ζωντανό ψαράκι με φελλό':'Live baitfish under a float','Καλαμαριέρα αργά στον βυθό':'Squid jig slow on the bottom','Καθετή σε ποσειδωνία':'Vertical over seagrass','Αργή συρτή σουπιάς':'Slow cuttlefish trolling','Ζωντανή γαρίδα ή ψαράκι':'Live shrimp or baitfish'};
+var TECHX={'Παραγάδι':'Longline','Δίχτυ':'Net','Ζεμπίλι / παγίδα':'Trap / pot','Κλουβί':'Pot','Light jigging (LJ)':'Light jigging (LJ)','Καθετή με ζωντανό':'Live-bait drop','Τσαπαρί':'Sabiki','Συρτή με ζωντανό':'Live-bait trolling','Popping / stickbait':'Popping / stickbait','Καλαμαριέρα με φελλό':'Squid jig under a float','Χταποδιέρα από ακτή':'Octopus jig from shore','Ρηχά':'Shallow','Πεταχτάρι με ψωμί':'Bread on a bombarda','Φελλός με ψωμί / ζύμη':'Bread / dough under a float','Feeder / κυπρίνος':'Feeder / carp','Μικρό spinner (πέρκα)':'Small spinner (perch)','Ζωντανό ψαράκι με φελλό':'Live baitfish under a float','Καλαμαριέρα αργά στον βυθό':'Squid jig slow on the bottom','Καθετή σε ποσειδωνία':'Vertical over seagrass','Αργή συρτή σουπιάς':'Slow cuttlefish trolling','Ζωντανή γαρίδα ή ψαράκι':'Live shrimp or baitfish'};
 function techStore(v){ v=String(v||'').trim(); if(TCAN0[v]) return TCAN0[v]; for(var k in TECH){ for(var i=0;i<TECH[k].length;i++){ if(TECH[k][i][1]===v||TECH[k][i][0]===v) return TCAN0[TECH[k][i][0]]||TECH[k][i][0]; } } for(var g in TECHX){ if(TECHX[g]===v) return g; } return TALIAS[v]||v; }
 var TCAN0={'Spinning από στεριά':'Spinning','Βυθού από στεριά':'Βυθού','Με πλωτήρα από στεριά':'Με πλωτήρα','Σαγλαντζιά':'Σαλαγκιά'}; /* nc263 (Dinos 13/12 09:43): «Σαλαγκιά», το επίσημο όνομα */
 var THIDE={'Τρόλινγκ':1,'Ζωντανό δόλωμα@lake':1}; /* nc263: «Τρόλινγκ» = «Συρτή»· όχι ζωντανό δόλωμα στη λίμνη (μένουν μόνο για τα παλιά ψάρια) */
@@ -243,6 +243,10 @@ B.biteForm=function(edit,opt){
   var when=h('input',{type:'datetime-local',value:nowLocal()});
   var bait=h('input',{type:'text',list:'bfBait',autocomplete:'off'}), tech=h('input',{type:'text',list:'bfTech',autocomplete:'off'});
   var notes=h('textarea',{rows:'2'}), rel=h('input',{type:'checkbox'}), priv=h('input',{type:'checkbox'});
+  /* m-fishctx-data: νέο ψάρι από εργαλείο (ή ενώ ανεβαίνει εργαλείο) → «Ιδιωτικό» τσεκαρισμένο από προεπιλογή· ό,τι αλλάξεις εσύ μένει */
+  var privTouched=false, privAuto=false; priv.addEventListener('change',function(){ privTouched=true; });
+  function privDef(){ if(edit) return; privTouched=false; privAuto=!!((opt&&opt.gear)||(B.gearHauling&&B.gearHauling())); priv.checked=privAuto; }
+  privDef();
   var where=h('select',{class:'select'}), whereNote=h('small',{class:'wn'});
   var pos=null;
   where.append(h('option',{value:'gps',text:T('Η θέση μου τώρα (GPS)','My position now (GPS)')}));
@@ -810,7 +814,7 @@ B.biteForm=function(edit,opt){
     saved=false; nextMode=false; rec=null; sure=false; err.textContent=''; setTimeout(function(){ try{ wcK=''; wcPaint(); }catch(x){} },0); /* nc251 */
     sp.value=''; pickLa=''; spSug.hidden=true; kg.value=''; kgAuto=false; kgEst.hidden=true; len.value=''; cntSet(1); wA.value=''; wB.value=''; wErr.textContent='';
     if(miss.checked) setMiss(false); rel.checked=false; relAuto=false; relTouched=false;
-    tkLost=[]; drawLost(); photos=[]; phDirty=false; drawPh(); notes.value=''; priv.checked=false; try{ if(ln){ ln.st=[]; ln.c={}; } lnTouched=false; }catch(x){} /* nc260: το ★ θέσης και το «Ιδιωτικό» δεν περνούν στο επόμενο ψάρι */ szV=''; szManual=false; szOpen=false; szPaint(); vis.value='';
+    tkLost=[]; drawLost(); photos=[]; phDirty=false; drawPh(); notes.value=''; priv.checked=false; privDef(); try{ if(ln){ ln.st=[]; ln.c={}; } lnTouched=false; }catch(x){} /* nc260: το ★ θέσης και το «Ιδιωτικό» δεν περνούν στο επόμενο ψάρι */ szV=''; szManual=false; szOpen=false; szPaint(); vis.value='';
     if(depAuto){ dep.value=''; depAuto=false; depNote.hidden=true; } depKey='';
     if(wasNow) when.value=nowLocal(); winSync(); if(where.value==='gps') locNow().then(function(){ try{ depFollow(); }catch(x){} }); else { try{ depFollow(); }catch(x){} }
     save.disabled=false; save.textContent=T('Αποθήκευση','Save'); if(nextB) nextB.disabled=false;
@@ -1307,7 +1311,7 @@ B.biteForm=function(edit,opt){
   var rec=null, sure=false;
   /* catch-baro3: ερώτηση πριν την αποθήκευση όταν η θέση μοιάζει λάθος (null = όλα καλά) */
   var dupDone=false; function hvM(a,b,c,d){ var R=6371000,r=Math.PI/180,x=Math.sin((c-a)*r/2),y=Math.sin((d-b)*r/2),q=x*x+Math.cos(a*r)*Math.cos(c*r)*y*y; return 2*R*Math.asin(Math.sqrt(q)); }
-  function dupOf(name,lat,lon,dt,techV){ try{ if(num(len)!=null) return null; if(notes.value.trim()||priv.checked||photos.length||tkLost.length||szManual||wA.value||wB.value) return null; /* nc260: ό,τι άλλο έγραψες δεν χάνεται στο «+1» */ /* μετρημένο ψάρι = ξεχωριστό (CI weight-sure) */ var k=window.spKey?window.spKey(name):name, t0=new Date(dt).getTime(), mine=tkSel.slice().sort().join(','), bv=String(bait.value||'').trim(), stv=stGet();
+  function dupOf(name,lat,lon,dt,techV){ try{ if(num(len)!=null) return null; if(notes.value.trim()||(priv.checked&&!(privAuto&&!privTouched))||photos.length||tkLost.length||szManual||wA.value||wB.value) return null; /* nc260: ό,τι άλλο έγραψες δεν χάνεται στο «+1» */ /* μετρημένο ψάρι = ξεχωριστό (CI weight-sure) */ var k=window.spKey?window.spKey(name):name, t0=new Date(dt).getTime(), mine=tkSel.slice().sort().join(','), bv=String(bait.value||'').trim(), stv=stGet();
     return st().bites().filter(function(b){ if(b.deleted||b.miss||b.len) return false; var kb2=window.spKey?window.spKey(b.species||''):b.species; if(kb2!==k) return false; var tb=new Date(b.date+'T'+(b.time||'00:00')).getTime(); if(!(Math.abs(tb-t0)<=2*60000)) return false;
       if(typeof lat==='number'&&typeof b.lat==='number'&&hvM(lat,lon,b.lat,b.lon)>150) return false; if((b.tk||[]).slice().sort().join(',')!==mine) return false; if(String(b.tech||'')!==String(techV||'')) return false; if(String(b.bait||'')!==bv) return false;
       var lk=function(L){ return L&&L.s?JSON.stringify([L.s,(L.st||[]).slice().sort()]):''; }; if(lk(b.line)!==lk(ln&&ln.s.some(Boolean)?ln:null)) return false; /* nc252: ίδια γραμμή και ίδια ★ */
@@ -1388,8 +1392,8 @@ B.biteForm=function(edit,opt){
     var vv=num(vis); if(prof==='spear'&&vv!=null&&vv>0){ rec.vis=vv; if(!(e&&e.vis===vv&&e.visEst)){ var ve=B.clarityEst&&lat!=null?B.clarityEst(lat,lon,date,time):null; if(ve) rec.visEst=ve; else delete rec.visEst; } } else { delete rec.vis; delete rec.visEst; }
     var sk=num(snk); if(prof!=='spear'&&sk>0) rec.snk=sk; else delete rec.snk; /* nc250 */
     if(miss.checked){ rec.miss=true; if(!e) rec.src='miss'; } else delete rec.miss;
-    if(!e&&opt&&opt.gear){ rec.gear=opt.gear.id; rec.gearName=opt.gear.name||''; if(!rec.tech) rec.tech={ll:'Παραγάδι',net:'Δίχτυ',trap:'Ζεμπίλι / παγίδα'}[opt.gear.type]||''; } /* nc262: ίδια τιμή σε όλες τις γλώσσες· φαίνεται «Longline/Net/Trap» στα αγγλικά */
-    else if(!e&&B.gearTag) B.gearTag(rec);
+    /* m-fishctx-data (§18Β 8): ψάρι από εργαλείο (διαδρομή opt.gear) → πάντα gt, ΜΙΑ τιμή tech (Δίχτυ / Παραγάδι / Κλουβί, ίδια σε όλες τις γλώσσες), χωρίς εξοπλισμό καλαμιού (πιο κάτω) */
+    if(!e&&opt&&opt.gear){ rec.gear=opt.gear.id; rec.gearName=opt.gear.name||''; if(opt.gear.type) rec.gt=opt.gear.type; if(!rec.tech) rec.tech={ll:'Παραγάδι',net:'Δίχτυ',trap:'Κλουβί'}[opt.gear.type]||''; } /* nc262: ίδια τιμή σε όλες τις γλώσσες· φαίνεται «Longline/Net/Pot» στα αγγλικά */
     if(!e&&B.troll) B.troll.adjust(rec); /* 1.6.0: συρτή: θέση του δολώματος πίσω από τη βάρκα, ταχύτητα, τεχνητά */
     var ex={}, allT={}; tkItems.forEach(function(x){ ex[x.id]=1; }); st().raw('tackle').forEach(function(x){ if(!x.deleted) allT[x.id]=1; }); var keepOther=(e&&e.tk||[]).filter(function(id){ return !ex[id]&&(!allT[id]||(e.prof||'boat')===prof); }); /* nc262: εξοπλισμός που δεν φαίνεται εδώ (π.χ. φίλτρο λίμνης) δεν χάνεται στην επεξεργασία */ /* nc251: κρατά μόνο ό,τι δεν υπάρχει πια στον εξοπλισμό (σβησμένο)· όχι καλάμι/τεχνητό από άλλο ψάρεμα */
     var tk=keepOther.concat(tkSel.filter(function(id){ return ex[id]; })); if(ln&&ln.s.some(Boolean)){ var wl={}; wiLures.forEach(function(y){ wl[y.id]=1; }); var tb=tk.filter(function(id){ return !wl[id]; }); tk=tb.concat(lnLures().filter(function(id){ return tb.indexOf(id)<0; })); } /* nc261: η καλαμαριέρα με ★ δεν χάνεται στην επεξεργασία */ /* nc252: γραμμή → στο tk μόνο η καλαμαριέρα με ένα ★ */ if(e&&e.tk&&e.tk.length){ var eo=e.tk; tk=tk.map(function(id,i){ return [id,eo.indexOf(id)<0?1e3+i:eo.indexOf(id)]; }).sort(function(a,b){ return a[1]-b[1]; }).map(function(x){ return x[0]; }); } /* nc263: ίδια σειρά με πριν στην επεξεργασία */
@@ -1400,10 +1404,16 @@ B.biteForm=function(edit,opt){
     else { delete rec.tk; delete rec.tkw; delete rec.tkh; delete rec.tks; }
     /* Φάση 1 τεχνητών: νέο ψάρι σε έξοδο: αν διάλεξες τεχνητό, αυτό· αλλιώς όποιο είναι στο νερό (ένα καλάμι) */
     if(lbf) lbf.apply(rec);
-    if(!e&&!rec.lure&&!rec.lk&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
+    /* m-fishctx-data: το εργαλείο που ανεβαίνει δένει το ψάρι ΜΟΝΟ αν δεν διάλεξες εξοπλισμό καλαμιού (η πλήρης λύση με το «Πώς» έρχεται στο catch) */
+    if(!e&&!(opt&&opt.gear)&&!rec.gear&&B.gearTag&&!(rec.tk&&rec.tk.length)) B.gearTag(rec,{keepPriv:true});
+    if(!e&&rec.gear&&B.gearStrip) B.gearStrip(rec);   /* ψάρι από εργαλείο: χωρίς tk/tkw/tks/tkh/τεχνητό */
+    if(!e&&!rec.gear&&!rec.lure&&!rec.lk&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
       if(pick){ var rr=ar.filter(function(r){ return an[r].tk===pick; })[0]; rec.lure={tk:pick,r:+rr}; } else if(ar.length===1){ rec.lure={tk:an[ar[0]].tk,r:+ar[0]}; if(!miss.checked&&!(rec.tk&&rec.tk.length)) rec.tk=[an[ar[0]].tk]; } }catch(x){} }
     if(rel.checked) rec.rel=true; else delete rec.rel;
     delete rec.vauto;   /* voice-auto: το «από φωνή — έλεγξε» φεύγει όταν το αποθηκεύσεις εσύ */
+    if(!e&&B.fishCtx){ try{ var vb=rec.prof==='boat'&&B.vessels?B.vessels.forTime(Date.parse(dt)||Date.now()):null; if(vb&&vb.kind==='shore') vb=null; B.fishCtx.stamp(rec,{vesselId:vb?vb.id:null}); }catch(x){} }   /* m-fishctx-data: πλαίσιο δίπλα στο prof (μόνο νέα ψάρια) */
+    if(!e&&rec.gear&&!privTouched) priv.checked=true;   /* m-fishctx-data: ψάρι από εργαλείο = «Ιδιωτικό» από προεπιλογή (αλλάζει ανά ψάρι) */
+    if(!e&&!rec.gear&&privAuto&&!privTouched) priv.checked=false;
     if(priv.checked) rec.priv=true; else delete rec.priv;
     /* sea-ask Ε: η απάντηση στο ψάρι και στις παρατηρήσεις θάλασσας (μόνο στο κινητό)· «ερωτήθηκε» μετρά για το όριο των 2 ωρών */
     seaAsk=false; try{ if(!e&&B.seaAsk&&lat!=null&&rec.prof!=='lake'&&Math.abs(Date.now()-Date.parse(dt))<=90*60000&&B.seaAsk.worth(lat,lon,trip0||'')){ seaAsk={lat:lat,lon:lon,trip:trip0||'',ms:Date.parse(dt)}; B.seaAsk.asked(trip0||''); } }catch(x){}
@@ -1502,11 +1512,12 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
   if(extra&&!miss) ['species','latin','rel','spq'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
-  var tk=lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
+  if(!miss&&B.gearTag) B.gearTag(rec,{force:true});   /* m-fishctx-data: γρήγορη καταγραφή όσο ανεβαίνει εργαλείο → στο εργαλείο, ΧΩΡΙΣ εξοπλισμό καλαμιού (ούτε lastTk ούτε τεχνητό στο νερό) */
+  var tk=rec.gear?[]:lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
   var c=condFor(rec.lat,rec.lon,date,time,tms||Date.now()); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });
   var sf=ls.get('alkyon-safe',{})||{}; if(sf.active&&sf.id){ rec.trip=sf.id; rec.n=S.raw('bites').filter(function(b){ return b.trip===sf.id&&!!b.miss===!!miss; }).reduce(function(m,b){ return Math.max(m,+b.n||0); },0)+1; }
-  if(!miss&&B.gearTag) B.gearTag(rec);
-  var lask=B.lureAssign?B.lureAssign(rec,miss,tms||null):null; /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
+  var lask=!rec.gear&&B.lureAssign?B.lureAssign(rec,miss,tms||null):null;
+  try{ if(B.fishCtx){ var vq=rec.prof==='boat'&&B.vessels?B.vessels.forTime(tms||Date.now()):null; if(vq&&vq.kind==='shore') vq=null; B.fishCtx.stamp(rec,{vesselId:vq?vq.id:null,src:'quick'}); } }catch(x){} /* Φάση 1 τεχνητών: το τεχνητό που είναι στο νερό, ταχύτητα GPS, στρώμα */
   if(!at&&pf.q!=='map'){ rec.posq=pf.q; if(pf.q==='old') rec.posOld=1; }   /* trip-pos (1.14.138): πόσο φρέσκια ήταν η θέση */
   var id=S.save('bites',rec); if(!id) return null; /* m-store-guard: φαίνεται το «Δεν αποθηκεύτηκε», όχι το «✓» */ rec.id=id;
   if(pf.q!=='live'&&pf.q!=='map') posRefine(id,tms);
