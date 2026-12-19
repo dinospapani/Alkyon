@@ -1122,7 +1122,7 @@ with sync_playwright() as p:
         return route.fulfill(body=_png,content_type='image/png')
     c=ctx(b); c.add_init_script("if(!sessionStorage.rd){sessionStorage.rd=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-map',JSON.stringify({base:'sat',sea:false,zones:false,rain:true}));}")
     c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radr); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(5000)
-    r=pg.evaluate("()=>[document.querySelectorAll('.domradar').length, /ΤΜ ΚΥΠΡΟΥ|ΤΜ Κύπρου/i.test((document.querySelector('.rainbar')||{}).textContent||'')] /* m-timeline (δηλωμένη): στον καθαρό χάρτη η μπάρα είναι κρυφή, το κείμενο μένει */")
+    r=pg.evaluate("()=>[document.querySelectorAll('.domradar').length, [...document.querySelectorAll('.rainbar')].some(e=>/ΤΜ ΚΥΠΡΟΥ|ΤΜ Κύπρου/i.test(e.textContent||''))] /* m-protect-data: η σειρά ραντάρ/πρόγνωσης στο DOM εξαρτάται από το ποιο απαντά πρώτο (R2 → GitHub) · m-timeline (δηλωμένη): στον καθαρό χάρτη η μπάρα είναι κρυφή, το κείμενο μένει */")
     check('ραντάρ ΤΜ Κύπρου στη Βροχή (1.9.20)', r[0]==1 and r[1] and not pg._errs, [r,pg._errs]); c.close()
     print('# 1.14.88 / 1.14.118 ραντάρ: μόνο ΤΜ Κύπρου, χωρίς RainViewer και χωρίς «⇄» · έξοδος με 0 ψάρια · φίλτρο ακινησίας')
     RVQ=[]
@@ -5597,6 +5597,42 @@ with sync_playwright() as p:
     check('m-fishctx-data: «Παλιά ρίψη»: att = δική της έξοδος g…, εγγραφή gear, ψάρια Ιδιωτικά με gt',
           r and r['past']==[True,True,True] and r['pastBite']==['net','Δίχτυ',True], r)
     check('m-fishctx-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+
+    print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
+    import datetime as _dtp
+    _kp=(_dtp.datetime.now(_dtp.timezone.utc)-_dtp.timedelta(minutes=12)).strftime('%Y%m%d%H%M')
+    _kold=(_dtp.datetime.now(_dtp.timezone.utc)-_dtp.timedelta(minutes=200)).strftime('%Y%m%d%H%M')
+    _pngp=bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'+'1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082')
+    _CO={'Access-Control-Allow-Origin':'*'}
+    def _radj(k): return {'tz':'utc','frames':[{'t':k,'img':'radar_'+k+'.png'}],'bounds':[[33.6,30.9],[36.15,35.25]]}
+    _wst={'v':1,'N':1,'fetched_at':_dtp.datetime.now(_dtp.timezone.utc).isoformat(),'data':[{'hourly':{'time':['2026-12-19T00:00'],'wind_speed_10m_x':[5],'wind_direction_10m_x':[90]}}]}
+    def _prot(mode):
+        c=ctx(b); c.add_init_script("if(!sessionStorage.mr){sessionStorage.mr=1;localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));}"); hits=[]
+        def r2(r):
+            hits.append('r2:'+r.request.url.split('/live/')[1].split('?')[0])
+            if mode=='r2ok': return r.fulfill(json=_radj(_kp),headers=_CO) if 'radar.json' in r.request.url else (r.fulfill(json=_wst,headers=_CO) if 'cy-wind' in r.request.url else r.fulfill(body=_pngp,content_type='image/png',headers=_CO))
+            if mode=='r2old' and 'radar.json' in r.request.url: return r.fulfill(json=_radj(_kold),headers=_CO)
+            return r.fulfill(status=404,body='not found',headers=_CO)
+        def gh(r):
+            hits.append('gh:'+r.request.url.split('/alkyon/')[1].split('?')[0])
+            if 'radar.json' in r.request.url: return r.fulfill(json=_radj(_kp),headers=_CO)
+            if 'cy-wind' in r.request.url: return r.fulfill(json=_wst,headers=_CO)
+            return r.fulfill(body=_pngp,content_type='image/png',headers=_CO)
+        c.route('**/alkyonfishing.com/live/**',r2); c.route('**/raw.githubusercontent.com/dinospapani/alkyon/**',gh)
+        pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(4000)
+        pg.evaluate("()=>document.querySelector('.mclay').click()"); pg.wait_for_timeout(700)
+        pg.evaluate("()=>{[...document.querySelectorAll('.mcpan details.mcacc')].forEach(x=>{ x.open=true; }); const t=[...document.querySelectorAll('.mcpan .ltile')].find(x=>/Βροχή/.test(x.textContent)); t&&t.click()}")
+        poll(pg,"()=>document.querySelectorAll('.domradar').length",lambda v: v>0,6000)
+        src=pg.evaluate("()=>{ const i=document.querySelector('img.domradar'); return i?i.getAttribute('src'):null }")
+        wj=pg.evaluate("async()=>{ for(let i=0;i<40&&!window.AlkyonWindMap;i++) await new Promise(z=>setTimeout(z,150)); if(!window.AlkyonWindMap) return 'nowind'; try{ const j=await AlkyonWindMap.stFetch(); return j&&j.v; }catch(e){ return 'err:'+e.message; } }")
+        errs=pg._errs; c.close(); return src, wj, hits, errs
+    s1,w1,h1,e1=_prot('r2ok')
+    check('m-protect-data: R2 απαντά → ραντάρ (json+εικόνα) και άνεμος από alkyonfishing.com/live, κανένα αίτημα στο GitHub', bool(s1) and s1.startswith('https://alkyonfishing.com/live/radar/radar_') and w1==1 and not any(h.startswith('gh:') for h in h1), [s1,w1,h1])
+    s2,w2,h2,e2=_prot('r2404')
+    check('m-protect-data: R2 404 → ραντάρ και άνεμος από το GitHub όπως πριν (ο χρήστης δεν βλέπει διαφορά)', bool(s2) and s2.startswith('https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/radar_') and w2==1 and 'gh:wind-data/cy-wind.json' in h2 and 'r2:wind/cy-wind.json' in h2, [s2,w2,h2])
+    s3,w3,h3,e3=_prot('r2old')
+    check('m-protect-data: παλιό radar.json στο R2 (>45′) → παίρνει το φρέσκο του GitHub', bool(s3) and s3.startswith('https://raw.githubusercontent.com/') and 'r2:radar/radar.json' in h3, [s3,h3])
+    check('m-protect-data: χωρίς σφάλματα JS', not (e1 or e2 or e3), [e1,e2,e3])
 
     print('# weight-sure (1.14.195, Κ1.7): «Σίγουρα;» για αφύσικο βάρος / μήκος / ασυμφωνία μήκους–βάρους (ποτέ μπλοκάρισμα)')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)

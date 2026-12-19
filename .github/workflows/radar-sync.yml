@@ -1,6 +1,7 @@
 # Alkyon 1.9.20 · ραντάρ του Τμήματος Μετεωρολογίας Κύπρου (dom.org.cy, HDF5) → εικόνες για τον χάρτη, κάθε 10 λεπτά.
 # Γράφει ΜΟΝΟ στο κλαδί radar-data (χωρίς ιστορικό: κάθε φορά αντικαθίσταται), όχι στο main.
-# Η εφαρμογή διαβάζει https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/radar.json
+# Η εφαρμογή διαβάζει πρώτα https://alkyonfishing.com/live/radar/radar.json (R2, m-protect-data 19/12) και, αν αποτύχει,
+# https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/radar.json (εφεδρεία, ενημερώνεται πάντα πρώτη).
 name: Radar sync (DoM Cyprus)
 
 on:
@@ -51,3 +52,20 @@ jobs:
           git add -A
           git commit -qm "Radar $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" radar-data
+
+      - name: Ανέβασμα στο R2 (live/radar, m-protect-data)
+        continue-on-error: true   # ό,τι κι αν γίνει, το GitHub (πάνω) έχει ήδη ενημερωθεί: η εφαρμογή γυρίζει εκεί
+        if: vars.LIVE_R2 == '1'   # ανοίγει μόνο όταν ο Dinos ορίσει τη μεταβλητή του repo LIVE_R2=1 (μετά το deploy του Worker)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$ACC" ]; then echo "::notice::Λείπουν τα R2 secrets — μόνο GitHub"; exit 0; fi
+          EP="https://${ACC}.r2.cloudflarestorage.com"
+          cd out
+          # πρώτα οι εικόνες, μετά το radar.json (ποτέ json που δείχνει εικόνα που δεν ανέβηκε), στο τέλος σβήνονται οι παλιές εικόνες
+          aws s3 sync . s3://alkyon-depth/live/radar --endpoint-url "$EP" --exclude "*" --include "radar_*.png" --content-type image/png --no-progress
+          aws s3 cp radar.json s3://alkyon-depth/live/radar/radar.json --endpoint-url "$EP" --content-type "application/json; charset=utf-8"
+          aws s3 sync . s3://alkyon-depth/live/radar --endpoint-url "$EP" --exclude "*" --include "radar_*.png" --delete --no-progress

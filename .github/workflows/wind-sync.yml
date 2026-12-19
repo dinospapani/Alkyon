@@ -1,5 +1,6 @@
 # Alkyon · κοινό πλέγμα ανέμου για τα νερά της Κύπρου, κάθε 3 ώρες.
 # Γράφει ΜΟΝΟ στο κλαδί wind-data (ένα αρχείο, χωρίς ιστορικό), όχι στο main.
+# m-protect-data (19/12): και στο R2 (alkyonfishing.com/live/wind/cy-wind.json), που η εφαρμογή διαβάζει πρώτο· το GitHub μένει εφεδρεία.
 name: Wind grid sync (Open-Meteo)
 
 on:
@@ -42,3 +43,16 @@ jobs:
           git add cy-wind.json
           git commit -qm "Wind grid $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -fq "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" wind-data
+
+      - name: Ανέβασμα στο R2 (live/wind, m-protect-data)
+        continue-on-error: true   # ό,τι κι αν γίνει, το GitHub (πάνω) έχει ήδη ενημερωθεί: η εφαρμογή γυρίζει εκεί
+        if: vars.LIVE_R2 == '1'   # ανοίγει μόνο όταν ο Dinos ορίσει τη μεταβλητή του repo LIVE_R2=1 (μετά το deploy του Worker)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$ACC" ]; then echo "::notice::Λείπουν τα R2 secrets — μόνο GitHub"; exit 0; fi
+          EP="https://${ACC}.r2.cloudflarestorage.com"
+          aws s3 cp out/cy-wind.json s3://alkyon-depth/live/wind/cy-wind.json --endpoint-url "$EP" --content-type "application/json; charset=utf-8"

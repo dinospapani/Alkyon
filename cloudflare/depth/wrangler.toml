@@ -6,7 +6,7 @@ name = "alkyon-depth"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
-routes = [ { pattern = "alkyonfishing.com/depth/*", zone_name = "alkyonfishing.com" } ]
+routes = [ { pattern = "alkyonfishing.com/depth/*", zone_name = "alkyonfishing.com" }, { pattern = "alkyonfishing.com/live/*", zone_name = "alkyonfishing.com" } ]   # m-protect-data: + ραντάρ/άνεμος (πρόθεμα live/ στο ίδιο R2)
 
 [[r2_buckets]]
 binding = "DEPTH"

@@ -327,7 +327,8 @@ function rainBarDrop(){ if(rainBar&&!rainL.length){ rainBar.remove(); rainBar=nu
 function rainShow(i){ rainI=i; var tv=!(tlClean()&&tl.ms!=null&&!tl.obs); /* m-timeline: στον καθαρό χάρτη το ραντάρ φαίνεται μόνο όταν η ταινία είναι στο «πραγματικό» κομμάτι */ rainL.forEach(function(l,j){ l.setOpacity(tv&&j===i?.75:0); }); if(rainBar){ var f=rainFr[i], d=new Date(f.time*1000), ago=Math.round((Date.now()-d)/60000); rainBar.querySelector('b').textContent=B.pad(d.getHours())+':'+B.pad(d.getMinutes()); rainBar.querySelector('small').textContent=ago<=12?T('τώρα','now'):T('πριν ','')+ago+T('′','′ ago'); var r=rainBar.querySelector('input'); if(r) r.value=String(i); } }
 /* 1.9.20: στην Κύπρο πρώτα το ραντάρ του Τμήματος Μετεωρολογίας (2 ραντάρ, ανά ~10′, ανάλυση ~0,6 km· radar_build.py → κλαδί radar-data).
    Αλλού δεν υπάρχει ραντάρ (1.14.118). */
-var DOMR=window.ALKYON_RADAR_URL||'https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/', DOMBOX=[33.6,30.9,36.15,35.25], rainSrc='rv';
+/* m-protect-data (Dinos 19/12): το ραντάρ έρχεται πρώτα από το alkyonfishing.com/live/radar/ (R2) και, αν αποτύχει, από το GitHub όπως πριν */
+var DOMRS=window.ALKYON_RADAR_URL?[window.ALKYON_RADAR_URL]:['https://alkyonfishing.com/live/radar/','https://raw.githubusercontent.com/dinospapani/alkyon/radar-data/'], DOMR=DOMRS[0], DOMBOX=[33.6,30.9,36.15,35.25], rainSrc='rv';
 /* 1.13.8: και όταν η Κύπρος απλώς φαίνεται στον χάρτη (π.χ. ζουμ έξω με κέντρο στην Τουρκία), όχι μόνο όταν είναι στο κέντρο */
 function inCyR(){ var c=map.getCenter(); if(c.lat>DOMBOX[0]&&c.lat<DOMBOX[2]&&c.lng>DOMBOX[1]&&c.lng<DOMBOX[3]) return true; try{ return map.getZoom()>=6&&map.getBounds().contains([35.05,33.2]); }catch(e){ return false; } }
 function rainBarMake(){ var oldBar=rainBar;
@@ -343,7 +344,10 @@ function rainBarMake(){ var oldBar=rainBar;
    Το ραντάρ φαίνεται ΜΟΝΟ στην Κύπρο (ραντάρ ΤΜ). Αλλού (και ως εφεδρεία στην Κύπρο) δεν υπάρχει ραντάρ: μένει η «Βροχή, καταιγίδες» (πρόγνωση Open-Meteo). */
 function rainNone(msg){ rainStop(); rainBarDrop(); if(msg&&!tlClean()) B.toast(msg,7000); } /* m-timeline: στον καθαρό χάρτη το λέει η πάνω κάρτα («ραντάρ μόνο στην Κύπρο»), όχι μήνυμα */
 function rainDom(force){
-  return fetch(DOMR+'radar.json?t='+Math.floor(Date.now()/120000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){
+  var dget=function(i){ var base=DOMRS[i]; return fetch(base+'radar.json?t='+Math.floor(Date.now()/120000),{cache:'no-store'}).then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(function(j){ if(!j||!(j.frames||[]).length) throw 0; var lt=String(j.frames[j.frames.length-1].t||''), la=Date.now()-Date.UTC(+lt.slice(0,4),+lt.slice(4,6)-1,+lt.slice(6,8),+lt.slice(8,10),+lt.slice(10,12));
+      if(j.tz==='utc'&&la>45*60000&&i+1<DOMRS.length) return dget(i+1).catch(function(){ DOMR=base; return j; });   /* παλιό στο R2 (π.χ. δεν ανέβηκε): δοκιμάζει την εφεδρεία */
+      DOMR=base; return j; },function(e){ if(i+1<DOMRS.length) return dget(i+1); throw e; }); };
+  return dget(0).then(function(j){
     var fr=(j.frames||[]).slice(-12); if(!fr.length) throw 0;
     var tm=function(t){ return Date.UTC(+t.slice(0,4),+t.slice(4,6)-1,+t.slice(6,8),+t.slice(8,10),+t.slice(10,12))/1000; };
     if(j.tz!=='utc'){ var tm0=tm, lead=tm0(fr[fr.length-1].t)-Date.now()/1000, sh=lead>300?Math.ceil(lead/3600)*3600:0; tm=function(t){ return tm0(t)-sh; }; } /* 1.14.59: τα παλιά αρχεία είχαν ώρα Κύπρου αντί για UTC (έδειχνε 08:33 στις 07:21) */

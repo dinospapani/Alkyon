@@ -90,6 +90,7 @@ with sync_playwright() as p:
                 c.route('**/*open-meteo.com/**',respond)
                 c.route(lambda u: not u.startswith(BASE) and 'open-meteo' not in u, lambda r: r.abort())
                 c.route('**/raw.githubusercontent.com/dinospapani/alkyon/radar-data/**',radar_route)
+                c.route('**/alkyonfishing.com/live/radar/**',radar_route)   # m-protect-data: η εφαρμογή ζητά πρώτα το R2
                 c.route('**/view.eumetsat.int/**',sat_route)
                 pg=c.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)[:200]))
                 pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500)

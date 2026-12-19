@@ -211,14 +211,18 @@ function qBounds(){ var b=map.getBounds().pad(0.6), s=b.getSouth(), n=b.getNorth
   var qd=Math.max(0.125,Math.pow(2,Math.ceil(Math.log(Math.max(n-s,e-w)/4)/Math.LN2))); return {s:Math.floor(s/qd)*qd,n:Math.ceil(n/qd)*qd,w:Math.floor(w/qd)*qd,e:Math.ceil(e/qd)*qd}; }
 /* 1.8.4: κοινό πλέγμα για τα νερά της Κύπρου, φτιαγμένο κάθε 3 ώρες από το GitHub (wind_build.py → κλαδί wind-data). Ένα αρχείο για όλους:
    χωρίς όριο αιτημάτων όσο κι αν μεγαλώσουν οι χρήστες. Αν λείπει ή είναι παλιό (> 8 ώρες), πάμε στον παλιό δρόμο. */
-var ST_URL=window.ALKYON_WIND_STATIC||'https://raw.githubusercontent.com/dinospapani/alkyon/wind-data/cy-wind.json', ST_BOX=[33.0,36.4,31.0,35.8], stMem=null;
+/* m-protect-data (Dinos 19/12): ο άνεμος Κύπρου πρώτα από το alkyonfishing.com/live/wind/ (R2), εφεδρεία το GitHub όπως πριν */
+var ST_URLS=window.ALKYON_WIND_STATIC?[window.ALKYON_WIND_STATIC]:['https://alkyonfishing.com/live/wind/cy-wind.json','https://raw.githubusercontent.com/dinospapani/alkyon/wind-data/cy-wind.json'], ST_URL=ST_URLS[0], ST_BOX=[33.0,36.4,31.0,35.8], stMem=null;
 function stInside(s,n,w,e){ return s>=ST_BOX[0]&&n<=ST_BOX[1]&&w>=ST_BOX[2]&&e<=ST_BOX[3]; }
 async function stFetch(sig){
   if(stMem&&Date.now()-stMem.t<20*60e3) return stMem.j;
   var ac=acFor(12000,sig);
-  try{ var r=await fetch(ST_URL+'?h='+new Date().toISOString().slice(0,13),{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); var j=await r.json();
-    if(!j||j.v!==1||!Array.isArray(j.data)||j.data.length!==j.N*j.N||!j.data[0].hourly||!j.data[0].hourly.time) throw new Error('badstatic');
-    if(Date.now()-Date.parse(j.fetched_at)>8*3600e3) throw new Error('oldstatic');
+  try{ var j=null, last=null;
+    for(var u=0;u<ST_URLS.length&&!j;u++){ try{ var r=await fetch(ST_URLS[u]+'?h='+new Date().toISOString().slice(0,13),{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); var j0=await r.json();
+      if(!j0||j0.v!==1||!Array.isArray(j0.data)||j0.data.length!==j0.N*j0.N||!j0.data[0].hourly||!j0.data[0].hourly.time) throw new Error('badstatic');
+      if(Date.now()-Date.parse(j0.fetched_at)>8*3600e3) throw new Error('oldstatic');
+      j=j0; } catch(e1){ last=e1; if(ac.signal&&ac.signal.aborted) throw e1; } }
+    if(!j) throw last||new Error('nostatic');
     stMem={t:Date.now(),j:j}; return j; } catch(e){ throw acErr(ac,e); } finally{ clearTimeout(ac.tm); } }
 function namesOf(arr){ var H=arr[0].hourly, names=[]; Object.keys(H).forEach(function(k){ var m=k.match(/^wind_speed_10m_(.+)$/); if(m&&H['wind_direction_10m_'+m[1]]){ var ok=arr.every(function(p){ var a=p.hourly['wind_speed_10m_'+m[1]]; return a&&a.some(function(x){ return typeof x==='number'; }); }); if(ok) names.push({id:m[1],name:LABEL[m[1]]||m[1],sfx:'_'+m[1]}); } }); return names; }
 async function modelFetch(base,px,sig){
@@ -397,5 +401,6 @@ setTimeout(function(){ if(on||grid) return; try{ if(navigator.onLine===false||(n
 window.addEventListener('online',function(){ if(on&&!grid&&window.AlkyonWindErr){ clearTimeout(window._wRetry); loadId++; load(); } });
 /* m-topcard (16/12/2026): η ταινία ώρας της πάνω κάρτας (v4/wxtop.js) οδηγεί την ώρα του χάρτη· ο κρυφός #ndWindSl μένει για days()/jump() */
 function goto(i){ if(!hours.length) return; i=Math.max(0,Math.min(hours.length-1,Math.round(i))); if(i===hi) return; hi=i; if(playing) pause(); sync(); label(); seed(); }
-window.AlkyonWindMap={start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
+window.AlkyonWindMap={stFetch:function(sig){ stMem=null; return stFetch(sig); },   /* m-protect-data: για τις δοκιμές (R2 → GitHub) */
+  start:start,stop:stop,show:show,shown:function(){ return on&&shown; },on:function(){ return on; },sample:sample,sampleNear:sampleNear,sampleAll:sampleAll,obs:function(lat,lon){ return obsAdj(lat,lon,hi); },clearTap:function(){ clearTap(true); },col:col,hour:function(){ return hours[hi]||null; },hours:function(){ return hours; },idx:function(){ return hi; },modelFetch:modelFetch,diffTxt:diffTxt,goto:goto,nowIdx:function(){ return nowIdx; },sampleAt:function(lat,lon,i){ return sample(lat,lon,i); },play:function(){ if(!playing) play(); },pause:pause,playing:function(){ return !!playing; },meta:function(){ return {src:wxSrc,at:wxAt}; }};
 })();

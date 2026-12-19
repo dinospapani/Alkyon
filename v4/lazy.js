@@ -16,7 +16,7 @@ B.loadMap=loadMap;
   try{ if(navigator.onLine===false||(navigator.connection&&navigator.connection.saveData)) return; }catch(e){}
   loadMap().catch(function(){});
   ['../bathy-lines.js','../windmap.js','../windlocal.js','../seastate-core.js','../seastate.js','../ruler.js','../ports.js','../orient.js','../navigator.js','../route.js','../cx_index.json'].forEach(function(f){ try{ fetch(f).catch(function(){}); }catch(e){} });
-  try{ var p=B.lastPos&&B.lastPos(); if(p&&p.lat>=33.4&&p.lat<=36.0&&p.lon>=31.4&&p.lon<=35.4) fetch('https://raw.githubusercontent.com/dinospapani/alkyon/wind-data/cy-wind.json?h='+new Date().toISOString().slice(0,13)).catch(function(){}); }catch(e){} }
+  try{ var p=B.lastPos&&B.lastPos(); if(p&&p.lat>=33.4&&p.lat<=36.0&&p.lon>=31.4&&p.lon<=35.4) fetch('https://alkyonfishing.com/live/wind/cy-wind.json?h='+new Date().toISOString().slice(0,13)).catch(function(){});   /* m-protect-data: από το R2 (ο windmap έχει εφεδρεία το GitHub) */ }catch(e){} }
   var idle=window.requestIdleCallback||function(f){ return setTimeout(f,1); }; setTimeout(function(){ idle(go,{timeout:4000}); },4500); })();
 function fail(){ B.toast&&B.toast(T('Ο χάρτης δεν φορτώθηκε. Έλεγξε τη σύνδεση και ξαναδοκίμασε.','The map did not load. Check your connection and try again.')); }
 /* γέφυρα: φορτώνει τον χάρτη και καλεί την πραγματική συνάρτηση (αν η γέφυρα δεν έχει αντικατασταθεί, δεν καλεί τον εαυτό της) */
