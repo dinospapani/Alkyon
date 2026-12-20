@@ -2,9 +2,11 @@
 -- Πρώτα σταματούν τα jobs (αν υπάρχει pg_cron και έχουν οριστεί), μετά οι πίνακες. Τρέχει με ασφάλεια και δεύτερη φορά.
 do $$ begin
   if to_regclass('cron.job') is not null then
-    perform cron.unschedule(jobid) from cron.job where jobname in ('alkyon-vf-fc', 'alkyon-vf-obs', 'alkyon-vf-clean');
+    perform cron.unschedule(jobid) from cron.job where jobname like 'alkyon-vf-%';
   end if;
+  if to_regclass('public.job_state') is not null then delete from public.job_state where name in ('vf-fc', 'vf-obs'); end if;
 end $$;
+drop function if exists public.vf_store_run(jsonb);
 drop function if exists public.vf_clean();
 drop function if exists public.vf_db_mb();
 drop table if exists public.vf_obs;
