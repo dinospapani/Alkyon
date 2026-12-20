@@ -457,10 +457,24 @@ B.biteForm=function(edit,opt){
   /* m-fishctx-catch β (Step 0 §1–2): γραμμή «Ψάρεμα» στο «Ψάρι» κάτω από το «Πότε · Πού» + επιλογή εδώ· στο «Εξοπλισμός» μόνο ανάγνωση. */
   var fsTx=h('span',{class:'bflt'}), fsBox=h('div',{class:'chips ncfsc',role:'radiogroup','aria-label':T('Ψάρεμα για αυτό το ψάρι','Fishing type for this catch'),hidden:true});
   function fsVessel(){ try{ if(pfSel.value!=='boat'||!B.vessels) return ''; var v=B.vessels.forTime(Date.parse(when&&when.value)||Date.now()); return v&&v.kind!=='shore'&&v.name?v.name:''; }catch(x){ return ''; } }
-  function fsText(){ var v=PFO[pfSel.value]||PFO.boat, vn=fsVessel(); return (trip0&&!e?T('από την έξοδο · ','from the trip · '):'')+v+(vn?' · '+vn:''); }
-  function fsPaint(){ fsTx.textContent=fsText(); try{ gfsTx.textContent=fsTx.textContent; }catch(x){} [].forEach.call(fsBox.children,function(c){ c.setAttribute('aria-checked',String(c.dataset.v===pfSel.value)); c.setAttribute('aria-pressed',String(c.dataset.v===pfSel.value)); }); }
-  ['boat','shore','lake','river','spear'].forEach(function(k){ fsBox.appendChild(h('button',{type:'button',class:'chip',role:'radio',data:{v:k},text:PFO[k],onclick:function(){ if(pfSel.value!==k){ pfSel.value=k; pfSel.dispatchEvent(new Event('change')); } fsOpen(false); }})); });
-  function fsOpen(on){ fsBox.hidden=!on; fsLine.setAttribute('aria-expanded',String(!!on)); fsLine.classList.toggle('open',!!on); }
+  function fsText(){ var v=PFO[pfSel.value]||PFO.boat, vn=fsVessel(), g=null; try{ g=howEff(); }catch(x){} return (trip0&&!e?T('από την έξοδο · ','from the trip · '):'')+v+(vn?' · '+vn:'')+(g?' · '+g.name:''); }
+  function fsPaint(){ try{ howDraw(); }catch(x){} fsTx.textContent=fsText(); try{ gfsTx.textContent=fsTx.textContent; }catch(x){} [].forEach.call(fsBox.children,function(c){ c.setAttribute('aria-checked',String(c.dataset.v===pfSel.value)); c.setAttribute('aria-pressed',String(c.dataset.v===pfSel.value)); }); }
+  ['boat','shore','lake','river','spear'].forEach(function(k){ fsBox.appendChild(h('button',{type:'button',class:'chip',role:'radio',data:{v:k},text:PFO[k],onclick:function(){ if(pfSel.value!==k){ pfSel.value=k; pfSel.dispatchEvent(new Event('change')); } if(!hauls.length||k==='spear') fsOpen(false); else setTimeout(function(){ try{ howDraw(); fsPaint(); howBox.hidden=false; }catch(x){} },0); }})); });
+  /* m-fishctx-catch γ (Step 0 §3): «Πώς» μέσα στο «Ψάρεμα» όταν ανεβαίνει εργαλείο (δίχτυ/παραγάδι/κλουβί): Καλάμι ή η ριξιά.
+     Χωρίς επιλογή (null) ισχύει ό,τι πριν: το ψάρι πάει αυτόματα στην τελευταία ριξιά μόνο αν δεν διάλεξες εξοπλισμό καλαμιού (B.gearTag). */
+  var howSel=null, hauls=(!e&&!(opt&&opt.gear)&&B.gearHaulingAll)?(function(){ try{ return B.gearHaulingAll()||[]; }catch(x){ return []; } })():[];
+  var howBox=h('div',{class:'chips ncfsc ncfsh2',role:'radiogroup','aria-label':T('Πώς','How')});
+  function howEff(){ if(!hauls.length||pfSel.value==='spear') return null; if(howSel==='rod') return null; if(howSel) return hauls.filter(function(g){ return g.id===howSel; })[0]||null; return (tkSel&&tkSel.length)?null:hauls[0]; }
+  function howDraw(){ howBox.replaceChildren(); var noH=!hauls.length||pfSel.value==='spear'; howBox.hidden=noH||!fsSh; if(noH) return; var ef=howEff();
+    howBox.appendChild(h('span',{class:'ncfsk',text:T('Πώς','How')}));
+    [{id:'rod',name:T('Καλάμι','Rod')}].concat(hauls).forEach(function(g){ var on=g.id==='rod'?!ef:!!(ef&&ef.id===g.id);
+      howBox.appendChild(h('button',{type:'button',class:'chip',role:'radio',data:{g:g.id},'aria-checked':String(on),'aria-pressed':String(on),text:g.name,onclick:function(){ howSel=g.id; fsPaint(); fsOpen(false); }})); }); }
+  /* γ: η επιλογή ανοίγει σε φύλλο πάνω από τη φόρμα (όπως «Μέθοδος»), ώστε το «Πώς» να μη χάνεται κάτω από την «Αποθήκευση» */
+  var fsSh=null, fsHome=h('div',{hidden:true});
+  function fsOpen(on){ if(on){ if(fsSh) return; try{ howDraw(); }catch(x){} fsBox.hidden=false; var wrap=h('div',{class:'ncgs ncfsg'},fsBox,howBox); howBox.hidden=!hauls.length||pfSel.value==='spear';
+      fsLine.setAttribute('aria-expanded','true'); fsLine.classList.add('open');
+      fsSh=B.sheet({title:T('Ψάρεμα','Fishing'),body:wrap,stack:true,cls:'ncgsheet',onclose:function(){ fsBox.hidden=true; howBox.hidden=true; fsHome.append(fsBox,howBox); fsSh=null; fsLine.setAttribute('aria-expanded','false'); fsLine.classList.remove('open'); try{ fsPaint(); }catch(x){} }}); return; }
+    if(fsSh) fsSh.close(false,'user'); }
   var fsLine=h('button',{type:'button',class:'bfline ncwhen ncfs','aria-expanded':'false',onclick:function(){ fsOpen(fsBox.hidden); }},h('span',{class:'ncwi','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M3 19c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M12 3v8"/><path d="M9 8l3 3 3-3"/></svg>'}),h('span',{class:'bfll',text:T('Ψάρεμα','Fishing')}),fsTx,h('i',{text:'›'}));
   var gfsTx=h('span',{class:'bflt'}), gfsLine=h('button',{type:'button',class:'bfline ncwhen ncfs ncfsro',onclick:function(){ try{ tabGo('catch'); setTimeout(function(){ fsOpen(true); try{ fsLine.scrollIntoView({block:'center'}); }catch(x){} },60); }catch(x){} }},h('span',{class:'bfll',text:T('Ψάρεμα','Fishing')}),gfsTx,h('small',{class:'ncfsh',text:T('αλλαγή στο «Ψάρι»','change it in «Catch»')}));
   pfSel.addEventListener('change',function(){ setTimeout(fsPaint,0); });
@@ -856,7 +870,7 @@ B.biteForm=function(edit,opt){
     (sizeRow=h('div',{class:'g3 ncwl',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),(lenFld=field(T('Μήκος (cm)','Length (cm)'),len)))),
     h('div',{class:'ncsub'},kgEst),szBox,
     h('section',{class:'bfcard ncstc'},stSeg,(manyRow=h('div',{class:'bfmany ncmany',hidden:miss.checked},cntBox)),barBox,lawNote),
-    h('section',{class:'bfcard bflist ncwhenc'},wwLine,fsLine,fsBox),camIn,nchold); try{ fsPaint(); when.addEventListener('change',fsPaint); }catch(x){}
+    h('section',{class:'bfcard bflist ncwhenc'},wwLine,fsLine,fsHome),camIn,nchold); fsHome.append(fsBox,howBox); try{ fsPaint(); when.addEventListener('change',fsPaint); }catch(x){}
   /* newcatch-a2a 1.14.246 (Dinos 11/12 13:41 «ναι», spec §2–§4, mockup v23): η καρτέλα «Εξοπλισμός» = 4 γραμμές σύνοψης, κάθε γραμμή ανοίγει φύλλο από κάτω.
      ΙΔΙΑ δεδομένα με πριν (κανένα νέο πεδίο): τεχνητό → tk, δόλωμα → bait (κείμενο), μέθοδος / στυλ / αρματωσιά → tech (κείμενο, όπως η «Τεχνική»), σετ → tk/tks, βάθη/ορατότητα → depth/lz/vis.
      Τα σημερινά κοντρόλ (πλέγμα τεχνητών, πεδία, σετ) μπαίνουν μέσα στα φύλλα και γυρίζουν στη φόρμα όταν κλείσουν. */
@@ -1405,6 +1419,8 @@ B.biteForm=function(edit,opt){
     var sk=num(snk); if(prof!=='spear'&&sk>0) rec.snk=sk; else delete rec.snk; /* nc250 */
     if(miss.checked){ rec.miss=true; if(!e) rec.src='miss'; } else delete rec.miss;
     /* m-fishctx-data (§18Β 8): ψάρι από εργαλείο (διαδρομή opt.gear) → πάντα gt, ΜΙΑ τιμή tech (Δίχτυ / Παραγάδι / Κλουβί, ίδια σε όλες τις γλώσσες), χωρίς εξοπλισμό καλαμιού (πιο κάτω) */
+    var hg=(!e&&!(opt&&opt.gear)&&howSel&&howSel!=='rod'&&!miss.checked)?howEff():null; /* m-fishctx-catch γ: η ριξιά που διάλεξες στο «Πώς» */
+    if(hg){ rec.gear=hg.id; rec.gearName=hg.name||''; rec.gt=hg.type; rec.tech={ll:'Παραγάδι',net:'Δίχτυ',trap:'Κλουβί'}[hg.type]||rec.tech||''; rec.how=hg.type; rec.ctxSource='user'; }
     if(!e&&opt&&opt.gear){ rec.gear=opt.gear.id; rec.gearName=opt.gear.name||''; if(opt.gear.type) rec.gt=opt.gear.type; if(!rec.tech) rec.tech={ll:'Παραγάδι',net:'Δίχτυ',trap:'Κλουβί'}[opt.gear.type]||''; } /* nc262: ίδια τιμή σε όλες τις γλώσσες· φαίνεται «Longline/Net/Pot» στα αγγλικά */
     if(!e&&B.troll) B.troll.adjust(rec); /* 1.6.0: συρτή: θέση του δολώματος πίσω από τη βάρκα, ταχύτητα, τεχνητά */
     var ex={}, allT={}; tkItems.forEach(function(x){ ex[x.id]=1; }); st().raw('tackle').forEach(function(x){ if(!x.deleted) allT[x.id]=1; }); var keepOther=(e&&e.tk||[]).filter(function(id){ return !ex[id]&&(!allT[id]||(e.prof||'boat')===prof); }); /* nc262: εξοπλισμός που δεν φαίνεται εδώ (π.χ. φίλτρο λίμνης) δεν χάνεται στην επεξεργασία */ /* nc251: κρατά μόνο ό,τι δεν υπάρχει πια στον εξοπλισμό (σβησμένο)· όχι καλάμι/τεχνητό από άλλο ψάρεμα */
@@ -1417,7 +1433,7 @@ B.biteForm=function(edit,opt){
     /* Φάση 1 τεχνητών: νέο ψάρι σε έξοδο: αν διάλεξες τεχνητό, αυτό· αλλιώς όποιο είναι στο νερό (ένα καλάμι) */
     if(lbf) lbf.apply(rec);
     /* m-fishctx-data: το εργαλείο που ανεβαίνει δένει το ψάρι ΜΟΝΟ αν δεν διάλεξες εξοπλισμό καλαμιού (η πλήρης λύση με το «Πώς» έρχεται στο catch) */
-    if(!e&&!(opt&&opt.gear)&&!rec.gear&&B.gearTag&&!(rec.tk&&rec.tk.length)) B.gearTag(rec,{keepPriv:true});
+    if(!e&&!(opt&&opt.gear)&&!rec.gear&&howSel!=='rod'&&B.gearTag&&!(rec.tk&&rec.tk.length)) B.gearTag(rec,{keepPriv:true}); /* γ: «Καλάμι» στο «Πώς» → όχι αυτόματη σύνδεση */
     if(!e&&rec.gear&&B.gearStrip) B.gearStrip(rec);   /* ψάρι από εργαλείο: χωρίς tk/tkw/tks/tkh/τεχνητό */
     if(!e&&!rec.gear&&!rec.lure&&!rec.lk&&B.lureNow){ try{ var an=B.lureNow(), ar=Object.keys(an), pick=(rec.tk||[]).filter(function(id){ return ar.some(function(r){ return an[r].tk===id; }); })[0];
       if(pick){ var rr=ar.filter(function(r){ return an[r].tk===pick; })[0]; rec.lure={tk:pick,r:+rr}; } else if(ar.length===1){ rec.lure={tk:an[ar[0]].tk,r:+ar[0]}; if(!miss.checked&&!(rec.tk&&rec.tk.length)) rec.tk=[an[ar[0]].tk]; } }catch(x){} }

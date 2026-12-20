@@ -5629,15 +5629,15 @@ with sync_playwright() as p:
     check('m-fishctx-data: «Παλιά ρίψη»: att = δική της έξοδος g…, εγγραφή gear, ψάρια Ιδιωτικά με gt',
           r and r['past']==[True,True,True] and r['pastBite']==['net','Δίχτυ',True], r)
     check('m-fishctx-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
-    print('# m-fishctx-catch: «Ποτάμι» στο «Ψάρεμα» = prof lake + water river (Σ1), επεξεργασία και επιστροφή σε Λίμνη')
+    print('# m-fishctx-catch: «Ποτάμι» στο «Ψάρεμα» = prof lake + water river (Σ1), επεξεργασία και επιστροφή σε Λίμνη · γ (δηλωμένη): η επιλογή ανοίγει σε φύλλο → αναζήτηση στο document')
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       const save=async(s)=>{ s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900); const q=top(); if(q&&q!==s){ const y=[...q.querySelectorAll('button')].find(x=>/Ναι|Yes/.test(x.textContent)); if(y){ y.click(); await W(700); } } };
       AK.biteForm(); await W(900); let s=top(); o.opts=[...s.querySelectorAll('select.bfpfs option')].map(x=>x.value);
       /* β: γραμμή «Ψάρεμα» στο «Ψάρι» → επιλογή → select· στο «Εξοπλισμός» μόνο ανάγνωση */
-      const fl=s.querySelector('.ncpane[data-p=catch] .ncfs, .ncfs:not(.ncfsro)'); o.b0=[!!fl, fl&&fl.textContent.includes('Βάρκα'), s.querySelector('.ncfsc').hidden];
-      fl.click(); await W(150); o.b1=[!s.querySelector('.ncfsc').hidden, [...s.querySelectorAll('.ncfsc .chip')].map(c=>c.dataset.v).join(',')];
-      s.querySelector('.ncfsc [data-v=shore]').click(); await W(300); o.b2=[s.querySelector('select.bfpfs').value, s.querySelector('.ncfsc').hidden, fl.textContent.includes('Στεριά'), s.querySelector('.ncfsro').textContent.includes('Στεριά')];
+      const fl=s.querySelector('.ncpane[data-p=catch] .ncfs, .ncfs:not(.ncfsro)'); o.b0=[!!fl, fl&&fl.textContent.includes('Βάρκα'), document.querySelector('.ncfsc').hidden];
+      fl.click(); await W(150); o.b1=[!document.querySelector('.ncfsc').hidden, [...document.querySelectorAll('.ncfsc .chip')].map(c=>c.dataset.v).join(',')];
+      document.querySelector('.ncfsc [data-v=shore]').click(); await W(300); o.b2=[s.querySelector('select.bfpfs').value, document.querySelector('.ncfsc').hidden, fl.textContent.includes('Στεριά'), s.querySelector('.ncfsro').textContent.includes('Στεριά')];
       const pfl=s.querySelector('.bfpf'); o.b3=getComputedStyle(pfl).width==='1px';
       const i=s.querySelector('.spwrap input'); i.value='Πέστροφα'; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
       s.querySelector('.nctab[data-v=gear]').click(); await W(200); let sel=s.querySelector('select.bfpfs'); sel.value='river'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
@@ -5651,6 +5651,24 @@ with sync_playwright() as p:
           r and r['b0']==[True,True,True] and r['b1']==[True,'boat,shore,lake,river,spear'] and r['b2']==['shore',True,True,True] and r['b3'] is True, r)
     check('m-fishctx-catch: νέο ψάρι στο Ποτάμι → prof lake, water river, env fresh, ctxSource user', r and r['n']==['lake','river','fresh','user'], r)
     check('m-fishctx-catch: επεξεργασία δείχνει «Ποτάμι»· αλλαγή σε Λίμνη σβήνει το water river', r and r['ed']=='river' and r['back']==['lake',None,None], r)
+    # γ: «Πώς» όταν ανεβαίνει εργαλείο
+    r2=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      const save=async(s)=>{ s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900); const q=top(); if(q&&q!==s){ const y=[...q.querySelectorAll('button')].find(x=>/Ναι|Yes/.test(x.textContent)); if(y){ y.click(); await W(700); } } };
+      AK.closeSheet(); await W(300); const now=Date.now();
+      localStorage.setItem('alkyon-gear',JSON.stringify({items:[{id:'nt1',type:'net',name:'Δίχτυ Α',state:'hauling',set:{a:[35,33.3],ta:now-9e6,pts:[[35,33.3]]},haul:{a:[35,33.3],ta:now-6e4,pts:[[35,33.3]]}},{id:'ll1',type:'ll',name:'Παραγάδι Β',state:'hauling',set:{a:[35,33.3],ta:now-8e6,pts:[[35,33.3]]},haul:{a:[35,33.3],ta:now-3e5,pts:[[35,33.3]]}}],seq:{net:1,ll:1}}));
+      AK.gearSync&&AK.gearSync();
+      const sp=async(s,n)=>{ const i=s.querySelector('.spwrap input'); i.value=n; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100); };
+      AK.biteForm(); await W(900); let s=top(); await sp(s,'Μουρμούρα');
+      const hb=document.querySelector('.ncfsh2'); o.h0=hb.hidden; s.querySelector('.ncfs:not(.ncfsro)').click(); await W(150);
+      o.h1=[hb.hidden, [...hb.querySelectorAll('.chip')].map(c=>c.dataset.g).join(',')];
+      hb.querySelector('[data-g=ll1]').click(); await W(200); o.h2=s.querySelector('.ncfs:not(.ncfsro)').textContent.includes('Παραγάδι Β');
+      await save(s); let f=AK.store.raw('bites').filter(x=>x.species==='Μουρμούρα').pop()||{}; o.ll=[f.gear,f.gt,f.tech,f.how,!!f.tk,!!f.lure];
+      AK.closeSheet(); await W(300); AK.biteForm(); await W(900); s=top(); await sp(s,'Σαργός');
+      s.querySelector('.ncfs:not(.ncfsro)').click(); await W(150); document.querySelector('.ncfsh2 [data-g=rod]').click(); await W(200);
+      await save(s); f=AK.store.raw('bites').filter(x=>x.species==='Σαργός').pop()||{}; o.rod=[f.gear||null,f.gt||null];
+      return o; }""")
+    check('m-fishctx-catch γ: «Πώς» (Καλάμι + ριξιές που ανεβαίνουν) μόνο όταν ανοίγει το «Ψάρεμα»· Παραγάδι Β → gear/gt/tech/how, χωρίς εξοπλισμό καλαμιού· Καλάμι → καμία σύνδεση',
+          r2 and r2['h0'] is True and r2['h1']==[False,'rod,nt1,ll1'] and r2['h2'] is True and r2['ll']==['ll1','ll','Παραγάδι','ll',False,False] and r2['rod']==[None,None], r2)
     check('m-fishctx-catch: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')

@@ -1378,6 +1378,14 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .bf3 .ncfsc .chip{min-height:44px}
 .bf3 .ncfsro{flex-wrap:wrap;row-gap:0}
 .bf3 .ncfsro .ncfsh{flex:none;font-size:13px;color:var(--ink-2)}
+.bf3 .ncfsh2{align-items:center;padding-top:0}
+.bf3 .ncfsh2 .ncfsk{flex:0 0 100%;font-size:13px;font-weight:700;color:var(--ink-2)}
+/* γ: η επιλογή σε φύλλο (έξω από το .bf3) */
+.ncfsg{display:flex;flex-direction:column;gap:14px;padding:2px 0 8px}
+.ncfsg .ncfsc{display:flex;flex-wrap:wrap;gap:8px;overflow:visible}
+.ncfsg .ncfsc[hidden]{display:none}
+.ncfsg .ncfsc .chip{min-height:44px;flex:none}
+.ncfsg .ncfsh2 .ncfsk{flex:0 0 100%;font-size:13px;font-weight:700;color:var(--ink-2)}
 .bf3.ncwwon .ncpane,.bf3.ncwwon .nctabs,.bf3.ncwwon .ncpad,.bf3.ncwwon .ncask{display:none!important} /* η αποθήκευση μένει ορατή και στο «Πότε & πού» (όπως πριν, όταν άνοιγε μέσα στη φόρμα) */
 .bf3 .ncdet{gap:8px}
 .bf3 .bfmorec>.bfmore>summary{display:none}
