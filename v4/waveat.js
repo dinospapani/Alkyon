@@ -43,12 +43,15 @@ function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now
   if(m&&!m.partial&&now-m.t<HOUR) return Promise.resolve(m);
   if(rfly[k]) return rfly[k]; if(navigator.onLine===false) return Promise.resolve(m||null);
   if(f&&now<f.next) return Promise.resolve(m||null); /* μέσα στην αναμονή: ό,τι έχουμε (μερικό ή τίποτα) */
-  var la=lat.toFixed(3), lo=lon.toFixed(3), keepW=m&&m.w&&now-m.t<HOUR?m.w:null, keepM=m&&m.m&&now-m.t<HOUR?m.m:null;
+  /* m-wave-1a #6 (review ChatGPT f355ea2): ΧΩΡΙΣΤΗ ηλικία ανέμου (tw) και θάλασσας (tm). Πριν, σε κάθε μερική επανάληψη το t γινόταν «τώρα» και
+     η θάλασσα που κρατιόταν φαινόταν καινούργια (3 h 15′ σε παρατεταμένη διακοπή). Κρατάμε κάθε μέρος μόνο αν είναι < 1 h, και t = το ΠΑΛΙΟΤΕΡΟ. */
+  var la=lat.toFixed(3), lo=lon.toFixed(3), keepW=m&&m.w&&now-(m.tw||m.t)<HOUR?m.w:null, keepM=m&&m.m&&now-(m.tm||m.t)<HOUR?m.m:null;
   var pW=keepW?Promise.resolve({hourly:keepW}):J('https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'+FH);
   var pM=keepM?Promise.resolve({hourly:keepM,latitude:m.mll&&m.mll[0],longitude:m.mll&&m.mll[1]}):J('https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period'+FH+'&cell_selection=sea');
   rfly[k]=Promise.all([pW.catch(function(){ return null; }),pM.catch(function(){ return null; })]).then(function(r){ delete rfly[k];
     var w=r[0]&&r[0].hourly&&Array.isArray(r[0].hourly.time)?r[0].hourly:null, mh=r[1]&&r[1].hourly&&Array.isArray(r[1].hourly.time)?r[1].hourly:null;
-    var o={t:keepW&&keepM?m.t:Date.now(),w:w,m:mh,mll:r[1]&&r[1].latitude!=null?[r[1].latitude,r[1].longitude]:null,partial:!w||!mh};
+    var tn=Date.now(), tw=w?(keepW?(m.tw||m.t):tn):null, tm=mh?(keepM?(m.tm||m.t):tn):null;
+    var o={t:Math.min(tw!=null?tw:tn,tm!=null?tm:tn),tw:tw,tm:tm,w:w,m:mh,mll:r[1]&&r[1].latitude!=null?[r[1].latitude,r[1].longitude]:null,partial:!w||!mh};
     if(o.partial){ var n=(f?f.n:0)+1; fail[k]={n:n,next:Date.now()+backoff(n),what:!w&&!mh?'all':!w?'wind':'sea'}; } else delete fail[k];
     if(!mh){ if(w){ raw[k]=o; prune(raw); } return null; } raw[k]=o; prune(raw); return o; },function(){ delete rfly[k]; return null; });
   return rfly[k]; }

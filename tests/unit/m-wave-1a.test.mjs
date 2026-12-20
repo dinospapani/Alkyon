@@ -399,3 +399,16 @@ test('τιμή ανοιχτά (review 0e63501 P0.2): w.open → q.waveOff → q.
   assert.equal(b2.gateOf(q2, fc2), 'no'); assert.equal(b2.offV(q2, fc2), 0.9); assert.equal(b2.noLoc(q2, fc2), true);
   assert.match(FV, /nl1=!lake&&noLoc\(q,fc\)/); assert.match(FV, /noLoc\(pk,fc\)\?T\('Κύμα ανοιχτά'/);
 });
+
+test('ηλικία (review f355ea2): σε παρατεταμένη διακοπή ανέμου η θάλασσα που κρατιέται δεν φαίνεται καινούργια· > 1 h ξαναζητείται', async () => {
+  let now = Date.UTC(2026, 11, 20, 6, 0); const RD = Date;
+  const D = function (...a) { return a.length ? new RD(...a) : new RD(now); }; D.now = () => now; D.parse = RD.parse; D.UTC = RD.UTC;
+  const f = omFake({ failWind: true }), box = coreBox({ fetch: f, navigator: { onLine: true }, Date: D });
+  box.AK = { num: (v, d) => (+v).toFixed(d), T: (el, en) => el }; vm.runInContext(SRC('v4/waveat.js'), box);
+  const P = [34.735, 32.4401], k = '34.735,32.440', mar = () => f.calls.filter(u => /marine-api/.test(u)).length;
+  await box.AK.waveDay(P[0], P[1]); const t0 = box.AK._waveRaw()[k].tm; assert.equal(mar(), 1);
+  for (let i = 0; i < 4; i++) { now += 50 * 60000; box.AK._waveFail()[k].next = 0; await box.AK.waveDay(P[0], P[1]); }
+  const r = box.AK._waveRaw()[k];
+  assert.ok(r.t <= r.tm && now - r.tm < 3600000, 'η θάλασσα δεν είναι πάνω από 1 h: ' + (now - r.tm) / 60000);
+  assert.ok(mar() >= 3, 'η θάλασσα ξαναζητήθηκε όταν πέρασε 1 h: ' + mar()); assert.ok(r.tm > t0);
+});
