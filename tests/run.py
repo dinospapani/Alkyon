@@ -5707,11 +5707,11 @@ with sync_playwright() as p:
       s.querySelector('.vslc.main .vslgo').click(); await W(1500); o.hash=location.hash; o.sheetGone=!document.querySelector('.sheet.on');
       return o; }""")
     check('m-fishctx-boats: γραμμή «Σκάφη (1) · ★ CAPTAIN SOU» (όχι πια σύνδεσμος #boat) → σελίδα «Τα σκάφη μου» με ★ κάρτα, 4 κουμπιά + (≥44px), κάρτα Ακτής, «Ενδεικτικά όρια»',
-          r and r['row'].replace('★ ','')=='Σκάφη (1)|CAPTAIN SOU' and r['rowStar'] and r['oldRow'] is False and r['title']=='Τα σκάφη μου' and r['page'] and r['cards'][0][:2]==['boat',True] and 'CAPTAIN SOU' in r['cards'][0][2] and '25 kn · 2,2 m' in r['cards'][0][2]
+          r and r['row'].replace('★ ','')=='Σκάφη (1)|CAPTAIN SOU' and r['rowStar'] and r['oldRow'] is False and r['title']=='Τα σκάφη μου' and r['page'] and r['cards'][0][:2]==['boat',True] and 'CAPTAIN SOU' in r['cards'][0][2] and 'Άνεμος 25 · ριπές 32 kn · κύμα 2,2 m' in r['cards'][0][2]
           and r['cards'][-1][0]=='shore' and 'κύμα ≤ 1,0 m' in r['cards'][-1][2] and [p[0] for p in r['plus']]==['boat','rib','kayak','float'] and all(p[2] for p in r['plus']) and r['ind'], r)
-    check('m-fishctx-boats: + Καγιάκ → όρια πρώτης φοράς 10/15 kn · 0,5 m, όχι ★, το ★ και το alkyon-limits ίδια· πεδία όνομα/μήκος/cruise/βύθισμα/περιθώριο/λιμάνι',
+    check('m-fishctx-boats: + Καγιάκ → όρια πρώτης φοράς 10/15 kn · 0,5 m, όχι ★, το ★ και το alkyon-limits ίδια· πεδία όνομα/μήκος/ταχύτητα πλεύσης (καγιάκ: χωρίς βύθισμα/καρίνα/λιμάνι, P2 ChatGPT)',
           r and r['kay'][:4]==[10,15,0.5,False] and r['first'] and dict(r['sl'])=={'wind':10,'gust':15,'wave':0.5} and r['star0']=='v_legacy' and r['lim0']=='{"wind":25,"wave":2.2,"gust":32}'
-          and all(any(k in f for f in r['fields']) for k in ['Όνομα','Μήκος','cruise','Βύθισμα','Περιθώριο καρίνας','Λιμάνι']), r)
+          and all(any(k in f for f in r['fields']) for k in ['Όνομα','Μήκος','Ταχύτητα πλεύσης']) and not any('Βύθισμα' in f or 'Λιμάνι' in f for f in r['fields']), r)
     check('m-fishctx-boats: «★ Κάνε κύριο» εκτός εξόδου → αμέσως, τα παλιά κλειδιά παίρνουν το καγιάκ· λίστα: ★ πρώτο', r and r['star1'] and json.loads(r['lim1'])=={'wind':10,'gust':15,'wave':0.5} and r['boat1']=='Καγιάκ' and r['list2'][0]==['kayak',True], r)
     check('m-fishctx-boats: μέσα σε έξοδο, ★ σε πιο χαλαρό σκάφος → «Ισχύει από την επόμενη έξοδο», τίποτα δεν αλλάζει τώρα, σημείωση στη λίστα', r and r['later']==[True,True,'v_legacy',True] and r['pend'], r)
     check('m-fishctx-boats: μέσα σε έξοδο το σκάφος της εξόδου δεν σβήνεται· πιο χαλαρό όριο (10 → 20 kn) κρατιέται', r and r['tripDel']==[False,True] and r['limTrip']==[10,10,20], r)
