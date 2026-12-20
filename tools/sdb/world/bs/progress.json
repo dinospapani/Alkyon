@@ -3358,5 +3358,285 @@
 "t": "2026-12-20T03:50:04Z",
 "try": 1,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_30p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_30p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_30p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_31p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_31p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_31p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_32p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_32p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_32p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_34p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_35p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_35p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_35p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_36p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_37p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_37p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p40_38p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_29p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_29p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_29p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_30p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_30p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_30p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_30p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_31p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_31p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_31p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_31p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_31p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_32p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_32p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_32p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_32p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_34p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_35p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_35p30": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_35p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_35p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_35p90": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"bs_46p55_36p10": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-20T04:47:17Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 }
 }
