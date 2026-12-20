@@ -1934,7 +1934,7 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 /* m-fishctx-start α (20/12/2026): Έναρξη εξόδου — «Με ποιο σκάφος;» */
 .tsvsl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tsvsl[hidden]{display:none}
-.tsvsl .tsvb{flex:1 1 30%;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-align:left}
+.tsvsl .tsvb{flex:1 1 40%;min-width:0;min-height:48px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:6px 10px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-align:left}
 .tsvsl .tsvb b{font:700 14px var(--font);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tsvsl .tsvb small{font:600 13px var(--font);color:var(--ink-2)}
 .tsvsl .tsvb[aria-checked=true]{background:var(--sea);border-color:var(--sea);color:#fff}
@@ -1943,3 +1943,4 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsvfirst{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--fair-bg);color:var(--ink);font-size:13.5px;line-height:1.35}
 .tsvsl .tsvb[aria-checked=true] b::before{content:'✓ '}
 .tsvnote{margin:6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
+.tsvsl .tsvttl{flex:1 1 100%;font:650 13px var(--font);color:var(--ink-2)}
