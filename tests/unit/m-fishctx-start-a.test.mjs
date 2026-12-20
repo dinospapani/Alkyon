@@ -83,6 +83,29 @@ test('ChatGPT 4: καμία χαλάρωση σε σχέση με τα όρια 
   a.end(); assert.equal(a.V.main().id, 'v_legacy');
 });
 
+test('ChatGPT P1: απομακρυσμένη διαγραφή του σκάφους της εξόδου → μένουν τα τελευταία (αυστηρότερα) όρια της εξόδου, και μετά από συγχρονισμό και επανεκκίνηση', async () => {
+  const { a, b, kay } = await pair(); a.start(kay); a.V.setLimits(kay, { wind: 8 }); assert.deepEqual(a.lim(), { wind: 8, wave: 0.5, gust: 15 }); await a.sync();
+  await b.sync(); assert.equal(b.V.del(kay), true); await b.sync(); await a.sync(); await a.sync();
+  assert.equal(a.V.get(kay), null, 'η διαγραφή ήρθε'); assert.deepEqual(a.lim(), { wind: 8, wave: 0.5, gust: 15 }); assert.deepEqual(a.snap(), { wind: 8, gust: 15, wave: 0.5 });
+  a.load('v4/vessels.js'); a.V = a.ctx.AK.vessels; a.V.fromLocal(); assert.deepEqual(a.lim(), { wind: 8, wave: 0.5, gust: 15 }); assert.equal(a.V.main().limits.wind, 25, 'το ★ ανέγγιχτο');
+  a.ls.set('alkyon-limits', { wind: 20, wave: 0.5, gust: 15 }); a.V.fromLocal(); assert.equal(a.lim().wind, 8, 'ούτε η παλιά κάρτα τη χαλαρώνει');
+  a.end(); assert.deepEqual(a.lim(), LIM);
+});
+
+test('ChatGPT P1: Στεριά / Λίμνη — το στιγμιότυπο είναι τα όρια που ίσχυαν ήδη (του ★)· η Έναρξη δεν αλλάζει κανένα όριο, ούτε με float tube στη λίστα', () => {
+  const d = mk(new FakeServer(), { seed: true }); d.V.migrate(); const ft = d.V.add('float', 'Float tube'); d.V.add('shore', '');
+  for (const prof of ['shore', 'lake', 'spear']) { const before = d.lim(); const sn = d.V.startSnap(null); d.ls.set('alkyon-safe', Object.assign({ active: true, id: 's-' + prof, start: Date.now() - 6e5, prof }, sn)); d.V.mirrorMain();
+    assert.equal(sn.vesselId, 'v_legacy'); assert.deepEqual(d.lim(), before, prof); assert.deepEqual(d.lim(), LIM); d.end(); assert.deepEqual(d.lim(), LIM); }
+  assert.equal(d.V.get(ft).limits.wind, 8); assert.equal(d.V.main().id, 'v_legacy');
+  assert.match(SRC('v4/trip.js'), /startSnap\(s\.prof==='boat'&&!o\.fromWatch\?startVsl:null\)/, 'μόνο η Βάρκα παίρνει σκάφος επιλογής');
+});
+
+test('ChatGPT P1: νυχτερινά όρια και σημείωση server/ρολογιού στον κώδικα της Έναρξης', () => {
+  const t = SRC('v4/trip.js');
+  assert.match(t, /NSon&&Lx&&nite\(hs\[i\]\)&&vOv0\(hs\[i\],B\.nightLims\(Lx\)\)/); assert.match(t, /Οι ειδοποιήσεις καιρού και το ρολόι χρησιμοποιούν τα όρια του ★ /);
+  assert.ok(!/Έναρξη εξόδου, η Πρόγνωση και το ρολόι χρησιμοποιούν το κύριο σκάφος/.test(SRC('v4/vessels-view.js')), 'το παλιό (ανακριβές) κείμενο έφυγε');
+});
+
 test('Έξοδος χωρίς στιγμιότυπο (παλιά έκδοση / ρολόι): όπως το m-fishctx-boats (όρια του ★, «μόνο αυστηρότερα»)', () => {
   const d = mk(new FakeServer(), { seed: true }); d.V.migrate(); const kay = d.V.add('kayak', 'K'); d.V.setMain(kay);
   d.ls.set('alkyon-safe', { active: true, id: 'w1', start: Date.now() - 6e5, prof: 'boat' }); assert.equal(d.V.tripSnap(), null); assert.equal(d.V.tripLimits(), null);

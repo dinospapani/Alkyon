@@ -59,7 +59,7 @@ function paint(){ var a=boats(), sh=shoreRec(), kids=[];
   else kids.push(h('div',{class:'vsll'},h('div',{class:'vslc','data-kind':'shore'},h('button',{type:'button',class:'vslgo',onclick:function(){ var id=V.add('shore',''); if(id){ changed(); edit(id); } }},ico('shore'),
     h('span',{class:'tx'},h('b',{text:kindL('shore')}),h('small',{class:'vsllim',text:T('κύμα ≤ ','waves ≤ ')+wvTxt(V.firstLimits('shore').wave)})),B.icon('chev')))));
   kids.push(h('p',{class:'sub vslind',text:F?F.label('indicative',EN):T('Ενδεικτικά όρια — η απόφαση να βγεις είναι πάντα δική σου','Indicative limits — the decision to go out is always yours')}));
-  kids.push(h('p',{class:'sub vslnote',text:T('Η Έναρξη εξόδου, η Πρόγνωση και το ρολόι χρησιμοποιούν το κύριο σκάφος, αυτό με το ★.','Start a trip, the Forecast and the watch use the main boat, the one with the ★.')}));
+  kids.push(h('p',{class:'sub vslnote',text:T('Στην Έναρξη εξόδου διαλέγεις με ποιο σκάφος βγαίνεις. Η Πρόγνωση, οι ειδοποιήσεις καιρού και το ρολόι χρησιμοποιούν το κύριο σκάφος, αυτό με το ★.','When you start a trip you pick which boat you take. The Forecast, weather alerts and the watch use the main boat, the one with the ★.')}));
   listBody.replaceChildren.apply(listBody,kids.filter(Boolean)); }
 function open(cb){ try{ V.applyPending(); }catch(e){} onChange=cb||null; listBody=h('div',{class:'bform vsl'}); paint();
   return B.sheet({page:true,title:F?F.label('myBoats',EN):T('Τα σκάφη μου','My boats'),body:listBody,onclose:function(){ var f=onChange; onChange=null; try{ if(f) f(); }catch(e){} }}); }
@@ -114,7 +114,7 @@ function edit(id,fresh){ var v=V.get(id); if(!v) return; var body=h('div',{class
     var cd=V.canDel(id);
     if(!c.main) kids.push(h('button',{type:'button',class:'btn pri full vslmain',text:T('★ Κάνε κύριο','★ Make main'),onclick:function(){ var r=V.setMain(id); changed(); draw();
       B.toast(r==='later'?LATER()+'. '+laterWhy():r?'★ '+nm(cur())+T(' · κύριο σκάφος',' · main boat'):T('Δεν αποθηκεύτηκε.','Could not save.')); }}));
-    else kids.push(h('p',{class:'sub vslismain',text:T('★ Κύριο: το χρησιμοποιούν η Έναρξη εξόδου, η Πρόγνωση και το ρολόι.','★ Main: used by Start a trip, the Forecast and the watch.')}));
+    else kids.push(h('p',{class:'sub vslismain',text:T('★ Κύριο: προεπιλογή στην Έναρξη εξόδου· το χρησιμοποιούν η Πρόγνωση, οι ειδοποιήσεις καιρού και το ρολόι.','★ Main: the default when you start a trip; used by the Forecast, weather alerts and the watch.')}));
     if(cd==='last') kids.push(h('p',{class:'sub vslnodel',text:T('Το τελευταίο δεν σβήνεται.','The last one cannot be deleted.')}));
     else if(cd==='trip') kids.push(h('p',{class:'sub vslnodel',text:T('Σε έξοδο τώρα με αυτό: σβήνεται μετά την έξοδο.','On a trip with it now: delete it after the trip.')}));
     else kids.push(h('button',{type:'button',class:'btn full del vsldel',text:T('Διαγραφή','Delete'),onclick:function(){ var c2=cur(); if(!c2) return;

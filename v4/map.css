@@ -1941,3 +1941,5 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsvsl .tsvb[aria-checked=true] small{color:#fff}
 .tsvsl .tsvmore{flex:1 1 100%;min-height:44px;text-align:left;color:var(--accent);font:650 14px var(--font);background:none;border:0;padding:0 2px}
 .tsvfirst{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--fair-bg);color:var(--ink);font-size:13.5px;line-height:1.35}
+.tsvsl .tsvb[aria-checked=true] b::before{content:'✓ '}
+.tsvnote{margin:6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
