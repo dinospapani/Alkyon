@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Alkyon · Λογαριασμός</title>
+<link rel="icon" href="icon-192.png">
+<!-- m-v4-close (Dinos 20/12/2026 04:26): δημόσια σελίδα για τους συνδέσμους των email λογαριασμού (επιβεβαίωση email, νέος κωδικός),
+     επειδή η εφαρμογή web (/v4/) κλείνει για το κοινό. Στο κινητό με την εφαρμογή Alkyon οι ίδιοι σύνδεσμοι ανοίγουν την εφαρμογή (App Links).
+     Ο νέος κωδικός γράφεται κατευθείαν στο Supabase Auth με το διακριτικό του συνδέσμου· τίποτα δεν αποθηκεύεται σε αυτόν τον browser. -->
+<style>
+@font-face{font-family:'Commissioner';font-weight:100 900;font-display:swap;src:url(v4/fonts/commissioner-greek.woff2) format('woff2');unicode-range:U+0370-03FF,U+1F00-1FFF}
+@font-face{font-family:'Commissioner';font-weight:100 900;font-display:swap;src:url(v4/fonts/commissioner-latin.woff2) format('woff2')}
+:root{--bg:#06171F;--panel:#0D2A36;--line:#1C4253;--ink:#E6F1F2;--mut:#9BB5BE;--coral:#FF7A4D;--sea:#4FB3D9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 Commissioner,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:460px;margin:0 auto;padding:48px 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px}
+h1{font-size:22px;margin:0 0 10px}
+p{margin:0 0 14px;color:var(--ink)}
+.mut{color:var(--mut);font-size:15px}
+label{display:block;font-size:15px;color:var(--mut);margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#071d27;color:var(--ink);min-height:48px}
+button{margin-top:18px;width:100%;min-height:48px;border:0;border-radius:12px;background:var(--coral);color:#06171F;font:600 17px Commissioner,system-ui,sans-serif;cursor:pointer}
+button[disabled]{opacity:.6}
+a{color:var(--coral)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+.err{color:#FF9B77}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main><div class="card" id="box" role="main" aria-live="polite"><h1 id="t">Alkyon</h1><p id="m" class="mut">…</p></div></main>
+<script>
+(function(){
+  var EL=/^el\b/i.test(navigator.language||'');
+  var T=function(el,en){ return EL?el:en; };
+  document.documentElement.lang=EL?'el':'en'; document.title=T('Alkyon · Λογαριασμός','Alkyon · Account');
+  var URL_='https://sgfohmqwdwtkhtrebnix.supabase.co', KEY='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
+  var raw=(location.hash||'').replace(/^#/,''), p={};
+  raw.split('&').forEach(function(kv){ var i=kv.indexOf('='); if(i>0){ try{ p[decodeURIComponent(kv.slice(0,i))]=decodeURIComponent(kv.slice(i+1).replace(/\+/g,' ')); }catch(e){} } });
+  /* το διακριτικό δεν μένει στη διεύθυνση (ιστορικό, κοινοποίηση οθόνης) */
+  try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  var box=document.getElementById('box'), t=document.getElementById('t'), m=document.getElementById('m');
+  function say(title,msg,cls){ t.textContent=title; m.textContent=msg; m.className=cls||''; }
+  var APP=T('Άνοιξε την εφαρμογή Alkyon στο κινητό σου και συνδέσου.','Open the Alkyon app on your phone and sign in.');
+  if(p.error_description||p.error){
+    say(T('Ο σύνδεσμος δεν ισχύει','This link is not valid'),T('Ίσως έληξε ή χρησιμοποιήθηκε ήδη. Ζήτησε νέο από την εφαρμογή Alkyon (Προφίλ › Λογαριασμός).','It may have expired or been used already. Request a new one from the Alkyon app (Profile › Account).'),'err');
+    return;
+  }
+  if(!p.access_token){ say('Alkyon',APP,'mut'); return; }
+  if(p.type!=='recovery'){
+    say(T('Το email επιβεβαιώθηκε ✓','Your email is confirmed ✓'),APP);
+    return;
+  }
+  /* νέος κωδικός */
+  say(T('Νέος κωδικός πρόσβασης','Set a new password'),T('Γράψε τον νέο κωδικό σου (τουλάχιστον 6 χαρακτήρες).','Enter your new password (at least 6 characters).'),'mut');
+  var f=document.createElement('form'); f.noValidate=true;
+  var l1=document.createElement('label'); l1.htmlFor='p1'; l1.textContent=T('Νέος κωδικός','New password');
+  var i1=document.createElement('input'); i1.type='password'; i1.id='p1'; i1.autocomplete='new-password'; i1.minLength=6;
+  var l2=document.createElement('label'); l2.htmlFor='p2'; l2.textContent=T('Ξανά ο νέος κωδικός','New password again');
+  var i2=document.createElement('input'); i2.type='password'; i2.id='p2'; i2.autocomplete='new-password'; i2.minLength=6;
+  var msg=document.createElement('p'); msg.className='err'; msg.setAttribute('role','alert'); msg.hidden=true;
+  var b=document.createElement('button'); b.type='submit'; b.textContent=T('Αποθήκευση','Save');
+  f.append(l1,i1,l2,i2,msg,b); box.append(f);
+  f.addEventListener('submit',function(ev){ ev.preventDefault(); msg.hidden=true;
+    var v=i1.value;
+    if(v.length<6){ msg.textContent=T('Ο κωδικός πρέπει να έχει τουλάχιστον 6 χαρακτήρες.','The password needs at least 6 characters.'); msg.hidden=false; return; }
+    if(v!==i2.value){ msg.textContent=T('Οι δύο κωδικοί δεν είναι ίδιοι.','The two passwords do not match.'); msg.hidden=false; return; }
+    b.disabled=true;
+    fetch(URL_+'/auth/v1/user',{method:'PUT',headers:{apikey:KEY,Authorization:'Bearer '+p.access_token,'Content-Type':'application/json'},body:JSON.stringify({password:v})})
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.msg||j.error_description||j.message||('HTTP '+r.status)); return j; }); })
+      .then(function(){ f.remove(); say(T('Ο κωδικός άλλαξε ✓','Your password was changed ✓'),APP); })
+      .catch(function(e){ b.disabled=false; msg.textContent=T('Δεν άλλαξε: ','Not changed: ')+e.message+T(' — αν ο σύνδεσμος έληξε, ζήτησε νέο από την εφαρμογή.',' — if the link expired, request a new one from the app.'); msg.hidden=false; });
+  });
+})();
+</script>
+</body>
+</html>
