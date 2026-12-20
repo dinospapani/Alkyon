@@ -1,4 +1,4 @@
--- Alkyon · Κύμα Φάση 1Β (m-wave-1b, 20/12/2026, συλλέκτης vf4): πίνακες επαλήθευσης προγνώσεων (πρόγνωση ανά μοντέλο/run ↔ μετρήσεις σταθμών).
+-- Alkyon · Κύμα Φάση 1Β (m-wave-1b, 20/12/2026, συλλέκτης vf5): πίνακες επαλήθευσης προγνώσεων (πρόγνωση ανά μοντέλο/run ↔ μετρήσεις σταθμών).
 -- ΔΕΝ ΕΧΕΙ ΕΦΑΡΜΟΣΤΕΙ ΣΤΗΝ ΠΑΡΑΓΩΓΗ. Θέλει χωριστό «ναι» του Dinos. Αναίρεση: sql/2026-12-20-wave-verif-rollback.sql.
 -- Μόνο ο server (service_role) γράφει και διαβάζει: RLS χωρίς πολιτικές, και ΡΗΤΑ δικαιώματα στο service_role (όχι από προεπιλογές).
 -- Τα jobs του pg_cron είναι σε ΧΩΡΙΣΤΟ αρχείο (sql/2026-12-20-wave-verif-cron.sql), με δικό τους «ναι». Τρέχει με ασφάλεια και δεύτερη φορά.
@@ -39,9 +39,11 @@ create table if not exists public.vf_runs (
 -- cell_*: το κελί του μοντέλου που επέστρεψε το API και η επιλογή (land/sea) · api: s = Single Runs, f = Forecast/Marine ·
 -- retrieved_utc: πότε λήφθηκε ΑΥΤΗ η σειρά.
 -- n_valid / n_exp: πόσες τιμές υπάρχουν / πόσες έπρεπε (από το πραγματικό μήκος του run). Το n_valid ελέγχεται με τον ίδιο τον πίνακα τιμών.
--- ver: έκδοση της σειράς. Σειρά που γράφτηκε ΔΕΝ αλλάζει ποτέ. Αν μεταγενέστερη λήψη φέρει ΠΕΡΙΣΣΟΤΕΡΕΣ έγκυρες τιμές για το ίδιο
---      run/σημείο/μεταβλητή, γράφεται δίπλα της ως ver + 1 με τη δική της ώρα λήψης. Έτσι φαίνεται και τι ήταν γνωστό σε κάθε στιγμή.
---      Για σύγκριση με μετρήσεις (Φάση 3): η μεγαλύτερη ver (ή η μεγαλύτερη με retrieved_utc ≤ τη στιγμή που ενδιαφέρει).
+-- ver: έκδοση της σειράς. Σειρά που γράφτηκε ΔΕΝ αλλάζει ποτέ. Μεταγενέστερη λήψη για το ίδιο run/σημείο/μεταβλητή γράφεται δίπλα της ως
+--      ver + 1, με τη δική της ώρα λήψης, όταν έχει ΠΕΡΙΣΣΟΤΕΡΕΣ έγκυρες τιμές ή έστω ΜΙΑ έγκυρη ώρα που δεν έχει καμία προηγούμενη έκδοση.
+--      Δύο αναγνώσεις (Φάση 3): (α) ολόκληρη έκδοση όπως παραλήφθηκε = ανακατασκευή μιας συγκεκριμένης λήψης· (β) τιμή ΑΝΑ ΩΡΑ = για κάθε ώρα
+--      ισχύος η τιμή της πρώτης έκδοσης που την έχει, με retrieved_utc ≤ τη στιγμή που ενδιαφέρει = τι ήταν γνωστό τότε. Η μεγαλύτερη ver
+--      μόνη της ΔΕΝ αρκεί: μια ώρα μπορεί να υπάρχει μόνο σε παλαιότερη έκδοση.
 create table if not exists public.vf_fc (
   run_id bigint not null references public.vf_runs(id) on delete cascade,
   point_id smallint not null references public.vf_points(id),
@@ -90,7 +92,8 @@ $$ select round(pg_database_size(current_database()) / 1048576.0, 1) $$;
 
 -- Εγγραφή ενός run σε ΜΙΑ συναλλαγή: κεφαλίδα + σειρές + πληρότητα + ταυτότητα + κατάσταση. Αν κάτι αποτύχει, δεν μένει τίποτα μισό.
 -- Σειρά που υπάρχει δεν αλλάζει. Νέα προσπάθεια γράφει: (α) ό,τι λείπει, ως ver 1· (β) νέα έκδοση (ver + 1) ΜΟΝΟ αν φέρνει περισσότερες
--- έγκυρες τιμές από κάθε αποθηκευμένη έκδοση της ίδιας σειράς (ώστε μια ελλιπής πρώτη λήψη να μη μένει ελλιπής για πάντα).
+-- έγκυρες τιμές από κάθε αποθηκευμένη έκδοση της ίδιας σειράς, Ή έστω μία έγκυρη ώρα ισχύος (t0 + i × βήμα) που δεν έχει καμία αποθηκευμένη
+-- έκδοση (δύο λήψεις με διαφορετικά κενά κρατιούνται και οι δύο). Λήψη που δεν φέρνει τίποτα νέο δεν γράφεται.
 -- Σημείο πλήρες = κάποια έκδοση της υποχρεωτικής μεταβλητής (req_var) έχει n_valid ≥ 90% του n_exp. «Χωρίς κάλυψη» (nocover) μετρά ως πλήρες
 -- μόνο για τα ζεύγη που δηλώνει ρητά ο συλλέκτης, και μόνο όσο δεν υπάρχει καμία σειρά εκεί. Κάθε άλλο κενό = ελλιπές.
 create or replace function public.vf_store_run(p jsonb) returns jsonb language plpgsql security definer set search_path = public, pg_catalog as $$
@@ -120,7 +123,12 @@ begin
       from jsonb_array_elements(p->'rows') r
       order by (r->>'point_id')::smallint, (r->>'var')::smallint, (r->>'n_valid')::smallint desc) q
     left join lateral (select max(f.ver) as mv, max(f.n_valid) as mn from public.vf_fc f where f.run_id = rid and f.point_id = q.point_id and f.var = q.var) o on true
-    where o.mv is null or q.n_valid > o.mn;
+    where o.mv is null or q.n_valid > o.mn or exists (
+      select 1 from unnest(q.vals) with ordinality as nv(v, i)
+      where nv.v is not null and not exists (
+        select 1 from public.vf_fc f, unnest(f.vals) with ordinality as ov(v, j)
+        where f.run_id = rid and f.point_id = q.point_id and f.var = q.var and ov.v is not null
+          and f.t0 + ((ov.j - 1) * f.step_min) * interval '1 minute' = q.t0 + ((nv.i - 1) * q.step_min) * interval '1 minute'));
     get diagnostics ins = row_count;
   end if;
   select count(distinct point_id) into n from public.vf_fc where run_id = rid and var = req and n_valid * 10 >= n_exp * 9;
@@ -136,6 +144,7 @@ end $$;
 -- Εγγραφή μετρήσεων σε ΜΙΑ συναλλαγή. ΠΡΩΤΑ η θέση κάθε σταθμού (p.stations): αν ταιριάζει με γνωστή έκδοση θέσης (±0,003°) παίρνει το loc
 -- της· αλλιώς γράφεται ΝΕΑ έκδοση (η παλιά δεν αλλάζει ποτέ). ΜΕΤΑ οι μετρήσεις, καθεμία με το loc του σταθμού της.
 -- Η πρώτη παραλαβή μένει (ούτε η ώρα της αλλάζει). Αντικαθίσταται ΜΟΝΟ από διορθωμένο δελτίο (COR), ποτέ το αντίστροφο.
+-- COR χωρίς θέση κρατά το loc της αρχικής μέτρησης· COR με θέση γράφει το δικό του.
 -- moved = σταθμοί που σε αυτή την κλήση δηλώθηκαν σε θέση άλλη από την αρχική (loc > 1): εμφανίζεται όσο διαρκεί.
 create or replace function public.vf_store_obs(p jsonb) returns jsonb language plpgsql security definer set search_path = public, pg_catalog as $$
 declare ins int := 0; cor int := 0; locs jsonb := '{}'::jsonb; moved jsonb := '[]'::jsonb; s record; l smallint;
@@ -160,7 +169,7 @@ begin
       (locs->>((r->>'station') || '|' || (r->>'src')))::smallint as loc
     from jsonb_array_elements(coalesce(p->'rows', '[]'::jsonb)) r),
   u as (update public.vf_obs o set rtype = x.rtype, ws = x.ws, wd = x.wd, wd_vrb = x.wd_vrb, wg = x.wg, pres = x.pres, pres_type = x.pres_type,
-      report_utc = x.report_utc, raw = x.raw, is_cor = true, updated_utc = x.retrieved_utc, loc = x.loc
+      report_utc = x.report_utc, raw = x.raw, is_cor = true, updated_utc = x.retrieved_utc, loc = coalesce(x.loc, o.loc)
     from x where o.station = x.station and o.t = x.t and o.src = x.src and o.sensor = x.sensor and x.is_cor and not o.is_cor returning 1),
   i as (insert into public.vf_obs (station, t, src, sensor, rtype, ws, wd, wd_vrb, wg, pres, pres_type, report_utc, raw, is_cor, retrieved_utc, loc)
     select distinct on (station, t, src, sensor) station, t, src, sensor, rtype, ws, wd, wd_vrb, wg, pres, pres_type, report_utc, raw, is_cor, retrieved_utc, loc from x order by station, t, src, sensor, is_cor desc

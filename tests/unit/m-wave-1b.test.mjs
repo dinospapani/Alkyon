@@ -1,4 +1,5 @@
-/* m-wave-1b (Κύμα · Φάση 1Β): συλλέκτης επαλήθευσης προγνώσεων «vf-collect», έκδοση vf4.
+/* m-wave-1b (Κύμα · Φάση 1Β): συλλέκτης επαλήθευσης προγνώσεων «vf-collect», έκδοση vf5.
+   vf5 = διορθώσεις από τον 4ο έλεγχο του ChatGPT στο 0c46a82 (Dinos 20/12/2026 17:14 «Προχώρα παρακάτω»). Κάθε test με [4:…] αποτυγχάνει στο 0c46a82.
    vf4 = διορθώσεις από τον 3ο έλεγχο του ChatGPT στο 35d343d (Dinos 20/12/2026 16:59 «εγκρίνω»). Κάθε test με [3:…] αποτυγχάνει στο 35d343d.
    vf3 = διορθώσεις από τον 2ο έλεγχο του ChatGPT στο 50d3cfd (Dinos 20/12/2026 16:28 «Ναι»). Κάθε test με [2:…] αποτυγχάνει στο 50d3cfd.
    vf2 = διορθώσεις από τον έλεγχο του ChatGPT στο 84781a5 (Dinos 20/12/2026 16:05 «Εγκρίνω»). Κάθε test με [P0.x]/[P1.x]/[P2] αποτυγχάνει στο 84781a5.
@@ -67,7 +68,7 @@ function world(o = {}) {
       r.last_attempt_utc = p.attempt_utc; const keep = { ...r.info }; delete keep.err; delete keep.miss; r.info = { ...keep, ...p.info, nocover: p.nocover || [] }; let ins = 0;
       for (const row of p.rows) { assert.ok(row.n_valid > 0 && row.n_exp >= row.n_valid && row.cell_lat != null && row.cell_lon != null, 'σειρά χωρίς πληρότητα ή κελί'); assert.equal(row.n_valid, row.vals.filter(z => z != null).length, 'n_valid = πραγματικές τιμές'); assert.ok(row.n_exp >= row.vals.length);
         const k = r.id + '|' + row.point_id + '|' + row.var, old = [...w.fc.values()].filter(z => z.k === k);   /* νέα έκδοση μόνο αν είναι πληρέστερη από κάθε αποθηκευμένη */
-        if (!old.length || row.n_valid > Math.max(...old.map(z => z.n_valid))) { w.fc.set(k + '|' + (old.length + 1), { run_id: r.id, k, ver: old.length + 1, ...row }); ins++; } }
+        if (!old.length || row.n_valid > Math.max(...old.map(z => z.n_valid)) || row.vals.some((x, i) => x != null && old.every(z => z.vals[i] == null))) { w.fc.set(k + '|' + (old.length + 1), { run_id: r.id, k, ver: old.length + 1, ...row }); ins++; } }
       const mine = [...w.fc.values()].filter(z => z.run_id === r.id), full = new Set(mine.filter(z => z.var === p.req_var && z.n_valid * 10 >= z.n_exp * 9).map(z => z.point_id)), anyReq = new Set(mine.filter(z => z.var === p.req_var).map(z => z.point_id));
       const n = full.size, nc = [...new Set(p.nocover || [])].filter(id => !anyReq.has(id)).length, apis = new Set(mine.map(z => z.api));
       r.ident = !mine.length ? null : p.product ? 'product' : apis.size > 1 ? 'mixed' : apis.has('s') ? 'exact' : 'estimated'; r.retrieved_utc = mine.length ? mine.map(z => z.retrieved_utc).sort()[0] : null;
@@ -76,7 +77,7 @@ function world(o = {}) {
       for (const s of body.p.stations || []) { const k = s.code + '|' + s.src; if (k in locs) continue; const vs = w.stations.get(k) || []; let v = vs.find(z => Math.abs(z.lat - s.lat) <= 0.003 && Math.abs(z.lon - s.lon) <= 0.003);
         if (!v) { v = { ...s, loc: vs.length + 1 }; vs.push(v); w.stations.set(k, vs); } locs[k] = v.loc; if (v.loc > 1) moved.push(k); }
       for (const r0 of body.p.rows) { const r = { ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }, k = r.station + '|' + r.t + '|' + r.src + '|' + r.sensor, o = w.obs.get(k);
-        if (!o) { w.obs.set(k, { ...r }); ins++; } else if (r.is_cor && !o.is_cor) { w.obs.set(k, { ...r, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc }); cor++; } } return res({ inserted: ins, corrected: cor, moved }); }
+        if (!o) { w.obs.set(k, { ...r }); ins++; } else if (r.is_cor && !o.is_cor) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc }); cor++; } } return res({ inserted: ins, corrected: cor, moved }); }
     if (tbl === 'vf_runs' && m === 'GET') return res(w.runs.map(r => ({ id: r.id, model_id: r.model_id, run_utc: r.run_utc, status: r.status, info: r.info })));
     if (tbl === 'vf_points' && m === 'GET') return res(w.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon })));
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }
@@ -118,7 +119,7 @@ test('[P0.1] άνεμος: Single Runs με ρητό run= (ταυτότητα ex
   r = await w.run(T1); assert.equal(r.j.models.ecmwf_ifs, `ok ${NP}/${NP} exact`);
   const sr = w.calls.filter(u => u.includes('single-runs-api') && u.includes('models=ecmwf_ifs&')); assert.equal(sr.length, 2, 'μία κλήση για σταθμούς, μία για θάλασσα');
   assert.ok(sr.every(u => u.includes('&run=2026-12-20T06:00') && u.includes('forecast_hours=169'))); assert.equal(w.fcCalls('ecmwf_ifs').length, 0, 'όχι Forecast API για μοντέλο ανέμου');
-  const R = runOf(w, 'ecmwf_ifs'); assert.equal(R.ident, 'exact'); assert.equal(R.collector, 'vf4'); assert.equal(R.available_utc, new Date(AV).toISOString());
+  const R = runOf(w, 'ecmwf_ifs'); assert.equal(R.ident, 'exact'); assert.equal(R.collector, 'vf5'); assert.equal(R.available_utc, new Date(AV).toISOString());
   const a = fcOf(w, 'ecmwf_ifs', 1, 1); assert.equal(a.api, 's'); assert.equal(a.vals[0], 50, 'τιμή του run 06:00 (5,0 kn), όχι του παλιού'); assert.equal(a.vals.length, 169);
   r = await w.run(T1 + 15 * 60e3); assert.equal(r.j.models.ecmwf_ifs, 'have'); assert.equal(w.calls.filter(u => u.includes('single-runs-api') && u.includes('models=ecmwf_ifs&')).length, 2, 'το ίδιο run δεν ξανακατεβαίνει');
 });
@@ -259,6 +260,20 @@ test('[3:P1.2] ελαττωματική απάντηση σε σημείο «χ�
   w = mk(x => { for (const k of Object.keys(x.hourly)) if (k !== 'time') x.hourly[k] = x.hourly[k].map(() => null); }); r = await w.run(T1); assert.equal(r.j.models.ecmwf_wam025, `ok ${NSEA - 1}/${NSEA} nocover 1 estimated`);
 });
 
+test('[4:P0.1] δύο λήψεις με διαφορετικά κενά κρατιούνται και οι δύο (νέα έκδοση όταν φέρνει ώρα που δεν είχε καμία προηγούμενη)· [4:P1.2] αριθμοί που απορρίφθηκαν ≠ «χωρίς κάλυψη»', async () => {
+  const w = world({ only: ['ecmwf_ifs'] }); w.drop.ecmwf_ifs = ['land3']; w.nul.ecmwf_ifs = { wind_speed_10m: RUN + 5 * H };
+  let r = await w.run(T1); assert.equal(r.j.models.ecmwf_ifs, `partial ${NP - 1}/${NP} exact`); const a = fcOf(w, 'ecmwf_ifs', 1, 1); assert.deepEqual([a.ver, a.n_valid, a.vals[5]], [1, 168, null]);
+  w.drop.ecmwf_ifs = []; w.nul.ecmwf_ifs = { wind_speed_10m: RUN + 7 * H }; r = await w.run(T1 + 15 * 60e3); assert.equal(r.j.models.ecmwf_ifs, `ok ${NP}/${NP} exact`);
+  const b = fcOf(w, 'ecmwf_ifs', 1, 1); assert.deepEqual([b.ver, b.n_valid, b.vals[7]], [2, 168, null], 'ίδιο πλήθος, άλλη ώρα κενή → νέα έκδοση'); assert.ok(b.vals[5] != null, 'η ώρα που έλειπε ήρθε'); assert.equal(fcOf(w, 'ecmwf_ifs', 1, 1, RUN, 1), a); assert.ok(a.vals[7] != null);
+  assert.equal(fcOf(w, 'ecmwf_ifs', 1, 2).ver, 1, 'σειρά που δεν έφερε νέα ώρα δεν ξαναγράφεται');
+  /* [4:P1.2] −999 σε όλη τη σειρά του ύψους, σε γνωστό σημείο «χωρίς κάλυψη»: ελαττωματική απάντηση, ξαναδοκιμάζει */
+  const w2 = world({ only: ['ecmwf_wam025'] }), F0 = w2.F; w2.F = async (u, o) => { const q = await F0(u, o); if (!/\/v1\/marine\?/.test(String(u))) return q; const j = await q.json(); for (const k of Object.keys(j[7].hourly)) if (k !== 'time') j[7].hourly[k] = j[7].hourly[k].map(() => (k === 'wave_height' ? -999 : null)); return res(j); };
+  r = await w2.run(T1); assert.equal(r.j.models.ecmwf_wam025, `partial ${NSEA - 1}/${NSEA} estimated`); assert.deepEqual(runOf(w2, 'ecmwf_wam025').info.miss, ['38:invalid']); assert.deepEqual(runOf(w2, 'ecmwf_wam025').info.nocover, []);
+  /* ο έλεγχος ορίων γίνεται πριν από τη στρογγυλοποίηση: μικρή αρνητική τιμή δεν γίνεται «νόμιμο μηδέν»· τιμή που δεν χωρά = απορρίφθηκε */
+  const t = ['2026-12-20T06:00', '2026-12-20T07:00'], pt = V.POINTS.find(p => p.id === 31), one = h => ({ latitude: 34.72, longitude: 32.33, hourly_units: { wave_height: 'm' }, hourly: { time: t, wave_height: h } });
+  assert.deepEqual(V.rowsFor(M('ecmwf_wam'), pt, one([-0.004, 1]), RUN, 1, RUN + 2 * H).rows[0].vals, [null, 100]); assert.equal(V.rowsFor(M('ecmwf_wam'), pt, one([-0.004, 9999]), RUN, 1, RUN + 2 * H).why, 'invalid'); assert.equal(V.rowsFor(M('ecmwf_wam'), pt, one([null, null]), RUN, 1, RUN + 2 * H).why, 'empty');
+});
+
 test('[3:P1.3] δύο γειτονικά σημεία που ανταλλάσσονται χωρίς location_id ΔΕΝ γράφονται λάθος: χωρίς πλήρη αρίθμηση η ομάδα απορρίπτεται και ξαναζητείται', async () => {
   const w = world({ only: ['ecmwf_ifs'] }), F0 = w.F; let mode = 'swap';
   w.F = async (u, o) => { const r = await F0(u, o); if (!mode || !/single-runs-api/.test(String(u))) return r; const j = await r.json();
@@ -390,18 +405,20 @@ test('[P1.4][2:P1.4] αποτυχία μίας πηγής φαίνεται αν�
   const at = t => [...w.obs.values()].find(o => o.station === 'LCLK' && o.src === 'METAR' && Date.parse(o.t) === t); assert.equal(at(now).loc, 1); assert.equal(at(now + 600e3).loc, 2, 'η μέτρηση από τη νέα θέση ΔΕΝ δένεται με την παλιά');
   assert.deepEqual(w.stations.get('LCLK|METAR').map(z => [z.loc, z.lat]), [[1, 34.87], [2, 34.90]]); assert.equal(w.state.get('vf-obs').last_ok, undefined, 'όσο ο σταθμός είναι εκτός αρχικής θέσης, η εκτέλεση δεν είναι καθαρή');
   w.metar = [{ icaoId: 'LCLK', obsTime: now / 1000 + 1200, wspd: 5, wdir: 10, lat: 34.87, lon: 33.62 }]; r = await w.run(now + 20 * 60e3, 'obs'); assert.equal(r.j.moved, undefined); assert.equal(at(now + 1200e3).loc, 1); assert.equal(at(now + 600e3).loc, 2, 'η σήμανση δεν χάνεται');
+  /* [4:P1.1] διορθωμένο δελτίο χωρίς συντεταγμένες: διορθώνει την τιμή, ΔΕΝ σβήνει τη θέση της μέτρησης */
+  w.metar = [{ icaoId: 'LCLK', obsTime: now / 1000 + 600, wspd: 9, wdir: 10, rawOb: 'METAR COR LCLK 201332Z 01009KT' }]; r = await w.run(now + 30 * 60e3, 'obs'); assert.equal(r.j.corrected, 1); assert.deepEqual([at(now + 600e3).ws, at(now + 600e3).loc, at(now + 600e3).is_cor], [90, 2, true]);
   assert.equal(w.stations.get('LCLK|METAR').length, 2); assert.ok(!w.calls.some(u => /\/rest\/v1\/vf_stations/.test(u)), 'η θέση αποφασίζεται μέσα στην ίδια συναλλαγή με τις μετρήσεις, όχι με χωριστή κλήση μετά');
 });
 
 test('αποτύπωμα build (?build=1)· δεν αγγίζει το quick-processor· [P1.6] τίποτα δεν σβήνει δεδομένα επαλήθευσης αυτόματα· [P1.7] ρητά δικαιώματα service_role', async () => {
   const fp = execFileSync('python3', ['tools/edge-build.py', 'vf-collect-index.ts'], { cwd: ROOT }).toString().trim(); assert.match(fp, /^[0-9a-f]{12}$/);
   const r = await V.handle(new Request('https://f/vf-collect?build=1'), ENV, async () => { throw new Error('no net'); }); assert.equal((await r.json()).build, fp);
-  assert.ok(!/quick-processor|safety_trips|notify\(/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.equal(V.ALG, 'vf4');
+  assert.ok(!/quick-processor|safety_trips|notify\(/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.equal(V.ALG, 'vf5');
   const S = f => fs.readFileSync(path.join(ROOT, 'sql', f), 'utf8'), Mg = S('2026-12-20-wave-verif.sql'), C = S('2026-12-20-wave-verif-cron.sql');
   assert.ok(!/cron\.schedule/.test(Mg)); assert.ok(!/delete from public\.vf_|vf_clean\(\) returns/.test(Mg + C), 'κανένα αυτόματο σβήσιμο runs ή μετρήσεων');
   assert.match(Mg, /bool_and\(api = 's'\) then 'exact' when bool_and\(api = 'f'\) then 'estimated' else 'mixed'/, '[2:P0.1] η ταυτότητα βγαίνει από τις αποθηκευμένες σειρές'); assert.match(Mg, /n_valid \* 10 >= n_exp \* 9/);
   assert.match(Mg, /primary key \(run_id, point_id, var, ver\)/, '[3:P0.1] εκδόσεις σειράς'); assert.match(Mg, /where o\.mv is null or q\.n_valid > o\.mn/); assert.ok(!/on conflict \(run_id, point_id, var\) do nothing/.test(Mg)); assert.match(Mg, /primary key \(code, src, loc\)/, '[3:P0.2] εκδόσεις θέσης');
-  assert.match(Mg, /n_valid = cardinality\(array_remove\(vals, null\)\)/, '[3:P2]'); assert.ok(!/vf_stations\?/.test(SRC), 'ο συλλέκτης δεν γράφει θέσεις σταθμών με χωριστή κλήση');
+  assert.match(Mg, /n_valid = cardinality\(array_remove\(vals, null\)\)/, '[3:P2]'); assert.match(Mg, /loc = coalesce\(x\.loc, o\.loc\)/, '[4:P1.1]'); assert.match(Mg, /or q\.n_valid > o\.mn or exists \(/, '[4:P0.1]'); assert.ok(!/vf_stations\?/.test(SRC), 'ο συλλέκτης δεν γράφει θέσεις σταθμών με χωριστή κλήση');
   assert.match(Mg, /grant select, insert, update, delete on public\.%I to service_role/); assert.match(Mg, /grant execute on function public\.vf_store_run\(jsonb\) to service_role/); assert.match(Mg, /grant execute on function public\.vf_store_obs\(jsonb\) to service_role/);
   assert.equal((C.match(/cron\.schedule\(/g) || []).length, 3); assert.match(C, /vault\.decrypted_secrets where name = 'cron_secret'/); assert.ok(!/x-cron-secret',\s*'[0-9a-f]{8,}/.test(C));
   assert.match(S('2026-12-20-wave-verif-rollback.sql'), /cron\.unschedule/); assert.match(S('2026-12-20-wave-verif-rollback.sql'), /drop function if exists public\.vf_store_run\(jsonb\)/);

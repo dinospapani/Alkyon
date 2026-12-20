@@ -1,4 +1,4 @@
-/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf4.
+/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf5.
    ΔΕΝ έχει γίνει deploy. Κάθε SQL, cron και deploy θέλει χωριστό «ναι» του Dinos. Σχέδιο: claude/alkyon-wave-1b-step0-2026-12-20.md.
    vf2 (Dinos 20/12 16:05 «Εγκρίνω»): διορθώσεις από τον έλεγχο του ChatGPT στο 84781a5 (claude/alkyon-m-wave-1b-chatgpt-review-2026-12-20.md).
    vf3 (Dinos 20/12 16:28 «Ναι»): διορθώσεις από τον 2ο έλεγχο του ChatGPT στο 50d3cfd: η ταυτότητα (exact / estimated / mixed / product) και η
@@ -9,6 +9,9 @@
    της σειράς (η πρώτη μένει αυτούσια) · κάθε μέτρηση γράφει την έκδοση θέσης του σταθμού της (loc), που αποφασίζεται ΠΡΙΝ από την εγγραφή ·
    πρόγνωση από το Forecast/Marine API χωρίς έγκυρο data_end_time δεν γράφεται · πίνακας με λάθος μήκος = ελαττωματική απάντηση (όχι «χωρίς
    κάλυψη») · σε κλήση πολλών σημείων απαιτείται πλήρης αρίθμηση location_id · διπλή ώρα χωρίς ανοχή · αδύνατες τιμές (αρνητικές) = NULL.
+   vf5 (Dinos 20/12 17:14 «Προχώρα»): διορθώσεις από τον 4ο έλεγχο του ChatGPT στο 0c46a82: νέα έκδοση σειράς και όταν φέρνει ώρες που δεν
+   είχε καμία προηγούμενη (στη βάση) · το COR χωρίς συντεταγμένες κρατά τη θέση της μέτρησης (στη βάση) · αριθμοί που απορρίφθηκαν (π.χ. −999)
+   δίνουν «invalid», όχι «χωρίς κάλυψη» · ο έλεγχος ορίων γίνεται ΠΡΙΝ από τη στρογγυλοποίηση.
    Τι κάνει (μόνο στον server, χωριστά από το quick-processor της ασφάλειας):
    - POST ?task=fc (pg_cron ανά 15′). Τρεις τρόποι ανά μοντέλο:
        «run»     άνεμος: νέο run στο metadata + 10′ → Single Runs API με ΡΗΤΟ run= (ταυτότητα «exact»). Αν το Single Runs δεν απαντήσει σε
@@ -24,8 +27,8 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '65af87dc1711';
-export const ALG = 'vf4';
+globalThis.__ALKYON_EDGE_BUILD = '2a32b8499b1b';
+export const ALG = 'vf5';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
 export const MAX_TRIES = 6;            /* προσπάθειες για ελλιπές run (6 × 15′) */
@@ -141,10 +144,11 @@ export function fcUrl(m, g, api, key, now, runMs, srHost) {
    - bad: χωρίς hourly/time, ώρες διπλές ή μη αύξουσες, η ώρα του run λείπει από τη σειρά, χωρίς κελί, κελί πολύ μακριά από το σημείο,
      ή πίνακας μεταβλητής με άλλο μήκος από τις ώρες (ελαττωματική απάντηση: δεν κρατιέται τίποτα από το σημείο).
    - Μονάδα διαφορετική από την αναμενόμενη → η μεταβλητή απορρίπτεται. Μεταβλητή χωρίς καμία τιμή δεν γράφεται.
-   - Τιμή φυσικά αδύνατη (αρνητική, ή διεύθυνση > 360°) → null.
+   - Τιμή φυσικά αδύνατη (αρνητική, ή διεύθυνση > 360°) ή που δεν χωρά → null, και μετριέται ως «απορρίφθηκε» (έλεγχος πριν από τη στρογγυλοποίηση).
    - Κάθε σειρά έχει n_valid (τιμές που υπάρχουν) και n_exp (όσες έπρεπε, από το πραγματικό μήκος του run): η πληρότητα κρίνεται στη βάση.
    - has: υπάρχει η υποχρεωτική μεταβλητή. Αλλιώς why: empty = η υποχρεωτική ΥΠΑΡΧΕΙ στην απάντηση, με σωστό μήκος και σωστή μονάδα, όλες
-     οι τιμές της είναι null και δεν ήρθε καμία άλλη τιμή (μόνο αυτό μπορεί να σημαίνει «χωρίς κάλυψη») · units (απορρίφθηκε για μονάδα) ·
+     οι τιμές της είναι ΠΡΑΓΜΑΤΙΚΑ null και δεν ήρθε καμία άλλη τιμή (μόνο αυτό μπορεί να σημαίνει «χωρίς κάλυψη») · units (απορρίφθηκε για
+     μονάδα) · invalid (ο πάροχος έστειλε αριθμούς στην υποχρεωτική, αλλά απορρίφθηκαν όλοι, π.χ. −999) ·
      novar (η υποχρεωτική λείπει εντελώς από την απάντηση) · noreq (η υποχρεωτική κενή, ενώ άλλες μεταβλητές έχουν τιμές). */
 const DIRV = [2, 11, 14, 17];
 export function rowsFor(m, pt, one, runMs, stepH, endMs) {
@@ -154,20 +158,22 @@ export function rowsFor(m, pt, one, runMs, stepH, endMs) {
   const idx = new Map(); let prev = -Infinity;
   for (let i = 0; i < h.time.length; i++) { const t = Date.parse(h.time[i] + ':00Z'); if (!Number.isFinite(t) || t <= prev) return { bad: 'time' }; prev = t; idx.set(t, i); }
   if (!idx.has(runMs)) return { bad: 'norun' };
-  const units = one.hourly_units || {}, rows = []; let has = false, unitBad = false, reqNull = false;
+  const units = one.hourly_units || {}, rows = []; let has = false, unitBad = false, reqNull = false, reqInv = false;
   const end = Number.isFinite(endMs) && endMs > runMs ? endMs : Infinity;
   for (const [vid, name, k, unit] of VARS[m.kind]) {
     const key = h[name + '_' + m.code] !== undefined ? name + '_' + m.code : name, a = h[key]; if (a === undefined) continue;
     if (!Array.isArray(a) || a.length !== h.time.length) return { bad: 'shape' };
-    const vals = []; let nv = 0;
-    for (let t = runMs; t <= runMs + m.hz * H && t < end; t += stepH * H) { const i = idx.get(t); let x = i == null ? null : scale(a[i], k); if (x != null && (x < 0 || (DIRV.includes(vid) && x > 360))) x = null; if (x != null) nv++; vals.push(x); }
+    const vals = []; let nv = 0, nr = 0;
+    for (let t = runMs; t <= runMs + m.hz * H && t < end; t += stepH * H) { const i = idx.get(t), raw = i == null ? null : a[i]; let x = null;
+      if (typeof raw === 'number' && Number.isFinite(raw)) { x = raw < 0 || (DIRV.includes(vid) && raw > 360) ? null : scale(raw, k); if (x == null) nr++; }
+      if (x != null) nv++; vals.push(x); }
     if (units[key] !== unit) { if (nv || vid === REQ[m.kind]) unitBad = true; continue; }   /* π.χ. km/h αντί για kn: δεν γράφεται */
-    if (!nv) { if (vid === REQ[m.kind]) reqNull = true; continue; }
+    if (!nv) { if (vid === REQ[m.kind]) { if (nr) reqInv = true; else reqNull = true; } continue; }
     const nExp = vals.length; while (vals.length && vals[vals.length - 1] == null) vals.pop();
     rows.push({ point_id: pt.id, var: vid, t0: iso(runMs), step_min: stepH * 60, vals, n_valid: nv, n_exp: nExp });
     if (vid === REQ[m.kind]) has = true;
   }
-  return { rows, has, why: has ? null : unitBad ? 'units' : !reqNull ? 'novar' : rows.length ? 'noreq' : 'empty' };
+  return { rows, has, why: has ? null : unitBad ? 'units' : reqInv ? 'invalid' : !reqNull ? 'novar' : rows.length ? 'noreq' : 'empty' };
 }
 
 function db(env, F, left) {

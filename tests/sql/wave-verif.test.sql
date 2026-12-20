@@ -1,4 +1,4 @@
--- m-wave-1b (vf4): πίνακες επαλήθευσης (vf_*) και οι RPC vf_store_run / vf_store_obs. Τυπώνει «ok …» ή «FAIL …». Όλες οι ημερομηνίες είναι σχετικές με το now().
+-- m-wave-1b (vf5): πίνακες επαλήθευσης (vf_*) και οι RPC vf_store_run / vf_store_obs. Τυπώνει «ok …» ή «FAIL …». Όλες οι ημερομηνίες είναι σχετικές με το now().
 select date_trunc('hour', now()) - interval '6 hours' as r0 \gset
 insert into public.vf_points (id, code, name, lat, lon, kind) values (1, 'LCLK', 'Larnaca', 34.87, 33.62, 'station'), (2, 'SEA', 'Sea', 34.7, 32.3, 'sea') on conflict do nothing;
 insert into public.vf_models (id, code, kind, mode) values (1, 'ecmwf_ifs025', 'wind', 'run'), (2, 'icon_seamless', 'wind', 'product'), (3, 'ecmwf_wam025', 'wave', 'est') on conflict do nothing;
@@ -8,7 +8,7 @@ $$ select jsonb_build_object('point_id', pt, 'var', v, 't0', t0, 'step_min', 60,
      'n_exp', coalesce(nexp, jsonb_array_length(vals)), 'cell_lat', 34.85, 'cell_lon', 33.6, 'cell_sel', 'land', 'api', api, 'retrieved_utc', at) $$;
 create or replace function pg_temp.run(model int, run timestamptz, at timestamptz, rows jsonb, nocover jsonb default '[]', product boolean default false, req int default 1) returns jsonb language sql as
 $$ select public.vf_store_run(jsonb_build_object('model_id', model, 'run_utc', run, 'available_utc', case when product then null else run + interval '5 hours' end, 'attempt_utc', at, 'product', product,
-     'collector', 'vf4', 'expected', 2, 'req_var', req, 'nocover', nocover, 'info', jsonb_build_object('tries', 1), 'rows', rows)) $$;
+     'collector', 'vf5', 'expected', 2, 'req_var', req, 'nocover', nocover, 'info', jsonb_build_object('tries', 1), 'rows', rows)) $$;
 -- 1η προσπάθεια: μόνο το σημείο 1 (ταχύτητα + πίεση) → partial, exact
 select pg_temp.run(1, :'r0', :'r0'::timestamptz + interval '5 hours 20 minutes', jsonb_build_array(pg_temp.s(1, 1, '[50,null,70,80,90,100,110,120,130,140]', 's', :'r0'::timestamptz + interval '5 hours 20 minutes', :'r0'),
   pg_temp.s(1, 4, '[10262]', 's', :'r0'::timestamptz + interval '5 hours 20 minutes', :'r0'))) as a \gset
@@ -16,7 +16,7 @@ select case when (:'a'::jsonb->>'status') = 'partial' and (:'a'::jsonb->>'n') = 
 select case when (select vals[2] is null and vals[3] = 70 and vals[1] = 50 and n_valid = 9 and n_exp = 10 from public.vf_fc where var = 1 and point_id = 1) then 'ok   missing values stay NULL inside a series, with n_valid / n_exp' else 'FAIL: null in series' end;
 select case when (select t0 + (2 * step_min) * interval '1 minute' = :'r0'::timestamptz + interval '2 hours' from public.vf_fc where var = 1 and point_id = 1) then 'ok   valid time = t0 + i × step' else 'FAIL: valid time' end;
 -- 2η προσπάθεια από το άλλο API: φέρνει το σημείο 2 και ΔΙΑΦΟΡΕΤΙΚΕΣ τιμές για το σημείο 1 → συμπληρώνει μόνο ό,τι λείπει· ταυτότητα mixed
-select pg_temp.run(1, :'r0', :'r0'::timestamptz + interval '5 hours 35 minutes', jsonb_build_array(pg_temp.s(1, 1, '[99,99,99]', 'f', :'r0'::timestamptz + interval '5 hours 35 minutes', :'r0'),
+select pg_temp.run(1, :'r0', :'r0'::timestamptz + interval '5 hours 35 minutes', jsonb_build_array(pg_temp.s(1, 1, '[99,null,99]', 'f', :'r0'::timestamptz + interval '5 hours 35 minutes', :'r0'),
   pg_temp.s(2, 1, '[30,31]', 'f', :'r0'::timestamptz + interval '5 hours 35 minutes', :'r0'))) as b \gset
 select case when (:'b'::jsonb->>'status') = 'ok' and (:'b'::jsonb->>'n') = '2' and (:'b'::jsonb->>'inserted') = '1' and (:'b'::jsonb->>'ident') = 'mixed' then 'ok   retry fills only what was missing; rows from both APIs make the run mixed' else 'FAIL: retry ' || :'b' end;
 select case when (select vals[1] = 50 and api = 's' from public.vf_fc where var = 1 and point_id = 1) and (select api = 'f' and retrieved_utc = :'r0'::timestamptz + interval '5 hours 35 minutes' from public.vf_fc where point_id = 2)
@@ -60,6 +60,19 @@ select case when (:'v3'::jsonb->>'inserted') = '0' and (:'v3'::jsonb->>'status')
 do $$ declare rid bigint; begin select id into rid from public.vf_runs limit 1;
   begin insert into public.vf_fc (run_id, point_id, var, ver, t0, vals, n_valid, n_exp, api, retrieved_utc) values (rid, 1, 3, 9, now(), array[50]::smallint[], 169, 169, 's', now()); raise notice 'FAIL: n_valid that disagrees with the values accepted';
   exception when check_violation then raise notice 'ok   n_valid must match the values actually stored'; end; end $$;
+-- [4ος έλεγχος P0.1] δύο λήψεις με ίδιο πλήθος τιμών αλλά ΔΙΑΦΟΡΕΤΙΚΕΣ ώρες κρατιούνται και οι δύο· λήψη χωρίς καμία νέα ώρα δεν γράφεται
+select :'r0'::timestamptz + interval '30 hours' as r30 \gset
+select pg_temp.run(1, :'r30', now(), jsonb_build_array(pg_temp.s(1, 1, '[10,20,null,null]', 's', now(), :'r30'))) as c1 \gset
+select pg_temp.run(1, :'r30', now() + interval '15 minutes', jsonb_build_array(pg_temp.s(1, 1, '[null,null,30,40]', 's', now() + interval '15 minutes', :'r30'))) as c2 \gset
+select pg_temp.run(1, :'r30', now() + interval '30 minutes', jsonb_build_array(pg_temp.s(1, 1, '[null,20,null,40]', 's', now() + interval '30 minutes', :'r30'))) as c3 \gset
+select case when (:'c2'::jsonb->>'inserted') = '1' and (:'c3'::jsonb->>'inserted') = '0'
+  and (select count(*) = 2 and bool_or(ver = 1 and vals = array[10, 20, null, null]::smallint[]) and bool_or(ver = 2 and vals = array[null, null, 30, 40]::smallint[])
+    from public.vf_fc f join public.vf_runs r on r.id = f.run_id where r.run_utc = :'r30')
+  then 'ok   two retrievals with different gaps are both kept; one that brings no new hour is not stored' else 'FAIL: complementary versions ' || :'c2' || :'c3' end;
+-- ίδια ώρα ισχύος με άλλο βήμα (ανά 2 ώρες: 00, 02) δεν είναι «νέα ώρα»· η 04 είναι
+select pg_temp.run(1, :'r30', now() + interval '45 minutes', jsonb_build_array(jsonb_set(pg_temp.s(1, 1, '[11,31]', 's', now() + interval '45 minutes', :'r30'), '{step_min}', '120'))) as c4 \gset
+select pg_temp.run(1, :'r30', now() + interval '60 minutes', jsonb_build_array(jsonb_set(pg_temp.s(1, 1, '[11,31,51]', 's', now() + interval '60 minutes', :'r30'), '{step_min}', '120'))) as c5 \gset
+select case when (:'c4'::jsonb->>'inserted') = '0' and (:'c5'::jsonb->>'inserted') = '1' then 'ok   new hours are compared by real valid time, also across different steps' else 'FAIL: valid-time comparison ' || :'c4' || :'c5' end;
 -- [2ος έλεγχος P0.3] «χωρίς κάλυψη» μετρά ΜΟΝΟ όταν το δηλώνει ρητά ο συλλέκτης· αλλιώς το σημείο λείπει
 select pg_temp.run(3, :'r0', now(), jsonb_build_array(pg_temp.s(1, 10, '[10]', 'f', now(), :'r0')), '[]', false, 10) as n1 \gset
 select case when (:'n1'::jsonb->>'status') = 'partial' then 'ok   a point with no data is missing unless declared as no coverage' else 'FAIL: missing point ' || :'n1' end;
@@ -76,9 +89,9 @@ do $$ declare r0 timestamptz := date_trunc('hour', now()) + interval '40 hours';
     else raise notice 'ok   a failed store leaves nothing behind (one transaction) and unknown variables are rejected'; end if; end;
   begin perform pg_temp.run(1, r0, now(), jsonb_build_array(pg_temp.s(1, 10, '[1]', 's', now(), r0))); raise notice 'FAIL: wave variable in a wind model accepted';
   exception when check_violation then raise notice 'ok   a wave variable cannot be stored under a wind model'; end;
-  begin insert into public.vf_runs (model_id, run_utc, available_utc, first_attempt_utc, last_attempt_utc, collector) values (1, r0, r0 - interval '1 hour', now(), now(), 'vf4'); raise notice 'FAIL: available before run accepted';
+  begin insert into public.vf_runs (model_id, run_utc, available_utc, first_attempt_utc, last_attempt_utc, collector) values (1, r0, r0 - interval '1 hour', now(), now(), 'vf5'); raise notice 'FAIL: available before run accepted';
   exception when check_violation then raise notice 'ok   available_utc before run_utc is rejected'; end;
-  begin insert into public.vf_runs (model_id, run_utc, first_attempt_utc, last_attempt_utc, collector, status) values (1, r0, now(), now(), 'vf4', 'ok'); raise notice 'FAIL: ok without identity accepted';
+  begin insert into public.vf_runs (model_id, run_utc, first_attempt_utc, last_attempt_utc, collector, status) values (1, r0, now(), now(), 'vf5', 'ok'); raise notice 'FAIL: ok without identity accepted';
   exception when check_violation then raise notice 'ok   a run cannot be ok without identity and retrieval time'; end;
 end $$;
 -- μετρήσεις: [P1.2] η πρώτη παραλαβή μένει· COR αντικαθιστά, παλαιότερο κανονικό ΔΕΝ σβήνει το COR· [P1.3] ανά αισθητήρα· ριπή NULL
@@ -102,6 +115,12 @@ select case when (:'m1'::jsonb->'moved') = '[]'::jsonb and (:'m2'::jsonb->'moved
   then 'ok   an observation taken while the station reports another position keeps that position version for good' else 'FAIL: station move ' || :'m1' || :'m2' || :'m3' end;
 select case when (select count(*) = 2 and min(lat) filter (where loc = 1) = 34.87 and min(lat) filter (where loc = 2) = 34.90 from public.vf_stations where code = 'LCLK' and src = 'METAR')
   then 'ok   the first position is never overwritten; a new position is a new version' else 'FAIL: station versions' end;
+-- [4ος έλεγχος P1.1] διορθωμένο δελτίο (COR) ΧΩΡΙΣ συντεταγμένες διορθώνει την τιμή και κρατά τη θέση της μέτρησης
+select public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(pg_temp.o('LCLK', :'r0'::timestamptz + interval '1 hour', 'METAR', '', 63, 'METAR COR LCLK A', true, now())))) as m4 \gset
+select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st(34.90), 'rows', jsonb_build_array(pg_temp.o('LCLK', :'r0'::timestamptz + interval '3 hours', 'METAR', '', 64, 'METAR COR LCLK C', true, now())))) as m5 \gset
+select case when (:'m4'::jsonb->>'corrected') = '1' and (select ws = 63 and loc = 1 and is_cor from public.vf_obs where src = 'METAR' and t = :'r0'::timestamptz + interval '1 hour')
+  and (select ws = 64 and loc = 2 from public.vf_obs where src = 'METAR' and t = :'r0'::timestamptz + interval '3 hours')
+  then 'ok   a correction without coordinates keeps the position version; one with coordinates uses its own' else 'FAIL: COR position ' || :'m4' || :'m5' end;
 select case when (select bool_and(loc is null) from public.vf_obs where t = :'r0'::timestamptz) then 'ok   an observation whose provider gave no position has no position version' else 'FAIL: loc without position' end;
 do $$ begin begin insert into public.vf_obs (station, t, src, ws) values ('X', now(), 'DoM', -9990); raise notice 'FAIL: negative wind accepted';
   exception when check_violation then raise notice 'ok   negative wind speed is rejected'; end; end $$;
