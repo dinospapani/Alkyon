@@ -175,9 +175,11 @@ export function mergeBrand(r) {
   /* η μάρκα στην αρχή του ονόματος (σε οποιαδήποτε γραφή) φεύγει */
   const m = /^(\S+(?:\s+\S+)?)\s+(.+)$/.exec(name);
   if (m) { const w = m[1].split(/\s+/); for (const n of [w.length, 1]) { const pre = w.slice(0, n).join(' '); if (bz(pre) === bz(to) || bz(pre) === bz(r[1]) || bz(pre) === bz(to) + 's' || bz(pre) + 's' === bz(to)) { name = name.slice(pre.length).trim(); break; } } }
-  const d = r[3] ? { ...r[3] } : null;
-  if (d && typeof d.model === 'string') d.model = (to + ' ' + name).trim();
-  return d ? [r[0], to, name, d] : [r[0], to, name];
+  const d = r[3] ? { ...r[3] } : {};
+  if (typeof d.model === 'string') d.model = (to + ' ' + name).trim();
+  /* agent P1: το παλιό πλήρες κείμενο (πεζά) μένει στο `was`, για να βρίσκουν τη γραμμή τα ήδη αποθηκευμένα κομμάτια */
+  const old = (r[1] + ' ' + r[2]).trim().toLowerCase(); if (old !== (to + ' ' + name).trim().toLowerCase()) d.was = old;
+  return Object.keys(d).length ? [r[0], to, name, d] : [r[0], to, name];
 }
 
 /* ---------- 4. σειρά → μοντέλα (`ser`), m-tk-data ----------
@@ -206,7 +208,7 @@ export function seriesOf(rows) { /* rows: el γραμμές · επιστρέφ�
 const SE_OK = (n) => n >= 1.5 && n <= 4.5 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-9;
 export function sizeOf(r) {
   const d = r[3] || {}, k = d.kind || '', out = {};
-  if (r[0] !== 'lure' || isSeries(r) || /^(σειρά|series)(\s|$)/.test(d.spec || '')) return null; /* και «σειρά floating (…)»: πολλά μεγέθη */
+  if (r[0] !== 'lure' || isSeries(r) || /(^|·\s*)(σειρά|series|set|σετ)(\s|$|·|:)/i.test(d.spec || '')) return null; /* και «σειρά floating (…)», «· σειρά ·» στη μέση: πολλά μεγέθη */
   if (k === 'egi' || k === 'trsq') {
     const txt = r[2] + ' · ' + (d.spec || '');
     /* «#3.8», «size #1.8», «size 1.5B»: κάθε δέκατο 1.0–5.0 · σκέτος αριθμός στο τέλος του ονόματος μόνο σε βήμα 0.5 */
@@ -215,7 +217,8 @@ export function sizeOf(r) {
     else if ((m = /(?:^|\s)(\d[.,][05])\s*$/.exec(r[2])) && SE_OK(n = parseFloat(m[1].replace(',', '.')))) out.se = n;
   }
   const sp = String(d.spec || '') + ' · ' + r[2];
-  if (!/[–-]\s?\d+(?:[.,]\d+)?\s?mm|\d\s*\/\s*\d+(?:[.,]\d+)?\s?mm|\/\s*\d+\s*$/.test(d.spec || '') && !/^σειρά/.test(d.spec || '')) { /* όχι εύρη και λίστες μεγεθών */
+  const lens = new Set((sp.match(/\d+(?:[.,]\d+)?\s?(?:mm|cm)\b/gi) || []).map((x) => x.replace(/\s/g, '')));
+  if (!/[–-]\s?\d+(?:[.,]\d+)?\s?mm|\d\s*\/\s*\d+(?:[.,]\d+)?\s?mm|\/\s*\d+\s*$|×|\bμε\s|\+|\bwith\s|παράμαλλο|leader/i.test(sp) && k !== 'sabiki' && !/sabiki|τσαπαρ/i.test(sp) && lens.size <= 1) { /* όχι εύρη, λίστες, σετ «με …», διαστάσεις «×», τσαπαρί, ούτε κείμενο με δύο διαφορετικά μήκη (agent P1) */
     let m = /(?:^|[^\d.,])(\d{2,3}(?:[.,]\d)?)\s?mm\b/i.exec(sp);
     if (m) out.l = parseFloat(m[1].replace(',', '.'));
     else if ((m = /(?:^|[^\d.,])(\d{1,2}(?:[.,]\d)?)\s?cm\b/i.exec(sp))) out.l = Math.round(parseFloat(m[1].replace(',', '.')) * 10);

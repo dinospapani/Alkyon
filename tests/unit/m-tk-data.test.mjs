@@ -20,14 +20,18 @@ test('brand merge: one spelling per company, in both languages', () => {
 });
 
 test('brand merge: brand repeated at the start of the model name is removed, full text kept for Angel', () => {
-  assert.deepEqual(mergeBrand(['lure', "Hot's", 'Hots Y2 80 g', { w: [80] }]), ['lure', 'Hots', 'Y2 80 g', { w: [80] }]);
-  assert.deepEqual(mergeBrand(['lure', 'Zip Bait', 'Zip Baits ZBL Fakie Dog']), ['lure', 'ZipBaits', 'ZBL Fakie Dog']);
+  assert.deepEqual(mergeBrand(['lure', "Hot's", 'Hots Y2 80 g', { w: [80] }]), ['lure', 'Hots', 'Y2 80 g', { w: [80], was: "hot's hots y2 80 g" }]);
+  assert.deepEqual(mergeBrand(['lure', 'Zip Bait', 'Zip Baits ZBL Fakie Dog']), ['lure', 'ZipBaits', 'ZBL Fakie Dog', { was: 'zip bait zip baits zbl fakie dog' }]);
   assert.deepEqual(mergeBrand(['lure', 'Angel', 'Lures Sharp Jig 40g', { model: 'Angel Lures Sharp Jig 40g' }]), ['lure', 'Angel Lures', 'Sharp Jig 40g', { model: 'Angel Lures Sharp Jig 40g' }]);
   assert.deepEqual(mergeBrand(['reel', 'Penn', 'Battle']), ['reel', 'PENN', 'Battle']);
   assert.equal(mergeBrand(['lure', 'Angel', 'Something']), null, 'Angel without «Lures» is left alone');
   assert.equal(mergeBrand(['lure', 'Maria', 'La Segunda Maria']), null, 'already the target brand');
   const L = load();
-  assert.ok(L.some((r) => r[1] === 'Hots' && r[2] === 'Y2 80 g'));
+  assert.ok(L.some((r) => r[1] === 'Hots' && r[2] === 'Y2 80 g' && r[3].was === "hot's hots y2 80 g"), 'old full text kept in was');
+  assert.ok(!L.some((r) => r[3] && r[3].was && r[3].was === (r[1] + ' ' + r[2]).toLowerCase()), 'was only when the text changed');
+  const V = fs.readFileSync(path.join(ROOT, 'v4/tackle-view.js'), 'utf8'), S = fs.readFileSync(path.join(ROOT, 'v4/tackle-suggest.js'), 'utf8');
+  assert.match(V, /w0=rows\[i\]\[3\]&&rows\[i\]\[3\]\.was; if\(want\.indexOf\(f0\)>=0\|\|\(w0&&want\.indexOf\(w0\)>=0\)\)/, 'saved items still find their library row');
+  assert.match(S, /r\[3\]\.was===n/, 'no «suggest to library» for already known models');
   assert.ok(L.some((r) => r[1] === 'Maria' && r[2] === 'Baila Baila Jig 100 g'));
 });
 
@@ -64,5 +68,6 @@ test('se (squid-jig size) and l (mm) are added, model names unchanged', () => {
   assert.ok(eg.filter((r) => r[3].se != null).length >= 850, 'egi with size');
   for (const r of eg.filter((x) => x[3].se != null)) assert.ok(r[3].se >= 1 && r[3].se <= 5);
   for (const r of L.filter((x) => x[3] && x[3].l != null)) assert.ok(r[3].l >= 15 && r[3].l <= 600, r[2] + ' ' + r[3].l);
-  assert.ok(!L.some((r) => r[3] && /^σειρά/.test(r[3].spec || '') && (r[3].l != null || r[3].se != null)), 'no single size on a series row');
+  assert.ok(!L.some((r) => r[3] && /(^|·\s*)(σειρά|series|set|σετ)(\s|$|·|:)/i.test(r[3].spec || '') && (r[3].l != null || r[3].se != null)), 'no single size on a series/set row (also «· σειρά ·» mid-spec)');
+  assert.ok(!L.some((r) => r[3] && r[3].l != null && /sabiki|τσαπαρ|×/i.test(r[2] + ' ' + (r[3].spec || ''))), 'no length from a sabiki leader or a «110 × 60 mm» size');
 });

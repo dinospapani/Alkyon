@@ -32,7 +32,7 @@ function check(r, f) {
   if (!KINDS.includes(k)) errs.push('kind ' + at);
   if (typeof b !== 'string' || !b.trim() || typeof m !== 'string' || !m.trim()) errs.push('name ' + at);
   if (d == null) return;
-  for (const key of Object.keys(d)) if (!FIELDS[k].includes(key)) errs.push(`field ${key} ` + at);
+  for (const key of Object.keys(d)) if (key !== 'was' && !FIELDS[k].includes(key)) /* m-tk-data: όνομα πριν από την ένωση μαρκών */ errs.push(`field ${key} ` + at);
   if (d.model != null && typeof d.model !== 'string') errs.push('model ' + at);
   if (d.spec != null && typeof d.spec !== 'string') errs.push('spec ' + at);
   if (k === 'lure' && d.kind != null && !LURE_K.includes(d.kind)) errs.push('lure kind ' + at);
@@ -106,7 +106,7 @@ for (const f of files) {
     if (have.has(key)) { dup++; const o = dupInfo.get(key) || {}; for (const f of DUP_KEEP) if (r[3] && r[3][f] != null && o[f] == null) o[f] = r[3][f]; dupInfo.set(key, o); continue; }
     if (seen.has(key)) { dup++; /* m-tk-data: η διπλή δεν χάνεται — δίνει ό,τι λείπει (βάρος, χρώματα, εικόνα) και το πλουσιότερο spec */
       const i0 = rowAt.get(key), a0 = rows[i0], da = { ...(a0[3] || {}) }, db = r[3] || {}; let ch = false;
-      for (const [k, v] of Object.entries(db)) { if (k === 'spec') { if (v && String(v).length > String(da.spec || '').length) { da.spec = v; ch = true; } } else if (da[k] == null && v != null) { da[k] = v; ch = true; } }
+      for (const [k, v] of Object.entries(db)) { if (k === 'spec') { const o = String(da.spec || ''); if (v && (!o || (String(v).length > o.length && String(v).indexOf(o) === 0))) { da.spec = v; ch = true; } /* agent P2: μόνο όταν συμπληρώνει το ίδιο κείμενο */ } else if (da[k] == null && v != null) { da[k] = v; ch = true; } }
       if (ch) { dupMerged++; rows[i0] = [a0[0], a0[1], a0[2], da]; } continue; }
     seen.add(key); rowAt.set(key, rows.length); rows.push(r);
     const s = (stats[r[1]] = stats[r[1]] || {}); s[r[0]] = (s[r[0]] || 0) + 1;
