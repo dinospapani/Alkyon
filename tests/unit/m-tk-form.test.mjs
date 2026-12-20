@@ -17,20 +17,22 @@ test('«Περισσότερα ▾»: closed for a new lure, open when editing; 
 
 test('colours: 6 basic + «Other» when the model has no colours of its own', () => {
   assert.match(V, /function genCols\(\)\{ var P=\(B\.lure&&B\.lure\.PAL\)\|\|\[\]/);
-  assert.match(V, /P\.slice\(0,6\)\.forEach/);
-  assert.match(V, /if\(c0&&!hit\) coOther=true;/, 'an old custom colour stays in the text field');
+  assert.match(V, /var SIX=\['pink','orange','red','chart','white','black'\];/, 'six by key: incl. chartreuse, white, black (agent P2)');
+  assert.match(V, /if\(c0&&!hit\)\{ coOther=true; row\.lastChild\.setAttribute\('aria-pressed','true'\); \}/, 'an old custom colour stays in the text field, «Other» pressed');
   assert.match(CSS, /\.tkcolgen \.tkcol\{flex:0 0 62px;min-width:62px;min-height:60px/);
 });
 
-test('limit «Warn when down to» (lowAt): empty = 2 as before, only for counted kinds, saved and cleared', () => {
-  assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return n>=0\?n:2; \}/);
+test('limit «Warn when down to» (lowAt): old items empty = 2 as before, new items empty = no warning (−1), only for counted kinds', () => {
+  assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return isNaN\(n\)\?2:n; \}/);
+  assert.match(V, /else if\(countable\(\{type:v\}\)&&lowIn\.value===''&&!lowOld\) o\.lowAt=-1;/);
   assert.match(V, /if\(countable\(\{type:v\}\)&&lowIn\.value!==''&&lw0>=0\) o\.lowAt=Math\.min\(99,lw0\);/);
   assert.match(V, /'frope','techs','lowAt'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied limit is removed');
   assert.ok((V.match(/isLow\b/g) || []).length >= 5, 'reminders, list warning, rows and groups use the same rule');
 });
 
 test('Save & next for manual items too; «＋ Other colour» = same model, one record per colour', () => {
-  assert.match(V, /function nxVis\(\)\{ nxtB\.hidden=!!e\|\|ty\.value==='set'; samB\.hidden=!!e\|\|!isLure\(\)\|\|!nm\.value\.trim\(\); \}/);
+  assert.match(V, /function nxVis\(\)\{ nxtB\.hidden=!!e\|\|ty\.value==='set'; samB\.hidden=!!e\|\|!isLure\(\)\|\|!nm\.value\.trim\(\); if\(nxtB\.parentNode\) nxtB\.parentNode\.hidden=nxtB\.hidden&&samB\.hidden; \}/);
+  assert.match(V, /var K=opt\.keep, man=!K\.lib\|\|!!K\.same;/, 'library flow: next model brings its own kind/box/techniques (agent P1)');
   assert.match(V, /if\(K\.kind&&kd\.value!==K\.kind\)/);
   assert.match(V, /if\(K\.same\)\{ nm\.value=K\.same; nm\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\);/);
   assert.match(CSS, /\.tksavebar \.tksec > \.btn\{flex:1 1 0;min-width:0;min-height:48px/);

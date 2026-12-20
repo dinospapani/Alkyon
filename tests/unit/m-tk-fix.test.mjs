@@ -127,8 +127,8 @@ test('m-tk-fix 8 (T3): undoDiff / qtyAdj logic — a change made in between stay
 test('m-tk-fix 9 (T5): accessories count the same way in reminders, list warning and −1', () => {
   assert.match(V, /function countable\(x\)\{ return !!x&&\(x\.type==='hook'\|\|x\.type==='lure'\|\|x\.type==='acc'\); \}/);
   /* m-tk-form (δηλωμένη αλλαγή): ίδιος κανόνας μέσω isLow (countable + ποσότητα ≤ όριο, χωρίς όριο = 2) */
-  assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return n>=0\?n:2; \}/);
-  assert.match(V, /function isLow\(x\)\{ return !!x&&countable\(x\)&&x\.qty!=null&&\+x\.qty<=lowAt\(x\); \}/);
+  assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return isNaN\(n\)\?2:n; \}/);
+  assert.match(V, /function isLow\(x\)\{ var t=lowAt\(x\); return !!x&&t>=0&&countable\(x\)&&x\.qty!=null&&\+x\.qty<=t; \}/);
   assert.match(V, /if\(isLow\(it\)\) out\.low\.push\(it\);/);
   assert.match(V, /if\(isLow\(x\)\) warn=/);
   assert.match(V, /function lostOne\(x\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/);

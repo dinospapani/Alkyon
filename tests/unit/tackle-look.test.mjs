@@ -54,7 +54,9 @@ test('εικόνες: 9 κάρτες «Είδος» και ένα ζευγάρι
 
 test('φόρμα: Βιβλιοθήκη + Ετικέτα αμέσως κάτω από το «Είδος», πριν από το «Όνομα»· μαζεμένες ομάδες', () => {
   const v = R('v4/tackle-view.js');
-  assert.match(v, /fld\(T\('Είδος','Kind'\),tyPick\),lcard,brwRow,L\.nm,/); /* m-lure-form (δηλωμένη αλλαγή test): η κάρτα του τεχνητού της Βιβλιοθήκης (κρυφή για τα άλλα είδη) μπαίνει πριν από τη Βιβλιοθήκη */
+  /* m-tk-form (δηλωμένη αλλαγή): το «Είδος» είναι πλέον μεταβλητή tyF (κρύβεται όταν φαίνεται η κάρτα Βιβλιοθήκης)· ίδια σειρά */
+  assert.match(v, /var tyF=fld\(T\('Είδος','Kind'\),tyPick\);/);
+  assert.match(v, /tyF,lcard,brwRow,L\.nm,/); /* m-lure-form (δηλωμένη αλλαγή test): η κάρτα του τεχνητού της Βιβλιοθήκης (κρυφή για τα άλλα είδη) μπαίνει πριν από τη Βιβλιοθήκη */
   assert.match(v, /class:'tkbrw2'\},brw,lbl\)/);
   assert.match(v, /'aria-expanded':'false'/);
   assert.match(v, /B\.tkKindArt&&B\.tkKindArt\(k\)/);
