@@ -44,13 +44,15 @@ try:  # 16/12: χωρίς τα κελιά που εξαιρέσαμε (π.χ. Μ
     def _in(c):
         b = [float(v) for v in c['bbox'].split(',')]; la, lo = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
         return any(e[0] <= la <= e[2] and e[1] <= lo <= e[3] for e in _ex)
-    total = sum(1 for c in _cl if not _in(c))
-except Exception: total = 0
-n = {k: sum(1 for v in prog.values() if v.get('st') == k) for k in ('pass', 'fail', 'err')}
+    total = sum(1 for c in _cl if not _in(c)); _keep = {c['id'] for c in _cl if not _in(c)}
+except Exception: total = 0; _keep = None
+if _keep is not None: prog_v = {k: v for k, v in prog.items() if k in _keep}
+else: prog_v = prog
+n = {k: sum(1 for v in prog_v.values() if v.get('st') == k) for k in ('pass', 'fail', 'err')}
 rm = sorted(v['rmse'] for v in prog.values() if v.get('st') == 'pass' and isinstance(v.get('rmse'), (int, float)))
-line = (f"{cc}: {len(prog)}/{total} κελιά δοκιμάστηκαν · {n['pass']} πέρασαν · {n['fail']} όχι · {n['err']} σφάλμα"
+line = (f"{cc}: {len(prog_v)}/{total} κελιά δοκιμάστηκαν · {n['pass']} πέρασαν · {n['fail']} όχι · {n['err']} σφάλμα"
         + (f" · RMSE {rm[0]}–{rm[-1]} m" if rm else ''))
-st = {'cc': cc, 'total': total, 'done': len(prog), 'pass': n['pass'], 'fail': n['fail'], 'err': n['err'], 'updated': now, 'line': line}
+st = {'cc': cc, 'total': total, 'done': len(prog_v), 'pass': n['pass'], 'fail': n['fail'], 'err': n['err'], 'updated': now, 'line': line}
 json.dump(st, open(os.path.join(d, 'status.json'), 'w'), ensure_ascii=False)
 with open(os.path.join(HERE, 'LOG.md'), 'a') as f: f.write(f'- {now} · παρτίδα {len(batch)} · {line}\n')
 print(line)
