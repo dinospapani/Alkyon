@@ -173,6 +173,7 @@ function endHaul(id,then){ Promise.all([here(),natPull(),withTrip()]).then(funct
 /* για τη φόρμα ψαριού: σύνδεση με το εργαλείο που ανεβαίνει τώρα.
    m-fishctx-data: (α) όχι αν διάλεξες εξοπλισμό καλαμιού (rec.tk) · (β) ρητό gt, μία τιμή tech · (γ) χωρίς τεχνητό/εξοπλισμό καλαμιού · (δ) «Ιδιωτικό» από προεπιλογή. */
 B.gearHauling=function(){ return hauling(); };
+B.gearHaulingAll=function(){ return G().items.filter(function(i){ return i.state==='hauling'; }).sort(function(x,y){ return ((y.haul||{}).ta||0)-((x.haul||{}).ta||0); }).map(function(i){ return {id:i.id,type:i.type,name:nm(i)}; }); };   /* m-fishctx-catch γ: όλες οι ριξιές που ανεβαίνουν, για το «Πώς» του ψαριού */
 B.gearEnd={set:function(id,f){ endSet(id,f); },haul:function(id,f){ endHaul(id,f); }};   /* για τα tests και για το catch */
 B.gearTag=function(rec,o){ var it=hauling(); if(!it||rec.miss||rec.gear) return rec; if(rec.tk&&rec.tk.length&&!(o&&o.force)) return rec;
   rec.gear=it.id; rec.gt=it.type; rec.gearName=nm(it); if(!rec.tech) rec.tech=TECH[it.type]||''; B.gearStrip(rec); if(!(o&&o.keepPriv)) rec.priv=true; return rec; };
