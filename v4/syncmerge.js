@@ -54,7 +54,9 @@ function mergeRow(st,x,opt){
   }
   /* βρώμικη τοπική αλλαγή */
   /* Σ6 (m-fishctx-data): το ίδιο σκάφος άλλαξε και εδώ και αλλού → κρατά τη νεότερη εγγραφή ΑΛΛΑ με τα μικρότερα όρια, και ξαναανεβαίνει */
-  if(k==='vessels'&&cur&&!x.deleted&&x.data&&ru!==localU){ var rw=ru>localU, win=rw?x.data:cur, los=rw?cur:x.data, rec=strip(win);
+  /* m-fishctx-start α (20/12): σύγκρουση ΜΟΝΟ όταν ο server έχει έκδοση που δεν έχουμε δει (ru ≠ _su). Πριν, και η δική μας παλιά έκδοση (ξαναέρχεται στα 2′ επικάλυψης και σε πλήρη συγχρονισμό)
+     μετρούσε ως «άλλη συσκευή» → κάθε χαλάρωση ορίων γύριζε σιωπηλά πίσω μετά τον συγχρονισμό. */
+  if(k==='vessels'&&cur&&!x.deleted&&x.data&&ru!==localU&&ru!==num(cur._su)){ var rw=ru>localU, win=rw?x.data:cur, los=rw?cur:x.data, rec=strip(win);
     rec.id=x.id; rec.limits=minLim(win.limits,los.limits); rec._u=Math.max(ru,localU)+1; delete rec._su; a[i]=rec; if(ti>=0) st.tombs.splice(ti,1); return {changed:true,took:rw}; }
   if(ru>localU) return {changed:takeRemote(st,x,ru),took:true};
   if(ru===localU){

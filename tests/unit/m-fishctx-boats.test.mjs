@@ -153,7 +153,7 @@ test('P1: αλλαγή είδους σε καγιάκ / float tube δεν αλλ
 test('P1: όλοι όσοι ελέγχουν όρια διαβάζουν το ίδιο κλειδί (alkyon-limits) που γράφει ο καθρέφτης: Πρόγνωση, κάρτα ορίων, ειδοποιήσεις/server', () => {
   assert.match(SRC('forecast.js'), /localStorage\.getItem\('alkyon-limits'\)/);
   assert.match(SRC('v4/extras.js'), /function getL\(\)\{ var o=ls\.get\('alkyon-limits',null\)/); assert.match(SRC('v4/extras.js'), /B\.limits=getL;/);
-  assert.match(SRC('v4/alerts-view.js'), /limits:ls\.get\('alkyon-limits',null\)\|\|undefined/);
+  assert.match(SRC('v4/alerts-view.js'), /var L0=ls\.get\('alkyon-limits',null\)/);   // m-fishctx-start α (δηλωμένη): σε έξοδο στέλνει τα όρια του ★ (blobLimits)
   assert.match(SRC('forecast.js'), /const L=S\['alkyon-limits'\]/);
   /* και μέσα σε έξοδο το κλειδί κρατά πάντα τα όρια που ισχύουν (ποτέ πιο χαλαρά από την αρχή της εξόδου) */
   const d = dev(), k = d.V.add('kayak', 'K'); d.V.setMain(k); d.trip(true); const at0 = J(d.lim());
