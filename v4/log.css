@@ -1162,3 +1162,7 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .tkact{flex-wrap:wrap}.tkact .chip{min-width:48px;min-height:44px;justify-content:center}
 .tkkind .tkpkgear .tkpa.tkpag{background:transparent!important;padding:10% 22% 34%}.tkkind .tkpkgear .tkpa.tkpag svg{width:100%}
 .tklk .tkgh,.tkprec .tkgl{text-transform:none;letter-spacing:0;font-size:13.5px} /* v11 #17: ελληνικές επικεφαλίδες, πρώτο κεφαλαίο, όχι ΚΕΦΑΛΑΙΑ */
+.bform .tktop .search input,.bform .tkpsqw input{border:0!important;background:none!important;box-shadow:none!important;padding:0!important;min-height:44px;font-size:16px} /* το .fld input της φόρμας δεν μπαίνει μέσα στο πεδίο αναζήτησης */
+/* ChatGPT m-tk-polish Α P1/P2: ισχύς, 3 στήλες στο είδος τεχνητού (v11 #13), μήνυμα χωρίς αποτελέσματα σε όλο το πλάτος */
+.tklk .tkpick{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tkpres > small{grid-column:1 / -1}
