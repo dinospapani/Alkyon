@@ -21,9 +21,6 @@
    email επιβεβαίωσης/κωδικού, ?from=gh), εγκατεστημένη εφαρμογή (PWA) και όποιος έχει ήδη δεδομένα του Alkyon σε αυτόν τον browser.
    Οι εφαρμογές Android/iOS δεν βλέπουν ποτέ αυτή τη σελίδα: παίρνουν το launcher.html ως index.html (tools/build-web.mjs). */
 (function(){
-  /* m-v4-close (Dinos 20/12 04:26): σύνδεσμοι από email λογαριασμού (επιβεβαίωση, νέος κωδικός) → δημόσια σελίδα account.html,
-     γιατί το /v4/ κλείνει για το κοινό (μόνο testers). Στο κινητό με την εφαρμογή τους ανοίγει η ίδια η εφαρμογή (App Links). */
-  if(/access_token|type=recovery|error_description/.test(location.hash)){ location.replace('account.html'+location.search+location.hash); return; }
   var go=!!(location.search||location.hash);
   /* m-v4-close: πρόσκληση (?join=1 «Βοήθησε την πρόγνωση», ?inv=1 Κοινότητα) από κάποιον που δεν έχει την εφαρμογή → η σελίδα
      «Σύντομα» με τη λίστα ειδοποίησης, όχι η εφαρμογή web. Όσοι έχουν ήδη δεδομένα Alkyon σε αυτόν τον browser πάνε όπως πριν. */

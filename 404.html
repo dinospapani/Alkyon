@@ -12,7 +12,7 @@
 (function(){
   var p=location.pathname, base=p.replace(/[^\/]*$/,''), root=/^\/alkyon\//i.test(p)?p.slice(0,8):'/';
   if(/classic\.html$/i.test(p)) location.replace(base+location.search+location.hash);
-  else if(/access_token|type=recovery|error_description/.test(location.hash)) location.replace(root+'account.html'+location.hash);   /* m-v4-close: δημόσια σελίδα λογαριασμού, όχι /v4/ */
+  else if(/access_token|type=recovery|error_description/.test(location.hash)) location.replace(root+'v4/'+location.hash);
 })();
 </script>
 </head>

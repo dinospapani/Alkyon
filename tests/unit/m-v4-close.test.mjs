@@ -22,12 +22,9 @@ function root(search, hash, ls = {}) {
   return { replaced, app: /launch\.js/.test(wrote), site: ctx.AK_SITE };
 }
 
-test('σύνδεσμοι email (επιβεβαίωση/νέος κωδικός/λάθος) → account.html, όχι /v4/', () => {
-  assert.equal(root('', '#access_token=x&type=recovery').replaced, 'account.html#access_token=x&type=recovery');
-  assert.equal(root('', '#access_token=x&type=signup').replaced, 'account.html#access_token=x&type=signup');
-  assert.equal(root('', '#error=a&error_description=b').replaced, 'account.html#error=a&error_description=b');
-  assert.match(rd('404.html'), /root\+'account\.html'\+location\.hash/);
-  assert.doesNotMatch(rd('404.html'), /root\+'v4\/'\+location\.hash/);
+test('σύνδεσμοι email: προς το παρόν όπως πριν (στην εφαρμογή)· account.html έτοιμη για το βήμα 2 (θέλει αλλαγή στο tests/run.py)', () => {
+  assert.equal(root('', '#access_token=x&type=recovery').app, true);
+  assert.match(rd('404.html'), /root\+'v4\/'\+location\.hash/);
 });
 
 test('προσκλήσεις ?join=1 / ?inv=1 → σελίδα «Σύντομα» για νέους, εφαρμογή για όσους έχουν ήδη δεδομένα', () => {
