@@ -5309,7 +5309,7 @@ with sync_playwright() as p:
     pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; o.rem=AK.tkRemind?AK.tkRemind().svc.map(x=>x.it.id+' '+x.txt):null;
       document.querySelector('.top .iconbtn[aria-label="Νέο κομμάτι"]').click(); await W(700); const sh=[...document.querySelectorAll('.sheet.on')].pop();
-      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(q=>q.value==='reel')); ty.value='reel'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(500);
+      const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(q=>q.value==='reel')); ty.value='reel'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(500); const mb=sh.querySelector('.tkmoreb'); if(mb&&mb.getAttribute('aria-expanded')==='false'){ mb.click(); await W(200); }   /* m-tk-form Β (δηλωμένη αλλαγή test): η υπενθύμιση είναι στο «Περισσότερα ▾» */
       const lb=sh.querySelector('.tklblbtn'); o.lbl=lb?[lb.textContent,!lb.closest('[hidden]')]:null; o.mi=/Υπενθύμιση κάθε/.test(sh.innerText);
       ty.value='hook'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(300); o.miHook=/Υπενθύμιση κάθε/.test(sh.innerText); return o; }""")
     check('Εξοπλισμός: κουμπί «📷 Ετικέτα» στη φόρμα, πεδίο «Υπενθύμιση κάθε (ψάρια / ώρες)» στο μουλινέ, όχι στο αγκίστρι (B5)', r['lbl'] and 'Ετικέτα' in r['lbl'][0] and r['lbl'][1] and r['mi'] and not r['miHook'], r)
