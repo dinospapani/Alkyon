@@ -30,7 +30,8 @@ test('m-tk-fix 2: examples per kind — the rod no longer shows a reel', () => {
 
 test('m-tk-fix 3: Save sits in an opaque full-width bar (like .bfsavebar), hidden with the keyboard; scroll padding keeps Camera/Gallery visible', () => {
   /* m-tk-lib (δηλωμένη αλλαγή): στη μπάρα μπαίνει πρώτα το κρυφό «Αποθήκευση & επόμενο» (nxtB)· το Αποθήκευση μένει το submit της ίδιας μπάρας */
-  assert.match(V, /h\('div',\{class:'tksavebar'\},nxtB,h\('button',\{class:'btn pri full',type:'submit'/);
+  /* m-tk-form (δηλωμένη αλλαγή): «＋ Άλλο χρώμα» και «Αποθήκευση & επόμενο» σε μία σειρά (tksec) πάνω από το Αποθήκευση */
+  assert.match(V, /h\('div',\{class:'tksavebar'\},h\('div',\{class:'tksec'\},samB,nxtB\),h\('button',\{class:'btn pri full',type:'submit'/);
   assert.match(CSS, /\.bform \.tksavebar\{position:sticky;bottom:calc\(-18px - var\(--safe-b,0px\)\);[^}]*background:var\(--bg\)/);
   assert.match(CSS, /\.sheet\.tkform \.body\{scroll-padding-bottom:96px\}/);
   assert.match(CSS, /body\.kbon \.sheet \.bform \.tksavebar\{display:none!important\}/);
@@ -47,14 +48,16 @@ test('m-tk-fix 5–6: «Water» empty when not chosen (no «sea & fresh»), lowe
   assert.match(V, /wtx=wa\.value==='sea'\?T\('θάλασσα','sea'\):wa\.value==='fresh'\?T\('γλυκό νερό','fresh water'\):'';/);
   assert.match(V, /var WA=\[\['sea',T\('Θάλασσα','Sea'\)\],\['fresh',T\('Γλυκό νερό','Fresh water'\)\]\]/);
   assert.match(V, /L\.sn,L\.nt,L\.wa,wchF,phRow,/);
-  assert.match(V, /T\('Χωρίς παρακολούθηση ποσότητας','Quantity not tracked'\)/);
+  /* m-tk-form (δηλωμένη αλλαγή): το κείμενο που ζήτησε το ChatGPT 19/12 */
+  assert.match(V, /T\('Δεν μετράω ποσότητα','I don’t track quantity'\)/);
   assert.doesNotMatch(V, /qv\.textContent=qt\.value===''\?'–'/, 'no «–» that looks like the minus button');
   assert.match(V, /L\.qt\.hidden=s\|\|v==='rod'\|\|v==='reel';/);
   assert.match(V, /if\(v==='rod'\|\|v==='reel'\)\{ if\(e&&e\.qty!=null&&e\.type===v\) o\.qty=e\.qty; \}/, 'rod/reel keep only the stored qty, never a hidden new one');
 });
 
 test('m-tk-fix 7: set «☑ Automatically at trip start» (techniques only when ticked) · full «Spearfishing» · «Search the Library» with a search icon', () => {
-  assert.match(V, /T\('Αυτόματα στην Έναρξη εξόδου','Automatically at trip start'\)/);
+  /* m-tk-form (δηλωμένη αλλαγή): «Αυτόματη επιλογή στην έναρξη εξόδου» (ChatGPT 19/12) */
+  assert.match(V, /T\('Αυτόματη επιλογή στην έναρξη εξόδου','Pick automatically at trip start'\)/);
   assert.match(V, /delete o\.techs0; if\(tsAuto\.checked\) o\.techs=tsOn\.slice\(\); else if\(tsOn\.length\) o\.techs0=tsOn\.slice\(\);/, 'unticking keeps the techniques (techs0), only auto-pick stops');
   assert.match(V, /if\(tsAuto\.checked&&!tsOn\.length\)\{ err\.textContent=T\('Διάλεξε τουλάχιστον μία τεχνική για την Έναρξη εξόδου\.'/);
   assert.doesNotMatch(V, /when you pick a pair with this technique/);
@@ -123,8 +126,11 @@ test('m-tk-fix 8 (T3): undoDiff / qtyAdj logic — a change made in between stay
 
 test('m-tk-fix 9 (T5): accessories count the same way in reminders, list warning and −1', () => {
   assert.match(V, /function countable\(x\)\{ return !!x&&\(x\.type==='hook'\|\|x\.type==='lure'\|\|x\.type==='acc'\); \}/);
-  assert.match(V, /if\(countable\(it\)&&it\.qty!=null&&it\.qty<=2\) out\.low\.push\(it\);/);
-  assert.match(V, /if\(x\.qty!=null&&x\.qty<=2&&countable\(x\)\) warn=/);
+  /* m-tk-form (δηλωμένη αλλαγή): ίδιος κανόνας μέσω isLow (countable + ποσότητα ≤ όριο, χωρίς όριο = 2) */
+  assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return n>=0\?n:2; \}/);
+  assert.match(V, /function isLow\(x\)\{ return !!x&&countable\(x\)&&x\.qty!=null&&\+x\.qty<=lowAt\(x\); \}/);
+  assert.match(V, /if\(isLow\(it\)\) out\.low\.push\(it\);/);
+  assert.match(V, /if\(isLow\(x\)\) warn=/);
   assert.match(V, /function lostOne\(x\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/);
   assert.match(V, /if\(countable\(e\)&&e\.qty>0\) qa\.push\(/);
   assert.match(V, /if\(countable\(x\)\) B\.longPress\(card,function\(\)\{ lostOne\(x\); \}\);/, 'long-press −1 on accessory cards too');

@@ -9418,6 +9418,36 @@ with sync_playwright() as p:
         check('m-tk-lib (%s): ＋ γεμίζει τη φόρμα και δείχνει «Αποθήκευση & επόμενο»· μετά: ίδια αναζήτηση και κύλιση, «✓ Έχεις», Αναίρεση σβήνει την προσθήκη'%_lg,
               o['name'].startswith('DTD ') and o['nxt'] and o['saved']==1 and o['q']=='dtd #2.5' and o['scroll']>=200 and o['have']>=1 and o['undo']==0, json.dumps(o,ensure_ascii=False)[:300])
         c.close()
+    # m-tk-form Α (Dinos 20/12 14:21 «Ναι»): φόρμα τεχνητού πιο σύντομη, 6 χρώματα + Άλλο, «Περισσότερα ▾», όριο ειδοποίησης, «＋ Άλλο χρώμα», «Αποθήκευση & επόμενο» χειροκίνητα, παλιό κομμάτι χωρίς αλλαγή
+    print('# m-tk-form Α (Dinos 20/12 14:21): «Περισσότερα» κλειστό στο νέο / ανοιχτό στην επεξεργασία · 6 χρώματα + Άλλο · #2.5 από τη Βιβλιοθήκη · «＋ Άλλο χρώμα» = 2 εγγραφές · «Αποθήκευση & επόμενο» κρατά είδος/κουτί · όριο · παλιό κομμάτι ίδιο')
+    for (_lg,vw,vh) in (('el',390,844),('en',360,640)):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__tf){sessionStorage.__tf=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'OLD',type:'lure',name:'Old Jig',brand:'Old Jig',kind:'jig',w:[40],qty:3,color:'ροζ',notes:'x',techs:['jig'],_u:1,ts:1}]));}")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async(EN)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, R=()=>AK.store.raw('tackle').filter(x=>!x.deleted);
+          const old0=JSON.stringify(R().find(x=>x.id==='OLD'));
+          AK.tackleEdit('OLD'); await W(900); let sh=top(); o.editOpen=!sh.querySelector('.ltech').classList.contains('tkfold'); sh.querySelector('.tksavebar .btn.pri').click(); await W(900);
+          const old1=R().find(x=>x.id==='OLD'); o.oldSame=['name','brand','kind','qty','color','notes'].every(k=>JSON.stringify(old1[k])===JSON.stringify(JSON.parse(old0)[k]))&&JSON.stringify(old1.w)==='[40]'&&old1.lowAt==null;
+          const nw=async()=>{ document.querySelector('.top .iconbtn[aria-label="'+(EN?'New item':'Νέο κομμάτι')+'"]').click(); await W(700); const s=top(); const ty=[...s.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(300); return s; };
+          sh=await nw(); o.newFold=sh.querySelector('.ltech').classList.contains('tkfold')&&!sh.querySelector('.tkmoreb').hidden; o.gen=sh.querySelectorAll('.tkcolgen .tkcol').length;
+          sh.querySelector('.tkmoreb').click(); await W(200); o.opened=!sh.querySelector('.ltech').classList.contains('tkfold');
+          sh.querySelector('.tksw input').value='Test Spoon'; sh.querySelector('.tksw input').dispatchEvent(new Event('input',{bubbles:true})); sh.querySelector('.tksw input').dispatchEvent(new Event('change',{bubbles:true}));
+          const kd=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='spoon')); kd.value='spoon'; kd.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+          sh.querySelectorAll('.tkcolgen .tkcol')[2].click(); await W(100); const li=[...sh.querySelectorAll('.fld input[type=number]')].find(x=>x.placeholder==='2'); li.value='5'; li.dispatchEvent(new Event('input',{bubbles:true}));
+          o.sameVis=!sh.querySelector('.tksame').hidden; sh.querySelector('.tksame').click(); await W(1400);
+          let s2=top(); o.sameName=s2.querySelector('.tksw input').value; o.sameKind=[...s2.querySelectorAll('select')].some(x=>x.value==='spoon');
+          s2.querySelectorAll('.tkcolgen .tkcol')[4].click(); await W(100); s2.querySelector('.tknext').click(); await W(1400);
+          const sp=R().filter(x=>x.name&&/Test Spoon/.test(x.name)); o.n=sp.length; o.cols=sp.map(x=>x.color).sort(); o.low=sp.map(x=>x.lowAt);
+          let s3=top(); o.nextKind=[...s3.querySelectorAll('select')].some(x=>x.value==='spoon'); o.nextName=s3.querySelector('.tksw input').value; s3.querySelector('header .iconbtn:last-child').click(); await W(400);
+          sh=await nw(); sh.querySelector('.tkbrbtn').click(); await W(1800); const br=top(); const q=br.querySelector('.tkbrq'); q.value='dtd pirka #2.5'; q.dispatchEvent(new Event('input',{bubbles:true})); await W(400); br.querySelector('.tkbradd').click(); await W(900);
+          sh=top(); o.size=(sh.querySelector('.lrow,.lr')&&0)||[...sh.querySelectorAll('*')].map(x=>x.textContent).find(t=>/^#2[.,]5$/.test((t||'').trim()))||''; o.h=sh.querySelector('.body').scrollHeight;
+          return o; }""", _lg=='en')
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
+        check('m-tk-form Α (%s): παλιό τεχνητό ανοίγει (Περισσότερα ανοιχτά) και αποθηκεύεται χωρίς καμία αλλαγή τιμών'%_lg, o['editOpen'] and o['oldSame'], str(o))
+        check('m-tk-form Α (%s): νέο τεχνητό — «Περισσότερα» κλειστό και ανοίγει· 6 χρώματα + Άλλο'%_lg, o['newFold'] and o['opened'] and o['gen']==7, str(o))
+        check('m-tk-form Α (%s): «＋ Άλλο χρώμα» → ίδιο μοντέλο/είδος, 2 εγγραφές με 2 χρώματα και όριο 5· «Αποθήκευση & επόμενο» κρατά το είδος, καθαρίζει το μοντέλο'%_lg,
+              o['sameVis'] and o['sameName']=='Test Spoon' and o['sameKind'] and o['n']==2 and len(set(o['cols']))==2 and o['low'][0]==5 and o['nextKind'] and o['nextName']=='', str(o))
+        check('m-tk-form Α (%s): μέγεθος καλαμαριέρας από τη Βιβλιοθήκη (#2.5)'%_lg, bool(o['size']), str(o))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
