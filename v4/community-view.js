@@ -145,7 +145,7 @@ function likeC(c){ if(!sess()){ needAcc(); return; } var on=!!F.cliked[c.id], n=
   (on?rest('community_comment_likes?comment_id=eq.'+c.id+'&user_id=eq.'+esc(uid()),{method:'DELETE'}):rest('community_comment_likes',{method:'POST',body:JSON.stringify({comment_id:c.id}),headers:{'Content-Type':'application/json',Prefer:'return=minimal'}}))
     .catch(function(){ F.cliked[c.id]=on?1:0; F.clk[c.id]=n; draw(); B.toast(T('Δεν έγινε.','Failed.')); }); }
 /* 1.9.65: πρόσκληση φίλου */
-var APPURL=(window.AKN||/(^|\.)alkyonfishing\.com$/.test(location.hostname)?'https://alkyonfishing.com':'https://dinospapani.github.io/Alkyon')+'/v4/?inv=1#community'; /* 1.12.0: νέο domain */
+var APPURL=(window.AKN||/(^|\.)alkyonfishing\.com$/.test(location.hostname)?'https://alkyonfishing.com':'https://dinospapani.github.io/Alkyon')+'/?inv=1#community'; /* m-v4-close: χωρίς /v4/ (κλειστό για το κοινό)· με την εφαρμογή ανοίγει η εφαρμογή (App Links), αλλιώς η σελίδα «Σύντομα» */ /* 1.12.0: νέο domain */
 function invite(){ var txt=cyGr()?T('Έλα στο Alkyon: πρόγνωση για ψάρεμα, ημερολόγιο και Κοινότητα ψαράδων σε Κύπρο και Ελλάδα. Δωρεάν.','Join me on Alkyon: fishing forecast, logbook and an anglers’ Community in Cyprus and Greece. Free.'):T('Έλα στο Alkyon: πρόγνωση για ψάρεμα, ημερολόγιο και Κοινότητα ψαράδων. Δωρεάν.','Join me on Alkyon: fishing forecast, logbook and an anglers’ Community. Free.');
   if(navigator.share) return navigator.share({title:'Alkyon',text:txt,url:APPURL}).then(function(){ return 'shared'; }).catch(function(){ return 'cancel'; });
   var all=txt+' '+APPURL, done=function(ok){ B.toast(ok?T('Ο σύνδεσμος αντιγράφηκε. Στείλ’ τον σε φίλο.','Link copied. Send it to a friend.'):all); return 'copied'; };
