@@ -10,10 +10,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const FV = fs.readFileSync(path.join(ROOT, 'v4/forecast-view.js'), 'utf8');
 test('κάρτα: όλη η μέρα «⚠ προφυλαγμένα» → πορτοκαλί κουτί και τίτλος, όχι κόκκινο «Μείνε μέσα»· καταιγίδα/απαγόρευση πρώτα', () => {
   assert.match(FV, /if\(shelOnly&&stay&&!CL\)\{[^\n]*Μόνο προφυλαγμένα νερά/);
-  assert.match(FV, /else if\(shelOnly&&!stRed\)\{/);
+  assert.match(FV, /else if\(shelOnly\)\{/);
   assert.doesNotMatch(FV, /shelOnly&&!stay\) card\.append/);
-  assert.match(FV, /stRed&&!\(bad\|\|\(stay&&!unkOnly&&!shelOnly\)\)/);
-  const i = FV.indexOf("if(CL) card.append(h('div',{class:'fcasea bad'"), j = FV.indexOf("else if(shelOnly&&!stRed){"); assert.ok(i > 0 && j > i, 'η απαγόρευση πρώτη');
+  assert.match(FV, /\n  if\(stRed&&!CL\) card\.insertBefore\(/); assert.match(FV, /else if\(!\(stRed&&!\(bad\|\|stay\)\)\) card\.append\(h\('div',\{class:'fcasea '\+\(bad/);
+  const i = FV.indexOf("if(CL) card.append(h('div',{class:'fcasea bad'"), j = FV.indexOf("else if(shelOnly){"); assert.ok(i > 0 && j > i, 'η απαγόρευση πρώτη');
 });
 test('pills ώρας: σύντομο ορατό κείμενο (⚠ Προφυλαγμένα / ⛔ Εκτός), πλήρες στο aria-label', () => {
   assert.match(FV, /class:'fcapill shel',title:shelTxt\(q,fc\)\.slice\(2\),'aria-label':shelTxt\(q,fc\)\.slice\(2\)\},h\('span',\{'aria-hidden':'true',text:'⚠ '\+T\('Προφυλαγμένα'/);
@@ -51,7 +51,7 @@ test('πλακίδιο ημέρας = κάρτα (πραγματικά gateOf/ag
   const run = (ws, hrs) => { const b = box(ws), d = dayOf(hrs), fc = { tz: 0, days: [d] }; b.wvGate(fc); return [b.dayGateK(fc, d), b.aggGate(hrs, fc), hrs.map(x => b.gateOf(x, fc)).join('+')]; };
   assert.deepEqual(run({ 1: SHEL, 2: SHEL }, [q(1), q(2)]).slice(0, 2), ['shel', 'shel']);
   assert.deepEqual(run({ 1: SHEL, 2: SHEL }, [q(1), q(2, { wind: 25 })]).slice(0, 2), ['no', 'no']);
-  assert.deepEqual(run({ 1: SHEL, 2: { src: 'model', open: 1.2, spot: 1.2, cons: 1.2, hi: 1.2, nolocal: true } }, [q(1), q(2)]).slice(0, 2), ['no', 'no']);
+  assert.deepEqual(run({ 1: SHEL, 2: { src: 'model', open: 0.8, spot: 0.8, cons: 0.8, hi: 0.8, nolocal: true } }, [q(1), q(2, { wave: 0.8 })]), ['no', 'no', 'shel+unk']); /* review 0c3db30: πραγματικά ⚠+? */
   assert.deepEqual(run({ 1: SHEL, 2: SHEL }, [q(1), q(2, { code: 95 })]).slice(0, 2), ['no', 'no']);
 });
 test('κάρτα: μία ημερήσια τιμή ανοιχτά (μέγιστο, «έως»)· διαδρομή μη αξιολογημένη για σκάφος· καταιγίδα κρίνεται και χωρίς παράθυρο', () => {
@@ -59,6 +59,12 @@ test('κάρτα: μία ημερήσια τιμή ανοιχτά (μέγιστ�
   assert.match(FV, /T\('ανοιχτά έως ','offshore up to '\)\+U\.wave\(opM\)/);
   assert.doesNotMatch(FV, /shelTxt\(shQ,fc\)/, 'το κείμενο της μίας ώρας δεν μπαίνει πια στην ημερήσια κάρτα');
   assert.match(FV, /Η διαδρομή μέχρι το σημείο δεν έχει αξιολογηθεί\./);
-  assert.match(FV, /if\(!W\) return \(shelOnly\|\|unkOnly\)&&k<24&&\(!isT\|\|q\.hr>=nh\);/);
+  assert.match(FV, /if\(!W\) return k<24&&\(!isT\|\|q\.hr>=nh\);/);
   assert.match(FV, /var agg=lake\?'ok':aggGate\(whs,fc\)/);
+});
+
+test('review 0c3db30: τιμή σημείου με τη διόρθωση (wvV) όπως το «Κύμα εδώ»· όριο ημέρας/νύχτας όταν διαφέρουν', () => {
+  assert.match(FV, /var spM=null; shH\.forEach\(function\(q\)\{ var v=wvV\(q,fc\);/);
+  assert.doesNotMatch(FV, /mxOf\(function\(w\)\{ return w\.spot; \}\)/);
+  assert.match(FV, /T\('όριο ημέρας ','day limit '\)\+U\.wave\(limD\)\+T\(' · νύχτας ',' · night '\)\+U\.wave\(limN\)/);
 });
