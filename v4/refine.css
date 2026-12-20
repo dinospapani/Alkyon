@@ -857,6 +857,11 @@ details.pwmore>summary::after{content:'';position:absolute;top:-11px;right:0;bot
 .fbwhy .fbr2 .fbpts{font:700 13px var(--font);color:var(--ink-2)}
 .fbwhy .fbsea{padding:8px 10px;border-radius:10px;border-left:4px solid transparent;color:var(--ink)}
 .fbwhy .fbsea.g-ok{background:var(--gate-ok-bg);border-left-color:var(--gate-ok)}.fbwhy .fbsea.g-shel{background:var(--gate-warn-bg);border-left-color:var(--gate-warn)}.fbwhy .fbsea.g-no{background:var(--gate-no-bg);border-left-color:var(--gate-no);color:var(--ink)}
+/* m-wave-1a #3: ⚪ ανεπαρκή τοπικά δεδομένα (ουδέτερο, ούτε πράσινο ούτε κόκκινο) */
+.fbwhy .fbsea.g-unk{background:var(--surface-2);border-left-color:var(--ink-3);color:var(--ink)}
+.fcab.g-unk::after{content:'';position:absolute;left:0;right:0;bottom:-6px;height:4px;border-radius:2px;background:var(--ink-3)}
+.dtile .dgate.g-unk{color:var(--ink-2)}
+.fcapill.unk{background:var(--surface-2);color:var(--ink)}
 .fbwhy .fbwave{margin:0;font:600 14px var(--font);color:var(--ink-2)}
 .fbwhy .fbpres summary{min-height:44px;display:flex;align-items:center;font:700 14px var(--font);color:var(--ink-2);cursor:pointer}
 /* fc-style (Η): τόπος σε δύο σειρές (όνομα / τρόπος ▾), ώστε να χωρούν και τα Ημέρες/Είδη χωρίς να κόβεται το όνομα */
@@ -1374,3 +1379,15 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .tsone .tsfoot .tgo .tgoi{flex:none;width:16px;height:16px;fill:currentColor}
 /* κεφαλίδα: «Πρόγνωση: …» ακριβώς κάτω από το «Έξοδος», όπως το mockup (≈ 35 px αντί για ≈ 55) */
 .sheet.tsfull:not(.tspanel-on)>header{padding-bottom:0;margin-bottom:-6px}
+/* m-wave-1a #4: άγνωστο τοπικό κύμα — ουδέτερο, εικονίδιο «?» σε κύκλο (SVG), χωρίς κόψιμο κειμένου */
+.qico{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fbsea.g-unk,.fcasea.unk{display:flex;align-items:flex-start;gap:8px;background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink-3);border-radius:12px;padding:8px 10px;white-space:normal}
+.fbsea.g-unk span,.fcasea.unk span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.fbsea.g-unk b,.fcasea.unk b{font:600 14px/1.3 var(--font);color:var(--ink);white-space:normal}
+.fbsea.g-unk small,.fcasea.unk small{font:400 13px/1.3 var(--font);color:var(--ink-2)}
+.fca .fcah1 .fcapill.unk{box-shadow:inset 0 0 0 1px var(--ink-3)}
+.fcapill.unk{display:inline-flex;align-items:center;gap:4px}.fcapill.unk .qico{width:14px;height:14px;flex-basis:14px}
+/* m-wave-ux: στα στενά κινητά (≤ 370 px) το pill της ώρας χωρά ολόκληρο δίπλα στο «08:00 · τώρα» */
+@media (max-width:370px){.fca .fcah1{gap:4px}.fca .fcah1 .fcapill{padding:1px 6px}.fca .fcah1:has(.fcapill:is(.shel,.ov,.unk)) .fcah1t{display:none}} /* review ChatGPT: κρατά τα 13 px (κανόνας εφαρμογής, ήλιος)· κρύβει το «· τώρα» δίπλα σε ⚠/⛔/? */
+/* m-wave-ux: κουτί «μόνο σε προφυλαγμένα» σε γραμμές: τίτλος · τιμές μέρας · διαδρομή */
+.fcasea.shel>span{display:flex;flex-direction:column;gap:2px;min-width:0}.fcasea.shel>span>small{font-size:13px;color:var(--ink-2)}

@@ -413,7 +413,7 @@ function seaIco(i){ var A=[0,1.2,3,5,7][i], n=[0,0,0,2,5][i], NS='http://www.w3.
   for(var j=0;j<n;j++){ var c=document.createElementNS(NS,'circle'); c.setAttribute('cx',String(7.5+j*(n>2?8:22))); c.setAttribute('cy',String(14-A-2.5)); c.setAttribute('r','1.7'); c.setAttribute('fill','currentColor'); sv.append(c); }
   return sv; }
 /* f σε σχέση με ό,τι έδειχνε η εφαρμογή: −1 = πιο ήρεμη, +1 = πιο άγρια, 0 = όπως έλεγε (ή άγνωστο) */
-function seaF(i,shown){ var r=SEAC[i]; if(!r||!(shown>=0)) return 0; if(shown>r.hi*1.3+0.05) return -1; if(r.lo>0&&shown<r.lo*0.7) return 1; return 0; }
+function seaF(i,shown){ var r=SEAC[i]; if(!r||typeof shown!=='number'||!isFinite(shown)||shown<0) return 0; /* m-wave-1a: στη JS null>=0 είναι true → μια κενή τιμή έδινε f=+1 */ if(shown>r.hi*1.3+0.05) return -1; if(r.lo>0&&shown<r.lo*0.7) return 1; return 0; }
 function seaRec(i,o){ /* o: {lat,lon,trip,kind,hr,ms} → εγγραφή στο alkyon-seaobs και το αντικείμενο για το ψάρι */
   var r=SEAC[i], ob={t:Date.now(),lat:+(+o.lat).toFixed(4),lon:+(+o.lon).toFixed(4),trip:o.trip||'',kind:o.kind||'trip',hr:o.hr!=null?o.hr:new Date().getHours(),cat:r.k,dg:r.dg};
   try{ var wn=B.waveNow?B.waveNow(o.lat,o.lon,o.ms||Date.now()):null; if(wn){ ob.shownSpot=wn.spot; ob.shownOpen=wn.open; ob.src=wn.src; if(wn.distKm!=null) ob.distKm=wn.distKm; }
