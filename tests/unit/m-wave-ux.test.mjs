@@ -68,3 +68,6 @@ test('review 0c3db30: τιμή σημείου με τη διόρθωση (wvV) �
   assert.doesNotMatch(FV, /mxOf\(function\(w\)\{ return w\.spot; \}\)/);
   assert.match(FV, /T\('όριο ημέρας ','day limit '\)\+U\.wave\(limD\)\+T\(' · νύχτας ',' · night '\)\+U\.wave\(limN\)/);
 });
+test('review fd896bc: καταιγίδα χωρίς παράθυρο → «Στις επόμενες ώρες της ημέρας», όχι «Μέσα στο παράθυρό σου»', () => {
+  assert.match(FV, /WXS\.inWin\?\(W\?T\('Μέσα στο παράθυρό σου\. ','Inside your window\. '\):T\('Στις επόμενες ώρες της ημέρας\. ','In the coming hours of the day\. '\)\)/);
+});
