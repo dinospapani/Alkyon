@@ -22,6 +22,10 @@ jobs:
   fast:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:   # m-ci-speed-c (σημείο 5): πλήρες ή μερικό CI, και πόσα κομμάτια
+      mode: ${{ steps.imp.outputs.mode }}
+      shards: ${{ steps.imp.outputs.shards }}
+      n: ${{ steps.imp.outputs.n }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,10 +56,31 @@ jobs:
           else
             cp tests/shard-times.json times-in/shard-times.json; echo "χρόνοι από το repo (tests/shard-times.json)"
           fi
+          cp times-in/shard-times.json tests/shard-times.json
+          # m-ci-speed-c: χάρτης επηρεασμού από το ίδιο run του main (αλλιώς από το repo)
+          if [ -n "$id" ] && gh run download "$id" -R "$GITHUB_REPOSITORY" -n impact-map -D /tmp/im 2>/dev/null && [ -s /tmp/im/impact-map.json ]; then
+            cp /tmp/im/impact-map.json times-in/impact-map.json; echo "χάρτης επηρεασμού από το run $id"
+          elif [ -s tests/impact-map.json ]; then cp tests/impact-map.json times-in/impact-map.json; echo "χάρτης επηρεασμού από το repo"; fi
+      # m-ci-speed-c (σημείο 5): σε push σε branch τρέχουν μόνο οι ενότητες που επηρεάζονται (ΜΕΡΙΚΟ, όχι για merge)·
+      # main, Run workflow, «[full-ci]» στο μήνυμα του commit, κοινό ή άγνωστο αρχείο → ΠΛΗΡΕΣ (8 κομμάτια)
+      - name: Πλήρες ή μερικό CI (tools/impact.py)
+        id: imp
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          : > changed.txt
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/compare/main...${{ github.sha }}" --jq '.files[].filename' > changed.txt 2>/dev/null || : > changed.txt
+            [ "$(wc -l < changed.txt)" -ge 300 ] && : > changed.txt   # πάρα πολλά αρχεία → πλήρες
+          fi
+          echo "αλλαγμένα αρχεία: $(wc -l < changed.txt)"
+          python3 tools/impact.py --check --map times-in/impact-map.json | head -1 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          python3 tools/impact.py --files-from changed.txt --event "${{ github.event_name }}" --ref "${{ github.ref }}" --map times-in/impact-map.json --only-out times-in/only.json --github-out | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: times-in
-          path: times-in/shard-times.json
+          path: times-in/
   browser:
     needs: fast   # m-ci-speed-a (σημείο 7, fail fast): ο browser ξεκινά μόνο αν περάσουν unit/SQL/packs/edge (λάθος σε unit → τέλος σε ~2′)
     runs-on: ubuntu-latest
@@ -63,7 +88,7 @@ jobs:
     strategy:
       fail-fast: false        # ένα κόκκινο κομμάτι δεν σταματά τα άλλα: βλέπουμε όλες τις αποτυχίες
       matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]   # m-ci-speed-b (σημείο 3): 8 κομμάτια (ήταν 4)
+        shard: ${{ fromJson(needs.fast.outputs.shards) }}   # m-ci-speed-b/c: 8 κομμάτια στο πλήρες, λιγότερα στο μερικό
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -90,14 +115,28 @@ jobs:
           name: times-in
           path: times-in
       - run: cp times-in/shard-times.json tests/shard-times.json
-      - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από 8
-        run: python tests/shard.py --shard ${{ matrix.shard }} --of 8 --out shard-${{ matrix.shard }}.json
+      - name: Έλεγχοι στον browser, κομμάτι ${{ matrix.shard }} από ${{ needs.fast.outputs.n }} (${{ needs.fast.outputs.mode }})
+        env:
+          ALK_NETLOG: ${{ contains(github.event.head_commit.message, '[netlog]') && '1' || '' }}   # m-ci-speed-c: διάγνωση goto timeout
+        run: |
+          O=""; [ -s times-in/only.json ] && O="--only times-in/only.json"
+          python tests/shard.py --shard ${{ matrix.shard }} --of ${{ needs.fast.outputs.n }} $O --out shard-${{ matrix.shard }}.json
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: shard-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
           if-no-files-found: ignore
+      - name: Σύνοψη net-log (μόνο αν κάτι απέτυχε και υπάρχει net-log)
+        if: failure()
+        run: ls netlog-*.json >/dev/null 2>&1 && python3 tools/netlog_summary.py netlog-*.json || true
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: netlog-${{ matrix.shard }}
+          path: netlog-*.json
+          if-no-files-found: ignore
+          retention-days: 5
   complete:
     needs: [fast, browser]
     if: always()
@@ -120,12 +159,20 @@ jobs:
         if: needs.browser.result != 'skipped'
       - name: Κάθε ενότητα έτρεξε ακριβώς μία φορά · σύνολο ok/fail · goto retries
         if: needs.browser.result != 'skipped'
-        run: python tests/shard.py --verify shard-[0-9]*.json --times-out shard-times.json
+        run: |
+          O=""; [ -s times-in/only.json ] && O="--only times-in/only.json"
+          python tests/shard.py --verify shard-[0-9]*.json --times-out shard-times.json --impact-out impact-map.json $O
       - if: always() && needs.browser.result != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: shard-times
           path: shard-times.json
+          if-no-files-found: ignore
+      - if: always() && needs.browser.result != 'skipped' && needs.fast.outputs.mode == 'full'
+        uses: actions/upload-artifact@v4
+        with:
+          name: impact-map
+          path: impact-map.json
           if-no-files-found: ignore
       - name: Όλα τα jobs πέρασαν
         if: needs.fast.result != 'success' || needs.browser.result != 'success'
