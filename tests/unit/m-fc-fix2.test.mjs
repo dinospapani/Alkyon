@@ -27,7 +27,7 @@ test('#1 μία συνάρτηση τάσης πίεσης (pKey) για γρα�
 
 test('#2 όρια κύματος με το κύμα που φαίνεται — μόνο αυστηρότερα, ο Δείκτης ίδιος', () => {
   const F = R('v4/forecast-view.js');
-  const ctx = { B: { prof: () => 'boat' }, LIM: () => ({ wave: 0.9, wind: 14, gust: 24 }), wvV: q => q.shown };
+  const ctx = { B: { prof: () => 'boat' }, LIM: () => ({ wave: 0.9, wind: 14, gust: 24 }), wvV: q => q.shown, safeV: q => q.shown, locPend: () => false, wvQ: () => null }; /* m-wave-1a (δηλωμένη αλλαγή test): το wvGate κρίνει με το safeV (κύμα που φαίνεται + ωμό ανοιχτά/συντηρητική)· εδώ = το κύμα που φαίνεται */
   const wvGate = vm.runInNewContext('(' + fn(F, 'wvGate') + ')', ctx);
   const q1 = { safe: true, shown: 1.2, score: 61 }, q2 = { safe: true, shown: 0.5, score: 40 }, q3 = { safe: false, shown: 0.3, score: 30 }, q4 = { safe: true, shown: null, score: 50 };
   const fc = { days: [{ hours: [q1, q2, q3, q4] }] };

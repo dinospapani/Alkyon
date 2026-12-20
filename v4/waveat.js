@@ -7,47 +7,111 @@
    - lo/hi: εύρος από ±15 % στον άνεμο· cons = συντηρητική τιμή για όρια (hi, swell ≥ 0,5 × ανοιχτά, ακρωτήριο → ανοιχτά).
    B.waveAt(lat,lon,ms) → Promise({open,spot,lo,hi,cons,src,diff,per,swDir}|null) · B.waveDay(lat,lon) → Promise(cache) · B.waveNow(lat,lon,ms) σύγχρονα από τη μνήμη.
    B.waveTxt(w) → «0,3 m στο σημείο · 0,9 m ανοιχτά» όταν διαφέρουν > 0,2 m, αλλιώς μία τιμή.
-   Η διόρθωση κύματος του χρήστη (alkyon-seaobs) ΔΕΝ μπαίνει εδώ (ωμές τιμές)· ο server κρίνει χωρίς αυτήν (απόφαση Dinos 21:57). */
+   Η διόρθωση κύματος του χρήστη (alkyon-seaobs) ΔΕΝ μπαίνει εδώ (ωμές τιμές)· ο server κρίνει χωρίς αυτήν (απόφαση Dinos 21:57).
+   m-wave-1a (κοινό σχέδιο Claude + ChatGPT, Dinos 19/12 22:34):
+   - ΚΛΕΙΔΙ ΑΝΑ ΑΚΡΙΒΕΣ ΣΗΜΕΙΟ (3 δεκαδικά ≈ 100 m, ίδιο με το αίτημα στο Open-Meteo) και έκδοση αλγορίθμου. Πριν το κλειδί ήταν 0,02° ενώ τα κελιά ακτής
+     είναι 0,01°: το δεύτερο κοντινό σημείο έπαιρνε το κύμα του πρώτου (Πάφος: 1,97 αντί για 1,01 m, ανάλογα με τη σειρά).
+   - Ελλιπή δεδομένα ≠ μπουνάτσα: χωρίς άνεμο/διεύθυνση ανέμου ή χωρίς ύψος swell για την ώρα → η τιμή του μοντέλου (src 'model', nolocal:true), ποτέ 0.
+   - Διάρκεια ανέμου: σταματά σε κενό ωρών· στην αρχή του ιστορικού μένει το γνωστό κατώτατο όριο (πριν γινόταν 24 h).
+   - Νέα πεδία: spotRaw/hiRaw (πριν το όριο θραύσης), breaking, depthQ, nolocal, alg. */
 (function(){
 'use strict';
 var B=window.AK; if(!B) return;
-var HOUR=3600000, G=0.02, mem={}, fly={};
+var HOUR=3600000, raw={}, rfly={}, mem={}, fail={}, MAXM=60;
 function num(v){ return typeof v==='number'&&isFinite(v)?v:null; }
-function key(lat,lon){ return (Math.round(lat/G)*G).toFixed(2)+','+(Math.round(lon/G)*G).toFixed(2); }
+function at(a,i){ return Array.isArray(a)?num(a[i]):null; } /* m-wave-1a #2: ένα array που λείπει από την απάντηση δεν ρίχνει σφάλμα */
+/* m-wave-1a #2 (review ChatGPT 9d9f18f): ΔΥΟ caches. raw = απαντήσεις Open-Meteo με κλειδί το ΑΙΤΗΜΑ (3 δεκαδικά)· mem = αποτέλεσμα με κλειδί
+   αίτημα + ΚΕΛΙ ΑΚΤΗΣ (πλακίδιο:k ή «none») + έκδοση αλγορίθμου. Δύο σημεία 18 m απόσταση σε διαφορετικά κελιά δεν μοιράζονται πια αποτέλεσμα. */
+function rkey(lat,lon){ return (+lat).toFixed(3)+','+(+lon).toFixed(3); }
+function cid(SC,cl){ return cl?cl.t.lat1+'/'+cl.t.lon0+':'+cl.k:'none'; }
+/* κελί σύγχρονα (για το waveNow): undefined = δεν ξέρουμε ακόμα (το πλακίδιο δεν έχει φορτώσει) */
+function cellSync(SC,lat,lon){ if(!SC||!SC.tkey) return null; var k=SC.tkey(Math.floor(lat),Math.floor(lon)); if(SC.hasTile&&!SC.hasTile(k)) return null; if(!SC.tileAt(lat,lon)) return undefined; return SC.cellAt(lat,lon); }
+function mkey(lat,lon,SC,cl){ return rkey(lat,lon)+'|'+cid(SC,cl)+'|'+((SC&&SC.ALG)||''); }
+function prune(o){ var ks=Object.keys(o); if(ks.length<=MAXM) return; ks.sort(function(a,b){ return o[a].t-o[b].t; }).slice(0,ks.length-MAXM).forEach(function(k){ delete o[k]; }); }
 function J(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
 function hk(ms){ return Math.floor(ms/HOUR)*HOUR; }
 function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
-function waveDay(lat,lon){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return Promise.resolve(null);
-  var k=key(lat,lon), m=mem[k]; if(m&&Date.now()-m.t<HOUR) return Promise.resolve(m);
-  if(fly[k]) return fly[k]; if(navigator.onLine===false) return Promise.resolve(m||null);
-  var la=lat.toFixed(3), lo=lon.toFixed(3), SC=window.AlkyonSeaCore;
-  var pW=J('https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn&past_hours=24&forecast_days=3&timezone=GMT');
-  var pM=J('https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period&past_hours=24&forecast_days=3&timezone=GMT&cell_selection=sea');
+/* m-wave-1a #5 (review ChatGPT 0e63501):
+   - ΟΡΙΖΟΝΤΑΣ: forecast_hours=73 (+ past_hours=24) = ακριβώς 24 ώρες πίσω, η τρέχουσα, 72 μπροστά. Με forecast_days=3 το Open-Meteo έδινε
+     408 ώρες (μέτρηση ChatGPT) και η τοπική εκτίμηση έβγαινε και στις +90 h, έξω από τον συμφωνημένο ορίζοντα. Επιπλέον προστασία: H μόνο ως +72 h.
+   - ΜΕΡΙΚΗ ΑΠΟΤΥΧΙΑ: αν απέτυχε μόνο ο άνεμος (ή μόνο η θάλασσα), κρατάμε ό,τι ήρθε και ξαναζητάμε ΜΟΝΟ ό,τι έλειψε, με αυξανόμενη αναμονή
+     (60″, 2′, 4′ … έως 15′). Πριν, η μερική απάντηση έμενε 1 ώρα στη μνήμη και ο άνεμος δεν ξαναζητιόταν.
+   - ΠΛΗΡΗΣ ΑΠΟΤΥΧΙΑ: ίδια αναμονή· το fail[k] λέει στην Πρόγνωση «σφάλμα» (όχι «χωρίς κάλυψη»). */
+var FH='&past_hours=24&forecast_hours=73&timezone=GMT', HMAX=72*HOUR;
+function backoff(n){ return Math.min(15*60000,60000*Math.pow(2,Math.max(0,n-1))); }
+function getRaw(lat,lon){ var k=rkey(lat,lon), m=raw[k], f=fail[k], now=Date.now();
+  if(m&&!m.partial&&now-m.t<HOUR) return Promise.resolve(m);
+  if(rfly[k]) return rfly[k]; if(navigator.onLine===false) return Promise.resolve(m||null);
+  if(f&&now<f.next) return Promise.resolve(m||null); /* μέσα στην αναμονή: ό,τι έχουμε (μερικό ή τίποτα) */
+  /* m-wave-1a #6 (review ChatGPT f355ea2): ΧΩΡΙΣΤΗ ηλικία ανέμου (tw) και θάλασσας (tm). Πριν, σε κάθε μερική επανάληψη το t γινόταν «τώρα» και
+     η θάλασσα που κρατιόταν φαινόταν καινούργια (3 h 15′ σε παρατεταμένη διακοπή). Κρατάμε κάθε μέρος μόνο αν είναι < 1 h, και t = το ΠΑΛΙΟΤΕΡΟ. */
+  var la=lat.toFixed(3), lo=lon.toFixed(3), keepW=m&&m.w&&now-(m.tw||m.t)<HOUR?m.w:null, keepM=m&&m.m&&now-(m.tm||m.t)<HOUR?m.m:null;
+  var pW=keepW?Promise.resolve({hourly:keepW}):J('https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=kn'+FH);
+  var pM=keepM?Promise.resolve({hourly:keepM,latitude:m.mll&&m.mll[0],longitude:m.mll&&m.mll[1]}):J('https://marine-api.open-meteo.com/v1/marine?latitude='+la+'&longitude='+lo+'&hourly=wave_height,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period'+FH+'&cell_selection=sea');
+  rfly[k]=Promise.all([pW.catch(function(){ return null; }),pM.catch(function(){ return null; })]).then(function(r){ delete rfly[k];
+    var w=r[0]&&r[0].hourly&&Array.isArray(r[0].hourly.time)?r[0].hourly:null, mh=r[1]&&r[1].hourly&&Array.isArray(r[1].hourly.time)?r[1].hourly:null;
+    var tn=Date.now(), tw=w?(keepW?(m.tw||m.t):tn):null, tm=mh?(keepM?(m.tm||m.t):tn):null;
+    var o={t:Math.min(tw!=null?tw:tn,tm!=null?tm:tn),tw:tw,tm:tm,w:w,m:mh,mll:r[1]&&r[1].latitude!=null?[r[1].latitude,r[1].longitude]:null,partial:!w||!mh};
+    if(o.partial){ var n=(f?f.n:0)+1; fail[k]={n:n,next:Date.now()+backoff(n),what:!w&&!mh?'all':!w?'wind':'sea'}; } else delete fail[k];
+    if(!mh){ if(w){ raw[k]=o; prune(raw); } return null; } raw[k]=o; prune(raw); return o; },function(){ delete rfly[k]; return null; });
+  return rfly[k]; }
+/* υπολογισμός όλων των ωρών για ΕΝΑ κελί (ή κανένα) από τις ωμές τιμές */
+function compute(R,cl,SC){ var w=R.w, mh=R.m, wind={};
+  if(w&&Array.isArray(w.time)) w.time.forEach(function(t,i){ wind[Date.parse(t+'Z')]={sp:at(w.wind_speed_10m,i),dir:at(w.wind_direction_10m,i)}; });
+  var H={}, keys=Object.keys(wind).map(Number).sort(function(a,b){ return a-b; }), r2=function(v){ return Math.round(v*100)/100; };
+  var lim=hk(R.t)+HMAX; /* m-wave-1a #5: τοπική εκτίμηση μόνο ως +72 h από τη λήψη */
+  mh.time.forEach(function(t,i){ var ms=Date.parse(t+'Z'), open=at(mh.wave_height,i); if(open==null||ms>lim) return;
+    var wd=wind[ms]||{}, swH=at(mh.swell_wave_height,i), inp={windKn:wd.sp,windDir:wd.dir,open:open,swH:swH||0,swDir:at(mh.swell_wave_direction,i),swPer:at(mh.swell_wave_period,i)||0};
+    var o={open:r2(open),per:at(mh.wave_period,i),swDir:inp.swDir,src:'model',alg:SC&&SC.ALG};
+    /* χωρίς άνεμο, διεύθυνση ανέμου ή ύψος swell δεν φτιάχνουμε τοπική εκτίμηση (πριν: άνεμος 0 → «μπουνάτσα» 0 m δίπλα σε 1,6 m ανοιχτά) */
+    var lack=wd.sp==null||wd.dir==null||swH==null;
+    if(cl&&SC&&!lack){
+      /* διάρκεια ανέμου: συνεχόμενες ώρες με περίπου ίδιο άνεμο (±45°, ≥ 50 %), όπως ο Χάρτης.
+         m-wave-1a #2: ποιότητα διάρκειας. 'complete' = ο άνεμος πραγματικά άλλαξε πριν· 'history_start' = τελείωσε το ιστορικό· 'missing_gap' = λείπει ώρα.
+         Όταν ΔΕΝ ξέρουμε πότε άρχισε ο άνεμος: το spot (που φαίνεται) με τη γνωστή διάρκεια, αλλά lo/hi/cons με απεριόριστη διάρκεια (μόνο fetch),
+         ώστε ένα κενό στα δεδομένα να μη δίνει ποτέ ευνοϊκότερη ένδειξη (ChatGPT: 1,93 → 0,47 m αφαιρώντας μόνο την t−1 h). */
+      var D=1, ki=keys.indexOf(ms), j=ki-1, dq='complete';
+      for(;j>=0;j--){ var x=wind[keys[j]]; if(keys[j+1]-keys[j]!==HOUR||!x||x.sp==null||x.dir==null){ dq='missing_gap'; break; } if(x.sp>=Math.max(3,0.5*wd.sp)&&adiff(x.dir,wd.dir)<=45) D++; else break; }
+      if(j<0) dq='history_start'; if(ki<0) dq='missing_gap'; if(dq!=='complete'&&D>=24) dq='complete'; /* 24+ συνεχόμενες ώρες: ήδη ανεπτυγμένο */
+      inp.dur=D; var s=SC.spot(cl,inp), sC=s;
+      if(dq!=='complete'){ var i2=Object.assign({},inp,{dur:Infinity}); sC=SC.spot(cl,i2); }
+      var c=SC.conservative(cl,inp,dq!=='complete'?Object.assign({},sC):s);
+      o.spot=r2(s.spot); o.lo=r2(Math.min(s.lo,sC.lo)); o.hi=r2(Math.max(s.hi,sC.hi)); o.cons=r2(Math.max(c,sC.hiRaw)); o.spotRaw=r2(s.spotRaw); o.hiRaw=r2(Math.max(s.hiRaw,sC.hiRaw));
+      o.breaking=!!(s.breaking||sC.breaking); o.depthQ=s.depthQ; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10; o.dur=D; o.durQ=dq;
+      /* sea-ask Ε.1 (1.14.288): έκθεση του σημείου (χωρίς ερώτηση): fetch προς τον άνεμο, μέρος του swell που φτάνει, βάθος */
+      if(isFinite(s.fetchKm)) o.fetchKm=Math.round(s.fetchKm); if(isFinite(s.depth)) o.depth=Math.round(s.depth*10)/10;
+      if(inp.swDir!=null&&SC.swellExpo&&inp.swH>0){ try{ var se=SC.swellExpo(cl,inp.swDir,s.depth,inp.swPer); if(isFinite(se)) o.swExpo=Math.round(Math.min(1,se)*100)/100; }catch(x2){} } }
+    else { o.spot=o.lo=o.hi=o.cons=o.open; if(cl) o.nolocal=true; }
+    o.diff=Math.abs(o.spot-o.open)>0.2; H[ms]=o; });
+  return H; }
+function waveDay(lat,lon){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return Promise.resolve(null); var SC=window.AlkyonSeaCore;
   var pC=SC&&SC.cellLoad?SC.cellLoad(lat,lon).catch(function(){ return null; }):Promise.resolve(null);
-  fly[k]=Promise.all([pW.catch(function(){ return null; }),pM.catch(function(){ return null; }),pC]).then(function(r){ delete fly[k];
-    var w=r[0]&&r[0].hourly, mh=r[1]&&r[1].hourly, cl=r[2]; if(!mh||!mh.time) return null;
-    var wind={}; if(w&&w.time) w.time.forEach(function(t,i){ wind[Date.parse(t+'Z')]={sp:num(w.wind_speed_10m[i]),dir:num(w.wind_direction_10m[i])}; });
-    var H={}, keys=Object.keys(wind).map(Number).sort(function(a,b){ return a-b; });
-    mh.time.forEach(function(t,i){ var ms=Date.parse(t+'Z'), open=num(mh.wave_height&&mh.wave_height[i]); if(open==null) return;
-      var wd=wind[ms]||{}, inp={windKn:wd.sp||0,windDir:wd.dir,open:open,swH:num(mh.swell_wave_height&&mh.swell_wave_height[i])||0,swDir:num(mh.swell_wave_direction&&mh.swell_wave_direction[i]),swPer:num(mh.swell_wave_period&&mh.swell_wave_period[i])||0};
-      /* διάρκεια ανέμου: συνεχόμενες ώρες με περίπου ίδιο άνεμο (±45°, ≥ 50 %), όπως ο Χάρτης */
-      if(wd.sp!=null&&wd.dir!=null){ var D=1, j=keys.indexOf(ms)-1; for(;j>=0;j--){ var x=wind[keys[j]]; if(x&&x.sp!=null&&x.dir!=null&&x.sp>=Math.max(3,0.5*wd.sp)&&adiff(x.dir,wd.dir)<=45) D++; else break; } inp.dur=j<0?Math.max(D,24):D; }
-      var o={open:Math.round(open*100)/100,per:num(mh.wave_period&&mh.wave_period[i]),swDir:inp.swDir,src:'model'};
-      if(cl&&SC){ var s=SC.spot(cl,inp), c=SC.conservative(cl,inp,s); o.spot=Math.round(s.spot*100)/100; o.lo=Math.round(s.lo*100)/100; o.hi=Math.round(s.hi*100)/100; o.cons=Math.round(c*100)/100; o.src='coast'; o.distKm=Math.round(s.distKm*10)/10;
-        /* sea-ask Ε.1 (1.14.288): έκθεση του σημείου (χωρίς ερώτηση): fetch προς τον άνεμο, μέρος του swell που φτάνει, βάθος */
-        if(isFinite(s.fetchKm)) o.fetchKm=Math.round(s.fetchKm); if(isFinite(s.depth)) o.depth=Math.round(s.depth*10)/10;
-        if(inp.swDir!=null&&SC.swellExpo&&inp.swH>0){ try{ var se=SC.swellExpo(cl,inp.swDir,s.depth,inp.swPer); if(isFinite(se)) o.swExpo=Math.round(Math.min(1,se)*100)/100; }catch(x){} } }
-      else { o.spot=o.lo=o.hi=o.cons=o.open; }
-      o.diff=Math.abs(o.spot-o.open)>0.2; H[ms]=o; });
-    var res={t:Date.now(),k:k,lat:lat,lon:lon,coast:!!cl,h:H}; mem[k]=res; return res; },function(){ delete fly[k]; return null; });
-  return fly[k]; }
+  return Promise.all([getRaw(lat,lon),pC]).then(function(r){ var R=r[0], cl=r[1]; if(!R||!R.m) return null;
+    var k=mkey(lat,lon,SC,cl), m=mem[k]; if(m&&m.rt===R.t&&!!m.partial===!!R.partial) return m;
+    /* m-wave-1a #3 (review ChatGPT 99de7c2): ηλικία = του ΑΙΤΗΜΑΤΟΣ (t = rt = πότε ήρθαν τα δεδομένα), όχι του υπολογισμού (ct).
+       Πριν, offline, ένα νέο γειτονικό σημείο υπολογιζόταν από δεδομένα 4 ωρών και φαινόταν «φρέσκο». */
+    var res={t:R.t,rt:R.t,ct:Date.now(),k:k,lat:lat,lon:lon,coast:!!cl,cell:cid(SC,cl),partial:!!R.partial,h:compute(R,cl,SC)}; mem[k]=res; prune(mem); return res; }); }
 function pick(m,ms){ if(!m) return null; var o=m.h[hk(ms)]; return o||null; }
 function waveAt(lat,lon,ms){ return waveDay(lat,lon).then(function(m){ return pick(m,ms||Date.now()); }); }
-function waveNow(lat,lon,ms){ var m=mem[key(lat,lon)]; return m&&Date.now()-m.t<3*HOUR?pick(m,ms||Date.now()):null; }
+function waveNow(lat,lon,ms){ lat=num(lat); lon=num(lon); if(lat==null||lon==null) return null; var SC=window.AlkyonSeaCore, cl=cellSync(SC,lat,lon); if(cl===undefined) return null;
+  var m=mem[mkey(lat,lon,SC,cl)]; return m&&Date.now()-m.rt<3*HOUR?pick(m,ms||Date.now()):null; } /* m-wave-1a #3: φρεσκάδα από τον χρόνο λήψης */
+/* m-wave-1a #5 (review ChatGPT 0e63501): κατάσταση τοπικής εκτίμησης για ένα σημείο, ώστε η Πρόγνωση να μη μπερδεύει «άγνωστη κάλυψη» με «χωρίς κάλυψη».
+   'none' = χωρίς πλακίδιο ή σημείο χωρίς κελί θάλασσας (κρίνει το μοντέλο) · 'loading' = φορτώνει · 'ok' = υπάρχει φρέσκια, πλήρης εκτίμηση ·
+   'error' = απέτυχε κάτι (πλακίδιο, άνεμος ή θάλασσα) · 'stale' = έληξε. need = πρέπει να ξαναζητηθεί τώρα (δεν είμαστε μέσα σε αναμονή). */
+function waveCov(lat,lon){ lat=num(lat); lon=num(lon); var SC=window.AlkyonSeaCore; if(lat==null||lon==null||!SC||!SC.tileState) return {st:'none',need:false};
+  var k=rkey(lat,lon), f=fail[k], due=!f||Date.now()>=f.next, ts=SC.tileState(SC.tkey(Math.floor(lat),Math.floor(lon)));
+  if(ts==='none') return {st:'none',need:false}; if(ts==='error') return {st:'error',need:due,what:'tile'}; if(ts==='loading') return {st:'loading',need:!rfly[k]};
+  var cl=SC.cellAt(lat,lon); if(!cl) return {st:'none',need:false}; /* ξηρά ή έξω από τη ζώνη ακτής */
+  var m=mem[mkey(lat,lon,SC,cl)];
+  if(rfly[k]) return {st:'loading',need:false};
+  if(f) return {st:'error',need:due,what:f.what};
+  if(!m) return {st:'loading',need:true};
+  if(Date.now()-m.rt>=3*HOUR) return {st:'stale',need:true};
+  return {st:'ok',need:Date.now()-m.rt>=HOUR}; }
 function fmt(v){ var U=window.AlkyonUnits; return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }
 /* μία ή δύο τιμές· full=false → σύντομο («0,3 m · 0,9 ανοιχτά») για στενά κουτάκια */
 function waveTxt(w,full){ if(!w) return ''; if(!w.diff) return fmt(w.spot);
   if(full==='short') return fmt(w.spot)+B.T(' εδώ · ',' here · ')+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'); /* fc-style: σύντομο για την κάρτα (χωρά σε μία γραμμή) */
   return full===false?fmt(w.spot)+' · '+B.num(w.open,1)+' '+B.T('ανοιχτά','offshore'):fmt(w.spot)+B.T(' στο σημείο · ',' at the spot · ')+fmt(w.open)+B.T(' ανοιχτά',' offshore'); }
-B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; };
+B.waveDay=waveDay; B.waveAt=waveAt; B.waveNow=waveNow; B.waveCov=waveCov; B._waveFail=function(){ return fail; }; B.waveTxt=waveTxt; B._waveMem=function(){ return mem; }; B._waveRaw=function(){ return raw; }; /* για τα tests */
 })();

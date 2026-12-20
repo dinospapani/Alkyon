@@ -5,7 +5,7 @@
 (function(root){
 'use strict';
 if(root.AlkyonSeaCore) return; /* φορτώνεται και από τον Χάρτη (lazy): μία φορά, ένα κοινό TL */
-var STEP=0.01;
+var STEP=0.01, ALG='w1a'; /* m-wave-1a: έκδοση αλγορίθμου κύματος (μπαίνει σε κάθε αποτέλεσμα του B.waveAt και στα ψάρια ως cond.walg) */
 function base(){ if(root.ALKYON_BASE!=null) return root.ALKYON_BASE; try{ return /\/v4\//.test(root.location.pathname)?'../':''; }catch(e){ return ''; } }
 /* ---------- φυσική ---------- */
 var g=9.81;
@@ -52,8 +52,9 @@ function adiff(a,b){ var d=Math.abs(a-b)%360; return d>180?360-d:d; }
 /* ---------- πλακίδια ---------- */
 var IDXJ=null, IDXP=null, TL={};
 function pad(n,w){ var s=String(Math.abs(n)); while(s.length<w) s='0'+s; return s; }
-function tkey(la,lo){ return 'N'+pad(la,2)+'E'+pad(lo,3); }
-function tileInView(k,b){ var la=parseInt(k.substr(1,2),10), lo=parseInt(k.substr(4),10); return la+1>b.getSouth()&&la<b.getNorth()&&lo+1>b.getWest()&&lo<b.getEast(); }
+/* m-wave-1a: με πρόσημο (Ν/S, E/W), ώστε το (−34,−32) να μη γίνεται N34E032. Τα σημερινά ονόματα (βόρειο/ανατολικό) μένουν ίδια. */
+function tkey(la,lo){ return (la<0?'S':'N')+pad(la,2)+(lo<0?'W':'E')+pad(lo,3); }
+function tileInView(k,b){ var la=(k.charAt(0)==='S'?-1:1)*parseInt(k.substr(1,2),10), lo=(k.charAt(3)==='W'?-1:1)*parseInt(k.substr(4),10); return la+1>b.getSouth()&&la<b.getNorth()&&lo+1>b.getWest()&&lo<b.getEast(); }
 function loadIndex(){
   if(IDXP) return IDXP;
   IDXP=fetch(base()+'cx_index.json').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
@@ -61,7 +62,13 @@ function loadIndex(){
     .catch(function(){ IDXP=null; IDXJ=null; return null; });
   return IDXP;
 }
-function hasTile(key){ return !!(IDXJ&&IDXJ.tiles.indexOf('cx_'+key)>=0); }
+/* m-wave-1a #5 (review ChatGPT 0e63501): ενσωματωμένη λίστα των πλακιδίων (ίδια με το cx_index.json — το test m-wave-1a το ελέγχει).
+   Πριν, όσο το cx_index.json δεν είχε φορτώσει (ή αν απέτυχε), το hasTile έδινε false και η ακτή κρινόταν σαν «χωρίς κάλυψη» (🟢 από το μοντέλο).
+   Τώρα η κάλυψη είναι γνωστή και χωρίς δίκτυο. */
+var MAN='N34E023,N34E024,N34E025,N34E026,N34E032,N34E033,N34E034,N35E023,N35E024,N35E025,N35E026,N35E027,N35E028,N35E032,N35E033,N35E034,N36E021,N36E022,N36E023,N36E024,N36E025,N36E026,N36E027,N36E028,N36E029,N37E020,N37E021,N37E022,N37E023,N37E024,N37E025,N37E026,N37E027,N37E028,N38E020,N38E021,N38E022,N38E023,N38E024,N38E025,N38E026,N38E027,N39E019,N39E020,N39E021,N39E022,N39E023,N39E024,N39E025,N39E026,N40E019,N40E022,N40E023,N40E024,N40E025,N40E026,N40E027,N40E028,N40E029,N41E019,N41E027,N41E028,N41E029'.split(',');
+function hasTile(key){ return IDXJ?IDXJ.tiles.indexOf('cx_'+key)>=0:MAN.indexOf(key)>=0; }
+/* κατάσταση πλακιδίου: 'none' (χωρίς κάλυψη) · 'loading' · 'ok' · 'error' (απέτυχε· ξαναδοκιμάζει μετά από 60″) */
+function tileState(key){ if(!hasTile(key)) return 'none'; var o=TL[key]; return !o?'loading':o.st==='ok'?'ok':o.st==='loading'?'loading':'error'; }
 function rle(s,n,cb){ var i=0,pos=0,on=0; while(i<s.length&&pos<n){ var v=0,sh=0,b; do{ b=s.charCodeAt(i++); v|=(b&127)<<sh; sh+=7; }while(b&128&&i<s.length); if(on) cb(pos,Math.min(n,pos+v)); pos+=v; on^=1; } return pos===n; }
 function bytes(b64){ var s=atob(b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
 function decodeTile(j){
@@ -91,7 +98,9 @@ function tileAt(lat,lon){ var o=TL[tkey(Math.floor(lat),Math.floor(lon))]; retur
 /* κελί: {t,k} */
 function cellAt(lat,lon){
   var t=tileAt(lat,lon); if(!t) return null;
-  var c=Math.floor((lon-t.lon0)/STEP), r=Math.floor((t.lat1-lat)/STEP); if(c<0||r<0||c>=t.w||r>=t.h) return null;
+  var c=Math.floor((lon-t.lon0)/STEP), r=Math.floor((t.lat1-lat)/STEP);
+  if(r===t.h&&Math.abs(t.lat1-t.h*STEP-lat)<1e-9) r=t.h-1; /* m-wave-1a: ακριβώς ακέραιο πλάτος = κάτω σειρά του πλακιδίου (πριν r=100 → null) */
+  if(c<0||r<0||c>=t.w||r>=t.h) return null;
   var k=t.idx[r*t.w+c]; return k<0?null:{t:t,k:k};
 }
 function qkm(q){ return q<=200?q*0.25:50+(q-200)*3; }
@@ -119,29 +128,35 @@ function depthM(cl){ if(!cl.t.z) return Infinity; var z=cl.t.z[cl.k]; return (z>
 
 /* ---- ένα σημείο, μία ώρα (ίδιος τύπος με το calc του χάρτη, με τα μοντέλα του σημείου αντί για το πλέγμα) ----
    inp = {windKn, windDir, dur(h), open (κύμα μοντέλου ανοιχτά), swH, swDir, swPer}
-   → {spot, lo, hi, windSea, swellEff, wModel, distKm, depth, fetchKm, capped} */
+   → {spot, lo, hi, spotRaw, loRaw, hiRaw, breaking, depthQ, windSea, swellEff, wModel, distKm, depth, fetchKm, capped}
+   m-wave-1a: (1) swell με ύψος χωρίς διεύθυνση = πλήρως εκτεθειμένο (πριν έπαιρνε τη διεύθυνση του ανέμου, που μπορούσε να «επινοήσει» προστασία)·
+   (2) κρατιούνται και οι τιμές ΠΡΙΝ από το όριο θραύσης 0,55·βάθος (spotRaw/loRaw/hiRaw), για το conservative()·
+   (3) breaking = η τιμή χωρίς όριο ξεπερνά το όριο θραύσης (πιθανή θραύση)· depthQ = ποιότητα βάθους ('unknown' / 'shallow' < 5 m / 'emodnet'). */
 function spot(cl,inp){
   var dir=inp.windDir!=null?inp.windDir:270, F=fetchKm(cl,dir), dist=distKm(cl), dep=depthM(cl), dur=inp.dur>0?inp.dur:Infinity;
-  var swE=0; if(inp.swH>0) swE=inp.swH*swellExpo(cl,inp.swDir!=null?inp.swDir:dir,dep,inp.swPer||0);
+  var swE=0; if(inp.swH>0) swE=inp.swH*(inp.swDir!=null?swellExpo(cl,inp.swDir,dep,inp.swPer||0):1);
   var u=(inp.windKn||0)*0.514444, ws=hsWind(u,fetchEff(cl,dir),dur,dep), own=Math.sqrt(ws*ws+swE*swE);
   var wsLo=hsWind(u*0.85,fetchEff(cl,dir),dur,dep), wsHi=hsWind(u*1.15,fetchEff(cl,dir),dur,dep), oLo=Math.sqrt(wsLo*wsLo+swE*swE), oHi=Math.sqrt(wsHi*wsHi+swE*swE);
   var w=inp.open!=null?clamp01((dist-2)/6)*clamp01((F-10)/40):0, m=inp.open!=null?inp.open:own;
-  var hc=w*m+(1-w)*own, lo=w*m+(1-w)*oLo, hi=w*m+(1-w)*oHi, cap=isFinite(dep)?0.55*dep:Infinity;
-  hc=Math.min(hc,cap); lo=Math.min(lo,cap); hi=Math.min(hi,cap);
-  return {spot:hc,lo:lo,hi:hi,windSea:ws,swellEff:swE,wModel:w,distKm:dist,depth:dep,fetchKm:F,capped:hc>=cap-1e-6};
+  var hcR=w*m+(1-w)*own, loR=w*m+(1-w)*oLo, hiR=w*m+(1-w)*oHi, cap=isFinite(dep)?0.55*dep:Infinity;
+  var hc=Math.min(hcR,cap), lo=Math.min(loR,cap), hi=Math.min(hiR,cap);
+  return {spot:hc,lo:lo,hi:hi,spotRaw:hcR,loRaw:loR,hiRaw:hiR,breaking:hiR>cap+1e-6,depthQ:!isFinite(dep)?'unknown':dep<5?'shallow':'emodnet',
+    windSea:ws,swellEff:swE,wModel:w,distKm:dist,depth:dep,fetchKm:F,capped:hc>=cap-1e-6};
 }
 /* συντηρητική τιμή σημείου για τα όρια (εγκρίθηκε 19:16): το hi· το swell δεν πέφτει κάτω από 0,5 × το swell ανοιχτά·
-   έως 3 km από άκρο ακρωτηρίου, με swell προς την προστατευμένη πλευρά, κρίνει η τιμή ανοιχτά (διάθλαση, πιθανή υποτίμηση ×2–2,5). */
-function conservative(cl,inp,r){ r=r||spot(cl,inp); var v=r.hi;
+   έως 3 km από άκρο ακρωτηρίου, με swell προς την προστατευμένη πλευρά, κρίνει η τιμή ανοιχτά (διάθλαση, πιθανή υποτίμηση ×2–2,5).
+   m-wave-1a (κοινό σχέδιο Claude + ChatGPT): ξεκινά από το hiRaw και ΔΕΝ κόβεται από το βάθος. Πριν, το τελικό min(·, 0,55·βάθος)
+   ακύρωνε και το ελάχιστο 50% swell και τον κανόνα ακρωτηρίου (π.χ. βάθος 1 m: 0,55 m αντί για 2 m ανοιχτά). Το κύμα που σπάει δεν είναι ασφαλέστερο. */
+function conservative(cl,inp,r){ r=r||spot(cl,inp); var v=r.hiRaw!=null?r.hiRaw:r.hi;
   if(inp.swH>0){ var floor=0.5*inp.swH; if(Math.sqrt(r.windSea*r.windSea+floor*floor)>v) v=Math.sqrt(r.windSea*r.windSea+floor*floor);
-    if(capeNear(cl,inp.swDir!=null?inp.swDir:inp.windDir)&&inp.open!=null) v=Math.max(v,inp.open); }
-  return Math.min(v,isFinite(r.depth)?0.55*r.depth:Infinity); }
+    if((inp.swDir==null||capeNear(cl,inp.swDir))&&inp.open!=null) v=Math.max(v,inp.open); } /* m-wave-1a: άγνωστη διεύθυνση swell → όπως ακρωτήριο (ανοιχτά) */
+  return v; }
 /* «κοντά σε ακρωτήριο»: κοντά στην ακτή (≤ 3 km), το swell κλείνεται, αλλά ±40° από την κατεύθυνσή του η θάλασσα είναι ανοιχτή (κάμψη γύρω από άκρη) */
 function capeNear(cl,dir){ if(dir==null||distKm(cl)>3) return false; var f0=fetchKm(cl,dir); if(f0>=30) return false; return fetchKm(cl,dir-40)>=60||fetchKm(cl,dir+40)>=60; }
 /* τα πλακίδια υπάρχουν μόνο για Κύπρο/Ελλάδα: φόρτωσε (αν χρειάζεται) και δώσε το κελί */
-function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.floor(lat),Math.floor(lon)); if(!hasTile(k)) return null; return loadTile(k).then(function(){ return cellAt(lat,lon); }); }); }
+function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.floor(lat),Math.floor(lon)); if(!hasTile(k)) return null; /* m-wave-1a #5: αν απέτυχε το index, κρίνει η ενσωματωμένη λίστα */ return loadTile(k).then(function(){ return cellAt(lat,lon); }); }); }
 
-root.AlkyonSeaCore={STEP:STEP,TL:TL,hsWind:hsWind,tpWind:tpWind,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
-  pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
+root.AlkyonSeaCore={STEP:STEP,ALG:ALG,TL:TL,hsWind:hsWind,tpWind:tpWind,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
+  pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,tileState:tileState,MAN:MAN,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
   swellExpo:swellExpo,fetchEff:fetchEff,distKm:distKm,depthM:depthM,spot:spot,conservative:conservative,capeNear:capeNear,cellLoad:cellLoad};
 })(typeof window!=='undefined'?window:globalThis);
