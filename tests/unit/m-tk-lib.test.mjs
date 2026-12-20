@@ -62,14 +62,15 @@ test('rows: dark list, ＋ 44 px that fills the form, «✓ Έχεις», series
   assert.match(CSS, /\.tkbrserbar \.btn\{min-height:44px\}/);
 });
 
-test('Save & next: only for a new item picked from the Library; reopens it with the same search, filters and scroll; Undo', () => {
-  assert.match(V, /if\(!e\)\{ fromLib=true; nxtB\.hidden=false; \}/);
-  assert.match(V, /f\.addEventListener\('submit',function\(ev\)\{ ev\.preventDefault\(\); var nx0=goNext; goNext=false; if\(busy\) return;/, 'the flag is cleared even when the save fails; no double save');
-  assert.match(V, /var nx=nx0&&fromLib&&!e; busy=true;/);
+test('Save & next: for a new item (m-tk-form: also manual, not for a set); from the Library reopens it with the same search, filters and scroll; Undo', () => {
+  assert.match(V, /if\(!e\)\{ fromLib=true; nxVis\(\); \}/); /* m-tk-form (δηλωμένη): ίδια ορατότητα με τη χειροκίνητη καταχώριση */
+  assert.match(V, /function nxVis\(\)\{ nxtB\.hidden=!!e\|\|ty\.value==='set';/);
+  assert.match(V, /f\.addEventListener\('submit',function\(ev\)\{ ev\.preventDefault\(\); var nx0=goNext, sm0=goSame; goNext=goSame=false; if\(busy\) return;/, 'the flag is cleared even when the save fails; no double save');
+  assert.match(V, /var nx=nx0&&!e, keepK=\{kind:kd\.value,bx:bxPicked,bxn:bxNames\[bxPicked\],techs:tcSel\?tcSel\.slice\(\):null,lib:fromLib,same:sm0\?nm\.value\.trim\(\):'',wt:sm0\?wt\.value:'',sp:sm0\?sp\.value:'',low:sm0\?lowIn\.value:''\}; busy=true;/); /* m-tk-form (δηλωμένη) */
   assert.match(V, /nxtB=h\('button',\{type:'button',class:'btn full tknext',hidden:true,/, 'hidden by default, not a submit button');
-  assert.match(V, /fromLib=false; if\(nxtB\) nxtB\.hidden=true;/, 'another kind hides it');
+  assert.match(V, /fromLib=false; if\(nxtB\) nxVis\(\);/, 'another kind re-evaluates it (m-tk-form, declared: hidden only for a set)');
   assert.match(V, /v=\(x\.type\|\|''\)\+'\|'\+String\(v\|\|''\)/, '«You have» counts only items of the same kind');
   assert.match(V, /B\.toast\(T\('Προστέθηκε: ','Added: '\)[^\n]*label:T\('Αναίρεση','Undo'\),fn:function\(\)\{ S\(\)\.remove\('tackle',o\.id\); draw\(\); \}/);
-  assert.match(V, /form\(null,\{type:v,lib:true\}\)/);
+  assert.match(V, /form\(null,\{type:v,lib:keepK\.lib&&!keepK\.same,keep:keepK\}\)/); /* m-tk-form (δηλωμένη): η Βιβλιοθήκη ξανανοίγει μόνο όταν το κομμάτι ήρθε από εκεί */
   assert.match(SRC, /if\(o\.resume&&LAST\[type\]\)\{ st=Object\.assign\(\{\},LAST\[type\]\.st\); \}/);
 });
