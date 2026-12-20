@@ -1388,4 +1388,6 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fca .fcah1 .fcapill.unk{box-shadow:inset 0 0 0 1px var(--ink-3)}
 .fcapill.unk{display:inline-flex;align-items:center;gap:4px}.fcapill.unk .qico{width:14px;height:14px;flex-basis:14px}
 /* m-wave-ux: στα στενά κινητά (≤ 370 px) το pill της ώρας χωρά ολόκληρο δίπλα στο «08:00 · τώρα» */
-@media (max-width:370px){.fca .fcah1{gap:4px}.fca .fcah1 .fcapill{font-size:12px;padding:1px 5px}.fca .fcah1:has(.fcapill.shel) .fcah1t{display:none}}
+@media (max-width:370px){.fca .fcah1{gap:4px}.fca .fcah1 .fcapill{padding:1px 6px}.fca .fcah1:has(.fcapill:is(.shel,.ov,.unk)) .fcah1t{display:none}} /* review ChatGPT: κρατά τα 13 px (κανόνας εφαρμογής, ήλιος)· κρύβει το «· τώρα» δίπλα σε ⚠/⛔/? */
+/* m-wave-ux: κουτί «μόνο σε προφυλαγμένα» σε γραμμές: τίτλος · τιμές μέρας · διαδρομή */
+.fcasea.shel>span{display:flex;flex-direction:column;gap:2px;min-width:0}.fcasea.shel>span>small{font-size:13px;color:var(--ink-2)}

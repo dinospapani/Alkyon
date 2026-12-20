@@ -123,7 +123,7 @@ function gateBox(o) {
     today: () => '2026-12-19', nowHr: () => 0, bestRun: () => null, window: o.window || {}, Math, Date, JSON, isFinite, String };
   vm.createContext(box);
   const names = ['LIM', 'wvQ', 'wvF', 'waveOf', 'wvV', 'wvGate', 'gateOf'];
-  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv', 'locPend', 'dayGateK', 'offV', 'noLoc']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
+  for (const n of ['gateWhy', 'shelOk', 'seaPlace', 'safeV', 'vv', 'locPend', 'aggGate', 'dayGateK', 'offV', 'noLoc']) if (new RegExp('function ' + n + '\\(').test(FV)) names.push(n);
   vm.runInContext(names.map(n => fnSrc(FV, n)).join('\n'), box);
   return box;
 }
@@ -336,7 +336,7 @@ test('εκκρεμής τοπική αξιολόγηση (review 40f776d): πε�
   assert.deepEqual(run({ st: 'none', need: false }), [true, 'ok']); assert.deepEqual(run({ st: 'error', need: false }), [false, 'unk']);
 });
 test('κύρια κάρτα (review 40f776d UX): μόνη αιτία ανεπαρκή δεδομένα → ουδέτερη ένδειξη, όχι «Μείνε μέσα»· SVG «?», όχι emoji, χωρίς κόψιμο', () => {
-  assert.match(FV, /unkOnly=!lake&&!CL&&!shelOnly/); assert.match(FV, /unkEl\(unkQ,fc,'fcasea unk'\)/);
+  assert.match(FV, /unkOnly=!lake&&!CL&&!shelOnly|unkOnly=!CL&&agg==='unk'/); /* δηλωμένη αλλαγή (m-wave-ux): κοινός κανόνας aggGate */ assert.match(FV, /unkEl\(unkQ,fc,'fcasea unk'\)/);
   assert.match(FV, /Δεν υπάρχουν αρκετά στοιχεία για το κύμα εδώ/); assert.match(FV, /Άγνωστο τοπικό κύμα/); assert.doesNotMatch(FV, /'⚪/);
   const css = SRC('v4/refine.css'); assert.match(css, /\.fcasea\.unk\{[^}]*white-space:normal/); assert.match(css, /\.qico\{/);
 });
