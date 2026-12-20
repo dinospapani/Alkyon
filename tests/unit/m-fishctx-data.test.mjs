@@ -369,10 +369,12 @@ test('Native GPS εργαλείου: χωρίς έξοδο δική του υπ�
   assert.ok(/if\(NTv\(\)\)\{ webStop\(\);/.test(gv), 'στην εφαρμογή: χωρίς watchPosition / wakeLock');
 });
 
-test('Ασφάλεια (μπλοκάρει το release): golden payload και ειδοποίηση εξόδου ίδια· το job του server δεν άλλαξε σε αυτό το branch', () => {
-  const h = x => crypto.createHash('sha256').update(x).digest('hex').slice(0, 16);
-  const job = SRC('safety-job.mjs'); assert.ok(/SAFE_GRACE_MIN = 15/.test(job) && !/grace_min/.test(job), 'το grace_min είναι σε δικό του branch');
-  assert.ok(!/grace_min/.test(SRC('quick-processor-index.ts')));
+test('Ασφάλεια (μπλοκάρει το release): golden payload και ειδοποίηση εξόδου ίδια· το job του server: προεπιλογή 15′, grace_min μόνο από το m-fishctx-grace', () => {
+  /* m-fishctx-grace (Dinos 20/12 04:26, δηλωμένη αλλαγή test): ως τώρα έλεγχε ότι το grace_min ΔΕΝ υπάρχει (ήταν σε δικό του branch)·
+     μετά το merge του ελέγχει ότι η προεπιλογή μένει 15′ και ότι server + quick-processor διαβάζουν το ίδιο graceOf. */
+  const job = SRC('safety-job.mjs'), qp = SRC('quick-processor-index.ts');
+  assert.ok(/SAFE_GRACE_MIN = 15/.test(job) && /function graceOf\(t\)/.test(job) && /: SAFE_GRACE_MIN; \}/.test(job), 'προεπιλογή 15′ όταν λείπει/άκυρο το grace_min');
+  assert.ok(/graceOf\(t\)/.test(qp) && /SAFE_GRACE_MIN = 15/.test(qp), 'το quick-processor έχει τον ίδιο κανόνα');
 });
 
 test('Native GPS εργαλείου (ψεύτικο πρόσθετο): χωρίς έξοδο start με url κενό· σημεία στα τοπικά· 60′ → stop χωρίς επανεκκίνηση· με έξοδο κανένα start', async () => {
