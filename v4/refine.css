@@ -1391,3 +1391,5 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 @media (max-width:370px){.fca .fcah1{gap:4px}.fca .fcah1 .fcapill{padding:1px 6px}.fca .fcah1:has(.fcapill:is(.shel,.ov,.unk)) .fcah1t{display:none}} /* review ChatGPT: κρατά τα 13 px (κανόνας εφαρμογής, ήλιος)· κρύβει το «· τώρα» δίπλα σε ⚠/⛔/? */
 /* m-wave-ux: κουτί «μόνο σε προφυλαγμένα» σε γραμμές: τίτλος · τιμές μέρας · διαδρομή */
 .fcasea.shel>span{display:flex;flex-direction:column;gap:2px;min-width:0}.fcasea.shel>span>small{font-size:13px;color:var(--ink-2)}
+/* m-storm-multi #2: «Επίσης καταιγίδα …» σε δική του γραμμή */
+.fcasea .fcastm{display:block;font-size:13px;color:inherit;opacity:.9}

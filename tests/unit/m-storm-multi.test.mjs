@@ -25,3 +25,15 @@ test('η κόκκινη ώρα ΕΚΤΟΣ εξόδου δεν επιλέγει �
 test('κάρτα Πρόγνωσης: «Επίσης …» για τα άλλα διαστήματα', () => {
   assert.match(R('v4/forecast-view.js'), /WXS\.more&&WXS\.more\.length\?T\('Επίσης ','Also '\)\+WXS\.more\.map/);
 });
+test('review 10aa700: τα άλλα διαστήματα φαίνονται ΠΑΝΤΑ στο κουτί (stMore), όχι μόνο με «+N»· επιστροφή ξεχωριστά από το παράθυρο', () => {
+  const FV = R('v4/forecast-view.js');
+  assert.match(FV, /h\('span',\{text:wxTop\.d\.split\('\. '\)\[0\]\}\),stMore\(\),/);
+  assert.match(FV, /wxTop&&wxTop\.ic==='⚡'\?stMore\(\):null/);
+  assert.match(FV, /function stWhere\(\)\{[^\n]*a<=W\.e&&b>=W\.s\?'in':a<=W\.e\+2&&b>W\.e\?'ret':'out'/);
+  assert.match(FV, /stWhere\(\)==='ret'\?T\('Πιθανή καταιγίδα κατά την επιστροφή\. '/);
+});
+test('stWhere με τις πραγματικές συναρτήσεις: παράθυρο 08–11, καταιγίδα 11–12 → in· 12–13 → ret· 14 → out', () => {
+  const FV = R('v4/forecast-view.js'), m = /function stWhere\(\)\{[^\n]*\n/.exec(FV)[0];
+  const run = (a, b) => { const c = { W: { s: 8, e: 10 }, D: 'd', WXS: { first: { hr: a }, last: { hr: b } } }; vm.createContext(c); vm.runInContext(m, c); return c.stWhere(); };
+  assert.equal(run(10, 11), 'in'); assert.equal(run(11, 12), 'ret'); assert.equal(run(13, 13), 'out');
+});
