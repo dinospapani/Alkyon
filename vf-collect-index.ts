@@ -1,6 +1,10 @@
-/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf2.
+/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf3.
    ΔΕΝ έχει γίνει deploy. Κάθε SQL, cron και deploy θέλει χωριστό «ναι» του Dinos. Σχέδιο: claude/alkyon-wave-1b-step0-2026-12-20.md.
    vf2 (Dinos 20/12 16:05 «Εγκρίνω»): διορθώσεις από τον έλεγχο του ChatGPT στο 84781a5 (claude/alkyon-m-wave-1b-chatgpt-review-2026-12-20.md).
+   vf3 (Dinos 20/12 16:28 «Ναι»): διορθώσεις από τον 2ο έλεγχο του ChatGPT στο 50d3cfd: η ταυτότητα (exact / estimated / mixed / product) και η
+   ώρα πρώτης ΕΠΙΤΥΧΗΜΕΝΗΣ λήψης βγαίνουν στη βάση από τις αποθηκευμένες σειρές · το data_end_time είναι ΑΠΟΚΛΕΙΣΤΙΚΟ όριο · «χωρίς κάλυψη» μετρά
+   ως πλήρες μόνο για ρητά γνωστά ζεύγη μοντέλου–σημείου (NOCOVER), κάθε άλλο κενό ξαναδοκιμάζεται · πληρότητα ανά σειρά (n_valid / n_exp) ·
+   μετρήσεις ανά αισθητήρα (διάδρομοι αεροδρομίων), το COR δεν σβήνεται από παλαιότερο δελτίο, διπλή ώρα στην αλλαγή σε χειμερινή.
    Τι κάνει (μόνο στον server, χωριστά από το quick-processor της ασφάλειας):
    - POST ?task=fc (pg_cron ανά 15′). Τρεις τρόποι ανά μοντέλο:
        «run»     άνεμος: νέο run στο metadata + 10′ → Single Runs API με ΡΗΤΟ run= (ταυτότητα «exact»). Αν το Single Runs δεν απαντήσει σε
@@ -16,8 +20,8 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = 'c15d58935ce9';
-export const ALG = 'vf2';
+globalThis.__ALKYON_EDGE_BUILD = 'b9007cfac8c4';
+export const ALG = 'vf3';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
 export const MAX_TRIES = 6;            /* προσπάθειες για ελλιπές run (6 × 15′) */
@@ -25,6 +29,11 @@ export const SR_TRIES = 4;             /* τόσες με Single Runs· μετά
 export const BUDGET_MS = 45e3;         /* ενιαίο όριο για όλο το task (το cron περιμένει 60″) */
 export const PROD_H = 3;               /* στιγμιότυπο «προϊόντος» ανά 3 ώρες */
 export const FUTURE_OBS_MS = 10 * 60e3;
+export const FAR_DEG = 0.6;            /* κελί που επέστρεψε το API πιο μακριά από τόσο = λάθος αντιστοίχιση σημείου */
+export const DB_WARN_MB = [250, 300];  /* προειδοποίηση πριν από το φρένο */
+/* Ζεύγη μοντέλου–σημείου όπου το μοντέλο ΔΕΝ έχει κελί θάλασσας (ζωντανός έλεγχος 20/12/2026: null σε όλη τη σειρά). ΜΟΝΟ αυτά μετρούν ως
+   «πλήρες χωρίς τιμή». Συνεχίζουν να ζητούνται σε κάθε run: αν κάποτε έρθει τιμή, γράφεται κανονικά. Κάθε άλλο κενό = ελλιπές. */
+export const NOCOVER = { ecmwf_wam025: [38, 39, 40] };
 const H = 3600e3, T_META = 8000, T_FC = 20000, T_DB = 12000, T_OBS = 15000, MIN_LEFT = 4000;
 
 /* 26 σημεία: 16 παράκτιοι σταθμοί ανέμου (ακριβώς στη θέση του σταθμού) + 10 σημεία θάλασσας (ελεγμένα με το coast_cy.geojson).
@@ -122,29 +131,33 @@ export function fcUrl(m, g, api, key, now, runMs, srHost) {
   return `https://${key ? 'customer-' : ''}${HOST[m.kind]}.open-meteo.com/v1/${PATH[m.kind]}?${base}&past_hours=${past}&forecast_hours=${fut}${k}`;
 }
 
-/* Απάντηση ενός σημείου → { rows, has, nodata } ή { bad }.
+/* Απάντηση ενός σημείου → { rows, has, why } ή { bad }.
    - Κάθε τιμή αντιστοιχίζεται με το ΠΡΑΓΜΑΤΙΚΟ UTC της (όχι με τη θέση της)· ώρα που λείπει από την απάντηση = null στη θέση της.
-   - bad: χωρίς hourly/time, ώρες διπλές ή μη αύξουσες, ή η ώρα του run δεν υπάρχει καθόλου στη σειρά.
+   - endMs = data_end_time του run, ΑΠΟΚΛΕΙΣΤΙΚΟ όριο (τελευταία ώρα + ένα βήμα): γράφονται μόνο ώρες < endMs.
+   - bad: χωρίς hourly/time, ώρες διπλές ή μη αύξουσες, η ώρα του run λείπει από τη σειρά, χωρίς κελί, ή κελί πολύ μακριά από το σημείο.
    - Μονάδα διαφορετική από την αναμενόμενη → η μεταβλητή απορρίπτεται. Μεταβλητή χωρίς καμία τιμή δεν γράφεται.
-   - has: υπάρχει η υποχρεωτική μεταβλητή · nodata: η απάντηση είναι έγκυρη αλλά το μοντέλο δεν έχει τιμή εκεί (π.χ. κελί ξηράς του WAM). */
+   - Κάθε σειρά έχει n_valid (τιμές που υπάρχουν) και n_exp (όσες έπρεπε, από το πραγματικό μήκος του run): η πληρότητα κρίνεται στη βάση.
+   - has: υπάρχει η υποχρεωτική μεταβλητή. Αλλιώς why: empty (καμία τιμή πουθενά) · units (απορρίφθηκε για μονάδα) · noreq (λείπει μόνο η υποχρεωτική). */
 export function rowsFor(m, pt, one, runMs, stepH, endMs) {
   const h = one && one.hourly; if (!h || !Array.isArray(h.time) || !h.time.length) return { bad: 'shape' };
+  if (typeof one.latitude !== 'number' || typeof one.longitude !== 'number') return { bad: 'cell' };
+  if (Math.abs(one.latitude - pt.lat) > FAR_DEG || Math.abs(one.longitude - pt.lon) > FAR_DEG) return { bad: 'far' };
   const idx = new Map(); let prev = -Infinity;
   for (let i = 0; i < h.time.length; i++) { const t = Date.parse(h.time[i] + ':00Z'); if (!Number.isFinite(t) || t <= prev) return { bad: 'time' }; prev = t; idx.set(t, i); }
   if (!idx.has(runMs)) return { bad: 'norun' };
-  const units = one.hourly_units || {}, rows = []; let has = false;
-  const last = Math.min(runMs + m.hz * H, Number.isFinite(endMs) && endMs > runMs ? endMs : Infinity);
+  const units = one.hourly_units || {}, rows = []; let has = false, unitBad = false;
+  const end = Number.isFinite(endMs) && endMs > runMs ? endMs : Infinity;
   for (const [vid, name, k, unit] of VARS[m.kind]) {
     const key = h[name + '_' + m.code] ? name + '_' + m.code : name, a = h[key]; if (!Array.isArray(a) || a.length !== h.time.length) continue;
-    const vals = []; let any = false;
-    for (let t = runMs; t <= last; t += stepH * H) { const i = idx.get(t), x = i == null ? null : scale(a[i], k); if (x != null) any = true; vals.push(x); }
-    if (!any) continue;
-    if (units[key] !== unit) continue;   /* π.χ. km/h αντί για kn: δεν γράφεται */
-    while (vals.length && vals[vals.length - 1] == null) vals.pop();
-    rows.push({ point_id: pt.id, var: vid, t0: iso(runMs), step_min: stepH * 60, vals });
+    const vals = []; let nv = 0;
+    for (let t = runMs; t <= runMs + m.hz * H && t < end; t += stepH * H) { const i = idx.get(t), x = i == null ? null : scale(a[i], k); if (x != null) nv++; vals.push(x); }
+    if (!nv) continue;
+    if (units[key] !== unit) { unitBad = true; continue; }   /* π.χ. km/h αντί για kn: δεν γράφεται */
+    const nExp = vals.length; while (vals.length && vals[vals.length - 1] == null) vals.pop();
+    rows.push({ point_id: pt.id, var: vid, t0: iso(runMs), step_min: stepH * 60, vals, n_valid: nv, n_exp: nExp });
     if (vid === REQ[m.kind]) has = true;
   }
-  return { rows, has, nodata: !has && !rows.length };
+  return { rows, has, why: has ? null : unitBad ? 'units' : rows.length ? 'noreq' : 'empty' };
 }
 
 function db(env, F, left) {
@@ -156,7 +169,7 @@ function db(env, F, left) {
   };
 }
 const UPS = { Prefer: 'resolution=merge-duplicates,return=minimal' };
-async function dbFull(sb, res) { const mb = await sb('rpc/vf_db_mb', { method: 'POST', body: '{}' }); res.db_mb = mb; return !(typeof mb === 'number' && mb < DB_STOP_MB); }
+async function dbFull(sb, res) { const mb = await sb('rpc/vf_db_mb', { method: 'POST', body: '{}' }); res.db_mb = mb; const w = typeof mb === 'number' ? DB_WARN_MB.filter(x => mb >= x).pop() : null; if (w) res.warn = 'db ' + w + ' MB'; return !(typeof mb === 'number' && mb < DB_STOP_MB); }
 async function note(sb, name, now, ok, info) {
   try { await sb('job_state?on_conflict=name', { method: 'POST', headers: UPS, body: JSON.stringify({ name, last_try: iso(now), ...(ok ? { last_ok: iso(now) } : {}), info }) }); } catch (e) { /* η κατάσταση είναι βοηθητική */ }
 }
@@ -178,14 +191,14 @@ export async function taskFc(env, F, now) {
   const metas = new Map(await Promise.all(MODELS.filter(m => m.meta).map(m => meta(m).then(j => [m.id, j], e => [m.id, { err: String(e && e.message || e).slice(0, 30) }]))));
   /* η σειρά γυρίζει σε κάθε εκτέλεση, ώστε να μη μένουν πάντα τελευταία τα ίδια μοντέλα */
   const rot = Math.floor(now / (15 * 60e3)) % MODELS.length, order = MODELS.slice(rot).concat(MODELS.slice(0, rot));
-  let synced = false, errs = 0;
+  let synced = false, errs = 0, mj0 = null;
   for (const m of order) {
-    if (left() < MIN_LEFT) { res.models[m.code] = 'later'; continue; }
+    if (left() < MIN_LEFT) { res.models[m.code] = 'later'; errs++; continue; }   /* ό,τι δεν πρόλαβε δεν είναι καθαρή επιτυχία */
     try {
       let runMs, avMs = null, endMs = null, stepH = 1, api, ident;
       if (m.mode === 'product') { runMs = Math.floor(now / (PROD_H * H)) * PROD_H * H; api = 'f'; ident = 'product'; }
       else {
-        const mj = metas.get(m.id); if (!mj || mj.err) { res.models[m.code] = mj && mj.err || 'meta'; errs++; continue; }
+        const mj = mj0 = metas.get(m.id); if (!mj || mj.err) { res.models[m.code] = mj && mj.err || 'meta'; errs++; continue; }
         runMs = mj.last_run_initialisation_time * 1000; avMs = (mj.last_run_availability_time || 0) * 1000;
         if (!Number.isFinite(runMs) || runMs <= 0 || runMs % H || !avMs || avMs < runMs) { res.models[m.code] = 'meta bad'; errs++; continue; }
         if (now - runMs > 47 * H) { res.models[m.code] = 'old run'; continue; }
@@ -193,13 +206,14 @@ export async function taskFc(env, F, now) {
         stepH = Math.max(1, Math.round((mj.temporal_resolution_seconds || 3600) / 3600));
       }
       const old = have.find(r => r.model_id === m.id && Date.parse(r.run_utc) === runMs), tries = old && old.info && +old.info.tries || 0;
-      if (old && (old.status === 'ok' || tries >= MAX_TRIES)) { res.models[m.code] = 'have'; continue; }
+      if (old && old.status === 'ok') { res.models[m.code] = 'have'; continue; }
+      if (tries >= MAX_TRIES) { res.models[m.code] = 'gave up ' + old.status; errs++; continue; }   /* εξαντλήθηκαν οι προσπάθειες: δεν είναι «έχω» */
       if (m.mode !== 'product') {
         if (now < avMs + WAIT_MS) { res.models[m.code] = 'wait'; continue; }
         api = m.mode === 'run' && tries < SR_TRIES ? 's' : 'f'; ident = api === 's' ? 'exact' : 'estimated';
       }
       if (!synced) { await syncRef(sb); synced = true; }
-      const rows = [], nodata = [], err = [];
+      const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [];
       for (const g of groups(m)) {
         if (left() < MIN_LEFT) { err.push('time'); break; }
         let r; try { r = await grab(F, fcUrl(m, g, api, key, now, runMs, env.SR_HOST), null, Math.min(T_FC, left())); } catch (e) { err.push(g.sel + ' net'); continue; }
@@ -207,22 +221,23 @@ export async function taskFc(env, F, now) {
         const arr = Array.isArray(r.body) ? r.body : [r.body], at = iso(clock());
         if (arr.length !== g.pts.length || arr.some((x, i) => x && x.location_id != null && x.location_id !== i)) { err.push(g.sel + ' order'); continue; }
         g.pts.forEach((p, i) => {
-          const q = rowsFor(m, p, arr[i], runMs, stepH, api === 'f' ? endMs : null); if (q.bad) { err.push(p.code + ' ' + q.bad); return; }
-          if (q.nodata) { nodata.push(p.id); return; }
-          const cl = typeof arr[i].latitude === 'number' ? +arr[i].latitude.toFixed(4) : null, co = typeof arr[i].longitude === 'number' ? +arr[i].longitude.toFixed(4) : null;
+          const q = rowsFor(m, p, arr[i], runMs, stepH, endMs); if (q.bad) { miss.push(p.id + ':' + q.bad); return; }
+          if (!q.has) { if (q.why === 'empty' && known.includes(p.id)) nocover.push(p.id); else miss.push(p.id + ':' + q.why); }
+          const cl = +arr[i].latitude.toFixed(4), co = +arr[i].longitude.toFixed(4);
           for (const x of q.rows) rows.push({ ...x, cell_lat: cl, cell_lon: co, cell_sel: g.sel, api, retrieved_utc: at });
         });
       }
       if (api === 'f' && m.mode !== 'product') {   /* το run δεν πρέπει να άλλαξε όσο κατεβάζαμε */
         const again = await meta(m).catch(() => null);
-        if (!again || again.last_run_initialisation_time * 1000 !== runMs) { res.models[m.code] = 'changed'; continue; }
+        if (!again || again.last_run_initialisation_time !== mj0.last_run_initialisation_time || again.last_run_availability_time !== mj0.last_run_availability_time || again.data_end_time !== mj0.data_end_time) { res.models[m.code] = 'changed'; errs++; continue; }
       }
-      const head = { model_id: m.id, run_utc: iso(runMs), available_utc: avMs ? iso(avMs) : null, retrieved_utc: iso(clock()), ident, api, collector: ALG,
-        data_end_utc: endMs ? iso(endMs) : null, expected: expected(m), req_var: REQ[m.kind], nodata, info: { tries: tries + 1, step_h: stepH, ...(err.length ? { err: err.slice(0, 6) } : {}) }, rows };
+      const head = { model_id: m.id, run_utc: iso(runMs), available_utc: avMs ? iso(avMs) : null, attempt_utc: iso(clock()), product: m.mode === 'product', collector: ALG,
+        data_end_utc: endMs ? iso(endMs) : null, expected: expected(m), req_var: REQ[m.kind], nocover,
+        info: { tries: tries + 1, step_h: stepH, last_api: api, ...(err.length ? { err: err.slice(0, 6) } : {}), ...(miss.length ? { miss: miss.slice(0, 30) } : {}) }, rows };
       const out = await sb('rpc/vf_store_run', { method: 'POST', body: JSON.stringify({ p: head }) });
       if (!out || !out.status) throw new Error('store');
       if (out.status !== 'ok') errs++;
-      res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (nodata.length ? ' nodata ' + nodata.length : '') + ' ' + ident;
+      res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (out.nocover ? ' nocover ' + out.nocover : '') + ' ' + (out.ident || 'none');
     } catch (e) { errs++; res.models[m.code] = 'error ' + String(e && e.message || e).slice(0, 60); }
   }
   res.ms = Date.now() - t0; await note(sb, 'vf-fc', now, errs === 0, res);
@@ -231,14 +246,17 @@ export async function taskFc(env, F, now) {
 
 /* ---- μετρήσεις σταθμών ---- */
 const tag = (s, t) => { const m = s.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)); return m ? m[1].trim() : null; };
-/* "2026-10-27 23:10 (Local Time)" (ώρα Κύπρου, με θερινή/χειμερινή) → ms UTC */
-export function cyLocalMs(s) {
+/* "2026-10-27 23:10 (Local Time)" (ώρα Κύπρου) → ms UTC. Στην αλλαγή σε χειμερινή ώρα η ίδια τοπική ώρα υπάρχει ΔΥΟ φορές:
+   διαλέγεται η πιο πρόσφατη που δεν είναι στο μέλλον ως προς την ώρα λήψης (now). Ώρα που δεν υπάρχει (αλλαγή σε θερινή) → null. */
+const NIC = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+export function cyLocalMs(s, now) {
   const m = s && s.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!m) return null;
-  const [y, mo, d, h, mi] = m.slice(1).map(Number);
-  const off = t => { const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
-    .formatToParts(new Date(t)).reduce((a, x) => (a[x.type] = x.value, a), {}); return (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t) / 60000; };
-  let t = Date.UTC(y, mo - 1, d, h, mi); for (let i = 0; i < 2; i++) t = Date.UTC(y, mo - 1, d, h, mi) - off(t) * 60000;
-  return t;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number), want = Date.UTC(y, mo - 1, d, h, mi), c = [];
+  for (const off of [3, 2]) { const t = want - off * H, p = NIC.formatToParts(new Date(t)).reduce((a, x) => (a[x.type] = x.value, a), {});
+    if (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) === want) c.push(t); }   /* c: αύξουσα σειρά */
+  if (!c.length) return null;
+  if (c.length === 1 || !Number.isFinite(now)) return c[c.length - 1];
+  const ok = c.filter(t => t <= now + FUTURE_OBS_MS); return ok.length ? ok[ok.length - 1] : c[0];
 }
 const hpa = v => (typeof v === 'number' && v >= 940 && v <= 1070 ? scale(v, 10) : null);
 /* METAR: ώρα παρατήρησης (obsTime) χωριστά από την ώρα αναφοράς· VRB = μεταβλητή διεύθυνση (όχι 0°)· χωρίς ριπή στο δελτίο = null
@@ -250,14 +268,17 @@ export function metarRows(raw, now) {
     const rs = m.reportTime ? String(m.reportTime) : '', rep = rs ? Date.parse(rs.replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(rs) ? '' : 'Z')) : NaN;
     const t = typeof m.obsTime === 'number' ? m.obsTime * 1000 : rep; if (!Number.isFinite(t)) continue;
     const ws = scale(m.wspd, 10); if (ws == null) continue;
+    if (ws < 0) continue;
     const vrb = String(m.wdir).toUpperCase() === 'VRB', slp = hpa(m.slp), qnh = hpa(m.altim), rawOb = typeof m.rawOb === 'string' ? m.rawOb.slice(0, 400) : null;
-    rows.push({ station: id, t: iso(t), src: 'METAR', rtype: /^SPECI\b/.test(rawOb || '') || m.metarType === 'SPECI' ? 'SPECI' : 'METAR', ws, wd: vrb ? null : scale(m.wdir, 1), wd_vrb: vrb,
+    rows.push({ station: id, t: iso(t), src: 'METAR', sensor: '', is_cor: /\sCOR\s/.test(' ' + (rawOb || '') + ' '), rtype: /^SPECI\b/.test(rawOb || '') || m.metarType === 'SPECI' ? 'SPECI' : 'METAR', ws, wd: vrb ? null : scale(m.wdir, 1), wd_vrb: vrb,
       wg: scale(m.wgst, 10), pres: slp != null ? slp : qnh, pres_type: slp != null ? 'slp' : qnh != null ? 'qnh' : null, report_utc: Number.isFinite(rep) ? iso(rep) : null, raw: rawOb, retrieved_utc: iso(now) });
     if (Number.isFinite(m.lat) && Number.isFinite(m.lon)) st.push({ code: id, src: 'METAR', name: m.name || id, lat: m.lat, lon: m.lon, elev: Number.isFinite(m.elev) ? m.elev : null });
   }
   return { rows, st };
 }
-/* Τμήμα Μετεωρολογίας: άνεμος 10 m (όχι 2 m), πίεση με τον τύπο της (προτίμηση σε μέση στάθμη θάλασσας). Δεν δίνει ριπές → null. */
+/* Τμήμα Μετεωρολογίας: άνεμος 10 m (όχι 2 m) ΑΝΑ ΑΙΣΘΗΤΗΡΑ: «Wind Speed (10m) at Runway 22» → sensor «RUNWAY 22», ώστε ταχύτητα και
+   διεύθυνση να ζευγαρώνουν από τον ίδιο αισθητήρα, όποια κι αν είναι η σειρά στο XML. Χωρίς όνομα αισθητήρα → sensor ''.
+   Πίεση με τον τύπο της (προτίμηση σε μέση στάθμη θάλασσας). Δεν δίνει ριπές → null. Αρνητικές τιμές (π.χ. −999) = δεν υπάρχει μέτρηση. */
 export function domRows(xml, now) {
   const rows = [], st = [], coords = {}, sec = String(xml || '').match(/<stations>([\s\S]*?)<\/stations>/);
   for (const m of (sec ? sec[1] : '').matchAll(/<station>([\s\S]*?)<\/station>/g)) {
@@ -266,23 +287,23 @@ export function domRows(xml, now) {
   }
   for (const m of String(xml || '').matchAll(/<observations>([\s\S]*?)<\/observations>/g)) {
     const code = tag(m[1], 'station_code'); if (!code || !coords[code]) continue;
-    const t = cyLocalMs(tag(m[1], 'date_time')); if (t == null) continue;
-    let ws = null, wd = null, wg = null, pres = null, pt = null;
+    const t = cyLocalMs(tag(m[1], 'date_time'), now); if (t == null) continue;
+    const sens = new Map(), S = k => { if (!sens.has(k)) sens.set(k, { ws: null, wd: null, wg: null }); return sens.get(k); }; let pres = null, pt = null;
     for (const o of m[1].matchAll(/<observation>([\s\S]*?)<\/observation>/g)) {
-      const n = (tag(o[1], 'observation_name') || '').toLowerCase(), v = parseFloat(tag(o[1], 'observation_value') || ''), u = (tag(o[1], 'observation_unit') || '').toLowerCase();
+      const n = (tag(o[1], 'observation_name') || '').toLowerCase().trim(), v = parseFloat(tag(o[1], 'observation_value') || ''), u = (tag(o[1], 'observation_unit') || '').toLowerCase();
       if (!Number.isFinite(v)) continue;
-      const kn = u.startsWith('m/s') ? v * 1.94384 : u.startsWith('km') ? v / 1.852 : u.startsWith('kn') || u.startsWith('kt') ? v : NaN;
-      if (n.includes('gust')) { if (Number.isFinite(kn)) wg = scale(kn, 10); }
-      else if (n.startsWith('wind speed') && n.includes('10m')) { if (Number.isFinite(kn)) ws = scale(kn, 10); }
-      else if (n.startsWith('wind direction') && n.includes('10m')) wd = v >= 0 && v <= 360 ? scale(v, 1) : null;
-      else if (n.includes('pressure') && !n.includes('tendency') && !n.includes('change') && (u.startsWith('hpa') || u.startsWith('mb'))) {
+      const w = n.match(/^wind (speed|direction|gust)[^(]*\(10m\)(?:\s+at\s+(.+))?$/);
+      if (w) { const x = S((w[2] || '').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 24)), kn = u.startsWith('m/s') ? v * 1.94384 : u.startsWith('km') ? v / 1.852 : u.startsWith('kn') || u.startsWith('kt') ? v : NaN;
+        if (w[1] === 'direction') x.wd = v >= 0 && v <= 360 ? scale(v, 1) : null; else if (Number.isFinite(kn) && kn >= 0 && kn < 200) x[w[1] === 'gust' ? 'wg' : 'ws'] = scale(kn, 10);
+      } else if (n.includes('pressure') && !n.includes('tendency') && !n.includes('change') && (u.startsWith('hpa') || u.startsWith('mb'))) {
         const ty = /sea|msl|mean/.test(n) ? 'msl' : /qnh/.test(n) ? 'qnh' : 'station', rank = { msl: 3, qnh: 2, station: 1 }, p = hpa(v);
         if (p != null && (pt == null || rank[ty] > rank[pt])) { pres = p; pt = ty; }
       }
     }
-    if (ws == null) continue;
-    rows.push({ station: code, t: iso(t), src: 'DoM', rtype: 'DoM', ws, wd, wd_vrb: false, wg, pres, pres_type: pt, report_utc: null, raw: null, retrieved_utc: iso(now) });
-    st.push({ code, src: 'DoM', name: code, lat: coords[code].lat, lon: coords[code].lon, elev: null });
+    let any = false;
+    for (const [sensor, x] of [...sens].sort((a, b) => (a[0] < b[0] ? -1 : 1))) { if (x.ws == null) continue; any = true;
+      rows.push({ station: code, t: iso(t), src: 'DoM', sensor, is_cor: false, rtype: 'DoM', ws: x.ws, wd: x.wd, wd_vrb: false, wg: x.wg, pres, pres_type: pt, report_utc: null, raw: null, retrieved_utc: iso(now) }); }
+    if (any) st.push({ code, src: 'DoM', name: code, lat: coords[code].lat, lon: coords[code].lon, elev: null });
   }
   return { rows, st };
 }
@@ -290,22 +311,28 @@ export function domRows(xml, now) {
 export async function taskObs(env, F, now) {
   const t0 = Date.now(), left = () => BUDGET_MS - (Date.now() - t0), sb = db(env, F, left), res = { task: 'obs', alg: ALG, src: {} };
   if (await dbFull(sb, res)) { res.stopped = true; await note(sb, 'vf-obs', now, false, res); return res; }
-  const fresh = r => { const t = Date.parse(r.t); return t <= now + FUTURE_OBS_MS && t >= now - 6 * H; };
+  const fresh = r => { const t = Date.parse(r.t); return t <= now + FUTURE_OBS_MS && t >= now - 6 * H; }, tm = () => Math.max(1, Math.min(T_OBS, left() - MIN_LEFT));
   const jobs = {
-    METAR: async () => { const r = await grab(F, env.METAR_URL || `https://aviationweather.gov/api/data/metar?ids=${METAR_IDS.join(',')}&format=json`, { headers: UA }, T_OBS); if (!r.ok || !Array.isArray(r.body)) throw new Error('http ' + r.status); return metarRows(r.body, now); },
-    DoM: async () => { let last = 'net'; for (const u of env.DOM_URL ? [env.DOM_URL] : DOM_URLS) { try { const r = await grab(F, u, { headers: UA }, T_OBS, 'text'); if (r.ok && /<observations>/.test(r.body || '')) return domRows(r.body, now); last = 'http ' + r.status; } catch (e) { last = 'net'; } } throw new Error(last); },
+    METAR: async () => { const r = await grab(F, env.METAR_URL || `https://aviationweather.gov/api/data/metar?ids=${METAR_IDS.join(',')}&format=json`, { headers: UA }, tm()); if (!r.ok || !Array.isArray(r.body)) throw new Error('http ' + r.status); return metarRows(r.body, now); },
+    DoM: async () => { let last = 'net'; for (const u of env.DOM_URL ? [env.DOM_URL] : DOM_URLS) { try { const r = await grab(F, u, { headers: UA }, tm(), 'text'); if (r.ok && /<observations>/.test(r.body || '')) return domRows(r.body, now); last = 'http ' + r.status; } catch (e) { last = 'net'; } } throw new Error(last); },
   };
   const names = Object.keys(jobs), got = await Promise.all(names.map(n => jobs[n]().then(v => ({ v }), e => ({ e: String(e && e.message || e).slice(0, 30) }))));
-  let rows = [], st = [], okN = 0;
-  got.forEach((g, i) => { if (g.e) { res.src[names[i]] = 'error ' + g.e; return; } const r = g.v.rows.filter(fresh); okN++; res.src[names[i]] = r.length; rows = rows.concat(r); st = st.concat(g.v.st); });
+  let rows = [], st = [], okN = 0; res.stations = {};
+  got.forEach((g, i) => { if (g.e) { res.src[names[i]] = 'error ' + g.e; return; } const r = g.v.rows.filter(fresh); res.src[names[i]] = r.length; res.stations[names[i]] = new Set(r.map(x => x.station)).size;
+    if (r.length) okN++;   /* απάντηση χωρίς καμία πρόσφατη μέτρηση ΔΕΝ είναι επιτυχία της πηγής */
+    rows = rows.concat(r); st = st.concat(g.v.st); });
   res.n = rows.length; res.failed = okN === 0;
   if (rows.length) {
-    /* ίδιος σταθμός/ώρα/πηγή = μία γραμμή· διορθωμένο δελτίο (COR) αντικαθιστά το αρχικό */
-    await sb('vf_obs?on_conflict=station,t,src', { method: 'POST', headers: UPS, body: JSON.stringify(rows) });
-    const seen = new Map(); for (const s of st) seen.set(s.code + '|' + s.src, s);
-    await sb('vf_stations?on_conflict=code,src', { method: 'POST', headers: UPS, body: JSON.stringify([...seen.values()]) });
+    /* μία γραμμή ανά σταθμό/ώρα/πηγή/αισθητήρα· η πρώτη παραλαβή μένει· μόνο διορθωμένο δελτίο (COR) αντικαθιστά, ποτέ το αντίστροφο (στη βάση) */
+    const out = await sb('rpc/vf_store_obs', { method: 'POST', body: JSON.stringify({ p: { rows } }) }); res.stored = out && out.inserted; res.corrected = out && out.corrected;
+    /* θέση σταθμού: η πρώτη μένει· αν ο πάροχος αλλάξει συντεταγμένες, δεν τις γράφουμε από πάνω, το αναφέρουμε */
+    const old = await sb('vf_stations?select=code,src,lat,lon') || [], seen = new Map(), moved = [];
+    for (const s of st) { const k = s.code + '|' + s.src, o = old.find(x => x.code === s.code && x.src === s.src);
+      if (o && (Math.abs(o.lat - s.lat) > 0.003 || Math.abs(o.lon - s.lon) > 0.003)) { if (!moved.includes(k)) moved.push(k); } else if (!o) seen.set(k, s); }
+    if (seen.size) await sb('vf_stations?on_conflict=code,src', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([...seen.values()]) });
+    if (moved.length) res.moved = moved.slice(0, 10);
   }
-  await note(sb, 'vf-obs', now, okN === names.length, res);
+  await note(sb, 'vf-obs', now, okN === names.length && !res.moved, res);
   return res;
 }
 

@@ -7,6 +7,7 @@ do $$ begin
   if to_regclass('public.job_state') is not null then delete from public.job_state where name in ('vf-fc', 'vf-obs'); end if;
 end $$;
 drop function if exists public.vf_store_run(jsonb);
+drop function if exists public.vf_store_obs(jsonb);
 drop function if exists public.vf_clean();
 drop function if exists public.vf_db_mb();
 drop table if exists public.vf_obs;
