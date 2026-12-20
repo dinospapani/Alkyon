@@ -29,7 +29,8 @@ test('m-tk-fix 2: examples per kind — the rod no longer shows a reel', () => {
 });
 
 test('m-tk-fix 3: Save sits in an opaque full-width bar (like .bfsavebar), hidden with the keyboard; scroll padding keeps Camera/Gallery visible', () => {
-  assert.match(V, /h\('div',\{class:'tksavebar'\},h\('button',\{class:'btn pri full',type:'submit'/);
+  /* m-tk-lib (δηλωμένη αλλαγή): στη μπάρα μπαίνει πρώτα το κρυφό «Αποθήκευση & επόμενο» (nxtB)· το Αποθήκευση μένει το submit της ίδιας μπάρας */
+  assert.match(V, /h\('div',\{class:'tksavebar'\},nxtB,h\('button',\{class:'btn pri full',type:'submit'/);
   assert.match(CSS, /\.bform \.tksavebar\{position:sticky;bottom:calc\(-18px - var\(--safe-b,0px\)\);[^}]*background:var\(--bg\)/);
   assert.match(CSS, /\.sheet\.tkform \.body\{scroll-padding-bottom:96px\}/);
   assert.match(CSS, /body\.kbon \.sheet \.bform \.tksavebar\{display:none!important\}/);
