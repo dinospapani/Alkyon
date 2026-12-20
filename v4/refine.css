@@ -1387,3 +1387,5 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fbsea.g-unk small,.fcasea.unk small{font:400 13px/1.3 var(--font);color:var(--ink-2)}
 .fca .fcah1 .fcapill.unk{box-shadow:inset 0 0 0 1px var(--ink-3)}
 .fcapill.unk{display:inline-flex;align-items:center;gap:4px}.fcapill.unk .qico{width:14px;height:14px;flex-basis:14px}
+/* m-wave-ux: στα στενά κινητά (≤ 370 px) το pill της ώρας χωρά ολόκληρο δίπλα στο «08:00 · τώρα» */
+@media (max-width:370px){.fca .fcah1{gap:4px}.fca .fcah1 .fcapill{font-size:12px;padding:1px 5px}.fca .fcah1:has(.fcapill.shel) .fcah1t{display:none}}
