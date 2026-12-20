@@ -1,6 +1,6 @@
 # Alkyon · Βάθος ανά χώρα
 
-Ενημέρωση: 20/12/2026 16:37 UTC (αυτόματα)
+Ενημέρωση: 20/12/2026 17:53 UTC (αυτόματα)
 
 ## Δικό μας SDB (ακρίβεια ~±1 m, μόνο καθαρά νερά 0–15 m)
 
@@ -14,7 +14,7 @@
 | Ισπανία | 191/191 | 64 | 127 | 0 | 0.7–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
 | Γαλλία | 59/59 | 13 | 46 | 0 | 1.0–1.9 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
 | Ελλάδα | 686/675 | 286 | 389 | 11 | 0.2–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
-| Κροατία | 142/142 | 43 | 96 | 3 | 0.3–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
+| Κροατία | 142/142 | 46 | 93 | 3 | 0.3–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
 | Κανάριοι Νήσοι | 68/68 | 6 | 62 | 0 | 1.5–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
 | Ιταλία | 540/540 | 179 | 361 | 0 | 0.5–2.0 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
 | Λίβανος + Ισραήλ + Συρία | 79/79 | 9 | 70 | 0 | 1.1–1.9 m | Sentinel-2 (ESA) + λέιζερ ICESat-2 ATL24 (NASA) | ✅ |
@@ -36,7 +36,7 @@
 | es | 1 | Copernicus Marine (ΕΕ) | — |
 | fr | 1 | Copernicus Marine (ΕΕ) | — |
 | Ελλάδα (+ τουρκικό Αιγαίο, νότια Αλβανία) | 158 | Copernicus Marine (ΕΕ) | ✅ |
-| hr | 3 | Copernicus Marine (ΕΕ) | — |
+| hr | 4 | Copernicus Marine (ΕΕ) | — |
 | ic | 1 | Copernicus Marine (ΕΕ) | — |
 | it | 6 | Copernicus Marine (ΕΕ) | — |
 | lv | 1 | Copernicus Marine (ΕΕ) | — |
@@ -49,7 +49,7 @@
 | tr | 1 | Copernicus Marine (ΕΕ) | — |
 | Υπόλοιπος κόσμος (ακτές 60 Ν – 72 Β) | 9184 | Copernicus Marine (ΕΕ) | ✅ |
 
-Πακέτα: 9797 τετράγωνα, 116.2 MB · φτιάχτηκαν 2026-12-20 16:37 UTC
+Πακέτα: 9798 τετράγωνα, 116.2 MB · φτιάχτηκαν 2026-12-20 17:53 UTC
 
 ## Έλεγχοι ακρίβειας με λέιζερ NASA
 

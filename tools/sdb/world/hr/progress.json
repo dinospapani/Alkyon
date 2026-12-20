@@ -1,31 +1,31 @@
 {
 "hr_42p35_14p05": {
-"rmse": null,
+"rmse": 2.06,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.06 > 2 m"
 },
 "hr_42p35_14p25": {
-"rmse": null,
+"rmse": 6.37,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 6.37 > 2 m"
 },
 "hr_42p35_16p25": {
-"rmse": null,
+"rmse": 7.42,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 7.42 > 2 m"
 },
 "hr_42p35_18p25": {
-"rmse": 2.34,
+"rmse": 3.48,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "RMSE 2.34 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.48 > 2 m"
 },
 "hr_42p35_18p45": {
 "rmse": 3.22,
@@ -35,32 +35,32 @@
 "why": "RMSE 3.22 > 2 m"
 },
 "hr_42p50_13p85": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.76,
+"st": "pass",
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": null
 },
 "hr_42p50_14p05": {
-"rmse": null,
+"rmse": 4.02,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 4.02 > 2 m"
 },
 "hr_42p50_18p05": {
-"rmse": 1.32,
-"st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "RMSE 1.32 > 2 m"
+"rmse": 1.71,
+"st": "pass",
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": null
 },
 "hr_42p50_18p25": {
-"rmse": null,
+"rmse": 1.92,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "hr_42p65_13p85": {
 "rmse": 1.27,
@@ -70,67 +70,67 @@
 "why": null
 },
 "hr_42p65_16p45": {
-"rmse": null,
+"rmse": 5.74,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 5.74 > 2 m"
 },
 "hr_42p65_16p65": {
-"rmse": null,
+"rmse": 3.77,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.77 > 2 m"
 },
 "hr_42p65_16p85": {
-"rmse": 2.47,
+"rmse": 3.96,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "RMSE 2.47 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.96 > 2 m"
 },
 "hr_42p65_17p05": {
-"rmse": null,
+"rmse": 4.28,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 4.28 > 2 m"
 },
 "hr_42p65_17p25": {
-"rmse": null,
+"rmse": 3.37,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.37 > 2 m"
 },
 "hr_42p65_17p45": {
-"rmse": null,
+"rmse": 4.21,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 4.21 > 2 m"
 },
 "hr_42p65_17p65": {
-"rmse": null,
+"rmse": 2.58,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.58 > 2 m"
 },
 "hr_42p65_17p85": {
-"rmse": null,
+"rmse": 3.79,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.79 > 2 m"
 },
 "hr_42p65_18p05": {
-"rmse": null,
+"rmse": 2.56,
 "st": "fail",
-"t": "2026-12-14T22:41:18Z",
-"try": 1,
-"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.56 > 2 m"
 },
 "hr_42p80_13p85": {
 "rmse": 4.4,
@@ -147,11 +147,11 @@
 "why": "RMSE 6.26 > 2 m"
 },
 "hr_42p80_16p65": {
-"rmse": 2.5,
+"rmse": 2.1,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.5 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.1 > 2 m"
 },
 "hr_42p80_16p85": {
 "rmse": 4.82,
@@ -161,11 +161,11 @@
 "why": "RMSE 4.82 > 2 m"
 },
 "hr_42p80_17p05": {
-"rmse": 2.76,
+"rmse": 2.09,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.76 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.09 > 2 m"
 },
 "hr_42p80_17p25": {
 "rmse": 3.4,
@@ -216,11 +216,11 @@
 "why": "RMSE 3.99 > 2 m"
 },
 "hr_42p95_15p85": {
-"rmse": 2.35,
+"rmse": 4.27,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.35 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 4.27 > 2 m"
 },
 "hr_42p95_16p05": {
 "rmse": 4.09,
@@ -244,11 +244,11 @@
 "why": "RMSE 4.4 > 2 m"
 },
 "hr_42p95_16p65": {
-"rmse": 2.83,
+"rmse": 2.18,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.83 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 2.18 > 2 m"
 },
 "hr_42p95_16p85": {
 "rmse": 3.26,
@@ -258,18 +258,18 @@
 "why": "RMSE 3.26 > 2 m"
 },
 "hr_42p95_17p05": {
-"rmse": 2.81,
-"st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.81 > 2 m"
+"rmse": 1.66,
+"st": "pass",
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": null
 },
 "hr_42p95_17p25": {
-"rmse": 2.11,
+"rmse": 3.89,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.11 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 3.89 > 2 m"
 },
 "hr_42p95_17p45": {
 "rmse": 5.47,
@@ -328,11 +328,11 @@
 "why": null
 },
 "hr_43p10_17p25": {
-"rmse": 2.48,
+"rmse": 4.88,
 "st": "fail",
-"t": "2026-12-14T20:40:51Z",
-"try": 1,
-"why": "RMSE 2.48 > 2 m"
+"t": "2026-12-20T17:53:34Z",
+"try": 2,
+"why": "RMSE 4.88 > 2 m"
 },
 "hr_43p25_13p65": {
 "rmse": 1.96,
