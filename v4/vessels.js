@@ -18,7 +18,7 @@ function num(v){ v=+v; return isFinite(v)?v:null; }
 function limOf(o){ var L={}; LIMK.forEach(function(k){ var v=o&&num(o[k]); L[k]=v!=null&&v>=0?v:LIMD[k]; }); if(o&&o.swellT10!=null&&num(o.swellT10)!=null) L.swellT10=num(o.swellT10); return L; }
 function minLim(a,b){ var o=Object.assign({},b||{},a||{}); LIMK.forEach(function(k){ var x=a&&num(a[k]), y=b&&num(b[k]); o[k]=x!=null&&y!=null?Math.min(x,y):(x!=null?x:y); }); return o; }
 function norm(v){ var o=Object.assign({},v); o.kind=KINDV.indexOf(o.kind)>=0?o.kind:'boat'; o.name=String(o.name||'').slice(0,40); o.limits=limOf(o.limits);
-  ['len','draft','cruise'].forEach(function(k){ if(o[k]!=null&&num(o[k])==null) delete o[k]; }); o.main=!!o.main; return o; }
+  ['len','draft','keel','cruise'].forEach(function(k){ if(o[k]!=null&&num(o[k])==null) delete o[k]; }); o.main=!!o.main; return o; }
 function list(){ return alive().slice().sort(function(a,b){ return (b.main?1:0)-(a.main?1:0)||String(a.name).localeCompare(String(b.name)); }); }
 function get(id){ return alive().filter(function(v){ return v.id===id; })[0]||null; }
 function main(){ var a=alive(), m=a.filter(function(v){ return v.main; }).sort(function(x,y){ return (+y._u||0)-(+x._u||0); })[0]; return m||a[0]||null; }
@@ -77,14 +77,63 @@ function absorb(strict){ if(mirroring) return false; try{
   if(g.hasBoat&&m.kind!=='shore'){ if(g.name!==w.name){ nv.name=g.name; ch=true; } if(g.model!==w.model){ nv.model=g.model; ch=true; } if(g.len!==w.len){ if(g.len==null) delete nv.len; else nv.len=g.len; ch=true; } }
   if(g.cruise!=null&&g.cruise!==w.cruise){ nv.cruise=g.cruise; ch=true; }
   var GL={wind:g.wind,gust:g.gust,wave:g.wave}, NL=limOf(m.limits);
-  LIMK.forEach(function(k){ if(GL[k]==null||GL[k]===NL[k]) return; if(!strict||GL[k]<NL[k]){ NL[k]=GL[k]; ch=true; } });
+  /* m-fishctx-boats (Dinos 20/12 19:03): μέσα σε ενεργή έξοδο, πιο χαλαρό όριο από τις σημερινές οθόνες (Όρια ασφαλείας) ΔΕΝ ισχύει τώρα·
+     κρατιέται για μετά την έξοδο (pend) και ο καθρέφτης γράφει πίσω τα όρια που ισχύουν. Αυστηρότερο όριο περνά αμέσως. */
+  var hold=!strict&&tripOn()&&inEffect(m.id), want=false;
+  LIMK.forEach(function(k){ if(GL[k]==null||GL[k]===NL[k]) return; if(hold&&GL[k]>NL[k]){ want=true; return; } if(!strict||GL[k]<NL[k]){ NL[k]=GL[k]; ch=true; } });
   nv.limits=NL;
+  if(want){ var pl=pendGet(), des={}; LIMK.forEach(function(k){ des[k]=GL[k]!=null?GL[k]:NL[k]; }); pl.lim={id:m.id,limits:des}; pendSet(pl); laterMsg(); }
+  else if(ch&&!strict){ var p1=pendGet(); if(p1.lim&&p1.lim.id===m.id){ delete p1.lim; pendSet(p1); } }
   if(ch) S().save(K,nv);
   var mc=mirrorMain(); return ch||mc; }catch(e){ return false; } }
 /* Σ4β: επαναφορά αντιγράφου. Νέο αντίγραφο (με σκάφη) → τα σκάφη επιστρέφουν (restoreRec)· παλιό → μετάβαση / μόνο αυστηρότερα όρια στο ★ */
 function restore(list){ var n=0; (Array.isArray(list)?list:[]).forEach(function(v){ if(v&&typeof v==='object'&&v.id){ var r=S().restoreRec(K,v); if(r==='restored'||r==='new') n++; } }); afterSync(); return n; }
-B.vessels={list:list,get:get,main:main,put:put,del:del,snapOf:snapOf,forTime:forTime,migrate:migrate,mirrorMain:mirrorMain,fromLocal:fromLocal,afterSync:afterSync,restore:restore,minLim:minLim,LID:LID};
+/* ---------- m-fishctx-boats (20/12/2026): βοηθητικά της οθόνης «Σκάφη» ----------
+   - Όρια πρώτης φοράς (Dinos 19/12 02:46, ενδεικτικά): καγιάκ ≤ 10/15 kn · 0,5 m, float tube ≤ 8/12 kn, ακτή κύμα ≤ 1,0 m. Ο χρήστης τα αλλάζει μόνο ο ίδιος.
+   - Κανόνας «μόνο αυστηρότερα σε έξοδο» (Dinos 20/12 19:03): όσο τρέχει έξοδος, αλλαγή ★ ή ορίων του σκάφους που ισχύει περνά ΑΜΕΣΩΣ μόνο
+     αν κανένα όριο δεν γίνεται πιο χαλαρό· αλλιώς κρατιέται (alkyon-vessels-pend, μόνο σε αυτό το κινητό) και εφαρμόζεται όταν τελειώσει η έξοδος. */
+var PEND='alkyon-vessels-pend', SHORE_ID='v_shore';
+var FIRST={boat:null,rib:null,kayak:{wind:10,gust:15,wave:0.5},float:{wind:8,gust:12,wave:0.5},shore:{wind:18,gust:28,wave:1.0}};
+function firstLimits(kind){ var f=FIRST[kind]; return f?Object.assign({},f):Object.assign({},LIMD); }
+function tripOn(){ try{ var s=ls.get('alkyon-safe',null); return !!(s&&s.active); }catch(e){ return false; } }
+function inEffect(id){ try{ var v=forTime(Date.now()); return !!(v&&v.id===id); }catch(e){ return false; } }
+function looserKeys(nl,ol){ return LIMK.filter(function(k){ return +nl[k]>+ol[k]; }); }
+function pendGet(){ var p=ls.get(PEND,null); return p&&typeof p==='object'&&!Array.isArray(p)?p:{}; }
+function pendSet(p){ if(p&&(p.main||p.lim)) ls.set(PEND,p); else ls.set(PEND,null); }
+function pending(){ var p=pendGet(); if(p.main&&!get(p.main)) delete p.main; if(p.lim&&!get(p.lim.id)) delete p.lim; return p; }
+var msgT=0;
+function laterMsg(){ clearTimeout(msgT); msgT=setTimeout(function(){ try{ if(B.toast) B.toast(B.T('Σε έξοδο ισχύουν αμέσως μόνο αυστηρότερα όρια. Τα νέα ισχύουν από την επόμενη έξοδο.','During a trip only stricter limits apply right away. The new ones apply from the next trip.')); }catch(e){} },60); }
+/* νέο σκάφος: είδος + όρια πρώτης φοράς· ποτέ ★ μόνο του (εκτός αν είναι το πρώτο) */
+function add(kind,name){ kind=KINDV.indexOf(kind)>=0?kind:'boat'; var first=!alive().length, v={kind:kind,name:String(name||''),limits:firstLimits(kind),main:first};
+  if(kind==='shore'){ var sh=alive().filter(function(x){ return x.kind==='shore'; })[0]; if(sh) return sh.id; if(!dead(SHORE_ID)) v.id=SHORE_ID; }
+  return put(v); }
+/* ★: 'now' = ισχύει αμέσως · 'later' = από την επόμενη έξοδο */
+function setMain(id){ var v=get(id); if(!v) return false; var cur=main(); if(cur&&cur.id===id){ var p0=pendGet(); if(p0.main){ delete p0.main; pendSet(p0); } return 'now'; }
+  if(tripOn()&&cur&&inEffect(cur.id)&&looserKeys(limOf(v.limits),limOf(cur.limits)).length){ var p=pendGet(); p.main=id; pendSet(p); return 'later'; }
+  var q=pendGet(); if(q.main){ delete q.main; pendSet(q); }
+  return put(Object.assign({},v,{main:true}))?'now':false; }
+/* όρια ενός σκάφους: 'now' · 'later' (τίποτα δεν άλλαξε τώρα) · 'part' (τα αυστηρότερα τώρα, τα χαλαρότερα μετά την έξοδο) */
+function setLimits(id,L){ var v=get(id); if(!v) return false; var old=limOf(v.limits), want=limOf(Object.assign({},old,L)), p=pendGet();
+  if(!(tripOn()&&inEffect(id))||!looserKeys(want,old).length){ if(p.lim&&p.lim.id===id){ delete p.lim; pendSet(p); } return put(Object.assign({},v,{limits:want}))?'now':false; }
+  var now=Object.assign({},want), ch=false; LIMK.forEach(function(k){ now[k]=Math.min(want[k],old[k]); if(now[k]!==old[k]) ch=true; });
+  p.lim={id:id,limits:want}; pendSet(p); if(ch) put(Object.assign({},v,{limits:now})); return ch?'part':'later'; }
+/* τέλος εξόδου (ή άνοιγμα εφαρμογής χωρίς έξοδο): ό,τι κρατήθηκε εφαρμόζεται */
+function applyPending(){ if(tripOn()) return false; var p=pendGet(); if(!p.main&&!p.lim) return false; ls.set(PEND,null); var ch=false;
+  try{ if(p.lim){ var v=get(p.lim.id); if(v){ put(Object.assign({},v,{limits:limOf(Object.assign({},limOf(v.limits),p.lim.limits))})); ch=true; } }
+    if(p.main){ var m=get(p.main); if(m&&!m.main){ put(Object.assign({},m,{main:true})); ch=true; } } }catch(e){}
+  return ch; }
+/* ακύρωση εκκρεμότητας (what: 'main' | 'lim' | τίποτα = όλα) */
+function cancelPending(what){ var p=pendGet(); if(!what||what==='main') delete p.main; if(!what||what==='lim') delete p.lim; pendSet(p); return true; }
+/* ποιο γίνεται ★ αν σβηστεί το id (ίδιος κανόνας με το del) — για να το γράφει η επιβεβαίωση διαγραφής */
+function nextMain(id){ var v=get(id); if(!v||!v.main) return null; return alive().filter(function(x){ return x.id!==id; })[0]||null; }
+/* αλλαγή είδους σε καγιάκ / float tube: ποια όρια του σκάφους είναι πιο χαλαρά από τα όρια πρώτης φοράς του νέου είδους (η οθόνη ρωτά· ποτέ αυτόματα) */
+function looserThanFirst(id,kind){ var v=get(id), f=FIRST[kind]; if(!v||!f||kind==='shore') return []; return looserKeys(limOf(v.limits),f); }
+/* διαγραφή από την οθόνη: true · 'last' (το τελευταίο δεν σβήνεται) · 'trip' (είναι το σκάφος της εξόδου που τρέχει: θα άλλαζε τα όρια μέσα στην έξοδο) */
+function canDel(id){ if(!get(id)) return false; if(alive().length<=1) return 'last'; if(tripOn()&&inEffect(id)) return 'trip'; return true; }
+B.vessels={list:list,get:get,main:main,put:put,del:del,snapOf:snapOf,forTime:forTime,migrate:migrate,mirrorMain:mirrorMain,fromLocal:fromLocal,afterSync:afterSync,restore:restore,minLim:minLim,LID:LID,
+  add:add,canDel:canDel,cancelPending:cancelPending,nextMain:nextMain,looserThanFirst:looserThanFirst,setMain:setMain,setLimits:setLimits,firstLimits:firstLimits,pending:pending,applyPending:applyPending,tripOn:tripOn,inEffect:inEffect,limOf:limOf,KINDS:KINDV.slice(),SHORE_ID:SHORE_ID};
 /* πρώτο φόρτωμα: μετάβαση και καθρέφτης (χωρίς να αλλάζει τιμές που υπάρχουν) */
-try{ migrate(); fromLocal(); }catch(e){}
+try{ migrate(); fromLocal(); applyPending(); }catch(e){}
+try{ if(B.on) B.on('tripend',function(){ setTimeout(function(){ try{ applyPending(); }catch(e){} },0); }); }catch(e){}
 window.addEventListener('alkyon-limits',function(){ try{ fromLocal(); }catch(e){} });
 })();

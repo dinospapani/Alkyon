@@ -119,7 +119,10 @@ function mineTab(page){
   /* 1.14.35: ο Οδηγός πήγε στο Ημερολόγιο (📖), στη λεπτομέρεια ψαριού, στον χάρτη και στη Βοήθεια */
   page.append(group(T('Εξοπλισμός και συσκευές','Gear and devices'),[
     row('tackle',T('Εξοπλισμός','Tackle'),n?n+' '+(n===1?T('κομμάτι','item'):T('κομμάτια','items')):T('Καλάμια, μουλινέ, τεχνητά, ψαροντούφεκα','Rods, reels, lures, spearguns'),'#tackle'),
-    row('boat',T('Σκάφος','Boat'),bn||T('Κινητήρας, συντήρηση, λήξεις, μπαταρίες','Engine, maintenance, expiries, batteries'),'#boat'),
+    /* m-fishctx-boats (20/12/2026): «Σκάφη (N)» → λίστα σκαφών (vessels-view.js)· το ★ ανοίγει το #boat όπως πριν */
+    B.vessels&&B.fishCtx?(function(){ var vs=B.vessels.list().filter(function(v){ return v.kind!=='shore'; }), vm=B.vessels.main(), v1=vm&&vm.kind!=='shore'?vm:vs[0], n1=v1?((v1.name||'').trim()||B.fishCtx.label(v1.kind,EN,true)):'';
+      return row('boat',B.fishCtx.label('boatsN',EN,false,{n:vs.length}),v1?(v1.main?'★ ':'')+n1+(vs.length>1?' · +'+(vs.length-1):''):T('Σκάφος, φουσκωτό, καγιάκ, float tube','Boat, RIB, kayak, float tube'),null,function(){ B.loadScripts(['vessels-view.js']).then(function(){ B.vesselsView.open(function(){ setTimeout(draw,50); }); }).catch(function(){ location.hash='#boat'; }); }); })()
+      :row('boat',T('Σκάφος','Boat'),bn||T('Κινητήρας, συντήρηση, λήξεις, μπαταρίες','Engine, maintenance, expiries, batteries'),'#boat'),
     /* v31z552 */ B.garmin?row('watch',T('Ρολόι (Garmin, Apple Watch, Wear OS)','Watch (Garmin, Apple Watch, Wear OS)'),B.garmin.code()?T('Συνδεδεμένο ✓','Linked ✓'):T('Πρόγνωση, πίεση και καταγραφή ψαριού στο ρολόι','Forecast, pressure and catch logging on the watch'),null,function(){ B.garmin.sheet(); }):null,
     /* rod-key (1.14.213): κουμπί Bluetooth / ένταση = ψάρι σε έξοδο */ B.rodKey?row('rodkey',T('Κουμπί Bluetooth','Bluetooth button'),B.rodKey.on()?T('Ενεργό ✓ · 1× ψάρι, 2× χάθηκε','On ✓ · 1× fish, 2× lost'):T('Ψάρι με ένα πάτημα, χωρίς να πιάσεις το κινητό','Log a fish with one press, phone in your pocket'),null,function(){ B.rodKey.sheet(); }):null,
     B.sounder?row('sounder',T('Βυθόμετρο','Sounder'),B.sounder.summary(),null,function(){ B.sounder.sheet(); }):null].concat(importRows()).filter(Boolean)));
