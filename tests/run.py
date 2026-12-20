@@ -1456,9 +1456,9 @@ with sync_playwright() as p:
       o.loaded=Object.keys(window.TACKLE_LIB_K||{}).join(); const nm=sh.querySelector('.tksw input'); nm.focus(); nm.value='real fish 2.5'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(300);
       const opt=[...sh.querySelectorAll('.tksgo')]; o.sug=opt.map(x=>x.textContent); const hit=opt.find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300);
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file]),textarea')]; /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */ o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
-      return o; }""")
+      o.lcard=!!sh.querySelector('.lcard')&&!sh.querySelector('.lcard').hidden; /* m-tk-form (δηλωμένη αλλαγή test): στο τεχνητό από τη Βιβλιοθήκη το μήνυμα «Συμπληρώθηκαν…» αντικαταστάθηκε από την κάρτα Βιβλιοθήκης (ChatGPT P2) */ return o; }""")
     # m-tk-data (δηλωμένη αλλαγή test): η σειρά ΑΙΤΗΣΕΩΝ μένει αυστηρή (req)· η σειρά ΟΛΟΚΛΗΡΩΣΗΣ (loaded) εξαρτάται από το δίκτυο (flaky και στο main, 1/4) → ίδιο σύνολο
-    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and sorted(r['loaded'].split(','))==['lure','rod'] and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and sorted(r['loaded'].split(','))==['lure','rod'] and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and (r['msg'] or r.get('lcard')) and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
     for lg,vw,vh in (('el',390,844),('en',360,640)):
         c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
@@ -1470,13 +1470,13 @@ with sync_playwright() as p:
           o.chips=[...br.querySelectorAll('.tkbrc .chip')].length; o.cards=br.querySelectorAll('.tkbrk').length; o.wide=document.documentElement.scrollWidth>innerWidth||br.scrollWidth>br.clientWidth+1;
           br.querySelector('.tkbrc .chip[data-c=egi]').click(); const bs=br.querySelector('.tkbrf select'); bs.value='DTD'; bs.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
           o.imgs=br.querySelectorAll('.tkbrk img').length; br.querySelector('.tkbrk').click(); await W(200); o.det=!br.querySelector('.tkbrd').hidden&&!!br.querySelector('.tkbrbig img');
-          br.querySelector('.tkbrok').click(); await W(600); o.name=sh.querySelector('.tksw input').value; o.kind=[...sh.querySelectorAll('select')].some(x=>x.value==='egi'); o.msg=sh.querySelector('p.sub[role=status]').textContent;
+          br.querySelector('.tkbrok').click(); await W(600); o.name=sh.querySelector('.tksw input').value; o.kind=[...sh.querySelectorAll('select')].some(x=>x.value==='egi'); o.msg=sh.querySelector('p.sub[role=status]').textContent; o.lcard=!sh.querySelector('.lcard').hidden; /* m-tk-form (δηλωμένη αλλαγή test): η κάρτα Βιβλιοθήκης αντί για το μήνυμα */
           set('reel'); await W(200); sh.querySelector('.tkbrbtn').click(); await W(1500); br=top(); o.reel=[...br.querySelectorAll('.tkbrc .chip')].map(x=>x.getAttribute('data-c')).filter(Boolean).join();
           br.querySelector('.tkbrc .chip[data-c=elec]').click(); await W(150); o.elec=[...br.querySelectorAll('.tkbrk b')].map(x=>x.textContent).join('|');
           br.querySelector('header .iconbtn:last-child').click(); await W(500); set('set'); await W(100); o.setHidden=sh.querySelector('.tkbrw').hidden; set('gun'); await W(100); o.gunHidden=sh.querySelector('.tkbrw').hidden;
           return o; }""", lg=='en')
         check('Εξοπλισμός ('+lg+'): Περιήγηση βιβλιοθήκης: κατηγορία, μάρκα, κάρτα με φωτογραφία DTD, «Αυτό είναι» συμπληρώνει, μηχανισμοί ανά τύπο, χωρά σε '+str(vw)+'×'+str(vh),
-              r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'])
+              r['stack'] and r['chips']>=10 and r['cards']==40 and not r['wide'] and r['imgs']>0 and r['det'] and r['name'].startswith('DTD ') and r['kind'] and ('Check them' in r['msg'] or 'Έλεγξέ τα' in r['msg'] or r.get('lcard'))
               and r['reel']=='spin,bait,conv,elec,other' and 'Tanacom' in r['elec'] and r['setHidden'] and r['gunHidden'] and not pg._errs, [r,pg._errs]); c.close()
     # brand-az (Dinos 2/12 20:36): μάρκες A→Z, χωρίς ελληνικές λέξεις ως «μάρκες» στα αγγλικά («No brand», «Handmade» στο τέλος), Lemax σωστά
     c=b.new_context(viewport={'width':384,'height':832},service_workers='block'); c.add_init_script(init(lang='en')); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
@@ -5231,7 +5231,7 @@ with sync_playwright() as p:
         c=ctx(b); c.add_init_script("if(!sessionStorage.__la){sessionStorage.__la=1;localStorage.setItem('alkyon-lang',%s);}"%json.dumps(lang))
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(3000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const o={}; [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900);
-          const sh=[...document.querySelectorAll('.sheet.on')].pop(); sh.querySelector('.tkpk[data-v=lure]').click(); await W(700); const kg=sh.querySelectorAll('.tkpickw')[1];
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(); sh.querySelector('.tkpk[data-v=lure]').click(); await W(700); const kg=sh.querySelectorAll('.tkpickw')[1]; { const ab=kg.querySelector('.tkpsel.tkpask .tkpchg'); if(ab){ ab.click(); await W(200); } } /* m-tk-form (δηλωμένη αλλαγή test): χωρίς είδος το πλέγμα ξεκινά μαζεμένο «Τι τεχνητό είναι; · Διάλεξε ›» (ChatGPT P1) */
           const vis=()=>[...kg.querySelectorAll('.tkpk')].filter(x=>x.offsetParent!==null).length;
           const ch=[...kg.querySelectorAll('.tkchips .chip')]; o.chips=ch.map(x=>x.innerText.replace(/\s+/g,' ').trim()); o.on0=(kg.querySelector('.tkchips .chip.on')||{}).dataset?.f; o.all=vis(); o.h=Math.min(...ch.map(x=>x.getBoundingClientRect().height));
           ch[4].click(); await W(200); o.tr=vis(); o.trK=[...kg.querySelectorAll('.tkpk')].filter(x=>x.offsetParent!==null).map(x=>x.dataset.v).join(','); o.hd=[...kg.querySelectorAll('.tkgh')].filter(x=>!x.hidden).length;
