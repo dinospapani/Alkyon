@@ -5628,6 +5628,22 @@ with sync_playwright() as p:
     check('m-fishctx-data: «Παλιά ρίψη»: att = δική της έξοδος g…, εγγραφή gear, ψάρια Ιδιωτικά με gt',
           r and r['past']==[True,True,True] and r['pastBite']==['net','Δίχτυ',True], r)
     check('m-fishctx-data: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-fishctx-catch: «Ποτάμι» στο «Ψάρεμα» = prof lake + water river (Σ1), επεξεργασία και επιστροφή σε Λίμνη')
+    c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#log'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      const save=async(s)=>{ s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900); const q=top(); if(q&&q!==s){ const y=[...q.querySelectorAll('button')].find(x=>/Ναι|Yes/.test(x.textContent)); if(y){ y.click(); await W(700); } } };
+      AK.biteForm(); await W(900); let s=top(); o.opts=[...s.querySelectorAll('select.bfpfs option')].map(x=>x.value);
+      const i=s.querySelector('.spwrap input'); i.value='Πέστροφα'; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+      s.querySelector('.nctab[data-v=gear]').click(); await W(200); let sel=s.querySelector('select.bfpfs'); sel.value='river'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+      await save(s); let f=AK.store.raw('bites').filter(x=>x.species==='Πέστροφα').pop()||{}; o.n=[f.prof,f.water,f.env,f.ctxSource];
+      AK.closeSheet(); await W(300); AK.biteForm(AK.store.get('bites',f.id)); await W(900); s=top(); sel=s.querySelector('select.bfpfs'); o.ed=sel&&sel.value;
+      s.querySelector('.nctab[data-v=gear]').click(); await W(200); sel.value='lake'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400); await save(s);
+      f=AK.store.get('bites',f.id)||{}; o.back=[f.prof,f.water==null?null:f.water,f.env==null?null:f.env];
+      return o; }""")
+    check('m-fishctx-catch: «Ψάρεμα» έχει 5 επιλογές (Βάρκα, Στεριά, Λίμνη, Ποτάμι, Ψαροντούφεκο)', r and r['opts']==['boat','shore','lake','river','spear'], r)
+    check('m-fishctx-catch: νέο ψάρι στο Ποτάμι → prof lake, water river, env fresh, ctxSource user', r and r['n']==['lake','river','fresh','user'], r)
+    check('m-fishctx-catch: επεξεργασία δείχνει «Ποτάμι»· αλλαγή σε Λίμνη σβήνει το water river', r and r['ed']=='river' and r['back']==['lake',None,None], r)
+    check('m-fishctx-catch: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
     import datetime as _dtp
