@@ -62,7 +62,13 @@ function loadIndex(){
     .catch(function(){ IDXP=null; IDXJ=null; return null; });
   return IDXP;
 }
-function hasTile(key){ return !!(IDXJ&&IDXJ.tiles.indexOf('cx_'+key)>=0); }
+/* m-wave-1a #5 (review ChatGPT 0e63501): ενσωματωμένη λίστα των πλακιδίων (ίδια με το cx_index.json — το test m-wave-1a το ελέγχει).
+   Πριν, όσο το cx_index.json δεν είχε φορτώσει (ή αν απέτυχε), το hasTile έδινε false και η ακτή κρινόταν σαν «χωρίς κάλυψη» (🟢 από το μοντέλο).
+   Τώρα η κάλυψη είναι γνωστή και χωρίς δίκτυο. */
+var MAN='N34E023,N34E024,N34E025,N34E026,N34E032,N34E033,N34E034,N35E023,N35E024,N35E025,N35E026,N35E027,N35E028,N35E032,N35E033,N35E034,N36E021,N36E022,N36E023,N36E024,N36E025,N36E026,N36E027,N36E028,N36E029,N37E020,N37E021,N37E022,N37E023,N37E024,N37E025,N37E026,N37E027,N37E028,N38E020,N38E021,N38E022,N38E023,N38E024,N38E025,N38E026,N38E027,N39E019,N39E020,N39E021,N39E022,N39E023,N39E024,N39E025,N39E026,N40E019,N40E022,N40E023,N40E024,N40E025,N40E026,N40E027,N40E028,N40E029,N41E019,N41E027,N41E028,N41E029'.split(',');
+function hasTile(key){ return IDXJ?IDXJ.tiles.indexOf('cx_'+key)>=0:MAN.indexOf(key)>=0; }
+/* κατάσταση πλακιδίου: 'none' (χωρίς κάλυψη) · 'loading' · 'ok' · 'error' (απέτυχε· ξαναδοκιμάζει μετά από 60″) */
+function tileState(key){ if(!hasTile(key)) return 'none'; var o=TL[key]; return !o?'loading':o.st==='ok'?'ok':o.st==='loading'?'loading':'error'; }
 function rle(s,n,cb){ var i=0,pos=0,on=0; while(i<s.length&&pos<n){ var v=0,sh=0,b; do{ b=s.charCodeAt(i++); v|=(b&127)<<sh; sh+=7; }while(b&128&&i<s.length); if(on) cb(pos,Math.min(n,pos+v)); pos+=v; on^=1; } return pos===n; }
 function bytes(b64){ var s=atob(b64), a=new Uint8Array(s.length); for(var i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a; }
 function decodeTile(j){
@@ -148,9 +154,9 @@ function conservative(cl,inp,r){ r=r||spot(cl,inp); var v=r.hiRaw!=null?r.hiRaw:
 /* «κοντά σε ακρωτήριο»: κοντά στην ακτή (≤ 3 km), το swell κλείνεται, αλλά ±40° από την κατεύθυνσή του η θάλασσα είναι ανοιχτή (κάμψη γύρω από άκρη) */
 function capeNear(cl,dir){ if(dir==null||distKm(cl)>3) return false; var f0=fetchKm(cl,dir); if(f0>=30) return false; return fetchKm(cl,dir-40)>=60||fetchKm(cl,dir+40)>=60; }
 /* τα πλακίδια υπάρχουν μόνο για Κύπρο/Ελλάδα: φόρτωσε (αν χρειάζεται) και δώσε το κελί */
-function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.floor(lat),Math.floor(lon)); if(!hasTile(k)) return null; return loadTile(k).then(function(){ return cellAt(lat,lon); }); }); }
+function cellLoad(lat,lon){ return loadIndex().then(function(){ var k=tkey(Math.floor(lat),Math.floor(lon)); if(!hasTile(k)) return null; /* m-wave-1a #5: αν απέτυχε το index, κρίνει η ενσωματωμένη λίστα */ return loadTile(k).then(function(){ return cellAt(lat,lon); }); }); }
 
 root.AlkyonSeaCore={STEP:STEP,ALG:ALG,TL:TL,hsWind:hsWind,tpWind:tpWind,swellOpen:swellOpen,clamp01:clamp01,LV:LV,BOUNDS:BOUNDS,GS:GS,grad:grad,levelOf:levelOf,adiff:adiff,
-  pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
+  pad:pad,tkey:tkey,loadIndex:loadIndex,hasTile:hasTile,tileState:tileState,MAN:MAN,rle:rle,bytes:bytes,decodeTile:decodeTile,loadTile:loadTile,tileAt:tileAt,cellAt:cellAt,qkm:qkm,fetchKm:fetchKm,
   swellExpo:swellExpo,fetchEff:fetchEff,distKm:distKm,depthM:depthM,spot:spot,conservative:conservative,capeNear:capeNear,cellLoad:cellLoad};
 })(typeof window!=='undefined'?window:globalThis);
