@@ -1,4 +1,6 @@
 # Alkyon · deploy των Supabase Edge Functions (quick-processor / watch) από το CI — m-edge-ci (Dinos 15/12 17:36 «όπως προτείνεις»).
+# m-wave-1b (Dinos 20/12 15:47 «Ναι», εξαίρεση στον κανόνα «μόνο η Κύρια αλλάζει workflows»): τρίτη επιλογή «vf-collect» (συλλέκτης επαλήθευσης
+#   προγνώσεων, αυτόνομο αρχείο vf-collect-index.ts). Το «both» μένει quick-processor + watch· το vf-collect ανεβαίνει ΜΟΝΟ όταν επιλεγεί ρητά.
 # ΜΟΝΟ με το χέρι (Actions › «Alkyon edge deploy» › Run workflow), ποτέ σε push. Χρειάζεται το GitHub secret SUPABASE_ACCESS_TOKEN.
 # Πριν: το SHA είναι στο main · «Alkyon tests» πράσινο για αυτό το SHA · build_edge.py --check.
 # Μετά: η function δίνει στο ?build το αποτύπωμα του αρχείου του SHA (tools/edge-build.py)· αλλιώς κόκκινο.
@@ -10,7 +12,7 @@ on:
       target:
         description: 'Ποια function'
         type: choice
-        options: [quick-processor, watch, both]
+        options: [quick-processor, watch, both, vf-collect]
         default: quick-processor
       sha:
         description: 'Πλήρες SHA του main (κενό = το τελευταίο main)'
@@ -56,6 +58,7 @@ jobs:
       - name: Προηγούμενη έκδοση (για επιστροφή)
         run: |
           for f in quick-processor watch; do echo "$f πριν: $(curl -fsS "$BASE/$f?build=1" || echo '?')"; done
+          [ "${{ inputs.target }}" = vf-collect ] && echo "vf-collect πριν: $(curl -fsS "$BASE/vf-collect?build=1" || echo '? (πρώτο deploy)')" || true
       - name: Deploy
         run: |
           [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Λείπει το GitHub secret SUPABASE_ACCESS_TOKEN"; exit 1; }
@@ -68,6 +71,7 @@ jobs:
             npx --yes supabase@2 functions deploy "$fn" --project-ref "$PROJECT" --no-verify-jwt --use-api; }
           [ "$T" = quick-processor -o "$T" = both ] && dep quick-processor quick-processor-index.ts
           [ "$T" = watch -o "$T" = both ] && dep watch watch-edge-index.ts
+          [ "$T" = vf-collect ] && dep vf-collect vf-collect-index.ts
           true
       - name: Έλεγχος build-sha (τρέχει ο σωστός κώδικας;)
         run: |
@@ -77,4 +81,5 @@ jobs:
             if [ "$got" = "$want" ]; then echo "✅ $fn τρέχει $want (${{ steps.sha.outputs.sha }})"; else echo "::error::$fn: περίμενα $want, τρέχει '$got'"; ok=0; fi; }
           [ "$T" = quick-processor -o "$T" = both ] && chk quick-processor quick-processor-index.ts
           [ "$T" = watch -o "$T" = both ] && chk watch watch-edge-index.ts
+          [ "$T" = vf-collect ] && chk vf-collect vf-collect-index.ts
           [ $ok = 1 ]
