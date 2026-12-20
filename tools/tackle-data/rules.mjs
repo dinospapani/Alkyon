@@ -161,3 +161,65 @@ export function enName(name) {
   const s = out.map((u) => u.t).join(' ').replace(/\s{2,}/g, ' ').replace(/\(\s*\)/g, '').replace(/\s+([),])/g, '$1').trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/* ---------- 3. ένωση μαρκών (m-tk-data, Dinos 19/12 23:06 «Ναι» στη λίστα claude/alkyon-m-tk-form-brands-2026-12-19.md) ----------
+   Ίδια εταιρεία γραμμένη με δύο τρόπους → μία μάρκα. Αν το όνομα του μοντέλου ξαναγράφει τη μάρκα στην αρχή
+   («Hot's» · «Hots Y2 80 g»), η επανάληψη φεύγει. Angel: οι γραμμές «Angel» · «Lures Sharp Jig 40g» είναι κομμένο
+   «Angel Lures» → μάρκα «Angel Lures», όνομα «Sharp Jig 40g» (το πλήρες κείμενο μάρκα + όνομα μένει ίδιο). */
+export const BRAND_MERGE = { 'Penn': 'PENN', 'Duo': 'DUO', 'Deep Liner': 'Deepliner', "Hot's": 'Hots', 'Zip Bait': 'ZipBaits', 'Maria Japan': 'Maria' };
+const bz = (s) => String(s || '').toLowerCase().replace(/['’\s.-]/g, '');
+export function mergeBrand(r) {
+  let to = BRAND_MERGE[r[1]], name = r[2];
+  if (r[1] === 'Angel' && /^Lures\s+\S/.test(name)) { to = 'Angel Lures'; name = name.replace(/^Lures\s+/, ''); }
+  if (!to) return null;
+  /* η μάρκα στην αρχή του ονόματος (σε οποιαδήποτε γραφή) φεύγει */
+  const m = /^(\S+(?:\s+\S+)?)\s+(.+)$/.exec(name);
+  if (m) { const w = m[1].split(/\s+/); for (const n of [w.length, 1]) { const pre = w.slice(0, n).join(' '); if (bz(pre) === bz(to) || bz(pre) === bz(r[1]) || bz(pre) === bz(to) + 's' || bz(pre) + 's' === bz(to)) { name = name.slice(pre.length).trim(); break; } } }
+  const d = r[3] ? { ...r[3] } : null;
+  if (d && typeof d.model === 'string') d.model = (to + ' ' + name).trim();
+  return d ? [r[0], to, name, d] : [r[0], to, name];
+}
+
+/* ---------- 4. σειρά → μοντέλα (`ser`), m-tk-data ----------
+   Μοντέλο τεχνητού ανήκει σε σειρά της ίδιας μάρκας όταν οι λέξεις της σειράς υπάρχουν με τη σειρά τους μέσα στο όνομα
+   (χωρίς ' και -)· αν ταιριάζουν πολλές, κερδίζει η σειρά με τις περισσότερες λέξεις (μέτρηση 19/12: 52/91 σειρές, 0 διπλά). */
+export const SER_EXCL = { 'Rapala|Scatter Rap Tail Dancer': 1 }; /* είναι Scatter Rap, όχι Tail Dancer */
+const stok = (s) => String(s || '').toLowerCase().replace(/['’-]/g, '').split(/\s+/).filter(Boolean);
+const subseq = (need, have) => { let i = 0; for (const w of have) { if (w === need[i]) i++; if (i === need.length) return true; } return need.length === 0; };
+export const isSeries = (r) => r[0] === 'lure' && r[3] && /^(σειρά|series)(\s|$)/.test(r[3].spec || ''); /* «σειρά · …» και «σειρά egi (…)» */
+export function seriesOf(rows) { /* rows: el γραμμές · επιστρέφει Map δείκτης-μοντέλου → όνομα σειράς */
+  const byBrand = new Map(), out = new Map();
+  rows.forEach((r) => { if (!isSeries(r)) return; const a = byBrand.get(r[1]) || []; a.push({ n: r[2], t: stok(r[2]) }); byBrand.set(r[1], a); });
+  rows.forEach((r, i) => {
+    if (r[0] !== 'lure' || isSeries(r) || SER_EXCL[r[1] + '|' + r[2]]) return;
+    const ss = byBrand.get(r[1]); if (!ss) return; const t = stok(r[2]); let best = null;
+    for (const s of ss) if (s.t.length && subseq(s.t, t) && (!best || s.t.length > best.t.length)) best = s;
+    if (best) out.set(i, best.n);
+  });
+  return out;
+}
+
+/* ---------- 5. μέγεθος καλαμαριέρας `se` και μήκος `l` (mm), m-tk-data ----------
+   `se`: egi/trsq · από «#3.0»/«#3» στο όνομα ή στο spec («size #3.0»), αλλιώς ο αριθμός 1.5–4.5 (βήμα 0.5) στο τέλος
+   του ονόματος («DTD Pirka 1.5»). Το όνομα ΔΕΝ αλλάζει (τα αποθηκευμένα κομμάτια ταιριάζουν ακόμα με το κείμενο).
+   `l`: μόνο ρητό «70 mm» / «7 cm» (μία τιμή, όχι εύρος σειράς). */
+const SE_OK = (n) => n >= 1.5 && n <= 4.5 && Math.abs(n * 2 - Math.round(n * 2)) < 1e-9;
+export function sizeOf(r) {
+  const d = r[3] || {}, k = d.kind || '', out = {};
+  if (r[0] !== 'lure' || isSeries(r) || /^(σειρά|series)(\s|$)/.test(d.spec || '')) return null; /* και «σειρά floating (…)»: πολλά μεγέθη */
+  if (k === 'egi' || k === 'trsq') {
+    const txt = r[2] + ' · ' + (d.spec || '');
+    /* «#3.8», «size #1.8», «size 1.5B»: κάθε δέκατο 1.0–5.0 · σκέτος αριθμός στο τέλος του ονόματος μόνο σε βήμα 0.5 */
+    let m = /#\s?(\d(?:[.,]\d)?)(?!\s*\/)(?!\d)/.exec(txt) || /(?:size|μέγεθος)\s*#?\s?(\d(?:[.,]\d)?)(?![\d.,])/i.exec(txt), n = m ? parseFloat(m[1].replace(',', '.')) : NaN;
+    if (m && n >= 1 && n <= 5) out.se = n; /* και τα μικρά 1.0/1.3 (DTD, Yamashita) */
+    else if ((m = /(?:^|\s)(\d[.,][05])\s*$/.exec(r[2])) && SE_OK(n = parseFloat(m[1].replace(',', '.')))) out.se = n;
+  }
+  const sp = String(d.spec || '') + ' · ' + r[2];
+  if (!/[–-]\s?\d+(?:[.,]\d+)?\s?mm|\d\s*\/\s*\d+(?:[.,]\d+)?\s?mm|\/\s*\d+\s*$/.test(d.spec || '') && !/^σειρά/.test(d.spec || '')) { /* όχι εύρη και λίστες μεγεθών */
+    let m = /(?:^|[^\d.,])(\d{2,3}(?:[.,]\d)?)\s?mm\b/i.exec(sp);
+    if (m) out.l = parseFloat(m[1].replace(',', '.'));
+    else if ((m = /(?:^|[^\d.,])(\d{1,2}(?:[.,]\d)?)\s?cm\b/i.exec(sp))) out.l = Math.round(parseFloat(m[1].replace(',', '.')) * 10);
+    if (out.l != null && !(out.l >= 15 && out.l <= 600)) delete out.l;
+  }
+  return Object.keys(out).length ? out : null;
+}
