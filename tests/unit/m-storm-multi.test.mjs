@@ -37,3 +37,6 @@ test('stWhere με τις πραγματικές συναρτήσεις: παρ�
   const run = (a, b) => { const c = { W: { s: 8, e: 10 }, D: 'd', WXS: { first: { hr: a }, last: { hr: b } } }; vm.createContext(c); vm.runInContext(m, c); return c.stWhere(); };
   assert.equal(run(10, 11), 'in'); assert.equal(run(11, 12), 'ret'); assert.equal(run(13, 13), 'out');
 });
+test('review 7de8d12: στην επιστροφή αλλάζει ο ΤΙΤΛΟΣ (φαίνεται χωρίς «+N»)', () => {
+  assert.match(R('v4/forecast-view.js'), /t:\(stWhere\(\)==='ret'\?T\('Πιθανή καταιγίδα κατά την επιστροφή · ','Possible thunderstorm on your way back · '\)/);
+});
