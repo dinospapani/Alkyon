@@ -22,7 +22,7 @@ function mTxt(x,d){ return B.num(x,d==null?1:d).replace(/[.,]0$/,'')+' m'; }
 function wTxt(kn){ var U=window.AlkyonUnits; try{ var p=U&&U.windP?U.windP(kn):null; if(p) return p[0]+' '+p[1]+(p[1]!=='kn'?' ('+Math.round(kn)+' kn)':''); }catch(e){} return Math.round(kn)+' kn'; }
 function wvTxt(m){ var U=window.AlkyonUnits; try{ if(U&&U.wave) return U.wave(m); }catch(e){} return B.num(m,1)+' m'; }
 /* P2 ChatGPT (Dinos 20/12 20:30 «Κάν' τα όλα»): και οι ριπές στην περίληψη· σε κόμβους, όπως ορίζονται τα όρια */
-function limLine(v){ var L=V.limOf(v.limits); if(v.kind==='shore') return T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); return T('Άνεμος ','Wind ')+Math.round(L.wind)+' · '+T('ριπές ','gusts ')+Math.round(L.gust)+' kn · '+T('κύμα ','waves ')+wvTxt(L.wave); }
+function limLine(v){ var L=V.limOf(v.limits); if(v.kind==='shore') return T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); return T('Άνεμος ','Wind ')+Math.round(L.wind)+' · '+T('ριπές ','gusts ')+Math.round(L.gust)+' kn · '+wvTxt(L.wave).replace(' ','\u00a0'); }   /* χωρίς τη λέξη «κύμα»: χωρά σε μία γραμμή στα 360 px */
 function limFull(L){ return T('άνεμος ≤ ','wind ≤ ')+wTxt(L.wind)+', '+T('ριπές ≤ ','gusts ≤ ')+wTxt(L.gust)+', '+T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); }
 function boats(){ return V.list().filter(function(v){ return v.kind!=='shore'; }); }
 function shoreRec(){ return V.list().filter(function(v){ return v.kind==='shore'; })[0]||null; }
