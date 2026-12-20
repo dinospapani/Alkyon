@@ -124,3 +124,11 @@ $P -f "$ROOT/sql/2026-12-19-safety-grace-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-19-safety-grace-rollback.sql" >/dev/null   # idempotent
 $P -t -A -c "select case when not exists (select 1 from information_schema.columns where table_name = 'safety_trips' and column_name = 'grace_min') then 'ok   safety-grace rollback removes the column' else 'FAIL: safety-grace rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-19-safety-grace.sql" >/dev/null
+# 20/12/2026 m-wave-1b: πίνακες επαλήθευσης προγνώσεων (vf_*) — ΔΕΝ έχει εφαρμοστεί στην παραγωγή
+$P -f "$ROOT/sql/2026-12-20-wave-verif.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-20-wave-verif.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/wave-verif.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-20-wave-verif-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-20-wave-verif-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when (select count(*) from pg_tables where schemaname = 'public' and tablename like 'vf\_%') = 0 and to_regprocedure('public.vf_db_mb()') is null and to_regprocedure('public.vf_clean()') is null then 'ok   wave-verif rollback removes tables and functions' else 'FAIL: wave-verif rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-20-wave-verif.sql" >/dev/null
