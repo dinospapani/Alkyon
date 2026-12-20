@@ -143,7 +143,7 @@ def groups(lines, common, secs):
     return list(out.values()), pre
 
 
-def plan(n):
+def plan(n, only=None):
     lines = load()
     common, secs, summary = sections(lines)
     tm = json.load(open(TIMES, encoding='utf-8')) if os.path.exists(TIMES) else {}
@@ -152,6 +152,8 @@ def plan(n):
         return tm.get(s['title'][:40], DEFAULT_SEC)
 
     gs, pre = groups(lines, common, secs)
+    if only is not None:   # m-ci-speed-c (σημείο 5): μόνο οι ομάδες με τουλάχιστον μία επιλεγμένη ενότητα (ολόκληρη η ομάδα, για τα κοινά ονόματα)
+        gs = [g for g in gs if any(only(secs[k]['title']) for k in g)]
     gs.sort(key=lambda g: -sum(dur(secs[k]) for k in g))
     bins = [[0, []] for _ in range(n)]
     for g in gs:
@@ -161,17 +163,26 @@ def plan(n):
     return lines, common, secs, summary, [(t, sorted(ks)) for t, ks in bins], gs, pre
 
 
-def run_shard(k, n, out, match=None):
-    lines, common, secs, summary, bins, gs, pre = plan(n)
-    keep = set(common) | set(summary)
-    if match:   # m-ci-speed-a (σημείο 9): μόνο οι ενότητες που ταιριάζουν (μαζί με όσες χρειάζονται), για τον τοπικό έλεγχο πριν το push
+def selector(match=None, only_file=None):
+    """m-ci-speed-c: συνάρτηση τίτλος → bool από regex (--match) ή από λίστα τίτλων (--only αρχείο JSON, τα 40 πρώτα γράμματα)· None = όλες."""
+    if match:
         rx = re.compile(match, re.I)
-        mine = sorted({i for g in gs if any(rx.search(secs[j]['title']) for j in g) for i in g})
-        bins = [(sum(15 for _ in mine), mine)]; k = 0; n = 1
-        if not mine:
-            print('καμία ενότητα δεν ταιριάζει με', match); sys.exit(2)
-    else:
-        mine = bins[k][1]
+        return lambda t: bool(rx.search(t))
+    if only_file:
+        want = set(x[:40] for x in json.load(open(only_file, encoding='utf-8')))
+        return lambda t: t[:40] in want or t == 'syntax'
+    return None
+
+
+def run_shard(k, n, out, match=None, only_file=None):
+    sel = selector(match, only_file)
+    if match and not only_file:   # m-ci-speed-a (σημείο 9): τοπικός έλεγχος πριν το push → ένα κομμάτι
+        n, k = 1, 0
+    lines, common, secs, summary, bins, gs, pre = plan(n, sel)
+    keep = set(common) | set(summary)
+    mine = bins[k][1] if k < len(bins) else []
+    if sel and not any(bins[i][1] for i in range(len(bins))):
+        print('καμία ενότητα δεν ταιριάζει'); sys.exit(2)
     for i in mine:
         keep |= set(secs[i]['lines'])
     src = [l if i in keep else '' for i, l in enumerate(lines)]
@@ -183,7 +194,7 @@ def run_shard(k, n, out, match=None):
             src[a] = ind + '_shT(%r); ' % secs[i]['title'][:40] + src[a].lstrip()
     ids = [secs[i]['id'] for i in mine]
     S = summary[0]
-    hook = ("_shT(None); import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY,'times':_shTD},"
+    hook = ("_shT(None); import json as _shj; _shj.dump({'shard':%d,'of':%d,'ids':%r,'ok':OK[0],'fail':len(FAIL),'failed':FAIL,'goto_retries':GOTO_RETRY,'times':_shTD,'files':{k:sorted(v) for k,v in _shFD.items()}},"
             "open(%r,'w',encoding='utf-8'),ensure_ascii=False)") % (k, n, ids, out)
     src.insert(S, hook)
     print('# shard %d/%d: %d ενότητες, ~%d″ (εκτίμηση)' % (k, n, len(mine), bins[k][0]))
@@ -191,12 +202,69 @@ def run_shard(k, n, out, match=None):
     import time as _t
     TD, last = {}, [None, None]
 
+    import faulthandler as _fh
+
     def mark(title):
+        # m-ci-speed-c: αν μια ενότητα κολλήσει > 5′ (π.χ. evaluate σε «παγωμένη» σελίδα, χωρίς timeout), γράφεται η στοίβα της Python
+        # (σε ποια γραμμή του run.py περιμένει) — αλλιώς το κομμάτι έφτανε σιωπηλά στο όριο των 45′ (CI 50535581707)
+        try:
+            _fh.cancel_dump_traceback_later()
+            if title is not None:
+                _fh.dump_traceback_later(300, repeat=True)
+        except Exception:
+            pass
         now = _t.time()
         if last[0] is not None:
             TD[last[0]] = TD.get(last[0], 0) + round(now - last[1])
         last[0], last[1] = title, now
     g['_shT'], g['_shTD'] = mark, TD
+    # m-ci-speed-c: διάγνωση των goto timeout — αρχείο δικτύου του Chromium (net-log), μόνο όταν ALK_NETLOG=1 (commit με «[netlog]»)
+    if os.environ.get('ALK_NETLOG') == '1':
+        try:
+            from playwright.sync_api._generated import BrowserType as _BT
+            _ol = _BT.launch
+
+            def launch(self, **kw):
+                kw['args'] = list(kw.get('args') or []) + ['--log-net-log=%s' % os.path.abspath('netlog-%d.json' % k), '--net-log-capture-mode=Default']
+                return _ol(self, **kw)
+            _BT.launch = launch
+            print('netlog: netlog-%d.json' % k)
+        except Exception as e:
+            print('netlog: όχι (%s)' % e)
+    # m-ci-speed-c (σημείο 5): ποια αρχεία της εφαρμογής ζητά κάθε ενότητα (μόνο τοπικά .js/.css/.json/.html) → χάρτης επηρεασμού
+    FD = {}
+    g['_shFD'] = FD
+    try:
+        from playwright.sync_api._generated import BrowserContext as _BC
+        from urllib.parse import urlsplit as _us
+        _orig_np = _BC.new_page
+        rxf = re.compile(r'\.(js|css|json|html|mjs)$')
+
+        def _rec(req):
+            u = _us(req.url)
+            if u.hostname == '127.0.0.1' and last[0] is not None:
+                pth = u.path.lstrip('/')
+                mm = rxf.search(pth)
+                if not mm:
+                    return
+                # μόνο ό,τι πραγματικά εκτελείται/εφαρμόζεται: .js ως script (όχι η προφόρτωση με fetch του lazy.js), .css ως stylesheet
+                rt = req.resource_type
+                if mm.group(1) in ('js', 'mjs') and rt != 'script':
+                    return
+                if mm.group(1) == 'css' and rt != 'stylesheet':
+                    return
+                FD.setdefault(last[0], set()).add(pth)
+
+        def new_page(self, *a, **kw):
+            pg = _orig_np(self, *a, **kw)
+            try:
+                pg.on('request', _rec)
+            except Exception:
+                pass
+            return pg
+        _BC.new_page = new_page
+    except Exception as e:
+        print('impact: δεν καταγράφονται αρχεία (%s)' % e)
     import importlib
     for nm, (mod, attr) in pre.items():  # π.χ. `_os` που η ενότητα «offline» παίρνει από το `import os as _os` άλλης ενότητας
         m = importlib.import_module(mod)
@@ -205,10 +273,14 @@ def run_shard(k, n, out, match=None):
     exec(compile('\n'.join(src), RUN, 'exec'), g)
 
 
-def verify(files, times_out=None):
-    _, _, secs, _, _, _, _ = plan(1)
+def verify(files, times_out=None, only_file=None, impact_out=None):
+    sel = selector(None, only_file)
+    _, _, secs, _, bins, _, _ = plan(1, sel)
+    keepi = set(bins[0][1])
+    allsecs = secs
+    secs = [s for i, s in enumerate(secs) if i in keepi]
     want = [s['id'] for s in secs]
-    seen, ok, fail, failed, gr, tm = [], 0, 0, [], [], {}
+    seen, ok, fail, failed, gr, tm, fd = [], 0, 0, [], [], {}, {}
     for f in files:
         d = json.load(open(f, encoding='utf-8'))
         seen += d['ids']
@@ -217,6 +289,8 @@ def verify(files, times_out=None):
         failed += d['failed']
         gr += d.get('goto_retries', [])
         tm.update(d.get('times', {}))
+        for t, fl in d.get('files', {}).items():
+            fd.setdefault(t, set()).update(fl)
     miss = [i for i in want if i not in seen]
     dup = sorted({i for i in seen if seen.count(i) > 1})
     extra = [i for i in seen if i not in want]
@@ -226,12 +300,16 @@ def verify(files, times_out=None):
     if times_out and tm:   # m-ci-speed-b: χρόνοι αυτού του run → artifact «shard-times» (το επόμενο run μοιράζει με αυτούς)
         old = json.load(open(TIMES, encoding='utf-8')) if os.path.exists(TIMES) else {}
         old.update(tm)
-        json.dump({k: old[k] for k in sorted(old) if any(s['title'][:40] == k for s in secs)}, open(times_out, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+        json.dump({k: old[k] for k in sorted(old) if any(s['title'][:40] == k for s in allsecs)}, open(times_out, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
         print('χρόνοι: %d ενότητες, %d′ συνολικά' % (len(tm), sum(tm.values()) // 60))
+    if impact_out and fd and not only_file:   # m-ci-speed-c: χάρτης επηρεασμού μόνο από ΠΛΗΡΗ run
+        impact_map(fd, allsecs, impact_out)
+    full = not only_file
+    print('CI: %s' % ('ΠΛΗΡΕΣ' if full else 'ΜΕΡΙΚΟ (μόνο οι επηρεαζόμενες ενότητες · όχι για merge)'))
     sm = os.environ.get('GITHUB_STEP_SUMMARY')   # m-ci-speed-a: σύνοψη του run
     if sm:
         with open(sm, 'a', encoding='utf-8') as f:
-            f.write('### Alkyon tests\n\n| ενότητες | ok | fail | goto retries |\n|---|---|---|---|\n| %d/%d | %d | %d | %d |\n' % (len(set(seen)), len(want), ok, fail, len(gr)))
+            f.write('### Alkyon tests · %s\n\n| ενότητες | ok | fail | goto retries |\n|---|---|---|---|\n| %d/%d | %d | %d | %d |\n' % ('ΠΛΗΡΕΣ' if full else 'ΜΕΡΙΚΟ (όχι για merge)', len(set(seen)), len(want), ok, fail, len(gr)))
             if gr:
                 f.write('\nΕπαναλήψεις goto (μόνο timeout/δίκτυο):\n' + ''.join('- `%s`\n' % u for u in gr))
     bad = False
@@ -248,6 +326,24 @@ def verify(files, times_out=None):
         bad = True
         print('FAILED:', ', '.join(failed))
     sys.exit(1 if bad else 0)
+
+
+CORE_SHARE = 0.5
+
+
+def impact_map(fd, secs, out):
+    """m-ci-speed-c: αρχείο → ενότητες που το ζητούν. Όσα ζητά ≥ 50%% των ενοτήτων με αρχεία = «core» (αλλαγή → πλήρες CI)."""
+    titles = [s['title'][:40] for s in secs]
+    used = [t for t in titles if fd.get(t)]
+    by = {}
+    for t in used:
+        for f in fd[t]:
+            by.setdefault(f, set()).add(t)
+    core = sorted(f for f, ts in by.items() if len(ts) >= CORE_SHARE * max(1, len(used)))
+    m = {'v': 1, 'sections': len(titles), 'with_files': len(used), 'core': core,
+         'files': {f: sorted(ts) for f, ts in sorted(by.items()) if f not in core}}
+    json.dump(m, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
+    print('χάρτης επηρεασμού: %d αρχεία (%d core), %d/%d ενότητες με αρχεία' % (len(by), len(core), len(used), len(titles)))
 
 
 def times(log):
@@ -276,9 +372,11 @@ def times(log):
 if __name__ == '__main__':
     a = sys.argv[1:]
     if '--verify' in a:
-        to = a[a.index('--times-out') + 1] if '--times-out' in a else None
-        fs = [f for f in a[a.index('--verify') + 1:] if f not in ('--times-out', to)]
-        verify(fs, to)
+        opt = lambda k: a[a.index(k) + 1] if k in a else None
+        to, oo, io = opt('--times-out'), opt('--only'), opt('--impact-out')
+        skip = {'--times-out', '--only', '--impact-out', to, oo, io}
+        fs = [f for f in a[a.index('--verify') + 1:] if f not in skip]
+        verify(fs, to, oo, io)
     elif '--times' in a:
         times(a[a.index('--times') + 1])
     else:
@@ -295,4 +393,4 @@ if __name__ == '__main__':
         else:
             k = int(a[a.index('--shard') + 1]) if '--shard' in a else 0
             out = a[a.index('--out') + 1] if '--out' in a else 'shard-%d.json' % k
-            run_shard(k, n, out, a[a.index('--match') + 1] if '--match' in a else None)
+            run_shard(k, n, out, a[a.index('--match') + 1] if '--match' in a else None, a[a.index('--only') + 1] if '--only' in a else None)

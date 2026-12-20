@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Πληρότητα φραγμάτων: βρίσκει το πιο πρόσφατο Excel του Τμήματος Αναπτύξεως Υδάτων (gov.cy),
 το διαβάζει και γράφει dams_levels.json.
-Χρήση:  python3 dams_build.py               (κατεβάζει από gov.cy)
+Πρώτη πηγή (m-dams-api, 19/12): το JSON του επίσημου dashboard της ΤΑΥ (dams.wdd.moa.gov.cy),
+ημερήσιο, 21 φράγματα. Αν αποτύχει ή φαίνεται λάθος → τα Excel του gov.cy όπως πριν.
+Χρήση:  python3 dams_build.py               (API, αλλιώς gov.cy)
         python3 dams_build.py αρχείο.xlsx   (τοπικό αρχείο, για δοκιμή)"""
 import sys, re, json, io, datetime, urllib.request, urllib.parse
 
@@ -10,6 +12,73 @@ UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.3
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
       'Accept-Language': 'el-GR,el;q=0.9,en;q=0.8'}
 SKIP = ('ΟΛΙΚΟ', 'ΣΥΝΟΛΟ', 'ΝΟΤΙΟΣ', 'ΠΑΦΟΣ', 'ΧΡΥΣΟΧΟΥ', 'ΛΕΥΚΩΣΙΑ', 'ΦΡΑΓΜΑ', 'ΤΑΜΙΕΥΤΗΡ')
+
+API = 'https://dams.wdd.moa.gov.cy/api/'
+# ίδια σειρά και ίδια ελληνικά ονόματα με τα Excel της ΤΑΥ (η εφαρμογή ταιριάζει ονόματα με nrm())
+GR = {'Kouris': 'Κούρης', 'Kalavasos': 'Καλαβασός', 'Lefkara': 'Λεύκαρα', 'Dipotamos': 'Διπόταμος',
+      'Germasogeia': 'Γερμασόγεια', 'Arminou': 'Αρμίνου', 'Polemidia': 'Πολεμίδια', 'Achna': 'Αχνα',
+      'Asprokremmos': 'Ασπρόκρεμμος', 'Kannaviou': 'Κανναβιού', 'Mavrokolympos': 'Μαυροκόλυμπος',
+      'Evretou': 'Ευρέτου', 'Argaka': 'Αργάκα', 'Pomos': 'Πωμός', 'Agia Marina': 'Αγία Μαρίνα',
+      'Vyzakia': 'Βυζακιά', 'Xyliatos': 'Ξυλιάτος', 'Kalopanayiotis': 'Καλοπαναγιώτης',
+      'Tamasou': 'Ταμασός', 'Klirou': 'Κλήρου-Μαλούντα', 'Solea': 'Σολέα'}
+
+
+def getjson(path):
+    req = urllib.request.Request(API + path, headers={'User-Agent': 'AlkyonDamsSync/1.0 (+https://alkyonfishing.com)',
+                                                      'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def interp(series, day):
+    """Τιμή στη μέρα day από σειρά [{date, value}] (γραμμική ανάμεσα στα δύο κοντινότερα σημεία, έως 31 μέρες)."""
+    pts = sorted((datetime.date.fromisoformat(p['date']), num(p['value'])) for p in series or [] if num(p.get('value')) is not None)
+    for (d0, v0), (d1, v1) in zip(pts, pts[1:]):
+        if d0 <= day <= d1 and (d1 - d0).days <= 31:
+            return v0 if d1 == d0 else v0 + (v1 - v0) * (day - d0).days / (d1 - d0).days
+    for d0, v0 in pts:
+        if d0 == day:
+            return v0
+    return None
+
+
+def from_api():
+    lt = getjson('latest')
+    caps = {d['name']: num(d.get('capacity')) for d in lt['dams']}
+    mk = lt['monthKey']
+    days = sorted({int(k) for v in lt['daily'].values() for k in v})
+    if not days:
+        raise ValueError('api: no daily values')
+    date = datetime.date.fromisoformat('%s-%02d' % (mk, days[-1]))
+    if (datetime.date.today() - date).days > 21:
+        raise ValueError('api: data too old %s' % date)
+    try:
+        hist = getjson('historical/storage')
+    except Exception as e:
+        print('api history fail', e)
+        hist = {}
+    try:
+        ly_day = date.replace(year=date.year - 1)
+    except ValueError:  # 29/2
+        ly_day = date - datetime.timedelta(days=365)
+    dams = {}
+    for en, cap in caps.items():
+        dl = {int(k): num(v) for k, v in (lt['daily'].get(en) or {}).items() if num(v) is not None}
+        if not cap or cap <= 0 or days[-1] not in dl:
+            continue
+        stor = dl[days[-1]]
+        if stor < 0 or stor > cap * 1.15:
+            raise ValueError('api: bad value %s %s / %s' % (en, stor, cap))
+        prev = dl.get(days[-1] - 1)
+        ly = interp(hist.get(en), ly_day)
+        dams[GR.get(en, en)] = {
+            'cap': round(cap, 3), 'stor': round(stor, 3), 'pct': round(stor / cap * 100, 1),
+            'in24': None if prev is None else round(stor - prev, 3), 'inSince': None,
+            'ly': None if ly is None else round(ly, 3), 'lyPct': None if ly is None else round(ly / cap * 100, 1),
+            'max': None, 'maxDate': None}
+    if len(dams) < 15:
+        raise ValueError('api: few dams %d' % len(dams))
+    return date.isoformat(), dams, None
 
 
 def get(url):
@@ -130,6 +199,12 @@ def main():
         date, dams, total = parse(data)
     else:
         last = None
+        try:
+            date, dams, total = from_api()
+            src = 'https://dams.wdd.moa.gov.cy/'
+        except Exception as e:
+            print('api fail, trying gov.cy xlsx:', e)
+    if src is None:
         try:
             urls = find_xlsx()[:6]
         except Exception as e:

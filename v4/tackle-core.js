@@ -54,6 +54,10 @@ function specText(s,type,U){ if(!s) return s||''; U=U||uget(); var t=String(s), 
   else if(lu&&U.l==='yd') t=t.replace(grpRe('m'),function(a,g){ return conv(g,function(v){ return String(Math.round(v*1.09361)); })+' yd'; });
   if(U.w==='oz') t=t.replace(grpRe('gr?'),function(a,g){ return conv(g,function(v,c){ var o=v/28.3495; return fnum(o,o<10?2:1,c); })+' oz'; });
   return tkEN(t); }
+/* m-tk-fix 7 (§3Β, formatter δεκαδικών): στην οθόνη, στα ελληνικά, δεκαδικό κόμμα (PE 0,8 · FC 0,35 · 1,93 m · 5,2:1).
+   Όχι στο «#3.0» της καλαμαριέρας, όχι σε ημερομηνίες/εκδόσεις (1.2.3) και όχι μέσα σε λέξεις (V2.0), εκτός από «PE1.5». Μόνο για εμφάνιση· τίποτα δεν αποθηκεύεται. */
+function decTxt(t){ if(t==null) return t; t=String(t); if(B.EN) return t; if(/\d\.\d+,\s?\d/.test(t)) return t; /* λίστα «0.35,0.4»: μένει όπως είναι (αλλιώς «0,35,0,4») */ return t.replace(/(^|PE|[^\w#.,\/]|(?<!#\d+(?:\.\d+)?)\/)(\d+)\.(\d+)(?![\d.]|[A-Za-z\u0370-\u03ff]*\.\d)/g,'$1$2,$3'); }
+B.tkDec=decTxt;
 B.tkUnits={keys:UK,opts:UOPT,get:uget,set:uput,reset:ureset,mine:uset,defaults:udef,country:ctryNow,specText:specText};
 function Wu(){ return uget().w; } function W(g){ g=+g; return Wu()==='oz'?rnd(g/28.3495,2):rnd(g,1); }
 B.tkCore={KINDS:KINDS,ACCK:ACCK,kname:kname,b2u:function(bl){ return b2u(bl); }};
@@ -72,7 +76,8 @@ var TECHK={minnow:['troll','cast'],jerk:['troll','cast'],crank:['troll','cast'],
 function bxName(k){ for(var i=0;i<BOXD.length;i++) if(BOXD[i][0]===k) return BOXD[i][1]; return ''; }
 /* ο κωδικός κουτιού ενός τεχνητού: boxId, αλλιώς από το όνομα (παλιά/άλλη γλώσσα), αλλιώς προσαρμοσμένο κουτί με το όνομα· '' = χωρίς κουτί */
 function bxKey(x){ if(!x) return ''; if(x.boxId) return String(x.boxId); var n=String(x.box||'').trim(); if(!n) return ''; return BOXAL[n.toLowerCase()]||('c:'+n.toLowerCase()); }
-function bxLabel(k,x){ if(!k) return ''; if(k.indexOf('c:')!==0) return bxName(k)||k; return (x&&x.box)||k.slice(2); }
+/* m-tk-fix 11 (T4): κουτί χωρίς τεχνητά → όνομα από τις τσάντες (nm)· κωδικός «c:<χρόνος>» χωρίς όνομα → «Κουτί» (όχι ακατανόητο κείμενο) */
+function bxLabel(k,x){ if(!k) return ''; if(k.indexOf('c:')!==0) return bxName(k)||k; if(x&&x.box) return x.box; var n=bagBoxName(k); if(n) return n; var r=k.slice(2); return /^[0-9a-z]{8}$/.test(r)&&/\d/.test(r)&&parseInt(r,36)>1.6e12&&parseInt(r,36)<4.1e12?T('Κουτί','Box'):r; } /* κωδικός = Date.now().toString(36) (2020–2099) */
 function bxAuto(kind){ return BOXK[kind]||'cast'; }
 function bxList(lures){ var o=BOXD.map(function(b){ return {k:b[0],n:b[1],c:0,t:0,def:1}; }), by={}; o.forEach(function(b){ by[b.k]=b; });
   (lures||[]).forEach(function(x){ var k=bxKey(x); if(!k) return; var b=by[k]; if(!b){ b=by[k]={k:k,n:bxLabel(k,x),c:0,t:0}; o.push(b); } b.c++; b.t=Math.max(b.t,+x._u||+x.ts||0); if(k.indexOf('c:')===0&&x.box&&(+x._u||0)>=b.t) b.n=x.box; });
@@ -110,7 +115,16 @@ B.lureSnapFix=function(rec){ try{ if(!rec) return rec; var ids=Array.isArray(rec
    Κρατιούνται στο κινητό (alkyon-lure-bags) και μπαίνουν στο αντίγραφο ασφαλείας. Δεν αλλάζει τίποτα στα τεχνητά. [{id,n,boxes:[κλειδιά κουτιών]}] */
 function bagsGet(){ var a=ls.get('alkyon-lure-bags',[]); return Array.isArray(a)?a.filter(function(b){ return b&&b.id&&Array.isArray(b.boxes); }):[]; }
 function bagsSet(a){ return ls.set('alkyon-lure-bags',(a||[]).slice(0,20)); }
-B.lureBags={list:bagsGet,save:function(b){ var a=bagsGet().filter(function(x){ return x.id!==b.id; }); a.push({id:b.id||('g'+Date.now().toString(36)),n:String(b.n||'').trim().slice(0,40),boxes:(b.boxes||[]).filter(Boolean).slice(0,12)}); return bagsSet(a); },
+/* m-tk-fix 11 (T4 προσωρινά, ως το Κύμα 2): η τσάντα κρατά και τα ΟΝΟΜΑΤΑ των δικών σου κουτιών (nm: {κλειδί: όνομα}, νέο προαιρετικό πεδίο),
+   ώστε ένα κουτί που άδειασε να μη χάνει το όνομά του. Οι παλιές εκδόσεις αγνοούν το nm. */
+function bagBoxName(k){ var a=bagsGet(); for(var i=0;i<a.length;i++){ var m=a[i].nm; if(m&&typeof m==='object'&&typeof m[k]==='string'&&m[k].trim()) return m[k].trim(); } return ''; }
+function bagNm(boxes,nm){ var o={}, n=0; (boxes||[]).forEach(function(k){ if(String(k).indexOf('c:')===0&&nm&&typeof nm[k]==='string'&&nm[k].trim()){ o[k]=nm[k].trim().slice(0,40); n++; } }); return n?o:null; }
+B.lureBags={list:bagsGet,save:function(b){ var a=bagsGet().filter(function(x){ return x.id!==b.id; }), bx=(b.boxes||[]).filter(Boolean).slice(0,12), g={id:b.id||('g'+Date.now().toString(36)),n:String(b.n||'').trim().slice(0,40),boxes:bx}, nm=bagNm(bx,b.nm); if(nm) g.nm=nm; a.push(g); return bagsSet(a); },
+  boxName:bagBoxName,
+  /* η «Διαγραφή κουτιού» το βγάζει από κάθε τσάντα· επιστρέφει την Αναίρεση (το ξαναβάζει μόνο σε τσάντες που υπάρχουν ακόμα και δεν το έχουν) */
+  dropBox:function(k){ var a=bagsGet(), hit=[]; a.forEach(function(g){ var i=g.boxes.indexOf(k); if(i<0) return; hit.push({id:g.id,i:i,n:g.nm&&g.nm[k]}); g.boxes=g.boxes.filter(function(x){ return x!==k; }); if(g.nm){ delete g.nm[k]; if(!Object.keys(g.nm).length) delete g.nm; } });
+    if(!hit.length) return null; bagsSet(a);
+    return function(){ var b2=bagsGet(); hit.forEach(function(hh){ var g=b2.filter(function(x){ return x.id===hh.id; })[0]; if(!g||g.boxes.indexOf(k)>=0) return; g.boxes.splice(Math.min(hh.i,g.boxes.length),0,k); if(hh.n){ g.nm=g.nm||{}; g.nm[k]=hh.n; } }); bagsSet(b2); }; },
   del:function(id){ return bagsSet(bagsGet().filter(function(x){ return x.id!==id; })); },
   has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
 B.tackleKind=function(k){ return kname(k)||k; };
@@ -127,7 +141,7 @@ var SAFE_KEEP=['name','phone','email','tgCode','tgLinked','tgName','selfCode','s
 function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.get('alkyon-safe',null)||{}, out=Object.assign({},cur), ch=false;
   SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
 B.backupSafeMerge=safeMerge;
-var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no']; /* nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
+var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; }); return o; }
 B.backup={
   build:function(withPhotos){

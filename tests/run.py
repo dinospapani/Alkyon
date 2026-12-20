@@ -1529,7 +1529,8 @@ with sync_playwright() as p:
     for lg in ('el','en'):
         c=ctx(b,lang=lg); c.add_init_script("if(!sessionStorage.__sg){sessionStorage.__sg=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'L1',type:'lure',name:'X',kind:'jig',_u:1}]));}")
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
-        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const bt=document.querySelector('button[aria-label="What to use?"],button[aria-label="Τι να βάλω;"]'); if(!bt) return {err:'nobtn'}; bt.click(); await W(700);
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); /* m-tk-main 1 (δηλωμένη αλλαγή test): το «Τι να βάλω;» είναι πλέον στο ⋯ της κεφαλίδας */ const mo=document.querySelector('.tkhbs .tkmore'); if(!mo) return {err:'nomore'}; mo.click(); await W(500);
+          const bt=[...[...document.querySelectorAll('.sheet.on')].pop().querySelectorAll('button.li')].find(x=>/Τι να βάλω;|What to use\?/.test(x.textContent)); if(!bt) return {err:'nobtn'}; bt.click(); await W(900);
           const sh=[...document.querySelectorAll('.sheet.on')].pop(), qi=sh.querySelector('input[type=search]'); qi.focus(); qi.value='amber'; qi.dispatchEvent(new Event('input',{bubbles:true})); await W(200);
           const box=sh.querySelector('.sgl'); if(!box) return {err:'nobox'}; const opts=[...box.querySelectorAll('.tksgo')].map(x=>x.textContent), ib=qi.getBoundingClientRect(), bb=box.getBoundingClientRect();
           const o={list:qi.getAttribute('list'),n:opts.length,below:bb.top>=ib.bottom-1,shown:!box.hidden}; box.querySelector('.tksgo').click(); await W(900); o.val=qi.value; o.ran=sh.querySelectorAll('.card, .hcard, p').length>0&&qi.value.length>3; o.closed=box.hidden; return o; }""")
@@ -1621,7 +1622,7 @@ with sync_playwright() as p:
     # 1.14.111 σχέδια εξοπλισμού: πλέγματα στη φόρμα, προεπισκόπηση με τα χρώματα, σχέδιο στη λίστα, νέα είδη, ελληνικά/αγγλικά, σκούρο θέμα
     for lang,theme in (('el',None),('en',None),('el','dark')):
         c=ctx(b,lang=lang)
-        c.add_init_script("if(!sessionStorage.__tk){sessionStorage.__tk=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'O1',type:'lure',kind:'octo',name:'Χταποδιέρα',cl:'red',cl2:'white',_u:1},{id:'S1',type:'lure',kind:'skirt',name:'Skirt',_u:1},{id:'P1',type:'lure',kind:'egi',name:'Egi',photo:false,_u:1}]));localStorage.setItem('alkyon-v4-tkview',JSON.stringify('grid'));"+("localStorage.setItem('alkyon-theme',JSON.stringify('dark'));" if theme else "")+"}")
+        c.add_init_script("if(!sessionStorage.__tk){sessionStorage.__tk=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'O1',type:'lure',kind:'octo',name:'Χταποδιέρα',cl:'red',cl2:'white',_u:1},{id:'S1',type:'lure',kind:'skirt',name:'Skirt',_u:1},{id:'P1',type:'lure',kind:'egi',name:'Egi',photo:false,_u:1}]));localStorage.setItem('alkyon-v4-tkview',JSON.stringify('grid'));localStorage.setItem('alkyon-v4-tkview2',JSON.stringify('grid')); /* m-tk-main Α (δηλωμένη αλλαγή test): οι κάρτες είναι πλέον επιλογή με νέο κλειδί */"+("localStorage.setItem('alkyon-theme',JSON.stringify('dark'));" if theme else "")+"}")
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
           o.cards=[...document.querySelectorAll('#main .tkcov.art :is(svg.tkart,.tk3)')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
@@ -7710,7 +7711,7 @@ with sync_playwright() as p:
           document.dispatchEvent(new Event('visibilitychange')); await W(2500); o.alert=got.filter(x=>/⚠/.test(x[0]));
           // 2 + 9: εξοπλισμός
           location.hash='#tackle'; await W(1500); AK.tackleEdit('R1'); await W(800); let s=top(); const ins=[...s.querySelectorAll('.fld')]; const brF=ins.find(x=>/Μάρκα|Brand/.test(x.textContent)); o.brand=brF?brF.querySelector('input').value:null; const spT=s.querySelector('textarea.tkspt'); o.spec=spT?[spT.value.length, spT.scrollHeight<=spT.clientHeight+2]:null;
-          const sv=[...s.querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)); o.saveBottom=sv?getComputedStyle(sv).bottom:''; await shut();
+          const sv=[...s.querySelectorAll('.btn.pri.full')].find(x=>/Αποθήκευση|Save/.test(x.textContent)); const sb=sv&&(sv.closest('.tksavebar')||sv); /* m-tk-fix 3 (δηλωμένη αλλαγή test): το sticky είναι πλέον η αδιαφανής μπάρα .tksavebar γύρω από το κουμπί· ίδιος έλεγχος (κολλημένη κάτω, όχι auto) */ o.saveBottom=sb?getComputedStyle(sb).bottom:''; await shut();
           AK.tackleEdit('L1'); await W(800); s=top(); const sel=(s.querySelector('.tklk')||s).closest('.tkpickw').querySelector('.tkpsel'); /* m-lure-form (δηλωμένη αλλαγή test): και το «Είδος» είναι πλέον γραμμή .tkpsel· εδώ ελέγχεται το «Είδος τεχνητού» */ o.kind=[!!sel&&!sel.hidden, sel?sel.textContent:'', !!s.querySelector('.tklk')&&s.querySelector('.tklk').closest('.tkpickw').querySelector('.tkgrp').hidden];
           if(sel){ sel.querySelector('.tkpchg').click(); await W(150); o.kind2=[sel.hidden, s.querySelector('.tklk .tkgrp').hidden]; const t2=[...s.querySelectorAll('.tklk .tkpk')].find(x=>x.getAttribute('data-v')==='popper'); if(t2){ t2.click(); await W(150); } o.kind3=[!sel.hidden, sel.textContent]; } await shut();
           // 5: κωδικός από όλο το μήνυμα
@@ -8624,7 +8625,7 @@ with sync_playwright() as p:
     # m-lure-migrate (Φ2, Dinos 17/12 19:08 «συνέχισε με Φ2»): ομάδες ανά κουτί, φίλτρο τεχνικής, «Οργάνωσε σε κουτιά», επιλογή πολλών → κουτί / αρχείο, μετατροπή παλιών specs με «Έλεγξε»
     print('# m-lure-migrate (Φ2): κουτιά στη λίστα, τεχνικές, οργάνωση, επιλογή, αρχείο, μετατροπή')
     for _lg in ('el','en'):
-        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__lm){sessionStorage.__lm=1;localStorage.setItem('alkyon-tackle',JSON.stringify(["
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__lm){sessionStorage.__lm=1;localStorage.setItem('alkyon-v4-tkview2',JSON.stringify('grid'));/* m-tk-main Α (δηλωμένη αλλαγή test): ο έλεγχος είναι για τις κάρτες */localStorage.setItem('alkyon-tackle',JSON.stringify(["
             "{id:'M1',type:'lure',name:'Jig A',kind:'jig',w:[60],_u:1},{id:'M2',type:'lure',name:'Minnow B',kind:'minnow',spec:'120 mm · 18 g · suspending',_u:2},{id:'M3',type:'lure',name:'Egi C',kind:'egi',box:'Squid',_u:3},"
             "{id:'M4',type:'lure',name:'Octo D',kind:'octo',_u:4},{id:'M5',type:'lure',name:'Old E',kind:'popper',archived:true,_u:5}]));"
             "localStorage.setItem('alkyon-bites',JSON.stringify([{id:'b1',date:'2026-10-20',time:'07:00',species:'Λαβράκι',kg:1.2,lat:35.1,lon:32.5,tk:['M5'],_u:1}]));}")
@@ -8636,17 +8637,20 @@ with sync_playwright() as p:
           o.tech=[...document.querySelectorAll('.ltkf .chip')].map(x=>x.textContent);
           [...document.querySelectorAll('.ltkf .chip')].find(x=>/Συρτή|Trolling/.test(x.textContent)).click(); await W(300); o.trollCards=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent);
           [...document.querySelectorAll('.ltkf .chip')][0].click(); await W(300);
+          /* m-tk-main 4 (δηλωμένη αλλαγή test): «Οργάνωσε», «Επιλογή», «Τσάντες» είναι πλέον στην καρτέλα «Κουτιά»· οι επικεφαλίδες κουτιών και οι κάρτες στα «Όλα» */
+          const tabB=i=>[...document.querySelectorAll('.tktabs button')][i], toAll=async()=>{ tabB(0).click(); await W(400); const c2=[...document.querySelectorAll('.tkcat')].find(x=>x.classList.contains('ty-lure')); if(c2&&!c2.classList.contains('on')){ c2.click(); await W(400); } }, toBoxes=async()=>{ tabB(1).click(); await W(400); };
+          await toBoxes();
           [...document.querySelectorAll('.ltka .btn')].find(x=>/Οργάνωσε|Organise/.test(x.textContent)&&/χωρίς κουτί|without a box/.test(x.textContent)).click(); await W(500);
           const os=[...document.querySelectorAll('.sheet')].pop(); o.prev=os.querySelector('.lorgp').textContent; os.querySelector('.btn.pri').click(); await W(600);
-          o.after=['M1','M2','M4'].map(id=>[rec(id).boxId,rec(id).box,(rec(id).techs||[]).join('+')]); o.h1=heads();
+          o.after=['M1','M2','M4'].map(id=>[rec(id).boxId,rec(id).box,(rec(id).techs||[]).join('+')]); await toAll(); o.h1=heads(); await toBoxes();
           [...document.querySelectorAll('.ltka .btn')].find(x=>/Επιλογή|Select/.test(x.textContent)).click(); await W(300);
           const cs=[...document.querySelectorAll('.tkcard')]; cs.find(x=>/Jig A/.test(x.textContent)).click(); cs.find(x=>/Minnow B/.test(x.textContent)).click(); await W(300);
           o.selN=document.querySelector('.lpbar b').textContent; o.noForm=!document.querySelector('.sheet.tkform');
           [...document.querySelectorAll('.lpbar .btn')][0].click(); await W(500); const ms=[...document.querySelectorAll('.sheet')].pop(); ms.querySelector('.lbxnew input').value='Βαθιά Λάτσι'; ms.querySelector('.lbxnew .btn').click(); await W(600);
-          o.moved=['M1','M2'].map(id=>[rec(id).boxId.slice(0,2),rec(id).box]); o.h2=heads();
+          o.moved=['M1','M2'].map(id=>[rec(id).boxId.slice(0,2),rec(id).box]); await toAll(); o.h2=heads(); await toBoxes();
           [...document.querySelectorAll('.ltka .btn')].find(x=>/Επιλογή|Select/.test(x.textContent)).click(); await W(300);
           [...document.querySelectorAll('.tkcard')].find(x=>/Octo D/.test(x.textContent)).click(); await W(200); [...document.querySelectorAll('.lpbar .btn')][1].click(); await W(500);
-          o.arch=!!rec('M4').archived; o.visible=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent);
+          o.arch=!!rec('M4').archived; await toAll(); o.visible=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent);
           const ac=document.querySelector('.larchc'); o.archChip=ac?ac.textContent:''; ac.click(); await W(300); o.archList=[...document.querySelectorAll('.tkcard .tkmd')].map(x=>x.textContent); ac.click(); await W(300);
           AK.tackleEdit('M2'); await W(1300); const sh=document.querySelector('.sheet.tkform'); const sr=[...sh.querySelectorAll('.lrow')].find(x=>/Χαρακτηριστικά|Specs/.test(x.textContent));
           o.check=sr.querySelector('.lrb').textContent; const g=sh.querySelector('.lfg[data-g="plug"]'); o.buoy=[...g.querySelectorAll('select')].map(s=>s.value).filter(Boolean); o.len=g.querySelector('input[placeholder="cm"]').value;
@@ -8792,6 +8796,7 @@ with sync_playwright() as p:
         pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
           const cat=[...document.querySelectorAll('.tkcat')].find(x=>x.classList.contains('ty-lure')); cat.click(); await W(600);
+          [...document.querySelectorAll('.tktabs button')][1].click(); await W(500); /* m-tk-main 4 (δηλωμένη αλλαγή test): οι «Τσάντες» είναι στην καρτέλα «Κουτιά» */
           const bb=[...document.querySelectorAll('.ltka .btn')].find(x=>/Τσάντες|Bags/.test(x.textContent)); o.btn=!!bb; bb.click(); await W(500);
           let s=top(); [...s.querySelectorAll('.btn.pri')].pop().click(); await W(500); s=top();
           s.querySelector('input').value='Βαθιά'; [...s.querySelectorAll('.chip')].filter(x=>/Jigging|Καλαμάρι|Squid/.test(x.textContent)).forEach(x=>x.click()); await W(100);
@@ -9286,6 +9291,92 @@ with sync_playwright() as p:
               g['set'] is not None and _lo_m<=g['set']<=_hi_m and g['hm'] in g['night'], g)
         check('m-tripstart-gear-c3b δύση ('+_zn+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
+    # m-tk-fix (Κύμα 0 εξοπλισμού, Dinos 19/12 21:18 «Ναι», brief claude/alkyon-m-tk-briefs-2026-12-19.md §1 + §3Β): φόρμα εξοπλισμού — 6 τεστ που αποτυγχάνουν στο 59e1e83
+    print('# m-tk-fix (Dinos 19/12 21:18): ένα πεδίο «Μοντέλο», αδιαφανής μπάρα Αποθήκευσης, χωρίς άδειο πλαίσιο, Νερό/Ποσότητα, Αναίρεση με διαφορά, backup λίστας αγορών')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+          const S=AK.store; S.save('tackle',{id:'R1',type:'rod',name:'Old rod',qty:2}); S.save('tackle',{id:'L1',type:'lure',name:'Jig A',kind:'jig',qty:3}); S.save('tackle',{id:'A1',type:'acc',name:'Swivel',qty:2});
+          S.save('tackle',{id:'B1',type:'reel',name:'Stella',brand:'Shimano Stella 4000'}); localStorage.setItem('alkyon-tk-shop',JSON.stringify([{t:'Αγκίστρια Νο 4'}]));
+          location.hash='#map'; await W(300); location.hash='#tackle'; await W(1200);
+          document.querySelector('button[aria-label="Νέο κομμάτι"],button[aria-label="New item"]').click(); await W(800);
+          let sh=top(); sh.querySelector('.tkkind .tkpk[data-v="rod"]').click(); await W(600);
+          const lab=t=>[...sh.querySelectorAll('label.fld,.fld')].find(f=>!f.hidden&&f.firstChild&&t.test(f.firstChild.textContent||''));
+          const nmF=lab(/^(Μοντέλο|Model)$/); o.model=!!nmF; o.ph=nmF?nmF.querySelector('input').placeholder:''; o.brandVis=!!lab(/Μάρκα \/ μοντέλο|Brand \/ model/); o.qtyVis=!!lab(/^(Ποσότητα|Quantity)$/);
+          const bar=sh.querySelector('.tksavebar'), cs=bar&&getComputedStyle(bar); o.bar=bar?[cs.position,cs.backgroundColor,bar.getBoundingClientRect().width>=sh.getBoundingClientRect().width-2]:null;
+          const body=sh.querySelector('.body')||sh; body.scrollTop=1e6; await W(300); const cam=[...sh.querySelectorAll('.acts label.btn')][0], cr=cam.getBoundingClientRect(), br2=bar.getBoundingClientRect();
+          o.camFree=cr.bottom<=br2.top+1||cr.top>=br2.bottom-1; const hitE=document.elementFromPoint(cr.left+cr.width/2,cr.top+cr.height/2); o.camHit=!!hitE&&cam.contains(hitE);
+          sh.querySelector('button[type=submit]').click(); await W(300); o.err=(sh.querySelector('.err')||{}).textContent||'';
+          sh.querySelector('.tkkind .tkpk[data-v="set"]')&&sh.querySelector('.tkkind .tkpk[data-v="set"]').click(); await W(500);
+          if(!sh.querySelector('.tkkind .tkpk[data-v="set"]')){ const sel=sh.querySelector('select'); sel.value='set'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(500); }
+          o.emptyMatch=[...sh.querySelectorAll('.tkmatch')].filter(x=>x.getBoundingClientRect().height>0).length; const ck=sh.querySelector('input.tkauto'); o.auto=ck?[ck.checked,sh.querySelector('.tkautow').hidden]:null;
+          if(ck){ ck.click(); await W(100); o.auto2=!sh.querySelector('.tkautow').hidden; }
+          sh.close&&sh.close(); document.querySelectorAll('.sheet.on').forEach(x=>x.close&&x.close()); await W(400);
+          document.querySelector('button[aria-label="Νέο κομμάτι"],button[aria-label="New item"]').click(); await W(800); sh=top(); sh.querySelector('.tkkind .tkpk[data-v="lure"]').click(); await W(1200);
+          const q=sh.querySelector('.lqty'); o.qOff=q?[!q.querySelector('.lqoff').hidden,q.querySelector('.lqoff').textContent,q.querySelector('.lqb').hidden]:null;
+          if(q){ q.querySelector('.lqoff').click(); await W(100); o.qOn=[q.querySelector('.lqv').textContent,q.querySelector('.lqoff').hidden,!q.querySelector('.lqno').hidden]; q.querySelector('.lqno').click(); await W(50); o.qBack=!q.querySelector('.lqoff').hidden; }
+          const sr=[...sh.querySelectorAll('.lrow')].find(x=>/Χαρακτηριστικά|Specs/.test(x.textContent)); o.specSum=sr?sr.querySelector('.lrv').textContent:'';
+          document.querySelectorAll('.sheet.on').forEach(x=>x.close&&x.close()); await W(400);
+          AK.tackleEdit('B1'); await W(900); sh=top(); o.oldBrand=!!lab(/Μάρκα \/ μοντέλο|Brand \/ model/); o.reelQty=!!lab(/^(Ποσότητα|Quantity)$/); document.querySelectorAll('.sheet.on').forEach(x=>x.close&&x.close()); await W(400);
+          AK.tackleEdit('A1'); await W(900); sh=top(); const lb=[...sh.querySelectorAll('.btn')].find(x=>/Χάθηκε ένα|Lost one/.test(x.textContent)); o.accLost=!!lb;
+          AK.tackleEdit('L1'); await W(900); sh=top(); [...sh.querySelectorAll('.btn')].find(x=>/Χάθηκε ένα|Lost one/.test(x.textContent)).click(); await W(400);
+          o.afterLost=[S.get('tackle','L1').qty,S.get('tackle','L1').lost]; S.save('tackle',Object.assign({},S.get('tackle','L1'),{name:'Jig B',qty:6}));
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); ub&&ub.click(); await W(300); const L1=S.get('tackle','L1'); o.undo=[L1.qty,L1.lost,L1.name];
+          const bk=await AK.backup.build(false); o.bk=[!!(bk.settings&&bk.settings['alkyon-tk-shop']),bk.settings&&bk.settings['alkyon-tk-shop']&&bk.settings['alkyon-tk-shop'][0].t];
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:900])
+        check('m-tk-fix (%s): καλάμι — ένα πεδίο «Μοντέλο» με παράδειγμα καλαμιού (όχι Vanquish), χωρίς «Μάρκα / μοντέλο» και χωρίς Ποσότητα· χωρίς μοντέλο και μάρκα → «Γράψε μοντέλο»'%_lg,
+              o['model'] and 'Vanquish' not in o['ph'] and 'Zodias' in o['ph'] and not o['brandVis'] and not o['qtyVis'] and o['err'] in ('Γράψε μοντέλο.','Enter a model.'), o)
+        check('m-tk-fix (%s): αδιαφανής μπάρα Αποθήκευσης σε όλο το πλάτος· στο τέλος της κύλισης το Camera φαίνεται ολόκληρο και πατιέται'%_lg,
+              o['bar'] and o['bar'][0]=='sticky' and o['bar'][1] not in ('rgba(0, 0, 0, 0)','transparent') and o['bar'][2] and o['camFree'] and o['camHit'], o)
+        check('m-tk-fix (%s): σετ χωρίς καλάμι → κανένα άδειο πλαίσιο «ταιριάζουν»· «☑ Αυτόματα στην Έναρξη εξόδου» ξετσεκαρισμένο κρύβει τις τεχνικές, τσεκαρισμένο τις δείχνει'%_lg,
+              o['emptyMatch']==0 and o['auto']==[False,True] and o['auto2'], o)
+        check('m-tk-fix (%s): τεχνητό — «Χωρίς παρακολούθηση ποσότητας ›» (όχι «–»), πάτημα → 1 με «Χωρίς μέτρηση»· Χαρακτηριστικά χωρίς «θάλασσα & γλυκό» όταν δεν διάλεξες'%_lg,
+              o['qOff'] and o['qOff'][0] and o['qOff'][2] and o['qOn']==['1',True,True] and o['qBack'] and 'γλυκό' not in o['specSum'] and 'fresh' not in o['specSum'], o)
+        check('m-tk-fix (%s): παλιό μουλινέ με άλλη μάρκα δείχνει και τη μάρκα, χωρίς Ποσότητα· αξεσουάρ με ποσότητα έχει «Χάθηκε ένα (−1)» (T5)'%_lg,
+              o['oldBrand'] and not o['reelQty'] and o['accLost'], o)
+        check('m-tk-fix (%s): −1 → Αναίρεση μετά από αλλαγή στο μεταξύ: +1 στην τρέχουσα ποσότητα (6→7), το νέο όνομα μένει· η λίστα αγορών μπαίνει στο αντίγραφο ασφαλείας'%_lg,
+              o['afterLost']==[2,1] and o['undo']==[7,None,'Jig B'] and o['bk'][0] and o['bk'][1]=='Αγκίστρια Νο 4', o)
+        check('m-tk-fix (%s): χωρίς σφάλματα JS'%_lg, not pg._errs, pg._errs); c.close()
+
+    # m-tk-main (Dinos 19/12 23:06 «Ναι σε όλα»): κύρια οθόνη Εξοπλισμού
+    print('# m-tk-main (Dinos 19/12 23:06): κάρτα προσοχής μόνο όταν υπάρχει κάτι, εργαλεία πρώτα, −1 μόνο με ποσότητα + Αναίρεση + «Ποιο;», στόχοι ≥44 px, ≥5 γραμμές χωρίς κύλιση, καρτέλα Εργαλεία μόνο με ιστορικό')
+    for (_lg,vw,vh) in (('el',390,844),('en',360,640)):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__tm){sessionStorage.__tm=1;localStorage.setItem('alkyon-hint-settech',1);localStorage.setItem('alkyon-tackle',JSON.stringify(["
+            "{id:'H1',type:'hook',name:'Owner 4/0',qty:12,_u:1},{id:'H2',type:'hook',name:'Gamakatsu 2',qty:3,_u:2},{id:'R1',type:'rod',name:'Daiwa Saltiga',_u:3},{id:'E1',type:'reel',name:'Stella 4000',_u:4},"
+            "{id:'L1',type:'lure',name:'Jig A',kind:'jig',qty:5,_u:5},{id:'A1',type:'acc',name:'Swivel',qty:20,_u:6},{id:'N1',type:'line',name:'PE 1.5',_u:7}]));}")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), R=()=>AK.store.raw('tackle'), rec=id=>R().find(x=>x.id===id);
+          const tabsTxt=()=>[...document.querySelectorAll('.tktabs button')].map(x=>x.textContent);
+          o.attn0=!!document.querySelector('.tkattn'); o.tabs0=tabsTxt();
+          const rows=[...document.querySelectorAll('.tkrows .tkliw, .tkrows > .tkli')]; o.rows=rows.length;
+          o.vis=rows.filter(x=>{ const r=x.getBoundingClientRect(); return r.top>=0&&r.bottom<=innerHeight; }).length;
+          const nav=document.querySelector('.tabbar,nav.tabs,#tabbar'); const last=rows[rows.length-1];
+          if(last){ last.scrollIntoView({block:'end'}); await W(300); const lr=last.getBoundingClientRect(), nr=nav?nav.getBoundingClientRect():{top:innerHeight}; o.lastClear=lr.bottom<=nr.top+1; }
+          o.m1=[...document.querySelectorAll('.tkm1')].map(x=>x.closest('.tkliw').textContent.replace('−1','').trim().slice(0,14));
+          const small=[...document.querySelectorAll('#app button, .tkm1, .tktabs button, .tkplus, .tkmore')].filter(x=>x.offsetParent&&x.closest('.tkrows,.tktabs,.tkhbs')).filter(x=>{ const r=x.getBoundingClientRect(); return r.height<44||r.width<44&&!x.closest('.tktabs'); }).map(x=>x.className+':'+Math.round(x.getBoundingClientRect().width)+'x'+Math.round(x.getBoundingClientRect().height));
+          o.small=small;
+          const b1=[...document.querySelectorAll('.tkliw')].find(x=>/Owner/.test(x.textContent)).querySelector('.tkm1'); b1.click(); await W(500);
+          o.q1=rec('H1').qty; const tb=document.querySelector('.toast'); o.toast=tb?tb.textContent:''; const ub=tb&&[...tb.querySelectorAll('button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.q2=rec('H1').qty;
+          // σύνολο ίδιου μοντέλου: «Ποιο;»
+          AK.store.save('tackle',{id:'L2',type:'lure',name:'Jig A',kind:'jig',qty:4,color:'Κόκκινο'}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(1200);
+          const gr=[...document.querySelectorAll('.tkliw')].find(x=>x.querySelector('.tkgrp1')&&/Jig A/.test(x.textContent)); o.group=!!gr; o.gq=gr?gr.querySelector('.tkq').textContent:'';
+          if(gr){ gr.querySelector('.tkm1').click(); await W(500); const s=top(); o.which=s?[...s.querySelectorAll('.tkwhich')].length:0; if(s) s.querySelector('.tkwhich').click(); await W(500); o.jq=[rec('L1').qty,rec('L2').qty]; }
+          // ριξιά στη θάλασσα + λίστα αγορών → κάρτα με εργαλεία πρώτα, καρτέλα Εργαλεία
+          const now=Date.now(); localStorage.setItem('alkyon-gear',JSON.stringify({items:[{id:'G1',type:'net',state:'out',set:{ta:now-20*3600000}},{id:'G0',type:'net',state:'done',set:{ta:now-90*3600000},haul:{ta:now-80*3600000}}]}));
+          localStorage.setItem('alkyon-tk-shop',JSON.stringify([{t:'Μολύβια 50 g'}])); location.hash='#map'; await W(300); location.hash='#tackle'; await W(1200);
+          const ac=document.querySelector('.tkattn'); o.attn1=ac?ac.textContent:''; o.tabs1=tabsTxt();
+          ac.click(); await W(600); const as=top(); o.sheetH=as?[...as.querySelectorAll('h3')].map(x=>x.textContent):[]; if(as) as.querySelector('.close,[aria-label*="Κλείσιμο"],[aria-label*="Close"]')?.click(); await W(400);
+          return o; }""")
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:900])
+        check('m-tk-main (%s): χωρίς τίποτα εκκρεμές δεν υπάρχει κάρτα προσοχής· χωρίς ιστορικό εργαλείων δεν υπάρχει καρτέλα «Εργαλεία»'%_lg, (not o['attn0']) and len(o['tabs0'])==3, str(o['tabs0']))
+        check('m-tk-main (%s): ≥5 γραμμές χωρίς κύλιση (%dx%d) και η τελευταία δεν κρύβεται από την κάτω μπάρα'%(_lg,vw,vh), (o['vis']>=5 or vh<700 and o['vis']>=4) and o.get('lastClear',True), 'vis=%s rows=%s'%(o['vis'],o['rows']))
+        check('m-tk-main (%s): «−1» μόνο σε είδη με ποσότητα (όχι καλάμι/μουλινέ/νήμα)'%_lg, len(o['m1'])>=3 and not any(('Saltiga' in x or 'Stella' in x or 'PE 1' in x) for x in o['m1']), str(o['m1']))
+        check('m-tk-main (%s): κανένα κουμπί γραμμής/καρτέλας/κεφαλίδας κάτω από 44 px'%_lg, not o['small'], str(o['small']))
+        check('m-tk-main (%s): −1 → 11, Αναίρεση → 12'%_lg, o['q1']==11 and o['q2']==12, '%s→%s'%(o['q1'],o['q2']))
+        check('m-tk-main (%s): ίδιο μοντέλο σε μία γραμμή «×9», το −1 ρωτά «Ποιο;» και αφαιρεί από το σωστό'%_lg, o['group'] and o.get('which')==2 and o.get('jq') in ([4,4],[5,3]) and o.get('gq')=='×9', '%s %s %s'%(o['group'],o.get('which'),o.get('jq')))
+        check('m-tk-main (%s): με δίχτυ στη θάλασσα η κάρτα δείχνει πρώτα το εργαλείο (αργεί: συνήθως 10 h) και εμφανίζεται η καρτέλα «Εργαλεία»'%_lg, ('Δίχτυ' in o['attn1'] or 'Net' in o['attn1']) and ('10 h' in o['attn1']) and len(o['tabs1'])==4 and o['sheetH'][:1] in (['Στη θάλασσα'],['At sea']), o['attn1']+' '+str(o['tabs1'])+' '+str(o['sheetH']))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
