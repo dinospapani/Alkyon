@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.334',[T('Εξοπλισμός: νέα κύρια οθόνη — «Χρειάζονται προσοχή» (πρώτα τα εργαλεία στη θάλασσα), καρτέλες Όλα · Κουτιά · Εργαλεία · Αγορές, συμπαγής λίστα με «−1» και Αναίρεση, ίδιο τεχνητό σε πολλά χρώματα σε μία γραμμή.','Tackle: new main screen — «Needs attention» (gear at sea first), tabs All · Boxes · Gear · Shopping, compact list with «−1» and Undo, one row per lure model across colours.')]],
  ['1.14.333',[T('Εξοπλισμός: ένα πεδίο «Μοντέλο», σταθερή μπάρα Αποθήκευσης, «Χωρίς παρακολούθηση ποσότητας» και καλάμι/μουλινέ χωρίς ποσότητα. Η Αναίρεση μετά από −1 είναι σωστή και η λίστα αγορών μπαίνει στο αντίγραφο ασφαλείας.','Tackle: one «Model» field, a solid Save bar, «Quantity not tracked» and no quantity for rods/reels. Undo after −1 is correct and the shopping list is in the backup.')]],
  ['1.14.332',[T('Ραντάρ βροχής Κύπρου και άνεμος: έρχονται πια από τον δικό μας διακομιστή, με εφεδρεία την παλιά πηγή. Τίποτα δεν αλλάζει στη χρήση.','Cyprus rain radar and wind: now served from our own server, with the old source as backup. Nothing changes in use.')]],
  ['1.14.331',[T('Εφαρμογή Android και iPhone: ο κώδικας είναι πια συμπιεσμένος (μικρότερο πακέτο). Τίποτα δεν αλλάζει στη χρήση.','Android and iPhone app: the code is now compressed (smaller package). Nothing changes in use.')]],
