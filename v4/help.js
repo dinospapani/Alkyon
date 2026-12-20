@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.342',[T('Εξοπλισμός: πιο σύντομες φόρμες για καλάμι, μουλινέ, νήμα, αγκίστρι και αξεσουάρ, με 2–4 πεδία και τα υπόλοιπα στο «Περισσότερα ▾». Νέο «Μήκος» στο καλάμι, «Βάρος ρίψης», σύντομα ονόματα στα αξεσουάρ.','Tackle: shorter forms for rods, reels, lines, hooks and accessories, with 2–4 fields and the rest under «More ▾». New rod «Length», «Casting weight», short accessory names.')]],
  ['1.14.341',[T('Έναρξη εξόδου: με δύο ή περισσότερα σκάφη διαλέγεις με ποιο βγαίνεις. Η έξοδος κρατά τα όριά του ως το τέλος· μέσα στην έξοδο αλλάζουν μόνο προς το αυστηρότερο, και από άλλη συσκευή. Οι ειδοποιήσεις καιρού και το ρολόι συνεχίζουν να χρησιμοποιούν το κύριο σκάφος (★).','Start trip: with two or more boats you pick which one you take. The trip keeps that boat’s limits until it ends; during the trip they can only get stricter, even from another device. Weather alerts and the watch still use the main boat (★).'),
   T('Ο έλεγχος «Μέσα στα όριά σου» στην Έναρξη μετρά και τα αυστηρότερα όρια νύχτας, όταν τα έχεις ανοιχτά.','The “Within your limits” check at Start now also applies your stricter night limits, when they are on.'),
   T('Διόρθωση: όρια που χαλάρωνες γύριζαν μερικές φορές πίσω μετά τον συγχρονισμό.','Fix: limits you relaxed could sometimes revert after syncing.')]],
