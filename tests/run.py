@@ -8683,6 +8683,7 @@ with sync_playwright() as p:
     for _tl,_vp in [('el',(390,844)),('en',(360,780))]:
         c=b.new_context(viewport={'width':_vp[0],'height':_vp[1]},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
         c.add_init_script(init(lang=_tl)); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1; localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        import datetime as _dsc; c.clock.install(time=_dsc.datetime.now().replace(hour=10,minute=0,second=0,microsecond=0))  # m-fishctx-boats (20/12, δηλωμένη αλλαγή test): σταθερή ώρα 10:00· με το πραγματικό ρολόι η ενότητα έπεφτε κάθε βράδυ («χωρίς σαφές διάστημα», bars=0) και κοκκίνιζε το CI του main
         c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3000)
         o=pg.evaluate(r'''async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s);
