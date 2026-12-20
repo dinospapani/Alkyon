@@ -30,6 +30,11 @@ const mapLink = (la, lo) => (la != null && lo != null) ? `https://maps.google.co
    ελληνικά, ώρα Κύπρου, 112, «έξοδο ψαρέματος» (όπως πριν, αλλά χωρίς να λέει «με σκάφος» για ψάρεμα από ακτή). */
 /* m-safety-server (Dinos 17/12/2026 21:32): η επαφή ειδοποιείται 15′ μετά την ώρα επιστροφής (πριν: στο ίδιο λεπτό). Προς τα πάνω μόνο με απόφαση Dinos. */
 export const SAFE_GRACE_MIN = 15;
+/* m-fishctx-grace (19/12/2026, ΘΕΛΕΙ «ναι» Dinos για SQL + deploy): περιθώριο ανά έξοδο από τη στήλη safety_trips.grace_min (5–60′,
+   π.χ. ψαροντούφεκο μόνος +10′, με ζευγάρι +15′). Χωρίς τη στήλη ή με κενή τιμή: 15′ όπως πριν. Το ερώτημα διαβάζει από το ελάχιστο (5′)
+   και ο κώδικας κρατά μόνο όσες πέρασαν το δικό τους περιθώριο, ώστε να δουλεύει και πριν/χωρίς το SQL. */
+export const SAFE_GRACE_MIN_LOW = 5, SAFE_GRACE_MIN_HIGH = 60;
+export function graceOf(t) { const g = Number(t && t.grace_min); return Number.isInteger(g) && g >= SAFE_GRACE_MIN_LOW && g <= SAFE_GRACE_MIN_HIGH ? g : SAFE_GRACE_MIN; }
 export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
 /* r-overdue (15/12, συμβάν 13:00: 4 δεύτερες ειδοποιήσεις για εξόδους που είχαν μείνει «alerted» από τον Οκτ/Νοέ): ΜΟΝΟ αν η πρώτη έγινε τις τελευταίες 2 ώρες */
 export const SAFE_ESCALATE_MAX_MIN = 120;
@@ -568,8 +573,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
      β) ατομικό κλείδωμα: PATCH με όρο alerted_at=is.null ΠΡΙΝ την αποστολή· στέλνει μόνο η εκτέλεση που πήρε τη γραμμή (GitHub + pg_cron μαζί = ένα μήνυμα)·
      γ) «ειδοποιήθηκε» μόνο αν παραδόθηκε σε ≥1 κανάλι (Telegram/email). Αλλιώς η γραμμή ξεκλειδώνεται (νέα προσπάθεια στην επόμενη εκτέλεση, ~5′),
         οι διαχειριστές ενημερώνονται και ο ψαράς παίρνει push «η επαφή σου δεν ειδοποιήθηκε» (το πολύ μία φορά ανά 30′ ανά έξοδο). */
-  const graceIso = new Date(Date.now() - SAFE_GRACE_MIN * 60000).toISOString();
+  const graceIso = new Date(Date.now() - SAFE_GRACE_MIN_LOW * 60000).toISOString();
   for (const t of (await sb(`safety_trips?status=eq.active&alerted_at=is.null&due_at=lt.${encodeURIComponent(graceIso)}&select=*`)) || []) {
+    if (!(Date.parse(t.due_at) < Date.now() - graceOf(t) * 60000)) continue;   /* m-fishctx-grace: το δικό της περιθώριο (COALESCE(grace_min, 15)) */
     if (!(await claim(t.id, 'status=eq.active&alerted_at=is.null', { alerted_at: nowIso, status: 'alerted' }))) { log0('safety: overdue claimed elsewhere ' + t.id); continue; }
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
@@ -615,6 +621,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   // 3γ) Έλεγχος σιωπής: πρώτα ρωτάμε τον ψαρά στο Telegram, μετά την επαφή
   const nowMs = Date.now();
   for (const t of (await sb(`safety_trips?status=eq.active&silence_min=gt.0&silence_sent=eq.false&due_at=gt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: silence ' + e.message); return []; })) || []) {
+    if (t.prof === 'spear') continue;   /* m-fishctx-grace (απόφαση 02:46): ο κανόνας «90′ χωρίς σήμα» δεν ισχύει στο ψαροντούφεκο· ισχύει πάντα η ειδοποίηση της ώρας επιστροφής */
     const hb = Date.parse(t.hb_at || t.last_at || t.created_at || nowIso);
     const age = Math.round((nowMs - hb) / 60000);
     if (t.ping_at && Date.parse(t.ping_at) < hb) { await patch(t.id, { ping_at: null }); t.ping_at = null; }
