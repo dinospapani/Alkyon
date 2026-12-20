@@ -22,9 +22,17 @@ function root(search, hash, ls = {}) {
   return { replaced, app: /launch\.js/.test(wrote), site: ctx.AK_SITE };
 }
 
-test('σύνδεσμοι email: προς το παρόν όπως πριν (στην εφαρμογή)· account.html έτοιμη για το βήμα 2 (θέλει αλλαγή στο tests/run.py)', () => {
-  assert.equal(root('', '#access_token=x&type=recovery').app, true);
-  assert.match(rd('404.html'), /root\+'v4\/'\+location\.hash/);
+test('σύνδεσμοι email: browser χωρίς Alkyon → account.html· με Alkyon ή Google → εφαρμογή όπως πριν', () => {
+  assert.equal(root('', '#access_token=x&type=recovery').replaced, 'account.html#access_token=x&type=recovery');
+  assert.equal(root('', '#access_token=x&type=signup').replaced, 'account.html#access_token=x&type=signup');
+  assert.equal(root('', '#error=a&error_description=b').replaced, 'account.html#error=a&error_description=b');
+  const D = { 'alkyon-v4-seen': '1' };
+  for (const h of ['#access_token=x&type=recovery', '#access_token=x&type=signup', '#error=a&error_description=b']) {
+    const r = root('', h, D); assert.equal(r.replaced, null, h); assert.equal(r.app, true, h);
+  }
+  const g = root('', '#access_token=AT&provider_token=x&refresh_token=RT&token_type=bearer');
+  assert.equal(g.replaced, null); assert.equal(g.app, true);
+  assert.match(rd('404.html'), /location\.replace\(root\+location\.hash\)/);
 });
 
 test('προσκλήσεις ?join=1 / ?inv=1 → σελίδα «Σύντομα» για νέους, εφαρμογή για όσους έχουν ήδη δεδομένα', () => {

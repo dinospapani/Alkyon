@@ -25,10 +25,16 @@
   /* m-v4-close: πρόσκληση (?join=1 «Βοήθησε την πρόγνωση», ?inv=1 Κοινότητα) από κάποιον που δεν έχει την εφαρμογή → η σελίδα
      «Σύντομα» με τη λίστα ειδοποίησης, όχι η εφαρμογή web. Όσοι έχουν ήδη δεδομένα Alkyon σε αυτόν τον browser πάνε όπως πριν. */
   try{ var qs=new URLSearchParams(location.search); if((qs.get('join')==='1'||qs.get('inv')==='1')&&!qs.get('a')) go=false; }catch(e){}
-  try{ if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) go=true; }catch(e){}
-  try{ if(navigator.standalone) go=true; }catch(e){}
+  var sa=false; try{ if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches) sa=true; }catch(e){}
+  try{ if(navigator.standalone) sa=true; }catch(e){}
+  var had=go||sa; go=false; /* m-v4-close βήμα 2: χωρίζει «έχει ήδη Alkyon σε αυτόν τον browser» από τα υπόλοιπα */
   try{ var L=localStorage, skip={'alkyon-lang':1,'alkyon-migrated':1,'alkyon-idbmig':1};
     for(var i=0;i<L.length&&!go;i++){ var k=L.key(i)||''; if(/^(alkyon|alk-|psaro|bc4|sb-)/.test(k)&&!skip[k]) go=true; } }catch(e){}
+  /* m-v4-close βήμα 2 (Dinos 20/12): σύνδεσμοι email λογαριασμού (επιβεβαίωση, νέος κωδικός, λάθος) σε browser χωρίς Alkyon →
+     δημόσια σελίδα account.html, γιατί το /v4/ κλείνει για το κοινό. Στο κινητό με την εφαρμογή τους ανοίγει η εφαρμογή (App Links).
+     Η επιστροφή από τη σύνδεση Google (provider_token) και όσοι έχουν ήδη Alkyon εδώ πάνε στην εφαρμογή όπως πριν. */
+  if(!go&&!sa&&/type=(recovery|signup|invite|email_change|magiclink)|error_description/.test(location.hash)&&!/provider_token/.test(location.hash)){ location.replace('account.html'+location.hash); return; }
+  go=go||had;
   window.AK_SITE=!go;
   if(go){ document.documentElement.className='go'; document.write('<script src="migrate.js"><\/script><script src="launch.js"><\/script>'); }
   else { var el=/^el\b/i.test(navigator.language||''); if(el) document.documentElement.lang='el'; }

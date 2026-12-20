@@ -476,6 +476,22 @@ with sync_playwright() as p:
         s=pg.evaluate("()=>({h:location.hash, s:!!AK.cloud.session(), sh:(document.querySelector('.sheet')||{}).textContent||''})")
         okk=s['h']=='#profile' and ((want=='session' and s['s']) or (want=='newpass' and s['s'] and ('Νέος κωδικός' in s['sh'] or 'New password' in s['sh'])) or (want=='expired' and not s['s'] and s['sh']))
         check('σύνδεσμος email: '+want, okk and not pg._errs, (s,pg._errs)); c.close()
+    # m-v4-close βήμα 2 (νέο): σε browser χωρίς Alkyon οι ίδιοι σύνδεσμοι ανοίγουν τη δημόσια σελίδα account.html, όχι το /v4/.
+    # Τα ctx()/actx() βάζουν δεδομένα Alkyon (init) → οι παραπάνω έλεγχοι είναι ο browser «με Alkyon»· εδώ καθαρός browser.
+    def fctx():
+        c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', locale='el-GR'); c.route(NOT_LOCAL, lambda r: r.abort()); return c
+    for hs,want in [('#access_token=AT&refresh_token=RT&expires_in=3600&type=signup','επιβεβαιώθηκε|is confirmed'),('#access_token=AT&refresh_token=RT&expires_in=3600&type=recovery','Νέος κωδικός|Set a new password'),('#error=access_denied&error_description=expired','δεν ισχύει|not valid')]:
+        c=fctx(); pg=page(c); pg.goto(BASE+'/'+hs); pg.wait_for_timeout(1500)
+        s=pg.evaluate("()=>({p:location.pathname, h:location.hash, t:(document.getElementById('t')||{}).textContent||'', f:!!document.getElementById('p1')})")
+        okk=s['p'].endswith('/account.html') and s['h']=='' and _re_nl.search(want,s["t"]) and (s['f']==('recovery' in hs))
+        check('σύνδεσμος email χωρίς Alkyon → account.html: '+hs.split('type=')[-1][:8], bool(okk) and not pg._errs, (s,pg._errs)); c.close()
+    c=fctx(); pg=page(c); NP=[]
+    c.route('**/auth/v1/user', lambda r: (NP.append((r.request.method, r.request.headers.get('authorization',''), r.request.post_data)), r.fulfill(status=200, json={})))
+    pg.goto(BASE+'/#access_token=AT9&refresh_token=RT&expires_in=3600&type=recovery'); pg.wait_for_timeout(1500)
+    pg.fill('#p1','abcdef'); pg.fill('#p2','abcdeX'); pg.click('#box button'); pg.wait_for_timeout(300)
+    bad=pg.evaluate("()=>!document.querySelector('[role=alert]').hidden") and not NP
+    pg.fill('#p2','abcdef'); pg.click('#box button'); pg.wait_for_timeout(800)
+    check('account.html: νέος κωδικός με το διακριτικό του συνδέσμου (ίδιοι κωδικοί, ≥6)', bad and len(NP)==1 and NP[0][0]=='PUT' and NP[0][1]=='Bearer AT9' and '"abcdef"' in (NP[0][2] or '') and ('άλλαξε' in pg.inner_text('#t') or 'changed' in pg.inner_text('#t')) and not pg._errs, (NP,pg._errs)); c.close()
 
     print('# Google')
     for on in (False,True):
