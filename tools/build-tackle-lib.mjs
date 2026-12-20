@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { fixKind, fixBrand, enName } from './tackle-data/rules.mjs'; /* 4/12/2026: διορθώσεις είδους τεχνητού και αγγλικά ονόματα */
+import { fixKind, fixBrand, enName, mergeBrand, seriesOf, isSeries, sizeOf } from './tackle-data/rules.mjs'; /* 4/12/2026: διορθώσεις είδους τεχνητού και αγγλικά ονόματα */
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const basePath = path.join(root, 'tools', 'tackle-data', 'base.js');
@@ -32,7 +32,7 @@ function check(r, f) {
   if (!KINDS.includes(k)) errs.push('kind ' + at);
   if (typeof b !== 'string' || !b.trim() || typeof m !== 'string' || !m.trim()) errs.push('name ' + at);
   if (d == null) return;
-  for (const key of Object.keys(d)) if (!FIELDS[k].includes(key)) errs.push(`field ${key} ` + at);
+  for (const key of Object.keys(d)) if (key !== 'was' && !FIELDS[k].includes(key)) /* m-tk-data: όνομα πριν από την ένωση μαρκών */ errs.push(`field ${key} ` + at);
   if (d.model != null && typeof d.model !== 'string') errs.push('model ' + at);
   if (d.spec != null && typeof d.spec !== 'string') errs.push('spec ' + at);
   if (k === 'lure' && d.kind != null && !LURE_K.includes(d.kind)) errs.push('lure kind ' + at);
@@ -61,10 +61,11 @@ function check(r, f) {
 
 const base = fs.readFileSync(basePath, 'utf8');
 const run = (lang) => { const ctx = { window: { LANG: lang } }; vm.runInNewContext(base, ctx); return ctx.window.TACKLE_LIB; };
+const mb = (r) => (r && mergeBrand(r)) || r; /* m-tk-data: ένωση μαρκών και στο base.js (μετά τις συμπληρώσεις, που έχουν κλειδί την παλιά μάρκα) */
 const baseEl = run('el'), baseEn = run('en');
 if (baseEl.length !== baseEn.length) errs.push('base.js: el/en row count differs');
 /* keys already present in the hand-written part of the library */
-const have = new Set(baseEl.map((r) => r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase()));
+const have = new Set(baseEl.map((r) => mb(r)).map((r) => r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase())); /* m-tk-data: με τη μάρκα μετά την ένωση */
 
 /* Συμπληρώσεις specs (tools/tackle-data/fill/*.json): { "είδος|μάρκα|μοντέλο": { add?: κείμενο στο τέλος του spec, spec?: νέο spec, w/lw/pe/drag/cap/qty/sz/hand... } }.
    Εφαρμόζονται μόνο σε πεδία που λείπουν, ώστε οι converters να ξανατρέχουν χωρίς να χάνονται. */
@@ -87,7 +88,7 @@ function applyFill(r) {
 }
 const files = fs.existsSync(dataDir) ? fs.readdirSync(dataDir).filter((f) => f.endsWith('.json')).sort() : [];
 const rows = [], seen = new Set(), stats = {};
-let dup = 0, brandFix = 0;
+let dup = 0, brandFix = 0, brandMerge = 0, dupMerged = 0; const rowAt = new Map();
 /* 16/12/2026: όταν μια γραμμή αρχείου είναι ίδια με γραμμή του base.js, κρατιέται η γραμμή του base.js
    αλλά παίρνει από τη διπλή όσα της λείπουν από φωτογραφία/χρώματα (π.χ. DTD Pirka 1.5 από το dtd-hr.json) */
 const DUP_KEEP = ['img', 'cols', 'cn'], dupInfo = new Map();
@@ -98,18 +99,22 @@ for (const f of files) {
     let r = applyFill(r0);
     if (!r) { dropped++; continue; }
     const fb0 = fixBrand(r); if (fb0) { brandFix++; r = fb0; }
+    const mg = mergeBrand(r); if (mg) { brandMerge++; r = mg; }
     const fk = fixKind(r); if (fk) { kindFix.push([f, r[1], r[2], (r[3] && r[3].kind) || '', fk[3].kind]); r = fk; }
     check(r, f);
     const key = r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase();
     if (have.has(key)) { dup++; const o = dupInfo.get(key) || {}; for (const f of DUP_KEEP) if (r[3] && r[3][f] != null && o[f] == null) o[f] = r[3][f]; dupInfo.set(key, o); continue; }
-    if (seen.has(key)) { dup++; continue; }
-    seen.add(key); rows.push(r);
+    if (seen.has(key)) { dup++; /* m-tk-data: η διπλή δεν χάνεται — δίνει ό,τι λείπει (βάρος, χρώματα, εικόνα) και το πλουσιότερο spec */
+      const i0 = rowAt.get(key), a0 = rows[i0], da = { ...(a0[3] || {}) }, db = r[3] || {}; let ch = false;
+      for (const [k, v] of Object.entries(db)) { if (k === 'spec') { const o = String(da.spec || ''); if (v && (!o || (String(v).length > o.length && String(v).indexOf(o) === 0))) { da.spec = v; ch = true; } /* agent P2: μόνο όταν συμπληρώνει το ίδιο κείμενο */ } else if (da[k] == null && v != null) { da[k] = v; ch = true; } }
+      if (ch) { dupMerged++; rows[i0] = [a0[0], a0[1], a0[2], da]; } continue; }
+    seen.add(key); rowAt.set(key, rows.length); rows.push(r);
     const s = (stats[r[1]] = stats[r[1]] || {}); s[r[0]] = (s[r[0]] || 0) + 1;
   }
 }
 /* οι συμπληρώσεις ισχύουν και για τις γραμμές του base.js (π.χ. σύνοψη σειράς), στα πεδία που λείπουν */
 const withDup = (r) => { const o = dupInfo.get(r[0] + '|' + (r[1] + ' ' + r[2]).trim().toLowerCase()); if (!o) return r; const d = { ...(r[3] || {}) }; let ch = false; for (const [k, v] of Object.entries(o)) if (d[k] == null) { d[k] = v; ch = true; } return ch ? [r[0], r[1], r[2], d] : r; };
-const baseF = baseEl.map((r, i) => { let a = withDup(applyFill(r) || r), b = withDup(applyFill(baseEn[i]) || baseEn[i]); if (a !== r && b !== baseEn[i]) filled--; if (a && a[3] && a[3].img) check(a, 'base.js');
+const baseF = baseEl.map((r, i) => { const fa0 = applyFill(r) || r, fb0 = applyFill(baseEn[i]) || baseEn[i]; if (fa0 !== r && fb0 !== baseEn[i]) filled--; let a = withDup(mb(fa0)), b = withDup(mb(fb0)); if (a && a[3] && a[3].img) check(a, 'base.js');
   const fa = fixKind(a), fb = fixKind(b); if (fa) { kindFix.push(['base.js', a[1], a[2], (a[3] && a[3].kind) || '', fa[3].kind]); a = fa; } if (fb) b = fb; return [a, b]; });
 /* αγγλικό όνομα για όσα έχουν ελληνικό όνομα (μάρκα και μοντέλο)· στα ελληνικά μένει το ελληνικό */
 let enN = 0; const enRow = (r) => { const b = enName(r[1]), m = enName(r[2]); if (!b && !m) return r; enN++; return [r[0], b || r[1], m || r[2]].concat(r.length > 3 ? [r[3]] : []); };
@@ -120,6 +125,11 @@ if (errs.length) { console.error(errs.slice(0, 40).join('\n')); console.error(`$
 /* 29/11: το «model» παραλείπεται όταν είναι απλώς «μάρκα + όνομα» (η φόρμα το ξαναφτιάχνει), για μικρότερα αρχεία */
 const slim = (r) => { if (!r[3] || r[3].model !== (r[1] + ' ' + r[2]).trim()) return r; const d = { ...r[3] }; delete d.model; return Object.keys(d).length ? [r[0], r[1], r[2], d] : [r[0], r[1], r[2]]; };
 const pairs = baseF.map(([a, b]) => [slim(a), slim(enRow(b))]).concat(rows.map((r) => [slim(r), slim(enRow(r))]));
+/* m-tk-data: `ser` = όνομα της σειράς (ίδιο και στις δύο γλώσσες, κλειδί για την οθόνη)· N της σειράς = πλήθος μελών */
+const serMap = seriesOf(pairs.map((p) => p[0])), serN = {};
+serMap.forEach((n, i) => { for (const j of [0, 1]) { const r = pairs[i][j]; pairs[i][j] = [r[0], r[1], r[2], { ...(r[3] || {}), ser: n }]; } const k = pairs[i][0][1] + '|' + n; serN[k] = (serN[k] || 0) + 1; });
+const serWith = new Set(Object.keys(serN)), serAll = pairs.filter((p) => isSeries(p[0])).length;
+let nSe = 0, nL = 0; pairs.forEach((p, i) => { const z = sizeOf(p[0]); if (!z) return; const add = {}; if (z.se != null && (p[0][3] || {}).se == null) { add.se = z.se; nSe++; } if (z.l != null && (p[0][3] || {}).l == null) { add.l = z.l; nL++; } if (!Object.keys(add).length) return; for (const j of [0, 1]) { const r = pairs[i][j]; pairs[i][j] = [r[0], r[1], r[2], { ...(r[3] || {}), ...add }]; } });
 const outs = {}, check2 = process.argv.includes('--check');
 let bad = 0, total = 0;
 for (const k of KINDS) {
@@ -137,5 +147,5 @@ if (fs.existsSync(path.join(root, 'tackle-lib.js'))) { console.error('tackle-lib
 if (bad) process.exit(1);
 if (check2) console.log('tackle-lib-*.js up to date');
 if (process.argv.includes('--report')) { console.log('kind fixes:'); kindFix.forEach((k) => console.log('  ' + k.join(' | '))); }
-console.log(`${kindFix.length} lure kinds fixed, ${enN} English names · `);
+console.log(`${kindFix.length} lure kinds fixed, ${enN} English names · ${brandMerge} brand merges · ${dupMerged} duplicates gave missing fields · ser: ${serMap.size} models in ${serWith.size}/${serAll} series · se ${nSe} · l ${nL}`);
 console.log(`${total} rows (${rows.length} generated, ${dup} skipped as duplicates, ${filled} with filled specs, ${dropped} dropped), ${Object.keys(stats).length} generated brands · ` + KINDS.map((k) => `${k} ${outs[k]}`).join(', '));

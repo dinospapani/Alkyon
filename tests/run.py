@@ -1457,7 +1457,8 @@ with sync_playwright() as p:
       const opt=[...sh.querySelectorAll('.tksgo')]; o.sug=opt.map(x=>x.textContent); const hit=opt.find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300);
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file]),textarea')]; /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */ o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
-    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # m-tk-data (δηλωμένη αλλαγή test): η σειρά ΑΙΤΗΣΕΩΝ μένει αυστηρή (req)· η σειρά ΟΛΟΚΛΗΡΩΣΗΣ (loaded) εξαρτάται από το δίκτυο (flaky και στο main, 1/4) → ίδιο σύνολο
+    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and sorted(r['loaded'].split(','))==['lure','rod'] and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
     for lg,vw,vh in (('el',390,844),('en',360,640)):
         c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
@@ -9408,6 +9409,30 @@ with sync_playwright() as p:
         check('m-tk-main (%s): −1 → 11, Αναίρεση → 12'%_lg, o['q1']==11 and o['q2']==12, '%s→%s'%(o['q1'],o['q2']))
         check('m-tk-main (%s): ίδιο μοντέλο σε μία γραμμή «×9», το −1 ρωτά «Ποιο;» και αφαιρεί από το σωστό'%_lg, o['group'] and o.get('which')==2 and o.get('jq') in ([4,4],[5,3]) and o.get('gq')=='×9', '%s %s %s'%(o['group'],o.get('which'),o.get('jq')))
         check('m-tk-main (%s): με δίχτυ στη θάλασσα η κάρτα δείχνει πρώτα το εργαλείο (αργεί: συνήθως 10 h) και εμφανίζεται η καρτέλα «Εργαλεία»'%_lg, ('Δίχτυ' in o['attn1'] or 'Net' in o['attn1']) and ('10 h' in o['attn1']) and len(o['tabs1'])==4 and o['sheetH'][:1] in (['Στη θάλασσα'],['At sea']), o['attn1']+' '+str(o['tabs1'])+' '+str(o['sheetH']))
+        c.close()
+    # m-tk-lib (Dinos 20/12 08:59): μία αναζήτηση Βιβλιοθήκης, ＋ 44 px, «✓ Έχεις», «Εννοείς…», «Αποθήκευση & επόμενο» με Αναίρεση
+    print('# m-tk-lib (Dinos 20/12 08:59): αναζήτηση «dtd #2.5» → μόνο #2.5 · ＋ γεμίζει τη φόρμα · «Αποθήκευση & επόμενο» ξανανοίγει με ίδια αναζήτηση/κύλιση · «✓ Έχεις» · Αναίρεση · «Εννοείς» για σκέτο αριθμό · χωρίς οριζόντια κύλιση')
+    for (_lg,vw,vh) in (('el',390,844),('en',360,640)):
+        c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async(EN)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          document.querySelector('.top .iconbtn[aria-label="'+(EN?'New item':'Νέο κομμάτι')+'"]').click(); await W(700); let sh=top();
+          const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+          sh.querySelector('.tkbrbtn').click(); await W(1800); let br=top(); const q=br.querySelector('.tkbrq'), setQ=async v=>{ q.value=v; q.dispatchEvent(new Event('input',{bubbles:true})); await W(400); };
+          await setQ('3'); o.ask=[...br.querySelectorAll('.tkbrask .chip')].map(x=>x.textContent);
+          await setQ('dtd #2.5'); const subs=[...br.querySelectorAll('.tkbrrow .tkbrs')].map(x=>x.textContent); o.n1=subs.length; o.all25=subs.every(x=>/#2[.,]5/.test(x));
+          o.wide=br.scrollWidth>br.clientWidth+1||document.documentElement.scrollWidth>innerWidth;
+          o.small=[...br.querySelectorAll('.tkbradd')].filter(x=>{ const r=x.getBoundingClientRect(); return r.width<44||r.height<44; }).length;
+          br.querySelector('.body').scrollTop=250; await W(100); br.querySelectorAll('.tkbradd')[1].click(); await W(900); sh=top();
+          o.name=sh.querySelector('.tksw input').value; const nx=sh.querySelector('.tknext'); o.nxt=!!nx&&!nx.hidden;
+          nx.click(); await W(1700); o.saved=AK.store.raw('tackle').filter(x=>!x.deleted).length;
+          br=top(); o.q=(br.querySelector('.tkbrq')||{}).value; o.scroll=br.querySelector('.body').scrollTop; o.have=br.querySelectorAll('.tkbrhave').length;
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(400); } o.undo=AK.store.raw('tackle').filter(x=>!x.deleted).length;
+          return o; }""", _lg=='en')
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
+        check('m-tk-lib (%s): σκέτος «3» δεν φιλτράρει, ρωτά «#3,0 καλαμαριέρα / 3 g / 3 mm»'%_lg, len(o['ask'])==3 and o['ask'][0].startswith('#3'), str(o['ask']))
+        check('m-tk-lib (%s): «dtd #2.5» δείχνει μόνο #2,5, ＋ ≥ 44 px, χωρίς οριζόντια κύλιση στα %d px'%(_lg,vw), o['n1']>=10 and o['all25'] and o['small']==0 and not o['wide'], '%s %s %s %s'%(o['n1'],o['all25'],o['small'],o['wide']))
+        check('m-tk-lib (%s): ＋ γεμίζει τη φόρμα και δείχνει «Αποθήκευση & επόμενο»· μετά: ίδια αναζήτηση και κύλιση, «✓ Έχεις», Αναίρεση σβήνει την προσθήκη'%_lg,
+              o['name'].startswith('DTD ') and o['nxt'] and o['saved']==1 and o['q']=='dtd #2.5' and o['scroll']>=200 and o['have']>=1 and o['undo']==0, json.dumps(o,ensure_ascii=False)[:300])
         c.close()
     b.close()
 

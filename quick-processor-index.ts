@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '388b985f302d';
+globalThis.__ALKYON_EDGE_BUILD = '29d24fdf98c6';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1212,10 +1212,15 @@ g.PFwx=(()=>{
   const rain=hs=>{ const r=hs.filter(isRain); if(!r.length) return null; const max=Math.max(...r.map(q=>q.mm)), tot=r.reduce((s,q)=>s+q.mm,0);
     const sh=r.reduce((s,q)=>s+(q.shw||0),0), rn=r.reduce((s,q)=>s+(q.rmm||0),0);
     return {max:Math.round(max*10)/10,tot:Math.round(tot*10)/10,lvl:lvl(max),shw:sh>rn,first:r[0],last:r[r.length-1],n:r.length}; };
-  const storm=(hs,win)=>{ const rs=runs(hs,isStorm); if(!rs.length) return null; const inW=win?hs.filter(q=>isStorm(q)&&win(q)):[], r=(inW.length&&rs.find(x=>x.hs.indexOf(inW[0])>=0))||rs[0]; /* το διάστημα που αφορά την έξοδο πρώτα */
-    const red=inW.some(q=>typeof q.cape==='number'&&q.cape>C.capeRed);
+  /* m-storm-multi (εύρημα ChatGPT 20/12, Dinos «όπως νομίζεις» 09:40): με ΠΟΛΛΑ διαστήματα καταιγίδας την ίδια μέρα, το κόκκινο κοιτούσε όλες τις ώρες
+     αλλά ώρα/ριπές/βροχή έβγαιναν από το πρώτο διάστημα (π.χ. «10:00–11:00» ενώ το κόκκινο ήταν η 12:00). Τώρα το διάστημα που δείχνεται είναι:
+     1) το πρώτο που ΕΝΕΡΓΟΠΟΙΕΙ το κόκκινο (ώρα μέσα στην έξοδο με CAPE > όριο), αλλιώς 2) το πρώτο που αγγίζει την έξοδο, αλλιώς 3) το πρώτο της μέρας.
+     Ώρα, ριπές και βροχή από το ΙΔΙΟ διάστημα· τα υπόλοιπα στο `more` για τις λεπτομέρειες. */
+  const storm=(hs,win)=>{ const rs=runs(hs,isStorm); if(!rs.length) return null; const inW=win?hs.filter(q=>isStorm(q)&&win(q)):[];
+    const isRed=q=>inW.indexOf(q)>=0&&typeof q.cape==='number'&&q.cape>C.capeRed, red=inW.some(isRed);
+    const r=(red&&rs.find(x=>x.hs.some(isRed)))||(inW.length&&rs.find(x=>x.hs.indexOf(inW[0])>=0))||rs[0];
     const gm=Math.max(...r.hs.map(q=>q.gust||0)), mm=Math.max(...r.hs.map(q=>q.mm||0));
-    return {first:r.hs[0],last:r.hs[r.hs.length-1],inWin:inW.length>0,red,gust:gm||null,mm:mm||null}; };
+    return {first:r.hs[0],last:r.hs[r.hs.length-1],inWin:inW.length>0,red,gust:gm||null,mm:mm||null,more:rs.filter(x=>x!==r).map(x=>({first:x.hs[0],last:x.hs[x.hs.length-1]}))}; };
   const fog=(hs,prof)=>{ const f=hs.filter(isFog); if(!f.length) return null; const vs=f.map(q=>q.vis).filter(v=>typeof v==='number'), mv=vs.length?Math.min(...vs):null;
     const lv=prof==='shore'||prof==='lake'?'info':(prof==='boat'&&mv!=null&&mv<C.fogRed)?'red':'amb';
     return {first:f[0],last:f[f.length-1],minVis:mv,lv,txt:mv==null?null:mv<200?'< 200 m':mv<500?'< 500 m':'< 1 km'}; };
