@@ -5670,6 +5670,62 @@ with sync_playwright() as p:
     check('m-fishctx-catch γ: «Πώς» (Καλάμι + ριξιές που ανεβαίνουν) μόνο όταν ανοίγει το «Ψάρεμα»· Παραγάδι Β → gear/gt/tech/how, χωρίς εξοπλισμό καλαμιού· Καλάμι → καμία σύνδεση',
           r2 and r2['h0'] is True and r2['h1']==[False,'rod,nt1,ll1'] and r2['h2'] is True and r2['ll']==['ll1','ll','Παραγάδι','ll',False,False] and r2['rod']==[None,None], r2)
     check('m-fishctx-catch: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-fishctx-boats: Προφίλ › «Σκάφη (N)» — λίστα, + Καγιάκ (όρια πρώτης φοράς), ★ εκτός/εντός εξόδου («μόνο αυστηρότερα»), διαγραφή, ★ → #boat, EN')
+    _vfx="if(!sessionStorage.__vb){sessionStorage.__vb=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN SOU',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32}));localStorage.setItem('alkyon-units',JSON.stringify({wind:'kn'}));}"
+    c=ctx(b); c.add_init_script(_vfx)
+    pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>localStorage.getItem('alkyon-limits');
+      const row=()=>[...document.querySelectorAll('#main .li')].find(x=>/^Σκάφη [(]/.test(x.querySelector('.tx b').textContent));
+      o.row=row()?row().querySelector('.tx').innerText.replace(/\\n/g,'|'):null; o.oldRow=!!document.querySelector('#main a.li[href="#boat"]'); o.rowStar=!!row().querySelector('small .pik-star')||/★/.test(row().textContent);
+      row().click(); await W(900); let s=top(); o.title=s.querySelector('header h2').textContent; o.page=s.classList.contains('aspage');
+      o.cards=[...s.querySelectorAll('.vslc')].map(x=>[x.dataset.kind,x.classList.contains('main'),x.querySelector('.tx').innerText.replace(/\\n/g,'|')]);
+      o.plus=[...s.querySelectorAll('.vslplus')].map(x=>[x.dataset.kind,x.textContent,x.getBoundingClientRect().height>=44]); o.ind=/Ενδεικτικά όρια/.test(s.textContent);
+      [...s.querySelectorAll('.vslplus')].find(x=>x.dataset.kind==='kayak').click(); await W(800); s=top();
+      const kay=V.list().find(v=>v.kind==='kayak'); o.kay=kay&&[kay.limits.wind,kay.limits.gust,kay.limits.wave,kay.main,kay.name];
+      o.first=/Όρια πρώτης φοράς/.test(s.textContent); o.sl=[...s.querySelectorAll('input[type=range]')].map(x=>[x.dataset.k,+x.value]); o.star0=V.main().id; o.lim0=lim();
+      o.fields=[...s.querySelectorAll('.fld>span')].map(x=>x.textContent);
+      /* εκτός εξόδου: ★ στο καγιάκ → αμέσως, ο καθρέφτης γράφει τα όρια του */
+      s.querySelector('.vslmain').click(); await W(500); o.star1=V.main().id===kay.id; o.lim1=lim(); o.boat1=JSON.parse(localStorage.getItem('alkyon-boat')).boat.name;
+      s.querySelector('.shback').click(); await W(700); s=top(); o.list2=[...s.querySelectorAll('.vslc')].map(x=>[x.dataset.kind,x.classList.contains('main')]);
+      /* μέσα σε έξοδο: ★ πίσω στο Captain Sou (πιο χαλαρά) → «από την επόμενη έξοδο», τίποτα δεν αλλάζει τώρα */
+      AK.ls.set('alkyon-safe',{active:true,id:'vb1',start:Date.now()-6e5,prof:'boat'});
+      [...s.querySelectorAll('.vslc')].find(x=>x.dataset.id==='v_legacy').querySelector('.vslgo').click(); await W(700); s=top();
+      s.querySelector('.vslmain').click(); await W(500);
+      o.later=[V.main().id===kay.id, lim()===o.lim1, V.pending().main, /επόμενη έξοδο/.test((document.querySelector('.toast')||{}).textContent||'')];
+      s.querySelector('.shback').click(); await W(700); s=top(); o.pend=!!s.querySelector('.vslpend')&&/CAPTAIN SOU/.test(s.querySelector('.vslpend').textContent);
+      /* το σκάφος της εξόδου δεν σβήνεται μέσα στην έξοδο· όρια: πιο χαλαρό → αργότερα */
+      [...s.querySelectorAll('.vslc')].find(x=>x.dataset.id===kay.id).querySelector('.vsled').click(); await W(700); s=top(); o.tripDel=[!!s.querySelector('.vsldel'),/μετά την έξοδο/.test(s.textContent)];
+      const rg=s.querySelector('input[type=range][data-k=wind]'); rg.value='20'; rg.dispatchEvent(new Event('input',{bubbles:true})); rg.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+      o.limTrip=[V.get(kay.id).limits.wind, JSON.parse(lim()).wind, (V.pending().lim||{limits:{}}).limits.wind];
+      /* τέλος εξόδου → εφαρμόζονται */
+      AK.ls.set('alkyon-safe',{active:false}); AK.emit('tripend',{id:null}); await W(300); o.after=[V.main().id, JSON.parse(lim()).wind, V.get(kay.id).limits.wind, localStorage.getItem('alkyon-vessels-pend')];
+      /* διαγραφή του καγιάκ (όχι ★ πια) */
+      s.querySelector('.shback').click(); await W(600); s=top(); [...s.querySelectorAll('.vslc')].find(x=>x.dataset.id===kay.id).querySelector('.vslgo').click(); await W(700); s=top();
+      s.querySelector('.vsldel').click(); await W(600); const q=top(); const y=[...q.querySelectorAll('button')].find(x=>/^Διαγραφή$/.test(x.textContent.trim())&&!x.classList.contains('vsldel')); y&&y.click(); await W(900);
+      o.del=[V.list().length, V.main().id, lim()]; s=top(); o.last=s?[...s.querySelectorAll('.vslc')].map(x=>x.dataset.kind):null;
+      /* ★ → #boat όπως πριν */
+      s.querySelector('.vslc.main .vslgo').click(); await W(1500); o.hash=location.hash; o.sheetGone=!document.querySelector('.sheet.on');
+      return o; }""")
+    check('m-fishctx-boats: γραμμή «Σκάφη (1) · ★ CAPTAIN SOU» (όχι πια σύνδεσμος #boat) → σελίδα «Τα σκάφη μου» με ★ κάρτα, 4 κουμπιά + (≥44px), κάρτα Ακτής, «Ενδεικτικά όρια»',
+          r and r['row'].replace('★ ','')=='Σκάφη (1)|CAPTAIN SOU' and r['rowStar'] and r['oldRow'] is False and r['title']=='Τα σκάφη μου' and r['page'] and r['cards'][0][:2]==['boat',True] and 'CAPTAIN SOU' in r['cards'][0][2] and '25 kn · 2,2 m' in r['cards'][0][2]
+          and r['cards'][-1][0]=='shore' and 'κύμα ≤ 1,0 m' in r['cards'][-1][2] and [p[0] for p in r['plus']]==['boat','rib','kayak','float'] and all(p[2] for p in r['plus']) and r['ind'], r)
+    check('m-fishctx-boats: + Καγιάκ → όρια πρώτης φοράς 10/15 kn · 0,5 m, όχι ★, το ★ και το alkyon-limits ίδια· πεδία όνομα/μήκος/cruise/βύθισμα/περιθώριο/λιμάνι',
+          r and r['kay'][:4]==[10,15,0.5,False] and r['first'] and dict(r['sl'])=={'wind':10,'gust':15,'wave':0.5} and r['star0']=='v_legacy' and r['lim0']=='{"wind":25,"wave":2.2,"gust":32}'
+          and all(any(k in f for f in r['fields']) for k in ['Όνομα','Μήκος','cruise','Βύθισμα','Περιθώριο καρίνας','Λιμάνι']), r)
+    check('m-fishctx-boats: «★ Κάνε κύριο» εκτός εξόδου → αμέσως, τα παλιά κλειδιά παίρνουν το καγιάκ· λίστα: ★ πρώτο', r and r['star1'] and json.loads(r['lim1'])=={'wind':10,'gust':15,'wave':0.5} and r['boat1']=='Καγιάκ' and r['list2'][0]==['kayak',True], r)
+    check('m-fishctx-boats: μέσα σε έξοδο, ★ σε πιο χαλαρό σκάφος → «Ισχύει από την επόμενη έξοδο», τίποτα δεν αλλάζει τώρα, σημείωση στη λίστα', r and r['later']==[True,True,'v_legacy',True] and r['pend'], r)
+    check('m-fishctx-boats: μέσα σε έξοδο το σκάφος της εξόδου δεν σβήνεται· πιο χαλαρό όριο (10 → 20 kn) κρατιέται', r and r['tripDel']==[False,True] and r['limTrip']==[10,10,20], r)
+    check('m-fishctx-boats: τέλος εξόδου → εφαρμόζονται ★ και όρια, η εκκρεμότητα σβήνει', r and r['after'][0]=='v_legacy' and r['after'][1]==25 and r['after'][2]==20 and r['after'][3] in (None,'null'), r)
+    check('m-fishctx-boats: διαγραφή με επιβεβαίωση → μένει ο Captain Sou ★ με τα όριά του· κάρτα ★ → #boat', r and r['del']==[1,'v_legacy','{"wind":25,"wave":2.2,"gust":32}'] and r['hash']=='#boat' and r['sheetGone'], r)
+    check('m-fishctx-boats: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b,lang='en'); c.add_init_script(_vfx); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
+      const row=[...document.querySelectorAll('#main .li')].find(x=>/^Boats [(]/.test(x.querySelector('.tx b').textContent)); o.row=row&&row.querySelector('.tx b').textContent; row.click(); await W(900); let s=top();
+      o.title=s.querySelector('header h2').textContent; o.plus=[...s.querySelectorAll('.vslplus')].map(x=>x.textContent); o.el=/[α-ωΑ-Ω]/.test(s.innerText.replace(/CAPTAIN SOU/g,''));
+      [...s.querySelectorAll('.vslplus')].find(x=>x.dataset.kind==='float').click(); await W(800); s=top(); o.el2=/[α-ωΑ-Ω]/.test(s.innerText); o.ft=/First-time limits/.test(s.textContent);
+      o.over=[...document.querySelectorAll('.sheet.on *')].filter(e=>e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).overflowX==='visible'&&e.clientWidth>0).length; return o; }""")
+    check('m-fishctx-boats EN: «Boats (1)», «My boats», + Boat / RIB / Kayak / Float tube, κανένα ελληνικό κείμενο', r and r['row']=='Boats (1)' and r['title']=='My boats' and r['plus']==['+ Boat','+ RIB','+ Kayak','+ Float tube'] and not r['el'] and not r['el2'] and r['ft'], r)
+    check('m-fishctx-boats EN: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
     import datetime as _dtp

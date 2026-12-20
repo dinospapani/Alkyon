@@ -1828,3 +1828,35 @@ body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}
 .ncsaved .seaask .btn.seab{background:#FFFFFF;color:#0A2230;border-color:#FFFFFF}.ncsaved .seaask .btn.seab[aria-checked=true]{background:#7FD3FF;border-color:#7FD3FF}
 .ncsaved .seaask .btn.seab .seaico{color:#1C6E8C}
 .ncsaved .ncsea small{font-size:14px;font-weight:700;color:#B7CCD6}
+/* m-fishctx-boats (20/12/2026): Προφίλ › «Σκάφη (N)» — λίστα σκαφών και φύλλο επεξεργασίας. Μόνο νέοι κανόνες .vsl* */
+.vsl{display:flex;flex-direction:column;gap:12px}
+.vsll{display:flex;flex-direction:column;gap:10px}
+.vslc{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg,18px);overflow:hidden}
+.vslc.main{border:2px solid var(--accent)}
+.vslgo{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;border:0;background:none;text-align:left;color:var(--ink);font:inherit}
+.vslgo .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.vslgo .tx b{font-weight:680;font-size:16.5px;overflow-wrap:anywhere}
+.vslgo .tx small{color:var(--ink-2);font-size:13.5px}
+.vslgo .tx small.vsllim{color:var(--ink);font-weight:620;font-size:14px}
+.vslst{color:var(--accent)}
+.vslsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.vslic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--ink-2)}
+.vslic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vslgo>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--ink-3);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vsled{display:block;width:100%;min-height:44px;padding:0 14px;border:0;border-top:1px solid var(--line);background:none;color:var(--accent);font:650 14.5px var(--font);text-align:left}
+.vsladd{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vsladd .vslplus{min-height:46px;padding:0 10px;font-size:14.5px;white-space:normal;line-height:1.2}
+.vsl .listh{margin:6px 4px 0}
+.vslind,.vslnote{font-size:13.5px;margin:0}
+.vslpend{margin:0;padding:10px 12px;border-radius:12px;background:var(--fair-bg);color:var(--ink);font-size:14px;line-height:1.4}
+.vslfirst{margin:0 0 4px;padding:10px 12px;border-radius:12px;background:var(--fair-bg);color:var(--ink);font-size:14px;line-height:1.4}
+.vsle .fld{display:flex;flex-direction:column;gap:6px;margin:0}
+.vsle .fld>span{font:600 14px var(--font);color:var(--ink-2)}
+.vsle .fld input,.vsle .fld select{width:100%;box-sizing:border-box}
+.vsle .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.vsle .seg button{min-height:44px}
+.vslg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.vsllimc{margin:0}
+.vsllimc .vslh{margin:0 0 6px;font:700 16px var(--font)}
+.vsllimc input[type=range]{width:100%;min-height:36px}
+.vslismain,.vslnodel{font-size:13.5px;margin:0}
