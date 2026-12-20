@@ -11,7 +11,7 @@
 var B=window.AK, ls=B.ls, KEY='alkyon-flags', TTL=7*86400000;
 var NEVER={sos:1,mob:1,trip:1,safety:1,contact:1,log:1};
 /* γνωστοί διακόπτες (για τον «Έλεγχο» και τα tests): ό,τι άλλο γραφτεί στο αρχείο απλώς αγνοείται από τον κώδικα που δεν το ρωτά */
-var KNOWN={oldcond:'Συνθήκες παλιών ψαριών (επανυπολογισμός)',snaps:'Πρόγνωση εξόδου στον λογαριασμό (ακρίβεια)',seaask:'«Πώς είναι το κύμα;»'};
+var KNOWN={oldcond:'Συνθήκες παλιών ψαριών (επανυπολογισμός)',snaps:'Πρόγνωση εξόδου στον λογαριασμό (ακρίβεια)',seaask:'«Πώς είναι το κύμα;»',fishstart:'Έναρξη εξόδου: «Με ποιο σκάφος;» (m-fishctx-start α)'};
 function vnum(v){ var m=/^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(v||''); return m?(+m[1])*1e6+(+m[2])*1e3+(+(m[3]||0)):0; }
 function cur(){ return vnum(window.ALKYON_VERSION); }
 var off={};

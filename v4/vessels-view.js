@@ -21,7 +21,8 @@ function mTxt(x,d){ return B.num(x,d==null?1:d).replace(/[.,]0$/,'')+' m'; }
 /* όπως η κάρτα «Όρια ασφαλείας»: η μονάδα του χρήστη και, αν δεν είναι κόμβοι, οι κόμβοι σε παρένθεση (τα όρια ορίζονται σε kn· 10 και 15 kn είναι άλλο Bft) */
 function wTxt(kn){ var U=window.AlkyonUnits; try{ var p=U&&U.windP?U.windP(kn):null; if(p) return p[0]+' '+p[1]+(p[1]!=='kn'?' ('+Math.round(kn)+' kn)':''); }catch(e){} return Math.round(kn)+' kn'; }
 function wvTxt(m){ var U=window.AlkyonUnits; try{ if(U&&U.wave) return U.wave(m); }catch(e){} return B.num(m,1)+' m'; }
-function limLine(v){ var L=V.limOf(v.limits); if(v.kind==='shore') return T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); return wTxt(L.wind)+' · '+wvTxt(L.wave); }
+/* P2 ChatGPT (Dinos 20/12 20:30 «Κάν' τα όλα»): και οι ριπές στην περίληψη· σε κόμβους, όπως ορίζονται τα όρια */
+function limLine(v){ var L=V.limOf(v.limits); if(v.kind==='shore') return T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); return T('Άνεμος ','Wind ')+Math.round(L.wind)+' · '+T('ριπές ','gusts ')+Math.round(L.gust)+' kn · '+wvTxt(L.wave).replace(' ','\u00a0'); }   /* χωρίς τη λέξη «κύμα»: χωρά σε μία γραμμή στα 360 px */
 function limFull(L){ return T('άνεμος ≤ ','wind ≤ ')+wTxt(L.wind)+', '+T('ριπές ≤ ','gusts ≤ ')+wTxt(L.gust)+', '+T('κύμα ≤ ','waves ≤ ')+wvTxt(L.wave); }
 function boats(){ return V.list().filter(function(v){ return v.kind!=='shore'; }); }
 function shoreRec(){ return V.list().filter(function(v){ return v.kind==='shore'; })[0]||null; }
@@ -43,7 +44,7 @@ function card(v){ var star=!!v.main, sub=[]; if(v.kind!=='shore'&&nm(v)!==kindL(
   var open=function(){ if(star&&v.kind!=='shore'){ B.closeSheet(); location.hash='#boat'; } else edit(v.id); };
   var c=h('div',{class:'vslc'+(star?' main':''),'data-id':v.id,'data-kind':v.kind},
     h('button',{type:'button',class:'vslgo',onclick:open,'aria-label':[nm(v)].concat(sub,[limLine(v)]).join(' · ')+(star&&v.kind!=='shore'?' · '+T('Στοιχεία, κινητήρας, λήξεις','Details, engine, expiries'):'')},ico(v.kind),tx,B.icon('chev')));
-  if(star&&v.kind!=='shore') c.append(h('button',{type:'button',class:'vsled',onclick:function(){ edit(v.id); },text:T('Είδος και όρια ›','Type and limits ›')}));
+  if(star&&v.kind!=='shore') c.append(h('button',{type:'button',class:'vsled',onclick:function(){ edit(v.id); }},h('span',{text:T('Είδος και όρια','Type and limits')}),B.icon('chev')));
   return c; }
 function pendNote(){ var p=V.pending(), out=[]; if(p.main){ var m=V.get(p.main); if(m) out.push('★ '+nm(m)); } if(p.lim){ var l=V.get(p.lim.id); if(l) out.push(T('νέα όρια · ','new limits · ')+nm(l)); }
   if(!out.length) return null; return h('div',{class:'vslpend',role:'status'},h('p',null,h('b',{text:LATER()+': '}),out.join(' · ')+'. '+laterWhy()),
@@ -58,12 +59,13 @@ function paint(){ var a=boats(), sh=shoreRec(), kids=[];
   else kids.push(h('div',{class:'vsll'},h('div',{class:'vslc','data-kind':'shore'},h('button',{type:'button',class:'vslgo',onclick:function(){ var id=V.add('shore',''); if(id){ changed(); edit(id); } }},ico('shore'),
     h('span',{class:'tx'},h('b',{text:kindL('shore')}),h('small',{class:'vsllim',text:T('κύμα ≤ ','waves ≤ ')+wvTxt(V.firstLimits('shore').wave)})),B.icon('chev')))));
   kids.push(h('p',{class:'sub vslind',text:F?F.label('indicative',EN):T('Ενδεικτικά όρια — η απόφαση να βγεις είναι πάντα δική σου','Indicative limits — the decision to go out is always yours')}));
-  kids.push(h('p',{class:'sub vslnote',text:T('Η Έναρξη εξόδου, η Πρόγνωση και το ρολόι χρησιμοποιούν το κύριο σκάφος, αυτό με το ★.','Start a trip, the Forecast and the watch use the main boat, the one with the ★.')}));
+  kids.push(h('p',{class:'sub vslnote',text:T('Στην Έναρξη εξόδου διαλέγεις με ποιο σκάφος βγαίνεις. Κατά την έξοδο η Πρόγνωση χρησιμοποιεί τα όρια του σκάφους που διάλεξες. Οι ειδοποιήσεις καιρού και το ρολόι χρησιμοποιούν το κύριο σκάφος, αυτό με το ★.','When you start a trip you pick which boat you take. During the trip the Forecast uses the limits of the boat you picked. Weather alerts and the watch use the main boat, the one with the ★.')}));
   listBody.replaceChildren.apply(listBody,kids.filter(Boolean)); }
 function open(cb){ try{ V.applyPending(); }catch(e){} onChange=cb||null; listBody=h('div',{class:'bform vsl'}); paint();
   return B.sheet({page:true,title:F?F.label('myBoats',EN):T('Τα σκάφη μου','My boats'),body:listBody,onclose:function(){ var f=onChange; onChange=null; try{ if(f) f(); }catch(e){} }}); }
 function addNew(kind){ var n=boats().filter(function(v){ return v.kind===kind; }).length, name=kindL(kind,true)+(n?' '+(n+1):''), id=V.add(kind,name);
-  if(!id){ B.toast(T('Δεν αποθηκεύτηκε.','Could not save.')); return; } changed(); edit(id,true); }
+  if(!id){ B.toast(T('Δεν αποθηκεύτηκε.','Could not save.')); return; } changed(); var sh=edit(id,true);
+  B.toast(T('Προστέθηκε: ','Added: ')+name,7000,{label:T('Αναίρεση','Undo'),fn:function(){ try{ if(V.canDel(id)===true&&V.del(id)){ if(sh&&sh.close) sh.close(false,'back'); changed(); } }catch(e){} }}); }
 
 /* ---------- επεξεργασία ---------- */
 function numInp(val,on,ph){ var i=h('input',{type:'number',value:val==null?'':val,placeholder:ph||null}); i.inputMode='decimal'; i.step='any'; i.min='0';
@@ -97,11 +99,12 @@ function edit(id,fresh){ var v=V.get(id); if(!v) return; var body=h('div',{class
     kids.push(fld(T('Όνομα','Name'),name));
     if(!shoreK){
       kids.push(h('div',{class:'fld'},h('span',{text:T('Είδος','Type')}),B.seg(ADDK.map(function(k){ return [k,kindL(k,true)]; }),c.kind,function(k){ save({kind:k}); draw(); kindAsk(k); },T('Είδος','Type'))));
-      kids.push(h('div',{class:'vslg2'},fld(T('Μήκος (m)','Length (m)'),numInp(c.len,function(x){ save({len:x}); })),fld(T('Ταχύτητα cruise (kn)','Cruise speed (kn)'),numInp(c.cruise,function(x){ save({cruise:x}); }))));
-      kids.push(h('div',{class:'vslg2'},fld(T('Βύθισμα (m)','Draft (m)'),numInp(c.draft,function(x){ save({draft:x}); })),fld(T('Περιθώριο καρίνας (m)','Keel clearance (m)'),numInp(c.keel,function(x){ save({keel:x}); }))));
+      var small=c.kind==='kayak'||c.kind==='float';   /* καγιάκ / float tube: χωρίς βύθισμα, καρίνα και λιμάνι (οι τιμές που υπάρχουν μένουν στην εγγραφή) */
+      kids.push(h('div',{class:'vslg2'},fld(T('Μήκος (m)','Length (m)'),numInp(c.len,function(x){ save({len:x}); })),fld(T('Ταχύτητα πλεύσης (kn)','Cruise speed (kn)'),numInp(c.cruise,function(x){ save({cruise:x}); }))));
+      if(!small) kids.push(h('div',{class:'vslg2'},fld(T('Βύθισμα (m)','Draft (m)'),numInp(c.draft,function(x){ save({draft:x}); })),fld(T('Περιθώριο καρίνας (m)','Keel clearance (m)'),numInp(c.keel,function(x){ save({keel:x}); }))));
       if(c.main) kids.push(h('p',{class:'sub',text:T('Λιμάνι, κινητήρας, καύσιμο και λήξεις του κύριου σκάφους: στη σελίδα «Σκάφος».','Home port, engine, fuel and expiries of the main boat: on the “Boat” page.')}),
         h('button',{type:'button',class:'btn full vslboat',text:T('Σελίδα «Σκάφος» ›','“Boat” page ›'),onclick:function(){ B.closeSheet(); location.hash='#boat'; }}));
-      else { var spots=[]; try{ spots=B.store.raw('spots').filter(function(x){ return x&&!x.deleted&&typeof x.lat==='number'; }); }catch(e){}
+      else if(!small){ var spots=[]; try{ spots=B.store.raw('spots').filter(function(x){ return x&&!x.deleted&&typeof x.lat==='number'; }); }catch(e){}
         var sel=h('select',{class:'select','aria-label':T('Λιμάνι','Home port')}); sel.append(h('option',{value:'',text:c.home&&c.home.name?c.home.name:T('Δεν έχει οριστεί','Not set')}));
         spots.forEach(function(x){ sel.append(h('option',{value:x.id,text:x.name||'?'})); }); if(c.home) sel.append(h('option',{value:'__none',text:T('Καθαρισμός','Clear')}));
         sel.addEventListener('change',function(){ if(sel.value==='__none'){ save({home:null}); draw(); return; } var x=spots.filter(function(q){ return q.id===sel.value; })[0]; if(x){ save({home:{lat:x.lat,lon:x.lon,name:x.name||''}}); draw(); } });
@@ -111,7 +114,7 @@ function edit(id,fresh){ var v=V.get(id); if(!v) return; var body=h('div',{class
     var cd=V.canDel(id);
     if(!c.main) kids.push(h('button',{type:'button',class:'btn pri full vslmain',text:T('★ Κάνε κύριο','★ Make main'),onclick:function(){ var r=V.setMain(id); changed(); draw();
       B.toast(r==='later'?LATER()+'. '+laterWhy():r?'★ '+nm(cur())+T(' · κύριο σκάφος',' · main boat'):T('Δεν αποθηκεύτηκε.','Could not save.')); }}));
-    else kids.push(h('p',{class:'sub vslismain',text:T('★ Κύριο: το χρησιμοποιούν η Έναρξη εξόδου, η Πρόγνωση και το ρολόι.','★ Main: used by Start a trip, the Forecast and the watch.')}));
+    else kids.push(h('p',{class:'sub vslismain',text:T('★ Κύριο: προεπιλογή στην Έναρξη εξόδου· το χρησιμοποιούν η Πρόγνωση, οι ειδοποιήσεις καιρού και το ρολόι.','★ Main: the default when you start a trip; used by the Forecast, weather alerts and the watch.')}));
     if(cd==='last') kids.push(h('p',{class:'sub vslnodel',text:T('Το τελευταίο δεν σβήνεται.','The last one cannot be deleted.')}));
     else if(cd==='trip') kids.push(h('p',{class:'sub vslnodel',text:T('Σε έξοδο τώρα με αυτό: σβήνεται μετά την έξοδο.','On a trip with it now: delete it after the trip.')}));
     else kids.push(h('button',{type:'button',class:'btn full del vsldel',text:T('Διαγραφή','Delete'),onclick:function(){ var c2=cur(); if(!c2) return;

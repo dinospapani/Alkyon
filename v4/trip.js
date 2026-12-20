@@ -6,6 +6,7 @@
 'use strict';
 var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
 var KEY='alkyon-safe', BOT='AlkyonMaydayBot';
+var startVsl=null; /* m-fishctx-start α: το σκάφος που διάλεξες στην Έναρξη (null = το ★) */
 function load(){ return ls.get(KEY,null)||{}; }
 function save(s){ ls.set(KEY,s); B.emit('trip'); }
 function Cl(){ return B.cloud&&B.cloud.session()?B.cloud:null; }
@@ -290,7 +291,10 @@ function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 function start(o){
   var d=load(); try{ var nid=o.id||''; if(d.id&&d.id!==nid&&(d.active||d.synced!==true)&&!(d.noAlert&&!d.sosAt)) pendAdd(d.id); }catch(e){}
   var s=Object.assign({},d,{prof:(o.prof&&B.PROF[o.prof])?o.prof:(B.profBase?B.profBase():'boat'),active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,extN:null,dueAsk:0,onSrv:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
-  save(s); ls.set('alkyon-track',null); watch(); startTimer(); setTimeout(cond0Fill,1500); /* cond-v2 */
+  /* m-fishctx-start α (Dinos 20/12 20:30): η έξοδος κρατά από την Έναρξη το σκάφος της και στιγμιότυπο των ορίων του (vesselSnap). Όσο τρέχει, τα όρια αλλάζουν μόνο προς το αυστηρότερο
+     (vessels.js: tripLimits)· αλλαγή ★ ή ορίων από άλλη συσκευή δεν τη χαλαρώνει. Το payload προς τον server δεν αλλάζει. */
+  try{ delete s.vesselId; delete s.vesselSnap; if(B.vessels&&B.vessels.startSnap){ var sn0=B.vessels.startSnap(s.prof==='boat'&&!o.fromWatch?startVsl:null); if(sn0&&sn0.vesselSnap){ s.vesselId=sn0.vesselId; s.vesselSnap=sn0.vesselSnap; if(s.prof==='boat') ls.set('alkyon-trip-vessel-last',sn0.vesselId); } } }catch(e){}
+  save(s); try{ if(B.vessels&&B.vessels.mirrorMain) B.vessels.mirrorMain(); }catch(e){} ls.set('alkyon-track',null); watch(); startTimer(); setTimeout(cond0Fill,1500); /* cond-v2 */
   /* sect-aim 1.14.236: έξοδος από στεριά → η Τομή βυθού της θέσης αποθηκεύεται για χρήση χωρίς σήμα */
   try{ var pq=B.lastPos&&B.lastPos(); if(s.prof==='shore'&&pq&&B.section&&B.section.prefetch) B.section.prefetch(pq.lat,pq.lon); }catch(e){}
   /* 1.6.1: με την έναρξη κατεβαίνουν χάρτης και πρόγνωση γύρω από τη θέση σου (αν υπάρχει σήμα και το επιτρέπει η ρύθμιση), για να δουλεύουν χωρίς σήμα */
@@ -352,7 +356,7 @@ function back(endAt,merged){
     if(tk){ if(tk.track){ rec.km=tk.km; rec.track=tk.track; if(tk.trackT){ rec.trackT=tk.trackT; if(tk.trackW) rec.trackW=tk.trackW; } if(tk.moving&&tk.moving.length) rec.moving=tk.moving; } if(tk.gps) rec.gps=tk.gps; }
     var ls0=load(); if(ls0&&ls0.lure&&ls0.id===s.id) rec.lure=ls0.lure; else if(s.lure) rec.lure=s.lure;
     /* m-fishctx-data: πλαίσιο ψαρέματος (ΠΟΥ/ΑΠΟ ΠΟΥ/ΠΩΣ) δίπλα στο prof· σε βάρκα το σκάφος που ισχύει και αντίγραφό του (Σ8/Σ9). Το prof μένει όπως ήταν. */
-    try{ if(B.fishCtx){ var vm=rec.prof==='boat'&&B.vessels?B.vessels.forTime(s.start):null; if(vm&&vm.kind==='shore') vm=null; B.fishCtx.stamp(rec,{vesselId:vm?vm.id:null,src:s.fromWatch?'watch':'prof'}); if(vm) rec.vesselSnap=B.vessels.snapOf(vm.id); } }catch(e){}
+    try{ if(B.fishCtx){ var vm=rec.prof==='boat'&&B.vessels?B.vessels.forTime(s.start):null; if(vm&&vm.kind==='shore') vm=null; B.fishCtx.stamp(rec,{vesselId:vm?vm.id:null,src:s.fromWatch?'watch':'prof'}); if(vm) rec.vesselSnap=(s.vesselSnap&&s.vesselSnap.id===vm.id)?s.vesselSnap:B.vessels.snapOf(vm.id); } }catch(e){}
     if(Array.isArray(s.tkLoss)&&s.tkLoss.length) rec.tkLoss=s.tkLoss.slice();   /* tackle-loss: οι απώλειες της εξόδου μένουν στην εγγραφή της */ /* τα τεχνητά της εξόδου μένουν μέσα στην ιδιωτική εγγραφή */
     var id=B.store.save('trips',rec,{retry:function(){ keep(); }}); if(!id) return; /* m-store-guard: «Δοκίμασε ξανά» ξαναγράφει την έξοδο (η διαδρομή μένει στη μνήμη) */ var gc=gearCompact(id,s.id,s.start,NOW); if(gc){ var t=B.store.get('trips',id); B.store.save('trips',Object.assign({},t,{gear:gc})); }
     B.toast(T('Η έξοδος καταχωρήθηκε: ','Trip saved: ')+dur(d)+', '+(sm.n?sm.n+' '+T('ψάρια','catches'):T('χωρίς ψάρια (κρατήθηκε: βοηθά την προσωπική πρόγνωση)','no catches (kept: it helps your personal forecast)')));
@@ -569,9 +573,27 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var tm=h('input',{type:'time'}), chips=h('div',{class:'chips',style:{margin:'0'}});
   /* trip-type (1.14.172, Dinos 21:51 «ναι, επιλογή στην έναρξη»): από πού ψαρεύεις σε αυτή την έξοδο· προεπιλογή ο τύπος της προηγούμενης εξόδου, αλλιώς του Προφίλ.
      Ο τύπος μένει στην έξοδο και στα ψάρια της· αλλάζει το εικονίδιο και την οθόνη εξόδου. Το Προφίλ δεν αλλάζει. */
+  /* m-fishctx-start α: «Με ποιο σκάφος;» — μόνο για Βάρκα, με 2+ σκάφη και ανοιχτό διακόπτη fishstart. Με ένα σκάφος η οθόνη είναι όπως πριν. */
+  var VS=B.vessels||null, vRow=h('div',{class:'tsvsl',role:'radiogroup','aria-label':T('Με ποιο σκάφος;','Which boat?'),hidden:true}), vFirst=h('p',{class:'trhint tsvfirst',hidden:true}), vNote=h('p',{class:'trhint tsvnote',hidden:true}), vSel=null;
+  function vList(){ try{ return VS?VS.list().filter(function(v){ return v.kind!=='shore'; }):[]; }catch(e){ return []; } }
+  function vOn(){ try{ return !!(VS&&(!B.flag||B.flag('fishstart'))&&tProf==='boat'&&vList().length>=2); }catch(e){ return false; } }
+  function vNm(v){ return (v.name||'').trim()||(B.fishCtx?B.fishCtx.label(v.kind,EN,true):v.kind); }
+  function vCur(){ return vOn()&&vSel&&VS.get(vSel)?VS.get(vSel):null; }
+  function vOv0(q,L){ return (q.wind!=null&&q.wind>L.wind)||(q.gust!=null&&q.gust>L.gust)||(q.wave!=null&&q.wave>L.wave); }
+  /* εκτός ορίων του σκάφους που διάλεξες· και ό,τι η Πρόγνωση λέει «όχι ασφαλές» για λόγο άλλο από τα όρια του ★ (καταιγίδα) */
+  function vOver(q,L){ if(vOv0(q,L)) return true; if(q.safe!==false) return false; try{ var m=VS.main(); return !(m&&vOv0(q,VS.limOf(m.limits))); }catch(e){ return true; } }
+  function vDraw(){ var on=vOn(), a=on?vList():[]; vRow.hidden=!on; startVsl=null; vFirst.hidden=true; vNote.hidden=true; if(!on) return;
+    if(!vSel||!VS.get(vSel)){ var lst=ls.get('alkyon-trip-vessel-last',null), m0=VS.main(); vSel=(lst&&VS.get(lst)&&VS.get(lst).kind!=='shore')?lst:(m0&&m0.kind!=='shore'?m0.id:a[0].id); }
+    startVsl=vSel; var U=window.AlkyonUnits, wv=function(x){ return U&&U.wave?U.wave(x):B.num(x,1)+' m'; };
+    vRow.replaceChildren.apply(vRow,[h('span',{class:'tsvttl',text:T('Με ποιο σκάφος; · όρια άνεμος/ριπές · κύμα','Which boat? · limits wind/gusts · waves')})].concat(a.map(function(v){ var L=VS.limOf(v.limits); return h('button',{type:'button',role:'radio',class:'tsvb','data-id':v.id,'aria-checked':String(v.id===vSel),onclick:function(){ if(vSel===v.id) return; vSel=v.id; vDraw(); try{ condDraw(); }catch(e){} }},
+      h('b',{text:(v.main?'★ ':'')+vNm(v)}),h('small',{text:Math.round(L.wind)+'/'+Math.round(L.gust)+' kn · '+wv(L.wave),'aria-label':T('άνεμος ','wind ')+Math.round(L.wind)+T(', ριπές ',', gusts ')+Math.round(L.gust)+T(' κόμβοι, κύμα ',' knots, waves ')+wv(L.wave)})); }).concat([h('button',{type:'button',class:'tsvmore linkbtn',text:T('Τα σκάφη μου ›','My boats ›'),onclick:function(){ B.loadScripts(['vessels-view.js']).then(function(){ B.vesselsView.open(function(){ try{ vDraw(); condDraw(); }catch(e){} }); }).catch(function(){}); }})])));
+    var c=VS.get(vSel), f=c&&(c.kind==='kayak'||c.kind==='float')?VS.firstLimits(c.kind):null, cl=c?VS.limOf(c.limits):null;
+    if(f&&cl.wind===f.wind&&cl.gust===f.gust&&cl.wave===f.wave){ vFirst.hidden=false; vFirst.textContent=T('Αρχικά όρια ','Starting limits · ')+B.fishCtx.label(c.kind,EN,true).toLowerCase()+' · '+T('άνεμος ≤ ','wind ≤ ')+f.wind+' kn, '+T('ριπές ≤ ','gusts ≤ ')+f.gust+' kn, '+T('κύμα ≤ ','waves ≤ ')+wv(f.wave)+'. '+T('Τα αλλάζεις από «Τα σκάφη μου».','Change them in “My boats”.'); }
+    /* ChatGPT P1 (20/12): με σκάφος ≠ ★ ο server και το ρολόι κοιτάνε ακόμα το ★ → να το ξέρει ο χρήστης πριν ξεκινήσει */
+    var mm=VS.main(); if(c&&mm&&mm.id!==c.id){ vNote.hidden=false; vNote.textContent=T('Οι ειδοποιήσεις καιρού και το ρολόι χρησιμοποιούν τα όρια του ★ ','Weather alerts and the watch use the limits of ★ ')+vNm(mm)+T('. Μέσα στην εφαρμογή ισχύουν τα όρια του σκάφους που διάλεξες.','. Inside the app the limits of the boat you picked apply.'); } }
   var tp0=ls.get('alkyon-trip-prof-last',null), tProf=B.PROF[tp0]?tp0:(B.profBase?B.profBase():B.prof()), tpRow=h('div',{class:'tptype',role:'radiogroup','aria-label':T('Από πού ψαρεύεις;','Where are you fishing from?')});
-  function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ if(tProf===k) return; tProf=k; tpDraw(); typeParts(); if(typeof restorePairs==='function'){ pairsOn=[]; pairNm=[]; tgs=[]; pairOrd=null; restorePairs(); c3Draw(); fsPaint(); } }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:({boat:T('Βάρκα','Boat'),shore:T('Στεριά','Shore'),lake:T('Λίμνη','Lake'),spear:T('Ψαροντούφεκο','Spearfishing')})[k]||B.PROF[k]})); })); } /* m-tripstart-one: σύντομες ετικέτες για το segmented· λέξεις Βάρκα/Στεριά (Dinos 14/12, nc265), όχι Σκάφος/Ακτή του mockup */
-  tpDraw();
+  function tpDraw(){ tpRow.replaceChildren.apply(tpRow,Object.keys(B.PROF).map(function(k){ return h('button',{type:'button',role:'radio',class:'tpb','aria-checked':String(k===tProf),onclick:function(){ if(tProf===k) return; tProf=k; tpDraw(); try{ vDraw(); }catch(e){} typeParts(); if(typeof restorePairs==='function'){ pairsOn=[]; pairNm=[]; tgs=[]; pairOrd=null; restorePairs(); c3Draw(); fsPaint(); } }},B.profIcon?h('i',{'aria-hidden':'true',html:B.profIcon(k)}):null,h('span',{text:({boat:T('Βάρκα','Boat'),shore:T('Στεριά','Shore'),lake:T('Λίμνη','Lake'),spear:T('Ψαροντούφεκο','Spearfishing')})[k]||B.PROF[k]})); })); } /* m-tripstart-one: σύντομες ετικέτες για το segmented· λέξεις Βάρκα/Στεριά (Dinos 14/12, nc265), όχι Σκάφος/Ακτή του mockup */
+  tpDraw(); try{ vDraw(); }catch(e){}
   var durSel=4, tmManual=false; /* m-tripstart-a (§2): η ώρα επιστροφής υπολογίζεται στο ▶ (τώρα + διάρκεια), όχι στο άνοιγμα της φόρμας */
   function dueNow(){ if(!tmManual&&durSel) return Date.now()+durSel*3600000; return tm.value?toMs(tm.value):0; }
   function setDur(hrs){ durSel=hrs; tmManual=false; try{ if(lb&&lb.night) lb.night(); }catch(e){} var t=new Date(Date.now()+hrs*3600000); tm.value=B.pad(t.getHours())+':'+B.pad(t.getMinutes()); try{ tmPaint(); }catch(e){} [].forEach.call(chips.children,function(c){ c.setAttribute('aria-pressed',String(+c.dataset.h===hrs)); }); damDraw(); }
@@ -704,12 +726,15 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   var cond=h('p',{class:'tcond',role:'status'});
   function condDraw(){ var f=fcHave(); if(!f||!f.fc||tProf==='lake'&&false){ cond.hidden=true; return; } try{ var fc=f.fc, tz=Number.isFinite(+fc.tz)?+fc.tz:0, nowK=new Date(Date.now()+tz*60000).toISOString().slice(0,13), due=dueNow()||Date.now()+4*3600000, hs=[];
       (fc.days||[]).forEach(function(d0){ (d0.hours||[]).forEach(function(q){ if(q&&q.t&&q.t.slice(0,13)>=nowK) hs.push(q); }); }); if(!hs.length){ cond.hidden=true; return; }
-      var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; }, q0=hs[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000, bad=null;
-      for(var i=0;i<hs.length&&ms(hs[i])<due+15*60000;i++){ if(hs[i].safe===false){ bad=hs[i]; break; } } /* m-tripstart-one: ως την ώρα ειδοποίησης (επιστροφή + 15′) */
+      var ms=function(q){ return Date.parse(q.t.slice(0,13)+':00:00Z')-tz*60000; }, q0=hs[0], U=window.AlkyonUnits, w=function(v){ return U&&U.wind?U.wind(v):Math.round(v)+' kn'; }, old=Date.now()-f.at>3*3600000, bad=null, vC=vCur(), vLm=vC?VS.limOf(vC.limits):null;
+      /* ChatGPT P1 (20/12): ποτέ πράσινο «Μέσα στα όριά σου» αν οι νυχτερινές ώρες περνούν τα προαιρετικά αυστηρότερα όρια νύχτας (και για το ★) */
+      var NSon=!!(B.nightStrict&&B.nightStrict()&&B.nightLims), Lx=vLm||(B.limits?B.limits():null), dmap={}; (fc.days||[]).forEach(function(d9){ if(d9&&d9.date) dmap[d9.date]=d9; });
+      var nite=function(q){ var d9=dmap[q.t.slice(0,10)]; if(!d9||d9.set==null) return false; var m9=+q.t.slice(11,13)*60; return m9+60>d9.set||m9<(d9.rise!=null?d9.rise:360); };
+      for(var i=0;i<hs.length&&ms(hs[i])<due+15*60000;i++){ if((vC&&!vC.main?vOver(hs[i],vLm):hs[i].safe===false)||(NSon&&Lx&&nite(hs[i])&&vOv0(hs[i],B.nightLims(Lx)))){ bad=hs[i]; break; } } /* m-tripstart-one: ως την ώρα ειδοποίησης (επιστροφή + 15′) */
       var vals=[(q0.dir!=null&&B.comp8?T('Άνεμος ','Wind ')+B.comp8(q0.dir)+' ':T('Άνεμος ','Wind '))+(q0.wind!=null?w(q0.wind):'–'),q0.gust!=null?T('ριπές ','gusts ')+w(q0.gust):'',q0.wave!=null&&tProf!=='lake'?T('κύμα ','waves ')+(U&&U.wave?U.wave(q0.wave):B.num(q0.wave,1)+' m'):''].filter(Boolean).join(' · ');
       var upd=T('ενημ.\u00a0','upd.\u00a0')+hm(f.at), ptn=f.pt?(ptName()||'')+' · ':''; /* c3b: όνομα τόπου, όχι «Σημείο πρόγνωσης» */
       /* Με GPS κλειστό: ΠΟΤΕ πράσινο ✓ — γκρι «Όρια: θα ελεγχθούν με GPS» και οι τιμές του σημείου πρόγνωσης */
-      var hd=(gpsOff!==false)?'ⓘ '+T('Όρια: θα ελεγχθούν με GPS','Limits: will be checked with GPS'):old?'⚠ '+T('Παλιά πρόγνωση (ενημ. ','Old forecast (upd. ')+hm(f.at)+')':bad?'⚠ '+(bad===q0?T('Εκτός ορίων τώρα','Over your limits now'):T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00'):'✓ '+T('Μέσα στα όριά σου όλη την έξοδο','Within your limits for the whole trip');
+      var hd=(gpsOff!==false)?'ⓘ '+T('Όρια: θα ελεγχθούν με GPS','Limits: will be checked with GPS'):old?'⚠ '+T('Παλιά πρόγνωση (ενημ. ','Old forecast (upd. ')+hm(f.at)+')':bad?'⚠ '+(bad===q0?T('Εκτός ορίων τώρα','Over your limits now'):T('Εκτός ορίων από ','Over your limits from ')+bad.t.slice(11,13)+':00'):'✓ '+T('Μέσα στα όριά σου όλη την έξοδο','Within your limits for the whole trip')+(vC?' · '+vNm(vC):'');
       var sym=hd.slice(0,1); cond.replaceChildren(h('span',{class:'tcico','aria-hidden':'true',text:sym+' '}),h('span',{class:'tcbd'},h('b',{text:hd.slice(2)}),h('span',{class:'tcv',text:((gpsOff!==false)?ptn:'')+vals+(old?'':' · '+upd)}))); /* c3b (mockup Main): εικονίδιο στη στήλη αριστερά, γραμμή σε όλο το πλάτος της κάρτας */ cond.className='tcond'+((gpsOff!==false)?' nogps':old?' old':bad?' warn':' ok'); cond.hidden=false; nightDraw(f); }catch(e){ cond.hidden=true; } }
 
   var moreSum=h('small',{class:'tmsum'}), liveEl=B.liveToggle?B.liveToggle():null;
@@ -855,7 +880,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     if(pf&&!pf.fc&&B.fcBg&&!ptPaint.bg){ ptPaint.bg=1; B.fcBg().then(function(){ try{ pairDraw(); condDraw(); fsPaint(); }catch(e){} },function(){}); } }
   var typeParts0=typeParts; typeParts=function(){ typeParts0(); try{ ptPaint(); fsPaint(); }catch(e){} };
   var foot=h('div',{class:'tsfoot'},go);
-  mainP.append(ptBtn,planLn||null,h('div',{class:'fld tstype'},tpRow),fishCard,retCard,info);
+  mainP.append(ptBtn,planLn||null,h('div',{class:'fld tstype'},tpRow,vRow,vFirst,vNote),fishCard,retCard,info);
   var body=h('div',{class:'bform tstart tsone'},mainP,fishP,moreP,foot);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); fishP.insertBefore(pestEl,fishDone); } }catch(e){}
