@@ -52,7 +52,7 @@ test('New item: Library search on top (all kinds, best kind wins), Net · Longli
   assert.match(V, /brw\.__q=qq; brw\.click\(\);/);
   assert.match(BR, /if\(o\.q\)\{ st=Object\.assign\(\{\},st,\{q:String\(o\.q\)\.slice\(0,60\),ser:null,n:PAGE\}\); \}/);
   assert.match(V, /var f=h\('form',\{class:'bform',novalidate:true\},quick,topRow,tyF,/);
-  assert.match(V, /if\(topRow\) topRow\.hidden=lc\|\|fromLib;/);
+  assert.match(V, /if\(topRow\)\{ topRow\.hidden=lc\|\|fromLib; var b2=brwRow\.querySelector\('\.tkbrw2'\); if\(topRow\.hidden&&lbl\.parentNode!==b2\) b2\.append\(lbl\); \}/, 'Label stays reachable (agent P3)');
   assert.match(V, /var GT=\[\['net',T\('Δίχτυ','Net'\)/);
   assert.match(V, /if\(B\.gearStart\) B\.gearStart\(gt\[0\]\); else B\.gearPanel\(\);/, 'direct «New set» once Main adds gearStart');
   assert.match(V, /if\(!e&&!spearNow&&B\.gearPanel\)/);
@@ -60,4 +60,11 @@ test('New item: Library search on top (all kinds, best kind wins), Net · Longli
 
 test('Gear tab from the start for boat anglers', () => {
   assert.match(V, /var hasGear=gearAll\(\)\.length>0\|\|\(B\.prof&&B\.prof\(\)==='boat'&&!!B\.gearPanel\);/);
+});
+
+test('agent P2 fixes: unknown saved power kept; min–max follow a cleared name; kind search shows only matches', () => {
+  assert.match(V, /else if\(e&&e\.type==='rod'&&e\.act&&ACTS\.indexOf\(e\.act\)<0\) o\.act=e\.act;/);
+  assert.match(V, /function unAuto\(\)\{ setTimeout\(function\(\)\{ rwM\.sync\(\); rpM\.sync\(\); \},0\);/);
+  assert.match(V, /if\(has&&!g\._q&&\(flt==='all'\|\|flt===i\)\) open\(G,true\);/);
+  assert.match(V, /var on=!!v; g\._q=on;/);
 });

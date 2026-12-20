@@ -9550,7 +9550,7 @@ with sync_playwright() as p:
           ac.click(); await W(600); const as=top(); o.sheetH=as?[...as.querySelectorAll('h3')].map(x=>x.textContent):[]; if(as) as.querySelector('.close,[aria-label*="Κλείσιμο"],[aria-label*="Close"]')?.click(); await W(400);
           return o; }""")
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:900])
-        check('m-tk-main (%s): χωρίς τίποτα εκκρεμές δεν υπάρχει κάρτα προσοχής· χωρίς ιστορικό εργαλείων δεν υπάρχει καρτέλα «Εργαλεία»'%_lg, (not o['attn0']) and len(o['tabs0'])==3, str(o['tabs0']))
+        check('m-tk-main (%s): χωρίς τίποτα εκκρεμές δεν υπάρχει κάρτα προσοχής· σε βάρκα η καρτέλα «Εργαλεία» υπάρχει από την αρχή (m-tk-polish Α, mockup v11 #4 — δηλωμένη αλλαγή test: πριν «χωρίς ιστορικό εργαλείων δεν υπάρχει»)'%_lg, (not o['attn0']) and len(o['tabs0'])==4 and o['tabs0'][2] in ('Εργαλεία','Gear'), str(o['tabs0']))
         check('m-tk-main (%s): ≥5 γραμμές χωρίς κύλιση (%dx%d) και η τελευταία δεν κρύβεται από την κάτω μπάρα'%(_lg,vw,vh), (o['vis']>=5 or vh<700 and o['vis']>=4) and o.get('lastClear',True), 'vis=%s rows=%s'%(o['vis'],o['rows']))
         check('m-tk-main (%s): «−1» μόνο σε είδη με ποσότητα (όχι καλάμι/μουλινέ/νήμα)'%_lg, len(o['m1'])>=3 and not any(('Saltiga' in x or 'Stella' in x or 'PE 1' in x) for x in o['m1']), str(o['m1']))
         check('m-tk-main (%s): κανένα κουμπί γραμμής/καρτέλας/κεφαλίδας κάτω από 44 px'%_lg, not o['small'], str(o['small']))
