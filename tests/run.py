@@ -5775,6 +5775,22 @@ with sync_playwright() as p:
     check('m-fishctx-start α: μέσα στην έξοδο αλλαγή ★, χαλάρωση του καγιάκ ή του ★ και η παλιά κάρτα ορίων ΔΕΝ χαλαρώνουν την έξοδο· αυστηρότερο (8 kn) ισχύει αμέσως', r and r['m1']=='now' and r['l1']==10 and r['m2']=='later' and r['l2']=={'wind':10,'gust':15,'wave':0.5} and r['l3']==10 and r['m3']=='now' and r['l4']==8 and r['l5']=={'wind':8,'gust':15,'wave':0.5}, r)
     check('m-fishctx-start α: τέλος εξόδου → το alkyon-limits γυρίζει στο ★ (RIB), το καγιάκ παίρνει ό,τι ζήτησες για μετά', r and r['end'][1]!='v_legacy' and r['end'][0]['wind']==14 and r['end'][2]['wind'] in (20,25), r)
     check('m-fishctx-start α: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    # ChatGPT P1 (20/12): νυχτερινά όρια στον έλεγχο της Έναρξης, έξοδος που περνά τη δύση, για ★ και δεύτερο σκάφος
+    import datetime as _nsd
+    c=ctx(b); c.add_init_script(_vfx); c.clock.install(time=_nsd.datetime(2026,12,18,15,0,0,tzinfo=_nsd.timezone.utc)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels;
+      const mk=(w,g,wv,set)=>({tz:0,days:['2026-12-18','2026-12-19'].map(d=>({date:d,set:set,rise:360,hours:[...Array(24)].map((_,i)=>({t:d+'T'+String(i).padStart(2,'0')+':00',wind:w,gust:g,wave:wv,dir:270,safe:true}))}))});
+      let FC=mk(20,30,1.0,17*60); AK.meWxPeek=()=>({fc:FC,at:Date.now()}); AK.lastPos=()=>({lat:35.0,lon:33.3,t:Date.now()});
+      const kay=V.add('kayak','Καγιάκ'), night=v=>localStorage.setItem('alkyon-limits-night',JSON.stringify(v));
+      const open=async(pick)=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.tripStart(); await W(1500); const s=top(); if(pick){ const bt=[...s.querySelectorAll('.tsvb')].find(x=>x.dataset.id===pick); if(bt.getAttribute('aria-checked')!=='true'){ bt.click(); await W(400); } } const cd=s.querySelector('.tcond'); return [cd.className, cd.querySelector('b').textContent]; };
+      night(false); o.starDay=await open('v_legacy'); night(true); o.starNight=await open('v_legacy');
+      FC=mk(20,30,1.0,23*60); o.starNoSunset=await open('v_legacy');
+      FC=mk(8,12,0.3,17*60); night(false); o.kayDay=await open(kay); night(true); o.kayNight=await open(kay); o.starOk=await open('v_legacy');
+      FC=mk(8,12,0.3,23*60); o.kayNoSunset=await open(kay);
+      return o; }""")
+    check('m-fishctx-start α (νύχτα): ★ 25/32/2,2, πρόγνωση 20/30/1,0, δύση 17:00, έξοδος 15:00→19:00 · χωρίς «αυστηρότερα τη νύχτα» = ✓ Μέσα στα όρια· με αυτά = ⚠ «Εκτός ορίων από 17:00»· χωρίς δύση μέσα στην έξοδο = ✓', r and 'ok' in r['starDay'][0] and 'Μέσα στα όρι' in r['starDay'][1] and 'warn' in r['starNight'][0] and '17:00' in r['starNight'][1] and 'ok' in r['starNoSunset'][0], r)
+    check('m-fishctx-start α (νύχτα): καγιάκ 10/15/0,5, πρόγνωση 8/12/0,3 · χωρίς νυχτερινά = ✓ «… · Καγιάκ»· με νυχτερινά = ⚠ «Εκτός ορίων από 17:00» (νυχτερινά όρια ΤΟΥ ΚΑΓΙΑΚ), ενώ με το ★ η ίδια πρόγνωση = ✓· χωρίς δύση = ✓', r and 'ok' in r['kayDay'][0] and 'Καγιάκ' in r['kayDay'][1] and 'warn' in r['kayNight'][0] and '17:00' in r['kayNight'][1] and 'ok' in r['starOk'][0] and 'ok' in r['kayNoSunset'][0], r)
+    check('m-fishctx-start α (νύχτα): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
     import datetime as _dtp
