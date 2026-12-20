@@ -1,4 +1,4 @@
--- m-wave-1b (vf3): πίνακες επαλήθευσης (vf_*) και οι RPC vf_store_run / vf_store_obs. Τυπώνει «ok …» ή «FAIL …». Όλες οι ημερομηνίες είναι σχετικές με το now().
+-- m-wave-1b (vf4): πίνακες επαλήθευσης (vf_*) και οι RPC vf_store_run / vf_store_obs. Τυπώνει «ok …» ή «FAIL …». Όλες οι ημερομηνίες είναι σχετικές με το now().
 select date_trunc('hour', now()) - interval '6 hours' as r0 \gset
 insert into public.vf_points (id, code, name, lat, lon, kind) values (1, 'LCLK', 'Larnaca', 34.87, 33.62, 'station'), (2, 'SEA', 'Sea', 34.7, 32.3, 'sea') on conflict do nothing;
 insert into public.vf_models (id, code, kind, mode) values (1, 'ecmwf_ifs025', 'wind', 'run'), (2, 'icon_seamless', 'wind', 'product'), (3, 'ecmwf_wam025', 'wave', 'est') on conflict do nothing;
@@ -8,7 +8,7 @@ $$ select jsonb_build_object('point_id', pt, 'var', v, 't0', t0, 'step_min', 60,
      'n_exp', coalesce(nexp, jsonb_array_length(vals)), 'cell_lat', 34.85, 'cell_lon', 33.6, 'cell_sel', 'land', 'api', api, 'retrieved_utc', at) $$;
 create or replace function pg_temp.run(model int, run timestamptz, at timestamptz, rows jsonb, nocover jsonb default '[]', product boolean default false, req int default 1) returns jsonb language sql as
 $$ select public.vf_store_run(jsonb_build_object('model_id', model, 'run_utc', run, 'available_utc', case when product then null else run + interval '5 hours' end, 'attempt_utc', at, 'product', product,
-     'collector', 'vf3', 'expected', 2, 'req_var', req, 'nocover', nocover, 'info', jsonb_build_object('tries', 1), 'rows', rows)) $$;
+     'collector', 'vf4', 'expected', 2, 'req_var', req, 'nocover', nocover, 'info', jsonb_build_object('tries', 1), 'rows', rows)) $$;
 -- 1η προσπάθεια: μόνο το σημείο 1 (ταχύτητα + πίεση) → partial, exact
 select pg_temp.run(1, :'r0', :'r0'::timestamptz + interval '5 hours 20 minutes', jsonb_build_array(pg_temp.s(1, 1, '[50,null,70,80,90,100,110,120,130,140]', 's', :'r0'::timestamptz + interval '5 hours 20 minutes', :'r0'),
   pg_temp.s(1, 4, '[10262]', 's', :'r0'::timestamptz + interval '5 hours 20 minutes', :'r0'))) as a \gset
@@ -45,6 +45,21 @@ select case when (:'h1'::jsonb->>'status') = 'failed' and (:'h1'::jsonb->>'n') =
   then 'ok   a 169-hour forecast with a single valid hour is stored but is not complete' else 'FAIL: one-hour series ' || :'h1' end;
 select pg_temp.run(1, :'r0'::timestamptz + interval '24 hours', now(), jsonb_build_array(pg_temp.s(1, 1, '[1,2,3,4,5,6,7,8,9]', 's', now(), :'r0'::timestamptz + interval '24 hours', 10), pg_temp.s(2, 1, '[1,2,3,4,5,6,7,8]', 's', now(), :'r0'::timestamptz + interval '24 hours', 10))) as h2 \gset
 select case when (:'h2'::jsonb->>'status') = 'partial' and (:'h2'::jsonb->>'n') = '1' then 'ok   a point is complete from 90% of the expected hours' else 'FAIL: coverage threshold ' || :'h2' end;
+-- [3ος έλεγχος P0.1] ελλιπής πρώτη λήψη ΔΕΝ μένει ελλιπής για πάντα: πληρέστερη μεταγενέστερη λήψη = νέα έκδοση, η πρώτη μένει αυτούσια
+select (select jsonb_agg(g) from generate_series(1, 169) g) as full169 \gset
+select pg_temp.run(1, :'r0'::timestamptz + interval '18 hours', now() + interval '15 minutes', jsonb_build_array(pg_temp.s(1, 1, :'full169', 's', now() + interval '15 minutes', :'r0'::timestamptz + interval '18 hours', 169),
+  pg_temp.s(2, 1, :'full169', 'f', now() + interval '15 minutes', :'r0'::timestamptz + interval '18 hours', 169))) as v2 \gset
+select case when (:'v2'::jsonb->>'status') = 'ok' and (:'v2'::jsonb->>'n') = '2' and (:'v2'::jsonb->>'inserted') = '2' and (:'v2'::jsonb->>'ident') = 'mixed'
+  then 'ok   a fuller later retrieval repairs a series that was first stored incomplete' else 'FAIL: fuller retrieval ' || :'v2' end;
+select case when (select count(*) = 4 and count(*) filter (where ver = 1 and vals = array[50]::smallint[] and n_valid = 1 and api = 's') = 2 and count(*) filter (where ver = 2 and n_valid = 169 and f.retrieved_utc > now()) = 2
+  from public.vf_fc f join public.vf_runs r on r.id = f.run_id where r.run_utc = :'r0'::timestamptz + interval '18 hours')
+  then 'ok   the first version is kept untouched; the fuller one is stored beside it as version 2 with its own retrieval time' else 'FAIL: versions' end;
+select pg_temp.run(1, :'r0'::timestamptz + interval '18 hours', now() + interval '30 minutes', jsonb_build_array(pg_temp.s(1, 1, '[7,7,7]', 's', now() + interval '30 minutes', :'r0'::timestamptz + interval '18 hours', 169),
+  pg_temp.s(2, 1, :'full169', 's', now() + interval '30 minutes', :'r0'::timestamptz + interval '18 hours', 169))) as v3 \gset
+select case when (:'v3'::jsonb->>'inserted') = '0' and (:'v3'::jsonb->>'status') = 'ok' then 'ok   a retrieval that is not fuller than what is stored adds nothing' else 'FAIL: not fuller ' || :'v3' end;
+do $$ declare rid bigint; begin select id into rid from public.vf_runs limit 1;
+  begin insert into public.vf_fc (run_id, point_id, var, ver, t0, vals, n_valid, n_exp, api, retrieved_utc) values (rid, 1, 3, 9, now(), array[50]::smallint[], 169, 169, 's', now()); raise notice 'FAIL: n_valid that disagrees with the values accepted';
+  exception when check_violation then raise notice 'ok   n_valid must match the values actually stored'; end; end $$;
 -- [2ος έλεγχος P0.3] «χωρίς κάλυψη» μετρά ΜΟΝΟ όταν το δηλώνει ρητά ο συλλέκτης· αλλιώς το σημείο λείπει
 select pg_temp.run(3, :'r0', now(), jsonb_build_array(pg_temp.s(1, 10, '[10]', 'f', now(), :'r0')), '[]', false, 10) as n1 \gset
 select case when (:'n1'::jsonb->>'status') = 'partial' then 'ok   a point with no data is missing unless declared as no coverage' else 'FAIL: missing point ' || :'n1' end;
@@ -61,9 +76,9 @@ do $$ declare r0 timestamptz := date_trunc('hour', now()) + interval '40 hours';
     else raise notice 'ok   a failed store leaves nothing behind (one transaction) and unknown variables are rejected'; end if; end;
   begin perform pg_temp.run(1, r0, now(), jsonb_build_array(pg_temp.s(1, 10, '[1]', 's', now(), r0))); raise notice 'FAIL: wave variable in a wind model accepted';
   exception when check_violation then raise notice 'ok   a wave variable cannot be stored under a wind model'; end;
-  begin insert into public.vf_runs (model_id, run_utc, available_utc, first_attempt_utc, last_attempt_utc, collector) values (1, r0, r0 - interval '1 hour', now(), now(), 'vf3'); raise notice 'FAIL: available before run accepted';
+  begin insert into public.vf_runs (model_id, run_utc, available_utc, first_attempt_utc, last_attempt_utc, collector) values (1, r0, r0 - interval '1 hour', now(), now(), 'vf4'); raise notice 'FAIL: available before run accepted';
   exception when check_violation then raise notice 'ok   available_utc before run_utc is rejected'; end;
-  begin insert into public.vf_runs (model_id, run_utc, first_attempt_utc, last_attempt_utc, collector, status) values (1, r0, now(), now(), 'vf3', 'ok'); raise notice 'FAIL: ok without identity accepted';
+  begin insert into public.vf_runs (model_id, run_utc, first_attempt_utc, last_attempt_utc, collector, status) values (1, r0, now(), now(), 'vf4', 'ok'); raise notice 'FAIL: ok without identity accepted';
   exception when check_violation then raise notice 'ok   a run cannot be ok without identity and retrieval time'; end;
 end $$;
 -- μετρήσεις: [P1.2] η πρώτη παραλαβή μένει· COR αντικαθιστά, παλαιότερο κανονικό ΔΕΝ σβήνει το COR· [P1.3] ανά αισθητήρα· ριπή NULL
@@ -77,6 +92,17 @@ select public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(pg_temp.
 select case when (:'o2'::jsonb->>'corrected') = '1' and (:'o3'::jsonb->>'inserted') = '0' and (:'o3'::jsonb->>'corrected') = '0'
   and (select ws = 100 and is_cor and retrieved_utc = :'r0'::timestamptz + interval '5 minutes' and updated_utc = :'r0'::timestamptz + interval '15 minutes' from public.vf_obs where src = 'METAR')
   then 'ok   a correction replaces the original; an older plain report never replaces the correction; first receipt time is kept' else 'FAIL: COR rule ' || :'o2' || :'o3' end;
+-- [3ος έλεγχος P0.2] θέση σταθμού: αποφασίζεται ΠΡΙΝ από την εγγραφή της μέτρησης και γράφεται μόνιμα πάνω της (loc)
+create or replace function pg_temp.st(lat numeric) returns jsonb language sql as $$ select jsonb_build_array(jsonb_build_object('code', 'LCLK', 'src', 'METAR', 'name', 'Larnaca', 'lat', lat, 'lon', 33.62, 'elev', 2)) $$;
+select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st(34.87), 'rows', jsonb_build_array(pg_temp.o('LCLK', :'r0'::timestamptz + interval '1 hour', 'METAR', '', 40, 'METAR LCLK A', false, now())))) as m1 \gset
+select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st(34.90), 'rows', jsonb_build_array(pg_temp.o('LCLK', :'r0'::timestamptz + interval '2 hours', 'METAR', '', 41, 'METAR LCLK B', false, now())))) as m2 \gset
+select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st(34.8705), 'rows', jsonb_build_array(pg_temp.o('LCLK', :'r0'::timestamptz + interval '3 hours', 'METAR', '', 42, 'METAR LCLK C', false, now())))) as m3 \gset
+select case when (:'m1'::jsonb->'moved') = '[]'::jsonb and (:'m2'::jsonb->'moved') = '["LCLK|METAR"]'::jsonb and (:'m3'::jsonb->'moved') = '[]'::jsonb
+  and (select array_agg(loc order by t) = array[1, 2, 1]::smallint[] from public.vf_obs where src = 'METAR' and raw like 'METAR LCLK _')
+  then 'ok   an observation taken while the station reports another position keeps that position version for good' else 'FAIL: station move ' || :'m1' || :'m2' || :'m3' end;
+select case when (select count(*) = 2 and min(lat) filter (where loc = 1) = 34.87 and min(lat) filter (where loc = 2) = 34.90 from public.vf_stations where code = 'LCLK' and src = 'METAR')
+  then 'ok   the first position is never overwritten; a new position is a new version' else 'FAIL: station versions' end;
+select case when (select bool_and(loc is null) from public.vf_obs where t = :'r0'::timestamptz) then 'ok   an observation whose provider gave no position has no position version' else 'FAIL: loc without position' end;
 do $$ begin begin insert into public.vf_obs (station, t, src, ws) values ('X', now(), 'DoM', -9990); raise notice 'FAIL: negative wind accepted';
   exception when check_violation then raise notice 'ok   negative wind speed is rejected'; end; end $$;
 select case when (select count(*) = 6 from pg_tables where schemaname = 'public' and tablename like 'vf\_%' and rowsecurity) then 'ok   all six vf tables have RLS on' else 'FAIL: RLS' end;

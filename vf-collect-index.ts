@@ -1,10 +1,14 @@
-/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf3.
+/* Alkyon · «vf-collect» — συλλέκτης επαλήθευσης προγνώσεων (Κύμα · Φάση 1Β, m-wave-1b). Έκδοση συλλέκτη: vf4.
    ΔΕΝ έχει γίνει deploy. Κάθε SQL, cron και deploy θέλει χωριστό «ναι» του Dinos. Σχέδιο: claude/alkyon-wave-1b-step0-2026-12-20.md.
    vf2 (Dinos 20/12 16:05 «Εγκρίνω»): διορθώσεις από τον έλεγχο του ChatGPT στο 84781a5 (claude/alkyon-m-wave-1b-chatgpt-review-2026-12-20.md).
    vf3 (Dinos 20/12 16:28 «Ναι»): διορθώσεις από τον 2ο έλεγχο του ChatGPT στο 50d3cfd: η ταυτότητα (exact / estimated / mixed / product) και η
    ώρα πρώτης ΕΠΙΤΥΧΗΜΕΝΗΣ λήψης βγαίνουν στη βάση από τις αποθηκευμένες σειρές · το data_end_time είναι ΑΠΟΚΛΕΙΣΤΙΚΟ όριο · «χωρίς κάλυψη» μετρά
    ως πλήρες μόνο για ρητά γνωστά ζεύγη μοντέλου–σημείου (NOCOVER), κάθε άλλο κενό ξαναδοκιμάζεται · πληρότητα ανά σειρά (n_valid / n_exp) ·
    μετρήσεις ανά αισθητήρα (διάδρομοι αεροδρομίων), το COR δεν σβήνεται από παλαιότερο δελτίο, διπλή ώρα στην αλλαγή σε χειμερινή.
+   vf4 (Dinos 20/12 16:59 «εγκρίνω»): διορθώσεις από τον 3ο έλεγχο του ChatGPT στο 35d343d: πληρέστερη μεταγενέστερη λήψη γράφεται ως ΝΕΑ ΕΚΔΟΣΗ
+   της σειράς (η πρώτη μένει αυτούσια) · κάθε μέτρηση γράφει την έκδοση θέσης του σταθμού της (loc), που αποφασίζεται ΠΡΙΝ από την εγγραφή ·
+   πρόγνωση από το Forecast/Marine API χωρίς έγκυρο data_end_time δεν γράφεται · πίνακας με λάθος μήκος = ελαττωματική απάντηση (όχι «χωρίς
+   κάλυψη») · σε κλήση πολλών σημείων απαιτείται πλήρης αρίθμηση location_id · διπλή ώρα χωρίς ανοχή · αδύνατες τιμές (αρνητικές) = NULL.
    Τι κάνει (μόνο στον server, χωριστά από το quick-processor της ασφάλειας):
    - POST ?task=fc (pg_cron ανά 15′). Τρεις τρόποι ανά μοντέλο:
        «run»     άνεμος: νέο run στο metadata + 10′ → Single Runs API με ΡΗΤΟ run= (ταυτότητα «exact»). Αν το Single Runs δεν απαντήσει σε
@@ -12,16 +16,16 @@
        «est»     κύμα (δεν υπάρχει Single Runs): Forecast/Marine API, metadata ΠΡΙΝ και ΜΕΤΑ τη λήψη (αν άλλαξε το run, η λήψη πετιέται),
                  κόψιμο στο data_end_time του run. Ταυτότητα «estimated».
        «product» ό,τι δείχνει η εφαρμογή (icon_seamless, gfs_seamless): στιγμιότυπο ανά 3 ώρες, ΟΧΙ run. Ταυτότητα «product».
-     Όλη η εγγραφή ενός run γίνεται σε ΜΙΑ συναλλαγή (RPC vf_store_run): ποτέ «ok» χωρίς σειρές. Η πρώτη έγκυρη λήψη μένει· οι επόμενες
-     προσπάθειες συμπληρώνουν μόνο ό,τι λείπει, με τη δική τους ώρα λήψης.
+     Όλη η εγγραφή ενός run γίνεται σε ΜΙΑ συναλλαγή (RPC vf_store_run): ποτέ «ok» χωρίς σειρές. Η πρώτη λήψη μιας σειράς δεν αλλάζει ποτέ·
+     οι επόμενες προσπάθειες προσθέτουν ό,τι λείπει και, αν φέρουν ΠΕΡΙΣΣΟΤΕΡΕΣ έγκυρες τιμές για σειρά που υπάρχει, νέα έκδοσή της (ver).
    - POST ?task=obs (pg_cron ανά 10′): METAR Κύπρου (aviationweather.gov) και σταθμοί Τμήματος Μετεωρολογίας, απευθείας, ανά πηγή.
    Κανόνες: τιμή που λείπει = NULL, ποτέ 0 · ώρες με πραγματικό UTC (όχι θέση στον πίνακα) · εγγενές βήμα του μοντέλου · σταθμοί ξηράς
    cell_selection=land, σημεία θάλασσας sea, και γράφεται το κελί που επέστρεψε το API · έλεγχος μονάδων · απουσία ριπής ≠ μηδενική ριπή.
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = 'b9007cfac8c4';
-export const ALG = 'vf3';
+globalThis.__ALKYON_EDGE_BUILD = '65af87dc1711';
+export const ALG = 'vf4';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
 export const MAX_TRIES = 6;            /* προσπάθειες για ελλιπές run (6 × 15′) */
@@ -134,10 +138,15 @@ export function fcUrl(m, g, api, key, now, runMs, srHost) {
 /* Απάντηση ενός σημείου → { rows, has, why } ή { bad }.
    - Κάθε τιμή αντιστοιχίζεται με το ΠΡΑΓΜΑΤΙΚΟ UTC της (όχι με τη θέση της)· ώρα που λείπει από την απάντηση = null στη θέση της.
    - endMs = data_end_time του run, ΑΠΟΚΛΕΙΣΤΙΚΟ όριο (τελευταία ώρα + ένα βήμα): γράφονται μόνο ώρες < endMs.
-   - bad: χωρίς hourly/time, ώρες διπλές ή μη αύξουσες, η ώρα του run λείπει από τη σειρά, χωρίς κελί, ή κελί πολύ μακριά από το σημείο.
+   - bad: χωρίς hourly/time, ώρες διπλές ή μη αύξουσες, η ώρα του run λείπει από τη σειρά, χωρίς κελί, κελί πολύ μακριά από το σημείο,
+     ή πίνακας μεταβλητής με άλλο μήκος από τις ώρες (ελαττωματική απάντηση: δεν κρατιέται τίποτα από το σημείο).
    - Μονάδα διαφορετική από την αναμενόμενη → η μεταβλητή απορρίπτεται. Μεταβλητή χωρίς καμία τιμή δεν γράφεται.
+   - Τιμή φυσικά αδύνατη (αρνητική, ή διεύθυνση > 360°) → null.
    - Κάθε σειρά έχει n_valid (τιμές που υπάρχουν) και n_exp (όσες έπρεπε, από το πραγματικό μήκος του run): η πληρότητα κρίνεται στη βάση.
-   - has: υπάρχει η υποχρεωτική μεταβλητή. Αλλιώς why: empty (καμία τιμή πουθενά) · units (απορρίφθηκε για μονάδα) · noreq (λείπει μόνο η υποχρεωτική). */
+   - has: υπάρχει η υποχρεωτική μεταβλητή. Αλλιώς why: empty = η υποχρεωτική ΥΠΑΡΧΕΙ στην απάντηση, με σωστό μήκος και σωστή μονάδα, όλες
+     οι τιμές της είναι null και δεν ήρθε καμία άλλη τιμή (μόνο αυτό μπορεί να σημαίνει «χωρίς κάλυψη») · units (απορρίφθηκε για μονάδα) ·
+     novar (η υποχρεωτική λείπει εντελώς από την απάντηση) · noreq (η υποχρεωτική κενή, ενώ άλλες μεταβλητές έχουν τιμές). */
+const DIRV = [2, 11, 14, 17];
 export function rowsFor(m, pt, one, runMs, stepH, endMs) {
   const h = one && one.hourly; if (!h || !Array.isArray(h.time) || !h.time.length) return { bad: 'shape' };
   if (typeof one.latitude !== 'number' || typeof one.longitude !== 'number') return { bad: 'cell' };
@@ -145,19 +154,20 @@ export function rowsFor(m, pt, one, runMs, stepH, endMs) {
   const idx = new Map(); let prev = -Infinity;
   for (let i = 0; i < h.time.length; i++) { const t = Date.parse(h.time[i] + ':00Z'); if (!Number.isFinite(t) || t <= prev) return { bad: 'time' }; prev = t; idx.set(t, i); }
   if (!idx.has(runMs)) return { bad: 'norun' };
-  const units = one.hourly_units || {}, rows = []; let has = false, unitBad = false;
+  const units = one.hourly_units || {}, rows = []; let has = false, unitBad = false, reqNull = false;
   const end = Number.isFinite(endMs) && endMs > runMs ? endMs : Infinity;
   for (const [vid, name, k, unit] of VARS[m.kind]) {
-    const key = h[name + '_' + m.code] ? name + '_' + m.code : name, a = h[key]; if (!Array.isArray(a) || a.length !== h.time.length) continue;
+    const key = h[name + '_' + m.code] !== undefined ? name + '_' + m.code : name, a = h[key]; if (a === undefined) continue;
+    if (!Array.isArray(a) || a.length !== h.time.length) return { bad: 'shape' };
     const vals = []; let nv = 0;
-    for (let t = runMs; t <= runMs + m.hz * H && t < end; t += stepH * H) { const i = idx.get(t), x = i == null ? null : scale(a[i], k); if (x != null) nv++; vals.push(x); }
-    if (!nv) continue;
-    if (units[key] !== unit) { unitBad = true; continue; }   /* π.χ. km/h αντί για kn: δεν γράφεται */
+    for (let t = runMs; t <= runMs + m.hz * H && t < end; t += stepH * H) { const i = idx.get(t); let x = i == null ? null : scale(a[i], k); if (x != null && (x < 0 || (DIRV.includes(vid) && x > 360))) x = null; if (x != null) nv++; vals.push(x); }
+    if (units[key] !== unit) { if (nv || vid === REQ[m.kind]) unitBad = true; continue; }   /* π.χ. km/h αντί για kn: δεν γράφεται */
+    if (!nv) { if (vid === REQ[m.kind]) reqNull = true; continue; }
     const nExp = vals.length; while (vals.length && vals[vals.length - 1] == null) vals.pop();
     rows.push({ point_id: pt.id, var: vid, t0: iso(runMs), step_min: stepH * 60, vals, n_valid: nv, n_exp: nExp });
     if (vid === REQ[m.kind]) has = true;
   }
-  return { rows, has, why: has ? null : unitBad ? 'units' : rows.length ? 'noreq' : 'empty' };
+  return { rows, has, why: has ? null : unitBad ? 'units' : !reqNull ? 'novar' : rows.length ? 'noreq' : 'empty' };
 }
 
 function db(env, F, left) {
@@ -211,6 +221,8 @@ export async function taskFc(env, F, now) {
       if (m.mode !== 'product') {
         if (now < avMs + WAIT_MS) { res.models[m.code] = 'wait'; continue; }
         api = m.mode === 'run' && tries < SR_TRIES ? 's' : 'f'; ident = api === 's' ? 'exact' : 'estimated';
+        /* το Forecast/Marine API ενώνει runs: χωρίς έγκυρο τέλος του run δεν ξέρουμε πού σταματούν οι τιμές του → δεν γράφεται, ξαναδοκιμάζει */
+        if (api === 'f' && !endMs) { res.models[m.code] = 'meta noend'; errs++; continue; }
       }
       if (!synced) { await syncRef(sb); synced = true; }
       const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [];
@@ -219,7 +231,10 @@ export async function taskFc(env, F, now) {
         let r; try { r = await grab(F, fcUrl(m, g, api, key, now, runMs, env.SR_HOST), null, Math.min(T_FC, left())); } catch (e) { err.push(g.sel + ' net'); continue; }
         if (!r.ok || !r.body) { err.push(g.sel + ' ' + r.status); continue; }
         const arr = Array.isArray(r.body) ? r.body : [r.body], at = iso(clock());
-        if (arr.length !== g.pts.length || arr.some((x, i) => x && x.location_id != null && x.location_id !== i)) { err.push(g.sel + ' order'); continue; }
+        if (arr.length !== g.pts.length) { err.push(g.sel + ' count'); continue; }
+        /* πολλά σημεία: το API αριθμεί κάθε απάντηση (location_id· στην πρώτη μπορεί να λείπει). Χωρίς πλήρη, σωστή αρίθμηση δεν ξέρουμε ποια
+           απάντηση είναι ποιου σημείου (δύο γειτονικά σημεία δεν ξεχωρίζουν από το κελί) → η ομάδα απορρίπτεται και ξαναζητείται. */
+        if (arr.length > 1 && arr.some((x, i) => !x || (i ? x.location_id !== i : x.location_id != null && x.location_id !== 0))) { err.push(g.sel + (arr.some(x => x && x.location_id != null) ? ' order' : ' noid')); continue; }
         g.pts.forEach((p, i) => {
           const q = rowsFor(m, p, arr[i], runMs, stepH, endMs); if (q.bad) { miss.push(p.id + ':' + q.bad); return; }
           if (!q.has) { if (q.why === 'empty' && known.includes(p.id)) nocover.push(p.id); else miss.push(p.id + ':' + q.why); }
@@ -247,7 +262,8 @@ export async function taskFc(env, F, now) {
 /* ---- μετρήσεις σταθμών ---- */
 const tag = (s, t) => { const m = s.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)); return m ? m[1].trim() : null; };
 /* "2026-10-27 23:10 (Local Time)" (ώρα Κύπρου) → ms UTC. Στην αλλαγή σε χειμερινή ώρα η ίδια τοπική ώρα υπάρχει ΔΥΟ φορές:
-   διαλέγεται η πιο πρόσφατη που δεν είναι στο μέλλον ως προς την ώρα λήψης (now). Ώρα που δεν υπάρχει (αλλαγή σε θερινή) → null. */
+   διαλέγεται η πιο πρόσφατη που δεν είναι στο μέλλον ως προς την ώρα λήψης (now), ΧΩΡΙΣ ανοχή (η ανοχή των 10′ ισχύει μόνο στον γενικό
+   έλεγχο φρεσκάδας). Ώρα που δεν υπάρχει (αλλαγή σε θερινή) → null. */
 const NIC = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Nicosia', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
 export function cyLocalMs(s, now) {
   const m = s && s.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!m) return null;
@@ -256,7 +272,7 @@ export function cyLocalMs(s, now) {
     if (Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) === want) c.push(t); }   /* c: αύξουσα σειρά */
   if (!c.length) return null;
   if (c.length === 1 || !Number.isFinite(now)) return c[c.length - 1];
-  const ok = c.filter(t => t <= now + FUTURE_OBS_MS); return ok.length ? ok[ok.length - 1] : c[0];
+  const ok = c.filter(t => t <= now); return ok.length ? ok[ok.length - 1] : c[0];
 }
 const hpa = v => (typeof v === 'number' && v >= 940 && v <= 1070 ? scale(v, 10) : null);
 /* METAR: ώρα παρατήρησης (obsTime) χωριστά από την ώρα αναφοράς· VRB = μεταβλητή διεύθυνση (όχι 0°)· χωρίς ριπή στο δελτίο = null
@@ -323,14 +339,13 @@ export async function taskObs(env, F, now) {
     rows = rows.concat(r); st = st.concat(g.v.st); });
   res.n = rows.length; res.failed = okN === 0;
   if (rows.length) {
-    /* μία γραμμή ανά σταθμό/ώρα/πηγή/αισθητήρα· η πρώτη παραλαβή μένει· μόνο διορθωμένο δελτίο (COR) αντικαθιστά, ποτέ το αντίστροφο (στη βάση) */
-    const out = await sb('rpc/vf_store_obs', { method: 'POST', body: JSON.stringify({ p: { rows } }) }); res.stored = out && out.inserted; res.corrected = out && out.corrected;
-    /* θέση σταθμού: η πρώτη μένει· αν ο πάροχος αλλάξει συντεταγμένες, δεν τις γράφουμε από πάνω, το αναφέρουμε */
-    const old = await sb('vf_stations?select=code,src,lat,lon') || [], seen = new Map(), moved = [];
-    for (const s of st) { const k = s.code + '|' + s.src, o = old.find(x => x.code === s.code && x.src === s.src);
-      if (o && (Math.abs(o.lat - s.lat) > 0.003 || Math.abs(o.lon - s.lon) > 0.003)) { if (!moved.includes(k)) moved.push(k); } else if (!o) seen.set(k, s); }
-    if (seen.size) await sb('vf_stations?on_conflict=code,src', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify([...seen.values()]) });
-    if (moved.length) res.moved = moved.slice(0, 10);
+    /* μία γραμμή ανά σταθμό/ώρα/πηγή/αισθητήρα· η πρώτη παραλαβή μένει· μόνο διορθωμένο δελτίο (COR) αντικαθιστά, ποτέ το αντίστροφο (στη βάση).
+       Θέση σταθμού: στην ΙΔΙΑ συναλλαγή και ΠΡΙΝ από τις μετρήσεις, η βάση βρίσκει την έκδοση θέσης (loc) κάθε σταθμού· θέση που δεν ταιριάζει
+       με καμία γνωστή γίνεται νέα έκδοση (η παλιά δεν αλλάζει) και κάθε μέτρηση γράφει μόνιμα το loc της. moved = σταθμοί εκτός αρχικής θέσης. */
+    const has = new Set(rows.map(r => r.station + '|' + r.src)), seen = new Map();
+    for (const x of st) { const k = x.code + '|' + x.src; if (has.has(k) && !seen.has(k)) seen.set(k, x); }
+    const out = await sb('rpc/vf_store_obs', { method: 'POST', body: JSON.stringify({ p: { rows, stations: [...seen.values()], at: iso(now) } }) }); res.stored = out && out.inserted; res.corrected = out && out.corrected;
+    if (out && Array.isArray(out.moved) && out.moved.length) res.moved = out.moved.slice(0, 10);
   }
   await note(sb, 'vf-obs', now, okN === names.length && !res.moved, res);
   return res;
