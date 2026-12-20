@@ -1860,3 +1860,5 @@ body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}
 .vsllimc .vslh{margin:0 0 6px;font:700 16px var(--font)}
 .vsllimc input[type=range]{width:100%;min-height:36px}
 .vslismain,.vslnodel{font-size:13.5px;margin:0}
+.vslpend p{margin:0}
+.vslpend .vslcancel{margin-top:8px;min-height:44px}

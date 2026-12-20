@@ -5718,6 +5718,28 @@ with sync_playwright() as p:
     check('m-fishctx-boats: τέλος εξόδου → εφαρμόζονται ★ και όρια, η εκκρεμότητα σβήνει', r and r['after'][0]=='v_legacy' and r['after'][1]==25 and r['after'][2]==20 and r['after'][3] in (None,'null'), r)
     check('m-fishctx-boats: διαγραφή με επιβεβαίωση → μένει ο Captain Sou ★ με τα όριά του· κάρτα ★ → #boat', r and r['del']==[1,'v_legacy','{"wind":25,"wave":2.2,"gust":32}'] and r['hash']=='#boat' and r['sheetGone'], r)
     check('m-fishctx-boats: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    c=ctx(b); c.add_init_script(_vfx); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>localStorage.getItem('alkyon-limits');
+      const id=V.add('boat','Βάρκα 2'); V.put(Object.assign({},V.get(id),{limits:{wind:20,gust:28,wave:1.5}}));
+      [...document.querySelectorAll('#main .li')].find(x=>/^Σκάφη [(]/.test(x.querySelector('.tx b').textContent)).click(); await W(900);
+      AK.vesselsView.edit(id); await W(700); let s=top();
+      [...s.querySelectorAll('.seg button')].find(x=>/Καγιάκ/.test(x.textContent)).click(); await W(700); let q=top(); o.ask=q!==s&&/Όρια πρώτης φοράς/.test(q.textContent)&&/20 kn/.test(q.textContent)&&/10 kn/.test(q.textContent);
+      o.before=[V.get(id).kind,V.get(id).limits.wind]; [...q.querySelectorAll('button')].find(x=>/Κράτα τα δικά μου/.test(x.textContent)).click(); await W(600); o.keep=V.get(id).limits.wind;
+      s=top(); [...s.querySelectorAll('.seg button')].find(x=>/Float tube/.test(x.textContent)).click(); await W(700); q=top(); [...q.querySelectorAll('button')].find(x=>/Βάλε τα όρια πρώτης φοράς/.test(x.textContent)).click(); await W(700);
+      const L=V.get(id).limits; o.use=[V.get(id).kind,L.wind,L.gust,L.wave]; o.starLim=lim();
+      /* διαγραφή ★: η επιβεβαίωση γράφει το επόμενο ★ και τα όριά του */
+      AK.closeSheet(); await W(400); AK.vesselsView.edit('v_legacy'); await W(700); s=top(); s.querySelector('.vsldel').click(); await W(600); q=top();
+      o.delTxt=/Κύριο \\(★\\) θα γίνει: Βάρκα 2/.test(q.textContent.replace(/\\s+/g,' '))||(/θα γίνει:/.test(q.textContent)&&/Βάρκα 2/.test(q.textContent)&&/8 kn/.test(q.textContent));
+      [...q.querySelectorAll('button')].filter(x=>!/^Διαγραφή$/.test(x.textContent.trim())).pop().click(); await W(500); o.notDel=!!V.get('v_legacy');
+      /* ακύρωση εκκρεμότητας */
+      AK.closeSheet(); await W(300); V.setMain(id); AK.ls.set('alkyon-safe',{active:true,id:'vb2',start:Date.now()-6e5,prof:'boat'}); o.lat=V.setMain('v_legacy'); AK.vesselsView.open(); await W(800); s=top();
+      const cb=s.querySelector('.vslcancel'); o.cancelBtn=!!cb&&cb.getBoundingClientRect().height>=44; cb&&cb.click(); await W(400); o.cancelled=[JSON.stringify(V.pending()), !top().querySelector('.vslpend'), V.main().id===id, AK.limits().wind];
+      return o; }""")
+    check('m-fishctx-boats (ChatGPT P1): Σκάφος → Καγιάκ με πιο χαλαρά όρια ρωτά (δείχνει και τα δύο σετ)· «Κράτα τα δικά μου» δεν αλλάζει τίποτα· «Βάλε τα όρια πρώτης φοράς» → 8/12 kn · 0,5 m· το ★ ανέγγιχτο',
+          r and r['ask'] and r['before']==['kayak',20] and r['keep']==20 and r['use']==['float',8,12,0.5] and r['starLim']=='{"wind":25,"wave":2.2,"gust":32}', r)
+    check('m-fishctx-boats (ChatGPT P1): η επιβεβαίωση διαγραφής του ★ γράφει το επόμενο ★ με τα όριά του· «όχι» δεν σβήνει', r and r['delTxt'] and r['notDel'], r)
+    check('m-fishctx-boats (ChatGPT P1): «Ακύρωση αλλαγής» (≥44px) σβήνει την εκκρεμότητα· μένουν ★ και όρια που ισχύουν (B.limits)', r and r['lat']=='later' and r['cancelBtn'] and r['cancelled']==['{}',True,True,8], r)
+    check('m-fishctx-boats (ChatGPT P1): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b,lang='en'); c.add_init_script(_vfx); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       const row=[...document.querySelectorAll('#main .li')].find(x=>/^Boats [(]/.test(x.querySelector('.tx b').textContent)); o.row=row&&row.querySelector('.tx b').textContent; row.click(); await W(900); let s=top();

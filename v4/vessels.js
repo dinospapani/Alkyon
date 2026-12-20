@@ -122,10 +122,16 @@ function applyPending(){ if(tripOn()) return false; var p=pendGet(); if(!p.main&
   try{ if(p.lim){ var v=get(p.lim.id); if(v){ put(Object.assign({},v,{limits:limOf(Object.assign({},limOf(v.limits),p.lim.limits))})); ch=true; } }
     if(p.main){ var m=get(p.main); if(m&&!m.main){ put(Object.assign({},m,{main:true})); ch=true; } } }catch(e){}
   return ch; }
+/* ακύρωση εκκρεμότητας (what: 'main' | 'lim' | τίποτα = όλα) */
+function cancelPending(what){ var p=pendGet(); if(!what||what==='main') delete p.main; if(!what||what==='lim') delete p.lim; pendSet(p); return true; }
+/* ποιο γίνεται ★ αν σβηστεί το id (ίδιος κανόνας με το del) — για να το γράφει η επιβεβαίωση διαγραφής */
+function nextMain(id){ var v=get(id); if(!v||!v.main) return null; return alive().filter(function(x){ return x.id!==id; })[0]||null; }
+/* αλλαγή είδους σε καγιάκ / float tube: ποια όρια του σκάφους είναι πιο χαλαρά από τα όρια πρώτης φοράς του νέου είδους (η οθόνη ρωτά· ποτέ αυτόματα) */
+function looserThanFirst(id,kind){ var v=get(id), f=FIRST[kind]; if(!v||!f||kind==='shore') return []; return looserKeys(limOf(v.limits),f); }
 /* διαγραφή από την οθόνη: true · 'last' (το τελευταίο δεν σβήνεται) · 'trip' (είναι το σκάφος της εξόδου που τρέχει: θα άλλαζε τα όρια μέσα στην έξοδο) */
 function canDel(id){ if(!get(id)) return false; if(alive().length<=1) return 'last'; if(tripOn()&&inEffect(id)) return 'trip'; return true; }
 B.vessels={list:list,get:get,main:main,put:put,del:del,snapOf:snapOf,forTime:forTime,migrate:migrate,mirrorMain:mirrorMain,fromLocal:fromLocal,afterSync:afterSync,restore:restore,minLim:minLim,LID:LID,
-  add:add,canDel:canDel,setMain:setMain,setLimits:setLimits,firstLimits:firstLimits,pending:pending,applyPending:applyPending,tripOn:tripOn,inEffect:inEffect,limOf:limOf,KINDS:KINDV.slice(),SHORE_ID:SHORE_ID};
+  add:add,canDel:canDel,cancelPending:cancelPending,nextMain:nextMain,looserThanFirst:looserThanFirst,setMain:setMain,setLimits:setLimits,firstLimits:firstLimits,pending:pending,applyPending:applyPending,tripOn:tripOn,inEffect:inEffect,limOf:limOf,KINDS:KINDV.slice(),SHORE_ID:SHORE_ID};
 /* πρώτο φόρτωμα: μετάβαση και καθρέφτης (χωρίς να αλλάζει τιμές που υπάρχουν) */
 try{ migrate(); fromLocal(); applyPending(); }catch(e){}
 try{ if(B.on) B.on('tripend',function(){ setTimeout(function(){ try{ applyPending(); }catch(e){} },0); }); }catch(e){}

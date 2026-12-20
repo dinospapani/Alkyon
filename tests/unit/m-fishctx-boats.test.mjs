@@ -114,6 +114,54 @@ test('Διαγραφή: το τελευταίο δεν σβήνεται· αν �
   const k = d.V.add('kayak', 'K'); d.V.setMain(k); d.trip(true); assert.equal(d.V.setMain(r), 'later'); d.V.del(r); assert.equal(d.V.pending().main, undefined); d.trip(false); d.V.applyPending(); assert.equal(d.star().id, k);
 });
 
+/* ---------------- έλεγχος ChatGPT 20/12 (P1) ---------------- */
+test('P1: διαδοχικές αλλαγές στην ίδια έξοδο 15 → 10 → 13 kn: τώρα μένει 10, 13 από την επόμενη· η σύγκριση γίνεται πάντα με τα όρια που ισχύουν', () => {
+  const d = dev({ lim: { wind: 15, gust: 24, wave: 0.9 } }); d.trip(true);
+  assert.equal(d.V.setLimits('v_legacy', { wind: 10 }), 'now'); assert.equal(d.lim().wind, 10);
+  assert.equal(d.V.setLimits('v_legacy', { wind: 13 }), 'later'); assert.equal(d.lim().wind, 10); assert.equal(d.star().limits.wind, 10); assert.equal(d.V.pending().lim.limits.wind, 13);
+  assert.equal(d.V.setLimits('v_legacy', { wind: 16 }), 'later'); assert.equal(d.lim().wind, 10); assert.equal(d.V.pending().lim.limits.wind, 16, 'η τελευταία επιθυμία αντικαθιστά την προηγούμενη');
+  /* το ίδιο από την παλιά κάρτα */
+  d.ls.set('alkyon-limits', { wind: 13, gust: 24, wave: 0.9 }); d.V.fromLocal(); assert.equal(d.lim().wind, 10); assert.equal(d.V.pending().lim.limits.wind, 13);
+  d.trip(false); d.V.applyPending(); assert.equal(d.lim().wind, 13); assert.equal(d.V.applyPending(), false, 'εφαρμόζεται μία φορά');
+});
+
+test('P1: εκκρεμότητα — επανεκκίνηση εφαρμογής μέσα σε έξοδο δεν την εφαρμόζει· μετά την έξοδο ναι, μία φορά· ακύρωση· διαδοχικές', () => {
+  const d = dev(), kay = d.V.add('kayak', 'K'); d.V.setMain(kay); d.trip(true);
+  assert.equal(d.V.setMain('v_legacy'), 'later');
+  d.load('v4/vessels.js'); d.V = d.ctx.AK.vessels;   // «επανεκκίνηση» με την έξοδο ενεργή
+  assert.equal(d.star().id, kay); assert.deepEqual(J(d.lim()), { wind: 10, wave: 0.5, gust: 15 }); assert.equal(d.V.pending().main, 'v_legacy');
+  /* διαδοχική: άλλο υποψήφιο ★ αντικαθιστά το προηγούμενο */
+  const rib = d.V.add('rib', 'R'); assert.equal(d.V.setMain(rib), 'later'); assert.equal(d.V.pending().main, rib);
+  /* ακύρωση */
+  d.V.cancelPending(); assert.deepEqual(J(d.V.pending()), {}); d.trip(false); assert.equal(d.V.applyPending(), false); assert.equal(d.star().id, kay);
+  /* επανεκκίνηση ΜΕΤΑ την έξοδο εφαρμόζει */
+  d.trip(true); d.V.setMain('v_legacy'); d.trip(false); d.load('v4/vessels.js'); d.V = d.ctx.AK.vessels;
+  assert.equal(d.star().id, 'v_legacy'); assert.deepEqual(J(d.lim()), { wind: 25, wave: 2.2, gust: 32 }); assert.equal(d.ls.get('alkyon-vessels-pend', null), null);
+});
+
+test('P1: αλλαγή είδους σε καγιάκ / float tube δεν αλλάζει ποτέ μόνη της τα όρια, αλλά η οθόνη ρωτά· η διαγραφή ★ κατονομάζει το επόμενο ★', () => {
+  const d = dev();
+  assert.deepEqual(J(d.V.looserThanFirst('v_legacy', 'kayak')), ['wind', 'gust', 'wave']); assert.deepEqual(J(d.V.looserThanFirst('v_legacy', 'rib')), []);
+  d.V.put(Object.assign({}, d.V.get('v_legacy'), { kind: 'kayak' })); assert.deepEqual(J(d.lim()), LIM, 'η αλλαγή είδους δεν άγγιξε τα όρια');
+  const k = d.V.add('kayak', 'K'); assert.deepEqual(J(d.V.looserThanFirst(k, 'float')), ['wind', 'gust']); assert.deepEqual(J(d.V.looserThanFirst(k, 'kayak')), []);
+  assert.equal(d.V.nextMain('v_legacy').id, k); assert.equal(d.V.nextMain(k), null);
+  const v = SRC('v4/vessels-view.js');
+  assert.match(v, /function kindAsk\(k\)\{ var c=cur\(\); if\(!c\|\|!V\.looserThanFirst\(id,k\)\.length/); assert.match(v, /n\[q\]=Math\.min\(L\[q\],f\[q\]\)/, 'μόνο προς το αυστηρότερο');
+  assert.match(v, /var nx=V\.nextMain\(id\); return nx\?[^;]*limFull\(V\.limOf\(nx\.limits\)\)/); assert.match(v, /V\.cancelPending\(\)/);
+});
+
+test('P1: όλοι όσοι ελέγχουν όρια διαβάζουν το ίδιο κλειδί (alkyon-limits) που γράφει ο καθρέφτης: Πρόγνωση, κάρτα ορίων, ειδοποιήσεις/server', () => {
+  assert.match(SRC('forecast.js'), /localStorage\.getItem\('alkyon-limits'\)/);
+  assert.match(SRC('v4/extras.js'), /function getL\(\)\{ var o=ls\.get\('alkyon-limits',null\)/); assert.match(SRC('v4/extras.js'), /B\.limits=getL;/);
+  assert.match(SRC('v4/alerts-view.js'), /limits:ls\.get\('alkyon-limits',null\)\|\|undefined/);
+  assert.match(SRC('forecast.js'), /const L=S\['alkyon-limits'\]/);
+  /* και μέσα σε έξοδο το κλειδί κρατά πάντα τα όρια που ισχύουν (ποτέ πιο χαλαρά από την αρχή της εξόδου) */
+  const d = dev(), k = d.V.add('kayak', 'K'); d.V.setMain(k); d.trip(true); const at0 = J(d.lim());
+  for (const f of [() => d.V.setMain('v_legacy'), () => d.V.setLimits(k, { wind: 30, gust: 40, wave: 2.5 }), () => { d.ls.set('alkyon-limits', { wind: 30, wave: 2.5, gust: 40 }); d.V.fromLocal(); }, () => d.V.setLimits(k, { wind: 9 }), () => d.V.setLimits(k, { wind: 12 })]) {
+    f(); const L = d.lim(); for (const q of ['wind', 'gust', 'wave']) assert.ok(L[q] <= at0[q], q + ' ' + L[q] + ' > ' + at0[q]); }
+  assert.equal(d.lim().wind, 9);
+});
+
 test('Συγχρονισμός: νέα πεδία (keel, draft, home) ταξιδεύουν· η εκκρεμότητα μένει μόνο στο κινητό', async () => {
   const srv = new FakeServer(), mk = () => { const d = device(srv); d.load('v4/fishctx.js'); d.load('v4/vessels.js'); return d; };
   const a = mk(); a.ls.set('alkyon-boat', BOAT); a.ls.set('alkyon-limits', LIM); a.ctx.AK.vessels.migrate();

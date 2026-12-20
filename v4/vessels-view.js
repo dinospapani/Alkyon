@@ -46,7 +46,8 @@ function card(v){ var star=!!v.main, sub=[]; if(v.kind!=='shore'&&nm(v)!==kindL(
   if(star&&v.kind!=='shore') c.append(h('button',{type:'button',class:'vsled',onclick:function(){ edit(v.id); },text:T('Είδος και όρια ›','Type and limits ›')}));
   return c; }
 function pendNote(){ var p=V.pending(), out=[]; if(p.main){ var m=V.get(p.main); if(m) out.push('★ '+nm(m)); } if(p.lim){ var l=V.get(p.lim.id); if(l) out.push(T('νέα όρια · ','new limits · ')+nm(l)); }
-  if(!out.length) return null; return h('p',{class:'vslpend',role:'status'},h('b',{text:LATER()+': '}),out.join(' · ')+'. '+laterWhy()); }
+  if(!out.length) return null; return h('div',{class:'vslpend',role:'status'},h('p',null,h('b',{text:LATER()+': '}),out.join(' · ')+'. '+laterWhy()),
+    h('button',{type:'button',class:'btn sm vslcancel',text:T('Ακύρωση αλλαγής','Cancel the change'),onclick:function(){ V.cancelPending(); changed(); B.toast(T('Η αλλαγή ακυρώθηκε. Μένουν όσα ισχύουν τώρα.','Change cancelled. What is in force now stays.')); }})); }
 function paint(){ var a=boats(), sh=shoreRec(), kids=[];
   kids.push(pendNote());
   if(a.length) kids.push(h('div',{class:'vsll'},a.map(card)));
@@ -86,11 +87,16 @@ function edit(id,fresh){ var v=V.get(id); if(!v) return; var body=h('div',{class
     box.append(row(shoreK?T('Κύμα στην ακτή έως','Waves at the shore up to'):T('Κύμα έως','Waves up to'),'wave',0.3,2.5,0.1,wvTxt));
     if(shoreK) box.append(row(T('Άνεμος έως','Wind up to'),'wind',6,30,1,wTxt),row(T('Ριπές έως','Gusts up to'),'gust',10,40,1,wTxt));
     box.append(h('p',{class:'sub',text:F?F.label('indicative',EN):''})); status(); return box; }
+  /* ChatGPT P1 (20/12): σκάφος που γίνεται καγιάκ / float tube με πιο χαλαρά όρια από τα όρια πρώτης φοράς → ρητή ερώτηση με τα δύο σετ ορίων. Ποτέ αυτόματα. */
+  function kindAsk(k){ var c=cur(); if(!c||!V.looserThanFirst(id,k).length||!B.ask) return; var f=V.firstLimits(k);
+    B.ask(T('Το «','“')+nm(c)+T('» έγινε ','” is now a ')+kindL(k,true).toLowerCase()+'. '+T('Τα όριά του είναι: ','Its limits are: ')+limFull(V.limOf(c.limits))+'. '+T('Όρια πρώτης φοράς για ','First-time limits for a ')+kindL(k,true).toLowerCase()+': '+limFull(f)+'. '+T('Να μπουν αυτά;','Use these?'),
+      [T('Βάλε τα όρια πρώτης φοράς','Use the first-time limits'),T('Κράτα τα δικά μου','Keep mine')],false,true)
+      .then(function(y){ if(!y) return; var c2=cur(); if(!c2) return; var L=V.limOf(c2.limits), n={}; ['wind','gust','wave'].forEach(function(q){ n[q]=Math.min(L[q],f[q]); }); V.setLimits(id,n); changed(); draw(); B.toast(T('Τα όρια άλλαξαν.','Limits changed.')); }); }
   function draw(){ var c=cur(); if(!c){ if(sh) sh.close(false,'back'); return; } var kids=[];
     var name=h('input',{type:'text',value:c.name||'',maxlength:'40',placeholder:kindL(c.kind,true),autocomplete:'off'}); name.addEventListener('change',function(){ save({name:name.value.trim()}); if(sh&&sh.el){ var t=sh.el.querySelector('header h2'); if(t) t.textContent=nm(cur()); } });
     kids.push(fld(T('Όνομα','Name'),name));
     if(!shoreK){
-      kids.push(h('div',{class:'fld'},h('span',{text:T('Είδος','Type')}),B.seg(ADDK.map(function(k){ return [k,kindL(k,true)]; }),c.kind,function(k){ save({kind:k}); draw(); },T('Είδος','Type'))));
+      kids.push(h('div',{class:'fld'},h('span',{text:T('Είδος','Type')}),B.seg(ADDK.map(function(k){ return [k,kindL(k,true)]; }),c.kind,function(k){ save({kind:k}); draw(); kindAsk(k); },T('Είδος','Type'))));
       kids.push(h('div',{class:'vslg2'},fld(T('Μήκος (m)','Length (m)'),numInp(c.len,function(x){ save({len:x}); })),fld(T('Ταχύτητα cruise (kn)','Cruise speed (kn)'),numInp(c.cruise,function(x){ save({cruise:x}); }))));
       kids.push(h('div',{class:'vslg2'},fld(T('Βύθισμα (m)','Draft (m)'),numInp(c.draft,function(x){ save({draft:x}); })),fld(T('Περιθώριο καρίνας (m)','Keel clearance (m)'),numInp(c.keel,function(x){ save({keel:x}); }))));
       if(c.main) kids.push(h('p',{class:'sub',text:T('Λιμάνι, κινητήρας, καύσιμο και λήξεις του κύριου σκάφους: στη σελίδα «Σκάφος».','Home port, engine, fuel and expiries of the main boat: on the “Boat” page.')}),
@@ -109,7 +115,7 @@ function edit(id,fresh){ var v=V.get(id); if(!v) return; var body=h('div',{class
     if(cd==='last') kids.push(h('p',{class:'sub vslnodel',text:T('Το τελευταίο δεν σβήνεται.','The last one cannot be deleted.')}));
     else if(cd==='trip') kids.push(h('p',{class:'sub vslnodel',text:T('Σε έξοδο τώρα με αυτό: σβήνεται μετά την έξοδο.','On a trip with it now: delete it after the trip.')}));
     else kids.push(h('button',{type:'button',class:'btn full del vsldel',text:T('Διαγραφή','Delete'),onclick:function(){ var c2=cur(); if(!c2) return;
-      B.ask(T('Διαγραφή «','Delete “')+nm(c2)+T('»;','”?')+(c2.main?' '+T('Κύριο (★) θα γίνει το επόμενο.','The next one becomes main (★).'):'')+' '+T('Οι έξοδοι και τα ψάρια που έγιναν με αυτό δεν αλλάζουν.','Trips and catches made with it do not change.'),T('Διαγραφή','Delete'),true,true)
+      B.ask(T('Διαγραφή «','Delete “')+nm(c2)+T('»;','”?')+(function(){ var nx=V.nextMain(id); return nx?' '+T('Κύριο (★) θα γίνει: ','Main (★) becomes: ')+nm(nx)+' ('+limFull(V.limOf(nx.limits))+').':''; })()+' '+T('Οι έξοδοι και τα ψάρια που έγιναν με αυτό δεν αλλάζουν.','Trips and catches made with it do not change.'),T('Διαγραφή','Delete'),true,true)
         .then(function(y){ if(!y||V.canDel(id)!==true) return; if(V.del(id)){ changed(); B.toast(T('Διαγράφηκε.','Deleted.')); if(sh) sh.close(false,'back'); } }); }}));
     body.replaceChildren.apply(body,kids.filter(Boolean)); }
   draw(); sh=B.sheet({title:nm(v),body:body,onclose:function(){ changed(); }}); return sh; }
