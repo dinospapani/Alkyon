@@ -186,7 +186,7 @@ function cats(type,rows){ var c=cache[type]; if(c&&c.n===rows.length) return c.v
 var LAST={};
 function open(o){
   var h=B.h, type=o.type, rows=o.rows.filter(function(r){ return r[0]===type; }), cv=cats(type,rows); o_spec=o.spec||null;
-  var st={cat:'',brand:'',bk:-1,q:'',n:PAGE,ser:null}, sh, top=0; if(o.resume&&LAST[type]){ st=Object.assign({},LAST[type].st); } /* m-tk-lib: «Αποθήκευση & επόμενο» ξαναβρίσκει αναζήτηση, φίλτρα, κύλιση */
+  var st={cat:'',brand:'',bk:-1,q:'',n:PAGE,ser:null}, sh, top=0; if(o.resume&&LAST[type]){ st=Object.assign({},LAST[type].st); } if(o.q){ st=Object.assign({},st,{q:String(o.q).slice(0,60),ser:null,n:PAGE}); } /* m-tk-polish Α: αναζήτηση από το «Νέο κομμάτι» */ /* m-tk-lib: «Αποθήκευση & επόμενο» ξαναβρίσκει αναζήτηση, φίλτρα, κύλιση */
   var listEl=h('div',{class:'tkbr'}), detEl=h('div',{class:'tkbr tkbrd',hidden:true});
   var qi=h('input',{type:'search',class:'tkbrq','aria-label':T('Αναζήτηση στη Βιβλιοθήκη','Search the Library'),placeholder:type==='lure'?T('Μάρκα, μοντέλο, 40g, #3.0, 110mm…','Brand, model, 40g, #3.0, 110mm…'):T('Μάρκα, μοντέλο…','Brand, model…'),enterkeyhint:'search',maxlength:'60'});
   var chips=h('div',{class:'chips tkbrc',role:'group','aria-label':T('Κατηγορία','Category')}), filt=h('div',{class:'tkbrf'}), cnt=h('p',{class:'sub tkbrn',role:'status'}), grid=h('div',{class:'tkbrg'}), more=h('button',{type:'button',class:'btn full',hidden:true});

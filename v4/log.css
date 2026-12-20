@@ -1151,3 +1151,14 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .bform .lcard{padding:8px 12px;gap:2px}.bform .lcard .lcph{flex:0 0 72px;width:72px;height:72px}.bform .lcard .lcph img{width:72px;height:72px;object-fit:contain}
 .bform .lcard .lctx{min-width:0}.bform .lcard .lchd{gap:10px;align-items:center}
 .tkpsel.tkpask b{color:var(--ink)}
+/* m-tk-polish Α (mockup v11 #4, #8, #13, #15) */
+.tktop .tkbrw2{display:flex;gap:8px;align-items:stretch}.tktop .tktopq{flex:1 1 auto;min-width:0;margin:0}.tktop .tktopq input{font-size:16px;min-height:44px}
+.tktop .tktopor{display:block;margin-top:8px;color:var(--ink-3)}
+.tkpkgear .tkpa.tkpag{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:transparent;color:var(--ink-2)}.tkpkgear .tkpa.tkpag svg{width:46%;height:auto}
+.tkpsqw{margin:0 0 8px}.tkpsqw input{font-size:16px;min-height:44px}
+.tkprec{margin:0 0 8px}.tkprec .tkgl{margin-top:0}
+.tkpres{margin-bottom:8px}
+.tkmm{display:flex;align-items:center;gap:6px}.tkmm input{flex:1 1 0;min-width:0;font-size:16px}.tkmmd{color:var(--ink-3)}
+.tkact{flex-wrap:wrap}.tkact .chip{min-width:48px;min-height:44px;justify-content:center}
+.tkkind .tkpkgear .tkpa.tkpag{background:transparent!important;padding:10% 22% 34%}.tkkind .tkpkgear .tkpa.tkpag svg{width:100%}
+.tklk .tkgh,.tkprec .tkgl{text-transform:none;letter-spacing:0;font-size:13.5px} /* v11 #17: ελληνικές επικεφαλίδες, πρώτο κεφαλαίο, όχι ΚΕΦΑΛΑΙΑ */

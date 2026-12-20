@@ -26,7 +26,7 @@ test('limit «Warn when down to» (lowAt): old items empty = 2 as before, new it
   assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return isNaN\(n\)\?2:n; \}/);
   assert.match(V, /else if\(countable\(\{type:v\}\)&&lowIn\.value===''&&!lowOld\) o\.lowAt=-1;/);
   assert.match(V, /if\(countable\(\{type:v\}\)&&lowIn\.value!==''&&lw0>=0\) o\.lowAt=Math\.min\(99,lw0\);/);
-  assert.match(V, /'frope','techs','lowAt','len'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied limit is removed (Β: + len, declared)');
+  assert.match(V, /'frope','techs','lowAt','len','act'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied limit is removed (Β: + len, polish: + act, declared)');
   assert.ok((V.match(/isLow\b/g) || []).length >= 5, 'reminders, list warning, rows and groups use the same rule');
 });
 
@@ -65,22 +65,22 @@ test('Β: rod length `len` stored in metres; empty = nothing saved; read from sp
   assert.match(V, /if\(v==='rod'\)\{ var ln0=num\(lenI\.value\); if\(ln0>0\)\{ if\(lenI\.value===i0\.len&&e&&e\.len\) o\.len=e\.len;/, 'unchanged value keeps the stored metres (no rounding drift)');
   assert.match(V, /var lm=lrIn\(ln0\); if\(lm<0\.8\|\|lm>8\)\{ err\.textContent=/, 'agent P2: 270 typed as ft or cm is refused, not stored as 82 m');
   assert.equal(H.lenOf('Length:2.4m'), 2.4);
-  assert.match(V, /'techs','lowAt','len'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied length is removed');
+  assert.match(V, /'techs','lowAt','len','act'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied length is removed (polish: + act, declared)');
   assert.match(V, /var lenI=inp\(e&&e\.len>0\?B\.tkDec\(String\(Lr\(e\.len\)\)\):'',''\);/, 'old rods without len open with an empty field');
-  assert.match(V, /if\(v==='rod'\) lenPh\(\);/, 'placeholder follows the specs when the kind becomes rod (agent P2)');
+  assert.match(V, /if\(v==='rod'\)\{ lenPh\(\);/ /* polish: + min–max sync, declared */, 'placeholder follows the specs when the kind becomes rod (agent P2)');
 });
 
 test('Β: rod form = Model, Length, Casting weight, PE, Technique; specs, water, notes, photo under «More»', () => {
-  assert.match(V, /L\.fr,L\.len,L\.rw,L\.rp,L\.rt,/, 'length before casting weight');
-  assert.match(V, /rw:fld\(T\('Βάρος ρίψης \(','Casting weight \('\)\+Wu\(\)\+'\)',rw\)/);
-  assert.match(V, /L\.rw\.hidden=L\.rp\.hidden=L\.rt\.hidden=L\.len\.hidden=v!=='rod';/);
+  assert.match(V, /L\.fr,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/, 'length before casting weight (polish: + Power, declared)');
+  assert.match(V, /rw:fld\(T\('Βάρος ρίψης \(','Casting weight \('\)\+Wu\(\)\+'\)',rwM\.el\)/ /* polish: min–max, declared */);
+  assert.match(V, /L\.rw\.hidden=L\.rp\.hidden=L\.rt\.hidden=L\.len\.hidden=L\.act\.hidden=v!=='rod';/ /* polish: + Power, declared */);
   assert.match(V, /var MORE=\{rod:\[L\.sp,L\.wa,L\.nt,phRow\],/);
   assert.match(V, /L\.qt\.hidden=s\|\|v==='rod'\|\|v==='reel';/, 'still no quantity for rods (m-tk-fix 6)');
 });
 
 test('Β: other kinds show 2–4 fields; the rest move into «More» and come back when the kind changes', () => {
   assert.match(V, /reel:\[L\.ha,L\.dr,L\.cp,L\.sv,L\.mi,L\.wa,L\.nt,phRow\],line:\[L\.sn,L\.mi,L\.wa,L\.nt,phRow\],leader:\[L\.sn,L\.mi,L\.wa,L\.nt,phRow\],hook:\[L\.sp,L\.hc,lowF,L\.wa,L\.nt,phRow\],acc:\[L\.sp,lowF,L\.wa,L\.nt,phRow\]\};/);
-  assert.match(V, /function lvis\(\)\{ var on=isLure\(\), lc=lcOn\(\), r=on\?findLibRow\(\):null; mvBack\(\); var mk=on\?null:MORE\[ty\.value\];/, 'everything goes home first, before the lure fields move');
+  assert.match(V, /function lvis\(\)\{ var on=isLure\(\), lc=lcOn\(\), r=on\?findLibRow\(\):null; mvBack\(\); if\(ty\.value==='rod'\)\{ rwM\.sync\(\); rpM\.sync\(\); \}[^\n]*var mk=on\?null:MORE\[ty\.value\];/ /* polish: sync min–max, declared */, 'everything goes home first, before the lure fields move');
   assert.match(V, /if\(mk\) mvIn\(mk\); mvBox\.classList\.toggle\('tkfold',!!mk&&!moreOpen\);/);
   assert.match(V, /moreB\.hidden=!\(on\|\|mk\);/, 'sets and spearfishing keep today’s form');
   assert.match(V, /L\.mi,L\.hs,L\.kd,L\.ak,L\.qt,/, 'hook size and accessory kind before quantity');
