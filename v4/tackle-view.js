@@ -725,7 +725,7 @@ function form(it){
   function isLure(){ return ty.value==='lure'; }
   function libFull(r){ return r?(r[1]+' '+r[2]).trim():''; }
   function findLibRow(){ if(libRow||manual) return libRow; var want=[br.value,nm.value,e&&e.brand,e&&e.model].map(function(x){ return String(x||'').trim().toLowerCase(); }).filter(Boolean), rows=libRows('lure');
-    for(var i=0;i<rows.length;i++){ if(rows[i][0]!=='lure') continue; var f0=libFull(rows[i]).toLowerCase(); if(want.indexOf(f0)>=0){ libRow=rows[i]; break; } } return libRow; }
+    for(var i=0;i<rows.length;i++){ if(rows[i][0]!=='lure') continue; var f0=libFull(rows[i]).toLowerCase(), w0=rows[i][3]&&rows[i][3].was; if(want.indexOf(f0)>=0||(w0&&want.indexOf(w0)>=0)){ libRow=rows[i]; break; } } /* m-tk-data: `was` = όνομα πριν από την ένωση μαρκών */ return libRow; }
   function lcOn(){ return isLure()&&!!libI&&!manual; }
   function curCo(){ return co.value.trim(); }
   /* όνομα «Μοντέλο · Χρώμα» (απόφαση Dinos 06:06)· μόνο όταν το όνομα είναι ακόμα αυτό της Βιβλιοθήκης ή το αυτόματο (δεν πατά όνομα που έγραψες) */

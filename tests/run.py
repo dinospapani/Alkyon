@@ -476,6 +476,22 @@ with sync_playwright() as p:
         s=pg.evaluate("()=>({h:location.hash, s:!!AK.cloud.session(), sh:(document.querySelector('.sheet')||{}).textContent||''})")
         okk=s['h']=='#profile' and ((want=='session' and s['s']) or (want=='newpass' and s['s'] and ('Νέος κωδικός' in s['sh'] or 'New password' in s['sh'])) or (want=='expired' and not s['s'] and s['sh']))
         check('σύνδεσμος email: '+want, okk and not pg._errs, (s,pg._errs)); c.close()
+    # m-v4-close βήμα 2 (νέο): σε browser χωρίς Alkyon οι ίδιοι σύνδεσμοι ανοίγουν τη δημόσια σελίδα account.html, όχι το /v4/.
+    # Τα ctx()/actx() βάζουν δεδομένα Alkyon (init) → οι παραπάνω έλεγχοι είναι ο browser «με Alkyon»· εδώ καθαρός browser.
+    def fctx():
+        c=b.new_context(viewport={'width':390,'height':844}, service_workers='block', locale='el-GR'); c.route(NOT_LOCAL, lambda r: r.abort()); return c
+    for hs,want in [('#access_token=AT&refresh_token=RT&expires_in=3600&type=signup','επιβεβαιώθηκε|is confirmed'),('#access_token=AT&refresh_token=RT&expires_in=3600&type=recovery','Νέος κωδικός|Set a new password'),('#error=access_denied&error_description=expired','δεν ισχύει|not valid')]:
+        c=fctx(); pg=page(c); pg.goto(BASE+'/'+hs); pg.wait_for_timeout(1500)
+        s=pg.evaluate("()=>({p:location.pathname, h:location.hash, t:(document.getElementById('t')||{}).textContent||'', f:!!document.getElementById('p1')})")
+        okk=s['p'].endswith('/account.html') and s['h']=='' and _re_nl.search(want,s["t"]) and (s['f']==('recovery' in hs))
+        check('σύνδεσμος email χωρίς Alkyon → account.html: '+hs.split('type=')[-1][:8], bool(okk) and not pg._errs, (s,pg._errs)); c.close()
+    c=fctx(); pg=page(c); NP=[]
+    c.route('**/auth/v1/user', lambda r: (NP.append((r.request.method, r.request.headers.get('authorization',''), r.request.post_data)), r.fulfill(status=200, json={})))
+    pg.goto(BASE+'/#access_token=AT9&refresh_token=RT&expires_in=3600&type=recovery'); pg.wait_for_timeout(1500)
+    pg.fill('#p1','abcdef'); pg.fill('#p2','abcdeX'); pg.click('#box button'); pg.wait_for_timeout(300)
+    bad=pg.evaluate("()=>!document.querySelector('[role=alert]').hidden") and not NP
+    pg.fill('#p2','abcdef'); pg.click('#box button'); pg.wait_for_timeout(800)
+    check('account.html: νέος κωδικός με το διακριτικό του συνδέσμου (ίδιοι κωδικοί, ≥6)', bad and len(NP)==1 and NP[0][0]=='PUT' and NP[0][1]=='Bearer AT9' and '"abcdef"' in (NP[0][2] or '') and ('άλλαξε' in pg.inner_text('#t') or 'changed' in pg.inner_text('#t')) and not pg._errs, (NP,pg._errs)); c.close()
 
     print('# Google')
     for on in (False,True):
@@ -1441,7 +1457,8 @@ with sync_playwright() as p:
       const opt=[...sh.querySelectorAll('.tksgo')]; o.sug=opt.map(x=>x.textContent); const hit=opt.find(x=>/^DTD Real Fish 2[.,]5$/.test(x.textContent)); hit&&hit.dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(300);
       const sels=[...sh.querySelectorAll('select')], inps=[...sh.querySelectorAll('input:not([type=file]),textarea')]; /* fix-1214 (δηλωμένη αλλαγή test): «Χαρακτηριστικά» = textarea */ o.kind=sels.some(x=>x.value==='egi'); o.w=inps.some(x=>x.value==='9.8'||x.value==='9,8'); o.spec=inps.some(x=>/sink 6,5 s[/]m/.test(x.value)); o.msg=/Συμπληρώθηκαν/.test(sh.textContent);
       return o; }""")
-    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and r['loaded']=='rod,lure' and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
+    # m-tk-data (δηλωμένη αλλαγή test): η σειρά ΑΙΤΗΣΕΩΝ μένει αυστηρή (req)· η σειρά ΟΛΟΚΛΗΡΩΣΗΣ (loaded) εξαρτάται από το δίκτυο (flaky και στο main, 1/4) → ίδιο σύνολο
+    check('Εξοπλισμός: η φόρμα φορτώνει μόνο τη βιβλιοθήκη του είδους που διαλέγεις (καλάμι → τεχνητό) και η πρόταση συμπληρώνει τα πεδία (DTD Real Fish 2.5)', r['before']=='' and sorted(r['loaded'].split(','))==['lure','rod'] and req==['tackle-lib-rod.js','tackle-lib-lure.js'] and any(x.startswith('DTD Real Fish 2') for x in r['sug']) and r['kind'] and r['w'] and r['spec'] and r['msg'] and not pg._errs, [r,req,pg._errs]); c.close()
     # 1.14.115: «Περιήγηση βιβλιοθήκης»: κατηγορία → μάρκα → κάρτα → «Αυτό είναι» συμπληρώνει τη φόρμα· μηχανισμοί/αγκίστρια με κατηγορίες· χωρά σε 360×640 (ελληνικά και αγγλικά)
     for lg,vw,vh in (('el',390,844),('en',360,640)):
         c=b.new_context(viewport={'width':vw,'height':vh},service_workers='block'); c.add_init_script(init(lang=lg)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())

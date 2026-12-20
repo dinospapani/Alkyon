@@ -15,7 +15,7 @@ var DATA={rod:['lw','pe','tech'],reel:['hand','drag','cap'],line:[],leader:[],ho
 function norm(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
 /* υπάρχει ήδη στη βιβλιοθήκη; (ίδιο κλειδί με τις προτάσεις του «Όνομα»: «μάρκα μοντέλο») */
 function inLib(x){ var rows=((window.TACKLE_LIB_K||{})[x.type])||[], n=norm(x.name), b=norm(x.brand);
-  return rows.some(function(r){ var k=norm(r[1]+' '+r[2]); return k===n||(b&&k===norm(x.brand+' '+x.name))||(r[3]&&r[3].model&&norm(r[3].model)===n); }); }
+  return rows.some(function(r){ var k=norm(r[1]+' '+r[2]); return k===n||(b&&k===norm(x.brand+' '+x.name))||(r[3]&&r[3].model&&norm(r[3].model)===n)||(r[3]&&r[3].was&&(r[3].was===n||(b&&r[3].was===norm(x.brand+' '+x.name)))); }); } /* m-tk-data: `was` */
 function can(x){ return !!(x&&KINDS.indexOf(x.type)>=0&&String(x.name||'').trim().length>=2&&!x.img&&!x.sug); }
 function payload(x,note){ var d={}; (DATA[x.type]||[]).forEach(function(k){ var v=x[k]; if(v==null||v==='') return; if(k==='kind'&&/^c:/.test(v)) return; d[k]=v; });
   return {kind:x.type,brand:String(x.brand||'').trim().slice(0,60)||null,name:String(x.name).trim().slice(0,120),spec:String(x.spec||'').trim().slice(0,200)||null,data:d,note:String(note||'').trim().slice(0,240)||null,lang:B.EN?'en':'el'}; }
