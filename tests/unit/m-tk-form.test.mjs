@@ -86,3 +86,10 @@ test('Β: other kinds show 2–4 fields; the rest move into «More» and come ba
   assert.match(V, /L\.mi,L\.hs,L\.kd,L\.ak,L\.qt,/, 'hook size and accessory kind before quantity');
   assert.ok(!/MORE=\{[^}]*\bset:/.test(V), 'set: as today');
 });
+
+test('Β (ChatGPT P2): short accessory tile names (full name in title/aria) and no hint under Library/Label', () => {
+  assert.match(V, /var AKSH=\{swivel:T\('Στριφτάρι','Swivel'\),'snap':T\('Κλιπ','Snap'\),ring:T\('Κρικάκι','Ring'\),beads:T\('Χάντρες','Beads'\),led:T\('Φωτάκι LED','LED light'\),rig:T\('Έτοιμο rig','Ready rig'\)\};/);
+  assert.match(V, /var akPick=pickGrid\(ak,ACCK\.map\(function\(k\)\{ return \[k\[0\],AKSH\[k\[0\]\]\|\|k\[1\],k\[1\]\]; \}\),/);
+  assert.match(V, /var brwRow=h\('div',\{class:'tkbrw'\},h\('div',\{class:'tkbrw2'\},brw,lbl\)\);/);
+  assert.ok(!/Βρες το έτοιμο μοντέλο/.test(V));
+});

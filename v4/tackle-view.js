@@ -706,7 +706,7 @@ function form(it,opt){
         msg.textContent=T('Συμπληρώθηκαν από την ετικέτα. Έλεγξέ τα πριν την αποθήκευση.','Filled in from the label. Check them before saving.'); }); }).catch(function(){ lbl.disabled=false; }); }},
     '📷 '+T('Ετικέτα','Label'));
   /* 4/12/2026 (Dinos): η βιβλιοθήκη είναι ο κύριος τρόπος· δύο ίσα κουμπιά αμέσως κάτω από το «Είδος», με τον αριθμό μοντέλων του είδους */
-  var brwRow=h('div',{class:'tkbrw'},h('div',{class:'tkbrw2'},brw,lbl),h('small',{class:'sub',text:T('Βρες το έτοιμο μοντέλο ή σκάναρε την ετικέτα. Αλλιώς γράψε το μοντέλο παρακάτω.','Find the model ready-made or scan its label. Otherwise type the model below.')}));
+  var brwRow=h('div',{class:'tkbrw'},h('div',{class:'tkbrw2'},brw,lbl)); /* m-tk-form Β (ChatGPT P2): χωρίς επεξήγηση κάτω από Βιβλιοθήκη/Ετικέτα (≈40 px)· τα κουμπιά λένε τι κάνουν */
   function brwN(){ var k=ty.value, n=brw.querySelector('.tkbrn2'); if(!n) return; var c=libRows(k).length; n.textContent=c?' · '+c.toLocaleString(T('el-GR','en-GB')):''; brw.setAttribute('aria-label',T('Βιβλιοθήκη · αναζήτηση','Library · search')+(c?' · '+c+T(' μοντέλα',' models'):'')); } /* ChatGPT 21:42: σύντομο ορατό κείμενο + εικονίδιο αναζήτησης (όχι 2 γραμμές)· το aria-label ξεκινά με το ορατό κείμενο (WCAG 2.5.3) */
   ty.addEventListener('change',function(){ brwN(); libK(ty.value).then(brwN); fromLib=false; if(nxtB) nxVis(); }); libK(ty.value).then(brwN); /* agent P2: άλλο είδος → όχι «Αποθήκευση & επόμενο» */
   var phRow=h('div',{class:'fld'},h('span',{text:T('Φωτογραφία','Photo')}),pv,h('div',{class:'acts'},picker(T('Κάμερα','Camera'),true),picker(T('Συλλογή','Gallery'),false),rmB));
@@ -731,7 +731,8 @@ function form(it,opt){
   /* 4/12/2026 (Dinos): μέσα στην ομάδα αρκεί σύντομο όνομα σε μία γραμμή (το πλήρες μένει στο title/aria-label) */
   var KSH={jig:T('Μεταλλικό','Metal jig'),slow:'Slow pitch',micro:'Micro jig',troll:T('Πλάνο','Plug'),trsq:T('Σουπιά','Squid'),skirt:T('Χταποδάκι','Skirt'),feather:T('Φτερό','Feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};
   var kdPick=pickGrid(kd,KINDS.map(function(k){ return [k[0],KSH[k[0]]||B.tackleKindShort(k[0]),k[1]]; }),function(k){ return artOf('lure',k,kd.value===k?curCols():null); },null,KGROUPS,null,e?null:T('Τι τεχνητό είναι;','What kind of lure?'));
-  var akPick=pickGrid(ak,ACCK.map(function(k){ return [k[0],k[1].replace(/\s*\(swivel\)/,'')]; }),function(k){ return artOf('acc',k,null); });
+  var AKSH={swivel:T('Στριφτάρι','Swivel'),'snap':T('Κλιπ','Snap'),ring:T('Κρικάκι','Ring'),beads:T('Χάντρες','Beads'),led:T('Φωτάκι LED','LED light'),rig:T('Έτοιμο rig','Ready rig')}; /* m-tk-form Β (ChatGPT P2): σύντομα ονόματα στα πλακίδια· το πλήρες στο title· 'snap' με εισαγωγικά (έλεγχος στιγμιότυπου v1493) */
+  var akPick=pickGrid(ak,ACCK.map(function(k){ return [k[0],AKSH[k[0]]||k[1],k[1]]; }),function(k){ return artOf('acc',k,null); });
   tyPick.classList.add('tkkind'); kdPick.classList.add('tklk'); akPick.classList.add('tklk');
   L.kd.appendChild(kdPick); L.ak.appendChild(akPick);
   function curCols(){ var o={type:'lure',kind:kd.value,color:co.value}; try{ if(lx) lx.read(o); }catch(x){} return artCols(o); }
