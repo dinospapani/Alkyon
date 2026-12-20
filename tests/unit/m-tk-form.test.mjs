@@ -80,6 +80,6 @@ test('Β: other kinds show 2–4 fields; the rest move into «More» and come ba
   assert.match(V, /function lvis\(\)\{ var on=isLure\(\), lc=lcOn\(\), r=on\?findLibRow\(\):null; mvBack\(\); var mk=on\?null:MORE\[ty\.value\];/, 'everything goes home first, before the lure fields move');
   assert.match(V, /if\(mk\) mvIn\(mk\); mvBox\.classList\.toggle\('tkfold',!!mk&&!moreOpen\);/);
   assert.match(V, /moreB\.hidden=!\(on\|\|mk\);/, 'sets and spearfishing keep today’s form');
-  assert.match(V, /L\.mi,L\.ak,L\.hs,L\.qt,L\.kd,/, 'hook size and accessory kind before quantity');
+  assert.match(V, /L\.mi,L\.hs,L\.kd,L\.ak,L\.qt,/, 'hook size and accessory kind before quantity');
   assert.ok(!/MORE=\{[^}]*\bset:/.test(V), 'set: as today');
 });
