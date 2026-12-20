@@ -1370,6 +1370,14 @@ body.ontrip:has(.updbar) .toast{bottom:calc(var(--nav-h) + var(--safe-b) + 22px)
 .bf3 .ncwwh{display:flex;align-items:center;gap:6px;font-size:18px}
 .bf3 .ncwwh b{font-weight:850}
 .bf3 .ncwwok{margin-top:4px}
+/* m-fishctx-catch β: γραμμή «Ψάρεμα» (Ψάρι) + επιλογή· στο Εξοπλισμός μόνο ανάγνωση */
+.bf3 .bfcard.bflist>.bfline.ncfs{border-top:1px solid var(--line,rgba(0,0,0,.1));border-radius:0}
+.bf3 .ncfs.open i{transform:rotate(90deg)}
+.bf3 .ncfsc{display:flex;flex-wrap:wrap;gap:8px;padding:4px 2px 12px}
+.bf3 .ncfsc[hidden]{display:none}
+.bf3 .ncfsc .chip{min-height:44px}
+.bf3 .ncfsro{flex-wrap:wrap;row-gap:0}
+.bf3 .ncfsro .ncfsh{flex:none;font-size:13px;color:var(--ink-2)}
 .bf3.ncwwon .ncpane,.bf3.ncwwon .nctabs,.bf3.ncwwon .ncpad,.bf3.ncwwon .ncask{display:none!important} /* η αποθήκευση μένει ορατή και στο «Πότε & πού» (όπως πριν, όταν άνοιγε μέσα στη φόρμα) */
 .bf3 .ncdet{gap:8px}
 .bf3 .bfmorec>.bfmore>summary{display:none}

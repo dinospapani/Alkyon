@@ -5634,6 +5634,11 @@ with sync_playwright() as p:
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       const save=async(s)=>{ s.querySelector('.bfsavebar button, button[type=submit]').click(); await W(900); const q=top(); if(q&&q!==s){ const y=[...q.querySelectorAll('button')].find(x=>/Ναι|Yes/.test(x.textContent)); if(y){ y.click(); await W(700); } } };
       AK.biteForm(); await W(900); let s=top(); o.opts=[...s.querySelectorAll('select.bfpfs option')].map(x=>x.value);
+      /* β: γραμμή «Ψάρεμα» στο «Ψάρι» → επιλογή → select· στο «Εξοπλισμός» μόνο ανάγνωση */
+      const fl=s.querySelector('.ncpane[data-p=catch] .ncfs, .ncfs:not(.ncfsro)'); o.b0=[!!fl, fl&&fl.textContent.includes('Βάρκα'), s.querySelector('.ncfsc').hidden];
+      fl.click(); await W(150); o.b1=[!s.querySelector('.ncfsc').hidden, [...s.querySelectorAll('.ncfsc .chip')].map(c=>c.dataset.v).join(',')];
+      s.querySelector('.ncfsc [data-v=shore]').click(); await W(300); o.b2=[s.querySelector('select.bfpfs').value, s.querySelector('.ncfsc').hidden, fl.textContent.includes('Στεριά'), s.querySelector('.ncfsro').textContent.includes('Στεριά')];
+      const pfl=s.querySelector('.bfpf'); o.b3=getComputedStyle(pfl).width==='1px';
       const i=s.querySelector('.spwrap input'); i.value='Πέστροφα'; i.dispatchEvent(new Event('input',{bubbles:true})); await W(100);
       s.querySelector('.nctab[data-v=gear]').click(); await W(200); let sel=s.querySelector('select.bfpfs'); sel.value='river'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
       await save(s); let f=AK.store.raw('bites').filter(x=>x.species==='Πέστροφα').pop()||{}; o.n=[f.prof,f.water,f.env,f.ctxSource];
@@ -5642,6 +5647,8 @@ with sync_playwright() as p:
       f=AK.store.get('bites',f.id)||{}; o.back=[f.prof,f.water==null?null:f.water,f.env==null?null:f.env];
       return o; }""")
     check('m-fishctx-catch: «Ψάρεμα» έχει 5 επιλογές (Βάρκα, Στεριά, Λίμνη, Ποτάμι, Ψαροντούφεκο)', r and r['opts']==['boat','shore','lake','river','spear'], r)
+    check('m-fishctx-catch β: γραμμή «Ψάρεμα» στο «Ψάρι» (κλειστή, «Βάρκα») → 5 επιλογές → Στεριά: select, γραμμή και «Εξοπλισμός» (μόνο ανάγνωση) ενημερώνονται· το select κρυφό',
+          r and r['b0']==[True,True,True] and r['b1']==[True,'boat,shore,lake,river,spear'] and r['b2']==['shore',True,True,True] and r['b3'] is True, r)
     check('m-fishctx-catch: νέο ψάρι στο Ποτάμι → prof lake, water river, env fresh, ctxSource user', r and r['n']==['lake','river','fresh','user'], r)
     check('m-fishctx-catch: επεξεργασία δείχνει «Ποτάμι»· αλλαγή σε Λίμνη σβήνει το water river', r and r['ed']=='river' and r['back']==['lake',None,None], r)
     check('m-fishctx-catch: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()

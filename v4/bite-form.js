@@ -453,7 +453,17 @@ B.biteForm=function(edit,opt){
   /* m-fishctx-catch (Dinos 20/12 06:00): «Ποτάμι» = prof 'lake' (Σ1, ίδιες μέθοδοι/όρια/Δείκτης) + water:'river' στο ψάρι. wk = το νερό που διάλεξες ('river' ή ''). */
   var PFO={boat:PFN.boat,shore:PFN.shore,lake:PFN.lake,river:T('Ποτάμι','River'),spear:PFN.spear}, wk=(prof==='lake'&&((e&&e.water==='river')||(!e&&opt&&opt.same&&opt.same.water==='river')))?'river':'';
   var pfSel=h('select',{class:'select bfpfs','aria-label':T('Ψάρεμα για αυτό το ψάρι','Fishing type for this catch')},['boat','shore','lake','river','spear'].map(function(k){ return h('option',{value:k,text:PFO[k]}); }));
-  pfSel.value=wk==='river'?'river':(PFN[prof]?prof:'boat'); var pfRow=h('label',{class:'bfpf'},h('span',{text:T('Ψάρεμα','Fishing')}),pfSel);
+  pfSel.value=wk==='river'?'river':(PFN[prof]?prof:'boat'); var pfRow=h('label',{class:'bfpf vh'},h('span',{text:T('Ψάρεμα','Fishing')}),pfSel); /* m-fishctx-catch β: το select μένει (δεδομένα/tests), κρυφό· η επιλογή γίνεται στο «Ψάρι» */
+  /* m-fishctx-catch β (Step 0 §1–2): γραμμή «Ψάρεμα» στο «Ψάρι» κάτω από το «Πότε · Πού» + επιλογή εδώ· στο «Εξοπλισμός» μόνο ανάγνωση. */
+  var fsTx=h('span',{class:'bflt'}), fsBox=h('div',{class:'chips ncfsc',role:'radiogroup','aria-label':T('Ψάρεμα για αυτό το ψάρι','Fishing type for this catch'),hidden:true});
+  function fsVessel(){ try{ if(pfSel.value!=='boat'||!B.vessels) return ''; var v=B.vessels.forTime(Date.parse(when&&when.value)||Date.now()); return v&&v.kind!=='shore'&&v.name?v.name:''; }catch(x){ return ''; } }
+  function fsText(){ var v=PFO[pfSel.value]||PFO.boat, vn=fsVessel(); return (trip0&&!e?T('από την έξοδο · ','from the trip · '):'')+v+(vn?' · '+vn:''); }
+  function fsPaint(){ fsTx.textContent=fsText(); try{ gfsTx.textContent=fsTx.textContent; }catch(x){} [].forEach.call(fsBox.children,function(c){ c.setAttribute('aria-checked',String(c.dataset.v===pfSel.value)); c.setAttribute('aria-pressed',String(c.dataset.v===pfSel.value)); }); }
+  ['boat','shore','lake','river','spear'].forEach(function(k){ fsBox.appendChild(h('button',{type:'button',class:'chip',role:'radio',data:{v:k},text:PFO[k],onclick:function(){ if(pfSel.value!==k){ pfSel.value=k; pfSel.dispatchEvent(new Event('change')); } fsOpen(false); }})); });
+  function fsOpen(on){ fsBox.hidden=!on; fsLine.setAttribute('aria-expanded',String(!!on)); fsLine.classList.toggle('open',!!on); }
+  var fsLine=h('button',{type:'button',class:'bfline ncwhen ncfs','aria-expanded':'false',onclick:function(){ fsOpen(fsBox.hidden); }},h('span',{class:'ncwi','aria-hidden':'true',html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 15c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M3 19c2 2 4 2 6 0s4-2 6 0 4 2 6 0"/><path d="M12 3v8"/><path d="M9 8l3 3 3-3"/></svg>'}),h('span',{class:'bfll',text:T('Ψάρεμα','Fishing')}),fsTx,h('i',{text:'›'}));
+  var gfsTx=h('span',{class:'bflt'}), gfsLine=h('button',{type:'button',class:'bfline ncwhen ncfs ncfsro',onclick:function(){ try{ tabGo('catch'); setTimeout(function(){ fsOpen(true); try{ fsLine.scrollIntoView({block:'center'}); }catch(x){} },60); }catch(x){} }},h('span',{class:'bfll',text:T('Ψάρεμα','Fishing')}),gfsTx,h('small',{class:'ncfsh',text:T('αλλαγή στο «Ψάρι»','change it in «Catch»')}));
+  pfSel.addEventListener('change',function(){ setTimeout(fsPaint,0); });
   /* nc249: αλλαγή ψαρέματος από/προς ψαροντούφεκο → καθαρίζουν μέθοδος, αρματωσιά, δόλωμα, τεχνητό και σετ· ο εξοπλισμός ξαναδιαβάζεται για το νέο ψάρεμα
      (ψαροντούφεκο: μόνο όπλα και σετ ψαροντούφεκου). Πριν, το ψαροντούφεκο κρατούσε «Jigging», καλάμι και ζόκα από το σκάφος. */
   var pfPrev=prof;
@@ -846,7 +856,7 @@ B.biteForm=function(edit,opt){
     (sizeRow=h('div',{class:'g3 ncwl',hidden:miss.checked},field(T('Βάρος (kg)','Weight (kg)'),kg),(lenFld=field(T('Μήκος (cm)','Length (cm)'),len)))),
     h('div',{class:'ncsub'},kgEst),szBox,
     h('section',{class:'bfcard ncstc'},stSeg,(manyRow=h('div',{class:'bfmany ncmany',hidden:miss.checked},cntBox)),barBox,lawNote),
-    h('section',{class:'bfcard bflist ncwhenc'},wwLine),camIn,nchold);
+    h('section',{class:'bfcard bflist ncwhenc'},wwLine,fsLine,fsBox),camIn,nchold); try{ fsPaint(); when.addEventListener('change',fsPaint); }catch(x){}
   /* newcatch-a2a 1.14.246 (Dinos 11/12 13:41 «ναι», spec §2–§4, mockup v23): η καρτέλα «Εξοπλισμός» = 4 γραμμές σύνοψης, κάθε γραμμή ανοίγει φύλλο από κάτω.
      ΙΔΙΑ δεδομένα με πριν (κανένα νέο πεδίο): τεχνητό → tk, δόλωμα → bait (κείμενο), μέθοδος / στυλ / αρματωσιά → tech (κείμενο, όπως η «Τεχνική»), σετ → tk/tks, βάθη/ορατότητα → depth/lz/vis.
      Τα σημερινά κοντρόλ (πλέγμα τεχνητών, πεδία, σετ) μπαίνουν μέσα στα φύλλα και γυρίζουν στη φόρμα όταν κλείσουν. */
@@ -1260,7 +1270,7 @@ B.biteForm=function(edit,opt){
   tech.addEventListener('input',function(ev){ if(ev&&ev.isTrusted){ rigAuto=false; gUser.meth=true; } }); /* γραμμένη από τον χρήστη: όχι πια αυτόματη */
   tkBox.addEventListener('click',function(){ gUser.set=true; if(hpNow&&gSh) setTimeout(hpNow,40); });
   askLine.onclick=function(){ tabGo('gear'); setTimeout(openMeth,60); };
-  var gearP=h('div',{class:'ncpane',data:{p:'gear'},hidden:true},pfRow,
+  var gearP=h('div',{class:'ncpane',data:{p:'gear'},hidden:true},pfRow,h('section',{class:'bfcard bflist ncwhenc'},gfsLine),
     gearIt?h('p',{class:'gearnote',text:T('Εργαλείο: ','Gear: ')+(gearIt.name||'')}):null,
     mineBox,h('section',{class:'bfcard ncgrows'},rPick.el,rTip.el,rMeth.el,rSet.el,rDet.el),gHold); /* gear-order (Dinos 12/12 09:59 + 4 εξωτερικοί): συχνά → σταθερά → προαιρετικά */ try{ mineDraw(); }catch(x){}
   /* newcatch-a (Dinos 11:17–11:19, mockup v23 «Λοιπά»): 3 πλακίδια · «Ώρες που τσιμπούσαν» πάντα (και για ένα ψάρι) · Σημειώσεις · Ιδιωτικό. Ίδια στοιχεία/δεδομένα με πριν. */
