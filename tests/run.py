@@ -9344,6 +9344,7 @@ with sync_playwright() as p:
           const lab=t=>[...sh.querySelectorAll('label.fld,.fld')].find(f=>!f.hidden&&f.firstChild&&t.test(f.firstChild.textContent||''));
           const nmF=lab(/^(Μοντέλο|Model)$/); o.model=!!nmF; o.ph=nmF?nmF.querySelector('input').placeholder:''; o.brandVis=!!lab(/Μάρκα \/ μοντέλο|Brand \/ model/); o.qtyVis=!!lab(/^(Ποσότητα|Quantity)$/);
           const bar=sh.querySelector('.tksavebar'), cs=bar&&getComputedStyle(bar); o.bar=bar?[cs.position,cs.backgroundColor,bar.getBoundingClientRect().width>=sh.getBoundingClientRect().width-2]:null;
+          const mb0=sh.querySelector('.tkmoreb'); if(mb0&&!mb0.hidden&&mb0.getAttribute('aria-expanded')==='false'){ mb0.click(); await W(300); }   /* m-tk-form Β (δηλωμένη αλλαγή test): η φωτογραφία του καλαμιού είναι στο «Περισσότερα ▾» */
           const body=sh.querySelector('.body')||sh; body.scrollTop=1e6; await W(300); const cam=[...sh.querySelectorAll('.acts label.btn')][0], cr=cam.getBoundingClientRect(), br2=bar.getBoundingClientRect();
           o.camFree=cr.bottom<=br2.top+1||cr.top>=br2.bottom-1; const hitE=document.elementFromPoint(cr.left+cr.width/2,cr.top+cr.height/2); o.camHit=!!hitE&&cam.contains(hitE);
           sh.querySelector('button[type=submit]').click(); await W(300); o.err=(sh.querySelector('.err')||{}).textContent||'';
