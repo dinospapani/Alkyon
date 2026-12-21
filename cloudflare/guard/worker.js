@@ -28,6 +28,9 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   let hb = null, read = false, st = {}, stOk = false;
   try { const a = await getJ('heartbeat.json'); read = a.ok; hb = a.v; } catch (e) { read = false; }
   try { const b = await getJ('guard.json'); stOk = b.ok; st = (b.ok && b.v) || {}; } catch (e) {}
+  /* m-wave-alert (ChatGPT γ2 P0.2): αν η προηγούμενη εγγραφή του guard.json απέτυχε, η νεότερη κατάσταση (μετρητές κύκλων) ζει στη μνήμη του Worker:
+     χωρίς αυτήν κάθε κύκλος θα ξανάρχιζε από «1η αποτυχία» και ο φύλακας δεν θα ειδοποιούσε ποτέ. Η μνήμη δεν μοιράζεται μεταξύ instances (συμπληρωματικό). */
+  if (stOk && MEM._st && (+MEM._st.checked || 0) > (+st.checked || 0)) st = MEM._st;
   let watch = null;
   try { const r = await F(URL_ + '/functions/v1/watch?health=1', { signal: AbortSignal.timeout(15000) }); watch = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { watch = null; }
   /* Η κατάσταση δεν διαβάστηκε (όχι 404) μετά τις επαναλήψεις: το Storage έχει πρόβλημα για > 40″ και σε δύο αρχεία.
@@ -41,7 +44,8 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
   for (const m of d.msgs) MEM[m.key] = now;
   const sent = [], lost = [];
-  for (const m of d.msgs) { const n0 = sent.length;
+  /* στέλνει ένα μήνυμα σε όλα τα κανάλια· true αν τουλάχιστον ένα το δέχτηκε (HTTP 2xx) */
+  const send = async m => { const n0 = sent.length;
     if (env.RESEND_API_KEY) {
       try { const r = await F('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: env.MAIL_FROM || 'Alkyon <hello@alkyonfishing.com>', to: [env.ADMIN_EMAIL || 'alkyonfishingapp@gmail.com'], subject: m.subject, text: m.text }) }); sent.push('mail:' + r.status); } catch (e) { sent.push('mail:err'); }
@@ -57,13 +61,20 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
         }
       } catch (e) { sent.push('tg:err'); }
     }
+    return sent.slice(n0).some(x => /:2\d\d$/.test(x)); };
+  for (const m of d.msgs) {
     /* m-wave-alert (ChatGPT P0.2): μήνυμα που ΚΑΝΕΝΑ κανάλι δεν δέχτηκε δεν μετρά ως «ειδοποιήθηκε»: η κατάσταση αυτού του προβλήματος γυρίζει
        όπως ήταν πριν, ώστε ο επόμενος κύκλος (5′) να ξαναδοκιμάσει — αλλιώς ο Dinos δεν μαθαίνει τίποτα και ο φύλακας σωπαίνει 6 ώρες.
        Ισχύει για όλους τους συναγερμούς (και της ασφάλειας) και για το «ξανά εντάξει». */
-    if (!sent.slice(n0).some(x => /:2\d\d$/.test(x))) { lost.push(m.key); if (st[m.key] === undefined) delete d.st[m.key]; else d.st[m.key] = st[m.key]; delete MEM[m.key]; }
+    if (!(await send(m))) { lost.push(m.key); if (st[m.key] === undefined) delete d.st[m.key]; else d.st[m.key] = st[m.key]; delete MEM[m.key]; }
   }
-  if (stOk) { try { await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) {} }
-  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}) };
+  let stWrite = true;
+  if (stOk) { let w = null; try { w = await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) { w = null; }
+    if (w && w.ok) delete MEM._st;
+    else { stWrite = false; MEM._st = d.st;   /* οι μετρητές συνεχίζουν από τη μνήμη στον επόμενο κύκλο */
+      if (now - (MEM._stAlert || 0) > REPEAT_MS && await send({ key: 'state', subject: '⚠ Alkyon: ο φύλακας δεν μπορεί να αποθηκεύσει την κατάστασή του',
+        text: '⚠ Alkyon: ο φύλακας (alkyon-guard) δεν μπορεί να γράψει το guard.json στο Supabase Storage. Όσο κρατά αυτό, οι ειδοποιήσεις του μπορεί να καθυστερούν ή να επαναλαμβάνονται. Έλεγξε Supabase › Storage και το status.supabase.com.' })) MEM._stAlert = now; } }
+  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}), ...(stWrite ? {} : { state_write_failed: true }) };
 }
 
 export default {

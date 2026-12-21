@@ -102,8 +102,13 @@ test('[r2:P1.1] σκόπιμο σταμάτημα (VF_OFF) μετά από συ�
 test('[alert:7] function που δεν απαντά = δικό της πρόβλημα («vf») μετά από 2 κύκλους, χωρίς να πειράζει την κατάσταση των εργασιών· άγνωστος κωδικός αγνοείται· οι έλεγχοι ασφαλείας δεν άλλαξαν', () => {
   let d = step({}, T1, null); d = step(d.st, T1 + 5 * M, { status: 503, json: { vf: 0 } }); assert.deepEqual(keys(d), ['vf']); assert.match(d.msgs[0].text, /δεν απαντά εδώ και 2 κύκλους.*HTTP 503/); assert.equal(d.st['vf-fc'], undefined);
   d = step(d.st, T1 + 10 * M, vfJ()); assert.deepEqual(keys(d), ['vf']); assert.match(d.msgs[0].subject, /^✅/);
-  let e = step({}, T1, vfJ({ fc: ['<script>', 'κάτι άλλο'] })); e = step(e.st, T1 + 5 * M, vfJ({ fc: ['<script>'] })); assert.deepEqual(e.msgs, [], 'μόνο γνωστοί κωδικοί φτάνουν σε μήνυμα');
-  const two = { status: 200, json: { vf: 1, jobs: { fc: { flags: [] }, obs: { flags: [] } } } }; let m = step({}, T1, two); m = step(m.st, T1 + 5 * M, two); assert.deepEqual(keys(m), ['vf-grid'], 'εργασία που λείπει από την απάντηση = πρόβλημα');
+  /* [r3:P1.3] άγνωστος κωδικός = πρόβλημα με γενική περιγραφή (ποτέ το ίδιο το κείμενο, ποτέ «υγιές») */
+  let e = step({}, T1, vfJ({ fc: ['<script>alert(1)</script>', 'κάτι άλλο'] })); e = step(e.st, T1 + 5 * M, vfJ({ fc: ['<script>alert(1)</script>'] })); assert.deepEqual(keys(e), ['vf-fc']); assert.match(e.msgs[0].text, /δεν αναγνωρίζει/); assert.ok(!/script|κάτι άλλο/.test(e.msgs[0].text));
+  /* [r3:P1.3] ελλιπής απάντηση (λείπει εργασία, λείπουν flags, HTTP όχι 2xx με vf:1) = «δεν απαντά»: δεν κλείνει ψεύτικα ανοιχτό συναγερμό */
+  const open = { 'vf-grid': { down: true, alerted: T1, since: T1, fails: 3 } };
+  for (const bad of [{ status: 200, json: { vf: 1, jobs: { fc: { flags: [] }, obs: { flags: [] } } } }, { status: 200, json: { vf: 1, jobs: { fc: {}, obs: { flags: [] }, grid: { flags: [] } } } }, { status: 500, json: vfJ().json }, { status: 200, json: { vf: 1 } }]) {
+    let m = step(open, T1 + 5 * M, bad); assert.deepEqual(m.msgs, [], JSON.stringify(bad)); assert.deepEqual(m.st['vf-grid'], open['vf-grid'], 'ο συναγερμός του πλέγματος μένει ανοιχτός'); assert.equal(m.st.vf.fails, 1);
+    m = step(m.st, T1 + 10 * M, bad); assert.deepEqual(keys(m), ['vf']); }
   /* χωρίς vf (δεν ελέγχθηκε) τίποτα δεν αλλάζει· πρόβλημα στη συλλογή ούτε κρύβει ούτε προκαλεί συναγερμό ασφαλείας */
   assert.deepEqual(decide({ hb: hb(T1), st: {}, watch: WATCH, now: T1 }).msgs, []); const keep = { 'vf-fc': { down: true, alerted: T1, since: T1, fails: 4 } }; assert.deepEqual(decide({ hb: hb(T1), st: keep, watch: WATCH, now: T1 + M }).st['vf-fc'], keep['vf-fc']);
   const s = decide({ hb: { at: at(T1 - 20 * M) }, st: { 'vf-obs': { fails: 1 } }, watch: WATCH, now: T1, vf: vfJ({ obs: ['stale'] }) }); assert.deepEqual(keys(s).sort(), ['server', 'vf-obs']);
@@ -146,4 +151,29 @@ test('[r2:P0.2] μήνυμα που ΚΑΝΕΝΑ κανάλι δεν δέχτη�
   /* «ξανά εντάξει» που δεν παραδόθηκε → η βλάβη μένει ανοιχτή και το ✅ ξαναστέλνεται */
   const g = mk({ t: T1 + 10 * M, st: f.put, mailSt: 503, tgSt: 503 }); const r7 = await check(E, g.F, T1 + 10 * M, FAST); assert.deepEqual(r7.undelivered, ['server']); assert.equal(g.put.server.down, true);
   const h = mk({ t: T1 + 15 * M, st: g.put }); const r8 = await check(E, h.F, T1 + 15 * M, FAST); assert.deepEqual(r8.msgs, ['server']); assert.match(h.mail[0].subject, /^✅/); assert.equal(h.put.server.down, false);
+});
+
+test('[r3:P0.1] κανονική μάθηση του πλέγματος δεν είναι «failing»: partial μόνο από «dry?» είναι καλό, και όταν εξαντληθούν οι προσπάθειες («gave up partial») είναι ουδέτερο· partial με χαμένους κόμβους ή «few» μετρά ως αποτυχία', async () => {
+  const island = (la, lo) => (la >= 34.5 && la <= 35.25 && lo >= 32.5 && lo <= 34 ? 'null' : null);
+  const w = world(); w.dry = island; let r;
+  for (let k = 0; k < V.MAX_TRIES + 4; k++) { r = await w.run(T1 + k * 15 * M, 'grid'); assert.equal(r.j.failN, 0, 'εκτέλεση ' + (k + 1) + ': ' + JSON.stringify(r.j.models)); }
+  assert.ok(Object.values(r.j.models).every(x => x === 'gave up partial'), JSON.stringify(r.j.models)); assert.deepEqual(flags((await get(w, T1 + (V.MAX_TRIES + 3) * 15 * M + M)).j).grid, [], 'κανένας ψεύτικος συναγερμός όσο μαθαίνει');
+  /* πραγματική βλάβη: λίγοι κόμβοι με τιμή («few») → κάθε εκτέλεση μετρά, και μετά την εξάντληση συνεχίζει να μετρά */
+  const w2 = world(); w2.dry = (la, lo) => (lo >= 32 ? 'null' : null); let q;
+  for (let k = 0; k < 3; k++) q = await w2.run(T1 + k * 15 * M, 'grid'); assert.equal(q.j.failN, 3, JSON.stringify(q.j.models)); assert.deepEqual(flags((await get(w2, T1 + 31 * M)).j).grid, ['failing']);
+  for (let k = 3; k < V.MAX_TRIES + 2; k++) q = await w2.run(T1 + k * 15 * M, 'grid'); assert.ok(Object.values(q.j.models).every(x => x === 'gave up partial')); assert.equal(q.j.failN, V.MAX_TRIES + 2);
+  /* κόμβοι που είχαν δώσει τιμή και χάθηκαν («lost») = αποτυχία, όχι μάθηση */
+  const w3 = world(); await w3.run(T1, 'grid'); const R2 = T1 + 6 * H; for (const c of Object.keys(w3.meta)) w3.meta[c] = { ...w3.meta[c], run: w3.meta[c].run + 6 * H, av: w3.meta[c].av + 6 * H, end: w3.meta[c].end + 6 * H }; w3.apiRun = w3.meta[Object.keys(w3.meta)[0]].run;
+  w3.dry = la => (la <= 34.5 ? 'null' : null); const l = await w3.run(R2, 'grid'); assert.ok(Object.values(l.j.models).every(x => /^partial /.test(x)), JSON.stringify(l.j.models)); assert.equal(l.j.failN, 1);
+});
+
+test('[r3:P0.2] αν το guard.json δεν γράφεται, ο φύλακας ΔΕΝ μένει σιωπηλός: οι μετρητές συνεχίζουν από τη μνήμη (ειδοποίηση στον 2ο κύκλο), το αποτέλεσμα το λέει, και φεύγει ένα μήνυμα «δεν μπορώ να αποθηκεύσω» (όχι σε κάθε κύκλο)', async () => {
+  const { _mem } = await import('../../cloudflare/guard/worker.js'); for (const k in _mem) delete _mem[k];
+  const bad = vfJ({ obs: ['stale'] }), mkW = t => { const s = mk({ t, vf: bad }), F0 = s.F; s.F = (u, q = {}) => (String(u).endsWith('guard.json') && q.method === 'POST' ? Promise.resolve({ ok: false, status: 503, json: async () => null }) : F0(u, q)); return s; };
+  const a = mkW(T1); const r1 = await check(E, a.F, T1, FAST); assert.equal(r1.state_write_failed, true); assert.deepEqual(r1.msgs, []); assert.equal(a.mail.length, 1); assert.match(a.mail[0].subject, /δεν μπορεί να αποθηκεύσει/);
+  const b = mkW(T1 + 5 * M); const r2 = await check(E, b.F, T1 + 5 * M, FAST); assert.deepEqual(r2.msgs, ['vf-obs'], 'ο 2ος κύκλος ειδοποιεί παρότι τίποτα δεν γράφτηκε στο Storage'); assert.equal(b.mail.length, 1, 'μόνο το μήνυμα της βλάβης· το «δεν μπορώ να αποθηκεύσω» όχι ξανά'); assert.match(b.mail[0].text, /μετρήσεις σταθμών/);
+  const c = mkW(T1 + 10 * M); const r3 = await check(E, c.F, T1 + 10 * M, FAST); assert.deepEqual(r3.msgs, [], 'και δεν ξαναστέλνει το ίδιο σε κάθε κύκλο'); assert.equal(c.mail.length, 0);
+  /* μόλις γραφτεί ξανά, η κατάσταση της μνήμης αποθηκεύεται και η μνήμη αδειάζει */
+  const d = mk({ t: T1 + 15 * M, vf: bad }); const r4 = await check(E, d.F, T1 + 15 * M, FAST); assert.equal(r4.state_write_failed, undefined); assert.equal(d.put['vf-obs'].down, true); assert.equal(_mem._st, undefined);
+  for (const k in _mem) delete _mem[k];
 });

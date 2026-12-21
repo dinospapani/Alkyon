@@ -10,7 +10,7 @@ export const VF_JOBS = [['fc', 'προγνώσεις'], ['obs', 'μετρήσε�
 export const VF_WHY = { stale: 'δεν έχει τρέξει (το cron ή η function σταμάτησε)', no_ok: 'τρέχει, αλλά πολλές ώρες χωρίς καθαρή εκτέλεση', never_ok: 'δεν έχει ολοκληρώσει ποτέ καθαρή εκτέλεση',
   no_state: 'δεν έχει τρέξει ποτέ (δεν υπάρχει κατάσταση)', failing: 'τρέχει, αλλά δεν παίρνει δεδομένα από κανένα μοντέλο', alert: 'ο συλλέκτης έγραψε ειδοποίηση (alert)', error: 'σφάλμα στον συλλέκτη',
   stopped: 'σταμάτησε μόνη της (όριο χώρου στη βάση)', stuck: 'πηγή που στέλνει μόνο παλιές μετρήσεις', moved: 'σταθμός που άλλαξε θέση', failed: 'όλες οι πηγές μετρήσεων απέτυχαν',
-  cor_capped: 'μέτρηση με πάρα πολλές διορθώσεις', cor_overflow: 'διόρθωση που δεν χώρεσε στο ιστορικό' };
+  cor_capped: 'μέτρηση με πάρα πολλές διορθώσεις', cor_overflow: 'διόρθωση που δεν χώρεσε στο ιστορικό', unknown: 'πρόβλημα που ο φύλακας δεν αναγνωρίζει (δες την κατάσταση του συλλέκτη)' };
 export const VF_FAILS = 2;         // m-wave-alert (21/12/2026): πρόβλημα στη συλλογή πρόγνωσης/μετρήσεων μόνο μετά από 2 συνεχόμενους κύκλους (10′)
 export const READ_FAILS = 2;       // guard-retry (16/12/2026): «δεν διαβάζεται» μόνο μετά από 2 συνεχόμενους κύκλους (κάθε κύκλος ήδη ξαναδοκιμάζει 3 φορές)
 
@@ -52,7 +52,10 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }
      μήνυμα και ΧΩΡΙΣΤΗ κατάσταση ανά εργασία (ένα πρόβλημα στο πλέγμα δεν κρύβει για 6 ώρες ότι σταμάτησαν και οι μετρήσεις).
      off (VF_OFF=1, σκόπιμο σταμάτημα) = παύση: ούτε βλάβη ούτε «ξανά εντάξει», η κατάσταση μένει όπως ήταν. */
   if (vf !== undefined) {
-    const up = !!(vf && vf.json && vf.json.vf === 1), J = up && vf.json.jobs && typeof vf.json.jobs === 'object' ? vf.json.jobs : {};
+    /* «απαντά» μόνο με HTTP 2xx, vf === 1 ΚΑΙ έγκυρη δομή: και οι τρεις εργασίες με λίστα flags. Ελλιπής απάντηση = «δεν απαντά» (η κατάσταση των
+       εργασιών δεν αγγίζεται), ώστε να μην μπορεί να κλείσει ψεύτικα έναν ανοιχτό συναγερμό. */
+    const J = vf && vf.status >= 200 && vf.status < 300 && vf.json && vf.json.vf === 1 && vf.json.jobs && typeof vf.json.jobs === 'object' ? vf.json.jobs : null;
+    const up = !!J && VF_JOBS.every(([k]) => J[k] && Array.isArray(J[k].flags));
     const count = (key, bad, subject, text, okText) => { const s = st[key] || {}, fails = bad ? (+s.fails || 0) + 1 : 0;
       alarm(key, bad && (fails >= VF_FAILS || !!s.down), subject, text(fails), okText); next[key] = { ...(next[key] || s), fails }; };
     const tail = '\nΗ συλλογή χρησιμοποιείται για την αξιολόγηση των προγνώσεων. Οι λειτουργίες ασφαλείας παρακολουθούνται χωριστά.\nΈλεγξε Supabase › Edge Functions › vf-collect και τα jobs alkyon-vf-*.';
@@ -61,7 +64,8 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }
         n => `⚠ Alkyon: η function της συλλογής (vf-collect) δεν απαντά εδώ και ${n} κύκλους (~${n * 5} λεπτά)${vf && vf.status ? ' (HTTP ' + vf.status + ')' : ''}. Δεν ξέρουμε αν μαζεύονται δεδομένα.` + tail,
         'η function της συλλογής (vf-collect) απαντά ξανά');
       if (up) for (const [k, nm] of VF_JOBS) {
-        const j = J[k], fl = j && Array.isArray(j.flags) ? j.flags.filter(x => typeof x === 'string' && VF_WHY[x]).slice(0, 8) : ['no_state'];
+        /* κωδικός που δεν ξέρουμε (νεότερος συλλέκτης) μετρά ως πρόβλημα με γενική περιγραφή: ποτέ το ίδιο το κείμενο, ποτέ «υγιές» */
+        const j = J[k], fl = [...new Set(j.flags.map(x => (typeof x === 'string' && VF_WHY[x] && x !== 'unknown' ? x : 'unknown')))].slice(0, 8);
         const ago = j && Number.isFinite(j.try_min) ? ` Τελευταία εκτέλεση πριν από ${j.try_min} λεπτά.` : '';
         count('vf-' + k, fl.length > 0, '⚠ Alkyon: πρόβλημα στη συλλογή — ' + nm,
           n => `⚠ Alkyon — συλλογή: ${nm}. Πρόβλημα εδώ και ${n} ελέγχους (~${n * 5} λεπτά):\n• ${fl.map(x => VF_WHY[x]).join('\n• ')}\n${ago}`.trimEnd() + tail,
