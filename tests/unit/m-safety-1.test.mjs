@@ -40,9 +40,11 @@ test('#7 το endAsked δεν μπαίνει πια πριν από την απ�
 test('#7 νέα έξοδος μηδενίζει μετρητή και σιωπή', () => {
   assert.ok(SM.includes("B.on('tripstart',function(){ S=load(); endAsked=false; endAsking=false; endN=0; endMute=0; atHome=0;"));
 });
-test('ChatGPT P1: χωρίς άδεια ειδοποιήσεων το βήμα δεν υπόσχεται υπενθύμιση· άγνωστη άδεια δεν λέει «κλειστές»', () => {
-  assert.ok(TR.includes("fin(r&&r.display==='denied')") && TR.includes("fin(Notification.permission==='denied')"));
-  assert.ok(TR.includes('notifOff(function(off){ if(off&&np9){'));
+test('ChatGPT P1: υπενθύμιση υπόσχεται μόνο με άδεια granted· denied → «μόνο SOS»· άγνωστη → «θέλει ανοιχτές ειδοποιήσεις»', () => {
+  assert.ok(TR.includes("cb(v==='granted'?'on':v==='denied'?'off':'unknown')"));
+  assert.ok(TR.includes("if(!np9||st==='unknown') return;"));
+  const i = TR.indexOf("np9=h('p',{class:'sub asksub tnctx'"), def = TR.slice(i, TR.indexOf('})', i));
+  assert.ok(def.includes('θέλει ανοιχτές ειδοποιήσεις') && !def.includes('Θα έχεις μόνο'));
 });
 test('ChatGPT P1: η ερώτηση θέλει απομάκρυνση ≥ 500 m πρώτα· νέα απομάκρυνση ξαναδίνει τις ερωτήσεις· δεν αγγίζει την ώρα επιστροφής', () => {
   assert.ok(SM.includes('if(d!=null&&d/1.1>=0.5){ if(!awayOk()) awaySet(); if(endN||endAsked||endMute){ endN=0; endMute=0; endAsked=false; } }'));
