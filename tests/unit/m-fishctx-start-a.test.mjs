@@ -97,7 +97,8 @@ test('ChatGPT P1: Στεριά / Λίμνη — το στιγμιότυπο εί
   for (const prof of ['shore', 'lake', 'spear']) { const before = d.lim(); const sn = d.V.startSnap(null); d.ls.set('alkyon-safe', Object.assign({ active: true, id: 's-' + prof, start: Date.now() - 6e5, prof }, sn)); d.V.mirrorMain();
     assert.equal(sn.vesselId, 'v_legacy'); assert.deepEqual(d.lim(), before, prof); assert.deepEqual(d.lim(), LIM); d.end(); assert.deepEqual(d.lim(), LIM); }
   assert.equal(d.V.get(ft).limits.wind, 8); assert.equal(d.V.main().id, 'v_legacy');
-  assert.match(SRC('v4/trip.js'), /startSnap\(s\.prof==='boat'&&!o\.fromWatch\?startVsl:null\)/, 'μόνο η Βάρκα παίρνει σκάφος επιλογής');
+  /* β1 (δηλωμένη αλλαγή, ChatGPT P1 21/12): σκάφος επιλογής παίρνει η Βάρκα, και το Ψαροντούφεκο ΜΟΝΟ όταν το διάλεξες στη ζώνη· Στεριά/Λίμνη/ρολόι ποτέ */
+  assert.match(SRC('v4/trip.js'), /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(s\.prof==='spear'&&!!startCtx\)\);[^\n]*\n\s*var sn0=B\.vessels\.startSnap\(zv\?startVsl:null\)/, 'μόνο Βάρκα (και Ψαροντούφεκο από τη ζώνη) παίρνει σκάφος επιλογής');
 });
 
 test('ChatGPT P1: νυχτερινά όρια και σημείωση server/ρολογιού στον κώδικα της Έναρξης', () => {

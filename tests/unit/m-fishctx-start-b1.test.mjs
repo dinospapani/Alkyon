@@ -49,5 +49,7 @@ test('Κώδικας: η ζώνη είναι πίσω από fishzone ΚΑΙ fis
   assert.match(s, /function zProf\(\)\{ return zW!=='sea'\?'lake':zH==='spear'\?'spear':zP==='shore'\?'shore':'boat'; \}/);
   assert.match(s, /if\(startCtx&&!o\.fromWatch\)\{ s\.ctx=/);
   assert.match(s, /startCtx\.p==='other'&&B\.vessels\.startSnapOther/);
-  assert.match(s, /if\(zH==='spear'&&zP==='other'\) zP='shore'/, 'ψαροντούφεκο: όχι «Άλλο σκάφος»');
+  assert.match(s, /if\(zGear\(zH\)&&zP==='shore'\) zP=null/, 'εργαλεία: πάντα από σκάφος');
+  assert.match(s, /if\(zOn\(\)&&zNeed\(\)\)\{ zOpen=true; zDraw\(\); B\.toast\(/, 'χωρίς ρητή επιλογή σκάφους το ▶ δεν ξεκινά');
+  assert.match(s, /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(s\.prof==='spear'&&!!startCtx\)\)/, 'ψαροντούφεκο από τη ζώνη: όρια του σκάφους που διάλεξες');
 });

@@ -1956,3 +1956,4 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsz .tszr{margin-top:6px}
 .tsz .tszr .tsvttl{display:block;font:650 13px var(--font);color:var(--ink-2);margin:0 2px 3px}
 .tsz .tszdone{display:block;min-height:44px;margin:2px 0 0 auto;color:var(--accent);font:650 14px var(--font);background:none;border:0;padding:0 4px}
+.tsz .tsznw{white-space:nowrap}
