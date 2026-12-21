@@ -1540,6 +1540,8 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
   if(miss) rec.miss=true; /* 1.8.23: πριν το adjust, για το σημάδι «χαμένο» στο διάγραμμα συρτής */ var tr=false; if(p){ rec.lat=+(+p.lat).toFixed(5); rec.lon=+(+p.lon).toFixed(5); tr=!at&&B.troll&&B.troll.adjust(rec); /* 1.8.7: και το τσίμπημα στη συρτή μπαίνει εκεί που είναι το δόλωμα */ if(!tr){ var ns=nearSpot(rec.lat,rec.lon); if(ns){ rec.lat=ns.lat; rec.lon=ns.lon; rec.place=ns.name||''; } } }
   if(miss) rec.miss=true;
   if(extra&&!miss) ['species','latin','rel','spq'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
+  /* m-maprail 3: χαμένο ψάρι που το είδες. Το είδος γράφεται σε ΧΩΡΙΣΤΑ πεδία (lostSp / lostLa), όχι στο species, ώστε κανένας μετρητής ειδών, ορίου kg ή σημείων να μην το δει ποτέ ως ψάρι. */
+  if(extra&&miss) ['lostSp','lostLa'].forEach(function(k){ if(extra[k]!=null&&extra[k]!=='') rec[k]=extra[k]; });
   if(!miss&&B.gearTag) B.gearTag(rec,{force:true});   /* m-fishctx-data: γρήγορη καταγραφή όσο ανεβαίνει εργαλείο → στο εργαλείο, ΧΩΡΙΣ εξοπλισμό καλαμιού (ούτε lastTk ούτε τεχνητό στο νερό) */
   var tk=rec.gear?[]:lastTk(B.prof()); if(tk.length&&!miss&&!rec.tk) rec.tk=tk;
   var c=condFor(rec.lat,rec.lon,date,time,tms||Date.now()); Object.keys(c).forEach(function(k){ rec[k]=c[k]; });

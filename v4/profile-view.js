@@ -320,6 +320,8 @@ B.mapSettings=function(){ var mc=ls.get('alkyon-v4-map',{})||{};
       tg(T('Σταυρός','Crosshair'),T('στο κέντρο του χάρτη','in the map centre'),mc.cross!==false,function(v){ if(B.mapSet) B.mapSet('cross',v); else { var c=ls.get('alkyon-v4-map',{})||{}; c.cross=v; ls.set('alkyon-v4-map',c); } }),
       tg(T('Κουμπιά αριστερά','Buttons on the left'),T('για αριστερόχειρες: στόχευση, στρώματα (και MOB σε έξοδο) στην αριστερή άκρη','for left-handers: locate, layers (and MOB on a trip) on the left edge'),ls.get('alkyon-v4-lefty',false)===true,function(v){ ls.set('alkyon-v4-lefty',v); if(B.colPos) B.colPos(); }),
       tg(T('Κάρτα καιρού (κλασικός χάρτης)','Weather card (classic map)'),T('πάνω στον χάρτη','on the map'),ls.get('alkyon-v4-mapwx',true)!==false,function(v){ ls.set('alkyon-v4-mapwx',v); })),
+    /* m-maprail 1Β: επαναφορά του κουμπιού ψαριού στην προεπιλεγμένη θέση (δεξιά κάτω) */
+    h('button',{type:'button',class:'btn full mapbtnreset',text:T('Επαναφορά κουμπιών χάρτη','Reset map buttons'),onclick:function(){ try{ localStorage.removeItem('alkyon-v4-fishpos'); }catch(e){} if(B.mapBtnReset) B.mapBtnReset(); B.toast(T('Τα κουμπιά του χάρτη γύρισαν στη θέση τους','Map buttons are back in place')); }}),
     h('div',{class:'fld'},h('span',{text:T('Άνεμος πάνω από τη στεριά','Wind over land')}),B.seg([['faint',T('Αχνός','Faint')],['mid',T('Κανονικός','Normal')],['full',T('Πλήρης','Full')]],lw,function(v){ if(B.landWx) B.landWx(v); else ls.set('alkyon-v4-landwx',v); },T('Άνεμος πάνω από τη στεριά','Wind over land')),
       h('small',{class:'wn',text:T('Πόσο φαίνεται το χρώμα του ανέμου πάνω από τη στεριά.','How much the wind colour shows over land.')})));
   B.sheet({title:T('Χάρτης','Map'),body:body}); };

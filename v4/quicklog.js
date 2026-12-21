@@ -53,19 +53,38 @@ function recCheck(it,rel){ var p=null; try{ p=B.lastPos&&B.lastPos(); }catch(e){
   if(it&&last&&last.n===key(it.n)&&Date.now()-last.t<20000&&near(last,p)){ return B.ask(T('Δεύτερο ψάρι ή διπλό πάτημα;','A second fish or a double tap?'),T('Δεύτερο ψάρι','Second fish')).then(function(y){ return y?rec(it,rel,'tap'):null; }); }
   return Promise.resolve(rec(it,rel,'tap')); }
 function edit(id,it){ var S=B.store, r=S.get('bites',id); if(!r) return; var nx=Object.assign({},r,{species:it?disp(it.n):'',latin:it?(it.la||la(it.n,r.prof)||''):'',spq:it?'change':''}); S.save('bites',nx); B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(it?'🐟 '+disp(it.n):T('Χωρίς είδος.','No species.'),3000); }
-function open(o){ o=o||{}; var pf=B.prof(), l=list(pf), t0=Date.now(), sh=null, rel=relGet(), spear=pf==='spear';
-  if(o.edit){ var r0=B.store.get('bites',o.edit); if(!r0) return; rel=!!r0.rel; }
+/* m-maprail 3: χαμένο ψάρι από το «Ποιο ψάρι;». it = {n, la} αν το είδες, αλλιώς null. Ίδια εγγραφή «χαμένο τσίμπημα» με το κόκκινο κουμπί (miss), δεν μετρά ποτέ ως ψάρι. */
+function recLost(it){ var extra=it?{lostSp:disp(it.n),lostLa:it.la||la(it.n,B.prof())||''}:null; var id=B.quickRec(true,null,null,true,extra); if(!id) return null; last=null;
+  try{ navigator.vibrate&&navigator.vibrate(40); }catch(e){}
+  B.toast(it?T('Χάθηκε: ','Lost: ')+disp(it.n):T('Γράφτηκε χαμένο ψάρι (άγνωστο είδος)','Lost fish logged (species unknown)'),7000,[{label:T('Αναίρεση','Undo'),fn:function(){ undo(id); }},{label:T('Αλλαγή','Change'),fn:function(){ open({edit:id}); }}]);
+  return id; }
+function renum(S,r,miss){ var n=0; S.raw('bites').forEach(function(b){ if(b.deleted||b.id===r.id||b.trip!==r.trip||!!b.miss!==miss) return; n=Math.max(n,+b.n||0); }); return n+1; }
+function open(o){ o=o||{}; var pf=B.prof(), l=list(pf), t0=Date.now(), sh=null, spear=pf==='spear', mode=relGet()&&!spear?'rel':'kept'; /* Kept / Released μένει για την έξοδο· το Lost δεν θυμάται ποτέ */
+  if(o.edit){ var r0=B.store.get('bites',o.edit); if(!r0) return; mode=r0.miss?'lost':r0.rel?'rel':'kept'; }
   function ok(){ return Date.now()-t0>=300; } /* τα πατήματα στα πρώτα 300 ms αγνοούνται */
-  var seg=h('div',{class:'qlkr',role:'group','aria-label':T('Κρατήθηκε ή αφέθηκε','Kept or released'),hidden:spear});
-  function segPaint(){ [].forEach.call(seg.children,function(b){ var on=(b.dataset.v==='rel')===rel; b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); }); }
-  [['kept',T('Κρατήθηκε','Kept')],['rel',T('Αφέθηκε','Released')]].forEach(function(x){ seg.append(h('button',{type:'button',data:{v:x[0]},text:x[1],onclick:function(){ rel=x[0]==='rel'; segPaint(); if(o.edit){ var S=B.store, r=S.get('bites',o.edit); if(r){ var nx=Object.assign({},r); if(rel) nx.rel=true; else delete nx.rel; S.save('bites',nx); B.emit('store','alkyon-bites'); B.emit('trip'); } } else relSet(rel); }})); }); segPaint();
-  function pick(it){ if(!ok()) return; sh.close(); if(o.edit){ edit(o.edit,it); return; } setTimeout(function(){ recCheck(it,rel); },60); }
+  var LOSTIC='<svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 12C8 4.5 17 4 22 12c-5 8-14 7.5-19 0z"/><path d="M22 12l7-6.5v13z"/><path d="M5 22L27 2" stroke-width="2.8" stroke-linecap="round"/></svg>';
+  var seg=h('div',{class:'qlkr',role:'group','aria-label':spear?T('Κρατήθηκε ή ξέφυγε','Kept or got away'):T('Κρατήθηκε, αφέθηκε ή χάθηκε','Kept, released or lost')});
+  var hint=h('p',{class:'qllh',hidden:true,text:spear?T('Ξέφυγε: διάλεξε το είδος αν το είδες.','Got away: pick the species if you saw it.'):T('Χάθηκε: διάλεξε το είδος αν το είδες.','Lost: pick the species if you saw it.')});
+  function segPaint(){ [].forEach.call(seg.children,function(b){ var on=b.dataset.v===mode; b.setAttribute('aria-pressed',on?'true':'false'); b.classList.toggle('on',on); }); if(sh&&sh.el) sh.el.classList.toggle('qllost',mode==='lost'); body.classList.toggle('qllost',mode==='lost'); hint.hidden=mode!=='lost';
+    uB.textContent=mode==='lost'?(spear?T('Ξέφυγε · άγνωστο είδος','Got away · species unknown'):T('Χάθηκε · άγνωστο είδος','Lost · species unknown')):T('Δεν ξέρω','Not sure'); uI.textContent=mode==='lost'?'✕':'❓'; pest.hidden=!!o.edit||mode==='lost'; oth.hidden=mode==='lost'&&!o.edit; }
+  function setMode(v){ mode=v; if(o.edit){ var S=B.store, r=S.get('bites',o.edit); if(r){ var nx=Object.assign({},r), was=!!r.miss, now=v==='lost';
+        if(v==='rel') nx.rel=true; else delete nx.rel;
+        if(now&&!was){ nx.miss=true; if(nx.species){ nx.lostSp=nx.species; nx.lostLa=nx.latin||''; } nx.species=''; nx.latin=''; delete nx.spq; delete nx.tk; if(nx.trip) nx.n=renum(S,r,true); }
+        if(!now&&was){ delete nx.miss; if(nx.lostSp){ nx.species=nx.lostSp; nx.latin=nx.lostLa||''; nx.spq='change'; } delete nx.lostSp; delete nx.lostLa; if(nx.trip) nx.n=renum(S,r,false); }
+        S.save('bites',nx); try{ if(S.recountTrip) S.recountTrip(nx.trip); }catch(e){} B.emit('store','alkyon-bites'); B.emit('trip'); } }
+    else if(v!=='lost') relSet(v==='rel'); segPaint(); }
+  [['kept',T('Κρατήθηκε','Kept'),''],['rel',T('Αφέθηκε','Released'),''],['lost',spear?T('Ξέφυγε','Got away'):T('Χάθηκε','Lost'),LOSTIC]].forEach(function(x){ if(spear&&x[0]==='rel') return; seg.append(h('button',{type:'button',data:{v:x[0]},class:x[0]==='lost'?'qlklost':'',html:x[2]+'<span></span>',onclick:function(){ setMode(x[0]); }})); seg.lastChild.querySelector('span').textContent=x[1]; });
+  function editLost(id,it){ var S=B.store, r=S.get('bites',id); if(!r) return; var nx=Object.assign({},r); if(it){ nx.lostSp=disp(it.n); nx.lostLa=it.la||la(it.n,r.prof)||''; } else { delete nx.lostSp; delete nx.lostLa; } S.save('bites',nx); B.emit('store','alkyon-bites'); B.emit('trip'); B.toast(it?T('Χάθηκε: ','Lost: ')+disp(it.n):T('Χαμένο, χωρίς είδος.','Lost, no species.'),3000); }
+  var picked=false; /* έλεγχος ChatGPT: δεύτερο γρήγορο πάτημα όσο κλείνει το φύλλο δεν γράφει δεύτερη εγγραφή */ function pick(it){ if(!ok()||picked) return; picked=true; sh.close(); if(o.edit){ if(mode==='lost') editLost(o.edit,it); else edit(o.edit,it); return; } setTimeout(function(){ if(mode==='lost') recLost(it); else recCheck(it,mode==='rel'); },60); }
   var grid=h('div',{class:'qlgrid'});
   l.forEach(function(it){ var u=img(it.n,it.la); grid.append(h('button',{type:'button',class:'qlt'+(it.tg?' tg':''),onclick:function(){ pick(it); }},u?h('img',{src:u,alt:'',loading:'lazy',decoding:'async'}):h('span',{class:'qli','aria-hidden':'true',text:'🐟'}),h('b',{text:disp(it.n)}))); });
-  grid.append(h('button',{type:'button',class:'qlt qlu',onclick:function(){ pick(null); }},h('span',{class:'qli','aria-hidden':'true',text:'❓'}),h('b',{text:T('Δεν ξέρω','Not sure')})));
-  grid.append(h('button',{type:'button',class:'qlt qlo',onclick:function(){ if(!ok()) return; sh.close(); setTimeout(function(){ B.biteForm(o.edit?B.store.get('bites',o.edit):null); },60); }},h('span',{class:'qli','aria-hidden':'true',text:'✎'}),h('b',{text:T('Άλλο / φωτογραφία ›','Other / photo ›')})));
-  var pest=h('button',{type:'button',class:'qlpest','aria-label':T('Λαγοκέφαλος','Toadfish'),hidden:!!o.edit,onclick:function(){ if(!ok()) return; sh.close(); setTimeout(function(){ if(B.pestSheet) B.pestSheet(); },60); }},h('span',{'aria-hidden':'true',text:'🐡'}),h('small',{text:T('Λαγοκέφαλος','Toadfish')}));
-  sh=B.sheet({title:o.edit?T('Αλλαγή είδους','Change species'):T('Ποιο ψάρι;','Which fish?'),cls:'qlsheet',body:h('div',{class:'qlbody'},h('div',{class:'qltop'},seg,pest),grid)}); }
+  var uI=h('span',{class:'qli','aria-hidden':'true',text:'❓'}), uB=h('b',{text:T('Δεν ξέρω','Not sure')});
+  grid.append(h('button',{type:'button',class:'qlt qlu',onclick:function(){ pick(null); }},uI,uB));
+  var oth=h('button',{type:'button',class:'qlt qlo',onclick:function(){ if(!ok()) return; sh.close(); setTimeout(function(){ B.biteForm(o.edit?B.store.get('bites',o.edit):null); },60); }},h('span',{class:'qli','aria-hidden':'true',text:'✎'}),h('b',{text:T('Άλλο / φωτογραφία ›','Other / photo ›')})); grid.append(oth);
+  /* ο λαγοκέφαλος είναι είδος, όχι τρόπος: πλακίδιο στο πλέγμα (πριν μικρό κουμπί δίπλα στο Κρατήθηκε / Αφέθηκε, που δεν άφηνε χώρο για το τρίτο) */
+  var pest=h('button',{type:'button',class:'qlt qlpest',hidden:!!o.edit,onclick:function(){ if(!ok()) return; sh.close(); setTimeout(function(){ if(B.pestSheet) B.pestSheet(); },60); }},h('span',{class:'qli','aria-hidden':'true',text:'🐡'}),h('b',{text:T('Λαγοκέφαλος','Toadfish')})); grid.append(pest);
+  var body=h('div',{class:'qlbody'},h('div',{class:'qltop'},seg),hint,grid);
+  sh=B.sheet({title:o.edit?T('Αλλαγή είδους','Change species'):T('Ποιο ψάρι;','Which fish?'),cls:'qlsheet',body:body}); segPaint(); }
 /* 🐟 στην έξοδο (όχι συρτή): φύλλο «Ποιο ψάρι;»· χωρίς κανένα είδος να προτείνει, η πλήρης φόρμα όπως πριν */
 B.quickFish=function(){ var l=[]; try{ l=list(B.prof()); }catch(e){ l=[]; } if(!l.length){ B.biteForm(); return; } open(); };
 B.quickSheet=open;
