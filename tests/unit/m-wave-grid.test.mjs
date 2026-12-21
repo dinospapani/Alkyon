@@ -12,6 +12,7 @@ const GP = V.GRID_POINTS, GM = V.GRID_MODELS, WAVE = V.MODELS.filter(m => m.kind
 /* ψεύτικη γεωγραφία: ένα «νησί» (όλες οι τιμές null) και μια βόρεια «ακτή» όπου το API δίνει κελί πολύ μακριά */
 const island = (la, lo) => (la >= 34.75 && la <= 35.5 && lo >= 32.5 && lo <= 34 ? 'null' : la >= 36.5 ? 'far' : null);
 const DRY = GP.filter(p => island(p.lat, p.lon)).map(p => p.id), WET = GP.length - DRY.length;
+const runOfId = (w, mid, runMs) => (w.runs.find(r => r.model_id === mid && Date.parse(r.run_utc) === runMs) || {}).id;
 const gridRuns = w => w.runs.filter(r => r.model_id > 100), marine = w => w.calls.filter(u => /\/v1\/marine\?/.test(u));
 /* μάσκα κάλυψης «ήδη μαθημένη»: οι κόμβοι του ψεύτικου νησιού έχουν έρθει κενοί σε GRID_DRY_RUNS runs (ό,τι θα έχει γίνει μετά τις πρώτες μέρες) */
 const learned = (w, ids = DRY) => { w.state.set('vf-grid', { name: 'vf-grid', info: { mask: Object.fromEntries(GM.map(g => [g.code, { w: {}, d: Object.fromEntries(ids.map(id => [id, V.GRID_DRY_RUNS])), r: null }])) } }); return w; };
@@ -174,10 +175,11 @@ test('[r3:P0.2] αποτυχία εγγραφής της μάσκας: εμφα�
   assert.equal(r2.status, 500); assert.equal(r2.j.ok, false); assert.equal(r2.j.error, 'state write'); assert.ok(GM.every(g => /^ok 247\/247/.test(r2.j.models[g.code])), 'τα δεδομένα αποθηκεύτηκαν');
   assert.ok(GM.every(g => !w.state.get('vf-grid').info.mask[g.code].w[DRY[0]]), 'η αποθηκευμένη μάσκα έμεινε η παλιά');
   w.stateWriteFail = false; w.dry = island; const r3 = await w.run(nextRun(w, 2), 'grid');   /* οι ίδιοι κόμβοι έρχονται προσωρινά κενοί */
-  for (const g of GM) { const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.equal(r3.j.recovered[g.code], 247, 'ξαναδιαβάστηκαν οι κόμβοι με τιμή'); assert.equal(run.status, 'partial'); assert.deepEqual(run.info.nocover, []); assert.ok(run.info.miss.some(x => new RegExp('^lost ' + DRY.length + ': ').test(x)), JSON.stringify(run.info.miss)); }
+  for (const g of GM) { const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.equal(r3.j.recovered[g.code], DRY.length, 'οι κόμβοι που είχαν δώσει τιμή ξαναδιαβάστηκαν από τη βάση'); assert.equal(run.status, 'partial'); assert.deepEqual(run.info.nocover, []); assert.ok(run.info.miss.some(x => new RegExp('^lost ' + DRY.length + ': ').test(x)), JSON.stringify(run.info.miss)); }
   assert.equal(r3.status, 200);
-  /* κανονική λειτουργία: καμία κλήση ανάκτησης */
-  const n = w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length; await w.run(nextRun(w, 3), 'grid'); assert.equal(w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length, n);
+  /* κανονική λειτουργία: μία ανάγνωση ανά μοντέλο και λήψη, τίποτα νέο → κανένα «recovered»· στο «έχω» καμία ανάγνωση */
+  const t4 = nextRun(w, 3), n = w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length; w.dry = null; const r4 = await w.run(t4, 'grid'); assert.equal(w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length, n + 3); assert.equal(r4.j.recovered, undefined);
+  const r4b = await w.run(t4 + 15 * 60e3, 'grid'); assert.ok(GM.every(g => r4b.j.models[g.code] === 'have')); assert.equal(w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length, n + 3);
   /* κατάσταση που σβήστηκε ολόκληρη ενώ υπάρχουν αποθηκευμένα runs → ίδια ανάκτηση */
   w.state.delete('vf-grid'); const r5 = await w.run(nextRun(w, 4), 'grid'); assert.ok(GM.every(g => r5.j.recovered[g.code] === 247));
   /* αν η ανάκτηση δεν διαβάζεται, το μοντέλο σταματά με σφάλμα και δεν γράφει τίποτα */
@@ -187,4 +189,23 @@ test('[r3:P0.2] αποτυχία εγγραφής της μάσκας: εμφα�
 test('[r3:P1.1] από μη υγιή προσπάθεια που αποθηκεύτηκε μαθαίνονται ΜΟΝΟ οι κόμβοι με πραγματική τιμή· τα κενά της δεν μετρούν', async () => {
   const w = world(); w.dry = (la, lo) => (lo >= 32 ? 'null' : null); const r = await w.run(T1, 'grid');
   for (const g of GM) { assert.match(r.j.models[g.code], /^partial 52\/247/); assert.deepEqual(r.j.learn[g.code], { wet: 52, dry: 0, open: 0 }); }
+});
+
+test('[r4:P0.1] δύο ΠΑΡΑΛΛΗΛΕΣ εκτελέσεις για το ίδιο run (ίδια προσπάθεια): η μία παίρνει τιμή σε κόμβους «χωρίς κάλυψη», η άλλη κενό. Όποια κι αν γράψει τελευταία τη μάσκα, στο επόμενο run οι κόμβοι αυτοί ΛΕΙΠΟΥΝ (δεν είναι «χωρίς κάλυψη»)', async () => {
+  const w = learned(world()); w.dry = island; await w.run(T1, 'grid');
+  const t2 = nextRun(w, 1), F0 = w.F, seen = new Set();
+  /* το πρώτο αίτημα κάθε διεύθυνσης (εκτέλεση Α) παίρνει τιμές παντού· το δεύτερο, ίδιο αίτημα (εκτέλεση Β) παίρνει τους κόμβους του «νησιού» κενούς */
+  w.F = (u, o) => { const k = String(u); if (/\/v1\/marine\?/.test(k)) { w.dry = seen.has(k) ? island : null; seen.add(k); } return F0(u, o); };
+  w.now = t2; const hdr = { method: 'POST', headers: { 'x-cron-secret': 'cs' } }, call = () => V.handle(new Request('https://f/vf-collect?task=grid', hdr), ENV, w.F, t2).then(r => r.json());
+  const [a, b] = await Promise.all([call(), call()]);
+  assert.ok(GM.every(g => /^(ok|partial|have) /.test(a.models[g.code] + ' ') && /^(ok|partial|have) /.test(b.models[g.code] + ' ')), JSON.stringify([a.models, b.models]));
+  assert.ok(GM.every(g => DRY.every(id => [...w.fc.values()].some(z => z.k.startsWith(runOfId(w, g.id, RUN + 6 * H) + '|' + id + '|')))), 'η βάση έχει πραγματική τιμή στους κόμβους του νησιού');
+  w.F = F0; w.dry = island; const r3 = await w.run(nextRun(w, 2), 'grid');
+  for (const g of GM) { const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.equal(run.status, 'partial', g.code); assert.deepEqual(run.info.nocover, []); assert.ok(run.info.miss.some(x => new RegExp('^lost ' + DRY.length + ': ').test(x)), JSON.stringify(run.info.miss)); }
+});
+
+test('[r4:P1.2] κατάσταση χαμένη ΚΑΙ κανένα πρόσφατο run (η συλλογή έμεινε σταματημένη μέρες): η γνώση ξαναδιαβάζεται από τη βάση', async () => {
+  const w = world(); await w.run(T1, 'grid'); w.state.delete('vf-grid'); w.dry = island;
+  const r = await w.run(nextRun(w, 20), 'grid');   /* 5 μέρες αργότερα */
+  for (const g of GM) { assert.equal(r.j.recovered[g.code], 247); assert.match(r.j.models[g.code], /^partial /); const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.deepEqual(run.info.nocover, []); }
 });

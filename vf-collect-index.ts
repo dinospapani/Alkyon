@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '7f716dee9359';
+globalThis.__ALKYON_EDGE_BUILD = '2ea7a7fb60c6';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -276,13 +276,13 @@ export async function taskFc(env, F, now, grid = false) {
         if (api === 'f' && !endMs) { res.models[m.code] = 'meta noend'; errs++; continue; }
       }
       if (!synced) { await syncRef(sb, grid); synced = true; }
-      /* [γ3:P0.2] η μάσκα πρέπει να συμφωνεί με το τελευταίο αποθηκευμένο run του μοντέλου (mk.s = run#προσπάθεια). Αν όχι (χάθηκε η εγγραφή της
-         κατάστασης, παράλληλη εκτέλεση, σβήστηκε η κατάσταση), οι κόμβοι που έχουν ΗΔΗ δώσει τιμή ξαναδιαβάζονται από τις αποθηκευμένες σειρές
-         πριν παρθεί οποιαδήποτε απόφαση. Αν δεν διαβάζονται → σφάλμα στο μοντέλο, τίποτα δεν γράφεται. */
-      if (grid) { const last = have.filter(r => r.model_id === m.id).sort((a, b) => Date.parse(b.run_utc) - Date.parse(a.run_utc))[0], cur = gm[m.code] || (gm[m.code] = { w: {}, d: {}, r: null, s: null });
-        if (last) { const want = iso(Date.parse(last.run_utc)) + '#' + (last.info && +last.info.tries || 0);
-          if (cur.s !== want) { const ids = await sb('rpc/vf_grid_wet', { method: 'POST', body: JSON.stringify({ p_model: m.id }) }); if (!Array.isArray(ids)) throw new Error('wet');
-            for (const id of ids) { cur.w[id] = 1; delete cur.d[id]; } cur.s = want; (res.recovered || (res.recovered = {}))[m.code] = ids.length; } } }
+      /* [γ3/γ4] η βάση είναι η αλήθεια για το «έχει δώσει ποτέ τιμή»: πριν από ΚΑΘΕ λήψη νέου run (όχι στα «έχω» / «περίμενε») οι κόμβοι με
+         αποθηκευμένη τιμή ξαναδιαβάζονται (vf_grid_wet) και μπαίνουν στη μάσκα. Έτσι χαμένη εγγραφή της κατάστασης, παράλληλη εκτέλεση ή σβησμένη
+         κατάσταση δεν μπορούν να κάνουν «χωρίς κάλυψη» κόμβο που έχει τιμή στη βάση. Αν δεν διαβάζεται → σφάλμα στο μοντέλο, τίποτα δεν γράφεται. */
+      if (grid) { const cur = gm[m.code] || (gm[m.code] = { w: {}, d: {}, r: null }), ids = await sb('rpc/vf_grid_wet', { method: 'POST', body: JSON.stringify({ p_model: m.id }) });
+        if (!Array.isArray(ids)) throw new Error('wet'); let add = 0;
+        for (const id of ids) { if (!cur.w[id]) add++; cur.w[id] = 1; delete cur.d[id]; }
+        if (add) (res.recovered || (res.recovered = {}))[m.code] = add; }
       let mk = null;   /* προσωρινό αντίγραφο της μάσκας του μοντέλου: γίνεται οριστικό ΜΟΝΟ μετά τον 2ο έλεγχο metadata και την επιτυχημένη αποθήκευση */
       const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [], gv = [], ge = [];
       for (const g of groups(m)) {
@@ -327,7 +327,7 @@ export async function taskFc(env, F, now, grid = false) {
       const out = await sb('rpc/vf_store_run', { method: 'POST', body: JSON.stringify({ p: head }) });
       if (!out || !out.status) throw new Error('store');
       if (out.status !== 'ok') errs++;
-      if (mk) { mk.s = head.run_utc + '#' + (tries + 1); gm[m.code] = mk; }
+      if (mk) gm[m.code] = mk;
       res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (out.nocover ? ' nocover ' + out.nocover : '') + ' ' + (out.ident || 'none');
     } catch (e) { errs++; res.models[m.code] = 'error ' + String(e && e.message || e).slice(0, 60); }
   }
@@ -335,7 +335,7 @@ export async function taskFc(env, F, now, grid = false) {
   if (Object.keys(noid).length) { res.noid = noid; const old = Object.keys(noid).filter(c => +noid[c].n >= 3 && now - Date.parse(noid[c].since) >= NOID_WARN_MS);   /* όχι για ένα μεμονωμένο «noid» */
     if (old.length) { res.alert = 'noid ' + old.slice(0, 6).join(','); errs++; } }
   res.ms = Date.now() - t0; const saved = await note(sb, SN, now, errs === 0, res);
-  if (grid && !saved) res.error = 'state write';   /* η μάσκα δεν γράφτηκε: εμφανές σφάλμα (HTTP 500)· η επόμενη εκτέλεση το βλέπει από το mk.s και ξαναδιαβάζει τη βάση */
+  if (grid && !saved) res.error = 'state write';   /* η μάσκα δεν γράφτηκε: εμφανές σφάλμα (HTTP 500)· οι κόμβοι με τιμή ξαναδιαβάζονται από τη βάση στην επόμενη λήψη */
   return res;
 }
 

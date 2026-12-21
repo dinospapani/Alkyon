@@ -34,3 +34,10 @@ select case when public.vf_grid_wet(193::smallint) = '[1000, 1001]'::jsonb and p
   then 'ok   vf_grid_wet returns the grid nodes that already have a stored value' else 'FAIL: vf_grid_wet ' || public.vf_grid_wet(193::smallint)::text end;
 select case when not has_function_privilege('anon', 'public.vf_grid_wet(smallint)', 'execute') and not has_function_privilege('authenticated', 'public.vf_grid_wet(smallint)', 'execute')
   and has_function_privilege('service_role', 'public.vf_grid_wet(smallint)', 'execute') then 'ok   vf_grid_wet is for the service role only' else 'FAIL: vf_grid_wet grants' end;
+-- [γ4] χωρίς όριο στα runs: κόμβος με τιμή ΜΟΝΟ σε run παλαιότερο από 41 νεότερα εξακολουθεί να επιστρέφεται
+insert into public.vf_models (id, code, kind, mode, parent_id) values (195, 'old@grid', 'wave', 'est', 93) on conflict do nothing;
+insert into public.vf_runs (model_id, run_utc, first_attempt_utc, last_attempt_utc, collector, status)
+  select 195, date_trunc('hour', now()) - (g || ' hours')::interval, now(), now(), 'vf7', 'failed' from generate_series(1, 42) g;
+insert into public.vf_fc (run_id, point_id, var, t0, step_min, vals, n_valid, n_exp, api, retrieved_utc)
+  select id, 1001, 10, run_utc, 60, array[50]::smallint[], 1, 1, 'f', now() from public.vf_runs where model_id = 195 order by run_utc asc limit 1;
+select case when public.vf_grid_wet(195::smallint) = '[1001]'::jsonb then 'ok   vf_grid_wet has no run limit (a value in the oldest of 42 runs is found)' else 'FAIL: vf_grid_wet old ' || public.vf_grid_wet(195::smallint)::text end;
