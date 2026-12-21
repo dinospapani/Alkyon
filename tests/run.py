@@ -5750,10 +5750,10 @@ with sync_playwright() as p:
     check('m-fishctx-boats EN: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-fishctx-start α: Έναρξη — «Με ποιο σκάφος;» (2+ σκάφη), στιγμιότυπο ορίων στην έξοδο, μόνο αυστηρότερα, διακόπτης fishstart, ένα σκάφος = όπως πριν')
     c=ctx(b); c.add_init_script(_vfx); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>JSON.parse(localStorage.getItem('alkyon-limits')), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
+    r=pg.evaluate("""async()=>{ AK.flags._set({fishzone:{}}); const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>JSON.parse(localStorage.getItem('alkyon-limits')), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
       AK.tripStart(); await W(1400); let s=top(); o.one=[!!s.querySelector('.tsvsl'), s.querySelector('.tsvsl').hidden, s.querySelector('.tsvfirst').hidden]; AK.closeSheet(); await W(400);
       const kay=V.add('kayak','Καγιάκ');
-      AK.flags._set({fishstart:{}}); AK.tripStart(); await W(1400); s=top(); o.flagOff=s.querySelector('.tsvsl').hidden; AK.closeSheet(); await W(400); AK.flags._set({});
+      AK.flags._set({fishstart:{}}); AK.tripStart(); await W(1400); s=top(); o.flagOff=s.querySelector('.tsvsl').hidden; AK.closeSheet(); await W(400); AK.flags._set({fishzone:{}});
       AK.tripStart(); await W(1400); s=top(); const row=s.querySelector('.tsvsl'); o.row=[row.hidden, [...row.querySelectorAll('.tsvb')].map(x=>[x.dataset.id===kay?'kayak':x.dataset.id, x.getAttribute('aria-checked'), x.innerText.replace(/\\n/g,'|'), x.getBoundingClientRect().height>=44]), !!row.querySelector('.tsvmore')];
       o.c0=(s.querySelector('.tcond')||{textContent:''}).textContent;
       [...row.querySelectorAll('.tsvb')].find(x=>x.dataset.id===kay).click(); await W(400); o.sel=[...s.querySelectorAll('.tsvb')].map(x=>x.getAttribute('aria-checked')); o.first=[s.querySelector('.tsvfirst').hidden, s.querySelector('.tsvfirst').textContent]; o.note=[s.querySelector('.tsvnote').hidden, s.querySelector('.tsvnote').textContent.replace(/\\s+/g,' ')]; o.note0=null; o.c1=(s.querySelector('.tcond')||{textContent:''}).textContent;
@@ -5778,19 +5778,112 @@ with sync_playwright() as p:
     # ChatGPT P1 (20/12): νυχτερινά όρια στον έλεγχο της Έναρξης, έξοδος που περνά τη δύση, για ★ και δεύτερο σκάφος
     import datetime as _nsd
     c=ctx(b); c.add_init_script(_vfx); c.clock.install(time=_nsd.datetime(2026,12,18,15,0,0,tzinfo=_nsd.timezone.utc)); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
-    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels;
+    r=pg.evaluate("""async()=>{ AK.flags._set({fishzone:{}}); const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels;
       const mk=(w,g,wv,set)=>({tz:0,days:['2026-12-18','2026-12-19'].map(d=>({date:d,set:set,rise:360,hours:[...Array(24)].map((_,i)=>({t:d+'T'+String(i).padStart(2,'0')+':00',wind:w,gust:g,wave:wv,dir:270,safe:true}))}))});
       let FC=mk(20,30,1.0,17*60); AK.meWxPeek=()=>({fc:FC,at:Date.now()}); AK.lastPos=()=>({lat:35.0,lon:33.3,t:Date.now()});
       const kay=V.add('kayak','Καγιάκ'), night=v=>localStorage.setItem('alkyon-limits-night',JSON.stringify(v));
-      const open=async(pick)=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.tripStart(); await W(1500); const s=top(); if(pick){ const bt=[...s.querySelectorAll('.tsvb')].find(x=>x.dataset.id===pick); if(bt.getAttribute('aria-checked')!=='true'){ bt.click(); await W(400); } } const cd=s.querySelector('.tcond'); return [cd.className, cd.querySelector('b').textContent]; };
+      const open=async(pick)=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({fishzone:{}}); AK.tripStart(); await W(1500); const s=top(); if(pick){ const bt=[...s.querySelectorAll('.tsvb')].find(x=>x.dataset.id===pick); if(bt.getAttribute('aria-checked')!=='true'){ bt.click(); await W(400); } } const cd=s.querySelector('.tcond'); return [cd.className, cd.querySelector('b').textContent]; };
       night(false); o.starDay=await open('v_legacy'); night(true); o.starNight=await open('v_legacy');
       FC=mk(20,30,1.0,23*60); o.starNoSunset=await open('v_legacy');
       FC=mk(8,12,0.3,17*60); night(false); o.kayDay=await open(kay); night(true); o.kayNight=await open(kay); o.starOk=await open('v_legacy');
       FC=mk(8,12,0.3,23*60); o.kayNoSunset=await open(kay);
+      /* β1 · ChatGPT P1: «Άλλο σκάφος» (10/15/0,5) με τη ζώνη — τα νυχτερινά όρια ισχύουν και στο σταθερό στιγμιότυπο */
+      const openZ=async()=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({}); AK.tripStart(); await W(1500); const s=top(); s.querySelector('.tszsum').click(); await W(300); s.querySelector('[data-z=h] [data-k=rod]').click(); await W(300); s.querySelector('.tszv [data-id=other]').click(); await W(500); const cd=s.querySelector('.tcond'); return [cd.className, cd.querySelector('b').textContent]; };
+      FC=mk(8,12,0.3,17*60); night(false); o.othDay=await openZ(); night(true); o.othNight=await openZ(); FC=mk(12,12,0.3,23*60); night(false); o.othOver=await openZ();
       return o; }""")
     check('m-fishctx-start α (νύχτα): ★ 25/32/2,2, πρόγνωση 20/30/1,0, δύση 17:00, έξοδος 15:00→19:00 · χωρίς «αυστηρότερα τη νύχτα» = ✓ Μέσα στα όρια· με αυτά = ⚠ «Εκτός ορίων από 17:00»· χωρίς δύση μέσα στην έξοδο = ✓', r and 'ok' in r['starDay'][0] and 'Μέσα στα όρι' in r['starDay'][1] and 'warn' in r['starNight'][0] and '17:00' in r['starNight'][1] and 'ok' in r['starNoSunset'][0], r)
     check('m-fishctx-start α (νύχτα): καγιάκ 10/15/0,5, πρόγνωση 8/12/0,3 · χωρίς νυχτερινά = ✓ «… · Καγιάκ»· με νυχτερινά = ⚠ «Εκτός ορίων από 17:00» (νυχτερινά όρια ΤΟΥ ΚΑΓΙΑΚ), ενώ με το ★ η ίδια πρόγνωση = ✓· χωρίς δύση = ✓', r and 'ok' in r['kayDay'][0] and 'Καγιάκ' in r['kayDay'][1] and 'warn' in r['kayNight'][0] and '17:00' in r['kayNight'][1] and 'ok' in r['starOk'][0] and 'ok' in r['kayNoSunset'][0], r)
+    check('m-fishctx-start β1 (νύχτα) ChatGPT P1: «Άλλο σκάφος» 10/15/0,5, πρόγνωση 8/12/0,3 · χωρίς νυχτερινά = ✓· με νυχτερινά = ⚠ «Εκτός ορίων από 17:00»· άνεμος 12 > 10 = ⚠ (όρια του στιγμιότυπου, όχι του ★)', r and 'ok' in r['othDay'][0] and 'warn' in r['othNight'][0] and '17:00' in r['othNight'][1] and 'warn' in r['othOver'][0], r and [r['othDay'],r['othNight'],r['othOver']])
     check('m-fishctx-start α (νύχτα): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-fishctx-start β1: ζώνη «Πού · Πώς · Από πού» (περίληψη, Ακτή, Άλλο σκάφος με προσωρινά όρια, Ποτάμι, Ψαροντούφεκο, διακόπτης fishzone)')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script(_vfx); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>JSON.parse(localStorage.getItem('alkyon-limits')), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
+          const open=async(fl)=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set(fl||{}); AK.tripStart(); await W(1400); return top(); }, old=s=>s.querySelector('.tstype > .tptype'), oldSel=s=>[...old(s).querySelectorAll('.tpb')].findIndex(x=>x.getAttribute('aria-checked')==='true');
+          const kay=V.add('kayak','Kayak');
+          let s=await open({fishzone:{}}); o.off=[s.querySelector('.tsz').hidden, old(s).hidden, s.querySelector('.tsvsl:not(.tszv)').hidden];
+          s=await open(); const sum=s.querySelector('.tszsum'); o.sum=[s.querySelector('.tsz').hidden, old(s).hidden, sum.textContent, sum.getBoundingClientRect().height, s.querySelector('.tsvsl:not(.tszv)').hidden, sum.scrollWidth<=sum.clientWidth+1&&[...s.querySelectorAll('.tsz b')].every(x=>x.scrollWidth<=x.clientWidth+1)];
+          sum.click(); await W(300); o.rows=[...s.querySelectorAll('.tsz [data-z]')].map(x=>x.dataset.z+':'+[...x.querySelectorAll('.tpb')].map(y=>y.dataset.k+(y.getAttribute('aria-checked')==='true'?'*':'')).join(','));
+          o.fit=[...s.querySelectorAll('.tsz .tszseg')].every(g=>{ const bs=[...g.querySelectorAll('.tpb')]; return g.scrollWidth<=g.clientWidth+1&&bs.every((x,i)=>x.scrollWidth<=x.clientWidth+1&&(i===0||x.getBoundingClientRect().left>=bs[i-1].getBoundingClientRect().right-0.5)); }); o.ves=[...s.querySelectorAll('.tszv .tsvb')].map(x=>[x.dataset.id===kay?'kayak':x.dataset.id,x.getAttribute('aria-checked'),Math.round(x.getBoundingClientRect().height)>=44]); o.txt=s.querySelector('.tsz').innerText;
+          s.querySelector('.tszv [data-id=shore]').click(); await W(400); o.shore=oldSel(s);
+          s.querySelector('[data-z=h] [data-k=gear]').click(); await W(400); o.gear=[oldSel(s), !!s.querySelector('.tszv [data-id=shore]'), [...s.querySelectorAll('[data-z=g] .tpb')].map(x=>x.dataset.k).join(','), s.querySelectorAll('.tszv .tsvb[aria-checked=true]').length, !!s.querySelector('.tszneed')];
+          s.querySelector('.tszdone').click(); await W(300); o.gearOpen=!s.querySelector('.tszsum'); s.querySelector('.tsfoot .tgo').click(); await W(600); o.gearGo=[!!safe().active, !!document.querySelector('.sheet.on .tsz .tszv')];
+          s.querySelector('[data-z=h] [data-k=spear]').click(); await W(400); s.querySelector('.tszv [data-id="'+kay+'"]').click(); await W(400); o.spear=[oldSel(s), !!s.querySelector('.tszv [data-id=other]'), s.querySelector('.tszv .tsvttl').textContent];
+          s.querySelector('.tszdone').click(); await W(300); o.spsum=s.querySelector('.tszsum').textContent; s.querySelector('.tszsum').click(); await W(300);
+          s.querySelector('[data-z=w] [data-k=river]').click(); await W(400); o.river=[oldSel(s), !!s.querySelector('.tszv')];
+          s.querySelector('.tsfoot .tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          o.rt=[safe().active, safe().prof, safe().ctx, lim().wind]; AK.ls.set('alkyon-safe',Object.assign({},safe(),{active:false})); AK.emit('tripend',{id:null}); await W(300);
+          s=await open(); o.sum2=s.querySelector('.tszsum').textContent; s.querySelector('.tszsum').click(); await W(300);
+          s.querySelector('[data-z=w] [data-k=sea]').click(); await W(400); s.querySelector('[data-z=h] [data-k=rod]').click(); await W(300); s.querySelector('.tszv [data-id=other]').click(); await W(500);
+          o.oth=[oldSel(s), s.querySelector('.tsvfirst').hidden, s.querySelector('.tsvfirst').textContent, s.querySelector('.tsvnote').hidden];
+          s.querySelector('.tsfoot .tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          const sf=safe(); o.ot=[sf.active, sf.prof, sf.vesselId==null, sf.vesselSnap&&sf.vesselSnap.other, sf.vesselSnap&&sf.vesselSnap.limits, lim(), V.main().id, V.main().limits.wind, AK.vessels.blobLimits(lim()).wind, V.list().length];
+          localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32})); window.dispatchEvent(new Event('alkyon-limits')); await W(200); o.ot2=lim();
+          AK.ls.set('alkyon-safe',Object.assign({},safe(),{active:false})); AK.emit('tripend',{id:null}); await W(300); o.end=[lim().wind, V.main().limits.wind, V.list().length];
+          /* ChatGPT P1: Άλλο σκάφος → Ακτή → Ποτάμι → Θάλασσα/Καγιάκ, μετά ▶: τίποτα δεν μένει από τα προηγούμενα */
+          s=await open(); s.querySelector('.tszsum').click(); await W(300); const ck=async q=>{ s.querySelector(q).click(); await W(350); };
+          await ck('.tszv [data-id=other]'); await ck('.tszv [data-id=shore]'); await ck('[data-z=w] [data-k=river]'); await ck('[data-z=w] [data-k=sea]'); await ck('[data-z=h] [data-k=rod]'); await ck('.tszv [data-id="'+kay+'"]');
+          o.seqH=[s.querySelector('.tsvfirst').textContent, oldSel(s)];
+          s.querySelector('.tsfoot .tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          let q=safe(); o.seq=[q.prof, q.vesselId===kay, q.vesselSnap&&q.vesselSnap.kind, !!(q.vesselSnap&&q.vesselSnap.other), lim(), q.ctx]; AK.ls.set('alkyon-safe',Object.assign({},safe(),{active:false})); AK.emit('tripend',{id:null}); await W(300);
+          /* ChatGPT P1: ψαροντούφεκο από καγιάκ → όρια της εξόδου = του καγιάκ, όχι του ★ */
+          s=await open(); s.querySelector('.tszsum').click(); await W(300); await ck('[data-z=h] [data-k=spear]'); await ck('.tszv [data-id="'+kay+'"]');
+          s.querySelector('.tsfoot .tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          q=safe(); o.sp=[q.prof, q.vesselId===kay, lim(), V.main().limits.wind]; AK.ls.set('alkyon-safe',Object.assign({},safe(),{active:false})); AK.emit('tripend',{id:null}); await W(300); o.spEnd=lim().wind;
+          return o; }""")
+        _el=_lg=='el'
+        check('m-fishctx-start β1 ('+_lg+'): με κλειστό διακόπτη fishzone η Έναρξη είναι όπως στο 1.14.341 (παλιά σειρά τύπων + σειρά σκαφών)', r and r['off']==[True,False,False], r and r['off'])
+        check('m-fishctx-start β1 ('+_lg+'): περίληψη «✓ Θάλασσα · Καλάμι · ★ CAPTAIN SOU · όρια 25/32 kn» (≥44px, χωράει), παλιά σειρά κρυφή', r and r['sum'][0] is False and r['sum'][1] is True and ('Θάλασσα · Καλάμι' if _el else 'Sea · Rod') in r['sum'][2] and 'CAPTAIN SOU' in r['sum'][2] and '25/32 kn' in r['sum'][2] and r['sum'][3]>=44 and r['sum'][4] is True and r['sum'][5] is True, r and r['sum'])
+        check('m-fishctx-start β1 ('+_lg+'): «Αλλαγή ›» → Πού (Θάλασσα/Λίμνη/Ποτάμι), Πώς (Καλάμι/Ψαροντούφεκο/Εργαλεία), Από πού: ★, Καγιάκ, Ακτή, Άλλο σκάφος (≥44px)', r and r['rows']==['w:sea*,lake,river','h:rod*,spear,gear'] and [x[0] for x in r['ves']]==['v_legacy','kayak','shore','other'] and r['ves'][0][1]=='true' and all(x[2] for x in r['ves']) and r['fit'] is True, r and [r['rows'],r['ves'],r['fit']])
+        check('m-fishctx-start β1 ('+_lg+'): Ακτή → τύπος Στεριά· Ακτή → Εργαλεία: τύπος Βάρκα, χωρίς «Ακτή», ΚΑΝΕΝΑ σκάφος επιλεγμένο (όχι σιωπηλά το ★), «Διάλεξε με ποιο βγαίνεις», η ζώνη δεν κλείνει και το ▶ δεν ξεκινά έξοδο· Ψαροντούφεκο από καγιάκ → τύπος Ψαροντούφεκο, «Μπαίνεις από», περίληψη με όρια καγιάκ 10/15· Ποτάμι → τύπος Λίμνη, χωρίς «Από πού»', r and r['shore']==1 and r['gear']==[0,False,'net,ll,trap',0,True] and r['gearOpen'] is True and r['gearGo']==[False,True] and r['spear'][0]==3 and r['spear'][1] is True and '10/15 kn' in r['spsum'] and ('Μπαίνεις από' if _el else 'You enter from') in r['spear'][2] and r['river']==[2,False], r and [r['shore'],r['gear'],r['gearOpen'],r['gearGo'],r['spear'],r['spsum'],r['river']])
+        check('m-fishctx-start β1 ('+_lg+'): ▶ με Ποτάμι → έξοδος prof lake + ctx.w river, όρια ★ όπως πριν· την επόμενη φορά η περίληψη γράφει «Ποτάμι»', r and r['rt'][0] is True and r['rt'][1]=='lake' and r['rt'][2] and r['rt'][2]['w']=='river' and r['rt'][3]==25 and ('Ποτάμι' if _el else 'River') in r['sum2'], r and [r['rt'],r['sum2']])
+        check('m-fishctx-start β1 ('+_lg+'): «Άλλο σκάφος» → σημείωση αυστηρών ορίων + σημείωση ★· ▶ → στιγμιότυπο 10/15/0,5 χωρίς εγγραφή σκάφους, alkyon-limits = 10/15/0,5, το ★ μένει 25, στον server πάνε τα όρια του ★', r and r['oth'][0]==0 and r['oth'][1] is False and ('Άλλο σκάφος' if _el else 'Another boat') in r['oth'][2] and r['oth'][3] is False and r['ot'][0] is True and r['ot'][1]=='boat' and r['ot'][2] is True and r['ot'][3]==1 and r['ot'][4]=={'wind':10,'gust':15,'wave':0.5} and r['ot'][5]['wind']==10 and r['ot'][5]['gust']==15 and r['ot'][5]['wave']==0.5 and r['ot'][6]=='v_legacy' and r['ot'][7]==25 and r['ot'][8]==25 and r['ot'][9]==2, r and [r['oth'],r['ot']])
+        check('m-fishctx-start β1 ('+_lg+'): μέσα στην έξοδο με «Άλλο σκάφος» η παλιά κάρτα ορίων ΔΕΝ χαλαρώνει (μένει 10/15/0,5)· τέλος εξόδου → πίσω στο ★ 25, κανένα νέο σκάφος', r and r['ot2']['wind']==10 and r['ot2']['gust']==15 and r['ot2']['wave']==0.5 and r['end']==[25,25,2], r and [r['ot2'],r['end']])
+        check('m-fishctx-start β1 ('+_lg+') ChatGPT P1: Άλλο σκάφος → Ακτή → Ποτάμι → Θάλασσα · Καλάμι · Καγιάκ → ▶: prof boat, σκάφος = καγιάκ, στιγμιότυπο καγιάκ 10/15/0,5 (όχι «άλλο»), ctx sea/rod, σημείωση «Αρχικά όρια καγιάκ»', r and r['seq'][0]=='boat' and r['seq'][1] is True and r['seq'][2]=='kayak' and r['seq'][3] is False and r['seq'][4]['wind']==10 and r['seq'][4]['gust']==15 and r['seq'][5]['w']=='sea' and r['seq'][5]['h']=='rod' and r['seqH'][1]==0 and ('καγιάκ' if _el else 'kayak') in r['seqH'][0].lower(), r and [r['seq'],r['seqH']])
+        check('m-fishctx-start β1 ('+_lg+') ChatGPT P1: ψαροντούφεκο από καγιάκ → prof spear, όρια της εξόδου 10/15/0,5 (του καγιάκ), το ★ μένει 25· τέλος → 25', r and r['sp'][0]=='spear' and r['sp'][1] is True and r['sp'][2]['wind']==10 and r['sp'][2]['gust']==15 and r['sp'][2]['wave']==0.5 and r['sp'][3]==25 and r['spEnd']==25, r and [r['sp'],r['spEnd']])
+        if not _el: check('m-fishctx-start β1 (en): κανένα ελληνικό κείμενο στη ζώνη', r and not __import__('re').search('[α-ωΑ-Ω]',r['txt'].replace('CAPTAIN SOU','')), r and r['txt'])
+        check('m-fishctx-start β1 ('+_lg+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-gear-pick: Νέα ρίψη → «Ποιο ρίχνεις;» από τα δικά σου εργαλεία (tackle net/ll/trap), tkg + tkgs στη ρίψη, ένα εργαλείο όχι δύο φορές στο νερό, B.gearStart')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items;
+          const newSet=async(i)=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[i].click(); await W(700); };
+          /* χωρίς καταχωρισμένα εργαλεία: όπως πριν, κατευθείαν ρίψη */
+          await newSet(1); await W(1200); o.plain=[G().length, G()[0]&&G()[0].tkg===undefined, !!document.querySelector('.sheet.on .gpick')];
+          localStorage.setItem('alkyon-gear',JSON.stringify({items:[],seq:{}})); AK.emit&&AK.emit('store','alkyon-gear');
+          const n1=AK.store.save('tackle',{type:'net',name:'Μανωμένο 250',len:250,mesh:28,ht:1.5,nk:'tram',star:true}), n2=AK.store.save('tackle',{type:'net',name:'Απλάδι',len:100,mesh:22}); AK.store.save('tackle',{type:'ll',name:'Παραγάδι βυθού',hooks:150,len:900});
+          const id1=(n1&&n1.id)||AK.store.raw('tackle').find(x=>x.name==='Μανωμένο 250').id, id2=AK.store.raw('tackle').find(x=>x.name==='Απλάδι').id;
+          const nets=Object.keys({ll:1,net:1,trap:1}); const types=[...(()=>{ AK.gearPanel(); return []; })()]; await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); const lab=[...hs.nextElementSibling.querySelectorAll('button')].map(x=>x.textContent); const iNet=lab.findIndex(x=>/Δίχτ|Net/.test(x)), iTrap=lab.findIndex(x=>/Κλουβ|Pot|Trap/.test(x)); AK.closeSheet(); await W(300);
+          /* «Χωρίς καταχωρισμένο» → ρίψη όπως πριν, χωρίς tkg (πριν υπάρξει ενεργή ρίψη: στο headless το GPS δεν απαντά δεύτερη φορά όσο τρέχει καταγραφή) */
+          await newSet(iNet); let s=top(); o.pick=[!!s.querySelector('.gpick'), [...s.querySelectorAll('.gpk')].map(x=>[x.dataset.id===id1?'n1':x.dataset.id===id2?'n2':x.dataset.id,x.textContent,Math.round(x.getBoundingClientRect().height)>=44,x.scrollWidth<=x.clientWidth+1]), s.innerText];
+          s.querySelector('.gpknone').click(); for(let k=0;k<12&&G().length<1;k++) await W(400); o.none=[G().length, G()[0]&&G()[0].tkg===undefined, G()[0]&&G()[0].name];
+          localStorage.setItem('alkyon-gear',JSON.stringify({items:[],seq:{}})); o.ids=[id1,id2,iNet];
+          return o; }""")
+        _e1=list(pg._errs); c.close(); c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r2=pg.evaluate("""async(ids)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items, iNet=ids[2];
+          AK.store.save('tackle',{type:'net',name:'Μανωμένο 250',len:250,mesh:28,ht:1.5,nk:'tram',star:true}); AK.store.save('tackle',{type:'net',name:'Απλάδι',len:100,mesh:22}); const id1=AK.store.raw('tackle').find(x=>x.name==='Μανωμένο 250').id, id2=AK.store.raw('tackle').find(x=>x.name==='Απλάδι').id;
+          const openNew=async()=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[iNet].click(); await W(700); return top(); };
+          let s=await openNew(); s.querySelector('.gpk[data-id="'+id1+'"]').click(); for(let k=0;k<12&&G().length<1;k++) await W(400); let it=G()[0]||{}; o.set=[G().length, it.tkg===id1, it.tkgs, it.name, it.type, it.state];
+          /* το ίδιο δίχτυ δεν ρίχνεται δεύτερη φορά όσο είναι στο νερό */
+          s=await openNew(); const b1=s.querySelector('.gpk[data-id="'+id1+'"]'); o.busy=[b1.getAttribute('aria-disabled'), /στο νερό|in the water/.test(b1.textContent)]; b1.click(); await W(600); o.busy.push(G().length, !!document.querySelector('.sheet.on .gpick'));
+          /* κλουβί: κανένα καταχωρισμένο → χωρίς ερώτηση· B.gearStart */
+          /* ChatGPT P1: απευθείας B.gearStart με id εργαλείου που είναι στο νερό, και διπλή κλήση → καμία δεύτερη ρίψη */
+          AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearStart('net',id1); AK.gearStart('net',id1); await W(1500); o.dbl=[G().length, G().filter(x=>x.tkg===id1).length];
+          /* ChatGPT P1: μετονομασία / αλλαγή στοιχείων / διαγραφή του κομματιού δεν αλλάζει το στιγμιότυπο της ρίψης */
+          const t1=AK.store.raw('tackle').find(x=>x.id===id1); AK.store.save('tackle',Object.assign({},t1,{name:'ΑΛΛΟ',len:999})); await W(300); const a1=JSON.stringify(G()[0].tkgs);
+          AK.store.remove&&AK.store.remove('tackle',id1); await W(300); o.hist=[a1, JSON.stringify(G()[0].tkgs), G()[0].name, G()[0].tkg===id1];
+          o.gs=[AK.gearStart('zzz'), typeof AK.gearStart, AK.gearTkBusy(id1), AK.gearTkBusy(id2)];
+          return o; }""",[r['ids'][0],r['ids'][1],r['ids'][2]])
+        r.update(r2 or {})
+        _el=_lg=='el'
+        check('m-gear-pick ('+_lg+'): χωρίς καταχωρισμένα εργαλεία η Νέα ρίψη είναι όπως πριν (κατευθείαν ρίψη, χωρίς ερώτηση, χωρίς tkg)', r and r['plain']==[1,True,False], r and r['plain'])
+        check('m-gear-pick ('+_lg+'): με 2 δίχτυα → «Ποιο ρίχνεις;»: ★ πρώτο με «250 m · μάτι 28 mm · ύψος 1,5 m», Απλάδι, «Χωρίς καταχωρισμένο» (≥44px, χωράνε στα 360)', r and r['pick'][0] is True and [x[0] for x in r['pick'][1]]==['n1','n2',''] and 'Μανωμένο 250' in r['pick'][1][0][1] and '250 m' in r['pick'][1][0][1] and '28 mm' in r['pick'][1][0][1] and all(x[2] and x[3] for x in r['pick'][1]) and (_el or not __import__('re').search('[α-ωΑ-Ω]',r['pick'][2].replace('Μανωμένο 250','').replace('Απλάδι',''))), r and r['pick'])
+        check('m-gear-pick ('+_lg+'): επιλογή → η ρίψη κρατά tkg + στιγμιότυπο tkgs (όνομα, μήκος, μάτι, ύψος, είδος) και παίρνει το όνομα του διχτυού', r and r['set'][0]==1 and r['set'][1] is True and r['set'][2]=={'name':'Μανωμένο 250','len':250,'mesh':28,'ht':1.5,'nk':'tram'} and r['set'][3]=='Μανωμένο 250' and r['set'][4]=='net' and r['set'][5]=='setting', r and r['set'])
+        check('m-gear-pick ('+_lg+'): το ίδιο δίχτυ όσο είναι στο νερό → «στο νερό», το πάτημα δεν ξεκινά δεύτερη ρίψη· «Χωρίς καταχωρισμένο» → ρίψη χωρίς tkg με το παλιό όνομα', r and r['busy']==['true',True,1,True] and r['none'][0]==1 and r['none'][1] is True, r and [r['busy'],r['none']])
+        _sn='{"name":"Μανωμένο 250","len":250,"mesh":28,"ht":1.5,"nk":"tram"}'
+        check('m-gear-pick ('+_lg+') ChatGPT P1: B.gearStart με id εργαλείου που είναι ήδη στο νερό, δύο φορές στη σειρά → καμία νέα ρίψη· μετονομασία/αλλαγή/διαγραφή του κομματιού δεν αλλάζει το tkgs ούτε το όνομα της ρίψης', r and r['dbl']==[1,1] and r['hist'][0]==_sn and r['hist'][1]==_sn and r['hist'][2]=='Μανωμένο 250' and r['hist'][3] is True, r and [r['dbl'],r['hist']])
+        check('m-gear-pick ('+_lg+'): B.gearStart υπάρχει, άγνωστος τύπος → false· B.gearTkBusy σωστό', r and r['gs']==[False,'function',True,False], r and r['gs'])
+        check('m-gear-pick ('+_lg+'): χωρίς σφάλματα JS', not pg._errs and not _e1, [_e1,pg._errs]); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
     import datetime as _dtp
