@@ -89,5 +89,5 @@ test('Β: «Many colours» sheet — one record per colour, same model/box/techn
 test('Β: «No colour» chip and ✓ on the picked colour', () => {
   assert.match(V, /T\('Χωρίς χρώμα','No colour'\)/);
   assert.match(CSS, /\.tkcol\[aria-pressed=true\]::after\{content:"[^"]+";content:"[^"]+"\/"";/);
-  assert.match(V, /closest\('\.tkcol'\)\) nb\.setAttribute\('aria-pressed','false'\)/, 'only one chip pressed (agent P2)');
+  assert.match(V, /var c=ev\.target\.closest&&ev\.target\.closest\('\.tkcol'\); if\(c&&c!==nb\) nb\.setAttribute\('aria-pressed','false'\);/, 'only one chip pressed (agent P2) — m-tk-polish-c (declared): the «None» tile is itself a .tkcol, so it is excluded');
 });
