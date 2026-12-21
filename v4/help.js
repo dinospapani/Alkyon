@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.353',[T('Εξοπλισμός: εικόνες για Δίχτυ, Παραγάδι και Κλουβί.','Tackle: pictures for Net, Longline and Pot.')]],
  ['1.14.352',[T('Εξοπλισμός: πιο μικρά πλακίδια στα χρώματα του μοντέλου στις μικρές οθόνες· σωστή σειρά πλήκτρου Tab στα χρώματα.','Tackle: smaller model-colour tiles on small screens; correct Tab order in the colour row.')]],
  ['1.14.351',[T('Ειδοποιήσεις: νέα κάρτα «Η καλή μου μέρα». Διάλεξε Καλό ψάρεμα, Καλή θάλασσα ή και τα δύο, πόσες ώρες θέλεις, ποιες ώρες και ποιες μέρες μπορείς. Κάθε τοποθεσία μπορεί να έχει δικά της όρια.','Notifications: new “My good day” card. Choose Good fishing, Good sea or both, how many hours you need, and which hours and days you are free. Each place can have its own limits.'),
    T('Την Κυριακή έρχεται πια ένα μήνυμα «Η εβδομάδα σου», όχι δύο (ισχύει μόλις ενημερωθεί ο server).','On Sunday you now get one “Your week” message, not two (once the server is updated).')]],
