@@ -29,6 +29,6 @@ test('«Another colour» sheet: tapping the dot opens 6 colours (44 px), keyboar
   assert.match(V, /sw=h\('button',\{type:'button',class:'tkmcsw','aria-label':T\('Διάλεξε χρώμα · ','Pick a colour · '\)\+\(i\+1\),'aria-expanded':'false'/);
   assert.match(V, /ci\.value=p\[1\]; ci\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\); pal\.hidden=true;/, 'fills the row and the save count');
   assert.match(CSS, /button\.tkmcsw\{width:44px;height:44px;/);
-  assert.match(CSS, /\.tkmcpal \.tkcol\{flex:0 0 56px;min-width:56px;min-height:52px;/, 'palette tiles ≥ 44 px (agent P2)');
+  assert.match(CSS, /\.tkmcpal \.tkcol\{flex:0 0 64px;min-width:64px;min-height:52px;/, 'palette tiles ≥ 44 px (agent P2)');
   assert.match(V, /try\{ sw\.focus\(\); \}catch\(z\)\{\}/, 'focus back to the dot');
 });
