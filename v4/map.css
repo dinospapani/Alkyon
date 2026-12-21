@@ -1944,3 +1944,15 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsvsl .tsvb[aria-checked=true] b::before{content:'✓ '}
 .tsvnote{margin:6px 0 0;font-size:13px;line-height:1.35;color:var(--ink-2)}
 .tsvsl .tsvttl{flex:1 1 100%;font:650 13px var(--font);color:var(--ink-2)}
+/* m-fishctx-start β1: ζώνη «Πού · Πώς · Από πού» */
+.tsz[hidden],.tptype[hidden]{display:none}
+.tsz button.tszsum{width:100%;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:8px 14px;text-align:left;margin:0}
+.tsz .tszseg{display:flex;gap:4px}
+.tsz .tszseg .tpb{flex:1 1 auto;justify-content:center;min-width:auto;padding-left:6px;padding-right:6px;white-space:nowrap}
+.tsz .tszst{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tsz .tszst b{font:700 15px/1.25 var(--font);color:var(--ink);overflow-wrap:anywhere}
+.tsz .tszst small{font:600 13px var(--font);color:var(--ink-2)}
+.tsz .tszch{flex:none;color:var(--accent);font:650 14px var(--font)}
+.tsz .tszr{margin-top:6px}
+.tsz .tszr .tsvttl{display:block;font:650 13px var(--font);color:var(--ink-2);margin:0 2px 3px}
+.tsz .tszdone{display:block;min-height:44px;margin:2px 0 0 auto;color:var(--accent);font:650 14px var(--font);background:none;border:0;padding:0 4px}
