@@ -21,7 +21,7 @@ test('«No colour» sits in the colour row (first after «Other…»), same tile
   assert.match(V, /class:'tkcol tknocol','aria-pressed':String\(!co\.value\.trim\(\)&&!coOther\),title:T\('Χωρίς χρώμα','No colour'\),onclick/);
   assert.match(V, /h\('small',\{text:T\('Κανένα','None'\)\}\)/, 'visible text = accessible name (agent P3)');
   assert.match(V, /row\.append\(noCol\(row\)\); colBox\.hidden=false; \}/);
-  assert.match(CSS, /\.tkcol\.tknocol\{order:-1;align-self:stretch\}/);
+  assert.match(CSS, /\.tkcol\.tknocol\{align-self:stretch\}\.tkcolgen \.tknocol\{order:-1\}/); // m-tk-polish-d (δηλωμένη): order μόνο στη γενική σειρά χρωμάτων
 });
 
 test('«Another colour» sheet: tapping the dot opens 6 colours (44 px), keyboard/aria aware', () => {
