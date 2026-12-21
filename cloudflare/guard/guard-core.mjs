@@ -5,6 +5,12 @@
 export const MAX_AGE_MIN = 15;     // ο έλεγχος ασφαλείας τρέχει κάθε 5′ → 15′ χωρίς heartbeat = 3 χαμένες εκτελέσεις
 export const SAFE_FAILS = 2;       // 2 συνεχόμενες αποτυχίες (10′)
 export const REPEAT_MS = 6 * 3600000;
+export const VF_JOBS = [['fc', 'προγνώσεις'], ['obs', 'μετρήσεις σταθμών'], ['grid', 'πλέγμα κύματος']];
+/* οι μόνοι κωδικοί που δέχεται ο φύλακας από το vf-collect?health=1 (ό,τι άλλο αγνοείται: ποτέ ελεύθερο κείμενο στα μηνύματα) */
+export const VF_WHY = { stale: 'δεν έχει τρέξει (το cron ή η function σταμάτησε)', no_ok: 'τρέχει, αλλά πολλές ώρες χωρίς καθαρή εκτέλεση', never_ok: 'δεν έχει ολοκληρώσει ποτέ καθαρή εκτέλεση',
+  no_state: 'δεν έχει τρέξει ποτέ (δεν υπάρχει κατάσταση)', failing: 'τρέχει, αλλά δεν παίρνει δεδομένα από κανένα μοντέλο', alert: 'ο συλλέκτης έγραψε ειδοποίηση (alert)', error: 'σφάλμα στον συλλέκτη',
+  stopped: 'σταμάτησε μόνη της (όριο χώρου στη βάση)', stuck: 'πηγή που στέλνει μόνο παλιές μετρήσεις', moved: 'σταθμός που άλλαξε θέση', failed: 'όλες οι πηγές μετρήσεων απέτυχαν',
+  cor_capped: 'μέτρηση με πάρα πολλές διορθώσεις', cor_overflow: 'διόρθωση που δεν χώρεσε στο ιστορικό' };
 export const VF_FAILS = 2;         // m-wave-alert (21/12/2026): πρόβλημα στη συλλογή πρόγνωσης/μετρήσεων μόνο μετά από 2 συνεχόμενους κύκλους (10′)
 export const READ_FAILS = 2;       // guard-retry (16/12/2026): «δεν διαβάζεται» μόνο μετά από 2 συνεχόμενους κύκλους (κάθε κύκλος ήδη ξαναδοκιμάζει 3 φορές)
 
@@ -41,15 +47,27 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }
     alarm('watch', !alive, '⚠ Alkyon: τα ρολόγια δεν παίρνουν δεδομένα',
       `⚠ Alkyon watch: η function των ρολογιών δεν απαντά${watch && watch.status ? ' (HTTP ' + watch.status + ')' : ''}.`, 'η function των ρολογιών απαντά ξανά');
   }
-  /* 4) m-wave-alert: η συλλογή επαλήθευσης (vf-collect: προγνώσεις, μετρήσεις, πλέγμα κύματος). vf = {status, json} ή null (δεν απάντησε)·
-     undefined = δεν ελέγχθηκε. Τα όρια και οι λόγοι βγαίνουν από το vf-collect?health=1· εδώ μόνο «2 κύκλοι στη σειρά» και το μήνυμα.
-     ΔΕΝ αφορά την ασφάλεια εξόδων: χάνονται μόνο δεδομένα επαλήθευσης. */
+  /* 4) m-wave-alert: η συλλογή επαλήθευσης (vf-collect: προγνώσεις, μετρήσεις σταθμών, πλέγμα κύματος). vf = {status, json} ή null (δεν απάντησε)·
+     undefined = δεν ελέγχθηκε σε αυτόν τον κύκλο (τίποτα δεν αλλάζει). Τα όρια ζουν στο vf-collect?health=1· εδώ: 2 κύκλοι στη σειρά πριν από το
+     μήνυμα και ΧΩΡΙΣΤΗ κατάσταση ανά εργασία (ένα πρόβλημα στο πλέγμα δεν κρύβει για 6 ώρες ότι σταμάτησαν και οι μετρήσεις).
+     off (VF_OFF=1, σκόπιμο σταμάτημα) = παύση: ούτε βλάβη ούτε «ξανά εντάξει», η κατάσταση μένει όπως ήταν. */
   if (vf !== undefined) {
-    const up = !!(vf && vf.json && vf.json.vf === 1), bad = up ? (Array.isArray(vf.json.bad) ? vf.json.bad.slice(0, 8).map(x => String(x).slice(0, 80)) : []) : ['η function vf-collect δεν απαντά' + (vf && vf.status ? ' (HTTP ' + vf.status + ')' : '')];
-    next.vfFails = bad.length ? (+st.vfFails || 0) + 1 : 0;
-    alarm('vf', next.vfFails >= VF_FAILS, '⚠ Alkyon: πρόβλημα στη συλλογή πρόγνωσης / μετρήσεων',
-      `⚠ Alkyon: η συλλογή επαλήθευσης (προγνώσεις, μετρήσεις σταθμών, πλέγμα κύματος) έχει πρόβλημα εδώ και ${next.vfFails} κύκλους (~${next.vfFails * 5} λεπτά):\n• ${bad.join('\n• ')}\nΔεν επηρεάζει την εφαρμογή ούτε την ασφάλεια εξόδων· χάνονται δεδομένα επαλήθευσης. Έλεγξε Supabase › Edge Functions › vf-collect και τα jobs alkyon-vf-*.`,
-      'η συλλογή πρόγνωσης / μετρήσεων δουλεύει ξανά');
+    const up = !!(vf && vf.json && vf.json.vf === 1), J = up && vf.json.jobs && typeof vf.json.jobs === 'object' ? vf.json.jobs : {};
+    const count = (key, bad, subject, text, okText) => { const s = st[key] || {}, fails = bad ? (+s.fails || 0) + 1 : 0;
+      alarm(key, bad && (fails >= VF_FAILS || !!s.down), subject, text(fails), okText); next[key] = { ...(next[key] || s), fails }; };
+    const tail = '\nΗ συλλογή χρησιμοποιείται για την αξιολόγηση των προγνώσεων. Οι λειτουργίες ασφαλείας παρακολουθούνται χωριστά.\nΈλεγξε Supabase › Edge Functions › vf-collect και τα jobs alkyon-vf-*.';
+    if (!(up && vf.json.off)) {
+      count('vf', !up, '⚠ Alkyon: η συλλογή πρόγνωσης / μετρήσεων δεν απαντά',
+        n => `⚠ Alkyon: η function της συλλογής (vf-collect) δεν απαντά εδώ και ${n} κύκλους (~${n * 5} λεπτά)${vf && vf.status ? ' (HTTP ' + vf.status + ')' : ''}. Δεν ξέρουμε αν μαζεύονται δεδομένα.` + tail,
+        'η function της συλλογής (vf-collect) απαντά ξανά');
+      if (up) for (const [k, nm] of VF_JOBS) {
+        const j = J[k], fl = j && Array.isArray(j.flags) ? j.flags.filter(x => typeof x === 'string' && VF_WHY[x]).slice(0, 8) : ['no_state'];
+        const ago = j && Number.isFinite(j.try_min) ? ` Τελευταία εκτέλεση πριν από ${j.try_min} λεπτά.` : '';
+        count('vf-' + k, fl.length > 0, '⚠ Alkyon: πρόβλημα στη συλλογή — ' + nm,
+          n => `⚠ Alkyon — συλλογή: ${nm}. Πρόβλημα εδώ και ${n} ελέγχους (~${n * 5} λεπτά):\n• ${fl.map(x => VF_WHY[x]).join('\n• ')}\n${ago}`.trimEnd() + tail,
+          'η συλλογή (' + nm + ') δουλεύει ξανά');
+      }
+    }
   }
   return { msgs, st: next, age };
 }

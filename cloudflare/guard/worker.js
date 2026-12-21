@@ -33,14 +33,15 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   /* Η κατάσταση δεν διαβάστηκε (όχι 404) μετά τις επαναλήψεις: το Storage έχει πρόβλημα για > 40″ και σε δύο αρχεία.
      Δεν μπορούμε να μετρήσουμε κύκλους, άρα αν ούτε το heartbeat διαβάζεται, μετράμε αυτόν τον κύκλο ως 2ο (ειδοποίηση).
      Χωρίς «ξανά εντάξει», χωρίς εγγραφή guard.json (να μη σβηστεί η παλιά κατάσταση), όχι ίδιο μήνυμα ξανά πριν τις 6 ώρες (μνήμη Worker). */
-  /* m-wave-alert: υγεία της συλλογής επαλήθευσης. Αν η κατάσταση του φύλακα δεν διαβάζεται, δεν μετράμε κύκλους → δεν ελέγχεται σε αυτόν τον κύκλο. */
-  let vf = null;
-  try { const r = await retry(() => F(URL_ + '/functions/v1/vf-collect?health=1', { signal: AbortSignal.timeout(15000) }), opt); vf = { status: r.status, json: r.json ? await r.json().catch(() => null) : null }; } catch (e) { vf = null; }
-  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read, vf: stOk ? vf : undefined });
+  /* m-wave-alert: υγεία της συλλογής επαλήθευσης. ΜΙΑ προσπάθεια με όριο 8″ (τα 2 συνεχόμενα «κακά» του decide απορροφούν ένα στιγμιαίο σφάλμα),
+     ώστε να μην καθυστερεί τους συναγερμούς ασφαλείας. Αν η κατάσταση του φύλακα δεν διαβάζεται δεν μετριούνται κύκλοι → δεν ρωτάμε καθόλου. */
+  let vf;
+  if (stOk) { try { const r = await F(URL_ + '/functions/v1/vf-collect?health=1', { signal: AbortSignal.timeout(8000) }); vf = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { vf = null; } }
+  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read, vf });
   if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
   for (const m of d.msgs) MEM[m.key] = now;
-  const sent = [];
-  for (const m of d.msgs) {
+  const sent = [], lost = [];
+  for (const m of d.msgs) { const n0 = sent.length;
     if (env.RESEND_API_KEY) {
       try { const r = await F('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: env.MAIL_FROM || 'Alkyon <hello@alkyonfishing.com>', to: [env.ADMIN_EMAIL || 'alkyonfishingapp@gmail.com'], subject: m.subject, text: m.text }) }); sent.push('mail:' + r.status); } catch (e) { sent.push('mail:err'); }
@@ -56,9 +57,13 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
         }
       } catch (e) { sent.push('tg:err'); }
     }
+    /* m-wave-alert (ChatGPT P0.2): μήνυμα που ΚΑΝΕΝΑ κανάλι δεν δέχτηκε δεν μετρά ως «ειδοποιήθηκε»: η κατάσταση αυτού του προβλήματος γυρίζει
+       όπως ήταν πριν, ώστε ο επόμενος κύκλος (5′) να ξαναδοκιμάσει — αλλιώς ο Dinos δεν μαθαίνει τίποτα και ο φύλακας σωπαίνει 6 ώρες.
+       Ισχύει για όλους τους συναγερμούς (και της ασφάλειας) και για το «ξανά εντάξει». */
+    if (!sent.slice(n0).some(x => /:2\d\d$/.test(x))) { lost.push(m.key); if (st[m.key] === undefined) delete d.st[m.key]; else d.st[m.key] = st[m.key]; delete MEM[m.key]; }
   }
   if (stOk) { try { await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) {} }
-  return { age: d.age, msgs: d.msgs.map(m => m.key), sent };
+  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}) };
 }
 
 export default {
@@ -68,7 +73,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname.endsWith('/status')) {
       try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
-        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf'].filter(k => s[k] && s[k].down);
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf', 'vf-fc', 'vf-obs', 'vf-grid'].filter(k => s[k] && s[k].down);
         return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }); }
       catch (e) { return Response.json({ ok: false }, { status: 500 }); }
     }

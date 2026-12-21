@@ -106,7 +106,9 @@ export function world(o = {}) {
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }
     if (tbl === 'vf_models') { w.models = body; return res(null, 201); }
     if (tbl === 'job_state' && m === 'GET') { if (w.stateFail) return res({ message: 'boom' }, 503); const nm = new URL('https://x/' + pq).searchParams.get('name');
-      if (/^in\./.test(nm)) return res(nm.replace(/^in\.\(|\)$/g, '').split(',').map(n => w.state.get(n)).filter(Boolean).map(s => ({ name: s.name, last_try: s.last_try || null, last_ok: s.last_ok || null, info: s.info })));
+      /* select=…,alert:info->alert,… : μόνο τα πεδία του info που ζητήθηκαν, με το όνομα που ζητήθηκε (όπως το PostgREST) */
+      if (/^in\./.test(nm)) { const pick = [...new URL('https://x/' + pq).searchParams.get('select').matchAll(/(\w+):info->(\w+)/g)];
+        return res(nm.replace(/^in\.\(|\)$/g, '').split(',').map(n => w.state.get(n)).filter(Boolean).map(s => ({ name: s.name, last_try: s.last_try || null, last_ok: s.last_ok || null, ...Object.fromEntries(pick.map(([, as, f]) => [as, (s.info || {})[f] ?? null])) }))); }
       const s = w.state.get(nm.replace(/^eq\./, '')); return res(s ? [{ info: s.info }] : []); }
     /* upsert όπως στη βάση: στήλη που δεν στέλνεται (last_ok σε μη καθαρή εκτέλεση) κρατά την παλιά τιμή */
     if (tbl === 'job_state') { if (w.stateWriteFail) return res({ message: 'boom' }, 503); w.state.set(body.name, { ...(w.state.get(body.name) || {}), ...body }); return res(null, 201); }

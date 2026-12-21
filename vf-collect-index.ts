@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '003e9833e1d3';
+globalThis.__ALKYON_EDGE_BUILD = 'e91ef3ed93a7';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -252,7 +252,7 @@ export async function taskFc(env, F, now, grid = false) {
   /* η σειρά γυρίζει σε κάθε εκτέλεση, ώστε να μη μένουν πάντα τελευταία τα ίδια μοντέλα */
   const rot = Math.floor(now / (15 * 60e3)) % MODELS.length, order = MODELS.slice(rot).concat(MODELS.slice(0, rot));
   let synced = false, errs = 0, mj0 = null;
-  const noid = { ...((await prevInfo(sb, SN)).noid || {}) };   /* { 'μοντέλο:ομάδα': { since, n } }: μένει όπως ήταν όσο η ομάδα δεν ξαναζητήθηκε ή απέτυχε για άλλο λόγο (π.χ. 503) */
+  const prev = await prevInfo(sb, SN), noid = { ...(prev.noid || {}) };   /* { 'μοντέλο:ομάδα': { since, n } }: μένει όπως ήταν όσο η ομάδα δεν ξαναζητήθηκε ή απέτυχε για άλλο λόγο (π.χ. 503) */
   for (const m of order) {
     if (left() < MIN_LEFT) { res.models[m.code] = 'later'; errs++; continue; }   /* ό,τι δεν πρόλαβε δεν είναι καθαρή επιτυχία */
     try {
@@ -334,6 +334,9 @@ export async function taskFc(env, F, now, grid = false) {
   if (grid) res.learn = Object.fromEntries(MODELS.map(m => { const mk = gm[m.code] || { w: {}, d: {} }; return [m.code, { wet: Object.keys(mk.w).length, dry: Object.values(mk.d).filter(n => +n >= GRID_DRY_RUNS).length, open: Object.values(mk.d).filter(n => +n < GRID_DRY_RUNS).length }]; }));
   if (Object.keys(noid).length) { res.noid = noid; const old = Object.keys(noid).filter(c => +noid[c].n >= 3 && now - Date.parse(noid[c].since) >= NOID_WARN_MS);   /* όχι για ένα μεμονωμένο «noid» */
     if (old.length) { res.alert = 'noid ' + old.slice(0, 6).join(','); errs++; } }
+  /* m-wave-alert: συνεχόμενες εκτελέσεις όπου κανένα μοντέλο δεν ήταν ok / partial / have / wait (η υγεία το δείχνει ως «failing»)· since = πρώτη εκτέλεση του πλέγματος */
+  const sts = Object.values(res.models); res.failN = sts.length && !sts.some(x => /^(ok|partial|have|wait)\b/.test(String(x))) ? (+prev.failN || 0) + 1 : 0;
+  if (grid) res.since = prev.since || iso(now);
   res.ms = Date.now() - t0; const saved = await note(sb, SN, now, errs === 0, res);
   if (grid && !saved) res.error = 'state write';   /* η μάσκα δεν γράφτηκε: εμφανές σφάλμα (HTTP 500)· οι κόμβοι με τιμή ξαναδιαβάζονται από τη βάση στην επόμενη λήψη */
   return res;
@@ -446,25 +449,35 @@ export async function taskObs(env, F, now) {
 }
 
 /* ---- υγεία της συλλογής (m-wave-alert): τη διαβάζει ο φύλακας alkyon-guard κάθε 5′ και γράφει στον διαχειριστή ----
-   Δημόσια απάντηση, όπως το watch?health=1: μόνο ηλικίες εκτελέσεων και ονόματα προβλημάτων· ποτέ δεδομένα, ποτέ κλειδιά.
-   tryMin: τόσα λεπτά χωρίς ΚΑΜΙΑ εκτέλεση = το cron ή η function σταμάτησε (fc/grid ανά 15′, obs ανά 10′).
-   okMin: τόσα λεπτά χωρίς ΚΑΘΑΡΗ εκτέλεση (ο πάροχος μπορεί να αργεί ώρες χωρίς να φταίμε· το πλέγμα όσο μαθαίνει την ξηρά δεν έχει καμία). */
+   Δημόσια απάντηση, όπως το watch?health=1. Περιέχει ΜΟΝΟ ηλικίες εκτελέσεων και προκαθορισμένους κωδικούς προβλημάτων: ποτέ κείμενο
+   σφάλματος, δεδομένα ή κλειδιά (οι λεπτομέρειες μένουν στο ιδιωτικό job_state). Από τη βάση διαβάζονται μόνο τα πεδία που χρειάζονται
+   (όχι η μάσκα του πλέγματος) και η απάντηση κρατιέται HEALTH_TTL_MS στη μνήμη, ώστε πολλά αιτήματα να μη φορτώνουν τη βάση.
+   tryMin: τόσα λεπτά χωρίς ΚΑΜΙΑ εκτέλεση = το cron ή η function σταμάτησε (fc/grid ανά 15′, obs ανά 10′) → stale.
+   okMin: τόσα λεπτά χωρίς ΚΑΘΑΡΗ εκτέλεση (ο πάροχος μπορεί να αργεί ώρες χωρίς να φταίμε) → no_ok.
+   Το πλέγμα όσο μαθαίνει την ξηρά δεν έχει καμία καθαρή εκτέλεση: εξαιρείται από το never_ok μόνο για GRID_LEARN_H ώρες από την πρώτη του εκτέλεση.
+   failing: FAIL_RUNS συνεχόμενες εκτελέσεις όπου ΚΑΝΕΝΑ μοντέλο δεν ήταν ok / partial / have / wait (τρέχει, αλλά δεν παίρνει τίποτα). */
 export const HEALTH = { fc: { name: 'vf-fc', tryMin: 40, okMin: 360 }, obs: { name: 'vf-obs', tryMin: 30, okMin: 120 }, grid: { name: 'vf-grid', tryMin: 40, okMin: 720 } };
+export const GRID_LEARN_H = 96, FAIL_RUNS = 3, HEALTH_TTL_MS = 60e3;
 const HEALTH_FLAGS = ['alert', 'error', 'stopped', 'stuck', 'moved', 'failed', 'cor_capped', 'cor_overflow'];
+let HEALTH_MEM = null;
+export const _healthReset = () => { HEALTH_MEM = null; };   /* για tests */
 export async function health(env, F, now) {
-  const sb = db(env, F), rows = await sb('job_state?select=name,last_try,last_ok,info&name=in.(' + Object.values(HEALTH).map(h => h.name).join(',') + ')') || [];
-  const age = t => { const x = Date.parse(t); return Number.isFinite(x) ? Math.max(0, Math.round((now - x) / 60e3)) : null; }, jobs = {}, bad = [];
+  if (HEALTH_MEM && now - HEALTH_MEM.at >= 0 && now - HEALTH_MEM.at < HEALTH_TTL_MS) return { ...HEALTH_MEM.body, cached: true };
+  const sb = db(env, F), cols = 'name,last_try,last_ok,' + HEALTH_FLAGS.concat('failN', 'since').map(f => f + ':info->' + f).join(',');
+  const rows = await sb('job_state?select=' + cols + '&name=in.(' + Object.values(HEALTH).map(h => h.name).join(',') + ')') || [];
+  const age = t => { const x = Date.parse(t); return Number.isFinite(x) ? Math.max(0, Math.round((now - x) / 60e3)) : null; }, jobs = {};
   for (const [k, h] of Object.entries(HEALTH)) {
-    const r = rows.find(x => x.name === h.name), i = r && r.info || {}, fl = [];
-    if (!r) { jobs[k] = null; bad.push(k + ': no state'); continue; }
-    const ta = age(r.last_try), oa = r.last_ok ? age(r.last_ok) : null;
-    if (ta == null || ta > h.tryMin) fl.push('stale ' + (ta == null ? '?' : ta + 'm'));
-    else if (oa != null ? oa > h.okMin : k !== 'grid') fl.push(oa == null ? 'never ok' : 'no ok ' + Math.round(oa / 60) + 'h');
-    for (const f of HEALTH_FLAGS) if (i[f]) fl.push((f + ' ' + (typeof i[f] === 'string' ? i[f] : Array.isArray(i[f]) ? i[f].join(',') : '')).trim().replace(/[^\w .,:@#/-]/g, '').slice(0, 48));
-    jobs[k] = { try_min: ta, ok_min: oa, flags: fl }; for (const f of fl) bad.push(k + ': ' + f);
+    const r = rows.find(x => x.name === h.name), fl = [];
+    if (!r) { jobs[k] = { try_min: null, ok_min: null, flags: ['no_state'] }; continue; }
+    const ta = age(r.last_try), oa = r.last_ok ? age(r.last_ok) : null, sa = age(r.since), learning = k === 'grid' && (sa == null || sa <= GRID_LEARN_H * 60);
+    if (ta == null || ta > h.tryMin) fl.push('stale');
+    else if (oa != null ? oa > h.okMin : !learning) fl.push(oa == null ? 'never_ok' : 'no_ok');
+    if (+r.failN >= FAIL_RUNS) fl.push('failing');
+    for (const f of HEALTH_FLAGS) { const v = r[f]; if (v && !(Array.isArray(v) && !v.length)) fl.push(f); }
+    jobs[k] = { try_min: ta, ok_min: oa, flags: fl };
   }
-  const off = env.VF_OFF === '1';   /* σκόπιμο σταμάτημα: δεν είναι βλάβη */
-  return { ok: true, vf: 1, alg: ALG, at: iso(now), off, jobs, bad: off ? [] : bad };
+  const body = { ok: true, vf: 1, alg: ALG, at: iso(now), off: env.VF_OFF === '1', jobs };   /* off = σκόπιμο σταμάτημα: ο φύλακας δεν το μετρά ούτε ως βλάβη ούτε ως αποκατάσταση */
+  HEALTH_MEM = { at: now, body }; return body;
 }
 
 export async function handle(req, env, F = fetch, now = Date.now()) {
