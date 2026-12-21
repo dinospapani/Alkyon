@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.354',[T('Ασφάλεια: αν η επαφή σου δεν έχει Telegram ή email, η Έναρξη εξόδου σταματά και σου το λέει καθαρά πριν ξεκινήσεις, αντί για μια γραμμή που προσπερνιέται.','Safety: if your contact has no Telegram or email, Start trip now stops and tells you clearly before you set off, instead of a line that is easy to miss.'),T('«Γύρισες στο λιμάνι;»: αν κλείσει κατά λάθος ξαναρωτά, και ρωτά μόνο αφού έχεις πραγματικά απομακρυνθεί και γυρίσει. «Είμαι ακόμα έξω» τη σωπαίνει για 60′.','“Back at the port?”: if closed by mistake it asks again, and it only asks after you have really left and come back. “I am still out” silences it for 60 min.')]],
  ['1.14.353',[T('Εξοπλισμός: εικόνες για Δίχτυ, Παραγάδι και Κλουβί.','Tackle: pictures for Net, Longline and Pot.')]],
  ['1.14.352',[T('Εξοπλισμός: πιο μικρά πλακίδια στα χρώματα του μοντέλου στις μικρές οθόνες· σωστή σειρά πλήκτρου Tab στα χρώματα.','Tackle: smaller model-colour tiles on small screens; correct Tab order in the colour row.')]],
  ['1.14.351',[T('Ειδοποιήσεις: νέα κάρτα «Η καλή μου μέρα». Διάλεξε Καλό ψάρεμα, Καλή θάλασσα ή και τα δύο, πόσες ώρες θέλεις, ποιες ώρες και ποιες μέρες μπορείς. Κάθε τοποθεσία μπορεί να έχει δικά της όρια.','Notifications: new “My good day” card. Choose Good fishing, Good sea or both, how many hours you need, and which hours and days you are free. Each place can have its own limits.'),
