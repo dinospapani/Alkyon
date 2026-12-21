@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '53164eb80568';
+globalThis.__ALKYON_EDGE_BUILD = 'f161564c5905';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -114,11 +114,18 @@ export const REQ = { wind: 1, wave: 10 };
 /* ---- Πλέγμα θάλασσας (m-wave-grid, vf7): ΜΟΝΟ ύψος κύματος, για σύγκριση με τον δορυφόρο (ύψος κύματος κατά μήκος τροχιάς). Χωριστό
    task «grid» με δικό του cron και δική του κατάσταση («vf-grid»)· τα «fc» / «obs» δεν αλλάζουν. Τα μοντέλα του πλέγματος είναι ΨΕΥΔΟ-μοντέλα
    (id γονικού + 100, code «…@grid», parent = γονικό), ώστε τα runs και η πληρότητα των 10 σημείων να μη μπερδεύονται με του πλέγματος.
-   Κόμβος χωρίς κελί θάλασσας (ξηρά) = «χωρίς κάλυψη»: δεν είναι γνωστό από πριν ποιοι είναι, άρα δηλώνεται από την ίδια την απάντηση (όλες
-   οι τιμές null, ή κελί πιο μακριά από FAR_DEG). Φρένο: αν λιγότεροι από GRID_MIN των κόμβων δώσουν τιμή, ΤΙΠΟΤΑ δεν μετρά ως «χωρίς κάλυψη»
-   (βλάβη του παρόχου δεν πρέπει να περάσει ως «πλήρες χωρίς τιμές»). */
+   ΞΗΡΑ (έλεγχος ChatGPT στο 0454632, P0.1 / P1.1): δεν υπάρχει έτοιμη μάσκα, και ένα κενό μπορεί να είναι προσωρινή βλάβη του παρόχου. Γι' αυτό
+   κρατιέται ΜΑΣΚΑ ΚΑΛΥΨΗΣ ανά ψευδο-μοντέλο και κόμβο στην κατάσταση «vf-grid» (mask[code] = { w: κόμβοι που έδωσαν ΠΟΤΕ τιμή, d: πόσα
+   διαφορετικά υγιή runs στη σειρά ήρθαν κενοί, r: τελευταίο run που μετρήθηκε }):
+     · κόμβος που έχει δώσει τιμή και τώρα ήρθε κενός (ή με μακρινό κελί) → ΛΕΙΠΕΙ («lost»): το run μένει ελλιπές και ξαναζητείται·
+     · κόμβος που δεν έδωσε ποτέ τιμή → «dry?» (ελλιπές) ώσπου να έρθει κενός σε GRID_DRY_RUNS διαφορετικά, ΥΓΙΗ και ΟΛΟΚΛΗΡΑ runs στη σειρά·
+       μόνο τότε δηλώνεται «χωρίς κάλυψη». Μία έγκυρη τιμή αργότερα τον ξαναβάζει αμέσως στους κόμβους με κάλυψη·
+     · υγιές = τουλάχιστον GRID_MIN των κόμβων έδωσαν τιμή. Σε μη υγιή προσπάθεια τίποτα δεν μετρά ως «χωρίς κάλυψη» και τίποτα δεν μαθαίνεται.
+   Όλοι οι κόμβοι ζητούνται πάντα (η παράλειψη των επιβεβαιωμένων για οικονομία = επόμενο branch). Αν η μάσκα δεν διαβάζεται, το task σταματά
+   χωρίς να γράψει κατάσταση (δεν πρέπει να σβηστεί ό,τι έχει μάθει).
+   Φρένο χώρου (P1.3): το πλέγμα σταματά στα GRID_STOP_MB, πριν από το γενικό όριο, ώστε να μη φάει τον χώρο των μετρήσεων και των 10 σημείων. */
 export const GRID = { lat0: 33.5, lat1: 36.5, lon0: 31, lon1: 35.5, step: 0.25 };
-export const GRID_CHUNK = 100, GRID_MIN = 0.5, GRID_ID0 = 1000;
+export const GRID_CHUNK = 100, GRID_MIN = 0.5, GRID_ID0 = 1000, GRID_DRY_RUNS = 6, GRID_STOP_MB = 300;
 export const GRID_POINTS = (() => { const a = [], nr = Math.round((GRID.lat1 - GRID.lat0) / GRID.step) + 1, nc = Math.round((GRID.lon1 - GRID.lon0) / GRID.step) + 1;
   for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) { const lat = +(GRID.lat0 + r * GRID.step).toFixed(2), lon = +(GRID.lon0 + c * GRID.step).toFixed(2);
     a.push({ id: GRID_ID0 + r * nc + c, code: 'G' + Math.round(lat * 100) + 'N' + Math.round(lon * 100) + 'E', name: 'Πλέγμα ' + lat.toFixed(2) + ' Β ' + lon.toFixed(2) + ' Α', lat, lon, kind: 'grid' }); }
@@ -212,7 +219,7 @@ function db(env, F, left) {
   };
 }
 const UPS = { Prefer: 'resolution=merge-duplicates,return=minimal' };
-async function dbFull(sb, res) { const mb = await sb('rpc/vf_db_mb', { method: 'POST', body: '{}' }); res.db_mb = mb; const w = typeof mb === 'number' ? DB_WARN_MB.filter(x => mb >= x).pop() : null; if (w) res.warn = 'db ' + w + ' MB'; return !(typeof mb === 'number' && mb < DB_STOP_MB); }
+async function dbFull(sb, res, stop = DB_STOP_MB) { const mb = await sb('rpc/vf_db_mb', { method: 'POST', body: '{}' }); res.db_mb = mb; const w = typeof mb === 'number' ? DB_WARN_MB.filter(x => mb >= x).pop() : null; if (w) res.warn = 'db ' + w + ' MB'; return !(typeof mb === 'number' && mb < stop); }
 async function note(sb, name, now, ok, info) {
   try { await sb('job_state?on_conflict=name', { method: 'POST', headers: UPS, body: JSON.stringify({ name, last_try: iso(now), ...(ok ? { last_ok: iso(now) } : {}), info }) }); } catch (e) { /* η κατάσταση είναι βοηθητική */ }
 }
@@ -224,8 +231,9 @@ export const omHost = (key, api, srHost) => (api === 's' && srHost ? 'custom' : 
 /* grid = true: ΜΟΝΟ οι κόμβοι και τα ψευδο-μοντέλα του πλέγματος (θέλουν το sql …-wave-grid: είδος σημείου «grid», στήλη parent_id). Το «fc»
    στέλνει ακριβώς ό,τι έστελνε (χωρίς parent_id), άρα δουλεύει και σε βάση που δεν έχει πάρει το migration του πλέγματος. */
 async function syncRef(sb, grid) {
-  const old = await sb('vf_points?select=id,lat,lon') || [], all = POINTS.concat(GRID_POINTS), pts = grid ? GRID_POINTS : POINTS, mods = grid ? GRID_MODELS : MODELS;
-  for (const o of old) { const p = all.find(x => x.id === o.id); if (p && (Math.abs(p.lat - o.lat) > 1e-4 || Math.abs(p.lon - o.lon) > 1e-4)) throw new Error('point moved ' + p.code); }
+  /* [P0.2] κάθε task ελέγχει ΜΟΝΟ τα δικά του σημεία: κόμβος πλέγματος με λάθος θέση στη βάση δεν σταματά τα 11 κανονικά μοντέλα, και αντίστροφα */
+  const pts = grid ? GRID_POINTS : POINTS, mods = grid ? GRID_MODELS : MODELS, old = await sb('vf_points?select=id,lat,lon&id=' + (grid ? 'gte.' : 'lt.') + GRID_ID0) || [];
+  for (const o of old) { const p = pts.find(x => x.id === o.id); if (p && (Math.abs(p.lat - o.lat) > 1e-4 || Math.abs(p.lon - o.lon) > 1e-4)) throw new Error('point moved ' + p.code); }
   await sb('vf_points?on_conflict=id', { method: 'POST', headers: UPS, body: JSON.stringify(pts.map(p => ({ id: p.id, code: p.code, name: p.name, lat: p.lat, lon: p.lon, kind: p.kind, station: p.station || null, wave: p.kind !== 'station' }))) });
   await sb('vf_models?on_conflict=id', { method: 'POST', headers: UPS, body: JSON.stringify(mods.map(x => ({ id: x.id, code: x.code, kind: x.kind, mode: x.mode, horizon_h: x.hz, ...(grid ? { parent_id: x.parent } : {}) }))) });
 }
@@ -234,7 +242,9 @@ export async function taskFc(env, F, now, grid = false) {
   const t0 = Date.now(), clock = () => now + (Date.now() - t0), left = () => BUDGET_MS - (Date.now() - t0);
   const MODELS = grid ? GRID_MODELS : ALL_MODELS, SN = grid ? 'vf-grid' : 'vf-fc';   /* το πλέγμα: ίδια ροή, άλλα μοντέλα / σημεία / κατάσταση */
   const sb = db(env, F, left), key = env.OM_KEY || '', res = { task: grid ? 'grid' : 'fc', alg: ALG, om: key ? 'customer' : 'free', models: {} };
-  if (await dbFull(sb, res)) { res.stopped = true; for (const m of MODELS) res.models[m.code] = 'db full'; await note(sb, SN, now, false, res); return res; }
+  let gm = null;   /* μάσκα κάλυψης του πλέγματος (βλ. σχόλιο στο GRID) */
+  if (grid) { try { const a = await sb('job_state?select=info&name=eq.' + SN); gm = JSON.parse(JSON.stringify(a && a[0] && a[0].info && a[0].info.mask || {})); } catch (e) { res.error = 'state'; return res; } res.mask = gm; }
+  if (await dbFull(sb, res, grid ? GRID_STOP_MB : DB_STOP_MB)) { res.stopped = true; if (grid && typeof res.db_mb === 'number' && res.db_mb < DB_STOP_MB) res.why = 'grid reserve'; for (const m of MODELS) res.models[m.code] = 'db full'; await note(sb, SN, now, false, res); return res; }
   const have = await sb('vf_runs?select=id,model_id,run_utc,status,info&run_utc=gte.' + encodeURIComponent(iso(now - 3 * 86400e3)) + '&order=run_utc.desc&limit=600') || [];
   const meta = async m => { const r = await grab(F, metaUrl(m, key), null, Math.min(T_META, Math.max(left(), 1))); if (!r.ok || !r.body) throw new Error('meta ' + r.status); return r.body; };
   /* τα metadata είναι μικρά στατικά αρχεία: όλα μαζί. Οι προγνώσεις μία-μία (το API κόβει τις ταυτόχρονες κλήσεις). */
@@ -266,7 +276,7 @@ export async function taskFc(env, F, now, grid = false) {
         if (api === 'f' && !endMs) { res.models[m.code] = 'meta noend'; errs++; continue; }
       }
       if (!synced) { await syncRef(sb, grid); synced = true; }
-      const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [];
+      const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [], gv = [], ge = [];
       for (const g of groups(m)) {
         if (left() < MIN_LEFT) { err.push('time'); break; }
         const gt = g.tag || g.sel;   /* όνομα ομάδας στα μηνύματα (στο πλέγμα: g0, g1, …) */
@@ -282,15 +292,22 @@ export async function taskFc(env, F, now, grid = false) {
           err.push(gt + (o ? ' order' : ' noid')); continue; }
         if (arr.length > 1) delete noid[m.code + ':' + gt];   /* σβήνει ΜΟΝΟ όταν η ίδια ομάδα του ίδιου μοντέλου δώσει σωστή αρίθμηση */
         g.pts.forEach((p, i) => {
-          const q = rowsFor(m, p, arr[i], runMs, stepH, endMs); if (q.bad) { if (grid && q.bad === 'far') nocover.push(p.id); else miss.push(p.id + ':' + q.bad); return; }
-          if (!q.has) { if (q.why === 'empty' && (grid || known.includes(p.id))) nocover.push(p.id); else miss.push(p.id + ':' + q.why); }
+          const q = rowsFor(m, p, arr[i], runMs, stepH, endMs); if (q.bad) { if (grid && q.bad === 'far') ge.push(p.id); else miss.push(p.id + ':' + q.bad); return; }
+          if (!q.has) { if (grid && q.why === 'empty') ge.push(p.id); else if (q.why === 'empty' && known.includes(p.id)) nocover.push(p.id); else miss.push(p.id + ':' + q.why); }
+          else if (grid) gv.push(p.id);
           const cl = +arr[i].latitude.toFixed(4), co = +arr[i].longitude.toFixed(4);
           for (const x of q.rows) rows.push({ ...x, cell_lat: cl, cell_lon: co, cell_sel: g.sel, api, retrieved_utc: at });
         });
       }
-      if (grid) {   /* φρένο: πολύ λίγοι κόμβοι με τιμή → κανένας δεν μετρά ως «χωρίς κάλυψη» (το run μένει ελλιπές και ξαναζητείται) */
-        const got = new Set(rows.map(x => x.point_id)).size;
-        if (got < GRID_MIN * expected(m)) { if (nocover.length) miss.push('few ' + got + '/' + nocover.length); nocover.length = 0; } }
+      if (grid) {   /* μάσκα κάλυψης: βλ. σχόλιο στο GRID */
+        const mk = gm[m.code] || (gm[m.code] = { w: {}, d: {}, r: null }), exp = expected(m), healthy = gv.length >= GRID_MIN * exp, lost = [], maybe = [];
+        for (const id of gv) { mk.w[id] = 1; delete mk.d[id]; }
+        if (healthy && !err.length && mk.r !== iso(runMs)) { for (const id of ge) if (!mk.w[id]) mk.d[id] = (+mk.d[id] || 0) + 1; mk.r = iso(runMs); }   /* μία φορά ανά run */
+        for (const id of ge) { if (mk.w[id]) lost.push(id); else if (healthy && +mk.d[id] >= GRID_DRY_RUNS) nocover.push(id); else maybe.push(id); }
+        if (!healthy) miss.unshift('few ' + gv.length + '/' + exp);   /* [P1.2] με τιμή / αναμενόμενοι, ό,τι κι αν έφταιξε */
+        if (lost.length) miss.push('lost ' + lost.length + ': ' + lost.slice(0, 8).join(','));
+        if (maybe.length) miss.push('dry? ' + maybe.length);
+      }
       if (api === 'f' && m.mode !== 'product') {   /* το run δεν πρέπει να άλλαξε όσο κατεβάζαμε */
         const again = await meta(m).catch(() => null);
         if (!again || again.last_run_initialisation_time !== mj0.last_run_initialisation_time || again.last_run_availability_time !== mj0.last_run_availability_time || again.data_end_time !== mj0.data_end_time) { res.models[m.code] = 'changed'; errs++; continue; }
@@ -304,6 +321,7 @@ export async function taskFc(env, F, now, grid = false) {
       res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (out.nocover ? ' nocover ' + out.nocover : '') + ' ' + (out.ident || 'none');
     } catch (e) { errs++; res.models[m.code] = 'error ' + String(e && e.message || e).slice(0, 60); }
   }
+  if (grid) res.learn = Object.fromEntries(MODELS.map(m => { const mk = gm[m.code] || { w: {}, d: {} }; return [m.code, { wet: Object.keys(mk.w).length, dry: Object.values(mk.d).filter(n => +n >= GRID_DRY_RUNS).length, open: Object.values(mk.d).filter(n => +n < GRID_DRY_RUNS).length }]; }));
   if (Object.keys(noid).length) { res.noid = noid; const old = Object.keys(noid).filter(c => +noid[c].n >= 3 && now - Date.parse(noid[c].since) >= NOID_WARN_MS);   /* όχι για ένα μεμονωμένο «noid» */
     if (old.length) { res.alert = 'noid ' + old.slice(0, 6).join(','); errs++; } }
   res.ms = Date.now() - t0; await note(sb, SN, now, errs === 0, res);
