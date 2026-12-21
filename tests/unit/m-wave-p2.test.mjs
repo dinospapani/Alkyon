@@ -120,7 +120,7 @@ test('[p2:7] γράφεται ποιος server του Open-Meteo κλήθηκε
 });
 
 test('[p2] vf6: αποτύπωμα build· το migration μόνο προσθέτει· η αναίρεση επαναφέρει ΑΚΡΙΒΩΣ την παλιά vf_store_obs· δεν αγγίζει τίποτα εκτός Κύματος', async () => {
-  assert.equal(V.ALG, 'vf6'); const fp = execFileSync('python3', ['tools/edge-build.py', 'vf-collect-index.ts'], { cwd: ROOT }).toString().trim(); assert.match(fp, /^[0-9a-f]{12}$/); assert.notEqual(fp, '2a32b8499b1b');
+  assert.equal(V.ALG, 'vf7'); const fp = execFileSync('python3', ['tools/edge-build.py', 'vf-collect-index.ts'], { cwd: ROOT }).toString().trim(); assert.match(fp, /^[0-9a-f]{12}$/); assert.notEqual(fp, '2a32b8499b1b');
   const up = P2.replace(/^--.*$/gm, '');
   assert.equal((up.match(/alter table public\.vf_obs add column if not exists/g) || []).length, 5); assert.ok(!/\bdrop\b|\bdelete\b|\btruncate\b|update public\.vf_(?!obs v set)/i.test(up), 'το migration δεν σβήνει και δεν αλλάζει καμία υπάρχουσα γραμμή');
   assert.ok(!/vf_store_run|vf_fc|vf_runs|cron\./.test(up), 'δεν αγγίζει προγνώσεις ούτε jobs'); assert.match(up, /revoke all on function public\.vf_store_obs\(jsonb\) from public, anon, authenticated/); assert.match(up, /grant execute on function public\.vf_store_obs\(jsonb\) to service_role/);

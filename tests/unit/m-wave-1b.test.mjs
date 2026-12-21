@@ -40,7 +40,7 @@ test('[P0.1] άνεμος: Single Runs με ρητό run= (ταυτότητα ex
   r = await w.run(T1); assert.equal(r.j.models.ecmwf_ifs, `ok ${NP}/${NP} exact`);
   const sr = w.calls.filter(u => u.includes('single-runs-api') && u.includes('models=ecmwf_ifs&')); assert.equal(sr.length, 2, 'μία κλήση για σταθμούς, μία για θάλασσα');
   assert.ok(sr.every(u => u.includes('&run=2026-12-20T06:00') && u.includes('forecast_hours=169'))); assert.equal(w.fcCalls('ecmwf_ifs').length, 0, 'όχι Forecast API για μοντέλο ανέμου');
-  const R = runOf(w, 'ecmwf_ifs'); assert.equal(R.ident, 'exact'); assert.equal(R.collector, 'vf6'); assert.equal(R.available_utc, new Date(AV).toISOString());
+  const R = runOf(w, 'ecmwf_ifs'); assert.equal(R.ident, 'exact'); assert.equal(R.collector, 'vf7'); assert.equal(R.available_utc, new Date(AV).toISOString());
   const a = fcOf(w, 'ecmwf_ifs', 1, 1); assert.equal(a.api, 's'); assert.equal(a.vals[0], 50, 'τιμή του run 06:00 (5,0 kn), όχι του παλιού'); assert.equal(a.vals.length, 169);
   r = await w.run(T1 + 15 * 60e3); assert.equal(r.j.models.ecmwf_ifs, 'have'); assert.equal(w.calls.filter(u => u.includes('single-runs-api') && u.includes('models=ecmwf_ifs&')).length, 2, 'το ίδιο run δεν ξανακατεβαίνει');
 });
@@ -328,7 +328,7 @@ test('[P1.4][2:P1.4] αποτυχία μίας πηγής φαίνεται αν�
 test('αποτύπωμα build (?build=1)· δεν αγγίζει το quick-processor· [P1.6] τίποτα δεν σβήνει δεδομένα επαλήθευσης αυτόματα· [P1.7] ρητά δικαιώματα service_role', async () => {
   const fp = execFileSync('python3', ['tools/edge-build.py', 'vf-collect-index.ts'], { cwd: ROOT }).toString().trim(); assert.match(fp, /^[0-9a-f]{12}$/);
   const r = await V.handle(new Request('https://f/vf-collect?build=1'), ENV, async () => { throw new Error('no net'); }); assert.equal((await r.json()).build, fp);
-  assert.ok(!/quick-processor|safety_trips|notify\(/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.equal(V.ALG, 'vf6');
+  assert.ok(!/quick-processor|safety_trips|notify\(/.test(SRC.replace(/\/\*[\s\S]*?\*\//g, ''))); assert.equal(V.ALG, 'vf7');
   const S = f => fs.readFileSync(path.join(ROOT, 'sql', f), 'utf8'), Mg = S('2026-12-20-wave-verif.sql'), C = S('2026-12-20-wave-verif-cron.sql');
   assert.ok(!/cron\.schedule/.test(Mg)); assert.ok(!/delete from public\.vf_|vf_clean\(\) returns/.test(Mg + C), 'κανένα αυτόματο σβήσιμο runs ή μετρήσεων');
   assert.match(Mg, /bool_and\(api = 's'\) then 'exact' when bool_and\(api = 'f'\) then 'estimated' else 'mixed'/, '[2:P0.1] η ταυτότητα βγαίνει από τις αποθηκευμένες σειρές'); assert.match(Mg, /n_valid \* 10 >= n_exp \* 9/);
