@@ -9723,13 +9723,13 @@ with sync_playwright() as p:
           none.click(); await W(150); o.pressed2=[...row.querySelectorAll('[aria-pressed=true]')].map(x=>x.classList.contains('tknocol'));
           const nm=sh.querySelector('.tksw input'); nm.value='Dot Test'; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
           sh.querySelector('.tkmcl').click(); await W(700); const mc=top(); const sw=mc.querySelectorAll('button.tkmcsw')[1]; o.swH=sw.getBoundingClientRect().height; sw.click(); await W(150);
-          const pal=mc.querySelectorAll('.tkmcpal')[1]; o.pal=!pal.hidden&&pal.querySelectorAll('.tkcol').length; o.palSmall=[...pal.querySelectorAll('.tkcol')].filter(x=>{ const r=x.getBoundingClientRect(); return r.width<44||r.height<44; }).length; pal.querySelectorAll('.tkcol')[2].click(); await W(150);
+          const pal=mc.querySelectorAll('.tkmcpal')[1]; o.pal=!pal.hidden&&pal.querySelectorAll('.tkcol').length; o.palSmall=[...pal.querySelectorAll('.tkcol')].filter(x=>{ const r=x.getBoundingClientRect(); return r.width<44||r.height<44; }).length; o.palOut=[...pal.querySelectorAll('.tkcol')].filter(x=>{ const r=x.getBoundingClientRect(), m=mc.getBoundingClientRect(); return r.right>m.right+1||r.left<m.left-1; }).length; pal.querySelectorAll('.tkcol')[2].click(); await W(150);
           o.c2=mc.querySelectorAll('.tkmcr')[1].querySelector('input[type=text]').value; o.palGone=pal.hidden; o.save=[...mc.querySelectorAll('.btn.pri')].pop().textContent;
           return o; }""", _lg=='en')
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
         check('m-tk-polish-c (%s): αναζήτηση σε πολλά είδη → «Βρέθηκε σε:» με chips ≥ 44 px, το chip ανοίγει τη Βιβλιοθήκη του είδους με το κείμενο'%_lg, len(o['chips'])>=2 and o['small']==0 and o.get('libOpen') and o.get('libQ')=='shimano', str(o))
         check('m-tk-polish-c (%s): «Κανένα» μέσα στη σειρά, μετά το «Άλλο…»· ένα ✓ τη φορά'%_lg, o['noneIn'] and o['noneOrder'].startswith('other,none') and o['pressed']==1 and o['pressed2']==[True], str(o))
-        check('m-tk-polish-c (%s): κουκκίδα 44 px → 6 χρώματα → γεμίζει τη γραμμή, κλείνει, μετρά στο «Αποθήκευση · N» (η 1η γραμμή «Κανένα» δεν μετρά)'%_lg, o['swH']>=44 and o['pal']==6 and o['palSmall']==0 and o['c2'] and o['palGone'] and ('1' in o['save']), str(o))  # γραμμή 1 χωρίς χρώμα («Κανένα») → μετρά μόνο η γραμμή 2
+        check('m-tk-polish-c (%s): κουκκίδα 44 px → 6 χρώματα → γεμίζει τη γραμμή, κλείνει, μετρά στο «Αποθήκευση · N» (η 1η γραμμή «Κανένα» δεν μετρά)'%_lg, o['swH']>=44 and o['pal']==6 and o['palSmall']==0 and o['palOut']==0 and o['c2'] and o['palGone'] and ('1' in o['save']), str(o))  # γραμμή 1 χωρίς χρώμα («Κανένα») → μετρά μόνο η γραμμή 2
         c.close()
     b.close()
 
