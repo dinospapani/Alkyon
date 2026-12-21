@@ -70,13 +70,29 @@ export function world(o = {}) {
     if (tbl === 'rpc/vf_store_obs') { let ins = 0, cor = 0; const locs = {}, moved = []; w.obsCalls = (w.obsCalls || 0) + 1;   /* ίδια λογική με τη συνάρτηση SQL: πρώτα η θέση, μετά οι μετρήσεις */
       for (const s of body.p.stations || []) { const k = s.code + '|' + s.src; if (k in locs) continue; const vs = w.stations.get(k) || []; let v = vs.find(z => Math.abs(z.lat - s.lat) <= 0.003 && Math.abs(z.lon - s.lon) <= 0.003);
         if (!v) { v = { ...s, loc: vs.length + 1 }; vs.push(v); w.stations.set(k, vs); } locs[k] = v.loc; if (v.loc > 1) moved.push(k); }
-      const bys = {};
-      for (const r0 of body.p.rows) { const r = { receipt_utc: null, ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }, k = r.station + '|' + r.t + '|' + r.src + '|' + r.sensor, o = w.obs.get(k);
+      if (w.oldSql) {   /* η συνάρτηση του 2026-12-20: μόνο η πρώτη διόρθωση, χωρίς ιστορικό */
+        for (const r0 of body.p.rows) { const r = { ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }, k = r.station + '|' + r.t + '|' + r.src + '|' + r.sensor, o = w.obs.get(k);
+          if (!o) { w.obs.set(k, { ...r }); ins++; } else if (r.is_cor && !o.is_cor) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc }); cor++; } }
+        return res({ inserted: ins, corrected: cor, moved }); }
+      /* η συνάρτηση του …-p2: μία-μία σε σταθερή σειρά (κανονικό πριν από διόρθωση, μετά κατά ώρα παραλαβής με τις αχρονολόγητες πρώτες) */
+      const bys = {}; let held = 0, capped = 0; const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), nf = v => (v == null ? '' : v);
+      const sorted = body.p.rows.map(r0 => ({ receipt_utc: null, sensor: '', ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }))
+        .sort((a, b) => cmp(a.station, b.station) || cmp(a.t, b.t) || cmp(a.src, b.src) || cmp(a.sensor, b.sensor) || cmp(+!!a.is_cor, +!!b.is_cor) || cmp(nf(a.receipt_utc), nf(b.receipt_utc)) || cmp(nf(a.raw), nf(b.raw)));
+      const snap = o => ({ ws: o.ws, wd: o.wd, raw: o.raw, is_cor: !!o.is_cor, receipt_utc: o.receipt_utc, loc: o.loc });
+      for (const r of sorted) { const k = r.station + '|' + r.t + '|' + r.src + '|' + r.sensor, o = w.obs.get(k);
         if (!o) { const pv = [...w.obs.values()].filter(z => z.station === r.station && z.src === r.src && z.sensor === r.sensor && z.t < r.t).sort((x, y) => (x.t < y.t ? 1 : -1))[0];
-          w.obs.set(k, { ...r, cor_n: 0, hist: null, rep: pv && pv.ws === r.ws && pv.wd === r.wd && !!pv.wd_vrb === !!r.wd_vrb ? pv.rep + 1 : 0 }); ins++; bys[r.src] = (bys[r.src] || 0) + 1; }
-        else if (r.is_cor && (!o.is_cor || (!w.oldSql && o.cor_n < 5 && r.raw != null && r.raw !== o.raw && (o.receipt_utc == null || r.receipt_utc == null || r.receipt_utc >= o.receipt_utc)))) {
-          w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc, rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ws: o.ws, wd: o.wd, raw: o.raw, is_cor: o.is_cor, receipt_utc: o.receipt_utc, until: r.retrieved_utc }] }); cor++; } }
-      return res(w.oldSql ? { inserted: ins, corrected: cor, moved } : { inserted: ins, corrected: cor, moved, by_src: bys }); }
+          const same = pv && Date.parse(r.t) - Date.parse(pv.t) <= 3 * H && pv.loc === r.loc && pv.ws === r.ws && pv.wd === r.wd && !!pv.wd_vrb === !!r.wd_vrb;
+          w.obs.set(k, { ...r, cor_n: 0, hist: null, rep: same ? pv.rep + 1 : 0 }); ins++; bys[r.src] = (bys[r.src] || 0) + 1; continue; }
+        if (!r.is_cor) continue;
+        if (r.raw != null && (r.raw === o.raw || (o.hist || []).some(h => h.raw === r.raw))) continue;
+        let newer;
+        if (!o.is_cor) newer = true; else if (r.raw == null) continue;
+        else if (r.receipt_utc != null && o.receipt_utc != null) newer = r.receipt_utc > o.receipt_utc;
+        else if (r.receipt_utc != null) newer = true; else if (o.receipt_utc != null) newer = false; else newer = true;
+        if (newer && o.cor_n >= 5) { capped++; newer = false; }
+        if (newer) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc, rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ...snap(o), applied: true, until: r.retrieved_utc }] }); cor++; }
+        else if ((o.hist || []).length < 12) { o.hist = [...(o.hist || []), { ...snap(r), applied: false, seen: r.retrieved_utc }]; held++; } }
+      return res({ inserted: ins, corrected: cor, moved, by_src: bys, held, capped }); }
     if (tbl === 'vf_runs' && m === 'GET') return res(w.runs.map(r => ({ id: r.id, model_id: r.model_id, run_utc: r.run_utc, status: r.status, info: r.info })));
     if (tbl === 'vf_points' && m === 'GET') return res(w.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon })));
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }

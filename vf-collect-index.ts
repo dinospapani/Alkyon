@@ -12,10 +12,10 @@
    vf5 (Dinos 20/12 17:14 «Προχώρα»): διορθώσεις από τον 4ο έλεγχο του ChatGPT στο 0c46a82: νέα έκδοση σειράς και όταν φέρνει ώρες που δεν
    είχε καμία προηγούμενη (στη βάση) · το COR χωρίς συντεταγμένες κρατά τη θέση της μέτρησης (στη βάση) · αριθμοί που απορρίφθηκαν (π.χ. −999)
    δίνουν «invalid», όχι «χωρίς κάλυψη» · ο έλεγχος ορίων γίνεται ΠΡΙΝ από τη στρογγυλοποίηση.
-   vf6 (m-wave-p2, Dinos 21/12 14:31 «Ναι»): η λίστα «μετά την έναρξη» του 5ου ελέγχου του ChatGPT. Θέλει ΠΡΩΤΑ το sql/2026-12-21-wave-verif-p2.sql.
+   vf6 (m-wave-p2, Dinos 21/12 14:31 «Ναι»· 2ος γύρος 14:57 μετά τον έλεγχο του ChatGPT στο bf6657d): η λίστα «μετά την έναρξη» του 5ου ελέγχου του ChatGPT. Θέλει ΠΡΩΤΑ το sql/2026-12-21-wave-verif-p2.sql.
    τιμή που δεν είναι ούτε null ούτε αριθμός (π.χ. "0.5", false) = «invalid» · «old run» δεν είναι καθαρή επιτυχία · receiptTime του METAR ·
    πηγή που στέλνει μόνο μετρήσεις που έχουμε ήδη = «stuck» μετά από όριο, και πόσοι σταθμοί έχουν παλιά μέτρηση (lag) · δεύτερο COR (στη βάση) ·
-   παρατεταμένο «noid» ανά μοντέλο → alert στην κατάσταση · γράφεται ποιος server του Open-Meteo κλήθηκε (customer / free), ΠΟΤΕ το κλειδί.
+   παρατεταμένο «noid» ανά μοντέλο και ομάδα σημείων → alert στην κατάσταση · γράφεται ποιος server του Open-Meteo κλήθηκε (customer / free), ΠΟΤΕ το κλειδί.
    Τι κάνει (μόνο στον server, χωριστά από το quick-processor της ασφάλειας):
    - POST ?task=fc (pg_cron ανά 15′). Τρεις τρόποι ανά μοντέλο:
        «run»     άνεμος: νέο run στο metadata + 10′ → Single Runs API με ΡΗΤΟ run= (ταυτότητα «exact»). Αν το Single Runs δεν απαντήσει σε
@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '1f772c387ea9';
+globalThis.__ALKYON_EDGE_BUILD = 'b1c1efbf60f6';
 export const ALG = 'vf6';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -224,7 +224,7 @@ export async function taskFc(env, F, now) {
   /* η σειρά γυρίζει σε κάθε εκτέλεση, ώστε να μη μένουν πάντα τελευταία τα ίδια μοντέλα */
   const rot = Math.floor(now / (15 * 60e3)) % MODELS.length, order = MODELS.slice(rot).concat(MODELS.slice(0, rot));
   let synced = false, errs = 0, mj0 = null;
-  const noid = { ...((await prevInfo(sb, 'vf-fc')).noid || {}) };   /* { μοντέλο: { since, n } }: συνεχίζεται όσο το μοντέλο δεν ξαναζητήθηκε */
+  const noid = { ...((await prevInfo(sb, 'vf-fc')).noid || {}) };   /* { 'μοντέλο:ομάδα': { since, n } }: μένει όπως ήταν όσο η ομάδα δεν ξαναζητήθηκε ή απέτυχε για άλλο λόγο (π.χ. 503) */
   for (const m of order) {
     if (left() < MIN_LEFT) { res.models[m.code] = 'later'; errs++; continue; }   /* ό,τι δεν πρόλαβε δεν είναι καθαρή επιτυχία */
     try {
@@ -248,7 +248,7 @@ export async function taskFc(env, F, now) {
         if (api === 'f' && !endMs) { res.models[m.code] = 'meta noend'; errs++; continue; }
       }
       if (!synced) { await syncRef(sb); synced = true; }
-      const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || []; let idBad = false, idOk = false;
+      const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [];
       for (const g of groups(m)) {
         if (left() < MIN_LEFT) { err.push('time'); break; }
         let r; try { r = await grab(F, fcUrl(m, g, api, key, now, runMs, env.SR_HOST), null, Math.min(T_FC, left())); } catch (e) { err.push(g.sel + ' net'); continue; }
@@ -257,8 +257,11 @@ export async function taskFc(env, F, now) {
         if (arr.length !== g.pts.length) { err.push(g.sel + ' count'); continue; }
         /* πολλά σημεία: το API αριθμεί κάθε απάντηση (location_id· στην πρώτη μπορεί να λείπει). Χωρίς πλήρη, σωστή αρίθμηση δεν ξέρουμε ποια
            απάντηση είναι ποιου σημείου (δύο γειτονικά σημεία δεν ξεχωρίζουν από το κελί) → η ομάδα απορρίπτεται και ξαναζητείται. */
-        if (arr.length > 1 && arr.some((x, i) => !x || (i ? x.location_id !== i : x.location_id != null && x.location_id !== 0))) { const o = arr.some(x => x && x.location_id != null); if (!o) idBad = true; err.push(g.sel + (o ? ' order' : ' noid')); continue; }
-        if (arr.length > 1) idOk = true;
+        if (arr.length > 1 && arr.some((x, i) => !x || (i ? x.location_id !== i : x.location_id != null && x.location_id !== 0))) { const o = arr.some(x => x && x.location_id != null), k = m.code + ':' + g.sel;
+          /* «noid» (ο πάροχος δεν αριθμεί τις απαντήσεις): μετριέται ανά μοντέλο ΚΑΙ ομάδα σημείων, από εκτέλεση σε εκτέλεση */
+          if (!o) noid[k] = { since: noid[k] && noid[k].since || iso(now), n: (noid[k] && +noid[k].n || 0) + 1 };
+          err.push(g.sel + (o ? ' order' : ' noid')); continue; }
+        if (arr.length > 1) delete noid[m.code + ':' + g.sel];   /* σβήνει ΜΟΝΟ όταν η ίδια ομάδα του ίδιου μοντέλου δώσει σωστή αρίθμηση */
         g.pts.forEach((p, i) => {
           const q = rowsFor(m, p, arr[i], runMs, stepH, endMs); if (q.bad) { miss.push(p.id + ':' + q.bad); return; }
           if (!q.has) { if (q.why === 'empty' && known.includes(p.id)) nocover.push(p.id); else miss.push(p.id + ':' + q.why); }
@@ -266,9 +269,6 @@ export async function taskFc(env, F, now) {
           for (const x of q.rows) rows.push({ ...x, cell_lat: cl, cell_lon: co, cell_sel: g.sel, api, retrieved_utc: at });
         });
       }
-      /* «noid» (ο πάροχος δεν αριθμεί τις απαντήσεις): μετριέται ανά μοντέλο, από εκτέλεση σε εκτέλεση. Σβήνει μόνο όταν το ίδιο μοντέλο
-         ξαναδώσει σωστή αρίθμηση· όσο το μοντέλο δεν ζητείται (wait / have / gave up) ο μετρητής μένει όπως ήταν. */
-      if (idBad) noid[m.code] = { since: noid[m.code] && noid[m.code].since || iso(now), n: (noid[m.code] && +noid[m.code].n || 0) + 1 }; else if (idOk) delete noid[m.code];
       if (api === 'f' && m.mode !== 'product') {   /* το run δεν πρέπει να άλλαξε όσο κατεβάζαμε */
         const again = await meta(m).catch(() => null);
         if (!again || again.last_run_initialisation_time !== mj0.last_run_initialisation_time || again.last_run_availability_time !== mj0.last_run_availability_time || again.data_end_time !== mj0.data_end_time) { res.models[m.code] = 'changed'; errs++; continue; }
@@ -307,10 +307,10 @@ const hpa = v => (typeof v === 'number' && v >= 940 && v <= 1070 ? scale(v, 10) 
 /* "2026-12-20 12:54:10" ή ISO, πάντα UTC → ms· ό,τι δεν διαβάζεται → NaN */
 const utcMs = v => { const s = typeof v === 'string' ? v.trim() : ''; return s ? Date.parse(s.replace(' ', 'T') + (/Z$|[+-]\d\d:?\d\d$/.test(s) ? '' : 'Z')) : NaN; };
 /* METAR: ώρα παρατήρησης (obsTime) χωριστά από την ώρα αναφοράς και από την ώρα που το παρέλαβε ο πάροχος (receiptTime → receipt_utc: πότε
-   ήταν πραγματικά διαθέσιμο· ώρα στο μέλλον ως προς τη λήψη μας = άκυρη → null)· VRB = μεταβλητή διεύθυνση (όχι 0°)· χωρίς ριπή στο δελτίο = null
+   ήταν πραγματικά διαθέσιμο· ορίζει και τη σειρά των διορθώσεων, άρα ώρα ΜΕΤΑ τη λήψη μας, έστω και λίγο, = άκυρη → null, και μετριέται)· VRB = μεταβλητή διεύθυνση (όχι 0°)· χωρίς ριπή στο δελτίο = null
    (ΔΕΝ είναι «μηδενική ριπή»)· πίεση: slp αν υπάρχει, αλλιώς QNH (altim), με τον τύπο της· κρατιέται και το ακατέργαστο δελτίο. */
 export function metarRows(raw, now) {
-  const rows = [], st = [];
+  const rows = [], st = []; let rcFuture = 0;
   for (const m of Array.isArray(raw) ? raw : []) {
     const id = String(m && m.icaoId || ''); if (!METAR_IDS.includes(id)) continue;
     const rs = m.reportTime ? String(m.reportTime) : '', rep = utcMs(rs), rc = utcMs(m.receiptTime);
@@ -320,10 +320,10 @@ export function metarRows(raw, now) {
     const vrb = String(m.wdir).toUpperCase() === 'VRB', slp = hpa(m.slp), qnh = hpa(m.altim), rawOb = typeof m.rawOb === 'string' ? m.rawOb.slice(0, 400) : null;
     rows.push({ station: id, t: iso(t), src: 'METAR', sensor: '', is_cor: /\sCOR\s/.test(' ' + (rawOb || '') + ' '), rtype: /^SPECI\b/.test(rawOb || '') || m.metarType === 'SPECI' ? 'SPECI' : 'METAR', ws, wd: vrb ? null : scale(m.wdir, 1), wd_vrb: vrb,
       wg: scale(m.wgst, 10), pres: slp != null ? slp : qnh, pres_type: slp != null ? 'slp' : qnh != null ? 'qnh' : null, report_utc: Number.isFinite(rep) ? iso(rep) : null,
-      receipt_utc: Number.isFinite(rc) && rc <= now + FUTURE_OBS_MS ? iso(rc) : null, raw: rawOb, retrieved_utc: iso(now) });
+      receipt_utc: Number.isFinite(rc) && rc <= now ? iso(rc) : null, raw: rawOb, retrieved_utc: iso(now) }); if (rc > now) rcFuture++;
     if (Number.isFinite(m.lat) && Number.isFinite(m.lon)) st.push({ code: id, src: 'METAR', name: m.name || id, lat: m.lat, lon: m.lon, elev: Number.isFinite(m.elev) ? m.elev : null });
   }
-  return { rows, st };
+  return { rows, st, rcFuture };
 }
 /* Τμήμα Μετεωρολογίας: άνεμος 10 m (όχι 2 m) ΑΝΑ ΑΙΣΘΗΤΗΡΑ: «Wind Speed (10m) at Runway 22» → sensor «RUNWAY 22», ώστε ταχύτητα και
    διεύθυνση να ζευγαρώνουν από τον ίδιο αισθητήρα, όποια κι αν είναι η σειρά στο XML. Χωρίς όνομα αισθητήρα → sensor ''.
@@ -373,7 +373,7 @@ export async function taskObs(env, F, now) {
     /* lag: πόσοι σταθμοί της πηγής έχουν ως πιο πρόσφατη μέτρηση κάτι παλιό (ο σταθμός «απαντά», αλλά με την ίδια παλιά μέτρηση) */
     const newest = new Map(); for (const x of r) { const t = Date.parse(x.t); if (!(newest.get(x.station) >= t)) newest.set(x.station, t); }
     res.lag[names[i]] = [...newest.values()].filter(t => now - t > LAG_MS[names[i]]).length;
-    rows = rows.concat(r); st = st.concat(g.v.st); });
+    rows = rows.concat(r); st = st.concat(g.v.st); if (g.v.rcFuture) res.rc_future = g.v.rcFuture; });
   res.n = rows.length; res.failed = okN === 0;
   if (rows.length) {
     /* μία γραμμή ανά σταθμό/ώρα/πηγή/αισθητήρα· η πρώτη παραλαβή μένει· μόνο διορθωμένο δελτίο (COR) αντικαθιστά, ποτέ το αντίστροφο (στη βάση).
@@ -383,12 +383,14 @@ export async function taskObs(env, F, now) {
     for (const x of st) { const k = x.code + '|' + x.src; if (has.has(k) && !seen.has(k)) seen.set(k, x); }
     const out = await sb('rpc/vf_store_obs', { method: 'POST', body: JSON.stringify({ p: { rows, stations: [...seen.values()], at: iso(now) } }) }); res.stored = out && out.inserted; res.corrected = out && out.corrected;
     if (out && Array.isArray(out.moved) && out.moved.length) res.moved = out.moved.slice(0, 10);
+    /* διορθώσεις που είδαμε αλλά δεν έγιναν ενεργές (held: πληροφορία)· capped = μέτρηση που εξάντλησε το όριο διορθώσεων (όχι καθαρή εκτέλεση) */
+    if (out && +out.held > 0) res.cor_held = +out.held; if (out && +out.capped > 0) res.cor_capped = +out.capped;
     /* πηγή που έδωσε μετρήσεις αλλά καμία ΝΕΑ: μετρητής συνεχόμενων εκτελέσεων. Πηγή με σφάλμα κρατά τον μετρητή της (το σφάλμα φαίνεται αλλού).
        Χρειάζεται το by_src της βάσης (sql …-p2)· χωρίς αυτό δεν μετριέται τίποτα. */
     if (out && out.by_src && typeof out.by_src === 'object') for (const n of live) quiet[n] = +out.by_src[n] > 0 ? 0 : (+quiet[n] || 0) + 1;
   }
   res.quiet = quiet; const stuck = names.filter(n => +quiet[n] >= QUIET_MAX[n]); if (stuck.length) res.stuck = stuck;
-  await note(sb, 'vf-obs', now, okN === names.length && !res.moved && !stuck.length, res);
+  await note(sb, 'vf-obs', now, okN === names.length && !res.moved && !stuck.length && !res.cor_capped, res);
   return res;
 }
 

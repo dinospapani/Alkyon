@@ -1,6 +1,7 @@
 -- Alkyon · αναίρεση του sql/2026-12-21-wave-verif-p2.sql (m-wave-p2). ΠΡΩΤΑ γύρισε τον συλλέκτη στο vf5 (edge-deploy, sha b5b4788).
--- Επαναφέρει τη vf_store_obs ΑΚΡΙΒΩΣ όπως είναι στο sql/2026-12-20-wave-verif.sql και μετά σβήνει τις τέσσερις νέες στήλες
--- (χάνονται μόνο receipt_utc / rep / cor_n / hist· καμία μέτρηση δεν σβήνεται). Τρέχει με ασφάλεια και δεύτερη φορά.
+-- Επαναφέρει ΜΟΝΟ τη vf_store_obs, ΑΚΡΙΒΩΣ όπως είναι στο sql/2026-12-20-wave-verif.sql. Τρέχει με ασφάλεια και δεύτερη φορά.
+-- ΟΙ ΤΕΣΣΕΡΙΣ ΝΕΕΣ ΣΤΗΛΕΣ ΜΕΝΟΥΝ (receipt_utc, rep, cor_n, hist): έχουν ιστορικό διορθώσεων που δεν ξαναβρίσκεται, και δεν ενοχλούν την παλιά
+-- συνάρτηση ούτε τον vf5. Δεν σβήνεται καμία μέτρηση και κανένα πεδίο. Αφαίρεση στηλών μόνο με το χέρι, αφού πρώτα εξαχθεί και ελεγχθεί το ιστορικό.
 create or replace function public.vf_store_obs(p jsonb) returns jsonb language plpgsql security definer set search_path = public, pg_catalog as $$
 declare ins int := 0; cor int := 0; locs jsonb := '{}'::jsonb; moved jsonb := '[]'::jsonb; s record; l smallint;
 begin
@@ -35,7 +36,3 @@ end $$;
 
 revoke all on function public.vf_store_obs(jsonb) from public, anon, authenticated;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'service_role') then grant execute on function public.vf_store_obs(jsonb) to service_role; end if; end $$;
-alter table if exists public.vf_obs drop column if exists hist;
-alter table if exists public.vf_obs drop column if exists cor_n;
-alter table if exists public.vf_obs drop column if exists rep;
-alter table if exists public.vf_obs drop column if exists receipt_utc;
