@@ -6,7 +6,39 @@
   32.8,
   12.4
  ],
- "scenes": 14,
- "atl24_points": 0,
- "pass": false
+ "scenes": 20,
+ "atl24_points": 6169,
+ "model": "stumpf",
+ "coef": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "m1": 0.0,
+ "m0": 0.0,
+ "train": 0,
+ "test": 0,
+ "rmse": NaN,
+ "bias": NaN,
+ "mae": NaN,
+ "by_depth": {},
+ "pass": false,
+ "seen_cells": 0,
+ "depth_cells": 0,
+ "seconds": 519,
+ "shape": [
+  1711,
+  1917
+ ],
+ "transform": [
+  10.0,
+  0.0,
+  237360.0,
+  0.0,
+  -10.0,
+  3632590.0
+ ],
+ "crs": "EPSG:32633"
 }

@@ -756,18 +756,18 @@
 "why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "ly_32p50_14p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.4,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p50_14p40": {
-"rmse": null,
+"rmse": 2.39,
 "st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.39 > 2 m"
 },
 "ly_32p50_20p40": {
 "rmse": null,
@@ -798,269 +798,269 @@
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "ly_32p65_11p40": {
-"rmse": null,
+"rmse": NaN,
 "st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_12p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_12p40": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_12p60": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_13p40": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_13p60": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T01:03:08Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_13p80": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_14p00": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_14p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_20p80": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_21p00": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
-},
-"ly_32p65_21p20": {
-"rmse": 2.32,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "RMSE 2.32 > 2 m"
-},
-"ly_32p65_21p40": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
 "why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
-"ly_32p65_22p40": {
-"rmse": null,
+"ly_32p65_12p20": {
+"rmse": NaN,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"ly_32p65_12p40": {
+"rmse": 2.34,
+"st": "fail",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.34 > 2 m"
+},
+"ly_32p65_12p60": {
+"rmse": 1.24,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_13p40": {
+"rmse": 1.38,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_13p60": {
+"rmse": 1.2,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_13p80": {
+"rmse": 1.07,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_14p00": {
+"rmse": 2.35,
+"st": "fail",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.35 > 2 m"
+},
+"ly_32p65_14p20": {
+"rmse": 2.57,
+"st": "fail",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.57 > 2 m"
+},
+"ly_32p65_20p80": {
+"rmse": 3.33,
+"st": "fail",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 3.33 > 2 m"
+},
+"ly_32p65_21p00": {
+"rmse": 2.04,
+"st": "fail",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.04 > 2 m"
+},
+"ly_32p65_21p20": {
+"rmse": 1.45,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_21p40": {
+"rmse": 0.93,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
+},
+"ly_32p65_22p40": {
+"rmse": 0.99,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p65_22p60": {
-"rmse": null,
+"rmse": 2.93,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.93 > 2 m"
 },
 "ly_32p65_22p80": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.84,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p65_23p00": {
-"rmse": null,
+"rmse": 3.54,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 3.54 > 2 m"
 },
 "ly_32p80_11p40": {
-"rmse": null,
+"rmse": NaN,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "ly_32p80_11p80": {
-"rmse": null,
+"rmse": NaN,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "ly_32p80_12p00": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.84,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p80_12p20": {
-"rmse": null,
+"rmse": 2.77,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.77 > 2 m"
 },
 "ly_32p80_12p40": {
-"rmse": null,
+"rmse": 2.54,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.54 > 2 m"
 },
 "ly_32p80_12p80": {
-"rmse": null,
+"rmse": 2.46,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.46 > 2 m"
 },
 "ly_32p80_13p00": {
-"rmse": null,
+"rmse": 3.02,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 3.02 > 2 m"
 },
 "ly_32p80_13p20": {
-"rmse": null,
+"rmse": 2.53,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.53 > 2 m"
 },
 "ly_32p80_13p40": {
-"rmse": null,
+"rmse": 3.02,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 3.02 > 2 m"
 },
 "ly_32p80_21p40": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.35,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p80_21p60": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.29,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p80_21p80": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.62,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p80_22p00": {
-"rmse": null,
+"rmse": 2.06,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.06 > 2 m"
 },
 "ly_32p80_22p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.55,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p80_22p40": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.85,
+"st": "pass",
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": null
 },
 "ly_32p95_11p20": {
-"rmse": null,
+"rmse": NaN,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
 "ly_32p95_11p40": {
-"rmse": null,
+"rmse": 2.9,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.9 > 2 m"
 },
 "ly_32p95_11p60": {
-"rmse": null,
+"rmse": 2.38,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.38 > 2 m"
 },
 "ly_32p95_11p80": {
-"rmse": null,
+"rmse": 2.46,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.46 > 2 m"
 },
 "ly_32p95_12p00": {
-"rmse": null,
+"rmse": 3.37,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 3.37 > 2 m"
 },
 "ly_33p10_11p60": {
-"rmse": null,
+"rmse": 2.13,
 "st": "fail",
-"t": "2026-12-18T02:37:40Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T15:01:06Z",
+"try": 2,
+"why": "RMSE 2.13 > 2 m"
 }
 }
