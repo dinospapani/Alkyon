@@ -116,6 +116,10 @@ def M():
         cork=mat('cork', (0.95, 0.62, 0.08), 0.0, 0.5),
         wire=mat('wire', (0.08, 0.20, 0.12), 0.2, 0.4, coat=0.5),
         mono=mat('mono', (0.52, 0.58, 0.62), 0.0, 0.3),
+        wicker=mat('wicker', (0.36, 0.24, 0.11), 0.0, 0.75),
+        foam=mat('foam', (0.20, 0.21, 0.22), 0.0, 0.85),
+        mainl=mat('mainl', (0.10, 0.17, 0.27), 0.0, 0.7),
+        wickerd=mat('wickerd', (0.25, 0.16, 0.07), 0.0, 0.8),
     )
 
 # ---------- αντικείμενα (μήκη σε «μονάδες»· x = κατά μήκος) ----------
@@ -238,20 +242,50 @@ def hook(name, base, m, s=1.0):
     setmat(bpy.context.object, m['bright'])
 
 def ll(m):
-    X0, X1 = (-0.85, 0.85) if SQUARE else (-1.55, 1.55)
-    main = [(x, 0.05 * math.sin(x * 1.7), 0.42 - 0.10 * (1 - (x / 1.6) ** 2)) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
-    tube('main', main, 0.022, m['rope'])
-    n = 3 if SQUARE else 4  # agent P1: λιγότερα, πιο χοντρά παράμαλλα — διαβάζονται στα ~80 px
+    """m-tk-art-ll2 (ChatGPT P2): παραγάδι στο κοφίνι — τυλιγμένη μάνα μέσα, αγκίστρια καρφωμένα στον φελλό του χείλους, σημαδούρα δίπλα."""
+    R0, R1, H, NS = 0.60, 0.74, 0.42, 64
+    vs, fs = [], []
+    for j in range(7):
+        t = j / 6; r = R0 + (R1 - R0) * t
+        for i in range(NS):
+            a = 2 * math.pi * i / NS; vs.append((r * math.cos(a), r * math.sin(a), H * t))
+    for j in range(6):
+        for i in range(NS):
+            a, b = j * NS + i, j * NS + (i + 1) % NS; fs.append([a, b, b + NS, a + NS])
+    c = len(vs); vs.append((0, 0, 0)); fs += [[c, (i + 1) % NS, i] for i in range(NS)]
+    me = bpy.data.meshes.new('tub'); me.from_pydata(vs, [], fs); me.update()
+    o = bpy.data.objects.new('tub', me); bpy.context.collection.objects.link(o); setmat(o, m['wicker'])
+    md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = 0.03; smooth(o)
+    for k in range(1, 6):  # πλέξη: οριζόντιες βέργες
+        t = k / 6; bpy.ops.mesh.primitive_torus_add(location=(0, 0, H * t), major_radius=R0 + (R1 - R0) * t + 0.012, minor_radius=0.014, major_segments=72)
+        smooth(setmat(bpy.context.object, m['wickerd']))
+    # φελλός στο χείλος
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, H + 0.01), major_radius=R1, minor_radius=0.05, major_segments=72)
+    smooth(setmat(bpy.context.object, m['foam']))  # agent P2: σκούρο αφρώδες χείλος, όχι λαμπερό κίτρινο
+    # μάνα τυλιγμένη μέσα (σπείρα, λίγες στρώσεις)
+    for layer in range(3):
+        z = 0.20 + layer * 0.045; pts = []
+        for i in range(160):
+            t = i / 159; a = t * 2 * math.pi * 4.5 + layer; r = 0.20 + (R0 - 0.06 - 0.20) * t
+            pts.append((r * math.cos(a), r * math.sin(a), z + 0.01 * math.sin(a * 3)))
+        tube('coil%d' % layer, pts, 0.022, m['mainl'], res=4)
+    ellip('hub', (0, 0, 0.24), (0.2, 0.2, 0.03), m['wickerd'])  # agent P3: κρύβει τις άκρες της σπείρας στο κέντρο
+    # αγκίστρια στον φελλό, κρέμονται έξω από το μπροστινό χείλος
+    n = 3 if SQUARE else 4  # agent P2: λιγότερα, μεγαλύτερα αγκίστρια που διαβάζονται στα ~80 px
     for i in range(n):
-        x = X0 + 0.35 + i * (X1 - X0 - 0.7) / (n - 1); z0 = 0.42 - 0.10 * (1 - (x / 1.6) ** 2); y0 = 0.05 * math.sin(x * 1.7)
-        cyl('clip%d' % i, (x, y0, z0 + 0.01), (x, y0, z0 - 0.07), 0.016, m['dsteel'], 12)
-        L = 0.55 + 0.04 * ((i * 7) % 3); dx = 0.05 * math.sin(i * 1.3)
-        tube('sn%d' % i, [(x, y0, z0 - 0.07), (x + dx, y0, z0 - 0.07 - L * 0.5), (x + dx * 1.5, y0, z0 - 0.07 - L)], 0.016 if SQUARE else 0.013, m['mono'], res=10)
-        hook('h%d' % i, (x + dx * 1.5, y0, z0 - 0.07 - L), m, 1.6 if SQUARE else 1.35)
-    # σημαδούρα στην αρχή
-    tube('buoyl', [(X0, main[0][1], main[0][2]), (X0 - 0.12, 0, 0.75), (X0 - 0.18, 0, 1.0)], 0.014, m['rope'])
-    ellip('buoy', (X0 - 0.18, 0, 1.12), (0.16, 0.16, 0.16), m['orange'])
-    return dict(cam=((0.6, -4.6, 1.3), (0, 0, 0)), rotz=math.radians(-12), tilt=math.radians(4))
+        a = math.radians(-90 + (i - (n - 1) / 2) * (34 if SQUARE else 27))
+        x, y = (R1 + 0.06) * math.cos(a), (R1 + 0.06) * math.sin(a)
+        hook('h%d' % i, (x, y, H + 0.02), m, 1.85 if SQUARE else 1.7)
+        ci, si = math.cos(a), math.sin(a)  # παράμαλλο: από το μάτι, πάνω από τον φελλό, μέσα στο κοφίνι
+        tube('sn%d' % i, [(x, y, H + 0.03), (R1 * ci, R1 * si, H + 0.09), ((R0 - 0.1) * ci, (R0 - 0.1) * si, H - 0.02), ((R0 - 0.22) * ci, (R0 - 0.22) * si, 0.30)], 0.008, m['mono'], res=8)
+    # η άκρη της μάνας βγαίνει προς τη σημαδούρα
+    if SQUARE:  # τετράγωνη κάρτα: σημαδούρα πίσω δεξιά, να μη φαρδαίνει η εικόνα
+        tube('lead', [(R0 * 0.6, 0.35, 0.30), (R1 * 0.7, R1 * 0.7, H + 0.08), (R1 * 0.8, R1 * 0.9, H + 0.25)], 0.016, m['mainl'])
+        ellip('buoy', (R1 * 0.82, R1 * 0.95, H + 0.38), (0.15, 0.15, 0.15), m['orange'])
+    else:
+        tube('lead', [(R0 * 0.8, 0.1, 0.30), (R1, 0.15, H + 0.08), (R1 + 0.25, 0.2, 0.35), (R1 + 0.45, 0.15, 0.30)], 0.016, m['mainl'])
+        ellip('buoy', (R1 + 0.55, 0.12, 0.34), (0.17, 0.17, 0.17), m['orange'])
+    return dict(cam=((0.5, -3.2, 2.4), (0, 0, 0.2)), rotz=math.radians(-8), tilt=0)
 
 def trap(m):
     R, A, B, NS, NR = 0.55, -0.85, 0.85, 40, 15
