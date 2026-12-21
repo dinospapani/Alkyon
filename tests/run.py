@@ -5815,6 +5815,11 @@ with sync_playwright() as p:
           /* το ίδιο δίχτυ δεν ρίχνεται δεύτερη φορά όσο είναι στο νερό */
           s=await openNew(); const b1=s.querySelector('.gpk[data-id="'+id1+'"]'); o.busy=[b1.getAttribute('aria-disabled'), /στο νερό|in the water/.test(b1.textContent)]; b1.click(); await W(600); o.busy.push(G().length, !!document.querySelector('.sheet.on .gpick'));
           /* κλουβί: κανένα καταχωρισμένο → χωρίς ερώτηση· B.gearStart */
+          /* ChatGPT P1: απευθείας B.gearStart με id εργαλείου που είναι στο νερό, και διπλή κλήση → καμία δεύτερη ρίψη */
+          AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearStart('net',id1); AK.gearStart('net',id1); await W(1500); o.dbl=[G().length, G().filter(x=>x.tkg===id1).length];
+          /* ChatGPT P1: μετονομασία / αλλαγή στοιχείων / διαγραφή του κομματιού δεν αλλάζει το στιγμιότυπο της ρίψης */
+          const t1=AK.store.raw('tackle').find(x=>x.id===id1); AK.store.save('tackle',Object.assign({},t1,{name:'ΑΛΛΟ',len:999})); await W(300); const a1=JSON.stringify(G()[0].tkgs);
+          AK.store.remove&&AK.store.remove('tackle',id1); await W(300); o.hist=[a1, JSON.stringify(G()[0].tkgs), G()[0].name, G()[0].tkg===id1];
           o.gs=[AK.gearStart('zzz'), typeof AK.gearStart, AK.gearTkBusy(id1), AK.gearTkBusy(id2)];
           return o; }""",[r['ids'][0],r['ids'][1],r['ids'][2]])
         r.update(r2 or {})
@@ -5823,6 +5828,8 @@ with sync_playwright() as p:
         check('m-gear-pick ('+_lg+'): με 2 δίχτυα → «Ποιο ρίχνεις;»: ★ πρώτο με «250 m · μάτι 28 mm · ύψος 1,5 m», Απλάδι, «Χωρίς καταχωρισμένο» (≥44px, χωράνε στα 360)', r and r['pick'][0] is True and [x[0] for x in r['pick'][1]]==['n1','n2',''] and 'Μανωμένο 250' in r['pick'][1][0][1] and '250 m' in r['pick'][1][0][1] and '28 mm' in r['pick'][1][0][1] and all(x[2] and x[3] for x in r['pick'][1]) and (_el or not __import__('re').search('[α-ωΑ-Ω]',r['pick'][2].replace('Μανωμένο 250','').replace('Απλάδι',''))), r and r['pick'])
         check('m-gear-pick ('+_lg+'): επιλογή → η ρίψη κρατά tkg + στιγμιότυπο tkgs (όνομα, μήκος, μάτι, ύψος, είδος) και παίρνει το όνομα του διχτυού', r and r['set'][0]==1 and r['set'][1] is True and r['set'][2]=={'name':'Μανωμένο 250','len':250,'mesh':28,'ht':1.5,'nk':'tram'} and r['set'][3]=='Μανωμένο 250' and r['set'][4]=='net' and r['set'][5]=='setting', r and r['set'])
         check('m-gear-pick ('+_lg+'): το ίδιο δίχτυ όσο είναι στο νερό → «στο νερό», το πάτημα δεν ξεκινά δεύτερη ρίψη· «Χωρίς καταχωρισμένο» → ρίψη χωρίς tkg με το παλιό όνομα', r and r['busy']==['true',True,1,True] and r['none'][0]==1 and r['none'][1] is True, r and [r['busy'],r['none']])
+        _sn='{"name":"Μανωμένο 250","len":250,"mesh":28,"ht":1.5,"nk":"tram"}'
+        check('m-gear-pick ('+_lg+') ChatGPT P1: B.gearStart με id εργαλείου που είναι ήδη στο νερό, δύο φορές στη σειρά → καμία νέα ρίψη· μετονομασία/αλλαγή/διαγραφή του κομματιού δεν αλλάζει το tkgs ούτε το όνομα της ρίψης', r and r['dbl']==[1,1] and r['hist'][0]==_sn and r['hist'][1]==_sn and r['hist'][2]=='Μανωμένο 250' and r['hist'][3] is True, r and [r['dbl'],r['hist']])
         check('m-gear-pick ('+_lg+'): B.gearStart υπάρχει, άγνωστος τύπος → false· B.gearTkBusy σωστό', r and r['gs']==[False,'function',True,False], r and r['gs'])
         check('m-gear-pick ('+_lg+'): χωρίς σφάλματα JS', not pg._errs and not _e1, [_e1,pg._errs]); c.close()
 

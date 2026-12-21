@@ -13,7 +13,9 @@ test('Η ρίψη κρατά tkg + στιγμιότυπο tkgs με τα πεδ�
 });
 test('Ένα εργαλείο δεν έχει δύο ενεργές ρίψεις: το φύλλο δεν το ξεκινά και το startSet/haulNew το αγνοούν', () => {
   assert.match(s, /function tkBusy\(id\)\{ return !!id&&G\(\)\.items\.some\(function\(i\)\{ return i\.tkg===id&&\(i\.state==='setting'\|\|i\.state==='hauling'\|\|i\.state==='out'\); \}\); \}/);
-  assert.equal((s.match(/if\(tk&&tkBusy\(tk\.id\)\) tk=null;/g) || []).length, 2);
+  assert.equal((s.match(/if\(tk&&tkBusy\(tk\.id\)\)\{ delete tkPend\[tk\.id\]; return; \}/g) || []).length, 2);
+  assert.match(s, /function startSet\(type,tk\)\{ if\(!tkFree\(tk\)\) return;/); assert.match(s, /function haulNew\(type,tk\)\{ if\(!tkFree\(tk\)\) return;/);
+  assert.match(s, /if\(tkBusy\(tk\.id\)\|\|tkPend\[tk\.id\]\)\{ B\.toast\(/, 'διπλό πάτημα / απευθείας κλήση με id');
 });
 test('B.gearStart(τύπος[, id]) και B.gearTkBusy υπάρχουν· άγνωστος τύπος → false', () => {
   assert.match(s, /B\.gearStart=function\(type,tkId\)\{ if\(!TYPES\[type\]\) return false;/); assert.match(s, /B\.gearTkBusy=tkBusy;/);
