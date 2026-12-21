@@ -1667,6 +1667,14 @@ with sync_playwright() as p:
     check('Εικόνες 3D: όλα τα τεχνητά έχουν εικόνα, βάφονται (μωβ, ροζ/ασημί, holo, glow), εξοπλισμός σε φυσικά χρώματα, νήμα στο χρώμα του, όλα τα αρχεία υπάρχουν (1.14.120)',
           not r['lures'] and '#7b4bb7' in r['p1'] and '#ff6fae' in r['p2'] and '#c0c6cc' in r['p2'] and 'linear-gradient' in r['holo'] and 'tk3 glow' in r['glow'] and not r['gear']
           and '#f5d33a' in r['lineCol'] and 'tk3 fix' in r['fixRod'] and r['n']>=35 and not r['miss'] and not pg._errs, [r,pg._errs])
+    # m-tk-art-gear (Dinos 21/12 18:56): εικόνες 3D για δίχτυ / παραγάδι / κλουβί (σταθερές, όχι βαμμένες) + τετράγωνες για τις κάρτες «Είδος»
+    r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, K=AK.tkKindArt, o={};
+      o.g=['net','ll','trap'].map(t=>{ const s=A(t,'',null)||''; return /tk3 fix/.test(s)&&s.indexOf('g-'+t+'.webp')>0; });
+      o.k=['net','ll','trap'].map(t=>{ const s=(K&&K(t))||''; return /tk3 k fix/.test(s)&&s.indexOf('k-'+t+'.webp')>0; });
+      o.load=[]; for(const f of ['g-net','g-ll','g-trap','k-net','k-ll','k-trap']){ const im=new Image(); im.src='../img/tk3/'+f+'.webp'; try{ await im.decode(); o.load.push(im.naturalWidth); }catch(e){ o.load.push(0); } }
+      return o; }""")
+    check('m-tk-art-gear: δίχτυ / παραγάδι / κλουβί με εικόνα 3D (σταθερή) στις κάρτες και τετράγωνη στο «Είδος», όλα τα αρχεία φορτώνουν',
+          r['g']==[True]*3 and r['k']==[True]*3 and r['load']==[480,480,480,420,420,420] and not pg._errs, [r,pg._errs])
     # lure-glow (1.14.149): ίδιο χρώμα πλάτη/κοιλιά → .same (ένωση μασκών, χωρίς γραμμή στη ραφή)· χάντρες glow αδιαφανείς· LED χωρίς κυανό φωτοστέφανο
     r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, o={}; o.same=[A('lure','minnow',['glow','glow']), A('lure','jig',['pink','pink'])].map(s=>/class="tk3[^"]*\\bsame\\b/.test(s)); o.diff=/\\bsame\\b/.test(A('lure','minnow',['pink','silver']));
       const el=document.createElement('div'); el.innerHTML=A('lure','minnow',['glow','glow']); document.body.append(el); const i=el.querySelector('.tk3 i'); o.mask=(getComputedStyle(i).webkitMaskImage||getComputedStyle(i).maskImage||'').split('url(').length-1; el.remove();

@@ -108,6 +108,12 @@ def M():
         dyneema=mat('dyneema', (0.86, 0.86, 0.82), 0.0, 0.7),
         orange=mat('orange', (0.95, 0.42, 0.05), 0.0, 0.5),
         bright=mat('bright', (0.86, 0.87, 0.89), 1.0, 0.12),
+        nylon=mat('nylon', (0.62, 0.70, 0.66), 0.0, 0.45),
+        rope=mat('rope', (0.10, 0.22, 0.42), 0.0, 0.8),
+        lead=mat('lead', (0.30, 0.31, 0.33), 0.6, 0.45),
+        cork=mat('cork', (0.95, 0.62, 0.08), 0.0, 0.5),
+        wire=mat('wire', (0.08, 0.20, 0.12), 0.2, 0.4, coat=0.5),
+        mono=mat('mono', (0.80, 0.84, 0.86), 0.0, 0.3),
     )
 
 # ---------- αντικείμενα (μήκη σε «μονάδες»· x = κατά μήκος) ----------
@@ -186,6 +192,97 @@ def knife(m):
         if o.name.startswith(('blade', 'ser', 'handle', 'edge')): o.location = (0, 0, 0)
     return dict(cam=((0.9, -3.0, 2.0), (0.2, 0, 0)), rotz=math.radians(-20), tilt=math.radians(16))
 
+
+# ---------- m-tk-art-gear (21/12/2026): δίχτυ, παραγάδι, κλουβί ----------
+def ellip(name, loc, r, m):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, location=loc); o = bpy.context.object; o.name = name
+    o.scale = r; bpy.ops.object.transform_apply(scale=True); return smooth(setmat(o, m))
+
+def wiremesh(name, vs, fs, th, m):
+    me = bpy.data.meshes.new(name); me.from_pydata(vs, [], fs); me.update()
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); setmat(o, m)
+    md = o.modifiers.new('w', 'WIREFRAME'); md.thickness = th; md.use_even_offset = True; md.use_replace = True
+    return smooth(o)
+
+def net(m):
+    X0, X1, ZB, ZT = (-0.8, 0.8, -0.55, 0.55) if SQUARE else (-1.5, 1.5, -0.55, 0.55)  # τετράγωνη: πιο κοντό κομμάτι, να γεμίζει την κάρτα
+    wave = lambda x, z: 0.10 * math.sin(x * 2.1) + 0.04 * math.sin(z * 4 + x)
+    sag = lambda x: -0.06 * (1 - (x / 1.6) ** 2)
+    H = ZT - ZB; step = 0.2
+    # μάτια διχτυού: διαγώνιες κλωστές προς τις δύο μεριές
+    k = 0; x = X0 - H
+    while x < X1:
+        for dr in (1, -1):
+            pts = []
+            for i in range(9):
+                t = i / 8; xx = x + t * H if dr > 0 else x + H - t * H; zz = ZB + t * H
+                if X0 <= xx <= X1: pts.append((xx, wave(xx, zz), zz + sag(xx) * (zz - ZB) / H))
+            if len(pts) > 1: tube('m%d' % k, pts, 0.013 if SQUARE else 0.010, m['nylon'], res=8); k += 1
+        x += step
+    # πάνω σχοινί με φελλούς, κάτω σχοινί με μολύβια
+    top = [(x, wave(x, ZT), ZT + sag(x)) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
+    bot = [(x, wave(x, ZB), ZB) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
+    tube('top', top, 0.022, m['rope']); tube('bot', bot, 0.026, m['rope'])
+    for i, (x, y, z) in enumerate(top[1:-1:2]): ellip('f%d' % i, (x, y, z), (0.085, 0.07, 0.06) if SQUARE else (0.13, 0.09, 0.075), m['cork'])
+    for i, (x, y, z) in enumerate(bot[1:-1:2]): ellip('s%d' % i, (x, y, z), (0.06, 0.04, 0.04), m['lead'])
+    return dict(cam=((0.6, -4.6, 1.2), (0, 0, 0)), rotz=math.radians(-12), tilt=math.radians(6))
+
+def hook(name, base, m, s=1.0):
+    bx, by, bz = base
+    tube(name, [(bx, by, bz), (bx, by, bz - 0.20 * s), (bx + 0.035 * s, by, bz - 0.27 * s), (bx + 0.095 * s, by, bz - 0.22 * s), (bx + 0.10 * s, by, bz - 0.13 * s)], 0.011 * s, m['bright'], res=16)
+    cone(name + 'p', (bx + 0.10 * s, by, bz - 0.13 * s), (bx + 0.085 * s, by, bz - 0.085 * s), 0.016 * s, 0.0, m['bright'], 12)
+    bpy.ops.mesh.primitive_torus_add(location=(bx, by, bz + 0.012 * s), major_radius=0.018 * s, minor_radius=0.005 * s, rotation=(math.pi / 2, 0, 0))
+    setmat(bpy.context.object, m['bright'])
+
+def ll(m):
+    X0, X1 = (-0.85, 0.85) if SQUARE else (-1.55, 1.55)
+    main = [(x, 0.05 * math.sin(x * 1.7), 0.42 - 0.10 * (1 - (x / 1.6) ** 2)) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
+    tube('main', main, 0.022, m['rope'])
+    n = 3 if SQUARE else 6
+    for i in range(n):
+        x = X0 + 0.35 + i * (X1 - X0 - 0.7) / (n - 1); z0 = 0.42 - 0.10 * (1 - (x / 1.6) ** 2); y0 = 0.05 * math.sin(x * 1.7)
+        cyl('clip%d' % i, (x, y0, z0 + 0.01), (x, y0, z0 - 0.07), 0.016, m['dsteel'], 12)
+        L = 0.55 + 0.04 * ((i * 7) % 3); dx = 0.05 * math.sin(i * 1.3)
+        tube('sn%d' % i, [(x, y0, z0 - 0.07), (x + dx, y0, z0 - 0.07 - L * 0.5), (x + dx * 1.5, y0, z0 - 0.07 - L)], 0.014 if SQUARE else 0.009, m['mono'], res=10)
+        hook('h%d' % i, (x + dx * 1.5, y0, z0 - 0.07 - L), m, 1.6 if SQUARE else 1.0)
+    # σημαδούρα στην αρχή
+    tube('buoyl', [(X0, main[0][1], main[0][2]), (X0 - 0.12, 0, 0.75), (X0 - 0.18, 0, 1.0)], 0.014, m['rope'])
+    ellip('buoy', (X0 - 0.18, 0, 1.12), (0.16, 0.16, 0.16), m['orange'])
+    return dict(cam=((0.6, -4.6, 1.3), (0, 0, 0)), rotz=math.radians(-12), tilt=math.radians(4))
+
+def trap(m):
+    R, A, B, NS, NR = 0.55, -0.85, 0.85, 40, 15
+    vs, fs = [], []
+    for j in range(NR):
+        x = A + (B - A) * j / (NR - 1)
+        for i in range(NS):
+            a = 2 * math.pi * i / NS; vs.append((x, R * math.cos(a), R * math.sin(a)))
+    for j in range(NR - 1):
+        for i in range(NS):
+            a, b = j * NS + i, j * NS + (i + 1) % NS; fs.append([a, b, b + NS, a + NS])
+    # πίσω καπάκι (επίπεδο πλέγμα)
+    c = len(vs); vs.append((A, 0, 0)); fs += [[c, i, (i + 1) % NS] for i in range(NS)]
+    wiremesh('cage', vs, fs, 0.011, m['wire'])
+    # χωνί εισόδου μπροστά, προς τα μέσα
+    vs2, fs2, NF = [], [], 5
+    for j in range(NF):
+        t = j / (NF - 1); x = B - 0.5 * t; r = R * (1 - 0.72 * t)
+        for i in range(NS):
+            a = 2 * math.pi * i / NS; vs2.append((x, r * math.cos(a), r * math.sin(a)))
+    for j in range(NF - 1):
+        for i in range(NS):
+            a, b = j * NS + i, j * NS + (i + 1) % NS; fs2.append([a, b, b + NS, a + NS])
+    wiremesh('funnel', vs2, fs2, 0.008, m['wire'])
+    for x in (A, 0.0, B):
+        bpy.ops.mesh.primitive_torus_add(location=(x, 0, 0), major_radius=R, minor_radius=0.024, rotation=(0, math.pi / 2, 0), major_segments=64)
+        smooth(setmat(bpy.context.object, m['dsteel']))
+    bpy.ops.mesh.primitive_torus_add(location=(B - 0.5, 0, 0), major_radius=R * 0.28, minor_radius=0.018, rotation=(0, math.pi / 2, 0))
+    smooth(setmat(bpy.context.object, m['dsteel']))
+    # σχοινί από πάνω προς σημαδούρα
+    tube('rope', [(0, 0, R), (0.1, 0.05, R + 0.25), (0.35, 0.1, R + 0.5), (0.55, 0.1, R + 0.62)], 0.018, m['rope'])
+    ellip('buoy', (0.62, 0.1, R + 0.72), (0.15, 0.15, 0.15), m['orange'])
+    return dict(cam=((1.6, -4.0, 1.9), (0, 0, 0.1)), rotz=math.radians(-28), tilt=math.radians(6))
+
 def frame(sc, dirv, margin=0.035):
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     pts = []
@@ -203,10 +300,12 @@ def frame(sc, dirv, margin=0.035):
     c.shift_x = (max(xs) + min(xs)) / 2 / c.ortho_scale; c.shift_y = (max(ys) + min(ys)) / 2 / c.ortho_scale
     sc.camera = o
 
-ITEMS = dict(gun=gun, shaft=shaft, band=band, knife=knife)
+ITEMS = dict(gun=gun, shaft=shaft, band=band, knife=knife, net=net, ll=ll, trap=trap)
+SQUARE = os.environ.get('TK3_SQUARE') == '1'  # m-tk-art-gear: τετράγωνη εκδοχή για τις κάρτες «Είδος» (k-<είδος>.webp)
 
 def render(name):
     sc = reset(); m = M(); cfg = ITEMS[name](m)
+    if SQUARE: sc.render.resolution_x = sc.render.resolution_y = 840
     rz = cfg.get('rotz', 0); ty = cfg.get('tilt', 0)
     if rz or ty:
         e = bpy.data.objects.new('root', None); sc.collection.objects.link(e)
@@ -214,7 +313,7 @@ def render(name):
             if o is not e and o.parent is None and o.type in ('MESH', 'CURVE'): o.parent = e
         e.rotation_euler = (0, -ty, rz)
     lights(sc); frame(sc, Vector(cfg['cam'][0]) - Vector(cfg['cam'][1]))
-    sc.render.filepath = os.path.join(OUT, name + '.png'); bpy.ops.render.render(write_still=True)
+    sc.render.filepath = os.path.join(OUT, name + ('-sq' if SQUARE else '') + '.png'); bpy.ops.render.render(write_still=True)
     print('ok', sc.render.filepath)
 
 for n in (ITEMS if ITEM == 'all' else [ITEM]): render(n)

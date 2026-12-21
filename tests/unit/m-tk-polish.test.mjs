@@ -54,7 +54,7 @@ test('New item: Library search on top (all kinds, best kind wins), Net · Longli
   assert.match(V, /var f=h\('form',\{class:'bform',novalidate:true\},quick,topRow,tyF,/);
   assert.match(V, /if\(topRow\)\{ topRow\.hidden=lc\|\|fromLib\|\|isPG\(ty\.value\);[^\n]*var b2=brwRow\.querySelector\('\.tkbrw2'\); if\(topRow\.hidden&&lbl\.parentNode!==b2\) b2\.append\(lbl\); \}/, 'Label stays reachable (agent P3)');
   /* m-tk-gear (δηλωμένη αλλαγή test, Dinos 21/12 03:59): τα πλακίδια είναι πλέον είδη εξοπλισμού (TY) και ανοίγουν τη φόρμα εργαλείου, όχι τις ρίψεις */
-  assert.match(V, /return PGI\[k\]\|\|\(B\.tkKindArt&&B\.tkKindArt\(k\)\)/);
+  assert.match(V, /return \(B\.tkKindArt&&B\.tkKindArt\(k\)\)\|\|PGI\[k\]\|\|artOf\(/); // m-tk-art-gear (δηλωμένη): πρώτα η εικόνα 3D, το σχέδιο PGI όπου λείπει
 });
 
 test('Gear tab from the start for boat anglers', () => {
