@@ -60,7 +60,9 @@ test('userPrefs: one rule for which settings the server and the watch score with
 test('server: reads the user\'s settings once and passes profile and limits to the notification check and the weekly summary', () => {
   const job = fs.readFileSync(path.join(ROOT, 'safety-job.mjs'), 'utf8'), edge = fs.readFileSync(path.join(ROOT, 'quick-processor-index.ts'), 'utf8');
   assert.match(job, /const up = await prefsOf\(r\.user_id, r\.places\);/); assert.match(job, /prof: up\.prof, limits: up\.limits \|\| undefined, places: r\.places \|\| \[\],/);
-  assert.match(job, /PF\.getForecast\(\+pl\.lat, \+pl\.lon, F, \{ days: 7, learn: false, prof: up\.prof, sp: up\.sp, limits: up\.limits \}\)/);
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d1 (Dinos 21/12/2026 14:43): το δεύτερο κυριακάτικο «Η εβδομάδα σου» (βήμα ε, δική του κλήση getForecast) καταργήθηκε γιατί έφευγε διπλό·
+     η εβδομαδιαία σύνοψη που μένει παίρνει την επόμενη καλή μέρα από το ίδιο checkPlaces (με prof / limits του χρήστη, γραμμή πιο πάνω). */
+  assert.ok(!/const nid = 'week:'/.test(job), 'one weekly summary, not two'); assert.match(job, /ng = res\.nextGood/);
   assert.match(job, /return PF\.userPrefs\(\{ places: places \|\| \[\], settings: c && c\.settings, lastProf: c && c\.lastProf \}\)/, 'the rule itself lives in forecast.js');
   assert.ok(edge.includes('function userPrefs(o)') && edge.includes('const prefsOf = async (uid, places)'), 'the Edge Function bundle carries it');
 });

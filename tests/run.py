@@ -9864,6 +9864,44 @@ with sync_playwright() as p:
         check('m-tk-polish-c (%s): «Κανένα» μέσα στη σειρά, μετά το «Άλλο…»· ένα ✓ τη φορά'%_lg, o['noneIn'] and o['noneOrder'].startswith('other,none') and o['pressed']==1 and o['pressed2']==[True], str(o))
         check('m-tk-polish-c (%s): κουκκίδα 44 px → 6 χρώματα → γεμίζει τη γραμμή, κλείνει, μετρά στο «Αποθήκευση · N» (η 1η γραμμή «Κανένα» δεν μετρά)'%_lg, o['swH']>=44 and o['pal']==6 and o['palSmall']==0 and o['palOut']==0 and o['c2'] and o['palGone'] and ('1' in o['save']), str(o))  # γραμμή 1 χωρίς χρώμα («Κανένα») → μετρά μόνο η γραμμή 2
         c.close()
+    print('# m-notif-d1: «Η καλή μου μέρα» (Καλή θάλασσα, ώρες, ελεύθερες μέρες) και όρια ανά τοποθεσία')
+    for _lg,_vw in (('el',390),('en',360)):
+        c=ctx(b,lang=_lg); c.grant_permissions(['geolocation','notifications'])
+        c.add_init_script("try{ if(!sessionStorage.__nd1){ sessionStorage.__nd1=1; localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Λάτσι',lat:35.04,lon:32.39,watch:true},{id:'p2',name:'Ακτή Πάφου',lat:34.75,lon:32.4,watch:true}])); localStorage.setItem('alkyon-notify',JSON.stringify({on:true,threshold:56,thrV:2})); } }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':844 if _vw==390 else 780}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(3000)
+        o=pg.evaluate("""async(en)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, g=document.querySelector('.gdm'); if(!g) return {none:1};
+          const N=()=>JSON.parse(localStorage.getItem('alkyon-notify')||'{}').gd||null, segs=()=>[...g.querySelectorAll('.seg')], press=(s,i)=>s.querySelectorAll('button')[i].click();
+          const cfg=async()=>{ try{ const c=await caches.open('alkyon-cfg'), k=(await c.keys()).find(r=>/__cfg$/.test(r.url)); return k?await (await c.match(k)).json():null; }catch(e){ return null; } };
+          o.title=g.querySelector('h2').textContent; o.mode0=segs()[0].querySelector('[aria-pressed=true]').textContent; o.seaHidden0=g.querySelector('.gdmsea').hidden; o.gd0=N();
+          g.scrollIntoView({block:'start'}); await W(200); const y0=scrollY, page0=document.querySelector('#main .page');
+          press(segs()[0],0); await W(500); o.gd1=N(); o.seaShown=!g.querySelector('.gdmsea').hidden; o.desc=g.querySelector('.gdmdesc').textContent; o.samePage=document.querySelector('#main .page')===page0&&Math.abs(scrollY-y0)<3;
+          o.cfg1=((await cfg())||{}).gd||null;
+          o.hrsHidden0=g.querySelector('.gdmhrs').hidden; press(segs()[1],1); await W(400); o.gd2=N(); o.hrsShown=!g.querySelector('.gdmhrs').hidden;
+          const sel=g.querySelectorAll('.gdmhrs select'); sel[1].value='4'; sel[1].dispatchEvent(new Event('change')); await W(300); o.gd3=N(); o.heFixed=sel[1].value;
+          press(segs()[2],2); await W(300); o.gd4=N();
+          const wd=()=>[...g.querySelectorAll('.gdmwd .gdmd')], st=()=>[...g.querySelectorAll('.gdmstrip .gdmd')];
+          o.wdN=wd().length; o.stN=st().length; o.allOn=wd().every(x=>x.getAttribute('aria-pressed')==='true')&&st().every(x=>x.getAttribute('aria-pressed')==='true');
+          wd()[4].click(); await W(300); o.gd5=N(); o.friOff=wd()[4].getAttribute('aria-pressed')==='false'; o.stripFri=st().filter(x=>x.disabled).length;
+          const free=st().filter(x=>!x.disabled); free[1].click(); await W(300); o.gd6=N(); o.dateOff=st().filter(x=>!x.disabled)[1].getAttribute('aria-pressed')==='false';
+          for(const i of [0,1,2,3,5,6]){ wd()[i].click(); await W(120); } o.gd7=N(); o.lastKept=wd().filter(x=>x.getAttribute('aria-pressed')==='true').length;
+          const bad=[...g.querySelectorAll('button,select'),...document.querySelectorAll('.gdmplb')].filter(e=>e.offsetParent&&e.getBoundingClientRect().height<43.5).map(e=>e.className+':'+Math.round(e.getBoundingClientRect().height));
+          o.small=bad; o.docW=document.documentElement.scrollWidth; o.vw=innerWidth; o.out=[...g.querySelectorAll('*')].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>innerWidth+1).length;
+          o.greek=en?/[α-ωά-ώ]/i.test(g.textContent):false;
+          const pb=[...document.querySelectorAll('.gdmplb')]; o.plN=pb.length; o.pl0=pb[1].textContent; pb[1].scrollIntoView({block:'center'}); pb[1].click(); await W(700);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.textContent.slice(0,40):null; const rg=sh.querySelectorAll('input[type=range]'); o.rgN=rg.length;
+          rg[0].value='10'; rg[0].dispatchEvent(new Event('input')); rg[2].value='0.3'; rg[2].dispatchEvent(new Event('input')); sh.querySelector('.btn.pri').click(); await W(900);
+          o.lim=(JSON.parse(localStorage.getItem('alkyon-places'))[1]||{}).lim||null; o.lim1=(JSON.parse(localStorage.getItem('alkyon-places'))[0]||{}).lim||null; const pb2=[...document.querySelectorAll('.gdmplb')]; o.plOn=pb2[1].classList.contains('on'); o.pl1=pb2[1].textContent;
+          o.cfgLim=(((await cfg())||{}).places||[]).map(p=>p.lim||null);
+          pb2[1].click(); await W(700); const sh2=[...document.querySelectorAll('.sheet.on')].pop(); [...sh2.querySelectorAll('.btn')].filter(x=>!x.classList.contains('pri')).pop().click(); await W(900);
+          o.limGone=!('lim' in (JSON.parse(localStorage.getItem('alkyon-places'))[1]||{})); return o; }""", _lg=='en')
+        print('   ',_lg,_vw,json.dumps(o,ensure_ascii=False)[:900])
+        check('m-notif-d1 (%s %d): κάρτα «Η καλή μου μέρα»· προεπιλογή «Καλό ψάρεμα» (όπως πριν), οι επιλογές θάλασσας κρυφές'%(_lg,_vw), not o.get('none') and o['title'] in ('Η καλή μου μέρα','My good day') and o['mode0'] in ('Καλό ψάρεμα','Good fishing') and o['seaHidden0'] and o['gd0'] is None, str(o)[:300])
+        check('m-notif-d1 (%s %d): «Καλή θάλασσα» → αποθηκεύεται, πάει στον service worker (cfg.gd), η σελίδα δεν ξαναχτίζεται'%(_lg,_vw), o['gd1'] and o['gd1']['m']=='sea' and o['gd1']['n']==3 and o['seaShown'] and o['samePage'] and (o['cfg1'] or {}).get('m')=='sea', str([o['gd1'],o['cfg1'],o['samePage']]))
+        check('m-notif-d1 (%s %d): ώρες που μπορώ 05–11· «έως» πριν από το «από» διορθώνεται· ελάχιστη διάρκεια 4'%(_lg,_vw), o['hrsHidden0'] and o['hrsShown'] and o['gd2'].get('hs')==5 and o['gd2'].get('he')==11 and o['gd3'].get('he')==6 and o['heFixed']=='6' and o['gd4'].get('n')==4, str([o['gd2'],o['gd3'],o['gd4']]))
+        check('m-notif-d1 (%s %d): 7 μέρες εβδομάδας + 14 ημερομηνίες· Παρασκευή κλειστή, μία ημερομηνία κλειστή· η τελευταία μέρα δεν σβήνει'%(_lg,_vw), o['wdN']==7 and o['stN']==14 and o['allOn'] and o['friOff'] and o['gd5'].get('wd')==[0,1,2,3,4,6] and o['stripFri']==2 and o['dateOff'] and len(o['gd6'].get('x') or [])==1 and o['lastKept']==1 and len(o['gd7'].get('wd') or [])==1, str([o['gd5'],o['gd6'],o['gd7'],o['stripFri'],o['lastKept']]))
+        check('m-notif-d1 (%s %d): κουμπιά ≥ 44 px, τίποτα έξω από την οθόνη%s'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), not o['small'] and o['docW']<=o['vw'] and o['out']==0 and not o['greek'], str([o['small'],o['docW'],o['out'],o['greek']]))
+        check('m-notif-d1 (%s %d): «Όρια» ανά τοποθεσία: αποθήκευση μόνο σε αυτή, πάει στο cfg, «Τα γενικά όρια» τα σβήνει· χωρίς σφάλμα'%(_lg,_vw), o['plN']==2 and o['rgN']==3 and o['lim'] and o['lim']['wind']==10 and o['lim']['wave']==0.3 and o['lim1'] is None and o['plOn'] and o['cfgLim']==[None,o['lim']] and o['limGone'] and not pg._errs, str([o['lim'],o['cfgLim'],o['limGone'],pg._errs]))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
