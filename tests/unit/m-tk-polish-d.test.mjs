@@ -13,3 +13,6 @@ test('colMine: empty colour does not press the title-less «Other colour…» ti
   assert.match(V, /else if\(c0\.trim\(\)\) coOther=true; \}/);
   assert.match(V, /if\(!co\.__nbL\)\{ co\.__nbL=1; co\.addEventListener\('input'/, 'one listener (agent P3)');
 });
+test('model colour without a photo → coloured circle, not the code letter (ChatGPT P2)', () => {
+  assert.match(V, /var hx=mcHex\(x\.n\); return hx!=='transparent'\?h\('span',\{class:'tkcolsw tkcolsw-c'/);
+});

@@ -1192,3 +1192,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkmcr{min-width:0}.tkmcpal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 0 2px;width:100%;min-width:0}.tkmcpal .tkcol{min-width:0;min-height:52px;padding:4px 2px}.tkmcpal .tkcolsw{width:28px;height:28px;border-radius:50%;margin:0 auto 2px}.tkmcpal .tkcol small{font-size:11px;min-height:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tktsk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tktsc{min-height:44px}
 /* m-tk-polish-d: στα χρώματα του μοντέλου το «Κανένα» μένει στο τέλος, μετά το «Άλλο χρώμα…» */
+.tkcolsw.tkcolsw-c{width:44px;height:44px;border-radius:50%;margin:6px auto;border:1px solid var(--line-strong)}
