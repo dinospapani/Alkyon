@@ -70,13 +70,15 @@ test('agent P2 fixes: unknown saved power kept; min–max follow a cleared name;
 
 /* ===== m-tk-polish Β (mockup v11 #12, #14) ===== */
 test('Β: «Many colours» sheet — one record per colour, same model/box/techniques; «Save & other colour» retired', () => {
-  assert.match(V, /T\('Ίδιο μοντέλο, άλλο χρώμα ή βάρος','Same model, another colour or weight'\)/);
+  assert.match(V, /T\('Άλλο χρώμα ή βάρος','Another colour or weight'\)/);
   assert.match(V, /samB\.hidden=true;/);
-  assert.match(V, /var c2=Object\.assign\(\{\},o,\{id:'tk'\+Date\.now\(\)\.toString\(36\)\+i\+Math\.random\(\)\.toString\(36\)\.slice\(2,5\),color:r\.c,qty:r\.n\}\); delete c2\.photo; delete c2\.img;/, 'copies the saved record, own colour and quantity, no photo of another colour');
+  assert.match(V, /var c2=Object\.assign\(\{\},o,\{id:'tk'\+Date\.now\(\)\.toString\(36\)\+i\+Math\.random\(\)\.toString\(36\)\.slice\(2,5\),color:r\.c,qty:r\.n\}\); if\(r\.n===''\) delete c2\.qty;[^\n]*?delete c2\.photo; delete c2\.img;/, 'copies the saved record, own colour and quantity, no photo of another colour');
   assert.match(V, /if\(suf&&o\.name\.slice\(-suf\.length\)===suf\) c2\.name=/, 'name «Model · Colour» follows the colour');
   assert.match(V, /if\(o\.type==='lure'&&!e&&mcX\.length\)/, 'new items only');
   assert.match(V, /var nx0=goNext, sm0=goSame, mcX=mcExtra; goNext=goSame=false; mcExtra=\[\];/, 'extras belong to this save only (agent P2)');
   assert.match(V, /r\.w=wi\.value\.replace\(',','\.'\)/, 'decimal comma (agent P1)');
+  assert.match(V, /n:unt&&r\.n===1\?'':r\.n/, '«I don\'t track quantity» carries to the other colours (ChatGPT P1)');
+  assert.match(V, /if\(r\.n===''\) delete c2\.qty;/);
   assert.match(V, /if\(wv>0&&wv<5000\) c2\.w=\[wIn\(wv\)\]/);
   assert.match(V, /T\('Διάλεξε πρώτα μοντέλο\.','Pick a model first\.'\)/);
   assert.match(V, /T\('Αποθήκευση · ','Save · '\)\+tot\(\)/);
