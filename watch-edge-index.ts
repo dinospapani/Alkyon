@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '4450c8b3d0e9';
+globalThis.__ALKYON_EDGE_BUILD = '68ad57a20def';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1010,9 +1010,10 @@ function goodCfg(cfg){ const raw=(cfg&&cfg.gd&&typeof cfg.gd==='object')?cfg.gd:
   return {m,hs,he,n,wd:wd&&wd.length&&wd.length<7?wd:null,x}; }
 function goodFree(gd,date){ if(!gd) return true; if(gd.x.indexOf(date)>=0) return false; return !gd.wd||gd.wd.indexOf(new Date(date+'T12:00:00Z').getUTCDay())>=0; }
 /* το μεγαλύτερο συνεχόμενο διάστημα ωρών μέσα στα όρια (σε ισοπαλία το πρώτο)· null αν είναι μικρότερο από gd.n ή η μέρα δεν είναι ελεύθερη */
-function seaWindow(d,gd,nowLocal){ if(!d||!d.hours||!goodFree(gd,d.date)) return null;
+/* έλεγχος ChatGPT 21/12 (P1): ώρα χωρίς στοιχεία ανέμου, ριπών ή κύματος ΔΕΝ μετρά ως καλή (το h.safe τη δέχεται)· lake = φράγμα/λίμνη/ποτάμι, όπου κύμα δεν υπάρχει */
+function seaWindow(d,gd,nowLocal,lake){ if(!d||!d.hours||!goodFree(gd,d.date)) return null;
   const today=nowLocal.slice(0,10), nowH=nowLocal.slice(0,13)+':00', sm={rise:d.rise,set:d.set};
-  const ok=h=>h.safe&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH);
+  const num=v=>typeof v==='number'&&isFinite(v), ok=h=>h.safe&&num(h.wind)&&num(h.gust)&&(lake||num(h.wave))&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH);
   let best=null, cur=null; for(const h of d.hours){ if(ok(h)){ if(cur&&h.hr===cur.e+1) cur.e=h.hr; else cur={s:h.hr,e:h.hr}; if(!best||(cur.e-cur.s)>(best.e-best.s)) best={s:cur.s,e:cur.e}; } else cur=null; }
   if(!best||best.e-best.s+1<gd.n) return null;
   const hs=d.hours.filter(h=>h.hr>=best.s&&h.hr<=best.e), mx=k=>{ const v=hs.map(h=>h[k]).filter(x=>typeof x==='number'); return v.length?Math.max.apply(null,v):null; };
@@ -1021,7 +1022,7 @@ function placeLim(p){ const L=p&&p.lim, o={}; if(L&&typeof L==='object') for(con
 const SEA_CAP=2, SEA_CAPK='_seacap:z'; /* το πολύ 2 μηνύματα «Καλή θάλασσα» ανά 7 μέρες· το κλειδί τελειώνει σε «z» ώστε να μη σβήνεται από τον καθαρισμό ανά ημερομηνία */
 async function checkPlaces(cfg,fetchFn){
   LIMO=(cfg&&cfg.limits&&typeof cfg.limits==='object')?cfg.limits:null;
-  const thr=AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75), /* m-good 1.14.287 */ notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[], seas=[], seaX=[], seaEve=[]; let nextSea=null, wkSea=null; const GD=goodCfg(cfg), FISH=GD.m!=='sea', SEA=GD.m!=='fish'; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
+  const thr=AS.alertThr?AS.alertThr(cfg.threshold):(cfg.threshold||75), /* m-good 1.14.287 */ notified=Object.assign({},cfg.notified||{}), goods=[], press=[], winds=[], turns=[], changes=[], eves=[], seas=[], seaX=[], seaEve=[]; let nextSea=null, wkSea=null; const GD=goodCfg(cfg), FISH=GD.m!=='sea', SEA=GD.m!=='fish', LAKE=cfg.prof==='lake', seaMv=[]; let nextGood=null, todayGood=null, tmrGood=null, wkGood=null; const errs=[]; let okN=0;
   const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;
@@ -1062,7 +1063,7 @@ async function checkPlaces(cfg,fetchFn){
       okN++;
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
       let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)):[]; const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
-      let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal); if(w) sd.push({date:d.date,win:w,d}); }
+      let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal,LAKE); if(w) sd.push({date:d.date,win:w,d}); }
       if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){} }
       for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en); }catch(e){} goods.push({type:'good',place:p,key,date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
       /* v31z538: για μέρες που σου προτάθηκαν ήδη: (α) «άλλαξε η πρόγνωση» αν πέσει κάτω από τα όρια ασφαλείας ή αρκετά κάτω από τον στόχο,
@@ -1086,8 +1087,10 @@ async function checkPlaces(cfg,fetchFn){
           if(notified[p.id+':'+g.date]||goods.some(x=>x.key===p.id+':'+g.date)){ notified[key]=1; continue; }
           seas.push({type:'sea',place:p,key,date:g.date,win:g.win,early:g.date>=d3,lim:Object.assign({},lims(),PL||{})}); }
         for(const d of fc.days){ const sk=p.id+':sea:'+d.date; if(!notified[sk]||d.date<=nowD||notified[p.id+':'+d.date]) continue;
-          const xk=p.id+':seax:'+d.date, ek=p.id+':seaeve:'+d.date, w=seaWindow(d,GD,fc.nowLocal);
+          const xk=p.id+':seax:'+d.date, ek=p.id+':seaeve:'+d.date, w=seaWindow(d,GD,fc.nowLocal,LAKE);
           if(!notified[xk]&&!w){ seaX.push({type:'seax',place:p,key:xk,date:d.date,d}); continue; }
+          /* έλεγχος ChatGPT 21/12 (P1): το διάστημα που ανακοινώθηκε μετακινήθηκε (π.χ. 06–10 → 14–18): μένουν λιγότερες από N κοινές ώρες → «Άλλαξε η ώρα», μία φορά ανά νέο διάστημα */
+          { const old=/^(\d+)-(\d+)$/.exec(String(notified[sk])); if(w&&old&&!notified[xk]){ const ov=Math.min(+old[2],w.e)-Math.max(+old[1],w.s)+1; if(ov<GD.n) seaMv.push({type:'seamv',place:p,key:sk,date:d.date,win:w,was:{s:+old[1],e:+old[2]}}); } }
           if(w&&!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19) seaEve.push({type:'seaeve',place:p,key:ek,date:d.date,win:w}); } }
       if(near(p)) await doPressure(fc,{name:p.name,lat:p.lat,lon:p.lon});
       if(cfg.wind){
@@ -1161,7 +1164,8 @@ async function checkPlaces(cfg,fetchFn){
   if(seaCap.length) notified[SEA_CAPK]=seaCap; else delete notified[SEA_CAPK];
   seas.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
   const items=goods.concat(press,winds,turns,changes,eves,plans,fronts,seas,seaX,seaEve);
-  items.forEach(i=>{notified[i.key]=1;});
+  const seaKeep=seas.concat(seaMv); /* το διάστημα που ανακοινώθηκε κρατιέται στην κατάσταση («s-e»), για το «Άλλαξε η ώρα» */
+  items.forEach(i=>{notified[i.key]=1;}); seaKeep.forEach(i=>{ notified[i.key]=i.win.s+'-'+i.win.e; });
   const kinds=(goods.length?1:0)+(press.length?1:0)+(winds.length?1:0)+(turns.length?1:0);
   const title=kinds>1?t('Ενημέρωση ψαρέματος','Fishing update'):goods.length>1?t('Καλές μέρες για ψάρεμα','Good days for fishing'):goods.length?t('Καλή μέρα για ψάρεμα','Good day for fishing'):press.length?t('Αλλαγή πίεσης','Pressure change'):turns.length?t('Καμπή πίεσης','Pressure turning point'):t('Αλλαγή ανέμου','Wind change');
   /* ξεχωριστά μηνύματα */
@@ -1193,12 +1197,14 @@ async function checkPlaces(cfg,fetchFn){
     const NOTE=t('Πρόγνωση μοντέλου, μπορεί να αλλάξει. Η απόφαση να βγεις είναι δική σου: έλεγξε και τον επίσημο καιρό.','Model forecast, it can change. The decision to go out is yours: check the official forecast too.');
     if(seas.length){ const one=seas.every(i=>i.place.id===seas[0].place.id), top=seas.slice(0,4), more=seas.length-top.length;
       msgs.push({kind:'good',key:seas.map(i=>i.key).sort().join('|').slice(0,180),place:seas.length===1?P(seas[0].place):null,t:seas[0].date,title:'🌊 '+t('Καλή θάλασσα','Good sea')+(one?' · '+seas[0].place.name:''),
-        body:(one?'':seas[0].place.name+': ')+ln(seas[0])+(seas.length>1?' · +'+(seas.length-1):'')+'\n'+t('Μέσα στα όριά σου.','Within your limits.'),
+        body:(one?'':seas[0].place.name+': ')+ln(seas[0])+(seas.length>1?' · +'+(seas.length-1):'')+'\n'+t('Πρόγνωση εντός των ορίων σου.','Forecast within your limits.'),
         full:top.map(i=>i.place.name+': '+ln(i)).join('\n')+(more>0?'\n+'+more+t(' ακόμα',' more'):'')+'\n'+t('Μέσα στα όριά σου (','Within your limits (')+lt(seas[0].lim)+'). '+NOTE}); }
     seaX.forEach(i=>{ const d=i.d, tx=t('Δεν μένει πια αρκετό διάστημα μέσα στα όριά σου','There is no longer a long enough spell within your limits')+(d.wx&&d.wx.windMax!=null?' ('+t('άνεμος έως ','wind up to ')+bft(d.wx.windMax)+' Bft'+(d.wx.waveMax!=null?', '+t('κύμα έως ','waves up to ')+dm(d.wx.waveMax)+' m':'')+')':'')+'.';
       msgs.push({kind:'good',key:i.key,place:P(i.place),t:i.date,title:'⚠️ '+t('Άλλαξε η πρόγνωση','Forecast changed')+' · '+dayLabel(i.date),body:i.place.name+': '+tx,full:i.place.name+', '+dayLabel(i.date)+': '+tx+' '+t('Είχε προταθεί ως καλή θάλασσα.','It had been suggested as a good sea day.')}); });
+    seaMv.forEach(i=>{ const tx=t('Άλλαξε η ώρα: τώρα ','The time changed: now ')+sw(i.win)+t(' (ήταν ',' (was ')+sw(i.was)+')'+(wx(i.win)?' · '+wx(i.win):'')+'.';
+      msgs.push({kind:'good',key:i.key+':mv:'+i.win.s,place:P(i.place),t:i.date,title:'⚠️ '+t('Άλλαξε η πρόγνωση','Forecast changed')+' · '+dayLabel(i.date),body:i.place.name+': '+tx,full:i.place.name+', '+dayLabel(i.date)+': '+tx+' '+t('Είχε προταθεί ως καλή θάλασσα. ','It had been suggested as a good sea day. ')+NOTE}); });
     seaEve.forEach(i=>{ const tx=t('Αύριο ','Tomorrow ')+ln(i);
-      msgs.push({kind:'good',key:i.key,place:P(i.place),t:i.date,title:'🌊 '+t('Αύριο καλή θάλασσα','Good sea tomorrow')+' · '+i.place.name,body:tx+'\n'+t('Μέσα στα όριά σου.','Within your limits.'),full:i.place.name+': '+tx+'\n'+t('Τελευταία πρόγνωση, απόψε. ','Latest forecast, tonight. ')+NOTE}); }); }
+      msgs.push({kind:'good',key:i.key,place:P(i.place),t:i.date,title:'🌊 '+t('Αύριο καλή θάλασσα','Good sea tomorrow')+' · '+i.place.name,body:tx+'\n'+t('Έλεγξε ξανά την πρόγνωση πριν φύγεις.','Check the forecast again before you leave.'),full:i.place.name+': '+tx+'\n'+t('Πρόγνωση εντός των ορίων σου, απόψε. Αλλαγές μέσα στη νύχτα (23:00–07:00) έρχονται το πρωί: έλεγξε ξανά την πρόγνωση πριν φύγεις. ','Forecast within your limits, as of tonight. Changes during the night (23:00–07:00) arrive in the morning: check the forecast again before you leave. ')+NOTE}); }); }
   const sp2=w=>pad(w.s)+':00–'+pad((w.e+1)%24)+':00', cond=d=>[d.avgWind!=null?(en?'wind ':'άνεμος ')+bft(d.avgWind)+' Bft':'',d.avgWave!=null?(en?'waves ':'κύμα ')+(Math.round(d.avgWave*10)/10).toFixed(1).replace('.',en?'.':',')+' m':''].filter(Boolean).join(', ');
   fronts.forEach(i=>{ const f=i.f, dg=x=>(Math.round(x*10)/10).toFixed(1).replace('.',en?'.':','), tx=dg(f.df)+t('° διαφορά σε ~11 km, περίπου ','° difference over ~11 km, about ')+Math.round(f.dist)+t(' km ',' km ')+compassOf(i.br,en?'en':'el')+t(' του σημείου (',' of the spot (')+dg(f.t1)+'° → '+dg(f.t2)+'°).';
     msgs.push({kind:'good',key:i.key,place:{name:i.place.name,lat:+f.mla.toFixed(4),lon:+f.mlo.toFixed(4)},t:null,title:'🌡 '+t('Μέτωπο θερμοκρασίας · ','Temperature front · ')+i.place.name,body:tx.charAt(0).toUpperCase()+tx.slice(1),full:i.place.name+': '+tx+' '+t('Στα μέτωπα συχνά μαζεύονται πελαγικά (λίτσες, μαγιάτικα, παλαμίδες). Πρόγνωση μοντέλου, όχι μέτρηση.','Pelagics (leerfish, amberjack, bonito) often gather on fronts. Model forecast, not a measurement.')}); });

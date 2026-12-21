@@ -1876,6 +1876,7 @@ body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}
 .gdm .gdmsea[hidden],.gdm .gdmhrs[hidden]{display:none}
 .gdm .gdmhrs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
 .gdm .gdmhrs .fld{margin:0}
+.gdm .gdmhrs .gdmhn{grid-column:1/-1;margin:0}
 .gdm .gdmwd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .gdm .gdmstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
 .gdm .gdmd{min-width:0;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:650 13px var(--font);text-decoration:line-through;text-decoration-thickness:1.5px}

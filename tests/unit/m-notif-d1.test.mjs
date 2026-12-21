@@ -37,7 +37,7 @@ test('«Καλή θάλασσα»: a message without the Index, only hours withi
     assert.equal(fish(r).length, 0, 'no Index message in sea mode'); assert.equal(r.gdm, 'sea');
     const keys = Object.keys(r.notified).filter(k => /^p1:sea:/.test(k)); if (!keys.length) continue; n++;
     assert.equal(sea(r).length, 1, 'one message for all new days'); const m = sea(r)[0];
-    assert.match(m.title, /^🌊 Καλή θάλασσα · Λάτσι$/); assert.ok(/Μέσα στα όριά σου\./.test(m.body) && !/δείκτης|score/i.test(m.body + m.full) && !/ασφαλ/i.test(m.body + m.full), m.full); assert.equal(m.kind, 'good');
+    assert.match(m.title, /^🌊 Καλή θάλασσα · Λάτσι$/); assert.ok(/Πρόγνωση εντός των ορίων σου\./.test(m.body) && !/δείκτης|score/i.test(m.body + m.full) && !/ασφαλ/i.test(m.body + m.full), m.full); assert.equal(m.kind, 'good');
     assert.match(m.full, /άνεμος ≤ 30 kn, ριπές ≤ 45 kn, κύμα ≤ 2,5 m/);
     const G = S.PF.goodCfg({ gd });
     for (const k of keys) { const d = fc.days.find(x => x.date === k.slice(7)), w = S.PF.seaWindow(d, G, fc.nowLocal); assert.ok(w && w.e - w.s + 1 >= G.n, k);
@@ -94,7 +94,7 @@ test('«Άλλαξε η πρόγνωση»: a day announced as good sea that no 
 
 test('English texts; and the app sends the setting to the service worker and the server', async () => {
   const S = srv(), r = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, lang: 'en' }), fakeMeteo(41)), m = sea(r)[0];
-  assert.match(m.title, /^🌊 Good sea · /); assert.ok(/Within your limits\./.test(m.body) && !/[α-ωΑ-Ω]/.test(m.body.replace('Λάτσι', '') + m.full.replace(/Λάτσι/g, '')), m.full);
+  assert.match(m.title, /^🌊 Good sea · /); assert.ok(/Forecast within your limits\./.test(m.body) && !/[α-ωΑ-Ω]/.test(m.body.replace('Λάτσι', '') + m.full.replace(/Λάτσι/g, '')), m.full);
   const av = rd('v4/alerts-view.js'); assert.match(av, /gd:gdCfg\(\)/); assert.match(av, /p\.gd=gdCfg\(\)/); assert.match(av, /if\(L\) o\.lim=L;/);
 });
 
@@ -102,5 +102,37 @@ test('one Sunday «Η εβδομάδα σου», not two; the Index, getForecast
   const job = rd('safety-job.mjs'), edge = rd('quick-processor-index.ts');
   for (const s of [job, edge]) { assert.equal(s.split("'Η εβδομάδα σου'").length - 1, 1); assert.ok(!s.includes("kind: 'week'") && !s.includes("const nid = 'week:'")); assert.ok(s.includes('res.nextSea') && s.includes('res.wkSea')); }
   const fc = rd('forecast.js'); assert.ok(fc.includes('function goodDays(fc,thr){ return fc.days.filter(d=>d.safe&&d.win&&d.best>=thr)'));
-  assert.ok(edge.includes('function seaWindow(d,gd,nowLocal)') && rd('watch-edge-index.ts').includes('function seaWindow(d,gd,nowLocal)'));
+  assert.ok(edge.includes('function seaWindow(d,gd,nowLocal,lake)') && rd('watch-edge-index.ts').includes('function seaWindow(d,gd,nowLocal,lake)'));
+});
+
+// έλεγχος ChatGPT 21/12 (8,2 NO-GO → P1): μετακίνηση του διαστήματος, ελλιπή στοιχεία, υπενθύμιση
+test('ChatGPT P1: an announced spell that moved (fewer than N common hours) gets «Άλλαξε η ώρα» once; the evening reminder says to check again', async () => {
+  const S = srv(), F = fakeMeteo(41), g1 = { m: 'sea', hs: 5, he: 11, n: 3 }, g2 = { m: 'sea', hs: 13, he: 19, n: 3 };
+  const r1 = await S.PF.checkPlaces(base({ gd: g1 }), F), k = Object.keys(r1.notified).filter(x => /^p1:sea:/.test(x)); assert.ok(k.length, 'announced');
+  for (const x of k) assert.match(String(r1.notified[x]), /^\d+-\d+$/, 'the announced spell is kept');
+  const r2 = await S.PF.checkPlaces(base({ gd: g2, notified: r1.notified }), F), mv = (r2.msgs || []).filter(m => /Άλλαξε η ώρα: τώρα \d\d:00–\d\d:00 \(ήταν \d\d:00–\d\d:00\)/.test(m.body));
+  const gone = (r2.msgs || []).filter(m => /Δεν μένει πια αρκετό διάστημα/.test(m.body)); assert.ok(mv.length + gone.length >= 1, 'every announced future day is either moved or gone'); assert.ok(mv.length >= 1, 'moved: ' + JSON.stringify(r2.msgs.map(m => m.body)));
+  assert.equal(sea(r2).filter(m => /^🌊 Καλή θάλασσα ·/.test(m.title)).length <= 1, true);
+  const r3 = await S.PF.checkPlaces(base({ gd: g2, notified: r2.notified }), F); assert.equal((r3.msgs || []).filter(m => /Άλλαξε η ώρα/.test(m.body)).length, 0, 'once per new spell');
+  /* υπενθύμιση το προηγούμενο βράδυ (ώρα server 21:00 τοπική) */
+  const E = loadNew({ now: '2026-11-09T19:00:00Z', storage: null }), ra = await E.PF.checkPlaces(base({ gd: { m: 'sea' } }), F), tm = '2026-11-10';
+  if (ra.notified['p1:sea:' + tm]) { const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: ra.notified }), F), ev = (rb.msgs || []).filter(m => /^🌊 Αύριο καλή θάλασσα/.test(m.title));
+    assert.equal(ev.length, 1); assert.match(ev[0].body, /Έλεγξε ξανά την πρόγνωση πριν φύγεις\./); assert.match(ev[0].full, /23:00–07:00/); }
+});
+
+test('ChatGPT P1: an hour with unknown wind, gusts or waves is never a good-sea hour (a lake needs no waves); a cancelled day gets no positive reminder', async () => {
+  const { PF } = srv(), G = PF.goodCfg({ gd: { m: 'sea', hs: 6, he: 12, n: 3 } }), H = (o) => [6, 7, 8, 9, 10, 11].map(hr => Object.assign({ hr, t: '2026-11-12T' + String(hr).padStart(2, '0') + ':00', safe: true, wind: 5, gust: 8, wave: 0.2 }, o && o(hr)));
+  const D = hs => ({ date: '2026-11-12', rise: 380, set: 1000, hours: hs }), NL = '2026-11-09T06:00';
+  assert.deepEqual(plain(PF.seaWindow(D(H()), G, NL)), { s: 6, e: 11, wind: 5, wave: 0.2, gust: 8 });
+  assert.equal(PF.seaWindow(D(H(() => ({ wave: null }))), G, NL), null, 'unknown waves'); assert.ok(PF.seaWindow(D(H(() => ({ wave: null }))), G, NL, true), 'lake: no waves needed');
+  assert.equal(PF.seaWindow(D(H(() => ({ gust: null }))), G, NL), null, 'unknown gusts'); assert.equal(PF.seaWindow(D(H(() => ({ wind: null }))), G, NL, true), null, 'unknown wind');
+  assert.deepEqual(plain(PF.seaWindow(D(H(hr => hr === 9 ? { wave: null } : null)), G, NL)), { s: 6, e: 8, wind: 5, wave: 0.2, gust: 8 }, 'a gap splits the spell');
+  assert.equal(PF.seaWindow(D(H(hr => hr === 8 || hr === 9 ? { safe: false } : null)), G, NL), null, 'two spells of 2 hours are not 3 in a row');
+  /* με κενά στα δεδομένα (fakeMeteo holes): κάθε ώρα του διαστήματος έχει όλα τα στοιχεία */
+  for (const seed of [41, 44, 48]) { const S = srv(), F = fakeMeteo(seed, { holes: true }), fc = await S.PF.getForecast(P1.lat, P1.lon, F, { days: 7, limits: LOOSE });
+    for (const d of fc.days) { const w = S.PF.seaWindow(d, S.PF.goodCfg({ gd: { m: 'sea' } }), fc.nowLocal); if (w) for (const h of d.hours.filter(x => x.hr >= w.s && x.hr <= w.e)) assert.ok([h.wind, h.gust, h.wave].every(v => typeof v === 'number'), d.date + ' ' + h.hr); } }
+  /* μέρα που ακυρώθηκε: «Άλλαξε», και μετά καμία θετική υπενθύμιση */
+  const E = loadNew({ now: '2026-11-09T19:00:00Z', storage: null }), F = fakeMeteo(41), ra = await E.PF.checkPlaces(base({ gd: { m: 'sea' } }), F);
+  const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, limits: { wind: 1, wave: 0.05, gust: 2 }, notified: ra.notified }), F); assert.equal((rb.msgs || []).filter(m => /^🌊/.test(m.title)).length, 0);
+  const rc = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: rb.notified }), F); assert.equal((rc.msgs || []).filter(m => /Αύριο καλή θάλασσα/.test(m.title)).length, 0, 'no reminder after «changed»');
 });

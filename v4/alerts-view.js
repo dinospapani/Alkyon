@@ -92,12 +92,12 @@ function goodCard(n){ var g=gdCfg(), c=h('section',{class:'card gdm'+(n.on?'':' 
     both:T('Και τα δύο. Για την ίδια μέρα έρχεται ένα μήνυμα.','Both. For the same day you get one message.')};
   var desc=h('small',{class:'tgs gdmdesc',text:DESC[g.m]}), seaBox=h('div',{class:'gdmsea',hidden:g.m==='fish'});
   c.append(h('div',{class:'tg moseg'},h('span',null,T('Να μου λες για','Tell me about'),desc),
-    B.seg([['sea',T('Καλή θάλασσα','Good sea')],['fish',T('Καλό ψάρεμα','Good fishing')],['both',T('Και τα 2','Both')]],g.m,function(v){ desc.textContent=DESC[v]; seaBox.hidden=v==='fish'; setGd({m:v}); },T('Να μου λες για','Tell me about'))));
+    B.seg([['sea',T('Καλή θάλασσα','Good sea')],['fish',T('Καλό ψάρεμα','Good fishing')],['both',T('Και τα δύο','Both')]],g.m,function(v){ desc.textContent=DESC[v]; seaBox.hidden=v==='fish'; setGd({m:v}); },T('Να μου λες για','Tell me about'))));
   /* ώρες που μπορώ + ελάχιστη διάρκεια (μόνο για την «Καλή θάλασσα») */
   var hsS=h('select',{class:'select','aria-label':T('Από','From')}), heS=h('select',{class:'select','aria-label':T('Έως','To')}), i;
   for(i=0;i<24;i++) hsS.append(h('option',{value:String(i),text:B.pad(i)+':00'})); for(i=1;i<=24;i++) heS.append(h('option',{value:String(i),text:B.pad(i%24)+':00'}));
   hsS.value=String(g.hs!=null?g.hs:5); heS.value=String(g.he!=null?g.he:11);
-  var hrRow=h('div',{class:'gdmhrs',hidden:g.hs==null},h('label',{class:'fld'},h('span',{text:T('Από','From')}),hsS),h('label',{class:'fld'},h('span',{text:T('Έως','To')}),heS));
+  var hrRow=h('div',{class:'gdmhrs',hidden:g.hs==null},h('label',{class:'fld'},h('span',{text:T('Από','From')}),hsS),h('label',{class:'fld'},h('span',{text:T('Έως','To')}),heS),h('small',{class:'tgs gdmhn',text:T('Περιλαμβάνονται και ώρες χωρίς φως.','Hours without daylight are included too.')}));
   function hrSave(){ var a=+hsS.value, b=+heS.value; if(b<=a){ b=Math.min(24,a+1); heS.value=String(b); } setGd({hs:a,he:b}); }
   hsS.addEventListener('change',hrSave); heS.addEventListener('change',hrSave);
   seaBox.append(h('div',{class:'tg moseg'},h('span',null,T('Ώρες που μπορώ','Hours I can go')),
@@ -118,12 +118,14 @@ function goodCard(n){ var g=gdCfg(), c=h('section',{class:'card gdm'+(n.on?'':' 
       stRow.append(h('button',{type:'button',class:'gdmd gdmdt'+(byWd?' wdoff':''),'aria-pressed':String(free),disabled:byWd,'aria-label':WN[(wk+6)%7]+' '+t.getDate()+'/'+(t.getMonth()+1)+(free?'':T(' · δεν μπορώ',' · not free')),onclick:function(){ var c2=gdCfg(), x=(c2.x||[]).slice(), ii=x.indexOf(key); if(ii>=0) x.splice(ii,1); else x.push(key); setGd({x:x.length?x:null}); paintDays(); }},
         h('small',{text:k===0?T('Σήμ','Today'):WD[(wk+6)%7]}),h('b',{text:String(t.getDate())}))); })(k); } }
   paintDays();
-  c.append(h('div',{class:'tg moseg'},h('span',null,T('Μέρες που είμαι ελεύθερος','Days I am free'),h('small',{class:'tgs',text:T('Σβήσε τις μέρες της εβδομάδας που δεν μπορείς ποτέ, και από τις επόμενες 14 όσες δουλεύεις.','Switch off the weekdays you can never go, and from the next 14 days the ones you work.')})),wdRow,stRow));
+  c.append(h('div',{class:'tg moseg'},h('span',null,T('Μέρες που είμαι ελεύθερος','Days I am free'),h('small',{class:'tgs',text:T('Επίλεξε τις μέρες της εβδομάδας που μπορείς. Από τις επόμενες 14, πάτησε όσες δουλεύεις για να τις βγάλεις.','Choose the weekdays you can go. From the next 14 days, tap the ones you work to take them out.')})),wdRow,stRow));
   /* τα όρια: τα υπάρχοντα «Όρια ασφαλείας» (δεν αντιγράφονται) */
   var L=B.limits?B.limits():null;
   if(L) c.append(h('button',{type:'button',class:'gdmlim',onclick:function(){ var el=root&&root.querySelector('.limc'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start',behavior:'smooth'}); }},
     h('span',null,h('b',{text:T('Τα όριά μου','My limits')}),h('small',{text:limTxt(L)})),h('span',{class:'gdmch','aria-hidden':'true',text:'›'})));
-  c.append(h('p',{class:'note',text:T('«Καλή θάλασσα»: το πολύ 2 μηνύματα την εβδομάδα. Για 3 ή περισσότερες μέρες μπροστά γράφει «πρώιμη εικόνα», γιατί η πρόγνωση αλλάζει. Η απόφαση να βγεις είναι πάντα δική σου.','“Good sea”: at most 2 messages a week. For 3 or more days ahead it says “early look”, because the forecast changes. The decision to go out is always yours.')}));
+  /* δύο σύντομες σημειώσεις, πάντα ολόκληρες (noclamp): η δεύτερη είναι θέμα ασφάλειας */
+  c.append(h('div',{class:'noclamp gdmnotes'},h('p',{class:'note',text:T('«Καλή θάλασσα»: έως 2 νέες ειδοποιήσεις ανά 7 μέρες, συν υπενθυμίσεις και αλλαγές. Για 3 ή περισσότερες μέρες μπροστά γράφει «πρώιμη εικόνα».','“Good sea”: up to 2 new alerts per 7 days, plus reminders and changes. For 3 or more days ahead it says “early look”.')}),
+    h('p',{class:'note',text:T('Αλλαγές μέσα στη νύχτα (23:00–07:00) έρχονται το πρωί: έλεγξε ξανά την πρόγνωση πριν φύγεις. Η απόφαση να βγεις είναι πάντα δική σου.','Changes during the night (23:00–07:00) arrive in the morning: check the forecast again before you leave. The decision to go out is always yours.')})));
   return c; }
 function placeLimSheet(p,done){ var G=B.limits?B.limits():{wind:15,gust:22,wave:1}, own=plLim(p), L=Object.assign({},G,own||{}), U=window.AlkyonUnits, body=h('div',{class:'limc gdmpls'});
   function wtxt(kn){ return U&&U.wind?U.wind(kn):Math.round(kn)+' kn'; }
