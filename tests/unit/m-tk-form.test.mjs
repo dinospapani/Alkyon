@@ -62,11 +62,11 @@ test('Β: rod length `len` stored in metres; empty = nothing saved; read from sp
   assert.equal(H.lenOf(''), null);
   assert.equal(H.Lr(2.7), 2.7); assert.equal(H.lrIn(2.7), 2.7);
   env.u = 'ft'; assert.equal(H.Lr(2.1336), 7); assert.equal(H.lrIn(7), 2.134);
-  assert.match(V, /if\(v==='rod'\)\{ var ln0=num\(lenI\.value\); if\(ln0>0\)\{ if\(lenI\.value===i0\.len&&e&&e\.len\) o\.len=e\.len;/, 'unchanged value keeps the stored metres (no rounding drift)');
+  assert.match(V, /if\(v==='rod'\)\{ var ln0=num\(lenI\.value\); if\(ln0>0\)\{ if\(lenI\.value===i0\.len&&e&&e\.type==='rod'&&e\.len\) o\.len=e\.len;/, 'unchanged value keeps the stored metres (no rounding drift); m-tk-gear: only a rod len, declared');
   assert.match(V, /var lm=lrIn\(ln0\); if\(lm<0\.8\|\|lm>8\)\{ err\.textContent=/, 'agent P2: 270 typed as ft or cm is refused, not stored as 82 m');
   assert.equal(H.lenOf('Length:2.4m'), 2.4);
   assert.match(V, /'techs','lowAt','len','act',[^\]]*\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied length is removed (polish: + act, m-tk-gear: + gear fields, declared)');
-  assert.match(V, /var lenI=inp\(e&&e\.len>0\?B\.tkDec\(String\(Lr\(e\.len\)\)\):'',''\);/, 'old rods without len open with an empty field');
+  assert.match(V, /var lenI=inp\(e&&e\.type==='rod'&&e\.len>0\?B\.tkDec\(String\(Lr\(e\.len\)\)\):'',''\);/, 'old rods without len open with an empty field');
   assert.match(V, /if\(v==='rod'\)\{ lenPh\(\);/ /* polish: + min–max sync, declared */, 'placeholder follows the specs when the kind becomes rod (agent P2)');
 });
 

@@ -17,7 +17,9 @@ test('net / longline / pot are tackle kinds with the same keys as gear-view TYPE
 
 test('form: 2–4 fields per kind; empty = nothing saved; one ★ per kind; emptied fields removed', () => {
   assert.match(V, /L\.pm\.hidden=L\.ph\.hidden=L\.pk\.hidden=v!=='net'; L\.pho\.hidden=L\.phs\.hidden=v!=='ll'; L\.pn\.hidden=L\.pt\.hidden=v!=='trap';/);
-  assert.match(V, /if\(\(v==='net'\|\|v==='ll'\)&&nl>0&&nl<=20000\) o\.len=nl;/);
+  assert.match(V, /if\(\(v==='net'\|\|v==='ll'\)&&nl>0\)\{ if\(nl>20000\)\{ err\.textContent=/);
+  assert.match(V, /var lenI=inp\(e&&e\.type==='rod'&&e\.len>0/, 'agent P1: a net length never becomes a rod length');
+  assert.match(V, /else if\(!isSet&&!isPG\(v\)&&qt\.value!==''/, 'agent P2: no hidden qty');
   assert.match(V, /if\(nmh>0\) o\.mesh=\(pMesh\.value===i0g\.mesh&&e&&e\.mesh\)\?e\.mesh:nmh;/, 'unchanged value keeps stored number');
   assert.match(V, /'len','act','mesh','ht','nk','hooks','hsz','n','tgt','star'\]/);
   assert.match(V, /if\(isPG\(o\.type\)&&o\.star\) items\(\)\.forEach\(function\(x\)\{ if\(x\.id!==o\.id&&x\.type===o\.type&&x\.star\)/);
@@ -37,7 +39,7 @@ test('meta line per kind', () => {
 
 test('Gear tab: «In the water now» + «My gear» with ★ first and «In the water» from the set\'s tkg', () => {
   assert.match(V, /T\('Στο νερό τώρα','In the water now'\)/);
-  assert.match(V, /gearAll\(\)\.forEach\(function\(g\)\{ if\(g\.tkg&&\(g\.state==='out'\|\|g\.state==='hauling'\|\|g\.state==='setting'\)\) wet\[g\.tkg\]=1; \}\);/);
+  assert.match(V, /if\(g\.tkg&&\(g\.state==='out'\|\|g\.state==='hauling'\)\) wet\[g\.tkg\]=1;/, 'same states as gearOut() (agent P3)');
   assert.match(V, /T\('Τα εργαλεία μου','My gear'\)/);
   assert.match(V, /onclick:function\(\)\{ form\(null,\{type:'net'\}\); \}/);
   assert.match(V, /var hasGear=gearAll\(\)\.length>0\|\|items\(\)\.some\(function\(x\)\{ return isPG\(x\.type\); \}\)\|\|/);
