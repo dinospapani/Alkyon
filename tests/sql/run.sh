@@ -132,3 +132,12 @@ $P -f "$ROOT/sql/2026-12-20-wave-verif-rollback.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-20-wave-verif-rollback.sql" >/dev/null   # idempotent
 $P -t -A -c "select case when (select count(*) from pg_tables where schemaname = 'public' and tablename like 'vf\_%') = 0 and to_regprocedure('public.vf_db_mb()') is null and to_regprocedure('public.vf_store_run(jsonb)') is null and to_regprocedure('public.vf_store_obs(jsonb)') is null then 'ok   wave-verif rollback removes tables and functions' else 'FAIL: wave-verif rollback' end" | tee /dev/stderr | grep -q '^ok'
 $P -f "$ROOT/sql/2026-12-20-wave-verif.sql" >/dev/null
+# 21/12/2026 m-wave-p2: νέες στήλες του vf_obs + νέα vf_store_obs (συλλέκτης vf6) — ΔΕΝ έχει εφαρμοστεί στην παραγωγή
+$P -f "$ROOT/sql/2026-12-21-wave-verif-p2.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-21-wave-verif-p2.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/wave-verif-p2.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-21-wave-verif-p2-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-21-wave-verif-p2-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'vf_obs' and column_name in ('receipt_utc','rep','cor_n','hist')) = 0 and (select count(*) from public.vf_obs) > 0 and not ((public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'RB', 't', now() - interval '2 hours', 'src', 'DoM', 'sensor', '', 'ws', 5, 'retrieved_utc', now()))))) ? 'by_src') then 'ok   wave-verif-p2 rollback removes the columns, keeps every observation, restores the old vf_store_obs' else 'FAIL: wave-verif-p2 rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-21-wave-verif-p2.sql" >/dev/null
+$P -t -A -c "select case when (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'vf_obs' and column_name in ('receipt_utc','rep','cor_n','hist')) = 4 then 'ok   wave-verif-p2 re-applies after a rollback' else 'FAIL: wave-verif-p2 re-apply' end" | tee /dev/stderr | grep -q '^ok'
