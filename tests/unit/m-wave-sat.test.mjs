@@ -157,7 +157,7 @@ bad3=dict(ok,d3={'requested':2,'read':2,'bad_names':1,'error':None})
 fo=F('a','1hz',W9,[P('2026-12-20T12:00:00')]); fa=F('a','1hz',W('2026-12-20T09:00:01','2026-12-20T12:00:01','2026-12-20T13:00:00'),PTS)
 print(json.dumps([len(S.problems(ok,[f])),len(S.problems(bad1,[f])),len(S.problems(bad2,[f])),len(S.problems(bad3,[f])),len(S.problems(ok,[fo])),len(S.problems(ok,[fa]))]))`);
   assert.deepEqual(r, [0, 1, 1, 1, 1, 1]);
-  assert.match(SRC, /elif probs:\n\s+rc = 3/); assert.match(SRC, /else:\n\s+n, tot = write_data\(/);
+  assert.match(SRC, /elif probs:\n\s+rc = 3/); assert.match(SRC, /else:\n\s+try:\n\s+n, tot = write_data\(/); assert.match(SRC, /except SatErr as e:[^\n]*\n\s+rc = 3/);
 });
 
 test('P1.3 ChatGPT: δημόσια φαίνεται μόνο ο τύπος ενός ξένου σφάλματος· ο λογαριασμός σβήνεται και σε μορφή URL', () => {
