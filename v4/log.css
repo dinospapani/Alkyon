@@ -1173,3 +1173,16 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .tkmyg .tkgst{flex:none;font-size:12.5px;font-weight:650;padding:4px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 .tkmyg .tkgst.sea{background:rgba(255,140,60,.16);color:var(--accent)}
 .tkprow{align-items:end}.tkprow > .fld{min-width:0}
+/* m-tk-polish Β (v11 #14): φύλλο «Πολλά χρώματα» */
+.tkmcl{display:block;margin:2px 0 6px;text-align:left;min-height:44px}
+.tkmc{display:grid;gap:10px;margin:8px 0}
+.tkmcr{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--tk-card)}
+.tkmcrt{display:flex;align-items:center;gap:8px}.tkmcrt input{flex:1;min-width:0;font-size:16px;min-height:44px}
+.tkmcsw{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line-strong)}
+.tkmcx{flex:none;width:44px;height:44px}
+.tkmcrb{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.tkmcw{display:flex;align-items:center;gap:6px}.tkmcw input{width:72px;font-size:16px;min-height:44px;text-align:center}
+.tkmca{display:block;min-height:44px;text-align:left}
+/* m-tk-polish Β (v11 #12): ✓ στο επιλεγμένο χρώμα, «Χωρίς χρώμα» */
+.tkcol[aria-pressed=true]{position:relative}.tkcol[aria-pressed=true]::after{content:"✓";position:absolute;top:3px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--sel,#2b8a9a);color:#fff;font:700 12px/18px var(--font);text-align:center}
+.tknocol{margin-top:8px;min-height:44px}

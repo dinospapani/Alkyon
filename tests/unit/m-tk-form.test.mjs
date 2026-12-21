@@ -12,7 +12,7 @@ test('«Περισσότερα ▾»: closed for a new lure, open when editing; 
   assert.match(V, /var moreOpen=!!e, moreB=h\('button',\{type:'button',class:'btn full tkmoreb','aria-expanded':String\(!!e\)/);
   assert.match(V, /var fold=on&&!moreOpen; \[tcF,tspF,L\.nt,phRow,lowF\]\.forEach\(function\(x\)\{ x\.classList\.toggle\('tkfold',fold\); \}\);/);
   assert.match(CSS, /\.bform \.tkfold\{display:none!important\}/);
-  assert.match(V, /lx\?lx\.el:null,colBox,L\.co,qtyRow,moreB,mvBox,tcF,tspF,lowF,/, 'colour before quantity, then «More» (Β: + mvBox for the other kinds, declared)');
+  assert.match(V, /lx\?lx\.el:null,colBox,L\.co,qtyRow,mcB,moreB,mvBox,tcF,tspF,lowF,/ /* polish Β: + mcB, declared */, 'colour before quantity, then «More» (Β: + mvBox for the other kinds, declared)');
 });
 
 test('colours: 6 basic + «Other» when the model has no colours of its own', () => {
@@ -31,7 +31,7 @@ test('limit «Warn when down to» (lowAt): old items empty = 2 as before, new it
 });
 
 test('Save & next for manual items too; «＋ Other colour» = same model, one record per colour', () => {
-  assert.match(V, /function nxVis\(\)\{ nxtB\.hidden=!!e\|\|ty\.value==='set'; samB\.hidden=!!e\|\|!isLure\(\)\|\|!nm\.value\.trim\(\); if\(nxtB\.parentNode\) nxtB\.parentNode\.hidden=nxtB\.hidden&&samB\.hidden; \}/);
+  assert.match(V, /function nxVis\(\)\{ nxtB\.hidden=!!e\|\|ty\.value==='set'; samB\.hidden=true;[^\n]*if\(nxtB\.parentNode\) nxtB\.parentNode\.hidden=nxtB\.hidden&&samB\.hidden; \}/ /* polish Β: samB → φύλλο «Πολλά χρώματα», declared */);
   assert.match(V, /var K=opt\.keep, man=!K\.lib\|\|!!K\.same;/, 'library flow: next model brings its own kind/box/techniques (agent P1)');
   assert.match(V, /if\(K\.kind&&kd\.value!==K\.kind\)/);
   assert.match(V, /if\(K\.same\)\{ nm\.value=K\.same; nm\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\);/);

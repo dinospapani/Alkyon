@@ -67,3 +67,20 @@ test('agent P2 fixes: unknown saved power kept; min–max follow a cleared name;
   assert.match(V, /if\(has&&!g\._q&&\(flt==='all'\|\|flt===i\)\) open\(G,true\);/);
   assert.match(V, /var on=!!v; g\._q=on;/);
 });
+
+/* ===== m-tk-polish Β (mockup v11 #12, #14) ===== */
+test('Β: «Many colours» sheet — one record per colour, same model/box/techniques; «Save & other colour» retired', () => {
+  assert.match(V, /T\('Ίδιο μοντέλο, άλλο χρώμα ή μέγεθος','Same model, another colour or size'\)/);
+  assert.match(V, /samB\.hidden=true;/);
+  assert.match(V, /var c2=Object\.assign\(\{\},o,\{id:'tk'\+Date\.now\(\)\.toString\(36\)\+i\+Math\.random\(\)\.toString\(36\)\.slice\(2,5\),color:r\.c,qty:r\.n\}\); delete c2\.photo; delete c2\.img;/, 'copies the saved record, own colour and quantity, no photo of another colour');
+  assert.match(V, /if\(suf&&o\.name\.slice\(-suf\.length\)===suf\) c2\.name=/, 'name «Model · Colour» follows the colour');
+  assert.match(V, /if\(o\.type==='lure'&&!e&&mcExtra\.length\)/, 'new items only');
+  assert.match(V, /T\('Αποθήκευση · ','Save · '\)\+tot\(\)/);
+  assert.match(V, /B\.toast\(T\('Αφαιρέθηκε ','Removed '\)\+\(gone\.c\|\|T\('γραμμή','row'\)\),6000,\{label:T\('Αναίρεση','Undo'\)/, '✕ with Undo');
+  assert.match(V, /colBox,L\.co,qtyRow,mcB,moreB/);
+});
+
+test('Β: «No colour» chip and ✓ on the picked colour', () => {
+  assert.match(V, /T\('Χωρίς χρώμα','No colour'\)/);
+  assert.match(CSS, /\.tkcol\[aria-pressed=true\]::after\{content:"✓"/);
+});

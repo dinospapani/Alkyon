@@ -9597,18 +9597,19 @@ with sync_playwright() as p:
           sh.querySelector('.tksw input').value='Test Spoon'; sh.querySelector('.tksw input').dispatchEvent(new Event('input',{bubbles:true})); sh.querySelector('.tksw input').dispatchEvent(new Event('change',{bubbles:true}));
           const kd=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='spoon')); kd.value='spoon'; kd.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
           sh.querySelectorAll('.tkcolgen .tkcol')[2].click(); await W(100); const li=[...sh.querySelectorAll('.fld')].find(l=>/Ειδοποίηση όταν μείνουν|Warn when down to/.test(l.textContent)).querySelector('input'); li.value='5'; li.dispatchEvent(new Event('input',{bubbles:true}));
-          o.sameVis=!sh.querySelector('.tksame').hidden; sh.querySelector('.tksame').click(); await W(1400);
-          let s2=top(); o.sameName=s2.querySelector('.tksw input').value; o.sameKind=[...s2.querySelectorAll('select')].some(x=>x.value==='spoon');
-          s2.querySelectorAll('.tkcolgen .tkcol')[4].click(); await W(100); s2.querySelector('.tknext').click(); await W(1400);
-          const sp=R().filter(x=>x.name&&/Test Spoon/.test(x.name)); o.n=sp.length; o.cols=sp.map(x=>x.color).sort(); o.low=sp.map(x=>x.lowAt);
-          let s3=top(); o.nextKind=[...s3.querySelectorAll('select')].some(x=>x.value==='spoon'); o.nextName=s3.querySelector('.tksw input').value; s3.querySelector('header .iconbtn:last-child').click(); await W(400);
+          /* m-tk-polish Β (δηλωμένη αλλαγή test, mockup v11 #14): το «Αποθήκευση & άλλο χρώμα» έγινε φύλλο «Πολλά χρώματα» — ίδιο αποτέλεσμα, 2 εγγραφές με 2 χρώματα και όριο 5 */
+          o.sameVis=sh.querySelector('.tksame').hidden&&!sh.querySelector('.tkmcl').hidden; sh.querySelector('.tkmcl').click(); await W(700);
+          let mc=top(); const ci=mc.querySelectorAll('.tkmcr input[type=text]'); o.sameName=(mc.querySelector('h2')||{}).textContent||''; ci[2].value=EN?'Blue':'Μπλε'; ci[2].dispatchEvent(new Event('input',{bubbles:true})); [...mc.querySelectorAll('.tksavebar .btn.pri')].pop().click(); await W(1600);
+          const sp=R().filter(x=>x.name&&/Test Spoon/.test(x.name)); o.n=sp.length; o.cols=sp.map(x=>x.color).sort(); o.low=sp.map(x=>x.lowAt); o.sameKind=sp.length===2&&sp.every(x=>x.kind==='spoon'&&x.techs&&x.techs.length===sp[0].techs.length);
+          let s3=await nw(); s3.querySelector('.tksw input').value='Test Spoon 2'; s3.querySelector('.tksw input').dispatchEvent(new Event('change',{bubbles:true})); const kd3=[...s3.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='spoon')); kd3.value='spoon'; kd3.dispatchEvent(new Event('change',{bubbles:true})); await W(200); s3.querySelector('.tknext').click(); await W(1400);
+          s3=top(); o.nextKind=[...s3.querySelectorAll('select')].some(x=>x.value==='spoon'); o.nextName=s3.querySelector('.tksw input').value; s3.querySelector('header .iconbtn:last-child').click(); await W(400);
           sh=await nw(); sh.querySelector('.tkbrbtn').click(); await W(1800); const br=top(); const q=br.querySelector('.tkbrq'); q.value='dtd pirka #2.5'; q.dispatchEvent(new Event('input',{bubbles:true})); await W(400); br.querySelector('.tkbradd').click(); await W(900);
           sh=top(); o.size=(sh.querySelector('.lrow,.lr')&&0)||[...sh.querySelectorAll('*')].map(x=>x.textContent).find(t=>/^#2[.,]5$/.test((t||'').trim()))||''; o.h=sh.querySelector('.body').scrollHeight;
           return o; }""", _lg=='en')
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
         check('m-tk-form Α (%s): παλιό τεχνητό ανοίγει (Περισσότερα ανοιχτά) και αποθηκεύεται χωρίς καμία αλλαγή τιμών'%_lg, o['editOpen'] and o['oldSame'], str(o))
         check('m-tk-form Α (%s): νέο τεχνητό — «Περισσότερα» κλειστό και ανοίγει· 6 χρώματα + Άλλο'%_lg, o['newFold'] and o['opened'] and o['gen']==7, str(o))
-        check('m-tk-form Α (%s): «＋ Άλλο χρώμα» → ίδιο μοντέλο/είδος, 2 εγγραφές με 2 χρώματα και όριο 5· «Αποθήκευση & επόμενο» κρατά το είδος, καθαρίζει το μοντέλο'%_lg,
+        check('m-tk-form Α (%s): «＋ Ίδιο μοντέλο, άλλο χρώμα» (φύλλο, m-tk-polish Β) → ίδιο μοντέλο/είδος, 2 εγγραφές με 2 χρώματα και όριο 5· «Αποθήκευση & επόμενο» κρατά το είδος, καθαρίζει το μοντέλο'%_lg,
               o['sameVis'] and o['sameName']=='Test Spoon' and o['sameKind'] and o['n']==2 and len(set(o['cols']))==2 and o['low']==[5,5] and o['nextKind'] and o['nextName']=='', str(o))
         check('m-tk-form Α (%s): μέγεθος καλαμαριέρας από τη Βιβλιοθήκη (#2.5)'%_lg, bool(o['size']), str(o))
         c.close()
