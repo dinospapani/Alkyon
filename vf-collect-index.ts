@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '2ea7a7fb60c6';
+globalThis.__ALKYON_EDGE_BUILD = '003e9833e1d3';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -445,9 +445,32 @@ export async function taskObs(env, F, now) {
   return res;
 }
 
+/* ---- υγεία της συλλογής (m-wave-alert): τη διαβάζει ο φύλακας alkyon-guard κάθε 5′ και γράφει στον διαχειριστή ----
+   Δημόσια απάντηση, όπως το watch?health=1: μόνο ηλικίες εκτελέσεων και ονόματα προβλημάτων· ποτέ δεδομένα, ποτέ κλειδιά.
+   tryMin: τόσα λεπτά χωρίς ΚΑΜΙΑ εκτέλεση = το cron ή η function σταμάτησε (fc/grid ανά 15′, obs ανά 10′).
+   okMin: τόσα λεπτά χωρίς ΚΑΘΑΡΗ εκτέλεση (ο πάροχος μπορεί να αργεί ώρες χωρίς να φταίμε· το πλέγμα όσο μαθαίνει την ξηρά δεν έχει καμία). */
+export const HEALTH = { fc: { name: 'vf-fc', tryMin: 40, okMin: 360 }, obs: { name: 'vf-obs', tryMin: 30, okMin: 120 }, grid: { name: 'vf-grid', tryMin: 40, okMin: 720 } };
+const HEALTH_FLAGS = ['alert', 'error', 'stopped', 'stuck', 'moved', 'failed', 'cor_capped', 'cor_overflow'];
+export async function health(env, F, now) {
+  const sb = db(env, F), rows = await sb('job_state?select=name,last_try,last_ok,info&name=in.(' + Object.values(HEALTH).map(h => h.name).join(',') + ')') || [];
+  const age = t => { const x = Date.parse(t); return Number.isFinite(x) ? Math.max(0, Math.round((now - x) / 60e3)) : null; }, jobs = {}, bad = [];
+  for (const [k, h] of Object.entries(HEALTH)) {
+    const r = rows.find(x => x.name === h.name), i = r && r.info || {}, fl = [];
+    if (!r) { jobs[k] = null; bad.push(k + ': no state'); continue; }
+    const ta = age(r.last_try), oa = r.last_ok ? age(r.last_ok) : null;
+    if (ta == null || ta > h.tryMin) fl.push('stale ' + (ta == null ? '?' : ta + 'm'));
+    else if (oa != null ? oa > h.okMin : k !== 'grid') fl.push(oa == null ? 'never ok' : 'no ok ' + Math.round(oa / 60) + 'h');
+    for (const f of HEALTH_FLAGS) if (i[f]) fl.push((f + ' ' + (typeof i[f] === 'string' ? i[f] : Array.isArray(i[f]) ? i[f].join(',') : '')).trim().replace(/[^\w .,:@#/-]/g, '').slice(0, 48));
+    jobs[k] = { try_min: ta, ok_min: oa, flags: fl }; for (const f of fl) bad.push(k + ': ' + f);
+  }
+  const off = env.VF_OFF === '1';   /* σκόπιμο σταμάτημα: δεν είναι βλάβη */
+  return { ok: true, vf: 1, alg: ALG, at: iso(now), off, jobs, bad: off ? [] : bad };
+}
+
 export async function handle(req, env, F = fetch, now = Date.now()) {
   const u = new URL(req.url);
   if (req.method === 'GET' && u.searchParams.has('build')) return J({ ok: true, build: globalThis.__ALKYON_EDGE_BUILD || null });
+  if (req.method === 'GET' && u.searchParams.has('health')) { try { return J(await health(env, F, now)); } catch (e) { return J({ ok: false, vf: 0, error: 'state' }, 503); } }
   if (req.method !== 'POST') return J({ error: 'method' }, 405);
   if (!env.CRON_SECRET || req.headers.get('x-cron-secret') !== env.CRON_SECRET) return J({ error: 'forbidden' }, 403);
   if (env.VF_OFF === '1') return J({ ok: true, off: true });

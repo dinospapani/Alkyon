@@ -5,11 +5,12 @@
 export const MAX_AGE_MIN = 15;     // ο έλεγχος ασφαλείας τρέχει κάθε 5′ → 15′ χωρίς heartbeat = 3 χαμένες εκτελέσεις
 export const SAFE_FAILS = 2;       // 2 συνεχόμενες αποτυχίες (10′)
 export const REPEAT_MS = 6 * 3600000;
+export const VF_FAILS = 2;         // m-wave-alert (21/12/2026): πρόβλημα στη συλλογή πρόγνωσης/μετρήσεων μόνο μετά από 2 συνεχόμενους κύκλους (10′)
 export const READ_FAILS = 2;       // guard-retry (16/12/2026): «δεν διαβάζεται» μόνο μετά από 2 συνεχόμενους κύκλους (κάθε κύκλος ήδη ξαναδοκιμάζει 3 φορές)
 
 /* hb = heartbeat.json ή null (δεν διαβάστηκε) · st = guard.json (κατάσταση) · watch = {status, json} ή null (δεν απάντησε)
    Επιστρέφει {msgs:[{key, text, subject}], st, age} */
-export function decide({ hb, st = {}, watch, now = Date.now(), read = true }) {
+export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }) {
   const msgs = [], next = { ...st, checked: now };
   const at = hb && hb.at ? Date.parse(hb.at) : 0, age = at ? Math.round((now - at) / 60000) : null;
   const alarm = (key, bad, subject, text, okText) => {
@@ -39,6 +40,16 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true }) {
     const alive = !!(watch && watch.json && watch.json.watch === 1);
     alarm('watch', !alive, '⚠ Alkyon: τα ρολόγια δεν παίρνουν δεδομένα',
       `⚠ Alkyon watch: η function των ρολογιών δεν απαντά${watch && watch.status ? ' (HTTP ' + watch.status + ')' : ''}.`, 'η function των ρολογιών απαντά ξανά');
+  }
+  /* 4) m-wave-alert: η συλλογή επαλήθευσης (vf-collect: προγνώσεις, μετρήσεις, πλέγμα κύματος). vf = {status, json} ή null (δεν απάντησε)·
+     undefined = δεν ελέγχθηκε. Τα όρια και οι λόγοι βγαίνουν από το vf-collect?health=1· εδώ μόνο «2 κύκλοι στη σειρά» και το μήνυμα.
+     ΔΕΝ αφορά την ασφάλεια εξόδων: χάνονται μόνο δεδομένα επαλήθευσης. */
+  if (vf !== undefined) {
+    const up = !!(vf && vf.json && vf.json.vf === 1), bad = up ? (Array.isArray(vf.json.bad) ? vf.json.bad.slice(0, 8).map(x => String(x).slice(0, 80)) : []) : ['η function vf-collect δεν απαντά' + (vf && vf.status ? ' (HTTP ' + vf.status + ')' : '')];
+    next.vfFails = bad.length ? (+st.vfFails || 0) + 1 : 0;
+    alarm('vf', next.vfFails >= VF_FAILS, '⚠ Alkyon: πρόβλημα στη συλλογή πρόγνωσης / μετρήσεων',
+      `⚠ Alkyon: η συλλογή επαλήθευσης (προγνώσεις, μετρήσεις σταθμών, πλέγμα κύματος) έχει πρόβλημα εδώ και ${next.vfFails} κύκλους (~${next.vfFails * 5} λεπτά):\n• ${bad.join('\n• ')}\nΔεν επηρεάζει την εφαρμογή ούτε την ασφάλεια εξόδων· χάνονται δεδομένα επαλήθευσης. Έλεγξε Supabase › Edge Functions › vf-collect και τα jobs alkyon-vf-*.`,
+      'η συλλογή πρόγνωσης / μετρήσεων δουλεύει ξανά');
   }
   return { msgs, st: next, age };
 }

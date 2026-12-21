@@ -33,7 +33,10 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   /* Η κατάσταση δεν διαβάστηκε (όχι 404) μετά τις επαναλήψεις: το Storage έχει πρόβλημα για > 40″ και σε δύο αρχεία.
      Δεν μπορούμε να μετρήσουμε κύκλους, άρα αν ούτε το heartbeat διαβάζεται, μετράμε αυτόν τον κύκλο ως 2ο (ειδοποίηση).
      Χωρίς «ξανά εντάξει», χωρίς εγγραφή guard.json (να μη σβηστεί η παλιά κατάσταση), όχι ίδιο μήνυμα ξανά πριν τις 6 ώρες (μνήμη Worker). */
-  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read });
+  /* m-wave-alert: υγεία της συλλογής επαλήθευσης. Αν η κατάσταση του φύλακα δεν διαβάζεται, δεν μετράμε κύκλους → δεν ελέγχεται σε αυτόν τον κύκλο. */
+  let vf = null;
+  try { const r = await retry(() => F(URL_ + '/functions/v1/vf-collect?health=1', { signal: AbortSignal.timeout(15000) }), opt); vf = { status: r.status, json: r.json ? await r.json().catch(() => null) : null }; } catch (e) { vf = null; }
+  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read, vf: stOk ? vf : undefined });
   if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
   for (const m of d.msgs) MEM[m.key] = now;
   const sent = [];
@@ -65,7 +68,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname.endsWith('/status')) {
       try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
-        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch'].filter(k => s[k] && s[k].down);
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf'].filter(k => s[k] && s[k].down);
         return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }); }
       catch (e) { return Response.json({ ok: false }, { status: 500 }); }
     }
