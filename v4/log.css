@@ -1203,3 +1203,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .qlt.qlpest{gap:8px;font-size:15px}
 .qlt.qlpest .qli{width:30px}
 @media (max-width:379px){ .qlgrid .qlt{gap:7px;padding:8px 7px;font-size:15px} .qlgrid .qlt img{width:42px;height:32px} .qlgrid .qlt .qli{width:30px;font-size:22px} .qlkr button{font-size:14px} }
+.qlkr button.on:not(.qlklost) span::before{content:'✓ '}
