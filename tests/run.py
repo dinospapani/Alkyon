@@ -9701,10 +9701,35 @@ with sync_playwright() as p:
           return o; }""", _lg=='en')
         print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
         check('m-tk-form Α (%s): παλιό τεχνητό ανοίγει (Περισσότερα ανοιχτά) και αποθηκεύεται χωρίς καμία αλλαγή τιμών'%_lg, o['editOpen'] and o['oldSame'], str(o))
-        check('m-tk-form Α (%s): νέο τεχνητό — «Περισσότερα» κλειστό και ανοίγει· 6 χρώματα + Άλλο'%_lg, o['newFold'] and o['opened'] and o['gen']==7, str(o))
+        check('m-tk-form Α (%s): νέο τεχνητό — «Περισσότερα» κλειστό και ανοίγει· 6 χρώματα + Άλλο + Κανένα (m-tk-polish-c, δηλωμένη αλλαγή test: 7 → 8 πλακίδια, το «Κανένα» μπήκε στη σειρά)'%_lg, o['newFold'] and o['opened'] and o['gen']==8, str(o))
         check('m-tk-form Α (%s): «＋ Ίδιο μοντέλο, άλλο χρώμα» (φύλλο, m-tk-polish Β) → ίδιο μοντέλο/είδος, 2 εγγραφές με 2 χρώματα και όριο 5· «Αποθήκευση & επόμενο» κρατά το είδος, καθαρίζει το μοντέλο'%_lg,
               o['sameVis'] and o['sameName']=='Test Spoon' and o['sameKind'] and o['n']==2 and len(set(o['cols']))==2 and o['low']==[5,5] and o['nextKind'] and o['nextName']=='', str(o))
         check('m-tk-form Α (%s): μέγεθος καλαμαριέρας από τη Βιβλιοθήκη (#2.5)'%_lg, bool(o['size']), str(o))
+        c.close()
+    # m-tk-polish-c (Dinos 21/12 08:52 «Προχώρα»): αναζήτηση στο «Νέο κομμάτι» που βρίσκει σε πολλά είδη → διαλέγεις είδος · «Κανένα» στη σειρά χρωμάτων · κουκκίδα → 6 χρώματα
+    print('# m-tk-polish-c: «Βρέθηκε σε:» · «Κανένα» χρώμα · χρώμα από την κουκκίδα')
+    for (_lg,vw,vh) in (('el',390,844),('en',360,640)):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__tc){sessionStorage.__tc=1;localStorage.setItem('alkyon-tackle','[]');}")
+        pg=page(c); pg.set_viewport_size({'width':vw,'height':vh}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        o=pg.evaluate(r"""async(EN)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const nw=async()=>{ document.querySelector('.top .iconbtn[aria-label="'+(EN?'New item':'Νέο κομμάτι')+'"]').click(); await W(800); return top(); };
+          let sh=await nw(); const q=sh.querySelector('.tktop input[type=search]'); q.value='shimano'; q.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await W(2500);
+          const ch=[...sh.querySelectorAll('.tktsc')]; o.chips=ch.map(x=>x.textContent); o.small=ch.filter(x=>x.getBoundingClientRect().height<44).length;
+          if(ch.length){ ch[ch.length-1].click(); await W(1800); const br=top(); o.libQ=(br.querySelector('.tkbrq')||{}).value||''; o.libOpen=br!==sh; br.querySelector('header .iconbtn:last-child').click(); await W(500); }
+          sh=top(); const ty=[...sh.querySelectorAll('select')].find(x=>[...x.options].some(o=>o.value==='lure')); ty.value='lure'; ty.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+          const row=sh.querySelector('.tkcolgen'), tiles=[...row.querySelectorAll('.tkcol')], none=row.querySelector('.tknocol');
+          o.noneIn=!!none&&none.parentNode===row; o.noneOrder=tiles.slice().sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left).map(x=>x.classList.contains('tknocol')?'none':x.classList.contains('tkcolx')?'other':'c').slice(0,3).join(',');
+          tiles.find(x=>!x.classList.contains('tknocol')&&!x.classList.contains('tkcolx')).click(); await W(150); o.pressed=[...row.querySelectorAll('[aria-pressed=true]')].length;
+          none.click(); await W(150); o.pressed2=[...row.querySelectorAll('[aria-pressed=true]')].map(x=>x.classList.contains('tknocol'));
+          const nm=sh.querySelector('.tksw input'); nm.value='Dot Test'; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(200);
+          sh.querySelector('.tkmcl').click(); await W(700); const mc=top(); const sw=mc.querySelectorAll('button.tkmcsw')[1]; o.swH=sw.getBoundingClientRect().height; sw.click(); await W(150);
+          const pal=mc.querySelectorAll('.tkmcpal')[1]; o.pal=!pal.hidden&&pal.querySelectorAll('.tkcol').length; pal.querySelectorAll('.tkcol')[2].click(); await W(150);
+          o.c2=mc.querySelectorAll('.tkmcr')[1].querySelector('input[type=text]').value; o.palGone=pal.hidden; o.save=[...mc.querySelectorAll('.btn.pri')].pop().textContent;
+          return o; }""", _lg=='en')
+        print('   ',_lg,json.dumps(o,ensure_ascii=False)[:600])
+        check('m-tk-polish-c (%s): αναζήτηση σε πολλά είδη → «Βρέθηκε σε:» με chips ≥ 44 px, το chip ανοίγει τη Βιβλιοθήκη του είδους με το κείμενο'%_lg, len(o['chips'])>=2 and o['small']==0 and o.get('libOpen') and o.get('libQ')=='shimano', str(o))
+        check('m-tk-polish-c (%s): «Κανένα» μέσα στη σειρά, μετά το «Άλλο…»· ένα ✓ τη φορά'%_lg, o['noneIn'] and o['noneOrder'].startswith('other,none') and o['pressed']==1 and o['pressed2']==[True], str(o))
+        check('m-tk-polish-c (%s): κουκκίδα 44 px → 6 χρώματα → γεμίζει τη γραμμή, κλείνει, μετρά στο «Αποθήκευση · N» (η 1η γραμμή «Κανένα» δεν μετρά)'%_lg, o['swH']>=44 and o['pal']==6 and o['c2'] and o['palGone'] and ('1' in o['save']), str(o))  # γραμμή 1 χωρίς χρώμα («Κανένα») → μετρά μόνο η γραμμή 2
         c.close()
     b.close()
 
