@@ -9,16 +9,22 @@
   1. βρίσκει τα datasets του προϊόντος (ώστε νέος δορυφόρος να μπαίνει μόνος του)
   2. κατεβάζει τα παγκόσμια 3ωρα αρχεία των τελευταίων N ημερών (το ίδιο παράθυρο ξαναβγαίνει ενημερωμένο: κρατά το νεότερο)
   3. κόβει στο κουτί του πλέγματος κύματος (33,5–36,5 Β × 31,0–35,5 Α) — ΧΩΡΙΣ φίλτρο ακτής ή ποιότητας
-  4. probe: μόνο σύνοψη + δείγμα (τίποτα μόνιμο)· write: ενώνει σε αρχεία ανά μέρα (ο φάκελος γίνεται το branch sat-wave-data)
+  4. probe: μόνο σύνοψη + δείγμα (τίποτα μόνιμο, μερική συλλογή επιτρέπεται)
+     write: ενώνει σε αρχεία ανά μέρα + μητρώο αρχείων-πηγών (ο φάκελος γίνεται το branch sat-wave-data).
+            ΟΛΑ ή ΤΙΠΟΤΑ: αν ένα αρχείο που ζητήθηκε δεν ήρθε ή δεν διαβάστηκε, αν ένα όνομα δεν αναγνωρίστηκε,
+            αν ένα παράθυρο δεν είναι ακριβές 3ωρο ή αν ένα σημείο είναι εκτός του παραθύρου του → δεν γράφεται τίποτα.
 
-Ο λογαριασμός διαβάζεται ΜΟΝΟ από το περιβάλλον (COPERNICUSMARINE_SERVICE_USERNAME / _PASSWORD) από το ίδιο το εργαλείο
-copernicusmarine. Το script δεν τον διαβάζει για δική του χρήση, δεν τον γράφει πουθενά και τον σβήνει από κάθε μήνυμα λάθους.
+Ταυτότητα μιας μέτρησης = το ΑΡΧΕΙΟ από το οποίο ήρθε (dataset + αρχή παραθύρου), όχι στρογγυλοποίηση της ώρας της.
+Το μητρώο (manifest) θυμάται την τελευταία παραγωγή κάθε παραθύρου, ΚΑΙ όταν έδωσε 0 σημεία στο κουτί.
+
+Ο λογαριασμός διαβάζεται ΜΟΝΟ από το περιβάλλον, από το ίδιο το εργαλείο copernicusmarine. Το script δεν τον γράφει πουθενά.
+Στη σύνοψη (δημόσια) μπαίνει μόνο ο ΤΥΠΟΣ κάθε σφάλματος τρίτου, ποτέ το κείμενό του.
 
 Η σύζευξη με το πλέγμα προγνώσεων (Βήμα 3β) ΔΕΝ γίνεται εδώ. Το script δεν αγγίζει βάση, εφαρμογή ή άλλα αρχεία του repo.
 
 Χρήση: python3 tools/sat_wave.py --mode probe|write --days 10 --out OUT [--data DIR]
 """
-import sys, os, re, io, csv, json, math, argparse, datetime as dt
+import sys, os, re, io, csv, json, math, argparse, logging, urllib.parse, datetime as dt
 
 PRODUCT = 'WAVE_GLO_PHY_SWH_L3_NRT_014_001'
 DOI = 'https://doi.org/10.48670/moi-00179'
@@ -27,15 +33,21 @@ BOX = (31.0, 33.5, 35.5, 36.5)            # W, S, E, N — ίδιο με το π
 WINDOW_H = 3                               # τα αρχεία είναι ανά 3 ώρες (00, 03 … 21 UTC)
 PASS_GAP_S = 60                            # κενό > 60″ στον ίδιο δορυφόρο = νέο πέρασμα
 MAX_DAYS = 31
+SCHEMA = 1
 UTC = dt.timezone.utc
 # Αν ο κατάλογος δεν απαντήσει: τα γνωστά datasets (21/12/2026). Η έκδοση (_2022xx) δεν γράφεται, τη βρίσκει το εργαλείο.
-FALLBACK = (['cmems_obs-wave_glo_phy-swh_nrt_%s-l3_PT1S' % m for m in
-             ('al', 'c2', 'cfo', 'h2b', 'h2c', 'j3', 's3a', 's3b', 's6a', 's6b', 'swon')] +
-            ['cmems_obs-wave_glo_phy-swh_nrt_%s-l3-1km_PT0.2S-i' % m for m in
-             ('al', 'c2', 'cfo', 'h2b', 'h2c', 'j3', 's3a', 's3b', 's6a', 's6b', 'swon')])
-COLS = {'1hz': ['time_utc', 'lat', 'lon', 'sat', 'vavh', 'vavh_unf', 'wind', 'src_prod'],
-        '5hz': ['time_utc', 'lat', 'lon', 'sat', 'vavh', 'vavh_unf', 'vavh_unc', 'src_prod']}
+_SATS = ('al', 'c2', 'cfo', 'h2b', 'h2c', 'j3', 's3a', 's3b', 's6a', 's6b', 'swon')
+FALLBACK = (['cmems_obs-wave_glo_phy-swh_nrt_%s-l3_PT1S' % m for m in _SATS] +
+            ['cmems_obs-wave_glo_phy-swh_nrt_%s-l3-1km_PT0.2S-i' % m for m in _SATS])
+COLS = ['time_utc', 'lat', 'lon', 'sat', 'vavh', 'vavh_unf', 'wind', 'vavh_unc', 'src_start', 'src_prod']
+NUM = ('vavh', 'vavh_unf', 'wind', 'vavh_unc')
+MAN = ('dataset', 'sat', 'src_start', 'src_end', 'src_prod', 'file', 'path', 'bytes', 'retrieved_utc', 'outside')
 STAMP = re.compile(r'(\d{8}T\d{6})_(\d{8}T\d{6})_(\d{8}T\d{6})(?:\.nc)?$')
+FMT = '%Y%m%dT%H%M%S'
+
+
+class SatErr(Exception):
+    """Δικό μας σφάλμα: το κείμενό του το γράφουμε εμείς, άρα μπορεί να φανεί δημόσια."""
 
 
 def log(*a):
@@ -44,14 +56,22 @@ def log(*a):
 
 # ------------------------------------------------------------------ καθαρή λογική (χωρίς δίκτυο· ελέγχεται στα tests)
 def scrub(text, env=None):
-    """Σβήνει τον λογαριασμό από οποιοδήποτε κείμενο πριν τυπωθεί (μηνύματα λάθους τρίτων)."""
+    """Σβήνει τον λογαριασμό (και τις κωδικοποιημένες για URL μορφές του) από ένα κείμενο."""
     env = os.environ if env is None else env
     s = str(text)
     for k in ('COPERNICUSMARINE_SERVICE_PASSWORD', 'COPERNICUSMARINE_SERVICE_USERNAME'):
         v = env.get(k) or ''
         if len(v) >= 3:
-            s = s.replace(v, '***')
+            for form in sorted({v, urllib.parse.quote(v, safe=''), urllib.parse.quote_plus(v), urllib.parse.quote(v)}, key=len, reverse=True):
+                s = s.replace(form, '***')
     return s
+
+
+def public_err(e, stage):
+    """Τι επιτρέπεται να φανεί δημόσια για ένα σφάλμα: στάδιο + τύπος. Κείμενο μόνο αν είναι δικό μας (SatErr)."""
+    if isinstance(e, SatErr):
+        return '%s: %s' % (stage, scrub(e))
+    return '%s: %s' % (stage, type(e).__name__)
 
 
 def ds_info(dataset_id):
@@ -63,7 +83,7 @@ def ds_info(dataset_id):
 
 
 def _ts(s):
-    return dt.datetime.strptime(s, '%Y%m%dT%H%M%S').replace(tzinfo=UTC)
+    return dt.datetime.strptime(s, FMT).replace(tzinfo=UTC)
 
 
 def parse_name(name):
@@ -76,6 +96,12 @@ def parse_name(name):
     except ValueError:
         return None
     return (a, b, c) if a < b else None
+
+
+def aligned(win):
+    """Ακριβές 3ωρο παράθυρο που αρχίζει σε 00, 03 … 21 UTC;"""
+    a, b = win[0], win[1]
+    return (b - a) == dt.timedelta(hours=WINDOW_H) and a.hour % WINDOW_H == 0 and a.minute == 0 and a.second == 0
 
 
 def days_back(now, n):
@@ -92,15 +118,16 @@ def day_regex(days):
 
 
 def pick_latest(names):
-    """Από πολλά αρχεία του ίδιου dataset: για κάθε παράθυρο κρατά αυτό με τη νεότερη ώρα παραγωγής."""
-    best = {}
+    """→ (για κάθε παράθυρο το αρχείο με τη νεότερη ώρα παραγωγής, ονόματα που δεν αναγνωρίστηκαν)."""
+    best, bad = {}, []
     for n in names:
         p = parse_name(n)
         if not p:
+            bad.append(n)
             continue
         if p[0] not in best or p[2] > best[p[0]][0]:
             best[p[0]] = (p[2], n)
-    return [best[k][1] for k in sorted(best)]
+    return [best[k][1] for k in sorted(best)], sorted(bad)
 
 
 def norm_lon(x):
@@ -130,29 +157,47 @@ def from_iso(s):
     return dt.datetime.strptime(s, '%Y-%m-%dT%H:%M:%S.%fZ').replace(tzinfo=UTC)
 
 
-def window_of(t):
-    t = t.astimezone(UTC)
-    return t.replace(hour=t.hour - t.hour % WINDOW_H, minute=0, second=0, microsecond=0)
-
-
-def crop(points, sat, prod, win, box=BOX):
-    """points: [(datetime, lat, lon, vavh, vavh_unf, extra)] → (γραμμές μέσα στο κουτί και στο παράθυρο του αρχείου, πόσα σημεία
-    του κουτιού ήταν εκτός παραθύρου).
-    Κρατά ΚΑΙ γραμμές χωρίς τιμή ύψους (κενό κελί): φίλτρο ποιότητας δεν γίνεται εδώ."""
+def crop(points, sat, win):
+    """points: [(datetime, lat, lon, vavh, vavh_unf, wind, vavh_unc)] → (γραμμές μέσα στο κουτί, πόσες είναι εκτός του παραθύρου του αρχείου).
+    ΟΛΑ τα σημεία του κουτιού κρατιούνται, και όσα είναι εκτός παραθύρου (μετριούνται· το write τότε σταματά).
+    Κρατά και σημεία χωρίς τιμή ύψους: φίλτρο ποιότητας δεν γίνεται εδώ."""
     out, outside = [], 0
-    for t, la, lo, v, vu, ex in points:
+    start, prod = win[0].strftime(FMT), win[2].strftime(FMT)
+    for t, la, lo, v, vu, w, un in points:
         la, lo = fnum(la), fnum(lo)
         if t is None or la is None or lo is None:
             continue
         lo = norm_lon(lo)
-        if not in_box(la, lo, box):
+        if not in_box(la, lo):
             continue
         if not (win[0] <= t < win[1]):
-            outside += 1      # δεν θα έπρεπε να συμβαίνει· μετριέται και φαίνεται στη σύνοψη
-            continue
-        out.append({'time_utc': iso(t), 'lat': round(la, 5), 'lon': round(lo, 5), 'sat': sat,
-                    'vavh': fnum(v), 'vavh_unf': fnum(vu), 'x': fnum(ex), 'src_prod': prod.strftime('%Y%m%dT%H%M%S')})
+            outside += 1
+        out.append({'time_utc': iso(t), 'lat': round(la, 5), 'lon': round(lo, 5), 'sat': sat, 'vavh': fnum(v), 'vavh_unf': fnum(vu),
+                    'wind': fnum(w), 'vavh_unc': fnum(un), 'src_start': start, 'src_prod': prod})
     return out, outside
+
+
+def _q(v):
+    return None if v is None else round(v, 3)
+
+
+def dedup(rows):
+    """Ίδιος δορυφόρος, ίδια στιγμή, ίδια θέση = μία γραμμή (κρατιέται της νεότερης παραγωγής).
+    → (γραμμές, πόσες ήταν διπλές, πόσες από αυτές είχαν ΔΙΑΦΟΡΕΤΙΚΕΣ τιμές = σύγκρουση)."""
+    best, dups, conflicts = {}, 0, 0
+    for r in rows:
+        k = (r['sat'], r['time_utc'], r['lat'], r['lon'])
+        o = best.get(k)
+        if o is None:
+            best[k] = r
+            continue
+        dups += 1
+        if any(_q(o.get(c)) != _q(r.get(c)) for c in NUM):
+            conflicts += 1
+        if (r['src_prod'], r['src_start']) > (o['src_prod'], o['src_start']):
+            best[k] = r
+    out = sorted(best.values(), key=lambda r: (r['time_utc'], r['sat'], r['lat'], r['lon']))
+    return out, dups, conflicts
 
 
 def count_passes(rows, gap_s=PASS_GAP_S):
@@ -166,53 +211,60 @@ def count_passes(rows, gap_s=PASS_GAP_S):
     return n
 
 
-def merge_day(old, new, processed):
-    """Ενώνει τις γραμμές μιας μέρας.
-    processed: {(sat, αρχή παραθύρου ISO): ώρα παραγωγής} για ΚΑΘΕ παράθυρο που διαβάστηκε τώρα, ακόμη κι αν έδωσε 0 σημεία.
-    Παλιές γραμμές ενός (sat, παραθύρου) φεύγουν μόνο αν το νέο αρχείο είναι ίδιο ή νεότερο· αλλιώς μένουν και οι νέες αγνοούνται."""
-    keep, stale = [], set()
-    for r in old:
-        k = (r['sat'], iso(window_of(from_iso(r['time_utc']))))
-        if k in processed and processed[k] >= r['src_prod']:
+def mkey(f):
+    return '%s|%s' % (f['dataset'], f['src_start'])
+
+
+def merge_day(old_rows, old_manifest, files):
+    """Ενώνει μία μέρα ενός ρυθμού (1 Hz ή 5 Hz).
+    files: τα αρχεία-πηγές που διαβάστηκαν τώρα και το παράθυρό τους ΑΡΧΙΖΕΙ αυτή τη μέρα, το καθένα με 'rows' (και όταν είναι []).
+    Κανόνας: ένα αρχείο αντικαθιστά ΟΛΕΣ τις γραμμές του ίδιου (δορυφόρου, αρχής παραθύρου) αν η παραγωγή του είναι ίδια ή
+    νεότερη από αυτή που θυμάται το μητρώο· παλαιότερο αρχείο αγνοείται, ΚΑΙ όταν το νεότερο είχε δώσει 0 σημεία.
+    → (γραμμές, μητρώο, στατιστικά)"""
+    man = dict(old_manifest)
+    rows = list(old_rows)
+    st = {'replaced': 0, 'stale': 0, 'dups': 0, 'conflicts': 0}
+    for f in sorted(files, key=lambda f: (mkey(f), f['src_prod'])):
+        k = mkey(f)
+        if k in man and man[k]['src_prod'] > f['src_prod']:
+            st['stale'] += 1
             continue
-        if k in processed:
-            stale.add(k)
-        keep.append(r)
-    for r in new:
-        k = (r['sat'], iso(window_of(from_iso(r['time_utc']))))
-        if k not in stale:
-            keep.append(r)
-    keep.sort(key=lambda r: (r['time_utc'], r['sat'], r['lat'], r['lon']))
-    return keep
+        rows = [r for r in rows if not (r['sat'] == f['sat'] and r['src_start'] == f['src_start'])]
+        rows += f['rows']
+        if not (k in man and man[k]['src_prod'] == f['src_prod'] and man[k].get('points') == len(f['rows'])):
+            man[k] = {c: f[c] for c in MAN}      # ίδια παραγωγή που ξαναδιαβάστηκε: το μητρώο κρατά το ΠΡΩΤΟ «πότε το πήραμε»
+            man[k]['points'] = len(f['rows'])
+        st['replaced'] += 1
+    rows, st['dups'], st['conflicts'] = dedup(rows)
+    return rows, dict(sorted(man.items())), st
 
 
 def _cell(v):
     return '' if v is None else (('%.3f' % v) if isinstance(v, float) else str(v))
 
 
-def to_csv(rows, rate):
-    cols = COLS[rate]
-    xk = cols[6]
+def to_csv(rows):
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator='\n')
-    w.writerow(cols)
+    w.writerow(COLS)
     for r in rows:
-        w.writerow([r['time_utc'], '%.5f' % r['lat'], '%.5f' % r['lon'], r['sat'], _cell(r.get('vavh')),
-                    _cell(r.get('vavh_unf')), _cell(r.get('x', r.get(xk))), r['src_prod']])
+        w.writerow([r['time_utc'], '%.5f' % r['lat'], '%.5f' % r['lon'], r['sat']] + [_cell(r.get(c)) for c in NUM] + [r['src_start'], r['src_prod']])
     return buf.getvalue()
 
 
-def from_csv(text, rate):
+def from_csv(text):
     rows = []
     rd = csv.reader(io.StringIO(text))
     head = next(rd, None)
-    if head != COLS[rate]:
-        raise ValueError('άγνωστη κεφαλίδα CSV: %r' % (head,))
+    if head != COLS:
+        raise SatErr('άγνωστη κεφαλίδα CSV')
     for c in rd:
-        if len(c) != 8:
-            raise ValueError('γραμμή CSV με %d πεδία' % len(c))
-        rows.append({'time_utc': c[0], 'lat': float(c[1]), 'lon': float(c[2]), 'sat': c[3],
-                     'vavh': fnum(c[4] or None), 'vavh_unf': fnum(c[5] or None), 'x': fnum(c[6] or None), 'src_prod': c[7]})
+        if len(c) != len(COLS):
+            raise SatErr('γραμμή CSV με λάθος αριθμό πεδίων')
+        r = {'time_utc': c[0], 'lat': float(c[1]), 'lon': float(c[2]), 'sat': c[3], 'src_start': c[8], 'src_prod': c[9]}
+        for i, k in enumerate(NUM):
+            r[k] = fnum(c[4 + i] or None)
+        rows.append(r)
     return rows
 
 
@@ -224,24 +276,43 @@ def latency_h(rows):
     return round(v[0], 1), round(v[len(v) // 2], 1), round(v[-1], 1)
 
 
-def summarize(rows_by_rate, files, days, extra):
-    """Σύνοψη σε Markdown (για τη σελίδα της εκτέλεσης). files: [{dataset, sat, rate, name, bytes, points}]."""
+def problems(report, files):
+    """Τι εμποδίζει το write (όλα ή τίποτα). report: ανά dataset {requested, read, bad_names, error}."""
+    p = []
+    for ds in sorted(report):
+        r = report[ds]
+        if r.get('error'):
+            p.append('%s: %s' % (ds, r['error']))
+        if r.get('bad_names'):
+            p.append('%s: %d ονόματα αρχείων δεν αναγνωρίστηκαν' % (ds, r['bad_names']))
+        if r.get('requested', 0) != r.get('read', 0):
+            p.append('%s: ζητήθηκαν %d αρχεία, διαβάστηκαν %d' % (ds, r.get('requested', 0), r.get('read', 0)))
+    for f in files:
+        if not f['aligned']:
+            p.append('%s: παράθυρο που δεν είναι ακριβές 3ωρο (%s → %s)' % (f['dataset'], f['src_start'], f['src_end']))
+        if f['outside']:
+            p.append('%s %s: %d σημεία εκτός του παραθύρου του αρχείου' % (f['dataset'], f['src_start'], f['outside']))
+    return p
+
+
+def summarize(rows_by_rate, files, days, report, extra):
+    """Σύνοψη σε Markdown (για τη σελίδα της εκτέλεσης)."""
     L = ['## Δορυφόρος κύματος · %s' % extra.get('mode', '?'), '',
          'Κουτί %s–%s Β × %s–%s Α · μέρες %s → %s (UTC) · εκτέλεση %s' % (
              BOX[1], BOX[3], BOX[0], BOX[2], days[0], days[-1], extra.get('now', '')), '']
     mb = sum(f.get('bytes') or 0 for f in files) / 1e6
     L += ['- Αρχεία που διαβάστηκαν: **%d** (%.1f MB)' % (len(files), mb),
-          '- Σημεία του κουτιού εκτός του παραθύρου του αρχείου τους (πρέπει 0): **%d**' % sum(f.get('outside') or 0 for f in files)]
-    for k in ('datasets', 'subset', 'toolbox', 'seconds'):
+          '- Σημεία του κουτιού εκτός του παραθύρου του αρχείου τους (πρέπει 0): **%d**' % sum(f.get('outside') or 0 for f in files),
+          '- Παράθυρα που δεν είναι ακριβή 3ωρα (πρέπει 0): **%d**' % sum(1 for f in files if not f.get('aligned'))]
+    for k in ('datasets', 'subset', 'toolbox', 'seconds', 'result'):
         if extra.get(k) is not None:
             L.append('- %s: %s' % (k, extra[k]))
     for rate in ('1hz', '5hz'):
         rows = rows_by_rate.get(rate) or []
-        L += ['', '### %s · %d σημεία στο κουτί · %d περάσματα · %.1f περάσματα/μέρα' % (
-            rate, len(rows), count_passes(rows), count_passes(rows) / float(len(days))), '',
-            '| δορυφόρος | αρχεία | σημεία | με τιμή | περάσματα | καθυστέρηση ώρες (ελάχ / διάμ / μέγ) | τελευταία μέτρηση |', '|---|---|---|---|---|---|---|']
-        sats = sorted({f['sat'] for f in files if f['rate'] == rate} | {r['sat'] for r in rows})
-        for s in sats:
+        np_ = count_passes(rows)
+        L += ['', '### %s · %d σημεία στο κουτί · %d περάσματα · %.1f περάσματα/μέρα' % (rate, len(rows), np_, np_ / float(len(days))), '',
+              '| δορυφόρος | αρχεία | σημεία | με τιμή | περάσματα | καθυστέρηση ώρες (ελάχ / διάμ / μέγ) | τελευταία μέτρηση |', '|---|---|---|---|---|---|---|']
+        for s in sorted({f['sat'] for f in files if f['rate'] == rate} | {r['sat'] for r in rows}):
             rs = [r for r in rows if r['sat'] == s]
             lat = latency_h(rs)
             L.append('| %s | %d | %d | %d | %d | %s | %s |' % (
@@ -254,7 +325,11 @@ def summarize(rows_by_rate, files, days, extra):
         if per:
             L += ['', '| μέρα | σημεία | περάσματα | KB (CSV) |', '|---|---|---|---|']
             for d in sorted(per):
-                L.append('| %s | %d | %d | %.1f |' % (d, len(per[d]), count_passes(per[d]), len(to_csv(per[d], rate).encode()) / 1e3))
+                L.append('| %s | %d | %d | %.1f |' % (d, len(per[d]), count_passes(per[d]), len(to_csv(per[d]).encode()) / 1e3))
+    L += ['', '### Ανά dataset', '', '| dataset | ζητήθηκαν | διαβάστηκαν | άγνωστα ονόματα | σφάλμα |', '|---|---|---|---|---|']
+    for ds in sorted(report):
+        r = report[ds]
+        L.append('| %s | %d | %d | %d | %s |' % (ds, r.get('requested', 0), r.get('read', 0), r.get('bad_names', 0), r.get('error') or '—'))
     for n in extra.get('notes') or []:
         L += ['', '> ' + n]
     L += ['', 'Πηγή: ' + CREDIT, '']
@@ -264,20 +339,81 @@ def summarize(rows_by_rate, files, days, extra):
 README = """# sat-wave-data
 
 Δορυφορικές μετρήσεις σημαντικού ύψους κύματος (και ανέμου) γύρω από την Κύπρο, κουτί 33.5–36.5 N × 31.0–35.5 E.
-Τις γράφει αυτόματα το workflow `sat-wave-sync` του Alkyon. Κομμένο αντίγραφο του προϊόντος, χωρίς αλλαγή τιμών, χωρίς φίλτρο.
+Τις γράφει το workflow `sat-wave-sync` του Alkyon. Κομμένο αντίγραφο του προϊόντος: καμία διόρθωση, κανένα φίλτρο.
+Οι αριθμοί είναι στρογγυλοποιημένοι: θέση 5 δεκαδικά, τιμές 3 δεκαδικά, χρόνος σε ms.
 
 **Source / Πηγή:** %s
 Product `%s` (Copernicus Marine Service, WAVE-TAC / CLS). Provided without warranty; see the Copernicus Marine licence:
 https://marine.copernicus.eu/user-corner/service-commitments-and-licence
 
-- `1hz/YYYY/YYYY-MM-DD.csv`: time_utc, lat, lon, sat, vavh (m), vavh_unf (m), wind (m/s), src_prod
-- `5hz/YYYY/YYYY-MM-DD.csv`: time_utc, lat, lon, sat, vavh (m), vavh_unf (m), vavh_unc (m), src_prod
-- `src_prod` = ώρα παραγωγής του αρχείου-πηγής (UTC). Οι τελευταίες μέρες ξαναγράφονται όταν ο πάροχος τις ενημερώνει.
+- `1hz/YYYY/YYYY-MM-DD.csv`, `5hz/YYYY/YYYY-MM-DD.csv` — ίδιες στήλες:
+  time_utc, lat, lon, sat, vavh (m), vavh_unf (m), wind (m/s), vavh_unc (m), src_start, src_prod
+- Η μέρα του αρχείου είναι η μέρα που ΑΡΧΙΖΕΙ το 3ωρο παράθυρο του αρχείου-πηγής (`src_start`, UTC).
+- `src_prod` = ώρα παραγωγής του αρχείου-πηγής. Οι τελευταίες μέρες ξαναγράφονται όταν ο πάροχος τις ενημερώνει.
+- `manifest/<1hz|5hz>/YYYY/YYYY-MM-DD.json`: για κάθε αρχείο-πηγή dataset, όνομα, διαδρομή (με την έκδοση του dataset),
+  παράθυρο, παραγωγή, πότε το πήραμε, πόσα σημεία έδωσε (και 0).
 - `state.json`: τελευταία εκτέλεση.
 """ % (CREDIT, PRODUCT)
 
 
-# ------------------------------------------------------------------ δίκτυο / αρχεία (μόνο στο workflow)
+# ------------------------------------------------------------------ αρχεία του κλαδιού δεδομένων
+def _read(path):
+    return open(path, encoding='utf-8').read() if os.path.exists(path) else None
+
+
+def _write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+
+
+def write_data(data, files, days, now):
+    """Ενώνει στον φάκελο data. Αγγίζει μόνο τις μέρες που ζητήθηκαν. → (πόσα αρχεία μέρας άλλαξαν, στατιστικά)."""
+    changed, tot = 0, {'replaced': 0, 'stale': 0, 'dups': 0, 'conflicts': 0}
+    for rate in ('1hz', '5hz'):
+        for d in days:
+            key = d.isoformat()
+            mine = [f for f in files if f['rate'] == rate and f['src_start'][:8] == d.strftime('%Y%m%d')]
+            cp = os.path.join(data, rate, key[:4], key + '.csv')
+            mp = os.path.join(data, 'manifest', rate, key[:4], key + '.json')
+            old_csv, old_man = _read(cp), _read(mp)
+            if not mine and old_csv is None and old_man is None:
+                continue
+            rows, man, st = merge_day(from_csv(old_csv) if old_csv else [], json.loads(old_man) if old_man else {}, mine)
+            for k in tot:
+                tot[k] += st[k]
+            new_csv = to_csv(rows)
+            new_man = json.dumps(man, ensure_ascii=False, indent=1, sort_keys=True) + '\n'
+            if (rows or old_csv is not None) and new_csv != old_csv:
+                _write(cp, new_csv)
+                changed += 1
+            if new_man != old_man:
+                _write(mp, new_man)
+    _write(os.path.join(data, 'README.md'), README)
+    _write(os.path.join(data, 'state.json'), json.dumps({
+        'schema': SCHEMA, 'product': PRODUCT, 'credit': CREDIT, 'box_wsen': BOX, 'last_run_utc': iso(now),
+        'days': [d.isoformat() for d in days], 'day_files_changed': changed, 'files_read': len(files), 'merge': tot}, ensure_ascii=False, indent=1) + '\n')
+    return changed, tot
+
+
+# ------------------------------------------------------------------ δίκτυο (μόνο στο workflow)
+class _Scrub(logging.Filter):
+    def filter(self, rec):
+        try:
+            rec.msg, rec.args = scrub(rec.getMessage()), ()
+        except Exception:  # noqa: BLE001
+            rec.msg, rec.args = 'log', ()
+        return True
+
+
+def quiet_toolbox():
+    """Το εργαλείο γράφει στα (δημόσια) logs μόνο προειδοποιήσεις, και αυτές περνούν από τη scrub."""
+    for n in ('copernicusmarine', 'copernicusmarine_describe_logger', 'copernicusmarine_blank_logger'):
+        lg = logging.getLogger(n)
+        lg.setLevel(logging.WARNING)
+        lg.addFilter(_Scrub())
+
+
 def list_datasets(cm, notes):
     try:
         cat = cm.describe(product_id=PRODUCT, disable_progress_bar=True)
@@ -286,7 +422,7 @@ def list_datasets(cm, notes):
             return ids, 'κατάλογος (%d)' % len(ids)
         notes.append('Ο κατάλογος δεν έδωσε datasets ύψους κύματος· χρησιμοποιήθηκε η σταθερή λίστα.')
     except Exception as e:  # noqa: BLE001 — ό,τι κι αν πετάξει το εργαλείο, συνεχίζουμε με τη σταθερή λίστα
-        notes.append('Κατάλογος: σφάλμα (%s)· χρησιμοποιήθηκε η σταθερή λίστα.' % scrub(type(e).__name__ + ': ' + str(e))[:300])
+        notes.append('Χρησιμοποιήθηκε η σταθερή λίστα (%s).' % public_err(e, 'κατάλογος'))
     return list(FALLBACK), 'σταθερή λίστα (%d)' % len(FALLBACK)
 
 
@@ -299,16 +435,16 @@ def _var(nc, *names):
 
 
 def read_nc(path):
-    """Αρχείο NetCDF → ([(datetime, lat, lon, vavh, vavh_unf, extra)], περιγραφή μεταβλητών). extra = άνεμος (1 Hz) ή αβεβαιότητα (5 Hz)."""
+    """Αρχείο NetCDF → ([(datetime, lat, lon, vavh, vavh_unf, wind, vavh_unc)], περιγραφή μεταβλητών).
+    Κάθε μεταβλητή διαβάζεται με το δικό της όνομα· όποια λείπει μένει κενή (ο άνεμος ΔΕΝ μπαίνει ποτέ στη θέση της αβεβαιότητας)."""
     import netCDF4
     import numpy as np
     with netCDF4.Dataset(path) as nc:
-        desc = {k: {'dims': list(v.dimensions), 'units': getattr(v, 'units', None), 'long_name': getattr(v, 'long_name', None)}
+        desc = {k: {'dims': list(v.dimensions), 'units': str(getattr(v, 'units', '')), 'long_name': str(getattr(v, 'long_name', ''))}
                 for k, v in nc.variables.items()}
-        tv, la, lo = _var(nc, 'time'), _var(nc, 'latitude', 'lat'), _var(nc, 'longitude', 'lon')
-        hv = _var(nc, 'VAVH')
+        tv, la, lo, hv = _var(nc, 'time'), _var(nc, 'latitude', 'lat'), _var(nc, 'longitude', 'lon'), _var(nc, 'VAVH')
         if tv is None or la is None or lo is None or hv is None:
-            raise ValueError('λείπει time / latitude / longitude / VAVH: ' + ', '.join(sorted(nc.variables)))
+            raise SatErr('λείπει time / latitude / longitude / VAVH· υπάρχουν: ' + ', '.join(sorted(nc.variables))[:300])
         n = len(tv)
         if n == 0:
             return [], desc
@@ -318,53 +454,60 @@ def read_nc(path):
                 return [None] * n
             a = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(v[:], dtype='f8')), np.nan).ravel()
             if len(a) != n:
-                raise ValueError('μεταβλητή με άλλο μήκος από τον χρόνο')
+                raise SatErr('μεταβλητή με άλλο μήκος από τον χρόνο')
             return a.tolist()
         times = netCDF4.num2date(tv[:], tv.units, getattr(tv, 'calendar', 'standard'),
                                  only_use_cftime_datetimes=False, only_use_python_datetimes=True)
         times = [None if t is None or t is np.ma.masked else t.replace(tzinfo=UTC) for t in np.ma.asarray(times).ravel().tolist()]
-        ex = _var(nc, 'WIND_SPEED') if _var(nc, 'VAVH_UNCERTAINTY') is None else _var(nc, 'VAVH_UNCERTAINTY')
-        return list(zip(times, arr(la), arr(lo), arr(hv), arr(_var(nc, 'VAVH_UNFILTERED')), arr(ex))), desc
+        if len(times) != n:
+            raise SatErr('χρόνος με περισσότερες από μία διαστάσεις')
+        return list(zip(times, arr(la), arr(lo), arr(hv), arr(_var(nc, 'VAVH_UNFILTERED')), arr(_var(nc, 'WIND_SPEED')),
+                        arr(_var(nc, 'VAVH_UNCERTAINTY')))), desc
 
 
-def fetch(cm, ids, days, tmp, notes):
-    """Κατεβάζει και κόβει. → (γραμμές ανά ρυθμό, λίστα αρχείων, processed ανά ρυθμό, περιγραφή μεταβλητών ανά ρυθμό)."""
-    rows = {'1hz': [], '5hz': []}
-    processed = {'1hz': {}, '5hz': {}}
-    files, desc = [], {}
+def fetch(cm, ids, days, tmp, now):
+    """Κατεβάζει και κόβει. → (αρχεία-πηγές με τις γραμμές τους, αναφορά ανά dataset, περιγραφή μεταβλητών ανά dataset)."""
+    files, report, desc = [], {}, {}
     rx = day_regex(days)
+    got_at = iso(now)
     for ds in ids:
         sat, rate = ds_info(ds)
+        rep = report[ds] = {'requested': 0, 'read': 0, 'bad_names': 0, 'error': None}
+        stage = 'λίστα'
+        mine = []
         try:
             lst = cm.get(dataset_id=ds, regex=rx, dry_run=True, disable_progress_bar=True)
             cand = {os.path.basename(f.filename): f for f in lst.files}
-            if not cand:
-                notes.append('%s: κανένα αρχείο για αυτές τις μέρες.' % ds)
-                continue
-            want = pick_latest(cand)
+            want, bad = pick_latest(cand)
+            rep['bad_names'] = len(bad)
+            rep['requested'] = len(want)
             if not want:
-                notes.append('%s: άγνωστη μορφή ονόματος, π.χ. %s' % (ds, sorted(cand)[0]))
                 continue
+            stage = 'λήψη'
             out = os.path.join(tmp, ds)
             os.makedirs(out, exist_ok=True)
-            got = cm.get(dataset_id=ds, regex='.*(%s)$' % '|'.join(re.escape(w) for w in want), output_directory=out,
-                         no_directories=True, overwrite=True, disable_progress_bar=True)
-            for f in got.files:
-                name = os.path.basename(f.filename)
-                win = parse_name(name)
+            cm.get(dataset_id=ds, regex='.*(%s)$' % '|'.join(re.escape(w) for w in want), output_directory=out,
+                   no_directories=True, overwrite=True, disable_progress_bar=True)
+            stage = 'ανάγνωση'
+            for name in want:
                 p = os.path.join(out, name)
-                if not win or not os.path.exists(p):
-                    continue
+                if not os.path.exists(p):
+                    continue                      # φαίνεται ως «ζητήθηκαν ≠ διαβάστηκαν»
+                win = parse_name(name)
                 pts, d = read_nc(p)
-                desc.setdefault(rate, d)
-                r, outside = crop(pts, sat, win[2], win)
-                rows[rate] += r
-                processed[rate][(sat, iso(win[0]))] = win[2].strftime('%Y%m%dT%H%M%S')
-                files.append({'dataset': ds, 'sat': sat, 'rate': rate, 'name': name, 'bytes': os.path.getsize(p), 'points': len(r), 'outside': outside})
+                desc.setdefault(ds, d)
+                rows, outside = crop(pts, sat, win)
+                mine.append({'dataset': ds, 'sat': sat, 'rate': rate, 'file': name,
+                             'path': urllib.parse.urlsplit(str(getattr(cand[name], 'https_url', '') or '')).path,
+                             'src_start': win[0].strftime(FMT), 'src_end': win[1].strftime(FMT), 'src_prod': win[2].strftime(FMT),
+                             'aligned': aligned(win), 'bytes': os.path.getsize(p), 'retrieved_utc': got_at,
+                             'outside': outside, 'points': len(rows), 'rows': rows})
+                rep['read'] += 1
                 os.remove(p)
-        except Exception as e:  # noqa: BLE001 — ένα dataset που αποτυγχάνει δεν σταματά τα υπόλοιπα· γράφεται στη σύνοψη
-            notes.append('%s: σφάλμα (%s)' % (ds, scrub(type(e).__name__ + ': ' + str(e))[:300]))
-    return rows, files, processed, desc
+        except Exception as e:  # noqa: BLE001 — γράφεται ανά dataset· στο write σταματά τα πάντα (problems)
+            rep['error'] = public_err(e, stage)
+        files += mine
+    return files, report, desc
 
 
 def try_subset(cm, ds, day):
@@ -375,44 +518,7 @@ def try_subset(cm, ds, day):
                   disable_progress_bar=True)
         return 'δουλεύει (dry run) για ' + ds
     except Exception as e:  # noqa: BLE001
-        return 'όχι για %s (%s)' % (ds, scrub(type(e).__name__ + ': ' + str(e))[:200])
-
-
-def split_days(rows):
-    per = {}
-    for r in rows:
-        per.setdefault(r['time_utc'][:10], []).append(r)
-    return per
-
-
-def write_data(data, rows, processed, days, now):
-    """Ενώνει στα αρχεία ανά μέρα του φακέλου data. Αγγίζει μόνο τις μέρες που ζητήθηκαν. → πόσα αρχεία άλλαξαν."""
-    changed = 0
-    for rate in ('1hz', '5hz'):
-        per = split_days(rows[rate])
-        for d in days:
-            key = d.isoformat()
-            path = os.path.join(data, rate, key[:4], key + '.csv')
-            old_text = open(path, encoding='utf-8').read() if os.path.exists(path) else None
-            old = from_csv(old_text, rate) if old_text else []
-            proc = {k: v for k, v in processed[rate].items() if k[1][:10] == key}
-            merged = merge_day(old, per.get(key, []), proc)
-            if not merged and old_text is None:
-                continue
-            text = to_csv(merged, rate)
-            if text != old_text:
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, 'w', encoding='utf-8', newline='') as f:
-                    f.write(text)
-                changed += 1
-    with open(os.path.join(data, 'README.md'), 'w', encoding='utf-8') as f:
-        f.write(README)
-    with open(os.path.join(data, 'state.json'), 'w', encoding='utf-8') as f:
-        json.dump({'product': PRODUCT, 'credit': CREDIT, 'box_wsen': BOX, 'last_run_utc': iso(now), 'days': [d.isoformat() for d in days],
-                   'files_changed': changed, 'points': {k: len(v) for k, v in rows.items()},
-                   'windows': {k: len(v) for k, v in processed.items()}}, f, ensure_ascii=False, indent=1)
-        f.write('\n')
-    return changed
+        return 'όχι για %s (%s)' % (ds, public_err(e, 'subset'))
 
 
 def main(argv=None):
@@ -427,40 +533,54 @@ def main(argv=None):
     import time
     import tempfile
     import copernicusmarine as cm
+    quiet_toolbox()
     t0, now = time.time(), dt.datetime.now(UTC)
     days = days_back(now, a.days)
     notes = []
     os.makedirs(a.out, exist_ok=True)
     ids, how = list_datasets(cm, notes)
     with tempfile.TemporaryDirectory() as tmp:
-        rows, files, processed, desc = fetch(cm, ids, days, tmp, notes)
+        files, report, desc = fetch(cm, ids, days, tmp, now)
+    rows = {'1hz': [], '5hz': []}
+    for f in files:
+        rows[f['rate']] += f['rows']
     extra = {'mode': a.mode, 'now': iso(now), 'datasets': how, 'toolbox': getattr(cm, '__version__', '?'), 'notes': notes}
+    for rate in rows:
+        rows[rate], dups, conf = dedup(rows[rate])
+        if dups:
+            notes.append('%s: %d διπλές γραμμές στην είσοδο (από αυτές %d με διαφορετικές τιμές).' % (rate, dups, conf))
+    probs = problems(report, files)
+    rc = 0
     if a.mode == 'probe':
         one = next((i for i in ids if ds_info(i)[1] == '1hz'), None)
         if one:
             extra['subset'] = try_subset(cm, one, days[-2] if len(days) > 1 else days[-1])
-        for rate in ('1hz', '5hz'):
-            for d, rs in split_days(rows[rate]).items():
-                p = os.path.join(a.out, 'sample', rate, d + '.csv')
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                with open(p, 'w', encoding='utf-8', newline='') as f:
-                    f.write(to_csv(sorted(rs, key=lambda r: (r['time_utc'], r['sat'])), rate))
-        with open(os.path.join(a.out, 'variables.json'), 'w', encoding='utf-8') as f:
-            json.dump(desc, f, ensure_ascii=False, indent=1, default=str)
-        with open(os.path.join(a.out, 'files.json'), 'w', encoding='utf-8') as f:
-            json.dump(files, f, ensure_ascii=False, indent=1)
+        for rate in rows:
+            per = {}
+            for r in rows[rate]:
+                per.setdefault(r['src_start'][:8], []).append(r)
+            for d, rs in per.items():
+                _write(os.path.join(a.out, 'sample', rate, '%s-%s-%s.csv' % (d[:4], d[4:6], d[6:8])), to_csv(rs))
+        _write(os.path.join(a.out, 'variables.json'), json.dumps(desc, ensure_ascii=False, indent=1, sort_keys=True))
+        _write(os.path.join(a.out, 'files.json'), json.dumps([{k: v for k, v in f.items() if k != 'rows'} for f in files], ensure_ascii=False, indent=1))
+        notes += ['Θα εμπόδιζε το write: ' + p for p in probs[:40]]
+        if not files:
+            rc = 2
+    elif not files:
+        rc = 2
+        extra['result'] = 'ΔΕΝ ΓΡΑΦΤΗΚΕ ΤΙΠΟΤΑ: κανένα αρχείο δεν διαβάστηκε'
+    elif probs:
+        rc = 3
+        extra['result'] = 'ΔΕΝ ΓΡΑΦΤΗΚΕ ΤΙΠΟΤΑ (όλα ή τίποτα): %d προβλήματα' % len(probs)
+        notes += probs[:40]
     else:
-        n = write_data(a.data, rows, processed, days, now)
-        notes.append('write: άλλαξαν %d αρχεία μέρας.' % n)
+        n, tot = write_data(a.data, files, days, now)
+        extra['result'] = 'άλλαξαν %d αρχεία μέρας · %s' % (n, json.dumps(tot, ensure_ascii=False))
     extra['seconds'] = round(time.time() - t0)
-    md = summarize(rows, files, days, extra)
-    with open(os.path.join(a.out, 'summary.md'), 'w', encoding='utf-8') as f:
-        f.write(md)
+    md = summarize(rows, files, days, report, extra)
+    _write(os.path.join(a.out, 'summary.md'), md)
     log(md)
-    if not files:
-        log('ΚΑΝΕΝΑ αρχείο δεν διαβάστηκε → αποτυχία (δες τις σημειώσεις πιο πάνω).')
-        return 2
-    return 0
+    return rc
 
 
 if __name__ == '__main__':

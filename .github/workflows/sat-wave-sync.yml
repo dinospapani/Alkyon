@@ -32,12 +32,14 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
         with:
           python-version: '3.12'
 
@@ -45,6 +47,7 @@ jobs:
         run: pip install --quiet copernicusmarine==2.5.3 netCDF4==1.7.6 numpy==2.5.3
 
       - name: Το κλαδί sat-wave-data όπως είναι τώρα (μόνο στο write)
+        id: base
         if: inputs.mode == 'write'
         run: |
           set -e
@@ -52,9 +55,11 @@ jobs:
           rc=0; git ls-remote --exit-code --heads "$URL" sat-wave-data >/dev/null || rc=$?
           if [ "$rc" = "0" ]; then
             git clone -q --depth 1 --branch sat-wave-data "$URL" data
+            echo "sha=$(git -C data rev-parse HEAD)" >> "$GITHUB_OUTPUT"
             rm -rf data/.git
           elif [ "$rc" = "2" ]; then
-            mkdir -p data; echo "::notice::Το sat-wave-data δεν υπάρχει ακόμη — πρώτη εγγραφή"
+            mkdir -p data; echo "sha=none" >> "$GITHUB_OUTPUT"
+            echo "::notice::Το sat-wave-data δεν υπάρχει ακόμη — πρώτη εγγραφή"
           else
             echo "::error::Δεν μπόρεσα να δω αν υπάρχει το sat-wave-data (git ls-remote: $rc)"; exit 1
           fi
@@ -83,19 +88,28 @@ jobs:
 
       - name: Δείγμα και σύνοψη (artifact)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: sat-wave-out
-          path: out
+          path: |
+            out/summary.md
+            out/files.json
+            out/variables.json
+            out/sample/**/*.csv
           if-no-files-found: ignore
           retention-days: 30
 
       - name: Τα αρχεία για το sat-wave-data (artifact, μόνο στο write)
         if: inputs.mode == 'write'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: sat-wave-data
-          path: data
+          path: |
+            data/README.md
+            data/state.json
+            data/1hz/**/*.csv
+            data/5hz/**/*.csv
+            data/manifest/**/*.json
           if-no-files-found: error
           retention-days: 7
 
@@ -107,7 +121,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
         with:
           name: sat-wave-data
           path: new
@@ -115,16 +129,23 @@ jobs:
       - name: Ένα κανονικό commit στο sat-wave-data (χωρίς force)
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ needs.fetch.outputs.base }}
         run: |
           set -e
           URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           rc=0; git ls-remote --exit-code --heads "$URL" sat-wave-data >/dev/null 2>&1 || rc=$?
           if [ "$rc" = "0" ]; then
             git clone -q --depth 1 --branch sat-wave-data "$URL" repo
+            NOW="$(git -C repo rev-parse HEAD)"
           elif [ "$rc" = "2" ]; then
             mkdir repo; git -C repo init -q; git -C repo checkout -q --orphan sat-wave-data; git -C repo remote add origin "$URL"
+            NOW="none"
           else
             echo "::error::git ls-remote: $rc"; exit 1
+          fi
+          # Η ένωση έγινε πάνω στο BASE. Αν το κλαδί άλλαξε στο μεταξύ, σταματάμε: αλλιώς θα πατούσαμε νεότερα δεδομένα.
+          if [ -z "$BASE" ] || [ "$NOW" != "$BASE" ]; then
+            echo "::error::Το sat-wave-data άλλαξε στο μεταξύ (ήταν ${BASE:-κενό}, είναι $NOW) — δεν γράφτηκε τίποτα"; exit 1
           fi
           test -s new/README.md && test -s new/state.json
           cp -R new/. repo/

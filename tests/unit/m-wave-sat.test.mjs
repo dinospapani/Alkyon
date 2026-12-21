@@ -3,11 +3,22 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import path from 'node:path'; import fs from 'node:fs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const py = (code, env = {}) => JSON.parse(execFileSync('python3', ['-c', `import sys,json,datetime as dt; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); import sat_wave as S
+const PRE = `import sys,json,os,tempfile,datetime as dt; sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))}); import sat_wave as S
 U=dt.timezone.utc
 def T(s): return dt.datetime.strptime(s,'%Y-%m-%dT%H:%M:%S').replace(tzinfo=U)
-${code}`], { encoding: 'utf8', env: { ...process.env, ...env } }).trim().split('\n').pop());
+def W(a,b,p): return (T(a),T(b),T(p))
+def P(t,la=35.0,lo=33.0,v=1.0,vu=1.0,w=5.0,un=None): return (T(t),la,lo,v,vu,w,un)
+def F(sat,rate,win,pts,ds=None):
+    rows,out=S.crop(pts,sat,win)
+    return {'dataset':ds or ('ds_'+sat+'_'+rate),'sat':sat,'rate':rate,'file':'f.nc','path':'/p/f.nc','src_start':win[0].strftime(S.FMT),'src_end':win[1].strftime(S.FMT),
+            'src_prod':win[2].strftime(S.FMT),'aligned':S.aligned(win),'bytes':100,'retrieved_utc':'2026-12-21T06:00:00.000Z','outside':out,'points':len(rows),'rows':rows}
+W9=W('2026-12-20T09:00:00','2026-12-20T12:00:00','2026-12-20T13:00:00')
+W9b=W('2026-12-20T09:00:00','2026-12-20T12:00:00','2026-12-20T14:00:00')
+PTS=[P('2026-12-20T09:30:00'),P('2026-12-20T09:30:01',35.1),P('2026-12-20T09:30:02',35.2)]
+`;
+const py = (code, env = {}) => JSON.parse(execFileSync('python3', ['-c', PRE + code], { encoding: 'utf8', env: { ...process.env, ...env } }).trim().split('\n').pop());
 const WF = fs.readFileSync(path.join(ROOT, '.github/workflows/sat-wave-sync.yml'), 'utf8');
+const WFC = WF.replace(/^\s*#.*$/gm, '');
 const SRC = fs.readFileSync(path.join(ROOT, 'tools/sat_wave.py'), 'utf8');
 
 test('το script φορτώνει χωρίς copernicusmarine / netCDF4 (μόνο η λήψη τα χρειάζεται) και το κουτί είναι του πλέγματος', () => {
@@ -22,15 +33,17 @@ test('dataset id → δορυφόρος και ρυθμός· ό,τι δεν ε�
   assert.equal(py(`print(json.dumps(all(S.ds_info(x) for x in S.FALLBACK) and len(S.FALLBACK)))`), 22);
 });
 
-test('όνομα αρχείου → παράθυρο και ώρα παραγωγής· λάθος ονόματα → None', () => {
+test('όνομα αρχείου → παράθυρο και ώρα παραγωγής· λάθος ονόματα → None· ακριβές 3ωρο ή όχι', () => {
   assert.deepEqual(py(`p=S.parse_name('a/b/global_vavh_l3_rt_s3a_20261220T090000_20261220T120000_20261220T140156.nc'); print(json.dumps([S.iso(x) for x in p]))`),
     ['2026-12-20T09:00:00.000Z', '2026-12-20T12:00:00.000Z', '2026-12-20T14:01:56.000Z']);
   assert.deepEqual(py(`print(json.dumps([S.parse_name(x) for x in ['x.nc','x_20261220T090000_20261220T120000.nc','x_20261340T090000_20261220T120000_20261220T140156.nc','x_20261220T120000_20261220T090000_20261220T140156.nc']]))`), [null, null, null, null]);
+  assert.deepEqual(py(`print(json.dumps([S.aligned(W(a,b,'2026-12-21T00:00:00')) for a,b in [('2026-12-20T09:00:00','2026-12-20T12:00:00'),('2026-12-20T21:00:00','2026-12-21T00:00:00'),('2026-12-20T09:00:01','2026-12-20T12:00:01'),('2026-12-20T10:00:00','2026-12-20T13:00:00'),('2026-12-20T09:00:00','2026-12-20T11:59:59'),('2026-12-20T09:00:00','2026-12-20T15:00:00')]]))`),
+    [true, true, false, false, false, false]);
 });
 
-test('για το ίδιο παράθυρο κρατιέται μόνο το αρχείο με τη νεότερη ώρα παραγωγής', () => {
+test('για το ίδιο παράθυρο κρατιέται μόνο το αρχείο με τη νεότερη παραγωγή· τα άγνωστα ονόματα ΔΕΝ χάνονται σιωπηλά', () => {
   assert.deepEqual(py(`print(json.dumps(S.pick_latest(['x_20261220T090000_20261220T120000_20261220T140000.nc','x_20261220T090000_20261220T120000_20261221T010000.nc','x_20261220T060000_20261220T090000_20261220T100000.nc','σκουπίδι.nc'])))`),
-    ['x_20261220T060000_20261220T090000_20261220T100000.nc', 'x_20261220T090000_20261220T120000_20261221T010000.nc']);
+    [['x_20261220T060000_20261220T090000_20261220T100000.nc', 'x_20261220T090000_20261220T120000_20261221T010000.nc'], ['σκουπίδι.nc']]);
 });
 
 test('μέρες: n τελευταίες σε UTC, όριο 1–31· η έκφραση πιάνει μόνο παράθυρα που αρχίζουν σε αυτές', () => {
@@ -40,12 +53,23 @@ test('μέρες: n τελευταίες σε UTC, όριο 1–31· η έκφρ
 print(json.dumps([bool(rx.match(x)) for x in ['p/x_20261220T210000_20261221T000000_20261221T020000.nc','p/x_20261219T210000_20261220T000000_20261220T020000.nc','p/x_20261221T000000_20261221T030000_20261221T050000.nc','p/x_20261221T000000_20261221T030000_20261221T050000.nc.tmp']]))`), [true, false, true, false]);
 });
 
-test('κόψιμο: μόνο μέσα στο κουτί (όρια μαζί), μήκος 0–360 → −180…180, κενή τιμή μένει ως κενή, bool δεν είναι αριθμός', () => {
-  const r = py(`w=(T('2026-12-20T09:00:00'),T('2026-12-20T12:00:00')); t=T('2026-12-20T09:30:00')
-pts=[(t,33.5,31.0,1.0,1.1,5.0),(t,36.5,35.5,1.0,1.1,5.0),(t,33.49,33.0,1,1,1),(t,35.0,35.51,1,1,1),(t,35.0,393.0,2.0,None,float('nan')),(t,35.0,33.0,True,'x',float('inf')),(None,35.0,33.0,1,1,1),(t,float('nan'),33.0,1,1,1),(T('2026-12-20T12:00:00'),35.0,33.0,1,1,1)]
-rows,out=S.crop(pts,'s3a',T('2026-12-20T14:00:00'),w); print(json.dumps([[(r['lat'],r['lon'],r['vavh'],r['vavh_unf'],r['x']) for r in rows],out]))`);
-  assert.deepEqual(r[0], [[33.5, 31.0, 1.0, 1.1, 5.0], [36.5, 35.5, 1.0, 1.1, 5.0], [35.0, 33.0, 2.0, null, null], [35.0, 33.0, null, null, null]]);
-  assert.equal(r[1], 1, 'το σημείο στο τέλος του παραθύρου μετριέται ως «εκτός παραθύρου», δεν χάνεται σιωπηλά');
+test('κόψιμο: μόνο μέσα στο κουτί (όρια μαζί), μήκος 0–360 → −180…180, κενή τιμή μένει κενή, bool δεν είναι αριθμός', () => {
+  const r = py(`t='2026-12-20T09:30:00'
+pts=[P(t,33.5,31.0,1.0,1.1,5.0,0.2),P(t,36.5,35.5),P(t,33.49,33.0),P(t,35.0,35.51),P(t,35.0,393.0,2.0,None,float('nan'),None),P(t,35.0,33.0,True,'x',float('inf'),None),(None,35.0,33.0,1,1,1,1),P(t,float('nan'),33.0)]
+rows,out=S.crop(pts,'s3a',W9); print(json.dumps([[(r['lat'],r['lon'],r['vavh'],r['vavh_unf'],r['wind'],r['vavh_unc']) for r in rows],out,rows[0]['src_start'],rows[0]['src_prod']]))`);
+  assert.deepEqual(r[0], [[33.5, 31.0, 1.0, 1.1, 5.0, 0.2], [36.5, 35.5, 1.0, 1.0, 5.0, null], [35.0, 33.0, 2.0, null, null, null], [35.0, 33.0, null, null, null, null]]);
+  assert.deepEqual(r.slice(1), [0, '20261220T090000', '20261220T130000']);
+});
+
+test('σημείο εκτός του παραθύρου του αρχείου ΔΕΝ χάνεται: κρατιέται με το αρχείο του και μετριέται', () => {
+  assert.deepEqual(py(`rows,out=S.crop([P('2026-12-20T12:00:00'),P('2026-12-20T08:59:59'),P('2026-12-20T11:59:59')],'s3a',W9); print(json.dumps([len(rows),out,sorted({r['src_start'] for r in rows})]))`),
+    [3, 2, ['20261220T090000']]);
+});
+
+test('ο άνεμος δεν μπαίνει ποτέ στη θέση της αβεβαιότητας (και ανάποδα), όποιος κι αν είναι ο ρυθμός', () => {
+  assert.match(SRC, /arr\(_var\(nc, 'WIND_SPEED'\)\),\s*arr\(_var\(nc, 'VAVH_UNCERTAINTY'\)\)/);
+  assert.equal(py(`rows,_=S.crop([P('2026-12-20T09:30:00',35,33,1.0,1.0,7.5,0.123)],'j3',W9); print(json.dumps(S.to_csv(rows)))`),
+    'time_utc,lat,lon,sat,vavh,vavh_unf,wind,vavh_unc,src_start,src_prod\n2026-12-20T09:30:00.000Z,35.00000,33.00000,j3,1.000,1.000,7.500,0.123,20261220T090000,20261220T130000\n');
 });
 
 test('περάσματα: κενό > 60″ στον ίδιο δορυφόρο = νέο πέρασμα· άλλος δορυφόρος = άλλο πέρασμα', () => {
@@ -55,77 +79,106 @@ print(json.dumps(S.count_passes([mk('a','2026-12-20T09:00:00'),mk('a','2026-12-2
 });
 
 test('CSV: γράψιμο και διάβασμα δίνουν τα ίδια· άγνωστη κεφαλίδα απορρίπτεται', () => {
-  const r = py(`w=(T('2026-12-20T09:00:00'),T('2026-12-20T12:00:00'))
-rows,_=S.crop([(T('2026-12-20T09:30:00').replace(microsecond=204000),34.123456,33.5,1.2345,None,0.2)],'j3',T('2026-12-20T14:00:00'),w)
-a=S.to_csv(rows,'5hz'); b=S.to_csv(S.from_csv(a,'5hz'),'5hz'); print(json.dumps([a,a==b]))`);
-  assert.equal(r[0], 'time_utc,lat,lon,sat,vavh,vavh_unf,vavh_unc,src_prod\n2026-12-20T09:30:00.204Z,34.12346,33.50000,j3,1.234,,0.200,20261220T140000\n');
+  const r = py(`rows,_=S.crop([(T('2026-12-20T09:30:00').replace(microsecond=204000),34.123456,33.5,1.2345,None,None,0.2)],'j3',W9)
+a=S.to_csv(rows); b=S.to_csv(S.from_csv(a)); print(json.dumps([a,a==b]))`);
+  assert.equal(r[0], 'time_utc,lat,lon,sat,vavh,vavh_unf,wind,vavh_unc,src_start,src_prod\n2026-12-20T09:30:00.204Z,34.12346,33.50000,j3,1.234,,,0.200,20261220T090000,20261220T130000\n');
   assert.equal(r[1], true);
   assert.equal(py(`
-try: S.from_csv('a,b\\n1,2\\n','1hz'); print(json.dumps('δέχτηκε'))
-except ValueError: print(json.dumps('απέρριψε'))`), 'απέρριψε');
+try: S.from_csv('a,b\\n1,2\\n'); print(json.dumps('δέχτηκε'))
+except S.SatErr: print(json.dumps('απέρριψε'))`), 'απέρριψε');
 });
 
-const MERGE = `row=lambda sat,t,prod,v=1.0: {'time_utc':S.iso(T(t)),'lat':35.0,'lon':33.0,'sat':sat,'vavh':v,'vavh_unf':None,'x':None,'src_prod':prod}
-W=lambda t: S.iso(T(t))
-`;
-test('ένωση μέρας: νεότερο αρχείο αντικαθιστά το παράθυρό του, και όταν δίνει 0 σημεία· άλλα παράθυρα και δορυφόροι μένουν', () => {
-  const r = py(MERGE + `old=[row('a','2026-12-20T09:10:00','20261220T140000'),row('a','2026-12-20T12:10:00','20261220T170000'),row('b','2026-12-20T09:10:00','20261220T140000')]
-new=[row('a','2026-12-20T09:11:00','20261221T010000',2.0)]
-m=S.merge_day(old,new,{('a',W('2026-12-20T09:00:00')):'20261221T010000',('b',W('2026-12-20T09:00:00')):'20261221T020000'})
-print(json.dumps([(x['sat'],x['time_utc'][11:16],x['vavh']) for x in m]))`);
-  assert.deepEqual(r, [['a', '09:11', 2.0], ['a', '12:10', 1.0]]);
-});
-test('ένωση μέρας: παλαιότερο αρχείο ΔΕΝ πατά νεότερα δεδομένα· ίδια ώρα παραγωγής → ίδιο αποτέλεσμα (καμία διπλή γραμμή)', () => {
-  const r = py(MERGE + `old=[row('a','2026-12-20T09:10:00','20261221T010000',2.0)]
-m1=S.merge_day(old,[row('a','2026-12-20T09:10:00','20261220T140000',1.0)],{('a',W('2026-12-20T09:00:00')):'20261220T140000'})
-m2=S.merge_day(old,[row('a','2026-12-20T09:10:00','20261221T010000',2.0)],{('a',W('2026-12-20T09:00:00')):'20261221T010000'})
-m3=S.merge_day(old,[],{})
-print(json.dumps([[x['vavh'] for x in m] for m in (m1,m2,m3)]))`);
-  assert.deepEqual(r, [[2.0], [2.0], [2.0]]);
+test('P0.1 ChatGPT: παραγωγή 13:00 (3 σημεία) → 14:00 (0 σημεία) → ξανά 13:00 (3 σημεία) = 0 σημεία· το μητρώο θυμάται το κενό παράθυρο', () => {
+  const r = py(`r1,m1,_=S.merge_day([],{},[F('a','1hz',W9,PTS)])
+r2,m2,_=S.merge_day(r1,m1,[F('a','1hz',W9b,[])])
+r3,m3,s3=S.merge_day(r2,m2,[F('a','1hz',W9,PTS)])
+print(json.dumps([len(r1),len(r2),len(r3),s3['stale'],list(m3.values())[0]['src_prod'],list(m3.values())[0]['points']]))`);
+  assert.deepEqual(r, [3, 0, 0, 1, '20261220T140000', 0]);
 });
 
-test('ο λογαριασμός σβήνεται από κάθε μήνυμα· το script δεν τον διαβάζει ούτε τον τυπώνει', () => {
-  assert.equal(py(`print(json.dumps(S.scrub('Login failed for user@x.com with pw S3cret!pw (S3cret!pw)')))`,
-    { COPERNICUSMARINE_SERVICE_USERNAME: 'user@x.com', COPERNICUSMARINE_SERVICE_PASSWORD: 'S3cret!pw' }), 'Login failed for *** with pw *** (***)');
+test('ένωση μέρας: νεότερο αρχείο αντικαθιστά μόνο το δικό του (δορυφόρος + παράθυρο)· ίδια παραγωγή ξανά → ίδιο αποτέλεσμα', () => {
+  const r = py(`W12=W('2026-12-20T12:00:00','2026-12-20T15:00:00','2026-12-20T16:00:00')
+r1,m1,_=S.merge_day([],{},[F('a','1hz',W9,PTS),F('a','1hz',W12,[P('2026-12-20T12:10:00')]),F('b','1hz',W9,[P('2026-12-20T09:40:00')])])
+r2,m2,s2=S.merge_day(r1,m1,[F('a','1hz',W9b,[P('2026-12-20T09:31:00',35,33,2.0)])])
+r3,m3,s3=S.merge_day(r2,m2,[F('a','1hz',W9b,[P('2026-12-20T09:31:00',35,33,2.0)])])
+print(json.dumps([[(x['sat'],x['time_utc'][11:16],x['vavh']) for x in r2], r2==r3, m2==m3, len(m2), s3]))`);
+  assert.deepEqual(r, [[['a', '09:31', 2.0], ['b', '09:40', 1.0], ['a', '12:10', 1.0]], true, true, 3, { replaced: 1, stale: 0, dups: 0, conflicts: 0 }]);
+});
+
+test('ίδια παραγωγή που ξαναδιαβάζεται άλλη μέρα δεν αλλάζει το μητρώο (κρατά το πρώτο «πότε το πήραμε»)· νεότερη παραγωγή το αλλάζει', () => {
+  const r = py(`a=F('a','1hz',W9,PTS); b=dict(F('a','1hz',W9,PTS),retrieved_utc='2026-12-22T06:00:00.000Z'); c=dict(F('a','1hz',W9b,PTS),retrieved_utc='2026-12-23T06:00:00.000Z')
+r1,m1,_=S.merge_day([],{},[a]); r2,m2,_=S.merge_day(r1,m1,[b]); r3,m3,_=S.merge_day(r2,m2,[c])
+print(json.dumps([m1==m2, list(m2.values())[0]['retrieved_utc'][:10], list(m3.values())[0]['retrieved_utc'][:10]]))`);
+  assert.deepEqual(r, [true, '2026-12-21', '2026-12-23']);
+});
+
+test('P0.3 ChatGPT: παράθυρο με 1″ απόκλιση δεν διπλασιάζει γραμμές (ταυτότητα = το αρχείο, όχι στρογγυλοποίηση της ώρας)', () => {
+  const r = py(`Wx=W('2026-12-20T09:00:01','2026-12-20T12:00:01','2026-12-20T13:00:00'); Wy=W('2026-12-20T09:00:01','2026-12-20T12:00:01','2026-12-20T14:00:00')
+r1,m1,_=S.merge_day([],{},[F('a','1hz',Wx,PTS)]); r2,m2,_=S.merge_day(r1,m1,[F('a','1hz',Wy,PTS)])
+print(json.dumps([len(r1),len(r2),sorted({x['src_prod'] for x in r2}),F('a','1hz',Wx,PTS)['aligned']]))`);
+  assert.deepEqual(r, [3, 3, ['20261220T140000'], false]);
+});
+
+test('P1.2 ChatGPT: η ίδια γραμμή δύο φορές μένει μία· διαφορετικές τιμές στην ίδια στιγμή και θέση = σύγκρουση που μετριέται', () => {
+  assert.deepEqual(py(`r,m,s=S.merge_day([],{},[F('a','1hz',W9,PTS+PTS)]); print(json.dumps([len(r),s['dups'],s['conflicts']]))`), [3, 3, 0]);
+  assert.deepEqual(py(`r,m,s=S.merge_day([],{},[F('a','1hz',W9,[P('2026-12-20T09:30:00',35,33,1.0),P('2026-12-20T09:30:00',35,33,1.5)])]); print(json.dumps([len(r),s['dups'],s['conflicts']]))`), [1, 1, 1]);
+});
+
+test('P0.2 ChatGPT: το write σταματά (όλα ή τίποτα) όταν λείπει αρχείο, υπάρχει σφάλμα, άγνωστο όνομα, μη ακριβές παράθυρο ή σημείο εκτός παραθύρου', () => {
+  const r = py(`ok={'d1':{'requested':8,'read':8,'bad_names':0,'error':None},'d2':{'requested':0,'read':0,'bad_names':0,'error':None}}
+f=F('a','1hz',W9,PTS)
+bad1=dict(ok,d3={'requested':8,'read':7,'bad_names':0,'error':None})
+bad2=dict(ok,d3={'requested':2,'read':2,'bad_names':0,'error':'ανάγνωση: OSError'})
+bad3=dict(ok,d3={'requested':2,'read':2,'bad_names':1,'error':None})
+fo=F('a','1hz',W9,[P('2026-12-20T12:00:00')]); fa=F('a','1hz',W('2026-12-20T09:00:01','2026-12-20T12:00:01','2026-12-20T13:00:00'),PTS)
+print(json.dumps([len(S.problems(ok,[f])),len(S.problems(bad1,[f])),len(S.problems(bad2,[f])),len(S.problems(bad3,[f])),len(S.problems(ok,[fo])),len(S.problems(ok,[fa]))]))`);
+  assert.deepEqual(r, [0, 1, 1, 1, 1, 1]);
+  assert.match(SRC, /elif probs:\n\s+rc = 3/); assert.match(SRC, /else:\n\s+n, tot = write_data\(/);
+});
+
+test('P1.3 ChatGPT: δημόσια φαίνεται μόνο ο τύπος ενός ξένου σφάλματος· ο λογαριασμός σβήνεται και σε μορφή URL', () => {
+  const env = { COPERNICUSMARINE_SERVICE_USERNAME: 'user+x@ex.com', COPERNICUSMARINE_SERVICE_PASSWORD: 'S3cret pw/&' };
+  assert.equal(py(`print(json.dumps(S.public_err(RuntimeError('Login failed for user+x@ex.com with S3cret pw/&'),'λήψη')))`, env), 'λήψη: RuntimeError');
+  assert.equal(py(`print(json.dumps(S.public_err(S.SatErr('λείπει VAVH user+x@ex.com'),'ανάγνωση')))`, env), 'ανάγνωση: λείπει VAVH ***');
+  assert.equal(py(`print(json.dumps(S.scrub('a user+x@ex.com b user%2Bx%40ex.com c S3cret pw/& d S3cret%20pw%2F%26 e S3cret+pw%2F%26 f')))`, env), 'a *** b *** c *** d *** e *** f');
   assert.equal(py(`print(json.dumps(S.scrub('ok', {})))`), 'ok');
-  const uses = [...SRC.matchAll(/COPERNICUSMARINE_SERVICE_(USERNAME|PASSWORD)/g)].length;
-  assert.equal(uses, 3, 'τα ονόματα υπάρχουν μόνο στο docstring (1) και στη scrub (2)');
+  assert.equal([...SRC.matchAll(/COPERNICUSMARINE_SERVICE_(USERNAME|PASSWORD)/g)].length, 2, 'τα ονόματα υπάρχουν μόνο μέσα στη scrub');
   assert.doesNotMatch(SRC, /username\s*=|password\s*=/);
+  assert.doesNotMatch(SRC, /str\(e\)/, 'κανένα αυτούσιο κείμενο σφάλματος τρίτου');
+  assert.match(SRC, /quiet_toolbox\(\)/);
 });
 
-test('σύνοψη: μετρά σημεία, περάσματα, καθυστέρηση και γράφει την πηγή', () => {
-  const md = py(`w=(T('2026-12-20T09:00:00'),T('2026-12-20T12:00:00'))
-rows,_=S.crop([(T('2026-12-20T09:30:00'),35.0,33.0,1.0,1.0,5.0),(T('2026-12-20T09:30:01'),35.1,33.0,None,1.0,5.0)],'s3a',T('2026-12-20T14:00:00'),w)
-print(json.dumps(S.summarize({'1hz':rows,'5hz':[]},[{'dataset':'d','sat':'s3a','rate':'1hz','name':'n','bytes':200000,'points':2,'outside':0}],S.days_back(T('2026-12-21T00:00:00'),2),{'mode':'probe','notes':['σημείωση']})))`);
+test('σύνοψη: μετρά σημεία, περάσματα, καθυστέρηση, αναφορά ανά dataset και γράφει την πηγή', () => {
+  const md = py(`f=F('s3a','1hz',W9,[P('2026-12-20T09:30:00'),P('2026-12-20T09:30:01',35.1,33.0,None)])
+print(json.dumps(S.summarize({'1hz':f['rows'],'5hz':[]},[f],S.days_back(T('2026-12-21T00:00:00'),2),{'ds_s3a_1hz':{'requested':8,'read':7,'bad_names':0,'error':'ανάγνωση: OSError'}},{'mode':'probe','notes':['σημείωση']})))`);
   assert.match(md, /1hz · 2 σημεία στο κουτί · 1 περάσματα · 0\.5 περάσματα\/μέρα/);
-  assert.match(md, /\| s3a \| 1 \| 2 \| 1 \| 1 \| 4\.5 \/ 4\.5 \/ 4\.5 \|/);
+  assert.match(md, /\| s3a \| 1 \| 2 \| 1 \| 1 \| 3\.5 \/ 3\.5 \/ 3\.5 \|/);
   assert.match(md, /εκτός του παραθύρου του αρχείου τους \(πρέπει 0\): \*\*0\*\*/);
+  assert.match(md, /\| ds_s3a_1hz \| 8 \| 7 \| 0 \| ανάγνωση: OSError \|/);
   assert.match(md, /E\.U\. Copernicus Marine Service Information; https:\/\/doi\.org\/10\.48670\/moi-00179/);
   assert.match(md, /> σημείωση/);
 });
 
-test('write: γράφει μόνο τις μέρες που ζητήθηκαν, README με την πηγή, state· δεύτερη ίδια εκτέλεση δεν αλλάζει κανένα αρχείο μέρας', () => {
-  const r = py(`import tempfile,os
-d=tempfile.mkdtemp(); now=T('2026-12-21T06:00:00'); days=S.days_back(now,2)
-w=(T('2026-12-20T09:00:00'),T('2026-12-20T12:00:00'))
-rows,_=S.crop([(T('2026-12-20T09:30:00'),35.0,33.0,1.0,1.0,5.0)],'s3a',T('2026-12-20T14:00:00'),w)
-proc={('s3a',S.iso(w[0])):'20261220T140000'}
+test('write: μόνο οι μέρες που ζητήθηκαν, CSV + μητρώο + README με την πηγή· δεύτερη ίδια εκτέλεση δεν αλλάζει κανένα αρχείο μέρας· το κενό παράθυρο γράφεται στο μητρώο', () => {
+  const r = py(`d=tempfile.mkdtemp(); now=T('2026-12-21T06:00:00'); days=S.days_back(now,2)
 os.makedirs(os.path.join(d,'1hz','2026')); open(os.path.join(d,'1hz','2026','2026-12-01.csv'),'w').write('παλιό, δεν αγγίζεται')
-n1=S.write_data(d,{'1hz':rows,'5hz':[]},{'1hz':proc,'5hz':{}},days,now)
-n2=S.write_data(d,{'1hz':rows,'5hz':[]},{'1hz':proc,'5hz':{}},days,now)
-tree=sorted(os.path.relpath(os.path.join(a,f),d) for a,_,fs in os.walk(d) for f in fs)
-print(json.dumps([n1,n2,tree,open(os.path.join(d,'1hz','2026','2026-12-01.csv')).read(),'moi-00179' in open(os.path.join(d,'README.md')).read(),json.load(open(os.path.join(d,'state.json')))['points']]))`);
-  assert.deepEqual(r, [1, 0, ['1hz/2026/2026-12-01.csv', '1hz/2026/2026-12-20.csv', 'README.md', 'state.json'], 'παλιό, δεν αγγίζεται', true, { '1hz': 1, '5hz': 0 }]);
+fs=[F('s3a','1hz',W9,PTS),F('j3','5hz',W9,[])]
+n1,_=S.write_data(d,fs,days,now); n2,_=S.write_data(d,fs,days,now)
+tree=sorted(os.path.relpath(os.path.join(a,f),d) for a,_,ff in os.walk(d) for f in ff)
+man=json.load(open(os.path.join(d,'manifest','5hz','2026','2026-12-20.json')))
+print(json.dumps([n1,n2,tree,open(os.path.join(d,'1hz','2026','2026-12-01.csv')).read(),'moi-00179' in open(os.path.join(d,'README.md')).read(),list(man.values())[0]['points'],sorted(list(man.values())[0])]))`);
+  assert.deepEqual(r, [1, 0, ['1hz/2026/2026-12-01.csv', '1hz/2026/2026-12-20.csv', 'README.md', 'manifest/1hz/2026/2026-12-20.json', 'manifest/5hz/2026/2026-12-20.json', 'state.json'],
+    'παλιό, δεν αγγίζεται', true, 0, ['bytes', 'dataset', 'file', 'outside', 'path', 'points', 'retrieved_utc', 'sat', 'src_end', 'src_prod', 'src_start']]);
 });
 
-test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμμα, χωρίς force push, μόνο από το main', () => {
-  const on = WF.slice(WF.indexOf('\non:'), WF.indexOf('\npermissions:'));
-  assert.match(on, /workflow_dispatch:/);
-  assert.doesNotMatch(WF.replace(/^\s*#.*$/gm, ''), /schedule:|cron:|pull_request|push:\s*$|workflow_run/m);
-  assert.doesNotMatch(WF.replace(/^\s*#.*$/gm, ''), /push\s+(-[a-z]*f|--force)|--force|\+refs|\+HEAD/);
+test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμμα, χωρίς force push, μόνο από το main, προεπιλογή probe', () => {
+  assert.match(WF.slice(WF.indexOf('\non:'), WF.indexOf('\npermissions:')), /workflow_dispatch:/);
+  assert.doesNotMatch(WFC, /schedule:|cron:|pull_request|workflow_run|^\s+push:/m);
+  assert.doesNotMatch(WFC, /push\s+(-[a-z]*f|--force)|--force|\+refs|\+HEAD/);
   assert.match(WF, /^permissions: \{\}$/m);
   assert.equal([...WF.matchAll(/github\.ref == 'refs\/heads\/main'/g)].length, 2);
   assert.match(WF, /default: probe/);
+  for (const u of WFC.matchAll(/uses:\s*(\S+)/g)) assert.match(u[1], /^actions\/[a-z-]+@[0-9a-f]{40}$/, 'action καρφωμένο σε commit: ' + u[1]);
 });
 
 test('workflow: ο λογαριασμός φτάνει μόνο σε ΕΝΑ βήμα του job χωρίς δικαίωμα εγγραφής· το job που γράφει δεν τον βλέπει', () => {
@@ -140,6 +193,15 @@ test('workflow: ο λογαριασμός φτάνει μόνο σε ΕΝΑ βή
   assert.match(publish, /if: inputs\.mode == 'write' && github\.ref == 'refs\/heads\/main'/);
   assert.match(WF, /copernicusmarine==\d+\.\d+\.\d+ netCDF4==\d+\.\d+\.\d+ numpy==\d+\.\d+\.\d+/);
   assert.doesNotMatch(WF, /python3 [^\n]*\$\{\{/, 'οι επιλογές περνούν ως μεταβλητές περιβάλλοντος, όχι μέσα στην εντολή');
+});
+
+test('P1.3 / P1.4 ChatGPT: τα artifacts έχουν ρητή λίστα αρχείων· το publish σταματά αν το κλαδί άλλαξε από τη στιγμή της ένωσης', () => {
+  assert.doesNotMatch(WFC, /path:\s*(out|data)\s*$/m);
+  assert.match(WF, /out\/summary\.md\n\s+out\/files\.json\n\s+out\/variables\.json\n\s+out\/sample\/\*\*\/\*\.csv/);
+  assert.match(WF, /data\/README\.md\n\s+data\/state\.json\n\s+data\/1hz\/\*\*\/\*\.csv\n\s+data\/5hz\/\*\*\/\*\.csv\n\s+data\/manifest\/\*\*\/\*\.json/);
+  assert.match(WF, /outputs:\n\s+base: \$\{\{ steps\.base\.outputs\.sha \}\}/);
+  assert.match(WF, /BASE: \$\{\{ needs\.fetch\.outputs\.base \}\}/);
+  assert.match(WF, /if \[ -z "\$BASE" \] \|\| \[ "\$NOW" != "\$BASE" \]; then\n[^\n]*exit 1/);
 });
 
 test('δεν αγγίζει τα ξένα: κανένα υπάρχον workflow δεν αναφέρει το νέο, και το script δεν μιλά με βάση ή vf_*', () => {
