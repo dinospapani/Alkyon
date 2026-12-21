@@ -113,7 +113,7 @@ function tripLimits(){ var sn=tripSnap(); if(!sn) return null; var v=get(sn.id);
 function startSnap(id){ var v=(id&&get(id))||main(); if(!v) return null; return {vesselId:v.id,vesselSnap:snapOf(v.id)}; }
 /* ό,τι ανεβαίνει (ρυθμίσεις, ειδοποιήσεις server): πάντα τα όρια του ★, ποτέ τα προσωρινά όρια της εξόδου (αλλιώς άλλες συσκευές θα τα περνούσαν στο δικό τους ★) */
 /* β1: «Άλλο σκάφος» (φίλου, ενοικιασμένο): αυστηρά όρια μόνο για αυτή την έξοδο· δεν γίνεται εγγραφή σκάφους, δεν συγχρονίζεται */
-function startSnapOther(){ return {vesselId:null,vesselSnap:{id:'v_other',name:'',kind:'boat',other:1,limits:{wind:10,gust:15,wave:0.5}}}; }
+function startSnapOther(L){ var d={wind:10,gust:15,wave:0.5}, o={}; LIMK.forEach(function(k){ var v=L&&num(L[k]); o[k]=v!=null&&v>0?v:d[k]; }); /* m-start-c: όρια που έβαλε ο χρήστης στην Έναρξη, μέσα στα ίδια εύρη με την οθόνη Σκάφη */ o.wind=Math.max(6,Math.min(30,o.wind)); o.gust=Math.max(10,Math.min(40,Math.max(o.gust,o.wind))); o.wave=Math.max(0.3,Math.min(2.5,o.wave)); return {vesselId:null,vesselSnap:{id:'v_other',name:'',kind:'boat',other:1,limits:o}}; }
 function blobLimits(v){ try{ if(!tripSnap()) return v; var m=main(); if(!m) return v; var L=limOf(m.limits); return Object.assign({},v&&typeof v==='object'?v:{},{wind:L.wind,gust:L.gust,wave:L.wave}); }catch(e){ return v; } }
 var FIRST={boat:null,rib:null,kayak:{wind:10,gust:15,wave:0.5},float:{wind:8,gust:12,wave:0.5},shore:{wind:18,gust:28,wave:1.0}};
 function firstLimits(kind){ var f=FIRST[kind]; return f?Object.assign({},f):Object.assign({},LIMD); }

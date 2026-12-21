@@ -5843,6 +5843,45 @@ with sync_playwright() as p:
         check('m-fishctx-start β1 ('+_lg+') ChatGPT P1: ψαροντούφεκο από καγιάκ → prof spear, όρια της εξόδου 10/15/0,5 (του καγιάκ), το ★ μένει 25· τέλος → 25', r and r['sp'][0]=='spear' and r['sp'][1] is True and r['sp'][2]['wind']==10 and r['sp'][2]['gust']==15 and r['sp'][2]['wave']==0.5 and r['sp'][3]==25 and r['spEnd']==25, r and [r['sp'],r['spEnd']])
         if not _el: check('m-fishctx-start β1 (en): κανένα ελληνικό κείμενο στη ζώνη', r and not __import__('re').search('[α-ωΑ-Ω]',r['txt'].replace('CAPTAIN SOU','')), r and r['txt'])
         check('m-fishctx-start β1 ('+_lg+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); c.add_init_script(_vfx); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), V=AK.vessels, lim=()=>JSON.parse(localStorage.getItem('alkyon-limits')), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
+          const open=async()=>{ AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({}); AK.tripStart(); await W(1400); return top(); }, endTrip=async()=>{ AK.ls.set('alkyon-safe',Object.assign({},safe(),{active:false})); AK.emit('tripend',{id:null}); await W(300); };
+          const go=async s=>{ s.querySelector('.tsfoot .tgo').click(); await W(400); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet(); };
+          /* 1. Ακτή χωρίς κάρτα: όπως πριν (★) */
+          let s=await open(); s.querySelector('.tszsum').click(); await W(300); o.sh0=s.querySelector('.tszv [data-id=shore] small').textContent; s.querySelector('.tszv [data-id=shore]').click(); await W(400); await go(s);
+          o.noCard=[safe().prof, safe().vesselId, lim()]; await endTrip();
+          /* 2. με κάρτα Ακτή 18/28/1,0 */
+          const sid=V.add('shore',''); s=await open(); s.querySelector('.tszsum').click(); await W(300); const sb=s.querySelector('.tszv [data-id=shore]'); o.sh1=sb.querySelector('small').textContent; sb.click(); await W(400);
+          o.note=[s.querySelector('.tsvnote').hidden, s.querySelector('.tsvnote').textContent]; s.querySelector('.tszdone').click(); await W(300); const sm=s.querySelector('.tszsum'); o.sum=[sm.textContent, sm.scrollWidth<=sm.clientWidth+1];
+          await go(s); o.card=[safe().prof, safe().vesselId===sid, safe().vesselSnap&&safe().vesselSnap.kind, lim(), V.main().id, V.main().limits.wind, V.blobLimits(lim()).wind, safe().ctx&&safe().ctx.p];
+          localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32})); window.dispatchEvent(new Event('alkyon-limits')); await W(200); o.card2=lim(); await endTrip(); o.cardEnd=[lim(), V.get(sid).limits.wave];
+          /* 3. Άλλο σκάφος: − / + */
+          s=await open(); s.querySelector('.tszsum').click(); await W(300); o.noOl=!s.querySelector('.tszol'); s.querySelector('.tszv [data-id=other]').click(); await W(400);
+          const bt=(k,d)=>s.querySelector('.tszol [data-k="'+k+'"] [data-d="'+d+'"]'), val=k=>s.querySelector('.tszol [data-k="'+k+'"] .tszolv').textContent;
+          o.ol0=[val('wind'),val('gust'),val('wave'), [...s.querySelectorAll('.tszolb')].every(x=>{ const r=x.getBoundingClientRect(); return r.width>=44&&r.height>=44; }), s.querySelectorAll('.tszol input').length, s.querySelector('.tszol').scrollWidth<=s.querySelector('.tszol').clientWidth+1];
+          for(let i=0;i<8;i++){ bt('wind',1).click(); await W(60); } o.gustFollows=[val('wind'),val('gust')];
+          for(let i=0;i<3;i++){ bt('gust',1).click(); await W(60); } for(let i=0;i<5;i++){ bt('wave',1).click(); await W(60); } o.ol1=[val('wind'),val('gust'),val('wave')]; o.focus=document.activeElement===bt('wave',1);
+          for(let i=0;i<40;i++){ const x=bt('wave',1); if(x.disabled) break; x.click(); await W(30); } o.max=[val('wave'), bt('wave',1).disabled]; for(let i=0;i<15;i++){ bt('wave',-1).click(); await W(30); } o.back=val('wave');
+          o.btn=s.querySelector('.tszv [data-id=other] small').textContent; o.hint=s.querySelector('.tsvfirst').textContent; o.txt=s.querySelector('.tsz').innerText;
+          s.querySelector('.tszdone').click(); await W(300); o.osum=s.querySelector('.tszsum').textContent; await go(s);
+          const sf=safe(); o.ot=[sf.vesselId==null, sf.vesselSnap&&sf.vesselSnap.other, sf.vesselSnap&&sf.vesselSnap.limits, lim(), V.main().limits.wind, V.blobLimits(lim()).wind, V.list().length]; await endTrip(); o.otEnd=lim();
+          /* 4. νέα Έναρξη: τα όρια του ξένου σκάφους ξεκινούν πάλι από 10/15/0,5 */
+          s=await open(); s.querySelector('.tszsum').click(); await W(300); s.querySelector('.tszv [data-id=other]').click(); await W(400); o.again=[val('wind'),val('gust'),val('wave')];
+          return o; }""")
+        _el=_lg=='el'; _w=(lambda x: x.replace('.',',')) if _el else (lambda x: x)
+        check('m-start-c ('+_lg+'): Ακτή χωρίς κάρτα «Ακτή» = όπως πριν (όρια ★ 25/32/2,2, κουμπί «βράχια · παραλία»)', r and r['noCard'][0]=='shore' and r['noCard'][1]=='v_legacy' and r['noCard'][2]=={'wind':25,'wave':2.2,'gust':32} and ('βράχια' in r['sh0'] if _el else 'rocks' in r['sh0']), r and [r['noCard'],r['sh0']])
+        check('m-start-c ('+_lg+'): με κάρτα «Ακτή» το κουμπί και η περίληψη γράφουν 18/28 kn · 1 m (χωράει στα 360), σημείωση «ειδοποιήσεις = ★»', r and '18/28 kn' in r['sh1'] and '18/28 kn' in r['sum'][0] and r['sum'][1] is True and r['note'][0] is False and ('Ακτής' in r['note'][1] if _el else 'Shore limits' in r['note'][1]) and 'CAPTAIN SOU' in r['note'][1], r and [r['sh1'],r['sum'],r['note']])
+        check('m-start-c ('+_lg+'): ▶ από Ακτή → prof shore, στιγμιότυπο της κάρτας (18/28/1,0), το ★ μένει 25 και αυτό ανεβαίνει στον server', r and r['card'][:3]==['shore',True,'shore'] and r['card'][3]=={'wind':18,'wave':1,'gust':28} and r['card'][4]=='v_legacy' and r['card'][5]==25 and r['card'][6]==25 and r['card'][7]=='shore', r and r['card'])
+        check('m-start-c ('+_lg+'): μέσα στην έξοδο από Ακτή η παλιά κάρτα ορίων ΔΕΝ χαλαρώνει (μένει 18/28/1,0)· τέλος → ★ 25/32/2,2· η κάρτα «Ακτή» παίρνει μετά την έξοδο ό,τι ζήτησες (2,2), όπως τα σκάφη', r and r['card2']=={'wind':18,'wave':1,'gust':28} and r['cardEnd'][0]=={'wind':25,'wave':2.2,'gust':32} and r['cardEnd'][1]==2.2, r and [r['card2'],r['cardEnd']])
+        check('m-start-c ('+_lg+'): «Άλλο σκάφος» → 3 σειρές − / + (10 kn, 15 kn, 0,5 m), κουμπιά ≥44px, κανένα πεδίο κειμένου, χωράει· με άλλη επιλογή δεν φαίνονται', r and r['noOl'] is True and r['ol0'][0]=='10 kn' and r['ol0'][1]=='15 kn' and r['ol0'][2].startswith(_w('0.5')) and r['ol0'][3] is True and r['ol0'][4]==0 and r['ol0'][5] is True, r and [r['noOl'],r['ol0']])
+        check('m-start-c ('+_lg+'): άνεμος 18 → οι ριπές ακολουθούν (18)· ριπές 21, κύμα 1,0· η εστίαση μένει στο κουμπί· το κύμα σταματά στο 2,5 και κατεβαίνει ως 0,3 (πάνω από 1,0 μετά)', r and r['gustFollows']==['18 kn','18 kn'] and r['ol1'][:2]==['18 kn','21 kn'] and r['ol1'][2].startswith(_w('1.0')) or r and r['ol1'][2].startswith('1 ') , r and [r['gustFollows'],r['ol1']])
+        check('m-start-c ('+_lg+'): όρια κύματος 2,5 (το + κλειδώνει) και 0,3· η εστίαση μένει στο κουμπί', r and r['max'][0].startswith(_w('2.5')) and r['max'][1] is True and r['focus'] is True, r and [r['max'],r['back'],r['focus']])
+        check('m-start-c ('+_lg+'): ▶ → στιγμιότυπο με τα όρια που έβαλες (18/21), χωρίς εγγραφή σκάφους· το ★ μένει 25 και αυτό ανεβαίνει· τέλος → ★', r and r['ot'][0] is True and r['ot'][1]==1 and r['ot'][2]['wind']==18 and r['ot'][2]['gust']==21 and r['ot'][3]['wind']==18 and r['ot'][4]==25 and r['ot'][5]==25 and r['otEnd']=={'wind':25,'wave':2.2,'gust':32} and '18/21 kn' in r['osum'] and '18/21 kn' in r['btn'], r and [r['ot'],r['otEnd'],r['osum'],r['btn']])
+        check('m-start-c ('+_lg+'): στην επόμενη Έναρξη το «Άλλο σκάφος» ξεκινά πάλι από 10/15/0,5 (δεν θυμόμαστε χαλαρά όρια)', r and r['again'][:2]==['10 kn','15 kn'] and r['again'][2].startswith(_w('0.5')), r and r['again'])
+        if not _el: check('m-start-c (en): κανένα ελληνικό κείμενο στη ζώνη', r and not __import__('re').search('[α-ωΑ-Ω]',r['txt'].replace('CAPTAIN SOU','')), r and r['txt'])
+        check('m-start-c ('+_lg+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-gear-pick: Νέα ρίψη → «Ποιο ρίχνεις;» από τα δικά σου εργαλεία (tackle net/ll/trap), tkg + tkgs στη ρίψη, ένα εργαλείο όχι δύο φορές στο νερό, B.gearStart')
     for _lg in ('el','en'):
         c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)

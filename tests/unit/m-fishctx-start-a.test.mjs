@@ -98,7 +98,9 @@ test('ChatGPT P1: Στεριά / Λίμνη — το στιγμιότυπο εί
     assert.equal(sn.vesselId, 'v_legacy'); assert.deepEqual(d.lim(), before, prof); assert.deepEqual(d.lim(), LIM); d.end(); assert.deepEqual(d.lim(), LIM); }
   assert.equal(d.V.get(ft).limits.wind, 8); assert.equal(d.V.main().id, 'v_legacy');
   /* β1 (δηλωμένη αλλαγή, ChatGPT P1 21/12): σκάφος επιλογής παίρνει η Βάρκα, και το Ψαροντούφεκο ΜΟΝΟ όταν το διάλεξες στη ζώνη· Στεριά/Λίμνη/ρολόι ποτέ */
-  assert.match(SRC('v4/trip.js'), /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(s\.prof==='spear'&&!!startCtx\)\);[^\n]*\n\s*var sn0=B\.vessels\.startSnap\(zv\?startVsl:null\)/, 'μόνο Βάρκα (και Ψαροντούφεκο από τη ζώνη) παίρνει σκάφος επιλογής');
+  /* m-start-c (δηλωμένη αλλαγή 21/12): η Στεριά ΑΠΟ ΤΗ ΖΩΝΗ παίρνει την κάρτα «Ακτή» αν υπάρχει (startVsl = id της κάρτας, ποτέ σκάφος)· Λίμνη / ρολόι / χωρίς ζώνη ποτέ */
+  assert.match(SRC('v4/trip.js'), /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(\(s\.prof==='spear'\|\|s\.prof==='shore'\)&&!!startCtx\)\);[^\n]*\n\s*var sn0=B\.vessels\.startSnap\(zv\?startVsl:null\)/, 'Βάρκα, και Ψαροντούφεκο / Στεριά μόνο από τη ζώνη');
+  assert.ok(!/s\.prof==='lake'[^\n]{0,40}startCtx/.test(SRC('v4/trip.js')), 'η Λίμνη μένει στο ★');
 });
 
 test('ChatGPT P1: νυχτερινά όρια και σημείωση server/ρολογιού στον κώδικα της Έναρξης', () => {

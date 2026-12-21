@@ -1957,3 +1957,12 @@ html.nightred .mcbar .mbcx .cxage{background:transparent;text-decoration:underli
 .tsz .tszr .tsvttl{display:block;font:650 13px var(--font);color:var(--ink-2);margin:0 2px 3px}
 .tsz .tszdone{display:block;min-height:44px;margin:2px 0 0 auto;color:var(--accent);font:650 14px var(--font);background:none;border:0;padding:0 4px}
 .tsz .tsznw{white-space:nowrap}
+
+/* m-start-c (21/12/2026): «Άλλο σκάφος» — όρια μόνο για αυτή την έξοδο, με − / + (χωρίς πεδία κειμένου) */
+.tsz .tszol{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--fair-bg)}
+.tsz .tszol .tsvttl{display:block;font:650 13px/1.3 var(--font);color:var(--ink);margin:0 0 4px}
+.tsz .tszolr{display:flex;align-items:center;gap:8px;min-height:48px}
+.tsz .tszoll{flex:1 1 auto;min-width:0;font:600 14px var(--font);color:var(--ink)}
+.tsz .tszolv{flex:none;min-width:64px;text-align:center;font:700 15px var(--font);color:var(--ink);white-space:nowrap}
+.tsz .tszolb{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);font:700 20px/1 var(--font);padding:0}
+.tsz .tszolb:disabled{opacity:.4}

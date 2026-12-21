@@ -51,5 +51,5 @@ test('Κώδικας: η ζώνη είναι πίσω από fishzone ΚΑΙ fis
   assert.match(s, /startCtx\.p==='other'&&B\.vessels\.startSnapOther/);
   assert.match(s, /if\(zGear\(zH\)&&zP==='shore'\) zP=null/, 'εργαλεία: πάντα από σκάφος');
   assert.match(s, /if\(zOn\(\)&&zNeed\(\)\)\{ zOpen=true; zDraw\(\); B\.toast\(/, 'χωρίς ρητή επιλογή σκάφους το ▶ δεν ξεκινά');
-  assert.match(s, /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(s\.prof==='spear'&&!!startCtx\)\)/, 'ψαροντούφεκο από τη ζώνη: όρια του σκάφους που διάλεξες');
+  assert.match(s, /var zv=!o\.fromWatch&&\(s\.prof==='boat'\|\|\(\(s\.prof==='spear'\|\|s\.prof==='shore'\)&&!!startCtx\)\)/, 'ψαροντούφεκο από τη ζώνη: όρια του σκάφους που διάλεξες (m-start-c, δηλωμένη: + Στεριά με την κάρτα «Ακτή»)');
 });
