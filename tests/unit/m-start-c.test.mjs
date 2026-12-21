@@ -64,3 +64,20 @@ test('Κώδικας Έναρξης: Ακτή από τη ζώνη παίρνε�
   assert.ok(!/alkyon-trip-other/.test(s), 'τα όρια ξένου σκάφους δεν αποθηκεύονται για την επόμενη φορά');
   assert.match(SRC('v4/map.css'), /\.tsz \.tszolb\{[^}]*width:44px;height:44px/);
 });
+
+test('ChatGPT P1 · Ακτή και δεύτερη συσκευή: αυστηρότερο όριο της κάρτας από άλλο κινητό περνά στην έξοδο· πιο χαλαρό όχι· το ★ ανέγγιχτο', async () => {
+  const srv = new FakeServer(), a = mk(srv); a.V.migrate(); const sid = a.V.add('shore', ''); await a.sync();
+  const b = device(srv); b.load('v4/fishctx.js'); b.load('v4/vessels.js'); b.V = b.ctx.AK.vessels; await b.sync(); await b.sync();
+  a.begin(a.V.startSnap(sid), 'shore'); assert.equal(a.lim().wave, 1);
+  b.V.setLimits(sid, { wave: 0.6 }); await b.sync(); await a.sync(); a.V.afterSync(); assert.equal(a.lim().wave, 0.6, 'αυστηρότερο από άλλη συσκευή');
+  b.V.setLimits(sid, { wave: 2.0, wind: 30 }); await b.sync(); await a.sync(); a.V.afterSync(); assert.equal(a.lim().wave, 0.6); assert.equal(a.lim().wind, 18, 'χαλαρότερο από άλλη συσκευή δεν περνά στην έξοδο');
+  assert.deepEqual(J(a.V.limOf(a.V.main().limits)), { wind: 25, gust: 32, wave: 2.2 });
+  a.end(); assert.deepEqual(a.lim(), LIM);
+});
+
+test('ChatGPT P1 · κώδικας: «Άλλο σκάφος» — πρώτο ▶ κλείνει τη ζώνη· χαλαρότερα από 10/15/0,5 ζητούν επιβεβαίωση· Ακτή χωρίς κάρτα γράφει ότι ισχύει το ★', () => {
+  const s = SRC('v4/trip.js');
+  assert.match(s, /if\(zOpen\)\{ zOpen=false; zDraw\(\);[^\n]*return; \}\n\s*var sg7=/);
+  assert.match(s, /\(OL7\.wind>10\|\|OL7\.gust>15\|\|OL7\.wave>0\.5\)&&olOk!==sg7&&B\.ask/);
+  assert.match(s, /Δεν έχεις ορίσει όρια Ακτής · ισχύουν τα όρια του ★ /);
+});
