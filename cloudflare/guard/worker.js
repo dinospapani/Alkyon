@@ -68,13 +68,20 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
        Ισχύει για όλους τους συναγερμούς (και της ασφάλειας) και για το «ξανά εντάξει». */
     if (!(await send(m))) { lost.push(m.key); if (st[m.key] === undefined) delete d.st[m.key]; else d.st[m.key] = st[m.key]; delete MEM[m.key]; }
   }
+  /* m-wave-alert (ChatGPT γ3 P0.1): η κατάσταση του φύλακα δεν ΔΙΑΒΑΖΕΤΑΙ (μετά τις επαναλήψεις) ενώ το heartbeat διαβάζεται: κανένας υπάρχων
+     συναγερμός δεν θα χτυπούσε και ο έλεγχος της συλλογής παραλείπεται → ένα μήνυμα ανά 6 ώρες (μνήμη Worker). Αν δεν διαβάζεται ούτε το heartbeat,
+     ειδοποιεί ήδη ο συναγερμός «read» (όχι δύο ίδια μηνύματα). Η παλιά κατάσταση δεν αντικαθίσταται, καμία «αποκατάσταση». */
+  let stRead = true;
+  if (!stOk) { stRead = false;
+    if (read && now - (MEM._rdAlert || 0) > REPEAT_MS && await send({ key: 'state-read', subject: '⚠ Alkyon: ο φύλακας δεν μπορεί να διαβάσει την κατάστασή του',
+      text: '⚠ Alkyon: ο φύλακας (alkyon-guard) δεν μπορεί να διαβάσει το guard.json από το Supabase Storage. Η παρακολούθηση της συλλογής δεδομένων έχει προσωρινά διακοπεί· ο έλεγχος ασφαλείας (heartbeat) διαβάζεται κανονικά. Έλεγξε Supabase › Storage και το status.supabase.com.' })) MEM._rdAlert = now; }
   let stWrite = true;
   if (stOk) { let w = null; try { w = await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) { w = null; }
     if (w && w.ok) delete MEM._st;
     else { stWrite = false; MEM._st = d.st;   /* οι μετρητές συνεχίζουν από τη μνήμη στον επόμενο κύκλο */
       if (now - (MEM._stAlert || 0) > REPEAT_MS && await send({ key: 'state', subject: '⚠ Alkyon: ο φύλακας δεν μπορεί να αποθηκεύσει την κατάστασή του',
         text: '⚠ Alkyon: ο φύλακας (alkyon-guard) δεν μπορεί να γράψει το guard.json στο Supabase Storage. Όσο κρατά αυτό, οι ειδοποιήσεις του μπορεί να καθυστερούν ή να επαναλαμβάνονται. Έλεγξε Supabase › Storage και το status.supabase.com.' })) MEM._stAlert = now; } }
-  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}), ...(stWrite ? {} : { state_write_failed: true }) };
+  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}), ...(stWrite ? {} : { state_write_failed: true }), ...(stRead ? {} : { state_read_failed: true }) };
 }
 
 export default {

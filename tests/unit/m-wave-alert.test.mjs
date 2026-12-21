@@ -177,3 +177,18 @@ test('[r3:P0.2] αν το guard.json δεν γράφεται, ο φύλακας 
   const d = mk({ t: T1 + 15 * M, vf: bad }); const r4 = await check(E, d.F, T1 + 15 * M, FAST); assert.equal(r4.state_write_failed, undefined); assert.equal(d.put['vf-obs'].down, true); assert.equal(_mem._st, undefined);
   for (const k in _mem) delete _mem[k];
 });
+
+test('[r4:P0.1] το guard.json δεν ΔΙΑΒΑΖΕΤΑΙ για πολλούς κύκλους ενώ το heartbeat είναι υγιές: ο φύλακας το λέει (ένα μήνυμα, όχι σε κάθε κύκλο), δεν γράφει πάνω στην παλιά κατάσταση, καμία ψεύτικη αποκατάσταση· αν δεν διαβάζεται ούτε το heartbeat, δεν φεύγουν δύο ίδια μηνύματα', async () => {
+  const { _mem } = await import('../../cloudflare/guard/worker.js'); for (const k in _mem) delete _mem[k];
+  let mails = 0, puts = 0;
+  for (let k = 0; k < 4; k++) { const t = T1 + k * 5 * M, s = mk({ t, gd429: true, vf: vfJ({ obs: ['stale'] }) }); const r = await check(E, s.F, t, FAST);
+    assert.equal(r.state_read_failed, true); assert.equal(s.vfN, 0); assert.ok(!s.mail.some(m => /^✅/.test(m.subject))); mails += s.mail.length; if (s.put) puts++;
+    if (!k) { assert.equal(s.mail.length, 1); assert.match(s.mail[0].subject, /δεν μπορεί να διαβάσει την κατάστασή του/); assert.match(s.mail[0].text, /παρακολούθηση της συλλογής δεδομένων έχει προσωρινά διακοπεί/); } }
+  assert.equal(mails, 1, 'ένα μήνυμα σε 4 κύκλους'); assert.equal(puts, 0, 'η παλιά κατάσταση δεν αντικαθίσταται');
+  const s6 = mk({ t: T1 + 20 * M + REPEAT_MS, gd429: true }); await check(E, s6.F, T1 + 20 * M + REPEAT_MS, FAST); assert.equal(s6.mail.length, 1, 'υπενθύμιση μετά από 6 ώρες');
+  /* ούτε το heartbeat διαβάζεται → μόνο ο υπάρχων συναγερμός «read», όχι και δεύτερο μήνυμα */
+  for (const k in _mem) delete _mem[k];
+  const z = mk({ t: T1, gd429: true }), F0 = z.F; z.F = (u, q = {}) => (String(u).endsWith('heartbeat.json') ? Promise.resolve({ ok: false, status: 429, json: async () => null }) : F0(u, q));
+  const rz = await check(E, z.F, T1, FAST); assert.deepEqual(rz.msgs, ['read']); assert.equal(z.mail.length, 1); assert.match(z.mail[0].subject, /heartbeat/);
+  for (const k in _mem) delete _mem[k];
+});
