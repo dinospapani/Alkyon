@@ -9739,7 +9739,7 @@ with sync_playwright() as p:
         c.add_init_script("if(!sessionStorage.__sd){sessionStorage.__sd=1;localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));}")
         c.route('**/*open-meteo.com/**',_rtz(_zn,_off)); c.route(NOT_LOCAL, lambda r: r.abort())
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
-        g=pg.evaluate("""async(a)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const fc=await PF.getForecast(a.la,a.lo,undefined,{days:2}); const d=(fc.days||[]).find(x=>x.date==='2026-12-19')||{};
+        g=pg.evaluate("""async(a)=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)); const fc=await PF.getForecast(a.la,a.lo,undefined,{days:2}); let d=(fc.days||[]).find(x=>x.date==='2026-12-19'); /* 22/12 (Κύρια, δηλωμένο): η ψεύτικη πρόγνωση ξεκινά από το πραγματικό σήμερα, άρα από 22/12 τοπικής ώρας δεν έχει πια τη 19/12 → η δύση της 19/12 υπολογίζεται με την ίδια συνάρτηση της εφαρμογής */ if(!d){ const sm=PF.sunMoon('2026-12-19',a.la,a.lo,fc.tz)||{}; d={set:sm.set!=null?sm.set:sm.sunset}; }
           AK.meWxPeek=()=>({fc:fc,at:Date.now()}); AK.lastPos=()=>({lat:a.la,lon:a.lo,t:Date.now()}); AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u1'}; };
           AK.tripStart(); await W(1500); const s=[...document.querySelectorAll('.sheet.on')].pop(); const nl=s&&s.querySelector('.tsnight'); return {tz:fc.tz,set:d.set,hm:d.set!=null?AK.hm(d.set):'',night:nl?nl.textContent:''}; }""",{'la':_la,'lo':_lo})
         print('   ',_zn,g)
