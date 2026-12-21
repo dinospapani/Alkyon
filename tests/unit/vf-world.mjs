@@ -78,7 +78,7 @@ export function world(o = {}) {
       const bys = {}; let held = 0, capped = 0, over = 0; const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), nf = v => (v == null ? '' : v);
       const sorted = body.p.rows.map(r0 => ({ receipt_utc: null, sensor: '', ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }))
         .sort((a, b) => cmp(a.station, b.station) || cmp(a.t, b.t) || cmp(a.src, b.src) || cmp(a.sensor, b.sensor) || cmp(+!!a.is_cor, +!!b.is_cor) || cmp(nf(a.receipt_utc), nf(b.receipt_utc)) || cmp(nf(a.raw), nf(b.raw)));
-      const snap = o => ({ ws: o.ws, wd: o.wd, raw: o.raw, is_cor: !!o.is_cor, receipt_utc: o.receipt_utc, loc: o.loc });
+      const snap = o => ({ ws: o.ws, wd: o.wd, raw: o.raw, is_cor: !!o.is_cor, receipt_utc: o.receipt_utc, receipt_seen_utc: o.receipt_seen_utc ?? null, loc: o.loc });
       for (const r of sorted) { const k = r.station + '|' + r.t + '|' + r.src + '|' + r.sensor, o = w.obs.get(k);
         if (!o) { const pv = [...w.obs.values()].filter(z => z.station === r.station && z.src === r.src && z.sensor === r.sensor && z.t < r.t).sort((x, y) => (x.t < y.t ? 1 : -1))[0];
           const same = pv && Date.parse(r.t) - Date.parse(pv.t) <= 3 * H && pv.loc === r.loc && pv.ws === r.ws && pv.wd === r.wd && !!pv.wd_vrb === !!r.wd_vrb;
@@ -88,13 +88,13 @@ export function world(o = {}) {
         if (r.raw != null && r.raw === o.raw) { if (o.receipt_utc == null && r.receipt_utc != null) { o.receipt_utc = r.receipt_utc; o.receipt_seen_utc = r.retrieved_utc; } continue; }
         if (r.raw != null && (o.hist || []).some(h => h.raw === r.raw)) {
           if (r.receipt_utc == null || o.hist.some(h => h.raw === r.raw && h.receipt_utc != null)) continue;
-          o.hist = o.hist.filter(h => !(h.raw === r.raw && !h.applied)); }
+          o.hist = o.hist.map(h => (h.raw === r.raw && !h.applied && !h.rejudged ? { ...h, rejudged: r.retrieved_utc } : h)); }
         let newer, amb = false;
         if (!o.is_cor) newer = true; else if (r.raw == null) continue;
         else if (r.receipt_utc != null && o.receipt_utc != null) { newer = r.receipt_utc > o.receipt_utc; amb = r.receipt_utc === o.receipt_utc; }
         else if (r.receipt_utc != null) newer = true; else if (o.receipt_utc != null) newer = false; else { newer = r.retrieved_utc > ofrom; amb = r.retrieved_utc === ofrom; }
         if (newer && o.cor_n >= 5) { capped++; newer = false; }
-        if (newer) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: later(r.retrieved_utc, ofrom), rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ...snap(o), applied: true, from: ofrom, until: later(r.retrieved_utc, ofrom) }] }); cor++; }
+        if (newer) { w.obs.set(k, { ...r, receipt_seen_utc: null, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: later(r.retrieved_utc, ofrom), rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ...snap(o), applied: true, from: ofrom, until: later(r.retrieved_utc, ofrom) }] }); cor++; }
         else if ((o.hist || []).filter(h => !h.applied).length < 12) { o.hist = [...(o.hist || []), { ...snap(r), applied: false, amb, seen: r.retrieved_utc }]; held++; }
         else over++; }
       return res({ inserted: ins, corrected: cor, moved, by_src: bys, held, capped, hist_overflow: over }); }

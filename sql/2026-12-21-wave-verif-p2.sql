@@ -14,7 +14,7 @@
 --                ξαναβγάλει από τις ίδιες τις μετρήσεις, που μένουν όλες. Μετριέται από το migration και μετά (οι παλιές γραμμές έχουν 0).
 --   cor_n        πόσες φορές αντικαταστάθηκε η ενεργή τιμή από διορθωμένο δελτίο (COR). Έως 5.
 --   receipt_seen_utc  NULL = η ώρα παραλαβής ήρθε μαζί με το δελτίο. Αλλιώς: πότε τη μάθαμε εκ των υστέρων (το ίδιο δελτίο ξαναήρθε με ώρα).
---   hist         ιστορικό εκδόσεων της μέτρησης, με τη σειρά: applied = true → τιμή που ήταν ενεργή και αντικαταστάθηκε (και η αρχική, που ως τώρα
+--   hist         ιστορικό εκδόσεων της μέτρησης (κάθε εγγραφή κρατά και το receipt_seen_utc / rejudged της, ώστε να ξέρουμε τι ξέραμε πότε), με τη σειρά: applied = true → τιμή που ήταν ενεργή και αντικαταστάθηκε (και η αρχική, που ως τώρα
 --                χανόταν), με τη θέση της (loc) και από πότε / ως πότε ίσχυε· applied = false → διόρθωση που είδαμε αλλά ΔΕΝ έγινε ενεργή.
 alter table public.vf_obs add column if not exists receipt_utc timestamptz;
 alter table public.vf_obs add column if not exists rep smallint not null default 0 check (rep >= 0);
@@ -89,12 +89,13 @@ begin
       continue;
     end if;
     -- (β) Κείμενο που υπάρχει στο ιστορικό: αγνοείται, ΕΚΤΟΣ αν ως τώρα το ξέραμε μόνο χωρίς ώρα παραλαβής και τώρα ήρθε με ώρα (νέο τεκμήριο):
-    --     τότε ξανακρίνεται από την αρχή. Η εγγραφή «δεν εφαρμόστηκε» που είχε αφήσει βγαίνει (θα ξαναγραφτεί με την ώρα της, αν πάλι δεν εφαρμοστεί)·
-    --     οι εγγραφές τιμών που υπήρξαν ενεργές μένουν πάντα όπως είναι.
+    --     τότε ξανακρίνεται από την αρχή. Η παλιά εγγραφή «δεν εφαρμόστηκε» ΜΕΝΕΙ (με το πότε την πρωτοείδαμε) και σημειώνεται rejudged = πότε
+    --     ήρθε η ώρα· αν και πάλι δεν εφαρμοστεί, γράφεται δίπλα της νέα εγγραφή με την ώρα. Τίποτα δεν βγαίνει από το ιστορικό.
     if x.raw is not null and exists (select 1 from jsonb_array_elements(coalesce(o.hist, '[]'::jsonb)) e where e->>'raw' = x.raw) then
       if x.receipt_utc is null or exists (select 1 from jsonb_array_elements(o.hist) e where e->>'raw' = x.raw and (e->>'receipt_utc') is not null) then continue; end if;
-      select coalesce(jsonb_agg(e order by k), '[]'::jsonb) into h from jsonb_array_elements(o.hist) with ordinality as z(e, k)
-        where not (e->>'raw' = x.raw and not coalesce((e->>'applied')::boolean, false));
+      select coalesce(jsonb_agg(case when e->>'raw' = x.raw and not coalesce((e->>'applied')::boolean, false) and not (e ? 'rejudged')
+          then e || jsonb_build_object('rejudged', x.retrieved_utc) else e end order by k), '[]'::jsonb) into h
+        from jsonb_array_elements(o.hist) with ordinality as z(e, k);
       o.hist := h;
       update public.vf_obs v set hist = h where v.station = x.station and v.t = x.t and v.src = x.src and v.sensor = x.sensor;
     end if;
@@ -114,7 +115,7 @@ begin
         report_utc = x.report_utc, receipt_utc = x.receipt_utc, receipt_seen_utc = null, raw = x.raw, is_cor = true, updated_utc = greatest(x.retrieved_utc, ofrom),
         loc = coalesce(x.loc, o.loc), cor_n = o.cor_n + 1,
         hist = coalesce(o.hist, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('rtype', o.rtype, 'ws', o.ws, 'wd', o.wd, 'wd_vrb', o.wd_vrb, 'wg', o.wg, 'pres', o.pres, 'pres_type', o.pres_type,
-        'report_utc', o.report_utc, 'receipt_utc', o.receipt_utc, 'raw', o.raw, 'is_cor', o.is_cor, 'loc', o.loc,
+        'report_utc', o.report_utc, 'receipt_utc', o.receipt_utc, 'receipt_seen_utc', o.receipt_seen_utc, 'raw', o.raw, 'is_cor', o.is_cor, 'loc', o.loc,
         'applied', true, 'from', ofrom, 'until', greatest(x.retrieved_utc, ofrom)))   -- ποτέ until < from
       where v.station = x.station and v.t = x.t and v.src = x.src and v.sensor = x.sensor;
       cor := cor + 1;

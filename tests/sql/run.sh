@@ -137,7 +137,8 @@ $P -f "$ROOT/sql/2026-12-21-wave-verif-p2.sql" >/dev/null
 $P -f "$ROOT/sql/2026-12-21-wave-verif-p2.sql" >/dev/null   # idempotent
 $P -t -A -f "$ROOT/tests/sql/wave-verif-p2.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
 # [3ος γύρος P0.1] δύο ΠΡΑΓΜΑΤΙΚΕΣ συνδέσεις ταυτόχρονα: η ίδια νέα μέτρηση (X) και από μία δική της η καθεμία. Η Α κρατά τη συναλλαγή ανοιχτή 2″.
-VFR(){ echo "select public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station','CC','t',date_trunc('hour',now()) - interval '1 hour','src','DoM','sensor','','ws',5,'retrieved_utc',now()), jsonb_build_object('station','$1','t',date_trunc('hour',now()) - interval '1 hour','src','DoM','sensor','','ws',6,'retrieved_utc',now()))))"; }
+VFT="$($P -t -A -c "select (date_trunc('hour', now()) - interval '1 hour')::text")"   # κοινή ώρα παρατήρησης και για τις δύο συνδέσεις
+VFR(){ echo "select public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station','CC','t','$VFT'::timestamptz,'src','DoM','sensor','','ws',5,'retrieved_utc',now()), jsonb_build_object('station','$1','t','$VFT'::timestamptz,'src','DoM','sensor','','ws',6,'retrieved_utc',now()))))"; }
 ( $P -t -A -c "begin; $(VFR CA); select pg_sleep(2); commit;" > "$D/ca.out" 2>&1 ) & CA=$!
 sleep 0.7; $P -t -A -c "$(VFR CB)" > "$D/cb.out" 2>&1 && CBRC=0 || CBRC=$?; wait $CA && CARC=0 || CARC=$?
 $P -t -A -c "select case when $CARC = 0 and $CBRC = 0 and (select count(*) from public.vf_obs where station in ('CC','CA','CB')) = 3 then 'ok   [r3:P0.1] two concurrent calls with the same new observation both succeed: three rows, no duplicate, no unique violation' else 'FAIL: [r3:P0.1] concurrent calls rc=$CARC/$CBRC ' || (select count(*) from public.vf_obs where station in ('CC','CA','CB')) end" | tee /dev/stderr | grep -q '^ok'

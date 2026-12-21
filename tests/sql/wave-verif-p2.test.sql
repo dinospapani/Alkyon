@@ -118,11 +118,19 @@ select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'
 select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '30 minutes', :'t4'::timestamptz + interval '5 minutes')) as b3 \gset
 select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '40 minutes', :'t4'::timestamptz + interval '5 minutes')) as b4 \gset
 select case when (:'b2'::jsonb->>'held') = '1' and (:'b3'::jsonb->>'corrected') = '1' and (:'b4'::jsonb->>'corrected') = '0' and (:'b4'::jsonb->>'held') = '0' and pg_temp.act('U2') = 'COR B/1'
-  and pg_temp.hraws('U2', true) = 'COR C' and pg_temp.hraws('U2', false) = '' and (select receipt_utc = :'t4'::timestamptz + interval '5 minutes' from public.vf_obs where station = 'U2')
+  and pg_temp.hraws('U2', true) = 'COR C' and pg_temp.hraws('U2', false) = 'COR B' and (select receipt_utc = :'t4'::timestamptz + interval '5 minutes' from public.vf_obs where station = 'U2')
+  and (select (hist->0->>'seen')::timestamptz = :'t4'::timestamptz + interval '20 minutes' and (hist->0->>'rejudged')::timestamptz = :'t4'::timestamptz + interval '30 minutes' and (hist->0->>'receipt_utc') is null from public.vf_obs where station = 'U2')
   then 'ok   [r3:P0.2] a correction first seen without a receipt time is judged again when the time arrives' else 'FAIL: [r3:P0.2 B] ' || pg_temp.act('U2') || :'b2' || :'b3' || :'b4' end;
 -- ήδη εφαρμοσμένη και αντικατεστημένη διόρθωση που ξανάρχεται ΧΩΡΙΣ νέο τεκμήριο αγνοείται (όπως πριν)
 select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '50 minutes', :'t4'::timestamptz + interval '3 minutes')) as b5 \gset
 select case when pg_temp.act('U2') = 'COR B/1' and (:'b5'::jsonb->>'corrected') = '0' and (:'b5'::jsonb->>'held') = '0' then 'ok   a replaced correction coming back with nothing new is ignored' else 'FAIL: replaced correction back ' || :'b5' end;
+-- [3ος έλεγχος, τελευταίο εύρημα] B χωρίς ώρα → B με ώρα (συμπληρώνεται) → C νεότερο: το ιστορικό του B κρατά ΚΑΙ το πότε μάθαμε την ώρα του
+select pg_temp.put(pg_temp.o('U5', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '1 minute')) as e1 \gset
+select pg_temp.put(pg_temp.o('U5', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '5 minutes', :'t4'::timestamptz + interval '1 minute')) as e2 \gset
+select pg_temp.put(pg_temp.o('U5', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '7 minutes', :'t4'::timestamptz + interval '6 minutes')) as e3 \gset
+select case when pg_temp.act('U5') = 'COR C/1' and (select (hist->0->>'receipt_seen_utc')::timestamptz = :'t4'::timestamptz + interval '5 minutes' and (hist->0->>'receipt_utc')::timestamptz = :'t4'::timestamptz + interval '1 minute'
+    and (hist->0->>'from')::timestamptz = :'t4'::timestamptz + interval '1 minute' and receipt_seen_utc is null from public.vf_obs where station = 'U5')
+  then 'ok   [r3+] history keeps when we learned the receipt time of a replaced version' else 'FAIL: [r3+] receipt_seen in hist ' || (select hist::text from public.vf_obs where station = 'U5') end;
 -- [P1.1] δύο διορθώσεις ΧΩΡΙΣ ώρα παρόχου: κρίνει πότε τις παραλάβαμε εμείς· η παλαιότερη δεν εκτοπίζει τη νεότερη· ίδια στιγμή = αμφίβολη
 select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '5 minutes')) as c1 \gset
 select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '2 minutes')) as c2 \gset
