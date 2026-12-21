@@ -150,6 +150,8 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.351',[T('Ειδοποιήσεις: νέα κάρτα «Η καλή μου μέρα». Διάλεξε Καλό ψάρεμα, Καλή θάλασσα ή και τα δύο, πόσες ώρες θέλεις, ποιες ώρες και ποιες μέρες μπορείς. Κάθε τοποθεσία μπορεί να έχει δικά της όρια.','Notifications: new “My good day” card. Choose Good fishing, Good sea or both, how many hours you need, and which hours and days you are free. Each place can have its own limits.'),
+   T('Την Κυριακή έρχεται πια ένα μήνυμα «Η εβδομάδα σου», όχι δύο (ισχύει μόλις ενημερωθεί ο server).','On Sunday you now get one “Your week” message, not two (once the server is updated).')]],
  ['1.14.350',[T('Χάρτης σε έξοδο: η στήλη με το MOB μένει πάντα στη θέση της και το MOB δεν κρύβεται ποτέ. Το πράσινο ψάρι δεν σέρνεται πια· κράτησέ το και διάλεξε «Μετακίνηση αριστερά / δεξιά». Στο ίδιο μενού υπάρχει και κόκκινο MOB. Το καμπανάκι μπήκε στη στήλη.','Map on a trip: the column with MOB always stays in place and MOB is never hidden. The green fish no longer drags; hold it and choose “Move to the left / right”. The same menu now has a red MOB. The bell is part of the column.'),
    T('«Ποιο ψάρι;»: Κρατήθηκε / Αφέθηκε / Χάθηκε. Με «Χάθηκε», ένα πάτημα στο «άγνωστο είδος» ή διάλεξε το είδος αν το είδες· το χαμένο δεν μετρά ποτέ ως ψάρι. Ο λαγοκέφαλος είναι πλέον πλακίδιο.','“Which fish?”: Kept / Released / Lost. With “Lost”, one tap on “species unknown” or pick the species if you saw it; a lost fish never counts as a catch. Toadfish is now a tile.'),
    T('Ρυθμίσεις χάρτη: «Επαναφορά κουμπιών χάρτη».','Map settings: “Reset map buttons”.')]],

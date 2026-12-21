@@ -75,6 +75,7 @@ public class AlkCrashPlugin: CAPPlugin, CAPBridgedPlugin {
             o.attachScreenshot = false
             o.attachViewHierarchy = false
             o.enableAutoSessionTracking = false
+            o.enableAppHangTracking = false   // m-crash-dsym (21/12/2026): ψευδής συναγερμός «App Hang Fully Blocked» (ALKYON-APP-1)· οι πραγματικές καταρρεύσεις στέλνονται όπως πριν
             o.releaseName = "alkyon@" + ver
             #if DEBUG
             o.environment = "debug"
