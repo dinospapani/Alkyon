@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '68ad57a20def';
+globalThis.__ALKYON_EDGE_BUILD = '2a123f53af75';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1010,10 +1010,10 @@ function goodCfg(cfg){ const raw=(cfg&&cfg.gd&&typeof cfg.gd==='object')?cfg.gd:
   return {m,hs,he,n,wd:wd&&wd.length&&wd.length<7?wd:null,x}; }
 function goodFree(gd,date){ if(!gd) return true; if(gd.x.indexOf(date)>=0) return false; return !gd.wd||gd.wd.indexOf(new Date(date+'T12:00:00Z').getUTCDay())>=0; }
 /* το μεγαλύτερο συνεχόμενο διάστημα ωρών μέσα στα όρια (σε ισοπαλία το πρώτο)· null αν είναι μικρότερο από gd.n ή η μέρα δεν είναι ελεύθερη */
-/* έλεγχος ChatGPT 21/12 (P1): ώρα χωρίς στοιχεία ανέμου, ριπών ή κύματος ΔΕΝ μετρά ως καλή (το h.safe τη δέχεται)· lake = φράγμα/λίμνη/ποτάμι, όπου κύμα δεν υπάρχει */
+/* έλεγχος ChatGPT 21/12 (P1): ώρα χωρίς στοιχεία ανέμου, ριπών, κύματος ή κωδικού καιρού (καταιγίδα) ΔΕΝ μετρά ως καλή (το h.safe τη δέχεται)· lake = φράγμα/λίμνη/ποτάμι, όπου κύμα δεν υπάρχει */
 function seaWindow(d,gd,nowLocal,lake){ if(!d||!d.hours||!goodFree(gd,d.date)) return null;
   const today=nowLocal.slice(0,10), nowH=nowLocal.slice(0,13)+':00', sm={rise:d.rise,set:d.set};
-  const num=v=>typeof v==='number'&&isFinite(v), ok=h=>h.safe&&num(h.wind)&&num(h.gust)&&(lake||num(h.wave))&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH);
+  const num=v=>typeof v==='number'&&isFinite(v), ok=h=>h.safe&&num(h.wind)&&num(h.gust)&&num(h.code)&&(lake||num(h.wave))&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH);
   let best=null, cur=null; for(const h of d.hours){ if(ok(h)){ if(cur&&h.hr===cur.e+1) cur.e=h.hr; else cur={s:h.hr,e:h.hr}; if(!best||(cur.e-cur.s)>(best.e-best.s)) best={s:cur.s,e:cur.e}; } else cur=null; }
   if(!best||best.e-best.s+1<gd.n) return null;
   const hs=d.hours.filter(h=>h.hr>=best.s&&h.hr<=best.e), mx=k=>{ const v=hs.map(h=>h[k]).filter(x=>typeof x==='number'); return v.length?Math.max.apply(null,v):null; };

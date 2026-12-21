@@ -121,16 +121,16 @@ test('ChatGPT P1: an announced spell that moved (fewer than N common hours) gets
 });
 
 test('ChatGPT P1: an hour with unknown wind, gusts or waves is never a good-sea hour (a lake needs no waves); a cancelled day gets no positive reminder', async () => {
-  const { PF } = srv(), G = PF.goodCfg({ gd: { m: 'sea', hs: 6, he: 12, n: 3 } }), H = (o) => [6, 7, 8, 9, 10, 11].map(hr => Object.assign({ hr, t: '2026-11-12T' + String(hr).padStart(2, '0') + ':00', safe: true, wind: 5, gust: 8, wave: 0.2 }, o && o(hr)));
+  const { PF } = srv(), G = PF.goodCfg({ gd: { m: 'sea', hs: 6, he: 12, n: 3 } }), H = (o) => [6, 7, 8, 9, 10, 11].map(hr => Object.assign({ hr, t: '2026-11-12T' + String(hr).padStart(2, '0') + ':00', safe: true, wind: 5, gust: 8, wave: 0.2, code: 1 }, o && o(hr)));
   const D = hs => ({ date: '2026-11-12', rise: 380, set: 1000, hours: hs }), NL = '2026-11-09T06:00';
   assert.deepEqual(plain(PF.seaWindow(D(H()), G, NL)), { s: 6, e: 11, wind: 5, wave: 0.2, gust: 8 });
   assert.equal(PF.seaWindow(D(H(() => ({ wave: null }))), G, NL), null, 'unknown waves'); assert.ok(PF.seaWindow(D(H(() => ({ wave: null }))), G, NL, true), 'lake: no waves needed');
-  assert.equal(PF.seaWindow(D(H(() => ({ gust: null }))), G, NL), null, 'unknown gusts'); assert.equal(PF.seaWindow(D(H(() => ({ wind: null }))), G, NL, true), null, 'unknown wind');
+  assert.equal(PF.seaWindow(D(H(() => ({ gust: null }))), G, NL), null, 'unknown gusts'); assert.equal(PF.seaWindow(D(H(() => ({ code: null }))), G, NL, true), null, 'unknown weather code (a storm cannot be ruled out)'); assert.equal(PF.seaWindow(D(H(() => ({ code: undefined }))), G, NL), null); assert.equal(PF.seaWindow(D(H(() => ({ wind: null }))), G, NL, true), null, 'unknown wind');
   assert.deepEqual(plain(PF.seaWindow(D(H(hr => hr === 9 ? { wave: null } : null)), G, NL)), { s: 6, e: 8, wind: 5, wave: 0.2, gust: 8 }, 'a gap splits the spell');
   assert.equal(PF.seaWindow(D(H(hr => hr === 8 || hr === 9 ? { safe: false } : null)), G, NL), null, 'two spells of 2 hours are not 3 in a row');
   /* με κενά στα δεδομένα (fakeMeteo holes): κάθε ώρα του διαστήματος έχει όλα τα στοιχεία */
   for (const seed of [41, 44, 48]) { const S = srv(), F = fakeMeteo(seed, { holes: true }), fc = await S.PF.getForecast(P1.lat, P1.lon, F, { days: 7, limits: LOOSE });
-    for (const d of fc.days) { const w = S.PF.seaWindow(d, S.PF.goodCfg({ gd: { m: 'sea' } }), fc.nowLocal); if (w) for (const h of d.hours.filter(x => x.hr >= w.s && x.hr <= w.e)) assert.ok([h.wind, h.gust, h.wave].every(v => typeof v === 'number'), d.date + ' ' + h.hr); } }
+    for (const d of fc.days) { const w = S.PF.seaWindow(d, S.PF.goodCfg({ gd: { m: 'sea' } }), fc.nowLocal); if (w) for (const h of d.hours.filter(x => x.hr >= w.s && x.hr <= w.e)) assert.ok([h.wind, h.gust, h.wave, h.code].every(v => typeof v === 'number'), d.date + ' ' + h.hr); } }
   /* μέρα που ακυρώθηκε: «Άλλαξε», και μετά καμία θετική υπενθύμιση */
   const E = loadNew({ now: '2026-11-09T19:00:00Z', storage: null }), F = fakeMeteo(41), ra = await E.PF.checkPlaces(base({ gd: { m: 'sea' } }), F);
   const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, limits: { wind: 1, wave: 0.05, gust: 2 }, notified: ra.notified }), F); assert.equal((rb.msgs || []).filter(m => /^🌊/.test(m.title)).length, 0);
