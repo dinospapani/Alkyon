@@ -1,0 +1,15 @@
+# project-archive
+
+Αυτό το branch κρατά **παλιά έγγραφα** που μεταφέρθηκαν έξω από το claude.ai Project «Fish Logbook And Forecast» για να ελευθερωθεί χώρος (έγκριση Dinos, 21/12/2026 18:55).
+
+- **Δεν είναι κώδικας.**
+- **Δεν πρέπει ποτέ να γίνει merge στο `main`.**
+- Τα αντίγραφα ξαναγράφτηκαν από AI agent με βάση το κείμενο του Project, άρα είναι πιθανές πολύ μικρές διαφορές μεταγραφής.
+
+## Αρχειοθετημένα έγγραφα
+
+| Αρχείο εδώ | Αρχική διαδρομή στο Project | Αρχειοθετήθηκε |
+|---|---|---|
+| `project-docs/claude/alkyon-complete-master-plan-2026-12-01.md` | `claude/alkyon-complete-master-plan-2026-12-01.md` | 21/12/2026 |
+| `project-docs/claude/alkyon-fc-weather-mockup-2026-12-17.html` | `claude/alkyon-fc-weather-mockup-2026-12-17.html` | 21/12/2026 |
+| `project-docs/claude/alkyon-fc-analysis-mockup-2026-12-16.html` | `claude/alkyon-fc-analysis-mockup-2026-12-16.html` | 21/12/2026 |

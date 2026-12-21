@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"DejaVu Sans",sans-serif;background:#e9edf1;padding:24px;color:#0A2230}
+.row{display:flex;gap:28px;align-items:flex-start}
+.col h2{font-size:17px;margin:0 0 10px 4px}
+.col h2 small{display:block;font-weight:normal;font-size:12px;color:#5b6b78;margin-top:3px}
+.phone{width:390px;height:844px;border-radius:34px;background:#0A2230;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.screen{width:100%;height:100%;border-radius:26px;overflow:hidden;background:#cfd8df;position:relative}
+.dim{position:absolute;inset:0;background:linear-gradient(#7d93a3,#56707f)}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:70px;background:#fff;border-radius:22px 22px 0 0;display:flex;flex-direction:column}
+.grab{width:40px;height:5px;border-radius:3px;background:#c9d1d8;margin:8px auto 4px}
+.ttl{display:flex;align-items:center;justify-content:space-between;padding:4px 14px 6px}
+.ttl b{font-size:17px}
+.x{width:32px;height:32px;border-radius:50%;background:#eef2f5;display:grid;place-items:center;font-size:16px}
+.sub{font-size:11px;color:#6b7a86;padding:0 14px 6px}
+.dayln{display:flex;align-items:center;gap:6px;padding:2px 10px 8px}
+.arr{width:48px;height:48px;border-radius:12px;background:#eef2f5;display:grid;place-items:center;font-size:22px;font-weight:bold;color:#0A2230}
+.dbtn{flex:1;height:48px;border-radius:12px;border:2px solid #1E9E8A;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:bold}
+.sc{display:inline-grid;place-items:center;min-width:30px;height:24px;border-radius:12px;color:#fff;font-size:13px;font-weight:bold;padding:0 6px}
+.g{background:#1E9E8A}.f{background:#D9951A}.p{background:#8C99A3}
+.tabs{display:flex;border-bottom:1px solid #e1e7ec;padding:0 6px}
+.tab{flex:1;text-align:center;font-size:11px;padding:9px 2px 10px;color:#5b6b78;line-height:1.25}
+.tab.on{color:#0A2230;font-weight:bold;border-bottom:3px solid #E4572E}
+.body{flex:1;overflow:hidden;padding:10px 14px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f0f3f5}
+.kv span{color:#5b6b78}
+.dark{margin:8px 0 6px;background:#0A2230;color:#fff;border-radius:12px;padding:9px 12px;font-size:13px}
+.dark small{display:block;color:#b9c7d2;font-size:11px;margin-top:2px}
+.foot{font-size:10.5px;color:#7b8a95;margin-top:6px}
+.h3{font-size:13px;font-weight:bold;margin:12px 0 4px}
+.phs{font-size:12.5px;background:#f4f7f9;border-radius:10px;padding:7px 10px}
+.mrow{display:grid;grid-template-columns:62px 22px 40px 1fr 18px;align-items:center;font-size:12px;padding:4.5px 2px;border-bottom:1px solid #f0f3f5}
+.mrow.sel{background:#fff1ec;border-radius:8px;font-weight:bold}
+.mrow.na{color:#9aa6b0}
+.mrow .ch{color:#9aa6b0;text-align:right}
+.mhead{font-size:10.5px;color:#7b8a95}
+.note{position:absolute;left:14px;right:14px;bottom:18px;background:#fff6e0;border:1px solid #f0d48a;border-radius:12px;padding:9px 11px;font-size:12px;color:#5a4400}
+.chip{margin:0 10px 8px;background:#e8f6f3;border:1px solid #1E9E8A;color:#0b5e52;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:bold;display:flex;justify-content:space-between}
+.menu{position:absolute;left:66px;right:66px;top:168px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.28);padding:6px;z-index:3}
+.mi{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 10px;border-radius:10px;font-size:14px}
+.mi.on{background:#eef2f5;font-weight:bold}
+.mi small{color:#7b8a95;font-size:11px;margin-left:6px}
+.shade{position:absolute;inset:0;background:rgba(10,34,48,.18);z-index:2;border-radius:22px 22px 0 0}
+.tag{position:absolute;right:10px;font-size:10px;background:#0A2230;color:#fff;border-radius:6px;padding:3px 6px}
+svg.mp{width:18px;height:18px;vertical-align:middle}
+.full .sheet{top:0;border-radius:0;padding-top:34px}
+.full .grab,.full .x{display:none}
+.full .ttl{justify-content:flex-start;gap:12px;padding:6px 12px 10px}
+.full .ttl b{font-size:22px}
+.bk{width:44px;height:44px;border-radius:50%;background:#eef2f5;display:grid;place-items:center;font-size:24px;font-weight:bold}
+.sbar{position:absolute;top:0;left:0;right:0;height:30px;display:flex;justify-content:space-between;padding:8px 22px;font-size:12px;font-weight:bold;z-index:4}
+.nav{height:64px;border-top:1px solid #e1e7ec;display:flex;justify-content:space-around;align-items:center;font-size:11px;color:#5b6b78;background:#fff}
+.nav .on{color:#E4572E;font-weight:bold}
+.full .menu{top:178px}
+</style></head><body>
+<div class="row">
+
+<!-- ΠΡΙΝ -->
+<div class="col"><h2>Πριν (1.14.301)<small>Κλειδωμένο σε μία μέρα</small></h2>
+<div class="phone"><div class="screen"><div class="dim"></div><div class="sheet">
+ <div class="grab"></div>
+ <div class="ttl"><b>Πέμπτη 17 Δεκεμβρίου</b><span class="x">✕</span></div>
+ <div class="sub">Ενδεικτική πρόγνωση · Open-Meteo</div>
+ <div class="tabs"><div class="tab">Γιατί</div><div class="tab">Γραφή-<br>ματα</div><div class="tab">Ώρες</div><div class="tab on">Ήλιος &amp;<br>σελήνη</div><div class="tab">Ακτή</div></div>
+ <div class="body">
+  <div class="kv"><span>Ανατολή – δύση</span><b>06:38 – 16:46</b></div>
+  <div class="kv"><span>Πρώτο – τελευταίο φως</span><b>06:10 – 17:14</b></div>
+  <div class="kv"><span>Σελήνη</span><b><svg class="mp" data-a="0.273"></svg> Αύξων αμφίκυρτος · 57%</b></div>
+  <div class="kv"><span>Ανατολή – δύση σελήνης</span><b>13:10 – 01:20</b></div>
+  <div class="kv"><span>Κύριες περίοδοι</span><b>18:40–19:40 · 07:05–08:05</b></div>
+  <div class="foot">Περίοδοι σελήνης (solunar): παράδοση, δεν μετρούν στον Δείκτη.</div>
+ </div>
+ <div class="note">⚠ Για άλλη μέρα: κλείσε το φύλλο → πάτα τη μέρα πάνω → ξανά «Ανάλυση». Καμία εικόνα για τις επόμενες μέρες της σελήνης.</div>
+</div></div></div></div>
+
+<!-- ΜΕΤΑ · σελήνη -->
+<div class="col"><h2>Μετά · Ήλιος &amp; σελήνη<small>Πλήρης οθόνη · ‹ πίσω στην Πρόγνωση · 14 μέρες σελήνης</small></h2>
+<div class="phone full"><div class="screen"><div class="sbar"><span>19:36</span><span>4G 76%</span></div><div class="sheet">
+ <div class="grab"></div>
+ <div class="ttl"><span class="bk">‹</span><b>Ανάλυση</b><span class="x">✕</span></div>
+ <div class="dayln"><span class="arr">‹</span><span class="dbtn">Πέμ 17 Δεκ <span class="sc g">72</span> ▾</span><span class="arr">›</span></div>
+ <div class="tabs"><div class="tab">Γιατί</div><div class="tab">Γραφή-<br>ματα</div><div class="tab">Ώρες</div><div class="tab on">Ήλιος &amp;<br>σελήνη</div><div class="tab">Ακτή</div></div>
+ <div class="body">
+  <div class="kv"><span>Ανατολή – δύση ηλίου</span><b>06:38 – 16:46</b></div>
+  <div class="kv"><span>Σελήνη</span><b><svg class="mp" data-a="0.273"></svg> Αύξων αμφίκυρτος · 57%</b></div>
+  <div class="kv"><span>Ανατολή – δύση σελήνης</span><b>13:10 – 01:20</b></div>
+  <div class="dark">Σκοτάδι 01:20 – 06:10 <b>(4 ώ 50′)</b><small>από τη δύση της σελήνης ως το πρώτο φως · για καλαμάρι με φώτα</small></div>
+  <div class="phs">Επόμενες φάσεις: <b>Πανσέληνος Πέμ 24 Δεκ</b> · Νέα σελήνη Πέμ 7 Ιαν</div>
+  <div class="h3">Επόμενες μέρες</div>
+  <div class="mrow mhead"><span>Μέρα</span><span></span><span>%</span><span>Σελήνη ↑ – ↓ · Σκοτάδι</span><span></span></div>
+  <div id="ml"></div>
+ </div>
+<div class="nav"><span class="on">Πρόγνωση</span><span>Χάρτης</span><span>⛵</span><span>Ημερολόγιο</span><span>Προφίλ</span></div>
+</div></div></div></div>
+
+<!-- ΜΕΤΑ · σήμερα + μενού -->
+<div class="col"><h2>Μετά · Σήμερα + επιλογή μέρας<small>Πλήρης οθόνη · πάτημα στη μέρα = λίστα</small></h2>
+<div class="phone full"><div class="screen"><div class="sbar"><span>19:36</span><span>4G 76%</span></div><div class="sheet">
+ <div class="grab"></div>
+ <div class="ttl"><span class="bk">‹</span><b>Ανάλυση</b><span class="x">✕</span></div>
+ <div class="dayln"><span class="arr">‹</span><span class="dbtn" style="border-color:#D9951A">Σήμερα, Τετ 16 <span class="sc f">54</span> ▾</span><span class="arr">›</span></div>
+ <div class="chip"><span>★ Καλύτερο: αύριο 01:00–03:00 · 72</span><span>›</span></div>
+ <div class="tabs"><div class="tab on">Γιατί</div><div class="tab">Γραφή-<br>ματα</div><div class="tab">Ώρες</div><div class="tab">Ήλιος &amp;<br>σελήνη</div><div class="tab">Ακτή</div></div>
+ <div class="body">
+  <div class="kv"><span>Σήμερα 18:00 (καλύτερη ώρα σήμερα)</span><b><span class="sc f">54</span></b></div>
+  <div class="kv"><span>Φως &amp; ώρα</span><b>+4</b></div>
+  <div class="kv"><span>Σελήνη</span><b>−2</b></div>
+  <div class="kv"><span>Νερό</span><b>+2</b></div>
+ </div>
+ <div class="shade"></div>
+ <div class="menu">
+  <div class="mi on"><span>Σήμερα, Τετ 16</span><span class="sc f">54</span></div>
+  <div class="mi"><span>Πέμ 17</span><span class="sc g">72</span></div>
+  <div class="mi"><span>Παρ 18</span><span class="sc g">66</span></div>
+  <div class="mi"><span>Σάβ 19</span><span class="sc p">⛔ εκτός ορίων</span></div>
+  <div class="mi"><span>Κυρ 20 <small>χαμηλή βεβαιότητα</small></span><span class="sc f">51</span></div>
+  <div class="mi"><span>Δευ 21 <small>χαμηλή βεβαιότητα</small></span><span class="sc f">48</span></div>
+  <div class="mi"><span>Τρι 22 <small>χαμηλή βεβαιότητα</small></span><span class="sc g">63</span></div>
+ </div>
+<div class="nav"><span class="on">Πρόγνωση</span><span>Χάρτης</span><span>⛵</span><span>Ημερολόγιο</span><span>Προφίλ</span></div>
+</div></div></div></div>
+
+</div>
+<p style="margin-top:14px;font-size:12px;color:#5b6b78">Mockup · Alkyon Πρόγνωση › Ανάλυση · 16/12/2026 · οι τιμές σελήνης/ήλιου/Δείκτη είναι ενδεικτικές (Πάφος), όχι από την εφαρμογή. Χωρίς σύρσιμο για αλλαγή μέρας. «‹» και το «πίσω» του κινητού γυρίζουν στην Πρόγνωση, στην ίδια μέρα.</p>
+<script>
+function phase(svg,a){var k=Math.cos(2*Math.PI*a),wax=a<0.5,N=24,p=[];for(var i=0;i<=N;i++){var t=-Math.PI/2+Math.PI*i/N,y=50+48*Math.sin(t),x=48*Math.cos(t);p.push([(wax?50+x:50-x),y]);}
+ for(var i=N;i>=0;i--){var t=-Math.PI/2+Math.PI*i/N,y=50+48*Math.sin(t),x=48*Math.cos(t)*k;p.push([(wax?50+x:50-x),y]);}
+ svg.setAttribute('viewBox','0 0 100 100');svg.innerHTML='<circle cx="50" cy="50" r="48" fill="#3b4a56" stroke="#7b8a95" stroke-width="3"/><path fill="#f3e9c6" d="M'+p.map(function(q){return q[0].toFixed(1)+' '+q[1].toFixed(1);}).join(' L')+' Z"/>';}
+var D=[['Πέμ 17',.273,57,'13:10–01:20','01:20–06:10',1,1],['Παρ 18',.307,67,'13:45–02:15','02:15–06:10',1],['Σάβ 19',.340,77,'14:20–03:10','03:10–06:11',1],['Κυρ 20',.374,85,'14:58–04:06','04:06–06:11',1],['Δευ 21',.408,92,'15:40–05:02','05:02–06:12',1],['Τρι 22',.442,97,'16:25–05:58','—',1],
+ ['Τετ 23',.476,99,'17:15–06:50','—'],['Πέμ 24',.510,100,'18:08–07:38','—'],['Παρ 25',.544,98,'19:04–08:22','—'],['Σάβ 26',.578,94,'20:02–09:01','17:14–20:02'],['Κυρ 27',.611,88,'21:00–09:37','17:15–21:00'],['Δευ 28',.645,81,'21:58–10:10','17:15–21:58'],['Τρι 29',.679,72,'22:56–10:42','17:16–22:56'],['Τετ 30',.713,62,'23:54–11:14','17:16–23:54']];
+var ml=document.getElementById('ml');D.forEach(function(d){var r=document.createElement('div');r.className='mrow'+(d[6]?' sel':'')+(d[5]?'':' na');
+ r.innerHTML='<span>'+d[0]+'</span><span><svg class="mp"></svg></span><span>'+d[2]+'%</span><span>'+d[3]+' · <b>'+d[4]+'</b></span><span class="ch">'+(d[5]?'›':'')+'</span>';ml.appendChild(r);phase(r.querySelector('svg'),d[1]);});
+document.querySelectorAll('svg.mp[data-a]').forEach(function(s){phase(s,+s.dataset.a);});
+</script>
+</body></html>
