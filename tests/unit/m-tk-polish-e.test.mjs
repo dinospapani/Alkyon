@@ -7,7 +7,8 @@ const CSS = readFileSync(new URL('../../v4/log.css', import.meta.url), 'utf8');
 const gen = V.slice(V.indexOf('function genCols(){'), V.indexOf('function noCol('));
 test('general colours: «Other…» and «None» come first in the DOM (Tab follows what you see)', () => {
   assert.match(gen, /row\.append\(ox,noCol\(row\)\); cl\.forEach\(function\(b\)\{ row\.append\(b\); \}\);/);
-  assert.ok(!/row\.append\(b\); \}\);\n/.test(gen.split('cl.forEach')[0]), 'colour tiles are collected, not appended before Other/None');
+  assert.match(gen, /cl\.push\(b\); \}\);/, 'colour tiles are collected');
+  assert.ok(!/row\.append\(b\); \}\);/.test(gen.split('cl.forEach')[0]), 'colour tiles are not appended before Other/None (agent P3)');
   assert.ok(!/row\.lastChild/.test(gen), 'Other is pressed by reference, not by position');
   assert.match(gen, /if\(c0&&!hit\)\{ coOther=true; ox\.setAttribute\('aria-pressed','true'\); \}/);
 });
