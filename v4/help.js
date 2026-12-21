@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.349',[T('Εξοπλισμός › τεχνητό από τη Βιβλιοθήκη: «Κανένα» και στα «Χρώματα του μοντέλου»· χρώμα χωρίς φωτογραφία φαίνεται ως κύκλος στο χρώμα του.','Tackle › lure from the Library: «None» in «Colours of this model» too; a colour with no photo shows as a coloured circle.')]],
  ['1.14.348',[T('Έναρξη εξόδου από Ακτή: αν έχεις ορίσει όρια Ακτής στα «Τα σκάφη μου», η έξοδος χρησιμοποιεί αυτά και όχι του ★ σκάφους. Αν δεν έχεις, γράφει καθαρά ότι ισχύουν τα όρια του ★.','Start trip from the Shore: if you have set Shore limits in “My boats”, the trip uses those instead of your ★ boat’s. If you have not, it says clearly that the ★ limits apply.'),
   T('«Άλλο σκάφος»: βάζεις άνεμο, ριπές και κύμα με − / + μόνο για αυτή την έξοδο. Ξεκινά πάντα από 10/15 kn · 0,5 m και ρωτά πριν ξεκινήσεις με πιο χαλαρά όρια.','“Another boat”: set wind, gusts and waves with − / + for this trip only. It always starts at 10/15 kn · 0.5 m and asks before you start with looser limits.')]],
  ['1.14.347',[T('Εξοπλισμός › Νέο κομμάτι: η αναζήτηση στη Βιβλιοθήκη δείχνει «Αποτελέσματα ανά είδος» όταν βρίσκει σε πολλά (π.χ. Καλάμια · Μουλινέδες) και διαλέγεις εσύ. Στο χρώμα, «Κανένα» μέσα στη σειρά· στο «Άλλο χρώμα» πατάς την κουκκίδα για 6 χρώματα.','Tackle › New item: the Library search shows «Results by kind» when it finds several (e.g. Rods · Reels) and you pick. Colour: «None» in the row; in «Another colour» tap the dot for 6 colours.')]],
