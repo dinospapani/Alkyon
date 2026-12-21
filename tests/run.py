@@ -1644,7 +1644,7 @@ with sync_playwright() as p:
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={};
           o.cards=[...document.querySelectorAll('#main .tkcov.art :is(svg.tkart,.tk3)')].length; o.redCard=[...document.querySelectorAll('#main .tkcov.art')].some(x=>/#d6332b/i.test(x.innerHTML));
           [...document.querySelectorAll('.top .iconbtn')].pop().click(); await W(900); const sh=[...document.querySelectorAll('.sheet.on')].pop();
-          o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&!x.classList.contains('tkpkmore')&&x.querySelector('svg.tkart,.tk3')).length; /* m-lure-form (δηλωμένη αλλαγή test): το «Ψαροντούφεκο» είναι πλέον πλακίδιο με «›» και δεν μετρά ως είδος */ sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
+          /* m-tk-art-gear (δηλωμένη αλλαγή test): Δίχτυ / Παραγάδι / Κλουβί έχουν πλέον εικόνα 3D (.tk3) → 9 + 3 = 12 είδη με εικόνα */ o.types=[...sh.querySelectorAll('.tkpickw')[0].querySelectorAll('.tkpk')].filter(x=>!x.closest('.tkpick2')&&!x.classList.contains('tkpkmore')&&x.querySelector('svg.tkart,.tk3')).length; /* m-lure-form (δηλωμένη αλλαγή test): το «Ψαροντούφεκο» είναι πλέον πλακίδιο με «›» και δεν μετρά ως είδος */ sh.querySelector('.tkpk[data-v=lure]').click(); await W(700);
           const kg=sh.querySelectorAll('.tkpickw')[1]; o.kinds=[...kg.querySelectorAll('.tkpk')].map(x=>x.dataset.v);
           o.lab=[...kg.querySelectorAll('.tkpk')].filter(x=>['octo','skirt','feather','head','jig'].includes(x.dataset.v)).map(x=>x.querySelector('small').textContent+'|'+x.title);
           kg.querySelector('.tkpk[data-v=octo]').click(); await W(300); o.on=kg.querySelector('.tkpk.on').dataset.v;
@@ -1654,8 +1654,8 @@ with sync_playwright() as p:
           o.bg=getComputedStyle(kg.querySelector('.tkpa')).backgroundImage; o.groups=[...kg.querySelectorAll('.tkgh')].length; o.img3=kg.querySelectorAll('.tkpk .tk3 img').length; return o; }""")
         L=r['lab']
         okl=(any(x.startswith('Χταποδιέρα|') for x in L) and any(x.startswith('Ζόκα|Ζόκα / jig head') for x in L) and any(x.startswith('Μεταλλικό|Μεταλλικό jig') for x in L)) if lang=='el' else (any(x.startswith('Octopus jig|') for x in L) and any(x.startswith('Skirt|Trolling skirt (octopus)') for x in L)) # 4/12 tackle-look: σύντομα ονόματα μέσα στην ομάδα
-        check('Εξοπλισμός σχέδια (%s%s): σχέδιο στις κάρτες, πλέγμα είδους (9) και τεχνητού (23 με χταποδιέρα/καλαμαράκι/φτερό), σύντομα ονόματα, προεπισκόπηση και πλακίδιο στο χρώμα, χρώματα στο spinner (1.14.111)'%(lang,' dark' if theme else ''),
-              r['cards']==3 and r['redCard'] and r['types']==9 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and 'radial-gradient' in r['bg'] and r['groups']==6 and r['img3']==23 and not pg._errs, [r,pg._errs]); c.close()
+        check('Εξοπλισμός σχέδια (%s%s): σχέδιο στις κάρτες, πλέγμα είδους (12, m-tk-art-gear) και τεχνητού (23 με χταποδιέρα/καλαμαράκι/φτερό), σύντομα ονόματα, προεπισκόπηση και πλακίδιο στο χρώμα, χρώματα στο spinner (1.14.111)'%(lang,' dark' if theme else ''),
+              r['cards']==3 and r['redCard'] and r['types']==12 and len(r['kinds'])==23 and all(k in r['kinds'] for k in ('octo','skirt','feather')) and okl and r['on']=='octo' and r['prev'] and r['tile'] and r['spinCol'] and 'radial-gradient' in r['bg'] and r['groups']==6 and r['img3']==23 and not pg._errs, [r,pg._errs]); c.close()
     # 1.14.120 (3/12/2026) εικόνες 3D: βάφονται με τα χρώματα του χρήστη, όλα τα αρχεία υπάρχουν, σωστό σταθερό/βαμμένο ανά είδος
     c=ctx(b); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2000)
     r=pg.evaluate("""async()=>{ const A=AK.tkArt3d, H=AK.tkArt.HAS3D, o={};
