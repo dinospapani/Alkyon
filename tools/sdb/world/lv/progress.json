@@ -142,15 +142,15 @@
 "lv_31p75_35p20": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_31p75_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_31p75_35p60": {
@@ -161,52 +161,52 @@
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_31p90_34p60": {
-"rmse": 2.01,
-"st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
-"why": "RMSE 2.01 > 2 m"
+"rmse": 1.91,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_31p90_35p20": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_31p90_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_31p90_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p00_34p60": {
-"rmse": 2.5,
+"rmse": 2.38,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
-"why": "RMSE 2.5 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.38 > 2 m"
 },
 "lv_32p00_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p00_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p15_34p60": {
@@ -226,22 +226,22 @@
 "lv_32p15_35p20": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p15_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p15_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p30_34p80": {
@@ -254,149 +254,149 @@
 "lv_32p30_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p30_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p45_34p80": {
-"rmse": 2.5,
+"rmse": 2.3,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
-"why": "RMSE 2.5 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.3 > 2 m"
 },
 "lv_32p45_35p20": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T13:48:28Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p45_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p45_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p60_34p80": {
-"rmse": 2.05,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.05 > 2 m"
+"rmse": 1.79,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_32p60_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p60_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p60_35p80": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p75_34p80": {
-"rmse": 2.02,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.02 > 2 m"
+"rmse": 1.59,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_32p75_35p00": {
-"rmse": 2.43,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.43 > 2 m"
+"rmse": 0.56,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_32p75_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p75_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p90_35p00": {
-"rmse": 2.57,
+"rmse": 2.59,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.57 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.59 > 2 m"
 },
 "lv_32p90_35p40": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_32p90_35p60": {
 "rmse": null,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
 "why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "lv_33p00_35p00": {
-"rmse": 2.33,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.33 > 2 m"
+"rmse": 1.91,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_33p15_35p00": {
-"rmse": null,
+"rmse": 2.2,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.2 > 2 m"
 },
 "lv_33p15_35p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.23,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_33p30_35p20": {
-"rmse": null,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+"rmse": 1.87,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_33p45_35p20": {
 "rmse": 3.91,
@@ -413,11 +413,11 @@
 "why": "RMSE 5.15 > 2 m"
 },
 "lv_33p60_35p40": {
-"rmse": 2.03,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.03 > 2 m"
+"rmse": 1.49,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_33p75_35p40": {
 "rmse": 3.7,
@@ -434,18 +434,18 @@
 "why": "RMSE 5.62 > 2 m"
 },
 "lv_33p90_35p60": {
-"rmse": 2.45,
+"rmse": 2.82,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.45 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.82 > 2 m"
 },
 "lv_34p00_35p60": {
-"rmse": 2.87,
+"rmse": 3.43,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.87 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 3.43 > 2 m"
 },
 "lv_34p15_35p60": {
 "rmse": 1.72,
@@ -455,11 +455,11 @@
 "why": null
 },
 "lv_34p30_35p60": {
-"rmse": 2.31,
-"st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.31 > 2 m"
+"rmse": 1.52,
+"st": "pass",
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": null
 },
 "lv_34p30_35p80": {
 "rmse": 1.86,
@@ -469,11 +469,11 @@
 "why": null
 },
 "lv_34p45_35p60": {
-"rmse": 2.73,
+"rmse": 2.13,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.73 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 2.13 > 2 m"
 },
 "lv_34p45_35p80": {
 "rmse": 3.64,
@@ -511,11 +511,11 @@
 "why": "RMSE 4.05 > 2 m"
 },
 "lv_35p15_35p80": {
-"rmse": 3.0,
+"rmse": 3.45,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 3.0 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 3.45 > 2 m"
 },
 "lv_35p30_35p80": {
 "rmse": 3.32,
@@ -525,11 +525,11 @@
 "why": "RMSE 3.32 > 2 m"
 },
 "lv_35p45_35p60": {
-"rmse": 2.05,
+"rmse": 3.2,
 "st": "fail",
-"t": "2026-12-17T15:02:03Z",
-"try": 1,
-"why": "RMSE 2.05 > 2 m"
+"t": "2026-12-21T10:50:45Z",
+"try": 2,
+"why": "RMSE 3.2 > 2 m"
 },
 "lv_35p45_35p80": {
 "rmse": 1.78,

@@ -1,6 +1,6 @@
 # Πακέτα βάθους · σύνοψη
 
-Φτιάχτηκε 2026-12-21T09:43:07Z · dataset `cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static` · PNG σύνολο 116.2 MB
+Φτιάχτηκε 2026-12-21T10:50:49Z · dataset `cmems_obs-sdb_glo_phy_comp_my_100m-l4-s2_static` · PNG σύνολο 116.2 MB
 
 | περιοχή | πλακίδια | με Copernicus | κελιά δικού μας SDB |
 |---|---|---|---|
@@ -16,7 +16,7 @@
 | lv | 1 | 0 | 1 |
 | ly | 1 | 0 | 1 |
 | medc | 183 | 183 | 293 |
-| mede | 81 | 81 | 81 |
+| mede | 81 | 81 | 91 |
 | medw | 159 | 159 | 236 |
 | pt | 1 | 0 | 1 |
 | tn | 1 | 0 | 3 |
