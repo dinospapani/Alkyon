@@ -1166,3 +1166,10 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 /* ChatGPT m-tk-polish Α P1/P2: ισχύς, 3 στήλες στο είδος τεχνητού (v11 #13), μήνυμα χωρίς αποτελέσματα σε όλο το πλάτος */
 .tklk .tkpick{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tkpres > small{grid-column:1 / -1}
+/* m-tk-gear: πλακίδια Δίχτυ · Παραγάδι · Κλουβί (γραμμικά, ώσπου να έρθουν 3D εικόνες), «Τα εργαλεία μου» */
+.tkkind .tkpk:is([data-v=net],[data-v=ll],[data-v=trap]) .tkpa{background:transparent!important;color:var(--ink-2);padding:10% 22% 34%}
+.tkkind .tkpk:is([data-v=net],[data-v=ll],[data-v=trap]) .tkpa svg{width:100%;height:auto}
+.tkpst span{display:flex;align-items:center;gap:6px;min-height:44px}.tkpst input{width:22px;height:22px}
+.tkmyg .tkgst{flex:none;font-size:12.5px;font-weight:650;padding:4px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.tkmyg .tkgst.sea{background:rgba(255,140,60,.16);color:var(--accent)}
+.tkprow{align-items:end}.tkprow > .fld{min-width:0}

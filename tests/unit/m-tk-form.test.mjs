@@ -26,7 +26,7 @@ test('limit «Warn when down to» (lowAt): old items empty = 2 as before, new it
   assert.match(V, /function lowAt\(x\)\{ var n=parseInt\(x&&x\.lowAt,10\); return isNaN\(n\)\?2:n; \}/);
   assert.match(V, /else if\(countable\(\{type:v\}\)&&lowIn\.value===''&&!lowOld\) o\.lowAt=-1;/);
   assert.match(V, /if\(countable\(\{type:v\}\)&&lowIn\.value!==''&&lw0>=0\) o\.lowAt=Math\.min\(99,lw0\);/);
-  assert.match(V, /'frope','techs','lowAt','len','act'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied limit is removed (Β: + len, polish: + act, declared)');
+  assert.match(V, /'frope','techs','lowAt','len','act',[^\]]*\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied limit is removed (Β: + len, polish: + act, m-tk-gear: + gear fields, declared)');
   assert.ok((V.match(/isLow\b/g) || []).length >= 5, 'reminders, list warning, rows and groups use the same rule');
 });
 
@@ -62,19 +62,19 @@ test('Β: rod length `len` stored in metres; empty = nothing saved; read from sp
   assert.equal(H.lenOf(''), null);
   assert.equal(H.Lr(2.7), 2.7); assert.equal(H.lrIn(2.7), 2.7);
   env.u = 'ft'; assert.equal(H.Lr(2.1336), 7); assert.equal(H.lrIn(7), 2.134);
-  assert.match(V, /if\(v==='rod'\)\{ var ln0=num\(lenI\.value\); if\(ln0>0\)\{ if\(lenI\.value===i0\.len&&e&&e\.len\) o\.len=e\.len;/, 'unchanged value keeps the stored metres (no rounding drift)');
+  assert.match(V, /if\(v==='rod'\)\{ var ln0=num\(lenI\.value\); if\(ln0>0\)\{ if\(lenI\.value===i0\.len&&e&&e\.type==='rod'&&e\.len\) o\.len=e\.len;/, 'unchanged value keeps the stored metres (no rounding drift); m-tk-gear: only a rod len, declared');
   assert.match(V, /var lm=lrIn\(ln0\); if\(lm<0\.8\|\|lm>8\)\{ err\.textContent=/, 'agent P2: 270 typed as ft or cm is refused, not stored as 82 m');
   assert.equal(H.lenOf('Length:2.4m'), 2.4);
-  assert.match(V, /'techs','lowAt','len','act'\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied length is removed (polish: + act, declared)');
-  assert.match(V, /var lenI=inp\(e&&e\.len>0\?B\.tkDec\(String\(Lr\(e\.len\)\)\):'',''\);/, 'old rods without len open with an empty field');
+  assert.match(V, /'techs','lowAt','len','act',[^\]]*\]\.forEach\(function\(k\)\{ delete KEEP\[k\]; \}\);/, 'an emptied length is removed (polish: + act, m-tk-gear: + gear fields, declared)');
+  assert.match(V, /var lenI=inp\(e&&e\.type==='rod'&&e\.len>0\?B\.tkDec\(String\(Lr\(e\.len\)\)\):'',''\);/, 'old rods without len open with an empty field');
   assert.match(V, /if\(v==='rod'\)\{ lenPh\(\);/ /* polish: + min–max sync, declared */, 'placeholder follows the specs when the kind becomes rod (agent P2)');
 });
 
 test('Β: rod form = Model, Length, Casting weight, PE, Technique; specs, water, notes, photo under «More»', () => {
-  assert.match(V, /L\.fr,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/, 'length before casting weight (polish: + Power, declared)');
+  assert.match(V, /L\.pst,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/ /* m-tk-gear: + πεδία εργαλείων, declared */, 'length before casting weight (polish: + Power, declared)');
   assert.match(V, /rw:fld\(T\('Βάρος ρίψης \(','Casting weight \('\)\+Wu\(\)\+'\)',rwM\.el\)/ /* polish: min–max, declared */);
   assert.match(V, /L\.rw\.hidden=L\.rp\.hidden=L\.rt\.hidden=L\.len\.hidden=L\.act\.hidden=v!=='rod';/ /* polish: + Power, declared */);
-  assert.match(V, /var MORE=\{rod:\[L\.sp,L\.wa,L\.nt,phRow\],/);
+  assert.match(V, /var MORE=\{net:\[L\.sp,L\.nt,phRow\],ll:\[L\.sp,L\.nt,phRow\],trap:\[L\.sp,L\.nt,phRow\],rod:\[L\.sp,L\.wa,L\.nt,phRow\],/ /* m-tk-gear: + εργαλεία, declared */);
   assert.match(V, /L\.qt\.hidden=s\|\|v==='rod'\|\|v==='reel';/, 'still no quantity for rods (m-tk-fix 6)');
 });
 
