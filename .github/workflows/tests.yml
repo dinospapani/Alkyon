@@ -99,13 +99,13 @@ jobs:
           python-version: '3.12'
           cache: 'pip'                                   # small-1203: cache του pip (κλειδί: αυτό το αρχείο, όπου είναι η έκδοση του playwright)
           cache-dependency-path: .github/workflows/tests.yml
-      - run: pip install playwright==1.48.0
-      # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση 1.48.0)· οι βιβλιοθήκες του συστήματος μπαίνουν πάντα
+      - run: pip install playwright==1.63.0   # m-ci-pw (20/12): νεότερος Playwright — δοκιμή για τα κολλημένα αιτήματα χωρίς δίκτυο (goto timeout)
+      # small-1203: ο Chromium του Playwright από cache (ίδια έκδοση με το pip)· οι βιβλιοθήκες του συστήματος μπαίνουν πάντα
       - uses: actions/cache@v4
         id: pwcache
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-1.48.0-chromium-${{ runner.os }}
+          key: playwright-1.63.0-chromium-${{ runner.os }}
       - if: steps.pwcache.outputs.cache-hit != 'true'
         run: python -m playwright install --with-deps chromium
       - if: steps.pwcache.outputs.cache-hit == 'true'
