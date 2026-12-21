@@ -36,6 +36,9 @@ function badIn(){
     if((x.wind||0)>=20||(x.gust||0)>=28||(x.wave||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:x.wave}; }); });
   return best;
 }
+function tripId(){ try{ var t=B.trip&&B.trip.state&&B.trip.state(); return t&&(t.id||t.start)||''; }catch(e){ return ''; } }
+function awayOk(){ var i=tripId(); return !!i&&ls.get('alkyon-smart-away','')===String(i); }
+function awaySet(){ var i=tripId(); if(i) ls.set('alkyon-smart-away',String(i)); }
 var atHome=0, endAsked=false, endAsking=false, endN=0, endMute=0;
 /* trip-type (1.14.172, Dinos 21:36 #10): από στεριά (ακτή, λίμνη, ψαροντούφεκο από ακτή) ρωτά «Να τελειώσει η έξοδος;» όταν φαίνεται ότι έφυγες με αυτοκίνητο.
    Πρώτα πρέπει να ψάρεψες κάπου: θέση όπου έμεινες (< 3 km/h) τουλάχιστον 10′ (έτσι η διαδρομή από το σπίτι προς το σημείο δεν μετρά).
@@ -84,7 +87,10 @@ function rt(){
         if(ts&&ts.due&&ts.due>now&&ts.due-now<=(eta+10)*60000){ level='warn'; msg=T('Για να είσαι πίσω στις ','To be back by ')+hmT(ts.due)+T(', ξεκίνα τώρα (~',', leave now (~')+Math.round(eta)+(EN?' min)':'′)'); note('🏠 '+T('Ώρα να γυρίσεις','Time to head back'),msg,'due'+ts.due,6*3600000); }
         else if(window.PF&&PF.sunMoon){ try{ var dd=new Date(), ds=dd.getFullYear()+'-'+B.pad(dd.getMonth()+1)+'-'+B.pad(dd.getDate()), tz=-dd.getTimezoneOffset(), sm=PF.sunMoon(ds,p.lat,p.lon,tz), set=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()).getTime()+sm.set*60000;
           if(set>now&&set-now<=(eta+15)*60000){ level='warn'; msg=T('Δύση στις ','Sunset at ')+hmT(set)+T('. Η επιστροφή θέλει ~','. The trip home takes ~')+Math.round(eta)+(EN?' min':'′'); note('🌅 '+T('Η δύση πλησιάζει','Sunset is near'),msg,'sunset'+ds,12*3600000); } }catch(e){} } }
-      if(S.auto&&d!=null&&d/1.1<0.2){ atHome=atHome||now;
+      /* κριτική ChatGPT (P1): η ερώτηση θέλει ΠΡΑΓΜΑΤΙΚΗ επιστροφή. Πρέπει πρώτα να έχεις απομακρυνθεί ≥ 500 m από το λιμάνι σε αυτή την έξοδο
+         (η αναμονή στην αναχώρηση δεν ρωτά)· και κάθε νέα απομάκρυνση ξαναδίνει τις 2 ερωτήσεις (όποιος ψαρεύει κοντά στο λιμάνι δεν τις «καίει»). */
+      if(d!=null&&d/1.1>=0.5){ if(!awayOk()) awaySet(); if(endN||endAsked||endMute){ endN=0; endMute=0; endAsked=false; } }
+      if(S.auto&&d!=null&&d/1.1<0.2&&awayOk()){ atHome=atHome||now;
         /* m-safety-1 #7: πριν, το endAsked έμπαινε ΠΡΙΝ απαντήσεις, άρα μια ερώτηση που έκλεισε κατά λάθος δεν ξαναρχόταν ποτέ.
            Τώρα: η ερώτηση μετρά μόνο όταν απαντηθεί· «Είμαι ακόμα έξω» = σιωπή 60′· ως 2 ερωτήσεις ανά έξοδο. */
         if(now-atHome>120000&&!endAsked&&!endAsking&&endN<2&&now>=endMute){ endAsking=true;

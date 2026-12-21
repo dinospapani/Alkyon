@@ -5914,35 +5914,38 @@ with sync_playwright() as p:
         pg=page(c); pg.set_viewport_size({'width':_vw,'height':_vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), sf=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
           AK.flags._set({}); AK.cloud.session=()=>({name:'Εγώ',token:'t',uid:'me1'}); AK.cloud.rest=()=>Promise.resolve({ok:true,json:()=>Promise.resolve([])});
+          let NP='granted'; try{ Object.defineProperty(Notification,'permission',{configurable:true,get:()=>NP}); }catch(e){ o.npErr=1; }
           AK.tripStart(); await W(1300); const st=top(); st.querySelector('.tsfoot .tgo').click(); await W(600);
           let s=top(); o.sheet=!!(s&&s.classList.contains('tncsheet')); o.title=s?(s.querySelector('h2,h3,.sht,.shtitle')||s).textContent.slice(0,60):''; o.txt=(s.querySelector('.tnctx')||{}).textContent||''; o.btn=[...s.querySelectorAll('.btn')].map(x=>[x.textContent,Math.round(x.getBoundingClientRect().height),x.classList.contains('pri')]);
           o.fit=s.scrollWidth<=innerWidth+1&&[...s.querySelectorAll('.btn')].every(x=>x.scrollWidth<=x.clientWidth+1);
           /* ✕ / πάτημα έξω: δεν ξεκινά τίποτα */
           AK.closeSheet(); await W(500); o.afterX=!!sf().active;
           /* ξανά Έναρξη → ξαναρωτά· «Ρύθμιση» ανοίγει την επαφή, δεν ξεκινά */
-          top().querySelector('.tsfoot .tgo').click(); await W(600); s=top(); o.again=s.classList.contains('tncsheet'); s.querySelector('.tncset').click(); await W(700); o.setOpen=!!document.querySelector('.sheet.on .safecard, .sheet.on [class*=safe]'); o.afterSet=!!sf().active; AK.closeSheet(); await W(500);
+          NP='denied'; top().querySelector('.tsfoot .tgo').click(); await W(700); s=top(); o.again=s.classList.contains('tncsheet'); o.txtOff=(s.querySelector('.tnctx')||{}).textContent||''; o.fitOff=s.scrollWidth<=innerWidth+1; s.querySelector('.tncset').click(); await W(700); o.setOpen=!!document.querySelector('.sheet.on .safecard, .sheet.on [class*=safe]'); o.afterSet=!!sf().active; AK.closeSheet(); await W(500);
           /* «Συνέχεια χωρίς αυτόματη ειδοποίηση» → ξεκινά, γράφει nochan */
           top().querySelector('.tsfoot .tgo').click(); await W(600); top().querySelector('.tncgo').click(); await W(500);
           for(let i=0;i<4&&!sf().active;i++){ const q=top(); const g=q&&[...q.querySelectorAll('.btn')].find(x=>/χωρίς GPS|without GPS/.test(x.textContent)); if(g) g.click(); else { const l=document.querySelector('.sheet.on .beforego .linkbtn'); if(l) l.click(); } await W(900); }
           o.active=!!sf().active; o.nochan=sf().nochan;
           for(let i=0;i<4&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(350); }
           /* #7: στο λιμάνι πάνω από 2′ → ερώτηση· ✕ δεν μετρά και ξαναρωτά· «Είμαι ακόμα έξω» = σιωπή 60′· ως 2 ερωτήσεις */
-          const D0=Date.now; let sh=0; Date.now=()=>D0()+sh; let FX={lat:34.60,lon:32.95}; AK.trip.fix=()=>({lat:FX.lat,lon:FX.lon,t:Date.now()}); AK.smart.rt(); await W(400); for(let i=0;i<3&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(300); } FX={lat:34.65,lon:32.95}; /* βγήκε 5 km και γύρισε */
+          const D0=Date.now; let sh=0; Date.now=()=>D0()+sh; let FX={lat:34.65,lon:32.95}; AK.trip.fix=()=>({lat:FX.lat,lon:FX.lon,t:Date.now()}); AK.smart.rt(); await W(300); sh+=5*60000; AK.smart.rt(); await W(500); o.dep=!!([...document.querySelectorAll('.sheet.on')].pop()||{classList:{contains(){return false}}}).classList.contains('endasksheet'); FX={lat:34.60,lon:32.95}; AK.smart.rt(); await W(400); for(let i=0;i<3&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(300); } FX={lat:34.65,lon:32.95}; /* βγήκε 5 km και γύρισε */
           const ask=()=>{ const q=top(); return !!(q&&q.classList.contains('endasksheet')); }, step=async m=>{ sh+=m*60000; AK.smart.rt(); await W(450); };
           o.e=[]; await step(0); await step(1); o.e.push(ask()); await step(2); o.e.push(ask()); const need=()=>{ if(!ask()) throw new Error('no end-ask sheet '+JSON.stringify(o.e)+' | '+[...document.querySelectorAll('.sheet.on')].map(x=>x.className+':'+x.textContent.slice(0,80)).join(' || ')+' | '+AK.trip.active()+' due '+Math.round((sf().due-Date.now())/60000)); }; if(!ask()){ o.dbg=[AK.trip.active(),JSON.stringify(AK.smart.state()).slice(0,200),!!top()]; Date.now=D0; return o; } o.eb=[...top().querySelectorAll('.btn')].map(x=>x.textContent);
           AK.closeSheet(); await W(450); await W(500); o.e.push(!!sf().active); await step(1); o.e.push(ask()); await step(2); o.e.push(ask());
           need(); top().querySelector('.endno').click(); await W(900); await step(30); o.e.push(ask()); await step(29); o.e.push(ask()); await step(2); o.e.push(ask());
-          need(); top().querySelector('.endno').click(); await W(900); await step(61); await step(3); o.e.push(ask()); o.e.push(!!sf().active);
+          need(); top().querySelector('.endno').click(); await W(900); await step(61); await step(3); o.e.push(ask()); o.e.push(!!sf().active); /* νέα απομάκρυνση και επιστροφή → ξαναρωτά */ FX={lat:34.60,lon:32.95}; await step(1); FX={lat:34.65,lon:32.95}; await step(0); await step(3); o.re=ask(); o.due0=sf().due; AK.closeSheet(); await W(500); /* κλειστές ειδοποιήσεις */ AK.tripNotifOff&&(o.nf=await new Promise(z=>AK.tripNotifOff(z)));
           Date.now=D0; return o; }""")
         _t='m-safety-1 ('+_lg+' '+str(_vw)+')'
         if 'dbg' in r: print('DBG',r)
         r.setdefault('eb',[]); r['e']=(r['e']+[None]*10)[:10]
-        check(_t+': επαφή μόνο με τηλέφωνο → η Έναρξη σταματά σε ρητό βήμα «ΔΕΝ θα ειδοποιηθεί», με το όνομά της', r['sheet'] and 'Μαρία' in r['txt'] and ('SOS' in r['txt']), str([r['sheet'],r['title'],r['txt'][:60]]))
+        check(_t+': επαφή μόνο με τηλέφωνο → η Έναρξη σταματά σε ρητό βήμα «ΔΕΝ θα ειδοποιηθεί», με το όνομά της', r['sheet'] and 'Μαρία' in r['txt'] and ('SOS' in r['txt']) and ('υπενθύμιση' in r['txt'] or 'reminder' in r['txt']), str([r['sheet'],r['title'],r['txt'][:60]]))
         check(_t+': δύο ουδέτερα κουμπιά ≥44px, χωρίς κόψιμο και χωρίς οριζόντια κύλιση', len(r['btn'])==2 and all(x[1]>=44 and not x[2] for x in r['btn']) and r['fit'], str(r['btn'])+str(r['fit']))
+        check(_t+': με κλειστές ειδοποιήσεις κινητού το βήμα ΔΕΝ υπόσχεται υπενθύμιση («Μένει μόνο το SOS»)· με ανοιχτές τη λέει (ChatGPT P1)', ('Μένει μόνο το SOS' in r['txtOff'] or 'Only SOS remains' in r['txtOff']) and ('Θα έχεις μόνο την υπενθύμιση' not in r['txtOff']) and ('You will only have the reminder' not in r['txtOff']) and ('Μένει μόνο' not in r['txt']) and ('Only SOS remains' not in r['txt']) and r['fitOff'], str([r['txt'][-70:],r['txtOff'][-90:]]))
         check(_t+': το ✕ δεν ξεκινά έξοδο και η Έναρξη ξαναρωτά· η «Ρύθμιση» δεν ξεκινά έξοδο', (not r['afterX']) and r['again'] and (not r['afterSet']), str([r['afterX'],r['again'],r['afterSet'],r['setOpen']]))
         check(_t+': «Συνέχεια χωρίς αυτόματη ειδοποίηση» → η έξοδος ξεκινά και γράφει nochan', r['active'] and r['nochan']==1, str([r['active'],r['nochan']]))
         check(_t+': «Γύρισες στο λιμάνι;» μετά από 2′, με «Τέλος εξόδου» / «Είμαι ακόμα έξω»', r['e'][0:2]==[False,True] and len(r['eb'])==2, str(r['e'])+str(r['eb']))
         check(_t+': το ✕ δεν μετρά ως απάντηση: η έξοδος μένει και η ερώτηση ξανάρχεται μετά από 2′', r['e'][2:5]==[True,False,True], str(r['e']))
+        check(_t+': στην αναχώρηση (5′ στο λιμάνι πριν απομακρυνθείς) ΔΕΝ ρωτά· μετά από νέα απομάκρυνση και επιστροφή ξαναρωτά (ChatGPT P1)', r.get('dep') is False and r.get('re') is True, str([r.get('dep'),r.get('re')]))
         check(_t+': «Είμαι ακόμα έξω» = σιωπή 60′, μετά ξαναρωτά· μετά τη 2η απάντηση δεν ξαναρωτά και η έξοδος μένει', r['e'][5:10]==[False,False,True,False,True], str(r['e']))
         c.close()
     print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')

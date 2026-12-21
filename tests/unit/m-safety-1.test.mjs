@@ -13,7 +13,7 @@ const TR = SRC('v4/trip.js'), SM = SRC('v4/smart.js');
 test('#1 το βήμα «χωρίς κανάλι» μπαίνει πριν από το GPS και πριν ξεκινήσει η έξοδος', () => {
   const i = TR.indexOf("cls:'tncsheet'"), g = TR.indexOf('if(gpsOff&&!gpsAsked&&B.sheet)'), st = TR.indexOf('if(!Cl()&&bgDue()) beforeGo(args); else start(args);');
   assert.ok(i > 0 && i < g && g < st);
-  const cond = TR.slice(TR.lastIndexOf('var d9=load();', i), i);
+  const cond = TR.slice(TR.lastIndexOf('var d9=load(),', i), i);
   for (const c of ['!ncOk', 'Cl()', 'hasContact(d9)', 'nt.checked', '!chanOk(d9)']) assert.ok(cond.includes(c), c);
 });
 test('#1 μόνο η «Συνέχεια» ξεκινά· η «Ρύθμιση» ανοίγει την επαφή· κανένα κουμπί δεν είναι πορτοκαλί', () => {
@@ -39,4 +39,14 @@ test('#7 το endAsked δεν μπαίνει πια πριν από την απ�
 });
 test('#7 νέα έξοδος μηδενίζει μετρητή και σιωπή', () => {
   assert.ok(SM.includes("B.on('tripstart',function(){ S=load(); endAsked=false; endAsking=false; endN=0; endMute=0; atHome=0;"));
+});
+test('ChatGPT P1: χωρίς άδεια ειδοποιήσεων το βήμα δεν υπόσχεται υπενθύμιση· άγνωστη άδεια δεν λέει «κλειστές»', () => {
+  assert.ok(TR.includes("fin(r&&r.display==='denied')") && TR.includes("fin(Notification.permission==='denied')"));
+  assert.ok(TR.includes('notifOff(function(off){ if(off&&np9){'));
+});
+test('ChatGPT P1: η ερώτηση θέλει απομάκρυνση ≥ 500 m πρώτα· νέα απομάκρυνση ξαναδίνει τις ερωτήσεις· δεν αγγίζει την ώρα επιστροφής', () => {
+  assert.ok(SM.includes('if(d!=null&&d/1.1>=0.5){ if(!awayOk()) awaySet(); if(endN||endAsked||endMute){ endN=0; endMute=0; endAsked=false; } }'));
+  assert.ok(SM.includes('if(S.auto&&d!=null&&d/1.1<0.2&&awayOk()){'));
+  const b = SM.slice(SM.indexOf('m-safety-1 #7'), SM.indexOf('} else atHome=0; }'));
+  assert.ok(!/\.due\b|extTo|pushTrip/.test(b));
 });
