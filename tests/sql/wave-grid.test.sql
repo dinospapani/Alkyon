@@ -29,3 +29,8 @@ select public.vf_store_run(jsonb_build_object('model_id', 193, 'run_utc', :'g0':
   'rows', jsonb_build_array(
     jsonb_build_object('point_id', 1000, 'var', 10, 't0', :'g0'::timestamptz + interval '6 hours', 'step_min', 60, 'vals', jsonb_build_array(50, 55, 60), 'n_valid', 3, 'n_exp', 3, 'cell_lat', 33.5, 'cell_lon', 31, 'cell_sel', 'sea', 'api', 'f', 'retrieved_utc', :'g0'::timestamptz + interval '12 hours')))) as gp \gset
 select case when (:'gp'::jsonb->>'status') = 'partial' then 'ok   without the dry-node declaration the grid run stays partial' else 'FAIL: grid partial ' || :'gp' end;
+-- [γ3] ανάκτηση: οι κόμβοι που έχουν ήδη αποθηκευμένη τιμή για το ψευδο-μοντέλο (όχι ο «χωρίς κάλυψη»)· μόνο ο service_role την καλεί
+select case when public.vf_grid_wet(193::smallint) = '[1000, 1001]'::jsonb and public.vf_grid_wet(93::smallint) = '[]'::jsonb
+  then 'ok   vf_grid_wet returns the grid nodes that already have a stored value' else 'FAIL: vf_grid_wet ' || public.vf_grid_wet(193::smallint)::text end;
+select case when not has_function_privilege('anon', 'public.vf_grid_wet(smallint)', 'execute') and not has_function_privilege('authenticated', 'public.vf_grid_wet(smallint)', 'execute')
+  and has_function_privilege('service_role', 'public.vf_grid_wet(smallint)', 'execute') then 'ok   vf_grid_wet is for the service role only' else 'FAIL: vf_grid_wet grants' end;

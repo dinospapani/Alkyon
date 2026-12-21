@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = 'f161564c5905';
+globalThis.__ALKYON_EDGE_BUILD = '7f716dee9359';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -221,7 +221,7 @@ function db(env, F, left) {
 const UPS = { Prefer: 'resolution=merge-duplicates,return=minimal' };
 async function dbFull(sb, res, stop = DB_STOP_MB) { const mb = await sb('rpc/vf_db_mb', { method: 'POST', body: '{}' }); res.db_mb = mb; const w = typeof mb === 'number' ? DB_WARN_MB.filter(x => mb >= x).pop() : null; if (w) res.warn = 'db ' + w + ' MB'; return !(typeof mb === 'number' && mb < stop); }
 async function note(sb, name, now, ok, info) {
-  try { await sb('job_state?on_conflict=name', { method: 'POST', headers: UPS, body: JSON.stringify({ name, last_try: iso(now), ...(ok ? { last_ok: iso(now) } : {}), info }) }); } catch (e) { /* η κατάσταση είναι βοηθητική */ }
+  try { await sb('job_state?on_conflict=name', { method: 'POST', headers: UPS, body: JSON.stringify({ name, last_try: iso(now), ...(ok ? { last_ok: iso(now) } : {}), info }) }); return true; } catch (e) { return false; /* fc/obs: η κατάσταση είναι βοηθητική. Πλέγμα: κρατά τη μάσκα → ο καλών το κάνει εμφανές σφάλμα */ }
 }
 /* προηγούμενη κατάσταση του task (μετρητές που συνεχίζονται από εκτέλεση σε εκτέλεση)· αν δεν διαβάζεται, συνεχίζουμε χωρίς αυτήν */
 async function prevInfo(sb, name) { try { const a = await sb('job_state?select=info&name=eq.' + name); return a && a[0] && a[0].info || {}; } catch (e) { return {}; } }
@@ -276,6 +276,14 @@ export async function taskFc(env, F, now, grid = false) {
         if (api === 'f' && !endMs) { res.models[m.code] = 'meta noend'; errs++; continue; }
       }
       if (!synced) { await syncRef(sb, grid); synced = true; }
+      /* [γ3:P0.2] η μάσκα πρέπει να συμφωνεί με το τελευταίο αποθηκευμένο run του μοντέλου (mk.s = run#προσπάθεια). Αν όχι (χάθηκε η εγγραφή της
+         κατάστασης, παράλληλη εκτέλεση, σβήστηκε η κατάσταση), οι κόμβοι που έχουν ΗΔΗ δώσει τιμή ξαναδιαβάζονται από τις αποθηκευμένες σειρές
+         πριν παρθεί οποιαδήποτε απόφαση. Αν δεν διαβάζονται → σφάλμα στο μοντέλο, τίποτα δεν γράφεται. */
+      if (grid) { const last = have.filter(r => r.model_id === m.id).sort((a, b) => Date.parse(b.run_utc) - Date.parse(a.run_utc))[0], cur = gm[m.code] || (gm[m.code] = { w: {}, d: {}, r: null, s: null });
+        if (last) { const want = iso(Date.parse(last.run_utc)) + '#' + (last.info && +last.info.tries || 0);
+          if (cur.s !== want) { const ids = await sb('rpc/vf_grid_wet', { method: 'POST', body: JSON.stringify({ p_model: m.id }) }); if (!Array.isArray(ids)) throw new Error('wet');
+            for (const id of ids) { cur.w[id] = 1; delete cur.d[id]; } cur.s = want; (res.recovered || (res.recovered = {}))[m.code] = ids.length; } } }
+      let mk = null;   /* προσωρινό αντίγραφο της μάσκας του μοντέλου: γίνεται οριστικό ΜΟΝΟ μετά τον 2ο έλεγχο metadata και την επιτυχημένη αποθήκευση */
       const rows = [], nocover = [], miss = [], err = [], known = NOCOVER[m.code] || [], gv = [], ge = [];
       for (const g of groups(m)) {
         if (left() < MIN_LEFT) { err.push('time'); break; }
@@ -300,8 +308,9 @@ export async function taskFc(env, F, now, grid = false) {
         });
       }
       if (grid) {   /* μάσκα κάλυψης: βλ. σχόλιο στο GRID */
-        const mk = gm[m.code] || (gm[m.code] = { w: {}, d: {}, r: null }), exp = expected(m), healthy = gv.length >= GRID_MIN * exp, lost = [], maybe = [];
-        for (const id of gv) { mk.w[id] = 1; delete mk.d[id]; }
+        mk = JSON.parse(JSON.stringify(gm[m.code]));
+        const exp = expected(m), healthy = gv.length >= GRID_MIN * exp, lost = [], maybe = [];
+        for (const id of gv) { mk.w[id] = 1; delete mk.d[id]; }   /* μία πραγματική τιμή αρκεί ως ένδειξη κάλυψης, ακόμη και από μη υγιή προσπάθεια (εφόσον το run αποθηκευτεί)· η ΑΠΟΥΣΙΑ τιμής θέλει την αυστηρή επιβεβαίωση */
         if (healthy && !err.length && mk.r !== iso(runMs)) { for (const id of ge) if (!mk.w[id]) mk.d[id] = (+mk.d[id] || 0) + 1; mk.r = iso(runMs); }   /* μία φορά ανά run */
         for (const id of ge) { if (mk.w[id]) lost.push(id); else if (healthy && +mk.d[id] >= GRID_DRY_RUNS) nocover.push(id); else maybe.push(id); }
         if (!healthy) miss.unshift('few ' + gv.length + '/' + exp);   /* [P1.2] με τιμή / αναμενόμενοι, ό,τι κι αν έφταιξε */
@@ -318,13 +327,15 @@ export async function taskFc(env, F, now, grid = false) {
       const out = await sb('rpc/vf_store_run', { method: 'POST', body: JSON.stringify({ p: head }) });
       if (!out || !out.status) throw new Error('store');
       if (out.status !== 'ok') errs++;
+      if (mk) { mk.s = head.run_utc + '#' + (tries + 1); gm[m.code] = mk; }
       res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (out.nocover ? ' nocover ' + out.nocover : '') + ' ' + (out.ident || 'none');
     } catch (e) { errs++; res.models[m.code] = 'error ' + String(e && e.message || e).slice(0, 60); }
   }
   if (grid) res.learn = Object.fromEntries(MODELS.map(m => { const mk = gm[m.code] || { w: {}, d: {} }; return [m.code, { wet: Object.keys(mk.w).length, dry: Object.values(mk.d).filter(n => +n >= GRID_DRY_RUNS).length, open: Object.values(mk.d).filter(n => +n < GRID_DRY_RUNS).length }]; }));
   if (Object.keys(noid).length) { res.noid = noid; const old = Object.keys(noid).filter(c => +noid[c].n >= 3 && now - Date.parse(noid[c].since) >= NOID_WARN_MS);   /* όχι για ένα μεμονωμένο «noid» */
     if (old.length) { res.alert = 'noid ' + old.slice(0, 6).join(','); errs++; } }
-  res.ms = Date.now() - t0; await note(sb, SN, now, errs === 0, res);
+  res.ms = Date.now() - t0; const saved = await note(sb, SN, now, errs === 0, res);
+  if (grid && !saved) res.error = 'state write';   /* η μάσκα δεν γράφτηκε: εμφανές σφάλμα (HTTP 500)· η επόμενη εκτέλεση το βλέπει από το mk.s και ξαναδιαβάζει τη βάση */
   return res;
 }
 
@@ -443,7 +454,7 @@ export async function handle(req, env, F = fetch, now = Date.now()) {
   const task = u.searchParams.get('task');
   try {
     if (task === 'fc') return J({ ok: true, ...(await taskFc(env, F, now)) });
-    if (task === 'grid') return J({ ok: true, ...(await taskFc(env, F, now, true)) });
+    if (task === 'grid') { const r = await taskFc(env, F, now, true); return J({ ok: !r.error, ...r }, r.error ? 500 : 200); }
     if (task === 'obs') { const r = await taskObs(env, F, now); return J({ ok: !r.failed, ...r }, r.failed ? 502 : 200); }   /* όλες οι πηγές κάτω = αποτυχία, όχι 200 */
     return J({ error: 'task' }, 400);
   } catch (e) { return J({ ok: false, error: String(e && e.message || e).slice(0, 80) }, 500); }

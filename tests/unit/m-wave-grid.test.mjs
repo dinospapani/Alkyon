@@ -146,5 +146,45 @@ test('[r2:P0.2] κάθε task ελέγχει μόνο τα δικά του ση�
 
 test('[r2] αν η μάσκα δεν διαβάζεται, το πλέγμα σταματά χωρίς να γράψει κατάσταση (δεν σβήνει ό,τι έχει μάθει) και χωρίς καμία κλήση στο API', async () => {
   const w = learned(world()); const before = JSON.stringify(w.state.get('vf-grid')); w.stateFail = true;
-  const r = await w.run(T1, 'grid'); assert.equal(r.j.error, 'state'); assert.equal(marine(w).length, 0); assert.equal(w.runs.length, 0); assert.equal(JSON.stringify(w.state.get('vf-grid')), before);
+  const r = await w.run(T1, 'grid'); assert.equal(r.j.error, 'state'); assert.equal(r.status, 500); assert.equal(r.j.ok, false); assert.equal(marine(w).length, 0); assert.equal(w.runs.length, 0); assert.equal(JSON.stringify(w.state.get('vf-grid')), before);
+});
+
+test('[r3:P0.1] η μάσκα ΔΕΝ μαθαίνει από run που απορρίφθηκε (άλλαξε όσο κατεβάζαμε): 1 «changed» + 5 έγκυρα runs = μετρητής 5, κανένας «χωρίς κάλυψη»', async () => {
+  const w = world(); w.dry = island; const base = { ...w.meta };
+  for (const c of Object.keys(base)) { let n = 0; w.meta[c] = () => (n++ ? { ...base[c], av: base[c].av + 60e3 } : base[c]); }
+  const r0 = await w.run(T1, 'grid'); assert.ok(GM.every(g => r0.j.models[g.code] === 'changed'), JSON.stringify(r0.j.models)); assert.equal(gridRuns(w).length, 0);
+  assert.ok(GM.every(g => { const k = w.state.get('vf-grid').info.mask[g.code]; return !Object.keys(k.w).length && !Object.keys(k.d).length && !k.r; }), 'τίποτα δεν έμεινε στη μάσκα');
+  Object.assign(w.meta, base); let r;
+  for (let k = 1; k <= 5; k++) r = await w.run(nextRun(w, k), 'grid');
+  for (const g of GM) { const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.equal(run.status, 'partial'); assert.deepEqual(run.info.nocover, []); assert.deepEqual(r.j.learn[g.code], { wet: WET, dry: 0, open: DRY.length });
+    assert.ok(Object.values(w.state.get('vf-grid').info.mask[g.code].d).every(n => n === 5)); }
+  assert.equal(gridRuns(w).length, 15);
+  const r6 = await w.run(nextRun(w, 6), 'grid'); assert.ok(GM.every(g => /^ok /.test(r6.j.models[g.code])), 'το 6ο ΑΠΟΘΗΚΕΥΜΕΝΟ run επιβεβαιώνει');
+});
+
+test('[r3:P0.1] ούτε από run που δεν αποθηκεύτηκε (αποτυχία της vf_store_run)', async () => {
+  const w = world(); w.dry = island; const F0 = w.F; w.F = (u, o) => (String(u).includes('rpc/vf_store_run') ? Promise.resolve(new Response('{"message":"boom"}', { status: 503 })) : F0(u, o));
+  const r = await w.run(T1, 'grid'); assert.ok(GM.every(g => /^error /.test(r.j.models[g.code])), JSON.stringify(r.j.models));
+  assert.ok(GM.every(g => { const k = w.state.get('vf-grid').info.mask[g.code]; return !Object.keys(k.w).length && !Object.keys(k.d).length; })); assert.deepEqual(r.j.learn[GM[0].code], { wet: 0, dry: 0, open: 0 });
+});
+
+test('[r3:P0.2] αποτυχία εγγραφής της μάσκας: εμφανές σφάλμα (HTTP 500) και, στην επόμενη εκτέλεση, ανάκτηση από τις αποθηκευμένες σειρές: κόμβος που έχει δώσει τιμή δεν γίνεται «χωρίς κάλυψη»', async () => {
+  const w = learned(world()); w.dry = island; const r1 = await w.run(T1, 'grid'); assert.ok(GM.every(g => /^ok /.test(r1.j.models[g.code])));
+  w.dry = null; w.stateWriteFail = true; const r2 = await w.run(nextRun(w, 1), 'grid');   /* οι κόμβοι «ξηράς» δίνουν πραγματική τιμή, αλλά η κατάσταση δεν γράφεται */
+  assert.equal(r2.status, 500); assert.equal(r2.j.ok, false); assert.equal(r2.j.error, 'state write'); assert.ok(GM.every(g => /^ok 247\/247/.test(r2.j.models[g.code])), 'τα δεδομένα αποθηκεύτηκαν');
+  assert.ok(GM.every(g => !w.state.get('vf-grid').info.mask[g.code].w[DRY[0]]), 'η αποθηκευμένη μάσκα έμεινε η παλιά');
+  w.stateWriteFail = false; w.dry = island; const r3 = await w.run(nextRun(w, 2), 'grid');   /* οι ίδιοι κόμβοι έρχονται προσωρινά κενοί */
+  for (const g of GM) { const run = gridRuns(w).filter(x => x.model_id === g.id).pop(); assert.equal(r3.j.recovered[g.code], 247, 'ξαναδιαβάστηκαν οι κόμβοι με τιμή'); assert.equal(run.status, 'partial'); assert.deepEqual(run.info.nocover, []); assert.ok(run.info.miss.some(x => new RegExp('^lost ' + DRY.length + ': ').test(x)), JSON.stringify(run.info.miss)); }
+  assert.equal(r3.status, 200);
+  /* κανονική λειτουργία: καμία κλήση ανάκτησης */
+  const n = w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length; await w.run(nextRun(w, 3), 'grid'); assert.equal(w.calls.filter(u => u.includes('rpc/vf_grid_wet')).length, n);
+  /* κατάσταση που σβήστηκε ολόκληρη ενώ υπάρχουν αποθηκευμένα runs → ίδια ανάκτηση */
+  w.state.delete('vf-grid'); const r5 = await w.run(nextRun(w, 4), 'grid'); assert.ok(GM.every(g => r5.j.recovered[g.code] === 247));
+  /* αν η ανάκτηση δεν διαβάζεται, το μοντέλο σταματά με σφάλμα και δεν γράφει τίποτα */
+  w.state.delete('vf-grid'); w.wetFail = true; const c0 = gridRuns(w).length, r6 = await w.run(nextRun(w, 5), 'grid'); assert.ok(GM.every(g => /^error /.test(r6.j.models[g.code]))); assert.equal(gridRuns(w).length, c0);
+});
+
+test('[r3:P1.1] από μη υγιή προσπάθεια που αποθηκεύτηκε μαθαίνονται ΜΟΝΟ οι κόμβοι με πραγματική τιμή· τα κενά της δεν μετρούν', async () => {
+  const w = world(); w.dry = (la, lo) => (lo >= 32 ? 'null' : null); const r = await w.run(T1, 'grid');
+  for (const g of GM) { assert.match(r.j.models[g.code], /^partial 52\/247/); assert.deepEqual(r.j.learn[g.code], { wet: 52, dry: 0, open: 0 }); }
 });

@@ -10,3 +10,14 @@ alter table public.vf_points add constraint vf_points_kind_check check (kind in 
 -- 2) Ψευδο-μοντέλο πλέγματος → το πραγματικό μοντέλο από το οποίο προέρχεται (NULL για τα κανονικά μοντέλα). Τα runs του πλέγματος είναι
 --    χωριστές γραμμές του vf_runs, ώστε η πληρότητα των 10 σημείων να μη μπερδεύεται με του πλέγματος.
 alter table public.vf_models add column if not exists parent_id smallint references public.vf_models(id);
+
+-- Κόμβοι πλέγματος που έχουν ΗΔΗ αποθηκευμένη τιμή για ένα ψευδο-μοντέλο (στα 40 πιο πρόσφατα runs του). Ο συλλέκτης το καλεί μόνο όταν η
+-- μάσκα κάλυψης (job_state «vf-grid») δεν συμφωνεί με το τελευταίο αποθηκευμένο run, ώστε κόμβος που έχει δώσει τιμή να μη δηλωθεί ποτέ
+-- «χωρίς κάλυψη» επειδή χάθηκε μια εγγραφή της κατάστασης. Σειρά στο vf_fc υπάρχει μόνο με έγκυρη τιμή (n_valid > 0).
+create or replace function public.vf_grid_wet(p_model smallint) returns jsonb language sql stable security definer set search_path = pg_catalog as
+$$ select coalesce(jsonb_agg(x.point_id order by x.point_id), '[]'::jsonb) from (
+     select distinct f.point_id from public.vf_fc f
+     where f.run_id in (select r.id from public.vf_runs r where r.model_id = p_model order by r.run_utc desc limit 40)
+       and f.point_id in (select p.id from public.vf_points p where p.kind = 'grid')) x $$;
+revoke all on function public.vf_grid_wet(smallint) from public, anon, authenticated;
+grant execute on function public.vf_grid_wet(smallint) to service_role;
