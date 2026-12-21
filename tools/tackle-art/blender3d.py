@@ -1,5 +1,7 @@
 """Alkyon 1.14.132 (tackle-3d-b): εικόνες 3D για ψαροντούφεκο, βέργα, λάστιχο, μαχαίρι με Blender (pip install bpy), στο στυλ των img/tk3.
-python3 tools/tackle-art/blender3d.py <gun|shaft|band|knife|all> [out_dir] [samples=96] → PNG 960×600· μετά σμίκρυνση σε 480×300 webp (img/tk3/g-<είδος>.webp) και python3 tools/tackle-art/t3list.py"""
+python3 tools/tackle-art/blender3d.py <gun|shaft|band|knife|net|ll|trap|all> [out_dir] [samples=96] → PNG 960×600· μετά σμίκρυνση σε 480×300 webp (img/tk3/g-<είδος>.webp) και python3 tools/tackle-art/t3list.py
+m-tk-art-gear: TK3_SQUARE=1 → PNG 840×840 (<είδος>-sq.png) → 420×420 webp img/tk3/k-<είδος>.webp (κάρτες «Είδος»).
+Σμίκρυνση: PIL resize LANCZOS, WebP quality ~60–70, method=6."""
 import bpy, math, sys, os
 from mathutils import Vector
 
@@ -108,12 +110,12 @@ def M():
         dyneema=mat('dyneema', (0.86, 0.86, 0.82), 0.0, 0.7),
         orange=mat('orange', (0.95, 0.42, 0.05), 0.0, 0.5),
         bright=mat('bright', (0.86, 0.87, 0.89), 1.0, 0.12),
-        nylon=mat('nylon', (0.62, 0.70, 0.66), 0.0, 0.45),
+        nylon=mat('nylon', (0.16, 0.26, 0.22), 0.0, 0.5),
         rope=mat('rope', (0.10, 0.22, 0.42), 0.0, 0.8),
         lead=mat('lead', (0.30, 0.31, 0.33), 0.6, 0.45),
         cork=mat('cork', (0.95, 0.62, 0.08), 0.0, 0.5),
         wire=mat('wire', (0.08, 0.20, 0.12), 0.2, 0.4, coat=0.5),
-        mono=mat('mono', (0.80, 0.84, 0.86), 0.0, 0.3),
+        mono=mat('mono', (0.52, 0.58, 0.62), 0.0, 0.3),
     )
 
 # ---------- αντικείμενα (μήκη σε «μονάδες»· x = κατά μήκος) ----------
@@ -217,12 +219,13 @@ def net(m):
             for i in range(9):
                 t = i / 8; xx = x + t * H if dr > 0 else x + H - t * H; zz = ZB + t * H
                 if X0 <= xx <= X1: pts.append((xx, wave(xx, zz), zz + sag(xx) * (zz - ZB) / H))
-            if len(pts) > 1: tube('m%d' % k, pts, 0.013 if SQUARE else 0.010, m['nylon'], res=8); k += 1
+            if len(pts) > 1: tube('m%d' % k, pts, 0.015 if SQUARE else 0.014, m['nylon'], res=8); k += 1
         x += step
     # πάνω σχοινί με φελλούς, κάτω σχοινί με μολύβια
     top = [(x, wave(x, ZT), ZT + sag(x)) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
     bot = [(x, wave(x, ZB), ZB) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
     tube('top', top, 0.022, m['rope']); tube('bot', bot, 0.026, m['rope'])
+    for xe in (X0, X1): tube('side%.1f' % xe, [(xe, wave(xe, ZB), ZB), (xe, wave(xe, 0), sag(xe) * 0.5), (xe, wave(xe, ZT), ZT + sag(xe))], 0.012, m['nylon'])
     for i, (x, y, z) in enumerate(top[1:-1:2]): ellip('f%d' % i, (x, y, z), (0.085, 0.07, 0.06) if SQUARE else (0.13, 0.09, 0.075), m['cork'])
     for i, (x, y, z) in enumerate(bot[1:-1:2]): ellip('s%d' % i, (x, y, z), (0.06, 0.04, 0.04), m['lead'])
     return dict(cam=((0.6, -4.6, 1.2), (0, 0, 0)), rotz=math.radians(-12), tilt=math.radians(6))
@@ -238,13 +241,13 @@ def ll(m):
     X0, X1 = (-0.85, 0.85) if SQUARE else (-1.55, 1.55)
     main = [(x, 0.05 * math.sin(x * 1.7), 0.42 - 0.10 * (1 - (x / 1.6) ** 2)) for x in [X0 + i * (X1 - X0) / 12 for i in range(13)]]
     tube('main', main, 0.022, m['rope'])
-    n = 3 if SQUARE else 6
+    n = 3 if SQUARE else 4  # agent P1: λιγότερα, πιο χοντρά παράμαλλα — διαβάζονται στα ~80 px
     for i in range(n):
         x = X0 + 0.35 + i * (X1 - X0 - 0.7) / (n - 1); z0 = 0.42 - 0.10 * (1 - (x / 1.6) ** 2); y0 = 0.05 * math.sin(x * 1.7)
         cyl('clip%d' % i, (x, y0, z0 + 0.01), (x, y0, z0 - 0.07), 0.016, m['dsteel'], 12)
         L = 0.55 + 0.04 * ((i * 7) % 3); dx = 0.05 * math.sin(i * 1.3)
-        tube('sn%d' % i, [(x, y0, z0 - 0.07), (x + dx, y0, z0 - 0.07 - L * 0.5), (x + dx * 1.5, y0, z0 - 0.07 - L)], 0.014 if SQUARE else 0.009, m['mono'], res=10)
-        hook('h%d' % i, (x + dx * 1.5, y0, z0 - 0.07 - L), m, 1.6 if SQUARE else 1.0)
+        tube('sn%d' % i, [(x, y0, z0 - 0.07), (x + dx, y0, z0 - 0.07 - L * 0.5), (x + dx * 1.5, y0, z0 - 0.07 - L)], 0.016 if SQUARE else 0.013, m['mono'], res=10)
+        hook('h%d' % i, (x + dx * 1.5, y0, z0 - 0.07 - L), m, 1.6 if SQUARE else 1.35)
     # σημαδούρα στην αρχή
     tube('buoyl', [(X0, main[0][1], main[0][2]), (X0 - 0.12, 0, 0.75), (X0 - 0.18, 0, 1.0)], 0.014, m['rope'])
     ellip('buoy', (X0 - 0.18, 0, 1.12), (0.16, 0.16, 0.16), m['orange'])
@@ -274,13 +277,13 @@ def trap(m):
             a, b = j * NS + i, j * NS + (i + 1) % NS; fs2.append([a, b, b + NS, a + NS])
     wiremesh('funnel', vs2, fs2, 0.008, m['wire'])
     for x in (A, 0.0, B):
-        bpy.ops.mesh.primitive_torus_add(location=(x, 0, 0), major_radius=R, minor_radius=0.024, rotation=(0, math.pi / 2, 0), major_segments=64)
-        smooth(setmat(bpy.context.object, m['dsteel']))
+        bpy.ops.mesh.primitive_torus_add(location=(x, 0, 0), major_radius=R, minor_radius=0.026, rotation=(0, math.pi / 2, 0), major_segments=64)
+        smooth(setmat(bpy.context.object, m['bright']))  # ChatGPT P2: φωτεινότερα στεφάνια
     bpy.ops.mesh.primitive_torus_add(location=(B - 0.5, 0, 0), major_radius=R * 0.28, minor_radius=0.018, rotation=(0, math.pi / 2, 0))
     smooth(setmat(bpy.context.object, m['dsteel']))
     # σχοινί από πάνω προς σημαδούρα
-    tube('rope', [(0, 0, R), (0.1, 0.05, R + 0.25), (0.35, 0.1, R + 0.5), (0.55, 0.1, R + 0.62)], 0.018, m['rope'])
-    ellip('buoy', (0.62, 0.1, R + 0.72), (0.15, 0.15, 0.15), m['orange'])
+    tube('rope', [(0, 0, R), (0.08, 0.04, R + 0.14), (0.22, 0.06, R + 0.26)], 0.018, m['rope'])
+    ellip('buoy', (0.28, 0.06, R + 0.34), (0.12, 0.12, 0.12), m['orange'])
     return dict(cam=((1.6, -4.0, 1.9), (0, 0, 0.1)), rotz=math.radians(-28), tilt=math.radians(6))
 
 def frame(sc, dirv, margin=0.035):
