@@ -41,8 +41,8 @@ test('rod: casting weight and PE as min–max, Power L·ML·M·MH·H in new opti
   assert.match(V, /function join\(\)\{ var x=a\.value\.trim\(\), y=b\.value\.trim\(\); src\.value=x&&y\?x\+'-'\+y:\(x\|\|y\); src\._s=src\.value; \}/, 'writes the same rw/rp text the save already parses');
   assert.match(V, /a\.addEventListener\('input',join\); b\.addEventListener\('input',join\);/, 'rw/rp change only when you type → i0 check keeps old lw');
   assert.match(V, /if\(actV\) o\.act=actV;/);
-  assert.match(V, /'techs','lowAt','len','act'\]/, 'an emptied power is removed');
-  assert.match(V, /L\.fr,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/);
+  assert.match(V, /'techs','lowAt','len','act',/, 'an emptied power is removed (m-tk-gear: list continues, declared)');
+  assert.match(V, /L\.len,L\.rw,L\.rp,L\.act,L\.rt,/ /* m-tk-gear: πεδία εργαλείων πριν, declared */);
   assert.match(CSS, /\.tkact \.chip\{min-width:48px;min-height:44px/);
 });
 
@@ -52,14 +52,13 @@ test('New item: Library search on top (all kinds, best kind wins), Net · Longli
   assert.match(V, /brw\.__q=qq; brw\.click\(\);/);
   assert.match(BR, /if\(o\.q\)\{ st=Object\.assign\(\{\},st,\{q:String\(o\.q\)\.slice\(0,60\),ser:null,n:PAGE\}\); \}/);
   assert.match(V, /var f=h\('form',\{class:'bform',novalidate:true\},quick,topRow,tyF,/);
-  assert.match(V, /if\(topRow\)\{ topRow\.hidden=lc\|\|fromLib; var b2=brwRow\.querySelector\('\.tkbrw2'\); if\(topRow\.hidden&&lbl\.parentNode!==b2\) b2\.append\(lbl\); \}/, 'Label stays reachable (agent P3)');
-  assert.match(V, /var GT=\[\['net',T\('Δίχτυ','Net'\)/);
-  assert.match(V, /if\(B\.gearStart\) B\.gearStart\(gt\[0\]\); else B\.gearPanel\(\);/, 'direct «New set» once Main adds gearStart');
-  assert.match(V, /if\(!e&&!spearNow&&B\.gearPanel\)/);
+  assert.match(V, /if\(topRow\)\{ topRow\.hidden=lc\|\|fromLib\|\|isPG\(ty\.value\);[^\n]*var b2=brwRow\.querySelector\('\.tkbrw2'\); if\(topRow\.hidden&&lbl\.parentNode!==b2\) b2\.append\(lbl\); \}/, 'Label stays reachable (agent P3)');
+  /* m-tk-gear (δηλωμένη αλλαγή test, Dinos 21/12 03:59): τα πλακίδια είναι πλέον είδη εξοπλισμού (TY) και ανοίγουν τη φόρμα εργαλείου, όχι τις ρίψεις */
+  assert.match(V, /return PGI\[k\]\|\|\(B\.tkKindArt&&B\.tkKindArt\(k\)\)/);
 });
 
 test('Gear tab from the start for boat anglers', () => {
-  assert.match(V, /var hasGear=gearAll\(\)\.length>0\|\|\(B\.prof&&B\.prof\(\)==='boat'&&!!B\.gearPanel\);/);
+  assert.match(V, /var hasGear=gearAll\(\)\.length>0\|\|items\(\)\.some\(function\(x\)\{ return isPG\(x\.type\); \}\)\|\|\(B\.prof&&B\.prof\(\)==='boat'&&!!B\.gearPanel\);/ /* m-tk-gear: + δικά σου εργαλεία, declared */);
 });
 
 test('agent P2 fixes: unknown saved power kept; min–max follow a cleared name; kind search shows only matches', () => {
