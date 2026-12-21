@@ -146,13 +146,30 @@ function newId(){ return Date.now().toString(36)+Math.random().toString(36).slic
 function busy(go){ var a=active(); if(!a){ go(); return; }
   var ask=B.ask?B.ask(T('Τέλος του «','Finish “')+nm(a)+T('» εδώ;','” here?'),[T('Τέλος εδώ','Finish here'),T('Όχι, συνεχίζει','No, keep it going')],false):Promise.resolve(false);
   Promise.resolve(ask).then(function(y){ if(y){ (a.state==='setting'?endSet:endHaul)(a.id,go); } else go(); }); }
-function startSet(type){ busy(function(){ here().then(function(p){ if(!p){ B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); return; }
+/* ---------- m-gear-pick (21/12/2026, Dinos 03:59 μέσω Εξοπλισμού): «Ποιο ρίχνεις;» — τα δικά σου δίχτυα / παραγάδια / κλουβιά (εγγραφές tackle με type net|ll|trap, m-tk-gear).
+   Η ρίψη κρατά tkg (id του κομματιού) και tkgs (στιγμιότυπο ονόματος/στοιχείων, για να διαβάζεται και αν σβηστεί το κομμάτι). Χωρίς καταχωρισμένα εργαλεία του τύπου, τίποτα δεν αλλάζει. ---------- */
+function tkOf(type){ try{ return (B.store&&B.store.raw?B.store.raw('tackle'):[]).filter(function(x){ return x&&!x.deleted&&x.type===type; }).sort(function(a,b){ return (b.star?1:0)-(a.star?1:0)||String(a.name||'').localeCompare(String(b.name||'')); }); }catch(e){ return []; } }
+function tkBusy(id){ return !!id&&G().items.some(function(i){ return i.tkg===id&&(i.state==='setting'||i.state==='hauling'||i.state==='out'); }); }
+function tkSnap(t){ var o={name:String(t.name||'')}; ['len','mesh','ht','nk','hooks','hsz','n','tgt'].forEach(function(k){ if(t[k]!=null&&t[k]!=='') o[k]=t[k]; }); return o; }
+function tkSub(t){ var a=[], N=function(v,d){ return B.num?B.num(+v,d||0):String(v); }; if(t.type==='net'){ if(+t.len>0) a.push(N(t.len)+' m'); if(+t.mesh>0) a.push(T('μάτι ','mesh ')+N(t.mesh)+' mm'); if(+t.ht>0) a.push(T('ύψος ','height ')+N(t.ht,1)+' m'); }
+  else if(t.type==='ll'){ if(+t.hooks>0) a.push(N(t.hooks)+T(' αγκίστρια',' hooks')); if(+t.len>0) a.push(N(t.len)+' m'); } else if(t.type==='trap'){ if(+t.n>0) a.push(N(t.n)+T(' κλουβιά',' pots')); if(t.tgt) a.push(DN(String(t.tgt))); } return a.join(' · '); }
+function tkName(t,type){ return DN(String(t.name||'').trim())||tn(type); }
+function pickTk(type,title,go){ var L=tkOf(type); if(!L.length){ go(null); return; } var sh, body=h('div',{class:'gpick'});
+  L.forEach(function(t){ var busyNow=tkBusy(t.id), sub=[tkSub(t),busyNow?T('στο νερό','in the water'):''].filter(Boolean).join(' · ');
+    body.append(h('button',{class:'btn gpk'+(busyNow?' busy':''),type:'button','data-id':t.id,'aria-disabled':busyNow?'true':null,onclick:function(){ if(busyNow){ B.toast(T('Αυτό είναι ήδη στο νερό. Σήκωσέ το πρώτα ή διάλεξε άλλο.','This one is already in the water. Haul it first or pick another.')); return; } sh.close(); setTimeout(function(){ go(t); },60); }},
+      h('b',{text:(t.star?'★ ':'')+tkName(t,type)}),sub?h('small',{text:sub}):null)); });
+  body.append(h('button',{class:'btn gpk gpknone',type:'button','data-id':'',onclick:function(){ sh.close(); setTimeout(function(){ go(null); },60); }},h('b',{text:T('Χωρίς καταχωρισμένο','Not one of mine')}),h('small',{text:tn(type)})));
+  sh=B.sheet({title:title||T('Ποιο ρίχνεις;','Which one are you setting?'),body:body}); }
+function tkStamp(it,t){ if(t&&t.id){ it.tkg=t.id; it.tkgs=tkSnap(t); var n=String(t.name||'').trim(); if(n) it.name=n; } return it; }
+function startSet(type,tk){ busy(function(){ here().then(function(p){ if(!p){ B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); return; }
   var g=G(); g.seq[type]=(g.seq[type]||0)+1; var pt=TYPES[type].pt;
-  g.items.push({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:pt?'out':'setting',set:{a:p,ta:Date.now(),pts:[p],b:pt?p:null,tb:pt?Date.now():null},haul:null});
-  put(g); B.toast(pt?T('Τοποθετήθηκε: ','Placed: ')+tn(type)+' '+g.seq[type]:T('Ρίψη: ','Setting: ')+tn(type)+' '+g.seq[type]); }); }); }
-function haulNew(type){ busy(function(){ here().then(function(p){ if(!p){ B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); return; }
+  if(tk&&tkBusy(tk.id)) tk=null; /* ένα εργαλείο δεν έχει δύο ενεργές ρίψεις μαζί */
+  var it0=tkStamp({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:pt?'out':'setting',set:{a:p,ta:Date.now(),pts:[p],b:pt?p:null,tb:pt?Date.now():null},haul:null},tk); g.items.push(it0);
+  put(g); B.toast((pt?T('Τοποθετήθηκε: ','Placed: '):T('Ρίψη: ','Setting: '))+nm(it0)); }); }); }
+function haulNew(type,tk){ busy(function(){ here().then(function(p){ if(!p){ B.toast(T('Δεν βρέθηκε θέση GPS. Δοκίμασε ξανά.','No GPS fix. Try again.')); return; }
   var g=G(); g.seq[type]=(g.seq[type]||0)+1;
-  g.items.push({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:'hauling',set:{a:null,ta:null,pts:[],b:null,tb:null,unknown:true},haul:{a:p,ta:Date.now(),pts:[p],b:null,tb:null}});
+  if(tk&&tkBusy(tk.id)) tk=null;
+  g.items.push(tkStamp({id:newId(),type:type,name:tn(type)+' '+g.seq[type],state:'hauling',set:{a:null,ta:null,pts:[],b:null,tb:null,unknown:true},haul:{a:p,ta:Date.now(),pts:[p],b:null,tb:null}},tk));
   put(g); B.toast(T('Ανέβασμα. Τα ψάρια που καταγράφεις θα συνδέονται με αυτό το εργαλείο.','Hauling. Catches you log are linked to this gear.')); }); }); }
 function endSet(id,then){ Promise.all([here(),natPull(),withTrip()]).then(function(r){ var p=r[0], g=G(), it=g.items.filter(function(x){ return x.id===id; })[0]; if(!it) return;
   var now=Date.now(), pts=closePts(it,'set',now); if(p){ var l=pts[pts.length-1]; if(!l||dist(l,p)>3) pts.push(p); it.set.b=p; } else it.set.b=pts[pts.length-1]||it.set.a;
@@ -173,6 +190,9 @@ function endHaul(id,then){ Promise.all([here(),natPull(),withTrip()]).then(funct
 /* για τη φόρμα ψαριού: σύνδεση με το εργαλείο που ανεβαίνει τώρα.
    m-fishctx-data: (α) όχι αν διάλεξες εξοπλισμό καλαμιού (rec.tk) · (β) ρητό gt, μία τιμή tech · (γ) χωρίς τεχνητό/εξοπλισμό καλαμιού · (δ) «Ιδιωτικό» από προεπιλογή. */
 B.gearHauling=function(){ return hauling(); };
+/* m-gear-pick: από τον Εξοπλισμό — B.gearStart('net'|'ll'|'trap'[, id κομματιού]) ανοίγει κατευθείαν τη Νέα ρίψη του τύπου (με «Ποιο ρίχνεις;» αν δεν δόθηκε κομμάτι) */
+B.gearStart=function(type,tkId){ if(!TYPES[type]) return false; var t=tkId?tkOf(type).filter(function(x){ return x.id===tkId; })[0]:null; if(t&&!tkBusy(t.id)){ startSet(type,t); return true; } pickTk(type,null,function(x){ startSet(type,x); }); return true; };
+B.gearTkBusy=tkBusy;
 B.gearHaulingAll=function(){ return G().items.filter(function(i){ return i.state==='hauling'; }).sort(function(x,y){ return ((y.haul||{}).ta||0)-((x.haul||{}).ta||0); }).map(function(i){ return {id:i.id,type:i.type,name:nm(i)}; }); };   /* m-fishctx-catch γ: όλες οι ριξιές που ανεβαίνουν, για το «Πώς» του ψαριού */
 B.gearEnd={set:function(id,f){ endSet(id,f); },haul:function(id,f){ endHaul(id,f); }};   /* για τα tests και για το catch */
 B.gearTag=function(rec,o){ var it=hauling(); if(!it||rec.miss||rec.gear) return rec; if(rec.tk&&rec.tk.length&&!(o&&o.force)) return rec;
@@ -233,8 +253,8 @@ B.gearPanel=function(){
   if(out.length){ body.append(h('h3',{class:'listh',text:T('Στη θάλασσα','At sea')})); var l=h('div',{class:'list'});
     out.forEach(function(it){ l.append(h('div',{class:'li'},h('span',{class:'tx'},h('b',{text:nm(it)}),h('small',{text:T('μέσα ','in ')+dur(Date.now()-(it.set.ta||Date.now()))})),h('button',{class:'btn',type:'button',text:T('Ανέβασμα','Haul'),onclick:function(){ sh.close(); startHaul(it.id); }}))); });
     body.append(l); }
-  if(true){ body.append(h('h3',{class:'listh',text:T('Νέα ρίψη','New set')}));   /* m-fishctx-data: και με άλλο εργαλείο σε εξέλιξη (ρωτά «Τέλος του … εδώ;») */ var g2=h('div',{class:'acts'}); Object.keys(TYPES).forEach(function(k){ g2.append(h('button',{class:'btn',type:'button',text:tn(k),onclick:function(){ sh.close(); startSet(k); }})); }); body.append(g2);
-    body.append(h('h3',{class:'listh',text:T('Ανέβασμα χωρίς καταγραμμένη ρίψη','Haul without a recorded set')})); var g3=h('div',{class:'acts'}); Object.keys(TYPES).forEach(function(k){ g3.append(h('button',{class:'btn',type:'button',text:tn(k),onclick:function(){ sh.close(); haulNew(k); }})); }); body.append(g3); }
+  if(true){ body.append(h('h3',{class:'listh',text:T('Νέα ρίψη','New set')}));   /* m-fishctx-data: και με άλλο εργαλείο σε εξέλιξη (ρωτά «Τέλος του … εδώ;») */ var g2=h('div',{class:'acts'}); Object.keys(TYPES).forEach(function(k){ g2.append(h('button',{class:'btn',type:'button',text:tn(k),onclick:function(){ sh.close(); setTimeout(function(){ pickTk(k,null,function(t){ startSet(k,t); }); },tkOf(k).length?220:0); }})); }); body.append(g2);
+    body.append(h('h3',{class:'listh',text:T('Ανέβασμα χωρίς καταγραμμένη ρίψη','Haul without a recorded set')})); var g3=h('div',{class:'acts'}); Object.keys(TYPES).forEach(function(k){ g3.append(h('button',{class:'btn',type:'button',text:tn(k),onclick:function(){ sh.close(); setTimeout(function(){ pickTk(k,T('Ποιο σηκώνεις;','Which one are you hauling?'),function(t){ haulNew(k,t); }); },tkOf(k).length?220:0); }})); }); body.append(g3); }
   body.append(h('h3',{class:'listh',text:T('Έγινε χωρίς την εφαρμογή','Done without the app')}),h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('+ Παλιά ρίψη','+ Past set'),onclick:function(){ sh.close(); setTimeout(B.gearPast,200); }}))); /* 1.10.2 */
   body.append(h('p',{class:'foot',text:NTv()?T('Όσο τρέχει ρίψη ή ανέβασμα, η διαδρομή καταγράφεται και με σβηστή οθόνη (χωρίς έξοδο: έως 60′).','While a set or haul runs, the route is recorded even with the screen off (without a trip: up to 60′).'):T('Όσο τρέχει ρίψη ή ανέβασμα, η οθόνη μένει αναμμένη για να καταγράφεται η διαδρομή.','While a set or haul runs, the screen stays on so the route is recorded.')}));
   sh=B.sheet({title:T('Εργαλεία','Gear'),body:body});

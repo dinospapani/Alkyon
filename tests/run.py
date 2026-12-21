@@ -5791,6 +5791,40 @@ with sync_playwright() as p:
     check('m-fishctx-start α (νύχτα): ★ 25/32/2,2, πρόγνωση 20/30/1,0, δύση 17:00, έξοδος 15:00→19:00 · χωρίς «αυστηρότερα τη νύχτα» = ✓ Μέσα στα όρια· με αυτά = ⚠ «Εκτός ορίων από 17:00»· χωρίς δύση μέσα στην έξοδο = ✓', r and 'ok' in r['starDay'][0] and 'Μέσα στα όρι' in r['starDay'][1] and 'warn' in r['starNight'][0] and '17:00' in r['starNight'][1] and 'ok' in r['starNoSunset'][0], r)
     check('m-fishctx-start α (νύχτα): καγιάκ 10/15/0,5, πρόγνωση 8/12/0,3 · χωρίς νυχτερινά = ✓ «… · Καγιάκ»· με νυχτερινά = ⚠ «Εκτός ορίων από 17:00» (νυχτερινά όρια ΤΟΥ ΚΑΓΙΑΚ), ενώ με το ★ η ίδια πρόγνωση = ✓· χωρίς δύση = ✓', r and 'ok' in r['kayDay'][0] and 'Καγιάκ' in r['kayDay'][1] and 'warn' in r['kayNight'][0] and '17:00' in r['kayNight'][1] and 'ok' in r['starOk'][0] and 'ok' in r['kayNoSunset'][0], r)
     check('m-fishctx-start α (νύχτα): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-gear-pick: Νέα ρίψη → «Ποιο ρίχνεις;» από τα δικά σου εργαλεία (tackle net/ll/trap), tkg + tkgs στη ρίψη, ένα εργαλείο όχι δύο φορές στο νερό, B.gearStart')
+    for _lg in ('el','en'):
+        c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items;
+          const newSet=async(i)=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[i].click(); await W(700); };
+          /* χωρίς καταχωρισμένα εργαλεία: όπως πριν, κατευθείαν ρίψη */
+          await newSet(1); await W(1200); o.plain=[G().length, G()[0]&&G()[0].tkg===undefined, !!document.querySelector('.sheet.on .gpick')];
+          localStorage.setItem('alkyon-gear',JSON.stringify({items:[],seq:{}})); AK.emit&&AK.emit('store','alkyon-gear');
+          const n1=AK.store.save('tackle',{type:'net',name:'Μανωμένο 250',len:250,mesh:28,ht:1.5,nk:'tram',star:true}), n2=AK.store.save('tackle',{type:'net',name:'Απλάδι',len:100,mesh:22}); AK.store.save('tackle',{type:'ll',name:'Παραγάδι βυθού',hooks:150,len:900});
+          const id1=(n1&&n1.id)||AK.store.raw('tackle').find(x=>x.name==='Μανωμένο 250').id, id2=AK.store.raw('tackle').find(x=>x.name==='Απλάδι').id;
+          const nets=Object.keys({ll:1,net:1,trap:1}); const types=[...(()=>{ AK.gearPanel(); return []; })()]; await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); const lab=[...hs.nextElementSibling.querySelectorAll('button')].map(x=>x.textContent); const iNet=lab.findIndex(x=>/Δίχτ|Net/.test(x)), iTrap=lab.findIndex(x=>/Κλουβ|Pot|Trap/.test(x)); AK.closeSheet(); await W(300);
+          /* «Χωρίς καταχωρισμένο» → ρίψη όπως πριν, χωρίς tkg (πριν υπάρξει ενεργή ρίψη: στο headless το GPS δεν απαντά δεύτερη φορά όσο τρέχει καταγραφή) */
+          await newSet(iNet); let s=top(); o.pick=[!!s.querySelector('.gpick'), [...s.querySelectorAll('.gpk')].map(x=>[x.dataset.id===id1?'n1':x.dataset.id===id2?'n2':x.dataset.id,x.textContent,Math.round(x.getBoundingClientRect().height)>=44,x.scrollWidth<=x.clientWidth+1]), s.innerText];
+          s.querySelector('.gpknone').click(); for(let k=0;k<12&&G().length<1;k++) await W(400); o.none=[G().length, G()[0]&&G()[0].tkg===undefined, G()[0]&&G()[0].name];
+          localStorage.setItem('alkyon-gear',JSON.stringify({items:[],seq:{}})); o.ids=[id1,id2,iNet];
+          return o; }""")
+        _e1=list(pg._errs); c.close(); c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r2=pg.evaluate("""async(ids)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=()=>JSON.parse(localStorage.getItem('alkyon-gear')||'{"items":[]}').items, iNet=ids[2];
+          AK.store.save('tackle',{type:'net',name:'Μανωμένο 250',len:250,mesh:28,ht:1.5,nk:'tram',star:true}); AK.store.save('tackle',{type:'net',name:'Απλάδι',len:100,mesh:22}); const id1=AK.store.raw('tackle').find(x=>x.name==='Μανωμένο 250').id, id2=AK.store.raw('tackle').find(x=>x.name==='Απλάδι').id;
+          const openNew=async()=>{ AK.closeSheet&&AK.closeSheet(); await W(300); AK.gearPanel(); await W(500); const hs=[...top().querySelectorAll('h3')].find(x=>/Νέα ρίψη|New set/.test(x.textContent)); hs.nextElementSibling.querySelectorAll('button')[iNet].click(); await W(700); return top(); };
+          let s=await openNew(); s.querySelector('.gpk[data-id="'+id1+'"]').click(); for(let k=0;k<12&&G().length<1;k++) await W(400); let it=G()[0]||{}; o.set=[G().length, it.tkg===id1, it.tkgs, it.name, it.type, it.state];
+          /* το ίδιο δίχτυ δεν ρίχνεται δεύτερη φορά όσο είναι στο νερό */
+          s=await openNew(); const b1=s.querySelector('.gpk[data-id="'+id1+'"]'); o.busy=[b1.getAttribute('aria-disabled'), /στο νερό|in the water/.test(b1.textContent)]; b1.click(); await W(600); o.busy.push(G().length, !!document.querySelector('.sheet.on .gpick'));
+          /* κλουβί: κανένα καταχωρισμένο → χωρίς ερώτηση· B.gearStart */
+          o.gs=[AK.gearStart('zzz'), typeof AK.gearStart, AK.gearTkBusy(id1), AK.gearTkBusy(id2)];
+          return o; }""",[r['ids'][0],r['ids'][1],r['ids'][2]])
+        r.update(r2 or {})
+        _el=_lg=='el'
+        check('m-gear-pick ('+_lg+'): χωρίς καταχωρισμένα εργαλεία η Νέα ρίψη είναι όπως πριν (κατευθείαν ρίψη, χωρίς ερώτηση, χωρίς tkg)', r and r['plain']==[1,True,False], r and r['plain'])
+        check('m-gear-pick ('+_lg+'): με 2 δίχτυα → «Ποιο ρίχνεις;»: ★ πρώτο με «250 m · μάτι 28 mm · ύψος 1,5 m», Απλάδι, «Χωρίς καταχωρισμένο» (≥44px, χωράνε στα 360)', r and r['pick'][0] is True and [x[0] for x in r['pick'][1]]==['n1','n2',''] and 'Μανωμένο 250' in r['pick'][1][0][1] and '250 m' in r['pick'][1][0][1] and '28 mm' in r['pick'][1][0][1] and all(x[2] and x[3] for x in r['pick'][1]) and (_el or not __import__('re').search('[α-ωΑ-Ω]',r['pick'][2].replace('Μανωμένο 250','').replace('Απλάδι',''))), r and r['pick'])
+        check('m-gear-pick ('+_lg+'): επιλογή → η ρίψη κρατά tkg + στιγμιότυπο tkgs (όνομα, μήκος, μάτι, ύψος, είδος) και παίρνει το όνομα του διχτυού', r and r['set'][0]==1 and r['set'][1] is True and r['set'][2]=={'name':'Μανωμένο 250','len':250,'mesh':28,'ht':1.5,'nk':'tram'} and r['set'][3]=='Μανωμένο 250' and r['set'][4]=='net' and r['set'][5]=='setting', r and r['set'])
+        check('m-gear-pick ('+_lg+'): το ίδιο δίχτυ όσο είναι στο νερό → «στο νερό», το πάτημα δεν ξεκινά δεύτερη ρίψη· «Χωρίς καταχωρισμένο» → ρίψη χωρίς tkg με το παλιό όνομα', r and r['busy']==['true',True,1,True] and r['none'][0]==1 and r['none'][1] is True, r and [r['busy'],r['none']])
+        check('m-gear-pick ('+_lg+'): B.gearStart υπάρχει, άγνωστος τύπος → false· B.gearTkBusy σωστό', r and r['gs']==[False,'function',True,False], r and r['gs'])
+        check('m-gear-pick ('+_lg+'): χωρίς σφάλματα JS', not pg._errs and not _e1, [_e1,pg._errs]); c.close()
 
     print('# m-protect-data (1.14.332): ραντάρ και άνεμος πρώτα από alkyonfishing.com/live (R2), εφεδρεία το GitHub')
     import datetime as _dtp
