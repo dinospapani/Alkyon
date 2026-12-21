@@ -36,7 +36,7 @@ function badIn(){
     if((x.wind||0)>=20||(x.gust||0)>=28||(x.wave||0)>=1.5) best={mins:Math.max(0,(tm-base)/60000-el0),wind:x.wind,gust:x.gust,wave:x.wave}; }); });
   return best;
 }
-var atHome=0, endAsked=false;
+var atHome=0, endAsked=false, endAsking=false, endN=0, endMute=0;
 /* trip-type (1.14.172, Dinos 21:36 #10): από στεριά (ακτή, λίμνη, ψαροντούφεκο από ακτή) ρωτά «Να τελειώσει η έξοδος;» όταν φαίνεται ότι έφυγες με αυτοκίνητο.
    Πρώτα πρέπει να ψάρεψες κάπου: θέση όπου έμεινες (< 3 km/h) τουλάχιστον 10′ (έτσι η διαδρομή από το σπίτι προς το σημείο δεν μετρά).
    Μετά: πάνω από 1 km από εκεί και ταχύτητα > 15 km/h σε 2 συνεχόμενους ελέγχους (~2′). Ποτέ σιωπηλό τέλος (ασφάλεια): μόνο ερώτηση, μία φορά ανά έξοδο. */
@@ -84,7 +84,15 @@ function rt(){
         if(ts&&ts.due&&ts.due>now&&ts.due-now<=(eta+10)*60000){ level='warn'; msg=T('Για να είσαι πίσω στις ','To be back by ')+hmT(ts.due)+T(', ξεκίνα τώρα (~',', leave now (~')+Math.round(eta)+(EN?' min)':'′)'); note('🏠 '+T('Ώρα να γυρίσεις','Time to head back'),msg,'due'+ts.due,6*3600000); }
         else if(window.PF&&PF.sunMoon){ try{ var dd=new Date(), ds=dd.getFullYear()+'-'+B.pad(dd.getMonth()+1)+'-'+B.pad(dd.getDate()), tz=-dd.getTimezoneOffset(), sm=PF.sunMoon(ds,p.lat,p.lon,tz), set=new Date(dd.getFullYear(),dd.getMonth(),dd.getDate()).getTime()+sm.set*60000;
           if(set>now&&set-now<=(eta+15)*60000){ level='warn'; msg=T('Δύση στις ','Sunset at ')+hmT(set)+T('. Η επιστροφή θέλει ~','. The trip home takes ~')+Math.round(eta)+(EN?' min':'′'); note('🌅 '+T('Η δύση πλησιάζει','Sunset is near'),msg,'sunset'+ds,12*3600000); } }catch(e){} } }
-      if(S.auto&&d!=null&&d/1.1<0.2){ atHome=atHome||now; if(now-atHome>120000&&!endAsked){ endAsked=true; B.ask(T('Φαίνεται ότι γύρισες στο λιμάνι. Να τελειώσει η έξοδος;','You seem to be back at the port. End the trip?'),T('Τέλος εξόδου','End trip')).then(function(y){ if(y&&B.trip) B.trip.back(); }); } } else atHome=0; }
+      if(S.auto&&d!=null&&d/1.1<0.2){ atHome=atHome||now;
+        /* m-safety-1 #7: πριν, το endAsked έμπαινε ΠΡΙΝ απαντήσεις, άρα μια ερώτηση που έκλεισε κατά λάθος δεν ξαναρχόταν ποτέ.
+           Τώρα: η ερώτηση μετρά μόνο όταν απαντηθεί· «Είμαι ακόμα έξω» = σιωπή 60′· ως 2 ερωτήσεις ανά έξοδο. */
+        if(now-atHome>120000&&!endAsked&&!endAsking&&endN<2&&now>=endMute){ endAsking=true;
+          var ans=null, fin=false, eb1=B.h('button',{type:'button',class:'btn full pri endyes',text:T('Τέλος εξόδου','End trip')}), eb2=B.h('button',{type:'button',class:'btn full endno',text:T('Είμαι ακόμα έξω','I am still out')}),
+            es=B.sheet({cls:'endasksheet',title:T('Να τελειώσει η έξοδος;','End the trip?'),body:B.h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},B.h('p',{class:'sub asksub',text:T('Φαίνεται ότι γύρισες στο λιμάνι.','You seem to be back at the port.')}),eb1,eb2),
+              onclose:function(){ if(fin) return; fin=true; /* το onclose μπορεί να έρθει δύο φορές (κουμπί + ιστορικό) */ endAsking=false; if(ans===null){ atHome=Date.now(); return; } /* έκλεισε χωρίς απάντηση: δεν μετρά, ξαναρωτά μετά από 2′ */
+                endN++; if(ans){ endAsked=true; if(B.trip) B.trip.back(); } else { endMute=Date.now()+60*60000; if(endN>=2) endAsked=true; } }});
+          eb1.addEventListener('click',function(){ ans=true; es.close(); }); eb2.addEventListener('click',function(){ ans=false; es.close(); }); } } else atHome=0; }
     rtState={level:level,msg:msg,txt:parts.join('  ·  ')}; paintChip(); drawRing();
   },function(){});
 }
@@ -99,7 +107,7 @@ function drawRing(){ var map=mapRef(); if(!map||!window.L) return; if(!ringL) ri
 B.smartChip=function(){ chip=h('button',{class:'rtchip',type:'button',hidden:true,onclick:function(){ if(S.home&&B.goTo) B.goTo(S.home.lat,S.home.lon,S.home.name||T('Λιμάνι','Home')); else location.hash='#boat'; }});
   var msg=h('div',{class:'rtmsg',hidden:true,role:'status'}); setTimeout(function(){ paintChip(); drawRing(); },30); return [chip,msg]; };
 setInterval(rt,60000); setTimeout(rt,3000);
-B.on('tripstart',function(){ S=load(); endAsked=false; atHome=0; if(S.fuel) S.fuel.t=Date.now(); S.cl.done={}; save(); autoStop(); setTimeout(rt,800); homeAtStart(); });
+B.on('tripstart',function(){ S=load(); endAsked=false; endAsking=false; endN=0; endMute=0; atHome=0; if(S.fuel) S.fuel.t=Date.now(); S.cl.done={}; save(); autoStop(); setTimeout(rt,800); homeAtStart(); });
 B.on('trip',function(){ if(!tripOn()){ paintChip(); drawRing(); } });
 
 /* ---------- αυτόματη πρόταση έναρξης ---------- */
