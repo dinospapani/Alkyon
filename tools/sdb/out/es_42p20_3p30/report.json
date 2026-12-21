@@ -6,28 +6,37 @@
   42.35,
   3.5
  ],
- "scenes": 14,
- "atl24_points": 415,
- "model": "stumpf",
+ "scenes": 20,
+ "atl24_points": 13539,
+ "model": "multi",
  "coef": [
-  0.0,
-  0.0,
-  0.0,
-  0.0,
-  0.0
+  -300.61227259070887,
+  82.73904225551065,
+  -79.01498896006211,
+  -0.3439267777279244,
+  290.61131108108583
  ],
- "m1": 0.0,
- "m0": 0.0,
- "train": 0,
- "test": 0,
- "rmse": NaN,
- "bias": NaN,
- "mae": NaN,
- "by_depth": {},
+ "m1": 32.56639768016448,
+ "m0": -28.961742779371782,
+ "train": 37,
+ "test": 19,
+ "rmse": 1.89,
+ "bias": 0.51,
+ "mae": 1.29,
+ "by_depth": {
+  "0-5": {
+   "n": 18,
+   "rmse": 1.5
+  }
+ },
  "pass": false,
- "seen_cells": 4713,
- "depth_cells": 0,
- "seconds": 663,
+ "vs_emodnet": {
+  "n": 452,
+  "median_diff_m": -3.22
+ },
+ "seen_cells": 15763,
+ "depth_cells": 3486,
+ "seconds": 676,
  "shape": [
   1673,
   1657
