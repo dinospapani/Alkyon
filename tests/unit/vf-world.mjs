@@ -75,7 +75,7 @@ export function world(o = {}) {
           if (!o) { w.obs.set(k, { ...r }); ins++; } else if (r.is_cor && !o.is_cor) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc }); cor++; } }
         return res({ inserted: ins, corrected: cor, moved }); }
       /* η συνάρτηση του …-p2: μία-μία σε σταθερή σειρά (κανονικό πριν από διόρθωση, μετά κατά ώρα παραλαβής με τις αχρονολόγητες πρώτες) */
-      const bys = {}; let held = 0, capped = 0; const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), nf = v => (v == null ? '' : v);
+      const bys = {}; let held = 0, capped = 0, over = 0; const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0), nf = v => (v == null ? '' : v);
       const sorted = body.p.rows.map(r0 => ({ receipt_utc: null, sensor: '', ...r0, loc: locs[r0.station + '|' + r0.src] ?? null }))
         .sort((a, b) => cmp(a.station, b.station) || cmp(a.t, b.t) || cmp(a.src, b.src) || cmp(a.sensor, b.sensor) || cmp(+!!a.is_cor, +!!b.is_cor) || cmp(nf(a.receipt_utc), nf(b.receipt_utc)) || cmp(nf(a.raw), nf(b.raw)));
       const snap = o => ({ ws: o.ws, wd: o.wd, raw: o.raw, is_cor: !!o.is_cor, receipt_utc: o.receipt_utc, loc: o.loc });
@@ -84,15 +84,20 @@ export function world(o = {}) {
           const same = pv && Date.parse(r.t) - Date.parse(pv.t) <= 3 * H && pv.loc === r.loc && pv.ws === r.ws && pv.wd === r.wd && !!pv.wd_vrb === !!r.wd_vrb;
           w.obs.set(k, { ...r, cor_n: 0, hist: null, rep: same ? pv.rep + 1 : 0 }); ins++; bys[r.src] = (bys[r.src] || 0) + 1; continue; }
         if (!r.is_cor) continue;
-        if (r.raw != null && (r.raw === o.raw || (o.hist || []).some(h => h.raw === r.raw))) continue;
-        let newer;
+        const ofrom = o.updated_utc || o.retrieved_utc, later = (x, y) => (x > y ? x : y);
+        if (r.raw != null && r.raw === o.raw) { if (o.receipt_utc == null && r.receipt_utc != null) { o.receipt_utc = r.receipt_utc; o.receipt_seen_utc = r.retrieved_utc; } continue; }
+        if (r.raw != null && (o.hist || []).some(h => h.raw === r.raw)) {
+          if (r.receipt_utc == null || o.hist.some(h => h.raw === r.raw && h.receipt_utc != null)) continue;
+          o.hist = o.hist.filter(h => !(h.raw === r.raw && !h.applied)); }
+        let newer, amb = false;
         if (!o.is_cor) newer = true; else if (r.raw == null) continue;
-        else if (r.receipt_utc != null && o.receipt_utc != null) newer = r.receipt_utc > o.receipt_utc;
-        else if (r.receipt_utc != null) newer = true; else if (o.receipt_utc != null) newer = false; else newer = true;
+        else if (r.receipt_utc != null && o.receipt_utc != null) { newer = r.receipt_utc > o.receipt_utc; amb = r.receipt_utc === o.receipt_utc; }
+        else if (r.receipt_utc != null) newer = true; else if (o.receipt_utc != null) newer = false; else { newer = r.retrieved_utc > ofrom; amb = r.retrieved_utc === ofrom; }
         if (newer && o.cor_n >= 5) { capped++; newer = false; }
-        if (newer) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: r.retrieved_utc, rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ...snap(o), applied: true, until: r.retrieved_utc }] }); cor++; }
-        else if ((o.hist || []).length < 12) { o.hist = [...(o.hist || []), { ...snap(r), applied: false, seen: r.retrieved_utc }]; held++; } }
-      return res({ inserted: ins, corrected: cor, moved, by_src: bys, held, capped }); }
+        if (newer) { w.obs.set(k, { ...r, loc: r.loc ?? o.loc, retrieved_utc: o.retrieved_utc, updated_utc: later(r.retrieved_utc, ofrom), rep: o.rep, cor_n: o.cor_n + 1, hist: [...(o.hist || []), { ...snap(o), applied: true, from: ofrom, until: later(r.retrieved_utc, ofrom) }] }); cor++; }
+        else if ((o.hist || []).filter(h => !h.applied).length < 12) { o.hist = [...(o.hist || []), { ...snap(r), applied: false, amb, seen: r.retrieved_utc }]; held++; }
+        else over++; }
+      return res({ inserted: ins, corrected: cor, moved, by_src: bys, held, capped, hist_overflow: over }); }
     if (tbl === 'vf_runs' && m === 'GET') return res(w.runs.map(r => ({ id: r.id, model_id: r.model_id, run_utc: r.run_utc, status: r.status, info: r.info })));
     if (tbl === 'vf_points' && m === 'GET') return res(w.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon })));
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }

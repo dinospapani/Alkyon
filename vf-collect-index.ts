@@ -12,7 +12,7 @@
    vf5 (Dinos 20/12 17:14 «Προχώρα»): διορθώσεις από τον 4ο έλεγχο του ChatGPT στο 0c46a82: νέα έκδοση σειράς και όταν φέρνει ώρες που δεν
    είχε καμία προηγούμενη (στη βάση) · το COR χωρίς συντεταγμένες κρατά τη θέση της μέτρησης (στη βάση) · αριθμοί που απορρίφθηκαν (π.χ. −999)
    δίνουν «invalid», όχι «χωρίς κάλυψη» · ο έλεγχος ορίων γίνεται ΠΡΙΝ από τη στρογγυλοποίηση.
-   vf6 (m-wave-p2, Dinos 21/12 14:31 «Ναι»· 2ος γύρος 14:57 μετά τον έλεγχο του ChatGPT στο bf6657d): η λίστα «μετά την έναρξη» του 5ου ελέγχου του ChatGPT. Θέλει ΠΡΩΤΑ το sql/2026-12-21-wave-verif-p2.sql.
+   vf6 (m-wave-p2, Dinos 21/12 14:31 «Ναι»· 2ος και 3ος γύρος 14:57 μετά τους ελέγχους του ChatGPT στο bf6657d και στο 48e3a54): η λίστα «μετά την έναρξη» του 5ου ελέγχου του ChatGPT. Θέλει ΠΡΩΤΑ το sql/2026-12-21-wave-verif-p2.sql.
    τιμή που δεν είναι ούτε null ούτε αριθμός (π.χ. "0.5", false) = «invalid» · «old run» δεν είναι καθαρή επιτυχία · receiptTime του METAR ·
    πηγή που στέλνει μόνο μετρήσεις που έχουμε ήδη = «stuck» μετά από όριο, και πόσοι σταθμοί έχουν παλιά μέτρηση (lag) · δεύτερο COR (στη βάση) ·
    παρατεταμένο «noid» ανά μοντέλο και ομάδα σημείων → alert στην κατάσταση · γράφεται ποιος server του Open-Meteo κλήθηκε (customer / free), ΠΟΤΕ το κλειδί.
@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = 'b1c1efbf60f6';
+globalThis.__ALKYON_EDGE_BUILD = '5adb4070d445';
 export const ALG = 'vf6';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -383,14 +383,14 @@ export async function taskObs(env, F, now) {
     for (const x of st) { const k = x.code + '|' + x.src; if (has.has(k) && !seen.has(k)) seen.set(k, x); }
     const out = await sb('rpc/vf_store_obs', { method: 'POST', body: JSON.stringify({ p: { rows, stations: [...seen.values()], at: iso(now) } }) }); res.stored = out && out.inserted; res.corrected = out && out.corrected;
     if (out && Array.isArray(out.moved) && out.moved.length) res.moved = out.moved.slice(0, 10);
-    /* διορθώσεις που είδαμε αλλά δεν έγιναν ενεργές (held: πληροφορία)· capped = μέτρηση που εξάντλησε το όριο διορθώσεων (όχι καθαρή εκτέλεση) */
-    if (out && +out.held > 0) res.cor_held = +out.held; if (out && +out.capped > 0) res.cor_capped = +out.capped;
+    /* διορθώσεις που είδαμε αλλά δεν έγιναν ενεργές (held: πληροφορία)· capped = μέτρηση που εξάντλησε το όριο διορθώσεων, overflow = διόρθωση που δεν χώρεσε ούτε στο ιστορικό (και τα δύο: όχι καθαρή εκτέλεση) */
+    if (out && +out.held > 0) res.cor_held = +out.held; if (out && +out.capped > 0) res.cor_capped = +out.capped; if (out && +out.hist_overflow > 0) res.cor_overflow = +out.hist_overflow;
     /* πηγή που έδωσε μετρήσεις αλλά καμία ΝΕΑ: μετρητής συνεχόμενων εκτελέσεων. Πηγή με σφάλμα κρατά τον μετρητή της (το σφάλμα φαίνεται αλλού).
        Χρειάζεται το by_src της βάσης (sql …-p2)· χωρίς αυτό δεν μετριέται τίποτα. */
     if (out && out.by_src && typeof out.by_src === 'object') for (const n of live) quiet[n] = +out.by_src[n] > 0 ? 0 : (+quiet[n] || 0) + 1;
   }
   res.quiet = quiet; const stuck = names.filter(n => +quiet[n] >= QUIET_MAX[n]); if (stuck.length) res.stuck = stuck;
-  await note(sb, 'vf-obs', now, okN === names.length && !res.moved && !stuck.length && !res.cor_capped, res);
+  await note(sb, 'vf-obs', now, okN === names.length && !res.moved && !stuck.length && !res.cor_capped && !res.cor_overflow, res);
   return res;
 }
 

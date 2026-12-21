@@ -5,7 +5,8 @@ create or replace function pg_temp.o(st text, t timestamptz, src text, sensor te
 $$ select jsonb_strip_nulls(jsonb_build_object('station', st, 't', t, 'src', src, 'sensor', sensor, 'rtype', src, 'ws', ws, 'wd', wd, 'pres', 10262, 'pres_type', 'qnh', 'raw', raw, 'is_cor', cor, 'retrieved_utc', at, 'receipt_utc', rc)) $$;
 create or replace function pg_temp.put(variadic r jsonb[]) returns jsonb language sql as $$ select public.vf_store_obs(jsonb_build_object('rows', to_jsonb(r))) $$;
 select case when (select count(*) = 4 from information_schema.columns where table_schema = 'public' and table_name = 'vf_obs' and column_name in ('receipt_utc', 'rep', 'cor_n', 'hist'))
-  then 'ok   p2 adds four columns to vf_obs' else 'FAIL: p2 columns' end;
+  and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'vf_obs' and column_name = 'receipt_seen_utc')
+  then 'ok   p2 adds its columns to vf_obs' else 'FAIL: p2 columns' end;
 -- (α) γραμμή όπως τη στέλνει ο vf5 (χωρίς receipt_utc): γράφεται κανονικά
 select pg_temp.put(pg_temp.o('OLD', :'r0', 'DoM', '', 50, 100, null, false, :'r0'::timestamptz + interval '5 minutes')) as a \gset
 select case when (:'a'::jsonb->>'inserted') = '1' and (:'a'::jsonb->'by_src'->>'DoM') = '1' and (select receipt_utc is null and rep = 0 and cor_n = 0 and hist is null from public.vf_obs where station = 'OLD')
@@ -102,15 +103,63 @@ select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st7(34.50), 'r
 select public.vf_store_obs(jsonb_build_object('stations', pg_temp.st7(34.60), 'rows', jsonb_build_array(pg_temp.o('S7', :'t3'::timestamptz + interval '20 minutes', 'DoM', '', 70, 200, null, false, now())))) as v3 \gset
 select case when (select array_agg(rep order by t) = array[0, 1, 0]::smallint[] and array_agg(loc order by t) = array[1, 1, 2]::smallint[] from public.vf_obs where station = 'S7')
   then 'ok   rep restarts when the station reports another position' else 'FAIL: rep and loc' end;
+-- ===== 3ος γύρος: τα σενάρια του 2ου ελέγχου του ChatGPT στο 48e3a54 =====
+select :'r0'::timestamptz + interval '4 hours' as t4 \gset
+-- [P0.2 Α] C χωρίς ώρα → το ίδιο C με ώρα 09:03 (συμπληρώνεται, δεν μετρά) → B 09:02 (παλαιότερο): ενεργό μένει το C
+select pg_temp.put(pg_temp.o('U1', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '10 minutes')) as a1 \gset
+select pg_temp.put(pg_temp.o('U1', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '20 minutes', :'t4'::timestamptz + interval '3 minutes')) as a2 \gset
+select pg_temp.put(pg_temp.o('U1', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '30 minutes', :'t4'::timestamptz + interval '2 minutes')) as a3 \gset
+select case when pg_temp.act('U1') = 'COR C/0' and (:'a2'::jsonb->>'corrected') = '0' and (:'a3'::jsonb->>'corrected') = '0' and (:'a3'::jsonb->>'held') = '1'
+  and (select receipt_utc = :'t4'::timestamptz + interval '3 minutes' and receipt_seen_utc = :'t4'::timestamptz + interval '20 minutes' and retrieved_utc = :'t4'::timestamptz + interval '10 minutes' and ws = 30 from public.vf_obs where station = 'U1')
+  then 'ok   [r3:P0.2] the same report arriving later with a receipt time completes it (not counted); an older dated correction then cannot displace it' else 'FAIL: [r3:P0.2 A] ' || pg_temp.act('U1') || :'a2' || :'a3' end;
+-- [P0.2 Β] C 09:03 → B χωρίς ώρα (δεν εφαρμόζεται) → το ίδιο B με ώρα 09:05 (νέο τεκμήριο: ξανακρίνεται και γίνεται ενεργό) → B ξανά (αγνοείται)
+select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '10 minutes', :'t4'::timestamptz + interval '3 minutes')) as b1 \gset
+select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '20 minutes')) as b2 \gset
+select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '30 minutes', :'t4'::timestamptz + interval '5 minutes')) as b3 \gset
+select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '40 minutes', :'t4'::timestamptz + interval '5 minutes')) as b4 \gset
+select case when (:'b2'::jsonb->>'held') = '1' and (:'b3'::jsonb->>'corrected') = '1' and (:'b4'::jsonb->>'corrected') = '0' and (:'b4'::jsonb->>'held') = '0' and pg_temp.act('U2') = 'COR B/1'
+  and pg_temp.hraws('U2', true) = 'COR C' and pg_temp.hraws('U2', false) = '' and (select receipt_utc = :'t4'::timestamptz + interval '5 minutes' from public.vf_obs where station = 'U2')
+  then 'ok   [r3:P0.2] a correction first seen without a receipt time is judged again when the time arrives' else 'FAIL: [r3:P0.2 B] ' || pg_temp.act('U2') || :'b2' || :'b3' || :'b4' end;
+-- ήδη εφαρμοσμένη και αντικατεστημένη διόρθωση που ξανάρχεται ΧΩΡΙΣ νέο τεκμήριο αγνοείται (όπως πριν)
+select pg_temp.put(pg_temp.o('U2', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '50 minutes', :'t4'::timestamptz + interval '3 minutes')) as b5 \gset
+select case when pg_temp.act('U2') = 'COR B/1' and (:'b5'::jsonb->>'corrected') = '0' and (:'b5'::jsonb->>'held') = '0' then 'ok   a replaced correction coming back with nothing new is ignored' else 'FAIL: replaced correction back ' || :'b5' end;
+-- [P1.1] δύο διορθώσεις ΧΩΡΙΣ ώρα παρόχου: κρίνει πότε τις παραλάβαμε εμείς· η παλαιότερη δεν εκτοπίζει τη νεότερη· ίδια στιγμή = αμφίβολη
+select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '5 minutes')) as c1 \gset
+select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '2 minutes')) as c2 \gset
+select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 40, 60, 'COR D', true, :'t4'::timestamptz + interval '5 minutes')) as c3 \gset
+select pg_temp.put(pg_temp.o('U3', :'t4', 'METAR', '', 50, 60, 'COR E', true, :'t4'::timestamptz + interval '9 minutes')) as c4 \gset
+select case when (:'c2'::jsonb->>'corrected') = '0' and (:'c3'::jsonb->>'corrected') = '0' and (:'c4'::jsonb->>'corrected') = '1' and pg_temp.act('U3') = 'COR E/1' and pg_temp.hraws('U3', false) = 'COR B,COR D'
+  and (select (h->>'amb')::boolean from public.vf_obs v, jsonb_array_elements(v.hist) h where v.station = 'U3' and h->>'raw' = 'COR D')
+  and not (select (h->>'amb')::boolean from public.vf_obs v, jsonb_array_elements(v.hist) h where v.station = 'U3' and h->>'raw' = 'COR B')
+  then 'ok   [r3:P1.1] undated corrections are ordered by when we received them; an earlier one never replaces a later one; a tie is ambiguous' else 'FAIL: [r3:P1.1] ' || pg_temp.act('U3') || ' ' || pg_temp.hraws('U3', false) end;
+-- κανένα διάστημα ιστορικού με until < from, ούτε όταν η διόρθωση έχει νεότερη ώρα παρόχου αλλά τη λάβαμε «νωρίτερα»
+select pg_temp.put(pg_temp.o('U4', :'t4', 'METAR', '', 10, 60, 'ORIG', false, :'t4'::timestamptz + interval '10 minutes', :'t4'::timestamptz + interval '1 minute')) as d1 \gset
+select pg_temp.put(pg_temp.o('U4', :'t4', 'METAR', '', 20, 60, 'COR B', true, :'t4'::timestamptz + interval '5 minutes', :'t4'::timestamptz + interval '2 minutes')) as d2 \gset
+select pg_temp.put(pg_temp.o('U4', :'t4', 'METAR', '', 30, 60, 'COR C', true, :'t4'::timestamptz + interval '4 minutes', :'t4'::timestamptz + interval '3 minutes')) as d3 \gset
+select case when pg_temp.act('U4') = 'COR C/2' and (select bool_and((h->>'until')::timestamptz >= (h->>'from')::timestamptz) and count(*) = 2 from public.vf_obs v, jsonb_array_elements(v.hist) h where v.station = 'U4' and (h->>'applied')::boolean)
+  and (select updated_utc >= retrieved_utc from public.vf_obs where station = 'U4')
+  then 'ok   [r3:P1.1] no history interval ever ends before it starts' else 'FAIL: [r3:P1.1] interval ' || (select hist::text from public.vf_obs where station = 'U4') end;
+-- [P1.2] χωριστά όρια: έως 12 μη ενεργές εκδόσεις (η 13η μετριέται, δεν κρατιέται)· οι τιμές που υπήρξαν ενεργές κρατιούνται πάντα
+do $$ declare i int; t timestamptz := date_trunc('hour', now()) - interval '2 hours'; j jsonb; begin
+  perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'OV', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 10, 'raw', 'COR A', 'is_cor', true, 'retrieved_utc', t, 'receipt_utc', t + interval '1 minute'))));
+  for i in 1..12 loop perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'OV', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 20 + i, 'raw', 'UND ' || i, 'is_cor', true, 'retrieved_utc', t + i * interval '1 minute')))); end loop;
+  j := public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'OV', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 33, 'raw', 'UND 13', 'is_cor', true, 'retrieved_utc', t + interval '13 minutes'))));
+  if (j->>'hist_overflow') = '1' and (j->>'held') = '0' and (select jsonb_array_length(hist) = 12 from public.vf_obs where station = 'OV') then raise notice 'ok   [r3:P1.2] the thirteenth unapplied correction is reported as hist_overflow, not dropped silently';
+  else raise notice 'FAIL: [r3:P1.2] overflow %', j; end if;
+  j := public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'OV', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 50, 'raw', 'COR Z', 'is_cor', true, 'retrieved_utc', t + interval '20 minutes', 'receipt_utc', t + interval '19 minutes'))));
+  if (j->>'corrected') = '1' and (select ws = 50 and cor_n = 1 and jsonb_array_length(hist) = 13 and (hist->12->>'raw') = 'COR A' and (hist->12->>'applied') = 'true' from public.vf_obs where station = 'OV')
+    then raise notice 'ok   [r3:P1.2] a version that was active is always kept, even when the unapplied ones are full';
+  else raise notice 'FAIL: [r3:P1.2] applied after full %', j; end if; end $$;
+select case when pg_get_functiondef('public.vf_store_obs(jsonb)'::regprocedure) ~ 'pg_advisory_xact_lock\(741100, 2\)' then 'ok   [r3:P0.1] vf_store_obs takes a transaction lock before anything else' else 'FAIL: [r3:P0.1] no lock' end;
 -- όριο: έως 5 αντικαταστάσεις ανά μέτρηση
-do $$ declare i int; t timestamptz := date_trunc('hour', now()) - interval '3 hours'; begin
-  perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 10, 'raw', 'P', 'is_cor', false, 'retrieved_utc', now()))));
-  for i in 1..8 loop perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 10 + i, 'raw', 'COR ' || i, 'is_cor', true, 'retrieved_utc', now())))); end loop;
+do $$ declare i int; t timestamptz := date_trunc('hour', now()) - interval '3 hours'; a0 timestamptz := now(); begin
+  perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 10, 'raw', 'P', 'is_cor', false, 'retrieved_utc', a0))));
+  for i in 1..8 loop perform public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 10 + i, 'raw', 'COR ' || i, 'is_cor', true, 'retrieved_utc', a0 + i * interval '10 minutes')))); end loop;
   if (select cor_n = 5 and ws = 15 and jsonb_array_length(hist) = 8 and (select count(*) from jsonb_array_elements(hist) h where (h->>'applied')::boolean) = 5
       and (hist->7->>'raw') = 'COR 8' and (hist->7->>'applied') = 'false' from public.vf_obs where station = 'CAP')
-    and (public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 99, 'raw', 'COR 9', 'is_cor', true, 'retrieved_utc', now()))))->>'capped') = '1'
+    and (public.vf_store_obs(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('station', 'CAP', 't', t, 'src', 'METAR', 'sensor', '', 'ws', 99, 'raw', 'COR 9', 'is_cor', true, 'retrieved_utc', a0 + interval '2 hours'))))->>'capped') = '1'
     then raise notice 'ok   at most five replacements per observation; later corrections are kept in hist and reported as capped';
-  else raise notice 'FAIL: COR cap %', (select cor_n || '/' || ws from public.vf_obs where station = 'CAP'); end if; end $$;
+  else raise notice 'FAIL: COR cap %', (select cor_n || '/' || ws || '/' || jsonb_array_length(hist) from public.vf_obs where station = 'CAP'); end if; end $$;
 do $$ begin begin insert into public.vf_obs (station, t, src, ws, rep) values ('X', now(), 'DoM', 10, -1); raise notice 'FAIL: negative rep accepted';
   exception when check_violation then raise notice 'ok   rep cannot be negative'; end; end $$;
 select case when not has_function_privilege('anon', 'public.vf_store_obs(jsonb)', 'execute') and not has_function_privilege('authenticated', 'public.vf_store_obs(jsonb)', 'execute')
