@@ -1976,3 +1976,5 @@ body.colt1 .mapbar>.bellb.has{display:none!important}
 body.colt2 .mclay{display:none!important}
 /* 1Α/1Β: πιο φωτεινό περίγραμμα στα κουμπιά της στήλης σε έξοδο (ήλιος) */
 body.mapclean.wxtopon.maptrip .mapbar .gpsb,body.mapclean.wxtopon.ontrip .mapbar .gpsb,body.mapclean.wxtopon.maptrip .mclay,body.mapclean.wxtopon.ontrip .mclay,body.mapclean.maptrip .mapbar>.bellb.has,body.mapclean.ontrip .mapbar>.bellb.has,body.mapclean.wxtopon.maptrip .seabar .mo-btn,body.mapclean.wxtopon.ontrip .seabar .mo-btn{box-shadow:0 0 0 2px rgba(255,255,255,.92),0 4px 14px rgba(0,0,0,.35)!important}
+body:not(.lefty) .fishbtns.fopp{right:auto;left:12px}
+body.lefty .fishbtns.fopp{left:auto;right:12px}
