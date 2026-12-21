@@ -18,7 +18,7 @@ test('«Περισσότερα ▾»: closed for a new lure, open when editing; 
 test('colours: 6 basic + «Other» when the model has no colours of its own', () => {
   assert.match(V, /function genCols\(\)\{ var P=\(B\.lure&&B\.lure\.PAL\)\|\|\[\]/);
   assert.match(V, /var SIX=\['pink','orange','red','chart','white','black'\];/, 'six by key: incl. chartreuse, white, black (agent P2)');
-  assert.match(V, /if\(c0&&!hit\)\{ coOther=true; row\.lastChild\.setAttribute\('aria-pressed','true'\); \}/, 'an old custom colour stays in the text field, «Other» pressed');
+  assert.match(V, /if\(c0&&!hit\)\{ coOther=true; ox\.setAttribute\('aria-pressed','true'\); \}/, 'an old custom colour stays in the text field, «Other» pressed'); // m-tk-polish-e (δηλωμένη): με αναφορά, όχι lastChild
   assert.match(CSS, /\.tkcolgen \.tkcol\{flex:0 0 62px;min-width:62px;min-height:60px/);
 });
 
