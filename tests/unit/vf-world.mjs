@@ -32,7 +32,10 @@ export function world(o = {}) {
       const h = { time: time.map(hourIso) }, u = { time: 'iso8601' };
       for (const [, name, , unit] of V.VARS[md.kind]) { const k = name; u[k] = (w.units[name] || unit);
         h[k] = time.map(t => { const mode = (w.nul[md.code] || {})[name]; if (mode === 'all' || mode === sel || (typeof mode === 'number' && t === mode)) return null; if (w.cut != null && t > w.cut && (!w.cutOnly || w.cutOnly === md.code)) return null; return valOf(name, t, p, sel); }); }
-      out.push({ latitude: +la + (sel === 'sea' ? -0.03 : 0.02), longitude: +q.get('longitude').split(',')[p] + 0.01, ...(p ? { location_id: p } : {}), hourly_units: u, hourly: h });
+      /* w.dry(lat, lon) → 'null' = κόμβος χωρίς κελί θάλασσας (όλες οι τιμές null) · 'far' = το API έδωσε κελί πολύ μακριά (m-wave-grid) */
+      const lo = +q.get('longitude').split(',')[p], dry = w.dry ? w.dry(+la, lo) : null;
+      if (dry === 'null') for (const k of Object.keys(h)) if (k !== 'time') h[k] = h[k].map(() => null);
+      out.push({ latitude: +la + (dry === 'far' ? 1.5 : sel === 'sea' ? -0.03 : 0.02), longitude: lo + 0.01, ...(p ? { location_id: p } : {}), hourly_units: u, hourly: h });
     });
     if (w.order === 'noid') { out.reverse(); out.forEach(x => { delete x.location_id; }); } else if (w.order) out.reverse().forEach((x, i) => { x.location_id = out.length - 1 - i; });
     return lats.length === 1 ? out[0] : out;
@@ -103,7 +106,8 @@ export function world(o = {}) {
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }
     if (tbl === 'vf_models') { w.models = body; return res(null, 201); }
     if (tbl === 'job_state' && m === 'GET') { if (w.stateFail) return res({ message: 'boom' }, 503); const s = w.state.get(new URL('https://x/' + pq).searchParams.get('name').replace(/^eq\./, '')); return res(s ? [{ info: s.info }] : []); }
-    if (tbl === 'job_state') { w.state.set(body.name, body); return res(null, 201); }
+    if (tbl === 'job_state') { if (w.stateWriteFail) return res({ message: 'boom' }, 503); w.state.set(body.name, body); return res(null, 201); }
+    if (pq.startsWith('rpc/vf_grid_wet')) { if (w.wetFail) return res({ message: 'boom' }, 503); const ids = new Set(); for (const z of w.fc.values()) { const [rid, pt] = z.k.split('|'); const r = w.runs.find(x => String(x.id) === rid); if (r && r.model_id === body.p_model && +pt >= 1000) ids.add(+pt); } return res([...ids].sort((x, y) => x - y)); }
     throw new Error('unexpected db ' + m + ' ' + tbl);
   };
   w.fcCalls = c => w.calls.filter(u => /\/v1\/(forecast|marine)\?/.test(u) && !u.includes('single-runs-api') && (!c || u.includes('models=' + c + '&') || u.endsWith('models=' + c) || new URL(u).searchParams.get('models') === c));
