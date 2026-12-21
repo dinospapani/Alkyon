@@ -13,10 +13,13 @@ test('Library search on «New item»: found in several kinds → you pick the ki
   assert.match(V, /tsMsg\.hidden=true; topOpen\(best,qq\); \}/, 'one kind → opens straight away, as before');
   assert.match(V, /function topOpen\(k,qq\)\{ tsMsg\.hidden=true; if\(ty\.value!==k\)\{ ty\.value=k; ty\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\); \} brw\.__q=qq; brw\.click\(\); \}/);
   assert.match(CSS, /\.tktsc\{min-height:44px\}/);
+  assert.match(V, /tsq\.addEventListener\('input',function\(\)\{ if\(!tsq\.disabled\) tsMsg\.hidden=true; \}\);/, 'no stale chips (agent P2)');
+  assert.match(V, /tsMsg=h\('small',\{class:'sub',hidden:true,'aria-live':'polite'\}\)/);
 });
 
 test('«No colour» sits in the colour row (first after «Other…»), same tile', () => {
-  assert.match(V, /class:'tkcol tknocol','aria-pressed':String\(!co\.value\.trim\(\)&&!coOther\),title:T\('Χωρίς χρώμα','No colour'\),'aria-label':T\('Χωρίς χρώμα','No colour'\)/);
+  assert.match(V, /class:'tkcol tknocol','aria-pressed':String\(!co\.value\.trim\(\)&&!coOther\),title:T\('Χωρίς χρώμα','No colour'\),onclick/);
+  assert.match(V, /h\('small',\{text:T\('Κανένα','None'\)\}\)/, 'visible text = accessible name (agent P3)');
   assert.match(V, /row\.append\(noCol\(row\)\); colBox\.hidden=false; \}/);
   assert.match(CSS, /\.tkcol\.tknocol\{order:-1;align-self:stretch\}/);
 });
@@ -26,4 +29,6 @@ test('«Another colour» sheet: tapping the dot opens 6 colours (44 px), keyboar
   assert.match(V, /sw=h\('button',\{type:'button',class:'tkmcsw','aria-label':T\('Διάλεξε χρώμα · ','Pick a colour · '\)\+\(i\+1\),'aria-expanded':'false'/);
   assert.match(V, /ci\.value=p\[1\]; ci\.dispatchEvent\(new Event\('input',\{bubbles:true\}\)\); pal\.hidden=true;/, 'fills the row and the save count');
   assert.match(CSS, /button\.tkmcsw\{width:44px;height:44px;/);
+  assert.match(CSS, /\.tkmcpal \.tkcol\{flex:0 0 56px;min-width:56px;min-height:52px;/, 'palette tiles ≥ 44 px (agent P2)');
+  assert.match(V, /try\{ sw\.focus\(\); \}catch\(z\)\{\}/, 'focus back to the dot');
 });
