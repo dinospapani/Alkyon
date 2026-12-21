@@ -9084,7 +9084,7 @@ with sync_playwright() as p:
     print('# m-tripstart-gear (β1): Τεχνική και εξοπλισμός — (c3, 1.14.329: δηλωμένη αλλαγή — χωρίς chips ΤΕΧΝΙΚΗΣ· η τεχνική έρχεται από τα ζευγάρια) σετ = καλάμια, κουτιά/τσάντα → τεχνητά, νύχτα μόνο καλαμάρι/μετά τη δύση, αρματωσιά μόνο Βαθιά καθετή, μνήμη ανά τύπο χωρίς ασφάλεια')
     import datetime as _gd
     for _lg in ('el','en'):
-        c=ctx(b,lang=_lg); c.clock.install(time=_gd.datetime(2026,12,18,10,0,0,tzinfo=_gd.timezone.utc))
+        c=ctx(b,lang=_lg); c.clock.install(time=_gd.datetime.now(_gd.timezone.utc).replace(hour=10,minute=0,second=0,microsecond=0))
         c.add_init_script("if(!sessionStorage.__tg){sessionStorage.__tg=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-trip-last-boat',JSON.stringify({techs:['deep','troll'],pairs:[{name:'Συναγρίδα',latin:'Dentex dentex',tech:'deep'},{name:'Μαγιάτικο',latin:'Seriola dumerili',tech:'troll'}],sets:[],boxes:[],box:[],bag:''}));}")
         pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
         o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(r=>setTimeout(r,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), S=AK.store, C=window.__c3;
@@ -9168,7 +9168,7 @@ with sync_playwright() as p:
     print('# m-plan-a: Σχέδιο εξόδου — αποθήκευση με ώρα/διάρκεια/τύπο/εξοπλισμό/λίστα/ξύπνημα, τοπικές υπενθυμίσεις, κάρτα, Έναρξη από σχέδιο (φόρμα, επιστροφή από τώρα), καμία ασφάλεια στο σχέδιο')
     import datetime as _pd
     for _lg in ('el','en'):
-        c=ctx(b,lang=_lg); c.clock.install(time=_pd.datetime(2026,12,18,10,0,0,tzinfo=_pd.timezone.utc))
+        c=ctx(b,lang=_lg); c.clock.install(time=_pd.datetime.now(_pd.timezone.utc).replace(hour=10,minute=0,second=0,microsecond=0))
         c.add_init_script("""window.__ln=[];window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:()=>{},registerActionTypes:()=>Promise.resolve()}}};
           if(!sessionStorage.__pl){sessionStorage.__pl=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));}""")
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
@@ -9206,7 +9206,7 @@ with sync_playwright() as p:
     print('# m-plan-b: Σενάρια — «Κράτησέ το ως σενάριο» (αυτόματο όνομα), χωρίς επαφή/όρια/ώρα/μέρα, αντίγραφο ασφαλείας, «Ξεκίνα από σενάριο», «Ενημέρωση σεναρίου;» ποτέ σιωπηλά, Ρυθμίσεις › Σενάρια, πρόταση μία φορά μετά τη 2η όμοια έξοδο')
     import datetime as _pb
     for _lg in ('el','en'):
-        c=ctx(b,lang=_lg); c.clock.install(time=_pb.datetime(2026,12,18,10,0,0,tzinfo=_pb.timezone.utc))
+        c=ctx(b,lang=_lg); c.clock.install(time=_pb.datetime.now(_pb.timezone.utc).replace(hour=10,minute=0,second=0,microsecond=0))
         c.add_init_script("""window.__ln=[];window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:()=>{},registerActionTypes:()=>Promise.resolve()}}};
           if(!sessionStorage.__pb){sessionStorage.__pb=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:17,wave:1.2,gust:23}));}""")
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4000)
@@ -9277,7 +9277,7 @@ with sync_playwright() as p:
     print('# m-tripstart-one (mockup v12): Έναρξη σε μία σελίδα — φύλλο όλου του ύψους, ▶ στερεωμένο, επιστροφή στο ▶, ακριβής ώρα/ΑΥΡΙΟ, κάρτα ασφάλειας, GPS, σημείο πρόγνωσης για Σκάφος')
     import datetime as _ts1
     for _lg,_vp in (('el',(390,844)),('en',(360,800))):
-        c=ctx(b,lang=_lg); c.clock.install(time=_ts1.datetime(2026,12,18,14,39,0,tzinfo=_ts1.timezone.utc))
+        c=ctx(b,lang=_lg); c.clock.install(time=_ts1.datetime.now(_ts1.timezone.utc).replace(hour=14,minute=39,second=0,microsecond=0))
         c.add_init_script("""if(!sessionStorage.__t1){sessionStorage.__t1=1;localStorage.setItem('alkyon-safe',JSON.stringify({name:'Σουζάνα',email:'s@x.com',tgLinked:true,selfLinked:true}));
           localStorage.setItem('alkyon-places',JSON.stringify([{id:'pL',kind:'fcpoint',name:'Σημείο πρόγνωσης',lat:35.05,lon:32.40}]));localStorage.setItem('alkyon-fcsel',JSON.stringify('pL'));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));}""")
         pg=page(c); pg.set_viewport_size({'width':_vp[0],'height':_vp[1]}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
