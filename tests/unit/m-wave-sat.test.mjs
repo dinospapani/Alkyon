@@ -50,7 +50,31 @@ test('μέρες: n τελευταίες σε UTC, όριο 1–31· η έκφρ
   assert.deepEqual(py(`print(json.dumps([d.isoformat() for d in S.days_back(T('2026-12-21T00:30:00'),3)]))`), ['2026-12-19', '2026-12-20', '2026-12-21']);
   assert.deepEqual(py(`print(json.dumps([len(S.days_back(T('2026-12-21T00:30:00'),n)) for n in (0,-5,10,999)]))`), [1, 1, 10, 31]);
   assert.deepEqual(py(`import re; rx=re.compile(S.day_regex(S.days_back(T('2026-12-21T12:00:00'),2)))
-print(json.dumps([bool(rx.match(x)) for x in ['p/x_20261220T210000_20261221T000000_20261221T020000.nc','p/x_20261219T210000_20261220T000000_20261220T020000.nc','p/x_20261221T000000_20261221T030000_20261221T050000.nc','p/x_20261221T000000_20261221T030000_20261221T050000.nc.tmp']]))`), [true, false, true, false]);
+print(json.dumps([bool(rx.match(x)) for x in ['p/2026/12/x_20261220T210000_20261221T000000_20261221T020000.nc','p/2026/12/x_20261218T210000_20261219T000000_20261219T020000.nc','p/x_20261221T000000_20261221T030000_20261221T050000_R.nc','p/x-20261221-άλλη-μορφή.nc']]))`), [true, false, true, true]);
+});
+
+test('P1 ChatGPT (2ος γύρος): όνομα με άλλη μορφή φτάνει ως «άγνωστο» (δεν κόβεται από το πρώτο φίλτρο)· παράθυρο που αρχίζει άλλη μέρα απλώς δεν ζητείται', () => {
+  const r = py(`import re; days=S.days_back(T('2026-12-21T12:00:00'),2); rx=re.compile(S.day_regex(days))
+names=['x_20261220T090000_20261220T120000_20261220T140000.nc','x_20261220T090000_20261220T120000_20261220T140000_R.nc','x_20261220T090000_20261220T120000_20261220T140000.nc.tmp','x_20261219T210000_20261220T000000_20261220T020000.nc','x_20261218T090000_20261218T120000_20261218T140000.nc']
+print(json.dumps(S.pick_latest([n for n in names if rx.match('p/'+n)], days)))`);
+  assert.deepEqual(r, [['x_20261220T090000_20261220T120000_20261220T140000.nc'], ['x_20261220T090000_20261220T120000_20261220T140000.nc.tmp', 'x_20261220T090000_20261220T120000_20261220T140000_R.nc']]);
+});
+
+test('P1 ChatGPT (2ος γύρος): δύο datasets για τον ίδιο δορυφόρο και ρυθμό απορρίπτονται ρητά (στο write και στην ένωση)', () => {
+  const r = py(`a=F('a','1hz',W9,PTS,'cmems_obs-wave_glo_phy-swh_nrt_a-l3_PT1S'); b=F('a','1hz',W9b,PTS,'cmems_obs-wave_glo_phy-swh_nrt_a-l3_PT1S_v2')
+p=S.problems({a['dataset']:{'requested':1,'read':1},b['dataset']:{'requested':1,'read':1}},[a,b])
+r1,m1,_=S.merge_day([],{},[a])
+try: S.merge_day(r1,m1,[b]); e='δέχτηκε'
+except S.SatErr: e='απέρριψε'
+print(json.dumps([len(p),e]))`);
+  assert.deepEqual(r, [1, 'απέρριψε']);
+});
+
+test('P1 ChatGPT (2ος γύρος): το φίλτρο των logs σβήνει και traceback / stack', () => {
+  const r = py(`import logging
+rec=logging.LogRecord('copernicusmarine',logging.ERROR,'f',1,'fail %s',('S3cretpw',),(ValueError,ValueError('S3cretpw'),None)); rec.stack_info='S3cretpw'; rec.exc_text='S3cretpw'
+S._Scrub().filter(rec); out=logging.Formatter().format(rec); print(json.dumps([out,'S3cretpw' in out]))`, { COPERNICUSMARINE_SERVICE_PASSWORD: 'S3cretpw' });
+  assert.deepEqual(r, ['fail ***', false]);
 });
 
 test('κόψιμο: μόνο μέσα στο κουτί (όρια μαζί), μήκος 0–360 → −180…180, κενή τιμή μένει κενή, bool δεν είναι αριθμός', () => {

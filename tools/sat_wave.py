@@ -112,18 +112,22 @@ def days_back(now, n):
 
 
 def day_regex(days):
-    """Κανονική έκφραση για τα αρχεία που το παράθυρό τους ΑΡΧΙΖΕΙ σε μία από τις μέρες."""
-    alt = '|'.join(d.strftime('%Y%m%d') for d in days)
-    return r'.*_(%s)T\d{6}_\d{8}T\d{6}_\d{8}T\d{6}\.nc$' % alt
+    """ΕΥΡΥ πρώτο φίλτρο: κάθε αρχείο που έχει μία από τις μέρες οπουδήποτε στο όνομά του. Η αυστηρή αναγνώριση γίνεται
+    μετά (pick_latest), ώστε ένα όνομα με άλλη μορφή να φαίνεται ως «άγνωστο» αντί να χάνεται σιωπηλά."""
+    return r'.*(%s)[^/]*$' % '|'.join(d.strftime('%Y%m%d') for d in days)
 
 
-def pick_latest(names):
-    """→ (για κάθε παράθυρο το αρχείο με τη νεότερη ώρα παραγωγής, ονόματα που δεν αναγνωρίστηκαν)."""
+def pick_latest(names, days=None):
+    """→ (για κάθε παράθυρο το αρχείο με τη νεότερη ώρα παραγωγής, ονόματα που δεν αναγνωρίστηκαν).
+    Με days: αρχεία που αναγνωρίζονται αλλά το παράθυρό τους ΑΡΧΙΖΕΙ άλλη μέρα απλώς δεν ζητούνται (δεν είναι άγνωστα)."""
     best, bad = {}, []
+    keep = None if days is None else {d.strftime('%Y%m%d') for d in days}
     for n in names:
-        p = parse_name(n)
+        p = parse_name(n) if str(n).endswith('.nc') else None
         if not p:
             bad.append(n)
+            continue
+        if keep is not None and p[0].strftime('%Y%m%d') not in keep:
             continue
         if p[0] not in best or p[2] > best[p[0]][0]:
             best[p[0]] = (p[2], n)
@@ -226,6 +230,9 @@ def merge_day(old_rows, old_manifest, files):
     st = {'replaced': 0, 'stale': 0, 'dups': 0, 'conflicts': 0}
     for f in sorted(files, key=lambda f: (mkey(f), f['src_prod'])):
         k = mkey(f)
+        other = sorted({m['dataset'] for m in man.values() if m['sat'] == f['sat'] and m['src_start'] == f['src_start']} - {f['dataset']})
+        if other:
+            raise SatErr('δύο datasets για τον ίδιο δορυφόρο και παράθυρο: %s και %s' % (f['dataset'], other[0]))
         if k in man and man[k]['src_prod'] > f['src_prod']:
             st['stale'] += 1
             continue
@@ -287,6 +294,14 @@ def problems(report, files):
             p.append('%s: %d ονόματα αρχείων δεν αναγνωρίστηκαν' % (ds, r['bad_names']))
         if r.get('requested', 0) != r.get('read', 0):
             p.append('%s: ζητήθηκαν %d αρχεία, διαβάστηκαν %d' % (ds, r.get('requested', 0), r.get('read', 0)))
+    seen = {}
+    for ds in sorted(set(report) | {f['dataset'] for f in files}):
+        info = ds_info(ds)
+        if info is None:
+            continue
+        if info in seen:
+            p.append('δύο datasets για τον ίδιο δορυφόρο και ρυθμό (%s %s): %s και %s' % (info[0], info[1], seen[info], ds))
+        seen.setdefault(info, ds)
     for f in files:
         if not f['aligned']:
             p.append('%s: παράθυρο που δεν είναι ακριβές 3ωρο (%s → %s)' % (f['dataset'], f['src_start'], f['src_end']))
@@ -403,6 +418,7 @@ class _Scrub(logging.Filter):
             rec.msg, rec.args = scrub(rec.getMessage()), ()
         except Exception:  # noqa: BLE001
             rec.msg, rec.args = 'log', ()
+        rec.exc_info = rec.exc_text = rec.stack_info = None     # ποτέ traceback τρίτου στα δημόσια logs
         return True
 
 
@@ -478,7 +494,7 @@ def fetch(cm, ids, days, tmp, now):
         try:
             lst = cm.get(dataset_id=ds, regex=rx, dry_run=True, disable_progress_bar=True)
             cand = {os.path.basename(f.filename): f for f in lst.files}
-            want, bad = pick_latest(cand)
+            want, bad = pick_latest(cand, days)
             rep['bad_names'] = len(bad)
             rep['requested'] = len(want)
             if not want:
@@ -574,8 +590,12 @@ def main(argv=None):
         extra['result'] = 'ΔΕΝ ΓΡΑΦΤΗΚΕ ΤΙΠΟΤΑ (όλα ή τίποτα): %d προβλήματα' % len(probs)
         notes += probs[:40]
     else:
-        n, tot = write_data(a.data, files, days, now)
-        extra['result'] = 'άλλαξαν %d αρχεία μέρας · %s' % (n, json.dumps(tot, ensure_ascii=False))
+        try:
+            n, tot = write_data(a.data, files, days, now)
+            extra['result'] = 'άλλαξαν %d αρχεία μέρας · %s' % (n, json.dumps(tot, ensure_ascii=False))
+        except SatErr as e:      # το βήμα αποτυγχάνει → το artifact και το publish δεν τρέχουν, ό,τι γράφτηκε τοπικά πετιέται
+            rc = 3
+            extra['result'] = 'ΔΕΝ ΔΗΜΟΣΙΕΥΕΤΑΙ ΤΙΠΟΤΑ: ' + scrub(e)
     extra['seconds'] = round(time.time() - t0)
     md = summarize(rows, files, days, report, extra)
     _write(os.path.join(a.out, 'summary.md'), md)
