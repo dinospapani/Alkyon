@@ -1,0 +1,138 @@
+# Alkyon · m-wave-sat · δορυφορικές μετρήσεις ύψους κύματος γύρω από την Κύπρο (Copernicus Marine, WAVE_GLO_PHY_SWH_L3_NRT_014_001).
+# ΜΟΝΟ με το χέρι (Run workflow). Χρονοδιάγραμμα ΔΕΝ υπάρχει: μπαίνει αργότερα, με χωριστή έγκριση του Dinos.
+#   mode=probe (προεπιλογή): κατεβάζει, μετρά και βγάζει σύνοψη + δείγμα ως artifact. Δεν γράφει ΤΙΠΟΤΑ στο repo.
+#   mode=write: ενώνει τις τελευταίες μέρες στο κλαδί sat-wave-data (ένα κανονικό commit, ΠΟΤΕ force push).
+# Ο λογαριασμός Copernicus υπάρχει μόνο ως secrets και φτάνει μόνο στο ένα βήμα λήψης του job «fetch»,
+# που ΔΕΝ έχει δικαίωμα εγγραφής στο repo. Το job «publish» γράφει στο repo και ΔΕΝ βλέπει τον λογαριασμό.
+# Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει βάση, εφαρμογή ή άλλο workflow.
+name: Sat wave sync (Copernicus)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "probe = μόνο μέτρηση (τίποτα στο repo) · write = γράφει στο sat-wave-data"
+        type: choice
+        options: [probe, write]
+        default: probe
+      days:
+        description: "Πόσες μέρες πίσω (1–31)"
+        default: "10"
+
+permissions: {}
+
+concurrency:
+  group: sat-wave-sync
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Εργαλεία (καρφωμένες εκδόσεις)
+        run: pip install --quiet copernicusmarine==2.5.3 netCDF4==1.7.6 numpy==2.5.3
+
+      - name: Το κλαδί sat-wave-data όπως είναι τώρα (μόνο στο write)
+        if: inputs.mode == 'write'
+        run: |
+          set -e
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads "$URL" sat-wave-data >/dev/null || rc=$?
+          if [ "$rc" = "0" ]; then
+            git clone -q --depth 1 --branch sat-wave-data "$URL" data
+            rm -rf data/.git
+          elif [ "$rc" = "2" ]; then
+            mkdir -p data; echo "::notice::Το sat-wave-data δεν υπάρχει ακόμη — πρώτη εγγραφή"
+          else
+            echo "::error::Δεν μπόρεσα να δω αν υπάρχει το sat-wave-data (git ls-remote: $rc)"; exit 1
+          fi
+
+      - name: Λήψη και κόψιμο στο κουτί
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          MODE: ${{ inputs.mode }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          if [ -z "$COPERNICUSMARINE_SERVICE_USERNAME" ] || [ -z "$COPERNICUSMARINE_SERVICE_PASSWORD" ]; then
+            echo "::error::Λείπουν τα secrets του Copernicus Marine"; exit 1
+          fi
+          case "$DAYS" in ''|*[!0-9]*) echo "::error::days: μόνο αριθμός"; exit 1;; esac
+          if [ "$MODE" = "write" ]; then
+            python3 tools/sat_wave.py --mode write --days "$DAYS" --out out --data data
+          else
+            python3 tools/sat_wave.py --mode probe --days "$DAYS" --out out
+          fi
+
+      - name: Σύνοψη
+        if: always()
+        run: |
+          if [ -s out/summary.md ]; then cat out/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "Δεν βγήκε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Δείγμα και σύνοψη (artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sat-wave-out
+          path: out
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Τα αρχεία για το sat-wave-data (artifact, μόνο στο write)
+        if: inputs.mode == 'write'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sat-wave-data
+          path: data
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: fetch
+    if: inputs.mode == 'write' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sat-wave-data
+          path: new
+
+      - name: Ένα κανονικό commit στο sat-wave-data (χωρίς force)
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          URL="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rc=0; git ls-remote --exit-code --heads "$URL" sat-wave-data >/dev/null 2>&1 || rc=$?
+          if [ "$rc" = "0" ]; then
+            git clone -q --depth 1 --branch sat-wave-data "$URL" repo
+          elif [ "$rc" = "2" ]; then
+            mkdir repo; git -C repo init -q; git -C repo checkout -q --orphan sat-wave-data; git -C repo remote add origin "$URL"
+          else
+            echo "::error::git ls-remote: $rc"; exit 1
+          fi
+          test -s new/README.md && test -s new/state.json
+          cp -R new/. repo/
+          cd repo
+          git config user.name "alkyon-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "::notice::Καμία αλλαγή"; exit 0; fi
+          git commit -qm "Sat wave $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin HEAD:refs/heads/sat-wave-data
+          echo "Έγινε commit $(git rev-parse --short HEAD) στο sat-wave-data" >> "$GITHUB_STEP_SUMMARY"
