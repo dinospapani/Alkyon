@@ -1172,3 +1172,4 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .tkpst span{display:flex;align-items:center;gap:6px;min-height:44px}.tkpst input{width:22px;height:22px}
 .tkmyg .tkgst{flex:none;font-size:12.5px;font-weight:650;padding:4px 8px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
 .tkmyg .tkgst.sea{background:rgba(255,140,60,.16);color:var(--accent)}
+.tkprow{align-items:end}.tkprow > .fld{min-width:0}

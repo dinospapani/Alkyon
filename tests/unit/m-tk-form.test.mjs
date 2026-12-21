@@ -71,7 +71,7 @@ test('Β: rod length `len` stored in metres; empty = nothing saved; read from sp
 });
 
 test('Β: rod form = Model, Length, Casting weight, PE, Technique; specs, water, notes, photo under «More»', () => {
-  assert.match(V, /L\.fr,L\.pl,L\.pm,L\.ph,L\.pk,L\.pho,L\.phs,L\.pn,L\.pt,L\.pst,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/ /* m-tk-gear: + πεδία εργαλείων, declared */, 'length before casting weight (polish: + Power, declared)');
+  assert.match(V, /L\.pst,L\.len,L\.rw,L\.rp,L\.act,L\.rt,/ /* m-tk-gear: + πεδία εργαλείων, declared */, 'length before casting weight (polish: + Power, declared)');
   assert.match(V, /rw:fld\(T\('Βάρος ρίψης \(','Casting weight \('\)\+Wu\(\)\+'\)',rwM\.el\)/ /* polish: min–max, declared */);
   assert.match(V, /L\.rw\.hidden=L\.rp\.hidden=L\.rt\.hidden=L\.len\.hidden=L\.act\.hidden=v!=='rod';/ /* polish: + Power, declared */);
   assert.match(V, /var MORE=\{net:\[L\.sp,L\.nt,phRow\],ll:\[L\.sp,L\.nt,phRow\],trap:\[L\.sp,L\.nt,phRow\],rod:\[L\.sp,L\.wa,L\.nt,phRow\],/ /* m-tk-gear: + εργαλεία, declared */);

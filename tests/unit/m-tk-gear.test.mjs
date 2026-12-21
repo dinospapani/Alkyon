@@ -31,7 +31,8 @@ test('meta line per kind', () => {
   const pick = n => { const i = V.indexOf(n); const e = "return m.join(' · '); }"; return V.slice(i, V.indexOf(e, i) + e.length); };
   const f = new Function('T', 'B', pick('function pgMeta(') + '\nreturn pgMeta;');
   const pg = f((a) => a, { tkDec: x => String(x).replace('.', ',') });
-  assert.equal(pg({ type: 'net', len: 300, mesh: 24, ht: 1.8, nk: 'tram' }), '300 m · μάτι 24 mm · ύψος 1,8 m · μανωμένο');
+  assert.equal(pg({ type: 'net', len: 300, mesh: 24, ht: 1.8, nk: 'tram' }), 'μανωμένο · 300 m · μάτι 24 mm · ύψος 1,8 m');
+  assert.equal(pg({ type: 'net', len: 300, mesh: 24, nk: 'mono' }, true), 'μονό · μάτι 24 mm', 'list row: length is in the title (ChatGPT P2)');
   assert.equal(pg({ type: 'll', hooks: 150, hsz: '7' }), '150 αγκίστρια · Νο 7');
   assert.equal(pg({ type: 'trap', n: 6, tgt: 'χταπόδι' }), '6 κομμάτια · χταπόδι');
   assert.equal(pg({ type: 'trap', n: 1 }), '1 κομμάτι');
