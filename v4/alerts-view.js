@@ -23,7 +23,20 @@ function thrOf(v){ var A=window.AlkyonScore; return A&&A.alertThr?A.alertThr(v):
 function nt(){ var o=Object.assign({on:false,threshold:thrOf(),notified:{},server:false,gpsWatch:true,pressure:true,turn:false},ls.get('alkyon-notify',{})); if(o.thrV!==2){ o.threshold=thrOf(o.threshold); o.thrV=2; } return o; }
 function setNt(o){ ls.set('alkyon-notify',o); }
 function places(){ var g=B.lastPos(), a=(ls.get('alkyon-places',[])||[]).slice(); if(g) a.unshift({id:'gps',name:T('Η θέση μου','My location'),lat:g.lat,lon:g.lon,watch:nt().gpsWatch!==false}); return a; }
-function cfgPlaces(){ return places().map(function(p){ return {id:p.id,name:p.name,lat:+(+p.lat).toFixed(3),lon:+(+p.lon).toFixed(3),watch:p.watch!==false}; }); }
+function cfgPlaces(){ return places().map(function(p){ var o={id:p.id,name:p.name,lat:+(+p.lat).toFixed(3),lon:+(+p.lon).toFixed(3),watch:p.watch!==false}, L=plLim(p); if(L) o.lim=L; /* m-notif-d1: όρια ανά τοποθεσία */ return o; }); }
+/* m-notif-d1 (Dinos 21/12/2026 14:43, Δ1): «Η καλή μου μέρα». Ρύθμιση συσκευής μέσα στο alkyon-notify (gd)· πάει στον service worker (cfg.gd) και στον server (places[].gd), όπως τα morning / s2d.
+   m: 'fish' (προεπιλογή, όπως πριν) | 'sea' | 'both' · hs/he: ώρες που μπορώ (χωρίς αυτές = με φως) · n: ελάχιστες ώρες · wd: μέρες εβδομάδας που μπορώ (χωρίς = όλες) · x: ημερομηνίες που δεν μπορώ.
+   Τα όρια ανά τοποθεσία (p.lim) μένουν μέσα στο alkyon-places (συγχρονίζεται). Ο κανόνας είναι στο forecast.js (goodCfg / seaWindow). */
+function dKey(t){ var d=new Date(t); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function plLim(p){ var L=p&&p.lim, o={}, ok=false; if(L&&typeof L==='object') ['wind','gust','wave'].forEach(function(k){ if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0){ o[k]=L[k]; ok=true; } }); return ok?o:null; }
+function gdCfg(){ var g=nt().gd, o={m:'fish',n:3}; if(!g||typeof g!=='object') return o;
+  if(g.m==='sea'||g.m==='both') o.m=g.m; if([2,3,4].indexOf(+g.n)>=0) o.n=+g.n;
+  if(g.hs!=null&&g.he!=null&&+g.he>+g.hs&&+g.hs>=0&&+g.he<=24){ o.hs=+g.hs; o.he=+g.he; }
+  if(Array.isArray(g.wd)&&g.wd.length&&g.wd.length<7) o.wd=g.wd.slice().sort();
+  var td=dKey(Date.now()), x=(Array.isArray(g.x)?g.x:[]).filter(function(d){ return typeof d==='string'&&d>=td; }).sort().slice(0,31); if(x.length) o.x=x;
+  return o; }
+function setGd(patch){ var q=nt(), g=Object.assign({},gdCfg(),patch); Object.keys(g).forEach(function(k){ if(g[k]==null) delete g[k]; }); q.gd=g; setNt(q); return sync(); }
+B.goodDayCfg=gdCfg;
 function spCfg(){ var n=ls.get('alkyon-advsp',''); if(!n) return null; var e=(window.SPKB||[]).filter(function(k){ return k.n===n; })[0]; return e?{n:e.n,l:e.l,sst:e.sst}:{n:n}; }
 function wwCfg(){ var w=ls.get('alkyon-wwatch',null); return w&&w.on?{deg:w.deg||60,kn:w.kn||6,hours:w.hours||6}:null; }
 function reg(){ if(!('serviceWorker' in navigator)) return Promise.resolve(null);
@@ -33,11 +46,11 @@ function subId(sub){ return crypto.subtle.digest('SHA-256',new TextEncoder().enc
 function vapid(){ if(window.VAPID_PUBLIC) return Promise.resolve(window.VAPID_PUBLIC); return new Promise(function(res){ var s=document.createElement('script'); s.src='../push-config.js'; s.onload=function(){ res(window.VAPID_PUBLIC||null); }; s.onerror=function(){ res(null); }; document.head.appendChild(s); }); }
 function getSub(create){ return Promise.all([reg(),vapid()]).then(function(a){ var r=a[0], key=a[1]; if(!r||!r.pushManager||!key) return null;
   return r.pushManager.getSubscription().then(function(sub){ if(sub||!create) return sub; return r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)}); }); }); }
-function writeCfg(){ var n=nt(), cfg={limits:(function(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0); }catch(e){} return L0; })()||undefined,sp:spCfg(),prof:B.prof(),lang:B.LANG,on:n.on,threshold:n.threshold,pressure:n.pressure!==false,turn:!!n.turn,s2d:n.s2d===true,wind:wwCfg(),notified:n.notified,server:!!n.server,quiet:n.quiet!==false,front:n.front!==false&&B.prof()!=='lake',plans:B.plans?(B.plans.pub?B.plans.pub():B.plans.list()):[],places:cfgPlaces(),pf:ls.get('alkyon-v4-pf','all'),tiles:B.tileTpl||null};
+function writeCfg(){ var n=nt(), cfg={limits:(function(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0); }catch(e){} return L0; })()||undefined,sp:spCfg(),prof:B.prof(),lang:B.LANG,on:n.on,threshold:n.threshold,gd:gdCfg(),pressure:n.pressure!==false,turn:!!n.turn,s2d:n.s2d===true,wind:wwCfg(),notified:n.notified,server:!!n.server,quiet:n.quiet!==false,front:n.front!==false&&B.prof()!=='lake',plans:B.plans?(B.plans.pub?B.plans.pub():B.plans.list()):[],places:cfgPlaces(),pf:ls.get('alkyon-v4-pf','all'),tiles:B.tileTpl||null};
   return caches.open('alkyon-cfg').then(function(c){ return c.put(new URL('__cfg',ROOT).href,new Response(JSON.stringify(cfg))); }).catch(function(){}); }
 function pushServer(){ var cl=B.cloud&&B.cloud.session()?B.cloud:null; if(!cl) return Promise.resolve(false); var n=nt();
   return getSub(true).then(function(sub){ if(!sub) return false; return subId(sub).then(function(id){
-    var body={id:id,sub:sub.toJSON(),places:cfgPlaces().map(function(p){ p.lang=B.LANG; try{ p.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||undefined; }catch(e){} /* 1.14.118: ζώνη ώρας της συσκευής για τις ώρες του server (ησυχία, πρωί/βράδυ, σύνοψη) */ p.quiet=n.quiet===false?'off':'on'; p.s2d=n.s2d===true&&!!n.turn?'on':'off'; /* s2-optin */ p.morning=n.morning===false?'off':(n.morning===true||n.morning==null)?'eve':n.morning; p.front=(n.front!==false&&(B.profBase||B.prof)()!=='lake')?'on':'off'; p.prof=B.prof(); /* 1.14.87 (P1.3a): το προφίλ ψαρέματος, ώστε ο server να βγάζει τον ίδιο βαθμό με την εφαρμογή */ p.comm=n.comm===false?'off':n.comm==='follow'?'follow':'on'; if(p.comm==='follow') p.follow=(B.commFollows?B.commFollows():(function(){ var a=ls.get('alkyon-comm-follow',[]); return Array.isArray(a)?a.map(function(x){ return x&&x.u; }).filter(Boolean):[]; })()).slice(0,200); p.commre=n.commre===false?'off':'on'; var wk=wspKeys(n); if(wk.length) p.wsp=wk; /* 1.9.25 */ p.squid=n.squid===true?'on':'off'; /* 1.9.44 */ var sc=spCfg(); if(sc) p.sp=sc; /* v31z543: όρια και λιμάνι για ειδοποιήσεις κατά την έξοδο με κλειστό κινητό */ var lm=ls.get('alkyon-limits',null); if(lm) p.lim=lm; if(B.plans) p.plans=(B.plans.pub?B.plans.pub():B.plans.list()); try{ var sm=B.smart&&B.smart.state(); if(sm&&sm.home) p.home={lat:+(+sm.home.lat).toFixed(4),lon:+(+sm.home.lon).toFixed(4),name:sm.home.name||'',kn:sm.cruise||15}; }catch(e){} return p; }),threshold:n.threshold,checked_at:null,updated_at:new Date().toISOString()}, H={Prefer:'resolution=merge-duplicates,return=minimal'};
+    var body={id:id,sub:sub.toJSON(),places:cfgPlaces().map(function(p){ p.lang=B.LANG; try{ p.tz=Intl.DateTimeFormat().resolvedOptions().timeZone||undefined; }catch(e){} /* 1.14.118: ζώνη ώρας της συσκευής για τις ώρες του server (ησυχία, πρωί/βράδυ, σύνοψη) */ p.gd=gdCfg(); /* m-notif-d1 */ p.quiet=n.quiet===false?'off':'on'; p.s2d=n.s2d===true&&!!n.turn?'on':'off'; /* s2-optin */ p.morning=n.morning===false?'off':(n.morning===true||n.morning==null)?'eve':n.morning; p.front=(n.front!==false&&(B.profBase||B.prof)()!=='lake')?'on':'off'; p.prof=B.prof(); /* 1.14.87 (P1.3a): το προφίλ ψαρέματος, ώστε ο server να βγάζει τον ίδιο βαθμό με την εφαρμογή */ p.comm=n.comm===false?'off':n.comm==='follow'?'follow':'on'; if(p.comm==='follow') p.follow=(B.commFollows?B.commFollows():(function(){ var a=ls.get('alkyon-comm-follow',[]); return Array.isArray(a)?a.map(function(x){ return x&&x.u; }).filter(Boolean):[]; })()).slice(0,200); p.commre=n.commre===false?'off':'on'; var wk=wspKeys(n); if(wk.length) p.wsp=wk; /* 1.9.25 */ p.squid=n.squid===true?'on':'off'; /* 1.9.44 */ var sc=spCfg(); if(sc) p.sp=sc; /* v31z543: όρια και λιμάνι για ειδοποιήσεις κατά την έξοδο με κλειστό κινητό */ var lm=ls.get('alkyon-limits',null); if(lm) p.lim=lm; if(B.plans) p.plans=(B.plans.pub?B.plans.pub():B.plans.list()); try{ var sm=B.smart&&B.smart.state(); if(sm&&sm.home) p.home={lat:+(+sm.home.lat).toFixed(4),lon:+(+sm.home.lon).toFixed(4),name:sm.home.name||'',kn:sm.cruise||15}; }catch(e){} return p; }),threshold:n.threshold,checked_at:null,updated_at:new Date().toISOString()}, H={Prefer:'resolution=merge-duplicates,return=minimal'};
     return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(Object.assign({pressure:n.pressure!==false,wind:wwCfg(),turn:!!n.turn},body))})
       .catch(function(){ return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(Object.assign({pressure:n.pressure!==false},body))}); })
       .catch(function(){ return cl.rest('push_subs',{method:'POST',headers:H,body:JSON.stringify(body)}); }).then(function(){ return true; }); }); }).catch(function(){ return false; }); }
@@ -70,6 +83,58 @@ function stText(on,server){ if(!on) return T('Καλές μέρες, απότο�
 function stSet(t,busy){ if(stEl&&stEl.isConnected){ if(t&&stEl.textContent!==t) stEl.textContent=t; stEl.classList.toggle('busy',!!busy); return true; } return false; }
 function sync(){ var n=nt(); if(!n.on){ return writeCfg(); } if(!stSet(null,true)){ msg=T('Ενημέρωση…','Updating…'); draw(); }
   return pushServer().then(function(ok){ var q=nt(); q.server=ok; q.sig=sig(); setNt(q); return writeCfg().then(function(){ msg=stText(true,ok); if(!stSet(msg,false)) draw(); }); }); }
+
+/* m-notif-d1: κάρτα «Η καλή μου μέρα» και «Όρια» ανά τοποθεσία */
+function limTxt(L){ var U=window.AlkyonUnits; return T('άνεμος ','wind ')+(U&&U.wind?U.wind(L.wind):Math.round(L.wind)+' kn')+' · '+T('ριπές ','gusts ')+(U&&U.wind?U.wind(L.gust):Math.round(L.gust)+' kn')+' · '+T('κύμα ','waves ')+(U&&U.wave?U.wave(L.wave):B.num(L.wave,1)+' m'); }
+function goodCard(n){ var g=gdCfg(), c=h('section',{class:'card gdm'+(n.on?'':' dim')},h('h2',{text:T('Η καλή μου μέρα','My good day')}));
+  var DESC={sea:T('Θάλασσα μέσα στα όριά σου για αρκετές ώρες. Δεν κοιτάζει τον Δείκτη.','Sea within your limits for long enough. It does not look at the Index.'),
+    fish:T('Όταν ο Δείκτης φτάνει τον στόχο σου, σε ώρες μέσα στα όριά σου.','When the Index reaches your target, in hours within your limits.'),
+    both:T('Και τα δύο. Για την ίδια μέρα έρχεται ένα μήνυμα.','Both. For the same day you get one message.')};
+  var desc=h('small',{class:'tgs gdmdesc',text:DESC[g.m]}), seaBox=h('div',{class:'gdmsea',hidden:g.m==='fish'});
+  c.append(h('div',{class:'tg moseg'},h('span',null,T('Να μου λες για','Tell me about'),desc),
+    B.seg([['sea',T('Καλή θάλασσα','Good sea')],['fish',T('Καλό ψάρεμα','Good fishing')],['both',T('Και τα 2','Both')]],g.m,function(v){ desc.textContent=DESC[v]; seaBox.hidden=v==='fish'; setGd({m:v}); },T('Να μου λες για','Tell me about'))));
+  /* ώρες που μπορώ + ελάχιστη διάρκεια (μόνο για την «Καλή θάλασσα») */
+  var hsS=h('select',{class:'select','aria-label':T('Από','From')}), heS=h('select',{class:'select','aria-label':T('Έως','To')}), i;
+  for(i=0;i<24;i++) hsS.append(h('option',{value:String(i),text:B.pad(i)+':00'})); for(i=1;i<=24;i++) heS.append(h('option',{value:String(i),text:B.pad(i%24)+':00'}));
+  hsS.value=String(g.hs!=null?g.hs:5); heS.value=String(g.he!=null?g.he:11);
+  var hrRow=h('div',{class:'gdmhrs',hidden:g.hs==null},h('label',{class:'fld'},h('span',{text:T('Από','From')}),hsS),h('label',{class:'fld'},h('span',{text:T('Έως','To')}),heS));
+  function hrSave(){ var a=+hsS.value, b=+heS.value; if(b<=a){ b=Math.min(24,a+1); heS.value=String(b); } setGd({hs:a,he:b}); }
+  hsS.addEventListener('change',hrSave); heS.addEventListener('change',hrSave);
+  seaBox.append(h('div',{class:'tg moseg'},h('span',null,T('Ώρες που μπορώ','Hours I can go')),
+      B.seg([['light',T('Όλη μέρα με φως','All daylight')],['set',T('Δικές μου ώρες','My hours')]],g.hs!=null?'set':'light',function(v){ hrRow.hidden=v!=='set'; if(v==='set') hrSave(); else setGd({hs:null,he:null}); },T('Ώρες που μπορώ','Hours I can go'))),hrRow,
+    h('div',{class:'tg moseg'},h('span',null,T('Τουλάχιστον','At least'),h('small',{class:'tgs',text:T('Συνεχόμενες ώρες μέσα στα όριά σου.','Hours in a row within your limits.')})),
+      B.seg([[2,T('2 ώρες','2 hours')],[3,T('3 ώρες','3 hours')],[4,T('4 ώρες','4 hours')]],g.n,function(v){ setGd({n:v}); },T('Ελάχιστη διάρκεια','Minimum length'))));
+  c.append(seaBox);
+  /* μέρες που είμαι ελεύθερος: μέρες εβδομάδας + οι επόμενες 14 μέρες (ρόστερ) */
+  var WD=EN?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']:['Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ','Κυρ'], WN=EN?['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']:['Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο','Κυριακή'], WI=[1,2,3,4,5,6,0];
+  var wdRow=h('div',{class:'gdmwd',role:'group','aria-label':T('Μέρες της εβδομάδας που μπορώ','Weekdays I can go')}), stRow=h('div',{class:'gdmstrip',role:'group','aria-label':T('Οι επόμενες 14 μέρες','The next 14 days')});
+  function wdOn(d){ var w=gdCfg().wd; return !w||w.indexOf(d)>=0; }
+  function paintDays(){ wdRow.replaceChildren(); stRow.replaceChildren(); var cur=gdCfg(), xs=cur.x||[];
+    WI.forEach(function(d,ix){ wdRow.append(h('button',{type:'button',class:'gdmd','aria-pressed':String(wdOn(d)),'aria-label':WN[ix],text:WD[ix],onclick:function(){ var all=[0,1,2,3,4,5,6].filter(wdOn), nx=wdOn(d)?all.filter(function(v){ return v!==d; }):all.concat([d]);
+      if(!nx.length){ B.toast(T('Κράτα τουλάχιστον μία μέρα.','Keep at least one day.')); return; } setGd({wd:nx.length===7?null:nx}); paintDays(); }})); });
+    /* η λωρίδα στοιχίζεται κάτω από τις μέρες της εβδομάδας: κενά πριν από το σήμερα */
+    for(var e0=(new Date().getDay()+6)%7;e0>0;e0--) stRow.append(h('span',{class:'gdmsp','aria-hidden':'true'}));
+    for(var k=0;k<14;k++){ (function(k){ var t=new Date(); t.setHours(12,0,0,0); t=new Date(t.getTime()+k*864e5); var key=dKey(t.getTime()), wk=t.getDay(), free=wdOn(wk)&&xs.indexOf(key)<0, byWd=!wdOn(wk);
+      stRow.append(h('button',{type:'button',class:'gdmd gdmdt'+(byWd?' wdoff':''),'aria-pressed':String(free),disabled:byWd,'aria-label':WN[(wk+6)%7]+' '+t.getDate()+'/'+(t.getMonth()+1)+(free?'':T(' · δεν μπορώ',' · not free')),onclick:function(){ var c2=gdCfg(), x=(c2.x||[]).slice(), ii=x.indexOf(key); if(ii>=0) x.splice(ii,1); else x.push(key); setGd({x:x.length?x:null}); paintDays(); }},
+        h('small',{text:k===0?T('Σήμ','Today'):WD[(wk+6)%7]}),h('b',{text:String(t.getDate())}))); })(k); } }
+  paintDays();
+  c.append(h('div',{class:'tg moseg'},h('span',null,T('Μέρες που είμαι ελεύθερος','Days I am free'),h('small',{class:'tgs',text:T('Σβήσε τις μέρες της εβδομάδας που δεν μπορείς ποτέ, και από τις επόμενες 14 όσες δουλεύεις.','Switch off the weekdays you can never go, and from the next 14 days the ones you work.')})),wdRow,stRow));
+  /* τα όρια: τα υπάρχοντα «Όρια ασφαλείας» (δεν αντιγράφονται) */
+  var L=B.limits?B.limits():null;
+  if(L) c.append(h('button',{type:'button',class:'gdmlim',onclick:function(){ var el=root&&root.querySelector('.limc'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start',behavior:'smooth'}); }},
+    h('span',null,h('b',{text:T('Τα όριά μου','My limits')}),h('small',{text:limTxt(L)})),h('span',{class:'gdmch','aria-hidden':'true',text:'›'})));
+  c.append(h('p',{class:'note',text:T('«Καλή θάλασσα»: το πολύ 2 μηνύματα την εβδομάδα. Για 3 ή περισσότερες μέρες μπροστά γράφει «πρώιμη εικόνα», γιατί η πρόγνωση αλλάζει. Η απόφαση να βγεις είναι πάντα δική σου.','“Good sea”: at most 2 messages a week. For 3 or more days ahead it says “early look”, because the forecast changes. The decision to go out is always yours.')}));
+  return c; }
+function placeLimSheet(p,done){ var G=B.limits?B.limits():{wind:15,gust:22,wave:1}, own=plLim(p), L=Object.assign({},G,own||{}), U=window.AlkyonUnits, body=h('div',{class:'limc gdmpls'});
+  function wtxt(kn){ return U&&U.wind?U.wind(kn):Math.round(kn)+' kn'; }
+  function row(lab,key,min,max,step,fmt){ var out=h('b',{text:fmt(L[key])}), r=h('input',{type:'range',min:String(min),max:String(max),step:String(step),value:String(Math.max(min,Math.min(max,L[key]))),'aria-label':lab}); r.addEventListener('input',function(){ L[key]=+r.value; out.textContent=fmt(L[key]); }); return h('div',{class:'limr'},h('div',{class:'limh'},h('span',{text:lab}),out),r); }
+  function save(v){ var a=ls.get('alkyon-places',[])||[]; a.forEach(function(x){ if(x.id===p.id){ if(v) x.lim=v; else delete x.lim; } }); ls.set('alkyon-places',a); if(B.closeSheet) B.closeSheet(); sync(); if(done) done(); }
+  body.append(h('p',{class:'sub',text:T('Μόνο για αυτή την τοποθεσία, στις ειδοποιήσεις. Τα γενικά σου όρια: ','Only for this place, in the alerts. Your general limits: ')+limTxt(G)+'.'}),
+    row(T('Άνεμος έως','Wind up to'),'wind',6,30,1,wtxt),row(T('Ριπές έως','Gusts up to'),'gust',10,40,1,wtxt),row(T('Κύμα έως','Waves up to'),'wave',0.3,2.5,0.1,function(v){ return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }),
+    h('div',{class:'acts'},h('button',{class:'btn pri',type:'button',text:T('Αποθήκευση','Save'),onclick:function(){ save({wind:L.wind,gust:L.gust,wave:Math.round(L.wave*10)/10}); }}),
+      h('button',{class:'btn',type:'button',text:T('Τα γενικά όρια','Use general limits'),onclick:function(){ save(null); }})),
+    h('p',{class:'note',text:T('Ενδεικτικά. Η απόφαση να βγεις είναι πάντα δική σου: έλεγξε και τον επίσημο καιρό.','Indicative. The decision to go out is always yours: check the official forecast too.')}));
+  B.sheet({title:T('Όρια · ','Limits · ')+((B.placeName&&B.placeName(p))||p.name),body:body}); }
 
 function draw(){
   if(!root) return;
@@ -110,13 +175,18 @@ function draw(){
   var asCard=null; if(B.autoStart){ var as=h('input',{type:'checkbox',checked:B.autoStart.on()}); as.addEventListener('change',function(){ B.autoStart.set(as.checked); });
     asCard=(h('section',{class:'card'},h('h2',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
   page.append(c2);
+  page.append(goodCard(n)); /* m-notif-d1 */
   if(asCard) page.append(asCard);
   /* v31z550: κατέβασμα χάρτη και πρόγνωσης πριν από μια έξοδο που σχεδίασες */
   if(B.prefetchRow) page.append(h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
   /* τοποθεσίες */
   var c3=h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Για ποιες τοποθεσίες','For which places')}),h('p',{class:'sub',style:{margin:'-4px 0 8px'},text:T('Προσθέτεις τοποθεσίες από την Πρόγνωση.','Add places from the Forecast.')}));
   places().forEach(function(p){ var sw=h('input',{type:'checkbox',checked:p.watch!==false}); sw.addEventListener('change',function(){ if(p.id==='gps'){ var q=nt(); q.gpsWatch=sw.checked; setNt(q); } else { var a=ls.get('alkyon-places',[])||[]; a.forEach(function(x){ if(x.id===p.id) x.watch=sw.checked; }); ls.set('alkyon-places',a); } sync(); });
-    c3.append(h('label',{class:'tg'},sw,h('span',{text:(p.id!=='gps'&&B.placeName)?B.placeName(p):p.name}))); });
+    var lab=h('label',{class:'tg'},sw,h('span',{text:(p.id!=='gps'&&B.placeName)?B.placeName(p):p.name}));
+    /* m-notif-d1: όρια ανά τοποθεσία (όχι για «Η θέση μου», που δεν είναι αποθηκευμένη τοποθεσία) */
+    if(p.id==='gps'){ c3.append(lab); return; }
+    var own=plLim(p), U=window.AlkyonUnits; c3.append(h('div',{class:'gdmpl'},lab,h('button',{type:'button',class:'gdmplb'+(own?' on':''),'aria-label':T('Όρια για ','Limits for ')+p.name,onclick:function(){ placeLimSheet(p,draw); }},
+      h('small',{text:own?((U&&U.wind?U.wind(own.wind||0):Math.round(own.wind||0)+' kn')+' · '+(U&&U.wave?U.wave(own.wave||0):B.num(own.wave||0,1)+' m')):T('Γενικά όρια','General limits')}),h('span',{'aria-hidden':'true',text:' ›'})))); });
   page.append(c3);
   page.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Δοκιμαστική ειδοποίηση','Test notification'),onclick:function(){ if(!('Notification' in window)||Notification.permission!=='granted'){ B.toast(T('Άνοιξε πρώτα τις ειδοποιήσεις.','Turn on notifications first.')); return; }
     reg().then(function(r){ var t=T('Δοκιμή Alkyon','Alkyon test'), b=T('Οι ειδοποιήσεις δουλεύουν.','Notifications work.'); if(r) r.showNotification(t,{body:b,icon:'../icon-192.png',tag:'alk-test',data:{url:ROOT,bc:{kind:'info',full:b}}}); else new Notification(t,{body:b}); }); }}),
@@ -202,7 +272,7 @@ function localCheck(){ var n=nt(); if(!n.on||n.server||!('Notification' in windo
   PF.checkPlaces({lang:B.LANG,places:cfgPlaces(),threshold:n.threshold,pressure:n.pressure!==false,turn:!!n.turn,s2wave:!(n.s2d===true),wind:wwCfg(),notified:n.notified}).then(function(r){ var q=nt(); q.notified=r.notified; setNt(q); writeCfg();
     if(r.msgs&&r.msgs.length) r.msgs.forEach(function(m){ note(m.title,m.body,m); }); else if(r.items&&r.items.length) note(r.title,r.body); }).catch(function(){}); }
 function periodic(on){ reg().then(function(r){ if(!r||!r.periodicSync) return; return on?r.periodicSync.register('alkyon-forecast',{minInterval:12*3600*1000}):r.periodicSync.unregister('alkyon-forecast'); }).catch(function(){}); }
-function sig(){ var n=nt(); return JSON.stringify([n.threshold,n.pressure!==false,!!n.turn,n.s2d===true,wwCfg(),B.LANG,(spCfg()||{}).n||'',cfgPlaces().map(function(p){ return [p.id,+(+p.lat).toFixed(2),+(+p.lon).toFixed(2),p.watch!==false]; })]); }
+function sig(){ var n=nt(); return JSON.stringify([n.threshold,n.pressure!==false,!!n.turn,n.s2d===true,wwCfg(),B.LANG,(spCfg()||{}).n||'',cfgPlaces().map(function(p){ return [p.id,+(+p.lat).toFixed(2),+(+p.lon).toFixed(2),p.watch!==false,p.lim||0]; }),gdCfg()]); }
 function boot(){ var n=nt(); if(!n.on) return; writeCfg();
   if(B.cloud&&B.cloud.session()&&(n.sig!==sig()||!n.server)) pushServer().then(function(ok){ var q=nt(); q.server=ok; q.sig=sig(); setNt(q); writeCfg(); localCheck(); }); else localCheck(); }
 setTimeout(boot,3000);

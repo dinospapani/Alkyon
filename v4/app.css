@@ -1872,3 +1872,30 @@ body:not(:has(.sheet.on)) .toast.fbpos{bottom:var(--toast-b)}
 .gpick .gpk b{font:700 15px/1.25 var(--font);overflow-wrap:anywhere}
 .gpick .gpk small{font:600 13px var(--font);color:var(--ink-2)}
 .gpick .gpk.busy{opacity:.55}
+/* m-notif-d1: «Η καλή μου μέρα» (Ειδοποιήσεις) και «Όρια» ανά τοποθεσία */
+.gdm .gdmsea[hidden],.gdm .gdmhrs[hidden]{display:none}
+.gdm .gdmhrs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}
+.gdm .gdmhrs .fld{margin:0}
+.gdm .gdmwd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.gdm .gdmstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.gdm .gdmd{min-width:0;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:650 13px var(--font);text-decoration:line-through;text-decoration-thickness:1.5px}
+.gdm .gdmd[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);text-decoration:none}
+.gdm .gdmd.gdmdt[aria-pressed=true] small{color:var(--bg);opacity:.8}
+.gdm .gdmsp{min-height:48px}
+.gdm .gdmd.gdmdt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:48px}
+.gdm .gdmd.gdmdt small{font:600 11px var(--font);color:var(--ink-2)}
+.gdm .gdmd.gdmdt b{font:750 15px var(--font)}
+.gdm .gdmd.wdoff{opacity:.45}
+.gdm .gdmd[aria-pressed=false] b,.gdm .gdmd[aria-pressed=false] small{text-decoration:line-through}
+.gdm .gdmlim{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;margin:12px 0 4px;padding:8px 12px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);text-align:left}
+.gdm .gdmlim span:first-child{display:flex;flex-direction:column;gap:2px;min-width:0}
+.gdm .gdmlim b{font:700 14.5px var(--font)}
+.gdm .gdmlim small{font:600 13px var(--font);color:var(--ink-2);overflow-wrap:anywhere}
+.gdm .gdmch{font-size:22px;color:var(--ink-2)}
+.gdmpl{display:flex;align-items:center;gap:8px}
+.gdmpl>.tg{flex:1;min-width:0}
+.gdmpl .gdmplb{flex:none;min-height:44px;max-width:46%;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:650 12.5px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gdmpl .gdmplb small{font:inherit}
+.gdmpl .gdmplb.on{border-color:var(--ink);color:var(--ink);font-weight:750}
+.gdmpls .acts{margin-top:14px}
+html.nightred .gdm .gdmd[aria-pressed=true]{background:#000;color:#fff;border-color:#fff;box-shadow:inset 0 0 0 2px #fff}

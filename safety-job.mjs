@@ -742,7 +742,11 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             if (trips || n) parts.push(t('Αυτή την εβδομάδα: ', 'This week: ') + trips + t(trips === 1 ? ' έξοδος, ' : ' έξοδοι, ', trips === 1 ? ' trip, ' : ' trips, ') + n + t(n === 1 ? ' ψάρι' : ' ψάρια', n === 1 ? ' fish' : ' fish') + (top ? t(', κυρίως ', ', mostly ') + top : '') + (bd && n > 1 ? t('. Καλύτερη μέρα: ', '. Best day: ') + dn(bd) + ' (' + byDay[bd] + ')' : '') + '.');
             else parts.push(t('Αυτή την εβδομάδα δεν κατέγραψες εξόδους.', 'No trips logged this week.'));
             if (ps) parts.push('🐡 ' + ps + t(ps === 1 ? ' λαγοκέφαλος (δεν μετράει).' : ' λαγοκέφαλοι (δεν μετράνε).', ' toadfish (not counted).'));
+            /* m-notif-d1: από το κυριακάτικο που καταργήθηκε (βήμα ε): πόσο έπεσε μέσα ο δείκτης. Αν λείπουν στοιχεία, η φράση απλώς δεν μπαίνει. */
+            try { const us = ((await sb(`user_bite_stats?user_id=eq.${encodeURIComponent(r.user_id)}&select=data`)) || [])[0], a = us && us.data && us.data.acc; if (a && a.r) { const ok = a.r.map((x, i) => [x, i]).filter(x => x[0] != null && a.n[x[1]] >= 2); if (ok.length >= 2 && ok[0][0] > 0) { const k = ok[ok.length - 1][0] / ok[0][0]; if (k >= 1.2) { const acc = String(Math.round(k * 10) / 10); parts.push(t('Στις ώρες με ψηλό δείκτη έπιασες ×' + acc.replace('.', ',') + ' περισσότερα.', 'In the hours with a high score you caught ×' + acc + ' more.')); } } } } catch (e) { /* χωρίς τη φράση */ }
             if (ng) parts.push(t('Επόμενη καλή μέρα: ', 'Next good day: ') + dn(ng.date) + ' ' + pad(ng.win.s) + ':00–' + pad((ng.win.e + 1) % 24) + ':00 · ' + ng.place + ' · ' + t('δείκτης ', 'score ') + ng.best + '.');
+            /* m-notif-d1: με «Καλή θάλασσα» (χωρίς Δείκτη) η επόμενη μέρα μέσα στα όρια */
+            { const ns = res.nextSea; if (ns && !(ng && ng.date <= ns.date)) parts.push(t('Επόμενη καλή θάλασσα: ', 'Next good sea: ') + dn(ns.date) + ' ' + pad(ns.win.s) + ':00–' + pad((ns.win.e + 1) % 24) + ':00 · ' + ns.place + '.'); }
             res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '📅 ' + t('Η εβδομάδα σου', 'Your week'), body: parts.join(' '), full: parts.join('\n'), place: null, t: null }]);
           }
         } catch (e) { log('weekly: ' + e.message); }
@@ -755,6 +759,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             const en = lang === 'en', t = (a, b) => en ? b : a, g = res.wkGood, pad = x => String(x).padStart(2, '0');
             const DN = en ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
             const body = g ? t('Καλύτερη ευκαιρία: ', 'Best chance: ') + DN[new Date(g.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(g.win.s) + ':00–' + pad((g.win.e + 1) % 24) + ':00 · ' + g.place + ' · ' + t('δείκτης ', 'score ') + g.best + '.'
+              /* m-notif-d1: με «Καλή θάλασσα» (res.gdm 'sea' | 'both') και χωρίς καλή μέρα ψαρέματος: το μεγαλύτερο διάστημα μέσα στα όρια, χωρίς Δείκτη */
+              : (res.gdm && res.wkSea) ? t('Καλή θάλασσα: ', 'Good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '. ' + t('Μέσα στα όριά σου.', 'Within your limits.')
+              : res.gdm === 'sea' ? t('Αυτό το Σαββατοκύριακο δεν βγαίνει αρκετό διάστημα μέσα στα όριά σου στα σημεία σου. Δες την Πρόγνωση.', 'This weekend there is no long enough spell within your limits at your spots. See the Forecast.')
               : t('Αυτό το Σαββατοκύριακο καμία μέρα δεν φτάνει τον στόχο σου στα σημεία σου. Δες την Πρόγνωση για τις καλύτερες ώρες.', 'This weekend no day reaches your target at your spots. See the Forecast for the best hours.');
             res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]);
           }
@@ -1411,36 +1418,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         }
       }
     } catch (e) { log('bite stats: best ' + e.message); }
-    // (ε) 1.14.30: Κυριακή 18:00–20:00 Κύπρου: «📅 Η εβδομάδα σου»: ψάρια/έξοδοι της εβδομάδας (αν συμμετέχεις), πόσο έπεσε μέσα ο δείκτης, η καλύτερη μέρα της επόμενης εβδομάδας
-    try {
-      /* 1.14.118: Κυριακή 18:00–19:59 στην ώρα του κάθε χρήστη */
-      const TZW = webpush ? await tzUsers() : {}, dueW = Object.keys(TZW).filter(u => { const n = nowIn(TZW[u]); return n.getDay() === 0 && n.getHours() >= 18 && n.getHours() < 20; });
-      if (webpush && dueW.length) {
-        const subsW = (await sb('push_subs?select=id,user_id,sub,places').catch(() => [])) || [], byUw = {}; for (const r of subsW) if (dueW.includes(r.user_id)) (byUw[r.user_id] = byUw[r.user_id] || []).push(r);
-        const DNW = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο']; let sent = 0;
-        for (const [u, subs] of Object.entries(byUw)) {
-          if (sent >= 40) break;
-          const todayW = dayKey(nowIn(TZW[u] || TZ));
-          const nid = 'week:' + u + ':' + todayW; if (((await sb(`notif_log?id=eq.${encodeURIComponent(nid)}&select=id`)) || []).length) continue;
-          const pl = subs.map(x => (x.places || []).find(p => p && typeof p.lat === 'number' && typeof p.lon === 'number')).find(Boolean); if (!pl) continue;
-          const mine = (await sb(`catch_obs?user_id=eq.${encodeURIComponent(u)}&day=gte.${isoD(Date.now() - 7 * DAY)}&select=kind,cnt`).catch(() => [])) || [];
-          const fish = mine.filter(x => x.kind === 'catch').reduce((a, x) => a + Math.max(1, Math.min(200, x.cnt || 1)), 0), trips = mine.filter(x => x.kind === 'trip').length;
-          let bestD = null; try { const up = await prefsOf(u, subs.reduce((a, x) => a.concat(x.places || []), [])); const fc = await PF.getForecast(+pl.lat, +pl.lon, F, { days: 7, learn: false, prof: up.prof, sp: up.sp, limits: up.limits }); for (const d of fc.days) { if (d.date <= todayW || !d.safe || !d.win) continue; if (!bestD || d.best > bestD.best) bestD = d; } } catch (e) { }
-          let acc = ''; try { const us = ((await sb(`user_bite_stats?user_id=eq.${encodeURIComponent(u)}&select=data`)) || [])[0], a = us && us.data && us.data.acc; if (a && a.r) { const ok = a.r.map((x, i) => [x, i]).filter(x => x[0] != null && a.n[x[1]] >= 2); if (ok.length >= 2 && ok[0][0] > 0) { const k = ok[ok.length - 1][0] / ok[0][0]; if (k >= 1.2) acc = String(Math.round(k * 10) / 10); } } } catch (e) { }
-          if (!bestD && !fish && !trips) continue;
-          /* 1.14.89: στη γλώσσα του χρήστη (πριν: ελληνικά με αγγλική ουρά για όλους) */
-          const enW = !!subs.find(r => (r.places || []).find(p => p && p.lang === 'en')), DNE = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-          const pad2 = n => String(n).padStart(2, '0'), dix = bestD ? new Date(bestD.date + 'T12:00:00Z').getUTCDay() : 0, dn = bestD ? (enW ? DNE : DNW)[dix] : '';
-          const win = bestD ? dn + ' ' + pad2(bestD.win.s) + ':00–' + pad2((bestD.win.e + 1) % 24) + ':00' : '', pnm = pl.name ? ', ' + String(pl.name).slice(0, 30) : '';
-          const msg = enW ? { id: nid, kind: 'week', tag: 'week', url: '#forecast', title: '📅 Your week',
-            body: (fish || trips ? 'This week: ' + fish + ' fish' + (trips ? ' in ' + trips + (trips === 1 ? ' trip' : ' trips') : '') + '.' : 'Nothing logged this week.') + (acc ? ' In the hours with a high score you caught ×' + acc + ' more.' : '') + (bestD ? ' Best day ahead: ' + win + ' (score ' + bestD.best + ')' + pnm + '.' : '') }
-            : { id: nid, kind: 'week', tag: 'week', url: '#forecast', title: '📅 Η εβδομάδα σου',
-            body: (fish || trips ? 'Αυτή την εβδομάδα: ' + fish + ' ψάρια' + (trips ? ' σε ' + trips + (trips === 1 ? ' έξοδο' : ' εξόδους') : '') + '.' : 'Καμία καταγραφή αυτή την εβδομάδα.') + (acc ? ' Στις ώρες με ψηλό δείκτη έπιασες ×' + acc.replace('.', ',') + ' περισσότερα.' : '') + (bestD ? ' Καλύτερη μέρα: ' + win + ' (δείκτης ' + bestD.best + ')' + pnm + '.' : '') };
-          for (const r of subs) { try { await webpush.sendNotification(r.sub, JSON.stringify(msg), { TTL: 12 * 3600 }); } catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await sb(`push_subs?id=eq.${encodeURIComponent(r.id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => {}); } }
-          await sb('notif_log', { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ id: nid, user_id: u, kind: 'week', title: msg.title, body: msg.body, at: new Date().toISOString() }) }).catch(() => {});
-          sent++; stats.week = (stats.week || 0) + 1; }
-      }
-    } catch (e) { log('bite stats: week ' + e.message); }
+    // (ε) m-notif-d1 (Dinos 21/12/2026 14:43): το δεύτερο «📅 Η εβδομάδα σου» (Κυριακή 18:00, kind «week») καταργήθηκε. Έφευγε μαζί με το κυριακάτικο του βρόχου πρόγνωσης (19:00)
+    //     σε κάθε χρήστη, κάθε Κυριακή (notif_log 22/11–20/12: 24 από 24 φορές, εκτός από 1). Μένει ΕΝΑ, στο βήμα 6· η φράση «×N στις ώρες με ψηλό δείκτη» μεταφέρθηκε εκεί.
   }
   mark('bstats');
   // 28/11/2026: λίστα «Ειδοποίησέ με» (website) → email καλωσορίσματος + email στον διαχειριστή (Resend). Χωρίς RESEND_API_KEY δεν κάνει τίποτα.

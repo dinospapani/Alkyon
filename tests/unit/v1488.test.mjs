@@ -184,7 +184,8 @@ test('1.14.89 notifications: "Plan for tomorrow" and "Your week" are written in 
   /* οι ετικέτες συνθηκών υπάρχουν και στις δύο γλώσσες, με τα ίδια κλειδιά και το ίδιο πλήθος */
   const tab = n => new Function('return ' + s.slice(s.indexOf('const ' + n + ' = {') + ('const ' + n + ' = ').length, s.indexOf('};', s.indexOf('const ' + n + ' = {')) + 1))(), A = tab('LBL'), E = tab('LBL_EN');
   assert.deepEqual(Object.keys(E).sort(), Object.keys(A).sort()); for (const k of Object.keys(A)) { assert.equal(E[k].length, A[k].length, k); assert.ok(E[k].every(x => !GR.test(x)) && A[k].every(x => GR.test(x) || /kn|m$|\d/.test(x)), k); }
-  const wk = s.slice(s.indexOf("const nid = 'week:'"), s.indexOf("stats.week = ")); assert.ok(wk.includes("title: '📅 Your week',") && wk.includes("title: '📅 Η εβδομάδα σου',") && wk.includes("(enW ? DNE : DNW)[dix]"));
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d1 (Dinos 21/12/2026 14:43): το δεύτερο κυριακάτικο (βήμα ε) καταργήθηκε (έφευγε διπλό)· το ένα που μένει είναι ήδη στη γλώσσα του χρήστη */
+  assert.ok(!s.includes("const nid = 'week:'")); assert.ok(s.includes("title: '📅 ' + t('Η εβδομάδα σου', 'Your week')"));
 });
 
 test('1.14.89 notifications list: the same notification from the phone and from the server is shown once', () => {
