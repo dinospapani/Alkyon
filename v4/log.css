@@ -1184,5 +1184,5 @@ body.kbon .sheet .bform .tksavebar{display:none!important}
 .tkmcw{display:flex;align-items:center;gap:6px}.tkmcw input{width:72px;font-size:16px;min-height:44px;text-align:center}
 .tkmca{display:block;min-height:44px;text-align:left}
 /* m-tk-polish Β (v11 #12): ✓ στο επιλεγμένο χρώμα, «Χωρίς χρώμα» */
-.tkcol[aria-pressed=true]{position:relative}.tkcol[aria-pressed=true]::after{content:"✓";position:absolute;top:3px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--sel,#2b8a9a);color:#fff;font:700 12px/18px var(--font);text-align:center}
+.tkcol[aria-pressed=true]{position:relative}.tkcol[aria-pressed=true]::after{content:"✓";content:"✓"/"";position:absolute;top:3px;right:4px;width:18px;height:18px;border-radius:50%;background:var(--sel,#2b8a9a);color:#fff;font:700 12px/18px var(--font);text-align:center}
 .tknocol{margin-top:8px;min-height:44px}
