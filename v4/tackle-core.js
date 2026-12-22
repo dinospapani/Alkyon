@@ -112,21 +112,88 @@ B.lureSnapFix=function(rec){ try{ if(!rec) return rec; var ids=Array.isArray(rec
     ids.forEach(function(id){ if(old[id]){ out[id]=old[id]; return; } if(!TK){ TK={}; B.store.raw('tackle').forEach(function(y){ if(y&&y.id) TK[y.id]=y; }); } var x=TK[id]; if(x&&!x.deleted&&x.type==='lure') out[id]=lureSnap(x,rec); });
     if(Object.keys(out).length) rec.tkSp=out; else delete rec.tkSp; }catch(e){} return rec; };
 /* m-lure-bag (Dinos 17/12 22:07, «Δ αργότερα»): ΤΣΑΝΤΕΣ = ονομασμένες ομάδες κουτιών (π.χ. «Βαθιά Λάτσι» = Jigging + Χύμα).
-   Κρατιούνται στο κινητό (alkyon-lure-bags) και μπαίνουν στο αντίγραφο ασφαλείας. Δεν αλλάζει τίποτα στα τεχνητά. [{id,n,boxes:[κλειδιά κουτιών]}] */
-function bagsGet(){ var a=ls.get('alkyon-lure-bags',[]); return Array.isArray(a)?a.filter(function(b){ return b&&b.id&&Array.isArray(b.boxes); }):[]; }
-function bagsSet(a){ return ls.set('alkyon-lure-bags',(a||[]).slice(0,20)); }
-/* m-tk-fix 11 (T4 προσωρινά, ως το Κύμα 2): η τσάντα κρατά και τα ΟΝΟΜΑΤΑ των δικών σου κουτιών (nm: {κλειδί: όνομα}, νέο προαιρετικό πεδίο),
-   ώστε ένα κουτί που άδειασε να μη χάνει το όνομά του. Οι παλιές εκδόσεις αγνοούν το nm. */
-function bagBoxName(k){ var a=bagsGet(); for(var i=0;i<a.length;i++){ var m=a[i].nm; if(m&&typeof m==='object'&&typeof m[k]==='string'&&m[k].trim()) return m[k].trim(); } return ''; }
+   Από το m-tk-stock-a συγχρονίζονται (εγγραφές stock, πιο κάτω) και μπαίνουν στο αντίγραφο ασφαλείας. Δεν αλλάζει τίποτα στα τεχνητά. [{id,n,boxes:[κλειδιά κουτιών]}] */
+/* m-tk-stock-a (Dinos 22/12 11:19 «Ναι σε όλα», σχέδιο `alkyon-tk-stock-design-2026-12-21.md` v3): ΤΣΑΝΤΕΣ και ονόματα ΔΙΚΩΝ ΣΟΥ ΚΟΥΤΙΩΝ
+   ως εγγραφές `stock` που συγχρονίζονται (πριν: μόνο στο κινητό, alkyon-lure-bags). Το API B.lureBags μένει ίδιο ({id,n,boxes,nm}).
+   Εγγραφές (μία ανά πράγμα, ώστε δύο κινητά να μη χάνουν ταυτόχρονες αλλαγές):
+     {t:'bag', id:<id τσάντας>, n}            τσάντα
+     {t:'bb',  id:'bb-<τσάντα>-<κουτί>', bag, box, o}   κουτί μέσα σε τσάντα (o = σειρά)· σβήνεται με tombstone
+     {t:'box', id:'bx-<κουτί>', k, n}         όνομα δικού σου κουτιού ('c:…'), ώστε κουτί που άδειασε να μη χάνει το όνομά του (T4)
+   Μεταφορά: μία φορά ανά κινητό (alkyon-stock-mig) από το alkyon-lure-bags, με τα ίδια id → καμία διπλή εγγραφή, ούτε σε δύο κινητά.
+   Ό,τι έχει tombstone (σβήστηκε αλλού) δεν ξαναγράφεται. Το παλιό κλειδί δεν σβήνεται (αντίγραφο ασφαλείας, ≥30 μέρες). */
+var STK='stock', MIGK='alkyon-stock-mig';
+function stAll(){ try{ return S().raw(STK).filter(function(x){ return x&&!x.deleted&&x.id!=null; }); }catch(e){ return []; } }
+function stGet(id){ var a=stAll(); for(var i=0;i<a.length;i++) if(a[i].id===id) return a[i]; return null; }
+function stTomb(id){ try{ return (S().tombs()||[]).some(function(t){ return t&&t.k===STK&&t.id===id; }); }catch(e){ return false; } }
+function stPut(o){ try{ return !!S().save(STK,o,{quiet:true}); }catch(e){ return false; } }
+function stDel(id){ try{ return S().remove(STK,id,{quiet:true})!==false; }catch(e){ return false; } }
+function bbId(bag,box){ return 'bb-'+bag+'-'+box; }
+function bxRid(k){ return 'bx-'+k; }
+function cleanN(s){ return String(s==null?'':s).trim().slice(0,40); }
+/* μεταφορά παλιών τσαντών (πίνακας {id,n,boxes,nm}) → εγγραφές· ίδια id = ίδια εγγραφή· true αν γράφτηκαν όλες.
+   Γράφονται με ΠΑΛΙΟ _u (1, μέσω restoreRec): ό,τι υπάρχει ήδη στον server (νεότερη εγγραφή ή σβήσιμο από άλλο κινητό, ακόμη κι αν
+   δεν έχει έρθει εδώ) κερδίζει πάντα, άρα μια μεταφορά δεν ξαναζωντανεύει ποτέ κάτι σβησμένο (agent P1/P2).
+   Τσάντα με ίδιο όνομα και ίδια κουτιά που υπάρχει ήδη (μεταφορά από δεύτερο κινητό) δεν γράφεται δεύτερη φορά (agent P2). */
+function stOld(o){ try{ var r=S().restoreRec(STK,Object.assign({},o,{_u:1})); return r!=='skip'; }catch(e){ return false; } }
+function bagKey(n,boxes){ return String(n||'').trim().toLowerCase()+'|'+(boxes||[]).filter(Boolean).slice().sort().join('+'); }
+function bagMig(arr){ var ok=true; if(!Array.isArray(arr)) return ok; var have={};
+  stAll().forEach(function(x){ if(x.t==='bag') have[x.id]=1; }); bagsRaw().forEach(function(g){ have['k:'+bagKey(g.n,g.boxes)]=g.id; });
+  arr.forEach(function(g){ if(!g||!g.id||!Array.isArray(g.boxes)) return; var id=String(g.id), bk='k:'+bagKey(g.n,g.boxes);
+    if(!have[id]&&have[bk]&&have[bk]!==id) return; /* ίδια τσάντα από άλλο κινητό */
+    if(!stGet(id)&&!stTomb(id)) ok=stOld({id:id,t:'bag',n:cleanN(g.n)})&&ok;
+    g.boxes.filter(Boolean).slice(0,12).forEach(function(k,i){ var bid=bbId(id,k); if(!stGet(bid)&&!stTomb(bid)&&!stTomb(id)) ok=stOld({id:bid,t:'bb',bag:id,box:String(k),o:i})&&ok; });
+    var nm=g.nm&&typeof g.nm==='object'?g.nm:{}; Object.keys(nm).forEach(function(k){ var n=cleanN(nm[k]), rid=bxRid(k); if(k.indexOf('c:')===0&&n&&!stGet(rid)&&!stTomb(rid)) ok=stOld({id:rid,t:'box',k:k,n:n})&&ok; });
+    have[id]=1; have[bk]=id; });
+  return ok; }
+function migOnce(){ try{ if(ls.get(MIGK,null)||!S()||!S().raw) return; var old=ls.get('alkyon-lure-bags',[]);
+  if(bagMig(old)) ls.set(MIGK,{v:1,at:Date.now(),n:Array.isArray(old)?old.length:0}); }catch(e){} }
+function bagsGet(){ migOnce(); return bagsRaw(); }
+function bagsRaw(){ var all=stAll(), bb={}, nm={};
+  all.forEach(function(x){ if(x.t==='bb'&&x.bag&&x.box) (bb[x.bag]=bb[x.bag]||[]).push(x); else if(x.t==='box'&&x.k&&x.n) nm[x.k]=x.n; });
+  return all.filter(function(x){ return x.t==='bag'; }).sort(function(a,b){ return String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0; }).map(function(x){
+    var L=(bb[x.id]||[]).sort(function(a,b){ return ((+a.o||0)-(+b.o||0))||(a.box<b.box?-1:1); }), seen={}, ks=[];
+    L.forEach(function(r){ if(!seen[r.box]){ seen[r.box]=1; ks.push(r.box); } });
+    var g={id:x.id,n:String(x.n||''),boxes:ks.slice(0,12)}, m=bagNm(g.boxes,nm); if(m) g.nm=m; return g; }).filter(function(g){ return g.boxes.length>0; }).slice(0,20); } /* agent P3: τσάντα χωρίς κουτιά (σβήστηκε σε άλλο κινητό ενώ μετονομαζόταν) δεν φαίνεται */
+/* m-tk-fix 11 (T4): όνομα δικού σου κουτιού που άδειασε (εγγραφή 'box'· πριν: nm της τσάντας) */
+function bagBoxName(k){ migOnce(); var r=stGet(bxRid(k)); return r&&typeof r.n==='string'?r.n.trim():''; }
 function bagNm(boxes,nm){ var o={}, n=0; (boxes||[]).forEach(function(k){ if(String(k).indexOf('c:')===0&&nm&&typeof nm[k]==='string'&&nm[k].trim()){ o[k]=nm[k].trim().slice(0,40); n++; } }); return n?o:null; }
-B.lureBags={list:bagsGet,save:function(b){ var a=bagsGet().filter(function(x){ return x.id!==b.id; }), bx=(b.boxes||[]).filter(Boolean).slice(0,12), g={id:b.id||('g'+Date.now().toString(36)),n:String(b.n||'').trim().slice(0,40),boxes:bx}, nm=bagNm(bx,b.nm); if(nm) g.nm=nm; a.push(g); return bagsSet(a); },
-  boxName:bagBoxName,
-  /* η «Διαγραφή κουτιού» το βγάζει από κάθε τσάντα· επιστρέφει την Αναίρεση (το ξαναβάζει μόνο σε τσάντες που υπάρχουν ακόμα και δεν το έχουν) */
-  dropBox:function(k){ var a=bagsGet(), hit=[]; a.forEach(function(g){ var i=g.boxes.indexOf(k); if(i<0) return; hit.push({id:g.id,i:i,n:g.nm&&g.nm[k]}); g.boxes=g.boxes.filter(function(x){ return x!==k; }); if(g.nm){ delete g.nm[k]; if(!Object.keys(g.nm).length) delete g.nm; } });
-    if(!hit.length) return null; bagsSet(a);
-    return function(){ var b2=bagsGet(); hit.forEach(function(hh){ var g=b2.filter(function(x){ return x.id===hh.id; })[0]; if(!g||g.boxes.indexOf(k)>=0) return; g.boxes.splice(Math.min(hh.i,g.boxes.length),0,k); if(hh.n){ g.nm=g.nm||{}; g.nm[k]=hh.n; } }); bagsSet(b2); }; },
-  del:function(id){ return bagsSet(bagsGet().filter(function(x){ return x.id!==id; })); },
+/* γράφει μόνο ό,τι άλλαξε (όχι όλη την τσάντα): ταυτόχρονες αλλαγές σε άλλα κουτιά από άλλο κινητό μένουν */
+/* ChatGPT P1 (R1 και στις τσάντες): με b.boxes0 / b.n0 (ό,τι έδειχνε η φόρμα όταν άνοιξε) γράφονται μόνο οι αλλαγές του χρήστη:
+   κουτί που πρόσθεσε άλλο κινητό στο μεταξύ μένει, όνομα που δεν άγγιξες δεν πατά νεότερο. Χωρίς boxes0 (Αναίρεση, νέα τσάντα) = ακριβώς αυτά τα κουτιά. */
+function uniqK(a){ var o=[]; (a||[]).forEach(function(k){ k=String(k||''); if(k&&o.indexOf(k)<0) o.push(k); }); return o; }
+function bagSave(b){ migOnce(); var id=String(b.id||('g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5))), ok=true, cur=stGet(id);
+  if(Array.isArray(b.boxes0)&&(!cur||cur.t!=='bag')) return 'gone'; /* ChatGPT P1: η τσάντα σβήστηκε αλλού ενώ ήταν ανοιχτή η φόρμα · δεν ξαναζωντανεύει */
+  var n=cleanN(b.n); if(cur&&cur.t==='bag'&&b.n0!==undefined&&n===cleanN(b.n0)) n=cur.n;
+  var want=uniqK(b.boxes), bx;
+  if(Array.isArray(b.boxes0)){ var b0=uniqK(b.boxes0), now=stAll().filter(function(x){ return x.t==='bb'&&x.bag===id; }).sort(function(x,y){ return (+x.o||0)-(+y.o||0); }).map(function(x){ return x.box; });
+    bx=uniqK(now.filter(function(k){ return !(b0.indexOf(k)>=0&&want.indexOf(k)<0); }).concat(want.filter(function(k){ return b0.indexOf(k)<0; })));
+    bx=want.filter(function(k){ return bx.indexOf(k)>=0; }).concat(bx.filter(function(k){ return want.indexOf(k)<0; })); } /* σειρά της φόρμας, μετά όσα ήρθαν από αλλού */
+  else bx=want;
+  if(!cur||cur.n!==n||cur.t!=='bag') ok=stPut(Object.assign({},cur||{},{id:id,t:'bag',n:n}))&&ok;
+  stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id&&bx.indexOf(x.box)<0) ok=stDel(x.id)&&ok; });
+  bx.forEach(function(k,i){ var bid=bbId(id,k), c=stGet(bid); if(!c||+c.o!==i) ok=stPut(Object.assign({},c||{},{id:bid,t:'bb',bag:id,box:k,o:i}))&&ok; });
+  var m=bagNm(want,b.nm)||{}, b0n=Array.isArray(b.boxes0)?uniqK(b.boxes0):null;
+  Object.keys(m).forEach(function(k){ if(b0n&&(b0n.indexOf(k)>=0||stGet(bxRid(k)))) return; ok=boxNameSet(k,m[k])&&ok; }); /* ChatGPT P2: από φόρμα, όνομα μόνο για κουτί που πρόσθεσες και δεν έχει όνομα (δεν πατά μετονομασία από άλλο κινητό) */
+  return ok; }
+/* όνομα δικού σου κουτιού (μετονομασία, νέο κουτί σε τσάντα) */
+function boxNameSet(k,n){ n=cleanN(n); if(String(k).indexOf('c:')!==0||!n) return true; var rid=bxRid(k), c=stGet(rid); if(c&&c.n===n) return true; return stPut(Object.assign({},c||{},{id:rid,t:'box',k:String(k),n:n})); }
+B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'gone':!!r; }, /* 'gone' = σβήστηκε από άλλη συσκευή */
+  boxName:bagBoxName, setBoxName:boxNameSet,
+  /* η «Διαγραφή κουτιού» το βγάζει από κάθε τσάντα και σβήνει το όνομά του· επιστρέφει την Αναίρεση (μόνο σε τσάντες που υπάρχουν ακόμα) */
+  dropBox:function(k){ migOnce(); var hit=stAll().filter(function(x){ return (x.t==='bb'&&x.box===k)||(x.t==='box'&&x.id===bxRid(k)); }).map(function(x){ return Object.assign({},x); });
+    if(!hit.length) return null; hit.forEach(function(x){ stDel(x.id); });
+    return function(){ hit.forEach(function(x){ if(x.t==='bb'&&!stGet(x.bag)) return; if(stGet(x.id)) return; var r=Object.assign({},x); delete r._u; delete r._su; stPut(r); }); }; },
+  del:function(id){ migOnce(); var ok=true; stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id) ok=stDel(x.id)&&ok; }); if(stGet(id)) ok=stDel(id)&&ok; return ok; },
+  mig:bagMig,
   has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
+/* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
+   μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
+   e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */
+function merge3(e,o,cur){ if(!e||!o||!cur||cur.deleted||cur.id!==o.id||(+cur._u||0)===(+e._u||0)) return o;
+  var r=Object.assign({},cur), ks={}; Object.keys(e).concat(Object.keys(o)).forEach(function(k){ ks[k]=1; });
+  Object.keys(ks).forEach(function(k){ if(k==='_u'||k==='_su'||k==='id') return; var a=JSON.stringify(e[k]), b=JSON.stringify(o[k]); if(a===b) return; if(o[k]===undefined) delete r[k]; else r[k]=o[k]; });
+  return r; }
+B.tkMerge3=merge3;
 B.tackleKind=function(k){ return kname(k)||k; };
 /* σύντομο όνομα είδους (πλακίδια της φόρμας, ρολόι): χωρίς παρενθέσεις και δεύτερα ονόματα (29/11) */
 var SHK={micro:'Micro jig',pencil:'Stickbait',crank:'Crankbait',tai:'Tai rubber',spin:'Spinner',vib:'Vibration',head:T('Ζόκα','Jig head'),trsq:T('Σουπιά συρτής','Trolling squid'),skirt:T('Καλαμαράκι συρτής','Trolling skirt'),feather:T('Φτερό συρτής','Trolling feather'),egi:T('Καλαμαριέρα','Squid jig'),octo:T('Χταποδιέρα','Octopus jig')};
@@ -142,13 +209,16 @@ function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.g
   SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
 B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
-function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; }); return o; }
+function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
+  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
+  return o; }
 B.backup={
   build:function(withPhotos){
+    migOnce(); /* ChatGPT P1: η μεταφορά γίνεται πριν από το στιγμιότυπο (αλλιώς stock:[] με τσάντες μόνο στα settings) */
     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
     return p.then(function(){ var g=ls.get('alkyon-gear',null);
-      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
+      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,stock:stAll() /* m-tk-stock-a */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
   exportAll:function(extra){ /* m-store-guard: extra = εγγραφή που δεν χώρεσε στο κινητό· μπαίνει στο αρχείο */
     return B.backup.build(true).then(function(data){ var keys={length:data.nphotos}; try{ if(extra&&extra.obj&&Array.isArray(data[extra.k])) data[extra.k]=data[extra.k].filter(function(x){ return x.id!==extra.obj.id; }).concat([extra.obj]); }catch(e){}
       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
@@ -172,6 +242,10 @@ B.backup={
         p=p.then(function(){ return fetch(ph[id]).then(function(r){ return r.blob(); }).then(function(bl){ return S().Photos.put(id,bl); }).catch(function(){}); }); });
       ls.set('alkyon-pup',pup);
       /* m-fishctx-data Σ4β: νέο αντίγραφο → τα σκάφη επιστρέφουν· παλιό (χωρίς σκάφη) → μετάβαση / τα όρια του ★ μόνο αυστηρότερα. Εργαλεία: blob → εγγραφές. */
+      /* m-tk-stock-a: τσάντες / κουτιά. Νέο αντίγραφο → εγγραφές stock (ίδιοι κανόνες: ό,τι σβήστηκε μετά δεν ξαναζωντανεύει).
+         Παλιό αντίγραφο (χωρίς stock) → οι τσάντες του alkyon-lure-bags μεταφέρονται με τα ίδια id (καμία διπλή). */
+      try{ if(Array.isArray(d.stock)){ ls.set(MIGK,ls.get(MIGK,null)||{v:1,at:Date.now(),bk:1}); } if(Array.isArray(d.stock)) d.stock.forEach(function(it){ if(it&&typeof it==='object'){ var r=S().restoreRec(STK,it); if(r==='restored'||r==='new') n++; } });
+        else if(d.settings&&Array.isArray(d.settings['alkyon-lure-bags'])) bagMig(d.settings['alkyon-lure-bags']); }catch(e){} /* τα psaro-… έγιναν ήδη alkyon-… πιο πάνω */
       try{ if(B.vessels) n+=B.vessels.restore(d.vessels); }catch(e){}
       try{ if(B.gearSync) B.gearSync(); }catch(e){}
       return p.then(function(){ return n; }); });
