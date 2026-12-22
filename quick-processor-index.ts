@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'c1e7f29bba7d';
+globalThis.__ALKYON_EDGE_BUILD = '85401b5a23a6';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1009,7 +1009,7 @@ function goodCfg(cfg){ const raw=(cfg&&cfg.gd&&typeof cfg.gd==='object')?cfg.gd:
   const m=raw&&(raw.m==='sea'||raw.m==='both')?raw.m:'fish', iv=(v,a,b)=>{ v=Math.round(+v); return isFinite(v)&&v>=a&&v<=b?v:null; };
   let hs=raw?iv(raw.hs,0,23):null, he=raw?iv(raw.he,1,24):null; if(hs==null||he==null||he<=hs){ hs=null; he=null; }
   const n=(raw&&iv(raw.n,1,12))||3, wd=raw&&Array.isArray(raw.wd)?raw.wd.map(x=>iv(x,0,6)).filter(x=>x!=null):null, x=raw&&Array.isArray(raw.x)?raw.x.filter(v=>/^\d{4}-\d\d-\d\d$/.test(String(v))):[];
-  const G={m,hs,he,n,wd:wd&&wd.length&&wd.length<7?wd:null,x}; /* m-notif-d2b (Ε): «Όχι ειδοποίηση με θολό νερό»· χωρίς ρητή επιλογή το αποφασίζει το προφίλ */ if(raw&&typeof raw.tb==='boolean') G.tb=raw.tb; return G; }
+  const G={m,hs,he,n,wd:wd&&wd.length&&wd.length<7?wd:null,x}; /* m-notif-d2b (Ε): «Όχι ειδοποίηση με θολό νερό»· χωρίς ρητή επιλογή το αποφασίζει το προφίλ */ if(raw&&typeof raw.tb==='boolean') G.tb=raw.tb; /* m-notif-ux1: «Αυστηρότερα όρια τη νύχτα» και στις ειδοποιήσεις */ if(raw&&(raw.ns===1||raw.ns===true)) G.ns=1; return G; }
 function goodFree(gd,date){ if(!gd) return true; if(gd.x.indexOf(date)>=0) return false; return !gd.wd||gd.wd.indexOf(new Date(date+'T12:00:00Z').getUTCDay())>=0; }
 /* το μεγαλύτερο συνεχόμενο διάστημα ωρών μέσα στα όρια (σε ισοπαλία το πρώτο)· null αν είναι μικρότερο από gd.n ή η μέρα δεν είναι ελεύθερη */
 /* έλεγχος ChatGPT 21/12 (P1): ώρα χωρίς στοιχεία ανέμου, ριπών, κύματος ή κωδικού καιρού (καταιγίδα) ΔΕΝ μετρά ως καλή (το h.safe τη δέχεται)· lake = φράγμα/λίμνη/ποτάμι, όπου κύμα δεν υπάρχει */
@@ -1021,12 +1021,19 @@ function goodFree(gd,date){ if(!gd) return true; if(gd.x.indexOf(date)>=0) retur
 const SEA_SWELL={wave:0.5,per:7}, SEA_TURB={wave:1.0,h:48};
 function seaX(lake){ return (lake&&typeof lake==='object')?lake:{lake:!!lake}; }
 function seaShore(X){ return X.prof==='shore'||X.prof==='spear'; }
+/* m-notif-ux1 (Dinos 22/12/2026 16:54 «Ναι»): τα «Αυστηρότερα όρια τη νύχτα» της κάρτας ορίων ισχύουν και στην «Καλή θάλασσα».
+   Ίδιος κανόνας με την εφαρμογή (v4/extras.js B.nightLims): άνεμος −1 Bft, ριπές −5 kn, κύμα −25%· νύχτα = το μέσο της ώρας πριν από την ανατολή ή μετά τη δύση (όπως η Πρόγνωση). */
+const NIGHT_BFT=[1,4,7,11,17,22,28,34,41,48,56,64];
+function nightDown(kn){ const b=NIGHT_BFT.filter(x=>x<=Math.round(kn)).length; return b<=1?kn:NIGHT_BFT[b-1]-0.5; }
+function nightLims(L){ return {wind:nightDown(L.wind),gust:Math.max(0,L.gust-5),wave:Math.round(L.wave*0.75*100)/100}; }
+function nightHour(d,h){ return typeof d.rise==='number'&&typeof d.set==='number'&&isFinite(d.rise)&&isFinite(d.set)&&(h.hr*60+30<d.rise||h.hr*60+30>d.set); }
 function seaOkFn(d,gd,nowLocal,lake){ const X=seaX(lake), today=nowLocal.slice(0,10), nowH=nowLocal.slice(0,13)+':00', sm={rise:d.rise,set:d.set}, num=v=>typeof v==='number'&&isFinite(v);
   const P=X.pl, DIRL=P&&num(P.sh)&&(num(P.on)||num(P.off)), SH=seaShore(X);
-  const coast=h=>{ if(!DIRL) return true; let lim; if(num(h.dir)){ const sec=Math.round((((h.dir%360)+360)%360)/22.5)%16; lim=((P.sh>>sec)&1)?P.off:P.on; } else { const a=[P.on,P.off].filter(num); lim=a.length?Math.min.apply(null,a):null; } return !num(lim)||h.wind<=lim; };
+  const NL=(X.nl&&num(X.nl.wind)&&num(X.nl.gust)&&num(X.nl.wave))?X.nl:null, ngt=h=>!!NL&&nightHour(d,h), night=h=>!ngt(h)||(h.wind<=NL.wind&&h.gust<=NL.gust&&(!num(h.wave)||h.wave<=NL.wave));
+  const coast=h=>{ if(!DIRL) return true; let lim; if(num(h.dir)){ const sec=Math.round((((h.dir%360)+360)%360)/22.5)%16; if(!((P.sh>>sec)&1)&&num(P.su)&&((P.su>>sec)&1)){ const a2=[P.on,P.off].filter(num); lim=a2.length?Math.min.apply(null,a2):null; } else lim=((P.sh>>sec)&1)?P.off:P.on; } else { const a=[P.on,P.off].filter(num); lim=a.length?Math.min.apply(null,a):null; } if(num(lim)&&ngt(h)) lim=nightDown(lim); return !num(lim)||h.wind<=lim; };
   /* έλεγχος ChatGPT 22/12 (P1): κύμα από 0,5 m χωρίς στοιχείο περιόδου δεν μετρά ως καλό σε Ακτή / Ψαροντούφεκο (ίδια αρχή με τα ελλιπή στοιχεία του Δ1) */
   const swell=h=>!(SH&&num(h.wave)&&h.wave>=SEA_SWELL.wave&&(!num(h.period)||h.period>=SEA_SWELL.per));
-  return h=>!!(h.safe&&num(h.wind)&&num(h.gust)&&num(h.code)&&(X.lake||num(h.wave))&&coast(h)&&swell(h)&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH)); }
+  return h=>!!(h.safe&&num(h.wind)&&num(h.gust)&&num(h.code)&&(X.lake||num(h.wave))&&coast(h)&&night(h)&&swell(h)&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH)); }
 /* η περίοδος της ώρας με το μεγαλύτερο κύμα του διαστήματος (μόνο για το κείμενο του μηνύματος· κάτω από 0,3 m δεν λέει τίποτα) */
 function seaPer(hs){ let b=null; for(const h of hs) if(typeof h.wave==='number'&&(!b||h.wave>b.wave)) b=h; /* έλεγχος ChatGPT 22/12 (P2): μόνο η περίοδος της ίδιας ώρας με το μεγαλύτερο κύμα */ return b&&b.wave>=0.3&&typeof b.period==='number'&&isFinite(b.period)?Math.round(b.period):null; }
 /* m-notif-d2b (Ε): θολό νερό. Το μεγαλύτερο κύμα των 48 ωρών πριν από την αρχή του διαστήματος (fc.past = οι 2 προηγούμενες μέρες, ήδη στην πρόγνωση)· από 1 m και πάνω → {wave}. Μόνο Ακτή / Ψαροντούφεκο. */
@@ -1055,7 +1062,7 @@ const SEA_NEAR_KM=15; /* m-notif-d2a (Η): ίδια μέρα σε τοποθεσ
 /* m-notif-d2a (Α): τα όρια ΑΝΑ ΤΟΠΟΘΕΣΙΑ έρχονται στο p.pl. Το p.lim προς τον server είναι από το v31z543 τα ΓΕΝΙΚΑ όρια του χρήστη (καιρός κατά την έξοδο)
    και στο Δ1 πατούσε τα όρια της τοποθεσίας· εδώ δεν διαβάζεται πια. */
 function placeLim(p){ const L=p&&p.pl, o={}; if(L&&typeof L==='object'){ for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) o[k]=L[k];
-  /* m-notif-d2b (Δ): όρια ανέμου ως προς την ακτή· ισχύουν μόνο μαζί με τον χάρτη τομέων sh */ if(Number.isInteger(L.sh)&&L.sh>=0&&L.sh<=65535){ let any=false; for(const k of ['on','off']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0){ o[k]=L[k]; any=true; } if(any) o.sh=L.sh; } }
+  /* m-notif-d2b (Δ): όρια ανέμου ως προς την ακτή· ισχύουν μόνο μαζί με τον χάρτη τομέων sh */ if(Number.isInteger(L.sh)&&L.sh>=0&&L.sh<=65535){ let any=false; for(const k of ['on','off']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0){ o[k]=L[k]; any=true; } if(any){ o.sh=L.sh; /* m-notif-d2c (έλεγχος ChatGPT 22/12, P1): su = οριακοί τομείς (ούτε καθαρά από στεριά ούτε καθαρά προς στεριά)· εκεί ισχύει το αυστηρότερο από τα δύο όρια */ if(Number.isInteger(L.su)&&L.su>0&&L.su<=65535) o.su=L.su; } } }
   return Object.keys(o).length?o:null; }
 const SEA_CAP=2, SEA_CAPK='_seacap:z'; /* το πολύ 2 μηνύματα «Καλή θάλασσα» ανά 7 μέρες· το κλειδί τελειώνει σε «z» ώστε να μη σβήνεται από τον καθαρισμό ανά ημερομηνία */
 async function checkPlaces(cfg,fetchFn){
@@ -1102,7 +1109,7 @@ async function checkPlaces(cfg,fetchFn){
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
       let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)):[]; const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
       /* m-notif-d2b: ό,τι κρίνει μια ώρα «Καλής θάλασσας» πέρα από τα όρια: τοποθεσία (άνεμος ως προς ακτή), προφίλ (περίοδος, θολό νερό)· «Όχι ειδοποίηση με θολό νερό»: ανοιχτό από προεπιλογή μόνο στο Ψαροντούφεκο */
-      const X={lake:LAKE,prof:cfg.prof||null,pl:PL,tb:GD.tb!=null?GD.tb:cfg.prof==='spear'}, TB=(dt,w)=>seaTurb(fc,dt,w.s,X);
+      const X={lake:LAKE,prof:cfg.prof||null,pl:PL,nl:GD.ns?nightLims(Object.assign({},lims(),PL||{})):null,tb:GD.tb!=null?GD.tb:cfg.prof==='spear'}, TB=(dt,w)=>seaTurb(fc,dt,w.s,X);
       let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal,X); if(!w) continue; const tb=TB(d.date,w); if(tb&&X.tb) continue; sd.push({date:d.date,win:w,d,turb:tb}); }
       if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){ /* έλεγχος ChatGPT 22/12 (P2): χωρίς στοιχεία συμφωνίας μοντέλων οι μακρινές μέρες «Καλής θάλασσας» δεν ανακοινώνονται τώρα (ξαναελέγχονται στον επόμενο έλεγχο)· το «Καλό ψάρεμα» μένει όπως ήταν */ sd=sd.filter(g=>g.date<far); } }
       for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en); }catch(e){} goods.push({type:'good',place:p,key,date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
@@ -1316,7 +1323,7 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   const spo=(P.find(p=>p&&p.sp&&typeof p.sp==='object'&&(p.sp.n||p.sp.l))||{}).sp||null, sp=spo?{n:spo.n,l:spo.l,sst:Array.isArray(spo.sst)?spo.sst:undefined}:null;
   const L=S['alkyon-limits'], lim={}; if(L&&typeof L==='object') for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) lim[k]=L[k];
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
-g.PF={goodCfg,goodFree,seaWindow,seaToday,seaDays,seaTurb,placeLim,userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
+g.PF={goodCfg,goodFree,nightLims,seaWindow,seaToday,seaDays,seaTurb,placeLim,userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
 g.PFwave=s2wave;
 /* m-fc-wx (Dinos 17/12/2026, mockup «ναι» 10:07): καιρός για την απόφαση «πάω ή όχι». ΜΟΝΟ εμφάνιση· ο Δείκτης και το «safe» δεν αλλάζουν.
    Κανόνες (κριτικές 3 agents + ChatGPT): βροχή μόνο με πιθανότητα ≥ 30% ΚΑΙ ≥ 0,2 mm/ώρα· ένταση από τη μέγιστη ωριαία (ελαφριά < 2,5 · μέτρια ως 7,6 · δυνατή)·
