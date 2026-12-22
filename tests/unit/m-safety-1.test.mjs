@@ -66,3 +66,9 @@ test('#2 προειδοποίηση και δοκιμή μόνο στην εγκ
   assert.ok(TR.includes("if(!r||r.display!=='granted'){ fail(); return; }"));
   assert.ok(TR.includes('id:DUE_ID+9'));
 });
+test('ChatGPT P1 (β): οι υπενθυμίσεις γράφουν απόλυτη ώρα ειδοποίησης, ποτέ «σε Ν′»· σβήνονται και οι εμφανισμένες· τέλος χωρίς σήμα προειδοποιεί', () => {
+  const i = TR.indexOf('function duePlan(s,on){'), b = TR.slice(i, TR.indexOf('B.tripDuePlan=', i));
+  assert.ok(b.includes("al=hm(s.due+g)") && !/T\('Σε ','In '\)/.test(b));
+  assert.ok(TR.includes('function dueClear(ln){') && TR.includes('DUE_IDS.indexOf(+n.id)>=0'));
+  assert.ok(TR.includes("var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q));") && TR.includes('z.synced===false'));
+});

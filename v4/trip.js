@@ -352,7 +352,10 @@ function back(endAt,merged){
   /* 1.14.48: endAt = πότε τελείωσε πραγματικά, όταν η έξοδος είχε μείνει ανοιχτή */
   var NOW=(typeof endAt==='number'&&endAt>0&&endAt<Date.now())?endAt:Date.now();
   var s=load(); if(!s.active) return; if(NOW<=s.start) NOW=Date.now(); var d=NOW-s.start, sm=summary(s), tk=takeTrack(NOW);
-  s.active=false; save(s); pushTrip(); clearInterval(timer); timer=null; watch(); nativeStop();
+  s.active=false; save(s);
+  /* m-safety-1 (ChatGPT P1): αν το τέλος της εξόδου δεν φτάσει στον server, ο server τη θεωρεί ακόμη ανοιχτή → πες το καθαρά (ξαναστέλνεται μόνο του με το σήμα) */
+  (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); }); })(s);
+  clearInterval(timer); timer=null; watch(); nativeStop();
   /* 27/11/2026: έξοδος κάτω από 20′ χωρίς ψάρια → ερώτηση «Να κρατηθεί;» (πριν πεταγόταν σιωπηλά, μόνο με μήνυμα) */
   var keep=function(){
     var pos=s.last||(s.cond0&&s.cond0.lat!=null?{lat:s.cond0.lat,lon:s.cond0.lon}:null);
@@ -524,17 +527,21 @@ var dueKey='';
 /* ειδοποίηση 15′ πριν: ξαναπρογραμματίζεται όταν αλλάζει η ώρα, σβήνει στο τέλος της εξόδου / μετά από SOS */
 function dueSync(){ var ln=LNp(); if(!ln) return; var s=load(), now=Date.now(), act=!!(s.active&&!s.sosAt), on=act&&alertOn(s)&&chanOk(s) /* m-safety-1 #3: «ειδοποιείται η επαφή» μόνο αν υπάρχει κανάλι που στέλνει ο server (πριν το έγραφε και για επαφή μόνο με τηλέφωνο) */,
     plan=act?duePlan(s,on).filter(function(n){ return n.at>now+30000; }):[], k=plan.length?s.id+'|'+s.due+'|'+(on?1:0)+'|'+B.LANG+'|'+plan.length:'';
-  if(k===dueKey) return; dueKey=k; var c=ln.cancel({notifications:DUE_IDS.map(function(i){ return {id:i}; })}); if(c&&c.catch) c.catch(function(){}); if(!plan.length) return;
+  if(k===dueKey) return; dueKey=k; var c=ln.cancel({notifications:DUE_IDS.map(function(i){ return {id:i}; })}); if(c&&c.catch) c.catch(function(){}); dueClear(ln); if(!plan.length) return;
   var ty={id:'ALK_DUE',actions:[{id:'back',title:T('Γύρισα','I am back'),foreground:true},{id:'ext30',title:'+30′ → '+hm(s.due+30*60000),foreground:true},{id:'ext60',title:T('+1 ώρα → ','+1 hour → ')+hm(s.due+60*60000),foreground:true}]};
   (B.lnTypes?B.lnTypes('ALK_DUE',ty):Promise.resolve()).then(function(){ return ln.schedule({notifications:plan.map(function(n){ return {id:n.id,title:n.title,body:n.body,
     schedule:{at:new Date(n.at),allowWhileIdle:true},channelId:'alkyon',smallIcon:'ic_stat_alkyon',iconColor:'#FF7A4D',actionTypeId:'ALK_DUE',extra:{alkDue:1,id:s.id,due:s.due}}; })}); })
     .catch(function(){ dueKey=''; }); }
 /* m-safety-1 #3: υπενθυμίσεις επιστροφής. Τ−15′ και Τ πάντα· στο ⅓ και στα ⅔ του περιθωρίου (5′, 10′) μόνο όταν η επαφή όντως θα ειδοποιηθεί. Καθαρή συνάρτηση, για test. */
 var DUE_IDS=[DUE_ID,DUE_ID+1,DUE_ID+2,DUE_ID+3], DUE_GRACE=15*60000;
-function duePlan(s,on){ var w=who(s), tail=on?'':T(' Δεν ειδοποιείται κανείς αυτόματα.',' Nobody is alerted automatically.'), g=DUE_GRACE, m=function(x){ return Math.round(x/60000); };
-  var out=[{id:DUE_IDS[0],at:s.due-DUE_LEAD,title:T('Επιστροφή στις ','Back at ')+hm(s.due)+T(';','?'),body:T('Μένουν 15 λεπτά. ','15 minutes left. ')+(on?T('Αλλιώς ειδοποιείται ','Otherwise ')+who(s)+T('.',' is alerted.'):T('Πάτα παρατεταμένα για παράταση.','Long-press to extend.'))},
-    {id:DUE_IDS[1],at:s.due,title:T('Ώρα επιστροφής ','Return time ')+hm(s.due)+T('. Γύρισες;','. Are you back?'),body:(on?T('Σε ','In ')+m(g)+T('′ ειδοποιείται ','′ ')+w+T('.',' is alerted.'):T('Πάτα «Γύρισα» ή δώσε παράταση.','Tap “I am back” or extend.')+tail)}];
-  if(on) [1,2].forEach(function(i){ var left=m(g-g*i/3); out.push({id:DUE_IDS[1+i],at:s.due+g*i/3,title:T('Πέρασαν ','')+m(g*i/3)+T('′ από την ώρα επιστροφής','′ past your return time'),body:T('Σε ','In ')+left+T('′ ειδοποιείται ','′ ')+w+T('. Πάτα «Γύρισα» ή δώσε παράταση.',' is alerted. Tap “I am back” or extend.')}); });
+/* κριτική ChatGPT (P1): και οι ήδη εμφανισμένες υπενθυμίσεις φεύγουν όταν αλλάξει η ώρα ή τελειώσει η έξοδος (τα κουμπιά τους δεν ισχύουν πια) */
+function dueClear(ln){ try{ if(!ln.getDeliveredNotifications||!ln.removeDeliveredNotifications) return; ln.getDeliveredNotifications().then(function(r){ var mine=((r&&r.notifications)||[]).filter(function(n){ return DUE_IDS.indexOf(+n.id)>=0; }); if(mine.length) return ln.removeDeliveredNotifications({notifications:mine}); }).catch(function(){}); }catch(e){} }
+function duePlan(s,on){ var w=who(s), g=DUE_GRACE, al=hm(s.due+g), tail=on?'':T(' Δεν ειδοποιείται κανείς αυτόματα.',' Nobody is alerted automatically.');
+  /* κριτική ChatGPT (P1): μια ειδοποίηση μπορεί να φτάσει αργά (Doze, εξοικονόμηση μπαταρίας) → παντού απόλυτες ώρες, ποτέ «σε Ν′» */
+  var at=T('Στις ','At ')+al+T(' ειδοποιείται ',' ')+w+(EN?' is alerted.':'.');
+  var out=[{id:DUE_IDS[0],at:s.due-DUE_LEAD,title:T('Επιστροφή στις ','Back at ')+hm(s.due)+T(';','?'),body:on?at+T(' Πάτα παρατεταμένα για παράταση.',' Long-press to extend.'):T('Πάτα παρατεταμένα για παράταση.','Long-press to extend.')+tail},
+    {id:DUE_IDS[1],at:s.due,title:T('Ώρα επιστροφής ','Return time ')+hm(s.due)+T('. Γύρισες;','. Are you back?'),body:on?at+T(' Πάτα «Γύρισα» ή δώσε παράταση.',' Tap “I am back” or extend.'):T('Πάτα «Γύρισα» ή δώσε παράταση.','Tap “I am back” or extend.')+tail}];
+  if(on) [1,2].forEach(function(i){ out.push({id:DUE_IDS[1+i],at:s.due+g*i/3,title:T('Πέρασε η ώρα επιστροφής ','Past your return time ')+hm(s.due),body:at+T(' Πάτα «Γύρισα» ή δώσε παράταση.',' Tap “I am back” or extend.')}); });
   return out; }
 B.tripDuePlan=function(s,on){ return duePlan(s,on); };
 (function(){ var ln=LNp(); if(!ln||!ln.addListener) return; try{ ln.addListener('localNotificationActionPerformed',function(a){ var x=a&&a.notification&&a.notification.extra; if(!x||!x.alkDue) return; var s=load(); if(!s.active||s.id!==x.id) return;
@@ -650,7 +657,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   function nfTest(){ var ln=LNp(); if(!ln) return; var fail=function(){ nfSt='off'; scPaint(); B.toast(T('Οι ειδοποιήσεις είναι κλειστές. Άνοιξέ τες από τις Ρυθμίσεις του κινητού › Alkyon › Ειδοποιήσεις.','Notifications are off. Turn them on in phone Settings › Alkyon › Notifications.'),7000); };
     (ln.requestPermissions?ln.requestPermissions():Promise.resolve({display:'granted'})).then(function(r){ if(!r||r.display!=='granted'){ fail(); return; } nfSt='on'; scPaint();
       return ln.schedule({notifications:[{id:DUE_ID+9,title:T('Δοκιμή Alkyon','Alkyon test'),body:T('Έτσι θα έρθει η υπενθύμιση επιστροφής.','This is how the return reminder will arrive.'),schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},channelId:'alkyon',smallIcon:'ic_stat_alkyon',iconColor:'#FF7A4D'}]})
-        .then(function(){ B.toast(T('Δοκιμή σε 5″. Κλείδωσε την οθόνη τώρα.','Test in 5″. Lock the screen now.'),6000); }); }).catch(fail); }
+        .then(function(){ B.toast(T('Η δοκιμή προγραμματίστηκε για σε 5″. Κλείδωσε την οθόνη τώρα.','Test scheduled in 5″. Lock the screen now.'),6000); }); }).catch(fail); }
   function scPaint(){ var nm=d.name||T('η επαφή σου','your contact'), cl=contactLine(d), lines=[];
     scSw.hidden=!(logged&&c); scSw.querySelector('.tscswl').textContent=T('Ειδοποίηση επαφής: ','Alert contact: ')+nm;
     if(!logged){ lines.push(h('small',{text:cl.t})); }
