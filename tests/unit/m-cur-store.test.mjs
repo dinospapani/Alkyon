@@ -55,8 +55,11 @@ J([S.data_key('2026-12-22','med2d-cy',fp,'nc'),S.seen_key('2026-12-22','med2d-cy
 
 test('σημεία Open-Meteo: 26 Κύπρου + 9 ανά radar, μοναδικά ονόματα, όλα τα κυπριακά μέσα στο κουτί· επίπεδα βάθους τα πιο κοντινά στους στόχους', () => {
   const r = py(`p=S.om_points(); cy=[x for x in p if not x[0].split('-')[0] in ('MALTA','TIRLIG','EBRO')]; b=C.BOX
-J([len(p),len(cy),len({x[0] for x in p}),all(b[0]<=x[2]<=b[2] and b[1]<=x[1]<=b[3] for x in cy),S.nearest_levels([1.0,10.5,29.9,51.4,97.0],(10,30,50)),S.nearest_levels([10.5,19.4],(10,30,50)),S.nearest_levels([],(10,))])`);
-  assert.deepEqual(r, [53, 26, 53, true, [1, 2, 3], [0, 1], []]);
+J([len(p),len(cy),len({x[0] for x in p}),all(b[0]<=x[2]<=b[2] and b[1]<=x[1]<=b[3] for x in cy),S.nearest_levels([1.0,10.5,29.9,51.4,97.0],(10,30,50)),bad(lambda:S.nearest_levels([10.5,19.4],(10,30,50))),bad(lambda:S.nearest_levels([],(10,))),bad(lambda:S.nearest_levels([10.0],(9,11))),
+ S.pick3d([1.02,3.2,13.32,16.27,19.4]),bad(lambda:S.pick3d([1.02,3.2,13.32])),bad(lambda:S.pick3d([5.0,13.32,16.27])),bad(lambda:S.pick3d([1.02,8.0,16.27])),
+ all(w[0]<=S.RADAR_C[k][1]-1.0 and w[2]>=S.RADAR_C[k][1]+1.0 and w[1]<=S.RADAR_C[k][0]-0.9 and w[3]>=S.RADAR_C[k][0]+0.9 for k,w in S.WINDOWS.items() if k!='cy')])`);
+  assert.deepEqual(r, [53, 26, 53, true, [1, 2, 3], 'δεν υπάρχει δικό του επίπεδο βάθους κοντά στα 30 m', 'δεν υπάρχει δικό του επίπεδο βάθους κοντά στα 10 m', 'δεν υπάρχει δικό του επίπεδο βάθους κοντά στα 11 m',
+    [0, 2, 3], 'τα επίπεδα γύρω από τα 15.0 m δεν είναι αυτά που περιμένουμε', 'τα επίπεδα γύρω από τα 15.0 m δεν είναι αυτά που περιμένουμε', 'τα επίπεδα γύρω από τα 15.0 m δεν είναι αυτά που περιμένουμε', true]);
 });
 
 test('Open-Meteo: το αποτύπωμα δεν αλλάζει με τον χρόνο υπολογισμού της απάντησης, αλλάζει με μία τιμή· ίδια bytes για ίδιο περιεχόμενο· λάθος πλήθος σημείων σταματά', () => {
@@ -100,6 +103,10 @@ m,rc=S.publish(p,RD,r,NOW); s=m['sources']; md=S.summarize(m,'τ')
 J([rc,m['complete'],{k:[s[k]['status'],s[k]['stored']] for k in sorted(s)},s['med2d-cy']['error'],sorted(k.split('/')[1] for k in r.o),'SECRETVALUE' in json.dumps(m,ensure_ascii=False)+md,'**FAILED**' in md and '**EMPTY**' in md and 'πλήρης: ΟΧΙ' in md])`);
   assert.deepEqual(r, [1, false, { 'med2d-cy': ['FAILED', 'no'], 'med3d-cy': ['FAILED', 'no'], 'om-cur': ['OK', 'new'], 'smoc-cy': ['EMPTY', 'no'] },
     'ανέβασμα: RuntimeError', ['data', 'manifest', 'seen'], false, true]);
+  // το «το είδα» απέτυχε ΑΦΟΥ ανέβηκαν τα δεδομένα: η πηγή λέει «new» (είναι στον κάδο), με seen_error, και η εκτέλεση βγαίνει κόκκινη
+  const q = py(`r=R2(fail=('/seen/',)); m,rc=S.publish(mk(('om-cur',)),RD,r,NOW); s=m['sources']['om-cur']
+J([rc,s['status'],s['stored'],s['seen_error'],m['complete'],sorted(k.split('/')[1] for k in r.o)])`);
+  assert.deepEqual(q, [1, 'OK', 'new', 'το είδα: RuntimeError', false, ['data', 'manifest']]);
 });
 
 test('publish ΔΕΝ εμπιστεύεται το plan: ξένο κλειδί, διαδρομή, μέγεθος, αποτύπωμα, ταυτότητα → δεν ανεβαίνει ΤΙΠΟΤΑ', () => {
@@ -111,9 +118,15 @@ s=lambda p: p['sources']['med2d-cy']
 J([t(lambda p: s(p).update(key='v1/data/2026-12-22/../../x')), t(lambda p: s(p).update(key='alkyon-depth/x.nc')), t(lambda p: s(p).update(file='../plan.json')),
  t(lambda p: s(p).update(file='om-cur.json.gz')), t(lambda p: s(p).update(bytes=S.MAX_BYTES+1)), t(lambda p: s(p).update(data_fingerprint='zz')),
  t(lambda p: p['run'].update(id='x/../y')), t(lambda p: p['run'].update(day='2026-12-23')), t(lambda p: p.update(schema='άλλο')),
- t(lambda p: p['sources'].update({'Bad Name':{'status':'OK'}})), t(lambda p: s(p).update(status='MAYBE')), t(lambda p: p['sources'].update({('s%02d'%i):{'status':'EMPTY'} for i in range(60)}))])`);
+ t(lambda p: p['sources'].update({'Bad Name':{'status':'OK'}})), t(lambda p: p['run'].update(id=p['run']['id']+'\\n')), t(lambda p: s(p).update(data_fingerprint=s(p)['data_fingerprint']+'\\n')),
+ t(lambda p: p['run'].update(id='٢٠٢٦١٢٢٢T133000Z-777-1')), t(lambda p: p['run'].update(extra='x')), t(lambda p: p['run'].update(utc='2026-12-22T13:30:00Z\\n::error::x')),
+ t(lambda p: p['sources'].update({'smoc-cy':{'status':'EMPTY','bytes':'12'}})), t(lambda p: p['sources'].update({'smoc-cy':{'status':'EMPTY','meta':'x'}})), t(lambda p: p.update(notes=[{'a':1}])), t(lambda p: s(p).update(status='MAYBE')), t(lambda p: p['sources'].update({('s%02d'%i):{'status':'EMPTY'} for i in range(60)}))])`);
   for (const x of r) { assert.match(x[0], /^plan: /); assert.equal(x[1], 0); }
-  assert.match(SRC, /check_plan\(plan\)\s+# πριν ανοίξει οποιαδήποτε σύνδεση με τον κάδο/);
+  assert.match(SRC, /check_plan\(plan, now, gh_run\)\s+# πριν ανοίξει οποιαδήποτε σύνδεση με τον κάδο/);
+  // μέρα μακριά από το σήμερα, ή ταυτότητα άλλης εκτέλεσης: τίποτα
+  const d = py(`r=R2(); J([bad(lambda:S.publish(mk(),RD,r,NOW+dt.timedelta(days=2))),bad(lambda:S.publish(mk(),RD,r,NOW-dt.timedelta(days=3))),bad(lambda:S.publish(mk(),RD,r,NOW,'778')),S.publish(mk(),RD,r,NOW+dt.timedelta(hours=11),'777')[1],
+ S.cell('a|b\\n::error::x \`y\`',50)])`);
+  assert.deepEqual(d, ['plan: η μέρα δεν είναι η σημερινή', 'plan: η μέρα δεν είναι η σημερινή', 'plan: η ταυτότητα δεν είναι αυτής της εκτέλεσης', 0, 'a b  error x  y ']);
 });
 
 test('--dry: δεν μιλά με κανέναν και δεν θέλει κλειδί· μυστικά του κάδου σβήνονται από κάθε κείμενο· χωρίς στοιχεία ο κάδος δεν ανοίγει', () => {
@@ -131,8 +144,12 @@ test('workflow: το «fetch» δεν βλέπει τον κάδο, το «publi
   assert.match(p, /secrets\.R2_CUR_ACCESS_KEY_ID/); assert.match(p, /secrets\.R2_CUR_SECRET_ACCESS_KEY/); assert.doesNotMatch(p, /secrets\.R2_ACCESS_KEY_ID|secrets\.R2_SECRET_ACCESS_KEY/);
   const up = p.slice(p.indexOf('- name: Ανέβασμα στον κάδο'), p.indexOf('- name: Σύνοψη αποθήκευσης'));
   assert.match(up, /if: inputs\.mode == 'write'/); assert.equal((up.match(/secrets\./g) || []).length, 3);
-  assert.match(p.slice(p.indexOf('- name: Έλεγχος χωρίς ανέβασμα'), p.indexOf('- name: Εργαλείο κάδου')), /if: inputs\.mode == 'dry'\n\s+run: python3 tools\/cur_store\.py publish --stage stage --dry\n/);
-  assert.match(p, /needs: fetch/); assert.match(p, /persist-credentials: false/); assert.match(p, /boto3==1\.45\.6/);
+  assert.match(p.slice(p.indexOf('- name: Έλεγχος χωρίς ανέβασμα'), p.indexOf('- name: Εργαλείο κάδου')), /if: inputs\.mode == 'dry'\n\s+run: python3 tools\/cur_store\.py publish --stage stage --out pub --dry\n/);
+  assert.match(p, /needs: fetch/); assert.match(p, /persist-credentials: false/);
+  assert.match(p, /pip install --quiet --require-hashes --only-binary :all: -r tools\/cur-store-requirements\.txt/); assert.doesNotMatch(p, /pip install(?!.*--require-hashes)/);
+  const req = fs.readFileSync(path.join(ROOT, 'tools/cur-store-requirements.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
+  assert.ok(req.length >= 5 && req.some(l => l.startsWith('boto3==1.45.6 '))); for (const l of req) assert.match(l, /^[a-z0-9-]+==[0-9.]+ --hash=sha256:[0-9a-f]{64}   # \S+-none-any\.whl$/);
+  assert.match(p, /publish --stage stage --out pub\n/); assert.match(p, /cat pub\/publish\.md/); assert.doesNotMatch(p, /cat stage\//);
   for (const j of [f, p]) assert.match(j, /if: github\.ref == 'refs\/heads\/main' && \(inputs\.mode == 'dry' \|\| inputs\.mode == 'write'\)/);
   assert.match(pr, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'probe'/);
   assert.match(WF, /mode:\n[\s\S]*?type: choice\n\s+default: probe\n\s+options:\n\s+- probe\n\s+- dry\n\s+- write\n/);
@@ -152,13 +169,57 @@ def src(p, unit='m s-1'):
             a=np.arange(48,dtype='f8').reshape(3,4,2,2)*0.0123-0.2+k; a[:,:,0,0]=np.nan; a[2]=np.nan; v[:]=np.ma.masked_invalid(a)
         nc.bulletin_date='20261222'
 with tempfile.TemporaryDirectory() as tmp:
-    src(tmp+'/s.nc'); m=S.pack_grid(tmp+'/s.nc',tmp+'/d.nc','ds',('uo','vo'),C.levels_for); m2=S.pack_grid(tmp+'/s.nc',tmp+'/d2.nc','ds',('uo','vo'),C.levels_for)
+    src(tmp+'/s.nc'); m=S.pack_grid(tmp+'/s.nc',tmp+'/d.nc','ds',('uo','vo'),S.pick3d); m2=S.pack_grid(tmp+'/s.nc',tmp+'/d2.nc','ds',('uo','vo'),S.pick3d)
     a=netCDF4.Dataset(tmp+'/s.nc'); b=netCDF4.Dataset(tmp+'/d.nc')
     x=np.ma.filled(a['vo'][:].astype('f8'),np.nan)[:,[0,2,3]]; y=np.ma.filled(b['vo'][:].astype('f8'),np.nan)
     b.set_auto_maskandscale(False); raw=b['uo'][:]
     src(tmp+'/u.nc','knots')
     J([x.shape==y.shape,bool((np.isnan(x)==np.isnan(y)).all()),float(np.nanmax(np.abs(x-y)))<=0.000501,m['depths'],m['hours'],m['hours_with_values'],m['last_with_values'],m['sea_cells'],
        str(raw.dtype),int(raw[2].max()),int((raw==0).sum()),m['data_fingerprint']==m2['data_fingerprint'],open(tmp+'/d.nc','rb').read()==open(tmp+'/d2.nc','rb').read(),
-       m['time_first'],b.time_convention,bad(lambda:S.pack_grid(tmp+'/u.nc',tmp+'/x.nc','ds',('uo','vo'),None))])`);
-  assert.deepEqual(r, [true, true, true, [1.02, 13.32, 16.27], 3, 2, '2026-12-22T01:00:00Z', 3, 'int16', -32768, 0, true, true, '2026-12-22T00:00:00Z', 'UNCONFIRMED', "άγνωστη μονάδα ταχύτητας: 'knots'"]);
+       m['time_first'],b.time_convention,bad(lambda:S.pack_grid(tmp+'/u.nc',tmp+'/x.nc','ds',('uo','vo'),None)),
+       bad(lambda:S.pack_grid(tmp+'/s.nc',tmp+'/x.nc','ds',('uo','vo','utide'),None)),list(m['day_digest'])==['2026-12-22'],len(m['day_digest']['2026-12-22'])])`);
+  assert.deepEqual(r, [true, true, true, [1.02, 13.32, 16.27], 3, 2, '2026-12-22T01:00:00Z', 3, 'int16', -32768, 0, true, true, '2026-12-22T00:00:00Z', 'UNCONFIRMED', "άγνωστη μονάδα ταχύτητας: 'knots'", 'λείπουν μεταβλητές: utide', true, 16]);
+  // επιφανειακό αρχείο ΧΩΡΙΣ διάσταση βάθους (έτσι έρχεται το 2D): ίδιος κανόνας, κανένα επίπεδο
+  const q = py(`import tempfile, numpy as np, netCDF4
+with tempfile.TemporaryDirectory() as tmp:
+    with netCDF4.Dataset(tmp+'/s.nc','w') as nc:
+        for d,n in (('time',26),('latitude',2),('longitude',3)): nc.createDimension(d,n)
+        tv=nc.createVariable('time','f8',('time',)); tv.units='hours since 2026-12-22 00:00:00'; tv[:]=list(range(26))
+        nc.createVariable('latitude','f4',('latitude',))[:]=[34.0,34.5]; nc.createVariable('longitude','f4',('longitude',))[:]=[33.0,33.5,34.0]
+        for n in ('uo','vo'):
+            v=nc.createVariable(n,'f4',('time','latitude','longitude'),fill_value=1e20); v.units='m s-1'; a=np.full((26,2,3),0.25); a[:,0,0]=np.nan; a[25]=0.5; v[:]=np.ma.masked_invalid(a)
+    m=S.pack_grid(tmp+'/s.nc',tmp+'/d.nc','ds2d',('uo','vo'),None); b=netCDF4.Dataset(tmp+'/d.nc')
+    J([m['depths'],m['dims'],list(b['uo'].dimensions),m['hours_with_values'],m['sea_cells'],sorted(m['day_digest']),float(b['uo'][0,1,1]),bool(np.ma.is_masked(b['uo'][0,0,0])),
+       str(netCDF4.num2date(b['time'][25],b['time'].units))])`);
+  assert.deepEqual(q, [[], { time: 26, depth: 0, lat: 2, lon: 3 }, ['time', 'latitude', 'longitude'], 26, 6, ['2026-12-22', '2026-12-23'], 0.25, true, '2026-12-23 01:00:00']);
+});
+
+test('ο πραγματικός πελάτης του κάδου (μόνο όπου υπάρχει boto3): στέλνει ΠΑΝΤΑ «μόνο αν δεν υπάρχει»· 412 = υπάρχει ήδη· 404 = δεν υπάρχει· άλλο σφάλμα ανεβαίνει', (t) => {
+  if (spawnSync('python3', ['-c', 'import boto3']).status !== 0) { t.skip('χωρίς boto3 εδώ (CI): τρέχει μόνο τοπικά'); return; }
+  const r = py(`from botocore.stub import Stubber
+import base64, hashlib
+e={'CLOUDFLARE_ACCOUNT_ID':'0123456789abcdef0123456789abcdef','R2_CUR_ACCESS_KEY_ID':'AKIDSECRET1','R2_CUR_SECRET_ACCESS_KEY':'R2SECRETVALUE2'}
+c=S.R2(e); st=Stubber(c.c); body=b'abc'; md5=base64.b64encode(hashlib.md5(body).digest()).decode()
+exp={'Bucket':'alkyon-cur-fc','Key':'v1/data/2026-12-22/x.nc','Body':body,'Metadata':{'fp':'f'},'IfNoneMatch':'*','ContentMD5':md5,'ContentType':'application/octet-stream'}
+st.add_response('put_object',{},exp); st.add_client_error('put_object',service_error_code='PreconditionFailed',http_status_code=412,expected_params=exp)
+st.add_client_error('put_object',service_error_code='AccessDenied',http_status_code=403,expected_params=exp)
+st.add_response('head_object',{'Metadata':{'FP':'f','Sha256':'s'}},{'Bucket':'alkyon-cur-fc','Key':'k'}); st.add_client_error('head_object',service_error_code='404',http_status_code=404)
+st.activate(); a=c.put_new(exp['Key'],body,{'fp':'f'}); b=c.put_new(exp['Key'],body,{'fp':'f'})
+try: c.put_new(exp['Key'],body,{'fp':'f'}); d='δέχτηκε'
+except Exception as x: d=S.pub_err(x,'ανέβασμα')
+J([a,b,d,c.head('k'),c.head('k2'),c.c.meta.endpoint_url,'AKIDSECRET1' in d or 'R2SECRETVALUE2' in d,[m for m in dir(c) if not m.startswith('_')]])`);
+  assert.deepEqual(r, [true, false, 'ανέβασμα: κάδος 403 AccessDenied', { fp: 'f', sha256: 's' }, null, 'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com', false, ['c', 'dry', 'get', 'head', 'put_new']]);
+});
+
+test('φάκελος από το άλλο job: σύνδεσμος, υποφάκελος, άγνωστο αρχείο ή τεράστιο plan.json → δεν διαβάζεται τίποτα', () => {
+  const r = py(`import tempfile
+def t(f):
+    with tempfile.TemporaryDirectory() as d:
+        open(d+'/plan.json','w').write(json.dumps(mk())); open(d+'/med2d-cy.nc','wb').write(b'x'); open(d+'/summary.md','w').write('x'); f(d)
+        return bad(lambda:S.load_stage(d)) if True else None
+ok=t(lambda d: None)
+J([isinstance(ok,str) and ok=='δέχτηκε', t(lambda d: os.symlink('/etc/passwd',d+'/om-cur.json.gz')), t(lambda d: os.mkdir(d+'/sub')), t(lambda d: open(d+'/evil.py','w').write('x')),
+ t(lambda d: open(d+'/publish.md','w').write('x')), t(lambda d: open(d+'/plan.json','w').write(' '*(S.PLAN_MAX+1))), t(lambda d: os.remove(d+'/plan.json'))])`);
+  assert.deepEqual(r, [true, 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε',
+    'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'λείπει το plan.json ή είναι πολύ μεγάλο', 'λείπει το plan.json ή είναι πολύ μεγάλο']);
 });

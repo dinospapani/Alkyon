@@ -166,11 +166,11 @@ jobs:
 
       - name: Έλεγχος χωρίς ανέβασμα (dry · κανένα κλειδί)
         if: inputs.mode == 'dry'
-        run: python3 tools/cur_store.py publish --stage stage --dry
+        run: python3 tools/cur_store.py publish --stage stage --out pub --dry
 
       - name: Εργαλείο κάδου (καρφωμένη έκδοση)
         if: inputs.mode == 'write'
-        run: pip install --quiet boto3==1.45.6
+        run: pip install --quiet --require-hashes --only-binary :all: -r tools/cur-store-requirements.txt
 
       - name: Ανέβασμα στον κάδο (μόνο αν δεν υπάρχει· βλέπει μόνο το κλειδί του κάδου)
         if: inputs.mode == 'write'
@@ -182,9 +182,9 @@ jobs:
           if [ -z "$R2_CUR_ACCESS_KEY_ID" ] || [ -z "$R2_CUR_SECRET_ACCESS_KEY" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Λείπουν τα secrets του κάδου (R2_CUR_ACCESS_KEY_ID, R2_CUR_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID)"; exit 1
           fi
-          python3 tools/cur_store.py publish --stage stage
+          python3 tools/cur_store.py publish --stage stage --out pub
 
       - name: Σύνοψη αποθήκευσης
         if: always()
         run: |
-          if [ -s stage/publish.md ]; then cat stage/publish.md >> "$GITHUB_STEP_SUMMARY"; else echo "Η αποθήκευση δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -s pub/publish.md ]; then cat pub/publish.md >> "$GITHUB_STEP_SUMMARY"; else echo "Η αποθήκευση δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
