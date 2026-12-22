@@ -5,6 +5,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 import os from 'node:os'; import { execFileSync } from 'node:child_process';
 import * as V from '../../tools/vf-verify-lib.mjs'; import { loadRows, toText, parseArgs, run } from '../../tools/vf-verify.mjs';
+const R2 = x => Math.round(x * 100) / 100;
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), H = 3600e3, T0 = Date.parse('2026-12-21T00:00:00Z'), iso = t => new Date(t).toISOString();
 
 /* μικρός ψεύτικος κόσμος: 2 σταθμοί ΤΜ, 2 μοντέλα run + 1 προϊόν */
@@ -15,7 +16,7 @@ function world(o = {}) {
   let rid = 0;
   db.run = (model_id, at, { avail = 5, ident = 'exact', status = 'ok' } = {}) => { db.runs.push({ id: ++rid, model_id, run_utc: iso(at), available_utc: avail == null ? null : iso(at + avail * H), ident, status }); return rid; };
   db.series = (run_id, point_id, t0, vals, { v = 1, ver = 1, ret } = {}) => db.fc.push({ run_id, point_id, var: v, ver, t0: iso(t0), step_min: 60, vals, retrieved_utc: iso(ret ?? t0 + 5 * H) });
-  db.ob = (station, t, ws, x = {}) => db.obs.push({ station, t: iso(t), src: x.src || 'DoM', sensor: x.sensor || '', ws: ws == null ? null : Math.round(ws * 10), wd: x.wd ?? 270, wd_vrb: !!x.vrb, wg: x.wg == null ? null : Math.round(x.wg * 10), loc: x.loc === undefined ? 1 : x.loc, hist: x.hist || null });
+  db.ob = (station, t, ws, x = {}) => db.obs.push({ station, t: iso(t), src: x.src || 'DoM', sensor: x.sensor || '', ws: ws == null ? null : Math.round(ws * 10), wd: x.wd ?? 270, wd_vrb: !!x.vrb, wg: x.wg == null ? null : Math.round(x.wg * 10), loc: x.loc === undefined ? 1 : x.loc, hist: x.hist || null, retrieved_utc: x.ret === null ? null : iso(x.ret ?? t + 12 * 60e3), updated_utc: x.upd ? iso(x.upd) : null });
   return db;
 }
 const hours = n => Array.from({ length: n }, (_, i) => i);
@@ -65,11 +66,21 @@ test('Πίνακας Β, τυχαίος κόσμος με πολλές εκδό�
   assert.ok(n > 400, 'το test όντως έβγαλε ζεύγη (' + n + ')'); assert.ok(older > 50, 'και σε πολλά από αυτά υπήρχε νεότερο run που ΔΕΝ έπρεπε να χρησιμοποιηθεί (' + older + ')');
 });
 
-test('Persistence: η μέτρηση της ώρας απόφασης, ποτέ μέτρηση μετά το D', () => {
-  const db = world(), T = T0 + 10 * H, D = T - 2 * H; db.ob('S1', T, 20); db.ob('S1', D + 5 * 60e3, 99); db.ob('S1', D - 5 * 60e3, 7);
-  const p = V.buildPairs(db).P.find(x => x.T === T && x.bin === 0); assert.equal(p.f, 7, 'η μέτρηση 5′ ΜΕΤΑ το D δεν χρησιμοποιείται'); assert.equal(p.o, 20);
-  assert.equal(V.obsBefore([{ t: D - 30 * 60e3, ws: 1 }], D, 10), null, 'μέτρηση παλαιότερη από την ανοχή δεν μετρά ως «τώρα»');
-  const pm = V.buildPairs(db, { obsMode: 'mean' }).P.find(x => x.T === T && x.bin === 0); assert.equal(pm.f, 7, 'και με ωριαίο μέσο: μόνο μετρήσεις ως το D');
+test('Persistence: μόνο ό,τι ΕΙΧΑΜΕ ΠΑΡΑΛΑΒΕΙ ως την ώρα απόφασης, με την τιμή που ξέραμε τότε· το «ιδανικό» κρατιέται χωριστά', () => {
+  const db = world(), T = T0 + 10 * H, D = T - 2 * H; db.ob('S1', T, 20);
+  db.ob('S1', D + 5 * 60e3, 99); db.ob('S1', D, 15, { ret: D + 60 * 60e3 }); db.ob('S1', D - 20 * 60e3, 7, { ret: D - 5 * 60e3 });
+  const x = V.buildPairs(db), op = x.P.op.find(q => q.T === T && q.bin === 0), id = x.P.ideal.find(q => q.T === T && q.bin === 0);
+  assert.equal(op.f, 7, 'η μέτρηση των 08:00 παραλήφθηκε 09:00 → στις 08:00 ξέραμε μόνο αυτή των 07:40'); assert.equal(op.o, 20); assert.equal(R2(op.age), 0.33);
+  assert.equal(id.f, 15, 'ιδανικό: η μέτρηση της ώρας D σαν να ήταν αμέσως διαθέσιμη· ποτέ μέτρηση ΜΕΤΑ το D');
+  /* διορθωμένο δελτίο μετά το D: μετρά η τιμή που ήταν ενεργή στο D */
+  const o = { t: D - 10 * 60e3, ws: 12, ret: D - 5 * 60e3, upd: D + 30 * 60e3, was: [{ from: D - 5 * 60e3, until: D + 30 * 60e3, ws: 8 }] };
+  assert.equal(V.knownWs(o, D), 8); assert.equal(V.knownWs(o, D + H), 12); assert.equal(V.knownWs(o, D - H), null); assert.equal(V.knownWs({ ...o, was: [] }, D), null, 'διορθώθηκε μετά το D και δεν ξέρουμε τι ίσχυε → δεν χρησιμοποιείται');
+  assert.equal(V.knownWs({ t: D, ws: 5, ret: null, upd: null, was: [] }, D + H), null, 'χωρίς ώρα παραλαβής δεν υποθέτουμε ότι την είχαμε');
+  assert.equal(V.obsKnown([{ t: D - 3 * H, ws: 1, ret: D - 3 * H, upd: null, was: [] }], D), null, 'μέτρηση παλαιότερη από 2 ώρες δεν είναι «τώρα»'); assert.equal(V.obsBefore([{ t: D - 30 * 60e3, ws: 1 }], D, 10), null);
+  const dn = world(); dn.ob('S1', T, 20); dn.ob('S1', D, 15, { ret: null }); assert.equal(V.buildPairs(dn).P.op.length, 0); assert.ok(V.buildPairs(dn).P.ideal.length > 0);
+  const hist = [{ applied: true, ws: 80, from: iso(D - 5 * 60e3), until: iso(D + 30 * 60e3) }, { applied: false, amb: false, ws: 999 }], dc = world(); dc.ob('S1', T, 20); dc.ob('S1', D - 10 * 60e3, 12, { ret: D - 5 * 60e3, upd: D + 30 * 60e3, hist });
+  assert.equal(V.buildPairs(dc).P.op.find(q => q.T === T && q.bin === 0).f, 8, 'από την εξαγωγή ως το ζεύγος: η τιμή πριν από τη διόρθωση');
+  const pm = V.buildPairs(db, { obsMode: 'mean' }).P.ideal.find(q => q.T === T && q.bin === 0); assert.equal(pm.f, 11, 'με ωριαίο μέσο: μόνο μετρήσεις ως το D (7 και 15)');
 });
 
 test('Αντιστοίχιση: πλησιέστερη μέτρηση ±10′ (METAR ±20′), διεύθυνση μόνο ≥ 5 kn και όχι VRB, ριπή κενή ≠ 0', () => {
@@ -115,7 +126,8 @@ test('Μετρικά: bias = πρόγνωση − μέτρηση· P95 υποε�
   assert.equal(V.metrics([]).n, 0);
   const st = [{ p: 'a', f: 10, o: 10 }, { p: 'a', f: 10, o: 10 }, { p: 'a', f: 10, o: 10 }, { p: 'b', f: 10, o: 6 }], s = V.metricsByStation(st, 1);
   assert.equal(s.mae, 2, 'κάθε σταθμός ίσο βάρος'); assert.equal(V.metricsByStation(st, 2).mae, 0, 'σταθμός με πολύ λίγα ζεύγη δεν μπαίνει'); assert.equal(V.metricsByStation(st).stations, 0);
-  assert.deepEqual(V.under([{ f: 10, o: 13 }, { f: 10, o: 16 }, { f: 10, o: 9 }, { f: 10, o: 12.9 }]), { n: 4, by3_pct: 50, by5_pct: 25, worst: 6 }); assert.equal(V.metrics([{ f: 10, o: 10 }, { f: 10, o: 10 }, { f: 10, o: 10 }, { f: 10, o: 6 }]).mae, 1);
+  assert.deepEqual(V.under([{ f: 10, o: 13 }, { f: 10, o: 16 }, { f: 10, o: 9 }, { f: 10, o: 12.9 }]), { n: 4, by3_pct: 50, by5_pct: 25, worst: 6 });
+  assert.deepEqual(V.under([{ f: 1.1, o: 4.1 }, { f: 3.2, o: 8.2 }]), { n: 2, by3_pct: 100, by5_pct: 50, worst: 5 }, 'ακριβώς στο όριο μετρά (4,1 − 1,1 είναι 3 κόμβοι, όχι 2,9999…)'); assert.equal(V.metrics([{ f: 10, o: 10 }, { f: 10, o: 10 }, { f: 10, o: 10 }, { f: 10, o: 6 }]).mae, 1);
 });
 
 test('Υπερβάσεις: ώρες, επεισόδια, ανεξάρτητα γεγονότα και μέρες χωριστά· τα επεισόδια ορίζονται από τις μετρήσεις, όχι από το βήμα του μοντέλου', () => {
@@ -126,13 +138,22 @@ test('Υπερβάσεις: ώρες, επεισόδια, ανεξάρτητα �
   assert.deepEqual([e.hit, e.miss, e.fa, e.cn], [1, 5, 1, 0]); assert.equal(e.missed_pct, 83.3); assert.equal(e.false_alarm_pct, 50); assert.equal(e.episodes_missed, 2); assert.equal(e.events_missed, 1); assert.equal(e.strong, false);
   assert.deepEqual(e.top, { p: 0, pct: 83 }); assert.equal(e.err_when_obs, -7);
   /* μοντέλο με βήμα 6 ωρών: οι μετρήσεις δείχνουν ΕΝΑ επεισόδιο 12 ωρών· χωρίς τις μετρήσεις θα έβγαιναν 3 */
-  const th = new Map([[0, new Map(hours(13).map(h => [T0 + h * H, 14]))]]), six = [P(0, 0, 5, 14), P(0, 6, 5, 14), P(0, 12, 5, 14)];
-  assert.equal(V.exceed(six, 11).episodes, 3); assert.equal(V.exceed(six, 11, th).episodes, 1); assert.equal(V.exceed(six, 11, th).events, 1);
+  const th = new Map([[0, new Map(hours(13).map(h => [T0 + h * H, 14]))]]), reg = V.eventRegistry(th, 11), six = [P(0, 0, 5, 14), P(0, 6, 5, 14), P(0, 12, 5, 14)];
+  assert.equal(V.exceed(six, 11).episodes, 3); assert.equal(V.exceed(six, 11, reg).episodes, 1); assert.equal(V.exceed(six, 11, reg).events, 1); assert.equal(V.exceed(six, 11, reg).truth_hours, 13);
+  /* το μητρώο γεγονότων είναι ΙΔΙΟ για όλα τα μοντέλα: σταθμός Α με αέρα 00:00 και 06:00, σταθμός Β 00:00, 03:00, 06:00 = ΕΝΑ γεγονός,
+     είτε το μοντέλο καλύπτει μόνο τον Α είτε και τους δύο */
+  const t2 = new Map([[0, new Map([[T0, 14], [T0 + 6 * H, 14]])], [1, new Map([[T0, 14], [T0 + 3 * H, 14], [T0 + 6 * H, 14]])]]), r2 = V.eventRegistry(t2, 11);
+  assert.deepEqual([r2.hours, r2.episodes, r2.events], [5, 3, 1]); const onlyA = [P(0, 0, 5, 14), P(0, 6, 5, 14)], both = [...onlyA, P(1, 0, 5, 14), P(1, 3, 5, 14), P(1, 6, 5, 14)];
+  assert.equal(V.exceed(onlyA, 11, r2).events, 1); assert.equal(V.exceed(both, 11, r2).events, 1); assert.equal(V.exceed(onlyA, 11, r2).truth_events, 1); assert.equal(V.exceed(onlyA, 11, r2).episodes, 2);
+  /* γεγονός που το μοντέλο δεν είχε καθόλου πρόγνωση = «χωρίς κάλυψη», όχι «δεν έγινε» */
+  const t3 = new Map([[0, new Map([[T0, 14], [T0 + 40 * H, 14]])]]), r3 = V.eventRegistry(t3, 11), e3 = V.exceed([P(0, 0, 12, 14), P(0, 20, 5, 5)], 11, r3);
+  assert.deepEqual([e3.events, e3.truth_events, e3.events_uncovered, e3.events_missed, e3.truth_hours, e3.hours], [1, 2, 1, 0, 2, 1]);
+  assert.deepEqual([V.eventRegistry(new Map([[0, new Map([[T0, 14], [T0 + 3 * H, 14], [T0 + 7 * H, 14]])]]), 11).episodes, V.eventRegistry(new Map(), 11).events], [2, 0], 'κενό ακριβώς 3 ωρών ενώνει, 4 ωρών χωρίζει');
   /* «ισχυρό» μετρά ΓΕΓΟΝΟΤΑ: 30 σταθμοί την ίδια ώρα = 1 γεγονός· 30 χωριστές φορές = 30 */
   assert.equal(V.exceed(hours(30).map(i => P(i, 5, 12, 12)), 11).strong, false); assert.equal(V.exceed(hours(30).map(i => P(i, 5, 12, 12)), 11).episodes, 30);
   const many = hours(30).map(i => P(0, i * 10, 12, 12)); assert.equal(V.exceed(many, 11).strong, true); assert.equal(V.exceed(many, 11).events, 30);
   assert.equal(V.exceed([P(0, 21, 5, 12), P(0, 22, 5, 12)], 11).days, 2, 'μέρες με ώρα Κύπρου (22:00 UTC = επόμενη μέρα)'); assert.equal(V.exceed([P(0, 22, 5, 12), P(0, 23, 5, 12)], 11).days, 1);
-  assert.equal(V.exceed([], 11).hours, 0); assert.equal(V.exceed([P(0, 1, 5, 5)], 11).top, null);
+  assert.equal(V.exceed([], 11).hours, 0); assert.equal(V.exceed([P(0, 1, 5, 5)], 11).top, null); assert.equal(V.exceed([P(0, 1, 5, 12), P(0, 1, 20, 12)], 11).err_when_obs, -7, 'δύο ζεύγη για την ίδια ώρα (ανακατεμένοι ορίζοντες): μετρά το πρώτο· γι\' αυτό η αναφορά δίνει κάθε ορίζοντα χωριστά');
 });
 
 test('Ίδιο δείγμα: η σύγκριση κρατά μόνο ό,τι έχουν ΟΛΑ τα μοντέλα· η διαθεσιμότητα μετριέται απέναντι στις ΜΕΤΡΗΣΕΙΣ, ανά ζώνη', () => {
@@ -152,6 +173,11 @@ test('Ετυμηγορία: μέρες του ΚΟΙΝΟΥ δείγματος· 
   assert.ok(v.boots.every(x => x.reps >= 20 / (0.05 / 28)), 'οι επαναλήψεις ανεβαίνουν ώστε το άκρο να μην είναι η ακραία επανάληψη (' + v.boots[0].reps + ')');
   assert.equal(V.verdict(b, a, { n: 300 }).verdict, 'b'); assert.deepEqual(V.verdict(a, b, { n: 300, seed: 5 }), V.verdict(a, b, { n: 300, seed: 5 }));
   const [c, d] = mk(24 * 30, 1, 1.2); assert.equal(V.verdict(c, d, { n: 300 }).verdict, 'equivalent', 'διαφορά 0,2 kn: όχι πρακτικά σημαντική');
+  /* ακριβώς κάτω από το όριο: 0,4997 kn στρογγυλεύεται σε 0,500 στην οθόνη, αλλά η ετυμηγορία κρίνεται με πλήρη ακρίβεια */
+  const ea = [], eb = []; for (let h = 0; h < 24 * 30; h++) { const T = T0 + h * H; ea.push({ s: h, T, f: 10.2, o: 10 }); eb.push({ s: h, T, f: 10.6997, o: 10 }); }
+  const vb = V.verdict(ea, eb, { n: 300 }); assert.equal(vb.boots[0].diff, -0.5); assert.ok(Math.abs(vb.boots[0].raw.diff) < 0.5); assert.notEqual(vb.verdict, 'a', 'διαφορά 0,4997: ΟΧΙ «καλύτερο»');
+  eb.forEach(x => { x.f = 10.7003; }); assert.equal(V.verdict(ea, eb, { n: 300 }).verdict, 'a');
+  assert.deepEqual(V.bootDiff(a, b, { blockH: 24 }), V.bootDiff([...a].reverse(), [...b].sort(() => 0.5 - rnd()), { blockH: 24 }), 'η σειρά των γραμμών της εξαγωγής δεν αλλάζει το αποτέλεσμα');
   const [e, f] = mk(24 * 16, 0.5, 3); assert.equal(V.verdict(e, f, { n: 300 }).verdict, 'inconclusive', '16 μέρες: με blocks 72 ωρών είναι λιγότερα από 8 → κανένα συμπέρασμα, όσο μεγάλη κι αν φαίνεται η διαφορά');
   assert.equal(V.verdict(a, b, { n: 300, comparisons: 1e6 }).verdict, 'inconclusive', 'τόσες συγκρίσεις που δεν φτάνουν οι επαναλήψεις → κανένα συμπέρασμα');
   const few = V.bootDiff(a.slice(0, 48), b.slice(0, 48), { blockH: 24 }); assert.equal(few.ok, false); assert.equal(few.lo, null); assert.equal(few.blocks, 2);
@@ -170,11 +196,24 @@ test('Αναφορά από άκρη σε άκρη: πίνακες Α και Β,
   assert.ok(r.compare_B.length > 0); assert.ok(r.compare_B.every(x => x.a !== 'prod' && x.b !== 'prod'), 'το «προϊόν» δεν συγκρίνεται με ακριβή runs');
   assert.ok(r.compare_B.every(x => x.verdict === 'too-early'), '3 μέρες δεδομένων: καμία ετυμηγορία');
   for (const c of r.compare_B) { const i = V.BINS.findIndex(b => b.join('–') + ' h' === c.bin); assert.ok(c.n <= Math.min(r.B.ma[i].n, r.B.mb[i].n)); assert.equal(c.availability_a, r.B.ma[i].availability_pct); }
-  assert.ok(r.B.ma[4].availability_pct > r.B.mb[4].availability_pct, 'το μοντέλο με κοντά runs έχει μικρότερη διαθεσιμότητα στις 36 h'); assert.ok(r.persistence[0].n > 0);
+  assert.ok(r.B.ma[4].availability_pct > r.B.mb[4].availability_pct, 'το μοντέλο με κοντά runs έχει μικρότερη διαθεσιμότητα στις 36 h'); assert.ok(r.persistence[0].n > 0 && r.ideal_persistence[0].n > 0);
+  assert.deepEqual(r.B.ma[0].provenance.ident_pct, { exact: 100 }); assert.deepEqual(r.B.prod[0].provenance.ident_pct, { product: 100 }); assert.ok(r.B.ma[0].provenance.run_age_h_median >= 4, 'το run πίσω από την πρόγνωση είναι ώρες παλαιότερο από την απόφαση');
+  assert.equal(r.B.ma[0].provenance.fallback_pct, 0);
+  /* νεότερο run που φτάνει μόνο 10 ώρες (όπως τα ενδιάμεσα του icon_eu): για ώρα πιο μακριά μετρά το παλαιότερο, και αυτό ΓΡΑΦΕΤΑΙ */
+  const df = world(), Tf = T0 + 40 * H; df.ob('S1', Tf, 10); const long = df.run(1, T0, { avail: 2 }); df.series(long, 1, T0, hours(60).map(() => 70), { ret: T0 + 3 * H }); const short = df.run(1, T0 + 12 * H, { avail: 2 }); df.series(short, 1, T0 + 12 * H, hours(10).map(() => 200), { ret: T0 + 15 * H });
+  const bf = V.buildPairs(df).B.ma.find(q => q.T === Tf && q.bin === 3); assert.deepEqual([bf.run, bf.f, bf.fb, bf.age, bf.id], [long, 7, true, 22, 'exact']); assert.equal(V.provenance([bf]).fallback_pct, 100); assert.equal(V.provenance([]).n, 0);
   assert.ok(r.B.ma[0].vs_persistence.n > 0 && r.B.ma[0].vs_persistence.n <= r.B.ma[0].n && r.B.ma[0].vs_persistence.ratio > 0, 'MAE απέναντι στο persistence στο ίδιο δείγμα');
-  assert.equal(r.stations_B.ma.length, 2); assert.deepEqual(r.stations_B.ma.map(x => x.p), ['S1', 'S2']); assert.ok(r.B.ma[0].gust.n > 0);
+  assert.deepEqual(r.stations_B.ma.map(g => g.lead_h), [2, 5, 9, 18], 'ανά σταθμό: κάθε ορίζοντας χωριστά'); assert.deepEqual(r.stations_B.ma[0].rows.map(x => x.p), ['S1', 'S2']); assert.equal(r.stations_B.ma[0].rows[0].n, r.B.ma[0].n / 2); assert.ok(r.B.ma[0].gust.n > 0);
+  assert.equal(r.truth_exceed.length, 3); assert.ok(r.truth_exceed[0].hours > 0); assert.equal(r.exceed_B.ma[0].thr[0].truth_events, r.exceed_B.mb[0].thr[0].truth_events);
   assert.deepEqual(JSON.stringify(V.report(db, { boot: 200 })), JSON.stringify(r), 'ίδια δεδομένα → ίδια αναφορά');
   const m = V.report(db, { boot: 100, obsMode: 'mean' }); assert.equal(m.meta.obsMode, 'mean'); assert.ok(m.B.ma[0].n > 0);
+  /* ωριαίος μέσος: μοναδική μέτρηση 10:10 ανήκει στην ώρα 11:00 (διάστημα 10:00–11:00], όχι στις 10:00 */
+  const dm = world(); dm.ob('S1', T0 + 10 * H + 10 * 60e3, 9); assert.deepEqual([...V.buildPairs(dm, { obsMode: 'mean' }).truth.get(0).keys()], [T0 + 11 * H]); assert.deepEqual([...V.buildPairs(dm).truth.get(0).keys()], [T0 + 10 * H]);
+  /* αέρας που μετρήθηκε αλλά κανένα μοντέλο δεν είχε πρόγνωση: ΔΕΝ γράφεται «καμία ώρα πάνω από το όριο» */
+  const dw = world(); for (let h = 0; h < 6; h++) dw.ob('S1', T0 + h * H, 15); const rw = dw.run(1, T0 + 100 * H); dw.series(rw, 1, T0 + 100 * H, [50]); const tw = toText(V.report(dw));
+  assert.match(tw, /≥11 κόμβοι · μετρήθηκαν 6 ώρες σε 1 γεγονότα/); assert.doesNotMatch(tw, /≥11 κόμβοι: καμία ώρα/); assert.match(tw, /≥17 κόμβοι: καμία ώρα με ΜΕΤΡΗΣΗ/);
+  const dz = world(); for (let h = 20; h < 26; h++) dz.ob('S1', T0 + h * H, 15); dz.ob('S1', T0 + 60 * H, 3); const rz = dz.run(1, T0 + 50 * H, { avail: 1 }); dz.series(rz, 1, T0 + 50 * H, hours(20).map(() => 30), { ret: T0 + 51 * H });
+  assert.match(toText(V.report(dz)), /ma\s+2 h πριν\s+ΧΩΡΙΣ ΚΑΛΥΨΗ/, 'πρόγνωση μόνο σε ήρεμες ώρες: «χωρίς κάλυψη», όχι «δεν έγινε»');
   const txt = toText(r); assert.match(txt, /verification-v1/); assert.match(txt, /ΜΟΝΟ περιγραφικά/); assert.match(txt, /ΑΡΝΗΤΙΚΟ = η πρόγνωση έδειχνε ΛΙΓΟΤΕΡΟ αέρα/); assert.match(txt, /ΑΝΑ ΣΤΑΘΜΟ/); assert.match(txt, /too-early/);
 });
 

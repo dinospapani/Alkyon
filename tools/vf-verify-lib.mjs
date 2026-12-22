@@ -12,6 +12,7 @@ export const THR = [11, 17, 22];                       /* 4 / 5 / 6 Bf, κόμβ
 export const TOL_MIN = { DoM: 10, METAR: 20 };         /* πλησιέστερη μέτρηση στο T */
 export const DIR_MIN_KN = 5, EP_GAP_H = 3, STRONG_EVENTS = 30, PRACTICAL_KN = 0.5, MIN_DAYS = 14, BLOCKS_H = [24, 48, 72];
 export const MIN_BLOCKS = 8, MIN_STATION_N = 10, BOOT_MAX = 200000;
+export const PERSIST_MAX_AGE_MIN = 120;   /* persistence όπως θα το είχαμε στ' αλήθεια: η τελευταία μέτρηση που ΕΙΧΑΜΕ ΠΑΡΑΛΑΒΕΙ ως το D, όχι παλαιότερη από τόσο */
 /* Ένας ΔΗΛΩΜΕΝΟΣ αισθητήρας ανά σημείο. Ό,τι δεν είναι εδώ: Τμήμα Μετεωρολογίας (DoM) με τον μοναδικό αισθητήρα του σταθμού·
    αν βρεθούν δύο αισθητήρες χωρίς δήλωση, το σημείο ΔΕΝ μπαίνει (δεν ανακατεύουμε όργανα σιωπηλά). */
 export const SENSOR = { LCLK: { src: 'DoM', sensor: 'RUNWAY 22' }, LCPH: { src: 'DoM', sensor: 'RUNWAY 29' }, LCRA: { src: 'METAR', sensor: '' }, LIMASSOL: { src: 'DoM', sensor: 'PORT GATE' } };
@@ -46,7 +47,9 @@ export function usableObs(obs, code) {
     if (o.ws == null) { drop.no_ws++; continue; }
     if (o.loc != null && o.loc > 1) { drop.moved++; continue; }
     if (Array.isArray(o.hist) && o.hist.some(h => h && h.amb === true)) { drop.amb++; continue; }
-    rows.push({ t: ms(o.t), ws: o.ws / 10, wd: o.wd_vrb ? null : (o.wd ?? null), vrb: !!o.wd_vrb, wg: o.wg == null ? null : o.wg / 10 });
+    /* ret = πότε την παραλάβαμε πρώτη φορά · upd = πότε αντικαταστάθηκε τελευταία από διορθωμένο δελτίο · was = τιμές που ήταν ενεργές πριν */
+    const was = Array.isArray(o.hist) ? o.hist.filter(h => h && h.applied === true && h.ws != null && h.from && h.until).map(h => ({ from: ms(h.from), until: ms(h.until), ws: h.ws / 10 })) : [];
+    rows.push({ t: ms(o.t), ws: o.ws / 10, wd: o.wd_vrb ? null : (o.wd ?? null), vrb: !!o.wd_vrb, wg: o.wg == null ? null : o.wg / 10, ret: o.retrieved_utc ? ms(o.retrieved_utc) : null, upd: o.updated_utc ? ms(o.updated_utc) : null, was });
   }
   rows.sort((a, b) => a.t - b.t);
   return { src, sensor, rows, drop };
@@ -58,6 +61,11 @@ export function obsAt(rows, T, tolMin) {
 }
 /* τελευταία μέτρηση ΠΡΙΝ ή ΑΚΡΙΒΩΣ στο D (ποτέ μετά: θα ήταν πληροφορία από το μέλλον), όχι παλαιότερη από την ανοχή */
 export function obsBefore(rows, D, tolMin) { const o = rows[upper(rows, D) - 1]; return o && D - o.t <= tolMin * 60e3 ? o : null; }
+/* Η ταχύτητα μιας μέτρησης ΟΠΩΣ ΤΗΝ ΞΕΡΑΜΕ τη στιγμή D: κενό αν δεν την είχαμε παραλάβει ακόμη (ή αν η εξαγωγή δεν έχει ώρα παραλαβής)·
+   αν διορθώθηκε μετά το D, η τιμή που ήταν ενεργή τότε (από το ιστορικό)· αν ούτε αυτή βρίσκεται, κενό. */
+export function knownWs(o, D) { if (o.ret == null || o.ret > D) return null; if (o.upd == null || o.upd <= D) return o.ws; const h = o.was.find(x => x.from <= D && D < x.until); return h ? h.ws : null; }
+/* επιχειρησιακό persistence: η πιο πρόσφατη μέτρηση με ώρα ≤ D που ήταν ΣΤΑ ΧΕΡΙΑ ΜΑΣ στο D, όχι παλαιότερη από maxAgeMin */
+export function obsKnown(rows, D, maxAgeMin = PERSIST_MAX_AGE_MIN) { for (let i = upper(rows, D) - 1; i >= 0 && D - rows[i].t <= maxAgeMin * 60e3; i--) { const v = knownWs(rows[i], D); if (v != null) return { ws: v, t: rows[i].t }; } return null; }
 /* ωριαίος μέσος (T−1h, T] για την ανάλυση ευαισθησίας· ριπή = μέγιστη στο ίδιο διάστημα, ΜΟΝΟ από μετρήσεις που έχουν ριπή (κενό ≠ 0). */
 export function obsHour(rows, T) {
   const j = upper(rows, T); let i = upper(rows, T - H), s = 0, n = 0, g = null;
@@ -85,7 +93,10 @@ export const pairsA = cols => cols.flatMap((c, b) => c.pairs(b));
    Πίνακας Α = ακρίβεια μοντέλου, ορίζοντας από την ώρα του run, μόνο runs με ακριβή ταυτότητα.
    Πίνακας Β = τι μπορούσε να δείξει το Alkyon την ώρα απόφασης D = T − DLEAD[ζώνη]: το ΝΕΟΤΕΡΟ run με run_utc ≤ D και available_utc ≤ D που έχει
    τιμή για το T σε έκδοση με ώρα λήψης ≤ D. Ποτέ τιμή που ήρθε μετά το D. Μετρά ό,τι είχαμε στα χέρια μας, και run με εκτιμώμενη ταυτότητα.
-   P[μοντέλο-ανεξάρτητο] = persistence: η μέτρηση της ώρας απόφασης ως πρόγνωση (υποθέτει ότι ήταν διαθέσιμη αμέσως· είναι ευνοϊκό γι' αυτήν). */
+   P.op = επιχειρησιακό persistence: η τελευταία μέτρηση που ΕΙΧΑΜΕ ΠΑΡΑΛΑΒΕΙ ως το D (όπως την ξέραμε τότε), ως πρόγνωση για το T.
+   P.ideal = ιδανικό persistence: η μέτρηση της ώρας D σαν να ήταν διαθέσιμη αμέσως (μόνο για αναφορά· ΔΕΝ ήταν στα χέρια μας στο D).
+   Κάθε ζεύγος του Β κρατά και την προέλευσή του: id (exact / estimated / mixed / product), age = ηλικία του run στο D σε ώρες,
+   fb = true αν υπήρχε νεότερο διαθέσιμο run που ΔΕΝ είχε τιμή για το T και πήγαμε σε παλαιότερο. */
 export function buildPairs(db, opt = {}) {
   const mode = opt.obsMode || 'nearest', pts = db.points.filter(p => p.kind === 'station' && p.station).map(p => p.code);
   const pRow = new Map(db.points.map(p => [p.code, p])), meta = { protocol: PROTOCOL, obsMode: mode, points: {}, skipped: {}, runs: {} };
@@ -96,7 +107,7 @@ export function buildPairs(db, opt = {}) {
   const runs = db.runs.filter(r => mById.has(r.model_id) && r.status !== 'failed').map(r => ({ id: r.id, ident: r.ident, m: mById.get(r.model_id), t: ms(r.run_utc), av: r.available_utc ? ms(r.available_utc) : null }));
   const byModel = new Map(); for (const r of runs) { push(byModel, r.m.code, r); const id = r.m.mode === 'product' ? 'product' : (r.ident || 'none'), c = meta.runs[r.m.code] = meta.runs[r.m.code] || {}; c[id] = (c[id] || 0) + 1; }
   for (const rs of byModel.values()) rs.sort((a, b) => a.t - b.t);
-  const A = {}, B = {}, P = [], truthBy = new Map(), seenLoc = new Set(); for (const m of wind) { A[m.code] = BINS.map(() => new Col()); B[m.code] = []; }
+  const A = {}, B = {}, P = { op: [], ideal: [] }, truthBy = new Map(), seenLoc = new Set(); for (const m of wind) { A[m.code] = BINS.map(() => new Col()); B[m.code] = []; }
   let tmin = Infinity, tmax = -Infinity;
   for (let pi = 0; pi < pts.length; pi++) { const code = pts[pi], p = pRow.get(code);
     const u = usableObs(db.obs, p.station); meta.points[code] = { src: u.src, sensor: u.sensor, n: u.rows.length, drop: u.drop };
@@ -107,7 +118,8 @@ export function buildPairs(db, opt = {}) {
     const truth = T => { if (mode === 'mean') { const h = obsHour(u.rows, T); return h ? { o: h.mean, od: null, og: h.gust } : null; }
       const x = obsAt(u.rows, T, tol); if (!x) return null; const h = obsHour(u.rows, T);
       return { o: x.o.ws, od: x.o.ws >= DIR_MIN_KN && !x.o.vrb && x.o.wd != null ? x.o.wd : null, og: h ? h.gust : null }; };
-    const th = new Map(); for (const o of u.rows) { const T = Math.round(o.t / H) * H; if (!th.has(T)) { const y = truth(T); if (y) th.set(T, y); } }
+    /* υποψήφιες ώρες: πλησιέστερη → η κοντινότερη ακέραια ώρα· ωριαίος μέσος → η ώρα που ΚΛΕΙΝΕΙ το διάστημα (T−1h, T] της μέτρησης */
+    const th = new Map(); for (const o of u.rows) { const T = (mode === 'mean' ? Math.ceil(o.t / H) : Math.round(o.t / H)) * H; if (!th.has(T)) { const y = truth(T); if (y) th.set(T, y); } }
     truthBy.set(pi, th);
     for (const T of th.keys()) { if (T < tmin) tmin = T; if (T > tmax) tmax = T; }
     /* --- Α --- */
@@ -117,12 +129,13 @@ export function buildPairs(db, opt = {}) {
         A[r.m.code][b].push(pi, T, r.id, v / 10, y.o, valAt(sd, T), y.od, g == null ? null : g / 10, y.og); } }
     /* --- Β --- */
     for (const [T, y] of th) for (let b = 0; b < BINS.length; b++) { const D = T - DLEAD[b] * H, s = ((T / H) * 32 + pi) * 8 + b;
-      const pv = mode === 'mean' ? obsHour(u.rows, D) : obsBefore(u.rows, D, tol); if (pv) P.push({ s, p: pi, T, bin: b, f: mode === 'mean' ? pv.mean : pv.ws, o: y.o, fd: null, od: null, fg: null, og: null, D });
-      for (const [mc, rs] of byModel) { let i = upper(rs, D) - 1;
+      const pi_ = mode === 'mean' ? obsHour(u.rows, D) : obsBefore(u.rows, D, tol); if (pi_) P.ideal.push({ s, p: pi, T, bin: b, f: mode === 'mean' ? pi_.mean : pi_.ws, o: y.o, fd: null, od: null, fg: null, og: null, D });
+      const po = obsKnown(u.rows, D); if (po) P.op.push({ s, p: pi, T, bin: b, f: po.ws, o: y.o, fd: null, od: null, fg: null, og: null, D, age: (D - po.t) / H });
+      for (const [mc, rs] of byModel) { let i = upper(rs, D) - 1, fb = false;
         for (; i >= 0; i--) { const r = rs[i]; if (T - r.t >= 169 * H) break; if (r.av != null && r.av > D) continue;
-          const v = valAt(ixOf(r.id + '|' + p.id + '|1'), T, D); if (v == null) continue;   /* το νεότερο run που ΗΤΑΝ στα χέρια μας στο D και έχει το T */
+          const ix1 = ixOf(r.id + '|' + p.id + '|1'), v = valAt(ix1, T, D); if (v == null) { if (ix1.some(q => q.rt <= D)) fb = true; continue; }   /* το νεότερο run που ΗΤΑΝ στα χέρια μας στο D και έχει το T */
           const d = valAt(ixOf(r.id + '|' + p.id + '|2'), T, D), g = valAt(ixOf(r.id + '|' + p.id + '|3'), T, D);
-          B[mc].push({ s, p: pi, T, bin: b, f: v / 10, o: y.o, fd: d, od: y.od, fg: g == null ? null : g / 10, og: y.og, run: r.id, D }); break; } } }
+          B[mc].push({ s, p: pi, T, bin: b, f: v / 10, o: y.o, fd: d, od: y.od, fg: g == null ? null : g / 10, og: y.og, run: r.id, D, id: r.m.mode === 'product' ? 'product' : (r.ident || 'none'), age: (D - r.t) / H, fb }); break; } } }
   }
   for (const r of db.fc) { const t = ms(r.retrieved_utc); if (t < arch) arch = t; }
   meta.from = isFinite(tmin) ? new Date(tmin).toISOString() : null; meta.to = isFinite(tmax) ? new Date(tmax).toISOString() : null;
@@ -150,32 +163,38 @@ export function metricsByStation(pairs, minN = MIN_STATION_N) {
 /* ριπές: ΜΟΝΟ διερευνητικά, χωρίς κατάταξη· μόνο ζεύγη όπου και οι δύο πλευρές έχουν ριπή */
 export function gustMetrics(pairs) { const g = pairs.filter(x => x.fg != null && x.og != null).map(x => ({ f: x.fg, o: x.og })); if (!g.length) return { exploratory: true, n: 0 }; const r = raw(g); return { exploratory: true, n: r.n, bias: R(r.bias), mae: R(r.mae) }; }
 /* Η ερώτηση του καπετάνιου: σε τι ποσοστό των ωρών ο πραγματικός άνεμος βγήκε πιο δυνατός από την πρόγνωση κατά ≥ 3 και ≥ 5 kn, και το χειρότερο. */
-export function under(pairs) { const n = pairs.length; if (!n) return { n: 0 }; let a = 0, b = 0, w = -Infinity; for (const x of pairs) { const d = x.o - x.f; if (d >= 3) a++; if (d >= 5) b++; if (d > w) w = d; } return { n, by3_pct: R(100 * a / n, 1), by5_pct: R(100 * b / n, 1), worst: R(w, 1) }; }
+export function under(pairs) { const n = pairs.length; if (!n) return { n: 0 }; let a = 0, b = 0, w = -Infinity; for (const x of pairs) { const d = x.o - x.f, t = Math.round(d * 1e4) / 1e3; if (t >= 30) a++; if (t >= 50) b++; if (d > w) w = d; }   /* σύγκριση σε δέκατα: 4,1 − 1,1 είναι 3, όχι 2,9999… */ return { n, by3_pct: R(100 * a / n, 1), by5_pct: R(100 * b / n, 1), worst: R(w, 1) }; }
 
 const NIC = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Nicosia', year: 'numeric', month: '2-digit', day: '2-digit' });
 export const dayOf = T => NIC.format(new Date(T));
-/* Επεισόδια υπέρβασης από τις ΜΕΤΡΗΣΕΙΣ ενός σταθμού: συνεχόμενες ώρες ≥ όριο με κενό ≤ EP_GAP_H. Επιστρέφει ώρα → [αρχή, τέλος] επεισοδίου. */
-export function episodesOf(th, thr) {
-  const ts = []; for (const [t, y] of th) if ((typeof y === 'number' ? y : y.o) >= thr) ts.push(t); ts.sort((a, b) => a - b);
-  const id = new Map(); let cur = null; for (const t of ts) { if (!cur || t - cur[1] > EP_GAP_H * H) cur = [t, t]; cur[1] = t; id.set(t, cur); } return id;
+/* ΜΗΤΡΩΟ ΓΕΓΟΝΟΤΩΝ ενός ορίου, ΜΟΝΟ από τις μετρήσεις (truth: σημείο → ώρα → μέτρηση), πριν από οποιοδήποτε μοντέλο:
+   επεισόδιο = ώρες ≥ όριο στον ίδιο σταθμό με απόσταση ≤ EP_GAP_H· γεγονός = επεισόδια (οποιωνδήποτε σταθμών) που απέχουν ≤ EP_GAP_H
+   μεταξύ τους, ΑΚΟΜΗ ΚΙ ΑΝ ΔΕΝ ΕΠΙΚΑΛΥΠΤΟΝΤΑΙ (μια μέρα με αέρα σε 15 σταθμούς είναι ένα γεγονός, όχι 15 ανεξάρτητες παρατηρήσεις).
+   Επιστρέφει { hours, episodes, events, ep: σημείο → (ώρα → αριθμός επεισοδίου), ev: [αριθμός γεγονότος ανά επεισόδιο] }. */
+export function eventRegistry(truth, thr) {
+  const eps = [], ep = new Map(); let hours = 0;
+  for (const [p, th] of truth) { const ts = []; for (const [t, y] of th) if ((typeof y === 'number' ? y : y.o) >= thr) ts.push(t); ts.sort((a, b) => a - b); hours += ts.length;
+    const m = new Map(); ep.set(p, m); let cur = null; for (const t of ts) { if (!cur || t - cur.b > EP_GAP_H * H) { cur = { a: t, b: t, i: eps.length }; eps.push(cur); } cur.b = t; m.set(t, cur.i); } }
+  const ev = new Array(eps.length); let n = -1, end = -Infinity; for (const e of [...eps].sort((x, y) => x.a - y.a)) { if (e.a - end > EP_GAP_H * H) n++; ev[e.i] = n; if (e.b > end) end = e.b; }
+  return { thr, hours, episodes: eps.length, events: n + 1, ep, ev };
 }
-/* Υπερβάσεις ορίου: χωριστά ΩΡΕΣ, ΕΠΕΙΣΟΔΙΑ ανά σταθμό, ΑΝΕΞΑΡΤΗΤΑ ΓΕΓΟΝΟΤΑ και ΜΕΡΕΣ (ώρα Κύπρου). Κάθε (σταθμός, T) μετρά μία φορά.
-   Τα επεισόδια ορίζονται από τις μετρήσεις (truth: σημείο → ώρα → μέτρηση), ώστε μοντέλο με βήμα 3 ή 6 ωρών να μη «σπάει» ένα επεισόδιο σε πολλά.
-   Γεγονός = επεισόδια διαφορετικών σταθμών που επικαλύπτονται χρονικά (κενό ≤ EP_GAP_H) μετρούν ΕΝΑ: μια μέρα με αέρα σε 15 σταθμούς δεν είναι
-   15 ανεξάρτητες παρατηρήσεις. Ισχυρό συμπέρασμα μόνο με ≥ STRONG_EVENTS γεγονότα. «Χάθηκε» = καμία ώρα του με πρόγνωση δεν ήταν ≥ όριο.
+/* Υπερβάσεις ορίου ενός μοντέλου σε ΕΝΑΝ ορίζοντα απόφασης: ΩΡΕΣ, ΕΠΕΙΣΟΔΙΑ ανά σταθμό, ΑΝΕΞΑΡΤΗΤΑ ΓΕΓΟΝΟΤΑ, ΜΕΡΕΣ (ώρα Κύπρου).
+   Κάθε (σταθμός, T) μετρά μία φορά (τα ζεύγη πρέπει να είναι ενός ορίζοντα· αλλιώς μετρά το πρώτο). Τα επεισόδια και τα γεγονότα έρχονται από
+   το μητρώο των μετρήσεων (reg), ΙΔΙΟ για όλα τα μοντέλα: ένα μοντέλο «αξιολογήθηκε» σε ένα γεγονός αν είχε πρόγνωση έστω σε μία ώρα του,
+   το «έχασε» αν καμία από αυτές δεν ήταν ≥ όριο, αλλιώς το γεγονός είναι «χωρίς κάλυψη» για αυτό. Ισχυρό συμπέρασμα μόνο με ≥ STRONG_EVENTS
+   γεγονότα που αξιολογήθηκαν. Χωρίς reg, το μητρώο φτιάχνεται από τα ίδια τα ζεύγη (μόνο για δοκιμές).
    top = ο σταθμός με τις περισσότερες ώρες υπέρβασης και το μερίδιό του. err_when_obs = μέσο σφάλμα (πρόγνωση − μέτρηση) στις ώρες υπέρβασης. */
-export function exceed(pairs, thr, truth = null) {
+export function exceed(pairs, thr, reg = null) {
   const u = new Map(); for (const x of pairs) { const k = x.p + '|' + x.T; if (!u.has(k)) u.set(k, x); }
-  let hit = 0, miss = 0, fa = 0, cn = 0, se = 0; const byP = new Map(), days = new Set();
-  for (const x of u.values()) { const fo = x.f >= thr, oo = x.o >= thr; if (fo && oo) hit++; else if (oo) miss++; else if (fo) fa++; else cn++; if (oo) { push(byP, x.p, x); days.add(dayOf(x.T)); se += x.f - x.o; } }
-  const eps = new Map();
-  for (const [p, a] of byP) { const th = truth && truth.get(p) ? truth.get(p) : new Map(a.map(x => [x.T, x.o])), id = episodesOf(th, thr);
-    for (const x of a) { const e = id.get(x.T) || [x.T, x.T]; let o = eps.get(e); if (!o) { o = { a: e[0], b: e[1], warned: false }; eps.set(e, o); } if (x.f >= thr) o.warned = true; } }
-  const el = [...eps.values()].sort((x, y) => x.a - y.a), ev = []; for (const e of el) { const l = ev[ev.length - 1]; if (l && e.a - l.b <= EP_GAP_H * H) { l.b = Math.max(l.b, e.b); l.warned = l.warned || e.warned; } else ev.push({ a: e.a, b: e.b, warned: e.warned }); }
-  const n = hit + miss, top = [...byP.entries()].sort((a, b) => b[1].length - a[1].length)[0];
-  return { thr, n: u.size, hours: n, episodes: el.length, events: ev.length, days: days.size, stations: byP.size, top: top ? { p: top[0], pct: R(100 * top[1].length / n, 0) } : null, hit, miss, fa, cn,
-    missed_pct: n ? R(100 * miss / n, 1) : null, false_alarm_pct: hit + fa ? R(100 * fa / (hit + fa), 1) : null, err_when_obs: n ? R(se / n) : null,
-    freq_bias: n ? R((hit + fa) / n) : null, csi: hit + miss + fa ? R(hit / (hit + miss + fa)) : null, episodes_missed: el.length ? el.filter(e => !e.warned).length : null, events_missed: ev.length ? ev.filter(e => !e.warned).length : null, strong: ev.length >= STRONG_EVENTS };
+  if (!reg) { const t = new Map(); for (const x of u.values()) { if (!t.has(x.p)) t.set(x.p, new Map()); t.get(x.p).set(x.T, x.o); } reg = eventRegistry(t, thr); }
+  let hit = 0, miss = 0, fa = 0, cn = 0, se = 0; const byP = new Map(), days = new Set(), epS = new Map(), evS = new Map();
+  for (const x of u.values()) { const fo = x.f >= thr, oo = x.o >= thr; if (fo && oo) hit++; else if (oo) miss++; else if (fo) fa++; else cn++; if (!oo) continue;
+    byP.set(x.p, (byP.get(x.p) || 0) + 1); days.add(dayOf(x.T)); se += x.f - x.o;
+    const e = reg.ep.get(x.p) && reg.ep.get(x.p).get(x.T); if (e == null) continue; epS.set(e, epS.get(e) || fo); const g = reg.ev[e]; evS.set(g, evS.get(g) || fo); }
+  const n = hit + miss, top = [...byP.entries()].sort((a, b) => b[1] - a[1])[0], lost = m => [...m.values()].filter(w => !w).length;
+  return { thr, n: u.size, hours: n, truth_hours: reg.hours, episodes: epS.size, events: evS.size, truth_events: reg.events, events_uncovered: reg.events - evS.size, days: days.size, stations: byP.size,
+    top: top ? { p: top[0], pct: R(100 * top[1] / n, 0) } : null, hit, miss, fa, cn, missed_pct: n ? R(100 * miss / n, 1) : null, false_alarm_pct: hit + fa ? R(100 * fa / (hit + fa), 1) : null, err_when_obs: n ? R(se / n) : null,
+    freq_bias: n ? R((hit + fa) / n) : null, csi: hit + miss + fa ? R(hit / (hit + miss + fa)) : null, episodes_missed: epS.size ? lost(epS) : null, events_missed: evS.size ? lost(evS) : null, strong: evS.size >= STRONG_EVENTS };
 }
 
 /* ---- Ίδιο δείγμα ---- */
@@ -199,10 +218,12 @@ export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79
 export function bootDiff(pa, pb, o = {}) {
   const blockH = o.blockH || 24, alpha = o.alpha || 0.05, need = Math.ceil(20 / alpha), n = Math.max(o.n || 2000, need), rnd = rng(o.seed ?? 1), mb = new Map(pb.map(x => [x.s, x])), blocks = new Map();
   for (const a of pa) { const b = mb.get(a.s); if (!b) continue; const id = Math.floor(a.T / (blockH * H)); let g = blocks.get(id); if (!g) { g = [0, 0, 0]; blocks.set(id, g); } g[0] += Math.abs(a.f - a.o); g[1] += Math.abs(b.f - b.o); g[2]++; }
-  const bl = [...blocks.values()], tot = bl.reduce((s, g) => s + g[2], 0), base = { blockH, blocks: bl.length, n: tot, reps: 0, diff: tot ? R(bl.reduce((s, g) => s + g[0] - g[1], 0) / tot, 3) : null, lo: null, hi: null, ok: false };
+  const bl = [...blocks.entries()].sort((a, b) => a[0] - b[0]).map(e => e[1]), tot = bl.reduce((s, g) => s + g[2], 0), raw_ = tot ? bl.reduce((s, g) => s + g[0] - g[1], 0) / tot : null;   /* blocks με τη σειρά του χρόνου: ίδιο αποτέλεσμα όπως κι αν ήρθε η εξαγωγή */
+  const base = { blockH, blocks: bl.length, n: tot, reps: 0, diff: R(raw_, 3), lo: null, hi: null, ok: false, raw: { diff: raw_, lo: null, hi: null } };
   if (bl.length < (o.minBlocks ?? MIN_BLOCKS) || need > BOOT_MAX) return base;
   const ds = new Float64Array(n); for (let i = 0; i < n; i++) { let sa = 0, sb = 0, c = 0; for (let j = 0; j < bl.length; j++) { const g = bl[Math.floor(rnd() * bl.length)]; sa += g[0]; sb += g[1]; c += g[2]; } ds[i] = (sa - sb) / c; }
-  return { ...base, reps: n, lo: R(pct(ds, alpha / 2), 3), hi: R(pct(ds, 1 - alpha / 2), 3), ok: true };
+  const lo = pct(ds, alpha / 2), hi = pct(ds, 1 - alpha / 2);
+  return { ...base, reps: n, lo: R(lo, 3), hi: R(hi, 3), ok: true, raw: { diff: raw_, lo, hi } };   /* raw = χωρίς στρογγύλευση· ΜΟΝΟ αυτό κρίνει την ετυμηγορία */
 }
 /* Ετυμηγορία για ένα ζεύγος μοντέλων ΣΤΟ ΙΔΙΟ ΔΕΙΓΜΑ (pa, pb με τα ίδια s). «a» / «b» = καλύτερο ΜΟΝΟ αν: το κοινό δείγμα καλύπτει ≥ MIN_DAYS
    διαφορετικές μέρες, υπάρχει διάστημα και με τα ΤΡΙΑ μεγέθη block, κανένα δεν περιέχει το 0, και η διαφορά είναι ≥ PRACTICAL_KN.
@@ -212,30 +233,34 @@ export function verdict(pa, pb, o = {}) {
   if (days < MIN_DAYS) return { verdict: 'too-early', days, boots: [] };
   const bs = BLOCKS_H.map(blockH => bootDiff(pa, pb, { blockH, n: o.n, seed: o.seed, alpha, minBlocks: o.minBlocks }));
   if (bs.some(b => !b.ok)) return { verdict: 'inconclusive', days, boots: bs };
-  const sig = bs.every(b => b.lo > 0) || bs.every(b => b.hi < 0), d = bs[0].diff;
+  const sig = bs.every(b => b.raw.lo > 0) || bs.every(b => b.raw.hi < 0), d = bs[0].raw.diff;   /* αποφάσεις με πλήρη ακρίβεια· η στρογγύλευση είναι μόνο για την οθόνη */
   if (sig && Math.abs(d) >= PRACTICAL_KN) return { verdict: d < 0 ? 'a' : 'b', days, boots: bs };
-  if (bs.every(b => b.lo > -PRACTICAL_KN && b.hi < PRACTICAL_KN)) return { verdict: 'equivalent', days, boots: bs };
+  if (bs.every(b => b.raw.lo > -PRACTICAL_KN && b.raw.hi < PRACTICAL_KN)) return { verdict: 'equivalent', days, boots: bs };
   return { verdict: 'inconclusive', days, boots: bs };
 }
 
 /* ---- Αναφορά ---- */
+/* προέλευση των ζευγών του Β: τι ποσοστό ήταν ακριβές run / εκτιμώμενο / μικτό / προϊόν, διάμεση ηλικία του run στο D, ποσοστό «πήγαμε σε παλαιότερο run» */
+export function provenance(pairs) { const n = pairs.length; if (!n) return { n: 0 }; const id = {}; let fb = 0; for (const x of pairs) { id[x.id] = (id[x.id] || 0) + 1; if (x.fb) fb++; }
+  for (const k in id) id[k] = R(100 * id[k] / n, 1); return { n, ident_pct: id, run_age_h_median: R(pct(pairs.map(x => x.age), 0.5), 1), fallback_pct: R(100 * fb / n, 1) }; }
 export function report(db, opt = {}) {
   const { A, B, P, meta, truth, pts, arch } = buildPairs(db, opt), codes = Object.keys(B), lab = i => BINS[i].join('–') + ' h', split = a => { const o = BINS.map(() => []); for (const x of a) o[x.bin].push(x); return o; };
-  const Bb = {}; for (const c of codes) Bb[c] = split(B[c]); const Pb = split(P);
+  const Bb = {}; for (const c of codes) Bb[c] = split(B[c]); const Pop = split(P.op), Pid = split(P.ideal), regs = THR.map(t => eventRegistry(truth, t));
   const row = (x, i) => ({ bin: lab(i), ...metrics(x), by_station: metricsByStation(x), under: under(x), gust: gustMetrics(x) });
-  const out = { protocol: PROTOCOL, meta, points: pts, lead_h: DLEAD, A: {}, B: {}, persistence: Pb.map((x, i) => ({ bin: lab(i), ...metrics(x) })), exceed_B: {}, stations_B: {}, compare_B: [] };
+  const out = { protocol: PROTOCOL, meta, points: pts, lead_h: DLEAD, A: {}, B: {}, persistence: Pop.map((x, i) => ({ bin: lab(i), lead_h: DLEAD[i], ...metrics(x), obs_age_h_median: x.length ? R(pct(x.map(q => q.age), 0.5), 2) : null })),
+    ideal_persistence: Pid.map((x, i) => ({ bin: lab(i), lead_h: DLEAD[i], ...metrics(x) })), truth_exceed: regs.map(g => ({ thr: g.thr, hours: g.hours, episodes: g.episodes, events: g.events })), exceed_B: {}, stations_B: {}, compare_B: [] };
   for (const c of codes) { out.A[c] = A[c].map((col, i) => row(col.pairs(i), i));
-    /* Β: δίπλα σε κάθε γραμμή η διαθεσιμότητα και το MAE απέναντι στο persistence ΣΤΟ ΙΔΙΟ ΔΕΙΓΜΑ (< 1 = καλύτερο από το «θα μείνει όπως τώρα») */
-    out.B[c] = Bb[c].map((x, i) => { const s = sameSample({ m: x, p: Pb[i] }, ['m', 'p']), mm = s.n ? raw(s.by.m).mae : null, mp = s.n ? raw(s.by.p).mae : null;
-      return { ...row(x, i), lead_h: DLEAD[i], availability_pct: availability(x, truth, i, arch), vs_persistence: { n: s.n, mae: R(mm), mae_persistence: R(mp), ratio: mp ? R(mm / mp) : null } }; });
-    out.exceed_B[c] = Bb[c].map((x, i) => ({ bin: lab(i), thr: THR.map(t => exceed(x, t, truth)) }));
-    /* ανά σταθμό (αποφάσεις ως 24 h πριν): προφυλαγμένοι και εκτεθειμένοι σταθμοί δεν πρέπει να αλληλοεξουδετερώνονται σιωπηλά */
-    const g = new Map(); for (let i = 0; i <= 3; i++) for (const x of Bb[c][i]) push(g, x.p, x);
-    out.stations_B[c] = [...g.entries()].sort((a, b) => a[0] - b[0]).map(([p, x]) => ({ p: pts[p], ...metrics(x), under: under(x), strong_wind: exceed(x, THR[0], truth) })); }
+    /* Β: δίπλα σε κάθε γραμμή η διαθεσιμότητα, η προέλευση και το MAE απέναντι στο επιχειρησιακό persistence ΣΤΟ ΙΔΙΟ ΔΕΙΓΜΑ (< 1 = το μοντέλο βοηθά) */
+    out.B[c] = Bb[c].map((x, i) => { const s = sameSample({ m: x, p: Pop[i] }, ['m', 'p']), mm = s.n ? raw(s.by.m).mae : null, mp = s.n ? raw(s.by.p).mae : null;
+      return { ...row(x, i), lead_h: DLEAD[i], availability_pct: availability(x, truth, i, arch), provenance: provenance(x), vs_persistence: { n: s.n, mae: R(mm), mae_persistence: R(mp), ratio: mp ? R(mm / mp) : null } }; });
+    out.exceed_B[c] = Bb[c].map((x, i) => ({ bin: lab(i), lead_h: DLEAD[i], thr: THR.map((t, k) => exceed(x, t, regs[k])) }));
+    /* ανά σταθμό ΚΑΙ ανά ορίζοντα απόφασης (2 / 5 / 9 / 18 h, ποτέ ανακατεμένοι): προφυλαγμένοι και εκτεθειμένοι σταθμοί δεν αλληλοεξουδετερώνονται σιωπηλά */
+    out.stations_B[c] = [0, 1, 2, 3].map(i => { const g = new Map(); for (const x of Bb[c][i]) push(g, x.p, x);
+      return { lead_h: DLEAD[i], rows: [...g.entries()].sort((a, b) => a[0] - b[0]).map(([p, x]) => ({ p: pts[p], ...metrics(x), under: under(x), strong_wind: exceed(x, THR[0], regs[0]) })) }; }); }
   /* Συγκρίσεις ΜΟΝΟ στο ίδιο δείγμα, στον πίνακα Β, ανά ζώνη· ακριβή runs και «προϊόντα» χωριστά, με ΜΙΑ κοινή διόρθωση για όλες τις συγκρίσεις. */
   const mode = c => db.models.find(m => m.code === c).mode, run = codes.filter(c => mode(c) === 'run'), prod = codes.filter(c => mode(c) !== 'run'), todo = [];
   for (const grp of [run, prod]) for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) for (let b = 0; b < BINS.length; b++) { const s = sameSample({ a: Bb[grp[i]][b], b: Bb[grp[j]][b] }, ['a', 'b']); if (s.n) todo.push([grp[i], grp[j], b, s]); }
-  for (const [a, b, i, s] of todo) out.compare_B.push({ a, b, bin: lab(i), n: s.n, mae_a: R(raw(s.by.a).mae), mae_b: R(raw(s.by.b).mae), mae_a_station: metricsByStation(s.by.a).mae ?? null, mae_b_station: metricsByStation(s.by.b).mae ?? null,
+  for (const [a, b, i, s] of todo) out.compare_B.push({ a, b, bin: lab(i), lead_h: DLEAD[i], n: s.n, mae_a: R(raw(s.by.a).mae), mae_b: R(raw(s.by.b).mae), mae_a_station: metricsByStation(s.by.a).mae ?? null, mae_b_station: metricsByStation(s.by.b).mae ?? null,
     availability_a: out.B[a][i].availability_pct, availability_b: out.B[b][i].availability_pct, ...verdict(s.by.a, s.by.b, { comparisons: todo.length, n: opt.boot, seed: opt.seed }) });
   return out;
 }
