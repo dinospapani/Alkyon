@@ -141,7 +141,7 @@ jobs:
           name: cur-fc-stage
           path: stage/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 1
 
   publish:
     needs: fetch

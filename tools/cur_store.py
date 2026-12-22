@@ -47,6 +47,7 @@ OFFSHORE = [('OFF-AKROTIRI-S', 34.40, 33.00), ('OFF-KOURION-S', 34.35, 32.90), (
 SMOC_VARS = ('uo', 'vo', 'utide', 'vtide', 'vsdx', 'vsdy', 'utotal', 'vtotal')   # σκέτο ρεύμα, παλίρροια, κύμα (Stokes), σύνολο
 OM_CUR = 'ocean_current_velocity,ocean_current_direction,wave_height,wave_direction,wave_period'
 OM_WIND = 'wind_speed_10m,wind_direction_10m,wind_gusts_10m'
+OM_NEED = {'marine': ('ocean_current_velocity', 'ocean_current_direction'), 'wind': ('wind_speed_10m', 'wind_direction_10m')}   # χωρίς αυτά το αρχείο είναι άχρηστο
 MAX_OBJECTS = 40
 MAX_BYTES = 60 * 1000 * 1000                   # ανά αντικείμενο
 PLAN_MAX = 1000 * 1000                         # bytes του plan.json
@@ -175,7 +176,17 @@ def om_count(arr, names):
     return n
 
 
-def om_doc(kind, points, hourly, days, body):
+def om_pairs(arr, a, b, now=None):
+    """Πόσες ώρες-σημεία έχουν ΚΑΙ τις δύο τιμές (ταχύτητα + διεύθυνση)· με now, μόνο όσες είναι από τώρα και μετά."""
+    n, t0 = 0, (now.strftime('%Y-%m-%dT%H:%M') if now else '')
+    for j in arr:
+        h = j.get('hourly') or {}
+        for t, x, y in zip(h.get('time') or [], h.get(a) or [], h.get(b) or []):
+            n += 1 if C._ok(x) and C._ok(y) and str(t) >= t0 else 0
+    return n
+
+
+def om_doc(kind, points, hourly, days, body, now=None):
     """→ (bytes για αποθήκευση, data_fingerprint, μικρή περιγραφή). Σημεία ≠ απαντήσεις ή καμία τιμή → σφάλμα / EMPTY από τον καλούντα."""
     arr = om_strip(body)
     if len(arr) != len(points):
@@ -184,7 +195,9 @@ def om_doc(kind, points, hourly, days, body):
     doc = {'schema': SCHEMA, 'kind': kind, 'request': {'hourly': hourly, 'forecast_days': days, 'timezone': 'UTC', 'cell_selection': 'sea'},
            'points': [[p[0], p[1], p[2]] for p in points], 'time_convention': 'UNCONFIRMED', 'response': arr}
     t = [x for j in arr for x in ((j.get('hourly') or {}).get('time') or [])]
-    meta = {'points': len(points), 'values': om_count(arr, names), 'time_first': min(t) if t else None, 'time_last': max(t) if t else None,
+    need = OM_NEED[kind]
+    meta = {'points': len(points), 'values': om_count(arr, names), 'pairs': om_pairs(arr, *need), 'future_pairs': om_pairs(arr, need[0], need[1], now),
+            'per_var': {k: om_count(arr, [k]) for k in names}, 'time_first': min(t) if t else None, 'time_last': max(t) if t else None,
             'units': (arr[0].get('hourly_units') if arr else None)}
     raw = canon(doc)
     if clean(raw.decode('utf-8')) != raw.decode('utf-8'):
@@ -258,19 +271,29 @@ def publish(plan, read_file, cl, now, gh_run=None):
     """Ανεβάζει ό,τι είναι OK στο plan. → (manifest, rc). rc 0 μόνο αν ΟΛΕΣ οι πηγές είναι αποθηκευμένες ΚΑΙ γράφτηκε ο κατάλογος."""
     run = check_plan(plan, now, gh_run)
     dry = bool(getattr(cl, 'dry', False))
-    out, bad = {}, 0
+    out, bad, bodies, pre = {}, 0, {}, {}
+    for name in sorted(plan['sources']):             # ΟΛΟΙ οι έλεγχοι μεγέθους / sha πριν από το πρώτο PUT
+        s = plan['sources'][name]
+        if s['status'] == 'OK':
+            try:
+                body = read_file(s['file'])
+                if len(body) != s['bytes'] or sha(body) != s['file_sha256']:
+                    raise C.CurErr('το αρχείο δεν είναι αυτό που περιγράφει το plan')
+                bodies[name] = body
+            except Exception as e:  # noqa: BLE001
+                pre[name] = C.public_err(e, 'ανέβασμα')
     for name in sorted(plan['sources']):
         s = plan['sources'][name]
         r = {k: v for k, v in s.items() if k != 'file'}
-        if s['status'] != 'OK':
+        if s['status'] != 'OK' or name in pre:
+            if name in pre:
+                r['status'], r['error'] = 'FAILED', pre[name]
             r['stored'] = 'no'
             out[name] = r
             bad += 1
             continue
         try:
-            body = read_file(s['file'])
-            if len(body) != s['bytes'] or sha(body) != s['file_sha256']:
-                raise C.CurErr('το αρχείο δεν είναι αυτό που περιγράφει το plan')
+            body = bodies[name]
             meta = {'sha256': s['file_sha256'], 'fp': s['data_fingerprint'], 'schema': SCHEMA}
             if cl.put_new(s['key'], body, meta):
                 back = body if dry else cl.get(s['key'])
@@ -284,15 +307,18 @@ def publish(plan, read_file, cl, now, gh_run=None):
                 h = {str(k).lower(): v for k, v in h.items()}
                 if h.get('fp') != s['data_fingerprint']:
                     raise C.CurErr('στο ίδιο κλειδί υπάρχει ήδη ΑΛΛΟ περιεχόμενο· δεν το πατάμε')
+                if h.get('sha256') != s['file_sha256']:      # ίδιες τιμές, άλλα bytes: «υπάρχει» μόνο αν το αποθηκευμένο είναι ακέραιο
+                    back = cl.get(s['key'])
+                    if back is None or not h.get('sha256') or sha(back) != h.get('sha256'):
+                        raise C.CurErr('το αντικείμενο που υπάρχει ήδη δεν συμφωνεί με το δικό του αποτύπωμα')
+                    r['note'] = 'ίδιες τιμές, άλλα bytes από το αρχείο που υπάρχει ήδη (ξαναδιαβάστηκε, ακέραιο)'
                 r['stored'], r['stored_file_sha256'] = 'existing', h.get('sha256')
-                if h.get('sha256') != s['file_sha256']:
-                    r['note'] = 'ίδιες τιμές, άλλα bytes από το αρχείο που υπάρχει ήδη (δεν ξαναδιαβάστηκε)'
         except Exception as e:  # noqa: BLE001
             r['status'], r['stored'], r['error'] = 'FAILED', 'no', pub_err(e, 'ανέβασμα')
             bad += 1
         if r.get('stored') in ('new', 'existing', 'dry'):
-            rec = {'schema': SCHEMA, 'key': s['key'], 'data_fingerprint': s['data_fingerprint'], 'seen_utc': run['utc'], 'run': run['id'],
-                   'fetched_utc': (s.get('meta') or {}).get('fetched_utc'), 'availability': s.get('availability')}
+            rec = {'schema': SCHEMA, 'key': s['key'], 'data_fingerprint': s['data_fingerprint'], 'seen_utc': (s.get('meta') or {}).get('fetched_utc') or run['utc'], 'run': run['id'], 'run_utc': run['utc'],
+                   'fetch_started_utc': (s.get('meta') or {}).get('fetch_started_utc'), 'availability': s.get('availability')}
             r['seen_key'] = seen_key(run['day'], name, s['data_fingerprint'], run['id'])
             try:
                 cl.put_new(r['seen_key'], canon(clean_obj(rec)), {'schema': SCHEMA})   # υπάρχει ήδη = η ίδια εκτέλεση ξανά· δεν είναι σφάλμα
@@ -349,7 +375,7 @@ def summarize(doc, title):
 
 
 # ------------------------------------------------------------------ δίκτυο / numpy (τρέχει μόνο στο workflow και στην τοπική δοκιμή)
-def pack_grid(src, dst, dataset, names, pick=None):
+def pack_grid(src, dst, dataset, names, pick=None, now=None):
     """Αρχείο του εργαλείου Copernicus → δικό μας netCDF4 (int16, βήμα 0,001 m/s, zlib 9) με τα επίπεδα που διαλέγει το pick. → περιγραφή.
     Άγνωστη μονάδα, άγνωστη σειρά διαστάσεων ή τιμή εκτός εύρους σταματούν (ποτέ σιωπηλή υπόθεση)."""
     import netCDF4
@@ -363,7 +389,7 @@ def pack_grid(src, dst, dataset, names, pick=None):
             raise C.CurErr('λείπουν μεταβλητές: %s' % ', '.join(n for n in names if n not in have))
         tt = C._nc_times(nc)
         if not tt:
-            return {'dataset': dataset, 'hours': 0, 'hours_with_values': 0}
+            return {'dataset': dataset, 'hours': 0, 'hours_with_values': 0, 'future_min': 0}
         lats, lons = [float(x) for x in nc.variables[la][:].tolist()], [float(x) for x in nc.variables[lo][:].tolist()]
         depths = [float(x) for x in np.ma.asarray(nc.variables[zn][:]).ravel().tolist()] if zn else []
         arrs, cm_, units = {}, {}, {}
@@ -401,6 +427,12 @@ def pack_grid(src, dst, dataset, names, pick=None):
         h = hashlib.sha256(canon(head))
         for n in have:
             h.update(n.encode('ascii') + b'\0' + arrs[n].tobytes())
+        fut = [i for i, t in enumerate(tt) if now is None or t >= now]
+        future = {}                                  # ανά μεταβλητή και επίπεδο: πόσες ΜΕΛΛΟΝΤΙΚΕΣ ώρες έχουν έστω μία τιμή. 0 οπουδήποτε = το αρχείο δεν είναι πλήρες
+        for n in have:
+            a3 = arrs[n][fut] if fut else arrs[n][:0]
+            a4 = a3 if a3.ndim == 4 else a3[:, None]
+            future[n] = [int(((a4[:, k] != FILL).reshape(a4.shape[0], -1).any(axis=1)).sum()) for k in range(a4.shape[1])]
         days = {}                                    # αποτύπωμα ανά ημέρα ισχύος: το ίδιο δελτίο σε δύο μέρες (ή μισό-μισό μέσα σε μία λήψη) φαίνεται εδώ
         for d in sorted({t[:10] for t in times}):
             k = [i for i, t in enumerate(times) if t[:10] == d]
@@ -412,7 +444,8 @@ def pack_grid(src, dst, dataset, names, pick=None):
         meta = {'dataset': dataset, 'vars': have, 'units': units, 'cell_methods': cm_, 'dims': {'time': len(times), 'depth': len(lev), 'lat': len(lats), 'lon': len(lons)},
                 'depths': lev, 'hours': len(times), 'hours_with_values': int(len(ok)), 'time_first': times[0] if times else None, 'time_last': times[-1] if times else None,
                 'last_with_values': times[int(ok[-1])] if len(ok) else None, 'time_bounds': C._nc_bounds(nc), 'source_attrs': src_attrs,
-                'step_ms': STEP, 'time_convention': 'UNCONFIRMED', 'day_digest': days}
+                'step_ms': STEP, 'time_convention': 'UNCONFIRMED', 'day_digest': days, 'future_hours': future,
+                'future_min': min([x for v in future.values() for x in v] or [0])}
         meta.update(C.fill_stats([int(x) for x in cells0.tolist()], times))
     epoch = dt.datetime(1970, 1, 1, tzinfo=C.UTC)
     with netCDF4.Dataset(dst, 'w', format='NETCDF4') as o:
@@ -536,7 +569,7 @@ def collect(stage, now, env=None):
     with tempfile.TemporaryDirectory() as tmp:
         for s in grid_sources(datasets):
             src = dst = None
-            t_fetch = C.iso(dt.datetime.now(C.UTC))
+            t_start = C.iso(dt.datetime.now(C.UTC))
             try:
                 if not s['ds']:
                     raise C.CurErr('το dataset δεν υπάρχει στον κατάλογο')
@@ -546,13 +579,14 @@ def collect(stage, now, env=None):
                     kw.update(minimum_depth=s['z'][0], maximum_depth=s['z'][1])
                 src, _ = C._subset(cm, tmp, s['name'] + '-src.nc', **kw)
                 dst = os.path.join(tmp, s['name'] + '.nc')
-                meta = pack_grid(src, dst, s['ds'], s['vars'], s['pick'])
-                meta['fetched_utc'], meta['box'] = t_fetch, list(b)
+                t_done = C.iso(dt.datetime.now(C.UTC))
+                meta = pack_grid(src, dst, s['ds'], s['vars'], s['pick'], now)
+                meta['fetch_started_utc'], meta['fetched_utc'], meta['box'] = t_start, t_done, list(b)
                 if s['ds'] not in native:
                     native[s['ds']] = native_files(cm, tmp, s['ds'], now)
                 meta['native'] = native[s['ds']]
-                if not meta['hours_with_values']:
-                    plan['sources'][s['name']] = {'status': 'EMPTY', 'error': 'το αρχείο δεν έχει καμία τιμή', 'meta': meta}
+                if not meta['hours_with_values'] or not meta['future_min']:
+                    plan['sources'][s['name']] = {'status': 'EMPTY', 'error': 'καμία ΜΕΛΛΟΝΤΙΚΗ τιμή σε τουλάχιστον μία μεταβλητή ή ένα επίπεδο', 'meta': {k: v for k, v in meta.items() if k != 'data_fingerprint'}}
                 else:
                     with open(dst, 'rb') as fh:
                         put(s['name'], 'nc', fh.read(), meta.pop('data_fingerprint'), meta, {k: v for k, v in native[s['ds']].items() if k != 'files'})
@@ -570,11 +604,12 @@ def collect(stage, now, env=None):
     pts = om_points()
     for name, kind, hourly, host, path in (('om-cur', 'marine', OM_CUR, 'marine-api', 'marine'), ('om-wind', 'wind', OM_WIND, 'api', 'forecast')):
         try:
+            t_start = C.iso(dt.datetime.now(C.UTC))
             body = C.http_json(C.om_url(pts, OM_DAYS, C.need_key(), host=host, path=path, hourly=hourly))
-            blob, fp, meta = om_doc(kind, pts, hourly, OM_DAYS, body)
-            meta['fetched_utc'], meta['host'] = C.iso(dt.datetime.now(C.UTC)), 'customer-' + host
-            if not meta['values']:
-                plan['sources'][name] = {'status': 'EMPTY', 'error': 'απάντηση χωρίς καμία τιμή', 'meta': meta}
+            blob, fp, meta = om_doc(kind, pts, hourly, OM_DAYS, body, now)
+            meta['fetch_started_utc'], meta['fetched_utc'], meta['host'] = t_start, C.iso(dt.datetime.now(C.UTC)), 'customer-' + host
+            if not meta['future_pairs']:
+                plan['sources'][name] = {'status': 'EMPTY', 'error': 'καμία μελλοντική ώρα με ταχύτητα ΚΑΙ διεύθυνση (%s)' % ' + '.join(OM_NEED[kind]), 'meta': meta}
             else:
                 put(name, 'json.gz', blob, fp, meta, plan['om_meta'].get(host))
         except Exception as e:  # noqa: BLE001

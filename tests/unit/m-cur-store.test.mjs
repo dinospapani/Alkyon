@@ -64,11 +64,22 @@ J([len(p),len(cy),len({x[0] for x in p}),all(b[0]<=x[2]<=b[2] and b[1]<=x[1]<=b[
 
 test('Open-Meteo: το αποτύπωμα δεν αλλάζει με τον χρόνο υπολογισμού της απάντησης, αλλάζει με μία τιμή· ίδια bytes για ίδιο περιεχόμενο· λάθος πλήθος σημείων σταματά', () => {
   const r = py(`P=[('A',1.0,2.0),('B',3.0,4.0)]
-def body(g,v=1.5): return [{'latitude':1,'longitude':2,'generationtime_ms':g,'hourly_units':{'x':'km/h'},'hourly':{'time':['2026-12-22T00:00','2026-12-22T01:00'],'x':[v,None]}} for _ in P]
-a=S.om_doc('marine',P,'x',10,body(0.1)); b=S.om_doc('marine',P,'x',10,body(9.9)); c=S.om_doc('marine',P,'x',10,body(0.1,1.6)); e=S.om_doc('marine',P,'x',10,body(0.1,None))
+def body(g,v=1.5): return [{'latitude':1,'longitude':2,'generationtime_ms':g,'hourly_units':{'wind_speed_10m':'km/h'},'hourly':{'time':['2026-12-22T00:00','2026-12-22T01:00'],'wind_speed_10m':[v,None],'wind_direction_10m':[90,None]}} for _ in P]
+a=S.om_doc('wind',P,'wind_speed_10m,wind_direction_10m',10,body(0.1)); b=S.om_doc('wind',P,'wind_speed_10m,wind_direction_10m',10,body(9.9)); c=S.om_doc('wind',P,'wind_speed_10m,wind_direction_10m',10,body(0.1,1.6)); e=S.om_doc('wind',P,'wind_speed_10m,wind_direction_10m',10,body(0.1,None))
 import gzip; d=json.loads(gzip.decompress(a[0]))
-J([a[1]==b[1],a[0]==b[0],a[1]!=c[1],a[2]['values'],e[2]['values'],'generationtime_ms' in d['response'][0],d['time_convention'],d['points'][1],bad(lambda:S.om_doc('marine',P,'x',10,body(0.1)[:1])),bad(lambda:S.canon({'x':float('nan')}))])`);
-  assert.deepEqual(r, [true, true, true, 2, 0, false, 'UNCONFIRMED', ['B', 3, 4], 'ζητήθηκαν 2 σημεία, ήρθαν 1', 'τιμή NaN / άπειρο σε JSON']);
+J([a[1]==b[1],a[0]==b[0],a[1]!=c[1],a[2]['values'],e[2]['values'],e[2]['pairs'],'generationtime_ms' in d['response'][0],d['time_convention'],d['points'][1],bad(lambda:S.om_doc('wind',P,'wind_speed_10m,wind_direction_10m',10,body(0.1)[:1])),bad(lambda:S.canon({'x':float('nan')}))])`);
+  assert.deepEqual(r, [true, true, true, 4, 2, 0, false, 'UNCONFIRMED', ['B', 3, 4], 'ζητήθηκαν 2 σημεία, ήρθαν 1', 'τιμή NaN / άπειρο σε JSON']);
+});
+
+test('ChatGPT P0: κύμα χωρίς ρεύμα ΔΕΝ είναι επιτυχία — μετρούν μόνο ώρες με ταχύτητα ΚΑΙ διεύθυνση, και μόνο από τώρα και μετά', () => {
+  const r = py(`P=[('A',1.0,2.0)]; T=['2026-12-22T12:00','2026-12-22T13:00','2026-12-22T14:00']
+def b(v,d,w): return [{'hourly':{'time':T,'ocean_current_velocity':v,'ocean_current_direction':d,'wave_height':w,'wave_direction':w,'wave_period':w}}]
+f=lambda *a: S.om_doc('marine',P,S.OM_CUR,10,b(*a),NOW)[2]
+x=f([None]*3,[None]*3,[1,1,1]); y=f([1,1,None],[9,None,None],[1,1,1]); z=f([1,1,1],[9,9,9],[None]*3)
+J([[x['values'],x['pairs'],x['future_pairs']],[y['pairs'],y['future_pairs']],[z['pairs'],z['future_pairs']],z['per_var']['wave_height'],S.OM_NEED])`);
+  assert.deepEqual(r, [[9, 0, 0], [1, 0], [3, 1], 0, { marine: ['ocean_current_velocity', 'ocean_current_direction'], wind: ['wind_speed_10m', 'wind_direction_10m'] }]);
+  assert.match(SRC, /if not meta\['future_pairs'\]:\n\s+plan\['sources'\]\[name\] = \{'status': 'EMPTY'/);
+  assert.match(SRC, /if not meta\['hours_with_values'\] or not meta\['future_min'\]:\n\s+plan\['sources'\]\[s\['name'\]\] = \{'status': 'EMPTY'/);
 });
 
 test('publish: πρώτη φορά «new» με ξαναδιάβασμα από τον κάδο· δεύτερη εκτέλεση ίδιου περιεχομένου «existing», νέα «το είδα» και νέος κατάλογος· ο κατάλογος γράφεται ΤΕΛΕΥΤΑΙΟΣ', () => {
@@ -84,17 +95,24 @@ J([rc1,rc2,n1,len(r.o),[m1['sources'][k]['stored'] for k in sorted(m1['sources']
 test('publish: τίποτα δεν πατιέται — ίδιο κλειδί με ΑΛΛΟ περιεχόμενο, bytes που άλλαξαν, ίδια ταυτότητα εκτέλεσης: σφάλμα, το παλιό μένει', () => {
   const r = py(`r=R2(); p=mk(('med2d-cy',)); k=p['sources']['med2d-cy']['key']; r.o[k]=(b'old',{'fp':'άλλο'})
 m,rc=S.publish(p,RD,r,NOW); a=[rc,m['sources']['med2d-cy']['status'],m['sources']['med2d-cy']['error'],r.o[k][0].decode(),m['complete']]
-r=R2(); p=mk(('med2d-cy',)); FILES['med2d-cy.nc']=b'tampered'; m,rc=S.publish(p,RD,r,NOW); b=[rc,m['sources']['med2d-cy']['error'],[k for k in r.o if '/data/' in k]]
+r=R2(); p=mk(('med2d-cy','om-cur')); FILES['med2d-cy.nc']=b'tampered'; seen=[]
+def RD2(n): seen.append((n,len(r.log))); return FILES[n]
+m,rc=S.publish(p,RD2,r,NOW); b=[rc,m['sources']['med2d-cy']['error'],len([k for k in r.o if '/data/' in k]),seen]
 r=R2(); p=mk(('om-cur',)); S.publish(p,RD,r,NOW); old=r.o[S.manifest_key('2026-12-22',p['run']['id'])][0]; m,rc=S.publish(p,RD,r,NOW)
 c=[rc,m['manifest_state'],r.o[m['manifest_key']][0]==old]
+r=R2(); p=mk(('om-cur',)); k=p['sources']['om-cur']['key']; fp=p['sources']['om-cur']['data_fingerprint']
+r.o[k]=(b'same values other bytes',{'fp':fp,'sha256':S.sha(b'same values other bytes')}); m,rc=S.publish(p,RD,r,NOW); e1=[rc,m['sources']['om-cur']['stored'],'ακέραιο' in m['sources']['om-cur']['note']]
+r=R2(); r.o[k]=(b'rotten',{'fp':fp,'sha256':S.sha(b'x')}); m,rc=S.publish(p,RD,r,NOW); e2=[rc,m['sources']['om-cur']['error']]
+r=R2(); r.o[k]=(b'rotten',{'fp':fp}); m,rc=S.publish(p,RD,r,NOW); e3=[rc,m['sources']['om-cur']['stored']]
 class Liar(R2):
     def get(s,key): return b'other bytes'
 m,rc=S.publish(mk(('om-wind',)),RD,Liar(),NOW); d=[rc,m['sources']['om-wind']['error']]
-J([a,b,c,d])`);
+J([a,b,c,d,e1,e2,e3])`);
   assert.deepEqual(r, [[1, 'FAILED', 'ανέβασμα: στο ίδιο κλειδί υπάρχει ήδη ΑΛΛΟ περιεχόμενο· δεν το πατάμε', 'old', false],
-    [1, 'ανέβασμα: το αρχείο δεν είναι αυτό που περιγράφει το plan', []],
+    [1, 'ανέβασμα: το αρχείο δεν είναι αυτό που περιγράφει το plan', 1, [['med2d-cy.nc', 0], ['om-cur.json.gz', 0]]],
     [1, 'ΥΠΑΡΧΕΙ ΗΔΗ κατάλογος με αυτή την ταυτότητα· δεν αλλάχτηκε', true],
-    [1, 'ανέβασμα: ο κάδος επέστρεψε άλλα bytes από αυτά που ανέβηκαν']]);
+    [1, 'ανέβασμα: ο κάδος επέστρεψε άλλα bytes από αυτά που ανέβηκαν'],
+    [0, 'existing', true], [1, 'ανέβασμα: το αντικείμενο που υπάρχει ήδη δεν συμφωνεί με το δικό του αποτύπωμα'], [1, 'no']]);
 });
 
 test('publish: κατάσταση ανά πηγή — μία αποτυχία δεν σταματά τις άλλες, η εκτέλεση βγαίνει κόκκινη, δημόσια μόνο ο ΤΥΠΟΣ του ξένου σφάλματος· άδεια / αποτυχημένη λήψη δεν ανεβαίνει', () => {
@@ -177,8 +195,9 @@ with tempfile.TemporaryDirectory() as tmp:
     J([x.shape==y.shape,bool((np.isnan(x)==np.isnan(y)).all()),float(np.nanmax(np.abs(x-y)))<=0.000501,m['depths'],m['hours'],m['hours_with_values'],m['last_with_values'],m['sea_cells'],
        str(raw.dtype),int(raw[2].max()),int((raw==0).sum()),m['data_fingerprint']==m2['data_fingerprint'],open(tmp+'/d.nc','rb').read()==open(tmp+'/d2.nc','rb').read(),
        m['time_first'],b.time_convention,bad(lambda:S.pack_grid(tmp+'/u.nc',tmp+'/x.nc','ds',('uo','vo'),None)),
-       bad(lambda:S.pack_grid(tmp+'/s.nc',tmp+'/x.nc','ds',('uo','vo','utide'),None)),list(m['day_digest'])==['2026-12-22'],len(m['day_digest']['2026-12-22'])])`);
-  assert.deepEqual(r, [true, true, true, [1.02, 13.32, 16.27], 3, 2, '2026-12-22T01:00:00Z', 3, 'int16', -32768, 0, true, true, '2026-12-22T00:00:00Z', 'UNCONFIRMED', "άγνωστη μονάδα ταχύτητας: 'knots'", 'λείπουν μεταβλητές: utide', true, 16]);
+       bad(lambda:S.pack_grid(tmp+'/s.nc',tmp+'/x.nc','ds',('uo','vo','utide'),None)),list(m['day_digest'])==['2026-12-22'],len(m['day_digest']['2026-12-22']),m['future_hours'],m['future_min'],
+       S.pack_grid(tmp+'/s.nc',tmp+'/y.nc','ds',('uo','vo'),S.pick3d,dt.datetime(2026,12,22,2,tzinfo=U))['future_min'],S.pack_grid(tmp+'/s.nc',tmp+'/y.nc','ds',('uo','vo'),S.pick3d,dt.datetime(2026,12,22,1,tzinfo=U))['future_hours']])`);
+  assert.deepEqual(r, [true, true, true, [1.02, 13.32, 16.27], 3, 2, '2026-12-22T01:00:00Z', 3, 'int16', -32768, 0, true, true, '2026-12-22T00:00:00Z', 'UNCONFIRMED', "άγνωστη μονάδα ταχύτητας: 'knots'", 'λείπουν μεταβλητές: utide', true, 16, { uo: [2, 2, 2], vo: [2, 2, 2] }, 2, 0, { uo: [1, 1, 1], vo: [1, 1, 1] }]);
   // επιφανειακό αρχείο ΧΩΡΙΣ διάσταση βάθους (έτσι έρχεται το 2D): ίδιος κανόνας, κανένα επίπεδο
   const q = py(`import tempfile, numpy as np, netCDF4
 with tempfile.TemporaryDirectory() as tmp:
