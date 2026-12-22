@@ -31,3 +31,9 @@ test('οι εικόνες: webp με διαφάνεια, 480×300 και 420×42
     assert.ok(b.length > 5000 && b.length < 60000, f + ' ' + b.length);
   }
 });
+
+test('m-tk-art-ll3: αγκίστρια Παραγαδιού με δικό τους, πιο φωτεινό υλικό (ChatGPT P2)', () => {
+  assert.match(B3, /hookb=mat\('hookb'/);
+  const i = B3.indexOf('def hook('), H = B3.slice(i, B3.indexOf('\ndef ', i + 5));
+  assert.match(H, /m\['hookb'\]/); assert.doesNotMatch(H, /m\['bright'\]/);
+});
