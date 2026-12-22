@@ -23,10 +23,13 @@ KB.forEach(function(e){ [e.n,e.en].forEach(function(x){ var k=nk(x); if(k) KBN[k
   (r[0]?[r[0]].concat(String(r[0]).split('/')):[]).concat(r[1]?[r[1]]:[]).forEach(function(x){ var k=nk(x); if(k) NML[k]=(NML[k]!==undefined&&NML[k]!==l)?false:l; }); });
 /* {e: εγγραφή SPKB ή null, key: κλειδί ομάδας, name: όνομα για την οθόνη} */
 function spId(name,latin){ var l=nk(latin), k=nk(name), e=null;
-  if(l) e=KBL[l]||null; else { e=KBN[k]||null; if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } }
+  /* χωρίς λατινικό: όνομα που στο σύνολο SPKB + καταλόγου δείχνει σε ΔΥΟ διαφορετικά είδη («Σκουμπρί» = S. colias ή S. scombrus) είναι αμφίσημο (ChatGPT 22/12, 2ος γύρος):
+     η καταγραφή μένει, αλλά δεν μπαίνει στη μάθηση κανενός συγκεκριμένου είδους */
+  var amb=false;
+  if(l) e=KBL[l]||null; else { e=KBN[k]||null; if(e&&NML[k]!==undefined&&NML[k]!==nk(e.l)){ e=null; amb=true; } else if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } }
   if(e) return {e:e,key:e.n,name:e.n};
   var d=l?DBL[l]:null, raw=String(name||'').replace(/\s*\(.*$/,'');
-  var nm=d?((EN?d.en:d.el)||d.el||d.en||raw):raw; if(l&&KBN[nk(nm)]) nm+=' · '+(d?d.la:String(latin).trim()); /* ίδιο όνομα με είδος του SPKB → το λατινικό δίπλα */
+  var nm=d?((EN?d.en:d.el)||d.el||d.en||raw):raw; if(l&&KBN[nk(nm)]) nm+=' · '+(d?d.la:String(latin).trim()); else if(amb) nm+=T(' · χωρίς λατινικό',' · no Latin name'); /* ίδιο όνομα με είδος του SPKB → το λατινικό δίπλα */
   return {e:null,key:l||k,name:nm}; }
 function kbOf(name,latin){ return spId(name,latin).e; }
 B.advSpId=spId; /* για τα tests */

@@ -48,9 +48,14 @@ test('#3 όλος ο κατάλογος (ChatGPT P2): κανένα είδος δ
   /* ίδιο κοινό όνομα, αδελφό λατινικό (ChatGPT 22/12 P1): δικό του είδος, με το λατινικό δίπλα για να ξεχωρίζει από το είδος του SPKB */
   for (const [nm, la] of [['Σκουμπρί', 'Scomber scombrus'], ['Σαφρίδι', 'Trachurus trachurus'], ['Σκορπίνα / Σκορπιός', 'Scorpaena scrofa']]) { const x = id(nm, la); assert.equal(x.e, null, nm); assert.equal(x.key, la.toLowerCase()); assert.equal(x.name, nm.split(' / ')[0] + ' · ' + la); }
   assert.equal(world({ en: true }).AK.advSpId('Lionfish', 'Pterois volitans').name, 'Lionfish · Pterois volitans');
-  assert.equal(id('Σκουμπρί', 'Scomber colias').e.n, 'Σκουμπρί'); assert.equal(id('Σκουμπρί', '').e.n, 'Σκουμπρί'); assert.equal(id('Στήρα', 'Epinephelus costae').name, 'Στήρα');
+  assert.equal(id('Σκουμπρί', 'Scomber colias').e.n, 'Σκουμπρί'); assert.equal(id('Στήρα', 'Epinephelus costae').name, 'Στήρα');
+  /* 2ος γύρος ChatGPT: ΧΩΡΙΣ λατινικό, όνομα που δείχνει σε δύο είδη (SPKB + κατάλογος) είναι αμφίσημο → κανένα συγκεκριμένο είδος, η καταγραφή μένει ως δική της ομάδα */
+  for (const nm of ['Σκουμπρί', 'Σαφρίδι', 'Σκορπίνα']) { const x = id(nm, ''); assert.equal(x.e, null, nm); assert.equal(x.name, nm + ' · χωρίς λατινικό'); assert.notEqual(x.key, nm); }
+  { const x = world({ en: true }).AK.advSpId('Lionfish', ''); assert.equal(x.e, null); assert.equal(x.name, 'Lionfish · no Latin name'); }
+  /* τα υπόλοιπα ονόματα του SPKB δεν είναι αμφίσημα: μόνο αυτά τα 4 (ρητή λίστα, για να φανεί αν αλλάξει ο κατάλογος) */
+  de(KB.flatMap(e => [e.n, e.en]).filter(x => !id(x, '').e).sort(), ['Lionfish', 'Σαφρίδι', 'Σκορπίνα', 'Σκουμπρί'].sort());
   /* και τα 29 του SPKB βρίσκουν τον εαυτό τους με όνομα ΕΛ, EN και λατινικό */
-  for (const e of KB) { assert.equal(id(e.n, '').e, e, e.n); assert.equal(id(e.en, '').e, e, e.en); assert.equal(id('ό,τι να \'ναι', e.l).e, e, e.l); }
+  for (const e of KB) { assert.equal(id('ό,τι να \'ναι', e.l).e, e, e.l); assert.equal(id(e.n, e.l).e, e); }
   assert.doesNotMatch(R('v4/advise.js'), /s\.indexOf\(e\._a\[j\]\)/);
 });
 
