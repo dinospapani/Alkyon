@@ -10086,6 +10086,61 @@ with sync_playwright() as p:
         check('m-notif-d2b (%s %d): τίποτα έξω από την οθόνη, ποτέ «ασφαλές»%s· χωρίς σφάλμα'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o.get('out')==0 and o.get('docW',9999)<=o.get('vw',0) and not o.get('greek') and not o.get('word') and not pg._errs, str([o.get('out'),o.get('docW'),o.get('greek'),o.get('word'),pg._errs]))
         check('m-notif-d2b (%s %d): ρύθμιση από άλλη συσκευή (alkyon-gd) → αντίγραφο, οθόνη («Και τα δύο») και service worker ενημερώνονται'%(_lg,_vw), (o.get('adopt') or {}).get('m')=='both' and (o.get('adopt') or {}).get('n')==4 and (o.get('modeTxt') or '') in ('Και τα δύο','Both') and (o.get('cfgGd') or {}).get('m')=='both', str([o.get('adopt'),o.get('modeTxt'),o.get('cfgGd')]))
         c.close()
+    print('# m-wx-7days-2 (Dinos 21/12 21:07, 22/12 11:07 «Ναι για όλα»): βροχή «λιγότερο βέβαιο» από τη μέρα 3, ρεύματα από τη μέρα 4 · «ενδεικτικό» στις μέρες 5–7 · καταιγίδα μετά τη μέρα 4 = «⚡?» στη μέρα, ποτέ «✕» σε ώρα')
+    import datetime as _w7d, urllib.parse as _w7u
+    from fakeom import val as _w7val
+    def _w7v(v,i,off):   # ψεύτικη πρόγνωση με καταιγίδα στις ώρες +30/+31 (μέρα 2) και +108…+111 (μέρα 5), ήπιος άνεμος / κύμα αλλού
+        vl=v.lower()
+        if 'code' in vl: return 95 if off in (30,31,108,109,110,111) else 1
+        if 'precip' in vl or vl=='rain': return 6.0 if off in (30,31,108,109,110) else (1.4 if 56<=off<=64 else 0)
+        if 'gust' in vl: return 9+((off//5)%4)
+        if 'wind_speed' in vl: return 4+((off//6)%4)
+        if 'wave_height' in vl: return round(0.2+((off//8)%3)*0.1,2)
+        return _w7val(v,i,off)
+    def _w7resp(route):
+        q=dict(_w7u.parse_qsl(_w7u.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=_w7d.datetime.now(_w7d.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_w7d.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_w7d.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_w7v(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_w7v(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    _w7I="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');if(!sessionStorage.__w7){sessionStorage.__w7=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
+    _w7ON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(800); return true; }"""
+    _w7TILE="""async(re)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300);
+      const b=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>new RegExp(re).test(x.textContent)); b&&b.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(4000); return !!b; }"""
+    _w7GO="""async(h)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), HR=3600000; AK.wxTop.now(); await W(300); const c=AK.wxTop.cur(), ax=AK.wxTop.axis(), n0=Math.floor(Date.now()/HR)*HR, i0=ax.st.findIndex(s=>s.ms===c.ms&&s.obs===c.obs), j=ax.st.findIndex(s=>!s.obs&&s.ms===n0+h*HR); if(j<0) return null; AK.wxTop.go(j-i0); await W(900);
+      const e=document.querySelector('div.wxtop'), s=AK.wxTop.series(), k=s?s.ms.indexOf(n0+h*HR):-1, fc=e.querySelector('.wtfc'), fr=fc?fc.getBoundingClientRect():null, n=q=>document.querySelectorAll(q).length;
+      return {l1:e.querySelector('.wtl1').textContent, fc:fc?fc.textContent:'', bub:e.querySelector('.wtbub').textContent, lim:e.querySelector('.wtlimst').hidden?'':e.querySelector('.wtlimst').textContent, aria:e.querySelector('.wtzone').getAttribute('aria-valuetext')||'', desc:e.querySelector('.wtzone').getAttribute('aria-description')||'',
+        lv:k>=0?s.lv[k]:null, code:k>=0?s.code[k]:null, past:s?s.ms.every((m,i)=>m<n0+168*HR||s.lv[i]===-1):null, ahead:s?Math.round((s.ms[s.ms.length-1]-n0)/HR):null,
+        th:n('.rfcth'), thq:n('.rfcth.q'), cur:n('.mk.cur'), curq:n('.mk.cur.unc'), ovf:document.documentElement.scrollWidth-innerWidth, fcOut:fr?Math.round(fr.right-innerWidth):0, cardH:Math.round(e.getBoundingClientRect().height)}; }"""
+    for _w7lg,_w7vw in (('el',390),('en',360)):
+        _w7T=(lambda a,bb: a) if _w7lg=='el' else (lambda a,bb: bb)
+        c=ctx(b,lang=_w7lg); c.add_init_script(_w7I); c.route('**/*open-meteo.com/**',_w7resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _w7vw!=390: pg.set_viewport_size({'width':_w7vw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_w7ON)
+        a50=pg.evaluate(_w7GO,50); a100=pg.evaluate(_w7GO,100); a109=pg.evaluate(_w7GO,109); a30=pg.evaluate(_w7GO,30)
+        print('   ',_w7lg,_w7vw,json.dumps({'a100':a100,'a109':a109,'a30':a30},ensure_ascii=False)[:1400])
+        _w7ind=_w7T('ενδεικτικό','indicative')
+        check('m-wx-7days-2 (%s %d): μέρα 5 → το σήμα γράφει «ΠΡΟΓΝΩΣΗ · +100h · ενδεικτικό» (και στο TalkBack)· μέρα 3 όχι· το σήμα χωρά στην οθόνη'%(_w7lg,_w7vw),
+              a50 and a100 and _w7ind in a100['fc'] and '+100h' in a100['fc'] and _w7ind in a100['aria'] and _w7ind not in a50['fc'] and _w7ind not in a50['aria'] and a100['fcOut']<=0 and a100['ovf']<=0 and not pg._errs, [a50 and a50['fc'],a100,pg._errs])
+        check('m-wx-7days-2 (%s %d): καταιγίδα στη μέρα 2 → «✕ καταιγίδα» στην ώρα όπως πριν'%(_w7lg,_w7vw),
+              a30 and a30['code']==95 and a30['lv']==2 and ('✕ '+_w7T('καταιγίδα','thunderstorm')) in a30['bub'] and '⚡?' not in a30['bub'] and not a30['lim'], a30)
+        check('m-wx-7days-2 (%s %d): καταιγίδα στη μέρα 5 → η ώρα κρίνεται μόνο από άνεμο / ριπή / κύμα (όχι «✕»), συννεφάκι «⚡?», γραμμή «⚡? Πιθανές καταιγίδες <μέρα> · ενδεικτικό»'%(_w7lg,_w7vw),
+              a109 and a109['code']==95 and a109['lv'] in (0,1) and _w7T('καταιγίδα','thunderstorm') not in a109['bub'] and '⚡?' in a109['bub'] and a109['lim'].startswith('⚡? '+_w7T('Πιθανές καταιγίδες','Possible thunderstorms')) and _w7ind in a109['lim'] and _w7T('Πιθανές καταιγίδες','Possible thunderstorms') in a109['desc'], a109)
+        check('m-wx-7days-2 (%s %d): κανένα συμπέρασμα μετά τη μέρα 7 (η σειρά φτάνει ως +%s h)'%(_w7lg,_w7vw,a100 and a100['ahead']), a100 and a100['past'] is True and a100['ahead']<=168, a100)
+        pg.evaluate(_w7TILE,'Βροχή|Rain'); r30=pg.evaluate(_w7GO,30); r60=pg.evaluate(_w7GO,60); r109=pg.evaluate(_w7GO,109)
+        print('   ',_w7lg,_w7vw,json.dumps({'r30':r30 and [r30['l1'],r30['th'],r30['thq']],'r60':r60 and r60['l1'],'r109':r109 and [r109['l1'],r109['th'],r109['thq'],r109['cardH']]},ensure_ascii=False)[:900])
+        _w7lc=_w7T('λιγότερο βέβαιο','less certain')
+        check('m-wx-7days-2 (%s %d): Βροχή: μέρα 2 «⚡ καταιγίδα» χωρίς ένδειξη· μέρα 3 «λιγότερο βέβαιο» δίπλα στην τιμή· μέρα 5 «⚡?» χωρίς τη λέξη «καταιγίδα» στην ώρα'%(_w7lg,_w7vw),
+              r30 and r60 and r109 and ('⚡ '+_w7T('καταιγίδα','thunder')) in r30['l1'] and _w7lc not in r30['l1'] and _w7lc in r60['l1'] and '⚡?' in r109['l1'] and _w7T('καταιγίδα','thunder') not in r109['l1'].split('ΠΡΟΓΝΩΣΗ')[0].split('FORECAST')[0] and r109['ovf']<=0 and r109['fcOut']<=0, [r30 and r30['l1'],r60 and r60['l1'],r109 and r109['l1']])
+        check('m-wx-7days-2 (%s %d): κεραυνοί στον χάρτη: μέρα 2 κανονικοί, μέρα 5 όλοι αχνοί με «?»'%(_w7lg,_w7vw), r30 and r109 and r30['thq']==0 and r109['thq']==r109['th'] and (r30['th']==0 or r109['th']>0), [r30 and (r30['th'],r30['thq']),r109 and (r109['th'],r109['thq'])])
+        pg.evaluate(_w7TILE,'Βροχή|Rain'); pg.evaluate(_w7TILE,'Ρεύματα|Currents'); u60=pg.evaluate(_w7GO,60); u80=pg.evaluate(_w7GO,80)
+        check('m-wx-7days-2 (%s %d): Ρεύματα: μέρα 3 κανονικά βέλη· μέρα 4 όλα διακεκομμένα με «?»· χωρίς σφάλμα'%(_w7lg,_w7vw), u60 and u80 and u60['cur']>0 and u60['curq']==0 and u80['cur']>0 and u80['curq']==u80['cur'] and not pg._errs, [u60 and (u60['cur'],u60['curq']),u80 and (u80['cur'],u80['curq']),pg._errs])
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
