@@ -6,7 +6,7 @@
   28.4,
   -16.9
  ],
- "scenes": 14,
+ "scenes": 20,
  "atl24_points": 9436,
  "model": "stumpf",
  "coef": [
@@ -20,14 +20,14 @@
  "m0": 0.0,
  "train": 0,
  "test": 1,
- "rmse": 1.02,
- "bias": -1.02,
- "mae": 1.02,
+ "rmse": 11.08,
+ "bias": -11.08,
+ "mae": 11.08,
  "by_depth": {},
  "pass": false,
- "seen_cells": 10399,
+ "seen_cells": 7199,
  "depth_cells": 0,
- "seconds": 425,
+ "seconds": 429,
  "shape": [
   1695,
   1581
