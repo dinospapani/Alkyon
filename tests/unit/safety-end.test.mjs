@@ -7,9 +7,10 @@ import { ROOT } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const TR = SRC('v4/trip.js');
 test('unsynced end is retried: tick after the end, online, return to the app, boot', () => {
-  assert.match(TR, /function retryEnd\(\)\{ try\{ var s=load\(\); if\(s\.id&&!s\.active&&s\.synced===false&&!\(s\.noAlert&&!s\.sosAt\)\) pushTrip\(\); pendFlush\(\);/);
+  /* m-safety-1 γ (22/12, δηλωμένο): το retryEnd επιστρέφει υπόσχεση και ζωγραφίζει τη μόνιμη ένδειξη· ίδιες συνθήκες */
+  assert.ok(TR.includes("function retryEnd(){ try{ var s=load(), p=[]; if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) p.push(pushTrip()); p.push(pendFlush());"));
   assert.match(TR, /if\(!s\.active\)\{ clearInterval\(timer\); timer=null; retryEnd\(\); return; \}/);
-  assert.match(TR, /window\.addEventListener\('online',function\(\)\{ if\(load\(\)\.active\) pushTrip\(\); else retryEnd\(\); \}\);/);
+  assert.ok(TR.includes("window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); } else retryEnd(); });"));
   assert.match(TR, /if\(!document\.hidden&&!load\(\)\.active\) setTimeout\(retryEnd,2000\);/);
 });
 test('new start: earlier trip of THIS device not confirmed as ended → closed silently on the server, only if still active', () => {
