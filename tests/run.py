@@ -10172,7 +10172,7 @@ with sync_playwright() as p:
         _w7hd=pg.evaluate(_w73PICK); a20=pg.evaluate(_w7GO,_w7hd); a109=pg.evaluate(_w7GO,109)
         _w7h2=pg.evaluate("()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,k=m=>new Date(m).toDateString(); for(const h of [107,106,105,104,112,113,114]) if(k(n0+h*HR)===k(n0+109*HR)) return h; return null; }"); a116=pg.evaluate(_w7GO,_w7h2)
         print('   ',_w7lg,_w7vw,json.dumps({'a20':a20 and [a20['lv'],a20['miss'],a20['bub'],a20['lim']],'a116':a116 and [a116['lv'],a116['bub'],a116['dayOk'],a116['st']]},ensure_ascii=False)[:900])
-        _w7pd=_w7T('πιθανές καταιγίδες μέσα στη μέρα','possible thunderstorms during the day')
+        _w7pd=_w7T('πιθανή καταιγίδα','thunderstorm possible')
         check('m-wx-7days-3 (%s %d): πλήρη δεδομένα → «✓» όπως πριν (τίποτα δεν λείπει)'%(_w7lg,_w7vw), a20 and a20['lv']==0 and a20['miss']=='' and a20['gk'] is not None and a20['lim'].startswith('✓') and not pg._errs, [_w7hd,a20,pg._errs])
         check('m-wx-7days-3 (%s %d): Β1 μέρα 5 με καταιγίδα → ΚΑΜΙΑ ώρα της μέρας «✓»· ώρα χωρίς κωδικό γράφει «! ⚡ %s», χωρίς «⚡?», χωρίς πράσινη σύνοψη, με τη γραμμή καταιγίδας'%(_w7lg,_w7vw,_w7pd),
               a109 and a116 and a116['code']==1 and a116['lv']==1 and a116['dayOk']==0 and a109['dayOk']==0 and (('! ⚡ '+_w7pd) in a116['bub'] or ('· ⚡ '+_w7T('πιθανή','possible')) in a116['bub']) and '⚡?' not in a116['bub']+a116['l1']+a116['st'] and a116['lim']=='' and a116['st'].startswith('⚡ ') and a116['ovf']<=0, [a116,a109 and a109['dayOk']])
@@ -10182,7 +10182,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_w7lg); c.add_init_script(_w7I); c.route('**/*open-meteo.com/**',_w73resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
         if _w7vw!=390: pg.set_viewport_size({'width':_w7vw,'height':780})
         pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_w7ON)
-        g20=pg.evaluate(_w7GO,_w7hd); g100=pg.evaluate(_w7GO,100)
+        _w7hd=pg.evaluate(_w73PICK.replace('&&s.g[k]!=null','')); g20=pg.evaluate(_w7GO,_w7hd); g100=pg.evaluate(_w7GO,100)
         print('   ',_w7lg,_w7vw,json.dumps({'g20':g20 and [g20['lv'],g20['miss'],g20['bub'],g20['lim'],g20['ok96'],g20['v96'],g20['gNull'],g20['n']],'g100':g100 and [g100['lv'],g100['bub'],g100['lim']]},ensure_ascii=False)[:900])
         check('m-wx-7days-3 (%s %d): Β3 χωρίς ριπές → καμία ώρα «✓» ως τη μέρα 4 («! %s»), κανένα συμπέρασμα στις μέρες 5–7, καμία πράσινη σύνοψη'%(_w7lg,_w7vw,_w7T('χωρίς δεδομένα ριπών','no gust data')),
               g20 and g100 and g20['gNull']==g20['n'] and g20['lv']==1 and 'g' in (g20['miss'] or '') and _w7T('χωρίς δεδομένα ριπών','no gust data') in g20['bub'] and g20['ok96']==0 and g20['v96']==0 and g20['lim']=='' and g100['lv']==-1 and g100['lim']=='' and not pg._errs, [g20,g100 and (g100['lv'],g100['bub']),pg._errs])
@@ -10192,7 +10192,7 @@ with sync_playwright() as p:
         c=ctx(b,lang=_w7lg); c.add_init_script(_w7I); c.route('**/*open-meteo.com/**',_w73resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
         if _w7vw!=390: pg.set_viewport_size({'width':_w7vw,'height':780})
         pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_w7ON)
-        m0=pg.evaluate(_w7GO,_w7hd); _w73['down']=True
+        _w7hd=pg.evaluate(_w73PICK); m0=pg.evaluate(_w7GO,_w7hd); _w73['down']=True
         pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=window.AlkyonCore.map(), c=m.getCenter(); m.setView([c.lat-0.12,c.lng+0.12],m.getZoom(),{animate:false}); await W(2500); return true; }")
         m1=pg.evaluate(_w7GO,_w7hd); _w73['down']=False
         print('   ',_w7lg,_w7vw,json.dumps({'m0':m0 and [m0['lv'],m0['gNull'],m0['n']],'m1':m1 and [m1['lv'],m1['miss'],m1['gNull'],m1['n'],m1['bub'],m1['lim'],m1['ok96']]},ensure_ascii=False)[:900])

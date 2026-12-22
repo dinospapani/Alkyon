@@ -34,7 +34,7 @@ test('καταιγίδα: ως τη μέρα 4 «✕» στην ώρα· μετ�
   assert.equal(B.level(L, 16, 8, 0.3, 6, U.codeAt(95, NOW + 120 * HR)), 2, 'ο άνεμος πάνω από το όριο μένει ✕');
   assert.equal(U.codeAt(96, NOW + 10 * HR), 96); assert.equal(U.codeAt(99, NOW + 150 * HR), null);
   const s = { ms: [NOW + 20 * HR, NOW + 100 * HR], w: [5, 5], g: [8, 8], h: [0.3, 0.3], tp: [6, 6], code: [95, 95], night: [false, false] };
-  assert.equal(B.limWhy(s, 0), '✕ καταιγίδα'); assert.equal(B.limWhy(s, 1), '! ⚡ πιθανές καταιγίδες μέσα στη μέρα'); /* m-wx-7days-3: δηλωμένη αλλαγή (πριν: κενό) */
+  assert.equal(B.limWhy(s, 0), '✕ καταιγίδα'); assert.equal(B.limWhy(s, 1), '! ⚡ πιθανή καταιγίδα'); /* m-wx-7days-3: δηλωμένη αλλαγή (πριν: κενό) */
 });
 test('«⚡?» στη μέρα: μόνο μέρες μετά τη μέρα 4 και ως τη μέρα 7, από οποιαδήποτε ώρα της μέρας', () => {
   const B = load(false), U = B.wxUnc, k = h => U.dayKey(NOW + h * HR);

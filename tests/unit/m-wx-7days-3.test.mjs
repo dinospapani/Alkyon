@@ -22,7 +22,7 @@ test('Β3: τι λείπει: ριπές παντού, κύμα μόνο σε θ
   const U = load(false).wxUnc;
   assert.equal(U.miss(5, 8, 0.3, true), ''); assert.equal(U.miss(5, null, 0.3, true), 'g'); assert.equal(U.miss(5, 8, null, true), 'h');
   assert.equal(U.miss(5, undefined, undefined, true), 'gh'); assert.equal(U.miss(5, 8, null, false), '', 'λίμνη / στεριά: το κύμα δεν λείπει');
-  assert.equal(U.miss(null, null, 0.3, true), '');
+  assert.equal(U.miss(null, null, 0.3, true), 'wg', 'κύμα χωρίς άνεμο: ο άνεμος ΛΕΙΠΕΙ (agents: έβγαινε ✓)'); assert.equal(U.miss(5, 8, 0.3, true, null), 't'); assert.equal(U.miss(5, 8, 0.3, true, 1), '');
 });
 test('Β3: λείπει κάτι → ποτέ «✓»· τα «!» και «✕» μένουν· μετά τις 96 ώρες χωρίς ριπές ή χωρίς κωδικό καιρού → κανένα συμπέρασμα', () => {
   const B = load(false), U = B.wxUnc, at = h => U.at(NOW + h * HR);
@@ -32,8 +32,8 @@ test('Β3: λείπει κάτι → ποτέ «✓»· τα «!» και «✕�
   assert.equal(U.lvFix(B.level(L, 16, null, 0.3, 6, null), 'g', 1, at(10)), 2, 'ο άνεμος πάνω από το όριο μένει ✕');
   assert.equal(U.lvFix(B.level(L, 12, null, 0.3, 6, null), 'g', 1, at(10)), 1);
   assert.equal(U.lvFix(0, 'g', 1, at(95)), 1); assert.equal(U.lvFix(0, 'g', 1, at(96)), -1, 'μέρες 5–7 χωρίς ριπές: κανένα συμπέρασμα');
-  assert.equal(U.lvFix(2, 'g', 1, at(120)), -1); assert.equal(U.lvFix(0, '', null, at(120)), -1, 'μέρες 5–7 χωρίς κωδικό καιρού: κανένα συμπέρασμα');
-  assert.equal(U.lvFix(0, '', undefined, at(120)), -1); assert.equal(U.lvFix(0, '', null, at(50)), 0, 'ως τη μέρα 4 ο κωδικός που λείπει δεν αλλάζει την κρίση (όπως πριν)');
+  assert.equal(U.lvFix(2, 'g', 1, at(120)), 2, 'ένα ✕ από άνεμο / κύμα δεν κρύβεται ποτέ'); assert.equal(U.lvFix(2, 'gt', null, at(120)), 2); assert.equal(U.lvFix(1, 'g', 1, at(120)), -1); assert.equal(U.lvFix(B.level(L, null, null, 0.3, 6, null), 'wg', 1, at(10)), 1, 'χωρίς άνεμο ποτέ ✓'); assert.equal(U.lvFix(0, '', null, at(120)), -1, 'μέρες 5–7 χωρίς κωδικό καιρού: κανένα συμπέρασμα');
+  assert.equal(U.lvFix(0, '', undefined, at(120)), -1); assert.equal(U.lvFix(0, 't', null, at(50)), 1, 'ως τη μέρα 4 χωρίς κωδικό καιρού: «!», όχι ✓');
   assert.equal(U.lvFix(0, 'h', 3, at(120)), 1, 'μέρες 5–7 χωρίς κύμα: «!»'); assert.equal(U.lvFix(0, '', 3, at(120)), 0);
   assert.equal(U.lvFix(-1, 'g', 1, at(10)), -1);
 });
@@ -43,7 +43,9 @@ test('αιτία σε λόγια: πρώτα οι πραγματικές υπε�
     night: [false, false, false, false, false, true], miss: ['g', '', '', '', 'h', 'gh'], cap: [0, 1, 1, 1, 0, 0] });
   const el = load(false), en = load(true), s = mk();
   assert.equal(el.limWhy(s, 0), '! χωρίς δεδομένα ριπών'); assert.equal(en.limWhy(s, 0), '! no gust data');
-  assert.equal(el.limWhy(s, 1), '! ⚡ πιθανές καταιγίδες μέσα στη μέρα'); assert.equal(en.limWhy(s, 1), '! ⚡ possible thunderstorms during the day');
+  assert.equal(el.limWhy(s, 1), '! ⚡ πιθανή καταιγίδα'); assert.equal(en.limWhy(s, 1), '! ⚡ thunderstorm possible');
+  const s2 = mk(); s2.miss = ['wgh', 't', '', '', '', '']; s2.cap = [0, 0, 0, 0, 0, 0]; s2.code = [1, 1, 1, 1, 1, 1];
+  assert.equal(el.limWhy(s2, 0), '! χωρίς δεδομένα ανέμου, ριπών και κύματος'); assert.equal(en.limWhy(s2, 0), '! no wind, gust or wave data'); assert.equal(el.limWhy(s2, 1), '! χωρίς δεδομένα καταιγίδας'); assert.equal(en.limWhy(s2, 1), '! no thunderstorm data');
   assert.match(el.limWhy(s, 2), /^! άνεμος /, 'η πραγματική αιτία προηγείται'); assert.match(el.limWhy(s, 3), /^✕ άνεμος /);
   assert.equal(el.limWhy(s, 4), '! χωρίς δεδομένα κύματος'); assert.equal(en.limWhy(s, 4), '! no wave data');
   assert.equal(el.limWhy(s, 5), '! χωρίς δεδομένα ριπών και κύματος', 'ό,τι λείπει προηγείται της νύχτας'); assert.equal(en.limWhy(s, 5), '! no gust or wave data');
@@ -56,26 +58,33 @@ test('σύνοψη «✓ … ως …»: λέει μόνο ό,τι κρίθηκ�
   assert.equal(B.okUntil(lv, NOW, null, false), '✓ Άνεμος, ριπές και κύμα μέσα στα όριά σου ως το τέλος · ενδεικτικό');
   const SD = {}; SD[B.wxUnc.dayKey(NOW + 100 * HR)] = 1; SD[B.wxUnc.dayKey(NOW + 130 * HR)] = 1;
   assert.match(B.okUntil(lv, NOW, SD), / · ⚡ πιθανές καταιγίδες D\d+, D\d+$/);
+  const lv4 = {}; for (let h = 0; h < 168; h++) lv4[NOW + h * HR] = h < 96 ? 0 : -1; assert.equal(B.okUntil(lv4, NOW), '✓ Άνεμος, ριπές και κύμα μέσα στα όριά σου ως D96h · ενδεικτικό', 'το ✓ δεν περνά μέσα από ώρες χωρίς συμπέρασμα');
+  const lv5 = {}; for (let h = 0; h < 60; h++) if (h < 20 || h > 30) lv5[NOW + h * HR] = 0; assert.equal(B.okUntil(lv5, NOW), '✓ Μέσα στα όριά σου ως D20h', 'ούτε μέσα από ώρες που λείπουν');
 });
 test('η κάρτα εφαρμόζει τους κανόνες: σειρά ωρών, εφεδρική σειρά, όριο «!» σε μέρα με ⚡, κείμενα χωρίς «⚡?»', () => {
-  assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea\); lvv=lvFix\(lvv,mi,o\.code\[j\],uj\); o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
+  assert.match(X, /var mi=lvv<0\?'':miss\(o\.w\[j\],o\.g\[j\],o\.h\[j\],sea,o\.code\[j\]\); lvv=lvFix\(lvv,mi,o\.code\[j\],uj\); o\.miss\.push\(lvv<0\?'':mi\); o\.lv\.push\(lvv\);/);
   assert.match(X, /var SDp=stormDays\(o\.ms\.map\(function\(m,i2\)\{ return \[m,o\.code\[i2\]\]; \}\),NW\); for\(j=0;j<hs\.length;j\+\+\)\{ var cp=o\.lv\[j\]>=0&&SDp\[dayKey\(o\.ms\[j\]\)\]\?1:0; o\.cap\.push\(cp\); if\(cp&&o\.lv\[j\]===0\) o\.lv\[j\]=1; \}/);
   assert.match(X, /function lvMap\(s\)\{ var o=lvMap0\(s\), SD=sdMap\(s\); Object\.keys\(o\)\.forEach\(function\(m\)\{ if\(o\[m\]===0&&SD\[dayKey\(\+m\)\]\) o\[m\]=1; \}\); return o; \}/);
-  assert.match(X, /var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,q\.wave,!pfc\.lake\),q\.code,uq\); if\(l0>=0\) o\[qm\]=l0;/);
+  assert.match(X, /var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\),miss\(q\.wind,q\.gust,q\.wave,sea0,q\.code\),q\.code,uq\); if\(l0>=0\) o\[qm\]=l0;/);
   assert.match(X, /function seaPt\(c\)\{ var ld=-1; try\{ ld=B\.landAt\?B\.landAt\(c\.lat,c\.lng\):-1; \}catch\(e\)\{\} return !\(pfc&&pfc\.lake\)&&ld!==true&&ld!==1; \}/);
   assert.ok(!/⚡\?['<]/.test(X) && !X.includes("' · ⚡?'") && !X.includes("' ⚡?'"), 'κανένα «⚡?» στην οθόνη της κάρτας');
   assert.ok(!V.includes('⚡?'));
   for (const t of ["⚡ '+T('πιθανή','possible')", "T('λιγότερο βέβαιη','less certain'),X(first-HR/2)", "okUntil(lv,cur.ms,SD,!!(s&&wi>=0&&s.h[wi]==null))", "c.font='700 11px '+F; zlab("]) assert.ok(X.includes(t), t);
   assert.ok(!X.includes('λιγότερο σίγουρη'), 'μία λέξη παντού: «βέβαιη»'); assert.ok(!/'600 9px '/.test(X), 'καμία ετικέτα 9 px στην ταινία');
 });
-test('Β4: άλλο κελί χωρίς δεδομένα ακόμη → η πρόγνωση σημείου του προηγούμενου κελιού σβήνει (και στις δύο διαδρομές)', () => {
-  assert.match(X, /else if\(\(!e\|\|!e\.fc\)&&pfc&&s&&s\.k!==pfKey\)\{ pfc=null; pfKey=''; pfAt=0; ser=null; paint\(\); \}/);
+test('Β4: πρόγνωση σημείου μόνο κοντά στο κελί της (~5 km)· μακριά χωρίς νέα δεδομένα σβήνει· ο σταυρός που αλλάζει κελί χωρίς κίνηση χάρτη ζητά το σωστό', () => {
+  assert.match(X, /function pfNear\(c\)\{ return !!\(pfLL&&Math\.abs\(c\.lat-pfLL\.lat\)<=0\.05&&Math\.abs\(c\.lng-pfLL\.lng\)<=0\.06\); \}/);
+  assert.match(X, /function pfOk\(c\)\{ if\(!pfc\|\|!pfc\.days\) return false; return !\(B\.crossFc&&pfLL\)\|\|pfNear\(c\); \}/);
+  assert.match(X, /else if\(!efc&&pfc&&s&&s\.k!==pfKey&&!pfNear\(c\)\)\{ pfc=null; pfKey=''; pfAt=0; pfLL=null; ser=null; paint\(\); \}/);
+  assert.match(X, /var efc=e&&\(e\.fc\|\|hfc\(e\)\);/, 'κελί της μνήμης χωρίς ολόκληρη πρόγνωση: οι ώρες του δίνουν ριπές / κωδικό');
+  assert.match(X, /if\(\(!pfOk\(c\)\|\|pfCellOff\(c\)\)&&!series\.pl\)\{ series\.pl=1; try\{ pfLoad\(\); \}catch\(e\)\{\} series\.pl=0; \}/);
+  assert.match(X, /var pm=\{\}; if\(pfOk\(c\)\)\{/);
   assert.match(X, /if\(k!==pfKey&&pfc\)\{ pfc=null; ser=null; \} pfBusy=true;/);
 });
 test('Χάρτης και CSS: ο «πιθανός» κεραυνός μένει στη θέση του (χωρίς position:relative), γραμμή καταιγίδας με δική της όψη', () => {
   assert.ok(!/\.rfcth\.q\{[^}]*position/.test(C), 'ο κανόνας έβγαζε τους δείκτες Leaflet από τη θέση τους'); assert.ok(!C.includes('.rfcth.q b{'));
   assert.ok(!V.includes('<b aria-hidden="true">?</b>'));
-  assert.match(C, /\.rfcth\.q svg\{fill:none;stroke:#fff;stroke-width:2\.2;stroke-dasharray:none\}/);
-  assert.match(C, /\.wxtop \.wtstorm\{[^}]*border-left:5px solid var\(--wt-warn,#F5C542\)[^}]*color:var\(--wt-bgs,#fff\);background:var\(--wt-ink,#0B1B24\)\}/);
+  assert.match(C, /\.rfcth\.q svg\{fill:none;stroke:#fff;stroke-width:2\.2;stroke-dasharray:none;/);
+  assert.match(C, /\.wxtop \.wtstorm\{[^}]*border:1px solid #8a5a00;border-left-width:5px;[^}]*color:#1b1300;background:#FFD666\}/);
   assert.ok(C.includes('.wxtop .wtbub{max-width:calc(100vw - 16px);overflow:hidden;text-overflow:ellipsis}'));
 });
