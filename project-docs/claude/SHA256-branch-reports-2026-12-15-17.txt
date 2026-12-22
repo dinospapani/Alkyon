@@ -1,0 +1,33 @@
+# SHA-256 των 31 αναφορών branches 15–17/12, όπως τα έδωσε το Project (πεδίο version) πριν από το σβήσιμο, 22/12/2026.
+# Κάθε αντίγραφο εδώ έχει το ίδιο SHA-256 με το πρωτότυπο. Έλεγχος: sha256sum -c αυτού του αρχείου μέσα στον φάκελο.
+020d431585fb379d45ee99bb1339e252fac73df40fddfa458bed6918ed9c7ef1  alkyon-guard-retry-branch-report-2026-12-16.md
+9d3ecb18d925be7cab3bc5998ce71814a9a346aceb341cbd09308723f5681310  alkyon-m-crash-branch-report-2026-12-15.md
+090973956a051fe0dcede26f458dd6d88bc90c252705065eb0a5819b071630d2  alkyon-m-crossbar-branch-report-2026-12-17.md
+0a77cc09713b82a0fa0faade51963d7c8f2f2bb907b47b0513784a8b61d8fae7  alkyon-m-dtd-cover-branch-report-2026-12-17.md
+ddc1088578372bef75918d91da2f3e92a94e82bbc65cfa180a74a59af76d1ea0  alkyon-m-dtd-photos-branch-report-2026-12-16.md
+35378965af25f53686a200950e9d45ca179586739b851e55d9d7ddee8c27e3f9  alkyon-m-fc-fish-branch-report-2026-12-16.md
+297c55ec3522a304d98f08567699db02ea7b5a25e66a9328c51bc6dbee8ba804  alkyon-m-fc-fix-branch-report-2026-12-16.md
+f645ed6f59bfb64d46e32df3e1fac8cca99cf06111fda8dd22026f7947eb9222  alkyon-m-fc-fix2-branch-report-2026-12-16.md
+edb8fef3772e8ea9539ee7a6257ce762f36de86ea9954c9b872047e68647c4bf  alkyon-m-fc-fix3-branch-report-2026-12-17.md
+89d33503c1ed704b9f7c6ef667689e92333895eff6c1ec4952f43f36c2f69e2f  alkyon-m-fc-wx1-branch-report-2026-12-17.md
+9538f0fd70c9071f3b11dba693423e299a7729653e99b14056ad127226b34ab4  alkyon-m-fc-wx2-branch-report-2026-12-17.md
+ae042745aab964813d52f13e35d3b9f2973a9dc236fcb5aad4d950345a2521d8  alkyon-m-fcd-analysis-branch-report-2026-12-16.md
+d3ee8c45d0d817cf643a66ba4cd796a7115c5858ca5f77612ecc9f083236222e  alkyon-m-fcd-days-branch-report-2026-12-16.md
+4102ec95635ddf086f46025180c75740038a0534abe1a8fe42340fe4fc334104  alkyon-m-fcd-details-chart-branch-report-2026-12-16.md
+e9913a4b9875172aad3df4ec3dc471c15be7d3451067de5d4c50b9e467f197a4  alkyon-m-fcd-species-branch-report-2026-12-17.md
+2e4ee1ce60dc0926dfa18316ed921ff9df4236070e128cc8d775a947c5ecf1d7  alkyon-m-fcplace-pin-branch-report-2026-12-17.md
+4731916cd4ad6813b5eae808f17a4876ce374554b9a4c2ea543cfb539caf6f55  alkyon-m-flags-branch-report-2026-12-15.md
+6393a18d6f24bbe6eea53b4b1da3e4c3f8a604957d2e7848208c9811ab7be76a  alkyon-m-good-sea-ask-branch-report-2026-12-15.md
+dc87d798b5ed58d6099595d0c61597c59b1348d4bfb000d537f15d5f8eb1501e  alkyon-m-lure-form-branch-report-2026-12-17.md
+123389ea4cd3e44a002f6d0cb45f9f5173894b44b725ec5526529bbab2cf9189  alkyon-m-lure-migrate-branch-report-2026-12-17.md
+dfb89fec5d7fc4f689147e4137912a689705973c65981575c730ef6d4a1a695a  alkyon-m-old-cond-branch-report-2026-12-15.md
+2d93e95abfa6e4864226bbfeff3872c36938d2f824642bc9c190ddd2174b7f90  alkyon-m-snaps-branch-report-2026-12-15.md
+9cef88aba8c011cc3c7e6ef5255e6523bdb2326aa5b08a5c8bee6e248212a479  alkyon-m-sp-names-branch-report-2026-12-17.md
+480265da2742d2c1c6ecb7d36da302424d256a765900dddff78f867ed796ad18  alkyon-m-timeline-branch-report-2026-12-16.md
+5d4f282f89443306eee48d54c7938134c6cca0bce584e16bb33de337cb8c96b6  alkyon-m-topcard-branch-report-2026-12-16.md
+f92b7960efaf51490186f784c8d42fe9ca7bae51ac80640656c45e43475e0fbe  alkyon-m-topcard-fix-branch-report-2026-12-16.md
+087a3d3f1ad12650393fe9b9400d727dd93ac9108209e5339be9316bd71431b9  alkyon-r-a1-branch-report-2026-12-15.md
+94c35cb41ad9a6b81b9db273a1c76ab5b0f2e56401898c5dfa40af89fb9302cc  alkyon-r-a2-branch-report-2026-12-16.md
+dbe95f32bd85c58034ec52b174c8b191e2e8605b3c76f1cc4264f272764fe33b  alkyon-r-model-branch-report-2026-12-15.md
+1b14d390a5bc21b04fe850ef3b3c238b88581c90d58a542e0ddf51f6a62329b1  alkyon-r-overdue-a-branch-report-2026-12-15.md
+39bcc3c3cb5af0fdbbb2e6e5a59840921696f5baafd884a42f8d846f00be0111  alkyon-r-sos-branch-report-2026-12-15.md
