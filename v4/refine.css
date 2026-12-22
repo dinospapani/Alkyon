@@ -1393,3 +1393,13 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fcasea.shel>span{display:flex;flex-direction:column;gap:2px;min-width:0}.fcasea.shel>span>small{font-size:13px;color:var(--ink-2)}
 /* m-storm-multi #2: «Επίσης καταιγίδα …» σε δική του γραμμή */
 .fcasea .fcastm{display:block;font-size:13px;color:inherit;opacity:.9}
+/* m-fc-spchip (Dinos 22/12): «🔍 Άλλο είδος» πάντα ορατό στο δεξί άκρο της σειράς ειδών + φύλλο με όλα τα είδη που έχουν Δείκτη */
+.fcasprow{position:relative}
+.fcasprow .fcaspx{position:sticky;right:0;margin-left:auto;background:var(--surface);color:var(--ink);border-color:var(--ink-3);box-shadow:-12px 0 8px -2px var(--bg)}
+.fcspq{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;margin-bottom:6px}
+.fcspl .fcsph{margin:14px 0 2px}
+.fcspr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit}
+.fcspr>span{display:flex;flex-direction:column;gap:1px;min-width:0}.fcspr b{font-weight:700;font-size:16px}.fcspr small{font-size:13px;color:var(--ink-2);font-style:italic}
+.fcspr>i{flex:none;width:24px;text-align:center;font-style:normal;font-weight:800;color:var(--accent)}
+.fcspr.on b{color:var(--accent)}
+.wwerr .btn{margin-left:6px}

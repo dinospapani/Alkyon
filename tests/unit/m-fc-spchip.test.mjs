@@ -1,0 +1,162 @@
+// m-fc-spchip (Dinos 22/12/2026 11:07): «🔍 Άλλο είδος» + κεφαλόποδα πρώτα · «Πότε και πού» με τον Δείκτη του είδους που διάλεξες ·
+// αυστηρή αντιστοίχιση είδους (Θράψαλο ≠ Καλαμάρι, Στήρα/Σφυρίδα ≠ Ροφός) · «Ώρες που τσιμπούσαν» = βάρος 1 μοιρασμένο
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+/* οι πίνακες έρχονται από άλλο vm context → σύγκριση μέσω JSON */
+const de = (a, b, m) => assert.deepEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)), m);
+const R = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const fn = (src, name) => { const i = src.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}' && --d === 0) break; } return src.slice(i, j + 1); };
+
+/* ο ΠΡΑΓΜΑΤΙΚΟΣ κώδικας (knowledge, species, personal, advise) σε ψεύτικο παράθυρο */
+function world(o) { o = o || {};
+  const w = { console, Math, Date, JSON, isNaN, isFinite, String, Number, Array, Object, RegExp, parseInt, parseFloat };
+  w.window = w; w.globalThis = w;
+  w.AK = { T: (a, b) => o.en ? b : a, EN: !!o.en, prof: () => o.prof || 'boat', pest: () => false, records: k => (o[k] || []) };
+  vm.createContext(w);
+  for (const f of ['knowledge.js', 'species.js', 'personal.js', 'v4/advise.js']) vm.runInContext(R(f), w, { filename: f });
+  return w; }
+const W = world(), id = W.AK.advSpId, KB = W.SPKB, DB = W.SPECIES_DB;
+const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').replace(/\s*\(.*$/, '').replace(/[^a-z0-9α-ω]+/g, ' ').trim();
+
+test('#3 Θράψαλο ≠ Καλαμάρι: με λατινικό μετρά ΜΟΝΟ το ακριβές λατινικό, σε όποια γλώσσα κι αν γράφτηκε', () => {
+  const a = id('European flying squid', 'Todarodes sagittatus'), b = id('Θράψαλο', 'Todarodes sagittatus');
+  assert.equal(a.e, null); assert.equal(b.e, null); assert.equal(a.key, b.key); assert.equal(a.name, 'Θράψαλο');
+  assert.equal(id('Καλαμάρι', 'Loligo vulgaris').e.n, 'Καλαμάρι'); assert.equal(id('European squid', 'Loligo vulgaris').key, 'Καλαμάρι');
+  assert.equal(id('Καλαμάρι', '').e.n, 'Καλαμάρι'); assert.equal(id('European squid', '').e.n, 'Καλαμάρι');
+  assert.equal(id('squid', '').e, null, 'σκέτο «squid» χωρίς λατινικό είναι αμφίβολο → καμία αντιστοίχιση');
+  assert.equal(id('κάτι δικό μου (μεγάλο)', '').key, 'κατι δικο μου');
+});
+
+test('#3 Ροφός αυστηρά: Στήρα και Σφυρίδα είναι δικά τους είδη, ίδια ομάδα σε ΕΛ και EN', () => {
+  assert.equal(id('Ροφός', 'Epinephelus marginatus').e.n, 'Ροφός'); assert.equal(id('Dusky grouper', '').e.n, 'Ροφός');
+  const st = [id('Goldblotch grouper', 'Epinephelus costae'), id('Στήρα', 'Epinephelus costae'), id('Στήρα', '')];
+  st.forEach(x => { assert.equal(x.e, null); assert.equal(x.key, 'epinephelus costae'); assert.equal(x.name, 'Στήρα'); });
+  const sf = id('White grouper', 'Epinephelus aeneus'); assert.equal(sf.e, null); assert.equal(sf.name, 'Σφυρίδα');
+  assert.equal(id('Λαγοκέφαλος', '').e.n, 'Λαγοκέφαλος'); assert.equal(id('Λαγοκέφαλος', 'Lagocephalus sceleratus').e.n, 'Λαγοκέφαλος');
+  assert.equal(id('Ρώσσος', '').e, null); assert.equal(id('Mediterranean horse mackerel', 'Trachurus mediterraneus').e.n, 'Σαφρίδι');
+});
+
+test('#3 όλος ο κατάλογος (ChatGPT P2): κανένα είδος δεν πέφτει πια σε είδος του SPKB από υποσυμβολοσειρά', () => {
+  const KBL = {}, KBN = {}; KB.forEach(e => { KBL[nrm(e.l)] = e; KBN[nrm(e.n)] = e; KBN[nrm(e.en)] = e; });
+  let n = 0, same = [];
+  for (const r of DB) for (const nm of [r[0], r[1]]) { if (!nm) continue; n++;
+    const got = id(nm, r[2]).e, byLat = KBL[nrm(r[2])] || null, byName = String(nm).split('/').map(x => KBN[nrm(x)]).find(Boolean) || null;
+    if (byLat) assert.equal(got, byLat, nm + ' [' + r[2] + ']');
+    else if (byName) { assert.equal(got, byName, nm); same.push(String(nm).split('/')[0].trim() + ' [' + r[2] + ']'); }
+    else assert.equal(got, null, nm + ' [' + r[2] + '] → ' + (got && got.n)); }
+  assert.ok(n > 500);
+  /* τα μόνα είδη που μένουν σε είδος του SPKB με ΑΛΛΟ λατινικό: ίδιο κοινό όνομα (ρητή λίστα, για να φανεί αν αλλάξει ο κατάλογος) */
+  de([...new Set(same)].sort(), ['Lionfish [Pterois volitans]', 'Σαφρίδι [Trachurus trachurus]', 'Σκορπίνα [Scorpaena scrofa]', 'Σκουμπρί [Scomber scombrus]'].sort());
+  /* και τα 29 του SPKB βρίσκουν τον εαυτό τους με όνομα ΕΛ, EN και λατινικό */
+  for (const e of KB) { assert.equal(id(e.n, '').e, e, e.n); assert.equal(id(e.en, '').e, e, e.en); assert.equal(id('ό,τι να \'ναι', e.l).e, e, e.l); }
+  assert.doesNotMatch(R('v4/advise.js'), /s\.indexOf\(e\._a\[j\]\)/);
+});
+
+test('#4 παράθυρο ωρών: βάρος 1 μοιρασμένο στις ώρες, μισές ώρες, μεσάνυχτα, άκυρο → όπως πριν', () => {
+  const P = W.PP, hr = (ms, tz) => new Date(ms + tz * 60000).getUTCHours(), b = (a, e, x) => Object.assign({ date: '2026-11-09', time: a, tz: 120, win: { a, b: e } }, x);
+  let p = P.winParts(b('19:00', '21:00'), 0); de(p.map(x => [hr(x.ms, 120), x.wt]), [[19, 0.5], [20, 0.5]]);
+  p = P.winParts(b('19:30', '21:00'), 0); de(p.map(x => hr(x.ms, 120)), [19, 20]); assert.ok(Math.abs(p[0].wt - 1 / 3) < 1e-9 && Math.abs(p[1].wt - 2 / 3) < 1e-9);
+  p = P.winParts(b('23:00', '01:00'), 0); de(p.map(x => hr(x.ms, 120)), [23, 0]); assert.ok(p[1].ms - p[0].ms === 3600000);
+  p = P.winParts(b('20:00', '06:00'), 0); assert.equal(p.length, 10); assert.ok(Math.abs(p.reduce((s, x) => s + x.wt, 0) - 1) < 1e-9);
+  for (const bad of [b('19:00', '19:00'), b('06:00', '20:00'), { date: '2026-11-09', time: '19:00', win: { a: '19', b: '21:00' } }, { date: '2026-11-09', time: '19:00' }, { time: '19:00', win: { a: '19:00', b: '21:00' } }]) assert.equal(P.winParts(bad, 120), null);
+  /* χωρίς b.tz: η ζώνη της συσκευής */
+  de(P.winParts({ date: '2026-11-09', win: { a: '19:00', b: '20:00' } }, 120).map(x => hr(x.ms, 120)), [19]);
+});
+
+test('#4 προσωπική πρόγνωση: καταγραφή με παράθυρο 2 ωρών μετρά συνολικά 1 (όχι 2)· χωρίς παράθυρο τίποτα δεν αλλάζει', () => {
+  const P = W.PP, t0 = Date.UTC(2026, 10, 9, 15, 0), trip = { id: 't1', startMs: t0, endMs: t0 + 6 * 3600000, lat: 34.7, lon: 33.0, tz: 120 };   // 17:00–23:00 τοπική
+  const plain = { date: '2026-11-09', time: '19:00', tz: 120, lat: 34.7, lon: 33.0 }, win = Object.assign({}, plain, { win: { a: '19:00', b: '21:00' } });
+  const sum = m => m.factors.moon.reduce((s, x) => s + x.c, 0), A = P.build([trip], [plain], { utcMin: 120 }), Bm = P.build([trip], [win], { utcMin: 120 });
+  assert.equal(sum(A), 1); assert.ok(Math.abs(sum(Bm) - 1) < 1e-9); assert.equal(A.C, 1); assert.equal(Bm.C, 1); assert.equal(A.r0, Bm.r0);
+  const pr = P.prepare([trip], [win], { utcMin: 120 })[0]; assert.equal(pr.ev.length, 2); de(pr.ev.map(e => e.w), [0.5, 0.5]); assert.equal(pr.bitesAll, 1); assert.equal(pr.catches, 1);
+  assert.equal(P.prepare([trip], [plain], { utcMin: 120 })[0].ev[0].w, 1);
+  /* χαμένο τσίμπημα με παράθυρο: κι αυτό βάρος 1 */
+  const pm = P.prepare([trip], [], { utcMin: 120, misses: [win] })[0]; assert.equal(pm.bitesAll, 1); assert.equal(pm.catches, 0); assert.ok(Math.abs(pm.ev.reduce((s, e) => s + e.w, 0) - 1) < 1e-9);
+  assert.match(R('personal.js'), /T\[k\]\[i\]\.c\+=\(e\.w==null\?1:e\.w\)/);
+});
+
+test('#3 + #4 στα δεδομένα του Βήματος 0: Καλαμάρι 1 → 0, Ροφός 9 → 5, Στήρα 3 μαζί, Σφυρίδα 2, Θράψαλο «1 καταγραφή (20 τεμ.)»', () => {
+  const mk = (species, latin, x) => Object.assign({ id: species + Math.random(), species, latin, date: '2026-10-10', time: '09:00', tz: 180, lat: 34.7, lon: 33 }, x), bites = [];
+  for (let i = 0; i < 5; i++) bites.push(mk('Ροφός', 'Epinephelus marginatus'));
+  bites.push(mk('Goldblotch grouper', 'Epinephelus costae'), mk('Goldblotch grouper', 'Epinephelus costae'), mk('Στήρα', 'Epinephelus costae'));
+  bites.push(mk('White grouper', 'Epinephelus aeneus'), mk('White grouper', 'Epinephelus aeneus'));
+  bites.push(mk('European flying squid', 'Todarodes sagittatus', { date: '2026-11-09', time: '19:00', tz: 120, cnt: 20, kg: 20, win: { a: '19:00', b: '21:00' } }));
+  const w = world({ bites }), D = w.AK.adv.collect();
+  assert.equal(D.by['Καλαμάρι'], undefined); assert.equal(D.by['Ροφός'].n, 5);
+  assert.equal(D.by['epinephelus costae'].n, 3); assert.equal(D.by['epinephelus costae'].name, 'Στήρα'); assert.equal(D.by['epinephelus aeneus'].n, 2);
+  const th = D.by['todarodes sagittatus']; assert.equal(th.n, 1); assert.equal(th.pcs, 20); assert.equal(th.bites.length, 1);
+  de(th.bites[0].parts.map(x => x.wt), [0.5, 0.5]); assert.equal(D.by['Ροφός'].bites[0].parts, null);
+  const S = w.AK.adv.species(D, 'todarodes sagittatus', null); assert.equal(S.n, 1); assert.equal(S.pcs, 20); assert.equal(S.name, 'Θράψαλο'); de(Array.from(S.days), []);
+  const L = w.AK.adv.speciesList(D).filter(o => o.n); de(L.map(o => o.t + ':' + o.n).sort(), ['Θράψαλο:1', 'Ροφός:5', 'Στήρα:3', 'Σφυρίδα:2'].sort());
+  /* EN: η ίδια ομάδα, αγγλικό όνομα */
+  assert.equal(world({ bites, en: true }).AK.adv.collect().by['epinephelus costae'].name, 'Goldblotch grouper');
+});
+
+/* ---- σειρά ειδών της Πρόγνωσης (πραγματικές συναρτήσεις του forecast-view.js) ---- */
+const F = R('v4/forecast-view.js'), M = R('v4/forecast-more.js');
+function chips(o) { const now = o.now, FD = class extends Date { constructor(...a) { if (a.length) super(...a); else super(now); } static now() { return now; } };
+  const c = { Date: FD, Math, Object, String, window: { SPKB: KB }, ls: { get: (k, d) => k === 'alkyon-advsp' ? (o.cur || '') : d },
+    st: { fc: o.nofc ? null : { tz: 120, days: [{ rise: 6 * 60 + 50, set: 16 * 60 + 40 }] } },
+    B: { prof: () => o.prof || 'boat', advSpId: id, store: { raw: () => o.bites || [] } } };
+  vm.runInNewContext("var CEPH=['loligo vulgaris','sepia officinalis','octopus vulgaris'];" + fn(F, 'cephNow') + fn(F, 'spChipList') + ';this.out=spChipList().map(function(k){return k.n;});', c); return Array.from(c.out); }
+const DEC = h => Date.UTC(2026, 11, 22, h - 2, 0), FAGRI = [{ species: 'Φαγκρί', latin: 'Pagrus pagrus' }];
+
+test('#1 Δεκέμβρης, Βάρκα, μεσημέρι: η σημερινή σειρά (το Καλαμάρι κόβεται στα 5)· Στεριά ή σούρουπο/νύχτα: Καλαμάρι + ένα ακόμη κεφαλόποδο μπροστά', () => {
+  de(chips({ now: DEC(12), bites: FAGRI }), ['Φαγκρί', 'Συναγρίδα', 'Λαβράκι', 'Τσιπούρα', 'Σκουμπρί']);
+  const sh = chips({ now: DEC(12), bites: FAGRI, prof: 'shore' }); de(sh.slice(0, 3), ['Καλαμάρι', 'Σουπιά', 'Φαγκρί']); assert.equal(sh.length, 5); assert.ok(!sh.includes('Χταπόδι'), 'το πολύ 2 κεφαλόποδα μπροστά');
+  assert.equal(chips({ now: DEC(19), bites: FAGRI })[0], 'Καλαμάρι');                 // νύχτα
+  assert.equal(chips({ now: DEC(16), bites: FAGRI })[0], 'Καλαμάρι');                 // 16:00 ≥ δύση 16:40 − 1 ώρα
+  assert.equal(chips({ now: DEC(15), bites: FAGRI })[0], 'Φαγκρί');                   // 15:00: ακόμη μέρα
+  assert.equal(chips({ now: DEC(7), bites: FAGRI })[0], 'Καλαμάρι');                  // 07:00 ≤ ανατολή 06:50 + 1 ώρα
+  assert.equal(chips({ now: DEC(19), bites: FAGRI, nofc: true })[0], 'Φαγκρί');       // χωρίς πρόγνωση δεν ξέρουμε τη δύση → όπως πριν
+  /* το επιλεγμένο είδος μένει πάντα πρώτο· Ιούλιος: σουπιά/χταπόδι εκτός εποχής δεν μπαίνουν μπροστά */
+  de(chips({ now: DEC(19), cur: 'Ροφός' }).slice(0, 2), ['Ροφός', 'Καλαμάρι']);
+  const jul = chips({ now: Date.UTC(2026, 6, 10, 20, 0), prof: 'shore' }), m = n => KB.find(k => k.n === n).m[6];
+  for (const n of ['Καλαμάρι', 'Σουπιά', 'Χταπόδι']) if (m(n) < 2) assert.notEqual(jul[0], n);
+});
+
+test('#1 λίμνη: κανένα είδος θάλασσας και χωρίς «Άλλο είδος»· Στήρα στο ημερολόγιο δεν ανεβάζει τον Ροφό', () => {
+  de(chips({ now: DEC(19), prof: 'lake' }), []);
+  assert.match(F, /if\(!lake\) row\.append\(h\('button',\{type:'button',class:'fcaspc fcaspx'/);
+  const st = [1, 2, 3].map(() => ({ species: 'Goldblotch grouper', latin: 'Epinephelus costae' }));
+  assert.ok(!chips({ now: Date.UTC(2026, 6, 10, 9, 0), bites: st }).slice(0, 1).includes('Ροφός'));
+});
+
+test('#1 φύλλο «Άλλο είδος»: όλα τα είδη του SPKB, ίδιο κλειδί alkyon-advsp, 44 px στο CSS· τίποτα σε Δείκτη / forecast.js', () => {
+  assert.match(F, /function spSheet\(\)\{ var KB=window\.SPKB\|\|\[\]/); assert.match(F, /ls\.set\('alkyon-advsp',v\); load\(false\)/);
+  assert.match(F, /grp\(T\('Στην εποχή τους τώρα','In season now'\)/); assert.match(F, /grp\(T\('Υπόλοιπα','Others'\)/);
+  const C = R('v4/refine.css'); assert.match(C, /\.fcasprow \.fcaspx\{position:sticky;right:0/); assert.match(C, /\.fcasprow\{position:relative\}/); assert.match(R('v4/forecast.css'), /\.fcaspc\{flex:none;min-height:44px/); assert.match(C, /\.fcspr\{[^}]*min-height:52px/);
+});
+
+test('#2 «Πότε και πού»: ώρες από τον Δείκτη του είδους που διάλεξες εκεί· όσο φορτώνει ή αν αποτύχει, ποτέ ώρες άλλου είδους', () => {
+  assert.match(M, /var X=want===curSp\?\{fc:fc\}:\(B\.fcForSp\?B\.fcForSp\(want,rerender\):\{fc:fc\}\);/);
+  assert.match(M, /var R=A\(\)\.species\(D,key,X\.fc\|\|null\);/);
+  { const i1 = M.indexOf('if(X.loading)'), i2 = M.indexOf('else if(X.err)'), i3 = M.indexOf('else if(R.days.length)'); assert.ok(i1 > 0 && i2 > i1 && i3 > i2 && i3 - i1 < 900); assert.equal(M.split('R.days.forEach').length, 2); }
+  /* ίδιος υπολογισμός και ίδιες παράμετροι με το load() της Πρόγνωσης (χωρίς ens: δεν αλλάζει ώρες ούτε βαθμό) */
+  assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,wfFetch\(waveFactor\(p\.lat,p\.lon\)\),\{days:7,sp:sp,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
+  assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,ff,\{days:7,sp:sp,ens:true,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
+  /* ίδια πύλη θάλασσας με την Πρόγνωση πριν δοθεί η πρόγνωση του είδους (ώρα εκτός ορίων δεν προτείνεται) */
+  assert.match(F, /if\(wwC&&wwC\.k===k&&Date\.now\(\)-wwC\.t<3600e3\)\{ try\{ wvGate\(wwC\.fc\); \}catch\(e\)\{\} return \{fc:wwC\.fc\}; \}/);
+  /* είδος εκτός SPKB → γενικός Δείκτης, και το γράφει */
+  assert.match(M, /want=isKb\?key:''/); assert.match(M, /Γενικός Δείκτης \(όλα τα ψάρια\): δεν υπάρχει Δείκτης ειδικά για αυτό το είδος\./);
+  /* η μηχανή: με fc είδους δίνει τις ώρες ΕΚΕΙΝΟΥ του fc */
+  const day = (date, sc) => ({ date, rise: 410, set: 1000, f: 0.3, hours: Array.from({ length: 24 }, (_, hr) => ({ hr, t: date + 'T' + String(hr).padStart(2, '0') + ':00', safe: true, score: sc(hr) })) });
+  const gen = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 6 && hr <= 7 ? 62 : 40)] }, sq = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 17 && hr <= 19 ? 71 : 35)] };
+  const D = W.AK.adv.collect(), a = W.AK.adv.species(D, 'Καλαμάρι', gen).days[0], b = W.AK.adv.species(D, 'Καλαμάρι', sq).days[0];
+  de([a.win.s, a.win.e, a.best], [6, 7, 62]); de([b.win.s, b.win.e, b.best], [17, 19, 71]);
+});
+
+test('κείμενα: «1 ψάρι» (όχι «1 ψάρια»), «1 καταγραφή (20 τεμ.)», όνομα σημείου αντί για συντεταγμένες', () => {
+  const i = M.indexOf('var fishTxt='), j = M.indexOf('};', i) + 2, c = {}; vm.runInNewContext('var T=function(a){return a;};' + M.slice(i, j) + 'this.f=fishTxt;', c);
+  assert.equal(c.f(1, 1), '1 ψάρι'); assert.equal(c.f(3, 3), '3 ψάρια'); assert.equal(c.f(1, 20), '1 καταγραφή (20 τεμ.)'); assert.equal(c.f(2, 25), '2 καταγραφές (25 τεμ.)'); assert.equal(c.f(1, 0), '1 ψάρι');
+  const e = {}; vm.runInNewContext('var T=function(a,b){return b;};' + M.slice(i, j) + 'this.f=fishTxt;', e); assert.equal(e.f(1, 1), '1 fish'); assert.equal(e.f(1, 20), '1 record (20 pcs)');
+  assert.match(M, /B\.placeName\?B\.placeName\(\{name:'',lat:z\.lat,lon:z\.lon\}\):''/); assert.doesNotMatch(M, /R\.n\+T\(' δικά σου ψάρια/);
+});
+
+test('όρια του branch: Δείκτης, forecast.js, score-*, SPKB και το κλειδί alkyon-advsp δεν αλλάζουν', () => {
+  assert.doesNotMatch(R('v4/advise.js'), /PF\.|scoreHour|explainHour/);
+  assert.match(F, /function spCfg\(\)\{ var n=ls\.get\('alkyon-advsp',''\)/); assert.match(M, /B\.ls\.get\('alkyon-ww-sp',null\)/);
+  assert.equal(KB.length, 29);
+});
