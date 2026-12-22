@@ -194,3 +194,29 @@ test('−1 χωρίς κουτί από άδειο κουτί πηγαίνει �
   a.K.move(it(a, id), 'jig', 'troll', 4); a.K.adj(it(a, id), -1);
   assert.deepEqual(J(a.K.state(it(a, id)).box), { jig: 0, troll: 3 });
 });
+
+test('ChatGPT P1: «Μέτρησα» είδε ext −1, η ίδια παλιά εγγραφή γίνεται −2 μετά → μετρά μόνο η νέα διαφορά (28)', async () => {
+  const srv = new FakeServer(), nu = phone(srv), old = device(srv, { patch: OLD }), id = lure(nu, 30);
+  nu.K.adj(it(nu, id), 0); await nu.sync(); await old.sync();
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 29 })); await old.sync();
+  await nu.sync(); nu.K.reconcile(); await new Promise(r => setTimeout(r, 5));
+  nu.K.count(it(nu, id), 'jig', 29); await nu.sync();
+  await new Promise(r => setTimeout(r, 5)); old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 28 })); await old.sync(); // πριν δει τη μέτρηση
+  await nu.sync(); nu.K.reconcile(); await nu.sync();
+  assert.equal(nu.K.state(it(nu, id)).total, 28);
+});
+
+test('ChatGPT P1: δύο νέα κινητά, καταγραφή ψαριού (qty−1 απευθείας) στο καθένα με το ίδιο qtyT: 5 → 3', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 5); a.K.adj(it(a, id), 0); await a.sync(); await b.sync();
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 4, lost: 1 })); a.K.reconcile();
+  b.store.save('tackle', Object.assign({}, it(b, id), { qty: 4, lost: 1 })); b.K.reconcile();
+  await a.sync(); await b.sync(); await a.sync(); a.K.reconcile(); b.K.reconcile();
+  for (const d of [a, b]) assert.equal(d.K.qty(it(d, id)), 3);
+});
+
+test('διαφορετικό κουτί στα δύο init (ίδια ποσότητα) → «Έλεγξε»', () => {
+  const a = phone(new FakeServer()), id = lure(a, 5, 'jig'), x = it(a, id);
+  a.store.save('stock', { id: 'init-' + id + '-1', t: 'adj', k: 'init', tk: id, box: 'jig', n: 5, src: 1, at: 1 });
+  a.store.save('stock', { id: 'init-' + id + '-2', t: 'adj', k: 'init', tk: id, box: 'troll', n: 5, src: 2, at: 1 });
+  const s = a.K.state(x); assert.equal(s.total, 5); assert.equal(s.chk.troll, true);
+});

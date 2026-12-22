@@ -213,14 +213,16 @@ function effect(e,b){ if(e.k==='d') return +e.n||0; if(e.k==='mv') return (e.to=
 function ledger(it,ev){ ev=ev||(evIndex()[it.id]||[]); if(!ev.length){ var o={}; if(it&&it.qty!=null) o[boxOf(it)]=+it.qty||0; return {has:false,box:o,total:it&&it.qty!=null?+it.qty:null,neg:false,chk:{}}; }
   var rv={}; ev.forEach(function(e){ if(e.k==='rev'&&e.of) rv[e.of]=1; }); var L=ev.filter(function(e){ return e.k!=='rev'&&!rv[e.id]; }), chk={}, bx={};
   var ini=null; L.forEach(function(e){ if(e.k==='init'&&(!ini||(+e.src||0)>(+ini.src||0)||((+e.src||0)===(+ini.src||0)&&String(e.id)>String(ini.id)))) ini=e; });
-  if(ini&&L.some(function(e){ return e.k==='init'&&r1(e.n)!==r1(ini.n); })) chk[ini.box||'-']=true;
+  if(ini&&L.some(function(e){ return e.k==='init'&&(r1(e.n)!==r1(ini.n)||(e.box||'-')!==(ini.box||'-')); })) chk[ini.box||'-']=true;
   var cnt={}; L.forEach(function(e){ if(e.k!=='cnt') return; var b=e.box||'-', c=cnt[b]; if(!c){ cnt[b]=e; return; }
     var eSc=(e.seen||[]).indexOf(c.id)>=0, cSe=(c.seen||[]).indexOf(e.id)>=0; if(eSc&&!cSe){ cnt[b]=e; return; } if(cSe&&!eSc) return;
     chk[b]=true; if(later(e,c)>0) cnt[b]=e; }); /* δύο μετρήσεις που δεν ήξερε η μία την άλλη: κρατιέται η νεότερη και «Έλεγξε» */
   var boxes={}; if(ini) boxes[ini.box||'-']=1; L.forEach(function(e){ if(e.k==='d'||e.k==='cnt') boxes[e.box||'-']=1; if(e.k==='mv'){ boxes[e.from]=1; boxes[e.to]=1; } });
   Object.keys(boxes).forEach(function(b){ var c=cnt[b], seen={}, n=0;
-    if(c){ (c.seen||[]).forEach(function(id){ seen[id]=1; }); n=+c.n||0; } else if(ini&&(ini.box||'-')===b) n=+ini.n||0;
-    L.forEach(function(e){ if(!touches(e,b)||seen[e.id]) return; n+=effect(e,b); if(c&&e.at<c.at&&e.id!==c.id) chk[b]=true; });
+    if(c){ (c.seen||[]).forEach(function(x){ var i=String(x).lastIndexOf('@'); if(i>0) seen[String(x).slice(0,i)]=+String(x).slice(i+1); else seen[x]=true; }); n=+c.n||0; } else if(ini&&(ini.box||'-')===b) n=+ini.n||0;
+    L.forEach(function(e){ if(!touches(e,b)) return; var sv=seen[e.id];
+      if(sv===true) return; if(typeof sv==='number'){ if(r1(e.n)!==r1(sv)) n+=r1((+e.n||0)-sv); return; } /* ext που άλλαξε μετά τη μέτρηση: μετρά μόνο η διαφορά (ChatGPT P1) */
+      n+=effect(e,b); if(c&&e.at<c.at&&e.id!==c.id) chk[b]=true; });
     bx[b]=r1(n); });
   var t=0, neg=false; Object.keys(bx).forEach(function(b){ if(bx[b]<0) neg=true; t+=bx[b]; }); return {has:true,box:bx,total:r1(t),neg:neg||t<0,chk:chk}; }
 function stIt(id){ try{ var r=S().get('tackle',id); return r&&!r.deleted?r:null; }catch(e){ return null; } }
@@ -241,14 +243,15 @@ function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false
   if(base==null){ var ini=ev.filter(function(e){ return e.k==='init'; }).sort(function(a,b){ return (+b.src||0)-(+a.src||0); })[0]; if(!ini) return false; base=ini.n; tk2='n'+(it._u||0); } /* agent P2: αλλαγή πριν από το πρώτο γεγονός σε αυτό το κινητό */
   else if(r1(it.qty)===r1(base)) return false;
   var dn=r1(+it.qty-(+base)); if(!dn) return false;
-  var id='ext-'+it.id+'-'+(tk2||('u'+(it._u||0))), cur=stGet(id), src=+it._u||0;
+  var local=it._su==null||+it._su!==+it._u; /* αλλαγή που έγινε ΣΕ ΑΥΤΟ το κινητό (π.χ. καταγραφή ψαριού): δικό της γεγονός, όχι κοινό με άλλο κινητό (ChatGPT P1) */
+  var id=local?nid('x',it.id):'ext-'+it.id+'-'+(tk2||('u'+(it._u||0))), cur=local?null:stGet(id), src=+it._u||0;
   if(stTomb(id)) return false;
-  if(!cur){ var L=ledger(it,ev); addEv({id:id,k:'d',tk:it.id,box:pickBox(it,L),n:dn,why:'ext',src:src,at:src||nowAt()}); }
+  if(!cur){ var L=ledger(it,ev); addEv({id:id,k:'d',tk:it.id,box:pickBox(it,L),n:dn,why:'ext',src:src,at:local?nowAt():(src||nowAt())}); }
   else if(r1(cur.n)!==dn&&src>=(+cur.src||0)) stPut(Object.assign({},cur,{n:dn,src:src})); /* ίδια παλιά εγγραφή άλλαξε ξανά → ενημέρωση, όχι νέο −1 */
   mirror(it.id); return true; }
 var recBusy=false;
 function reconcile(){ if(recBusy) return 0; recBusy=true; var n=0; try{ var ix=evIndex(); (S().raw('tackle')||[]).forEach(function(x){ if(!x.deleted&&reconcileOne(x,ix)) n++; }); }catch(e){} recBusy=false; return n; }
-function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k==='init'||e.k==='cnt'&&(e.box||'-')===b||touches(e,b); }).map(function(e){ return e.id; }); }
+function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k==='init'||e.k==='cnt'&&(e.box||'-')===b||touches(e,b); }).map(function(e){ return e.why==='ext'&&e.k==='d'&&/^ext-/.test(e.id)?e.id+'@'+r1(e.n):e.id; }); } /* ext μεταβλητό: κρατά και την τιμή που ήξερε η μέτρηση */
 B.tkStock={
   state:function(it){ return ledger(it); },
   adj:function(it,d,o){ o=o||{}; it=stIt(it.id||it)||it; if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
