@@ -222,3 +222,47 @@ test('διαφορετικό κουτί στα δύο init (ίδια ποσότ�
   a.store.save('stock', { id: 'init-' + id + '-2', t: 'adj', k: 'init', tk: id, box: 'troll', n: 5, src: 2, at: 1 });
   const s = a.K.state(x); assert.equal(s.total, 5); assert.equal(s.chk.troll, true);
 });
+
+const W = ms => new Promise(r => setTimeout(r, ms));
+const overlay = (d, id) => { const x = it(d, id), q = Math.max(0, tot(d, id)); return Object.assign({}, x, { qty: q, qtyV: q }); };
+
+test('agent συγχρονισμού P1: αποθήκευση από την οθόνη με παλιό qtyT δεν τρώει την επόμενη αλλαγή της παλιάς έκδοσης (28)', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), old = device(srv, { patch: OLD });
+  const id = a.store.save('tackle', { type: 'lure', name: 'J', qty: 30, boxId: 'jig' });
+  a.K.adj(it(a, id), 0); await a.sync(); await b.sync(); await old.sync();
+  const T0 = it(a, id).qtyT;
+  // old phone -1 (30->29, qtyV 30, qtyT T0)
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 29 })); await old.sync();
+  await a.sync(); a.K.reconcile(); await a.sync();       // ext-T0 = -1 ; a mirrors 29/29/new
+  await W(5);
+  // b was offline: still 30/30/T0; renames (overlay of its own ledger = 30) AFTER a's mirror => wins LWW
+  b.store.save('tackle', Object.assign({}, overlay(b, id), { name: 'renamed' }));
+  await b.sync(); await a.sync(); await b.sync(); await old.sync();
+  // b renames again from items() overlay: qty=qtyV=29, qtyT still T0
+  await W(5); b.store.save('tackle', Object.assign({}, overlay(b, id), { name: 'renamed2' }));
+  await b.sync(); await a.sync(); await old.sync();
+  // old phone -1 again: 29 -> 28 (qtyV 29, qtyT T0)
+  await W(5); old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 28 })); await old.sync();
+  await a.sync(); a.K.reconcile(); await a.sync(); await b.sync(); b.K.reconcile();
+  assert.equal(tot(a, id), 28);
+});
+
+test('agent συγχρονισμού P2: επαναφορά αντιγράφου με εγγραφή παλιάς έκδοσης σε νέο κινητό δεν μετρά δύο φορές (29)', async () => {
+  const srv = new FakeServer(), a = phone(srv), old = device(srv, { patch: OLD });
+  const id = a.store.save('tackle', { type: 'lure', name: 'J', qty: 30, boxId: 'jig' });
+  a.K.adj(it(a, id), 0); await a.sync(); await old.sync();
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 29 })); await old.sync();
+  await a.sync(); a.K.reconcile(); await a.sync();
+  const bk = { app:'alkyon', v:3, tackle: old.store.raw('tackle'), stock: a.store.raw('stock') }; // backup w/ old record
+  const c = phone(srv); // fresh phone, restores backup before first sync
+  c.load('v4/tackle-core.js');
+  await c.B.backup.apply(JSON.parse(JSON.stringify(bk))); c.K.reconcile();
+  await c.sync(); await a.sync(); await c.sync(); c.K.reconcile(); a.K.reconcile();
+  assert.equal(tot(a, id), 29);
+});
+test('agent P1β/P2: put() δεν γράφει την ποσότητα της οθόνης· διαγραφή κουτιού βγάζει την ποσότητά του «Χωρίς κουτί»', () => {
+  const v = SRC('v4/tackle-view.js');
+  assert.match(v, /function put\(o,opt\)\{ var SK=[^\n]*o\.qtyT===c\.qtyT&&\+o\.qty===\+o\.qtyV/);
+  assert.match(v, /B\.tkStock\.move\(x,b\.k,'-',Lb\.box\[b\.k\]\)/);
+  assert.match(v, /mvU\.forEach\(function\(i\)\{ B\.tkStock\.undo\(i\); \}\)/);
+});

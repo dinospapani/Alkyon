@@ -1210,13 +1210,16 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 @media (max-width:379px){ .tkcolg:not(.tkcolgen) .tkcol{padding:4px 3px;gap:2px} .tkcolg:not(.tkcolgen) .tkcol img,.tkcolg:not(.tkcolgen) .tkcol .tkcolsw:not(.tkcolsw-c){width:auto;max-width:100%;height:60px;aspect-ratio:1/1} .tkcolg:not(.tkcolgen) .tkcol small{min-height:0;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden} }
 /* m-tk-stock-b: «Μέσα σε κουτί» στην κάρτα του τεχνητού */
 .tkinbox{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
-.tkibh{display:block;font:600 13px/1.3 var(--font);color:var(--ink-2);margin-bottom:2px}
+.tkibh{display:block;font:600 15px/1.3 var(--font);color:var(--ink-2);margin-bottom:4px}
 .tkibr{display:flex;align-items:center;gap:8px;min-height:44px}
 .tkibn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
 .tkibq{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
-.tkibq.neg,.tkibchk{color:var(--poor)}
+.tkibq.neg{color:var(--poor)}
+.tkinbox .btn.sm.tkibchk{background:var(--poor-bg);color:var(--ink);box-shadow:inset 0 0 0 1px var(--poor)}
+.tkinbox .btn.sm,.tkmvn .btn.sm{min-height:44px}
+.tkibwhy{margin:0 0 8px}
 .tkinbox .acts{margin-top:6px}
-.tkqhint{color:var(--ink-3)}
+.tkqhint{display:block;margin-top:4px;font-size:13px;color:var(--ink-3)}
 .tkmvn{display:flex;align-items:center;gap:8px}.tkmvn input{flex:1;min-width:0;text-align:center}
-.tkmvnm{margin:-6px 0 4px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkmvnm{margin:0 0 6px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tkmvpv{min-height:1.3em;margin:2px 0;font-variant-numeric:tabular-nums}

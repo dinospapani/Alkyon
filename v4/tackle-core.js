@@ -243,8 +243,8 @@ function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false
   if(base==null){ var ini=ev.filter(function(e){ return e.k==='init'; }).sort(function(a,b){ return (+b.src||0)-(+a.src||0); })[0]; if(!ini) return false; base=ini.n; tk2='n'+(it._u||0); } /* agent P2: αλλαγή πριν από το πρώτο γεγονός σε αυτό το κινητό */
   else if(r1(it.qty)===r1(base)) return false;
   var dn=r1(+it.qty-(+base)); if(!dn) return false;
-  var local=it._su==null||+it._su!==+it._u; /* αλλαγή που έγινε ΣΕ ΑΥΤΟ το κινητό (π.χ. καταγραφή ψαριού): δικό της γεγονός, όχι κοινό με άλλο κινητό (ChatGPT P1) */
-  var id=local?nid('x',it.id):'ext-'+it.id+'-'+(tk2||('u'+(it._u||0))), cur=local?null:stGet(id), src=+it._u||0;
+  var local=it._su!=null&&+it._su!==+it._u; /* agent P2: εγγραφή χωρίς _su (επαναφορά αντιγράφου, ποτέ συγχρονισμένη) → κοινό id, όχι δεύτερο γεγονός */ /* αλλαγή που έγινε ΣΕ ΑΥΤΟ το κινητό (π.χ. καταγραφή ψαριού): δικό της γεγονός, όχι κοινό με άλλο κινητό (ChatGPT P1) */
+  var id=local?nid('x',it.id):'ext-'+it.id+'-'+(tk2||('u'+(it._u||0)))+'-'+r1(base) /* agent P1: και η βάση στο id, ώστε παλιό qtyT με νέα βάση να μη συγκρούεται */, cur=local?null:stGet(id), src=+it._u||0;
   if(stTomb(id)) return false;
   if(!cur){ var L=ledger(it,ev); addEv({id:id,k:'d',tk:it.id,box:pickBox(it,L),n:dn,why:'ext',src:src,at:local?nowAt():(src||nowAt())}); }
   else if(r1(cur.n)!==dn&&src>=(+cur.src||0)) stPut(Object.assign({},cur,{n:dn,src:src})); /* ίδια παλιά εγγραφή άλλαξε ξανά → ενημέρωση, όχι νέο −1 */
