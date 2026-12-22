@@ -443,8 +443,8 @@ def summarize(R, env=None):
         for k, lab in (('dataset', 'dataset'), ('file_mb', 'αρχείο όπως το δίνει το εργαλείο, MB'), ('dims', 'διαστάσεις'), ('units', 'μονάδες'),
                        ('hours', 'ώρες στο αρχείο (από τις 00:00 UTC σήμερα, όχι από τώρα)'),
                        ('hours_with_values', 'ώρες με τιμή και στις δύο συνιστώσες σε ΤΟΥΛΑΧΙΣΤΟΝ ένα κελί'), ('time_first', 'πρώτη ώρα'), ('time_last', 'τελευταία ώρα'),
-                       ('last_with_values', 'τελευταία ώρα με τιμές'), ('days_ahead', 'μέρες μπροστά από τώρα'), ('sea_cells', 'κελιά θάλασσας (πρώτη ώρα)'),
-                       ('min_fill', 'η πιο άδεια ώρα έχει αυτό το κλάσμα των κελιών'), ('last_full', 'τελευταία ώρα με ≥ 99 % των κελιών'),
+                       ('last_with_values', 'τελευταία ώρα με τιμές'), ('days_ahead', 'μέρες μπροστά από τώρα'), ('sea_cells', 'κελιά θάλασσας (η μεγαλύτερη κάλυψη που φάνηκε)'),
+                       ('min_fill', 'η πιο άδεια ώρα ως την τελευταία με τιμές έχει αυτό το κλάσμα των κελιών'), ('gaps_inside', 'εντελώς κενές ώρες στη μέση'), ('last_full', 'τελευταία ώρα με ≥ 99 % των κελιών'),
                        ('cut_by_request', 'κόπηκε από το αίτημα των 11 ημερών;'), ('time_bounds', 'χρονικά όρια'),
                        ('cell_methods', 'cell_methods'), ('attrs', 'attributes')):
             if m2.get(k) is not None:
@@ -456,11 +456,11 @@ def summarize(R, env=None):
             L.append('- σύγκριση με το 1ο επίπεδο του 3D, σε %d σημεία (ΟΧΙ σε όλο το κουτί), στις κοινές ώρες του σημερινού δελτίου:' % len(cs))
             for c in cs:
                 L.append('  - %s: %s' % (c.get('point', POINTS[0][0]), c.get('error') or c.get('note') or
-                         'ίδιο κελί %s · κοινές ώρες %s · RMS %s · μέγιστη διαφορά %s m/s → %s · ώρες που έχει ΜΟΝΟ το 2D: %s (με τιμές: 2D %s, 3D %s)' % (
-                             c.get('cell_2d'), c.get('common_hours'), c.get('rms'), c.get('max'), c.get('verdict'), c.get('only_2d_hours'), c.get('hours_2d'), c.get('hours_3d'))))
+                         'ίδιο κελί %s · κοινές ώρες %s · RMS %s · μέγιστη διαφορά %s m/s → %s · ώρες του 2D ΜΕΤΑ το τέλος του 3D: %s · ώρες που έχει μόνο το 2D συνολικά: %s (με τιμές: 2D %s, 3D %s)' % (
+                             c.get('cell_2d'), c.get('common_hours'), c.get('rms'), c.get('max'), c.get('verdict'), c.get('extra_tail_hours'), c.get('only_2d_hours'), c.get('hours_2d'), c.get('hours_3d'))))
         dd = m2.get('daily')
         if dd:
-            L.append('- ημερήσιος μέσος όρος `%s` στο %s: %s' % (dd.get('dataset'), POINTS[0][0], dd.get('error') or '%s μέρες με τιμές (%s → %s)' % (dd.get('days'), dd.get('first'), dd.get('last'))))
+            L.append('- ημερήσιος μέσος όρος `%s` στο %s: %s' % (dd.get('dataset'), POINTS[0][0], dd.get('error') or '%s μέρες με τιμές στην ΕΠΙΦΑΝΕΙΑ (%s → %s)· τα 10 / 30 / 50 m δεν ελέγχθηκαν' % (dd.get('days'), dd.get('first'), dd.get('last'))))
     sm = R.get('smoc') or {}
     L += ['', '### 3. Open-Meteo απέναντι στο SMOC του Copernicus', '']
     if sm.get('error'):
@@ -777,12 +777,7 @@ def med_surface(cm, tmp, now, datasets):
             R['hours'], R['hours_with_values'] = len(tt), int(len(ok))
             R['time_first'], R['time_last'] = iso(tt[0]), iso(tt[-1])
             R['last_with_values'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ ώρα με τιμές'
-            R['sea_cells'] = int(both[int(ok[0])].sum()) if len(ok) else 0
-            if R['sea_cells']:   # «έστω ένα κελί» δεν φτάνει: πόσο γεμάτη είναι κάθε ώρα σε σχέση με την πρώτη
-                frac = both.sum(axis=1) / float(R['sea_cells'])
-                full = np.nonzero(frac >= 0.99)[0]
-                R['min_fill'] = round(float(frac[ok].min()), 3)
-                R['last_full'] = iso(tt[int(full[-1])]) if len(full) else 'ΚΑΜΙΑ ώρα με ≥ 99 % των κελιών'
+            R.update(fill_stats([int(x) for x in both.sum(axis=1).tolist()], [iso(t) for t in tt]))
             R['days_ahead'] = round((tt[int(ok[-1])] - now).total_seconds() / 86400.0, 1) if len(ok) else None
             R['cut_by_request'] = 'ΝΑΙ: το αρχείο φτάνει ως το τέλος του αιτήματος, ίσως υπάρχουν κι άλλες ώρες' if tt[-1] >= now + dt.timedelta(days=11) - dt.timedelta(hours=2) else 'όχι'
             R['time_bounds'] = _nc_bounds(nc)
@@ -829,6 +824,19 @@ def med_surface(cm, tmp, now, datasets):
     return R
 
 
+def fill_stats(counts, times):
+    """Πληρότητα ανά ώρα από το πλήθος έγκυρων κελιών κάθε ώρας. Παρονομαστής = η ΜΕΓΙΣΤΗ κάλυψη που είδαμε (όχι η πρώτη ώρα).
+    Η πιο άδεια ώρα μετριέται ΜΑΖΙ με τις εντελώς κενές, ως την τελευταία ώρα με τιμές· τα εσωτερικά κενά μετριούνται χωριστά."""
+    top = max(counts) if counts else 0
+    if not top:
+        return {'sea_cells': 0}
+    last = max(i for i, c in enumerate(counts) if c > 0)
+    frac = [c / float(top) for c in counts[:last + 1]]
+    full = [i for i, f in enumerate(frac) if f >= 0.99]
+    return {'sea_cells': top, 'min_fill': round(min(frac), 3), 'gaps_inside': sum(1 for c in counts[:last + 1] if c == 0),
+            'last_full': times[full[-1]] if full else 'ΚΑΜΙΑ ώρα με ≥ 99 % των κελιών'}
+
+
 def surface_vs3d(g2, g3):
     """Σύγκριση δύο σειρών σημείου (όπως τις δίνει το _cell_series) στις ΚΟΙΝΕΣ ώρες. Άλλο κελί ή καμία κοινή ώρα → δεν συγκρίνεται
     (και το λέει ρητά: «0 κοινές ώρες» ΔΕΝ σημαίνει ότι το 2D έχει περισσότερες)."""
@@ -847,7 +855,8 @@ def surface_vs3d(g2, g3):
     r, n = vec_rms([a[t] for t in common], [b[t] for t in common])
     mx = max(math.hypot(a[t][0] - b[t][0], a[t][1] - b[t][1]) for t in common)
     verdict = 'ίδιες τιμές (στρογγύλευση)' if mx <= 0.001 else ('σχεδόν ίδιες, θέλει έλεγχο' if mx <= 0.01 else 'ΔΙΑΦΟΡΕΤΙΚΕΣ: άλλη ποσότητα ή άλλο δελτίο')
-    out.update(common_hours=n, rms=round(r, 4), max=round(mx, 4), verdict=verdict, only_2d_hours=sum(1 for t in va if b.get(t) is None))
+    out.update(common_hours=n, rms=round(r, 4), max=round(mx, 4), verdict=verdict, only_2d_hours=sum(1 for t in va if b.get(t) is None),
+               extra_tail_hours=sum(1 for t in va if t > vb[-1]))
     return out
 
 
