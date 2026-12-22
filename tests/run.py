@@ -10497,6 +10497,45 @@ with sync_playwright() as p:
         check('m-tk-stock-c (%s %d): ⋯ → «Λίστα αγορών» ανοίγει την καρτέλα Αγορές· αντίγραφο ασφαλείας με shopSchema 1 και τις τωρινές γραμμές'%(_sclg,_scvw), r.get('go') and r['tabOn'] in ('Αγορές','Shopping') and r['bk'][0]==1 and 'Jig 40 Pink' in r['bk'][1] and 'Μολύβια 50 g' in r['bk'][1], r)
         check('m-tk-stock-c (%s %d): χωρίς σφάλματα JS'%(_sclg,_scvw), not pg._errs, pg._errs)
         c.close()
+    print('# m-tk-stock-c2a')
+    # m-tk-stock-c2a (Εξοπλισμός, Dinos 23/12 00:46 «Ναι», brief c2 v3): «📍 Πού είναι»· χωρίς θέση ίδια οθόνη, ⋯ → «Όλα στο Σπίτι», φόρμα, κουτί «εκτός τσάντας», φίλτρο, Αναίρεση
+    _c2TK=json.dumps([{'id':'L1','type':'lure','kind':'jig','name':'Jig 40 Pink','qty':2,'boxId':'jig','box':'Jigging','_u':1},{'id':'R1','type':'rod','name':'Saltiga','_u':1},{'id':'M1','type':'reel','name':'Stella','_u':1},{'id':'S1','type':'set','name':'Καθετή','members':['R1','M1'],'_u':1}])
+    _c2ST=json.dumps([{'id':'g1','t':'bag','n':'Βαθιά','_u':1},{'id':'bb-g1-jig','t':'bb','bag':'g1','box':'jig','o':0,'_u':1}])
+    for _c2lg,_c2vw in (('el',390),('en',360)):
+        c=ctx(b,lang=_c2lg); c.add_init_script("if(!sessionStorage.__c2){sessionStorage.__c2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%(json.dumps(_c2TK),json.dumps(_c2ST))); pg=page(c)
+        pg.set_viewport_size({'width':_c2vw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, P=AK.tkLoc, txt=()=>document.querySelector('#app, main, body').innerText;
+          const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)), rowOf=n=>[...document.querySelectorAll('.tkli')].find(x=>x.textContent.includes(n));
+          o.before=[!!document.querySelector('.tkplf'),[...document.querySelectorAll('.tkli')].some(x=>/📍/.test(x.textContent))];
+          document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Πού είναι|Where is it/.test(x.textContent)).click(); await W(600);
+          const ask=top().querySelector('.tkplask'); o.ask=!!ask; ask.querySelectorAll('button')[0].click(); await W(700);
+          o.all=[P.of('tk','R1').pl,P.of('bag','g1').pl,P.of('box','jig').pl,P.of('box','jig').why,P.of('tk','S1').pl,(document.querySelector('.toast')||{}).textContent||''];
+          o.rows=[(rowOf('Saltiga')||{}).textContent||'',(rowOf('Καθετή')||{}).textContent||'',!!document.querySelector('.tkplf')];
+          rowOf('Saltiga').click(); await W(900); const pf=top().querySelector('.tkplform .li'); o.form=pf?pf.textContent:''; pf.click(); await W(600);
+          const bt=[...top().querySelectorAll('.tkplbtn')]; o.small=[...top().querySelectorAll('button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent).filter(x=>/tkpl/.test(x));
+          o.btns=bt.map(x=>x.textContent); bt.find(x=>/Βάρκα|Boat/.test(x.textContent)).click(); await W(600);
+          o.rod=[P.of('tk','R1').pl,P.of('tk','S1').why,(top().querySelector('.tkplform')||{}).textContent||'']; document.querySelectorAll('.sheet.on').forEach(s=>{ const c2=s.querySelector('.sheet-close, [aria-label=Κλείσιμο], [aria-label=Close]'); if(c2) c2.click(); }); await W(500);
+          if(top()){ history.back(); await W(500); }
+          document.querySelector('.tkplf').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Βάρκα|Boat/.test(x.textContent)).click(); await W(600);
+          o.flt=[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent);
+          document.querySelector('.tkplf').click(); await W(500); [...top().querySelectorAll('button.li')][0].click(); await W(500);
+          tab(/Κουτιά|Boxes/).click(); await W(600); const card=document.querySelector('.tkbox'); o.card=card?card.textContent:''; card.click(); await W(600);
+          document.querySelector('.tkplbox .li').click(); await W(600); [...top().querySelectorAll('.tkplbtn')].find(x=>/Αυτοκίνητο|Car/.test(x.textContent)).click(); await W(600);
+          o.box=[P.of('box','jig').pl,P.of('box','jig').why,P.of('bag','g1').pl,(document.querySelector('.tkplbox')||{}).textContent||''];
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(600); }
+          o.undo=[P.of('box','jig').pl,P.of('box','jig').why];
+          const SR=AK.store.raw('stock').filter(x=>!x.deleted); o.recs=[SR.filter(x=>x.t==='loc').length,SR.filter(x=>x.t==='place').length];
+          return o; }""")
+        print('   ',_c2lg,_c2vw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c2a-%s-%d.png'%(_c2lg,_c2vw))
+        check('m-tk-stock-c2a (%s %d): χωρίς καμία θέση η λίστα μένει ίδια (κανένα 📍, κανένα φίλτρο)'%(_c2lg,_c2vw), r['before']==[False,False], r)
+        check('m-tk-stock-c2a (%s %d): ⋯ «Πού είναι» → «Όλα στο Σπίτι»: τσάντα, καλάμι, μουλινέ· το κουτί ακολουθεί την τσάντα· σετ από καλάμι + μουλινέ· Αναίρεση στο μήνυμα'%(_c2lg,_c2vw), r['ask'] and r['all'][:5]==['pl-home','pl-home','pl-home','bag','pl-home'] and ('Αναίρεση' in r['all'][5] or 'Undo' in r['all'][5]), r)
+        check('m-tk-stock-c2a (%s %d): οι γραμμές γράφουν «📍 Σπίτι · σήμερα» (το 📍 γίνεται εικονίδιο από το polish.js) και εμφανίζεται το φίλτρο'%(_c2lg,_c2vw), all(('Σπίτι' in t or 'Home' in t) and ('σήμερα' in t or 'today' in t) for t in r['rows'][:2]) and r['rows'][2], r)
+        check('m-tk-stock-c2a (%s %d): φόρμα καλαμιού «Πού είναι» → Βάρκα (κουμπιά ≥44 px)· το σετ γίνεται «χωριστά»'%(_c2lg,_c2vw), len(r['btns'])==3 and not r['small'] and r['rod'][0]=='pl-boat' and r['rod'][1]=='split', r)
+        check('m-tk-stock-c2a (%s %d): φίλτρο «Βάρκα» = μόνο το καλάμι'%(_c2lg,_c2vw), r['flt']==['Saltiga'], r)
+        check('m-tk-stock-c2a (%s %d): κουτί σε τσάντα → Αυτοκίνητο = «εκτός τσάντας» (η τσάντα μένει Σπίτι)· Αναίρεση → ακολουθεί πάλι την τσάντα'%(_c2lg,_c2vw), ('Σπίτι' in r['card'] or 'Home' in r['card']) and r['box'][:3]==['pl-car','own','pl-home'] and r['undo']==['pl-home','bag'], r)
+        check('m-tk-stock-c2a (%s %d): κανένα σημείο δεν γράφτηκε από ανάγνωση· χωρίς σφάλματα JS'%(_c2lg,_c2vw), r['recs'][1]==0 and not pg._errs, (r['recs'],pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
