@@ -41,18 +41,22 @@ export function usableObs(obs, code) {
   const d = SENSOR[code], src = d ? d.src : 'DoM', all = obs.filter(o => o.station === code && o.src === src);
   const sensors = [...new Set(all.map(o => o.sensor || ''))];
   if (!d && sensors.length > 1) return { src, rows: [], drop: { sensors: sensors.length }, skip: 'sensors' };
-  const sensor = d ? d.sensor : (sensors[0] ?? ''), drop = { other_sensor: 0, no_ws: 0, moved: 0, amb: 0 }, rows = [];
+  const sensor = d ? d.sensor : (sensors[0] ?? ''), drop = { other_sensor: 0, no_ws: 0, moved: 0, amb: 0 }, rows = [], known = [];
   for (const o of all) {
     if ((o.sensor || '') !== sensor) { drop.other_sensor++; continue; }
+    /* known = ΟΛΕΣ οι μετρήσεις του αισθητήρα με το ιστορικό τους, ΧΩΡΙΣ φίλτρα ποιότητας: το επιχειρησιακό persistence πρέπει πρώτα να
+       ξαναφτιάξει τι ξέραμε στο D και ΜΕΤΑ να κρίνει ποιότητα με ό,τι ήταν γνωστό τότε (όχι με τη σημερινή θέση ή μια μεταγενέστερη αμφιβολία). */
+    { const hs = Array.isArray(o.hist) ? o.hist.filter(Boolean) : [];
+      known.push({ t: ms(o.t), ret: o.retrieved_utc ? ms(o.retrieved_utc) : null, upd: o.updated_utc ? ms(o.updated_utc) : null, ws: o.ws == null ? null : o.ws / 10, loc: o.loc ?? null,
+        was: hs.filter(h => h.applied === true && h.from && h.until).map(h => ({ from: ms(h.from), until: ms(h.until), ws: h.ws == null ? null : h.ws / 10, loc: h.loc ?? null })),
+        amb: hs.filter(h => h.amb === true).map(h => (h.seen ? ms(h.seen) : -Infinity)) }); }
     if (o.ws == null) { drop.no_ws++; continue; }
     if (o.loc != null && o.loc > 1) { drop.moved++; continue; }
     if (Array.isArray(o.hist) && o.hist.some(h => h && h.amb === true)) { drop.amb++; continue; }
-    /* ret = πότε την παραλάβαμε πρώτη φορά · upd = πότε αντικαταστάθηκε τελευταία από διορθωμένο δελτίο · was = τιμές που ήταν ενεργές πριν */
-    const was = Array.isArray(o.hist) ? o.hist.filter(h => h && h.applied === true && h.ws != null && h.from && h.until).map(h => ({ from: ms(h.from), until: ms(h.until), ws: h.ws / 10 })) : [];
-    rows.push({ t: ms(o.t), ws: o.ws / 10, wd: o.wd_vrb ? null : (o.wd ?? null), vrb: !!o.wd_vrb, wg: o.wg == null ? null : o.wg / 10, ret: o.retrieved_utc ? ms(o.retrieved_utc) : null, upd: o.updated_utc ? ms(o.updated_utc) : null, was });
+    rows.push({ t: ms(o.t), ws: o.ws / 10, wd: o.wd_vrb ? null : (o.wd ?? null), vrb: !!o.wd_vrb, wg: o.wg == null ? null : o.wg / 10 });
   }
-  rows.sort((a, b) => a.t - b.t);
-  return { src, sensor, rows, drop };
+  rows.sort((a, b) => a.t - b.t); known.sort((a, b) => a.t - b.t);
+  return { src, sensor, rows, known, drop };
 }
 /* πλησιέστερη μέτρηση στο T μέσα στην ανοχή· ισοπαλία → η παλαιότερη. rows ταξινομημένα κατά t. */
 export function obsAt(rows, T, tolMin) {
@@ -61,11 +65,17 @@ export function obsAt(rows, T, tolMin) {
 }
 /* τελευταία μέτρηση ΠΡΙΝ ή ΑΚΡΙΒΩΣ στο D (ποτέ μετά: θα ήταν πληροφορία από το μέλλον), όχι παλαιότερη από την ανοχή */
 export function obsBefore(rows, D, tolMin) { const o = rows[upper(rows, D) - 1]; return o && D - o.t <= tolMin * 60e3 ? o : null; }
-/* Η ταχύτητα μιας μέτρησης ΟΠΩΣ ΤΗΝ ΞΕΡΑΜΕ τη στιγμή D: κενό αν δεν την είχαμε παραλάβει ακόμη (ή αν η εξαγωγή δεν έχει ώρα παραλαβής)·
-   αν διορθώθηκε μετά το D, η τιμή που ήταν ενεργή τότε (από το ιστορικό)· αν ούτε αυτή βρίσκεται, κενό. */
-export function knownWs(o, D) { if (o.ret == null || o.ret > D) return null; if (o.upd == null || o.upd <= D) return o.ws; const h = o.was.find(x => x.from <= D && D < x.until); return h ? h.ws : null; }
-/* επιχειρησιακό persistence: η πιο πρόσφατη μέτρηση με ώρα ≤ D που ήταν ΣΤΑ ΧΕΡΙΑ ΜΑΣ στο D, όχι παλαιότερη από maxAgeMin */
-export function obsKnown(rows, D, maxAgeMin = PERSIST_MAX_AGE_MIN) { for (let i = upper(rows, D) - 1; i >= 0 && D - rows[i].t <= maxAgeMin * 60e3; i--) { const v = knownWs(rows[i], D); if (v != null) return { ws: v, t: rows[i].t }; } return null; }
+/* Η ταχύτητα μιας μέτρησης ΟΠΩΣ ΤΗΝ ΞΕΡΑΜΕ τη στιγμή D (o = γραμμή του known). Πρώτα ποια έκδοση ίσχυε τότε: κενό αν δεν την είχαμε παραλάβει
+   (ή αν η εξαγωγή δεν έχει ώρα παραλαβής)· αν διορθώθηκε μετά το D, η έκδοση του ιστορικού που ήταν ενεργή στο D (αν δεν βρίσκεται, κενό).
+   ΜΕΤΑ τα φίλτρα ποιότητας, με ό,τι ήταν γνωστό ΤΟΤΕ: η θέση εκείνης της έκδοσης (loc > 1 → έξω) και μόνο αμφιβολίες που είχαν φανεί ως το D. */
+export function knownWs(o, D) {
+  if (o.ret == null || o.ret > D) return null;
+  const v = o.upd == null || o.upd <= D ? o : (o.was || []).find(x => x.from <= D && D < x.until); if (!v || v.ws == null) return null;
+  if (v.loc != null && v.loc > 1) return null; if ((o.amb || []).some(t => t <= D)) return null;
+  return v.ws;
+}
+/* επιχειρησιακό persistence: η πιο πρόσφατη μέτρηση με ώρα ≤ D που ήταν ΣΤΑ ΧΕΡΙΑ ΜΑΣ στο D (και τότε έγκυρη), όχι παλαιότερη από maxAgeMin */
+export function obsKnown(known, D, maxAgeMin = PERSIST_MAX_AGE_MIN) { for (let i = upper(known, D) - 1; i >= 0 && D - known[i].t <= maxAgeMin * 60e3; i--) { const v = knownWs(known[i], D); if (v != null) return { ws: v, t: known[i].t }; } return null; }
 /* ωριαίος μέσος (T−1h, T] για την ανάλυση ευαισθησίας· ριπή = μέγιστη στο ίδιο διάστημα, ΜΟΝΟ από μετρήσεις που έχουν ριπή (κενό ≠ 0). */
 export function obsHour(rows, T) {
   const j = upper(rows, T); let i = upper(rows, T - H), s = 0, n = 0, g = null;
@@ -130,7 +140,7 @@ export function buildPairs(db, opt = {}) {
     /* --- Β --- */
     for (const [T, y] of th) for (let b = 0; b < BINS.length; b++) { const D = T - DLEAD[b] * H, s = ((T / H) * 32 + pi) * 8 + b;
       const pi_ = mode === 'mean' ? obsHour(u.rows, D) : obsBefore(u.rows, D, tol); if (pi_) P.ideal.push({ s, p: pi, T, bin: b, f: mode === 'mean' ? pi_.mean : pi_.ws, o: y.o, fd: null, od: null, fg: null, og: null, D });
-      const po = obsKnown(u.rows, D); if (po) P.op.push({ s, p: pi, T, bin: b, f: po.ws, o: y.o, fd: null, od: null, fg: null, og: null, D, age: (D - po.t) / H });
+      const po = obsKnown(u.known, D); if (po) P.op.push({ s, p: pi, T, bin: b, f: po.ws, o: y.o, fd: null, od: null, fg: null, og: null, D, age: (D - po.t) / H });
       for (const [mc, rs] of byModel) { let i = upper(rs, D) - 1, fb = false;
         for (; i >= 0; i--) { const r = rs[i]; if (T - r.t >= 169 * H) break; if (r.av != null && r.av > D) continue;
           const ix1 = ixOf(r.id + '|' + p.id + '|1'), v = valAt(ix1, T, D); if (v == null) { if (ix1.some(q => q.rt <= D)) fb = true; continue; }   /* το νεότερο run που ΗΤΑΝ στα χέρια μας στο D και έχει το T */
@@ -256,7 +266,7 @@ export function report(db, opt = {}) {
     out.exceed_B[c] = Bb[c].map((x, i) => ({ bin: lab(i), lead_h: DLEAD[i], thr: THR.map((t, k) => exceed(x, t, regs[k])) }));
     /* ανά σταθμό ΚΑΙ ανά ορίζοντα απόφασης (2 / 5 / 9 / 18 h, ποτέ ανακατεμένοι): προφυλαγμένοι και εκτεθειμένοι σταθμοί δεν αλληλοεξουδετερώνονται σιωπηλά */
     out.stations_B[c] = [0, 1, 2, 3].map(i => { const g = new Map(); for (const x of Bb[c][i]) push(g, x.p, x);
-      return { lead_h: DLEAD[i], rows: [...g.entries()].sort((a, b) => a[0] - b[0]).map(([p, x]) => ({ p: pts[p], ...metrics(x), under: under(x), strong_wind: exceed(x, THR[0], regs[0]) })) }; }); }
+      return { lead_h: DLEAD[i], rows: [...g.entries()].sort((a, b) => a[0] - b[0]).map(([p, x]) => ({ p: pts[p], ...metrics(x), under: under(x), strong_wind: exceed(x, THR[0], eventRegistry(new Map([[p, truth.get(p)]]), THR[0])) })) }; }); }   /* εδώ το μητρώο είναι ΤΟΥ ΣΤΑΘΜΟΥ: αέρας σε άλλον σταθμό δεν είναι «γεγονός χωρίς κάλυψη» για αυτόν */
   /* Συγκρίσεις ΜΟΝΟ στο ίδιο δείγμα, στον πίνακα Β, ανά ζώνη· ακριβή runs και «προϊόντα» χωριστά, με ΜΙΑ κοινή διόρθωση για όλες τις συγκρίσεις. */
   const mode = c => db.models.find(m => m.code === c).mode, run = codes.filter(c => mode(c) === 'run'), prod = codes.filter(c => mode(c) !== 'run'), todo = [];
   for (const grp of [run, prod]) for (let i = 0; i < grp.length; i++) for (let j = i + 1; j < grp.length; j++) for (let b = 0; b < BINS.length; b++) { const s = sameSample({ a: Bb[grp[i]][b], b: Bb[grp[j]][b] }, ['a', 'b']); if (s.n) todo.push([grp[i], grp[j], b, s]); }

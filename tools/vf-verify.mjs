@@ -52,7 +52,8 @@ export function toText(r) {
   L.push('', `ΔΥΝΑΤΟΣ ΑΕΡΑΣ (πίνακας Β) · «γεγονός» = επεισόδια σταθμών που απέχουν ως 3 ώρες μετρούν ένα, ίδιο για όλα τα μοντέλα · ισχυρό συμπέρασμα μόνο με ≥ ${STRONG_EVENTS} γεγονότα`,
     '  «δεν το έδειχνε» = % των ωρών με μετρημένο αέρα ≥ όριο όπου η πρόγνωση ήταν κάτω από το όριο · «άδικα» = % των προειδοποιήσεων της πρόγνωσης που δεν βγήκαν');
   for (const t of THR) { const tr = r.truth_exceed.find(q => q.thr === t);
-    if (!tr.hours) { L.push(`≥${t} κόμβοι: καμία ώρα με ΜΕΤΡΗΣΗ πάνω από το όριο σε όλη την περίοδο.`); continue; }
+    if (!tr.hours) { L.push(`≥${t} κόμβοι: καμία ώρα με ΜΕΤΡΗΣΗ πάνω από το όριο σε όλη την περίοδο.`);
+      for (const c in r.exceed_B) r.exceed_B[c].forEach(b => { const e = b.thr.find(q => q.thr === t); if (e.fa) L.push(c.padEnd(22) + (b.lead_h + ' h πριν').padEnd(12) + `${e.fa} ώρες με πρόγνωση ≥${t} που δεν βγήκαν (άδικες προειδοποιήσεις)`); }); continue; }
     L.push(`≥${t} κόμβοι · μετρήθηκαν ${tr.hours} ώρες σε ${tr.events} γεγονότα:`);
     for (const c in r.exceed_B) r.exceed_B[c].forEach(b => { const e = b.thr.find(q => q.thr === t), who = c.padEnd(22) + (b.lead_h + ' h πριν').padEnd(12); if (!e.n) return;
       if (!e.hours) { L.push(who + `ΧΩΡΙΣ ΚΑΛΥΨΗ: καμία από τις ώρες υπέρβασης δεν είχε πρόγνωση` + (e.fa ? ` · ${e.fa} προειδοποιήσεις, όλες άδικα` : '')); return; }

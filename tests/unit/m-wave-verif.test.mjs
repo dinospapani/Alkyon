@@ -73,10 +73,16 @@ test('Persistence: μόνο ό,τι ΕΙΧΑΜΕ ΠΑΡΑΛΑΒΕΙ ως την 
   assert.equal(op.f, 7, 'η μέτρηση των 08:00 παραλήφθηκε 09:00 → στις 08:00 ξέραμε μόνο αυτή των 07:40'); assert.equal(op.o, 20); assert.equal(R2(op.age), 0.33);
   assert.equal(id.f, 15, 'ιδανικό: η μέτρηση της ώρας D σαν να ήταν αμέσως διαθέσιμη· ποτέ μέτρηση ΜΕΤΑ το D');
   /* διορθωμένο δελτίο μετά το D: μετρά η τιμή που ήταν ενεργή στο D */
-  const o = { t: D - 10 * 60e3, ws: 12, ret: D - 5 * 60e3, upd: D + 30 * 60e3, was: [{ from: D - 5 * 60e3, until: D + 30 * 60e3, ws: 8 }] };
+  const o = { t: D - 10 * 60e3, ws: 12, loc: 1, ret: D - 5 * 60e3, upd: D + 30 * 60e3, was: [{ from: D - 5 * 60e3, until: D + 30 * 60e3, ws: 8, loc: 1 }], amb: [] };
   assert.equal(V.knownWs(o, D), 8); assert.equal(V.knownWs(o, D + H), 12); assert.equal(V.knownWs(o, D - H), null); assert.equal(V.knownWs({ ...o, was: [] }, D), null, 'διορθώθηκε μετά το D και δεν ξέρουμε τι ίσχυε → δεν χρησιμοποιείται');
   assert.equal(V.knownWs({ t: D, ws: 5, ret: null, upd: null, was: [] }, D + H), null, 'χωρίς ώρα παραλαβής δεν υποθέτουμε ότι την είχαμε');
   assert.equal(V.obsKnown([{ t: D - 3 * H, ws: 1, ret: D - 3 * H, upd: null, was: [] }], D), null, 'μέτρηση παλαιότερη από 2 ώρες δεν είναι «τώρα»'); assert.equal(V.obsBefore([{ t: D - 30 * 60e3, ws: 1 }], D, 10), null);
+  /* η ποιότητα κρίνεται με ό,τι ξέραμε ΤΟΤΕ. Προηγούμενη μέτρηση 6 kn· μέτρηση 8 kn που διορθώθηκε ΜΕΤΑ το D (σε 12 kn), με 4 παραλλαγές: */
+  const sc = (locAtD, locNow, ambSeen) => { const w = world(); w.ob('S1', T, 20); w.ob('S1', D - 30 * 60e3, 6, { ret: D - 25 * 60e3 });
+    const h = [{ applied: true, ws: 80, loc: locAtD, from: iso(D - 5 * 60e3), until: iso(D + 30 * 60e3) }]; if (ambSeen) h.push({ applied: false, amb: true, ws: 70, seen: iso(ambSeen) });
+    w.ob('S1', D - 10 * 60e3, 12, { ret: D - 5 * 60e3, upd: D + 30 * 60e3, loc: locNow, hist: h }); return V.buildPairs(w).P.op.find(q => q.T === T && q.bin === 0).f; };
+  assert.equal(sc(1, 1), 8); assert.equal(sc(1, 2), 8, 'ο σταθμός «μετακινήθηκε» ΜΕΤΑ το D: τότε η μέτρηση ήταν έγκυρη'); assert.equal(sc(2, 1), 6, 'στο D η μέτρηση ήταν δηλωμένη σε άλλη θέση: τότε δεν θα τη χρησιμοποιούσαμε');
+  assert.equal(sc(1, 1, D + 40 * 60e3), 8, 'αμφιβολία που φάνηκε ΜΕΤΑ το D δεν σβήνει ό,τι ξέραμε'); assert.equal(sc(1, 1, D - 60e3), 6, 'αμφιβολία γνωστή ΠΡΙΝ από το D → δεν τη χρησιμοποιούμε');
   const dn = world(); dn.ob('S1', T, 20); dn.ob('S1', D, 15, { ret: null }); assert.equal(V.buildPairs(dn).P.op.length, 0); assert.ok(V.buildPairs(dn).P.ideal.length > 0);
   const hist = [{ applied: true, ws: 80, from: iso(D - 5 * 60e3), until: iso(D + 30 * 60e3) }, { applied: false, amb: false, ws: 999 }], dc = world(); dc.ob('S1', T, 20); dc.ob('S1', D - 10 * 60e3, 12, { ret: D - 5 * 60e3, upd: D + 30 * 60e3, hist });
   assert.equal(V.buildPairs(dc).P.op.find(q => q.T === T && q.bin === 0).f, 8, 'από την εξαγωγή ως το ζεύγος: η τιμή πριν από τη διόρθωση');
@@ -214,6 +220,12 @@ test('Αναφορά από άκρη σε άκρη: πίνακες Α και Β,
   assert.match(tw, /≥11 κόμβοι · μετρήθηκαν 6 ώρες σε 1 γεγονότα/); assert.doesNotMatch(tw, /≥11 κόμβοι: καμία ώρα/); assert.match(tw, /≥17 κόμβοι: καμία ώρα με ΜΕΤΡΗΣΗ/);
   const dz = world(); for (let h = 20; h < 26; h++) dz.ob('S1', T0 + h * H, 15); dz.ob('S1', T0 + 60 * H, 3); const rz = dz.run(1, T0 + 50 * H, { avail: 1 }); dz.series(rz, 1, T0 + 50 * H, hours(20).map(() => 30), { ret: T0 + 51 * H });
   assert.match(toText(V.report(dz)), /ma\s+2 h πριν\s+ΧΩΡΙΣ ΚΑΛΥΨΗ/, 'πρόγνωση μόνο σε ήρεμες ώρες: «χωρίς κάλυψη», όχι «δεν έγινε»');
+  /* πρόγνωση 23 kn με μέτρηση 5 kn, χωρίς καμία πραγματική υπέρβαση: η άδικη προειδοποίηση ΦΑΙΝΕΤΑΙ στο κείμενο */
+  const dfa = world(); for (let h = 20; h < 26; h++) dfa.ob('S1', T0 + h * H, 5); const rfa = dfa.run(1, T0, { avail: 1 }); dfa.series(rfa, 1, T0, hours(40).map(() => 230), { ret: T0 + 2 * H }); const tfa = toText(V.report(dfa));
+  assert.match(tfa, /≥22 κόμβοι: καμία ώρα με ΜΕΤΡΗΣΗ/); assert.match(tfa, /ma\s+2 h πριν\s+6 ώρες με πρόγνωση ≥22 που δεν βγήκαν/);
+  /* πίνακας ανά σταθμό: αέρας ΜΟΝΟ στον S2 δεν γράφεται ως «γεγονός χωρίς κάλυψη» του S1 */
+  const ds = world(); for (let h = 20; h < 26; h++) { ds.ob('S1', T0 + h * H, 5); ds.ob('S2', T0 + h * H, 15); } const rs = ds.run(1, T0, { avail: 1 }); for (const pp of [1, 2]) ds.series(rs, pp, T0, hours(40).map(() => 60), { ret: T0 + 2 * H });
+  const st = V.report(ds).stations_B.ma[0].rows; assert.deepEqual([st[0].p, st[0].strong_wind.truth_events, st[0].strong_wind.events_uncovered, st[0].strong_wind.truth_hours], ['S1', 0, 0, 0]); assert.deepEqual([st[1].p, st[1].strong_wind.truth_events, st[1].strong_wind.events_missed], ['S2', 1, 1]);
   const txt = toText(r); assert.match(txt, /verification-v1/); assert.match(txt, /ΜΟΝΟ περιγραφικά/); assert.match(txt, /ΑΡΝΗΤΙΚΟ = η πρόγνωση έδειχνε ΛΙΓΟΤΕΡΟ αέρα/); assert.match(txt, /ΑΝΑ ΣΤΑΘΜΟ/); assert.match(txt, /too-early/);
 });
 
