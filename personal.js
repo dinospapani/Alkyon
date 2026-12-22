@@ -52,12 +52,20 @@ function sunTimes(dateStr,lat,lon,tzMin){
 function phaseAt(ms,lat,lon,utcMin){ const loc=new Date(ms+utcMin*60000), ds=loc.toISOString().slice(0,10), st=sunTimes(ds,lat,lon,utcMin); return phaseOf(loc.getUTCHours()*60+loc.getUTCMinutes(),st.rise,st.set); }
 const MOVE_KN=9;
 /* μία έξοδος → κομμάτια 10 λεπτών με τις συνθήκες τους, και τα τσιμπήματα με τις δικές τους */
-function prepOne(s,bites,misses,utcMin,adopt){
+/* κάθε καταγραφή σε ΜΙΑ έξοδο (agents + ChatGPT 22/12: με το παλιό «±10′ σε κάθε έξοδο» μια καταγραφή ανάμεσα σε δύο κοντινές εξόδους μετρούσε και στις δύο).
+   Σειρά: (1) η στιγμή της μέσα στην έξοδο· (2) το παράθυρο ωρών της πέφτει μέσα σε έξοδο (η μεγαλύτερη επικάλυψη, ≥ 1′: η φόρμα βάζει ώρα = αρχή παραθύρου,
+   που μπορεί να είναι πριν από την έξοδο)· (3) ανοχή ±10′, η πιο κοντινή έξοδος. */
+function assign(S,list,utcMin){ const A=S.map(()=>[]);
+  (list||[]).forEach(b=>{ const ms=biteMs(b,utcMin); if(ms==null||isNaN(ms)) return; let bi=-1;
+    S.forEach((s,i)=>{ if(bi<0&&!s.manual&&ms>=s.startMs&&ms<=s.endMs) bi=i; });
+    if(bi<0){ const w=b.win; if(w&&HM.test(w.a||'')&&HM.test(w.b||'')){ const a=biteMs({date:b.date,time:w.a,tz:b.tz},utcMin); let e=biteMs({date:b.date,time:w.b,tz:b.tz},utcMin);
+      if(a!=null&&e!=null&&!isNaN(a)&&!isNaN(e)){ if(e<=a) e+=86400000; if(e-a<=12*3600000){ let bo=60000-1; S.forEach((s,i)=>{ if(s.manual) return; const o=Math.min(e,s.endMs)-Math.max(a,s.startMs); if(o>bo){ bo=o; bi=i; } }); } } } }
+    if(bi<0){ let bd=600000+1; S.forEach((s,i)=>{ if(s.manual) return; const d=ms<s.startMs?s.startMs-ms:ms-s.endMs; if(d<bd){ bd=d; bi=i; } }); }
+    if(bi>=0) A[bi].push({b,ms}); });
+  return A; }
+function prepOne(s,inS,inM,utcMin){
   const lat=s.lat!=null?s.lat:(s.cond0&&s.cond0.lat), lon=s.lon!=null?s.lon:(s.cond0&&s.cond0.lon);
-  const win=x=>x.ms!=null&&x.ms>=s.startMs-600000&&x.ms<=s.endMs+600000;
-  /* adopt (από το prepare): καταγραφές που η στιγμή τους είναι έξω από κάθε έξοδο αλλά το παράθυρό τους πέφτει μέσα σε αυτήν· κάθε καταγραφή σε ΜΙΑ έξοδο */
-  const inS=s.manual?[]:(bites||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win).concat(adopt?adopt.S:[]);
-  const inM=s.manual?[]:(misses||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win).concat(adopt?adopt.M:[]);
+  if(s.manual){ inS=[]; inM=[]; }
   /* tz-history (§25): ζώνη του τόπου της εξόδου (s.tz, αλλιώς των ψαριών της, αλλιώς της συσκευής) για ήλιο/φάση ημέρας */
   const stz=typeof s.tz==='number'?s.tz:((inS.concat(inM).find(x=>typeof x.b.tz==='number')||{b:{tz:utcMin}}).b.tz);
   const cH={}; if(Array.isArray(s.condH)) s.condH.forEach(r=>{ if(Array.isArray(r)) cH[r[0]]={pt:typeof r[1]==='string'?PTS.indexOf(r[1]):r[1],w:r[2]}; }); /* cond-v2: λέξη (νέες) ή 0–3 (παλιές) */
@@ -67,7 +75,8 @@ function prepOne(s,bites,misses,utcMin,adopt){
   const ev=[]; inS.concat(inM).forEach(x=>{ const wp=winParts(x.b,utcMin,s.startMs,s.endMs), bp=PTS.indexOf(x.b.ptrend), bw=windCls(x.b.wind!=null?+x.b.wind:null);
     (wp||[{ms:x.ms,wt:1}]).forEach(pt=>{ const ms=Math.min(Math.max(pt.ms,s.startMs),s.endMs-1), q=cond(ms), own=!(wp&&hasH&&cH[Math.floor(ms/3600000)]);
       ev.push({ms,w:pt.wt,f:{block:phaseAt(ms,lat,lon,stz),moon:moonOf(ms),ptrend:own&&bp>=0?bp:q.ptrend,wind:own&&bw!=null?bw:q.wind}}); }); });
-  const inst=inS.concat(inM).map(x=>Math.min(Math.max(x.ms,s.startMs),s.endMs-1));
+  /* μόνο καταγραφές με στιγμή μέσα στην έξοδο (±10′)· καταγραφή που ήρθε από το παράθυρό της δεν ακυρώνει την πλεύση στην άκρη της εξόδου */
+  const inst=inS.concat(inM).filter(x=>x.ms>=s.startMs-600000&&x.ms<=s.endMs+600000).map(x=>Math.min(Math.max(x.ms,s.startMs),s.endMs-1));
   const mv=Array.isArray(s.moving)?s.moving.filter(m=>Array.isArray(m)&&!inst.some(t=>t>=m[0]&&t<=m[1])):[]; /* πλεύση χωρίς τσίμπημα (η στιγμή της καταγραφής, όχι τα κομμάτια του παραθύρου) */
   const sl=[]; let hrs=0, mvH=0;
   for(let t=s.startMs;t<s.endMs;t+=600000){ const dh=Math.min(600000,s.endMs-t)/3600000, mid=t+dh*1800000;
@@ -76,14 +85,8 @@ function prepOne(s,bites,misses,utcMin,adopt){
   const manualC=s.manual?Math.max(0,+s.count||0):0;
   return {id:s.id,manual:!!s.manual,sl,ev,hrs,mvH,catches:s.manual?manualC:inS.length,bitesAll:s.manual?manualC:inS.length+inM.length};
 }
-function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0, S=sessionsOf(trips), A=S.map(()=>({S:[],M:[]}));
-  /* παράθυρο που αρχίζει > 10′ πριν από την έξοδο (η φόρμα βάζει ώρα = αρχή παραθύρου): η καταγραφή πάει στην έξοδο με τη μεγαλύτερη επικάλυψη (≥ 1′), μία φορά */
-  const place=(l,k)=>(l||[]).forEach(b=>{ const w=b&&b.win; if(!w||!HM.test(w.a||'')||!HM.test(w.b||'')) return; const ms=biteMs(b,utcMin); if(ms==null||isNaN(ms)) return;
-    if(S.some(s=>!s.manual&&ms>=s.startMs-600000&&ms<=s.endMs+600000)) return;
-    const a=biteMs({date:b.date,time:w.a,tz:b.tz},utcMin); let e=biteMs({date:b.date,time:w.b,tz:b.tz},utcMin); if(a==null||e==null||isNaN(a)||isNaN(e)) return; if(e<=a) e+=86400000; if(e-a>12*3600000) return;
-    let bi=-1, bo=60000-1; S.forEach((s,i)=>{ if(s.manual) return; const o=Math.min(e,s.endMs)-Math.max(a,s.startMs); if(o>bo){ bo=o; bi=i; } }); if(bi>=0) A[bi][k].push({b,ms}); });
-  place(bites,'S'); place(opt&&opt.misses,'M');
-  return S.map((s,i)=>prepOne(s,bites,opt&&opt.misses,utcMin,A[i])); }
+function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0, S=sessionsOf(trips), AS=assign(S,bites,utcMin), AM=assign(S,opt&&opt.misses,utcMin);
+  return S.map((s,i)=>prepOne(s,AS[i],AM[i],utcMin)); }
 function aggregate(P){
   const T={}; for(const k in LV) T[k]=Array.from({length:LV[k]},()=>({h:0,c:0}));
   let H=0,C=0,CA=0,MV=0;
@@ -203,6 +206,6 @@ function vsMoon(trips,bites,opt){
   return {n,A,M,ok,rA:ratio(A),rM:ratio(M),rate};
 }
 const LIGHT_EL=['Νύχτα','Αυγή','Πρωί','Μεσημέρι','Απόγευμα','Σούρουπο'], LIGHT_EN=['Night','Dawn','Morning','Midday','Afternoon','Dusk'];
-g.PP={winParts,calib,vsMoon,moonOnly,build,score,day,sessionsOf,moonOf,NEED,ADV,biteMs,phaseOf,phaseAt,movingFrom,validate,prepare,LIGHT_EL,LIGHT_EN,MOVE_KN};
+g.PP={winParts,assign,calib,vsMoon,moonOnly,build,score,day,sessionsOf,moonOf,NEED,ADV,biteMs,phaseOf,phaseAt,movingFrom,validate,prepare,LIGHT_EL,LIGHT_EN,MOVE_KN};
 if(typeof module!=='undefined') module.exports=g.PP;
 })(typeof window!=='undefined'?window:globalThis);

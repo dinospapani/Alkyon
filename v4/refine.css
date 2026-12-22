@@ -1405,7 +1405,8 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .wwerr .btn{margin-left:6px}
 /* m-fc-spchip (agents 22/12): σβήσιμο αντί για απότομο κόψιμο δίπλα στο «Άλλο είδος», σύντομη ετικέτα σε στενή οθόνη, εστίαση πληκτρολογίου έξω από το κολλημένο κουμπί, βελάκι στις μέρες */
 .fcasprow{scroll-padding-right:132px}
-.fcasprow .fcaspx::before{content:'';position:absolute;right:100%;top:-2px;bottom:-2px;width:22px;margin-right:1px;background:linear-gradient(to right,transparent,var(--bg));pointer-events:none}
+.fcasprow .fcaspx::before{content:'';position:absolute;right:100%;top:-2px;bottom:-2px;width:40px;margin-right:1px;background:linear-gradient(to right,transparent,var(--bg));pointer-events:none}
+.fcasprow .fcaspx{box-shadow:0 0 0 4px var(--bg)}
 .fcaspx .fcx-s{display:none}
 @media (max-width:374px){.fcaspx .fcx-l{display:none}.fcaspx .fcx-s{display:inline}.fcasprow{scroll-padding-right:96px}}
 .mrow.mrowc{grid-template-columns:1fr auto auto 16px}

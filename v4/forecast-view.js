@@ -714,7 +714,7 @@ B.fcForSp=function(name,cb){ var p=st.place||current(); name=name||''; if(!p||p.
   var c=wwC[k]; if(c&&Date.now()-c.t<3600e3){ try{ wvGate(c.fc); }catch(e){} return {fc:c.fc}; }
   if(wwErr[k]&&Date.now()-wwErr[k]<60000) return {err:true};
   if(!wwBusy[k]){ wwBusy[k]=1; var e=name?(window.SPKB||[]).filter(function(x){ return x.n===name; })[0]:null, sp=e?{n:e.n,l:e.l,sst:e.sst}:null;
-    PF.getForecast(p.lat,p.lon,wfFetch(waveFactor(p.lat,p.lon)),{days:7,sp:sp,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){ var ks=Object.keys(wwC); if(ks.length>=6) ks.sort(function(a,b){ return wwC[a].t-wwC[b].t; }).slice(0,ks.length-5).forEach(function(x){ delete wwC[x]; }); wwC[k]={t:Date.now(),fc:fc}; delete wwErr[k]; },function(){ wwErr[k]=Date.now(); })
+    PF.getForecast(p.lat,p.lon,wfFetch(waveFactor(p.lat,p.lon)),{days:7,sp:sp,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){ var ks=Object.keys(wwC); if(ks.length>=6) ks.sort(function(a,b){ return wwC[a].t-wwC[b].t; }).slice(0,ks.length-5).forEach(function(x){ delete wwC[x]; }); wwC[k]={t:Date.now(),fc:fc}; delete wwErr[k]; },function(){ if(Object.keys(wwErr).length>12) wwErr={}; wwErr[k]=Date.now(); })
       .then(function(){ delete wwBusy[k]; if(cb&&st.view==='adv') try{ cb(); }catch(e){} }); } /* cb μόνο όσο είσαι ακόμη στα «Είδη» */
   return {loading:true}; };
 B.fcForSpRetry=function(){ wwErr={}; };

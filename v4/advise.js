@@ -26,10 +26,10 @@ function spId(name,latin){ var l=nk(latin), k=nk(name), e=null;
   /* χωρίς λατινικό (agents 22/12, Dinos 18:19 «Ναι»): το όνομα του είδους της Πρόγνωσης κερδίζει («Σκουμπρί» → S. colias, όπως το γράφει η φόρμα ψαριού)·
      ΜΕ λατινικό μένει αυστηρό: «Σκουμπρί» + Scomber scombrus = δικό του είδος (Dinos 18:19: τα είδη-σωσίες χωριστά) */
   var amb=false;
-  if(l){ if(!KBL[l]&&!DBL[l]){ var l2=l.split(' ').slice(0,2).join(' '), rn=window.spRenamed||{}; if(rn[l2]) l2=nk(rn[l2]); if(KBL[l2]||DBL[l2]) l=l2; } e=KBL[l]||null; } /* «Loligo vulgaris Lamarck», παλιό λατινικό */
+  if(l){ if(!KBL[l]&&!DBL[l]&&!/[\/,;]|\bor\b| ή /i.test(String(latin))){ var l2=l.split(' ').slice(0,2).join(' '), rn=window.spRenamed||{}; if(rn[l2]) l2=nk(rn[l2]); if(KBL[l2]||DBL[l2]) l=l2; } e=KBL[l]||null; } /* «Loligo vulgaris Lamarck», παλιό λατινικό */
   else { e=KBN[k]||null; /* (α) το ίδιο το όνομα του είδους της Πρόγνωσης κερδίζει: η φόρμα ψαριού γράφει ήδη αυτό το λατινικό για το ίδιο όνομα */
     if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } /* (β) όνομα καταλόγου με ΕΝΑ είδος */
-    else if(!e&&NML[k]===undefined&&k!=='grouper'&&window.spLatin){ var sl=''; try{ sl=nk(window.spLatin(String(name||'').trim())||''); }catch(x){} if(sl){ l=sl; e=KBL[l]||null; } } /* (γ) ελεύθερη γραφή εκτός καταλόγου («Squid», «Sea bass»)· ποτέ «grouper» (Dinos: Ροφός αυστηρά) */
+    else if(!e&&NML[k]===undefined&&k!=='grouper'&&k!=='barracuda'&&window.spLatin){ var sl=''; try{ sl=nk(window.spLatin(String(name||'').replace(/\s*\(.*$/,'').trim())||''); }catch(x){} if(sl){ l=sl; e=KBL[l]||null; } } /* (γ) ελεύθερη γραφή εκτός καταλόγου («Squid», «Sea bass»)· ποτέ «grouper» / «barracuda»: γενικά ονόματα που καλύπτουν και είδη που μένουν χωριστά (Dinos: Ροφός αυστηρά, είδη-σωσίες χωριστά) */
     else if(!e&&NML[k]===false) amb=true; } /* (δ) όνομα καταλόγου με δύο είδη, κανένα της Πρόγνωσης */
   if(e) return {e:e,key:e.n,name:e.n};
   var d=l?DBL[l]:null, raw=String(name||'').replace(/\s*\(.*$/,'');
@@ -61,12 +61,14 @@ function vsMoon(){ return PP.vsMoon?PP.vsMoon(trips(),act(),{utcMin:utcMin(),mis
 
 function collect(){
   var bites=act(), utc=utcMin(), m=PP.build(trips(),bites,{utcMin:utc,misses:misses()}), by={}, total=0;
+  /* ίδια έξοδος και ίδιο κόψιμο παραθύρου με το personal.js (agents 22/12): αλλιώς παράθυρο 19–23 σε έξοδο έως τις 20:00 έδινε εδώ 75% νύχτα και εκεί 100% σούρουπο */
+  var tripOf=null; try{ if(PP.assign&&PP.sessionsOf&&typeof Map==='function'){ var SS=PP.sessionsOf(trips()); tripOf=new Map(); PP.assign(SS,bites,utc).forEach(function(l,i){ l.forEach(function(x){ tripOf.set(x.b,SS[i]); }); }); } }catch(x){ tripOf=null; }
   bites.forEach(function(b){
     if(!b.species) return; var id=spId(b.species,b.latin), e=id.e, key=id.key; if(!key) return;
     var o=by[key]||(by[key]={key:key,kb:e,name:id.name,n:0,pcs:0,bites:[]});
     var ms=PP.biteMs(b,utc); o.n++; o.pcs+=Math.max(1,Math.round(+b.cnt)||1); total++;
     /* m-fc-spchip #4: «Ώρες που τσιμπούσαν» → κομμάτια ανά ώρα με συνολικό βάρος 1 (μόνο για φως και σελήνη· βάθος, τεχνική, σημείο μετρούν μία φορά) */
-    var wp=PP.winParts?PP.winParts(b,utc):null, parts=wp?wp.map(function(x){ return {ph:PP.phaseAt(x.ms,b.lat,b.lon,typeof b.tz==='number'?b.tz:utc),moon:PP.moonOf(x.ms),wt:x.wt}; }):null;
+    var tr=tripOf&&tripOf.get(b), wp=PP.winParts?(tr?PP.winParts(b,utc,tr.startMs,tr.endMs):PP.winParts(b,utc)):null, parts=wp?wp.map(function(x){ return {ph:PP.phaseAt(x.ms,b.lat,b.lon,typeof b.tz==='number'?b.tz:utc),moon:PP.moonOf(x.ms),wt:x.wt}; }):null;
     o.bites.push({parts:parts,pcs:Math.max(1,Math.round(+b.cnt)||1),depth:b.depth,ph:(ms!=null?PP.phaseAt(ms,b.lat,b.lon,utc):null),hr:b.time?+b.time.slice(0,2):null,moon:ms!=null?PP.moonOf(ms):null,month:b.date?+b.date.slice(5,7)-1:null,pt:PTS.indexOf(b.ptrend),w:windCls(b.wind),tide:b.tide||null,sst:b.sst,tech:b.tech||'',bait:b.bait||'',lat:b.lat,lon:b.lon,kg:+b.kg||0});
   });
   /* δεδομένα φίλου (ext.js): ξεχωριστά, μόνο ως εποχιακή ένδειξη, όπως στην κλασική */
@@ -169,7 +171,9 @@ function species(D,key,fc){
       return {hr:q.hr,idx:q.score!=null?Math.round(q.score):clamp(Math.round(50+38*Math.tanh(0.9*lscore(D,e,o,slot(d,q)))),5,95)}; });
     if(!hrs.length) return; var best=Math.max.apply(null,hrs.map(function(q){ return q.idx; })), thr=best-6, g=[], cur=null;
     hrs.forEach(function(q){ if(q.idx>=thr){ if(cur&&cur.e===q.hr-1) cur.e=q.hr; else { cur={s:q.hr,e:q.hr}; g.push(cur); } } });
-    var wn=g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0], bq=wn?hrs.filter(function(q){ return q.idx===best&&q.hr>=wn.s&&q.hr<=wn.e; })[0]:null;
+    /* το παράθυρο που ΠΕΡΙΕΧΕΙ την ώρα του καλύτερου βαθμού (το μεγαλύτερο τέτοιο): ο αριθμός της γραμμής ανήκει πάντα στις ώρες της (agent 22/12) */
+    var has=function(w){ return hrs.some(function(q){ return q.idx===best&&q.hr>=w.s&&q.hr<=w.e; }); };
+    var wn=g.filter(has).sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0]||g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0], bq=wn?hrs.filter(function(q){ return q.idx===best&&q.hr>=wn.s&&q.hr<=wn.e; })[0]:null;
     res.push({date:d.date,best:best,win:wn,bh:bq?bq.hr:null}); /* bh: η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (το πάτημα της μέρας ανοίγει εκεί, ώστε ο αριθμός να είναι ο ίδιος με τη γραμμή) */
   });
   res.sort(function(a,b){ return b.best-a.best; });
