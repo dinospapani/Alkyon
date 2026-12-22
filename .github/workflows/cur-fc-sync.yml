@@ -1,0 +1,86 @@
+# Alkyon · m-cur-fc · ΜΕΤΡΗΣΗ (probe) για τη μελέτη ακρίβειας ρεύματος (Dinos 22/12/2026 11:42 «Ναι»· ΝΕΟ workflow με εξαίρεση,
+# όπως του δορυφόρου κύματος· κανένα υπάρχον workflow δεν αλλάζει).
+# ΜΟΝΟ με το χέρι (Run workflow). ΔΕΝ έχει χρονοδιάγραμμα και ΔΕΝ γράφει ΤΙΠΟΤΑ στο repo ή αλλού: βγάζει σύνοψη + probe.json ως artifact.
+#   watch_min = 0 (προεπιλογή): μία μέτρηση (Open-Meteo, Copernicus Μεσογείου, SMOC, ευρετήρια μετρήσεων).
+#   watch_min > 0: μετά τη μέτρηση ξαναδιαβάζει ένα σημείο κάθε every_min λεπτά, για να φανεί ΠΟΤΕ αλλάζουν οι τιμές κάθε πηγής.
+#   Η σύνοψη και το probe.json γράφονται μετά από κάθε στάδιο και κάθε ανάγνωση: αν το job κοπεί, μένει ό,τι είχε βρεθεί.
+# Ο λογαριασμός Copernicus και το κλειδί Open-Meteo υπάρχουν μόνο ως secrets και φτάνουν μόνο στο ένα βήμα μέτρησης.
+# Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει βάση, εφαρμογή, vf-collect ή άλλο workflow.
+# Καθημερινή αποθήκευση προγνώσεων ΔΕΝ υπάρχει εδώ: θα έρθει σε χωριστό branch, με τους αριθμούς του probe και χωριστό «ναι».
+name: Current forecast probe (Copernicus + Open-Meteo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      watch_min:
+        description: "Πόσα λεπτά να παρακολουθεί πότε αλλάζουν οι τιμές (0 = καθόλου, ως 300)"
+        default: "0"
+      every_min:
+        description: "Κάθε πόσα λεπτά (5–60)"
+        default: "15"
+      skip:
+        description: "Τι να παραλείψει, με κόμμα: om, med, smoc, insitu"
+        default: ""
+
+permissions: {}
+
+concurrency:
+  group: cur-fc-sync
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - name: Εργαλεία (καρφωμένες εκδόσεις, ίδιες με του δορυφόρου)
+        run: pip install --quiet copernicusmarine==2.5.3 netCDF4==1.7.6 numpy==2.5.3
+
+      - name: Μέτρηση (δεν γράφει τίποτα μόνιμο)
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          OM_KEY: ${{ secrets.OM_KEY }}
+          WATCH: ${{ inputs.watch_min }}
+          EVERY: ${{ inputs.every_min }}
+          SKIP: ${{ inputs.skip }}
+        run: |
+          if [ -z "$COPERNICUSMARINE_SERVICE_USERNAME" ] || [ -z "$COPERNICUSMARINE_SERVICE_PASSWORD" ]; then
+            echo "::error::Λείπουν τα secrets του Copernicus Marine"; exit 1
+          fi
+          if [ -z "$OM_KEY" ]; then
+            echo "::error::Λείπει το OM_KEY: χωρίς το εμπορικό κλειδί δεν καλούμε το Open-Meteo (το δωρεάν API δεν είναι για εμπορική χρήση)"; exit 1
+          fi
+          case "$WATCH" in ''|*[!0-9]*) echo "::error::watch_min: μόνο αριθμός"; exit 1;; esac
+          case "$EVERY" in ''|*[!0-9]*) echo "::error::every_min: μόνο αριθμός"; exit 1;; esac
+          for w in $(printf '%s' "$SKIP" | tr ',' ' '); do
+            case "$w" in om|med|smoc|insitu) ;; *) echo "::error::skip: μόνο om, med, smoc, insitu"; exit 1;; esac
+          done
+          python3 tools/cur_fc.py --out out --watch-min "$WATCH" --every-min "$EVERY" --skip "$SKIP"
+
+      - name: Σύνοψη
+        if: always()
+        run: |
+          if [ -s out/summary.md ]; then cat out/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "Δεν βγήκε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Σύνοψη και αριθμοί (artifact)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: cur-fc-probe
+          path: |
+            out/summary.md
+            out/probe.json
+          if-no-files-found: ignore
+          retention-days: 30
