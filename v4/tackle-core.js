@@ -162,6 +162,7 @@ function bagNm(boxes,nm){ var o={}, n=0; (boxes||[]).forEach(function(k){ if(Str
    κουτί που πρόσθεσε άλλο κινητό στο μεταξύ μένει, όνομα που δεν άγγιξες δεν πατά νεότερο. Χωρίς boxes0 (Αναίρεση, νέα τσάντα) = ακριβώς αυτά τα κουτιά. */
 function uniqK(a){ var o=[]; (a||[]).forEach(function(k){ k=String(k||''); if(k&&o.indexOf(k)<0) o.push(k); }); return o; }
 function bagSave(b){ migOnce(); var id=String(b.id||('g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5))), ok=true, cur=stGet(id);
+  if(Array.isArray(b.boxes0)&&(!cur||cur.t!=='bag')) return 'gone'; /* ChatGPT P1: η τσάντα σβήστηκε αλλού ενώ ήταν ανοιχτή η φόρμα · δεν ξαναζωντανεύει */
   var n=cleanN(b.n); if(cur&&cur.t==='bag'&&b.n0!==undefined&&n===cleanN(b.n0)) n=cur.n;
   var want=uniqK(b.boxes), bx;
   if(Array.isArray(b.boxes0)){ var b0=uniqK(b.boxes0), now=stAll().filter(function(x){ return x.t==='bb'&&x.bag===id; }).sort(function(x,y){ return (+x.o||0)-(+y.o||0); }).map(function(x){ return x.box; });
@@ -171,11 +172,12 @@ function bagSave(b){ migOnce(); var id=String(b.id||('g'+Date.now().toString(36)
   if(!cur||cur.n!==n||cur.t!=='bag') ok=stPut(Object.assign({},cur||{},{id:id,t:'bag',n:n}))&&ok;
   stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id&&bx.indexOf(x.box)<0) ok=stDel(x.id)&&ok; });
   bx.forEach(function(k,i){ var bid=bbId(id,k), c=stGet(bid); if(!c||+c.o!==i) ok=stPut(Object.assign({},c||{},{id:bid,t:'bb',bag:id,box:k,o:i}))&&ok; });
-  var m=bagNm(want,b.nm)||{}; Object.keys(m).forEach(function(k){ ok=boxNameSet(k,m[k])&&ok; });
+  var m=bagNm(want,b.nm)||{}, b0n=Array.isArray(b.boxes0)?uniqK(b.boxes0):null;
+  Object.keys(m).forEach(function(k){ if(b0n&&(b0n.indexOf(k)>=0||stGet(bxRid(k)))) return; ok=boxNameSet(k,m[k])&&ok; }); /* ChatGPT P2: από φόρμα, όνομα μόνο για κουτί που πρόσθεσες και δεν έχει όνομα (δεν πατά μετονομασία από άλλο κινητό) */
   return ok; }
 /* όνομα δικού σου κουτιού (μετονομασία, νέο κουτί σε τσάντα) */
 function boxNameSet(k,n){ n=cleanN(n); if(String(k).indexOf('c:')!==0||!n) return true; var rid=bxRid(k), c=stGet(rid); if(c&&c.n===n) return true; return stPut(Object.assign({},c||{},{id:rid,t:'box',k:String(k),n:n})); }
-B.lureBags={list:bagsGet,save:function(b){ return bagSave(b)?true:false; },
+B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'gone':!!r; }, /* 'gone' = σβήστηκε από άλλη συσκευή */
   boxName:bagBoxName, setBoxName:boxNameSet,
   /* η «Διαγραφή κουτιού» το βγάζει από κάθε τσάντα και σβήνει το όνομά του· επιστρέφει την Αναίρεση (μόνο σε τσάντες που υπάρχουν ακόμα) */
   dropBox:function(k){ migOnce(); var hit=stAll().filter(function(x){ return (x.t==='bb'&&x.box===k)||(x.t==='box'&&x.id===bxRid(k)); }).map(function(x){ return Object.assign({},x); });

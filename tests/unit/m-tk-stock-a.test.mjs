@@ -200,3 +200,18 @@ test('ChatGPT P1: R1 στις τσάντες — ανοιχτή φόρμα δε�
   a.B.lureBags.save({ id: 'gX', n: 'Βάρκα νύχτα', boxes: ['squid', 'troll'], boxes0: ['jig', 'squid', 'troll'], n0: 'Βάρκα νύχτα' }); // βγάζει Jig
   assert.deepEqual(J(a.B.lureBags.list()[0].boxes), ['squid', 'troll']);
 });
+
+test('ChatGPT P1: τσάντα που σβήστηκε αλλού ενώ ήταν ανοιχτή η φόρμα δεν ξαναζωντανεύει· όνομα κουτιού δεν πατά μετονομασία', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
+  a.B.lureBags.save({ id: 'gX', n: 'Βάρκα', boxes: ['jig', 'c:k1'], nm: { 'c:k1': 'Παλιό' } }); await a.sync(); await b.sync();
+  const g = J(a.B.lureBags.list()[0]);
+  b.B.lureBags.setBoxName('c:k1', 'Νέο όνομα'); b.B.lureBags.del('gX'); await b.sync(); await a.sync();
+  assert.equal(a.B.lureBags.save({ id: 'gX', n: g.n, boxes: g.boxes.concat(['troll']), boxes0: g.boxes, n0: g.n, nm: g.nm }), 'gone');
+  assert.deepEqual(J(a.B.lureBags.list()), []); assert.equal(a.B.lureBags.boxName('c:k1'), 'Νέο όνομα');
+  assert.equal(a.B.lureBags.save({ id: 'gX', n: 'Βάρκα', boxes: ['jig'] }), true, 'η Αναίρεση (χωρίς boxes0) ξαναφέρνει την τσάντα');
+  const srv2 = new FakeServer(), c = phone(srv2), d = phone(srv2);
+  c.B.lureBags.save({ id: 'gY', n: 'Α', boxes: ['c:k2'], nm: { 'c:k2': 'Παλιό' } }); await c.sync(); await d.sync();
+  const h = J(c.B.lureBags.list()[0]); d.B.lureBags.setBoxName('c:k2', 'Νέο'); await d.sync(); await c.sync();
+  c.B.lureBags.save({ id: 'gY', n: 'Α', boxes: h.boxes.concat(['jig']), boxes0: h.boxes, n0: h.n, nm: h.nm });
+  assert.equal(c.B.lureBags.boxName('c:k2'), 'Νέο', 'το παλιό όνομα της φόρμας δεν πατά τη μετονομασία');
+});
