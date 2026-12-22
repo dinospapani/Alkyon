@@ -186,6 +186,61 @@ B.lureBags={list:bagsGet,save:function(b){ var r=bagSave(b); return r==='gone'?'
   del:function(id){ migOnce(); var ok=true; stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id) ok=stDel(x.id)&&ok; }); if(stGet(id)) ok=stDel(id)&&ok; return ok; },
   mig:bagMig,
   has:function(bag,lure){ return !!(bag&&lure&&bag.boxes.indexOf(bxKey(lure))>=0); }};
+/* m-tk-stock-b (Dinos 22/12 16:11 «Ναι», σχέδιο stock v3): ΠΟΣΟΤΗΤΑ ΩΣ ΓΕΓΟΝΟΤΑ, ανά κουτί.
+   Κάθε −1 / +1 / μέτρηση / μετακίνηση = νέα εγγραφή stock {t:'adj'} που δεν αλλάζει ποτέ → δύο κινητά δεν χάνουν αλλαγές (T2).
+     k:'init' {box,n}   αρχική ποσότητα (id = init-<κομμάτι>, γράφεται την πρώτη φορά που αλλάζει κάτι· ίδιο id σε δύο κινητά)
+     k:'d'    {box,n±,why}  −1 / +1 (why: lost / found / used / ext = αλλαγή από άλλο σημείο της εφαρμογής ή παλιά έκδοση)
+     k:'cnt'  {box,n}   «Μέτρησα: έχω n» σε ένα κουτί· ό,τι έγινε σε αυτό το κουτί ΠΡΙΝ (κατά at) απορροφάται
+     k:'mv'   {from,to,n}   μετακίνηση: −n στο from, +n στο to (ένα γεγονός)
+     k:'rev'  {of}      Αναίρεση γεγονότος
+   Το κομμάτι κρατά qty = σύνολο (το διαβάζουν όλα τα άλλα αρχεία και οι παλιές εκδόσεις) και qtyV = το σύνολο που έγραψε η νέα έκδοση.
+   qty ≠ qtyV → κάποιος άλλος (καταγραφή ψαριού, παλιά έκδοση) άλλαξε την ποσότητα: η διαφορά γράφεται ως 'd' why:'ext',
+   id = ext-<κομμάτι>-<_u της εγγραφής> → δύο κινητά που βλέπουν την ίδια αλλαγή γράφουν ΜΙΑ εγγραφή, δύο αλλαγές (30→29→30→29) = δύο. */
+var QTYT={lure:1,hook:1,acc:1,line:1,leader:1};
+function r1(n){ return Math.round((+n||0)*10)/10; }
+function nid(p,tk){ return p+'-'+tk+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function boxOf(it){ return it&&it.type==='lure'&&it.boxId?String(it.boxId):'-'; }
+function evIndex(){ var m={}; stAll().forEach(function(x){ if(x.t==='adj'&&x.tk) (m[x.tk]=m[x.tk]||[]).push(x); }); return m; }
+function later(a,b){ return ((+a.at||0)-(+b.at||0))||(String(a.id)>String(b.id)?1:String(a.id)<String(b.id)?-1:0); }
+/* υπολογισμός από τα γεγονότα: {has, box:{κουτί:n}, total, neg} · χωρίς γεγονότα = ό,τι λέει το κομμάτι (κανένα γράψιμο) */
+function ledger(it,ev){ ev=ev||(evIndex()[it.id]||[]); if(!ev.length) return {has:false,box:it&&it.qty!=null?(function(){ var o={}; o[boxOf(it)]=+it.qty||0; return o; })():{},total:it&&it.qty!=null?+it.qty:null,neg:false};
+  var rv={}; ev.forEach(function(e){ if(e.k==='rev'&&e.of) rv[e.of]=1; }); var L=ev.filter(function(e){ return e.k!=='rev'&&!rv[e.id]; }), base={}, bx={};
+  L.forEach(function(e){ if(e.k==='cnt'||e.k==='init'){ var b=e.box||'-'; if(!base[b]||later(e,base[b])>0) base[b]=e; } });
+  function add(b,n){ bx[b]=r1((bx[b]||0)+(+n||0)); } function after(e,b){ return !base[b]||later(e,base[b])>0; }
+  Object.keys(base).forEach(function(b){ add(b,base[b].n); });
+  L.forEach(function(e){ if(e.k==='d'){ var b=e.box||'-'; if(after(e,b)) add(b,e.n); } else if(e.k==='mv'&&e.from&&e.to){ if(after(e,e.from)) add(e.from,-(+e.n||0)); if(after(e,e.to)) add(e.to,+e.n||0); } });
+  var t=0, neg=false; Object.keys(bx).forEach(function(b){ if(bx[b]<0) neg=true; t+=bx[b]; }); return {has:true,box:bx,total:r1(t),neg:neg||t<0}; }
+function stIt(id){ try{ var r=S().get('tackle',id); return r&&!r.deleted?r:null; }catch(e){ return null; } }
+var lastAt=0; function nowAt(){ var t=Date.now(); lastAt=t>lastAt?t:lastAt+1; return lastAt; } /* αύξον ανά κινητό: δύο γεγονότα στο ίδιο ms μένουν στη σωστή σειρά */
+function addEv(o){ o.t='adj'; o.at=o.at||nowAt(); return stPut(o)?o.id:null; }
+/* το κομμάτι = σύνολο των γεγονότων (μόνο μετά από τοπική ενέργεια ή αλλαγή που μόλις γράψαμε ως ext) */
+function mirror(id){ var it=stIt(id); if(!it) return; var L=ledger(it); if(!L.has) return; var q=Math.max(0,L.total);
+  if(+it.qty!==q||+it.qtyV!==q){ try{ S().save('tackle',Object.assign({},it,{qty:q,qtyV:q}),{quiet:true}); }catch(e){} } }
+/* πριν από το πρώτο γεγονός: η τωρινή ποσότητα γίνεται init στο κουτί του κομματιού */
+function ensureInit(it){ var ev=evIndex()[it.id]||[]; if(ev.length) return true; if(it.qty==null) return false; var iid='init-'+it.id; if(stTomb(iid)) return false;
+  return !!addEv({id:iid,k:'init',tk:it.id,box:boxOf(it),n:r1(it.qty),at:1}); } /* at:1 = πριν από κάθε γεγονός, και ίδιο σε δύο κινητά */
+function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false; var ev=(ix||evIndex())[it.id]||[]; if(!ev.length) return false;
+  if(it.qtyV==null||r1(it.qty)===r1(it.qtyV)){ var L=ledger(it,ev), q=Math.max(0,L.total); if(r1(it.qty)===q&&r1(it.qtyV)===q) return false; mirror(it.id); return true; } /* γεγονότα από άλλο κινητό → το qty ακολουθεί το σύνολο */ /* χωρίς γεγονότα (π.χ. αντίγραφο κομματιού) το qty ισχύει όπως είναι· το πρώτο γεγονός ξεκινά από αυτό */
+  var id='ext-'+it.id+'-'+(it._u||0), dn=r1(+it.qty-(+it.qtyV));
+  if(!stGet(id)&&!stTomb(id)) addEv({id:id,k:'d',tk:it.id,box:boxOf(it),n:dn,why:'ext'});
+  mirror(it.id); return true; }
+var recBusy=false;
+function reconcile(){ if(recBusy) return 0; recBusy=true; var n=0; try{ var ix=evIndex(); (S().raw('tackle')||[]).forEach(function(x){ if(!x.deleted&&reconcileOne(x,ix)) n++; }); }catch(e){} recBusy=false; return n; }
+B.tkStock={
+  state:function(it){ return ledger(it); },
+  /* −1 / +1: επιστρέφει το id του γεγονότος (για Αναίρεση) ή null */
+  adj:function(it,d,o){ o=o||{}; it=stIt(it.id||it)||it; if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
+    var id=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:o.box||boxOf(it),n:r1(d),why:o.why||(d<0?'used':'found')}); if(id) mirror(it.id); return id; },
+  /* «Μέτρησα: έχω n» σε ένα κουτί */
+  count:function(it,box,n){ it=stIt(it.id||it)||it; if(!it) return null; reconcileOne(it); it=stIt(it.id)||it; if(it.qty==null) it=Object.assign({},it,{qty:0}); if(!ensureInit(it)) return null;
+    var id=addEv({id:nid('c',it.id),k:'cnt',tk:it.id,box:box||boxOf(it),n:Math.max(0,r1(n))}); if(id) mirror(it.id); return id; },
+  move:function(it,from,to,n){ it=stIt(it.id||it)||it; n=r1(n); if(!it||!(n>0)||!from||!to||from===to) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
+    var id=addEv({id:nid('m',it.id),k:'mv',tk:it.id,from:String(from),to:String(to),n:n}); if(id) mirror(it.id); return id; },
+  undo:function(evId){ var e=stGet(evId); if(!e||e.t!=='adj') return null; var id=addEv({id:nid('r',e.tk),k:'rev',tk:e.tk,of:evId}); if(id) mirror(e.tk); return id; },
+  reconcile:reconcile, boxOf:boxOf, index:evIndex, ledger:ledger
+};
+/* αλλαγή ποσότητας από άλλο σημείο (καταγραφή ψαριού, παλιά έκδοση από τον συγχρονισμό) → γεγονός ext, αμέσως μετά */
+try{ if(B.on) B.on('store',function(k){ if(k!=='alkyon-tackle'||recBusy) return; setTimeout(reconcile,0); }); }catch(e){}
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
    e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */
