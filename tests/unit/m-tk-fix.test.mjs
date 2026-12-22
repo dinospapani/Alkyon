@@ -161,6 +161,6 @@ test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags
   assert.deepEqual(J([g.boxes, g.nm]), [['jig', 'c:mj1abc23', 'c:παλιό'], { 'c:mj1abc23': 'Βαθιά Λάτσι' }]);
   assert.equal(B.lureBags.dropBox('nope'), null);
   assert.match(V, /var bagUndo=B\.lureBags\.dropBox\(b\.k\);/);
-  assert.match(V, /LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf\}\)/);
+  assert.match(V, /LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf,boxes0:g\?g\.boxes\.slice\(\):undefined,n0:g\?g\.n:undefined\}\)/); // δηλωμένη (m-tk-stock-a): + boxes0 / n0
   assert.match(V, /if\(n0&&n0!==T\('Κουτί','Box'\)\) nmOf\[b\.k\]=n0;/, 'the generic «Box» label is never stored as a name');
 });

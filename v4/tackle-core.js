@@ -158,12 +158,20 @@ function bagsRaw(){ var all=stAll(), bb={}, nm={};
 function bagBoxName(k){ migOnce(); var r=stGet(bxRid(k)); return r&&typeof r.n==='string'?r.n.trim():''; }
 function bagNm(boxes,nm){ var o={}, n=0; (boxes||[]).forEach(function(k){ if(String(k).indexOf('c:')===0&&nm&&typeof nm[k]==='string'&&nm[k].trim()){ o[k]=nm[k].trim().slice(0,40); n++; } }); return n?o:null; }
 /* γράφει μόνο ό,τι άλλαξε (όχι όλη την τσάντα): ταυτόχρονες αλλαγές σε άλλα κουτιά από άλλο κινητό μένουν */
-function bagSave(b){ migOnce(); var id=String(b.id||('g'+Date.now().toString(36))), n=cleanN(b.n), ok=true, cur=stGet(id);
-  var bx=[]; (b.boxes||[]).forEach(function(k){ k=String(k||''); if(k&&bx.indexOf(k)<0) bx.push(k); }); bx=bx.slice(0,12);
+/* ChatGPT P1 (R1 και στις τσάντες): με b.boxes0 / b.n0 (ό,τι έδειχνε η φόρμα όταν άνοιξε) γράφονται μόνο οι αλλαγές του χρήστη:
+   κουτί που πρόσθεσε άλλο κινητό στο μεταξύ μένει, όνομα που δεν άγγιξες δεν πατά νεότερο. Χωρίς boxes0 (Αναίρεση, νέα τσάντα) = ακριβώς αυτά τα κουτιά. */
+function uniqK(a){ var o=[]; (a||[]).forEach(function(k){ k=String(k||''); if(k&&o.indexOf(k)<0) o.push(k); }); return o; }
+function bagSave(b){ migOnce(); var id=String(b.id||('g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5))), ok=true, cur=stGet(id);
+  var n=cleanN(b.n); if(cur&&cur.t==='bag'&&b.n0!==undefined&&n===cleanN(b.n0)) n=cur.n;
+  var want=uniqK(b.boxes), bx;
+  if(Array.isArray(b.boxes0)){ var b0=uniqK(b.boxes0), now=stAll().filter(function(x){ return x.t==='bb'&&x.bag===id; }).sort(function(x,y){ return (+x.o||0)-(+y.o||0); }).map(function(x){ return x.box; });
+    bx=uniqK(now.filter(function(k){ return !(b0.indexOf(k)>=0&&want.indexOf(k)<0); }).concat(want.filter(function(k){ return b0.indexOf(k)<0; })));
+    bx=want.filter(function(k){ return bx.indexOf(k)>=0; }).concat(bx.filter(function(k){ return want.indexOf(k)<0; })); } /* σειρά της φόρμας, μετά όσα ήρθαν από αλλού */
+  else bx=want;
   if(!cur||cur.n!==n||cur.t!=='bag') ok=stPut(Object.assign({},cur||{},{id:id,t:'bag',n:n}))&&ok;
   stAll().forEach(function(x){ if(x.t==='bb'&&x.bag===id&&bx.indexOf(x.box)<0) ok=stDel(x.id)&&ok; });
   bx.forEach(function(k,i){ var bid=bbId(id,k), c=stGet(bid); if(!c||+c.o!==i) ok=stPut(Object.assign({},c||{},{id:bid,t:'bb',bag:id,box:k,o:i}))&&ok; });
-  var m=bagNm(bx,b.nm)||{}; Object.keys(m).forEach(function(k){ ok=boxNameSet(k,m[k])&&ok; });
+  var m=bagNm(want,b.nm)||{}; Object.keys(m).forEach(function(k){ ok=boxNameSet(k,m[k])&&ok; });
   return ok; }
 /* όνομα δικού σου κουτιού (μετονομασία, νέο κουτί σε τσάντα) */
 function boxNameSet(k,n){ n=cleanN(n); if(String(k).indexOf('c:')!==0||!n) return true; var rid=bxRid(k), c=stGet(rid); if(c&&c.n===n) return true; return stPut(Object.assign({},c||{},{id:rid,t:'box',k:String(k),n:n})); }
@@ -204,6 +212,7 @@ function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefi
   return o; }
 B.backup={
   build:function(withPhotos){
+    migOnce(); /* ChatGPT P1: η μεταφορά γίνεται πριν από το στιγμιότυπο (αλλιώς stock:[] με τσάντες μόνο στα settings) */
     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
     return p.then(function(){ var g=ls.get('alkyon-gear',null);

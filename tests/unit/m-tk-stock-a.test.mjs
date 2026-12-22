@@ -134,10 +134,12 @@ test('R1 μέσα στην πραγματική ροή: ποσότητα −1 α
 
 test('tackle-view: η Αποθήκευση της φόρμας και οι μετονομασίες περνούν από το R1· όνομα κουτιού στις εγγραφές', () => {
   const V = SRC('v4/tackle-view.js');
-  assert.match(V, /if\(!put\(e\?B\.tkMerge3\(e,o,S\(\)\.get\('tackle',e\.id\)\):o\)\) return;/);
-  assert.equal((V.match(/S\(\)\.save\('tackle',B\.tkMerge3\(r,/g) || []).length, 2);
+  assert.match(V, /var oM=e\?B\.tkMerge3\(e,o,S\(\)\.get\('tackle',e\.id\)\):o; if\(!put\(oM\)\) return;/);
+  assert.match(V, /if\(e&&!S\(\)\.get\('tackle',e\.id\)\)\{ err\.textContent=T\('Το κομμάτι διαγράφηκε από άλλη συσκευή\./, 'ChatGPT P1: κομμάτι που σβήστηκε αλλού δεν ξαναζωντανεύει από ανοιχτή φόρμα');
+  assert.ok(V.indexOf("if(e&&!S().get('tackle',e.id))") < V.indexOf('var oM=e?B.tkMerge3'), 'ο έλεγχος πριν από την αποθήκευση');
+  assert.equal((V.match(/if\(!S\(\)\.get\('tackle',r\.id\)\) B\.toast\(T\('Διαγράφηκε από άλλη συσκευή\.','Deleted on another device\.'\)\); else (if\(v&&v!==r\.name\) )?S\(\)\.save\('tackle',B\.tkMerge3\(r,/g) || []).length, 2);
   assert.match(V, /B\.lureBags\.setBoxName\(b\.k,n\);/);
-  assert.match(V, /B\.lureBags\.setBoxName\(o\.boxId,o\.box\)/);
+  assert.match(V, /&&\(!e\|\|e\.boxId!==o\.boxId\|\|e\.box!==o\.box\)\) B\.lureBags\.setBoxName\(oM\.boxId,oM\.box\)/, 'ChatGPT P2: όνομα κουτιού μόνο όταν το άλλαξε η φόρμα');
   assert.doesNotMatch(SRC('v4/tackle-core.js'), /ls\.set\('alkyon-lure-bags'/, 'το παλιό κλειδί δεν ξαναγράφεται');
   assert.doesNotMatch(SRC('v4/store.js'), /alkyon-lure-bags|alkyon-stock-mig/, 'τίποτα στο SETS');
 });
@@ -177,4 +179,24 @@ test('agent P3: τσάντα χωρίς κουτιά (σβήστηκε αλλο�
   const a = phone(new FakeServer());
   a.store.save('stock', { id: 'gZ', t: 'bag', n: 'Άδεια' });
   assert.deepEqual(J(a.B.lureBags.list()), []);
+});
+
+test('ChatGPT P1: αντίγραφο αμέσως μετά την αναβάθμιση (χωρίς να ανοίξει ο Εξοπλισμός) έχει τις τσάντες σε stock', async () => {
+  const a = phone(new FakeServer()), c = phone(new FakeServer());
+  a.ls.set('alkyon-lure-bags', OLDBAGS); a.B.store.Photos = { get: async () => null };
+  const bk = JSON.parse(JSON.stringify(await a.B.backup.build(false)));   // κανένα list() πριν
+  assert.equal(bk.stock.length, 6);
+  await c.B.backup.apply(bk); assert.deepEqual(bagsOf(c), bagsOf(a));
+});
+
+test('ChatGPT P1: R1 στις τσάντες — ανοιχτή φόρμα δεν σβήνει κουτί που πρόσθεσε άλλο κινητό, ούτε πατά νεότερο όνομα', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
+  a.B.lureBags.save({ id: 'gX', n: 'Βάρκα', boxes: ['jig'] }); await a.sync(); await b.sync();
+  const g = J(a.B.lureBags.list()[0]);                                   // Α ανοίγει τη φόρμα
+  b.B.lureBags.save({ id: 'gX', n: 'Βάρκα νύχτα', boxes: ['jig', 'squid'], boxes0: ['jig'], n0: 'Βάρκα' }); await b.sync(); await a.sync();
+  a.B.lureBags.save({ id: 'gX', n: g.n, boxes: g.boxes.concat(['troll']), boxes0: g.boxes, n0: g.n }); // Α προσθέτει μόνο Συρτή
+  await a.sync(); await b.sync();
+  for (const d of [a, b]) { const x = d.B.lureBags.list()[0]; assert.deepEqual([x.n, J(x.boxes).sort()], ['Βάρκα νύχτα', ['jig', 'squid', 'troll']]); }
+  a.B.lureBags.save({ id: 'gX', n: 'Βάρκα νύχτα', boxes: ['squid', 'troll'], boxes0: ['jig', 'squid', 'troll'], n0: 'Βάρκα νύχτα' }); // βγάζει Jig
+  assert.deepEqual(J(a.B.lureBags.list()[0].boxes), ['squid', 'troll']);
 });
