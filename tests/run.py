@@ -10086,6 +10086,70 @@ with sync_playwright() as p:
         check('m-notif-d2b (%s %d): τίποτα έξω από την οθόνη, ποτέ «ασφαλές»%s· χωρίς σφάλμα'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o.get('out')==0 and o.get('docW',9999)<=o.get('vw',0) and not o.get('greek') and not o.get('word') and not pg._errs, str([o.get('out'),o.get('docW'),o.get('greek'),o.get('word'),pg._errs]))
         check('m-notif-d2b (%s %d): ρύθμιση από άλλη συσκευή (alkyon-gd) → αντίγραφο, οθόνη («Και τα δύο») και service worker ενημερώνονται'%(_lg,_vw), (o.get('adopt') or {}).get('m')=='both' and (o.get('adopt') or {}).get('n')==4 and (o.get('modeTxt') or '') in ('Και τα δύο','Both') and (o.get('cfgGd') or {}).get('m')=='both', str([o.get('adopt'),o.get('modeTxt'),o.get('cfgGd')]))
         c.close()
+    print('# m-fc-spchip (Dinos 22/12): «Άλλο είδος» στη σειρά ειδών, κεφαλόποδα πρώτα, «Πότε και πού» με τον Δείκτη του είδους, Θράψαλο ≠ Καλαμάρι')
+    _sx=[]
+    for _lg,_vw,_vh in (('el',360,780),('en',390,844)):
+        c=b.new_context(viewport={'width':_vw,'height':_vh},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_lg)); c.add_init_script("""if(!sessionStorage.__sx){sessionStorage.__sx=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()}));
+          localStorage.setItem('alkyon-bites',JSON.stringify([{id:'f1',date:'2026-11-20',time:'07:30',species:'Φαγκρί',latin:'Pagrus pagrus',kg:1.1,lat:34.64,lon:33.01,_u:1},{id:'r1',date:'2026-11-02',time:'10:00',species:'Ροφός',latin:'Epinephelus marginatus',kg:3,lat:34.62,lon:33.05,_u:1},
+            {id:'g1',date:'2026-11-01',time:'11:00',species:'Goldblotch grouper',latin:'Epinephelus costae',kg:2,lat:34.62,lon:33.06,_u:1},{id:'t1',date:'2026-11-09',time:'19:00',species:'European flying squid',latin:'Todarodes sagittatus',kg:20,cnt:20,lat:34.6,lon:33.1,win:{a:'19:00',b:'21:00'},_u:1}])); }""")
+        import datetime as _dsx; c.clock.install(time=_dsx.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0))   # σταθερή ώρα 12:00 (μέρα): η σειρά των ειδών εξαρτάται από τη δύση
+        c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=s=>document.querySelector(s), J=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+          const chips=()=>[...document.querySelectorAll('.fcasprow .fcaspc')], KB=window.SPKB, sq=KB.find(k=>k.l==='Loligo vulgaris'), nm=k=>AK.EN&&k.en?k.en:k.n;
+          o.chips=chips().map(x=>x.textContent); const x=q('.fcasprow .fcaspx'), r=x?x.getBoundingClientRect():null; o.x=r?[Math.round(r.left),Math.round(r.right),Math.round(r.height),innerWidth]:null; o.xTxt=x?x.textContent:'';
+          o.wide=document.documentElement.scrollWidth<=innerWidth+1; o.sqDay=o.chips.includes(nm(sq));
+          x.click(); await W(600); const sh=[...document.querySelectorAll('.sheet.on')].pop(), rows=()=>[...sh.querySelectorAll('.fcspr')];
+          o.rows=rows().length; o.names=rows().slice(1).map(z=>z.querySelector('b').textContent); o.uniq=new Set(o.names).size; o.kb=KB.length; o.all=KB.every(k=>o.names.includes(nm(k)));
+          o.heads=[...sh.querySelectorAll('.fcsph')].map(z=>z.textContent.replace(/\s*\(\d+\)$/,'')); o.rowH=Math.min(...rows().map(z=>z.getBoundingClientRect().height)); o.on0=rows()[0].getAttribute('aria-pressed');
+          const inp=sh.querySelector('.fcspq'); inp.value=AK.EN?'squid':'καλαμαρ'; inp.dispatchEvent(new Event('input',{bubbles:true})); await W(200); o.found=rows().map(z=>z.querySelector('b').textContent);
+          rows()[0].click(); await W(3000); o.closed=!document.querySelector('.sheet.on .fcspr'); o.adv=J('alkyon-advsp'); o.card=(q('.fca .fcasp')||{}).textContent||'';
+          const c1=chips()[1], r1=c1.getBoundingClientRect(), rx=q('.fcasprow .fcaspx').getBoundingClientRect(); o.first=[c1.textContent,c1.getAttribute('aria-pressed'),r1.left>=0&&r1.left<rx.left];
+          const fcS=J('alkyon-fc7'); o.fcSp=fcS&&fcS.sp;
+          chips()[0].click(); await W(3000); o.back=J('alkyon-advsp'); const fcA=J('alkyon-fc7');
+          /* «Πότε και πού»: είδος Καλαμάρι ενώ η Πρόγνωση είναι σε «Όλα τα ψάρια» */
+          localStorage.setItem('alkyon-ww-sp',JSON.stringify(sq.n));
+          const sw=[...document.querySelectorAll('button')].find(z=>/^(Είδη|Species)$/.test(z.textContent.trim())); sw.click(); await W(3500);
+          const card=()=>{ const h=[...document.querySelectorAll('h2')].find(z=>/Πότε και πού|When and where/.test(z.textContent)); return h?h.closest('.card'):null; };
+          const hrs=()=>[...card().querySelectorAll('button.mrow')].map(z=>[z.querySelector('b').textContent,z.querySelector('.sc').textContent]);
+          AK.fcWvGate(fcS.fc); AK.fcWvGate(fcA.fc); /* η ίδια πύλη θάλασσας που εφαρμόζει η Πρόγνωση πριν δείξει τις ώρες */ const exp=fc=>AK.adv.species(AK.adv.collect(),sq.n,fc).days.slice().sort((x,y)=>x.date<y.date?-1:1).map(d=>[AK.pad(d.win.s)+':00–'+AK.pad((d.win.e+1)%24)+':00',String(d.best)]);
+          o.ww=hrs(); o.expS=exp(fcS.fc); o.expA=exp(fcA.fc); o.idx=(card().querySelector('.wwidx')||{}).textContent||''; o.sel=card().querySelector('select').value;
+          o.opts=[...card().querySelectorAll('select option')].map(z=>z.textContent).filter(t=>/\(\d+\)$/.test(t)); o.advStill=J('alkyon-advsp');
+          /* Θράψαλο: δικό του είδος, γενικός Δείκτης, «1 καταγραφή (20 τεμ.)», όνομα σημείου */
+          const s=card().querySelector('select'); s.value='todarodes sagittatus'; s.dispatchEvent(new Event('change',{bubbles:true})); await W(1500);
+          o.th=[card().querySelector('select').value,(card().querySelector('.wwfrom')||{}).textContent||'',(card().querySelector('.wwidx')||{}).textContent||'']; o.thHrs=hrs(); o.spot=[...card().querySelectorAll('a.mrow')].map(z=>[z.querySelector('span').textContent,z.querySelector('b').textContent]);
+          /* πάτημα σε μέρα του Καλαμαριού → η μέρα ανοίγει στην Πρόγνωση ΜΕ Καλαμάρι (ίδιος βαθμός με τη γραμμή) */
+          s.value=sq.n; s.dispatchEvent(new Event('change',{bubbles:true})); await W(1500); const row=card().querySelector('button.mrow.wwtop')||card().querySelector('button.mrow'); o.tapSc=row.querySelector('.sc').textContent; { const R0=AK.adv.species(AK.adv.collect(),sq.n,fcS.fc).days[0], d0=fcS.fc.days.find(z=>z.date===R0.date); o.tapExp=String(R0.bh!=null?R0.best:Math.round(d0.hours.find(z=>z.hr===R0.win.s).score)); } o.rowUi=[card().querySelectorAll('button.mrow.mrowc > svg').length,card().querySelectorAll('button.mrow').length,card().querySelectorAll('button.mrow.wwtop').length,/η καλύτερη|the best/.test(row.getAttribute('aria-label')||'')]; row.click(); await W(3500);
+          o.tap=[J('alkyon-advsp'),(q('.fca .fcasp')||{}).textContent||'',(q('.fca .fcanum b')||{}).textContent||''];
+          localStorage.setItem('alkyon-advsp',JSON.stringify('')); location.hash='#log'; await W(400); location.hash='#forecast'; await W(3000); const sw2=[...document.querySelectorAll('button')].find(z=>/^(Είδη|Species)$/.test(z.textContent.trim())); sw2.click(); await W(2500);
+          return o; }""")
+        # χωρίς δίκτυο: είδος που δεν έχει υπολογιστεί → μήνυμα και ΚΑΜΙΑ λίστα ωρών (ποτέ οι ώρες άλλου είδους)
+        c.route('**/*open-meteo.com/**', lambda r: r.abort())
+        o2=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), card=()=>{ const h=[...document.querySelectorAll('h2')].find(z=>/Πότε και πού|When and where/.test(z.textContent)); return h?h.closest('.card'):null; };
+          try{ (window.AlkyonWx||window.WX||{}).clear(); }catch(e){} const cu=window.SPKB.find(k=>k.l==='Sepia officinalis'), s=card().querySelector('select'); s.value=cu.n; s.dispatchEvent(new Event('change',{bubbles:true})); await W(2500);
+          return {err:!!card().querySelector('.wwerr'),btn:!!card().querySelector('.wwerr button'),hrs:card().querySelectorAll('button.mrow').length,wide:document.documentElement.scrollWidth<=innerWidth+1,gr:AK.EN&&/[α-ωΑ-Ω]/.test(card().innerText.replace(/Κοντά: [^\n]*/g,''))}; }""")
+        _er=pg._errs[:]; c.close()
+        # Στεριά, ίδια ώρα: τα κεφαλόποδα μπροστά
+        c=b.new_context(viewport={'width':_vw,'height':_vh},service_workers='block',has_touch=True,is_mobile=True); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.65,'longitude':32.95})
+        c.add_init_script(init(lang=_lg,prof='shore')); c.add_init_script("if(!sessionStorage.__sy){sessionStorage.__sy=1; localStorage.removeItem('alkyon-fc-a'); localStorage.removeItem('alkyon-advsp'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.65,lon:32.95,t:Date.now()})); }")
+        c.clock.install(time=_dsx.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0)); c.route('**/*open-meteo.com/**',respond); c.route(NOT_LOCAL, lambda r: r.abort())
+        pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+        o3=pg.evaluate("()=>({chips:[...document.querySelectorAll('.fcasprow .fcaspc')].map(x=>x.textContent),mo:new Date().getMonth(),m:['Loligo vulgaris','Sepia officinalis','Octopus vulgaris'].map(l=>{ const k=window.SPKB.find(z=>z.l===l); return [AK.EN&&k.en?k.en:k.n,k.m[new Date().getMonth()]]; })})")
+        _sx.append((_lg,_vw,o,o2,o3,_er+pg._errs[:])); c.close()
+    for _lg,_vw,o,o2,o3,_e in _sx:
+        _t='m-fc-spchip (%s %d): '%(_lg,_vw)
+        check(_t+'«🔍 Άλλο είδος» τελευταίο στη σειρά, ≥ 44 px, ολόκληρο μέσα στην οθόνη χωρίς σύρσιμο· η σελίδα δεν κυλά οριζόντια· Βάρκα μεσημέρι: το Καλαμάρι δεν είναι στα 5', bool(o.get('x')) and o['x'][2]>=44 and o['x'][0]>=0 and o['x'][1]<=o['x'][3] and o['chips'][-1]==o['xTxt'] and re.search('Άλλο είδος|Other species',o['xTxt']) and o['wide'] and not o['sqDay'] and len(o['chips'])==7, str([o.get('chips'),o.get('x')]))
+        check(_t+'φύλλο: «Όλα τα ψάρια» + ΟΛΑ τα είδη με Δείκτη, μία φορά το καθένα, σε «Στην εποχή τους τώρα» / «Υπόλοιπα», γραμμές ≥ 48 px', o.get('rows')==o.get('kb',0)+1 and o.get('uniq')==o.get('kb') and o.get('all') and o.get('heads')==(['Στην εποχή τους τώρα','Υπόλοιπα'] if _lg=='el' else ['In season now','Others']) and o.get('rowH',0)>=48 and o.get('on0')=='true', str([o.get('rows'),o.get('uniq'),o.get('heads'),o.get('rowH')]))
+        check(_t+'αναζήτηση → Καλαμάρι· πάτημα: κλείνει το φύλλο, alkyon-advsp = Καλαμάρι, κάρτα «για Καλαμάρι ✕», το είδος πρώτο στη σειρά και ορατό· «Όλα τα ψάρια» το καθαρίζει', len(o.get('found') or [])==1 and o.get('closed') and o.get('adv')=='Καλαμάρι' and o.get('fcSp')=='Καλαμάρι' and o['found'][0] in o.get('card','') and o['first']==[o['found'][0],'true',True] and o.get('back')=='', str([o.get('found'),o.get('adv'),o.get('card'),o.get('first'),o.get('back')]))
+        check(_t+'«Πότε και πού» για Καλαμάρι με την Πρόγνωση σε «Όλα τα ψάρια»: ώρες και βαθμός ΙΔΙΑ με την Πρόγνωση όταν το είδος είναι Καλαμάρι, όχι του γενικού Δείκτη· το είδος της Πρόγνωσης δεν αλλάζει', len(o.get('ww') or [])>=2 and o['ww']==o.get('expS') and o['ww']!=o.get('expA') and re.search('Δείκτης για Καλαμάρι|Index for European squid',o.get('idx','')) and o.get('rowUi') and o['rowUi'][0]==o['rowUi'][1] and o['rowUi'][2]==(1 if sorted([int(x[1]) for x in o['ww']])[-1]>sorted([int(x[1]) for x in o['ww']])[-2] else 0) and (o['rowUi'][3] or o['rowUi'][2]==0) and o.get('sel')=='Καλαμάρι' and o.get('advStill')=='', str([o.get('ww'),o.get('expS'),o.get('expA'),o.get('idx'),o.get('rowUi')]))
+        check(_t+'πάτημα σε μέρα του Καλαμαριού: η Πρόγνωση ανοίγει τη μέρα με Καλαμάρι («για Καλαμάρι ✕») και Δείκτη του Καλαμαριού (η κάρτα δείχνει τον βαθμό του παραθύρου της Πρόγνωσης, η γραμμή την κορυφή της μέρας: δεν συγκρίνονται οι αριθμοί)', o.get('tap') and o['tap'][0]=='Καλαμάρι' and re.search('Καλαμάρι|European squid',o['tap'][1]) and re.match(r'^\d+$',o['tap'][2] or ''), str([o.get('tap'),o.get('tapSc'),o.get('tapExp')]))
+        check(_t+'Θράψαλο ≠ Καλαμάρι, Στήρα ≠ Ροφός: «Θράψαλο (1)», «Ροφός (1)», «Στήρα (1)», κανένα «Καλαμάρι (1)»', sorted(o.get('opts') or [])==sorted(['Φαγκρί (1)','Ροφός (1)','Στήρα (1)','Θράψαλο (1)'] if _lg=='el' else ['Red porgy (1)','Dusky grouper (1)','Goldblotch grouper (1)','European flying squid (1)']), str(o.get('opts')))
+        check(_t+'Θράψαλο: «1 καταγραφή (20 τεμ.)», γενικός Δείκτης (και το γράφει), σημείο με όνομα αντί για συντεταγμένες', o.get('th') and o['th'][0]=='todarodes sagittatus' and re.search(r'1 καταγραφή \(20 τεμ\.\) δική σου|1 record \(20 pcs\) of yours',o['th'][1]) and re.search('Χωρίς δικό του Δείκτη · ώρες από τον γενικό|No Index of its own · times from the general Index',o['th'][2]) and o.get('thHrs')==o.get('expA') and len(o.get('spot') or [])==1 and not re.match(r'^\d+\.\d{4}, ',o['spot'][0][0]) and re.search(r'\(20 (τεμ\.|pcs)\)',o['spot'][0][1]), str([o.get('th'),o.get('spot'),o.get('thHrs'),o.get('expA')]))
+        check(_t+'χωρίς δίκτυο, είδος που δεν έχει υπολογιστεί: μήνυμα με «Δοκίμασε ξανά» και καμία λίστα ωρών· τίποτα έξω από την οθόνη%s'%(', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o2.get('err') and o2.get('btn') and o2.get('hrs')==0 and o2.get('wide') and not o2.get('gr'), str(o2))
+        _cp=[n for n,m in o3['m'] if m>=2][:2]
+        check(_t+'Στεριά, μεσημέρι: τα κεφαλόποδα της εποχής (το πολύ 2) αμέσως μετά το «Όλα τα ψάρια»', o3['chips'][1:1+len(_cp)]==sorted(_cp,key=lambda n:-dict(o3['m'])[n]) and len(o3['chips'])==7, str([o3['chips'],o3['m']]))
+        check(_t+'χωρίς σφάλματα JS', not _e, _e)
     print('# m-wx-7days-2 (Dinos 21/12 21:07, 22/12 11:07 «Ναι για όλα»): βροχή «λιγότερο βέβαιο» από τη μέρα 3, ρεύματα από τη μέρα 4 · «ενδεικτικό» στις μέρες 5–7 · καταιγίδα μετά τη μέρα 4 = «⚡?» στη μέρα, ποτέ «✕» σε ώρα')
     import datetime as _w7d, urllib.parse as _w7u
     from fakeom import val as _w7val
