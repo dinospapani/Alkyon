@@ -10462,6 +10462,41 @@ with sync_playwright() as p:
         ld2=pg.evaluate(_wpSEA,[34.95,33.00]); pg.evaluate(_wqGO,_wqhd); pg.wait_for_timeout(500); ql=pg.evaluate(_wpQ)
         check('m-map-wxcard α (%s %d): σταυρός σε στεριά → η ετικέτα μένει με τον άνεμο, χωρίς κύμα και χωρίς βάθος'%(_wqlg,_wqvw), ld2==1 and ql and not ql.get('none') and not ql['hid'] and ' m' not in ql['txt'] and ('Bft' in ql['txt'] or 'kn' in ql['txt']) and ql['dep']=='', [ld2,ql])
         c.close()
+    print('# m-tk-stock-c')
+    # m-tk-stock-c1 (Εξοπλισμός, Dinos 22/12 22:20 «Ναι», brief v7): Αγορές με «Αγόρασα ›», «Χρειάζονται», ερώτηση «ήταν μία ή δύο;», ⋯ → καρτέλα, μεταφορά παλιάς λίστας
+    _scTK=json.dumps([{'id':'L1','type':'lure','kind':'jig','name':'Jig 40 Pink','qty':1,'boxId':'jig','box':'Jigging','_u':1},{'id':'H1','type':'hook','name':'Owner 4/0','qty':0,'_u':1},{'id':'R1','type':'rod','name':'Saltiga','_u':1}])
+    for _sclg,_scvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_sclg); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-tk-shop',JSON.stringify([{id:'o1',t:'Μολύβια 50 g',d:false},{id:'o2',t:'Φύλλα',d:true}]));}"%json.dumps(_scTK)); pg=page(c)
+        pg.set_viewport_size({'width':_scvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=id=>AK.store.get('tackle',id), o={}, SR=()=>AK.store.raw('stock').filter(x=>!x.deleted);
+          const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)); tab(/Αγορές|Shopping/).click(); await W(700);
+          o.mig=SR().filter(x=>x.t==='shop').map(x=>x.id+':'+(x.off?1:0)).sort().join(',');
+          o.need=[...document.querySelectorAll('.tkneed .lyrow b')].map(x=>x.textContent);
+          [...document.querySelectorAll('.tkneed .lyrow')].find(x=>/Jig 40/.test(x.textContent)).querySelector('button').click(); await W(500);
+          const row=()=>[...document.querySelectorAll('.tkshr')].find(x=>/Jig 40/.test(x.textContent)); o.row=row()?[!!row().querySelector('.tkbyb'),!row().querySelector('input[type=checkbox]'),row().textContent]:null;
+          o.plain=!![...document.querySelectorAll('.tkshr')].find(x=>/Μολύβια/.test(x.textContent)).querySelector('input[type=checkbox]');
+          const sm=[...document.querySelectorAll('.tkshr button, .tkshr .tg, .tkneed button')].filter(x=>x.offsetParent).filter(x=>x.getBoundingClientRect().height<44).map(x=>x.className); o.small=sm;
+          row().querySelector('.tkbyb').click(); await W(600); let s=top(); o.sheet=[s.querySelector('input[type=number]').value,(s.querySelector('select')||{}).value,s.querySelector('.tkbygo').textContent,s.querySelector('.tkbypv').textContent];
+          s.querySelector('.tkbygo').click(); await W(600); o.after=[G('L1').qty,AK.tkStock.state(G('L1')).box.jig,(document.querySelector('.toast')||{}).textContent||''];
+          const ln=AK.tkShop.lines().find(g=>g.tk==='L1'); o.closed=ln.closed;
+          /* δύο κινητά: δεύτερη αγορά που δεν ήξερε την πρώτη (pb κενό) → ερώτηση */
+          const b1=AK.store.raw('stock').find(x=>x.why==='buy'); const b2={id:'b-L1-zz',t:'adj',k:'d',tk:'L1',box:'jig',n:3,why:'buy',shop:ln.id,pb:[],at:Date.now()+5}; AK.store.save('stock',b2,{quiet:true}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(900); tab(/Αγορές|Shopping/).click(); await W(600);
+          const ask=row()&&row().querySelector('.tkbychk'); o.ask=ask?ask.textContent:''; if(ask){ ask.click(); await W(500); s=top(); o.q=[...s.querySelectorAll('button.btn')].map(x=>x.textContent); [...s.querySelectorAll('button.btn')][0].click(); await W(600); }
+          o.one=[G('L1').qty,SR().filter(x=>x.k==='rev'&&/^rev-/.test(x.id)).map(x=>x.id).join(',')===('rev-'+b1.id),!(row()&&row().querySelector('.tkbychk'))];
+          /* ⋯ → «Υπενθυμίσεις και λίστα» → γραμμή «Λίστα αγορών» ανοίγει την καρτέλα */
+          tab(/Όλα|All/).click(); await W(500); const more=document.querySelector('.tkmore'); if(more){ more.click(); await W(600); const rm=[...top().querySelectorAll('button')].find(x=>/Υπενθυμίσεις|Reminders/.test(x.textContent)); if(rm){ rm.click(); await W(600); const go=top().querySelector('.tkshgo'); o.go=!!go; if(go){ go.click(); await W(700); } } }
+          o.tabOn=(document.querySelector('.tktabs button[aria-selected=true]')||{}).textContent||'';
+          const bk=await AK.backup.build(false); o.bk=[bk.shopSchema,(bk.settings['alkyon-tk-shop']||[]).map(x=>x.t).join('|')];
+          return o; }""")
+        print('   ',_sclg,_scvw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c-%s-%d.png'%(_sclg,_scvw))
+        check('m-tk-stock-c (%s %d): η παλιά λίστα μεταφέρεται με τα ίδια id· «Χρειάζονται» από τις ποσότητες (τεχνητό 1, αγκίστρι 0· όχι καλάμι)'%(_sclg,_scvw), r['mig']=='o1:0,o2:1' and 'Jig 40 Pink' in r['need'] and 'Owner 4/0' in r['need'] and 'Saltiga' not in r['need'], r)
+        check('m-tk-stock-c (%s %d): γραμμή κομματιού = «Αγόρασα ›» χωρίς ☐· απλή γραμμή = ☐· στόχοι ≥44 px'%(_sclg,_scvw), r['row'] and r['row'][0] and r['row'][1] and r['plain'] and not r['small'], r)
+        check('m-tk-stock-c (%s %d): «Αγόρασα» προτείνει 2 στο Jigging, γεμίζει το κουτί (1→3) και κλείνει τη γραμμή, με Αναίρεση'%(_sclg,_scvw), r['sheet'][0]=='2' and r['sheet'][1]=='jig' and r['after'][:2]==[3,3] and r['closed'] and ('Αναίρεση' in r['after'][2] or 'Undo' in r['after'][2]), r)
+        check('m-tk-stock-c (%s %d): αγορά από άλλο κινητό χωρίς να ξέρει την πρώτη → «Έλεγξε ›»· τα κουμπιά λένε τι θα γίνει (κουτί 6 → 4 / μένει 6)· «Ήταν μία» = μία εγγραφή rev-<μικρότερο id> (της πρώτης, +2), ποσότητα 4'%(_sclg,_scvw), ('Έλεγξε' in r['ask'] or 'Check' in r['ask']) and len(r.get('q',[]))==2 and ('6 → 4' in r['q'][0]) and ('6' in r['q'][1]) and r['one']==[4,True,True], r)
+        check('m-tk-stock-c (%s %d): ⋯ → «Λίστα αγορών» ανοίγει την καρτέλα Αγορές· αντίγραφο ασφαλείας με shopSchema 1 και τις τωρινές γραμμές'%(_sclg,_scvw), r.get('go') and r['tabOn'] in ('Αγορές','Shopping') and r['bk'][0]==1 and 'Jig 40 Pink' in r['bk'][1] and 'Μολύβια 50 g' in r['bk'][1], r)
+        check('m-tk-stock-c (%s %d): χωρίς σφάλματα JS'%(_sclg,_scvw), not pg._errs, pg._errs)
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

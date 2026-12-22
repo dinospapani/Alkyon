@@ -217,6 +217,8 @@ function ledger(it,ev){ ev=ev||(evIndex()[it.id]||[]); if(!ev.length){ var o={};
   var cnt={}; L.forEach(function(e){ if(e.k!=='cnt') return; var b=e.box||'-', c=cnt[b]; if(!c){ cnt[b]=e; return; }
     var eSc=(e.seen||[]).indexOf(c.id)>=0, cSe=(c.seen||[]).indexOf(e.id)>=0; if(eSc&&!cSe){ cnt[b]=e; return; } if(cSe&&!eSc) return;
     chk[b]=true; if(later(e,c)>0) cnt[b]=e; }); /* δύο μετρήσεις που δεν ήξερε η μία την άλλη: κρατιέται η νεότερη και «Έλεγξε» */
+  ev.forEach(function(r){ if(r.k!=='rev'||!r.pair) return; var a=null, c=null; ev.forEach(function(e){ if(e.id===r.of) a=e; if(e.id===r.pair) c=e; }); var b=(a||c||{}).box||'-', m=cnt[b], same=!c||(c.box||'-')===b; if(!m) return; /* agent P1: κουτί της αναιρεμένης */ /* m-tk-stock-c1: «ήταν μία» ενώ η μέτρηση είχε δει μόνο τη μία από τις δύο → «Έλεγξε» ως τη νέα μέτρηση */
+    var sn={}; (m.seen||[]).forEach(function(x){ var i=String(x).lastIndexOf('@'); sn[i>0?String(x).slice(0,i):x]=1; }); if(same?!!sn[r.of]!==!!sn[r.pair]:!!sn[r.of]&&!sn[r.id]) chk[b]=true; }); /* δύο κουτιά: η μέτρηση του κουτιού της αναιρεμένης την είχε μετρήσει χωρίς να ξέρει την απάντηση (ChatGPT P1: γνώση, όχι ρολόι) */
   var boxes={}; if(ini) boxes[ini.box||'-']=1; L.forEach(function(e){ if(e.k==='d'||e.k==='cnt') boxes[e.box||'-']=1; if(e.k==='mv'){ boxes[e.from]=1; boxes[e.to]=1; } });
   Object.keys(boxes).forEach(function(b){ var c=cnt[b], seen={}, n=0;
     if(c){ (c.seen||[]).forEach(function(x){ var i=String(x).lastIndexOf('@'); if(i>0) seen[String(x).slice(0,i)]=+String(x).slice(i+1); else seen[x]=true; }); n=+c.n||0; } else if(ini&&(ini.box||'-')===b) n=+ini.n||0;
@@ -251,7 +253,7 @@ function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false
   mirror(it.id); return true; }
 var recBusy=false;
 function reconcile(){ if(recBusy) return 0; recBusy=true; var n=0; try{ var ix=evIndex(); (S().raw('tackle')||[]).forEach(function(x){ if(!x.deleted&&reconcileOne(x,ix)) n++; }); }catch(e){} recBusy=false; return n; }
-function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k==='init'||e.k==='cnt'&&(e.box||'-')===b||touches(e,b); }).map(function(e){ return e.why==='ext'&&e.k==='d'&&/^ext-/.test(e.id)?e.id+'@'+r1(e.n):e.id; }); } /* ext μεταβλητό: κρατά και την τιμή που ήξερε η μέτρηση */
+function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k==='init'||e.k==='cnt'&&(e.box||'-')===b||touches(e,b)||e.k==='rev'&&e.pair; }).map(function(e){ return e.why==='ext'&&e.k==='d'&&/^ext-/.test(e.id)?e.id+'@'+r1(e.n):e.id; }); } /* ext μεταβλητό: κρατά και την τιμή που ήξερε η μέτρηση */
 B.tkStock={
   state:function(it){ return ledger(it); },
   adj:function(it,d,o){ o=o||{}; it=stIt(it.id||it)||it; if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
@@ -267,6 +269,79 @@ B.tkStock={
 };
 /* αλλαγή ποσότητας από άλλο σημείο (καταγραφή ψαριού, παλιά έκδοση από τον συγχρονισμό) → γεγονός ext, αμέσως μετά */
 try{ if(B.on) B.on('store',function(k){ if(k!=='alkyon-tackle'||recBusy) return; setTimeout(reconcile,0); }); }catch(e){}
+/* m-tk-stock-c1 (Dinos 22/12 22:20 «Ναι», brief `alkyon-m-tk-stock-c1-brief-2026-12-22.md` v7): ΛΙΣΤΑ ΑΓΟΡΩΝ ως εγγραφές stock.
+     {t:'shop', id, txt, tk?, n?, box?, off?, offAt?, at}   γραμμή (tk = κομμάτι εξοπλισμού, n = πόσα θέλεις)· σβήσιμο = tombstone
+   «Αγόρασα» = γεγονός stock-b {t:'adj', k:'d', why:'buy', n>0, box, shop:<γραμμή>, pb:[όλες οι γνωστές αγορές του κομματιού]}·
+   κάθε αγορά μετρά (και σε παλιά έκδοση: d +n), μόνο ένα rev την αναιρεί. Δύο αγορές που δεν ήξερε η μία την άλλη (καμία στο pb της άλλης)
+   → ερώτηση «ήταν μία ή δύο;»: «μία» = rev της μικρότερης, id rev-<αυτής> (ίδιο σε δύο κινητά), «δύο» = {k:'ack'} id ack-<a>-<b>.
+   Η κατάσταση της γραμμής (αγόρασες / μένουν / κλειστή) ΥΠΟΛΟΓΙΖΕΤΑΙ, δεν γράφεται. Γραμμές του ίδιου κομματιού που ήταν ανοιχτές μαζί
+   (από δύο κινητά) φαίνονται ως μία: θέλεις = το μεγαλύτερο n, το «Αγόρασα» πάει στη νεότερη.
+   Μεταφορά από το alkyon-tk-shop ({id,t,d}) με τα ίδια id, _u=1 (ό,τι υπάρχει ή σβήστηκε αλλού κερδίζει), χωρίς διπλές ανοιχτές ίδιου κειμένου.
+   Το παλιό κλειδί κρατά πάντα τις τωρινές γραμμές (αντίγραφο ασφαλείας, παλιά έκδοση)· αν αλλάξει από αλλού (επαναφορά), ξαναδιαβάζεται. */
+var SHK0='alkyon-tk-shop', SHMIG='alkyon-shop-mig', SHDAY=864e5;
+function normT(s){ return String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' '); }
+function hsh(s){ var x=0; s=String(s); for(var i=0;i<s.length;i++) x=(x*31+s.charCodeAt(i))|0; return (x>>>0).toString(36); }
+function shRecs(){ return stAll().filter(function(x){ return x.t==='shop'&&typeof x.txt==='string'; }); }
+function shOld(){ var a=ls.get(SHK0,[]); return Array.isArray(a)?a.filter(function(x){ return x&&typeof x.t==='string'&&x.t.trim(); }):[]; }
+function shImport(arr){ var ok=true, open={}; shRecs().forEach(function(x){ if(!x.off) open[normT(x.txt)]=x.id; });
+  arr.forEach(function(x,i){ var k=normT(x.t), id=String(x.id||('s0-'+hsh(k))); if(stGet(id)||stTomb(id)) return; if(!x.d&&open[k]) return; /* ίδια ανοιχτή γραμμή (άλλο κινητό) */
+    ok=stOld(Object.assign({id:id,t:'shop',txt:String(x.t).trim().slice(0,80),off:!!x.d,offAt:x.d?Date.now():0,at:i+1},x.d?{old:1}:{})) /* σειρά της παλιάς λίστας */&&ok; if(!x.d) open[k]=id; });
+  return ok; }
+function shMig(force){ try{ if(!S()||!S().raw) return; var a=shOld(), hh=hsh(JSON.stringify(a)), f=ls.get(SHMIG,null); if(!force&&f&&f.h===hh) return;
+  if(shImport(a)) ls.set(SHMIG,{v:1,at:Date.now(),h:hh}); else ls.set(SHMIG,null); /* ChatGPT P1: χωρίς σημαία → καμία αντιγραφή πάνω στο παλιό κλειδί, νέα προσπάθεια */ }catch(e){} }
+function buysOf(tk,ix){ return ((ix||evIndex())[tk]||[]).filter(function(e){ return e.k==='d'&&e.why==='buy'; }); }
+function revSet(ev){ var r={}; (ev||[]).forEach(function(e){ if(e.k==='rev'&&e.of) r[e.of]=1; }); return r; }
+function ackId(a,b){ var p=[String(a),String(b)].sort(); return 'ack-'+p[0]+'-'+p[1]; }
+/* κατάσταση ομάδας γραμμών: αγορές, ερωτήσεις, κλειστή */
+function grpState(G,ix,orph){ var ids={}; G.forEach(function(r){ if(!r.v) ids[r.id]=1; }); if(G[0].v&&orph) Object.keys(orph).forEach(function(k){ ids[k]=1; }); /* γραμμή «φάντασμα»: αγορές με γραμμή που σβήστηκε */ var tk=G[0].tk, ev=tk?((ix||evIndex())[tk]||[]):[], rv=revSet(ev), ack={};
+  ev.forEach(function(e){ if(e.k==='ack') ack[e.id]=1; });
+  var all=ev.filter(function(e){ return e.k==='d'&&e.why==='buy'&&!rv[e.id]; }).sort(later), bu=all.filter(function(e){ return ids[e.shop]; }), pend=[];
+  for(var i=0;i<all.length;i++) for(var j=i+1;j<all.length;j++){ var a=all[i], b=all[j]; if(!ids[a.shop]&&!ids[b.shop]) continue; /* agent P2: και αγορά σε άλλη γραμμή του ίδιου κομματιού */
+    if((a.pb||[]).indexOf(b.id)<0&&(b.pb||[]).indexOf(a.id)<0&&!ack[ackId(a.id,b.id)]) pend.push(String(a.id)<String(b.id)?[a,b]:[b,a]); }
+  var hi=0, lo=0, sub={}; bu.forEach(function(e){ hi+=+e.n||0; }); lo=hi; pend.forEach(function(p){ if(ids[p[0].shop]&&!sub[p[0].id]){ sub[p[0].id]=1; lo-=+p[0].n||0; } }); /* agent P3: κάθε αγορά αφαιρείται μία φορά */
+  var want=null; G.forEach(function(r){ if(+r.n>0) want=Math.max(want||0,+r.n); });
+  var newest=G[G.length-1], lastAt=0; G.forEach(function(r){ lastAt=Math.max(lastAt,+r.at||0); });
+  var offR=G.filter(function(r){ return r.off&&(+r.offAt||0)>=lastAt; })[0]||(G.every(function(r){ return r.off; })?G[0]:null);
+  var reach=null, s=0; if(!pend.length) for(var k=0;k<bu.length;k++){ s+=+bu[k].n||0; if(want!=null?s>=want:s>0){ reach=bu[k]; break; } }
+  var closed=!pend.length&&(!!offR||!!reach), cAt=closed?Math.max(offR?+offR.offAt||0:0,reach?+reach.at||0:0):0;
+  return {id:newest.id,ids:Object.keys(ids),txt:newest.txt,tk:tk||null,box:newest.box||null,want:want,bought:r1(hi),low:r1(lo),pend:pend,buys:bu,off:!!offR,closed:closed,closeAt:cAt,at:+newest.at||0}; }
+function shGroups(){ shMig(); var ix=evIndex(), recs=shRecs().sort(function(a,b){ return ((+a.at||0)-(+b.at||0))||(String(a.id)<String(b.id)?-1:1); }), byTk={}, out=[];
+  recs.forEach(function(r){ if(r.old){ out.push(grpState([r],ix)); return; } /* agent P1: γραμμή που μεταφέρθηκε ήδη αγορασμένη δεν παίρνει μαζί της ανοιχτές */ var k=r.tk?'tk:'+r.tk:'tx:'+normT(r.txt); (byTk[k]=byTk[k]||[]).push(r); }); /* και γραμμές χωρίς κομμάτι, ίδιου κειμένου, από δύο κινητά */
+  Object.keys(byTk).forEach(function(k){ var G=null; byTk[k].forEach(function(r){ /* ίδια ομάδα όσο η προηγούμενη ήταν ανοιχτή όταν γράφτηκε αυτή */
+      if(G){ var st=grpState(G,ix); if(!st.closed||st.closeAt>(+r.at||0)){ G.push(r); return; } out.push(st); } G=[r]; });
+    if(G) out.push(grpState(G,ix)); });
+  /* ChatGPT P1: «Καθάρισε» σε ένα κινητό ενώ υπάρχει αγορά από άλλο που δεν ήξερε → η ερώτηση μένει, σε γραμμή χωρίς εγγραφή */
+  var have={}; recs.forEach(function(r){ have[r.id]=1; }); Object.keys(ix).forEach(function(tk){ var orph={}, n=0; (ix[tk]||[]).forEach(function(e){ if(e.k==='d'&&e.why==='buy'&&e.shop&&!have[e.shop]){ orph[e.shop]=1; n++; } }); if(!n) return;
+    var it=stIt(tk), st=grpState([{id:'v-'+tk,v:1,tk:tk,txt:it&&it.name||'—',at:0}],ix,orph); if(st.pend.length&&!out.some(function(g){ return g.tk===tk&&g.pend.length; })){ st.ids=[st.id]; out.push(st); } });
+  return out.sort(function(a,b){ return (a.at-b.at)||(a.id<b.id?-1:1); }); }
+function shLines(all){ var now=Date.now(), L=shGroups(); shMirror(L); return all?L:L.filter(function(g){ return !(g.closed&&now-g.closeAt>SHDAY); }); } /* αγορασμένες κρύβονται μετά από 24 ώρες */
+function shMirror(L){ try{ if(!ls.get(SHMIG,null)) return; /* agent P2: πριν πετύχει η μεταφορά, το παλιό κλειδί μένει */ var o=L.filter(function(g){ return !/^v-/.test(g.id)&&!(g.closed&&Date.now()-g.closeAt>SHDAY); }).map(function(g){ return {id:g.id,t:g.txt,d:g.closed}; }), j=JSON.stringify(o);
+  if(JSON.stringify(shOld())!==j) ls.set(SHK0,o); var f=ls.get(SHMIG,null), hh=hsh(j); if(!f||f.h!==hh) ls.set(SHMIG,{v:1,at:Date.now(),h:hh}); }catch(e){} }
+function shFind(id){ var L=shGroups(); for(var i=0;i<L.length;i++) if(L[i].ids.indexOf(id)>=0) return L[i]; return null; }
+B.tkShop={
+  lines:shLines, find:shFind,
+  /* νέα γραμμή· null αν υπάρχει ήδη ανοιχτή (ίδιο κομμάτι, ή ίδιο κείμενο χωρίς κομμάτι) */
+  add:function(txt,o){ o=o||{}; txt=String(txt||'').trim().slice(0,80); if(!txt) return null; var L=shGroups().filter(function(g){ return !g.closed; });
+    if(L.some(function(g){ return o.tk&&g.tk===o.tk||!g.tk&&normT(g.txt)===normT(txt); })) return null; /* και παλιά γραμμή κειμένου ίδιου ονόματος (agent P2) */
+    var r={id:'s'+tok(),t:'shop',txt:txt,at:nowAt()}; if(o.tk){ r.tk=String(o.tk); if(+o.n>0) r.n=r1(o.n); if(o.box) r.box=String(o.box); }
+    return stPut(r)?r.id:null; },
+  /* ☐ / «Ολοκλήρωση χωρίς αναπλήρωση»: σε όλες τις γραμμές της ομάδας, πάνω στην τρέχουσα εγγραφή */
+  done:function(id,on){ var g=shFind(id); if(!g) return false; var ok=true, t=nowAt(); g.ids.forEach(function(x){ var c=stGet(x); if(c&&!!c.off!==!!on) ok=stPut(Object.assign({},c,on?{off:true,offAt:t}:{off:false,offAt:0}))&&ok; }); return ok; },
+  del:function(id){ var g=shFind(id); if(!g) return null; var keep=g.ids.map(function(x){ return stGet(x); }).filter(Boolean).map(function(x){ return Object.assign({},x); }); keep.forEach(function(x){ stDel(x.id); });
+    return function(){ keep.forEach(function(x){ if(stGet(x.id)) return; var r=Object.assign({},x); delete r._u; delete r._su; stPut(r); }); }; },
+  clearDone:function(){ shGroups().forEach(function(g){ if(g.closed) g.ids.forEach(stDel); }); },
+  /* «Αγόρασα n» στο κουτί box: γεγονός αγοράς, μετά το κομμάτι = σύνολο */
+  buy:function(id,n,box){ var g=shFind(id); n=r1(n); if(!g||!g.tk||!(n>0)) return null; var it=stIt(g.tk); if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
+    var pb=buysOf(it.id).map(function(e){ return e.id; }), b=box||boxOf(it), ev=addEv({id:nid('b',it.id),k:'d',tk:it.id,box:String(b),n:n,why:'buy',shop:g.id,pb:pb}); if(ev) mirror(it.id); return ev; },
+  /* απάντηση στο «ήταν μία ή δύο;» — ίδιο id σε κάθε κινητό */
+  resolve:function(id,one,pa,pbid){ var g=shFind(id); if(!g||!g.pend.length) return false; var ok=true;
+    var P=g.pend.filter(function(p){ return !pa||p[0].id===pa&&p[1].id===pbid||p[0].id===pbid&&p[1].id===pa; }); if(!P.length) return false; P.forEach(function(p){ var a=p[0], b=p[1]; /* ChatGPT P1: μόνο το ζεύγος που είδε ο χρήστης */
+      if(one){ var rid='rev-'+a.id; if(!stGet(rid)&&!stTomb(rid)) ok=!!addEv({id:rid,k:'rev',tk:a.tk,of:a.id,pair:b.id})&&ok; }
+      else { var k=ackId(a.id,b.id); if(!stGet(k)&&!stTomb(k)) ok=!!addEv({id:k,k:'ack',tk:a.tk,a:a.id,b:b.id})&&ok; } });
+    if(g.tk) mirror(g.tk); return ok; },
+  lastBuy:function(tk){ var ev=evIndex()[tk]||[], rv=revSet(ev), L=ev.filter(function(e){ return e.k==='d'&&e.why==='buy'&&!rv[e.id]; }).sort(later); return L[L.length-1]||null; },
+  mig:shMig, norm:normT
+};
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
    e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */
@@ -291,7 +366,7 @@ function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.g
 B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
-  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
+  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} try{ shLines(); o['alkyon-tk-shop']=shOld(); }catch(e){} /* m-tk-stock-c1: οι ΤΩΡΙΝΕΣ γραμμές στο παλιό κλειδί (παλιά έκδοση) */ /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
   return o; }
 B.backup={
   build:function(withPhotos){
@@ -299,7 +374,7 @@ B.backup={
     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
     return p.then(function(){ var g=ls.get('alkyon-gear',null);
-      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,stock:stAll() /* m-tk-stock-a */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
+      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,stock:stAll() /* m-tk-stock-a */,shopSchema:1 /* m-tk-stock-c1 */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
   exportAll:function(extra){ /* m-store-guard: extra = εγγραφή που δεν χώρεσε στο κινητό· μπαίνει στο αρχείο */
     return B.backup.build(true).then(function(data){ var keys={length:data.nphotos}; try{ if(extra&&extra.obj&&Array.isArray(data[extra.k])) data[extra.k]=data[extra.k].filter(function(x){ return x.id!==extra.obj.id; }).concat([extra.obj]); }catch(e){}
       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
@@ -327,6 +402,7 @@ B.backup={
          Παλιό αντίγραφο (χωρίς stock) → οι τσάντες του alkyon-lure-bags μεταφέρονται με τα ίδια id (καμία διπλή). */
       try{ if(Array.isArray(d.stock)){ ls.set(MIGK,ls.get(MIGK,null)||{v:1,at:Date.now(),bk:1}); } if(Array.isArray(d.stock)) d.stock.forEach(function(it){ if(it&&typeof it==='object'){ var r=S().restoreRec(STK,it); if(r==='restored'||r==='new') n++; } });
         else if(d.settings&&Array.isArray(d.settings['alkyon-lure-bags'])) bagMig(d.settings['alkyon-lure-bags']); }catch(e){} /* τα psaro-… έγιναν ήδη alkyon-… πιο πάνω */
+      try{ shMig(true); }catch(e){} /* m-tk-stock-c1: γραμμές του αντιγράφου (stock ή παλιό κλειδί)· ίδια id, ό,τι σβήστηκε μετά δεν ξαναζωντανεύει */
       try{ if(B.vessels) n+=B.vessels.restore(d.vessels); }catch(e){}
       try{ if(B.gearSync) B.gearSync(); }catch(e){}
       return p.then(function(){ return n; }); });
