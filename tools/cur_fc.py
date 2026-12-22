@@ -435,6 +435,32 @@ def summarize(R, env=None):
     for k, lab in names.items():
         if med.get(k) is not None:
             L.append('- %s: %s' % (lab, med[k]))
+    m2 = R.get('med2d')
+    if m2:
+        L += ['', '### 2β. Copernicus Μεσογείου · ΕΠΙΦΑΝΕΙΑ ωριαία (2D): πόσο μακριά φτάνει', '']
+        if m2.get('error'):
+            L.append('- ΣΦΑΛΜΑ: %s' % m2['error'])
+        for k, lab in (('dataset', 'dataset'), ('file_mb', 'αρχείο όπως το δίνει το εργαλείο, MB'), ('dims', 'διαστάσεις'), ('units', 'μονάδες'),
+                       ('hours', 'ώρες στο αρχείο (από τις 00:00 UTC σήμερα, όχι από τώρα)'),
+                       ('hours_with_values', 'ώρες με τιμή και στις δύο συνιστώσες σε ΤΟΥΛΑΧΙΣΤΟΝ ένα κελί'), ('time_first', 'πρώτη ώρα'), ('time_last', 'τελευταία ώρα'),
+                       ('last_with_values', 'τελευταία ώρα με τιμές'), ('days_ahead', 'μέρες μπροστά από τώρα'), ('sea_cells', 'κελιά θάλασσας (η μεγαλύτερη κάλυψη που φάνηκε)'),
+                       ('min_fill', 'η πιο άδεια ώρα ως την τελευταία με τιμές έχει αυτό το κλάσμα των κελιών'), ('gaps_inside', 'εντελώς κενές ώρες στη μέση'), ('last_full', 'τελευταία ώρα με ≥ 99 % των κελιών'),
+                       ('cut_by_request', 'κόπηκε από το αίτημα των 11 ημερών;'), ('time_bounds', 'χρονικά όρια'),
+                       ('cell_methods', 'cell_methods'), ('attrs', 'attributes')):
+            if m2.get(k) is not None:
+                L.append('- %s: %s' % (lab, m2[k]))
+        cs = m2.get('vs3d')
+        if isinstance(cs, dict):
+            cs = [cs]
+        if cs:
+            L.append('- σύγκριση με το 1ο επίπεδο του 3D, σε %d σημεία (ΟΧΙ σε όλο το κουτί), στις κοινές ώρες του σημερινού δελτίου:' % len(cs))
+            for c in cs:
+                L.append('  - %s: %s' % (c.get('point', POINTS[0][0]), c.get('error') or c.get('note') or
+                         'ίδιο κελί %s · κοινές ώρες %s · RMS %s · μέγιστη διαφορά %s m/s → %s · ώρες του 2D ΜΕΤΑ το τέλος του 3D: %s · ώρες που έχει μόνο το 2D συνολικά: %s (με τιμές: 2D %s, 3D %s)' % (
+                             c.get('cell_2d'), c.get('common_hours'), c.get('rms'), c.get('max'), c.get('verdict'), c.get('extra_tail_hours'), c.get('only_2d_hours'), c.get('hours_2d'), c.get('hours_3d'))))
+        dd = m2.get('daily')
+        if dd:
+            L.append('- ημερήσιος μέσος όρος `%s` στο %s: %s' % (dd.get('dataset'), POINTS[0][0], dd.get('error') or '%s μέρες με τιμές στην ΕΠΙΦΑΝΕΙΑ (%s → %s)· τα 10 / 30 / 50 m δεν ελέγχθηκαν' % (dd.get('days'), dd.get('first'), dd.get('last'))))
     sm = R.get('smoc') or {}
     L += ['', '### 3. Open-Meteo απέναντι στο SMOC του Copernicus', '']
     if sm.get('error'):
@@ -721,6 +747,119 @@ def med_probe(cm, tmp, now, notes):
     return R
 
 
+def med_surface(cm, tmp, now, datasets):
+    """m-cur-store βήμα 1: πόσο μακριά φτάνει το ΕΠΙΦΑΝΕΙΑΚΟ ωριαίο (2D) του MED, και αν είναι ίδιο με το πρώτο επίπεδο του 3D.
+    Ο κατάλογος έδειχνε το 2D ~5 μέρες πιο μακριά από το 3D· εδώ μετριέται με πραγματική λήψη. Μόνο μέτρηση, δεν γράφει πουθενά."""
+    import netCDF4
+    import numpy as np
+    R = {}
+    d2 = next((d for d in datasets if '2D_PT1H' in d), None)
+    d3 = next((d for d in datasets if '3D_PT1H' in d), None)
+    if not d2:
+        return {'error': 'δεν βρέθηκε επιφανειακό ωριαίο dataset (2D_PT1H)'}
+    R['dataset'] = d2
+    day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    span = dict(start_datetime=iso(day0)[:19], end_datetime=iso(now + dt.timedelta(days=11))[:19])
+    p = None
+    try:
+        p, how = _subset(cm, tmp, 'med2d-box.nc', dataset_id=d2, variables=['uo', 'vo'], minimum_longitude=BOX[0], maximum_longitude=BOX[2],
+                         minimum_latitude=BOX[1], maximum_latitude=BOX[3], **span)
+        R['compression'], R['file_mb'] = how, round(os.path.getsize(p) / 1e6, 2)
+        with netCDF4.Dataset(p) as nc:
+            u, v = nc.variables['uo'], nc.variables['vo']
+            R['dims'] = {d: len(nc.dimensions[d]) for d in u.dimensions}
+            R['units'] = {n: str(getattr(nc.variables[n], 'units', '')) for n in ('uo', 'vo')}
+            tt = _nc_times(nc)
+            a = np.ma.masked_invalid(np.ma.asarray(u[:], dtype='f8')).reshape(len(tt), -1)
+            b = np.ma.masked_invalid(np.ma.asarray(v[:], dtype='f8')).reshape(len(tt), -1)
+            both = (~np.ma.getmaskarray(a)) & (~np.ma.getmaskarray(b))
+            ok = np.nonzero(both.any(axis=1))[0]
+            R['hours'], R['hours_with_values'] = len(tt), int(len(ok))
+            R['time_first'], R['time_last'] = iso(tt[0]), iso(tt[-1])
+            R['last_with_values'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ ώρα με τιμές'
+            R.update(fill_stats([int(x) for x in both.sum(axis=1).tolist()], [iso(t) for t in tt]))
+            R['days_ahead'] = round((tt[int(ok[-1])] - now).total_seconds() / 86400.0, 1) if len(ok) else None
+            R['cut_by_request'] = 'ΝΑΙ: το αρχείο φτάνει ως το τέλος του αιτήματος, ίσως υπάρχουν κι άλλες ώρες' if tt[-1] >= now + dt.timedelta(days=11) - dt.timedelta(hours=2) else 'όχι'
+            R['time_bounds'] = _nc_bounds(nc)
+            R['cell_methods'] = str(getattr(u, 'cell_methods', '')) or 'δεν δηλώνεται'
+            R['attrs'] = {k: str(getattr(nc, k))[:80] for k in nc.ncattrs() if re.search(r'bulletin|date|source|title|version|reference', k, re.I)}
+    except Exception as e:  # noqa: BLE001
+        R['error'] = public_err(e, 'επιφάνεια 2D')
+        return R
+    finally:
+        if p and os.path.exists(p):
+            os.remove(p)
+    if not d3:
+        R['vs3d'] = {'note': 'δεν βρέθηκε 3D για σύγκριση'}
+        return R
+    R['vs3d'] = []
+    for name, la, lo in POINTS[:3]:   # τρία σημεία Κύπρου, όχι ένα: ίδιο κελί, ίδιες ώρες — είναι το 2D το πρώτο επίπεδο του 3D;
+        q2 = q3 = None
+        try:
+            q2, _ = _subset(cm, tmp, 'med2d-pt.nc', dataset_id=d2, variables=['uo', 'vo'], **_tiny(la, lo, 0.13), **span)
+            q3, _ = _subset(cm, tmp, 'med3d-pt.nc', dataset_id=d3, variables=['uo', 'vo'], minimum_depth=0, maximum_depth=2, **_tiny(la, lo, 0.13), **span)
+            c = surface_vs3d(_cell_series(q2, ['uo', 'vo'], la, lo), _cell_series(q3, ['uo', 'vo'], la, lo))
+        except Exception as e:  # noqa: BLE001
+            c = {'error': public_err(e, 'σύγκριση 2D με 3D')}
+        finally:
+            for q in (q2, q3):
+                if q and os.path.exists(q):
+                    os.remove(q)
+        c['point'] = name
+        R['vs3d'].append(c)
+    dd = next((d for d in datasets if d.endswith('_P1D-m') and 'detided' not in d), None)
+    if dd:   # πόσες μέρες φτάνει ο ημερήσιος μέσος όρος (για τα βάθη 10 / 30 / 50 m του αρχείου)
+        q = None
+        try:
+            _, la, lo = POINTS[0]
+            q, _ = _subset(cm, tmp, 'med-p1d-pt.nc', dataset_id=dd, variables=['uo', 'vo'], minimum_depth=0, maximum_depth=2, **_tiny(la, lo, 0.13), **span)
+            g = _cell_series(q, ['uo', 'vo'], la, lo)
+            okd = [t for t, x, y in zip(g['times'], g['series'].get('uo', []), g['series'].get('vo', [])) if _ok(x) and _ok(y)]
+            R['daily'] = {'dataset': dd, 'days': len(okd), 'first': iso(okd[0]) if okd else None, 'last': iso(okd[-1]) if okd else None}
+        except Exception as e:  # noqa: BLE001
+            R['daily'] = {'dataset': dd, 'error': public_err(e, 'ημερήσιο P1D')}
+        finally:
+            if q and os.path.exists(q):
+                os.remove(q)
+    return R
+
+
+def fill_stats(counts, times):
+    """Πληρότητα ανά ώρα από το πλήθος έγκυρων κελιών κάθε ώρας. Παρονομαστής = η ΜΕΓΙΣΤΗ κάλυψη που είδαμε (όχι η πρώτη ώρα).
+    Η πιο άδεια ώρα μετριέται ΜΑΖΙ με τις εντελώς κενές, ως την τελευταία ώρα με τιμές· τα εσωτερικά κενά μετριούνται χωριστά."""
+    top = max(counts) if counts else 0
+    if not top:
+        return {'sea_cells': 0}
+    last = max(i for i, c in enumerate(counts) if c > 0)
+    frac = [c / float(top) for c in counts[:last + 1]]
+    full = [i for i, f in enumerate(frac) if f >= 0.99]
+    return {'sea_cells': top, 'min_fill': round(min(frac), 3), 'gaps_inside': sum(1 for c in counts[:last + 1] if c == 0),
+            'last_full': times[full[-1]] if full else 'ΚΑΜΙΑ ώρα με ≥ 99 % των κελιών'}
+
+
+def surface_vs3d(g2, g3):
+    """Σύγκριση δύο σειρών σημείου (όπως τις δίνει το _cell_series) στις ΚΟΙΝΕΣ ώρες. Άλλο κελί ή καμία κοινή ώρα → δεν συγκρίνεται
+    (και το λέει ρητά: «0 κοινές ώρες» ΔΕΝ σημαίνει ότι το 2D έχει περισσότερες)."""
+    def pairs(g):
+        return {iso(t): ((x, y) if _ok(x) and _ok(y) else None) for t, x, y in zip(g['times'], g['series'].get('uo', []), g['series'].get('vo', []))}
+    a, b = pairs(g2), pairs(g3)
+    va, vb = sorted(t for t in a if a[t] is not None), sorted(t for t in b if b[t] is not None)
+    out = {'cell_2d': list(g2['cell']), 'cell_3d': list(g3['cell']), 'hours_2d': len(va), 'hours_3d': len(vb)}
+    if any(abs(float(x) - float(y)) > 0.01 for x, y in zip(g2['cell'], g3['cell'])):
+        out['note'] = 'ΑΛΛΟ κελί (2D %s, 3D %s): δεν συγκρίνεται' % (out['cell_2d'], out['cell_3d'])
+        return out
+    common = sorted(set(va) & set(vb))
+    if not common:
+        out['note'] = 'ΚΑΜΙΑ κοινή ώρα, δεν συγκρίθηκε τίποτα: το 2D αρχίζει %s, το 3D %s (άλλη σήμανση ώρας;)' % (va[0] if va else '—', vb[0] if vb else '—')
+        return out
+    r, n = vec_rms([a[t] for t in common], [b[t] for t in common])
+    mx = max(math.hypot(a[t][0] - b[t][0], a[t][1] - b[t][1]) for t in common)
+    verdict = 'ίδιες τιμές (στρογγύλευση)' if mx <= 0.001 else ('σχεδόν ίδιες, θέλει έλεγχο' if mx <= 0.01 else 'ΔΙΑΦΟΡΕΤΙΚΕΣ: άλλη ποσότητα ή άλλο δελτίο')
+    out.update(common_hours=n, rms=round(r, 4), max=round(mx, 4), verdict=verdict, only_2d_hours=sum(1 for t in va if b.get(t) is None),
+               extra_tail_hours=sum(1 for t in va if t > vb[-1]))
+    return out
+
+
 def med_point(cm, tmp, ds, day, tag):
     """Αποτύπωμα δελτίου στο ZENOBIA: uo ΚΑΙ vo επιφάνειας, ΜΙΑ σταθερή μέρα, ΙΔΙΟ κελί. None αν η μέρα δεν είναι πλήρης."""
     _, la, lo = POINTS[0]
@@ -938,6 +1077,11 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as tmp:
         if cm and 'med' not in skip:
             R['med'] = med_probe(cm, tmp, now, R['notes'])
+            save(R, a.out)
+            try:
+                R['med2d'] = med_surface(cm, tmp, now, R['med'].get('datasets') or list(MED_FALLBACK))
+            except Exception as e:  # noqa: BLE001 — ό,τι κι αν γίνει εδώ, οι επόμενες ενότητες τρέχουν
+                R['med2d'] = {'error': public_err(e, 'επιφάνεια 2D')}
             save(R, a.out)
         if cm and 'smoc' not in skip:
             try:
