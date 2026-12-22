@@ -2,7 +2,8 @@
 # όπως του δορυφόρου κύματος· κανένα υπάρχον workflow δεν αλλάζει).
 # ΜΟΝΟ με το χέρι (Run workflow). ΔΕΝ έχει χρονοδιάγραμμα και ΔΕΝ γράφει ΤΙΠΟΤΑ στο repo ή αλλού: βγάζει σύνοψη + probe.json ως artifact.
 #   watch_min = 0 (προεπιλογή): μία μέτρηση (Open-Meteo, Copernicus Μεσογείου, SMOC, ευρετήρια μετρήσεων).
-#   watch_min > 0: μετά τη μέτρηση ξαναδιαβάζει ένα σημείο κάθε every_min λεπτά, για να φανεί ΠΟΤΕ αλλάζει το δελτίο κάθε πηγής.
+#   watch_min > 0: μετά τη μέτρηση ξαναδιαβάζει ένα σημείο κάθε every_min λεπτά, για να φανεί ΠΟΤΕ αλλάζουν οι τιμές κάθε πηγής.
+#   Η σύνοψη και το probe.json γράφονται μετά από κάθε στάδιο και κάθε ανάγνωση: αν το job κοπεί, μένει ό,τι είχε βρεθεί.
 # Ο λογαριασμός Copernicus και το κλειδί Open-Meteo υπάρχουν μόνο ως secrets και φτάνουν μόνο στο ένα βήμα μέτρησης.
 # Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει βάση, εφαρμογή, vf-collect ή άλλο workflow.
 # Καθημερινή αποθήκευση προγνώσεων ΔΕΝ υπάρχει εδώ: θα έρθει σε χωριστό branch, με τους αριθμούς του probe και χωριστό «ναι».
@@ -12,13 +13,13 @@ on:
   workflow_dispatch:
     inputs:
       watch_min:
-        description: "Πόσα λεπτά να παρακολουθεί πότε αλλάζει το δελτίο (0 = καθόλου, ως 330)"
+        description: "Πόσα λεπτά να παρακολουθεί πότε αλλάζουν οι τιμές (0 = καθόλου, ως 300)"
         default: "0"
       every_min:
         description: "Κάθε πόσα λεπτά (5–60)"
         default: "15"
       skip:
-        description: "Τι να παραλείψει, με κόμμα: med, smoc, insitu"
+        description: "Τι να παραλείψει, με κόμμα: om, med, smoc, insitu"
         default: ""
 
 permissions: {}
@@ -63,7 +64,9 @@ jobs:
           fi
           case "$WATCH" in ''|*[!0-9]*) echo "::error::watch_min: μόνο αριθμός"; exit 1;; esac
           case "$EVERY" in ''|*[!0-9]*) echo "::error::every_min: μόνο αριθμός"; exit 1;; esac
-          case "$SKIP" in *[!a-z,\ ]*) echo "::error::skip: μόνο med, smoc, insitu"; exit 1;; esac
+          for w in $(printf '%s' "$SKIP" | tr ',' ' '); do
+            case "$w" in om|med|smoc|insitu) ;; *) echo "::error::skip: μόνο om, med, smoc, insitu"; exit 1;; esac
+          done
           python3 tools/cur_fc.py --out out --watch-min "$WATCH" --every-min "$EVERY" --skip "$SKIP"
 
       - name: Σύνοψη

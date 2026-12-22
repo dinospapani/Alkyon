@@ -16,13 +16,22 @@
 Ο λογαριασμός Copernicus και το κλειδί Open-Meteo διαβάζονται ΜΟΝΟ από το περιβάλλον και δεν γράφονται πουθενά.
 Στη σύνοψη (δημόσια) μπαίνει μόνο ο ΤΥΠΟΣ κάθε σφάλματος τρίτου, ποτέ το κείμενό του ούτε διεύθυνση με κλειδί.
 
-Χρήση: python3 tools/cur_fc.py --out OUT [--watch-min 0] [--every-min 15] [--skip med,smoc,insitu]
+Έλεγχος ChatGPT 22/12 (1ος γύρος, «όχι ακόμη») → v2: κοινό κελί στη σύγκριση SMOC· άδεια απάντηση ≠ επιτυχία (κατάσταση ανά ενότητα)·
+αποτύπωμα με ώρα + δύο συνιστώσες και «ανεπαρκή δεδομένα» όταν δεν υπάρχουν δύο συγκρίσιμες αναγνώσεις· όλη η σύνοψη περνά από scrub·
+πραγματικά HF radar της Μεσογείου, μεταβλητές ενός αρχείου drifter, χρονικά όρια, μέγεθος στη ΣΧΕΔΙΑΖΟΜΕΝΗ μορφή αποθήκευσης.
+
+Χρήση: python3 tools/cur_fc.py --out OUT [--watch-min 0] [--every-min 15] [--skip om,med,smoc,insitu]
 """
-import sys, os, re, csv, io, json, math, time, hashlib, argparse, logging, urllib.parse, urllib.request, datetime as dt
+import sys, os, re, csv, io, json, math, time, hashlib, inspect, argparse, logging, urllib.parse, urllib.request, datetime as dt
 
 UTC = dt.timezone.utc
 BOX = (31.0, 33.5, 35.5, 36.5)             # W, S, E, N — ίδιο κουτί με το πλέγμα κύματος
 LEVANT = (28.0, 30.0, 36.5, 37.0)          # W, S, E, N — πού ψάχνουμε μετρήσεις
+MEDSEA = (-6.0, 30.0, 36.5, 46.0)          # W, S, E, N — όλη η Μεσόγειος, για τα HF radar
+SKIPS = ('om', 'med', 'smoc', 'insitu')
+FP_NEED = 20                               # ελάχιστες πλήρεις ώρες (από 24) για να μετρήσει ένα αποτύπωμα
+WATCH_MAX = 300                            # λεπτά· το job έχει όριο 350
+TARGET_DEPTH = 15.0                        # βάθος του drogue των drifters
 MED_RES = 1.0 / 24                         # πλέγμα Copernicus Μεσογείου
 MED_PRODUCT = 'MEDSEA_ANALYSISFORECAST_PHY_006_013'
 GLO_PRODUCT = 'GLOBAL_ANALYSISFORECAST_PHY_001_024'
@@ -63,10 +72,34 @@ def scrub(text, env=None):
     return s
 
 
+def scrub_obj(o, env=None):
+    """Το ίδιο σε ολόκληρη δομή (κλειδιά και τιμές), ΠΡΙΝ γίνει JSON: έτσι δεν ξεφεύγει τίποτα λόγω escaping."""
+    if isinstance(o, str):
+        return scrub(o, env)
+    if isinstance(o, dict):
+        return {scrub(k, env) if isinstance(k, str) else k: scrub_obj(v, env) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [scrub_obj(v, env) for v in o]
+    return o
+
+
 def public_err(e, stage):
+    """Τι επιτρέπεται να φανεί δημόσια: στάδιο + τύπος (+ αριθμός HTTP). Κείμενο μόνο αν είναι δικό μας (CurErr)."""
     if isinstance(e, CurErr):
         return '%s: %s' % (stage, scrub(e))
+    code = getattr(e, 'code', None)
+    if isinstance(code, int) and 100 <= code <= 599:
+        return '%s: %s %d' % (stage, type(e).__name__, code)
     return '%s: %s' % (stage, type(e).__name__)
+
+
+def parse_skip(s):
+    """'med, smoc' → {'med','smoc'}. Άγνωστη λέξη σταματά (ένα «mes» δεν πρέπει να περάσει σιωπηλά)."""
+    out = {x.strip() for x in str(s or '').split(',') if x.strip()}
+    bad = sorted(out - set(SKIPS))
+    if bad:
+        raise CurErr('άγνωστο skip: %s (επιτρέπονται: %s)' % (', '.join(bad), ', '.join(SKIPS)))
+    return out
 
 
 def iso(t):
@@ -136,7 +169,7 @@ def unpack(ints, step=PACK_STEP):
 
 
 def box_cells(box=BOX, res=MED_RES):
-    """Πόσα κελιά πλέγματος έχει το κουτί (πριν βγει η στεριά): (γραμμές, στήλες, σύνολο)."""
+    """ΓΕΩΜΕΤΡΙΚΗ εκτίμηση κελιών του κουτιού (πριν βγει η στεριά): (γραμμές, στήλες, σύνολο). Οι πραγματικές διαστάσεις υπερισχύουν."""
     nlat, nlon = int(round((box[3] - box[1]) / res)), int(round((box[2] - box[0]) / res))
     return nlat, nlon, nlat * nlon
 
@@ -146,10 +179,16 @@ def raw_mb(cells, hours, levels, comps=2, bytes_per=2):
     return cells * hours * levels * comps * bytes_per / 1e6
 
 
-def horizon(times, values, now=None):
-    """Τι δίνει στην πράξη μια σειρά: πλήθος, πρώτη / τελευταία ώρα με τιμή, κενά ανάμεσα, ώρες μπροστά από το «τώρα»."""
-    idx = [i for i, v in enumerate(values) if v is not None and v == v]
-    r = {'n': len(times), 'valid': len(idx), 'first': None, 'last': None, 'gaps': 0, 'ahead_h': None}
+def _ok(v):
+    return v is not None and v == v
+
+
+def horizon(times, values, now=None, dirs=None):
+    """Τι δίνει στην πράξη μια σειρά: πλήθος, ώρες με ταχύτητα, ώρες με ΠΛΗΡΕΣ διάνυσμα, πρώτη / τελευταία, κενά, ώρες μπροστά."""
+    idx = [i for i, v in enumerate(values) if _ok(v)]
+    r = {'n': len(times), 'valid': len(idx), 'vec': None, 'first': None, 'last': None, 'gaps': 0, 'ahead_h': None}
+    if dirs is not None:
+        r['vec'] = sum(1 for v, d in zip(values, dirs) if _ok(v) and _ok(d))
     if idx:
         r['first'], r['last'] = times[idx[0]], times[idx[-1]]
         r['gaps'] = (idx[-1] - idx[0] + 1) - len(idx)
@@ -159,33 +198,41 @@ def horizon(times, values, now=None):
 
 
 def fingerprint(values):
-    """Αποτύπωμα μιας σειράς τιμών (στρογγυλεμένες στο 0,001): ίδιο δελτίο → ίδιο αποτύπωμα."""
-    s = ','.join('' if (v is None or v != v) else '%.3f' % v for v in values)
+    """Αποτύπωμα μιας σειράς τιμών (στρογγυλεμένες στο 0,001): ίδιες τιμές → ίδιο αποτύπωμα."""
+    s = ','.join('' if not _ok(v) else '%.3f' % v for v in values)
     return hashlib.sha1(s.encode()).hexdigest()[:12]
 
 
-def day_values(times, values, day):
-    """Οι τιμές μιας σειράς που ανήκουν σε μία ημερολογιακή μέρα UTC (σταθερός στόχος για το αποτύπωμα)."""
+def fp_vec(times, a, b, day, need=FP_NEED, tag=''):
+    """Αποτύπωμα δελτίου για ΜΙΑ μέρα UTC από (ώρα, πρώτη συνιστώσα, δεύτερη συνιστώσα).
+    Λιγότερες από `need` πλήρεις ώρες → None: η ανάγνωση ΔΕΝ μετρά (ποτέ αποτύπωμα άδειας σειράς).
+    tag = το κελί από το οποίο ήρθαν οι τιμές: αν αλλάξει το κελί, αλλάζει και το αποτύπωμα."""
     d = day.isoformat()
-    return [v for t, v in zip(times, values) if str(t)[:10] == d]
+    rows = ['%s|%.3f|%.3f' % (str(t)[:16], x, y) for t, x, y in zip(times, a, b) if str(t)[:10] == d and _ok(x) and _ok(y)]
+    if len(rows) < need:
+        return None
+    return hashlib.sha1('\n'.join([str(tag)] + rows).encode()).hexdigest()[:12]
 
 
 def changes(ticks, key):
-    """Από [(ώρα, {πηγή: αποτύπωμα})] → οι ώρες όπου το αποτύπωμα της πηγής άλλαξε σε σχέση με την προηγούμενη ΕΠΙΤΥΧΗ ανάγνωση."""
-    out, prev = [], None
+    """Από [(ώρα, {πηγή: αποτύπωμα})] → [{'last_old', 'first_new'}]: το δελτίο άλλαξε κάπου ΑΝΑΜΕΣΑ στις δύο ώρες.
+    Σύγκριση μόνο με την προηγούμενη ΕΠΙΤΥΧΗ ανάγνωση της ίδιας πηγής."""
+    out, prev, prev_t = [], None, None
     for t, fp in ticks:
         cur = fp.get(key)
         if cur is None:
             continue
         if prev is not None and cur != prev:
-            out.append(t)
-        prev = cur
+            out.append({'last_old': prev_t, 'first_new': t})
+        prev, prev_t = cur, t
     return out
 
 
-def rms(pairs):
-    d = [(a - b) ** 2 for a, b in pairs if a is not None and b is not None]
-    return None if not d else math.sqrt(sum(d) / len(d))
+def watch_state(ticks, key):
+    """'INSUFFICIENT_DATA' αν δεν υπάρχουν δύο επιτυχείς αναγνώσεις της πηγής· αλλιώς 'CHANGED' ή 'NO_CHANGE'."""
+    if sum(1 for _, fp in ticks if fp.get(key) is not None) < 2:
+        return 'INSUFFICIENT_DATA'
+    return 'CHANGED' if changes(ticks, key) else 'NO_CHANGE'
 
 
 def vec_rms(a, b):
@@ -194,13 +241,50 @@ def vec_rms(a, b):
     return (None, 0) if not d else (math.sqrt(sum(d) / len(d)), len(d))
 
 
+def km(a, b):
+    """Απόσταση δύο σημείων [lat, lon] σε km."""
+    if None in (a[0], a[1], b[0], b[1]):
+        return None
+    p1, p2 = math.radians(a[0]), math.radians(b[0])
+    x = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
+    return round(2 * 6371.0 * math.asin(math.sqrt(x)), 1)
+
+
+def nearest_cell(lats, lons, valid, lat0, lon0):
+    """Το κοντινότερο ΕΓΚΥΡΟ κελί ενός πλέγματος στο (lat0, lon0). valid[iy][ix] = το κελί έχει τιμή σε ΟΛΕΣ τις μεταβλητές.
+    → (iy, ix, απόσταση km) ή None αν δεν υπάρχει έγκυρο κελί."""
+    best = None
+    for iy, la in enumerate(lats):
+        for ix, lo in enumerate(lons):
+            if valid[iy][ix]:
+                d = km([lat0, lon0], [la, lo])
+                if best is None or d < best[2]:
+                    best = (iy, ix, d)
+    return best
+
+
+def levels_for(depths, target=TARGET_DEPTH):
+    """Δείκτες επιπέδων για το σχεδιαζόμενο αρχείο: το πρώτο, και τα δύο εκατέρωθεν του βάθους-στόχου."""
+    if not depths:
+        return []
+    below = [i for i, d in enumerate(depths) if d <= target]
+    above = [i for i, d in enumerate(depths) if d > target]
+    out = {0}
+    if below:
+        out.add(max(below, key=lambda i: depths[i]))
+    if above:
+        out.add(min(above, key=lambda i: depths[i]))
+    return sorted(out)
+
+
 def in_box(lat_min, lat_max, lon_min, lon_max, box=LEVANT):
     """Τέμνει το ορθογώνιο μιας πλατφόρμας το κουτί;"""
     return lat_max >= box[1] and lat_min <= box[3] and lon_max >= box[0] and lon_min <= box[2]
 
 
 def index_rows(text):
-    """Ευρετήριο In Situ (CSV με γραμμές σχολίων «#» και μία γραμμή τίτλων) → λίστα από dict. Άγνωστη μορφή → []."""
+    """Ευρετήριο In Situ (CSV με γραμμές σχολίων «#» και μία γραμμή τίτλων) → (στήλες ή None, λίστα από dict).
+    Στήλες None = ΑΓΝΩΣΤΗ ΜΟΡΦΗ: ο καλών το δείχνει ως UNRECOGNIZED_SCHEMA, δεν το μετρά ως «0 πλατφόρμες»."""
     lines = [l for l in str(text).splitlines() if l.strip()]
     head = None
     for i, l in enumerate(lines):
@@ -210,16 +294,27 @@ def index_rows(text):
             lines = lines[i + 1:]
             break
     if head is None:
-        return []
+        return None, []
     out = []
     for row in csv.reader(io.StringIO('\n'.join(l for l in lines if not l.startswith('#')))):
         if len(row) >= len(head):
             out.append(dict(zip(head, [c.strip() for c in row])))
-    return out
+    return head, out
+
+
+def platform_of(file_name):
+    """'…/GL_TV_HF_HFR-TirLig-Total.nc' → 'HFR-TirLig-Total' · '…/GL_TS_DB_6203651_202612.nc' → '6203651'."""
+    stem = re.sub(r'\.nc$', '', os.path.basename(str(file_name)))
+    parts = stem.split('_')
+    if len(parts) >= 4:
+        return parts[3]
+    return stem
 
 
 def index_pick(rows, box=LEVANT, since=None, params=CUR_PARAMS):
-    """Γραμμές ευρετηρίου που τέμνουν το κουτί, έχουν παράμετρο ρεύματος (αν η στήλη υπάρχει) και τελειώνουν μετά το since."""
+    """ΥΠΟΨΗΦΙΑ αρχεία μετρήσεων: τέμνουν το κουτί και τελειώνουν μετά το since.
+    cur = True / False αν η στήλη parameters λέει ότι έχουν ρεύμα· None αν η στήλη λείπει (τότε ΔΕΝ το θεωρούμε επιβεβαιωμένο).
+    Μια γραμμή που τέμνει το κουτί δεν αποδεικνύει ότι η πλατφόρμα μέτρησε ρεύμα ΜΕΣΑ στο κουτί πρόσφατα."""
     out = []
     for r in rows:
         try:
@@ -229,8 +324,7 @@ def index_pick(rows, box=LEVANT, since=None, params=CUR_PARAMS):
         if not ok:
             continue
         p = r.get('parameters')
-        if p is not None and params and not any(c in p.split() for c in params):
-            continue
+        cur = None if p is None else any(c in p.split() for c in params)
         end = r.get('time_coverage_end') or ''
         if since is not None:
             try:
@@ -238,8 +332,8 @@ def index_pick(rows, box=LEVANT, since=None, params=CUR_PARAMS):
                     continue
             except ValueError:
                 continue
-        out.append({'file': os.path.basename(r.get('file_name', '')), 'end': end, 'lat': [r['geospatial_lat_min'], r['geospatial_lat_max']],
-                    'lon': [r['geospatial_lon_min'], r['geospatial_lon_max']], 'params': p or ''})
+        out.append({'file': os.path.basename(r.get('file_name', '')), 'platform': platform_of(r.get('file_name', '')), 'end': end, 'cur': cur,
+                    'lat': [r['geospatial_lat_min'], r['geospatial_lat_max']], 'lon': [r['geospatial_lon_min'], r['geospatial_lon_max']], 'params': p or ''})
     return out
 
 
@@ -253,7 +347,8 @@ def om_url(points, days, key=None, host='marine-api', path='marine', hourly='oce
 
 
 def om_parse(body, points, now=None):
-    """Απάντηση Open-Meteo (ένα αντικείμενο ή λίστα) → ανά σημείο: κελί, μονάδα, ορίζοντας, σειρές σε m/s."""
+    """Απάντηση Open-Meteo (ένα αντικείμενο ή λίστα) → ανά σημείο: κελί, μονάδα, ορίζοντας, σειρές σε m/s.
+    Σημείο χωρίς σειρές γίνεται δεκτό ΕΔΩ (φαίνεται ως 0 ώρες)· αν η απάντηση είναι αξιοποιήσιμη το κρίνει η usable()."""
     arr = body if isinstance(body, list) else [body]
     if len(arr) != len(points):
         raise CurErr('ζητήθηκαν %d σημεία, ήρθαν %d' % (len(points), len(arr)))
@@ -261,45 +356,77 @@ def om_parse(body, points, now=None):
     for p, j in zip(points, arr):
         h, un = j.get('hourly') or {}, j.get('hourly_units') or {}
         t = h.get('time') or []
-        sp = [to_ms(v, un.get('ocean_current_velocity')) for v in (h.get('ocean_current_velocity') or [None] * len(t))]
+        raw = h.get('ocean_current_velocity') or [None] * len(t)
         di = h.get('ocean_current_direction') or [None] * len(t)
-        if len(sp) != len(t) or len(di) != len(t):
+        if len(raw) != len(t) or len(di) != len(t):
             raise CurErr('σειρές με άλλο μήκος από τον χρόνο')
+        du = un.get('ocean_current_direction')
+        if any(_ok(d) for d in di) and '°' not in str(du or '') and 'deg' not in str(du or '').lower():
+            raise CurErr('η διεύθυνση δεν είναι σε μοίρες: %r' % du)
+        sp = [to_ms(v, un.get('ocean_current_velocity')) for v in raw]
         out.append({'code': p[0], 'ask': [p[1], p[2]], 'cell': [j.get('latitude'), j.get('longitude')], 'unit': un.get('ocean_current_velocity'),
-                    'dir_unit': un.get('ocean_current_direction'), 'hz': horizon(t, sp, now), 'time': t, 'speed': sp, 'dir': di})
+                    'dir_unit': du, 'hz': horizon(t, sp, now, di), 'time': t, 'speed': sp, 'dir': di})
     return out
 
 
-def km(a, b):
-    """Απόσταση δύο σημείων [lat, lon] σε km."""
-    if None in (a[0], a[1], b[0], b[1]):
-        return None
-    p1, p2 = math.radians(a[0]), math.radians(b[0])
-    x = math.sin((p2 - p1) / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(math.radians(b[1] - a[1]) / 2) ** 2
-    return round(2 * 6371.0 * math.asin(math.sqrt(x)), 1)
+def usable(points):
+    """Πόσα σημεία έχουν έστω μία ώρα με ΠΛΗΡΕΣ διάνυσμα. 0 = η απάντηση είναι άδεια, όσο έγκυρο κι αν είναι το JSON."""
+    return sum(1 for p in points if (p['hz'].get('vec') or 0) > 0)
 
 
-def summarize(R):
-    """Σύνοψη σε Markdown. Μπαίνει στη (δημόσια) σελίδα της εκτέλεσης: μόνο αριθμοί και τύποι σφαλμάτων."""
-    L = ['## Ρεύμα · probe · %s' % R.get('now', ''), '', 'Δεν γράφτηκε τίποτα μόνιμο. Διάρκεια %s″.' % R.get('seconds', '?'), '']
+def status(R):
+    """Κατάσταση ανά ενότητα: OK · PARTIAL · FAILED · SKIPPED. Επιτυχία HTTP ≠ αξιοποιήσιμα δεδομένα."""
+    skip, st = set(R.get('skip') or []), {}
     om = R.get('om') or {}
-    L += ['### 1. Open-Meteo (όπως το βλέπει ο χρήστης)', '', '- server: %s · ζητήθηκαν %s μέρες' % (om.get('host', '?'), om.get('days', '?'))]
-    if om.get('error'):
-        L.append('- ΣΦΑΛΜΑ: ' + om['error'])
+    n, tot = om.get('usable') or 0, len(om.get('points') or [])
+    st['om'] = 'SKIPPED' if 'om' in skip else ('FAILED' if n == 0 else ('OK' if n == tot and not om.get('tried') else 'PARTIAL'))
+    med = R.get('med')
+    st['med'] = 'SKIPPED' if 'med' in skip else ('FAILED' if not med or not med.get('file_mb') or not med.get('sea_cells') else ('PARTIAL' if med.get('error') or med.get('plan_error') else 'OK'))
+    sm = R.get('smoc')
+    rows = (sm or {}).get('rows') or []
+    good = sum(1 for r in rows if (r.get('n_total') or 0) > 0)
+    st['smoc'] = 'SKIPPED' if 'smoc' in skip else ('FAILED' if good == 0 else ('OK' if good == len(rows) else 'PARTIAL'))
+    ins = R.get('insitu')
+    idx = [x for v in (ins or {}).values() for x in (v.get('index') or {}).values()]
+    good = sum(1 for x in idx if x.get('rows'))
+    st['insitu'] = 'SKIPPED' if 'insitu' in skip else ('FAILED' if good == 0 else ('OK' if good == len(idx) and all((v.get('sample') or {}).get('vars') for v in ins.values() if v.get('sample') is not None) else 'PARTIAL'))
+    w = R.get('watch')
+    if w:
+        states = [w.get('om_state'), w.get('med_state')]
+        st['watch'] = 'FAILED' if all(s in (None, 'INSUFFICIENT_DATA', 'SKIPPED') for s in states) else ('PARTIAL' if 'INSUFFICIENT_DATA' in states else 'OK')
+    return st
+
+
+def summarize(R, env=None):
+    """Σύνοψη σε Markdown. Μπαίνει στη (δημόσια) σελίδα της εκτέλεσης. ΟΛΟ το κείμενο περνά από scrub στο τέλος."""
+    st = status(R)
+    L = ['## Ρεύμα · probe · %s' % R.get('now', ''), '', 'Δεν γράφτηκε τίποτα μόνιμο. Διάρκεια %s″.' % R.get('seconds', '?'), '',
+         '| ενότητα | κατάσταση |', '|---|---|'] + ['| %s | **%s** |' % (k, v) for k, v in st.items()] + ['']
+    om = R.get('om') or {}
+    L += ['### 1. Open-Meteo (όπως το βλέπει ο χρήστης)', '', '- server: %s · μέρες που ζητήθηκαν στο αίτημα που κρατήθηκε: %s · σημεία με δεδομένα: %s από %s' % (
+        om.get('host', '?'), om.get('days', '?'), om.get('usable', 0), len(om.get('points') or []))]
+    for t in om.get('tried') or []:
+        L.append('- αίτημα που ΔΕΝ κρατήθηκε: ' + t)
     if om.get('meta'):
-        L.append('- metadata μοντέλου (όνομα-υπόθεση `%s`): %s' % (OM_META, om['meta']))
+        L.append('- metadata μοντέλου (όνομα-ΥΠΟΘΕΣΗ `%s`): %s' % (OM_META, om['meta']))
     if om.get('points'):
-        L += ['', '| σημείο | κελί που ήρθε | απόσταση km | μονάδα | ώρες | με τιμή | κενά | πρώτη | τελευταία | ώρες μπροστά |', '|---|---|---|---|---|---|---|---|---|---|']
+        L += ['', '| σημείο | κελί που ήρθε | απόσταση km | μονάδα | ώρες | με ταχύτητα | με πλήρες διάνυσμα | κενά | πρώτη | τελευταία | ώρες μπροστά |', '|---|---|---|---|---|---|---|---|---|---|---|']
         for p in om['points']:
             z = p['hz']
-            L.append('| %s | %s, %s | %s | %s | %d | %d | %d | %s | %s | %s |' % (p['code'], p['cell'][0], p['cell'][1], km(p['ask'], p['cell']), p['unit'], z['n'], z['valid'], z['gaps'], z['first'], z['last'], z['ahead_h']))
+            L.append('| %s | %s, %s | %s | %s | %d | %d | %s | %d | %s | %s | %s |' % (p['code'], p['cell'][0], p['cell'][1], km(p['ask'], p['cell']), p['unit'], z['n'], z['valid'], z.get('vec'), z['gaps'], z['first'], z['last'], z['ahead_h']))
     med = R.get('med') or {}
     nlat, nlon, n = box_cells()
     L += ['', '### 2. Copernicus Μεσογείου', '', '- datasets ρεύματος: %s' % (', '.join('`%s`' % d for d in med.get('datasets') or []) or '—'),
-          '- κουτί %s–%s Β × %s–%s Α = %d × %d = **%d κελιά** πριν βγει η στεριά' % (BOX[1], BOX[3], BOX[0], BOX[2], nlat, nlon, n)]
-    for k in ('error', 'dataset', 'file_mb', 'dims', 'depths', 'time_first', 'time_last', 'hours', 'sea_cells', 'has_bounds', 'compression', 'attrs', 'raw_mb_same_shape'):
+          '- κουτί %s–%s Β × %s–%s Α: γεωμετρική εκτίμηση %d × %d = %d κελιά (οι πραγματικές διαστάσεις πιο κάτω υπερισχύουν)' % (BOX[1], BOX[3], BOX[0], BOX[2], nlat, nlon, n)]
+    names = {'error': 'ΣΦΑΛΜΑ', 'dataset': 'dataset που μετρήθηκε', 'file_mb': 'αρχείο όπως το δίνει το εργαλείο (ΟΛΑ τα επίπεδα 0–20 m, ορθογώνιο), MB', 'compression': 'συμπίεση',
+             'dims': 'διαστάσεις', 'depths': 'βάθη (m)', 'units': 'μονάδες', 'time_first': 'πρώτη ώρα', 'time_last': 'τελευταία ώρα', 'hours': 'ώρες',
+             'd0_from_midnight': 'περιέχει τη σημερινή μέρα από τις 00:00 UTC', 'sea_cells': 'κελιά θάλασσας', 'time_bounds': 'χρονικά όρια (πρώτα διαστήματα)',
+             'cell_methods': 'cell_methods των u/v', 'attrs': 'attributes', 'plan_levels': 'ΣΧΕΔΙΑΖΟΜΕΝΗ μορφή: βάθη που κρατιούνται (m)',
+             'plan_mb': 'ΣΧΕΔΙΑΖΟΜΕΝΗ μορφή (3 επίπεδα, μόνο θάλασσα, int16, συμπιεσμένο), MB ανά δελτίο', 'plan_mb_year': '→ MB τον χρόνο με ένα δελτίο τη μέρα',
+             'plan_error': 'ΣΦΑΛΜΑ στη σχεδιαζόμενη μορφή'}
+    for k, lab in names.items():
         if med.get(k) is not None:
-            L.append('- %s: %s' % (k, med[k]))
+            L.append('- %s: %s' % (lab, med[k]))
     sm = R.get('smoc') or {}
     L += ['', '### 3. Open-Meteo απέναντι στο SMOC του Copernicus', '']
     if sm.get('error'):
@@ -307,26 +434,41 @@ def summarize(R):
     if sm.get('vars'):
         L.append('- μεταβλητές του SMOC: %s' % ', '.join(sm['vars']))
     if sm.get('rows'):
-        L += ['', 'RMS διανυσματικής διαφοράς σε m/s (μικρότερο = ίδια ποσότητα). «προς» / «από» = πώς διαβάζουμε τη διεύθυνση του Open-Meteo.', '',
-              '| σημείο | ζεύγη | σύνολο, προς | σύνολο, από | μόνο uo/vo, προς |', '|---|---|---|---|---|']
+        L += ['', 'ΙΔΙΟ κελί SMOC για όλες τις συνιστώσες, το κοντινότερο έγκυρο στο κελί που έδωσε το Open-Meteo. RMS διανυσματικής διαφοράς σε m/s',
+              '(μικρό = ίδια ποσότητα). «προς» / «από» = πώς διαβάζουμε τη διεύθυνση του Open-Meteo.', '',
+              '| σημείο | κελί SMOC | απόσταση km | ζεύγη συνόλου | σύνολο, προς | σύνολο, από | ζεύγη uo/vo | μόνο uo/vo, προς | σημείωση |', '|---|---|---|---|---|---|---|---|---|']
         for r in sm['rows']:
-            L.append('| %s | %s | %s | %s | %s |' % (r['code'], r['n'], r['total_to'], r['total_from'], r['eul_to']))
-    L += ['', '### 4. Μετρήσεις (Copernicus In Situ), κουτί %s–%s Β × %s–%s Α' % (LEVANT[1], LEVANT[3], LEVANT[0], LEVANT[2]), '']
+            L.append('| %s | %s | %s | %s | %s | %s | %s | %s | %s |' % (r['code'], r.get('cell'), r.get('dist_km'), r.get('n_total'), r.get('total_to'), r.get('total_from'), r.get('n_eul'), r.get('eul_to'), r.get('note', '')))
+    L += ['', '### 4. Μετρήσεις (Copernicus In Situ)', '',
+          'Τα αρχεία είναι ΥΠΟΨΗΦΙΑ: μια γραμμή ευρετηρίου που τέμνει το κουτί δεν αποδεικνύει πρόσφατη μέτρηση ρεύματος μέσα σε αυτό.', '']
     for prod, v in (R.get('insitu') or {}).items():
         L.append('- **%s**: %s' % (prod, v.get('error') or 'datasets %s' % ', '.join('`%s`' % d for d in v.get('datasets') or [])))
         for ds, x in (v.get('index') or {}).items():
-            L.append('  - `%s`: %s' % (ds, x.get('error') or 'γραμμές ευρετηρίου %d · στο κουτί με ρεύμα %d · με δεδομένα τις τελευταίες 30 μέρες %d' % (x['rows'], x['in_box'], x['recent'])))
-            for f in (x.get('sample') or [])[:15]:
+            if x.get('error'):
+                L.append('  - `%s`: ΣΦΑΛΜΑ %s' % (ds, x['error']))
+                continue
+            L.append('  - `%s`: αρχεία ευρετηρίου %s · Λεβαντίνη (%s–%s Β × %s–%s Α): %d με ρεύμα, %d χωρίς στήλη παραμέτρων, %d πλατφόρμες, %d με τέλος στις τελευταίες 30 μέρες' % (
+                ds, x.get('files'), LEVANT[1], LEVANT[3], LEVANT[0], LEVANT[2], x.get('lev_cur', 0), x.get('lev_unknown', 0), x.get('lev_platforms', 0), x.get('lev_recent', 0)))
+            for f in (x.get('lev_sample') or [])[:12]:
                 L.append('    - %s · ως %s · %s' % (f['file'], f['end'], f['params'][:60]))
+            if x.get('radar'):
+                L.append('    - HF radar Μεσογείου (νεότερο τέλος ανά πλατφόρμα): ' + ' · '.join('%s ως %s' % (r['platform'], r['end']) for r in x['radar'][:30]))
+        for kind, smp in (v.get('samples') or {}).items():
+            L.append('  - δείγμα %s: %s' % (kind, smp.get('error') or '`%s` · %s MB · ώρες %s → %s · τελευταία έγκυρη τιμή %s (%s)' % (
+                smp.get('file'), smp.get('mb'), smp.get('time_first'), smp.get('time_last'), smp.get('last_valid'), smp.get('last_valid_var'))))
+            if smp.get('vars'):
+                L.append('    - μεταβλητές: ' + ' · '.join('%s [%s] %s' % (k, d.get('units', ''), d.get('long_name', '')[:40]) for k, d in sorted(smp['vars'].items())))
     w = R.get('watch')
     if w:
-        L += ['', '### 5. Πότε αλλάζει το δελτίο (%d αναγνώσεις ανά %s′, πρόγνωση για τη μέρα %s)' % (len(w.get('ticks') or []), w.get('every'), w.get('day')), '',
-              '- Open-Meteo άλλαξε: %s' % (', '.join(w.get('om_changes') or []) or 'όχι μέσα στο διάστημα'),
-              '- Copernicus Μεσογείου άλλαξε: %s' % (', '.join(w.get('med_changes') or []) or 'όχι μέσα στο διάστημα'),
-              '- αναγνώσεις που απέτυχαν: %s' % w.get('failed', 0)]
+        fmt = lambda cs: ', '.join('ανάμεσα %s και %s' % (c['last_old'], c['first_new']) for c in cs) or '—'   # noqa: E731
+        L += ['', '### 5. Πότε αλλάζουν οι τιμές (%d αναγνώσεις ανά %s′, πρόγνωση για τη μέρα %s)' % (len(w.get('ticks') or []), w.get('every'), w.get('day')), '',
+              'Αλλαγή αποτυπώματος = άλλαξαν οι τιμές. ΔΕΝ αποδεικνύει μόνη της ότι βγήκε νέο δελτίο.', '',
+              '- Open-Meteo: **%s** · %s' % (w.get('om_state'), fmt(w.get('om_changes') or [])),
+              '- Copernicus Μεσογείου: **%s** · %s' % (w.get('med_state'), fmt(w.get('med_changes') or [])),
+              '- αναγνώσεις που απέτυχαν ή ήταν ελλιπείς: Open-Meteo %s · Copernicus %s' % (w.get('om_failed', 0), w.get('med_failed', 0))]
     if R.get('notes'):
-        L += ['', '### Σημειώσεις', ''] + ['- ' + scrub(x) for x in R['notes']]
-    return '\n'.join(L) + '\n'
+        L += ['', '### Σημειώσεις', ''] + ['- ' + str(x) for x in R['notes']]
+    return scrub('\n'.join(L) + '\n', env)
 
 
 # ------------------------------------------------------------------ δίκτυο (τρέχει μόνο στο workflow)
@@ -344,7 +486,7 @@ def quiet_toolbox():
 
 
 def http_json(url, timeout=60):
-    req = urllib.request.Request(url, headers={'User-Agent': 'alkyon-cur-probe/1'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'alkyon-cur-probe/2'})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode('utf-8'))
 
@@ -375,14 +517,18 @@ def ds_ids(cm, product, rx):
 
 
 def _subset(cm, tmp, name, **kw):
-    """Κόψιμο σε αρχείο. Η συμπίεση ζητείται αν το εργαλείο τη δέχεται. → (διαδρομή, 'ναι' | 'όχι (δεν τη δέχεται το εργαλείο)')."""
+    """Κόψιμο σε αρχείο. Η συμπίεση ζητείται ΜΟΝΟ αν η υπογραφή του εργαλείου έχει την παράμετρο (όχι με σύλληψη TypeError). → (διαδρομή, πώς)."""
     base = dict(output_directory=tmp, output_filename=name, disable_progress_bar=True, **kw)
     try:
+        has = 'netcdf_compression_level' in inspect.signature(cm.subset).parameters
+    except (TypeError, ValueError):
+        has = False
+    if has:
         cm.subset(netcdf_compression_level=4, **base)
         how = 'ναι (επίπεδο 4)'
-    except TypeError:
+    else:
         cm.subset(**base)
-        how = 'όχι (δεν τη δέχεται το εργαλείο)'
+        how = 'όχι (το εργαλείο δεν έχει την παράμετρο)'
     p = os.path.join(tmp, name)
     if not os.path.exists(p):
         got = [f for f in os.listdir(tmp) if f.startswith(os.path.splitext(name)[0])]
@@ -396,24 +542,124 @@ def _tiny(lat, lon, d=0.06):
     return dict(minimum_longitude=lon - d, maximum_longitude=lon + d, minimum_latitude=lat - d, maximum_latitude=lat + d)
 
 
-def _series(path, names):
-    """Από μικρό αρχείο: οι ώρες και, για κάθε μεταβλητή, η σειρά στο πρώτο κελί με τιμή (πρώτο βάθος)."""
+def _nc_times(nc):
+    import netCDF4
+    import numpy as np
+    tv = nc.variables['time']
+    t = netCDF4.num2date(tv[:], tv.units, getattr(tv, 'calendar', 'standard'), only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+    return [x.replace(tzinfo=UTC) for x in np.ma.asarray(t).ravel().tolist()]
+
+
+def _nc_coord(nc, *names):
+    for n in names:
+        if n in nc.variables:
+            return n
+    return None
+
+
+def _nc_bounds(nc):
+    """Τα πραγματικά χρονικά όρια, αν το αρχείο τα έχει: time.bounds → η μεταβλητή → τα 3 πρώτα διαστήματα."""
+    import netCDF4
+    tv = nc.variables['time']
+    b = getattr(tv, 'bounds', None)
+    if not b or b not in nc.variables:
+        return 'ΑΝΕΠΙΒΕΒΑΙΩΤΟ: το αρχείο δεν έχει χρονικά όρια (time.bounds = %r)' % b
+    bv = nc.variables[b]
+    out = []
+    for row in bv[:3].tolist():
+        d = netCDF4.num2date(row, getattr(bv, 'units', tv.units), getattr(tv, 'calendar', 'standard'), only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+        out.append('%s → %s' % (iso(d[0].replace(tzinfo=UTC)), iso(d[1].replace(tzinfo=UTC))))
+    return out
+
+
+def _cell_series(path, names, lat0, lon0):
+    """Από μικρό πλεγματικό αρχείο: ΕΝΑ κοινό κελί (το κοντινότερο στο lat0/lon0 που έχει τιμή σε ΟΛΕΣ τις μεταβλητές που υπάρχουν)
+    και οι σειρές όλων των μεταβλητών ΣΤΟ ΙΔΙΟ κελί, στο πρώτο βάθος. → dict."""
     import netCDF4
     import numpy as np
     with netCDF4.Dataset(path) as nc:
-        tv = nc.variables['time']
-        times = netCDF4.num2date(tv[:], tv.units, getattr(tv, 'calendar', 'standard'), only_use_cftime_datetimes=False, only_use_python_datetimes=True)
-        times = [t.replace(tzinfo=UTC) for t in np.ma.asarray(times).ravel().tolist()]
-        out, have = {}, sorted(nc.variables)
+        times = _nc_times(nc)
+        la, lo = _nc_coord(nc, 'latitude', 'lat'), _nc_coord(nc, 'longitude', 'lon')
+        if la is None or lo is None:
+            raise CurErr('το αρχείο δεν έχει latitude / longitude· υπάρχουν: ' + ', '.join(sorted(nc.variables))[:200])
+        lats, lons = [float(x) for x in np.atleast_1d(nc.variables[la][:]).tolist()], [float(x) for x in np.atleast_1d(nc.variables[lo][:]).tolist()]
+        arrs, units = {}, {}
         for n in names:
             if n not in nc.variables:
                 continue
             v = nc.variables[n]
-            raw = v[:, 0] if v.ndim == 4 else v[:]              # time, depth, lat, lon → πρώτο βάθος
-            a = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(raw, dtype='f8')), np.nan).reshape(len(times), -1)
-            col = next((c for c in range(a.shape[1]) if not np.isnan(a[:, c]).all()), None)
-            out[n] = [None] * len(times) if col is None else [None if x != x else float(x) for x in a[:, col].tolist()]
-        return times, out, have
+            dims = [d.lower() for d in v.dimensions]
+            if v.ndim == 4:
+                raw = v[:, 0]
+            elif v.ndim == 3:
+                raw = v[:]
+            else:
+                raise CurErr('%s: απρόσμενες διαστάσεις %s' % (n, ','.join(dims)))
+            if not dims[0].startswith('time') or not dims[-1].startswith('lon'):
+                raise CurErr('%s: απρόσμενη σειρά διαστάσεων %s' % (n, ','.join(dims)))
+            a = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(raw, dtype='f8')), np.nan)
+            if a.shape != (len(times), len(lats), len(lons)):
+                raise CurErr('%s: σχήμα %s αντί για (%d, %d, %d)' % (n, a.shape, len(times), len(lats), len(lons)))
+            arrs[n], units[n] = a, str(getattr(v, 'units', ''))
+        have = sorted(nc.variables)
+    if not arrs:
+        raise CurErr('καμία από τις μεταβλητές %s· υπάρχουν: %s' % (', '.join(names), ', '.join(have)[:200]))
+    valid = None
+    for a in arrs.values():
+        ok = (~np.isnan(a)).any(axis=0)
+        valid = ok if valid is None else (valid & ok)
+    hit = nearest_cell(lats, lons, valid.tolist(), lat0, lon0)
+    if hit is None:
+        raise CurErr('κανένα κελί με τιμή σε όλες τις μεταβλητές (%s)' % ', '.join(arrs))
+    iy, ix, d = hit
+    series = {n: [None if x != x else float(x) for x in a[:, iy, ix].tolist()] for n, a in arrs.items()}
+    return {'times': times, 'series': series, 'cell': [round(lats[iy], 4), round(lons[ix], 4)], 'dist_km': d, 'have': have, 'units': units}
+
+
+def med_plan(path, tmp):
+    """Το ίδιο κουτί στη ΣΧΕΔΙΑΖΟΜΕΝΗ μορφή αποθήκευσης: 3 επίπεδα, μόνο κελιά θάλασσας, int16 (1 mm/s), συμπιεσμένο. Μόνο για μέτρηση μεγέθους."""
+    import netCDF4
+    import numpy as np
+    out = os.path.join(tmp, 'med-plan.nc')
+    with netCDF4.Dataset(path) as nc:
+        u, v = nc.variables['uo'], nc.variables['vo']
+        if u.ndim != 4:
+            raise CurErr('uo: %d διαστάσεις αντί για 4 (χρόνος, βάθος, πλάτος, μήκος)' % u.ndim)
+        dn = _nc_coord(nc, 'depth', 'deptht', 'lev')
+        depths = [float(x) for x in nc.variables[dn][:].tolist()]
+        lv = levels_for(depths)
+        la, lo = _nc_coord(nc, 'latitude', 'lat'), _nc_coord(nc, 'longitude', 'lon')
+        lats, lons = np.asarray(nc.variables[la][:], dtype='f4'), np.asarray(nc.variables[lo][:], dtype='f4')
+        ua = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(u[:, lv], dtype='f4')), np.nan)
+        va = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(v[:, lv], dtype='f4')), np.nan)
+        tvals, tunits = np.asarray(nc.variables['time'][:]), nc.variables['time'].units
+    sea = (~np.isnan(ua[:, 0])).any(axis=0)
+    yy, xx = np.nonzero(sea)
+
+    def q(a):
+        s = a[:, :, yy, xx]
+        r = np.where(np.isnan(s), PACK_FILL, np.rint(s / PACK_STEP))
+        if (np.abs(r[r != PACK_FILL]) > 32767).any():
+            raise CurErr('τιμή εκτός εύρους int16')
+        return r.astype('i2')
+    with netCDF4.Dataset(out, 'w') as w:
+        w.createDimension('time', ua.shape[0])
+        w.createDimension('lev', len(lv))
+        w.createDimension('cell', len(yy))
+        t = w.createVariable('time', 'f8', ('time',))
+        t.units = tunits
+        t[:] = tvals
+        w.createVariable('depth', 'f4', ('lev',))[:] = [depths[i] for i in lv]
+        w.createVariable('lat', 'f4', ('cell',), zlib=True)[:] = lats[yy]
+        w.createVariable('lon', 'f4', ('cell',), zlib=True)[:] = lons[xx]
+        for n, a in (('uo', ua), ('vo', va)):
+            x = w.createVariable(n, 'i2', ('time', 'lev', 'cell'), zlib=True, complevel=4, shuffle=True, fill_value=PACK_FILL)
+            x.scale_factor = PACK_STEP
+            x.set_auto_maskandscale(False)
+            x[:] = q(a)
+    mb = os.path.getsize(out) / 1e6
+    os.remove(out)
+    return {'plan_levels': [round(depths[i], 2) for i in lv], 'plan_mb': round(mb, 2), 'plan_mb_year': round(mb * 365)}
 
 
 def med_probe(cm, tmp, now, notes):
@@ -430,39 +676,53 @@ def med_probe(cm, tmp, now, notes):
         R['error'] = 'δεν βρέθηκε ωριαίο dataset ρεύματος'
         return R
     R['dataset'] = ds
+    p = None
     try:
+        day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
         p, how = _subset(cm, tmp, 'med-box.nc', dataset_id=ds, variables=['uo', 'vo'], minimum_longitude=BOX[0], maximum_longitude=BOX[2],
                          minimum_latitude=BOX[1], maximum_latitude=BOX[3], minimum_depth=0, maximum_depth=20,
-                         start_datetime=iso(now - dt.timedelta(hours=1))[:19], end_datetime=iso(now + dt.timedelta(days=11))[:19])
+                         start_datetime=iso(day0)[:19], end_datetime=iso(now + dt.timedelta(days=11))[:19])
         R['compression'], R['file_mb'] = how, round(os.path.getsize(p) / 1e6, 2)
         with netCDF4.Dataset(p) as nc:
             u = nc.variables['uo']
             R['dims'] = {d: len(nc.dimensions[d]) for d in u.dimensions}
-            dv = next((nc.variables[k] for k in ('depth', 'deptht', 'lev') if k in nc.variables), None)
-            R['depths'] = [] if dv is None else [round(float(x), 2) for x in dv[:].tolist()]
-            tv = nc.variables['time']
-            tt = netCDF4.num2date(tv[:], tv.units, getattr(tv, 'calendar', 'standard'), only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+            R['units'] = {n: str(getattr(nc.variables[n], 'units', '')) for n in ('uo', 'vo') if n in nc.variables}
+            dn = _nc_coord(nc, 'depth', 'deptht', 'lev')
+            R['depths'] = [] if dn is None else [round(float(x), 2) for x in nc.variables[dn][:].tolist()]
+            tt = _nc_times(nc)
             R['hours'] = len(tt)
-            R['time_first'], R['time_last'] = iso(tt[0].replace(tzinfo=UTC)), iso(tt[-1].replace(tzinfo=UTC))
-            R['has_bounds'] = sorted(k for k in nc.variables if 'bnds' in k.lower() or 'bounds' in k.lower()) or 'όχι'
+            R['time_first'], R['time_last'] = iso(tt[0]), iso(tt[-1])
+            R['d0_from_midnight'] = 'ναι' if tt[0] <= day0 + dt.timedelta(hours=1) else 'ΟΧΙ: αρχίζει %s' % iso(tt[0])
+            R['time_bounds'] = _nc_bounds(nc)
+            R['cell_methods'] = str(getattr(u, 'cell_methods', '')) or 'δεν δηλώνεται'
             first = np.ma.masked_invalid(np.ma.asarray(u[0, 0] if u.ndim == 4 else u[0], dtype='f8'))
             R['sea_cells'] = int(first.count())
             R['attrs'] = {k: str(getattr(nc, k))[:80] for k in nc.ncattrs() if re.search(r'bulletin|date|source|title|version|reference', k, re.I)}
-            R['raw_mb_same_shape'] = round(raw_mb(R['sea_cells'], R['hours'], max(1, len(R['depths']))), 1)
-        os.remove(p)
+        if not R['sea_cells']:
+            R['error'] = 'το αρχείο ήρθε αλλά δεν έχει κανένα κελί με τιμή'
+            return R
+        try:
+            R.update(med_plan(p, tmp))
+        except Exception as e:  # noqa: BLE001
+            R['plan_error'] = public_err(e, 'σχεδιαζόμενη μορφή')
     except Exception as e:  # noqa: BLE001
         R['error'] = public_err(e, 'κόψιμο κουτιού')
+    finally:
+        if p and os.path.exists(p):
+            os.remove(p)
     return R
 
 
 def med_point(cm, tmp, ds, day, tag):
-    """Μικρή ανάγνωση στο ZENOBIA για αποτύπωμα δελτίου: uo επιφάνειας για ΜΙΑ σταθερή μέρα (ίδιες ώρες σε κάθε ανάγνωση)."""
+    """Αποτύπωμα δελτίου στο ZENOBIA: uo ΚΑΙ vo επιφάνειας, ΜΙΑ σταθερή μέρα, ΙΔΙΟ κελί. None αν η μέρα δεν είναι πλήρης."""
     _, la, lo = POINTS[0]
-    p, _ = _subset(cm, tmp, 'med-pt-%s.nc' % tag, dataset_id=ds, variables=['uo'], minimum_depth=0, maximum_depth=2,
-                   start_datetime=day.isoformat() + 'T00:00:00', end_datetime=day.isoformat() + 'T23:59:59', **_tiny(la, lo))
+    p, _ = _subset(cm, tmp, 'med-pt-%s.nc' % tag, dataset_id=ds, variables=['uo', 'vo'], minimum_depth=0, maximum_depth=2,
+                   start_datetime=day.isoformat() + 'T00:00:00', end_datetime=day.isoformat() + 'T23:59:59', **_tiny(la, lo, 0.13))
     try:
-        _, s, _ = _series(p, ['uo'])
-        return fingerprint(s.get('uo') or [])
+        g = _cell_series(p, ['uo', 'vo'], la, lo)
+        if 'uo' not in g['series'] or 'vo' not in g['series']:
+            return None
+        return fp_vec([iso(t) for t in g['times']], g['series']['uo'], g['series']['vo'], day, tag=g['cell'])
     finally:
         os.remove(p)
 
@@ -470,54 +730,147 @@ def med_point(cm, tmp, ds, day, tag):
 def smoc_probe(cm, tmp, om_points, now):
     R = {'rows': []}
     t0 = now.replace(minute=0, second=0, microsecond=0)
+    r3 = lambda x: None if x is None else round(x, 3)   # noqa: E731
     for p in om_points[:N_SMOC]:
+        row = {'code': p['code'], 'n_total': 0, 'n_eul': 0}
         try:
+            c = p['cell'] if None not in p['cell'] else p['ask']      # κέντρο = το κελί που ΕΔΩΣΕ το Open-Meteo
             f, _ = _subset(cm, tmp, 'smoc-%s.nc' % p['code'], dataset_id=SMOC, minimum_depth=0, maximum_depth=1,
-                           start_datetime=iso(t0)[:19], end_datetime=iso(t0 + dt.timedelta(hours=36))[:19], **_tiny(p['ask'][0], p['ask'][1], 0.09))
-            times, s, have = _series(f, ['utotal', 'vtotal', 'uo', 'vo'])
-            os.remove(f)
-            R['vars'] = have
+                           start_datetime=iso(t0)[:19], end_datetime=iso(t0 + dt.timedelta(hours=36))[:19], **_tiny(c[0], c[1], 0.17))
+            try:
+                g = _cell_series(f, ['utotal', 'vtotal', 'uo', 'vo'], c[0], c[1])
+            finally:
+                os.remove(f)
+            R['vars'], R['units'] = g['have'], g['units']
+            bad = [n for n, u in g['units'].items() if u and u.replace(' ', '') not in ('m/s', 'ms-1', 'ms**-1')]
+            if bad:
+                raise CurErr('μονάδες SMOC όχι m/s: %s' % ', '.join('%s=%s' % (n, g['units'][n]) for n in bad))
+            s, times = g['series'], g['times']
             by = {parse_t(t): (sp, d) for t, sp, d in zip(p['time'], p['speed'], p['dir'])}
-            tot = [None if None in (a, b) else (a, b) for a, b in zip(s.get('utotal') or [None] * len(times), s.get('vtotal') or [None] * len(times))]
-            eul = [None if None in (a, b) else (a, b) for a, b in zip(s.get('uo') or [None] * len(times), s.get('vo') or [None] * len(times))]
+            pair = lambda a, b: [None if (x is None or y is None) else (x, y) for x, y in zip(s.get(a) or [None] * len(times), s.get(b) or [None] * len(times))]   # noqa: E731
+            tot, eul = pair('utotal', 'vtotal'), pair('uo', 'vo')
             to = [uv(*by.get(t, (None, None)), towards=True) for t in times]
             fr = [uv(*by.get(t, (None, None)), towards=False) for t in times]
             a, n = vec_rms(to, tot)
             b, _ = vec_rms(fr, tot)
-            c, _ = vec_rms(to, eul)
-            r3 = lambda x: None if x is None else round(x, 3)   # noqa: E731
-            R['rows'].append({'code': p['code'], 'n': n, 'total_to': r3(a), 'total_from': r3(b), 'eul_to': r3(c)})
+            e, ne = vec_rms(to, eul)
+            row.update(cell=g['cell'], dist_km=g['dist_km'], n_total=n, n_eul=ne, total_to=r3(a), total_from=r3(b), eul_to=r3(e))
+            if n == 0:
+                row['note'] = 'καμία κοινή ώρα (οι ώρες του SMOC δεν ταιριάζουν με του Open-Meteo;)'
         except Exception as e:  # noqa: BLE001
-            R['rows'].append({'code': p['code'], 'n': 0, 'total_to': public_err(e, 'smoc'), 'total_from': '', 'eul_to': ''})
+            row['note'] = public_err(e, 'smoc')
+        R['rows'].append(row)
     return R
+
+
+def _describe_nc(path, vel=('EWCT', 'NSCT', 'HCSP', 'EWCS', 'NSCS')):
+    """Τι έχει ένα αρχείο μετρήσεων: μεταβλητές, μονάδες, ώρες, και η τελευταία ώρα με ΠΡΑΓΜΑΤΙΚΗ τιμή ρεύματος."""
+    import netCDF4
+    import numpy as np
+    with netCDF4.Dataset(path) as nc:
+        R = {'vars': {k: {'units': str(getattr(v, 'units', '')), 'long_name': str(getattr(v, 'long_name', '')), 'dims': list(v.dimensions)} for k, v in nc.variables.items()},
+             'attrs': {k: str(getattr(nc, k))[:80] for k in nc.ncattrs() if re.search(r'platform|drogue|wmo|source|title|license|licence|citation|data_mode|time_coverage', k, re.I)}}
+        tn = _nc_coord(nc, 'TIME', 'time')
+        if tn is None:
+            return R
+        tv = nc.variables[tn]
+        tt = netCDF4.num2date(tv[:], tv.units, getattr(tv, 'calendar', 'standard'), only_use_cftime_datetimes=False, only_use_python_datetimes=True)
+        tt = [x.replace(tzinfo=UTC) for x in np.ma.asarray(tt).ravel().tolist()]
+        if tt:
+            R['time_first'], R['time_last'] = iso(tt[0]), iso(tt[-1])
+        for n in vel:
+            if n in nc.variables and nc.variables[n].dimensions and nc.variables[n].dimensions[0] == tv.dimensions[0]:
+                a = np.ma.masked_invalid(np.ma.asarray(nc.variables[n][:], dtype='f8')).reshape(len(tt), -1)
+                ok = np.nonzero(a.count(axis=1))[0]
+                R['last_valid_var'] = n
+                R['last_valid'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ έγκυρη τιμή'
+                break
+        return R
+
+
+def _sample(cm, tmp, ds, name, kind):
+    d = os.path.join(tmp, 'smp-' + kind)
+    os.makedirs(d, exist_ok=True)
+    cm.get(dataset_id=ds, filter='*' + name, output_directory=d, no_directories=True, overwrite=True, disable_progress_bar=True)
+    p = os.path.join(d, name)
+    if not os.path.exists(p):
+        raise CurErr('το αρχείο δεν κατέβηκε')
+    try:
+        R = _describe_nc(p)
+        R.update(file=name, mb=round(os.path.getsize(p) / 1e6, 2))
+        return R
+    finally:
+        os.remove(p)
 
 
 def insitu_probe(cm, tmp, now):
     out, since = {}, now - dt.timedelta(days=30)
     for prod in INSITU:
-        v = out[prod] = {'index': {}}
+        v = out[prod] = {'index': {}, 'samples': {}}
         try:
             v['datasets'] = ds_ids(cm, prod, r'.')
         except Exception as e:  # noqa: BLE001
             v['error'] = public_err(e, 'κατάλογος')
             continue
+        best = {}                                   # είδος → (τέλος, dataset, αρχείο)
         for ds in v['datasets']:
             x = v['index'][ds] = {}
             try:
                 d = os.path.join(tmp, 'idx-' + re.sub(r'[^A-Za-z0-9_.-]', '_', ds))
                 os.makedirs(d, exist_ok=True)
                 cm.get(dataset_id=ds, index_parts=True, output_directory=d, no_directories=True, overwrite=True, disable_progress_bar=True)
-                rows = []
+                rows, files = [], {}
                 for f in sorted(os.listdir(d)):
-                    if 'latest' in f or 'platform' in f:       # όχι το index_history: είναι όλο το αρχείο από το 1986
-                        with open(os.path.join(d, f), encoding='utf-8', errors='replace') as fh:
-                            rows += index_rows(fh.read())
-                hit = index_pick(rows, LEVANT, None)
+                    if 'history' in f:                          # όλο το αρχείο από το 1986: δεν το διαβάζουμε
+                        files[f] = 'παραλείφθηκε'
+                        continue
+                    with open(os.path.join(d, f), encoding='utf-8', errors='replace') as fh:
+                        head, rr = index_rows(fh.read())
+                    files[f] = 'UNRECOGNIZED_SCHEMA' if head is None else '%d γραμμές' % len(rr)
+                    rows += rr
+                    if head is not None:
+                        x['cols'] = head
+                lev = index_pick(rows, LEVANT, None)
                 rec = index_pick(rows, LEVANT, since)
-                x.update(rows=len(rows), in_box=len(hit), recent=len(rec), sample=sorted(rec or hit, key=lambda r: r['end'], reverse=True)[:15])
+                x.update(files=files, rows=len(rows), lev_cur=sum(1 for r in lev if r['cur']), lev_unknown=sum(1 for r in lev if r['cur'] is None),
+                         lev_platforms=len({r['platform'] for r in lev if r['cur']}), lev_recent=sum(1 for r in rec if r['cur']),
+                         lev_sample=sorted([r for r in (rec or lev) if r['cur']], key=lambda r: r['end'], reverse=True)[:12])
+                med = index_pick(rows, MEDSEA, None)
+                is_radar = 'radar' in ds.lower()
+                hf = [r for r in med if '_HF_' in r['file']] or (med if is_radar else [])
+                if hf:
+                    latest = {}
+                    for r in hf:
+                        if r['platform'] not in latest or r['end'] > latest[r['platform']]['end']:
+                            latest[r['platform']] = r
+                    x['radar'] = sorted(({'platform': k, 'end': r['end'], 'file': r['file']} for k, r in latest.items()), key=lambda r: r['end'], reverse=True)
+                    tot = [r for r in x['radar'] if 'total' in r['file'].lower()] or x['radar']
+                    if tot and ('radar' not in best or tot[0]['end'] > best['radar'][0]):
+                        best['radar'] = (tot[0]['end'], ds, tot[0]['file'])
+                dr = [r for r in (lev or med) if r['cur'] and ('_DB_' in r['file'] or '_DC_' in r['file'] or ('drifter' in ds.lower() and '_HF_' not in r['file']))]
+                if dr:
+                    top = max(dr, key=lambda r: r['end'])
+                    if 'drifter' not in best or top['end'] > best['drifter'][0]:
+                        best['drifter'] = (top['end'], ds, top['file'])
             except Exception as e:  # noqa: BLE001
                 x['error'] = public_err(e, 'ευρετήριο')
+        for kind, (_, ds, name) in best.items():
+            try:
+                v['samples'][kind] = _sample(cm, tmp, ds, name, kind)
+            except Exception as e:  # noqa: BLE001
+                v['samples'][kind] = {'error': '%s (%s)' % (public_err(e, 'δείγμα'), name)}
     return out
+
+
+def save(R, out):
+    """Γράφει σύνοψη + probe.json ΤΩΡΑ (μετά από κάθε στάδιο και κάθε ανάγνωση): αν το job κοπεί, μένει ό,τι είχε βρεθεί."""
+    clean = scrub_obj(R)
+    md = summarize(clean)
+    with open(os.path.join(out, 'summary.md'), 'w', encoding='utf-8') as f:
+        f.write(md)
+    with open(os.path.join(out, 'probe.json'), 'w', encoding='utf-8') as f:
+        f.write(scrub(json.dumps(clean, ensure_ascii=False, indent=1, default=str)))
+    return md
 
 
 def main(argv=None):
@@ -528,34 +881,39 @@ def main(argv=None):
     ap.add_argument('--every-min', type=int, default=15)
     ap.add_argument('--skip', default='')
     a = ap.parse_args(argv)
-    skip = {s.strip() for s in a.skip.split(',') if s.strip()}
-    days, watch, every = max(1, min(16, a.days)), max(0, min(330, a.watch_min)), max(5, min(60, a.every_min))
+    try:
+        skip = parse_skip(a.skip)
+    except CurErr as e:
+        log('ΣΦΑΛΜΑ: %s' % e)
+        return 2
+    days, watch, every = max(1, min(16, a.days)), max(0, min(WATCH_MAX, a.watch_min)), max(5, min(60, a.every_min))
     import tempfile
     t0, now = time.time(), dt.datetime.now(UTC)
     os.makedirs(a.out, exist_ok=True)
-    R = {'now': iso(now), 'notes': [], 'om': {'days': days}}
+    R = {'now': iso(now), 'notes': [], 'skip': sorted(skip), 'om': {'days': None, 'tried': []}}
     pts = []
-    tried = []
-    for d in sorted({days, 10, 8, 7}, reverse=True):            # η τεκμηρίωση δίνει αντιφατικό μέγιστο· δοκιμάζουμε από το μεγαλύτερο
-        if d > days:
-            continue
+    if 'om' not in skip:
+        for d in sorted({days, 10, 8, 7}, reverse=True):            # η τεκμηρίωση δίνει αντιφατικό μέγιστο· από το μεγαλύτερο προς τα κάτω
+            if d > days:
+                continue
+            try:
+                got, host = om_fetch(POINTS, d, now)
+                n = usable(got)
+                if n == 0:                                           # έγκυρο JSON χωρίς καμία τιμή ΔΕΝ είναι επιτυχία: δοκιμάζουμε μικρότερο ορίζοντα
+                    R['om']['tried'].append('%d μέρες → απάντηση χωρίς καμία τιμή ρεύματος' % d)
+                    continue
+                pts = got
+                R['om'].update(host=host, days=d, usable=n, points=[{k: v for k, v in p.items() if k not in ('time', 'speed', 'dir')} for p in got])
+                break
+            except Exception as e:  # noqa: BLE001
+                R['om']['tried'].append('%d μέρες → %s' % (d, public_err(e, 'Open-Meteo')))
         try:
-            pts, R['om']['host'] = om_fetch(POINTS, d, now)
-            R['om']['days'] = d
-            R['om']['points'] = [{k: v for k, v in p.items() if k not in ('time', 'speed', 'dir')} for p in pts]
-            R['om'].pop('error', None)
-            break
+            R['om']['meta'] = om_meta()
         except Exception as e:  # noqa: BLE001
-            tried.append('%d μέρες → %s' % (d, public_err(e, 'Open-Meteo')))
-            R['om']['error'] = tried[-1]
-    if tried:
-        R['notes'].append('Open-Meteo, αιτήματα που απέτυχαν: ' + ' · '.join(tried))
-    try:
-        R['om']['meta'] = om_meta()
-    except Exception as e:  # noqa: BLE001
-        R['notes'].append('Open-Meteo metadata (όνομα-υπόθεση %s): %s' % (OM_META, public_err(e, 'meta')))
+            R['notes'].append('Open-Meteo metadata (όνομα-υπόθεση %s): %s' % (OM_META, public_err(e, 'meta')))
+    save(R, a.out)
     cm = None
-    if not {'med', 'smoc', 'insitu'} <= skip or watch:
+    if not {'med', 'smoc', 'insitu'} <= skip:
         try:
             import copernicusmarine as cm
             quiet_toolbox()
@@ -564,43 +922,50 @@ def main(argv=None):
     with tempfile.TemporaryDirectory() as tmp:
         if cm and 'med' not in skip:
             R['med'] = med_probe(cm, tmp, now, R['notes'])
-        if cm and 'smoc' not in skip and pts:
+            save(R, a.out)
+        if cm and 'smoc' not in skip:
             try:
-                R['smoc'] = smoc_probe(cm, tmp, pts, now)
+                R['smoc'] = smoc_probe(cm, tmp, pts, now) if pts else {'error': 'δεν υπάρχουν τιμές Open-Meteo για σύγκριση', 'rows': []}
             except Exception as e:  # noqa: BLE001
-                R['smoc'] = {'error': public_err(e, 'smoc')}
+                R['smoc'] = {'error': public_err(e, 'smoc'), 'rows': []}
+            save(R, a.out)
         if cm and 'insitu' not in skip:
             R['insitu'] = insitu_probe(cm, tmp, now)
+            save(R, a.out)
         if watch:
             ds = (R.get('med') or {}).get('dataset') or MED_FALLBACK[0]
-            ticks, failed, end = [], 0, time.time() + watch * 60
+            do_om, do_med = 'om' not in skip, bool(cm) and 'med' not in skip
+            ticks, fail, end = [], {'om': 0, 'med': 0}, time.time() + watch * 60
             day = (now + dt.timedelta(days=2)).date()          # σταθερή μέρα-στόχος: ίδιες ώρες σε κάθε ανάγνωση, και μετά τα μεσάνυχτα
+            W = R['watch'] = {'every': every, 'day': day.isoformat(), 'ticks': ticks}
             while True:
                 tn, fp = dt.datetime.now(UTC), {}
-                try:
-                    one, _ = om_fetch(POINTS[:1], 4, tn)
-                    fp['om'] = fingerprint(day_values(one[0]['time'], one[0]['speed'], day))
-                except Exception:  # noqa: BLE001
-                    failed += 1
-                if cm:
+                if do_om:
+                    try:
+                        one, _ = om_fetch(POINTS[:1], 4, tn)
+                        fp['om'] = fp_vec(one[0]['time'], one[0]['speed'], one[0]['dir'], day, tag=one[0]['cell'])
+                    except Exception:  # noqa: BLE001
+                        fp['om'] = None
+                    fail['om'] += fp['om'] is None
+                if do_med:
                     try:
                         fp['med'] = med_point(cm, tmp, ds, day, str(len(ticks)))
                     except Exception:  # noqa: BLE001
-                        failed += 1
+                        fp['med'] = None
+                    fail['med'] += fp['med'] is None
                 ticks.append((iso(tn), fp))
+                W.update(om_state=watch_state(ticks, 'om') if do_om else 'SKIPPED', med_state=watch_state(ticks, 'med') if do_med else 'SKIPPED',
+                         om_changes=changes(ticks, 'om'), med_changes=changes(ticks, 'med'), om_failed=fail['om'], med_failed=fail['med'])
+                R['seconds'] = round(time.time() - t0)
+                save(R, a.out)
                 log('ανάγνωση %d · %s · %s' % (len(ticks), iso(tn), json.dumps(fp)))
                 if time.time() + every * 60 > end:
                     break
                 time.sleep(every * 60)
-            R['watch'] = {'every': every, 'day': day.isoformat(), 'ticks': ticks, 'failed': failed, 'om_changes': changes(ticks, 'om'), 'med_changes': changes(ticks, 'med')}
     R['seconds'] = round(time.time() - t0)
-    md = summarize(R)
-    with open(os.path.join(a.out, 'summary.md'), 'w', encoding='utf-8') as f:
-        f.write(md)
-    with open(os.path.join(a.out, 'probe.json'), 'w', encoding='utf-8') as f:
-        f.write(scrub(json.dumps(R, ensure_ascii=False, indent=1, default=str)))
-    log(md)
-    return 0 if (pts or R.get('med', {}).get('file_mb')) else 2
+    log(save(R, a.out))
+    st = status(R)
+    return 0 if any(st.get(k) in ('OK', 'PARTIAL') for k in ('om', 'med')) else 2
 
 
 if __name__ == '__main__':
