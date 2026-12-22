@@ -27,7 +27,7 @@ test('goodCfg: validates the setting; bad values fall back to the defaults (3 ho
   assert.deepEqual(G({ gd: { m: 'sea', hs: 5, he: 11, n: 2, wd: [6, 0], x: ['2026-11-14', 'x', 5] } }), { m: 'sea', hs: 5, he: 11, n: 2, wd: [6, 0], x: ['2026-11-14'] });
   assert.deepEqual(G({ gd: { m: 'zzz', hs: 11, he: 5, n: 99, wd: [0, 1, 2, 3, 4, 5, 6] } }), { m: 'fish', hs: null, he: null, n: 3, wd: null, x: [] });
   assert.equal(G({ places: [{ lat: 1 }, { gd: { m: 'both' } }] }).m, 'both', 'the server reads it from inside the places');
-  assert.deepEqual(plain(PF.placeLim({ lim: { wind: 12, wave: 0.5, gust: 'a', z: 3 } })), { wind: 12, wave: 0.5 }); assert.equal(PF.placeLim({ lim: { wind: -1 } }), null); assert.equal(PF.placeLim({}), null);
+  /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2a (Α): τα όρια ανά τοποθεσία έρχονται στο p.pl (το p.lim προς τον server είναι τα γενικά όρια) */ assert.deepEqual(plain(PF.placeLim({ pl: { wind: 12, wave: 0.5, gust: 'a', z: 3 } })), { wind: 12, wave: 0.5 }); assert.equal(PF.placeLim({ pl: { wind: -1 } }), null); assert.equal(PF.placeLim({}), null);
 });
 
 test('«Καλή θάλασσα»: a message without the Index, only hours within the limits, at least N in a row, inside «hours I can go»', async () => {
@@ -61,7 +61,7 @@ test('free days: weekdays I cannot go and switched-off dates never appear', asyn
 test('limits per place: a place with its own stricter limits gets fewer good-sea days; the other keeps the general ones', async () => {
   let fewer = 0;
   for (const seed of [41, 42, 43, 44, 45]) { const S = srv(), F = fakeMeteo(seed), cnt = (r, id) => Object.keys(r.notified).filter(k => k.indexOf(id + ':sea:') === 0).length;
-    const a = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, places: [P1, P2] }), F), b = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, places: [P1, Object.assign({}, P2, { lim: TIGHT })] }), F);
+    const a = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, places: [P1, P2] }), F), b = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, places: [P1, Object.assign({}, P2, { pl: TIGHT })] }), F);
     assert.equal(cnt(b, 'p1'), cnt(a, 'p1'), 'p1 unchanged'); assert.ok(cnt(b, 'p2') <= cnt(a, 'p2')); if (cnt(b, 'p2') < cnt(a, 'p2')) fewer++;
     const m = sea(b)[0]; if (m && cnt(b, 'p2') && !cnt(b, 'p1')) assert.match(m.full, /άνεμος ≤ 6 kn/); }
   assert.ok(fewer >= 3, 'stricter place limits removed days in ' + fewer + ' of 5');
@@ -95,7 +95,7 @@ test('«Άλλαξε η πρόγνωση»: a day announced as good sea that no 
 test('English texts; and the app sends the setting to the service worker and the server', async () => {
   const S = srv(), r = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, lang: 'en' }), fakeMeteo(41)), m = sea(r)[0];
   assert.match(m.title, /^🌊 Good sea · /); assert.ok(/Forecast within your limits\./.test(m.body) && !/[α-ωΑ-Ω]/.test(m.body.replace('Λάτσι', '') + m.full.replace(/Λάτσι/g, '')), m.full);
-  const av = rd('v4/alerts-view.js'); assert.match(av, /gd:gdCfg\(\)/); assert.match(av, /p\.gd=gdCfg\(\)/); assert.match(av, /if\(L\) o\.lim=L;/);
+  const av = rd('v4/alerts-view.js'); assert.match(av, /gd:gdCfg\(\)/); assert.match(av, /p\.gd=gdCfg\(\)/); assert.match(av, /if\(L\) o\.pl=L;/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2a (Α) */
 });
 
 test('one Sunday «Η εβδομάδα σου», not two; the Index, getForecast, goodDays and findIdeal are untouched', () => {
