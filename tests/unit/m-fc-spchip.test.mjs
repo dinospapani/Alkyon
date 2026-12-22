@@ -158,6 +158,7 @@ test('#2 «Πότε και πού»: ώρες από τον Δείκτη του 
   const gen = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 6 && hr <= 7 ? 62 : 40)] }, sq = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 17 && hr <= 19 ? 71 : 35)] };
   const D = W.AK.adv.collect(), a = W.AK.adv.species(D, 'Καλαμάρι', gen).days[0], b = W.AK.adv.species(D, 'Καλαμάρι', sq).days[0];
   de([a.win.s, a.win.e, a.best], [6, 7, 62]); de([b.win.s, b.win.e, b.best], [17, 19, 71]);
+  assert.ok(a.bh >= 6 && a.bh <= 7); assert.ok(b.bh >= 17 && b.bh <= 19);   // η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (εκεί ανοίγει το πάτημα)
 });
 
 test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπου, ορίων ή νέα φόρτωση της Πρόγνωσης → νέος υπολογισμός· η πύλη θάλασσας ξαναμπαίνει σε κάθε ανάγνωση', async () => {
@@ -179,7 +180,7 @@ test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπο
 });
 
 test('#2 πάτημα σε μέρα του «Πότε και πού» → η μέρα ανοίγει στην Πρόγνωση με το ΙΔΙΟ είδος (ChatGPT P1)', () => {
-  assert.match(M, /var go=function\(r\)\{ return function\(\)\{ var ch=want!==curSp; if\(ch\) B\.ls\.set\('alkyon-advsp',want\); ctx\.open\(r\.date,r\.win\?r\.win\.s:null\); if\(ch&&ctx\.reload\) ctx\.reload\(\); \}; \};/);
+  assert.match(M, /var go=function\(r\)\{ return function\(\)\{ var ch=want!==curSp; if\(ch\) B\.ls\.set\('alkyon-advsp',want\); ctx\.open\(r\.date,r\.bh!=null\?r\.bh:\(r\.win\?r\.win\.s:null\)\); if\(ch&&ctx\.reload\) ctx\.reload\(\); \}; \};/);
   assert.match(F, /B\.fcAdv\(page,fc,\{place:p,today:td,open:openDay,reload:function\(\)\{ load\(false\); \}\}\)/);
 });
 
