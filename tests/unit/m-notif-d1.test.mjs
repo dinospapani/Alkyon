@@ -95,7 +95,7 @@ test('«Άλλαξε η πρόγνωση»: a day announced as good sea that no 
 test('English texts; and the app sends the setting to the service worker and the server', async () => {
   const S = srv(), r = await S.PF.checkPlaces(base({ gd: { m: 'sea' }, lang: 'en' }), fakeMeteo(41)), m = sea(r)[0];
   assert.match(m.title, /^🌊 Good sea · /); assert.ok(/Forecast within your limits\./.test(m.body) && !/[α-ωΑ-Ω]/.test(m.body.replace('Λάτσι', '') + m.full.replace(/Λάτσι/g, '')), m.full);
-  const av = rd('v4/alerts-view.js'); assert.match(av, /gd:gdCfg\(\)/); assert.match(av, /p\.gd=gdCfg\(\)/); assert.match(av, /if\(L\) o\.pl=L;/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2a (Α) */
+  const av = rd('v4/alerts-view.js'); assert.match(av, /gd:gdSend\(\)/); assert.match(av, /p\.gd=gdSend\(\)/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-ux1: στέλνεται μαζί και το ns (νυχτερινά όρια) */ assert.match(av, /if\(L\) o\.pl=L;/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2a (Α) */
 });
 
 test('one Sunday «Η εβδομάδα σου», not two; the Index, getForecast, goodDays and findIdeal are untouched', () => {

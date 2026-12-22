@@ -10,11 +10,11 @@ const R = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 const X = R('v4/wxtop.js'), HR = 3600000, NOW = Date.UTC(2026, 11, 22, 10);
 function load(EN) {
   const a = X.indexOf('function level(L,w,g,h,tp,code)'), b = X.indexOf('B.wxUnc={'), e = X.indexOf('\n', b);
-  const ok = X.slice(X.indexOf('function okUntil(lv,ms,SD)'), X.indexOf('/* ---------- σύρσιμο'));
+  const ok = X.slice(X.indexOf('function okUntil(lv,ms,SD,nw)'), X.indexOf('/* ---------- σύρσιμο'));
   const lw = X.slice(X.indexOf('function limWhy(s,i)'), X.indexOf('function limCap(t)'));
   const ctx = { B: {}, Date: class extends Date { static now() { return NOW + 17 * 60000; } }, Math, Object, Number, String,
     T: (el, en) => EN ? en : el, hourLab: (ms, long) => 'D' + Math.round((ms - NOW) / HR) + (long ? 'h' : ''), lims: () => ({ wind: 14, wave: 0.9, gust: 24 }), windTxt: k => k + ' kn', waveTxt: m => m + ' m' };
-  vm.runInNewContext(X.slice(a, e) + '\nfunction dayName(ms){ return hourLab(ms,false); }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy; B.n0=n0;', ctx);
+  vm.runInNewContext(X.slice(a, e) + '\nfunction dayName(ms){ return hourLab(ms,false); }\nfunction sdMap(s){ return stormDays(s.ms.map(function(m,i){ return [m,s.code[i]]; })); }\n' + ok + lw + '\nB.okUntil=okUntil; B.level=level; B.limWhy=limWhy; B.n0=n0;', ctx);
   return ctx.B;
 }
 test('όρια ανά στρώμα σε 24ωρα από την τρέχουσα ώρα: βροχή μέρα 3, ρεύματα μέρα 4, ενδεικτικό μέρες 5–7, τίποτα μετά τη μέρα 7', () => {
@@ -34,7 +34,7 @@ test('καταιγίδα: ως τη μέρα 4 «✕» στην ώρα· μετ�
   assert.equal(B.level(L, 16, 8, 0.3, 6, U.codeAt(95, NOW + 120 * HR)), 2, 'ο άνεμος πάνω από το όριο μένει ✕');
   assert.equal(U.codeAt(96, NOW + 10 * HR), 96); assert.equal(U.codeAt(99, NOW + 150 * HR), null);
   const s = { ms: [NOW + 20 * HR, NOW + 100 * HR], w: [5, 5], g: [8, 8], h: [0.3, 0.3], tp: [6, 6], code: [95, 95], night: [false, false] };
-  assert.equal(B.limWhy(s, 0), '✕ καταιγίδα'); assert.equal(B.limWhy(s, 1), '');
+  assert.equal(B.limWhy(s, 0), '✕ καταιγίδα'); assert.equal(B.limWhy(s, 1), '! ⚡ πιθανή καταιγίδα'); /* m-wx-7days-3: δηλωμένη αλλαγή (πριν: κενό) */
 });
 test('«⚡?» στη μέρα: μόνο μέρες μετά τη μέρα 4 και ως τη μέρα 7, από οποιαδήποτε ώρα της μέρας', () => {
   const B = load(false), U = B.wxUnc, k = h => U.dayKey(NOW + h * HR);
@@ -67,11 +67,11 @@ test('«✓ … ως …»: στις μέρες 5–7 λέει ΤΙ κρίθηκ
   assert.ok(!/D1[7-9]\dh/.test(B.okUntil(lv2, NOW)), 'ποτέ ώρα μετά το +168 h');
 });
 test('η κάρτα χρησιμοποιεί τους κανόνες: σειρά ορίων, εφεδρική σειρά, κεραυνός ώρας, λωρίδα, ονόματα ημερών, βοήθεια ΕΛ/EN', () => {
-  assert.match(X, /lvv=unc\(o\.ms\[j\],NW\)\.past\?-1:level\(Lh,o\.w\[j\],o\.g\[j\],o\.h\[j\],o\.tp\[j\],codeAt\(o\.code\[j\],o\.ms\[j\],NW\)\)/);
-  assert.match(X, /if\(!unc\(qm\)\.past\) o\[qm\]=level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\)/);
+  assert.match(X, /uj=unc\(o\.ms\[j\],NW\), lvv=uj\.past\?-1:level\(Lh,o\.w\[j\],o\.g\[j\],o\.h\[j\],o\.tp\[j\],codeAt\(o\.code\[j\],o\.ms\[j\],NW\)\)/);
+  assert.match(X, /var uq=unc\(qm\); if\(uq\.past\) return; var l0=lvFix\(level\(L,q\.wind,q\.gust,q\.wave,q\.period,codeAt\(q\.code,qm\)\)/);
   assert.match(X, /if\(f\.c\[i\]>=95&&pxh>=5&&!unc\(m\)\.stormDay\) bolt\(/);
-  assert.match(X, /hatch\(NW\+UNC\.ind\*HR,Infinity,\.5,BAND,12\)/);
-  assert.match(X, /\(SD\[dayKey\(m\)\]\?' ⚡\?':''\)/);
+  assert.match(X, /hatch\(NW\+UNC\.ind\*HR,NW\+UNC\.end\*HR,\.38,BAND,12\)/);
+  assert.match(X, /\(SD\[dayKey\(m\)\]\?' ⚡':''\)/);
   assert.match(X, /function indSfx\(\)\{ return cur&&!cur\.obs&&unc\(cur\.ms\)\.ind\?/);
   for (const t of ['βροχή · λιγότερο βέβαιη', 'rain · less certain', 'ρεύματα · λιγότερο βέβαια', 'currents · less certain', "T('ΕΝΔΕΙΚΤΙΚΟ','INDICATIVE')", 'Πιθανές καταιγίδες ', 'Possible thunderstorms ', ' · ώρα αβέβαιη', ' · timing uncertain', "stormEl=mk('div','wtstorm')", 'sdc=!cur.obs&&!uc.past&&SD[dayKey(cur.ms)]', 'Μετά τις 7 μέρες δεν βγαίνει συμπέρασμα', 'No verdict after 7 days']) assert.ok(X.includes(t), t);
   assert.ok(!X.includes("T('Μέρες 6–7','Days 6–7')"));
@@ -81,6 +81,6 @@ test('Χάρτης: κεραυνοί μετά τη μέρα 4 με «?», ρεύ
   assert.match(V, /className:'rfcth'\+\(UQ\.stormDay\?' q':''\)/); assert.match(V, /B\.curOn=function\(\)\{ return !!cfg\.cur; \}/);
   assert.match(V, /function curUnc\(\)\{ var sel=curHourSel\(\); return !!\(sel!=null&&B\.wxUnc&&B\.wxUnc\.at\(sel\)\.cur\); \}/);
   assert.match(V, /className:'mk cur '\+cls\+\(cu4\?' unc':''\)/);
-  assert.ok(V.includes('⚡? πιθανή καταιγίδα') && V.includes('⚡? possible thunder'));
+  assert.ok(V.includes('⚡ πιθανή καταιγίδα') && V.includes('⚡ possible thunderstorm'));
   for (const r of ['.wxtop .wtunc{', '.wxtop .wtth.q{', '.wxtop .wtstorm{', '.rfcth.q svg{', '.mk.cur.unc i svg{']) assert.ok(C.includes(r), r);
 });
