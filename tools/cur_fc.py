@@ -29,7 +29,7 @@ BOX = (31.0, 33.5, 35.5, 36.5)             # W, S, E, N — ίδιο κουτί 
 LEVANT = (28.0, 30.0, 36.5, 37.0)          # W, S, E, N — πού ψάχνουμε μετρήσεις
 MEDSEA = (-6.0, 30.0, 36.5, 46.0)          # W, S, E, N — όλη η Μεσόγειος, για τα HF radar
 SKIPS = ('om', 'med', 'smoc', 'insitu')
-FP_NEED = 20                               # ελάχιστες πλήρεις ώρες (από 24) για να μετρήσει ένα αποτύπωμα
+FP_NEED = 24                               # ένα αποτύπωμα μετρά μόνο με ΟΛΕΣ τις 24 ώρες της μέρας (αλλιώς αλλαγή κάλυψης θα φαινόταν ως αλλαγή τιμών)
 WATCH_MAX = 300                            # λεπτά· το job έχει όριο 350
 TARGET_DEPTH = 15.0                        # βάθος του drogue των drifters
 MED_RES = 1.0 / 24                         # πλέγμα Copernicus Μεσογείου
@@ -204,18 +204,22 @@ def fingerprint(values):
 
 
 def fp_vec(times, a, b, day, need=FP_NEED, tag=''):
-    """Αποτύπωμα δελτίου για ΜΙΑ μέρα UTC από (ώρα, πρώτη συνιστώσα, δεύτερη συνιστώσα).
-    Λιγότερες από `need` πλήρεις ώρες → None: η ανάγνωση ΔΕΝ μετρά (ποτέ αποτύπωμα άδειας σειράς).
-    tag = το κελί από το οποίο ήρθαν οι τιμές: αν αλλάξει το κελί, αλλάζει και το αποτύπωμα."""
-    d = day.isoformat()
-    rows = ['%s|%.3f|%.3f' % (str(t)[:16], x, y) for t, x, y in zip(times, a, b) if str(t)[:10] == d and _ok(x) and _ok(y)]
+    """Αποτύπωμα δελτίου για ΜΙΑ μέρα UTC από (ώρα, πρώτη συνιστώσα, δεύτερη συνιστώσα) → 'τιμές@κελί'.
+    Λιγότερες από `need` πλήρεις ΜΟΝΑΔΙΚΕΣ ώρες → None: η ανάγνωση ΔΕΝ μετρά (ποτέ αποτύπωμα άδειας ή μισής μέρας).
+    Το κελί (tag) μπαίνει ΧΩΡΙΣΤΑ μετά το '@': αλλαγή κελιού δεν πρέπει να διαβαστεί ως αλλαγή τιμών."""
+    d, rows = day.isoformat(), {}
+    for t, x, y in zip(times, a, b):
+        if str(t)[:10] == d and _ok(x) and _ok(y):
+            rows[str(t)[:13]] = '%s|%.3f|%.3f' % (str(t)[:13], x, y)
     if len(rows) < need:
         return None
-    return hashlib.sha1('\n'.join([str(tag)] + rows).encode()).hexdigest()[:12]
+    h = lambda z: hashlib.sha1(z.encode()).hexdigest()   # noqa: E731
+    return h('\n'.join(rows[k] for k in sorted(rows)))[:12] + '@' + h(str(tag))[:6]
 
 
 def changes(ticks, key):
-    """Από [(ώρα, {πηγή: αποτύπωμα})] → [{'last_old', 'first_new'}]: το δελτίο άλλαξε κάπου ΑΝΑΜΕΣΑ στις δύο ώρες.
+    """Από [(ώρα, {πηγή: αποτύπωμα})] → [{'last_old', 'first_new', 'kind'}]: κάτι άλλαξε ΑΝΑΜΕΣΑ στις δύο ώρες.
+    kind 'values' = ίδιο κελί, άλλες τιμές. kind 'cell' = άλλαξε το κελί: οι δύο αναγνώσεις ΔΕΝ συγκρίνονται.
     Σύγκριση μόνο με την προηγούμενη ΕΠΙΤΥΧΗ ανάγνωση της ίδιας πηγής."""
     out, prev, prev_t = [], None, None
     for t, fp in ticks:
@@ -223,16 +227,19 @@ def changes(ticks, key):
         if cur is None:
             continue
         if prev is not None and cur != prev:
-            out.append({'last_old': prev_t, 'first_new': t})
+            same_cell = str(cur).partition('@')[2] == str(prev).partition('@')[2]
+            out.append({'last_old': prev_t, 'first_new': t, 'kind': 'values' if same_cell else 'cell'})
         prev, prev_t = cur, t
     return out
 
 
 def watch_state(ticks, key):
-    """'INSUFFICIENT_DATA' αν δεν υπάρχουν δύο επιτυχείς αναγνώσεις της πηγής· αλλιώς 'CHANGED' ή 'NO_CHANGE'."""
+    """'INSUFFICIENT_DATA' αν δεν υπάρχουν δύο επιτυχείς αναγνώσεις της πηγής· 'CHANGED' μόνο για αλλαγή ΤΙΜΩΝ στο ίδιο κελί·
+    'CELL_CHANGED' αν το μόνο που άλλαξε είναι το κελί· αλλιώς 'NO_CHANGE'."""
     if sum(1 for _, fp in ticks if fp.get(key) is not None) < 2:
         return 'INSUFFICIENT_DATA'
-    return 'CHANGED' if changes(ticks, key) else 'NO_CHANGE'
+    kinds = {c['kind'] for c in changes(ticks, key)}
+    return 'CHANGED' if 'values' in kinds else ('CELL_CHANGED' if kinds else 'NO_CHANGE')
 
 
 def vec_rms(a, b):
@@ -389,11 +396,12 @@ def status(R):
     ins = R.get('insitu')
     idx = [x for v in (ins or {}).values() for x in (v.get('index') or {}).values()]
     good = sum(1 for x in idx if x.get('rows'))
-    st['insitu'] = 'SKIPPED' if 'insitu' in skip else ('FAILED' if good == 0 else ('OK' if good == len(idx) and all((v.get('sample') or {}).get('vars') for v in ins.values() if v.get('sample') is not None) else 'PARTIAL'))
+    smp = [x for v in (ins or {}).values() for x in (v.get('samples') or {}).values()]   # χωρίς κανένα δείγμα ή με δείγμα που απέτυχε → όχι OK
+    st['insitu'] = 'SKIPPED' if 'insitu' in skip else ('FAILED' if good == 0 else ('OK' if good == len(idx) and smp and all(x.get('vars') and not x.get('error') for x in smp) and not any(v.get('error') for v in ins.values()) else 'PARTIAL'))
     w = R.get('watch')
     if w:
         states = [w.get('om_state'), w.get('med_state')]
-        st['watch'] = 'FAILED' if all(s in (None, 'INSUFFICIENT_DATA', 'SKIPPED') for s in states) else ('PARTIAL' if 'INSUFFICIENT_DATA' in states else 'OK')
+        st['watch'] = 'FAILED' if all(s in (None, 'INSUFFICIENT_DATA', 'SKIPPED') for s in states) else ('PARTIAL' if 'INSUFFICIENT_DATA' in states or 'CELL_CHANGED' in states else 'OK')
     return st
 
 
@@ -454,15 +462,15 @@ def summarize(R, env=None):
             if x.get('radar'):
                 L.append('    - HF radar Μεσογείου (νεότερο τέλος ανά πλατφόρμα): ' + ' · '.join('%s ως %s' % (r['platform'], r['end']) for r in x['radar'][:30]))
         for kind, smp in (v.get('samples') or {}).items():
-            L.append('  - δείγμα %s: %s' % (kind, smp.get('error') or '`%s` · %s MB · ώρες %s → %s · τελευταία έγκυρη τιμή %s (%s)' % (
-                smp.get('file'), smp.get('mb'), smp.get('time_first'), smp.get('time_last'), smp.get('last_valid'), smp.get('last_valid_var'))))
+            L.append('  - δείγμα %s: %s' % (kind, smp.get('error') or '`%s` · %s MB · ώρες %s → %s · τελευταία ΜΗ ΚΕΝΗ τιμή %s (%s) · τελευταία ώρα με ΚΑΙ τις δύο συνιστώσες %s · σημαίες ποιότητας (QC): %s — ΔΕΝ εφαρμόστηκαν' % (
+                smp.get('file'), smp.get('mb'), smp.get('time_first'), smp.get('time_last'), smp.get('last_nonempty'), smp.get('last_nonempty_var'), smp.get('last_vec') or 'ΑΝΕΠΙΒΕΒΑΙΩΤΟ', ', '.join(smp.get('qc_vars') or []) or 'δεν βρέθηκαν')))
             if smp.get('vars'):
                 L.append('    - μεταβλητές: ' + ' · '.join('%s [%s] %s' % (k, d.get('units', ''), d.get('long_name', '')[:40]) for k, d in sorted(smp['vars'].items())))
     w = R.get('watch')
     if w:
-        fmt = lambda cs: ', '.join('ανάμεσα %s και %s' % (c['last_old'], c['first_new']) for c in cs) or '—'   # noqa: E731
+        fmt = lambda cs: ', '.join('%sανάμεσα %s και %s' % ('ΑΛΛΟ ΚΕΛΙ (δεν συγκρίνεται) ' if c.get('kind') == 'cell' else '', c['last_old'], c['first_new']) for c in cs) or '—'   # noqa: E731
         L += ['', '### 5. Πότε αλλάζουν οι τιμές (%d αναγνώσεις ανά %s′, πρόγνωση για τη μέρα %s)' % (len(w.get('ticks') or []), w.get('every'), w.get('day')), '',
-              'Αλλαγή αποτυπώματος = άλλαξαν οι τιμές. ΔΕΝ αποδεικνύει μόνη της ότι βγήκε νέο δελτίο.', '',
+              'CHANGED = άλλαξαν οι τιμές στο ΙΔΙΟ κελί, με πλήρεις 24 ώρες και στις δύο αναγνώσεις. ΔΕΝ αποδεικνύει μόνη της ότι βγήκε νέο δελτίο.', '',
               '- Open-Meteo: **%s** · %s' % (w.get('om_state'), fmt(w.get('om_changes') or [])),
               '- Copernicus Μεσογείου: **%s** · %s' % (w.get('med_state'), fmt(w.get('med_changes') or [])),
               '- αναγνώσεις που απέτυχαν ή ήταν ελλιπείς: Open-Meteo %s · Copernicus %s' % (w.get('om_failed', 0), w.get('med_failed', 0))]
@@ -764,7 +772,8 @@ def smoc_probe(cm, tmp, om_points, now):
 
 
 def _describe_nc(path, vel=('EWCT', 'NSCT', 'HCSP', 'EWCS', 'NSCS')):
-    """Τι έχει ένα αρχείο μετρήσεων: μεταβλητές, μονάδες, ώρες, και η τελευταία ώρα με ΠΡΑΓΜΑΤΙΚΗ τιμή ρεύματος."""
+    """Τι έχει ένα αρχείο μετρήσεων: μεταβλητές, μονάδες, ώρες, η τελευταία ΜΗ ΚΕΝΗ τιμή ρεύματος και η τελευταία ώρα με ΚΑΙ
+    τις δύο συνιστώσες. Οι σημαίες ποιότητας (QC) καταγράφονται αλλά ΔΕΝ εφαρμόζονται: το «μη κενή» δεν σημαίνει «καλή»."""
     import netCDF4
     import numpy as np
     with netCDF4.Dataset(path) as nc:
@@ -778,13 +787,20 @@ def _describe_nc(path, vel=('EWCT', 'NSCT', 'HCSP', 'EWCS', 'NSCS')):
         tt = [x.replace(tzinfo=UTC) for x in np.ma.asarray(tt).ravel().tolist()]
         if tt:
             R['time_first'], R['time_last'] = iso(tt[0]), iso(tt[-1])
-        for n in vel:
-            if n in nc.variables and nc.variables[n].dimensions and nc.variables[n].dimensions[0] == tv.dimensions[0]:
-                a = np.ma.masked_invalid(np.ma.asarray(nc.variables[n][:], dtype='f8')).reshape(len(tt), -1)
-                ok = np.nonzero(a.count(axis=1))[0]
-                R['last_valid_var'] = n
-                R['last_valid'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ έγκυρη τιμή'
-                break
+        def cnt(n):
+            a = np.ma.masked_invalid(np.ma.asarray(nc.variables[n][:], dtype='f8')).reshape(len(tt), -1)
+            return ~np.ma.getmaskarray(a)
+        have = [n for n in vel if n in nc.variables and nc.variables[n].dimensions and nc.variables[n].dimensions[0] == tv.dimensions[0]]
+        R['qc_vars'] = sorted(k for k in nc.variables if k.endswith('_QC') and k[:-3] in have)
+        if have and tt:
+            ok = np.nonzero(cnt(have[0]).any(axis=1))[0]
+            R['last_nonempty_var'] = have[0]
+            R['last_nonempty'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ τιμή'
+        if 'EWCT' in have and 'NSCT' in have and tt:
+            e, n = cnt('EWCT'), cnt('NSCT')
+            if e.shape == n.shape:
+                ok = np.nonzero((e & n).any(axis=1))[0]
+                R['last_vec'] = iso(tt[int(ok[-1])]) if len(ok) else 'ΚΑΜΙΑ ώρα με πλήρες διάνυσμα'
         return R
 
 
@@ -844,7 +860,7 @@ def insitu_probe(cm, tmp, now):
                         if r['platform'] not in latest or r['end'] > latest[r['platform']]['end']:
                             latest[r['platform']] = r
                     x['radar'] = sorted(({'platform': k, 'end': r['end'], 'file': r['file']} for k, r in latest.items()), key=lambda r: r['end'], reverse=True)
-                    tot = [r for r in x['radar'] if 'total' in r['file'].lower()] or x['radar']
+                    tot = [r for r in x['radar'] if 'total' in r['file'].lower()]   # ΜΟΝΟ total: radial δεν είναι διάνυσμα ρεύματος
                     if tot and ('radar' not in best or tot[0]['end'] > best['radar'][0]):
                         best['radar'] = (tot[0]['end'], ds, tot[0]['file'])
                 dr = [r for r in (lev or med) if r['cur'] and ('_DB_' in r['file'] or '_DC_' in r['file'] or ('drifter' in ds.lower() and '_HF_' not in r['file']))]

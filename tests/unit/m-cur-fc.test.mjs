@@ -157,16 +157,17 @@ J([s({'med':{'file_mb':3.1,'sea_cells':0}})['med'],s({'med':{'error':'x'}})['med
 
 test('P0.3: αποτύπωμα από ώρα + ΔΥΟ συνιστώσες μίας μέρας· αλλάζει αν αλλάξει μόνο η δεύτερη ή το κελί· άδεια / ελλιπής μέρα → None, ποτέ αποτύπωμα του κενού', () => {
   const r = py(`D=dt.date(2026,12,24); t=['2026-12-24T%02d:00'%h for h in range(24)]; a=[0.1]*24; b=[90.0]*24; f=C.fp_vec
-b2=list(b); b2[5]=91.0; short=[0.1]*19+[None]*5
-J([len(f(t,a,b,D)), f(t,a,b,D)==f(t,list(a),list(b),D), f(t,a,b,D)==f(t,a,b2,D), f(t,a,b,D)==f(t,a,b,D,tag=[1,2]), f(t,short,b,D), f([],[],[],D), f(t,a,b,dt.date(2026,12,25)),
-   f(t,a,[None]*24,D), f(['2026-12-23T23:00']+t,[9.9]+a,[1.0]+b,D)==f(t,a,b,D)])`);
-  assert.deepEqual(r, [12, true, false, false, null, null, null, null, true]);
+b2=list(b); b2[5]=91.0; short=[0.1]*23+[None]
+x=f(t,a,b,D); y=f(t,a,b,D,tag=[1,2])
+J([len(x), x==f(t,list(a),list(b),D), x==f(t,a,b2,D), [x==y, x.split('@')[0]==y.split('@')[0]], f(t,short,b,D), f([],[],[],D), f(t,a,b,dt.date(2026,12,25)),
+   f(t,a,[None]*24,D), f(['2026-12-23T23:00']+t,[9.9]+a,[1.0]+b,D)==x, f(t+t[:3],a+a[:3],b+b[:3],D)==x, f(t[:20],a[:20],b[:20],D)])`);
+  assert.deepEqual(r, [19, true, false, [false, true], null, null, null, null, true, true, null]);
 });
 
 test('P0.3: «άλλαξε» = ανάμεσα σε ποια δύο ΕΠΙΤΥΧΕΙΣ αναγνώσεις· λιγότερες από δύο → INSUFFICIENT_DATA, ποτέ «δεν άλλαξε»', () => {
   const T5 = `[('t1',{'om':'a','med':'x'}),('t2',{'om':'a','med':None}),('t3',{'om':'b','med':'x'}),('t4',{'om':None}),('t5',{'om':'b','med':'y'})]`;
-  assert.deepEqual(py(`J(C.changes(${T5},'om'))`), [{ last_old: 't2', first_new: 't3' }]);
-  assert.deepEqual(py(`J(C.changes(${T5},'med'))`), [{ last_old: 't3', first_new: 't5' }]);
+  assert.deepEqual(py(`J(C.changes(${T5},'om'))`), [{ last_old: 't2', first_new: 't3', kind: 'values' }]);
+  assert.deepEqual(py(`J(C.changes(${T5},'med'))`), [{ last_old: 't3', first_new: 't5', kind: 'values' }]);
   assert.deepEqual(py(`w=C.watch_state; J([w(${T5},'om'),w([('t1',{'om':'a'}),('t2',{'om':'a'})],'om'),w([('t1',{'om':'a'})],'om'),w([('t1',{'om':None}),('t2',{'om':None})],'om'),w([],'om'),w([('t1',{'om':'a'}),('t2',{'om':None}),('t3',{})],'om')])`),
     ['CHANGED', 'NO_CHANGE', 'INSUFFICIENT_DATA', 'INSUFFICIENT_DATA', 'INSUFFICIENT_DATA', 'INSUFFICIENT_DATA']);
   assert.deepEqual(py(`s=C.status; J([s({'watch':{'om_state':'INSUFFICIENT_DATA','med_state':'INSUFFICIENT_DATA'}})['watch'],s({'watch':{'om_state':'NO_CHANGE','med_state':'INSUFFICIENT_DATA'}})['watch'],s({'watch':{'om_state':'CHANGED','med_state':'NO_CHANGE'}})['watch'],s({'watch':{'om_state':'SKIPPED','med_state':'INSUFFICIENT_DATA'}})['watch']])`),
@@ -219,7 +220,8 @@ J([len(rows),[[x['platform'],x['cur']] for x in lev],[x['platform'] for x in rec
 });
 
 test('P1.2 / P1.4 / P1.5: το probe ανοίγει πραγματικό αρχείο radar και drifter, διαβάζει τα χρονικά όρια, και μετρά τη ΣΧΕΔΙΑΖΟΜΕΝΗ μορφή', () => {
-  assert.match(SRC, /def _describe_nc[\s\S]*?last_valid/);
+  assert.match(SRC, /def _describe_nc[\s\S]*?last_nonempty[\s\S]*?last_vec/); assert.doesNotMatch(SRC, /last_valid/);
+  assert.match(SRC, /tot = \[r for r in x\['radar'\] if 'total' in r\['file'\]\.lower\(\)\]   #/);
   assert.match(SRC, /best\['radar'\][\s\S]*?best\['drifter'\]/);
   assert.match(SRC, /index_pick\(rows, MEDSEA, None\)/);
   assert.match(SRC, /def _nc_bounds[\s\S]*?getattr\(tv, 'bounds', None\)[\s\S]*?ΑΝΕΠΙΒΕΒΑΙΩΤΟ/);
@@ -245,4 +247,32 @@ test('σύνοψη: γράφει ότι δεν αποθηκεύτηκε τίπο
   assert.match(py(`J(C.summarize({}))`), /Ρεύμα · probe/);
   const w = py(`J(C.summarize({'watch':{'ticks':[1],'every':15,'day':'2026-12-24','om_state':'INSUFFICIENT_DATA','med_state':'SKIPPED'}}))`);
   assert.match(w, /Open-Meteo: \*\*INSUFFICIENT_DATA\*\*/); assert.match(w, /ΔΕΝ αποδεικνύει μόνη της ότι βγήκε νέο δελτίο/);
+});
+
+// ---------------------------------------------------------------- v3: τα τρία P1 του 2ου ελέγχου του ChatGPT («εγκρίνω merge», με παρατηρήσεις)
+test('v3 P1.1: In Situ = OK μόνο αν υπάρχουν δείγματα που ΑΝΟΙΞΑΝ και κανένα σφάλμα προϊόντος· αποτυχία δειγμάτων → PARTIAL', () => {
+  const r = py(`s=lambda ins: C.status({'insitu':ins})['insitu']; I={'d':{'rows':4}}; G={'vars':{'EWCT':{}}}
+J([s({'P':{'index':I,'samples':{'radar':G,'drifter':G}}}),
+   s({'P':{'index':I,'samples':{'radar':{'error':'x'},'drifter':{'error':'y'}}},'Q':{'error':'κατάλογος','index':{},'samples':{}}}),
+   s({'P':{'index':I,'samples':{'radar':G,'drifter':{'error':'y'}}}}),
+   s({'P':{'index':I,'samples':{}}}),
+   s({'P':{'index':I,'samples':{'radar':G}},'Q':{'error':'κατάλογος','index':{},'samples':{}}}),
+   s({'P':{'index':{'d':{'rows':0}},'samples':{'radar':G}}})])`);
+  assert.deepEqual(r, ['OK', 'PARTIAL', 'PARTIAL', 'PARTIAL', 'PARTIAL', 'FAILED']);
+  assert.doesNotMatch(SRC, /v\.get\('sample'\)/);
+});
+
+test('v3 P1.2: ίδιες τιμές με λιγότερες ώρες ή από άλλο κελί ΔΕΝ είναι «CHANGED»', () => {
+  const r = py(`D=dt.date(2026,12,24); t=['2026-12-24T%02d:00'%h for h in range(24)]; a=[0.1]*24; b=[90.0]*24; f=C.fp_vec; w=C.watch_state
+full=f(t,a,b,D,tag=[3,4]); part=f(t[:20],a[:20],b[:20],D,tag=[3,4]); other=f(t,a,b,D,tag=[3,5]); a2=list(a); a2[0]=0.2; newv=f(t,a2,b,D,tag=[3,4])
+k=lambda *x:[('t%d'%i,{'om':v}) for i,v in enumerate(x)]
+J([w(k(full,part),'om'), w(k(full,part,full),'om'), w(k(full,other),'om'), C.changes(k(full,other),'om')[0]['kind'], w(k(full,newv),'om'), w(k(full,other,newv),'om'),
+   C.status({'watch':{'om_state':'CELL_CHANGED','med_state':'NO_CHANGE'}})['watch'], C.FP_NEED])`);
+  assert.deepEqual(r, ['INSUFFICIENT_DATA', 'NO_CHANGE', 'CELL_CHANGED', 'cell', 'CHANGED', 'CELL_CHANGED', 'PARTIAL', 24]);
+  assert.match(py(`J(C.summarize({'watch':{'ticks':[1,2],'every':15,'day':'d','om_state':'CELL_CHANGED','om_changes':[{'last_old':'a','first_new':'b','kind':'cell'}],'med_state':'NO_CHANGE'}}))`), /ΑΛΛΟ ΚΕΛΙ \(δεν συγκρίνεται\) ανάμεσα a και b/);
+});
+
+test('v3 P1.3: το δείγμα γράφει «τελευταία ΜΗ ΚΕΝΗ τιμή», χωριστά την ώρα με τις δύο συνιστώσες, και ότι το QC δεν εφαρμόστηκε', () => {
+  const md = py(`J(C.summarize({'insitu':{'P':{'index':{},'samples':{'radar':{'file':'f.nc','mb':1,'time_first':'a','time_last':'b','last_nonempty':'c','last_nonempty_var':'EWCT','last_vec':'d','qc_vars':['EWCT_QC'],'vars':{}}}}}}))`);
+  assert.match(md, /τελευταία ΜΗ ΚΕΝΗ τιμή c \(EWCT\) · τελευταία ώρα με ΚΑΙ τις δύο συνιστώσες d · σημαίες ποιότητας \(QC\): EWCT_QC — ΔΕΝ εφαρμόστηκαν/);
 });
