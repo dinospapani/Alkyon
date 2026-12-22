@@ -161,7 +161,11 @@ test('#2 «Πότε και πού»: ώρες από τον Δείκτη του 
   const D = W.AK.adv.collect(), a = W.AK.adv.species(D, 'Καλαμάρι', gen).days[0], b = W.AK.adv.species(D, 'Καλαμάρι', sq).days[0];
   de([a.win.s, a.win.e, a.best], [6, 7, 62]); de([b.win.s, b.win.e, b.best], [17, 19, 71]);
   assert.ok(a.bh >= 6 && a.bh <= 7); assert.ok(b.bh >= 17 && b.bh <= 19);
-  { const pk = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr === 6 ? 80 : hr >= 15 && hr <= 19 ? 74 : 40)] }, r = W.AK.adv.species(D, 'Καλαμάρι', pk).days[0]; de([r.best, r.win.s, r.win.e, r.bh], [80, 6, 6, 6]); }   // το παράθυρο περιέχει την ώρα του καλύτερου βαθμού   // η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (εκεί ανοίγει το πάτημα)
+  { const pk = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr === 6 ? 80 : hr >= 15 && hr <= 19 ? 74 : 40)] }, r = W.AK.adv.species(D, 'Καλαμάρι', pk).days[0]; de([r.best, r.win.s, r.win.e, r.bh], [80, 6, 6, 6]); }   // το παράθυρο περιέχει την ώρα του καλύτερου βαθμού
+  { const tie = { nowLocal: '2026-12-22T05:00', days: [Object.assign(day('2026-12-22', hr => (hr >= 8 && hr <= 9) || (hr >= 20 && hr <= 21) ? 75 : 40), { win: { s: 20, e: 23 } })] }, r = W.AK.adv.species(D, 'Καλαμάρι', tie).days[0]; de([r.best, r.win.s, r.win.e], [75, 20, 21]);
+    { const low = { nowLocal: '2026-12-22T05:00', days: [Object.assign(day('2026-12-22', hr => hr === 8 ? 80 : hr >= 20 && hr <= 23 ? 75 : 40), { win: { s: 20, e: 23 }, best: 74 })] }, q = W.AK.adv.species(D, 'Καλαμάρι', low).days[0]; de([q.win.s, q.win.e, q.best, q.peak], [20, 23, 74, 80]); assert.ok(q.bh >= 20 && q.bh <= 23);
+      low.days[0].win = { s: 19, e: 23 }; const q2 = W.AK.adv.species(D, 'Καλαμάρι', low).days[0]; de([q2.win.s, q2.win.e, q2.best], [20, 23, 75]); }   // ο αριθμός ανήκει στο παράθυρο: ίδιο παράθυρο με την Πρόγνωση → ο δικός της· αλλιώς ο καλύτερος ωριαίος ΜΕΣΑ του, ποτέ η κορυφή άλλης ώρας
+    delete tie.days[0].win; const r2 = W.AK.adv.species(D, 'Καλαμάρι', tie).days[0]; de([r2.win.s, r2.win.e], [8, 9]); }   // ισοβαθμία: το παράθυρο της Πρόγνωσης (d.win) πρώτα· χωρίς αυτό, το πρώτο   // η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (εκεί ανοίγει το πάτημα)
 });
 
 test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπου, ορίων ή νέα φόρτωση της Πρόγνωσης → νέος υπολογισμός· η πύλη θάλασσας ξαναμπαίνει σε κάθε ανάγνωση', async () => {

@@ -173,8 +173,13 @@ function species(D,key,fc){
     hrs.forEach(function(q){ if(q.idx>=thr){ if(cur&&cur.e===q.hr-1) cur.e=q.hr; else { cur={s:q.hr,e:q.hr}; g.push(cur); } } });
     /* το παράθυρο που ΠΕΡΙΕΧΕΙ την ώρα του καλύτερου βαθμού (το μεγαλύτερο τέτοιο): ο αριθμός της γραμμής ανήκει πάντα στις ώρες της (agent 22/12) */
     var has=function(w){ return hrs.some(function(q){ return q.idx===best&&q.hr>=w.s&&q.hr<=w.e; }); };
-    var wn=g.filter(has).sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0]||g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0], bq=wn?hrs.filter(function(q){ return q.idx===best&&q.hr>=wn.s&&q.hr<=wn.e; })[0]:null;
-    res.push({date:d.date,best:best,win:wn,bh:bq?bq.hr:null}); /* bh: η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (το πάτημα της μέρας ανοίγει εκεί, ώστε ο αριθμός να είναι ο ίδιος με τη γραμμή) */
+    /* σειρά προτίμησης: (1) το παράθυρο που πέφτει στο παράθυρο της ίδιας της Πρόγνωσης για τη μέρα (d.win), ώστε η κάρτα να λέει τις ίδιες ώρες με τη λωρίδα ημερών· (2) αυτό που περιέχει την ώρα του καλύτερου βαθμού· (3) το μεγαλύτερο */
+    var fw=d.win&&typeof d.win.s==='number'&&typeof d.win.e==='number'?d.win:null, inF=function(w){ return fw&&w.s<=fw.e&&w.e>=fw.s?1:0; };
+    var wn=g.slice().sort(function(a,b){ return (inF(b)-inF(a))||((has(b)?1:0)-(has(a)?1:0))||((b.e-b.s)-(a.e-a.s)); })[0];
+    /* ο βαθμός της γραμμής ανήκει ΣΤΟ παράθυρο που δείχνει (ChatGPT 22/12, 5ος γύρος): ο καλύτερος ωριαίος μέσα του· αν είναι ακριβώς το παράθυρο της Πρόγνωσης, ο δικός της αριθμός (d.best), ώστε ίδιο είδος / τόπος / μέρα / παράθυρο = ίδιος Δείκτης παντού */
+    var inW=wn?hrs.filter(function(q){ return q.hr>=wn.s&&q.hr<=wn.e; }):[], wb=inW.length?Math.max.apply(null,inW.map(function(q){ return q.idx; })):best, bq=inW.filter(function(q){ return q.idx===wb; })[0]||null;
+    if(fw&&wn&&wn.s===fw.s&&wn.e===fw.e&&typeof d.best==='number') wb=Math.round(d.best);
+    res.push({date:d.date,best:wb,win:wn,bh:bq?bq.hr:null,peak:best}); /* bh: η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (το πάτημα της μέρας ανοίγει εκεί, ώστε ο αριθμός να είναι ο ίδιος με τη γραμμή) */
   });
   res.sort(function(a,b){ return b.best-a.best; });
   var works=[];
