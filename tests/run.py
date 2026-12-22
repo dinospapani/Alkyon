@@ -9814,7 +9814,7 @@ with sync_playwright() as p:
           AK.tripStart(); await W(1500); const s=[...document.querySelectorAll('.sheet.on')].pop(); const nl=s&&s.querySelector('.tsnight'); return {tz:fc.tz,set:d.set,hm:d.set!=null?AK.hm(d.set):'',night:nl?nl.textContent:''}; }""",{'la':_la,'lo':_lo})
         print('   ',_zn,g)
         check('m-tripstart-gear-c3b δύση ('+_zn+'): 19/12 δύση '+str(_lo_m//60)+':'+str(_lo_m%60).zfill(2)+'–'+str(_hi_m//60)+':'+str(_hi_m%60).zfill(2)+' τοπική ώρα, και η γραμμή νύχτας της Έναρξης γράφει την ίδια ώρα',
-              g['set'] is not None and _lo_m<=g['set']<=_hi_m and g['hm'] in g['night'], g)
+              g['set'] is not None and _lo_m<=g['set']<=_hi_m and (lambda _m: bool(_m) and abs(int(_m.group(1))*60+int(_m.group(2))-g['set'])<=3)(re.search(r'(\d{1,2}):(\d{2})',g['night'])), g)   # 23/12 (Κύρια, δηλωμένο): η ψεύτικη πρόγνωση ξεκινά από το πραγματικό σήμερα, άρα η γραμμή νύχτας μπορεί να γράφει τη δύση άλλης μέρας του Δεκεμβρίου (±3′ από τη 19/12)· ο έλεγχος είναι η τοπική ώρα του τόπου, όχι το λεπτό
         check('m-tripstart-gear-c3b δύση ('+_zn+'): χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     # m-tk-fix (Κύμα 0 εξοπλισμού, Dinos 19/12 21:18 «Ναι», brief claude/alkyon-m-tk-briefs-2026-12-19.md §1 + §3Β): φόρμα εξοπλισμού — 6 τεστ που αποτυγχάνουν στο 59e1e83
