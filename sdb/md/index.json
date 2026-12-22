@@ -1,1 +1,1 @@
-{"v": 1, "cc": "md", "src": "Sentinel-2 L2A (ESA/Copernicus) + ICESat-2 ATL24 (NASA)", "unit": "depth_dm", "cells": []}
+{"v": 1, "cc": "md", "src": "Sentinel-2 L2A (ESA/Copernicus) + ICESat-2 ATL24 (NASA)", "unit": "depth_dm", "cells": [{"id": "md_32p65_m17p20", "n": 32.799351851851846, "w": -17.2, "st": 9.259259259259259e-05, "px": [1854, 1533], "rmse": 1.96}, {"id": "md_32p65_m17p40", "n": 32.8, "w": -17.251018518518517, "st": 9.259259259259259e-05, "px": [551, 753], "rmse": 1.91}]}
