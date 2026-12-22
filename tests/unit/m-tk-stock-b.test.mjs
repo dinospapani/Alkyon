@@ -212,6 +212,8 @@ test('ChatGPT P1: δύο νέα κινητά, καταγραφή ψαριού (q
   b.store.save('tackle', Object.assign({}, it(b, id), { qty: 4, lost: 1 })); b.K.reconcile();
   await a.sync(); await b.sync(); await a.sync(); a.K.reconcile(); b.K.reconcile();
   for (const d of [a, b]) assert.equal(d.K.qty(it(d, id)), 3);
+  for (const d of [a, b]) assert.equal(d.recs('stock').filter(x => /^ext-/.test(x.id)).length, 0, 'η τοπική αλλαγή δεν ξαναμετριέται ως ext στο άλλο κινητό');
+  assert.equal(a.recs('stock').filter(x => x.why === 'ext').length, 2);
 });
 
 test('διαφορετικό κουτί στα δύο init (ίδια ποσότητα) → «Έλεγξε»', () => {
