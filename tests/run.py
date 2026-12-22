@@ -10142,6 +10142,30 @@ with sync_playwright() as p:
         pg.evaluate(_w7TILE,'Βροχή|Rain'); pg.evaluate(_w7TILE,'Ρεύματα|Currents'); u60=pg.evaluate(_w7GO,60); u80=pg.evaluate(_w7GO,80)
         check('m-wx-7days-2 (%s %d): Ρεύματα: μέρα 3 κανονικά βέλη· μέρα 4 όλα διακεκομμένα με «?»· χωρίς σφάλμα'%(_w7lg,_w7vw), u60 and u80 and u60['cur']>0 and u60['curq']==0 and u80['cur']>0 and u80['curq']==u80['cur'] and not pg._errs, [u60 and (u60['cur'],u60['curq']),u80 and (u80['cur'],u80['curq']),pg._errs])
         c.close()
+
+    print('# m-tk-stock-b')
+    # m-tk-stock-b (Εξοπλισμός, 22/12/2026 · ChatGPT γύρος 4 P1): put() από την οθόνη, αλλαγή κουτιού εκτός φόρμας, «χωρίς μέτρηση» και ξανά ποσότητα
+    _skTK=json.dumps([{'id':'L1','type':'lure','kind':'jig','name':'Jig 40 Pink','qty':6,'boxId':'jig','box':'Jigging','_u':1},{'id':'L2','type':'lure','kind':'jig','name':'Jig 60 Blue','qty':3,'boxId':'jig','box':'Jigging','_u':1},{'id':'L3','type':'lure','kind':'jig','name':'Jig 80','qty':2,'boxId':'jig','box':'Jigging','_u':1}])
+    for _sklg,_skvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_sklg); c.add_init_script("if(!sessionStorage.__sk){sessionStorage.__sk=1;localStorage.setItem('alkyon-tackle',%s);}"%json.dumps(_skTK)); pg=page(c)
+        if _skvw!=390: pg.set_viewport_size({'width':_skvw,'height':780})
+        pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=id=>AK.store.get('tackle',id), K=AK.tkStock, o={};
+          K.adj(G('L1'),-1); await W(50); const a=G('L1'); o.a=[a.qty,a.qtyV];
+          AK.tkPut(Object.assign({},a,{qty:9,qtyV:9,name:'Jig 40 Pink X'})); await W(50); o.put=[G('L1').qty,G('L1').name,K.state(G('L1')).total];
+          AK.tkPut(Object.assign({},G('L3'),{qty:7})); await W(50); o.noev=G('L3').qty;
+          const old=Object.assign({},G('L1')); AK.store.save('tackle',Object.assign({},old,{boxId:'troll',box:'Συρτή'})); const ids=AK.tkBoxMoves([[old,G('L1')]]); await W(50); const nz=x=>JSON.stringify(Object.fromEntries(Object.entries(x).filter(e=>e[1]))); o.mv=[ids.length,nz(K.state(G('L1')).box),G('L1').qty];
+          ids.forEach(i=>K.undo(i)); await W(50); o.mvU=nz(K.state(G('L1')).box);
+          K.adj(G('L2'),-1); await W(50); AK.tackleEdit('L2'); await W(700); let q=[...top().querySelectorAll('input[type=number]')].find(x=>x.closest('.fld')&&/Ποσότητα|Quantity/.test(x.closest('.fld').textContent)); q.value=''; q.dispatchEvent(new Event('input',{bubbles:true}));
+          [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); o.off=[G('L2').qty===undefined,G('L2').qtyV===undefined];
+          AK.tackleEdit('L2'); await W(700); q=[...top().querySelectorAll('input[type=number]')].find(x=>x.closest('.fld')&&/Ποσότητα|Quantity/.test(x.closest('.fld').textContent)); q.value='4'; q.dispatchEvent(new Event('input',{bubbles:true}));
+          [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); await W(200); o.on=[G('L2').qty,G('L2').qtyV,K.state(G('L2')).total];
+          AK.tkImportCount('L1',11); await W(50); o.imp=[G('L1').qty,K.state(G('L1')).total]; return o; }""")
+        print('   ',_sklg,_skvw,json.dumps(r,ensure_ascii=False))
+        check('m-tk-stock-b (%s %d): αντίγραφο της οθόνης δεν γράφει ποσότητα σε κομμάτι με γεγονότα (5)· χωρίς γεγονότα γράφει (7)'%(_sklg,_skvw), r['a']==[5,5] and r['put']==[5,'Jig 40 Pink X',5] and r['noev']==7, r)
+        check('m-tk-stock-b (%s %d): αλλαγή κουτιού εκτός φόρμας → mv όλης της ποσότητας· Αναίρεση γυρίζει'%(_sklg,_skvw), r['mv'][0]==1 and r['mv'][1]=='{"troll":5}' and r['mv'][2]==5 and r['mvU']=='{"jig":5}', r)
+        check('m-tk-stock-b (%s %d): άδειο πεδίο = χωρίς μέτρηση· ξανά 4 → 4 (όχι διαφορά από τα παλιά γεγονότα)· εισαγωγή αρχείου = μέτρηση'%(_sklg,_skvw), r['off']==[True,True] and r['on']==[4,4,4] and r['imp']==[11,11] and not pg._errs, [r,pg._errs])
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

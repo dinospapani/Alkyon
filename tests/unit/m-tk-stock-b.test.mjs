@@ -264,5 +264,13 @@ test('agent P1β/P2: put() δεν γράφει την ποσότητα της ο
   const v = SRC('v4/tackle-view.js');
   assert.match(v, /function put\(o,opt\)\{ var SK=[^\n]*o\.qtyT===c\.qtyT&&\+o\.qty===\+o\.qtyV/);
   assert.match(v, /B\.tkStock\.move\(x,b\.k,'-',Lb\.box\[b\.k\]\)/);
-  assert.match(v, /mvU\.forEach\(function\(i\)\{ B\.tkStock\.undo\(i\); \}\)/);
+  assert.match(v, /fn:function\(\)\{ undoDiff\(pairs\)\(\); undoMoves\(mvU\);/);
+});
+
+test('ChatGPT γύρος 4: διαγραφή κουτιού σταματά αν αποτύχει μετακίνηση· εισαγωγή αρχείου γράφει μέτρηση· Οργάνωσε / Επιλογή → boxMoves', () => {
+  const v = SRC('v4/tackle-view.js');
+  assert.match(v, /if\(mvF\)\{ undoMoves\(mvU\); sh3\.close\(\);/);
+  assert.match(v, /if\(put\(it\)&&dif\) importCount\(it\.id,\+it\.qty\)/);
+  assert.equal((v.match(/var mvI=boxMoves\(pairs\)/g) || []).length, 2);
+  assert.match(v, /qOff=skOn&&String\(qt\.value\)\.trim\(\)===''/);
 });
