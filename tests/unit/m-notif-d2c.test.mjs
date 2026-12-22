@@ -120,7 +120,7 @@ test('«My location» gets its own limits, kept on the device inside alkyon-noti
 test('the button says «Limits», marks a shore limit, and a line under the title says what it does', () => {
   /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-ux1 (Dinos 22/12 16:54): η γραμμή ορίων είναι πλέον κάτω από κάθε τοποθεσία, με τα όρια γραμμένα και «Αλλαγή ›»· το όριο στεριάς φαίνεται με την τιμή του */
   assert.match(av, /T\('Δικά της όρια','Custom limits'\):T\('Γενικά όρια','Default limits'\)/); assert.match(av, /T\('Αλλαγή ›','Edit ›'\)/);
-  assert.match(av, /T\('Από στεριά: έως ','Offshore wind: up to '\)\+wtx\(own\.off\)/);
+  assert.match(av, /T\('Από στεριά: έως ','Wind from land: up to '\)\+wtx\(own\.off\)/);
   assert.match(av, /gdmplh/); assert.match(av, /τι ισχύει όταν φυσά από στεριά/); assert.match(av, /when the wind blows from land out to sea/);
   assert.doesNotMatch(av.slice(av.indexOf('gdmplh'), av.indexOf('gdmplh') + 400), /ασφαλ|\bsafe/i);
 });

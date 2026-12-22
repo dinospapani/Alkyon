@@ -48,6 +48,9 @@ test('server «good sea»: with ns the hours before sunrise and after sunset are
   const g3 = PF.goodCfg({ gd: { m: 'sea', hs: 0, he: 24, n: 3 } });
   assert.deepEqual((() => { const r = PF.seaWindow(de, g3, T0, {}); return [r.s, r.e]; })(), [15, 23]);
   assert.equal(PF.seaWindow(de, g3, T0, { nl: PF.nightLims(base) }), null, 'only 15:00 and 16:00 are left: fewer than the 3 hours asked, so no message');
+  /* ακριβώς στο όριο: η ώρα 06 (μέσο 06:30) είναι μέρα με ανατολή 06:20 και νύχτα με ανατολή 06:31· η ώρα 16 (16:30) μέρα με δύση 16:45, νύχτα με δύση 16:29 */
+  const edge = (rise, set) => { const r = PF.seaWindow(Object.assign(DAY(hr => ({ wind: 17 })), { rise, set }), g3, T0, { nl: PF.nightLims(base) }); return [r.s, r.e]; };
+  assert.deepEqual(edge(390, 990), [6, 16], 'the middle of the hour exactly at sunrise / sunset counts as day'); assert.deepEqual(edge(391, 989), [7, 15]);
   /* χωρίς ανατολή / δύση δεν ξέρει ποια ώρα είναι νύχτα: δεν κόβει τίποτα (όπως η Πρόγνωση) */
   const dn = Object.assign(DAY(hr => ({ wind: 17 })), { rise: null, set: null }); assert.deepEqual((() => { const r = PF.seaWindow(dn, g3, T0, { nl: PF.nightLims(base) }); return [r.s, r.e]; })(), [0, 23]);
 });
@@ -65,7 +68,7 @@ test('night limits together with a place: its own limits are the base, and the w
 
 test('the app sends ns with «My good day» only when the night switch is on, re-sends when it changes, and the preview uses the same rule', () => {
   assert.match(av, /function gdSend\(\)\{ var g=gdCfg\(\); try\{ if\(B\.nightStrict&&B\.nightStrict\(\)\) g\.ns=1; \}catch\(e\)\{\} return g; \}/);
-  assert.match(av, /gd:gdSend\(\)/); assert.match(av, /p\.gd=gdSend\(\)/); assert.match(av, /\}\),gdSend\(\),mornV\(n\)\]\); \}/, 'part of the signature, so a change is pushed');
+  assert.match(av, /gd:gdSend\(\)/); assert.match(av, /p\.gd=gdSend\(\)/); assert.match(av, /\}\),gdSend\(\),mornV\(n\),[^\]]*ls\.get\('alkyon-limits',null\)\]\); \}/, 'ns and the general limits are part of the signature, so a change is pushed');
   assert.match(av, /window\.addEventListener\('alkyon-limits',function\(\)\{/); assert.match(av, /PF\.goodCfg\(\{gd:gdSend\(\)\}\)/);
   assert.match(av, /nl:\(GD\.ns&&PF\.nightLims\)\?PF\.nightLims\(Object\.assign\(\{\},pvBase\(\),PF\.placeLim\(x\.p\)\|\|\{\}\)\):null/);
   assert.doesNotMatch(av, /ls\.set\('alkyon-gd',[^)]*ns/, 'ns is never stored inside «My good day»: it follows the limits card');
@@ -119,8 +122,34 @@ test('at night the stricter limits count, hour by hour; the message never says �
   W = seaWorld({ trip: true, night: true }); W.w.__wxCheck(fc({ wind: 22, gust: 26, wave: 0.5 }, { base: 18 })); assert.equal(W.sent.length, 0, 'the same wind in daylight is inside the limits');
   for (const o of [{ trip: true, night: true }, { trip: true, snap: { id: 'v', limits: { wind: 10, gust: 15, wave: 0.5 } } }]) { W = seaWorld(o); W.w.__wxCheck(fc({ wind: 40, gust: 50, wave: 2 }, { now: 17 }));
     assert.equal(W.sent.length, 1); assert.doesNotMatch(W.sent[0].t + ' ' + W.sent[0].b, /ασφαλ|safe/i); assert.match(W.sent[0].b, /Η απόφαση είναι πάντα δική σου\./); }
-  const a = st.indexOf('function wxCheck'), b = st.indexOf('setTimeout(wxTick,9000);'); assert.doesNotMatch(st.slice(st.indexOf('function wxOn'), b).replace(/\/\*[\s\S]*?\*\//g, ''), /ασφαλ|[Ss]afety|is safe|\bsafe\b(?!\))/, 'no «safe» wording in the weather alert');
+  const a = st.indexOf('function wxCheck'), b = st.indexOf('setTimeout(wxTick,9000);'); assert.doesNotMatch(st.slice(st.indexOf('function wxOn'), b).replace(/\/\*[\s\S]*?\*\//g, ''), /ασφαλ|[Ss]afety|is safe|(?<!\.)\bsafe\b/, 'no «safe» wording in the weather alert');
   assert.ok(a > 0);
+});
+
+test('never weaker than before (ChatGPT P1.1): a boat looser than the general limits does not silence the warning; after the trip ends the general limits count again', () => {
+  /* γενικό 18, σκάφος 26, τώρα 20 kn, πρόγνωση 22 kn (αύξηση 2): πριν προειδοποιούσε (22 > 18) */
+  const f = () => fc({ wind: 22, gust: 20, wave: 0.4 }, { base: 20 }), gen = { wind: 18, gust: 28, wave: 1.0 }, loose = { id: 'v', limits: { wind: 26, gust: 40, wave: 1.5 } };
+  let W = seaWorld({ trip: true, gen }); W.w.__wxCheck(f()); assert.equal(W.sent.length, 1, 'general limits alone: warned');
+  W = seaWorld({ trip: true, gen, snap: loose }); W.w.__wxCheck(f()); assert.equal(W.sent.length, 1, 'looser boat: still warned (the stricter of the two, limit by limit)');
+  assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 18, gust: 28, wave: 1.0 });
+  W = seaWorld({ trip: true, gen: { wind: 26, gust: 22, wave: 1.2 }, snap: { id: 'v', limits: { wind: 18, gust: 30, wave: 0.8 } } }); assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 18, gust: 22, wave: 0.8 }, 'mixed: each limit on its own');
+  /* τέλος εξόδου: το tripSnap επιστρέφει null (μόνο ενεργή έξοδος) → μόνο τα γενικά, και το μήνυμα δεν λέει «της εξόδου» */
+  W = seaWorld({ gen: { wind: 26, gust: 40, wave: 1.2 } }); assert.equal(W.B.wxAlerts.lims().trip, false); assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 26, gust: 40, wave: 1.2 });
+  assert.match(rd('v4/vessels.js'), /function tripSnap\(\)\{ try\{ var s=ls\.get\('alkyon-safe',null\); if\(s&&s\.active&&s\.vesselSnap/, 'the snapshot exists only while a trip is active');
+});
+
+test('the «good window» message never replaces or contradicts a warning (ChatGPT P1.2): own tag, not in the same run as a warning, and its hours are checked with the limits that apply', () => {
+  assert.match(st, /tag:tag\|\|'alkyon-sea'/); assert.match(st, /':00\)','alkyon-win'\); \}/, 'its own notification tag');
+  /* προειδοποίηση και καλή ώρα μαζί: φεύγει μόνο η προειδοποίηση, και η καλή ώρα δεν «ξοδεύεται» */
+  let W = seaWorld({ trip: true }); W.w.__wxCheck(fc({ wind: 40, gust: 50, wave: 1 }, { win: { s: 11, e: 13 } })); assert.equal(W.sent.length, 1); assert.match(W.sent[0].t, /^⚠/); assert.ok(!Object.keys(W.store['alkyon-wxa-sent'] || {}).some(k => /^win/.test(k)), 'once() for the window is not consumed');
+  /* οι επόμενες ώρες περνούν όρια αλλά η προειδοποίηση είναι κλειστή: ούτε τότε «καλή ώρα» */
+  W = seaWorld({ ls: { 'alkyon-wxal': false, 'alkyon-wxwin': true } }); W.w.__wxCheck(fc({ wind: 30, gust: 30, wave: 0.5 }, { win: { s: 11, e: 13 } })); assert.equal(W.sent.length, 0);
+  /* διάστημα που ξεκινά νύχτα (05:00–07:00, ανατολή 06:20) με 22 kn: μέσα στο γενικό 26, έξω από το νυχτερινό 20 → όχι μήνυμα με ανοιχτά νυχτερινά, μήνυμα χωρίς αυτά */
+  const dawn = () => { const f = fc({}, { now: 4, base: 22, win: { s: 5, e: 7 } }); f.nowLocal = '2026-11-09T04:10'; return f; };
+  W = seaWorld({ night: true }); W.w.__wxCheck(dawn()); assert.equal(W.sent.filter(m => /καλή ώρα/.test(m.t)).length, 0, 'night limits on: no «good window» for hours outside them');
+  W = seaWorld({}); W.w.__wxCheck(dawn()); assert.equal(W.sent.filter(m => /καλή ώρα/.test(m.t)).length, 1, 'night limits off: as before');
+  /* τίτλος και σώμα μιλούν για την ίδια ώρα */
+  W = seaWorld({ trip: true }); const f2 = fc({ wind: 30, gust: 34, wave: 0.5 }, { base: 25 }); f2.days[0].hours[13].wind = 45; W.w.__wxCheck(f2); assert.match(W.sent[0].t, /45 kn γύρω στις 13:00/); assert.match(W.sent[0].b, /^Άνεμος 45 kn.*γύρω στις 13:00\./);
 });
 
 /* ---------- 4) κάρτα ορίων ---------- */
@@ -129,7 +158,8 @@ test('limits card: new title and wording without «safe»; «Apply» on a sugges
   const card = ex.slice(ex.indexOf('B.limitsCard=function'), ex.indexOf('/* ---------- απαγορευμένες περιοχές'));
   assert.doesNotMatch(card.replace(/\/\*[\s\S]*?\*\//g, ''), /ασφαλής|ασφαλές|Όρια ασφαλείας|Safety limits|considered safe/);
   assert.match(card, /εμφανίζεται ως «Εκτός των ορίων σου»/); assert.match(card, /marked as “Outside your limits”/);
-  assert.equal(card.split('askLimits(').length - 1, 2, 'both suggestions ask first'); assert.doesNotMatch(card, /text:T\('Εφαρμογή','Apply'\),onclick:function\(\)\{ setL\(/, 'no suggestion changes the limits directly');
+  assert.equal(card.split('askLimits(').length - 1, 2, 'both suggestions ask first'); assert.equal(card.split("T('Δες αλλαγές ›','See changes ›')").length - 1, 2, 'the button says what it does: it shows the changes, it does not apply them');
+  assert.match(card, /if\(card\.closest&&card\.closest\('\.sheet'\)\) h2c\.hidden=true;/, 'inside a sheet with its own title there is no second heading'); assert.doesNotMatch(card, /text:T\('Εφαρμογή','Apply'\)/, 'no suggestion changes the limits directly');
   /* ο πραγματικός κώδικας της ερώτησης */
   const a = ex.indexOf('function ownPlaces()'), b = ex.indexOf('B.limitsAsk=askLimits;'); assert.ok(a > 0 && b > a);
   const run = (places, gps) => { let sheet = null, closed = 0; const el = (tag, p, ...kids) => ({ tag, p: p || {}, kids: kids.filter(k => k !== '' && k != null) });
@@ -164,10 +194,10 @@ test('page: places come first, under the main switch, each with a full-width lim
 });
 
 test('page: with the switch on but notifications blocked on the phone it does not say «Active»; and «Weather while fishing» has two switches', () => {
-  assert.match(av, /if\(perm==='denied'&&n\.on\)\{ stEl\.hidden=true; c\.append\(h\('div',\{class:'alblk',role:'status'\}/);
+  assert.match(av, /if\(perm==='denied'&&n\.on\)\{ stEl\.hidden=true; c\.append\(h\('div',\{class:'alblk'\}/);
   assert.match(av, /T\('Οι ειδοποιήσεις είναι μπλοκαρισμένες','Notifications are blocked'\)/); assert.match(av, /B\.permSheet\('notif'\)/);
   assert.doesNotMatch(av, /Ο browser έχει μπλοκάρει τις ειδοποιήσεις για το Alkyon\./);
-  assert.match(av, /B\.wxAlerts\.winSet\(ev\.target\.checked\)/); assert.match(av, /T\('Προειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα','Warn me when winds or waves pick up'\)/);
+  assert.match(av, /B\.wxAlerts\.winSet\(ev\.target\.checked\)/); assert.doesNotMatch(av.slice(av.indexOf("class:'card wxalc'"), av.indexOf('function wspBox()')), /στο παρασκήνιο κατά την έξοδο|in the background during a trip/, 'no promise the code does not keep: the check runs only while the app is on screen'); assert.match(av, /Μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη\./); assert.match(av, /T\('Προειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα','Warn me when winds or waves pick up'\)/);
   assert.match(av, /T\('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing period'\)/);
   assert.doesNotMatch(av, /Ειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα, και πριν από καλή ώρα ψαρέματος/, 'the single switch is gone');
 });
