@@ -280,9 +280,16 @@ function onAct(){ var now=Date.now(), was=lastAct; lastAct=now; var s=load(); if
        χωρίς μήνυμα στην επαφή), μόνο αν είναι ακόμα «active». Έξοδοι άλλης συσκευής του ίδιου λογαριασμού δεν αγγίζονται. */
 var PEND='alkyon-trip-pend';
 function pendAdd(id){ if(!id) return; var a=ls.get(PEND,[])||[]; if(a.indexOf(id)<0){ a.push(id); ls.set(PEND,a.slice(-20)); } }
+/* m-safety-end2 (22/12/2026, Dinos 11:07 «Ναι»): πριν το PATCH είχε όρο status=eq.active και μετρούσε ως επιτυχία και τις 0 γραμμές· έξοδος που ο server είχε
+   ήδη κάνει «alerted» δεν έκλεινε ποτέ και έβγαινε από την ουρά. Τώρα: (1) alerted → done ΜΕ μήνυμα «επέστρεψε» στην επαφή (είχε ειδοποιηθεί)·
+   (2) active → done σιωπηλά, όπως πριν· (3) ΑΝΑΓΝΩΣΗ της γραμμής: βγαίνει από την ουρά μόνο αν δεν υπάρχει ή δεν είναι πια active / alerted. */
+function pendOne(cl,id){ var q='safety_trips?id=eq.'+encodeURIComponent(id), P=function(cond,body){ return cl.rest(q+cond,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(body)}); };
+  return P('&status=eq.alerted',{status:'done'}).then(function(){ return P('&status=eq.active',{status:'done',done_sent:true}); })
+    .then(function(){ return cl.rest(q+'&select=status'); }).then(function(r){ return r&&r.json?r.json():null; })
+    .then(function(rows){ if(!Array.isArray(rows)) return null; var st=rows[0]&&rows[0].status; return (!rows.length||(st!=='active'&&st!=='alerted'))?id:null; })
+    .catch(function(){ return null; }); }
 function pendFlush(){ var cl=Cl(), a=ls.get(PEND,[])||[]; if(!cl||!a.length||navigator.onLine===false) return Promise.resolve();
-  return Promise.all(a.map(function(id){ return cl.rest('safety_trips?id=eq.'+encodeURIComponent(id)+'&status=eq.active',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'done',done_sent:true})})
-    .then(function(r){ if(r&&r.ok===false) return null; return id; }).catch(function(){ return null; }); }))
+  return Promise.all(a.map(function(id){ return pendOne(cl,id); }))
     .then(function(ok){ var left=(ls.get(PEND,[])||[]).filter(function(id){ return ok.indexOf(id)<0; }); ls.set(PEND,left); }); }
 function retryEnd(){ try{ var s=load(), p=[]; if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) p.push(pushTrip()); p.push(pendFlush()); return Promise.all(p).then(endPaint,endPaint); }catch(e){ return Promise.resolve(); } }
 /* m-safety-1 γ (22/12/2026, ChatGPT P2 + συμβάν trip-mxvdp8od): όσο ο server δεν έχει μάθει ότι μια έξοδος τελείωσε, μένει ΜΟΝΙΜΗ ένδειξη (και μετά από επανεκκίνηση),

@@ -119,7 +119,7 @@ test('Γ: the preview uses the same rule as the alerts (PF.seaDays), and the scr
     assert.deepEqual(pv, plain(want)); assert.ok(pv.length >= 1 && pv.every(x => x.win.e - x.win.s + 1 >= 3));
     assert.deepEqual(plain(S.PF.seaDays(fc, S.PF.goodCfg({ gd: { m: 'sea', n: 3, x: [pv[0].date] } }), false)).map(x => x.date), pv.slice(1).map(x => x.date), 'a day you are not free leaves the preview'); }
   const av = rd('v4/alerts-view.js');
-  assert.match(av, /PF\.getForecast\(p\.lat,p\.lon,undefined,\{days:7,sp:sp,prof:B\.prof\(\),limits:lim,local:false\}\)/); assert.match(av, /PF\.seaDays\(fc,GD,lake\)/); assert.match(av, /d\.date>=far&&\(!E\|\|\(E\[d\.date\]&&E\[d\.date\]\.bad\)\)/, 'same model-agreement filter; unknown agreement keeps far days out');
+  assert.match(av, /PF\.getForecast\(p\.lat,p\.lon,undefined,\{days:7,sp:sp,prof:B\.prof\(\),limits:lim,local:false\}\)/); assert.match(av, /PF\.seaDays\(fc,GD,\{lake:lake,/); /* m-notif-d2b: + προφίλ, όρια τοποθεσίας, θολό νερό */ assert.match(av, /d\.date>=far&&\(!E\|\|\(E\[d\.date\]&&E\[d\.date\]\.bad\)\)/, 'same model-agreement filter; unknown agreement keeps far days out');
   assert.match(av, /morning:mornV\(n\)/); assert.match(av, /p\.morning=mornV\(n\);/);
   assert.match(rd('v4/app.css'), /\.gdm \.gdmpv\{/);
 });

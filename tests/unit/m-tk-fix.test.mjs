@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './harness.mjs';
+import { ROOT, FakeServer, device } from './harness.mjs';
 const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const V = SRC('v4/tackle-view.js'), C = SRC('v4/tackle-core.js'), CSS = SRC('v4/log.css'), ST = SRC('v4/store.js');
 const fnSrc = (s, name) => { const i = s.indexOf('function ' + name + '('); assert.ok(i >= 0, name); let d = 0, j = s.indexOf('{', i); for (; j < s.length; j++) { if (s[j] === '{') d++; else if (s[j] === '}' && --d === 0) break; } return s.slice(i, j + 1); };
@@ -144,26 +144,23 @@ test('m-tk-fix 10: shopping list and tackle units in the backup (SETK) — never
 });
 
 test('m-tk-fix 11 (T4): bags keep box names; deleting a box removes it from bags (with Undo); no raw «c:…» label', () => {
-  const ls = { v: {}, get(k, d) { return k in this.v ? JSON.parse(this.v[k]) : d; }, set(k, x) { this.v[k] = JSON.stringify(x); return true; } };
-  const B = {};
-  const body = ['bagsGet', 'bagsSet', 'bagBoxName', 'bagNm', 'bxName', 'bxLabel'].map(n => fnSrc(C, n)).join('\n');
-  const lb = /B\.lureBags=\{[\s\S]*?\n  has:function/.exec(C)[0].replace(/\n  has:function$/, ' has:function(){ return false; }};');
-  Function('ls', 'B', 'T', 'bxKey', 'BOXD', body + '\n' + lb + '\nB._label=bxLabel;')(ls, B, (a) => a, () => '', [['jig', 'Jigging']]);
+  /* δηλωμένη αλλαγή (m-tk-stock-a, 22/12): οι τσάντες ζουν πλέον σε εγγραφές stock· ίδιοι έλεγχοι, με τα πραγματικά store.js + tackle-core.js */
+  const d = device(new FakeServer()); d.load('v4/tackle-core.js'); const B = d.ctx.AK, J = x => JSON.parse(JSON.stringify(x));
   B.lureBags.save({ n: 'Βάρκα', boxes: ['jig', 'c:mj1abc23', 'c:παλιό'], nm: { 'c:mj1abc23': 'Βαθιά Λάτσι', jig: 'Jigging' } });
   let g = B.lureBags.list()[0];
-  assert.deepEqual(g.nm, { 'c:mj1abc23': 'Βαθιά Λάτσι' }, 'only own boxes are named');
-  assert.equal(B._label('c:mj1abc23'), 'Βαθιά Λάτσι', 'an emptied box keeps its name');
-  assert.equal(B._label('c:zz9yy8xx'), 'Κουτί', 'unknown generated key → «Box», not «zz9yy8xx»');
-  assert.equal(B._label('c:παλιό'), 'παλιό');
-  assert.equal(B._label('c:jigs2024'), 'jigs2024', 'a legacy name-derived key is not mistaken for a generated one');
+  assert.deepEqual(J(g.nm), { 'c:mj1abc23': 'Βαθιά Λάτσι' }, 'only own boxes are named');
+  assert.equal(B.lureBox.label('c:mj1abc23'), 'Βαθιά Λάτσι', 'an emptied box keeps its name');
+  assert.equal(B.lureBox.label('c:zz9yy8xx'), 'Κουτί', 'unknown generated key → «Box», not «zz9yy8xx»');
+  assert.equal(B.lureBox.label('c:παλιό'), 'παλιό');
+  assert.equal(B.lureBox.label('c:jigs2024'), 'jigs2024', 'a legacy name-derived key is not mistaken for a generated one');
   const undo = B.lureBags.dropBox('c:mj1abc23');
   g = B.lureBags.list()[0];
-  assert.deepEqual([g.boxes, g.nm], [['jig', 'c:παλιό'], undefined]);
+  assert.deepEqual([J(g.boxes), g.nm], [['jig', 'c:παλιό'], undefined]);
   undo();
   g = B.lureBags.list()[0];
-  assert.deepEqual([g.boxes, g.nm], [['jig', 'c:mj1abc23', 'c:παλιό'], { 'c:mj1abc23': 'Βαθιά Λάτσι' }]);
+  assert.deepEqual(J([g.boxes, g.nm]), [['jig', 'c:mj1abc23', 'c:παλιό'], { 'c:mj1abc23': 'Βαθιά Λάτσι' }]);
   assert.equal(B.lureBags.dropBox('nope'), null);
   assert.match(V, /var bagUndo=B\.lureBags\.dropBox\(b\.k\);/);
-  assert.match(V, /LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf\}\)/);
+  assert.match(V, /var svR=LG\.save\(\{id:g&&g\.id,n:n,boxes:ks,nm:nmOf,boxes0:g\?g\.boxes\.slice\(\):undefined,n0:g\?g\.n:undefined\}\); if\(svR==='gone'\)\{/); // δηλωμένη (m-tk-stock-a): + boxes0 / n0
   assert.match(V, /if\(n0&&n0!==T\('Κουτί','Box'\)\) nmOf\[b\.k\]=n0;/, 'the generic «Box» label is never stored as a name');
 });
