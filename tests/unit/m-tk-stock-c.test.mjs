@@ -193,3 +193,22 @@ test('19 · οθόνη: φύλλο αγοράς ελέγχει ξανά τη γ�
   assert.match(V, /var g1=B\.tkShop\.find\(g\.id\); if\(!g1\|\|g1\.closed\|\|g1\.pend\.length\|\|g1\.bought!==g\.bought\)/);
   assert.match(V, /B\.tkShop\.resolve\(g\.id,true,a\.id,b\.id\)/); assert.match(V, /B\.tkShop\.resolve\(g\.id,false,a\.id,b\.id\)/);
 });
+
+test('20 · «μία» σε δύο κουτιά: «Έλεγξε» κρίνεται από το αν η μέτρηση ήξερε την απάντηση (όχι από την ώρα)· νέα μέτρηση την κρατά στο seen', () => {
+  const a = phone(new FakeServer()), id = lure(a, 0), x = it(a, id);
+  const ev = [{ id: 'init-1', t: 'adj', k: 'init', tk: id, box: 'X', n: 0, at: 1 }, { id: 'ba', t: 'adj', k: 'd', why: 'buy', tk: id, box: 'X', n: 5, at: 2 }, { id: 'bb', t: 'adj', k: 'd', why: 'buy', tk: id, box: 'Y', n: 5, at: 3 },
+    { id: 'rev-ba', t: 'adj', k: 'rev', tk: id, of: 'ba', pair: 'bb', at: 4 }, { id: 'c1', t: 'adj', k: 'cnt', tk: id, box: 'X', n: 5, seen: ['init-1', 'ba'], at: 99 }];
+  assert.ok(a.K.ledger(x, ev).chk.X, 'μέτρηση μετά (ώρα) αλλά χωρίς να ξέρει την απάντηση → «Έλεγξε»');
+  ev.push({ id: 'c2', t: 'adj', k: 'cnt', tk: id, box: 'X', n: 0, seen: ['init-1', 'ba', 'c1', 'rev-ba'], at: 100 });
+  assert.ok(!a.K.ledger(x, ev).chk.X, 'μέτρηση που ήξερε την απάντηση → τέλος');
+  assert.match(SRC('v4/tackle-core.js'), /touches\(e,b\)\|\|e\.k==='rev'&&e\.pair/, 'η μέτρηση γράφει στο seen και τις απαντήσεις');
+});
+
+test('21 · resolve με ζεύγος που δεν εκκρεμεί πια → false· γραμμή-«φάντασμα» δεν μπαίνει στο παλιό κλειδί / αντίγραφο', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 3 }); await both(a, b);
+  a.SH.buy(s, 3, 'jig'); b.SH.buy(s, 3, 'jig'); a.SH.clearDone(); await both(a, b);
+  const g = a.SH.lines().find(x => x.pend.length); assert.ok(/^v-/.test(g.id));
+  assert.ok(!a.ls.get('alkyon-tk-shop', []).some(x => /^v-/.test(x.id)), 'όχι στο παλιό κλειδί');
+  assert.equal(a.SH.resolve(g.id, true, 'nope', 'nope2'), false);
+  const p = g.pend[0]; assert.equal(a.SH.resolve(g.id, true, p[0].id, p[1].id), true);
+});
