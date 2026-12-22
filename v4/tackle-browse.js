@@ -155,7 +155,7 @@ function cz(x){ return low(x).replace(/[\s\-–.'’·_\/]+/g,''); }
 var KW={jig:'jig τζιγκ μεταλλικο metal',slow:'slow pitch jig τζιγκ',micro:'micro casting jig τζιγκ',minnow:'minnow μινοου',popper:'popper επιφανειας surface',pencil:'pencil stickbait επιφανειας',crank:'crank crankbait',jerk:'jerk jerkbait',
   soft:'σιλικονη soft plastic',head:'ζοκα jig head μολυβοκεφαλη',spoon:'κουταλι κουταλακι spoon',egi:'καλαμαριερα σουπιοκαλαμαριερα καλαμαρι egi squid',octo:'χταποδιερα octopus',tai:'tai rubber tenya',inch:'inchiku',
   troll:'πλανο συρτης trolling plug',trsq:'σουπια καλαμαρι συρτης squid καλαμαριερα',skirt:'χταποδακι skirt συρτη',vib:'vib vibration',spin:'spinner'};
-var SYN={'γιαμασιτα':'yamashita','νταιβα':'daiwa','νταιουα':'daiwa','σιμανο':'shimano','sg':'savagegear','σαβατζ':'savagegear','ραπαλα':'rapala','yozuri':'yozuri','zman':'zman','πλανο':'πλανο'};
+var SYN={'γιαμασιτα':'yamashita','νταιβα':'daiwa','νταιουα':'daiwa','σιμανο':'shimano','sg':'savagegear','σαβατζ':'savagegear','ραπαλα':'rapala','yozuri':'yozuri','zman':'zman','πλανο':'πλανο','σαλαγκια':'treble','σαλαγκιες':'treble','σαλαγκιεσ':'treble','τριπλο':'treble'}; /* m-tk-sinker: σαλαγκιά = τριπλό αγκίστρι */
 var NUMU=/^(\d+(?:[.,]\d+)?)(g|gr|grs|γρ|γραμ\S*|mm|cm|oz)\.?$/i;
 function parseQ(q,type){ var raw=String(q||'').trim().split(/\s+/).filter(Boolean), t=[], out={txt:[],w:null,se:null,l:null,bare:[],hk:[]};
   for(var i=0;i<raw.length;i++){ var a=raw[i], n=raw[i+1]; if(/^\d+(?:[.,]\d+)?$/.test(a)&&n&&/^(g|gr|grs|γρ|γραμ\S*|mm|cm|oz)$/i.test(n)){ t.push(a+n); i++; } else t.push(a); }
