@@ -60,6 +60,9 @@ test('«✓ … ως …»: στις μέρες 5–7 λέει ΤΙ κρίθηκ
   const SD = {}; SD[B.wxUnc.dayKey(NOW + 100 * HR)] = 1;
   assert.match(B.okUntil(lv, NOW + 40 * HR, SD), /^✓ Άνεμος, ριπές και κύμα μέσα στα όριά σου ως D110h · ενδεικτικό · ⚡ πιθανές καταιγίδες D\d+$/);
   assert.equal(load(true).okUntil(lv, NOW + 40 * HR), '✓ Wind, gusts and waves within your limits until D110h · indicative');
+  /* ChatGPT γύρος 2, P2.3: επιλεγμένη ώρα στη μέρα 4, το πράσινο διάστημα τελειώνει στη μέρα 5, πιθανή καταιγίδα ανάμεσα */
+  const lv3 = {}; for (let h = 80; h < 130; h++) lv3[NOW + h * HR] = h < 108 ? 0 : 2; const SD3 = {}; SD3[B.wxUnc.dayKey(NOW + 103 * HR)] = 1;
+  assert.match(B.okUntil(lv3, NOW + 90 * HR, SD3), /^✓ Άνεμος, ριπές και κύμα μέσα στα όριά σου ως D108h · ενδεικτικό · ⚡ πιθανές καταιγίδες D\d+$/);
   const lv2 = {}; for (let h = 0; h < 200; h++) lv2[NOW + h * HR] = h < 168 ? 0 : undefined; delete lv2[NOW + 170 * HR];
   assert.ok(!/D1[7-9]\dh/.test(B.okUntil(lv2, NOW)), 'ποτέ ώρα μετά το +168 h');
 });
