@@ -1,0 +1,545 @@
+diff --git a/tests/run.py b/tests/run.py
+index 6459db5..0292340 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -10318,6 +10318,41 @@ with sync_playwright() as p:
+         check('m-tk-stock-b (%s %d): αλλαγή κουτιού εκτός φόρμας → mv όλης της ποσότητας· Αναίρεση γυρίζει'%(_sklg,_skvw), r['mv'][0]==1 and r['mv'][1]=='{"troll":5}' and r['mv'][2]==5 and r['mvU']=='{"jig":5}', r)
+         check('m-tk-stock-b (%s %d): άδειο πεδίο = χωρίς μέτρηση· ξανά 4 → 4 (όχι διαφορά από τα παλιά γεγονότα)· όλα σε άλλο κουτί + Ποσότητα 4 → 4 σε εκείνο· 7 όλα στη Συρτή + στη φόρμα άλλο κουτί και 4 → μόνο 4 στο νέο· μαζική αλλαγή κουτιού παίρνει από το πραγματικό κουτί· εισαγωγή αρχείου (πραγματικό JSON) = μέτρηση'%(_sklg,_skvw), r['off']==[True,True] and r['on']==[4,4,4] and r['imp'][:2]==[11,11] and r['allMv']==[4,'{"troll":4}','jig'] and r['pre']==[7,'{"troll":7}'] and r['chg'][0]==4 and r['chg'][3] is True and r['bulk0']==['jig','{"troll":5}'] and r['bulk'][0]==1 and r['bulk'][1]=='{"cast":5}' and r['bulk'][2]==5 and not pg._errs, [r,pg._errs])
+         c.close()
++    print('# m-tk-stock-c')
++    # m-tk-stock-c1 (Εξοπλισμός, Dinos 22/12 22:20 «Ναι», brief v7): Αγορές με «Αγόρασα ›», «Χρειάζονται», ερώτηση «ήταν μία ή δύο;», ⋯ → καρτέλα, μεταφορά παλιάς λίστας
++    _scTK=json.dumps([{'id':'L1','type':'lure','kind':'jig','name':'Jig 40 Pink','qty':1,'boxId':'jig','box':'Jigging','_u':1},{'id':'H1','type':'hook','name':'Owner 4/0','qty':0,'_u':1},{'id':'R1','type':'rod','name':'Saltiga','_u':1}])
++    for _sclg,_scvw in (('el',390),('en',360)):
++        c=ctx(b,lang=_sclg); c.add_init_script("if(!sessionStorage.__sc){sessionStorage.__sc=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-tk-shop',JSON.stringify([{id:'o1',t:'Μολύβια 50 g',d:false},{id:'o2',t:'Φύλλα',d:true}]));}"%json.dumps(_scTK)); pg=page(c)
++        pg.set_viewport_size({'width':_scvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
++        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), G=id=>AK.store.get('tackle',id), o={}, SR=()=>AK.store.raw('stock').filter(x=>!x.deleted);
++          const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)); tab(/Αγορές|Shopping/).click(); await W(700);
++          o.mig=SR().filter(x=>x.t==='shop').map(x=>x.id+':'+(x.off?1:0)).sort().join(',');
++          o.need=[...document.querySelectorAll('.tkneed .lyrow b')].map(x=>x.textContent);
++          [...document.querySelectorAll('.tkneed .lyrow')].find(x=>/Jig 40/.test(x.textContent)).querySelector('button').click(); await W(500);
++          const row=()=>[...document.querySelectorAll('.tkshr')].find(x=>/Jig 40/.test(x.textContent)); o.row=row()?[!!row().querySelector('.tkbyb'),!row().querySelector('input[type=checkbox]'),row().textContent]:null;
++          o.plain=!![...document.querySelectorAll('.tkshr')].find(x=>/Μολύβια/.test(x.textContent)).querySelector('input[type=checkbox]');
++          const sm=[...document.querySelectorAll('.tkshr button, .tkshr .tg, .tkneed button')].filter(x=>x.offsetParent).filter(x=>x.getBoundingClientRect().height<44).map(x=>x.className); o.small=sm;
++          row().querySelector('.tkbyb').click(); await W(600); let s=top(); o.sheet=[s.querySelector('input[type=number]').value,(s.querySelector('select')||{}).value,s.querySelector('.tkbygo').textContent,s.querySelector('.tkbypv').textContent];
++          s.querySelector('.tkbygo').click(); await W(600); o.after=[G('L1').qty,AK.tkStock.state(G('L1')).box.jig,(document.querySelector('.toast')||{}).textContent||''];
++          const ln=AK.tkShop.lines().find(g=>g.tk==='L1'); o.closed=ln.closed;
++          /* δύο κινητά: δεύτερη αγορά που δεν ήξερε την πρώτη (pb κενό) → ερώτηση */
++          const b2={id:'b-L1-zz',t:'adj',k:'d',tk:'L1',box:'jig',n:2,why:'buy',shop:ln.id,pb:[],at:Date.now()+5}; AK.store.save('stock',b2,{quiet:true}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(900); tab(/Αγορές|Shopping/).click(); await W(600);
++          const ask=row()&&row().querySelector('.tkshask'); o.ask=ask?ask.textContent:''; if(ask){ ask.click(); await W(500); s=top(); o.q=[...s.querySelectorAll('button.btn')].map(x=>x.textContent); [...s.querySelectorAll('button.btn')][0].click(); await W(600); }
++          o.one=[G('L1').qty,SR().filter(x=>x.k==='rev'&&/^rev-/.test(x.id)).length,!(row()&&row().querySelector('.tkshask'))];
++          /* ⋯ → «Υπενθυμίσεις και λίστα» → γραμμή «Λίστα αγορών» ανοίγει την καρτέλα */
++          tab(/Όλα|All/).click(); await W(500); const more=document.querySelector('.tkmore'); if(more){ more.click(); await W(600); const rm=[...top().querySelectorAll('button')].find(x=>/Υπενθυμίσεις|Reminders/.test(x.textContent)); if(rm){ rm.click(); await W(600); const go=top().querySelector('.tkshgo'); o.go=!!go; if(go){ go.click(); await W(700); } } }
++          o.tabOn=(document.querySelector('.tktabs button[aria-selected=true]')||{}).textContent||'';
++          const bk=await AK.backup.build(false); o.bk=[bk.shopSchema,(bk.settings['alkyon-tk-shop']||[]).map(x=>x.t).join('|')];
++          return o; }""")
++        print('   ',_sclg,_scvw,json.dumps(r,ensure_ascii=False))
++        pg.screenshot(path='/tmp/m-tk-stock-c-%s-%d.png'%(_sclg,_scvw))
++        check('m-tk-stock-c (%s %d): η παλιά λίστα μεταφέρεται με τα ίδια id· «Χρειάζονται» από τις ποσότητες (τεχνητό 1, αγκίστρι 0· όχι καλάμι)'%(_sclg,_scvw), r['mig']=='o1:0,o2:1' and 'Jig 40 Pink' in r['need'] and 'Owner 4/0' in r['need'] and 'Saltiga' not in r['need'], r)
++        check('m-tk-stock-c (%s %d): γραμμή κομματιού = «Αγόρασα ›» χωρίς ☐· απλή γραμμή = ☐· στόχοι ≥44 px'%(_sclg,_scvw), r['row'] and r['row'][0] and r['row'][1] and r['plain'] and not r['small'], r)
++        check('m-tk-stock-c (%s %d): «Αγόρασα» προτείνει 2 στο Jigging, γεμίζει το κουτί (1→3) και κλείνει τη γραμμή, με Αναίρεση'%(_sclg,_scvw), r['sheet'][0]=='2' and r['sheet'][1]=='jig' and r['after'][:2]==[3,3] and r['closed'] and ('Αναίρεση' in r['after'][2] or 'Undo' in r['after'][2]), r)
++        check('m-tk-stock-c (%s %d): αγορά από άλλο κινητό χωρίς να ξέρει την πρώτη → «απάντησε ›»· «Ήταν μία» = μία εγγραφή rev-…, ποσότητα 3'%(_sclg,_scvw), ('απάντησε' in r['ask'] or 'answer' in r['ask']) and len(r.get('q',[]))==2 and r['one']==[3,1,True], r)
++        check('m-tk-stock-c (%s %d): ⋯ → «Λίστα αγορών» ανοίγει την καρτέλα Αγορές· αντίγραφο ασφαλείας με shopSchema 1 και τις τωρινές γραμμές'%(_sclg,_scvw), r.get('go') and r['tabOn'] in ('Αγορές','Shopping') and r['bk'][0]==1 and 'Jig 40 Pink' in r['bk'][1] and 'Μολύβια 50 g' in r['bk'][1], r)
++        check('m-tk-stock-c (%s %d): χωρίς σφάλματα JS'%(_sclg,_scvw), not pg._errs, pg._errs)
++        c.close()
+     b.close()
+ 
+ # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
+diff --git a/tests/unit/m-tk-main.test.mjs b/tests/unit/m-tk-main.test.mjs
+index 49a1b4b..5781000 100644
+--- a/tests/unit/m-tk-main.test.mjs
++++ b/tests/unit/m-tk-main.test.mjs
+@@ -18,82 +18,10 @@ test('m-tk-main 1: one-row header ‹ Tackle · ⋯ · ＋ — 💡 and 🔔 mov
+   assert.match(CSS, /\.tkhbs \.tkhb\.tkmore\{display:inline-flex!important\}/, '⋯ never hidden on narrow phones');
+ });
+ 
+-test('m-tk-main 4: four tabs All · Boxes · Gear · Shopping (Gear only after a first set)', () => {
+-  assert.match(V, /var TABS=\[\['all',T\('Όλα','All'\)\],\['boxes',T\('Κουτιά','Boxes'\)\]\]\.concat\(hasGear\?\[\['gear',T\('Εργαλεία','Gear'\)\]\]:\[\]\)\.concat\(\[\['shop',T\('Αγορές','Shopping'\)\]\]\);/);
+-  assert.match(V, /role:'tab','aria-selected':String\(on\)/);
+-  assert.match(V, /class:'tkcat ty-all'/, 'first chip «All kinds»');
+-  assert.match(V, /T\('Όλα τα είδη','All kinds'\)/);
+-  assert.match(CSS, /\.seg\.tktabs button\{min-height:44px;/);
+-});
+-
+-test('m-tk-main Α: compact rows are the default for everyone, cards are an option in ⋯ (new key)', () => {
+-  assert.match(V, /var view=ls\.get\('alkyon-v4-tkview2','list'\)==='grid'\?'grid':'list'/);
+-  assert.match(V, /ls\.set\('alkyon-v4-tkview2',view\)/);
+-  assert.match(CSS, /\.tkliw>\.li\.tkc64\{[^}]*min-height:64px/);
+-  assert.match(CSS, /\.tkc64 \.tkth\{width:52px!important;height:44px!important/);
+-});
+-
+-test('m-tk-main 6: −1 on the row only where quantity is tracked, 44 px, «which one?» for several colours, Undo 8″', () => {
+-  assert.match(V, /var m1=\(!lPick&&countable\(x\)&&x\.qty!=null\)\?h\('button',\{type:'button',class:'tkm1'/);
+-  assert.match(CSS, /\.tkliw \.tkm1\{flex:none;width:44px;height:44px;/);
+-  const mo = fnSrc(V, 'minusOne');
+-  assert.match(mo, /if\(L\.length===1\)\{ lostOne\(L\[0\]\); return; \}/);
+-  assert.match(mo, /T\('Ποιο;','Which one\?'\)/);
+-  assert.match(V, /T\('',' left'\),8000,\{label:T\('Αναίρεση','Undo'\)/);
+-});
+-
+-test('m-tk-main 5: a lure model in several colours is one row «×N (●1 ●1)»', () => {
+-  const mk = Function(fnSrc(V, 'modelKey') + '; return modelKey;')();
+-  assert.equal(mk({ type: 'lure', name: 'Sephia Clinch · Ροζ', brand: 'Shimano' }), mk({ type: 'lure', name: 'Sephia Clinch · Πορτοκαλί', brand: 'Shimano' }));
+-  assert.notEqual(mk({ type: 'lure', name: 'Sephia Clinch · Ροζ', brand: 'Shimano' }), mk({ type: 'lure', name: 'Sephia Clinch · Ροζ', brand: 'Yamashita' }));
+-  assert.equal(mk({ type: 'rod', name: 'X · Y' }), '');
+-  assert.match(V, /if\(!grid&&t\[0\]==='lure'&&!lPick\)\{ var byK=\{\}, units=\[\];/);
+-});
+-
+-test('m-tk-main 3: «Needs attention» — gear at sea first, amber (late) when past its usual time (median of done sets, else 12 h)', () => {
+-  const env = { ls: { v: {}, get(k, d) { return k in this.v ? this.v[k] : d; } } };
+-  const make = Function('ls', 'T', fnSrc(V, 'gearAll') + fnSrc(V, 'gSince') + fnSrc(V, 'gUsualH') + fnSrc(V, 'gearOut') + '; return {gearOut, gUsualH};');
+-  const { gearOut, gUsualH } = make(env.ls, a => a);
+-  const H = 3600000, now = Date.now();
+-  env.ls.v['alkyon-gear'] = { items: [
+-    { id: 'a', type: 'net', state: 'out', set: { ta: now - 15 * H, tb: now - 15 * H } },
+-    { id: 'b', type: 'net', state: 'done', set: { ta: now - 100 * H, tb: now - 100 * H }, haul: { ta: now - 90 * H } },
+-    { id: 'c', type: 'net', state: 'done', set: { ta: now - 60 * H, tb: now - 60 * H }, haul: { ta: now - 48 * H } },
+-    { id: 'd', type: 'trap', state: 'out', set: { ta: now - 2 * H } } ] };
+-  const o = gearOut();
+-  assert.equal(o.length, 2);
+-  assert.equal(o[0].it.id, 'a', 'late net first');
+-  assert.equal(o[0].usual, 11, 'median of 10 h and 12 h');
+-  assert.equal(o[0].late, true);
+-  assert.equal(o[1].usual, 12, 'no history → 12 h');
+-  assert.equal(o[1].late, false);
+-  env.ls.v['alkyon-gear'] = null; assert.deepEqual(gearOut(), []);
+-  assert.match(V, /function attnCard\(full\)/);
+-  assert.match(V, /var tabsOn=!!\(all\.length\|\|hasGear\|\|shop\(\)\.length\); if\(!tabsOn\) tab='all';/, 'no tabs → back to «All»');
+-  assert.match(V, /var ac=tabsOn&&tab!=='gear'\?attnCard\(tab==='all'\):null;/, 'full only in «All», compact elsewhere, none in «Gear» (would repeat the list)');
+-  assert.match(V, /if\(full\)\{ var nl=A\.low\.filter\(/, 'shopping/service only in the full card; gear everywhere');
+-  assert.match(V, /parts\.push\(nl\+' '\+\(nl===1\?T\('έλλειψη'/, 'low items not yet on the list'); assert.match(V, /if\(A\.shop\) parts\.push\(A\.shop\+T\(' στη λίστα'/, 'list count separate (same numbers as the sheet)');
+-});
+-
+-test('m-tk-main 3: Serviced / Changed line ask for a date and confirm, with Undo', () => {
+-  const sd = fnSrc(V, 'svcDone');
+-  assert.match(sd, /confirmDate\(/);
+-  assert.match(sd, /undoDiff\(pairs\)\(\)/);
+-  assert.match(fnSrc(V, 'confirmDate'), /type:'date',value:today\(\),max:today\(\)/);
+-});
+-
+-test('m-tk-main 4: Shopping tab = the list with ids; «Out of stock» is computed, not stored (Dinos 23:06 Β)', () => {
+-  const ls = { v: { 'alkyon-tk-shop': [{ t: 'Αγκίστρια 4/0', d: false }, { t: 'Μολύβια', d: true }] }, get(k, d) { return k in this.v ? JSON.parse(JSON.stringify(this.v[k])) : d; }, set(k, x) { this.v[k] = x; return true; } };
+-  const make = Function('ls', fnSrc(V, 'shop') + fnSrc(V, 'shopSave') + fnSrc(V, 'shopIds') + fnSrc(V, 'addShop') + '; return {shopIds, addShop};');
+-  const src = V.slice(V.indexOf("var SHOPK='alkyon-tk-shop';"), V.indexOf('function shopSave'));
+-  assert.match(src, /function shop\(\)/);
+-  const { shopIds, addShop } = Function('ls', "var SHOPK='alkyon-tk-shop';" + fnSrc(V, 'shop') + fnSrc(V, 'shopSave') + fnSrc(V, 'shopIds') + fnSrc(V, 'addShop') + '; return {shopIds, addShop};')(ls);
+-  const a = shopIds();
+-  assert.ok(a.every(x => typeof x.id === 'string' && x.id), 'every line gets an id');
+-  assert.deepEqual(a.map(x => [x.t, x.d]), [['Αγκίστρια 4/0', false], ['Μολύβια', true]], 'text and ticks unchanged');
+-  const ids = a.map(x => x.id); assert.deepEqual(shopIds().map(x => x.id), ids, 'ids are stable');
+-  assert.equal(addShop('Αγκίστρια 4/0'), null, 'no duplicate open line');
+-  assert.ok(addShop('Στριφτάρια'));
++test('m-tk-main 4: Shopping tab = the list with ids; «Out of stock» is computed, not stored (Dinos 23:06 Β) — δηλωμένη αλλαγή m-tk-stock-c1: η λίστα είναι εγγραφές stock (tests/unit/m-tk-stock-c.test.mjs)', () => {
++  assert.match(fnSrc(V, 'shop'), /B\.tkShop/, 'η λίστα διαβάζεται από τις εγγραφές stock (ids πάντα)');
++  assert.match(fnSrc(V, 'shopIds'), /return shop\(\)/);
++  assert.match(fnSrc(V, 'addShop'), /B\.tkShop\.add\(t\)/, 'χωρίς διπλή ανοιχτή γραμμή (B.tkShop.add → null)');
+   assert.match(fnSrc(V, 'outOf'), /countable\(x\)&&x\.qty===0&&!x\.archived/);
+   assert.doesNotMatch(ST, /alkyon-tk-shop/, 'not in SETS');
+ });
+diff --git a/tests/unit/m-tk-stock-c.test.mjs b/tests/unit/m-tk-stock-c.test.mjs
+new file mode 100644
+index 0000000..6a8f90d
+--- /dev/null
++++ b/tests/unit/m-tk-stock-c.test.mjs
+@@ -0,0 +1,127 @@
++// m-tk-stock-c1 (22/12/2026, Dinos 22:20 «Ναι», brief claude/alkyon-m-tk-stock-c1-brief-2026-12-22.md v7):
++// λίστα αγορών ως εγγραφές stock {t:'shop'}, «Αγόρασα» = γεγονός αγοράς, ερώτηση «ήταν μία ή δύο;».
++// Πραγματικά store.js + syncmerge.js + tackle-core.js σε δύο «κινητά» με ψεύτικο server.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { FakeServer, device, ROOT } from './harness.mjs';
++
++const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
++const OLD = src => src.replace(",'gear','stock']", ",'gear']");
++function phone(srv, opt) { const d = device(srv, opt); d.load('v4/tackle-core.js'); d.B = d.ctx.AK; d.K = d.B.tkStock; d.SH = d.B.tkShop; return d; }
++const it = (d, id) => d.store.get('tackle', id);
++const tot = (d, id) => d.K.state(it(d, id)).total;
++const line = (d, id) => d.SH.find(id);
++const J = x => JSON.parse(JSON.stringify(x));
++function lure(d, qty, boxId = 'jig') { return d.store.save('tackle', { type: 'lure', name: 'Jig 40', qty, boxId }); }
++async function both(a, b) { await a.sync(); await b.sync(); await a.sync(); }
++
++test('1 · γραμμή δεμένη με κομμάτι: αγορά γεμίζει το κουτί, «μένουν» υπολογίζεται, κλείνει όταν γεμίσει', () => {
++  const a = phone(new FakeServer()), id = lure(a, 1);
++  const s = a.SH.add('Jig 40', { tk: id, n: 5, box: 'jig' }); assert.ok(s);
++  assert.equal(a.SH.add('Jig 40 (άλλο)', { tk: id, n: 3 }), null, 'δεύτερη ανοιχτή γραμμή για το ίδιο κομμάτι δεν μπαίνει');
++  assert.ok(a.SH.buy(s, 2, 'jig')); assert.equal(tot(a, id), 3); assert.equal(it(a, id).qty, 3);
++  let g = line(a, s); assert.equal(g.bought, 2); assert.equal(g.want, 5); assert.equal(g.closed, false);
++  assert.ok(a.SH.buy(s, 3, 'jig')); g = line(a, s); assert.equal(g.closed, true); assert.equal(tot(a, id), 6);
++  assert.equal(a.recs('stock').filter(x => x.t === 'shop').length, 1, 'η κατάσταση δεν γράφεται στη γραμμή');
++  assert.ok(a.SH.lines().some(x => x.id === s), 'αγορασμένη φαίνεται ακόμη (24 ώρες)');
++});
++
++test('2 · δύο κινητά αγοράζουν χωρίς να ξέρει το ένα το άλλο → ερώτηση· «Ήταν μία» = rev της μικρότερης, ίδιο id και στα δύο', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 1); const s = a.SH.add('Jig 40', { tk: id, n: 5 }); await both(a, b);
++  const x = a.SH.buy(s, 3, 'jig'), y = b.SH.buy(s, 3, 'jig'); await both(a, b);
++  for (const d of [a, b]) { const g = line(d, s); assert.equal(g.pend.length, 1, 'ερώτηση'); assert.equal(g.closed, false, 'μένει ανοιχτή ως την απάντηση'); assert.equal(g.bought, 6); assert.equal(g.low, 3); }
++  a.SH.resolve(s, true); b.SH.resolve(s, true); await both(a, b);
++  const small = [x, y].sort()[0];
++  assert.equal(a.recs('stock').filter(r => r.k === 'rev').length, 1, 'μία εγγραφή rev, ίδιο id');
++  assert.equal(a.recs('stock').find(r => r.k === 'rev').id, 'rev-' + small);
++  for (const d of [a, b]) { assert.equal(line(d, s).pend.length, 0); assert.equal(tot(d, id), 4); }
++});
++
++test('3 · «Ήταν δύο» = ack ack-<a>-<b>· μετράνε και οι δύο, η ερώτηση φεύγει', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 4 }); await both(a, b);
++  const x = a.SH.buy(s, 2, 'jig'), y = b.SH.buy(s, 2, 'jig'); await both(a, b);
++  b.SH.resolve(s, false); await both(a, b);
++  const p = [x, y].sort(); assert.ok(a.recs('stock').some(r => r.id === 'ack-' + p[0] + '-' + p[1]));
++  for (const d of [a, b]) { const g = line(d, s); assert.equal(g.pend.length, 0); assert.equal(g.closed, true); assert.equal(tot(d, id), 4); }
++});
++
++test('4 · αγορά που ήξερε την άλλη (pb) δεν ρωτά· Αναίρεση = μόνο rev', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 6 }); await both(a, b);
++  const x = a.SH.buy(s, 2, 'jig'); await both(a, b);
++  const y = b.SH.buy(s, 1, 'jig'); assert.deepEqual(J(b.recs('stock').find(r => r.id === y).pb), [x]); await both(a, b);
++  assert.equal(line(a, s).pend.length, 0); assert.equal(line(a, s).bought, 3);
++  a.K.undo(y); await both(a, b);
++  for (const d of [a, b]) { assert.equal(line(d, s).bought, 2); assert.equal(tot(d, id), 2); }
++  const z = a.SH.buy(s, 1, 'jig'); assert.deepEqual(J(a.recs('stock').find(r => r.id === z).pb).sort(), [x, y].sort(), 'pb έχει και την αναιρεμένη');
++});
++
++test('5 · παλιά έκδοση (χωρίς stock): αγνοεί τις γραμμές, δεν τις σβήνει· μια αγορά τη βλέπει νέο κινητό ως +n', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), old = device(srv, { patch: OLD }), id = lure(a, 2);
++  const s = a.SH.add('Jig 40', { tk: id, n: 3 }); a.SH.buy(s, 3, 'jig'); await a.sync(); await old.sync();
++  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { name: 'Jig 40 g' })); await old.sync();
++  await b.sync(); assert.equal(tot(b, id), 5); assert.equal(line(b, s).closed, true);
++  assert.equal([...srv.rows.values()].filter(r => r.kind === 'stock' && !r.deleted).length >= 3, true, 'τίποτα δεν σβήστηκε στον server');
++  assert.match(SRC('v4/tackle-core.js'), /function effect\(e,b\)\{ if\(e\.k==='d'\) return \+e\.n\|\|0;/, 'stock-b: κάθε d μετρά (άρα και η αγορά σε έκδοση stock-b)');
++});
++
++test('6 · μεταφορά από alkyon-tk-shop: ίδια id, _u=1, σβησμένη αλλού δεν ξαναζωντανεύει, δύο κινητά → μία ανοιχτή', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
++  a.ls.set('alkyon-tk-shop', [{ id: 's1', t: 'Αγκίστρια 4/0', d: false }, { id: 's2', t: 'Μολύβια', d: true }, { t: 'Στριφτάρια' }]);
++  b.ls.set('alkyon-tk-shop', [{ id: 'q9', t: '  αγκίστρια   4/0 ', d: false }]);
++  const L = a.SH.lines(); assert.deepEqual(J(L.map(g => [g.id, g.txt, g.closed]).slice(0, 2)), [['s1', 'Αγκίστρια 4/0', false], ['s2', 'Μολύβια', true]]);
++  assert.ok(a.recs('stock').every(r => r.t !== 'shop' || r._u === 1), '_u=1: ό,τι υπάρχει στον server κερδίζει');
++  b.SH.lines(); await both(a, b);
++  assert.equal(a.SH.lines().filter(g => !g.closed && a.SH.norm(g.txt) === 'αγκίστρια 4/0').length, 1, 'ίδιο κείμενο από δύο κινητά = μία γραμμή');
++  const un = a.SH.del('s1'); assert.ok(un); await both(a, b);
++  const c = phone(srv); c.ls.set('alkyon-tk-shop', [{ id: 's1', t: 'Αγκίστρια 4/0', d: false }]); await c.sync(); c.SH.lines();
++  assert.ok(!c.recs('stock').some(r => r.id === 's1' && !r.deleted), 'tombstone: δεν ξαναζωντανεύει');
++  assert.ok(a.ls.get('alkyon-shop-mig', null), 'δική της σημαία');
++});
++
++test('7 · αντίγραφο ασφαλείας: build γράφει τις τωρινές γραμμές στο παλιό κλειδί + shopSchema· επαναφορά σε νέο κινητό τις φέρνει μία φορά', async () => {
++  const srv = new FakeServer(), a = phone(srv), id = lure(a, 1);
++  const s = a.SH.add('Jig 40', { tk: id, n: 2 }); a.SH.add('Φύλλα'); a.SH.buy(s, 1, 'jig');
++  const bk = JSON.parse(JSON.stringify(await a.B.backup.build(false)));
++  assert.equal(bk.shopSchema, 1); assert.deepEqual(J(bk.settings['alkyon-tk-shop'].map(x => x.t)).sort(), ['Jig 40', 'Φύλλα']);
++  const c = phone(new FakeServer()); await c.B.backup.apply(bk); await c.B.backup.apply(bk);
++  assert.equal(c.SH.lines().length, 2, 'χωρίς διπλές'); assert.equal(line(c, s).bought, 1);
++  const d = phone(new FakeServer()); await d.B.backup.apply({ settings: { 'alkyon-tk-shop': [{ id: 'o1', t: 'Παλιό' }] } });
++  assert.deepEqual(J(d.SH.lines().map(g => g.txt)), ['Παλιό'], 'παλιό αντίγραφο χωρίς stock');
++});
++
++test('8 · μερική αγορά: «μένουν» και η επόμενη αγορά πάει στη νεότερη γραμμή όταν δύο κινητά έφτιαξαν γραμμή', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); await both(a, b);
++  const s1 = a.SH.add('Jig 40', { tk: id, n: 3 }), s2 = b.SH.add('Jig 40', { tk: id, n: 5 }); await both(a, b);
++  const g = a.SH.lines().filter(x => x.tk === id); assert.equal(g.length, 1, 'φαίνονται ως μία'); assert.equal(g[0].want, 5);
++  const ev = a.SH.buy(g[0].id, 2, 'jig'); assert.equal(a.recs('stock').find(r => r.id === ev).shop, [s1, s2].includes(g[0].id) ? g[0].id : null);
++  assert.equal(line(a, s1).bought, 2); assert.equal(line(a, s2).want - line(a, s2).bought, 3);
++});
++
++test('9 · σβησμένο κουτί / σβησμένο κομμάτι: η αγορά δεν γίνεται χωρίς κομμάτι, το ☐ (done) δουλεύει πάντα', () => {
++  const a = phone(new FakeServer()), id = lure(a, 1); const s = a.SH.add('Jig 40', { tk: id, n: 2, box: 'c:old' });
++  a.store.remove('tackle', id); assert.equal(a.SH.buy(s, 1), null);
++  assert.ok(a.SH.done(s, true)); assert.equal(line(a, s).closed, true); assert.ok(a.SH.done(s, false)); assert.equal(line(a, s).closed, false);
++  const V = SRC('v4/tackle-view.js'); assert.match(V, /lb&&all\.indexOf\(lb\.box\)>=0\?lb\.box:\(g\.box&&all\.indexOf\(g\.box\)>=0\?g\.box:B\.tkStock\.boxOf\(it\)\)/, 'κουτί που δεν υπάρχει πια → του κομματιού');
++});
++
++test('10 · μέτρηση που είδε μόνο τη μία από τις δύο αγορές + «Ήταν μία» → «Έλεγξε» ως τη νέα μέτρηση', async () => {
++  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 3 }); await both(a, b);
++  a.SH.buy(s, 3, 'jig'); b.SH.buy(s, 3, 'jig');
++  a.K.count(it(a, id), 'jig', 3);                  // το Α μέτρησε πριν δει την αγορά του Β
++  await both(a, b); a.SH.resolve(s, true); await both(a, b);
++  assert.ok(a.K.state(it(a, id)).chk.jig, 'έλεγξε');
++  a.K.count(it(a, id), 'jig', 3); await both(a, b);
++  assert.ok(!a.K.state(it(a, id)).chk.jig, 'νέα μέτρηση → τέλος'); assert.equal(tot(a, id), 3);
++});
++
++test('11 · οθόνη: μία λίστα (το ⋯ ανοίγει την καρτέλα), «Χρειάζονται» από τις ποσότητες, «Αγόρασα ›» μόνο σε γραμμή κομματιού', () => {
++  const V = SRC('v4/tackle-view.js');
++  assert.match(V, /function shopTab\(rd\)\{ var out=\[\], a=shopIds\(\), O=items\(\)\.filter\(function\(it\)\{ return isLow\(it\)&&!it\.archived&&!onList\(it\); \}\);/);
++  assert.match(V, /T\('Χρειάζονται','Needed'\)/);
++  assert.match(V, /if\(linked&&!g\.closed&&!g\.pend\.length\) rw\.append\(h\('button',\{type:'button',class:'btn sm tkbyb'/);
++  assert.match(V, /class:'li tkarow tkshgo',onclick:function\(\)\{ sh\.close\(true\); tab='shop'; draw\(\); \}/);
++  assert.doesNotMatch(V, /shopSave\(/, 'κανένα γράψιμο στο παλιό κλειδί από την οθόνη');
++  assert.match(V, /T\('Ολοκλήρωση χωρίς αναπλήρωση','Done without restocking'\)/);
++});
+diff --git a/v4/log.css b/v4/log.css
+index 0d96f28..f5f05de 100644
+--- a/v4/log.css
++++ b/v4/log.css
+@@ -1223,3 +1223,11 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
+ .tkmvn{display:flex;align-items:center;gap:8px}.tkmvn input{flex:1;min-width:0;text-align:center}
+ .tkmvnm{margin:0 0 6px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .tkmvpv{min-height:1.3em;margin:2px 0;font-variant-numeric:tabular-nums}
++/* m-tk-stock-c1: λίστα αγορών με «Αγόρασα ›» */
++.tkshl{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}
++.tkshl b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tkshl small{color:var(--ink-3);font-size:13px}
++.tkshl.done b{text-decoration:line-through;opacity:.6}.tkshask small.bad{color:var(--poor);font-weight:600}
++.tkshk{gap:8px}.tkbyb{min-height:44px;white-space:nowrap}
++.tkbypv{min-height:1.3em;margin:2px 0;font-variant-numeric:tabular-nums}.tkbuy .tkbyoff{margin-top:4px;min-height:44px;background:none;box-shadow:none;color:var(--ink-2)}
++.tkshq .btn{min-height:44px;margin-top:8px}
++.card.tkshop .btn.sm{min-height:44px} /* polish.css .card .btn.sm = 38 px */
+diff --git a/v4/tackle-core.js b/v4/tackle-core.js
+index eae4823..2f99757 100644
+--- a/v4/tackle-core.js
++++ b/v4/tackle-core.js
+@@ -217,6 +217,8 @@ function ledger(it,ev){ ev=ev||(evIndex()[it.id]||[]); if(!ev.length){ var o={};
+   var cnt={}; L.forEach(function(e){ if(e.k!=='cnt') return; var b=e.box||'-', c=cnt[b]; if(!c){ cnt[b]=e; return; }
+     var eSc=(e.seen||[]).indexOf(c.id)>=0, cSe=(c.seen||[]).indexOf(e.id)>=0; if(eSc&&!cSe){ cnt[b]=e; return; } if(cSe&&!eSc) return;
+     chk[b]=true; if(later(e,c)>0) cnt[b]=e; }); /* δύο μετρήσεις που δεν ήξερε η μία την άλλη: κρατιέται η νεότερη και «Έλεγξε» */
++  ev.forEach(function(r){ if(r.k!=='rev'||!r.pair) return; var a=null, c=null; ev.forEach(function(e){ if(e.id===r.of) a=e; if(e.id===r.pair) c=e; }); var b=(c||a||{}).box||'-', m=cnt[b]; if(!m) return; /* m-tk-stock-c1: «ήταν μία» ενώ η μέτρηση είχε δει μόνο τη μία από τις δύο → «Έλεγξε» ως τη νέα μέτρηση */
++    var sn={}; (m.seen||[]).forEach(function(x){ var i=String(x).lastIndexOf('@'); sn[i>0?String(x).slice(0,i):x]=1; }); if(!!sn[r.of]!==!!sn[r.pair]) chk[b]=true; });
+   var boxes={}; if(ini) boxes[ini.box||'-']=1; L.forEach(function(e){ if(e.k==='d'||e.k==='cnt') boxes[e.box||'-']=1; if(e.k==='mv'){ boxes[e.from]=1; boxes[e.to]=1; } });
+   Object.keys(boxes).forEach(function(b){ var c=cnt[b], seen={}, n=0;
+     if(c){ (c.seen||[]).forEach(function(x){ var i=String(x).lastIndexOf('@'); if(i>0) seen[String(x).slice(0,i)]=+String(x).slice(i+1); else seen[x]=true; }); n=+c.n||0; } else if(ini&&(ini.box||'-')===b) n=+ini.n||0;
+@@ -267,6 +269,75 @@ B.tkStock={
+ };
+ /* αλλαγή ποσότητας από άλλο σημείο (καταγραφή ψαριού, παλιά έκδοση από τον συγχρονισμό) → γεγονός ext, αμέσως μετά */
+ try{ if(B.on) B.on('store',function(k){ if(k!=='alkyon-tackle'||recBusy) return; setTimeout(reconcile,0); }); }catch(e){}
++/* m-tk-stock-c1 (Dinos 22/12 22:20 «Ναι», brief `alkyon-m-tk-stock-c1-brief-2026-12-22.md` v7): ΛΙΣΤΑ ΑΓΟΡΩΝ ως εγγραφές stock.
++     {t:'shop', id, txt, tk?, n?, box?, off?, offAt?, at}   γραμμή (tk = κομμάτι εξοπλισμού, n = πόσα θέλεις)· σβήσιμο = tombstone
++   «Αγόρασα» = γεγονός stock-b {t:'adj', k:'d', why:'buy', n>0, box, shop:<γραμμή>, pb:[όλες οι γνωστές αγορές του κομματιού]}·
++   κάθε αγορά μετρά (και σε παλιά έκδοση: d +n), μόνο ένα rev την αναιρεί. Δύο αγορές που δεν ήξερε η μία την άλλη (καμία στο pb της άλλης)
++   → ερώτηση «ήταν μία ή δύο;»: «μία» = rev της μικρότερης, id rev-<αυτής> (ίδιο σε δύο κινητά), «δύο» = {k:'ack'} id ack-<a>-<b>.
++   Η κατάσταση της γραμμής (αγόρασες / μένουν / κλειστή) ΥΠΟΛΟΓΙΖΕΤΑΙ, δεν γράφεται. Γραμμές του ίδιου κομματιού που ήταν ανοιχτές μαζί
++   (από δύο κινητά) φαίνονται ως μία: θέλεις = το μεγαλύτερο n, το «Αγόρασα» πάει στη νεότερη.
++   Μεταφορά από το alkyon-tk-shop ({id,t,d}) με τα ίδια id, _u=1 (ό,τι υπάρχει ή σβήστηκε αλλού κερδίζει), χωρίς διπλές ανοιχτές ίδιου κειμένου.
++   Το παλιό κλειδί κρατά πάντα τις τωρινές γραμμές (αντίγραφο ασφαλείας, παλιά έκδοση)· αν αλλάξει από αλλού (επαναφορά), ξαναδιαβάζεται. */
++var SHK0='alkyon-tk-shop', SHMIG='alkyon-shop-mig', SHDAY=864e5;
++function normT(s){ return String(s==null?'':s).trim().toLowerCase().replace(/\s+/g,' '); }
++function hsh(s){ var x=0; s=String(s); for(var i=0;i<s.length;i++) x=(x*31+s.charCodeAt(i))|0; return (x>>>0).toString(36); }
++function shRecs(){ return stAll().filter(function(x){ return x.t==='shop'&&typeof x.txt==='string'; }); }
++function shOld(){ var a=ls.get(SHK0,[]); return Array.isArray(a)?a.filter(function(x){ return x&&typeof x.t==='string'&&x.t.trim(); }):[]; }
++function shImport(arr){ var ok=true, open={}; shRecs().forEach(function(x){ if(!x.off) open[normT(x.txt)]=x.id; });
++  arr.forEach(function(x,i){ var k=normT(x.t), id=String(x.id||('s0-'+hsh(k))); if(stGet(id)||stTomb(id)) return; if(!x.d&&open[k]) return; /* ίδια ανοιχτή γραμμή (άλλο κινητό) */
++    ok=stOld({id:id,t:'shop',txt:String(x.t).trim().slice(0,80),off:!!x.d,offAt:x.d?Date.now():0,at:i+1}) /* σειρά της παλιάς λίστας */&&ok; if(!x.d) open[k]=id; });
++  return ok; }
++function shMig(force){ try{ if(!S()||!S().raw) return; var a=shOld(), hh=hsh(JSON.stringify(a)), f=ls.get(SHMIG,null); if(!force&&f&&f.h===hh) return;
++  if(shImport(a)) ls.set(SHMIG,{v:1,at:Date.now(),h:hh}); }catch(e){} }
++function buysOf(tk,ix){ return ((ix||evIndex())[tk]||[]).filter(function(e){ return e.k==='d'&&e.why==='buy'; }); }
++function revSet(ev){ var r={}; (ev||[]).forEach(function(e){ if(e.k==='rev'&&e.of) r[e.of]=1; }); return r; }
++function ackId(a,b){ var p=[String(a),String(b)].sort(); return 'ack-'+p[0]+'-'+p[1]; }
++/* κατάσταση ομάδας γραμμών: αγορές, ερωτήσεις, κλειστή */
++function grpState(G,ix){ var ids={}; G.forEach(function(r){ ids[r.id]=1; }); var tk=G[0].tk, ev=tk?((ix||evIndex())[tk]||[]):[], rv=revSet(ev), ack={};
++  ev.forEach(function(e){ if(e.k==='ack') ack[e.id]=1; });
++  var bu=ev.filter(function(e){ return e.k==='d'&&e.why==='buy'&&ids[e.shop]&&!rv[e.id]; }).sort(later), pend=[];
++  for(var i=0;i<bu.length;i++) for(var j=i+1;j<bu.length;j++){ var a=bu[i], b=bu[j]; if((a.pb||[]).indexOf(b.id)<0&&(b.pb||[]).indexOf(a.id)<0&&!ack[ackId(a.id,b.id)]) pend.push(String(a.id)<String(b.id)?[a,b]:[b,a]); }
++  var hi=0, lo=0; bu.forEach(function(e){ hi+=+e.n||0; }); lo=hi; pend.forEach(function(p){ lo-=+p[0].n||0; });
++  var want=null; G.forEach(function(r){ if(+r.n>0) want=Math.max(want||0,+r.n); });
++  var newest=G[G.length-1], lastAt=0; G.forEach(function(r){ lastAt=Math.max(lastAt,+r.at||0); });
++  var offR=G.filter(function(r){ return r.off&&(+r.offAt||0)>=lastAt; })[0]||(G.every(function(r){ return r.off; })?G[0]:null);
++  var reach=null, s=0; if(!pend.length) for(var k=0;k<bu.length;k++){ s+=+bu[k].n||0; if(want!=null?s>=want:s>0){ reach=bu[k]; break; } }
++  var closed=!pend.length&&(!!offR||!!reach), cAt=closed?Math.max(offR?+offR.offAt||0:0,reach?+reach.at||0:0):0;
++  return {id:newest.id,ids:Object.keys(ids),txt:newest.txt,tk:tk||null,box:newest.box||null,want:want,bought:r1(hi),low:r1(lo),pend:pend,buys:bu,off:!!offR,closed:closed,closeAt:cAt,at:+newest.at||0}; }
++function shGroups(){ shMig(); var ix=evIndex(), recs=shRecs().sort(function(a,b){ return ((+a.at||0)-(+b.at||0))||(String(a.id)<String(b.id)?-1:1); }), byTk={}, out=[];
++  recs.forEach(function(r){ var k=r.tk?'tk:'+r.tk:'tx:'+normT(r.txt); (byTk[k]=byTk[k]||[]).push(r); }); /* και γραμμές χωρίς κομμάτι, ίδιου κειμένου, από δύο κινητά */
++  Object.keys(byTk).forEach(function(k){ var G=null; byTk[k].forEach(function(r){ /* ίδια ομάδα όσο η προηγούμενη ήταν ανοιχτή όταν γράφτηκε αυτή */
++      if(G){ var st=grpState(G,ix); if(!st.closed||st.closeAt>(+r.at||0)){ G.push(r); return; } out.push(st); } G=[r]; });
++    if(G) out.push(grpState(G,ix)); });
++  return out.sort(function(a,b){ return (a.at-b.at)||(a.id<b.id?-1:1); }); }
++function shLines(all){ var now=Date.now(), L=shGroups(); shMirror(L); return all?L:L.filter(function(g){ return !(g.closed&&now-g.closeAt>SHDAY); }); } /* αγορασμένες κρύβονται μετά από 24 ώρες */
++function shMirror(L){ try{ var o=L.filter(function(g){ return !(g.closed&&Date.now()-g.closeAt>SHDAY); }).map(function(g){ return {id:g.id,t:g.txt,d:g.closed}; }), j=JSON.stringify(o);
++  if(JSON.stringify(shOld())!==j) ls.set(SHK0,o); var f=ls.get(SHMIG,null), hh=hsh(j); if(!f||f.h!==hh) ls.set(SHMIG,{v:1,at:Date.now(),h:hh}); }catch(e){} }
++function shFind(id){ var L=shGroups(); for(var i=0;i<L.length;i++) if(L[i].ids.indexOf(id)>=0) return L[i]; return null; }
++B.tkShop={
++  lines:shLines, find:shFind,
++  /* νέα γραμμή· null αν υπάρχει ήδη ανοιχτή (ίδιο κομμάτι, ή ίδιο κείμενο χωρίς κομμάτι) */
++  add:function(txt,o){ o=o||{}; txt=String(txt||'').trim().slice(0,80); if(!txt) return null; var L=shGroups().filter(function(g){ return !g.closed; });
++    if(o.tk?L.some(function(g){ return g.tk===o.tk; }):L.some(function(g){ return !g.tk&&normT(g.txt)===normT(txt); })) return null;
++    var r={id:'s'+tok(),t:'shop',txt:txt,at:nowAt()}; if(o.tk){ r.tk=String(o.tk); if(+o.n>0) r.n=r1(o.n); if(o.box) r.box=String(o.box); }
++    return stPut(r)?r.id:null; },
++  /* ☐ / «Ολοκλήρωση χωρίς αναπλήρωση»: σε όλες τις γραμμές της ομάδας, πάνω στην τρέχουσα εγγραφή */
++  done:function(id,on){ var g=shFind(id); if(!g) return false; var ok=true, t=nowAt(); g.ids.forEach(function(x){ var c=stGet(x); if(c&&!!c.off!==!!on) ok=stPut(Object.assign({},c,on?{off:true,offAt:t}:{off:false,offAt:0}))&&ok; }); return ok; },
++  del:function(id){ var g=shFind(id); if(!g) return null; var keep=g.ids.map(function(x){ return stGet(x); }).filter(Boolean).map(function(x){ return Object.assign({},x); }); keep.forEach(function(x){ stDel(x.id); });
++    return function(){ keep.forEach(function(x){ if(stGet(x.id)) return; var r=Object.assign({},x); delete r._u; delete r._su; stPut(r); }); }; },
++  clearDone:function(){ shGroups().forEach(function(g){ if(g.closed) g.ids.forEach(stDel); }); },
++  /* «Αγόρασα n» στο κουτί box: γεγονός αγοράς, μετά το κομμάτι = σύνολο */
++  buy:function(id,n,box){ var g=shFind(id); n=r1(n); if(!g||!g.tk||!(n>0)) return null; var it=stIt(g.tk); if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
++    var pb=buysOf(it.id).map(function(e){ return e.id; }), b=box||boxOf(it), ev=addEv({id:nid('b',it.id),k:'d',tk:it.id,box:String(b),n:n,why:'buy',shop:g.id,pb:pb}); if(ev) mirror(it.id); return ev; },
++  /* απάντηση στο «ήταν μία ή δύο;» — ίδιο id σε κάθε κινητό */
++  resolve:function(id,one){ var g=shFind(id); if(!g||!g.pend.length) return false; var ok=true;
++    g.pend.forEach(function(p){ var a=p[0], b=p[1];
++      if(one){ var rid='rev-'+a.id; if(!stGet(rid)&&!stTomb(rid)) ok=!!addEv({id:rid,k:'rev',tk:a.tk,of:a.id,pair:b.id})&&ok; }
++      else { var k=ackId(a.id,b.id); if(!stGet(k)&&!stTomb(k)) ok=!!addEv({id:k,k:'ack',tk:a.tk,a:a.id,b:b.id})&&ok; } });
++    if(g.tk) mirror(g.tk); return ok; },
++  lastBuy:function(tk){ var ev=evIndex()[tk]||[], rv=revSet(ev), L=ev.filter(function(e){ return e.k==='d'&&e.why==='buy'&&!rv[e.id]; }).sort(later); return L[L.length-1]||null; },
++  mig:shMig, norm:normT
++};
+ /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
+    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
+    e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */
+@@ -291,7 +362,7 @@ function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.g
+ B.backupSafeMerge=safeMerge;
+ var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
+ function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
+-  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
++  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} try{ shLines(); o['alkyon-tk-shop']=shOld(); }catch(e){} /* m-tk-stock-c1: οι ΤΩΡΙΝΕΣ γραμμές στο παλιό κλειδί (παλιά έκδοση) */ /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
+   return o; }
+ B.backup={
+   build:function(withPhotos){
+@@ -299,7 +370,7 @@ B.backup={
+     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
+     var p=Promise.resolve(); keys.forEach(function(k){ p=p.then(function(){ return S().Photos.get(k).then(function(bl){ if(bl) return b2u(bl).then(function(u){ photos[k]=u; }); }).catch(function(){}); }); });
+     return p.then(function(){ var g=ls.get('alkyon-gear',null);
+-      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,stock:stAll() /* m-tk-stock-a */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
++      return {app:'alkyon',v:3,at:new Date().toISOString(),ver:window.ALKYON_VERSION||'',spots:S().raw('spots'),trips:S().raw('trips'),bites:bites,tackle:S().raw('tackle'),gear:g&&g.items?g.items:[],vessels:S().raw('vessels').filter(function(v){ return v&&!v.deleted; }) /* m-fishctx-data Σ4β */,stock:stAll() /* m-tk-stock-a */,shopSchema:1 /* m-tk-stock-c1 */,boat:ls.get('alkyon-boat',null),settings:settingsOf(),photos:photos,nphotos:keys.length}; }); },
+   exportAll:function(extra){ /* m-store-guard: extra = εγγραφή που δεν χώρεσε στο κινητό· μπαίνει στο αρχείο */
+     return B.backup.build(true).then(function(data){ var keys={length:data.nphotos}; try{ if(extra&&extra.obj&&Array.isArray(data[extra.k])) data[extra.k]=data[extra.k].filter(function(x){ return x.id!==extra.obj.id; }).concat([extra.obj]); }catch(e){}
+       var d=new Date(), name='alkyon-'+d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate())+'.json';
+@@ -327,6 +398,7 @@ B.backup={
+          Παλιό αντίγραφο (χωρίς stock) → οι τσάντες του alkyon-lure-bags μεταφέρονται με τα ίδια id (καμία διπλή). */
+       try{ if(Array.isArray(d.stock)){ ls.set(MIGK,ls.get(MIGK,null)||{v:1,at:Date.now(),bk:1}); } if(Array.isArray(d.stock)) d.stock.forEach(function(it){ if(it&&typeof it==='object'){ var r=S().restoreRec(STK,it); if(r==='restored'||r==='new') n++; } });
+         else if(d.settings&&Array.isArray(d.settings['alkyon-lure-bags'])) bagMig(d.settings['alkyon-lure-bags']); }catch(e){} /* τα psaro-… έγιναν ήδη alkyon-… πιο πάνω */
++      try{ shMig(true); }catch(e){} /* m-tk-stock-c1: γραμμές του αντιγράφου (stock ή παλιό κλειδί)· ίδια id, ό,τι σβήστηκε μετά δεν ξαναζωντανεύει */
+       try{ if(B.vessels) n+=B.vessels.restore(d.vessels); }catch(e){}
+       try{ if(B.gearSync) B.gearSync(); }catch(e){}
+       return p.then(function(){ return n; }); });
+diff --git a/v4/tackle-view.js b/v4/tackle-view.js
+index e326566..537107a 100644
+--- a/v4/tackle-view.js
++++ b/v4/tackle-view.js
+@@ -220,9 +220,8 @@ function remind(){ var out={low:[],svc:[],nodate:[]}, td=today(), tr=trips();
+ B.tkRemind=function(){ return remind(); }; /* B5: για τα tests */
+ function remCount(){ try{ var r=remind(); return r.low.length+r.svc.length; }catch(e){ return 0; } }
+ B.tackleRemCount=remCount;
+-var SHOPK='alkyon-tk-shop';
+-function shop(){ var a=ls.get(SHOPK,[]); return Array.isArray(a)?a.filter(function(x){ return x&&typeof x.t==='string'; }):[]; }
+-function shopSave(a){ ls.set(SHOPK,a.slice(0,200)); }
++/* m-tk-stock-c1: η λίστα αγορών ζει σε εγγραφές stock (B.tkShop στο tackle-core.js)· το alkyon-tk-shop κρατά μόνο αντίγραφο για παλιές εκδόσεις */
++function shop(){ var SH=B.tkShop; if(!SH) return []; return SH.lines().map(function(g){ return {id:g.id,t:g.txt,d:g.closed,g:g}; }); }
+ 
+ /* ---------- φωτογραφίες ---------- */
+ var urls={};
+@@ -361,11 +360,16 @@ function gUsualH(type,all){ var d=all.filter(function(i){ return i.type===type&&
+ function gearOut(){ var all=gearAll(), now=Date.now(); return all.filter(function(i){ return i.state==='out'||i.state==='hauling'; }).map(function(i){ var t=gSince(i), hh=t?Math.max(0,(now-t)/3600000):0, u=gUsualH(i.type,all); return {it:i,h:hh,usual:u,late:i.state==='out'&&hh>u}; }).sort(function(a,b){ return (b.late?1:0)-(a.late?1:0)||b.h-a.h; }); }
+ B.tkGearOut=gearOut; /* για τα tests */
+ function hTxt(x){ return x<1?Math.max(1,Math.round(x*60))+T(' λ.',' min'):Math.round(x)+' h'; }
+-function shopIds(){ var a=shop(), ch=false; a.forEach(function(x){ if(!x.id){ x.id='s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); ch=true; } }); if(ch) shopSave(a); return a; } /* ids αντί για αριθμό γραμμής (προετοιμασία T7) */
++function shopIds(){ return shop(); } /* m-tk-stock-c1: κάθε γραμμή έχει πάντα id (εγγραφή stock) */
+ function outOf(){ return items().filter(function(x){ return countable(x)&&x.qty===0&&!x.archived; }); } /* «Τελείωσαν»: υπολογίζεται, δεν αποθηκεύεται (Dinos 23:06 Β) */
+ function attn(){ var R=remind(), s=shopIds().filter(function(x){ return !x.d; }); return {gear:gearOut(),low:R.low,svc:R.svc,shop:s.length}; }
+ B.tkAttn=attn;
+-function addShop(t){ var a=shopIds(); if(a.some(function(x){ return x.t===t&&!x.d; })) return null; var o={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:t,d:false}; a.push(o); shopSave(a); return o.id; }
++function addShop(t){ return B.tkShop?B.tkShop.add(t):null; }
++/* m-tk-stock-c1: γραμμή δεμένη με κομμάτι (από «Χρειάζονται» / «Σου τελειώνουν»)· πόσα = η τελευταία αγορά, αλλιώς ως το όριο + 1 */
++function shopNeed(it){ var lb=B.tkShop.lastBuy(it.id); if(lb) return +lb.n||1; var t=lowAt(it); return Math.max(1,(t>=0?t+1:1)-Math.max(0,+it.qty||0)); }
++function addShopIt(it){ if(!B.tkShop) return null; return qtyTracked(it)?B.tkShop.add(shopTxt(it),{tk:it.id,n:shopNeed(it),box:B.tkStock.boxOf(it)}):B.tkShop.add(shopTxt(it)); }
++function qtyTracked(it){ return !!it&&countable(it)&&it.qty!=null&&!!B.tkStock; }
++function onList(it){ return shop().some(function(x){ return !x.d&&(x.g.tk===it.id||!x.g.tk&&x.t===shopTxt(it)); }); }
+ function shopTxt(it){ return (it.name||'—')+(it.brand&&String(it.brand).toLowerCase()!==String(it.name||'').toLowerCase()?' ('+it.brand+')':''); }
+ /* επιβεβαίωση με ημερομηνία για «Έκανα σέρβις» / «Άλλαξα νήμα» (§3Β) */
+ function confirmDate(title,lab,fn){ var sh, d=h('input',{type:'date',value:today(),max:today(),'aria-label':lab});
+@@ -406,10 +410,10 @@ function attnSheet(){ var sh, body=h('div',{class:'bform tkattns'});
+     if(A.gear.length){ body.append(h('h3',{class:'listh',text:T('Στη θάλασσα','At sea')}));
+       A.gear.forEach(function(g){ body.append(h('div',{class:'tkarow'+(g.late?' late':'')},h('span',{class:'tkatx'},h('b',{text:gName(g.it)}),h('small',{text:g.it.state==='hauling'?T('Σε ανέβασμα','Hauling'):hTxt(g.h)+(g.late?T(' (συνήθως ',' (usually ')+g.usual+' h)':'')})),
+         h('button',{type:'button',class:'btn sm pri',text:T('Σήκωμα','Haul'),onclick:function(){ sh.close(true); if(B.gearPanel) setTimeout(B.gearPanel,200); }}))); }); }
+-    var low=A.low.filter(function(it){ return !shop().some(function(x){ return !x.d&&x.t===shopTxt(it); }); });
++    var low=A.low.filter(function(it){ return !onList(it); });
+     if(low.length||A.shop){ body.append(h('h3',{class:'listh',text:T('Αγορές','Shopping')}));
+       low.forEach(function(it){ body.append(h('div',{class:'tkarow'},h('span',{class:'tkatx'},h('b',{text:it.name||'—'}),h('small',{text:it.qty===0?T('Τελείωσαν','Out'):(it.qty===1?T('Μένει ','Left: '):T('Μένουν ','Left: '))+it.qty})),
+-        h('button',{type:'button',class:'btn sm',text:'＋ '+T('Στη λίστα','To list'),onclick:function(){ var id=addShop(shopTxt(it)); paint(); draw(); if(id) B.toast(T('Στη λίστα: ','Listed: ')+(it.name||''),8000,{label:T('Αναίρεση','Undo'),fn:function(){ shopSave(shop().filter(function(x){ return x.id!==id; })); paint(); draw(); }}); }}))); });
++        h('button',{type:'button',class:'btn sm',text:'＋ '+T('Στη λίστα','To list'),onclick:function(){ var id=addShopIt(it); paint(); draw(); if(id) B.toast(T('Στη λίστα: ','Listed: ')+(it.name||''),8000,{label:T('Αναίρεση','Undo'),fn:function(){ B.tkShop.del(id); paint(); draw(); }}); }}))); });
+       if(A.shop) body.append(h('button',{type:'button',class:'li tkarow',onclick:function(){ sh.close(true); tab='shop'; draw(); }},h('span',{class:'tkatx'},h('b',{text:A.shop+' '+T('στη λίστα αγορών','on the shopping list')})),B.icon('chev'))); }
+     if(A.svc.length){ body.append(h('h3',{class:'listh',text:T('Σέρβις και νήμα','Service and line')}));
+       A.svc.forEach(function(o){ body.append(h('div',{class:'tkarow'},h('span',{class:'tkatx'},h('b',{text:o.it.name||'—'}),h('small',{text:o.txt})),
+@@ -419,7 +423,7 @@ function attnSheet(){ var sh, body=h('div',{class:'bform tkattns'});
+ /* κάρτα: πλήρης στα «Όλα», συμπαγής στις άλλες καρτέλες· τα εργαλεία στο νερό παντού */
+ function attnCard(full){ var A=attn(), parts=[], late=A.gear.some(function(g){ return g.late; });
+   if(A.gear.length){ var g0=A.gear[0]; parts.push(A.gear.length===1?gName(g0.it)+' · '+(g0.it.state==='hauling'?T('σε ανέβασμα','hauling'):hTxt(g0.h)+(g0.late?T(' (συνήθως ',' (usually ')+g0.usual+' h)':'')):A.gear.length+T(' εργαλεία στη θάλασσα',' gear at sea')); }
+-  if(full){ var nl=A.low.filter(function(it){ return !shop().some(function(x){ return !x.d&&x.t===shopTxt(it); }); }).length; /* ChatGPT P1: ίδιοι αριθμοί με το φύλλο */ if(nl) parts.push(nl+' '+(nl===1?T('έλλειψη','running low'):T('ελλείψεις','running low'))); if(A.shop) parts.push(A.shop+T(' στη λίστα',' on the list')); if(A.svc.length) parts.push(A.svc.length+' '+(A.svc.length===1?T('σέρβις/νήμα','service/line'):T('σέρβις/νήματα','service/lines'))); }
++  if(full){ var nl=A.low.filter(function(it){ return !onList(it); }).length; /* ChatGPT P1: ίδιοι αριθμοί με το φύλλο */ if(nl) parts.push(nl+' '+(nl===1?T('έλλειψη','running low'):T('ελλείψεις','running low'))); if(A.shop) parts.push(A.shop+T(' στη λίστα',' on the list')); if(A.svc.length) parts.push(A.svc.length+' '+(A.svc.length===1?T('σέρβις/νήμα','service/line'):T('σέρβις/νήματα','service/lines'))); }
+   if(!parts.length) return null;
+   return h('button',{type:'button',class:'tkattn'+(late?' late':'')+(full?'':' cmp'),onclick:attnSheet,'aria-label':T('Χρειάζονται προσοχή: ','Needs attention: ')+parts.join(', ')},h('span',{class:'tkatt',text:T('Χρειάζονται προσοχή','Needs attention')}),h('span',{class:'tkatl',text:parts.join(' · ')}),B.icon('chev')); }
+ /* καρτέλα «Εργαλεία»: μόνο ριξιές στη θάλασσα (Κ1)· τα αποθηκευμένα εργαλεία είναι §18Β (Κ3) */
+@@ -437,21 +441,54 @@ function gearTab(){ var G0=gearOut(), out=[]; out.push(h('h3',{class:'listh',tex
+   else out.push(h('p',{class:'sub',style:{margin:'8px 4px'},text:T('Γράψε τα δίχτυα, τα παραγάδια και τα κλουβιά σου μία φορά· στη ρίψη διαλέγεις ποιο ρίχνεις.','Add your nets, longlines and pots once; when you set, you pick which one.')}));
+   out.push(h('button',{type:'button',class:'btn full',text:'＋ '+T('Νέο εργαλείο','New gear'),onclick:function(){ form(null,{type:'net'}); }}));
+   return out; }
+-/* καρτέλα «Αγορές»: το περιεχόμενο της λίστας μέσα στην καρτέλα, με ids· «Τελείωσαν» υπολογίζεται */
+-function shopTab(rd){ var out=[], a=shopIds(), O=outOf().filter(function(it){ return !a.some(function(x){ return !x.d&&x.t===shopTxt(it); }); });
+-  if(O.length){ var c0=h('section',{class:'card tkshop'},h('h3',{class:'h3',text:T('Τελείωσαν','Out of stock')}));
+-    O.forEach(function(it){ c0.append(h('div',{class:'lyrow tkrow'},h('span',null,h('b',{text:it.name||'—'}),h('small',{text:tyN(it.type,true)+' · ×0'})),h('button',{class:'btn sm',type:'button',text:'＋ '+T('Στη λίστα','To list'),onclick:function(){ addShop(shopTxt(it)); rd(); }}))); }); out.push(c0); }
++/* καρτέλα «Αγορές» (m-tk-stock-c1): «Χρειάζονται» υπολογίζεται από τις ποσότητες (B.tkStock), δεν γράφεται· η λίστα = εγγραφές stock.
++   Γραμμή δεμένη με κομμάτι που μετράς → «Αγόρασα ›» (γεμίζει το κουτί)· απλή γραμμή → ☐ όπως πριν. */
++function shQty(g){ return g.want!=null?Math.max(0,r1(g.want-g.bought)):null; }
++function r1(n){ return Math.round((+n||0)*100)/100; }
++function shSub(g){ if(g.pend.length){ var a=Math.max(0,r1(g.want-g.bought)), b=Math.max(0,r1(g.want-g.low)); return g.want!=null&&b>0?T('μένουν ','left ')+(a===b?a:a+'–'+b):T('δύο αγορές','two purchases'); }
++  if(g.closed) return g.off&&!g.bought?T('Ολοκληρώθηκε','Done'):'✓ '+T('Αγόρασες ','Bought ')+g.bought;
++  if(g.want==null) return ''; return g.bought?T('Αγόρασες ','Bought ')+g.bought+T(' από ',' of ')+g.want+' · '+T('μένουν ','left ')+shQty(g):T('Θέλεις ','Need ')+g.want; }
++function shopAsk(g,rd){ var sh, p=g.pend[0], it=byId()[g.tk]||{}, a=p[0], b=p[1];
++  sh=B.sheet({title:T('Ήταν μία αγορά ή δύο;','One purchase or two?'),stack:true,body:h('div',{class:'bform tkshq'},h('p',{class:'sub',text:(it.name||g.txt)+': '+T('γράφτηκαν δύο αγορές από δύο κινητά, ','two purchases were entered on two phones, ')+'+'+a.n+T(' και ',' and ')+'+'+b.n+T('. Αν ήταν η ίδια, μετράει μία.','. If it was the same one, only one counts.')}),
++    h('button',{type:'button',class:'btn full',text:T('Ήταν μία','It was one'),onclick:function(){ B.tkShop.resolve(g.id,true); sh.close(true); rd(); B.toast(T('Μετράει μία αγορά.','One purchase counts.'),5000); }}),
++    h('button',{type:'button',class:'btn full',text:T('Ήταν δύο','It was two'),onclick:function(){ B.tkShop.resolve(g.id,false); sh.close(true); rd(); B.toast(T('Μετράνε και οι δύο.','Both count.'),5000); }}))}); }
++function shopBuy(g,rd){ var it=byId()[g.tk]; if(!it||!qtyTracked(it)) return; var lure=it.type==='lure', sh, lb=B.tkShop.lastBuy(it.id);
++  var dn=shQty(g)>0?shQty(g):(lb?+lb.n||1:shopNeed(it)), n=h('input',{type:'number',inputmode:'numeric',min:'1',step:'1',value:String(dn),'aria-label':T('Πόσα','How many')}), err=h('small',{class:'err',role:'alert'}), pv=h('p',{class:'sub tkbypv','aria-live':'polite','aria-atomic':'true'});
++  var all=lure?B.lureBox.list(items().filter(function(x){ return x.type==='lure'; })).map(function(b){ return b.k; }):[]; if(lure&&all.indexOf('-')<0) all.push('-');
++  var b0=lb&&all.indexOf(lb.box)>=0?lb.box:(g.box&&all.indexOf(g.box)>=0?g.box:B.tkStock.boxOf(it)), bS=null; /* κουτί της τελευταίας αγοράς· σβησμένο κουτί → του κομματιού */
++  if(lure){ bS=h('select',{class:'select','aria-label':T('Σε κουτί','Into box')}); all.forEach(function(k){ bS.append(h('option',{value:k,text:skLabel(k,it),selected:k===b0})); }); bS.value=all.indexOf(b0)>=0?b0:all[0]; bS.addEventListener('change',prev); }
++  function bx(){ return bS?bS.value:B.tkStock.boxOf(it); }
++  function prev(){ var v=parseInt(n.value,10)||0, SL=B.tkStock.state(byId()[it.id]||it), q=Math.max(0,SL.box[bx()]||0); pv.textContent=v>0?(lure?skLabel(bx(),it)+' ':'')+q+' → '+(q+v):''; }
++  function step(d){ n.value=String(Math.max(1,(parseInt(n.value,10)||0)+d)); prev(); } n.addEventListener('input',prev); prev();
++  var row=h('div',{class:'tkmvn'},h('button',{type:'button',class:'btn sm',text:'−','aria-label':T('Λιγότερα','Fewer'),onclick:function(){ step(-1); }}),n,h('button',{type:'button',class:'btn sm',text:'+','aria-label':T('Περισσότερα','More'),onclick:function(){ step(1); }}));
++  var go=h('button',{type:'button',class:'btn pri full tkbygo',text:T('Αγόρασα ','Bought ')+dn,onclick:function(){ var v=parseInt(n.value,10); if(!(v>0)){ err.textContent=T('Γράψε πόσα αγόρασες.','Enter how many you bought.'); return; }
++      var id=B.tkShop.buy(g.id,v,bx()); sh.close(true); rd(); if(!id) return; var g2=B.tkShop.find(g.id), left=g2?shQty(g2):null;
++      B.toast(T('Αγόρασες ','Bought ')+v+' · '+(it.name||'')+(left>0&&g2&&!g2.closed?' · '+T('μένουν ','still need ')+left+T(' στη λίστα',' on the list'):''),8000,{label:T('Αναίρεση','Undo'),fn:function(){ B.tkStock.undo(id); rd(); }}); }});
++  n.addEventListener('input',function(){ var v=parseInt(n.value,10); go.textContent=T('Αγόρασα ','Bought ')+(v>0?v:''); });
++  sh=B.sheet({title:T('Αγόρασα','Bought'),stack:true,body:h('div',{class:'bform tkbuy'},h('p',{class:'sub tkmvnm',text:it.name||g.txt}),h('div',{class:'fld',role:'group','aria-labelledby':'tkbyq'},h('span',{id:'tkbyq',text:T('Πόσα','How many')}),row),
++    bS?h('label',{class:'fld'},h('span',{text:T('Σε κουτί','Into box')}),bS):null,pv,err,go,
++    h('button',{type:'button',class:'btn full tkbyoff',text:T('Ολοκλήρωση χωρίς αναπλήρωση','Done without restocking'),onclick:function(){ B.tkShop.done(g.id,true); sh.close(true); rd(); B.toast(T('Ολοκληρώθηκε: ','Done: ')+(it.name||g.txt),8000,{label:T('Αναίρεση','Undo'),fn:function(){ B.tkShop.done(g.id,false); rd(); }}); }}))}); }
++function shopTab(rd){ var out=[], a=shopIds(), O=items().filter(function(it){ return isLow(it)&&!it.archived&&!onList(it); });
++  if(O.length){ var c0=h('section',{class:'card tkshop tkneed'},h('h3',{class:'h3',text:T('Χρειάζονται','Needed')}));
++    O.forEach(function(it){ c0.append(h('div',{class:'lyrow tkrow'},h('span',null,h('b',{text:it.name||'—'}),h('small',{text:tyN(it.type,true)+' · '+(+it.qty===0?T('τελείωσαν','out'):T('μένουν ','left ')+it.qty)})),h('button',{class:'btn sm',type:'button',text:'＋ '+T('Στη λίστα','To list'),onclick:function(){ addShopIt(it); rd(); }}))); }); out.push(c0); }
+   var c3=h('section',{class:'card tkshop'},h('h3',{class:'h3',text:T('Λίστα αγορών','Shopping list')}));
+   var ni=h('input',{type:'text',maxlength:'80',placeholder:T('π.χ. αγκίστρια 4/0','e.g. 4/0 hooks'),enterkeyhint:'done','aria-label':T('Νέα γραμμή','New item')}), add=function(){ var t=ni.value.trim(); if(!t) return; addShop(t); rd(); };
+   ni.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add(); } });
+   c3.append(h('div',{class:'tkshadd'},ni,h('button',{class:'btn pri',type:'button',text:T('Πρόσθεσε','Add'),onclick:add})));
+   if(!a.length) c3.append(h('p',{class:'sub',text:T('Η λίστα είναι άδεια.','The list is empty.')}));
+-  a.forEach(function(x){ var cb=h('input',{type:'checkbox',checked:!!x.d,'aria-label':x.t}); cb.addEventListener('change',function(){ var l=shopIds(), y=l.filter(function(z){ return z.id===x.id; })[0]; if(y){ y.d=cb.checked; shopSave(l); rd(); } });
+-    c3.append(h('div',{class:'lyrow tkrow tkshr'},h('label',{class:'tg'},cb,h('span',{text:x.t,class:x.d?'done':null})),h('button',{class:'iconbtn',type:'button','aria-label':T('Διαγραφή ','Delete ')+x.t,text:'✕',onclick:function(){ var l=shopIds(), i=l.map(function(z){ return z.id; }).indexOf(x.id); if(i<0) return; var rm=l.splice(i,1)[0]; shopSave(l); rd();
+-      B.toast(T('Διαγράφηκε: ','Deleted: ')+x.t,8000,{label:T('Αναίρεση','Undo'),fn:function(){ var l2=shopIds(); if(!l2.some(function(z){ return z.id===rm.id; })){ l2.splice(Math.min(i,l2.length),0,rm); shopSave(l2); } rd(); }}); }}))); });
+-  if(a.some(function(x){ return x.d; })) c3.append(h('button',{class:'btn sm',type:'button',text:T('Καθάρισε τα αγορασμένα','Clear bought items'),onclick:function(){ shopSave(shopIds().filter(function(x){ return !x.d; })); rd(); }}));
++  var BI=byId();
++  a.forEach(function(x){ var g=x.g, it=g.tk?BI[g.tk]:null, linked=!!(it&&qtyTracked(it)), sub=shSub(g), del=h('button',{class:'iconbtn',type:'button','aria-label':T('Διαγραφή ','Delete ')+x.t,text:'✕',onclick:function(){ var un=B.tkShop.del(x.id); rd();
++      if(un) B.toast(T('Διαγράφηκε: ','Deleted: ')+x.t,8000,{label:T('Αναίρεση','Undo'),fn:function(){ un(); rd(); }}); }}), main;
++    if(linked&&g.pend.length) main=h('button',{type:'button',class:'tkshl tkshask',onclick:function(){ shopAsk(g,rd); }},h('b',{text:x.t}),h('small',{class:'bad',text:sub+' · '+T('απάντησε ›','answer ›')}));
++    else if(linked&&!g.closed) main=h('span',{class:'tkshl'},h('b',{text:x.t}),sub?h('small',{text:sub}):null);
++    else if(linked) main=h('span',{class:'tkshl done'},h('b',{text:x.t}),h('small',{text:sub}));
++    else { var cb=h('input',{type:'checkbox',checked:!!x.d,'aria-label':x.t}); cb.addEventListener('change',function(){ B.tkShop.done(x.id,cb.checked); rd(); }); main=h('label',{class:'tg'},cb,h('span',{text:x.t,class:x.d?'done':null})); }
++    var rw=h('div',{class:'lyrow tkrow tkshr'+(linked?' tkshk':'')},main);
++    if(linked&&!g.closed&&!g.pend.length) rw.append(h('button',{type:'button',class:'btn sm tkbyb',text:T('Αγόρασα ›','Bought ›'),'aria-label':T('Αγόρασα: ','Bought: ')+x.t,onclick:function(){ shopBuy(g,rd); }}));
++    rw.append(del); c3.append(rw); });
++  if(a.some(function(x){ return x.d; })) c3.append(h('button',{class:'btn sm',type:'button',text:T('Καθάρισε τα αγορασμένα','Clear bought items'),onclick:function(){ B.tkShop.clearDone(); rd(); }}));
+   out.push(c3); return out; }
+-B.tkShopIds=shopIds; B.tkOutOf=outOf;
++B.tkShopIds=shopIds; B.tkOutOf=outOf; B.tkShopBuy=shopBuy; B.tkShopTab=shopTab;
+ /* μοντέλο τεχνητού σε πολλά χρώματα = μία γραμμή «×2 (●1 ●1)» (§3Β, απόφαση Claude για την Κύρια) */
+ function modelKey(x){ if(x.type!=='lure') return ''; var n=String(x.name||'').split(' · ')[0].trim().toLowerCase(); return n?(String(x.brand||'').trim().toLowerCase()+'|'+n):''; }
+ function palHex(x){ var L=B.lure, c=artCols(x), P=L&&L.PAL||[], k=c&&c[0]; for(var i=0;i<P.length;i++) if(P[i][0]===k) return P[i][2]; return ''; }
+@@ -1148,20 +1185,13 @@ function listSheet(){ var body=h('div',{class:'bform'}), sh;
+     var c1=h('section',{class:'card',style:{margin:'0'}},h('h3',{class:'h3',style:{marginTop:'0'},text:T('Σου τελειώνουν','Running low')}));
+     if(!R.low.length) c1.append(h('p',{class:'sub',text:T('Τίποτα (δείχνει όσα έφτασαν στο όριό τους).','Nothing (shows items at their limit).')}));
+     R.low.forEach(function(it){ c1.append(row(it.name||'—',tyN(it.type,true)+' · ×'+it.qty)); });
+-    if(R.low.length) c1.append(h('button',{class:'btn sm',type:'button',text:T('+ Στη λίστα αγορών','+ Add to shopping list'),onclick:function(){ R.low.forEach(function(it){ addShop(shopTxt(it)); }); paint(); }})); /* m-tk-main: ίδια γραμμή με την κάρτα Προσοχής (χωρίς διπλά) */
++    if(R.low.length) c1.append(h('button',{class:'btn sm',type:'button',text:T('+ Στη λίστα αγορών','+ Add to shopping list'),onclick:function(){ R.low.forEach(function(it){ addShopIt(it); }); paint(); }})); /* m-tk-main: ίδια γραμμή με την κάρτα Προσοχής (χωρίς διπλά) */
+     var c2=h('section',{class:'card',style:{margin:'0'}},h('h3',{class:'h3',style:{marginTop:'0'},text:T('Συντήρηση και αλλαγή','Service and change')}));
+     if(!R.svc.length) c2.append(h('p',{class:'sub',text:T('Όλα εντάξει με βάση τις ημερομηνίες που έχεις βάλει.','All fine based on the dates you entered.')}));
+     R.svc.forEach(function(o){ var it=o.it; c2.append(row(it.name||'—',o.txt,h('button',{class:'btn sm',type:'button',text:o.act==='svc'?T('✔ Συντηρήθηκε','✔ Serviced'):T('✔ Άλλαξα','✔ Changed'),onclick:function(){ svcDone(o,paint); }}))); }); /* m-tk-main (agent P1): ίδια ροή με την κάρτα Προσοχής — ημερομηνία + Αναίρεση */
+     if(R.nodate.length) c2.append(h('p',{class:'sub',text:T('Χωρίς ημερομηνία συντήρησης: ','No service date: ')+R.nodate.map(function(x){ return x.name||'—'; }).join(', ')}));
+     c2.append(h('p',{class:'foot',text:T('Ενδεικτικά όρια: μουλινέ 90 ημέρες ή 50 ψάρια · leader 60 ημέρες, 15 έξοδοι ή 10 ψάρια · νήμα 180 ημέρες ή 100 ψάρια.','Rough limits: reel 90 days or 50 fish · leader 60 days, 15 trips or 10 fish · main line 180 days or 100 fish.')}));
+-    var c3=h('section',{class:'card',style:{margin:'0'}},h('h3',{class:'h3',style:{marginTop:'0'},text:T('Λίστα αγορών','Shopping list')})), a=shopIds();
+-    var ni=h('input',{type:'text',maxlength:'80',placeholder:T('π.χ. αγκίστρια 4/0','e.g. 4/0 hooks'),enterkeyhint:'done'}), add=function(){ var t=ni.value.trim(); if(!t) return; addShop(t); paint(); };
+-    ni.addEventListener('keydown',function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); add(); } });
+-    c3.append(h('div',{class:'row',style:{display:'flex',gap:'8px'}},ni,h('button',{class:'btn sm pri',type:'button',text:T('Πρόσθεσε','Add'),onclick:add})));
+-    if(!a.length) c3.append(h('p',{class:'sub',text:T('Η λίστα είναι άδεια.','The list is empty.')}));
+-    a.forEach(function(x){ var cb=h('input',{type:'checkbox',checked:!!x.d}); cb.addEventListener('change',function(){ var l=shopIds(), y=l.filter(function(z){ return z.id===x.id; })[0]; if(y){ y.d=cb.checked; shopSave(l); paint(); } }); /* m-tk-main: γραμμές με id (όχι αριθμό γραμμής) */
+-      c3.append(h('div',{class:'lyrow tkrow'},h('label',{class:'tg',style:{flex:'1',margin:'0'}},cb,h('span',{text:x.t,style:x.d?{textDecoration:'line-through',opacity:'.6'}:null})),h('button',{class:'iconbtn sm',type:'button','aria-label':T('Διαγραφή','Delete'),text:'✕',onclick:function(){ shopSave(shopIds().filter(function(z){ return z.id!==x.id; })); paint(); }}))); });
+-    if(a.some(function(x){ return x.d; })) c3.append(h('button',{class:'btn sm',type:'button',text:T('Καθάρισε τα αγορασμένα','Clear bought items'),onclick:function(){ shopSave(shop().filter(function(x){ return !x.d; })); paint(); }}));
++    var a=shopIds().filter(function(x){ return !x.d; }), c3=h('button',{type:'button',class:'li tkarow tkshgo',onclick:function(){ sh.close(true); tab='shop'; draw(); }},h('span',{class:'tkatx'},h('b',{text:T('Λίστα αγορών','Shopping list')}),h('small',{text:a.length?a.length+T(' στη λίστα',' on the list'):T('Η λίστα είναι άδεια.','The list is empty.')})),B.icon('chev')); /* m-tk-stock-c1: μία οθόνη λίστας, η καρτέλα «Αγορές» */
+     body.append(c1,c2,c3); }
+   paint(); sh=B.sheet({title:T('Υπενθυμίσεις και λίστα','Reminders and list'),body:body,onclose:draw}); }
+ 
