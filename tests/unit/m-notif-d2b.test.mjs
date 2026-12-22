@@ -104,3 +104,28 @@ test('screen: limits relative to the shore travel only with the sector map; «My
   assert.match(av, /PF\.seaDays\(fc,GD,\{lake:lake,prof:B\.prof\(\),pl:PF\.placeLim\(x\.p\),tb:g\.tb!=null\?g\.tb:B\.prof\(\)==='spear'\}\)/, 'the preview uses the same rule');
   assert.match(rd('v4/store.js'), /'alkyon-gd'\]/); assert.match(rd('v4/app.css'), /\.gdmpls \.gdmcoast\{/);
 });
+
+// ---- έλεγχος ChatGPT 22/12/2026 (8,2 · push GO · merge NO-GO ώσπου να κλείσουν 3 P1) ----
+test('P1: the sheet names all 16 sectors the server uses; waves ≥ 0.5 m without a period do not count on the shore; the period shown belongs to the hour of the biggest wave', () => {
+  const av = rd('v4/alerts-view.js'); assert.match(av, /for\(var i=0;i<16;i\+\+\) if\(\(m>>i\)&1\) o\.push\(N\[i\]/); assert.doesNotMatch(av, /i\+=2/);
+  assert.match(av, /παρασύρει στα ανοιχτά/); assert.match(av, /Εκτίμηση από τον χάρτη ακτής/);
+  const { PF } = at(NOW), gd = PF.goodCfg({ gd: ALL });
+  assert.equal(PF.seaWindow(day(() => ({ wave: 0.8, period: null })), gd, T0, { prof: 'shore' }), null, 'unknown period with 0.8 m waves: not fine on the shore');
+  assert.ok(PF.seaWindow(day(() => ({ wave: 0.8, period: null })), gd, T0, { prof: 'boat' })); assert.ok(PF.seaWindow(day(() => ({ wave: 0.4, period: null })), gd, T0, { prof: 'spear' }), 'below 0.5 m the period does not matter');
+  const mix = day(hr => (hr === 10 ? { wave: 0.9, period: null } : { wave: 0.4, period: 5 })); assert.equal('per' in PF.seaWindow(mix, gd, T0, false), false, 'the biggest wave has no period → none is shown (not the period of another hour)');
+});
+
+test('P1: with «No alert» for murky water, no positive reminder goes either (evening, morning); «changed» warnings still go', async () => {
+  const F0 = fakeMeteo(41), calm = (j, u, stormDay) => { if (u.hostname.startsWith('marine')) j.hourly.time.forEach((t, i) => { if (j.hourly.wave_height[i] == null) return; j.hourly.wave_height[i] = t.slice(0, 10) === stormDay ? 1.8 : Math.min(j.hourly.wave_height[i], 0.4); }); };
+  const Fcalm = holes(F0, (j, u) => calm(j, u, null)), r1 = await at(NOW).PF.checkPlaces(base({ prof: 'spear' }), Fcalm);
+  const D = Object.keys(r1.notified).filter(k => /^p1:sea:/.test(k) && /^\d+-\d+$/.test(String(r1.notified[k]))).map(k => k.slice(7)).filter(d => d > '2026-11-10').sort()[0]; assert.ok(D, 'a day announced with calm seas');
+  const prev = new Date(Date.parse(D + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), loc = (date, hhmm) => new Date(Date.parse(date + 'T' + hhmm + ':00Z') - 2 * 3600e3).toISOString().slice(0, 19) + 'Z';
+  const Fstorm = holes(F0, (j, u) => calm(j, u, prev));   // φουρτούνα την προηγούμενη μέρα, που δεν υπήρχε όταν ανακοινώθηκε
+  const EVE = /^🌊 (Αύριο καλή θάλασσα|Good sea tomorrow)/, AM = /^🌅/, T = (r, re) => (r.msgs || []).filter(m => re.test(m.title));
+  const run = (F, date, hhmm, extra) => at(loc(date, hhmm)).PF.checkPlaces(base(Object.assign({ prof: 'spear', notified: r1.notified, morning: 'both' }, extra || {})), F);
+  assert.equal(T(await run(Fcalm, prev, '19:30'), EVE).length, 1, 'calm: the evening reminder goes'); assert.equal(T(await run(Fcalm, D, '07:30'), AM).length, 1, 'calm: the morning message goes');
+  assert.equal(T(await run(Fstorm, prev, '19:30'), EVE).length, 0, 'murky + «No alert»: no evening reminder'); assert.equal(T(await run(Fstorm, prev, '19:30', { gd: { m: 'sea', tb: false } }), EVE).length, 1);
+  assert.equal(T(await run(Fstorm, D, '07:30'), AM).length, 0, 'murky + «No alert» (spearfishing default): no morning message');
+  const told = T(await run(Fstorm, D, '07:30', { gd: { m: 'sea', tb: false } }), AM); assert.equal(told.length, 1, 'with «Tell me» it goes, with the note'); assert.match(told[0].body, /ίσως θολό νερό/);
+  assert.equal(T(await run(Fstorm, D, '07:30', { prof: 'boat' }), AM).length, 1, 'a boat is not affected');
+});

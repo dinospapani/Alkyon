@@ -447,10 +447,11 @@ function seaShore(X){ return X.prof==='shore'||X.prof==='spear'; }
 function seaOkFn(d,gd,nowLocal,lake){ const X=seaX(lake), today=nowLocal.slice(0,10), nowH=nowLocal.slice(0,13)+':00', sm={rise:d.rise,set:d.set}, num=v=>typeof v==='number'&&isFinite(v);
   const P=X.pl, DIRL=P&&num(P.sh)&&(num(P.on)||num(P.off)), SH=seaShore(X);
   const coast=h=>{ if(!DIRL) return true; let lim; if(num(h.dir)){ const sec=Math.round((((h.dir%360)+360)%360)/22.5)%16; lim=((P.sh>>sec)&1)?P.off:P.on; } else { const a=[P.on,P.off].filter(num); lim=a.length?Math.min.apply(null,a):null; } return !num(lim)||h.wind<=lim; };
-  const swell=h=>!(SH&&num(h.wave)&&num(h.period)&&h.wave>=SEA_SWELL.wave&&h.period>=SEA_SWELL.per);
+  /* έλεγχος ChatGPT 22/12 (P1): κύμα από 0,5 m χωρίς στοιχείο περιόδου δεν μετρά ως καλό σε Ακτή / Ψαροντούφεκο (ίδια αρχή με τα ελλιπή στοιχεία του Δ1) */
+  const swell=h=>!(SH&&num(h.wave)&&h.wave>=SEA_SWELL.wave&&(!num(h.period)||h.period>=SEA_SWELL.per));
   return h=>!!(h.safe&&num(h.wind)&&num(h.gust)&&num(h.code)&&(X.lake||num(h.wave))&&coast(h)&&swell(h)&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH)); }
 /* η περίοδος της ώρας με το μεγαλύτερο κύμα του διαστήματος (μόνο για το κείμενο του μηνύματος· κάτω από 0,3 m δεν λέει τίποτα) */
-function seaPer(hs){ let b=null; for(const h of hs) if(typeof h.wave==='number'&&typeof h.period==='number'&&isFinite(h.period)&&(!b||h.wave>b.wave)) b=h; return b&&b.wave>=0.3?Math.round(b.period):null; }
+function seaPer(hs){ let b=null; for(const h of hs) if(typeof h.wave==='number'&&(!b||h.wave>b.wave)) b=h; /* έλεγχος ChatGPT 22/12 (P2): μόνο η περίοδος της ίδιας ώρας με το μεγαλύτερο κύμα */ return b&&b.wave>=0.3&&typeof b.period==='number'&&isFinite(b.period)?Math.round(b.period):null; }
 /* m-notif-d2b (Ε): θολό νερό. Το μεγαλύτερο κύμα των 48 ωρών πριν από την αρχή του διαστήματος (fc.past = οι 2 προηγούμενες μέρες, ήδη στην πρόγνωση)· από 1 m και πάνω → {wave}. Μόνο Ακτή / Ψαροντούφεκο. */
 function seaTurb(fc,date,hr,lake){ const X=seaX(lake); if(!seaShore(X)||!fc) return null; const t1=Date.parse(date+'T'+String(hr).padStart(2,'0')+':00:00Z'), t0=t1-SEA_TURB.h*3600e3; let mx=null;
   for(const d of (fc.past||[]).concat(fc.days||[])) for(const h of (d.hours||[])){ const t=Date.parse(d.date+'T'+String(h.hr).padStart(2,'0')+':00:00Z'); if(t>=t0&&t<t1&&typeof h.wave==='number'&&isFinite(h.wave)&&(mx==null||h.wave>mx)) mx=h.wave; }
@@ -560,13 +561,14 @@ async function checkPlaces(cfg,fetchFn){
             if(!st.ok){ seaX.push({type:'seax',place:p,key:xk,date:d.date,d,today:true}); continue; }
             /* έλεγχος ChatGPT 22/12 (P1): το διάστημα ισχύει αλλά τελειώνει νωρίτερα από ό,τι ανακοινώθηκε (π.χ. 07–13 → ως τις 10, μετά πάνω από τα όρια) → «Άλλαξε η ώρα», πάντα, ανεξάρτητα από το πρωινό. Το νέο διάστημα γράφεται στην κατάσταση, άρα μία φορά ανά περικοπή. */
             if(st.cut>=1){ seaMv.push({type:'seamv',place:p,key:sk,date:d.date,win:st.win,was:{s:+o[1],e:+o[2]}}); continue; }
-            const ak=p.id+':seaam:'+d.date; if(AM&&nowH>=7&&nowH<=9&&!notified[ak]) seaAm.push({type:'seaam',place:p,key:ak,date:d.date,win:st.win,turb:TB(d.date,st.win)});
+            /* έλεγχος ChatGPT 22/12 (P1): με «Όχι ειδοποίηση» για θολό νερό δεν φεύγει ούτε θετική υπενθύμιση (πρωινή / βραδινή)· οι προειδοποιήσεις «Άλλαξε» φεύγουν κανονικά */
+            const ak=p.id+':seaam:'+d.date, tbA=TB(d.date,st.win); if(AM&&nowH>=7&&nowH<=9&&!notified[ak]&&!(tbA&&X.tb)) seaAm.push({type:'seaam',place:p,key:ak,date:d.date,win:st.win,turb:tbA});
             continue; }
           const w=seaWindow(d,GD,fc.nowLocal,X);
           if(!notified[xk]&&!w){ seaX.push({type:'seax',place:p,key:xk,date:d.date,d}); continue; }
           /* έλεγχος ChatGPT 21/12 (P1): το διάστημα που ανακοινώθηκε μετακινήθηκε (π.χ. 06–10 → 14–18): μένουν λιγότερες από N κοινές ώρες → «Άλλαξε η ώρα», μία φορά ανά νέο διάστημα */
           { const old=/^(\d+)-(\d+)$/.exec(String(notified[sk])); if(w&&old&&!notified[xk]){ const ov=Math.min(+old[2],w.e)-Math.max(+old[1],w.s)+1; if(ov<GD.n) seaMv.push({type:'seamv',place:p,key:sk,date:d.date,win:w,was:{s:+old[1],e:+old[2]}}); } }
-          if(w&&!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19) seaEve.push({type:'seaeve',place:p,key:ek,date:d.date,win:w,turb:TB(d.date,w)}); } }
+          if(w&&!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19){ const tbE=TB(d.date,w); if(!(tbE&&X.tb)) seaEve.push({type:'seaeve',place:p,key:ek,date:d.date,win:w,turb:tbE}); } } }
       if(near(p)) await doPressure(fc,{name:p.name,lat:p.lat,lon:p.lon});
       if(cfg.wind){
         const we=windEvent(fc,cfg.wind);
