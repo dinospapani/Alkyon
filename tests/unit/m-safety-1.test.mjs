@@ -52,3 +52,17 @@ test('ChatGPT P1: η ερώτηση θέλει απομάκρυνση ≥ 500 m 
   const b = SM.slice(SM.indexOf('m-safety-1 #7'), SM.indexOf('} else atHome=0; }'));
   assert.ok(!/\.due\b|extTo|pushTrip/.test(b));
 });
+test('#3 υπενθυμίσεις: Τ−15, Τ πάντα· +⅓ και +⅔ του περιθωρίου μόνο όταν η επαφή όντως ειδοποιείται (κανάλι)', () => {
+  assert.ok(TR.includes('on=act&&alertOn(s)&&chanOk(s)'));
+  assert.ok(TR.includes('var DUE_IDS=[DUE_ID,DUE_ID+1,DUE_ID+2,DUE_ID+3], DUE_GRACE=15*60000;'));
+  assert.ok(TR.includes('if(on) [1,2].forEach('));
+  assert.ok(TR.includes("ln.cancel({notifications:DUE_IDS.map(function(i){ return {id:i}; })})"), 'σβήνονται όλες όταν αλλάζει η ώρα ή τελειώνει η έξοδος');
+});
+test('#3 «Γύρισα» ισχύει μόνο για την ίδια ώρα επιστροφής και για ενεργή έξοδο', () => {
+  assert.ok(TR.includes("else if(a.actionId==='back'&&+x.due===s.due) setTimeout(function(){ if(load().active) back(); },400);"));
+});
+test('#2 προειδοποίηση και δοκιμή μόνο στην εγκατεστημένη εφαρμογή· η δοκιμή δεν στέλνει τίποτα χωρίς άδεια', () => {
+  assert.ok(TR.includes("if(LNp()){ if(nfSt==='off') lines.push("));
+  assert.ok(TR.includes("if(!r||r.display!=='granted'){ fail(); return; }"));
+  assert.ok(TR.includes('id:DUE_ID+9'));
+});
