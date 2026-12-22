@@ -28,6 +28,18 @@ var BFT=[1,4,7,11,17,22,28,34,41,48,56,64];
 function bftDown(kn){ var b=BFT.filter(function(x){ return x<=Math.round(kn); }).length; return b<=1?kn:BFT[b-1]-0.5; }
 B.nightStrict=function(){ return ls.get('alkyon-limits-night',false)===true; };
 B.nightLims=function(L){ return {wind:bftDown(L.wind),gust:Math.max(0,L.gust-5),wave:Math.round(L.wave*0.75*100)/100}; };
+/* m-notif-ux1 (Dinos 22/12/2026 16:54 «Ναι»· εύρημα agent + ChatGPT): το «Εφαρμογή» μιας πρότασης δεν αλλάζει πια τα όρια χωρίς ερώτηση.
+   Δείχνει πριν → μετά ανά όριο και αν γίνεται πιο αυστηρό ή πιο χαλαρό· λέει ότι οι τοποθεσίες με δικά τους όρια δεν αλλάζουν. */
+function ownPlaces(){ var a=[]; try{ var nq=ls.get('alkyon-notify',{})||{}; if(nq.gpsLim&&typeof nq.gpsLim==='object') a.push(T('Η θέση μου','My location')); (ls.get('alkyon-places',[])||[]).forEach(function(p){ if(p&&p.lim&&typeof p.lim==='object') a.push(String(p.name||T('Τοποθεσία','Place'))); }); }catch(e){} return a; }
+function askLimits(name,nw,done){ var U=window.AlkyonUnits, cur=getL(), wv=function(v){ return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }, kn=function(v){ return Math.round(v)+' kn'; };
+  function row(lab,a,b,f){ var d=b-a, tag=Math.abs(d)<1e-9?T('Χωρίς αλλαγή','Unchanged'):(d<0?T('▼ Πιο αυστηρό','▼ Stricter'):T('▲ Πιο χαλαρό','▲ Less restrictive'));
+    return h('div',{class:'limcfr'+(d>1e-9?' up':'')},h('span',{text:lab}),h('b',{text:f(a)+' → '+f(b)}),h('small',{text:tag})); }
+  var own=ownPlaces(), body=h('div',{class:'limcf'},row(T('Άνεμος','Wind'),cur.wind,nw.wind,kn),row(T('Ριπές','Gusts'),cur.gust,nw.gust,kn),row(T('Κύμα','Waves'),cur.wave,nw.wave,wv),
+    h('p',{class:'sub',text:T('Αλλάζουν μόνο τα γενικά όρια.','Only your default limits will change.')+(own.length===1?' '+T('Τα όρια για «','The limits for “')+own[0]+T('» δεν αλλάζουν.','” do not change.'):own.length>1?' '+T('Οι '+own.length+' τοποθεσίες με δικά τους όρια δεν επηρεάζονται.','The '+own.length+' places with custom limits are unaffected.'):'')}),
+    h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ B.closeSheet(); }}),
+      h('button',{class:'btn pri',type:'button',text:T('Αλλαγή ορίων','Apply limits'),onclick:function(){ B.closeSheet(); done(); }})));
+  B.sheet({title:T('Εφαρμογή ορίων «','Apply “')+name+T('»;','” limits?'),body:body,stack:true}); }
+B.limitsAsk=askLimits;
 B.limitsCard=function(){
   var U=window.AlkyonUnits, L=getL(), card=h('section',{class:'card limc'});
   function wtxt(kn){ var p=U&&U.windP?U.windP(kn):[String(Math.round(kn)),'kn']; return p[0]+' '+p[1]+(p[1]!=='kn'?' ('+Math.round(kn)+' kn)':''); }
@@ -46,20 +58,20 @@ B.limitsCard=function(){
   var pf=B.prof(); if(pf==='shore'||pf==='spear'){ sg=pf; sgP=PRE.filter(function(x){ return x[0]===pf; })[0]; }
   if(sgP&&pre.value!==sg&&pf!=='lake'&&(pf==='shore'||pf==='spear'||bl>0))
     sug=h('div',{class:'limsug'},h('span',{text:(pf==='shore'||pf==='spear'?T('Ψαρεύεις ','You fish ')+(pf==='shore'?T('από ακτή','from shore'):T('με ψαροντούφεκο','spearfishing'))+'. ':T('Το σκάφος σου είναι ','Your boat is ')+B.num(bl,1).replace(/[.,]0$/,'')+' m. ')+T('Ταιριάζει: ','Suggested: ')+sgP[1]+' ('+sgP[2].wind+' kn, '+B.num(sgP[2].wave,1)+' m, '+T('ριπές ','gusts ')+sgP[2].gust+' kn).'}),
-      h('button',{class:'btn sm pri',type:'button',text:T('Εφαρμογή','Apply'),onclick:function(){ setL(Object.assign({},sgP[2])); B.toast(T('Τα όρια άλλαξαν σε «','Limits set to “')+sgP[1]+T('».','”.')); var nc=B.limitsCard(); card.replaceWith(nc); }}));
+      h('button',{class:'btn sm pri',type:'button',text:T('Εφαρμογή','Apply'),onclick:function(){ askLimits(sgP[1],sgP[2],function(){ setL(Object.assign({},sgP[2])); B.toast(T('Τα όρια άλλαξαν σε «','Limits set to “')+sgP[1]+T('».','”.')); var nc=B.limitsCard(); card.replaceWith(nc); }); }}));
   /* 1.14.31: πρόταση από τις δικές σου εξόδους: σε τι καιρό βγαίνεις πραγματικά (το 90% των ημερών με ψάρι/έξοδο, ίδιο είδος ψαρέματος) */
   var mine=learnL(pf), sug2=null;
   if(mine&&(Math.abs(mine.wind-L.wind)>=2||Math.abs(mine.wave-L.wave)>=0.15||Math.abs(mine.gust-L.gust)>=3))
     sug2=h('div',{class:'limsug'},h('span',{text:T('Από τις εξόδους σου (','From your trips (')+mine.days+T(' μέρες): βγαίνεις συνήθως έως ',' days): you usually go out up to ')+mine.wind+' kn, '+T('ριπές ','gusts ')+mine.gust+' kn, '+T('κύμα ','waves ')+B.num(mine.wave,1)+' m.'}),
-      h('button',{class:'btn sm pri',type:'button',text:T('Εφαρμογή','Apply'),onclick:function(){ setL({wind:mine.wind,gust:mine.gust,wave:mine.wave}); B.toast(T('Τα όρια έγιναν όπως βγαίνεις εσύ.','Limits now match how you go out.')); var nc=B.limitsCard(); card.replaceWith(nc); }}));
-  card.append(h('h2',{text:T('Όρια ασφαλείας','Safety limits')}),sug2,sug,
-    h('p',{class:'sub',text:T('Πάνω από αυτά η ώρα δεν θεωρείται ασφαλής: στην Πρόγνωση, στις Ευκαιρίες και στις ειδοποιήσεις καιρού.','Above these an hour is not considered safe: in the Forecast, the Chances and the weather alerts.')}),
+      h('button',{class:'btn sm pri',type:'button',text:T('Εφαρμογή','Apply'),onclick:function(){ askLimits(T('Από τις εξόδους σου','From your trips'),mine,function(){ setL({wind:mine.wind,gust:mine.gust,wave:mine.wave}); B.toast(T('Τα όρια έγιναν όπως βγαίνεις εσύ.','Limits now match how you go out.')); var nc=B.limitsCard(); card.replaceWith(nc); }); }}));
+  card.append(h('h2',{text:T('Τα όριά μου για άνεμο και κύμα','My wind and wave limits')}),sug2,sug,
+    h('p',{class:'sub',text:T('Αν ο άνεμος, οι ριπές ή το κύμα ξεπεράσουν τα όριά σου, η ώρα εμφανίζεται ως «Εκτός των ορίων σου»: στην Πρόγνωση, στις Ευκαιρίες και στις ειδοποιήσεις καιρού.','If wind, gusts or waves exceed your limits, that time is marked as “Outside your limits”: in the Forecast, the Chances and the weather alerts.')}),
     pre,
     row(T('Άνεμος έως','Wind up to'),'wind',6,30,1,wtxt),
     row(T('Ριπές έως','Gusts up to'),'gust',10,40,1,wtxt),
     row(T('Κύμα έως','Waves up to'),'wave',0.3,2.5,0.1,function(v){ return U&&U.wave?U.wave(v):B.num(v,1)+' m'; }),
     (function(){ var cb=h('input',{type:'checkbox',checked:B.nightStrict()}); cb.addEventListener('change',function(){ ls.set('alkyon-limits-night',cb.checked); setL(getL()); });
-      return h('label',{class:'limnight'},cb,h('span',null,h('b',{text:T('Αυστηρότερα όρια τη νύχτα','Stricter limits at night')}),h('small',{text:T('Άνεμος −1 Bft, ριπές −5 kn, κύμα −25%. Τη νύχτα σε βλέπουν και σε βρίσκουν πιο δύσκολα· πάρε σωσίβιο με φως, PLB, κορδόνι διακοπής και πες σε κάποιον το πλάνο σου.','Wind −1 Bft, gusts −5 kn, waves −25%. At night you are harder to see and to find; take a lifejacket with a light, a PLB, a kill cord, and tell someone your plan.')}))); })(),
+      return h('label',{class:'limnight'},cb,h('span',null,h('b',{text:T('Αυστηρότερα όρια τη νύχτα','Stricter limits at night')}),h('small',{text:T('Άνεμος −1 Bft, ριπές −5 kn, κύμα −25%. Ισχύουν στην Πρόγνωση, στην έξοδο και στις ειδοποιήσεις. Τη νύχτα σε βλέπουν και σε βρίσκουν πιο δύσκολα· πάρε σωσίβιο με φως, PLB, κορδόνι διακοπής και πες σε κάποιον το πλάνο σου.','Wind −1 Bft, gusts −5 kn, waves −25%. They apply in the Forecast, on trips and in the alerts. At night you are harder to see and to find; take a lifejacket with a light, a PLB, a kill cord, and tell someone your plan.')}))); })(),
     h('p',{class:'note',text:T('Ενδεικτικά. Η απόφαση να βγεις είναι πάντα δική σου: έλεγξε και τον επίσημο καιρό.','Indicative. The decision to go out is always yours: check the official forecast too.')}));
   return card; };
 

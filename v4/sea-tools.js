@@ -79,7 +79,17 @@ B.on('trip',syncTrip); setTimeout(syncTrip,300);
 var U=window.AlkyonUnits;
 function T(a,b){ return B.EN?b:a; }
 function wxOn(){ return ls.get('alkyon-wxal',true)!==false; }
-B.wxAlerts={on:wxOn,set:function(v){ ls.set('alkyon-wxal',!!v); if(v){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} setTimeout(wxTick,500); } }};
+/* m-notif-ux1 (Dinos 22/12/2026 16:54 «Ναι»· εύρημα ChatGPT): ΔΥΟ διακόπτες. Το alkyon-wxal μένει για την προειδοποίηση επιδείνωσης· το «έρχεται καλή ώρα» έχει δικό του κλειδί (alkyon-wxwin).
+   Μεταφορά ΜΙΑ φορά: όποιος είχε τον παλιό διακόπτη κλειστό βρίσκει και τους δύο κλειστούς· μετά αποθηκεύονται ανεξάρτητα. */
+try{ if(ls.get('alkyon-wxwin',null)===null) ls.set('alkyon-wxwin',wxOn()); }catch(e){}
+function winOn(){ return ls.get('alkyon-wxwin',true)!==false; }
+function askPerm(){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} }
+/* τα όρια που ισχύουν ΤΩΡΑ για την προειδοποίηση: του σκάφους της εξόδου αν τρέχει έξοδος με στιγμιότυπο, αλλιώς τα γενικά· τη νύχτα τα αυστηρότερα, αν είναι ανοιχτά (ίδιος κανόνας νύχτας με την Πρόγνωση) */
+function wxLims(){ var L=null, trip=false; try{ var sn=B.vessels&&B.vessels.tripSnap&&B.vessels.tripSnap(); if(sn&&sn.limits&&B.vessels.limOf){ L=B.vessels.limOf(sn.limits); trip=true; } }catch(e){ L=null; trip=false; }
+  if(!L) L=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24};
+  var NS=null; try{ if(B.nightStrict&&B.nightStrict()&&B.nightLims) NS=B.nightLims(L); }catch(e){ NS=null; }
+  return {day:{wind:L.wind,gust:L.gust,wave:L.wave},night:NS,trip:trip}; }
+B.wxAlerts={on:wxOn,winOn:winOn,lims:wxLims,winSet:function(v){ ls.set('alkyon-wxwin',!!v); if(v){ askPerm(); setTimeout(wxTick,500); } },set:function(v){ ls.set('alkyon-wxal',!!v); if(v){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} setTimeout(wxTick,500); } }};
 function notify(title,body){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
   try{ if(document.hidden&&'Notification' in window&&Notification.permission==='granted'){ navigator.serviceWorker.getRegistration(new URL('../',location.href).href).then(function(r){ if(r) r.showNotification(title,{body:body,icon:'../icon-192.png',tag:'alkyon-sea',vibrate:[200,100,200]}); else new Notification(title,{body:body}); }).catch(function(){ new Notification(title,{body:body}); }); return; } }catch(e){}
   B.toast(title+(body?' · '+body:''));
@@ -87,7 +97,7 @@ function notify(title,body){ if(B.inboxAdd) B.inboxAdd(title,body,'sea');
 var wxBusy=false;
 function tripOn(){ return !!(B.trip&&B.trip.active&&B.trip.active()); }
 function wxTick(){
-  var PF=window.PF; if(!PF||!wxOn()||wxBusy) return; var c=B.lastPos(); if(!c) return; wxBusy=true;
+  var PF=window.PF; if(!PF||(!wxOn()&&!winOn())||wxBusy) return; var c=B.lastPos(); if(!c) return; wxBusy=true;
   var cache=ls.get('alkyon-wxa',null), p=(cache&&cache.f&&Date.now()-cache.t<25*60000&&Math.abs(cache.lat-c.lat)<0.05&&Math.abs(cache.lon-c.lon)<0.05)?Promise.resolve(cache.f):PF.getForecast(c.lat,c.lon,null,{days:2}).then(function(f){ ls.set('alkyon-wxa',{t:Date.now(),lat:c.lat,lon:c.lon,f:f}); return f; });
   p.then(wxCheck).catch(function(){}).then(function(){ wxBusy=false; });
 }
@@ -98,19 +108,22 @@ function wxCheck(f){
   function once(k,gap){ if(sent[k]&&now-sent[k]<gap) return false; sent[k]=now; ls.set('alkyon-wxa-sent',sent); return true; }
   var mxW=0, mxG=0, mxV=0, at='', cur=null; (f.days[0].hours||[]).forEach(function(x){ if(x.t&&x.t.slice(0,13)===nowH) cur=x; });
   next.forEach(function(x){ if((x.wind||0)>mxW){ mxW=x.wind; at=x.t.slice(11,16); } mxG=Math.max(mxG,x.gust||0); mxV=Math.max(mxV,x.wave||0); });
-  var LM=(window.PF&&PF.lims)?PF.lims():{wind:14,wave:0.9,gust:24};
-  var rising=(cur&&cur.wind!=null&&mxW-cur.wind>=7), bad=mxW>=LM.wind+8||mxG>=LM.gust+6||mxV>=LM.wave*2, warn=!bad&&(mxW>LM.wind||mxV>LM.wave||mxG>LM.gust||rising), anc=!!ls.get('alkyon-anchor',null);
+  /* m-notif-ux1: κάθε ώρα κρίνεται με τα όρια ΤΗΣ (έξοδος / γενικά, και νύχτας αν είναι ανοιχτά)· πριν: μόνο τα γενικά, για όλες τις ώρες */
+  var WL=wxLims(), dmap={}; f.days.forEach(function(d9){ if(d9&&d9.date) dmap[d9.date]=d9; });
+  function LH(x){ var d9=dmap[x.t.slice(0,10)], m9=+x.t.slice(11,13)*60+30; return (WL.night&&d9&&d9.rise!=null&&d9.set!=null&&(m9<d9.rise||m9>d9.set))?WL.night:WL.day; }
+  var bad=false, over=false, top=null; next.forEach(function(x){ var L=LH(x), w=x.wind||0, g=x.gust||0, v=x.wave||0;
+    if(w>=L.wind+8||g>=L.gust+6||v>=L.wave*2) bad=true; if(w>L.wind||v>L.wave||g>L.gust) over=true;
+    [[v/(L.wave||1),T('Κύμα έως ','Waves up to ')+(U?U.wave(v):v+' m')],[w/(L.wind||1),T('Άνεμος έως ','Wind up to ')+(U?U.wind(w):Math.round(w)+' kn')],[g/(L.gust||1),T('Ριπές έως ','Gusts up to ')+(U?U.wind(g):Math.round(g)+' kn')]].forEach(function(r){ if(!top||r[0]>top[0]) top=[r[0],r[1],x.t.slice(11,16)]; }); });
+  var rising=(cur&&cur.wind!=null&&mxW-cur.wind>=7), warn=!bad&&(over||rising), anc=!!ls.get('alkyon-anchor',null);
   var txt=T('Άνεμος έως ','Wind up to ')+(U?U.wind(mxW):Math.round(mxW)+' kn')+(mxV?', '+T('κύμα ','waves ')+(U?U.wave(mxV):mxV+' m'):'')+(at?' '+T('γύρω στις ','around ')+at:'');
-  /* fix-1214 3 (Dinos 14/12): ο τίτλος λέει ΤΙ πέρασε το όριο (π.χ. «Κύμα έως 1,5 m γύρω στις 15:00»), όχι γενικό «Δυνατός καιρός» με άνεμο 3 Bft·
-     και ότι είναι ειδοποίηση ασφάλειας με τα δικά σου όρια (διαφορετική από τις ειδοποιήσεις πρόγνωσης). */
-  function why(){ var atV='', atG=''; next.forEach(function(x){ if((x.wave||0)===mxV&&!atV) atV=x.t.slice(11,16); if((x.gust||0)===mxG&&!atG) atG=x.t.slice(11,16); });
-    var r=[[mxV/(LM.wave||1),T('Κύμα έως ','Waves up to ')+(U?U.wave(mxV):mxV+' m'),atV],[mxW/(LM.wind||1),T('Άνεμος έως ','Wind up to ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at],[mxG/(LM.gust||1),T('Ριπές έως ','Gusts up to ')+(U?U.wind(mxG):Math.round(mxG)+' kn'),atG]].sort(function(a,b){ return b[0]-a[0]; })[0];
-    if(rising&&r[0]<=1) r=[0,T('Ο άνεμος δυναμώνει: ','Wind picking up: ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at];
+  /* fix-1214 3 (Dinos 14/12): ο τίτλος λέει ΤΙ πέρασε το όριο (π.χ. «Κύμα έως 1,5 m γύρω στις 15:00»), όχι γενικό «Δυνατός καιρός» με άνεμο 3 Bft */
+  function why(){ var r=top||[0,'','']; if(rising&&r[0]<=1) r=[0,T('Ο άνεμος δυναμώνει: ','Wind picking up: ')+(U?U.wind(mxW):Math.round(mxW)+' kn'),at];
     return '⚠ '+r[1]+(r[2]?' '+T('γύρω στις ','around ')+r[2]:''); }
-  var body=txt+'. '+T('Ειδοποίηση ασφάλειας με τα όριά σου (Προφίλ › Όρια ασφαλείας).','Safety alert using your limits (Profile › Safety limits).');
-  if(bad&&once('bad',3*3600000)) notify(why(),body);
-  else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)) notify(why(),body);
-  var d0=f.days[0]; if(d0&&d0.win&&d0.safe){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
+  /* m-notif-ux1: χωρίς «ασφαλ…» στο μήνυμα (κανόνας Dinos)· λέει ποια όρια μέτρησαν */
+  var body=txt+'. '+(WL.trip?T('Με τα όρια της εξόδου σου.','Using the limits of your trip.'):T('Με τα όριά σου για άνεμο και κύμα.','Using your wind and wave limits.'))+' '+T('Η απόφαση είναι πάντα δική σου.','The decision is always yours.');
+  if(wxOn()){ if(bad&&once('bad',3*3600000)) notify(why(),body);
+    else if(warn&&(tripOn()||anc)&&once('warn',3*3600000)) notify(why(),body); }
+  var d0=f.days[0]; if(winOn()&&d0&&d0.win&&d0.safe){ var m=parseInt(f.nowLocal.slice(11,13),10)*60+parseInt(f.nowLocal.slice(14,16)||'0',10), until=d0.win.s*60-m;
     if(until>=20&&until<=75&&once('win'+d0.date,20*3600000)) notify(T('Έρχεται καλή ώρα για ψάρεμα','A good fishing window is coming'),T('Ξεκινά σε ~','Starts in ~')+until+T(' λεπτά (',' min (')+B.pad(d0.win.s)+':00–'+B.pad(d0.win.e+1)+':00)'); }
 }
 setTimeout(wxTick,9000); setInterval(function(){ if(!document.hidden) wxTick(); },10*60000); document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(wxTick,1500); });
