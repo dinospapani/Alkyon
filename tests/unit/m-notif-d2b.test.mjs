@@ -98,7 +98,7 @@ test('goodCfg keeps the murky-water choice only when it is a real yes / no', () 
 test('screen: limits relative to the shore travel only with the sector map; «My good day» lives in alkyon-gd (synced) with a copy in alkyon-notify', () => {
   const av = rd('v4/alerts-view.js');
   assert.match(av, /\['wind','gust','wave','on','off'\]/); assert.match(av, /var sh=landMask\(p\); if\(sh==null\)\{ delete L\.on; delete L\.off; \} else L\.sh=sh;/);
-  assert.match(av, /\(m===0\|\|m===65535\)\?null:m\)/, 'no land or only land around = no distinction, the sliders are hidden'); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2c: ο κανόνας άλλαξε (ευθείες ακτίνες), το «κανένας ή όλοι = null» έμεινε */
+  assert.match(av, /\(m===0\|\|m===65535\)\?null:\{sh:m,su:u\}/, 'no land or only land around = no distinction, the sliders are hidden'); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2c: ο κανόνας άλλαξε (ευθείες ακτίνες), το «κανένας ή όλοι = null» έμεινε */
   assert.match(av, /if\(L\.on<L\.wind\) v\.on=L\.on; if\(L\.off<L\.wind\) v\.off=L\.off;/, 'saved only when stricter than the wind limit');
   assert.match(av, /ls\.get\('alkyon-gd',null\)/); assert.match(av, /q\.gd=g; setNt\(q\); ls\.set\('alkyon-gd',g\); return sync\(\);/); assert.match(av, /B\.on\('store',function\(k\)\{ if\(k!=='alkyon-gd'\) return;/);
   assert.match(av, /PF\.seaDays\(fc,GD,\{lake:lake,prof:B\.prof\(\),pl:PF\.placeLim\(x\.p\),tb:g\.tb!=null\?g\.tb:B\.prof\(\)==='spear'\}\)/, 'the preview uses the same rule');

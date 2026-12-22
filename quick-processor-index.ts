@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'c1e7f29bba7d';
+globalThis.__ALKYON_EDGE_BUILD = 'df8f5881579f';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1023,7 +1023,7 @@ function seaX(lake){ return (lake&&typeof lake==='object')?lake:{lake:!!lake}; }
 function seaShore(X){ return X.prof==='shore'||X.prof==='spear'; }
 function seaOkFn(d,gd,nowLocal,lake){ const X=seaX(lake), today=nowLocal.slice(0,10), nowH=nowLocal.slice(0,13)+':00', sm={rise:d.rise,set:d.set}, num=v=>typeof v==='number'&&isFinite(v);
   const P=X.pl, DIRL=P&&num(P.sh)&&(num(P.on)||num(P.off)), SH=seaShore(X);
-  const coast=h=>{ if(!DIRL) return true; let lim; if(num(h.dir)){ const sec=Math.round((((h.dir%360)+360)%360)/22.5)%16; lim=((P.sh>>sec)&1)?P.off:P.on; } else { const a=[P.on,P.off].filter(num); lim=a.length?Math.min.apply(null,a):null; } return !num(lim)||h.wind<=lim; };
+  const coast=h=>{ if(!DIRL) return true; let lim; if(num(h.dir)){ const sec=Math.round((((h.dir%360)+360)%360)/22.5)%16; if(!((P.sh>>sec)&1)&&num(P.su)&&((P.su>>sec)&1)){ const a2=[P.on,P.off].filter(num); lim=a2.length?Math.min.apply(null,a2):null; } else lim=((P.sh>>sec)&1)?P.off:P.on; } else { const a=[P.on,P.off].filter(num); lim=a.length?Math.min.apply(null,a):null; } return !num(lim)||h.wind<=lim; };
   /* έλεγχος ChatGPT 22/12 (P1): κύμα από 0,5 m χωρίς στοιχείο περιόδου δεν μετρά ως καλό σε Ακτή / Ψαροντούφεκο (ίδια αρχή με τα ελλιπή στοιχεία του Δ1) */
   const swell=h=>!(SH&&num(h.wave)&&h.wave>=SEA_SWELL.wave&&(!num(h.period)||h.period>=SEA_SWELL.per));
   return h=>!!(h.safe&&num(h.wind)&&num(h.gust)&&num(h.code)&&(X.lake||num(h.wave))&&coast(h)&&swell(h)&&(gd.hs!=null?(h.hr>=gd.hs&&h.hr<gd.he):AS.daylight(sm,h.hr))&&(d.date!==today||h.t>=nowH)); }
@@ -1055,7 +1055,7 @@ const SEA_NEAR_KM=15; /* m-notif-d2a (Η): ίδια μέρα σε τοποθεσ
 /* m-notif-d2a (Α): τα όρια ΑΝΑ ΤΟΠΟΘΕΣΙΑ έρχονται στο p.pl. Το p.lim προς τον server είναι από το v31z543 τα ΓΕΝΙΚΑ όρια του χρήστη (καιρός κατά την έξοδο)
    και στο Δ1 πατούσε τα όρια της τοποθεσίας· εδώ δεν διαβάζεται πια. */
 function placeLim(p){ const L=p&&p.pl, o={}; if(L&&typeof L==='object'){ for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) o[k]=L[k];
-  /* m-notif-d2b (Δ): όρια ανέμου ως προς την ακτή· ισχύουν μόνο μαζί με τον χάρτη τομέων sh */ if(Number.isInteger(L.sh)&&L.sh>=0&&L.sh<=65535){ let any=false; for(const k of ['on','off']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0){ o[k]=L[k]; any=true; } if(any) o.sh=L.sh; } }
+  /* m-notif-d2b (Δ): όρια ανέμου ως προς την ακτή· ισχύουν μόνο μαζί με τον χάρτη τομέων sh */ if(Number.isInteger(L.sh)&&L.sh>=0&&L.sh<=65535){ let any=false; for(const k of ['on','off']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0){ o[k]=L[k]; any=true; } if(any){ o.sh=L.sh; /* m-notif-d2c (έλεγχος ChatGPT 22/12, P1): su = οριακοί τομείς (ούτε καθαρά από στεριά ούτε καθαρά προς στεριά)· εκεί ισχύει το αυστηρότερο από τα δύο όρια */ if(Number.isInteger(L.su)&&L.su>0&&L.su<=65535) o.su=L.su; } } }
   return Object.keys(o).length?o:null; }
 const SEA_CAP=2, SEA_CAPK='_seacap:z'; /* το πολύ 2 μηνύματα «Καλή θάλασσα» ανά 7 μέρες· το κλειδί τελειώνει σε «z» ώστε να μη σβήνεται από τον καθαρισμό ανά ημερομηνία */
 async function checkPlaces(cfg,fetchFn){

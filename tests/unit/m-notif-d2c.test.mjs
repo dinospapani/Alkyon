@@ -20,9 +20,9 @@ function world() {
   w.addEventListener = () => {}; w.document = { addEventListener() {}, getElementById() { return null; } }; w.localStorage = { getItem() { return null; }, setItem() {} };
   vm.createContext(w); vm.runInContext(rd('coastgrid.js'), w); vm.runInContext(rd('exposure.js'), w);
   const a = av.indexOf('/*@@LANDMASK*/'), b = av.indexOf('/*@@LANDMASKEND*/'); assert.ok(a > 0 && b > a, 'markers');
-  vm.runInContext(av.slice(a, b) + '\nwindow.__lm=landMask;', w);
-  const N = w.AlkyonExposure.names();
-  return { w, names: (lat, lon) => { const m = w.__lm({ lat, lon }); return m == null ? null : N.filter((_, i) => (m >> i) & 1); }, mask: (lat, lon) => w.__lm({ lat, lon }) };
+  vm.runInContext(av.slice(a, b) + '\nwindow.__lm=landMask; window.__lu=landUnsure;', w);
+  const N = w.AlkyonExposure.names(), nm = m => N.filter((_, i) => (m >> i) & 1);
+  return { w, names: (lat, lon) => { const m = w.__lm({ lat, lon }); return m == null ? null : nm(m); }, unsure: (lat, lon) => nm(w.__lu({ lat, lon })), mask: (lat, lon) => w.__lm({ lat, lon }), su: (lat, lon) => w.__lu({ lat, lon }) };
 }
 const has = (a, list) => list.every(x => a.includes(x)), none = (a, list) => list.every(x => !a.includes(x));
 
@@ -34,6 +34,7 @@ test('«from the land» off Paphos: north through east at the harbour and 2, 5 k
     assert.ok(none(a, ['ΝΑ', 'ΝΝΑ', 'Ν', 'ΝΝΔ', 'ΝΔ', 'ΔΝΔ', 'Δ']), n + ': the open-sea side is never «from the land», got ' + a);
   }
   const far = W.names(34.68, 32.31); assert.ok(far && has(far, ['ΒΒΑ', 'ΒΑ', 'ΑΒΑ']) && none(far, ['Ν', 'ΝΔ', 'Δ']), '12 km out: still the north-east, got ' + far);
+  const fu = W.unsure(34.68, 32.31); assert.ok(has(fu, ['Β', 'Α']), '12 km out: north and east are borderline, not «onshore», got ' + fu);
 });
 
 test('the rule on other coasts: Latchi and Kyrenia (sea to the north), Larnaca (sea to the east), Protaras (sea to the east)', () => {
@@ -44,11 +45,35 @@ test('the rule on other coasts: Latchi and Kyrenia (sea to the north), Larnaca (
   const pr = W.names(35.012, 34.060); assert.ok(has(pr, ['ΝΔ', 'ΔΝΔ', 'Δ']) && none(pr, ['Α', 'ΑΒΑ', 'ΑΝΑ']), 'Protaras ' + pr);
 });
 
-test('a wind that takes you to the opposite shore is not «from the land»: Limassol with a north-easterly (Akrotiri is downwind)', () => {
-  const W = world(), a = W.names(34.672, 33.045);
-  assert.ok(has(a, ['ΒΒΔ', 'ΒΔ']), 'north-west is from the land, got ' + a);
-  assert.ok(none(a, ['ΒΑ', 'ΑΒΑ']), 'north-east blows towards Akrotiri, not out to sea, got ' + a);
-  assert.ok(none(a, ['ΝΑ', 'ΝΝΑ', 'Ν']), 'the sea side, got ' + a);
+test('borderline sectors (ChatGPT P1): a sector where only some of the three rays qualify is «unsure», never both, and a bay does not turn an offshore wind into an onshore one', () => {
+  const W = world();
+  for (const [la, lo] of [[34.752, 32.405], [34.741, 32.392], [34.68, 32.31], [35.040, 32.395], [35.076, 32.395], [34.672, 33.045], [34.915, 33.640], [35.345, 33.32], [34.726, 33.338]]) {
+    const m = W.mask(la, lo), u = W.su(la, lo); assert.ok(Number.isInteger(m) && Number.isInteger(u)); assert.equal(m & u, 0, 'a sector is either from the land or unsure, not both');
+  }
+  /* Λεμεσός, μόλος: ο βοριάς σε απομακρύνει από την ακτή ακόμη κι αν απέναντι (Ακρωτήρι) υπάρχει στεριά σε λίγα km */
+  const a = W.names(34.672, 33.045), u = W.unsure(34.672, 33.045);
+  assert.ok(has(a, ['Β', 'ΒΒΔ', 'ΒΔ']), 'north to north-west is from the land, got ' + a);
+  assert.ok(a.includes('ΒΑ') || u.includes('ΒΑ'), 'north-east is from the land or at least borderline (it used to be dropped because Akrotiri is 8 km downwind), got ' + a + ' / ' + u);
+  assert.ok(none(a.concat(u), ['ΝΑ', 'ΝΝΑ']), 'the open-sea side is neither, got ' + a + ' / ' + u);
+  assert.match(av, /LAND_DN=3,/, 'the opposite shore only needs to be 3 km away, not 10');
+  assert.match(av, /if\(n===3\) m\|=\(1<<i\); else if\(n>0\) u\|=\(1<<i\);/);
+});
+
+test('server: in an unsure sector the stricter of the two limits applies; old payloads without su behave exactly as before', async () => {
+  const { loadNew } = await import('./score-load.mjs'); const { PF } = loadNew({ now: '2026-11-09T04:00:00Z', storage: null });
+  const gd = PF.goodCfg({ gd: { m: 'sea', hs: 0, he: 24, n: 3 } }), T0 = '2026-11-08T23:00';
+  const hours = f => Array.from({ length: 24 }, (_, hr) => Object.assign({ hr, t: '2026-11-09T' + String(hr).padStart(2, '0') + ':00', safe: true, wind: 12, gust: 16, code: 1, wave: 0.2 }, f(hr)));
+  const d = { date: '2026-11-09', rise: 6.3, set: 16.8, hours: hours(hr => ({ dir: hr < 8 ? 0 : hr < 16 ? 90 : 180 })) }; /* 00–07 από Β (τομέας 0), 08–15 από Α (τομέας 4), 16–23 από Ν (τομέας 8) */
+  const win = pl => { const r = PF.seaWindow(d, gd, T0, { pl }); return r ? [r.s, r.e] : null; };
+  const sh = 0b1, su = 1 << 4; /* Β = από στεριά, Α = οριακό, Ν = προς στεριά */
+  assert.deepEqual(win({ sh, su, on: 15, off: 8 }), [16, 23], 'off 8 blocks the north; the east is unsure so the stricter (8) blocks it too; the south uses on 15');
+  assert.deepEqual(win({ sh, on: 15, off: 8 }), [8, 23], 'without su the east counts as onshore, as before');
+  assert.deepEqual(win({ sh, su, on: 8, off: 15 }), [0, 7], 'the other way round: the unsure sector takes the stricter «on» 8');
+  assert.deepEqual(win({ sh, su, off: 8 }), [16, 23], 'only «off» set: it is the stricter one available in the unsure sector');
+  assert.deepEqual(win({ sh, su, on: 15, off: 15 }), [0, 23]);
+  assert.deepEqual(JSON.parse(JSON.stringify(PF.placeLim({ pl: { wind: 15, sh, su, off: 8 } }))), { wind: 15, off: 8, sh, su });
+  assert.equal(PF.placeLim({ pl: { wind: 15, sh, su: 70000, off: 8 } }).su, undefined, 'a bad su is dropped');
+  assert.equal(PF.placeLim({ pl: { wind: 15, su, off: 8 } }).su, undefined, 'su never travels without sh');
 });
 
 test('no mask where it cannot tell: far out at sea, outside the coast map, and with a bad place; the number is a 16-bit integer otherwise', () => {
@@ -60,11 +85,12 @@ test('no mask where it cannot tell: far out at sea, outside the coast map, and w
   assert.equal(W.mask(34.752, 32.405), m, 'cached, same answer');
 });
 
-test('the server contract is unchanged: the app still sends on / off only together with sh, and forecast.js still reads bit = sector', () => {
-  assert.match(av, /var sh=landMask\(p\); if\(sh==null\)\{ delete L\.on; delete L\.off; \} else L\.sh=sh;/);
-  const fj = rd('forecast.js'); assert.match(fj, /\(\(P\.sh>>sec\)&1\)\?P\.off:P\.on/, 'the server rule did not change');
+test('the wire: on / off still travel only together with sh; su is added only when there are unsure sectors; the 5 km rule is gone', () => {
+  assert.match(av, /var sh=landMask\(p\); if\(sh==null\)\{ delete L\.on; delete L\.off; \} else L\.sh=sh; if\(sh!=null&&landUnsure\(p\)\) L\.su=landUnsure\(p\);/);
+  const fj = rd('forecast.js'); assert.match(fj, /lim=\(\(P\.sh>>sec\)&1\)\?P\.off:P\.on/, 'bit = sector, as before');
   assert.doesNotMatch(av, /d\.km<=LAND_KM/, 'the 5 km effective-fetch rule is gone');
   assert.match(av, /up<=LAND_UP&&dn>=Math\.max\(LAND_RAT\*up,LAND_DN\)/);
+  assert.match(av, /T\(' Οριακά: ',' Borderline: '\)/, 'the sheet names the unsure sectors and says the stricter limit applies');
 });
 
 test('«My location» gets its own limits, kept on the device inside alkyon-notify and sent like any other place', () => {
@@ -72,29 +98,31 @@ test('«My location» gets its own limits, kept on the device inside alkyon-noti
   assert.match(av, /if\(p\.id==='gps'\)\{ var q=nt\(\); if\(v\) q\.gpsLim=v; else delete q\.gpsLim; setNt\(q\); \}/);
   assert.doesNotMatch(av, /if\(p\.id==='gps'\)\{ c3\.append\(lab\); return; \}/, 'the row for «My location» no longer stops before the button');
   assert.match(av, /class:'gdmplb'\+\(p\.id==='gps'\?' gdmplg':''\)/);
-  assert.match(av, /gdmcog/, 'the sheet says which position the directions are for');
+  assert.match(av, /gdmcog/, 'the sheet says which position the directions are for'); assert.match(av, /function gpsWhen\(\)/, 'with the time of that position');
 });
 
 test('the button says «Limits», marks a shore limit, and a line under the title says what it does', () => {
   assert.match(av, /T\('Όρια: γενικά','Limits: general'\)/); assert.doesNotMatch(av, /T\('Γενικά όρια','General limits'\)/);
   assert.match(av, /\(co\?T\(' · ακτή',' · shore'\):''\)/);
-  assert.match(av, /gdmplh/); assert.match(av, /πιο χαμηλό όριο όταν φυσά από στεριά/); assert.match(av, /a lower one for wind off the land/);
+  assert.match(av, /gdmplh/); assert.match(av, /Πάτα «Όρια» για να ρυθμίσεις κάθε τοποθεσία και τον άνεμο από στεριά\./); assert.match(av, /Tap “Limits” to set each place and the wind off the land\./);
   assert.doesNotMatch(av.slice(av.indexOf('gdmplh'), av.indexOf('gdmplh') + 400), /ασφαλ|\bsafe/i);
 });
 
-test('preview: the name you see in the list, and one line per day for places within 15 km of each other (as one message would come)', () => {
+test('preview: the name you see in the list, and one line per day for places within 15 km of each other with the same hours (as one message would come)', () => {
   assert.match(av, /place:plName\(x\.p\),lat:\+x\.p\.lat,lon:\+x\.p\.lon,ord:xi/);
   assert.match(av, /var PV_NEAR_KM=15;/); const fj = rd('forecast.js'); assert.match(fj, /const SEA_NEAR_KM=15;/, 'same distance as the server');
   /* ο ίδιος ο κώδικας της συνένωσης, πάνω σε γραμμές */
   const a = av.indexOf('var kept=[]; rows.forEach('), b = av.indexOf('rows=kept;', a); assert.ok(a > 0 && b > a);
   const run = new Function('rows', 'PV_NEAR_KM', 'pvKm', av.slice(a, b) + 'return kept;');
   const km = (x, y) => { const R = Math.PI / 180, dx = (y.lon - x.lon) * R * Math.cos((x.lat + y.lat) / 2 * R), dy = (y.lat - x.lat) * R; return Math.sqrt(dx * dx + dy * dy) * 6371; };
-  const rows = [
-    { date: '2026-12-22', place: 'Η θέση μου', lat: 34.75, lon: 32.41, ord: 0 }, { date: '2026-12-22', place: 'Κοντά: Πάφος', lat: 34.76, lon: 32.40, ord: 1 }, { date: '2026-12-22', place: 'Κοντά: Γεροσκήπου', lat: 34.73, lon: 32.45, ord: 2, turb: true },
-    { date: '2026-12-22', place: 'Λάτσι', lat: 35.04, lon: 32.39, ord: 3 },
-    { date: '2026-12-23', place: 'Κοντά: Πάφος', lat: 34.76, lon: 32.40, ord: 1 }];
+  const D = { s: 6, e: 17 }, rows = [
+    { date: '2026-12-22', place: 'Η θέση μου', lat: 34.75, lon: 32.41, ord: 0, win: D }, { date: '2026-12-22', place: 'Κοντά: Πάφος', lat: 34.76, lon: 32.40, ord: 1, win: { s: 6, e: 17 } }, { date: '2026-12-22', place: 'Κοντά: Γεροσκήπου', lat: 34.73, lon: 32.45, ord: 2, win: D, turb: true },
+    { date: '2026-12-22', place: 'Λάτσι', lat: 35.04, lon: 32.39, ord: 3, win: D },
+    { date: '2026-12-23', place: 'Κοντά: Πάφος', lat: 34.76, lon: 32.40, ord: 1, win: D },
+    /* έλεγχος ChatGPT (P1): κοντινή τοποθεσία με ΑΛΛΕΣ ώρες μένει χωριστή γραμμή */
+    { date: '2026-12-23', place: 'Κοντά: Γεροσκήπου', lat: 34.73, lon: 32.45, ord: 2, win: { s: 14, e: 17 } }];
   const k = run(rows, 15, km);
-  assert.deepEqual(k.map(r => [r.date, r.place, r.more || 0]), [['2026-12-22', 'Η θέση μου', 2], ['2026-12-22', 'Λάτσι', 0], ['2026-12-23', 'Κοντά: Πάφος', 0]]);
+  assert.deepEqual(k.map(r => [r.date, r.place, r.more || 0]), [['2026-12-22', 'Η θέση μου', 2], ['2026-12-22', 'Λάτσι', 0], ['2026-12-23', 'Κοντά: Πάφος', 0], ['2026-12-23', 'Κοντά: Γεροσκήπου', 0]]);
   assert.equal(k[0].turb, true, 'a murky-water note on a merged place is kept on the line');
   assert.match(av, /' \+'\+r\.more\+\(r\.more===1\?' κοντινή':' κοντινές'\)/);
 });
