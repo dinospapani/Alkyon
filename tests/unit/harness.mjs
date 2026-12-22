@@ -68,7 +68,7 @@ export class FakeServer {
 }
 
 /* μία «συσκευή»: δικό της localStorage, το πραγματικό syncmerge.js + store.js, fetch προς τον ψεύτικο server */
-export function device(server, { uid = 'u1', now = () => Date.now() } = {}) {
+export function device(server, { uid = 'u1', now = () => Date.now(), patch = (src) => src } = {}) {   /* patch: m-sync-stock, για «παλιά έκδοση» της εφαρμογής */
   const mem = new Map();
   const quota = { limit: Infinity };
   const localStorage = { getItem: k => mem.has(k) ? mem.get(k) : null, setItem: (k, v) => { if (String(v).length > quota.limit) { const e = new Error('QuotaExceededError'); e.name = 'QuotaExceededError'; throw e; } mem.set(k, String(v)); }, removeItem: k => mem.delete(k), clear: () => mem.clear() };
@@ -96,8 +96,8 @@ export function device(server, { uid = 'u1', now = () => Date.now() } = {}) {
   ctx.window = ctx; ctx.self = ctx;
   ctx.window.addEventListener = () => {};
   vm.createContext(ctx);
-  vm.runInContext(SRC('v4/syncmerge.js'), ctx, { filename: 'syncmerge.js' });
-  vm.runInContext(SRC('v4/store.js'), ctx, { filename: 'store.js' });
+  vm.runInContext(patch(SRC('v4/syncmerge.js'), 'syncmerge.js'), ctx, { filename: 'syncmerge.js' });
+  vm.runInContext(patch(SRC('v4/store.js'), 'store.js'), ctx, { filename: 'store.js' });
   ls.set('alkyon-sess', { access_token: 't', refresh_token: 'r', exp: Date.now() + 3600e3, uid, email: uid + '@x' });
   const store = ctx.AK.store, cloud = ctx.AK.cloud;
   /* m-fishctx-data: και άλλα αρχεία του v4/ στην ίδια «συσκευή» (fishctx.js, vessels.js, gear-view.js) */
