@@ -57,7 +57,7 @@ const mkStore = ({ hb429 = 0, gd429 = 0, hb = null } = {}) => { const s = { mail
     if (url.endsWith('heartbeat.json')) return ++s.hbN <= hb429 ? R(null, 429) : R(hb || { at: new Date(NOW - 60000).toISOString(), safeFails: 0 });
     if (url.endsWith('guard.json') && (!o.method || o.method === 'GET')) return ++s.gdN <= gd429 ? R(null, 429) : R(null, 404);
     if (url.endsWith('guard.json')) { s.put = JSON.parse(o.body); return R({}); }
-    if (url.includes('watch?health=1')) return R({ ok: 1, watch: 1 });
+    if (url.includes('watch?health=1')) return R({ ok: 1, watch: 1 }); if (url.includes('vf-collect?health=1')) return R({ ok: true, vf: 1, jobs: { fc: { try_min: 1, flags: [] }, obs: { try_min: 1, flags: [] }, grid: { try_min: 1, flags: [] } } });   /* m-wave-alert (Κύμα, δηλωμένη προσθήκη): υγιής συλλογή επαλήθευσης */
     if (url.includes('api.resend.com')) { s.mail.push(JSON.parse(o.body)); return R({ id: 'm' }); }
     if (url.includes('app_admins')) return R([{ user_id: 'u1' }]);
     if (url.includes('safety_contacts')) return R([{ self_chat_id: '77' }]);
@@ -104,7 +104,7 @@ test('Worker: email (Resend) ΚΑΙ Telegram στους διαχειριστές
       if (url.endsWith('heartbeat.json')) return R({ at: new Date(NOW - 40 * 60000).toISOString() });
       if (url.endsWith('guard.json') && (!o.method || o.method === 'GET')) return R(null, 404);
       if (url.endsWith('guard.json')) { s.put = JSON.parse(o.body); return R({}); }
-      if (url.includes('watch?health=1')) return R({ ok: 1, watch: 1 });
+      if (url.includes('watch?health=1')) return R({ ok: 1, watch: 1 }); if (url.includes('vf-collect?health=1')) return R({ ok: true, vf: 1, jobs: { fc: { try_min: 1, flags: [] }, obs: { try_min: 1, flags: [] }, grid: { try_min: 1, flags: [] } } });   /* m-wave-alert (Κύμα, δηλωμένη προσθήκη): υγιής συλλογή επαλήθευσης */
       if (url.includes('api.resend.com')) { s.mail.push(JSON.parse(o.body)); return R({ id: 'm' }); }
       if (url.includes('app_admins')) return R([{ user_id: 'u1' }]);
       if (url.includes('safety_contacts')) return R([{ self_chat_id: '77' }]);

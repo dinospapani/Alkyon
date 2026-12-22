@@ -28,16 +28,24 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
   let hb = null, read = false, st = {}, stOk = false;
   try { const a = await getJ('heartbeat.json'); read = a.ok; hb = a.v; } catch (e) { read = false; }
   try { const b = await getJ('guard.json'); stOk = b.ok; st = (b.ok && b.v) || {}; } catch (e) {}
+  /* m-wave-alert (ChatGPT γ2 P0.2): αν η προηγούμενη εγγραφή του guard.json απέτυχε, η νεότερη κατάσταση (μετρητές κύκλων) ζει στη μνήμη του Worker:
+     χωρίς αυτήν κάθε κύκλος θα ξανάρχιζε από «1η αποτυχία» και ο φύλακας δεν θα ειδοποιούσε ποτέ. Η μνήμη δεν μοιράζεται μεταξύ instances (συμπληρωματικό). */
+  if (stOk && MEM._st && (+MEM._st.checked || 0) > (+st.checked || 0)) st = MEM._st;
   let watch = null;
   try { const r = await F(URL_ + '/functions/v1/watch?health=1', { signal: AbortSignal.timeout(15000) }); watch = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { watch = null; }
   /* Η κατάσταση δεν διαβάστηκε (όχι 404) μετά τις επαναλήψεις: το Storage έχει πρόβλημα για > 40″ και σε δύο αρχεία.
      Δεν μπορούμε να μετρήσουμε κύκλους, άρα αν ούτε το heartbeat διαβάζεται, μετράμε αυτόν τον κύκλο ως 2ο (ειδοποίηση).
      Χωρίς «ξανά εντάξει», χωρίς εγγραφή guard.json (να μη σβηστεί η παλιά κατάσταση), όχι ίδιο μήνυμα ξανά πριν τις 6 ώρες (μνήμη Worker). */
-  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read });
+  /* m-wave-alert: υγεία της συλλογής επαλήθευσης. ΜΙΑ προσπάθεια με όριο 8″ (τα 2 συνεχόμενα «κακά» του decide απορροφούν ένα στιγμιαίο σφάλμα),
+     ώστε να μην καθυστερεί τους συναγερμούς ασφαλείας. Αν η κατάσταση του φύλακα δεν διαβάζεται δεν μετριούνται κύκλοι → δεν ρωτάμε καθόλου. */
+  let vf;
+  if (stOk) { try { const r = await F(URL_ + '/functions/v1/vf-collect?health=1', { signal: AbortSignal.timeout(8000) }); vf = { status: r.status, json: await r.json().catch(() => null) }; } catch (e) { vf = null; } }
+  const d = decide({ hb, st: stOk ? st : { readFails: READ_FAILS - 1 }, watch, now, read, vf });
   if (!stOk) d.msgs = d.msgs.filter(m => !/^✅/.test(m.subject) && !(now - (MEM[m.key] || 0) < REPEAT_MS));
   for (const m of d.msgs) MEM[m.key] = now;
-  const sent = [];
-  for (const m of d.msgs) {
+  const sent = [], lost = [];
+  /* στέλνει ένα μήνυμα σε όλα τα κανάλια· true αν τουλάχιστον ένα το δέχτηκε (HTTP 2xx) */
+  const send = async m => { const n0 = sent.length;
     if (env.RESEND_API_KEY) {
       try { const r = await F('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: env.MAIL_FROM || 'Alkyon <hello@alkyonfishing.com>', to: [env.ADMIN_EMAIL || 'alkyonfishingapp@gmail.com'], subject: m.subject, text: m.text }) }); sent.push('mail:' + r.status); } catch (e) { sent.push('mail:err'); }
@@ -53,9 +61,27 @@ export async function check(env, F = fetch, now = Date.now(), opt = {}) {
         }
       } catch (e) { sent.push('tg:err'); }
     }
+    return sent.slice(n0).some(x => /:2\d\d$/.test(x)); };
+  for (const m of d.msgs) {
+    /* m-wave-alert (ChatGPT P0.2): μήνυμα που ΚΑΝΕΝΑ κανάλι δεν δέχτηκε δεν μετρά ως «ειδοποιήθηκε»: η κατάσταση αυτού του προβλήματος γυρίζει
+       όπως ήταν πριν, ώστε ο επόμενος κύκλος (5′) να ξαναδοκιμάσει — αλλιώς ο Dinos δεν μαθαίνει τίποτα και ο φύλακας σωπαίνει 6 ώρες.
+       Ισχύει για όλους τους συναγερμούς (και της ασφάλειας) και για το «ξανά εντάξει». */
+    if (!(await send(m))) { lost.push(m.key); if (st[m.key] === undefined) delete d.st[m.key]; else d.st[m.key] = st[m.key]; delete MEM[m.key]; }
   }
-  if (stOk) { try { await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) {} }
-  return { age: d.age, msgs: d.msgs.map(m => m.key), sent };
+  /* m-wave-alert (ChatGPT γ3 P0.1): η κατάσταση του φύλακα δεν ΔΙΑΒΑΖΕΤΑΙ (μετά τις επαναλήψεις) ενώ το heartbeat διαβάζεται: κανένας υπάρχων
+     συναγερμός δεν θα χτυπούσε και ο έλεγχος της συλλογής παραλείπεται → ένα μήνυμα ανά 6 ώρες (μνήμη Worker). Αν δεν διαβάζεται ούτε το heartbeat,
+     ειδοποιεί ήδη ο συναγερμός «read» (όχι δύο ίδια μηνύματα). Η παλιά κατάσταση δεν αντικαθίσταται, καμία «αποκατάσταση». */
+  let stRead = true;
+  if (!stOk) { stRead = false;
+    if (read && now - (MEM._rdAlert || 0) > REPEAT_MS && await send({ key: 'state-read', subject: '⚠ Alkyon: ο φύλακας δεν μπορεί να διαβάσει την κατάστασή του',
+      text: '⚠ Alkyon: ο φύλακας (alkyon-guard) δεν μπορεί να διαβάσει το guard.json από το Supabase Storage. Η παρακολούθηση της συλλογής δεδομένων έχει προσωρινά διακοπεί· ο έλεγχος ασφαλείας (heartbeat) διαβάζεται κανονικά. Έλεγξε Supabase › Storage και το status.supabase.com.' })) MEM._rdAlert = now; }
+  let stWrite = true;
+  if (stOk) { let w = null; try { w = await retry(() => F(obj('guard.json'), { method: 'POST', headers: { ...H, 'Content-Type': 'application/json', 'x-upsert': 'true' }, body: JSON.stringify(d.st) }), opt); } catch (e) { w = null; }
+    if (w && w.ok) delete MEM._st;
+    else { stWrite = false; MEM._st = d.st;   /* οι μετρητές συνεχίζουν από τη μνήμη στον επόμενο κύκλο */
+      if (now - (MEM._stAlert || 0) > REPEAT_MS && await send({ key: 'state', subject: '⚠ Alkyon: ο φύλακας δεν μπορεί να αποθηκεύσει την κατάστασή του',
+        text: '⚠ Alkyon: ο φύλακας (alkyon-guard) δεν μπορεί να γράψει το guard.json στο Supabase Storage. Όσο κρατά αυτό, οι ειδοποιήσεις του μπορεί να καθυστερούν ή να επαναλαμβάνονται. Έλεγξε Supabase › Storage και το status.supabase.com.' })) MEM._stAlert = now; } }
+  return { age: d.age, msgs: d.msgs.map(m => m.key), sent, ...(lost.length ? { undelivered: lost } : {}), ...(stWrite ? {} : { state_write_failed: true }), ...(stRead ? {} : { state_read_failed: true }) };
 }
 
 export default {
@@ -65,7 +91,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname.endsWith('/status')) {
       try { const r = await fetch((env.SUPABASE_URL || URL_DEF) + '/storage/v1/object/backups/_system/guard.json', { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY } });
-        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch'].filter(k => s[k] && s[k].down);
+        const s = r.ok ? await r.json() : {}; const down = ['server', 'read', 'safe', 'watch', 'vf', 'vf-fc', 'vf-obs', 'vf-grid'].filter(k => s[k] && s[k].down);
         return Response.json({ ok: true, checked: s.checked ? new Date(s.checked).toISOString() : null, down, mail: !!env.RESEND_API_KEY }); }
       catch (e) { return Response.json({ ok: false }, { status: 500 }); }
     }

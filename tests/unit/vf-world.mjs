@@ -105,8 +105,13 @@ export function world(o = {}) {
     if (tbl === 'vf_points' && m === 'GET') return res(w.points.map(p => ({ id: p.id, lat: p.lat, lon: p.lon })));
     if (tbl === 'vf_points') { w.points = body; return res(null, 201); }
     if (tbl === 'vf_models') { w.models = body; return res(null, 201); }
-    if (tbl === 'job_state' && m === 'GET') { if (w.stateFail) return res({ message: 'boom' }, 503); const s = w.state.get(new URL('https://x/' + pq).searchParams.get('name').replace(/^eq\./, '')); return res(s ? [{ info: s.info }] : []); }
-    if (tbl === 'job_state') { if (w.stateWriteFail) return res({ message: 'boom' }, 503); w.state.set(body.name, body); return res(null, 201); }
+    if (tbl === 'job_state' && m === 'GET') { if (w.stateFail) return res({ message: 'boom' }, 503); const nm = new URL('https://x/' + pq).searchParams.get('name');
+      /* select=…,alert:info->alert,… : μόνο τα πεδία του info που ζητήθηκαν, με το όνομα που ζητήθηκε (όπως το PostgREST) */
+      if (/^in\./.test(nm)) { const pick = [...new URL('https://x/' + pq).searchParams.get('select').matchAll(/(\w+):info->(\w+)/g)];
+        return res(nm.replace(/^in\.\(|\)$/g, '').split(',').map(n => w.state.get(n)).filter(Boolean).map(s => ({ name: s.name, last_try: s.last_try || null, last_ok: s.last_ok || null, ...Object.fromEntries(pick.map(([, as, f]) => [as, (s.info || {})[f] ?? null])) }))); }
+      const s = w.state.get(nm.replace(/^eq\./, '')); return res(s ? [{ info: s.info }] : []); }
+    /* upsert όπως στη βάση: στήλη που δεν στέλνεται (last_ok σε μη καθαρή εκτέλεση) κρατά την παλιά τιμή */
+    if (tbl === 'job_state') { if (w.stateWriteFail) return res({ message: 'boom' }, 503); w.state.set(body.name, { ...(w.state.get(body.name) || {}), ...body }); return res(null, 201); }
     if (pq.startsWith('rpc/vf_grid_wet')) { if (w.wetFail) return res({ message: 'boom' }, 503); const ids = new Set(); for (const z of w.fc.values()) { const [rid, pt] = z.k.split('|'); const r = w.runs.find(x => String(x.id) === rid); if (r && r.model_id === body.p_model && +pt >= 1000) ids.add(+pt); } return res([...ids].sort((x, y) => x - y)); }
     throw new Error('unexpected db ' + m + ' ' + tbl);
   };

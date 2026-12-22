@@ -31,7 +31,7 @@
    Απευθείας στο Open-Meteo (όχι μέσω του Worker «wx»)· με OM_KEY → customer-*. Το κλειδί δεν γράφεται σε βάση, απάντηση ή log.
    Φρένα: μυστικό cron · VF_OFF=1 · βάση ≥ 350 MB (και για τις μετρήσεις) · ενιαίο χρονικό όριο · έως 6 προσπάθειες ανά run.
    Το αρχείο είναι σκέτη JavaScript (χωρίς τύπους), ώστε να τρέχει ίδιο στο Deno και στα unit tests (Node). */
-globalThis.__ALKYON_EDGE_BUILD = '2ea7a7fb60c6';
+globalThis.__ALKYON_EDGE_BUILD = '8ab2e0468cb9';
 export const ALG = 'vf7';
 export const WAIT_MS = 10 * 60e3;      /* αναμονή μετά το last_run_availability_time (σύσταση Open-Meteo) */
 export const DB_STOP_MB = 350;         /* το Supabase Free έχει 500 MB */
@@ -252,7 +252,9 @@ export async function taskFc(env, F, now, grid = false) {
   /* η σειρά γυρίζει σε κάθε εκτέλεση, ώστε να μη μένουν πάντα τελευταία τα ίδια μοντέλα */
   const rot = Math.floor(now / (15 * 60e3)) % MODELS.length, order = MODELS.slice(rot).concat(MODELS.slice(0, rot));
   let synced = false, errs = 0, mj0 = null;
-  const noid = { ...((await prevInfo(sb, SN)).noid || {}) };   /* { 'μοντέλο:ομάδα': { since, n } }: μένει όπως ήταν όσο η ομάδα δεν ξαναζητήθηκε ή απέτυχε για άλλο λόγο (π.χ. 503) */
+  const soft = {};   /* πλέγμα: μοντέλο του οποίου το «partial» οφείλεται ΜΟΝΟ σε κόμβους υπό επιβεβαίωση ως ξηρά (dry?), δηλ. κανονική μάθηση */
+  const onlyDry = (miss, err) => !(err || []).length && Array.isArray(miss) && miss.length > 0 && miss.every(x => /^dry\? /.test(String(x)));
+  const prev = await prevInfo(sb, SN), noid = { ...(prev.noid || {}) };   /* { 'μοντέλο:ομάδα': { since, n } }: μένει όπως ήταν όσο η ομάδα δεν ξαναζητήθηκε ή απέτυχε για άλλο λόγο (π.χ. 503) */
   for (const m of order) {
     if (left() < MIN_LEFT) { res.models[m.code] = 'later'; errs++; continue; }   /* ό,τι δεν πρόλαβε δεν είναι καθαρή επιτυχία */
     try {
@@ -268,7 +270,7 @@ export async function taskFc(env, F, now, grid = false) {
       }
       const old = have.find(r => r.model_id === m.id && Date.parse(r.run_utc) === runMs), tries = old && old.info && +old.info.tries || 0;
       if (old && old.status === 'ok') { res.models[m.code] = 'have'; continue; }
-      if (tries >= MAX_TRIES) { res.models[m.code] = 'gave up ' + old.status; errs++; continue; }   /* εξαντλήθηκαν οι προσπάθειες: δεν είναι «έχω» */
+      if (tries >= MAX_TRIES) { res.models[m.code] = 'gave up ' + old.status; errs++; if (grid && old.status === 'partial' && onlyDry(old.info.miss, old.info.err)) soft[m.code] = 1; continue; }   /* εξαντλήθηκαν οι προσπάθειες: δεν είναι «έχω» */
       if (m.mode !== 'product') {
         if (now < avMs + WAIT_MS) { res.models[m.code] = 'wait'; continue; }
         api = m.mode === 'run' && tries < SR_TRIES ? 's' : 'f'; ident = api === 's' ? 'exact' : 'estimated';
@@ -327,6 +329,7 @@ export async function taskFc(env, F, now, grid = false) {
       const out = await sb('rpc/vf_store_run', { method: 'POST', body: JSON.stringify({ p: head }) });
       if (!out || !out.status) throw new Error('store');
       if (out.status !== 'ok') errs++;
+      if (grid && out.status === 'partial' && onlyDry(miss, err)) soft[m.code] = 1;
       if (mk) gm[m.code] = mk;
       res.models[m.code] = out.status + ' ' + out.n + '/' + head.expected + (out.nocover ? ' nocover ' + out.nocover : '') + ' ' + (out.ident || 'none');
     } catch (e) { errs++; res.models[m.code] = 'error ' + String(e && e.message || e).slice(0, 60); }
@@ -334,6 +337,14 @@ export async function taskFc(env, F, now, grid = false) {
   if (grid) res.learn = Object.fromEntries(MODELS.map(m => { const mk = gm[m.code] || { w: {}, d: {} }; return [m.code, { wet: Object.keys(mk.w).length, dry: Object.values(mk.d).filter(n => +n >= GRID_DRY_RUNS).length, open: Object.values(mk.d).filter(n => +n < GRID_DRY_RUNS).length }]; }));
   if (Object.keys(noid).length) { res.noid = noid; const old = Object.keys(noid).filter(c => +noid[c].n >= 3 && now - Date.parse(noid[c].since) >= NOID_WARN_MS);   /* όχι για ένα μεμονωμένο «noid» */
     if (old.length) { res.alert = 'noid ' + old.slice(0, 6).join(','); errs++; } }
+  /* m-wave-alert: failN = συνεχόμενες εκτελέσεις όπου κανένα μοντέλο δεν πήγε καλά (η υγεία το δείχνει ως «failing» στις FAIL_RUNS).
+     καλό = ok / have / wait, και partial (στο πλέγμα μόνο όταν οφείλεται αποκλειστικά σε «dry?»· partial με lost / few / σφάλμα δικτύου είναι κακό).
+     ουδέτερο = «gave up partial» (έχουμε τα δεδομένα, απλώς σταμάτησαν οι επαναλήψεις· στο πλέγμα μόνο για «dry?»): ούτε αυξάνει ούτε μηδενίζει.
+     κακό = οτιδήποτε άλλο (error, meta, old run, changed, later, gave up failed, db full). */
+  const kind = (c, x) => (/^(ok|have|wait)\b/.test(x) ? 'g' : /^partial\b/.test(x) ? (grid && !soft[c] ? 'b' : 'g') : /^gave up partial\b/.test(x) ? (grid && !soft[c] ? 'b' : 'n') : 'b');
+  const ks = Object.entries(res.models).map(([c, x]) => kind(c, String(x)));
+  res.failN = ks.includes('g') ? 0 : ks.includes('b') ? (+prev.failN || 0) + 1 : (+prev.failN || 0);
+  if (grid) res.since = prev.since || iso(now);
   res.ms = Date.now() - t0; const saved = await note(sb, SN, now, errs === 0, res);
   if (grid && !saved) res.error = 'state write';   /* η μάσκα δεν γράφτηκε: εμφανές σφάλμα (HTTP 500)· οι κόμβοι με τιμή ξαναδιαβάζονται από τη βάση στην επόμενη λήψη */
   return res;
@@ -445,9 +456,42 @@ export async function taskObs(env, F, now) {
   return res;
 }
 
+/* ---- υγεία της συλλογής (m-wave-alert): τη διαβάζει ο φύλακας alkyon-guard κάθε 5′ και γράφει στον διαχειριστή ----
+   Δημόσια απάντηση, όπως το watch?health=1. Περιέχει ΜΟΝΟ ηλικίες εκτελέσεων και προκαθορισμένους κωδικούς προβλημάτων: ποτέ κείμενο
+   σφάλματος, δεδομένα ή κλειδιά (οι λεπτομέρειες μένουν στο ιδιωτικό job_state). Από τη βάση διαβάζονται μόνο τα πεδία που χρειάζονται
+   (όχι η μάσκα του πλέγματος) και η απάντηση κρατιέται HEALTH_TTL_MS στη μνήμη, ώστε πολλά αιτήματα να μη φορτώνουν τη βάση.
+   tryMin: τόσα λεπτά χωρίς ΚΑΜΙΑ εκτέλεση = το cron ή η function σταμάτησε (fc/grid ανά 15′, obs ανά 10′) → stale.
+   okMin: τόσα λεπτά χωρίς ΚΑΘΑΡΗ εκτέλεση (ο πάροχος μπορεί να αργεί ώρες χωρίς να φταίμε) → no_ok.
+   Το πλέγμα όσο μαθαίνει την ξηρά δεν έχει καμία καθαρή εκτέλεση: εξαιρείται από το never_ok μόνο για GRID_LEARN_H ώρες από την πρώτη του εκτέλεση.
+   failing: FAIL_RUNS συνεχόμενες εκτελέσεις όπου ΚΑΝΕΝΑ μοντέλο δεν ήταν ok / partial / have / wait (τρέχει, αλλά δεν παίρνει τίποτα). */
+export const HEALTH = { fc: { name: 'vf-fc', tryMin: 40, okMin: 360 }, obs: { name: 'vf-obs', tryMin: 30, okMin: 120 }, grid: { name: 'vf-grid', tryMin: 40, okMin: 720 } };
+export const GRID_LEARN_H = 96, FAIL_RUNS = 3, HEALTH_TTL_MS = 60e3;
+const HEALTH_FLAGS = ['alert', 'error', 'stopped', 'stuck', 'moved', 'failed', 'cor_capped', 'cor_overflow'];
+let HEALTH_MEM = null;
+export const _healthReset = () => { HEALTH_MEM = null; };   /* για tests */
+export async function health(env, F, now) {
+  if (HEALTH_MEM && now - HEALTH_MEM.at >= 0 && now - HEALTH_MEM.at < HEALTH_TTL_MS) return { ...HEALTH_MEM.body, cached: true };
+  const sb = db(env, F), cols = 'name,last_try,last_ok,' + HEALTH_FLAGS.concat('failN', 'since').map(f => f + ':info->' + f).join(',');
+  const rows = await sb('job_state?select=' + cols + '&name=in.(' + Object.values(HEALTH).map(h => h.name).join(',') + ')') || [];
+  const age = t => { const x = Date.parse(t); return Number.isFinite(x) ? Math.max(0, Math.round((now - x) / 60e3)) : null; }, jobs = {};
+  for (const [k, h] of Object.entries(HEALTH)) {
+    const r = rows.find(x => x.name === h.name), fl = [];
+    if (!r) { jobs[k] = { try_min: null, ok_min: null, flags: ['no_state'] }; continue; }
+    const ta = age(r.last_try), oa = r.last_ok ? age(r.last_ok) : null, sa = age(r.since), learning = k === 'grid' && (sa == null || sa <= GRID_LEARN_H * 60);
+    if (ta == null || ta > h.tryMin) fl.push('stale');
+    else if (oa != null ? oa > h.okMin : !learning) fl.push(oa == null ? 'never_ok' : 'no_ok');
+    if (+r.failN >= FAIL_RUNS) fl.push('failing');
+    for (const f of HEALTH_FLAGS) { const v = r[f]; if (v && !(Array.isArray(v) && !v.length)) fl.push(f); }
+    jobs[k] = { try_min: ta, ok_min: oa, flags: fl };
+  }
+  const body = { ok: true, vf: 1, alg: ALG, at: iso(now), off: env.VF_OFF === '1', jobs };   /* off = σκόπιμο σταμάτημα: ο φύλακας δεν το μετρά ούτε ως βλάβη ούτε ως αποκατάσταση */
+  HEALTH_MEM = { at: now, body }; return body;
+}
+
 export async function handle(req, env, F = fetch, now = Date.now()) {
   const u = new URL(req.url);
   if (req.method === 'GET' && u.searchParams.has('build')) return J({ ok: true, build: globalThis.__ALKYON_EDGE_BUILD || null });
+  if (req.method === 'GET' && u.searchParams.has('health')) { try { return J(await health(env, F, now)); } catch (e) { return J({ ok: false, vf: 0, error: 'state' }, 503); } }
   if (req.method !== 'POST') return J({ error: 'method' }, 405);
   if (!env.CRON_SECRET || req.headers.get('x-cron-secret') !== env.CRON_SECRET) return J({ error: 'forbidden' }, 403);
   if (env.VF_OFF === '1') return J({ ok: true, off: true });
