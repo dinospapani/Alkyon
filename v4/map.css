@@ -1993,3 +1993,16 @@ body.lefty .fishbtns.fopp{left:auto;right:12px}
 .wxtop .wtfc .wtind{font-weight:800;font-size:13px}
 .wxtop .wtbub{max-width:calc(100vw - 16px);overflow:hidden;text-overflow:ellipsis}
 .wxtop .wtfc .wtind{background:rgba(var(--wt-rgb),.14);border-radius:4px;padding:0 4px}
+/* ---------- m-map-wxcard α (22/12/2026): ετικέτα καιρού πάνω στον σταυρό και βάθος από κάτω (v4/wxpill.js) · μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)» ---------- */
+.wxpill{position:fixed;z-index:11;transform:translate(-50%,-100%);display:flex;align-items:center;gap:5px;max-width:calc(100vw - 16px);box-sizing:border-box;min-height:32px;padding:4px 11px 4px 5px;border-radius:17px;background:#fff;color:#0B1B24;font:650 14px/1.2 var(--font);white-space:nowrap;overflow:hidden;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.35),0 0 0 1px rgba(11,27,36,.18)}
+.wxpill[hidden],.wxdep[hidden]{display:none}
+.wxpill .wps{flex:none;min-width:24px;height:24px;padding:0 5px;box-sizing:border-box;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font:800 14px/1 var(--font);color:#fff}
+.wxpill .wps.ok{background:#12804F}.wxpill .wps.warn{background:#F5C542;color:#1b1300}.wxpill .wps.bad{background:#C62828}.wxpill .wps.na{background:#6B7780}.wxpill .wps.night{background:#1B2A55}
+.wxpill .wpv{display:inline-flex;align-items:center;gap:2px}
+.wxpill .wpa{display:inline-flex;opacity:.85}.wxpill .wpa svg{display:block}
+.wxpill .wpd{font-style:normal;opacity:.45}
+.wxpill .wpt{flex:none;font-weight:800;letter-spacing:.2px}
+.wxpill .wpv.warn,.wxpill .wpg.warn{color:#8A5A00;font-weight:800}.wxpill .wpv.bad,.wxpill .wpg.bad{color:#B3261E;font-weight:800}
+.wxpill.away{background:#14244B;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.35)}
+.wxpill.away .wpv.warn,.wxpill.away .wpg.warn{color:#F5C542}.wxpill.away .wpv.bad,.wxpill.away .wpg.bad{color:#FF9B8A}
+.wxdep{position:fixed;z-index:11;transform:translate(-50%,0);max-width:calc(100vw - 16px);box-sizing:border-box;padding:3px 9px;border-radius:11px;background:rgba(11,27,36,.82);color:#fff;font:600 12.5px/1.25 var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
