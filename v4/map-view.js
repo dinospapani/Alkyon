@@ -410,7 +410,7 @@ function rfcLoad(){ if(!rfc.kind||!map) return; var q=rfcBounds(), key=[q.s,q.n,
   var now=Date.now(); rfc.hist=(rfc.hist||[]).filter(function(t){ return now-t<61000; }); if(rfc.hist.length>=2){ clearTimeout(rfc.T); rfc.T=setTimeout(rfcLoad,61000-(now-rfc.hist[0])+200); return; } rfc.hist.push(now); rfc.last=now;
   var la=[], lo=[]; for(var j=0;j<RFN;j++) for(var i=0;i<RFN;i++){ la.push((q.s+(q.n-q.s)*j/(RFN-1)).toFixed(3)); lo.push((q.w+(q.e-q.w)*i/(RFN-1)).toFixed(3)); }
   var id=++rfc.req, keepT=rfc.data?rfc.data.t[rfc.i]:null; rfc.busy=true; if(rfc.bar&&rfc.data) rfcShow(rfc.i);
-  fetch('https://api.open-meteo.com/v1/forecast?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&hourly=precipitation,weather_code,cloud_cover&past_hours=1&forecast_hours=74&timezone=UTC').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(arr){
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&hourly=precipitation,weather_code,cloud_cover&past_hours=1&forecast_hours=168&timezone=UTC').then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }).then(function(arr){
     if(id!==rfc.req||!rfc.kind||!map) return; rfc.busy=false; arr=Array.isArray(arr)?arr:[arr]; if(arr.length<RFN*RFN||!arr[0].hourly) throw new Error('short');
     var tt=arr[0].hourly.time.map(function(t){ return Date.parse(t+':00Z'); }), P=[], C=[], K=[];
     /* 1.14.63: άθροισμα 3 ωρών (η ώρα που δείχνει και οι δύο επόμενες), όπως το «Rain (3h)» του Windy· καταιγίδα αν υπάρχει σε κάποια από τις τρεις */
@@ -814,7 +814,7 @@ function currents(force){
     var med=la.some(function(x,i){ return +x>30&&+x<46.5&&+lo[i]>-6&&+lo[i]<37; }), SK='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
     var cmP=med?fetch('https://sgfohmqwdwtkhtrebnix.supabase.co/functions/v1/water-clarity?mode=curgrid&pts='+la.map(function(x,i){ return x+','+lo[i]; }).join(';'),{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }):Promise.resolve(null);
     cmP=Promise.race([cmP,new Promise(function(res){ setTimeout(function(){ res(null); },7000); })]);   /* αν αργεί το Copernicus, δείχνει το Open-Meteo */
-    var omP=fetch('https://marine-api.open-meteo.com/v1/marine?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&current=ocean_current_velocity,ocean_current_direction&hourly=ocean_current_velocity,ocean_current_direction&forecast_days=6&timezone=GMT&cell_selection=sea').then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return null; });
+    var omP=fetch('https://marine-api.open-meteo.com/v1/marine?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&current=ocean_current_velocity,ocean_current_direction&hourly=ocean_current_velocity,ocean_current_direction&forecast_days=7&timezone=GMT&cell_selection=sea').then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return null; });
     Promise.all([omP,cmP]).then(function(rr){ var j=rr[0], cm=rr[1]; if(!j&&!(cm&&cm.pts)) throw 0;
       if(!map||!cfg.cur) return; var a=j?(Array.isArray(j)?j:[j]):la.map(function(x,i){ return {latitude:+x,longitude:+lo[i]}; });
       a.forEach(function(q,qi){ var c2=cm&&cm.pts&&cm.pts[qi]; if(!q) return; if(c2&&c2.kn!=null){ q.current={ocean_current_velocity:c2.kn*1.852,ocean_current_direction:c2.dir}; q.src='cmems'; } else q.src='om'; if(la[qi]!=null){ q.latitude=+la[qi]; q.longitude=+lo[qi]; } }); curData=a; var n=curRender();
