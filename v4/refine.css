@@ -1395,7 +1395,7 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fcasea .fcastm{display:block;font-size:13px;color:inherit;opacity:.9}
 /* m-fc-spchip (Dinos 22/12): «🔍 Άλλο είδος» πάντα ορατό στο δεξί άκρο της σειράς ειδών + φύλλο με όλα τα είδη που έχουν Δείκτη */
 .fcasprow{position:relative}
-.fcasprow .fcaspx{position:sticky;right:0;margin-left:auto;background:var(--surface);color:var(--ink);border-color:var(--ink-3);box-shadow:-12px 0 8px -2px var(--bg)}
+.fcasprow .fcaspx{position:sticky;right:0;margin-left:auto;background:var(--surface);color:var(--ink);border-color:var(--ink-3)}
 .fcspq{width:100%;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:16px;margin-bottom:6px}
 .fcspl .fcsph{margin:14px 0 2px}
 .fcspr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:52px;padding:6px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit}
@@ -1403,3 +1403,9 @@ body.light .fcanxw .xs{color:var(--gate-warn)}
 .fcspr>i{flex:none;width:24px;text-align:center;font-style:normal;font-weight:800;color:var(--accent)}
 .fcspr.on b{color:var(--accent)}
 .wwerr .btn{margin-left:6px}
+/* m-fc-spchip (agents 22/12): σβήσιμο αντί για απότομο κόψιμο δίπλα στο «Άλλο είδος», σύντομη ετικέτα σε στενή οθόνη, εστίαση πληκτρολογίου έξω από το κολλημένο κουμπί, βελάκι στις μέρες */
+.fcasprow{scroll-padding-right:132px}
+.fcasprow .fcaspx::before{content:'';position:absolute;right:100%;top:-2px;bottom:-2px;width:22px;margin-right:1px;background:linear-gradient(to right,transparent,var(--bg));pointer-events:none}
+.fcaspx .fcx-s{display:none}
+@media (max-width:374px){.fcaspx .fcx-l{display:none}.fcaspx .fcx-s{display:inline}.fcasprow{scroll-padding-right:96px}}
+.mrow.mrowc{grid-template-columns:1fr auto auto 16px}

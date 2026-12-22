@@ -15,7 +15,7 @@ function world(o) { o = o || {};
   w.window = w; w.globalThis = w;
   w.AK = { T: (a, b) => o.en ? b : a, EN: !!o.en, prof: () => o.prof || 'boat', pest: () => false, records: k => (o[k] || []) };
   vm.createContext(w);
-  for (const f of ['knowledge.js', 'species.js', 'personal.js', 'v4/advise.js']) vm.runInContext(R(f), w, { filename: f });
+  for (const f of ['knowledge.js', 'species.js'].concat(o.canon ? ['v4/spcanon.js'] : [], ['personal.js', 'v4/advise.js'])) vm.runInContext(R(f), w, { filename: f });
   return w; }
 const W = world(), id = W.AK.advSpId, KB = W.SPKB, DB = W.SPECIES_DB;
 const nrm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ').replace(/\s*\(.*$/, '').replace(/[^a-z0-9α-ω]+/g, ' ').trim();
@@ -49,11 +49,18 @@ test('#3 όλος ο κατάλογος (ChatGPT P2): κανένα είδος δ
   for (const [nm, la] of [['Σκουμπρί', 'Scomber scombrus'], ['Σαφρίδι', 'Trachurus trachurus'], ['Σκορπίνα / Σκορπιός', 'Scorpaena scrofa']]) { const x = id(nm, la); assert.equal(x.e, null, nm); assert.equal(x.key, la.toLowerCase()); assert.equal(x.name, nm.split(' / ')[0] + ' · ' + la); }
   assert.equal(world({ en: true }).AK.advSpId('Lionfish', 'Pterois volitans').name, 'Lionfish · Pterois volitans');
   assert.equal(id('Σκουμπρί', 'Scomber colias').e.n, 'Σκουμπρί'); assert.equal(id('Στήρα', 'Epinephelus costae').name, 'Στήρα');
-  /* 2ος γύρος ChatGPT: ΧΩΡΙΣ λατινικό, όνομα που δείχνει σε δύο είδη (SPKB + κατάλογος) είναι αμφίσημο → κανένα συγκεκριμένο είδος, η καταγραφή μένει ως δική της ομάδα */
-  for (const nm of ['Σκουμπρί', 'Σαφρίδι', 'Σκορπίνα']) { const x = id(nm, ''); assert.equal(x.e, null, nm); assert.equal(x.name, nm + ' · χωρίς λατινικό'); assert.notEqual(x.key, nm); }
-  { const x = world({ en: true }).AK.advSpId('Lionfish', ''); assert.equal(x.e, null); assert.equal(x.name, 'Lionfish · no Latin name'); }
-  /* τα υπόλοιπα ονόματα του SPKB δεν είναι αμφίσημα: μόνο αυτά τα 4 (ρητή λίστα, για να φανεί αν αλλάξει ο κατάλογος) */
-  de(KB.flatMap(e => [e.n, e.en]).filter(x => !id(x, '').e).sort(), ['Lionfish', 'Σαφρίδι', 'Σκορπίνα', 'Σκουμπρί'].sort());
+  /* agents 22/12 + Dinos 18:19 «Ναι»: ΧΩΡΙΣ λατινικό, το όνομα του είδους της Πρόγνωσης κερδίζει (η φόρμα ψαριού γράφει ήδη αυτό το λατινικό για το ίδιο όνομα) */
+  for (const nm of ['Σκουμπρί', 'Σαφρίδι', 'Σκορπίνα']) { const x = id(nm, ''); assert.equal(x.e && x.e.n, nm, nm); assert.equal(x.key, nm); assert.equal(x.name, nm); }
+  assert.equal(world({ en: true }).AK.advSpId('Lionfish', '').e.l, 'Pterois miles');
+  de(KB.flatMap(e => [e.n, e.en]).filter(x => !id(x, '').e), []);
+  /* Dinos 18:19: τα είδη-σωσίες ΜΕ λατινικό μένουν χωριστά (καμία λίστα συνωνύμων) */
+  for (const la of ['Scomber scombrus', 'Trachurus trachurus', 'Sphyraena viridensis', 'Pterois volitans', 'Epinephelus costae', 'Epinephelus aeneus']) assert.equal(id('ό,τι', la).e, null, la);
+  /* λατινικό με συγγραφέα / τρίτη λέξη → οι δύο πρώτες λέξεις */
+  assert.equal(id('Καλαμάρι', 'Loligo vulgaris Lamarck').e.n, 'Καλαμάρι'); assert.equal(id('x', 'Todarodes sagittatus (Lamarck, 1798)').key, 'todarodes sagittatus');
+  /* ελεύθερη γραφή εκτός καταλόγου, με το λεξικό της εφαρμογής (spcanon): «Squid», «Sea bass» → είδος της Πρόγνωσης· «grouper» ΠΟΤΕ (Ροφός αυστηρά) */
+  { const c = world({ canon: true }).AK.advSpId; assert.equal(c('Squid', '').e.n, 'Καλαμάρι'); assert.equal(c('sea bass', '').e.n, 'Λαβράκι'); assert.equal(c('Octopus', '').e.n, 'Χταπόδι');
+    assert.equal(c('Grouper', '').e, null); assert.equal(c('grouper', '').e, null); assert.equal(c('Θράψαλο', '').e, null); assert.equal(c('Στήρα', '').e, null); assert.equal(c('κάτι άγνωστο', '').e, null);
+    assert.equal(c('Squid', 'Todarodes sagittatus').e, null, 'με λατινικό το όνομα δεν μετρά'); }
   /* και τα 29 του SPKB βρίσκουν τον εαυτό τους με όνομα ΕΛ, EN και λατινικό */
   for (const e of KB) { assert.equal(id('ό,τι να \'ναι', e.l).e, e, e.l); assert.equal(id(e.n, e.l).e, e); }
   assert.doesNotMatch(R('v4/advise.js'), /s\.indexOf\(e\._a\[j\]\)/);
@@ -105,7 +112,7 @@ function chips(o) { const now = o.now, FD = class extends Date { constructor(...
   const c = { Date: FD, Math, Object, String, window: { SPKB: KB }, ls: { get: (k, d) => k === 'alkyon-advsp' ? (o.cur || '') : d },
     st: { fc: o.nofc ? null : { tz: 120, days: [{ rise: 6 * 60 + 50, set: 16 * 60 + 40 }] } },
     B: { prof: () => o.prof || 'boat', advSpId: id, store: { raw: () => o.bites || [] } } };
-  vm.runInNewContext("var CEPH=['loligo vulgaris','sepia officinalis','octopus vulgaris'];" + fn(F, 'cephNow') + fn(F, 'spChipList') + ';this.out=spChipList().map(function(k){return k.n;});', c); return Array.from(c.out); }
+  vm.runInNewContext("var cephSun=null;var CEPH=['loligo vulgaris','sepia officinalis','octopus vulgaris'];" + fn(F, 'cephNow') + fn(F, 'spChipList') + ';this.out=spChipList().map(function(k){return k.n;});', c); return Array.from(c.out); }
 const DEC = h => Date.UTC(2026, 11, 22, h - 2, 0), FAGRI = [{ species: 'Φαγκρί', latin: 'Pagrus pagrus' }];
 
 test('#1 Δεκέμβρης, Βάρκα, μεσημέρι: η σημερινή σειρά (το Καλαμάρι κόβεται στα 5)· Στεριά ή σούρουπο/νύχτα: Καλαμάρι + ένα ακόμη κεφαλόποδο μπροστά', () => {
@@ -138,14 +145,14 @@ test('#1 φύλλο «Άλλο είδος»: όλα τα είδη του SPKB, �
 test('#2 «Πότε και πού»: ώρες από τον Δείκτη του είδους που διάλεξες εκεί· όσο φορτώνει ή αν αποτύχει, ποτέ ώρες άλλου είδους', () => {
   assert.match(M, /var X=want===curSp\?\{fc:fc\}:\(B\.fcForSp\?B\.fcForSp\(want,rerender\):\{fc:fc\}\);/);
   assert.match(M, /var R=A\(\)\.species\(D,key,X\.fc\|\|null\);/);
-  { const i1 = M.indexOf('if(X.loading)'), i2 = M.indexOf('else if(X.err)'), i3 = M.indexOf('else if(R.days.length)'); assert.ok(i1 > 0 && i2 > i1 && i3 > i2 && i3 - i1 < 900); assert.equal(M.split('R.days.forEach').length, 2); }
+  { const i1 = M.indexOf('if(X.loading)'), i2 = M.indexOf('else if(X.err)'), i3 = M.indexOf('else if(R.days.length)'); assert.ok(i1 > 0 && i2 > i1 && i3 > i2 && i3 - i1 < 900); assert.equal(M.split('dl.forEach').length, 2); assert.match(M, /dl=R\.days\.slice\(\)\.sort\(/); assert.match(M, /class:'mrow mrowc'/); }
   /* ίδιος υπολογισμός και ίδιες παράμετροι με το load() της Πρόγνωσης (χωρίς ens: δεν αλλάζει ώρες ούτε βαθμό) */
   assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,wfFetch\(waveFactor\(p\.lat,p\.lon\)\),\{days:7,sp:sp,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
   assert.match(F, /PF\.getForecast\(p\.lat,p\.lon,ff,\{days:7,sp:sp,ens:true,chl:chlNow\(p\),thd:thdNow\(p\)\}\)/);
   /* ίδια πύλη θάλασσας με την Πρόγνωση πριν δοθεί η πρόγνωση του είδους (ώρα εκτός ορίων δεν προτείνεται) */
-  assert.match(F, /if\(wwC&&wwC\.k===k&&Date\.now\(\)-wwC\.t<3600e3\)\{ try\{ wvGate\(wwC\.fc\); \}catch\(e\)\{\} return \{fc:wwC\.fc\}; \}/);
+  assert.match(F, /var c=wwC\[k\]; if\(c&&Date\.now\(\)-c\.t<3600e3\)\{ try\{ wvGate\(c\.fc\); \}catch\(e\)\{\} return \{fc:c\.fc\}; \}/);
   /* είδος εκτός SPKB → γενικός Δείκτης, και το γράφει */
-  assert.match(M, /want=isKb\?key:''/); assert.match(M, /Γενικός Δείκτης \(όλα τα ψάρια\): δεν υπάρχει Δείκτης ειδικά για αυτό το είδος\./);
+  assert.match(M, /want=isKb\?key:''/); assert.match(M, /Χωρίς δικό του Δείκτη · ώρες από τον γενικό \(όλα τα ψάρια\)\./); assert.doesNotMatch(M + F, /T\('[^']*Δείκτ[^']*','[^']*[Ss]core[^']*'\)/, 'στα αγγλικά παντού «Index»');
   /* η μηχανή: με fc είδους δίνει τις ώρες ΕΚΕΙΝΟΥ του fc */
   const day = (date, sc) => ({ date, rise: 410, set: 1000, f: 0.3, hours: Array.from({ length: 24 }, (_, hr) => ({ hr, t: date + 'T' + String(hr).padStart(2, '0') + ':00', safe: true, score: sc(hr) })) });
   const gen = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 6 && hr <= 7 ? 62 : 40)] }, sq = { nowLocal: '2026-12-22T05:00', days: [day('2026-12-22', hr => hr >= 17 && hr <= 19 ? 71 : 35)] };
@@ -154,9 +161,9 @@ test('#2 «Πότε και πού»: ώρες από τον Δείκτη του 
 });
 
 test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπου, ορίων ή νέα φόρτωση της Πρόγνωσης → νέος υπολογισμός· η πύλη θάλασσας ξαναμπαίνει σε κάθε ανάγνωση', async () => {
-  const i = F.indexOf('var wwC=null, wwBusy=null, wwErr=null;'), j = F.indexOf('B.fcForSpRetry='); assert.ok(i > 0 && j > i);
+  const i = F.indexOf('var wwC={}, wwBusy={}, wwErr={};'), j = F.indexOf('B.fcForSpRetry='); assert.ok(i > 0 && j > i);
   const calls = [], gates = [], env = { lim: { wind: 14, gust: 24, wave: 0.9 }, prof: 'boat', night: false, place: { id: 'p1', lat: 34.6, lon: 33 }, t: 1 };
-  const c = { Date, Promise, window: { SPKB: KB }, B: { prof: () => env.prof, nightStrict: () => env.night }, st: { get place() { return env.place; }, get t() { return env.t; } }, current: () => env.place,
+  const c = { Date, Promise, window: { SPKB: KB }, B: { prof: () => env.prof, nightStrict: () => env.night }, Object, st: { view: 'adv', get place() { return env.place; }, get t() { return env.t; } }, current: () => env.place,
     LIM: () => env.lim, waveFactor: () => 1, wfFetch: () => null, chlNow: () => null, thdNow: () => null, wvGate: fc => gates.push(fc.n),
     PF: { getForecast: (la, lo, f, o) => { calls.push([la, o.sp && o.sp.n]); return Promise.resolve({ n: calls.length, days: [] }); } } };
   vm.runInNewContext(F.slice(i, j) + ';this.f=B.fcForSp;', c);
@@ -167,6 +174,8 @@ test('#2 μνήμη 1 ώρας (ChatGPT P1): αλλαγή τόπου, τρόπο
   for (const ch of [() => { env.lim = { wind: 10, gust: 24, wave: 0.9 }; }, () => { env.lim = { wind: 10, gust: 24, wave: 0.5 }; }, () => { env.night = true; }, () => { env.prof = 'shore'; }, () => { env.place = { id: 'p2', lat: 35, lon: 33 }; }, () => { env.place = { id: 'p2', lat: 35.01, lon: 33 }; }, () => { env.t = 2; }]) {
     ch(); const r = await get('Καλαμάρι'); n++; assert.equal(r.fc.n, n, 'νέος υπολογισμός μετά από αλλαγή #' + (n - 1)); }
   assert.equal((await get('')).fc.n, n + 1); assert.equal(calls[calls.length - 1][1], null, '«Όλα τα ψάρια» → χωρίς είδος');
+  /* ανά κλειδί (agents 22/12): Α → Β → Α χωρίς νέα κλήση */
+  const k0 = calls.length; await get('Καλαμάρι'); const k1 = calls.length; await get(''); await get('Καλαμάρι'); await get(''); assert.equal(calls.length, k1); assert.ok(k1 - k0 <= 1);
 });
 
 test('#2 πάτημα σε μέρα του «Πότε και πού» → η μέρα ανοίγει στην Πρόγνωση με το ΙΔΙΟ είδος (ChatGPT P1)', () => {
@@ -185,4 +194,27 @@ test('όρια του branch: Δείκτης, forecast.js, score-*, SPKB και 
   assert.doesNotMatch(R('v4/advise.js'), /PF\.|scoreHour|explainHour/);
   assert.match(F, /function spCfg\(\)\{ var n=ls\.get\('alkyon-advsp',''\)/); assert.match(M, /B\.ls\.get\('alkyon-ww-sp',null\)/);
   assert.equal(KB.length, 29);
+});
+
+test('agents 22/12: παράθυρο έξω από την έξοδο → μετρά μόνο το κομμάτι μέσα στην έξοδο (βάρος 1)· παράθυρο πριν από την έξοδο δεν χάνει την καταγραφή· κάθε καταγραφή σε ΜΙΑ έξοδο', () => {
+  const P = W.PP, H = 3600000, hr = (ms, tz) => new Date(ms + tz * 60000).getUTCHours();
+  const t0 = Date.UTC(2026, 10, 9, 16, 30), trip = { id: 't1', startMs: t0, endMs: t0 + 1.5 * H, lat: 34.7, lon: 33, tz: 120 };   // 18:30–20:00 τοπική
+  const mk = (time, a, b) => ({ date: '2026-11-09', time, tz: 120, lat: 34.7, lon: 33, win: { a, b } });
+  /* 19:00–23:00 σε έξοδο έως 20:00: όλο το βάρος στο 19:00–20:00, τίποτα στοιβαγμένο στο τέλος */
+  let ev = P.prepare([trip], [mk('19:00', '19:00', '23:00')], { utcMin: 120 })[0].ev; de(ev.map(e => [hr(e.ms, 120), e.w]), [[19, 1]]);
+  /* 18:05–19:30, έξοδος από 18:30 (η φόρμα βάζει ώρα = αρχή παραθύρου): πριν χανόταν, τώρα 18:30–19:00 και 19:00–19:30 */
+  let pr = P.prepare([trip], [mk('18:05', '18:05', '19:30')], { utcMin: 120 })[0]; assert.equal(pr.catches, 1); assert.equal(pr.bitesAll, 1); de(pr.ev.map(e => [hr(e.ms, 120), e.w]), [[18, 0.5], [19, 0.5]]);
+  assert.equal(P.build([trip], [mk('18:05', '18:05', '19:30')], { utcMin: 120 }).C, 1);
+  /* παράθυρο εντελώς έξω από κάθε έξοδο → δεν μετρά (όπως πριν) */
+  assert.equal(P.prepare([trip], [mk('10:00', '10:00', '12:00')], { utcMin: 120 })[0].catches, 0);
+  /* δύο έξοδοι: η καταγραφή πάει σε μία, αυτήν με τη μεγαλύτερη επικάλυψη */
+  const tA = { id: 'a', startMs: t0 - 3 * H, endMs: t0 - 1.5 * H, lat: 34.7, lon: 33, tz: 120 }, two = P.prepare([tA, trip], [mk('17:15', '17:15', '19:30')], { utcMin: 120 }); // Α 15:30–17:00, Β 18:30–20:00
+  assert.equal(two.reduce((s, x) => s + x.catches, 0), 1); assert.equal(two.find(x => x.id === 't1').catches, 1);
+  /* η στιγμή μέσα σε έξοδο κερδίζει (όπως πριν), ακόμη κι αν το παράθυρο πιάνει και άλλη */
+  const near = P.prepare([tA, trip], [mk('16:55', '16:55', '19:30')], { utcMin: 120 }); assert.equal(near.find(x => x.id === 'a').catches, 1); assert.equal(near.find(x => x.id === 't1').catches, 0);
+  /* ώρα εκτός 00:00–23:59 → άκυρο παράθυρο */
+  assert.equal(P.winParts(mk('19:00', '29:75', '21:00'), 120), null); assert.equal(P.winParts(mk('19:00', '19:00', '24:10'), 120), null);
+  /* πλεύση: μετρά η στιγμή της καταγραφής, όχι τα κομμάτια του παραθύρου */
+  const long = { id: 'l', startMs: t0, endMs: t0 + 4 * H, lat: 34.7, lon: 33, tz: 120, moving: [[t0 + 0.9 * H, t0 + 1.1 * H]] };   // πλεύση 19:24–19:36, καταγραφή 18:40 με παράθυρο 18:40–20:20
+  assert.ok(P.prepare([long], [mk('18:40', '18:40', '20:20')], { utcMin: 120 })[0].mvH > 0.15);
 });

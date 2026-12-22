@@ -23,10 +23,14 @@ KB.forEach(function(e){ [e.n,e.en].forEach(function(x){ var k=nk(x); if(k) KBN[k
   (r[0]?[r[0]].concat(String(r[0]).split('/')):[]).concat(r[1]?[r[1]]:[]).forEach(function(x){ var k=nk(x); if(k) NML[k]=(NML[k]!==undefined&&NML[k]!==l)?false:l; }); });
 /* {e: εγγραφή SPKB ή null, key: κλειδί ομάδας, name: όνομα για την οθόνη} */
 function spId(name,latin){ var l=nk(latin), k=nk(name), e=null;
-  /* χωρίς λατινικό: όνομα που στο σύνολο SPKB + καταλόγου δείχνει σε ΔΥΟ διαφορετικά είδη («Σκουμπρί» = S. colias ή S. scombrus) είναι αμφίσημο (ChatGPT 22/12, 2ος γύρος):
-     η καταγραφή μένει, αλλά δεν μπαίνει στη μάθηση κανενός συγκεκριμένου είδους */
+  /* χωρίς λατινικό (agents 22/12, Dinos 18:19 «Ναι»): το όνομα του είδους της Πρόγνωσης κερδίζει («Σκουμπρί» → S. colias, όπως το γράφει η φόρμα ψαριού)·
+     ΜΕ λατινικό μένει αυστηρό: «Σκουμπρί» + Scomber scombrus = δικό του είδος (Dinos 18:19: τα είδη-σωσίες χωριστά) */
   var amb=false;
-  if(l) e=KBL[l]||null; else { e=KBN[k]||null; if(e&&NML[k]!==undefined&&NML[k]!==nk(e.l)){ e=null; amb=true; } else if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } }
+  if(l){ if(!KBL[l]&&!DBL[l]){ var l2=l.split(' ').slice(0,2).join(' '), rn=window.spRenamed||{}; if(rn[l2]) l2=nk(rn[l2]); if(KBL[l2]||DBL[l2]) l=l2; } e=KBL[l]||null; } /* «Loligo vulgaris Lamarck», παλιό λατινικό */
+  else { e=KBN[k]||null; /* (α) το ίδιο το όνομα του είδους της Πρόγνωσης κερδίζει: η φόρμα ψαριού γράφει ήδη αυτό το λατινικό για το ίδιο όνομα */
+    if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } /* (β) όνομα καταλόγου με ΕΝΑ είδος */
+    else if(!e&&NML[k]===undefined&&k!=='grouper'&&window.spLatin){ var sl=''; try{ sl=nk(window.spLatin(String(name||'').trim())||''); }catch(x){} if(sl){ l=sl; e=KBL[l]||null; } } /* (γ) ελεύθερη γραφή εκτός καταλόγου («Squid», «Sea bass»)· ποτέ «grouper» (Dinos: Ροφός αυστηρά) */
+    else if(!e&&NML[k]===false) amb=true; } /* (δ) όνομα καταλόγου με δύο είδη, κανένα της Πρόγνωσης */
   if(e) return {e:e,key:e.n,name:e.n};
   var d=l?DBL[l]:null, raw=String(name||'').replace(/\s*\(.*$/,'');
   var nm=d?((EN?d.en:d.el)||d.el||d.en||raw):raw; if(l&&KBN[nk(nm)]) nm+=' · '+(d?d.la:String(latin).trim()); else if(amb) nm+=T(' · χωρίς λατινικό',' · no Latin name'); /* ίδιο όνομα με είδος του SPKB → το λατινικό δίπλα */
@@ -165,7 +169,8 @@ function species(D,key,fc){
       return {hr:q.hr,idx:q.score!=null?Math.round(q.score):clamp(Math.round(50+38*Math.tanh(0.9*lscore(D,e,o,slot(d,q)))),5,95)}; });
     if(!hrs.length) return; var best=Math.max.apply(null,hrs.map(function(q){ return q.idx; })), thr=best-6, g=[], cur=null;
     hrs.forEach(function(q){ if(q.idx>=thr){ if(cur&&cur.e===q.hr-1) cur.e=q.hr; else { cur={s:q.hr,e:q.hr}; g.push(cur); } } });
-    res.push({date:d.date,best:best,win:g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0]});
+    var wn=g.sort(function(a,b){ return (b.e-b.s)-(a.e-a.s); })[0], bq=wn?hrs.filter(function(q){ return q.idx===best&&q.hr>=wn.s&&q.hr<=wn.e; })[0]:null;
+    res.push({date:d.date,best:best,win:wn,bh:bq?bq.hr:null}); /* bh: η ώρα του καλύτερου βαθμού μέσα στο παράθυρο (το πάτημα της μέρας ανοίγει εκεί, ώστε ο αριθμός να είναι ο ίδιος με τη γραμμή) */
   });
   res.sort(function(a,b){ return b.best-a.best; });
   var works=[];

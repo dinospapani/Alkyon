@@ -663,9 +663,11 @@ B.fcaState=aState; /* για τα tests */
 /* m-fc-spchip #1 (Dinos 22/12 05:15 / 11:07): τα κεφαλόποδα (καλαμάρι, σουπιά, χταπόδι) προηγούνται, το πολύ 2, όταν είναι στην εποχή τους (μήνας ≥ 2)
    ΚΑΙ (ψάρεμα από Στεριά Ή η ώρα είναι από 1 ώρα πριν τη δύση ως 1 ώρα μετά την ανατολή). Αλλιώς η σειρά μένει όπως ήταν. */
 var CEPH=['loligo vulgaris','sepia officinalis','octopus vulgaris'];
+var cephSun=null;
 function cephNow(){ var pf=B.prof(); if(pf==='lake') return false; if(pf==='shore') return true;
-  var fc=st.fc, d=fc&&fc.days&&fc.days[0]; if(!d||d.rise==null||d.set==null||fc.tz==null) return false;
-  var t=new Date(Date.now()+fc.tz*60000), m=t.getUTCHours()*60+t.getUTCMinutes(); return m>=d.set-60||m<=d.rise+60; }
+  var fc=st.fc, d=fc&&fc.days&&fc.days[0]; if(d&&d.rise!=null&&d.set!=null&&fc.tz!=null) cephSun={r:d.rise,s:d.set,tz:fc.tz}; /* όσο φορτώνει η Πρόγνωση (st.fc κενό) μένει η τελευταία γνωστή ανατολή/δύση: η σειρά δεν αναπηδά */
+  if(!cephSun) return false;
+  var t=new Date(Date.now()+cephSun.tz*60000), m=t.getUTCHours()*60+t.getUTCMinutes(); return m>=cephSun.s-60||m<=cephSun.r+60; }
 function spChipList(){ var KB=window.SPKB||[], cur=ls.get('alkyon-advsp',''), out=[], seen={}, byL={}, byN={}; KB.forEach(function(k){ byL[(k.l||'').toLowerCase()]=k; byN[(k.n||'').toLowerCase()]=k; if(k.en) byN[k.en.toLowerCase()]=k; });
   function add(k){ if(!k||seen[k.n]||out.length>=5) return; seen[k.n]=1; out.push(k); }
   if(cur) add(KB.filter(function(k){ return k.n===cur; })[0]);
@@ -685,37 +687,37 @@ function spSheet(){ var KB=window.SPKB||[], cur=ls.get('alkyon-advsp',''), mo=ne
   var q=h('input',{type:'search',class:'fcspq',placeholder:T('Αναζήτηση είδους','Search species'),'aria-label':T('Αναζήτηση είδους','Search species'),autocomplete:'off',enterkeyhint:'search'}), list=h('div',{class:'fcspl'});
   var pick=function(v){ return function(){ if(sh&&sh.close) sh.close(); if(v!==cur){ ls.set('alkyon-advsp',v); load(false); } }; };
   var row=function(k){ var on=k?k.n===cur:!cur; return h('button',{type:'button',class:'fcspr'+(on?' on':''),'aria-pressed':String(on),onclick:pick(k?k.n:'')},
-    h('span',null,h('b',{text:k?(EN&&k.en?k.en:k.n):T('Όλα τα ψάρια','All fish')}),k?h('small',{text:k.l}):h('small',{text:T('γενικός Δείκτης','general score')})),h('i',{'aria-hidden':'true',text:on?'✓':''})); };
+    h('span',null,h('b',{text:k?(EN&&k.en?k.en:k.n):T('Όλα τα ψάρια','All fish')}),k?h('small',{text:k.l}):h('small',{text:T('γενικός Δείκτης','general Index')})),h('i',{'aria-hidden':'true',text:on?'✓':''})); };
   var grp=function(t,a){ if(!a.length) return; list.append(h('h3',{class:'h3 fcsph',text:t+' ('+a.length+')'})); a.forEach(function(k){ list.append(row(k)); }); };
   var fill=function(){ var t=nrm(q.value.trim()), fit=KB.filter(function(k){ return !t||nrm([k.n,k.en,k.l].concat(k.a||[]).join(' ')).indexOf(t)>=0; }); list.textContent='';
     if(!t) list.append(row(null));
     grp(T('Στην εποχή τους τώρα','In season now'),fit.filter(function(k){ return k.m&&k.m[mo]>=2; }).sort(function(a,b){ return b.m[mo]-a.m[mo]; }));
     grp(T('Υπόλοιπα','Others'),fit.filter(function(k){ return !(k.m&&k.m[mo]>=2); }));
-    if(!fit.length) list.append(h('p',{class:'sub',text:T('Δεν βρέθηκε. Δείκτης ανά είδος υπάρχει για αυτά τα ','Not found. A per-species score exists for these ')+KB.length+T(' είδη.',' species.')})); };
+    if(!fit.length) list.append(h('p',{class:'sub',text:T('Δεν βρέθηκε. Δείκτης ανά είδος υπάρχει για αυτά τα ','Not found. A per-species Index exists for these ')+KB.length+T(' είδη.',' species.')})); };
   q.addEventListener('input',fill); fill();
-  sh=B.sheet({title:T('Δείκτης για ποιο είδος;','Score for which species?'),body:h('div',{class:'fcsps'},q,list),cls:'fcspsheet'}); return sh; }
+  sh=B.sheet({title:T('Δείκτης για ποιο είδος;','Index for which species?'),body:h('div',{class:'fcsps'},q,list),cls:'fcspsheet'}); return sh; }
 function spChips(){ var cur=ls.get('alkyon-advsp',''), l=spChipList(), lake=B.prof()==='lake'; if(!l.length&&lake) return null;
   var row=h('div',{class:'fcasprow',role:'group','aria-label':T('Βαθμός για είδος','Score for a species')});
   var mk=function(v,t){ var on=v===cur; return h('button',{type:'button',class:'fcaspc'+(on?' on':''),'aria-pressed':String(on),text:t,onclick:function(){ if(v===cur) return; ls.set('alkyon-advsp',v); load(false); }}); };
   row.append(mk('',T('Όλα τα ψάρια','All fish'))); l.forEach(function(k){ row.append(mk(k.n,EN&&k.en?k.en:k.n)); });
   /* «🔍 Άλλο είδος»: πάντα ορατό στο δεξί άκρο (sticky), τα υπόλοιπα κυλούν από κάτω του· το επιλεγμένο είδος κυλά ώστε να φαίνεται */
-  if(!lake) row.append(h('button',{type:'button',class:'fcaspc fcaspx','aria-haspopup':'dialog',text:'🔍 '+T('Άλλο είδος','Other species'),onclick:function(){ spSheet(); }}));
+  if(!lake) row.append(h('button',{type:'button',class:'fcaspc fcaspx','aria-haspopup':'dialog','aria-label':T('Άλλο είδος','Other species'),onclick:function(){ spSheet(); }},h('span',{'aria-hidden':'true',text:'🔍 '}),h('span',{class:'fcx-l',text:T('Άλλο είδος','Other species')}),h('span',{class:'fcx-s',text:T('Άλλο','More')}))); /* agents 22/12: σε στενή οθόνη (≤ 374 px) σύντομη ετικέτα (CSS) */
   setTimeout(function(){ try{ var on=row.querySelector('.fcaspc.on'), x=row.querySelector('.fcaspx'); if(on&&cur){ var mx=row.clientWidth-(x?x.offsetWidth+8:0); if(on.offsetLeft+on.offsetWidth-row.scrollLeft>mx) row.scrollLeft=Math.max(0,on.offsetLeft-8); } }catch(e){} },0);
   return row; }
 /* m-fc-spchip #2: πρόγνωση με τον Δείκτη ΑΛΛΟΥ είδους από αυτό της Πρόγνωσης, για το «Πότε και πού» (ίδιος υπολογισμός, ίδιες παράμετροι με το load· name '' = όλα τα ψάρια).
    Μόνο στη μνήμη, 1 ώρα· 2 κλήσεις καιρού ανά είδος και τόπο. Επιστρέφει {fc} ή {loading:true} (και καλεί cb όταν τελειώσει) ή {err:true}. */
-var wwC=null, wwBusy=null, wwErr=null;
+var wwC={}, wwBusy={}, wwErr={}; /* ανά κλειδί (agents 22/12): εναλλαγή είδους Α → Β → Α δεν ξαναφορτώνει και μια αργή απάντηση δεν σβήνει την άλλη */
 B.fcForSp=function(name,cb){ var p=st.place||current(); name=name||''; if(!p||p.lat==null) return {err:true};
   /* κλειδί μνήμης: τόπος, είδος, τρόπος ψαρέματος, ΟΡΙΑ (και νύχτας) και η φόρτωση της Πρόγνωσης (st.t): αλλαγή σε οποιοδήποτε → νέος υπολογισμός, ποτέ παλιό αποτέλεσμα */
   var L=LIM(), k=[p.id,(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4),name,B.prof(),L.wind,L.gust,L.wave,B.nightStrict&&B.nightStrict()?1:0,st.t||0].join('|');
   /* ίδια πύλη θάλασσας με την Πρόγνωση (τοπικό κύμα, όρια νύχτας): ώρα που η Πρόγνωση δείχνει εκτός ορίων δεν προτείνεται ούτε εδώ */
-  if(wwC&&wwC.k===k&&Date.now()-wwC.t<3600e3){ try{ wvGate(wwC.fc); }catch(e){} return {fc:wwC.fc}; }
-  if(wwErr&&wwErr.k===k&&Date.now()-wwErr.t<60000) return {err:true};
-  if(wwBusy!==k){ wwBusy=k; var e=name?(window.SPKB||[]).filter(function(x){ return x.n===name; })[0]:null, sp=e?{n:e.n,l:e.l,sst:e.sst}:null;
-    PF.getForecast(p.lat,p.lon,wfFetch(waveFactor(p.lat,p.lon)),{days:7,sp:sp,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){ wwC={k:k,t:Date.now(),fc:fc}; wwErr=null; },function(){ wwErr={k:k,t:Date.now()}; })
-      .then(function(){ if(wwBusy===k) wwBusy=null; if(cb) try{ cb(); }catch(e){} }); }
+  var c=wwC[k]; if(c&&Date.now()-c.t<3600e3){ try{ wvGate(c.fc); }catch(e){} return {fc:c.fc}; }
+  if(wwErr[k]&&Date.now()-wwErr[k]<60000) return {err:true};
+  if(!wwBusy[k]){ wwBusy[k]=1; var e=name?(window.SPKB||[]).filter(function(x){ return x.n===name; })[0]:null, sp=e?{n:e.n,l:e.l,sst:e.sst}:null;
+    PF.getForecast(p.lat,p.lon,wfFetch(waveFactor(p.lat,p.lon)),{days:7,sp:sp,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){ var ks=Object.keys(wwC); if(ks.length>=6) ks.sort(function(a,b){ return wwC[a].t-wwC[b].t; }).slice(0,ks.length-5).forEach(function(x){ delete wwC[x]; }); wwC[k]={t:Date.now(),fc:fc}; delete wwErr[k]; },function(){ wwErr[k]=Date.now(); })
+      .then(function(){ delete wwBusy[k]; if(cb&&st.view==='adv') try{ cb(); }catch(e){} }); } /* cb μόνο όσο είσαι ακόμη στα «Είδη» */
   return {loading:true}; };
-B.fcForSpRetry=function(){ wwErr=null; };
+B.fcForSpRetry=function(){ wwErr={}; };
 /* fc-week: «Καλύτερη μέρα της εβδομάδας» πάνω από τη λωρίδα ημερών (η ψηλότερη μέρα μέσα στα όρια, με το παράθυρό της) */
 function bestWeek(fc,td,sel){ var ds=(fc.days||[]).filter(function(x){ return x.date>=td&&x.safe&&x.win&&x.best!=null; }); if(ds.length<2) return null;
   var so=ds.slice().sort(function(a,c){ return c.best-a.best||(a.date<c.date?-1:1); }), b=so[0], lv=lvl(b.best);

@@ -19,12 +19,15 @@ const biteMs=(b,utcMin)=>{ if(!b||!b.date||!b.time) return null; const [y,m,d]=b
 /* m-fc-spchip #4 (Dinos 22/12 11:07, ChatGPT P1): «Ώρες που τσιμπούσαν» (b.win={a:'19:00',b:'21:00'}) → η καταγραφή μοιράζεται στις ώρες του παραθύρου
    με ΣΥΝΟΛΙΚΟ βάρος 1 (19:00–21:00 = 0,5 + 0,5· 19:30–21:00 = 1/3 + 2/3). Αν το «έως» είναι πριν από το «από», περνά τα μεσάνυχτα.
    Άκυρο, μηδενικό ή πάνω από 12 ώρες παράθυρο → null (η καταγραφή μετρά όπως πριν, μία στιγμή στο b.time). */
-const HM=/^\d\d:\d\d$/;
-const winParts=(b,utcMin)=>{ const w=b&&b.win; if(!w||!b.date||!HM.test(w.a||'')||!HM.test(w.b||'')) return null;
+/* m-fc-spchip (agents 22/12, Dinos 18:19 «Ναι»): ώρα 00:00–23:59 μόνο· με lo/hi (αρχή/τέλος εξόδου) μετρά ΜΟΝΟ το κομμάτι του παραθύρου μέσα στην έξοδο,
+   πάλι με συνολικό βάρος 1 (παράθυρο 19:00–23:00 σε έξοδο έως 20:00 = όλο στο 19:00–20:00, όχι στοιβαγμένο στο τέλος). */
+const HM=/^([01]\d|2[0-3]):[0-5]\d$/;
+const winParts=(b,utcMin,lo,hi)=>{ const w=b&&b.win; if(!w||!b.date||!HM.test(w.a||'')||!HM.test(w.b||'')) return null;
   const a=biteMs({date:b.date,time:w.a,tz:b.tz},utcMin); let e=biteMs({date:b.date,time:w.b,tz:b.tz},utcMin); if(a==null||e==null||isNaN(a)||isNaN(e)) return null; if(e<=a) e+=86400000;
-  const len=e-a; if(len<60000||len>12*3600000) return null;
+  let a2=a, len=e-a; if(len<60000||len>12*3600000) return null;
+  if(lo!=null&&hi!=null){ a2=Math.max(a,lo); e=Math.min(e,hi); len=e-a2; if(len<60000) return null; }
   const off=(typeof b.tz==='number'?b.tz:utcMin)*60000, out=[];
-  for(let t=a;t<e;){ const nx=Math.min(e,(Math.floor((t+off)/3600000)+1)*3600000-off); out.push({ms:(t+nx)/2,wt:(nx-t)/len}); t=nx; }
+  for(let t=a2;t<e;){ const nx=Math.min(e,(Math.floor((t+off)/3600000)+1)*3600000-off); out.push({ms:(t+nx)/2,wt:(nx-t)/len}); t=nx; }
   return out; };
 /* 1.14.88: έξοδος όπου ο ψαράς είπε ότι έπιασε αλλά δεν τα έγραψε δεν μετρά ως ώρες χωρίς τσίμπημα (fish0, ίδιος κανόνας με το AlkyonScore.session) */
 const unlogged=t=>t.fish0==='unlogged'||(t.fish0==='log'&&!(+t.count>0));
@@ -49,21 +52,23 @@ function sunTimes(dateStr,lat,lon,tzMin){
 function phaseAt(ms,lat,lon,utcMin){ const loc=new Date(ms+utcMin*60000), ds=loc.toISOString().slice(0,10), st=sunTimes(ds,lat,lon,utcMin); return phaseOf(loc.getUTCHours()*60+loc.getUTCMinutes(),st.rise,st.set); }
 const MOVE_KN=9;
 /* μία έξοδος → κομμάτια 10 λεπτών με τις συνθήκες τους, και τα τσιμπήματα με τις δικές τους */
-function prepOne(s,bites,misses,utcMin){
+function prepOne(s,bites,misses,utcMin,adopt){
   const lat=s.lat!=null?s.lat:(s.cond0&&s.cond0.lat), lon=s.lon!=null?s.lon:(s.cond0&&s.cond0.lon);
   const win=x=>x.ms!=null&&x.ms>=s.startMs-600000&&x.ms<=s.endMs+600000;
-  const inS=s.manual?[]:(bites||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win);
-  const inM=s.manual?[]:(misses||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win);
+  /* adopt (από το prepare): καταγραφές που η στιγμή τους είναι έξω από κάθε έξοδο αλλά το παράθυρό τους πέφτει μέσα σε αυτήν· κάθε καταγραφή σε ΜΙΑ έξοδο */
+  const inS=s.manual?[]:(bites||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win).concat(adopt?adopt.S:[]);
+  const inM=s.manual?[]:(misses||[]).map(b=>({b,ms:biteMs(b,utcMin)})).filter(win).concat(adopt?adopt.M:[]);
   /* tz-history (§25): ζώνη του τόπου της εξόδου (s.tz, αλλιώς των ψαριών της, αλλιώς της συσκευής) για ήλιο/φάση ημέρας */
   const stz=typeof s.tz==='number'?s.tz:((inS.concat(inM).find(x=>typeof x.b.tz==='number')||{b:{tz:utcMin}}).b.tz);
   const cH={}; if(Array.isArray(s.condH)) s.condH.forEach(r=>{ if(Array.isArray(r)) cH[r[0]]={pt:typeof r[1]==='string'?PTS.indexOf(r[1]):r[1],w:r[2]}; }); /* cond-v2: λέξη (νέες) ή 0–3 (παλιές) */
   const cd0=s.cond0||{}, hasH=!s.manual&&Object.keys(cH).length>0;
   const cond=ms=>{ const r=hasH?cH[Math.floor(ms/3600000)]:null; return r?{ptrend:r.pt,wind:windCls(r.w)}:{ptrend:PTS.indexOf(cd0.ptrend),wind:windCls(cd0.wind)}; };
   /* m-fc-spchip #4: καταγραφή με παράθυρο → ένα κομμάτι ανά ώρα του παραθύρου, βάρη με άθροισμα 1· πίεση/άνεμος του κομματιού από την ώρα του όταν υπάρχει condH, αλλιώς της καταγραφής */
-  const ev=[]; inS.concat(inM).forEach(x=>{ const wp=winParts(x.b,utcMin), bp=PTS.indexOf(x.b.ptrend), bw=windCls(x.b.wind!=null?+x.b.wind:null);
-    (wp||[{ms:x.ms,wt:1}]).forEach(pt=>{ const ms=Math.min(Math.max(pt.ms,s.startMs),s.endMs-1), q=cond(ms), own=!(wp&&hasH);
+  const ev=[]; inS.concat(inM).forEach(x=>{ const wp=winParts(x.b,utcMin,s.startMs,s.endMs), bp=PTS.indexOf(x.b.ptrend), bw=windCls(x.b.wind!=null?+x.b.wind:null);
+    (wp||[{ms:x.ms,wt:1}]).forEach(pt=>{ const ms=Math.min(Math.max(pt.ms,s.startMs),s.endMs-1), q=cond(ms), own=!(wp&&hasH&&cH[Math.floor(ms/3600000)]);
       ev.push({ms,w:pt.wt,f:{block:phaseAt(ms,lat,lon,stz),moon:moonOf(ms),ptrend:own&&bp>=0?bp:q.ptrend,wind:own&&bw!=null?bw:q.wind}}); }); });
-  const mv=Array.isArray(s.moving)?s.moving.filter(m=>Array.isArray(m)&&!ev.some(e=>e.ms>=m[0]&&e.ms<=m[1])):[]; /* πλεύση χωρίς τσίμπημα */
+  const inst=inS.concat(inM).map(x=>Math.min(Math.max(x.ms,s.startMs),s.endMs-1));
+  const mv=Array.isArray(s.moving)?s.moving.filter(m=>Array.isArray(m)&&!inst.some(t=>t>=m[0]&&t<=m[1])):[]; /* πλεύση χωρίς τσίμπημα (η στιγμή της καταγραφής, όχι τα κομμάτια του παραθύρου) */
   const sl=[]; let hrs=0, mvH=0;
   for(let t=s.startMs;t<s.endMs;t+=600000){ const dh=Math.min(600000,s.endMs-t)/3600000, mid=t+dh*1800000;
     if(mv.some(m=>mid>=m[0]&&mid<=m[1])){ mvH+=dh; continue; }
@@ -71,7 +76,14 @@ function prepOne(s,bites,misses,utcMin){
   const manualC=s.manual?Math.max(0,+s.count||0):0;
   return {id:s.id,manual:!!s.manual,sl,ev,hrs,mvH,catches:s.manual?manualC:inS.length,bitesAll:s.manual?manualC:inS.length+inM.length};
 }
-function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0; return sessionsOf(trips).map(s=>prepOne(s,bites,opt&&opt.misses,utcMin)); }
+function prepare(trips,bites,opt){ const utcMin=(opt&&opt.utcMin)||0, S=sessionsOf(trips), A=S.map(()=>({S:[],M:[]}));
+  /* παράθυρο που αρχίζει > 10′ πριν από την έξοδο (η φόρμα βάζει ώρα = αρχή παραθύρου): η καταγραφή πάει στην έξοδο με τη μεγαλύτερη επικάλυψη (≥ 1′), μία φορά */
+  const place=(l,k)=>(l||[]).forEach(b=>{ const w=b&&b.win; if(!w||!HM.test(w.a||'')||!HM.test(w.b||'')) return; const ms=biteMs(b,utcMin); if(ms==null||isNaN(ms)) return;
+    if(S.some(s=>!s.manual&&ms>=s.startMs-600000&&ms<=s.endMs+600000)) return;
+    const a=biteMs({date:b.date,time:w.a,tz:b.tz},utcMin); let e=biteMs({date:b.date,time:w.b,tz:b.tz},utcMin); if(a==null||e==null||isNaN(a)||isNaN(e)) return; if(e<=a) e+=86400000; if(e-a>12*3600000) return;
+    let bi=-1, bo=60000-1; S.forEach((s,i)=>{ if(s.manual) return; const o=Math.min(e,s.endMs)-Math.max(a,s.startMs); if(o>bo){ bo=o; bi=i; } }); if(bi>=0) A[bi][k].push({b,ms}); });
+  place(bites,'S'); place(opt&&opt.misses,'M');
+  return S.map((s,i)=>prepOne(s,bites,opt&&opt.misses,utcMin,A[i])); }
 function aggregate(P){
   const T={}; for(const k in LV) T[k]=Array.from({length:LV[k]},()=>({h:0,c:0}));
   let H=0,C=0,CA=0,MV=0;
