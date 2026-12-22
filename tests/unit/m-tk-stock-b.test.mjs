@@ -271,6 +271,6 @@ test('ChatGPT γύρος 4: διαγραφή κουτιού σταματά αν 
   const v = SRC('v4/tackle-view.js');
   assert.match(v, /if\(mvF\)\{ undoMoves\(mvU\); sh3\.close\(\);/);
   assert.match(v, /if\(put\(it\)&&dif\) importCount\(it\.id,\+it\.qty\)/);
-  assert.equal((v.match(/var mvI=boxMoves\(pairs\)/g) || []).length, 2);
+  assert.equal((v.match(/var mvI=boxMovesOr\(pairs\)/g) || []).length, 2);
   assert.match(v, /qOff=skOn&&String\(qt\.value\)\.trim\(\)===''/);
 });

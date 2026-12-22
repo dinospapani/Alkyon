@@ -93,7 +93,8 @@ test('m-tk-fix 8 (T3): every Undo reverts only what changed, on the current reco
   assert.doesNotMatch(V, /fn:function\(\)\{ put\(prev\);/);
   assert.doesNotMatch(V, /fn:function\(\)\{ put\(e\); draw\(\); \}/);
   /* m-tk-main (δηλωμένη αλλαγή test): + 1 ακόμα χρήση (Έκανα σέρβις / Άλλαξα νήμα στην κάρτα Προσοχής) */
-  assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 4, 'organise, select, delete box, service/line (m-tk-main)');
+  /* m-tk-stock-b (δηλωμένη αλλαγή test, ChatGPT γύρος 5): + 1 χρήση στο boxMovesOr (αποτυχία μετακίνησης ποσότητας → όλα πίσω) */
+  assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 5, 'organise, select, delete box, service/line (m-tk-main), boxMovesOr (m-tk-stock-b)');
   for (const f of ['organise(list)', 'function apply(fn,msg)', 'function boxMenu(', 'function svcDone(']) { const i = V.indexOf(f); assert.ok(i >= 0 && V.indexOf('undoDiff(pairs)()', i) > i, f); }
   assert.match(V, /undoDiff\(\[\[e,o2\]\]\)\(\)/, 'archive');
   assert.match(V, /fn:function\(\)\{ qtyAdj\(x\.id,\+1,bx\); draw\(\); \}/, '−1 long-press'); // δηλωμένη (m-tk-stock-b): η Αναίρεση επιστρέφει στο ίδιο κουτί
