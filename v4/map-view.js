@@ -385,11 +385,12 @@ function rfcShow(i){ var D=rfc.data; if(!D||!map) return; rfc.i=i=Math.max(0,Mat
   var bb=[[D.s,D.w],[D.n,D.e]], u=rfcImg(i); if(!rfc.ov) rfc.ov=L.imageOverlay(u,bb,{opacity:.9,interactive:false,className:'rfcimg',attribution:'Open-Meteo'}).addTo(map); else { rfc.ov.setBounds(bb); rfc.ov.setUrl(u); }
   var hid=tlClean()&&tl.ms!=null&&(tl.obs||tl.ms>D.t[D.t.length-1]+3600e3); rfc.ov.setOpacity(hid?0:.9); /* m-timeline: στο «πραγματικό» κομμάτι της ταινίας (ή μετά το τέλος) η πρόγνωση δεν φαίνεται */
   if(rfc.mk) rfc.mk.clearLayers(); else rfc.mk=L.layerGroup().addTo(map);
-  var th=D.c[i], n=0; if(rfc.kind==='rain'&&!hid) for(var q=0;q<RFN*RFN&&n<70;q++) if(th[q]>=95){ n++; L.marker([D.s+(D.n-D.s)*Math.floor(q/RFN)/(RFN-1),D.w+(D.e-D.w)*(q%RFN)/(RFN-1)],{interactive:false,keyboard:false,icon:L.divIcon({className:'rfcth',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(rfc.mk); }
+  var th=D.c[i], n=0, UQ=B.wxUnc?B.wxUnc.at(D.t[i]):{}; /* m-wx-7days-2: βροχή «λιγότερο βέβαιο» από τη μέρα 3· καταιγίδα μετά τη μέρα 4 = αχνός κεραυνός με «?» */
+  if(rfc.kind==='rain'&&!hid) for(var q=0;q<RFN*RFN&&n<70;q++) if(th[q]>=95){ n++; L.marker([D.s+(D.n-D.s)*Math.floor(q/RFN)/(RFN-1),D.w+(D.e-D.w)*(q%RFN)/(RFN-1)],{interactive:false,keyboard:false,icon:L.divIcon({className:'rfcth'+(UQ.stormDay?' q':''),html:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>'+(UQ.stormDay?'<b aria-hidden="true">?</b>':''),iconSize:[18,18],iconAnchor:[9,9]})}).addTo(rfc.mk); }
   if(rfc.bar){ var d=new Date(D.t[i]), dn=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ'], c=crossLLNow()||map.getCenter(), v=rfcAt(i,c.lat,c.lng), cq=Math.round((c.lat-D.s)/(D.n-D.s)*(RFN-1))*RFN+Math.round((c.lng-D.w)/(D.e-D.w)*(RFN-1));
     rfc.bar.classList.toggle('sync',rfcWind()); /* 1.14.64: με τον άνεμο ανοιχτό η ώρα ακολουθεί τη μπάρα του ανέμου */
     rfc.bar.querySelector('b').textContent=dn[d.getDay()]+' '+B.pad(d.getHours())+':00';
-    rfc.bar.querySelector('small').textContent=(v==null?'':T('στο κέντρο: ','at the centre: ')+(rfc.kind==='cloud'?Math.round(v)+'%':(v<0.05?T('χωρίς βροχή','no rain'):B.num(v,1)+' mm/'+T('3ώρο','3 h'))+(th[cq]>=95?T(' · καταιγίδα',' · thunder'):'')))+(rfc.busy?(v==null?'':' · ')+T('φόρτωση…','loading…'):'');
+    rfc.bar.querySelector('small').textContent=(v==null?'':T('στο κέντρο: ','at the centre: ')+(rfc.kind==='cloud'?Math.round(v)+'%':(v<0.05?T('χωρίς βροχή','no rain'):B.num(v,1)+' mm/'+T('3ώρο','3 h'))+(th[cq]>=95?(UQ.stormDay?T(' · ⚡? πιθανή καταιγίδα',' · ⚡? possible thunder'):T(' · καταιγίδα',' · thunder')):'')+(rfc.kind!=='cloud'&&UQ.rain?T(' · λιγότερο βέβαιη',' · less certain'):'')))+(rfc.busy?(v==null?'':' · ')+T('φόρτωση…','loading…'):'');
     var r=rfc.bar.querySelector('input'); if(r) r.value=String(i); } }
 function rfcIdxOf(ms){ var D=rfc.data, k=0; if(!D) return 0; D.t.forEach(function(t,j){ if(t<=ms) k=j; }); return k; }
 function rfcBarMake(){ var D=rfc.data, W0=window.AlkyonWindMap, wh=rfcWind()&&W0.hour&&W0.hour(), i0=tlClean()&&tl.ms!=null?rfcIdxOf(tl.ms):rfcIdxOf(wh?Date.parse(wh+(/Z$/.test(wh)?'':':00Z')):Date.now()), cl=rfc.kind==='cloud';
@@ -789,6 +790,8 @@ function curEff(q){ if(!q) return null; var sel=curHourSel(); if(sel==null) retu
   if(best<0||bd>90*60e3) return null; var v=hh.ocean_current_velocity&&hh.ocean_current_velocity[best], dr=hh.ocean_current_direction&&hh.ocean_current_direction[best];
   return v==null||dr==null?null:{ocean_current_velocity:v,ocean_current_direction:dr}; }
 /* 1.8.1: το κοντινότερο ρεύμα (μέχρι ~12 km) για τη μπάρα: {kn, dir (προς τα πού πάει)} */
+B.curOn=function(){ return !!cfg.cur; }; /* m-wx-7days-2: η ταινία ώρας γράφει «ρεύματα · λιγότερο βέβαια» από τη μέρα 4 */
+function curUnc(){ var sel=curHourSel(); return !!(sel!=null&&B.wxUnc&&B.wxUnc.at(sel).cur); }
 B.curNear=function(lat,lon){ if(!cfg.cur||!curData||!curData.length) return null; var best=null, bd=1e9;
   curData.forEach(function(q){ var c=curEff(q); if(!c||c.ocean_current_velocity==null||c.ocean_current_direction==null||q.latitude==null) return; var d=hav({lat:lat,lon:lon},{lat:q.latitude,lon:q.longitude}); if(d<bd){ bd=d; best={kn:c.ocean_current_velocity/1.852,dir:c.ocean_current_direction}; } });
   return bd<12000?best:null; };
@@ -821,11 +824,11 @@ function currents(force){
       if(!n&&force&&curHourSel()==null) B.toast(T('Δεν υπάρχουν δεδομένα ρευμάτων εδώ (μόνο ανοιχτή θάλασσα).','No current data here (open sea only).'));
     }).catch(function(){ curKey=''; if(force) B.toast(T('Τα ρεύματα δεν φορτώθηκαν. Χρειάζεται σύνδεση.','Currents did not load. Needs a connection.')); }); },force?0:500);
 }
-function curRender(){ if(!map||!cfg.cur) return 0; if(ov.cur) map.removeLayer(ov.cur); ov.cur=L.layerGroup().addTo(map); var n=0, a=curData||[];
+function curRender(){ if(!map||!cfg.cur) return 0; if(ov.cur) map.removeLayer(ov.cur); ov.cur=L.layerGroup().addTo(map); var n=0, a=curData||[], cu4=curUnc();
       a.forEach(function(q,qi){ var c=curEff(q); if(!c||c.ocean_current_velocity==null||c.ocean_current_direction==null) return; var kn=c.ocean_current_velocity/1.852; if(kn<0.05) return; n++;
         /* το βέλος στο σημείο της θάλασσας που ζητήθηκε, όχι στο κέντρο του κελιού του μοντέλου (~8 km, μπορεί να πέφτει στη στεριά) */
         var cls=kn>=1?'strong':kn>=0.4?'mid':'weak';
-        L.marker([q.latitude,q.longitude],{interactive:false,keyboard:false,icon:L.divIcon({className:'mk cur '+cls,iconSize:null,html:'<div class="cw"><i style="transform:rotate('+Math.round(c.ocean_current_direction)+'deg)"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 10l6-6 6 6"/></svg></i><b>'+B.num(kn,kn<1?1:0)+'<small> kn</small></b></div>'})}).addTo(ov.cur); });
+        L.marker([q.latitude,q.longitude],{interactive:false,keyboard:false,icon:L.divIcon({className:'mk cur '+cls+(cu4?' unc':''),iconSize:null,html:'<div class="cw"><i style="transform:rotate('+Math.round(c.ocean_current_direction)+'deg)"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 10l6-6 6 6"/></svg></i><b>'+(cu4?'≈ ':'')+B.num(kn,kn<1?1:0)+'<small> kn</small></b></div>'})}).addTo(ov.cur); });
       try{ window.dispatchEvent(new Event('alkyon-curs')); }catch(e){}
   return n; }
 var curHrT=null; window.addEventListener('alkyon-windhour',function(){ if(!cfg.cur||!curData.length) return; clearTimeout(curHrT); curHrT=setTimeout(curRender,60); });
@@ -902,7 +905,7 @@ function wcSheet(){
     if(isFinite(r.depth)) row(T('Βάθος','Depth'),'~'+Math.round(r.depth)+' m'+(r.capped?T(' (περιορίζει το κύμα)',' (limits the waves)'):''));
     if(isFinite(r.distKm)) row(T('Απόσταση από ακτή','Distance to shore'),r.distKm<1?Math.round(r.distKm*1000)+' m':f1(r.distKm)+' km'); }
   var sv2=B.sstAt?B.sstAt(wcLL.lat,wcLL.lng):null; if(sv2!=null) row(T('Θερμοκρασία νερού','Water temperature'),B.num(sv2,1)+' °C'+T(' (μοντέλο, επιφάνεια)',' (model, surface)'));
-  var cur=wcCur(); if(cur) row(T('Ρεύμα','Current'),f1(cur.ocean_current_velocity/1.852)+' kn '+T('προς ','to ')+dn(cur.ocean_current_direction)+(cur.src==='cmems'?T(' (Copernicus Μεσογείου, ~4 km)',' (Copernicus Mediterranean, ~4 km)'):T(' (Open-Meteo, ~8 km)',' (Open-Meteo, ~8 km)')));
+  var cur=wcCur(); if(cur) row(T('Ρεύμα','Current'),f1(cur.ocean_current_velocity/1.852)+' kn '+T('προς ','to ')+dn(cur.ocean_current_direction)+(cur.src==='cmems'?T(' (Copernicus Μεσογείου, ~4 km)',' (Copernicus Mediterranean, ~4 km)'):T(' (Open-Meteo, ~8 km)',' (Open-Meteo, ~8 km)'))+(curUnc()?T(' · λιγότερο βέβαιο',' · less certain'):''));
   var LV=(window.AlkyonSeaState&&window.AlkyonSeaState.levels)||[], G=window.AlkyonSeaState&&window.AlkyonSeaState.grad;
   var leg=h('div',{class:'wcleg'},LV.map(function(l){ var hh=l.max>100?3:l.max*0.75, g=G?G(hh):[128,128,128]; return h('span',{},h('i',{style:'background:rgb('+g.map(Math.round).join(',')+')'}),h('b',{text:EN?l.en.split(' /')[0]:l.el.split(' ')[0]}),h('small',{text:EN?l.ren:l.r})); }));
   var bd=h('div',null,h('div',{class:'wcrows'},rows)); if(LV.length) bd.append(h('h4',{class:'wcsh',text:T('Κατηγορίες θάλασσας (WMO)','Sea categories (WMO)')}),leg);
@@ -1218,7 +1221,7 @@ function layersSheet(o){ o=o&&o.into?o:{}; /* 1.7.4: o.into = μέσα στο μ
   var cyR=(function(){ try{ return map&&inCyR(); }catch(e){ return false; } })();
   grid(T('Καιρός','Weather'),[
     tile('wind',T('Άνεμος','Wind'),T('ροή, 7 μέρες','flow, 7 days'),windOn,setWind,!ready),
-    tile('rain',T('Βροχή, καταιγίδες','Rain, thunder'),cyR?T('τώρα: ραντάρ · μετά: πρόγνωση','now: radar · later: forecast'):T('πρόγνωση 3 ημερών','3-day forecast'),function(){ return !!(cfg.rain||cfg.rainfc); },function(v){ if(!v){ cfg.rain=false; cfg.rainfc=false; saveCfg(); rainStop(); drawRainFc(); return; } if(cyR){ cfg.rain=true; barOnly('rain'); saveCfg(); drawRain(); drawRainFc(); } else { cfg.rainfc=true; barOnly('rainfc'); saveCfg(); drawRainFc(); drawRain(); } }),
+    tile('rain',T('Βροχή, καταιγίδες','Rain, thunder'),cyR?T('τώρα: ραντάρ · μετά: πρόγνωση','now: radar · later: forecast'):T('πρόγνωση 7 ημερών','7-day forecast'),function(){ return !!(cfg.rain||cfg.rainfc); },function(v){ if(!v){ cfg.rain=false; cfg.rainfc=false; saveCfg(); rainStop(); drawRainFc(); return; } if(cyR){ cfg.rain=true; barOnly('rain'); saveCfg(); drawRain(); drawRainFc(); } else { cfg.rainfc=true; barOnly('rainfc'); saveCfg(); drawRainFc(); drawRain(); } }),
     tile('st',T('Σταθμοί','Stations'),T('πραγματικές μετρήσεις','measured'),function(){ return pressed('bWindSt'); },setStations,!ready),
     tile('cloudsat',T('Σύννεφα (δορυφόρος)','Clouds (satellite)'),mapUI()==='clean'?T('τώρα: δορυφόρος · μετά: πρόγνωση','now: satellite · later: forecast'):T('πραγματικά, ανά 10′','actual, every 10 min'),function(){ return !!cfg.cloudsat; },function(v){ cfg.cloudsat=v; if(v) barOnly('cloudsat'); saveCfg(); drawCloudSat(); drawRainFc(); })]);
   grid(T('Θάλασσα','Sea'),[
