@@ -1245,3 +1245,6 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkplfrow{display:flex;justify-content:flex-end;margin:0 0 8px}.tkplf.on{box-shadow:inset 0 0 0 2px var(--accent,#e07a1f)}
 .tkplf span{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tkplclr{color:var(--ink-2)}
+.tkplbtn.on{box-shadow:inset 0 0 0 2px var(--ink);font-weight:700} /* επιλογή = σκούρο μπλε περίγραμμα + ✓ (κανόνας σχεδίασης 18/12)· πορτοκαλί μόνο για ενέργειες */
+.tkplli .iconbtn{width:44px;height:44px}.tkpllater{min-height:44px;align-self:flex-start;color:var(--ink-2)}.tkplnew{color:var(--ink)}
+.tkplhint{display:block;margin:-4px 4px 8px;color:var(--ink-3)}
