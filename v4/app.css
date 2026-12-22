@@ -1948,4 +1948,20 @@ body.has-endpend .app{padding-top:calc(var(--safe-t) + 10px + var(--endpend-h,72
 .limcf .limcfr span{flex:1}.limcf .limcfr b{white-space:nowrap}.limcf .limcfr small{flex:none;min-width:104px;text-align:right;font-weight:650;color:var(--ink-2)}
 .limcf .limcfr.up small{color:var(--accent)}
 .limcf .sub{margin:12px 0}.limcf .acts{display:flex;gap:8px}.limcf .acts .btn{flex:1}
+/* m-notif-ux2 (Dinos 22/12/2026 22:39 «Ναι»): μέρες σε δύο κομμάτια, προεπισκόπηση σε σταθερές στήλες, «Ποιες κατευθύνσεις» στο φύλλο ορίων, απόσταση σε ίδια ονόματα */
+.gdm .gdmdays .gdmdg{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.gdm .gdmdays .gdmdh{font:700 14.5px var(--font);color:var(--ink)}
+.gdm .gdmdays .gdmds{font:550 13.5px/1.35 var(--font);color:var(--ink-2)}
+.gdm .gdmdays .gdmwd,.gdm .gdmdays .gdmstrip{margin-top:8px}
+.gdm .gdmpvl li{grid-template-columns:5.2em minmax(0,1fr);gap:1px 8px;font-variant-numeric:tabular-nums}
+.gdm .gdmpvl li .gdmpvp{grid-column:2;color:var(--ink);font-weight:600}
+.gdm .gdmpvr{text-wrap:balance}
+.gdm .gdmsp{border:1px dashed var(--line);border-radius:12px;opacity:.5}
+.gdm .gdmpvl li .gdmpvx{grid-column:2;font:550 13px var(--font);color:var(--ink-2)}
+.gdmpls .gdmcoast{margin:2px 0 6px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.gdmpls .gdmcod summary{min-height:44px;display:flex;align-items:center;cursor:pointer;list-style:none;font:700 14px var(--font);color:var(--accent)}
+.gdmpls .gdmcod summary::-webkit-details-marker{display:none}
+.gdmpls .gdmcoast .gdmcow{font:600 14px/1.4 var(--font);padding-left:10px;border-left:3px solid var(--accent)}
+.gdmpls input[type=range]{min-height:44px}
+.gdmpl2 .tg .gdmpld{display:block;font:550 13px var(--font);color:var(--ink-2)}
 
