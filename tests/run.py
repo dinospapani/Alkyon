@@ -10524,6 +10524,9 @@ with sync_playwright() as p:
           o.box=[P.of('box','jig').pl,P.of('box','jig').why,P.of('bag','g1').pl,(document.querySelector('.tkplbox')||{}).textContent||''];
           const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(600); }
           o.undo=[P.of('box','jig').pl,P.of('box','jig').why];
+          AK.tkStock.move(AK.store.get('tackle','L1'),'jig','-',1); tab(/Όλα|All/).click(); await W(500); document.querySelector('.tkplf').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Σπίτι|Home/.test(x.textContent)).click(); await W(600);
+          o.part=((rowOf('Jig 40')||document).querySelector('.tkq')||{}).textContent||''; document.querySelector('.tkplf').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Χωρίς θέση|No place/.test(x.textContent)).click(); await W(600);
+          o.nopl=[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent); document.querySelector('.tkplf').click(); await W(500); [...top().querySelectorAll('button.li')][0].click(); await W(400);
           const SR=AK.store.raw('stock').filter(x=>!x.deleted); o.recs=[SR.filter(x=>x.t==='loc').length,SR.filter(x=>x.t==='place').length];
           return o; }""")
         print('   ',_c2lg,_c2vw,json.dumps(r,ensure_ascii=False))
@@ -10534,6 +10537,7 @@ with sync_playwright() as p:
         check('m-tk-stock-c2a (%s %d): φόρμα καλαμιού «Πού είναι» → Βάρκα (κουμπιά ≥44 px)· το σετ γίνεται «χωριστά»'%(_c2lg,_c2vw), len(r['btns'])==3 and not r['small'] and r['rod'][0]=='pl-boat' and r['rod'][1]=='split', r)
         check('m-tk-stock-c2a (%s %d): φίλτρο «Βάρκα» = μόνο το καλάμι'%(_c2lg,_c2vw), r['flt']==['Saltiga'], r)
         check('m-tk-stock-c2a (%s %d): κουτί σε τσάντα → Αυτοκίνητο = «εκτός τσάντας» (η τσάντα μένει Σπίτι)· Αναίρεση → ακολουθεί πάλι την τσάντα'%(_c2lg,_c2vw), ('Σπίτι' in r['card'] or 'Home' in r['card']) and r['box'][:3]==['pl-car','own','pl-home'] and r['undo']==['pl-home','bag'], r)
+        check('m-tk-stock-c2a (%s %d): τεχνητό μοιρασμένο σε κουτιά (stock-b): φίλτρο «Σπίτι» δείχνει «×1/2»· το «Χωρίς κουτί» μετρά στο «Χωρίς θέση» (όχι νήματα / αγκίστρια)'%(_c2lg,_c2vw), r['part']=='×1/2' and 'Jig 40 Pink' in r['nopl'], r)
         check('m-tk-stock-c2a (%s %d): κανένα σημείο δεν γράφτηκε από ανάγνωση· χωρίς σφάλματα JS'%(_c2lg,_c2vw), r['recs'][1]==0 and not pg._errs, (r['recs'],pg._errs))
         c.close()
     b.close()

@@ -393,7 +393,7 @@ function locBox(k,pl,M){ M=M||locMap(); var bl=bagsOfBox(M,k), raw=M.L['box:'+k]
   return [locPut('box',k,pl,true)]; }
 function locUndo(list){ var skip=0; (list||[]).slice().reverse().forEach(function(c){ if(!c||c.noop) return; var now=stGet(c.id);
     if((now?now._u:null)!==c.u){ skip++; return; } /* άλλαξε από άλλο κινητό στο μεταξύ: δεν το πατάμε */
-    if(c.prev){ var r=Object.assign({},c.prev); delete r._u; delete r._su; stPut(r); } else if(now) stDel(c.id); });
+    var ok=true; if(c.prev){ var r=Object.assign({},c.prev); delete r._u; delete r._su; ok=stPut(r); } else if(now) ok=stDel(c.id); if(!ok) skip++; }); /* ChatGPT P2: αποτυχία αποθήκευσης μετρά */
   return skip; }
 function plAdd(n){ n=cleanN(n); if(!n) return null; var mine=plList().filter(function(p){ return !p.def; }); if(mine.length>=PLMAX) return null;
   if(plList().some(function(p){ return p.n.toLowerCase()===n.toLowerCase(); })) return null; var r={id:'pl-'+tok(),t:'place',n:n,at:nowAt()}; return stPut(r)?r.id:null; }

@@ -519,8 +519,10 @@ function itemLoc(x,M){ var LP=LC(); if(!LP||!x) return {pl:null,why:'none'}; if(
   return LP.BIG[x.type]||x.type==='set'?LP.of('tk',x.id,M):{pl:null,why:'none'}; }
 function plTrack(x){ return !!x&&(x.type==='lure'||x.type==='set'||!!(LC()&&LC().BIG[x.type])); }
 /* ChatGPT P1: τεχνητό μοιρασμένο σε κουτιά (stock-b) → όλα τα σημεία των κουτιών με θετικό υπόλοιπο */
-function itemPls(x,M){ if(x.type==='lure'&&B.tkStock&&x.qty!=null){ var L=null; try{ L=B.tkStock.state(x); }catch(e){} if(L&&L.has){ var o=[]; Object.keys(L.box).forEach(function(k){ if(L.box[k]>0&&k!=='-'){ var p=LC().of('box',k,M).pl; if(o.indexOf(p)<0) o.push(p); } }); if(o.length) return o; } }
-  return [itemLoc(x,M).pl]; }
+function itemPls(x,M){ var o=[], m=plPer(x,M); if(m){ Object.keys(m).forEach(function(p){ o.push(p==='-'?null:p); }); if(o.length) return o; } return [itemLoc(x,M).pl]; }
+/* ποσότητα ανά μέρος από τα κουτιά του stock-b· «Χωρίς κουτί» = χωρίς θέση (ChatGPT P1) */
+function plPer(x,M){ if(x.type!=='lure'||!B.tkStock||x.qty==null) return null; var L=null; try{ L=B.tkStock.state(x); }catch(e){} if(!L||!L.has) return null; var m={};
+  Object.keys(L.box).forEach(function(k){ if(L.box[k]>0){ var p=k==='-'?'-':(LC().of('box',k,M).pl||'-'); m[p]=(m[p]||0)+L.box[k]; } }); return m; }
 function plMatch(o){ return plF==null||(plF==='-'?!o.pl:o.pl===plF); }
 function plMatchIt(x,M){ if(plF==null) return true; if(!plTrack(x)) return false; var ps=itemPls(x,M); return plF==='-'?ps.indexOf(null)>=0:ps.indexOf(plF)>=0; } /* agent P2: «Χωρίς θέση» μόνο για όσα έχουν θέση (όχι νήματα, αγκίστρια) */
 function boxKeys(){ var s={}, o=[]; items().forEach(function(x){ var k=x.type==='lure'&&!x.archived?B.lureBox.key(x):''; if(k&&!s[k]){ s[k]=1; o.push(k); } });
@@ -537,13 +539,13 @@ function locDone(list,msg,after){ list=list||[]; var ok=list.filter(Boolean), ba
 function nIt(n){ return n+' '+(n===1?T('αντικείμενο','item'):T('αντικείμενα','items')); }
 function firstAsk(close,after){ var c=h('div',{class:'card tkplask'},h('b',{text:T('Πού είναι τώρα ο εξοπλισμός σου;','Where is your tackle now?')}),h('small',{class:'sub',text:T('Μία φορά, για να ξεκινήσεις. Μετά αλλάζεις ένα-ένα.','Once, to get started. Then change items one by one.')}));
   var r=h('div',{class:'tkplb'}); [['pl-home',T('Όλα στο σπίτι','All at home')],['pl-boat',T('Όλα στη βάρκα','All on the boat')]].forEach(function(p){ r.append(h('button',{type:'button',class:'btn',text:p[1],onclick:function(){ close(); var L=allTo(p[0]); locDone(L,'📍 '+nIt(L.filter(function(x){ return x&&!x.noop; }).length)+' → '+plNm(p[0]),after); }})); });
-  c.append(r,h('button',{type:'button',class:'linkbtn tkpllater',text:T('Αργότερα','Later'),onclick:function(){ c.remove(); }})); return c; }
+  c.append(r,h('button',{type:'button',class:'linkbtn tkpllater',text:T('Αργότερα','Later'),onclick:function(){ ls.set('alkyon-tk-pllater',1); c.remove(); }})); return c; } /* ChatGPT P2: θυμάται το «Αργότερα» (μόνο στο φύλλο ενός πράγματος· στο ⋯ «Πού είναι» μένει) */
 function newPlace(cb){ var sh, inp=h('input',{type:'text',maxlength:'40',placeholder:T('π.χ. Αποθήκη μαρίνας','e.g. Marina storage'),'aria-label':T('Όνομα μέρους','Place name')}), err=h('small',{class:'err'});
   sh=B.sheet({title:T('Νέο μέρος','New place'),stack:true,body:h('div',{class:'bform'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),inp),err,
     h('button',{type:'button',class:'btn pri full',text:T('Αποθήκευση','Save'),onclick:function(){ var id=LC().places.add(inp.value); if(!id){ err.textContent=inp.value.trim()?T('Υπάρχει ήδη, ή έχεις ήδη 2 δικά σου.','Already exists, or you already have 2 of your own.'):T('Γράψε όνομα.','Enter a name.'); return; } sh.close(true); cb(id); }}))}); }
 /* φύλλο «📍 Πού είναι;» για ένα πράγμα: 3 κουμπιά 44 px + δικά σου + «Νέο σημείο» */
 function locPick(title,k,ref,after){ var LP=LC(), sh, M=LP.map(), cur=LP.of(k,ref,M), te=tripEnd(), body=h('div',{class:'bform tkpl'});
-  if(!M.any) body.append(firstAsk(function(){ sh.close(true); },after));
+  if(!M.any&&!ls.get('alkyon-tk-pllater',0)) body.append(firstAsk(function(){ sh.close(true); },after));
   var why=''; if(k==='box'&&cur.bags&&cur.bags.length){ var bn=cur.bags.map(function(b){ return (M.bags[b]&&M.bags[b].n)||''; }).filter(Boolean).join(', ');
     why=cur.why==='own'?T('Εκτός τσάντας («','Out of the bag (“')+bn+T('»).','”).'):cur.why==='two'?T('Σε δύο τσάντες σε άλλο σημείο («','In two bags in different places (“')+bn+T('»). Πού είναι;','”). Where is it?'):T('Στην τσάντα «','In the bag “')+bn+T('».','”.'); }
   var now=locTxt(cur,te,true); if(now||why) body.append(h('p',{class:'sub tkplnow',text:[now,why].filter(Boolean).join(' · ')}));
@@ -569,7 +571,7 @@ function placesSheet(after){ var LP=LC(), sh, body=h('div',{class:'bform tkpls'}
     body.append(h('h3',{class:'listh',text:T('Μέρη','Places')}),pl);
     if(LP.places.list().filter(function(p){ return !p.def; }).length<LP.places.max) body.append(h('button',{type:'button',class:'btn full',text:'＋ '+T('Νέο μέρος','New place'),onclick:function(){ newPlace(function(){ paint(); }); }}));
     if(!M.any) return;
-    var chk=ents.filter(function(e){ return !e.o.pl||plOld(e.o,te); });
+    var chk=ents.filter(function(e){ return !(e.k==='box'&&e.o.why==='bag')&&(!e.o.pl||plOld(e.o,te)); }); /* ChatGPT P1: κουτί μέσα σε τσάντα το καλύπτει η γραμμή της τσάντας */
     if(chk.length){ body.append(h('h3',{class:'listh',text:T('Θέλουν έλεγχο','Need a check')+' ('+chk.length+')'})); var cl=h('div',{class:'list'});
       chk.forEach(function(e){ var why=e.o.why==='two'?T('σε δύο τσάντες','in two bags'):!e.o.pl?T('δεν ξέρω πού','unknown'):locTxt(e.o,te,true).replace(/^📍 /,'');
         var r=h('div',{class:'tkplli'},h('button',{type:'button',class:'li',onclick:function(){ locPick(e.n,e.k,e.ref,function(){ paint(); if(after) after(); }); }},h('span',{class:'tx'},h('b',{text:e.n}),h('small',{text:why})),B.icon('chev')));
@@ -762,6 +764,7 @@ function draw(){ shC=null;
         if(LM&&(LC().BIG[x.type]||x.type==='set')){ var lt=locTxt(itemLoc(x,LM),TE); if(lt) sub.splice(x.type==='set'?0:(br?1:0),0,lt); } /* m-tk-stock-c2a: θέση νωρίς στη γραμμή (κόβεται το τέλος) */
         if(c.f) sub.push('🐟 '+c.f);
         var qtx=(x.qty!=null&&x.type!=='set')?((x.type==='line'||x.type==='leader')?Lm(x.qty)+' '+Lu():'×'+x.qty):'', low=isLow(x);
+        if(qtx&&LM&&plF!=null&&!(bxMode&&boxSel)){ var pm=plPer(x,LM); if(pm){ var here=pm[plF==='-'?'-':plF]||0; if(here!==+x.qty) qtx='×'+here+'/'+x.qty; } } /* ChatGPT P2: «×4/7» όταν δεν είναι όλα σε αυτό το μέρος */
         var row=h('button',{class:'li tkli tkc64'+(lPick&&x.type==='lure'?' lmsel'+(lPick[x.id]?' lon':''):''),type:'button',role:lPick&&x.type==='lure'?'checkbox':null,'aria-checked':lPick&&x.type==='lure'?String(!!lPick[x.id]):null,onclick:function(){ if(row.dataset.lp){ delete row.dataset.lp; return; } if(lPick&&x.type==='lure'){ if(lPick[x.id]) delete lPick[x.id]; else lPick[x.id]=1; fill(); return; } form(x); }},
           ic,h('span',{class:'tx tkx'},h('b',{class:'tkmd',text:mdl}),sub.length?h('small',{class:'tksub'+(warn&&warn.charAt(0)==='⚠'?' bad':''),text:sub.join(' · ')}):null),qtx?h('span',{class:'tkq'+(low||skWarn[x.id]?' low':''),text:qtx+(skWarn[x.id]?' ?':''),'aria-label':skWarn[x.id]?qtx+T(', έλεγξε την ποσότητα',', check the quantity'):null}):null);
         if(countable(x)) B.longPress(row,function(){ lostOne(x); });
