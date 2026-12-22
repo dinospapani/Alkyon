@@ -10284,6 +10284,37 @@ with sync_playwright() as p:
         check('m-notif-ux1 (%s %d): πριν από την απάντηση και με «Άκυρο» τα όρια μένουν 26 / 40 / 1,2· με «Αλλαγή ορίων» γίνονται 18 / 28 / 1,3 και τα όρια της τοποθεσίας μένουν'%(_lg,_vw), (o.get('limA') or {}).get('wind')==26 and (o.get('limB') or {}).get('wind')==26 and not o.get('openB') and (o.get('limC') or {})=={'wind':18,'wave':1.3,'gust':28} and (o.get('plLim') or {}).get('wind')==17, str([o.get('limA'),o.get('limB'),o.get('openB'),o.get('limC'),o.get('plLim')]))
         check('m-notif-ux1 (%s %d): τίποτα έξω από την οθόνη, ποτέ «ασφαλές»%s, κανένα κουμπί κάτω από 44 px, το «Αλλαγή ›» με το χρώμα ενεργειών· χωρίς σφάλμα'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o.get('out')==0 and o.get('small')==0 and o.get('acc') and o['docW']<=o['vw'] and not o.get('word') and not o.get('greek') and not pg._errs, str([o.get('out'),o.get('small'),o.get('acc'),o.get('docW'),o.get('vw'),o.get('word'),o.get('greek'),pg._errs]))
         c.close()
+    print('# m-map-wxcard α (Dinos 21/12 22:04 «Εκδοχή 3», 22/12 22:01 «Οκ»): ετικέτα καιρού πάνω στον σταυρό + βάθος κάτω, μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)»· η πάνω κάρτα μένει')
+    _wpI="if(!sessionStorage.__wp){sessionStorage.__wp=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
+    _wpQ="""()=>{ const p=document.querySelector('.wxpill'), d=document.querySelector('.wxdep'), cr=AK.crossXY, top=document.querySelector('div.wxtop'); if(!p) return {none:true,top:!!(top&&!top.hidden)};
+      const R=p.getBoundingClientRect(), D=d.getBoundingClientRect(), mc=window.AlkyonCore.map().getContainer().getBoundingClientRect();
+      return {hid:p.hidden||getComputedStyle(p).display==='none',txt:p.textContent,cls:p.className,aria:p.getAttribute('aria-label')||'',l:R.left,r:R.right,b:R.bottom,cy:mc.top+cr.y,pe:getComputedStyle(p).pointerEvents,ovf:p.scrollWidth-p.clientWidth,
+        dep:d.hidden?'':d.textContent,dt:D.top,top:!!(top&&!top.hidden),vw:innerWidth}; }"""
+    _wpSEA="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=window.AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,m.getZoom(),{animate:false}); await W(1800); AK.wxPill._reset(); AK.wxPill.sync(); await W(900); return AK.landAt(AK.crossLL.lat,AK.crossLL.lng); }"
+    for _w7lg,_w7vw in (('el',390),('en',360)):
+        _w7T=(lambda a,bb: a) if _w7lg=='el' else (lambda a,bb: bb)
+        _w73.update(nog=False,now=False,down=False)
+        # κλειστή ρύθμιση: τίποτα δεν αλλάζει
+        c=ctx(b,lang=_w7lg); c.add_init_script(_w7I); c.route('**/*open-meteo.com/**',_w73resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _w7vw!=390: pg.set_viewport_size({'width':_w7vw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_w7ON); pg.wait_for_timeout(600); q0=pg.evaluate(_wpQ)
+        check('m-map-wxcard α (%s %d): ρύθμιση κλειστή (προεπιλογή) → καμία ετικέτα στον σταυρό, η πάνω κάρτα όπως ήταν'%(_w7lg,_w7vw), q0 and (q0.get('none') or q0.get('hid')) and q0['top'] and not pg._errs, [q0,pg._errs])
+        c.close()
+        c=ctx(b,lang=_w7lg); c.add_init_script(_w7I); c.add_init_script(_wpI); c.route('**/*open-meteo.com/**',_w73resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _w7vw!=390: pg.set_viewport_size({'width':_w7vw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_w7ON); ld=pg.evaluate(_wpSEA,[34.42,32.90])
+        _w7hd=pg.evaluate(_w73PICK); pg.evaluate(_w7GO,_w7hd); pg.wait_for_timeout(500); qd=pg.evaluate(_wpQ)
+        pg.evaluate(_w7GO,30); pg.wait_for_timeout(500); qs=pg.evaluate(_wpQ)
+        pg.evaluate(_w7GO,-3); pg.wait_for_timeout(500); qp=pg.evaluate(_wpQ)
+        print('   ',_w7lg,_w7vw,json.dumps({'land':ld,'day':qd and [qd.get('txt'),qd.get('cls'),qd.get('dep'),round(qd.get('l',0)),round(qd.get('r',0))],'storm':qs and [qs.get('txt'),qs.get('cls')],'past':qp and [qp.get('txt'),qp.get('cls')]},ensure_ascii=False)[:900])
+        def _wpIn(q): return q and not q.get('none') and not q['hid'] and q['l']>=7 and q['r']<=q['vw']-7 and q['ovf']<=0 and q['b']<=q['cy']-8 and q['pe']=='none'
+        check('m-map-wxcard α (%s %d): ώρα μέρας μέσα στα όρια → σκούρα ετικέτα με ώρα, «✓», άνεμο και κύμα, ΧΩΡΙΣ ριπές· πάνω από τον σταυρό, μέσα στην οθόνη, δεν πιάνει αγγίγματα· βάθος «βάθος ≈ 42 m» κάτω από τον σταυρό· η πάνω κάρτα μένει'%(_w7lg,_w7vw),
+              ld!=1 and _wpIn(qd) and 'away ok' in qd['cls'] and '✓' in qd['txt'] and _w7T('ριπές','gusts') not in qd['txt'] and ' m' in qd['txt'] and qd['dep'].startswith(_w7T('βάθος ≈ 42','depth ≈ 42')) and qd['dt']>=qd['cy']+8 and qd['top'] and _w7T('μέσα στα όριά σου','within your limits') in qd['aria'] and not pg._errs, [ld,qd,pg._errs])
+        check('m-map-wxcard α (%s %d): ώρα με καταιγίδα → «✕ ⚡» κόκκινο, η ώρα μπροστά· ώρα που πέρασε → γκρι με «%s», καμία κρίση'%(_w7lg,_w7vw,_w7T('πέρασε','past')),
+              _wpIn(qs) and 'away bad' in qs['cls'] and '✕ ⚡' in qs['txt'] and _wpIn(qp) and _w7T('πέρασε','past') in qp['txt'] and 'away past' in qp['cls'] and '✓' not in qp['txt'] and '✕' not in qp['txt'] and '!' not in qp['txt'], [qs,qp])
+        ld2=pg.evaluate(_wpSEA,[34.95,33.00]); pg.evaluate(_w7GO,_w7hd); pg.wait_for_timeout(500); ql=pg.evaluate(_wpQ)
+        check('m-map-wxcard α (%s %d): σταυρός σε στεριά → η ετικέτα μένει με τον άνεμο, χωρίς κύμα και χωρίς βάθος'%(_w7lg,_w7vw), ld2==1 and ql and not ql.get('none') and not ql['hid'] and ' m' not in ql['txt'] and ('Bft' in ql['txt'] or 'kn' in ql['txt']) and ql['dep']=='', [ld2,ql])
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
