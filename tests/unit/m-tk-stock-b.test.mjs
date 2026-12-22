@@ -25,7 +25,8 @@ test('−1 σε δύο κινητά ταυτόχρονα (χωρίς ίντερ�
   await a.sync(); await b.sync(); await a.sync();
   for (const d of [a, b]) assert.equal(tot(d, id), 3);
   a.K.reconcile(); b.K.reconcile(); // στον browser: ο ακροατής store μετά τον συγχρονισμό
-  for (const d of [a, b]) assert.equal(it(d, id).qty, 3, 'το κομμάτι κρατά το σύνολο για τα άλλα αρχεία και τις παλιές εκδόσεις');
+  for (const d of [a, b]) assert.equal(d.K.qty(it(d, id)), 3, 'η οθόνη δείχνει το σύνολο· το qty το γράφει μόνο όποιος κάνει αλλαγή (όχι «παθητικό» γράψιμο)');
+  a.K.adj(it(a, id), +1); assert.equal(it(a, id).qty, 4, 'με την επόμενη αλλαγή το qty ξαναγράφεται σωστά');
 });
 
 test('ίδια αρχική ποσότητα από δύο κινητά μετρά ΜΙΑ φορά (8, όχι 18)', async () => {
@@ -115,4 +116,81 @@ test('πηγή: ο ακροατής store καλεί reconcile μόνο για a
   const C = SRC('v4/tackle-core.js');
   assert.match(C, /B\.on\('store',function\(k\)\{ if\(k!=='alkyon-tackle'\|\|recBusy\) return; setTimeout\(reconcile,0\); \}\)/);
   assert.doesNotMatch(SRC('v4/store.js'), /qtyV|'adj'/);
+});
+
+test('agent P1: παλιό κινητό κάνει δύο αλλαγές με μερικό συγχρονισμό ανάμεσα (30→29→28) = 28, όχι 27', async () => {
+  const srv = new FakeServer(), nu = phone(srv), old = device(srv, { patch: OLD }), id = lure(nu, 30);
+  nu.K.adj(it(nu, id), 0); await nu.sync(); await old.sync();
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 29 })); await old.sync();
+  await nu.sync(); nu.K.reconcile(); await nu.sync();                       // το νέο γράφει ext −1 και qty 29 / νέο qtyT
+  await new Promise(r => setTimeout(r, 5));
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 28 })); await old.sync(); // ΠΡΙΝ φέρει το qty του νέου
+  await nu.sync(); nu.K.reconcile(); await nu.sync(); await old.sync();
+  assert.equal(tot(nu, id), 28); assert.equal(old.store.get('tackle', id).qty, 28);
+  assert.equal(nu.recs('stock').filter(x => x.why === 'ext').length, 1, 'μία εγγραφή ext που ενημερώθηκε (−2)');
+});
+
+test('agent P2: αλλαγή πριν από το πρώτο γεγονός σε αυτό το κινητό (καταγραφή ψαριού 10→9) + −2 άλλου κινητού = 7', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 10); await a.sync(); await b.sync();
+  a.K.adj(it(a, id), -2);
+  await new Promise(r => setTimeout(r, 5)); b.store.save('tackle', Object.assign({}, it(b, id), { qty: 9, lost: 1 })); // B: χωρίς qtyV, νεότερη εγγραφή
+  await a.sync(); await b.sync(); await a.sync(); b.K.reconcile(); a.K.reconcile(); await b.sync(); await a.sync();
+  for (const d of [a, b]) assert.equal(d.K.qty(it(d, id)), 7);
+});
+
+test('ChatGPT P1: «Μέτρησα» που δεν ήξερε μια μετακίνηση: μετρά η μετακίνηση και το κουτί σημειώνεται «Έλεγξε»', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 10, 'jig'); a.K.adj(it(a, id), 0); await a.sync(); await b.sync();
+  b.K.move(it(b, id), 'jig', 'troll', 3);                                   // Β χωρίς ίντερνετ, 10:00
+  await new Promise(r => setTimeout(r, 5)); a.K.count(it(a, id), 'jig', 9);  // Α μετρά 9 στο Jigging, 10:05, χωρίς να ξέρει
+  await a.sync(); await b.sync(); await a.sync();
+  for (const d of [a, b]) { const s = d.K.state(it(d, id)); assert.deepEqual(J(s.box), { jig: 6, troll: 3 }); assert.equal(s.total, 9, 'όχι 12'); assert.equal(s.chk.jig, true); }
+});
+
+test('«Μέτρησα» που ήξερε τη μετακίνηση: την απορροφά, χωρίς «Έλεγξε»', () => {
+  const a = phone(new FakeServer()), id = lure(a, 10, 'jig');
+  a.K.move(it(a, id), 'jig', 'troll', 3); a.K.count(it(a, id), 'jig', 6);
+  const s = a.K.state(it(a, id)); assert.deepEqual(J(s.box), { jig: 6, troll: 3 }); assert.deepEqual(J(s.chk), {});
+});
+
+test('δύο μετρήσεις που δεν ήξερε η μία την άλλη: «Έλεγξε»· Αναίρεση της μίας → μένει η άλλη', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 10); a.K.adj(it(a, id), 0); await a.sync(); await b.sync();
+  const c1 = a.K.count(it(a, id), 'jig', 7); await new Promise(r => setTimeout(r, 5)); b.K.count(it(b, id), 'jig', 6);
+  await a.sync(); await b.sync(); await a.sync();
+  let s = a.K.state(it(a, id)); assert.equal(s.total, 6); assert.equal(s.chk.jig, true);
+  const sb = b.K.state(it(b, id)); assert.equal(sb.total, 6);
+  b.K.undo(b.recs('stock').find(x => x.k === 'cnt' && x.n === 6).id); await b.sync(); await a.sync();
+  s = a.K.state(it(a, id)); assert.equal(s.total, 7);
+});
+
+test('διαφορετική αρχική ποσότητα σε δύο κινητά (διαφορετική έκδοση του κομματιού): μετρά η νεότερη, «Έλεγξε»', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 10); await a.sync(); await b.sync();
+  await new Promise(r => setTimeout(r, 5)); b.store.save('tackle', Object.assign({}, it(b, id), { qty: 8, name: 'B' })); // παλιός τρόπος, πριν από γεγονότα
+  a.K.adj(it(a, id), -1); b.K.adj(it(b, id), -1);
+  await a.sync(); await b.sync(); await a.sync();
+  for (const d of [a, b]) { const s = d.K.state(it(d, id)); assert.equal(s.total, 6, 'νεότερη αρχική 8, −1, −1'); assert.equal(s.chk.jig, true); }
+  assert.equal(a.recs('stock').filter(x => x.k === 'init').length, 2);
+});
+
+test('η εγγραφή του κομματιού φτάνει πριν από τα γεγονότα (ή ανάποδα): κανένα ψεύτικο ext', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 5); await a.sync(); await b.sync();
+  a.K.adj(it(a, id), -2); await a.sync();
+  await b.sync(); assert.equal(b.K.reconcile(), 0); assert.equal(b.recs('stock').filter(x => x.why === 'ext').length, 0);
+  assert.equal(b.K.qty(it(b, id)), 3);
+});
+
+test('μετονομασία σε ένα κινητό + −1 σε άλλο: η ποσότητα μένει σωστή και με τις δύο σειρές συγχρονισμού', async () => {
+  for (const first of ['a', 'b']) {
+    const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 5); a.K.adj(it(a, id), 0); await a.sync(); await b.sync();
+    if (first === 'a') { a.store.save('tackle', Object.assign({}, it(a, id), { name: 'Νέο', notes: 'x' })); await new Promise(r => setTimeout(r, 5)); b.K.adj(it(b, id), -1); }
+    else { b.K.adj(it(b, id), -1); await new Promise(r => setTimeout(r, 5)); a.store.save('tackle', Object.assign({}, it(a, id), { name: 'Νέο', notes: 'x' })); }
+    await a.sync(); await b.sync(); await a.sync(); a.K.reconcile(); b.K.reconcile();
+    for (const d of [a, b]) { assert.equal(d.K.qty(it(d, id)), 4, first); assert.equal(d.recs('stock').filter(x => x.why === 'ext').length, 0, first); }
+    if (first === 'b') for (const d of [a, b]) assert.equal(it(d, id).name, 'Νέο', 'η μετονομασία που έγινε μετά μένει');
+  }
+});
+
+test('−1 χωρίς κουτί από άδειο κουτί πηγαίνει στο πρώτο κουτί που έχει', () => {
+  const a = phone(new FakeServer()), id = lure(a, 4, 'jig');
+  a.K.move(it(a, id), 'jig', 'troll', 4); a.K.adj(it(a, id), -1);
+  assert.deepEqual(J(a.K.state(it(a, id)).box), { jig: 0, troll: 3 });
 });

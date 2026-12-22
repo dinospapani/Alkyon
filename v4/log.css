@@ -1217,3 +1217,6 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkibq.neg,.tkibchk{color:var(--poor)}
 .tkinbox .acts{margin-top:6px}
 .tkqhint{color:var(--ink-3)}
+.tkmvn{display:flex;align-items:center;gap:8px}.tkmvn input{flex:1;min-width:0;text-align:center}
+.tkmvnm{margin:-6px 0 4px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tkmvpv{min-height:1.3em;margin:2px 0;font-variant-numeric:tabular-nums}

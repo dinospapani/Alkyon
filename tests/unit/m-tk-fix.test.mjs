@@ -96,7 +96,7 @@ test('m-tk-fix 8 (T3): every Undo reverts only what changed, on the current reco
   assert.equal((V.match(/undoDiff\(pairs\)\(\)/g) || []).length, 4, 'organise, select, delete box, service/line (m-tk-main)');
   for (const f of ['organise(list)', 'function apply(fn,msg)', 'function boxMenu(', 'function svcDone(']) { const i = V.indexOf(f); assert.ok(i >= 0 && V.indexOf('undoDiff(pairs)()', i) > i, f); }
   assert.match(V, /undoDiff\(\[\[e,o2\]\]\)\(\)/, 'archive');
-  assert.match(V, /fn:function\(\)\{ qtyAdj\(x\.id,\+1\); draw\(\); \}/, '−1 long-press');
+  assert.match(V, /fn:function\(\)\{ qtyAdj\(x\.id,\+1,bx\); draw\(\); \}/, '−1 long-press'); // δηλωμένη (m-tk-stock-b): η Αναίρεση επιστρέφει στο ίδιο κουτί
 });
 
 test('m-tk-fix 8 (T3): undoDiff / qtyAdj logic — a change made in between stays', () => {
@@ -131,7 +131,7 @@ test('m-tk-fix 9 (T5): accessories count the same way in reminders, list warning
   assert.match(V, /function isLow\(x\)\{ var t=lowAt\(x\); return !!x&&t>=0&&countable\(x\)&&x\.qty!=null&&\+x\.qty<=t; \}/);
   assert.match(V, /if\(isLow\(it\)\) out\.low\.push\(it\);/);
   assert.match(V, /if\(isLow\(x\)\) warn=/);
-  assert.match(V, /function lostOne\(x\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/);
+  assert.match(V, /function lostOne\(x,box\)\{ if\(!\(countable\(x\)&&x\.qty>0\)\) return false;/); // δηλωμένη (m-tk-stock-b): + κουτί
   assert.match(V, /if\(countable\(e\)&&e\.qty>0\) qa\.push\(/);
   assert.match(V, /if\(countable\(x\)\) B\.longPress\(card,function\(\)\{ lostOne\(x\); \}\);/, 'long-press −1 on accessory cards too');
 });
