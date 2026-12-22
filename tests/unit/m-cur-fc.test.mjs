@@ -276,3 +276,24 @@ test('v3 P1.3: το δείγμα γράφει «τελευταία ΜΗ ΚΕΝΗ
   const md = py(`J(C.summarize({'insitu':{'P':{'index':{},'samples':{'radar':{'file':'f.nc','mb':1,'time_first':'a','time_last':'b','last_nonempty':'c','last_nonempty_var':'EWCT','last_vec':'d','qc_vars':['EWCT_QC'],'vars':{}}}}}}))`);
   assert.match(md, /τελευταία ΜΗ ΚΕΝΗ τιμή c \(EWCT\) · τελευταία ώρα με ΚΑΙ τις δύο συνιστώσες d · σημαίες ποιότητας \(QC\): EWCT_QC — ΔΕΝ εφαρμόστηκαν/);
 });
+
+// ---------------------------------------------------------------- m-cur-store βήμα 1: μέτρηση του επιφανειακού ωριαίου (2D) — μόνο probe
+test('m-cur-store 1: 2D απέναντι στο 1ο επίπεδο του 3D μόνο στις ΚΟΙΝΕΣ ώρες και μόνο στο ΙΔΙΟ κελί· μετρά τις ώρες που έχει μόνο το 2D', () => {
+  const r = py(`t=[T('2026-12-22T%02d:00:00'%h) for h in range(4)]
+g3={'cell':[34.9,33.7],'times':t[:2],'series':{'uo':[0.1,0.2],'vo':[0.0,0.0]}}
+g2={'cell':[34.9,33.7],'times':t,'series':{'uo':[0.1,0.2,0.3,None],'vo':[0.0,0.1,0.0,0.0]}}
+a=C.surface_vs3d(g2,g3); b=C.surface_vs3d(dict(g2,cell=[34.9,33.75]),g3); c=C.surface_vs3d(g2,dict(g3,times=[],series={'uo':[],'vo':[]}))
+J([a['common_hours'],a['rms'],a['only_2d_hours'],a['hours_2d'],a['hours_3d'],b.get('note'),'rms' in b,c['common_hours'],c['rms'],c['only_2d_hours']])`);
+  assert.deepEqual(r, [2, 0.0707, 1, 4, 2, 'ΑΛΛΟ κελί: δεν συγκρίνεται', false, 0, null, 3]);
+});
+
+test('m-cur-store 1: η μέτρηση 2D μπαίνει στη σύνοψη, δεν γράφει πουθενά, και δεν αλλάζει την κατάσταση των άλλων ενοτήτων', () => {
+  const md = py(`J(C.summarize({'med2d':{'dataset':'x-2D_PT1H-m','hours':264,'hours_with_values':240,'last_with_values':'2026-12-31T23:00:00Z','vs3d':{'cell_2d':[1,2],'cell_3d':[1,2],'common_hours':120,'rms':0.0,'only_2d_hours':120,'hours_2d':240,'hours_3d':120}}}))`);
+  assert.match(md, /### 2β\. Copernicus Μεσογείου · ΕΠΙΦΑΝΕΙΑ ωριαία \(2D\)/);
+  assert.match(md, /ώρες με τιμή και στις δύο συνιστώσες: 240/); assert.match(md, /κοινές ώρες 120 · RMS διανυσματικής διαφοράς 0\.0 m\/s · ώρες που έχει ΜΟΝΟ το 2D: 120/);
+  assert.match(py(`J(C.summarize({'med2d':{'error':'επιφάνεια 2D: ValueError'}}))`), /ΣΦΑΛΜΑ: επιφάνεια 2D: ValueError/);
+  assert.deepEqual(py(`J(C.status({'med2d':{'error':'x'},'med':{'file_mb':1,'sea_cells':2}})['med'])`), 'OK');
+  assert.match(SRC, /def med_surface[\s\S]*?'2D_PT1H' in d[\s\S]*?end_datetime=iso\(now \+ dt\.timedelta\(days=11\)\)/);
+  assert.doesNotMatch(SRC, /boto3|put_object|upload_file/);
+});
+
