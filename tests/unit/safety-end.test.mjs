@@ -15,8 +15,9 @@ test('unsynced end is retried: tick after the end, online, return to the app, bo
 });
 test('new start: earlier trip of THIS device not confirmed as ended → closed silently on the server, only if still active', () => {
   assert.match(TR, /if\(d\.id&&d\.id!==nid&&\(d\.active\|\|d\.synced!==true\)&&!\(d\.noAlert&&!d\.sosAt\)\) pendAdd\(d\.id\);/);
-  assert.match(TR, /'safety_trips\?id=eq\.'\+encodeURIComponent\(id\)\+'&status=eq\.active',\{method:'PATCH'/);
-  assert.match(TR, /body:JSON\.stringify\(\{status:'done',done_sent:true\}\)/);
+  /* m-safety-end2 (δηλωμένη αλλαγή): το PATCH έγινε pendOne — active σιωπηλά, alerted με μήνυμα, και επιβεβαίωση με ανάγνωση */
+  assert.match(TR, /P\('&status=eq\.active',\{status:'done',done_sent:true\}\)/);
+  assert.match(TR, /P\('&status=eq\.alerted',\{status:'done'\}\)/);
   assert.match(TR, /\n  setTimeout\(pendFlush,8000\);/);
 });
 test('What’s new 1.14.158 + version', () => {
