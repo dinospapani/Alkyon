@@ -76,24 +76,43 @@ B.fcAdv=function(page,fc,ctx){
   /* πότε και πού για ένα είδος */
   /* m-fc-fix3 A1 (Dinos 17/12 05:15, επιλογή Α): το «Πότε και πού» έχει δικό του κλειδί — δεν αλλάζει το είδος όλης της Πρόγνωσης (αυτό το κάνουν μόνο τα chips πάνω) */
   var key=B.ls.get('alkyon-ww-sp',null); if(key==null) key=B.ls.get('alkyon-advsp','')||'';
-  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast.'));
+  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης, εκτός αν πατήσεις μια μέρα: τότε ανοίγει η μέρα με αυτό το είδος.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast, unless you tap a day: the day then opens with this species.'));
   var opts=A().speciesList(D), ss=h('select',{class:'select','aria-label':T('Είδος','Species')},h('option',{value:'',text:T('Όλα τα είδη','All species')}));
   opts.forEach(function(o){ ss.append(h('option',{value:o.v,text:o.t+(o.n?' ('+o.n+')':'')})); });
+  if(key&&!opts.some(function(o){ return o.v===key; })) key=''; /* m-fc-spchip #3: παλιό κλειδί είδους που δεν υπάρχει πια (άλλαξε η ομαδοποίηση) */
   ss.value=key; ss.addEventListener('change',function(){ B.ls.set('alkyon-ww-sp',ss.value); rerender(); });
   c2.append(ss);
   if(key){
-    var R=A().species(D,key,fc);
-    c2.append(h('p',{class:'sub',style:{margin:'10px 0 0'},text:R.n?T('Από ','From ')+R.n+T(' δικά σου ψάρια και γενική γνώση.',' of your catches and general knowledge.'):T('Από γενική γνώση. Θα γίνει πιο προσωπικό όσο καταγράφεις αυτό το είδος.','From general knowledge. It becomes more personal as you log this species.')}));
+    /* m-fc-spchip #2 (Dinos 22/12 11:07): οι ώρες βγαίνουν από τον Δείκτη του είδους που διάλεξες ΕΔΩ, όχι του είδους της Πρόγνωσης.
+       Είδος χωρίς δικό του Δείκτη (εκτός SPKB) → γενικός Δείκτης, και το λέει. Όσο υπολογίζεται ή αν αποτύχει: καμία λίστα ωρών (ποτέ ώρες άλλου είδους). */
+    var isKb=(window.SPKB||[]).some(function(k){ return k.n===key; }), want=isKb?key:'', curSp=B.ls.get('alkyon-advsp','')||'';
+    var X=want===curSp?{fc:fc}:(B.fcForSp?B.fcForSp(want,rerender):{fc:fc});
+    var R=A().species(D,key,X.fc||null);
+    /* «1 ψάρι» / «3 ψάρια»· καταγραφή με πολλά τεμάχια: «1 καταγραφή (20 τεμ.)» */
+    var fishTxt=function(n,pcs){ return pcs>n?n+(n===1?T(' καταγραφή',' record'):T(' καταγραφές',' records'))+' ('+pcs+T(' τεμ.',' pcs')+')':n+(n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish')); };
+    c2.append(h('p',{class:'sub wwfrom',style:{margin:'10px 0 0'},text:R.n?(T('Από ','From ')+fishTxt(R.n,R.pcs)+(EN?' of yours and general knowledge.':(R.n===1&&!(R.pcs>1)?' δικό σου και γενική γνώση.':R.pcs>R.n&&R.n===1?' δική σου και γενική γνώση.':R.pcs>R.n?' δικές σου και γενική γνώση.':' δικά σου και γενική γνώση.'))):T('Από γενική γνώση. Θα γίνει πιο προσωπικό όσο καταγράφεις αυτό το είδος.','From general knowledge. It becomes more personal as you log this species.')}));
     if(R.warn) c2.append(h('p',{class:'spw',text:R.warn}));
-    if(R.days.length){ c2.append(h('h3',{class:'h3',text:T('Καλύτερες ώρες αυτή την εβδομάδα','Best times this week')}));
+    if(X.loading) c2.append(h('p',{class:'sub wwload',role:'status',text:T('Υπολογίζω τις ώρες για ','Working out the times for ')+R.name+'…'}));
+    else if(X.err) c2.append(h('p',{class:'sub wwerr',role:'status'},T('Δεν φορτώθηκαν οι ώρες για αυτό το είδος. ','The times for this species did not load. '),h('button',{type:'button',class:'btn sm',text:T('Δοκίμασε ξανά','Try again'),onclick:function(){ if(B.fcForSpRetry) B.fcForSpRetry(); rerender(); }})));
+    else if(R.days.length){ c2.append(h('h3',{class:'h3',text:T('Καλύτερες ώρες αυτή την εβδομάδα','Best times this week')}));
+      /* ★ μόνο όταν ΜΙΑ μέρα είναι καθαρά η ψηλότερη (ισοβαθμία → χωρίς αστέρι) */
+      var uniq=R.days.length>1&&R.days[1].best<R.days[0].best;
+      c2.append(h('p',{class:'sub wwidx',style:{margin:'-4px 0 6px'},text:(isKb?T('Δείκτης για ','Index for ')+R.name+'.':T('Χωρίς δικό του Δείκτη · ώρες από τον γενικό (όλα τα ψάρια).','No Index of its own · times from the general Index (all fish).'))+(uniq?T(' ★ = καλύτερη μέρα.',' ★ = best day.'):'')}));
       var l2=h('div',{class:'mini-list'});
-      R.days.forEach(function(r){ l2.append(h('button',{type:'button',class:'mrow',onclick:function(){ ctx.open(r.date,r.win?r.win.s:null); }},h('span',{text:B.dayName(r.date,ctx.today)}),h('b',{text:r.win?B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00':''}),h('i',{class:'sc',text:String(r.best)}))); });
+      /* πάτημα σε μέρα → ανοίγει η μέρα στην Πρόγνωση ΜΕ ΤΟ ΙΔΙΟ είδος (ChatGPT 22/12, P1: αλλιώς η μέρα άνοιγε με άλλον Δείκτη και άλλες ώρες) */
+      var go=function(r){ return function(){ var ch=want!==curSp; if(ch) B.ls.set('alkyon-advsp',want); ctx.open(r.date,r.bh!=null?r.bh:(r.win?r.win.s:null)); if(ch&&ctx.reload) ctx.reload(); }; };
+      /* agents 22/12 (ψαράς): σειρά ημερολογίου (όχι βαθμού) με ★ στην καλύτερη, και βελάκι γιατί η γραμμή πατιέται */
+      var bestD=R.days[0], dl=R.days.slice().sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; });
+      dl.forEach(function(r){ var top=uniq&&r===bestD; l2.append(h('button',{type:'button',class:'mrow mrowc'+(top?' wwtop':''),'aria-label':B.dayName(r.date,ctx.today)+(top?T(', η καλύτερη',', the best'):'')+(r.win?', '+B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00':'')+', '+T('Δείκτης ','Index ')+r.best,onclick:go(r)},h('span',{text:B.dayName(r.date,ctx.today)+(top?' ★':'')}),h('b',{text:r.win?B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00':''}),h('i',{class:'sc',text:String(r.best)}),B.icon('chev'))); });
       c2.append(l2); }
     if(R.works.length){ c2.append(h('h3',{class:'h3',text:T('Οι συνθήκες που σου δουλεύουν','Conditions that work for you')}),h('p',{class:'p',text:R.works.join(', ')+'.'})); }
-    if(R.depth) c2.append(h('h3',{class:'h3',text:T('Βάθη όπου το πιάνεις','Depths where you catch it')}),h('p',{class:'p',text:R.depth.lo+'–'+R.depth.hi+' m, '+T('συνήθως ','typically ')+R.depth.md+' m ('+R.depth.n+T(' ψάρια',' fish')+').'}));
+    if(R.depth) c2.append(h('h3',{class:'h3',text:T('Βάθη όπου το πιάνεις','Depths where you catch it')}),h('p',{class:'p',text:R.depth.lo+'–'+R.depth.hi+' m, '+T('συνήθως ','typically ')+R.depth.md+' m ('+fishTxt(R.depth.n,0)+').'}));
     c2.append(h('h3',{class:'h3',text:T('Τα σημεία σου','Your spots')}));
     if(!R.spots.length) c2.append(h('p',{class:'sub',text:T('Δεν έχεις ακόμα ψάρι αυτού του είδους με θέση.','No catch of this species with a position yet.')}));
-    else { var l3=h('div',{class:'mini-list'}); R.spots.forEach(function(z){ l3.append(h('a',{class:'mrow',href:'#map',onclick:function(ev){ ev.preventDefault(); B.mapGo(z.lat,z.lon,15,null,{lab:z.n+' '+T('ψάρια','fish')}); }},h('span',{text:z.lat.toFixed(4)+', '+z.lon.toFixed(4)}),h('b',{text:z.n+' '+T('ψάρια','fish')+(z.kg?', '+B.num(z.kg,1)+' kg':'')}),B.icon('chev'))); }); c2.append(l3); }
+    else { var l3=h('div',{class:'mini-list'}); R.spots.forEach(function(z){
+      /* όνομα σημείου (δικό σου σημείο ≤ 1,5 km, αλλιώς γνωστό μέρος κοντά)· συντεταγμένες μόνο όταν δεν υπάρχει όνομα */
+      var nm=''; try{ nm=B.placeName?B.placeName({name:'',lat:z.lat,lon:z.lon}):''; }catch(e){} if(!nm) nm=z.lat.toFixed(4)+', '+z.lon.toFixed(4);
+      l3.append(h('a',{class:'mrow',href:'#map',onclick:function(ev){ ev.preventDefault(); B.mapGo(z.lat,z.lon,15,null,{lab:fishTxt(z.n,z.pcs)}); }},h('span',{text:nm}),h('b',{text:fishTxt(z.n,z.pcs)+(z.kg?', '+B.num(z.kg,1)+' kg':'')}),B.icon('chev'))); }); c2.append(l3); }
   }
   page.append(c2);
   if(false) page.append(h('p',{class:'foot',text:T('Τρέχει μόνο στο κινητό σου. Ξεκινά από γενική γνώση για τα είδη και περνά στα δικά σου ψάρια όσο τα καταγράφεις.','Runs only on your phone. It starts from general knowledge about the species and moves to your own catches as you log them.')}));
