@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'fb574699c0d2';
+globalThis.__ALKYON_EDGE_BUILD = '1625e913b8e7';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1432,18 +1432,19 @@ export function safetyMsg(kind, t, o = {}) {
      alertAt = ώρα επιστροφής + το περιθώριο ΤΗΣ εξόδου (graceOf)· όνομα στο «πάρε τηλέφωνο» μόνο αν υπάρχει· η 1η λέει ότι ακολουθεί 2η, η 2η ότι είναι η τελευταία αυτόματη. */
   const alertAt = iso => iso ? hmz(new Date(Date.parse(iso) + graceOf(t) * 60000).toISOString()) : '';
   const nm = (t && t.user_name) ? String(t.user_name) : '';
-  const call = (nm ? L('Πάρε τηλέφωνο: ' + nm + '.', 'Phone ' + nm + '.') : L('Πάρε τηλέφωνο.', 'Phone them.')) + L(' Αν δεν απαντά, κάλεσε το ' + em + '.', ' If there is no answer, call ' + em + '.');
-  const sil = (o.selfTg && t && Number(t.silence_min) > 0 && t.prof !== 'spear') ? L(` Αν πριν από την ώρα επιστροφής δεν έχουμε σήμα από το κινητό για ${t.silence_min} λεπτά και δεν απαντήσει στον έλεγχο «είσαι καλά;», θα ειδοποιηθείς νωρίτερα.`, ` If before the return time we get no signal from the phone for ${t.silence_min} minutes and they do not answer the “are you OK?” check, you will be alerted earlier.`) : '';
+  /* 2ος γύρος (3 agents + ChatGPT 23/12): «τώρα»· η 1η να μη διαβάζεται «περίμενε 30′»· η 2η να λέει τι κάνεις μετά· «στέλνουμε», όχι «έρχεται» (ο server δεν ελέγχει την παραλαβή) */
+  const call = (nm ? L('Πάρε τώρα τηλέφωνο (' + nm + ').', 'Call ' + nm + ' now.') : L('Πάρε τώρα τηλέφωνο.', 'Call them now.')) + L(' Αν δεν απαντά, κάλεσε το ' + em + '.', ' If there is no answer, call ' + em + '.');
+  const sil = (o.selfTg && t && Number(t.silence_min) > 0 && t.prof !== 'spear') ? L(` Αν πριν από την ώρα επιστροφής η εφαρμογή δεν δώσει σημάδι για περίπου ${t.silence_min} λεπτά και δεν απαντήσει στον έλεγχο «είσαι καλά;», μπορεί να σου στείλουμε ειδοποίηση νωρίτερα.`, ` If before the return time the app gives no sign for about ${t.silence_min} minutes and they do not answer the “are you OK?” check, we may send you an alert earlier.`) : '';
   switch (kind) {
-    case 'start': return L(`${who} ξεκίνησε ${trip}. Επιστροφή στις ${hmz(t.due_at)}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα ειδοποιηθείς αυτόματα. Η ειδοποίηση έρχεται ακόμα κι αν το κινητό χάσει σήμα ή μείνει από μπαταρία.`,
-      `${who} started a ${trip}. Due back at ${hmz(t.due_at)}. If they do not confirm they are back by ${alertAt(t.due_at)}, you will be alerted automatically. The alert comes even if the phone loses signal or runs out of battery.`) + sil;
+    case 'start': return L(`${who} ξεκίνησε ${trip}. Επιστροφή στις ${hmz(t.due_at)}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα σου στείλουμε εδώ ειδοποίηση. Τη στέλνει ο server του Alkyon, ακόμα κι αν το κινητό που έχει μαζί στην έξοδο χάσει σήμα ή σβήσει.`,
+      `${who} started a ${trip}. Due back at ${hmz(t.due_at)}. If they do not confirm they are back by ${alertAt(t.due_at)}, we will send you an alert here. Alkyon’s server sends it, even if the phone they have on the trip loses signal or switches off.`) + sil;
     case 'done': return (t.alerted_at || t.silence_sent || t.lowbat_sent)
       ? L(`ΟΛΑ ΚΑΛΑ: ${who} επιβεβαίωσε ότι γύρισε ασφαλής. Ευχαριστούμε.`, `ALL OK: ${who} confirmed they are back safe. Thank you.`)
       : L(`✅ ${who} γύρισε από την ${trip}. Όλα καλά.`, `✅ ${who} is back from the ${trip}. All OK.`);
     case 'overdue': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: ${who} είχε δηλώσει επιστροφή στις ${hmz(t.due_at)} από ${trip} και δεν έχει επιβεβαιώσει ότι γύρισε.\n`,
-      `SAFETY ALERT: ${who} was due back at ${hmz(t.due_at)} from a ${trip} and has not confirmed they are back.\n`) + pos + call + L(` Αν δεν επιβεβαιώσει, θα πάρεις δεύτερη ειδοποίηση σε περίπου ${SAFE_ESCALATE_MIN} λεπτά.`, ` If they do not confirm, you will get a second alert in about ${SAFE_ESCALATE_MIN} minutes.`);
+      `SAFETY ALERT: ${who} was due back at ${hmz(t.due_at)} from a ${trip} and has not confirmed they are back.\n`) + pos + call + L(` Μην περιμένεις τη δεύτερη ειδοποίηση: θα σταλεί σε περίπου ${SAFE_ESCALATE_MIN} λεπτά αν δεν επιβεβαιώσει.`, ` Do not wait for the second alert: it will be sent in about ${SAFE_ESCALATE_MIN} minutes if they do not confirm.`);
     case 'overdue2': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ (2η): ${who} ακόμα δεν έχει επιβεβαιώσει ότι γύρισε από ${trip}. Επιστροφή ήταν στις ${hmz(t.due_at)}.\n`,
-      `SAFETY ALERT (2nd): ${who} has still not confirmed they are back from a ${trip}. They were due back at ${hmz(t.due_at)}.\n`) + pos + call + L(' Αυτή είναι η τελευταία αυτόματη ειδοποίηση.', ' This is the last automatic alert.');
+      `SAFETY ALERT (2nd): ${who} has still not confirmed they are back from a ${trip}. They were due back at ${hmz(t.due_at)}.\n`) + pos + call + L(' Δεν θα σταλεί άλλη αυτόματη ειδοποίηση για αυτή την ώρα επιστροφής. Θα σου γράψουμε μόνο αν επιβεβαιώσει ότι γύρισε ή αλλάξει ώρα.', ' No further automatic alert will be sent for this return time. We will message you only if they confirm they are back or change the time.');
     case 'lowbat': return L(`ΜΠΑΤΑΡΙΑ: το κινητό της εφαρμογής (${who}) έχει ${t.battery}% μπαταρία και μπορεί να σβήσει σύντομα, ενώ είναι σε ${trip}. Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
       `BATTERY: the app phone (${who}) is at ${t.battery}% and may switch off soon, during a ${trip}. Due back at ${hmz(t.due_at)}.\n`) + (link ? pos.trim() : '');
     case 'silence': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: χάθηκε η επαφή με το κινητό (${who}) εδώ και ${o.age} λεπτά, σε ${trip}, και δεν απάντησε στον έλεγχο «είσαι καλά;». Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
@@ -1455,8 +1456,8 @@ export function safetyMsg(kind, t, o = {}) {
     case 'ext': return o.alerted
       ? L(`ΕΝΗΜΕΡΩΣΗ: ${who} έδωσε νέα ώρα επιστροφής από την εφαρμογή, ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Η αυτόματη ειδοποίηση ισχύει ξανά για τη νέα ώρα.`,
         `UPDATE: ${who} set a new return time in the app, ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. The automatic alert applies again to the new time.`)
-      : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα ειδοποιηθείς αυτόματα.`,
-        `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. If they do not confirm they are back by ${alertAt(t.due_at)}, you will be alerted automatically.`);
+      : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα σου στείλουμε εδώ ειδοποίηση.`,
+        `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. If they do not confirm they are back by ${alertAt(t.due_at)}, we will send you an alert here.`);
     case 'failPush': return { title: L('⚠️ Η επαφή σου δεν ειδοποιήθηκε', '⚠️ Your contact was not alerted'), body: L('Αργείς να επιστρέψεις και το μήνυμα προς την επαφή σου δεν έφυγε (Telegram/email). Αν είσαι καλά, σύρε «Γύρισα» ή δώσε νέα ώρα. Αν όχι, κάλεσε 112 / VHF 16.', 'You are overdue and the message to your contact did not go out (Telegram/email). If you are OK, slide “I’m back” or set a new time. If not, call 112 / VHF 16.') };
     case 'latePush': return { title: L('⚠️ Δεν γύρισε ακόμα', '⚠️ Not back yet'), body: (t.user_name || L('Ο φίλος σου', 'Your friend')) + L(': είχε δηλώσει επιστροφή στις ', ': was due back at ') + hmz(t.due_at) + L(' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, ', ' and has not confirmed. Call them; if there is no answer, ') + em + '.' };
   }

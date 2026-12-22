@@ -60,7 +60,7 @@ test('Α2 server: χωρίς «ξεκίνησε» στην επαφή → νέα
 test('Α2 μήνυμα ΕΛ/EN· μετά από ειδοποίηση λέει «ΕΝΗΜΕΡΩΣΗ» και ότι η αυτόματη ειδοποίηση ισχύει ξανά', async () => {
   const { safetyMsg } = await mod();
   const t = trip({ due_at: '2026-12-15T15:30:00Z' }), o = { prev: '2026-12-15T15:00:00Z' };
-  assert.equal(safetyMsg('ext', t, o), '⏱ Dinos: νέα ώρα επιστροφής 17:30 (ήταν 17:00), από έξοδο με σκάφος. Αν δεν επιβεβαιώσει ότι γύρισε ως τις 17:45, θα ειδοποιηθείς αυτόματα.');   /* m-safety-text 7: δηλωμένη αλλαγή */
+  assert.equal(safetyMsg('ext', t, o), '⏱ Dinos: νέα ώρα επιστροφής 17:30 (ήταν 17:00), από έξοδο με σκάφος. Αν δεν επιβεβαιώσει ότι γύρισε ως τις 17:45, θα σου στείλουμε εδώ ειδοποίηση.');   /* m-safety-text 7: δηλωμένη αλλαγή */
   assert.match(safetyMsg('ext', Object.assign({}, t, { lang: 'en' }), o), /^⏱ Dinos: new return time 17:30 \(was 17:00\), on a boat trip\./);
   assert.match(safetyMsg('ext', t, Object.assign({ alerted: true }, o)), /^ΕΝΗΜΕΡΩΣΗ: .*17:30 \(ήταν 17:00\).*ισχύει ξανά/);
   const { r, tg } = await ext(trip({ status: 'alerted', alerted_at: new Date(T0 - 5 * 60000).toISOString(), due_at: new Date(T0 - 20 * 60000).toISOString() }));
