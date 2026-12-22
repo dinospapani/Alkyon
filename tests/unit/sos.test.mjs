@@ -90,13 +90,13 @@ test('safety messages: English, New York time, 911, shore trip; Greek defaults (
   const { safetyMsg } = await SJ();
   const t = { user_name: 'Nick', route: 'Pier', due_at: '2026-12-15T15:00:00Z', last_at: '2026-12-15T14:10:00Z', lang: 'en', tz: 'America/New_York', em: '911', prof: 'shore' };
   const en = safetyMsg('overdue', t, { link: 'https://maps.google.com/?q=1,2' });
-  assert.match(en, /^SAFETY ALERT: Nick was due back at 10:00 from a shore fishing trip \(Pier\)/); assert.match(en, /call 911\.$/); assert.doesNotMatch(en, /112|σκάφος|[Ͱ-Ͽ]/);
+  assert.match(en, /^SAFETY ALERT: Nick was due back at 10:00 from a shore fishing trip \(Pier\)/); assert.match(en, /call 911\. If they do not confirm, you will get a second alert in about 30 minutes\.$/ /* m-safety-text 4: δηλωμένη αλλαγή */); assert.doesNotMatch(en, /112|σκάφος|[Ͱ-Ͽ]/);
   assert.match(en, /Last known position \(09:10\)/);
   const el = safetyMsg('overdue', { user_name: 'Νίκος', due_at: '2026-12-15T15:00:00Z' });
-  assert.match(el, /επιστροφή στις 17:00 από έξοδο ψαρέματος και/); assert.match(el, /κάλεσε το 112\.$/); assert.doesNotMatch(el, /μ\.μ\./);
+  assert.match(el, /επιστροφή στις 17:00 από έξοδο ψαρέματος και/); assert.match(el, /κάλεσε το 112\. Αν δεν επιβεβαιώσει, θα πάρεις δεύτερη ειδοποίηση σε περίπου 30 λεπτά\.$/); assert.doesNotMatch(el, /μ\.μ\./);
   assert.match(safetyMsg('start', { prof: 'boat', due_at: '2026-12-15T15:00:00Z' }), /ξεκίνησε έξοδο με σκάφος\. Επιστροφή στις 17:00/);
   assert.match(safetyMsg('start', { prof: 'spear', lang: 'en', due_at: '2026-12-15T15:00:00Z' }), /started a spearfishing trip/);
-  assert.match(safetyMsg('overdue', { em: '112; drop', due_at: '2026-12-15T15:00:00Z' }), /κάλεσε το 112\.$/, 'μη έγκυρος αριθμός → 112');
+  assert.match(safetyMsg('overdue', { em: '112; drop', due_at: '2026-12-15T15:00:00Z' }), /κάλεσε το 112\. Αν δεν επιβεβαιώσει, θα πάρεις δεύτερη ειδοποίηση σε περίπου 30 λεπτά\.$/, 'μη έγκυρος αριθμός → 112');
   assert.match(safetyMsg('overdue2', t), /^SAFETY ALERT \(2nd\): Nick has still not confirmed/);
   assert.deepEqual(J(safetyMsg('latePush', t)), { title: '⚠️ Not back yet', body: 'Nick: was due back at 10:00 and has not confirmed. Call them; if there is no answer, 911.' });
   assert.match(safetyMsg('ping', { lang: 'en' }, { age: 40, wait: 15 }), /^Are you OK\? .*40 minutes.*15 minutes/);
