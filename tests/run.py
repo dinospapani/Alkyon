@@ -6015,7 +6015,7 @@ with sync_playwright() as p:
         check(_t+': μένει και μετά από επανεκκίνηση· «Δοκίμασε ξανά» χωρίς δίκτυο δεν τη σβήνει', r2['afterReload'] and r2['stillOff'], str([r2['afterReload'],r2['stillOff'],r2['txt'][:80]]))
         check(_t+': σε άλλη καρτέλα (Ημερολόγιο) η ένδειξη δεν σκεπάζει το πρώτο στοιχείο της σελίδας', r2.get('cover') and r2['cover'][1]>=r2['cover'][0], str(r2.get('cover')))
         check(_t+': νέα έξοδος με την προηγούμενη ανοιχτή στον server → η ένδειξη μένει μέσα στη νέα έξοδο και το λέει (ChatGPT P1)', r2['newActive'] and r2['inTrip'] and ('προηγούμενη' in r2['inTxt'] or 'previous' in r2['inTxt']) and r2['pendList']==[r2['oldId']], str([r2['newActive'],r2['inTrip'],r2['inTxt'][:70],r2['pendList'],r2['oldId']]))
-        check(_t+': η επανάληψη κλεισίματος αφορά μόνο το παλιό id (PATCH …id=eq.<παλιό>&status=eq.active) και η νέα έξοδος μένει ενεργή', len(r2['patch'])>=1 and all(('id=eq.'+r2['oldId']+'&status=eq.active') in x for x in r2['patch']) and r2['stillTrip'], str([r2['patch'],r2['stillTrip']]))
+        check(_t+': η επανάληψη κλεισίματος αφορά μόνο το παλιό id (PATCH …id=eq.<παλιό>&status=eq.alerted και …active, m-safety-end2) και η νέα έξοδος μένει ενεργή', len(r2['patch'])>=2 and all(('id=eq.'+r2['oldId']+'&status=eq.') in x for x in r2['patch']) and any('status=eq.alerted' in x for x in r2['patch']) and any('status=eq.active' in x for x in r2['patch']) and r2['stillTrip'], str([r2['patch'],r2['stillTrip']]))
         check(_t+': όταν ο server απαντήσει, η ένδειξη φεύγει και δεν ξαναβγαίνει σε άλλη καρτέλα', r2['gone'] and r2['pend']==0 and r2['goneOther'], str([r2['gone'],r2['pend'],r2['sent'],r2['goneOther']]))
         check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')
@@ -6325,6 +6325,7 @@ with sync_playwright() as p:
         if 'safety_trips' in u:
             _se_req.append((rq.method,u.split('/rest/v1/')[-1],rq.post_data or ''))
             if _se_fail[0] and rq.method=='POST': return route.abort()
+            if rq.method=='GET' and 'select=status' in u: return route.fulfill(json=[{'status':'done'}])   # m-safety-end2: επιβεβαίωση με ανάγνωση
             return route.fulfill(status=201 if rq.method=='POST' else 204, body='')
         return route.fulfill(json=[])
     c=ctx(b); c.add_init_script(_sen); c.route('**/*supabase.co/rest/**', _se_rt); c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True})); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(8000)
@@ -6332,8 +6333,8 @@ with sync_playwright() as p:
     check('safety-end: η λήξη που δεν έφτασε (synced:false) ξαναστέλνεται στο άνοιγμα, ως «done»', len(p1)>=1 and '"status":"done"' in p1[0][2] and 'trip-old1' in p1[0][2], _se_req)
     r=pg.evaluate("async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); AK.tripJoin('trip-new2',Date.now()); await W(9500); return JSON.parse(localStorage.getItem('alkyon-trip-pend')||'[]'); }")
     pt=[q for q in _se_req if q[0]=='PATCH']
-    check('safety-end: νέα έξοδος → PATCH μόνο της παλιάς αυτής της συσκευής, μόνο αν είναι ακόμα active, status done + done_sent (χωρίς μήνυμα)· η λίστα αδειάζει',
-          len(pt)==1 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&status=eq.active') and '"done_sent":true' in pt[0][2] and r==[], (pt,r))
+    check('safety-end: νέα έξοδος → PATCH μόνο της παλιάς αυτής της συσκευής: alerted → done (με μήνυμα), active → done + done_sent (χωρίς μήνυμα), ανάγνωση για επιβεβαίωση· η λίστα αδειάζει (m-safety-end2)',
+          len(pt)==2 and pt[0][1].startswith('safety_trips?id=eq.trip-old1&status=eq.alerted') and 'done_sent' not in pt[0][2] and pt[1][1].startswith('safety_trips?id=eq.trip-old1&status=eq.active') and '"done_sent":true' in pt[1][2] and any(q[0]=='GET' and 'select=status' in q[1] for q in _se_req) and r==[], (pt,r))
     check('safety-end: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
 
     print('# phone-baro-fix (1.14.159): διόρθωση βαρόμετρου κινητού μόνο κοντά εκεί που έγινε')
