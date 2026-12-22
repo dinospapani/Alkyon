@@ -5949,6 +5949,40 @@ with sync_playwright() as p:
         check(_t+': στην αναχώρηση (5′ στο λιμάνι πριν απομακρυνθείς) ΔΕΝ ρωτά· μετά από νέα απομάκρυνση και επιστροφή ξαναρωτά (ChatGPT P1)', r.get('dep') is False and r.get('re') is True, str([r.get('dep'),r.get('re')]))
         check(_t+': «Είμαι ακόμα έξω» = σιωπή 60′, μετά ξαναρωτά· μετά τη 2η απάντηση δεν ξαναρωτά και η έξοδος μένει', r['e'][5:10]==[False,False,True,False,True], str(r['e']))
         c.close()
+    print('# m-safety-1 β: υπενθυμίσεις επιστροφής Τ−15 / Τ / +5′ / +10′ με «Γύρισα» · προειδοποίηση κλειστών ειδοποιήσεων + «Δοκιμή υπενθύμισης»')
+    for _lg,_vw,_vh,_tg in (('el',360,780,True),('en',390,844,False)):
+        c=ctx(b,lang=_lg); c.add_init_script(_vfx)
+        c.add_init_script("""window.__ln=[];window.__perm='denied';window.__lnL=null;window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:(n,f)=>{ if(n==='localNotificationActionPerformed') (window.__lnL=window.__lnL||[]).push(f); },registerActionTypes:o=>{window.__ln.push(['t',o]);return Promise.resolve();},checkPermissions:()=>Promise.resolve({display:window.__perm}),requestPermissions:()=>Promise.resolve({display:window.__perm}),getDeliveredNotifications:()=>Promise.resolve({notifications:[{id:777003},{id:5}]}),removeDeliveredNotifications:o=>{window.__ln.push(['r',o]);return Promise.resolve();}}}};""")
+        c.add_init_script("if(!sessionStorage.__s2){sessionStorage.__s2=1; localStorage.setItem('alkyon-safe',JSON.stringify("+("{name:'Μαρία',email:'m@x.com',tgLinked:true,selfLinked:true}" if _tg else "{name:'Μαρία',phone:'+35799000000'}")+"));}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':_vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async(tg)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), sf=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}');
+          AK.flags._set({}); AK.cloud.session=()=>({name:'Εγώ',token:'t',uid:'me1'}); AK.cloud.rest=()=>Promise.resolve({ok:true,json:()=>Promise.resolve([])});
+          AK.tripStart(); await W(1500); let s=top(); const off=s.querySelector('.tsnfoff'), tb=s.querySelector('.tsnftest');
+          o.off=off?off.textContent:''; o.test=!!tb; o.tbH=tb?Math.round(tb.getBoundingClientRect().height):0; o.fit=s.scrollWidth<=innerWidth+1;
+          tb.click(); await W(500); o.t1=window.__ln.filter(x=>x[0]==='s').length;                       /* κλειστές: η δοκιμή δεν προγραμματίζει τίποτα */
+          window.__perm='granted'; top().querySelector('.tsnftest').click(); await W(600); const ts=window.__ln.filter(x=>x[0]==='s').pop(); o.t2=ts?ts[1].notifications.map(n=>[n.id,Math.round((new Date(n.schedule.at)-Date.now())/1000)]):null; o.offAfter=!!top().querySelector('.tsnfoff');
+          /* καθαρό σχέδιο υπενθυμίσεων */
+          const due=Date.now()+3600000, P=(on)=>AK.tripDuePlan({id:'x',due:due,name:'Μαρία'},on).map(n=>[n.id,Math.round((n.at-due)/60000),n.title,n.body]); o.pOn=P(true); o.pOff=P(false); o.alAt=new Date(due+15*60000).toTimeString().slice(0,5);
+          /* πραγματική έξοδος → τι προγραμματίστηκε */
+          window.__ln.length=0; const go=top().querySelector('.tsfoot .tgo'); go.click(); await W(600); const nc=top().querySelector('.tncgo'); if(nc){ nc.click(); await W(500); }
+          for(let i=0;i<4&&!sf().active;i++){ const q=top(); const g=q&&[...q.querySelectorAll('.btn')].find(x=>/χωρίς GPS|without GPS/.test(x.textContent)); if(g) g.click(); else { const l=document.querySelector('.sheet.on .beforego .linkbtn'); if(l) l.click(); } await W(900); }
+          await W(800); o.active=!!sf().active; const sc=window.__ln.filter(x=>x[0]==='s').map(x=>x[1].notifications).filter(n=>n.some(z=>z.extra&&z.extra.alkDue)).pop()||[]; o.sched=sc.map(n=>[n.id,Math.round((new Date(n.schedule.at)-sf().due)/60000),n.actionTypeId,n.body]);
+          const ty=window.__ln.filter(x=>x[0]==='t').map(x=>x[1].types.find(t=>t.id==='ALK_DUE')).filter(Boolean).pop(); o.acts=ty?ty.actions.map(a=>a.id):[];
+          /* «Γύρισα» από την ειδοποίηση κλείνει την έξοδο· παλιά ειδοποίηση (άλλη ώρα) δεν την κλείνει */
+          for(let i=0;i<4&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(350); }
+          const fire=(id,due)=>(window.__lnL||[]).forEach(f=>f({actionId:id,notification:{extra:{alkDue:1,id:sf().id,due:due}}}));
+          fire('back',sf().due-60000); await W(1200); o.staleKeeps=!!sf().active; for(let i=0;i<4&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(350); }
+          const due1=sf().due; AK.cloud.rest=()=>Promise.reject(new Error('offline')); window.__ln.length=0; fire('back',sf().due); await W(2200); o.ended=!sf().active; o.endToast=[...document.querySelectorAll('.toast,[class*=toast]')].map(x=>x.textContent).join(' | '); o.endAt=new Date(due1+15*60000).toTimeString().slice(0,5); o.rm=window.__ln.filter(x=>x[0]==='r').map(x=>x[1].notifications.map(n=>n.id)); o.onSrv=sf().onSrv; return o; }""",_tg)
+        _t='m-safety-1 β ('+_lg+' '+str(_vw)+(' Telegram' if _tg else ' μόνο τηλέφωνο')+')'
+        check(_t+': κλειστές ειδοποιήσεις κινητού → προειδοποίηση στην Έναρξη + «Δοκιμή υπενθύμισης» (≥44px, χωρίς οριζόντια κύλιση)', ('κλειστές' in r['off'] or 'are off' in r['off']) and r['test'] and r['tbH']>=44 and r['fit'], str([r['off'][:50],r['test'],r['tbH'],r['fit']]))
+        check(_t+': η δοκιμή με κλειστές δεν προγραμματίζει τίποτα· με ανοιχτές στέλνει μία ειδοποίηση σε ~5″ και η προειδοποίηση φεύγει', r['t1']==0 and r['t2'] and len(r['t2'])==1 and 3<=r['t2'][0][1]<=6 and not r['offAfter'], str([r['t1'],r['t2'],r['offAfter']]))
+        check(_t+': σχέδιο με επαφή που ειδοποιείται = Τ−15, Τ, +5′, +10′· χωρίς = μόνο Τ−15 και Τ, και δεν γράφει ότι ειδοποιείται κάποιος', [x[1] for x in r['pOn']]==[-15,0,5,10] and [x[1] for x in r['pOff']]==[-15,0] and all(('επαφή' not in x[3]) and ('contact' not in x[3]) for x in r['pOff']) and all(r['alAt'] in x[3] for x in r['pOn']) and not any(_re_nl.search(r'(Σε|In) \d+′', x[2]+x[3]) for x in r['pOn']+r['pOff']), str(r['alAt'])+str(r['pOn'])+str(r['pOff']))
+        check(_t+': στην έξοδο προγραμματίζονται '+('4' if _tg else '2')+' υπενθυμίσεις με κουμπιά Γύρισα / +30′ / +1 ώρα', r['active'] and [x[1] for x in r['sched']]==([-15,0,5,10] if _tg else [-15,0]) and all(x[2]=='ALK_DUE' for x in r['sched']) and r['acts']==['back','ext30','ext60'], str(r['sched'])+str(r['acts']))
+        check(_t+': «Γύρισα» από την ειδοποίηση κλείνει την έξοδο· ειδοποίηση με παλιά ώρα δεν την κλείνει', r['staleKeeps'] and r['ended'], str([r['staleKeeps'],r['ended']]))
+        if _tg: check(_t+': το τέλος της εξόδου δεν έφτασε στον server → καθαρή προειδοποίηση με την ώρα που μπορεί να ειδοποιηθεί η επαφή (ChatGPT P1)', ('δεν έφτασε στον server' in r['endToast']) and (r['endAt'] in r['endToast']), str([r['endToast'][:160],r['endAt'],r['onSrv']]))
+        else: check(_t+': επαφή που δεν ειδοποιείται → καμία προειδοποίηση «μπορεί να ειδοποιηθεί» στο τέλος', 'did not reach the server' not in r['endToast'], r['endToast'][:160])
+        check(_t+': στο τέλος της εξόδου σβήνονται και οι ήδη εμφανισμένες υπενθυμίσεις (μόνο οι δικές μας)', any(x==[777003] for x in r['rm']), str(r['rm']))
+        check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')
     for _lg in ('el','en'):
         c=ctx(b,lang=_lg); c.add_init_script(_vfx); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)

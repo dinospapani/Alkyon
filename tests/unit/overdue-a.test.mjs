@@ -98,8 +98,9 @@ test('Α1 εφαρμογή: καμία αυτόματη παράταση· ει�
   assert.match(s, /DUE_LEAD=15\*60000/);
   assert.match(s, /\{id:'ext30',title:'\+30′ → '\+hm\(s\.due\+30\*60000\),foreground:true\}/);
   assert.match(s, /\{id:'ext60',title:T\('\+1 ώρα → ','\+1 hour → '\)\+hm\(s\.due\+60\*60000\),foreground:true\}/);
-  assert.match(s, /\{id:'open',title:T\('Άνοιξε','Open'\),foreground:true\}/);
-  assert.match(s, /schedule:\{at:new Date\(s\.due-DUE_LEAD\),allowWhileIdle:true\}/);
+  /* m-safety-1 #3 (22/12, δηλωμένο): το «Άνοιξε» έγινε «Γύρισα» (το πάτημα στην ειδοποίηση ανοίγει έτσι κι αλλιώς)· η ώρα έρχεται από το duePlan */
+  assert.match(s, /\{id:'back',title:T\('Γύρισα','I am back'\),foreground:true\}/);
+  assert.match(s, /at:s\.due-DUE_LEAD,/); assert.match(s, /schedule:\{at:new Date\(n\.at\),allowWhileIdle:true\}/);
   assert.match(s, /\+x\.due===s\.due/, 'παλιά ειδοποίηση (άλλαξε η ώρα) → ανοίγει το φύλλο, δεν παρατείνει');
   assert.match(s, /function dueCheck\(\)[\s\S]{0,200}s\.dueAsk===s\.due/, 'το φύλλο μία φορά ανά ώρα επιστροφής');
   assert.match(s, /T\('Επιστροφή σε ','Return in '\)\+mins/); assert.doesNotMatch(s, /ΜΕΝΟΥΝ|ΠΕΡΑΣΕ Η ΩΡΑ/, 'όχι κεφαλαία στα ελληνικά (ChatGPT 15/12)'); assert.match(s, /T\('Αλλιώς ειδοποιείται ','Otherwise '\)\+who\(s\)/);
