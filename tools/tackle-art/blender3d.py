@@ -110,6 +110,7 @@ def M():
         dyneema=mat('dyneema', (0.86, 0.86, 0.82), 0.0, 0.7),
         orange=mat('orange', (0.95, 0.42, 0.05), 0.0, 0.5),
         bright=mat('bright', (0.86, 0.87, 0.89), 1.0, 0.12),
+        hookb=mat('hookb', (0.95, 0.96, 0.98), 0.7, 0.18),
         nylon=mat('nylon', (0.16, 0.26, 0.22), 0.0, 0.5),
         rope=mat('rope', (0.10, 0.22, 0.42), 0.0, 0.8),
         lead=mat('lead', (0.30, 0.31, 0.33), 0.6, 0.45),
@@ -235,11 +236,12 @@ def net(m):
     return dict(cam=((0.6, -4.6, 1.2), (0, 0, 0)), rotz=math.radians(-12), tilt=math.radians(6))
 
 def hook(name, base, m, s=1.0):
+    # m-tk-art-ll3 (ChatGPT P2 του ll2): ~12% φωτεινότερο μέταλλο ώστε τα αγκίστρια να ξεχωρίζουν στα 390 px
     bx, by, bz = base
-    tube(name, [(bx, by, bz), (bx, by, bz - 0.20 * s), (bx + 0.035 * s, by, bz - 0.27 * s), (bx + 0.095 * s, by, bz - 0.22 * s), (bx + 0.10 * s, by, bz - 0.13 * s)], 0.011 * s, m['bright'], res=16)
-    cone(name + 'p', (bx + 0.10 * s, by, bz - 0.13 * s), (bx + 0.085 * s, by, bz - 0.085 * s), 0.016 * s, 0.0, m['bright'], 12)
+    tube(name, [(bx, by, bz), (bx, by, bz - 0.20 * s), (bx + 0.035 * s, by, bz - 0.27 * s), (bx + 0.095 * s, by, bz - 0.22 * s), (bx + 0.10 * s, by, bz - 0.13 * s)], 0.0125 * s, m['hookb'], res=16)
+    cone(name + 'p', (bx + 0.10 * s, by, bz - 0.13 * s), (bx + 0.085 * s, by, bz - 0.085 * s), 0.016 * s, 0.0, m['hookb'], 12)
     bpy.ops.mesh.primitive_torus_add(location=(bx, by, bz + 0.012 * s), major_radius=0.018 * s, minor_radius=0.005 * s, rotation=(math.pi / 2, 0, 0))
-    setmat(bpy.context.object, m['bright'])
+    setmat(bpy.context.object, m['hookb'])
 
 def ll(m):
     """m-tk-art-ll2 (ChatGPT P2): παραγάδι στο κοφίνι — τυλιγμένη μάνα μέσα, αγκίστρια καρφωμένα στον φελλό του χείλους, σημαδούρα δίπλα."""
