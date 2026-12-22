@@ -93,14 +93,14 @@
  "cmems_obs-wave_glo_phy-swh_nrt_al-l3-1km_PT0.2S-i|20261221T210000": {
   "bytes": 345047,
   "dataset": "cmems_obs-wave_glo_phy-swh_nrt_al-l3-1km_PT0.2S-i",
-  "file": "global_hf_vavh_l3_nrt_al_20261221T210000_20261222T000000_20261222T023759.nc",
+  "file": "global_hf_vavh_l3_nrt_al_20261221T210000_20261222T000000_20261222T044906.nc",
   "outside": 0,
-  "path": "/mdl-native-05/native/WAVE_GLO_PHY_SWH_L3_NRT_014_001/cmems_obs-wave_glo_phy-swh_nrt_al-l3-1km_PT0.2S-i_202603/2026/12/global_hf_vavh_l3_nrt_al_20261221T210000_20261222T000000_20261222T023759.nc",
+  "path": "/mdl-native-05/native/WAVE_GLO_PHY_SWH_L3_NRT_014_001/cmems_obs-wave_glo_phy-swh_nrt_al-l3-1km_PT0.2S-i_202603/2026/12/global_hf_vavh_l3_nrt_al_20261221T210000_20261222T000000_20261222T044906.nc",
   "points": 0,
-  "retrieved_utc": "2026-12-22T04:38:28.708Z",
+  "retrieved_utc": "2026-12-22T09:05:25.394Z",
   "sat": "al",
   "src_end": "20261222T000000",
-  "src_prod": "20261222T023759",
+  "src_prod": "20261222T044906",
   "src_start": "20261221T210000"
  },
  "cmems_obs-wave_glo_phy-swh_nrt_cfo-l3-1km_PT0.2S-i|20261221T000000": {
