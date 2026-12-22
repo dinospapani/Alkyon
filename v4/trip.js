@@ -650,7 +650,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   function nfTest(){ var ln=LNp(); if(!ln) return; var fail=function(){ nfSt='off'; scPaint(); B.toast(T('Οι ειδοποιήσεις είναι κλειστές. Άνοιξέ τες από τις Ρυθμίσεις του κινητού › Alkyon › Ειδοποιήσεις.','Notifications are off. Turn them on in phone Settings › Alkyon › Notifications.'),7000); };
     (ln.requestPermissions?ln.requestPermissions():Promise.resolve({display:'granted'})).then(function(r){ if(!r||r.display!=='granted'){ fail(); return; } nfSt='on'; scPaint();
       return ln.schedule({notifications:[{id:DUE_ID+9,title:T('Δοκιμή Alkyon','Alkyon test'),body:T('Έτσι θα έρθει η υπενθύμιση επιστροφής.','This is how the return reminder will arrive.'),schedule:{at:new Date(Date.now()+5000),allowWhileIdle:true},channelId:'alkyon',smallIcon:'ic_stat_alkyon',iconColor:'#FF7A4D'}]})
-        .then(function(){ B.toast(T('Σε 5″ έρχεται δοκιμαστική ειδοποίηση. Κλείδωσε την οθόνη για να τη δεις όπως στη θάλασσα. Αν δεν έρθει, έλεγξε ήχο και «Μην ενοχλείτε».','A test notification arrives in 5″. Lock the screen to see it as you would at sea. If it does not arrive, check sound and Do Not Disturb.'),8000); }); }).catch(fail); }
+        .then(function(){ B.toast(T('Δοκιμή σε 5″. Κλείδωσε την οθόνη τώρα.','Test in 5″. Lock the screen now.'),6000); }); }).catch(fail); }
   function scPaint(){ var nm=d.name||T('η επαφή σου','your contact'), cl=contactLine(d), lines=[];
     scSw.hidden=!(logged&&c); scSw.querySelector('.tscswl').textContent=T('Ειδοποίηση επαφής: ','Alert contact: ')+nm;
     if(!logged){ lines.push(h('small',{text:cl.t})); }
