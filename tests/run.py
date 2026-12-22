@@ -10381,6 +10381,86 @@ with sync_playwright() as p:
         check('m-tk-stock-b (%s %d): αντίγραφο της οθόνης δεν γράφει ποσότητα σε κομμάτι με γεγονότα (5)· χωρίς γεγονότα γράφει (7)'%(_sklg,_skvw), r['a']==[5,5] and r['put']==[5,'Jig 40 Pink X',5] and r['noev']==7, r)
         check('m-tk-stock-b (%s %d): αλλαγή κουτιού εκτός φόρμας → mv όλης της ποσότητας· Αναίρεση γυρίζει'%(_sklg,_skvw), r['mv'][0]==1 and r['mv'][1]=='{"troll":5}' and r['mv'][2]==5 and r['mvU']=='{"jig":5}', r)
         check('m-tk-stock-b (%s %d): άδειο πεδίο = χωρίς μέτρηση· ξανά 4 → 4 (όχι διαφορά από τα παλιά γεγονότα)· όλα σε άλλο κουτί + Ποσότητα 4 → 4 σε εκείνο· 7 όλα στη Συρτή + στη φόρμα άλλο κουτί και 4 → μόνο 4 στο νέο· μαζική αλλαγή κουτιού παίρνει από το πραγματικό κουτί· εισαγωγή αρχείου (πραγματικό JSON) = μέτρηση'%(_sklg,_skvw), r['off']==[True,True] and r['on']==[4,4,4] and r['imp'][:2]==[11,11] and r['allMv']==[4,'{"troll":4}','jig'] and r['pre']==[7,'{"troll":7}'] and r['chg'][0]==4 and r['chg'][3] is True and r['bulk0']==['jig','{"troll":5}'] and r['bulk'][0]==1 and r['bulk'][1]=='{"cast":5}' and r['bulk'][2]==5 and not pg._errs, [r,pg._errs])
+    print('# m-map-wxcard α (Dinos 21/12 22:04 «Εκδοχή 3», 22/12 22:01 «Οκ»): ετικέτα καιρού πάνω στον σταυρό + βάθος κάτω, μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)»· η πάνω κάρτα μένει')
+    # αυτόνομη ενότητα (το shard.py δεν την κρατά μαζί με τις m-wx-7days): δικά της αντίγραφα των βοηθητικών, με πρόθεμα _wq
+    import datetime as _wqd, urllib.parse as _wqu
+    from fakeom import val as _wqval
+    def _wqv(v,i,off):   # ψεύτικη πρόγνωση με καταιγίδα στις ώρες +30/+31 (μέρα 2) και +108…+111 (μέρα 5), ήπιος άνεμος / κύμα αλλού
+        vl=v.lower()
+        if 'code' in vl: return 95 if off in (30,31,108,109,110,111) else 1
+        if 'precip' in vl or vl=='rain': return 6.0 if off in (30,31,108,109,110) else (1.4 if 56<=off<=64 else 0)
+        if 'gust' in vl: return 9+((off//5)%4)
+        if 'wind_speed' in vl: return 4+((off//6)%4)
+        if 'wave_height' in vl: return round(0.2+((off//8)%3)*0.1,2)
+        return _wqval(v,i,off)
+    def _wqresp(route):
+        q=dict(_wqu.parse_qsl(_wqu.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=_wqd.datetime.now(_wqd.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_wqd.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_wqd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_wqv(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wqv(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    _wqI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');if(!sessionStorage.__wq){sessionStorage.__wq=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
+    _wqON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(800); return true; }"""
+    _wqTILE="""async(re)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); document.querySelector('.mclay').click(); await W(900); [...document.querySelectorAll('.mcpan details.mcacc')].forEach(d=>d.open=true); await W(300);
+      const b=[...document.querySelectorAll('.mcpan .ltile b')].find(x=>new RegExp(re).test(x.textContent)); b&&b.closest('.ltile').click(); await W(300); const d=document.querySelector('.mcdim'); d&&d.click(); await W(4000); return !!b; }"""
+    _wqGO="""async(h)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), HR=3600000; AK.wxTop.now(); await W(300); const c=AK.wxTop.cur(), ax=AK.wxTop.axis(), n0=Math.floor(Date.now()/HR)*HR, i0=ax.st.findIndex(s=>s.ms===c.ms&&s.obs===c.obs), j=ax.st.findIndex(s=>!s.obs&&s.ms===n0+h*HR); if(j<0) return null; AK.wxTop.go(j-i0); await W(900);
+      const e=document.querySelector('div.wxtop'), s=AK.wxTop.series(), k=s?s.ms.indexOf(n0+h*HR):-1, fc=e.querySelector('.wtfc'), fr=fc?fc.getBoundingClientRect():null, n=q=>document.querySelectorAll(q).length;
+      return {l1:e.querySelector('.wtl1').textContent, fc:fc?fc.textContent:'', bub:e.querySelector('.wtbub').textContent, lim:e.querySelector('.wtlimst').hidden?'':e.querySelector('.wtlimst').textContent, st:e.querySelector('.wtstorm').hidden?'':e.querySelector('.wtstorm').textContent, stFs:parseFloat(getComputedStyle(e.querySelector('.wtstorm')).fontSize), stOut:Math.round(e.querySelector('.wtstorm').getBoundingClientRect().right-innerWidth), aria:e.querySelector('.wtzone').getAttribute('aria-valuetext')||'', desc:e.querySelector('.wtzone').getAttribute('aria-description')||'',
+        lv:k>=0?s.lv[k]:null, code:k>=0?s.code[k]:null, past:s?s.ms.every((m,i)=>m<n0+168*HR||s.lv[i]===-1):null, ahead:s?Math.round((s.ms[s.ms.length-1]-n0)/HR):null,
+        th:n('.rfcth'), thq:n('.rfcth.q'), thAbs:[...document.querySelectorAll('.rfcth')].filter(x=>getComputedStyle(x).position==='absolute').length, thQm:n('.rfcth b'), thSpan:(()=>{ const r=[...document.querySelectorAll('.rfcth')].map(x=>x.getBoundingClientRect()).filter(q=>q.top>0&&q.bottom<innerHeight&&q.left>0&&q.right<innerWidth); if(!r.length) return [0,0,0]; const ys=r.map(q=>q.top), xs=r.map(q=>q.left); return [r.length,+((Math.max(...ys)-Math.min(...ys))/innerHeight).toFixed(2),+((Math.max(...xs)-Math.min(...xs))/innerWidth).toFixed(2)]; })(), miss:k>=0&&s.miss?s.miss[k]:null, gk:k>=0?s.g[k]:null, gNull:s?s.g.filter(v=>v==null).length:null, n:s?s.ms.length:0, ok96:s?s.ms.filter((m,i)=>m<n0+96*HR&&s.lv[i]===0).length:null, v96:s?s.ms.filter((m,i)=>m>=n0+96*HR&&s.lv[i]>=0).length:null, dayOk:s&&k>=0?s.ms.filter((m,i)=>new Date(m).toDateString()===new Date(n0+h*HR).toDateString()&&s.lv[i]===0).length:null, cur:n('.mk.cur'), curq:n('.mk.cur.unc'), ovf:document.documentElement.scrollWidth-innerWidth, fcOut:fr?Math.round(fr.right-innerWidth):0, cardH:Math.round(e.getBoundingClientRect().height)}; }"""
+    _wq3={'nog':False,'now':False,'down':False}
+    def _wq3v(v,i,off):
+        vl=v.lower()
+        if _wq3['nog'] and 'gust' in vl: return None
+        if _wq3['now'] and 'wave' in vl: return None
+        return _wqv(v,i,off)
+    def _wq3resp(route):
+        if _wq3['down']: return route.abort()
+        q=dict(_wqu.parse_qsl(_wqu.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=_wqd.datetime.now(_wqd.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_wqd.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_wqd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_wq3v(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wq3v(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    _wq3PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test
+    _wpI="if(!sessionStorage.__wp){sessionStorage.__wp=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
+    _wpQ="""()=>{ const p=document.querySelector('.wxpill'), d=document.querySelector('.wxdep'), cr=AK.crossXY, top=document.querySelector('div.wxtop'); if(!p) return {none:true,top:!!(top&&!top.hidden)};
+      const R=p.getBoundingClientRect(), D=d.getBoundingClientRect(), mc=window.AlkyonCore.map().getContainer().getBoundingClientRect();
+      return {hid:p.hidden||getComputedStyle(p).display==='none',txt:p.textContent,cls:p.className,aria:p.getAttribute('aria-label')||'',l:R.left,r:R.right,b:R.bottom,cy:mc.top+cr.y,pe:getComputedStyle(p).pointerEvents,ovf:p.scrollWidth-p.clientWidth,
+        dep:d.hidden?'':d.textContent,dt:D.top,top:!!(top&&!top.hidden),vw:innerWidth}; }"""
+    _wpSEA="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=window.AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,m.getZoom(),{animate:false}); await W(1800); AK.wxPill._reset(); AK.wxPill.sync(); await W(900); return AK.landAt(AK.crossLL.lat,AK.crossLL.lng); }"
+    for _wqlg,_wqvw in (('el',390),('en',360)):
+        _wqT=(lambda a,bb: a) if _wqlg=='el' else (lambda a,bb: bb)
+        _wq3.update(nog=False,now=False,down=False)
+        # κλειστή ρύθμιση: τίποτα δεν αλλάζει
+        c=ctx(b,lang=_wqlg); c.add_init_script(_wqI); c.route('**/*open-meteo.com/**',_wq3resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wqvw!=390: pg.set_viewport_size({'width':_wqvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wqON); pg.wait_for_timeout(600); q0=pg.evaluate(_wpQ)
+        check('m-map-wxcard α (%s %d): ρύθμιση κλειστή (προεπιλογή) → καμία ετικέτα στον σταυρό, η πάνω κάρτα όπως ήταν'%(_wqlg,_wqvw), q0 and (q0.get('none') or q0.get('hid')) and q0['top'] and not pg._errs, [q0,pg._errs])
+        c.close()
+        c=ctx(b,lang=_wqlg); c.add_init_script(_wqI); c.add_init_script(_wpI); c.route('**/*open-meteo.com/**',_wq3resp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wqvw!=390: pg.set_viewport_size({'width':_wqvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wqON); ld=pg.evaluate(_wpSEA,[34.42,32.90])
+        _wqhd=pg.evaluate(_wq3PICK); pg.evaluate(_wqGO,_wqhd); pg.wait_for_timeout(500); qd=pg.evaluate(_wpQ)
+        pg.evaluate(_wqGO,30); pg.wait_for_timeout(500); qs=pg.evaluate(_wpQ)
+        pg.evaluate(_wqGO,-3); pg.wait_for_timeout(500); qp=pg.evaluate(_wpQ)
+        print('   ',_wqlg,_wqvw,json.dumps({'land':ld,'day':qd and [qd.get('txt'),qd.get('cls'),qd.get('dep'),round(qd.get('l',0)),round(qd.get('r',0))],'storm':qs and [qs.get('txt'),qs.get('cls')],'past':qp and [qp.get('txt'),qp.get('cls')]},ensure_ascii=False)[:900])
+        def _wpIn(q): return q and not q.get('none') and not q['hid'] and q['l']>=7 and q['r']<=q['vw']-7 and q['ovf']<=0 and q['b']<=q['cy']-8 and q['pe']=='none'
+        check('m-map-wxcard α (%s %d): ώρα μέρας μέσα στα όρια → σκούρα ετικέτα με ώρα, «✓», άνεμο και κύμα, ΧΩΡΙΣ ριπές· πάνω από τον σταυρό, μέσα στην οθόνη, δεν πιάνει αγγίγματα· βάθος «βάθος ≈ 42 m» κάτω από τον σταυρό· η πάνω κάρτα μένει'%(_wqlg,_wqvw),
+              ld!=1 and _wpIn(qd) and 'away ok' in qd['cls'] and '✓' in qd['txt'] and _wqT('ριπές','gusts') not in qd['txt'] and ' m' in qd['txt'] and qd['dep'].startswith(_wqT('βάθος ≈ 42','depth ≈ 42')) and qd['dt']>=qd['cy']+8 and qd['top'] and _wqT('μέσα στα όριά σου','within your limits') in qd['aria'] and not pg._errs, [ld,qd,pg._errs])
+        check('m-map-wxcard α (%s %d): ώρα με καταιγίδα → «✕ ⚡» κόκκινο, η ώρα μπροστά· ώρα που πέρασε → γκρι με «%s», καμία κρίση'%(_wqlg,_wqvw,_wqT('πέρασε','past')),
+              _wpIn(qs) and 'away bad' in qs['cls'] and '✕ ⚡' in qs['txt'] and _wpIn(qp) and _wqT('πέρασε','past') in qp['txt'] and 'away past' in qp['cls'] and '✓' not in qp['txt'] and '✕' not in qp['txt'] and '!' not in qp['txt'], [qs,qp])
+        ld2=pg.evaluate(_wpSEA,[34.95,33.00]); pg.evaluate(_wqGO,_wqhd); pg.wait_for_timeout(500); ql=pg.evaluate(_wpQ)
+        check('m-map-wxcard α (%s %d): σταυρός σε στεριά → η ετικέτα μένει με τον άνεμο, χωρίς κύμα και χωρίς βάθος'%(_wqlg,_wqvw), ld2==1 and ql and not ql.get('none') and not ql['hid'] and ' m' not in ql['txt'] and ('Bft' in ql['txt'] or 'kn' in ql['txt']) and ql['dep']=='', [ld2,ql])
         c.close()
     print('# m-tk-stock-c')
     # m-tk-stock-c1 (Εξοπλισμός, Dinos 22/12 22:20 «Ναι», brief v7): Αγορές με «Αγόρασα ›», «Χρειάζονται», ερώτηση «ήταν μία ή δύο;», ⋯ → καρτέλα, μεταφορά παλιάς λίστας
