@@ -1,5 +1,6 @@
 # Alkyon · m-wave-sat · δορυφορικές μετρήσεις ύψους κύματος γύρω από την Κύπρο (Copernicus Marine, WAVE_GLO_PHY_SWH_L3_NRT_014_001).
-# ΜΟΝΟ με το χέρι (Run workflow). Χρονοδιάγραμμα ΔΕΝ υπάρχει: μπαίνει αργότερα, με χωριστή έγκριση του Dinos.
+# Κάθε μέρα 06:23 UTC (08:23 Κύπρου, χειμώνα): write, 10 μέρες πίσω (m-wave-sat-cron · Dinos 22/12 04:26 «Ναι εγκρίνω όλα»).
+# Και με το χέρι (Run workflow):
 #   mode=probe (προεπιλογή): κατεβάζει, μετρά και βγάζει σύνοψη + δείγμα ως artifact. Δεν γράφει ΤΙΠΟΤΑ στο repo.
 #   mode=write: ενώνει τις τελευταίες μέρες στο κλαδί sat-wave-data (ένα κανονικό commit, ΠΟΤΕ force push).
 # Ο λογαριασμός Copernicus υπάρχει μόνο ως secrets και φτάνει μόνο στο ένα βήμα λήψης του job «fetch»,
@@ -8,6 +9,8 @@
 name: Sat wave sync (Copernicus)
 
 on:
+  schedule:
+    - cron: '23 6 * * *'     # μία φορά τη μέρα· τα inputs είναι κενά εδώ → write, 10 μέρες (βλ. env RUN_MODE)
   workflow_dispatch:
     inputs:
       mode:
@@ -20,6 +23,11 @@ on:
         default: "10"
 
 permissions: {}
+
+env:
+  # Στο χρονοδιάγραμμα δεν υπάρχουν inputs: πάντα write, 10 μέρες. Με το χέρι ισχύει ό,τι διάλεξες (προεπιλογή probe).
+  RUN_MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+  RUN_DAYS: ${{ github.event_name == 'schedule' && '10' || inputs.days }}
 
 concurrency:
   group: sat-wave-sync
@@ -48,7 +56,7 @@ jobs:
 
       - name: Το κλαδί sat-wave-data όπως είναι τώρα (μόνο στο write)
         id: base
-        if: inputs.mode == 'write'
+        if: github.event_name == 'schedule' || inputs.mode == 'write'
         run: |
           set -e
           URL="https://github.com/${GITHUB_REPOSITORY}.git"
@@ -68,8 +76,8 @@ jobs:
         env:
           COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
           COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
-          MODE: ${{ inputs.mode }}
-          DAYS: ${{ inputs.days }}
+          MODE: ${{ env.RUN_MODE }}
+          DAYS: ${{ env.RUN_DAYS }}
         run: |
           if [ -z "$COPERNICUSMARINE_SERVICE_USERNAME" ] || [ -z "$COPERNICUSMARINE_SERVICE_PASSWORD" ]; then
             echo "::error::Λείπουν τα secrets του Copernicus Marine"; exit 1
@@ -100,7 +108,7 @@ jobs:
           retention-days: 30
 
       - name: Τα αρχεία για το sat-wave-data (artifact, μόνο στο write)
-        if: inputs.mode == 'write'
+        if: github.event_name == 'schedule' || inputs.mode == 'write'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: sat-wave-data
@@ -115,7 +123,7 @@ jobs:
 
   publish:
     needs: fetch
-    if: inputs.mode == 'write' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'schedule' || inputs.mode == 'write') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -153,6 +161,8 @@ jobs:
           git config user.name "alkyon-bot"
           git config user.email "actions@users.noreply.github.com"
           git add -A
+          # Το state.json έχει την ώρα της εκτέλεσης, άρα κάθε επιτυχημένη εκτέλεση κάνει commit (και σε μέρα χωρίς πέρασμα):
+          # από αυτό βλέπει ο φύλακας ότι η λήψη ζει.
           if git diff --cached --quiet; then echo "::notice::Καμία αλλαγή"; exit 0; fi
           git commit -qm "Sat wave $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -q origin HEAD:refs/heads/sat-wave-data

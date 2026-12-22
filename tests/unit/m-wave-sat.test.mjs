@@ -195,9 +195,9 @@ print(json.dumps([n1,n2,tree,open(os.path.join(d,'1hz','2026','2026-12-01.csv'))
     'παλιό, δεν αγγίζεται', true, 0, ['bytes', 'dataset', 'file', 'outside', 'path', 'points', 'retrieved_utc', 'sat', 'src_end', 'src_prod', 'src_start']]);
 });
 
-test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμμα, χωρίς force push, μόνο από το main, προεπιλογή probe', () => {
+test('workflow: με το χέρι (προεπιλογή probe) ή από το ένα χρονοδιάγραμμα, χωρίς force push, μόνο από το main', () => {
   assert.match(WF.slice(WF.indexOf('\non:'), WF.indexOf('\npermissions:')), /workflow_dispatch:/);
-  assert.doesNotMatch(WFC, /schedule:|cron:|pull_request|workflow_run|^\s+push:/m);
+  assert.doesNotMatch(WFC, /pull_request|workflow_run|^\s+push:/m);
   assert.doesNotMatch(WFC, /push\s+(-[a-z]*f|--force)|--force|\+refs|\+HEAD/);
   assert.match(WF, /^permissions: \{\}$/m);
   assert.equal([...WF.matchAll(/github\.ref == 'refs\/heads\/main'/g)].length, 2);
@@ -214,7 +214,7 @@ test('workflow: ο λογαριασμός φτάνει μόνο σε ΕΝΑ βή
   assert.equal([...step.matchAll(/secrets\./g)].length, 2, 'και τα δύο secrets στο ίδιο βήμα, πουθενά αλλού');
   assert.doesNotMatch(step, /echo .*\$COPERNICUSMARINE|set -x/);
   assert.match(publish, /permissions:\n\s+contents: write/); assert.doesNotMatch(publish, /COPERNICUSMARINE/);
-  assert.match(publish, /if: inputs\.mode == 'write' && github\.ref == 'refs\/heads\/main'/);
+  assert.match(publish, /if: \(github\.event_name == 'schedule' \|\| inputs\.mode == 'write'\) && github\.ref == 'refs\/heads\/main'/);
   assert.match(WF, /copernicusmarine==\d+\.\d+\.\d+ netCDF4==\d+\.\d+\.\d+ numpy==\d+\.\d+\.\d+/);
   assert.doesNotMatch(WF, /python3 [^\n]*\$\{\{/, 'οι επιλογές περνούν ως μεταβλητές περιβάλλοντος, όχι μέσα στην εντολή');
 });
@@ -245,4 +245,27 @@ class CM:
 files,report,desc=S.fetch(CM(),['cmems_obs-wave_glo_phy-swh_nrt_s3a-l3_PT1S','cmems_obs-wave_glo_phy-swh_nrt_j3-l3_PT1S'],S.days_back(T('2026-12-21T00:00:00'),1),tempfile.mkdtemp(),T('2026-12-21T00:00:00'))
 print(json.dumps([[type(v['seconds']).__name__, v['error'], v['requested']] for v in report.values()]))`);
   assert.deepEqual(r, [['int', 'λίστα: RuntimeError', 0], ['int', null, 0]]);
+});
+
+test('m-wave-sat-cron: ένα χρονοδιάγραμμα τη μέρα (06:23 UTC) = write 10 ημερών· με το χέρι μένει ό,τι διάλεξες· κάθε επιτυχία αφήνει ίχνος', () => {
+  const ON = WFC.slice(WFC.indexOf('\non:'), WFC.indexOf('\npermissions:'));
+  assert.deepEqual([...ON.matchAll(/cron:\s*'([^']+)'/g)].map(m => m[1]), ['23 6 * * *']);
+  // στο schedule τα inputs είναι κενά: η λειτουργία και οι μέρες έρχονται από το είδος του γεγονότος
+  assert.match(WFC, /RUN_MODE: \$\{\{ github\.event_name == 'schedule' && 'write' \|\| inputs\.mode \}\}/);
+  assert.match(WFC, /RUN_DAYS: \$\{\{ github\.event_name == 'schedule' && '10' \|\| inputs\.days \}\}/);
+  assert.match(WFC, /MODE: \$\{\{ env\.RUN_MODE \}\}\s+DAYS: \$\{\{ env\.RUN_DAYS \}\}/);
+  // κανένα βήμα δεν κοιτά πια μόνο το inputs.mode (στο schedule θα ήταν κενό και το write θα πηδιόταν σιωπηλά)
+  const bare = [...WFC.matchAll(/^\s*if:.*$/gm)].map(m => m[0]).filter(l => /inputs\.mode/.test(l) && !/github\.event_name == 'schedule' \|\|/.test(l));
+  assert.deepEqual(bare, []);
+  assert.equal([...WFC.matchAll(/github\.event_name == 'schedule' \|\| inputs\.mode == 'write'/g)].length, 3);
+  assert.equal([...WF.matchAll(/github\.ref == 'refs\/heads\/main'/g)].length, 2);
+  // το state.json αλλάζει σε κάθε εκτέλεση (ώρα), άρα και μέρα χωρίς πέρασμα κάνει commit: από εκεί φαίνεται ότι η λήψη ζει
+  const r = py(`
+d=tempfile.mkdtemp(); days=[dt.date(2026,12,20)]
+S.write_data(d,[],days,T('2026-12-21T06:23:00')); a=json.load(open(os.path.join(d,'state.json')))
+S.write_data(d,[],days,T('2026-12-22T06:23:00')); b=json.load(open(os.path.join(d,'state.json')))
+print(json.dumps([a['last_run_utc'],b['last_run_utc'],b['day_files_changed'],S.CREDIT]))`);
+  assert.equal(r[0], '2026-12-21T06:23:00.000Z'); assert.equal(r[1], '2026-12-22T06:23:00.000Z'); assert.equal(r[2], 0);
+  // αναφορά πηγής όπως τη ζητά η άδεια για παράγωγο προϊόν
+  assert.equal(r[3], 'Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00179');
 });

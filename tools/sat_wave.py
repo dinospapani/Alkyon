@@ -28,7 +28,9 @@ import sys, os, re, io, csv, json, math, time, argparse, logging, urllib.parse, 
 
 PRODUCT = 'WAVE_GLO_PHY_SWH_L3_NRT_014_001'
 DOI = 'https://doi.org/10.48670/moi-00179'
-CREDIT = 'E.U. Copernicus Marine Service Information; ' + DOI
+# Άδεια Copernicus Marine, παράρτημα §2.4: για παράγωγο / επεξεργασμένο προϊόν (εδώ: κομμένο, στρογγυλοποιημένο, σε CSV)
+# η αναφορά είναι «Generated using E.U. Copernicus Marine Service Information; <DOI>».
+CREDIT = 'Generated using E.U. Copernicus Marine Service Information; ' + DOI
 BOX = (31.0, 33.5, 35.5, 36.5)            # W, S, E, N — ίδιο με το πλέγμα κύματος (m-wave-grid)
 WINDOW_H = 3                               # τα αρχεία είναι ανά 3 ώρες (00, 03 … 21 UTC)
 PASS_GAP_S = 60                            # κενό > 60″ στον ίδιο δορυφόρο = νέο πέρασμα
@@ -354,7 +356,7 @@ def summarize(rows_by_rate, files, days, report, extra):
 README = """# sat-wave-data
 
 Δορυφορικές μετρήσεις σημαντικού ύψους κύματος (και ανέμου) γύρω από την Κύπρο, κουτί 33.5–36.5 N × 31.0–35.5 E.
-Τις γράφει το workflow `sat-wave-sync` του Alkyon. Κομμένο αντίγραφο του προϊόντος: καμία διόρθωση, κανένα φίλτρο.
+Τις γράφει το workflow `sat-wave-sync` του Alkyon. Παράγωγο του προϊόντος: κομμένο στο κουτί και γραμμένο σε CSV, χωρίς διόρθωση και χωρίς φίλτρο.
 Οι αριθμοί είναι στρογγυλοποιημένοι: θέση 5 δεκαδικά, τιμές 3 δεκαδικά, χρόνος σε ms.
 
 **Source / Πηγή:** %s
