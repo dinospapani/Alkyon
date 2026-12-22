@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '0693806ddc6e';
+globalThis.__ALKYON_EDGE_BUILD = '3150f4ae9718';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1967,8 +1967,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     const link = mapLink(t.last_lat, t.last_lon);
     const text = safetyMsg('overdue', t, { link });
     const n = t.nochan ? 0 : await notify(c, text, t, true);   /* m-safety-srv-1: έξοδος «χωρίς αυτόματη ειδοποίηση» δεν δοκιμάζει καν */
-    /* m-safety-srv-1: ξεκλείδωμα ΜΟΝΟ αν η έξοδος είναι ακόμη ανοιχτή. Πριν: αν η εφαρμογή την έκλεινε (done) όσο διαρκούσε η αποστολή, το ξεκλείδωμα την ξανάνοιγε ως 'active'. */
-    if (!n) { await undoClaim(t, 'status=in.(active,alerted)&alerted_at=eq.' + encodeURIComponent(nowIso), { alerted_at: null, status: 'active' }, 'overdue', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
+    /* m-safety-srv-1: ξεκλείδωμα ΜΟΝΟ του δικού μας κλειδώματος (alerted_at = η ώρα ΑΥΤΗΣ της εκτέλεσης), για το ίδιο due_at, και μόνο αν η έξοδος είναι ακόμη ανοιχτή. Πριν: αν η εφαρμογή την έκλεινε (done) όσο διαρκούσε η αποστολή, το ξεκλείδωμα την ξανάνοιγε ως 'active'. */
+    if (!n) { await undoClaim(t, 'status=in.(active,alerted)&due_at=eq.' + encodeURIComponent(t.due_at) + '&alerted_at=eq.' + encodeURIComponent(nowIso), { alerted_at: null, status: 'active' }, 'overdue', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     // 1.14.13: και push στους φίλους του στην εφαρμογή (όπου κι αν βρίσκονται)
     if (webpush) try {
       const fr = ((await sb(`friends?owner=eq.${encodeURIComponent(t.user_id)}&select=viewer`)) || []).map(x => x.viewer).filter(v => v && v !== t.user_id);

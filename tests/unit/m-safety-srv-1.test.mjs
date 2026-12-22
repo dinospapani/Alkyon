@@ -154,6 +154,24 @@ test('κλείσιμο από την εφαρμογή ενώ τρέχει η α�
   assert.equal(w.st.rows[0].status, 'done', 'το ξεκλείδωμα ΔΕΝ ξανανοίγει έξοδο που έκλεισε η εφαρμογή');
 });
 
+test('παράταση από την εφαρμογή ΟΣΟ διαρκεί σιωπηλή επανάληψη: το ξεκλείδωμα δεν αγγίζει τη νέα προθεσμία· όταν περάσει κι αυτή, ειδοποίηση κανονικά χωρίς παλιές σημάνσεις', async () => {
+  const w = db([trip(90, { fail_at: iso(70), fail_due: iso(90), undeliv_at: iso(40) })], { tgFail: true });
+  const F0 = w.F; let moved = false; w.F = async (u, o) => { const r = await F0(u, o); if (!moved && String(u).includes('/sendMessage') && JSON.parse(o.body).chat_id === 42) { moved = true; w.st.rows[0].due_at = iso(-60); w.st.rows[0].status = 'active'; } return r; };
+  await go(w); const r = w.st.rows[0];
+  assert.ok(moved); assert.equal(r.due_at, iso(-60)); assert.equal(r.status, 'active'); assert.equal(r.alerted_at, null, 'η νέα προθεσμία είναι οπλισμένη');
+  assert.equal(w.st.tg.length, 0, 'κανένα μήνυμα για την παλιά προθεσμία');
+  r.due_at = iso(20); const w2 = db([Object.assign({}, r)]); await go(w2);
+  assert.equal(alerts(w2.st).length, 1); assert.equal(w2.st.rows[0].undeliv_at, null); assert.equal(w2.st.rows[0].fail_due, null);
+});
+
+test('δύο εκτελέσεις: η μία παραδίδει, η άλλη αποτυγχάνει αργότερα → το ξεκλείδωμα της δεύτερης δεν αναιρεί το «alerted» της πρώτης', async () => {
+  const w = db([trip(20)]); await go(w); const a1 = w.st.rows[0].alerted_at; assert.equal(w.st.rows[0].status, 'alerted');
+  const src = fs.readFileSync(path.join(ROOT, 'safety-job.mjs'), 'utf8');
+  assert.match(src, /undoClaim\(t, 'status=in\.\(active,alerted\)&due_at=eq\.' \+ encodeURIComponent\(t\.due_at\) \+ '&alerted_at=eq\.' \+ encodeURIComponent\(nowIso\)/);
+  const w2 = db([Object.assign({}, w.st.rows[0])], { tgFail: true }); await go(w2);
+  assert.equal(w2.st.rows[0].alerted_at, a1); assert.equal(w2.st.rows[0].status, 'alerted');
+});
+
 test('token: δεν εμφανίζεται ποτέ σε log, ούτε όταν το δίκτυο πετάει σφάλμα με το URL', async () => {
   const { maskTok } = await mod();
   assert.equal(maskTok('x https://api.telegram.org/bot' + TOK + '/sendMessage y'), 'x https://api.telegram.org/bot***/sendMessage y');
