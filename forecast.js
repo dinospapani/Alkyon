@@ -452,7 +452,7 @@ function seaToday(d,gd,nowLocal,lake,old){ if(!d||!d.hours||!old) return null; c
   let run=0; for(let hr=s;hr<=e;hr++){ if(by[hr]&&ok(by[hr])) run++; else break; }
   if(run<Math.min(gd.n,e-s+1)) return {ok:false};
   const hs=[]; for(let hr=s;hr<s+run;hr++) hs.push(by[hr]); const mx=k=>{ const v=hs.map(h=>h[k]).filter(x=>typeof x==='number'); return v.length?Math.max.apply(null,v):null; };
-  return {ok:true,win:{s,e:s+run-1,wind:mx('wind'),wave:mx('wave'),gust:mx('gust')}}; }
+  return {ok:true,cut:e-(s+run-1),win:{s,e:s+run-1,wind:mx('wind'),wave:mx('wave'),gust:mx('gust')}}; }
 /* m-notif-d2a (Γ): οι μέρες μιας πρόγνωσης με «Καλή θάλασσα», με τον ίδιο κανόνα των ειδοποιήσεων (για την προεπισκόπηση στην κάρτα) */
 function seaDays(fc,gd,lake){ const out=[]; if(fc&&fc.days) for(const d of fc.days){ const w=seaWindow(d,gd,fc.nowLocal,lake); if(w) out.push({date:d.date,win:w}); } return out; }
 function kmBetween(a,b){ const R=Math.PI/180, x=(b.lon-a.lon)*R*Math.cos((a.lat+b.lat)/2*R), y=(b.lat-a.lat)*R; return Math.sqrt(x*x+y*y)*6371; }
@@ -505,7 +505,7 @@ async function checkPlaces(cfg,fetchFn){
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
       let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)):[]; const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
       let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal,LAKE); if(w) sd.push({date:d.date,win:w,d}); }
-      if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){} }
+      if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){ /* έλεγχος ChatGPT 22/12 (P2): χωρίς στοιχεία συμφωνίας μοντέλων οι μακρινές μέρες «Καλής θάλασσας» δεν ανακοινώνονται τώρα (ξαναελέγχονται στον επόμενο έλεγχο)· το «Καλό ψάρεμα» μένει όπως ήταν */ sd=sd.filter(g=>g.date<far); } }
       for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en); }catch(e){} goods.push({type:'good',place:p,key,date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
       /* v31z538: για μέρες που σου προτάθηκαν ήδη: (α) «άλλαξε η πρόγνωση» αν πέσει κάτω από τα όρια ασφαλείας ή αρκετά κάτω από τον στόχο,
          (β) υπενθύμιση το προηγούμενο βράδυ (19:00–23:59 τοπική ώρα) με τα τελευταία στοιχεία. Μία φορά η καθεμία ανά μέρα. */
@@ -527,7 +527,7 @@ async function checkPlaces(cfg,fetchFn){
           const key=p.id+':sea:'+g.date; if(notified[key]) continue;
           if(notified[p.id+':'+g.date]||goods.some(x=>x.key===p.id+':'+g.date)){ notified[key]=1; continue; }
           /* m-notif-d2a (Η): η ίδια μέρα ανακοινώθηκε ήδη (σε προηγούμενο έλεγχο) για τοποθεσία έως SEA_NEAR_KM km → χωρίς νέο μήνυμα και χωρίς θέση στο φρένο· το διάστημα κρατιέται, ώστε υπενθύμιση και αλλαγές να ισχύουν και εδώ */
-          if(watched.some(q=>q.id!==p.id&&/^\d+-\d+$/.test(String(notified[q.id+':sea:'+g.date]||''))&&!notified[q.id+':seax:'+g.date]&&kmBetween(p,q)<=SEA_NEAR_KM)){ notified[key]=g.win.s+'-'+g.win.e; continue; }
+          if(watched.some(q=>q.id!==p.id&&/^\d+-\d+$/.test(String(notified[q.id+':sea:'+g.date]||''))&&!notified[q.id+':seanr:'+g.date]&&!notified[q.id+':seax:'+g.date]&&kmBetween(p,q)<=SEA_NEAR_KM)){ notified[key]=g.win.s+'-'+g.win.e; notified[p.id+':seanr:'+g.date]=1; /* έλεγχος ChatGPT 22/12 (P2): «σιωπηλή» τοποθεσία δεν γίνεται η ίδια αφετηρία για τρίτη πιο μακριά (όχι αλυσίδα Α→Β→Γ) */ continue; }
           seas.push({type:'sea',place:p,key,date:g.date,win:g.win,early:g.date>=d3,today:g.date===nowD,lim:Object.assign({},lims(),PL||{})}); }
         for(const d of fc.days){ const sk=p.id+':sea:'+d.date; if(!notified[sk]||d.date<nowD||notified[p.id+':'+d.date]) continue;
           /* m-notif-d2a: μέρα που την έβγαλες εσύ από τις ελεύθερες μετά την ανακοίνωση δεν είναι «άλλαξε η πρόγνωση»· απλώς δεν παρακολουθείται */
@@ -537,6 +537,8 @@ async function checkPlaces(cfg,fetchFn){
           if(d.date===nowD){ const o=/^(\d+)-(\d+)$/.exec(String(notified[sk])); if(!o||notified[xk]) continue;
             const st=seaToday(d,GD,fc.nowLocal,LAKE,{s:+o[1],e:+o[2]}); if(!st) continue;
             if(!st.ok){ seaX.push({type:'seax',place:p,key:xk,date:d.date,d,today:true}); continue; }
+            /* έλεγχος ChatGPT 22/12 (P1): το διάστημα ισχύει αλλά τελειώνει νωρίτερα από ό,τι ανακοινώθηκε (π.χ. 07–13 → ως τις 10, μετά πάνω από τα όρια) → «Άλλαξε η ώρα», πάντα, ανεξάρτητα από το πρωινό. Το νέο διάστημα γράφεται στην κατάσταση, άρα μία φορά ανά περικοπή. */
+            if(st.cut>=1){ seaMv.push({type:'seamv',place:p,key:sk,date:d.date,win:st.win,was:{s:+o[1],e:+o[2]}}); continue; }
             const ak=p.id+':seaam:'+d.date; if(AM&&nowH>=7&&nowH<=9&&!notified[ak]) seaAm.push({type:'seaam',place:p,key:ak,date:d.date,win:st.win});
             continue; }
           const w=seaWindow(d,GD,fc.nowLocal,LAKE);
@@ -651,7 +653,7 @@ async function checkPlaces(cfg,fetchFn){
     if(seas.length){ const one=seas.every(i=>i.place.id===seas[0].place.id), top=seas.slice(0,4), more=seas.length-top.length;
       msgs.push({kind:'good',key:seas.map(i=>i.key).sort().join('|').slice(0,180),place:seas.length===1?P(seas[0].place):null,t:seas[0].date,title:'🌊 '+t('Καλή θάλασσα','Good sea')+(one?' · '+seas[0].place.name:''),
         body:(one?'':seas[0].place.name+': ')+ln(seas[0])+(seas.length>1?' · +'+(seas.length-1):'')+'\n'+t('Πρόγνωση εντός των ορίων σου.','Forecast within your limits.'),
-        full:top.map(i=>i.place.name+': '+ln(i)).join('\n')+(more>0?'\n+'+more+t(' ακόμα',' more'):'')+'\n'+t('Μέσα στα όριά σου (','Within your limits (')+lt(seas[0].lim)+'). '+NOTE}); }
+        full:top.map(i=>i.place.name+': '+ln(i)).join('\n')+(more>0?'\n+'+more+t(' ακόμα',' more'):'')+'\n'+(top.every(i=>lt(i.lim)===lt(seas[0].lim))?t('Μέσα στα όριά σου (','Within your limits (')+lt(seas[0].lim)+'). ':t('Μέσα στα όρια κάθε τοποθεσίας. ','Within the limits of each place. '))+NOTE}); }
     /* m-notif-d2a (Η): αλλαγές, υπενθυμίσεις και πρωινά της ίδιας μέρας για πολλές τοποθεσίες = ΕΝΑ μήνυμα (μία τοποθεσία: ίδιο μήνυμα με το Δ1) */
     const byDate=a=>{ const o={}, out=[]; a.forEach(i=>{ if(!o[i.date]){ o[i.date]=[]; out.push(o[i.date]); } o[i.date].push(i); }); return out; };
     const jk=g=>g.length===1?null:g.map(i=>i.key).sort().join('|').slice(0,180), more=g=>g.length>1?' · +'+(g.length-1):'';

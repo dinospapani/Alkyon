@@ -47,7 +47,8 @@ test('Β: seaToday looks only at what is left of the announced spell', () => {
   const { PF } = at(NOW), gd = PF.goodCfg({ gd: { m: 'sea', hs: 0, he: 24, n: 3 } });
   const day = bad => ({ date: '2026-11-09', rise: 6.3, set: 16.8, hours: Array.from({ length: 24 }, (_, hr) => ({ hr, t: '2026-11-09T' + String(hr).padStart(2, '0') + ':00', safe: bad.indexOf(hr) < 0, wind: 5 + hr / 10, gust: 9, code: 1, wave: 0.2 })) });
   const old = { s: 6, e: 10 };
-  assert.deepEqual(plain(PF.seaToday(day([]), gd, '2026-11-09T07:20', false, old)).win, { s: 7, e: 10, wind: 6, wave: 0.2, gust: 9 });
+  assert.deepEqual(plain(PF.seaToday(day([]), gd, '2026-11-09T07:20', false, old)).win, { s: 7, e: 10, wind: 6, wave: 0.2, gust: 9 }); assert.equal(PF.seaToday(day([]), gd, '2026-11-09T07:20', false, old).cut, 0);
+  { const long = { s: 7, e: 13 }, r = PF.seaToday(day([10, 11, 12, 13]), gd, '2026-11-09T07:00', false, long); assert.equal(r.ok, true); assert.equal(r.cut, 4, 'fine until 10:00, then above the limits: the spell was cut by 4 hours'); assert.deepEqual([r.win.s, r.win.e], [7, 9]); }
   assert.equal(PF.seaToday(day([8]), gd, '2026-11-09T07:20', false, old).ok, false, 'an hour above the limits right after the start');
   assert.equal(PF.seaToday(day([]), gd, '2026-11-09T09:40', false, old).ok, true, 'two hours left of the spell and both are fine: time passing is not a change');
   assert.equal(PF.seaToday(day([10]), gd, '2026-11-09T09:40', false, old).ok, false);
@@ -118,7 +119,7 @@ test('Γ: the preview uses the same rule as the alerts (PF.seaDays), and the scr
     assert.deepEqual(pv, plain(want)); assert.ok(pv.length >= 1 && pv.every(x => x.win.e - x.win.s + 1 >= 3));
     assert.deepEqual(plain(S.PF.seaDays(fc, S.PF.goodCfg({ gd: { m: 'sea', n: 3, x: [pv[0].date] } }), false)).map(x => x.date), pv.slice(1).map(x => x.date), 'a day you are not free leaves the preview'); }
   const av = rd('v4/alerts-view.js');
-  assert.match(av, /PF\.getForecast\(p\.lat,p\.lon,undefined,\{days:7,sp:sp,prof:B\.prof\(\),limits:lim,local:false\}\)/); assert.match(av, /PF\.seaDays\(fc,GD,lake\)/); assert.match(av, /E\[d\.date\]&&E\[d\.date\]\.bad/, 'same model-agreement filter');
+  assert.match(av, /PF\.getForecast\(p\.lat,p\.lon,undefined,\{days:7,sp:sp,prof:B\.prof\(\),limits:lim,local:false\}\)/); assert.match(av, /PF\.seaDays\(fc,GD,lake\)/); assert.match(av, /d\.date>=far&&\(!E\|\|\(E\[d\.date\]&&E\[d\.date\]\.bad\)\)/, 'same model-agreement filter; unknown agreement keeps far days out');
   assert.match(av, /morning:mornV\(n\)/); assert.match(av, /p\.morning=mornV\(n\);/);
   assert.match(rd('v4/app.css'), /\.gdm \.gdmpv\{/);
 });
@@ -127,4 +128,41 @@ test('texts: never «ασφαλές» / “safe” in a good-sea message, Greek 
   const F = fakeMeteo(41), { r1, D } = await announced(F, [P1, PN]), all = [];
   for (const lang of ['el', 'en']) for (const [hhmm, extra] of [['07:30', { morning: 'morn' }], ['07:30', { limits: NONE }], ['12:00', {}]]) { const r = await at(local(D.date, hhmm)).PF.checkPlaces(base(Object.assign({ places: [P1, PN], notified: r1.notified, lang }, extra)), F); (r.msgs || []).forEach(m => all.push(m.title + ' ' + m.body + ' ' + m.full)); }
   assert.ok(all.length >= 4); for (const s of all) assert.ok(!/ασφαλ/i.test(s) && !/\bsafe/i.test(s), s);
+});
+
+// ---- έλεγχος ChatGPT 22/12/2026 (8,4 · push GO · merge NO-GO ώσπου να κλείσουν 2 P1) ----
+const holes = (F, kill) => async (url) => { const r = await F(url), j = await r.json(), u = new URL(String(url)); kill(j, u); return { ok: true, status: 200, json: async () => j, text: async () => JSON.stringify(j) }; };
+
+test('P1: today the announced spell still starts fine but ends earlier → «Άλλαξε η ώρα», always (also with the morning message off), once', async () => {
+  const F = fakeMeteo(41), { r1, D } = await announced(F); assert.ok(D && D.e - Math.max(D.s, 7) >= 4, 'a long enough spell: ' + JSON.stringify(D));
+  const cutAt = Math.max(D.s, 7) + 3;   // από αυτή την ώρα και μετά καταιγίδα (κωδικός 95 → εκτός ορίων)
+  const F2 = holes(F, (j, u) => { if (!u.hostname.startsWith('marine') && !u.searchParams.get('models')) j.hourly.time.forEach((t, i) => { if (t.slice(0, 10) === D.date && +t.slice(11, 13) >= cutAt) j.hourly.weather_code[i] = 95; }); });
+  const run = (hhmm, extra) => at(local(D.date, hhmm)).PF.checkPlaces(base(Object.assign({ notified: r1.notified }, extra || {})), F2);
+  const a = await run('07:10'), x = T(a, CHG).filter(m => m.t === D.date);
+  assert.equal(x.length, 1, 'default settings (no morning message): the cut is still announced');
+  assert.match(x[0].body, new RegExp('^Λάτσι: Άλλαξε η ώρα: τώρα 07:00–' + String(cutAt).padStart(2, '0') + ':00 \\(ήταν ')); assert.equal(T(a, AM).length, 0);
+  assert.equal(a.notified['p1:sea:' + D.date], '7-' + (cutAt - 1), 'the new spell is kept');
+  const b = await run('08:10', { notified: a.notified, morning: 'morn' }); assert.equal(T(b, CHG).filter(m => m.t === D.date).length, 0, 'once'); assert.equal(T(b, AM).length, 1, 'and the morning message then shows the shorter spell');
+  assert.match(T(b, AM)[0].body, new RegExp('^Σήμερα 08:00–' + String(cutAt).padStart(2, '0') + ':00'));
+});
+
+test('P1: «Όλη μέρα με φως» with real local time never starts before first light (the 04:00 in the review pictures is the browser test data, which is in UTC)', async () => {
+  let n = 0;
+  for (const seed of [41, 42, 43, 44]) { const S = at(NOW), F = fakeMeteo(seed), gd = S.PF.goodCfg({ gd: { m: 'sea', n: 2 } }), fc = await S.PF.getForecast(P1.lat, P1.lon, F, { days: 7, limits: LOOSE });
+    for (const d of fc.days) { const w = S.PF.seaWindow(d, gd, fc.nowLocal, false); if (!w) continue; n++;
+      assert.ok(S.AS.daylight({ rise: d.rise, set: d.set }, w.s) && S.AS.daylight({ rise: d.rise, set: d.set }, w.e), JSON.stringify([d.date, w, d.rise, d.set]));
+      assert.ok(w.s >= 5 && w.e <= 18, 'November in Cyprus: light roughly 06:15–16:45, got ' + w.s + '–' + w.e); } }
+  assert.ok(n >= 8);
+});
+
+test('P2: no chain A→B→C over 15 km; unknown model agreement holds far days back; different limits per place are not shown as one set', async () => {
+  const F = fakeMeteo(41), { r1, days } = await announced(F), PM = { id: 'pm', name: 'Μέση', lat: 34.78, lon: 33.04 }, PF2 = { id: 'pf', name: 'Μακριά', lat: 34.90, lon: 33.04 };   // P1→Μέση 13 km, Μέση→Μακριά 13 km, P1→Μακριά 27 km
+  const mid = await at(NOW).PF.checkPlaces(base({ places: [P1, PM], notified: r1.notified }), F); assert.equal(T(mid, NEWSEA).length, 0); assert.equal(mid.notified['pm:seanr:' + days[0].date], 1);
+  const far = await at(NOW).PF.checkPlaces(base({ places: [P1, PM, PF2], notified: mid.notified }), F); assert.equal(T(far, NEWSEA).length, 1, 'the place 27 km from the announced one gets its own message'); assert.match(T(far, NEWSEA)[0].title, /Μακριά/);
+  const noEns = holes(F, (j, u) => { if (u.searchParams.get('models')) throw new Error('ens down'); }), d2 = '2026-11-11';
+  const r = await at(NOW).PF.checkPlaces(base(), noEns), keys = Object.keys(r.notified).filter(k => /^p1:sea:/.test(k)).map(k => k.slice(7));
+  assert.ok(keys.every(k => k < d2), 'without model agreement nothing from the 3rd day on: ' + keys); assert.ok(Object.keys(r1.notified).some(k => /^p1:sea:/.test(k) && k.slice(7) >= d2), 'with it, far days are there');
+  const two = await at(NOW).PF.checkPlaces(base({ places: [P1, Object.assign({}, P2, { pl: { wind: 25, wave: 2, gust: 40 } })] }), F), m = T(two, NEWSEA)[0];
+  if (/Πάφος: /.test(m.full) && /Λάτσι: /.test(m.full)) { assert.match(m.full, /Μέσα στα όρια κάθε τοποθεσίας\. /); assert.doesNotMatch(m.full, /άνεμος ≤/); }
+  assert.match(T(r1, NEWSEA)[0].full, /Μέσα στα όριά σου \(άνεμος ≤ 30 kn/);
 });

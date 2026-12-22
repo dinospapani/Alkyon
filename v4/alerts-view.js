@@ -92,7 +92,7 @@ function limTxt(L){ var U=window.AlkyonUnits; return T('άνεμος ','wind ')+
 var PV={}, pvSeq=0;
 function pvBase(){ var L0=ls.get('alkyon-limits',null); try{ if(L0&&B.vessels&&B.vessels.blobLimits) L0=B.vessels.blobLimits(L0); }catch(e){} return Object.assign({},window.PF&&PF.lims?PF.lims():{},L0||{}); }
 function pvFc(p){ var lim=Object.assign({},pvBase(),p.pl||{}), sp=spCfg(), k=[p.lat,p.lon,JSON.stringify(lim),B.prof(),sp&&sp.n||''].join('|'), c=PV[k]; if(c&&Date.now()-c.t<10*60e3) return c.p;
-  var pr=PF.getForecast(p.lat,p.lon,undefined,{days:7,sp:sp,prof:B.prof(),limits:lim,local:false}).then(function(fc){ return PF.ensSpread(p.lat,p.lon,undefined,7).catch(function(){ return {}; }).then(function(E){ return {fc:fc,E:E||{}}; }); });
+  var pr=PF.getForecast(p.lat,p.lon,undefined,{days:7,sp:sp,prof:B.prof(),limits:lim,local:false}).then(function(fc){ return PF.ensSpread(p.lat,p.lon,undefined,7).catch(function(){ return null; }).then(function(E){ return {fc:fc,E:E}; }); }); /* E null = άγνωστη συμφωνία μοντέλων: οι μακρινές μέρες μένουν έξω, όπως στις ειδοποιήσεις */
   PV[k]={t:Date.now(),p:pr}; pr.catch(function(){ delete PV[k]; }); return pr; }
 function pvRun(pv){ var g=gdCfg(), my=++pvSeq; pv.hidden=g.m==='fish'; if(g.m==='fish'||!window.PF||!PF.seaDays) return;
   var head=h('b',{class:'gdmpvh',text:T('Προεπισκόπηση · οι επόμενες 7 μέρες','Preview · the next 7 days')}), pls=cfgPlaces().filter(function(p){ return p.watch!==false&&p.lat!=null; });
@@ -102,10 +102,10 @@ function pvRun(pv){ var g=gdCfg(), my=++pvSeq; pv.hidden=g.m==='fish'; if(g.m===
   Promise.all(pls.map(function(p){ return pvFc(p).then(function(r){ return {p:p,r:r}; },function(){ return {p:p,r:null}; }); })).then(function(a){ if(my!==pvSeq) return;
     var rows=[], bad=[], days={};
     a.forEach(function(x){ if(!x.r||!x.r.fc||!x.r.fc.nowLocal){ bad.push(x.p.name); return; } var fc=x.r.fc, E=x.r.E, t0=Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z'), far=new Date(t0+2*864e5).toISOString().slice(0,10), d3=new Date(t0+3*864e5).toISOString().slice(0,10);
-      PF.seaDays(fc,GD,lake).forEach(function(d){ if(d.date>=far&&E[d.date]&&E[d.date].bad) return; days[d.date]=1; rows.push({date:d.date,place:x.p.name,win:d.win,early:d.date>=d3}); }); });
+      PF.seaDays(fc,GD,lake).forEach(function(d){ if(d.date>=far&&(!E||(E[d.date]&&E[d.date].bad))) return; days[d.date]=1; rows.push({date:d.date,place:x.p.name,win:d.win,early:d.date>=d3}); }); });
     rows.sort(function(x,y){ return x.date<y.date?-1:x.date>y.date?1:x.win.s-y.win.s; });
     var N=Object.keys(days).length, kids=[head];
-    kids.push(h('p',{class:'gdmpvr',text:N?(N===1?T('Θα σε ειδοποιούσα για 1 μέρα.','I would alert you about 1 day.'):T('Θα σε ειδοποιούσα για '+N+' μέρες.','I would alert you about '+N+' days.')):(bad.length===a.length?T('Δεν ήρθε πρόγνωση. Δοκίμασε ξανά σε λίγο.','No forecast came through. Try again in a moment.'):T('Καμία μέρα μέσα στα όριά σου με αυτές τις ρυθμίσεις.','No day within your limits with these settings.'))}));
+    kids.push(h('p',{class:'gdmpvr',text:N?(N===1?T('1 μέρα ταιριάζει στις ρυθμίσεις σου.','1 day matches your settings.'):T(N+' μέρες ταιριάζουν στις ρυθμίσεις σου.',N+' days match your settings.')):(bad.length===a.length?T('Δεν ήρθε πρόγνωση. Δοκίμασε ξανά σε λίγο.','No forecast came through. Try again in a moment.'):T('Καμία μέρα μέσα στα όριά σου με αυτές τις ρυθμίσεις.','No day within your limits with these settings.'))}));
     if(rows.length){ var ul=h('ul',{class:'gdmpvl'}); rows.slice(0,6).forEach(function(r){ var dt=new Date(r.date+'T12:00:00Z');
         ul.append(h('li',null,h('b',{text:WD[dt.getUTCDay()]+' '+dt.getUTCDate()+'/'+(dt.getUTCMonth()+1)}),h('span',{text:B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00'}),h('span',{class:'gdmpvp',text:r.place+(r.early?' · '+T('πρώιμη εικόνα','early look'):'')}))); });
       kids.push(ul); if(rows.length>6) kids.push(h('small',{class:'gdmpvn',text:'+'+(rows.length-6)+T(' ακόμα',' more')})); }
