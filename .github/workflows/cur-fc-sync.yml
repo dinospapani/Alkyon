@@ -6,12 +6,26 @@
 #   Η σύνοψη και το probe.json γράφονται μετά από κάθε στάδιο και κάθε ανάγνωση: αν το job κοπεί, μένει ό,τι είχε βρεθεί.
 # Ο λογαριασμός Copernicus και το κλειδί Open-Meteo υπάρχουν μόνο ως secrets και φτάνουν μόνο στο ένα βήμα μέτρησης.
 # Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει βάση, εφαρμογή, vf-collect ή άλλο workflow.
-# Καθημερινή αποθήκευση προγνώσεων ΔΕΝ υπάρχει εδώ: θα έρθει σε χωριστό branch, με τους αριθμούς του probe και χωριστό «ναι».
+# m-cur-store βήμα 2 (Dinos 22/12/2026 20:05 «Ναι», μόνο κώδικας): δύο ακόμη λειτουργίες, ΠΑΝΤΑ με το χέρι, χωρίς χρονοδιάγραμμα.
+#   mode = dry  : κατεβάζει τις προγνώσεις (job «fetch») και ελέγχει τι ΘΑ ανέβαινε (job «check», χωρίς κανένα κλειδί). Δεν γράφει στον κάδο.
+#   Το job «publish» τρέχει μέσα στο Environment «r2-cur-write»: εκεί ο Dinos ορίζει υποχρεωτική έγκριση και κρατά τα κλειδιά του κάδου.
+#   mode = write: το ίδιο, και το «publish» ανεβάζει στον ιδιωτικό κάδο R2 alkyon-cur-fc. ΚΑΘΕ εκτέλεση write θέλει «ναι» του Dinos.
+#   Το «fetch» βλέπει ΜΟΝΟ Copernicus + Open-Meteo· το «publish» βλέπει ΜΟΝΟ το κλειδί του κάδου και ξεκινά από καθαρό checkout:
+#   ό,τι κατέβασε το «fetch» του έρχεται ως artifact (δεδομένα, όχι κώδικας) και ελέγχεται ξανά πριν ανέβει.
+#   Στον κάδο κάθε εγγραφή είναι «μόνο αν δεν υπάρχει»· το script δεν έχει κώδικα για σβήσιμο ή για εγγραφή πάνω σε υπάρχον.
 name: Current forecast probe (Copernicus + Open-Meteo)
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: "probe = μόνο μέτρηση · dry = λήψη + έλεγχος, δεν ανεβάζει · write = ανεβάζει στον κάδο (μόνο με «ναι» Dinos)"
+        type: choice
+        default: probe
+        options:
+          - probe
+          - dry
+          - write
       watch_min:
         description: "Πόσα λεπτά να παρακολουθεί πότε αλλάζουν οι τιμές (0 = καθόλου, ως 300)"
         default: "0"
@@ -30,7 +44,7 @@ concurrency:
 
 jobs:
   probe:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'probe'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
@@ -84,3 +98,119 @@ jobs:
             out/probe.json
           if-no-files-found: ignore
           retention-days: 30
+
+  fetch:
+    if: github.ref == 'refs/heads/main' && (inputs.mode == 'dry' || inputs.mode == 'write')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - name: Εργαλεία λήψης (καρφωμένες εκδόσεις)
+        run: pip install --quiet copernicusmarine==2.5.3 netCDF4==1.7.6 numpy==2.5.3
+
+      - name: Λήψη προγνώσεων (δεν ξέρει τον κάδο)
+        env:
+          COPERNICUSMARINE_SERVICE_USERNAME: ${{ secrets.COPERNICUSMARINE_SERVICE_USERNAME }}
+          COPERNICUSMARINE_SERVICE_PASSWORD: ${{ secrets.COPERNICUSMARINE_SERVICE_PASSWORD }}
+          OM_KEY: ${{ secrets.OM_KEY }}
+        run: |
+          if [ -z "$COPERNICUSMARINE_SERVICE_USERNAME" ] || [ -z "$COPERNICUSMARINE_SERVICE_PASSWORD" ]; then
+            echo "::error::Λείπουν τα secrets του Copernicus Marine"; exit 1
+          fi
+          if [ -z "$OM_KEY" ]; then
+            echo "::error::Λείπει το OM_KEY: χωρίς το εμπορικό κλειδί δεν καλούμε το Open-Meteo"; exit 1
+          fi
+          python3 tools/cur_store.py collect --stage stage
+
+      - name: Σύνοψη λήψης
+        if: always()
+        run: |
+          if [ -s stage/summary.md ]; then cat stage/summary.md >> "$GITHUB_STEP_SUMMARY"; else echo "Η λήψη δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Ό,τι κατέβηκε, για το επόμενο job (δεδομένα, όχι κώδικας)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: cur-fc-stage
+          path: stage/
+          if-no-files-found: error
+          retention-days: 1
+
+  check:
+    needs: fetch
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'dry'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: cur-fc-stage
+          path: stage
+
+      - name: Έλεγχος χωρίς ανέβασμα (dry · κανένα κλειδί, καμία σύνδεση με τον κάδο)
+        run: python3 tools/cur_store.py publish --stage stage --out pub --dry
+
+      - name: Σύνοψη ελέγχου
+        if: always()
+        run: |
+          if [ -s pub/publish.md ]; then cat pub/publish.md >> "$GITHUB_STEP_SUMMARY"; else echo "Ο έλεγχος δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+  publish:
+    needs: fetch
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'write'
+    environment: r2-cur-write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: cur-fc-stage
+          path: stage
+
+      - name: Εργαλείο κάδου (καρφωμένο με αποτυπώματα)
+        run: |
+          pip install --quiet --require-hashes --only-binary=:all: -r tools/cur-store-requirements.txt
+
+      - name: Ανέβασμα στον κάδο (μόνο αν δεν υπάρχει· βλέπει μόνο το κλειδί του κάδου)
+        env:
+          R2_CUR_ACCESS_KEY_ID: ${{ secrets.R2_CUR_ACCESS_KEY_ID }}
+          R2_CUR_SECRET_ACCESS_KEY: ${{ secrets.R2_CUR_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$R2_CUR_ACCESS_KEY_ID" ] || [ -z "$R2_CUR_SECRET_ACCESS_KEY" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Λείπουν τα secrets του κάδου (R2_CUR_ACCESS_KEY_ID, R2_CUR_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID)"; exit 1
+          fi
+          python3 tools/cur_store.py publish --stage stage --out pub
+
+      - name: Σύνοψη αποθήκευσης
+        if: always()
+        run: |
+          if [ -s pub/publish.md ]; then cat pub/publish.md >> "$GITHUB_STEP_SUMMARY"; else echo "Η αποθήκευση δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi

@@ -98,16 +98,16 @@ test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμ
   assert.match(WFC, /workflow_dispatch:/);
   assert.match(WFC, /^permissions: \{\}$/m);
   assert.doesNotMatch(WFC, /contents: write|id-token|packages: write|GITHUB_TOKEN/);
-  assert.equal((WFC.match(/contents: read/g) || []).length, 1);
-  assert.match(WFC, /if: github\.ref == 'refs\/heads\/main'/);
+  assert.equal((WFC.match(/contents: read/g) || []).length, 4);                    // m-cur-store 2: τρία jobs, όλα μόνο με ανάγνωση
+  assert.equal((WFC.match(/^    if: github\.ref == 'refs\/heads\/main' && /gm) || []).length, 4);
   assert.match(WFC, /persist-credentials: false/);
 });
 
 test('workflow: τα secrets φτάνουν μόνο στο βήμα της μέτρησης· τα inputs περνούν ως env και ελέγχονται· ενέργειες καρφωμένες σε SHA', () => {
-  assert.equal((WFC.match(/secrets\./g) || []).length, 3);
+  assert.equal((WFC.match(/secrets\./g) || []).length, 9);                           // m-cur-store 2: 3 μέτρηση + 3 λήψη + 3 κάδος (βλ. m-cur-store.test.mjs)
   const step = WFC.slice(WFC.indexOf('- name: Μέτρηση'), WFC.indexOf('- name: Σύνοψη'));
   assert.equal((step.match(/secrets\./g) || []).length, 3);
-  assert.doesNotMatch(WFC.slice(WFC.indexOf('run: |', WFC.indexOf('- name: Μέτρηση'))), /\$\{\{\s*inputs\./);
+  for (const run of WFC.split(/\n\s+run: /).slice(1)) assert.doesNotMatch(run.split(/\n      - /)[0], /\$\{\{\s*inputs\./);   // κανένα input μέσα σε εντολή κελύφους
   assert.match(step, /case "\$WATCH" in ''\|\*\[!0-9\]\*\)/); assert.match(step, /case "\$EVERY" in/); assert.match(step, /case "\$w" in om\|med\|smoc\|insitu\) ;; \*\) echo "::error::skip/);
   assert.match(step, /Λείπει το OM_KEY/);
   for (const u of WFC.match(/uses: \S+/g)) assert.match(u, /@[0-9a-f]{40}$/);
