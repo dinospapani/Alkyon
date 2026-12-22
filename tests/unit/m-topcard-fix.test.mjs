@@ -37,7 +37,7 @@ test('#9 σταθερή στήλη: θέση από το μέγιστο ύψος
 
 test('#12 «Τα όριά μου ⚙», ✓/!/✕ σε κάθε αλλαγή, αιτία με λόγια', () => {
   const X = R('v4/wxtop.js');
-  assert.match(X, /mk\('button','wtlimb',/); assert.match(X, /function limWhy\(s,i\)/); assert.match(X, /function okUntil\(lv,ms,SD\)/);
+  assert.match(X, /mk\('button','wtlimb',/); assert.match(X, /function limWhy\(s,i\)/); assert.match(X, /function okUntil\(lv,ms,SD,nw\)/);
   assert.match(X, /q\[0\]===2\?'✕':q\[0\]===1\?'!':'✓'/); /* m-wx-7days-2 (δηλωμένη): τα σύμβολα ζωγραφίζονται μετά τη διαγράμμιση */
   assert.match(X, /T\('Μέσα στα όριά σου ως ','Within your limits until '\)/);
   assert.match(X, /zone\.setAttribute\('aria-description'/);

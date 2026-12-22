@@ -1930,3 +1930,22 @@ body.has-endpend .app{padding-top:calc(var(--safe-t) + 10px + var(--endpend-h,72
 .gdmpls .gdmcoh{font:700 15px var(--font);color:var(--ink)}
 .gdmpls .gdmcoast .sub,.gdmpls .gdmcoast .note{margin:0}
 .gdmpls .gdmcoast .gdmcow{font-weight:650;color:var(--ink)}
+/* m-notif-ux1 (Dinos 22/12/2026): τοποθεσίες και όρια πρώτα· γραμμή ορίων σε όλο το πλάτος κάτω από κάθε τοποθεσία */
+.gdmpl.gdmpl2{flex-wrap:wrap;margin-bottom:8px}
+.gdmpl.gdmpl2 .gdmplb{flex:0 0 calc(100% - 58px);max-width:none;margin:-2px 0 0 58px;box-sizing:border-box;min-height:48px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;overflow:visible;color:var(--ink);font:650 14.5px var(--font);border-color:var(--line)}
+.gdmpl.gdmpl2 .gdmplb.on{border-color:var(--ink)}
+.gdmpl2 .gdmplt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gdmpl2 .gdmplt small{font:inherit}
+.gdmpl2 .gdmplt .gdmplo{font-weight:550;font-size:13.5px;color:var(--ink-2)}
+.gdmpl2 .gdmpla{flex:none;color:var(--accent);font-weight:750;white-space:nowrap}
+.gdmplc .gdmplh b{color:var(--ink);font-weight:700}
+.gdmplf{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.card.gdmplc .gdmplf .btn.sm{min-height:44px;height:auto;display:inline-flex;align-items:center}
+.alblk{margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--warn-bg,rgba(230,150,0,.12));display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.alblk b{font:700 15px var(--font);color:var(--ink)}.alblk p{margin:0;font-size:14px;line-height:1.4;color:var(--ink)}
+.wxalc .wxals{margin:2px 0 10px}
+.limcf .limcfr{display:flex;align-items:baseline;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.limcf .limcfr span{flex:1}.limcf .limcfr b{white-space:nowrap}.limcf .limcfr small{flex:none;min-width:104px;text-align:right;font-weight:650;color:var(--ink-2)}
+.limcf .limcfr.up small{color:var(--accent)}
+.limcf .sub{margin:12px 0}.limcf .acts{display:flex;gap:8px}.limcf .acts .btn{flex:1}
+
