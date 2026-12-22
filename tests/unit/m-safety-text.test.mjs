@@ -47,7 +47,7 @@ test('7 · παράταση: ώρα ειδοποίησης = νέα ώρα + π�
 test('5, 6 · εφαρμογή: ώρα αντί «σε λίγα λεπτά»· «χωρίς ψάρια» μόνο μετά το «Δεν έπιασα τίποτα»', () => {
   const s = fs.readFileSync(new URL('../../v4/trip.js', import.meta.url), 'utf8');
   assert.doesNotMatch(s, /ειδοποιείται σε λίγα λεπτά|is alerted within minutes/);
-  assert.match(s, /Date\.now\(\)<s\.due\+DUE_GRACE\?cap\(who\(s\)\)\+T\(' ειδοποιείται περίπου στις ',' is alerted at about '\)\+hm\(s\.due\+DUE_GRACE\)/);
+  assert.match(s, /Date\.now\(\)<dueFor\(s\)\+DUE_GRACE\?cap\(who\(s\)\)\+T\(' ειδοποιείται περίπου στις ',' is alerted at about '\)\+hm\(dueFor\(s\)\+DUE_GRACE\)/);
   assert.match(s, /lt\?\(!\(chanOk\(s\)&&s\.synced!==false\)\?T\('Η επαφή σου ΔΕΝ ειδοποιείται αυτόματα τώρα/, 'χωρίς κανάλι ή χωρίς server: το λέει καθαρά');
   assert.doesNotMatch(s, /ειδοποιείται τώρα\./);
   assert.doesNotMatch(s, /χωρίς ψάρια \(κρατήθηκε/);
