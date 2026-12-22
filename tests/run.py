@@ -10163,13 +10163,17 @@ with sync_playwright() as p:
           /* ChatGPT P1 γύρος 5: όλα σε άλλο κουτί (boxId ίδιο) και μετά Ποσότητα 4 στη φόρμα → 4, όχι 4+5 */
           K.move(G('L3'),'jig','troll',7); await W(50); AK.tackleEdit('L3'); await W(700); q=[...top().querySelectorAll('input[type=number]')].find(x=>x.closest('.fld')&&/Ποσότητα|Quantity/.test(x.closest('.fld').textContent)); q.value='4'; q.dispatchEvent(new Event('input',{bubbles:true}));
           [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); const nz2=x=>JSON.stringify(Object.fromEntries(Object.entries(x).filter(e=>e[1]))); o.allMv=[G('L3').qty,nz2(K.state(G('L3')).box),G('L3').boxId];
+          /* ChatGPT P1 γύρος 6: όλα στη Συρτή, μετά στη φόρμα κουτί Καλαμάρι + Ποσότητα 4 → μόνο Καλαμάρι 4 */
+          AK.store.save('tackle',Object.assign({},G('L2'))); K.move(G('L2'),'jig','troll',4); await W(50); AK.tackleEdit('L2'); await W(700); const fm=top(); const br=[...fm.querySelectorAll('button')].find(x=>/^(Κουτί|Box)/.test(x.textContent.trim())); o.br=!!br; br&&br.click(); await W(500); const s2=top(); const sq=[...s2.querySelectorAll('.lbxp')].find(x=>/Καλαμάρι|Squid/.test(x.textContent)); if(sq) sq.click(); else { const ni=s2.querySelector('input[type=text]'); ni.value='Καλαμάρι'; [...s2.querySelectorAll('button')].find(x=>/^\+/.test(x.textContent.trim())).click(); } await W(500);
+          q=[...top().querySelectorAll('input[type=number]')].find(x=>x.closest('.fld')&&/Ποσότητα|Quantity/.test(x.closest('.fld').textContent)); q.value='4'; q.dispatchEvent(new Event('input',{bubbles:true}));
+          [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); o.chg=[G('L2').qty,nz2(K.state(G('L2')).box),G('L2').boxId,G('L2').boxId!=='jig'&&nz2(K.state(G('L2')).box)===JSON.stringify({[G('L2').boxId]:4})];
           AK.tkMoreSheet(); await W(600); return o; }""")
         _skL1=pg.evaluate("()=>AK.store.get('tackle','L1')"); _skL1['qty']=11; pg.set_input_files('.sheet.on input[type=file]', files=[{'name':'t.json','mimeType':'application/json','buffer':json.dumps({'app':'alkyon','v':2,'tackle':[_skL1]}).encode()}]); pg.wait_for_timeout(1200)
         r['imp']=pg.evaluate("()=>[AK.store.get('tackle','L1').qty,AK.tkStock.state(AK.store.get('tackle','L1')).total,document.querySelector('.sheet.on [role=status]').textContent]")
         print('   ',_sklg,_skvw,json.dumps(r,ensure_ascii=False))
         check('m-tk-stock-b (%s %d): αντίγραφο της οθόνης δεν γράφει ποσότητα σε κομμάτι με γεγονότα (5)· χωρίς γεγονότα γράφει (7)'%(_sklg,_skvw), r['a']==[5,5] and r['put']==[5,'Jig 40 Pink X',5] and r['noev']==7, r)
         check('m-tk-stock-b (%s %d): αλλαγή κουτιού εκτός φόρμας → mv όλης της ποσότητας· Αναίρεση γυρίζει'%(_sklg,_skvw), r['mv'][0]==1 and r['mv'][1]=='{"troll":5}' and r['mv'][2]==5 and r['mvU']=='{"jig":5}', r)
-        check('m-tk-stock-b (%s %d): άδειο πεδίο = χωρίς μέτρηση· ξανά 4 → 4 (όχι διαφορά από τα παλιά γεγονότα)· όλα σε άλλο κουτί + Ποσότητα 4 → 4 σε εκείνο· εισαγωγή αρχείου (πραγματικό JSON) = μέτρηση'%(_sklg,_skvw), r['off']==[True,True] and r['on']==[4,4,4] and r['imp'][:2]==[11,11] and r['allMv']==[4,'{"troll":4}','jig'] and not pg._errs, [r,pg._errs])
+        check('m-tk-stock-b (%s %d): άδειο πεδίο = χωρίς μέτρηση· ξανά 4 → 4 (όχι διαφορά από τα παλιά γεγονότα)· όλα σε άλλο κουτί + Ποσότητα 4 → 4 σε εκείνο· εισαγωγή αρχείου (πραγματικό JSON) = μέτρηση'%(_sklg,_skvw), r['off']==[True,True] and r['on']==[4,4,4] and r['imp'][:2]==[11,11] and r['allMv']==[4,'{"troll":4}','jig'] and r['chg'][0]==4 and r['chg'][3] is True and not pg._errs, [r,pg._errs])
         c.close()
     b.close()
 
