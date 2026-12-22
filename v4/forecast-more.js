@@ -76,7 +76,7 @@ B.fcAdv=function(page,fc,ctx){
   /* πότε και πού για ένα είδος */
   /* m-fc-fix3 A1 (Dinos 17/12 05:15, επιλογή Α): το «Πότε και πού» έχει δικό του κλειδί — δεν αλλάζει το είδος όλης της Πρόγνωσης (αυτό το κάνουν μόνο τα chips πάνω) */
   var key=B.ls.get('alkyon-ww-sp',null); if(key==null) key=B.ls.get('alkyon-advsp','')||'';
-  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast.'));
+  var c2=card(T('Πότε και πού','When and where'),T('Διάλεξε είδος για να δεις τις καλύτερες ώρες, τα βάθη και τα σημεία σου. Δεν αλλάζει το είδος της υπόλοιπης Πρόγνωσης, εκτός αν πατήσεις μια μέρα: τότε ανοίγει η μέρα με αυτό το είδος.','Choose a species to see its best times, depths and your spots. It does not change the species of the rest of the Forecast, unless you tap a day: the day then opens with this species.'));
   var opts=A().speciesList(D), ss=h('select',{class:'select','aria-label':T('Είδος','Species')},h('option',{value:'',text:T('Όλα τα είδη','All species')}));
   opts.forEach(function(o){ ss.append(h('option',{value:o.v,text:o.t+(o.n?' ('+o.n+')':'')})); });
   if(key&&!opts.some(function(o){ return o.v===key; })) key=''; /* m-fc-spchip #3: παλιό κλειδί είδους που δεν υπάρχει πια (άλλαξε η ομαδοποίηση) */
@@ -97,7 +97,9 @@ B.fcAdv=function(page,fc,ctx){
     else if(R.days.length){ c2.append(h('h3',{class:'h3',text:T('Καλύτερες ώρες αυτή την εβδομάδα','Best times this week')}));
       c2.append(h('p',{class:'sub wwidx',style:{margin:'-4px 0 6px'},text:isKb?T('Δείκτης για ','Score for ')+R.name+'.':T('Γενικός Δείκτης (όλα τα ψάρια): δεν υπάρχει Δείκτης ειδικά για αυτό το είδος.','General score (all fish): there is no score specific to this species.')}));
       var l2=h('div',{class:'mini-list'});
-      R.days.forEach(function(r){ l2.append(h('button',{type:'button',class:'mrow',onclick:function(){ ctx.open(r.date,r.win?r.win.s:null); }},h('span',{text:B.dayName(r.date,ctx.today)}),h('b',{text:r.win?B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00':''}),h('i',{class:'sc',text:String(r.best)}))); });
+      /* πάτημα σε μέρα → ανοίγει η μέρα στην Πρόγνωση ΜΕ ΤΟ ΙΔΙΟ είδος (ChatGPT 22/12, P1: αλλιώς η μέρα άνοιγε με άλλον Δείκτη και άλλες ώρες) */
+      var go=function(r){ return function(){ var ch=want!==curSp; if(ch) B.ls.set('alkyon-advsp',want); ctx.open(r.date,r.win?r.win.s:null); if(ch&&ctx.reload) ctx.reload(); }; };
+      R.days.forEach(function(r){ l2.append(h('button',{type:'button',class:'mrow',onclick:go(r)},h('span',{text:B.dayName(r.date,ctx.today)}),h('b',{text:r.win?B.pad(r.win.s)+':00–'+B.pad((r.win.e+1)%24)+':00':''}),h('i',{class:'sc',text:String(r.best)}))); });
       c2.append(l2); }
     if(R.works.length){ c2.append(h('h3',{class:'h3',text:T('Οι συνθήκες που σου δουλεύουν','Conditions that work for you')}),h('p',{class:'p',text:R.works.join(', ')+'.'})); }
     if(R.depth) c2.append(h('h3',{class:'h3',text:T('Βάθη όπου το πιάνεις','Depths where you catch it')}),h('p',{class:'p',text:R.depth.lo+'–'+R.depth.hi+' m, '+T('συνήθως ','typically ')+R.depth.md+' m ('+fishTxt(R.depth.n,0)+').'}));

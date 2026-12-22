@@ -12,22 +12,22 @@ function windCls(w){ return w==null?null:w<8?0:w<=14?1:2; }
    Πριν: υποσυμβολοσειρά σε όνομα + λατινικό («European flying squid» → Καλαμάρι, κάθε «… grouper» → Ροφός, Λαγοκέφαλος → Κέφαλος), και άλλαζε με τη γλώσσα της εγγραφής.
    Τώρα: (1) εγγραφή με λατινικό → ΜΟΝΟ ακριβές λατινικό· (2) χωρίς λατινικό → ακριβές πλήρες όνομα: πρώτα τα ονόματα ΕΛ/EN του ίδιου του SPKB,
    μετά του καταλόγου ειδών (SPECIES_DB) όταν το όνομα δείχνει σε ΕΝΑ μόνο είδος· (3) αμφίβολο ή άγνωστο → καμία αντιστοίχιση (μένει δικό του είδος).
+   Καμία εξαίρεση για «ίδιο κοινό όνομα» (έλεγχος ChatGPT 22/12, P1): το «Σκουμπρί» του καταλόγου (S. scombrus) ΔΕΝ είναι το Σκουμπρί του SPKB (S. colias)·
+   φαίνεται ως δικό του είδος με το λατινικό δίπλα («Σκουμπρί · Scomber scombrus»), για να ξεχωρίζουν τα δύο.
    Είδη εκτός SPKB ομαδοποιούνται με το λατινικό τους, ώστε «Στήρα» και «Goldblotch grouper» να είναι ένα είδος. */
 function nk(s){ return norm(s).replace(/ς/g,'σ').replace(/\s*\(.*$/,'').replace(/[^a-z0-9α-ω]+/g,' ').trim(); }
 var KBL={}, KBN={}, NML={}, DBL={};
 KB.forEach(function(e){ KBL[nk(e.l)]=e; });
 KB.forEach(function(e){ [e.n,e.en].forEach(function(x){ var k=nk(x); if(k) KBN[k]=(KBN[k]&&KBN[k]!==e)?false:e; }); });
-(window.SPECIES_DB||[]).forEach(function(r){ if(!r||!r[2]) return; var l=nk(r[2]), el=r[0]?String(r[0]).split('/')[0].trim():''; if(!DBL[l]) DBL[l]={el:el,en:r[1]||''};
+(window.SPECIES_DB||[]).forEach(function(r){ if(!r||!r[2]) return; var l=nk(r[2]), el=r[0]?String(r[0]).split('/')[0].trim():''; if(!DBL[l]) DBL[l]={el:el,en:r[1]||'',la:String(r[2])};
   (r[0]?[r[0]].concat(String(r[0]).split('/')):[]).concat(r[1]?[r[1]]:[]).forEach(function(x){ var k=nk(x); if(k) NML[k]=(NML[k]!==undefined&&NML[k]!==l)?false:l; }); });
 /* {e: εγγραφή SPKB ή null, key: κλειδί ομάδας, name: όνομα για την οθόνη} */
 function spId(name,latin){ var l=nk(latin), k=nk(name), e=null;
   if(l) e=KBL[l]||null; else { e=KBN[k]||null; if(!e&&NML[k]){ l=NML[k]; e=KBL[l]||null; } }
-  /* ίδιο κοινό όνομα με είδος του SPKB αλλά αδελφό λατινικό (κατάλογος: «Σκουμπρί» = S. scombrus, «Σαφρίδι» = T. trachurus, «Σκορπίνα» = S. scrofa, «Lionfish» = P. volitans):
-     ο ψαράς το λέει με το ίδιο όνομα που δείχνει η Πρόγνωση → μένει σε εκείνο το είδος (όπως πριν), αλλιώς θα φαίνονταν δύο «Σκουμπρί» */
-  if(!e&&l) String(name||'').split('/').forEach(function(x){ var c=KBN[nk(x)]; if(c&&!e) e=c; });
   if(e) return {e:e,key:e.n,name:e.n};
   var d=l?DBL[l]:null, raw=String(name||'').replace(/\s*\(.*$/,'');
-  return {e:null,key:l||k,name:d?((EN?d.en:d.el)||d.el||d.en||raw):raw}; }
+  var nm=d?((EN?d.en:d.el)||d.el||d.en||raw):raw; if(l&&KBN[nk(nm)]) nm+=' · '+(d?d.la:String(latin).trim()); /* ίδιο όνομα με είδος του SPKB → το λατινικό δίπλα */
+  return {e:null,key:l||k,name:nm}; }
 function kbOf(name,latin){ return spId(name,latin).e; }
 B.advSpId=spId; /* για τα tests */
 /* βάρος μιας καταγραφής σε ένα επίπεδο φωτός/σελήνης: με παράθυρο ωρών μοιράζεται στα κομμάτια του (άθροισμα 1), αλλιώς 1 */

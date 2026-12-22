@@ -706,7 +706,8 @@ function spChips(){ var cur=ls.get('alkyon-advsp',''), l=spChipList(), lake=B.pr
    Μόνο στη μνήμη, 1 ώρα· 2 κλήσεις καιρού ανά είδος και τόπο. Επιστρέφει {fc} ή {loading:true} (και καλεί cb όταν τελειώσει) ή {err:true}. */
 var wwC=null, wwBusy=null, wwErr=null;
 B.fcForSp=function(name,cb){ var p=st.place||current(); name=name||''; if(!p||p.lat==null) return {err:true};
-  var k=p.id+'|'+(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4)+'|'+name+'|'+B.prof();
+  /* κλειδί μνήμης: τόπος, είδος, τρόπος ψαρέματος, ΟΡΙΑ (και νύχτας) και η φόρτωση της Πρόγνωσης (st.t): αλλαγή σε οποιοδήποτε → νέος υπολογισμός, ποτέ παλιό αποτέλεσμα */
+  var L=LIM(), k=[p.id,(+p.lat).toFixed(4)+','+(+p.lon).toFixed(4),name,B.prof(),L.wind,L.gust,L.wave,B.nightStrict&&B.nightStrict()?1:0,st.t||0].join('|');
   /* ίδια πύλη θάλασσας με την Πρόγνωση (τοπικό κύμα, όρια νύχτας): ώρα που η Πρόγνωση δείχνει εκτός ορίων δεν προτείνεται ούτε εδώ */
   if(wwC&&wwC.k===k&&Date.now()-wwC.t<3600e3){ try{ wvGate(wwC.fc); }catch(e){} return {fc:wwC.fc}; }
   if(wwErr&&wwErr.k===k&&Date.now()-wwErr.t<60000) return {err:true};
