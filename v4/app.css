@@ -1965,3 +1965,5 @@ body.has-endpend .app{padding-top:calc(var(--safe-t) + 10px + var(--endpend-h,72
 .gdmpls input[type=range]{min-height:44px}
 .gdmpl2 .tg .gdmpld{display:block;font:550 13px var(--font);color:var(--ink-2)}
 
+.gdmpls .gdmcoast .limh b{white-space:nowrap;flex:none}
+.gdmpls .gdmcoast .limh span{min-width:0}
