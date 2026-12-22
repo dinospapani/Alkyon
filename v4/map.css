@@ -1986,9 +1986,10 @@ body.lefty .fishbtns.fopp{left:auto;right:12px}
 /* m-wx-7days-2: αβεβαιότητα πρόγνωσης στον Χάρτη (βροχή / καταιγίδα από τη μέρα 3, ρεύματα από τη μέρα 4, «⚡?» μετά τη μέρα 4) */
 .wxtop .wtunc{font:700 12px var(--font);padding:0 6px;border-radius:8px;border:1px dashed currentColor;opacity:.85;white-space:nowrap}
 .wxtop .wtth.q{font-weight:700;color:inherit;padding:0 6px;border-radius:8px;border:1px dashed currentColor}
-.wxtop .wtlimst.q{color:var(--wt-ink)}
+.wxtop .wtstorm{margin:3px 12px 0;padding:3px 8px;border-radius:8px;font:700 13px/1.3 var(--font);color:#1b1300;background:var(--wt-warn,var(--gate-warn,#F5C542))}
+.wxtop .wtstorm[hidden],.wxtop.col .wtstorm{display:none}
 .rfcth.q svg{opacity:.55;stroke-dasharray:3 2}
 .rfcth.q{position:relative}
 .rfcth.q b{position:absolute;right:-5px;top:-4px;font:900 12px/1 var(--font);color:#fff;text-shadow:0 1px 2px #000,0 0 3px rgba(0,0,0,.8)}
 .mk.cur.unc i svg{stroke-dasharray:4 3;opacity:.8}
-.wxtop .wtfc .wtind{letter-spacing:0;font-weight:700}
+.wxtop .wtfc .wtind{font-weight:800;font-size:13px}

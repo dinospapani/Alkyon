@@ -390,7 +390,7 @@ function rfcShow(i){ var D=rfc.data; if(!D||!map) return; rfc.i=i=Math.max(0,Mat
   if(rfc.bar){ var d=new Date(D.t[i]), dn=EN?['Sun','Mon','Tue','Wed','Thu','Fri','Sat']:['Κυρ','Δευ','Τρί','Τετ','Πέμ','Παρ','Σάβ'], c=crossLLNow()||map.getCenter(), v=rfcAt(i,c.lat,c.lng), cq=Math.round((c.lat-D.s)/(D.n-D.s)*(RFN-1))*RFN+Math.round((c.lng-D.w)/(D.e-D.w)*(RFN-1));
     rfc.bar.classList.toggle('sync',rfcWind()); /* 1.14.64: με τον άνεμο ανοιχτό η ώρα ακολουθεί τη μπάρα του ανέμου */
     rfc.bar.querySelector('b').textContent=dn[d.getDay()]+' '+B.pad(d.getHours())+':00';
-    rfc.bar.querySelector('small').textContent=(v==null?'':T('στο κέντρο: ','at the centre: ')+(rfc.kind==='cloud'?Math.round(v)+'%':(v<0.05?T('χωρίς βροχή','no rain'):B.num(v,1)+' mm/'+T('3ώρο','3 h'))+(th[cq]>=95?(UQ.stormDay?T(' · ⚡? πιθανή καταιγίδα',' · ⚡? possible thunder'):T(' · καταιγίδα',' · thunder')):'')+(rfc.kind!=='cloud'&&UQ.rain?T(' · λιγότερο βέβαιο',' · less certain'):'')))+(rfc.busy?(v==null?'':' · ')+T('φόρτωση…','loading…'):'');
+    rfc.bar.querySelector('small').textContent=(v==null?'':T('στο κέντρο: ','at the centre: ')+(rfc.kind==='cloud'?Math.round(v)+'%':(v<0.05?T('χωρίς βροχή','no rain'):B.num(v,1)+' mm/'+T('3ώρο','3 h'))+(th[cq]>=95?(UQ.stormDay?T(' · ⚡? πιθανή καταιγίδα',' · ⚡? possible thunder'):T(' · καταιγίδα',' · thunder')):'')+(rfc.kind!=='cloud'&&UQ.rain?T(' · λιγότερο βέβαιη',' · less certain'):'')))+(rfc.busy?(v==null?'':' · ')+T('φόρτωση…','loading…'):'');
     var r=rfc.bar.querySelector('input'); if(r) r.value=String(i); } }
 function rfcIdxOf(ms){ var D=rfc.data, k=0; if(!D) return 0; D.t.forEach(function(t,j){ if(t<=ms) k=j; }); return k; }
 function rfcBarMake(){ var D=rfc.data, W0=window.AlkyonWindMap, wh=rfcWind()&&W0.hour&&W0.hour(), i0=tlClean()&&tl.ms!=null?rfcIdxOf(tl.ms):rfcIdxOf(wh?Date.parse(wh+(/Z$/.test(wh)?'':':00Z')):Date.now()), cl=rfc.kind==='cloud';
@@ -828,7 +828,7 @@ function curRender(){ if(!map||!cfg.cur) return 0; if(ov.cur) map.removeLayer(ov
       a.forEach(function(q,qi){ var c=curEff(q); if(!c||c.ocean_current_velocity==null||c.ocean_current_direction==null) return; var kn=c.ocean_current_velocity/1.852; if(kn<0.05) return; n++;
         /* το βέλος στο σημείο της θάλασσας που ζητήθηκε, όχι στο κέντρο του κελιού του μοντέλου (~8 km, μπορεί να πέφτει στη στεριά) */
         var cls=kn>=1?'strong':kn>=0.4?'mid':'weak';
-        L.marker([q.latitude,q.longitude],{interactive:false,keyboard:false,icon:L.divIcon({className:'mk cur '+cls+(cu4?' unc':''),iconSize:null,html:'<div class="cw"><i style="transform:rotate('+Math.round(c.ocean_current_direction)+'deg)"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 10l6-6 6 6"/></svg></i><b>'+B.num(kn,kn<1?1:0)+'<small> kn'+(cu4?' ?':'')+'</small></b></div>'})}).addTo(ov.cur); });
+        L.marker([q.latitude,q.longitude],{interactive:false,keyboard:false,icon:L.divIcon({className:'mk cur '+cls+(cu4?' unc':''),iconSize:null,html:'<div class="cw"><i style="transform:rotate('+Math.round(c.ocean_current_direction)+'deg)"><svg viewBox="0 0 24 24"><path d="M12 20V5M6 10l6-6 6 6"/></svg></i><b>'+(cu4?'≈ ':'')+B.num(kn,kn<1?1:0)+'<small> kn</small></b></div>'})}).addTo(ov.cur); });
       try{ window.dispatchEvent(new Event('alkyon-curs')); }catch(e){}
   return n; }
 var curHrT=null; window.addEventListener('alkyon-windhour',function(){ if(!cfg.cur||!curData.length) return; clearTimeout(curHrT); curHrT=setTimeout(curRender,60); });
