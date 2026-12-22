@@ -72,3 +72,9 @@ test('ChatGPT P1 (β): οι υπενθυμίσεις γράφουν απόλυτ
   assert.ok(TR.includes('function dueClear(ln){') && TR.includes('DUE_IDS.indexOf(+n.id)>=0'));
   assert.ok(TR.includes("var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q));") && TR.includes('z.synced===false'));
 });
+test('γ: μόνιμη ένδειξη όσο ο server δεν ξέρει το τέλος· ξαναδοκιμάζει κάθε λεπτό· σβήνει μόνο όταν δεν εκκρεμεί τίποτα', () => {
+  assert.ok(TR.includes("function endPending(){ var s=load(); if(!Cl()) return 0; var a=(s.id&&!s.active&&s.synced===false&&s.onSrv&&!(s.noAlert&&!s.sosAt))?1:0; return a+((ls.get(PEND,[])||[]).length?1:0); }"));
+  assert.ok(TR.includes("if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000);"));
+  assert.ok(TR.includes("setTimeout(endPaint,1200);"), 'και μετά από επανεκκίνηση');
+  assert.ok(TR.includes("setTimeout(pendFlush,8000); setTimeout(endPaint,9500);"));
+});

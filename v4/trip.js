@@ -284,7 +284,20 @@ function pendFlush(){ var cl=Cl(), a=ls.get(PEND,[])||[]; if(!cl||!a.length||nav
   return Promise.all(a.map(function(id){ return cl.rest('safety_trips?id=eq.'+encodeURIComponent(id)+'&status=eq.active',{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:'done',done_sent:true})})
     .then(function(r){ if(r&&r.ok===false) return null; return id; }).catch(function(){ return null; }); }))
     .then(function(ok){ var left=(ls.get(PEND,[])||[]).filter(function(id){ return ok.indexOf(id)<0; }); ls.set(PEND,left); }); }
-function retryEnd(){ try{ var s=load(); if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) pushTrip(); pendFlush(); }catch(e){} }
+function retryEnd(){ try{ var s=load(), p=[]; if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) p.push(pushTrip()); p.push(pendFlush()); return Promise.all(p).then(endPaint,endPaint); }catch(e){ return Promise.resolve(); } }
+/* m-safety-1 γ (22/12/2026, ChatGPT P2 + συμβάν trip-mxvdp8od): όσο ο server δεν έχει μάθει ότι μια έξοδος τελείωσε, μένει ΜΟΝΙΜΗ ένδειξη (και μετά από επανεκκίνηση),
+   όχι μόνο ένα μήνυμα 12″. Δύο περιπτώσεις: η τελευταία έξοδος τελείωσε στο κινητό αλλά όχι στον server (synced===false, ο server την ήξερε), ή παλιότερη έξοδος στην ουρά PEND. */
+function endPending(){ var s=load(); if(!Cl()) return 0; var a=(s.id&&!s.active&&s.synced===false&&s.onSrv&&!(s.noAlert&&!s.sosAt))?1:0; return a+((ls.get(PEND,[])||[]).length?1:0); }
+var endEl=null, endTm=null, endBusy=false;
+function endPaint(){ try{ var n=endPending();
+  if(!n){ if(endEl){ endEl.remove(); endEl=null; } if(endTm){ clearInterval(endTm); endTm=null; } document.body.classList.remove('has-endpend'); return; }
+  if(!endEl){ var bt=h('button',{type:'button',class:'endpb',text:T('Δοκίμασε ξανά','Try again'),onclick:function(){ if(endBusy) return; endBusy=true; bt.textContent=T('Στέλνω…','Sending…');
+        Promise.resolve(retryEnd()).then(function(){ endBusy=false; if(endEl){ bt.textContent=T('Δοκίμασε ξανά','Try again'); if(endPending()) B.toast(navigator.onLine===false?T('Χωρίς σύνδεση. Θα σταλεί μόνο του μόλις βρεις σήμα.','No connection. It will be sent automatically once you have signal.'):T('Δεν έφτασε ακόμη στον server. Ξαναδοκιμάζω κάθε λεπτό.','It has not reached the server yet. Retrying every minute.'),5000); } else B.toast(T('✓ Ο server έμαθε ότι γύρισες.','✓ The server knows you are back.'),4000); }); }});
+      endEl=h('div',{class:'endpend',role:'status','aria-live':'polite'},h('span',{class:'endpt'},h('b',{text:'⚠ '+T('Η επιστροφή δεν επιβεβαιώθηκε','Return not confirmed yet')}),h('small',{class:'endps'})),bt); document.body.appendChild(endEl); }
+  var s=load(), on=!!(s.id&&!s.active&&s.synced===false&&alertOn(s)&&chanOk(s));
+  endEl.querySelector('.endps').textContent=on?T('Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','Your contact may be alerted after ')+hm(dueFor(s)+DUE_GRACE)+'.':T('Ο server δεν έμαθε ακόμη το τέλος της εξόδου.','The server has not got the end of the trip yet.');
+  document.body.classList.add('has-endpend'); try{ document.body.style.setProperty('--endpend-h',Math.ceil(endEl.getBoundingClientRect().height+8)+'px'); }catch(e2){} if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000); }catch(e){} }
+B.tripEndPending=endPending;
 B.tripRetryEnd=retryEnd;
 function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } dueCheck(); s=load(); if(s.synced===false||(s.extN&&s.extN.st==='fail')) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); B.emit('trip'); }
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
@@ -312,7 +325,7 @@ function start(o){
   /* v31z543: στέλνει στον server όρια και λιμάνι, για ειδοποιήσεις καιρού / επιστροφής με κλειστό κινητό */
   try{ if(B.pushSync) B.pushSync(); }catch(e){}
   pushContact().then(trackPos).then(pushTrip).then(function(){ nativeStart(load()); });
-  setTimeout(pendFlush,8000); /* safety-end: κλείνει τις παλιές μη κλεισμένες εξόδους αυτής της συσκευής */
+  setTimeout(pendFlush,8000); setTimeout(endPaint,9500);   /* m-safety-1 γ: αν η παλιά έξοδος δεν έκλεισε στον server, η ένδειξη μένει */ /* safety-end: κλείνει τις παλιές μη κλεισμένες εξόδους αυτής της συσκευής */
   B.emit('tripstart',s);
   if(s.fromWatch) B.toast(T('⌚ Η έξοδος ξεκίνησε από το ρολόι· συνεχίζει και εδώ ως μία έξοδος.','⌚ The trip was started on the watch; it continues here as one trip.'),6000);   /* trip-one (1/12/2026) */
   else if(s.noAlert) B.toast(T('Καλή έξοδος! Η επαφή σου δεν θα ειδοποιηθεί σε αυτή την έξοδο (το SOS λειτουργεί).','Have a good trip! Your contact will not be notified on this trip (SOS still works).'));
@@ -354,7 +367,7 @@ function back(endAt,merged){
   var s=load(); if(!s.active) return; if(NOW<=s.start) NOW=Date.now(); var d=NOW-s.start, sm=summary(s), tk=takeTrack(NOW);
   s.active=false; save(s);
   /* m-safety-1 (ChatGPT P1): αν το τέλος της εξόδου δεν φτάσει στον server, ο server τη θεωρεί ακόμη ανοιχτή → πες το καθαρά (ξαναστέλνεται μόνο του με το σήμα) */
-  (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); }); })(s);
+  (function(q){ var warn=!!(q.onSrv&&alertOn(q)&&chanOk(q)); Promise.resolve(pushTrip()).then(function(){ var z=load(); if(warn&&z.id===q.id&&!z.active&&z.synced===false) B.toast('⚠ '+T('Το τέλος δεν έφτασε στον server. Ξαναδοκιμάζω. Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','The end did not reach the server. Retrying. Your contact may still be alerted after ')+hm(dueFor(q)+DUE_GRACE)+'.',12000); pendFlush().then(endPaint,endPaint); }); })(s);
   clearInterval(timer); timer=null; watch(); nativeStop();
   /* 27/11/2026: έξοδος κάτω από 20′ χωρίς ψάρια → ερώτηση «Να κρατηθεί;» (πριν πεταγόταν σιωπηλά, μόνο με μήνυμα) */
   var keep=function(){
@@ -1040,9 +1053,11 @@ function paintBar(){
 B.on('trip',paintBar);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden){ paintBar(); watch(); if(load().active){ mergeQ(); trackPos(); } } });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&load().active) setTimeout(dueCheck,1200); });   /* r-overdue Α1 */
-window.addEventListener('online',function(){ if(load().active) pushTrip(); else retryEnd(); });
+window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); } else retryEnd(); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!load().active) setTimeout(retryEnd,2000); });
-setTimeout(function(){ if(!load().active) retryEnd(); else pendFlush(); },6000);
+setTimeout(function(){ if(!load().active) retryEnd(); else pendFlush().then(endPaint,endPaint); },6000);
+setTimeout(endPaint,1200);   /* μετά από επανεκκίνηση: η ένδειξη φαίνεται αμέσως, πριν από την πρώτη προσπάθεια */
+B.on('trip',function(){ setTimeout(endPaint,50); });
 
 /* ---------- επαφή ασφαλείας (Προφίλ) ---------- */
 B.safetyCard=function(){
