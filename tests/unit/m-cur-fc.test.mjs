@@ -276,3 +276,55 @@ test('v3 P1.3: το δείγμα γράφει «τελευταία ΜΗ ΚΕΝΗ
   const md = py(`J(C.summarize({'insitu':{'P':{'index':{},'samples':{'radar':{'file':'f.nc','mb':1,'time_first':'a','time_last':'b','last_nonempty':'c','last_nonempty_var':'EWCT','last_vec':'d','qc_vars':['EWCT_QC'],'vars':{}}}}}}))`);
   assert.match(md, /τελευταία ΜΗ ΚΕΝΗ τιμή c \(EWCT\) · τελευταία ώρα με ΚΑΙ τις δύο συνιστώσες d · σημαίες ποιότητας \(QC\): EWCT_QC — ΔΕΝ εφαρμόστηκαν/);
 });
+
+// ---------------------------------------------------------------- m-cur-store βήμα 1: μέτρηση του επιφανειακού ωριαίου (2D) — μόνο probe
+test('m-cur-store 1: 2D απέναντι στο 1ο επίπεδο του 3D μόνο στις ΚΟΙΝΕΣ ώρες και στο ΙΔΙΟ κελί· μετρά ώρες ΜΕ ΤΙΜΕΣ και όσες έχει μόνο το 2D', () => {
+  const r = py(`t=[T('2026-12-22T%02d:00:00'%h) for h in range(4)]
+g3={'cell':[34.9,33.7],'times':t[:3],'series':{'uo':[0.1,0.2,None],'vo':[0.0,0.0,0.0]}}
+g2={'cell':[34.9,33.7],'times':t,'series':{'uo':[0.1,0.2,0.3,None],'vo':[0.0,0.1,0.0,0.0]}}
+a=C.surface_vs3d(g2,g3); b=C.surface_vs3d(dict(g2,cell=[34.9,33.75]),g3); c=C.surface_vs3d(dict(g2,cell=[34.9000004,33.7]),g3)
+J([a['common_hours'],a['rms'],a['max'],a['verdict'],a['only_2d_hours'],a['hours_2d'],a['hours_3d'],b.get('note'),'rms' in b,c['common_hours']])`);
+  assert.deepEqual(r, [2, 0.0707, 0.1, 'ΔΙΑΦΟΡΕΤΙΚΕΣ: άλλη ποσότητα ή άλλο δελτίο', 1, 3, 2, 'ΑΛΛΟ κελί (2D [34.9, 33.75], 3D [34.9, 33.7]): δεν συγκρίνεται', false, 2]);
+  assert.deepEqual(py(`t=[T('2026-12-22T%02d:00:00'%h) for h in range(3)]; g={'cell':[1,2],'times':t,'series':{'uo':[0.1,0.2,0.3],'vo':[0.0,0.0,0.0]}}
+h=dict(g,series={'uo':[0.1004,0.2,0.3],'vo':[0.0,0.0,0.0]}); k=dict(g,series={'uo':[0.105,0.2,0.3],'vo':[0.0,0.0,0.0]})
+J([C.surface_vs3d(g,g)['verdict'],C.surface_vs3d(g,h)['verdict'],C.surface_vs3d(g,k)['verdict']])`), ['ίδιες τιμές (στρογγύλευση)', 'ίδιες τιμές (στρογγύλευση)', 'σχεδόν ίδιες, θέλει έλεγχο']);
+});
+
+test('m-cur-store 1: άλλη σήμανση ώρας (:30 απέναντι σε :00) ή άδειο 3D → «δεν συγκρίθηκε τίποτα», ποτέ «το 2D έχει 240 παραπάνω ώρες»', () => {
+  const r = py(`t0=[T('2026-12-22T%02d:00:00'%h) for h in range(3)]; t30=[T('2026-12-22T%02d:30:00'%h) for h in range(3)]
+g2={'cell':[1,2],'times':t30,'series':{'uo':[0.1]*3,'vo':[0.0]*3}}; g3={'cell':[1,2],'times':t0,'series':{'uo':[0.1]*3,'vo':[0.0]*3}}
+a=C.surface_vs3d(g2,g3); b=C.surface_vs3d(g2,dict(g3,times=[],series={'uo':[],'vo':[]}))
+J([a.get('note'),'only_2d_hours' in a,'rms' in a,b.get('note'),'only_2d_hours' in b])`);
+  assert.deepEqual(r, ['ΚΑΜΙΑ κοινή ώρα, δεν συγκρίθηκε τίποτα: το 2D αρχίζει 2026-12-22T00:30:00Z, το 3D 2026-12-22T00:00:00Z (άλλη σήμανση ώρας;)', false, false,
+    'ΚΑΜΙΑ κοινή ώρα, δεν συγκρίθηκε τίποτα: το 2D αρχίζει 2026-12-22T00:30:00Z, το 3D — (άλλη σήμανση ώρας;)', false]);
+});
+
+test('m-cur-store 1: η μέτρηση 2D μπαίνει στη σύνοψη με τα όριά της γραμμένα, δεν γράφει πουθενά, και δεν αλλάζει την κατάσταση των άλλων ενοτήτων', () => {
+  const md = py(`J(C.summarize({'med2d':{'dataset':'x-2D_PT1H-m','hours':264,'hours_with_values':240,'last_with_values':'2026-12-31T23:00:00Z','days_ahead':9.4,'min_fill':1.0,'last_full':'2026-12-31T23:00:00Z','cut_by_request':'όχι',
+'vs3d':[{'point':'ZENOBIA','cell_2d':[1,2],'cell_3d':[1,2],'common_hours':120,'rms':0.0,'max':0.0,'verdict':'ίδιες τιμές (στρογγύλευση)','only_2d_hours':120,'extra_tail_hours':120,'hours_2d':240,'hours_3d':120},{'point':'PAPHOS','note':'ΚΑΜΙΑ κοινή ώρα'}],
+'daily':{'dataset':'x_P1D-m','days':10,'first':'a','last':'b'}}}))`);
+  assert.match(md, /### 2β\. Copernicus Μεσογείου · ΕΠΙΦΑΝΕΙΑ ωριαία \(2D\)/);
+  assert.match(md, /σε ΤΟΥΛΑΧΙΣΤΟΝ ένα κελί: 240/); assert.match(md, /από τις 00:00 UTC σήμερα, όχι από τώρα\): 264/); assert.match(md, /μέρες μπροστά από τώρα: 9\.4/);
+  assert.match(md, /σε 2 σημεία \(ΟΧΙ σε όλο το κουτί\)/); assert.match(md, /ZENOBIA: ίδιο κελί \[1, 2\] · κοινές ώρες 120 · RMS 0\.0 · μέγιστη διαφορά 0\.0 m\/s → ίδιες τιμές \(στρογγύλευση\) · ώρες του 2D ΜΕΤΑ το τέλος του 3D: 120 · ώρες που έχει μόνο το 2D συνολικά: 120/);
+  assert.match(md, /PAPHOS: ΚΑΜΙΑ κοινή ώρα/); assert.match(md, /ημερήσιος μέσος όρος `x_P1D-m` στο ZENOBIA: 10 μέρες με τιμές στην ΕΠΙΦΑΝΕΙΑ[^\n]*δεν ελέγχθηκαν/);
+  assert.match(py(`J(C.summarize({'med2d':{'error':'επιφάνεια 2D: ValueError'}}))`), /ΣΦΑΛΜΑ: επιφάνεια 2D: ValueError/);
+  assert.deepEqual(py(`J(C.status({'med2d':{'error':'x'},'med':{'file_mb':1,'sea_cells':2}})['med'])`), 'OK');
+  assert.match(SRC, /def med_surface[\s\S]*?'2D_PT1H' in d[\s\S]*?end_datetime=iso\(now \+ dt\.timedelta\(days=11\)\)/);
+  assert.match(SRC, /try:\n\s+R\['med2d'\] = med_surface\([\s\S]{0,200}except Exception as e:[^\n]*\n\s+R\['med2d'\] = \{'error': public_err\(e, 'επιφάνεια 2D'\)\}/);
+  assert.match(SRC, /for name, la, lo in POINTS\[:3\]:/);
+  assert.doesNotMatch(SRC, /boto3|put_object|upload_file/);
+});
+
+test('m-cur-store 1 (ChatGPT P1): πληρότητα με παρονομαστή τη ΜΕΓΙΣΤΗ κάλυψη και με τις κενές ώρες μέσα· «παραπάνω ορίζοντας» = μόνο ώρες ΜΕΤΑ το τέλος του 3D', () => {
+  const r = py(`f=C.fill_stats; t=['a','b','c','d']
+J([f([100,0,100],t), f([50,100,50],t), f([100,100,0,0],t), f([0,0],t), f([],[])])`);
+  assert.deepEqual(r, [{ sea_cells: 100, min_fill: 0, gaps_inside: 1, last_full: 'c' }, { sea_cells: 100, min_fill: 0.5, gaps_inside: 0, last_full: 'b' },
+    { sea_cells: 100, min_fill: 1, gaps_inside: 0, last_full: 'b' }, { sea_cells: 0 }, { sea_cells: 0 }]);
+  const v = py(`t=[T('2026-12-22T%02d:00:00'%h) for h in range(5)]
+g2={'cell':[1,2],'times':t,'series':{'uo':[0.1]*5,'vo':[0.0]*5}}
+hole={'cell':[1,2],'times':t[:3],'series':{'uo':[0.1,None,0.1],'vo':[0.0,0.0,0.0]}}
+a=C.surface_vs3d(dict(g2,times=t[:3],series={'uo':[0.1]*3,'vo':[0.0]*3}),hole); b=C.surface_vs3d(g2,hole)
+J([a['only_2d_hours'],a['extra_tail_hours'],b['only_2d_hours'],b['extra_tail_hours']])`);
+  assert.deepEqual(v, [1, 0, 3, 2]);
+});
+
