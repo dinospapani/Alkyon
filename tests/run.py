@@ -10007,7 +10007,7 @@ with sync_playwright() as p:
           o.small=bad; o.docW=document.documentElement.scrollWidth; o.vw=innerWidth; o.out=[...g.querySelectorAll('*')].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>innerWidth+1).length;
           o.greek=en?/[α-ωά-ώ]/i.test(g.textContent):false;
           const pb=[...document.querySelectorAll('.gdmplb')]; o.plN=pb.length; o.pl0=pb[1].textContent; pb[1].scrollIntoView({block:'center'}); pb[1].click(); await W(700);
-          const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.textContent.slice(0,40):null; const rg=sh.querySelectorAll('input[type=range]'); o.rgN=rg.length;
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(); o.sheet=sh?sh.textContent.slice(0,40):null; const rg=sh.querySelectorAll('input[type=range]'); o.rgN=sh.querySelectorAll('.gdmpls>.limr input[type=range]').length; /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2b (Δ): τα 3 βασικά ρυθμιστικά· τα 2 «ως προς την ακτή» είναι μέσα στο .gdmcoast */
           rg[0].value='10'; rg[0].dispatchEvent(new Event('input')); rg[2].value='0.3'; rg[2].dispatchEvent(new Event('input')); sh.querySelector('.btn.pri').click(); await W(900);
           o.lim=(JSON.parse(localStorage.getItem('alkyon-places'))[1]||{}).lim||null; o.lim1=(JSON.parse(localStorage.getItem('alkyon-places'))[0]||{}).lim||null; const pb2=[...document.querySelectorAll('.gdmplb')]; o.plOn=pb2[1].classList.contains('on'); o.pl1=pb2[1].textContent;
           o.cfgLim=(((await cfg())||{}).places||[]).map(p=>p.pl||null); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-d2a (Α): τα όρια τοποθεσίας πάνε στο p.pl */
@@ -10054,6 +10054,36 @@ with sync_playwright() as p:
         check('m-notif-d2a (%s %d): τίποτα έξω από την οθόνη, ποτέ «ασφαλές»%s· χωρίς σφάλμα'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o.get('out')==0 and o['docW']<=o['vw'] and not o['greek'] and not o['word'] and not pg._errs, str([o.get('out'),o.get('docW'),o.get('greek'),o.get('word'),pg._errs]))
         check('m-notif-d2a (%s %d): service worker: όρια τοποθεσίας στο pl (όχι στο lim), ρύθμιση πρωινού μέσα στο cfg'%(_lg,_vw), o.get('cfg')==[['p1',None,None],['p2',_pl,None]] and o.get('cfgMorning')=='both', str([o.get('cfg'),o.get('cfgMorning')]))
         check('m-notif-d2a (%s %d): server (push_subs): η τοποθεσία στέλνει ΚΑΙ τα δικά της όρια (pl) ΚΑΙ τα γενικά (lim)· στο Δ1 τα γενικά πατούσαν τα δικά της'%(_lg,_vw), o.get('pushed') is True and bool(_w) and _w.get('p2',{}).get('pl')==_pl and _w.get('p2',{}).get('lim')==_gl and _w.get('p1',{}).get('pl') is None and _w.get('p1',{}).get('lim')==_gl and all(x['morning']=='both' and x['gd']=='sea' for x in _w.values()), str([o.get('pushed'),o.get('wire'),o.get('swErr')])[:400])
+        c.close()
+    print('# m-notif-d2b: άνεμος ως προς την ακτή στα «Όρια» τοποθεσίας, θολό νερό, «Η καλή μου μέρα» στο alkyon-gd')
+    for _lg,_vw in (('el',360),('en',390)):
+        c=ctx(b,lang=_lg); c.grant_permissions(['geolocation','notifications'])
+        c.add_init_script("try{ if(!sessionStorage.__nd3){ sessionStorage.__nd3=1; localStorage.setItem('alkyon-fprof','shore'); localStorage.setItem('alkyon-limits',JSON.stringify({wind:15,gust:22,wave:1})); localStorage.setItem('alkyon-places',JSON.stringify([{id:'p1',name:'Λάτσι',lat:35.04,lon:32.39,watch:true},{id:'p2',name:'Ακτή Πάφου',lat:34.75,lon:32.4,watch:true}])); localStorage.setItem('alkyon-notify',JSON.stringify({on:true,threshold:56,thrV:2,morning:'eve',gpsWatch:false,gd:{m:'sea',n:3}})); } }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':780 if _vw==360 else 844}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(3000)
+        o=pg.evaluate("""async(en)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, J=k=>{ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+          const cfg=async()=>{ try{ const c=await caches.open('alkyon-cfg'), k=(await c.keys()).find(r=>/__cfg$/.test(r.url)); return k?await (await c.match(k)).json():null; }catch(e){ return null; } };
+          o.mig=J('alkyon-gd'); /* πρώτη μεταφορά: η ρύθμιση του alkyon-notify πέρασε στο alkyon-gd */
+          const g=document.querySelector('.gdm'); o.tb=!!g.querySelector('.gdmtb'); o.tbSel=o.tb?[...g.querySelectorAll('.gdmtb .seg button')].map(x=>x.getAttribute('aria-pressed')||x.getAttribute('aria-checked')||String(x.classList.contains('on'))):null;
+          if(o.tb){ g.querySelectorAll('.gdmtb .seg button')[1].click(); await W(700); o.tbSet=(J('alkyon-gd')||{}).tb; o.tbNt=((J('alkyon-notify')||{}).gd||{}).tb; o.tbCfg=(((await cfg())||{}).gd||{}).tb; }
+          /* φύλλο «Όρια» της πρώτης τοποθεσίας */
+          document.querySelectorAll('.gdmplb')[0].click(); await W(800); const sh=[...document.querySelectorAll('.sheet.on')].pop(), co=sh.querySelector('.gdmcoast'); o.coast=!!co; if(!co) return o;
+          o.coTxt=co.querySelector('.sub').textContent; const rg=[...co.querySelectorAll('input[type=range]')], outs=[...co.querySelectorAll('.limh b')]; o.rgN=rg.length; o.def=outs.map(x=>x.textContent);
+          rg[0].value='8'; rg[0].dispatchEvent(new Event('input')); await W(100); o.on8=outs[0].textContent;
+          co.scrollIntoView({block:'center'}); await W(250); o.out=[...sh.querySelectorAll('*')].filter(e=>e.offsetParent&&e.getBoundingClientRect().right>innerWidth+1).length; o.docW=document.documentElement.scrollWidth; o.vw=innerWidth;
+          o.greek=en?/[α-ωά-ώ]/i.test(sh.textContent.replace(/Λάτσι|Ακτή Πάφου/g,'')):false; o.word=/ασφαλ|\\bsafe/i.test(co.textContent);
+          sh.querySelector('.btn.pri').click(); await W(900);
+          o.lim=(J('alkyon-places')[0]||{}).lim||null; o.lim2=(J('alkyon-places')[1]||{}).lim||null; const c1=await cfg(); o.pl=((c1&&c1.places||[]).find(p=>p.id==='p1')||{}).pl||null; o.pl2=((c1&&c1.places||[]).find(p=>p.id==='p2')||{}).pl||null;
+          o.mask=window.AlkyonExposure&&AlkyonExposure.computeCached?(()=>{ const r=AlkyonExposure.computeCached(35.04,32.39); let m=0; r.dirs.forEach(d=>{ if(d.km<=5) m|=1<<d.i; }); return m; })():null;
+          /* η ρύθμιση έρχεται από άλλη συσκευή */
+          localStorage.setItem('alkyon-gd',JSON.stringify({m:'both',n:4})); AK.emit('store','alkyon-gd'); await W(900);
+          o.adopt=(J('alkyon-notify')||{}).gd; const seg=document.querySelector('.gdm .seg'); o.modeTxt=seg?[...seg.querySelectorAll('button')].filter(x=>x.getAttribute('aria-pressed')==='true'||x.getAttribute('aria-checked')==='true'||x.classList.contains('on')).map(x=>x.textContent).join('|'):null; o.cfgGd=((await cfg())||{}).gd; return o; }""", _lg=='en')
+        print('   ',_lg,_vw,json.dumps(o,ensure_ascii=False)[:1500])
+        _re=__import__('re')
+        check('m-notif-d2b (%s %d): η ρύθμιση που υπήρχε στο alkyon-notify πέρασε στο alkyon-gd· Ακτή: διακόπτης «Με θολό νερό» (προεπιλογή «Να μου λες»), η επιλογή πάει σε alkyon-gd, αντίγραφο και service worker'%(_lg,_vw), (o.get('mig') or {}).get('m')=='sea' and o.get('tb') and o.get('tbSet') is True and o.get('tbNt') is True and o.get('tbCfg') is True, str([o.get('mig'),o.get('tb'),o.get('tbSel'),o.get('tbSet'),o.get('tbNt'),o.get('tbCfg')]))
+        check('m-notif-d2b (%s %d): φύλλο «Όρια»: ενότητα «Άνεμος ως προς την ακτή» με τις κατευθύνσεις «από στεριά», 2 ρυθμιστικά που ξεκινούν «όπως ο άνεμος»'%(_lg,_vw), o.get('coast') and o.get('rgN')==2 and _re.search(r'(Από στεριά εδώ: άνεμος |From the land here: wind from )[A-ZΑ-Ω]+(, [A-ZΑ-Ω]+)*\.',o.get('coTxt') or '') and o.get('def') in (['όπως ο άνεμος','όπως ο άνεμος'],['same as wind','same as wind']) and bool(o.get('on8')) and o['on8']!=o['def'][0], str([o.get('coTxt'),o.get('def'),o.get('on8')])[:300])
+        check('m-notif-d2b (%s %d): αποθήκευση: «προς στεριά 8» μόνο σε αυτή την τοποθεσία· στον service worker φεύγει μαζί με τον χάρτη τομέων (sh), ίδιο με τον χάρτη ακτής· η άλλη τοποθεσία χωρίς όρια'%(_lg,_vw), (o.get('lim') or {}).get('on')==8 and 'off' not in (o.get('lim') or {}) and o.get('lim2') is None and (o.get('pl') or {}).get('on')==8 and isinstance((o.get('pl') or {}).get('sh'),int) and o['pl']['sh']==o.get('mask') and 0<o['pl']['sh']<65535 and o.get('pl2') is None, str([o.get('lim'),o.get('pl'),o.get('mask'),o.get('pl2')]))
+        check('m-notif-d2b (%s %d): τίποτα έξω από την οθόνη, ποτέ «ασφαλές»%s· χωρίς σφάλμα'%(_lg,_vw,', αγγλικά χωρίς ελληνικά' if _lg=='en' else ''), o.get('out')==0 and o.get('docW',9999)<=o.get('vw',0) and not o.get('greek') and not o.get('word') and not pg._errs, str([o.get('out'),o.get('docW'),o.get('greek'),o.get('word'),pg._errs]))
+        check('m-notif-d2b (%s %d): ρύθμιση από άλλη συσκευή (alkyon-gd) → αντίγραφο, οθόνη («Και τα δύο») και service worker ενημερώνονται'%(_lg,_vw), (o.get('adopt') or {}).get('m')=='both' and (o.get('adopt') or {}).get('n')==4 and (o.get('modeTxt') or '') in ('Και τα δύο','Both') and (o.get('cfgGd') or {}).get('m')=='both', str([o.get('adopt'),o.get('modeTxt'),o.get('cfgGd')]))
         c.close()
     b.close()
 
