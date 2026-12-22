@@ -15,7 +15,7 @@ test('1 φύλλο: η σειρά είναι άνεμος → ακτή → ρι�
   const i = A.indexOf('function placeLimSheet'), s = A.slice(i, A.indexOf('\nfunction draw()', i));
   assert.match(s, /wrow,sh!=null\?coast:'',row\(T\('Ριπές έως'/);
   const c = s.slice(s.indexOf("coast.append(h('b',{class:'gdmcoh'"));
-  const a = c.indexOf("crow(T('Άνεμος προς στεριά έως'"), b = c.indexOf("crow(T('Άνεμος από στεριά έως'"), w = c.indexOf('gdmcow'), d = c.indexOf('dirs)');
+  const a = c.indexOf("crow(T('Προς τη στεριά ή παράλληλα, έως'"), b = c.indexOf("crow(T('Από τη στεριά, έως'"), w = c.indexOf('gdmcow'), d = c.indexOf('dirs)');
   assert.ok(a > 0 && a < b && b < w && w < d, 'σειρά μέσα στο κουτί ακτής');
   assert.match(s, /h\('details',\{class:'gdmcod'\}/);
   assert.match(s, /function outV\(\)\{ var v=\{wind:L\.wind,gust:L\.gust,wave:Math\.round\(L\.wave\*10\)\/10\}; if\(sh!=null\)\{ if\(L\.on<L\.wind\) v\.on=L\.on; if\(L\.off<L\.wind\) v\.off=L\.off; \} return v; \}/, 'τι αποθηκεύεται δεν άλλαξε');

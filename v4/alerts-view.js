@@ -179,8 +179,8 @@ function goodCard(n){ var g=gdCfg(), pv=h('div',{class:'gdmpv','aria-live':'poli
   paintDays();
   /* m-notif-ux2 (Dinos 22/12 22:36, βίντεο 1.14.362: «επίλεξε μέρες… διάλεξε μέρες που δουλεύεις, πρέπει να είναι πιο ξεκάθαρο»): δύο χωριστά κομμάτια, το καθένα με τίτλο και ΜΙΑ οδηγία. */
   c.append(h('div',{class:'tg moseg gdmdays'},h('span',null,T('Ποιες μέρες μπορώ','Which days I can go')),
-    h('div',{class:'gdmdg'},h('b',{class:'gdmdh',text:T('Κάθε εβδομάδα','Every week')}),h('small',{class:'gdmds',text:T('Πάτησε μια μέρα που συνήθως δεν μπορείς, για να τη βγάλεις.','Tap a day you usually cannot go, to take it out.')}),wdRow),
-    h('div',{class:'gdmdg'},h('b',{class:'gdmdh',text:T('Εξαιρέσεις · οι επόμενες 14 μέρες','Exceptions · the next 14 days')}),h('small',{class:'gdmds',text:T('Πάτησε μια συγκεκριμένη μέρα που δεν μπορείς, π.χ. δουλεύεις. Για όσες βγάλεις δεν έρχεται ειδοποίηση.','Tap a specific day you cannot go, e.g. you work. You get no alert for the days you take out.')}),stRow)));
+    h('div',{class:'gdmdg'},h('b',{class:'gdmdh',text:T('Κάθε εβδομάδα','Every week')}),h('small',{class:'gdmds',text:T('Πάτησε τις μέρες που συνήθως δεν μπορείς. Ξαναπάτησέ τες για να τις επαναφέρεις.','Tap the days you usually cannot go. Tap again to put them back.')}),wdRow),
+    h('div',{class:'gdmdg'},h('b',{class:'gdmdh',text:T('Εξαιρέσεις · οι επόμενες 14 μέρες','Exceptions · the next 14 days')}),h('small',{class:'gdmds',text:T('Πάτησε μια ημερομηνία που δεν μπορείς, π.χ. επειδή δουλεύεις. Ισχύει μόνο για εκείνη τη μέρα· για όσες βγάλεις δεν έρχεται ειδοποίηση.','Tap a date you cannot go, e.g. because you work. It applies to that day only; you get no alert for days you take out.')}),stRow)));
   c.append(pv); pvRun(pv);
   /* τα όρια: τα υπάρχοντα «Όρια ασφαλείας» (δεν αντιγράφονται) */
   var L=B.limits?B.limits():null;
@@ -198,11 +198,11 @@ function placeLimSheet(p,done){ var G=B.limits?B.limits():{wind:15,gust:22,wave:
   var sh=landMask(p), su=landUnsure(p), MAXW=30, coast=h('div',{class:'gdmcoast'}); if(L.on==null||L.on>L.wind) L.on=MAXW; if(L.off==null||L.off>L.wind) L.off=MAXW;
   function crow(lab,key){ var fmt=function(){ return L[key]>=L.wind?T('ίδιο όριο (','same limit (')+wtxt(L.wind)+')':wtxt(L[key]); }, out=h('b',{text:fmt()}), r=h('input',{type:'range',min:'4',max:String(MAXW),step:'1',value:String(L[key]),'aria-label':lab}); r.addEventListener('input',function(){ L[key]=+r.value; out.textContent=fmt(); }); coast._rf=(coast._rf||[]).concat([function(){ out.textContent=fmt(); }]); return h('div',{class:'limr'},h('div',{class:'limh'},h('span',{text:lab}),out),r); }
   /* m-notif-ux2 (Dinos 22/12 22:36: «αν κάποιος δεν κάνει scroll, μπορεί να μην το δει»): τα δύο ρυθμιστικά ΠΡΩΤΑ, αμέσως κάτω από το «Άνεμος έως»· η προειδοποίηση για παράσυρση μένει πάντα ορατή· ποιες κατευθύνσεις μετρούν ανοίγει με πάτημα. */
-  if(sh!=null){ var dirs=h('details',{class:'gdmcod'},h('summary',{text:T('Ποιες κατευθύνσεις είναι «από στεριά» εδώ ›','Which directions are “from the land” here ›')}),
+  if(sh!=null){ var dirs=h('details',{class:'gdmcod'},h('summary',{text:T('Ποιες κατευθύνσεις είναι «από στεριά» εδώ ›','Which wind directions are from land here ›')}),
       h('p',{class:'sub',text:(sh?T('Εκτίμηση από τον χάρτη ακτής. Από στεριά εδώ: άνεμος ','Estimate from the coast map. From the land here: wind from ')+landNames(sh).join(', ')+'.':T('Εκτίμηση από τον χάρτη ακτής. Καμία κατεύθυνση δεν είναι καθαρά από στεριά εδώ.','Estimate from the coast map. No direction is clearly from the land here.'))+(su?T(' Οριακά: ',' Borderline: ')+landNames(su).join(', ')+T(' (εκεί ισχύει το πιο αυστηρό από τα δύο όρια).',' (the stricter of the two limits applies there).'):'')+T(' Οι υπόλοιπες κατευθύνσεις μετρούν ως προς στεριά ή παράλληλα.',' The other directions count as onshore or along the shore.')}),
       p.id==='gps'?h('p',{class:'sub gdmcog',text:T('Για την τελευταία γνωστή θέση του κινητού','For your phone\'s last known position')+gpsWhen()+T('. Αν μετακινηθείς, οι κατευθύνσεις ξαναϋπολογίζονται όταν ανοίξεις την εφαρμογή και βρει νέα θέση.','. If you move, the directions are worked out again when you open the app and it gets a new position.')}):'');
-    coast.append(h('b',{class:'gdmcoh',text:T('Άνεμος ως προς την ακτή','Wind relative to the shore')}),
-      crow(T('Άνεμος προς στεριά έως','Onshore wind up to'),'on'),crow(T('Άνεμος από στεριά έως','Offshore wind up to'),'off'),
+    coast.append(h('b',{class:'gdmcoh',text:T('Από πού φυσά ο άνεμος','Wind direction')}),
+      crow(T('Προς τη στεριά ή παράλληλα, έως','Towards or along the shore, up to'),'on'),crow(T('Από τη στεριά, έως','From land, up to'),'off'),
       h('p',{class:'note gdmcow',text:T('Προσοχή: ο άνεμος από στεριά μπορεί να σε παρασύρει στα ανοιχτά και να δυσκολέψει την επιστροφή, ακόμη κι αν η θάλασσα κοντά στην ακτή φαίνεται ήρεμη.','Caution: wind from the land can carry you out to sea and make returning difficult, even when the water near the shore looks calm.')}),
       dirs); }
   function outV(){ var v={wind:L.wind,gust:L.gust,wave:Math.round(L.wave*10)/10}; if(sh!=null){ if(L.on<L.wind) v.on=L.on; if(L.off<L.wind) v.off=L.off; } return v; }
@@ -283,7 +283,7 @@ function draw(){
     var aLab=function(){ return T('Όρια για ','Limits for ')+plName(p)+(plTag[p.id]?' ('+plTag[p.id]+')':'')+': '+main+(co.length?', '+co.join(', '):''); },
       oEl=h('small',{class:'gdmplo',text:co.join(' · '),hidden:!co.length}), bEl=h('button',{type:'button',class:'gdmplb'+(p.id==='gps'?' gdmplg':'')+(own?' on':''),'aria-label':aLab(),onclick:function(){ placeLimSheet(p,draw); }},
       h('span',{class:'gdmplt'},h('small',{text:main}),oEl),h('span',{class:'gdmpla',text:T('Αλλαγή ›','Edit ›')}));
-    if(lazy>=0) plLazy.push(function(){ if(landMask(p)==null) return; co.unshift(T('Από στεριά: ίδιο (','Wind from land: same (')+wtx(own&&own.wind!=null?own.wind:GL.wind)+')'); oEl.textContent=co.join(' · '); oEl.hidden=false; bEl.setAttribute('aria-label',aLab()); });
+    if(lazy>=0) plLazy.push(function(){ if(landMask(p)==null) return; co.unshift(T('Από στεριά: ίδιο όριο (','Wind from land: same limit (')+wtx(own&&own.wind!=null?own.wind:GL.wind)+')'); oEl.textContent=co.join(' · '); oEl.hidden=false; bEl.setAttribute('aria-label',aLab()); });
     c3.append(h('div',{class:'gdmpl gdmpl2'},lab,bEl)); });
   (function run(q,tok){ if(!q.length||tok!==plTok) return; setTimeout(function(){ if(tok!==plTok) return; try{ q.shift()(); }catch(e){} run(q,tok); },0); })(plLazy,++plTok);
   var plF=h('div',{class:'gdmplf'});
