@@ -155,20 +155,22 @@ J([rc,[m['sources'][k]['stored'] for k in sorted(m['sources'])],m['manifest_stat
   assert.deepEqual(r, [0, ['dry', 'dry'], 'dry', 'a *** b *** c *** d ***', { '***': ['***'] }, 'λείπουν τα στοιχεία του κάδου', 'ο αριθμός λογαριασμού δεν έχει τη μορφή που περιμένουμε']);
 });
 
-test('workflow: το «fetch» δεν βλέπει τον κάδο, το «publish» δεν βλέπει Copernicus / Open-Meteo· write μόνο με ρητή επιλογή· το probe μένει προεπιλογή', () => {
-  const f = job('fetch'), p = job('publish'), pr = job('probe');
+test('workflow: το «fetch» δεν βλέπει τον κάδο· το «check» (dry) δεν έχει ΚΑΝΕΝΑ secret· το «publish» τρέχει μόνο με write, μέσα σε Environment με έγκριση, και δεν βλέπει Copernicus / Open-Meteo', () => {
+  const f = job('fetch'), c = job('check'), p = job('publish'), pr = job('probe');
   assert.doesNotMatch(f, /R2_|CLOUDFLARE|boto3/); assert.equal((f.match(/secrets\./g) || []).length, 3);
-  assert.doesNotMatch(p, /COPERNICUS|OM_KEY|copernicusmarine/); assert.equal((p.match(/secrets\./g) || []).length, 3);
+  assert.doesNotMatch(c, /secrets\.|R2_|CLOUDFLARE|COPERNICUS|OM_KEY|boto3|environment:/); assert.match(c, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'dry'/);
+  assert.match(c, /run: python3 tools\/cur_store\.py publish --stage stage --out pub --dry\n/);
+  assert.doesNotMatch(p, /COPERNICUS|OM_KEY|copernicusmarine|--dry/); assert.equal((p.match(/secrets\./g) || []).length, 3);
   assert.match(p, /secrets\.R2_CUR_ACCESS_KEY_ID/); assert.match(p, /secrets\.R2_CUR_SECRET_ACCESS_KEY/); assert.doesNotMatch(p, /secrets\.R2_ACCESS_KEY_ID|secrets\.R2_SECRET_ACCESS_KEY/);
+  assert.match(p, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'write'\n\s+environment: r2-cur-write\n/);
   const up = p.slice(p.indexOf('- name: Ανέβασμα στον κάδο'), p.indexOf('- name: Σύνοψη αποθήκευσης'));
-  assert.match(up, /if: inputs\.mode == 'write'/); assert.equal((up.match(/secrets\./g) || []).length, 3);
-  assert.match(p.slice(p.indexOf('- name: Έλεγχος χωρίς ανέβασμα'), p.indexOf('- name: Εργαλείο κάδου')), /if: inputs\.mode == 'dry'\n\s+run: python3 tools\/cur_store\.py publish --stage stage --out pub --dry\n/);
-  assert.match(p, /needs: fetch/); assert.match(p, /persist-credentials: false/);
-  assert.match(p, /pip install --quiet --require-hashes --only-binary :all: -r tools\/cur-store-requirements\.txt/); assert.doesNotMatch(p, /pip install(?!.*--require-hashes)/);
+  assert.equal((up.match(/secrets\./g) || []).length, 3);
+  for (const j of [c, p]) { assert.match(j, /needs: fetch/); assert.match(j, /persist-credentials: false/); assert.doesNotMatch(j, /cat stage\//); assert.match(j, /cat pub\/publish\.md/); }
+  assert.match(p, /pip install --quiet --require-hashes --only-binary=:all: -r tools\/cur-store-requirements\.txt/); assert.doesNotMatch(p, /pip install(?!.*--require-hashes)/);
   const req = fs.readFileSync(path.join(ROOT, 'tools/cur-store-requirements.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
   assert.ok(req.length >= 5 && req.some(l => l.startsWith('boto3==1.45.6 '))); for (const l of req) assert.match(l, /^[a-z0-9-]+==[0-9.]+ --hash=sha256:[0-9a-f]{64}   # \S+-none-any\.whl$/);
-  assert.match(p, /publish --stage stage --out pub\n/); assert.match(p, /cat pub\/publish\.md/); assert.doesNotMatch(p, /cat stage\//);
-  for (const j of [f, p]) assert.match(j, /if: github\.ref == 'refs\/heads\/main' && \(inputs\.mode == 'dry' \|\| inputs\.mode == 'write'\)/);
+  assert.match(p, /publish --stage stage --out pub\n/);
+  assert.match(f, /if: github\.ref == 'refs\/heads\/main' && \(inputs\.mode == 'dry' \|\| inputs\.mode == 'write'\)/);
   assert.match(pr, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'probe'/);
   assert.match(WF, /mode:\n[\s\S]*?type: choice\n\s+default: probe\n\s+options:\n\s+- probe\n\s+- dry\n\s+- write\n/);
   assert.doesNotMatch(WF, /schedule:|cron:/);
@@ -242,3 +244,14 @@ J([isinstance(ok,str) and ok=='δέχτηκε', t(lambda d: os.symlink('/etc/pas
   assert.deepEqual(r, [true, 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε',
     'ο φάκελος λήψης έχει κάτι που δεν περιμέναμε', 'λείπει το plan.json ή είναι πολύ μεγάλο', 'λείπει το plan.json ή είναι πολύ μεγάλο']);
 });
+
+test('το αρχείο του workflow είναι έγκυρο YAML με τα τρία jobs (το «:all: » χωρίς εισαγωγικά το είχε σπάσει και κανένα test δεν το έπιανε)', (t) => {
+  if (spawnSync('python3', ['-c', 'import yaml']).status !== 0) { t.skip('χωρίς PyYAML εδώ'); return; }
+  const r = JSON.parse(execFileSync('python3', ['-c', `import yaml,json,sys
+d=yaml.safe_load(open(sys.argv[1],encoding='utf-8')); j=d['jobs']
+print(json.dumps([sorted(j), j['publish'].get('environment'), j['check'].get('environment'), [s.get('run') for s in j['publish']['steps'] if 'Εργαλείο' in s.get('name','')], d[True]['workflow_dispatch']['inputs']['mode']['options'], j['publish']['needs']]))`,
+    path.join(ROOT, '.github/workflows/cur-fc-sync.yml')], { encoding: 'utf8' }));
+  assert.deepEqual(r, [['check', 'fetch', 'probe', 'publish'], 'r2-cur-write', null, ['pip install --quiet --require-hashes --only-binary=:all: -r tools/cur-store-requirements.txt\n'], ['probe', 'dry', 'write'], 'fetch']);
+  for (const l of WF.split('\n')) if (/^\s+run: [^|]/.test(l)) assert.doesNotMatch(l.replace(/^\s+run: /, ''), /: /, 'γραμμή run με «: » θέλει μπλοκ |');
+});
+

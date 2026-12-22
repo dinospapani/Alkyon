@@ -98,8 +98,8 @@ test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμ
   assert.match(WFC, /workflow_dispatch:/);
   assert.match(WFC, /^permissions: \{\}$/m);
   assert.doesNotMatch(WFC, /contents: write|id-token|packages: write|GITHUB_TOKEN/);
-  assert.equal((WFC.match(/contents: read/g) || []).length, 3);                    // m-cur-store 2: τρία jobs, όλα μόνο με ανάγνωση
-  assert.equal((WFC.match(/^    if: github\.ref == 'refs\/heads\/main' && /gm) || []).length, 3);
+  assert.equal((WFC.match(/contents: read/g) || []).length, 4);                    // m-cur-store 2: τρία jobs, όλα μόνο με ανάγνωση
+  assert.equal((WFC.match(/^    if: github\.ref == 'refs\/heads\/main' && /gm) || []).length, 4);
   assert.match(WFC, /persist-credentials: false/);
 });
 
