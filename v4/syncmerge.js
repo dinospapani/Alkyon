@@ -11,7 +11,7 @@
    - Επαναφορά αντιγράφου: δεν ξαναζωντανεύει ό,τι σβήστηκε μετά το αντίγραφο, δεν πατά νεότερη έκδοση. */
 (function(root,factory){ if(typeof module==='object'&&module.exports) module.exports=factory(); else root.AKSync=factory(); })(this,function(){
 'use strict';
-var KINDS=['spots','trips','bites','tackle','vessels','gear'], PAGE=1000, OVERLAP_MS=120000;   /* m-fishctx-data: + σκάφη και ριξιές εργαλείων (όχι στις ρυθμίσεις: δεν τα σβήνει blob παλιού κινητού) */
+var KINDS=['spots','trips','bites','tackle','vessels','gear','stock'], PAGE=1000, OVERLAP_MS=120000;   /* m-fishctx-data: + σκάφη και ριξιές εργαλείων (όχι στις ρυθμίσεις: δεν τα σβήνει blob παλιού κινητού) */
 /* Σ6: όρια σκάφους — σε σύγκρουση κερδίζει το ΜΙΚΡΟΤΕΡΟ ανά πεδίο (η εφαρμογή δεν χαλαρώνει ποτέ μόνη της) */
 var LIMK=['wind','gust','wave'];
 function minLim(a,b){ a=a&&typeof a==='object'?a:null; b=b&&typeof b==='object'?b:null; if(!a) return b?Object.assign({},b):b; if(!b) return Object.assign({},a);

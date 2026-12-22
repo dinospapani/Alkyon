@@ -6,8 +6,9 @@
 'use strict';
 var B=window.AK, T=B.T, ls=B.ls;
 var URL_='https://sgfohmqwdwtkhtrebnix.supabase.co', KEY='sb_publishable_LGuwvrvLnAj1CF22Q6g9vg_4OImZYbA';
-var KINDS=['spots','trips','bites','tackle','vessels','gear'];
-/* m-fishctx-data: σκάφη (vessels) και ριξιές εργαλείων (gear) ως εγγραφές. Το kind 'gear' ΔΕΝ γράφεται στο alkyon-gear: εκεί είναι το blob
+var KINDS=['spots','trips','bites','tackle','vessels','gear','stock'];
+/* m-sync-stock (22/12/2026): + 'stock' (κουτιά / τσάντες / Αγορές του Εξοπλισμού, σχέδιο claude/alkyon-tk-stock-design-2026-12-21.md). Γενική εγγραφή, χωρίς ειδική περίπτωση. Παλιά έκδοση την αγνοεί (tests/unit/m-sync-stock.test.mjs).
+   m-fishctx-data: σκάφη (vessels) και ριξιές εργαλείων (gear) ως εγγραφές. Το kind 'gear' ΔΕΝ γράφεται στο alkyon-gear: εκεί είναι το blob
    «αντίγραφο εργασίας» των Εργαλείων (και καθρέφτης για τα παλιά κινητά, μέσα στις ρυθμίσεις). Οι εγγραφές του πάνε στο alkyon-gearrec.
    Τα παλιά κινητά δεν ξέρουν αυτά τα kinds και τα αγνοούν (syncmerge.mergeRow χωρίς cache = καμία αλλαγή). */
 var DATA4=['spots','trips','bites','tackle'];
