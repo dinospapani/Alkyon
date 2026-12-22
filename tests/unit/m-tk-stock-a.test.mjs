@@ -97,7 +97,6 @@ test('αντίγραφο ασφαλείας: γράφει stock· νέο αντ�
   a.B.store.Photos = { get: async () => null }; a.ctx.window.ALKYON_VERSION = 't';
   const bk = await a.B.backup.build(false);
   assert.equal(bk.stock.length, 6);
-  c.ls.set('alkyon-stock-mig', { v: 1 });
   await c.B.backup.apply(JSON.parse(JSON.stringify(bk)));
   assert.deepEqual(bagsOf(c), bagsOf(a));
   assert.match(SRC('v4/tackle-core.js'), /stock:stAll\(\) \/\* m-tk-stock-a \*\//);
@@ -141,4 +140,41 @@ test('tackle-view: η Αποθήκευση της φόρμας και οι με�
   assert.match(V, /B\.lureBags\.setBoxName\(o\.boxId,o\.box\)/);
   assert.doesNotMatch(SRC('v4/tackle-core.js'), /ls\.set\('alkyon-lure-bags'/, 'το παλιό κλειδί δεν ξαναγράφεται');
   assert.doesNotMatch(SRC('v4/store.js'), /alkyon-lure-bags|alkyon-stock-mig/, 'τίποτα στο SETS');
+});
+
+test('agent P2: κινητό που μεταφέρει ΠΡΙΝ φέρει το σβήσιμο από άλλο κινητό δεν ξαναζωντανεύει την τσάντα', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
+  a.ls.set('alkyon-lure-bags', OLDBAGS); b.ls.set('alkyon-lure-bags', OLDBAGS); // ίδιο παλιό αντίγραφο στα δύο
+  a.B.lureBags.list(); await a.sync(); assert.ok(a.B.lureBags.del('gA1')); await a.sync();
+  b.B.lureBags.list();                       // μεταφορά χωρίς να έχει δει το σβήσιμο (π.χ. χωρίς ίντερνετ)
+  await b.sync(); await b.sync(); await a.sync();
+  for (const d of [a, b]) assert.deepEqual(J(d.B.lureBags.list().map(g => g.id)), ['gB2'], 'το σβήσιμο κερδίζει');
+});
+
+test('agent P1: νέο αντίγραφο σε καινούργιο κινητό, πριν από τον πρώτο συγχρονισμό, δεν ξαναζωντανεύει σβησμένη τσάντα / κουτί', async () => {
+  const srv = new FakeServer(), a = phone(srv), c = phone(srv);
+  a.ls.set('alkyon-lure-bags', OLDBAGS); a.B.lureBags.list();
+  a.B.lureBags.del('gB2'); a.B.lureBags.save({ id: 'gA1', n: 'Βαθιά Λάτσι', boxes: ['jig'] }); await a.sync();
+  a.B.store.Photos = { get: async () => null };
+  const bk = JSON.parse(JSON.stringify(await a.B.backup.build(false)));
+  assert.deepEqual(bk.settings['alkyon-lure-bags'].map(g => [g.id, g.boxes.join('+')]), [['gA1', 'jig']], 'το αντίγραφο γράφει τις ΤΩΡΙΝΕΣ τσάντες');
+  c.ls.set('alkyon-lure-bags', OLDBAGS);    // καινούργιο κινητό με το παλιό κλειδί στον χώρο του
+  await c.B.backup.apply(bk);
+  assert.deepEqual(J(c.B.lureBags.list().map(g => [g.id, g.boxes.join('+')])), [['gA1', 'jig']]);
+  await c.sync(); await a.sync();
+  for (const d of [a, c]) assert.deepEqual(J(d.B.lureBags.list().map(g => [g.id, g.boxes.join('+')])), [['gA1', 'jig']]);
+});
+
+test('agent P2: ίδια τσάντα (όνομα + κουτιά) σε δύο κινητά με άλλο id → μία, όχι δύο', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
+  a.ls.set('alkyon-lure-bags', [{ id: 'gAA', n: 'Βαθιά', boxes: ['jig', 'troll'] }]);
+  b.ls.set('alkyon-lure-bags', [{ id: 'gBB', n: 'βαθιά ', boxes: ['troll', 'jig'] }, { id: 'gCC', n: 'Ακτή', boxes: ['cast'] }]);
+  a.B.lureBags.list(); await a.sync(); await b.sync(); b.B.lureBags.list(); await b.sync(); await a.sync();
+  for (const d of [a, b]) assert.deepEqual(J(d.B.lureBags.list().map(g => g.n)), ['Βαθιά', 'Ακτή']);
+});
+
+test('agent P3: τσάντα χωρίς κουτιά (σβήστηκε αλλού ενώ μετονομαζόταν) δεν φαίνεται', () => {
+  const a = phone(new FakeServer());
+  a.store.save('stock', { id: 'gZ', t: 'bag', n: 'Άδεια' });
+  assert.deepEqual(J(a.B.lureBags.list()), []);
 });

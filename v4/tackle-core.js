@@ -130,21 +130,30 @@ function stDel(id){ try{ return S().remove(STK,id,{quiet:true})!==false; }catch(
 function bbId(bag,box){ return 'bb-'+bag+'-'+box; }
 function bxRid(k){ return 'bx-'+k; }
 function cleanN(s){ return String(s==null?'':s).trim().slice(0,40); }
-/* μεταφορά παλιών τσαντών (πίνακας {id,n,boxes,nm}) → εγγραφές· ίδια id = ίδια εγγραφή· true αν γράφτηκαν όλες */
-function bagMig(arr){ var ok=true; if(!Array.isArray(arr)) return ok;
-  arr.forEach(function(g){ if(!g||!g.id||!Array.isArray(g.boxes)) return; var id=String(g.id);
-    if(!stGet(id)&&!stTomb(id)) ok=stPut({id:id,t:'bag',n:cleanN(g.n)})&&ok;
-    g.boxes.filter(Boolean).slice(0,12).forEach(function(k,i){ var bid=bbId(id,k); if(!stGet(bid)&&!stTomb(bid)&&!stTomb(id)) ok=stPut({id:bid,t:'bb',bag:id,box:String(k),o:i})&&ok; });
-    var nm=g.nm&&typeof g.nm==='object'?g.nm:{}; Object.keys(nm).forEach(function(k){ var n=cleanN(nm[k]), rid=bxRid(k); if(k.indexOf('c:')===0&&n&&!stGet(rid)&&!stTomb(rid)) ok=stPut({id:rid,t:'box',k:k,n:n})&&ok; }); });
+/* μεταφορά παλιών τσαντών (πίνακας {id,n,boxes,nm}) → εγγραφές· ίδια id = ίδια εγγραφή· true αν γράφτηκαν όλες.
+   Γράφονται με ΠΑΛΙΟ _u (1, μέσω restoreRec): ό,τι υπάρχει ήδη στον server (νεότερη εγγραφή ή σβήσιμο από άλλο κινητό, ακόμη κι αν
+   δεν έχει έρθει εδώ) κερδίζει πάντα, άρα μια μεταφορά δεν ξαναζωντανεύει ποτέ κάτι σβησμένο (agent P1/P2).
+   Τσάντα με ίδιο όνομα και ίδια κουτιά που υπάρχει ήδη (μεταφορά από δεύτερο κινητό) δεν γράφεται δεύτερη φορά (agent P2). */
+function stOld(o){ try{ var r=S().restoreRec(STK,Object.assign({},o,{_u:1})); return r!=='skip'; }catch(e){ return false; } }
+function bagKey(n,boxes){ return String(n||'').trim().toLowerCase()+'|'+(boxes||[]).filter(Boolean).slice().sort().join('+'); }
+function bagMig(arr){ var ok=true; if(!Array.isArray(arr)) return ok; var have={};
+  stAll().forEach(function(x){ if(x.t==='bag') have[x.id]=1; }); bagsRaw().forEach(function(g){ have['k:'+bagKey(g.n,g.boxes)]=g.id; });
+  arr.forEach(function(g){ if(!g||!g.id||!Array.isArray(g.boxes)) return; var id=String(g.id), bk='k:'+bagKey(g.n,g.boxes);
+    if(!have[id]&&have[bk]&&have[bk]!==id) return; /* ίδια τσάντα από άλλο κινητό */
+    if(!stGet(id)&&!stTomb(id)) ok=stOld({id:id,t:'bag',n:cleanN(g.n)})&&ok;
+    g.boxes.filter(Boolean).slice(0,12).forEach(function(k,i){ var bid=bbId(id,k); if(!stGet(bid)&&!stTomb(bid)&&!stTomb(id)) ok=stOld({id:bid,t:'bb',bag:id,box:String(k),o:i})&&ok; });
+    var nm=g.nm&&typeof g.nm==='object'?g.nm:{}; Object.keys(nm).forEach(function(k){ var n=cleanN(nm[k]), rid=bxRid(k); if(k.indexOf('c:')===0&&n&&!stGet(rid)&&!stTomb(rid)) ok=stOld({id:rid,t:'box',k:k,n:n})&&ok; });
+    have[id]=1; have[bk]=id; });
   return ok; }
 function migOnce(){ try{ if(ls.get(MIGK,null)||!S()||!S().raw) return; var old=ls.get('alkyon-lure-bags',[]);
   if(bagMig(old)) ls.set(MIGK,{v:1,at:Date.now(),n:Array.isArray(old)?old.length:0}); }catch(e){} }
-function bagsGet(){ migOnce(); var all=stAll(), bb={}, nm={};
+function bagsGet(){ migOnce(); return bagsRaw(); }
+function bagsRaw(){ var all=stAll(), bb={}, nm={};
   all.forEach(function(x){ if(x.t==='bb'&&x.bag&&x.box) (bb[x.bag]=bb[x.bag]||[]).push(x); else if(x.t==='box'&&x.k&&x.n) nm[x.k]=x.n; });
-  return all.filter(function(x){ return x.t==='bag'; }).sort(function(a,b){ return String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0; }).slice(0,20).map(function(x){
+  return all.filter(function(x){ return x.t==='bag'; }).sort(function(a,b){ return String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0; }).map(function(x){
     var L=(bb[x.id]||[]).sort(function(a,b){ return ((+a.o||0)-(+b.o||0))||(a.box<b.box?-1:1); }), seen={}, ks=[];
     L.forEach(function(r){ if(!seen[r.box]){ seen[r.box]=1; ks.push(r.box); } });
-    var g={id:x.id,n:String(x.n||''),boxes:ks.slice(0,12)}, m=bagNm(g.boxes,nm); if(m) g.nm=m; return g; }); }
+    var g={id:x.id,n:String(x.n||''),boxes:ks.slice(0,12)}, m=bagNm(g.boxes,nm); if(m) g.nm=m; return g; }).filter(function(g){ return g.boxes.length>0; }).slice(0,20); } /* agent P3: τσάντα χωρίς κουτιά (σβήστηκε σε άλλο κινητό ενώ μετονομαζόταν) δεν φαίνεται */
 /* m-tk-fix 11 (T4): όνομα δικού σου κουτιού που άδειασε (εγγραφή 'box'· πριν: nm της τσάντας) */
 function bagBoxName(k){ migOnce(); var r=stGet(bxRid(k)); return r&&typeof r.n==='string'?r.n.trim():''; }
 function bagNm(boxes,nm){ var o={}, n=0; (boxes||[]).forEach(function(k){ if(String(k).indexOf('c:')===0&&nm&&typeof nm[k]==='string'&&nm[k].trim()){ o[k]=nm[k].trim().slice(0,40); n++; } }); return n?o:null; }
@@ -190,7 +199,9 @@ function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.g
   SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
 B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
-function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; }); return o; }
+function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });
+  try{ o['alkyon-lure-bags']=bagsGet(); }catch(e){} /* m-tk-stock-a (agent P1): οι ΤΩΡΙΝΕΣ τσάντες, όχι το παγωμένο παλιό κλειδί· τις διαβάζει και μια παλιά έκδοση */
+  return o; }
 B.backup={
   build:function(withPhotos){
     var bites=S().raw('bites'), photos={}, keys=[]; if(withPhotos){ bites.forEach(function(b){ S().phKeys(b).forEach(function(k){ keys.push(k); }); }); S().raw('tackle').forEach(function(t){ if(t.photo) keys.push('tk-'+t.id); }); }
@@ -222,7 +233,7 @@ B.backup={
       /* m-fishctx-data Σ4β: νέο αντίγραφο → τα σκάφη επιστρέφουν· παλιό (χωρίς σκάφη) → μετάβαση / τα όρια του ★ μόνο αυστηρότερα. Εργαλεία: blob → εγγραφές. */
       /* m-tk-stock-a: τσάντες / κουτιά. Νέο αντίγραφο → εγγραφές stock (ίδιοι κανόνες: ό,τι σβήστηκε μετά δεν ξαναζωντανεύει).
          Παλιό αντίγραφο (χωρίς stock) → οι τσάντες του alkyon-lure-bags μεταφέρονται με τα ίδια id (καμία διπλή). */
-      try{ if(Array.isArray(d.stock)) d.stock.forEach(function(it){ if(it&&typeof it==='object'){ var r=S().restoreRec(STK,it); if(r==='restored'||r==='new') n++; } });
+      try{ if(Array.isArray(d.stock)){ ls.set(MIGK,ls.get(MIGK,null)||{v:1,at:Date.now(),bk:1}); } if(Array.isArray(d.stock)) d.stock.forEach(function(it){ if(it&&typeof it==='object'){ var r=S().restoreRec(STK,it); if(r==='restored'||r==='new') n++; } });
         else if(d.settings&&Array.isArray(d.settings['alkyon-lure-bags'])) bagMig(d.settings['alkyon-lure-bags']); }catch(e){} /* τα psaro-… έγιναν ήδη alkyon-… πιο πάνω */
       try{ if(B.vessels) n+=B.vessels.restore(d.vessels); }catch(e){}
       try{ if(B.gearSync) B.gearSync(); }catch(e){}
