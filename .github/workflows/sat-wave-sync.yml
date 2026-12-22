@@ -29,7 +29,7 @@ jobs:
   fetch:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45      # μετρήθηκε 22/12: 469″ για 3 μέρες → ~25′ για 10 μέρες
     permissions:
       contents: read
     outputs:

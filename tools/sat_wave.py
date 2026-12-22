@@ -24,7 +24,7 @@
 
 Χρήση: python3 tools/sat_wave.py --mode probe|write --days 10 --out OUT [--data DIR]
 """
-import sys, os, re, io, csv, json, math, argparse, logging, urllib.parse, datetime as dt
+import sys, os, re, io, csv, json, math, time, argparse, logging, urllib.parse, datetime as dt
 
 PRODUCT = 'WAVE_GLO_PHY_SWH_L3_NRT_014_001'
 DOI = 'https://doi.org/10.48670/moi-00179'
@@ -341,10 +341,10 @@ def summarize(rows_by_rate, files, days, report, extra):
             L += ['', '| μέρα | σημεία | περάσματα | KB (CSV) |', '|---|---|---|---|']
             for d in sorted(per):
                 L.append('| %s | %d | %d | %.1f |' % (d, len(per[d]), count_passes(per[d]), len(to_csv(per[d]).encode()) / 1e3))
-    L += ['', '### Ανά dataset', '', '| dataset | ζητήθηκαν | διαβάστηκαν | άγνωστα ονόματα | σφάλμα |', '|---|---|---|---|---|']
+    L += ['', '### Ανά dataset', '', '| dataset | ζητήθηκαν | διαβάστηκαν | άγνωστα ονόματα | δευτ. | σφάλμα |', '|---|---|---|---|---|---|']
     for ds in sorted(report):
         r = report[ds]
-        L.append('| %s | %d | %d | %d | %s |' % (ds, r.get('requested', 0), r.get('read', 0), r.get('bad_names', 0), r.get('error') or '—'))
+        L.append('| %s | %d | %d | %d | %d | %s |' % (ds, r.get('requested', 0), r.get('read', 0), r.get('bad_names', 0), r.get('seconds', 0), r.get('error') or '—'))
     for n in extra.get('notes') or []:
         L += ['', '> ' + n]
     L += ['', 'Πηγή: ' + CREDIT, '']
@@ -488,8 +488,8 @@ def fetch(cm, ids, days, tmp, now):
     got_at = iso(now)
     for ds in ids:
         sat, rate = ds_info(ds)
-        rep = report[ds] = {'requested': 0, 'read': 0, 'bad_names': 0, 'error': None}
-        stage = 'λίστα'
+        rep = report[ds] = {'requested': 0, 'read': 0, 'bad_names': 0, 'error': None, 'seconds': 0}
+        stage, t_ds = 'λίστα', time.monotonic()
         mine = []
         try:
             lst = cm.get(dataset_id=ds, regex=rx, dry_run=True, disable_progress_bar=True)
@@ -522,6 +522,8 @@ def fetch(cm, ids, days, tmp, now):
                 os.remove(p)
         except Exception as e:  # noqa: BLE001 — γράφεται ανά dataset· στο write σταματά τα πάντα (problems)
             rep['error'] = public_err(e, stage)
+        finally:
+            rep['seconds'] = round(time.monotonic() - t_ds)      # πού πάει ο χρόνος (όριο του job: 45′)
         files += mine
     return files, report, desc
 
@@ -546,7 +548,6 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.mode == 'write' and not a.data:
         ap.error('--data χρειάζεται στο write')
-    import time
     import tempfile
     import copernicusmarine as cm
     quiet_toolbox()

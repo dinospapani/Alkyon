@@ -174,11 +174,11 @@ test('P1.3 ChatGPT: δημόσια φαίνεται μόνο ο τύπος εν�
 
 test('σύνοψη: μετρά σημεία, περάσματα, καθυστέρηση, αναφορά ανά dataset και γράφει την πηγή', () => {
   const md = py(`f=F('s3a','1hz',W9,[P('2026-12-20T09:30:00'),P('2026-12-20T09:30:01',35.1,33.0,None)])
-print(json.dumps(S.summarize({'1hz':f['rows'],'5hz':[]},[f],S.days_back(T('2026-12-21T00:00:00'),2),{'ds_s3a_1hz':{'requested':8,'read':7,'bad_names':0,'error':'ανάγνωση: OSError'}},{'mode':'probe','notes':['σημείωση']})))`);
+print(json.dumps(S.summarize({'1hz':f['rows'],'5hz':[]},[f],S.days_back(T('2026-12-21T00:00:00'),2),{'ds_s3a_1hz':{'requested':8,'read':7,'bad_names':0,'seconds':41,'error':'ανάγνωση: OSError'}},{'mode':'probe','notes':['σημείωση']})))`);
   assert.match(md, /1hz · 2 σημεία στο κουτί · 1 περάσματα · 0\.5 περάσματα\/μέρα/);
   assert.match(md, /\| s3a \| 1 \| 2 \| 1 \| 1 \| 3\.5 \/ 3\.5 \/ 3\.5 \|/);
   assert.match(md, /εκτός του παραθύρου του αρχείου τους \(πρέπει 0\): \*\*0\*\*/);
-  assert.match(md, /\| ds_s3a_1hz \| 8 \| 7 \| 0 \| ανάγνωση: OSError \|/);
+  assert.match(md, /\| ds_s3a_1hz \| 8 \| 7 \| 0 \| 41 \| ανάγνωση: OSError \|/);
   assert.match(md, /E\.U\. Copernicus Marine Service Information; https:\/\/doi\.org\/10\.48670\/moi-00179/);
   assert.match(md, /> σημείωση/);
 });
@@ -232,4 +232,17 @@ test('δεν αγγίζει τα ξένα: κανένα υπάρχον workflow 
   for (const f of fs.readdirSync(path.join(ROOT, '.github/workflows'))) if (f !== 'sat-wave-sync.yml')
     assert.doesNotMatch(fs.readFileSync(path.join(ROOT, '.github/workflows', f), 'utf8'), /sat-wave|sat_wave/, f);
   assert.doesNotMatch(SRC, /supabase|vf_fc|vf_obs|SERVICE_ROLE|OM_KEY/i);
+});
+
+test('m-wave-sat-2: το job λήψης έχει όριο 45′ (το probe μέτρησε ~25′ για 10 μέρες) και ο χρόνος ανά dataset μετριέται πάντα, και σε σφάλμα', () => {
+  const fetch = WF.slice(WF.indexOf('\n  fetch:'), WF.indexOf('\n  publish:'));
+  assert.match(fetch, /timeout-minutes: 45\b/); assert.doesNotMatch(fetch, /timeout-minutes: 20\b/);
+  const r = py(`import types
+class CM:
+    def get(self, dataset_id=None, **k):
+        if 's3a' in dataset_id: raise RuntimeError('x')
+        return types.SimpleNamespace(files=[])
+files,report,desc=S.fetch(CM(),['cmems_obs-wave_glo_phy-swh_nrt_s3a-l3_PT1S','cmems_obs-wave_glo_phy-swh_nrt_j3-l3_PT1S'],S.days_back(T('2026-12-21T00:00:00'),1),tempfile.mkdtemp(),T('2026-12-21T00:00:00'))
+print(json.dumps([[type(v['seconds']).__name__, v['error'], v['requested']] for v in report.values()]))`);
+  assert.deepEqual(r, [['int', 'λίστα: RuntimeError', 0], ['int', null, 0]]);
 });
