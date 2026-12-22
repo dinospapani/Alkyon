@@ -10336,9 +10336,9 @@ with sync_playwright() as p:
           s.querySelector('.tkbygo').click(); await W(600); o.after=[G('L1').qty,AK.tkStock.state(G('L1')).box.jig,(document.querySelector('.toast')||{}).textContent||''];
           const ln=AK.tkShop.lines().find(g=>g.tk==='L1'); o.closed=ln.closed;
           /* δύο κινητά: δεύτερη αγορά που δεν ήξερε την πρώτη (pb κενό) → ερώτηση */
-          const b2={id:'b-L1-zz',t:'adj',k:'d',tk:'L1',box:'jig',n:2,why:'buy',shop:ln.id,pb:[],at:Date.now()+5}; AK.store.save('stock',b2,{quiet:true}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(900); tab(/Αγορές|Shopping/).click(); await W(600);
-          const ask=row()&&row().querySelector('.tkshask'); o.ask=ask?ask.textContent:''; if(ask){ ask.click(); await W(500); s=top(); o.q=[...s.querySelectorAll('button.btn')].map(x=>x.textContent); [...s.querySelectorAll('button.btn')][0].click(); await W(600); }
-          o.one=[G('L1').qty,SR().filter(x=>x.k==='rev'&&/^rev-/.test(x.id)).length,!(row()&&row().querySelector('.tkshask'))];
+          const b1=AK.store.raw('stock').find(x=>x.why==='buy'); const b2={id:'b-L1-zz',t:'adj',k:'d',tk:'L1',box:'jig',n:3,why:'buy',shop:ln.id,pb:[],at:Date.now()+5}; AK.store.save('stock',b2,{quiet:true}); location.hash='#map'; await W(300); location.hash='#tackle'; await W(900); tab(/Αγορές|Shopping/).click(); await W(600);
+          const ask=row()&&row().querySelector('.tkbychk'); o.ask=ask?ask.textContent:''; if(ask){ ask.click(); await W(500); s=top(); o.q=[...s.querySelectorAll('button.btn')].map(x=>x.textContent); [...s.querySelectorAll('button.btn')][0].click(); await W(600); }
+          o.one=[G('L1').qty,SR().filter(x=>x.k==='rev'&&/^rev-/.test(x.id)).map(x=>x.id).join(',')===('rev-'+b1.id),!(row()&&row().querySelector('.tkbychk'))];
           /* ⋯ → «Υπενθυμίσεις και λίστα» → γραμμή «Λίστα αγορών» ανοίγει την καρτέλα */
           tab(/Όλα|All/).click(); await W(500); const more=document.querySelector('.tkmore'); if(more){ more.click(); await W(600); const rm=[...top().querySelectorAll('button')].find(x=>/Υπενθυμίσεις|Reminders/.test(x.textContent)); if(rm){ rm.click(); await W(600); const go=top().querySelector('.tkshgo'); o.go=!!go; if(go){ go.click(); await W(700); } } }
           o.tabOn=(document.querySelector('.tktabs button[aria-selected=true]')||{}).textContent||'';
@@ -10349,7 +10349,7 @@ with sync_playwright() as p:
         check('m-tk-stock-c (%s %d): η παλιά λίστα μεταφέρεται με τα ίδια id· «Χρειάζονται» από τις ποσότητες (τεχνητό 1, αγκίστρι 0· όχι καλάμι)'%(_sclg,_scvw), r['mig']=='o1:0,o2:1' and 'Jig 40 Pink' in r['need'] and 'Owner 4/0' in r['need'] and 'Saltiga' not in r['need'], r)
         check('m-tk-stock-c (%s %d): γραμμή κομματιού = «Αγόρασα ›» χωρίς ☐· απλή γραμμή = ☐· στόχοι ≥44 px'%(_sclg,_scvw), r['row'] and r['row'][0] and r['row'][1] and r['plain'] and not r['small'], r)
         check('m-tk-stock-c (%s %d): «Αγόρασα» προτείνει 2 στο Jigging, γεμίζει το κουτί (1→3) και κλείνει τη γραμμή, με Αναίρεση'%(_sclg,_scvw), r['sheet'][0]=='2' and r['sheet'][1]=='jig' and r['after'][:2]==[3,3] and r['closed'] and ('Αναίρεση' in r['after'][2] or 'Undo' in r['after'][2]), r)
-        check('m-tk-stock-c (%s %d): αγορά από άλλο κινητό χωρίς να ξέρει την πρώτη → «απάντησε ›»· «Ήταν μία» = μία εγγραφή rev-…, ποσότητα 3'%(_sclg,_scvw), ('απάντησε' in r['ask'] or 'answer' in r['ask']) and len(r.get('q',[]))==2 and r['one']==[3,1,True], r)
+        check('m-tk-stock-c (%s %d): αγορά από άλλο κινητό χωρίς να ξέρει την πρώτη → «Έλεγξε ›»· τα κουμπιά λένε τι θα γίνει (κουτί 6 → 4 / μένει 6)· «Ήταν μία» = μία εγγραφή rev-<μικρότερο id> (της πρώτης, +2), ποσότητα 4'%(_sclg,_scvw), ('Έλεγξε' in r['ask'] or 'Check' in r['ask']) and len(r.get('q',[]))==2 and ('6 → 4' in r['q'][0]) and ('6' in r['q'][1]) and r['one']==[4,True,True], r)
         check('m-tk-stock-c (%s %d): ⋯ → «Λίστα αγορών» ανοίγει την καρτέλα Αγορές· αντίγραφο ασφαλείας με shopSchema 1 και τις τωρινές γραμμές'%(_sclg,_scvw), r.get('go') and r['tabOn'] in ('Αγορές','Shopping') and r['bk'][0]==1 and 'Jig 40 Pink' in r['bk'][1] and 'Μολύβια 50 g' in r['bk'][1], r)
         check('m-tk-stock-c (%s %d): χωρίς σφάλματα JS'%(_sclg,_scvw), not pg._errs, pg._errs)
         c.close()

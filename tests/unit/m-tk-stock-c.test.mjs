@@ -95,7 +95,8 @@ test('8 · μερική αγορά: «μένουν» και η επόμενη α
   const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); await both(a, b);
   const s1 = a.SH.add('Jig 40', { tk: id, n: 3 }), s2 = b.SH.add('Jig 40', { tk: id, n: 5 }); await both(a, b);
   const g = a.SH.lines().filter(x => x.tk === id); assert.equal(g.length, 1, 'φαίνονται ως μία'); assert.equal(g[0].want, 5);
-  const ev = a.SH.buy(g[0].id, 2, 'jig'); assert.equal(a.recs('stock').find(r => r.id === ev).shop, [s1, s2].includes(g[0].id) ? g[0].id : null);
+  const nw = a.recs('stock').filter(r => r.id === s1 || r.id === s2).sort((x, y) => (x.at - y.at) || (x.id < y.id ? -1 : 1)).pop().id;
+  const ev = a.SH.buy(g[0].id, 2, 'jig'); assert.equal(a.recs('stock').find(r => r.id === ev).shop, nw, 'η αγορά πάει στη νεότερη γραμμή');
   assert.equal(line(a, s1).bought, 2); assert.equal(line(a, s2).want - line(a, s2).bought, 3);
 });
 
@@ -123,5 +124,72 @@ test('11 · οθόνη: μία λίστα (το ⋯ ανοίγει την καρ
   assert.match(V, /if\(linked&&!g\.closed&&!g\.pend\.length\) rw\.append\(h\('button',\{type:'button',class:'btn sm tkbyb'/);
   assert.match(V, /class:'li tkarow tkshgo',onclick:function\(\)\{ sh\.close\(true\); tab='shop'; draw\(\); \}/);
   assert.doesNotMatch(V, /shopSave\(/, 'κανένα γράψιμο στο παλιό κλειδί από την οθόνη');
-  assert.match(V, /T\('Ολοκλήρωση χωρίς αναπλήρωση','Done without restocking'\)/);
+  assert.match(V, /T\('Κλείσε χωρίς να μπει στο κουτί','Close without adding to box'\)/, 'ήσυχο κλείσιμο χωρίς αγορά');
+  assert.match(V, /if\(linked&&g\.pend\.length\) rw\.append\(h\('button',\{type:'button',class:'btn sm tkbyb tkbychk'/, 'ερώτηση = κουμπί «Έλεγξε ›» στη θέση του «Αγόρασα ›»');
+});
+
+test('12 · παλιά γραμμή κειμένου ίδιου ονόματος → «＋ Στη λίστα» δεν φτιάχνει δεύτερη', () => {
+  const a = phone(new FakeServer()), id = lure(a, 0); a.ls.set('alkyon-tk-shop', [{ id: 'o1', t: 'Jig 40' }]); a.SH.lines();
+  assert.equal(a.SH.add('Jig 40', { tk: id, n: 2 }), null); assert.equal(a.SH.lines().filter(g => !g.closed).length, 1);
+});
+
+test('13 · Αναίρεση αγοράς, κλείσιμο χωρίς αγορά, ☐, διαγραφή + Αναίρεση, «Καθάρισε», κρύψιμο μετά από 24 ώρες', () => {
+  const a = phone(new FakeServer()), id = lure(a, 1), s = a.SH.add('Jig 40', { tk: id, n: 2 }), t = a.SH.add('Φύλλα');
+  const ev = a.SH.buy(s, 2, 'jig'); assert.equal(line(a, s).closed, true); a.K.undo(ev); assert.equal(line(a, s).closed, false); assert.equal(tot(a, id), 1);
+  a.SH.done(s, true); assert.equal(line(a, s).closed, true); assert.equal(line(a, s).bought, 0); assert.equal(tot(a, id), 1, 'χωρίς αγορά: το κουτί δεν αλλάζει');
+  a.SH.done(t, true); assert.equal(line(a, t).closed, true); a.SH.done(t, false); assert.equal(line(a, t).closed, false);
+  const un = a.SH.del(t); assert.equal(line(a, t), null); un(); assert.equal(line(a, t).txt, 'Φύλλα');
+  a.SH.clearDone(); assert.equal(line(a, s), null, 'οι κλειστές σβήνονται'); assert.ok(line(a, t));
+  a.SH.done(t, true); const r = a.recs('stock').find(x => x.id === t); a.store.save('stock', Object.assign({}, r, { offAt: Date.now() - 25 * 3600e3 }), { quiet: true });
+  assert.ok(!a.SH.lines().some(g => g.id === t), 'κρυμμένη μετά από 24 ώρες'); assert.ok(a.SH.lines(true).some(g => g.id === t));
+});
+
+test('14 · μεταφορά: ίδια γραμμή αγορασμένη και ξανά ανοιχτή στην παλιά λίστα → η ανοιχτή μένει ανοιχτή· αποτυχία μεταφοράς δεν σβήνει το παλιό κλειδί', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv);
+  a.ls.set('alkyon-tk-shop', [{ id: 's1', t: 'Hooks', d: true }, { id: 's2', t: 'Hooks', d: false }]);
+  assert.equal(line(a, 's2').closed, false);
+  b.ls.set('alkyon-tk-shop', [{ id: 'q1', t: 'hooks', d: false }]); b.SH.lines(); await both(a, b);
+  assert.ok(a.SH.lines().some(g => !g.closed && a.SH.norm(g.txt) === 'hooks'), 'δύο κινητά: η ανοιχτή δεν κρύβεται');
+  const c = phone(new FakeServer()); c.ls.set('alkyon-tk-shop', [{ id: 'z1', t: 'X' }]); c.store.restoreRec = () => 'skip';
+  c.SH.lines(); assert.equal(c.ls.get('alkyon-tk-shop', []).length, 1, 'το παλιό κλειδί μένει');
+});
+
+test('15 · αγορές σε δύο γραμμές (η πρώτη έκλεισε) χωρίς να ξέρει η μία την άλλη → ερώτηση· «μία» σε άλλα κουτιά χωρίς μόνιμο «Έλεγξε»', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); await both(a, b);
+  const s1 = a.SH.add('Jig 40', { tk: id, n: 5 }); a.SH.buy(s1, 5, 'jig');
+  const s2 = b.SH.add('Jig 40', { tk: id, n: 5 }); b.SH.buy(s2, 5, 'troll'); await both(a, b);
+  assert.ok(a.SH.lines().some(g => g.pend.length), 'ερώτηση'); const g = a.SH.lines().find(x => x.pend.length);
+  a.K.count(it(a, id), 'jig', 5); a.SH.resolve(g.id, true); await both(a, b);
+  const st = a.K.state(it(a, id)); assert.ok(Object.keys(J(st.chk)).length > 0 || st.total === 5, 'αναιρέθηκε αυτή που μέτρησε η μέτρηση → «Έλεγξε»· αλλιώς σύνολο 5');
+  a.K.count(it(a, id), 'jig', 0); a.K.count(it(a, id), 'troll', 5);
+  assert.deepEqual(J(a.K.state(it(a, id)).chk), {}, 'νέα μέτρηση → κανένα «Έλεγξε»');
+});
+
+test('16 · τρία κινητά: η απάντηση λύνει μόνο το ζεύγος που είδε ο χρήστης· «μένουν» με κάθε αγορά μία φορά', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), c = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 9 }); await both(a, b); await c.sync();
+  a.SH.buy(s, 3, 'jig'); b.SH.buy(s, 3, 'jig'); c.SH.buy(s, 3, 'jig'); await a.sync(); await b.sync(); await c.sync(); await a.sync();
+  let g = line(a, s); assert.equal(g.pend.length, 3); assert.equal(g.bought, 9); assert.ok(g.low >= 3, 'όχι 0: ' + g.low);
+  const p = g.pend[0]; a.SH.resolve(s, false, p[0].id, p[1].id);
+  g = line(a, s); assert.equal(g.pend.length, 2, 'μόνο ένα ζεύγος λύθηκε');
+});
+
+test('17 · «Καθάρισε τα αγορασμένα» πριν φτάσει αγορά άλλου κινητού που δεν την ήξερε → η ερώτηση μένει', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = lure(a, 0); const s = a.SH.add('Jig 40', { tk: id, n: 3 }); await both(a, b);
+  a.SH.buy(s, 3, 'jig'); b.SH.buy(s, 3, 'jig'); a.SH.clearDone(); assert.equal(line(a, s), null);
+  await both(a, b);
+  const g = a.SH.lines().find(x => x.tk === id && x.pend.length); assert.ok(g, 'γραμμή ερώτησης'); assert.ok(a.SH.resolve(g.id, true)); assert.equal(tot(a, id), 3);
+  assert.ok(!a.SH.lines().some(x => x.pend.length));
+});
+
+test('18 · μεταφορά που απέτυχε: καμία σημαία, το παλιό κλειδί μένει, νέα προσπάθεια μετά', () => {
+  const c = phone(new FakeServer()); c.ls.set('alkyon-tk-shop', [{ id: 'z1', t: 'X' }, { id: 'z2', t: 'Y' }]); const rr = c.store.restoreRec; let n = 0;
+  c.store.restoreRec = function () { return ++n === 2 ? 'skip' : rr.apply(this, arguments); };
+  c.SH.lines(); assert.equal(c.ls.get('alkyon-shop-mig', null), null); assert.equal(c.ls.get('alkyon-tk-shop', []).length, 2);
+  c.store.restoreRec = rr; c.SH.lines(); assert.ok(c.ls.get('alkyon-shop-mig', null)); assert.equal(c.SH.lines().length, 2);
+});
+
+test('19 · οθόνη: φύλλο αγοράς ελέγχει ξανά τη γραμμή πριν γράψει· η ερώτηση λύνει το ζεύγος της', () => {
+  const V = SRC('v4/tackle-view.js');
+  assert.match(V, /var g1=B\.tkShop\.find\(g\.id\); if\(!g1\|\|g1\.closed\|\|g1\.pend\.length\|\|g1\.bought!==g\.bought\)/);
+  assert.match(V, /B\.tkShop\.resolve\(g\.id,true,a\.id,b\.id\)/); assert.match(V, /B\.tkShop\.resolve\(g\.id,false,a\.id,b\.id\)/);
 });
