@@ -6,7 +6,7 @@
   36.9,
   -6.0
  ],
- "scenes": 14,
+ "scenes": 20,
  "atl24_points": 2707,
  "model": "stumpf",
  "coef": [
@@ -25,20 +25,20 @@
  "mae": NaN,
  "by_depth": {},
  "pass": false,
- "seen_cells": 6935,
+ "seen_cells": 5665,
  "depth_cells": 0,
- "seconds": 445,
+ "seconds": 510,
  "shape": [
-  1723,
-  1838
+  1719,
+  1835
  ],
  "transform": [
   10.0,
   0.0,
-  214300.0,
+  749480.0,
   0.0,
   -10.0,
-  4088570.0
+  4087990.0
  ],
- "crs": "EPSG:32630"
+ "crs": "EPSG:32629"
 }
