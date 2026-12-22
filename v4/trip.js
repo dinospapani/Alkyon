@@ -292,10 +292,14 @@ var endEl=null, endTm=null, endBusy=false;
 function endPaint(){ try{ var n=endPending();
   if(!n){ if(endEl){ endEl.remove(); endEl=null; } if(endTm){ clearInterval(endTm); endTm=null; } document.body.classList.remove('has-endpend'); return; }
   if(!endEl){ var bt=h('button',{type:'button',class:'endpb',text:T('Δοκίμασε ξανά','Try again'),onclick:function(){ if(endBusy) return; endBusy=true; bt.textContent=T('Στέλνω…','Sending…');
-        Promise.resolve(retryEnd()).then(function(){ endBusy=false; if(endEl){ bt.textContent=T('Δοκίμασε ξανά','Try again'); if(endPending()) B.toast(navigator.onLine===false?T('Χωρίς σύνδεση. Θα σταλεί μόνο του μόλις βρεις σήμα.','No connection. It will be sent automatically once you have signal.'):T('Δεν έφτασε ακόμη στον server. Ξαναδοκιμάζω κάθε λεπτό.','It has not reached the server yet. Retrying every minute.'),5000); } else B.toast(T('✓ Ο server έμαθε ότι γύρισες.','✓ The server knows you are back.'),4000); }); }});
+        Promise.resolve(retryEnd()).then(function(){ endBusy=false; if(endEl){ bt.textContent=T('Δοκίμασε ξανά','Try again'); if(endPending()) B.toast(navigator.onLine===false?T('Χωρίς σύνδεση. Ξαναδοκιμάζω όταν υπάρχει σύνδεση και η εφαρμογή είναι ανοιχτή.','No connection. Retrying when there is a connection and the app is open.'):T('Δεν έφτασε ακόμη στον server. Ξαναδοκιμάζω κάθε λεπτό όσο η εφαρμογή είναι ανοιχτή.','It has not reached the server yet. Retrying every minute while the app is open.'),5000); } else B.toast(T('✓ Ο server έμαθε ότι γύρισες.','✓ The server knows you are back.'),4000); }); }});
       endEl=h('div',{class:'endpend',role:'status','aria-live':'polite'},h('span',{class:'endpt'},h('b',{text:'⚠ '+T('Η επιστροφή δεν επιβεβαιώθηκε','Return not confirmed yet')}),h('small',{class:'endps'})),bt); document.body.appendChild(endEl); }
   var s=load(), on=!!(s.id&&!s.active&&s.synced===false&&alertOn(s)&&chanOk(s));
-  endEl.querySelector('.endps').textContent=on?T('Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','Your contact may be alerted after ')+hm(dueFor(s)+DUE_GRACE)+'.':T('Ο server δεν έμαθε ακόμη το τέλος της εξόδου.','The server has not got the end of the trip yet.');
+  var al=dueFor(s)+DUE_GRACE, old=(ls.get(PEND,[])||[]).length>0;
+  /* κριτική ChatGPT: μετά την ώρα ειδοποίησης μην γράφεις «μπορεί να ειδοποιηθεί μετά τις…»· και σε νέα έξοδο με παλιά ανοιχτή στον server η ένδειξη μένει και το λέει */
+  endEl.querySelector('.endps').textContent=on?(Date.now()<al?T('Η επαφή σου μπορεί να ειδοποιηθεί μετά τις ','Your contact may be alerted after ')+hm(al)+'.':T('Η επαφή σου μπορεί να έχει ήδη ειδοποιηθεί.','Your contact may already have been alerted.'))
+    :old?T('Η προηγούμενη έξοδος δεν έκλεισε στον server. Η επαφή σου μπορεί να ειδοποιηθεί γι’ αυτήν.','Your previous trip is still open on the server. Your contact may be alerted about it.')
+    :T('Ο server δεν έμαθε ακόμη το τέλος της εξόδου.','The server has not got the end of the trip yet.');
   document.body.classList.add('has-endpend'); try{ document.body.style.setProperty('--endpend-h',Math.ceil(endEl.getBoundingClientRect().height+8)+'px'); }catch(e2){} if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000); }catch(e){} }
 B.tripEndPending=endPending;
 B.tripRetryEnd=retryEnd;

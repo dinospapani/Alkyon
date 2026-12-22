@@ -6001,14 +6001,22 @@ with sync_playwright() as p:
         r2=pg.evaluate("""async(M)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, bn=()=>document.querySelector('.endpend');
           (0,eval)(M); window.__net=0; await AK.tripRetryEnd(); await W(400); o.afterReload=!!bn(); o.txt=bn()?bn().textContent:'';
           bn().querySelector('.endpb').click(); await W(900); o.stillOff=!!bn(); location.hash='#log'; await W(900); { const f=document.querySelector('.app .seg, .app h1, .app .card, .app > *'); const fr=f?f.getBoundingClientRect():null, br=bn().getBoundingClientRect(); o.cover=fr?[Math.round(br.bottom),Math.round(fr.top)]:null; } location.hash='#map'; await W(700);
-          window.__net=1; bn().querySelector('.endpb').click(); await W(1200); o.gone=!bn(); o.pend=AK.tripEndPending(); o.sent=window.__calls.filter(x=>/safety_trips/.test(x[0])&&x[1]==='POST').length;
+          /* νέα έξοδος ενώ η προηγούμενη δεν έκλεισε στον server (ChatGPT P1): η ένδειξη μένει μέσα στη νέα έξοδο και η επανάληψη αφορά ΜΟΝΟ το παλιό id */
+          const top=()=>[...document.querySelectorAll('.sheet.on')].pop(), sf=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}'), oldId=sf().id;
+          AK.tripStart(); await W(1300); top().querySelector('.tsfoot .tgo').click(); await W(600);
+          for(let i=0;i<4&&!sf().active;i++){ const q=top(); const g=q&&[...q.querySelectorAll('.btn')].find(x=>/χωρίς GPS|without GPS/.test(x.textContent)); if(g) g.click(); else { const l=document.querySelector('.sheet.on .beforego .linkbtn'); if(l) l.click(); } await W(900); }
+          for(let i=0;i<4&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(350); }
+          await AK.tripRetryEnd(); await W(400); o.newActive=!!sf().active&&sf().id!==oldId; o.inTrip=!!bn(); o.inTxt=bn()?bn().querySelector('.endps').textContent:''; o.pendList=JSON.parse(localStorage.getItem('alkyon-trip-pend')||'[]'); o.oldId=oldId;
+          window.__calls.length=0; window.__net=1; bn().querySelector('.endpb').click(); await W(1500); o.patch=window.__calls.filter(x=>x[1]==='PATCH').map(x=>decodeURIComponent(x[0])); o.gone=!bn(); o.stillTrip=!!sf().active; o.pend=AK.tripEndPending(); o.sent=o.patch.length;
           location.hash='#log'; await W(700); o.goneOther=!bn(); return o; }""",_mock)
         _t='m-safety-1 γ ('+_lg+' '+str(_vw)+')'
         check(_t+': όσο η έξοδος τρέχει δεν υπάρχει ένδειξη· τέλος χωρίς δίκτυο → μόνιμη ένδειξη με την ώρα που μπορεί να ειδοποιηθεί η επαφή', r['active'] and (not r['b0']) and r['b1'] and (r['at'] in r.get('txt','')) and r['pend']>=1, str([r['active'],r['onSrv'],r['b0'],r['b1'],r.get('txt','')[:110],r['at']]))
         check(_t+': η ένδειξη χωρά στην οθόνη, κουμπί «Δοκίμασε ξανά» ≥44px, role=status', r.get('fit') and r.get('btn',[0,0])[1]>=44 and r.get('role')=='status' and r.get('rect',[0,0,999,0])[2]<=_vw, str([r.get('rect'),r.get('btn'),r.get('fit')]))
         check(_t+': μένει και μετά από επανεκκίνηση· «Δοκίμασε ξανά» χωρίς δίκτυο δεν τη σβήνει', r2['afterReload'] and r2['stillOff'], str([r2['afterReload'],r2['stillOff'],r2['txt'][:80]]))
         check(_t+': σε άλλη καρτέλα (Ημερολόγιο) η ένδειξη δεν σκεπάζει το πρώτο στοιχείο της σελίδας', r2.get('cover') and r2['cover'][1]>=r2['cover'][0], str(r2.get('cover')))
-        check(_t+': όταν ο server απαντήσει, η ένδειξη φεύγει και δεν ξαναβγαίνει σε άλλη καρτέλα', r2['gone'] and r2['pend']==0 and r2['sent']>=1 and r2['goneOther'], str([r2['gone'],r2['pend'],r2['sent'],r2['goneOther']]))
+        check(_t+': νέα έξοδος με την προηγούμενη ανοιχτή στον server → η ένδειξη μένει μέσα στη νέα έξοδο και το λέει (ChatGPT P1)', r2['newActive'] and r2['inTrip'] and ('προηγούμενη' in r2['inTxt'] or 'previous' in r2['inTxt']) and r2['pendList']==[r2['oldId']], str([r2['newActive'],r2['inTrip'],r2['inTxt'][:70],r2['pendList'],r2['oldId']]))
+        check(_t+': η επανάληψη κλεισίματος αφορά μόνο το παλιό id (PATCH …id=eq.<παλιό>&status=eq.active) και η νέα έξοδος μένει ενεργή', len(r2['patch'])>=1 and all(('id=eq.'+r2['oldId']+'&status=eq.active') in x for x in r2['patch']) and r2['stillTrip'], str([r2['patch'],r2['stillTrip']]))
+        check(_t+': όταν ο server απαντήσει, η ένδειξη φεύγει και δεν ξαναβγαίνει σε άλλη καρτέλα', r2['gone'] and r2['pend']==0 and r2['goneOther'], str([r2['gone'],r2['pend'],r2['sent'],r2['goneOther']]))
         check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     print('# m-start-c: Έναρξη — Ακτή με τα όρια της κάρτας «Ακτή», «Άλλο σκάφος» με όρια − / + μόνο για αυτή την έξοδο')
     for _lg in ('el','en'):
