@@ -133,6 +133,8 @@ test('never weaker than before (ChatGPT P1.1): a boat looser than the general li
   W = seaWorld({ trip: true, gen, snap: loose }); W.w.__wxCheck(f()); assert.equal(W.sent.length, 1, 'looser boat: still warned (the stricter of the two, limit by limit)');
   assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 18, gust: 28, wave: 1.0 });
   W = seaWorld({ trip: true, gen: { wind: 26, gust: 22, wave: 1.2 }, snap: { id: 'v', limits: { wind: 18, gust: 30, wave: 0.8 } } }); assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 18, gust: 22, wave: 0.8 }, 'mixed: each limit on its own');
+  /* «δυνατό» και «πολύ δυνατό» μέσα στο ίδιο τρίωρο: το δεύτερο δεν κόβεται από το πρώτο */
+  W = seaWorld({ trip: true, gen }); W.w.__wxCheck(f()); W.w.__wxCheck(fc({ wind: 30, gust: 36, wave: 0.4 }, { base: 20 })); assert.equal(W.sent.length, 2, 'warn, then bad');
   /* τέλος εξόδου: το tripSnap επιστρέφει null (μόνο ενεργή έξοδος) → μόνο τα γενικά, και το μήνυμα δεν λέει «της εξόδου» */
   W = seaWorld({ gen: { wind: 26, gust: 40, wave: 1.2 } }); assert.equal(W.B.wxAlerts.lims().trip, false); assert.deepEqual(JSON.parse(JSON.stringify(W.B.wxAlerts.lims().day)), { wind: 26, gust: 40, wave: 1.2 });
   assert.match(rd('v4/vessels.js'), /function tripSnap\(\)\{ try\{ var s=ls\.get\('alkyon-safe',null\); if\(s&&s\.active&&s\.vesselSnap/, 'the snapshot exists only while a trip is active');
@@ -172,10 +174,10 @@ test('limits card: new title and wording without «safe»; «Apply» on a sugges
   assert.equal(R.sheet.title, 'Εφαρμογή ορίων «Από ακτή»;'); assert.equal(R.sheet.stack, true, 'opens over the sheet it may be inside (Forecast, Map)');
   assert.ok(R.txt.includes('26 kn → 18 kn') && R.txt.includes('40 kn → 28 kn') && R.txt.includes('1,2 m → 1,3 m'), R.txt.join(' | '));
   assert.deepEqual(R.txt.filter(t => /^[▼▲]/.test(t)), ['▼ Πιο αυστηρό', '▼ Πιο αυστηρό', '▲ Πιο χαλαρό']);
-  assert.ok(R.txt.some(t => t === 'Αλλάζουν μόνο τα γενικά όρια. Τα όρια για «Λιμανάκι Πάφου» δεν αλλάζουν.'), 'one place: named');
+  assert.ok(R.txt.some(t => t === 'Αλλάζουν μόνο τα γενικά όρια. Τα ειδικά όρια που έχεις ορίσει για κάθε τοποθεσία διατηρούνται.'), 'never «unaffected»: a place may take some limits from the general ones');
   assert.equal(R.done(), 0, 'nothing changes before the answer'); const btn = R.all.filter(n => n.tag === 'button');
   btn[0].p.onclick(); assert.equal(R.done(), 0, 'Cancel: nothing'); btn[1].p.onclick(); assert.equal(R.done(), 1, '«Change limits»: applied');
-  R = run([{ id: 'p1', name: 'Α', lim: { wind: 17 } }, { id: 'p2', name: 'Β', lim: { wave: 1 } }], true); assert.ok(R.txt.some(t => /Οι 3 τοποθεσίες με δικά τους όρια δεν επηρεάζονται\.$/.test(t)), 'plural, «My location» counted');
+  R = run([{ id: 'p1', name: 'Α', lim: { wind: 17 } }, { id: 'p2', name: 'Β', lim: { wave: 1 } }], true); assert.ok(R.txt.some(t => /διατηρούνται\.$/.test(t)), '«My location» counted too');
   R = run([{ id: 'p2', name: 'Λατσί' }], false); assert.ok(R.txt.includes('Αλλάζουν μόνο τα γενικά όρια.'), 'no place with its own limits: nothing more is said');
   /* ίδιο όριο: «Χωρίς αλλαγή» */
   assert.match(ex, /T\('Χωρίς αλλαγή','Unchanged'\)/);
@@ -198,6 +200,6 @@ test('page: with the switch on but notifications blocked on the phone it does no
   assert.match(av, /T\('Οι ειδοποιήσεις είναι μπλοκαρισμένες','Notifications are blocked'\)/); assert.match(av, /B\.permSheet\('notif'\)/);
   assert.doesNotMatch(av, /Ο browser έχει μπλοκάρει τις ειδοποιήσεις για το Alkyon\./);
   assert.match(av, /B\.wxAlerts\.winSet\(ev\.target\.checked\)/); assert.doesNotMatch(av.slice(av.indexOf("class:'card wxalc'"), av.indexOf('function wspBox()')), /στο παρασκήνιο κατά την έξοδο|in the background during a trip/, 'no promise the code does not keep: the check runs only while the app is on screen'); assert.match(av, /Μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη\./); assert.match(av, /T\('Προειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα','Warn me when winds or waves pick up'\)/);
-  assert.match(av, /T\('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing period'\)/);
+  assert.match(av, /T\('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing window'\)/);
   assert.doesNotMatch(av, /Ειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα, και πριν από καλή ώρα ψαρέματος/, 'the single switch is gone');
 });

@@ -313,8 +313,8 @@ function draw(){
       wb=B.wxAlerts.winOn?h('input',{type:'checkbox',checked:B.wxAlerts.winOn(),onchange:function(ev){ B.wxAlerts.winSet(ev.target.checked); }}):null, wl=null; try{ wl=B.wxAlerts.lims?B.wxAlerts.lims():null; }catch(e){ wl=null; }
     page.append(h('section',{class:'card wxalc'},h('h2',{text:T('Καιρός κατά το ψάρεμα','Weather while fishing')}),
       h('label',{class:'tg wxal1'},wa,h('span',{text:T('Προειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα','Warn me when winds or waves pick up')})),
-      h('p',{class:'sub wxals',text:T('Με τα όρια του σκάφους της εξόδου σου, αλλιώς τα γενικά','Uses the limits of your trip’s boat, otherwise your default limits')+(wl&&wl.night?T('· τη νύχτα τα αυστηρότερα','; at night the stricter ones'):'')+'. '+T('Μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη.','Only while the app is open on screen.')}),
-      wb?h('label',{class:'tg wxal2'},wb,h('span',{text:T('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing period')})):'',
+      h('p',{class:'sub wxals',text:T('Σε έξοδο μετρά το πιο αυστηρό από τα όρια του σκάφους και τα γενικά σου· αλλιώς τα γενικά','During a trip the stricter of your boat’s limits and your default limits applies; otherwise your default limits')+(wl&&wl.night?T('· τη νύχτα τα αυστηρότερα','; at night the stricter ones'):'')+'. '+T('Μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη.','Only while the app is open on screen.')}),
+      wb?h('label',{class:'tg wxal2'},wb,h('span',{text:T('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing window')})):'',
       h('p',{class:'sub',text:T('Οι δύο ειδοποιήσεις είναι ανεξάρτητες. Και οι δύο έρχονται μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη.','These two alerts are independent. Both arrive only while the app is open on screen.')}))); }
   function wspBox(){ var K=window.SPKB||[], box=h('div',{class:'cmwsp'}), list=h('div',{class:'cmspw'}), dl=h('datalist',{id:'wspdl'}), inp=h('input',{type:'text',list:'wspdl',placeholder:T('π.χ. Καλαμάρι','e.g. Squid'),'aria-label':T('Είδος','Species')});
     K.forEach(function(k){ dl.append(h('option',{value:B.EN?(k.en||k.n):k.n})); });

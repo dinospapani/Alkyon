@@ -35,7 +35,7 @@ function askLimits(name,nw,done){ var U=window.AlkyonUnits, cur=getL(), wv=funct
   function row(lab,a,b,f){ var d=b-a, tag=Math.abs(d)<1e-9?T('Χωρίς αλλαγή','Unchanged'):(d<0?T('▼ Πιο αυστηρό','▼ Stricter'):T('▲ Πιο χαλαρό','▲ Looser'));
     return h('div',{class:'limcfr'+(d>1e-9?' up':'')},h('span',{text:lab}),h('b',{text:f(a)+' → '+f(b)}),h('small',{text:tag})); }
   var own=ownPlaces(), body=h('div',{class:'limcf'},row(T('Άνεμος','Wind'),cur.wind,nw.wind,kn),row(T('Ριπές','Gusts'),cur.gust,nw.gust,kn),row(T('Κύμα','Waves'),cur.wave,nw.wave,wv),
-    h('p',{class:'sub',text:T('Αλλάζουν μόνο τα γενικά όρια.','Only your default limits will change.')+(own.length===1?' '+T('Τα όρια για «','The limits for “')+own[0]+T('» δεν αλλάζουν.','” do not change.'):own.length>1?' '+T('Οι '+own.length+' τοποθεσίες με δικά τους όρια δεν επηρεάζονται.','The '+own.length+' places with custom limits are unaffected.'):'')}),
+    h('p',{class:'sub',text:T('Αλλάζουν μόνο τα γενικά όρια.','Only your default limits will change.')+(own.length?' '+T('Τα ειδικά όρια που έχεις ορίσει για κάθε τοποθεσία διατηρούνται.','Any custom limits you’ve set for individual places will be kept.'):'') /* έλεγχος ChatGPT (4.3): μια τοποθεσία μπορεί να έχει μόνο μερικά δικά της όρια και να παίρνει τα υπόλοιπα από τα γενικά· δεν λέμε «δεν επηρεάζεται» */}),
     h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Άκυρο','Cancel'),onclick:function(){ B.closeSheet(); }}),
       h('button',{class:'btn pri',type:'button',text:T('Αλλαγή ορίων','Apply limits'),onclick:function(){ B.closeSheet(); done(); }})));
   B.sheet({title:T('Εφαρμογή ορίων «','Apply “')+name+T('»;','” limits?'),body:body,stack:true}); }
