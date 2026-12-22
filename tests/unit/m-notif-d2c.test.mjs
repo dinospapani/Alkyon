@@ -76,6 +76,22 @@ test('server: in an unsure sector the stricter of the two limits applies; old pa
   assert.equal(PF.placeLim({ pl: { wind: 15, su, off: 8 } }).su, undefined, 'su never travels without sh');
 });
 
+test('only borderline sectors (ChatGPT round 2, P1): sh = 0 with su ≠ 0 is kept, sent, and applied by the server; nothing at all is still «cannot tell»', async () => {
+  /* ψεύτικος χάρτης: μια λεπτή λωρίδα στεριάς ακριβώς στον βορρά (±2°), 1–2 km από το σημείο → μόνο η κεντρική ακτίνα του τομέα Β τη βρίσκει */
+  const a = av.indexOf('/*@@LANDMASK*/'), b = av.indexOf('/*@@LANDMASKEND*/'), D = Math.PI / 180, O = { lat: 34.5, lon: 32.0 };
+  const mk = wedge => { const w = {}; w.window = w; w.AlkyonExposure = { computeCached: () => ({ lat: O.lat, lon: O.lon, dirs: Array.from({ length: 16 }, (_, i) => ({ i })) }),
+      isLand: (la, lo) => { const dy = (la - O.lat) * D * 6371, dx = (lo - O.lon) * D * 6371 * Math.cos(O.lat * D), r = Math.hypot(dx, dy), br = (Math.atan2(dx, dy) / D + 360) % 360, off = Math.min(br, 360 - br); return wedge && r >= 1 && r <= 2 && off <= 2 ? 1 : 0; } };
+    vm.createContext(w); vm.runInContext(av.slice(a, b) + '\nwindow.__c=landCalc; window.__m=landMask; window.__u=landUnsure;', w); return w; };
+  const w = mk(true); assert.equal(w.__m(O), 0, 'no sector is clearly from the land'); assert.equal(w.__u(O), 1, 'the north is borderline'); assert.notEqual(w.__c(O), null);
+  const none0 = mk(false); assert.equal(none0.__c(O), null, 'no land anywhere: still no mask, the section stays hidden'); assert.equal(none0.__u(O), 0);
+  assert.match(av, /\(m===65535\|\|\(m===0&&u===0\)\)\?null:\{sh:m,su:u\}/);
+  assert.match(av, /Καμία κατεύθυνση δεν είναι καθαρά από στεριά εδώ\./, 'the sheet has a sentence for the empty list');
+  const { loadNew } = await import('./score-load.mjs'); const { PF } = loadNew({ now: '2026-11-09T04:00:00Z', storage: null });
+  assert.deepEqual(JSON.parse(JSON.stringify(PF.placeLim({ pl: { wind: 15, sh: 0, su: 1, off: 8 } }))), { wind: 15, off: 8, sh: 0, su: 1 }, 'the server accepts sh = 0');
+  const gd = PF.goodCfg({ gd: { m: 'sea', hs: 0, he: 24, n: 3 } }), d = { date: '2026-11-09', rise: 6.3, set: 16.8, hours: Array.from({ length: 24 }, (_, hr) => ({ hr, t: '2026-11-09T' + String(hr).padStart(2, '0') + ':00', safe: true, wind: 12, gust: 16, code: 1, wave: 0.2, dir: hr < 12 ? 0 : 180 })) };
+  const r = PF.seaWindow(d, gd, '2026-11-08T23:00', { pl: { sh: 0, su: 1, off: 8 } }); assert.deepEqual([r.s, r.e], [12, 23], 'the north (borderline) takes «off» 8; the south has no extra limit');
+});
+
 test('no mask where it cannot tell: far out at sea, outside the coast map, and with a bad place; the number is a 16-bit integer otherwise', () => {
   const W = world();
   assert.equal(W.mask(33.6, 31.0), null, 'about 150 km from any shore: no land within reach');
