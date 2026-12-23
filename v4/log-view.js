@@ -533,7 +533,7 @@ function lostAnalysis(page,bs){
 }
 B.biteDetail=detail; B.tripDetail=function(t){ tripDetail(t); };   /* tackle-loss: και για τα tests */
 B.view('log',{title:T('Ημερολόγιο','Logbook'),mount:function(el){ root=el; st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); },unmount:function(){ root=null; },resume:function(){ st.tab=ls.get('alkyon-v4-logtab',st.tab)||st.tab; st.range=ls.get('alkyon-v4-logrange',st.range)||st.range; draw(); }});
-B.on('store',function(k){ if(root&&/^alkyon-(bites|trips|spots|sess|gear)$/.test(k)) redraw(); });
+B.on('store',function(k){ if(root&&/^alkyon-(bites|trips|spots|sess|gear|tackle)$/.test(k)) redraw(); });   /* m-sync-live: + tackle (τα ονόματα τεχνητών στο Ημερολόγιο· πριν ερχόταν μόνο επειδή ο συγχρονισμός εξέπεμπε όλα τα είδη) */
 /* 1.10.5: άλλη καρτέλα του Ημερολογίου (π.χ. μετά από «Παλιά ρίψη» → Εργαλεία) */
 B.logTab=function(v){ st.tab=v; ls.set('alkyon-v4-logtab',v); if(root) redraw(); };
 })();

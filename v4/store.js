@@ -214,7 +214,8 @@ function sync(manual){
   var s0=S(), uid=s0.uid, got=0, sent=0, needPh=[], pup=ls.get('alkyon-pup',{})||{};
   var cur=null, pages=0, srvDate='', full=true, incr=false, seen={}, other=[], done=false, chK={}, allK=false;   /* m-sync-live: chK = είδη που άλλαξαν· allK = άλλαξαν ρυθμίσεις → όλα, όπως πριν */
   function took(m){ for(var k in (m.kinds||{})) chK[k]=1; }
-  function tell(){ if(!got) return; KINDS.forEach(function(k){ if(allK||chK[k]) B.emit('store',lk(k)); }); }
+  function tell(){ if(!got) return; if(chK.stock) chK.tackle=1;   /* ο Εξοπλισμός συμφιλιώνει ποσότητες στο «alkyon-tackle» και διαβάζει γεγονότα stock */
+    KINDS.forEach(function(k){ if(allK||chK[k]) B.emit('store',lk(k)); }); }
   function page(){
     return rest(SM.pagePath(uid,cur,SM.PAGE)).then(function(r){ try{ srvDate=r.headers&&r.headers.get&&r.headers.get('date')||''; }catch(e){ srvDate=''; } return r.json(); }).then(function(rows){
       if(!Array.isArray(rows)) throw new Error('sync: bad page');
@@ -264,7 +265,7 @@ function sync(manual){
     retryN=0; clearTimeout(retryT);
     ls.set('alkyon-pup',pup); state.t=Date.now(); ls.set('alkyon-last',state.t); state.err=false; ls.set(OWN,{uid:s0.uid,email:s0.email||''}); langMeta(s0);
     state.msg=T('Συγχρονίστηκε ','Synced ')+new Date().toLocaleTimeString(B.EN?'en-GB':'el-GR',{hour:'2-digit',minute:'2-digit'})+(got?T(', ήρθαν ',', received ')+got:'')+(sent?T(', στάλθηκαν ',', sent ')+sent:'');
-    tell(); if(got) liveGot();
+    tell(); if(got&&!liveKey) liveGot();
   }).catch(function(e){
     var m=String(e&&e.message||e); state.err=true;
     tell(); /* ό,τι ήρθε πριν τη διακοπή έχει ήδη μπει στο κινητό */
@@ -278,7 +279,7 @@ function sync(manual){
 /* m-sync-live (Dinos 23/12 05:50, brief v2 §Β): όσο η εφαρμογή μένει ανοιχτή, ρωτά κάθε λίγο τον server «άλλαξε κάτι μετά τον δείκτη μου;»
    (1 μικρό αίτημα, 1 γραμμή, ΔΕΝ γράφει τίποτα). Μόνο αν υπάρχει κάτι τρέχει ο κανονικός συγχρονισμός. Έτσι αλλαγή από άλλο κινητό φαίνεται σε ~1′.
    Διάστημα 60″ → 2′ → 5′ όσο δεν έρχεται τίποτα (±10″), πίσω στα 60″ με την πρώτη αλλαγή· σε ενεργή έξοδο 10′· κρυφή σελίδα / offline: καθόλου. */
-var LIVE=[60000,120000,300000], LIVE_TRIP=600000, LIVE_NAV=30000, LIVE_MS=12000, liveI=0, liveT=0, liveAt=0, liveBusy=false, liveN=0;
+var LIVE=[60000,120000,300000], LIVE_TRIP=600000, LIVE_NAV=30000, LIVE_MS=12000, liveI=0, liveT=0, liveAt=0, liveBusy=false, liveN=0, liveKey=null;
 function liveTrip(){ try{ return !!(B.trip&&B.trip.active&&B.trip.active()); }catch(e){ return false; } }
 function liveGap(){ return liveTrip()?LIVE_TRIP:LIVE[Math.min(liveI,LIVE.length-1)]; }
 function liveOk(){
@@ -287,8 +288,8 @@ function liveOk(){
   try{ if(B.tripEndPending&&B.tripEndPending()) return false; }catch(e){ return false; }   /* εκκρεμεί τέλος εξόδου: προηγείται, δεν του παίρνουμε το δίκτυο */
   var c=ls.get(SRV,null); return !!(c&&c.v>=2);   /* χωρίς σταδιακή λήψη στον server κάθε αλλαγή θα έφερνε πλήρη λήψη */
 }
-function liveArm(){ clearTimeout(liveT); liveT=setTimeout(liveTick,liveGap()+Math.round((Math.random()*2-1)*10000)); }
-function liveGot(){ liveI=0; }
+function liveArm(){ clearTimeout(liveT); if(document.hidden) return; liveT=setTimeout(liveTick,liveGap()+Math.round((Math.random()*2-1)*10000)); }
+function liveGot(){ if(liveI){ liveI=0; liveArm(); } }
 function livePeek(){
   if(!liveOk()) return Promise.resolve(false);
   var s=S(), sv=ls.get(CUR,null), c0=(sv&&sv.uid===s.uid&&sv.ts&&sv.id!=null)?{ts:sv.ts,kind:sv.kind,id:sv.id}:null; liveBusy=true; liveAt=Date.now(); liveN++;
@@ -297,7 +298,11 @@ function livePeek(){
   var path=SM.pagePath(s.uid,c0,1).replace('select=kind,id,data,deleted,updated_at','select=kind,id');
   return within(rest(path).then(function(r){ return r.json(); }),LIVE_MS).then(function(rows){
     liveBusy=false; var any=Array.isArray(rows)&&rows.length>0;
-    if(any){ liveI=0; if(!busy) sync(false); } else liveI=Math.min(liveI+1,LIVE.length-1);
+    if(any){
+      /* ο δείκτης δεν κουνήθηκε από την προηγούμενη φορά που βρήκαμε κάτι (π.χ. γεμάτος χώρος: ο δείκτης δεν αποθηκεύεται): όχι πλήρης λήψη κάθε λεπτό, μία ανά 5′ */
+      var key=c0?c0.ts+'|'+c0.kind+'|'+c0.id:'-'; if(key===liveKey) liveI=LIVE.length-1; else liveI=0; liveKey=key;
+      if(!busy) sync(false);
+    } else { liveKey=null; liveI=Math.min(liveI+1,LIVE.length-1); }
     return any;
   },function(){ liveBusy=false; liveI=Math.min(liveI+1,LIVE.length-1); return false; });   /* σιωπηλά: το σφάλμα θα το δείξει ο κανονικός συγχρονισμός */
 }
