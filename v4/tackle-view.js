@@ -647,7 +647,7 @@ function unloadSheet(o){ o=o||{}; if(!PK()||!PK().unload||!LC()) return; var sh,
     b.prepend(h('p',{class:'sub',text:T('Πού πάει;','Where does it go?')})); s2=B.sheet({title:'📍 '+w.n,body:b,stack:true}); }
   function paint(){ var L=rowsNow(); body.replaceChildren(); foot.replaceChildren();
     if(!L.length){ body.append(h('p',{class:'sub tkpgall',text:T('Τίποτα για ξεφόρτωμα.','Nothing to unload.')})); return; }
-    var dS=h('select',{class:'select tkundst','aria-label':T('Προορισμός για όλα','Destination for all')}); var mix=!all&&Object.keys(over).length>0; dS.append(h('option',{value:'',text:mix?T('Διαφορετικοί προορισμοί','Mixed destinations'):T('Από όπου ήρθε','Where it came from'),selected:!all})); /* ChatGPT P2 */
+    var dS=h('select',{class:'select tkundst','aria-label':T('Προορισμός για όλα','Destination for all')}); var mix=!all&&Object.keys(over).length>0; dS.append(h('option',{value:'',text:mix?T('Διαφορετικοί','Mixed'):T('Από όπου ήρθε','Where it came from'),selected:!all})); /* ChatGPT P2 */
     LC().places.list().forEach(function(p){ dS.append(h('option',{value:p.id,text:p.n,selected:all===p.id})); });
     dS.addEventListener('change',function(){ all=dS.value; over={}; paint(); });
     body.append(h('label',{class:'tkpgfor'},h('span',{text:T('Προορισμός για όλα','Destination for all')}),dS));
