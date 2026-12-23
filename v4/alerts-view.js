@@ -141,6 +141,18 @@ function pvRun(pv){ var g=gdCfg(), my=++pvSeq; pv.hidden=g.m==='fish'; if(g.m===
     if(bad.length&&bad.length<a.length) kids.push(h('small',{class:'gdmpvn',text:T('Χωρίς πρόγνωση τώρα: ','No forecast right now: ')+bad.join(', ')}));
     kids.push(h('small',{class:'gdmpvn',text:T('Με τη σημερινή πρόγνωση, που μπορεί να αλλάξει. Η απόφαση να βγεις είναι πάντα δική σου.','From today\'s forecast, which can change. The decision to go out is always yours.')}));
     pv.replaceChildren.apply(pv,kids); }).catch(function(){}); }
+/* m-notif-ux3 (Dinos 23/12/2026 16:16 «Ό,τι προτείνεις» στο mockup· κανόνας 18: ψαράς, σχεδίαση, κώδικας, ChatGPT): η σελίδα σε γραμμές που ανοίγουν, ίδιο στοιχείο με την Πρόγνωση (details.card.fold).
+   Οι κάρτες μένουν όπως ήταν (section.card με τις κλάσεις, το h2 και το dim τους), απλώς μέσα στη γραμμή. Η εφαρμογή θυμάται ποιες άνοιξες (alkyon-v4-alopen, μόνο σε αυτή τη συσκευή)·
+   η μικρή γραμμή κάτω από τον τίτλο διαβάζει μόνο αποθηκευμένες ρυθμίσεις και ξαναγράφεται σε κάθε αλλαγή μέσα στη γραμμή, χωρίς να ξαναχτίζεται η σελίδα. */
+var AOK='alkyon-v4-alopen';
+function grp(key,title,hintFn,kids,defOpen,one){ kids=(kids||[]).filter(Boolean); if(!kids.length) return null;
+  var O=ls.get(AOK,{})||{}, d=h('details',{class:'card fold algrp'+(one?' one':'')}), sm=h('small',{class:'algh'});
+  function paint(){ var r=null; try{ r=hintFn?hintFn():null; }catch(e){ r=null; } sm.replaceChildren(); sm.classList.toggle('warn',!!(r&&r.warn)); ((r&&r.t)||[]).forEach(function(t,i,a){ sm.append(h('span',{text:t+(i<a.length-1?' ·':'')}),' '); }); }
+  d.dataset.k=key; d.open=O[key]!=null?!!O[key]:!!defOpen;
+  d.append(h('summary',null,h('span',{class:'fdt'},h('h2',{class:'algt',text:title}),sm),h('i',{class:'fdo','aria-hidden':'true'})));
+  kids.forEach(function(k){ d.append(k); }); paint();
+  var live=false; setTimeout(function(){ live=true; },0); d.addEventListener('toggle',function(){ if(!live) return; var o=ls.get(AOK,{})||{}; o[key]=d.open?1:0; ls.set(AOK,o); });
+  var rp=function(){ setTimeout(paint,0); setTimeout(paint,400); }; d.addEventListener('change',rp); d.addEventListener('click',rp); d._paint=paint; return d; }
 function goodCard(n){ var g=gdCfg(), pv=h('div',{class:'gdmpv','aria-live':'polite',hidden:g.m==='fish'}), upd=function(patch){ var r=setGd(patch); pvRun(pv); return r; }, c=h('section',{class:'card gdm'+(n.on?'':' dim')},h('h2',{text:T('Η καλή μου μέρα','My good day')}));
   var DESC={sea:T('Θάλασσα μέσα στα όριά σου για αρκετές ώρες. Δεν κοιτάζει τον Δείκτη.','Sea within your limits for long enough. It does not look at the Index.'),
     fish:T('Όταν ο Δείκτης φτάνει τον στόχο σου, σε ώρες μέσα στα όριά σου.','When the Index reaches your target, in hours within your limits.'),
@@ -184,7 +196,7 @@ function goodCard(n){ var g=gdCfg(), pv=h('div',{class:'gdmpv','aria-live':'poli
   c.append(pv); pvRun(pv);
   /* τα όρια: τα υπάρχοντα «Όρια ασφαλείας» (δεν αντιγράφονται) */
   var L=B.limits?B.limits():null;
-  if(L) c.append(h('button',{type:'button',class:'gdmlim',onclick:function(){ var el=root&&root.querySelector('.limc'); if(el&&el.scrollIntoView) el.scrollIntoView({block:'start',behavior:'smooth'}); }},
+  if(L) c.append(h('button',{type:'button',class:'gdmlim',onclick:function(){ var el=root&&root.querySelector('.limc'), dd=el&&el.closest?el.closest('details'):null; if(dd) dd.open=true; if(el&&el.scrollIntoView) el.scrollIntoView({block:'start',behavior:'smooth'}); }},
     h('span',null,h('b',{text:T('Τα όριά μου','My limits')}),h('small',{text:limTxt(L)})),h('span',{class:'gdmch','aria-hidden':'true',text:'›'})));
   /* δύο σύντομες σημειώσεις, πάντα ολόκληρες (noclamp): η δεύτερη είναι θέμα ασφάλειας */
   c.append(h('div',{class:'noclamp gdmnotes'},h('p',{class:'note',text:T('«Καλή θάλασσα»: έως 2 νέες ειδοποιήσεις ανά 7 μέρες, συν υπενθυμίσεις και αλλαγές. Για 3 ή περισσότερες μέρες μπροστά γράφει «πρώιμη εικόνα».','“Good sea”: up to 2 new alerts per 7 days, plus reminders and changes. For 3 or more days ahead it says “early look”.')}),
@@ -228,7 +240,7 @@ function draw(){
   if(perm==='denied'&&n.on){ stEl.hidden=true; c.append(h('div',{class:'alblk'},h('b',{text:T('Οι ειδοποιήσεις είναι μπλοκαρισμένες','Notifications are blocked')}),
       h('p',{text:T('Τις έχεις ανοίξει στο Alkyon, αλλά το κινητό σου δεν επιτρέπει την εμφάνισή τους.','Alerts are enabled in Alkyon, but your device is blocking notifications.')}),
       h('button',{class:'btn sm',type:'button',text:T('Πώς να τις ενεργοποιήσεις ›','How to enable notifications ›'),onclick:function(){ if(B.permSheet) B.permSheet('notif'); else B.toast(T('Άλλαξέ το από τις ρυθμίσεις του κινητού ή του browser.','Change it in your phone or browser settings.')); }}))); }
-  page.append(c); var cTop=c;
+  page.append(c); var cTop=c, CK={}, put=function(k,el){ CK[k]=el; return el; };
   var c2=h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Τι να σου στέλνει','What to send')}));
   var thr=h('select',{class:'select'}), LO=(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{}).alertOpts||[50,53,56,59,62], LL=(window.AlkyonScore&&window.AlkyonScore.levels?window.AlkyonScore.levels():{vgood:59,good:56,fair:50});
   LO.forEach(function(v){ thr.append(h('option',{value:String(v),text:String(v)+(v===LL.good?T(' · Καλή',' · Good'):v===LL.vgood?T(' · Πολύ καλή',' · Very good'):v===LL.fair?T(' · Μέτρια',' · Fair'):'')})); }); thr.value=String(n.threshold);
@@ -255,11 +267,10 @@ function draw(){
   /* v31z541: «Ξεκινάς ψάρεμα;» όταν σταθείς σε σημείο σου (ακτή) */
   var asCard=null; if(B.autoStart){ var as=h('input',{type:'checkbox',checked:B.autoStart.on()}); as.addEventListener('change',function(){ B.autoStart.set(as.checked); });
     asCard=(h('section',{class:'card'},h('h2',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
-  page.append(c2);
-  page.append(goodCard(n)); /* m-notif-d1 */
-  if(asCard) page.append(asCard);
+  put('gd',goodCard(n)); /* m-notif-d1 */
+  if(asCard) put('auto',asCard);
   /* v31z550: κατέβασμα χάρτη και πρόγνωσης πριν από μια έξοδο που σχεδίασες */
-  if(B.prefetchRow) page.append(h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
+  if(B.prefetchRow) put('pre',h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
   /* τοποθεσίες */
   /* m-notif-ux1 (Dinos 22/12/2026 16:54 «Ναι» στο τελικό mockup· ChatGPT 9,2): οι τοποθεσίες ΠΡΩΤΕΣ, κάτω από τον γενικό διακόπτη, και κάτω από κάθε μία μια γραμμή σε όλο το πλάτος με τα όριά της και «Αλλαγή ›».
      Οι κλειστές κρύβονται πίσω από «Δες όλες…»· όποια κλείσεις τώρα μένει στη θέση της ώσπου να φύγεις από τη σελίδα (δεν χάνεται κάτω από το δάχτυλο)· αν είναι όλες κλειστές, φαίνονται όλες. */
@@ -290,8 +301,8 @@ function draw(){
   if(plHid) plF.append(h('button',{class:'btn sm gdmplall',type:'button',text:T('Δες όλες τις τοποθεσίες ('+plHid+(plHid===1?' κλειστή)':' κλειστές)'),'Show all places ('+plHid+' off)'),onclick:function(){ plAll=true; draw(); }}));
   else if(plAll&&plOn>0&&plOn<PLS.length) plF.append(h('button',{class:'btn sm gdmplall',type:'button',text:T('Μόνο ενεργές τοποθεσίες','Show active places only'),onclick:function(){ plAll=false; plKeep={}; draw(); }}));
   plF.append(h('a',{class:'btn sm gdmpladd',href:'#forecast',text:T('＋ Προσθήκη από την Πρόγνωση ›','＋ Add from Forecast ›')})); c3.append(plF);
-  cTop.after(c3);
-  page.append(h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Δοκιμαστική ειδοποίηση','Test notification'),onclick:function(){ if(!('Notification' in window)||Notification.permission!=='granted'){ B.toast(T('Άνοιξε πρώτα τις ειδοποιήσεις.','Turn on notifications first.')); return; }
+  put('pl',c3);
+  put('acts',h('div',{class:'acts altest'},h('button',{class:'btn',type:'button',text:T('Δοκιμαστική ειδοποίηση','Test notification'),onclick:function(){ if(!('Notification' in window)||Notification.permission!=='granted'){ B.toast(T('Άνοιξε πρώτα τις ειδοποιήσεις.','Turn on notifications first.')); return; }
     reg().then(function(r){ var t=T('Δοκιμή Alkyon','Alkyon test'), b=T('Οι ειδοποιήσεις δουλεύουν.','Notifications work.'); if(r) r.showNotification(t,{body:b,icon:'../icon-192.png',tag:'alk-test',data:{url:ROOT,bc:{kind:'info',full:b}}}); else new Notification(t,{body:b}); }); }}),
     /* 1.12.5: δοκιμή όλης της διαδρομής server → Google/Firebase → κινητό (ο quick-processor στέλνει σε όλες τις συσκευές σου) */
     h('button',{class:'btn',type:'button',text:T('Δοκιμή από τον server','Test from the server'),onclick:function(ev){ var bt=ev.currentTarget, s=B.cloud&&B.cloud.session();
@@ -311,24 +322,24 @@ function draw(){
     var won=h('input',{type:'checkbox',checked:!!wcfg.on,onchange:function(ev){ wcfg.on=ev.target.checked; wsave(); if(wcfg.on){ try{ if('Notification' in window&&Notification.permission==='default') Notification.requestPermission(); }catch(e){} AlkyonWindWatch.check(false); } wmsg.textContent=wcfg.on?T('Ενεργό.','Active.'):T('Κλειστό.','Off.'); }});
     var wsel=h('select',{class:'select'}); [['45',T('Μεγάλη (45° ή 4 kn)','High (45° or 4 kn)')],['60',T('Μέτρια (60° ή 6 kn)','Medium (60° or 6 kn)')],['90',T('Μικρή (90° ή 8 kn)','Low (90° or 8 kn)')]].forEach(function(o){ wsel.append(h('option',{value:o[0],text:o[1]})); }); wsel.value=String(wcfg.deg);
     wsel.addEventListener('change',function(){ var v=+wsel.value; wcfg.deg=v; wcfg.kn=v===45?4:v===60?6:8; wsave(); });
-    page.append(h('section',{class:'card'},h('h2',{text:T('Αλλαγή ανέμου','Wind change')}),h('label',{class:'tg'},won,h('span',{text:T('Ειδοποίησέ με όταν αλλάζει ο άνεμος (διεύθυνση ή ένταση)','Notify me when the wind changes (direction or speed)')})),
+    put('wind',h('section',{class:'card'},h('h2',{text:T('Αλλαγή ανέμου','Wind change')}),h('label',{class:'tg'},won,h('span',{text:T('Ειδοποίησέ με όταν αλλάζει ο άνεμος (διεύθυνση ή ένταση)','Notify me when the wind changes (direction or speed)')})),
       h('label',{class:'fld'},h('span',{text:T('Ευαισθησία','Sensitivity')}),wsel),h('div',{class:'acts'},h('button',{class:'btn',type:'button',text:T('Έλεγχος τώρα','Check now'),onclick:function(){ wmsg.textContent=T('Έλεγχος…','Checking…'); AlkyonWindWatch.check(true).then(function(r){ wmsg.textContent=!r?T('Δεν έγινε έλεγχος.','No check made.'):r.err?r.err:r.none?T('Καμία σημαντική αλλαγή ανέμου στις επόμενες ώρες.','No significant wind change in the next hours.'):r.d.title+': '+r.d.body; }); }})),wmsg,
       h('p',{class:'sub',text:T('Με ανοιχτή εφαρμογή ελέγχει κάθε ~20 λεπτά. Με ενεργές τις ειδοποιήσεις πρόγνωσης, ο server ελέγχει και με κλειστή εφαρμογή.','While the app is open it checks every ~20 minutes. With forecast alerts on, the server also checks with the app closed.')}))); }
   /* επέτειοι και «ίδιες συνθήκες» (κοινές ρυθμίσεις με την κλασική) */
   if(B.smart){ var M=B.smart, an=h('input',{type:'checkbox',checked:M.annivOn(),onchange:function(ev){ M.setAnniv(ev.target.checked); }}), si=h('input',{type:'checkbox',checked:M.simOn(),onchange:function(ev){ M.setSim(ev.target.checked); sr.hidden=!ev.target.checked; }});
     var ss=h('select',{class:'select'}); [70,75,80,85,90].forEach(function(v){ ss.append(h('option',{value:String(v),text:v+'%'+(v===80?T(' (προτείνεται)',' (recommended)'):'')})); }); ss.value=String(Math.round(M.simMin()*100)); ss.addEventListener('change',function(){ M.setSimMin(+ss.value); });
     var sr=h('label',{class:'fld',hidden:!M.simOn()},h('span',{text:T('Ελάχιστη ομοιότητα','Minimum similarity')}),ss);
-    page.append(h('section',{class:'card'},h('h2',{text:T('Από τα δικά σου ψάρια','From your own catches')}),
+    put('own',h('section',{class:'card'},h('h2',{text:T('Από τα δικά σου ψάρια','From your own catches')}),
       h('label',{class:'tg'},an,h('span',{text:T('Ειδοποίησέ με 7 μέρες πριν από μέρες που είχα πιάσει ψάρια σε προηγούμενες χρονιές','Notify me 7 days before dates when I caught fish in past years')})),
       h('label',{class:'tg'},si,h('span',{text:T('Ειδοποίησέ με όταν έρχεται μέρα με ίδιες συνθήκες με παλιά ψαριά (σελήνη, άνεμος, κύμα, πίεση, νερό)','Notify me when a coming day has the same conditions as a past catch (moon, wind, waves, pressure, water)')})),sr)); }
   /* ειδοποιήσεις καιρού όσο είναι ανοιχτή η εφαρμογή (κοινή ρύθμιση με την κλασική) */
-  if(B.limitsCard) page.append(B.limitsCard());
+  if(B.limitsCard) put('lim',B.limitsCard());
   if(B.zoneAlert){ var za=h('input',{type:'checkbox',checked:B.zoneAlert.on(),onchange:function(ev){ B.zoneAlert.set(ev.target.checked); }});
-    page.append(h('section',{class:'card'},h('h2',{text:T('Απαγορευμένες περιοχές','Restricted areas')}),h('label',{class:'tg'},za,h('span',{text:T('Κατά την έξοδο, ειδοποίηση όταν πλησιάζεις (300 m) ή μπαίνεις σε περιοχή όπου απαγορεύεται η αλιεία','During a trip, alert when approaching (300 m) or entering an area where fishing is prohibited')})),h('p',{class:'sub',text:T('Κύπρος: περιοχές του Τμήματος Αλιείας. Ελλάδα και υπόλοιπος κόσμος: περιοχές όπου απαγορεύεται το ψάρεμα αναψυχής, από το ProtectedSeas Navigator. Δεν αντικαθιστά τον επίσημο χάρτη.','Cyprus: Fisheries Department areas. Greece and the rest of the world: areas where recreational fishing is prohibited, from the ProtectedSeas Navigator. Not a substitute for the official map.')}))); }
+    put('zone',h('section',{class:'card'},h('h2',{text:T('Απαγορευμένες περιοχές','Restricted areas')}),h('label',{class:'tg'},za,h('span',{text:T('Κατά την έξοδο, ειδοποίηση όταν πλησιάζεις (300 m) ή μπαίνεις σε περιοχή όπου απαγορεύεται η αλιεία','During a trip, alert when approaching (300 m) or entering an area where fishing is prohibited')})),h('p',{class:'sub',text:T('Κύπρος: περιοχές του Τμήματος Αλιείας. Ελλάδα και υπόλοιπος κόσμος: περιοχές όπου απαγορεύεται το ψάρεμα αναψυχής, από το ProtectedSeas Navigator. Δεν αντικαθιστά τον επίσημο χάρτη.','Cyprus: Fisheries Department areas. Greece and the rest of the world: areas where recreational fishing is prohibited, from the ProtectedSeas Navigator. Not a substitute for the official map.')}))); }
   /* m-notif-ux1 (εύρημα ChatGPT 22/12, επιβεβαιωμένο στον κώδικα): ΔΥΟ διακόπτες. Πριν ένας έκλεινε μαζί την προειδοποίηση επιδείνωσης και το «έρχεται καλή ώρα». */
   if(B.wxAlerts){ var wa=h('input',{type:'checkbox',checked:B.wxAlerts.on(),onchange:function(ev){ B.wxAlerts.set(ev.target.checked); }}),
       wb=B.wxAlerts.winOn?h('input',{type:'checkbox',checked:B.wxAlerts.winOn(),onchange:function(ev){ B.wxAlerts.winSet(ev.target.checked); }}):null, wl=null; try{ wl=B.wxAlerts.lims?B.wxAlerts.lims():null; }catch(e){ wl=null; }
-    page.append(h('section',{class:'card wxalc'},h('h2',{text:T('Καιρός κατά το ψάρεμα','Weather while fishing')}),
+    put('wx',h('section',{class:'card wxalc'},h('h2',{text:T('Καιρός κατά το ψάρεμα','Weather while fishing')}),
       h('label',{class:'tg wxal1'},wa,h('span',{text:T('Προειδοποίηση όταν δυναμώνει ο άνεμος ή το κύμα','Warn me when winds or waves pick up')})),
       h('p',{class:'sub wxals',text:T('Σε έξοδο μετρά το πιο αυστηρό από τα όρια του σκάφους και τα γενικά σου· αλλιώς τα γενικά','During a trip the stricter of your boat’s limits and your default limits applies; otherwise your default limits')+(wl&&wl.night?T('· τη νύχτα τα αυστηρότερα','; at night the stricter ones'):'')+'. '+T('Μόνο όσο η εφαρμογή είναι ανοιχτή στην οθόνη.','Only while the app is open on screen.')}),
       wb?h('label',{class:'tg wxal2'},wb,h('span',{text:T('Μήνυμα πριν από καλή ώρα ψαρέματος','Notify me before a good fishing window')})):'',
@@ -344,7 +355,7 @@ function draw(){
     box.append(h('p',{class:'sub',style:{margin:'10px 0 4px'},text:T('Ειδοποίησέ με όταν κάποιος πιάσει (αμέσως, χωρίς το όριο των 30′):','Alert me when someone catches (instantly, no 30-min limit):')}),list,h('div',{class:'inrow'},inp,h('button',{class:'btn sm',type:'button',text:T('Προσθήκη','Add'),onclick:add})),dl); paint(); return box; }
   /* 1.9.25: Κοινότητα: νέα ψάρια από άλλους, like/σχόλια στα δικά σου (push από τον server) */
   (function(){ function ck(k,lab){ return h('label',{class:'tg'},h('input',{type:'checkbox',checked:nt()[k]!==false,onchange:function(ev){ var q=nt(); q[k]=ev.target.checked; setNt(q); if(B.pushSync) B.pushSync(); }}),h('span',{text:lab})); }
-    page.append(h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Κοινότητα','Community')}),
+    put('comm',h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Κοινότητα','Community')}),
       h('p',{class:'sub',style:{margin:'4px 0'},text:T('Νέο ψάρι ή ερώτηση από άλλον ψαρά:','New catch or question from another angler:')}),
       B.seg([['on',T('Όλοι','Everyone')],['follow',T('Όσοι ακολουθώ','People I follow')],['off',T('Κανένας','No one')]],nt().comm===false?'off':nt().comm==='follow'?'follow':'on',function(v){ var q=nt(); q.comm=v==='off'?false:v==='follow'?'follow':true; setNt(q); if(B.pushSync) B.pushSync(); },T('Νέο ψάρι από άλλον ψαρά','New catch from another angler')),
       ck('commre',T('Like, σχόλιο ή απάντηση σε δικό μου','Like, comment or reply to me')),
@@ -353,18 +364,44 @@ function draw(){
   /* 1.9.44: καλαμάρια γύρω από τη νέα σελήνη (push από τον server· κλειστό μέχρι να το ανοίξεις) */
   (function(){ var nm=null; try{ nm=PF.nextMoon&&PF.nextMoon(Date.now()); }catch(e){}
     var c=h('input',{type:'checkbox',checked:nt().squid===true,onchange:function(ev){ var q=nt(); q.squid=ev.target.checked; setNt(q); if(B.pushSync) B.pushSync(); }});
-    page.append(h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Καλαμάρια και νέα σελήνη','Squid and the new moon')}),
+    put('squid',h('section',{class:'card'+(n.on?'':' dim')},h('h2',{text:T('Καλαμάρια και νέα σελήνη','Squid and the new moon')}),
       h('label',{class:'tg'},c,h('span',{text:T('Ειδοποίησέ με γύρω από τη νέα σελήνη, με το καλύτερο βράδυ και την καλύτερη ώρα για καλαμάρια (λίγος άνεμος, ήρεμη θάλασσα στο σούρουπο)','Notify me around the new moon, with the best evening and hour for squid (light wind, calm sea at dusk)')})),
       nm&&nm.nw?h('p',{class:'sub',text:T('Επόμενη νέα σελήνη: ','Next new moon: ')+new Date(nm.nw).toLocaleString(EN?'en-GB':'el-GR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+(nm.full?' · '+T('πανσέληνος: ','full moon: ')+new Date(nm.full).toLocaleDateString(EN?'en-GB':'el-GR',{day:'numeric',month:'long'}):'')}):null,
       h('p',{class:'sub',text:T('Μία ειδοποίηση ανά σελήνη, στις 9:00 το πρωί, από 3 μέρες πριν έως 2 μέρες μετά τη νέα σελήνη, από Οκτώβριο έως Απρίλιο (η εποχή τους στην ακτή), για την πρώτη σου τοποθεσία. Δείχνει μόνο βράδια έως 3 μέρες από τη νέα σελήνη, πρώτο το καλύτερο. Μελέτη: τα καλαμάρια πιάνονται περισσότερο κοντά στη νέα σελήνη και γύρω από το σούρουπο.','One alert per moon, at 9:00 in the morning, from 3 days before to 2 days after the new moon, October to April (their inshore season), for your first place. It shows only evenings within 3 days of the new moon, best first. Study: squid are caught more near the new moon and around dusk.')}))); })();
   if(B.tripNotif){ var tn=h('input',{type:'checkbox',checked:B.tripNotif.on(),onchange:function(ev){ B.tripNotif.set(ev.target.checked); }});
-    page.append(h('section',{class:'card'},h('h2',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
+    put('watch',h('section',{class:'card'},h('h2',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
       h('p',{class:'sub',text:T('Η ώρα και η θέση γράφονται αυτόματα στο Ημερολόγιο. Το είδος το προσθέτεις μετά.','Time and position go straight into the Logbook. You add the species later.')}))); }
   if(B.driftAsk){ var da=h('input',{type:'checkbox',checked:B.driftAsk.on(),onchange:function(ev){ B.driftAsk.set(ev.target.checked); }});
-    page.append(h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
-  /* phase-i-rest 1.14.205 (Φάση I, υπόλοιπες οθόνες): οι δύο δοκιμές πάνε στο τέλος, κάτω από τις ρυθμίσεις (ίδια κουμπιά) */
-  (function(){ var ac=page.querySelector(':scope>.acts'); if(ac){ ac.classList.add('altest'); page.append(h('h3',{class:'listh',text:T('Δοκιμή','Test')}),ac); } })();
-  page.append(h('a',{class:'btn full',href:'#inbox',style:{marginTop:'12px'},text:T('Ιστορικό ειδοποιήσεων','Notification history')}));
+    put('spots',h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
+  put('hist',h('a',{class:'btn full',href:'#inbox',style:{marginTop:'12px'},text:T('Ιστορικό ειδοποιήσεων','Notification history')}));
+    /* m-notif-ux3: οι ομάδες. Σειρά από τον έλεγχο (ψαράς, σχεδίαση): τοποθεσίες → γενικά όρια → καλή μέρα → στη θάλασσα → αλλαγές καιρού → ψάρια → κοινότητα → ησυχία. */
+  /* m-notif-ux3: ο γενικός διακόπτης είναι έξω από τις γραμμές· αν η σελίδα δεν ξαναχτίστηκε μόνη της, την ξαναχτίζω για να δείξουν οι γραμμές τη νέα κατάσταση */
+  on.addEventListener('change',function(){ var was=!!n.on, k=0, iv=setInterval(function(){ if(++k>30||!page.isConnected){ clearInterval(iv); return; } if(!!nt().on!==was){ clearInterval(iv); draw(); } },300); });
+  var dimC=n.on?'':' dim', sub=function(cls,title,kids){ kids=kids.filter(Boolean); return kids.length?h('div',{class:'alin '+cls+dimC},title?h('h2',{text:title}):'',kids):null; },
+    lbl=function(el){ return el&&el.closest?el.closest('label'):null; }, offH=function(){ return {t:[T('Κλειστές: άνοιξε τις ειδοποιήσεις επάνω','Off: turn alerts on above')]}; },
+    gdSet=sub('algd',T('Πότε και με ποιον δείκτη','When and at what index'),[moL,lbl(thr)]), wxSet=sub('alwx',T('Πίεση και νερό','Pressure and water'),[lbl(pr),lbl(tu),lbl(s2d),frL]), quSet=sub('alqu','',[quL]);
+  var hPl=function(){ if(!nt().on) return offH(); var a=places(), on=a.filter(function(p){ return p.watch!==false; }), ow=on.filter(function(p){ return !!plLim(p); }).length, t=[on.length===1?T('1 ανοιχτή','1 on'):on.length+T(' ανοιχτές',' on')]; if(ow) t.push(ow===1?T('1 με δικά της όρια','1 with custom limits'):ow+T(' με δικά τους όρια',' with custom limits')); return {t:t}; },
+    hLim=function(){ var L=B.limits?B.limits():null; return L?{t:[T('Άνεμος ','Wind ')+wtx(L.wind),L.gust?T('ριπές ','gusts ')+wtx(L.gust):null,T('κύμα ','waves ')+vtx(L.wave)].filter(Boolean)}:null; },
+    hGd=function(){ if(!nt().on) return offH(); var g=gdCfg(), q=nt(), m=q.morning===false?'off':q.morning===true||q.morning==null?'eve':q.morning, t=[g.m==='sea'?T('Καλή θάλασσα','Good sea'):g.m==='both'?T('Θάλασσα και ψάρεμα','Sea and fishing'):T('Καλό ψάρεμα','Good fishing')];
+      if(g.m!=='fish') t.push(g.n+T('+ ώρες','+ hours')); t.push(m==='eve'?T('μήνυμα βράδυ','evening message'):m==='morn'?T('μήνυμα πρωί','morning message'):m==='both'?T('βράδυ και πρωί','evening and morning'):T('χωρίς μήνυμα καλής μέρας','no good-day message')); return {t:t}; },
+    hSea=function(){ var t=[], w=false; if(B.wxAlerts){ var o=B.wxAlerts.on(); t.push(o?T('Καιρός: ανοιχτό','Weather: on'):T('Καιρός: ΚΛΕΙΣΤΟ','Weather: OFF')); if(!o) w=true; } if(B.zoneAlert){ var z=B.zoneAlert.on(); t.push(z?T('Απαγορευμένες περιοχές: ανοιχτό','Restricted areas: on'):T('Απαγορευμένες περιοχές: ΚΛΕΙΣΤΟ','Restricted areas: OFF')); if(!z) w=true; } return {t:t,warn:w}; },
+    onList=function(a){ a=a.filter(Boolean); if(!a.length) return {t:[T('Όλα κλειστά','All off')]}; var t=a.slice(0,3); t[0]=T('Ανοιχτά: ','On: ')+t[0]; if(a.length>3) t.push('+'+(a.length-3)); return {t:t}; },
+    hWx=function(){ var q=nt(), ww=ls.get('alkyon-wwatch',{})||{}; return onList([q.on&&q.pressure!==false&&T('πίεση','pressure'),q.on&&q.turn&&T('καμπές πίεσης','pressure turns'),q.on&&frL&&q.front!==false&&T('μέτωπα νερού','water fronts'),ww.on&&T('αλλαγή ανέμου','wind change')]); },
+    hFish=function(){ var M=B.smart, q=nt(); return onList([M&&M.annivOn()&&T('περσινές ψαριές','past catches'),M&&M.simOn()&&T('ίδιες συνθήκες','same conditions'),q.on&&q.squid===true&&T('καλαμάρια','squid')]); },
+    hComm=function(){ var q=nt(); if(!q.on) return offH(); var t=[T('Νέα ψάρια: ','New catches: ')+(q.comm===false?T('κανένας','no one'):q.comm==='follow'?T('όσοι ακολουθώ','people I follow'):T('όλοι','everyone'))], w=Array.isArray(q.wsp)?q.wsp.length:0; if(w) t.push(w===1?T('1 είδος','1 species'):w+T(' είδη',' species')); return {t:t}; },
+    hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; },
+    hTrip=function(){ return {t:[CK.auto&&T('Αυτόματη έναρξη','Auto start'),CK.pre&&T('χάρτης πριν την έξοδο','map before the trip'),CK.watch&&T('ρολόι','watch'),CK.spots&&T('νέα σημεία','new spots')].filter(Boolean)}; };
+  [grp('pl',T('Οι τοποθεσίες μου','My places'),hPl,[CK.pl],true,true),
+   grp('lim',T('Τα γενικά μου όρια','My default limits'),hLim,[CK.lim],false,true),
+   grp('gd',T('Η καλή μου μέρα','My good day'),hGd,[gdSet,CK.gd],false,true),
+   grp('sea',T('Όσο είμαι στη θάλασσα','While I am at sea'),hSea,[CK.wx,CK.zone]),
+   grp('wxc',T('Αλλαγές καιρού','Weather changes'),hWx,[wxSet,CK.wind]),
+   grp('fish',T('Τα ψάρια μου και τα καλαμάρια','My catches and squid'),hFish,[CK.own,CK.squid]),
+   grp('comm',T('Κοινότητα','Community'),hComm,[CK.comm],false,true),
+   grp('quiet',T('Ησυχία τη νύχτα','Quiet at night'),hQu,[quSet],false,true),
+   grp('trip',T('Ρυθμίσεις εξόδου','Trip settings'),hTrip,[CK.auto,CK.pre,CK.watch,CK.spots])].forEach(function(g){ if(g) page.append(g); });
+  if(CK.acts) page.append(h('h3',{class:'listh',text:T('Δοκιμή','Test')}),CK.acts);
+  if(CK.hist) page.append(CK.hist);
   root.replaceChildren(page);
 }
 function loadHist(){
