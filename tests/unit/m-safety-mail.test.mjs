@@ -109,3 +109,19 @@ test('Ε1.7: «ξεκίνησε» με Telegram που δουλεύει → μό
   const b = db([start()], { contact: BOTH, tgFail: true }); await go(b, { env: ENVM }); assert.equal(b.st.mail.length, 1);
   const c = db([start()], { contact: MAILC }); await go(c, { env: ENVM }); assert.equal(c.st.mail.length, 1);
 });
+
+/* έλεγχος ChatGPT 23/12 */
+test('«Δεν γύρισε», αποτυχία και στα δύο κανάλια → καμία «παράδοση», νέα προσπάθεια, ο διαχειριστής το μαθαίνει· το ένα κανάλι δεν εμποδίζει το άλλο', async () => {
+  const w = db([trip(20)], { contact: BOTH, tgFail: true, mailFail: true }); await go(w, { env: ENVM });
+  assert.equal(w.st.rows[0].alerted_at, null); assert.ok(w.st.rows[0].fail_at); assert.equal(w.st.tg.filter(x => x.chat_id === 7).length, 1);
+  const w2 = db([trip(20)], { contact: BOTH, mailFail: true }); await go(w2, { env: ENVM });   /* email πέφτει, Telegram περνά */
+  assert.equal(w2.st.tg.filter(x => x.chat_id === 42).length, 1); assert.equal(w2.st.rows[0].status, 'alerted');
+});
+test('«γύρισε» μετά από συναγερμό ή μετά από μήνυμα σιωπής → Telegram ΚΑΙ email· «γύρισε» χωρίς συναγερμό → μόνο Telegram', async () => {
+  const done = o => trip(60, Object.assign({ status: 'done', done_sent: false, created_at: iso(120) }, o));
+  const a = db([done({ alerted_at: iso(30) })], { contact: BOTH }); await go(a, { env: ENVM });
+  assert.equal(a.st.tg.filter(x => x.chat_id === 42).length, 1); assert.equal(a.st.mail.length, 1); assert.equal(a.st.rows[0].done_sent, true);
+  const b = db([done({ silence_sent: true })], { contact: BOTH }); await go(b, { env: ENVM }); assert.equal(b.st.mail.length, 1);
+  const c = db([done({})], { contact: BOTH }); await go(c, { env: ENVM });
+  assert.equal(c.st.tg.filter(x => x.chat_id === 42).length, 1); assert.equal(c.st.mail.length, 0);
+});
