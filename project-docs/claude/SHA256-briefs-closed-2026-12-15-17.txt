@@ -1,0 +1,20 @@
+# SHA-256 των 18 εγγράφων (briefs κλειστών branches 15–17/12/2026), όπως τα έδωσε το Project (πεδίο version) πριν από το σβήσιμο, 23/12/2026.
+# Κάθε αντίγραφο εδώ έχει το ίδιο SHA-256 με το πρωτότυπο. Έλεγχος: sha256sum -c αυτού του αρχείου μέσα στον φάκελο.
+ca56c4b24a90a03c10993ceb83aa863ad76b5f4670a2bcd300a45c90c3029c5b  alkyon-fc-analysis-days-brief-2026-12-16.md
+3bcf645b743b179e710c622b63128de82ba60e1dc1947993c2df1db09121b609  alkyon-m-crossbar-brief-2026-12-17.md
+a7b23f178d985b08815c74426fd10ff340c3041ed99d8a16f4ba1154443da1b0  alkyon-m-fc-design-brief-2026-12-16.md
+a82d6c979461faf0c5ba5f728205f394fea948d03d39ada5c9b4ce036f64fd43  alkyon-m-fc-fish-brief-2026-12-16.md
+a791e5093d3e89d477a82885a2eea1271798b13922762a6d6035303ff220b1cb  alkyon-m-fc-fix-brief-2026-12-16.md
+bbd53ec8813e02ca9799d6012348a46c6c4c630970916b3950f677dd2463d236  alkyon-m-fc-fix3-brief-2026-12-17.md
+1671cb69c5a9831b90eb04d18490351a1c2c5a50ac6ccae50f2f59bb52a6ca25  alkyon-m-fc-wx-brief-2026-12-17.md
+081cbb8222ffe3ace6e19197acd734cd716bb344e2c5fee707ea2acac70023a8  alkyon-m-fc-wx2-brief-2026-12-17.md
+7b1ae7a840ed6f65f4f0098a24d71479f310c69f8f98d11833d557b100e76969  alkyon-m-fcd-details-brief-2026-12-16.md
+e5b3d3f0d2662b41fbd28364034fd4e746fcd32cb58df79f6c92f719393d859b  alkyon-m-fcd-species-brief-2026-12-16.md
+fc63b87ccb7b5eecd2d3f28556009e08233bfa9e93a72e94af2786fe14f6d164  alkyon-m-fcplace-pin-brief-2026-12-17.md
+bbfe7b8dba6bb377f475d6736802f7254e4458cc6c0b564e71b040236d26d11e  alkyon-m-layers-menu-brief-2026-12-16.md
+03d3abbce5d0e52e0f2bdda39cdfd9d6b89456f4e4486e1e5ebcde1712a3b4d6  alkyon-m-lure-form-brief-2026-12-17.md
+6bf3b5d32cfd3e62026f4be3f868295ea41d46c3e18792a3945aba00ae63812d  alkyon-m-sp-names-brief-2026-12-17.md
+f508bb3bb947a066c3e2502cd2b059246fa3ad8065948f0f0644b4abeddc38ba  alkyon-m-zones-fix-brief-2026-12-16.md
+0c136f1fd6e12f72cf58b2efc9d5b2465b6bbb08f21c298c77815c2b4c8f3697  alkyon-map-timebar-brief-2026-12-16.md
+ac50dfe70cd7a8ea52e7cd89d038816c36b77907ea6e1bbdf5623c0b2df4b541  alkyon-old-catches-cond-brief-2026-12-15.md
+17bffb1f09621b7196d6cc654555b96ee31196ae967a7d75d69391d12be80733  alkyon-overdue-brief-2026-12-15.md
