@@ -1,0 +1,15 @@
+# SHA-256 των 13 εγγράφων (εκτελεσμένα prompts 12–17/12/2026), όπως τα έδωσε το Project (πεδίο version) πριν από το σβήσιμο, 23/12/2026.
+# Κάθε αντίγραφο εδώ έχει το ίδιο SHA-256 με το πρωτότυπο. Έλεγχος: sha256sum -c αυτού του αρχείου μέσα στον φάκελο.
+339b2f0341ec72b9968bab1cc3fe275eb1292c5baa8400054e34a0e61c86fdaf  alkyon-prompt-crossbar-2026-12-17.md
+07c524df60e8042c9019a0ddc1f73baebde0aa9303f6389651bea3fe0c20cbea  alkyon-prompt-cy-zones-2026-12-12.md
+39236ba6b9ba0093192d2f08a7b9fe714c4d97b329c17ad9231b327b5fdc67a2  alkyon-prompt-fc-fix2-2026-12-16.md
+2137026c030e8c36c92bd162485a86959a73e143fe988e7b0b49759f426eb41c  alkyon-prompt-forecast-fix-design-2026-12-15.md
+8f0209970e676ba49293125b3781744daef206943859782eb8eaf7a503e06c3e  alkyon-prompt-forecast-tests-time-2026-12-14.md
+27904295f81fb3f528d4e9b974497344618982a1fb40c80a0452c729140e7fa8  alkyon-prompt-map-topcard-timestrip-2026-12-16.md
+2131540b5bbe4e52e88239ca540828bc89691e68a2e075492e1f8c201670d532  alkyon-prompt-map-zones-layers-2026-12-15.md
+860aa730bf133cb7ba734eb5947be79649051980e5913f586705c1fec5f05a07  alkyon-prompt-old-cond-misses-2026-12-15.md
+b8eed19077e2e9e39da2fb40bbfdd05a6d3e5ba1e726ffde3d003c55b8d8c3d7  alkyon-prompt-quicklog-2026-12-13.md
+a67781acff8fa71a8edf389b79729caabf1f886124bf3142402a991e58ee526e  alkyon-prompt-routefix-2026-12-13.md
+8be291df5f91a4a86382f2da8a0f59be1f3a69dd32d3010a92ad72b158d1e411  alkyon-prompt-safety3-2026-12-17.md
+19f2bda22555f52d16abdf3cd54f86056eb4f1092fd3642a60d7d2a4cb026b5e  alkyon-prompt-sect-fixes-2026-12-13.md
+fe7b21f49c7fd3519887418350be0afbe8b4164a328e3dc9257c1585cf33a029  alkyon-prompt-topcard-fixes-2026-12-16.md
