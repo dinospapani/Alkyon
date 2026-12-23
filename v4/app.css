@@ -1981,3 +1981,9 @@ body.has-endpend .app{padding-top:calc(var(--safe-t) + 10px + var(--endpend-h,72
 .algrp.one>section.card>h2{display:none}
 .algrp>.alin.dim{opacity:.55;pointer-events:none}
 .algrp>section.card>:last-child,.algrp>.alin>:last-child{margin-bottom:0}
+/* m-notif-ux4: φύλλο «Ρυθμίσεις εξόδου» (Προφίλ και σύνδεσμος στις Ειδοποιήσεις) */
+.tripset>section.card{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;margin:0!important;padding:0!important;animation:none}
+.tripset>section.card+section.card{margin-top:18px!important;padding-top:16px!important;border-top:1px solid var(--line)!important}
+.tripset>section.card>h2{margin:0 0 10px;font:700 13px/1.3 var(--font);color:var(--ink-2);letter-spacing:.02em}
+.tripset>p.sub{margin:0 0 14px}
+button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;border-radius:var(--r-md);box-shadow:var(--shadow);padding:14px 16px;text-align:left;font:inherit;color:inherit;cursor:pointer}

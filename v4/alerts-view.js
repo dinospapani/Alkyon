@@ -153,6 +153,22 @@ function grp(key,title,hintFn,kids,defOpen,one){ kids=(kids||[]).filter(Boolean)
   kids.forEach(function(k){ d.append(k); }); paint();
   var live=false; setTimeout(function(){ live=true; },0); d.addEventListener('toggle',function(){ if(!live) return; var o=ls.get(AOK,{})||{}; o[key]=d.open?1:0; ls.set(AOK,o); });
   var rp=function(){ setTimeout(paint,0); setTimeout(paint,400); }; d.addEventListener('change',rp); d.addEventListener('click',rp); d._paint=paint; return d; }
+/* m-notif-ux4 (Dinos 23/12/2026 «Ό,τι προτείνεις», 22:18 «Ναι»): οι 4 ρυθμίσεις εξόδου ΔΕΝ είναι ειδοποιήσεις· ζουν σε ένα φύλλο «Ρυθμίσεις εξόδου»,
+ που ανοίγει από το Προφίλ και από σύνδεσμο κάτω στις Ειδοποιήσεις. Ίδια κείμενα, ίδιοι διακόπτες, ίδια κλειδιά αποθήκευσης. */
+function tripCards(){ var CK={}, put=function(k,el){ CK[k]=el; return el; };
+  var asCard=null; if(B.autoStart){ var as=h('input',{type:'checkbox',checked:B.autoStart.on()}); as.addEventListener('change',function(){ B.autoStart.set(as.checked); });
+    asCard=(h('section',{class:'card'},h('h2',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
+  if(asCard) put('auto',asCard);
+  if(B.prefetchRow) put('pre',h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
+  if(B.tripNotif){ var tn=h('input',{type:'checkbox',checked:B.tripNotif.on(),onchange:function(ev){ B.tripNotif.set(ev.target.checked); }});
+    put('watch',h('section',{class:'card'},h('h2',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
+      h('p',{class:'sub',text:T('Η ώρα και η θέση γράφονται αυτόματα στο Ημερολόγιο. Το είδος το προσθέτεις μετά.','Time and position go straight into the Logbook. You add the species later.')}))); }
+  if(B.driftAsk){ var da=h('input',{type:'checkbox',checked:B.driftAsk.on(),onchange:function(ev){ B.driftAsk.set(ev.target.checked); }});
+    put('spots',h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
+  return [CK.auto,CK.pre,CK.watch,CK.spots].filter(Boolean); }
+function tripSum(){ var A=[], on=[]; try{ [[B.autoStart,T('έναρξη','auto start')],[B.tripNotif,T('ρολόι','watch')],[B.driftAsk,T('νέα σημεία','new spots')]].forEach(function(x){ if(!x[0]) return; A.push(x[1]); if(x[0].on()) on.push(x[1]); }); }catch(e){} if(!A.length) return ''; return !on.length?T('Όλα κλειστά','All off'):on.length===A.length?T('Όλα ανοιχτά','All on'):T('Ανοιχτά: ','On: ')+on.join(' · '); }
+B.tripSetSum=tripSum;
+B.tripSetSheet=function(done){ var k=tripCards(); if(!k.length) return null; return B.sheet({title:T('Ρυθμίσεις εξόδου','Trip settings'),body:h('div',{class:'tripset'},h('p',{class:'sub',text:T('Τι κάνει η εφαρμογή πριν και κατά την έξοδο. Δεν εξαρτώνται από τον γενικό διακόπτη των ειδοποιήσεων.','What the app does before and during a trip. They do not depend on the main alerts switch.')}),k),onclose:done||null}); };
 function goodCard(n){ var g=gdCfg(), pv=h('div',{class:'gdmpv','aria-live':'polite',hidden:g.m==='fish'}), upd=function(patch){ var r=setGd(patch); pvRun(pv); return r; }, c=h('section',{class:'card gdm'+(n.on?'':' dim')},h('h2',{text:T('Η καλή μου μέρα','My good day')}));
   var DESC={sea:T('Θάλασσα μέσα στα όριά σου για αρκετές ώρες. Δεν κοιτάζει τον Δείκτη.','Sea within your limits for long enough. It does not look at the Index.'),
     fish:T('Όταν ο Δείκτης φτάνει τον στόχο σου, σε ώρες μέσα στα όριά σου.','When the Index reaches your target, in hours within your limits.'),
@@ -265,12 +281,8 @@ function draw(){
   c2.append(h('label',{class:'tg s2dtg'},s2d,h('span',null,T('Και για το καθημερινό κύμα πίεσης','Also for the daily pressure wave'),h('small',{class:'tgs',text:T('Η πίεση ανεβοκατεβαίνει λίγο κάθε μέρα (κορυφές ~10:00/22:00, πάτοι ~04:00/16:00) χωρίς αλλαγή καιρού. Κλειστό: ειδοποιεί μόνο για αλλαγές καιρού. Ανοιχτό: και για αυτές τις καθημερινές καμπές.','Pressure rises and falls a little every day (peaks ~10:00/22:00, lows ~04:00/16:00) without a weather change. Off: alerts only for weather changes. On: also for these daily turns.')}))));
   c2.append(quL,moL); if(frL) c2.append(frL);
   /* v31z541: «Ξεκινάς ψάρεμα;» όταν σταθείς σε σημείο σου (ακτή) */
-  var asCard=null; if(B.autoStart){ var as=h('input',{type:'checkbox',checked:B.autoStart.on()}); as.addEventListener('change',function(){ B.autoStart.set(as.checked); });
-    asCard=(h('section',{class:'card'},h('h2',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
   put('gd',goodCard(n)); /* m-notif-d1 */
-  if(asCard) put('auto',asCard);
   /* v31z550: κατέβασμα χάρτη και πρόγνωσης πριν από μια έξοδο που σχεδίασες */
-  if(B.prefetchRow) put('pre',h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
   /* τοποθεσίες */
   /* m-notif-ux1 (Dinos 22/12/2026 16:54 «Ναι» στο τελικό mockup· ChatGPT 9,2): οι τοποθεσίες ΠΡΩΤΕΣ, κάτω από τον γενικό διακόπτη, και κάτω από κάθε μία μια γραμμή σε όλο το πλάτος με τα όριά της και «Αλλαγή ›».
      Οι κλειστές κρύβονται πίσω από «Δες όλες…»· όποια κλείσεις τώρα μένει στη θέση της ώσπου να φύγεις από τη σελίδα (δεν χάνεται κάτω από το δάχτυλο)· αν είναι όλες κλειστές, φαίνονται όλες. */
@@ -368,11 +380,6 @@ function draw(){
       h('label',{class:'tg'},c,h('span',{text:T('Ειδοποίησέ με γύρω από τη νέα σελήνη, με το καλύτερο βράδυ και την καλύτερη ώρα για καλαμάρια (λίγος άνεμος, ήρεμη θάλασσα στο σούρουπο)','Notify me around the new moon, with the best evening and hour for squid (light wind, calm sea at dusk)')})),
       nm&&nm.nw?h('p',{class:'sub',text:T('Επόμενη νέα σελήνη: ','Next new moon: ')+new Date(nm.nw).toLocaleString(EN?'en-GB':'el-GR',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+(nm.full?' · '+T('πανσέληνος: ','full moon: ')+new Date(nm.full).toLocaleDateString(EN?'en-GB':'el-GR',{day:'numeric',month:'long'}):'')}):null,
       h('p',{class:'sub',text:T('Μία ειδοποίηση ανά σελήνη, στις 9:00 το πρωί, από 3 μέρες πριν έως 2 μέρες μετά τη νέα σελήνη, από Οκτώβριο έως Απρίλιο (η εποχή τους στην ακτή), για την πρώτη σου τοποθεσία. Δείχνει μόνο βράδια έως 3 μέρες από τη νέα σελήνη, πρώτο το καλύτερο. Μελέτη: τα καλαμάρια πιάνονται περισσότερο κοντά στη νέα σελήνη και γύρω από το σούρουπο.','One alert per moon, at 9:00 in the morning, from 3 days before to 2 days after the new moon, October to April (their inshore season), for your first place. It shows only evenings within 3 days of the new moon, best first. Study: squid are caught more near the new moon and around dusk.')}))); })();
-  if(B.tripNotif){ var tn=h('input',{type:'checkbox',checked:B.tripNotif.on(),onchange:function(ev){ B.tripNotif.set(ev.target.checked); }});
-    put('watch',h('section',{class:'card'},h('h2',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
-      h('p',{class:'sub',text:T('Η ώρα και η θέση γράφονται αυτόματα στο Ημερολόγιο. Το είδος το προσθέτεις μετά.','Time and position go straight into the Logbook. You add the species later.')}))); }
-  if(B.driftAsk){ var da=h('input',{type:'checkbox',checked:B.driftAsk.on(),onchange:function(ev){ B.driftAsk.set(ev.target.checked); }});
-    put('spots',h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
   put('hist',h('a',{class:'btn full',href:'#inbox',style:{marginTop:'12px'},text:T('Ιστορικό ειδοποιήσεων','Notification history')}));
     /* m-notif-ux3: οι ομάδες. Σειρά από τον έλεγχο (ψαράς, σχεδίαση): τοποθεσίες → γενικά όρια → καλή μέρα → στη θάλασσα → αλλαγές καιρού → ψάρια → κοινότητα → ησυχία. */
   /* m-notif-ux3: ο γενικός διακόπτης είναι έξω από τις γραμμές· αν η σελίδα δεν ξαναχτίστηκε μόνη της, την ξαναχτίζω για να δείξουν οι γραμμές τη νέα κατάσταση */
@@ -390,7 +397,7 @@ function draw(){
     hFish=function(){ var M=B.smart, q=nt(); return onList([M&&M.annivOn()&&T('περσινές ψαριές','past catches'),M&&M.simOn()&&T('ίδιες συνθήκες','same conditions'),q.on&&q.squid===true&&T('καλαμάρια','squid')]); },
     hComm=function(){ var q=nt(); if(!q.on) return offH(); var t=[T('Νέα ψάρια: ','New catches: ')+(q.comm===false?T('κανένας','no one'):q.comm==='follow'?T('όσοι ακολουθώ','people I follow'):T('όλοι','everyone'))], w=Array.isArray(q.wsp)?q.wsp.length:0; if(w) t.push(w===1?T('1 είδος','1 species'):w+T(' είδη',' species')); return {t:t}; },
     hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; },
-    hTrip=function(){ return {t:[CK.auto&&T('Αυτόματη έναρξη','Auto start'),CK.pre&&T('χάρτης πριν την έξοδο','map before the trip'),CK.watch&&T('ρολόι','watch'),CK.spots&&T('νέα σημεία','new spots')].filter(Boolean)}; };
+    hTrip=null;
   [grp('pl',T('Οι τοποθεσίες μου','My places'),hPl,[CK.pl],true,true),
    grp('lim',T('Τα γενικά μου όρια','My default limits'),hLim,[CK.lim],false,true),
    grp('gd',T('Η καλή μου μέρα','My good day'),hGd,[gdSet,CK.gd],false,true),
@@ -399,7 +406,8 @@ function draw(){
    grp('fish',T('Τα ψάρια μου και τα καλαμάρια','My catches and squid'),hFish,[CK.own,CK.squid]),
    grp('comm',T('Κοινότητα','Community'),hComm,[CK.comm],false,true),
    grp('quiet',T('Ησυχία τη νύχτα','Quiet at night'),hQu,[quSet],false,true),
-   grp('trip',T('Ρυθμίσεις εξόδου','Trip settings'),hTrip,[CK.auto,CK.pre,CK.watch,CK.spots])].forEach(function(g){ if(g) page.append(g); });
+   null].forEach(function(g){ if(g) page.append(g); });
+  if(B.tripSetSheet&&tripCards().length){ var tsS=h('small',{text:tripSum()}); page.append(h('button',{class:'li altrip',type:'button',onclick:function(){ B.tripSetSheet(function(){ tsS.textContent=tripSum(); }); }},h('span',{class:'tx'},h('b',{text:T('Ρυθμίσεις εξόδου','Trip settings')}),tsS),B.icon('chev'))); }
   if(CK.acts) page.append(h('h3',{class:'listh',text:T('Δοκιμή','Test')}),CK.acts);
   if(CK.hist) page.append(CK.hist);
   root.replaceChildren(page);

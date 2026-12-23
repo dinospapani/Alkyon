@@ -16,11 +16,11 @@ test('ux3: οι γραμμές είναι details.card.fold και θυμούν�
 
 test('ux3: σειρά και ονόματα των γραμμών· μόνο οι τοποθεσίες ανοιχτές από την αρχή', () => {
   const keys = [...draw.matchAll(/grp\('([a-z]+)',T\('([^']+)','([^']+)'\),\w+,\[[^\]]*\](,true)?/g)].map((m) => [m[1], m[2], !!m[4]]);
-  assert.deepEqual(keys.map((k) => k[0]), ['pl', 'lim', 'gd', 'sea', 'wxc', 'fish', 'comm', 'quiet', 'trip']);
+  assert.deepEqual(keys.map((k) => k[0]), ['pl', 'lim', 'gd', 'sea', 'wxc', 'fish', 'comm', 'quiet'] /* m-notif-ux4 (δηλωμένο): η 9η γραμμή «Ρυθμίσεις εξόδου» πήγε στο Προφίλ */);
   assert.deepEqual(keys.filter((k) => k[2]).map((k) => k[0]), ['pl']);
   assert.equal(keys[0][1], 'Οι τοποθεσίες μου'); assert.equal(keys[1][1], 'Τα γενικά μου όρια'); assert.equal(keys[3][1], 'Όσο είμαι στη θάλασσα');
   assert.match(draw, /grp\('sea',[^\n]*\[CK\.wx,CK\.zone\]\)/, 'καιρός κατά το ψάρεμα και απαγορευμένες περιοχές μένουν στις Ειδοποιήσεις');
-  assert.match(draw, /grp\('trip',[^\n]*\[CK\.auto,CK\.pre,CK\.watch,CK\.spots\]\)/);
+  assert.doesNotMatch(draw, /grp\('trip',/, 'm-notif-ux4: οι ρυθμίσεις εξόδου δεν είναι πια γραμμή των Ειδοποιήσεων');
 });
 
 test('ux3: κλειστή προειδοποίηση καιρού ή απαγορευμένων φαίνεται και σε κλειστή γραμμή', () => {
