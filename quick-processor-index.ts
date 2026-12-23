@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'b812db7aad0a';
+globalThis.__ALKYON_EDGE_BUILD = '15e36e75f411';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1764,10 +1764,12 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             /* Γράφει μόνο όταν το πάτημα απαντά στην ερώτηση που ΕΚΚΡΕΜΕΙ. Έτσι ένα πάτημα που ξαναπαίζει (ή παλιό κουμπί) δεν ξαναγράφει hb_at
                και δεν σβήνει μια νεότερη ερώτηση (θα κρατούσε σβηστό τον έλεγχο σιωπής).
                - κουμπί με αριθμό ερώτησης: πρέπει να είναι η τρέχουσα (ping_at)· αν το ping_at δεν πρόλαβε να γραφτεί, η ερώτηση να είναι μετά το τελευταίο σημάδι
-               - παλιό κουμπί χωρίς αριθμό: όπως πριν (εκκρεμεί ερώτηση), ή η ώρα του μηνύματος είναι μετά το τελευταίο σημάδι */
+               - παλιό κουμπί χωρίς αριθμό (μεταβατικό): η ώρα του μηνύματος να ταιριάζει με το ping_at, ή (χωρίς ping_at) να είναι μετά το τελευταίο σημάδι */
             const t0 = rows[0], hb = Date.parse(t0.hb_at || t0.last_at || t0.created_at || '') || 0, cur = t0.ping_at ? Math.floor(Date.parse(t0.ping_at) / 1000) : 0;
             const asked = pingTs ? pingTs * 1000 : (+(cq.message && cq.message.date) || 0) * 1000;
-            const stale = !!(pingTs && cur && pingTs !== cur);
+            /* παλιό κουμπί (χωρίς αριθμό) με ερώτηση που εκκρεμεί: δεκτό μόνο αν είναι το μήνυμα ΑΥΤΗΣ της ερώτησης (η ώρα του ως 2′ από το ping_at) */
+            const msgS = +(cq.message && cq.message.date) || 0;
+            const stale = !!(cur && (pingTs ? pingTs !== cur : !(msgS && Math.abs(msgS - cur) <= 120)));
             if (!stale && (cur || (asked && asked > hb))) {
               await patch(tripId, { hb_at: new Date().toISOString(), ping_at: null });
               await answer('Ευχαριστώ!');

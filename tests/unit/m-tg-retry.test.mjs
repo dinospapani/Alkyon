@@ -44,7 +44,7 @@ function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1
 }
 const go = async (w, extra = {}) => { const { run } = await mod(); return run(Object.assign({ env: ENV, fetch: w.F, sendMail: null, webpush: null, log: m => w.st.lines.push(String(m)), tgRetryWaitMs: 5 }, extra)); };
 const errLines = st => st.lines.filter(l => /^Telegram updates:/.test(l));
-const okCb = (id, trip = 'tr1', date = 0, ts = 0) => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip + (ts ? ':' + ts : ''), message: { message_id: 5, date, chat: { id: 99 } } } });
+const okCb = (id, trip = 'tr1', date = Math.floor(Date.now() / 1000), ts = 0) => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip + (ts ? ':' + ts : ''), message: { message_id: 5, date, chat: { id: 99 } } } });
 const sec = min => Math.floor((Date.now() - min * 60000) / 1000), isoAgo = min => new Date(Date.now() - min * 60000).toISOString();
 const startMsg = (id, code, chat) => ({ update_id: id, message: { text: '/start ' + code, chat: { id: chat }, from: { first_name: 'A' } } });
 
@@ -166,4 +166,17 @@ test('σφάλμα βάσης ΚΑΙ αποτυχία επιβεβαίωσης �
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
   const w = world({ plan: [[okCb(10), startMsg(11, 'GOODCODE1', 42)]], trips, sbFailOn: 'safety_contacts?tg_code', offPlan: ['net', 'net'] }); await go(w);
   assert.equal(errLines(w.st).length, 1); assert.match(errLines(w.st)[0], /Supabase 503/); assert.ok(w.st.lines.some(l => /^Telegram offset:/.test(l)));
+});
+
+test('μεταβατικό: παλιό κουμπί ΧΩΡΙΣ αριθμό (ερώτηση πριν από το deploy) ξαναπαίζει μετά από νέα ερώτηση → η νέα μένει', async () => {
+  const cur = sec(3);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
+  const w = world({ plan: [[okCb(10, 'tr1', sec(120))]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at); assert.match(w.st.answers[0].text, /έχει λήξει/);
+});
+test('μεταβατικό: παλιό κουμπί χωρίς αριθμό, πάτημα στη ΔΙΚΗ του ερώτηση που εκκρεμεί → γράφεται', async () => {
+  const cur = sec(8);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
+  const w = world({ plan: [[okCb(10, 'tr1', cur + 1)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1);
 });
