@@ -109,7 +109,7 @@ test('στιγμιαίο σφάλμα στην επιβεβαίωση του off
 test('το Telegram απορρίπτει την απάντηση στο κουμπί (παλιό πάτημα, 400) → το «Είμαι καλά» γράφεται ΚΑΙ ο ψαράς παίρνει το μήνυμα', async () => {
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
   const w = world({ plan: [[okCb(10)]], trips, ansFail: 400 }); const r = await go(w);
-  assert.equal(w.st.patches.length, 1); assert.equal(w.st.sent.filter(x => x.chat_id === 99 && /καταγράφηκε/.test(x.text)).length, 1);
+  assert.equal(w.st.patches.length, 1); assert.equal(w.st.sent.filter(x => x.chat_id === 99 && /Καταγράφηκε/.test(x.text)).length, 1);
   assert.equal(r.stats.ok, 1); assert.deepEqual(w.st.off, [11]); assert.equal(errLines(w.st).length, 0);
 });
 test('η ερώτηση στάλθηκε αλλά το ping_at δεν πρόλαβε να γραφτεί → το πάτημα μετρά (η ερώτηση είναι νεότερη από το τελευταίο σημάδι)', async () => {
@@ -153,7 +153,7 @@ test('μετά από ειδοποίηση σιωπής στην επαφή, τ�
   const cur = sec(30);
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), silence_sent: true }];
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
-  assert.equal(w.st.patches.length, 1); assert.match(w.st.sent[0].text, /έχει ήδη ειδοποιηθεί/); assert.ok(!/ξαναρωτάω/.test(w.st.sent[0].text));
+  assert.equal(w.st.patches.length, 1); assert.match(w.st.sent[0].text, /Έχει ήδη σταλεί ειδοποίηση στην επαφή/); assert.ok(!/ξαναρωτήσω/.test(w.st.sent[0].text));
 });
 test('η ερώτηση σιωπής στέλνει κουμπί με τον αριθμό της (ίδιο δευτερόλεπτο με το ping_at) και χωρά στα 64 bytes', async () => {
   const trips = [{ id: 'tr1', user_id: 'u1', user_name: 'Dinos', status: 'active', silence_min: 90, silence_sent: false, ping_at: null, hb_at: isoAgo(95), due_at: new Date(Date.now() + 3600000).toISOString(), lang: 'el', prof: 'boat', tz: 'Asia/Nicosia' }];
@@ -187,13 +187,13 @@ test('m-tg-en: αγγλική έξοδος → «Thank you!» και αγγλι�
   const trips = [{ id: 'tr1', user_id: 'u1', lang: 'en', ping_at: new Date(cur * 1000).toISOString() }];
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
   assert.equal(w.st.patches.length, 1); assert.equal(w.st.answers[0].text, 'Thank you!');
-  assert.match(w.st.sent[0].text, /^✅ Thank you, I have recorded that you are OK\./); assert.ok(!/[Α-Ωα-ω]/.test(w.st.sent[0].text));
+  assert.match(w.st.sent[0].text, /^✅ Thank you! I've recorded that you're OK\./); assert.ok(!/[Α-Ωα-ω]/.test(w.st.sent[0].text));
 });
 test('m-tg-en: αγγλική έξοδος, η επαφή έχει ήδη ειδοποιηθεί → «already been alerted: call them»', async () => {
   const cur = sec(30);
   const trips = [{ id: 'tr1', user_id: 'u1', lang: 'en', ping_at: new Date(cur * 1000).toISOString(), silence_sent: true }];
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
-  assert.match(w.st.sent[0].text, /was already alerted\. Call them now/); assert.ok(!/ask again/.test(w.st.sent[0].text));
+  assert.match(w.st.sent[0].text, /already been sent to your safety contact\. Call them now/); assert.ok(!/may ask again/.test(w.st.sent[0].text));
 });
 test('m-tg-en: αγγλική έξοδος, παλιό κουμπί / καμία ερώτηση → αγγλικά, τίποτα δεν γράφεται', async () => {
   const cur = sec(5);
@@ -208,7 +208,7 @@ test('m-tg-en: έξοδος χωρίς lang → ελληνικά όπως πρι
   const cur = sec(5);
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString() }];
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
-  assert.equal(w.st.answers[0].text, 'Ευχαριστώ!'); assert.match(w.st.sent[0].text, /καταγράφηκε ότι είσαι καλά/);
+  assert.equal(w.st.answers[0].text, 'Ευχαριστώ!'); assert.match(w.st.sent[0].text, /Καταγράφηκε ότι είσαι καλά/);
   const mk = lc => { const u = okCb(12, 'nope'); if (lc) u.callback_query.from = { language_code: lc }; return u; };
   const a = world({ plan: [[mk('en-GB')]] }); await go(a); assert.equal(a.st.answers[0].text, 'Not recorded: trip not found. Open the Alkyon app.');
   const b = world({ plan: [[mk('el')]] }); await go(b); assert.equal(b.st.answers[0].text, 'Δεν καταγράφηκε: η έξοδος δεν βρέθηκε. Άνοιξε την εφαρμογή Alkyon.');

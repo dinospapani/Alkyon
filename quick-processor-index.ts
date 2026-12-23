@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'bfba3e3a5818';
+globalThis.__ALKYON_EDGE_BUILD = '156470f86e61';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1454,8 +1454,9 @@ export function safetyMsg(kind, t, o = {}) {
     case 'okBtn': return L('✅ Είμαι καλά', '✅ I am OK');
     /* m-tg-en (Dinos 23/12 08:10): οι απαντήσεις του bot μετά το «Είμαι καλά» στη γλώσσα της εξόδου (πριν: μόνο ελληνικά) */
     case 'okThanks': return L('Ευχαριστώ!', 'Thank you!');
-    case 'okDone': return L('✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.', '✅ Thank you, I have recorded that you are OK. I will ask again if the signal is lost again.');
-    case 'okDoneSil': return L('✅ Καταγράφηκε ότι είσαι καλά. Η επαφή σου έχει ήδη ειδοποιηθεί: πάρε την τηλέφωνο να της το πεις.', '✅ Recorded: you are OK. Your safety contact was already alerted. Call them now and tell them you are safe.');
+    /* ChatGPT 23/12: όχι υπόσχεση «σε ξαναρωτάω» ούτε «χάθηκε το σήμα» ως μόνη αιτία· «έχει σταλεί», όχι «έχει ειδοποιηθεί» (ο server δεν ξέρει αν διαβάστηκε) */
+    case 'okDone': return L('✅ Ευχαριστώ! Καταγράφηκε ότι είσαι καλά. Αν σταματήσω να λαμβάνω ενημερώσεις από το κινητό σου, μπορεί να σε ξαναρωτήσω.', '✅ Thank you! I\'ve recorded that you\'re OK. If I stop receiving updates from your phone, I may ask again.');
+    case 'okDoneSil': return L('✅ Καταγράφηκε ότι είσαι καλά. Έχει ήδη σταλεί ειδοποίηση στην επαφή ασφαλείας σου. Κάλεσέ την τώρα για να της πεις ότι είσαι καλά.', '✅ I\'ve recorded that you\'re OK. An alert has already been sent to your safety contact. Call them now to let them know you\'re safe.');
     case 'okStale': return L('Δεν καταγράφηκε: παλιά ερώτηση. Πάτα ✅ στο πιο πρόσφατο μήνυμα.', 'Not recorded: this is an old question. Tap ✅ on the newest message.')   /* έλεγχος 23/12: να λέει ρητά ότι ΔΕΝ καταγράφηκε */;
     case 'okNone': return L('Δεν εκκρεμεί ερώτηση ασφαλείας για αυτή την έξοδο.', 'There is no safety question pending for this trip.');
     case 'okNoTrip': return L('Δεν καταγράφηκε: η έξοδος δεν βρέθηκε. Άνοιξε την εφαρμογή Alkyon.', 'Not recorded: trip not found. Open the Alkyon app.');
