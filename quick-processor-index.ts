@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '156470f86e61';
+globalThis.__ALKYON_EDGE_BUILD = 'cf31205f2524';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1577,6 +1577,19 @@ const wlHtml = (t, L) => {
     + E(t.foot).replace('info@alkyonfishing.com', '<a href="mailto:info@alkyonfishing.com" style="color:#6B8590">info@alkyonfishing.com</a>')
     + '</td></tr></table></td></tr></table></body></html>';
 };
+/* m-safety-mail: email ασφαλείας προς την επαφή μέσω Resend. Αποστολέας info@ (Dinos 22/12: κάθε email από info@alkyonfishing.com).
+   Πετά σφάλμα σε κάθε μη 2xx, ώστε το notify() να ΜΗ μετρήσει το κανάλι ως παραδομένο (ο κύκλος των 5′ ξαναδοκιμάζει). Ποτέ το κλειδί στο μήνυμα. */
+export const SAFE_FROM = 'Alkyon <info@alkyonfishing.com>';
+export function resendMail(F, key, from = SAFE_FROM) {
+  return async o => {
+    const to = String((o && o.to) || '').trim();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(to)) throw new Error('Resend: άκυρη διεύθυνση επαφής');
+    const r = await F('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], reply_to: WL_REPLY, subject: String(o.subject || 'Alkyon').slice(0, 120), text: String(o.text || '') }) });
+    if (!r.ok) throw new Error('Resend ' + r.status + ' ' + String(await r.text().catch(() => '')).slice(0, 160));
+    return true;
+  };
+}
 export function waitlistMails(row, n = {}) {
   const L = row.lang === 'el' ? 'el' : 'en', t = WL_T[L];
   const welcome = { from: WL_FROM, to: [row.email], reply_to: WL_REPLY, subject: t.subject, text: wlText(t), html: wlHtml(t, L),
@@ -1614,6 +1627,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const T0 = Date.now(), F = timedFetch(F0, netMs);
   { const log_ = log; log = (...a) => log_(...a.map(x => typeof x === 'string' ? maskTok(x) : x)); }   /* m-safety-srv-1 δ */
   if (webpush && typeof webpush.sendNotification === 'function') { const wp0 = webpush; webpush = Object.assign(Object.create(wp0), { sendNotification: timedSend((s, p, o) => wp0.sendNotification(s, p, o), sendMs, 'push') }); }
+  /* m-safety-mail (Dinos 23/12/2026 22:10 «Ναι»): στο Supabase ο έλεγχος έτρεχε με sendMail = null, άρα επαφή ΜΟΝΟ με email δεν ειδοποιούνταν ποτέ
+     (το workflow του GitHub που έστελνε με SMTP είναι κλειστό από 27/10). Χωρίς δικό του sendMail, ο server στέλνει μέσω Resend όταν υπάρχει κλειδί. */
+  if (typeof sendMail !== 'function' && env.RESEND_API_KEY) sendMail = resendMail(F, env.RESEND_API_KEY);
   if (typeof sendMail === 'function') sendMail = timedSend(sendMail, sendMs, 'email');
   const URL_ = env.SUPABASE_URL, KEY = env.SUPABASE_SERVICE_KEY, TG = env.TELEGRAM_BOT_TOKEN;
   if (!URL_ || !KEY) { log('Λείπουν τα SUPABASE_URL / SUPABASE_SERVICE_KEY.'); return { ok: false }; }
