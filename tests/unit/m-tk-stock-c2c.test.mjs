@@ -97,7 +97,7 @@ test('9 · σετ = μία γραμμή όταν και τα δύο κομμάτ
   L = a.K.unload(); assert.deepEqual(keys(L), ['tk:' + r]);
 });
 
-test('10 · ξεφόρτωμα τσάντας και κουτιού «εκτός»: το κουτί γυρίζει μαζί χωρίς own· Αναίρεση compare-and-set', () => {
+test('10 · ξεφόρτωμα τσάντας και κουτιού «εκτός»: το κουτί κρατά το «εκτός» (κανόνας c2a)· Αναίρεση compare-and-set', () => {
   const a = phone(new FakeServer()), g = bag(a, 'Βαθιά', ['jig']);
   a.P.set('bag', g, 'pl-home'); a.P.set('box', 'jig', 'pl-car'); /* κουτί εκτός τσάντας, στο Αυτοκίνητο */
   loadVia(a, 'bag', g); loadVia(a, 'box', 'jig');
@@ -105,7 +105,7 @@ test('10 · ξεφόρτωμα τσάντας και κουτιού «εκτός
   const now = Date.now(); trip(a, now + MIN, now + 2 * H); skew(a, 3 * H);
   const L = a.K.unload(); assert.deepEqual(keys(L), ['bag:' + g, 'box:jig'].sort());
   const r = a.K.unloadDo(L); assert.equal(r.changed, 0); assert.deepEqual(J(r.moved), { 'pl-home': 2 });
-  assert.equal(a.P.of('bag', g).pl, 'pl-home'); assert.equal(loc(a, 'box', 'jig'), undefined, 'ακολουθεί πάλι την τσάντα'); assert.equal(a.P.of('box', 'jig').why, 'bag');
+  assert.equal(a.P.of('bag', g).pl, 'pl-home'); assert.equal(loc(a, 'box', 'jig').own, true, 'μένει «εκτός τσάντας» (μόνο ρητό «Ξανά στην τσάντα»)'); assert.equal(a.P.of('box', 'jig').why, 'own'); assert.equal(a.P.of('box', 'jig').pl, 'pl-home');
   assert.equal(a.K.unload().length, 0);
   assert.equal(a.P.undo(r.list.filter(Boolean)), 0); assert.deepEqual(keys(a.K.unload()), ['bag:' + g, 'box:jig'].sort());
 });

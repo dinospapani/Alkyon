@@ -429,9 +429,10 @@ function attnSheet(){ var sh, body=h('div',{class:'bform tkattns'});
 function attnCard(full){ var A=attn(), parts=[], late=A.gear.some(function(g){ return g.late; });
   if(A.gear.length){ var g0=A.gear[0]; parts.push(A.gear.length===1?gName(g0.it)+' · '+(g0.it.state==='hauling'?T('σε ανέβασμα','hauling'):hTxt(g0.h)+(g0.late?T(' (συνήθως ',' (usually ')+g0.usual+' h)':'')):A.gear.length+T(' εργαλεία στη θάλασσα',' gear at sea')); }
   if(full){ var nl=A.low.filter(function(it){ return !onList(it); }).length; /* ChatGPT P1: ίδιοι αριθμοί με το φύλλο */ if(nl) parts.push(nl+' '+(nl===1?T('έλλειψη','running low'):T('ελλείψεις','running low'))); if(A.shop) parts.push(A.shop+T(' στη λίστα',' on the list')); if(A.svc.length) parts.push(A.svc.length+' '+(A.svc.length===1?T('σέρβις/νήμα','service/line'):T('σέρβις/νήματα','service/lines')));  if(A.pack) parts.push(A.pack+' '+(A.pack===1?T('εκκρεμότητα','to sort'):T('εκκρεμότητες','to sort'))+' · '+plNm('pl-boat')); }
-  if(A.unl.length) parts.push(unlTxt(A.unl)); /* c2c: σε κάθε καρτέλα */
+  var ul=A.unl.length?unlTxt(A.unl):''; /* c2c: σε κάθε καρτέλα, σε δική του γραμμή (ChatGPT P2) */
+  if(ul&&!parts.length) parts.push(ul), ul='';
   if(!parts.length) return null;
-  return h('button',{type:'button',class:'tkattn'+(late?' late':'')+(full?'':' cmp'),onclick:attnSheet,'aria-label':T('Χρειάζονται προσοχή: ','Needs attention: ')+parts.join(', ')},h('span',{class:'tkatt',text:T('Χρειάζονται προσοχή','Needs attention')}),h('span',{class:'tkatl',text:parts.join(' · ')}),B.icon('chev')); }
+  return h('button',{type:'button',class:'tkattn'+(late?' late':'')+(full?'':' cmp'),onclick:attnSheet,'aria-label':T('Χρειάζονται προσοχή: ','Needs attention: ')+parts.concat(ul?[ul]:[]).join(', ')},h('span',{class:'tkatt',text:T('Χρειάζονται προσοχή','Needs attention')}),h('span',{class:'tkatl',text:parts.join(' · ')+(ul?'\n'+ul:'')}),B.icon('chev')); }
 /* καρτέλα «Εργαλεία»: μόνο ριξιές στη θάλασσα (Κ1)· τα αποθηκευμένα εργαλεία είναι §18Β (Κ3) */
 function gearTab(){ var G0=gearOut(), out=[]; out.push(h('h3',{class:'listh',text:T('Στο νερό τώρα','In the water now')+(G0.length?' ('+G0.length+')':'')}));
   if(!G0.length) out.push(h('p',{class:'sub',style:{margin:'8px 4px'},text:T('Κανένα εργαλείο στη θάλασσα.','No gear at sea.')}));
@@ -608,7 +609,7 @@ function packSheet(o){ o=o||{}; if(!PK()||!LC()) return; var pl=o.pl||ls.get('al
     if(R.check.length){ sec(T('Θέλουν έλεγχο','To check'),R.check.length,'warn');
       R.check.forEach(function(e){ var w=PKWHY[e.why]||PKWHY.unk, sub=e.why==='qtyPl'?qtyPlSub(e,pl):T(w[0],w[1])+(e.why==='old'&&e.o?plNm(e.o.pl)+' · '+plAge(e.o.at):'')+(e.why==='qty'?' · '+e.here+'/'+e.min+' · ? '+e.unk:''), it=pkByIt(e), a=h('span',{class:'tkpgacts'});
         if(e.why==='unk'||e.why==='old'){ a.append(btn(pkAt(pl)+' ✓',function(){ locDone(PK().load([e],pl,{confirm:1}),'📍 '+e.n+' → '+plNm(pl),redo); }),btn('📍 '+T('Αλλού…','Elsewhere…'),function(){ if(it&&it.type==='set') partsSheet(it,redo); else locPick(e.n,e.k,e.ref,redo); })); } /* agent P1: σετ = καλάμι + μουλινέ */
-        else if(e.why==='qtyPl'){ var tg=e.boxes[0], tl=tg.k==='bag'?bagNm(tg.ref):boxNm(tg.ref); a.append(btn(T('Είναι ','It is ')+pkAt(pl).replace(/^./,function(c){ return c.toLowerCase(); })+' ✓',function(){ locDone(LC().set(tg.k,tg.ref,pl),'📍 '+tl+' → '+plNm(pl),redo); }),btn('📍 '+T('Αλλού…','Elsewhere…'),function(){ locPick(tl,tg.k,tg.ref,redo); })); } /* c2c Δ: αβέβαιο μόνο το μέρος → ερώτηση θέσης· redo = ξανά υπολογισμός πριν από την επόμενη */
+        else if(e.why==='qtyPl'){ var tg=e.boxes[0], tl=tg.k==='bag'?bagNm(tg.ref):boxNm(tg.ref); a.append(btn((tg.k==='bag'?T('Η τσάντα «','The bag “')+tl+T('» είναι ','” is '):T('Είναι ','It is '))+pkAt(pl).replace(/^./,function(c){ return c.toLowerCase(); })+' ✓',function(){ locDone(LC().set(tg.k,tg.ref,pl),'📍 '+tl+' → '+plNm(pl),redo); }),btn('📍 '+T('Αλλού…','Elsewhere…'),function(){ locPick(tl,tg.k,tg.ref,redo); })); } /* c2c Δ: αβέβαιο μόνο το μέρος → ερώτηση θέσης· redo = ξανά υπολογισμός πριν από την επόμενη */
         else if(e.why==='two') a.append(btn(T('Διάλεξε τσάντα','Pick the bag'),function(){ locPick(e.n,e.k,e.ref,redo); }));
         else if(e.why==='split') a.append(btn(T('Δες τα κομμάτια','See the parts'),function(){ partsSheet(it,redo); }));
         else if(it&&B.tkStock) a.append(btn(T('Μέτρηση','Recount'),function(){ var L=B.tkStock.state(it), k=Object.keys(L.chk||{})[0]||(L.box['-']>0?'-':B.tkStock.boxOf(it)); skCount(it,k,redo); }));
@@ -646,7 +647,7 @@ function unloadSheet(o){ o=o||{}; if(!PK()||!PK().unload||!LC()) return; var sh,
     b.prepend(h('p',{class:'sub',text:T('Πού πάει;','Where does it go?')})); s2=B.sheet({title:'📍 '+w.n,body:b,stack:true}); }
   function paint(){ var L=rowsNow(); body.replaceChildren(); foot.replaceChildren();
     if(!L.length){ body.append(h('p',{class:'sub tkpgall',text:T('Τίποτα για ξεφόρτωμα.','Nothing to unload.')})); return; }
-    var dS=h('select',{class:'select tkundst','aria-label':T('Προορισμός για όλα','Destination for all')}); dS.append(h('option',{value:'',text:T('Από όπου ήρθε','Where it came from'),selected:!all}));
+    var dS=h('select',{class:'select tkundst','aria-label':T('Προορισμός για όλα','Destination for all')}); var mix=!all&&Object.keys(over).length>0; dS.append(h('option',{value:'',text:mix?T('Διαφορετικοί προορισμοί','Mixed destinations'):T('Από όπου ήρθε','Where it came from'),selected:!all})); /* ChatGPT P2 */
     LC().places.list().forEach(function(p){ dS.append(h('option',{value:p.id,text:p.n,selected:all===p.id})); });
     dS.addEventListener('change',function(){ all=dS.value; over={}; paint(); });
     body.append(h('label',{class:'tkpgfor'},h('span',{text:T('Προορισμός για όλα','Destination for all')}),dS));

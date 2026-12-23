@@ -510,9 +510,7 @@ function unloadDo(rows,mode,destOf){ var out=[], changed=0, moved={}; rows=(rows
   var M0=locMap(); rows.forEach(function(w){ if(!unloadFresh(w,M0)){ changed++; return; } var dest=mode==='keep'?w.pl:(destOf&&destOf(w))||w.dest||'pl-home'; if(mode!=='keep'&&dest===w.pl) dest=w.dest||'pl-home'; /* agent P3 */ moved[dest]=(moved[dest]||0)+1;
     (w.members||[w]).forEach(function(m){ var cur=stGet(locId(m.k,m.ref));
       if(mode==='keep'){ out.push(locPut(m.k,m.ref,m.pl,!!cur.own)); return; }
-      if(m.k==='box'){ var M2=locMap(), bl=bagsOfBox(M2,m.ref), bp=bl.map(function(b){ var r=locR(M2,'bag:'+b); return r?r.pl:null; }).filter(Boolean);
-        if(bl.length&&bp.length===bl.length&&bp.every(function(p){ return p===dest; })){ out.push(locDel('box',m.ref)); return; } /* agent P2: πίσω μαζί με την τσάντα → χωρίς «εκτός» */
-        out.push(locPut('box',m.ref,dest,bp.length>0)); return; }
+      if(m.k==='box'){ out.push(locPut('box',m.ref,dest,!!cur.own)); return; } /* ChatGPT P1 (κανόνας c2a): το «εκτός τσάντας» φεύγει ΜΟΝΟ με ρητό «Ξανά στην τσάντα» */
       out.push(locPut(m.k,m.ref,dest)); }); });
   return {list:out,changed:changed,moved:moved}; }
 B.tkPack={unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }}};

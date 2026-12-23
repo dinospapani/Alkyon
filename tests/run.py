@@ -10600,7 +10600,7 @@ with sync_playwright() as p:
         check('m-tk-stock-c2b (%s %d): «Φόρτωσα (0)» κλειστό· «Όλα» → «Φόρτωσα (2)» (τα «Θέλουν έλεγχο» δεν μπαίνουν)· στόχοι ≥44 px'%(_c3lg,_c3vw), r['load0'][1] and '(0)' in r['load0'][0] and '(2)' in r['load1'] and not r['small'], r)
         check('m-tk-stock-c2b (%s %d): «Φόρτωσα» → τσάντα, κουτί της, καλάμι, μουλινέ στη Βάρκα· το Tenryu όχι· Αναίρεση στο μήνυμα → πίσω στο Σπίτι'%(_c3lg,_c3vw), r['after'][:5]==['pl-boat','pl-boat','pl-boat','pl-boat',None] and ('Αναίρεση' in r['after'][5] or 'Undo' in r['after'][5]) and r['undo']==['pl-home','pl-home'], r)
         check('m-tk-stock-c2b (%s %d): «Στη Βάρκα ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
-        check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «n εκκρεμότητες · Βάρκα»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('εκκρεμότητες · Βάρκα' in r['attn'] or 'to sort · Boat' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
+        check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «n εκκρεμότητες · Βάρκα»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('εκκρεμότητες · Βάρκα' in r['attn'] or 'to sort · Boat' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl,unl' and not pg._errs, (r,pg._errs))
         c.close()
     print('# m-tk-sync-live')
     # m-tk-sync-live (Εξοπλισμός, Dinos 23/12 07:11 «Ok προχώρα», brief m-sync-live v2 §Α): αλλαγή από άλλο κινητό → νέα σχεδίαση με ίδια καρτέλα / κουτί / φίλτρο / αναζήτηση / κύλιση· όχι με φύλλο, εστίαση ή άγγιγμα
