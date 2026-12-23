@@ -28,7 +28,7 @@ function db(rows, { contact = { user_id: 'u1', tg_chat_id: 42 }, tgFail = false,
   const F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
     if (url.includes('api.telegram.org')) { if (tgThrow) throw new Error('fetch failed ' + url);
       if (url.endsWith('/sendMessage')) { const b = JSON.parse(opt.body); if (tgFail && b.chat_id === 42) return res({ ok: false, description: 'blocked' }, 403); st.tg.push(b); } return res({ ok: true, result: url.endsWith('getUpdates') ? [] : {} }); }
-    if (url.includes('api.resend.com')) { const b = JSON.parse(opt.body); st.mailAuth = (opt.headers || {}).Authorization; if (mailFail) return res({ message: 'rate limited' }, 429); st.mail.push(b); return res({ id: 'm1' }); }
+    if (url.includes('api.resend.com')) { const b = JSON.parse(opt.body); st.mailAuth = (opt.headers || {}).Authorization; st.mailSignal = !!opt.signal; if (mailFail) return res({ message: 'rate limited' }, 429); st.mail.push(b); return res({ id: 'm1' }); }
     const q = (url.split('/rest/v1/')[1] || '');
     if (q.startsWith('safety_trips?')) { const qs = q.slice(13);
       if (!cols && NEWCOLS.some(c => new RegExp('(^|[&,=])' + c + '([&,=.]|$)').test(qs))) return res({ message: 'column does not exist' }, 400);
@@ -86,4 +86,13 @@ test('δικό του sendMail (workflow με SMTP) έχει προτεραιό�
 test('resendMail: άκυρη διεύθυνση δεν φτάνει στο Resend', async () => {
   const { resendMail } = await mod(); let n = 0; const s = resendMail(async () => { n++; return res({}); }, KEY);
   await assert.rejects(() => s({ to: 'a@b.com, evil@x.com', subject: 's', text: 't' })); await assert.rejects(() => s({ to: '', subject: 's', text: 't' })); assert.equal(n, 0);
+});
+
+test('έλεγχος κανόνα 18: το αίτημα έχει δικό του όριο χρόνου· το σφάλμα γράφει μόνο κωδικό, όχι τη διεύθυνση· χαρακτήρες ελέγχου έξω από το θέμα', async () => {
+  const w = db([trip(20, { user_name: 'Di\rnos' })], { contact: MAILC }); await go(w, { env: ENVM });
+  assert.equal(w.st.mailSignal, true); assert.ok(!/[\r\n]/.test(w.st.mail[0].subject));
+  const { resendMail } = await mod(); const s = resendMail(async () => res({ message: 'bad wife@example.com' }, 422), KEY);
+  await assert.rejects(() => s({ to: 'wife@example.com', subject: 's', text: 't' }), e => e.message === 'Resend 422');
+  await assert.rejects(() => s({ to: 'a@b..c', subject: 's', text: 't' }), /άκυρη/);
+  let n = 0; const ok = resendMail(async () => { n++; return res({}); }, KEY); await ok({ to: 'first.last+tag@mail.example.co.uk', subject: 's', text: 't' }); assert.equal(n, 1);
 });
