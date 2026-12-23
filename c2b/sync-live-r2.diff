@@ -1,0 +1,82 @@
+diff --git a/tests/run.py b/tests/run.py
+index ee1737f..1495fb0 100644
+--- a/tests/run.py
++++ b/tests/run.py
+@@ -10602,6 +10602,36 @@ with sync_playwright() as p:
+         check('m-tk-stock-c2b (%s %d): «Στη Βάρκα ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
+         check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «n εκκρεμότητες · Βάρκα»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('εκκρεμότητες · Βάρκα' in r['attn'] or 'to sort · Boat' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
+         c.close()
++    print('# m-tk-sync-live')
++    # m-tk-sync-live (Εξοπλισμός, Dinos 23/12 07:11 «Ok προχώρα», brief m-sync-live v2 §Α): αλλαγή από άλλο κινητό → νέα σχεδίαση με ίδια καρτέλα / κουτί / φίλτρο / αναζήτηση / κύλιση· όχι με φύλλο, εστίαση ή άγγιγμα
++    _lvTK=[{'id':'L%d'%i,'type':'lure','kind':'jig','name':'Jig %02d'%i,'qty':2,'lowAt':-1,'boxId':'jig','box':'Jigging','_u':1} for i in range(30)]+[{'id':'R1','type':'rod','name':'Saltiga','_u':1},{'id':'R2','type':'rod','name':'Tenryu','_u':1}]
++    for _lvlg,_lvvw in (('el',390),('en',360)):
++        c=ctx(b,lang=_lvlg); c.add_init_script("if(!sessionStorage.__lv){sessionStorage.__lv=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(json.dumps(_lvTK))); pg=page(c)
++        pg.set_viewport_size({'width':_lvvw,'height':700}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
++        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, L=AK.tkLive, S=AK.store;
++          const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)), names=()=>[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent);
++          const remote=(id,patch)=>S.save('tackle',Object.assign({},S.get('tackle',id),patch));
++          tab(/Κουτιά|Boxes/).click(); await W(500); document.querySelector('.tkbox').click(); await W(500); window.scrollTo(0,600); await W(900);
++          const y0=window.scrollY, n0=L.n(); remote('L20',{name:'Jig ZZ'}); await W(400);
++          o.a=[L.n()-n0, names().includes('Jig ZZ'), !!document.querySelector('.tkback'), y0>100&&Math.abs(window.scrollY-y0)<=4, (document.querySelector('.tktabs .on')||{}).textContent, !!document.querySelector('.page.quiet')];
++          document.querySelector('.tkmore').click(); await W(500); const n1=L.n(); remote('L21',{name:'Jig YY'}); await W(2600);
++          o.b=[L.n()-n1, L.pending(), names().includes('Jig YY')]; history.back(); await W(1600); o.b.push(L.n()-n1, names().includes('Jig YY'), L.pending());
++          tab(/Όλα|All/).click(); await W(400); AK.tkLoc.set('tk','R1','pl-boat'); AK.tkLoc.set('tk','R2','pl-home'); await W(900);
++          document.querySelector('.tkplf').click(); await W(500); [...[...document.querySelectorAll('.sheet.on')].pop().querySelectorAll('button.li')].find(x=>/Βάρκα|Boat/.test(x.textContent)).click(); await W(900);
++          const qi=document.querySelector('.page input[type=search]'); qi.focus(); qi.value='salt'; qi.dispatchEvent(new Event('input',{bubbles:true})); await W(500); const n2=L.n(); remote('R1',{name:'Saltiga X'}); await W(700); o.c=[L.n()-n2, L.pending()]; qi.blur(); await W(1500);
++          o.c.push(L.n()-n2, names().join('|'), (document.querySelector('.page input[type=search]')||{}).value, ((document.querySelector('.tkplf')||{}).textContent||'').trim());
++          qi.blur(); document.querySelector('.page input[type=search]').value=''; document.querySelector('.page input[type=search]').dispatchEvent(new Event('input',{bubbles:true})); await W(300);
++          document.querySelector('.tkplf').click(); await W(500); [...document.querySelectorAll('.sheet.on')].pop().querySelectorAll('button.li')[0].click(); await W(900);
++          const n3=L.n(); const m1=document.querySelector('.tkm1:not([disabled])'); m1.click(); await W(1500); o.d=[L.n()-n3, !!m1];
++          const n4=L.n(); S.save('spots',{id:'zz',name:'x',lat:34.7,lng:33,_u:1}); await W(500); o.e=L.n()-n4;
++          document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); const n5=L.n(); remote('L2',{name:'Jig WW'}); await W(800); o.f=[L.n()-n5]; document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); await W(1400); o.f.push(L.n()-n5);
++          return o; }""")
++        print('   ',_lvlg,_lvvw,json.dumps(r,ensure_ascii=False))
++        check('m-tk-sync-live (%s %d): αλλαγή από άλλο κινητό → μία νέα σχεδίαση χωρίς «φλας»· ίδια καρτέλα (Κουτιά), ίδιο ανοιχτό κουτί, ίδια κύλιση (> 100 px)'%(_lvlg,_lvvw), r['a'][0]==1 and r['a'][1] and r['a'][2] and r['a'][3] and r['a'][4] in ('Κουτιά','Boxes') and r['a'][5], r)
++        check('m-tk-sync-live (%s %d): με ανοιχτό φύλλο δεν ξανασχεδιάζει (και μετά από > 2″ η αλλαγή περιμένει)· όταν κλείσει, μία φορά'%(_lvlg,_lvvw), r['b'][:3]==[0,True,False] and r['b'][3]==1 and r['b'][4] and r['b'][5]==False, r)
++        check('m-tk-sync-live (%s %d): με εστίαση και κείμενο στην αναζήτηση δεν ξανασχεδιάζει· μετά το blur μία φορά, με το ίδιο κείμενο και το ίδιο φίλτρο 📍'%(_lvlg,_lvvw), r['c'][:2]==[0,True] and r['c'][2]==1 and r['c'][3]=='Saltiga X' and r['c'][4]=='salt' and ('Βάρκα' in r['c'][5] or 'Boat' in r['c'][5]), r)
++        check('m-tk-sync-live (%s %d): πάτημα −1 (δική μας αλλαγή) = καμία επιπλέον σχεδίαση· άλλα είδη (σημεία) καμία· με το δάχτυλο κάτω καμία, μετά μία· χωρίς σφάλματα JS'%(_lvlg,_lvvw), r['d']==[0,True] and r['e']==0 and r['f']==[0,1] and not pg._errs, (r,pg._errs))
++        c.close()
+     b.close()
+ 
+ # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
+diff --git a/v4/tackle-view.js b/v4/tackle-view.js
+index c375e62..141465b 100644
+--- a/v4/tackle-view.js
++++ b/v4/tackle-view.js
+@@ -680,9 +680,9 @@ function plChip(after){ var lab=plF==null?T('Παντού','Everywhere'):plF==='
+     [[null,T('Παντού','Everywhere')]].concat(LC().places.list().map(function(p){ return [p.id,p.n]; })).concat([['-',T('Χωρίς θέση','No place')]]).forEach(function(o){
+       b.append(h('button',{type:'button',class:'li','aria-pressed':String(plF===o[0]),onclick:function(){ plF=o[0]; sh.close(true); after(); }},h('span',{class:'tx'},h('b',{text:(plF===o[0]?'✓ ':'')+o[1]})))); });
+     sh=B.sheet({title:'📍 '+T('Σημείο','Place'),body:b}); }},h('span',{text:'📍 '+lab+' ▾'})); }
+-function draw(){ shC=null;
++function draw(){ shC=null; drawnSeq=liveSeq;
+   if(!root) return; setTimeout(ncBack,0); /* nc263 */
+-  var page=h('div',{class:'page'}), all=items().filter(function(x){ return !isPG(x.type); }) /* m-tk-gear: τα εργαλεία μόνο στην καρτέλα «Εργαλεία» */, m=byId(), rc=remCount();
++  var page=h('div',{class:'page'+(liveBusy?' quiet':'')}), all=items().filter(function(x){ return !isPG(x.type); }) /* m-tk-gear: τα εργαλεία μόνο στην καρτέλα «Εργαλεία» */, m=byId(), rc=remCount();
+   page.append(h('div',{class:'top'},h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},h('a',{class:'iconbtn',href:'#profile','aria-label':T('Πίσω στο Προφίλ','Back to Profile'),html:B.iconSvg('back')}),h('h1',{class:'lt',text:T('Εξοπλισμός','Tackle')})),
+     h('button',{class:'iconbtn tkplus',type:'button','aria-label':T('Νέο κομμάτι','New item'),html:B.iconSvg('plus'),onclick:function(){ form(null); }}))); /* m-tk-main 1: ＋ με πορτοκαλί περίγραμμα */
+   /* v31z525: 4 ίσα εργαλεία με εικονίδιο */
+@@ -1419,6 +1419,23 @@ function moreSheet(){ var body=h('div',{class:'bform'}), msg=h('p',{class:'sub',
+ /* nc263 (6ος έλεγχος): από τη φόρμα «Νέο ψάρι» στον Εξοπλισμό και πίσω, με ό,τι είχες γράψει */
+ function ncBack(){ if(!root) return; var o=root.querySelector('.ncback'); if(o) o.remove(); var t=+B.ls.get('alkyon-nc-back',0)||0; if(!t||Date.now()-t>3*3600000) return;
+   root.prepend(B.h('div',{class:'ncback'},B.h('button',{type:'button',class:'btn pri full',text:T('← Πίσω στο νέο ψάρι','← Back to the new catch'),onclick:function(){ B.ls.set('alkyon-nc-back',0); var d=B.ls.get('alkyon-bf-draft',null); location.hash='#log'; setTimeout(function(){ if(d&&d.t) B.biteForm(null,{resume:d}); else B.biteForm(); },300); }}))); }
+-B.view('tackle',{title:T('Εξοπλισμός','Tackle'),mount:function(el){ root=el; draw(); lib(); },unmount:function(){ root=null; },resume:function(){ draw(); }});
++/* m-tk-sync-live (Dinos 23/12 07:11 «Ok προχώρα», brief m-sync-live v2 §Α): αλλαγές από άλλο κινητό → νέα σχεδίαση.
++   Κρατά καρτέλα / κουτί / φίλτρο (μεταβλητές του αρχείου) και κύλιση. Ποτέ με ανοιχτό φύλλο, με εστίαση σε πεδίο ή σε κρυφή σελίδα:
++   τότε μένει «εκκρεμεί» και ξαναδοκιμάζει κάθε 1″ ως 2′ (το resume ζωγραφίζει ούτως ή άλλως). Δική μας εγγραφή + draw() πριν από τον χτύπο → τίποτα. */
++var liveSeq=0, drawnSeq=0, liveDone=0, liveT=0, liveBusy=0, tDown=0, tLast=0, LIVEK={'alkyon-tackle':1,'alkyon-stock':1,'alkyon-gear':1,'alkyon-lure-bags':1,'alkyon-places':1};
++/* agents + ChatGPT P1: μετρητής γεγονότων (όχι ώρα)· καμία εγκατάλειψη όσο είναι ανοιχτό φύλλο / εστίαση / άγγιγμα· όχι κάτω από το δάχτυλο (600 ms μετά από άγγιγμα ή κύλιση) */
++try{ ['pointerdown','touchstart'].forEach(function(n){ document.addEventListener(n,function(){ tDown=1; tLast=Date.now(); },{passive:true,capture:true}); });
++  ['pointerup','pointercancel','touchend','touchcancel'].forEach(function(n){ document.addEventListener(n,function(){ tDown=0; tLast=Date.now(); },{passive:true,capture:true}); });
++  window.addEventListener('scroll',function(){ tLast=Date.now(); },{passive:true}); }catch(e){}
++function liveBlocked(){ if(document.hidden) return 'hidden'; if(document.querySelector('.sheet.on')) return 'sheet';
++  var a=document.activeElement; if(a&&root&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return 'focus';
++  if(tDown||Date.now()-tLast<600) return 'touch'; return ''; }
++function liveTick(){ liveT=0; if(!root||drawnSeq===liveSeq) return; var why=liveBlocked();
++  if(why==='hidden') return; /* το resume ζωγραφίζει */
++  if(why){ liveT=setTimeout(liveTick,why==='touch'?400:1000); return; }
++  liveDone++; var y=window.scrollY; liveBusy=1; try{ draw(); } finally{ liveBusy=0; } if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); }
++try{ if(B.on) B.on('store',function(k){ if(!LIVEK[k]||!root) return; liveSeq++; if(liveBusy){ drawnSeq=liveSeq; return; } if(!liveT) liveT=setTimeout(liveTick,150); }); }catch(e){}
++B.tkLive={pending:function(){ return drawnSeq!==liveSeq; },blocked:liveBlocked,n:function(){ return liveDone; }}; /* για τα tests */
++B.view('tackle',{title:T('Εξοπλισμός','Tackle'),mount:function(el){ root=el; draw(); lib(); },unmount:function(){ root=null; drawnSeq=liveSeq; if(liveT){ clearTimeout(liveT); liveT=0; } },resume:function(){ draw(); }});
+ 
+ })();
