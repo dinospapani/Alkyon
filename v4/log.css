@@ -1297,3 +1297,7 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkhzask{border:1px solid var(--line,#1C4253);border-radius:16px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.tkhzask p{margin:0}
 .tkhznote{margin:6px 0}
 @media (max-width:379px){.tkhzg{gap:6px}.tkhzg .tkhzc{font-size:14px}}
+/* m-tk-lurewt: «Ποια βάρη έχεις;» — 4 στη σειρά στα 360 (και «1.75 oz» χωρά), 44 px */
+.tklwg{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+.tklwsum{display:block;margin-top:4px}
+.tkmcw select{min-height:44px;min-width:88px}

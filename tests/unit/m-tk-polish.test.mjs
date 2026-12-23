@@ -73,7 +73,7 @@ test('Β: «Many colours» sheet — one record per colour, same model/box/techn
   assert.match(V, /T\('Άλλο χρώμα ή βάρος','Another colour or weight'\)/);
   assert.match(V, /samB\.hidden=true;/);
   assert.match(V, /var c2=Object\.assign\(\{\},o,\{id:'tk'\+Date\.now\(\)\.toString\(36\)\+i\+Math\.random\(\)\.toString\(36\)\.slice\(2,5\),color:r\.c,qty:r\.n\}\); if\(r\.n===''\) delete c2\.qty;[^\n]*?delete c2\.photo; delete c2\.img;/, 'copies the saved record, own colour and quantity, no photo of another colour');
-  assert.match(V, /if\(suf&&o\.name\.slice\(-suf\.length\)===suf\) c2\.name=/, 'name «Model · Colour» follows the colour');
+  assert.match(V, /if\(suf&&oB\.slice\(-suf\.length\)===suf\) c2\.name=/, 'name «Model · Colour» follows the colour'); /* m-tk-lurewt (declared): χωρίς την κατάληξη βάρους (oB = lwStrip) */
   assert.match(V, /if\(o\.type==='lure'&&!e&&mcX\.length\)/, 'new items only');
   assert.match(V, /var nx0=goNext, sm0=goSame, mcX=mcExtra; goNext=goSame=false; mcExtra=\[\];/, 'extras belong to this save only (agent P2)');
   assert.match(V, /r\.w=wi\.value\.replace\(',','\.'\)/, 'decimal comma (agent P1)');
@@ -83,7 +83,7 @@ test('Β: «Many colours» sheet — one record per colour, same model/box/techn
   assert.match(V, /T\('Διάλεξε πρώτα μοντέλο\.','Pick a model first\.'\)/);
   assert.match(V, /T\('Αποθήκευση · ','Save · '\)\+tot\(\)/);
   assert.match(V, /B\.toast\(T\('Αφαιρέθηκε ','Removed '\)\+\(gone\.c\|\|T\('γραμμή','row'\)\),6000,\{label:T\('Αναίρεση','Undo'\)/, '✕ with Undo');
-  assert.match(V, /colBox,L\.co,qtyRow,mcB,moreB/);
+  assert.match(V, /colBox,L\.co,lwF,qtyRow,mcB,moreB/ /* m-tk-lurewt: + lwF, declared */);
 });
 
 test('Β: «No colour» chip and ✓ on the picked colour', () => {
