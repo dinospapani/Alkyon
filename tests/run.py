@@ -10754,7 +10754,8 @@ with sync_playwright() as p:
     # m-tk-stock-c2d-b (Εξοπλισμός, Dinos 23/12 15:13 «Ναι», brief c2d v3 §Β): τεχνικές της Ετοιμασίας από την τελευταία έξοδο / Σχέδιο, «Δική σου επιλογή · ↺ Αυτόματα»
     _ubTK=json.dumps([{'id':'S1','type':'set','name':'Egi','techs':['squid'],'members':[],'_u':1},{'id':'S2','type':'set','name':'Slow','techs':['vert'],'members':[],'_u':1}])
     for _ublg,_ubvw in (('el',390),('en',360)):
-        c=ctx(b,lang=_ublg); c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
+        c=ctx(b,lang=_ublg); import datetime as _dtub; c.clock.install(time=_dtub.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0))  # δηλωμένη (δική μου ενότητα): σταθερή ώρα 12:00 — η «χθεσινή» έξοδος (τώρα − 1 μέρα − 1 ώρα) γινόταν «της Τρίτης» 00:00–01:00
+        c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
         pg.set_viewport_size({'width':_ubvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, S=AK.store;
           const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
