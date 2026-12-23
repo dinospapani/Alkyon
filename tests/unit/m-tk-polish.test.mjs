@@ -79,7 +79,7 @@ test('Β: «Many colours» sheet — one record per colour, same model/box/techn
   assert.match(V, /r\.w=wi\.value\.replace\(',','\.'\)/, 'decimal comma (agent P1)');
   assert.match(V, /n:unt&&r\.n===1\?'':r\.n/, '«I don\'t track quantity» carries to the other colours (ChatGPT P1)');
   assert.match(V, /if\(r\.n===''\) delete c2\.qty;/);
-  assert.match(V, /if\(wv>0&&wv<5000\) c2\.w=\[wIn\(wv\)\]/);
+  assert.match(V, /if\(!lwOn\(\)&&wv>0&&wv<5000\) c2\.w=\[wIn\(wv\)\]/); /* m-tk-lurewt (declared): με κουμπιά βάρους μόνο τα γραμμάρια της Βιβλιοθήκης */
   assert.match(V, /T\('Διάλεξε πρώτα μοντέλο\.','Pick a model first\.'\)/);
   assert.match(V, /T\('Αποθήκευση · ','Save · '\)\+tot\(\)/);
   assert.match(V, /B\.toast\(T\('Αφαιρέθηκε ','Removed '\)\+\(gone\.c\|\|T\('γραμμή','row'\)\),6000,\{label:T\('Αναίρεση','Undo'\)/, '✕ with Undo');

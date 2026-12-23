@@ -39,13 +39,13 @@ test('form: «Which weights do you have?», none pressed, own quantity per weigh
   assert.match(V, /if\(on&&k!==lwKey\)\{ if\(lwKey!==null\|\|!e\)\{ lwSel=e\?/, 'another model starts with none pressed');
   assert.match(V, /if\(lwQ\[g\]!=null\) lwMem\[g\]=lwQ\[g\]; delete lwQ\[g\];/, 'unpress keeps the number for this form');
   assert.match(V, /var rows=!e&&lwSel\.length>1; lwRowsEl\.hidden=!rows; qtyRow\.hidden=rows;/);
-  assert.match(V, /T\('Θα αποθηκευτούν ','Will save '\)\+lwSel\.length\+T\(' τεχνητά',' lures'\)/);
+  assert.match(V, /lwSel\.length\+' lures will be saved'/); assert.match(V, /'Θα αποθηκευτούν '\+lwSel\.length\+' τεχνητά'/);
   assert.match(V, /if\(!e&&lwSel\.length===1&&i>=0\)\{ var q1=lwQ\[lwSel\[0\]\]; qSet\(q1===''\|\|q1==null\?null:\+q1\); \}/, 'back to one weight: its own number (ChatGPT P1)');
 });
 
 test('save: one record per weight, all or nothing, Undo only the unchanged', () => {
   assert.match(V, /if\(!e&&!lwK0\.length&&!lwNoOk\)\{ mcExtra=mcX; lwNx=nx0; lwAskShow\('none'\); return; \}/, 'the extra colours survive the question');
-  assert.match(V, /o\.name=lwName\(o\.name,lwT\(o\.w\[0\]\)\)/);
+  assert.match(V, /o\.name=lwName\(o\.name,\(\+o\.w\[0\]\)\+' g'\)/, 'the stored suffix is always in grams (ChatGPT P2)');
   assert.match(V, /lwKs\.slice\(1\)\.forEach\(function\(g,i\)\{ if\(!mcOk\) return; var c2=Object\.assign\(\{\},o,\{id:'tk'\+Date\.now\(\)\.toString\(36\)\+'w'\+i/);
   assert.match(V, /if\(put\(c2,\{quiet:true\}\)\)\{ mcN\+\+; mcIds\.push\(c2\.id\); \} else mcOk=false;/, 'extra colours: no «Try again» sheet that saves only one');
   assert.match(V, /if\(!mcOk\)\{ \[o\.id\]\.concat\(mcIds,hzIds\)\.forEach\(function\(id\)\{ S\(\)\.remove\('tackle',id\);/);
@@ -54,11 +54,11 @@ test('save: one record per weight, all or nothing, Undo only the unchanged', () 
 });
 
 test('duplicates, old records, colour change keeps the weight', () => {
-  assert.match(V, /String\(x\.color\|\|''\)\.trim\(\)\.toLowerCase\(\)===c0&&Array\.isArray\(x\.w\)&&x\.w\.length===1&&ks\.indexOf\(\+x\.w\[0\]\)>=0/);
+  assert.match(V, /P\.indexOf\(String\(x\.color\|\|''\)\.trim\(\)\.toLowerCase\(\)\+'\|'\+\(\+x\.w\[0\]\)\)>=0/, 'colour + weight, also the sheet rows (agent P1)');
   assert.match(V, /T\('Θέλω χωριστό','I want a separate one'\)/);
-  assert.match(V, /' βάρη μαζί, με κοινή ποσότητα\. Αν τα προσθέσεις χωριστά, αφαίρεσε την ποσότητά τους από εδώ\.'/);
+  assert.match(V, /T\(' βάρη μαζί, κοινή ποσότητα',' weights share one quantity'\)/);
   assert.match(V, /var wsf=\(t\.match\(LW_SUF\)\|\|\[''\]\)\[0\]; return base\+\(curCo\(\)\?' · '\+curCo\(\):''\)\+wsf;/, 'agent P0');
-  assert.match(V, /u\.length\+T\(' κομμάτια',' items'\)/, 'group label: pieces, not colours');
+  assert.match(V, /u\.length\+T\(' παραλλαγές',' variants'\)/, 'group label: variants, not colours (ChatGPT P2)');
 });
 
 test('sheet «＋ Another colour»: rows from the pressed weights, weight from a list, duplicates merged', () => {
