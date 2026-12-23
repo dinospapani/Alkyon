@@ -126,6 +126,7 @@ jobs:
         with:
           name: shard-${{ matrix.shard }}
           path: shard-${{ matrix.shard }}.json
+          overwrite: true   # επανάληψη ενός κομματιού: το νέο αποτέλεσμα αντικαθιστά το παλιό (23/12: το complete διάβαζε το παλιό shard-0)
           if-no-files-found: ignore
       - name: Σύνοψη net-log (μόνο αν κάτι απέτυχε και υπάρχει net-log)
         if: failure()
