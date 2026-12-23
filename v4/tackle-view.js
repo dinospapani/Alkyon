@@ -680,7 +680,7 @@ function plChip(after){ var lab=plF==null?T('Παντού','Everywhere'):plF==='
     [[null,T('Παντού','Everywhere')]].concat(LC().places.list().map(function(p){ return [p.id,p.n]; })).concat([['-',T('Χωρίς θέση','No place')]]).forEach(function(o){
       b.append(h('button',{type:'button',class:'li','aria-pressed':String(plF===o[0]),onclick:function(){ plF=o[0]; sh.close(true); after(); }},h('span',{class:'tx'},h('b',{text:(plF===o[0]?'✓ ':'')+o[1]})))); });
     sh=B.sheet({title:'📍 '+T('Σημείο','Place'),body:b}); }},h('span',{text:'📍 '+lab+' ▾'})); }
-function draw(){ shC=null;
+function draw(){ shC=null; lastDraw=Date.now();
   if(!root) return; setTimeout(ncBack,0); /* nc263 */
   var page=h('div',{class:'page'}), all=items().filter(function(x){ return !isPG(x.type); }) /* m-tk-gear: τα εργαλεία μόνο στην καρτέλα «Εργαλεία» */, m=byId(), rc=remCount();
   page.append(h('div',{class:'top'},h('div',{style:{display:'flex',alignItems:'center',gap:'12px'}},h('a',{class:'iconbtn',href:'#profile','aria-label':T('Πίσω στο Προφίλ','Back to Profile'),html:B.iconSvg('back')}),h('h1',{class:'lt',text:T('Εξοπλισμός','Tackle')})),
@@ -1419,6 +1419,17 @@ function moreSheet(){ var body=h('div',{class:'bform'}), msg=h('p',{class:'sub',
 /* nc263 (6ος έλεγχος): από τη φόρμα «Νέο ψάρι» στον Εξοπλισμό και πίσω, με ό,τι είχες γράψει */
 function ncBack(){ if(!root) return; var o=root.querySelector('.ncback'); if(o) o.remove(); var t=+B.ls.get('alkyon-nc-back',0)||0; if(!t||Date.now()-t>3*3600000) return;
   root.prepend(B.h('div',{class:'ncback'},B.h('button',{type:'button',class:'btn pri full',text:T('← Πίσω στο νέο ψάρι','← Back to the new catch'),onclick:function(){ B.ls.set('alkyon-nc-back',0); var d=B.ls.get('alkyon-bf-draft',null); location.hash='#log'; setTimeout(function(){ if(d&&d.t) B.biteForm(null,{resume:d}); else B.biteForm(); },300); }}))); }
-B.view('tackle',{title:T('Εξοπλισμός','Tackle'),mount:function(el){ root=el; draw(); lib(); },unmount:function(){ root=null; },resume:function(){ draw(); }});
+/* m-tk-sync-live (Dinos 23/12 07:11 «Ok προχώρα», brief m-sync-live v2 §Α): αλλαγές από άλλο κινητό → νέα σχεδίαση.
+   Κρατά καρτέλα / κουτί / φίλτρο (μεταβλητές του αρχείου) και κύλιση. Ποτέ με ανοιχτό φύλλο, με εστίαση σε πεδίο ή σε κρυφή σελίδα:
+   τότε μένει «εκκρεμεί» και ξαναδοκιμάζει κάθε 1″ ως 2′ (το resume ζωγραφίζει ούτως ή άλλως). Δική μας εγγραφή + draw() πριν από τον χτύπο → τίποτα. */
+var lastDraw=0, liveDone=0, liveAt=0, liveT=0, liveN=0, liveBusy=0, LIVEK={'alkyon-tackle':1,'alkyon-stock':1,'alkyon-gear':1};
+function liveBlocked(){ if(document.hidden) return 'hidden'; if(document.querySelector('.sheet.on')) return 'sheet';
+  var a=document.activeElement; if(a&&root&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return 'focus'; return ''; }
+function liveTick(){ liveT=0; if(!root||!liveAt) return; if(lastDraw>=liveAt){ liveAt=0; liveN=0; return; }
+  if(liveBlocked()){ if(++liveN<120) liveT=setTimeout(liveTick,1000); else { liveAt=0; liveN=0; } return; }
+  liveAt=0; liveN=0; liveDone++; var y=window.scrollY; liveBusy=1; try{ draw(); } finally{ liveBusy=0; } if(Math.abs(window.scrollY-y)>2) window.scrollTo(0,y); }
+try{ if(B.on) B.on('store',function(k){ var key=k&&k.detail!==undefined?k.detail:k; if(!LIVEK[key]||liveBusy||!root) return; if(!liveAt) liveAt=Date.now(); if(!liveT) liveT=setTimeout(liveTick,150); }); }catch(e){}
+B.tkLive={pending:function(){ return !!liveAt; },blocked:liveBlocked,n:function(){ return liveDone; }}; /* για τα tests */
+B.view('tackle',{title:T('Εξοπλισμός','Tackle'),mount:function(el){ root=el; draw(); lib(); },unmount:function(){ root=null; liveAt=0; if(liveT){ clearTimeout(liveT); liveT=0; } },resume:function(){ draw(); }});
 
 })();

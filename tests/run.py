@@ -10602,6 +10602,30 @@ with sync_playwright() as p:
         check('m-tk-stock-c2b (%s %d): «Στη Βάρκα ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
         check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «n εκκρεμότητες · Βάρκα»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('εκκρεμότητες · Βάρκα' in r['attn'] or 'to sort · Boat' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
         c.close()
+    print('# m-tk-sync-live')
+    # m-tk-sync-live (Εξοπλισμός, Dinos 23/12 07:11 «Ok προχώρα», brief m-sync-live v2 §Α): αλλαγή από άλλο κινητό → νέα σχεδίαση με ίδια καρτέλα / κουτί / κύλιση· όχι με φύλλο ή εστίαση
+    _lvTK=[{'id':'L%d'%i,'type':'lure','kind':'jig','name':'Jig %02d'%i,'qty':2,'lowAt':-1,'boxId':'jig','box':'Jigging','_u':1} for i in range(30)]
+    for _lvlg,_lvvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_lvlg); c.add_init_script("if(!sessionStorage.__lv){sessionStorage.__lv=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(json.dumps(_lvTK))); pg=page(c)
+        pg.set_viewport_size({'width':_lvvw,'height':700}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, L=AK.tkLive, S=AK.store;
+          const tab=t=>[...document.querySelectorAll('.tktabs button')].find(x=>t.test(x.textContent)), names=()=>[...document.querySelectorAll('.tkli .tkmd')].map(x=>x.textContent);
+          const remote=(id,patch)=>S.save('tackle',Object.assign({},S.get('tackle',id),patch));
+          tab(/Κουτιά|Boxes/).click(); await W(500); document.querySelector('.tkbox').click(); await W(500); window.scrollTo(0,600); await W(200);
+          const y0=window.scrollY, n0=L.n(); remote('L20',{name:'Jig ZZ'}); await W(500);
+          o.a=[L.n()-n0, names().includes('Jig ZZ'), !!document.querySelector('.tkback'), Math.abs(window.scrollY-y0)<=4, (document.querySelector('.tktabs .on')||{}).textContent];
+          document.querySelector('.tkmore').click(); await W(500); const n1=L.n(); remote('L21',{name:'Jig YY'}); await W(700);
+          o.b=[L.n()-n1, L.pending(), names().includes('Jig YY')]; history.back(); await W(1600); o.b.push(L.n()-n1, names().includes('Jig YY'), L.pending());
+          const qi=document.querySelector('.page input[type=search]'); qi.focus(); const n2=L.n(); remote('L22',{name:'Jig XX'}); await W(700); o.c=[L.n()-n2, L.pending()]; qi.blur(); await W(1500); o.c.push(L.n()-n2, names().includes('Jig XX'));
+          const n3=L.n(); AK.tkStock.adj(S.get('tackle','L1'),-1); await W(1200); o.d=L.n()-n3; /* δική μας αλλαγή (−1 → draw) + reconcile: χωρίς βρόχο */
+          const n4=L.n(); S.save('spots',{id:'zz',name:'x',lat:34.7,lng:33,_u:1}); await W(500); o.e=L.n()-n4;
+          return o; }""")
+        print('   ',_lvlg,_lvvw,json.dumps(r,ensure_ascii=False))
+        check('m-tk-sync-live (%s %d): αλλαγή από άλλο κινητό → μία νέα σχεδίαση· ίδια καρτέλα (Κουτιά), ίδιο ανοιχτό κουτί, ίδια κύλιση'%(_lvlg,_lvvw), r['a'][0]==1 and r['a'][1] and r['a'][2] and r['a'][3] and r['a'][4] in ('Κουτιά','Boxes'), r)
+        check('m-tk-sync-live (%s %d): με ανοιχτό φύλλο δεν ξανασχεδιάζει· όταν κλείσει, μία φορά'%(_lvlg,_lvvw), r['b'][:3]==[0,True,False] and r['b'][3]==1 and r['b'][4] and r['b'][5]==False, r)
+        check('m-tk-sync-live (%s %d): με εστίαση στην αναζήτηση δεν ξανασχεδιάζει· μετά το blur, μία φορά'%(_lvlg,_lvvw), r['c'][:2]==[0,True] and r['c'][2]==1 and r['c'][3], r)
+        check('m-tk-sync-live (%s %d): δική μας αλλαγή δεν φέρνει βρόχο (≤ 1)· άλλα είδη (σημεία) δεν ξανασχεδιάζουν· χωρίς σφάλματα JS'%(_lvlg,_lvvw), r['d']<=1 and r['e']==0 and not pg._errs, (r,pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
