@@ -433,6 +433,8 @@ function lawLocal(L,c){
     else if(k.links) L.append(h('div',{class:'card'},h('h3',{text:t(k.t)}),h('ul',{class:'law'},k.links.map(x=>h('li',{},lnk(x.u,t(x.n)))))));
     else L.append(lawCard(t(k.t),k.i.map(t),k.src.map(x=>Array.isArray(x)?t(x):lnk(x.u,t(x.n)))));
   });
+  /* r-eu-2027 (Dinos 23/12/2026, brief Ε): η κάρτα «Κανόνες της ΕΕ» φαίνεται και σε Κύπρο / Ελλάδα (χέλι, κυνηγός) */
+  if(window.ALKYON_LAWS_EU){ const E=window.ALKYON_LAWS_EU; L.append(h('div',{class:'laweu'},lawCard(t(E.t),E.i.map(t),(E.src||[]).flatMap((x,i)=>[i?' · ':'',lnk(x[0],x[1])])))); }   /* μέσα σε .laweu: το αποτύπωμα των νόμων (packs-b-laws) μετρά μόνο τις κάρτες του laws-local.js */
 }
 function renderLaw(){
   const L=$('g-law'); L.replaceChildren(); lawSeg(L);
