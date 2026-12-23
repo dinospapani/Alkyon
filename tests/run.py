@@ -10822,6 +10822,66 @@ with sync_playwright() as p:
         check('m-notif-ux3 (%s %d): η εφαρμογή θυμάται ποιες γραμμές άνοιξα ή έκλεισα, και μετά από ξαναχτίσιμο της σελίδας· «Τα όριά μου» ανοίγει τη γραμμή των ορίων'%(_lg,_vw), (o.get('mem') or {}).get('sea')==1 and (o.get('mem') or {}).get('pl')==0 and set(o.get('afterDraw') or [])=={'pl','sea'} and o.get('limOpen') and o.get('limH2')=='none', str([o.get('mem'),o.get('afterDraw'),o.get('limOpen'),o.get('limH2')]))
         check('m-notif-ux3 (%s %d): με κλειστές τις ειδοποιήσεις οι γραμμές ανοίγουν κανονικά, γράφουν «Κλειστές: άνοιξε…», και η θάλασσα δείχνει ακόμη την κατάστασή της'%(_lg,_vw), (o.get('off') or {}).get('dimD')==0 and _re3.search(r'^(Κλειστές|Off):',(o.get('off') or {}).get('hint','')) and _re3.search(r'Καιρός|Weather',(o.get('off') or {}).get('sea','')) and (o.get('off') or {}).get('opens'), str(o.get('off')))
         check('m-notif-ux3 (%s %d): χωρίς σφάλματα JS'%(_lg,_vw), not pg._errs, pg._errs); c.close()
+    print('# m-tk-hooksz')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-hooksz (Εξοπλισμός, Dinos 23/12 21:09 «πρέπει τα size να τα διαλέγεις», 21:12 «Β», 21:35 «Ναι»): κουμπιά μεγεθών, ποσότητα ανά μέγεθος, μία εγγραφή ανά μέγεθος
+    _hzTK=json.dumps([{'id':'HZO','type':'hook','name':'Owner Cutting Point','sz':['1/0','2/0','3/0'],'qty':10,'lowAt':-1,'_u':1},
+                      {'id':'HZA','type':'hook','name':'Gamakatsu Octopus Circle · 10/0','sz':['10/0'],'qty':4,'lowAt':-1,'_u':1},
+                      {'id':'HZB','type':'hook','name':'Gamakatsu Octopus Circle · 2/0','sz':['2/0'],'qty':20,'lowAt':-1,'_u':1}])
+    for _hzlg,_hzvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_hzlg); c.add_init_script("if(!sessionStorage.__hz){sessionStorage.__hz=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_hzTK)); pg=page(c)
+        pg.set_viewport_size({'width':_hzvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
+          const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
+          const chip=z=>[...top().querySelectorAll('.tkhzc')].find(x=>x.textContent.trim()===z);
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          await new Promise(z=>{ const s=document.createElement('script'); s.src='../tackle-lib-hook.js'; s.onload=z; s.onerror=z; document.head.append(s); });
+          const model=async(n)=>{ AK.tackleNew({type:'hook'}); await W(800); const nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value=n; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(500); };
+          /* 1 · από τη Βιβλιοθήκη: κουμπιά, κανένα πατημένο, όχι «Διαθέσιμα μεγέθη, με κόμμα» */
+          await model('Decoy Pike JS-3 Type R');
+          const cs=[...top().querySelectorAll('.tkhzc')]; o.lib=[cs.map(x=>x.textContent.trim()).join(','),cs.filter(x=>x.getAttribute('aria-pressed')==='true').length,/Διαθέσιμα μεγέθη|Available sizes/.test([...top().querySelectorAll('.fld')].filter(vis).map(x=>x.textContent).join('|')),cs.filter(x=>x.getBoundingClientRect().height<44).length];
+          const sh0=top().getBoundingClientRect(); o.fit=cs.filter(x=>x.getBoundingClientRect().right>sh0.right+0.5).length;
+          /* 2 · 2/0 και 4/0 → δύο γραμμές, το κοινό «Ποσότητα» κρύβεται· + από κενό = 1, γράφω 10 */
+          chip('2/0').click(); await W(150); chip('4/0').click(); await W(150);
+          const rows=[...top().querySelectorAll('.tkhzrow')]; o.rows=[rows.map(x=>x.querySelector('.tkhzl').textContent).join(','),rows.map(x=>x.querySelector('input').value).join(','),rows[0].querySelector('input').placeholder,[...top().querySelectorAll('.fld')].some(x=>vis(x)&&/^(Ποσότητα|Quantity)/.test(x.textContent.trim()))];
+          rows[0].querySelectorAll('button')[1].click(); await W(100); o.plus=rows[0].querySelector('input').value; const i0=rows[0].querySelector('input'); i0.value='10'; i0.dispatchEvent(new Event('input',{bubbles:true}));
+          /* ξεπατώ και ξαναπατώ το 2/0: ο αριθμός μένει */
+          chip('2/0').click(); await W(100); chip('2/0').click(); await W(100); o.mem=top().querySelector('.tkhzrow input').value;
+          await save(); const D=R().filter(x=>/^Decoy Pike JS-3 Type R/.test(x.name));
+          o.saved=[D.length,D.map(x=>x.name+'|'+JSON.stringify(x.sz)+'|'+(x.qty==null?'-':x.qty)).sort().join(' ; '),toast()];
+          /* 3 · Αναίρεση σβήνει και τα δύο */
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.undo=R().filter(x=>/^Decoy Pike/.test(x.name)).length;
+          /* 4 · ξανά 2/0 ×10, μετά νέο 2/0 → «Έχεις ήδη το 2/0» · «Θέλω χωριστό κομμάτι» */
+          await model('Decoy Pike JS-3 Type R'); chip('2/0').click(); await W(100); top().querySelector('.tkhzrow input').value='10'; top().querySelector('.tkhzrow input').dispatchEvent(new Event('input',{bubbles:true})); await save(); await shut();
+          await model('Decoy Pike JS-3 Type R'); chip('2/0').click(); await W(100); await save(); const ask=top()&&top().querySelector('.tkhzask'); o.dup=[ask&&vis(ask)?ask.textContent:'',R().filter(x=>/^Decoy Pike/.test(x.name)).length];
+          if(ask){ [...ask.querySelectorAll('button')].find(x=>/χωριστό|separate/.test(x.textContent)).click(); await W(900); } o.dup.push(R().filter(x=>/^Decoy Pike/.test(x.name)).length); await shut();
+          /* 5 · χωρίς μέγεθος → ερώτηση → «Αποθήκευση χωρίς μέγεθος» */
+          await model('Mustad Hoodlum'); await save(); const a2=top()&&top().querySelector('.tkhzask'); o.none=[a2&&vis(a2)?a2.textContent:'',R().filter(x=>/^Mustad Hoodlum/.test(x.name)).length];
+          if(a2){ a2.querySelector('button').click(); await W(900); } const mh=R().filter(x=>/^Mustad Hoodlum/.test(x.name)); o.none.push(mh.length,mh[0]?JSON.stringify(mh[0].sz||null):'x'); await shut();
+          /* 6 · «Άλλο…»: No.12 = #12 */
+          await model('Test Hook'); [...top().querySelectorAll('.tkhzx')][0].click(); await W(100); const oi=top().querySelector('.tkhzo input'); oi.value='No.12'; top().querySelector('.tkhzo button').click(); await W(150); const c12=chip('#12'); o.other=[!!c12,c12?c12.getAttribute('aria-pressed'):'',[...top().querySelectorAll('.tkhzc')].map(x=>x.textContent.trim()).indexOf('#12')]; await shut();
+          /* 7 · επεξεργασία ενός μεγέθους: ένα κάθε φορά, το όνομα αλλάζει κατάληξη */
+          AK.tackleEdit('HZB'); await W(900); o.e1=[[...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(','),!!top().querySelector('.tkhzrow'),[...top().querySelectorAll('.fld')].some(x=>vis(x)&&/^(Ποσότητα|Quantity)/.test(x.textContent.trim())),!!(top().querySelector('.tkhzmore')&&vis(top().querySelector('.tkhzmore')))];
+          chip('3/0').click(); await W(100); o.e1.push([...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(','));
+          await save(); o.e1.push(S.get('tackle','HZB').name,JSON.stringify(S.get('tackle','HZB').sz)); await shut();
+          /* 8 · παλιό με πολλά μεγέθη: μένει ίδιο, σημείωση, κοινή ποσότητα */
+          AK.tackleEdit('HZO'); await W(900); const nt=top().querySelector('.tkhznote'); o.old=[nt&&vis(nt)?nt.textContent:'',[...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').length,!!top().querySelector('.tkhzrow')]; await save(); o.old.push(JSON.stringify(S.get('tackle','HZO').sz),S.get('tackle','HZO').qty,S.get('tackle','HZO').name); await shut();
+          /* 9 · λίστα: 2/0 πριν από 10/0, το μέγεθος όχι δύο φορές */
+          location.hash='#tackle'; await W(900); const tx=document.getElementById('main').innerText; o.list=[tx.indexOf('Gamakatsu Octopus Circle · 3/0'),tx.indexOf('Gamakatsu Octopus Circle · 10/0'),(tx.match(/· 10\\/0/g)||[]).length];
+          return o; }""")
+        pg.screenshot(path='/tmp/m-tk-hooksz-%s-%d.png'%(_hzlg,_hzvw))
+        check('m-tk-hooksz (%s %d): από τη Βιβλιοθήκη τα μεγέθη του μοντέλου γίνονται κουμπιά (κανένα πατημένο, «Άλλο…» τελευταίο), όχι πεδίο «Διαθέσιμα μεγέθη, με κόμμα»· ≥ 44 px, χωρά στο φύλλο'%(_hzlg,_hzvw), r['lib'][0].startswith('#1,1/0,2/0') and r['lib'][0].endswith('8/0,'+('Άλλο…' if _hzlg=='el' else 'Other…')) and r['lib'][1]==0 and not r['lib'][2] and r['lib'][3]==0 and r['fit']==0, r)
+        check('m-tk-hooksz (%s %d): 2/0 + 4/0 → δύο γραμμές με «?» (δεν μετράω), το κοινό «Ποσότητα» κρυμμένο· + από κενό = 1· ξεπάτημα κρατά τον αριθμό'%(_hzlg,_hzvw), r['rows'][0]=='2/0,4/0' and r['rows'][1]==',' and r['rows'][2]=='?' and not r['rows'][3] and r['plus']=='1' and r['mem']=='10', r)
+        check('m-tk-hooksz (%s %d): αποθήκευση = μία εγγραφή ανά μέγεθος («· 2/0» ×10, «· 4/0» χωρίς ποσότητα) · «Αποθηκεύτηκαν 2 μεγέθη» · Αναίρεση σβήνει και τα δύο'%(_hzlg,_hzvw), r['saved'][0]==2 and 'Decoy Pike JS-3 Type R · 2/0|["2/0"]|10' in r['saved'][1] and 'Decoy Pike JS-3 Type R · 4/0|["4/0"]|-' in r['saved'][1] and re.search('2 μεγέθη|2 sizes',r['saved'][2]) and r['undo']==0, r)
+        check('m-tk-hooksz (%s %d): ίδιο μοντέλο και μέγεθος → «Έχεις ήδη το 2/0» (καμία σιωπηλή αποθήκευση)· «Θέλω χωριστό κομμάτι» → αποθηκεύεται'%(_hzlg,_hzvw), re.search('ήδη το 2/0|already have 2/0',r['dup'][0]) and r['dup'][1]==1 and r['dup'][2]==2, r)
+        check('m-tk-hooksz (%s %d): χωρίς μέγεθος → «Δεν διάλεξες μέγεθος» · «Αποθήκευση χωρίς μέγεθος» → μία εγγραφή χωρίς sz'%(_hzlg,_hzvw), re.search('Δεν διάλεξες|didn’t pick',r['none'][0]) and r['none'][1]==0 and r['none'][2]==1 and r['none'][3]=='null', r)
+        check('m-tk-hooksz (%s %d): «Άλλο…» No.12 → κουμπί #12 πατημένο, στη σωστή σειρά (πρώτο)'%(_hzlg,_hzvw), r['other'][0] and r['other'][1]=='true' and r['other'][2]==0, r)
+        check('m-tk-hooksz (%s %d): επεξεργασία «· 2/0»: ένα μέγεθος κάθε φορά, χωρίς γραμμές, με «Ποσότητα» και «＋ Άλλο μέγεθος»· 3/0 → «· 3/0», sz [3/0]'%(_hzlg,_hzvw), r['e1'][0]=='2/0' and not r['e1'][1] and r['e1'][2] and r['e1'][3] and r['e1'][4]=='3/0' and r['e1'][5]=='Gamakatsu Octopus Circle · 3/0' and r['e1'][6]=='["3/0"]', r)
+        check('m-tk-hooksz (%s %d): παλιό με 3 μεγέθη μαζί: σημείωση «κοινή ποσότητα», 3 πατημένα, μένει ίδιο μετά την αποθήκευση'%(_hzlg,_hzvw), re.search('3 μεγέθη μαζί|3 sizes together',r['old'][0]) and r['old'][1]==3 and not r['old'][2] and r['old'][3]=='["1/0","2/0","3/0"]' and r['old'][4]==10 and r['old'][5]=='Owner Cutting Point', r)
+        check('m-tk-hooksz (%s %d): λίστα με σειρά νούμερων (3/0 πριν από 10/0), το μέγεθος μία φορά· χωρίς σφάλματα JS'%(_hzlg,_hzvw), 0<=r['list'][0]<r['list'][1] and r['list'][2]==1 and not pg._errs, (r,pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
