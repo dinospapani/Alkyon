@@ -468,7 +468,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
 
   /* m-safety-mail (Dinos 23/12/2026 22:24 «Ναι», Ε1.7): «Δεν γύρισε» και «σιωπή» πάνε ΠΑΝΤΑ σε Telegram + email (mail = true)·
      «ξεκίνησε», «γύρισε», «χαμηλή μπαταρία», παράταση: email μόνο όταν η επαφή δεν έχει Telegram ή το Telegram απέτυχε.
-     Εξαίρεση (κρίση μας, να το δει ο Dinos): «γύρισε» / παράταση ΜΕΤΑ από συναγερμό πάνε και στα δύο, όπως ο συναγερμός. */
+     Εξαίρεση (κρίση μας, να το δει ο Dinos): «γύρισε» / παράταση ΜΕΤΑ από συναγερμό ή μήνυμα σιωπής πάνε και στα δύο, όπως εκείνα
+     (αλλιώς όποιος διαβάζει μόνο email βλέπει συναγερμό χωρίς λήξη). */
   const notify = async (c, text, trip, withLoc, mail = false) => {
     let sent = 0;
     if (c && c.tg_chat_id && TG) {
@@ -653,7 +654,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     if (!Array.isArray(up) || !up.length) return { ok: true, sent: 0, why: 'same', due: prev };
     if (!t.start_sent) return { ok: true, sent: 0, why: 'nostart', due: iso };
     const c = await contactOf(t.user_id);
-    const n = await notify(c, safetyMsg('ext', Object.assign({}, t, { due_at: iso }), { prev, alerted: !!t.alerted_at }), t, false, !!t.alerted_at);
+    const n = await notify(c, safetyMsg('ext', Object.assign({}, t, { due_at: iso }), { prev, alerted: !!t.alerted_at }), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
     return { ok: true, sent: n, why: n ? '' : 'nocontact', due: iso };
   }
   if (only) {
@@ -670,7 +671,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     }
     if (only.phase === 'end') {
       if (t.status !== 'done' || t.done_sent || !t.start_sent) return { ok: true, sent: 0, why: 'skip' };
-      const n = await notify(c, doneText(t), t, false, !!t.alerted_at);
+      const n = await notify(c, doneText(t), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
       await patch(t.id, { done_sent: true });
       return { ok: true, sent: n };
     }
@@ -796,7 +797,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const doneList = (await sb(doneQ + `or=(alerted_at.not.is.null,silence_sent.eq.true,lowbat_sent.eq.true,and(start_sent.eq.true,created_at.gt.${since}))`).catch(() => sb(doneQ + 'alerted_at=not.is.null'))) || [];
   for (const t of doneList) {
     const c = await contactOf(t.user_id);
-    await notify(c, doneText(t), t, false, !!t.alerted_at);
+    await notify(c, doneText(t), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
     await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_sent: true }) });
     stats.clear++;
   }
