@@ -185,13 +185,13 @@ test('limits card: new title and wording without «safe»; «Apply» on a sugges
 
 /* ---------- 5) σελίδα ---------- */
 test('page: places come first, under the main switch, each with a full-width limits line; off places are tucked away but never vanish under the finger', () => {
-  assert.match(av, /page\.append\(c\); var cTop=c;/); assert.match(av, /cTop\.after\(c3\);/); assert.doesNotMatch(av, /page\.append\(c3\);/);
+  assert.match(av, /page\.append\(c\); var cTop=c/); assert.match(av, /put\('pl',c3\);/); assert.match(av, /\[grp\('pl',/, 'm-notif-ux3 (δηλωμένο): οι τοποθεσίες είναι η πρώτη γραμμή κάτω από τον γενικό διακόπτη'); assert.doesNotMatch(av, /page\.append\(c3\);/);
   assert.match(av, /T\('Τοποθεσίες και όρια ανέμου','Places and wind limits'\)/);
   assert.match(av, /if\(p\.watch===false&&!plShowAll&&!plKeep\[p\.id\]\)\{ plHid\+\+; return; \}/); assert.match(av, /plShowAll=plAll\|\|plOn===0/, 'all off: the whole list opens by itself');
   assert.match(av, /sw\.addEventListener\('change',function\(\)\{ plKeep\[p\.id\]=1;/, 'a place you switch off stays where it is until you leave the page');
   assert.match(av, /window\.addEventListener\('hashchange',function\(\)\{ if\(location\.hash!=='#alerts'\)\{ plAll=false; plKeep=\{\}; \} \}\);/);
   assert.match(av, /T\('Δεν έχεις ενεργές τοποθεσίες\.','No places are enabled\.'\)/); assert.match(av, /T\('＋ Προσθήκη από την Πρόγνωση ›','＋ Add from Forecast ›'\)/);
-  const c3 = av.slice(av.indexOf("var c3=h('section'"), av.indexOf('cTop.after(c3);')); assert.doesNotMatch(c3.replace(/\/\*[\s\S]*?\*\//g, ''), /ασφαλ|\bsafe/i);
+  const c3 = av.slice(av.indexOf("var c3=h('section'"), av.indexOf("put('pl',c3);")); assert.doesNotMatch(c3.replace(/\/\*[\s\S]*?\*\//g, ''), /ασφαλ|\bsafe/i);
   const css = rd('v4/app.css'); assert.match(css, /\.gdmpl\.gdmpl2 \.gdmplb\{[^}]*min-height:48px/); assert.match(css, /\.gdmpl2 \.gdmpla\{[^}]*color:var\(--accent\)/);
 });
 

@@ -150,6 +150,7 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.372',[T('Ειδοποιήσεις: η σελίδα έγινε σύντομη. Κάθε ομάδα ανοίγει με ένα πάτημα και γράφει την τωρινή της κατάσταση· αν κλείσεις την προειδοποίηση καιρού, το βλέπεις με κόκκινο.','Alerts: the page is now short. Each group opens with a tap and shows its current state; if the weather warning is off, you see it in red.')]],
  ['1.14.371',[T('Εξοπλισμός: αγκίστρια και αξεσουάρ ανά μέρος («Πόσα και πού»)· στην Ετοιμασία «τουλάχιστον», «Πήρα n ✓» και «Μέτρησα τη Βάρκα»· οι τεχνικές της Ετοιμασίας έρχονται από την τρέχουσα έξοδο, το Σχέδιο ή την τελευταία έξοδο.','Tackle: hooks and accessories per place (“How many and where”); in Packing, “at least”, “Took n ✓” and “Counted the boat”; Packing techniques now come from the current trip, the Plan or your last trip.'),
   T('Τομή βυθού: η προτεινόμενη βολή από ακτή δεν περνά πια πάνω από στεριά ή απαγορευμένη ζώνη· αν η δική σου γραμμή περνά, το γράφει («Η βολή περνά από στεριά»).','Seabed section: the suggested shore cast no longer crosses land or a closed area; if your own line does, it says so (“The cast crosses land”).')]],
  ['1.14.370',[T('Εξοπλισμός: «Ξεφόρτωσα» μετά την έξοδο: τι να γυρίσει στο σπίτι ή στο αυτοκίνητο και τι μένει στη βάρκα, με Αναίρεση· το «Θέλουν έλεγχο» ρωτά μόνο ό,τι λείπει.','Tackle: “Unloaded” after a trip: what goes back home or to the car and what stays on the boat, with Undo; “Need a check” asks only for what is missing.'),

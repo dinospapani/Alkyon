@@ -36,7 +36,7 @@ test('1.14.204: Δεδομένα (Αντίγραφο, GPX/KML, CSV, Έλεγχο
   assert.match(hp.slice(i, i + 500), /Backup/);
 });
 test('1.14.205: Ειδοποιήσεις — οι δοκιμές στο τέλος', () => {
-  const a = R('v4/alerts-view.js'); const i = a.indexOf("ac.classList.add('altest')"), j = a.indexOf("href:'#inbox',style:{marginTop:'12px'}");
+  const a = R('v4/alerts-view.js'); const i = a.indexOf("class:'acts altest'") /* m-notif-ux3 (δηλωμένο): η κλάση μπαίνει πια στη δημιουργία του στοιχείου */, j = a.indexOf("href:'#inbox',style:{marginTop:'12px'}");
   assert.ok(i > 0 && j > i);
   const hp = R('v4/help.js'); const k = hp.indexOf("['1.14.205'"); assert.ok(k > 0);
   assert.match(hp.slice(k, k + 400), /Test notification/);
