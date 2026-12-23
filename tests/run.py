@@ -10226,7 +10226,7 @@ with sync_playwright() as p:
             if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_w73v(v,i,0)) for v in cv])
             out.append(o)
         route.fulfill(json=out if len(out)>1 else out[0])
-    _w73PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test
+    _w73PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&Math.floor(h/5)%4!==3&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test· m-wx-clock (23/12): ΟΧΙ ώρες με ψεύτικες ριπές 12 kn (h//5 %4 = 3 → «! ριπές, στο όριό σου» με όριο 14)· χωρίς αυτό έπεφτε όταν το CI έτρεχε 14:00–14:59 UTC (πρώτη ώρα μέρας = +15)
     for _w7lg,_w7vw in (('el',390),('en',360)):
         _w7T=(lambda a,bb: a) if _w7lg=='el' else (lambda a,bb: bb)
         _w73.update(nog=False,now=False,down=False)
@@ -10431,7 +10431,7 @@ with sync_playwright() as p:
             if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wq3v(v,i,0)) for v in cv])
             out.append(o)
         route.fulfill(json=out if len(out)>1 else out[0])
-    _wq3PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test
+    _wq3PICK="()=>{ const HR=3600000,n0=Math.floor(Date.now()/HR)*HR,s=AK.wxTop.series(); for(let h=2;h<90;h++){ const k=s.ms.indexOf(n0+h*HR); if(k>=0&&h%24<16&&h!==30&&h!==31&&!s.night[k]&&Math.floor(h/5)%4!==3&&s.g[k]!=null) return h; } return null; }"   # ώρα μέρας με ήπιο κύμα στην ψεύτικη πρόγνωση (0,2–0,3 m), όποια ώρα κι αν τρέξει το test· m-wx-clock (23/12): ΟΧΙ ώρες με ψεύτικες ριπές 12 kn (h//5 %4 = 3 → «! ριπές, στο όριό σου» με όριο 14)· χωρίς αυτό έπεφτε όταν το CI έτρεχε 14:00–14:59 UTC (πρώτη ώρα μέρας = +15)
     _wpI="if(!sessionStorage.__wp){sessionStorage.__wp=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
     _wpQ="""()=>{ const p=document.querySelector('.wxpill'), d=document.querySelector('.wxdep'), cr=AK.crossXY, top=document.querySelector('div.wxtop'); if(!p) return {none:true,top:!!(top&&!top.hidden)};
       const R=p.getBoundingClientRect(), D=d.getBoundingClientRect(), mc=window.AlkyonCore.map().getContainer().getBoundingClientRect();
