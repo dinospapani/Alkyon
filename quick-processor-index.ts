@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '15e36e75f411';
+globalThis.__ALKYON_EDGE_BUILD = 'a102b4e7a29e';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1452,6 +1452,13 @@ export function safetyMsg(kind, t, o = {}) {
     case 'ping': return L(`Είσαι καλά; Δεν έχουμε σήμα από το κινητό σου εδώ και ${o.age} λεπτά στην έξοδό σου. Πάτα το κουμπί αν όλα πάνε καλά. Αν δεν απαντήσεις σε ${o.wait} λεπτά, θα ειδοποιηθεί η επαφή ασφαλείας σου.`,
       `Are you OK? We have had no signal from your phone for ${o.age} minutes during your trip. Tap the button if all is well. If you do not answer within ${o.wait} minutes, your safety contact will be alerted.`);
     case 'okBtn': return L('✅ Είμαι καλά', '✅ I am OK');
+    /* m-tg-en (Dinos 23/12 08:10): οι απαντήσεις του bot μετά το «Είμαι καλά» στη γλώσσα της εξόδου (πριν: μόνο ελληνικά) */
+    case 'okThanks': return L('Ευχαριστώ!', 'Thank you!');
+    case 'okDone': return L('✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.', '✅ Thank you, I have recorded that you are OK. I will ask again if the signal is lost again.');
+    case 'okDoneSil': return L('✅ Καταγράφηκε ότι είσαι καλά. Η επαφή σου έχει ήδη ειδοποιηθεί: πάρε την τηλέφωνο να της το πεις.', '✅ I have recorded that you are OK. Your safety contact has already been alerted: call them to let them know.');
+    case 'okStale': return L('Αυτή η ερώτηση έχει λήξει. Απάντησε στην πιο πρόσφατη ερώτηση.', 'This question has expired. Answer the most recent one.');
+    case 'okNone': return L('Δεν εκκρεμεί ερώτηση ασφαλείας για αυτή την έξοδο.', 'There is no safety question pending for this trip.');
+    case 'okNoTrip': return L('Η έξοδος δεν βρέθηκε.', 'Trip not found.');
     /* r-overdue Α2 (15/12): η επαφή μαθαίνει κάθε παράταση. o.prev = η προηγούμενη ώρα, o.alerted = είχε ήδη σταλεί ειδοποίηση */
     case 'ext': return o.alerted
       ? L(`ΕΝΗΜΕΡΩΣΗ: ${who} έδωσε νέα ώρα επιστροφής από την εφαρμογή, ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Η αυτόματη ειδοποίηση ισχύει ξανά για τη νέα ώρα.`,
@@ -1755,10 +1762,12 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         if (cq && typeof cq.data === 'string' && cq.data.startsWith('ok:')) {
           /* m-tg-retry: το κουμπί γράφει ΠΟΙΑ ερώτηση απαντά: ok:<έξοδος>:<δευτερόλεπτο του ping_at>. Τα κουμπιά πριν από αυτή την έκδοση δεν έχουν το τρίτο μέρος. */
           const [, tripId, pingS] = cq.data.split(':'), pingTs = /^\d{9,11}$/.test(pingS || '') ? +pingS : 0;
-          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(tripId)}&select=user_id,ping_at,hb_at,last_at,created_at,silence_sent`);
+          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(tripId)}&select=user_id,ping_at,hb_at,last_at,created_at,silence_sent,lang`);
           const c = rows && rows[0] ? await contactOf(rows[0].user_id) : null;
           const chat = cq.message && cq.message.chat && cq.message.chat.id;
           /* η απάντηση στο κουμπί είναι «όσο προλάβει» (το Telegram την απορρίπτει όταν το πάτημα είναι παλιό)· δεν κόβει ό,τι ακολουθεί */
+          /* m-tg-en: γλώσσα = της εξόδου· χωρίς έξοδο, η γλώσσα του Telegram του χρήστη (ελληνικά μόνο αν είναι el) */
+          const lt = rows && rows[0] ? rows[0] : { lang: /^el/i.test(String(cq.from && cq.from.language_code || 'el')) ? 'el' : 'en' };
           const answer = text => tg('answerCallbackQuery', { callback_query_id: cq.id, text }).catch(e => { log0('Telegram answer: ' + e.message); });
           if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
             /* Γράφει μόνο όταν το πάτημα απαντά στην ερώτηση που ΕΚΚΡΕΜΕΙ. Έτσι ένα πάτημα που ξαναπαίζει (ή παλιό κουμπί) δεν ξαναγράφει hb_at
@@ -1772,11 +1781,11 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             const stale = !!(cur && (pingTs ? pingTs !== cur : !(msgS && Math.abs(msgS - cur) <= 120)));
             if (!stale && (cur || (asked && asked > hb))) {
               await patch(tripId, { hb_at: new Date().toISOString(), ping_at: null });
-              await answer('Ευχαριστώ!');
-              await tg('sendMessage', { chat_id: chat, text: t0.silence_sent ? '✅ Καταγράφηκε ότι είσαι καλά. Η επαφή σου έχει ήδη ειδοποιηθεί: πάρε την τηλέφωνο να της το πεις.' : '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
+              await answer(safetyMsg('okThanks', lt));
+              await tg('sendMessage', { chat_id: chat, text: safetyMsg(t0.silence_sent ? 'okDoneSil' : 'okDone', lt) });
               stats.ok++;
-            } else await answer(stale ? 'Αυτή η ερώτηση έχει λήξει. Απάντησε στην πιο πρόσφατη ερώτηση.' : 'Δεν εκκρεμεί ερώτηση ασφαλείας για αυτή την έξοδο.');
-          } else await answer('Η έξοδος δεν βρέθηκε.');
+            } else await answer(safetyMsg(stale ? 'okStale' : 'okNone', lt));
+          } else await answer(safetyMsg('okNoTrip', lt));
           last = u.update_id; continue;
         }
         const m = u.message; if (!m || !m.text || !m.chat || m.chat.id == null) { last = u.update_id; continue; }   /* m-tg-retry: χωρίς chat δεν υπάρχει σε ποιον να απαντήσουμε */
