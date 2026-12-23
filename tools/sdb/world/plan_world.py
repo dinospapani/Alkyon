@@ -67,6 +67,42 @@ def make_cells(area):
     return uniq
 
 
+def make_cells_cop(area):
+    """23/12: για περιοχές εκτός EMODnet (Ερυθρά, Καραϊβική, Αυστραλία…): ρηχά 0,1–20 m από τα πακέτα Copernicus
+    (depthpacks) + στεριά από τη μάσκα ξηράς global-land-mask. Ίδια κελιά 0,15° × 0,20°."""
+    from PIL import Image
+    from global_land_mask import globe
+    S0, W0, N0, E0 = area['bbox']; pre = area['cc'] + '_'
+    ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+    idx = json.load(open(os.path.join(ROOT, 'depthpacks', 'index.json')))
+    out = []
+    for t in idx['tiles']:
+        c = t.get('cop')
+        if not c or t['n'] <= S0 or t['s'] >= N0 or t['e'] <= W0 or t['w'] >= E0: continue
+        a = np.array(Image.open(os.path.join(ROOT, c['file'])))
+        la = round(t['s'], 2)
+        while la < t['n'] - 1e-9:
+            lo = round(t['w'], 2)
+            while lo < t['e'] - 1e-9:
+                if S0 <= la + DLA / 2 <= N0 and W0 <= lo + DLO / 2 <= E0:
+                    r0 = int(max(0, (c['n'] - (la + DLA)) / c['sty'])); r1 = int(max(0, (c['n'] - la) / c['sty']))
+                    c0 = int(max(0, (lo - c['w']) / c['stx'])); c1 = int(max(0, (lo + DLO - c['w']) / c['stx']))
+                    sub = a[r0:r1, c0:c1]
+                    shallow = int(((sub >= 1) & (sub <= 200)).sum())
+                    if shallow > 20:
+                        ys = np.linspace(la, la + DLA, 15); xs = np.linspace(lo, lo + DLO, 20)
+                        X, Y = np.meshgrid(xs, ys); land = int(globe.is_land(Y.ravel(), X.ravel()).sum())
+                        if land >= 3:
+                            out.append({'id': (pre + f'{la:.2f}_{lo:.2f}').replace('.', 'p').replace('-', 'm'),
+                                        'bbox': f'{la:.2f},{lo:.2f},{la + DLA:.2f},{lo + DLO:.2f}'})
+                lo = round(lo + DLO, 2)
+            la = round(la + DLA, 2)
+    seen, uniq = set(), []
+    for c in out:
+        if c['id'] not in seen: seen.add(c['id']); uniq.append(c)
+    return uniq
+
+
 def load(p, d):
     try: return json.load(open(p))
     except Exception: return d
@@ -78,7 +114,7 @@ def main():
         cf = os.path.join(d, 'cells.json')
         cells = load(cf, None)
         if cells is None:
-            cells = make_cells(area)
+            cells = make_cells_cop(area) if area.get('src') == 'cop' else make_cells(area)
             json.dump(cells, open(cf, 'w'))
             print(cc, ': νέο σχέδιο,', len(cells), 'κελιά', flush=True)
         excl = area.get('exclude', [])  # 12/12: εφαρμόζεται και σε ήδη έτοιμο σχέδιο
@@ -107,7 +143,10 @@ def main():
         prog = load(os.path.join(d, 'progress.json'), {})
         def ok(c):
             v = prog.get(c['id'], {})
-            if v.get('st') != 'fail' or v.get('try', 1) >= 2: return False
+            if v.get('st') != 'fail': return False
+            if v.get('try', 1) >= 2:  # 23/12 (Dinos «κάν' τα όλα»): ξανά κάθε 90 μέρες, μέχρι 4 φορές, με ό,τι νέο έχει βγει
+                age = time.time() - time.mktime(time.strptime(v.get('t', '2000-01-01T00:00:00Z'), '%Y-%m-%dT%H:%M:%SZ'))
+                if v.get('try', 1) >= 4 or age < 90 * 86400: return False
             r = v.get('rmse'); w = v.get('why') or ''
             return w in ('λίγα σημεία ελέγχου', 'χωρίς σημεία λέιζερ') or (isinstance(r, (int, float)) and r <= 3.0)
         cand = [c for c in cells if ok(c)]
@@ -117,7 +156,7 @@ def main():
         o = os.environ.get('GITHUB_OUTPUT')
         if o:
             with open(o, 'a') as f:
-                f.write('cc=' + cc + '\n'); f.write('cells=' + json.dumps(pick) + '\n'); f.write('left=' + str(left) + '\n'); f.write('pass2=1\n')
+                f.write('cc=' + cc + '\n'); f.write('cells=' + json.dumps(pick) + '\n'); f.write('left=' + str(left) + '\n'); f.write('pass2=1\n'); f.write('dates=2023-05-15T00:00:00Z/' + time.strftime('%Y-%m-%dT00:00:00Z', time.gmtime()) + '\n')
         return
     o = os.environ.get('GITHUB_OUTPUT')
     if o:

@@ -153,6 +153,27 @@ def emod_on(tr, crs, shp):
         reproject(src.read(1).astype('float32'), out, src_transform=src.transform, src_crs=src.crs or 'EPSG:4326', dst_transform=tr, dst_crs=crs, resampling=Resampling.bilinear)
     return -out  # θετικό = βάθος
 
+def cop_on(tr, crs, shp):
+    """23/12: βάθη αναφοράς από τα πακέτα Copernicus (depthpacks) όπου δεν υπάρχει EMODnet. 255 (> 25,4 m) → 99 m («βαθιά»)."""
+    import rasterio
+    from rasterio.warp import reproject, Resampling
+    from rasterio.transform import from_origin
+    from PIL import Image
+    root = os.path.join(os.path.dirname(__file__), '..', '..')
+    try: idx = json.load(open(os.path.join(root, 'depthpacks', 'index.json')))
+    except Exception: return None
+    out = np.full(shp, np.nan, 'float32'); got = False
+    for t in idx['tiles']:
+        c = t.get('cop')
+        if not c or t['n'] <= S or t['s'] >= N or t['e'] <= W or t['w'] >= E: continue
+        a = np.array(Image.open(os.path.join(root, c['file']))).astype('float32')
+        d = np.where(a == 0, np.nan, np.where(a == 255, 99.0, a / 10.0)).astype('float32')
+        tmp = np.full(shp, np.nan, 'float32')
+        reproject(d, tmp, src_transform=from_origin(c['w'], c['n'], c['stx'], c['sty']), src_crs='EPSG:4326', src_nodata=np.nan,
+                  dst_transform=tr, dst_crs=crs, dst_nodata=np.nan, resampling=Resampling.nearest)
+        out = np.where(np.isfinite(out), out, tmp); got = True
+    return out if got else None
+
 # ---------- 3. Stumpf + έλεγχος ----------
 def main():
     t0 = time.time()
@@ -161,7 +182,13 @@ def main():
     with np.errstate(invalid='ignore', divide='ignore'):
         ratio = np.log(n * B) / np.log(n * G)
     try:
-        EM = emod_on(tr, crs, shp); deep = np.isfinite(G) & (EM > 60)
+        EM = emod_on(tr, crs, shp)
+        if not np.isfinite(EM).any() or np.nanmax(EM) < 1: raise RuntimeError('εκτός EMODnet')
+    except Exception as ex:
+        log('EMODnet:', ex, '→ πακέτα Copernicus'); EM = cop_on(tr, crs, shp)  # 23/12: εκτός Ευρώπης
+    try:
+        if EM is None: raise RuntimeError('χωρίς βάθη αναφοράς')
+        deep = np.isfinite(G) & (EM > 60)
         gdeep = float(np.nanmedian(G[deep])) if deep.sum() > 500 else float(np.nanpercentile(G, 20)); log('EMODnet: βαθύ νερό κελιά', int(deep.sum()), 'πράσινο βαθιού', round(gdeep, 4))
     except Exception as ex:
         EM = None; gdeep = float(np.nanpercentile(G, 20)); log('EMODnet: σφάλμα', ex)

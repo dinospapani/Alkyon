@@ -45,12 +45,13 @@ jobs:
       cells: ${{ steps.p.outputs.cells }}
       left: ${{ steps.p.outputs.left }}
       pass2: ${{ steps.p.outputs.pass2 }}
+      dates: ${{ steps.p.outputs.dates }}
     steps:
       - uses: actions/checkout@v5
         with: { ref: sdb-world }
       - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
-      - run: pip install --quiet numpy rasterio requests
+      - run: pip install --quiet numpy rasterio requests pillow global-land-mask
       - id: p
         env: { SDB_BATCH: '40' }
         run: python3 tools/sdb/world/plan_world.py
@@ -82,7 +83,7 @@ jobs:
           SDB_ID: ${{ matrix.c.id }}
           SDB_BBOX: ${{ matrix.c.bbox }}
           SDB_CC: ${{ needs.plan.outputs.cc }}
-          SDB_DATES: ${{ needs.plan.outputs.pass2 == '1' && '2023-05-15T00:00:00Z/2026-10-15T00:00:00Z' || '' }}
+          SDB_DATES: ${{ needs.plan.outputs.dates }}
           SDB_MAX_SCENES: ${{ needs.plan.outputs.pass2 == '1' && '20' || '14' }}
         run: python3 tools/sdb/sdb.py || echo "::warning::κελί ${{ matrix.c.id }} απέτυχε"
       - uses: actions/upload-artifact@v4
