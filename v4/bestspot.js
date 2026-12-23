@@ -76,13 +76,18 @@ var SPP=[
  {el:'Σαργός',en:'White seabream',d:[0,30],b:'rock',t:[13,28]},
  {el:'Λούτσος',en:'Barracuda',d:[5,60],b:'any',t:[19,30],m:[5,11]},
  {el:'Παλαμίδα',en:'Atlantic bonito',d:[20,300],b:'open',t:[16,25],m:[9,2]},
- {el:'Κυνηγός',en:'Mahi-mahi',d:[60,300],b:'open',t:[22,30],m:[8,11]},
+ {el:'Κυνηγός',en:'Mahi-mahi',d:[60,300],b:'open',t:[22,30],m:[8,11],dol:1},
  {el:'Καλαμάρι',en:'Squid',d:[10,100],b:'any',t:[14,24],m:[10,3]}];
+function dolShut(date,la,lo){ date=String(date||''); if(date.length<10){ var n=new Date(); date=n.getFullYear()+'-'+B.pad(n.getMonth()+1)+'-'+B.pad(n.getDate()); } var r=null; try{ r=B.region?B.region(+la,+lo):null; }catch(e){} return date.slice(0,4)>='2026'&&date.slice(5,10)<'08-15'&&(r==='cy'||r==='gr'); }
+function isDolB(b){ var l=String(b.latin||'').trim(); if(l) return /^coryphaena hippurus$/i.test(l); /* με λατινικό: μόνο το ακριβές */ return /^(κυνηγ[οό]ς|λαμπο[υύ][κγ]α|μαν[αά]λι|ακκανομο[υύ]ττας|mahi[- ]mahi|mahi|dorado|(common )?dolphin ?fish)$/i.test(String(b.species||'').trim()); }
+B.bsDol={shut:dolShut,is:isDolB};
 function inMonth(m,r){ return !r||(r[0]<=r[1]?m>=r[0]&&m<=r[1]:m>=r[0]||m<=r[1]); }
 function fishFor(a,date){ var p=a.p, bed=a.bed, mo=+(date||'').slice(5,7)||new Date().getMonth()+1, out=[];
-  var own={}; bites().forEach(function(b){ if(b.species&&km(b.lat,b.lon,p.la,p.lo)<1.5){ var n=window.spName?window.spName(b.species):b.species; own[n]=(own[n]||0)+1; } });
+  /* m-fc-dol (Μ3.34, Dinos 23/12/2026 11:15): ο Κυνηγός δεν προτείνεται πριν τις 15/8 σε Κύπρο / Ελλάδα (κλειστός για ερασιτέχνες ως 14/8)· ούτε από τα δικά σου παλιά ψάρια στο σημείο */
+  var dolX=dolShut(date,p.la,p.lo);
+  var own={}; bites().forEach(function(b){ if(b.species&&km(b.lat,b.lon,p.la,p.lo)<1.5){ if(dolX&&isDolB(b)) return; var n=window.spName?window.spName(b.species):b.species; own[n]=(own[n]||0)+1; } });
   Object.keys(own).sort(function(x,y){ return own[y]-own[x]; }).slice(0,2).forEach(function(n){ out.push({n:n,s:100,own:own[n]}); });
-  SPP.forEach(function(f){ var nm=EN?f.en:f.el; if(out.some(function(o){ return o.n===nm; })) return; var sc=0;
+  SPP.forEach(function(f){ var nm=EN?f.en:f.el; if(out.some(function(o){ return o.n===nm; })) return; if(dolX&&f.dol) return; var sc=0;
     if(a.deep){ if(f.b!=='open') return; sc+=20; } else if(bed&&bed.depth!=null){ if(bed.depth<f.d[0]-5||bed.depth>f.d[1]+20) return; sc+=30; } else sc+=10;
     if(!inMonth(mo,f.m)) return; sc+=f.m?15:5;
     if(p.sst!=null){ if(p.sst<f.t[0]-1||p.sst>f.t[1]+1) return; sc+=15; }
