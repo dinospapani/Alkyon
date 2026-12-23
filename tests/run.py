@@ -10859,29 +10859,29 @@ with sync_playwright() as p:
     _fs3JS=r"""async(i)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), T=()=>[...document.querySelectorAll('.dstrip .dtile:not(.past)')]; if(i!=null){ T()[i].click(); await W(900); }
       const sea=[...document.querySelectorAll('.fca .fcasea')].map(x=>({c:x.className,t:x.innerText.replace(/\s+/g,' ').trim()}));
       return {tiles:T().map(t=>t.innerText.replace(/\s+/g,' ').trim()), gate:T().map(t=>{ const g=t.querySelector('.dgate'); return g?[g.textContent,g.className,g.getAttribute('aria-label')||'']:null; }), sea:sea,
-        win:(document.querySelector('.fca .fcaw')||{}).textContent||'', conf:(document.querySelector('.fca .fcaconf')||{}).textContent||'', bolt:document.querySelectorAll('.fca .fcabrow .ts b').length, tsr:document.querySelectorAll('.fca .fcabrow .tsr').length,
+        win:(document.querySelector('.fca .fcaw')||{}).textContent||'', lab:(document.querySelector('.fca .fcak')||{}).textContent||'', conf:(document.querySelector('.fca .fcaconf')||{}).textContent||'', bolt:document.querySelectorAll('.fca .fcabrow .ts b').length, tsr:document.querySelectorAll('.fca .fcabrow .tsr').length,
         no:document.querySelectorAll('.fca .fcab.ov.g-no').length, amb:document.querySelectorAll('.fca .fcab.ov.g-shel').length, leg:(document.querySelector('.fca .fcawleg .ts')||{}).textContent||'',
         chips:[...document.querySelectorAll('.fcasprow button')].map(x=>x.textContent.trim()), w:document.documentElement.scrollWidth<=innerWidth+1}; }"""
     for _fs3lg,_fs3vw in (('el',360),('en',390)):
         _fs3E=_fs3lg=='el'
-        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2026,12,24,6,0),{1:(7,9),2:(7,9),5:(7,9)}); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2026,12,24,6,0,tzinfo=_fs3dt.timezone.utc),{1:(7,9),2:(7,9),5:(7,9)}); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
         poll(pg,"()=>document.querySelectorAll('.dstrip .dtile:not(.past)').length",lambda r:r and r>=7,6000)
         d2=pg.evaluate(_fs3JS,1); d3=pg.evaluate(_fs3JS,2); d6=pg.evaluate(_fs3JS,5)
         print('   ',_fs3lg,_fs3vw,json.dumps([d3['tiles'],d2['sea'],d3['sea'],d6['sea'],d3['conf'],d6['win']],ensure_ascii=False)[:1200])
         check('m-fc-storm3 (%s %d): μέρα 2 όπως πριν: ⛔ στο πλακίδιο, κόκκινο κουτί καταιγίδας, κόκκινες ώρες'%(_fs3lg,_fs3vw), '⛔' in d2['tiles'][1] and any('fcastorm' in x['c'] and 'bad' in x['c'] for x in d2['sea']) and d2['no']>=3 and d2['tsr']>=1, [d2['tiles'][1],d2['sea'],d2['no'],d2['tsr']])
         check('m-fc-storm3 (%s %d): μέρα 3: Δείκτης + «!» + «⚡» στο πλακίδιο (όχι ⛔), κεχριμπαρί κουτί «λιγότερο βέβαιη» με την ώρα επιστροφής, ώρες κεχριμπαρί ριγέ, τίποτα κόκκινο'%(_fs3lg,_fs3vw),
-              '⛔' not in d3['tiles'][2] and re.search(r'\d\d',d3['tiles'][2]) and '⚡' in d3['tiles'][2] and d3['gate'][2] and d3['gate'][2][0]=='!' and 'g-shel' in d3['gate'][2][1] and len(d3['gate'][2][2])>10
+              '⛔' not in d3['tiles'][2] and re.search(r' 59 ',d3['tiles'][2]) and '·⚡' in d3['tiles'][2] and '⚡?' not in d3['tiles'][2] and d3['sea'][0]['t'].find('λιγότερο βέβαιη' if _fs3E else 'less certain')<d3['sea'][0]['t'].find('Θάλασσα' if _fs3E else 'Sea ') and d3['gate'][2] and d3['gate'][2][0]=='!' and 'g-shel' in d3['gate'][2][1] and len(d3['gate'][2][2])>10
               and len(d3['sea'])==1 and 'warn' in d3['sea'][0]['c'] and 'bad' not in d3['sea'][0]['c'] and (('λιγότερο βέβαιη' in d3['sea'][0]['t'] and 'Ξεκίνα επιστροφή ως' in d3['sea'][0]['t']) if _fs3E else ('less certain' in d3['sea'][0]['t'] and 'Head back by' in d3['sea'][0]['t']))
               and d3['amb']>=3 and d3['no']==0 and d3['tsr']==0 and d3['bolt']>=1, d3)
         check('m-fc-storm3 (%s %d): μέρα 3: «Βεβαιότητα» όχι «υψηλή»· υπόμνημα «⚡ πιθανή καταιγίδα»'%(_fs3lg,_fs3vw), not re.search(r'υψηλή|high',d3['conf']) and re.search(r'πιθανή καταιγίδα|possible thunderstorm',d3['leg']), [d3['conf'],d3['leg']])
         check('m-fc-storm3 (%s %d): μέρα 6: καμία ώρα με ⚡ ή εκτός ορίων από καταιγίδα, πλακίδιο Δείκτης + «!» + «⚡?», κουτί κεχριμπαρί «ώρα αβέβαιη» και «(ενδεικτικό)», υπάρχει παράθυρο'%(_fs3lg,_fs3vw),
               d6['bolt']==0 and d6['no']==0 and d6['amb']==0 and '⚡?' in d6['tiles'][5] and '⛔' not in d6['tiles'][5] and d6['gate'][5] and d6['gate'][5][0]=='!'
               and len(d6['sea'])==1 and 'warn' in d6['sea'][0]['c'] and (('ώρα αβέβαιη' in d6['sea'][0]['t'] and 'ενδεικτικό' in d6['sea'][0]['t'] and 'δεν την υπολογίζει' in d6['sea'][0]['t']) if _fs3E else ('timing uncertain' in d6['sea'][0]['t'] and 'indicative' in d6['sea'][0]['t']))
-              and re.search(r'\d\d–\d\d',d6['win']), d6)
+              and re.search(r'\d\d–\d\d',d6['win']) and d6['lab'] in ('ΕΝΔΕΙΚΤΙΚΗ ΩΡΑ','INDICATIVE TIME') and d3['lab'] not in ('ΕΝΔΕΙΚΤΙΚΗ ΩΡΑ','INDICATIVE TIME'), d6)
         check('m-fc-storm3 (%s %d): μέρες χωρίς καταιγίδα μένουν «✓»· τίποτα δεν βγαίνει από την οθόνη· χωρίς σφάλματα JS'%(_fs3lg,_fs3vw), d3['gate'][0] and d3['gate'][0][0]=='✓' and d3['gate'][3][0]=='✓' and d3['w'] and d6['w'] and not pg._errs, [d3['gate'],pg._errs]); c.close()
         # Κυνηγός: 10/8/2027, δύο δικά σου ψάρια
         _fs3b="localStorage.setItem('alkyon-bites',JSON.stringify([{id:'k1',date:'2026-09-20',time:'08:00',species:'Κυνηγός',latin:'Coryphaena hippurus',kg:2.1,lat:34.6,lon:33.0,_u:1},{id:'k2',date:'2026-10-02',time:'08:00',species:'Κυνηγός',latin:'Coryphaena hippurus',kg:3,lat:34.6,lon:33.0,_u:1}]));"
-        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2027,8,10,6,0),{},_fs3b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2027,8,10,6,0,tzinfo=_fs3dt.timezone.utc),{},_fs3b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
         k0=pg.evaluate(_fs3JS,None)
         sh=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); [...document.querySelectorAll('.fcasprow button')].pop().click(); await W(600); const r=[...document.querySelectorAll('.fcspl > *')], i=r.findIndex(x=>/^(Υπόλοιπα|Others)/.test(x.textContent)), k=r.findIndex(x=>/Κυνηγ|Mahi/.test(x.textContent));
           const o={other:i,dol:k,txt:k>=0?r[k].innerText.replace(/\s+/g,' '):''}; if(k>=0) r[k].click(); await W(3500); return o; }""")
@@ -10892,7 +10892,7 @@ with sync_playwright() as p:
         check('m-fc-storm3 (%s %d): 10/8 ο Κυνηγός δεν είναι στα είδη-στόχους παρά τα 2 δικά σου ψάρια· στο «Άλλο είδος» είναι στα «Υπόλοιπα» με «%s»'%(_fs3lg,_fs3vw,_fs3tx), not any(re.search(r'Κυνηγ|Mahi',x) for x in k0['chips']) and sh['other']>=0 and sh['dol']>sh['other'] and _fs3tx in sh['txt'], [k0['chips'],sh])
         check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Little tunny»)'%(_fs3lg,_fs3vw),
               all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny:' not in x['t'])) for x in k1['sea'])
-              and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
+              and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and not any('⛔' in x for x in k2['chips']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

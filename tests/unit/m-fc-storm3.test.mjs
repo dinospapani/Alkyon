@@ -106,6 +106,7 @@ test('πηγαίος κώδικας: λωρίδα ωρών, pill, κάρτα, κ
   assert.match(FV, /Πιθανές καταιγίδες · ώρα αβέβαιη','Possible thunderstorms · timing uncertain'/);
   assert.match(FV, /if\(retSt\) retRed=false;/);
   assert.match(FV, /stq:\['!',stqT\(\)\],st5:\['!',st5T\(\)\]/);
+  assert.match(FV, /\+\(d\._st5\?' ·⚡\?':d\._st3\?' ·⚡':''\)/, 'πλακίδιο: πρώτα η ώρα του παραθύρου, μετά το σημάδι (το ⚡? δεν είναι ώρα καταιγίδας)'); assert.match(FV, /D\._st5&&!CL\?T\('ΕΝΔΕΙΚΤΙΚΗ ΩΡΑ','INDICATIVE TIME'\):lab/);
   assert.match(FV, /καταιγίδα με κεραυνούς ⚡ \(μείνε στη στεριά\)/);
 });
 
@@ -185,15 +186,16 @@ test('το ίδιο αντικείμενο καθώς περνά η ώρα: ≥ 
 test('έλεγχος κώδικα P1: αλλαγή είδους στο ίδιο αντικείμενο → οι ώρες δεν μένουν «κλειστές»· το είδος της πρόγνωσης γράφεται πάνω της στη φόρτωση', () => {
   const now = Date.parse('2027-08-12T06:00:00Z'), b = box({ now, sp: 'Κυνηγός' }), d = day(0); d.date = '2027-08-12'; const fc = mkFc(b, [d]); fc._sp = 'Κυνηγός';
   b.wvGate(fc); assert.equal(d.why, 'closed'); assert.ok(d.hours.every(q => q.closed === true));
-  fc._sp = 'Μαγιάτικο'; b.wvGate(fc); assert.equal(d.why, ''); assert.deepEqual(J(d.win), { s: 6, e: 8 }); assert.ok(d.hours.every(q => !q.closed));
+  fc._sp = 'Μαγιάτικο'; b.wvGate(fc); assert.equal(d.why, '');
+  { const bw = box({ now, sp: 'Κυνηγός' }), dw = day(0); dw.date = '2027-08-12'; const fw = mkFc(bw, [dw]); fw._sp = 'Κυνηγός'; bw.wvGate(fw); fw._sp = ''; dw.hours[7].wave = 2; bw.wvGate(fw); assert.equal(dw.why, '', 'και όταν ώρα του παραθύρου βγαίνει εκτός από κύμα (2ος έλεγχος κώδικα)'); assert.equal(dw.safe, true); } assert.deepEqual(J(d.win), { s: 6, e: 8 }); assert.ok(d.hours.every(q => !q.closed));
   assert.match(FV, /saveHist\(p,fc\); fc\._sp=spk;/); assert.match(FV, /st\.fc=cache\.fc; st\.fc\._sp=spk;/);
 });
 
-test('Κυνηγός: έτος χωρίς δημοσιευμένο κανονισμό γράφει «αναμένεται» (ίδιο έτος με τη φόρμα)· σημείο ανοιχτά, έξω από το κουτί περιοχής → η χώρα του χρήστη', () => {
+test('Κυνηγός: έτος χωρίς δημοσιευμένο κανονισμό γράφει «αναμένεται» (ίδιο έτος με τη φόρμα)· ίδια περιοχή με τη φόρμα', () => {
   const b = box({ cc: 'cy' });
   assert.equal(b.dolYr('2026-08-01'), ''); assert.match(b.dolYr('2027-08-01'), /Για το 2027 αναμένεται ο ίδιος κανόνας/);
   assert.equal(+/var EUMED_Y=(\d+);/.exec(R('v4/bite-form.js'))[1], +/var DOLY=(\d+);/.exec(FV)[1], 'όταν η Περιοχή αλλάξει το EUMED_Y, αλλάζει και το DOLY');
-  assert.equal(b.dolShut('2027-07-01', { lat: 33.9, lon: 32.9 }), true, 'νότια των 34,4°'); assert.equal(box({ cc: 'il' }).dolShut('2027-07-01', { lat: 33.9, lon: 32.9 }), false);
-  assert.match(BS, /if\(!r&&B\.country\) r=B\.country\(\);/); assert.match(BS, /ακκανομο\[υύ\]ττας/);
+  assert.equal(b.dolShut('2027-07-01', { lat: 33.9, lon: 32.9 }), false, 'έξω από το κουτί περιοχής: όπως η φόρμα, τίποτα (η χώρα του χρήστη δεν μετρά)');
+  assert.match(BS, /ακκανομο\[υύ\]ττας/); assert.doesNotMatch(BS + FV.slice(FV.indexOf('function dolReg'), FV.indexOf('function dolYr')), /B\.country\(\)/);
   assert.match(FV, /if\(cf&&cf\.lv==='high'&&\(D\._st3\|\|D\._st5\)\) cf=\{lv:'medium'/, '«Βεβαιότητα» το πολύ μέτρια σε μέρα με πιθανή καταιγίδα');
 });

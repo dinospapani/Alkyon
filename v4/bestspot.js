@@ -78,7 +78,7 @@ var SPP=[
  {el:'Παλαμίδα',en:'Atlantic bonito',d:[20,300],b:'open',t:[16,25],m:[9,2]},
  {el:'Κυνηγός',en:'Mahi-mahi',d:[60,300],b:'open',t:[22,30],m:[8,11],dol:1},
  {el:'Καλαμάρι',en:'Squid',d:[10,100],b:'any',t:[14,24],m:[10,3]}];
-function dolShut(date,la,lo){ date=String(date||''); if(date.length<10){ var n=new Date(); date=n.getFullYear()+'-'+B.pad(n.getMonth()+1)+'-'+B.pad(n.getDate()); } var r=null; try{ r=B.region?B.region(+la,+lo):null; if(!r&&B.country) r=B.country(); }catch(e){} return date.slice(0,4)>='2026'&&date.slice(5,10)<'08-15'&&(r==='cy'||r==='gr'); }
+function dolShut(date,la,lo){ date=String(date||''); if(date.length<10){ var n=new Date(); date=n.getFullYear()+'-'+B.pad(n.getMonth()+1)+'-'+B.pad(n.getDate()); } var r=null; try{ r=B.region?B.region(+la,+lo):null; }catch(e){} return date.slice(0,4)>='2026'&&date.slice(5,10)<'08-15'&&(r==='cy'||r==='gr'); }
 function isDolB(b){ var l=String(b.latin||'').trim(); if(l) return /^coryphaena hippurus$/i.test(l); /* με λατινικό: μόνο το ακριβές */ return /^(κυνηγ[οό]ς|λαμπο[υύ][κγ]α|μαν[αά]λι|ακκανομο[υύ]ττας|mahi[- ]mahi|mahi|dorado|(common )?dolphin ?fish)$/i.test(String(b.species||'').trim()); }
 B.bsDol={shut:dolShut,is:isDolB};
 function inMonth(m,r){ return !r||(r[0]<=r[1]?m>=r[0]&&m<=r[1]:m>=r[0]||m<=r[1]); }
