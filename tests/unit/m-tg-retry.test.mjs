@@ -135,7 +135,7 @@ test('παλιό πάτημα ξαναπαίζει μετά από ΝΕΑ ερώ
   const cur = sec(3), old = sec(120);
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
   const w = world({ plan: [[okCb(10, 'tr1', old, old)]], trips }); await go(w);
-  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at, 'η ερώτηση εκκρεμεί ακόμη'); assert.match(w.st.answers[0].text, /έχει λήξει/); assert.deepEqual(w.st.off, [11]);
+  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at, 'η ερώτηση εκκρεμεί ακόμη'); assert.match(w.st.answers[0].text, /Δεν καταγράφηκε: παλιά ερώτηση/); assert.deepEqual(w.st.off, [11]);
 });
 test('νέα ερώτηση → πάτημα στο δικό της κουμπί → γράφεται κανονικά, μία φορά (το ίδιο πάτημα ξανά δεν γράφει)', async () => {
   const cur = sec(3);
@@ -172,7 +172,7 @@ test('μεταβατικό: παλιό κουμπί ΧΩΡΙΣ αριθμό (ε�
   const cur = sec(3);
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
   const w = world({ plan: [[okCb(10, 'tr1', sec(120))]], trips }); await go(w);
-  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at); assert.match(w.st.answers[0].text, /έχει λήξει/);
+  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at); assert.match(w.st.answers[0].text, /Δεν καταγράφηκε: παλιά ερώτηση/);
 });
 test('μεταβατικό: παλιό κουμπί χωρίς αριθμό, πάτημα στη ΔΙΚΗ του ερώτηση που εκκρεμεί → γράφεται', async () => {
   const cur = sec(8);
@@ -193,13 +193,13 @@ test('m-tg-en: αγγλική έξοδος, η επαφή έχει ήδη ειδ
   const cur = sec(30);
   const trips = [{ id: 'tr1', user_id: 'u1', lang: 'en', ping_at: new Date(cur * 1000).toISOString(), silence_sent: true }];
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
-  assert.match(w.st.sent[0].text, /already been alerted: call them/); assert.ok(!/ask again/.test(w.st.sent[0].text));
+  assert.match(w.st.sent[0].text, /was already alerted\. Call them now/); assert.ok(!/ask again/.test(w.st.sent[0].text));
 });
 test('m-tg-en: αγγλική έξοδος, παλιό κουμπί / καμία ερώτηση → αγγλικά, τίποτα δεν γράφεται', async () => {
   const cur = sec(5);
   const t1 = [{ id: 'tr1', user_id: 'u1', lang: 'en', ping_at: new Date(cur * 1000).toISOString() }];
   const w1 = world({ plan: [[okCb(10, 'tr1', cur - 900, cur - 900)]], trips: t1 }); await go(w1);
-  assert.equal(w1.st.patches.length, 0); assert.match(w1.st.answers[0].text, /^This question has expired/);
+  assert.equal(w1.st.patches.length, 0); assert.match(w1.st.answers[0].text, /^Not recorded: this is an old question/);
   const t2 = [{ id: 'tr1', user_id: 'u1', lang: 'en', hb_at: isoAgo(1) }];
   const w2 = world({ plan: [[okCb(11, 'tr1', sec(20), sec(20))]], trips: t2 }); await go(w2);
   assert.equal(w2.st.patches.length, 0); assert.match(w2.st.answers[0].text, /^There is no safety question pending/);
@@ -210,7 +210,7 @@ test('m-tg-en: έξοδος χωρίς lang → ελληνικά όπως πρι
   const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
   assert.equal(w.st.answers[0].text, 'Ευχαριστώ!'); assert.match(w.st.sent[0].text, /καταγράφηκε ότι είσαι καλά/);
   const mk = lc => { const u = okCb(12, 'nope'); if (lc) u.callback_query.from = { language_code: lc }; return u; };
-  const a = world({ plan: [[mk('en-GB')]] }); await go(a); assert.equal(a.st.answers[0].text, 'Trip not found.');
-  const b = world({ plan: [[mk('el')]] }); await go(b); assert.equal(b.st.answers[0].text, 'Η έξοδος δεν βρέθηκε.');
-  const c = world({ plan: [[mk('')]] }); await go(c); assert.equal(c.st.answers[0].text, 'Η έξοδος δεν βρέθηκε.');
+  const a = world({ plan: [[mk('en-GB')]] }); await go(a); assert.equal(a.st.answers[0].text, 'Not recorded: trip not found. Open the Alkyon app.');
+  const b = world({ plan: [[mk('el')]] }); await go(b); assert.equal(b.st.answers[0].text, 'Δεν καταγράφηκε: η έξοδος δεν βρέθηκε. Άνοιξε την εφαρμογή Alkyon.');
+  const c = world({ plan: [[mk('')]] }); await go(c); assert.equal(c.st.answers[0].text, 'Δεν καταγράφηκε: η έξοδος δεν βρέθηκε. Άνοιξε την εφαρμογή Alkyon.');
 });
