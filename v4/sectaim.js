@@ -33,6 +33,7 @@ function bandsOf(){ var out=[]; tgs().forEach(function(n){ var R=B.habRange?B.ha
 /* βάθος για εμφάνιση· όταν οι πηγές διαφωνούν: «≈1–3,8 m» */
 function zTxt(e){ if(e&&e.dis){ var a=num(e.dis[0],0), b=num(e.dis[1],0); return a===b?a+' m':a+'–'+b+' m'; } return num(e.z)+' m'; }   /* sect-p1 P1-6 (όλοι οι testers): όταν οι πηγές διαφωνούν, μόνο το εύρος «3–9 m» (όχι «≈9 m (3–9)»)· ίδια μορφή σε κάρτα, χάρτη, γράφημα και «Καλύτερα» */   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
 function aimDeg(e){ return e&&e.x>0?Math.atan2(e.y||0,e.x)*180/Math.PI:0; }   /* >0: ο άνεμος/ρεύμα το πάει δεξιά → σημάδεψε αριστερά */
+function viaTxt(e){ return e.bad==='ban'?T('Η βολή περνά από απαγορευμένη ζώνη','The cast crosses a closed area'):T('Η βολή περνά από στεριά','The cast crosses land')   /* Dinos 23/12 17:19: το κείμενο του brief */; }
 function aimTxt(e){ var a=aimDeg(e); return Math.abs(a)>=3?T('Σημάδεψε ','Aim ')+Math.round(Math.abs(a))+'° '+(a>0?T('αριστερά','left'):T('δεξιά','right')):null; }
 function depthAt(la,lo){ var X=H(); if(!S||!X) return null; var o=X.depthPt?X.depthPt(la,lo):null; return o?o.z:null; }
 /* sect-ux3 Α: βάθος πτώσης = ΤΟ ΙΔΙΟ με το γράφημα όταν η πτώση είναι πάνω στη γραμμή που βλέπεις (πλάγια < 10 m)· αλλιώς ίδιος κανόνας πηγής */
@@ -43,6 +44,14 @@ function landDepth(b,x,y,la,lo,useP){ var X=H(); if(!S||!X) return null; var o=X
 function osmBlock(b,x){ var X=H(); if(!S||!S.osm||!S.osm.length||(S.grid&&S.grid.dls)) return false; var xs=[], k=Math.cos(S.lat*Math.PI/180), q=X.fwd(S.lat,S.lon,b,x), ax=0, ay=0, bx=(q[1]-S.lon)*k*111320, by=(q[0]-S.lat)*111320, L=Math.hypot(bx,by)||1;
   for(var i=0;i<S.osm.length;i++){ var w=S.osm[i]; for(var j=1;j<w.length;j++){ var cx=(w[j-1][1]-S.lon)*k*111320, cy=(w[j-1][0]-S.lat)*111320, dx=(w[j][1]-S.lon)*k*111320, dy=(w[j][0]-S.lat)*111320, den=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx); if(!den) continue;
     var t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/den, u=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/den; if(t>0&&t<1&&u>=0&&u<=1&&t*L>5) xs.push(t*L); } } /* η ακτή κάτω από τα πόδια σου (≤ 5 m) δεν μετρά */ return xs.length>=2||(xs.length===1&&xs[0]>25); } /* 2 τομές = νησάκι/κάβος· 1 τομή μακριά = στεριά απέναντι */
+/* m-sect-land (23/12/2026): στεριά ή ζώνη απαγόρευσης ΑΝΑΜΕΣΑ σε σένα και στην πτώση, όχι μόνο στο σημείο πτώσης (στην Κύπρο με ΤΚΧ το osmBlock δεν τρέχει καθόλου).
+   Στεριά = 2 συνεχόμενα δείγματα ανά 5 m (≥ 10 m) με βάθος ≤ 0,4 m ΑΦΟΥ η γραμμή έχει βρει νερό (η ακτή κάτω από τα πόδια σου δεν μετρά)· χωρίς δεδομένα = άγνωστο, δεν μετρά.
+   Ζώνες ανά 10 m, μόνο όταν υπάρχει ζώνη σε απόσταση βολής (ctx.zNear, ένας έλεγχος ανά υπολογισμό) και όχι στην αναζήτηση κοντινού σημείου (ctx.noZ: το B.zoneCheck είναι ακριβό). Η καμπύλη από πλάγιο άνεμο ΔΕΝ ελέγχεται. */
+function pathBad(b,x,ctx,fine){ var X=H(), wet=false, dry=0, d, q, z, need=S.grid&&S.grid.dls?5:2, zs=fine?10:20;   /* έλεγχος 23/12: στη μάσκα ΤΚΧ (κελιά 46 m) θέλει 25 m στεριάς, αλλιώς κόβει βολές παράλληλες στην ακτή· ζώνες ανά 20 m στην πρόταση, ανά 10 m στη δική σου γραμμή. Στενός μόλος (< 10 m, ή < 25 m με ΤΚΧ) ΔΕΝ πιάνεται. Η κάρτα μπορεί να διαφωνεί με το γράφημα σε ρηχά ≤ 0,4 m. */
+  for(d=5;d<x-2;d+=5){ q=X.fwd(S.lat,S.lon,b,d); z=depthAt(q[0],q[1]); if(z==null){ if(!fine) return 'unk'; dry=0; continue; }   /* ChatGPT 23/12: άγνωστο κομμάτι δεν μπλοκάρει τη δική σου γραμμή, αλλά τέτοια διόπτευση δεν προτείνεται ως «Ρίξε εδώ» */ if(z>0.4){ wet=true; dry=0; } else if(wet&&++dry>=need) return 'land'; }
+  if(ctx&&ctx.zNear&&!ctx.noZ) for(d=10;d<x-2;d+=zs){ q=X.fwd(S.lat,S.lon,b,d); if(banned(q[0],q[1])) return 'ban'; }
+  return null; }
+function zoneNear(){ if(!B.zoneCheck||!S||!S.zReady) return false; try{ var r=B.zoneCheck(S.lat,S.lon); return !!(r&&(r.inside||r.d<=(S.L||300)+60)); }catch(e){ return false; } }
 function kindAt(la,lo){ var X=H(); return S&&S.hab&&X?X.habAt(S.hab,la,lo):null; }
 function banned(la,lo){ if(!B.zoneCheck||!S||!S.zReady) return false; try{ var r=B.zoneCheck(la,lo); return !!(r&&r.inside&&(!r.rule||r.rule.k==='ban')); }catch(e){ return false; } }
 /* ---------- δόλωμα ανά στόχο ---------- */
@@ -55,6 +64,7 @@ function castFn(lu){ var C=window.AlkyonCast, X=H(); if(!C||!X) return null; var
 function evalB(b,ctx,useP){ var X=H(), r=ctx.cast.f(b,ctx.wd), x=Math.min(S.L,r.x), y=r.y; if(!(x>=8)) return null;
   var p0=X.fwd(S.lat,S.lon,b,x), lp=p0,   /* fix-1211: και η πρόταση = πτώση πάνω στη δική της γραμμή (ίδιο με μετά το «Γύρνα») */   /* review sect-ux3 Β: για τη δική σου γραμμή σημαδεύεις διορθωμένα («Σημάδεψε N°») ώστε να πέσει πάνω στη γραμμή */ lo0=landDepth(b,x,y,lp[0],lp[1],useP), z=lo0?lo0.z:null, dis=lo0&&lo0.dis;
   if(z==null||z<=0.4||osmBlock(b,x)) return {b:b,x:x,y:y,ll:lp,bad:'land'}; /* sect-fix P0-3: και στεριά του OSM ανάμεσα */ if(banned(lp[0],lp[1])) return {b:b,x:x,y:y,ll:lp,bad:'ban'};
+  var via=pathBad(b,x,ctx,useP); if(via) return {b:b,x:x,y:y,ll:lp,bad:via,via:1};   /* m-sect-land */
   var sc=0, why=[], kd=kindAt(lp[0],lp[1]);
   var inB=ctx.bands.some(function(q){ return z>=q.a&&z<=q.b; }); if(ctx.bands.length){ if(inB){ sc+=3; } else { var dd=Math.min.apply(null,ctx.bands.map(function(q){ return z<q.a?q.a-z:z-q.b; })); sc-=Math.min(3,dd/4); } }
   var pa=X.fwd(S.lat,S.lon,b,Math.max(0,x-12)), pb=X.fwd(S.lat,S.lon,b,Math.min(S.L,x+12)), ka=kindAt(pa[0],pa[1]), kb=kindAt(pb[0],pb[1]);
@@ -78,12 +88,12 @@ function bestTime(ctx){ var X=H(); if(!X) return null; var g=ctx.g, out=null;
 function nearby(ctx,cur){ var X=H(); if(!S.grid||!S.grid.land&&!S.grid.dls) return null; var best=null;
   for(var r=80;r<=300;r+=55) for(var a=0;a<360;a+=20){ var p=X.fwd(S.lat,S.lon,a,r); if(!X.landAt(S.grid,p[0],p[1])) continue; var sea=null;
     for(var k=0;k<360;k+=45){ var q=X.fwd(p[0],p[1],k,18), z=depthAt(q[0],q[1]); if(z!=null&&z>0.8){ sea=k; break; } } if(sea==null) continue;
-    var s0={lat:S.lat,lon:S.lon}, bb=null; S.lat=p[0]; S.lon=p[1]; try{ for(var b=0;b<360;b+=15){ var e=evalB(b,ctx); if(e&&!e.bad&&(!bb||e.sc>bb.sc)) bb=e; } }finally{ S.lat=s0.lat; S.lon=s0.lon; }
-    if(bb&&(!best||bb.sc>best.sc)) best={sc:bb.sc,lat:p[0],lon:p[1],r:r,a:a}; }
+    var s0={lat:S.lat,lon:S.lon}, bb=null; S.lat=p[0]; S.lon=p[1]; var cz=Object.assign({},ctx,{noZ:true}); try{ for(var b=0;b<360;b+=15){ var e=evalB(b,cz); if(e&&!e.bad&&(!bb||e.sc>bb.sc)) bb=e; } }finally{ S.lat=s0.lat; S.lon=s0.lon; }
+    if(bb&&(!best||bb.sc>best.sc)){ var zb=null; S.lat=p[0]; S.lon=p[1]; try{ zb=pathBad(bb.b,bb.x,{zNear:true},true); }finally{ S.lat=s0.lat; S.lon=s0.lon; } /* ChatGPT 23/12 P0: και το «ίσως καλύτερα πιο πέρα» ελέγχει ζώνη ανάμεσα πριν φανεί (μόνο για τον καλύτερο υποψήφιο: λίγες κλήσεις) */ if(!zb) best={sc:bb.sc,lat:p[0],lon:p[1],r:r,a:a}; } }
   return best&&best.sc>=(cur?cur.sc:-9)+1.5?best:null; }
 function profZ(b,x){ var X=H(), F=SEC()._profile; if(!F||!S) return null; var P=F(Object.assign({},S,{brg:b,P:null})); if(!P||!P.length) return null; for(var i=1;i<P.length;i++){ if(P[i].d>=x){ var a=P[i-1], c=P[i]; if(a.z==null||c.z==null) return a.z!=null?a.z:c.z; return a.z+(c.z-a.z)*(x-a.d)/Math.max(1e-6,c.d-a.d); } } return P[P.length-1].z; }
 function compute(){ var X=H(); if(!S||!X||!window.AlkyonCast) return null; var lu=lureOf(), cast=castFn(lu); if(!cast) return null;
-  var ctx={lu:lu,cast:cast,wd:X.windNow(),cur:X.curAt(S.t||0),bands:bandsOf(),g:grpOf(tgs()[0])}, all=[];
+  var ctx={lu:lu,cast:cast,wd:X.windNow(),cur:X.curAt(S.t||0),bands:bandsOf(),g:grpOf(tgs()[0]),zNear:zoneNear()}, all=[];
   for(var b=0;b<360;b+=5){ var e=evalB(b,ctx); if(e) all.push(e); }
   var ok=all.filter(function(e){ return !e.bad; }), best=ok.reduce(function(a,c){ return !a||c.sc>a.sc?c:a; },null), line=null;
   /* fix-1211 (βίντεο 74142: «Better SE → 7.3 m», μετά το «Turn» «lands 7.6 m»): το βάθος της πρότασης από το ΙΔΙΟ προφίλ που θα δείξει το γράφημα όταν γυρίσεις εκεί */
@@ -132,9 +142,9 @@ function aimCard(pan,p){ var bx=pan.querySelector('.scaim'); if(!bx) return; bx.
   if(!b){ bx.classList.add('dim'); bx.append(h('b',{text:T('Δεν βρίσκω καλή βολή από εδώ','No good cast from here')}),h('small',{text:T('Στεριά, απαγόρευση ή άγνωστο βάθος σε όλες τις κατευθύνσεις.','Land, closed area or unknown depth in every direction.')})); }
   else { var on=isOn(b), e=p.line&&!p.line.bad?p.line:null, kd=function(k){ return k&&k!=='none'&&X.KN[k]?X.KN[k]:null; };
     /* sect-ux3 Β (mockup v2, Dinos 21:06): 1η γραμμή = τι κάνεις τώρα με τη ΔΙΚΗ σου γραμμή · 2η = αν υπάρχει καλύτερη κατεύθυνση */
-    var act=e?(aimTxt(e)||T('Ρίξε ','Cast ')+dirW(S.brg))+' · ~'+Math.round(e.x)+' m → '+T('πέφτει ','lands ')+zTxt(e):(p.line&&p.line.bad==='ban'?T('Η γραμμή σου: απαγόρευση','Your line: closed area'):T('Η γραμμή σου: στεριά ή άγνωστο βάθος','Your line: land or unknown depth'));
+    var act=e?(aimTxt(e)||T('Ρίξε ','Cast ')+dirW(S.brg))+' · ~'+Math.round(e.x)+' m → '+T('πέφτει ','lands ')+zTxt(e):(p.line&&p.line.via?viaTxt(p.line):p.line&&p.line.bad==='ban'?T('Η γραμμή σου: απαγόρευση','Your line: closed area'):T('Η γραμμή σου: στεριά ή άγνωστο βάθος','Your line: land or unknown depth'));
     var dd=Math.round(((b.b-S.brg+540)%360)-180), bt=on?'✓ '+T('Η καλύτερη κατεύθυνση από εδώ','The best direction from here')+(kd(b.k)?' · '+kd(b.k):''):T('Καλύτερα ','Better ')+dirW(b.b)+' '+(dd>0?'+':'−')+Math.abs(dd)+'° → '+zTxt(b)+(kd(b.k)?' · '+kd(b.k):'');
-    bx.append(h('div',{class:'scaimh'+(on?' on':'')},h('div',null,h('b',{class:'scact',text:act}),h('small',{class:'scbet',text:bt})),
+    bx.append(h('div',{class:'scaimh'+(on?' on':'')},h('div',null,h('b',{class:'scact'+(e?'':' bad'),text:act}),h('small',{class:'scbet',text:bt})),
       on?h('span',{class:'scaimok','aria-label':T('Η γραμμή σου δείχνει εκεί','Your line points there'),text:'✓'}):h('button',{type:'button',class:'btn scaimgo','aria-label':T('Γύρνα τη γραμμή προς ','Turn the line to ')+dirW(b.b),text:T('Γύρνα','Turn'),onclick:function(){ (SEC()._turn||SEC()._setBrg)(b.b); }}))); var lk=e?(p.cal?h('small',{class:'scdist',text:T('απόσταση: η βολή σου (βαθμονόμηση)','distance: your cast (calibrated)')}):h('button',{type:'button',class:'scdist lnk',text:T('απόσταση: συνηθισμένη βολή · βαθμονόμησε ›','distance: typical cast · calibrate ›'),onclick:function(){ var d=pan.querySelector('.scdet'); if(d){ d.open=true; var c=d.querySelector('.sccast')||d; setTimeout(function(){ try{ c.scrollIntoView({block:'center',behavior:'smooth'}); }catch(er){} },60); } }})):null; if(lk) bx.append(lk); }
   if(p.near){ bx.append(h('button',{type:'button',class:'chip sm scnear',text:T('Ίσως καλύτερα ','Maybe better ')+Math.round(p.near.r)+' m '+dirW(p.near.a)+' · '+T('έλεγξε πρόσβαση και ασφάλεια','check access & safety'),onclick:function(){ SEC()._moveTo(p.near.lat,p.near.lon); }})); }
   if(dx){ var x2=[]; if(b){ if(Math.abs(b.y)>=3) x2.push(T('ο αέρας το πάει ','wind bends it ')+Math.round(Math.abs(b.y))+' m '+(b.y>0?T('δεξιά','right'):T('αριστερά','left'))); if(b.edge) x2.push(T('άκρη βυθού','seabed edge')); if(b.dr>=2) x2.push(T('στη βύθιση παρασύρεται ~','drifts ~')+Math.round(b.dr+b.bow)+' m');
@@ -156,7 +166,7 @@ function mini(pan,p){ var bx=pan.querySelector('.scmini'); if(!bx) return; bx.hi
   if(p.unsafe){ bx.replaceChildren(h('b',{class:'scmr',text:'⚠ '+T('Όχι ρίψη από τον βράχο τώρα','No casting from the rock now')})); return; }
   var b=p.best; if(!b){ bx.replaceChildren(h('small',{text:T('Δεν βρίσκω καλή βολή από εδώ','No good cast from here')})); return; } var on=isOn(b), lt=lureText(p);
   /* sect-ux3 Β: στο μικρό επίπεδο η ίδια ενέργεια με την κάρτα σε μία γραμμή + «Γύρνα» αν υπάρχει καλύτερη κατεύθυνση */
-  var e=p.line&&!p.line.bad?p.line:null, at=e?aimDeg(e):0, act=e?(Math.abs(at)>=3?Math.round(Math.abs(at))+'° '+(at>0?T('αριστ.','left'):T('δεξ.','right')):dirW(S.brg))+' → '+T('πέφτει ','lands ')+zTxt(e)+' · ~'+Math.round(e.x)+' m':(p.line&&p.line.bad==='ban'?T('Η γραμμή σου: απαγόρευση','Your line: closed area'):T('Η γραμμή σου: στεριά','Your line: land'));
+  var e=p.line&&!p.line.bad?p.line:null, at=e?aimDeg(e):0, act=e?(Math.abs(at)>=3?Math.round(Math.abs(at))+'° '+(at>0?T('αριστ.','left'):T('δεξ.','right')):dirW(S.brg))+' → '+T('πέφτει ','lands ')+zTxt(e)+' · ~'+Math.round(e.x)+' m':(p.line&&p.line.via?viaTxt(p.line):p.line&&p.line.bad==='ban'?T('Η γραμμή σου: απαγόρευση','Your line: closed area'):T('Η γραμμή σου: στεριά','Your line: land'));
   bx.replaceChildren(h('b',{class:'scmact',text:act}),on?h('span',{class:'scmg on',text:'✓'}):h('button',{type:'button',class:'scmg','aria-label':T('Γύρνα τη γραμμή προς ','Turn the line to ')+dirW(b.b),onclick:function(){ (SEC()._turn||SEC()._setBrg)(b.b); },text:T('Γύρνα ','Turn ')+dirW(b.b)})); }
 function tiles(pan,p){ var bx=pan.querySelector('.sctiles'); if(!bx) return; var X=H(), sk=X.skyAt(S.t||0)||{}, r=p&&p.risk, cp=S.cop, U=window.AlkyonUnits, t0=cp&&cp.P&&cp.P[0]?cp.P[0].t:null;
   var tl=function(cls,ic,a,b){ return h('div',{class:'sctl1 '+(cls||'')},h('b',{text:ic+' '+a}),h('small',{text:b})); }, out=[];
@@ -236,5 +246,5 @@ function closeAll(){ capH=null; if(ml){ try{ ml.remove(); }catch(e){} ml=null; }
 /* ---------- πυξίδα: δόνηση στην προτεινόμενη κατεύθυνση ---------- */
 function ori(hd){ var p=plan; if(!p||!p.best) return; var d=Math.abs(((hd-p.best.b+540)%360)-180); if(d<=5&&!buzz){ buzz=true; try{ if(navigator.vibrate) navigator.vibrate(80); }catch(e){} } else if(d>10) buzz=false; }
 function open(st){ S=st; plan=null; pkey=''; buzz=false; if(!S.tg){ var t=fromTrip()||ls.get(KTG,null)||(S.band&&S.band.sp?[S.band.sp]:[]); S.tg=(t||[]).slice(0,3); } if(S.tg.length) bandFromTg(); }
-B.sectAim={_zTxt:function(e){ return zTxt(e); },topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
+B.sectAim={_zTxt:function(e){ return zTxt(e); },_pathBad:function(st,b,x,ctx,fine){ var o=S; S=st; try{ return pathBad(b,x,ctx,fine); } finally{ S=o; } },_evalB:function(st,b,ctx){ var o=S; S=st; try{ return evalB(b,ctx); } finally{ S=o; } },_viaTxt:viaTxt,topPad:function(){ var m=window.AlkyonCore&&window.AlkyonCore.map&&window.AlkyonCore.map(); return m?topLimit(hostOf(m))+14:0; },open:open,info:info,chart:chart,map:mapLayer,ori:ori,close:closeAll,dim:function(){ return !!(plan&&(plan.best||plan.line)); },_plan:function(){ return getPlan(); },_grp:grpOf,_setTg:setTg,_nm:function(n){ return cap(shortN(n)); }};
 })();

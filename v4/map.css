@@ -2011,3 +2011,5 @@ body.lefty .fishbtns.fopp{left:auto;right:12px}
 .wxpill.past{background:#55626B}
 .wxpill .wpv.warn,.wxpill .wpv.bad,.wxpill .wpg{text-decoration:underline;text-underline-offset:3px}
 .wxpill.ind{outline:2px dashed rgba(255,255,255,.75);outline-offset:-3px}
+/* m-sect-land (23/12/2026): η γραμμή σου δεν ρίχνεται (στεριά / απαγόρευση / άγνωστο) → κίτρινο, όχι το πράσινο της πρότασης */
+.sectp .scaimh .scact.bad{color:#ffd23f}
