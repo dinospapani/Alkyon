@@ -14,7 +14,7 @@ const netErr = () => new Error('error sending request for url (https://api.teleg
 const toErr = () => Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
 
 /* plan = τι απαντά κάθε διαδοχικό getUpdates ΧΩΡΙΣ offset: 'net' | 'timeout' | αριθμός HTTP | πίνακας updates */
-function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1', self_chat_id: 99, tg_chat_id: 42 }, sendFail = {}, sbFailOn = null, ansFail = 0 } = {}) {
+function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1', self_chat_id: 99, tg_chat_id: 42 }, sendFail = {}, sbFailOn = null, sbThrowOn = null, ansFail = 0 } = {}) {
   const st = { get: 0, off: [], offCalls: 0, sent: [], answers: [], patches: [], lines: [], signals: [] };
   const F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
     if (url.includes('api.telegram.org')) { const b = opt.body ? JSON.parse(opt.body) : {};
@@ -31,6 +31,8 @@ function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1
       return res({ ok: true, result: {} }); }
     const q = (url.split('/rest/v1/')[1] || '');
     if (sbFailOn && q.includes(sbFailOn)) return res({ message: 'upstream down' }, 503);
+    if (sbThrowOn && q.includes(sbThrowOn)) throw new TypeError('fetch failed');
+    if (q.startsWith('safety_trips?status=eq.active&silence_min=gt.0')) return res(trips.filter(t => t.silence_min).map(t => Object.assign({}, t)));
     if (q.startsWith('safety_trips?id=eq.')) { const id = decodeURIComponent(q.slice(19).split('&')[0]); const hit = trips.filter(t => t.id === id);
       if (m === 'PATCH') { const b = JSON.parse(opt.body); st.patches.push({ id, b }); hit.forEach(t => Object.assign(t, b)); return res(hit); }
       return res(hit.map(t => Object.assign({}, t))); }
@@ -42,7 +44,7 @@ function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1
 }
 const go = async (w, extra = {}) => { const { run } = await mod(); return run(Object.assign({ env: ENV, fetch: w.F, sendMail: null, webpush: null, log: m => w.st.lines.push(String(m)), tgRetryWaitMs: 5 }, extra)); };
 const errLines = st => st.lines.filter(l => /^Telegram updates:/.test(l));
-const okCb = (id, trip = 'tr1', date = 0) => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip, message: { message_id: 5, date, chat: { id: 99 } } } });
+const okCb = (id, trip = 'tr1', date = 0, ts = 0) => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip + (ts ? ':' + ts : ''), message: { message_id: 5, date, chat: { id: 99 } } } });
 const sec = min => Math.floor((Date.now() - min * 60000) / 1000), isoAgo = min => new Date(Date.now() - min * 60000).toISOString();
 const startMsg = (id, code, chat) => ({ update_id: id, message: { text: '/start ' + code, chat: { id: chat }, from: { first_name: 'A' } } });
 
@@ -115,10 +117,50 @@ test('η ερώτηση στάλθηκε αλλά το ping_at δεν πρόλα
   const w = world({ plan: [[okCb(10, 'tr1', sec(2))]], trips }); await go(w);
   assert.equal(w.st.patches.length, 1); assert.ok(w.st.patches[0].b.hb_at);
 });
-test('update με απρόσμενη μορφή (χωρίς chat) → γράφεται ως σφάλμα, αλλά τα επόμενα τρέχουν και το offset προχωρά', async () => {
+test('μήνυμα χωρίς chat (άκυρη μορφή) → προσπερνιέται με ρητό έλεγχο, τα επόμενα τρέχουν', async () => {
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
   const w = world({ plan: [[{ update_id: 10, message: { text: '/start BADCODE77' } }, okCb(11)]], trips }); await go(w);
-  assert.equal(w.st.patches.length, 1); assert.deepEqual(w.st.off, [12]); assert.equal(errLines(w.st).length, 1);
+  assert.equal(w.st.patches.length, 1); assert.deepEqual(w.st.off, [12]); assert.equal(errLines(w.st).length, 0);
+});
+test('απρόσμενο σφάλμα (TypeError, π.χ. δίκτυο προς τη βάση) πριν από το patch → ΔΕΝ προσπερνιέται: το update μένει για τον επόμενο κύκλο', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
+  const w = world({ plan: [[startMsg(10, 'nope', 1), okCb(11)]], trips, sbThrowOn: 'safety_trips?id=eq.tr1' }); await go(w);
+  assert.equal(w.st.patches.length, 0); assert.deepEqual(w.st.off, [11], 'μόνο το 10 επιβεβαιώθηκε'); assert.equal(errLines(w.st).length, 1);
+});
+test('Telegram 404 μέσα σε update (όχι 400 / 403) → δεν προσπερνιέται', async () => {
+  const w = world({ plan: [[startMsg(10, 'BADCODE1', 777), startMsg(11, 'BADCODE2', 1)]], sendFail: { 777: 404 } }); await go(w);
+  assert.deepEqual(w.st.off, []); assert.equal(errLines(w.st).length, 1);
+});
+test('παλιό πάτημα ξαναπαίζει μετά από ΝΕΑ ερώτηση → η νέα ερώτηση ΜΕΝΕΙ (δεν γράφεται τίποτα)', async () => {
+  const cur = sec(3), old = sec(120);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
+  const w = world({ plan: [[okCb(10, 'tr1', old, old)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 0); assert.ok(trips[0].ping_at, 'η ερώτηση εκκρεμεί ακόμη'); assert.match(w.st.answers[0].text, /έχει λήξει/); assert.deepEqual(w.st.off, [11]);
+});
+test('νέα ερώτηση → πάτημα στο δικό της κουμπί → γράφεται κανονικά, μία φορά (το ίδιο πάτημα ξανά δεν γράφει)', async () => {
+  const cur = sec(3);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), hb_at: isoAgo(100) }];
+  const w = world({ plan: [[okCb(10, 'tr1', cur, cur), okCb(11, 'tr1', cur, cur)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1); assert.equal(trips[0].ping_at, null); assert.match(w.st.answers[1].text, /Δεν εκκρεμεί/);
+});
+test('η ερώτηση στάλθηκε, το ping_at ΔΕΝ γράφτηκε → το πάτημα στο κουμπί της καταγράφεται μία φορά', async () => {
+  const cur = sec(2);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: null, hb_at: isoAgo(95) }];
+  const w = world({ plan: [[okCb(10, 'tr1', cur, cur), okCb(11, 'tr1', cur, cur)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1);
+});
+test('μετά από ειδοποίηση σιωπής στην επαφή, το αργό «Είμαι καλά» δεν υπόσχεται «σε ξαναρωτάω»', async () => {
+  const cur = sec(30);
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date(cur * 1000).toISOString(), silence_sent: true }];
+  const w = world({ plan: [[okCb(10, 'tr1', cur, cur)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1); assert.match(w.st.sent[0].text, /έχει ήδη ειδοποιηθεί/); assert.ok(!/ξαναρωτάω/.test(w.st.sent[0].text));
+});
+test('η ερώτηση σιωπής στέλνει κουμπί με τον αριθμό της (ίδιο δευτερόλεπτο με το ping_at) και χωρά στα 64 bytes', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', user_name: 'Dinos', status: 'active', silence_min: 90, silence_sent: false, ping_at: null, hb_at: isoAgo(95), due_at: new Date(Date.now() + 3600000).toISOString(), lang: 'el', prof: 'boat', tz: 'Asia/Nicosia' }];
+  const w = world({ trips }); await go(w);
+  const ping = w.st.sent.find(x => x.chat_id === 99 && x.reply_markup); assert.ok(ping, w.st.lines.join('\n'));
+  const d = ping.reply_markup.inline_keyboard[0][0].callback_data; assert.match(d, /^ok:tr1:\d{10}$/); assert.ok(d.length <= 64);
+  const p = w.st.patches.find(x => x.b.ping_at); assert.equal(Math.floor(Date.parse(p.b.ping_at) / 1000), +d.split(':')[2]);
 });
 test('σφάλμα βάσης ΚΑΙ αποτυχία επιβεβαίωσης → στο log μένει το αρχικό σφάλμα (η βάση), όχι μόνο το δεύτερο', async () => {
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];

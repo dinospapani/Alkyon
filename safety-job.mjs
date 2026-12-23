@@ -265,7 +265,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   /* m-tg-retry: getUpdates με ΜΙΑ επανάληψη μετά από ~2″, μόνο για στιγμιαίο σφάλμα σύνδεσης ή 5xx που ήρθε γρήγορα (< 5″).
      Όχι μετά από timeout (θα έτρωγε τον χρόνο των βημάτων ασφαλείας), όχι για 4xx / 409 / 429 (ρύθμιση ή όριο: μετρά αμέσως).
      Ασφαλές: τίποτα δεν έχει επεξεργαστεί ακόμη και το offset είναι το ίδιο. */
-  const TG_RETRY_FAST_MS = 5000, TG_RETRY_MS = 8000;
+  /* το callback_data έχει όριο 64 bytes· αν δεν χωρά ο αριθμός της ερώτησης, μένει το παλιό σχήμα */
+  const okData = (id, iso) => { const d = 'ok:' + id + ':' + Math.floor(Date.parse(iso) / 1000); return d.length <= 64 ? d : 'ok:' + id; };
+  const TG_RETRY_FAST_MS = 5000, TG_RETRY_MS = 5000;
   const tgUpdates = async body => {
     const t0 = Date.now();
     try { return await tg('getUpdates', body); }
@@ -381,25 +383,31 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           last = u.update_id; continue;
         }
         if (cq && typeof cq.data === 'string' && cq.data.startsWith('ok:')) {
-          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id,ping_at,hb_at,last_at,created_at`);
+          /* m-tg-retry: το κουμπί γράφει ΠΟΙΑ ερώτηση απαντά: ok:<έξοδος>:<δευτερόλεπτο του ping_at>. Τα κουμπιά πριν από αυτή την έκδοση δεν έχουν το τρίτο μέρος. */
+          const [, tripId, pingS] = cq.data.split(':'), pingTs = /^\d{9,11}$/.test(pingS || '') ? +pingS : 0;
+          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(tripId)}&select=user_id,ping_at,hb_at,last_at,created_at,silence_sent`);
           const c = rows && rows[0] ? await contactOf(rows[0].user_id) : null;
           const chat = cq.message && cq.message.chat && cq.message.chat.id;
-          /* m-tg-retry: η απάντηση στο κουμπί είναι «όσο προλάβει» (το Telegram την απορρίπτει όταν το πάτημα είναι παλιό)· δεν κόβει ό,τι ακολουθεί */
+          /* η απάντηση στο κουμπί είναι «όσο προλάβει» (το Telegram την απορρίπτει όταν το πάτημα είναι παλιό)· δεν κόβει ό,τι ακολουθεί */
           const answer = text => tg('answerCallbackQuery', { callback_query_id: cq.id, text }).catch(e => { log0('Telegram answer: ' + e.message); });
           if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
-            /* m-tg-retry: γράφει μόνο όταν εκκρεμεί ερώτηση: ping_at, ή (αν το ping_at δεν πρόλαβε να γραφτεί) η ερώτηση στάλθηκε ΜΕΤΑ το τελευταίο σημάδι.
-               Έτσι το ίδιο πάτημα που ξαναπαίζει δεν ξαναγράφει hb_at (θα κρατούσε σβηστό τον έλεγχο σιωπής). */
-            const t0 = rows[0], hb = Date.parse(t0.hb_at || t0.last_at || t0.created_at || '') || 0, asked = (+(cq.message && cq.message.date) || 0) * 1000;
-            if (t0.ping_at || (asked && asked > hb)) {
-              await patch(cq.data.slice(3), { hb_at: new Date().toISOString(), ping_at: null });
+            /* Γράφει μόνο όταν το πάτημα απαντά στην ερώτηση που ΕΚΚΡΕΜΕΙ. Έτσι ένα πάτημα που ξαναπαίζει (ή παλιό κουμπί) δεν ξαναγράφει hb_at
+               και δεν σβήνει μια νεότερη ερώτηση (θα κρατούσε σβηστό τον έλεγχο σιωπής).
+               - κουμπί με αριθμό ερώτησης: πρέπει να είναι η τρέχουσα (ping_at)· αν το ping_at δεν πρόλαβε να γραφτεί, η ερώτηση να είναι μετά το τελευταίο σημάδι
+               - παλιό κουμπί χωρίς αριθμό: όπως πριν (εκκρεμεί ερώτηση), ή η ώρα του μηνύματος είναι μετά το τελευταίο σημάδι */
+            const t0 = rows[0], hb = Date.parse(t0.hb_at || t0.last_at || t0.created_at || '') || 0, cur = t0.ping_at ? Math.floor(Date.parse(t0.ping_at) / 1000) : 0;
+            const asked = pingTs ? pingTs * 1000 : (+(cq.message && cq.message.date) || 0) * 1000;
+            const stale = !!(pingTs && cur && pingTs !== cur);
+            if (!stale && (cur || (asked && asked > hb))) {
+              await patch(tripId, { hb_at: new Date().toISOString(), ping_at: null });
               await answer('Ευχαριστώ!');
-              await tg('sendMessage', { chat_id: chat, text: '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
+              await tg('sendMessage', { chat_id: chat, text: t0.silence_sent ? '✅ Καταγράφηκε ότι είσαι καλά. Η επαφή σου έχει ήδη ειδοποιηθεί: πάρε την τηλέφωνο να της το πεις.' : '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
               stats.ok++;
-            } else await answer('Δεν εκκρεμεί ερώτηση. Αν χαθεί το σήμα, θα σε ρωτήσω ξανά.');
+            } else await answer(stale ? 'Αυτή η ερώτηση έχει λήξει. Απάντησε στην πιο πρόσφατη ερώτηση.' : 'Δεν εκκρεμεί ερώτηση ασφαλείας για αυτή την έξοδο.');
           } else await answer('Η έξοδος δεν βρέθηκε.');
           last = u.update_id; continue;
         }
-        const m = u.message; if (!m || !m.text) { last = u.update_id; continue; }
+        const m = u.message; if (!m || !m.text || !m.chat || m.chat.id == null) { last = u.update_id; continue; }   /* m-tg-retry: χωρίς chat δεν υπάρχει σε ποιον να απαντήσουμε */
         const mm = m.text.match(/^\/start\s+([A-Za-z0-9]{6,32})/); if (!mm) { last = u.update_id; continue; }
         const name = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') || 'Επαφή';
         const byTg = await sb(`safety_contacts?tg_code=eq.${encodeURIComponent(mm[1])}&select=user_id`);
@@ -417,8 +425,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         await tg('sendMessage', { chat_id: m.chat.id, text: 'Ο σύνδεσμος δεν είναι έγκυρος. Ζήτα νέο από τον φίλο σου.' });
        } catch (e) {
          const st = +e.status || 0;
-         if (e.tg && st >= 400 && st < 500 && st !== 429) log0('Telegram update ' + u.update_id + ' προσπεράστηκε: ' + e.message);
-         else if (e instanceof TypeError || e instanceof RangeError) log('Telegram updates: update ' + u.update_id + ' προσπεράστηκε (' + e.message + ')');   /* απρόσμενη μορφή: μετρά ως σφάλμα, αλλά δεν κρατά πίσω τα επόμενα */
+         if (e.tg && (st === 400 || st === 403)) log0('Telegram update ' + u.update_id + ' προσπεράστηκε: ' + e.message);   /* 400 = παλιό / άκυρο για αυτό το update, 403 = ο χρήστης μπλόκαρε το bot */
          else { stopErr = e; break; }
        }
        last = u.update_id;
@@ -732,7 +739,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       const c = await contactOf(t.user_id);
       if (!c || c.self_chat_id == null || !TG) continue;
       try {
-        await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: 'ok:' + t.id }]] } });
+        await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: okData(t.id, nowIso) }]] } });
         await patch(t.id, { ping_at: nowIso }); stats.ping++;
       } catch (e) { log('Telegram ping: ' + e.message); }
     } else if (nowMs - Date.parse(t.ping_at) >= PING_WAIT_MIN * 60000) {
