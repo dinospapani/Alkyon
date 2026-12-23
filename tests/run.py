@@ -10565,6 +10565,43 @@ with sync_playwright() as p:
         check('m-tk-stock-c2a (%s %d): τεχνητό μοιρασμένο σε κουτιά (stock-b): φίλτρο «Σπίτι» δείχνει «×1/2»· το «Χωρίς κουτί» μετρά στο «Χωρίς θέση» (όχι νήματα / αγκίστρια)'%(_c2lg,_c2vw), r['part']=='×1/2' and 'Jig 40 Pink' in r['nopl'], r)
         check('m-tk-stock-c2a (%s %d): κανένα σημείο δεν γράφτηκε από ανάγνωση· χωρίς σφάλματα JS'%(_c2lg,_c2vw), r['recs'][1]==0 and not pg._errs, (r['recs'],pg._errs))
         c.close()
+    print('# m-tk-stock-c2b')
+    # m-tk-stock-c2b (Εξοπλισμός, Dinos 23/12 05:56 «Ναι», brief c2 v3 §c2b): «Για τη Βάρκα»· χωρίς 📌 ίδια οθόνη, ⋯ «Ετοιμασία», ενότητες, «Όλα» χωρίς τα «Θέλουν έλεγχο», «Φόρτωσα» με Αναίρεση
+    _c3TK=json.dumps([{'id':'L1','type':'lure','kind':'jig','name':'Owner 4/0','qty':3,'lowAt':-1,'boxId':'jig','box':'Jigging','_u':1},{'id':'R1','type':'rod','name':'Saltiga','_u':1},{'id':'M1','type':'reel','name':'Stella','_u':1},{'id':'S1','type':'set','name':'Καθετή','members':['R1','M1'],'_u':1},{'id':'R2','type':'rod','name':'Tenryu','_u':1}])
+    _c3ST=json.dumps([{'id':'g1','t':'bag','n':'Βαθιά','_u':1},{'id':'bb-g1-jig','t':'bb','bag':'g1','box':'jig','o':0,'_u':1}])
+    for _c3lg,_c3vw in (('el',390),('en',360)):
+        c=ctx(b,lang=_c3lg); c.add_init_script("if(!sessionStorage.__c3){sessionStorage.__c3=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%(json.dumps(_c3TK),json.dumps(_c3ST))); pg=page(c)
+        pg.set_viewport_size({'width':_c3vw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, P=AK.tkLoc, K=AK.tkPack;
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const open=async()=>{ document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700); return top(); };
+          let ev=0; window.addEventListener('alkyon:tkpack',()=>ev++);
+          o.zero=[/Βάρκα:|Boat:/.test((document.querySelector('.tkattn')||{}).textContent||''),AK.store.raw('stock').filter(x=>x.t==='want').length];
+          let s=await open(); o.first=[!!s.querySelector('.tkpgfirst'),!!s.querySelector('.tkpgfoot .btn')]; await shut();
+          P.set('bag','g1','pl-home'); P.set('tk','R1','pl-home'); P.set('tk','M1','pl-home');
+          K.want('pl-boat','bag','g1',true); K.want('pl-boat','tk','S1',true); K.want('pl-boat','tk','R2',true); K.free.add('pl-boat','Πάγος');
+          s=await open(); const H=[...s.querySelectorAll('.tkpgh')].map(x=>x.textContent);
+          o.secs=H; o.bring=[...s.querySelectorAll('.tkpgrow')].filter(x=>x.querySelector('.tkpgcb')&&!x.classList.contains('tkpgfree')).map(x=>x.querySelector('b').textContent);
+          o.chk=[...s.querySelectorAll('.tkpgrow')].filter(x=>x.querySelector('.tkpgacts')).map(x=>x.querySelector('b').textContent+'|'+x.querySelector('.tkpgacts').textContent);
+          const ld=()=>top().querySelector('.tkpgload'); o.load0=[ld().textContent,ld().disabled];
+          [...top().querySelectorAll('.tkpgfoot .btn')].find(x=>/^(Όλα|All)$/.test(x.textContent)).click(); await W(400); o.load1=ld().textContent;
+          o.small=[...top().querySelectorAll('.tkpg button, .tkpg select')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent);
+          ld().click(); await W(700); o.after=[P.of('bag','g1').pl,P.of('box','jig').pl,P.of('tk','R1').pl,P.of('tk','M1').pl,P.of('tk','R2').pl,(document.querySelector('.toast')||{}).textContent||''];
+          o.okSum=((top()&&top().querySelector('.tkpgok summary'))||{}).textContent||'';
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(600); } o.undo=[P.of('bag','g1').pl,P.of('tk','R1').pl];
+          const here=[...top().querySelectorAll('.tkpgacts button')].find(x=>/Είναι εδώ|It's here/.test(x.textContent)); here.click(); await W(700); o.here=P.of('tk','R2').pl;
+          const fc=top().querySelector('.tkpgfree .tkpgcb'); fc.click(); await W(400); o.free=[!!(top().querySelector('.tkpgfree.done')),JSON.stringify(AK.ls.get('alkyon-tk-packfree',null)||{}).includes('want-free-'),AK.store.raw('stock').filter(x=>x.t==='want'&&!x.deleted).length];
+          await shut(); await W(400); o.attn=(document.querySelector('.tkattn')||{}).textContent||''; o.ev=ev; o.api=Object.keys(K.missing('pl-boat')).sort().join(',');
+          return o; }""")
+        print('   ',_c3lg,_c3vw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c2b-%s-%d.png'%(_c3lg,_c3vw))
+        check('m-tk-stock-c2b (%s %d): χωρίς 📌 η κύρια οθόνη μένει ίδια· η «Ετοιμασία» δείχνει μόνο «Τι μένει…;» (χωρίς «Φόρτωσα»)'%(_c3lg,_c3vw), r['zero']==[False,0] and r['first']==[True,False], r)
+        check('m-tk-stock-c2b (%s %d): ενότητες «Να πάρεις» (τσάντα, σετ) και «Θέλουν έλεγχο» (καλάμι χωρίς θέση: «Είναι εδώ ✓» / «Αλλού…»)'%(_c3lg,_c3vw), any(('Να πάρεις' in t or 'To bring' in t) and '(2)' in t for t in r['secs']) and len(r['bring'])==2 and len(r['chk'])==1 and 'Tenryu' in r['chk'][0], r)
+        check('m-tk-stock-c2b (%s %d): «Φόρτωσα (0)» κλειστό· «Όλα» → «Φόρτωσα (2)» (τα «Θέλουν έλεγχο» δεν μπαίνουν)· στόχοι ≥44 px'%(_c3lg,_c3vw), r['load0'][1] and '(0)' in r['load0'][0] and '(2)' in r['load1'] and not r['small'], r)
+        check('m-tk-stock-c2b (%s %d): «Φόρτωσα» → τσάντα, κουτί της, καλάμι, μουλινέ στη Βάρκα· το Tenryu όχι· Αναίρεση στο μήνυμα → πίσω στο Σπίτι'%(_c3lg,_c3vw), r['after'][:5]==['pl-boat','pl-boat','pl-boat','pl-boat',None] and ('Αναίρεση' in r['after'][5] or 'Undo' in r['after'][5]) and r['undo']==['pl-home','pl-home'], r)
+        check('m-tk-stock-c2b (%s %d): «Είναι εδώ ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
+        check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «Βάρκα: n»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('Βάρκα:' in r['attn'] or 'Boat:' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

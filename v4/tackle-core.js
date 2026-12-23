@@ -402,6 +402,65 @@ function plDel(id){ if(isDefPl(id)) return false; return !!stGet(id)&&stDel(id);
 B.tkLoc={BIG:BIGT,map:locMap,of:locOf,set:function(k,ref,pl,own){ return k==='box'?locBox(ref,pl):[locPut(k,ref,pl,own)]; },clear:function(k,ref){ return [locDel(k,ref)]; },undo:locUndo,
   any:function(){ return locMap().any; },
   places:{list:plList,add:plAdd,rename:plRen,del:plDel,max:PLMAX,isDef:isDefPl,name:function(id){ var p=plList().filter(function(x){ return x.id===id; })[0]; return p?p.n:''; }}};
+/* m-tk-stock-c2b (Dinos 23/12 05:56 «Ναι», brief c2 v3 §c2b): «Για τη Βάρκα».
+   Ανάγκη = 📌 «Μένει στη Βάρκα» {t:'want', id:'want-<pl>-<bag|box|tk>-<ref>', pl, k, ref, min?} + σετ / κουτιά των τεχνικών + «Πάντα παίρνω» {t:'want', id:'want-free-<τυχαίο>', pl, txt}.
+   Κάθε γραμμή σε ΜΙΑ ενότητα: ok (εδώ, πρόσφατα) · bring (ξέρω πού είναι και είναι αλλού) · check (άγνωστη / παλιά / δύο τσάντες / σετ χωριστά / «Έλεγξε» του stock-b) · buy (δεν καλύπτεται από πουθενά).
+   Μόνο ανάγνωση: κανένα missing() δεν γράφει. «Φόρτωσα» = θέσεις του c2a (LWW) με Αναίρεση compare-and-set. */
+function wantId(pl,k,ref){ return 'want-'+pl+'-'+k+'-'+ref; }
+function wantsOf(pl){ return stAll().filter(function(x){ return x.t==='want'&&x.pl===pl; }); }
+function wantSet(pl,k,ref,on,min){ var id=wantId(pl,k,ref), cur=stGet(id);
+  if(!on){ return cur?stDel(id):true; }
+  var r=Object.assign({},cur||{},{id:id,t:'want',pl:String(pl),k:k,ref:String(ref)}); if(min>0) r.min=Math.round(min); else delete r.min; return stPut(r); }
+function freeAdd(pl,txt){ txt=cleanN(txt); if(!txt) return null; if(wantsOf(pl).some(function(x){ return x.k==='free'&&String(x.txt||'').toLowerCase()===txt.toLowerCase(); })) return null;
+  var r={id:'want-free-'+tok(),t:'want',pl:String(pl),k:'free',txt:txt,at:nowAt()}; return stPut(r)?r.id:null; }
+function lastTripEnd(){ var t=0; try{ (S().raw('trips')||[]).forEach(function(x){ if(x&&!x.deleted&&+x.endMs>t) t=+x.endMs; }); }catch(e){} return t; }
+function isOld(o,te){ if(!o||!o.pl||!o.at) return false; if(Date.now()-o.at>14*864e5) return true; return (o.pl==='pl-boat'||o.pl==='pl-car')&&te>o.at; }
+function lureBoxesOf(M){ var by={}; Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type!=='lure'||x.archived) return; var k=bxKey(x); if(k) (by[k]=by[k]||[]).push(x); }); return by; }
+function boxFitsT(L,techs){ if(!L||!L.length||!techs.length) return false; var n=L.filter(function(t){ var a=B.lureTech.of(t); return techs.some(function(x){ return a.indexOf(x)>=0; }); }).length; return n>0&&n*2>=L.length; }
+function setTechsOf(x){ return B.setTechs?B.setTechs(x):(Array.isArray(x.techs)?x.techs.slice():[]); }
+/* τεχνικές που έχουν έστω ένα σετ ή κουτί */
+function packTechs(){ var M=locMap(), have={}; Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type==='set'&&!x.archived) setTechsOf(x).forEach(function(t){ have[t]=1; }); });
+  var LB=lureBoxesOf(M); Object.keys(LB).forEach(function(k){ (B.lureTech.LIST||[]).forEach(function(T0){ if(boxFitsT(LB[k],[T0[0]])) have[T0[0]]=1; }); });
+  return (B.lureTech.LIST||[]).filter(function(T0){ return have[T0[0]]; }).map(function(T0){ return T0[0]; }); }
+/* ποσότητα τεχνητού ανά μέρος (κουτιά του stock-b + θέση του κουτιού)· '?' = άγνωστο μέρος, ή «Έλεγξε» */
+function qtyByPl(x,M){ var m={}, add=function(p,n){ m[p]=(m[p]||0)+n; };
+  var L=null; try{ L=B.tkStock&&B.tkStock.state(x); }catch(e){} if(L&&L.has){ Object.keys(L.box).forEach(function(k){ var n=L.box[k]; if(!(n>0)) return; if(k==='-'||L.chk&&L.chk[k]){ add('?',n); return; } var o=locOf('box',k,M); add(o.pl||'?',n); }); return m; }
+  var k=bxKey(x), n=Math.max(0,+x.qty||0); if(!n) return m; var o=k?locOf('box',k,M):{pl:null}; add(o.pl||'?',n); return m; }
+function nmOf(k,ref,M,LB){ if(k==='bag') return (M.bags[ref]&&M.bags[ref].n)||'—'; if(k==='box'){ var L=LB[ref]; return bxLabel(ref,L&&L[0]); } var x=M.tk[ref]; return x?(x.name||x.type):'—'; }
+function packMissing(pl,o){ o=o||{}; pl=pl||'pl-boat'; var M=locMap(), te=o.te!=null?o.te:lastTripEnd(), LB=lureBoxesOf(M), techs=(o.tech||[]).slice(), R={bring:[],check:[],buy:[],ok:[],free:[],pl:pl}, seen={}, ws=wantsOf(pl);
+  var need=[]; function push(k,ref,src,w){ var key=k+':'+ref; if(seen[key]) return; seen[key]=1; need.push({k:k,ref:String(ref),src:src,w:w}); }
+  ws.forEach(function(w){ if(w.k==='free') R.free.push({id:w.id,txt:w.txt}); else if(w.k==='bag'?M.bags[w.ref]:w.k==='box'?(LB[w.ref]||bagsOfBox(M,w.ref).length||M.L['box:'+w.ref]):M.tk[w.ref]) push(w.k,w.ref,'pin',w); });
+  if(techs.length){ Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type==='set'&&!x.archived&&setTechsOf(x).some(function(t){ return techs.indexOf(t)>=0; })) push('tk',id,'tech'); });
+    Object.keys(LB).forEach(function(k){ if(boxFitsT(LB[k],techs)) push('box',k,'tech'); }); }
+  /* τσάντα και κουτιά της μετρούν μία φορά: κουτί που ακολουθεί τσάντα της λίστας παραλείπεται */
+  var bagNeed={}; need.forEach(function(n){ if(n.k==='bag') bagNeed[n.ref]=1; });
+  need.forEach(function(n){ var it=n.k==='tk'?M.tk[n.ref]:null, nm=nmOf(n.k,n.ref,M,LB), e={k:n.k,ref:n.ref,n:nm,src:n.src};
+    if(it&&it.archived){ e.why='arch'; R.buy.push(e); return; }
+    /* αναλώσιμο τεχνητό με ελάχιστο: ποσότητα ανά μέρος */
+    if(it&&it.type==='lure'&&n.w&&n.w.min>0){ var q=qtyByPl(it,M), here=q[pl]||0, unk=q['?']||0, need0=n.w.min; e.min=need0; e.here=here;
+      if(here>=need0){ R.ok.push(e); return; }
+      var short=need0-here, from=Object.keys(q).filter(function(p){ return p!==pl&&p!=='?'&&q[p]>0; }).sort(function(a,b){ return q[b]-q[a]; }), else0=from.reduce(function(s,p){ return s+q[p]; },0), take=Math.min(short,else0), rest=short-take;
+      if(take>0){ e.take=take; e.from=from[0]; }
+      if(rest>0&&unk>0){ e.why='qty'; e.unk=unk; R.check.push(e); return; }
+      if(rest>0){ e.buyN=rest; e.why='short'; R.buy.push(e); } else R.bring.push(e); return; } /* μία γραμμή, μία ενότητα: «πάρε 4 · αγόρασε 3» είναι αγορά */
+    if(n.k==='box'){ var L=LB[n.ref]||[]; if(!L.length&&!bagsOfBox(M,n.ref).length&&n.src==='pin'){ e.why='empty'; R.buy.push(e); return; } }
+    var lo=it&&it.type==='lure'?(bxKey(it)?locOf('box',bxKey(it),M):{pl:null,why:'none'}):locOf(n.k,n.ref,M); e.o=lo; /* τεχνητό: η θέση του κουτιού του */
+    if(n.k==='box'&&lo.why==='bag'&&bagNeed[lo.bag]) return;
+    if(n.k==='box'&&lo.why==='bag'&&(lo.bags||[]).some(function(b){ return bagNeed[b]; })) return;
+    if(lo.why==='two'){ e.why='two'; R.check.push(e); return; }
+    if(lo.why==='split'){ e.why='split'; R.check.push(e); return; }
+    if(!lo.pl){ e.why='unk'; R.check.push(e); return; }
+    if(isOld(lo,te)){ e.why='old'; R.check.push(e); return; }
+    if(it&&it.type==='lure'){ var L2=null; try{ L2=B.tkStock&&B.tkStock.state(it); }catch(z){} if(L2&&L2.chk&&Object.keys(L2.chk).length){ e.why='cnt'; R.check.push(e); return; } }
+    if(lo.pl===pl) R.ok.push(e); else { e.from=lo.pl; R.bring.push(e); } });
+  return R; }
+/* «Φόρτωσα»: μόνο γραμμές bring χωρίς ποσότητα (τσάντα / κουτί / μεγάλο κομμάτι / σετ = καλάμι + μουλινέ) */
+function packLoad(list,pl){ var M=locMap(), out=[]; (list||[]).forEach(function(e){ if(e.take!=null||e.k==='free') return; /* ποσότητα: με «Μετακίνηση», όχι με «Φόρτωσα» */
+    if(e.k==='tk'){ var x=M.tk[e.ref]; if(x&&x.type==='set'){ (x.members||[]).forEach(function(id){ var y=M.tk[id]; if(y&&BIGT[y.type]) out.push(locPut('tk',id,pl)); }); return; } out.push(locPut('tk',e.ref,pl)); return; }
+    if(e.k==='box'){ out=out.concat(locBox(e.ref,pl,locMap())); return; }
+    out.push(locPut(e.k,e.ref,pl)); });
+  return out; }
+B.tkPack={missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }}};
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
    e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */
