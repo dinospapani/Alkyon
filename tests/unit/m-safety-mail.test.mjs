@@ -96,3 +96,16 @@ test('έλεγχος κανόνα 18: το αίτημα έχει δικό του
   await assert.rejects(() => s({ to: 'a@b..c', subject: 's', text: 't' }), /άκυρη/);
   let n = 0; const ok = resendMail(async () => { n++; return res({}); }, KEY); await ok({ to: 'first.last+tag@mail.example.co.uk', subject: 's', text: 't' }); assert.equal(n, 1);
 });
+
+const BOTH = { user_id: 'u1', tg_chat_id: 42, email: 'wife@example.com' };
+test('Ε1.7: «Δεν γύρισε» με Telegram ΚΑΙ email → και τα δύο κανάλια', async () => {
+  const w = db([trip(20)], { contact: BOTH }); await go(w, { env: ENVM });
+  assert.equal(w.st.tg.filter(x => x.chat_id === 42).length, 1); assert.equal(w.st.mail.length, 1); assert.equal(w.st.rows[0].status, 'alerted');
+});
+test('Ε1.7: «ξεκίνησε» με Telegram που δουλεύει → μόνο Telegram· αν το Telegram αποτύχει → email· χωρίς Telegram → email', async () => {
+  const start = () => trip(-120, { start_sent: false });
+  const a = db([start()], { contact: BOTH }); await go(a, { env: ENVM });
+  assert.equal(a.st.tg.filter(x => x.chat_id === 42).length, 1); assert.equal(a.st.mail.length, 0);
+  const b = db([start()], { contact: BOTH, tgFail: true }); await go(b, { env: ENVM }); assert.equal(b.st.mail.length, 1);
+  const c = db([start()], { contact: MAILC }); await go(c, { env: ENVM }); assert.equal(c.st.mail.length, 1);
+});
