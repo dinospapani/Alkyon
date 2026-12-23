@@ -208,7 +208,7 @@ test('23 · (b) σχέδιο για αύριο με τεχνική κερδίζ�
 
 test('24 · (b) έξοδος: techs αν δεν είναι άδειο, αλλιώς tech· ως 14 ημέρες· χειροκίνητη και έξοδος ακτής δεν μετρούν για τη Βάρκα', () => {
   const a = phone(new FakeServer()); techSets(a); const now = Date.now();
-  tripL(a, now - 20 * D, now - 20 * D + H, 'boat', { tech: 'squid' }); assert.equal(a.K.techAuto('pl-boat').src, '', '20 ημέρες: όχι');
+  tripL(a, now - 15 * D, now - 15 * D + H, 'boat', { tech: 'squid' }); assert.equal(a.K.techAuto('pl-boat').src, '', '15 ημέρες: όχι');
   tripL(a, now - 2 * D, now - 2 * D + H, 'boat', { tech: 'vert', techs: [] }); assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['vert']);
   tripL(a, now - D, now - D + H, 'shore', { tech: 'squid' }); assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['vert'], 'ακτή όχι για Βάρκα');
   assert.deepEqual(J(a.K.techAuto('pl-car').techs), ['squid'], 'για άλλο μέρος ο πιο πρόσφατος');
@@ -220,4 +220,19 @@ test('25 · (b) μόνο τεχνικές με σετ ή κουτί, έως 2· 
   tripL(a, now - 3 * H, now - H, 'boat', { tech: 'bottom', techs: ['bottom', 'troll', 'squid', 'vert'] });
   assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['squid', 'vert']);
   assert.equal(a.K.lastTrip('pl-boat').sid, 'trip-' + (now - 3 * H));
+});
+
+test('26 · (b, ψαράς P2) ενεργή έξοδος: πηγή η τρέχουσα έξοδος, όχι η προηγούμενη', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  tripL(a, now - 2 * D, now - 2 * D + H, 'boat', { tech: 'vert' });
+  a.B.trip = { active: () => true, state: () => ({ active: true, prof: 'boat', lure: { tech: 'squid' } }) };
+  const A = a.K.techAuto('pl-boat'); assert.equal(A.src, 'now'); assert.deepEqual(J(A.techs), ['squid']);
+});
+
+test('27 · (b, agent P2) σημερινό σχέδιο χωρίς τεχνική δεν κρύβει το αυριανό με τεχνική· plansNow = όλα τα ενεργά', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  plans(a, [{ date: ymd(now), prof: 'boat', dep: now + H, gear: {} }, { date: ymd(now + D), prof: 'boat', dep: now + D, gear: { tech: 'vert' } }]);
+  const A = a.K.techAuto('pl-boat'); assert.equal(A.src, 'plan'); assert.equal(A.day, 1); assert.deepEqual(J(A.techs), ['vert']);
+  assert.deepEqual(J(a.K.plansNow('pl-boat')), [ymd(now), ymd(now + D)]);
+  plans(a, [{ date: ymd(now), prof: 'shore', dep: now + H, gear: { tech: 'squid' } }]); assert.equal(a.K.techAuto('pl-boat').src, '', 'σχέδιο ακτής όχι για Βάρκα');
 });

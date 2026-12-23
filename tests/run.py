@@ -10762,6 +10762,16 @@ with sync_playwright() as p:
           S.save('trips',{sid:'trip-t',date:'x',startMs:now-3*36e5,endMs:now-36e5,prof:'boat',lure:{tech:'vert'}}); await W(300); o.e=await open();
           [...top().querySelectorAll('.tkpgtc .chip')].find(x=>/Καλαμάρι|Squid/.test(x.textContent)).click(); await W(500); top().querySelector('.tkpgauto').click(); await W(500); o.f=[[...top().querySelectorAll('.tkpgtc .chip')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.replace('✓ ','')).join('+'),(top().querySelector('.tkpgsrc')||{}).textContent||'']; await shut();
           localStorage.setItem('alkyon-tk-packtech',JSON.stringify(['squid'])); o.g=await open(); await shut(); o.v=(JSON.parse(localStorage.getItem('alkyon-tk-packtech'))||{}).v;
+          /* Σχέδιο: σημερινό με τεχνική → αυτόματα· δική σου επιλογή δεν χάνεται όταν το σημερινό ξεκινήσει και μείνει το αυριανό που υπήρχε ήδη (agent P1)· νέο σχέδιο άλλης μέρας → αυτόματα */
+          const ymd=ms=>{ const x=new Date(ms); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+          const setPl=a=>{ localStorage.setItem('alkyon-v4-plans',JSON.stringify(a)); AK.emit&&AK.emit('store','alkyon-v4-plans'); };
+          localStorage.removeItem('alkyon-tk-packtech'); const pT={date:ymd(now),id:'',name:'',lat:34.7,lon:33,prof:'boat',dep:now+2*36e5,gear:{tech:'squid'}}, pM={date:ymd(now+D),id:'',name:'',lat:34.7,lon:33,prof:'boat',dep:now+D,gear:{tech:'vert'}};
+          setPl([pT,pM]); o.h=await open(); [...top().querySelectorAll('.tkpgtc .chip')].find(x=>/Καθετή|Vertical/.test(x.textContent)).click(); await W(400); await shut();
+          setPl([Object.assign({},pT,{st:'started'}),pM]); o.i=await open(); await shut();
+          setPl([pM]); localStorage.removeItem('alkyon-tk-packtech'); o.j0=await open(); [...top().querySelectorAll('.tkpgtc .chip')].find(x=>/Καλαμάρι|Squid/.test(x.textContent)).click(); await W(400); await shut();
+          setPl([pT,pM]); o.j=await open(); await shut();
+          /* σήμα της κάρτας = νούμερο του φύλλου */
+          K.want('pl-boat','tk','S1',true); localStorage.removeItem('alkyon-tk-packtech'); const pc=(AK.tkAttn()||{}).pack; AK.tkPack.open({pl:'pl-boat'}); await W(700); const n=top().querySelectorAll('.tkpgrow:not(.tkpgfree)').length; o.k=[pc,n,K.missing('pl-boat',{tech:['squid']}).bring.length+K.missing('pl-boat',{tech:['squid']}).check.length+K.missing('pl-boat',{tech:['squid']}).buy.length]; await shut();
           return o; }""")
         print('   ',_ublg,_ubvw,json.dumps(r,ensure_ascii=False))
         pg.screenshot(path='/tmp/m-tk-stock-c2d-b-%s-%d.png'%(_ublg,_ubvw))
@@ -10769,6 +10779,8 @@ with sync_playwright() as p:
         check('m-tk-stock-c2d-b (%s %d): πάτημα σε chip → «Δική σου επιλογή · ↺ Αυτόματα»· μένει μετά το κλείσιμο· παλιά έξοδος που συγχρονίστηκε αργά δεν την ακυρώνει'%(_ublg,_ubvw), r['b'][0]==2 and re.search('Δική σου επιλογή|Your pick',r['b'][1]) and r['b'][2] and re.search('Δική σου|Your pick',r['c'][1]) and re.search('\\+',r['c'][0]) and re.search('Δική σου|Your pick',r['d'][1]), r)
         check('m-tk-stock-c2d-b (%s %d): νέα έξοδος (σήμερα, Καθετή) → πάλι αυτόματα «Από τη σημερινή έξοδο»· ↺ μετά από δική σου → αυτόματα'%(_ublg,_ubvw), re.search('Καθετή|Vertical',r['e'][0]) and '+' not in r['e'][0] and re.search('σημερινή|today',r['e'][1]) and re.search('Καθετή|Vertical',r['f'][0]) and '+' not in r['f'][0] and re.search('σημερινή|today',r['f'][1]), r)
         check('m-tk-stock-c2d-b (%s %d): παλιός πίνακας στο κινητό → «Δική σου επιλογή» ως την επόμενη έξοδο, νέα μορφή v2· χωρίς σφάλματα JS'%(_ublg,_ubvw), re.search('Καλαμάρι|Squid',r['g'][0]) and re.search('Δική σου|Your pick',r['g'][1]) and r['v']==2 and not pg._errs, (r,pg._errs))
+        check('m-tk-stock-c2d-b (%s %d): Σχέδιο για σήμερα → «Από το Σχέδιο για σήμερα»· δική σου μένει όταν ξεκινήσει το σημερινό (το αυριανό υπήρχε)· νέο σχέδιο άλλης μέρας → πάλι αυτόματα'%(_ublg,_ubvw), re.search('Καλαμάρι|Squid',r['h'][0]) and re.search('Σχέδιο για σήμερα|today’s plan',r['h'][1]) and re.search('Δική σου|Your pick',r['i'][1]) and re.search('Σχέδιο για αύριο|tomorrow’s plan',r['j0'][1]) and re.search('Σχέδιο για σήμερα|today’s plan',r['j'][1]), r)
+        check('m-tk-stock-c2d-b (%s %d): το σήμα της κάρτας δείχνει το ίδιο νούμερο με το φύλλο (αυτόματες τεχνικές)'%(_ublg,_ubvw), r['k'][0]==r['k'][1]==r['k'][2] and r['k'][0]>0, r)
         c.close()
     b.close()
 

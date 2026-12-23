@@ -550,17 +550,19 @@ function unloadDo(rows,mode,destOf){ var out=[], changed=0, moved={}; rows=(rows
    Μόνο τεχνικές με σετ ή κουτί, έως 2. Μόνο ανάγνωση. */
 var TA_DAYS=14;
 function dstr(ms){ var d=new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
-function techOk(a,have){ var H={}; (have||packTechs()).forEach(function(k){ H[k]=1; }); return (Array.isArray(a)?a:[]).filter(function(k,i,x){ return typeof k==='string'&&H[k]&&x.indexOf(k)===i; }).slice(0,2); }
+function techOk(a,have){ var H={}; (have||packTechs()).forEach(function(k){ H[k]=1; }); return (Array.isArray(a)?a:[]).filter(function(k,i,x){ return typeof k==='string'&&k!=='bottom'&&H[k]&&x.indexOf(k)===i; }).slice(0,2); }
 /* σχέδιο σε ισχύ για σήμερα ή αύριο (με ή χωρίς τεχνική) */
-function planNow(pl){ if(!B.plans||!B.plans.get) return null; var now=Date.now(), out=null;
-  [dstr(now),dstr(now+864e5)].some(function(d,i){ var p=null; try{ p=B.plans.get(d); }catch(e){} if(!p||p.st==='started'||p.st==='cancelled'||p.st==='expired') return false;
-    if(p.dep&&now>+p.dep) return false; if(pl==='pl-boat'&&p.prof&&p.prof!=='boat') return false; out={p:p,date:d,day:i}; return true; }); return out; }
+function plansNow(pl){ if(!B.plans||!B.plans.get) return []; var now=Date.now(), out=[];
+  [dstr(now),dstr(now+864e5)].forEach(function(d,i){ var p=null; try{ p=B.plans.get(d); }catch(e){} if(!p||p.st==='started'||p.st==='cancelled'||p.st==='expired') return;
+    if(p.dep&&now>+p.dep) return; if(pl==='pl-boat'&&p.prof&&p.prof!=='boat') return; out.push({p:p,date:d,day:i}); }); return out; } /* έξοδοι / σχέδια χωρίς prof = βάρκα, όπως στο plan.js */
+function planNow(pl){ return plansNow(pl)[0]||null; }
 function lastTrip(pl){ var t=null; tripList().forEach(function(x){ if(pl==='pl-boat'&&x.prof&&x.prof!=='boat') return; if(!t||+x.endMs>+t.endMs) t=x; }); return t?{sid:String(t.sid),end:+t.endMs,t:t}:null; }
-function techAuto(pl){ pl=pl||'pl-boat'; var have=packTechs(), P=planNow(pl);
-  if(P&&P.p.gear){ var g=P.p.gear, a=techOk(Array.isArray(g.techs)&&g.techs.length?g.techs:(g.tech?[g.tech]:[]),have); if(a.length) return {techs:a,src:'plan',date:P.date,day:P.day}; }
+function techAuto(pl){ pl=pl||'pl-boat'; var have=packTechs();
+  try{ var ST=B.trip&&B.trip.state?B.trip.state():null; if(ST&&ST.active&&ST.lure&&!(pl==='pl-boat'&&ST.prof&&ST.prof!=='boat')){ var c=techOk(Array.isArray(ST.lure.techs)&&ST.lure.techs.length?ST.lure.techs:(ST.lure.tech?[ST.lure.tech]:[]),have); if(c.length) return {techs:c,src:'now'}; } }catch(e){} /* ψαράς P2: στη θάλασσα, η τρέχουσα έξοδος */
+  var PS=plansNow(pl); for(var i=0;i<PS.length;i++){ var g=PS[i].p.gear; if(!g) continue; var a=techOk(Array.isArray(g.techs)&&g.techs.length?g.techs:(g.tech?[g.tech]:[]),have); if(a.length) return {techs:a,src:'plan',date:PS[i].date,day:PS[i].day}; } /* agent P2: σημερινό σχέδιο χωρίς τεχνική δεν κρύβει το αυριανό */
   var L=lastTrip(pl), t=L&&L.t; if(t&&t.lure&&Date.now()-(+t.endMs)<=TA_DAYS*864e5){ var lu=t.lure, b=techOk(Array.isArray(lu.techs)&&lu.techs.length?lu.techs:(lu.tech?[lu.tech]:[]),have); if(b.length) return {techs:b,src:'trip',at:+t.endMs,sid:String(t.sid)}; }
   return {techs:[],src:''}; }
-B.tkPack={techAuto:techAuto,lastTrip:function(pl){ var L=lastTrip(pl); return L?{sid:L.sid,end:L.end}:null; },planNow:function(pl){ var P=planNow(pl); return P?{date:P.date,day:P.day}:null; },unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }},
+B.tkPack={techAuto:techAuto,lastTrip:function(pl){ var L=lastTrip(pl); return L?{sid:L.sid,end:L.end}:null; },planNow:function(pl){ var P=planNow(pl); return P?{date:P.date,day:P.day}:null; },plansNow:function(pl){ return plansNow(pl).map(function(x){ return x.date; }); },unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }},
   /* c2d-a: πόσα έχει ένα αναλώσιμο σε ένα μέρος (για την προεπιλογή του «τουλάχιστον») */ hereOf:function(it,pl){ try{ var q=qtyByPl(it,locMap(),lastTripEnd()); return Math.max(0,q[pl]||0); }catch(e){ return 0; } }};
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
