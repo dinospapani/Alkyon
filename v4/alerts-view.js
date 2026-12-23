@@ -377,7 +377,7 @@ function draw(){
     /* m-notif-ux3: οι ομάδες. Σειρά από τον έλεγχο (ψαράς, σχεδίαση): τοποθεσίες → γενικά όρια → καλή μέρα → στη θάλασσα → αλλαγές καιρού → ψάρια → κοινότητα → ησυχία. */
   /* m-notif-ux3: ο γενικός διακόπτης είναι έξω από τις γραμμές· αν η σελίδα δεν ξαναχτίστηκε μόνη της, την ξαναχτίζω για να δείξουν οι γραμμές τη νέα κατάσταση */
   on.addEventListener('change',function(){ var was=!!n.on, k=0, iv=setInterval(function(){ if(++k>30||!page.isConnected){ clearInterval(iv); return; } if(!!nt().on!==was){ clearInterval(iv); draw(); } },300); });
-  var dimC=n.on?'':' dim', sub=function(cls,title,kids){ kids=kids.filter(Boolean); return kids.length?h('div',{class:'alin '+cls+dimC},title?h('h2',{text:title}):'',kids):null; },
+  var dimC=n.on?'':' dim', sub=function(cls,title,kids){ kids=kids.filter(Boolean); return kids.length?h('div',{class:'alin card '+cls+dimC},title?h('h2',{text:title}):'',kids):null; },
     lbl=function(el){ return el&&el.closest?el.closest('label'):null; }, offH=function(){ return {t:[T('Κλειστές: άνοιξε τις ειδοποιήσεις επάνω','Off: turn alerts on above')]}; },
     gdSet=sub('algd',T('Πότε και με ποιον δείκτη','When and at what index'),[moL,lbl(thr)]), wxSet=sub('alwx',T('Πίεση και νερό','Pressure and water'),[lbl(pr),lbl(tu),lbl(s2d),frL]), quSet=sub('alqu','',[quL]);
   var hPl=function(){ if(!nt().on) return offH(); var a=places(), on=a.filter(function(p){ return p.watch!==false; }), ow=on.filter(function(p){ return !!plLim(p); }).length, t=[on.length===1?T('1 ανοιχτή','1 on'):on.length+T(' ανοιχτές',' on')]; if(ow) t.push(ow===1?T('1 με δικά της όρια','1 with custom limits'):ow+T(' με δικά τους όρια',' with custom limits')); return {t:t}; },
