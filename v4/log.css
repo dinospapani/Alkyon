@@ -1280,3 +1280,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tktakev{min-width:32px;text-align:center;font-size:1.1em}.tktakerow{min-height:56px}
 .tkcntrow{min-height:56px}.tkcntin{width:72px;min-height:44px;text-align:center;flex:none}
 .tkpgtx{cursor:pointer}.tkpgcnt{margin:8px 0 4px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px}
+.tkpglb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;cursor:pointer}.tkpglb .tkatx{flex:1;min-width:0}

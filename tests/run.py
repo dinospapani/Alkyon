@@ -10716,15 +10716,32 @@ with sync_playwright() as p:
           await shut();
           /* φόρμα: σε δύο μέρη η Ποσότητα κλειδώνει */
           SK.moveMany(G('H2'),[['pl:pl-boat','pl:pl-home',3]]); AK.tackleEdit('H2'); await W(800); const hq=top().querySelector('.tkqhint'); o.lock=[hq?hq.textContent:'',!!top().querySelector('input[readonly]')]; await shut();
+          /* φόρμα με ένα μέρος (Βάρκα 15) → Ποσότητα 12 μετρά στη Βάρκα */
+          AK.tackleEdit('H1'); await W(800); const fq=[...top().querySelectorAll('input[type=number]')].find(x=>x.value==='15'); if(fq){ fq.value='12'; fq.dispatchEvent(new Event('input',{bubbles:true})); }
+          [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); o.one=[!!fq,BX('H1')['pl:pl-boat'],BX('H1')['-']||0,G('H1').qty]; await shut();
+          /* −1 και Αναίρεση στο ίδιο μέρος */
+          AK.tkLostOne(G('H1')); await W(500); o.lost=[BX('H1')['pl:pl-boat'],toast()]; const ul=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ul){ ul.click(); await W(500); } o.lost.push(BX('H1')['pl:pl-boat'],BX('H1')['-']||0);
+          /* 📌: προεπιλογή «τουλάχιστον» = όσα είναι εκεί ως 10 · 1 όταν εκεί δεν υπάρχει κανένα */
+          K.want('pl-boat','tk','H1',false); K.want('pl-boat','tk','H2',false);
+          document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700); (top().querySelector('.tkpgedit')||top().querySelector('.tkpgfirst .btn')).click(); await W(700);
+          const cb=re=>[...top().querySelectorAll('.tkpgcb')].find(x=>re.test(x.getAttribute('aria-label')));
+          cb(/Owner/).click(); await W(400); cb(/Gamakatsu/).click(); await W(400); o.def=[(K.wantOf('pl-boat','tk','H1')||{}).min,(K.wantOf('pl-boat','tk','H2')||{}).min,SK.plQty(G('H2')).by['pl-boat']||0]; await shut();
+          /* «Πήρα» με αλλαγή από άλλο κινητό στο μεταξύ: «Η λίστα άλλαξε», κανένα γεγονός */
+          K.want('pl-boat','tk','H2',true,10); document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700);
+          const rr=rw(/Gamakatsu/), tb=rr&&[...rr.querySelectorAll('button')].find(x=>/✓/.test(x.textContent)); const hm=SK.plQty(G('H2')).by['pl-home']; SK.moveMany(G('H2'),[['pl:pl-home','pl:pl-car',hm]]); const n0=S.raw('stock').length;
+          if(tb){ tb.click(); await W(600); } o.chg=[!!tb,toast(),S.raw('stock').length-n0]; await shut();
           return o; }""")
         print('   ',_udlg,_udvw,json.dumps(r,ensure_ascii=False))
         pg.screenshot(path='/tmp/m-tk-stock-c2d-%s-%d.png'%(_udlg,_udvw))
         check('m-tk-stock-c2d (%s %d): κάρτα αγκιστριού χωρίς μέρος → «Πού είναι τα 15;» με «Όλα στη Βάρκα / στο Σπίτι / Σε πολλά μέρη…» (≥44 px)· «Όλα στη Βάρκα» = 15 στη Βάρκα με Αναίρεση'%(_udlg,_udvw), re.search(r'(Πού είναι τα|Where are the) 15',r['ask'][0]) and len(r['ask'][1])==3 and re.search('(Σε πολλά μέρη|Split across places)',r['ask'][1][2]) and r['ask'][2]==0 and r['all'][0]==15 and re.search('Αναίρεση|Undo',r['all'][1]) and r['undo']==0 and re.search(r'(Πού είναι τα|Where are the) 15',r['ask2']), r)
-        check('m-tk-stock-c2d (%s %d): Ετοιμασία: «Βάρκα 4/10 · Πάρε 6 από το Σπίτι» με ένα κουμπί «Πήρα 6 ✓»· χωρίς μέρος → «15 δεν ξέρεις πού είναι» με «Τα 15 είναι στη Βάρκα ✓» / «📍 Αλλού ›»· γραμμή «Μέτρησα …»· στόχοι ≥44 px'%(_udlg,_udvw), re.search(r'4/10',r['r2'][0]) and re.search(r'6 (από το Σπίτι|from home)',r['r2'][0]) and r['r2'][1]==[('Πήρα 6 ✓' if _udlg=='el' else 'Got 6 ✓')] and re.search(r'15 (δεν ξέρεις πού είναι|location unknown)',r['r1'][0]) and len(r['r1'][1])==2 and re.search(r'15 (είναι|are) ',r['r1'][1][0]) and r['cntRow'] and r['small']==0, r)
+        check('m-tk-stock-c2d (%s %d): Ετοιμασία: «Βάρκα: 4 από 10 · Πάρε 6 από το Σπίτι» με ένα κουμπί «Πήρα 6 ✓»· χωρίς μέρος → «15 δεν ξέρεις πού είναι» με «Τα 15 είναι στη Βάρκα ✓» / «📍 Αλλού ›»· γραμμή «Μέτρησα …»· στόχοι ≥44 px'%(_udlg,_udvw), re.search(r'(Βάρκα: 4 από 10|Boat: 4 of 10)',r['r2'][0]) and re.search(r'6 (από το Σπίτι|from home)',r['r2'][0]) and r['r2'][1]==[('Πήρα 6 ✓' if _udlg=='el' else 'Got 6 ✓')] and re.search(r'15 (δεν ξέρεις πού είναι|location unknown)',r['r1'][0]) and len(r['r1'][1])==2 and re.search(r'15 (είναι|are) ',r['r1'][1][0]) and r['cntRow'] and r['small']==0, r)
         check('m-tk-stock-c2d (%s %d): «Πήρα 6 ✓» → Σπίτι 4 / Βάρκα 10 με Αναίρεση· «Τα 15 είναι στη Βάρκα ✓» → 15 στη Βάρκα από το «χωρίς μέρος»'%(_udlg,_udvw), r['took'][:2]==[4,10] and re.search('Αναίρεση|Undo',r['took'][2]) and r['none']==[15,0], r)
         check('m-tk-stock-c2d (%s %d): «Μέτρησα τη Βάρκα»: 2 πεδία (10, 15)· 8 → Βάρκα 8 με Αναίρεση'%(_udlg,_udvw), r['cnt'][0]==2 and sorted(r['cnt'][1].split(','))==['10','15'] and r['cnt'][2]==8 and re.search('Αναίρεση|Undo',r['cnt'][3]), r)
         check('m-tk-stock-c2d (%s %d): 📌: «Αναλώσιμα · πόσα τουλάχιστον» με υποομάδα «Αγκίστρια» και − / + ≥44 px'%(_udlg,_udvw), re.search('(Αναλώσιμα · πόσα τουλάχιστον|Consumables · minimum)',r['pin'][0]) and re.search('Αγκίστρια|Hooks',r['pin'][1]) and r['pin'][2]==2 and r['pin'][3]==0, r)
         check('m-tk-stock-c2d (%s %d): φόρμα: αγκίστρι σε δύο μέρη → η Ποσότητα κλειδώνει με «ανά μέρος»· χωρίς σφάλματα JS'%(_udlg,_udvw), re.search('μέρη|places',r['lock'][0]) and r['lock'][1] and not pg._errs, (r['lock'],pg._errs))
+        check('m-tk-stock-c2d (%s %d): φόρμα με ένα μέρος: Ποσότητα 15 → 12 μετρά στη Βάρκα· −1 και Αναίρεση στο ίδιο μέρος (Βάρκα 11 → 12, «Χωρίς μέρος» 0)'%(_udlg,_udvw), r['one']==[True,12,0,12] and r['lost'][0]==11 and re.search('Βάρκα|Boat',r['lost'][1]) and r['lost'][2:]==[12,0], r)
+        check('m-tk-stock-c2d (%s %d): 📌 προεπιλογή: Βάρκα 0 → 1· Βάρκα 7 → 7 (όσα είναι εκεί, ως 10)'%(_udlg,_udvw), r['def'][0]==min(10,12) and r['def'][1]==min(10,r['def'][2]) and r['def'][1]>=1, r)
+        check('m-tk-stock-c2d (%s %d): «Πήρα 6 ✓» μετά από αλλαγή αλλού → «Η λίστα άλλαξε», καμία εγγραφή'%(_udlg,_udvw), r['chg'][0] and re.search('λίστα άλλαξε|list changed',r['chg'][1]) and r['chg'][2]==0, r)
         c.close()
     b.close()
 

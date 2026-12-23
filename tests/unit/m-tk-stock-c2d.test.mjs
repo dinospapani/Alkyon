@@ -100,7 +100,7 @@ test('11 · μέρος που σβήστηκε / άγνωστο: μετρά «χ
   const a = phone(new FakeServer()), id = hook(a, 5), pl = a.P.places.add('Αποθήκη');
   a.S.moveMany(it(a, id), [['-', 'pl:' + pl, 5]]); a.K.want('pl-boat', 'tk', id, true, 5);
   assert.equal(M(a).bring[0].take, 5);
-  assert.equal(a.S.plHolders(pl).length, 1); a.store.save('stock', Object.assign({}, a.recs('stock').find(x => x.id === pl), {})); a.P.places.del(pl);
+  assert.equal(a.S.plHolders(pl).length, 1); a.P.places.del(pl);
   let R = M(a); assert.equal(R.check[0].why, 'plUnk'); assert.equal(R.check[0].unk, 5);
   a.S.moveMany(it(a, id), [['pl:' + pl, PB, 5]]); R = M(a); assert.equal(R.ok.length, 1); assert.equal(box(a, id)['pl:' + pl], 0);
 });
@@ -109,11 +109,11 @@ test('12 · αλλαγή τύπου: τεχνητό με κλειδί μέρου
   const a = phone(new FakeServer()), id = hook(a, 5);
   a.S.moveMany(it(a, id), [['-', PB, 5]]);
   a.store.save('tackle', Object.assign({}, it(a, id), { type: 'lure', boxId: 'jig' })); a.K.want('pl-boat', 'tk', id, true, 3);
-  const R = M(a); assert.ok(!R.bring.some(e => e.k === 'box' && /^pl:/.test(e.ref))); assert.equal(R.check.length, 1);
-  assert.ok(!a.K.techs().some(t => /^pl:/.test(t)));
+  const R = M(a); assert.equal(R.check.length, 1); assert.equal(R.check[0].why, 'qty'); assert.equal(R.check[0].unk, 5, 'το κλειδί μέρους μετρά «χωρίς κουτί»');
+  a.K.want('pl-boat', 'box', 'jig', true); assert.ok(!M(a).check.concat(M(a).bring).some(e => e.k === 'box' && /^pl:/.test(e.ref)), 'κανένα φάντασμα κουτί');
 });
 
-test('13 · προεπιλογή «τουλάχιστον»: hereOf = όσα είναι εκεί (η οθόνη βάζει όριο 10)', () => {
+test('13 · hereOf = όσα είναι εκεί (βάση της προεπιλογής «τουλάχιστον»· το όριο 10 το ελέγχει η ενότητα browser)', () => {
   const a = phone(new FakeServer()), id = hook(a, 30);
   assert.equal(a.K.hereOf(it(a, id), 'pl-boat'), 0);
   a.S.moveMany(it(a, id), [['-', PB, 25], ['-', PH, 5]]); assert.equal(a.K.hereOf(it(a, id), 'pl-boat'), 25);
@@ -123,11 +123,48 @@ test('14 · δύο κινητά: μετακίνηση στο Α + μέτρηση
   const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = hook(a, 10);
   a.S.moveMany(it(a, id), [['-', PH, 10]]); await both(a, b);
   a.S.moveMany(it(a, id), [[PH, PB, 4]]); b.S.count(it(b, id), PH, 9); await both(a, b);
-  for (const d of [a, b]) { const x = box(d, id); assert.equal(x[PB], 4); assert.ok(x[PH] === 5 || x[PH] === 9); }
-  assert.equal(box(a, id)[PH], box(b, id)[PH], 'ίδιο αποτέλεσμα στα δύο');
+  for (const d of [a, b]) { const x = box(d, id); assert.equal(x[PB], 4); assert.equal(x[PH], 5, 'η μέτρηση 9 + η μετακίνηση −4 που δεν ήξερε'); assert.equal(it(d, id).qty, 9); }
 });
 
 test('15 · χωρίς αγκίστρια με ποσότητα: ίδια Ετοιμασία με σήμερα (κανένα νέο πεδίο)', () => {
   const a = phone(new FakeServer()); hook(a, null);
   const R = M(a); assert.deepEqual([R.bring.length, R.check.length, R.buy.length, R.ok.length], [0, 0, 0, 0]);
+});
+
+test('16 · (agent P1) έξοδος βάρκας αλλά η Βάρκα είχε 0: −2 από το μόνο μέρος με απόθεμα (Σπίτι), όχι «Χωρίς μέρος»', async () => {
+  const a = phone(new FakeServer()), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PH, 10]]); await a.sync();
+  const now = Date.now(); trip(a, now - 3 * H, now - H, 'boat');
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 8 })); a.S.reconcile();
+  const b = box(a, id); assert.equal(b[PH], 8); assert.equal(b['-'] || 0, 0);
+});
+
+test('17 · (agent P1) adj(−3) με έξοδο βάρκας, Βάρκα 1, Σπίτι 5 → δύο γεγονότα: Βάρκα 0 + «Χωρίς μέρος» −2', () => {
+  const a = phone(new FakeServer()), id = hook(a, 6);
+  a.S.moveMany(it(a, id), [['-', PB, 1], ['-', PH, 5]]);
+  const now = Date.now(); trip(a, now - 2 * H, now - 6e4, 'boat');
+  const n0 = a.recs('stock').filter(x => x.t === 'adj').length; assert.ok(a.S.adj(it(a, id), -3));
+  const b = box(a, id); assert.equal(b[PB], 0); assert.equal(b[PH], 5); assert.equal(b['-'], -2);
+  assert.equal(a.recs('stock').filter(x => x.t === 'adj').length - n0, 2);
+});
+
+test('18 · (agent P2) αγκίστρι με 📌 που έχασε την ποσότητα: όχι «Για αγορά»', () => {
+  const a = phone(new FakeServer()), id = hook(a, 5);
+  a.K.want('pl-boat', 'tk', id, true, 3); const x = Object.assign({}, it(a, id)); delete x.qty; delete x.qtyV; a.store.save('tackle', x);
+  assert.equal(M(a).buy.length, 0);
+});
+
+test('19 · (agent P1) κοινό ext- σε δύο κινητά με μέτρηση στο ενδιάμεσο: ίδιο ledger, ένα ext-', async () => {
+  const srv = new FakeServer(), a = phone(srv), c = phone(srv), old = device(srv), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PB, 10]]); await both(a, c); await old.sync();
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 7 })); await old.sync();
+  await c.sync(); c.S.reconcile(); c.S.count(it(c, id), PB, 9); await c.sync(); await a.sync(); a.S.reconcile(); await both(a, c);
+  assert.deepEqual(JSON.parse(JSON.stringify(box(a, id))), JSON.parse(JSON.stringify(box(c, id))));
+  assert.equal(a.recs('stock').filter(x => x.t === 'adj' && /^ext-/.test(x.id)).length, 1);
+});
+
+test('20 · αλλαγή τύπου τεχνητό → αγκίστρι: τα κουτιά του μετρούν «χωρίς μέρος» → «Θέλουν έλεγχο»', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'X', qty: 4, boxId: 'jig' });
+  a.S.count(it(a, id), 'jig', 4); a.store.save('tackle', Object.assign({}, it(a, id), { type: 'hook' })); a.K.want('pl-boat', 'tk', id, true, 2);
+  const e = M(a).check[0]; assert.equal(e.why, 'plUnk'); assert.equal(e.unk, 4);
 });
