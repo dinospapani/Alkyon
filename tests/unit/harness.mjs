@@ -78,7 +78,7 @@ export function device(server, { uid = 'u1', now = () => Date.now(), patch = (sr
   const fetchFn = async (url, opt = {}) => {
     const method = (opt.method || 'GET').toUpperCase();
     if (/\/storage\/v1\//.test(url)) return resp(404, {});
-    if (/\/auth\/v1\//.test(url)) return resp(200, {});
+    if (/\/auth\/v1\//.test(url)) return resp(200, {});   /* m-sync-fix: τα tests ανανέωσης τυλίγουν το ctx.fetch και απαντούν τα ίδια στο /auth/v1/token */
     server.authUid = (ls.get('alkyon-sess', null) || {}).uid || uid;
     const r = server.handle(method, url, opt.body);
     return resp(r.status, r.json, new Date(Math.floor(server.clock / 1000)).toUTCString());
@@ -91,7 +91,7 @@ export function device(server, { uid = 'u1', now = () => Date.now(), patch = (sr
     document: { addEventListener() {}, hidden: false, createElement() { return {}; } },
     setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
     setInterval: () => 0, clearInterval() {}, Uint8Array,
-    Date, Math, JSON, Promise, Object, Array, String, Number, Error, encodeURIComponent, decodeURIComponent, isFinite, URL,
+    Date, Math, JSON, Promise, Object, Array, String, Number, Error, encodeURIComponent, decodeURIComponent, isFinite, URL, AbortController,
   };
   ctx.window = ctx; ctx.self = ctx;
   ctx.window.addEventListener = () => {};

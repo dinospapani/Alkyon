@@ -88,11 +88,26 @@ function setSess(j,prev){
   ls.set('alkyon-sess',s); B.emit('store','alkyon-sess'); return s;
 }
 function auth(path,body){ return fetch(URL_+'/auth/v1/'+path,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.msg||j.error_description||j.message||j.error||('HTTP '+r.status)); return j; }); }); }
-function ensure(){ var s=S(); if(!s) return Promise.reject(new Error('no session')); if(Date.now()<s.exp) return Promise.resolve(s);
-  return auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token}).then(function(j){ return setSess(j,s); }); }
+/* m-sync-fix (Dinos 23/12/2026 22:10, Μ12.17): ΜΙΑ ανανέωση σύνδεσης τη φορά. Πριν, ensure() και ο κλάδος 401 του rest() ζητούσαν νέο token
+   ο καθένας μόνος του· δύο μαζί (π.χ. περιοδική ερώτηση + συγχρονισμός τη στιγμή που λήγει) → ο δεύτερος έστελνε ήδη χρησιμοποιημένο refresh token
+   → «Η σύνδεση έληξε» χωρίς λόγο. Τώρα: όλοι περιμένουν το ίδιο αίτημα· αν κάποιος άλλος ανανέωσε ήδη, χρησιμοποιείται η νέα συνεδρία χωρίς αίτημα·
+   η απάντηση γράφεται μόνο αν η συνεδρία είναι ακόμη αυτή που ρώτησε (όχι μετά από αποσύνδεση ή άλλον λογαριασμό). Όποιος περιμένει σταματά στα 15″,
+   αλλά το ίδιο το αίτημα ΔΕΝ ακυρώνεται (αν απαντήσει αργότερα, το νέο token κρατιέται)· μετά από 60″ επιτρέπεται νέα προσπάθεια. */
+var refP=null, REF_MS=15000, REF_DROP=60000;
+function refresh(from){
+  var cur=S(); if(!cur) return Promise.reject(new Error('no session'));
+  if(from&&cur.access_token!==from.access_token&&Date.now()<cur.exp) return Promise.resolve(cur);
+  if(!refP){
+    var sent=cur.refresh_token, p=auth('token?grant_type=refresh_token',{refresh_token:sent}).then(function(j){
+      var now=S(); if(!now) throw new Error('no session'); if(now.refresh_token!==sent) return now; return setSess(j,now); });
+    refP=p; var clr=function(){ if(refP===p) refP=null; }; p.then(clr,clr); setTimeout(clr,REF_DROP);
+  }
+  return within(refP,REF_MS);
+}
+function ensure(){ var s=S(); if(!s) return Promise.reject(new Error('no session')); if(Date.now()<s.exp) return Promise.resolve(s); return refresh(null); }
 function H(s,extra){ var h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(s?s.access_token:KEY)}; for(var k in (extra||{})) h[k]=extra[k]; return h; }
 function rest(path,opt){ opt=opt||{}; return ensure().then(function(s){ var o=Object.assign({},opt,{headers:H(s,opt.headers)}); return fetch(URL_+'/rest/v1/'+path,o).then(function(r){
-  if(r.status===401) return auth('token?grant_type=refresh_token',{refresh_token:s.refresh_token}).then(function(j){ var s2=setSess(j,s); o.headers=H(s2,opt.headers); return fetch(URL_+'/rest/v1/'+path,o); });
+  if(r.status===401) return refresh(s).then(function(s2){ o.headers=H(s2,opt.headers); return fetch(URL_+'/rest/v1/'+path,o); });
   return r; }).then(function(r){ if(!r.ok) return r.text().then(function(t){ throw new Error('HTTP '+r.status+' '+t.slice(0,120)); }); return r; }); }); }
 function storage(method,path,body,type){ return ensure().then(function(s){ var h={apikey:KEY,Authorization:'Bearer '+s.access_token}; if(type){ h['Content-Type']=type; h['x-upsert']='true'; } return fetch(URL_+'/storage/v1/object/'+path,{method:method,headers:h,body:body}); }); }
 function errText(e){
@@ -134,7 +149,7 @@ function signOut(opt){ opt=opt||{}; var s=S(), ok=false;
     state={t:0,msg:'',err:false}; B.emit('store','alkyon-sess'); B.emit('sync',state); setTimeout(function(){ outing=false; },15000); return {wiped:wiped,synced:ok}; };
   return within(sync(true),12000).then(function(){ ok=!state.err; },function(){ ok=false; })
     .then(function(){ if(!s) return; return within(fetch(URL_+'/auth/v1/logout',{method:'POST',headers:H(s)}),5000).catch(function(){}); }).then(done,done); }
-function setName(n){ return ensure().then(function(s){ return fetch(URL_+'/auth/v1/user',{method:'PUT',headers:H(s),body:JSON.stringify({data:{name:n}})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); s.name=n; ls.set('alkyon-sess',s); B.emit('store','alkyon-sess'); }); }); }
+function setName(n){ return ensure().then(function(s){ return fetch(URL_+'/auth/v1/user',{method:'PUT',headers:H(s),body:JSON.stringify({data:{name:n}})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); var c=S()||s; c.name=n; ls.set('alkyon-sess',c); B.emit('store','alkyon-sess'); }); }); }   /* m-sync-fix: πάνω στην ΤΩΡΙΝΗ συνεδρία, όχι σε παλιό αντίγραφο */
 
 /* ---------- συγχρονισμός ---------- */
 var busy=null, again=false, timer=0, state={t:ls.get('alkyon-last',0),msg:'',err:false};
@@ -199,9 +214,17 @@ var retryN=0, retryT=0;
 /* 1.14.83: η σταδιακή λήψη χρειάζεται τον trigger records_touch στον server (updated_at από το ρολόι του server).
    Μέχρι να υπάρχει (sql/2026-11-18-p0-trust.sql), κάθε συγχρονισμός κάνει πλήρη λήψη σε σελίδες, όπως πριν. */
 var SRV='alkyon-sync-srv', FULL='alkyon-sync-full', FULL_EVERY=7*864e5;
-function srvCaps(){ var c=ls.get(SRV,null); if(c&&c.t&&Date.now()-c.t<(c.v>=2?24:1)*3600e3) return Promise.resolve(c.v||0);
+/* m-sync-fix: ένα αποτυχημένο αίτημα έγραφε «v 0» για 1 ώρα (χωρίς ζωντανή λήψη, με πλήρεις λήψεις). Τώρα «δεν υπάρχει» γράφεται μόνο όταν ο server
+   το λέει ρητά (HTTP 404 + PGRST202)· σε κάθε άλλο σφάλμα μένει η γνωστή τιμή ΧΩΡΙΣ να ανανεωθεί η ώρα της, και ξαναρωτά σε 5′ (πεδίο r).
+   Χωρίς γνωστή τιμή: 0 για αυτόν τον συγχρονισμό, τίποτα γραμμένο. */
+var SRV_RETRY=5*60000;
+function srvCaps(){ var c=ls.get(SRV,null), now=Date.now();
+  if(c&&c.t&&((now-c.t<(c.v>=2?24:1)*3600e3)||(c.r&&now<c.r))) return Promise.resolve(c.v||0);
   return rest('rpc/alkyon_sync_version',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(v){ v=+v||0; ls.set(SRV,{v:v,t:Date.now()}); return v; },
-    function(){ ls.set(SRV,{v:0,t:Date.now()}); return 0; }); }
+    function(e){ var m=String(e&&e.message||e);
+      if(/^HTTP 404/.test(m)&&/PGRST202/.test(m)){ ls.set(SRV,{v:0,t:Date.now()}); return 0; }
+      if(c&&c.t){ ls.set(SRV,{v:c.v||0,t:c.t,r:Date.now()+SRV_RETRY}); return c.v||0; }
+      return 0; }); }
 function retryLater(){ clearTimeout(retryT); var ms=Math.min(5*60000,30000*Math.pow(2,retryN++)); retryT=setTimeout(function(){ if(S()) sync(false); },ms); }
 function sync(manual){
   if(!S()) return Promise.resolve();
@@ -296,7 +319,9 @@ function livePeek(){
   /* ακριβώς μετά τον δείκτη (χωρίς την επικάλυψη των 2′: εκείνη είναι δουλειά του κανονικού συγχρονισμού), μόνο 1 γραμμή, μόνο kind,id.
      Χωρίς δείκτη (άδειος λογαριασμός: ο συγχρονισμός δεν έχει ακόμη τίποτα να δείξει) ρωτά «υπάρχει έστω μία γραμμή;» */
   var path=SM.pagePath(s.uid,c0,1).replace('select=kind,id,data,deleted,updated_at','select=kind,id');
-  return within(rest(path).then(function(r){ return r.json(); }),LIVE_MS).then(function(rows){
+  /* m-sync-fix: στα 12″ το αίτημα κόβεται πραγματικά (πριν έμενε ανοιχτό στο δίκτυο)· το signal πάει μόνο στο αίτημα δεδομένων, ποτέ στην ανανέωση σύνδεσης */
+  var ac=null; try{ ac=typeof AbortController==='function'?new AbortController():null; }catch(e){ ac=null; }
+  return within(rest(path,ac?{signal:ac.signal}:{}).then(function(r){ return r.json(); }),LIVE_MS).then(function(rows){
     liveBusy=false; var any=Array.isArray(rows)&&rows.length>0;
     if(any){
       /* ο δείκτης δεν κουνήθηκε από την προηγούμενη φορά που βρήκαμε κάτι (π.χ. γεμάτος χώρος: ο δείκτης δεν αποθηκεύεται): όχι πλήρης λήψη κάθε λεπτό, μία ανά 5′ */
@@ -304,7 +329,7 @@ function livePeek(){
       if(!busy) sync(false);
     } else { liveKey=null; liveI=Math.min(liveI+1,LIVE.length-1); }
     return any;
-  },function(){ liveBusy=false; liveI=Math.min(liveI+1,LIVE.length-1); return false; });   /* σιωπηλά: το σφάλμα θα το δείξει ο κανονικός συγχρονισμός */
+  },function(){ liveBusy=false; try{ if(ac) ac.abort(); }catch(e){} liveI=Math.min(liveI+1,LIVE.length-1); return false; });   /* σιωπηλά: το σφάλμα θα το δείξει ο κανονικός συγχρονισμός */
 }
 function liveTick(){ liveArm(); return livePeek(); }
 /* αλλαγή σελίδας: μία ερώτηση, το πολύ 1 ανά 30″ (σε έξοδο 1 ανά 10′) */
