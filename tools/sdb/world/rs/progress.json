@@ -1,4 +1,228 @@
 {
+"rs_27p50_33p40": {
+"rmse": 0.81,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_27p50_33p50": {
+"rmse": 1.84,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_27p50_33p70": {
+"rmse": 0.84,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_27p65_33p40": {
+"rmse": 0.96,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_27p80_33p40": {
+"rmse": 1.3,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_27p95_33p40": {
+"rmse": 1.76,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_33p20": {
+"rmse": 1.74,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_33p40": {
+"rmse": 1.0,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_33p50": {
+"rmse": 1.34,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_33p70": {
+"rmse": 1.0,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_34p40": {
+"rmse": 0.99,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_34p50": {
+"rmse": 1.44,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_34p70": {
+"rmse": 1.79,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_34p90": {
+"rmse": 1.39,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p00_35p00": {
+"rmse": 3.25,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "RMSE 3.25 > 2 m"
+},
+"rs_28p00_35p20": {
+"rmse": 1.44,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_33p00": {
+"rmse": 1.19,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_33p20": {
+"rmse": 1.79,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_33p40": {
+"rmse": 1.41,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_33p50": {
+"rmse": 1.06,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_34p40": {
+"rmse": 1.26,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p15_34p50": {
+"rmse": 1.44,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p30_33p00": {
+"rmse": 1.62,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p30_33p20": {
+"rmse": 0.88,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p30_33p40": {
+"rmse": 0.93,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p30_33p50": {
+"rmse": 1.08,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p30_34p40": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p30_34p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p45_33p00": {
+"rmse": 1.73,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p45_33p20": {
+"rmse": 1.69,
+"st": "pass",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": null
+},
+"rs_28p45_34p40": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p45_34p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
 "rs_28p50_32p70": {
 "rmse": 1.08,
 "st": "pass",
@@ -20,6 +244,20 @@
 "try": 1,
 "why": null
 },
+"rs_28p50_34p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p50_34p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
 "rs_28p65_32p70": {
 "rmse": 1.02,
 "st": "pass",
@@ -40,6 +278,20 @@
 "t": "2026-12-23T14:24:51Z",
 "try": 1,
 "why": null
+},
+"rs_28p65_34p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p65_34p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "rs_28p80_32p50": {
 "rmse": 2.67,
@@ -69,6 +321,20 @@
 "try": 1,
 "why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
 },
+"rs_28p80_34p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p80_34p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
 "rs_28p95_32p50": {
 "rmse": 0.95,
 "st": "pass",
@@ -82,6 +348,20 @@
 "t": "2026-12-23T14:24:51Z",
 "try": 1,
 "why": null
+},
+"rs_28p95_34p50": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
+},
+"rs_28p95_34p70": {
+"rmse": null,
+"st": "fail",
+"t": "2026-12-23T15:36:00Z",
+"try": 1,
+"why": "\u03c7\u03c9\u03c1\u03af\u03c2 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03bb\u03ad\u03b9\u03b6\u03b5\u03c1"
 },
 "rs_29p00_32p50": {
 "rmse": 1.28,
