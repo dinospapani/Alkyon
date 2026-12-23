@@ -168,3 +168,23 @@ test('20 · αλλαγή τύπου τεχνητό → αγκίστρι: τα κ
   a.S.count(it(a, id), 'jig', 4); a.store.save('tackle', Object.assign({}, it(a, id), { type: 'hook' })); a.K.want('pl-boat', 'tk', id, true, 2);
   const e = M(a).check[0]; assert.equal(e.why, 'plUnk'); assert.equal(e.unk, 4);
 });
+
+test('21 · (ChatGPT P1) moveMany με αποτυχία στη 2η → αναίρεση της 1ης· μετά από συγχρονισμό ίδιο και αμετάβλητο ledger στα δύο κινητά', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PH, 5], ['-', PC, 5]]); await both(a, b);
+  const before = JSON.stringify(box(b, id));
+  const real = a.S.move; let n = 0; a.S.move = function () { n++; return n === 2 ? null : real.apply(this, arguments); };
+  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.S.move = real;
+  await both(a, b); await both(a, b);
+  for (const d of [a, b]) { assert.equal(JSON.stringify(box(d, id)), before); assert.equal(it(d, id).qty, 10); }
+});
+
+test('22 · (ChatGPT P1) τοπικό ext σε δύο γεγονότα: το άλλο κινητό δεν το ξαναγράφει ως κοινό ext-, και με μέτρηση στο ενδιάμεσο', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = hook(a, 6);
+  a.S.moveMany(it(a, id), [['-', PB, 1], ['-', PH, 5]]); await both(a, b);
+  const now = Date.now(); trip(a, now - 2 * H, now - 6e4, 'boat');
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 3 })); a.S.reconcile();
+  await b.sync(); b.S.reconcile(); b.S.count(it(b, id), PH, 5); await both(a, b); a.S.reconcile(); b.S.reconcile(); await both(a, b); await both(a, b);
+  for (const d of [a, b]) { const x = box(d, id); assert.equal(x[PB], 0); assert.equal(x[PH], 5); assert.equal(x['-'], -2); assert.equal(it(d, id).qty, 3); }
+  assert.equal(a.recs('stock').filter(x => x.t === 'adj' && /^ext-/.test(x.id)).length, 0, 'κανένα κοινό ext-');
+});
