@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '1625e913b8e7';
+globalThis.__ALKYON_EDGE_BUILD = 'e1cc0a09c948';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1602,7 +1602,7 @@ export async function waitlistStep({ sb, F, key, log = () => {}, now = () => new
   return out;
 }
 
-export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log, PF = null, webpush = null, budgetMs = BUDGET_MS, netMs = NET_MS, sendMs = SEND_MS, only = null, learnOpen = false }) {
+export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log, PF = null, webpush = null, budgetMs = BUDGET_MS, netMs = NET_MS, sendMs = SEND_MS, tgRetryWaitMs = 2000, only = null, learnOpen = false }) {
   const T0 = Date.now(), F = timedFetch(F0, netMs);
   { const log_ = log; log = (...a) => log_(...a.map(x => typeof x === 'string' ? maskTok(x) : x)); }   /* m-safety-srv-1 δ */
   if (webpush && typeof webpush.sendNotification === 'function') { const wp0 = webpush; webpush = Object.assign(Object.create(wp0), { sendNotification: timedSend((s, p, o) => wp0.sendNotification(s, p, o), sendMs, 'push') }); }
@@ -1625,10 +1625,28 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       try { const a = await sb(`records?user_id=eq.${encodeURIComponent(uid)}&kind=in.(trips,bites)&deleted=eq.false&select=p:data->>prof,s:data->>src&order=updated_at.desc&limit=8`); c.lastProf = ((a || []).find(x => x && x.p && x.s !== 'watch') || {}).p || null; } catch (e) { }   // όχι οι καταγραφές του ρολογιού: γράφονται πάντα ως «σκάφος»
       PREFS.set(uid, c); }
     try { return PF.userPrefs({ places: places || [], settings: c && c.settings, lastProf: c && c.lastProf }); } catch (e) { return none; } };
-  const tg = async (method, body) => {
-    let r; try { r = await F(`https://api.telegram.org/bot${TG}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error(maskTok(e && e.message || e)); }   /* m-safety-srv-1 δ: σφάλμα δικτύου μπορεί να περιέχει το URL με το token */
-    const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(maskTok('Telegram ' + (j.description || r.status))); return j.result;
+  /* m-tg-retry: το σφάλμα κρατά ΤΙ έγινε (net = δεν ήρθε απάντηση, timeout, status = HTTP της απάντησης), ώστε να μη διαβάζεται το μήνυμα.
+     o.ms = δικό του όριο χρόνου για αυτό το αίτημα (η επανάληψη του getUpdates). */
+  const tg = async (method, body, o) => {
+    let r; try { r = await F(`https://api.telegram.org/bot${TG}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...(o && o.ms ? { signal: AbortSignal.timeout(o.ms) } : {}) }); }
+    catch (e) { const n = String(e && e.name || ''); throw Object.assign(new Error(maskTok(e && e.message || e)), { tg: true, net: true, timeout: n === 'TimeoutError' || n === 'AbortError' }); }   /* m-safety-srv-1 δ: σφάλμα δικτύου μπορεί να περιέχει το URL με το token */
+    const j = await r.json().catch(() => ({})); if (!j.ok) throw Object.assign(new Error(maskTok('Telegram ' + (j.description || r.status))), { tg: true, status: +r.status || 0 }); return j.result;
+  };
+  /* m-tg-retry: getUpdates με ΜΙΑ επανάληψη μετά από ~2″, μόνο για στιγμιαίο σφάλμα σύνδεσης ή 5xx που ήρθε γρήγορα (< 5″).
+     Όχι μετά από timeout (θα έτρωγε τον χρόνο των βημάτων ασφαλείας), όχι για 4xx / 409 / 429 (ρύθμιση ή όριο: μετρά αμέσως).
+     Ασφαλές: τίποτα δεν έχει επεξεργαστεί ακόμη και το offset είναι το ίδιο. */
+  const TG_RETRY_FAST_MS = 5000, TG_RETRY_MS = 8000;
+  const tgUpdates = async body => {
+    const t0 = Date.now();
+    try { return await tg('getUpdates', body); }
+    catch (e) {
+      const st = +e.status || 0;
+      if (!(Date.now() - t0 < TG_RETRY_FAST_MS && !e.timeout && (e.net || (st >= 500 && st < 600)))) throw e;
+      await new Promise(r => setTimeout(r, tgRetryWaitMs));
+      const res = await tg('getUpdates', body, { ms: TG_RETRY_MS });
+      stats.tgRetry = (stats.tgRetry || 0) + 1; log0('Telegram updates retry ok (1η προσπάθεια: ' + e.message + ')');
+      return res;
+    }
   };
   const stats = { linked: 0, start: 0, alert: 0, clear: 0, ping: 0, silence: 0, lowbat: 0, ok: 0, fc: 0, pa: 0, squid: 0 };
   /* 25/11/2026 (A1 · S1): χρόνοι ανά ομάδα βημάτων και προϋπολογισμός χρόνου (βλ. BUDGET_MS) */
@@ -1709,10 +1727,13 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   // 1) Σύνδεση επαφών Telegram: /start ΚΩΔΙΚΟΣ
   if (TG) {
     try {
-      const ups = await tg('getUpdates', { timeout: 0, allowed_updates: ['message', 'callback_query'] });
-      let last = null;
+      const ups = await tgUpdates( { timeout: 0, allowed_updates: ['message', 'callback_query'] });
+      /* m-tg-retry: κάθε update σε δικό του try. Απάντηση 4xx του Telegram (μπλοκαρισμένο bot, παλιό κουμπί) → γράφεται, προσπερνιέται και
+         ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ, αλλιώς το ίδιο update ξαναπαίζει κάθε 5′. Οτιδήποτε άλλο (βάση, δίκτυο) → σταματά εκεί: επιβεβαιώνονται μόνο τα
+         προηγούμενα και αυτό ξαναδοκιμάζεται στον επόμενο κύκλο (είναι ασφαλές: το «Είμαι καλά» γράφει μόνο όταν εκκρεμεί ερώτηση). */
+      let last = null, stopErr = null;
       for (const u of ups || []) {
-        last = u.update_id;
+       try {
         const cq = u.callback_query;
         // 1.9.19: έγκριση/απόρριψη σημειώσεων λιμανιών από διαχειριστή (κουμπιά ✅/❌)
         if (cq && typeof cq.data === 'string' && /^pn:(ok|no):[0-9a-f-]{36}$/.test(cq.data)) {
@@ -1727,38 +1748,48 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
               stats.pn = (stats.pn || 0) + 1;
             } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Μόνο για διαχειριστές.' });
           } catch (e) { log('port note decide: ' + e.message); }
-          continue;
+          last = u.update_id; continue;
         }
         if (cq && typeof cq.data === 'string' && cq.data.startsWith('ok:')) {
-          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id`);
+          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id,ping_at`);
           const c = rows && rows[0] ? await contactOf(rows[0].user_id) : null;
           const chat = cq.message && cq.message.chat && cq.message.chat.id;
-          if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
+          if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat) && !rows[0].ping_at) {
+            /* m-tg-retry: δεν εκκρεμεί ερώτηση (ήδη απαντήθηκε, ή το κινητό έδωσε σήμα στο μεταξύ): δεν ξαναγράφεται το hb_at */
+            await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Το έχω ήδη καταγράψει.' });
+          } else if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
             await patch(cq.data.slice(3), { hb_at: new Date().toISOString(), ping_at: null });
             await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Ευχαριστώ!' });
             await tg('sendMessage', { chat_id: chat, text: '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
             stats.ok++;
           } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Η έξοδος δεν βρέθηκε.' });
-          continue;
+          last = u.update_id; continue;
         }
-        const m = u.message; if (!m || !m.text) continue;
-        const mm = m.text.match(/^\/start\s+([A-Za-z0-9]{6,32})/); if (!mm) continue;
+        const m = u.message; if (!m || !m.text) { last = u.update_id; continue; }
+        const mm = m.text.match(/^\/start\s+([A-Za-z0-9]{6,32})/); if (!mm) { last = u.update_id; continue; }
         const name = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') || 'Επαφή';
         const byTg = await sb(`safety_contacts?tg_code=eq.${encodeURIComponent(mm[1])}&select=user_id`);
         if (byTg && byTg[0]) {
           await sb(`safety_contacts?user_id=eq.${byTg[0].user_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tg_chat_id: m.chat.id, tg_name: name }) });
           await tg('sendMessage', { chat_id: m.chat.id, text: 'Συνδέθηκες ως επαφή ασφαλείας στο Alkyon. Θα λαμβάνεις ειδοποίηση αν κάποιος που ψαρεύει δεν γυρίσει στην ώρα του ή χαθεί η επαφή μαζί του.' });
-          stats.linked++; continue;
+          stats.linked++; last = u.update_id; continue;
         }
         const bySelf = await sb(`safety_contacts?self_code=eq.${encodeURIComponent(mm[1])}&select=user_id`).catch(() => null);
         if (bySelf && bySelf[0]) {
           await sb(`safety_contacts?user_id=eq.${bySelf[0].user_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ self_chat_id: m.chat.id }) });
           await tg('sendMessage', { chat_id: m.chat.id, text: 'Το Telegram σου συνδέθηκε με το Alkyon. Όταν είσαι σε έξοδο και χαθεί η επαφή με το κινητό σου, θα σε ρωτάω εδώ «είσαι καλά;» πριν ειδοποιήσω την επαφή ασφαλείας σου.' });
-          stats.linked++; continue;
+          stats.linked++; last = u.update_id; continue;
         }
         await tg('sendMessage', { chat_id: m.chat.id, text: 'Ο σύνδεσμος δεν είναι έγκυρος. Ζήτα νέο από τον φίλο σου.' });
+       } catch (e) {
+         const st = +e.status || 0;
+         if (e.tg && st >= 400 && st < 500 && st !== 429) log0('Telegram update ' + u.update_id + ' προσπεράστηκε: ' + e.message);
+         else { stopErr = e; break; }
+       }
+       last = u.update_id;
       }
-      if (last != null) await tg('getUpdates', { offset: last + 1, timeout: 0 });
+      if (last != null) await tgUpdates({ offset: last + 1, timeout: 0 });
+      if (stopErr) throw stopErr;
     } catch (e) { log('Telegram updates: ' + e.message); }
   }
 
