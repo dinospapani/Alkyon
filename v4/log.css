@@ -1271,3 +1271,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkunlb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;cursor:pointer}.tkunlb .tkatx{flex:1;min-width:0}
 .tkunpl{min-width:44px;min-height:44px;flex:none}.tkunfoot{flex-wrap:wrap}.tkunfoot .tkunload{flex:1 1 100%;order:-1}.tkunfoot .tkunkeep{flex:1}
 .tkuntop{margin:8px 0 4px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px}.tkunattn small{color:var(--ink-2)}
+.tkunfoot .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
