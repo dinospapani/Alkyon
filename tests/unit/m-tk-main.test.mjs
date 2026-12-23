@@ -82,18 +82,10 @@ test('m-tk-main 3: Serviced / Changed line ask for a date and confirm, with Undo
   assert.match(fnSrc(V, 'confirmDate'), /type:'date',value:today\(\),max:today\(\)/);
 });
 
-test('m-tk-main 4: Shopping tab = the list with ids; «Out of stock» is computed, not stored (Dinos 23:06 Β)', () => {
-  const ls = { v: { 'alkyon-tk-shop': [{ t: 'Αγκίστρια 4/0', d: false }, { t: 'Μολύβια', d: true }] }, get(k, d) { return k in this.v ? JSON.parse(JSON.stringify(this.v[k])) : d; }, set(k, x) { this.v[k] = x; return true; } };
-  const make = Function('ls', fnSrc(V, 'shop') + fnSrc(V, 'shopSave') + fnSrc(V, 'shopIds') + fnSrc(V, 'addShop') + '; return {shopIds, addShop};');
-  const src = V.slice(V.indexOf("var SHOPK='alkyon-tk-shop';"), V.indexOf('function shopSave'));
-  assert.match(src, /function shop\(\)/);
-  const { shopIds, addShop } = Function('ls', "var SHOPK='alkyon-tk-shop';" + fnSrc(V, 'shop') + fnSrc(V, 'shopSave') + fnSrc(V, 'shopIds') + fnSrc(V, 'addShop') + '; return {shopIds, addShop};')(ls);
-  const a = shopIds();
-  assert.ok(a.every(x => typeof x.id === 'string' && x.id), 'every line gets an id');
-  assert.deepEqual(a.map(x => [x.t, x.d]), [['Αγκίστρια 4/0', false], ['Μολύβια', true]], 'text and ticks unchanged');
-  const ids = a.map(x => x.id); assert.deepEqual(shopIds().map(x => x.id), ids, 'ids are stable');
-  assert.equal(addShop('Αγκίστρια 4/0'), null, 'no duplicate open line');
-  assert.ok(addShop('Στριφτάρια'));
+test('m-tk-main 4: Shopping tab = the list with ids; «Out of stock» is computed, not stored (Dinos 23:06 Β) — δηλωμένη αλλαγή m-tk-stock-c1: η λίστα είναι εγγραφές stock· ids σταθερά / κείμενο / ☐ / χωρίς διπλή ανοιχτή ελέγχονται με πραγματικό κώδικα στο tests/unit/m-tk-stock-c.test.mjs (1, 6)', () => {
+  assert.match(fnSrc(V, 'shop'), /B\.tkShop/, 'η λίστα διαβάζεται από τις εγγραφές stock (ids πάντα)');
+  assert.match(fnSrc(V, 'shopIds'), /return shop\(\)/);
+  assert.match(fnSrc(V, 'addShop'), /B\.tkShop\.add\(t\)/, 'χωρίς διπλή ανοιχτή γραμμή (B.tkShop.add → null)');
   assert.match(fnSrc(V, 'outOf'), /countable\(x\)&&x\.qty===0&&!x\.archived/);
   assert.doesNotMatch(ST, /alkyon-tk-shop/, 'not in SETS');
 });

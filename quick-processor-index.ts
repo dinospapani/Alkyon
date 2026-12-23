@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '85401b5a23a6';
+globalThis.__ALKYON_EDGE_BUILD = '15e36e75f411';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1428,17 +1428,23 @@ export function safetyMsg(kind, t, o = {}) {
   const P = { boat: ['έξοδο με σκάφος', 'boat trip'], shore: ['έξοδο ψαρέματος από ακτή', 'shore fishing trip'], lake: ['έξοδο ψαρέματος σε λίμνη', 'lake fishing trip'], spear: ['έξοδο για ψαροντούφεκο', 'spearfishing trip'] }[t && t.prof] || ['έξοδο ψαρέματος', 'fishing trip'];
   const trip = L(P[0], P[1]) + (t && t.route ? ' (' + t.route + ')' : '');
   const link = o.link || '', pos = link ? L('Τελευταία γνωστή θέση (', 'Last known position (') + hmz(t.last_at) + '): ' + link + '\n' : L('Δεν υπάρχει καταγεγραμμένη θέση.\n', 'No position recorded.\n');
-  const call = L('Δοκίμασε να τον/την καλέσεις. Αν δεν απαντά, κάλεσε το ' + em + '.', 'Try calling them. If there is no answer, call ' + em + '.');
+  /* m-safety-text (Dinos 22/12 20:24, 21:10 · δοκιμή πραγματικής εξόδου): το κείμενο λέει μόνο ό,τι κάνει ο κώδικας (D5).
+     alertAt = ώρα επιστροφής + το περιθώριο ΤΗΣ εξόδου (graceOf)· όνομα στο «πάρε τηλέφωνο» μόνο αν υπάρχει· η 1η λέει ότι ακολουθεί 2η, η 2η ότι είναι η τελευταία αυτόματη. */
+  const alertAt = iso => iso ? hmz(new Date(Date.parse(iso) + graceOf(t) * 60000).toISOString()) : '';
+  const nm = (t && t.user_name) ? String(t.user_name) : '';
+  /* 2ος γύρος (3 agents + ChatGPT 23/12): «τώρα»· η 1η να μη διαβάζεται «περίμενε 30′»· η 2η να λέει τι κάνεις μετά· «στέλνουμε», όχι «έρχεται» (ο server δεν ελέγχει την παραλαβή) */
+  const call = (nm ? L('Πάρε τώρα τηλέφωνο (' + nm + ').', 'Call ' + nm + ' now.') : L('Πάρε τώρα τηλέφωνο.', 'Call them now.')) + L(' Αν δεν απαντά, κάλεσε το ' + em + '.', ' If there is no answer, call ' + em + '.');
+  const sil = (o.selfTg && t && Number(t.silence_min) > 0 && t.prof !== 'spear') ? L(` Αν πριν από την ώρα επιστροφής η εφαρμογή δεν δώσει σημάδι για περίπου ${t.silence_min} λεπτά και δεν απαντήσει στον έλεγχο «είσαι καλά;», μπορεί να σου στείλουμε ειδοποίηση νωρίτερα.`, ` If before the return time the app gives no sign for about ${t.silence_min} minutes and they do not answer the “are you OK?” check, we may send you an alert earlier.`) : '';
   switch (kind) {
-    case 'start': return L(`${who} ξεκίνησε ${trip}. Επιστροφή στις ${hmz(t.due_at)}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ότι γύρισε, αν χαθεί η επαφή μαζί του ή αν το κινητό του μείνει από μπαταρία.`,
-      `${who} started a ${trip}. Due back at ${hmz(t.due_at)}. You will be alerted automatically if they do not confirm they are back, if contact with their phone is lost or if its battery runs out.`);
+    case 'start': return L(`${who} ξεκίνησε ${trip}. Επιστροφή στις ${hmz(t.due_at)}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα σου στείλουμε εδώ ειδοποίηση. Τη στέλνει ο server του Alkyon, ακόμα κι αν το κινητό που έχει μαζί στην έξοδο χάσει σήμα ή σβήσει.`,
+      `${who} started a ${trip}. Due back at ${hmz(t.due_at)}. If they do not confirm they are back by ${alertAt(t.due_at)}, we will send you an alert here. Alkyon’s server sends it, even if the phone they have on the trip loses signal or switches off.`) + sil;
     case 'done': return (t.alerted_at || t.silence_sent || t.lowbat_sent)
       ? L(`ΟΛΑ ΚΑΛΑ: ${who} επιβεβαίωσε ότι γύρισε ασφαλής. Ευχαριστούμε.`, `ALL OK: ${who} confirmed they are back safe. Thank you.`)
       : L(`✅ ${who} γύρισε από την ${trip}. Όλα καλά.`, `✅ ${who} is back from the ${trip}. All OK.`);
     case 'overdue': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: ${who} είχε δηλώσει επιστροφή στις ${hmz(t.due_at)} από ${trip} και δεν έχει επιβεβαιώσει ότι γύρισε.\n`,
-      `SAFETY ALERT: ${who} was due back at ${hmz(t.due_at)} from a ${trip} and has not confirmed they are back.\n`) + pos + call;
+      `SAFETY ALERT: ${who} was due back at ${hmz(t.due_at)} from a ${trip} and has not confirmed they are back.\n`) + pos + call + L(` Μην περιμένεις τη δεύτερη ειδοποίηση: θα σταλεί σε περίπου ${SAFE_ESCALATE_MIN} λεπτά αν δεν επιβεβαιώσει.`, ` Do not wait for the second alert: it will be sent in about ${SAFE_ESCALATE_MIN} minutes if they do not confirm.`);
     case 'overdue2': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ (2η): ${who} ακόμα δεν έχει επιβεβαιώσει ότι γύρισε από ${trip}. Επιστροφή ήταν στις ${hmz(t.due_at)}.\n`,
-      `SAFETY ALERT (2nd): ${who} has still not confirmed they are back from a ${trip}. They were due back at ${hmz(t.due_at)}.\n`) + pos + call;
+      `SAFETY ALERT (2nd): ${who} has still not confirmed they are back from a ${trip}. They were due back at ${hmz(t.due_at)}.\n`) + pos + call + L(' Δεν θα σταλεί άλλη αυτόματη ειδοποίηση για αυτή την ώρα επιστροφής. Θα σου γράψουμε μόνο αν επιβεβαιώσει ότι γύρισε ή αλλάξει ώρα.', ' No further automatic alert will be sent for this return time. We will message you only if they confirm they are back or change the time.');
     case 'lowbat': return L(`ΜΠΑΤΑΡΙΑ: το κινητό της εφαρμογής (${who}) έχει ${t.battery}% μπαταρία και μπορεί να σβήσει σύντομα, ενώ είναι σε ${trip}. Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
       `BATTERY: the app phone (${who}) is at ${t.battery}% and may switch off soon, during a ${trip}. Due back at ${hmz(t.due_at)}.\n`) + (link ? pos.trim() : '');
     case 'silence': return L(`ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ: χάθηκε η επαφή με το κινητό (${who}) εδώ και ${o.age} λεπτά, σε ${trip}, και δεν απάντησε στον έλεγχο «είσαι καλά;». Επιστροφή δηλωμένη στις ${hmz(t.due_at)}.\n`,
@@ -1450,8 +1456,8 @@ export function safetyMsg(kind, t, o = {}) {
     case 'ext': return o.alerted
       ? L(`ΕΝΗΜΕΡΩΣΗ: ${who} έδωσε νέα ώρα επιστροφής από την εφαρμογή, ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Η αυτόματη ειδοποίηση ισχύει ξανά για τη νέα ώρα.`,
         `UPDATE: ${who} set a new return time in the app, ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. The automatic alert applies again to the new time.`)
-      : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Θα ειδοποιηθείς αυτόματα αν δεν επιβεβαιώσει ως τότε ότι γύρισε.`,
-        `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. You will be alerted automatically if they do not confirm they are back by then.`);
+      : L(`⏱ ${who}: νέα ώρα επιστροφής ${hmz(t.due_at)} (ήταν ${hmz(o.prev)}), από ${trip}. Αν δεν επιβεβαιώσει ότι γύρισε ως τις ${alertAt(t.due_at)}, θα σου στείλουμε εδώ ειδοποίηση.`,
+        `⏱ ${who}: new return time ${hmz(t.due_at)} (was ${hmz(o.prev)}), on a ${trip}. If they do not confirm they are back by ${alertAt(t.due_at)}, we will send you an alert here.`);
     case 'failPush': return { title: L('⚠️ Η επαφή σου δεν ειδοποιήθηκε', '⚠️ Your contact was not alerted'), body: L('Αργείς να επιστρέψεις και το μήνυμα προς την επαφή σου δεν έφυγε (Telegram/email). Αν είσαι καλά, σύρε «Γύρισα» ή δώσε νέα ώρα. Αν όχι, κάλεσε 112 / VHF 16.', 'You are overdue and the message to your contact did not go out (Telegram/email). If you are OK, slide “I’m back” or set a new time. If not, call 112 / VHF 16.') };
     case 'latePush': return { title: L('⚠️ Δεν γύρισε ακόμα', '⚠️ Not back yet'), body: (t.user_name || L('Ο φίλος σου', 'Your friend')) + L(': είχε δηλώσει επιστροφή στις ', ': was due back at ') + hmz(t.due_at) + L(' και δεν έχει επιβεβαιώσει ότι γύρισε. Κάλεσέ τον· αν δεν απαντά, ', ' and has not confirmed. Call them; if there is no answer, ') + em + '.' };
   }
@@ -1596,7 +1602,7 @@ export async function waitlistStep({ sb, F, key, log = () => {}, now = () => new
   return out;
 }
 
-export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log, PF = null, webpush = null, budgetMs = BUDGET_MS, netMs = NET_MS, sendMs = SEND_MS, only = null, learnOpen = false }) {
+export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log, PF = null, webpush = null, budgetMs = BUDGET_MS, netMs = NET_MS, sendMs = SEND_MS, tgRetryWaitMs = 2000, only = null, learnOpen = false }) {
   const T0 = Date.now(), F = timedFetch(F0, netMs);
   { const log_ = log; log = (...a) => log_(...a.map(x => typeof x === 'string' ? maskTok(x) : x)); }   /* m-safety-srv-1 δ */
   if (webpush && typeof webpush.sendNotification === 'function') { const wp0 = webpush; webpush = Object.assign(Object.create(wp0), { sendNotification: timedSend((s, p, o) => wp0.sendNotification(s, p, o), sendMs, 'push') }); }
@@ -1619,10 +1625,30 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       try { const a = await sb(`records?user_id=eq.${encodeURIComponent(uid)}&kind=in.(trips,bites)&deleted=eq.false&select=p:data->>prof,s:data->>src&order=updated_at.desc&limit=8`); c.lastProf = ((a || []).find(x => x && x.p && x.s !== 'watch') || {}).p || null; } catch (e) { }   // όχι οι καταγραφές του ρολογιού: γράφονται πάντα ως «σκάφος»
       PREFS.set(uid, c); }
     try { return PF.userPrefs({ places: places || [], settings: c && c.settings, lastProf: c && c.lastProf }); } catch (e) { return none; } };
-  const tg = async (method, body) => {
-    let r; try { r = await F(`https://api.telegram.org/bot${TG}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error(maskTok(e && e.message || e)); }   /* m-safety-srv-1 δ: σφάλμα δικτύου μπορεί να περιέχει το URL με το token */
-    const j = await r.json().catch(() => ({})); if (!j.ok) throw new Error(maskTok('Telegram ' + (j.description || r.status))); return j.result;
+  /* m-tg-retry: το σφάλμα κρατά ΤΙ έγινε (net = δεν ήρθε απάντηση, timeout, status = HTTP της απάντησης), ώστε να μη διαβάζεται το μήνυμα.
+     o.ms = δικό του όριο χρόνου για αυτό το αίτημα (η επανάληψη του getUpdates). */
+  const tg = async (method, body, o) => {
+    let r; try { r = await F(`https://api.telegram.org/bot${TG}/${method}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), ...(o && o.ms ? { signal: AbortSignal.timeout(o.ms) } : {}) }); }
+    catch (e) { const n = String(e && e.name || ''); throw Object.assign(new Error(maskTok(e && e.message || e)), { tg: true, net: true, timeout: n === 'TimeoutError' || n === 'AbortError' }); }   /* m-safety-srv-1 δ: σφάλμα δικτύου μπορεί να περιέχει το URL με το token */
+    const j = await r.json().catch(() => ({})); if (!j.ok) throw Object.assign(new Error(maskTok('Telegram ' + (j.description || r.status))), { tg: true, status: +r.status || 0 }); return j.result;
+  };
+  /* m-tg-retry: getUpdates με ΜΙΑ επανάληψη μετά από ~2″, μόνο για στιγμιαίο σφάλμα σύνδεσης ή 5xx που ήρθε γρήγορα (< 5″).
+     Όχι μετά από timeout (θα έτρωγε τον χρόνο των βημάτων ασφαλείας), όχι για 4xx / 409 / 429 (ρύθμιση ή όριο: μετρά αμέσως).
+     Ασφαλές: τίποτα δεν έχει επεξεργαστεί ακόμη και το offset είναι το ίδιο. */
+  /* το callback_data έχει όριο 64 bytes· αν δεν χωρά ο αριθμός της ερώτησης, μένει το παλιό σχήμα */
+  const okData = (id, iso) => { const d = 'ok:' + id + ':' + Math.floor(Date.parse(iso) / 1000); return d.length <= 64 ? d : 'ok:' + id; };
+  const TG_RETRY_FAST_MS = 5000, TG_RETRY_MS = 5000;
+  const tgUpdates = async body => {
+    const t0 = Date.now();
+    try { return await tg('getUpdates', body); }
+    catch (e) {
+      const st = +e.status || 0;
+      if (!(Date.now() - t0 < TG_RETRY_FAST_MS && !e.timeout && (e.net || (st >= 500 && st < 600)))) throw e;
+      await new Promise(r => setTimeout(r, tgRetryWaitMs));
+      const res = await tg('getUpdates', body, { ms: TG_RETRY_MS });
+      stats.tgRetry = (stats.tgRetry || 0) + 1; log0('Telegram updates retry ok (1η προσπάθεια: ' + e.message + ')');
+      return res;
+    }
   };
   const stats = { linked: 0, start: 0, alert: 0, clear: 0, ping: 0, silence: 0, lowbat: 0, ok: 0, fc: 0, pa: 0, squid: 0 };
   /* 25/11/2026 (A1 · S1): χρόνοι ανά ομάδα βημάτων και προϋπολογισμός χρόνου (βλ. BUDGET_MS) */
@@ -1703,10 +1729,13 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   // 1) Σύνδεση επαφών Telegram: /start ΚΩΔΙΚΟΣ
   if (TG) {
     try {
-      const ups = await tg('getUpdates', { timeout: 0, allowed_updates: ['message', 'callback_query'] });
-      let last = null;
+      const ups = await tgUpdates( { timeout: 0, allowed_updates: ['message', 'callback_query'] });
+      /* m-tg-retry: κάθε update σε δικό του try. Απάντηση 4xx του Telegram (μπλοκαρισμένο bot, παλιό κουμπί) → γράφεται, προσπερνιέται και
+         ΕΠΙΒΕΒΑΙΩΝΕΤΑΙ, αλλιώς το ίδιο update ξαναπαίζει κάθε 5′. Οτιδήποτε άλλο (βάση, δίκτυο) → σταματά εκεί: επιβεβαιώνονται μόνο τα
+         προηγούμενα και αυτό ξαναδοκιμάζεται στον επόμενο κύκλο (είναι ασφαλές: το «Είμαι καλά» γράφει μόνο όταν εκκρεμεί ερώτηση). */
+      let last = null, stopErr = null;
       for (const u of ups || []) {
-        last = u.update_id;
+       try {
         const cq = u.callback_query;
         // 1.9.19: έγκριση/απόρριψη σημειώσεων λιμανιών από διαχειριστή (κουμπιά ✅/❌)
         if (cq && typeof cq.data === 'string' && /^pn:(ok|no):[0-9a-f-]{36}$/.test(cq.data)) {
@@ -1721,38 +1750,60 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
               stats.pn = (stats.pn || 0) + 1;
             } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Μόνο για διαχειριστές.' });
           } catch (e) { log('port note decide: ' + e.message); }
-          continue;
+          last = u.update_id; continue;
         }
         if (cq && typeof cq.data === 'string' && cq.data.startsWith('ok:')) {
-          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id`);
+          /* m-tg-retry: το κουμπί γράφει ΠΟΙΑ ερώτηση απαντά: ok:<έξοδος>:<δευτερόλεπτο του ping_at>. Τα κουμπιά πριν από αυτή την έκδοση δεν έχουν το τρίτο μέρος. */
+          const [, tripId, pingS] = cq.data.split(':'), pingTs = /^\d{9,11}$/.test(pingS || '') ? +pingS : 0;
+          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(tripId)}&select=user_id,ping_at,hb_at,last_at,created_at,silence_sent`);
           const c = rows && rows[0] ? await contactOf(rows[0].user_id) : null;
           const chat = cq.message && cq.message.chat && cq.message.chat.id;
+          /* η απάντηση στο κουμπί είναι «όσο προλάβει» (το Telegram την απορρίπτει όταν το πάτημα είναι παλιό)· δεν κόβει ό,τι ακολουθεί */
+          const answer = text => tg('answerCallbackQuery', { callback_query_id: cq.id, text }).catch(e => { log0('Telegram answer: ' + e.message); });
           if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
-            await patch(cq.data.slice(3), { hb_at: new Date().toISOString(), ping_at: null });
-            await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Ευχαριστώ!' });
-            await tg('sendMessage', { chat_id: chat, text: '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
-            stats.ok++;
-          } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Η έξοδος δεν βρέθηκε.' });
-          continue;
+            /* Γράφει μόνο όταν το πάτημα απαντά στην ερώτηση που ΕΚΚΡΕΜΕΙ. Έτσι ένα πάτημα που ξαναπαίζει (ή παλιό κουμπί) δεν ξαναγράφει hb_at
+               και δεν σβήνει μια νεότερη ερώτηση (θα κρατούσε σβηστό τον έλεγχο σιωπής).
+               - κουμπί με αριθμό ερώτησης: πρέπει να είναι η τρέχουσα (ping_at)· αν το ping_at δεν πρόλαβε να γραφτεί, η ερώτηση να είναι μετά το τελευταίο σημάδι
+               - παλιό κουμπί χωρίς αριθμό (μεταβατικό): η ώρα του μηνύματος να ταιριάζει με το ping_at, ή (χωρίς ping_at) να είναι μετά το τελευταίο σημάδι */
+            const t0 = rows[0], hb = Date.parse(t0.hb_at || t0.last_at || t0.created_at || '') || 0, cur = t0.ping_at ? Math.floor(Date.parse(t0.ping_at) / 1000) : 0;
+            const asked = pingTs ? pingTs * 1000 : (+(cq.message && cq.message.date) || 0) * 1000;
+            /* παλιό κουμπί (χωρίς αριθμό) με ερώτηση που εκκρεμεί: δεκτό μόνο αν είναι το μήνυμα ΑΥΤΗΣ της ερώτησης (η ώρα του ως 2′ από το ping_at) */
+            const msgS = +(cq.message && cq.message.date) || 0;
+            const stale = !!(cur && (pingTs ? pingTs !== cur : !(msgS && Math.abs(msgS - cur) <= 120)));
+            if (!stale && (cur || (asked && asked > hb))) {
+              await patch(tripId, { hb_at: new Date().toISOString(), ping_at: null });
+              await answer('Ευχαριστώ!');
+              await tg('sendMessage', { chat_id: chat, text: t0.silence_sent ? '✅ Καταγράφηκε ότι είσαι καλά. Η επαφή σου έχει ήδη ειδοποιηθεί: πάρε την τηλέφωνο να της το πεις.' : '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
+              stats.ok++;
+            } else await answer(stale ? 'Αυτή η ερώτηση έχει λήξει. Απάντησε στην πιο πρόσφατη ερώτηση.' : 'Δεν εκκρεμεί ερώτηση ασφαλείας για αυτή την έξοδο.');
+          } else await answer('Η έξοδος δεν βρέθηκε.');
+          last = u.update_id; continue;
         }
-        const m = u.message; if (!m || !m.text) continue;
-        const mm = m.text.match(/^\/start\s+([A-Za-z0-9]{6,32})/); if (!mm) continue;
+        const m = u.message; if (!m || !m.text || !m.chat || m.chat.id == null) { last = u.update_id; continue; }   /* m-tg-retry: χωρίς chat δεν υπάρχει σε ποιον να απαντήσουμε */
+        const mm = m.text.match(/^\/start\s+([A-Za-z0-9]{6,32})/); if (!mm) { last = u.update_id; continue; }
         const name = [m.from && m.from.first_name, m.from && m.from.last_name].filter(Boolean).join(' ') || 'Επαφή';
         const byTg = await sb(`safety_contacts?tg_code=eq.${encodeURIComponent(mm[1])}&select=user_id`);
         if (byTg && byTg[0]) {
           await sb(`safety_contacts?user_id=eq.${byTg[0].user_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ tg_chat_id: m.chat.id, tg_name: name }) });
           await tg('sendMessage', { chat_id: m.chat.id, text: 'Συνδέθηκες ως επαφή ασφαλείας στο Alkyon. Θα λαμβάνεις ειδοποίηση αν κάποιος που ψαρεύει δεν γυρίσει στην ώρα του ή χαθεί η επαφή μαζί του.' });
-          stats.linked++; continue;
+          stats.linked++; last = u.update_id; continue;
         }
         const bySelf = await sb(`safety_contacts?self_code=eq.${encodeURIComponent(mm[1])}&select=user_id`).catch(() => null);
         if (bySelf && bySelf[0]) {
           await sb(`safety_contacts?user_id=eq.${bySelf[0].user_id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ self_chat_id: m.chat.id }) });
           await tg('sendMessage', { chat_id: m.chat.id, text: 'Το Telegram σου συνδέθηκε με το Alkyon. Όταν είσαι σε έξοδο και χαθεί η επαφή με το κινητό σου, θα σε ρωτάω εδώ «είσαι καλά;» πριν ειδοποιήσω την επαφή ασφαλείας σου.' });
-          stats.linked++; continue;
+          stats.linked++; last = u.update_id; continue;
         }
         await tg('sendMessage', { chat_id: m.chat.id, text: 'Ο σύνδεσμος δεν είναι έγκυρος. Ζήτα νέο από τον φίλο σου.' });
+       } catch (e) {
+         const st = +e.status || 0;
+         if (e.tg && (st === 400 || st === 403)) log0('Telegram update ' + u.update_id + ' προσπεράστηκε: ' + e.message);   /* 400 = παλιό / άκυρο για αυτό το update, 403 = ο χρήστης μπλόκαρε το bot */
+         else { stopErr = e; break; }
+       }
+       last = u.update_id;
       }
-      if (last != null) await tg('getUpdates', { offset: last + 1, timeout: 0 });
+      if (last != null) { try { await tgUpdates({ offset: last + 1, timeout: 0 }); } catch (e2) { if (!stopErr) throw e2; log0('Telegram offset: ' + e2.message); } }
+      if (stopErr) throw stopErr;
     } catch (e) { log('Telegram updates: ' + e.message); }
   }
 
@@ -1769,7 +1820,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     return sent;
   };
   const who = t => (t.user_name || 'Ο φίλος σου');
-  const startText = t => safetyMsg('start', t);   /* r-sos: γλώσσα, ώρα, τύπος εξόδου του ψαρά */
+  const startText = (t, c) => safetyMsg('start', t, { selfTg: !!(c && c.self_chat_id != null && TG) });   /* m-safety-text: ο έλεγχος σιωπής αναφέρεται μόνο όταν μπορεί να τρέξει (δικό του Telegram) */   /* r-sos: γλώσσα, ώρα, τύπος εξόδου του ψαρά */
   const doneText = t => safetyMsg('done', t);
   const nowIso = new Date().toISOString();
 
@@ -1952,7 +2003,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       if (Date.parse(t.due_at) <= Date.now()) return { ok: true, sent: 0, why: 'late' };
       if (!(await claim(t.id, 'start_sent=eq.false', { start_sent: true }))) return { ok: true, sent: 0, why: 'already' };   /* m-safety-server: όχι διπλό «ξεκίνησε» με τον scheduler */
       await supersede(t);
-      const n = t.nochan ? 0 : await notify(c, startText(t), t, false);
+      const n = t.nochan ? 0 : await notify(c, startText(t, c), t, false);
       return { ok: true, sent: n };
     }
     if (only.phase === 'end') {
@@ -1972,7 +2023,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     const late = Date.parse(t.due_at) <= Date.now();
     if (!late) await supersede(t);   /* m-safety-srv-1 β */
     const c = late ? null : await contactOf(t.user_id);
-    const n = (late || t.nochan) ? 0 : await notify(c, startText(t), t, false);
+    const n = (late || t.nochan) ? 0 : await notify(c, startText(t, c), t, false);
     if (n) stats.start++;
   }
 
@@ -2060,7 +2111,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       const c = await contactOf(t.user_id);
       if (!c || c.self_chat_id == null || !TG) continue;
       try {
-        await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: 'ok:' + t.id }]] } });
+        await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: okData(t.id, nowIso) }]] } });
         await patch(t.id, { ping_at: nowIso }); stats.ping++;
       } catch (e) { log('Telegram ping: ' + e.message); }
     } else if (nowMs - Date.parse(t.ping_at) >= PING_WAIT_MIN * 60000) {
