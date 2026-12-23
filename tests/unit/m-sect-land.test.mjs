@@ -61,3 +61,6 @@ test('m-sect-land: σταθερά σημεία που ζητούν τα παλι
   const s = SRC('v4/sectaim.js'); assert.match(s, /osmBlock\(b,x\)/); assert.match(s, /\(S\.osm\?S\.osm\.length:-1\)/);
   assert.match(s, /Object\.assign\(\{\},ctx,\{noZ:true\}\)/); assert.match(s, /zb=pathBad\(bb\.b,bb\.x,\{zNear:true\},true\)/); assert.match(s, /zNear:zoneNear\(\)/);
 });
+test('m-sect-land: γραμμή που δεν ρίχνεται → κλάση bad (κίτρινο) στην κάρτα', () => {
+  assert.match(SRC('v4/sectaim.js'), /class:'scact'\+\(e\?'':' bad'\)/); assert.match(SRC('v4/map.css'), /\.sectp \.scaimh \.scact\.bad\{color:#ffd23f\}/);
+});
