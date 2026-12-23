@@ -51,7 +51,7 @@ object Surfaces {
         try { TileService.getUpdater(c).requestUpdate(AlkTileService::class.java) } catch (e: Exception) {}
         try { ComplicationDataSourceUpdateRequester.create(c, ComponentName(c, AlkComplication::class.java)).requestUpdateAll() } catch (e: Exception) {}
     }
-    fun col(s: Int?): Int = when { s == null -> 0xFFFF5A4E.toInt(); s >= 70 -> 0xFF3DDC97.toInt(); s >= 50 -> 0xFFFFD23A.toInt(); else -> 0xFFFF8A50.toInt() }
+    fun col(s: Int?): Int = when { s == null -> 0xFFFF5A4E.toInt(); s >= 56 -> 0xFF3DDC97.toInt(); s >= 50 -> 0xFFFFD23A.toInt(); /* Μ10.01: Καλή από 56, όπως το scoreCol της εφαρμογής (m-good 1.14.287) */ else -> 0xFFFF8A50.toInt() }
 }
 
 class AlkTileService : TileService() {
