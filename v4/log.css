@@ -1292,7 +1292,8 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkhzrows{border:1px solid var(--line,#1C4253);border-radius:16px;padding:8px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .tkhzrh{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
 .tkhzrow{display:flex;align-items:center;gap:10px;min-height:48px}.tkhzrow .tkhzl{flex:1;font-size:17px}
-.tkhzn{width:64px;min-height:44px;text-align:center;font-size:18px;font-weight:700;flex:none}
+.tkhzrow .lqb{flex:none}.tkhzrow .lqb .lqm{flex:none}.tkhzrows .tkhzn{width:64px;max-width:64px;min-height:44px;text-align:center;font-size:18px;font-weight:700;flex:none;padding:0 4px}
+.tkhzask .linkbtn{min-height:44px}
 .tkhzask{border:1px solid var(--line,#1C4253);border-radius:16px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.tkhzask p{margin:0}
 .tkhznote{margin:6px 0}
 @media (max-width:379px){.tkhzg{gap:6px}.tkhzg .tkhzc{font-size:14px}}

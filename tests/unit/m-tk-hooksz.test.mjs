@@ -31,6 +31,8 @@ test('3 · «Μοντέλο · 2/0» → βάση «Μοντέλο», κατάλ
   assert.equal(HZ.base('Owner · #6'), 'Owner'); assert.equal(HZ.suf('Owner · #6'), '#6'); assert.equal(HZ.suf('Owner · 6'), '#6');
   assert.equal(HZ.base('Owner Cutting Point'), 'Owner Cutting Point'); assert.equal(HZ.suf('Owner Cutting Point'), '');
   assert.equal(HZ.base('Jig · ροζ'), 'Jig · ροζ', 'μόνο μεγέθη αγκιστριών κόβονται');
+  assert.equal(HZ.base('BKK Spear Double-61 SS 2/0'), 'BKK Spear Double-61 SS', 'Βιβλιοθήκη: μέγεθος χωρίς «·»'); assert.equal(HZ.suf('BKK Spear Double-61 SS 2/0'), '2/0');
+  assert.equal(HZ.base('Mustad Hoodlum 92'), 'Mustad Hoodlum 92', 'σκέτος αριθμός χωρίς «·» μένει (μπορεί να είναι μοντέλο)'); assert.equal(HZ.base('Owner #6'), 'Owner');
 });
 
 test('4 · η Βιβλιοθήκη δεν γράφει πια όλα τα μεγέθη στο κείμενο· γίνονται κουμπιά χωρίς πατημένο', () => {
@@ -41,24 +43,25 @@ test('4 · η Βιβλιοθήκη δεν γράφει πια όλα τα μεγ
 });
 
 test('5 · αποθήκευση νέου: μία εγγραφή ανά μέγεθος, όλα ή τίποτα, Αναίρεση μόνο όσων δεν άλλαξαν, «επόμενο» μετά από όλα', () => {
-  assert.match(V, /o\.sz=\[hzK\[0\]\]; o\.name=\(hzB\+' · '\+hzK\[0\]\)/);
-  assert.match(V, /hzSel\.slice\(1\)\.forEach\(function\(z,i\)\{ if\(!hzOk\) return; var c2=Object\.assign\(\{\},o,\{id:/);
-  assert.match(V, /if\(!hzOk\)\{ hzIds\.forEach\(function\(id\)\{ S\(\)\.remove\('tackle',id\); \}\); S\(\)\.remove\('tackle',o\.id\);/);
-  assert.match(V, /tkJ\(c\.name\)===tkJ\(w\.name\)&&tkJ\(c\.qty\)===tkJ\(w\.qty\)&&tkJ\(c\.sz\)===tkJ\(w\.sz\)&&!\(B\.tkStock&&\(B\.tkStock\.index\(\)\[id\]\|\|\[\]\)\.length\)/);
+  assert.match(V, /o\.sz=\[hzK\[0\]\]; o\.name=hzName\(hzB,hzK\[0\]\);/);
+  assert.match(V, /hzKs\.slice\(1\)\.forEach\(function\(z,i\)\{ if\(!hzOk\) return; var c2=Object\.assign\(\{\},o,\{id:/);
+  assert.match(V, /if\(put\(c2,\{quiet:true\}\)\)/, 'χωρίς «Δοκίμασε ξανά» που γράφει μόνο ένα μέγεθος');
+  assert.match(V, /if\(!hzOk\)\{ \[o\.id\]\.concat\(hzIds\)\.forEach\(function\(id\)\{ S\(\)\.remove\('tackle',id\);/);
+  assert.match(V, /if\(w&&\(c\._u!=null&&w\._u!=null\?c\._u===w\._u:tkJ\(c\)===tkJ\(w\)\)&&!hzRef\(id\)\)\{/, 'ChatGPT P1: όλη η εγγραφή (_u) και καμία αναφορά');
   assert.match(V, /if\(nx\) form\(null,\{type:v,lib:keepK\.lib&&!keepK\.same,keep:keepK\}\); return; \}/);
   assert.match(V, /if\(!e&&!hzK\.length&&!hzNoOk\)\{ hzNx=nx0; hzAskShow\('none'\); return; \}/, 'χωρίς μέγεθος → ερώτηση');
   assert.match(V, /var hzD=hzDups\(hzB,hzK\); if\(hzD\.length\)\{ hzNx=nx0; hzAskShow\('dup',hzD\); return; \}/, 'ίδιο μοντέλο + μέγεθος → ερώτηση');
 });
 
 test('6 · επεξεργασία: ένα μέγεθος → αλλάζει και η κατάληξη· παλιό με πολλά μεγέθη μένει πολλά', () => {
-  assert.match(V, /else if\(hzK\.length\)\{ o\.sz=hzMulti\?hzK:\[hzK\[0\]\]; if\(!hzMulti&&hzE\.length===1&&hzK\[0\]!==hzE\[0\]&&hzSuf\(o\.name\)===hzE\[0\]\) o\.name=\(hzBase\(o\.name\)\+' · '\+hzK\[0\]\)/);
+  assert.match(V, /else if\(hzK\.length\)\{ o\.sz=hzMulti\?hzK:\[hzK\[0\]\]; if\(!hzMulti&&hzE\.length===1&&hzK\[0\]!==hzE\[0\]&&hzSuf\(o\.name\)===hzE\[0\]\) o\.name=hzName\(hzBase\(o\.name\),hzK\[0\]\);/);
   assert.match(V, /var hzE=e&&e\.type==='hook'\?\(e\.sz\|\|\[\]\)\.map\(hzCanon\)\.filter\(Boolean\):\[\], hzMulti=!e\|\|hzE\.length>1, hzRows=!e;/);
 });
 
 test('7 · CSS: 5 κουμπιά ανά σειρά, ≥ 44 px, αριθμός που γράφεται', () => {
   assert.match(C, /\.tkhzg\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(C, /\.tkhzg \.tkhzc\{min-height:44px/);
-  assert.match(C, /\.tkhzn\{width:64px;min-height:44px/);
+  assert.match(C, /\.tkhzrows \.tkhzn\{width:64px;max-width:64px;min-height:44px/);
 });
 
 function phone(srv) { const d = device(srv); d.load('v4/tackle-core.js'); d.B = d.ctx.AK; d.K = d.B.tkPack; d.S = d.B.tkStock; return d; }
