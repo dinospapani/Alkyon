@@ -150,6 +150,8 @@ var HELP=[
 ];
 /* έκδοση → αλλαγές (νεότερες πρώτες). Προσθέτεις γραμμή εδώ σε κάθε νέα λειτουργία. */
 var NEWS=[
+ ['1.14.370',[T('Εξοπλισμός: «Ξεφόρτωσα» μετά την έξοδο: τι να γυρίσει στο σπίτι ή στο αυτοκίνητο και τι μένει στη βάρκα, με Αναίρεση· το «Θέλουν έλεγχο» ρωτά μόνο ό,τι λείπει.','Tackle: “Unloaded” after a trip: what goes back home or to the car and what stays on the boat, with Undo; “Need a check” asks only for what is missing.'),
+  T('Νόμοι: προειδοποίηση για χέλι και σε θάλασσα και ακτή (Κύπρος, Ελλάδα)· ο κυνηγός γράφει αν είναι κλειστός (ως 14/8) και το όριο της ΕΕ όταν ανοίγει· οι κανόνες της ΕΕ φαίνονται και στους Νόμους Κύπρου και Ελλάδας.','Laws: eel warning also at sea and from shore (Cyprus, Greece); dolphinfish shows when it is closed (until 14 Aug) and the EU limit when open; EU rules now also show in the Cyprus and Greece laws.')]],
  ['1.14.369',[T('Συγχρονισμός: αλλαγές από το άλλο σου κινητό έρχονται μόνες τους σε περίπου ένα λεπτό όσο η εφαρμογή είναι ανοιχτή (κάθε 10 λεπτά σε έξοδο).','Sync: changes from your other phone arrive on their own in about a minute while the app is open (every 10 minutes during a trip).'),
   T('Εξοπλισμός: αλλαγές από το άλλο σου κινητό φαίνονται αμέσως, χωρίς να χάνεις καρτέλα, κουτί ή κύλιση.','Tackle: changes from your other phone show up right away, keeping your tab, box and scroll.'),
   T('Ασφάλεια εξόδου: οι απαντήσεις του Telegram μετά το «Είμαι καλά» και στα αγγλικά, με πιο καθαρά κείμενα (μόλις ενημερωθεί ο server).','Trip safety: the Telegram replies after “I am OK” are now in English too, with clearer wording (once the server is updated).')]],
