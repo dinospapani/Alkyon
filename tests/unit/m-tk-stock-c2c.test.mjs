@@ -83,6 +83,7 @@ test('8 · όσο τρέχει έξοδος: τίποτα· 📌, χαμένο, 
   for (const x of [r, r2, r3, r4]) { a.P.set('tk', x, 'pl-home'); loadVia(a, 'tk', x); }
   const now = Date.now(); trip(a, now + MIN, now + 3 * H, { tkLoss: [{ t: now + H, tk: [r3] }] }); skew(a, 4 * H);
   a.K.want('pl-boat', 'tk', r2, true); a.store.save('tackle', Object.assign({}, a.store.get('tackle', r4), { archived: true }));
+  const r5 = rod(a, 'E'); a.P.set('tk', r5, 'pl-home'); loadVia(a, 'tk', r5); a.store.remove('tackle', r5);
   assert.deepEqual(keys(a.K.unload()), ['tk:' + r]);
   a.B.trip = { active: () => true }; assert.equal(a.K.unload().length, 0); delete a.B.trip;
 });
@@ -132,7 +133,7 @@ test('12 · καμία διπλή γραμμή: ό,τι είναι για ξεφ
 test('13 · Δ: γνωστή ποσότητα, άγνωστη μόνο η θέση του κουτιού → why qtyPl με τα κουτιά· με «Έλεγξε» μένει qty', () => {
   const a = phone(new FakeServer()), L1 = a.store.save('tackle', { type: 'lure', name: 'Jig 40', qty: 6, boxId: 'jig' });
   a.K.want('pl-boat', 'tk', L1, true, 10);
-  let e = a.K.missing('pl-boat').check.find(x => x.ref === L1); assert.equal(e.why, 'qtyPl'); assert.deepEqual(J(e.boxes), ['jig']);
+  let e = a.K.missing('pl-boat').check.find(x => x.ref === L1); assert.equal(e.why, 'qtyPl'); assert.deepEqual(J(e.boxes), [{ k: 'box', ref: 'jig', box: 'jig' }]);
   a.P.set('box', 'jig', 'pl-boat'); e = a.K.missing('pl-boat').buy.find(x => x.ref === L1); assert.equal(e.why, 'short'); assert.equal(e.buyN, 4); /* ξανά υπολογισμός μετά την επιβεβαίωση */
   const L2 = a.store.save('tackle', { type: 'lure', name: 'Jig 60', qty: 0 }); a.S.count(a.store.get('tackle', L2), '-', 8); a.K.want('pl-boat', 'tk', L2, true, 10);
   e = a.K.missing('pl-boat').check.find(x => x.ref === L2); assert.equal(e && e.why, 'qty', 'χωρίς κουτί: δεν είναι ερώτηση θέσης');
@@ -144,4 +145,46 @@ test('14 · ανάγνωση δεν γράφει τίποτα· σβησμένο
   const now = Date.now(); trip(a, now + MIN, now + 2 * H); skew(a, 3 * H);
   const n0 = a.recs('stock').length, L = a.K.unload(); assert.equal(a.recs('stock').length, n0);
   assert.equal(L[0].dest, 'pl-home'); assert.equal(L[0].gone, true);
+});
+
+test('15 · Αναίρεση: ό,τι άλλαξε στο άλλο κινητό μετά το «Ξεφόρτωσα» δεν αναιρείται (μετρά στο «δεν αναιρέθηκαν»)', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), r1 = rod(a, 'A'), r2 = rod(a, 'B');
+  a.P.set('tk', r1, 'pl-home'); a.P.set('tk', r2, 'pl-home'); loadVia(a, 'tk', r1); loadVia(a, 'tk', r2);
+  const t0 = loc(a, 'tk', r2).ldAt; trip(a, t0 + 1000, t0 + 5 * MIN);
+  const r = a.K.unloadDo(a.K.unload()); await both(a, b);
+  b.P.set('tk', r1, 'pl-car'); await both(a, b);
+  assert.equal(a.P.undo(r.list.filter(Boolean)), 1); assert.equal(a.P.of('tk', r1).pl, 'pl-car'); assert.equal(a.P.of('tk', r2).pl, 'pl-boat');
+});
+
+test('16 · χειροκίνητη έξοδος (χωρίς sid), «Παλιά ρίψη» (manual) και έξοδος που τελειώνει στο μέλλον: δεν μετρούν', () => {
+  const a = phone(new FakeServer()), r = rod(a);
+  a.P.set('tk', r, 'pl-home'); loadVia(a, 'tk', r); const t0 = loc(a, 'tk', r).ldAt;
+  a.store.save('trips', { date: '2026-12-23', startMs: t0 + 1000, endMs: t0 + 5 * MIN });
+  trip(a, t0 + 2000, t0 + 6 * MIN, { manual: true, sid: 'g1' });
+  trip(a, t0 + 3000, Date.now() + 3 * H);
+  assert.equal(a.K.unload().length, 0); assert.equal(a.K.tripEnd(), 0);
+});
+
+test('17 · 📌 στο σετ (και από άλλο κινητό μετά το άνοιγμα) και 📌 τεχνητού στο κουτί του: δεν ξεφορτώνονται', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), r = rod(a, 'Rod'), m = a.store.save('tackle', { type: 'reel', name: 'Reel' }), st = a.store.save('tackle', { type: 'set', name: 'S', members: [r, m] }), L1 = a.store.save('tackle', { type: 'lure', name: 'Jig', qty: 3, boxId: 'jig' });
+  a.P.set('tk', r, 'pl-home'); a.P.set('tk', m, 'pl-home'); a.P.set('box', 'jig', 'pl-home'); loadVia(a, 'tk', st); loadVia(a, 'box', 'jig');
+  const t0 = loc(a, 'box', 'jig').ldAt; trip(a, t0 + 1000, t0 + 5 * MIN); await both(a, b);
+  const L = a.K.unload(); assert.deepEqual(keys(L), ['box:jig', 'set:' + st].sort());
+  b.K.want('pl-boat', 'tk', st, true); b.K.want('pl-boat', 'tk', L1, true); await both(a, b);
+  const res = a.K.unloadDo(L); assert.equal(res.changed, 2); assert.equal(a.P.of('tk', r).pl, 'pl-boat');
+  assert.equal(a.K.unload().length, 0);
+});
+
+test('18 · Δ: κουτί μέσα σε τσάντα με παλιά θέση → η ερώτηση είναι για την τσάντα και το ✓ γράφει (όχι noop)', () => {
+  const a = phone(new FakeServer()), g = bag(a, 'Βαθιά', ['squid']), L1 = a.store.save('tackle', { type: 'lure', name: 'Squid', qty: 6, boxId: 'squid' });
+  a.P.set('bag', g, 'pl-boat'); back(a, 'bag', g, 20 * 864e5); a.K.want('pl-boat', 'tk', L1, true, 10);
+  let e = a.K.missing('pl-boat').check.find(x => x.ref === L1); assert.equal(e.why, 'qtyPl'); assert.deepEqual(J(e.boxes), [{ k: 'bag', ref: g, box: 'squid' }]);
+  const w = a.P.set(e.boxes[0].k, e.boxes[0].ref, 'pl-boat'); assert.ok(w[0] && !w[0].noop);
+  e = a.K.missing('pl-boat').buy.find(x => x.ref === L1); assert.equal(e && e.buyN, 4);
+});
+
+test('19 · όριο 18 ωρών: στις 17 ώρες τίποτα, στις 19 «από χθες»', () => {
+  const a = phone(new FakeServer()), r = rod(a);
+  a.P.set('tk', r, 'pl-home'); loadVia(a, 'tk', r); back(a, 'tk', r, 17 * H); assert.equal(a.K.unload().length, 0);
+  back(a, 'tk', r, 2 * H); const L = a.K.unload(); assert.equal(L.length, 1); assert.equal(L[0].why, 'old');
 });

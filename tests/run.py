@@ -10654,7 +10654,7 @@ with sync_playwright() as p:
           o.h=[...s.querySelectorAll('.tkun .tkpgh')].map(x=>x.textContent); o.rows=[...s.querySelectorAll('.tkunrow')].map(x=>x.querySelector('b').textContent+'|'+x.querySelector('.tkpgcb').checked);
           o.lbl=[...s.querySelectorAll('.tkunrow')].every(x=>x.tagName==='DIV'&&!x.querySelector('label button'));
           o.small=[...s.querySelectorAll('.tkun button, .tkun select, .tkunlb')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent);
-          o.foot=[...s.querySelectorAll('.tkunfoot .btn')].map(x=>x.textContent);
+          o.foot=[...s.querySelectorAll('.tkunfoot .btn')].map(x=>x.textContent); o.aria=[...s.querySelectorAll('.tkunpl')].map(x=>x.getAttribute('aria-label'));
           [...s.querySelectorAll('.tkunrow')].find(x=>/Καθετή/.test(x.textContent)).querySelector('.tkunpl').click(); await W(500);
           [...top().querySelectorAll('.tkplbtn')].find(x=>/Αυτοκίνητο|Car/.test(x.textContent)).click(); await W(500);
           o.h2=[...top().querySelectorAll('.tkun .tkpgh')].map(x=>x.textContent);
@@ -10671,17 +10671,17 @@ with sync_playwright() as p:
           /* Δ: κουτί χωρίς θέση, ποσότητα γνωστή */
           K.want('pl-boat','tk','L2',true,10); document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700);
           const q=[...top().querySelectorAll('.tkpgrow')].find(x=>/Squid 3.0/.test(x.textContent)); o.d=[q?q.querySelector('small').textContent:'',q?[...q.querySelectorAll('.tkpgacts button')].map(x=>x.textContent):[]];
-          const yes=q&&[...q.querySelectorAll('.tkpgacts button')].find(x=>/🗃/.test(x.textContent)); if(yes){ yes.click(); await W(800); }
+          const yes=q&&[...q.querySelectorAll('.tkpgacts button')].find(x=>/✓/.test(x.textContent)); if(yes){ yes.click(); await W(800); }
           o.d2=[P.of('box','squid').pl,[...top().querySelectorAll('.tkpgh')].map(x=>x.textContent).join('|')];
           await shut(); o.api=[typeof K.unload,typeof K.openUnload,typeof K.unloadDo,typeof K.keepDo].join(',');
           return o; }""")
         print('   ',_uclg,_ucvw,json.dumps(r,ensure_ascii=False))
         pg.screenshot(path='/tmp/m-tk-stock-c2c-%s-%d.png'%(_uclg,_ucvw))
         check('m-tk-stock-c2c (%s %d): πριν από την έξοδο καμία γραμμή· μετά «Μετά την έξοδο · 2 για ξεφόρτωμα» στην κάρτα'%(_uclg,_ucvw), not re.search('ξεφόρτωμα|to unload',r['before']) and re.search('Μετά την έξοδο · 2 για ξεφόρτωμα|After the trip · 2 to unload',r['card']), r)
-        check('m-tk-stock-c2c (%s %d): φύλλο ανά προορισμό («Πίσω στο Σπίτι (2)»: τσάντα + σετ, όλα επιλεγμένα)· η γραμμή είναι div, κανένα κουμπί μέσα στο label· στόχοι ≥44 px'%(_uclg,_ucvw), any(re.search(r'(Πίσω στο Σπίτι|Back home) \(2\)',t) for t in r['h']) and len(r['rows'])==2 and all(x.endswith('|true') for x in r['rows']) and r['lbl'] and not r['small'], r)
+        check('m-tk-stock-c2c (%s %d): φύλλο ανά προορισμό («Πίσω στο Σπίτι (2)»: τσάντα + σετ, όλα επιλεγμένα)· η γραμμή είναι div, κανένα κουμπί μέσα στο label· στόχοι ≥44 px'%(_uclg,_ucvw), any(re.search(r'(Πίσω στο Σπίτι|Back home) \(2\)',t) for t in r['h']) and len(r['rows'])==2 and all(x.endswith('|true') for x in r['rows']) and r['lbl'] and not r['small'] and re.search(r'(Ξεφόρτωμα|Unloading)',r['title']) and any(re.search(r'^(Ξεφόρτωσα|Unload) \(2\)$',x) for x in r['foot']) and any(re.search(r'(Μένουν στη Βάρκα|Stay on the boat) \(2\)',x) for x in r['foot']) and all(re.search('Βαθιά|Καθετή',x) for x in r['aria']), r)
         check('m-tk-stock-c2c (%s %d): 📍 στο σετ → Αυτοκίνητο: δύο ομάδες· «Ξεφόρτωσα (2)» → τσάντα Σπίτι, καλάμι + μουλινέ Αυτοκίνητο, μήνυμα «1 → Σπίτι · 1 → Αυτοκίνητο» με Αναίρεση, η κάρτα φεύγει'%(_uclg,_ucvw), len(r['h2'])==2 and r['after'][:3]==['pl-home','pl-car','pl-car'] and re.search('1 → (Σπίτι|Home)',r['after'][3]) and re.search('1 → (Αυτοκίνητο|Car)',r['after'][3]) and re.search('Αναίρεση|Undo',r['after'][3]) and not re.search('ξεφόρτωμα|to unload',r['after'][5]), r)
-        check('m-tk-stock-c2c (%s %d): Αναίρεση → ξανά στη Βάρκα και στη λίστα· γραμμή στην κορυφή της Ετοιμασίας· «Αφήνω τα επιλεγμένα εδώ» → μένουν στη Βάρκα, η κάρτα φεύγει'%(_uclg,_ucvw), r['undo']==['pl-boat','pl-boat',2] and re.search('ξεφόρτωμα|to unload',r['top']) and r['keep'][:3]==['pl-boat','pl-boat',0] and not re.search('ξεφόρτωμα|to unload',r['card2']), r)
-        check('m-tk-stock-c2c (%s %d): Δ: κουτί χωρίς θέση → «🗃 … ✓» / «📍 Αλλού…» (όχι «Μέτρηση»)· το ✓ βάζει το κουτί στη Βάρκα και η γραμμή ξαναϋπολογίζεται (Για αγορά)'%(_uclg,_ucvw), len(r['d'][1])==2 and '🗃' in r['d'][1][0] and not any(re.search('Μέτρηση|Recount',x) for x in r['d'][1]) and r['d2'][0]=='pl-boat' and re.search('Για αγορά|To buy',r['d2'][1]) and not re.search('Θέλουν έλεγχο|To check',r['d2'][1]), r)
+        check('m-tk-stock-c2c (%s %d): Αναίρεση → ξανά στη Βάρκα και στη λίστα· γραμμή στην κορυφή της Ετοιμασίας· «Αφήνω τα επιλεγμένα εδώ» → μένουν στη Βάρκα, η κάρτα φεύγει'%(_uclg,_ucvw), r['undo']==['pl-boat','pl-boat',2] and re.search('ξεφόρτωμα|to unload',r['top']) and r['keep'][:3]==['pl-boat','pl-boat',0] and re.search('2 (μένουν στη Βάρκα|stay on the boat)',r['keep'][3]) and not re.search('ξεφόρτωμα|to unload',r['card2']), r)
+        check('m-tk-stock-c2c (%s %d): Δ: κουτί χωρίς θέση → «6 στο κουτί …» με «Είναι στη Βάρκα ✓» / «📍 Αλλού…» (όχι «Μέτρηση»)· το ✓ βάζει το κουτί στη Βάρκα και η γραμμή ξαναϋπολογίζεται (Για αγορά)'%(_uclg,_ucvw), len(r['d'][1])==2 and re.search('(Είναι στη Βάρκα|It is on the boat) ✓',r['d'][1][0]) and re.search('Squid|Καλαμάρι',r['d'][0]) and not any(re.search('Μέτρηση|Recount',x) for x in r['d'][1]) and r['d2'][0]=='pl-boat' and re.search('Για αγορά|To buy',r['d2'][1]) and not re.search('Θέλουν έλεγχο|To check',r['d2'][1]), r)
         check('m-tk-stock-c2c (%s %d): API για την Κύρια (unload / openUnload / unloadDo / keepDo)· χωρίς σφάλματα JS'%(_uclg,_ucvw), r['api']=='function,function,function,function' and not pg._errs, pg._errs)
         c.close()
     b.close()
