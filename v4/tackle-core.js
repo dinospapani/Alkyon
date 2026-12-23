@@ -545,7 +545,22 @@ function unloadDo(rows,mode,destOf){ var out=[], changed=0, moved={}; rows=(rows
       if(m.k==='box'){ out.push(locPut('box',m.ref,dest,!!cur.own)); return; } /* ChatGPT P1 (κανόνας c2a): το «εκτός τσάντας» φεύγει ΜΟΝΟ με ρητό «Ξανά στην τσάντα» */
       out.push(locPut(m.k,m.ref,dest)); }); });
   return {list:out,changed:changed,moved:moved}; }
-B.tkPack={unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }},
+/* m-tk-stock-c2d-b (Dinos 23/12 15:13 «Ναι», brief c2d v3 §Β): τεχνικές της Ετοιμασίας από (1) Σχέδιο για σήμερα / αύριο που δεν ξεκίνησε ούτε έληξε και η αναχώρησή του
+   δεν πέρασε, (2) την τελευταία έξοδο με Έναρξη / Τέλος ως 14 ημέρες πριν (lure.techs αν δεν είναι άδειο, αλλιώς lure.tech). Βάρκα: μόνο έξοδοι / σχέδια βάρκας.
+   Μόνο τεχνικές με σετ ή κουτί, έως 2. Μόνο ανάγνωση. */
+var TA_DAYS=14;
+function dstr(ms){ var d=new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function techOk(a,have){ var H={}; (have||packTechs()).forEach(function(k){ H[k]=1; }); return (Array.isArray(a)?a:[]).filter(function(k,i,x){ return typeof k==='string'&&H[k]&&x.indexOf(k)===i; }).slice(0,2); }
+/* σχέδιο σε ισχύ για σήμερα ή αύριο (με ή χωρίς τεχνική) */
+function planNow(pl){ if(!B.plans||!B.plans.get) return null; var now=Date.now(), out=null;
+  [dstr(now),dstr(now+864e5)].some(function(d,i){ var p=null; try{ p=B.plans.get(d); }catch(e){} if(!p||p.st==='started'||p.st==='cancelled'||p.st==='expired') return false;
+    if(p.dep&&now>+p.dep) return false; if(pl==='pl-boat'&&p.prof&&p.prof!=='boat') return false; out={p:p,date:d,day:i}; return true; }); return out; }
+function lastTrip(pl){ var t=null; tripList().forEach(function(x){ if(pl==='pl-boat'&&x.prof&&x.prof!=='boat') return; if(!t||+x.endMs>+t.endMs) t=x; }); return t?{sid:String(t.sid),end:+t.endMs,t:t}:null; }
+function techAuto(pl){ pl=pl||'pl-boat'; var have=packTechs(), P=planNow(pl);
+  if(P&&P.p.gear){ var g=P.p.gear, a=techOk(Array.isArray(g.techs)&&g.techs.length?g.techs:(g.tech?[g.tech]:[]),have); if(a.length) return {techs:a,src:'plan',date:P.date,day:P.day}; }
+  var L=lastTrip(pl), t=L&&L.t; if(t&&t.lure&&Date.now()-(+t.endMs)<=TA_DAYS*864e5){ var lu=t.lure, b=techOk(Array.isArray(lu.techs)&&lu.techs.length?lu.techs:(lu.tech?[lu.tech]:[]),have); if(b.length) return {techs:b,src:'trip',at:+t.endMs,sid:String(t.sid)}; }
+  return {techs:[],src:''}; }
+B.tkPack={techAuto:techAuto,lastTrip:function(pl){ var L=lastTrip(pl); return L?{sid:L.sid,end:L.end}:null; },planNow:function(pl){ var P=planNow(pl); return P?{date:P.date,day:P.day}:null; },unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }},
   /* c2d-a: πόσα έχει ένα αναλώσιμο σε ένα μέρος (για την προεπιλογή του «τουλάχιστον») */ hereOf:function(it,pl){ try{ var q=qtyByPl(it,locMap(),lastTripEnd()); return Math.max(0,q[pl]||0); }catch(e){ return 0; } }};
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.

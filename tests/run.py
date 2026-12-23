@@ -10743,6 +10743,33 @@ with sync_playwright() as p:
         check('m-tk-stock-c2d (%s %d): 📌 προεπιλογή: Βάρκα 0 → 1· Βάρκα 7 → 7 (όσα είναι εκεί, ως 10)'%(_udlg,_udvw), r['def'][0]==min(10,12) and r['def'][1]==min(10,r['def'][2]) and r['def'][1]>=1, r)
         check('m-tk-stock-c2d (%s %d): «Πήρα 6 ✓» μετά από αλλαγή αλλού → «Η λίστα άλλαξε», καμία εγγραφή'%(_udlg,_udvw), r['chg'][0] and re.search('λίστα άλλαξε|list changed',r['chg'][1]) and r['chg'][2]==0, r)
         c.close()
+    print('# m-tk-stock-c2d-b')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-stock-c2d-b (Εξοπλισμός, Dinos 23/12 15:13 «Ναι», brief c2d v3 §Β): τεχνικές της Ετοιμασίας από την τελευταία έξοδο / Σχέδιο, «Δική σου επιλογή · ↺ Αυτόματα»
+    _ubTK=json.dumps([{'id':'S1','type':'set','name':'Egi','techs':['squid'],'members':[],'_u':1},{'id':'S2','type':'set','name':'Slow','techs':['vert'],'members':[],'_u':1}])
+    for _ublg,_ubvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_ublg); c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
+        pg.set_viewport_size({'width':_ubvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, S=AK.store;
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const open=async()=>{ AK.tkPack.open({pl:'pl-boat'}); await W(800); const s=top(); return [[...s.querySelectorAll('.tkpgtc .chip')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.replace('✓ ','')).join('+'),(s.querySelector('.tkpgsrc')||{}).textContent||'']; };
+          const now=Date.now(), D=864e5;
+          S.save('trips',{sid:'trip-y',date:'x',startMs:now-D-3*36e5,endMs:now-D-36e5,prof:'boat',lure:{tech:'squid'}}); await W(300);
+          o.a=await open();
+          [...top().querySelectorAll('.tkpgtc .chip')].find(x=>/Καθετή|Vertical/.test(x.textContent)).click(); await W(500); o.b=[...await (async()=>{ const s=top(); return [[...s.querySelectorAll('.tkpgtc .chip')].filter(x=>x.getAttribute('aria-pressed')==='true').length,(s.querySelector('.tkpgsrc')||{}).textContent||'',!!s.querySelector('.tkpgauto')]; })()];
+          await shut(); o.c=await open(); await shut();
+          S.save('trips',{sid:'trip-old',date:'x',startMs:now-3*D,endMs:now-3*D+36e5,prof:'boat',lure:{tech:'vert'}}); await W(300); o.d=await open(); await shut();
+          S.save('trips',{sid:'trip-t',date:'x',startMs:now-3*36e5,endMs:now-36e5,prof:'boat',lure:{tech:'vert'}}); await W(300); o.e=await open();
+          [...top().querySelectorAll('.tkpgtc .chip')].find(x=>/Καλαμάρι|Squid/.test(x.textContent)).click(); await W(500); top().querySelector('.tkpgauto').click(); await W(500); o.f=[[...top().querySelectorAll('.tkpgtc .chip')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.replace('✓ ','')).join('+'),(top().querySelector('.tkpgsrc')||{}).textContent||'']; await shut();
+          localStorage.setItem('alkyon-tk-packtech',JSON.stringify(['squid'])); o.g=await open(); await shut(); o.v=(JSON.parse(localStorage.getItem('alkyon-tk-packtech'))||{}).v;
+          return o; }""")
+        print('   ',_ublg,_ubvw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c2d-b-%s-%d.png'%(_ublg,_ubvw))
+        check('m-tk-stock-c2d-b (%s %d): χωρίς δική σου επιλογή: τεχνική από τη χθεσινή έξοδο (Καλαμάρι ✓) με «Από τη χθεσινή έξοδο»'%(_ublg,_ubvw), re.search('Καλαμάρι|Squid',r['a'][0]) and '+' not in r['a'][0] and re.search('χθεσινή έξοδο|yesterday',r['a'][1]), r)
+        check('m-tk-stock-c2d-b (%s %d): πάτημα σε chip → «Δική σου επιλογή · ↺ Αυτόματα»· μένει μετά το κλείσιμο· παλιά έξοδος που συγχρονίστηκε αργά δεν την ακυρώνει'%(_ublg,_ubvw), r['b'][0]==2 and re.search('Δική σου επιλογή|Your pick',r['b'][1]) and r['b'][2] and re.search('Δική σου|Your pick',r['c'][1]) and re.search('\\+',r['c'][0]) and re.search('Δική σου|Your pick',r['d'][1]), r)
+        check('m-tk-stock-c2d-b (%s %d): νέα έξοδος (σήμερα, Καθετή) → πάλι αυτόματα «Από τη σημερινή έξοδο»· ↺ μετά από δική σου → αυτόματα'%(_ublg,_ubvw), re.search('Καθετή|Vertical',r['e'][0]) and '+' not in r['e'][0] and re.search('σημερινή|today',r['e'][1]) and re.search('Καθετή|Vertical',r['f'][0]) and '+' not in r['f'][0] and re.search('σημερινή|today',r['f'][1]), r)
+        check('m-tk-stock-c2d-b (%s %d): παλιός πίνακας στο κινητό → «Δική σου επιλογή» ως την επόμενη έξοδο, νέα μορφή v2· χωρίς σφάλματα JS'%(_ublg,_ubvw), re.search('Καλαμάρι|Squid',r['g'][0]) and re.search('Δική σου|Your pick',r['g'][1]) and r['v']==2 and not pg._errs, (r,pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

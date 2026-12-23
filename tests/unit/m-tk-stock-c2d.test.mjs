@@ -188,3 +188,36 @@ test('22 · (ChatGPT P1) τοπικό ext σε δύο γεγονότα: το ά�
   for (const d of [a, b]) { const x = box(d, id); assert.equal(x[PB], 0); assert.equal(x[PH], 5); assert.equal(x['-'], -2); assert.equal(it(d, id).qty, 3); }
   assert.equal(a.recs('stock').filter(x => x.t === 'adj' && /^ext-/.test(x.id)).length, 0, 'κανένα κοινό ext-');
 });
+
+const J = x => JSON.parse(JSON.stringify(x));
+/* ===== m-tk-stock-c2d-b: τεχνικές από Σχέδιο / τελευταία έξοδο ===== */
+const D = 864e5;
+function techSets(d) { d.store.save('tackle', { type: 'set', name: 'Egi', techs: ['squid'], members: [] }); d.store.save('tackle', { type: 'set', name: 'Slow', techs: ['vert'], members: [] }); }
+function plans(d, list) { d.B.plans = { get: date => list.find(p => p.date === date) || null }; }
+const ymd = ms => { const x = new Date(ms); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const tripL = (d, s, e, prof, lure) => d.store.save('trips', { sid: 'trip-' + s, date: ymd(s), startMs: s, endMs: e, prof, lure });
+
+test('23 · (b) σχέδιο για αύριο με τεχνική κερδίζει την τελευταία έξοδο· σχέδιο που ξεκίνησε / πέρασε η ώρα του δεν μετρά', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  tripL(a, now - 5 * H, now - 3 * H, 'boat', { tech: 'vert' });
+  plans(a, [{ date: ymd(now + D), prof: 'boat', dep: now + D, gear: { tech: 'squid' } }]);
+  let A = a.K.techAuto('pl-boat'); assert.equal(A.src, 'plan'); assert.deepEqual(J(A.techs), ['squid']); assert.equal(A.day, 1);
+  plans(a, [{ date: ymd(now + D), prof: 'boat', dep: now + D, st: 'started', gear: { tech: 'squid' } }, { date: ymd(now), prof: 'boat', dep: now - H, gear: { tech: 'squid' } }]);
+  A = a.K.techAuto('pl-boat'); assert.equal(A.src, 'trip'); assert.deepEqual(J(A.techs), ['vert']);
+});
+
+test('24 · (b) έξοδος: techs αν δεν είναι άδειο, αλλιώς tech· ως 14 ημέρες· χειροκίνητη και έξοδος ακτής δεν μετρούν για τη Βάρκα', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  tripL(a, now - 20 * D, now - 20 * D + H, 'boat', { tech: 'squid' }); assert.equal(a.K.techAuto('pl-boat').src, '', '20 ημέρες: όχι');
+  tripL(a, now - 2 * D, now - 2 * D + H, 'boat', { tech: 'vert', techs: [] }); assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['vert']);
+  tripL(a, now - D, now - D + H, 'shore', { tech: 'squid' }); assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['vert'], 'ακτή όχι για Βάρκα');
+  assert.deepEqual(J(a.K.techAuto('pl-car').techs), ['squid'], 'για άλλο μέρος ο πιο πρόσφατος');
+  a.store.save('trips', { sid: 'man', manual: 1, date: ymd(now), startMs: now - 2 * H, endMs: now - H, prof: 'boat', lure: { tech: 'squid' } }); assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['vert']);
+});
+
+test('25 · (b) μόνο τεχνικές με σετ ή κουτί, έως 2· το bottom αγνοείται', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  tripL(a, now - 3 * H, now - H, 'boat', { tech: 'bottom', techs: ['bottom', 'troll', 'squid', 'vert'] });
+  assert.deepEqual(J(a.K.techAuto('pl-boat').techs), ['squid', 'vert']);
+  assert.equal(a.K.lastTrip('pl-boat').sid, 'trip-' + (now - 3 * H));
+});

@@ -1282,3 +1282,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkpgtx{cursor:pointer}.tkpgcnt{margin:8px 0 4px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px}
 .tkpglb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;cursor:pointer}.tkpglb .tkatx{flex:1;min-width:0}
 .tkpgrow:has(>.tkpgminl){flex-wrap:wrap;row-gap:4px}.tkpgrow>.tkpglb{flex:1 1 170px}.tkpgrow>.tkpgminl{margin-left:auto}
+.tkpgsrc{margin:4px 0 6px;font-size:.85em}.tkpgsrc .tkpgauto{min-height:44px;padding:0 6px}
