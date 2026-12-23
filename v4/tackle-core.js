@@ -415,8 +415,9 @@ function freeAdd(pl,txt){ txt=cleanN(txt); if(!txt) return null; if(wantsOf(pl).
   var nk=txt.toLowerCase().replace(/[^0-9a-zα-ωάέήίόύώϊϋΐΰ]+/g,'-').slice(0,24)||tok(), r={id:'want-free-'+pl+'-'+nk,t:'want',pl:String(pl),k:'free',txt:txt,at:nowAt()}; return stPut(r)?r.id:null; } /* agent P3: ίδιο κείμενο από δύο κινητά = μία εγγραφή */
 function lastTripEnd(){ var t=0; try{ (S().raw('trips')||[]).forEach(function(x){ if(x&&!x.deleted&&+x.endMs>t) t=+x.endMs; }); }catch(e){} return t; }
 function isOld(o,te){ if(!o||!o.pl||!o.at) return false; if(Date.now()-o.at>14*864e5) return true; return (o.pl==='pl-boat'||o.pl==='pl-car')&&te>o.at+30*6e4; } /* agent P2: ρολόγια δύο κινητών → περιθώριο 30′ */
-function lureBoxesOf(M){ var by={}; Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type!=='lure'||x.archived) return; var ks={}, k=bxKey(x); if(k) ks[k]=1;
-  try{ var L=B.tkStock&&x.qty!=null?B.tkStock.state(x):null; if(L&&L.has) Object.keys(L.box).forEach(function(b){ if(b!=='-'&&L.box[b]>0) ks[b]=1; }); }catch(e){} /* agent P1: και κουτιά του stock-b */
+function lureBoxesOf(M){ var by={}; Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type!=='lure'||x.archived) return; var ks={}, k=bxKey(x), L=null;
+  try{ L=B.tkStock&&x.qty!=null?B.tkStock.state(x):null; }catch(e){}
+  if(L&&L.has) Object.keys(L.box).forEach(function(b){ if(b!=='-'&&(L.box[b]>0||L.chk&&L.chk[b])) ks[b]=1; }); else if(k) ks[k]=1; /* agent P1 + ChatGPT P1: με γεγονότα μόνο κουτιά με υπόλοιπο (ή «Έλεγξε») */
   Object.keys(ks).forEach(function(b){ (by[b]=by[b]||[]).push(x); }); }); return by; }
 function boxFitsT(L,techs){ if(!L||!L.length||!techs.length) return false; var n=L.filter(function(t){ var a=B.lureTech.of(t); return techs.some(function(x){ return a.indexOf(x)>=0; }); }).length; return n>0&&n*2>=L.length; }
 function setTechsOf(x){ return B.setTechs?B.setTechs(x):(Array.isArray(x.techs)?x.techs.slice():[]); }

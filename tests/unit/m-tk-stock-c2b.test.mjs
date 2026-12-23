@@ -179,3 +179,10 @@ test('20 · (ChatGPT P1) κουτί με «Έλεγξε» και 0 κομμάτ�
   try { const R = M(a); assert.equal(R.buy.length, 0); assert.equal(R.check.length, 1); assert.equal(R.check[0].why, 'qty'); } finally { a.B.tkStock.state = orig; }
   assert.ok(L);
 });
+
+test('21 · (ChatGPT P1) όλα μετακινήθηκαν από το Jigging: το Jigging δεν μετρά πια ως κουτί με τεχνητά', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'L', qty: 4, kind: 'jig', boxId: 'jig' });
+  a.S.count(it(a, id), 'jig', 4); a.S.move(it(a, id), 'jig', 'troll', 4); a.P.set('box', 'jig', 'pl-boat'); a.K.want('pl-boat', 'box', 'jig', true);
+  const R = M(a); assert.equal(R.ok.length, 0, 'όχι «Βάρκα ✓»'); assert.deepEqual(J(R.buy.map(e => e.why)), ['empty']);
+  assert.ok(!refs(a.K.missing('pl-boat', { tech: ['jig'] }).ok).includes('box:jig'));
+});
