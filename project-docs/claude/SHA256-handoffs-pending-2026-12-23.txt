@@ -1,0 +1,24 @@
+# SHA-256 των 22 εγγράφων (16 παραδόσεις/handoffs και 6 λίστες εκκρεμοτήτων), όπως τα έδωσε το Project (πεδίο version) πριν από το σβήσιμο, 23/12/2026.
+# Κάθε αντίγραφο εδώ έχει το ίδιο SHA-256 με το πρωτότυπο. Έλεγχος: sha256sum -c αυτού του αρχείου μέσα στον φάκελο.
+a23e1b08d1d4857ce821eb409b8808cc9efd0bec04176aa6366aaa4aca7570a8  alkyon-design-chat-handoff-2026-12-11.md
+283ff3ece7c7fe6990c1606adb6b4ee698734bcbfa53e22065638db1a05a1e13  alkyon-handoff-2026-11-25.md
+a7942ecbf064f72d3bdfa0a1a91dd21369f06edd448fe936b396f0e29aa5b2e9  alkyon-handoff-2026-12-04.md
+9bb8f5c4f778cc0658a15731dd4930f5eb1bdcd9b7d3b730c2b5c24c14bba9ef  alkyon-handoff-code-2026-12-15.md
+8280203033bc7b1974f899cc21f006eff3bf8f65ace83763e0b5da7381d0b5b5  alkyon-handoff-main-2026-12-15.md
+3d9ea663de4794d2de5a74237ae79f27b3bfeb27b806a29f8e3009e1466ba4f3  alkyon-handoff-main-2026-12-16.md
+42e61cee8c3ecca4aaa6c9f80a866b7baae111eaa430c0f47d6ec1064274e0e1  alkyon-handoff-main-2026-12-16b.md
+f09efc92f7a47cbb38e67c6d49032510c93d49dd89abb0b9fe8c18946e30b6fd  alkyon-handoff-main-2026-12-16c.md
+cebf06498031cece3c4d98ec43e2ec325cdcad2e36ccecebe0aa3239c8c07f20  alkyon-handoff-main-2026-12-16d.md
+c83a4331e1e7a81dae7ae3d8207c858e23cd0e95570fbdc24fc8433a54506c48  alkyon-handoff-main-2026-12-17.md
+87b08f90224c8f216f60f31c29f9e7f2796ec7b126f199fe1331a6b9102d3d41  alkyon-handoff-main-2026-12-17b.md
+3e5db5bde2e5fc560acaaab2e52a3d379d34e6c2460020faaeef8097bef7c2e1  alkyon-handoff-main-2026-12-17c.md
+c99a8bc3f9523359a3398b78b588c422309fa619011a2a37ec4dd107adffb16b  alkyon-handoff-main-2026-12-18.md
+0a6c15f66ceef46bb94c869cecccc7baae8df5a420d6192a440d0d5e67f4c54c  alkyon-handoff-main-2026-12-19-fishctx-data.md
+0a2428edc3def73de64a8e75629d1d2d05617ca3dfb5a27972a781f8f8359353  alkyon-handoff-main-2026-12-20-boats.md
+65cf86a69c32f59d5c0de4580d6b72561137fc0a3745a2c82af5f8fdf3365bb9  alkyon-handoff-region-to-main-2026-12-15.md
+1d4963414ed49c074a406c4b68985a3fe1f2b5a633e4d1238863b1d46a4d794b  alkyon-pending-2026-11-29.md
+332f36377fccc6ceeca2edb256110031c18264ff6506ae08e9c0d86305eaa8d9  alkyon-pending-2026-11-30.md
+dde4b7ec5100b68a4c707d32b71f7922d1eb772732835346376d14c3877528ad  alkyon-pending-2026-12-01.md
+bb499fa1113dde2b18b117bf1445da8bf2ad59fb883cdd4756c9004828f5c980  alkyon-pending-2026-12-06.md
+b67601fd2425ad3cbdf4c0e9987fd10c8b5ba5187ed82f6ca939651318569d1b  alkyon-pending-I-2026-12-02.md
+43d94a0d3065b578391ba28616c3f3d747d3da6d7f8860e80b8702eac9b7b5ae  alkyon-pending-tackle-specs-195-2026-12-01.md
