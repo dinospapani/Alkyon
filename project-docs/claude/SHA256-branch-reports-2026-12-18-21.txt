@@ -1,0 +1,16 @@
+# SHA-256 των 14 εγγράφων (αναφορές branches και εκδόσεων 18–21/12/2026), όπως τα έδωσε το Project (πεδίο version) πριν από το σβήσιμο, 23/12/2026.
+# Κάθε αντίγραφο εδώ έχει το ίδιο SHA-256 με το πρωτότυπο. Έλεγχος: sha256sum -c αυτού του αρχείου μέσα στον φάκελο.
+5ac4bef353171c1b69ec6ae0968b7f80375d7c0b60b00bacd33c570de4c2de14  alkyon-1.14.345-release-2026-12-21.md
+20f9a14cc9f001dc44629878b6d3fdc31e3476f6f2879104f882da1843b3ade6  alkyon-m-ci-speed-report-2026-12-19.md
+cb544ef4238fce4917b44ef45fbb1d6302b0e05f3188a063c2654d1815c5081c  alkyon-m-dams-api-branch-report-2026-12-19.md
+04e592f010e8bc2ee13f7f0358c2c663181a3d84338165cf11d0ca7094c21e08  alkyon-m-fishctx-boats-branch-report-2026-12-20.md
+91110963da44ba08f830c65bec2867eb81d16a02d9c36ddfa1c58e64048c2dfc  alkyon-m-fishctx-data-branch-report-2026-12-19.md
+f4a46827b7c0bb99ff366d704142262d63a0f66a48255f69ae7a72282d69fc88  alkyon-m-notif-d1-branch-report-2026-12-21.md
+9648ec2433739ebcec9ef0a697569615df6fab2a4a022220d0e1f463abf24721  alkyon-m-protect-data-report-2026-12-19.md
+a902485a6dde72be044a7d0b074f2c10ed11b80492ea6cd8673926b89d752517  alkyon-m-start-c-branch-report-2026-12-21.md
+5a1fc188f643d083d9af505840fbccce3f80e4e17bfe6311a4c8adff9cf68be1  alkyon-m-tk-fix-branch-report-2026-12-19.md
+cde76e287864743105a017cf1ea8254019347b69983f8e7419c70376ef12b755  alkyon-m-tk-polish-e-branch-report-2026-12-21.md
+0cace3e2111754c6ecc04a328bf6a2ea885d56e7853f1010cae6118872593382  alkyon-tripstart-c-branch-report-2026-12-18.md
+2710aed2ff39ccd158c4241c6152f62aad8f60a0bc8d8801c71c73ff3c31f264  alkyon-tripstart-c-step0-report-2026-12-18.md
+36f2e6b6f05d9347029ece98fe296fb40bba3517a269d4f7c568ae44d3e8425e  alkyon-tripstart-c3-branch-report-2026-12-19.md
+26466bafc88b6a1ac8a826232ba49c859554727b2d66200c14af443e44ca7995  alkyon-tripstart-c3b-branch-report-2026-12-19.md
