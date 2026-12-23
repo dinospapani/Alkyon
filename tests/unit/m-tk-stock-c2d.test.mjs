@@ -1,0 +1,133 @@
+// m-tk-stock-c2d-a (23/12/2026, Dinos 15:13 «Ναι», brief claude/alkyon-m-tk-stock-c2d-brief-2026-12-23.md v3):
+// αγκίστρια / αξεσουάρ: «κουτί» της ποσότητας = μέρος (γεγονότα adj με κλειδί pl:<μέρος>), «τουλάχιστον» στην Ετοιμασία,
+// ext από ψάρι / άλλο κινητό, σβησμένο μέρος, «Πήρα» από πολλά μέρη με μία Αναίρεση.
+// Πραγματικά store.js + syncmerge.js + tackle-core.js σε δύο «κινητά» με ψεύτικο server.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FakeServer, device } from './harness.mjs';
+
+function phone(srv, opt) { const d = device(srv, opt); d.load('v4/tackle-core.js'); d.B = d.ctx.AK; d.P = d.B.tkLoc; d.K = d.B.tkPack; d.S = d.B.tkStock; return d; }
+async function both(a, b) { await a.sync(); await b.sync(); await a.sync(); }
+const it = (d, id) => d.store.get('tackle', id);
+const M = (d, o) => d.K.missing('pl-boat', o);
+const H = 36e5;
+const hook = (d, q, n) => d.store.save('tackle', { type: 'hook', name: n || 'Owner 4/0', qty: q });
+const box = (d, id) => d.S.state(it(d, id)).box;
+const PB = 'pl:pl-boat', PH = 'pl:pl-home', PC = 'pl:pl-car';
+const trip = (d, s, e, prof) => d.store.save('trips', { sid: 'trip-' + s, date: '2026-12-23', startMs: s, endMs: e, prof: prof || 'boat' });
+
+test('1 · χωρίς μέρος: «τουλάχιστον 10» → «Θέλουν έλεγχο · δεν ξέρεις πού είναι», ποτέ αγορά', () => {
+  const a = phone(new FakeServer()), id = hook(a, 15);
+  a.K.want('pl-boat', 'tk', id, true, 10);
+  const R = M(a); assert.equal(R.check.length, 1); assert.equal(R.check[0].why, 'plUnk'); assert.equal(R.check[0].unk, 15); assert.equal(R.buy.length, 0);
+});
+
+test('2 · «Όλα στη Βάρκα» = μετακίνηση από «-»· μετά ok· καμία εγγραφή loc (όχι στο Ξεφόρτωμα)', () => {
+  const a = phone(new FakeServer()), id = hook(a, 15);
+  a.K.want('pl-boat', 'tk', id, true, 10);
+  const ids = a.S.moveMany(it(a, id), [['-', PB, 15]]); assert.equal(ids.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(box(a, id))), { '-': 0, [PB]: 15 });
+  const R = M(a); assert.equal(R.ok.length, 1); assert.equal(R.ok[0].here, 15);
+  assert.equal(a.recs('stock').filter(x => x.t === 'loc').length, 0); assert.equal(a.K.unload().length, 0);
+  assert.equal(it(a, id).qty, 15, 'το σύνολο μένει');
+});
+
+test('3 · Σπίτι 10, Βάρκα 4, τουλάχιστον 10 → «πάρε 6 από το Σπίτι»· μετά «Πήρα» → ok', () => {
+  const a = phone(new FakeServer()), id = hook(a, 14);
+  a.S.moveMany(it(a, id), [['-', PH, 10], ['-', PB, 4]]); a.K.want('pl-boat', 'tk', id, true, 10);
+  let R = M(a); assert.equal(R.bring.length, 1); const e = R.bring[0]; assert.equal(e.take, 6); assert.equal(e.from, 'pl-home'); assert.equal(e.rest, undefined); assert.equal(e.plt, 1);
+  a.S.moveMany(it(a, id), [[PH, PB, 6]]); R = M(a); assert.equal(R.ok.length, 1); assert.equal(R.bring.length, 0);
+});
+
+test('4 · μικτό: Σπίτι 2, Βάρκα 4, τουλάχιστον 10 → πρώτα «πάρε 2 · λείπουν ακόμη 4», μετά αγορά 4', () => {
+  const a = phone(new FakeServer()), id = hook(a, 6);
+  a.S.moveMany(it(a, id), [['-', PH, 2], ['-', PB, 4]]); a.K.want('pl-boat', 'tk', id, true, 10);
+  let R = M(a); assert.equal(R.bring.length, 1); assert.equal(R.bring[0].take, 2); assert.equal(R.bring[0].rest, 4); assert.equal(R.buy.length, 0);
+  a.S.moveMany(it(a, id), [[PH, PB, 2]]); R = M(a); assert.equal(R.buy.length, 1); assert.equal(R.buy[0].buyN, 4); assert.equal(R.bring.length, 0);
+});
+
+test('5 · δύο πηγές: Σπίτι 3 + Αυτοκίνητο 3 → δύο γραμμές κατανομής· moveMany = μία κίνηση', () => {
+  const a = phone(new FakeServer()), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PH, 3], ['-', PC, 3], ['-', PB, 4]]); a.K.want('pl-boat', 'tk', id, true, 10);
+  const e = M(a).bring[0]; assert.equal(e.take, 6); assert.equal(e.src.length, 2);
+  const ids = a.S.moveMany(it(a, id), e.src.map(x => ['pl:' + x.pl, PB, x.n])); assert.equal(ids.length, 2);
+  assert.equal(box(a, id)[PB], 10); ids.slice().reverse().forEach(x => a.S.undo(x)); assert.equal(box(a, id)[PB], 4, 'μία Αναίρεση για όλα');
+});
+
+test('6 · (ChatGPT P1) moveMany: αν αποτύχει η δεύτερη, αναιρείται και η πρώτη', () => {
+  const a = phone(new FakeServer()), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PH, 5], ['-', PC, 5]]);
+  const real = a.S.move; let n = 0; a.S.move = function () { n++; return n === 2 ? null : real.apply(this, arguments); };
+  assert.equal(a.S.moveMany(it(a, id), [[PH, PB, 5], [PC, PB, 5]]), null); a.S.move = real;
+  const b = box(a, id); assert.equal(b[PH], 5); assert.equal(b[PC], 5); assert.equal(b[PB] || 0, 0);
+});
+
+test('7 · τοπικό ext (καταγραφή ψαριού) με έξοδο βάρκας: −2 από τη Βάρκα', async () => {
+  const a = phone(new FakeServer()), id = hook(a, 15);
+  a.S.moveMany(it(a, id), [['-', PH, 10], ['-', PB, 5]]); await a.sync(); /* συγχρονισμένο κομμάτι: η αλλαγή στο κινητό είναι «τοπική» */
+  const now = Date.now(); trip(a, now - 3 * H, now - H, 'boat');
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 13 })); a.S.reconcile();
+  assert.equal(box(a, id)[PB], 3); assert.equal(box(a, id)[PH], 10); assert.equal(it(a, id).qty, 13);
+});
+
+test('8 · τοπικό ext χωρίς έξοδο: μόνο ένα μέρος με απόθεμα → από εκεί· δύο μέρη → «Χωρίς μέρος» → έλεγχος, ποτέ «το μεγαλύτερο»', async () => {
+  const a = phone(new FakeServer()), id = hook(a, 10), id2 = hook(a, 10, 'Gamakatsu');
+  a.S.moveMany(it(a, id), [['-', PH, 10]]); a.S.moveMany(it(a, id2), [['-', PH, 6], ['-', PB, 4]]); await a.sync();
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 9 })); a.S.reconcile(); assert.equal(box(a, id)[PH], 9);
+  a.store.save('tackle', Object.assign({}, it(a, id2), { qty: 8 })); a.S.reconcile();
+  const b = box(a, id2); assert.equal(b[PH], 6); assert.equal(b[PB], 4); assert.equal(b['-'], -2);
+  a.K.want('pl-boat', 'tk', id2, true, 5); const e = M(a).check.find(x => x.ref === id2); assert.ok(e); assert.equal(e.why, 'cnt');
+});
+
+test('9 · τοπικό ext μεγαλύτερο από τη Βάρκα: −3 με Βάρκα 1 → 1 από Βάρκα + 2 «Χωρίς μέρος» (δύο γεγονότα)', async () => {
+  const a = phone(new FakeServer()), id = hook(a, 6);
+  a.S.moveMany(it(a, id), [['-', PB, 1], ['-', PH, 5]]); await a.sync();
+  const now = Date.now(); trip(a, now - 2 * H, now - 10 * 6e4, 'boat');
+  a.store.save('tackle', Object.assign({}, it(a, id), { qty: 3 })); a.S.reconcile();
+  const b = box(a, id); assert.equal(b[PB], 0); assert.equal(b[PH], 5, 'όχι από το Σπίτι'); assert.equal(b['-'], -2);
+});
+
+test('10 · (agent P1) κοινό ext- από παλιά έκδοση: πάντα «Χωρίς μέρος», ίδιο σε δύο κινητά', async () => {
+  const srv = new FakeServer(), a = phone(srv), c = phone(srv), old = device(srv), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PB, 10]]); await both(a, c); await old.sync();
+  old.store.save('tackle', Object.assign({}, old.store.get('tackle', id), { qty: 8 })); await old.sync();
+  await c.sync(); c.S.reconcile(); await c.sync(); await a.sync(); a.S.reconcile(); await both(a, c);
+  for (const d of [a, c]) { const b = box(d, id); assert.equal(b[PB], 10); assert.equal(b['-'], -2); }
+  const ex = a.recs('stock').filter(x => x.t === 'adj' && /^ext-/.test(x.id)); assert.equal(ex.length, 1); assert.equal(ex[0].box, '-');
+});
+
+test('11 · μέρος που σβήστηκε / άγνωστο: μετρά «χωρίς μέρος»· η μετακίνηση αφαιρεί από το πραγματικό κλειδί', () => {
+  const a = phone(new FakeServer()), id = hook(a, 5), pl = a.P.places.add('Αποθήκη');
+  a.S.moveMany(it(a, id), [['-', 'pl:' + pl, 5]]); a.K.want('pl-boat', 'tk', id, true, 5);
+  assert.equal(M(a).bring[0].take, 5);
+  assert.equal(a.S.plHolders(pl).length, 1); a.store.save('stock', Object.assign({}, a.recs('stock').find(x => x.id === pl), {})); a.P.places.del(pl);
+  let R = M(a); assert.equal(R.check[0].why, 'plUnk'); assert.equal(R.check[0].unk, 5);
+  a.S.moveMany(it(a, id), [['pl:' + pl, PB, 5]]); R = M(a); assert.equal(R.ok.length, 1); assert.equal(box(a, id)['pl:' + pl], 0);
+});
+
+test('12 · αλλαγή τύπου: τεχνητό με κλειδί μέρους = χωρίς κουτί, ποτέ φάντασμα κουτί', () => {
+  const a = phone(new FakeServer()), id = hook(a, 5);
+  a.S.moveMany(it(a, id), [['-', PB, 5]]);
+  a.store.save('tackle', Object.assign({}, it(a, id), { type: 'lure', boxId: 'jig' })); a.K.want('pl-boat', 'tk', id, true, 3);
+  const R = M(a); assert.ok(!R.bring.some(e => e.k === 'box' && /^pl:/.test(e.ref))); assert.equal(R.check.length, 1);
+  assert.ok(!a.K.techs().some(t => /^pl:/.test(t)));
+});
+
+test('13 · προεπιλογή «τουλάχιστον»: hereOf = όσα είναι εκεί (η οθόνη βάζει όριο 10)', () => {
+  const a = phone(new FakeServer()), id = hook(a, 30);
+  assert.equal(a.K.hereOf(it(a, id), 'pl-boat'), 0);
+  a.S.moveMany(it(a, id), [['-', PB, 25], ['-', PH, 5]]); assert.equal(a.K.hereOf(it(a, id), 'pl-boat'), 25);
+});
+
+test('14 · δύο κινητά: μετακίνηση στο Α + μέτρηση στο Β του ίδιου μέρους δεν χάνονται', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv), id = hook(a, 10);
+  a.S.moveMany(it(a, id), [['-', PH, 10]]); await both(a, b);
+  a.S.moveMany(it(a, id), [[PH, PB, 4]]); b.S.count(it(b, id), PH, 9); await both(a, b);
+  for (const d of [a, b]) { const x = box(d, id); assert.equal(x[PB], 4); assert.ok(x[PH] === 5 || x[PH] === 9); }
+  assert.equal(box(a, id)[PH], box(b, id)[PH], 'ίδιο αποτέλεσμα στα δύο');
+});
+
+test('15 · χωρίς αγκίστρια με ποσότητα: ίδια Ετοιμασία με σήμερα (κανένα νέο πεδίο)', () => {
+  const a = phone(new FakeServer()); hook(a, null);
+  const R = M(a); assert.deepEqual([R.bring.length, R.check.length, R.buy.length, R.ok.length], [0, 0, 0, 0]);
+});

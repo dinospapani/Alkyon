@@ -10684,6 +10684,48 @@ with sync_playwright() as p:
         check('m-tk-stock-c2c (%s %d): Δ: κουτί χωρίς θέση → «6 στο κουτί …» με «Είναι στη Βάρκα ✓» / «📍 Αλλού…» (όχι «Μέτρηση»)· το ✓ βάζει το κουτί στη Βάρκα και η γραμμή ξαναϋπολογίζεται (Για αγορά)'%(_uclg,_ucvw), len(r['d'][1])==2 and re.search('(Είναι στη Βάρκα|It is on the boat) ✓',r['d'][1][0]) and re.search('Squid|Καλαμάρι',r['d'][0]) and not any(re.search('Μέτρηση|Recount',x) for x in r['d'][1]) and r['d2'][0]=='pl-boat' and re.search('Για αγορά|To buy',r['d2'][1]) and not re.search('Θέλουν έλεγχο|To check',r['d2'][1]), r)
         check('m-tk-stock-c2c (%s %d): API για την Κύρια (unload / openUnload / unloadDo / keepDo)· χωρίς σφάλματα JS'%(_uclg,_ucvw), r['api']=='function,function,function,function' and not pg._errs, pg._errs)
         c.close()
+    print('# m-tk-stock-c2d')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-stock-c2d-a (Εξοπλισμός, Dinos 23/12 15:13 «Ναι», brief c2d v3): αγκίστρια / αξεσουάρ «Πόσα και πού», «τουλάχιστον», «Πήρα n ✓», «Μέτρησα τη Βάρκα», κλείδωμα Ποσότητας σε πολλά μέρη
+    _udTK=json.dumps([{'id':'H1','type':'hook','name':'Owner 4/0','qty':15,'lowAt':-1,'_u':1},{'id':'H2','type':'hook','name':'Gamakatsu 2/0','qty':14,'lowAt':-1,'_u':1}])
+    for _udlg,_udvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_udlg); c.add_init_script("if(!sessionStorage.__ud){sessionStorage.__ud=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_udTK)); pg=page(c)
+        pg.set_viewport_size({'width':_udvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, SK=AK.tkStock, S=AK.store, G=id=>S.get('tackle',id), BX=id=>SK.state(G(id)).box;
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
+          /* κάρτα: «Πού είναι τα 15;» */
+          const blk=AK.tkSkBlock(G('H1'),()=>{}); document.body.append(blk); o.ask=[blk.textContent,[...blk.querySelectorAll('button')].map(x=>x.textContent),[...blk.querySelectorAll('button')].filter(x=>x.getBoundingClientRect().height<44).length];
+          [...blk.querySelectorAll('button')].find(x=>/Βάρκα|boat/.test(x.textContent)).click(); await W(600); blk.remove();
+          o.all=[BX('H1')['pl:pl-boat'],toast()]; const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.undo=BX('H1')['pl:pl-boat']||0;
+          const blk2=AK.tkSkBlock(G('H1'),()=>{}); o.ask2=blk2.textContent; 
+          /* Ετοιμασία: H2 Σπίτι 10 / Βάρκα 4, τουλάχιστον 10 → «Πήρα 6 ✓» · H1 χωρίς μέρος, τουλάχιστον 5 → έλεγχος */
+          SK.moveMany(G('H2'),[['-','pl:pl-home',10],['-','pl:pl-boat',4]]); K.want('pl-boat','tk','H2',true,10); K.want('pl-boat','tk','H1',true,5);
+          document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(800);
+          const rw=re=>[...top().querySelectorAll('.tkpgrow')].find(x=>re.test(x.textContent));
+          const r2=rw(/Gamakatsu/), r1=rw(/Owner/); o.r2=[r2?r2.querySelector('small').textContent:'',r2?[...r2.querySelectorAll('button')].map(x=>x.textContent):[]]; o.r1=[r1?r1.querySelector('small').textContent:'',r1?[...r1.querySelectorAll('button')].map(x=>x.textContent):[]];
+          o.cntRow=!!top().querySelector('.tkpgcnt'); o.small=[...top().querySelectorAll('.tkpgrow button')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).length;
+          [...r2.querySelectorAll('button')].find(x=>/✓/.test(x.textContent)).click(); await W(800);
+          o.took=[BX('H2')['pl:pl-home'],BX('H2')['pl:pl-boat'],toast(),[...top().querySelectorAll('.tkpgh')].map(x=>x.textContent).join('|')];
+          const r1b=rw(/Owner/); [...r1b.querySelectorAll('button')].find(x=>/✓/.test(x.textContent)).click(); await W(800); o.none=[BX('H1')['pl:pl-boat'],BX('H1')['-']];
+          /* «Μέτρησα τη Βάρκα» */
+          top().querySelector('.tkpgcnt').click(); await W(600); const ins=[...top().querySelectorAll('.tkcntin')]; o.cnt=[ins.length,ins.map(x=>x.value).join(',')];
+          const i2=ins.find(x=>/Gamakatsu/.test(x.getAttribute('aria-label'))); i2.value='8'; [...top().querySelectorAll('.btn.pri')].pop().click(); await W(800); o.cnt.push(BX('H2')['pl:pl-boat'],toast());
+          /* 📌: αναλώσιμα με − / + */
+          await W(300); top().querySelector('.tkpgedit').click(); await W(700); const pn=top(); o.pin=[[...pn.querySelectorAll('h3')].map(x=>x.textContent).join('|'),[...pn.querySelectorAll('.tkpgsub')].map(x=>x.textContent).join('|'),pn.querySelectorAll('.tkpgmm').length,[...pn.querySelectorAll('.tkpgmm,.tkpgmp')].filter(x=>x.getBoundingClientRect().height<44).length];
+          await shut();
+          /* φόρμα: σε δύο μέρη η Ποσότητα κλειδώνει */
+          SK.moveMany(G('H2'),[['pl:pl-boat','pl:pl-home',3]]); AK.tackleEdit('H2'); await W(800); const hq=top().querySelector('.tkqhint'); o.lock=[hq?hq.textContent:'',!!top().querySelector('input[readonly]')]; await shut();
+          return o; }""")
+        print('   ',_udlg,_udvw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c2d-%s-%d.png'%(_udlg,_udvw))
+        check('m-tk-stock-c2d (%s %d): κάρτα αγκιστριού χωρίς μέρος → «Πού είναι τα 15;» με «Όλα στη Βάρκα / στο Σπίτι / Σε πολλά μέρη…» (≥44 px)· «Όλα στη Βάρκα» = 15 στη Βάρκα με Αναίρεση'%(_udlg,_udvw), re.search(r'(Πού είναι τα|Where are the) 15',r['ask'][0]) and len(r['ask'][1])==3 and re.search('(Σε πολλά μέρη|Split across places)',r['ask'][1][2]) and r['ask'][2]==0 and r['all'][0]==15 and re.search('Αναίρεση|Undo',r['all'][1]) and r['undo']==0 and re.search(r'(Πού είναι τα|Where are the) 15',r['ask2']), r)
+        check('m-tk-stock-c2d (%s %d): Ετοιμασία: «Βάρκα 4/10 · Πάρε 6 από το Σπίτι» με ένα κουμπί «Πήρα 6 ✓»· χωρίς μέρος → «15 δεν ξέρεις πού είναι» με «Τα 15 είναι στη Βάρκα ✓» / «📍 Αλλού ›»· γραμμή «Μέτρησα …»· στόχοι ≥44 px'%(_udlg,_udvw), re.search(r'4/10',r['r2'][0]) and re.search(r'6 (από το Σπίτι|from home)',r['r2'][0]) and r['r2'][1]==[('Πήρα 6 ✓' if _udlg=='el' else 'Got 6 ✓')] and re.search(r'15 (δεν ξέρεις πού είναι|location unknown)',r['r1'][0]) and len(r['r1'][1])==2 and re.search(r'15 (είναι|are) ',r['r1'][1][0]) and r['cntRow'] and r['small']==0, r)
+        check('m-tk-stock-c2d (%s %d): «Πήρα 6 ✓» → Σπίτι 4 / Βάρκα 10 με Αναίρεση· «Τα 15 είναι στη Βάρκα ✓» → 15 στη Βάρκα από το «χωρίς μέρος»'%(_udlg,_udvw), r['took'][:2]==[4,10] and re.search('Αναίρεση|Undo',r['took'][2]) and r['none']==[15,0], r)
+        check('m-tk-stock-c2d (%s %d): «Μέτρησα τη Βάρκα»: 2 πεδία (10, 15)· 8 → Βάρκα 8 με Αναίρεση'%(_udlg,_udvw), r['cnt'][0]==2 and sorted(r['cnt'][1].split(','))==['10','15'] and r['cnt'][2]==8 and re.search('Αναίρεση|Undo',r['cnt'][3]), r)
+        check('m-tk-stock-c2d (%s %d): 📌: «Αναλώσιμα · πόσα τουλάχιστον» με υποομάδα «Αγκίστρια» και − / + ≥44 px'%(_udlg,_udvw), re.search('(Αναλώσιμα · πόσα τουλάχιστον|Consumables · minimum)',r['pin'][0]) and re.search('Αγκίστρια|Hooks',r['pin'][1]) and r['pin'][2]==2 and r['pin'][3]==0, r)
+        check('m-tk-stock-c2d (%s %d): φόρμα: αγκίστρι σε δύο μέρη → η Ποσότητα κλειδώνει με «ανά μέρος»· χωρίς σφάλματα JS'%(_udlg,_udvw), re.search('μέρη|places',r['lock'][0]) and r['lock'][1] and not pg._errs, (r['lock'],pg._errs))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
