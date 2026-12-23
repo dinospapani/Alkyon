@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'e1cc0a09c948';
+globalThis.__ALKYON_EDGE_BUILD = '5e033dec6fc5';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1751,18 +1751,22 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           last = u.update_id; continue;
         }
         if (cq && typeof cq.data === 'string' && cq.data.startsWith('ok:')) {
-          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id,ping_at`);
+          const rows = await sb(`safety_trips?id=eq.${encodeURIComponent(cq.data.slice(3))}&select=user_id,ping_at,hb_at,last_at,created_at`);
           const c = rows && rows[0] ? await contactOf(rows[0].user_id) : null;
           const chat = cq.message && cq.message.chat && cq.message.chat.id;
-          if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat) && !rows[0].ping_at) {
-            /* m-tg-retry: δεν εκκρεμεί ερώτηση (ήδη απαντήθηκε, ή το κινητό έδωσε σήμα στο μεταξύ): δεν ξαναγράφεται το hb_at */
-            await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Το έχω ήδη καταγράψει.' });
-          } else if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
-            await patch(cq.data.slice(3), { hb_at: new Date().toISOString(), ping_at: null });
-            await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Ευχαριστώ!' });
-            await tg('sendMessage', { chat_id: chat, text: '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
-            stats.ok++;
-          } else await tg('answerCallbackQuery', { callback_query_id: cq.id, text: 'Η έξοδος δεν βρέθηκε.' });
+          /* m-tg-retry: η απάντηση στο κουμπί είναι «όσο προλάβει» (το Telegram την απορρίπτει όταν το πάτημα είναι παλιό)· δεν κόβει ό,τι ακολουθεί */
+          const answer = text => tg('answerCallbackQuery', { callback_query_id: cq.id, text }).catch(e => { log0('Telegram answer: ' + e.message); });
+          if (c && c.self_chat_id != null && Number(c.self_chat_id) === Number(chat)) {
+            /* m-tg-retry: γράφει μόνο όταν εκκρεμεί ερώτηση: ping_at, ή (αν το ping_at δεν πρόλαβε να γραφτεί) η ερώτηση στάλθηκε ΜΕΤΑ το τελευταίο σημάδι.
+               Έτσι το ίδιο πάτημα που ξαναπαίζει δεν ξαναγράφει hb_at (θα κρατούσε σβηστό τον έλεγχο σιωπής). */
+            const t0 = rows[0], hb = Date.parse(t0.hb_at || t0.last_at || t0.created_at || '') || 0, asked = (+(cq.message && cq.message.date) || 0) * 1000;
+            if (t0.ping_at || (asked && asked > hb)) {
+              await patch(cq.data.slice(3), { hb_at: new Date().toISOString(), ping_at: null });
+              await answer('Ευχαριστώ!');
+              await tg('sendMessage', { chat_id: chat, text: '✅ Ευχαριστώ, καταγράφηκε ότι είσαι καλά. Σε ξαναρωτάω αν χαθεί πάλι το σήμα.' });
+              stats.ok++;
+            } else await answer('Δεν εκκρεμεί ερώτηση. Αν χαθεί το σήμα, θα σε ρωτήσω ξανά.');
+          } else await answer('Η έξοδος δεν βρέθηκε.');
           last = u.update_id; continue;
         }
         const m = u.message; if (!m || !m.text) { last = u.update_id; continue; }
@@ -1784,11 +1788,12 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
        } catch (e) {
          const st = +e.status || 0;
          if (e.tg && st >= 400 && st < 500 && st !== 429) log0('Telegram update ' + u.update_id + ' προσπεράστηκε: ' + e.message);
+         else if (e instanceof TypeError || e instanceof RangeError) log('Telegram updates: update ' + u.update_id + ' προσπεράστηκε (' + e.message + ')');   /* απρόσμενη μορφή: μετρά ως σφάλμα, αλλά δεν κρατά πίσω τα επόμενα */
          else { stopErr = e; break; }
        }
        last = u.update_id;
       }
-      if (last != null) await tgUpdates({ offset: last + 1, timeout: 0 });
+      if (last != null) { try { await tgUpdates({ offset: last + 1, timeout: 0 }); } catch (e2) { if (!stopErr) throw e2; log0('Telegram offset: ' + e2.message); } }
       if (stopErr) throw stopErr;
     } catch (e) { log('Telegram updates: ' + e.message); }
   }

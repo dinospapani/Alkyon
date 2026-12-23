@@ -14,7 +14,7 @@ const netErr = () => new Error('error sending request for url (https://api.teleg
 const toErr = () => Object.assign(new Error('The operation timed out'), { name: 'TimeoutError' });
 
 /* plan = τι απαντά κάθε διαδοχικό getUpdates ΧΩΡΙΣ offset: 'net' | 'timeout' | αριθμός HTTP | πίνακας updates */
-function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1', self_chat_id: 99, tg_chat_id: 42 }, sendFail = {}, sbFailOn = null } = {}) {
+function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1', self_chat_id: 99, tg_chat_id: 42 }, sendFail = {}, sbFailOn = null, ansFail = 0 } = {}) {
   const st = { get: 0, off: [], offCalls: 0, sent: [], answers: [], patches: [], lines: [], signals: [] };
   const F = async (url, opt = {}) => { url = String(url); const m = (opt.method || 'GET').toUpperCase();
     if (url.includes('api.telegram.org')) { const b = opt.body ? JSON.parse(opt.body) : {};
@@ -27,7 +27,7 @@ function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1
         return res({ ok: true, result: p });
       }
       if (url.endsWith('/sendMessage')) { if (sendFail[b.chat_id]) return res({ ok: false, description: 'Forbidden: bot was blocked by the user' }, sendFail[b.chat_id]); st.sent.push(b); return res({ ok: true, result: {} }); }
-      if (url.endsWith('/answerCallbackQuery')) { st.answers.push(b); return res({ ok: true, result: true }); }
+      if (url.endsWith('/answerCallbackQuery')) { if (ansFail) return res({ ok: false, description: 'Bad Request: query is too old' }, ansFail); st.answers.push(b); return res({ ok: true, result: true }); }
       return res({ ok: true, result: {} }); }
     const q = (url.split('/rest/v1/')[1] || '');
     if (sbFailOn && q.includes(sbFailOn)) return res({ message: 'upstream down' }, 503);
@@ -42,7 +42,8 @@ function world({ plan = [[]], offPlan = [], trips = [], contact = { user_id: 'u1
 }
 const go = async (w, extra = {}) => { const { run } = await mod(); return run(Object.assign({ env: ENV, fetch: w.F, sendMail: null, webpush: null, log: m => w.st.lines.push(String(m)), tgRetryWaitMs: 5 }, extra)); };
 const errLines = st => st.lines.filter(l => /^Telegram updates:/.test(l));
-const okCb = (id, trip = 'tr1') => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip, message: { message_id: 5, chat: { id: 99 } } } });
+const okCb = (id, trip = 'tr1', date = 0) => ({ update_id: id, callback_query: { id: 'cq' + id, data: 'ok:' + trip, message: { message_id: 5, date, chat: { id: 99 } } } });
+const sec = min => Math.floor((Date.now() - min * 60000) / 1000), isoAgo = min => new Date(Date.now() - min * 60000).toISOString();
 const startMsg = (id, code, chat) => ({ update_id: id, message: { text: '/start ' + code, chat: { id: chat }, from: { first_name: 'A' } } });
 
 test('ένα στιγμιαίο σφάλμα σύνδεσης → μία επανάληψη, ο κύκλος μετρά ως επιτυχής, κανένα σφάλμα βήματος', async () => {
@@ -76,9 +77,10 @@ test('«Είμαι καλά» με ερώτηση που εκκρεμεί → γ
   assert.deepEqual(w.st.off, [11]);
 });
 test('το ίδιο «Είμαι καλά» ξανά (ή χωρίς ερώτηση που εκκρεμεί) ΔΕΝ ξαναγράφει hb_at', async () => {
-  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: null }];
-  const w = world({ plan: [[okCb(10)]], trips }); await go(w);
-  assert.equal(w.st.patches.length, 0); assert.equal(w.st.answers.length, 1); assert.equal(w.st.sent.length, 0); assert.deepEqual(w.st.off, [11]);
+  /* η ερώτηση στάλθηκε πριν από 30′, το hb_at γράφτηκε πριν από 25′ (από το πρώτο πάτημα): το ίδιο πάτημα ξαναπαίζει */
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: null, hb_at: isoAgo(25) }];
+  const w = world({ plan: [[okCb(10, 'tr1', sec(30))]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 0); assert.equal(w.st.answers.length, 1); assert.match(w.st.answers[0].text, /Δεν εκκρεμεί/); assert.equal(w.st.sent.length, 0); assert.deepEqual(w.st.off, [11]);
 });
 test('κουμπί από άλλο chat → «δεν βρέθηκε», τίποτα δεν γράφεται', async () => {
   const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
@@ -100,4 +102,26 @@ test('σφάλμα βάσης μέσα σε update → σταματά εκεί: 
 test('στιγμιαίο σφάλμα στην επιβεβαίωση του offset → επανάληψη με το ίδιο offset', async () => {
   const w = world({ plan: [[startMsg(10, 'nope', 1)]], offPlan: ['net', 'ok'] }); await go(w);
   assert.equal(w.st.offCalls, 2); assert.deepEqual(w.st.off, [11]); assert.equal(errLines(w.st).length, 0);
+});
+
+test('το Telegram απορρίπτει την απάντηση στο κουμπί (παλιό πάτημα, 400) → το «Είμαι καλά» γράφεται ΚΑΙ ο ψαράς παίρνει το μήνυμα', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
+  const w = world({ plan: [[okCb(10)]], trips, ansFail: 400 }); const r = await go(w);
+  assert.equal(w.st.patches.length, 1); assert.equal(w.st.sent.filter(x => x.chat_id === 99 && /καταγράφηκε/.test(x.text)).length, 1);
+  assert.equal(r.stats.ok, 1); assert.deepEqual(w.st.off, [11]); assert.equal(errLines(w.st).length, 0);
+});
+test('η ερώτηση στάλθηκε αλλά το ping_at δεν πρόλαβε να γραφτεί → το πάτημα μετρά (η ερώτηση είναι νεότερη από το τελευταίο σημάδι)', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: null, hb_at: isoAgo(95) }];
+  const w = world({ plan: [[okCb(10, 'tr1', sec(2))]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1); assert.ok(w.st.patches[0].b.hb_at);
+});
+test('update με απρόσμενη μορφή (χωρίς chat) → γράφεται ως σφάλμα, αλλά τα επόμενα τρέχουν και το offset προχωρά', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
+  const w = world({ plan: [[{ update_id: 10, message: { text: '/start BADCODE77' } }, okCb(11)]], trips }); await go(w);
+  assert.equal(w.st.patches.length, 1); assert.deepEqual(w.st.off, [12]); assert.equal(errLines(w.st).length, 1);
+});
+test('σφάλμα βάσης ΚΑΙ αποτυχία επιβεβαίωσης → στο log μένει το αρχικό σφάλμα (η βάση), όχι μόνο το δεύτερο', async () => {
+  const trips = [{ id: 'tr1', user_id: 'u1', ping_at: new Date().toISOString() }];
+  const w = world({ plan: [[okCb(10), startMsg(11, 'GOODCODE1', 42)]], trips, sbFailOn: 'safety_contacts?tg_code', offPlan: ['net', 'net'] }); await go(w);
+  assert.equal(errLines(w.st).length, 1); assert.match(errLines(w.st)[0], /Supabase 503/); assert.ok(w.st.lines.some(l => /^Telegram offset:/.test(l)));
 });
