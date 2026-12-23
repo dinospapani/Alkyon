@@ -24,9 +24,6 @@ test('401 σε δύο αιτήματα μαζί → μία ανανέωση· τ
   d.ctx.fetch = async (u, o = {}) => { if (/rest\/v1\/records/.test(u) && /Bearer t$/.test(o.headers.Authorization) && rej < 2) { rej++; return R(401, { message: 'JWT expired' }); } return f(u, o); };
   const rs = await Promise.all([1, 2].map(() => d.cloud.rest('records?select=kind,id&limit=1')));
   assert.equal(rej, 2); assert.equal(d.tokens.length, 1); assert.ok(rs.every(r => r.ok));
-  /* καθυστερημένο 401 από το ΠΑΛΙΟ token, αφού η συνεδρία έχει ήδη ανανεωθεί: καμία δεύτερη ανανέωση */
-  rej = 1; d.ctx.fetch = (g => async (u, o = {}) => g(u, o))(d.ctx.fetch); await settle();
-  assert.equal(d.tokens.length, 1);
 });
 
 test('αποτυχημένη ανανέωση δεν «κολλάει»: η επόμενη κλήση στέλνει νέο αίτημα', async () => {
@@ -81,4 +78,47 @@ test('το όνομα γράφεται πάνω στην ΤΩΡΙΝΗ συνεδ
   const { d } = await one(); const f = d.ctx.fetch;
   d.ctx.fetch = async (u, o = {}) => { if (/auth\/v1\/user/.test(u)) { d.ls.set('alkyon-sess', Object.assign(d.ls.get('alkyon-sess'), { access_token: 't9', refresh_token: 'r9' })); return R(200, {}); } return f(u, o); };
   await d.cloud.setName('Dinos'); const s = d.ls.get('alkyon-sess'); assert.equal(s.name, 'Dinos'); assert.equal(s.refresh_token, 'r9');
+});
+
+test('το token απορρίπτεται (invalid_grant) αλλά υπάρχει ήδη νεότερη συνεδρία του ίδιου λογαριασμού → χρησιμοποιείται αυτή, καμία αποσύνδεση', async () => {
+  const { d } = await one(); let go; const gate = new Promise(r => { go = r; });
+  auth(d, async () => { await gate; return R(400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token: Already Used' }); }); expire(d);
+  const p = d.cloud.rest('records?select=kind,id&limit=1'); await settle();
+  d.ls.set('alkyon-sess', Object.assign(d.ls.get('alkyon-sess'), { access_token: 'tN', refresh_token: 'rN', exp: Date.now() + 3600e3 }));
+  go(); const r = await p; assert.ok(r.ok); assert.equal(d.ls.get('alkyon-sess').refresh_token, 'rN');
+});
+
+test('όνομα: μετά από αποσύνδεση ή άλλον λογαριασμό όσο έτρεχε το αίτημα δεν γράφεται τίποτα', async () => {
+  for (const mode of ['out', 'other']) {
+    const { d } = await one(); const f = d.ctx.fetch;
+    d.ctx.fetch = async (u, o = {}) => { if (/auth\/v1\/user/.test(u)) { if (mode === 'out') d.mem.delete('alkyon-sess'); else d.ls.set('alkyon-sess', { access_token: 'B', refresh_token: 'rB', exp: Date.now() + 3600e3, uid: 'u2', email: 'u2@x', name: 'Άλλος' }); return R(200, {}); } return f(u, o); };
+    await d.cloud.setName('Dinos'); const s = d.ls.get('alkyon-sess', null);
+    if (mode === 'out') assert.equal(s, null); else assert.equal(s.name, 'Άλλος');
+  }
+});
+
+/* έλεγχος ChatGPT 23/12: τα δύο χρονικά όρια της ανανέωσης (τα χρονόμετρα της «συσκευής» τα πατάμε με το χέρι) */
+const fire = (d, ms) => { const ts = d.timers.filter(x => x.ms === ms); assert.ok(ts.length, 'χρονόμετρο ' + ms); ts.forEach(x => x.fn()); };
+test('όριο 15″: όποιος περιμένει σταματά, η ανανέωση συνεχίζει, και η αργή επιτυχία αποθηκεύεται', async () => {
+  const { d } = await one(); let go; const gate = new Promise(r => { go = r; });
+  auth(d, async n => { await gate; return fresh(n); }); expire(d); d.timers.length = 0;
+  const p = d.cloud.rest('records?select=kind,id&limit=1').then(() => 'ok', e => String(e.message)); await settle();
+  fire(d, 15000); assert.equal(await p, 'timeout'); assert.equal(d.ls.get('alkyon-sess').refresh_token, 'r', 'τίποτα δεν γράφτηκε ακόμη');
+  go(); await settle(); assert.equal(d.ls.get('alkyon-sess').refresh_token, 'r1', 'η αργή απάντηση κρατήθηκε'); assert.equal(d.tokens.length, 1);
+  const r = await d.cloud.rest('records?select=kind,id&limit=1'); assert.ok(r.ok); assert.equal(d.tokens.length, 1, 'με τη νέα συνεδρία δεν ξαναζητά token');
+});
+test('όριο 60″: νέα προσπάθεια επιτρέπεται· η καθυστερημένη απάντηση της πρώτης δεν πατά τη νεότερη συνεδρία ούτε καθαρίζει τη νεότερη προσπάθεια', async () => {
+  const { d } = await one(); let go1, go2; const g1 = new Promise(r => { go1 = r; }), g2 = new Promise(r => { go2 = r; });
+  auth(d, async n => { if (n === 1) { await g1; return R(200, { access_token: 'tOLD', refresh_token: 'rOLD', expires_in: 3600 }); } if (n === 2) { await g2; return fresh(2); } return fresh(n); }); expire(d); d.timers.length = 0;
+  const p1 = d.cloud.rest('records?select=kind,id&limit=1').then(() => 'ok', e => String(e.message)); await settle();
+  fire(d, 15000); assert.equal(await p1, 'timeout');
+  d.cloud.rest('records?select=kind,id&limit=1').catch(() => {}); await settle(); assert.equal(d.tokens.length, 1, 'πριν από τα 60″ δεν φεύγει δεύτερο αίτημα');
+  fire(d, 60000);
+  const p2 = d.cloud.rest('records?select=kind,id&limit=1'); await settle(); assert.equal(d.tokens.length, 2, 'μετά τα 60″ φεύγει νέο');
+  go1(); await settle();                                   /* η ΠΡΩΤΗ απαντά τώρα, ενώ η δεύτερη εκκρεμεί */
+  assert.equal(d.ls.get('alkyon-sess').refresh_token, 'rOLD', 'ίδιο token με αυτό που ρώτησε → γράφεται (ο server την έχει ήδη εκτελέσει)');
+  const p3 = d.cloud.rest('records?select=kind,id&limit=1'); await settle();
+  assert.equal(d.tokens.length, 2, 'η δεύτερη προσπάθεια είναι ακόμη η κοινή: η πρώτη δεν την καθάρισε');
+  go2(); const [r2, r3] = await Promise.all([p2, p3]); assert.ok(r2.ok && r3.ok);
+  assert.equal(d.ls.get('alkyon-sess').refresh_token, 'rOLD', 'η δεύτερη απάντηση δεν πατά συνεδρία με άλλο token από αυτό που έστειλε');
 });

@@ -98,8 +98,11 @@ function refresh(from){
   var cur=S(); if(!cur) return Promise.reject(new Error('no session'));
   if(from&&cur.access_token!==from.access_token&&Date.now()<cur.exp) return Promise.resolve(cur);
   if(!refP){
-    var sent=cur.refresh_token, p=auth('token?grant_type=refresh_token',{refresh_token:sent}).then(function(j){
-      var now=S(); if(!now) throw new Error('no session'); if(now.refresh_token!==sent) return now; return setSess(j,now); });
+    var sent=cur.refresh_token, uid0=cur.uid, p=auth('token?grant_type=refresh_token',{refresh_token:sent}).then(function(j){
+      var now=S(); if(!now||now.uid!==uid0) throw new Error('no session');   /* αποσύνδεση ή άλλος λογαριασμός στο μεταξύ: ποτέ η συνεδρία άλλου σε αίτημα που τρέχει */
+      if(now.refresh_token!==sent) return now; return setSess(j,now);
+    },function(e){ /* το token απορρίφθηκε, αλλά κάποιος άλλος (άλλη καρτέλα) έχει ήδη γράψει νεότερη συνεδρία του ίδιου λογαριασμού: αυτή ισχύει */
+      var now=S(); if(now&&now.uid===uid0&&now.refresh_token!==sent&&Date.now()<now.exp) return now; throw e; });
     refP=p; var clr=function(){ if(refP===p) refP=null; }; p.then(clr,clr); setTimeout(clr,REF_DROP);
   }
   return within(refP,REF_MS);
@@ -149,7 +152,7 @@ function signOut(opt){ opt=opt||{}; var s=S(), ok=false;
     state={t:0,msg:'',err:false}; B.emit('store','alkyon-sess'); B.emit('sync',state); setTimeout(function(){ outing=false; },15000); return {wiped:wiped,synced:ok}; };
   return within(sync(true),12000).then(function(){ ok=!state.err; },function(){ ok=false; })
     .then(function(){ if(!s) return; return within(fetch(URL_+'/auth/v1/logout',{method:'POST',headers:H(s)}),5000).catch(function(){}); }).then(done,done); }
-function setName(n){ return ensure().then(function(s){ return fetch(URL_+'/auth/v1/user',{method:'PUT',headers:H(s),body:JSON.stringify({data:{name:n}})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); var c=S()||s; c.name=n; ls.set('alkyon-sess',c); B.emit('store','alkyon-sess'); }); }); }   /* m-sync-fix: πάνω στην ΤΩΡΙΝΗ συνεδρία, όχι σε παλιό αντίγραφο */
+function setName(n){ return ensure().then(function(s){ return fetch(URL_+'/auth/v1/user',{method:'PUT',headers:H(s),body:JSON.stringify({data:{name:n}})}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); var c=S(); if(!c||c.uid!==s.uid) return; c.name=n; ls.set('alkyon-sess',c); B.emit('store','alkyon-sess'); }); }); }   /* m-sync-fix: πάνω στην ΤΩΡΙΝΗ συνεδρία του ίδιου λογαριασμού· μετά από αποσύνδεση ή άλλον λογαριασμό δεν γράφεται τίποτα */
 
 /* ---------- συγχρονισμός ---------- */
 var busy=null, again=false, timer=0, state={t:ls.get('alkyon-last',0),msg:'',err:false};
@@ -219,7 +222,7 @@ var SRV='alkyon-sync-srv', FULL='alkyon-sync-full', FULL_EVERY=7*864e5;
    Χωρίς γνωστή τιμή: 0 για αυτόν τον συγχρονισμό, τίποτα γραμμένο. */
 var SRV_RETRY=5*60000;
 function srvCaps(){ var c=ls.get(SRV,null), now=Date.now();
-  if(c&&c.t&&((now-c.t<(c.v>=2?24:1)*3600e3)||(c.r&&now<c.r))) return Promise.resolve(c.v||0);
+  if(c&&c.t&&((now-c.t<(c.v>=2?24:1)*3600e3)||(c.r&&now<c.r&&c.r-now<=SRV_RETRY))) return Promise.resolve(c.v||0);
   return rest('rpc/alkyon_sync_version',{method:'POST',body:'{}'}).then(function(r){ return r.json(); }).then(function(v){ v=+v||0; ls.set(SRV,{v:v,t:Date.now()}); return v; },
     function(e){ var m=String(e&&e.message||e);
       if(/^HTTP 404/.test(m)&&/PGRST202/.test(m)){ ls.set(SRV,{v:0,t:Date.now()}); return 0; }
