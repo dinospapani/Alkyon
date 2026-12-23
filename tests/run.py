@@ -10576,7 +10576,7 @@ with sync_playwright() as p:
           const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
           const open=async()=>{ document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700); return top(); };
           let ev=0; window.addEventListener('alkyon:tkpack',()=>ev++);
-          o.zero=[/Βάρκα:|Boat:/.test((document.querySelector('.tkattn')||{}).textContent||''),AK.store.raw('stock').filter(x=>x.t==='want').length];
+          o.zero=[/εκκρεμότ|to sort/.test((document.querySelector('.tkattn')||{}).textContent||''),AK.store.raw('stock').filter(x=>x.t==='want').length];
           let s=await open(); o.first=[!!s.querySelector('.tkpgfirst'),!!s.querySelector('.tkpgfoot .btn')]; await shut();
           P.set('bag','g1','pl-home'); P.set('tk','R1','pl-home'); P.set('tk','M1','pl-home');
           K.want('pl-boat','bag','g1',true); K.want('pl-boat','tk','S1',true); K.want('pl-boat','tk','R2',true); K.free.add('pl-boat','Πάγος');
@@ -10584,12 +10584,12 @@ with sync_playwright() as p:
           o.secs=H; o.bring=[...s.querySelectorAll('.tkpgrow')].filter(x=>x.querySelector('.tkpgcb')&&!x.classList.contains('tkpgfree')).map(x=>x.querySelector('b').textContent);
           o.chk=[...s.querySelectorAll('.tkpgrow')].filter(x=>x.querySelector('.tkpgacts')).map(x=>x.querySelector('b').textContent+'|'+x.querySelector('.tkpgacts').textContent);
           const ld=()=>top().querySelector('.tkpgload'); o.load0=[ld().textContent,ld().disabled];
-          [...top().querySelectorAll('.tkpgfoot .btn')].find(x=>/^(Όλα|All)$/.test(x.textContent)).click(); await W(400); o.load1=ld().textContent;
-          o.small=[...top().querySelectorAll('.tkpg button, .tkpg select')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent);
+          [...top().querySelectorAll('.tkpgfoot .btn')].find(x=>/Επιλογή όλων|Select all/.test(x.textContent)).click(); await W(400); o.load1=ld().textContent;
+          o.small=[...top().querySelectorAll('.tkpg button, .tkpg select, .tkpg label.tkpgrow')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent);
           ld().click(); await W(700); o.after=[P.of('bag','g1').pl,P.of('box','jig').pl,P.of('tk','R1').pl,P.of('tk','M1').pl,P.of('tk','R2').pl,(document.querySelector('.toast')||{}).textContent||''];
           o.okSum=((top()&&top().querySelector('.tkpgok summary'))||{}).textContent||'';
           const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(600); } o.undo=[P.of('bag','g1').pl,P.of('tk','R1').pl];
-          const here=[...top().querySelectorAll('.tkpgacts button')].find(x=>/Είναι εδώ|It's here/.test(x.textContent)); here.click(); await W(700); o.here=P.of('tk','R2').pl;
+          const here=[...top().querySelectorAll('.tkpgacts button')].find(x=>/^(Στη|Στο|On the|At) /.test(x.textContent)); here.click(); await W(700); o.here=P.of('tk','R2').pl;
           const fc=top().querySelector('.tkpgfree .tkpgcb'); fc.click(); await W(400); o.free=[!!(top().querySelector('.tkpgfree.done')),JSON.stringify(AK.ls.get('alkyon-tk-packfree',null)||{}).includes('want-free-'),AK.store.raw('stock').filter(x=>x.t==='want'&&!x.deleted).length];
           await shut(); await W(400); o.attn=(document.querySelector('.tkattn')||{}).textContent||''; o.ev=ev; o.api=Object.keys(K.missing('pl-boat')).sort().join(',');
           return o; }""")
@@ -10599,8 +10599,8 @@ with sync_playwright() as p:
         check('m-tk-stock-c2b (%s %d): ενότητες «Να πάρεις» (τσάντα, σετ) και «Θέλουν έλεγχο» (καλάμι χωρίς θέση: «Είναι εδώ ✓» / «Αλλού…»)'%(_c3lg,_c3vw), any(('Να πάρεις' in t or 'To bring' in t) and '(2)' in t for t in r['secs']) and len(r['bring'])==2 and len(r['chk'])==1 and 'Tenryu' in r['chk'][0], r)
         check('m-tk-stock-c2b (%s %d): «Φόρτωσα (0)» κλειστό· «Όλα» → «Φόρτωσα (2)» (τα «Θέλουν έλεγχο» δεν μπαίνουν)· στόχοι ≥44 px'%(_c3lg,_c3vw), r['load0'][1] and '(0)' in r['load0'][0] and '(2)' in r['load1'] and not r['small'], r)
         check('m-tk-stock-c2b (%s %d): «Φόρτωσα» → τσάντα, κουτί της, καλάμι, μουλινέ στη Βάρκα· το Tenryu όχι· Αναίρεση στο μήνυμα → πίσω στο Σπίτι'%(_c3lg,_c3vw), r['after'][:5]==['pl-boat','pl-boat','pl-boat','pl-boat',None] and ('Αναίρεση' in r['after'][5] or 'Undo' in r['after'][5]) and r['undo']==['pl-home','pl-home'], r)
-        check('m-tk-stock-c2b (%s %d): «Είναι εδώ ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
-        check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «Βάρκα: n»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('Βάρκα:' in r['attn'] or 'Boat:' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
+        check('m-tk-stock-c2b (%s %d): «Στη Βάρκα ✓» → Βάρκα· «Πάντα παίρνω» ✓ μόνο στη συσκευή (καμία νέα εγγραφή)'%(_c3lg,_c3vw), r['here']=='pl-boat' and r['free'][:2]==[True,True] and r['free'][2]==4, r)
+        check('m-tk-stock-c2b (%s %d): «Χρειάζονται προσοχή» δείχνει «n εκκρεμότητες · Βάρκα»· γεγονός alkyon:tkpack· B.tkPack.missing για την Κύρια· χωρίς σφάλματα JS'%(_c3lg,_c3vw), ('εκκρεμότητες · Βάρκα' in r['attn'] or 'to sort · Boat' in r['attn']) and r['ev']>=2 and r['api']=='bring,buy,check,free,ok,pl' and not pg._errs, (r,pg._errs))
         c.close()
     b.close()
 

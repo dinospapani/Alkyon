@@ -131,3 +131,35 @@ test('13 · 📌 ανά μέρος είναι χωριστές εγγραφές�
   const W = a.recs('stock').filter(x => x.t === 'want'); assert.equal(W.length, 2); assert.equal(a.K.wantOf('pl-home', 'tk', r).min, 8);
   await both(a, b); assert.equal(b.K.wantOf('pl-home', 'tk', r).min, 8); assert.equal(b.K.wantOf('pl-boat', 'tk', r).min, 2);
 });
+
+test('14 · (agent P1) σετ χωρίς θέση: «Στο Χ ✓» γράφει καλάμι + μουλινέ και η γραμμή φεύγει από τον έλεγχο', () => {
+  const a = phone(new FakeServer()), rod = a.store.save('tackle', { type: 'rod', name: 'R' }), reel = a.store.save('tackle', { type: 'reel', name: 'M' }), set = a.store.save('tackle', { type: 'set', name: 'S', members: [rod, reel] });
+  a.K.want('pl-boat', 'tk', set, true); let R = M(a); assert.equal(R.check[0].why, 'unk');
+  a.K.load(R.check, 'pl-boat'); R = M(a); assert.equal(R.check.length, 0); assert.deepEqual(refs(R.ok), ['tk:' + set]);
+});
+
+test('15 · (agent P1) τεχνητό 📌 χωρίς «τουλάχιστον» = το κουτί του (μία γραμμή, «Φόρτωσα» το βγάζει)', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'L', qty: 3, boxId: 'jig' });
+  a.P.set('box', 'jig', 'pl-home'); a.K.want('pl-boat', 'box', 'jig', true); a.K.want('pl-boat', 'tk', id, true);
+  let R = M(a); assert.deepEqual(refs(R.bring), ['box:jig']);
+  a.K.load(R.bring, 'pl-boat'); R = M(a); assert.equal(R.bring.length, 0); assert.ok(!a.recs('stock').some(x => x.id === 'loc-tk-' + id), 'ποτέ loc-tk για τεχνητό');
+});
+
+test('16 · (agent P1) κουτί μόνο με κομμάτια του stock-b δεν είναι «άδειο»', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'L', qty: 8, boxId: 'jig' });
+  a.S.count(it(a, id), 'jig', 3); a.S.count(it(a, id), 'c:spare', 5); a.P.set('box', 'c:spare', 'pl-home'); a.K.want('pl-boat', 'box', 'c:spare', true);
+  const R = M(a); assert.equal(R.buy.length, 0); assert.deepEqual(refs(R.bring), ['box:c:spare']);
+});
+
+test('17 · (agent P2) σετ και κομμάτι του στη λίστα = μία γραμμή· ρολόι πίσω 10′ μετά την έξοδο ≠ «παλιά θέση»', () => {
+  const a = phone(new FakeServer()), rod = a.store.save('tackle', { type: 'rod', name: 'R' }), reel = a.store.save('tackle', { type: 'reel', name: 'M' }), set = a.store.save('tackle', { type: 'set', name: 'S', members: [rod, reel] });
+  a.P.set('tk', rod, 'pl-home'); a.P.set('tk', reel, 'pl-home'); a.K.want('pl-boat', 'tk', set, true); a.K.want('pl-boat', 'tk', rod, true);
+  assert.deepEqual(refs(M(a).bring), ['tk:' + set]);
+  a.K.load(M(a).bring, 'pl-boat'); const R = a.K.missing('pl-boat', { te: Date.now() + 10 * 60e3 }); assert.equal(R.check.length, 0); assert.equal(R.ok.length, 1);
+});
+
+test('18 · (agent P3) «Πάντα παίρνω» ίδιο κείμενο από δύο κινητά = μία εγγραφή', async () => {
+  const srv = new FakeServer(), a = phone(srv), b = phone(srv); await both(a, b);
+  a.K.free.add('pl-boat', 'Πάγος'); b.K.free.add('pl-boat', 'πάγος'); await both(a, b);
+  for (const d of [a, b]) assert.equal(d.K.missing('pl-boat').free.length, 1);
+});
