@@ -236,3 +236,11 @@ test('27 · (b, agent P2) σημερινό σχέδιο χωρίς τεχνικ�
   assert.deepEqual(J(a.K.plansNow('pl-boat')), [ymd(now), ymd(now + D)]);
   plans(a, [{ date: ymd(now), prof: 'shore', dep: now + H, gear: { tech: 'squid' } }]); assert.equal(a.K.techAuto('pl-boat').src, '', 'σχέδιο ακτής όχι για Βάρκα');
 });
+
+test('28 · (b, ChatGPT P2) ενεργή έξοδος από ακτή δεν ορίζει την Ετοιμασία της Βάρκας', () => {
+  const a = phone(new FakeServer()); techSets(a); const now = Date.now();
+  tripL(a, now - 2 * D, now - 2 * D + H, 'boat', { tech: 'vert' });
+  a.B.trip = { active: () => true, state: () => ({ active: true, prof: 'shore', lure: { tech: 'squid' } }) };
+  const A = a.K.techAuto('pl-boat'); assert.equal(A.src, 'trip'); assert.deepEqual(J(A.techs), ['vert']);
+  assert.equal(a.K.techAuto('pl-car').src, 'now');
+});
