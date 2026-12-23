@@ -239,7 +239,7 @@ function ensureInit(it,ev){ ev=ev||evIndex()[it.id]||[]; if(ev.some(function(e){
   var iid='init-'+it.id+'-'+(it._u||0); if(stTomb(iid)) return false; if(stGet(iid)) return true;
   return !!addEv({id:iid,k:'init',tk:it.id,box:boxOf(it),n:r1(it.qty),src:+it._u||0,at:1}); }
 /* κουτί για −1 χωρίς κουτί: του κομματιού αν έχει, αλλιώς το πρώτο που έχει */
-function pickBox(it,L){ var b=boxOf(it); if((L.box[b]||0)>0) return b; var ks=Object.keys(L.box).filter(function(k){ return L.box[k]>0; }); return ks[0]||b; }
+function pickBox(it,L,d){ if(isPlT(it)){ if(!(d<0)) return '-'; var o=plExt(it,L,d); return o.length?o[0][0]:'-'; } /* c2d-a: αγκίστρια / αξεσουάρ ανά μέρος */ var b=boxOf(it); if((L.box[b]||0)>0) return b; var ks=Object.keys(L.box).filter(function(k){ return L.box[k]>0; }); return ks[0]||b; }
 function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false; var ev=(ix||evIndex())[it.id]||[]; if(!ev.length) return false;
   var base=it.qtyV, tk2=it.qtyT;
   if(base==null){ var ini=ev.filter(function(e){ return e.k==='init'; }).sort(function(a,b){ return (+b.src||0)-(+a.src||0); })[0]; if(!ini) return false; base=ini.n; tk2='n'+(it._u||0); } /* agent P2: αλλαγή πριν από το πρώτο γεγονός σε αυτό το κινητό */
@@ -248,7 +248,8 @@ function reconcileOne(it,ix){ if(!it||!QTYT[it.type]||it.qty==null) return false
   var local=it._su!=null&&+it._su!==+it._u; /* agent P2: εγγραφή χωρίς _su (επαναφορά αντιγράφου, ποτέ συγχρονισμένη) → κοινό id, όχι δεύτερο γεγονός */ /* αλλαγή που έγινε ΣΕ ΑΥΤΟ το κινητό (π.χ. καταγραφή ψαριού): δικό της γεγονός, όχι κοινό με άλλο κινητό (ChatGPT P1) */
   var id=local?nid('x',it.id):'ext-'+it.id+'-'+(tk2||('u'+(it._u||0)))+'-'+r1(base) /* agent P1: και η βάση στο id, ώστε παλιό qtyT με νέα βάση να μη συγκρούεται */, cur=local?null:stGet(id), src=+it._u||0;
   if(stTomb(id)) return false;
-  if(!cur){ var L=ledger(it,ev); addEv({id:id,k:'d',tk:it.id,box:pickBox(it,L),n:dn,why:'ext',src:src,at:local?nowAt():(src||nowAt())}); }
+  if(!cur){ var L=ledger(it,ev); if(isPlT(it)&&local&&dn<0) plExt(it,L,dn).forEach(function(o,i){ addEv({id:i?nid('x',it.id):id,k:'d',tk:it.id,box:o[0],n:-o[1],why:'ext',src:src,at:nowAt()}); }); /* c2d-a (ChatGPT P1): τοπικό −n από το μέρος της εξόδου, αλλιώς από το μόνο μέρος με απόθεμα, αλλιώς «Χωρίς μέρος» */
+    else addEv({id:id,k:'d',tk:it.id,box:isPlT(it)?'-':pickBox(it,L),n:dn,why:'ext',src:src,at:local?nowAt():(src||nowAt())}); } /* c2d-a (agent P1): κοινό ext- πάντα «Χωρίς μέρος» = ίδιο κουτί σε κάθε κινητό */
   else if(r1(cur.n)!==dn&&src>=(+cur.src||0)) stPut(Object.assign({},cur,{n:dn,src:src})); /* ίδια παλιά εγγραφή άλλαξε ξανά → ενημέρωση, όχι νέο −1 */
   mirror(it.id); return true; }
 var recBusy=false;
@@ -257,7 +258,8 @@ function seenOf(tk,b){ return (evIndex()[tk]||[]).filter(function(e){ return e.k
 B.tkStock={
   state:function(it){ return ledger(it); },
   adj:function(it,d,o){ o=o||{}; it=stIt(it.id||it)||it; if(!it||it.qty==null) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
-    var b=o.box||pickBox(it,ledger(it)), id=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:b,n:r1(d),why:o.why||(d<0?'used':'found')}); if(id) mirror(it.id); return id; },
+    if(isPlT(it)&&!o.box&&d<0){ var parts=plExt(it,ledger(it),d), first=null; parts.forEach(function(x){ var j=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:x[0],n:-x[1],why:o.why||'used'}); if(!first) first=j; }); if(first) mirror(it.id); return first; } /* c2d-a (agent P1): −n σε δύο μέρη = δύο γεγονότα (η οθόνη δίνει μόνο −1) */
+    var b=o.box||pickBox(it,ledger(it),d), id=addEv({id:nid('d',it.id),k:'d',tk:it.id,box:b,n:r1(d),why:o.why||(d<0?'used':'found')}); if(id) mirror(it.id); return id; },
   count:function(it,box,n){ it=stIt(it.id||it)||it; if(!it) return null; reconcileOne(it); it=stIt(it.id)||it; if(it.qty==null) it=Object.assign({},it,{qty:0}); if(!ensureInit(it)) return null;
     var b=box||boxOf(it), id=addEv({id:nid('c',it.id),k:'cnt',tk:it.id,box:b,n:Math.max(0,r1(n)),seen:seenOf(it.id,b)}); if(id) mirror(it.id); return id; },
   move:function(it,from,to,n){ it=stIt(it.id||it)||it; n=r1(n); if(!it||!(n>0)||!from||!to||from===to) return null; reconcileOne(it); it=stIt(it.id)||it; if(!ensureInit(it)) return null;
@@ -265,7 +267,10 @@ B.tkStock={
   undo:function(evId){ var e=stGet(evId); if(!e||e.t!=='adj') return null; var id=addEv({id:nid('r',e.tk),k:'rev',tk:e.tk,of:evId}); if(id) mirror(e.tk); return id; },
   /* για την οθόνη: ποσότητα του κομματιού όπως τη δίνουν τα γεγονότα (χωρίς γράψιμο) */
   qty:function(it){ if(!it||it.qty==null) return it?it.qty:null; var L=ledger(it); return L.has?Math.max(0,L.total):it.qty; },
-  reconcile:reconcile, boxOf:boxOf, index:evIndex, ledger:ledger, pickBox:pickBox
+  reconcile:reconcile, boxOf:boxOf, index:evIndex, ledger:ledger, pickBox:pickBox,
+  /* c2d-a: πολλές μετακινήσεις ως μία κίνηση· αν μία αποτύχει, αναιρούνται όσες γράφτηκαν (ChatGPT P1) */
+  moveMany:function(it,list){ var ids=[]; for(var i=0;i<list.length;i++){ var id=B.tkStock.move(it,list[i][0],list[i][1],list[i][2]); if(!id){ ids.slice().reverse().forEach(function(x){ B.tkStock.undo(x); }); return null; } ids.push(id); } return ids; },
+  isPl:function(x){ return isPlT(x); }, plKey:plKey, plOf:plOfKey, plQty:function(it){ return plQty(it); }, plHolders:plHolders
 };
 /* αλλαγή ποσότητας από άλλο σημείο (καταγραφή ψαριού, παλιά έκδοση από τον συγχρονισμό) → γεγονός ext, αμέσως μετά */
 try{ if(B.on) B.on('store',function(k){ if(k!=='alkyon-tackle'||recBusy) return; setTimeout(reconcile,0); }); }catch(e){}
@@ -401,6 +406,30 @@ function plAdd(n){ n=cleanN(n); if(!n) return null; var mine=plList().filter(fun
   if(plList().some(function(p){ return p.n.toLowerCase()===n.toLowerCase(); })) return null; var r={id:'pl-'+tok(),t:'place',n:n,at:nowAt()}; return stPut(r)?r.id:null; }
 function plRen(id,n){ n=cleanN(n); if(!n) return false; var c=stGet(id); if(!c&&!isDefPl(id)) return false; return stPut(Object.assign({},c||{},{id:id,t:'place',n:n})); }
 function plDel(id){ if(isDefPl(id)) return false; return !!stGet(id)&&stDel(id); }
+/* m-tk-stock-c2d-a (Dinos 23/12 15:13 «Ναι», brief c2d v3): αγκίστρια / αξεσουάρ: το «κουτί» της ποσότητας είναι το ΜΕΡΟΣ.
+   Ίδια γεγονότα adj με κλειδί pl:<μέρος>· «-» = χωρίς μέρος. Κλειδί για μέρος που σβήστηκε / δεν έφτασε ακόμη: μετρά (μόνο στην οθόνη) στο «Χωρίς μέρος»,
+   αλλά οι μετακινήσεις αφαιρούν από το πραγματικό κλειδί (ChatGPT P1). Ποτέ loc → τα αναλώσιμα δεν μπαίνουν στο Ξεφόρτωμα. */
+var PLT={hook:1,acc:1};
+function isPlT(x){ return !!x&&!!PLT[x.type]; }
+function plKey(pl){ return 'pl:'+pl; }
+function plOfKey(k){ return k&&String(k).indexOf('pl:')===0?String(k).slice(3):null; }
+function plQty(it,L){ L=L||ledger(it); var pls={}, o={by:{},none:0,keys:{},neg:false,chk:false}; plList().forEach(function(p){ pls[p.id]=1; });
+  Object.keys(L.box).forEach(function(k){ var n=+L.box[k]||0, p=plOfKey(k); o.keys[k]=n; if(L.chk&&L.chk[k]) o.chk=true; if(n<0) o.neg=true; if(p&&pls[p]) o.by[p]=(o.by[p]||0)+n; else o.none+=n; });
+  return o; }
+/* μέρος της εξόδου: ενεργή, ή που τελείωσε ως 12 ώρες πριν· βάρκα → Βάρκα, ακτή / λίμνη → Αυτοκίνητο (προτίμηση, ChatGPT P2) */
+function tripPl(){ var pr=null; try{ var s=B.trip&&B.trip.state?B.trip.state():null; if(s&&s.active) pr=s.prof; }catch(e){}
+  if(!pr){ var t=null; tripList().forEach(function(x){ if(!t||+x.endMs>+t.endMs) t=x; }); if(t&&Date.now()-(+t.endMs)<12*36e5) pr=t.prof; }
+  return pr==='boat'?'pl-boat':(pr==='shore'||pr==='lake')?'pl-car':null; }
+/* −n τοπικά: [[κλειδί, n], …] · ποτέ «από το μεγαλύτερο». Το μέρος της εξόδου είναι προτίμηση: αν εκεί είχε απόθεμα, το υπόλοιπο πάει «Χωρίς μέρος»
+   (η Βάρκα είχε λάθος μέτρηση, όχι το Σπίτι)· αν εκεί δεν είχε τίποτα, ισχύει το βήμα 2 (agent P1: όπως το brief) */
+function plExt(it,L,dn){ var need=r1(-dn), P=plQty(it,L), out=[], used={}, tp=tripPl();
+  function take(k){ var n=Math.min(need,Math.max(0,P.keys[k]||0)); if(n>0){ out.push([k,n]); used[k]=1; need=r1(need-n); } }
+  if(tp) take(plKey(tp));
+  if(need>0&&(!tp||!(P.keys[plKey(tp)]>0))){ var pos=Object.keys(P.keys).filter(function(k){ return k!=='-'&&!used[k]&&P.keys[k]>0; }); if(pos.length===1) take(pos[0]); }
+  if(need>0) out.push(['-',need]);
+  return out; }
+/* κομμάτια με απόθεμα σε ένα μέρος (για το σβήσιμο μέρους) */
+function plHolders(pl){ var k=plKey(pl), out=[]; try{ (S().raw('tackle')||[]).forEach(function(x){ if(!x||x.deleted||!isPlT(x)||x.qty==null) return; var n=ledger(x).box[k]; if(n>0) out.push({it:x,n:n}); }); }catch(e){} return out; }
 B.tkLoc={BIG:BIGT,map:locMap,of:locOf,set:function(k,ref,pl,own){ return k==='box'?locBox(ref,pl):[locPut(k,ref,pl,own)]; },clear:function(k,ref){ return [locDel(k,ref)]; },undo:locUndo,
   any:function(){ return locMap().any; },
   places:{list:plList,add:plAdd,rename:plRen,del:plDel,max:PLMAX,isDef:isDefPl,name:function(id){ var p=plList().filter(function(x){ return x.id===id; })[0]; return p?p.n:''; }}};
@@ -421,7 +450,7 @@ function lastTripEnd(L){ var t=0; (L||tripList()).forEach(function(x){ if(+x.end
 function isOld(o,te){ if(!o||!o.pl||!o.at) return false; if(Date.now()-o.at>14*864e5) return true; return (o.pl==='pl-boat'||o.pl==='pl-car')&&te>o.at+30*6e4; } /* agent P2: ρολόγια δύο κινητών → περιθώριο 30′ */
 function lureBoxesOf(M){ var by={}; Object.keys(M.tk).forEach(function(id){ var x=M.tk[id]; if(x.type!=='lure'||x.archived) return; var ks={}, k=bxKey(x), L=null;
   try{ L=B.tkStock&&x.qty!=null?B.tkStock.state(x):null; }catch(e){}
-  if(L&&L.has) Object.keys(L.box).forEach(function(b){ if(b!=='-'&&(L.box[b]>0||L.chk&&L.chk[b])) ks[b]=1; }); else if(k) ks[k]=1; /* agent P1 + ChatGPT P1: με γεγονότα μόνο κουτιά με υπόλοιπο (ή «Έλεγξε») */
+  if(L&&L.has) Object.keys(L.box).forEach(function(b){ if(b!=='-'&&b.indexOf('pl:')!==0&&(L.box[b]>0||L.chk&&L.chk[b])) ks[b]=1; }); else if(k) ks[k]=1; /* agent P1 + ChatGPT P1: με γεγονότα μόνο κουτιά με υπόλοιπο (ή «Έλεγξε») */
   Object.keys(ks).forEach(function(b){ (by[b]=by[b]||[]).push(x); }); }); return by; }
 function boxFitsT(L,techs){ if(!L||!L.length||!techs.length) return false; var n=L.filter(function(t){ var a=B.lureTech.of(t); return techs.some(function(x){ return a.indexOf(x)>=0; }); }).length; return n>0&&n*2>=L.length; }
 function setTechsOf(x){ return B.setTechs?B.setTechs(x):(Array.isArray(x.techs)?x.techs.slice():[]); }
@@ -431,7 +460,8 @@ function packTechs(){ var M=locMap(), have={}; Object.keys(M.tk).forEach(functio
   return (B.lureTech.LIST||[]).filter(function(T0){ return have[T0[0]]; }).map(function(T0){ return T0[0]; }); }
 /* ποσότητα τεχνητού ανά μέρος (κουτιά του stock-b + θέση του κουτιού)· '?' = άγνωστο μέρος, ή «Έλεγξε» */
 function qtyByPl(x,M,te){ var m={}, add=function(p,n){ m[p]=(m[p]||0)+n; };
-  var L=null; try{ L=B.tkStock&&B.tkStock.state(x); }catch(e){} if(L&&L.has){ Object.keys(L.box).forEach(function(k){ var n=L.box[k]; if(L.chk&&L.chk[k]){ add('?',Math.max(0,n)); m.__unk=1; return; } if(!(n>0)) return; if(k==='-'){ add('?',n); m.__nb=1; return; } /* ChatGPT P1: πρώτα η αβεβαιότητα, και με 0 / αρνητικό */ var o=locOf('box',k,M); if(o.pl&&!isOld(o,te)) add(o.pl,n); else { add('?',n); (m.__plbx=m.__plbx||[]).push(plTgt(k,o)); } }); return m; } /* c2c Δ: '?' μόνο από θέση κουτιού → ερώτηση θέσης, όχι Μέτρηση */ /* agent P2: παλιά θέση = άγνωστο */
+  if(isPlT(x)){ var P=plQty(x); Object.keys(P.by).forEach(function(p){ if(P.by[p]>0) add(p,P.by[p]); }); if(P.none>0){ add('?',P.none); m.__nop=1; } if(P.neg||P.chk) m.__unk=1; m.__P=P; return m; } /* c2d-a: αγκίστρια / αξεσουάρ: ποσότητα ανά μέρος */
+  var L=null; try{ L=B.tkStock&&B.tkStock.state(x); }catch(e){} if(L&&L.has){ Object.keys(L.box).forEach(function(k){ var n=L.box[k]; if(L.chk&&L.chk[k]){ add('?',Math.max(0,n)); m.__unk=1; return; } if(!(n>0)) return; if(k==='-'||k.indexOf('pl:')===0){ add('?',n); m.__nb=1; return; } /* c2d-a: κλειδί μέρους σε τεχνητό (αλλαγή τύπου) = χωρίς κουτί */ /* ChatGPT P1: πρώτα η αβεβαιότητα, και με 0 / αρνητικό */ var o=locOf('box',k,M); if(o.pl&&!isOld(o,te)) add(o.pl,n); else { add('?',n); (m.__plbx=m.__plbx||[]).push(plTgt(k,o)); } }); return m; } /* c2c Δ: '?' μόνο από θέση κουτιού → ερώτηση θέσης, όχι Μέτρηση */ /* agent P2: παλιά θέση = άγνωστο */
   var k=bxKey(x), n=Math.max(0,+x.qty||0); if(!n) return m; var o=k?locOf('box',k,M):{pl:null}; if(o.pl&&!isOld(o,te)) add(o.pl,n); else { add('?',n); if(k) m.__plbx=[plTgt(k,o)]; else m.__nb=1; } return m; }
 /* c2c Δ (agent P1): κουτί που ακολουθεί τσάντα → η ερώτηση είναι για την τσάντα (αλλιώς το ✓ θα ήταν noop) */
 function plTgt(k,o){ return o&&o.why==='bag'&&o.bag?{k:'bag',ref:String(o.bag),box:k}:{k:'box',ref:String(k),box:k}; }
@@ -448,11 +478,13 @@ function packMissing(pl,o){ o=o||{}; pl=pl||'pl-boat'; var M=locMap(); o.trips=o
   need.forEach(function(n){ var it=n.k==='tk'?M.tk[n.ref]:null, nm=nmOf(n.k,n.ref,M,LB), e={k:n.k,ref:n.ref,n:nm,src:n.src};
     if(it&&it.archived){ e.why='arch'; R.buy.push(e); return; }
     /* αναλώσιμο τεχνητό με ελάχιστο: ποσότητα ανά μέρος */
-    if(it&&it.type==='lure'&&n.w&&n.w.min>0){ var q=qtyByPl(it,M,te), here=q[pl]||0, unk=q['?']||0, need0=n.w.min; e.min=need0; e.here=here;
+    if(it&&n.w&&(it.type==='lure'&&n.w.min>0||isPlT(it)&&it.qty!=null)){ var q=qtyByPl(it,M,te), here=q[pl]||0, unk=q['?']||0, need0=n.w.min>0?n.w.min:1; e.min=need0; e.here=here; if(isPlT(it)) e.plt=1; /* c2d-a: αγκίστρια / αξεσουάρ */
       if(here>=need0){ R.ok.push(e); return; }
+      if(e.plt&&q.__unk){ e.why='cnt'; e.unk=unk; R.check.push(e); return; } /* c2d-a: αρνητικό / «Έλεγξε» → πρώτα Μέτρηση */
       var short=need0-here, from=Object.keys(q).filter(function(p){ return p!==pl&&p!=='?'&&p.slice(0,2)!=='__'&&q[p]>0; }).sort(function(a,b){ return q[b]-q[a]; }), else0=from.reduce(function(s,p){ return s+q[p]; },0), take=Math.min(short,else0), rest=short-take;
       if(take>0){ e.take=take; e.from=from[0]; var left=take; e.src=[]; from.forEach(function(p){ if(left<=0) return; var n=Math.min(left,q[p]); e.src.push({pl:p,n:n}); left-=n; }); } /* ChatGPT P1: κατανομή ανά μέρος */
-      if(rest>0&&(unk>0||q.__unk)){ e.why='qty'; e.unk=unk; if(!q.__unk&&!q.__nb&&q.__plbx&&q.__plbx.length) { e.why='qtyPl'; e.boxes=q.__plbx.slice(); } R.check.push(e); return; } /* c2c Δ */
+      if(rest>0&&(unk>0||q.__unk)){ e.why='qty'; e.unk=unk; if(e.plt) e.why=unk>0?'plUnk':'cnt'; else if(!q.__unk&&!q.__nb&&q.__plbx&&q.__plbx.length) { e.why='qtyPl'; e.boxes=q.__plbx.slice(); } R.check.push(e); return; } /* c2c Δ · c2d-a: «δεν ξέρεις πού είναι» / αρνητικό → Μέτρηση */
+      if(rest>0&&take>0){ e.rest=rest; R.bring.push(e); return; } /* c2d-a (σχεδίαση P1): πρώτα «Πήρα», μετά η αγορά· ποτέ δύο κουμπιά σε μία γραμμή */
       if(rest>0){ e.buyN=rest; e.why='short'; R.buy.push(e); } else R.bring.push(e); return; } /* μία γραμμή, μία ενότητα: «πάρε 4 · αγόρασε 3» είναι αγορά */
     if(n.k==='box'){ var L=LB[n.ref]||[]; if(!L.length&&!bagsOfBox(M,n.ref).length&&n.src==='pin'){ e.why='empty'; R.buy.push(e); return; } }
     var lo=it&&it.type==='lure'?(bxKey(it)?locOf('box',bxKey(it),M):{pl:null,why:'none'}):locOf(n.k,n.ref,M); e.o=lo; /* τεχνητό: η θέση του κουτιού του */
@@ -513,7 +545,25 @@ function unloadDo(rows,mode,destOf){ var out=[], changed=0, moved={}; rows=(rows
       if(m.k==='box'){ out.push(locPut('box',m.ref,dest,!!cur.own)); return; } /* ChatGPT P1 (κανόνας c2a): το «εκτός τσάντας» φεύγει ΜΟΝΟ με ρητό «Ξανά στην τσάντα» */
       out.push(locPut(m.k,m.ref,dest)); }); });
   return {list:out,changed:changed,moved:moved}; }
-B.tkPack={unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }}};
+/* m-tk-stock-c2d-b (Dinos 23/12 15:13 «Ναι», brief c2d v3 §Β): τεχνικές της Ετοιμασίας από (1) Σχέδιο για σήμερα / αύριο που δεν ξεκίνησε ούτε έληξε και η αναχώρησή του
+   δεν πέρασε, (2) την τελευταία έξοδο με Έναρξη / Τέλος ως 14 ημέρες πριν (lure.techs αν δεν είναι άδειο, αλλιώς lure.tech). Βάρκα: μόνο έξοδοι / σχέδια βάρκας.
+   Μόνο τεχνικές με σετ ή κουτί, έως 2. Μόνο ανάγνωση. */
+var TA_DAYS=14;
+function dstr(ms){ var d=new Date(ms); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function techOk(a,have){ var H={}; (have||packTechs()).forEach(function(k){ H[k]=1; }); return (Array.isArray(a)?a:[]).filter(function(k,i,x){ return typeof k==='string'&&k!=='bottom'&&H[k]&&x.indexOf(k)===i; }).slice(0,2); }
+/* σχέδιο σε ισχύ για σήμερα ή αύριο (με ή χωρίς τεχνική) */
+function plansNow(pl){ if(!B.plans||!B.plans.get) return []; var now=Date.now(), out=[];
+  [dstr(now),dstr(now+864e5)].forEach(function(d,i){ var p=null; try{ p=B.plans.get(d); }catch(e){} if(!p||p.st==='started'||p.st==='cancelled'||p.st==='expired') return;
+    if(p.dep&&now>+p.dep) return; if(pl==='pl-boat'&&p.prof&&p.prof!=='boat') return; out.push({p:p,date:d,day:i}); }); return out; } /* έξοδοι / σχέδια χωρίς prof = βάρκα, όπως στο plan.js */
+function planNow(pl){ return plansNow(pl)[0]||null; }
+function lastTrip(pl){ var t=null; tripList().forEach(function(x){ if(pl==='pl-boat'&&x.prof&&x.prof!=='boat') return; if(!t||+x.endMs>+t.endMs) t=x; }); return t?{sid:String(t.sid),end:+t.endMs,t:t}:null; }
+function techAuto(pl){ pl=pl||'pl-boat'; var have=packTechs();
+  try{ var ST=B.trip&&B.trip.state?B.trip.state():null; if(ST&&ST.active&&ST.lure&&!(pl==='pl-boat'&&ST.prof&&ST.prof!=='boat')){ var c=techOk(Array.isArray(ST.lure.techs)&&ST.lure.techs.length?ST.lure.techs:(ST.lure.tech?[ST.lure.tech]:[]),have); if(c.length) return {techs:c,src:'now'}; } }catch(e){} /* ψαράς P2: στη θάλασσα, η τρέχουσα έξοδος */
+  var PS=plansNow(pl); for(var i=0;i<PS.length;i++){ var g=PS[i].p.gear; if(!g) continue; var a=techOk(Array.isArray(g.techs)&&g.techs.length?g.techs:(g.tech?[g.tech]:[]),have); if(a.length) return {techs:a,src:'plan',date:PS[i].date,day:PS[i].day}; } /* agent P2: σημερινό σχέδιο χωρίς τεχνική δεν κρύβει το αυριανό */
+  var L=lastTrip(pl), t=L&&L.t; if(t&&t.lure&&Date.now()-(+t.endMs)<=TA_DAYS*864e5){ var lu=t.lure, b=techOk(Array.isArray(lu.techs)&&lu.techs.length?lu.techs:(lu.tech?[lu.tech]:[]),have); if(b.length) return {techs:b,src:'trip',at:+t.endMs,sid:String(t.sid)}; }
+  return {techs:[],src:''}; }
+B.tkPack={techAuto:techAuto,lastTrip:function(pl){ var L=lastTrip(pl); return L?{sid:L.sid,end:L.end}:null; },planNow:function(pl){ var P=planNow(pl); return P?{date:P.date,day:P.day}:null; },plansNow:function(pl){ return plansNow(pl).map(function(x){ return x.date; }); },unload:function(o){ return unloadRows(o); },unloadDo:function(rows,destOf){ return unloadDo(rows,'unload',destOf); },keepDo:function(rows){ return unloadDo(rows,'keep'); },tripEnd:function(){ return lastTripEnd(); },missing:packMissing,load:packLoad,techs:packTechs,wants:wantsOf,want:wantSet,wantOf:function(pl,k,ref){ return stGet(wantId(pl,k,ref)); },free:{add:freeAdd,del:function(id){ return !!stGet(id)&&stDel(id); }},
+  /* c2d-a: πόσα έχει ένα αναλώσιμο σε ένα μέρος (για την προεπιλογή του «τουλάχιστον») */ hereOf:function(it,pl){ try{ var q=qtyByPl(it,locMap(),lastTripEnd()); return Math.max(0,q[pl]||0); }catch(e){ return 0; } }};
 /* m-tk-stock-a · R1: φόρμα ανοιχτή ενώ άλλο κινητό (ή η καταγραφή ψαριού) αλλάζει το ίδιο κομμάτι. Η Αποθήκευση γράφει πάνω στην ΤΡΕΧΟΥΣΑ εγγραφή
    μόνο τα πεδία που άλλαξε η φόρμα (σε σχέση με ό,τι έδειξε όταν άνοιξε)· τα υπόλοιπα (π.χ. ποσότητα που έγινε −1 στο μεταξύ) μένουν.
    e = εγγραφή όταν άνοιξε η φόρμα, o = ό,τι θέλει να γράψει η φόρμα, cur = εγγραφή τώρα. Χωρίς αλλαγή στο μεταξύ → o όπως πριν. */

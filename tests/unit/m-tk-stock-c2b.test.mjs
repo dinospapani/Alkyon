@@ -45,7 +45,7 @@ test('3 · τσάντα και κουτιά της μετρούν μία φορ�
   const R2 = M(a); assert.equal(R2.bring.length, 0); assert.deepEqual(refs(R2.ok), ['bag:' + g, 'box:squid']);
 });
 
-test('4 · αναλώσιμο με «τουλάχιστον 10»: 3+20 → πάρε 7 · 3+4 → αγορά (πάρε 4, αγόρασε 3) · 3+άγνωστο → έλεγχος', () => {
+test('4 · αναλώσιμο με «τουλάχιστον 10»: 3+20 → πάρε 7 · 3+4 → πάρε 4 (λείπουν 3), μετά αγορά 3 · 3+άγνωστο → έλεγχος', () => { /* c2d-a (σχεδίαση P1, δηλωμένη αλλαγή): πρώτα «Πήρα», μετά η αγορά· ποτέ δύο κουμπιά σε μία γραμμή */
   const a = phone(new FakeServer()), g = bag(a, 'Β', ['jig']);
   a.P.set('bag', g, 'pl-boat'); a.P.set('box', 'c:home', 'pl-home');
   const id = a.store.save('tackle', { type: 'lure', name: 'Owner 4/0', qty: 23, boxId: 'jig' });
@@ -53,8 +53,9 @@ test('4 · αναλώσιμο με «τουλάχιστον 10»: 3+20 → πά�
   let R = M(a); assert.equal(R.bring.length, 1); assert.equal(R.bring[0].take, 7); assert.equal(R.bring[0].from, 'pl-home'); assert.equal(R.buy.length, 0);
   assert.equal(a.K.load(R.bring, 'pl-boat').length, 0, '«Φόρτωσα» δεν μετακινεί ποσότητα');
   a.S.count(it(a, id), 'c:home', 4); R = M(a);
-  assert.equal(R.bring.length, 0, 'μία γραμμή σε μία ενότητα'); assert.equal(R.buy.length, 1); assert.equal(R.buy[0].take, 4); assert.equal(R.buy[0].buyN, 3);
-  a.S.count(it(a, id), 'c:home', 0); a.S.count(it(a, id), '-', 5); R = M(a);
+  assert.equal(R.buy.length, 0, 'μία γραμμή σε μία ενότητα'); assert.equal(R.bring.length, 1); assert.equal(R.bring[0].take, 4); assert.equal(R.bring[0].rest, 3);
+  a.S.move(it(a, id), 'c:home', 'jig', 4); R = M(a); assert.equal(R.bring.length, 0); assert.equal(R.buy.length, 1); assert.equal(R.buy[0].buyN, 3); assert.equal(R.buy[0].take, undefined);
+  a.S.count(it(a, id), 'jig', 3); a.S.count(it(a, id), 'c:home', 0); a.S.count(it(a, id), '-', 5); R = M(a);
   assert.equal(R.check.length, 1); assert.equal(R.check[0].why, 'qty'); assert.equal(R.buy.length, 0, 'άγνωστο αλλού → ποτέ αγορά');
   a.S.count(it(a, id), 'jig', 12); R = M(a); assert.equal(R.ok.length, 1);
 });

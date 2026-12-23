@@ -1273,3 +1273,13 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkuntop{margin:8px 0 4px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px}.tkunattn small{color:var(--ink-2)}
 .tkunfoot .btn{white-space:nowrap;padding-left:10px;padding-right:10px}
 .tkattn .tkatl{white-space:pre-line}
+/* m-tk-stock-c2d-a: αγκίστρια / αξεσουάρ «Πόσα και πού», «Πήρα», «Μέτρησα τη Βάρκα», «τουλάχιστον» με − / + */
+.tkplq .tkplqask{margin:6px 0}.tkplq .tkplqall{margin-top:6px;min-height:44px}
+.tkpgsub{margin:10px 0 2px;font-size:.85em;color:var(--ink-2);font-weight:600}
+.tkpgminl .tkpgmm,.tkpgminl .tkpgmp{min-width:44px;min-height:44px;padding:0}.tkpgminl .tkpgmin{width:52px;text-align:center}
+.tktakev{min-width:32px;text-align:center;font-size:1.1em}.tktakerow{min-height:56px}
+.tkcntrow{min-height:56px}.tkcntin{width:72px;min-height:44px;text-align:center;flex:none}
+.tkpgtx{cursor:pointer}.tkpgcnt{margin:8px 0 4px;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px}
+.tkpglb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;cursor:pointer}.tkpglb .tkatx{flex:1;min-width:0}
+.tkpgrow:has(>.tkpgminl){flex-wrap:wrap;row-gap:4px}.tkpgrow>.tkpglb{flex:1 1 170px}.tkpgrow>.tkpgminl{margin-left:auto}
+.tkpgsrc{margin:4px 0 6px;font-size:.85em}.tkpgsrc .tkpgauto{min-height:44px;padding:0 6px}
