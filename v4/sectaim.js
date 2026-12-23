@@ -33,7 +33,7 @@ function bandsOf(){ var out=[]; tgs().forEach(function(n){ var R=B.habRange?B.ha
 /* βάθος για εμφάνιση· όταν οι πηγές διαφωνούν: «≈1–3,8 m» */
 function zTxt(e){ if(e&&e.dis){ var a=num(e.dis[0],0), b=num(e.dis[1],0); return a===b?a+' m':a+'–'+b+' m'; } return num(e.z)+' m'; }   /* sect-p1 P1-6 (όλοι οι testers): όταν οι πηγές διαφωνούν, μόνο το εύρος «3–9 m» (όχι «≈9 m (3–9)»)· ίδια μορφή σε κάρτα, χάρτη, γράφημα και «Καλύτερα» */   /* sect-ux3 Β: πιθανότερη τιμή + εύρος όταν οι πηγές διαφωνούν */
 function aimDeg(e){ return e&&e.x>0?Math.atan2(e.y||0,e.x)*180/Math.PI:0; }   /* >0: ο άνεμος/ρεύμα το πάει δεξιά → σημάδεψε αριστερά */
-function viaTxt(e){ return e.bad==='ban'?T('Η βολή περνά από απαγορευμένη ζώνη','The cast crosses a closed area'):T('Στη βολή: πιθανή στεριά ή πολύ ρηχά','On the cast: possible land or very shallow'); }
+function viaTxt(e){ return e.bad==='ban'?T('Η βολή περνά από απαγορευμένη ζώνη','The cast crosses a closed area'):T('Η βολή περνά από στεριά','The cast crosses land')   /* Dinos 23/12 17:19: το κείμενο του brief */; }
 function aimTxt(e){ var a=aimDeg(e); return Math.abs(a)>=3?T('Σημάδεψε ','Aim ')+Math.round(Math.abs(a))+'° '+(a>0?T('αριστερά','left'):T('δεξιά','right')):null; }
 function depthAt(la,lo){ var X=H(); if(!S||!X) return null; var o=X.depthPt?X.depthPt(la,lo):null; return o?o.z:null; }
 /* sect-ux3 Α: βάθος πτώσης = ΤΟ ΙΔΙΟ με το γράφημα όταν η πτώση είναι πάνω στη γραμμή που βλέπεις (πλάγια < 10 m)· αλλιώς ίδιος κανόνας πηγής */

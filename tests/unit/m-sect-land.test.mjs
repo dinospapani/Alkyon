@@ -55,7 +55,7 @@ test('m-sect-land: κόστος — βολή 60 m = ως 11 βάθη και ως
   let n = 0; const w = world({ depth: () => { n++; return 6; }, zone: () => false });
   w.A._pathBad(w.S, 90, 60, { zNear: true }); assert.ok(n <= 11, 'βάθη ' + n); assert.ok(w.calls.zone <= 3, 'ζώνες ' + w.calls.zone);
   const c0 = w.calls.zone; w.A._pathBad(w.S, 90, 60, { zNear: true }, true); assert.ok(w.calls.zone - c0 <= 5);
-  assert.equal(w.A._viaTxt({ bad: 'land' }), 'Στη βολή: πιθανή στεριά ή πολύ ρηχά'); assert.equal(w.A._viaTxt({ bad: 'ban' }), 'Η βολή περνά από απαγορευμένη ζώνη');
+  assert.equal(w.A._viaTxt({ bad: 'land' }), 'Η βολή περνά από στεριά'); assert.equal(w.A._viaTxt({ bad: 'ban' }), 'Η βολή περνά από απαγορευμένη ζώνη');
 });
 test('m-sect-land: σταθερά σημεία που ζητούν τα παλιά tests μένουν· η αναζήτηση κοντινού σημείου περνά noZ', () => {
   const s = SRC('v4/sectaim.js'); assert.match(s, /osmBlock\(b,x\)/); assert.match(s, /\(S\.osm\?S\.osm\.length:-1\)/);
