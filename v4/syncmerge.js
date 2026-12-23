@@ -67,10 +67,11 @@ function mergeRow(st,x,opt){
 }
 /* σελίδα γραμμών· γυρίζει {got, photos:[ids με φωτογραφία που ήρθαν]} */
 function mergePage(st,rows,opt){
-  var got=0, changed=false, photos=[];
+  var got=0, changed=false, photos=[], kinds={};   /* m-sync-live: ποια είδη άλλαξαν (η εκπομπή «store» γίνεται μόνο γι' αυτά) */
   (rows||[]).forEach(function(x){ var r=mergeRow(st,x,opt); if(r.changed) changed=true;
-    if(r.took){ got++; if(x.kind==='bites'&&!x.deleted&&x.data&&x.data.photo){ photos.push(x.id); for(var i=1;i<=(+x.data.xph||0);i++) photos.push(x.id+'~'+i); } } });
-  return {got:got,changed:changed,photos:photos};
+    if(r.changed&&x.kind==='vessels') kinds.vessels=1;   /* σύγκρουση σκάφους που κερδίζει το κινητό μπορεί να σφίξει τα όρια χωρίς «took» */
+    if(r.took){ got++; kinds[x.kind]=1; if(x.kind==='bites'&&!x.deleted&&x.data&&x.data.photo){ photos.push(x.id); for(var i=1;i<=(+x.data.xph||0);i++) photos.push(x.id+'~'+i); } } });
+  return {got:got,changed:changed,photos:photos,kinds:kinds};
 }
 /* ό,τι πρέπει να ανέβει */
 function collectOut(st,iso){
