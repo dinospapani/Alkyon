@@ -1266,3 +1266,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkpgsg{flex-wrap:wrap;margin:6px 0}.tkpgadd{display:flex;gap:8px}.tkpgadd input{flex:1;min-height:44px}
 .tkpg{text-align:left}.tkpg>*{align-self:stretch}.tkpgfoot{box-shadow:0 -6px 10px -8px rgba(0,0,0,.25);z-index:2}.tkpgtc{display:flex;gap:8px}
 .tkpgfrom{font:700 13px var(--font);color:var(--ink-2);margin:6px 2px 2px}.tkpgload:disabled{background:var(--surface-2);color:var(--ink-3);border-color:var(--line);opacity:1}.tkpgedit{min-height:44px}
+.tkpgrow .tkatx small{white-space:pre-line}

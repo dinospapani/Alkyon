@@ -426,7 +426,7 @@ function packTechs(){ var M=locMap(), have={}; Object.keys(M.tk).forEach(functio
   return (B.lureTech.LIST||[]).filter(function(T0){ return have[T0[0]]; }).map(function(T0){ return T0[0]; }); }
 /* ποσότητα τεχνητού ανά μέρος (κουτιά του stock-b + θέση του κουτιού)· '?' = άγνωστο μέρος, ή «Έλεγξε» */
 function qtyByPl(x,M,te){ var m={}, add=function(p,n){ m[p]=(m[p]||0)+n; };
-  var L=null; try{ L=B.tkStock&&B.tkStock.state(x); }catch(e){} if(L&&L.has){ Object.keys(L.box).forEach(function(k){ var n=L.box[k]; if(!(n>0)) return; if(k==='-'||L.chk&&L.chk[k]){ add('?',n); return; } var o=locOf('box',k,M); add(o.pl&&!isOld(o,te)?o.pl:'?',n); }); return m; } /* agent P2: παλιά θέση = άγνωστο */
+  var L=null; try{ L=B.tkStock&&B.tkStock.state(x); }catch(e){} if(L&&L.has){ Object.keys(L.box).forEach(function(k){ var n=L.box[k]; if(L.chk&&L.chk[k]){ add('?',Math.max(0,n)); m.__unk=1; return; } if(!(n>0)) return; if(k==='-'){ add('?',n); return; } /* ChatGPT P1: πρώτα η αβεβαιότητα, και με 0 / αρνητικό */ var o=locOf('box',k,M); add(o.pl&&!isOld(o,te)?o.pl:'?',n); }); return m; } /* agent P2: παλιά θέση = άγνωστο */
   var k=bxKey(x), n=Math.max(0,+x.qty||0); if(!n) return m; var o=k?locOf('box',k,M):{pl:null}; add(o.pl&&!isOld(o,te)?o.pl:'?',n); return m; }
 function nmOf(k,ref,M,LB){ if(k==='bag') return (M.bags[ref]&&M.bags[ref].n)||'—'; if(k==='box'){ var L=LB[ref]; return bxLabel(ref,L&&L[0]); } var x=M.tk[ref]; return x?(x.name||x.type):'—'; }
 function packMissing(pl,o){ o=o||{}; pl=pl||'pl-boat'; var M=locMap(), te=o.te!=null?o.te:lastTripEnd(), LB=lureBoxesOf(M), techs=(o.tech||[]).slice(), R={bring:[],check:[],buy:[],ok:[],free:[],pl:pl}, seen={}, ws=wantsOf(pl);
@@ -443,9 +443,9 @@ function packMissing(pl,o){ o=o||{}; pl=pl||'pl-boat'; var M=locMap(), te=o.te!=
     /* αναλώσιμο τεχνητό με ελάχιστο: ποσότητα ανά μέρος */
     if(it&&it.type==='lure'&&n.w&&n.w.min>0){ var q=qtyByPl(it,M,te), here=q[pl]||0, unk=q['?']||0, need0=n.w.min; e.min=need0; e.here=here;
       if(here>=need0){ R.ok.push(e); return; }
-      var short=need0-here, from=Object.keys(q).filter(function(p){ return p!==pl&&p!=='?'&&q[p]>0; }).sort(function(a,b){ return q[b]-q[a]; }), else0=from.reduce(function(s,p){ return s+q[p]; },0), take=Math.min(short,else0), rest=short-take;
-      if(take>0){ e.take=take; e.from=from[0]; }
-      if(rest>0&&unk>0){ e.why='qty'; e.unk=unk; R.check.push(e); return; }
+      var short=need0-here, from=Object.keys(q).filter(function(p){ return p!==pl&&p!=='?'&&p!=='__unk'&&q[p]>0; }).sort(function(a,b){ return q[b]-q[a]; }), else0=from.reduce(function(s,p){ return s+q[p]; },0), take=Math.min(short,else0), rest=short-take;
+      if(take>0){ e.take=take; e.from=from[0]; var left=take; e.src=[]; from.forEach(function(p){ if(left<=0) return; var n=Math.min(left,q[p]); e.src.push({pl:p,n:n}); left-=n; }); } /* ChatGPT P1: κατανομή ανά μέρος */
+      if(rest>0&&(unk>0||q.__unk)){ e.why='qty'; e.unk=unk; R.check.push(e); return; }
       if(rest>0){ e.buyN=rest; e.why='short'; R.buy.push(e); } else R.bring.push(e); return; } /* μία γραμμή, μία ενότητα: «πάρε 4 · αγόρασε 3» είναι αγορά */
     if(n.k==='box'){ var L=LB[n.ref]||[]; if(!L.length&&!bagsOfBox(M,n.ref).length&&n.src==='pin'){ e.why='empty'; R.buy.push(e); return; } }
     var lo=it&&it.type==='lure'?(bxKey(it)?locOf('box',bxKey(it),M):{pl:null,why:'none'}):locOf(n.k,n.ref,M); e.o=lo; /* τεχνητό: η θέση του κουτιού του */

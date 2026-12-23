@@ -163,3 +163,19 @@ test('18 · (agent P3) «Πάντα παίρνω» ίδιο κείμενο απ�
   a.K.free.add('pl-boat', 'Πάγος'); b.K.free.add('pl-boat', 'πάγος'); await both(a, b);
   for (const d of [a, b]) assert.equal(d.K.missing('pl-boat').free.length, 1);
 });
+
+test('19 · (ChatGPT P1) πολλά μέρη: 3 Βάρκα + 4 Σπίτι + 3 Αυτοκίνητο, τουλάχιστον 10 → πάρε 4 από Σπίτι + 3 από Αυτοκίνητο', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'L', qty: 10, boxId: 'jig' });
+  a.P.set('box', 'jig', 'pl-boat'); a.P.set('box', 'c:h', 'pl-home'); a.P.set('box', 'c:c', 'pl-car');
+  a.S.count(it(a, id), 'jig', 3); a.S.count(it(a, id), 'c:h', 4); a.S.count(it(a, id), 'c:c', 3); a.K.want('pl-boat', 'tk', id, true, 10);
+  const R = M(a); assert.equal(R.bring.length, 1); assert.equal(R.bring[0].take, 7);
+  assert.deepEqual(J(R.bring[0].src), [{ pl: 'pl-home', n: 4 }, { pl: 'pl-car', n: 3 }]);
+});
+
+test('20 · (ChatGPT P1) κουτί με «Έλεγξε» και 0 κομμάτια → έλεγχος, όχι αγορά', () => {
+  const a = phone(new FakeServer()), id = a.store.save('tackle', { type: 'lure', name: 'L', qty: 3, boxId: 'jig' });
+  a.P.set('box', 'jig', 'pl-boat'); a.P.set('box', 'c:h', 'pl-home'); a.S.count(it(a, id), 'jig', 3); a.K.want('pl-boat', 'tk', id, true, 10);
+  const L = a.S.state(it(a, id)); const orig = a.S.state; a.B.tkStock.state = x => { const r = orig(x); r.box = Object.assign({}, r.box, { 'c:h': 0 }); r.chk = { 'c:h': 1 }; return r; };
+  try { const R = M(a); assert.equal(R.buy.length, 0); assert.equal(R.check.length, 1); assert.equal(R.check[0].why, 'qty'); } finally { a.B.tkStock.state = orig; }
+  assert.ok(L);
+});
