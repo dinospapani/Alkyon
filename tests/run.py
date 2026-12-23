@@ -10632,6 +10632,58 @@ with sync_playwright() as p:
         check('m-tk-sync-live (%s %d): με εστίαση και κείμενο στην αναζήτηση δεν ξανασχεδιάζει· μετά το blur μία φορά, με το ίδιο κείμενο και το ίδιο φίλτρο 📍'%(_lvlg,_lvvw), r['c'][:2]==[0,True] and r['c'][2]==1 and r['c'][3]=='Saltiga X' and r['c'][4]=='salt' and ('Βάρκα' in r['c'][5] or 'Boat' in r['c'][5]), r)
         check('m-tk-sync-live (%s %d): πάτημα −1 (δική μας αλλαγή) = καμία επιπλέον σχεδίαση· άλλα είδη (σημεία) καμία· με το δάχτυλο κάτω καμία, μετά μία· χωρίς σφάλματα JS'%(_lvlg,_lvvw), r['d']==[0,True] and r['e']==0 and r['f']==[0,1] and not pg._errs, (r,pg._errs))
         c.close()
+    print('# m-tk-stock-c2c')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-stock-c2c (Εξοπλισμός, Dinos 23/12 08:28 «Ναι», brief c2c v3): «Ξεφόρτωσα» μετά από έξοδο (κάρτα, φύλλο ανά προορισμό, 📍, Αναίρεση, «Αφήνω»)· Δ: ερώτηση θέσης κουτιού
+    _ucTK=json.dumps([{'id':'R1','type':'rod','name':'Saltiga','_u':1},{'id':'M1','type':'reel','name':'Stella','_u':1},{'id':'S1','type':'set','name':'Καθετή','members':['R1','M1'],'_u':1},{'id':'L2','type':'lure','kind':'squid','name':'Squid 3.0','qty':6,'lowAt':-1,'boxId':'squid','box':'Squid','_u':1}])
+    _ucST=json.dumps([{'id':'g1','t':'bag','n':'Βαθιά','_u':1}])
+    for _uclg,_ucvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_uclg); c.add_init_script("if(!sessionStorage.__uc){sessionStorage.__uc=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%(json.dumps(_ucTK),json.dumps(_ucST))); pg=page(c)
+        pg.set_viewport_size({'width':_ucvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, P=AK.tkLoc, K=AK.tkPack, S=AK.store;
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const card=()=>(document.querySelector('.tkattn')||{}).textContent||'';
+          P.set('bag','g1','pl-home'); P.set('tk','R1','pl-home'); P.set('tk','M1','pl-home');
+          for(const [k,ref] of [['bag','g1'],['tk','S1']]){ K.want('pl-boat',k,ref,true); }
+          K.load(K.missing('pl-boat').bring,'pl-boat'); K.want('pl-boat','bag','g1',false); K.want('pl-boat','tk','S1',false);
+          o.before=card(); const t0=S.raw('stock').find(x=>x.id==='loc-bag-g1').ldAt;
+          S.save('trips',{sid:'trip-uc',date:new Date(t0).toISOString().slice(0,10),startMs:t0+1000,endMs:t0+5*60000}); AK.emit('store','alkyon-stock'); await W(1200);
+          o.card=card();
+          document.querySelector('.tkattn').click(); await W(800); top().querySelector('.tkunattn').click(); await W(700);
+          let s=top(); o.title=(s.querySelector('h2,.shh,.sheet-title')||{}).textContent||'';
+          o.h=[...s.querySelectorAll('.tkun .tkpgh')].map(x=>x.textContent); o.rows=[...s.querySelectorAll('.tkunrow')].map(x=>x.querySelector('b').textContent+'|'+x.querySelector('.tkpgcb').checked);
+          o.lbl=[...s.querySelectorAll('.tkunrow')].every(x=>x.tagName==='DIV'&&!x.querySelector('label button'));
+          o.small=[...s.querySelectorAll('.tkun button, .tkun select, .tkunlb')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height<44).map(x=>x.className+':'+x.textContent);
+          o.foot=[...s.querySelectorAll('.tkunfoot .btn')].map(x=>x.textContent);
+          [...s.querySelectorAll('.tkunrow')].find(x=>/Καθετή/.test(x.textContent)).querySelector('.tkunpl').click(); await W(500);
+          [...top().querySelectorAll('.tkplbtn')].find(x=>/Αυτοκίνητο|Car/.test(x.textContent)).click(); await W(500);
+          o.h2=[...top().querySelectorAll('.tkun .tkpgh')].map(x=>x.textContent);
+          top().querySelector('.tkunload').click(); await W(800);
+          o.after=[P.of('bag','g1').pl,P.of('tk','R1').pl,P.of('tk','M1').pl,(document.querySelector('.toast')||{}).textContent||'',!!top(),card()];
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(700); }
+          o.undo=[P.of('bag','g1').pl,P.of('tk','R1').pl,K.unload().length]; await shut();
+          /* Ετοιμασία: γραμμή στην κορυφή */
+          document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700);
+          o.top=(top().querySelector('.tkuntop')||{}).textContent||'';
+          top().querySelector('.tkuntop').click(); await W(700); top().querySelector('.tkunkeep').click(); await W(800);
+          o.keep=[P.of('bag','g1').pl,P.of('tk','R1').pl,K.unload().length,(document.querySelector('.toast')||{}).textContent||''];
+          await shut(); await W(400); o.card2=card();
+          /* Δ: κουτί χωρίς θέση, ποσότητα γνωστή */
+          K.want('pl-boat','tk','L2',true,10); document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Ετοιμασία|Packing/.test(x.textContent)).click(); await W(700);
+          const q=[...top().querySelectorAll('.tkpgrow')].find(x=>/Squid 3.0/.test(x.textContent)); o.d=[q?q.querySelector('small').textContent:'',q?[...q.querySelectorAll('.tkpgacts button')].map(x=>x.textContent):[]];
+          const yes=q&&[...q.querySelectorAll('.tkpgacts button')].find(x=>/🗃/.test(x.textContent)); if(yes){ yes.click(); await W(800); }
+          o.d2=[P.of('box','squid').pl,[...top().querySelectorAll('.tkpgh')].map(x=>x.textContent).join('|')];
+          await shut(); o.api=[typeof K.unload,typeof K.openUnload,typeof K.unloadDo,typeof K.keepDo].join(',');
+          return o; }""")
+        print('   ',_uclg,_ucvw,json.dumps(r,ensure_ascii=False))
+        pg.screenshot(path='/tmp/m-tk-stock-c2c-%s-%d.png'%(_uclg,_ucvw))
+        check('m-tk-stock-c2c (%s %d): πριν από την έξοδο καμία γραμμή· μετά «Μετά την έξοδο · 2 για ξεφόρτωμα» στην κάρτα'%(_uclg,_ucvw), not re.search('ξεφόρτωμα|to unload',r['before']) and re.search('Μετά την έξοδο · 2 για ξεφόρτωμα|After the trip · 2 to unload',r['card']), r)
+        check('m-tk-stock-c2c (%s %d): φύλλο ανά προορισμό («Πίσω στο Σπίτι (2)»: τσάντα + σετ, όλα επιλεγμένα)· η γραμμή είναι div, κανένα κουμπί μέσα στο label· στόχοι ≥44 px'%(_uclg,_ucvw), any(re.search(r'(Πίσω στο Σπίτι|Back home) \(2\)',t) for t in r['h']) and len(r['rows'])==2 and all(x.endswith('|true') for x in r['rows']) and r['lbl'] and not r['small'], r)
+        check('m-tk-stock-c2c (%s %d): 📍 στο σετ → Αυτοκίνητο: δύο ομάδες· «Ξεφόρτωσα (2)» → τσάντα Σπίτι, καλάμι + μουλινέ Αυτοκίνητο, μήνυμα «1 → Σπίτι · 1 → Αυτοκίνητο» με Αναίρεση, η κάρτα φεύγει'%(_uclg,_ucvw), len(r['h2'])==2 and r['after'][:3]==['pl-home','pl-car','pl-car'] and re.search('1 → (Σπίτι|Home)',r['after'][3]) and re.search('1 → (Αυτοκίνητο|Car)',r['after'][3]) and re.search('Αναίρεση|Undo',r['after'][3]) and not re.search('ξεφόρτωμα|to unload',r['after'][5]), r)
+        check('m-tk-stock-c2c (%s %d): Αναίρεση → ξανά στη Βάρκα και στη λίστα· γραμμή στην κορυφή της Ετοιμασίας· «Αφήνω τα επιλεγμένα εδώ» → μένουν στη Βάρκα, η κάρτα φεύγει'%(_uclg,_ucvw), r['undo']==['pl-boat','pl-boat',2] and re.search('ξεφόρτωμα|to unload',r['top']) and r['keep'][:3]==['pl-boat','pl-boat',0] and not re.search('ξεφόρτωμα|to unload',r['card2']), r)
+        check('m-tk-stock-c2c (%s %d): Δ: κουτί χωρίς θέση → «🗃 … ✓» / «📍 Αλλού…» (όχι «Μέτρηση»)· το ✓ βάζει το κουτί στη Βάρκα και η γραμμή ξαναϋπολογίζεται (Για αγορά)'%(_uclg,_ucvw), len(r['d'][1])==2 and '🗃' in r['d'][1][0] and not any(re.search('Μέτρηση|Recount',x) for x in r['d'][1]) and r['d2'][0]=='pl-boat' and re.search('Για αγορά|To buy',r['d2'][1]) and not re.search('Θέλουν έλεγχο|To check',r['d2'][1]), r)
+        check('m-tk-stock-c2c (%s %d): API για την Κύρια (unload / openUnload / unloadDo / keepDo)· χωρίς σφάλματα JS'%(_uclg,_ucvw), r['api']=='function,function,function,function' and not pg._errs, pg._errs)
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
