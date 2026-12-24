@@ -12,6 +12,7 @@ export const VF_WHY = { stale: 'δεν έχει τρέξει (το cron ή η fu
   stopped: 'σταμάτησε μόνη της (όριο χώρου στη βάση)', stuck: 'πηγή που στέλνει μόνο παλιές μετρήσεις', moved: 'σταθμός που άλλαξε θέση', failed: 'όλες οι πηγές μετρήσεων απέτυχαν',
   cor_capped: 'μέτρηση με πάρα πολλές διορθώσεις', cor_overflow: 'διόρθωση που δεν χώρεσε στο ιστορικό', unknown: 'πρόβλημα που ο φύλακας δεν αναγνωρίζει (δες την κατάσταση του συλλέκτη)' };
 export const VF_FAILS = 2;         // m-wave-alert (21/12/2026): πρόβλημα στη συλλογή πρόγνωσης/μετρήσεων μόνο μετά από 2 συνεχόμενους κύκλους (10′)
+export const WATCH_FAILS = 2;      // m-guard-watch (23/12/2026): η function των ρολογιών «δεν απαντά» μόνο μετά από 2 συνεχόμενους κύκλους (23/12 04:30: ένα χαμένο αίτημα έδωσε ψεύτικο email)
 export const READ_FAILS = 2;       // guard-retry (16/12/2026): «δεν διαβάζεται» μόνο μετά από 2 συνεχόμενους κύκλους (κάθε κύκλος ήδη ξαναδοκιμάζει 3 φορές)
 
 /* hb = heartbeat.json ή null (δεν διαβάστηκε) · st = guard.json (κατάσταση) · watch = {status, json} ή null (δεν απάντησε)
@@ -41,11 +42,16 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }
   if (read && !stale) alarm('safe', sf >= SAFE_FAILS, '⚠ Alkyon: ο έλεγχος ασφαλείας αποτυγχάνει',
     `⚠ Alkyon: ο έλεγχος ασφαλείας απέτυχε ${sf} συνεχόμενες φορές.${hb && hb.safeLast ? '\n• ' + String(hb.safeLast).slice(0, 300) : ''}`,
     'ο έλεγχος ασφαλείας πετυχαίνει ξανά');
-  /* 3) η function «watch» των ρολογιών */
+  /* μετρητής συνεχόμενων «κακών» κύκλων ανά πρόβλημα (m-wave-alert· από 23/12 και για το watch): μήνυμα μόνο όταν φτάσει το όριο ή αν είναι ήδη «κάτω»·
+     ο μετρητής γράφεται ΠΑΝΩ στην κατάσταση του alarm (down / alerted / since δεν χάνονται). */
+  const count = (key, bad, subject, text, okText, need = VF_FAILS) => { const s = st[key] || {}, fails = bad ? (+s.fails || 0) + 1 : 0;
+    alarm(key, bad && (fails >= need || !!s.down), subject, text(fails), okText); next[key] = { ...(next[key] || s), fails }; };
+  /* 3) η function «watch» των ρολογιών. m-guard-watch: ο Worker ρωτά ΜΙΑ φορά ανά κύκλο· ένα χαμένο αίτημα δεν είναι βλάβη → 2 κύκλοι στη σειρά.
+     Όσο η κατάσταση του φύλακα δεν διαβάζεται (ο Worker δίνει άδεια κατάσταση) ο μετρητής ξεκινά από 1 και δεν ειδοποιεί: βγαίνει ήδη χωριστό μήνυμα γι' αυτό. */
   if (watch !== undefined) {
     const alive = !!(watch && watch.json && watch.json.watch === 1);
-    alarm('watch', !alive, '⚠ Alkyon: τα ρολόγια δεν παίρνουν δεδομένα',
-      `⚠ Alkyon watch: η function των ρολογιών δεν απαντά${watch && watch.status ? ' (HTTP ' + watch.status + ')' : ''}.`, 'η function των ρολογιών απαντά ξανά');
+    count('watch', !alive, '⚠ Alkyon: τα ρολόγια δεν παίρνουν δεδομένα',
+      n => `⚠ Alkyon watch: η function των ρολογιών δεν απαντά εδώ και ${n} ελέγχους (~${n * 5} λεπτά)${watch && watch.status ? ' (HTTP ' + watch.status + ')' : ''}.`, 'η function των ρολογιών απαντά ξανά', WATCH_FAILS);
   }
   /* 4) m-wave-alert: η συλλογή επαλήθευσης (vf-collect: προγνώσεις, μετρήσεις σταθμών, πλέγμα κύματος). vf = {status, json} ή null (δεν απάντησε)·
      undefined = δεν ελέγχθηκε σε αυτόν τον κύκλο (τίποτα δεν αλλάζει). Τα όρια ζουν στο vf-collect?health=1· εδώ: 2 κύκλοι στη σειρά πριν από το
@@ -56,8 +62,6 @@ export function decide({ hb, st = {}, watch, now = Date.now(), read = true, vf }
        εργασιών δεν αγγίζεται), ώστε να μην μπορεί να κλείσει ψεύτικα έναν ανοιχτό συναγερμό. */
     const J = vf && vf.status >= 200 && vf.status < 300 && vf.json && vf.json.vf === 1 && vf.json.jobs && typeof vf.json.jobs === 'object' ? vf.json.jobs : null;
     const up = !!J && VF_JOBS.every(([k]) => J[k] && Array.isArray(J[k].flags));
-    const count = (key, bad, subject, text, okText) => { const s = st[key] || {}, fails = bad ? (+s.fails || 0) + 1 : 0;
-      alarm(key, bad && (fails >= VF_FAILS || !!s.down), subject, text(fails), okText); next[key] = { ...(next[key] || s), fails }; };
     const tail = '\nΗ συλλογή χρησιμοποιείται για την αξιολόγηση των προγνώσεων. Οι λειτουργίες ασφαλείας παρακολουθούνται χωριστά.\nΈλεγξε Supabase › Edge Functions › vf-collect και τα jobs alkyon-vf-*.';
     if (!(up && vf.json.off)) {
       count('vf', !up, '⚠ Alkyon: η συλλογή πρόγνωσης / μετρήσεων δεν απαντά',

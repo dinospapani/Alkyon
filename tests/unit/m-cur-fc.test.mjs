@@ -93,8 +93,8 @@ test('διανυσματική διαφορά: αντίθετα ρεύματα 0
   assert.deepEqual(py(`J(list(C.vec_rms([None],[(1,1)])))`), [null, 0]);
 });
 
-test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμμα, χωρίς δικαίωμα εγγραφής, μόνο από το main', () => {
-  assert.doesNotMatch(WFC, /schedule:|cron:|push:|pull_request/);
+test('workflow: με το χέρι + ΕΝΑ χρονοδιάγραμμα (m-cur-cron, δηλωμένη αλλαγή), χωρίς δικαίωμα εγγραφής, μόνο από το main', () => {
+  assert.doesNotMatch(WFC, /push:|pull_request/); assert.equal((WFC.match(/cron:/g) || []).length, 1);   // βλ. tests/unit/m-cur-cron.test.mjs
   assert.match(WFC, /workflow_dispatch:/);
   assert.match(WFC, /^permissions: \{\}$/m);
   assert.doesNotMatch(WFC, /contents: write|id-token|packages: write|GITHUB_TOKEN/);
@@ -104,7 +104,7 @@ test('workflow: μόνο με το χέρι, χωρίς χρονοδιάγραμ
 });
 
 test('workflow: τα secrets φτάνουν μόνο στο βήμα της μέτρησης· τα inputs περνούν ως env και ελέγχονται· ενέργειες καρφωμένες σε SHA', () => {
-  assert.equal((WFC.match(/secrets\./g) || []).length, 9);                           // m-cur-store 2: 3 μέτρηση + 3 λήψη + 3 κάδος (βλ. m-cur-store.test.mjs)
+  assert.equal((WFC.match(/secrets\./g) || []).length, 10);                          // m-cur-store 2: 3 μέτρηση + 3 λήψη + 3 κάδος (βλ. m-cur-store.test.mjs) · m-cur-cron: + 1 email ειδοποίησης
   const step = WFC.slice(WFC.indexOf('- name: Μέτρηση'), WFC.indexOf('- name: Σύνοψη'));
   assert.equal((step.match(/secrets\./g) || []).length, 3);
   for (const run of WFC.split(/\n\s+run: /).slice(1)) assert.doesNotMatch(run.split(/\n      - /)[0], /\$\{\{\s*inputs\./);   // κανένα input μέσα σε εντολή κελύφους

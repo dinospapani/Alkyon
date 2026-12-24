@@ -12,7 +12,7 @@ test('«Περισσότερα ▾»: closed for a new lure, open when editing; 
   assert.match(V, /var moreOpen=!!e, moreB=h\('button',\{type:'button',class:'btn full tkmoreb','aria-expanded':String\(!!e\)/);
   assert.match(V, /var fold=on&&!moreOpen; \[tcF,tspF,L\.nt,phRow,lowF\]\.forEach\(function\(x\)\{ x\.classList\.toggle\('tkfold',fold\); \}\);/);
   assert.match(CSS, /\.bform \.tkfold\{display:none!important\}/);
-  assert.match(V, /lx\?lx\.el:null,colBox,L\.co,qtyRow,mcB,moreB,mvBox,tcF,tspF,lowF,/ /* polish Β: + mcB, declared */, 'colour before quantity, then «More» (Β: + mvBox for the other kinds, declared)');
+  assert.match(V, /lx\?lx\.el:null,colBox,L\.co,lwF,qtyRow,mcB,moreB,mvBox,tcF,tspF,lowF,/ /* polish Β: + mcB, declared · m-tk-lurewt: + lwF (βάρη) πριν από την ποσότητα, declared */, 'colour before quantity, then «More» (Β: + mvBox for the other kinds, declared)');
 });
 
 test('colours: 6 basic + «Other» when the model has no colours of its own', () => {
