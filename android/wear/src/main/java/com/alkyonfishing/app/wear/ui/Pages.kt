@@ -9,6 +9,7 @@ import android.hardware.SensorManager
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -559,12 +561,22 @@ fun AfterOverlay(open: (String) -> Unit) {
     E.ver
     if (!E.afterOn) return
     val left = (6000 - (System.currentTimeMillis() - E.afterAt)).coerceAtLeast(0)
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.95f)), contentAlignment = Alignment.Center) {
+    /* fishask: όσο φαίνεται η ερώτηση, πάτημα δίπλα από το κουμπί δεν περνά στη σελίδα από κάτω (θα άνοιγε μενού και θα έκλεινε την ερώτηση) */
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.95f)).clickable(enabled = E.askOn, indication = null, interactionSource = remember { MutableInteractionSource() }) {}, contentAlignment = Alignment.Center) {
         Ring { arc(0f, 360f, pc(8), size.minDimension * 0.04f); arc(0f, 359.5f * left / 6000f, pc(2), size.minDimension * 0.04f) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(50.dp).background(pc(2), CircleShape).clickable { E.quickFish() }, contentAlignment = Alignment.Center) { T("✓", 24.sp, Color(0xFF06261A), bold = true) }
+            if (E.askOn) {
+                /* fishask: πρώτο ψάρι της μέρας χωρίς έξοδο. Χωρίς πάτημα σε 6″ μένει μόνο ψάρι. */
+                Box(Modifier.background(hx(0xFF6B5A), RoundedCornerShape(50)).clickable { E.askStart() }.padding(horizontal = 16.dp, vertical = 11.dp)) {
+                    T("▶ " + L.t(if (E.askJoin) "AskJoin" else "TripStart"), 13.sp, Color.Black, bold = true)
+                }
+                if (!E.askJoin) { T(L.t("SafeNo1"), 9.sp, hx(0xF6B744)); T(L.t("SafeNo2"), 9.sp, hx(0xF6B744)) }   // έξοδος του κινητού έχει ειδοποίηση: εκεί δεν το γράφουμε
+                T(L.t("AskElse") + " · " + ((left + 999) / 1000), 10.sp, pc(6))
+            } else if (E.trip.active) {
+                Box(Modifier.size(50.dp).background(pc(2), CircleShape).clickable { E.quickFish() }, contentAlignment = Alignment.Center) { T("✓", 24.sp, Color(0xFF06261A), bold = true) }
+            }
             Spacer(Modifier.height(4.dp))
-            T(L.t("FishN", E.trip.n) + " · " + E.lastHm, 15.sp, pc(5), bold = true)
+            T((if (E.trip.active) L.t("FishN", E.trip.n) else L.up(L.t("Fish"))) + " · " + E.lastHm, 15.sp, pc(5), bold = true)
             if (E.troll == "b" && E.trLeads != null) T("${E.trLeads} " + L.t("LeadsL"), 11.sp, pc(6))
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

@@ -78,6 +78,11 @@ object Engine {
     var afterOn = false
     var afterAt = 0L
     var afterCid: String? = null
+    /* fishask: η οθόνη «μετά το ψάρι» δείχνει και «▶ Έναρξη εξόδου» (askOn)· askTs = ώρα του ψαριού, askJoin = τρέχει έξοδος στο κινητό */
+    var askOn = false
+    var askTs = 0L
+    var askJoin = false
+    private var askPt: Pair<String, Long>? = null
     private var pageAt = 0L
     private var spotChk = 0L
     private val spotSeen = HashMap<Int, Long>()
@@ -504,6 +509,7 @@ object Engine {
     fun toTroll() { if (page != 1) { page = 1; pageAt = System.currentTimeMillis(); pageReq = 1; gpsUpdate() } }
     fun trollPage() = page == 1 && troll != null && trip.active
     fun quickFish() {
+        askDone()
         logCatch("fish")
         if (!P.linked()) return
         msgEnd(); afterOn = true; afterAt = System.currentTimeMillis()
@@ -511,7 +517,36 @@ object Engine {
         h.postDelayed({ if (afterAt == my && afterOn) { afterOn = false; bump() } }, 6000)
         bump()
     }
-    fun afterStop() { afterOn = false }
+    fun afterStop() { afterOn = false; askDone() }
+    /* ---------- fishask (Ε10.4 / Ε10.9): «Ψάρι» από το μενού χωρίς έξοδο ---------- */
+    private fun askDone(seen: Boolean = true) {
+        if (!askOn) return
+        askOn = false
+        if (seen) P.setS("askAt", nowS().toString())   // «ρωτήθηκε σήμερα» μόνο αν η ερώτηση απαντήθηκε ή έμεινε στην οθόνη· όχι αν η εφαρμογή πήγε πίσω
+        afterCid?.let { Sender.stamp(it, null) }; Sender.flush()
+    }
+    fun menuFish() {
+        askDone()   // δεύτερο «Ψάρι» πάνω στην ερώτηση: το πρώτο ψάρι ελευθερώνεται πρώτα
+        if (trip.active) { logCatch("fish"); return }
+        val ask = P.linked() && Ask.should(nowS(), P.s("askAt").toLongOrNull() ?: 0L, P.s("tripEndAt").toLongOrNull() ?: 0L, Geo.tzMin())
+        logCatch("fish", ask)
+        if (!P.linked()) return
+        if (ask) { askPt = phoneTrip(); askJoin = askPt != null }
+        msgEnd(); askOn = ask; afterOn = true; afterAt = System.currentTimeMillis()
+        val my = afterAt
+        h.postDelayed({ if (afterAt == my && afterOn) { afterStop(); bump() } }, Ask.WAIT * 1000)
+        bump()
+    }
+    /** «▶ Έναρξη εξόδου» / «▶ Μπες στην έξοδο»: μετρά μόνο μέσα στα 6″· το ψάρι παίρνει τον κωδικό της εξόδου πριν φύγει */
+    fun askStart() {
+        if (!askOn || !afterOn || !Ask.open(System.currentTimeMillis(), afterAt)) return
+        if (!hasLoc()) { afterStop(); sayK(L.t("PermLoc"), "pin", 7); return }   // χωρίς άδεια τοποθεσίας: μένει μόνο ψάρι
+        val cid = afterCid; val ts = askTs
+        askOn = false; afterOn = false
+        P.setS("askAt", nowS().toString())
+        tripBegin(askPt, ts, cid)
+    }
+    fun askPause() { if (askOn) { afterOn = false; askDone(false); bump() } }   // η εφαρμογή πάει πίσω: μόνο ψάρι, και ξαναρωτάμε στο επόμενο
     private fun fixItem(kind: String) = JSONObject().put("ts", nowS()).put("tz", Geo.tzMin()).put("k", kind).put("cid", afterCid)
     fun afterUndo() {
         afterStop(); if (afterCid == null) return
@@ -608,12 +643,12 @@ object Engine {
         Sender.flush()
     }
 
-    fun logCatch(kind: String) {
+    fun logCatch(kind: String, hold: Boolean = false) {
         var p = freshPos(120)   // watch-pos-f: μόνο θέση < 2′· αλλιώς χωρίς θέση (pna) — το κινητό τη συμπληρώνει ή γράφει «Άγνωστη θέση»
         val ts = nowS()
         val item = JSONObject().put("ts", ts).put("tz", Geo.tzMin()).put("k", kind)
         val cid = "c$ts" + String.format("%03d", System.currentTimeMillis() % 1000)
-        item.put("cid", cid); afterCid = cid
+        item.put("cid", cid); afterCid = cid; askTs = ts
         p?.let { item.put("lat", Geo.r5(it[0])).put("lon", Geo.r5(it[1])) } ?: item.put("pna", 1)
         val tr = troll
         if (tr != null && kind == "fish" && trip.active) {
@@ -626,6 +661,7 @@ object Engine {
             item.put("tr", o)
         }
         if (trip.active) { item.put("trip", trip.onCatch(kind)); if (kind == "fish") catchTs.add(ts) }
+        else if (hold && kind == "fish") item.put("hold", ts + Ask.WAIT + 2)   // fishask: στον δίσκο τώρα, αποστολή μετά την απάντηση
         Sender.add(item)
         if (tr == "s" && kind == "fish" && trip.active) lurePos(p, lineNow())?.let { p = it }
         p?.let { P.put("lastc", JSONArray().put(it[0]).put(it[1]).put(ts)) }
@@ -663,7 +699,7 @@ object Engine {
     }
     /** με το άνοιγμα της εφαρμογής: αν τρέχει έξοδος στο κινητό, το ρολόι γράφει στην ίδια έξοδο */
     fun tryJoin() {
-        if (!visible || trip.active || !P.linked() || !hasLoc()) return
+        if (!visible || trip.active || !P.linked() || !hasLoc() || askOn) return   // fishask: όχι αυτόματη είσοδος όσο φαίνεται η ερώτηση
         val pt = phoneTrip() ?: return
         tripBegin(pt)
     }
@@ -671,9 +707,12 @@ object Engine {
         if (!hasLoc()) { sayK(L.t("PermLoc"), "pin", 7); return }
         tripBegin(phoneTrip())
     }
-    private fun tripBegin(pt: Pair<String, Long>?) {
-        if (pt != null) trip.join(pt.first, pt.second) else trip.begin()
+    private fun tripBegin(pt: Pair<String, Long>?, at: Long = 0L, cid: String? = null) {
+        if (pt != null) trip.join(pt.first, pt.second) else trip.begin(at)
         catchTs = ArrayList(); homeWarned = false
+        /* fishask: το ψάρι που περίμενε μπαίνει στην έξοδο πριν από κάθε αποστολή (μόνο αν δεν έχει ήδη φύγει) */
+        if (cid != null && at > 0 && Sender.stamp(cid, trip.tid)) { trip.n = 1; catchTs.add(at) }
+        if (cid != null) Sender.flush()
         vib(400); page = 1; pageReq = 1
         gpsUpdate()
         Health.start(ctx)
@@ -685,6 +724,7 @@ object Engine {
         baroTick(true)   // watch-parity: ό,τι πίεση μάζεψε η έξοδος φεύγει τώρα
         troll = null; trLeads = null; drop = null
         if (trip.active && !trip.tid.startsWith("wt")) P.setS("ptDone", trip.tid)   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
+        if (trip.active) P.setS("tripEndAt", nowS().toString())   // fishask: 30′ μετά από έξοδο δεν ρωτάμε
         val it = trip.finish(save)
         gpsUpdate()
         Health.stop(ctx, save)

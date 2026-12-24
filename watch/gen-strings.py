@@ -27,6 +27,8 @@ OVR = {
  'HBack': ('undo', 'αναίρεση'), 'HUp': ('got away', 'χάθηκε'), 'HDown': ('species', 'είδος'),
 }
 EXTRA = {
+ 'AskJoin': ('Join trip', 'Μπες στην έξοδο'),   # Ε10.4 m-watch-fishask (Dinos 24/12 10:55)
+ 'AskElse': ('Otherwise fish only', 'Αλλιώς μόνο ψάρι'),
  'NightNoScore': ('Night · no score', 'Νύχτα · χωρίς Δείκτη'),   # Μ10.12 m-watch-honest (Dinos 24/12 07:54)
  'TodayNoScore': ('Today: no score', 'Σήμερα: χωρίς Δείκτη'),
  'SafeNo1': ('Safety contact', 'Δεν ειδοποιείται'),   # Μ10.14: δύο γραμμές πριν από την έναρξη

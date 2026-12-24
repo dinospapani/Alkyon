@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, WKApplicationDelegate, UNUserNotificationCent
         let e = Engine.shared
         e.visible = true; Loc.shared.once(); e.load(false); Sender.flushBg(); e.gpsUpdate()
     }
-    func applicationWillResignActive() { Engine.shared.visible = false; Engine.shared.gpsUpdate() }
+    func applicationWillResignActive() { Engine.shared.askPause(); Engine.shared.visible = false; Engine.shared.gpsUpdate() }
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         for task in backgroundTasks {
             if let t = task as? WKApplicationRefreshBackgroundTask {
