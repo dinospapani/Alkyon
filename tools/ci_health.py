@@ -11,7 +11,7 @@
 μία γραμμή στο history.jsonl (το workflow τα ανεβάζει στο κλαδί δεδομένων `ci-health-data`, για ανώνυμη ανάγνωση). Χωρίς μυστικά στα αρχεία. Όρια: χρόνος > 10′ · > 3 goto την εβδομάδα · ίδιο ασταθές ≥ 2 · λεπτά > CI_TARGET_MIN.
 Βγαίνει πάντα με 0 (αναφορά, όχι πύλη)· τα όρια που ξεπεράστηκαν γράφονται ως ::warning.
 """
-import datetime as dt, json, os, re, subprocess, sys, collections
+import datetime as dt, json, os, re, subprocess, sys, collections, urllib.request, urllib.error
 
 REPO = os.environ.get('GITHUB_REPOSITORY', 'dinospapani/Alkyon')
 DAYS = int(os.environ.get('CI_DAYS', '7'))
@@ -83,8 +83,39 @@ def mins(j):
     return (b - a).total_seconds() / 60 if a and b and b > a else 0
 
 
+class _NoRedir(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
 def log_of(job_id):
-    return api('repos/%s/actions/jobs/%d/logs' % (REPO, job_id), raw=True) or ''
+    """Το log ενός job. ΟΧΙ με `gh api`: στους runners το gh αρνείται απαντήσεις με χαρακτήρες διαφυγής τερματικού
+    (τα logs έχουν χρώματα). Το API απαντά με ανακατεύθυνση σε προσωρινή διεύθυνση· το token πηγαίνει ΜΟΝΟ στο api.github.com,
+    η δεύτερη λήψη γίνεται χωρίς κεφαλίδα Authorization."""
+    CALLS[0] += 1
+    tok = os.environ.get('GH_TOKEN') or os.environ.get('GITHUB_TOKEN') or ''
+    try:
+        if not tok:   # εκτός workflow (τοπική δοκιμή): το gh έχει τη δική του σύνδεση
+            r = subprocess.run(['gh', 'api', 'repos/%s/actions/jobs/%d/logs' % (REPO, job_id)], capture_output=True, text=True)
+            if r.returncode:
+                raise RuntimeError((r.stderr or '').strip()[:200])
+            return r.stdout
+        req = urllib.request.Request('https://api.github.com/repos/%s/actions/jobs/%d/logs' % (REPO, job_id),
+                                     headers={'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json', 'User-Agent': 'alkyon-ci-health'})
+        try:
+            with urllib.request.build_opener(_NoRedir).open(req, timeout=30) as f:
+                return f.read().decode('utf-8', 'replace')
+        except urllib.error.HTTPError as e:
+            loc = e.headers.get('Location') if e.code in (301, 302, 303, 307, 308) else None
+            if not loc:
+                raise
+        with urllib.request.urlopen(urllib.request.Request(loc, headers={'User-Agent': 'alkyon-ci-health'}), timeout=60) as f:
+            return f.read().decode('utf-8', 'replace')
+    except Exception as e:
+        ERRS[0] += 1
+        if ERRS[0] <= 3:
+            print('ci-health: αποτυχία log job %d → %s' % (job_id, str(e)[:200]), file=sys.stderr)
+        return ''
 
 
 def main():
