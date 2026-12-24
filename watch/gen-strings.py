@@ -27,6 +27,7 @@ OVR = {
  'HBack': ('undo', 'αναίρεση'), 'HUp': ('got away', 'χάθηκε'), 'HDown': ('species', 'είδος'),
 }
 EXTRA = {
+ 'SetBestN': ('Also at night (23–07)', 'Και τη νύχτα (23–07)'),   # Μ10.22 m-watch-quiet (Dinos 24/12 22:09): μόνο για την καλύτερη ώρα
  'SetBest': ('Alert shortly before the best time', 'Ειδοποίηση λίγο πριν από την καλύτερη ώρα'),   # Ε10.6 m-watch-bestthr (Dinos 24/12 18:21): το «30 λεπτά» δεν ίσχυε (1–45′)
  'AskJoin': ('Join trip', 'Μπες στην έξοδο'),   # Ε10.4 m-watch-fishask (Dinos 24/12 10:55)
  'AskElse': ('Otherwise fish only', 'Αλλιώς μόνο ψάρι'),

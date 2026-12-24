@@ -108,6 +108,31 @@ P.code = "BBBB2345"
 check("best: another link code clears the stored threshold", P.i("ath") == nil)
 P.setI("ath", 59); P.code = ""
 check("best: unlink clears the stored threshold", P.i("ath") == nil)
+/* Μ10.22 (m-watch-quiet): ώρες ησυχίας 23:00–07:00 για τις ειδοποιήσεις παρασκηνίου */
+check("quiet hours: 22:59 no, 23:00 yes, 06:59 yes, 07:00 no", !Quiet.hours(22 * 60 + 59) && Quiet.hours(23 * 60) && Quiet.hours(0) && Quiet.hours(6 * 60 + 59) && !Quiet.hours(7 * 60) && !Quiet.hours(12 * 60))
+do {
+    var bad = 0, n = 0
+    for m in [22 * 60 + 59, 23 * 60, 120, 270, 6 * 60 + 59, 7 * 60, 900] { for aq in [-1, 0, 1, 2, 7] { for awake in [false, true] { for best in [false, true] { for night in [false, true] {
+        let inQ = m >= 1380 || m < 420, want = inQ && aq != 0 && !awake && !(best && night)
+        if Quiet.mute(m, aq, awake, best, night) != want { bad += 1 }
+        n += 1
+    } } } } }
+    check("quiet mute: all 280 combinations of time, phone switch, trip / anchor, alert kind, night toggle", bad == 0 && n == 280)
+}
+check("quiet: dawn best-time alert is silent by default, comes with the night toggle", Quiet.mute(270, 1, false, true, false) && !Quiet.mute(270, 1, false, true, true))
+check("quiet: the night toggle does not open pressure alerts", Quiet.mute(270, 1, false, false, true))
+check("quiet: switched off on the phone means no quiet hours", !Quiet.mute(120, 0, false, false, false))
+check("quiet: unknown phone switch means quiet on", Quiet.mute(120, -1, false, false, false))
+check("quiet: during a trip or anchor watch everything comes", !Quiet.mute(120, 1, true, false, false))
+check("quiet keep: 0 / 1 replace, anything else keeps what the watch knew", Quiet.keep(0, 1) == 0 && Quiet.keep(1, 0) == 1 && Quiet.keep(-1, 0) == 0 && Quiet.keep(-1, -1) == -1 && Quiet.keep(2, 1) == 1)
+P.code = "AAAA2345"; P.setI("aq", 0); P.code = "aaaa-2345"
+check("quiet: the same link code keeps the stored phone switch", P.i("aq") == 0)
+P.code = "BBBB2345"
+check("quiet: another link code clears the stored phone switch", P.i("aq") == nil)
+P.setI("aq", 0); P.code = ""
+check("quiet: unlink clears the stored phone switch", P.i("aq") == nil)
+check("quiet: the night toggle is off by default", !P.b("bestNight"))
+check("text SetBestN", S.en["SetBestN"] == "Also at night (23–07)" && S.el["SetBestN"] == "Και τη νύχτα (23–07)")
 check("text SetBest no longer promises 30 minutes", !(S.en["SetBest"] ?? "30").contains("30") && !(S.el["SetBest"] ?? "30").contains("30"))
 
 print(fails == 0 ? "watch logic: all ok" : "watch logic: \(fails) FAILED")

@@ -178,6 +178,8 @@ class AlertWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
         val msgs = ArrayList<String>()
         val fired = P.obj("fired") ?: JSONObject()
         val now = nowS()
+        /* m-watch-quiet: λεπτό της μέρας (ώρα του ρολογιού) και «ξύπνιος στη θάλασσα» = έξοδος στο ρολόι ή επιτήρηση άγκυρας */
+        val qm = Geo.nowMin(); val awake = Engine.trip.active || Engine.anchor != null
         // παλιές σημάνσεις έξω
         val it = fired.keys(); val old = ArrayList<String>(); while (it.hasNext()) { val k = it.next(); if (now - fired.optLong(k) > 2 * 86400) old.add(k) }; old.forEach { fired.remove(it) }
         try {
@@ -186,13 +188,16 @@ class AlertWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
             if (d3 != null && P.b("pressAlert")) {
                 val thr = P.d("pressThr").coerceAtLeast(1.0); val d = d3.first
                 val key = "baro" + (if (d < 0) "-" else "+")
-                if (abs(d) >= thr && now - fired.optLong(key, 0) > 3 * 3600) {
+                /* m-watch-quiet: στην ησυχία ούτε εμφάνιση ούτε σημάδι· η μέτρηση (Baro.store) έγινε ήδη. Εδώ ο διακόπτης του κινητού είναι ο τελευταίος γνωστός */
+                if (abs(d) >= thr && now - fired.optLong(key, 0) > 3 * 3600 && !Quiet.mute(qm, P.i("aq") ?: -1, awake, false, false)) {
                     fired.put(key, now)
                     msgs.add(L.t(if (d < 0) "PressDrop" else "PressRise") + " " + (if (d < 0) "-" else "+") + L.f1(abs(d)) + " hPa / 3h")
                 }
             }
         } catch (e: Exception) {}
-        if (P.b("turnAlert") || P.b("bestAlert")) {
+        /* m-watch-quiet: με ανοιχτή ΜΟΝΟ την πίεση το ρολόι δεν ρωτούσε ποτέ τον server, άρα δεν θα μάθαινε ποτέ τον διακόπτη ησυχίας του κινητού.
+           Μέσα στην ησυχία, και μόνο με κωδικό, ρωτά κι αυτό (η πίεση τον χρησιμοποιεί από τον επόμενο έλεγχο) */
+        if (P.b("turnAlert") || P.b("bestAlert") || (P.b("pressAlert") && P.linked() && Quiet.hours(qm))) {
             val loc = P.arr("loc")
             val lat = if (loc.length() >= 2) loc.getDouble(0) else P.d("homeLat"); val lon = if (loc.length() >= 2) loc.getDouble(1) else P.d("homeLon")
             /* watch-pos-f: η θέση του παρασκηνίου κρατά ώρα και είδος· μετά από 30′ το GPS θεωρείται παλιό και ο server παίρνει του κινητού */
@@ -206,12 +211,15 @@ class AlertWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                 /* m-watch-bestthr: το όριο του κινητού (ath) αντί για σταθερό 60· το τελευταίο που ήρθε μένει αποθηκευμένο */
                 val ath = Best.keep(if (d.has("ath")) d.optInt("ath", -1) else -1, P.i("ath") ?: 0)
                 P.setI("ath", if (ath > 0) ath else null)
+                /* m-watch-quiet: ο διακόπτης «Ησυχία τη νύχτα» του κινητού (aq)· ό,τι σιγεί δεν σημαδεύεται, ώστε μετά τις 07:00 να ξανακριθεί από την αρχή */
+                val aq = Quiet.keep(if (d.has("aq")) d.optInt("aq", -1) else -1, P.i("aq") ?: -1)
+                P.setI("aq", if (aq >= 0) aq else null)
                 if (P.b("bestAlert") && bw != null && bw.optInt("s", 0) >= Best.thr(ath)) {
                     val db = bw.optLong("ts") - now; val key = "best" + bw.optLong("ts")
-                    if (db in 1..2700 && !fired.has(key)) { fired.put(key, now); msgs.add(L.t("BestSoon", db / 60, bw.optString("w"), bw.optInt("s"))) }
+                    if (db in 1..2700 && !fired.has(key) && !Quiet.mute(qm, aq, awake, true, P.b("bestNight"))) { fired.put(key, now); msgs.add(L.t("BestSoon", db / 60, bw.optString("w"), bw.optInt("s"))) }
                 }
                 val tn = d.optJSONArray("tn")
-                if (P.b("turnAlert") && tn != null) for (i in 0 until tn.length()) {
+                if (P.b("turnAlert") && tn != null && !Quiet.mute(qm, aq, awake, false, false)) for (i in 0 until tn.length()) {
                     val e = tn.getJSONObject(i); val dt = e.optLong("ts") - now; val peak = e.optString("k") == "peak"
                     val ks = "ts" + e.optLong("ts"); val kn = "tn" + e.optLong("ts")
                     if (dt in 1..3600 && !fired.has(ks)) { fired.put(ks, now); msgs.add(L.t(if (peak) "TurnPeakSoon" else "TurnLowSoon", e.optString("t"), e.optInt("p"))) }

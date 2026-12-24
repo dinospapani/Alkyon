@@ -324,6 +324,7 @@ fun SettingsScreen(nav: NavHostController) {
         item { ListHeader { T(L.t("Alerts"), 12.sp, pc(0), bold = true) } }
         item { Toggle(L.t("SetTurn"), "turnAlert", sched) }
         item { Toggle(L.t("SetBest"), "bestAlert", sched) }
+        if (P.b("bestAlert")) item { Toggle(L.t("SetBestN"), "bestNight") }   // m-watch-quiet: η καλύτερη ώρα και μέσα στην ησυχία 23–07
         item { Toggle(L.t("SetPress"), "pressAlert", sched) }
         item { NumRow(L.t("SetPressThr"), "pressThr", 1.0, 1.0, 6.0, 0) }
         item { ListHeader { T(L.t("Display"), 12.sp, pc(0), bold = true) } }
