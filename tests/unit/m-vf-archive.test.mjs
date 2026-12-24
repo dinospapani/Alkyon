@@ -389,3 +389,34 @@ test('η αρχή πιστοποίησης της βάσης είναι το α�
   assert.match(SRC, /CA_SHA256 = '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7'/); assert.match(SRC, /sha\(f\.read\(200000\)\) == CA_SHA256/);
   assert.ok(new Date(c.validTo) > new Date('2027-06-01'), 'το πιστοποιητικό λήγει 26/4/2031· αν πλησιάζει η λήξη, θέλει νέο από τον πίνακα του Supabase');
 });
+
+test('m-vf-archive-2 · SQL του ρόλου και αναίρεση: μία συναλλαγή με όρια χρόνου ως ΠΡΩΤΕΣ εντολές· το κείμενο λέει τα σωστά παράθυρα ώρας', () => {
+  const LIM = /\nbegin;\nset local lock_timeout = '3s';\nset local statement_timeout = '15s';\nset local idle_in_transaction_session_timeout = '10s';\n/;
+  for (const f of [SQL, RB]) {
+    const code = f.split('\n').filter(l => !l.trim().startsWith('--')).join('\n');
+    assert.match('\n' + code, LIM); assert.equal((code.match(/^begin;$/gm) || []).length, 1); assert.equal((code.match(/^commit;$/gm) || []).length, 1);
+    assert.match(code.trim(), /commit;$/); assert.doesNotMatch(code, /^\s*set (?!local)/im);            // κανένα όριο που θα έμενε στη σύνδεση μετά τη συναλλαγή
+  }
+  assert.match(SQL, /πλέγμα 9\/24\/39\/54/); assert.match(SQL, /:14–:17, :27–:30, :44–:47, :57–:00/); assert.doesNotMatch(SQL, /:08/);
+  // τα λεπτά του κειμένου είναι αυτά των αρχείων cron του repo
+  const cron = ['sql/2026-12-20-wave-verif-cron.sql', 'sql/2026-12-21-wave-grid-cron.sql'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
+  for (const s of ["'alkyon-vf-fc', '4-59/15 * * * *'", "'alkyon-vf-obs', '2-59/10 * * * *'", "'alkyon-vf-grid', '9-59/15 * * * *'"]) assert.ok(cron.includes(s), s);
+});
+
+test('m-vf-archive-2 · η περιγραφή: κάθε στήλη με κλειδί «πίνακας.στήλη», σωστά ονόματα κλειδιών, οι διορθώσεις του «Κύματος», χωρίς ονόματα σταθμών', () => {
+  const d = py(`J(S.SCHEMA_DOC)`), cols = Object.keys(d.columns);
+  assert.ok(cols.length >= 70); for (const k of cols) assert.match(k, /^vf_(points|models|runs|fc|stations|obs)\.[a-z_0-9]+$/);
+  for (const t of ['vf_points', 'vf_models', 'vf_runs', 'vf_fc', 'vf_stations', 'vf_obs']) assert.ok(cols.some(k => k.startsWith(t + '.')), t);
+  for (const k of ['vf_fc.vals', 'vf_runs.data_end_utc', 'vf_runs.available_utc', 'vf_obs.rep', 'vf_obs.cor_n', 'vf_stations.colocated_with', 'vf_points.holdout']) assert.ok(d.columns[k], k);
+  // τα ονόματα κλειδιών του κειμένου είναι αυτά που φτιάχνει ο κώδικας
+  const k = py(`J([S.part_key('fc/2026-12-21/m007','a'*64), S.part_key('runs/2026-12-21','a'*64), S.manifest_key(3), S.part_key('ref/schema','a'*64, ext='json')])`);
+  assert.deepEqual(k, ['v1/fc/2026/12/21/m007.' + 'a'.repeat(64) + '.csv.gz', 'v1/runs/2026/12/21/runs.' + 'a'.repeat(64) + '.csv.gz', 'v1/manifest/h00000003.json.gz', 'v1/ref/schema.' + 'a'.repeat(64) + '.json']);
+  const lay = Object.keys(d.layout).join(' | ');
+  for (const s of ['v1/fc/ΕΕΕΕ/ΜΜ/ΗΗ/m<id>.<sha>.csv.gz', 'v1/runs/ΕΕΕΕ/ΜΜ/ΗΗ/runs.<sha>.csv.gz', 'v1/manifest/h<8 ψηφία>.json.gz', 'v1/ref/schema.<sha>.json']) assert.ok(lay.includes(s), s);
+  assert.doesNotMatch(lay, /<code>|<εκτέλεση>/);
+  assert.match(d['vf_fc.var']['4'], /pressure_msl/); assert.match(d.requested['άνεμος προγνώσεων'], /wind_speed_10m.*wind_speed_unit=kn/);
+  assert.match(d.rules.product_runs, /ΔΕΝ είναι run μοντέλου/); assert.match(d.rules.available_utc, /run και mode = est.*NULL μόνο για product/);
+  assert.match(d.rules.grid, /ΜΟΝΟ var 10/); assert.match(d.rules.obs_series, /\(station, src, sensor\)/); assert.match(d.columns['vf_obs.raw'], /400 χαρακτήρες.*NULL για το Τμήμα/);
+  assert.ok(!('ύψος ανέμου των προγνώσεων' in d.unknown)); assert.match(d.example['πρόγνωση'], /5,2 kn/);
+  assert.doesNotMatch(JSON.stringify(d), /RUNWAY|LCLK|LCPH|LCRA|FANEROMENI|MAMMARI|ZYGI/);
+});

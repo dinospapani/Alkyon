@@ -185,6 +185,45 @@ try:
     d6, p6 = export()
     tmp.append(d6)
     say(len(p6['items']) == len(p5['items']), 'with the rights back in place the export runs again')
+    # m-vf-archive-2 · η περιγραφή εξηγεί ΚΑΘΕ στήλη που έχει πραγματικά η βάση, και καμία που δεν έχει
+    have = set(su("select table_name || '.' || column_name from information_schema.columns where table_schema = 'public' and table_name in (%s)" % ', '.join("'%s'" % t for t in S.TABLES)).split())
+    doc = set(S.SCHEMA_DOC['columns'])
+    say(have == doc and all(len(v) > 8 for v in S.SCHEMA_DOC['columns'].values()), 'the schema text explains every column of the 6 tables and nothing else (%d columns; missing %s; extra %s)' % (len(have), sorted(have - doc)[:5], sorted(doc - have)[:5]))
+    # m-vf-archive-2 · το SQL του ρόλου πάνω σε εγγραφή του συλλέκτη: σταματά γρήγορα και δεν αφήνει τίποτα μισό
+    ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+
+    def run_file(name):
+        t0 = dt.datetime.now()
+        r = subprocess.run([PSQL, '-h', SOCK, '-p', PORT, '-U', SU, '-d', 'postgres', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', os.path.join(ROOT, 'sql', name)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        return r.returncode, r.stderr.decode('utf-8', 'replace'), (dt.datetime.now() - t0).total_seconds()
+
+    def state():
+        return su("select (select count(*) from pg_roles where rolname = 'vf_reader') || ' ' || (select count(*) from pg_policies where policyname = 'vf_reader_read')")
+
+    def holder(mode, secs):
+        return subprocess.Popen([PSQL, '-h', SOCK, '-p', PORT, '-U', SU, '-d', 'postgres', '-X', '-q', '-c', 'begin; lock table public.vf_obs in %s mode; select pg_sleep(%d); commit;' % (mode, secs)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def wait_lock():
+        for _ in range(50):
+            if su("select count(*) from pg_locks l join pg_class c on c.oid = l.relation where c.relname = 'vf_obs' and l.granted and l.pid <> pg_backend_pid()") != '0':
+                return True
+            subprocess.run(['sleep', '0.1'])
+        return False
+
+    rc, err, _ = run_file('2026-12-24-vf-reader-rollback.sql')
+    say(rc == 0 and state() == '0 0', 'the rollback runs inside its own transaction with the time limits')
+    h = holder('row exclusive', 12)          # ό,τι κρατά ο συλλέκτης όσο γράφει· το vf_obs είναι ο ΤΕΛΕΥΤΑΙΟΣ πίνακας, άρα 5 πολιτικές έχουν ήδη φτιαχτεί όταν σταματά
+    okl = wait_lock()
+    rc, err, secs = run_file('2026-12-24-vf-reader.sql')
+    say(okl and rc != 0 and 'lock timeout' in err and 2.5 <= secs < 8 and state() == '0 0', 'the role SQL meeting a writer stops at the lock limit and leaves no role and no policy behind (%.1fs)' % secs)
+    h.wait()
+    rc, err, _ = run_file('2026-12-24-vf-reader.sql')
+    say(rc == 0 and state() == '1 6', 'and applies cleanly once the writer is gone')
+    h = holder('access share', 12)           # ένας απλός αναγνώστης αρκεί για να κρατήσει και την αναίρεση
+    okl = wait_lock()
+    rc, err, secs = run_file('2026-12-24-vf-reader-rollback.sql')
+    say(okl and rc != 0 and 'lock timeout' in err and secs < 8 and state() == '1 6', 'the rollback meeting a reader stops the same way and removes nothing (%.1fs)' % secs)
+    h.wait()
 except S.VfErr as ex:
     say(False, 'VfErr: %s' % ex)
 finally:

@@ -8,7 +8,14 @@
 -- Όλο το αρχείο σε ΜΙΑ συναλλαγή: αν κάτι αποτύχει, δεν μένει μισός ρόλος.
 -- Οι ιδιότητες superuser / createdb / createrole / replication / bypassrls ΔΕΝ γράφονται: η προεπιλογή είναι «όχι», και ο χρήστης του
 -- Supabase (όχι superuser) δεν επιτρέπεται καν να τις αναφέρει. Το tests/sql/vf-reader.test.sql ελέγχει ότι είναι όλες «όχι».
+-- ΟΡΙΑ ΧΡΟΝΟΥ (m-vf-archive-2, πρόταση «Κύμα» 24/12): το create policy παίρνει αποκλειστικό κλείδωμα σε κάθε πίνακα και το κρατά ως το commit.
+-- Αν πέσει πάνω σε εγγραφή του συλλέκτη, σταματά σε 3″ και ΟΛΗ η συναλλαγή γυρίζει πίσω (ξανατρέχει), αντί να τον κρατήσει. Τα 3″ είναι ανά κλείδωμα.
+-- ΠΟΤΕ ΤΡΕΧΕΙ: ολόκληρο το αρχείο σε ΕΝΑ κάλεσμα, σε παράθυρο χωρίς εργασία του συλλέκτη. Εργασίες (sql/*-cron.sql): μετρήσεις στα λεπτά 2/12/22/32/42/52,
+-- προγνώσεις 4/19/34/49, πλέγμα 9/24/39/54. Ελεύθερα παράθυρα: :14–:17, :27–:30, :44–:47, :57–:00. Πρώτα μια ματιά στο pg_stat_activity.
 begin;
+set local lock_timeout = '3s';
+set local statement_timeout = '15s';
+set local idle_in_transaction_session_timeout = '10s';
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'vf_reader') then
     create role vf_reader login noinherit connection limit 2;
