@@ -1,0 +1,6 @@
+# Αρχείο 3 · παλιά έγγραφα 1–2/12/2026, παρτίδα 7 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch7.txt
+0661325a5020a1d982d8800ed18dc477b52a10e99436db819c6e6fcb3e08cf85  alkyon-ios-longpress-fix-2026-12-01.md
+27035dc9364be5ed20b396e10457f8407165734b1fceadcead2a9869b927ab31  alkyon-plan-1.14.115-2026-12-01.md
+475e67a4d486ca1e25871b573674f9cfd30bdc3b6d776cb28282f1b4dd8cb0c1  alkyon-worldwide-audit-2026-12-01.md
+dfb165dd969eba11f8ebaa8e27e9fb9bc341176ebfb5f3fce689ad08ac929de4  alkyon-design-review-1202-step1.md
