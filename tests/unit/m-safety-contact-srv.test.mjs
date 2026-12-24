@@ -96,7 +96,22 @@ test('σύντομο θέμα email ανά είδος, ΕΛ / EN, χωρίς α�
   assert.equal(safetySubject('done', { user_name: 'Dinos', lang: 'en' }), 'Alkyon: Dinos · is back');
   assert.equal(safetySubject('start', {}), 'Alkyon: Ο φίλος σου · ξεκίνησε έξοδο');
   assert.equal(safetySubject('', { user_name: 'A\nB' }), 'Alkyon ασφάλεια: A B');
+  assert.equal(safetySubject('toString', { user_name: '   ' }), 'Alkyon ασφάλεια: Ο φίλος σου');
   for (const k of ['start', 'done', 'overdue', 'overdue2', 'silence', 'lowbat', 'ext']) assert.ok(safetySubject(k, { user_name: 'x'.repeat(90) }).length <= 90, k);
   const w = db([trip(20)], { contact: { user_id: 'u1', email: 'wife@example.com' } }); await go(w, Object.assign({}, ENV, { RESEND_API_KEY: 're_x' }));
   assert.equal(w.st.mail.length, 1); assert.equal(w.st.mail[0].subject, 'Alkyon: Dinos · ΔΕΝ έχει γυρίσει'); assert.match(w.st.mail[0].text, /ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ/);
+});
+test('γηρασμένη έξοδος λογαριασμού ελέγχου που είναι alerted ΔΕΝ λήγει μόνη της (η επαφή του έχει πάρει συναγερμό): ένα μήνυμα διαχειριστή', async () => {
+  const w = db([trip(0, { status: 'alerted', alerted_at: iso(25 * 60), alert2_at: iso(24 * 60), due_at: iso(26 * 60), hb_at: iso(27 * 60), last_at: null })], { quiet: ['u1'] }); await go(w);
+  assert.equal(w.st.rows[0].status, 'alerted'); assert.equal(w.st.tg.filter(x => x.chat_id === 7 && /ακόμη ανοιχτή/.test(x.text)).length, 1);
+});
+test('η έξοδος που έληξε (expired) δεν ξαναπιάνεται σε επόμενη εκτέλεση: κανένα μήνυμα σε κανέναν', async () => {
+  const w = db([trip(0, { status: 'expired', done_sent: true, due_at: iso(30 * 60), hb_at: iso(31 * 60) })], { quiet: ['u1'] }); await go(w); await go(w);
+  assert.equal(w.st.tg.length, 0); assert.equal(w.st.rows[0].status, 'expired');
+});
+test('η ανάγνωση της επαφής αποτυγχάνει (βάση 500): η έξοδος ΔΕΝ γίνεται alerted, γράφεται βλάβη «safety read», ο επόμενος κύκλος στέλνει', async () => {
+  const w = db([trip(20)]); let bad = true; const F0 = w.F;
+  w.F = async (url, opt) => (bad && String(url).includes('safety_contacts?user_id=eq.')) ? res({ message: 'boom' }, 500) : F0(url, opt);
+  await go(w); assert.equal(w.st.rows[0].status, 'active'); assert.equal(w.st.rows[0].alerted_at, null); assert.ok(failKeys(w).some(l => /^safety read: contact/.test(l)));
+  bad = false; await go(w); assert.equal(w.st.rows[0].status, 'alerted'); assert.equal(w.st.tg.filter(x => x.chat_id === 42 && /ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ/.test(x.text)).length, 1);
 });

@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '80d8f248e1de';
+globalThis.__ALKYON_EDGE_BUILD = '6805706ddd31';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1475,9 +1475,9 @@ export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση α
 export const SAFE_ESCALATE_MAX_MIN = 120;
 /* m-safety-contact (24/12/2026, Ε4): σύντομο θέμα email ανά είδος μηνύματος. Πριν: η πρώτη πρόταση του κειμένου κομμένη στους 90 χαρακτήρες. */
 export function safetySubject(kind, t) {
-  const en = t && t.lang === 'en', who = String((t && t.user_name) || (en ? 'Your friend' : 'Ο φίλος σου')).replace(/\s+/g, ' ').trim().slice(0, 40);
-  const S = { start: ['ξεκίνησε έξοδο', 'started a trip'], done: ['γύρισε', 'is back'], overdue: ['ΔΕΝ έχει γυρίσει', 'is NOT back'], overdue2: ['ΔΕΝ έχει γυρίσει (2η ειδοποίηση)', 'is NOT back (2nd alert)'],
-    silence: ['χωρίς σήμα', 'no signal'], lowbat: ['χαμηλή μπαταρία', 'low battery'], ext: ['νέα ώρα επιστροφής', 'new return time'] }[kind];
+  const en = t && t.lang === 'en', who = String((t && t.user_name) || '').replace(/\s+/g, ' ').trim().slice(0, 40) || (en ? 'Your friend' : 'Ο φίλος σου');
+  const SUBJ = { start: ['ξεκίνησε έξοδο', 'started a trip'], done: ['γύρισε', 'is back'], overdue: ['ΔΕΝ έχει γυρίσει', 'is NOT back'], overdue2: ['ΔΕΝ έχει γυρίσει (2η ειδοποίηση)', 'is NOT back (2nd alert)'],
+    silence: ['χωρίς σήμα', 'no signal'], lowbat: ['χαμηλή μπαταρία', 'low battery'], ext: ['νέα ώρα επιστροφής', 'new return time'] }, S = Object.hasOwn(SUBJ, String(kind)) ? SUBJ[kind] : null;
   return S ? 'Alkyon: ' + who + ' · ' + S[en ? 1 : 0] : (en ? 'Alkyon safety: ' : 'Alkyon ασφάλεια: ') + who;
 }
 export function safetyMsg(kind, t, o = {}) {
@@ -1773,7 +1773,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
      Πίνακας safety_quiet, τον διαβάζει μόνο ο server. Για αυτούς: κανένα μήνυμα διαχειριστή, δεν μετρά ως βλάβη· οι ειδοποιήσεις προς τη δική τους
      επαφή δουλεύουν κανονικά. Χωρίς τον πίνακα (πριν από το SQL) ή με σφάλμα ανάγνωσης: κανείς δεν είναι «ήσυχος» (όπως πριν). Μία ανάγνωση ανά εκτέλεση. */
   let QUIET = null;
-  const quietSet = async () => { if (QUIET == null) { try { QUIET = new Set(((await sb('safety_quiet?select=user_id')) || []).map(r => String(r.user_id))); } catch (e) { QUIET = new Set(); } if (QUIET.size) log0('safety quiet: ' + QUIET.size + ' λογαριασμοί ελέγχου'); } return QUIET; };
+  const quietSet = async () => { if (QUIET == null) { try { QUIET = new Set(((await sb('safety_quiet?select=user_id')) || []).filter(r => r && r.user_id).map(r => String(r.user_id))); } catch (e) { QUIET = new Set(); } if (QUIET.size) log0('safety quiet: ' + QUIET.size + ' λογαριασμοί ελέγχου'); } return QUIET; };
   const isQuiet = async t => !!(t && t.user_id) && (await quietSet()).has(String(t.user_id));
   /* καμία παράδοση: ξεκλείδωμα (μόνο αν η γραμμή είναι ακόμα όπως την αφήσαμε), ειδοποίηση διαχειριστών και push στον ψαρά — μία φορά ανά 30′ ανά έξοδο.
      m-safety-srv-1 α: SAFE_RETRY_MIN μετά την πρώτη αποτυχία (ή αμέσως χωρίς κανάλι) → undeliv_at + ΕΝΑ τελικό μήνυμα· ο έλεγχος καθυστέρησης την προσπερνά ώσπου να αλλάξει η ώρα επιστροφής. */
@@ -2149,8 +2149,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       let turn = false;
       try { const ins = await sb('notif_log', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify({ id: (t.user_id + '|saferetry:' + t.id + ':' + Math.floor(Date.now() / (SAFE_RETRY_SLOW_MIN * 60000))).slice(0, 250), user_id: t.user_id, at: new Date().toISOString(), kind: 'safety', title: 'safety retry', body: '' }) }); turn = Array.isArray(ins) && ins.length === 1; } catch (e) { turn = false; }
       if (!turn) continue; }
+    /* m-safety-contact (έλεγχος 24/12): η επαφή διαβάζεται ΠΡΙΝ από το κλείδωμα. Πριν: αν η ανάγνωση αποτύγχανε (βάση 5xx) μετά το κλείδωμα, η εκτέλεση σταματούσε
+       με την έξοδο 'alerted' χωρίς να έχει σταλεί τίποτα και χωρίς νέα προσπάθεια. Τώρα: σφάλμα ανάγνωσης = βλάβη («safety read»), η έξοδος μένει active, ο επόμενος κύκλος ξαναδοκιμάζει. */
+    let c; try { c = await contactOf(t.user_id); } catch (e) { log('safety read: contact ' + e.message); continue; }
     if (!(await claim(t.id, 'status=eq.active&alerted_at=is.null', { alerted_at: nowIso, status: 'alerted' }))) { log0('safety: overdue claimed elsewhere ' + t.id); continue; }
-    const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
     const text = safetyMsg('overdue', t, { link });
     const n = t.nochan ? 0 : await notify(c, text, t, true, true, 'overdue');   /* m-safety-srv-1: έξοδος «χωρίς αυτόματη ειδοποίηση» δεν δοκιμάζει καν */
@@ -2187,11 +2189,11 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     for (const t of (await sb(`safety_trips?status=in.(active,alerted)&due_at=lt.${encodeURIComponent(agedIso)}&select=id,user_id,user_name,due_at,hb_at,last_at,status`)) || []) {
       const sig = Math.max(Date.parse(t.hb_at) || 0, Date.parse(t.last_at) || 0); if (sig > Date.now() - SAFE_AGED_H * 3600e3) continue;
       /* πριν από το notif_log: αν το κλείσιμο αποτύχει, ξαναδοκιμάζει στον επόμενο κύκλο */
-      if (await isQuiet(t)) { if (await claim(t.id, 'status=in.(active,alerted)', { status: 'expired', done_sent: true })) { stats.expired = (stats.expired || 0) + 1; log0('safety quiet: έληξε η έξοδος ' + t.id); } continue; }
+      if (t.status === 'active' && await isQuiet(t)) { if (await claim(t.id, 'status=eq.active&alerted_at=is.null', { status: 'expired', done_sent: true })) { stats.expired = (stats.expired || 0) + 1; log0('safety quiet: έληξε η έξοδος ' + t.id); } continue; }
       let first = false;
       try { const ins = await sb('notif_log', { method: 'POST', headers: { Prefer: 'return=representation,resolution=ignore-duplicates' }, body: JSON.stringify({ id: (t.user_id + '|safeaged:' + t.id).slice(0, 250), user_id: t.user_id, at: new Date().toISOString(), kind: 'safety', title: 'safety aged', body: t.status }) }); first = Array.isArray(ins) && ins.length === 1; } catch (e) { first = false; }
       if (!first) continue;
-      /* m-safety-contact (Dinos 24/12 08:38, σημείο δ): ΜΟΝΟ για λογαριασμό ελέγχου η γηρασμένη έξοδος λήγει μόνη της ('expired'), χωρίς μήνυμα σε κανέναν.
+      /* m-safety-contact (Dinos 24/12 08:38, σημείο δ): ΜΟΝΟ για λογαριασμό ελέγχου η γηρασμένη έξοδος λήγει μόνη της ('expired'), χωρίς μήνυμα σε κανέναν. Όχι αν είναι 'alerted' (η επαφή του έχει πάρει συναγερμό): εκεί ισχύει ο γενικός κανόνας.
          Για κάθε άλλον χρήστη μένει ο κανόνας 21/12: ένα μήνυμα διαχειριστή, ποτέ αυτόματο κλείσιμο. */
       stats.aged = (stats.aged || 0) + 1; log('safety: γηρασμένη έξοδος ' + t.id);
       try { if (TG) for (const ch of await adminChats()) await tg('sendMessage', { chat_id: ch, text: '⚠️ Alkyon ασφάλεια: η έξοδος ' + t.id + ' (' + (t.user_name || '?') + ') είναι ακόμη ανοιχτή (' + t.status + ') πάνω από ' + SAFE_AGED_H + ' ώρες μετά την ώρα επιστροφής, χωρίς σήμα. Δεν έκλεισε αυτόματα· θέλει έλεγχο.' }).catch(() => {}); } catch (e) {}
