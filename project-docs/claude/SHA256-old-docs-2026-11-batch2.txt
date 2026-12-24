@@ -1,0 +1,5 @@
+# Αρχείο 3 · παλιά έγγραφα Νοεμβρίου 2026, παρτίδα 2 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-11-batch2.txt
+af50b533afd781689140d582ae21616d8600b2f17f24abacc9d9bca09f92e087  alkyon-cron-secret-rotation.md
+889764564c546f7dcb9cc5d0d40d8ca74d0b104a07d7100c4135caf2bc2e9a36  alkyon-ml-readiness-audit.md
+bc624d8fc93bbd1608b7a3688c9e3d4fffd5e8d0cac80775ff5dc42258114706  alkyon-master-upgrade-plan.md
