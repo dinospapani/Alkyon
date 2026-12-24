@@ -1,0 +1,3 @@
+# Αρχείο 3 · 1 έγγραφο 29/11/2026, παρτίδα 6β (Dinos 24/12/2026 04:18 «Ναι»)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-11-batch6b.txt
+232f2b2d00041dd13a2b3fa6064961f9eae1a4adb8494d5c4bbb52fc29213c16  alkyon-device-tests-2026-11-29.md
