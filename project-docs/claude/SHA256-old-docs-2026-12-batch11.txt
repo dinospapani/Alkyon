@@ -1,0 +1,8 @@
+# Αρχείο 3 · παλιά έγγραφα 7–9/12/2026, παρτίδα 11 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch11.txt
+87a70e45970adcbe8f71fd086a6e9666ee6373e2add9cc0b8a0db27c7426420d  alkyon-briefs-phase-i-weight-freeze-2026-12-07.md
+5dd79e893fd1bafc17333496d889c56bd3d816f18e9efc9fe11e4bbe35fa2759  alkyon-dls-data-plan-2026-12-09.md
+bdb781f3354fc5300a2d9bd3e931b05a1b59835f72e77558455e4b09af1388df  alkyon-dls-fishing-rules-table-2026-12-09.md
+6dd2acd17e26fde95b4b7a7e0527e308762e1e4f579287166e230daf3f516877  alkyon-k165-k166-briefs-2026-12-09.md
+22b5d1f39cd10f5798ddfdc5f0d41e96ac5bbe09e6b3226142da6dc73ea8679f  alkyon-lure-all-brief-2026-12-08.md
+8dccdaa005cfd3aa2b28b2eca3b256b218667ce32dfb031fa771f9017cc9b345  alkyon-wx-proxy-all-brief-2026-12-07.md
