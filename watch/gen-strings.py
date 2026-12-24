@@ -27,6 +27,11 @@ OVR = {
  'HBack': ('undo', 'αναίρεση'), 'HUp': ('got away', 'χάθηκε'), 'HDown': ('species', 'είδος'),
 }
 EXTRA = {
+ 'NightNoScore': ('Night · no score', 'Νύχτα · χωρίς Δείκτη'),   # Μ10.12 m-watch-honest (Dinos 24/12 07:54)
+ 'TodayNoScore': ('Today: no score', 'Σήμερα: χωρίς Δείκτη'),
+ 'SafeNo1': ('Safety contact', 'Δεν ειδοποιείται'),   # Μ10.14: δύο γραμμές πριν από την έναρξη
+ 'SafeNo2': ('won’t be alerted', 'η επαφή ασφαλείας'),
+ 'SafeNoShort': ('Contact not alerted', 'Επαφή: δεν ειδοποιείται'),
  'AcctUa': ('Account · $1$', 'Λογαριασμός · $1$'),   # watch-parity 1.14.210: σε ποιον λογαριασμό γράφει (ua του server, όπως το Garmin)
  'LureChg': ('Changed lure', 'Άλλαξα τεχνητό'),   # watch-lure (θέλει έγκριση)
  'LureSubX': ('next: $1$', 'επόμενο: $1$'),

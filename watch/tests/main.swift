@@ -52,5 +52,27 @@ check("widget colour: green from 56", Score.rgb(56) == wGreen && Score.rgb(100) 
 check("widget colour: yellow 50-55", Score.rgb(55) == wYellow && Score.rgb(50) == wYellow)
 check("widget colour: orange below 50, red without a score", Score.rgb(49) == wOrange && Score.rgb(nil) == wRed)
 
+// Μ10.12 (m-watch-honest): γιατί σήμερα δεν έχει Δείκτη
+func tdH(_ f: (Int) -> Int, st: Int? = 1000, r: Int? = 410) -> JO { var o: JO = ["h": (0..<24).map(f)]; if let st = st { o["st"] = st }; if let r = r { o["r"] = r }; return o }
+let allBad = tdH({ _ in -1 })
+let dawnOk = tdH({ $0 == 7 ? 60 : -1 })
+let nightOk = tdH({ $0 >= 19 ? 70 : -1 })
+check("no score: yesterday's forecast is 'old' whatever the hours say", Day.why(allBad, false, 600) == Day.old && Day.why(nil, false, 600) == Day.old)
+check("no score: over limits only while daylight hours remain and all are unsafe", Day.why(allBad, true, 600) == Day.over && Day.why(allBad, true, 0) == Day.over)
+check("no score: a safe daylight hour still ahead is not 'over limits'", Day.why(dawnOk, true, 300) == Day.none && Day.why(dawnOk, true, 479) == Day.none)
+check("no score: a safe hour that already passed does not count", Day.why(dawnOk, true, 480) == Day.over)
+check("no score: safe hours after dark do not count as daylight", Day.why(nightOk, true, 600) == Day.over)
+check("no score: night from sunset + 31 min, the dusk hour before it still counts", Day.why(allBad, true, 1030) == Day.over && Day.why(allBad, true, 1031) == Day.night && Day.why(allBad, true, 1439) == Day.night)
+check("no score: dayOver keeps its old rule (now + 30 > sunset + 60)", !Day.isOver(allBad, 1030) && Day.isOver(allBad, 1031) && !Day.isOver(nil, 1400) && !Day.isOver(tdH({ _ in -1 }, st: nil), 1400))
+check("no score: without data or without sunset there is no red", Day.why(nil, true, 600) == Day.none && Day.why(["st": 1000], true, 600) == Day.none && Day.why(tdH({ _ in 50 }, st: nil, r: nil), true, 600) == Day.none)
+check("no score: without sunset all remaining hours count", Day.why(tdH({ _ in -1 }, st: nil, r: nil), true, 1380) == Day.over)
+check("no score: hours missing from a short list are not invented", Day.why(["h": [-1, -1], "st": 1000, "r": 0], true, 600) == Day.none)
+check("tomorrow is shown only with a score or when it is truly over limits (not for a closed season)", Day.tmr(true, nil) && Day.tmr(false, allBad) && !Day.tmr(false, nil) && !Day.tmr(false, tdH({ _ in 50 })) && !Day.tmr(false, dawnOk))
+let t0 = 1798106400   // 24/12/2026 10:00 UTC
+check("same day: local date decides, not UTC", Day.same(t0, t0 + 3600, 120) && !Day.same(t0, t0 + 12 * 3600, 120) && Day.same(t0, t0 + 12 * 3600, 0) && !Day.same(0, t0, 120))
+check("same day: 23:50 and 00:10 local are different days", !Day.same(t0 + 11 * 3600 + 3000, t0 + 12 * 3600 + 600, 120) && Day.no(-1, 0) == -1 && Day.no(0, 0) == 0)
+check("day score: a new field with a default keeps the old initialiser", DayScore(s: 72, w: "16-18", tomorrow: false, b: 3, v: 0.4, has: true).why == -1)
+for k in ["NightNoScore", "TodayNoScore", "SafeNo1", "SafeNo2", "SafeNoShort"] { check("text \(k) exists in both languages", (S.en[k] ?? "").count > 3 && (S.el[k] ?? "").count > 3 && S.en[k] != S.el[k]) }
+
 print(fails == 0 ? "watch logic: all ok" : "watch logic: \(fails) FAILED")
 exit(fails == 0 ? 0 : 1)

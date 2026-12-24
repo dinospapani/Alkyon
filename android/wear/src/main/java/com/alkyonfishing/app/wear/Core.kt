@@ -120,6 +120,34 @@ object Api {
 }
 
 /* ---------- γεωμετρία ---------- */
+/* ---------- Μ10.12 (m-watch-honest): γιατί σήμερα δεν έχει Δείκτη. Ένας κανόνας για σελίδες, πλακίδιο και complication (ίδιος στο Shared.swift) ---------- */
+object Day {
+    const val OLD = 0      // η πρόγνωση δεν είναι σημερινή → «–»
+    const val NIGHT = 1    // η μέρα τελείωσε (δύση + 30′, όπως το dayOver)
+    const val OVER = 2     // μένουν ώρες με φως και είναι ΟΛΕΣ εκτός ορίων: μόνο εδώ κόκκινο
+    const val NONE = 3     // κάθε άλλη περίπτωση (κλειστή περίοδος, χωρίς δεδομένα, χωρίς ώρα φωτός)
+    fun no(s: Long, tzMin: Int): Long = Math.floorDiv(s + tzMin * 60L, 86400L)
+    fun same(got: Long, now: Long, tzMin: Int): Boolean = got > 0 && no(got, tzMin) == no(now, tzMin)
+    fun over(td: JSONObject?, nowMin: Int): Boolean { if (td == null || td.isNull("st")) return false; return nowMin + 30 > td.optInt("st") + 60 }
+    fun why(td: JSONObject?, fresh: Boolean, nowMin: Int): Int {
+        if (!fresh) return OLD
+        if (td == null) return NONE
+        if (over(td, nowMin)) return NIGHT
+        val h = td.optJSONArray("h") ?: return NONE
+        val end = if (td.isNull("st")) 1440 else td.optInt("st") + 30
+        val rise = if (td.isNull("r")) 0 else td.optInt("r")
+        var n = 0
+        for (hr in nowMin / 60 until minOf(24, h.length())) {
+            if (hr * 60 >= end || (hr + 1) * 60 <= rise) continue
+            if (h.optInt(hr, -1) >= 0) return NONE
+            n++
+        }
+        return if (n > 0) OVER else NONE
+    }
+    /** δείχνουμε το αύριο μόνο αν έχει βαθμό ή αν είναι αλήθεια εκτός ορίων (όχι π.χ. σε κλειστή περίοδο: εκεί μένει το σήμερα με τον λόγο του) */
+    fun tmr(has: Boolean, t2: JSONObject?): Boolean = has || why(t2, true, 0) == OVER
+}
+
 object Geo {
     /** km (haversine) */
     fun dist(a1: Double, o1: Double, a2: Double, o2: Double): Double {

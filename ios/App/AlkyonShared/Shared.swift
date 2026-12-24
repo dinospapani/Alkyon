@@ -70,19 +70,54 @@ enum P {
 }
 
 /* ---------- βαθμός της ημέρας για complications / Smart Stack (σαν το glance του Garmin) ---------- */
-struct DayScore { var s: Int?; var w: String; var tomorrow: Bool; var b: Int?; var v: Double?; var has: Bool }
-enum Score {
-    static func today() -> DayScore {
-        let fc = P.obj("fc"), bg = P.obj("bgd")
-        let fresh = fc != nil && (bg == nil || (ji(fc, "got") ?? 0) >= (ji(bg, "got") ?? 0))
-        if fresh, let days = ja(fc, "days") as? [JO], !days.isEmpty {
-            let d0 = days[0]
-            if ji(d0, "s") != nil { return DayScore(s: ji(d0, "s"), w: js(d0, "w"), tomorrow: false, b: ji(d0, "b"), v: jd(d0, "v"), has: true) }
-            if days.count > 1 { let d1 = days[1]; return DayScore(s: ji(d1, "s"), w: js(d1, "w"), tomorrow: true, b: ji(d1, "b"), v: jd(d1, "v"), has: true) }
-            return DayScore(s: nil, w: "", tomorrow: false, b: nil, v: nil, has: true)
+/* Μ10.12 (m-watch-honest): γιατί σήμερα δεν έχει Δείκτη. Ένας κανόνας για σελίδες και widgets (ίδιος στο Core.kt του Wear OS). */
+enum Day {
+    static let old = 0      // η πρόγνωση δεν είναι σημερινή → «–»
+    static let night = 1    // η μέρα τελείωσε (δύση + 30′, όπως το dayOver)
+    static let over = 2     // μένουν ώρες με φως και είναι ΟΛΕΣ εκτός ορίων: μόνο εδώ κόκκινο
+    static let none = 3     // κάθε άλλη περίπτωση (κλειστή περίοδος, χωρίς δεδομένα, χωρίς ώρα φωτός)
+    static func no(_ s: Int, _ tzMin: Int) -> Int { let x = s + tzMin * 60; return x >= 0 ? x / 86400 : -((86399 - x) / 86400) }
+    static func same(_ got: Int, _ now: Int, _ tzMin: Int) -> Bool { got > 0 && no(got, tzMin) == no(now, tzMin) }
+    static func isOver(_ td: JO?, _ nowMin: Int) -> Bool { guard let st = ji(td, "st") else { return false }; return nowMin + 30 > st + 60 }
+    static func why(_ td: JO?, _ fresh: Bool, _ nowMin: Int) -> Int {
+        if !fresh { return old }
+        guard let td = td else { return none }
+        if isOver(td, nowMin) { return night }
+        guard let h = ja(td, "h") else { return none }
+        let end = ji(td, "st").map { $0 + 30 } ?? 1440, rise = ji(td, "r") ?? 0
+        var n = 0, hr = max(0, nowMin / 60)
+        while hr < min(24, h.count) {
+            if hr * 60 < end && (hr + 1) * 60 > rise {
+                if ((h[hr] as? NSNumber)?.intValue ?? -1) >= 0 { return none }
+                n += 1
+            }
+            hr += 1
         }
-        if let bg = bg, ji(bg, "s") != nil { return DayScore(s: ji(bg, "s"), w: js(bg, "w"), tomorrow: false, b: nil, v: nil, has: true) }
-        return DayScore(s: nil, w: "", tomorrow: false, b: nil, v: nil, has: fc != nil)
+        return n > 0 ? over : none
+    }
+    /* δείχνουμε το αύριο μόνο αν έχει βαθμό ή αν είναι αλήθεια εκτός ορίων (όχι π.χ. σε κλειστή περίοδο: εκεί μένει το σήμερα με τον λόγο του) */
+    static func tmr(_ has: Bool, _ t2: JO?) -> Bool { has || why(t2, true, 0) == over }
+    static func mins(_ d: Date) -> Int { let c = Calendar.current.dateComponents([.hour, .minute], from: d); return (c.hour ?? 0) * 60 + (c.minute ?? 0) }
+    static func tz(_ d: Date) -> Int { TimeZone.current.secondsFromGMT(for: d) / 60 }
+}
+struct DayScore { var s: Int?; var w: String; var tomorrow: Bool; var b: Int?; var v: Double?; var has: Bool; var why: Int = -1 }
+enum Score {
+    static func today(at now: Date = Date()) -> DayScore {
+        let fc = P.obj("fc"), bg = P.obj("bgd")
+        let ns = si(now.timeIntervalSince1970), tz = Day.tz(now), nm = Day.mins(now)
+        let gf = ji(fc, "got") ?? 0, gb = ji(bg, "got") ?? 0
+        let fresh = fc != nil && (bg == nil || gf >= gb)
+        /* Μ10.12: χθεσινή πρόγνωση δεν δείχνεται ως «σήμερα»· μετά το τέλος της μέρας ο σημερινός βαθμός δεν ισχύει πια */
+        let fcT = fc != nil && Day.same(gf, ns, tz), td = fcT ? jo(fc, "td") : nil
+        let days = fcT ? ((ja(fc, "days") as? [JO]) ?? []) : []
+        if !Day.isOver(td, nm) {
+            if fresh { if let d0 = days.first, ji(d0, "s") != nil { return DayScore(s: ji(d0, "s"), w: js(d0, "w"), tomorrow: false, b: ji(d0, "b"), v: jd(d0, "v"), has: true) } }
+            else if Day.same(gb, ns, tz), ji(bg, "s") != nil { return DayScore(s: ji(bg, "s"), w: js(bg, "w"), tomorrow: false, b: nil, v: nil, has: true) }
+        }
+        if !Day.same(max(gf, gb), ns, tz) { return DayScore(s: nil, w: "", tomorrow: false, b: nil, v: nil, has: false, why: Day.old) }
+        let wy = Day.why(td, true, nm)
+        if days.count > 1, Day.tmr(ji(days[1], "s") != nil, jo(fc, "t2")) { let d1 = days[1]; return DayScore(s: ji(d1, "s"), w: js(d1, "w"), tomorrow: true, b: ji(d1, "b"), v: jd(d1, "v"), has: true, why: wy) }
+        return DayScore(s: nil, w: "", tomorrow: false, b: nil, v: nil, has: true, why: wy)
     }
     static func rgb(_ s: Int?) -> UInt32 { guard let s = s else { return 0xFF5A4E }; return s >= 56 ? 0x3DDC97 : s >= 50 ? 0xFFD23A : 0xFF8A50 } // Μ10.01: Καλή από 56, όπως το scoreCol της εφαρμογής (m-good 1.14.287)
 }
