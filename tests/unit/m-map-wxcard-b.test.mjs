@@ -107,3 +107,6 @@ test('σήμερα: καταιγίδα που μόλις πέρασε (ως 3 ώ
   let {t0,s,at}=ser((h,d)=>d===0&&h===9?{lv:2,k:'storm'}:{lv:0}); let D=C._model(s,t0+10*3600000,at,noUnc,noSd); assert.equal(D[0].storm,true); assert.equal(D[0].lv,1); assert.equal(C._daySym(D[0]).t,BOLT+'?'); assert.ok(![...D[0].segs].includes(0));
   D=C._model(s,t0+14*3600000,at,noUnc,noSd); assert.equal(D[0].storm,false); assert.equal(C._daySym(D[0]).t,'✓');
   ({t0,s,at}=ser((h,d)=>d===0&&h===18?{lv:2,k:'wind',n:false}:{lv:0})); D=C._model(s,t0+17*3600000,at,noUnc,noSd); assert.equal(C._daySym(D[0]).t,'!'); assert.equal(C._daySym(D[0]).h,18); });
+
+test('παλιά δεδομένα: κανένα «✓» στις μέρες και στο συμπέρασμα, καμία «μέσα στα όρια από» (στον κώδικα)', ()=>{ const c=R('v4/wxcard.js');
+  assert.match(c,/if\(staleR&&sy\.c==='ok'\|\|staleR&&sy\.c==='okind'\) sy=\{t:'\?',h:null,c:'na'\}/); assert.match(c,/isStale\(W\)\)\{ if\(q\.lv===0\) v=\{cls:'na'/); assert.match(R('v4/map.css'),/\.wxcard \.wcstale\{[^}]*background:#F5C542/); });
