@@ -66,7 +66,8 @@ const maxOver = (hs, idx) => { let m = null, at = -1; for (const i of idx) { con
    ref, family. Επιστρέφει { days, st, models, sd, meta }:
    sd[σταθμός][δείκτης μέρας] = { obs: { hs, n, full, max, dcls }, f: { μοντέλο: { D1: {...}, D2: {...} } } }. */
 export function build(db, opt = {}) {
-  const table = opt.stations || STATIONS, start = opt.start || START_DAY, meta = { protocol: PROTOCOL, stations_locked: opt.stations ? 'test' : STATIONS_LOCKED, start, skipped: {}, stations: {}, runs_no_avail: {} };
+  const table = opt.stations || STATIONS, start = opt.start || START_DAY, meta = { protocol: PROTOCOL, stations_locked: opt.stations ? 'test' : STATIONS_LOCKED, start, skipped: {}, stations: {}, runs_no_avail: {},
+    overrides: ['stations', 'start', 'ref', 'family', 'reps', 'seed'].filter(k => opt[k] != null) };   /* κάθε απόκλιση από τα κλειδωμένα γράφεται στην αναφορά (μόνο τα tests έχουν) */
   const tab = new Map(table.map(s => [s.code, s])), pRow = db.points.filter(p => p.kind === 'station' && p.station);
   const wind = db.models.filter(m => m.kind === 'wind'), mById = new Map(wind.map(m => [m.id, m]));
   const fcRaw = new Map(), fcIx = new Map(), NONE = [], step = new Map();
@@ -74,8 +75,10 @@ export function build(db, opt = {}) {
   const runs = db.runs.filter(r => mById.has(r.model_id) && r.status !== 'failed').map(r => ({ id: r.id, m: mById.get(r.model_id), t: ms(r.run_utc), av: r.available_utc ? ms(r.available_utc) : null }));
   const byModel = new Map(), runModel = new Map(); for (const r of runs) { push(byModel, r.m.code, r); runModel.set(r.id, r.m.code); if (r.av == null) meta.runs_no_avail[r.m.code] = (meta.runs_no_avail[r.m.code] || 0) + 1; }
   for (const rs of byModel.values()) rs.sort((a, b) => a.t - b.t);
-  for (const r of db.fc) { if (r.var !== 1) continue; const mc = runModel.get(r.run_id); if (mc) step.set(mc, Math.max(step.get(mc) || 0, r.step_min || 60)); }
-  const models = [...byModel.keys()].sort().map(code => { const m = wind.find(x => x.code === code), sm = step.get(code) || 60;
+  /* βήμα μοντέλου = το ΣΥΧΝΟΤΕΡΟ βήμα των σειρών του (μία αδέσποτη σειρά δεν αλλάζει την ομάδα του) */
+  const stepN = new Map(); for (const r of db.fc) { if (r.var !== 1) continue; const mc = runModel.get(r.run_id); if (!mc) continue; const k = mc + '|' + (r.step_min || 60); stepN.set(k, (stepN.get(k) || 0) + 1); }
+  for (const [k, n] of stepN) { const [mc, sm] = k.split('|'); const cur = step.get(mc); if (!cur || n > cur.n) step.set(mc, { n, sm: +sm }); }
+  const models = [...byModel.keys()].sort().map(code => { const m = wind.find(x => x.code === code), sm = (step.get(code) || { sm: 60 }).sm;
     return { code, step_h: sm / 60, group: m.mode === 'product' ? 'product' : sm > 60 ? 'coarse' : 'hourly' }; });
   /* σταθμοί που μπαίνουν */
   const st = [], seenLoc = new Set(), us = [];
@@ -85,15 +88,20 @@ export function build(db, opt = {}) {
     st.push({ code: p.code, pid: p.id, row }); us.push(u); meta.stations[p.code] = { src: u.src, sensor: u.sensor, cls: row.cls, coast_m: row.coast_m, edge: !!row.edge }; }
   /* μέρες: από τη σταθερή αρχή ως την τελευταία μέρα με μέτρηση */
   let tmax = -Infinity; for (const u of us) if (u.rows.length) tmax = Math.max(tmax, u.rows[u.rows.length - 1].t);
-  const last = isFinite(tmax) ? dayKey(tmax) : null, nAll = last ? Math.max(0, dayDiff(start, last) + 1) : 0, days = []; for (let i = 0; i < nAll; i++) days.push(outing(addDays(start, i)));
+  /* μια μέρα μετρά μόνο όταν το παράθυρό της έχει ΚΛΕΙΣΕΙ μέσα στα δεδομένα (υπάρχει μέτρηση στις 19:00 ή αργότερα): αλλιώς η «μέρα 90» θα έβγαινε με μισή μέρα και θα άλλαζε σε επόμενη εκτέλεση */
+  let last = isFinite(tmax) ? dayKey(tmax) : null; if (last && localTime(last, WIN[1]) > tmax) last = addDays(last, -1); if (last && dayDiff(start, last) < 0) last = null;
+  const nAll = last ? Math.max(0, dayDiff(start, last) + 1) : 0, days = []; for (let i = 0; i < nAll; i++) days.push(outing(addDays(start, i)));
   const sd = st.map((s, si) => { const u = us[si], tol = TOL_MIN[u.src] ?? 10;
     const ixOf = (run, v) => { const k = run + '|' + s.pid; let x = fcIx.get(k); if (!x) { x = fcRaw.has(k) ? verIndex(fcRaw.get(k)) : NONE; fcIx.set(k, x); } return x; };
     return days.map(og => { const o = obsDay(u, tol, og), all = og.hours.map((_, i) => i), mx = maxOver(o.hs, all), full = o.n === og.hours.length;
       const obs = { hs: o.hs, n: o.n, full, max: mx.max, dcls: mx.at >= 0 ? dirClass(s.row, o.hs[mx.at].wd) : null }, f = {};
-      for (const m of models) { const rs = byModel.get(m.code), idx = all.filter(i => m.step_h === 1 || new Date(og.hours[i]).getUTCHours() % m.step_h === 0), per = {};
-        for (const dk of DKINDS) { const D = og[dk], fs = idx.map(i => pickAt(rs, ixOf, og.hours[i], D)), nf = fs.filter(Boolean).length, common = idx.filter((i, k) => fs[k] && o.hs[i]);
+      for (const m of models) { const rs = byModel.get(m.code), per = {};
+        for (const dk of DKINDS) { const D = og[dk];
+          /* αραιό μοντέλο (3 ή 6 ώρες): οι ώρες που δίνει μετρούν από την ώρα του run που ήταν διαθέσιμο στο D, όχι από υπόθεση για τη φάση του */
+          let idx = all; if (m.step_h !== 1) { let r0 = null; for (let i = upperT(rs, D) - 1; i >= 0; i--) if (rs[i].av == null || rs[i].av <= D) { r0 = rs[i]; break; } idx = r0 ? all.filter(i => (og.hours[i] - r0.t) % (m.step_h * H) === 0) : []; }
+          const fs = idx.map(i => pickAt(rs, ixOf, og.hours[i], D)), nf = fs.filter(Boolean).length, common = idx.filter((i, k) => fs[k] && o.hs[i]);
           const om = maxOver(o.hs, idx), fmax = nf ? Math.max(...fs.filter(Boolean).map(x => x.f)) : null;
-          per[dk] = { idx, fs, nf, full: nf === idx.length && idx.every(i => o.hs[i]), sens: common.length >= Math.min(SENS_HOURS, idx.length), fmax, omax: om.max,
+          per[dk] = { idx, fs, nf, full: idx.length > 0 && nf === idx.length && idx.every(i => o.hs[i]), sens: common.length >= Math.min(SENS_HOURS, idx.length), fmax, omax: om.max,
             fb: fs.some(x => x && x.fb), runs: new Set(fs.filter(Boolean).map(x => x.run)).size }; }
         f[m.code] = per; }
       /* persistence: η τελευταία μέτρηση που είχαμε ΠΑΡΑΛΑΒΕΙ ως το D, σταθερή για όλο το παράθυρο */
@@ -134,7 +142,8 @@ export function table(rows, thr) {
 }
 /* τρία σφάλματα σε ωριαίες τιμές πλήρων ημερών-σταθμών: όλα · όταν η ΠΡΟΓΝΩΣΗ ≥ όριο · όταν η ΜΕΤΡΗΣΗ ≥ όριο (το τρίτο είναι εν μέρει τεχνητό) */
 export function errors(pairs, thr) {
-  const agg = a => { if (!a.length) return { n: 0, bias: null, mae: null }; let b = 0, m = 0; for (const x of a) { const e = x.f - x.o; b += e; m += Math.abs(e); } return { n: a.length, bias: R(b / a.length, 2), mae: R(m / a.length, 2) }; };
+  const agg = a => { if (!a.length) return { n: 0, bias: null, mae: null, rmse: null, p90abs: null }; let b = 0, m = 0, q = 0; const ab = []; for (const x of a) { const e = x.f - x.o; b += e; m += Math.abs(e); q += e * e; ab.push(Math.abs(e)); } ab.sort((x, y) => x - y);
+    return { n: a.length, bias: R(b / a.length, 2), mae: R(m / a.length, 2), rmse: R(Math.sqrt(q / a.length), 2), p90abs: R(ab[Math.min(ab.length - 1, Math.round(0.9 * (ab.length - 1)))], 2) }; };
   return { all: agg(pairs), when_fc: agg(pairs.filter(x => ge(x.f, thr))), when_obs: agg(pairs.filter(x => ge(x.o, thr))) };
 }
 
@@ -147,7 +156,7 @@ export function bootCompare(day, o = {}) {
   const n = day.length, reps = o.reps || REPS, seed = o.seed ?? SEED, Ls = o.blocks || BLOCKS, flat = new Float64Array(4 * n); let A = 0, Ad = 0, Bn = 0, Bd = 0;
   for (let d = 0; d < n; d++) { const x = day[d] || [0, 0, 0, 0]; flat.set(x, 4 * d); A += x[0]; Ad += x[1]; Bn += x[2]; Bd += x[3]; }
   if (!n || !Ad || !Bd) return { ok: false, why: 'no_denominator', diff: null, p: 1 };
-  const stat = A / Ad - Bn / Bd, out = { ok: true, diff: R(100 * stat, 1), a_pct: pct(A, Ad), b_pct: pct(Bn, Bd), p: 0, by_block: [], reps };
+  const stat = A / Ad - Bn / Bd, out = { ok: true, diff: R(100 * stat, 1), raw: 100 * stat, a_pct: pct(A, Ad), b_pct: pct(Bn, Bd), p: 0, by_block: [], reps };
   for (const L of Ls) { const rnd = rng(seed * 1000 + L), nb = Math.ceil(n / L), diffs = []; let cnt = 0, bad = 0;
     for (let r = 0; r < reps; r++) { let a = 0, ad = 0, b = 0, bd = 0, left = n;
       for (let k = 0; k < nb; k++) { const s = Math.floor(rnd() * n); for (let j = 0; j < L && left > 0; j++, left--) { const q = 4 * ((s + j) % n); a += flat[q]; ad += flat[q + 1]; b += flat[q + 2]; bd += flat[q + 3]; } }
@@ -156,6 +165,14 @@ export function bootCompare(day, o = {}) {
     const q = f => diffs.length ? R(100 * diffs[Math.min(diffs.length - 1, Math.max(0, Math.round(f * (diffs.length - 1))))], 1) : null;
     out.by_block.push({ L, p: R(p, 5), bad_pct: R(100 * bad / reps, 2), lo: q(0.025), hi: q(0.975) }); if (!ok) { out.ok = false; out.why = 'bad_replicates'; } if (p > out.p) out.p = p; }
   if (!out.ok) out.p = 1; return out;
+}
+/* διάστημα 95 % για ένα ποσοστό (αριθμητής / παρονομαστής ανά μέρα), μπλοκ 3 ημερών ανά μέρα (όλοι οι σταθμοί μιας μέρας μαζί)· περιγραφικό, σταθερές επαναλήψεις */
+export const CI_REPS = 2000, CI_BLOCK = 3;
+export function bootRate(day, o = {}) {
+  const n = day.length, reps = o.reps || CI_REPS, L = CI_BLOCK, rnd = rng((o.seed ?? SEED) * 1000 + 99), nb = Math.ceil(n / L), v = []; let N = 0, Dn = 0; for (const x of day) { N += x[0]; Dn += x[1]; }
+  if (!n || !Dn) return null;
+  for (let r = 0; r < reps; r++) { let a = 0, d = 0, left = n; for (let k = 0; k < nb; k++) { const s = Math.floor(rnd() * n); for (let j = 0; j < L && left > 0; j++, left--) { const x = day[(s + j) % n]; a += x[0]; d += x[1]; } } if (d) v.push(a / d); }
+  if (v.length < 0.99 * reps) return null; v.sort((x, y) => x - y); const q = f => R(100 * v[Math.round(f * (v.length - 1))], 1); return [q(0.025), q(0.975)];
 }
 /* Holm πάνω σε ΟΛΗ την οικογένεια (και τα κελιά χωρίς δείγμα, με p = 1). Επιστρέφει προσαρμοσμένα p με την ίδια σειρά. */
 export function holm(ps) {
@@ -174,11 +191,14 @@ export function report(db, opt = {}) {
   out.coverage = { obs_full: {}, models: {} };
   B.st.forEach((s, si) => { let n = 0; for (let d = 0; d < nDays; d++) if (B.sd[si][d].obs.full) n++; out.coverage.obs_full[s.code] = n; });
   for (const m of B.models) { out.coverage.models[m.code] = {}; for (const dk of DKINDS) out.coverage.models[m.code][dk] = rowsOf(B, nDays, m.code, dk, null).length; }
+  out.coverage.detail = {}; for (const m of B.models) { const c = out.coverage.detail[m.code] = {}; for (const dk of DKINDS) { let sens = 0, fb = 0, two = 0; B.sd.forEach(row => { for (let d = 0; d < nDays; d++) { const x = row[d].f[m.code][dk]; if (x.sens) sens++; if (x.full && x.fb) fb++; if (x.full && x.runs > 1) two++; } }); c[dk] = { sens_12of15: sens, older_run_used: fb, two_runs_in_day: two }; } }
   if (g.stage === 'counts') return out;                 /* κάτω από 60 μέρες: κανένα ποσοστό και κανένα σφάλμα ανά μοντέλο, ούτε στο JSON */
   /* πίνακες ανά μοντέλο (ο καθένας με το δικό του δείγμα) */
   out.tables = {}; for (const m of B.models) { const t = out.tables[m.code] = { group: m.group, step_h: m.step_h, cells: [] };
     for (const dk of DKINDS) for (const cls of CLASSES) { const rows = rowsOf(B, nDays, m.code, dk, cls), hp = hourPairs(B, nDays, m.code, dk, cls);
       for (const thr of THR) { const c = { dk, cls, thr, ...table(rows, thr), errors: errors(hp, thr), by_dir: {} };
+        const dd = Array.from({ length: nDays }, () => [0, 0]), per = new Map(); for (const x of rows) { if (!lt(x.f, thr)) continue; dd[x.d][1]++; const q = per.get(x.si) || [0, 0]; q[1]++; if (ge(x.o, thr)) { dd[x.d][0]++; q[0]++; } per.set(x.si, q); }
+        c.false_safe_ci = bootRate(dd, { seed: opt.seed }); const ps = [...per.values()].filter(q => q[1]).map(q => q[0] / q[1]); c.false_safe_station_mean_pct = ps.length ? R(100 * ps.reduce((a, b) => a + b, 0) / ps.length, 1) : null; c.stations_with_below = ps.length;
         for (const k of ['sea', 'unsure', 'land', null]) { const sub = rows.filter(x => x.dcls === k), tt = table(sub, thr); c.by_dir[k || 'nodir'] = { n: tt.n, below: tt.below, false_safe: tt.false_safe, false_safe_pct: tt.false_safe_pct }; }
         t.cells.push(c); } } }
   out.persistence = { cells: [] }; for (const dk of DKINDS) for (const cls of CLASSES) { const rows = rowsOf(B, nDays, null, dk, cls, true); for (const thr of THR) out.persistence.cells.push({ dk, cls, thr, ...table(rows, thr) }); }
@@ -186,16 +206,20 @@ export function report(db, opt = {}) {
   /* επίσημη σύγκριση: κάθε μοντέλο της οικογένειας απέναντι στην αναφορά, στο ΚΟΙΝΟ δείγμα */
   const cells = []; for (const code of family) for (const dk of DKINDS) for (const cls of CLASSES) for (const thr of THR) {
     const cell = { model: code, ref, dk, cls, thr, p: 1, why: null }; cells.push(cell);
-    if (!B.models.some(m => m.code === code) || !B.models.some(m => m.code === ref)) { cell.why = 'no_model'; continue; }
-    const day = Array.from({ length: nDays }, () => [0, 0, 0, 0]), ba = new Set(), bb = new Set(); let common = 0;
-    B.st.forEach((s, si) => { if (s.row.cls !== cls) return; for (let d = 0; d < nDays; d++) { const c = B.sd[si][d], a = c.f[code][dk], b = c.f[ref][dk]; if (!a.full || !b.full) continue; common++;
+    const ma = B.models.find(m => m.code === code), mb = B.models.find(m => m.code === ref); if (!ma || !mb) { cell.why = 'no_model'; continue; }
+    if (ma.step_h !== 1 || mb.step_h !== 1) { cell.why = 'not_hourly'; continue; }   /* μόνο ωριαία απέναντι σε ωριαίο: αλλιώς δεν είναι το ίδιο δείγμα ωρών */
+    const day = Array.from({ length: nDays }, () => [0, 0, 0, 0]), ba = new Set(), bb = new Set(), ra = [], rb = []; let common = 0;
+    B.st.forEach((s, si) => { if (s.row.cls !== cls) return; for (let d = 0; d < nDays; d++) { const c = B.sd[si][d], a = c.f[code][dk], b = c.f[ref][dk]; if (!a.full || !b.full) continue; common++; ra.push({ d, f: a.fmax, o: a.omax }); rb.push({ d, f: b.fmax, o: b.omax });
       const ob = ge(a.omax, thr); if (lt(a.fmax, thr)) { day[d][1]++; ba.add(d); if (ob) day[d][0]++; } if (lt(b.fmax, thr)) { day[d][3]++; bb.add(d); if (ob) day[d][2]++; } } });
-    const reg = out.registry.find(r => r.cls === cls && r.thr === thr); Object.assign(cell, { common, episodes: reg.episodes, below_days_model: ba.size, below_days_ref: bb.size });
+    const reg = out.registry.find(r => r.cls === cls && r.thr === thr), ctx = t => ({ below_pct: t.below_pct, false_alarm_pct: t.false_alarm_pct, csi: t.csi });
+    Object.assign(cell, { common, episodes: reg.episodes, below_days_model: ba.size, below_days_ref: bb.size, model_common: ctx(table(ra, thr)), ref_common: ctx(table(rb, thr)) });
     if (reg.episodes < MIN_EPISODES) { cell.why = 'few_episodes'; continue; } if (ba.size < MIN_BELOW_DAYS || bb.size < MIN_BELOW_DAYS) { cell.why = 'few_below_days'; continue; }
-    const bc = bootCompare(day, { reps, seed: opt.seed }); Object.assign(cell, { diff_pts: bc.diff, model_pct: bc.a_pct, ref_pct: bc.b_pct, by_block: bc.by_block, p: bc.p }); if (!bc.ok) cell.why = bc.why; }
+    const bc = bootCompare(day, { reps, seed: opt.seed }); Object.assign(cell, { diff_pts: bc.diff, diff_raw: bc.raw ?? null, model_pct: bc.a_pct, ref_pct: bc.b_pct, by_block: bc.by_block, p: bc.p }); if (!bc.ok) cell.why = bc.why; }
   const adj = holm(cells.map(c => c.p)); cells.forEach((c, i) => { c.p_holm = R(adj[i], 5); c.p = R(c.p, 5);
-    c.verdict = c.why ? 'δεν φτάνει το δείγμα' : c.p_holm < g.alpha && Math.abs(c.diff_pts) >= PRACTICAL_PTS ? (c.diff_pts < 0 ? 'χαμηλότερο ποσοστό από την αναφορά' : 'υψηλότερο ποσοστό από την αναφορά') : 'καμία διαφορά που να στέκει'; });
+    c.verdict = c.why ? 'δεν φτάνει το δείγμα' : c.p_holm < g.alpha && Math.abs(c.diff_raw) >= PRACTICAL_PTS ? (c.diff_raw < 0 ? 'χαμηλότερο ποσοστό από την αναφορά' : 'υψηλότερο ποσοστό από την αναφορά') : 'καμία διαφορά που να στέκει'; });
   out.compare = { alpha: g.alpha, family_size: cells.length, reps, cells };
+  out.not_computed = NOT_COMPUTED;
   return out;
 }
+export const NOT_COMPUTED = 'Τα δευτερεύοντα του πρωτοκόλλου §5 (σφάλμα διεύθυνσης, ριπές, ώρα που «πιάνει» ο αέρας) δεν υπολογίζονται ακόμη από αυτό το εργαλείο· είναι περιγραφικά και δεν μπαίνουν σε κανένα συμπέρασμα.';
 export const NOT_COVERED = 'Ανοιχτή θάλασσα και κάβοι· κύμα· ρεύμα· νύχτα (19:00–05:00)· σταθμός Φανερωμένη· οι σταθμοί είναι σε ξηρά ή ακτή και τα κελιά των μοντέλων συχνά επίσης.';

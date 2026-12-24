@@ -193,3 +193,31 @@ test('το v1 δεν άλλαξε: ίδιο πρωτόκολλο και ίδιε
   assert.equal(V1.PROTOCOL, 'verification-v1'); assert.deepEqual(V1.THR, [11, 17, 22]); assert.deepEqual(V1.TOL_MIN, { DoM: 10, METAR: 20 }); assert.equal(V.REPS, 40000); assert.deepEqual(V.BLOCKS, [3, 5, 7]);
   assert.deepEqual(V.CHECKPOINTS, [60, 90, 180, 365]); assert.equal(V.REF, 'icon_seamless'); assert.deepEqual(V.FAMILY, ['ecmwf_ifs', 'icon_eu', 'icon_global', 'gfs_global']); assert.equal(V.START_DAY, '2026-12-22');
 });
+
+test('η τελευταία μέρα μετρά μόνο όταν το παράθυρό της έχει κλείσει: μισή μέρα δεν ανοίγει το σημείο ελέγχου', () => {
+  const full = cmpWorld(90), half = cmpWorld(90); half.obs = half.obs.filter(o => !(V.dayKey(V1.ms(o.t)) === V.addDays('2027-01-10', 89) && V.localHourOf(V1.ms(o.t)) > 12));
+  assert.equal(V.build(full, CO).meta.days_all, 90); const b = V.build(half, CO); assert.equal(b.meta.days_all, 89, 'η 90ή μέρα έχει μετρήσεις μόνο ως τις 12:00'); assert.equal(V.report(half, CO).gate.stage, 'descriptive');
+  assert.equal(V.build(world({ n: 1, start: '2027-01-05' }), O).meta.days_all, 0, 'δεδομένα πριν από τη σταθερή αρχή δεν μετρούν');
+});
+
+test('σύγκριση μόνο ωριαίου με ωριαίο· διάστημα 95 % και μέσος ανά σταθμό στον πίνακα· οι αποκλίσεις από τα κλειδωμένα γράφονται', () => {
+  const db = world({ n: 90, codes: ['CA', 'CB'], obs: (si, d) => (d % 2 === 0 ? 14 : 6), fc: { refm: () => 8, c3: () => 8 }, step: { c3: 3 } }), r = V.report(db, { ...CO, family: ['c3'] });
+  assert.ok(r.compare.cells.every(c => c.why === 'not_hourly' && c.p === 1 && c.verdict === 'δεν φτάνει το δείγμα'));
+  const c = r.tables.refm.cells.find(x => x.dk === 'D1' && x.cls === 'coast' && x.thr === 11); assert.equal(c.false_safe_pct, 50); assert.equal(c.false_safe_station_mean_pct, 50); assert.equal(c.stations_with_below, 2);
+  assert.ok(Array.isArray(c.false_safe_ci) && c.false_safe_ci[0] <= 50 && c.false_safe_ci[1] >= 50, 'διάστημα γύρω από το 50 %: ' + c.false_safe_ci); assert.ok(c.errors.all.rmse != null && c.errors.all.p90abs != null);
+  assert.deepEqual(r.meta.overrides, ['stations', 'start', 'ref', 'family', 'reps']); assert.ok(toText(r).includes('ΟΧΙ ΜΕ ΤΑ ΚΛΕΙΔΩΜΕΝΑ')); assert.equal(r.coverage.detail.refm.D1.sens_12of15, 180);
+  const g = V.report(cmpWorld(90), CO).compare.cells.find(x => x.model === 'good' && x.thr === 11 && x.cls === 'coast' && x.dk === 'D1'); assert.equal(g.model_common.below_pct, 50); assert.equal(g.ref_common.below_pct, 100); assert.equal(g.model_common.csi, 1); assert.equal(g.ref_common.csi, 0);
+});
+
+test('αραιό μοντέλο με άλλη φάση (runs 03 / 09 UTC, βήμα 6 ωρών) βρίσκει τις ώρες του· μία αδέσποτη σειρά 3 ωρών δεν κάνει αραιό ένα ωριαίο μοντέλο', () => {
+  const db = world({ n: 2, codes: ['CA'], fc: { refm: () => 6, c6: () => 7 }, step: { c6: 6 } }); for (const r of db.runs) if (r.model_id === 2) { r.run_utc = iso(V1.ms(r.run_utc) + 3 * H); r.available_utc = iso(V1.ms(r.available_utc) + 2 * H); }
+  for (const f of db.fc) if (db.runs.find(r => r.id === f.run_id).model_id === 2) f.t0 = iso(V1.ms(f.t0) + 3 * H);
+  const B = V.build(db, O), x = B.sd[0][1].f.c6.D1; assert.equal(B.models.find(m => m.code === 'c6').step_h, 6); assert.deepEqual(x.idx.map(i => new Date(B.days[1].hours[i]).getUTCHours()), [3, 9, 15]); assert.equal(x.full, true); assert.equal(x.fmax, 5, 'τιμές του run εκτός του δικού του παραθύρου: 5 στον ψεύτικο κόσμο');
+  const one = world({ n: 3, codes: ['CA'] }); one.fc[0].step_min = 180; assert.equal(V.build(one, O).models[0].group, 'hourly');
+});
+
+test('λείπει η αναφορά ή μοντέλο της οικογένειας: το κελί μένει στην οικογένεια με p = 1· το --json χωρίς όνομα αρχείου απορρίπτεται', () => {
+  const r = V.report(cmpWorld(90), { ...CO, family: ['good', 'ghost'] }); assert.equal(r.compare.family_size, 24); assert.ok(r.compare.cells.filter(c => c.model === 'ghost').every(c => c.why === 'no_model' && c.p === 1 && c.p_holm === 1));
+  assert.ok(V.report(cmpWorld(90), { ...CO, ref: 'nope' }).compare.cells.every(c => c.why === 'no_model'));
+  assert.throws(() => parseArgs(['x', '--json']), /όνομα αρχείου/); assert.throws(() => parseArgs(['x', '--json', '--other']), /όνομα αρχείου/);
+});
