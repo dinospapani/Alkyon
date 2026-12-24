@@ -78,7 +78,7 @@ J({'begin':[i for i,x in enumerate(L) if x.startswith('begin')],'commit':[i for 
   assert.equal(r.guard.length, 1); assert.ok(r.priv[0] < r.guard[0] && r.guard[0] < r.first_data, 'ο έλεγχος δικαιωμάτων είναι πριν από κάθε δεδομένο');
   assert.deepEqual(r.names.slice(0, 2), ['meta', 'priv']);
   assert.equal(r.copies, r.names.length); assert.ok(r.allnull);
-  assert.equal(r.from, 7); assert.equal(r.full, 7); assert.ok(r.vf001 && r.sqlstate && r.stop);
+  assert.equal(r.from, 10); assert.equal(r.full, 10); assert.ok(r.names.includes('st-total')); assert.ok(r.vf001 && r.sqlstate && r.stop);
   assert.deepEqual(py(`J([bool(E(lambda: S.build_script('zz',None,300))), bool(E(lambda: S.build_script('a'*32,"2026-11-24'; drop table x; --",300)))])`), [true, true]);
 });
 

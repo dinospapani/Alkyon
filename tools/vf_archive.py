@@ -380,6 +380,9 @@ def build_script(nonce, scan_from, timeout_s):
         ('st-runs', "select %s as d, count(*) as rows, coalesce(sum(r.n_points), 0) as sum, min(r.id) as lo, max(r.id) as hi from public.vf_runs r where r.run_utc >= %s group by 1 order by 1" % (D('r.run_utc'), frm)),
         ('st-obs', "select %s as d, o.src, count(*) as rows, coalesce(sum(o.ws), 0) as sum, count(o.ws) as n from public.vf_obs o where o.t >= %s group by 1, 2 order by 1, 2" % (D('o.t'), frm)),
         ('st-ref', "select 'vf_points' as t, count(*) as rows from public.vf_points union all select 'vf_models', count(*) from public.vf_models union all select 'vf_stations', count(*) from public.vf_stations order by 1"),
+        # σύνολα ανά πίνακα, με ΑΛΛΗ διατύπωση από τα ερωτήματα των κομματιών (χωρίς join, χωρίς ομαδοποίηση ανά μέρα): πιάνει ολόκληρο κομμάτι που δεν βγήκε ποτέ
+        ('st-total', "select 'fc' as k, count(*) as rows, coalesce(sum(f.n_valid), 0) as sum from public.vf_fc f where f.run_id in (select r.id from public.vf_runs r where r.run_utc >= %s) "
+                     "union all select 'runs', count(*), 0 from public.vf_runs r where r.run_utc >= %s union all select 'obs', count(*), 0 from public.vf_obs o where o.t >= %s order by 1" % (frm, frm, frm)),
         ('fc', "select %s as _d, r.model_id as _m, f.* from public.vf_fc f join public.vf_runs r on r.id = f.run_id where r.run_utc >= %s order by 1, 2, f.run_id, f.point_id, f.var, f.ver" % (D('r.run_utc'), frm)),
         ('runs', "select %s as _d, r.* from public.vf_runs r where r.run_utc >= %s order by 1, r.id" % (D('r.run_utc'), frm)),
         ('obs', "select %s as _d, o.src as _s, o.* from public.vf_obs o where o.t >= %s order by 1, o.src collate \"C\", o.station collate \"C\", o.t, o.sensor collate \"C\"" % (D('o.t'), frm)),
@@ -548,6 +551,11 @@ def make_plan(small, parts, run, scope, scan_from, tool_sha=''):
         raise VfErr('η βάση δεν έδωσε ΚΑΝΕΝΑ run ή ΚΑΜΙΑ μέτρηση στο εύρος: μάλλον λείπει πολιτική ανάγνωσης ή σταμάτησε ο συλλέκτης. Δεν γράφω αντίγραφο από άδεια ανάγνωση')
     if {k for k in st if st[k]['rows'] > 0} - got:
         raise VfErr('λείπει κομμάτι που η βάση λέει ότι έχει γραμμές')
+    tot = {r['k']: (int(r['rows']), int(r['sum'])) for r in small['st-total']['rows']}
+    for k in ('fc', 'runs', 'obs'):
+        have = [p for p in parts if p['kind'] == k]
+        if k not in tot or tot[k][0] != sum(p['rows'] for p in have) or (k == 'fc' and tot[k][1] != sum(p['checks']['sum'] for p in have)):
+            raise VfErr('το σύνολο του πίνακα δεν συμφωνεί με το άθροισμα των κομματιών του')
     items, cols = [], {}
     for p in sorted(parts, key=lambda x: x['pid']):
         ck = p['pid'] if p['kind'] == 'ref' else p['kind']

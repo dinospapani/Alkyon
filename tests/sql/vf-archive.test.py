@@ -180,6 +180,8 @@ try:
             say(what in str(ex) and not os.path.exists(d), 'export stops inside the database and leaves nothing behind after: ' + grant)
         finally:
             su(revoke)
+    # σύνολο ανά πίνακα: γραμμή που ο έλεγχος ανά κομμάτι δεν θα έβλεπε ποτέ δεν υπάρχει εδώ· ελέγχεται ότι το σύνολο υπολογίζεται και συμφωνεί
+    say(sum(x['rows'] for x in p5['items'] if x['kind'] == 'obs') == int(su("select count(*) from public.vf_obs where t >= '%s 00:00:00+00'" % p5['scan_from'])), 'the parts of a table add up to an independent count of the table in the same window')
     d6, p6 = export()
     tmp.append(d6)
     say(len(p6['items']) == len(p5['items']), 'with the rights back in place the export runs again')
