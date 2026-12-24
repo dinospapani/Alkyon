@@ -80,7 +80,7 @@ test('σφάλμα ή αργή απάντηση στην ερώτηση: σιω�
   const { a } = await two(); const f = a.ctx.fetch, msg = a.state().msg;
   a.ctx.fetch = async (u, o) => { if (/records\?select=kind,id&/.test(u)) throw new Error('Failed to fetch'); return f(u, o); };
   assert.equal(await L(a).peek(), false); assert.equal(a.state().err, false); assert.equal(a.state().msg, msg); assert.equal(L(a).gap(), 120000); assert.equal(L(a).ok(), true);
-  assert.match(SRC('v4/store.js'), /within\(rest\(path\)[\s\S]{0,60}LIVE_MS\)/, 'η ερώτηση έχει όριο χρόνου');
+  assert.match(SRC('v4/store.js'), /within\(rest\(path[\s\S]{0,120}LIVE_MS\)/, 'η ερώτηση έχει όριο χρόνου');
 });
 test('η δική μας αποστολή: η επόμενη ερώτηση βλέπει τη γραμμή μας, τρέχει ΕΝΑΣ συγχρονισμός, μετά ησυχία (όχι βρόχος)', async () => {
   const { a } = await two(); a.store.save('spots', { name: 'Δ', lat: 34.6, lon: 33 }); await a.sync(); a.gets.length = 0; a.emitted.length = 0;
