@@ -64,6 +64,11 @@ for (const day of ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026
     const q = await run(nowN, cfg({ notified: noon.notified, onlyNight: true }), meteo(C)); assert((q.msgs || []).length === 0 && JSON.stringify(q.notified) === JSON.stringify(noon.notified), 'ήρεμη νύχτα: κανένα μήνυμα και η κατάσταση ανέγγιχτη');
     // νέα καλή μέρα που φαίνεται τη νύχτα δεν ανακοινώνεται τη νύχτα ούτε χάνεται: βγαίνει το πρωί
     const q2 = await run(nowN, cfg({ notified: {}, onlyNight: true }), meteo(C)); assert((q2.msgs || []).length === 0 && Object.keys(q2.notified).length === 0, 'νέα καλή μέρα τη νύχτα: σιωπή, χωρίς σημάδι');
+    // έλεγχος agent (P1): 23:30 τοπική, ήρεμα, με ανακοινωμένη ΣΗΜΕΡΙΝΗ μέρα: η μέρα απλώς τελείωσε, όχι «πάνω από τα όρια»
+    { const st = Object.assign({}, noon.notified, { ['a:' + day]: 1, ['b:' + day]: 1 }), z = await run(day + 'T21:30:00Z', cfg({ notified: st, onlyNight: true }), meteo(C)); assert((z.msgs || []).length === 0 && JSON.stringify(z.notified) === JSON.stringify(st), '23:30 ήρεμα με ανακοινωμένη σημερινή: κανένα ψεύτικο «Άλλαξε η πρόγνωση»'); }
+    // έλεγχος agent (P2): το βραδινό έφυγε 19:30 μόνο για μία τοποθεσία· στις 21:30 οι άλλες δεν σημειώνονται χωρίς μήνυμα
+    { const e1 = await run(day + 'T17:30:00Z', cfg({ places: PL.slice(0, 1), notified: noon.notified }), meteo(C)), e2 = await run(day + 'T19:30:00Z', cfg({ notified: e1.notified }), meteo(C));
+      assert(e1.notified['dg:' + tm] === 1 && (e2.msgs || []).filter(x => EVE.test(x.title)).length === 0 && !e2.notified['b:eve:' + tm] && !(e2.items || []).some(i => i.type === 'goodeve'), 'δεύτερος έλεγχος το ίδιο βράδυ: ούτε μήνυμα ούτε σήμανση'); }
     done |= 1; }
   if ((done & 5) === 5) break;
 }

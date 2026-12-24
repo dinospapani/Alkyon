@@ -965,7 +965,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         // η κατάσταση «στάλθηκε» αποθηκεύεται πάντα, ώστε να μην ξαναβγαίνουν τα ίδια σε κάθε έλεγχο
         // v31z544: με πλάνο για σήμερα ξαναελέγχεται σε ~10 λεπτά (για το «ώρα να ξεκινήσεις»), αλλιώς σε ~3 ώρες
         const cyD = new Date().toLocaleDateString('en-CA', { timeZone: uz }), planToday = plans.some(p => p && p.date === cyD);
-        await upd({ checked_at: new Date(Date.now() - (planToday ? 170 * 60e3 : 0)).toISOString(), state: res.notified });
+        /* m-notif-s3b · έλεγχος agent (P2): νυχτερινός έλεγχος κοντά στο ξημέρωμα δεν μεταθέτει τον πρωινό· ο επόμενος γίνεται στις 07:00 τοπική (όπως όταν η ησυχία δεν άγγιζε το checked_at) */
+        let nightBack = 0; if (nightOn) { try { const c7 = nowIn(uz), to7 = ((7 - c7.getHours() + 24) % 24) * 60 - c7.getMinutes(); if (to7 > 0 && to7 < 180) nightBack = (180 - to7) * 60e3; } catch (e) { /* χωρίς ζώνη: κανονικά */ } }
+        await upd({ checked_at: new Date(Date.now() - (planToday ? 170 * 60e3 : nightBack)).toISOString(), state: res.notified });
       } catch (e) { log('Forecast job: ' + e.message); try { await upd({ checked_at: new Date().toISOString() }); } catch (e2) { /* τίποτα */ } }
     }
   }

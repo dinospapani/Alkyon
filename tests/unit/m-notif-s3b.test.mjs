@@ -8,7 +8,7 @@ const fj = rd('forecast.js'), av = rd('v4/alerts-view.js'), sw = rd('sw.js'), sj
 const body = fj.slice(fj.indexOf('async function checkPlaces(cfg,fetchFn){'), fj.indexOf('g.PF={'));
 
 test('s3b βραδινό «Αύριο»: ένα μήνυμα, κλειδί με :eve:, μία φορά το βράδυ, ποτέ «ασφαλές»', () => {
-  assert.ok(body.includes("const DG=dgSent?[]:dgOld.concat(dgNew).filter(x=>x.win&&x.d&&x.d.hours);"));
+  assert.ok(body.includes("const DG=dgSent?[]:dgOld.concat(dgNew).filter(x=>x.win&&x.d&&x.d.hours);")); assert.match(body, /if\(dgSent\)\{ eves\.length=0; dgOld\.length=0; \}\n  const items=/, 'αν έφυγε ήδη απόψε, καμία υπενθύμιση δεν σημειώνεται χωρίς μήνυμα');
   assert.ok(body.includes("if(DG.length){ notified['dg:'+dgTmr]=1;"), 'μία φορά ανά βράδυ');
   assert.ok(body.includes("DG.map(x=>x.key.indexOf(':eve:')>=0?x.key:x.place.id+':eve:'+x.date)"), 'ο server δεν στέλνει και «🌙 Καλό ψάρεμα αύριο»');
   assert.doesNotMatch(body, /'Αύριο καλή μέρα'|'Good day tomorrow'|'Αύριο καλή θάλασσα'|'Good sea tomorrow'/, 'τα παλιά βραδινά δεν υπάρχουν πια');
@@ -22,7 +22,7 @@ test('s3b βραδινό «Αύριο»: ένα μήνυμα, κλειδί με 
 test('s3b νυχτερινή: μόνο «πάνω από τα όρια» για σήμερα / αύριο, η κατάσταση γυρίζει πίσω', () => {
   assert.match(body, /snapN=cfg\.onlyNight\?Object\.assign\(\{\},cfg\.notified\|\|\{\}\):null/);
   assert.match(body, /kc=changes\.filter\(i=>i\.why==='unsafe'&&ok\(i\)\)/); assert.match(body, /Object\.assign\(notified,snapN\); \}/);
-  assert.match(body, /d\.date<nowD\|\|\(d\.date===nowD&&!cfg\.onlyNight\)\) continue;/); assert.match(body, /d\.date===nowD\?null:\(d\.best<thr-8\?'worse':null\)/, 'για τη σημερινή ποτέ «έπεσε ο δείκτης»');
+  assert.match(body, /d\.date<nowD\|\|\(d\.date===nowD&&!cfg\.onlyNight\)\) continue;/); assert.match(body, /const bad=d\.date===nowD\?\(\(!d\.safe&&d\.why==='unsafe'\)\?'unsafe':null\)/, 'για τη σημερινή μόνο «πάνω από τα όρια»: όχι «έπεσε ο δείκτης», όχι «νύχτωσε»');
   assert.match(body, /if\(cfg\.front&&!cfg\.onlyPlans&&!cfg\.onlyNight\)/); assert.match(body, /if\(area&&!cfg\.onlyPlans&&!cfg\.onlyNight&&!areaDone/);
 });
 
@@ -39,6 +39,7 @@ test('s3b αρχεία της Κύριας (δηλωμένες μικρές αλ
   assert.match(sw, /delete cfg\.onlyPlans; delete cfg\.onlyNight; await writeCfg\(cfg\);/);
   assert.match(sj, /const nightOn = quietNow && !!\(r\.places \|\| \[\]\)\.find\(p => p && p\.night === 'on'\);/);
   assert.match(sj, /if \(quietNow && !plans\.length && !nightOn\) \{ stats\.quiet/); assert.match(sj, /onlyPlans: quietNow && !nightOn, onlyNight: nightOn,/);
+  assert.match(sj, /if \(to7 > 0 && to7 < 180\) nightBack = \(180 - to7\) \* 60e3;/, 'ο πρωινός έλεγχος δεν μετατίθεται'); assert.match(sj, /planToday \? 170 \* 60e3 : nightBack/);
   assert.match(sj, /\|\| !!res\.notified\['dg:' \+ mg\.date\]/, 'το «🌙» δεν φεύγει όταν έχει φύγει το βραδινό');
 });
 

@@ -121,7 +121,7 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
       else { const ga = (a.msgs || []).filter(m => goodRe.test(m.title)), gb = (b.msgs || []).filter(m => goodRe.test(m.title) && !eveRe.test(m.title));
         if (dg.length) { assert.equal(dg.length, 1); assert.match(dg[0].key, /:eve:/); assert.doesNotMatch(dg[0].title + dg[0].body + dg[0].full, /ασφαλ|\bsafe\b/i);
           const la = ga.length ? ga[0].full.split('\n').filter(l => !/^ {3}/.test(l)) : [], lb = gb.length ? gb[0].full.split('\n').filter(l => !/^ {3}/.test(l)) : [];
-          assert.ok(lb.length < la.length && lb.every(l => la.includes(l)), 'οι υπόλοιπες καλές μέρες είναι οι ίδιες γραμμές, χωρίς την αυριανή');
+          assert.ok(lb.length < la.length && lb.every(l => la.includes(l)), 'οι υπόλοιπες καλές μέρες είναι οι ίδιες γραμμές, χωρίς την αυριανή'); assert.ok(la.filter(l => !lb.includes(l)).every(l => / 11\/11 /.test(l)), 'λείπει ΜΟΝΟ η αυριανή (11/11)');
           a.msgs = a.msgs.filter(m => !goodRe.test(m.title)); b.msgs = b.msgs.filter(m => !goodRe.test(m.title) && !eveRe.test(m.title)); } } }
     assert.deepEqual(noMoon(b), noMoon(a), `now ${now} lang ${lang}`); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix #3: μόνο το όνομα φάσης σελήνης στο κείμενο αλλάζει (τέταρτα ±1 μέρα)· όλα τα άλλα ίδια */
     const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */

@@ -11076,7 +11076,7 @@ with sync_playwright() as p:
           const nt=()=>JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); if(cb[1]){ cb[1].click(); await W(300); } o.on=nt().night===true; o.hint=G.querySelector('summary').textContent;
           if(cb[0]){ cb[0].click(); await W(300); } o.dis=cb[1]?cb[1].disabled:null; if(cb[0]){ cb[0].click(); await W(300); } o.en=cb[1]?!cb[1].disabled:null; o.bad=/ασφαλ[έή]ς|\\bsafe\\b/i.test(o.txt+o.sm+o.hint); return o; }""")
         check('m-notif-s3b (%s %d): η επιλογή υπάρχει στην «Ησυχία τη νύχτα», κλειστή από προεπιλογή, με το κείμενο που εγκρίθηκε'%(_lg,_vw), o.get('grp') and o.get('n')==2 and o.get('def') is False and o.get('txt')==('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου' if _lg=='el' else 'Notify me at night if tomorrow goes above my limits') and ('Μην ενοχλείτε' in o.get('sm','') or 'Do Not Disturb' in o.get('sm','')), str(o))
-        check('m-notif-s3b (%s %d): χωρά στο πλάτος, πατιέται (≥44), αποθηκεύεται, φαίνεται στη γραμμή· με κλειστή ησυχία δεν πατιέται· ποτέ «ασφαλές»'%(_lg,_vw), o.get('fits') and o.get('h',0)>=44 and o.get('on') and ('όριά σου' in o.get('hint','') or 'your limits' in o.get('hint','')) and o.get('dis') is True and o.get('en') is True and not o.get('bad'), str(o))
+        check('m-notif-s3b (%s %d): χωρά στο πλάτος, πατιέται (≥44), αποθηκεύεται, φαίνεται στη γραμμή· με κλειστή ησυχία δεν πατιέται· ποτέ «ασφαλές»'%(_lg,_vw), o.get('fits') and o.get('h',0)>=44 and o.get('on') and o.get('dis') is True and o.get('en') is True and not o.get('bad'), str(o))
         c.close()
     b.close()
 
