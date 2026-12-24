@@ -7,7 +7,8 @@
   - επαναλήψεις `Page.goto` (γραμμή «goto retries: N» του job «complete»)
   - ασταθή tests: run που απέτυχε και μετά πέρασε στο ίδιο commit (rerun) → τα ονόματα από τη γραμμή «FAILED:» της 1ης προσπάθειας
   - runs που ακυρώθηκαν ή ξανάτρεξαν
-Γράφει Job Summary και ci-health.json. Όρια: χρόνος > 10′ · > 3 goto την εβδομάδα · ίδιο ασταθές ≥ 2 · λεπτά > CI_TARGET_MIN.
+Γράφει Job Summary και ci-health.json. Με CI_DATA_DIR (m-ci-health-data, Dinos 24/12/2026) γράφει εκεί ξανά το ci-health.json και ΠΡΟΣΘΕΤΕΙ
+μία γραμμή στο history.jsonl (το workflow τα ανεβάζει στο κλαδί δεδομένων `ci-health-data`, για ανώνυμη ανάγνωση). Χωρίς μυστικά στα αρχεία. Όρια: χρόνος > 10′ · > 3 goto την εβδομάδα · ίδιο ασταθές ≥ 2 · λεπτά > CI_TARGET_MIN.
 Βγαίνει πάντα με 0 (αναφορά, όχι πύλη)· τα όρια που ξεπεράστηκαν γράφονται ως ::warning.
 """
 import datetime as dt, json, os, re, subprocess, sys, collections
@@ -15,7 +16,10 @@ import datetime as dt, json, os, re, subprocess, sys, collections
 REPO = os.environ.get('GITHUB_REPOSITORY', 'dinospapani/Alkyon')
 DAYS = int(os.environ.get('CI_DAYS', '7'))
 TARGET = float(os.environ.get('CI_TARGET_MIN', '0') or 0)   # λεπτά runner/εβδομάδα για «Alkyon tests» (από την αναφορά m-ci-speed)
-since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=DAYS)
+NOW = dt.datetime.now(dt.timezone.utc)
+since = NOW - dt.timedelta(days=DAYS)
+MAC_X = 10          # ο πολλαπλασιαστής χρέωσης του GitHub για macOS runners
+SDB_WF = 'Alkyon depth upload (R2)'   # το workflow του SDB (depth-upload.yml)
 
 
 def api(path, raw=False):
@@ -46,6 +50,10 @@ def jobs(run_id, attempt=None):
     return (api(p) or {}).get('jobs', [])
 
 
+def is_mac(j):
+    return any('macos' in str(l).lower() for l in (j.get('labels') or []))
+
+
 def mins(j):
     a, b = ts(j.get('started_at')), ts(j.get('completed_at'))
     return (b - a).total_seconds() / 60 if a and b and b > a else 0
@@ -57,17 +65,28 @@ def log_of(job_id):
 
 def main():
     rs = runs()
-    by_wf = collections.defaultdict(float)
+    by_wf, mac_wf = collections.defaultdict(float), collections.defaultdict(float)
     tests, goto, flaky, cancelled, reran = [], 0, collections.Counter(), 0, 0
+    t_all = t_ok = t_fail = t_canc = t_reran = 0
     for r in rs:
         js = jobs(r['id'])
         by_wf[r['name']] += sum(mins(j) for j in js)
+        mac = sum(mins(j) for j in js if is_mac(j))
+        if mac:
+            mac_wf[r['name']] += mac
         if r['conclusion'] == 'cancelled':
             cancelled += 1
         if (r.get('run_attempt') or 1) > 1:
             reran += 1
-        if r['name'] != 'Alkyon tests' or r['status'] != 'completed':
+        if r['name'] != 'Alkyon tests':
             continue
+        t_all += 1
+        t_canc += r['conclusion'] == 'cancelled'
+        t_reran += (r.get('run_attempt') or 1) > 1
+        if r['status'] != 'completed':
+            continue
+        t_ok += r['conclusion'] == 'success'
+        t_fail += r['conclusion'] in ('failure', 'timed_out')
         wall = (ts(r['updated_at']) - ts(r['run_started_at'] or r['created_at'])).total_seconds() / 60
         tests.append(wall)
         for j in js:
@@ -89,6 +108,21 @@ def main():
         'goto_retries': goto, 'flaky': dict(flaky.most_common()), 'cancelled': cancelled, 'reran': reran,
         'target_min': TARGET or None,
     }
+    # m-ci-health-data: τα ίδια και λίγα ακόμη, με σταθερά ονόματα, για τον εξωτερικό εβδομαδιαίο έλεγχο
+    mac_raw = sum(mac_wf.values())
+    rep.update({
+        'schema': 1, 'trigger': os.environ.get('GITHUB_EVENT_NAME') or 'local', 'generated_at': NOW.strftime('%Y-%m-%dT%H:%M:%SZ'),
+        'week': {'from': since.strftime('%Y-%m-%dT%H:%M:%SZ'), 'to': NOW.strftime('%Y-%m-%dT%H:%M:%SZ')},
+        'tests': {'runs': t_all, 'completed': len(tests), 'wall_avg_min': rep['tests_wall_avg'], 'wall_max_min': rep['tests_wall_max'],
+                  'success': t_ok, 'failure': t_fail,
+                  # ποσοστό επιτυχίας = πέτυχαν / (πέτυχαν + απέτυχαν)· οι ακυρωμένες δεν μετρούν (συνήθως νεότερο push)
+                  'success_pct': round(100.0 * t_ok / (t_ok + t_fail), 1) if (t_ok + t_fail) else None,
+                  'reruns': t_reran, 'cancelled': t_canc, 'runner_min': round(tmin)},
+        'runner_min': {'total': round(sum(by_wf.values())), 'by_workflow': rep['runner_min_by_workflow'],
+                       'macos_raw': round(mac_raw), 'macos_x10': round(mac_raw * MAC_X), 'macos_by_workflow': {k: round(v) for k, v in sorted(mac_wf.items(), key=lambda x: -x[1])},
+                       'sdb': round(by_wf.get(SDB_WF, 0)), 'sdb_workflow': SDB_WF},
+        'target_min': TARGET or None,
+    })
     warn = []
     if rep['tests_wall_avg'] and rep['tests_wall_avg'] > 10:
         warn.append('μέσος χρόνος «Alkyon tests» %.1f′ > 10′' % rep['tests_wall_avg'])
@@ -101,6 +135,18 @@ def main():
         warn.append('λεπτά runner «Alkyon tests» %d > στόχος %d' % (tmin, TARGET))
     rep['warnings'] = warn
     json.dump(rep, open('ci-health.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    out = os.environ.get('CI_DATA_DIR')
+    if out:
+        os.makedirs(out, exist_ok=True)
+        json.dump(rep, open(os.path.join(out, 'ci-health.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        row = {'generated_at': rep['generated_at'], 'from': rep['week']['from'], 'to': rep['week']['to'], 'days': DAYS,
+               'tests_runs': t_all, 'wall_avg_min': rep['tests_wall_avg'], 'wall_max_min': rep['tests_wall_max'], 'success_pct': rep['tests']['success_pct'],
+               'reruns': t_reran, 'cancelled': t_canc, 'goto_retries': goto, 'flaky': sum(flaky.values()), 'tests_runner_min': round(tmin),
+               'runner_min_total': rep['runner_min']['total'], 'macos_x10': rep['runner_min']['macos_x10'], 'sdb_min': rep['runner_min']['sdb'],
+               'target_min': TARGET or None, 'warnings': len(warn),
+               'trigger': os.environ.get('GITHUB_EVENT_NAME') or 'local'}   # schedule = η κανονική εβδομαδιαία γραμμή· workflow_dispatch = με το χέρι
+        with open(os.path.join(out, 'history.jsonl'), 'a', encoding='utf-8') as f:   # προσθήκη, ποτέ αντικατάσταση
+            f.write(json.dumps(row, ensure_ascii=False) + '\n')
     lines = ['### ci-health · τελευταίες %d μέρες' % DAYS, '',
              '| «Alkyon tests» runs | μέσος | μέγιστος | goto retries | ακυρώθηκαν | ξανάτρεξαν |', '|---|---|---|---|---|---|',
              '| %d | %s′ | %s′ | %d | %d | %d |' % (len(tests), rep['tests_wall_avg'], rep['tests_wall_max'], goto, cancelled, reran), '',
