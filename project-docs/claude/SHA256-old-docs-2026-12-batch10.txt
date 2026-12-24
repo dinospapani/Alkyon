@@ -1,0 +1,8 @@
+# Αρχείο 3 · παλιά έγγραφα 6–11/12/2026, παρτίδα 10 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch10.txt
+11a816a20097fd0cc30bd23af4ebfb0998fe6218f0c32d2f7b6f5b300b4bd9e4  alkyon-briefs-all-2026-12-09.md
+af421dbc259c853c5160a9e6cb9b85060eedecbe47f0e5714126adfeba03de66  alkyon-dls-osm-names-list-2026-12-09.md
+d9e9c948736b4137999f06301313f607f21c7b122bd9749d44d06a069855db1c  alkyon-final-report-2026-12-06.md
+dde413515cb322a64d20a53303bb9778f6aa40fd47288f62854c72c0a608a7eb  alkyon-forms-audit-2026-12-11.md
+7fb8baaf23814ad97db3e02a9bd4a7012e01ae0899b4665abbaf434ebad268d2  alkyon-legal-recreational-cy-gr-2026-12-10.md
+023f6334b66569d7bde566193ecc1af40fee1a3a08b83aa69c58fac2bab5e138  alkyon-sect-c-species-table-2026-12-09.md
