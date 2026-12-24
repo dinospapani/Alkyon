@@ -63,10 +63,10 @@ for (const day of ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026
   if (!(a.notified['a:' + tm] && a.notified['b:' + tm])) continue;
   for (const [lang, units] of [['el', undefined], ['en', { wind: 'kn', wave: 'ft', temp: 'f' }]]) {
     const e = await run(day + 'T17:30:00Z', cfg({ lang, units, places: PL.slice(0, 2), notified: a.notified }), F);
-    const m = show(`evening 19:30 local ${day} ${lang} (2 places announced at 10:00)`, e, /Αύριο καλή μέρα|Good day tomorrow/);
+    const m = show(`evening 19:30 local ${day} ${lang} (2 places announced at 10:00)`, e, /^(🎣|⚠️) (Αύριο|Tomorrow) /);
     assert(m.length === 1, 'exactly ONE «Αύριο καλή μέρα» for 2 places'); assert(e.notified['a:eve:' + tm] && e.notified['b:eve:' + tm], 'both eve keys marked');
     const e2 = await run(day + 'T20:00:00Z', cfg({ lang, units, places: PL.slice(0, 2), notified: e.notified }), F);
-    assert(show('22:00 local re-check', e2, /Αύριο καλή μέρα|Good day tomorrow/).length === 0, 'not re-sent at 22:00');
+    assert(show('22:00 local re-check', e2, /^(🎣|⚠️) (Αύριο|Tomorrow) /).length === 0, 'not re-sent at 22:00');
   }
   done3 = true; break;
 }
@@ -82,13 +82,13 @@ for (const day of ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026
   show(`19:30 local ${day}, empty state`, a, /Καλ[ήέ]ς? μέρ/);
   assert(a.notified['a:eve:' + tm] === 1 && a.notified['b:eve:' + tm] === 1, 'lateEve marks <place>:eve:<tomorrow>');
   assert(!Object.keys(a.notified).some(k => /:eve:/.test(k) && !k.endsWith(tm)), 'no eve key for other dates');
-  assert(!(a.msgs || []).some(x => /Αύριο καλή μέρα/.test(x.title)), 'no «Αύριο καλή μέρα» in the same check');
+  assert((a.msgs || []).filter(x => /^(🎣|⚠️) Αύριο /.test(x.title)).length === 1, 'm-notif-s3b: the new day for tomorrow goes out as the ONE evening message'); assert(!(a.msgs || []).some(x => /Καλ(ή|ές) μέρ(α|ες) για ψάρεμα/.test(x.title) && x.full.indexOf(' ' + tm.slice(8) + '/' + tm.slice(5, 7)) >= 0), 'and not also as «Καλή μέρα για ψάρεμα»');
   const b = await run(day + 'T20:00:00Z', cfg({ places: PL.slice(0, 2), notified: a.notified }), F);
-  assert(show('22:00 local', b, /Αύριο καλή μέρα/).length === 0, 'no «Αύριο καλή μέρα» at 22:00');
+  assert(show('22:00 local', b, /^(🎣|⚠️) Αύριο /).length === 0, 'no «Αύριο καλή μέρα» at 22:00');
   // control: without the lateEve keys the old behaviour WOULD resend
-  const st = Object.assign({}, a.notified); for (const k of Object.keys(st)) if (/:eve:/.test(k)) delete st[k];
+  const st = Object.assign({}, a.notified); for (const k of Object.keys(st)) if (/:eve:|^dg:/.test(k)) delete st[k];
   const c = await run(day + 'T20:00:00Z', cfg({ places: PL.slice(0, 2), notified: st }), F);
-  assert((c.msgs || []).filter(x => /Αύριο καλή μέρα/.test(x.title)).length === 1, 'control: with the eve keys removed the 22:00 reminder would have been sent (so the fix is what suppresses it)');
+  assert((c.msgs || []).filter(x => /^(🎣|⚠️) Αύριο /.test(x.title)).length === 1, 'control: with the eve keys removed the 22:00 reminder would have been sent (so the fix is what suppresses it)');
   // a changed forecast after a late announcement is still reported
   const d = await run(day + 'T20:00:00Z', cfg({ places: PL.slice(0, 2), notified: a.notified }), meteo({ '34.': [tm] }));
   assert((d.msgs || []).filter(x => /Άλλαξε η πρόγνωση/.test(x.title)).length === 1, 'deterioration after a late announcement still sends «Άλλαξε η πρόγνωση»');

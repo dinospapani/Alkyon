@@ -121,7 +121,7 @@ test('P1: with «No alert» for murky water, no positive reminder goes either (e
   const D = Object.keys(r1.notified).filter(k => /^p1:sea:/.test(k) && /^\d+-\d+$/.test(String(r1.notified[k]))).map(k => k.slice(7)).filter(d => d > '2026-11-10').sort()[0]; assert.ok(D, 'a day announced with calm seas');
   const prev = new Date(Date.parse(D + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10), loc = (date, hhmm) => new Date(Date.parse(date + 'T' + hhmm + ':00Z') - 2 * 3600e3).toISOString().slice(0, 19) + 'Z';
   const Fstorm = holes(F0, (j, u) => calm(j, u, prev));   // φουρτούνα την προηγούμενη μέρα, που δεν υπήρχε όταν ανακοινώθηκε
-  const EVE = /^🌊 (Αύριο καλή θάλασσα|Good sea tomorrow)/, AM = /^🌅/, T = (r, re) => (r.msgs || []).filter(m => re.test(m.title));
+  const EVE = /^🌊 (Αύριο|Tomorrow) /, AM = /^🌅/, T = (r, re) => (r.msgs || []).filter(m => re.test(m.title));
   const run = (F, date, hhmm, extra) => at(loc(date, hhmm)).PF.checkPlaces(base(Object.assign({ prof: 'spear', notified: r1.notified, morning: 'both' }, extra || {})), F);
   assert.equal(T(await run(Fcalm, prev, '19:30'), EVE).length, 1, 'calm: the evening reminder goes'); assert.equal(T(await run(Fcalm, D, '07:30'), AM).length, 1, 'calm: the morning message goes');
   assert.equal(T(await run(Fstorm, prev, '19:30'), EVE).length, 0, 'murky + «No alert»: no evening reminder'); assert.equal(T(await run(Fstorm, prev, '19:30', { gd: { m: 'sea', tb: false } }), EVE).length, 1);

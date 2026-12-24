@@ -11067,6 +11067,17 @@ with sync_playwright() as p:
         check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Little tunny»)'%(_fs3lg,_fs3vw),
               all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny:' not in x['t'])) for x in k1['sea'])
               and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and not any('⛔' in x for x in k2['chips']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
+    print('# m-notif-s3b: επιλογή «ειδοποίησέ με τη νύχτα» στην «Ησυχία τη νύχτα» (Dinos 24/12/2026 06:00 «Ναι και στα 2»)')
+    for _lg,_vw in (('el',360),('en',390)):
+        c=ctx(b,lang=_lg); pg=page(c); pg.set_viewport_size({'width':_vw,'height':780 if _vw==360 else 844}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2400)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const G=document.querySelector('#main .page details.algrp[data-k="quiet"]'); o.grp=!!G; if(!G) return o; G.open=true; await W(300);
+          const cb=[...G.querySelectorAll('input[type=checkbox]')], L=cb[1]?cb[1].closest('label'):null; o.n=cb.length; o.def=cb[1]?cb[1].checked:null; o.txt=L?L.querySelector('span').childNodes[0].textContent:''; o.sm=L?L.querySelector('small').textContent:'';
+          o.fits=L?L.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1:false; o.h=L?Math.round(L.getBoundingClientRect().height):0;
+          const nt=()=>JSON.parse(localStorage.getItem('alkyon-notify')||'{}'); if(cb[1]){ cb[1].click(); await W(300); } o.on=nt().night===true; o.hint=G.querySelector('summary').textContent;
+          if(cb[0]){ cb[0].click(); await W(300); } o.dis=cb[1]?cb[1].disabled:null; if(cb[0]){ cb[0].click(); await W(300); } o.en=cb[1]?!cb[1].disabled:null; o.bad=/ασφαλ[έή]ς|\\bsafe\\b/i.test(o.txt+o.sm+o.hint); return o; }""")
+        check('m-notif-s3b (%s %d): η επιλογή υπάρχει στην «Ησυχία τη νύχτα», κλειστή από προεπιλογή, με το κείμενο που εγκρίθηκε'%(_lg,_vw), o.get('grp') and o.get('n')==2 and o.get('def') is False and o.get('txt')==('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου' if _lg=='el' else 'Notify me at night if tomorrow goes above my limits') and ('Μην ενοχλείτε' in o.get('sm','') or 'Do Not Disturb' in o.get('sm','')), str(o))
+        check('m-notif-s3b (%s %d): χωρά στο πλάτος, πατιέται (≥44), αποθηκεύεται, φαίνεται στη γραμμή· με κλειστή ησυχία δεν πατιέται· ποτέ «ασφαλές»'%(_lg,_vw), o.get('fits') and o.get('h',0)>=44 and o.get('on') and ('όριά σου' in o.get('hint','') or 'your limits' in o.get('hint','')) and o.get('dis') is True and o.get('en') is True and not o.get('bad'), str(o))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

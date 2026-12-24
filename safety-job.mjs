@@ -857,11 +857,14 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         // v31z544: πλάνα εξόδου (από την εφαρμογή, μέσα στις τοποθεσίες) · στις ώρες ησυχίας ελέγχονται μόνο αυτά (π.χ. «ώρα να ξεκινήσεις» στις 05:00)
         const plans = ((r.places || []).find(p => p && Array.isArray(p.plans)) || {}).plans || [];
         const quietNow = quietOn && !onTrip && (cyH >= 23 || cyH < 7);
-        if (quietNow && !plans.length) { stats.quiet = (stats.quiet || 0) + 1; continue; }
+        /* m-notif-s3b (Dinos 24/12/2026 06:00, 06:02 «Α»): επιλογή «ειδοποίησέ με τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου» (places[].night = 'on', κλειστή από προεπιλογή).
+           Τότε οι τοποθεσίες ελέγχονται και στις ώρες ησυχίας, αλλά το checkPlaces (onlyNight) αφήνει να περάσει μόνο το «Άλλαξε η πρόγνωση: πάνω από τα όριά σου» για σήμερα / αύριο. */
+        const nightOn = quietNow && !!(r.places || []).find(p => p && p.night === 'on');
+        if (quietNow && !plans.length && !nightOn) { stats.quiet = (stats.quiet || 0) + 1; continue; }
         // v31z357: κατά την έξοδο οι ειδοποιήσεις καμπής/έναρξης ανόδου είναι πάντα ανοιχτές
         const turnOn = r.turn === true || onTrip;
         const up = await prefsOf(r.user_id, r.places);   // 1.14.87: προφίλ και όρια του χρήστη, όπως στην εφαρμογή του
-        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, s2wave: !(r.places || []).find(p => p && p.s2d === 'on'), notified: r.state || {}, area }, F);   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
+        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow && !nightOn, onlyNight: nightOn, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, s2wave: !(r.places || []).find(p => p && p.s2d === 'on'), notified: r.state || {}, area }, F);   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
         log(`Πρόγνωση ${String(r.id).slice(0, 6)}: καμπή=${r.turn === true ? 'ναι' : 'όχι'}${onTrip ? ' (έξοδος: ναι)' : ''} τοποθεσίες=${(r.places || []).length} περιοχή=${res.area ? res.area.name : '-'} ok=${res.okN} καλές=${res.goodsN} πίεση=${res.pressN} καμπές=${res.turnsN} άνεμος=${res.windsN} μηνύματα=${(res.msgs || []).length}` + (res.errs && res.errs.length ? ' ΣΦΑΛΜΑΤΑ: ' + res.errs.join(' | ').slice(0, 300) : ''));
         let gone = false, sent = 0, failed = 0;
         // v31z542: εβδομαδιαία σύνοψη, Κυριακή 19:00–22:59 (ώρα Κύπρου), μία φορά: έξοδοι, ψάρια (χωρίς λαγοκέφαλους), καλύτερη μέρα, επόμενη καλή μέρα
@@ -928,7 +931,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           }
           const mg = res.tmrGood, ek = mg ? 'ev:' + mg.date : null;
           /* αν ήδη φεύγει η βραδινή υπενθύμιση «Αύριο» για την ίδια τοποθεσία (από παλιότερη «καλή μέρα»), δεν στέλνεται δεύτερο μήνυμα */
-          const dup = mg && (res.msgs || []).some(m => m && m.key && String(m.key).indexOf(':eve:' + mg.date) >= 0);
+          const dup = mg && ((res.msgs || []).some(m => m && m.key && String(m.key).indexOf(':eve:' + mg.date) >= 0) || !!res.notified['dg:' + mg.date] /* m-notif-s3b: το βραδινό «Αύριο» έφυγε ήδη απόψε */);
           if ((mode === 'eve' || mode === 'both') && hh >= 19 && hh <= 22 && mg && !res.notified[ek]) {
             res.notified[ek] = 1;
             if (!dup) {

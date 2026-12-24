@@ -113,6 +113,16 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
     /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-s3a (Dinos 24/12/2026): μέρα για αύριο που ανακοινώνεται μετά τις 19:00 σημειώνεται και ως «:eve:», ώστε να μην ξαναβγεί ως «Αύριο καλή μέρα» στις 22:00.
        Μόνο αυτά τα νέα κλειδιά κατάστασης αφαιρούνται από τη σύγκριση· μηνύματα, items και Δείκτης μένουν ίδια. */
     { const na = a.notified || {}; let late = 0; for (const k of Object.keys(b.notified || {})) if (/:eve:\d{4}-\d\d-\d\d$/.test(k) && !(k in na)) { delete b.notified[k]; late++; } assert.ok(now.endsWith('T04:00:00Z') ? late === 0 : true, 'το πρωί δεν σημειώνεται τίποτα ως βραδινό'); }
+    /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-s3b (Dinos 24/12/2026 02:34, 06:00): μετά τις 19:00 η αυριανή καλή μέρα φεύγει ως ΕΝΑ βραδινό μήνυμα «Αύριο» και όχι μέσα στο «Καλές μέρες για ψάρεμα».
+       Συγκρίνονται χωριστά: τα «🎣 / ⚠️» μηνύματα βγαίνουν από τη σύγκριση και ελέγχεται ότι οι υπόλοιπες μέρες είναι ακριβώς οι ίδιες γραμμές· items (Δείκτης, ώρες), σύνοψη και όλα τα άλλα μηνύματα μένουν ίδια. */
+    { const eveRe = /^(🎣|⚠️) (Αύριο|Tomorrow) /, goodRe = /^🎣 /, dg = (b.msgs || []).filter(m => eveRe.test(m.title));
+      for (const k of Object.keys(b.notified || {})) if (/^dg:\d{4}-\d\d-\d\d$/.test(k)) delete b.notified[k];
+      if (now.endsWith('T04:00:00Z')) assert.equal(dg.length, 0, 'το πρωί δεν φεύγει βραδινό');
+      else { const ga = (a.msgs || []).filter(m => goodRe.test(m.title)), gb = (b.msgs || []).filter(m => goodRe.test(m.title) && !eveRe.test(m.title));
+        if (dg.length) { assert.equal(dg.length, 1); assert.match(dg[0].key, /:eve:/); assert.doesNotMatch(dg[0].title + dg[0].body + dg[0].full, /ασφαλ|\bsafe\b/i);
+          const la = ga.length ? ga[0].full.split('\n').filter(l => !/^ {3}/.test(l)) : [], lb = gb.length ? gb[0].full.split('\n').filter(l => !/^ {3}/.test(l)) : [];
+          assert.ok(lb.length < la.length && lb.every(l => la.includes(l)), 'οι υπόλοιπες καλές μέρες είναι οι ίδιες γραμμές, χωρίς την αυριανή');
+          a.msgs = a.msgs.filter(m => !goodRe.test(m.title)); b.msgs = b.msgs.filter(m => !goodRe.test(m.title) && !eveRe.test(m.title)); } } }
     assert.deepEqual(noMoon(b), noMoon(a), `now ${now} lang ${lang}`); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix #3: μόνο το όνομα φάσης σελήνης στο κείμενο αλλάζει (τέταρτα ±1 μέρα)· όλα τα άλλα ίδια */
     const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     for (const thr of [40, 55, 70, 85]) { assert.deepEqual(plain(B.PF.findIdeal(fb, thr)), plain(A.PF.findIdeal(fa, thr))); assert.deepEqual(plain(B.PF.goodDays(fb, thr)), plain(A.PF.goodDays(fa, thr))); }

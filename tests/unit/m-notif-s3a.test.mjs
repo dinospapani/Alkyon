@@ -42,13 +42,13 @@ test('s3a μονάδες: έρχονται από cfg.units (κινητό) ή pl
   assert.doesNotMatch(body, /bft\([^)]*\)\+' Bft'/, 'κανένα σταθερό «Bft» στα κείμενα του ελέγχου');
   assert.doesNotMatch(body, /toFixed\(1\)\.replace\('\.',en\?'\.':','\)\+' m'/, 'κανένα σταθερό « m» για κύμα');
   assert.match(av, /var uu=unitsCfg\(\); if\(uu\) p\.u=uu;/); assert.match(av, /units:unitsCfg\(\)\|\|undefined/);
-  assert.match(av, /ls\.get\('alkyon-limits',null\),unitsCfg\(\),frontOn\(n\)\]\); \}/, 'αλλαγή μονάδων ξαναστέλνει τις ρυθμίσεις');
+  assert.match(av, /ls\.get\('alkyon-limits',null\),unitsCfg\(\),frontOn\(n\),nightOn\(n\)\]\); \}/ /* m-notif-s3b (δηλωμένο): + η νυχτερινή επιλογή */, 'αλλαγή μονάδων ξαναστέλνει τις ρυθμίσεις');
 });
 
 test('s3a ομαδοποίηση: «Άλλαξε η πρόγνωση» και «Αύριο καλή μέρα» ένα μήνυμα για όλες τις τοποθεσίες, κλειδιά ανά τοποθεσία', () => {
   const body = cut('async function checkPlaces(cfg,fetchFn){', 'g.PF={');
   assert.doesNotMatch(body, /changes\.forEach\(i=>\{ const d=i\.d, tx=/); assert.doesNotMatch(body, /eves\.forEach\(i=>\{ const tx=/);
-  assert.ok(body.includes("msgs.push({kind:'good',key:changes.map(x=>x.key).sort().join('|').slice(0,180)")); assert.ok(body.includes("msgs.push({kind:'good',key:eves.map(x=>x.key).sort().join('|').slice(0,180)"));
+  assert.ok(body.includes("msgs.push({kind:'good',key:changes.map(x=>x.key).sort().join('|').slice(0,180)")); assert.ok(body.includes("msgs.push({kind:'good',key:DG.map(x=>x.key.indexOf(':eve:')>=0?x.key:x.place.id+':eve:'+x.date).sort().join('|').slice(0,180)"), 'm-notif-s3b: το βραδινό «Αύριο», ένα μήνυμα, κλειδί με :eve: (ο server δεν στέλνει και «🌙»)');
   assert.match(body, /items\.forEach\(i=>\{notified\[i\.key\]=1;\}\);/, 'η κατάσταση γράφεται ανά τοποθεσία και μέρα: νέα επιδείνωση αλλού στέλνει νέο μήνυμα');
   assert.match(body, /lateEve\.forEach\(k=>\{ notified\[k\]=1; \}\);/, 'όχι ξανά στις 22:00');
   { const blk = body.slice(body.indexOf('const chTx=i=>'), body.indexOf('/* m-notif-d1: μηνύματα «Καλή θάλασσα»')); assert.ok(blk.length > 800); assert.doesNotMatch(blk, /'\s?·?\s?\+'\+more/, 'ποτέ «+2»: λέξεις («και 2 ακόμη»)'); }

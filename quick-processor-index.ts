@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'ebb601ff705a';
+globalThis.__ALKYON_EDGE_BUILD = '88c801066672';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1078,7 +1078,7 @@ async function checkPlaces(cfg,fetchFn){
   const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;
-  const UF=unitFmt(unitsOf(cfg),en); const lateEve=[];
+  const UF=unitFmt(unitsOf(cfg),en); const lateEve=[]; const dgNew=[], dgOld=[]; /* m-notif-s3b: υλικό για το βραδινό «Αύριο» */ const nightD={}, snapN=cfg.onlyNight?Object.assign({},cfg.notified||{}):null;
   DN=en?DNE:DNG;
   const watched=(cfg.places||[]).filter(p=>p.watch!==false&&p.lat!=null);
   let area=cfg.area&&cfg.area.lat!=null?cfg.area:(watched.find(p=>p.gps||p.id==='gps')||watched[0]||null);
@@ -1120,18 +1120,18 @@ async function checkPlaces(cfg,fetchFn){
       const X={lake:LAKE,prof:cfg.prof||null,pl:PL,nl:GD.ns?nightLims(Object.assign({},lims(),PL||{})):null,tb:GD.tb!=null?GD.tb:cfg.prof==='spear'}, TB=(dt,w)=>seaTurb(fc,dt,w.s,X);
       let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal,X); if(!w) continue; const tb=TB(d.date,w); if(tb&&X.tb) continue; sd.push({date:d.date,win:w,d,turb:tb}); }
       if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){ /* έλεγχος ChatGPT 22/12 (P2): χωρίς στοιχεία συμφωνίας μοντέλων οι μακρινές μέρες «Καλής θάλασσας» δεν ανακοινώνονται τώρα (ξαναελέγχονται στον επόμενο έλεγχο)· το «Καλό ψάρεμα» μένει όπως ήταν */ sd=sd.filter(g=>g.date<far); } }
-      for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en,UF); }catch(e){} goods.push({type:'good',/* m-notif-s3a: μέρα για αύριο που ανακοινώνεται μετά τις 19:00 δεν ξαναβγαίνει ως «Αύριο καλή μέρα» στις 22:00 */ place:p,key:((+fc.nowLocal.slice(11,13)>=19&&g.date===new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10))&&lateEve.push(p.id+':eve:'+g.date),key),date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
+      for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en,UF); }catch(e){} goods.push({type:'good',/* m-notif-s3a: μέρα για αύριο που ανακοινώνεται μετά τις 19:00 δεν ξαναβγαίνει ως «Αύριο καλή μέρα» στις 22:00 */ place:p,key:((+fc.nowLocal.slice(11,13)>=19&&g.date===new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10))&&(lateEve.push(p.id+':eve:'+g.date),dgNew.push({place:p,key,date:g.date,best:g.best,win:g.win,d:fc.days.find(x=>x.date===g.date)||null,lim:Object.assign({},lims(),PL||{})})),key),date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
       /* v31z538: για μέρες που σου προτάθηκαν ήδη: (α) «άλλαξε η πρόγνωση» αν πέσει κάτω από τα όρια ασφαλείας ή αρκετά κάτω από τον στόχο,
          (β) υπενθύμιση το προηγούμενο βράδυ (19:00–23:59 τοπική ώρα) με τα τελευταία στοιχεία. Μία φορά η καθεμία ανά μέρα. */
-      const nowD=fc.nowLocal.slice(0,10), nowH=+fc.nowLocal.slice(11,13), tmr=new Date(Date.parse(nowD+'T12:00:00Z')+864e5).toISOString().slice(0,10);
+      const nowD=fc.nowLocal.slice(0,10), nowH=+fc.nowLocal.slice(11,13), tmr=new Date(Date.parse(nowD+'T12:00:00Z')+864e5).toISOString().slice(0,10); nightD[p.id]=[nowD,tmr];
       for(const d of fc.days){
-        if(!FISH||!notified[p.id+':'+d.date]||d.date<=nowD) continue; /* η σημερινή όχι: ο δείκτης της μετρά μόνο τις ώρες που απομένουν */
+        if(!FISH||!notified[p.id+':'+d.date]||d.date<nowD||(d.date===nowD&&!cfg.onlyNight)) continue; /* η σημερινή όχι: ο δείκτης της μετρά μόνο τις ώρες που απομένουν. m-notif-s3b: εκτός από τη νυχτερινή ειδοποίηση (μετά τα μεσάνυχτα η «αυριανή» είναι πια η σημερινή), και τότε μόνο για «πάνω από τα όρια» */
         const xk=p.id+':x:'+d.date, ek=p.id+':eve:'+d.date;
         if(!notified[xk]){
-          const bad=!d.safe?'unsafe':(d.best<thr-8?'worse':null);
+          const bad=!d.safe?'unsafe':(d.date===nowD?null:(d.best<thr-8?'worse':null));
           if(bad){ changes.push({type:'goodx',place:p,key:xk,date:d.date,best:d.best,why:bad,d}); continue; }
         }
-        if(!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} eves.push({type:'goodeve',place:p,key:ek,date:d.date,best:d.best,win:d.win,why}); }
+        if(!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} eves.push({type:'goodeve',place:p,key:ek,date:d.date,best:d.best,win:d.win,why}); dgOld.push({place:p,key:ek,date:d.date,best:d.best,win:d.win,d,lim:Object.assign({},lims(),PL||{})}); }
       }
       /* m-notif-d1: «Καλή θάλασσα». Νέα μέρα → seas (αν η ίδια μέρα φεύγει ήδη ως «Καλή μέρα για ψάρεμα», δεν στέλνεται δεύτερο μήνυμα).
          Για μέρες που ανακοινώθηκαν: «άλλαξε» αν δεν μένει πια διάστημα μέσα στα όρια, και υπενθύμιση το προηγούμενο βράδυ. */
@@ -1170,7 +1170,13 @@ async function checkPlaces(cfg,fetchFn){
   }
   /* v31z545: μέτωπο θερμοκρασίας νερού κοντά στα σημεία (πλέγμα 5×5 ανά ~11 km, μοντέλο Open-Meteo): διαφορά ≥0,8° ανάμεσα σε γειτονικά σημεία, έως ~25 km από το σημείο. Μία φορά τη μέρα ανά σημείο. */
   const fronts=[];
-  if(cfg.front&&!cfg.onlyPlans) for(const p of (cfg.places||[]).filter(x=>x.watch!==false&&x.lat!=null).slice(0,3)){
+  /* m-notif-s3b (Dinos 24/12/2026 06:00): cfg.onlyNight = ώρες ησυχίας με ανοιχτή την επιλογή «ειδοποίησέ με τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου».
+     Περνά ΜΟΝΟ το «Άλλαξε η πρόγνωση» τύπου «πάνω από τα όρια» (όχι «έπεσε ο δείκτης») για σημερινή ή αυριανή μέρα που έχει ανακοινωθεί. Όλα τα άλλα μένουν για το πρωί:
+     η κατάσταση γυρίζει όπως ήταν πριν από τον έλεγχο, ώστε τίποτα να μη σημειωθεί ως «ειπώθηκε» χωρίς να έχει σταλεί. */
+  if(cfg.onlyNight){ const ok=i=>(nightD[i.place&&i.place.id]||[]).indexOf(i.date)>=0, kc=changes.filter(i=>i.why==='unsafe'&&ok(i)), kx=seaX.filter(ok);
+    [goods,press,winds,turns,changes,eves,fronts,seas,seaX,seaEve,seaAm,seaMv,lateEve,dgNew,dgOld].forEach(a=>{ a.length=0; }); kc.forEach(i=>changes.push(i)); kx.forEach(i=>seaX.push(i));
+    Object.keys(notified).forEach(k=>{ delete notified[k]; }); Object.assign(notified,snapN); }
+  if(cfg.front&&!cfg.onlyPlans&&!cfg.onlyNight) for(const p of (cfg.places||[]).filter(x=>x.watch!==false&&x.lat!=null).slice(0,3)){
     try{
       const N=5, st=0.1, la=[], lo=[]; for(let j=0;j<N;j++) for(let i=0;i<N;i++){ la.push((+p.lat+(j-2)*st).toFixed(3)); lo.push((+p.lon+(i-2)*st).toFixed(3)); }
       const j=await fetchJson('https://marine-api.open-meteo.com/v1/marine?latitude='+la.join(',')+'&longitude='+lo.join(',')+'&current=sea_surface_temperature&cell_selection=sea',fetchFn);
@@ -1201,7 +1207,7 @@ async function checkPlaces(cfg,fetchFn){
       if(pl.date===nowD&&d.win&&!notified[ak]){ const until=d.win.s*60-nowM; if(until>=10&&until<=80) plans.push({type:'planam',key:ak,pl,d,until}); }
     }catch(e){ errs.push((pl.name||'plan')+': '+(e&&e.message||e)); }
   }
-  if(area&&!cfg.onlyPlans&&!areaDone&&(cfg.pressure!==false||cfg.turn)){
+  if(area&&!cfg.onlyPlans&&!cfg.onlyNight&&!areaDone&&(cfg.pressure!==false||cfg.turn)){
     try{ const fc=await getForecast(area.lat,area.lon,fetchFn,{days:3,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy}); okN++; await doPressure(fc,{name:area.name,lat:area.lat,lon:area.lon}); }
     catch(e){ errs.push((area.name||'area')+': '+(e&&e.message||e)); }
   }
@@ -1250,9 +1256,11 @@ async function checkPlaces(cfg,fetchFn){
   /* 1.9.58: μία ειδοποίηση ανέμου: το σημείο με τον δυνατότερο άνεμο, και τα υπόλοιπα στο πλήρες κείμενο */
   if(winds.length){ const i=winds[0], tx=wtxt(i), more=winds.length-1;
     msgs.push({kind:'wind',key:winds.map(x=>x.key).join('|').slice(0,180),place:P(i.place),t:i.we.to.t,title:'🌬 '+t('Αλλαγή ανέμου','Wind change')+' · '+i.place.name+(more?' +'+more:''),body:tx.charAt(0).toUpperCase()+tx.slice(1),full:winds.map(x=>x.place.name+': '+wtxt(x)).join('\n')}); }
-  if(goods.length){ const tx=lines.join('\n');
-    msgs.push({kind:'good',key:goods.map(i=>i.key).sort().join('|').slice(0,180),place:goods.length===1?P(goods[0].place):null,t:top[0]&&top[0].date,title:'🎣 '+(goods.length>1?t('Καλές μέρες για ψάρεμα','Good days for fishing'):t('Καλή μέρα για ψάρεμα','Good day for fishing')),
-      body:lines[0]+(lines.length>1?' · +'+(goods.length-1):'')+(top[0]&&top[0].why?'\n'+top[0].why:''),full:goods.map(i=>i.place.name+': '+dayLabel(i.date)+' · '+t('δείκτης ','score ')+i.best+' · '+pad(i.win.s)+':00–'+pad((i.win.e+1)%24)+':00'+(i.why?'\n   '+i.why:'')).join('\n')}); }
+  /* m-notif-s3b: οι μέρες που μπαίνουν στο βραδινό «Αύριο» δεν φεύγουν και εδώ (εκτός αν το βραδινό έχει ήδη σταλεί απόψε) */
+  const dgTmr=dgOld.concat(dgNew).map(x=>x.date)[0]||'', dgSent=!!(dgTmr&&notified['dg:'+dgTmr]), dgK=dgSent?[]:dgNew.map(x=>x.key), goodsM=goods.filter(i=>dgK.indexOf(i.key)<0);
+  if(goodsM.length){ const top=goodsM.slice(0,4).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:b.best-a.best), lines=top.map(i=>i.place.name+': '+dayLabel(i.date)+' · '+t('δείκτης ','score ')+i.best+' · '+pad(i.win.s)+':00–'+pad((i.win.e+1)%24)+':00'), tx=lines.join('\n');
+    msgs.push({kind:'good',key:goodsM.map(i=>i.key).sort().join('|').slice(0,180),place:goodsM.length===1?P(goodsM[0].place):null,t:top[0]&&top[0].date,title:'🎣 '+(goodsM.length>1?t('Καλές μέρες για ψάρεμα','Good days for fishing'):t('Καλή μέρα για ψάρεμα','Good day for fishing')),
+      body:lines[0]+(lines.length>1?' · +'+(goodsM.length-1):'')+(top[0]&&top[0].why?'\n'+top[0].why:''),full:goodsM.map(i=>i.place.name+': '+dayLabel(i.date)+' · '+t('δείκτης ','score ')+i.best+' · '+pad(i.win.s)+':00–'+pad((i.win.e+1)%24)+':00'+(i.why?'\n   '+i.why:'')).join('\n')}); }
   const span=w=>pad(w.s)+':00–'+pad((w.e+1)%24)+':00';
   /* m-notif-s3a (Α2): «Άλλαξε η πρόγνωση» = ΕΝΑ μήνυμα ανά έλεγχο για όλες τις τοποθεσίες, με τα ονόματά τους. Τα κλειδιά μένουν ανά τοποθεσία και μέρα,
      άρα νέα επιδείνωση σε άλλη τοποθεσία ή άλλη μέρα στέλνει νέο μήνυμα. Δεν κόβεται ποτέ. */
@@ -1263,9 +1271,32 @@ async function checkPlaces(cfg,fetchFn){
     const wv=x=>(x.d&&x.d.wx&&x.d.wx.windMax!=null)?x.d.wx.windMax:(x.d&&x.d.avgWind!=null?x.d.avgWind:-1), uns=changes.filter(x=>x.why==='unsafe'), worst=(uns.length?uns:changes).slice().sort((a,b)=>wv(b)-wv(a))[0];
     const nms=changes.map(x=>x.place.name).filter((v,k,a)=>a.indexOf(v)===k), nm=nms.slice(0,3).join(', ')+(nms.length>3?t(' και '+(nms.length-3)+' ακόμη',' and '+(nms.length-3)+' more'):'');
     msgs.push({kind:'good',key:changes.map(x=>x.key).sort().join('|').slice(0,180),place:more?null:P(c0.place),t:c0.date,title:'⚠️ '+t('Άλλαξε η πρόγνωση','Forecast changed')+(one?' · '+dayLabel(c0.date):''),body:(more?nm+': '+chTx(worst):c0.place.name+': '+chTx(c0)),full:changes.map(x=>x.place.name+', '+dayLabel(x.date)+': '+chTx(x)).join('\n')+'\n'+(more?t('Είχαν προταθεί ως καλές μέρες.','They had been suggested as good days.'):t('Είχε προταθεί ως καλή μέρα.','It had been suggested as a good day.'))}); }
-  /* m-notif-s3a (Α2): «Αύριο καλή μέρα» = ΕΝΑ μήνυμα για όλες τις τοποθεσίες (πρώτη η καλύτερη), όχι ένα ανά τοποθεσία. */
-  if(eves.length){ eves.sort((a,b)=>b.best-a.best); const e0=eves[0], more=eves.length-1, evTx=i=>t('Αύριο ','Tomorrow ')+dayLabel(i.date)+' · '+t('δείκτης ','score ')+i.best+' · '+t('καλύτερη ώρα ','best time ')+span(i.win);
-    msgs.push({kind:'good',key:eves.map(x=>x.key).sort().join('|').slice(0,180),place:more?null:P(e0.place),t:e0.date,title:'🎣 '+t('Αύριο καλή μέρα','Good day tomorrow')+' · '+e0.place.name+(more?t(' και '+more+' ακόμη',' and '+more+' more'):''),body:evTx(e0)+(e0.why?'\n'+e0.why:''),full:eves.map(i=>i.place.name+': '+evTx(i)+(i.why?'\n   '+i.why:'')).join('\n')+'\n'+t('Τελευταία πρόγνωση, απόψε.','Latest forecast, tonight.')}); }
+  /* m-notif-s3b (Dinos 24/12/2026 02:34 «ναι», 06:00 «Ναι και στα 2», 06:02 «Α»): ΕΝΑ βραδινό μήνυμα «Αύριο» για όλες τις τοποθεσίες.
+     Μέσα του: μέρες για αύριο που είχαν ανακοινωθεί (dgOld) και όσες ανακοινώνονται τώρα, μετά τις 19:00 (dgNew· αυτές δεν φεύγουν και ως «Καλή μέρα για ψάρεμα»).
+     🎣 όταν η θάλασσα μένει μέσα στα όρια· ⚠️ όταν ένα όριο περνιέται νωρίς μετά το καλό διάστημα (πριν τις 14:00 ή μέσα σε 6 ώρες από την αρχή του), με το όριο γραμμένο ακριβώς.
+     Ποτέ «ασφαλές»: «μέσα στα όριά σου». Τίτλος ως 40 χαρακτήρες, σώμα ως 110: αν δεν χωρά, φεύγει πρώτα το «και Ν ακόμη», μετά ο αριθμός του δείκτη. */
+  const DG=dgSent?[]:dgOld.concat(dgNew).filter(x=>x.win&&x.d&&x.d.hours);
+  if(DG.length){ notified['dg:'+dgTmr]=1;
+    const D8=en?['N','NE','E','SE','S','SW','W','NW']:['Β','ΒΑ','Α','ΝΑ','Ν','ΝΔ','Δ','ΒΔ'], mxk=(a,k)=>{ const v=a.map(h=>h[k]).filter(n=>typeof n==='number'); return v.length?Math.max.apply(null,v):null; };
+    const info=x=>{ const hs=x.d.hours, w=x.win, L=x.lim||{}, inW=hs.filter(h=>h.hr>=w.s&&h.hr<=w.e), dirs=inW.map(h=>h.dir).filter(n=>typeof n==='number'); let dir=null;
+      if(dirs.length){ let sx=0,sy=0; dirs.forEach(a=>{ sx+=Math.sin(a*Math.PI/180); sy+=Math.cos(a*Math.PI/180); }); dir=D8[Math.round(((Math.atan2(sx,sy)*180/Math.PI+360)%360)/45)%8]; }
+      let cut=null; for(const h of hs){ if(h.hr<=w.e) continue; const k=(typeof h.wind==='number'&&L.wind!=null&&h.wind>L.wind)?'wind':(typeof h.gust==='number'&&L.gust!=null&&h.gust>L.gust)?'gust':(typeof h.wave==='number'&&L.wave!=null&&h.wave>L.wave)?'wave':null; if(k){ cut={hr:h.hr,k,v:h[k],lim:L[k]}; break; } }
+      if(cut&&!((cut.hr<14||(cut.hr-w.s<=6&&cut.hr<=w.e+3))&&cut.hr-w.s>=3)) cut=null; /* νωρίς (πριν τις 14:00, ή ως 6 ώρες από την αρχή και ως 2 ώρες μετά το τέλος του καλού διαστήματος), και με τουλάχιστον 3 ώρες πριν */
+      const gOver=inW.some(h=>typeof h.gust==='number'&&L.gust!=null&&h.gust>L.gust);
+      return {wind:mxk(inW,'wind'),wave:mxk(inW,'wave'),gust:mxk(inW,'gust'),dir,cut,gOver}; };
+    const word=b=>b>=59?t('Πολύ καλό ψάρεμα','Very good fishing'):t('Καλό ψάρεμα','Good fishing');
+    const seaTx=I=>(I.wind!=null?(I.dir?I.dir+' ':t('άνεμος ','wind '))+UF.wind(I.wind):'')+(I.wave!=null?(I.wind!=null?', ':'')+t('κύμα ','waves ')+UF.wave(I.wave):'');
+    const cutW=c=>c.k==='wave'?t('κύμα ','waves ')+UF.wave(c.v):(c.k==='gust'?t('ριπές ','gusts '):t('άνεμος ','wind '))+UF.wind(c.v), cutL=c=>c.k==='wave'?UF.wave(c.lim):UF.lim(c.lim);
+    const bodyOf=(x,I,sc)=>I.cut?t('Από τις ','From ')+pad(I.cut.hr)+':00'+t(' ',', ')+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+'). '+word(x.best)+' '+span(x.win)+'.'
+      :word(x.best)+' '+span(x.win)+(sc?' ('+t('δείκτης ','score ')+x.best+')':'')+'. '+(I.gOver?'':t('Θάλασσα μέσα στα όριά σου: ','Sea within your limits: '))+seaTx(I)+'.';
+    /* μπροστά η καλύτερη με θάλασσα που μένει μέσα στα όρια· αν όλες έχουν όριο που περνιέται, η καλύτερη */
+    DG.forEach(x=>{ x.I=info(x); }); DG.sort((a,b)=>(a.I.cut?1:0)-(b.I.cut?1:0)||b.best-a.best);
+    const x0=DG[0], I0=x0.I, more=DG.length-1, wkd=dayLabel(x0.date).split(' ')[0];
+    const head=(I0.cut?'⚠️ ':'🎣 ')+t('Αύριο ','Tomorrow ')+wkd+' · '+x0.place.name, tail=I0.cut?' · '+(I0.cut.k==='wave'?t('Κύμα','Waves'):t('Άνεμος','Wind'))+t(' από ',' ')+pad(I0.cut.hr)+':00'+t('','+'):(more?t(' και '+more+' ακόμη',' and '+more+' more'):'');
+    let title=head+tail; if(title.replace(/\uFE0F/g,'').length>40) title=head;
+    const u1=b=>b.replace(/( Bft) \([^)]*\)/g,'$1'); let body=bodyOf(x0,I0,true); if(body.length>110) body=u1(body); if(body.length>110) body=u1(bodyOf(x0,I0,false));
+    const lineOf=x=>{ const I=info(x); return x.place.name+': '+span(x.win)+', '+t('δείκτης ','score ')+x.best+'/100. '+seaTx(I)+(I.gust!=null?', '+t('ριπές ','gusts ')+UF.wind(I.gust):'')+'. '+(I.cut?t('Από τις ','From ')+pad(I.cut.hr)+':00 '+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+').':(I.gOver?'':t('Μέσα στα όριά σου.','Within your limits.'))); };
+    msgs.push({kind:'good',key:DG.map(x=>x.key.indexOf(':eve:')>=0?x.key:x.place.id+':eve:'+x.date).sort().join('|').slice(0,180),place:more?null:P(x0.place),t:x0.date,title,body,full:t('Αύριο ','Tomorrow ')+dayLabel(x0.date)+'\n'+DG.map(lineOf).join('\n')+'\n'+t('Τελευταία πρόγνωση, απόψε.','Latest forecast, tonight.')}); }
   /* m-notif-d1: μηνύματα «Καλή θάλασσα». Ποτέ «ασφαλές»: «μέσα στα όριά σου». */
   { const dm=x=>(Math.round(x*10)/10).toFixed(1).replace('.',en?'.':','), sw=w=>pad(w.s)+':00–'+pad((w.e+1)%24)+':00';
     /* m-notif-d2b: + περίοδος κύματος (όταν το κύμα είναι από 0,3 m) και σημείωση «ίσως θολό νερό» (Ακτή / Ψαροντούφεκο) */
@@ -1287,8 +1318,11 @@ async function checkPlaces(cfg,fetchFn){
     const mt=i=>t('Άλλαξε η ώρα: τώρα ','The time changed: now ')+sw(i.win)+t(' (ήταν ',' (was ')+sw(i.was)+')'+(wx(i.win)?' · '+wx(i.win):'')+'.';
     byDate(seaMv).forEach(g=>{ const i=g[0];
       msgs.push({kind:'good',key:g.length===1?i.key+':mv:'+i.win.s:g.map(x=>x.key+':mv:'+x.win.s).sort().join('|').slice(0,180),place:g.length===1?P(i.place):null,t:i.date,title:'⚠️ '+t('Άλλαξε η πρόγνωση','Forecast changed')+' · '+dayLabel(i.date),body:i.place.name+': '+mt(i)+more(g),full:g.map(x=>x.place.name+', '+dayLabel(x.date)+': '+mt(x)).join('\n')+' '+t('Είχε προταθεί ως καλή θάλασσα. ','It had been suggested as a good sea day. ')+NOTE}); });
-    byDate(seaEve).forEach(g=>{ const i=g[0], tx=t('Αύριο ','Tomorrow ')+ln(i), one=g.length===1;
-      msgs.push({kind:'good',key:jk(g)||i.key,place:one?P(i.place):null,t:i.date,title:'🌊 '+t('Αύριο καλή θάλασσα','Good sea tomorrow')+(one?' · '+i.place.name:''),body:(one?'':i.place.name+': ')+tx+more(g)+'\n'+t('Έλεγξε ξανά την πρόγνωση πριν φύγεις.','Check the forecast again before you leave.'),full:g.map(x=>x.place.name+': '+t('Αύριο ','Tomorrow ')+ln(x)).join('\n')+'\n'+tbf(g)+t('Πρόγνωση εντός των ορίων σου, απόψε. Αλλαγές μέσα στη νύχτα (23:00–07:00) έρχονται το πρωί: έλεγξε ξανά την πρόγνωση πριν φύγεις. ','Forecast within your limits, as of tonight. Changes during the night (23:00–07:00) arrive in the morning: check the forecast again before you leave. ')+NOTE}); });
+    /* m-notif-s3b: ίδιο σχήμα με το βραδινό «Αύριο» (τίτλος ως 40, σώμα ως 110) */
+    byDate(seaEve).forEach(g=>{ const i=g[0], one=g.length===1, w=i.win, hd='🌊 '+t('Αύριο ','Tomorrow ')+dayLabel(i.date).split(' ')[0]+' · '+i.place.name, tl=one?'':t(' και '+(g.length-1)+' ακόμη',' and '+(g.length-1)+' more');
+      const sb=[w.wind!=null?t('άνεμος έως ','wind up to ')+UF.wind(w.wind):'',w.gust!=null?t('ριπές έως ','gusts up to ')+UF.wind(w.gust):'',w.wave!=null?t('κύμα έως ','waves up to ')+UF.wave(w.wave):''].filter(Boolean).join(', ');
+      let bd=t('Θάλασσα μέσα στα όριά σου ','Sea within your limits ')+sw(w)+(sb?': '+sb:'')+'.'+(i.turb?' '+t('Ίσως θολό νερό.','Water may be murky.'):''); if(bd.length>110) bd=bd.replace(/( Bft) \([^)]*\)/g,'$1');
+      msgs.push({kind:'good',key:jk(g)||i.key,place:one?P(i.place):null,t:i.date,title:(hd+tl).replace(/\uFE0F/g,'').length>40?hd:hd+tl,body:bd,full:g.map(x=>x.place.name+': '+t('Αύριο ','Tomorrow ')+ln(x)).join('\n')+'\n'+tbf(g)+t('Πρόγνωση εντός των ορίων σου, απόψε. Αλλαγές μέσα στη νύχτα (23:00–07:00) έρχονται το πρωί: έλεγξε ξανά την πρόγνωση πριν φύγεις. ','Forecast within your limits, as of tonight. Changes during the night (23:00–07:00) arrive in the morning: check the forecast again before you leave. ')+NOTE}); });
     /* m-notif-d2a (Β): «Καλή θάλασσα σήμερα» για μέρα που ανακοινώθηκε και ισχύει ακόμη */
     byDate(seaAm).forEach(g=>{ const i=g[0], al=x=>t('Σήμερα ','Today ')+sw(x.win)+(wx(x.win)?' · '+wx(x.win):'')+tbn(x), one=g.length===1;
       msgs.push({kind:'good',key:jk(g)||i.key,place:one?P(i.place):null,t:i.date,title:'🌅 '+t('Καλή θάλασσα σήμερα','Good sea today')+(one?' · '+i.place.name:''),body:(one?'':i.place.name+': ')+al(i)+more(g)+'\n'+t('Πρόγνωση εντός των ορίων σου.','Forecast within your limits.'),full:g.map(x=>x.place.name+': '+al(x)).join('\n')+'\n'+tbf(g)+t('Μέσα στα όριά σου, με την πρωινή πρόγνωση. ','Within your limits, as of this morning\'s forecast. ')+NOTE}); }); }
@@ -2242,11 +2276,14 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
         // v31z544: πλάνα εξόδου (από την εφαρμογή, μέσα στις τοποθεσίες) · στις ώρες ησυχίας ελέγχονται μόνο αυτά (π.χ. «ώρα να ξεκινήσεις» στις 05:00)
         const plans = ((r.places || []).find(p => p && Array.isArray(p.plans)) || {}).plans || [];
         const quietNow = quietOn && !onTrip && (cyH >= 23 || cyH < 7);
-        if (quietNow && !plans.length) { stats.quiet = (stats.quiet || 0) + 1; continue; }
+        /* m-notif-s3b (Dinos 24/12/2026 06:00, 06:02 «Α»): επιλογή «ειδοποίησέ με τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου» (places[].night = 'on', κλειστή από προεπιλογή).
+           Τότε οι τοποθεσίες ελέγχονται και στις ώρες ησυχίας, αλλά το checkPlaces (onlyNight) αφήνει να περάσει μόνο το «Άλλαξε η πρόγνωση: πάνω από τα όριά σου» για σήμερα / αύριο. */
+        const nightOn = quietNow && !!(r.places || []).find(p => p && p.night === 'on');
+        if (quietNow && !plans.length && !nightOn) { stats.quiet = (stats.quiet || 0) + 1; continue; }
         // v31z357: κατά την έξοδο οι ειδοποιήσεις καμπής/έναρξης ανόδου είναι πάντα ανοιχτές
         const turnOn = r.turn === true || onTrip;
         const up = await prefsOf(r.user_id, r.places);   // 1.14.87: προφίλ και όρια του χρήστη, όπως στην εφαρμογή του
-        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, s2wave: !(r.places || []).find(p => p && p.s2d === 'on'), notified: r.state || {}, area }, F);   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
+        const res = await PF.checkPlaces({ plans, onlyPlans: quietNow && !nightOn, onlyNight: nightOn, front: !!(r.places || []).find(p => p && p.front === 'on'), lang, sp: ((r.places || []).find(p => p && p.sp) || {}).sp || null, prof: up.prof, limits: up.limits || undefined, places: r.places || [], threshold: r.threshold || 75, pressure: r.pressure !== false, wind: r.wind || null, turn: turnOn, s2wave: !(r.places || []).find(p => p && p.s2d === 'on'), notified: r.state || {}, area }, F);   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού»
         log(`Πρόγνωση ${String(r.id).slice(0, 6)}: καμπή=${r.turn === true ? 'ναι' : 'όχι'}${onTrip ? ' (έξοδος: ναι)' : ''} τοποθεσίες=${(r.places || []).length} περιοχή=${res.area ? res.area.name : '-'} ok=${res.okN} καλές=${res.goodsN} πίεση=${res.pressN} καμπές=${res.turnsN} άνεμος=${res.windsN} μηνύματα=${(res.msgs || []).length}` + (res.errs && res.errs.length ? ' ΣΦΑΛΜΑΤΑ: ' + res.errs.join(' | ').slice(0, 300) : ''));
         let gone = false, sent = 0, failed = 0;
         // v31z542: εβδομαδιαία σύνοψη, Κυριακή 19:00–22:59 (ώρα Κύπρου), μία φορά: έξοδοι, ψάρια (χωρίς λαγοκέφαλους), καλύτερη μέρα, επόμενη καλή μέρα
@@ -2313,7 +2350,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
           }
           const mg = res.tmrGood, ek = mg ? 'ev:' + mg.date : null;
           /* αν ήδη φεύγει η βραδινή υπενθύμιση «Αύριο» για την ίδια τοποθεσία (από παλιότερη «καλή μέρα»), δεν στέλνεται δεύτερο μήνυμα */
-          const dup = mg && (res.msgs || []).some(m => m && m.key && String(m.key).indexOf(':eve:' + mg.date) >= 0);
+          const dup = mg && ((res.msgs || []).some(m => m && m.key && String(m.key).indexOf(':eve:' + mg.date) >= 0) || !!res.notified['dg:' + mg.date] /* m-notif-s3b: το βραδινό «Αύριο» έφυγε ήδη απόψε */);
           if ((mode === 'eve' || mode === 'both') && hh >= 19 && hh <= 22 && mg && !res.notified[ek]) {
             res.notified[ek] = 1;
             if (!dup) {
