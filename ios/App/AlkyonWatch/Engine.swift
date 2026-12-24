@@ -44,6 +44,11 @@ final class Engine: ObservableObject {
     var afterOn = false
     var afterAt: Double = 0
     var afterCid: String? = nil
+    /* fishask: η οθόνη «μετά το ψάρι» δείχνει και «▶ Έναρξη εξόδου» (askOn)· askTs = ώρα του ψαριού, askJoin = τρέχει έξοδος στο κινητό */
+    var askOn = false
+    var askTs = 0
+    var askJoin = false
+    private var askPt: (String, Int)? = nil
     private var pageAt: Double = 0
     private var spotChk: Double = 0
     private var spotSeen: [Int: Int] = [:]
@@ -418,6 +423,7 @@ final class Engine: ObservableObject {
     func toTroll() { if page != 1 { page = 1; pageAt = ms(); pageSel = 1; gpsUpdate() } }
     func trollPage() -> Bool { page == 1 && troll != nil && trip.active }
     func quickFish() {
+        askDone()
         logCatch("fish")
         if !P.linked { return }
         msgEnd(); afterOn = true; afterAt = ms()
@@ -425,7 +431,36 @@ final class Engine: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in guard let s = self, s.afterAt == my, s.afterOn else { return }; s.afterOn = false; s.bump() }
         bump()
     }
-    func afterStop() { afterOn = false }
+    func afterStop() { afterOn = false; askDone() }
+    /* ---------- fishask (Ε10.4 / Ε10.9): «Ψάρι» από το μενού χωρίς έξοδο ---------- */
+    private func askDone(_ seen: Bool = true) {
+        guard askOn else { return }
+        askOn = false
+        if seen { P.setI("askAt", nowS()) }   // «ρωτήθηκε σήμερα» μόνο αν η ερώτηση απαντήθηκε ή έμεινε στην οθόνη· όχι αν το χέρι κατέβηκε
+        if let c = afterCid { Sender.stamp(c, nil) }
+        Sender.flushBg()
+    }
+    func menuFish() {
+        askDone()   // δεύτερο «Ψάρι» πάνω στην ερώτηση: το πρώτο ψάρι ελευθερώνεται πρώτα
+        if trip.active { logCatch("fish"); return }
+        let ask = P.linked && Ask.should(nowS(), P.i("askAt") ?? 0, P.i("tripEndAt") ?? 0, Geo.tzMin())
+        logCatch("fish", hold: ask)
+        if !P.linked { return }
+        if ask { askPt = phoneTrip(); askJoin = askPt != nil }
+        msgEnd(); askOn = ask; afterOn = true; afterAt = ms()
+        let my = afterAt
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in guard let s = self, s.afterAt == my, s.afterOn else { return }; s.afterStop(); s.bump() }
+        bump()
+    }
+    /** «▶ Έναρξη εξόδου» / «▶ Μπες στην έξοδο»: μετρά μόνο μέσα στα 6″· το ψάρι παίρνει τον κωδικό της εξόδου πριν φύγει */
+    func askStart() {
+        guard askOn, afterOn, Ask.open(ms(), afterAt) else { return }
+        let cid = afterCid, ts = askTs
+        askOn = false; afterOn = false
+        P.setI("askAt", nowS())
+        tripBegin(askPt, ts, cid)
+    }
+    func askPause() { if askOn { afterOn = false; askDone(false); bump() } }   // η εφαρμογή πάει πίσω (και με το χέρι κάτω): μόνο ψάρι, και ξαναρωτάμε στο επόμενο
     private func fixItem(_ kind: String) -> JO { ["ts": nowS(), "tz": Geo.tzMin(), "k": kind, "cid": afterCid ?? ""] }
     func afterUndo() {
         afterStop(); guard afterCid != nil else { return }
@@ -508,12 +543,12 @@ final class Engine: ObservableObject {
     }
 
     /* ---------- καταγραφή ---------- */
-    func logCatch(_ kind: String) {
+    func logCatch(_ kind: String, hold: Bool = false) {
         var p = freshPos(120)   // watch-pos-f: μόνο θέση < 2′· αλλιώς χωρίς θέση (pna) — το κινητό τη συμπληρώνει ή γράφει «Άγνωστη θέση»
         let ts = nowS()
         var item: JO = ["ts": ts, "tz": Geo.tzMin(), "k": kind]
         let cid = "c\(ts)" + String(format: "%03d", si(ms().truncatingRemainder(dividingBy: 1000)))
-        item["cid"] = cid; afterCid = cid
+        item["cid"] = cid; afterCid = cid; askTs = ts
         if let p = p { item["lat"] = Geo.r5(p.0); item["lon"] = Geo.r5(p.1) } else { item["pna"] = 1; Loc.shared.once() }
         if let tr = troll, kind == "fish", trip.active {
             var o: JO = ["m": tr]
@@ -525,6 +560,7 @@ final class Engine: ObservableObject {
             item["tr"] = o
         }
         if trip.active { item["trip"] = trip.onCatch(kind) ?? ""; if kind == "fish" { catchTs.append(ts) }; tripPersist(true) }
+        else if hold && kind == "fish" { item["hold"] = ts + Ask.wait + 2 }   // fishask: στον δίσκο τώρα, αποστολή μετά την απάντηση
         Sender.add(item)
         if troll == "s" && kind == "fish" && trip.active, let lp = lurePos(p, lineNow()) { p = lp }
         if let p = p { P.put("lastc", [p.0, p.1, ts]) }
@@ -560,13 +596,16 @@ final class Engine: ObservableObject {
     }
     /** με το άνοιγμα της εφαρμογής: αν τρέχει έξοδος στο κινητό, το ρολόι γράφει στην ίδια έξοδο */
     func tryJoin() {
-        guard visible, !trip.active, P.linked, Loc.shared.allowed(), let pt = phoneTrip() else { return }
+        guard visible, !trip.active, !askOn, P.linked, Loc.shared.allowed(), let pt = phoneTrip() else { return }
         tripBegin(pt)
     }
     func tripStart() { tripBegin(phoneTrip()) }
-    private func tripBegin(_ pt: (String, Int)?) {
-        if let pt = pt { trip.join(pt.0, pt.1) } else { trip.begin() }
+    private func tripBegin(_ pt: (String, Int)?, _ at: Int = 0, _ cid: String? = nil) {
+        if let pt = pt { trip.join(pt.0, pt.1) } else { trip.begin(at) }
         catchTs = []; homeWarned = false; resumed = false
+        /* fishask: το ψάρι που περίμενε μπαίνει στην έξοδο πριν από κάθε αποστολή (μόνο αν δεν έχει ήδη φύγει) */
+        if let cid = cid, at > 0, Sender.stamp(cid, trip.tid) { trip.n = 1; catchTs = [at] }
+        if cid != nil { Sender.flushBg() }
         tripPersist(true)
         vib(.start); page = 1; pageSel = 1
         Health.shared.start()
@@ -579,6 +618,7 @@ final class Engine: ObservableObject {
         baroTick(true)   // watch-parity: ό,τι πίεση μάζεψε η έξοδος φεύγει τώρα
         troll = nil; trLeads = nil; drop = nil
         if trip.active && !trip.tid.hasPrefix("wt") { P.ud.set(trip.tid, forKey: "ptDone") }   // trip-one: να μην ξαναμπεί στην ίδια έξοδο του κινητού
+        if trip.active { P.setI("tripEndAt", nowS()) }   // fishask: 30′ μετά από έξοδο δεν ρωτάμε
         let it = trip.finish(save)
         P.put("tripSt", nil); tripSavedN = -1; tripSavedAt = 0; resumed = false
         gpsUpdate()

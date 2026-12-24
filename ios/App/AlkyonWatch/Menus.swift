@@ -29,7 +29,7 @@ struct LogMenu: View {
     var body: some View {
         List {
             Header(t: L.t("Log"), col: hx(0x3DDC97))
-            ItemV(label: L.t("Fish"), sub: L.t("SubFish"), ic: "fish", col: hx(0x3DDC97)) { pop($path); e.logCatch("fish") }
+            ItemV(label: L.t("Fish"), sub: L.t("SubFish"), ic: "fish", col: hx(0x3DDC97)) { pop($path); e.menuFish() }
             if e.trip.active && e.troll == "b" { ItemV(label: L.t("Drop"), sub: L.t("SubDrop"), ic: "down", col: hx(0xFFB020)) { go($path, .depth(false)) } }
             ItemV(label: L.t("Lost"), sub: L.t("SubLost"), ic: "x", col: hx(0xE0583A)) { pop($path); e.logCatch("miss") }
             if e.trip.active, e.lureNow != nil { ItemV(label: L.t("LureChg"), sub: e.lureNext.map { L.t("LureSubX", $0) } ?? L.t("LureNow", e.lureNow ?? ""), ic: "refresh", col: hx(0xFF8A2B)) { pop($path); e.logLure() } }   /* watch-lure */
@@ -121,7 +121,7 @@ struct NavMenu: View {
     var body: some View {
         List {
             Header(t: L.t("Target"), col: hx(0xF6B744))
-            ItemV(label: L.t("Fish"), ic: "fish", col: hx(0x3DDC97)) { pop($path); e.logCatch("fish") }
+            ItemV(label: L.t("Fish"), ic: "fish", col: hx(0x3DDC97)) { pop($path); e.menuFish() }
             ForEach(Array(e.targets().enumerated()), id: \.offset) { i, t in
                 ItemV(label: t.name, sub: e.cur.map { Geo.distTxt(Geo.dist($0.0, $0.1, t.lat, t.lon) * 1000) }, ic: t.home ? "home" : "pin", col: hx(0xF6B744)) { pop($path); e.navT = i; e.bump() }
             }

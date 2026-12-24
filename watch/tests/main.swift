@@ -74,5 +74,26 @@ check("same day: 23:50 and 00:10 local are different days", !Day.same(t0 + 11 * 
 check("day score: a new field with a default keeps the old initialiser", DayScore(s: 72, w: "16-18", tomorrow: false, b: 3, v: 0.4, has: true).why == -1)
 for k in ["NightNoScore", "TodayNoScore", "SafeNo1", "SafeNo2", "SafeNoShort"] { check("text \(k) exists in both languages", (S.en[k] ?? "").count > 3 && (S.el[k] ?? "").count > 3 && S.en[k] != S.el[k]) }
 
+// Ε10.4 / Ε10.9 (m-watch-fishask): «Έναρξη εξόδου;» στο πρώτο ψάρι της μέρας χωρίς έξοδο
+let a0 = 1798106400   // 24/12/2026 10:00 UTC = 12:00 Κύπρου
+check("ask: first fish ever, and first fish of a new day", Ask.should(a0, 0, 0, 120) && Ask.should(a0, a0 - 86400, 0, 120))
+check("ask: not again the same day", !Ask.should(a0 + 3600, a0, 0, 120) && !Ask.should(a0 + 12 * 3600, a0, 0, 120))
+check("ask: the angler's day turns at 04:00 local, not at midnight", !Ask.should(a0 + 15 * 3600, a0, 0, 120) && Ask.should(a0 + 16 * 3600, a0, 0, 120) && Ask.day(a0, 120) != Ask.day(a0, -600))
+check("ask: not within 30 min of a trip ending, yes after", !Ask.should(a0, 0, a0 - 1799, 120) && Ask.should(a0, 0, a0 - 1800, 120) && Ask.should(a0, 0, a0 + 50, 120))
+check("hold: at most 8 s (6 s question + 2 s, the fish time is in whole seconds), and a clock set back does not hold a fish for ever", Ask.held(a0 + 8, a0) && Ask.held(a0 + 1, a0) && !Ask.held(a0, a0) && !Ask.held(a0 + 9, a0) && !Ask.held(a0 + 86400, a0) && !Ask.held(0, a0))
+check("answer window: only inside 6 s of the press", Ask.open(1000, 1000) && Ask.open(6999, 1000) && !Ask.open(7000, 1000) && !Ask.open(999, 1000) && !Ask.open(5000, 0))
+let fq: [Any] = [["k": "baro", "cid": "c1"], ["k": "fish", "cid": "c2", "hold": a0 + 6, "ts": a0], ["k": "fish", "cid": "c3", "ts": a0]]
+let st1 = Ask.stamp(fq, "c2", "wt\(a0)")
+check("stamp: the waiting fish gets the trip id and is released", js(st1?[1] as? JO, "trip") == "wt\(a0)" && (st1?[1] as? JO)?["hold"] == nil && st1?.count == 3 && js(st1?[0] as? JO, "k") == "baro")
+let st2 = Ask.stamp(fq, "c2", nil)
+check("stamp: release without a trip keeps the fish trip-less", st2 != nil && (st2?[1] as? JO)?["hold"] == nil && (st2?[1] as? JO)?["trip"] == nil)
+check("stamp: a fish already sent or not waiting is never touched", Ask.stamp(fq, "c3", "x") == nil && Ask.stamp(fq, "zz", "x") == nil && Ask.stamp(fq, "c1", "x") == nil && Ask.stamp(st1 ?? [], "c2", "y") == nil)
+let tp = nowS() - 100   // όχι σταθερή ώρα: η έναρξη στο μέλλον απορρίπτεται, άρα ο έλεγχος δεν πρέπει να εξαρτάται από το πότε τρέχει
+let tk = Track(); tk.begin(tp)
+check("trip from a fish starts at the press time and never in the future", tk.start == tp && tk.tid == "wt\(tp)" && tk.n == 0)
+let tk2 = Track(); tk2.begin(nowS() + 999)
+check("trip start in the future falls back to now", tk2.start <= nowS() && Track().start == 0)
+for k in ["AskJoin", "AskElse"] { check("text \(k) exists in both languages", (S.en[k] ?? "").count > 3 && (S.el[k] ?? "").count > 3 && S.en[k] != S.el[k]) }
+
 print(fails == 0 ? "watch logic: all ok" : "watch logic: \(fails) FAILED")
 exit(fails == 0 ? 0 : 1)
