@@ -169,7 +169,7 @@ final class Engine: ObservableObject {
         }
     }
     func td() -> JO? { jo(fc, "td") }
-    func dayOver() -> Bool { guard let st = ji(td(), "st") else { return false }; return Geo.nowMin() + 30 > st + 60 }
+    func dayOver() -> Bool { Day.isOver(td(), Geo.nowMin()) }   // Μ10.12: ο ίδιος κανόνας με τα widgets (Shared.swift)
     func isNight() -> Bool {
         if !P.b("nightRed") { return false }
         let t = td(), m = Geo.nowMin(), r = ji(t, "r") ?? 360, s = ji(t, "st") ?? 1140

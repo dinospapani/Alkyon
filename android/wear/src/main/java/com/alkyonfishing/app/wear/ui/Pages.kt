@@ -36,9 +36,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alkyonfishing.app.wear.Baro
+import com.alkyonfishing.app.wear.Day
 import com.alkyonfishing.app.wear.Engine
 import com.alkyonfishing.app.wear.Geo
 import com.alkyonfishing.app.wear.L
@@ -89,9 +91,10 @@ fun Today(f: JSONObject) {
     val days = f.optJSONArray("days") ?: return
     if (days.length() == 0) { NoData(); return }
     var d = days.getJSONObject(0); var isToday = true
-    if (d.isNull("s") && days.length() > 1) { d = days.getJSONObject(1); isToday = false }
+    if (d.isNull("s") && days.length() > 1 && Day.tmr(!days.getJSONObject(1).isNull("s"), f.optJSONObject("t2"))) { d = days.getJSONObject(1); isToday = false }
     val t = if (isToday) f.optJSONObject("td") else (f.optJSONObject("t2") ?: f.optJSONObject("td"))
     val nm = Geo.nowMin(); val ch = if (isToday) nm / 60 else -1
+    val why = whyNow()
     Box(Modifier.fillMaxSize()) {
         Ring {
             val w = size.minDimension * 0.045f
@@ -119,8 +122,8 @@ fun Today(f: JSONObject) {
         Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             TripBadge()
             Title(if (isToday) L.up(L.t("TodayU")) else L.up(L.t("TmrU")) + " · " + d.optString("n"), pc(0))
-            if (!isToday && !E.dayOver()) T(L.t("TodayWind"), 11.sp, pc(1))
-            if (d.isNull("s")) T(L.t("Unsafe"), 22.sp, pc(1), bold = true)
+            if (!isToday) WhyLine(why)
+            if (d.isNull("s")) { if (isToday) WhyBig(why, 22.sp, 13.sp) else T(L.t("Unsafe"), 22.sp, pc(1), bold = true) }
             else Row(verticalAlignment = Alignment.Bottom) { T(d.optInt("s").toString(), 50.sp, pc(5)); T("/100", 12.sp, pc(6), modifier = Modifier.padding(bottom = 10.dp)) }
             val w0 = d.optString("w", "")
             if (w0.isNotEmpty()) {
@@ -162,25 +165,39 @@ fun TripPage(open: (String) -> Unit) {
     }
 }
 
+/* Μ10.12 (m-watch-honest): γιατί σήμερα δεν έχει Δείκτη. Κόκκινο μόνο όταν οι ώρες με φως που μένουν είναι όλες εκτός ορίων. */
+fun whyNow(): Int { val g = E.fc?.optLong("got", 0L) ?: 0L; return Day.why(E.td(), g == 0L || Day.same(g, nowS(), Geo.tzMin()), Geo.nowMin()) }
+@Composable
+fun WhyLine(w: Int) { when (w) { Day.OVER -> T(L.t("TodayWind"), 11.sp, pc(1)); Day.NIGHT -> T(L.t("NightNoScore"), 11.sp, pc(6)); Day.NONE -> T(L.t("TodayNoScore"), 11.sp, pc(6)) } }
+@Composable
+fun WhyBig(w: Int, big: TextUnit, small: TextUnit) { when (w) {
+    Day.OVER -> T(L.t("Unsafe"), big, pc(1), bold = true)
+    Day.NIGHT -> T(L.t("NightNoScore"), small, pc(6), bold = true)
+    Day.NONE -> T(L.t("TodayNoScore"), small, pc(6), bold = true)
+    else -> T("–", big, pc(6))
+} }
+
 @Composable
 fun TripIdle() {
     E.ver
     val f = E.fc
     var qD: JSONObject? = null; var tmr = false
-    f?.optJSONArray("days")?.let { a -> if (a.length() > 0) { qD = a.getJSONObject(0); if (qD!!.isNull("s") && a.length() > 1) { qD = a.getJSONObject(1); tmr = true } } }
+    f?.optJSONArray("days")?.let { a -> if (a.length() > 0) { qD = a.getJSONObject(0); if (qD!!.isNull("s") && a.length() > 1 && Day.tmr(!a.getJSONObject(1).isNull("s"), f.optJSONObject("t2"))) { qD = a.getJSONObject(1); tmr = true } } }
     val sc = qD?.let { if (it.isNull("s")) null else it.optInt("s") }
     Box(Modifier.fillMaxSize()) {
         Ring { val w = size.minDimension * 0.045f; arc(0f, 360f, pc(8), w); if (sc != null) arc(0f, 3.6f * sc, scoreCol(sc), w, cap = StrokeCap.Round) }
         Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Title(L.up(L.t("TripPageU")), pc(13))
             qD?.let { d -> T((if (tmr) d.optString("n") else L.t("TodayC")) + (d.optString("w", "").let { if (it.isNotEmpty()) " · $it" else "" }), 12.sp, if (sc != null) scoreCol(sc) else pc(6)) }
-            if (qD != null && sc == null) T(L.t("Unsafe"), 18.sp, pc(1), bold = true)
+            if (qD != null && sc == null) { if (tmr) T(L.t("Unsafe"), 18.sp, pc(1), bold = true) else WhyBig(whyNow(), 18.sp, 12.sp) }
             else if (sc != null) Row(verticalAlignment = Alignment.Bottom) { T("$sc", 34.sp, pc(5)); T("/100", 11.sp, pc(6), modifier = Modifier.padding(bottom = 6.dp)) }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(2.dp))
             Box(Modifier.background(hx(0xFF6B5A), RoundedCornerShape(50)).clickable { E.tripStart() }.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 T("▶ " + L.t("TripStart"), 14.sp, Color.Black, bold = true)
             }
-            Spacer(Modifier.height(6.dp))
+            /* Μ10.14: έξοδος που ξεκινά από το ρολόι δεν έχει ειδοποίηση επαφής ασφαλείας· το λέμε πριν από την έναρξη */
+            /* όχι όταν τρέχει έξοδος από το κινητό: τότε το ▶ μπαίνει σε εκείνη, που έχει ειδοποίηση */
+            if (E.phoneTrip() == null) { T(L.t("SafeNo1"), 10.sp, hx(0xF6B744)); T(L.t("SafeNo2"), 10.sp, hx(0xF6B744)) } else Spacer(Modifier.height(6.dp))
             val now = f?.optJSONObject("now"); val sq = f?.optJSONObject("sq")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (now != null && !now.isNull("p")) {
@@ -239,7 +256,9 @@ fun TripLive() {
                 Stat("fish", "${E.trip.n}", pc(2)); Stat("path", L.f1(E.trip.km) + " km")
                 Stat("speed", E.trip.spd?.let { L.f1(it) + " kn" } ?: "-")
             }
-            if (E.catchTs.isNotEmpty()) T(L.t("LastAgo", (nowS() - E.catchTs.last()) / 60), 11.sp, pc(6))
+            /* Μ10.14 (Dinos 24/12 08:41 «Μόνιμη»): σε έξοδο που ξεκίνησε από το ρολόι η γραμμή μένει σε όλη την έξοδο, στη θέση του «τελευταίο ψάρι» */
+            if (E.trip.tid.startsWith("wt")) T(L.t("SafeNoShort"), 10.sp, hx(0xF6B744))
+            else if (E.catchTs.isNotEmpty()) T(L.t("LastAgo", (nowS() - E.catchTs.last()) / 60), 11.sp, pc(6))
             Spacer(Modifier.height(4.dp))
             FishBtn(40.dp)
         }

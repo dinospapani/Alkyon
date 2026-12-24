@@ -131,7 +131,7 @@ struct TodayV: View {
     var body: some View {
         let days = (ja(e.fc, "days") as? [JO]) ?? []
         if days.isEmpty { NoData() } else {
-            let tmr = ji(days[0], "s") == nil && days.count > 1
+            let tmr = ji(days[0], "s") == nil && days.count > 1 && Day.tmr(ji(days[1], "s") != nil, jo(e.fc, "t2"))
             let d = tmr ? days[1] : days[0]
             let t = tmr ? (jo(e.fc, "t2") ?? e.td()) : e.td()
             let nm = Geo.nowMin(), ch = tmr ? -1 : nm / 60
@@ -140,9 +140,10 @@ struct TodayV: View {
                 VStack(spacing: 2) {
                     TripBadge()
                     TitleV(t: tmr ? L.up(L.t("TmrU")) + " · " + js(d, "n") : L.up(L.t("TodayU")), dot: pc(0))
-                    if tmr && !e.dayOver() { Tx(L.t("TodayWind"), 10, pc(1)) }
+                    if tmr { WhyLine(w: whyNow()) }
                     if let s = ji(d, "s") { HStack(alignment: .lastTextBaseline, spacing: 1) { Tx("\(s)", 44, pc(5)); Tx("/100", 11, pc(6)) } }
-                    else { Tx(L.t("Unsafe"), 20, pc(1), b: true) }
+                    else if tmr { Tx(L.t("Unsafe"), 20, pc(1), b: true) }
+                    else { WhyBig(w: whyNow(), big: 20, small: 12) }
                     let w0 = js(d, "w")
                     if !w0.isEmpty { bestChip(w0, t, tmr, nm) }
                     HStack(spacing: 12) {
@@ -193,11 +194,27 @@ struct TripV: View {
     }
 }
 
+/* Μ10.12 (m-watch-honest): γιατί σήμερα δεν έχει Δείκτη. Κόκκινο μόνο όταν οι ώρες με φως που μένουν είναι όλες εκτός ορίων. */
+func whyNow() -> Int { let e = Engine.shared, g = ji(e.fc, "got") ?? 0; return Day.why(e.td(), g == 0 || Day.same(g, nowS(), Geo.tzMin()), Geo.nowMin()) }
+struct WhyLine: View { var w: Int
+    var body: some View {
+        if w == Day.over { Tx(L.t("TodayWind"), 10, pc(1)) }
+        else if w == Day.night { Tx(L.t("NightNoScore"), 10, pc(6)) }
+        else if w == Day.none { Tx(L.t("TodayNoScore"), 10, pc(6)) }
+    } }
+struct WhyBig: View { var w: Int; var big: CGFloat; var small: CGFloat
+    var body: some View {
+        if w == Day.over { Tx(L.t("Unsafe"), big, pc(1), b: true) }
+        else if w == Day.night { Tx(L.t("NightNoScore"), small, pc(6), b: true) }
+        else if w == Day.none { Tx(L.t("TodayNoScore"), small, pc(6), b: true) }
+        else { Tx("–", big, pc(6)) }
+    } }
+
 struct TripIdle: View {
     @ObservedObject var e = Engine.shared
     var body: some View {
         let days = (ja(e.fc, "days") as? [JO]) ?? []
-        let tmr = !days.isEmpty && ji(days[0], "s") == nil && days.count > 1
+        let tmr = !days.isEmpty && ji(days[0], "s") == nil && days.count > 1 && Day.tmr(ji(days[1], "s") != nil, jo(e.fc, "t2"))
         let d: JO? = days.isEmpty ? nil : (tmr ? days[1] : days[0])
         let sc = ji(d, "s")
         ZStack {
@@ -205,9 +222,12 @@ struct TripIdle: View {
             VStack(spacing: 3) {
                 TitleV(t: L.up(L.t("TripPageU")), dot: pc(13))
                 if let d = d { Tx((tmr ? js(d, "n") : L.t("TodayC")) + (js(d, "w").isEmpty ? "" : " · " + js(d, "w")), 11, sc.map { scoreCol($0) } ?? pc(6)) }
-                if d != nil && sc == nil { Tx(L.t("Unsafe"), 16, pc(1), b: true) }
+                if d != nil && sc == nil { if tmr { Tx(L.t("Unsafe"), 16, pc(1), b: true) } else { WhyBig(w: whyNow(), big: 16, small: 11) } }
                 else if let sc = sc { HStack(alignment: .lastTextBaseline, spacing: 1) { Tx("\(sc)", 30, pc(5)); Tx("/100", 10, pc(6)) } }
                 Button { e.tripStart() } label: { Tx("▶ " + L.t("TripStart"), 13, .black, b: true).padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(hx(0xFF6B5A))) }.buttonStyle(.plain)
+                /* Μ10.14: έξοδος που ξεκινά από το ρολόι δεν έχει ειδοποίηση επαφής ασφαλείας· το λέμε πριν από την έναρξη */
+                /* όχι όταν τρέχει έξοδος από το κινητό: τότε το ▶ μπαίνει σε εκείνη, που έχει ειδοποίηση */
+                if e.phoneTrip() == nil { VStack(spacing: 0) { Tx(L.t("SafeNo1"), 9, hx(0xF6B744)); Tx(L.t("SafeNo2"), 9, hx(0xF6B744)) } }
                 let now = jo(e.fc, "now"), sq = jo(e.fc, "sq")
                 HStack(spacing: 10) {
                     if let p = jd(now, "p") {
@@ -319,7 +339,9 @@ struct TripLive: View {
                 Tx(Geo.hms(e.trip.secs()), 34, pc(5))
                 TimeLine()
                 HStack(spacing: 10) { StatV(ic: "fish", v: "\(e.trip.n)", col: pc(2)); StatV(ic: "path", v: L.f1(e.trip.km) + " km"); StatV(ic: "speed", v: e.trip.spd.map { L.f1($0) + " kn" } ?? "-") }
-                if let l = e.catchTs.last { Tx(L.t("LastAgo", (nowS() - l) / 60), 10, pc(6)) }
+                /* Μ10.14 (Dinos 24/12 08:41 «Μόνιμη»): σε έξοδο που ξεκίνησε από το ρολόι η γραμμή μένει σε όλη την έξοδο, στη θέση του «τελευταίο ψάρι» */
+                if e.trip.tid.hasPrefix("wt") { Tx(L.t("SafeNoShort"), 10, hx(0xF6B744)) }
+                else if let l = e.catchTs.last { Tx(L.t("LastAgo", (nowS() - l) / 60), 10, pc(6)) }
                 FishBtn(d: 34)
             }.padding(.horizontal, 14)
         }
