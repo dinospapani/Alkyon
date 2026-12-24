@@ -582,9 +582,11 @@ function b2u(bl){ return new Promise(function(res){ var r=new FileReader(); r.on
 /* 21/11/2026: το «alkyon-safe» κρατά ΚΑΙ την επαφή ασφαλείας ΚΑΙ την τρέχουσα έξοδο (active, id, κλειδί παλμού, ώρα επιστροφής…).
    Η επαναφορά αντιγράφου έγραφε όλο το αντικείμενο από πάνω: χανόταν η έξοδος που έτρεχε, ή ξαναζωντάνευε μια παλιά έξοδος του αντιγράφου.
    Τώρα επανέρχονται ΜΟΝΟ τα στοιχεία της επαφής (όσα γράφει η οθόνη «Επαφή ασφαλείας» στο trip.js)· η κατάσταση της εξόδου μένει όπως είναι. */
-var SAFE_KEEP=['name','phone','email','tgCode','tgLinked','tgName','selfCode','selfLinked'];
-function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.get('alkyon-safe',null)||{}, out=Object.assign({},cur), ch=false;
-  SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch) ls.set('alkyon-safe',out); return ch; }
+var SAFE_KEEP=['name','phone','email','tgCode','selfCode'];   /* m-safety-contact-app: οι ενδείξεις «συνδεδεμένο Telegram» έρχονται μόνο από τον server, όχι από αντίγραφο */
+/* m-safety-contact-app (24/12/2026): η επαφή ανήκει στον λογαριασμό. Αν το κινητό έχει ήδη την επαφή του λογαριασμού, το αντίγραφο δεν τη γράφει από πάνω.
+   Αλλιώς μπαίνει ΧΩΡΙΣ σημάδι λογαριασμού (cuid) και χωρίς τις ενδείξεις Telegram: στο επόμενο διάβασμα το trip.js ρωτά «Να γίνει επαφή του λογαριασμού σου;». */
+function safeMerge(bk){ if(!bk||typeof bk!=='object') return false; var cur=ls.get('alkyon-safe',null)||{}, out=Object.assign({},cur), ch=false; if(cur.cuid&&(cur.name||cur.phone||cur.email||cur.tgLinked||cur.cpend)) return false;
+  SAFE_KEEP.forEach(function(f){ if(bk[f]!==undefined&&bk[f]!==null&&bk[f]!==''){ out[f]=bk[f]; ch=true; } }); if(ch){ ['cuid','crev','cAt','cpend','cleg','tgLinked','tgName','selfLinked'].forEach(function(f){ delete out[f]; }); ls.set('alkyon-safe',out); } return ch; }
 B.backupSafeMerge=safeMerge;
 var SETK=['alkyon-plan-scen','alkyon-lure-bags','alkyon-boat','alkyon-smart','alkyon-maint','alkyon-limits','alkyon-v4-plans','alkyon-v4-goals','alkyon-places','alkyon-notify','alkyon-safe','alkyon-units','alkyon-fprof','alkyon-lang','alkyon-v4-autostart','alkyon-v4-night','alkyon-mapwx-items','alkyon-gear','alkyon-mybaits','alkyon-customtech','alkyon-mine-no','alkyon-tk-shop','alkyon-tk-units','alkyon-tk-units-set']; /* m-tk-fix 10: + λίστα αγορών και μονάδες εξοπλισμού (ΟΧΙ στο SETS του store.js: εκεί γράφονται όλα μαζί) · nc262: δικά σου δολώματα/τεχνικές στο αντίγραφο · m-plan-b: σενάρια σχεδίου (alkyon-plan-scen) */
 function settingsOf(){ var o={}; SETK.forEach(function(k){ var v=ls.get(k,undefined); if(v!==undefined&&v!==null) o[k]=v; });

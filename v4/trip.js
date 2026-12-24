@@ -6,7 +6,7 @@
 'use strict';
 var B=window.AK, h=B.h, T=B.T, EN=B.EN, ls=B.ls;
 var KEY='alkyon-safe', BOT='AlkyonMaydayBot';
-var startVsl=null, startCtx=null, startNoChan=false; /* m-safety-1 #1: η έξοδος ξεκίνησε με ρητό «Συνέχεια χωρίς αυτόματη ειδοποίηση» (επαφή χωρίς Telegram / email) */ /* β1: startCtx = {w,h,p} από τη ζώνη «Πού · Πώς · Από πού» της Έναρξης (null = παλιά σειρά τύπων) */
+var startVsl=null, startCtx=null, startNoChan=false, startO2=null, quietEnd=false; /* m-safety-1 #1: η έξοδος ξεκίνησε με ρητό «Συνέχεια χωρίς αυτόματη ειδοποίηση» (επαφή χωρίς Telegram / email) */ /* β1: startCtx = {w,h,p} από τη ζώνη «Πού · Πώς · Από πού» της Έναρξης (null = παλιά σειρά τύπων) */
  /* m-fishctx-start α: το σκάφος που διάλεξες στην Έναρξη (null = το ★) */
 function load(){ return ls.get(KEY,null)||{}; }
 function save(s){ ls.set(KEY,s); B.emit('trip'); }
@@ -19,14 +19,17 @@ function toMs(hhmm){ var p=hhmm.split(':'), d=new Date(); d.setHours(+p[0],+p[1]
 function mapLink(p){ return p&&p.lat!=null?'https://maps.google.com/?q='+p.lat.toFixed(5)+','+p.lon.toFixed(5):''; }
 var batt=null; try{ if(navigator.getBattery) navigator.getBattery().then(function(b){ batt=b; }).catch(function(){}); }catch(e){}
 function battPct(){ return batt&&typeof batt.level==='number'?Math.round(batt.level*100):null; }
-function hasContact(d){ return !!(d.phone||d.email||d.tgLinked); }
+function hasContact(d){ d=cView(d); return !!(d.phone||d.email||d.tgLinked); }   /* m-safety-contact-app: με ό,τι ξέρει ο server (cView), όχι με αλλαγή που περιμένει */
 /* m-safety-ui (17/12/2026): «θα ειδοποιηθεί» μόνο με κανάλι που στέλνει ο server (Telegram συνδεδεμένο ή email) και λογαριασμό· το τηλέφωνο μόνο δεν φτάνει (όχι SMS ακόμα) */
-function chanOk(d){ return !!(d&&(d.email||d.tgLinked)); }
-function contactLine(d){ var logged=!!Cl(), nm=(d&&d.name)||T('η επαφή σου','your contact');
-  if(!logged) return {ok:false,t:T('✗ Χωρίς λογαριασμό: μόνο υπενθύμιση στο κινητό','✗ No account: phone reminder only')};
-  if(!hasContact(d)) return {ok:false,t:T('✗ Χωρίς επαφή: μόνο υπενθύμιση στο κινητό · Ρύθμιση ›','✗ No contact: phone reminder only · Set up ›')};
+function chanOk(d){ d=cView(d); return !!(d&&d.cleg!=='ask'&&(d.email||d.tgLinked)); }
+function contactLine(d){ var logged=!!Cl(), v=cView(d), st=logged?cStat(d):null;
+  if(!logged) return {ok:false,t:T('✗ Χωρίς λογαριασμό: μόνο υπενθύμιση στο κινητό · Ρύθμιση ›','✗ No account: phone reminder only · Set up ›')};
+  if(d&&d.cleg==='ask') return {ok:false,t:T('✗ Η επαφή είναι μόνο σε αυτό το κινητό: δεν ειδοποιείται αυτόματα · Ρύθμιση ›','✗ Your contact is only on this phone: not alerted automatically · Set up ›')};
+  /* κριτές (ChatGPT P1, agent κώδικα): επαφή παλιάς έκδοσης που ο λογαριασμός δεν έχει επιβεβαιώσει ακόμη (χωρίς σήμα μετά την ενημέρωση, ή μόλις ήρθε από αντίγραφο) δεν παίρνει ✓ */
+  if(d&&!d.cuid&&cRaw(d)) return {ok:false,unk:true,t:T('Η επαφή σου δεν ελέγχθηκε ακόμη στον λογαριασμό (χωρίς σήμα)','Your contact has not been checked on your account yet (no signal)')};
+  if(!hasContact(d)) return st&&(st.k==='unk'||st.k==='chk')?{ok:false,unk:true,t:st.t}:{ok:false,t:T('✗ Χωρίς επαφή: μόνο υπενθύμιση στο κινητό · Ρύθμιση ›','✗ No contact: phone reminder only · Set up ›')};
   if(!chanOk(d)) return {ok:false,t:T('✗ Η επαφή δεν έχει Telegram ή email: δεν ειδοποιείται αυτόματα · Ρύθμιση ›','✗ Your contact has no Telegram or email: not alerted automatically · Set up ›')};
-  return {ok:true,t:T('✓ Ειδοποίηση ενεργή: ','✓ Alert on: ')+(d.name?d.name:T('η επαφή σου','your contact'))+T(' παίρνει μήνυμα (Telegram/email) αν δεν γυρίσεις έως 15′ μετά την ώρα σου',' gets a message (Telegram/email) if you are not back within 15′ of your time')}; }
+  return {ok:true,t:T('✓ Ειδοποίηση ενεργή: ','✓ Alert on: ')+(v.name?v.name:T('η επαφή σου','your contact'))+T(' παίρνει μήνυμα (Telegram/email) αν δεν γυρίσεις έως 15′ μετά την ώρα σου',' gets a message (Telegram/email) if you are not back within 15′ of your time')}; }
 B.tripContactLine=function(){ return contactLine(load()); };
 /* m-safety-ui: μία μορφή ώρας για την επιστροφή, πάντα 24ωρη, με «Σήμερα / Αύριο» (π.χ. «Αύριο · 00:57») */
 function dueTxt(ms){ var d=new Date(ms), n=new Date(), d0=new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime(), dd=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()-d0)/864e5);
@@ -41,13 +44,154 @@ function getPos(){ return new Promise(function(res,rej){ if(fixP&&Date.now()-fix
 
 /* ---------- server (ίδιο με την κλασική) ---------- */
 var extOK=true, srv='';
-function pushContact(){ var cl=Cl(); if(!cl) return Promise.resolve();
-  var d=load(), body={email:(d.email||'').trim()||null,updated_at:new Date().toISOString()}; if(d.tgCode) body.tg_code=d.tgCode;
-  var full=Object.assign({},body); if(d.selfCode) full.self_code=d.selfCode; var H={Prefer:'resolution=merge-duplicates,return=minimal'};
-  return cl.rest('safety_contacts',{method:'POST',headers:H,body:JSON.stringify(full)}).catch(function(){ return cl.rest('safety_contacts',{method:'POST',headers:H,body:JSON.stringify(body)}).catch(function(){}); }); }
-function pollTg(){ var cl=Cl(); if(!cl) return Promise.resolve();
-  return cl.rest('safety_contacts?select=tg_chat_id,tg_name,self_chat_id').then(function(r){ return r.json(); }).catch(function(){ return cl.rest('safety_contacts?select=tg_chat_id,tg_name').then(function(r){ return r.json(); }).catch(function(){ return null; }); })
-    .then(function(j){ if(!j) return; var c=j[0], d=load(); d.tgLinked=!!(c&&c.tg_chat_id); d.tgName=c&&c.tg_name||''; d.selfLinked=!!(c&&c.self_chat_id); save(d); }); }
+/* ---------- επαφή ανά λογαριασμό (m-safety-contact-app, 24/12/2026 · brief claude/alkyon-m-safety-contact-brief-2026-12-24.md §2Γ, §6α) ----------
+   Η επαφή ανήκει στον λογαριασμό και ο server είναι η αλήθεια. Στο «alkyon-safe» τα πεδία της επαφής παίρνουν cuid (ποιου λογαριασμού είναι), crev (αριθμός αλλαγής
+   του server), cAt (πότε την επιβεβαίωσε ο server) και cpend (αλλαγή που περιμένει αποστολή: {uid, rev0, p:{νέες τιμές}, b:{τιμές που ήξερε ο server}}).
+   Η ενεργή έξοδος στο ίδιο κλειδί δεν αγγίζεται. Διάβασμα: pullContact (login, άνοιγμα εφαρμογής / Έναρξης / κάρτας). Εγγραφή: ΜΟΝΟ rpc/safety_contact_set,
+   μόνο τα πεδία που άλλαξαν, πάντα μετά από διάβασμα. Η Έναρξη δεν γράφει ποτέ επαφή. */
+/*@@CONTACT*/
+var CSRV={name:'name',phone:'phone',email:'email',tgCode:'tg_code',selfCode:'self_code'}, CLOC=['name','phone','email','tgCode','tgLinked','tgName','selfCode','selfLinked','cuid','crev','cAt','cpend','cleg'];
+var cOld=false, cSeen={uid:'',ok:false,t:0}, cBusy=null, cAsk=false, cLegAsked=false, CFRESH=600000;
+function cUid(){ var cl=Cl(), s=cl&&cl.session(); return s&&s.uid?String(s.uid):''; }
+function cMiss(e){ return /PGRST20[24]|42703|42883/.test(String(e&&e.message||e)); }
+/* τι ξέρει ο server: όσο μια αλλαγή περιμένει, οι αποφάσεις («θα ειδοποιηθεί;») γίνονται με τις τιμές που είχε επιβεβαιώσει ο server, όχι με τις νέες */
+function cView(d){ var pe=d&&d.cpend; if(!pe||!pe.b) return d||{}; var o=Object.assign({},d); Object.keys(pe.b).forEach(function(k){ o[k]=pe.b[k]; }); return o; }
+function cRaw(d){ return !!(d&&(d.phone||d.email||d.tgLinked)); }
+function cHas(c){ return !!(c&&(c.email||c.name||c.phone||c.tg_chat_id)); }
+function dmhm(ms){ var x=new Date(ms); return x.getDate()+'/'+(x.getMonth()+1)+' '+hm(ms); }
+function cGet(cl){ return (cOld?Promise.reject(new Error('42703')):cl.rest('safety_contacts?select=email,name,phone,rev,tg_code,self_code,tg_chat_id,tg_name,self_chat_id'))
+    .catch(function(e){ if(!cMiss(e)) throw e; cOld=true; return cl.rest('safety_contacts?select=email,tg_code,self_code,tg_chat_id,tg_name,self_chat_id'); })
+    .then(function(r){ return r.json(); }).then(function(j){ if(!Array.isArray(j)) throw new Error('bad answer'); return j[0]||null; }); }
+function cPut(c,uid){ var d=load(); d.email=c&&c.email||''; if(!cOld){ d.name=c&&c.name||''; d.phone=c&&c.phone||''; } d.tgCode=c&&c.tg_code||''; d.selfCode=c&&c.self_code||'';
+  d.tgLinked=!!(c&&c.tg_chat_id); d.tgName=c&&c.tg_name||''; d.selfLinked=!!(c&&c.self_chat_id); d.cuid=uid; d.crev=c?+c.rev||0:0; d.cAt=Date.now(); delete d.cleg; save(d); return d; }
+function cClear(){ var d=load(); CLOC.forEach(function(k){ delete d[k]; }); save(d); cSeen={uid:'',ok:false,t:0}; cLegAsked=false; }
+/* άλλος λογαριασμός στο ίδιο κινητό: η επαφή του προηγούμενου φεύγει αμέσως, πριν απαντήσει ο server. ΟΧΙ όταν απλώς έληξε η σύνδεση (τότε δεν υπάρχει uid). */
+function cGuard(){ var uid=cUid(), d=load(); if(uid&&d.cuid&&d.cuid!==uid){ cClear(); return true; } return false; }
+function cStat(d){ var uid=cUid(); if(!uid) return null; d=d||{}; var v=cView(d), nm=v.name||T('Η επαφή σου','Your contact'), tried=cSeen.uid===uid, fresh=tried&&cSeen.ok&&navigator.onLine!==false&&Date.now()-cSeen.t<CFRESH, ch=[], pv=cView(d);   /* ✓ μόνο με απάντηση του server των τελευταίων 10′ (κριτές: ένα παλιό διάβασμα δεν είναι επιβεβαίωση) */
+  if(d.cpend&&d.cpend.uid===uid) return {k:'pend',t:(pv.email||pv.tgLinked)?T('Εκκρεμεί αλλαγή · οι ειδοποιήσεις πηγαίνουν ακόμη στην προηγούμενη επαφή','Change pending · alerts still go to the previous contact'):T('Δεν στάλθηκε ακόμη · ώσπου να βρεις σήμα, κανείς δεν ειδοποιείται','Not sent yet · until you have signal, nobody is alerted')};
+  if(d.cleg==='ask') return {k:'leg',t:T('Μόνο σε αυτό το κινητό · δεν είναι ακόμη επαφή του λογαριασμού σου','Only on this phone · not your account’s contact yet')};
+  if(!cRaw(v)&&!v.name) return fresh?{k:'none',t:''}:(tried||navigator.onLine===false)?{k:'unk',t:T('Χωρίς σήμα: δεν έλεγξα την επαφή σου','No signal: I could not check your contact')}:{k:'chk',t:T('Έλεγχος επαφής…','Checking your contact…')};
+  if(v.email) ch.push('email'); if(v.tgLinked) ch.push('Telegram');
+  if(fresh) return {k:'ok',t:nm+' · '+(ch.length?ch.map(function(x){ return x+' ✓'; }).join(' · '):T('χωρίς Telegram ή email','no Telegram or email'))};
+  if(!tried&&navigator.onLine!==false) return {k:'chk',t:nm+' · '+T('έλεγχος…','checking…')};
+  return {k:'old',t:nm+' · '+(d.cAt&&d.cuid===uid?T('όπως ήταν ','as of ')+dmhm(d.cAt):T('όπως είναι στο κινητό','as saved on this phone'))+' · '+T('χωρίς σήμα, δεν ελέγχθηκε','no signal, not checked')}; }
+/* διάβασμα από τον server. Η απάντηση γράφεται μόνο αν η συνεδρία είναι ακόμη του ίδιου λογαριασμού και δεν περιμένει αλλαγή (τότε πρώτα φεύγει η αλλαγή). */
+function pullContact(){ var cl=Cl(); if(!cl) return Promise.resolve(null); var uid=cUid(); if(cBusy&&cBusy.uid===uid) return cBusy.p; cGuard();
+  var me={uid:uid,p:null}, free=function(){ if(cBusy===me) cBusy=null; }; cBusy=me;
+  me.p=Promise.race([cGet(cl),new Promise(function(_,rej){ setTimeout(function(){ rej(new Error('timeout')); },12000); })]).then(function(c){ free(); if(cUid()!==uid) return null; cSeen={uid:uid,ok:true,t:Date.now()};
+      var d=load(); if(d.cuid&&d.cuid!==uid){ cClear(); d=load(); }
+      if(d.cpend){ if(d.cpend.uid===uid) return cSend(c,uid).then(function(){ return c; }); delete d.cpend; save(d); }
+      if(!d.cuid&&cRaw(d)) return cLegacy(d,c,uid);
+      cPut(c,uid); return c; },
+    function(){ free(); if(cUid()===uid){ cSeen={uid:uid,ok:false,t:Date.now()}; B.emit('trip'); } return null; });
+  return me.p; }
+function cDrop(c,uid){ var q=load(); delete q.cpend; save(q); cPut(c,uid); }
+/* αποστολή της αλλαγής που περιμένει. c = η επαφή όπως μόλις διαβάστηκε. Απάντηση: {st:'ok'|'pend'|'fail'|'clash', why} */
+function cSend(c,uid,again){ var cl=Cl(), d=load(), pe=d.cpend; if(!cl||!pe||pe.uid!==uid||cUid()!==uid) return Promise.resolve({st:'pend'});
+  var p={}, clash=false, sv=function(k){ return String(c&&c[CSRV[k]]||''); };
+  Object.keys(pe.p).forEach(function(k){ p[CSRV[k]]=pe.p[k]||null; if(sv(k)!==String(pe.b[k]||'')&&sv(k)!==String(pe.p[k]||'')) clash=true; });
+  /* στο μεταξύ το ίδιο πεδίο άλλαξε από άλλη συσκευή → δεν γράφω από πάνω, ρωτώ ποια κρατάς */
+  if(clash&&!pe.force){ cClash(c,uid); return Promise.resolve({st:'clash'}); }
+  if(cOld) return cSendOld(uid);
+  return cl.rest('rpc/safety_contact_set',{method:'POST',body:JSON.stringify({p:p,p_rev:c?+c.rev||0:0})}).then(function(r){ return r.json(); }).then(function(j){
+    if(cUid()!==uid) return {st:'pend'};
+    if(j&&j.ok){ var q0=load(), np=q0.cpend;   /* ChatGPT P0: αν στο μεταξύ έγινε ΝΕΑ αλλαγή, η απάντηση της παλιάς δεν τη σβήνει: γίνεται βάση της και φεύγει η νέα */
+      if(np&&np.uid===uid&&np.t!==pe.t){ Object.keys(pe.p).forEach(function(k){ if(k in np.p){ np.b[k]=pe.p[k]||''; if(String(np.p[k]||'')===String(np.b[k])){ delete np.p[k]; delete np.b[k]; } } }); q0.crev=+(j.contact&&j.contact.rev)||0; if(Object.keys(np.p).length) q0.cpend=np; else delete q0.cpend; save(q0); return q0.cpend?cFlush():{st:'ok'}; }
+      cDrop(j.contact||null,uid); return {st:'ok'}; }
+    var why=j&&j.why||'bad';
+    if(why==='rev'&&!again) return cGet(cl).then(function(c2){ return cSend(c2,uid,true); });
+    cDrop(j&&j.contact||c,uid);
+    B.toast(why==='open_trip'?T('Δεν σβήστηκε: έχεις έξοδο σε εξέλιξη και αυτός είναι ο μόνος τρόπος να ειδοποιηθεί η επαφή σου. Τέλειωσε πρώτα την έξοδο.','Not removed: you have a trip in progress and this is the only way your contact can be alerted. End the trip first.')
+      :why==='rev'?T('Η επαφή άλλαξε από άλλη συσκευή. Δες τη νέα και δοκίμασε ξανά.','Your contact was changed on another device. Check it and try again.')
+      :T('Δεν αποθηκεύτηκε: έλεγξε όνομα, τηλέφωνο και email.','Not saved: check the name, phone and email.'),9000);
+    return {st:'fail',why:why}; },
+  function(e){ if(cMiss(e)){ cOld=true; return cSendOld(uid); } if(cUid()===uid){ cSeen={uid:uid,ok:false,t:Date.now()}; B.emit('trip'); } return {st:'pend'}; }).catch(function(){ return {st:'pend'}; }); }
+/* βάση χωρίς τη συνάρτηση (πριν από το sql/2026-12-24-safety-contact.sql): άμεση εγγραφή όπως παλιά, αλλά ΠΟΤΕ κενό πεδίο και ποτέ από την Έναρξη */
+function cSendOld(uid){ var cl=Cl(), d=load(), pe=d.cpend, body={updated_at:new Date().toISOString()}, n=0; ['email','tgCode','selfCode'].forEach(function(k){ if(pe.p[k]){ body[CSRV[k]]=pe.p[k]; n++; } });
+  var gone=Object.keys(pe.p).filter(function(k){ return !pe.p[k]; }), fin=function(){ var q=load(); gone.forEach(function(k){ q[k]=pe.b[k]||''; }); delete q.cpend; q.cuid=uid; q.cAt=Date.now(); delete q.cleg; save(q); return {st:'ok'}; };
+  if(!n){ fin(); if(gone.length) B.toast(T('Δεν σβήστηκε: ο server δεν δέχεται ακόμη σβήσιμο από την εφαρμογή.','Not removed: the server does not accept removal from the app yet.'),7000); return Promise.resolve(gone.length?{st:'fail',why:'old'}:{st:'ok'}); }
+  return cl.rest('safety_contacts',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)}).then(fin,function(){ return {st:'pend'}; }); }
+function cWho(c){ return c&&(c.name||c.email)||(c&&c.tg_chat_id?(c.tg_name||'Telegram'):T('καμία επαφή','no contact')); }
+function cClash(c,uid){ if(cAsk||!B.sheet) return; cAsk=true; var d=load(), pe=d.cpend, FN={name:T('όνομα','name'),phone:T('τηλέφωνο','phone'),email:'email',tgCode:'Telegram',selfCode:'Telegram'}, mine=Object.keys(pe.p).map(function(k){ return FN[k]+': '+(pe.p[k]||T('(κενό)','(empty)')); }).join(' · '), sh,
+    b1=h('button',{class:'btn pri full ccsrv',type:'button',text:T('Κράτα την επαφή του λογαριασμού','Keep the account’s contact')}), b2=h('button',{class:'btn full ccmine',type:'button',text:T('Κράτα τη δική μου αλλαγή','Keep my change')});
+  b1.addEventListener('click',function(){ sh.close(); if(cUid()===uid) cDrop(c,uid); });
+  b2.addEventListener('click',function(){ sh.close(); var q=load(); if(q.cpend&&q.cpend.uid===uid){ q.cpend.force=1; save(q); pullContact(); } });
+  sh=B.sheet({stack:true,cls:'ccsheet',title:T('Η επαφή άλλαξε από άλλη συσκευή','Your contact was changed on another device'),onclose:function(){ cAsk=false; },body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},
+    h('p',{class:'sub asksub',text:T('Στον λογαριασμό τώρα: ','On the account now: ')+cWho(c)+(c&&c.email&&c.name?' · '+c.email:'')+'. '+T('Η αλλαγή σου που δεν στάλθηκε: ','Your change that was not sent: ')+mine+'. '+T('Ώσπου να διαλέξεις, οι ειδοποιήσεις πηγαίνουν στην επαφή του λογαριασμού.','Until you choose, alerts go to the account’s contact.')}),b1,b2)}); }
+/* επαφή από παλιά έκδοση (χωρίς cuid), μία φορά ανά κινητό: (1) ο λογαριασμός έχει ήδη επαφή → κρατιέται του λογαριασμού· όνομα / τηλέφωνο του κινητού τη συμπληρώνουν
+   μόνο όταν τα email ταιριάζουν. (2) ο λογαριασμός είναι άδειος → ερώτηση «Να γίνει η Χ επαφή του λογαριασμού σου;». (3) τίποτα στο κινητό → δεν φτάνει εδώ. */
+function cLegacy(d,c,uid){
+  if(cHas(c)){ var lo=function(x){ return String(x||'').trim().toLowerCase(); }, same=!!d.email&&lo(d.email)===lo(c.email), fill={}, tell=(!!d.email&&!same)||(!d.email&&!!d.phone&&!!c.phone&&d.phone!==c.phone);
+    if((same||(!d.email&&!c.email&&!!d.tgLinked&&!!c.tg_chat_id))&&!cOld){ if(!c.name&&d.name) fill.name=d.name; if(!c.phone&&d.phone) fill.phone=d.phone; }   /* και επαφή μόνο με Telegram και στις δύο πλευρές (agent βάσης P1) */
+    cPut(c,uid); if(tell) B.toast(T('Κρατήθηκε η επαφή του λογαριασμού: ','Kept the account’s contact: ')+cWho(c),8000);
+    if(Object.keys(fill).length){ var q=load(), b={}; Object.keys(fill).forEach(function(k){ b[k]=''; q[k]=fill[k]; }); q.cpend={uid:uid,rev0:+c.rev||0,p:fill,b:b,t:Date.now()}; save(q); return cSend(c,uid).then(function(){ return c; }); }
+    return c; }
+  /* η ερώτηση ανοίγει μόνη της μόνο όταν το κινητό έδειχνε κανάλι (email ή Telegram) που ο λογαριασμός δεν έχει: τότε νόμιζες ότι ειδοποιείται. Επαφή μόνο με τηλέφωνο δεν ειδοποιούνταν
+     ούτε πριν· εκεί η ερώτηση φαίνεται στην κάρτα επαφής και στην Έναρξη, χωρίς να πετάγεται. */
+  var q2=load(), urgent=!!(d.email||d.tgLinked); q2.cleg='ask'; q2.tgLinked=false; q2.tgName=''; q2.selfLinked=!!(c&&c.self_chat_id); save(q2); if(urgent&&!cLegAsked){ cLegAsked=true; setTimeout(function(){ cLegAskSheet(); },600); } return c; }
+function cLegYes(){ var uid=cUid(), d=load(); if(!uid||d.cleg!=='ask') return Promise.resolve({st:'same'}); var p={}, b={}; ['name','phone','email'].forEach(function(k){ if(d[k]){ p[k]=d[k]; b[k]=''; } });
+  delete d.cleg; d.cuid=uid; d.crev=0; d.cpend={uid:uid,rev0:0,p:p,b:b,t:Date.now()}; save(d); return cFlush(); }
+function cLegNo(){ var uid=cUid(), d=load(); if(!uid||d.cleg!=='ask') return; CLOC.forEach(function(k){ delete d[k]; }); d.cuid=uid; d.crev=0; save(d); B.toast(T('Σβήστηκε από αυτό το κινητό.','Removed from this phone.'),4000); pullContact(); }
+function cLegAskSheet(){ var d=load(); if(cAsk||!B.sheet||d.cleg!=='ask'||!cUid()) return; cAsk=true; var who=d.name||d.email||d.phone||T('η επαφή σου','your contact'), sh,
+    b1=h('button',{class:'btn pri full clyes',type:'button',text:T('Ναι, επαφή του λογαριασμού','Yes, make it the account’s contact')}), b2=h('button',{class:'btn full clno',type:'button',text:T('Όχι, σβήσ’ την από το κινητό','No, remove it from this phone')});
+  b1.addEventListener('click',function(){ sh.close(); cLegYes().then(function(r){ if(r&&r.st==='ok') B.toast('✓ '+who+T(': επαφή του λογαριασμού σου.',': your account’s contact.'),5000); else if(r&&r.st==='pend') B.toast(T('Αποθηκεύτηκε στο κινητό · θα σταλεί όταν βρεις σήμα','Saved on this phone · will be sent when you have signal'),6000); }); });
+  b2.addEventListener('click',function(){ sh.close(); cLegNo(); });
+  sh=B.sheet({stack:true,cls:'clsheet',title:T('Να γίνει επαφή του λογαριασμού σου;','Make it your account’s contact?'),onclose:function(){ cAsk=false; },body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},
+    h('p',{class:'sub asksub',text:T('Η επαφή ασφαλείας «','The safety contact “')+who+T('» είναι αποθηκευμένη μόνο σε αυτό το κινητό και ο λογαριασμός σου δεν έχει επαφή. Ώσπου να απαντήσεις, δεν ειδοποιείται αυτόματα. Ως επαφή του λογαριασμού είναι η ίδια σε κάθε κινητό σου.','” is saved only on this phone and your account has no contact. Until you answer, they are not alerted automatically. As the account’s contact it is the same on every phone you use.')}),b1,b2)}); }
+function cFlush(){ var cl=Cl(), d=load(), uid=cUid(); if(!d.cpend) return Promise.resolve({st:'same'}); if(!cl||d.cpend.uid!==uid) return Promise.resolve({st:'pend'});
+  return cGet(cl).then(function(c){ if(cUid()!==uid) return {st:'pend'}; cSeen={uid:uid,ok:true,t:Date.now()}; return cSend(c,uid); },function(){ if(cUid()===uid){ cSeen={uid:uid,ok:false,t:Date.now()}; B.emit('trip'); } return {st:'pend'}; }); }
+/* αλλαγή από την κάρτα «Επαφή ασφαλείας»: ch = μόνο τα πεδία που άλλαξαν. Γράφεται στο κινητό ως «εκκρεμεί» και φεύγει αμέσως αν υπάρχει σήμα. */
+function cEdit(ch){ var d=load(), uid=cUid()||d.cuid||'', keys=Object.keys(ch||{});
+  if(!uid){ keys.forEach(function(k){ d[k]=ch[k]; }); save(d); return Promise.resolve({st:keys.length?'local':'same'}); }   /* χωρίς λογαριασμό: μόνο στο κινητό */
+  if(cUid()&&(!d.cuid||d.cleg==='ask')){ /* παλιά επαφή που δεν έχει κριθεί ακόμη: η αποθήκευση την κάνει επαφή του λογαριασμού, με όλα τα πεδία της */
+    keys.forEach(function(k){ d[k]=ch[k]; }); var p0={}, b0={}; ['name','phone','email'].concat(keys.filter(function(k){ return k==='tgCode'||k==='selfCode'; })).forEach(function(k){ if(d[k]){ p0[k]=d[k]; b0[k]=''; } });
+    delete d.cleg; d.cuid=uid; d.crev=+d.crev||0; if(Object.keys(p0).length) d.cpend={uid:uid,rev0:0,p:p0,b:b0,t:Date.now()}; save(d); return cFlush(); }
+  var pe=d.cpend&&d.cpend.uid===uid?d.cpend:{uid:uid,rev0:+d.crev||0,p:{},b:{},t:0};
+  keys.forEach(function(k){ if(!(k in pe.b)) pe.b[k]=d[k]||''; pe.p[k]=ch[k]||''; d[k]=ch[k]||''; });
+  Object.keys(pe.p).forEach(function(k){ if(String(pe.p[k]||'')===String(pe.b[k]||'')){ delete pe.p[k]; delete pe.b[k]; } });
+  pe.t=Date.now(); delete pe.force; if(Object.keys(pe.p).length) d.cpend=pe; else delete d.cpend; save(d);
+  return cFlush(); }
+/* ---------- δεύτερη ανοιχτή έξοδος στον ίδιο λογαριασμό (brief σημείο 17) ---------- */
+function otherOpen(ms){ var cl=Cl(); if(!cl||navigator.onLine===false) return Promise.resolve(null);   /* null = δεν ξέρω (χωρίς σήμα ή αργή απάντηση) */
+  var mine=(ls.get(PEND,[])||[]).concat([load().id||'']), q=cl.rest('safety_trips?select=id,status,due_at,created_at,alerted_at&status=in.(active,alerted)&order=created_at.desc&limit=5').then(function(r){ return r.json(); })
+    .then(function(a){ return Array.isArray(a)?a.filter(function(x){ return x&&typeof x.id==='string'&&(x.status==='active'||x.status==='alerted')&&mine.indexOf(x.id)<0; }):null; }).catch(function(){ return null; });
+  return ms?Promise.race([q,new Promise(function(res){ setTimeout(function(){ res(null); },ms); })]):q; }
+var coCol=true;
+/* «Εκείνη τελείωσε»: κλείνει την έξοδο της άλλης συσκευής και γράφει closed_other, ώστε το upsert εκείνης να μην την ξανανοίξει. alerted → χωρίς done_sent (η επαφή παίρνει «γύρισε»). */
+function closeOther(rows){ var cl=Cl(); if(!cl) return Promise.resolve(false);
+  var one=function(id){ var q='safety_trips?id=eq.'+encodeURIComponent(id), at=new Date().toISOString(), P=function(cond,body){ return cl.rest(q+cond,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(coCol?Object.assign({closed_other:at},body):body)}); },
+      /* η επαφή έχει ήδη ειδοποιηθεί (alerted, ή active με alerted_at: το upsert της άλλης συσκευής ξαναγράφει «active» πάνω σε alerted) → κλείνει ΧΩΡΙΣ done_sent, ώστε να πάρει «γύρισε».
+         Αν ο server την κάνει alerted ανάμεσα στα δύο PATCH, η ανάγνωση τη βρίσκει ανοιχτή και γίνεται δεύτερος γύρος. */
+      run=function(){ return P('&status=in.(active,alerted)&alerted_at=not.is.null',{status:'done'}).then(function(){ return P('&status=eq.alerted',{status:'done'}); }).then(function(){ return P('&status=eq.active&alerted_at=is.null',{status:'done',done_sent:true}); }); },
+      chk=function(){ return cl.rest(q+'&select=status').then(function(r){ return r.json(); }).then(function(a){ var st=Array.isArray(a)&&a[0]&&a[0].status; return Array.isArray(a)&&(!a.length||(st!=='active'&&st!=='alerted')); }); },
+      go=function(){ return run().catch(function(e){ if(!coCol||!cMiss(e)) throw e; coCol=false; return run(); }).then(chk); };
+    return go().then(function(ok){ return ok||go(); }).catch(function(){ return false; }); };
+  return Promise.all(rows.map(function(r){ return one(r.id); })).then(function(ok){ return ok.every(Boolean); }); }
+/* after = η νέα έξοδος τρέχει ήδη: τότε «Πίσω» = «Κράτα και τις δύο», η έξοδος δεν σταματά */
+function o2Sheet(rows,after,cb){ if(!B.sheet||!rows.length) return; var d=load(), who=cView(d).name||T('Η επαφή σου','Your contact'), al=rows.some(function(r){ return r.status==='alerted'||!!r.alerted_at; }), dt=function(ms){ return new Date(ms).toDateString()===new Date().toDateString()?hm(ms):dueTxt(ms); }, sh, done=false, body=h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}});
+  rows.slice(0,3).forEach(function(r){ var c0=Date.parse(r.created_at), du=Date.parse(r.due_at); body.append(h('p',{class:'sub asksub o2ln',text:T('Άλλη συσκευή','Another device')+(isFinite(c0)?' · '+T('ξεκίνησε ','started ')+dt(c0):'')+(isFinite(du)?' · '+T('επιστροφή ','back ')+dt(du):'')})); });
+  if(al) body.append(h('p',{class:'trhint warn o2al',text:who+T(' έχει ήδη ειδοποιηθεί ότι δεν γύρισες.',' has already been told you are not back.')}));
+  var b1=h('button',{class:'btn full o2end',type:'button',text:after?T('Εκείνη τελείωσε','That one has ended'):T('Εκείνη τελείωσε · ξεκίνα νέα','That one has ended · start a new one')}),
+      b2=h('button',{class:'btn full o2both',type:'button',text:T('Κράτα και τις δύο','Keep both')}), b3=h('button',{class:'linkbtn o2back',type:'button',text:T('Πίσω','Back')}), fin=function(how){ if(done) return; done=true; sh.close(); if(cb) cb(how); };
+  b1.addEventListener('click',function(){ B.ask(T('Σίγουρα γύρισες από εκείνη;','Are you sure you are back from that one?'),[T('Ναι, γύρισα','Yes, I am back'),T('Όχι','No')],false,true).then(function(y){ if(!y) return; b1.disabled=true; b2.disabled=true; b1.textContent=T('Κλείνω…','Closing…');
+    closeOther(rows).then(function(ok){ if(ok){ B.toast(al?T('Έκλεισε. Η επαφή σου μαθαίνει ότι γύρισες.','Closed. Your contact is being told you are back.'):T('Η άλλη έξοδος έκλεισε.','The other trip is closed.'),5000); fin('closed'); return; }
+      b1.disabled=false; b2.disabled=false; b1.textContent=T('Δοκίμασε ξανά','Try again'); B.toast(T('Δεν έκλεισε (χωρίς σήμα;). Η επαφή σου μπορεί να ειδοποιηθεί για εκείνη.','It did not close (no signal?). Your contact may be alerted about it.'),8000); }); }); });
+  b2.addEventListener('click',function(){ fin('both'); }); b3.addEventListener('click',function(){ if(after) fin('both'); else { done=true; sh.close(); } });
+  body.append(b1,b2,h('small',{class:'sub o2nt',text:who+T(' θα ειδοποιηθεί για όποια δεν κλείσει.',' will be alerted about whichever is not closed.')}),after?null:b3);   /* μετά την έναρξη δεν υπάρχει «Πίσω»: το ✕ = «Κράτα και τις δύο» */
+  sh=B.sheet({stack:true,cls:'o2sheet',title:T('Υπάρχει ήδη ανοιχτή έξοδος','There is already an open trip'),body:body,onclose:function(){ if(!done&&after){ done=true; if(cb) cb('both'); } }}); }
+/* μετά την έναρξη (και όταν γυρίσει το σήμα): πιάνει την έναρξη χωρίς σήμα και δύο κινητά που ξεκινούν μαζί */
+function o2After(){ var s=load(); if(!s.active||s.fromWatch||s.o2===2||!Cl()) return Promise.resolve();
+  return otherOpen(0).then(function(rows){ var q=load(); if(!q.active||q.id!==s.id||rows===null) return; var seen=q.o2ids||[], nw=rows.filter(function(r){ return seen.indexOf(r.id)<0; });
+    q.o2=2; q.o2ids=seen.concat(nw.map(function(r){ return r.id; })).slice(-10); save(q); if(nw.length) o2Sheet(nw,true,null); }); }
+/* η έξοδος αυτής της συσκευής έκλεισε από άλλη («Εκείνη τελείωσε»): τη μαθαίνει στον κύκλο και τελειώνει τοπικά */
+var coAt=0, coOK=true;
+function coCheck(){ var s=load(), cl=Cl(); if(!coOK||!cl||!s.active||!s.onSrv||navigator.onLine===false) return Promise.resolve(); coAt=Date.now();
+  return cl.rest('safety_trips?id=eq.'+encodeURIComponent(s.id)+'&select=status,closed_other').then(function(r){ return r.json(); }).then(function(a){ var r=Array.isArray(a)&&a[0], q=load();
+    if(!r||!r.closed_other||r.status==='active'||r.status==='alerted'||!q.active||q.id!==s.id) return; q.closedOther=1; save(q); var t0=hm(q.start||Date.now()); back();
+    var n9=0, iv9=setInterval(function(){ if(load().active&&++n9<20) return; clearInterval(iv9); vib([200,100,200]); if(B.sheet) B.sheet({stack:true,cls:'cosheet',title:T('Η έξοδος έκλεισε από άλλη συσκευή','The trip was closed from another device'),body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},
+      h('p',{class:'sub asksub',text:T('Η έξοδος που ξεκίνησε εδώ στις ','The trip started here at ')+t0+T(' έκλεισε από άλλη συσκευή του λογαριασμού σου. Η επαφή σου δεν ειδοποιείται πια για αυτήν. Αν είσαι ακόμη έξω, ξεκίνα νέα έξοδο.',' was closed from another device on your account. Your contact is no longer alerted about it. If you are still out, start a new trip.')}))}); },450); },
+  function(e){ if(cMiss(e)) coOK=false; }); }
+/*@@CONTACT-END*/
 var hbkOK=true;
 /* r-sos (15/12/2026): γλώσσα, ζώνη ώρας, αριθμός έκτακτης ανάγκης της χώρας και τύπος εξόδου, για σωστά μηνύματα στην επαφή.
    Αν ο server δεν έχει ακόμα τις στήλες (sql/2026-12-15-safety-locale.sql), όπως πριν (ένα σφάλμα στήλης → χωρίς αυτά για τη συνεδρία). */
@@ -310,7 +454,7 @@ function endPaint(){ try{ var n=endPending();
   document.body.classList.add('has-endpend'); try{ document.body.style.setProperty('--endpend-h',Math.ceil(endEl.getBoundingClientRect().height+8)+'px'); }catch(e2){} if(!endTm) endTm=setInterval(function(){ if(document.hidden) return; retryEnd(); },60000); }catch(e){} }
 B.tripEndPending=endPending;
 B.tripRetryEnd=retryEnd;
-function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } dueCheck(); s=load(); if(s.synced===false||(s.extN&&s.extN.st==='fail')) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); B.emit('trip'); }
+function tick(){ var s=load(); if(!s.active){ clearInterval(timer); timer=null; retryEnd(); return; } dueCheck(); s=load(); if(s.synced===false||(s.extN&&s.extN.st==='fail')) pushTrip(); if(Date.now()-lastTrack>=180000) trackPos(); if(s.cpend&&navigator.onLine!==false) cFlush(); if(s.o2!==2) o2After(); if(Date.now()-coAt>=170000) coCheck(); B.emit('trip'); }
 function startTimer(){ clearInterval(timer); timer=setInterval(tick,60000); }
 
 function start(o){
@@ -318,7 +462,7 @@ function start(o){
   var s=Object.assign({},d,{prof:(o.prof&&B.PROF[o.prof])?o.prof:(B.profBase?B.profBase():'boat'),active:true,id:o.id||'trip-'+Date.now().toString(36),hbk:hexKey(),route:o.route||'',due:o.due,extN:null,dueAsk:0,onSrv:0,sosAt:0,pgStart:0,pgEnd:0,hbu:0,last:null,start:(o.start>0&&o.start<=Date.now())?o.start:Date.now(),fromWatch:o.fromWatch?1:0,startDate:B.store?todayStr():'',cond0:cond0(),sil:o.sil||0,noAlert:!o.notify,target:o.target||null,targets:o.targets||null,lure:o.lure||null,synced:undefined}); /* Φάση 1 τεχνητών: τρόπος, κουτί, καλάμια, τμήματα (ιδιωτικά) */
   /* m-fishctx-start α (Dinos 20/12 20:30): η έξοδος κρατά από την Έναρξη το σκάφος της και στιγμιότυπο των ορίων του (vesselSnap). Όσο τρέχει, τα όρια αλλάζουν μόνο προς το αυστηρότερο
      (vessels.js: tripLimits)· αλλαγή ★ ή ορίων από άλλη συσκευή δεν τη χαλαρώνει. Το payload προς τον server δεν αλλάζει. */
-  delete s.nochan; if(startNoChan&&!o.fromWatch) s.nochan=1; startNoChan=false;
+  delete s.nochan; if(startNoChan&&!o.fromWatch) s.nochan=1; startNoChan=false; s.tuid=cUid()||''; s.o2=0; s.o2ids=(!o.fromWatch&&startO2)||[]; startO2=null; delete s.closedOther;
   try{ delete s.vesselId; delete s.vesselSnap; if(B.vessels&&B.vessels.startSnap){ var zv=!o.fromWatch&&(s.prof==='boat'||((s.prof==='spear'||s.prof==='shore')&&!!startCtx)); /* m-start-c: Ακτή από τη ζώνη → όρια της κάρτας «Ακτή», αν υπάρχει (αλλιώς ★ όπως πριν) */ /* ChatGPT P1 (21/12): ψαροντούφεκο από καγιάκ/σκάφος → όρια ΤΟΥ σκάφους που διάλεξες, όχι του ★ */
     var sn0=B.vessels.startSnap(zv?startVsl:null); if(zv&&startCtx&&startCtx.p==='other'&&B.vessels.startSnapOther) sn0=B.vessels.startSnapOther(startCtx.ol); if(sn0&&sn0.vesselSnap){ s.vesselId=sn0.vesselId; s.vesselSnap=sn0.vesselSnap; if(s.prof==='boat'&&sn0.vesselId) ls.set('alkyon-trip-vessel-last',sn0.vesselId); } }
     delete s.ctx; if(startCtx&&!o.fromWatch){ s.ctx={w:startCtx.w,h:startCtx.h,p:startCtx.p}; ls.set('alkyon-trip-ctx-last',s.ctx); } }catch(e){}
@@ -335,12 +479,13 @@ function start(o){
         navigator.onLine===false?null:{label:T('Κατέβασμα','Download'),fn:function(){ B.toast(T('Κατεβαίνει ο χάρτης…','Downloading the map…'),3000); B.prefetch.run(pl0,true).then(function(o2){ B.toast(o2&&o2.tiles?T('📥 Έτοιμο: ο χάρτης αποθηκεύτηκε.','📥 Done: the map is saved.'):T('Δεν κατέβηκε ο χάρτης. Δοκίμασε ξανά με σήμα.','The map did not download. Try again with signal.'),4000); }); }}); },4500); }); } }catch(e){}
   /* v31z543: στέλνει στον server όρια και λιμάνι, για ειδοποιήσεις καιρού / επιστροφής με κλειστό κινητό */
   try{ if(B.pushSync) B.pushSync(); }catch(e){}
-  pushContact().then(trackPos).then(pushTrip).then(function(){ nativeStart(load()); });
+  Promise.resolve().then(trackPos).then(pushTrip).then(function(){ nativeStart(load()); });   /* m-safety-contact-app: η Έναρξη ΔΕΝ γράφει πια επαφή (μια δεύτερη συσκευή με άδεια επαφή έσβηνε το email στον server) */
+  setTimeout(o2After,15000);
   setTimeout(pendFlush,8000); setTimeout(endPaint,9500);   /* m-safety-1 γ: αν η παλιά έξοδος δεν έκλεισε στον server, η ένδειξη μένει */ /* safety-end: κλείνει τις παλιές μη κλεισμένες εξόδους αυτής της συσκευής */
   B.emit('tripstart',s);
   if(s.fromWatch) B.toast(T('⌚ Η έξοδος ξεκίνησε από το ρολόι· συνεχίζει και εδώ ως μία έξοδος.','⌚ The trip was started on the watch; it continues here as one trip.'),6000);   /* trip-one (1/12/2026) */
   else if(s.noAlert) B.toast(T('Καλή έξοδος! Η επαφή σου δεν θα ειδοποιηθεί σε αυτή την έξοδο (το SOS λειτουργεί).','Have a good trip! Your contact will not be notified on this trip (SOS still works).'));
-  else B.toast(contactLine(d).ok?T('Καλή έξοδος! Η επαφή σου ενημερώθηκε.','Have a good trip! Your contact has been notified.'):!hasContact(d)?T('Καλή έξοδος! Δεν έχεις επαφή ασφαλείας, θα έχεις μόνο υπενθύμιση στο κινητό.','Have a good trip! You have no safety contact, so you only get a reminder on your phone.'):T('Καλή έξοδος! Η επαφή σου δεν έχει Telegram ή email, οπότε δεν ειδοποιείται αυτόματα.','Have a good trip! Your contact has no Telegram or email, so they are not alerted automatically.'),6000); /* m-safety-ui: «ενημερώθηκε» μόνο με Telegram/email */
+  else B.toast(contactLine(d).ok?T('Καλή έξοδος! Η επαφή σου ενημερώθηκε.','Have a good trip! Your contact has been notified.'):contactLine(d).unk&&hasContact(d)?T('Καλή έξοδος! Η επαφή σου δεν ελέγχθηκε στον λογαριασμό (χωρίς σήμα).','Have a good trip! Your contact was not checked on your account (no signal).'):!hasContact(d)?T('Καλή έξοδος! Δεν έχεις επαφή ασφαλείας, θα έχεις μόνο υπενθύμιση στο κινητό.','Have a good trip! You have no safety contact, so you only get a reminder on your phone.'):T('Καλή έξοδος! Η επαφή σου δεν έχει Telegram ή email, οπότε δεν ειδοποιείται αυτόματα.','Have a good trip! Your contact has no Telegram or email, so they are not alerted automatically.'),6000); /* m-safety-ui: «ενημερώθηκε» μόνο με Telegram/email */
 }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate()); }
 /* cond-v2 (Στάδιο Α): συνθήκες έναρξης ΣΤΗ ΘΕΣΗ του σκάφους, με την ώρα στη ζώνη της πρόγνωσης (B.condNow). Πριν: fc7.days[0] χωρίς έλεγχο
@@ -400,11 +545,12 @@ function back(endAt,merged){
     var sum=function(){ if(B.tripSum) B.tripSum.show(id); }, loss=function(){ lossQuestion(id,s,sum); }, sea=function(){ seaQuestion(id,pos,loss); }, rate=function(){ rateQuestion(id,sea); };
     /* 1.14.88: έξοδος με 0 ψάρια → πρώτα «έπιασες;», για να ξέρουμε αν το 0 είναι αληθινό */
     var next=(sm.n>0||(sm.pn||0)>0)?rate:function(){ zeroQuestion(id,s.id,pos,rate,sea); };
-    if(B.speciesFill) B.speciesFill(s.id,next); else next();
+    if(quietEnd) quietEnd=false; /* αποσύνδεση με ενεργή έξοδο: χωρίς τις ερωτήσεις μετά την έξοδο */ else if(B.speciesFill) B.speciesFill(s.id,next); else next();
     B.emit('tripend',{id:id,startMs:s.start,endMs:NOW});
   };
   if(d>=20*60000||sm.n>0||sm.miss>0||(Array.isArray(s.tkLoss)&&s.tkLoss.length)){ keep(); return; }   /* tackle-loss: έξοδος με δηλωμένη απώλεια κρατιέται */
   var drop=function(){ B.emit('tripend',{id:null,startMs:s.start,endMs:NOW}); B.toast(T('Καλωσόρισες πίσω. Η έξοδος δεν καταχωρήθηκε.','Welcome back. The trip was not saved.')); };
+  if(quietEnd){ keep(); return; }
   if(!B.ask){ drop(); return; }
   B.ask(T('Καλωσόρισες πίσω. Η έξοδος κράτησε '+dur(d)+' χωρίς ψάρια. Να κρατηθεί στο Ημερολόγιο;','Welcome back. The trip lasted '+dur(d)+' with no catches. Keep it in your Logbook?'),[T('Κράτησέ την','Keep it'),T('Όχι, δοκιμή ήταν','No, it was a test')],false,false).then(function(y){ if(y) keep(); else drop(); },drop);
 }
@@ -675,7 +821,8 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   /* απλή μορφή: επαφή σε μία γραμμή, πότε γυρνάς, πού πας, ειδοποίηση· τα υπόλοιπα στο «Περισσότερα» */
   var SH='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>';
   /* m-tripstart-a (brief §3): μία κάρτα ασφάλειας με διακόπτη και τις δύο αιτίες με την ΠΡΑΓΜΑΤΙΚΗ κατάσταση (Ε1: χωρίς δικό σου Telegram ο έλεγχος σήματος δεν τρέχει· Ε6: κλειστός διακόπτης = καμία ειδοποίηση) */
-  function openContact(){ if(B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }
+  function scFresh(){ d=load(); c=hasContact(d); logged=!!Cl(); try{ scPaint(); }catch(e){} }
+  function openContact(){ if(!B.safetyCard) return; var cs=B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard({onSaved:function(){ try{ cs.close(); }catch(e){} }}),stack:true,onclose:function(){ setTimeout(scFresh,60); }}); }   /* m-safety-contact-app (Ε3): μετά την αποθήκευση πίσω στην Έναρξη */
   var scBody=h('div',{class:'tsclines'}), scSw=h('label',{class:'tg tscsw'},nt,h('span',{class:'tscswl'}));
   var info=h('div',{class:'tcontact tsafe'},h('span',{class:'tci',html:SH}),h('div',{class:'tx'},scSw,scBody));
   var nfSt='unknown';
@@ -685,7 +832,9 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
         .then(function(){ B.toast(T('Η δοκιμή προγραμματίστηκε για σε 5″. Κλείδωσε την οθόνη τώρα.','Test scheduled in 5″. Lock the screen now.'),6000); }); }).catch(fail); }
   function scPaint(){ var nm=d.name||T('η επαφή σου','your contact'), cl=contactLine(d), lines=[];
     scSw.hidden=!(logged&&c); scSw.querySelector('.tscswl').textContent=T('Ειδοποίηση επαφής: ','Alert contact: ')+nm;
-    if(!logged){ lines.push(h('small',{text:cl.t})); }
+    if(!logged){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn tsnoacc',text:cl.t,onclick:openContact})); }   /* Ε3: κουμπί προς την κάρτα επαφής (πριν σκέτο κείμενο) */
+    else if(cl.unk){ lines.push(h('small',{class:'tsl tsunk',text:cl.t})); }
+    else if(d.cleg==='ask'){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn',text:cl.t,onclick:openContact})); }
     else if(!c){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn',text:T('Χωρίς επαφή ασφαλείας · όρισε ›','No safety contact · set one ›'),onclick:openContact})); }
     else if(!nt.checked){ lines.push(h('b',{class:'tsl off tsoff',text:'⛔ '+T('Χωρίς ειδοποίηση σε αυτή την έξοδο','No alert on this trip')}),h('small',{class:'tsl off',text:nm+T(' ΔΕΝ θα ειδοποιηθεί σε αυτή την έξοδο (ούτε για καθυστέρηση ούτε για σήμα) · δεν θα μάθει αν αργήσεις · το SOS μένει διαθέσιμο',' will NOT be alerted on this trip (neither late return nor lost signal) · will not know if you are late · SOS stays available')})); }
     else if(!chanOk(d)){ lines.push(h('button',{type:'button',class:'linkbtn tsl warn',text:T('✗ Η επαφή δεν έχει Telegram ή email: δεν ειδοποιείται αυτόματα · Ρύθμιση ›','✗ Your contact has no Telegram or email: not alerted automatically · Set up ›'),onclick:openContact})); }
@@ -696,8 +845,10 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     /* m-safety-1 #2: μόνο στην εγκατεστημένη εφαρμογή (στο web δεν υπάρχουν τοπικές υπενθυμίσεις): προειδοποίηση όταν οι ειδοποιήσεις του κινητού είναι κλειστές + δοκιμή */
     if(LNp()){ if(nfSt==='off') lines.push(h('small',{class:'tsl warn tsnfoff',role:'status',text:'⚠ '+T('Ειδοποιήσεις κινητού κλειστές: δεν θα πάρεις υπενθύμιση επιστροφής.','Phone notifications are off: you will not get a return reminder.')}));
       lines.push(h('button',{type:'button',class:'linkbtn tsl tsnftest',text:T('Δοκιμή υπενθύμισης ›','Test the reminder ›'),onclick:nfTest})); }
+    /* m-safety-contact-app (σημείο 16): χωρίς φρέσκια απάντηση του server, καμία ένδειξη ✓ για τα κανάλια· γράφει «όπως ήταν … · δεν ελέγχθηκε» ή «Εκκρεμεί αλλαγή» */
+    var cs9=null; try{ cs9=logged&&(c||d.cpend)?cStat(d):null; if(cs9&&cs9.t&&cs9.k!=='ok'&&cs9.k!=='none'&&cs9.k!=='leg') lines.push(h('small',{class:'tsl tscst warn',role:'status',text:(cs9.k==='pend'?'⏳ ':'')+cs9.t})); }catch(e){}
     scBody.replaceChildren.apply(scBody,lines); info.classList.toggle('ok',!!(logged&&c&&nt.checked&&chanOk(d))); info.classList.toggle('warn',!(logged&&c&&nt.checked&&chanOk(d))); info.classList.toggle('off',!!(logged&&c&&!nt.checked));
-    try{ scHead.textContent=T('ΜΕ ΤΗΝ ΕΝΑΡΞΗ','ON START')+(logged&&c&&d.name?' · '+String(d.name).toLocaleUpperCase('el'):''); scBadge.hidden=!(logged&&c&&nt.checked); scBadge.textContent=d.tgLinked?T('Telegram συνδεδεμένο ✓','Telegram connected ✓'):d.email?T('email ✓','email ✓'):''; if(!scBadge.textContent) scBadge.hidden=true; }catch(e){} }
+    try{ scHead.textContent=T('ΜΕ ΤΗΝ ΕΝΑΡΞΗ','ON START')+(logged&&c&&d.name?' · '+String(d.name).toLocaleUpperCase('el'):''); scBadge.hidden=!(logged&&c&&nt.checked); var v9=cView(d); scBadge.textContent=(cs9&&cs9.k!=='ok')?'':v9.tgLinked&&v9.email?'email ✓ · Telegram ✓':v9.tgLinked?T('Telegram συνδεδεμένο ✓','Telegram connected ✓'):v9.email?T('email ✓','email ✓'):''; if(!scBadge.textContent) scBadge.hidden=true; }catch(e){} }
   nt.addEventListener('change',scPaint);
   if(LNp()) notifState(function(st){ nfSt=st; if(st!=='unknown') scPaint(); });
   var tmOut=h('b',{class:'ttout','aria-live':'polite'});   /* m-safety-ui: 24ωρη ώρα με «Σήμερα / Αύριο» και πόσο μακριά (το πεδίο ώρας του κινητού μπορεί να δείχνει 12ωρο «12:57 AM») */
@@ -818,7 +969,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   if(liveEl) more.insertBefore(liveEl,more.children[2]||null); more.insertBefore(gpRow,more.children[2]||null);
   function moreDraw(){ var lv=liveEl&&liveEl.querySelector('input'), sv=+sil.value||0, b=[rt.value.trim(),T('σήμα ','signal ')+(sv?sv+'′':T('όχι','off')),T('διαδρομή GPS ','GPS route ')+(gp.checked?T('ναι','on'):T('όχι','off'))]; if(lv) b.push(T('φίλοι ','friends ')+(lv.checked?T('ναι','on'):T('όχι','off'))); moreSum.textContent=b.filter(Boolean).join(' · '); }
   more.addEventListener('change',moreDraw); more.addEventListener('click',function(){ setTimeout(moreDraw,0); }); rt.addEventListener('input',moreDraw); moreDraw();
-  var gpsAsked=false, olOk=null, ncOk=false; var go=h('button',{class:'btn pri full tgo',type:'button',html:'<svg class="tgoi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg><span>'+T('Έναρξη εξόδου','Start trip')+'</span>',onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
+  var gpsAsked=false, olOk=null, ncOk=false, o2Ok=false; var go=h('button',{class:'btn pri full tgo',type:'button',html:'<svg class="tgoi" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg><span>'+T('Έναρξη εξόδου','Start trip')+'</span>',onclick:function(){ if(!tm.value){ B.toast(T('Βάλε ώρα επιστροφής.','Set a return time.')); return; }
     /* β1 · ChatGPT P1 (21/12): Ακτή → Εργαλεία δεν διαλέγει μόνο του σκάφος (ούτε το ★)· χωρίς ρητή επιλογή δεν ξεκινά */
     try{ if(zOn()&&zNeed()){ zOpen=true; zDraw(); B.toast(T('Διάλεξε με ποιο σκάφος βγαίνεις.','Choose which boat you take.')); var zv9=zone.querySelector('.tszv'); if(zv9&&zv9.scrollIntoView) zv9.scrollIntoView({block:'center'}); return; } }catch(e){}
     /* m-start-c · ChatGPT P1 (21/12): «Άλλο σκάφος» — (α) με ανοιχτή ζώνη το πρώτο ▶ την κλείνει, ώστε να φαίνονται η περίληψη και οι σημειώσεις (ρολόι/server = ★) πριν ξεκινήσει·
@@ -835,6 +986,11 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
       notifState(function(st){ if(!np9||st==='unknown') return; np9.textContent=nc9+(st==='on'?T(' Θα έχεις μόνο την υπενθύμιση στο κινητό σου και το SOS.',' You will only have the reminder on your phone and SOS.'):T(' Οι ειδοποιήσεις του κινητού είναι κλειστές: δεν θα έχεις ούτε υπενθύμιση. Μένει μόνο το SOS.',' Phone notifications are off: you will not get a reminder either. Only SOS remains.')); if(st==='off') np9.classList.add('tncoff'); });
       nb1.addEventListener('click',function(){ ns.close(); openContact(); }); nb2.addEventListener('click',function(){ ns.close(); ncOk=true; startNoChan=true; go.click(); }); return; }
     if(gpsOff&&!gpsAsked&&B.sheet){ gpsAsked=true; /* κριτική: δύο ουδέτερα κουμπιά (πορτοκαλί μόνο στο ▶)· το ✕ ή το πάτημα έξω δεν κάνει τίποτα */ var qq=T('Το GPS είναι κλειστό: χωρίς θέση η επαφή δεν θα ξέρει πού είσαι και τα όρια δεν ελέγχονται εκεί που είσαι. Να ξεκινήσει η έξοδος;','GPS is off: without a position your contact will not know where you are and limits are not checked where you are. Start the trip?'), gb=h('button',{type:'button',class:'btn full',text:T('Έναρξη χωρίς GPS','Start without GPS')}), gg=h('button',{type:'button',class:'btn full',text:T('Άνοιγμα GPS','Turn on GPS')}), qs=B.sheet({stack:true,title:T('Να ξεκινήσει η έξοδος;','Start the trip?'),body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},h('p',{class:'sub asksub',text:qq.replace(/\s*(Να ξεκινήσει η έξοδος;|Start the trip\?)$/,'')}),gb,gg)}); gb.addEventListener('click',function(){ qs.close(); go.click(); }); gg.addEventListener('click',function(){ qs.close(); gpsLine.click(); }); return; } /* m-tripstart-one: ξαναρωτά, δεν μπλοκάρει */
+    /* m-safety-contact-app (σημείο 17): υπάρχει ήδη ανοιχτή έξοδος στον λογαριασμό (άλλη συσκευή); Το ▶ γράφει «Έλεγχος…» έως 3″. Χωρίς σήμα ή απάντηση η έξοδος ξεκινά κανονικά
+       και ο έλεγχος ξαναγίνεται μετά την έναρξη (o2After). Το «Πίσω» ή το ✕ δεν ξεκινά τίποτα. */
+    if(!o2Ok&&Cl()&&B.sheet){ var gsp=go.querySelector('span'), gtx=gsp?gsp.textContent:''; go.disabled=true; go.classList.add('tgochk'); if(gsp) gsp.textContent=T('Έλεγχος…','Checking…');
+      otherOpen(3000).then(function(rows){ go.disabled=false; go.classList.remove('tgochk'); if(gsp) gsp.textContent=gtx; if(go.isConnected===false) return;   /* η Έναρξη έκλεισε όσο έλεγχε: δεν ξεκινά τίποτα */
+        if(rows&&rows.length){ o2Sheet(rows,false,function(how){ if(go.isConnected===false) return; o2Ok=how; startO2=how==='both'?rows.map(function(r){ return r.id; }):null; go.click(); }); return; } o2Ok=rows?'none':'unk'; go.click(); }); return; }
     ls.set('alkyon-gps',gp.checked?'1':'0'); ls.set('alkyon-gps-auto','0'); if(ex&&ex.apply) ex.apply(); sh.close(); ls.set('alkyon-trip-prof-last',tProf);
     var dueA=dueNow(); d=load(); var sb=Object.assign({},d.silBy||{}); sb[tProf]=+sil.value||0; d.silBy=sb; save(d); var args={prof:tProf,due:dueA,route:rt.value.trim(),sil:+sil.value||0,notify:nt.checked,target:tgs.length?{name:tgs[0].name,latin:tgs[0].latin}:null,lure:lb&&tProf!=='spear'?lb.get():null,targets:tgs.length?tgs.map(function(x){ return {name:x.name,latin:x.latin}; }):null};
     try{ var LLp=ls.get('alkyon-trip-last-'+tProf,null); if(LLp&&tProf!=='spear'){ LLp.pairs=pairsOn.map(function(x){ return {name:x.name,latin:x.latin||'',tech:x.tech||null}; }); ls.set('alkyon-trip-last-'+tProf,LLp); } }catch(e){} /* c3: ζευγάρια για την επόμενη φορά */
@@ -842,6 +998,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   pcLink=B.offline?B.offline.precheckLink(function(){ return tProf; },{compact:true}):null; /* offline-areas (§20)· small2-1208: ανά τύπο εξόδου· m-tripstart β2: μία γραμμή μέσα στην κάρτα ασφάλειας */
   if(pcLink){ var itx=info.querySelector('.tx'); (itx||info).append(pcLink); }
   pairDraw(); condDraw(); chips.addEventListener('click',function(){ setTimeout(condDraw,0); }); tm.addEventListener('input',condDraw);
+  if(Cl()) pullContact().then(scFresh,scFresh);   /* m-safety-contact-app: στο άνοιγμα της Έναρξης η επαφή διαβάζεται από τον server */
   var planLn=null; if(o&&o.plan&&o.plan.dep){ var lateM=Math.round((Date.now()-o.plan.dep)/60000); planLn=h('p',{class:'trhint tplanln',text:T('Από το σχέδιο · αναχώρηση ','From the plan · departure ')+B.hm(new Date(o.plan.dep).getHours()*60+new Date(o.plan.dep).getMinutes())+(Math.abs(lateM)>=5?' ('+(Math.abs(lateM)>=60?Math.floor(Math.abs(lateM)/60)+T(' ώρ. ',' h ')+(Math.abs(lateM)%60)+'′':Math.abs(lateM)+'′')+' '+(lateM>0?T('αργότερα','later'):T('νωρίτερα','earlier'))+')':'')+T(' · η επιστροφή μετρά από τώρα',' · return time counts from now')}); }
   /* ---------- m-tripstart-one (Dinos 18/12 19:35 «κάν' τα όλα», brief claude/alkyon-m-tripstart-c-brief-2026-12-18.md, mockup v12 παγωμένο):
      ΜΙΑ σελίδα σε φύλλο όλου του ύψους· το ▶ στερεωμένο κάτω (δεν μετακινείται όταν εμφανίζονται γραμμές GPS/νύχτας)· πορτοκαλί ΜΟΝΟ το ▶.
@@ -1042,6 +1199,7 @@ B.tripSheet=function(){
   body.append(h('div',{class:'card tripcard'+(lt?' late':''),style:{margin:'0'}},h('b',{text:lt?T('Πέρασε η ώρα επιστροφής (','Past your return time (')+dueTxt(s.due)+')':T('Επιστροφή: ','Back by: ')+dueTxt(s.due)+' ('+T('σε ','in ')+dur(s.due-Date.now())+')'}),
     h('button',{type:'button',class:'linkbtn tcline'+(cl0.ok?' ok':' warn'),text:cl0.t,onclick:function(){ if(!cl0.ok&&B.safetyCard) B.sheet({title:T('Επαφή ασφαλείας','Safety contact'),body:B.safetyCard(),stack:true}); }}),
     h('p',{class:'sub',style:{margin:'4px 0 0'},text:[T('Έξοδος ','Out ')+dur(Date.now()-s.start),t&&t.m>=100?B.num(t.m/1000,1)+' km':'',sm.n+' '+T('ψάρια','catches')+(sm.kg?', '+B.num(sm.kg,1)+' kg':'')].filter(Boolean).join(' · ')}),
+    (function(){ var q9=Cl()?cStat(s):null; return q9&&q9.t&&(q9.k==='old'||q9.k==='pend')&&alertOn(s)?h('p',{class:'sub tccst warn',style:{margin:'6px 0 0'},text:(q9.k==='pend'?'⏳ ':'')+q9.t}):null; })(),
     srv?h('p',{class:'sub',style:{margin:'6px 0 0'},text:srv}):null,
     extLine(s)?h('p',{class:'sub extline'+(s.extN.st==='fail'?' warn':''),style:{margin:'6px 0 0'},text:extLine(s)}):null));
   /* nc265: έξοδος σε φράγμα της Κύπρου → οι ώρες και προειδοποίηση εκτός ωρών */
@@ -1065,29 +1223,87 @@ function paintBar(){
 B.on('trip',paintBar);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden){ paintBar(); watch(); if(load().active){ mergeQ(); trackPos(); } } });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&load().active) setTimeout(dueCheck,1200); });   /* r-overdue Α1 */
-window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); } else retryEnd(); });
+window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); setTimeout(o2After,4000); setTimeout(coCheck,6000); } else retryEnd(); if(Cl()) setTimeout(pullContact,2500); });
 document.addEventListener('visibilitychange',function(){ if(!document.hidden&&!load().active) setTimeout(retryEnd,2000); });
 setTimeout(function(){ if(!load().active) retryEnd(); else pendFlush().then(endPaint,endPaint); },6000);
 setTimeout(endPaint,1200);   /* μετά από επανεκκίνηση: η ένδειξη φαίνεται αμέσως, πριν από την πρώτη προσπάθεια */
 B.on('trip',function(){ setTimeout(endPaint,50); });
 
 /* ---------- επαφή ασφαλείας (Προφίλ) ---------- */
-B.safetyCard=function(){
-  var d=load(), c=h('section',{class:'card'},h('h2',{text:T('Επαφή ασφαλείας','Safety contact')}),h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:T('Το άτομο που ειδοποιείται αν δεν γυρίσεις στην ώρα σου ή αν χαθεί η επαφή μαζί σου. Δεν χρειάζεται να έχει την εφαρμογή.','The person alerted if you are not back on time or contact with you is lost. They do not need the app.')}));
-  var nm=h('input',{type:'text',maxlength:'40',value:d.name||'',autocomplete:'off'}), ph=h('input',{type:'tel',value:d.phone||'',placeholder:'+357…',inputmode:'tel',autocomplete:'off'}), em=h('input',{type:'email',maxlength:'80',value:d.email||'',inputmode:'email',autocomplete:'off'});
-  var sv=h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση επαφής','Save contact'),onclick:function(){ var x=load(); x.name=nm.value.trim(); x.phone=ph.value.trim(); x.email=em.value.trim(); save(x); pushContact(); B.toast(T('Αποθηκεύτηκε.','Saved.')); }});
-  c.append(h('div',{class:'bform'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('label',{class:'fld'},h('span',{text:T('Τηλέφωνο (με κωδικό χώρας)','Phone (with country code)')}),ph,h('small',{class:'sub',text:T('Για να στέλνεις εσύ το πλάνο εξόδου με SMS/WhatsApp από το κινητό σου. Η αυτόματη ειδοποίηση του Alkyon φεύγει μόνο με Telegram ή email (όχι SMS, ακόμα).','For you to send your trip plan by SMS/WhatsApp from your phone. Alkyon’s automatic alert goes only by Telegram or email (no SMS, yet).')})),h('label',{class:'fld'},h('span',{text:T('Email (αυτόματη ειδοποίηση)','Email (automatic alert)')}),em),sv));
+/* m-safety-contact-app: η κάρτα δείχνει τι ξέρει ο server («Χ · email ✓ · Telegram ✓», ή «όπως ήταν … · δεν ελέγχθηκε» χωρίς σήμα), γράφει μόνο τα πεδία που άλλαξαν
+   και λέει «Αποθηκεύτηκε» μόνο όταν απαντήσει ο server. opt.onSaved: από την Έναρξη, για να γυρίσεις πίσω μετά την αποθήκευση. */
+B.safetyCard=function(opt){ opt=opt||{};
+  var d=load(), dirty=false, c=h('section',{class:'card'},h('h2',{text:T('Επαφή ασφαλείας','Safety contact')}),h('p',{class:'sub',style:{margin:'-4px 0 12px'},text:T('Το άτομο που ειδοποιείται αν δεν γυρίσεις στην ώρα σου ή αν χαθεί η επαφή μαζί σου. Δεν χρειάζεται να έχει την εφαρμογή.','The person alerted if you are not back on time or contact with you is lost. They do not need the app.')}));
+  var stl=h('p',{class:'sub scst',role:'status','aria-live':'polite',hidden:true,style:{margin:'0 0 10px',fontWeight:'600'}}), pnl=h('p',{class:'trhint warn scpend',role:'status',hidden:true});
+  var lgY=h('button',{class:'btn pri full',type:'button',text:T('Ναι, επαφή του λογαριασμού','Yes, make it the account’s contact')}), lgN=h('button',{class:'btn full',type:'button',text:T('Όχι, σβήσ’ την από το κινητό','No, remove it from this phone')}),
+      lgB=h('div',{class:'scleg',hidden:true,style:{display:'grid',gap:'8px',margin:'0 0 12px'}},h('p',{class:'trhint warn',text:T('Αυτή η επαφή είναι μόνο σε αυτό το κινητό. Ο λογαριασμός σου δεν έχει επαφή, άρα δεν ειδοποιείται αυτόματα. Να γίνει επαφή του λογαριασμού σου;','This contact is only on this phone. Your account has no contact, so they are not alerted automatically. Make it your account’s contact?')}),lgY,lgN);
+  var nm=h('input',{type:'text',maxlength:'40',value:d.name||'',autocomplete:'off'}), ph=h('input',{type:'tel',maxlength:'24',value:d.phone||'',placeholder:'+357…',inputmode:'tel',autocomplete:'off'}), em=h('input',{type:'email',maxlength:'80',value:d.email||'',inputmode:'email',autocomplete:'off'});
+  [nm,ph,em].forEach(function(i){ i.addEventListener('input',function(){ dirty=true; }); });
+  var tgs=h('p',{class:'sub sctg'}), me=h('p',{class:'sub scme'});
+  function paint(fill){ var x=load(), st=cStat(x), pend=!!(st&&st.k==='pend');
+    stl.hidden=!st||!st.t||pend||st.k==='leg'; if(st&&st.t) stl.textContent=st.t; stl.classList.toggle('warn',!!st&&(st.k==='old'||st.k==='unk'));
+    pnl.hidden=!pend; if(pend) pnl.textContent='⏳ '+st.t+'.'; lgB.hidden=!(st&&st.k==='leg');
+    if(fill&&!dirty){ nm.value=x.name||''; ph.value=x.phone||''; em.value=x.email||''; }
+    tgs.textContent=x.tgLinked?T('Η επαφή είναι συνδεδεμένη στο Telegram','Your contact is connected on Telegram')+(x.tgName?': '+x.tgName:'')+' ✓':x.tgCode?T('Περιμένουμε να πατήσει η επαφή τον σύνδεσμο και Start.','Waiting for your contact to tap the link and Start.'):T('Δωρεάν αυτόματη ειδοποίηση της επαφής στο Telegram.','Free automatic alert to your contact on Telegram.');
+    me.textContent=x.selfLinked?T('Το Telegram σου είναι συνδεδεμένο ✓','Your Telegram is connected ✓'):T('Αν χαθεί η επαφή με το κινητό σου, ο server σε ρωτά πρώτα εσένα στο Telegram και ειδοποιεί την επαφή μόνο αν δεν απαντήσεις.','If contact with your phone is lost, the server asks you first on Telegram and alerts your contact only if you do not reply.'); }
+  function told(r){ var st=r&&r.st; if(st==='ok'||st==='same') B.toast(T('Αποθηκεύτηκε.','Saved.')); else if(st==='local') B.toast(T('Αποθηκεύτηκε στο κινητό.','Saved on this phone.'));
+    else if(st==='pend') B.toast(T('Αποθηκεύτηκε στο κινητό · θα σταλεί όταν βρεις σήμα','Saved on this phone · will be sent when you have signal'),6000); return st==='ok'||st==='same'||st==='local'||st==='pend'; }
+  var sv=h('button',{class:'btn pri full',type:'button',text:T('Αποθήκευση επαφής','Save contact'),onclick:function(){ var x=load(), v={name:nm.value.trim(),phone:ph.value.trim(),email:em.value.trim()}, ch={}; ['name','phone','email'].forEach(function(k){ if(String(x[k]||'')!==v[k]) ch[k]=v[k]; });
+    if(v.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)){ B.toast(T('Το email δεν φαίνεται σωστό.','That email does not look right.')); return; }
+    var run=function(){ sv.disabled=true; cEdit(ch).then(function(r){ sv.disabled=false; dirty=false; paint(true); if(told(r)&&opt.onSaved) setTimeout(opt.onSaved,r.st==='pend'?1600:500); },function(){ sv.disabled=false; }); };
+    /* σβήσιμο email: πάντα με ερώτηση· ειδικό κείμενο όταν είναι ο μόνος τρόπος να ειδοποιηθεί η επαφή */
+    var w=cView(x); if(Cl()&&'email' in ch&&!v.email&&w.email&&B.ask){ var who=w.name||T('η επαφή σου','your contact');
+      B.ask(w.tgLinked?who+T(' δεν θα ειδοποιείται πια με email, μόνο με Telegram. Να σβηστεί το email;',' will no longer be alerted by email, only by Telegram. Remove the email?')
+        :T('Το email είναι ο μόνος τρόπος να ειδοποιηθεί ','The email is the only way to alert ')+who+T('. Αν σβηστεί, δεν θα ειδοποιηθεί καθόλου. Να σβηστεί το email;','. If you remove it, they will not be alerted at all. Remove the email?'),[T('Σβήσε το','Remove it'),T('Κράτα το','Keep it')],true,true)
+        .then(function(y){ if(y) run(); else { em.value=x.email||''; } }); return; }
+    run(); }});
+  lgY.addEventListener('click',function(){ lgY.disabled=true; cLegYes().then(function(r){ lgY.disabled=false; paint(true); told(r); }); }); lgN.addEventListener('click',function(){ cLegNo(); dirty=false; paint(true); });
+  c.append(stl,pnl,lgB,h('div',{class:'bform'},h('label',{class:'fld'},h('span',{text:T('Όνομα','Name')}),nm),h('label',{class:'fld'},h('span',{text:T('Τηλέφωνο (με κωδικό χώρας)','Phone (with country code)')}),ph,h('small',{class:'sub',text:T('Για να στέλνεις εσύ το πλάνο εξόδου με SMS/WhatsApp από το κινητό σου. Η αυτόματη ειδοποίηση του Alkyon φεύγει μόνο με Telegram ή email (όχι SMS, ακόμα).','For you to send your trip plan by SMS/WhatsApp from your phone. Alkyon’s automatic alert goes only by Telegram or email (no SMS, yet).')})),h('label',{class:'fld'},h('span',{text:T('Email (αυτόματη ειδοποίηση)','Email (automatic alert)')}),em),sv));
   if(Cl()){
-    var tgs=h('p',{class:'sub',text:d.tgLinked?T('Η επαφή είναι συνδεδεμένη στο Telegram','Your contact is connected on Telegram')+(d.tgName?': '+d.tgName:'')+' ✓':d.tgCode?T('Περιμένουμε να πατήσει η επαφή τον σύνδεσμο και Start.','Waiting for your contact to tap the link and Start.'):T('Δωρεάν αυτόματη ειδοποίηση της επαφής στο Telegram.','Free automatic alert to your contact on Telegram.')});
-    var me=h('p',{class:'sub',text:d.selfLinked?T('Το Telegram σου είναι συνδεδεμένο ✓','Your Telegram is connected ✓'):T('Αν χαθεί η επαφή με το κινητό σου, ο server σε ρωτά πρώτα εσένα στο Telegram και ειδοποιεί την επαφή μόνο αν δεν απαντήσεις.','If contact with your phone is lost, the server asks you first on Telegram and alerts your contact only if you do not reply.')});
-    c.append(h('h3',{class:'h3',text:'Telegram'}),tgs,h('button',{class:'btn full',type:'button',text:T('Στείλε σύνδεσμο στην επαφή','Send a link to your contact'),onclick:function(){ var x=load(); if(!x.tgCode){ x.tgCode=newCode(); save(x); }
-      pushContact().then(function(){ var link='https://t.me/'+BOT+'?start='+load().tgCode, txt=T('Θέλω να σε έχω επαφή ασφαλείας όταν βγαίνω για ψάρεμα. Πάτα τον σύνδεσμο και μετά Start στο Telegram: ','I would like you to be my safety contact when I go fishing. Tap the link and then Start in Telegram: ')+link;
-        if(navigator.share) navigator.share({text:txt}).catch(function(){}); else { try{ navigator.clipboard.writeText(txt); B.toast(T('Αντιγράφηκε ο σύνδεσμος.','Link copied.')); }catch(e){} } setTimeout(pollTg,20000); setTimeout(pollTg,90000); }); }}),
-      me,h('button',{class:'btn full',type:'button',text:T('Σύνδεση του δικού μου Telegram','Connect my own Telegram'),onclick:function(){ var x=load(); if(!x.selfCode){ x.selfCode='S'+newCode(); save(x); } pushContact().then(function(){ window.open('https://t.me/'+BOT+'?start='+load().selfCode,'_blank'); setTimeout(pollTg,30000); setTimeout(pollTg,120000); }); }}));
-    pollTg();
+    /* ο σύνδεσμος Telegram δίνεται μόνο αφού ο server μάθει τον κωδικό του· χωρίς σήμα δεν θα δούλευε */
+    var code=function(k,pre,go){ var x=load(); if(x[k]&&x.cuid&&!(x.cpend&&x.cpend.p&&k in x.cpend.p)){ go(x[k]); return; } var ch={}; ch[k]=x[k]||(pre+newCode());
+      cEdit(ch).then(function(r){ paint(false); if(r&&r.st==='ok'&&load()[k]) go(load()[k]); else if(r&&r.st==='pend') B.toast(T('Χρειάζεται σήμα για τον σύνδεσμο Telegram. Δοκίμασε ξανά όταν έχεις.','The Telegram link needs signal. Try again when you have it.'),6000); }); };
+    c.append(h('h3',{class:'h3',text:'Telegram'}),tgs,h('button',{class:'btn full',type:'button',text:T('Στείλε σύνδεσμο στην επαφή','Send a link to your contact'),onclick:function(){ code('tgCode','',function(cd){
+        var link='https://t.me/'+BOT+'?start='+cd, txt=T('Θέλω να σε έχω επαφή ασφαλείας όταν βγαίνω για ψάρεμα. Πάτα τον σύνδεσμο και μετά Start στο Telegram: ','I would like you to be my safety contact when I go fishing. Tap the link and then Start in Telegram: ')+link;
+        if(navigator.share) navigator.share({text:txt}).catch(function(){}); else { try{ navigator.clipboard.writeText(txt); B.toast(T('Αντιγράφηκε ο σύνδεσμος.','Link copied.')); }catch(e){} } setTimeout(poll,20000); setTimeout(poll,90000); }); }}),
+      me,h('button',{class:'btn full',type:'button',text:T('Σύνδεση του δικού μου Telegram','Connect my own Telegram'),onclick:function(){ code('selfCode','S',function(cd){ window.open('https://t.me/'+BOT+'?start='+cd,'_blank'); setTimeout(poll,30000); setTimeout(poll,120000); }); }}));
   } else c.append(h('p',{class:'sub',text:T('Για αυτόματη ειδοποίηση της επαφής σου αν δεν γυρίσεις χρειάζεται λογαριασμός.','To alert your contact automatically if you are not back, an account is needed.')}),B.accountBtn?B.accountBtn(T('Η αυτόματη ειδοποίηση ασφαλείας στέλνεται από τον server μέσω του λογαριασμού σου, ακόμα κι αν το κινητό σου κλείσει.','The automatic safety alert is sent by the server through your account, even if your phone is off.')):null);
+  function poll(){ return pullContact().then(function(){ if(c.isConnected!==false) paint(true); }); }
+  paint(false); if(Cl()) poll();
   return c;
 };
+/* αποσύνδεση: η επαφή φεύγει από το κινητό ΜΟΝΟ εδώ (ρητή Αποσύνδεση) ή όταν μπει άλλος λογαριασμός· όχι όταν η σύνδεση λήξει μόνη της.
+   Με έξοδο σε εξέλιξη ρωτά πρώτα, και τίποτα δεν σβήνεται πριν απαντήσει ο server ότι η έξοδος έκλεισε. run() = η πραγματική αποσύνδεση (store.js, δεν αλλάζει). */
+B.tripSignOut=function(run){ var fin=function(){ return Promise.resolve(run()).then(function(r){ try{ cClear(); }catch(e){} return r; }); }, s=load();
+  /* ChatGPT P1: αλλαγή επαφής που δεν έχει σταλεί χάνεται με την αποσύνδεση → το λέει πρώτα */
+  if((!s.active||!B.sheet)&&s.cpend&&B.ask) return B.ask(T('Η αλλαγή στην επαφή ασφαλείας δεν έχει σταλεί ακόμη και θα χαθεί με την αποσύνδεση. Να γίνει αποσύνδεση;','Your safety-contact change has not been sent yet and will be lost if you sign out. Sign out?'),[T('Αποσύνδεση','Sign out'),T('Πίσω','Back')],true,true).then(function(y){ return y?fin():{cancel:true}; });
+  if(!s.active||!B.sheet) return fin();
+  return new Promise(function(res){ var done=false, mode=1, sh, cl=Cl(), srvTrip=!!cl&&!(s.noAlert&&!s.sosAt), msg=h('p',{class:'sub sotmsg',role:'status'}),
+      tx=h('p',{class:'sub asksub sottx',text:T('Η αποσύνδεση τελειώνει την έξοδο.','Signing out ends the trip.')+(srvTrip&&chanOk(s)?T(' Η επαφή σου μαθαίνει ότι γύρισες.',' Your contact is told you are back.'):'')}),
+      b1=h('button',{class:'btn pri full sotgo',type:'button',text:T('Τέλος εξόδου και αποσύνδεση','End trip and sign out')}), b2=h('button',{class:'btn full sotback',type:'button',text:T('Πίσω','Back')});
+    var go=function(){ if(done) return; done=true; quietEnd=false; try{ sh.close(); }catch(e){} fin().then(res,function(){ res({}); }); };
+    var noSig=function(ended){ mode=2; quietEnd=false; msg.textContent=''; b1.disabled=false; b2.disabled=false; b1.classList.remove('pri'); b1.textContent=T('Αποσύνδεση έτσι κι αλλιώς','Sign out anyway');
+      tx.textContent=(ended?T('Η έξοδος τελείωσε στο κινητό, αλλά το κλείσιμο δεν επιβεβαιώθηκε στον server. Η επαφή σου μπορεί να ειδοποιηθεί.','The trip ended on this phone, but the server did not confirm it is closed. Your contact may be alerted.')
+        :T('Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα. Η επαφή σου θα ειδοποιηθεί αν δεν κλείσει.','I cannot close the trip without signal. Your contact will be alerted if it is not closed.'))+T(' Για να την κλείσεις, συνδέσου ξανά όταν βρεις σήμα.',' To close it, sign in again when you have signal.'); };
+    /* κριτές P1: το synced ήταν ήδη true από την τελευταία «active» αποστολή → μηδενίζεται πριν από το τέλος, και στο τέλος Η ΙΔΙΑ Η ΓΡΑΜΜΗ του server διαβάζεται ξανά: αποσύνδεση μόνο αν δεν είναι πια ανοιχτή */
+    var sure=function(){ return cl.rest('safety_trips?id=eq.'+encodeURIComponent(s.id)+'&select=status').then(function(r){ return r.json(); }).then(function(a){ var st=Array.isArray(a)&&a[0]&&a[0].status; return Array.isArray(a)&&(!a.length||(st!=='active'&&st!=='alerted')); },function(){ return false; }); };
+    var endNow=function(){ var z=load(); if(z.active){ z.synced=null; save(z); quietEnd=true; back(); } var n=0, iv=setInterval(function(){ var q=load(); n++;
+      if(!q.active&&!srvTrip){ clearInterval(iv); go(); } else if(!q.active&&q.synced===true){ clearInterval(iv); sure().then(function(ok){ if(done) return; if(ok) go(); else noSig(true); }); }
+      else if((!q.active&&q.synced===false)||n>=60){ clearInterval(iv); noSig(!q.active); } },350); };
+    b1.addEventListener('click',function(){ if(mode===2){ go(); return; } b1.disabled=true; b2.disabled=true; msg.textContent=T('Κλείνω την έξοδο…','Closing the trip…');
+      if(!srvTrip){ endNow(); return; } if(navigator.onLine===false){ noSig(false); return; }
+      Promise.race([cl.rest('safety_trips?id=eq.'+encodeURIComponent(s.id)+'&select=status').then(function(){ return true; },function(){ return false; }),new Promise(function(r){ setTimeout(function(){ r(false); },6000); })]).then(function(ok){ if(done) return; if(ok) endNow(); else noSig(false); }); });
+    b2.addEventListener('click',function(){ if(done) return; done=true; sh.close(); res({cancel:true}); });
+    sh=B.sheet({stack:true,cls:'sotsheet',title:T('Έχεις έξοδο σε εξέλιξη','You have a trip in progress'),body:h('div',{style:{display:'grid',gap:'10px',paddingTop:'4px'}},tx,msg,b1,b2),onclose:function(){ if(!done){ done=true; res({cancel:true}); } }}); }); };
+B.tripContact={pull:pullContact,edit:cEdit,flush:cFlush,stat:function(){ return cStat(load()); },clear:cClear,legAsk:cLegAskSheet,seen:function(){ return cSeen; },otherOpen:otherOpen,o2After:o2After,coCheck:coCheck};
+/* login / άλλος λογαριασμός / άνοιγμα εφαρμογής / επιστροφή στην εφαρμογή */
+/* ChatGPT P0: έξοδος που ξεκίνησε με άλλον λογαριασμό (π.χ. μετά από «Αποσύνδεση έτσι κι αλλιώς») δεν περνά ποτέ στον λογαριασμό που μπήκε μετά: εδώ συνεχίζει χωρίς ειδοποίηση επαφής
+   (το pushTrip δεν στέλνει έξοδο με noAlert· το payload και το pushTrip δεν αλλάζουν). Έξοδοι πριν από το 1.14.375 δεν έχουν tuid και μένουν όπως ήταν. */
+function tripOwner(){ var s=load(), uid=cUid(); if(!uid||!s.active||!s.tuid||s.tuid===uid||s.noAlert) return false; s.noAlert=true; s.synced=undefined; save(s);
+  B.toast(T('Η έξοδος ξεκίνησε με άλλον λογαριασμό: εδώ συνεχίζει μόνο με την υπενθύμιση στο κινητό. Το SOS λειτουργεί.','This trip was started with another account: here it continues with the phone reminder only. SOS still works.'),10000); return true; }
+B.on('store',function(k){ if(k!=='alkyon-sess') return; if(!Cl()) return; cGuard(); tripOwner(); setTimeout(pullContact,400); });
+setTimeout(function(){ if(Cl()){ cGuard(); tripOwner(); pullContact(); } },3500);
+document.addEventListener('visibilitychange',function(){ if(document.hidden||!Cl()) return; var d=load(); if(d.cpend||Date.now()-(cSeen.t||0)>600000) setTimeout(pullContact,1500); if(d.active&&Date.now()-coAt>60000) setTimeout(coCheck,2500); });
 
 /* ---------- συναγερμός άγκυρας ---------- */
 function anc(){ var a=ls.get('alkyon-anchor',null); return a&&typeof a.lat==='number'&&typeof a.r==='number'?a:null; }

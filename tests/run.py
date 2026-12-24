@@ -96,10 +96,20 @@ C3JS=r"""window.__c3={W:ms=>new Promise(z=>setTimeout(z,ms)),
  async useLures(sh){ sh=await this.fish(sh); const n=await this.pick('box',[/./]); await this.done(sh); return n; },
  async done(sh){ sh=sh||this.top(); const d=sh.querySelector('.tsp-fish:not([hidden]) .tsdone'); if(d){ d.click(); await this.W(200); } }
 };"""
+# m-safety-contact-app (24/12/2026, δηλωμένη αλλαγή στα κοινά του run.py): η εφαρμογή διαβάζει πλέον την επαφή ασφαλείας από τον server («ο server είναι η αλήθεια»).
+# Οι παλιές ενότητες βάζουν την επαφή μόνο στο κινητό και απαντούν [] σε κάθε αίτημα· για να μείνουν όπως ήταν, ο ψεύτικος server «έχει» την ίδια επαφή με το κινητό
+# (όπως συνέβαινε ως το 1.14.374, που η Έναρξη την έστελνε κάθε φορά). Μόνο όταν η απάντηση στο safety_contacts?select= είναι άδειος πίνακας ή το αίτημα αποτυγχάνει· window.__scRaw=true το κλείνει
+# (η ενότητα «m-safety-contact-app» δοκιμάζει τον πραγματικό κανόνα με δικό της server).
+SCJS=r"""(function(){ var iv=setInterval(function(){ try{ var A=window.AK; if(!A||!A.cloud||A.cloud.__sc) return; A.cloud.__sc=1; clearInterval(iv); var raw=A.cloud.rest;
+  var mirror=function(){ var s={}; try{ s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}')||{}; }catch(e){} if(!(s.name||s.phone||s.email||s.tgLinked||s.selfLinked)) return [];
+    return [{name:s.name||null,phone:s.phone||null,email:s.email||null,tg_code:s.tgCode||null,self_code:s.selfCode||null,tg_chat_id:s.tgLinked?1:null,tg_name:s.tgName||null,self_chat_id:s.selfLinked?1:null,rev:1}]; };
+  Object.defineProperty(A.cloud,'rest',{configurable:true,set:function(f){ raw=f; },get:function(){ return function(p,o){ var r=raw.apply(A.cloud,arguments); if(window.__scRaw||!/^safety_contacts\?select=/.test(String(p))) return r;
+    var mk=function(out){ return {ok:true,status:200,json:function(){ return Promise.resolve(out); }}; };
+    return Promise.resolve(r).then(function(x){ return x&&x.json?Promise.resolve(x.json()).then(function(j){ return mk(Array.isArray(j)&&!j.length?mirror():j); }):x; },function(){ return mk(mirror()); }); }; }}); }catch(e){} },20); setTimeout(function(){ clearInterval(iv); },20000); })();"""
 def ctx(b, sw=False, touch=False, **kw):
     c=b.new_context(viewport={'width':390,'height':844}, service_workers='allow' if sw else 'block', has_touch=touch)
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})
-    c.add_init_script(init(**kw)); c.add_init_script(C3JS) # c3: βοηθός δοκιμών για το νέο φύλλο «Ψάρεμα και εργαλεία»
+    c.add_init_script(init(**kw)); c.add_init_script(SCJS); c.add_init_script(C3JS) # c3: βοηθός δοκιμών για το νέο φύλλο «Ψάρεμα και εργαλεία»
     c.route('**/*open-meteo.com/**',respond)
     c.route(NOT_LOCAL, lambda r: r.abort())
     return c
@@ -9270,7 +9280,7 @@ with sync_playwright() as p:
           window.__geoOn=1; const n0=AK.mobs().length; AK.mob(); await W(250); const bar=document.querySelector('.mobok'); o.mobFast=!!bar&&AK.mobs().length===n0+1; o.mobTxt0=bar?bar.textContent:'';
           await W(2500); o.mobTxt1=(document.querySelector('.mobok .mobpos')||{}).textContent||''; const mm=AK.mobs().slice(-1)[0]; o.mobAge=mm&&mm.age; o.mobLat=mm&&mm.lat;
           document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(400);
-          AK.tripStart(); await W(1200); let s=top(); o.cline=(s.querySelector('.tcontact small')||{}).textContent||''; o.tout=(s.querySelector('.ttout')||{}).textContent||'';
+          AK.tripStart(); await W(1200); let s=top(); o.cline=(s.querySelector('.tcontact .tsnoacc')||s.querySelector('.tcontact small')||{}).textContent||'';   /* m-safety-contact-app (δηλωμένο): η γραμμή έγινε κουμπί προς την κάρτα επαφής */ o.tout=(s.querySelector('.ttout')||{}).textContent||'';
           document.querySelectorAll('.sheet.on').forEach(x=>{ const b=x.querySelector('header .iconbtn:last-child'); if(b) b.click(); }); await W(300);
           localStorage.setItem('alkyon-safe',JSON.stringify(Object.assign({},JSON.parse(localStorage.getItem('alkyon-safe')||'{}'),{active:true,id:'trip-su',start:Date.now()-3600e3,due:Date.now()+3*3600e3,prof:'boat'})));
           AK.tripSheet(); await W(900); s=top(); const card=s.querySelector('.tripcard'); o.card=card?card.querySelector('b').textContent:''; o.tc=(card&&card.querySelector('.tcline')||{}).textContent||''; o.sosNext=!!card&&!!card.nextElementSibling&&card.nextElementSibling.classList.contains('sos');
@@ -11078,6 +11088,73 @@ with sync_playwright() as p:
         check('m-notif-s3b (%s %d): η επιλογή υπάρχει στην «Ησυχία τη νύχτα», κλειστή από προεπιλογή, με το κείμενο που εγκρίθηκε'%(_lg,_vw), o.get('grp') and o.get('n')==2 and o.get('def') is False and o.get('txt')==('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου' if _lg=='el' else 'Notify me at night if tomorrow goes above my limits') and ('Μην ενοχλείτε' in o.get('sm','') or 'Do Not Disturb' in o.get('sm','')), str(o))
         check('m-notif-s3b (%s %d): χωρά στο πλάτος, πατιέται (≥44), αποθηκεύεται, φαίνεται στη γραμμή· με κλειστή ησυχία δεν πατιέται· ποτέ «ασφαλές»'%(_lg,_vw), o.get('fits') and o.get('h',0)>=44 and o.get('on') and o.get('dis') is True and o.get('en') is True and not o.get('bad'), str(o))
         c.close()
+    # m-safety-contact-app (24/12/2026, Dinos 08:38 «Ναι» στο brief v2.1): η επαφή ασφαλείας ανήκει στον λογαριασμό. Εδώ ο ψεύτικος server είναι ρητός (__scRaw):
+    # κρατά δική του επαφή με rev και εξόδους, και μετρά κάθε αίτημα. Οι κανόνες ένας-ένας είναι στο tests/unit/m-safety-contact-app.test.mjs.
+    print('# m-safety-contact-app: επαφή ανά λογαριασμό — Έναρξη χωρίς λογαριασμό (κουμπί), κάρτα «Χ · email ✓ · Telegram ✓», εκκρεμής αλλαγή, σβήσιμο email, δεύτερη έξοδος στο ▶, αποσύνδεση με έξοδο')
+    for _lg,_vw,_vh in (('el',360,780),('en',390,844)):
+        c=ctx(b,lang=_lg); c.add_init_script("if(!sessionStorage.__sca){sessionStorage.__sca=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN SOU',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32}));}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':_vh}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), sf=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}'), fit=s=>!!s&&s.scrollWidth<=innerWidth+1&&[...s.querySelectorAll('.btn')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1&&x.getBoundingClientRect().height>=44);
+          const shut=async()=>{ for(let i=0;i<6&&document.querySelector('.sheet.on');i++){ AK.closeSheet(); await W(350); } }, toasts=()=>[...document.querySelectorAll('.toast,[class*=toast]')].map(x=>x.textContent).join(' | ');
+          const setv=(el,v)=>{ el.value=v; el.dispatchEvent(new Event('input',{bubbles:true})); };
+          AK.flags._set({}); window.__scRaw=true;
+          /* Α. χωρίς λογαριασμό: η γραμμή είναι κουμπί → κάρτα επαφής → αποθήκευση → πίσω στην Έναρξη */
+          AK.tripStart(); await W(1300); let st=top(); const na=st.querySelector('.tcontact .tsnoacc'); o.aBtn=!!na&&na.tagName==='BUTTON'; o.aTxt=na?na.textContent:''; o.aH=na?Math.round(na.getBoundingClientRect().height):0; na&&na.click(); await W(700);
+          let cs=top(); const inp=cs.querySelectorAll('input'); o.aCard=inp.length>=3&&cs!==st; setv(inp[0],'Τοπική'); setv(inp[2],'local@x.com'); [...cs.querySelectorAll('.btn.pri')].find(x=>/Αποθήκευση επαφής|Save contact/.test(x.textContent)).click(); await W(1200);
+          o.aBack=top()===st||!!(top()&&top().querySelector('.tsfoot')); o.aSaved=sf().name==='Τοπική'&&sf().email==='local@x.com'&&!sf().cuid; o.aStill=((top().querySelector('.tcontact .tsnoacc')||{}).textContent||'').slice(0,1); await shut();
+          /* ψεύτικος server με τους κανόνες της συνάρτησης */
+          const sv=window.__sv={c:{email:'anna@x.com',name:'Άννα',phone:'+35799000000',rev:3,tg_chat_id:7,tg_name:'Anna',tg_code:'TG1',self_code:null,self_chat_id:null},trips:[],off:false,calls:[]}, js=v=>Promise.resolve({ok:true,json:()=>Promise.resolve(v)});
+          AK.cloud.session=()=>({name:'Εγώ',token:'t',uid:'me1'});
+          AK.cloud.rest=(p,q)=>{ q=q||{}; const m=q.method||'GET'; sv.calls.push(m+' '+p); if(sv.off) return Promise.reject(new Error('Failed to fetch'));
+            if(/^safety_contacts\\?select=/.test(p)) return js(sv.c?[Object.assign({},sv.c)]:[]);
+            if(p==='rpc/safety_contact_set'){ const b=JSON.parse(q.body); if(b.p_rev!==sv.c.rev) return js({ok:false,why:'rev',contact:sv.c}); const n=Object.assign({},sv.c); Object.keys(b.p).forEach(k=>{ n[k]=b.p[k]||null; });
+              if(sv.c.email&&!n.email&&!sv.c.tg_chat_id&&sv.trips.some(t=>t.status==='active'||t.status==='alerted')) return js({ok:false,why:'open_trip',contact:sv.c}); n.rev=sv.c.rev+1; sv.c=n; return js({ok:true,contact:n}); }
+            if(/^safety_trips\\?select=id,status/.test(p)) return js(sv.trips.filter(t=>t.status==='active'||t.status==='alerted'));
+            const mm=p.match(/^safety_trips\\?id=eq\\.([^&]+)(.*)$/); if(mm){ const t=sv.trips.find(x=>x.id===decodeURIComponent(mm[1])), want=(mm[2].match(/status=eq\\.(\\w+)/)||[])[1]; if(m==='PATCH'){ if(t&&t.status===want) Object.assign(t,JSON.parse(q.body)); return js(null); } return js(t?[{status:t.status,closed_other:t.closed_other||null}]:[]); }
+            return js([]); };
+          /* Β. παλιά επαφή του κινητού με άλλο email → κρατιέται του λογαριασμού, με μήνυμα· η κάρτα δείχνει και τα δύο κανάλια */
+          await AK.tripContact.pull(); await W(300); o.bLocal=[sf().name,sf().email,sf().cuid,sf().crev]; o.bToast=toasts();
+          let sh=AK.sheet({title:'t',body:AK.safetyCard()}); await W(900); let card=top(); o.bStat=(card.querySelector('.scst')||{}).textContent||''; o.bStatVis=!!card.querySelector('.scst')&&!card.querySelector('.scst').hidden; o.bFit=fit(card);
+          /* Γ. αποθήκευση χωρίς σήμα → «εκκρεμεί», καμία ένδειξη ✓· με το σήμα φεύγει */
+          sv.off=true; let ins=card.querySelectorAll('input'); setv(ins[1],'+35799111111'); [...card.querySelectorAll('.btn.pri')].find(x=>/Αποθήκευση επαφής|Save contact/.test(x.textContent)).click(); await W(900);
+          o.cPend=(card.querySelector('.scpend')||{}).textContent||''; o.cPendVis=!!card.querySelector('.scpend')&&!card.querySelector('.scpend').hidden; o.cStatHidden=!!card.querySelector('.scst').hidden; o.cToast=toasts(); o.cSrv=sv.c.phone; o.cFit=card.scrollWidth<=innerWidth+1;
+          sv.off=false; await AK.tripContact.flush(); await W(300); o.cSent=sv.c.phone; o.cClean=!sf().cpend; o.cRpc=sv.calls.filter(x=>x.startsWith('POST rpc/')).length; await shut();
+          /* Δ. σβήσιμο email: ρωτά· «Κράτα το» δεν αλλάζει τίποτα */
+          sh=AK.sheet({title:'t',body:AK.safetyCard()}); await W(900); card=top(); ins=card.querySelectorAll('input'); setv(ins[2],''); [...card.querySelectorAll('.btn.pri')].find(x=>/Αποθήκευση επαφής|Save contact/.test(x.textContent)).click(); await W(700);
+          let q=top(); o.dAsk=q!==card; o.dTitle=(q.querySelector('h2')||{}).textContent||''; o.dSub=(q.querySelector('.asksub')||{}).textContent||''; o.dBtn=[...q.querySelectorAll('.btn')].map(x=>x.textContent); o.dFit=fit(q);
+          [...q.querySelectorAll('.btn')].pop().click(); await W(600); o.dKept=sv.c.email==='anna@x.com'&&ins[2].value==='anna@x.com'; await shut();
+          /* Ε. δεύτερη έξοδος: ▶ → «Έλεγχος…» → φύλλο με τρία κουμπιά */
+          sv.trips.push({id:'other1',status:'alerted',done_sent:false,created_at:new Date(Date.now()-3*3600e3).toISOString(),due_at:new Date(Date.now()-3600e3).toISOString()}); sv.calls.length=0;
+          AK.tripStart(); await W(1400); st=top(); const go=st.querySelector('.tsfoot .tgo'); o.eLine=(st.querySelector('.tscst')||{}).textContent||''; o.eBadge=(st.querySelector('.tcontact')||st).textContent;
+          const press=async()=>{ go.click(); for(let i=0;i<5;i++){ await W(250); const t=top(); if(t&&t.classList.contains('o2sheet')) return true; if(sf().active) return false; const g=t&&t!==st&&[...t.querySelectorAll('.btn')].find(x=>/χωρίς GPS|without GPS/.test(x.textContent)); if(g) g.click(); } return !!(top()&&top().classList.contains('o2sheet')); };
+          o.eSheet=await press(); let s2=top(); o.eTitle=(s2.querySelector('h2')||{}).textContent||''; o.eTxt=s2.textContent; o.eBtns=[...s2.querySelectorAll('.btn,.linkbtn')].map(x=>x.textContent); o.eFit=fit(s2);
+          s2.querySelector('.o2back').click(); await W(500); o.eBackActive=!!sf().active; o.eBackOnStart=top()===st;
+          o.eAgain=await press(); top().querySelector('.o2both').click(); await W(600);
+          for(let i=0;i<5&&!sf().active;i++){ const t=top(); const g=t&&[...t.querySelectorAll('.btn')].find(x=>/χωρίς GPS|without GPS/.test(x.textContent)); if(g) g.click(); await W(700); }
+          o.eActive=!!sf().active; o.eIds=sf().o2ids; o.eOther=sv.trips[0].status; await W(600); o.eWrites=sv.calls.filter(x=>/safety_contacts/.test(x)&&!x.startsWith('GET')).concat(sv.calls.filter(x=>x.startsWith('POST rpc/')));
+          await shut();
+          /* ΣΤ. αποσύνδεση με έξοδο σε εξέλιξη: ρωτά· «Πίσω» δεν αλλάζει τίποτα */
+          let ran=0; const pr=AK.tripSignOut(()=>{ ran++; return Promise.resolve({}); }); await W(600); const so=top(); o.fSheet=!!so&&so.classList.contains('sotsheet'); o.fTitle=(so.querySelector('h2')||{}).textContent||''; o.fBtns=[...so.querySelectorAll('.btn')].map(x=>x.textContent); o.fFit=fit(so);
+          so.querySelector('.sotback').click(); const fr=await pr; o.fCancel=!!(fr&&fr.cancel)&&ran===0&&!!sf().active&&sf().email==='anna@x.com';
+          /* χωρίς σήμα: δεν τελειώνει την έξοδο */
+          sv.off=true; const pr2=AK.tripSignOut(()=>{ ran++; return Promise.resolve({}); }); await W(500); const so2=top(); so2.querySelector('.sotgo').click(); await W(600); o.fNoSig=(so2.querySelector('.sottx')||{}).textContent||''; o.fNoSigBtn=so2.querySelector('.sotgo').textContent; o.fStillOut=!!sf().active&&ran===0; so2.querySelector('.sotback').click(); await pr2; sv.off=false;
+          return o; }""")
+        _t='m-safety-contact-app ('+_lg+' '+str(_vw)+')'; _EL=_lg=='el'
+        check(_t+': Έναρξη χωρίς λογαριασμό → η γραμμή «✗ Χωρίς λογαριασμό … · Ρύθμιση ›» είναι κουμπί που ανοίγει την κάρτα επαφής', r['aBtn'] and r['aTxt'].startswith('✗') and ('Ρύθμιση ›' in r['aTxt'] or 'Set up ›' in r['aTxt']) and r['aCard'], str([r['aBtn'],r['aTxt'],r['aH'],r['aCard']]))
+        check(_t+': μετά την αποθήκευση γυρνάς στην Έναρξη· η επαφή μένει μόνο στο κινητό (χωρίς λογαριασμό η γραμμή μένει ✗)', r['aBack'] and r['aSaved'] and r['aStill']=='✗', str([r['aBack'],r['aSaved'],r['aStill']]))
+        check(_t+': σύνδεση → η παλιά επαφή του κινητού με άλλο email αντικαθίσταται από του λογαριασμού, με μήνυμα «Κρατήθηκε η επαφή του λογαριασμού»', r['bLocal']==['Άννα','anna@x.com','me1',3] and (('Κρατήθηκε η επαφή του λογαριασμού: Άννα' if _EL else 'Kept the account’s contact: Άννα') in r['bToast']), str([r['bLocal'],r['bToast'][-90:]]))
+        check(_t+': κάρτα επαφής: «Άννα · email ✓ · Telegram ✓», χωρίς οριζόντια κύλιση', r['bStat']=='Άννα · email ✓ · Telegram ✓' and r['bStatVis'] and r['bFit'], str([r['bStat'],r['bStatVis'],r['bFit']]))
+        check(_t+': αποθήκευση χωρίς σήμα → «Αποθηκεύτηκε στο κινητό · θα σταλεί…», μόνιμη γραμμή «Εκκρεμεί αλλαγή…», καμία ένδειξη ✓, ο server δεν άλλαξε',
+              r['cPendVis'] and (('Εκκρεμεί αλλαγή · οι ειδοποιήσεις πηγαίνουν ακόμη στην προηγούμενη επαφή' if _EL else 'Change pending · alerts still go to the previous contact') in r['cPend']) and r['cStatHidden'] and (('θα σταλεί όταν βρεις σήμα' if _EL else 'will be sent when you have signal') in r['cToast']) and r['cSrv']=='+35799000000' and r['cFit'], str([r['cPend'],r['cStatHidden'],r['cToast'][-80:],r['cSrv']]))
+        check(_t+': με το σήμα η αλλαγή φεύγει μόνη της με τη συνάρτηση του server (μία κλήση) και η εκκρεμότητα σβήνει', r['cSent']=='+35799111111' and r['cClean'] and r['cRpc']==1, str([r['cSent'],r['cClean'],r['cRpc']]))
+        check(_t+': σβήσιμο email → ερώτηση «Να σβηστεί το email;» με «Σβήσε το» / «Κράτα το»· «Κράτα το» δεν αλλάζει τίποτα', r['dAsk'] and r['dTitle'] in ('Να σβηστεί το email;','Remove the email?') and ('Telegram' in r['dSub']) and len(r['dBtn'])==2 and r['dKept'] and r['dFit'], str([r['dTitle'],r['dSub'],r['dBtn'],r['dKept'],r['dFit']]))
+        check(_t+': ▶ με ανοιχτή έξοδο άλλης συσκευής → φύλλο «Υπάρχει ήδη ανοιχτή έξοδος» με τα τρία κουμπιά και «έχει ήδη ειδοποιηθεί», χωρίς κόψιμο',
+              r['eSheet'] and r['eTitle'] in ('Υπάρχει ήδη ανοιχτή έξοδος','There is already an open trip') and (('έχει ήδη ειδοποιηθεί' if _EL else 'has already been told') in r['eTxt']) and len(r['eBtns'])==3 and r['eFit'], str([r['eSheet'],r['eTitle'],r['eBtns'],r['eFit']]))
+        check(_t+': «Πίσω» δεν ξεκινά τίποτα και η Έναρξη ξαναρωτά· «Κράτα και τις δύο» ξεκινά, η άλλη μένει όπως ήταν και η Έναρξη δεν γράφει επαφή',
+              (not r['eBackActive']) and r['eBackOnStart'] and r['eAgain'] and r['eActive'] and r['eIds']==['other1'] and r['eOther']=='alerted' and r['eWrites']==[], str([r['eBackActive'],r['eBackOnStart'],r['eAgain'],r['eActive'],r['eIds'],r['eOther'],r['eWrites']]))
+        check(_t+': αποσύνδεση με έξοδο σε εξέλιξη → ρωτά («Τέλος εξόδου και αποσύνδεση» / «Πίσω»)· «Πίσω» δεν αποσυνδέει και δεν σβήνει την επαφή', r['fSheet'] and len(r['fBtns'])==2 and r['fCancel'] and r['fFit'], str([r['fSheet'],r['fTitle'],r['fBtns'],r['fCancel'],r['fFit']]))
+        check(_t+': χωρίς σήμα η έξοδος δεν τελειώνει: «Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα…» και «Αποσύνδεση έτσι κι αλλιώς»', (('Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα' if _EL else 'I cannot close the trip without signal') in r['fNoSig']) and r['fNoSigBtn'] in ('Αποσύνδεση έτσι κι αλλιώς','Sign out anyway') and r['fStillOut'], str([r['fNoSig'],r['fNoSigBtn'],r['fStillOut']]))
+        check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
