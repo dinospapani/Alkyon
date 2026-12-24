@@ -13,7 +13,7 @@ const fx = (t, n = 0, e = 0, o = {}) => Object.assign({ t, lat: 34.65 + n / 1111
 test('σημάδι με dt: ένα πάτημα μέσα σε κενό GPS γράφεται στη σωστή στιγμή, όχι πάνω στο τελευταίο στίγμα· πάντα σχετικός χρόνος με όριο 1 ώρα', () => {
   const rec = T.recorder(); rec.push(fx(1798100000000)); rec.push(fx(1798100005000, 3));
   assert.ok(rec.mark('off', null, 0)); assert.ok(rec.mark('drop', null, 42000)); assert.ok(rec.mark('bottom', null, 9e9)); assert.ok(rec.mark('nobottom', null, -50));
-  assert.deepEqual(rec.marks(), [[5000, 'off'], [47000, 'drop'], [5000 + 3600000, 'bottom'], [5000, 'nobottom']]);
+  assert.deepEqual(rec.marks(), [[5000, 'off'], [47000, 'drop'], [5000 + 3600000, 'bottom'], [5000 + 3600000, 'nobottom']]);
   assert.ok(rec.mark('off'), 'ο παλιός τρόπος (χωρίς dt) δουλεύει όπως πριν'); assert.equal(rec.marks()[4][0], 5000);
   assert.equal(rec.mark('fish', null, 0), false, 'άγνωστο είδος σημαδιού δεν γράφεται'); assert.equal(T.recorder().mark('off', null, 0), false, 'πριν από το πρώτο στίγμα τίποτα');
   rec.marks()[0][0] = 1; assert.equal(rec.marks()[0][0], 5000, 'η λίστα είναι αντίγραφο');
@@ -70,9 +70,21 @@ test('η μπάρα δεν φορτώνεται για κανέναν εκτός
   const i = prof.indexOf('sectrec.js'), gate = prof.lastIndexOf('isAdmin().then(function(y){ if(!y) return;', i);
   assert.ok(gate > 0 && i - gate < 4000, 'η γραμμή έρχεται μετά το «μόνο διαχειριστής» (ότι ο απλός χρήστης δεν τη βλέπει το ελέγχει η ενότητα browser «m-sect-rec2»)');
   assert.ok(/loadScripts\(\['sectgeo\.js','sectrack\.js','sectrec\.js'\]\)/.test(line), 'φορτώνει με τη σωστή σειρά, μόνο με το πάτημα');
-  assert.ok(!/localStorage|B\.ls\.|\.rest\(|fetch\(|B\.cloud\.(?!session)|B\.store|B\.trip|errlog/.test(rec), 'ούτε localStorage, ούτε δίκτυο, ούτε έξοδος');
+  assert.ok(!/localStorage|B\.ls\.|\.rest\(|fetch\(|B\.cloud\.(?!session)|B\.store|B\.trip|errlog|console\./.test(rec.replace(/errlog posts/g, '')), 'ούτε localStorage, ούτε δίκτυο, ούτε έξοδος');
   assert.ok(!/Date\.now\(\)\s*[,})]|new Date|toISOString/.test(rec.replace(/performance\.now\)\?performance\.now\(\):Date\.now\(\)/, '')), 'καμία ημερομηνία· το ρολόι είναι μόνο για διαφορές');
   assert.ok(!/new Error\([^)]*(lat|lon|coords)/.test(rec) && (rec.match(/new Error\('([^']*)'\)/g) || []).every(e => /^new Error\('sectrec: (αποθήκη|λείπει)/.test(e)), 'τα σφάλματα δεν κουβαλούν θέση');
-  assert.ok(/put\(\{id:'cur',uid:uid\(\),d:d\}\)/.test(rec) && /o\.uid!==uid\(\)/.test(rec), 'στη συσκευή μένει μόνο το αρχείο εξαγωγής, δεμένο με τον λογαριασμό· άλλου λογαριασμού σβήνεται');
+  assert.ok(/put\(\{id:'cur',uid:st\.uid,d:d\}\)/.test(rec) && /if\(uid\(\)!==st\.uid\)\{ stop\(\); wipe\(\)/.test(rec) && /o\.uid!==me/.test(rec) && /if\(o\.uid&&me\) return wipe\(\)/.test(rec), 'στη συσκευή μένει μόνο το αρχείο εξαγωγής, δεμένο με τον λογαριασμό· άλλου λογαριασμού σβήνεται, χωρίς συνεδρία απλώς δεν φαίνεται');
+  assert.ok(/B\.saveFile\(name,txt,'application\/json',name\)/.test(rec), 'εξαγωγή με την κοινή συνάρτηση της εφαρμογής (δουλεύει και μέσα στο κινητό)');
   assert.ok(/maximumAge:0/.test(rec) && /p\.timestamp/.test(rec) && /visibilitychange/.test(rec), 'φρέσκα στίγματα, χρόνος GPS, ξανά οθόνη αναμμένη στην επιστροφή');
+});
+
+test('ανθεκτικότητα: άγνωστο ή «κληρονομημένο» είδος σημαδιού και τρόπου απορρίπτεται· τα σημάδια με dt δεν γυρίζουν πίσω· στοιχεία με απόλυτο χρόνο κόβονται', () => {
+  const rec = T.recorder(); rec.push(fx(1798100000000.56)); rec.push(fx(1798100010000.4, 2));
+  for (const k of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 7, null, {}]) assert.equal(rec.mark(k, null, 0), false, String(k));
+  assert.deepEqual(T.sanInfo({ mode: { toString: () => 'free' }, z: 60 }), { z: 60 }); assert.deepEqual(T.sanInfo({ mode: 'constructor' }), {});
+  rec.mark('off', null, 30000); rec.push(fx(1798100020000, 4)); rec.mark('drop', null, 500);
+  assert.deepEqual(rec.marks(), [[40000, 'off'], [40000, 'drop']], 'το δεύτερο πάτημα δεν γράφεται πριν από το πρώτο');
+  assert.ok(T.drifts(rec.marks(), 20000).every(d => d.t1 >= d.t0));
+  rec.info({ z: 60 }, 1798100000000); const f = rec.dump(); assert.ok(f.info[0][0] <= 20000 + 3600000 && !JSON.stringify(f).includes('17981'));
+  assert.ok(f.fixes.every(r => Number.isInteger(r[0])), 'ακέραιοι χρόνοι');
 });

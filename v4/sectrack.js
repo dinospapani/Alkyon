@@ -14,7 +14,7 @@ var MODES={free:1,motor:1,drogue:1}, KINDS=/^[a-z]{2,8}$/;
 /* στοιχεία ενός ντριφτ που δηλώνει ο χρήστης: ΜΟΝΟ αριθμοί μέσα σε όρια και λέξεις από κλειστή λίστα (ποτέ ελεύθερο κείμενο στο αρχείο) */
 function sanInfo(o){ o=o||{}; var r={}; function nm(k,v,lo,hi,dp){ v=typeof v==='string'?parseFloat(v.replace(',','.')):v; if(G.num(v)&&v>=lo&&v<=hi){ var m=Math.pow(10,dp||0); r[k]=Math.round(v*m)/m; } }
   nm('z',o.z,0.5,1500,1); nm('w',o.w,1,3000,1); nm('pe',o.pe,0.1,12,1); nm('wkn',o.wkn,0,80,0); nm('wdir',o.wdir,0,359,0); nm('n',o.n,1,99,0);
-  if(MODES[o.mode]) r.mode=o.mode; if(typeof o.k==='string'&&KINDS.test(o.k)) r.k=o.k; return r; }   /* το «jump» (άλμα ρολογιού) το γράφει μόνο η καταγραφή */   /* «Έσβησα», «Έριξα», «Πάτωσε», «Με το μοτέρ», ελεύθερο σημάδι */
+  if(typeof o.mode==='string'&&MODES.hasOwnProperty(o.mode)) r.mode=o.mode; if(typeof o.k==='string'&&KINDS.test(o.k)) r.k=o.k; return r; }   /* το «jump» (άλμα ρολογιού) το γράφει μόνο η καταγραφή */   /* «Έσβησα», «Έριξα», «Πάτωσε», «Με το μοτέρ», ελεύθερο σημάδι */
 function fixOk(f){ return !!f&&G.num(f.t)&&G.num(f.lat)&&G.num(f.lon)&&Math.abs(f.lat)<=90&&Math.abs(f.lon)<=180; }
 /* tracker: κυκλική μνήμη στιγμάτων κατά ΧΡΟΝΟ. push(fix) → 'ok' | 'bad' | 'order' | 'acc' */
 function tracker(opt){ opt=opt||{}; var keep=opt.keepMs||DEF.keepMs, maxAcc=opt.maxAcc==null?DEF.maxAcc:opt.maxAcc, gapMs=opt.gapMs||DEF.gapMs, jumpN=opt.jumpN||DEF.jumpN, reqAcc=!!opt.requireAcc;
@@ -65,18 +65,19 @@ function recorder(opt){ opt=opt||{}; var maxRows=opt.maxRows||DEF.maxRows, jumpN
     /* m-sect-rec2: rt = πότε ΠΑΡΑΔΟΘΗΚΕ το στίγμα στην εφαρμογή (μονότονο ρολόι του καλούντος, ms από το πρώτο στίγμα)· δίπλα στον χρόνο GPS,
        γιατί σε κάποιες συσκευές το timestamp είναι ώρα παράδοσης. Χωρίς rt η στήλη μένει null. */
     var rt=null; if(G.num(f.rt)){ if(rt0==null) rt0=f.rt; rt=Math.max(0,Math.round(f.rt-rt0)); }
-    rows.push([f.t-t0,r1(p.x),r1(p.y),c.acc==null?null:r1(c.acc),c.spd==null?null:Math.round(c.spd*100)/100,c.hdg==null?null:Math.round(c.hdg)%360,rt]);
+    rows.push([Math.round(f.t-t0),r1(p.x),r1(p.y),c.acc==null?null:r1(c.acc),c.spd==null?null:Math.round(c.spd*100)/100,c.hdg==null?null:Math.round(c.hdg)%360,rt]);
     n.ok++; return 'ok';
   }
   /* σημάδι του χρήστη στον χρόνο του τελευταίου στίγματος (ή στον χρόνο t σε χρόνο GPS)· πάντα μέσα στα όρια της καταγραφής,
      ώστε λάθος κλίμακα χρόνου (π.χ. Date.now()) να μη γράψει ποτέ απόλυτο χρόνο στο αρχείο */
   /* m-sect-rec2: dt = ms που πέρασαν από το τελευταίο στίγμα (μονότονο ρολόι του καλούντος). Έτσι ένα πάτημα μέσα σε κενό GPS γράφεται στη
      σωστή στιγμή και όχι πάνω στο τελευταίο στίγμα· πάλι μόνο σχετικός χρόνος, με όριο 1 ώρα. */
-  function mark(kind,t,dt){ if(!MARKS[kind]||t0==null) return false; var at;
+  function mark(kind,t,dt){ if(typeof kind!=='string'||!MARKS.hasOwnProperty(kind)||t0==null) return false; var at;
     if(G.num(dt)) at=rel()+Math.min(3600000,Math.max(0,Math.round(dt))); else { var a0=G.num(t)?t:lastT; at=Math.min(rel(),Math.max(0,a0-t0)); }
-    marks.push([at,kind]); return true; }
+    if(G.num(dt)&&marks.length) at=Math.max(at,marks[marks.length-1][0]);   /* με dt τα σημάδια μένουν στη σειρά που πατήθηκαν, ακόμη κι αν ένα στίγμα παραδοθεί αργά */
+    marks.push([Math.round(at),kind]); return true; }
   /* στοιχεία ντριφτ (βάθος, βάρος, τρόπος…) δεμένα με σχετικό χρόνο της καταγραφής */
-  function info(o,relMs){ if(t0==null) return false; var r=sanInfo(o); if(!Object.keys(r).length) return false; infos.push([G.num(relMs)?Math.max(0,Math.round(relMs)):rel(),r]); return true; }
+  function info(o,relMs){ if(t0==null) return false; var r=sanInfo(o); if(!Object.keys(r).length) return false; infos.push([G.num(relMs)?Math.min(rel()+3600000,Math.max(0,Math.round(relMs))):rel(),r]); return true; }   /* ποτέ απόλυτος χρόνος, ό,τι κι αν δοθεί */
   function txt(s,k){ return String(s==null?'':s).replace(/[^A-Za-z0-9 .\-]/g,'').slice(0,k); }   /* μόνο λατινικά, ψηφία, τελεία, παύλα: ούτε όνομα ούτε συντεταγμένες με μοίρες */
   function dump(meta){ meta=meta||{}; return {alkyon:'sect-track',v:1,units:{t:'ms από το πρώτο στίγμα',xy:'μέτρα από το πρώτο στίγμα (x ανατολικά, y βόρεια)',acc:'m',spd:'m/s συσκευής',hdg:'μοίρες συσκευής',rt:'ms παράδοσης από το πρώτο στίγμα'},
     app:txt(meta.app,20),device:txt(meta.device,40),cols:['t','x','y','acc','spd','hdg','rt'],fixes:rows.map(function(r){ return r.slice(); }),marks:marks.map(function(m){ return m.slice(); }),info:infos.map(function(i){ return [i[0],sanInfo(i[1])]; }),counts:{ok:n.ok,bad:n.bad,order:n.order,jump:n.jump,dropped:n.dropped}}; }
