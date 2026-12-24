@@ -98,13 +98,14 @@ C3JS=r"""window.__c3={W:ms=>new Promise(z=>setTimeout(z,ms)),
 };"""
 # m-safety-contact-app (24/12/2026, δηλωμένη αλλαγή στα κοινά του run.py): η εφαρμογή διαβάζει πλέον την επαφή ασφαλείας από τον server («ο server είναι η αλήθεια»).
 # Οι παλιές ενότητες βάζουν την επαφή μόνο στο κινητό και απαντούν [] σε κάθε αίτημα· για να μείνουν όπως ήταν, ο ψεύτικος server «έχει» την ίδια επαφή με το κινητό
-# (όπως συνέβαινε ως το 1.14.374, που η Έναρξη την έστελνε κάθε φορά). Μόνο όταν η απάντηση στο safety_contacts?select= είναι άδειος πίνακας· window.__scRaw=true το κλείνει
+# (όπως συνέβαινε ως το 1.14.374, που η Έναρξη την έστελνε κάθε φορά). Μόνο όταν η απάντηση στο safety_contacts?select= είναι άδειος πίνακας ή το αίτημα αποτυγχάνει· window.__scRaw=true το κλείνει
 # (η ενότητα «m-safety-contact-app» δοκιμάζει τον πραγματικό κανόνα με δικό της server).
 SCJS=r"""(function(){ var iv=setInterval(function(){ try{ var A=window.AK; if(!A||!A.cloud||A.cloud.__sc) return; A.cloud.__sc=1; clearInterval(iv); var raw=A.cloud.rest;
   var mirror=function(){ var s={}; try{ s=JSON.parse(localStorage.getItem('alkyon-safe')||'{}')||{}; }catch(e){} if(!(s.name||s.phone||s.email||s.tgLinked||s.selfLinked)) return [];
     return [{name:s.name||null,phone:s.phone||null,email:s.email||null,tg_code:s.tgCode||null,self_code:s.selfCode||null,tg_chat_id:s.tgLinked?1:null,tg_name:s.tgName||null,self_chat_id:s.selfLinked?1:null,rev:1}]; };
   Object.defineProperty(A.cloud,'rest',{configurable:true,set:function(f){ raw=f; },get:function(){ return function(p,o){ var r=raw.apply(A.cloud,arguments); if(window.__scRaw||!/^safety_contacts\?select=/.test(String(p))) return r;
-    return Promise.resolve(r).then(function(x){ return x&&x.json?Promise.resolve(x.json()).then(function(j){ var out=Array.isArray(j)&&!j.length?mirror():j; return {ok:true,status:200,json:function(){ return Promise.resolve(out); }}; }):x; }); }; }}); }catch(e){} },20); setTimeout(function(){ clearInterval(iv); },20000); })();"""
+    var mk=function(out){ return {ok:true,status:200,json:function(){ return Promise.resolve(out); }}; };
+    return Promise.resolve(r).then(function(x){ return x&&x.json?Promise.resolve(x.json()).then(function(j){ return mk(Array.isArray(j)&&!j.length?mirror():j); }):x; },function(){ return mk(mirror()); }); }; }}); }catch(e){} },20); setTimeout(function(){ clearInterval(iv); },20000); })();"""
 def ctx(b, sw=False, touch=False, **kw):
     c=b.new_context(viewport={'width':390,'height':844}, service_workers='allow' if sw else 'block', has_touch=touch)
     c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':35.0,'longitude':33.3})

@@ -11,7 +11,7 @@ test('unsynced end is retried: tick after the end, online, return to the app, bo
   assert.ok(TR.includes("function retryEnd(){ try{ var s=load(), p=[]; if(s.id&&!s.active&&s.synced===false&&!(s.noAlert&&!s.sosAt)) p.push(pushTrip()); p.push(pendFlush());"));
   assert.match(TR, /if\(!s\.active\)\{ clearInterval\(timer\); timer=null; retryEnd\(\); return; \}/);
   /* m-safety-contact-app (24/12, δηλωμένο): στο «online» ξαναγίνεται και ο έλεγχος δεύτερης εξόδου και το διάβασμα της επαφής· οι ίδιες δύο ενέργειες μένουν */
-  assert.ok(TR.includes("window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); setTimeout(o2After,4000); } else retryEnd(); if(Cl()) setTimeout(pullContact,2500); });"));
+  assert.ok(TR.includes("window.addEventListener('online',function(){ if(load().active){ pushTrip(); pendFlush().then(endPaint,endPaint); setTimeout(o2After,4000); setTimeout(coCheck,6000); } else retryEnd(); if(Cl()) setTimeout(pullContact,2500); });"));
   assert.match(TR, /if\(!document\.hidden&&!load\(\)\.active\) setTimeout\(retryEnd,2000\);/);
 });
 test('new start: earlier trip of THIS device not confirmed as ended → closed silently on the server, only if still active', () => {

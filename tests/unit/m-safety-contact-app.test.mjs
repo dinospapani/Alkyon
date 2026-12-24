@@ -39,10 +39,11 @@ class Srv {
       this.c[uid] = n; return js({ ok: true, contact: { ...n } });
     }
     if (p === 'safety_contacts' && m === 'POST') { const b = JSON.parse(o.body); const c = this.c[uid] = this.c[uid] || { rev: 0 }; for (const k of Object.keys(b)) if (k !== 'updated_at') c[k] = b[k]; return js(null); }
-    if (p.startsWith('safety_trips?select=id,status')) return js(this.trips.filter(t => t.uid === uid && (t.status === 'active' || t.status === 'alerted')).map(t => ({ id: t.id, status: t.status, due_at: t.due_at, created_at: t.created_at })));
+    if (p.startsWith('safety_trips?select=id,status')) return js(this.trips.filter(t => t.uid === uid && (t.status === 'active' || t.status === 'alerted')).map(t => ({ id: t.id, status: t.status, due_at: t.due_at, created_at: t.created_at, alerted_at: t.alerted_at || null })));
     const mm = p.match(/^safety_trips\?id=eq\.([^&]+)(.*)$/);
-    if (mm) { const t = this.trips.find(x => x.uid === uid && x.id === decodeURIComponent(mm[1])), want = (mm[2].match(/status=eq\.(\w+)/) || [])[1];
-      if (m === 'PATCH') { if (t && t.status === want) Object.assign(t, JSON.parse(o.body)); return js(null); }
+    if (mm) { const t = this.trips.find(x => x.uid === uid && x.id === decodeURIComponent(mm[1])), c = mm[2], eq = (c.match(/status=eq\.(\w+)/) || [])[1], inn = (c.match(/status=in\.\(([^)]+)\)/) || [])[1];
+      if (m === 'PATCH') { if (this.failPatch) throw new Error('HTTP 500'); const okS = t && (eq ? t.status === eq : inn ? inn.split(',').includes(t.status) : true), okA = /alerted_at=not\.is\.null/.test(c) ? !!(t && t.alerted_at) : /alerted_at=is\.null/.test(c) ? !(t && t.alerted_at) : true;
+        if (okS && okA) Object.assign(t, JSON.parse(o.body)); return js(null); }
       return js(t ? [{ status: t.status, closed_other: t.closed_other || null }] : []); }
     throw new Error('HTTP 404 unknown ' + p);
   }
@@ -65,11 +66,11 @@ function phone(srv, { uid = 'u1', safe = {} } = {}) {
     sheet: o => { const sh = { o, open: true, close() { if (!sh.open) return; sh.open = false; if (o.onclose) o.onclose(); } }; st.sheets.push(sh); return sh; } };
   const T = a => a, hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const nav = { get onLine() { return st.online; } };
-  const back = () => { st.backs++; const s = load(); s.active = false; if (st.syncOnBack) s.synced = true; save(s); };
-  const api = new Function('Cl', 'load', 'save', 'ls', 'B', 'T', 'h', 'hm', 'navigator', 'PEND', 'vib', 'back',
+  const back = () => { st.backs++; const s = load(); st.syncedAtBack = s.synced; s.active = false; save(s); if (st.onBack) st.onBack(); };
+  const api = new Function('Cl', 'load', 'save', 'ls', 'B', 'T', 'h', 'hm', 'navigator', 'PEND', 'vib', 'back', 'dueTxt',
     'var quietEnd=false;' + HEAD + '\n' + BLOCK + '\n' + SIGN +
     '\nreturn {pull:pullContact,edit:cEdit,flush:cFlush,stat:function(){ return cStat(load()); },line:function(){ return contactLine(load()); },clear:cClear,guard:cGuard,legYes:cLegYes,legNo:cLegNo,otherOpen:otherOpen,closeOther:closeOther,o2Sheet:o2Sheet,o2After:o2After,coCheck:coCheck,hasContact:hasContact,chanOk:chanOk,signOut:B.tripSignOut,old:function(){ return cOld; }};')(
-    Cl, load, save, ls, B, T, el, hm, nav, 'alkyon-trip-pend', () => {}, back);
+    Cl, load, save, ls, B, T, el, hm, nav, 'alkyon-trip-pend', () => {}, back, ms => 'ΜΕΡΑ · ' + hm(ms));
   return { st, api, sheet: () => st.sheets.filter(s => s.open).pop() };
 }
 const ANNA = { email: 'anna@x.com', name: 'Άννα', phone: '+35799000000', rev: 3, tg_chat_id: 77, tg_name: 'Anna T', tg_code: 'TG1' };
@@ -205,7 +206,8 @@ test('χωρίς σήμα: «όπως ήταν … · χωρίς σήμα, δε�
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; const a = phone(srv); await a.api.pull(); srv.off = true; await a.api.pull();
   const s = a.api.stat(); assert.equal(s.k, 'old'); assert.match(s.t, /^Άννα · όπως ήταν \d+\/\d+ \d\d:\d\d · χωρίς σήμα, δεν ελέγχθηκε$/); assert.ok(!/✓/.test(s.t));
   const b = phone(srv, { safe: { name: 'Μαρία', email: 'm@x.com' } }); await b.api.pull();
-  assert.equal(b.api.stat().t, 'Μαρία · όπως είναι στο κινητό · χωρίς σήμα, δεν ελέγχθηκε'); assert.equal(b.st.safe.email, 'm@x.com'); assert.equal(b.api.line().ok, true, 'όπως πριν, ώσπου να ελεγχθεί');
+  assert.equal(b.api.stat().t, 'Μαρία · όπως είναι στο κινητό · χωρίς σήμα, δεν ελέγχθηκε'); assert.equal(b.st.safe.email, 'm@x.com');
+  assert.deepEqual(b.api.line(), { ok: false, unk: true, t: 'Η επαφή σου δεν ελέγχθηκε ακόμη στον λογαριασμό (χωρίς σήμα)' }, 'κανένα ✓ πριν την επιβεβαιώσει ο λογαριασμός'); assert.equal(b.api.chanOk(b.st.safe), true, 'αλλά δεν μπλοκάρει την Έναρξη με «ΔΕΝ θα ειδοποιηθεί»');
 });
 test('χωρίς λογαριασμό: η αλλαγή μένει μόνο στο κινητό και δεν φεύγει τίποτα', async () => {
   const srv = new Srv(); const a = phone(srv, { uid: '' }); assert.deepEqual(await a.api.edit({ name: 'Άννα', email: 'a@x.com' }), { st: 'local' });
@@ -256,7 +258,7 @@ test('μετά την έναρξη: ο έλεγχος ξαναγίνεται (κ
   srv.off = true; await a.api.o2After(); assert.equal(a.st.safe.o2, 0, 'χωρίς απάντηση: θα ξαναδοκιμάσει'); assert.equal(a.st.sheets.length, 0);
   srv.off = false; await a.api.o2After(); assert.equal(a.st.safe.o2, 2); assert.deepEqual(a.st.safe.o2ids, ['other']);
   const sh = a.sheet(); assert.match(text(sh.o.body), /Εκείνη τελείωσε/); assert.ok(!/ξεκίνα νέα/.test(text(sh.o.body)));
-  find(sh.o.body, 'o2back').click(); assert.equal(a.st.safe.active, true); assert.equal(a.st.backs, 0);
+  assert.equal(find(sh.o.body, 'o2back'), null, 'μετά την έναρξη δεν υπάρχει «Πίσω»'); sh.close(); assert.equal(a.st.safe.active, true); assert.equal(a.st.backs, 0);
   await a.api.o2After(); assert.equal(a.st.sheets.length, 1, 'δεν ξαναρωτά');
   /* «Κράτα και τις δύο» ΠΡΙΝ από την έναρξη → μετά δεν ξαναρωτά για την ίδια, αλλά ρωτά για νέα */
   const b = phone(srv, { safe: { active: true, id: 'mine2', o2: 0, o2ids: ['other'] } }); await b.api.o2After(); assert.equal(b.st.sheets.length, 0);
@@ -277,11 +279,50 @@ test('η πρώτη συσκευή μαθαίνει στον κύκλο ότι �
   await a.api.coCheck(); assert.equal(a.st.backs, 0);
   srv.trips[0].status = 'done'; await a.api.coCheck(); assert.equal(a.st.backs, 0, 'κλειστή χωρίς closed_other (π.χ. από το ρολόι): δεν είναι δική του δουλειά');
   srv.trips[0].closed_other = '2026-12-24T09:00:00Z'; await a.api.coCheck(); assert.equal(a.st.backs, 1); assert.equal(a.st.safe.active, false); assert.equal(a.st.safe.closedOther, 1);
-  await tick(950); assert.equal(a.sheet().o.title, 'Η έξοδος έκλεισε από άλλη συσκευή'); assert.match(text(a.sheet().o.body), /Αν είσαι ακόμη έξω, ξεκίνα νέα έξοδο\./);
+  await tick(1000); assert.equal(a.sheet().o.title, 'Η έξοδος έκλεισε από άλλη συσκευή'); assert.match(text(a.sheet().o.body), /Αν είσαι ακόμη έξω, ξεκίνα νέα έξοδο\./);
   assert.match(TR, /if\(Date\.now\(\)-coAt>=170000\) coCheck\(\);/);
   const b = phone(srv, { safe: { active: true, id: 'local-only', onSrv: 0 } }); srv.log.length = 0; await b.api.coCheck(); assert.equal(srv.log.length, 0, 'έξοδος που δεν είναι στον server: καμία ερώτηση');
 });
+test('έξοδος που ξαναγράφτηκε «active» πάνω σε alerted (alerted_at): κλείνει ΧΩΡΙΣ done_sent και το φύλλο γράφει ότι η επαφή έχει ειδοποιηθεί', async () => {
+  const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.trips.push({ uid: 'u1', id: 'o1', status: 'active', alerted_at: T0, done_sent: false, created_at: '2026-12-23T05:34:00Z', due_at: D0 });
+  const a = phone(srv); await a.api.pull(); const rows = await a.api.otherOpen(0); a.api.o2Sheet(rows, false, () => {});
+  assert.match(text(a.sheet().o.body), /έχει ήδη ειδοποιηθεί/); assert.match(text(a.sheet().o.body), /ξεκίνησε ΜΕΡΑ · \d\d:\d\d/, 'άλλη μέρα: γράφει και τη μέρα');
+  assert.equal(await a.api.closeOther(rows), true); assert.equal(srv.trips[0].status, 'done'); assert.equal(srv.trips[0].done_sent, false); assert.ok(srv.trips[0].closed_other);
+});
+test('ο server την κάνει alerted ανάμεσα στα PATCH → δεύτερος γύρος, κλείνει με «γύρισε»', async () => {
+  const srv = new Srv(); srv.trips.push({ uid: 'u1', id: 'o1', status: 'active', done_sent: false }); const a = phone(srv); const rest0 = srv.rest.bind(srv); let n = 0;
+  srv.rest = async (u, p, o) => { if (o && o.method === 'PATCH' && ++n === 3) { srv.trips[0].status = 'alerted'; srv.trips[0].alerted_at = T0; return { ok: true, json: async () => null }; } return rest0(u, p, o); };
+  assert.equal(await a.api.closeOther([{ id: 'o1' }]), true); assert.equal(srv.trips[0].status, 'done'); assert.equal(srv.trips[0].done_sent, false);
+});
+test('το ✓ λήγει: χωρίς σήμα (ή μετά από 10′) η ένδειξη γίνεται «όπως ήταν … δεν ελέγχθηκε»· πρώτη επαφή που περιμένει αποστολή: «κανείς δεν ειδοποιείται»', async () => {
+  const srv = new Srv(); srv.c.u1 = { ...ANNA }; const a = phone(srv); await a.api.pull(); assert.equal(a.api.stat().k, 'ok');
+  a.st.online = false; assert.equal(a.api.stat().k, 'old'); a.st.online = true; assert.equal(a.api.stat().k, 'ok');
+  assert.match(BLOCK, /fresh=tried&&cSeen\.ok&&navigator\.onLine!==false&&Date\.now\(\)-cSeen\.t<CFRESH/); assert.match(BLOCK, /CFRESH=600000/);
+  const srv2 = new Srv(); const b = phone(srv2); await b.api.pull(); srv2.off = true; await b.api.edit({ name: 'Νέα', email: 'n@x.com' });
+  assert.equal(b.api.stat().t, 'Δεν στάλθηκε ακόμη · ώσπου να βρεις σήμα, κανείς δεν ειδοποιείται'); assert.equal(b.api.hasContact(b.st.safe), false);
+});
+test('νέα αλλαγή όσο η προηγούμενη είναι στον δρόμο: η απάντηση της παλιάς δεν τη σβήνει, φεύγει και η νέα', async () => {
+  const srv = new Srv(); srv.c.u1 = { email: 'a@x.com', rev: 1 }; const a = phone(srv); await a.api.pull(); srv.slow = 25;
+  const p1 = a.api.edit({ name: 'Πρώτη' }); await tick(35); const p2 = a.api.edit({ phone: '+3571' }); await p1; await p2; await tick(120);
+  assert.equal(srv.c.u1.name, 'Πρώτη'); assert.equal(srv.c.u1.phone, '+3571'); assert.equal(a.st.safe.cpend, undefined);
+});
+test('παλιά επαφή μόνο με Telegram και στις δύο πλευρές: όνομα και τηλέφωνο του κινητού δεν χάνονται', async () => {
+  const srv = new Srv(); srv.c.u1 = { tg_chat_id: 9, tg_name: 'M', rev: 0 }; const a = phone(srv, { safe: { name: 'Μαρία', phone: '+3579', tgLinked: true } }); await a.api.pull();
+  assert.equal(srv.c.u1.name, 'Μαρία'); assert.equal(srv.c.u1.phone, '+3579'); assert.equal(a.st.safe.name, 'Μαρία'); assert.equal(a.st.safe.tgLinked, true);
+});
+test('η έξοδος μένει δεμένη με τον λογαριασμό που την ξεκίνησε· διάβασμα που κολλά ελευθερώνεται και δεν μπλοκάρει άλλον λογαριασμό', async () => {
+  assert.match(TR, /s\.tuid=cUid\(\)\|\|'';/); assert.match(TR, /function tripOwner\(\)\{ var s=load\(\), uid=cUid\(\); if\(!uid\|\|!s\.active\|\|!s\.tuid\|\|s\.tuid===uid\|\|s\.noAlert\) return false; s\.noAlert=true;/); assert.match(TR, /cGuard\(\); tripOwner\(\); setTimeout\(pullContact,400\);/);
+  assert.match(BLOCK, /if\(cBusy&&cBusy\.uid===uid\) return cBusy\.p;/); assert.match(BLOCK, /rej\(new Error\('timeout'\)\); \},12000\)/);
+  const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.c.u2 = { email: 'bob@x.com', rev: 1 }; srv.slow = 30; const a = phone(srv); const p = a.api.pull(); a.st.uid = 'u2'; const p2 = a.api.pull(); await p; await p2;
+  assert.equal(a.st.safe.email, 'bob@x.com', 'το διάβασμα του νέου λογαριασμού δεν περίμενε το παλιό');
+  assert.match(TR, /if\(go\.isConnected===false\) return;/);
+});
 /* ---------- αποσύνδεση ---------- */
+test('Αποσύνδεση με αλλαγή επαφής που δεν έχει σταλεί: το λέει πρώτα· «Πίσω» δεν αποσυνδέει', async () => {
+  const srv = new Srv(); srv.c.u1 = { ...ANNA }; const a = phone(srv); await a.api.pull(); srv.off = true; await a.api.edit({ phone: '+1' }); let ran = 0; const run = async () => { ran++; return {}; };
+  a.st.answers.push(false); assert.deepEqual(await a.api.signOut(run), { cancel: true }); assert.equal(ran, 0); assert.match(a.st.asks[0], /δεν έχει σταλεί ακόμη και θα χαθεί με την αποσύνδεση/);
+  a.st.answers.push(true); await a.api.signOut(run); assert.equal(ran, 1); assert.equal(a.st.safe.cpend, undefined);
+});
 test('ρητή Αποσύνδεση χωρίς έξοδο: τρέχει και ΜΕΤΑ φεύγει η επαφή από το κινητό', async () => {
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; const a = phone(srv); await a.api.pull(); let ran = 0;
   const r = await a.api.signOut(async () => { ran++; assert.equal(a.st.safe.email, 'anna@x.com', 'όχι πριν τελειώσει η αποσύνδεση'); return { synced: true }; });
@@ -293,14 +334,23 @@ test('Αποσύνδεση με έξοδο σε εξέλιξη: ρωτά· «Π�
   let p = a.api.signOut(run); let sh = a.sheet(); assert.equal(sh.o.title, 'Έχεις έξοδο σε εξέλιξη'); assert.match(text(sh.o.body), /Τέλος εξόδου και αποσύνδεση/); assert.match(text(sh.o.body), /Η επαφή σου μαθαίνει ότι γύρισες\./);
   find(sh.o.body, 'sotback').click(); assert.deepEqual(await p, { cancel: true }); assert.equal(ran, 0); assert.equal(a.st.safe.active, true); assert.equal(a.st.safe.email, 'anna@x.com'); assert.equal(a.st.backs, 0);
   p = a.api.signOut(run); sh = a.sheet(); sh.close(); assert.deepEqual(await p, { cancel: true }, 'το ✕ = Πίσω');
-  a.st.syncOnBack = true; p = a.api.signOut(run); find(a.sheet().o.body, 'sotgo').click(); await p;
-  assert.equal(a.st.backs, 1); assert.equal(ran, 1); assert.equal(a.st.safe.active, false); assert.equal(a.st.safe.email, undefined);
+  a.st.safe.synced = true;   /* από την τελευταία «active» αποστολή */
+  a.st.onBack = () => { srv.trips[0].status = 'done'; a.st.safe.synced = true; }; p = a.api.signOut(run); find(a.sheet().o.body, 'sotgo').click(); await p;
+  assert.equal(a.st.backs, 1); assert.equal(a.st.syncedAtBack, null, 'το παλιό synced μηδενίζεται πριν από το τέλος'); assert.equal(ran, 1); assert.equal(a.st.safe.active, false); assert.equal(a.st.safe.email, undefined);
+});
+test('Αποσύνδεση με έξοδο: το τέλος ΔΕΝ έφτασε στον server (παλιό synced:true, η αποστολή αποτυγχάνει ή ο server τη δείχνει ακόμη ανοιχτή) → καμία αποσύνδεση, η επαφή μένει', async () => {
+  for (const mode of ['fail', 'stillopen']) { const srv = new Srv(); srv.c.u1 = { ...ANNA }; srv.trips.push({ uid: 'u1', id: 't1', status: 'active' });
+    const a = phone(srv); await a.api.pull(); Object.assign(a.st.safe, { active: true, id: 't1', onSrv: 1, synced: true }); let ran = 0;
+    a.st.onBack = () => { a.st.safe.synced = mode === 'fail' ? false : true; };   /* stillopen: το κινητό νομίζει ότι έφτασε, ο server όχι */
+    const p = a.api.signOut(async () => { ran++; return {}; }); const sh = a.sheet(); find(sh.o.body, 'sotgo').click(); await tick(900);
+    assert.equal(ran, 0, mode); assert.equal(a.st.safe.email, 'anna@x.com'); assert.equal(sh.open, true); assert.match(find(sh.o.body, 'sottx').textContent, /το κλείσιμο δεν επιβεβαιώθηκε στον server\. Η επαφή σου μπορεί να ειδοποιηθεί\./);
+    find(sh.o.body, 'sotback').click(); assert.deepEqual(await p, { cancel: true }); }
 });
 test('Αποσύνδεση με έξοδο και ΧΩΡΙΣ σήμα: η έξοδος δεν τελειώνει και τίποτα δεν σβήνεται· «Αποσύνδεση έτσι κι αλλιώς» είναι ρητή δεύτερη επιλογή', async () => {
   const srv = new Srv(); srv.c.u1 = { ...ANNA }; const a = phone(srv); await a.api.pull(); Object.assign(a.st.safe, { active: true, id: 't1', onSrv: 1 }); let ran = 0; const run = async () => { ran++; return {}; };
   srv.off = true; const p = a.api.signOut(run); const sh = a.sheet(); find(sh.o.body, 'sotgo').click(); await tick(20);
   assert.equal(a.st.backs, 0); assert.equal(ran, 0); assert.equal(a.st.safe.email, 'anna@x.com'); assert.equal(sh.open, true);
-  assert.equal(find(sh.o.body, 'sottx').textContent, 'Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα. Η επαφή σου θα ειδοποιηθεί αν δεν κλείσει.'); assert.equal(find(sh.o.body, 'sotgo').textContent, 'Αποσύνδεση έτσι κι αλλιώς');
+  assert.equal(find(sh.o.body, 'sottx').textContent, 'Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα. Η επαφή σου θα ειδοποιηθεί αν δεν κλείσει. Για να την κλείσεις, συνδέσου ξανά όταν βρεις σήμα.'); assert.equal(find(sh.o.body, 'sotgo').textContent, 'Αποσύνδεση έτσι κι αλλιώς');
   find(sh.o.body, 'sotgo').click(); await p; assert.equal(ran, 1); assert.equal(a.st.safe.active, true, 'η έξοδος μένει ανοιχτή'); assert.equal(a.st.safe.email, undefined);
 });
 test('οι δύο κλήσεις αποσύνδεσης περνούν από το B.tripSignOut· η αποσύνδεση με έξοδο δεν ανοίγει τις ερωτήσεις μετά την έξοδο', () => {
