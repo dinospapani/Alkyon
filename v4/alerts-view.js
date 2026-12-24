@@ -407,7 +407,7 @@ function draw(){
     hWx=function(){ var q=nt(), ww=ls.get('alkyon-wwatch',{})||{}; return onList([q.on&&q.pressure!==false&&T('πίεση','pressure'),q.on&&q.turn&&T('καμπές πίεσης','pressure turns'),q.on&&frL&&frontOn(q)&&T('μέτωπα νερού','water fronts'),ww.on&&T('αλλαγή ανέμου','wind change')]); },
     hFish=function(){ var M=B.smart, q=nt(); return onList([M&&M.annivOn()&&T('περσινές ψαριές','past catches'),M&&M.simOn()&&T('ίδιες συνθήκες','same conditions'),q.on&&q.squid===true&&T('καλαμάρια','squid')]); },
     hComm=function(){ var q=nt(); if(!q.on) return offH(); var t=[T('Νέα ψάρια: ','New catches: ')+(q.comm===false?T('κανένας','no one'):q.comm==='follow'?T('όσοι ακολουθώ','people I follow'):T('όλοι','everyone'))], w=Array.isArray(q.wsp)?q.wsp.length:0; if(w) t.push(w===1?T('1 είδος','1 species'):w+T(' είδη',' species')); return {t:t}; },
-    hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',q.night===true?T('εκτός αν αύριο βγει πάνω από τα όριά σου','unless tomorrow goes above your limits'):T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; };
+    hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',q.night===true?T('με νυχτερινή ειδοποίηση','with night alert'):T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; };
   [grp('pl',T('Οι τοποθεσίες μου','My places'),hPl,[CK.pl],true,true),
    grp('lim',T('Τα γενικά μου όρια','My default limits'),hLim,[CK.lim],false,true),
    grp('gd',T('Η καλή μου μέρα','My good day'),hGd,[gdSet,CK.gd],false,true),
