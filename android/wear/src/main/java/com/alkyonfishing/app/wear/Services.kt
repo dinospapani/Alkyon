@@ -203,7 +203,10 @@ class AlertWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                 P.put("bgd", d.put("got", now))
                 Surfaces.update(c)
                 val bw = d.optJSONObject("bw")
-                if (P.b("bestAlert") && bw != null && bw.optInt("s", 0) >= 60) {
+                /* m-watch-bestthr: το όριο του κινητού (ath) αντί για σταθερό 60· το τελευταίο που ήρθε μένει αποθηκευμένο */
+                val ath = Best.keep(if (d.has("ath")) d.optInt("ath", -1) else -1, P.i("ath") ?: 0)
+                P.setI("ath", if (ath > 0) ath else null)
+                if (P.b("bestAlert") && bw != null && bw.optInt("s", 0) >= Best.thr(ath)) {
                     val db = bw.optLong("ts") - now; val key = "best" + bw.optLong("ts")
                     if (db in 1..2700 && !fired.has(key)) { fired.put(key, now); msgs.add(L.t("BestSoon", db / 60, bw.optString("w"), bw.optInt("s"))) }
                 }

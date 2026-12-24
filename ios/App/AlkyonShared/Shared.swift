@@ -63,10 +63,20 @@ enum P {
     }
     static var code: String {
         get { clean(ud.string(forKey: "code") ?? "") }
-        set { ud.set(clean(newValue), forKey: "code") }
+        set { let c = clean(newValue)
+              if c != clean(ud.string(forKey: "code") ?? "") { ud.removeObject(forKey: "ath") }   // m-watch-bestthr: άλλος κωδικός ή αποσύνδεση → το όριο του προηγούμενου λογαριασμού δεν μένει
+              ud.set(c, forKey: "code") }
     }
     static func clean(_ s: String) -> String { String(s.uppercased().unicodeScalars.filter { CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789").contains($0) }) }
     static var linked: Bool { code.count >= 6 }
+}
+
+/* Ε10.6 (m-watch-bestthr): από ποιον Δείκτη δονεί το «καλύτερη ώρα σε λίγο» (ίδιος κανόνας στο Core.kt) */
+enum Best {
+    /** το όριο που διάλεξε ο χρήστης στο κινητό (50..62), αλλιώς 56 = «Καλή» */
+    static func thr(_ a: Int) -> Int { (a >= 50 && a <= 62) ? a : 56 }
+    /** τι κρατά το ρολόι: νέο όριο 50..62 → αυτό· 0 = «το κινητό δεν έχει όριο» → 0· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    static func keep(_ got: Int, _ old: Int) -> Int { (got >= 50 && got <= 62) ? got : (got == 0 ? 0 : old) }
 }
 
 /* ---------- βαθμός της ημέρας για complications / Smart Stack (σαν το glance του Garmin) ---------- */

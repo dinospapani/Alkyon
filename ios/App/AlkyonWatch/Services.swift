@@ -175,7 +175,10 @@ enum Bg {
             let lt = an(loc, 2), lk = an(loc, 3), pk: String? = lk == nil ? nil : (lk == 1 ? "g" : lk == 2 ? "s" : "o")
             if var d = await Api.forecast(lat, lon, bg: true, pk: pk, pa: lt.map { max(0, Double(now) - $0) }) {
                 d["got"] = now; P.put("bgd", d); WidgetCenter.shared.reloadAllTimelines()
-                if P.b("bestAlert"), let bw = jo(d, "bw"), (ji(bw, "s") ?? 0) >= 60, let ts = ji(bw, "ts") {
+                /* m-watch-bestthr: το όριο του κινητού (ath) αντί για σταθερό 60· το τελευταίο που ήρθε μένει αποθηκευμένο */
+                let ath = Best.keep(ji(d, "ath") ?? -1, P.i("ath") ?? 0)
+                P.setI("ath", ath > 0 ? ath : nil)
+                if P.b("bestAlert"), let bw = jo(d, "bw"), (ji(bw, "s") ?? 0) >= Best.thr(ath), let ts = ji(bw, "ts") {
                     let db = ts - now, key = "best\(ts)"
                     if db > 0 && db <= 2700 && fired[key] == nil { fired[key] = now; msgs.append(L.t("BestSoon", db / 60, js(bw, "w"), ji(bw, "s") ?? 0)) }
                 }
