@@ -1,0 +1,9 @@
+# Αρχείο 3 · παλιά έγγραφα 28–29/11/2026, παρτίδα 5 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-11-batch5.txt
+bf359113d84a93dadab24d550ac1b1718d8599255f43a7e423520460381cf47f  alkyon-stage2-plan-2026-11-28.md
+fd9a0dfc29473ed6449dd09fdbbd58a92f3890dab9a369d574c6db4789364088  alkyon-release-plan-2026-11-28.md
+6dbd47f2878ec93c0f4a78f5a08eeb8a44164a26ada96933388941be6d36aad8  alkyon-species-spots-plan-2026-11-28.md
+51b60932cec6e7aee30d94f77a7d2bdefa2f9ba40773edf488f56731a7cf0009  alkyon-lure-colour-plan-2026-11-28.md
+c110c724703e01addba30a1fb1db4a76669e5edd1dcafd6811e39baf7500b003  alkyon-lure-colour-phases-2026-11-29.md
+26da41aef679a4eadee7bf1f996b57dca31bef6ad9a6ed2700a8877b986adc1c  alkyon-plans-integration-check-2026-11-29.md
+d8b06d09e962261ead9da415b27030fe511f2baff7897a216ecace00e820ad5c  alkyon-store-pack-2026-11-29.md
