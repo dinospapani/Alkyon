@@ -25,7 +25,7 @@ if(NODE){ module.exports=L; return; }
 
 /* ---------- οθόνη ---------- */
 var B=root.AK; if(!B) return;
-var T=B.T, h=B.h, DB='alkyon-sect-rec', el=null, st=null, small=false;
+var T=B.T, h=B.h, DB='alkyon-sect-rec', el=null, st=null, small=false, prevUid=null;
 function now(){ return (root.performance&&performance.now)?performance.now():Date.now(); }   /* μονότονο· ποτέ δεν γράφεται ως απόλυτος χρόνος */
 function uid(){ try{ var s=B.cloud&&B.cloud.session&&B.cloud.session(); return s&&s.uid||''; }catch(e){ return ''; } }
 function css(){ if(document.getElementById('srecCss')) return; var s=document.createElement('style'); s.id='srecCss';
@@ -44,7 +44,7 @@ function css(){ if(document.getElementById('srecCss')) return; var s=document.cr
 function idb(){ return new Promise(function(res,rej){ try{ var r=indexedDB.open(DB,1); r.onupgradeneeded=function(){ r.result.createObjectStore('rec',{keyPath:'id'}); }; r.onsuccess=function(){ res(r.result); }; r.onerror=function(){ rej(new Error('sectrec: αποθήκη')); }; }catch(e){ rej(new Error('sectrec: αποθήκη')); } }); }
 function dbDo(mode,fn){ return idb().then(function(d){ return new Promise(function(res,rej){ var tx=d.transaction('rec',mode), q=fn(tx.objectStore('rec')); tx.oncomplete=function(){ d.close(); res(q&&q.result); }; tx.onerror=tx.onabort=function(){ d.close(); rej(new Error('sectrec: αποθήκη')); }; }); }); }
 function saved(){ return dbDo('readonly',function(s){ return s.get('cur'); }).then(function(o){ var me=uid(); if(o&&o.uid!==me){ if(o.uid&&me) return wipe().then(function(){ return null; }); return null; }   /* άλλος λογαριασμός → σβήνεται· χωρίς συνεδρία αυτή τη στιγμή → δεν φαίνεται, αλλά δεν σβήνεται */
-    return o&&o.d&&o.d.fixes&&o.d.fixes.length?o.d:null; }).catch(function(){ return null; }); }
+    if(o&&o.d&&o.d.fixes&&o.d.fixes.length){ prevUid=o.uid; return o.d; } return null; }).catch(function(){ return null; }); }
 function wipe(){ return dbDo('readwrite',function(s){ return s.delete('cur'); }).catch(function(){}); }
 function meta(){ return {app:root.ALKYON_VERSION||'',device:platform(navigator.userAgent)}; }
 function save(){ if(!st||!st.rec.count()) return Promise.resolve(!!st); var d=st.rec.dump(meta()); return dbDo('readwrite',function(s){ return s.put({id:'cur',uid:st.uid,d:d}); }).then(function(){ return true; }).catch(function(){ return false; }); }
@@ -66,7 +66,7 @@ function start(){ css(); st={uid:uid(),rec:TR.recorder(),wid:null,wl:null,lastRt
   try{ st.wid=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ st.err=T('Χωρίς GPS σε αυτή τη συσκευή.','No GPS on this device.'); }
   wake(true); document.addEventListener('visibilitychange',onVis);
   st.tick=setInterval(refresh,1000); st.sv=setInterval(save,L.SAVE_MS); small=false; draw(); }
-function stop(){ if(!st||st.done) return; st.done=true; st.ui=null; try{ if(st.wid!=null) navigator.geolocation.clearWatch(st.wid); }catch(e){} clearInterval(st.tick); clearInterval(st.sv); wake(false); document.removeEventListener('visibilitychange',onVis); draw();
+function stop(){ if(!st||st.done) return; st.done=true; st.ui=null; try{ if(st.wid!=null) navigator.geolocation.clearWatch(st.wid); }catch(e){} clearInterval(st.tick); clearInterval(st.sv); wake(false); document.removeEventListener('visibilitychange',onVis); st.unsaved=st.rec.count()>0; draw();
   var s0=st; save().then(function(ok){ s0.unsaved=!ok; if(!ok&&s0.rec.count()) say(T('Το αντίγραφο δεν αποθηκεύτηκε στο κινητό: κάνε «Εξαγωγή αρχείου» πριν κλείσεις.','The copy was not saved on this phone: use “Export file” before closing.')); }); }
 
 function mark(kind,btn){ if(!st||st.done) return false; if(st.lastRt==null){ say(T('Περίμενε το πρώτο στίγμα GPS.','Wait for the first GPS fix.')); return false; }
@@ -99,13 +99,13 @@ function statusFill(line){ var t=now(), age=st.lastRt==null?null:t-st.lastRt, g=
 /* κάθε δευτερόλεπτο και μετά από κάθε πάτημα αλλάζουν ΜΟΝΟ τα κείμενα και οι κλάσεις· τα κουμπιά δεν ξαναφτιάχνονται, αλλιώς ένα παρατεταμένο
    πάτημα στο «Τέλος» θα έχανε το δάχτυλο και το πράσινο της επιβεβαίωσης θα έσβηνε */
 function refresh(){ if(!el||!st||st.done||!st.ui){ draw(); return; }
-  if(uid()!==st.uid){ stop(); wipe().then(function(){ st=null; draw(); say(T('Άλλαξε ο λογαριασμός: η καταγραφή σταμάτησε και σβήστηκε.','The account changed: the recording stopped and was deleted.')); }); return; }   /* η καταγραφή δεν περνά ποτέ σε άλλον λογαριασμό */
+  var me=uid(); if(me&&st.uid&&me!==st.uid){ stop(); wipe().then(function(){ st=null; draw(); say(T('Άλλαξε ο λογαριασμός: η καταγραφή σταμάτησε και σβήστηκε.','The account changed: the recording stopped and was deleted.')); }); return; }   /* η καταγραφή δεν περνά ποτέ σε ΑΛΛΟΝ λογαριασμό· αν απλώς έληξε η σύνδεση (κενή συνεδρία) συνεχίζει κανονικά */
   el.classList.toggle('under',!!document.querySelector('.sheet.on'));   /* ανοιχτό φύλλο της εφαρμογής: η μπάρα κρύβεται για να φαίνονται τα κουμπιά του, η καταγραφή συνεχίζει */
   var u=st.ui, nx=nextOf(st.last); statusFill(u.txt);
   u.big.forEach(function(b){ b.classList.toggle('next',b.getAttribute('data-k')===nx); }); u.undo.classList.toggle('off',!(st.undoAt&&now()<st.undoAt));
   u.mot.classList.toggle('on',st.motor); u.mot.setAttribute('aria-pressed',st.motor?'true':'false'); u.mot.textContent=T('Μοτέρ πλώρης ','Bow motor ')+(st.motor?'ON':'OFF'); }
 
-function draw(){ if(!el) return; var keep=el.querySelector('.srsay'); el.classList.toggle('small',small&&!!st&&!st.done); el.textContent=''; if(keep) el.append(keep);
+function draw(){ if(!el) return; var keep=el.querySelector('.srsay'); el.classList.toggle('small',small&&!!st&&!st.done); if(!st||st.done) el.classList.remove('under'); el.textContent=''; if(keep) el.append(keep);
   var x=h('button',{class:'srx',type:'button','aria-label':st&&!st.done?(small?T('Άνοιξε τα κουμπιά','Show buttons'):T('Μίκρυνε','Minimise')):T('Κλείσιμο','Close'),text:st&&!st.done?(small?'▴':'▾'):'✕',onclick:function(){ if(st&&!st.done){ small=!small; draw(); } else close(); }});
   if(!st){ var top=h('div',{class:'srst'},h('b',{text:T('Καταγραφή στιγμάτων Τομής','Section fix recorder')}),x); el.append(top);
     var row=h('div',{class:'srrow'},h('button',{type:'button','data-k':'start',text:'▶ '+T('Έναρξη','Start'),onclick:function(){ saved().then(function(d){ if(st) return; if(d){ say(T('Υπάρχει προηγούμενη καταγραφή στο κινητό. Κάνε πρώτα εξαγωγή ή σβήσε την.','There is a previous recording on this phone. Export or delete it first.')); return; } start(); }); }})); el.append(row);
@@ -125,17 +125,17 @@ function draw(){ if(!el) return; var keep=el.querySelector('.srsay'); el.classLi
 function finish(d,old){ if(!el) return; if(old){ var keep=el.querySelector('.srsay'); el.textContent=''; if(keep) el.append(keep); el.append(h('div',{class:'srst'},h('b',{text:T('Προηγούμενη καταγραφή','Previous recording')}),h('span',{text:d.fixes.length+T(' στίγματα',' fixes')}),h('button',{class:'srx',type:'button','aria-label':T('Κλείσιμο','Close'),text:'✕',onclick:close}))); }
   var base=old?d:st.rec.dump(meta()), end=base.fixes.length?base.fixes[base.fixes.length-1][0]:0, dr=TR.drifts(base.marks,end), rows=[], had={};
   (base.info||[]).forEach(function(i){ if(i&&i[1]&&i[1].n) had[i[1].n]=i[1]; });
-  if(dr.length){ var fm=h('div',{class:'srfm'}); fm.append(h('small',{text:T('Ανά ντριφτ: βάθος (m), βάρος (g), τρόπος. Κενό = δεν γράφεται. Ό,τι γράψεις κατεβαίνει και στα επόμενα κενά.','Per drift: depth (m), weight (g), mode. Empty = not saved. What you type also fills the empty ones below.')}));
+  if(dr.length){ var fm=h('div',{class:'srfm'}); fm.append(h('small',{text:T('Ανά ντριφτ: βάθος (m), βάρος (g), τρόπος. Κενό = δεν γράφεται. Βάρος και τρόπος κατεβαίνουν και στα επόμενα κενά· το βάθος το γράφεις σε κάθε ντριφτ.','Per drift: depth (m), weight (g), mode. Empty = not saved. Weight and mode also fill the empty rows below; depth is typed for every drift.')}));
     dr.forEach(function(q,i){ var o=had[i+1]||{}, z=h('input',{type:'text',inputmode:'decimal',placeholder:T('βάθος m','depth m'),'aria-label':T('Βάθος ντριφτ ','Depth, drift ')+(i+1),value:o.z!=null?String(o.z):null}), w=h('input',{type:'text',inputmode:'decimal',placeholder:T('βάρος g','weight g'),'aria-label':T('Βάρος ντριφτ ','Weight, drift ')+(i+1),value:o.w!=null?String(o.w):null}),
         m=h('select',{'aria-label':T('Τρόπος ντριφτ ','Mode, drift ')+(i+1)},h('option',{value:'',text:T('τρόπος…','mode…')}),h('option',{value:'free',text:T('ελεύθερο','free')}),h('option',{value:'motor',text:T('με μοτέρ πλώρης','bow motor')}),h('option',{value:'drogue',text:T('πλωτή άγκυρα','drogue')}));
       if(o.mode) m.value=o.mode;
       fm.append(h('b',{text:String(i+1)}),z,w,h('span',{class:'srwhen',text:T('στο ','at ')+fmtDur(q.t0)+' · '+fmtDur(q.t1-q.t0)+' · '+q.drops+T(' ρίψεις',' drops')}),m); rows.push({q:q,z:z,w:w,m:m,n:i+1}); });
-    /* ό,τι γράφεται σε μία γραμμή κατεβαίνει στις επόμενες που είναι ακόμη κενές (ίδιο jig, ίδιο βάθος): λιγότερη πληκτρολόγηση στο κατάστρωμα */
-    ['z','w','m'].forEach(function(k){ rows.forEach(function(r,i){ r[k].addEventListener('change',function(){ for(var j=i+1;j<rows.length;j++){ if(rows[j][k].value&&!rows[j][k]._auto) break; rows[j][k].value=r[k].value; rows[j][k]._auto=true; } r[k]._auto=false; }); }); });
+    /* βάρος και τρόπος κατεβαίνουν στις επόμενες γραμμές που είναι ακόμη κενές (ίδιο jig)· το ΒΑΘΟΣ όχι: αλλάζει σε κάθε ντριφτ και δεν πρέπει να γραφτεί τιμή που δεν μετρήθηκε */
+    ['w','m'].forEach(function(k){ rows.forEach(function(r,i){ r[k].addEventListener('change',function(){ for(var j=i+1;j<rows.length;j++){ if(rows[j][k].value&&!rows[j][k]._auto) break; rows[j][k].value=r[k].value; rows[j][k]._auto=true; } r[k]._auto=false; }); }); });
     fm.addEventListener('change',function(){ file(); });   /* κάθε αλλαγή στη φόρμα γράφεται αμέσως στο αντίγραφο του κινητού, όχι μόνο στην εξαγωγή */
     el.append(fm); }
   function file(){ var f=JSON.parse(JSON.stringify(base)); f.info=[]; rows.forEach(function(r){ var o=TR.sanInfo({z:r.z.value,w:r.w.value,mode:r.m.value,n:r.n}); if(Object.keys(o).length>1) f.info.push([r.q.t0,o]); });
-    dbDo('readwrite',function(s0){ return s0.put({id:'cur',uid:st?st.uid:uid(),d:f}); }).catch(function(){}); return f; }   /* τα στοιχεία μένουν και στο αντίγραφο του κινητού· κάθε εξαγωγή τα ξαναδιαβάζει από τη φόρμα */
+    dbDo('readwrite',function(s0){ return s0.put({id:'cur',uid:st?st.uid:(prevUid!=null?prevUid:uid()),d:f}); }).catch(function(){}); return f; }   /* τα στοιχεία μένουν και στο αντίγραφο του κινητού· κάθε εξαγωγή τα ξαναδιαβάζει από τη φόρμα */
   var n=base.fixes.length;
   el.append(h('div',{class:'srrow'},
     h('button',{type:'button','data-k':'export',text:T('Εξαγωγή αρχείου','Export file'),onclick:function(){ if(!n){ say(T('Δεν υπάρχουν στίγματα.','No fixes.')); return; } exportFile(file()); }}),

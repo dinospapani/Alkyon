@@ -73,7 +73,7 @@ test('η μπάρα δεν φορτώνεται για κανέναν εκτός
   assert.ok(!/localStorage|B\.ls\.|\.rest\(|fetch\(|B\.cloud\.(?!session)|B\.store|B\.trip|errlog|console\./.test(rec.replace(/errlog posts/g, '')), 'ούτε localStorage, ούτε δίκτυο, ούτε έξοδος');
   assert.ok(!/Date\.now\(\)\s*[,})]|new Date|toISOString/.test(rec.replace(/performance\.now\)\?performance\.now\(\):Date\.now\(\)/, '')), 'καμία ημερομηνία· το ρολόι είναι μόνο για διαφορές');
   assert.ok(!/new Error\([^)]*(lat|lon|coords)/.test(rec) && (rec.match(/new Error\('([^']*)'\)/g) || []).every(e => /^new Error\('sectrec: (αποθήκη|λείπει)/.test(e)), 'τα σφάλματα δεν κουβαλούν θέση');
-  assert.ok(/put\(\{id:'cur',uid:st\.uid,d:d\}\)/.test(rec) && /if\(uid\(\)!==st\.uid\)\{ stop\(\); wipe\(\)/.test(rec) && /o\.uid!==me/.test(rec) && /if\(o\.uid&&me\) return wipe\(\)/.test(rec), 'στη συσκευή μένει μόνο το αρχείο εξαγωγής, δεμένο με τον λογαριασμό· άλλου λογαριασμού σβήνεται, χωρίς συνεδρία απλώς δεν φαίνεται');
+  assert.ok(/put\(\{id:'cur',uid:st\.uid,d:d\}\)/.test(rec) && /if\(me&&st\.uid&&me!==st\.uid\)\{ stop\(\); wipe\(\)/.test(rec) && /o\.uid!==me/.test(rec) && /if\(o\.uid&&me\) return wipe\(\)/.test(rec), 'στη συσκευή μένει μόνο το αρχείο εξαγωγής, δεμένο με τον λογαριασμό· άλλου λογαριασμού σβήνεται, χωρίς συνεδρία απλώς δεν φαίνεται');
   assert.ok(/B\.saveFile\(name,txt,'application\/json',name\)/.test(rec), 'εξαγωγή με την κοινή συνάρτηση της εφαρμογής (δουλεύει και μέσα στο κινητό)');
   assert.ok(/maximumAge:0/.test(rec) && /p\.timestamp/.test(rec) && /visibilitychange/.test(rec), 'φρέσκα στίγματα, χρόνος GPS, ξανά οθόνη αναμμένη στην επιστροφή');
 });
