@@ -236,7 +236,7 @@ test('δεύτερη έξοδος, φύλλο πριν από την έναρξ�
   const a = phone(srv); await a.api.pull(); const rows = await a.api.otherOpen(0); let how = null;
   a.api.o2Sheet(rows, false, h => { how = h; }); let sh = a.sheet();
   assert.equal(sh.o.title, 'Υπάρχει ήδη ανοιχτή έξοδος'); const tx = text(sh.o.body);
-  assert.match(tx, /Άλλη συσκευή · ξεκίνησε \d\d:\d\d · επιστροφή \d\d:\d\d/); assert.match(tx, /Άννα έχει ήδη ειδοποιηθεί ότι δεν γύρισες\./); assert.match(tx, /Κλείσε την άλλη έξοδο · ξεκίνα νέα/); assert.match(tx, /Κράτα και τις δύο/); assert.match(tx, /Άννα θα ειδοποιηθεί για όποια δεν κλείσει\./);
+  assert.match(tx, /Άλλη συσκευή · ξεκίνησε (?:\S+ · )?\d\d:\d\d · επιστροφή (?:\S+ · )?\d\d:\d\d/); /* 25/12/2026: μετά τα μεσάνυχτα η εφαρμογή γράφει και τη μέρα («ξεκίνησε Πέμ · 07:34»)· το test έπεφτε κάθε νύχτα ώσπου το T0 να ξαναπέσει στη σημερινή μέρα */ assert.match(tx, /Άννα έχει ήδη ειδοποιηθεί ότι δεν γύρισες\./); assert.match(tx, /Κλείσε την άλλη έξοδο · ξεκίνα νέα/); assert.match(tx, /Κράτα και τις δύο/); assert.match(tx, /Άννα θα ειδοποιηθεί για όποια δεν κλείσει\./);
   find(sh.o.body, 'o2back').click(); assert.equal(how, null); assert.equal(sh.open, false); assert.equal(srv.trips[0].status, 'alerted');
   a.api.o2Sheet(rows, false, h => { how = h; }); sh = a.sheet(); find(sh.o.body, 'o2end').click(); await tick(5);
   let cf = a.sheet(); assert.equal(cf.o.title, 'Να κλείσει η άλλη έξοδος;'); assert.match(text(cf.o.body), /Αν κάποιος είναι ακόμη στη θάλασσα με το άλλο κινητό, μην την κλείσεις\. Οι ειδοποιήσεις θα σταματήσουν και Άννα θα λάβει μήνυμα ότι γύρισες\./); assert.ok(!/δεν θα ειδοποιηθεί/.test(text(cf.o.body)));
