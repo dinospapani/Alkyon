@@ -239,7 +239,7 @@ test('δεύτερη έξοδος, φύλλο πριν από την έναρξ�
   assert.match(tx, /Άλλη συσκευή · ξεκίνησε \d\d:\d\d · επιστροφή \d\d:\d\d/); assert.match(tx, /Άννα έχει ήδη ειδοποιηθεί ότι δεν γύρισες\./); assert.match(tx, /Κλείσε την άλλη έξοδο · ξεκίνα νέα/); assert.match(tx, /Κράτα και τις δύο/); assert.match(tx, /Άννα θα ειδοποιηθεί για όποια δεν κλείσει\./);
   find(sh.o.body, 'o2back').click(); assert.equal(how, null); assert.equal(sh.open, false); assert.equal(srv.trips[0].status, 'alerted');
   a.api.o2Sheet(rows, false, h => { how = h; }); sh = a.sheet(); find(sh.o.body, 'o2end').click(); await tick(5);
-  let cf = a.sheet(); assert.equal(cf.o.title, 'Να κλείσει η άλλη έξοδος;'); assert.match(text(cf.o.body), /Αν κάποιος είναι ακόμη στη θάλασσα με το άλλο κινητό, μην την κλείσεις\. Άννα θα λάβει μήνυμα ότι γύρισες\./); assert.ok(!/δεν θα ειδοποιηθεί/.test(text(cf.o.body)));
+  let cf = a.sheet(); assert.equal(cf.o.title, 'Να κλείσει η άλλη έξοδος;'); assert.match(text(cf.o.body), /Αν κάποιος είναι ακόμη στη θάλασσα με το άλλο κινητό, μην την κλείσεις\. Οι ειδοποιήσεις θα σταματήσουν και Άννα θα λάβει μήνυμα ότι γύρισες\./); assert.ok(!/δεν θα ειδοποιηθεί/.test(text(cf.o.body)));
   assert.match(find(cf.o.body, 'o2keep').props.class, /pri/, 'τονισμένο το ασφαλές'); find(cf.o.body, 'o2keep').click(); await tick(5); assert.equal(how, null, '«Κράτα την ανοιχτή»: τίποτα'); assert.equal(srv.trips[0].status, 'alerted');
   find(sh.o.body, 'o2end').click(); await tick(5); a.sheet().close(); await tick(5); assert.equal(srv.trips[0].status, 'alerted', 'το ✕ δεν κλείνει τίποτα');
   find(sh.o.body, 'o2end').click(); await tick(5); find(a.sheet().o.body, 'o2close').click(); await tick(20);
@@ -367,9 +367,10 @@ test('Έναρξη χωρίς λογαριασμό: η γραμμή είναι �
 });
 test('privacy: η αυτόματη ειδοποίηση φεύγει και με email (ΕΛ και EN)', () => {
   const P = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
-  assert.match(P, /Automatic alerts to your contact are sent through Telegram and, when you have entered an email address for your contact, by email\./);
-  assert.match(P, /Οι αυτόματες ειδοποιήσεις στην επαφή πηγαίνουν μέσω Telegram και, αν έχεις γράψει email για την επαφή, με email\./);
+  assert.match(P, /Automatic alerts to your contact are sent through Telegram and\/or by email, depending on what you have set up for your contact\./);
+  assert.match(P, /Οι αυτόματες ειδοποιήσεις στην επαφή πηγαίνουν μέσω Telegram ή\/και με email, ανάλογα με το τι έχεις ορίσει για την επαφή\./);
+  assert.match(P, /Δεν μπορείς να αφαιρέσεις το τελευταίο κανάλι ειδοποίησης όσο έχεις ανοιχτή έξοδο\./); assert.match(P, /You cannot remove the last alert channel while you have a trip in progress\./);
   /* Dinos 24/12 16:15 «Ναι»: όνομα του Resend, τι λαμβάνουν οι πάροχοι, ενημέρωση της επαφής */
-  assert.match(P, /μέσω της υπηρεσίας αποστολής email που χρησιμοποιούμε \(Resend\)\. Ανάλογα με την ειδοποίηση, το Telegram ή το Resend λαμβάνουν το αναγνωριστικό συνομιλίας Telegram ή το email της επαφής σου/); assert.match(P, /through our email delivery service \(Resend\)\. Depending on the alert/);
+  assert.match(P, /μέσω της υπηρεσίας αποστολής email που χρησιμοποιούμε \(Resend\)\. Ανάλογα με την ειδοποίηση, κάθε υπηρεσία λαμβάνει το αναγνωριστικό συνομιλίας Telegram ή το email της επαφής σου/); assert.match(P, /through our email delivery service \(Resend\)\. Depending on the alert/);
   assert.match(P, /Ενημέρωσε την επαφή σου ότι την πρόσθεσες\./); assert.match(P, /Please tell your contact that you have added them\./);
 });
