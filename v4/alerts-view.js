@@ -162,17 +162,18 @@ function grp(key,title,hintFn,kids,defOpen,one){ kids=(kids||[]).filter(Boolean)
  που ανοίγει από το Προφίλ και από σύνδεσμο κάτω στις Ειδοποιήσεις. Ίδια κείμενα, ίδιοι διακόπτες, ίδια κλειδιά αποθήκευσης. */
 function tripCards(){ var CK={}, put=function(k,el){ CK[k]=el; return el; };
   var asCard=null; if(B.autoStart){ var as=h('input',{type:'checkbox',checked:B.autoStart.on()}); as.addEventListener('change',function(){ B.autoStart.set(as.checked); });
-    asCard=(h('section',{class:'card'},h('h2',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
+    asCard=(h('section',{class:'card'},h('h3',{text:T('Αυτόματη έναρξη','Auto start')}),h('label',{class:'tg'},as,h('span',null,T('Ρώτα με αν ξεκινάω ψάρεμα όταν σταθώ σε ένα από τα σημεία μου','Ask me if I am starting to fish when I stop at one of my spots'),h('small',{class:'tgs',text:T('Για ψάρεμα από ακτή. Όταν η εφαρμογή είναι ανοιχτή και μείνεις ~2 λεπτά σε απόσταση έως 150 m από σημείο σου ή από μέρος που έχεις πιάσει ψάρια.','For shore fishing. When the app is open and you stay ~2 minutes within 150 m of one of your spots or a place where you caught fish.')}))))); }
   if(asCard) put('auto',asCard);
-  if(B.prefetchRow) put('pre',h('section',{class:'card'},h('h2',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
+  if(B.prefetchRow) put('pre',h('section',{class:'card'},h('h3',{text:T('Πριν την έξοδο','Before the trip')}),B.prefetchRow()));
   if(B.tripNotif){ var tn=h('input',{type:'checkbox',checked:B.tripNotif.on(),onchange:function(ev){ B.tripNotif.set(ev.target.checked); }});
-    put('watch',h('section',{class:'card'},h('h2',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
+    put('watch',h('section',{class:'card'},h('h3',{text:T('Καταγραφή από το ρολόι','Logging from your watch')}),h('label',{class:'tg'},tn,h('span',{text:T('Κατά την έξοδο, ειδοποίηση με κουμπιά «🐟 Ψάρι εδώ» και «✕ Χάθηκε». Φαίνεται και στο ρολόι (Garmin, Wear OS) αν οι ειδοποιήσεις του Chrome πηγαίνουν στο ρολόι.','During a trip, a notification with “🐟 Fish here” and “✕ Lost” buttons. It also shows on your watch (Garmin, Wear OS) if Chrome notifications go to the watch.')})),
       h('p',{class:'sub',text:T('Η ώρα και η θέση γράφονται αυτόματα στο Ημερολόγιο. Το είδος το προσθέτεις μετά.','Time and position go straight into the Logbook. You add the species later.')}))); }
   if(B.driftAsk){ var da=h('input',{type:'checkbox',checked:B.driftAsk.on(),onchange:function(ev){ B.driftAsk.set(ev.target.checked); }});
-    put('spots',h('section',{class:'card'},h('h2',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
+    put('spots',h('section',{class:'card'},h('h3',{text:T('Νέα σημεία κατά την έξοδο','New spots during a trip')}),h('label',{class:'tg'},da,h('span',{text:T('Όταν μένεις ακίνητος ή κάνεις drift ~10 λεπτά σε σημείο που δεν έχεις σώσει, ρώτα αν θέλω να το αποθηκεύσω','When I stay still or drift for ~10 minutes at a place I have not saved, ask whether to save it')})))); }
   return [CK.auto,CK.pre,CK.watch,CK.spots].filter(Boolean); }
 function tripSum(){ var A=[], on=[]; try{ [[B.autoStart,T('έναρξη','auto start')],[B.tripNotif,T('ρολόι','watch')],[B.driftAsk,T('νέα σημεία','new spots')]].forEach(function(x){ if(!x[0]) return; A.push(x[1]); if(x[0].on()) on.push(x[1]); }); }catch(e){} if(!A.length) return ''; return !on.length?T('Όλα κλειστά','All off'):on.length===A.length?T('Όλα ανοιχτά','All on'):T('Ανοιχτά: ','On: ')+on.join(' · '); }
 B.tripSetSum=tripSum;
+function tripAny(){ return !!(B.autoStart||B.prefetchRow||B.tripNotif||B.driftAsk); }
 B.tripSetSheet=function(done){ var k=tripCards(); if(!k.length) return null; return B.sheet({title:T('Ρυθμίσεις εξόδου','Trip settings'),body:h('div',{class:'tripset'},h('p',{class:'sub',text:T('Τι κάνει η εφαρμογή πριν και κατά την έξοδο. Δεν εξαρτώνται από τον γενικό διακόπτη των ειδοποιήσεων.','What the app does before and during a trip. They do not depend on the main alerts switch.')}),k),onclose:done||null}); };
 function goodCard(n){ var g=gdCfg(), pv=h('div',{class:'gdmpv','aria-live':'polite',hidden:g.m==='fish'}), upd=function(patch){ var r=setGd(patch); pvRun(pv); return r; }, c=h('section',{class:'card gdm'+(n.on?'':' dim')},h('h2',{text:T('Η καλή μου μέρα','My good day')}));
   var DESC={sea:T('Θάλασσα μέσα στα όριά σου για αρκετές ώρες. Δεν κοιτάζει τον Δείκτη.','Sea within your limits for long enough. It does not look at the Index.'),
@@ -401,8 +402,7 @@ function draw(){
     hWx=function(){ var q=nt(), ww=ls.get('alkyon-wwatch',{})||{}; return onList([q.on&&q.pressure!==false&&T('πίεση','pressure'),q.on&&q.turn&&T('καμπές πίεσης','pressure turns'),q.on&&frL&&frontOn(q)&&T('μέτωπα νερού','water fronts'),ww.on&&T('αλλαγή ανέμου','wind change')]); },
     hFish=function(){ var M=B.smart, q=nt(); return onList([M&&M.annivOn()&&T('περσινές ψαριές','past catches'),M&&M.simOn()&&T('ίδιες συνθήκες','same conditions'),q.on&&q.squid===true&&T('καλαμάρια','squid')]); },
     hComm=function(){ var q=nt(); if(!q.on) return offH(); var t=[T('Νέα ψάρια: ','New catches: ')+(q.comm===false?T('κανένας','no one'):q.comm==='follow'?T('όσοι ακολουθώ','people I follow'):T('όλοι','everyone'))], w=Array.isArray(q.wsp)?q.wsp.length:0; if(w) t.push(w===1?T('1 είδος','1 species'):w+T(' είδη',' species')); return {t:t}; },
-    hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; },
-    hTrip=null;
+    hQu=function(){ var q=nt(); if(!q.on) return offH(); return q.quiet!==false?{t:['23:00–07:00',T('στην έξοδο έρχονται κανονικά','trip alerts stay on')]}:{t:[T('Κλειστή','Off')]}; };
   [grp('pl',T('Οι τοποθεσίες μου','My places'),hPl,[CK.pl],true,true),
    grp('lim',T('Τα γενικά μου όρια','My default limits'),hLim,[CK.lim],false,true),
    grp('gd',T('Η καλή μου μέρα','My good day'),hGd,[gdSet,CK.gd],false,true),
@@ -410,9 +410,8 @@ function draw(){
    grp('wxc',T('Αλλαγές καιρού','Weather changes'),hWx,[wxSet,CK.wind]),
    grp('fish',T('Τα ψάρια μου και τα καλαμάρια','My catches and squid'),hFish,[CK.own,CK.squid]),
    grp('comm',T('Κοινότητα','Community'),hComm,[CK.comm],false,true),
-   grp('quiet',T('Ησυχία τη νύχτα','Quiet at night'),hQu,[quSet],false,true),
-   null].forEach(function(g){ if(g) page.append(g); });
-  if(B.tripSetSheet&&tripCards().length){ var tsS=h('small',{text:tripSum()}); page.append(h('button',{class:'li altrip',type:'button',onclick:function(){ B.tripSetSheet(function(){ tsS.textContent=tripSum(); }); }},h('span',{class:'tx'},h('b',{text:T('Ρυθμίσεις εξόδου','Trip settings')}),tsS),B.icon('chev'))); }
+   grp('quiet',T('Ησυχία τη νύχτα','Quiet at night'),hQu,[quSet],false,true)].forEach(function(g){ if(g) page.append(g); });
+  if(B.tripSetSheet&&tripAny()){ var tsS=h('small',{text:tripSum()}); page.append(h('button',{class:'li altrip',type:'button',onclick:function(){ B.tripSetSheet(function(){ tsS.textContent=tripSum(); }); }},h('span',{class:'tx'},h('b',{text:T('Ρυθμίσεις εξόδου','Trip settings')}),tsS),B.icon('chev'))); }
   if(CK.acts) page.append(h('h3',{class:'listh',text:T('Δοκιμή','Test')}),CK.acts);
   if(CK.hist) page.append(CK.hist);
   root.replaceChildren(page);

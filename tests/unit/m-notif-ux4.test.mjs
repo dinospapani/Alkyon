@@ -28,6 +28,7 @@ test('ux4: φύλλο «Ρυθμίσεις εξόδου», ίδιο από Πρ�
 });
 
 test('ux4: εμφάνιση φύλλου και κανόνας λέξεων', () => {
+  assert.doesNotMatch(tc, /h\('h2',/, 'm-notif-ux5: μέσα στο φύλλο οι τίτλοι είναι h3 (ο τίτλος του φύλλου είναι h2)'); assert.doesNotMatch(av, /hTrip/);
   assert.match(css, /\.tripset>section\.card\+section\.card\{[^}]*border-top:1px solid var\(--line\)!important\}/);
   assert.match(css, /button\.li\.altrip\{/);
   assert.doesNotMatch(tc, /ασφαλ[έή]ς|\bsafe\b/i);
