@@ -2013,3 +2013,10 @@ body.lefty .fishbtns.fopp{left:auto;right:12px}
 .wxpill.ind{outline:2px dashed rgba(255,255,255,.75);outline-offset:-3px}
 /* m-sect-land (23/12/2026): η γραμμή σου δεν ρίχνεται (στεριά / απαγόρευση / άγνωστο) → κίτρινο, όχι το πράσινο της πρότασης */
 .sectp .scaimh .scact.bad{color:#ffd23f}
+/* m-start-closed (24/12/2026): κλειστό είδος στην Έναρξη: γκρι γραμμή που δεν επιλέγεται, με ✕· μία γραμμή πάνω από το ▶ */
+.tpair.tpshut{cursor:default;border-style:dashed;background:var(--surface-2,#eef2f3);color:var(--ink-2,#445);font-weight:600}
+.tpair.tpshut .tpn{white-space:normal}
+.tpshx{flex:none;min-width:44px;min-height:44px;margin:-8px -8px -8px 0;border:0;background:none;color:inherit;font:600 16px/1 var(--font);cursor:pointer}
+.tclosed{margin:8px 0 0;padding:8px 12px;border-radius:12px;font:500 13.5px/1.35 var(--font);background:#fff4d6;color:#4a3500}
+.tclosed span{display:block}
+.tclosed span+span{margin-top:4px}

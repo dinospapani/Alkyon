@@ -11272,6 +11272,45 @@ with sync_playwright() as p:
         check('m-tk-p2fix (%s): επεξεργασία βαρίδι 80 g → φελλός: το 80 g μένει πατημένο και αποθηκεύεται (w [80], 4 τεμ.)'%_p2lg, r['ed'][0]=='80 g' and r['ed'][1]=='float' and r['ed'][2]=='[80]' and r['ed'][3]==4 and not r['ed'][4], r)
         c.close()
 
+    # m-start-closed (24/12/2026, Κύρια): κλειστά είδη στην Έναρξη εξόδου. Σταθερό ρολόι σε κάθε περίπτωση (δεν εξαρτάται από την ώρα του CI).
+    print('# m-start-closed: Έναρξη — ο Κυνηγός δεν προτείνεται 1/1–14/8 (ΚΥ / ΕΛ), γκρι από τελευταία έξοδο, γραμμή πάνω από το ▶, το ▶ ξεκινά')
+    import datetime as _dsc
+    def _sc_run(_lg,_day,_country,_last,_w=360,_x=False):
+        _init="if(!sessionStorage.__sc){sessionStorage.__sc=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN SOU',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32}));localStorage.setItem('alkyon-country',JSON.stringify(%s));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-trip-last-boat',JSON.stringify(%s));}window.__scX=%s;"%(json.dumps(_country),json.dumps(_last),'true' if _x else 'false')
+        c=ctx(b,lang=_lg); c.add_init_script(_init); c.clock.install(time=_dsc.datetime(_day[0],_day[1],_day[2],10,0,0)); pg=page(c); pg.set_viewport_size({'width':_w,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}'), last=()=>JSON.parse(localStorage.getItem('alkyon-trip-last-boat')||'{}');
+          AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({}); AK.tripStart(); await W(1500); const s=top(), cl=()=>s.querySelector('.tclosed');
+          const snap=()=>({grey:[...s.querySelectorAll('.tpshut .tpn')].map(x=>x.textContent), on:[...s.querySelectorAll('.tpair[aria-pressed=true] b')].map(x=>x.textContent), rows:[...s.querySelectorAll('button.tpair b')].map(x=>x.textContent), hdr:(s.querySelector('.tph small')||{}).textContent||'', line:cl()&&!cl().hidden?cl().textContent:'', api:AK.tripClosed&&AK.tripClosed.dol(), techs:(AK.tripClosed&&AK.tripClosed.grey().map(g=>g.tech))||[]});
+          s.querySelector('.tsfish').click(); await W(500); o.same=(s.querySelector('.tssame')||{}).textContent||''; o.a=snap(); o.gsel=[...s.querySelectorAll('.tpshut')].map(x=>x.tagName+':'+(x.getAttribute('aria-pressed')||''));
+          const x=s.querySelector('.tpshx'); o.xsz=x?[Math.round(x.getBoundingClientRect().width)>=44||x.offsetParent===null, x.getAttribute('aria-label')]:null;
+          if(window.__scX&&x){ x.click(); await W(300); o.x=snap(); }
+          s.querySelector('.tsp-fish .tsdone').click(); await W(400);
+          o.fit=cl()&&!cl().hidden?[cl().scrollWidth<=cl().clientWidth+1, Math.round(cl().getBoundingClientRect().height)>20]:null;
+          s.querySelector('.tsfoot .tgo').click(); await W(500); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          const sf=safe(); o.go=[!!sf.active, sf.target||null, sf.targets||null]; o.lt=last().techs||(last().tech?[last().tech]:[]); o.last=(last().pairs||[]).map(p=>p.name+'|'+(p.tech||''));
+          return o; }""")
+        c.close(); return r
+    _KY=[{'name':'Κυνηγός','latin':'Coryphaena hippurus','tech':'troll'}]
+    for _lg in ('el','en'):
+        _el=_lg=='el'
+        r=_sc_run(_lg,(2027,1,10),'cy',{'pairs':_KY,'techs':['troll']})
+        check('m-start-closed ('+_lg+'): 10/1/2027 ΚΥ, τελευταία έξοδος «Κυνηγός · Τρόλινγκ» → γκρι γραμμή ⚠ (κανόνας 2027 εκκρεμεί), δεν είναι κουμπί, δεν είναι επιλεγμένη, 0/2, η τεχνική της μένει', r and r['a']['api']=='unk' and len(r['a']['grey'])==1 and '⚠' in r['a']['grey'][0] and '2027' in r['a']['grey'][0] and r['gsel']==['DIV:'] and r['a']['on']==[] and '(0/2)' in r['a']['hdr'] and r['a']['techs']==['troll'] and not any(('Κυνηγ' in x or 'Mahi' in x) for x in r['a']['rows']), r and [r['a'],r['gsel']])
+        check('m-start-closed ('+_lg+'): γραμμή πάνω από το ▶ «ο κανόνας του 2027 δεν βγήκε ακόμη… Να μην κρατηθεί», χωρά στα 360· ✕ με όνομα', r and (('2027 δεν βγήκε' in r['a']['line'] and 'Να μην κρατηθεί' in r['a']['line']) if _el else ('2027 rule is not out yet' in r['a']['line'] and 'Do not keep it' in r['a']['line'])) and r['fit'] and r['fit']==[True,True] and r['xsz'] and r['xsz'][0] is True and bool(r['xsz'][1]), r and [r['a']['line'],r['fit'],r['xsz']])
+        check('m-start-closed ('+_lg+'): το ▶ ξεκινά· ο Κυνηγός ΔΕΝ είναι στους στόχους της εξόδου· η «τελευταία έξοδος» τον κρατά (επανέρχεται όταν ανοίξει)', r and r['go'][0] is True and r['go'][1] is None and r['go'][2] is None and r['last']==['Κυνηγός|troll'] and r['lt']==['troll'] and 'Κυνηγ' not in r['same'] and 'tunny' not in r['same'] and 'Mahi' not in r['same'], r and [r['go'],r['last'],r['lt'],r['same']])
+    r=_sc_run('el',(2026,7,10),'cy',{'pairs':_KY,'techs':['troll']},_x=True)
+    check('m-start-closed: ✕ στη γκρι γραμμή → φεύγει από την οθόνη μαζί με τη γραμμή πάνω από το ▶ και την τεχνική της· το ▶ ξεκινά χωρίς τεχνική· η «τελευταία έξοδος» κρατά ακόμη τον Κυνηγό', r and r.get('x') and r['x']['grey']==[] and r['x']['line']=='' and r['x']['techs']==[] and r['go'][0] is True and r['lt']==[] and r['last']==['Κυνηγός|troll'], r and [r.get('x'),r['go'],r['lt'],r['last']])
+    r=_sc_run('el',(2026,7,10),'cy',{'pairs':_KY,'techs':['troll']})
+    check('m-start-closed: 10/7/2026 ΚΥ → ⛔ «κλειστός ως 14/8», γραμμή «κλειστός για ερασιτέχνες ως 14/8. Αν πιαστεί, αφήνεται αμέσως.»', r and r['a']['api']=='shut' and r['a']['grey']==['⛔ Κυνηγός · κλειστός ως 14/8'] and 'κλειστός για ερασιτέχνες ως 14/8. Αν πιαστεί, αφήνεται αμέσως.' in r['a']['line'], r and r['a'])
+    r=_sc_run('el',(2026,7,10),'cy',{'pairs':[{'name':'Παλαμίδα','latin':'Sarda sarda','tech':'troll'}],'techs':['troll']})
+    check('m-start-closed: 10/7/2026 Τρόλινγκ με άλλο στόχο (Παλαμίδα) → καμία γκρι, ο στόχος επιλεγμένος, γραμμή παρεμπίπτοντος για τον Κυνηγό', r and r['a']['grey']==[] and r['a']['on']==['Παλαμίδα'] and 'Κυνηγός: κλειστός' in r['a']['line'] and r['go'][0] is True and r['go'][1] and r['go'][1]['name']=='Παλαμίδα', r and [r['a'],r['go']])
+    r=_sc_run('el',(2026,3,10),'cy',{'pairs':[{'name':'Παλαμίδα','latin':'Sarda sarda','tech':'troll'}],'techs':['troll']})
+    check('m-start-closed: 10/3/2026 Τρόλινγκ με άλλο στόχο → ΚΑΜΙΑ γραμμή (η γραμμή παρεμπίπτοντος μόνο 1/6–14/8)', r and r['a']['line']=='' and r['a']['on']==['Παλαμίδα'], r and r['a'])
+    r=_sc_run('el',(2026,8,15),'cy',{'pairs':_KY,'techs':['troll']})
+    check('m-start-closed: 15/8/2026 → ο Κυνηγός της τελευταίας εξόδου επανέρχεται επιλεγμένος, καμία γκρι, καμία γραμμή, μπαίνει στους στόχους', r and r['a']['api'] is None and r['a']['grey']==[] and r['a']['on']==['Κυνηγός'] and r['a']['line']=='' and r['go'][1] and r['go'][1]['name']=='Κυνηγός', r and [r['a'],r['go']])
+    r=_sc_run('el',(2027,1,10),'de',{'pairs':_KY,'techs':['troll']})
+    check('m-start-closed: 10/1/2027 εκτός ΚΥ / ΕΛ (χώρα de) → κανένας κανόνας, όπως πριν', r and r['a']['api'] is None and r['a']['grey']==[] and r['a']['on']==['Κυνηγός'] and r['a']['line']=='', r and r['a'])
+    r=_sc_run('el',(2026,7,10),'gr',{'pairs':[{'name':'Ξιφίας','latin':'Xiphias gladius','tech':'troll'}],'techs':['troll']})
+    check('m-start-closed: Ξιφίας (ΕΛ) μένει επιλέξιμος και επιλεγμένος· γραμμή ⚠ «απαγορεύεται η κράτηση (ερασιτεχνική αλιεία)» μαζί με τη γραμμή του Κυνηγού, χωρά στα 360', r and r['a']['on']==['Ξιφίας'] and r['a']['grey']==[] and '⚠ Ξιφίας: απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).' in r['a']['line'] and 'Κυνηγός: κλειστός' in r['a']['line'] and r['fit'][0] is True and r['go'][1]['name']=='Ξιφίας', r and [r['a'],r['fit'],r['go']])
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
