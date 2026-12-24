@@ -57,7 +57,7 @@ test('καταγραφή: εξάγει ΜΟΝΟ μέτρα και χρόνους
   assert.ok(f.fixes.every(r => r[0] < 1e9) && f.marks.every(m => m[0] < 1e9), 'οι χρόνοι είναι από την αρχή, όχι epoch');
   assert.equal(f.device, 'Pixel'); assert.equal(rec.dump({ app: 'x'.repeat(99), device: 'Ντίνος 34.65°N, 33.02°E <b>' }).device, ' 34.65N 33.02E b'.slice(0, 40)); assert.equal(rec.dump({ app: 'x'.repeat(99) }).app.length, 20);
   f.fixes[0][1] = 999; assert.equal(rec.dump().fixes[0][1], 0, 'το αρχείο είναι αντίγραφο, όχι η εσωτερική μνήμη');
-  assert.deepEqual(Object.keys(f).sort(), ['alkyon', 'app', 'cols', 'counts', 'device', 'fixes', 'marks', 'units', 'v']);
+  assert.deepEqual(Object.keys(f).sort(), ['alkyon', 'app', 'cols', 'counts', 'device', 'fixes', 'info', 'marks', 'units', 'v']);
   assert.equal(T.recorder().mark('off'), false, 'σημάδι πριν από το πρώτο στίγμα δεν γράφεται');
 });
 test('αναπαραγωγή = ζωντανή ροή: το αρχείο ξαναγίνεται στίγματα με ίδιους χρόνους και ίδιες αποστάσεις, γύρω από ψεύτικη αρχή', () => {
@@ -95,7 +95,7 @@ test('άκυρες τιμές αισθητήρα (−1, null, πορεία 360+)
   const tr = T.tracker(); tr.push(Object.assign(fx(1000), { acc: -1, spd: -1, hdg: -1 })); tr.push(Object.assign(fx(2000), { acc: null, spd: 0.4, hdg: 360 })); tr.push(Object.assign(fx(3000), { acc: 0, spd: 0, hdg: 0 })); tr.push(Object.assign(fx(4000), { acc: 10 }));
   const a = tr.all(); assert.deepEqual([a[0].acc, a[0].spd, a[0].hdg], [null, null, null]); assert.deepEqual([a[1].spd, a[1].hdg], [0.4, null]); assert.deepEqual([a[2].acc, a[2].spd, a[2].hdg], [0, 0, 0]); assert.equal(a.length, 4, 'ακρίβεια ίση με το όριο περνά');
   assert.equal(tr.stats().noacc, 2); assert.equal(T.tracker({ requireAcc: true }).push(Object.assign(fx(1), { acc: -1 })), 'acc');
-  const rec = T.recorder(); rec.push(Object.assign(fx(1000), { acc: -1, spd: -1, hdg: 359.7 })); assert.deepEqual(rec.dump().fixes[0].slice(3), [null, null, 0]);
+  const rec = T.recorder(); rec.push(Object.assign(fx(1000), { acc: -1, spd: -1, hdg: 359.7 })); assert.deepEqual(rec.dump().fixes[0].slice(3), [null, null, 0, null]);   /* m-sect-rec2: + στήλη rt */
 });
 test('παράθυρο με now, ηλικία του νεότερου στίγματος και πραγματική κάλυψη· ρυθμός με κενό', () => {
   const tr = T.tracker(); for (let i = 0; i < 30; i++) tr.push(fx(1000 + i * 1000, i, 0)); tr.push(fx(1000 + 45000, 45, 0)); for (let i = 46; i < 60; i++) tr.push(fx(1000 + i * 1000, i, 0));

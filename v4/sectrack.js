@@ -9,7 +9,12 @@
 var DEF={keepMs:420000,maxAcc:10,gapMs:5000,jumpN:5,maxRows:60000};   /* 60.000 στίγματα ≈ 16 ώρες στο 1 Hz */
 /* τιμές αισθητήρα: αρνητική ακρίβεια / ταχύτητα και πορεία εκτός 0–360 σημαίνουν «άκυρο» (iOS δίνει −1) → null, όχι αριθμός */
 function clean(f){ return {acc:G.num(f.acc)&&f.acc>=0?f.acc:null,spd:G.num(f.spd)&&f.spd>=0?f.spd:null,hdg:G.num(f.hdg)&&f.hdg>=0&&f.hdg<360?f.hdg:null}; }
-var MARKS={off:1,drop:1,bottom:1,motor:1,note:1};   /* το «jump» (άλμα ρολογιού) το γράφει μόνο η καταγραφή */   /* «Έσβησα», «Έριξα», «Πάτωσε», «Με το μοτέρ», ελεύθερο σημάδι */
+var MARKS={off:1,drop:1,bottom:1,nobottom:1,motor:1,motor_on:1,motor_off:1,undo:1,note:1};   /* m-sect-rec2: «Δεν πάτωσε», Μοτέρ ON / OFF, αναίρεση του προηγούμενου σημαδιού */
+var MODES={free:1,motor:1,drogue:1}, KINDS=/^[a-z]{2,8}$/;
+/* στοιχεία ενός ντριφτ που δηλώνει ο χρήστης: ΜΟΝΟ αριθμοί μέσα σε όρια και λέξεις από κλειστή λίστα (ποτέ ελεύθερο κείμενο στο αρχείο) */
+function sanInfo(o){ o=o||{}; var r={}; function nm(k,v,lo,hi,dp){ v=typeof v==='string'?parseFloat(v.replace(',','.')):v; if(G.num(v)&&v>=lo&&v<=hi){ var m=Math.pow(10,dp||0); r[k]=Math.round(v*m)/m; } }
+  nm('z',o.z,0.5,1500,1); nm('w',o.w,1,3000,1); nm('pe',o.pe,0.1,12,1); nm('wkn',o.wkn,0,80,0); nm('wdir',o.wdir,0,359,0); nm('n',o.n,1,99,0);
+  if(typeof o.mode==='string'&&MODES.hasOwnProperty(o.mode)) r.mode=o.mode; if(typeof o.k==='string'&&KINDS.test(o.k)) r.k=o.k; return r; }   /* το «jump» (άλμα ρολογιού) το γράφει μόνο η καταγραφή */   /* «Έσβησα», «Έριξα», «Πάτωσε», «Με το μοτέρ», ελεύθερο σημάδι */
 function fixOk(f){ return !!f&&G.num(f.t)&&G.num(f.lat)&&G.num(f.lon)&&Math.abs(f.lat)<=90&&Math.abs(f.lon)<=180; }
 /* tracker: κυκλική μνήμη στιγμάτων κατά ΧΡΟΝΟ. push(fix) → 'ok' | 'bad' | 'order' | 'acc' */
 function tracker(opt){ opt=opt||{}; var keep=opt.keepMs||DEF.keepMs, maxAcc=opt.maxAcc==null?DEF.maxAcc:opt.maxAcc, gapMs=opt.gapMs||DEF.gapMs, jumpN=opt.jumpN||DEF.jumpN, reqAcc=!!opt.requireAcc;
@@ -44,7 +49,7 @@ function tracker(opt){ opt=opt||{}; var keep=opt.keepMs||DEF.keepMs, maxAcc=opt.
 /* recorder: μία καταγραφή για εξαγωγή. Κρατά ΟΛΑ τα δεκτά στίγματα (και τα ανακριβή, με την ακρίβειά τους: θέλουμε να δούμε τον θόρυβο)
    ως μέτρα από το πρώτο στίγμα. Οι συντεταγμένες του πρώτου στίγματος μένουν μόνο στη μνήμη και δεν εξάγονται ποτέ. */
 function recorder(opt){ opt=opt||{}; var maxRows=opt.maxRows||DEF.maxRows, jumpN=opt.jumpN||DEF.jumpN;
-  var pl=null, t0=null, rows=[], marks=[], lastT=-Infinity, bad=0, n={ok:0,bad:0,order:0,jump:0,dropped:0};
+  var pl=null, t0=null, rt0=null, rows=[], marks=[], infos=[], lastT=-Infinity, bad=0, n={ok:0,bad:0,order:0,jump:0,dropped:0};
   function r1(x){ return Math.round(x*10)/10; }
   function rel(){ return rows.length?rows[rows.length-1][0]:0; }
   function push(f){
@@ -57,16 +62,26 @@ function recorder(opt){ opt=opt||{}; var maxRows=opt.maxRows||DEF.maxRows, jumpN
     lastT=f.t;
     if(rows.length>=maxRows){ n.dropped++; return 'full'; }
     var p=pl.toXY(f.lat,f.lon), c=clean(f);
-    rows.push([f.t-t0,r1(p.x),r1(p.y),c.acc==null?null:r1(c.acc),c.spd==null?null:Math.round(c.spd*100)/100,c.hdg==null?null:Math.round(c.hdg)%360]);
+    /* m-sect-rec2: rt = πότε ΠΑΡΑΔΟΘΗΚΕ το στίγμα στην εφαρμογή (μονότονο ρολόι του καλούντος, ms από το πρώτο στίγμα)· δίπλα στον χρόνο GPS,
+       γιατί σε κάποιες συσκευές το timestamp είναι ώρα παράδοσης. Χωρίς rt η στήλη μένει null. */
+    var rt=null; if(G.num(f.rt)){ if(rt0==null) rt0=f.rt; rt=Math.max(0,Math.round(f.rt-rt0)); }
+    rows.push([Math.round(f.t-t0),r1(p.x),r1(p.y),c.acc==null?null:r1(c.acc),c.spd==null?null:Math.round(c.spd*100)/100,c.hdg==null?null:Math.round(c.hdg)%360,rt]);
     n.ok++; return 'ok';
   }
   /* σημάδι του χρήστη στον χρόνο του τελευταίου στίγματος (ή στον χρόνο t σε χρόνο GPS)· πάντα μέσα στα όρια της καταγραφής,
      ώστε λάθος κλίμακα χρόνου (π.χ. Date.now()) να μη γράψει ποτέ απόλυτο χρόνο στο αρχείο */
-  function mark(kind,t){ if(!MARKS[kind]||t0==null) return false; var at=G.num(t)?t:lastT; marks.push([Math.min(rel(),Math.max(0,at-t0)),kind]); return true; }
+  /* m-sect-rec2: dt = ms που πέρασαν από το τελευταίο στίγμα (μονότονο ρολόι του καλούντος). Έτσι ένα πάτημα μέσα σε κενό GPS γράφεται στη
+     σωστή στιγμή και όχι πάνω στο τελευταίο στίγμα· πάλι μόνο σχετικός χρόνος, με όριο 1 ώρα. */
+  function mark(kind,t,dt){ if(typeof kind!=='string'||!MARKS.hasOwnProperty(kind)||t0==null) return false; var at;
+    if(G.num(dt)) at=rel()+Math.min(3600000,Math.max(0,Math.round(dt))); else { var a0=G.num(t)?t:lastT; at=Math.min(rel(),Math.max(0,a0-t0)); }
+    if(G.num(dt)&&marks.length) at=Math.max(at,marks[marks.length-1][0]);   /* με dt τα σημάδια μένουν στη σειρά που πατήθηκαν, ακόμη κι αν ένα στίγμα παραδοθεί αργά */
+    marks.push([Math.round(at),kind]); return true; }
+  /* στοιχεία ντριφτ (βάθος, βάρος, τρόπος…) δεμένα με σχετικό χρόνο της καταγραφής */
+  function info(o,relMs){ if(t0==null) return false; var r=sanInfo(o); if(!Object.keys(r).length) return false; infos.push([G.num(relMs)?Math.min(rel()+3600000,Math.max(0,Math.round(relMs))):rel(),r]); return true; }   /* ποτέ απόλυτος χρόνος, ό,τι κι αν δοθεί */
   function txt(s,k){ return String(s==null?'':s).replace(/[^A-Za-z0-9 .\-]/g,'').slice(0,k); }   /* μόνο λατινικά, ψηφία, τελεία, παύλα: ούτε όνομα ούτε συντεταγμένες με μοίρες */
-  function dump(meta){ meta=meta||{}; return {alkyon:'sect-track',v:1,units:{t:'ms από το πρώτο στίγμα',xy:'μέτρα από το πρώτο στίγμα (x ανατολικά, y βόρεια)',acc:'m',spd:'m/s συσκευής',hdg:'μοίρες συσκευής'},
-    app:txt(meta.app,20),device:txt(meta.device,40),cols:['t','x','y','acc','spd','hdg'],fixes:rows.map(function(r){ return r.slice(); }),marks:marks.map(function(m){ return m.slice(); }),counts:{ok:n.ok,bad:n.bad,order:n.order,jump:n.jump,dropped:n.dropped}}; }
-  return {push:push,mark:mark,dump:dump,count:function(){ return rows.length; },durationMs:rel};
+  function dump(meta){ meta=meta||{}; return {alkyon:'sect-track',v:1,units:{t:'ms από το πρώτο στίγμα',xy:'μέτρα από το πρώτο στίγμα (x ανατολικά, y βόρεια)',acc:'m',spd:'m/s συσκευής',hdg:'μοίρες συσκευής',rt:'ms παράδοσης από το πρώτο στίγμα'},
+    app:txt(meta.app,20),device:txt(meta.device,40),cols:['t','x','y','acc','spd','hdg','rt'],fixes:rows.map(function(r){ return r.slice(); }),marks:marks.map(function(m){ return m.slice(); }),info:infos.map(function(i){ return [i[0],sanInfo(i[1])]; }),counts:{ok:n.ok,bad:n.bad,order:n.order,jump:n.jump,dropped:n.dropped}}; }
+  return {push:push,mark:mark,info:info,dump:dump,count:function(){ return rows.length; },durationMs:rel,marks:function(){ return marks.map(function(m){ return m.slice(); }); }};
 }
 /* αναπαραγωγή: ένα αρχείο εξαγωγής ξαναγίνεται στίγματα γύρω από μια ΨΕΥΤΙΚΗ αρχή (προεπιλογή 0,0), με τους ίδιους χρόνους.
    Έτσι ό,τι τρέχει σε ζωντανή ροή τρέχει ίδιο και σε αρχείο, χωρίς να χρειάζεται ποτέ η πραγματική θέση. Χαλασμένη γραμμή → σφάλμα, όχι NaN. */
@@ -76,5 +91,10 @@ function replay(file,origin){ check(file); var o=origin||{lat:0,lon:0,t:0}, pl=G
   return file.fixes.map(function(r){ var ll=pl.toLL(r[1],r[2]); return {t:(o.t||0)+r[0],lat:ll.lat,lon:ll.lon,acc:G.num(r[3])?r[3]:null,spd:G.num(r[4])?r[4]:null,hdg:G.num(r[5])?r[5]:null}; }); }
 /* τα σημάδια του αρχείου («Έσβησα», «Έριξα», …) στην ίδια κλίμακα χρόνου με το replay */
 function replayMarks(file,origin){ check(file); var b=(origin&&origin.t)||0; return (file.marks||[]).filter(function(m){ return Array.isArray(m)&&G.num(m[0]); }).map(function(m){ return {t:b+m[0],kind:String(m[1])}; }); }
-return {DEF:DEF,MARKS:Object.keys(MARKS),fixOk:fixOk,clean:clean,tracker:tracker,recorder:recorder,replay:replay,replayMarks:replayMarks};
+/* σημάδια χωρίς τα αναιρεμένα: κάθε «undo» σβήνει το πιο πρόσφατο σημάδι χρήστη πριν από αυτό (όχι «jump», όχι άλλο «undo») */
+function marksClean(marks){ var out=[]; (marks||[]).forEach(function(m){ if(!Array.isArray(m)) return; if(m[1]==='undo'){ for(var i=out.length-1;i>=0;i--) if(out[i][1]!=='jump'){ out.splice(i,1); break; } } else out.push(m.slice()); }); return out; }
+/* τα ντριφτ μιας καταγραφής: από κάθε «Έσβησα» ως το επόμενο (ή ως το τέλος)· μέσα τους ρίψεις / πατώματα */
+function drifts(marks,endMs){ var c=marksClean(marks), out=[], cur=null; c.forEach(function(m){ if(m[1]==='off'){ if(cur){ cur.t1=m[0]; } cur={t0:m[0],t1:null,drops:0,bottoms:0}; out.push(cur); } else if(cur){ if(m[1]==='drop') cur.drops++; if(m[1]==='bottom') cur.bottoms++; } });
+  if(cur&&cur.t1==null) cur.t1=G.num(endMs)?Math.max(cur.t0,endMs):cur.t0; return out; }
+return {DEF:DEF,MARKS:Object.keys(MARKS),fixOk:fixOk,clean:clean,sanInfo:sanInfo,tracker:tracker,recorder:recorder,replay:replay,replayMarks:replayMarks,marksClean:marksClean,drifts:drifts};
 });
