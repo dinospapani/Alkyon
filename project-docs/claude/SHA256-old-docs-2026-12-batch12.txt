@@ -1,0 +1,9 @@
+# Αρχείο 3 · παλιά έγγραφα 11/12/2026, παρτίδα 12 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch12.txt
+5b94d3523640d55979c721b3027fe391786df3ceb2937023e1b71c3a3e0d390a  alkyon-chart-look-review-2026-12-11.md
+9b36270ae593e48e6f36362e4f013a906c201a12b0b76cfab66ac0c2a42a3cb8  alkyon-newcatch-a-plan-2026-12-11.md
+337a275fbeb7af73c50f37ec9f00726995716028471413de8dabfc5eb2409c0e  alkyon-newcatch-a2b-plan-2026-12-11.md
+e1195d1a594be0557a6c139041a37bada164092e15d1e6bfd6e962ef237e9864  alkyon-newcatch-improvements-round2-2026-12-11.md
+24c7cfed3c1512750bccb3226e06efca57c3bfbf0c569b022c2512156c5eb39f  alkyon-newcatch-testers-review-2026-12-11.md
+49bbcbce79d4d28e2d2ba5bb968c42059aebe9058e533d5e2e6a225221ae17b0  alkyon-newcatch-vs-mockup-review-2026-12-11.md
+dd0fd326d77c50bcf1f0d5405065c237518b51b0c8142d6c3f90c4153f68fd27  alkyon-sect-testers-review-2026-12-11.md
