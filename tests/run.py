@@ -11020,6 +11020,14 @@ with sync_playwright() as p:
           await acc('sinker','Σταγόνα'); await save(); const a2=top()&&top().querySelector('.tkaw .tkhzask'); o.none=[a2&&vis(a2)?a2.textContent:'',NEW().length]; if(a2){ a2.querySelector('button').click(); await W(900); } o.none.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w||null)).join(';')); await shut(); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
           /* 7 · oz: πραγματικά μεγέθη 1, 2, 3 oz· αποθήκευση σε γραμμάρια, όνομα σε oz */
           AK.tkUnits.set('w','oz'); await acc('sinker','Οβίδα oz'); const oc=[...top().querySelectorAll('.tkaw .tkhzc')]; o.oz=[oc.slice(0,3).map(x=>x.textContent.trim()).join(',')]; oc[3].click(); await W(80); await save(); o.oz.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w)).join(';')); await shut(); AK.tkUnits.set('w','g'); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 7β · είδος πρώτα, μετά Βιβλιοθήκη: τα κουμπιά γίνονται 60 · 80 · 100 · 120 · 150 και το πρώτο πάτημα μένει (agent P1) */
+          await new Promise(z=>{ const sc=document.createElement('script'); sc.src='../tackle-lib-acc.js'; sc.onload=z; sc.onerror=z; document.head.append(sc); });
+          const lr=(window.TACKLE_LIB_K&&window.TACKLE_LIB_K.acc||[]).find(x=>x[3]&&x[3].spec==='sinker · 60/80/100/120/150 g'); await acc('sinker',lr?(lr[1]+' '+lr[2]).trim():'?'); await W(400); o.lib=[[...top().querySelectorAll('.tkaw .tkhzc')].map(x=>x.textContent.trim()).filter(x=>!/Άλλο|Other/.test(x)).join(',')];
+          if(chip('80 g')){ chip('80 g').click(); await W(150); } o.lib.push([...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(',')); await shut();
+          /* 7γ · λίστα: τα βάρη ενός σχήματος με τη σειρά του αριθμού */
+          ['150','40','100'].forEach((w,i)=>S.save('tackle',{id:'LDS'+i,type:'acc',kind:'sinker',name:'Ελιά · '+w+' g',w:[+w],qty:1,lowAt:-1})); await W(300); AK.go&&AK.go('tackle'); await W(600);
+          o.sort=(document.body.innerText.match(/(?:Ελιά|Olive) · \d+ g/g)||[]).map(x=>x.replace('Olive','Ελιά')).filter((x,i,a)=>a.indexOf(x)===i).join(',');
+          ['LDS0','LDS1','LDS2'].forEach(id=>S.remove('tackle',id)); await W(100);
           /* 8 · επεξεργασία ενός βάρους: 80 → 100, το όνομα αλλάζει */
           AK.tackleEdit('LDA'); await W(1000); o.e1=[[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(',')]; chip('100 g').click(); await W(100); await save(); o.e1.push(S.get('tackle','LDA').name,JSON.stringify(S.get('tackle','LDA').w)); await shut();
           /* 9 · παλιό με 3 βάρη: σημείωση με αριθμό, μένει ίδιο */
@@ -11035,6 +11043,8 @@ with sync_playwright() as p:
         check('m-tk-leadwt (%s): «Οβίδα · 80 g» υπάρχει → «Έχεις ήδη» χωρίς αποθήκευση· «μόνο τα 100 g» → μία· Πυραμίδα 80 g δεν θεωρείται ίδια'%_ldlg, bool(r['dup'][0]) and r['dup'][1]==0 and r['dup'][2]=='Οβίδα · 100 g|[100]' and r['dup'][3]=='Πυραμίδα · 80 g', str(r['dup']))
         check('m-tk-leadwt (%s): χωρίς βάρος → ερώτηση· «Αποθήκευση χωρίς βάρος» → μία χωρίς w'%_ldlg, bool(r['none'][0]) and r['none'][1]==0 and r['none'][2]=='Σταγόνα|null', str(r['none']))
         check('m-tk-leadwt (%s): σε oz τα κουμπιά είναι 1 · 2 · 3 oz· το 4 oz αποθηκεύεται 113,4 g με όνομα «· 4 oz»'%_ldlg, r['oz'][0]=='1 oz,2 oz,3 oz' and r['oz'][1]=='Οβίδα oz · 4 oz|[113.4]', str(r['oz']))
+        check('m-tk-leadwt (%s): είδος πρώτα και μετά Βιβλιοθήκη → κουμπιά 60 · 80 · 100 · 120 · 150 g· το πάτημα 80 μένει'%_ldlg, r['lib'][0]=='60 g,80 g,100 g,120 g,150 g' and r['lib'][1]=='80 g', str(r['lib']))
+        check('m-tk-leadwt (%s): λίστα «Ελιά · 40 g, 100 g, 150 g» με σειρά αριθμού (όχι 100, 150, 40)'%_ldlg, r['sort'] in ('Ελιά · 40 g,Ελιά · 100 g,Ελιά · 150 g',), str(r['sort']))
         check('m-tk-leadwt (%s): επεξεργασία ενός βάρους → πατημένο 80 g· 100 → «Οβίδα · 100 g», w [100]'%_ldlg, r['e1'][0]=='80 g' and r['e1'][1]=='Οβίδα · 100 g' and r['e1'][2]=='[100]', str(r['e1']))
         check('m-tk-leadwt (%s): παλιό με 3 βάρη → «3 βάρη μαζί, κοινή ποσότητα (15)»· μένει ίδιο (w, 15, όνομα)'%_ldlg, ('15' in r['old'][0]) and r['old'][1]==3 and r['old'][2]=='[50,80,100]' and r['old'][3]==15 and r['old'][4]=='Οβίδα', str(r['old']))
         c.close()
