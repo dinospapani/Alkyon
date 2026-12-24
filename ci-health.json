@@ -1,23 +1,23 @@
 {
- "from": "2026-12-17T02:33:08.034244+00:00",
+ "from": "2026-12-17T02:45:23.282255+00:00",
  "days": 7,
- "runs": 2362,
- "tests_runs": 482,
+ "runs": 2373,
+ "tests_runs": 486,
  "tests_wall_avg": 19.8,
  "tests_wall_max": 65.0,
  "runner_min_by_workflow": {
-  "Alkyon tests": 45405,
-  "Satellite depth world (SDB, night)": 7462,
+  "Alkyon tests": 45534,
+  "Satellite depth world (SDB, night)": 7478,
   "Alkyon depth upload (R2)": 1088,
-  "Radar sync (DoM Cyprus)": 848,
+  "Radar sync (DoM Cyprus)": 847,
   "Alkyon iOS": 468,
   "Alkyon Android": 358,
-  "Alkyon web (Cloudflare)": 263,
+  "Alkyon web (Cloudflare)": 266,
   "pages build and deployment": 146,
   "Sat wave sync (Copernicus)": 72,
   "Alkyon native build check": 70,
-  "Alkyon ci-health": 53,
-  "Current forecast probe (Copernicus + Open-Meteo)": 35,
+  "Alkyon ci-health": 64,
+  "Current forecast probe (Copernicus + Open-Meteo)": 44,
   "Alkyon edge deploy": 26,
   "Alkyon watchdog": 26,
   "Alkyon watches": 21,
@@ -27,7 +27,8 @@
   "Alkyon depth Worker (Cloudflare)": 1,
   ".github/workflows/android.yml": 0,
   ".github/workflows/ios.yml": 0,
-  ".github/workflows/cur-fc-sync.yml": 0
+  ".github/workflows/cur-fc-sync.yml": 0,
+  ".github/workflows/vf-archive.yml": 0
  },
  "goto_retries": 0,
  "flaky": {
@@ -47,43 +48,43 @@
   "quick-1209 (el): ψυχρή επιστροφή μετά από 10′ → χωρίς «Πού ψαρεύεις σήμερα;» και χωρίς κάλυψη": 1,
   "quick-1209 (en): ψυχρή επιστροφή μετά από 10′ → χωρίς «Πού ψαρεύεις σήμερα;» και χωρίς κάλυψη": 1
  },
- "cancelled": 202,
+ "cancelled": 204,
  "reran": 72,
  "target_min": null,
  "schema": 1,
  "trigger": "workflow_dispatch",
- "generated_at": "2026-12-24T02:33:08Z",
+ "generated_at": "2026-12-24T02:45:23Z",
  "week": {
-  "from": "2026-12-17T02:33:08Z",
-  "to": "2026-12-24T02:33:08Z"
+  "from": "2026-12-17T02:45:23Z",
+  "to": "2026-12-24T02:45:23Z"
  },
  "tests": {
-  "runs": 487,
-  "completed": 482,
+  "runs": 489,
+  "completed": 486,
   "wall_avg_min": 19.8,
   "wall_max_min": 65.0,
-  "success": 271,
+  "success": 273,
   "failure": 70,
-  "success_pct": 79.5,
+  "success_pct": 79.6,
   "reruns": 58,
-  "cancelled": 141,
-  "runner_min": 45405
+  "cancelled": 143,
+  "runner_min": 45534
  },
  "runner_min": {
-  "total": 56374,
+  "total": 56540,
   "by_workflow": {
-   "Alkyon tests": 45405,
-   "Satellite depth world (SDB, night)": 7462,
+   "Alkyon tests": 45534,
+   "Satellite depth world (SDB, night)": 7478,
    "Alkyon depth upload (R2)": 1088,
-   "Radar sync (DoM Cyprus)": 848,
+   "Radar sync (DoM Cyprus)": 847,
    "Alkyon iOS": 468,
    "Alkyon Android": 358,
-   "Alkyon web (Cloudflare)": 263,
+   "Alkyon web (Cloudflare)": 266,
    "pages build and deployment": 146,
    "Sat wave sync (Copernicus)": 72,
    "Alkyon native build check": 70,
-   "Alkyon ci-health": 53,
-   "Current forecast probe (Copernicus + Open-Meteo)": 35,
+   "Alkyon ci-health": 64,
+   "Current forecast probe (Copernicus + Open-Meteo)": 44,
    "Alkyon edge deploy": 26,
    "Alkyon watchdog": 26,
    "Alkyon watches": 21,
@@ -93,7 +94,8 @@
    "Alkyon depth Worker (Cloudflare)": 1,
    ".github/workflows/android.yml": 0,
    ".github/workflows/ios.yml": 0,
-   ".github/workflows/cur-fc-sync.yml": 0
+   ".github/workflows/cur-fc-sync.yml": 0,
+   ".github/workflows/vf-archive.yml": 0
   },
   "macos_raw": 548,
   "macos_x10": 5476,
@@ -102,7 +104,7 @@
    "Alkyon native build check": 64,
    "Alkyon watches": 16
   },
-  "sdb": 7462,
+  "sdb": 7478,
   "sdb_workflows": [
    "Satellite depth world (SDB, night)"
   ],
@@ -110,6 +112,7 @@
    ".github/workflows/android.yml",
    ".github/workflows/cur-fc-sync.yml",
    ".github/workflows/ios.yml",
+   ".github/workflows/vf-archive.yml",
    "Alkyon Android",
    "Alkyon ci-health",
    "Alkyon depth Worker (Cloudflare)",
@@ -128,7 +131,7 @@
    "pages build and deployment"
   ]
  },
- "api_calls": 917,
+ "api_calls": 919,
  "api_errors": 0,
  "budget_hit": false,
  "warnings": [
