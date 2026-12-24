@@ -110,6 +110,9 @@ test('golden master: alerts (checkPlaces, findIdeal, goodDays) produce the same 
       plans: [{ date: '2026-11-11', name: 'Λεμεσός', lat: 34.66, lon: 33.04 }], area: { name: 'Κύπρος', lat: 34.9, lon: 33.2 } });
     const A = loadOld({ now, storage: null }), B = loadNew({ now, storage: null }), F = fakeMeteo(40 + n);
     const a = plain(await A.PF.checkPlaces(cfg(), F)), b = plain(await B.PF.checkPlaces(Object.assign(cfg(), { legacy: true }), F)); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
+    /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-s3a (Dinos 24/12/2026): μέρα για αύριο που ανακοινώνεται μετά τις 19:00 σημειώνεται και ως «:eve:», ώστε να μην ξαναβγεί ως «Αύριο καλή μέρα» στις 22:00.
+       Μόνο αυτά τα νέα κλειδιά κατάστασης αφαιρούνται από τη σύγκριση· μηνύματα, items και Δείκτης μένουν ίδια. */
+    { const na = a.notified || {}; let late = 0; for (const k of Object.keys(b.notified || {})) if (/:eve:\d{4}-\d\d-\d\d$/.test(k) && !(k in na)) { delete b.notified[k]; late++; } assert.ok(now.endsWith('T04:00:00Z') ? late === 0 : true, 'το πρωί δεν σημειώνεται τίποτα ως βραδινό'); }
     assert.deepEqual(noMoon(b), noMoon(a), `now ${now} lang ${lang}`); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-fc-fix #3: μόνο το όνομα φάσης σελήνης στο κείμενο αλλάζει (τέταρτα ±1 μέρα)· όλα τα άλλα ίδια */
     const fa = await A.PF.getForecast(34.66, 33.04, F, { days: 7 }), fb = await B.PF.getForecast(34.66, 33.04, F, { days: 7, legacy: true }); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ score-gate */
     for (const thr of [40, 55, 70, 85]) { assert.deepEqual(plain(B.PF.findIdeal(fb, thr)), plain(A.PF.findIdeal(fa, thr))); assert.deepEqual(plain(B.PF.goodDays(fb, thr)), plain(A.PF.goodDays(fa, thr))); }

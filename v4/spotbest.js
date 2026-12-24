@@ -32,7 +32,7 @@ function forSpot(a,w){ var PF=window.PF; if(!PF||!PF.getForecast||!a||!a.p) retu
     return {s:r.s,e:r.e,best:r.best,lv:lv}; }).catch(function(){ return {err:true}; }).then(function(v){ if(!v.err) C[key]={t:Date.now(),v:v}; return v; }); }
 var LV={high:T('Υψηλή','High'),medium:T('Μέση','Medium'),low:T('Χαμηλή','Low')};
 function text(v){ if(!v||v.err) return T('Καλύτερη ώρα: χωρίς δεδομένα (χρειάζεται σύνδεση).','Best time: no data (needs a connection).');
-  if(v.none) return T('Καλύτερη ώρα: καμία ασφαλής ώρα μέσα στις ώρες σου (όρια ανέμου/κύματος).','Best time: no safe hour within your hours (wind/wave limits).');
+  if(v.none) return T('Καλύτερη ώρα: καμία ώρα μέσα στα όριά σου για άνεμο και κύμα, στις ώρες σου.','Best time: no hour within your wind and wave limits, in your hours.');
   return T('Καλύτερη ώρα: ','Best time: ')+B.pad(v.s)+':00–'+B.pad((v.e+1)%24)+':00 · '+T('βαθμός ','score ')+v.best+(v.lv?' · '+T('βεβαιότητα ','confidence ')+LV[v.lv]:''); }
 B.spotBest={forSpot:forSpot,text:text,_bestWin:bestWin};
 })();

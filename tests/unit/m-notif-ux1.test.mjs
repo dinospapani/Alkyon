@@ -68,7 +68,7 @@ test('night limits together with a place: its own limits are the base, and the w
 
 test('the app sends ns with «My good day» only when the night switch is on, re-sends when it changes, and the preview uses the same rule', () => {
   assert.match(av, /function gdSend\(\)\{ var g=gdCfg\(\); try\{ if\(B\.nightStrict&&B\.nightStrict\(\)\) g\.ns=1; \}catch\(e\)\{\} return g; \}/);
-  assert.match(av, /gd:gdSend\(\)/); assert.match(av, /p\.gd=gdSend\(\)/); assert.match(av, /\}\),gdSend\(\),mornV\(n\),[^\]]*ls\.get\('alkyon-limits',null\)\]\); \}/, 'ns and the general limits are part of the signature, so a change is pushed');
+  assert.match(av, /gd:gdSend\(\)/); assert.match(av, /p\.gd=gdSend\(\)/); assert.match(av, /\}\),gdSend\(\),mornV\(n\),[^\]]*ls\.get\('alkyon-limits',null\)(,unitsCfg\(\),frontOn\(n\))?\]\); \}/ /* m-notif-s3a (δηλωμένο): + μονάδες και μέτωπα στην υπογραφή */, 'ns and the general limits are part of the signature, so a change is pushed');
   assert.match(av, /window\.addEventListener\('alkyon-limits',function\(\)\{/); assert.match(av, /PF\.goodCfg\(\{gd:gdSend\(\)\}\)/);
   assert.match(av, /nl:\(GD\.ns&&PF\.nightLims\)\?PF\.nightLims\(Object\.assign\(\{\},pvBase\(\),PF\.placeLim\(x\.p\)\|\|\{\}\)\):null/);
   assert.doesNotMatch(av, /ls\.set\('alkyon-gd',[^)]*ns/, 'ns is never stored inside «My good day»: it follows the limits card');
