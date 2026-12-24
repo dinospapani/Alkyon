@@ -69,10 +69,10 @@ test('Κείμενα: 2026 «κλειστός … αφήνεται αμέσως�
   assert.deepEqual([...a.clMsg()], ['Κυνηγός: κλειστός για ερασιτέχνες ως 14/8. Αν πιαστεί, αφήνεται αμέσως.']); assert.equal(a.clRowTx(), '⛔ Κυνηγός · κλειστός ως 14/8'); assert.deepEqual([...a.clTechs()], ['troll']);
   a.setProf('spear'); assert.deepEqual([...a.clMsg()], ['Κυνηγός: κλειστός για ερασιτέχνες ως 14/8. Δεν επιτρέπεται να χτυπηθεί.']);
   a = mk({ day: '2027-01-10' }); a.clAdd({ name: 'Κυνηγός' }, 'hand');
-  assert.deepEqual([...a.clMsg()], ['Κυνηγός: ο κανόνας του 2027 δεν βγήκε ακόμη. Το 2026 ήταν κλειστός ως 14/8. Να μην κρατηθεί.']); assert.equal(a.clRowTx(), '⚠ Κυνηγός · κανόνας 2027 εκκρεμεί');
+  assert.deepEqual([...a.clMsg()], ['Κυνηγός: ο κανόνας του 2027 δεν έχει επιβεβαιωθεί. Το 2026 ήταν κλειστός ως 14/8. Να μην κρατηθεί.']); assert.equal(a.clRowTx(), '⚠ Κυνηγός · κανόνας 2027 εκκρεμεί');
   a.setProf('spear'); assert.match(a.clMsg()[0], /Να μη χτυπηθεί\.$/);
   a = mk({ day: '2027-01-10', en: true }); a.clAdd({ name: 'Mahi-mahi' }, 'hand');
-  assert.deepEqual([...a.clMsg()], ['Mahi-mahi: the 2027 rule is not out yet. In 2026 it was closed until 14 Aug. Do not keep it.']); assert.equal(a.clRowTx(), '⚠ Mahi-mahi · 2027 rule pending');
+  assert.deepEqual([...a.clMsg()], ['Mahi-mahi: the 2027 rule is not confirmed. In 2026 it was closed until 14 Aug. Do not keep it.']); assert.equal(a.clRowTx(), '⚠ Mahi-mahi · 2027 rule pending');
   a = mk({ day: '2026-07-10', en: true }); a.clAdd({ name: 'Mahi-mahi' }, 'hand'); assert.deepEqual([...a.clMsg()], ['Mahi-mahi: closed to recreational fishing until 14 Aug. If caught, release it at once.']);
   const strs = BLOCK.match(/T\('[^']*','[^']*'\)/g).join(' '); assert.ok(!/[—–]/.test(strs), 'κείμενα χωρίς παύλες');
   // οι φράσεις υποχρέωσης υπάρχουν ήδη στη φόρμα «Νέο ψάρι»
@@ -114,7 +114,7 @@ test('Σύνδεση με το φύλλο: η εφαρμογή δεν προτε
   assert.match(TRIP, /LLp\.pairs=pairsOn\.concat\(clGrey\.filter\(function\(g\)\{ return g\.src==='last'; \}\)\)/);
   assert.match(TRIP, /if\(!out\.length&&!clVis\(\)\.length\) \(L\.techs/, 'δεν μπαίνει άλλο είδος στη θέση του κλειστού');
   assert.match(TRIP, /if\(clDol\(\)&&clIsDol\(\{name:nm,latin:la\}\)\)\{ clAdd\(\{name:nm,latin:la,tech:null\},'hand'\); pairDraw\(\); return; \}/);
-  assert.match(TRIP, /info\.append\(gpsLine,cond,clP,nightLn\)/); assert.match(TRIP, /function restorePairs\(\)\{ try\{ clGrey=clGrey\.filter\(function\(g\)\{ return g\.src!=='last'; \}\);[^\n]*if\(tProf==='spear'\) return;/, 'καθάρισμα πριν από κάθε return');
+  assert.match(TRIP, /,fishCard,clP,retCard,info\);/, 'η γραμμή κάτω από την κάρτα «Ψάρεμα και εργαλεία»'); assert.match(TRIP, /info\.append\(gpsLine,cond,nightLn\);/); assert.match(TRIP, /function restorePairs\(\)\{ try\{ clGrey=clGrey\.filter\(function\(g\)\{ return g\.src!=='last'; \}\);[^\n]*if\(tProf==='spear'\) return;/, 'καθάρισμα πριν από κάθε return');
   assert.match(TRIP, /if\(g\.src==='last'\) g\.off=1;/); assert.match(TRIP, /class:'tclosed',role:'status'/); assert.match(TRIP, /fsPaint\(\); \} clLine\(\); \}\);/); assert.match(TRIP, /clFromTgs\(\); restorePairs\(\); clLine\(\); c3Draw\(\);/);
   assert.ok(!/go\.disabled=[^;]*cl(Dol|Grey|Msg)/.test(TRIP), 'το ▶ δεν εξαρτάται από τον κανόνα');
   const css = SRC('v4/map.css'); assert.match(css, /\.tpair\.tpshut\{/); assert.match(css, /\.tpshx\{[^}]*min-width:44px;min-height:44px/); assert.match(css, /\.tclosed\{/);

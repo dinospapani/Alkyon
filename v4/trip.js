@@ -949,7 +949,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   function clRowTx(){ return clDol()==='unk'?'⚠ '+T('Κυνηγός · κανόνας ','Mahi-mahi · ')+clToday().slice(0,4)+T(' εκκρεμεί',' rule pending'):'⛔ '+T('Κυνηγός · κλειστός ως 14/8','Mahi-mahi · closed until 14 Aug'); }
   function clMsg(){ var st=clDol(), out=[], y=clToday().slice(0,4), md=clToday().slice(5,10), spr=tProf==='spear', sea=tProf==='boat'||tProf==='shore', tr=false; try{ tr=!!(lb&&lb.techs&&lb.techs().indexOf('troll')>=0); }catch(e){}
     if(st&&(clVis().length||tgs.some(clIsDol)||(sea&&tr&&md>='06-01')))
-      out.push(st==='unk'?T('Κυνηγός: ο κανόνας του '+y+' δεν βγήκε ακόμη. Το '+CL_Y+' ήταν κλειστός ως 14/8. ','Mahi-mahi: the '+y+' rule is not out yet. In '+CL_Y+' it was closed until 14 Aug. ')+(spr?T('Να μη χτυπηθεί.','Do not spear it.'):T('Να μην κρατηθεί.','Do not keep it.'))
+      out.push(st==='unk'?T('Κυνηγός: ο κανόνας του '+y+' δεν έχει επιβεβαιωθεί. Το '+CL_Y+' ήταν κλειστός ως 14/8. ','Mahi-mahi: the '+y+' rule is not confirmed. In '+CL_Y+' it was closed until 14 Aug. ') /* Dinos 24/12 21:29: «δεν έχει επιβεβαιωθεί» (μένει αληθές και σε εφαρμογή που δεν ενημερώθηκε) */+(spr?T('Να μη χτυπηθεί.','Do not spear it.'):T('Να μην κρατηθεί.','Do not keep it.'))
         :T('Κυνηγός: κλειστός για ερασιτέχνες ως 14/8. ','Mahi-mahi: closed to recreational fishing until 14 Aug. ')+(spr?T('Δεν επιτρέπεται να χτυπηθεί.','It may not be shot.'):T('Αν πιαστεί, αφήνεται αμέσως.','If caught, release it at once.')));
     tgs.filter(clKeepBan).forEach(function(t){ out.push('⚠ '+t.name+': '+T('απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).','not allowed to keep (recreational).')); });
     return out; }
@@ -1055,7 +1055,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
   /* κάρτα ασφάλειας: κεφαλίδα «ΜΕ ΤΗΝ ΕΝΑΡΞΗ · ΟΝΟΜΑ» + σήμα καναλιού της ΕΠΑΦΗΣ (tgLinked = η επαφή έχει συνδέσει το Telegram) */
   var scHead=h('span',{class:'tschd'}), scBadge=h('span',{class:'tsbadge',hidden:true});
   info.querySelector('.tx').insertBefore(h('div',{class:'tshd'},scHead,scBadge),info.querySelector('.tx').firstChild);
-  info.append(gpsLine,cond,clP,nightLn); /* c3b (mockup Main): σε όλο το πλάτος της κάρτας */ scPaint();
+  info.append(gpsLine,cond,nightLn); /* c3b (mockup Main): σε όλο το πλάτος της κάρτας */ scPaint();
   /* επιστροφή: μεγάλη ώρα (πατιέται → ακριβής ώρα), σήμερα / ΑΥΡΙΟ, segmented 2–8 ώ + ρολόι */
   var bigT=h('button',{type:'button',class:'tsbig','aria-label':T('Άλλαξε ώρα επιστροφής','Change return time'),onclick:function(){ custom(); }}), dayB=h('span',{class:'tsday'});
   var clk=h('button',{type:'button',class:'chip tsclk','aria-label':T('Ακριβής ώρα','Exact time'),'aria-pressed':'false',html:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',onclick:function(){ custom(); }}); chips.append(clk); chips.classList.add('tsseg');
@@ -1200,7 +1200,7 @@ B.tripStart=function(o){ o=o&&typeof o==='object'?o:null; /* v31z541: o.where = 
     kids.push(h('button',{type:'button',class:'tszdone linkbtn',text:T('Έτοιμο ▴','Done ▴'),onclick:function(){ zOpen=false; zDraw(); }}));
     zone.replaceChildren.apply(zone,kids); }
   try{ if(zOn()){ zFromProf(); vDraw(); } zDraw(); }catch(e){}
-  mainP.append(ptBtn,planLn||null,h('div',{class:'fld tstype'},zone,tpRow,vRow,vFirst,vNote),fishCard,retCard,info);
+  mainP.append(ptBtn,planLn||null,h('div',{class:'fld tstype'},zone,tpRow,vRow,vFirst,vNote),fishCard,clP,retCard,info); /* m-start-closed (Dinos 24/12 21:29): η γραμμή κάτω από την κάρτα «Ψάρεμα και εργαλεία», όχι δίπλα στο GPS */
   var body=h('div',{class:'bform tstart tsone'},mainP,fishP,moreP,foot);
   /* v31z542: συχνοί λαγοκέφαλοι εδώ; (από τα δικά σου τσιμπήματα σε 400 m) */
   try{ var me=B.lastPos(), pn=B.pestHere&&me?B.pestHere(me.lat,me.lon):null; if(pn){ pestEl=h('p',{class:'pesthint',hidden:!(tProf==='boat'||tProf==='shore'),text:'🐡 '+T('Συχνοί λαγοκέφαλοι εδώ (','Toadfish are common here (')+pn[0]+T(' στα ',' of ')+pn[1]+T(' τσιμπήματά σου). Πάρε συρματόλινα ή χοντρό παράμαλλο και προτίμησε τεχνητά από μαλακό δόλωμα.',' of your bites). Bring wire or a heavy leader and prefer lures to soft bait.')}); fishP.insertBefore(pestEl,fishDone); } }catch(e){}
