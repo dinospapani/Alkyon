@@ -1,0 +1,9 @@
+# Αρχείο · 7 παλιές λίστες ανοιχτών 22–23/12/2026 που πέρασαν στο ενιαίο αρχείο (part-k-open) · Dinos «ναι» 24/12 03:09
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-open-lists-2026-12-22-23.txt
+c49b150c5b96cf4f6c8546e21ba3c6ff23f8f7b7e5fb0cecc16229c8f677138a  alkyon-pending-all-2026-12-23.md
+4ff92e690eda8067acd981a0c10f4234574c6d1434baa2616b9a070e85be3612  alkyon-open-items-audit-2026-12-23.md
+985a7017d6a6ea996fcb880deea6faf26fdd938f127835f925ea35cf94fa6568  alkyon-handoff-pending-open-items-2026-12-23.md
+02bc5ba88c7b94b7bb3efb11869bfeeb88e4186a7c750000a8ce75f96bbf7c0e  alkyon-archive2-open-items-briefs-prompts.md
+e4ddec649dfcda1efabcc1584e96505e32f9e0881d0a37c4d636f5b200fac646  alkyon-branch-open-items-18-21.md
+50bb592a7f3a282cfb717ac688124681f1a357610747b489e20a56e6fb8bd9dc  alkyon-release-open-items-257-292.md
+5c44c3d5142bc0f16d3eda7d07e1a6d96390f7aa60b2bc64f88db62a8571a68a  alkyon-handoff-main-2026-12-22.md
