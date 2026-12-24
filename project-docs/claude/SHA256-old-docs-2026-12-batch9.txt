@@ -1,0 +1,4 @@
+# Αρχείο 3 · παλιά έγγραφα 4–5/12/2026, παρτίδα 9 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch9.txt
+7bb53f1372ab866069eec6c553d1b62a5621f57e96d2d9cf8e2d354b56453667  alkyon-design-review-chatgpt-2026-12-04.md
+c1c45f8cc61720d05a278a9f5ac786517c8cdc79f4fa726bdccf81ed788a32f8  alkyon-forecast-simple-brief-2026-12-05.md
