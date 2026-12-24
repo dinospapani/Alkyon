@@ -95,5 +95,20 @@ let tk2 = Track(); tk2.begin(nowS() + 999)
 check("trip start in the future falls back to now", tk2.start <= nowS() && Track().start == 0)
 for k in ["AskJoin", "AskElse"] { check("text \(k) exists in both languages", (S.en[k] ?? "").count > 3 && (S.el[k] ?? "").count > 3 && S.en[k] != S.el[k]) }
 
+// Ε10.6 (m-watch-bestthr): το «καλύτερη ώρα σε λίγο» ακολουθεί το όριο του κινητού, αλλιώς 56
+check("best: the phone threshold 50..62 is used as is", [50, 53, 56, 59, 62].allSatisfy { Best.thr($0) == $0 })
+check("best: anything else means 56 (Good)", [0, -1, 49, 63, 70, 75, 100].allSatisfy { Best.thr($0) == 56 })
+check("best keep: a new threshold replaces the stored one", Best.keep(53, 62) == 53 && Best.keep(62, 0) == 62)
+check("best keep: 0 from the server clears it (phone has no threshold)", Best.keep(0, 62) == 0 && Best.thr(Best.keep(0, 62)) == 56)
+check("best keep: missing or odd answer keeps what the watch knew", Best.keep(-1, 62) == 62 && Best.keep(49, 59) == 59 && Best.keep(70, 53) == 53 && Best.keep(-1, 0) == 0)
+check("best: a score equal to the threshold alerts, one below does not", 59 >= Best.thr(59) && !(58 >= Best.thr(59)) && 56 >= Best.thr(0) && !(55 >= Best.thr(0)))
+P.code = "AAAA2345"; P.setI("ath", 62); P.code = "aaaa-2345"
+check("best: the same link code (any spelling) keeps the stored threshold", P.i("ath") == 62)
+P.code = "BBBB2345"
+check("best: another link code clears the stored threshold", P.i("ath") == nil)
+P.setI("ath", 59); P.code = ""
+check("best: unlink clears the stored threshold", P.i("ath") == nil)
+check("text SetBest no longer promises 30 minutes", !(S.en["SetBest"] ?? "30").contains("30") && !(S.el["SetBest"] ?? "30").contains("30"))
+
 print(fails == 0 ? "watch logic: all ok" : "watch logic: \(fails) FAILED")
 exit(fails == 0 ? 0 : 1)
