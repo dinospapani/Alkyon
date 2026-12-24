@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'a13f70a5ed58';
+globalThis.__ALKYON_EDGE_BUILD = 'ebb601ff705a';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1592,6 +1592,22 @@ const wlHtml = (t, L) => {
     + E(t.foot).replace('info@alkyonfishing.com', '<a href="mailto:info@alkyonfishing.com" style="color:#6B8590">info@alkyonfishing.com</a>')
     + '</td></tr></table></td></tr></table></body></html>';
 };
+/* m-safety-mail: email ασφαλείας προς την επαφή μέσω Resend. Αποστολέας info@ (Dinos 22/12: κάθε email από info@alkyonfishing.com).
+   Πετά σφάλμα σε κάθε μη 2xx, ώστε το notify() να ΜΗ μετρήσει το κανάλι ως παραδομένο (ο κύκλος των 5′ ξαναδοκιμάζει). Ποτέ το κλειδί στο μήνυμα. */
+export const SAFE_FROM = 'Alkyon <info@alkyonfishing.com>';
+export function resendMail(F, key, { from = SAFE_FROM, ms = SEND_MS - 3000 } = {}) {
+  /* έλεγχος κανόνα 18: το αίτημα κόβεται ΠΡΙΝ από το όριο του timedSend (αλλιώς ένα email που το Resend δέχτηκε αργά θα μετρούσε «δεν παραδόθηκε»
+     και θα έφευγε δεύτερο στον επόμενο κύκλο)· στο σφάλμα μένει μόνο ο κωδικός HTTP (το σώμα μπορεί να έχει τη διεύθυνση της επαφής). */
+  const clean = x => String(x == null ? '' : x).replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, ' ');
+  return async o => {
+    const to = String((o && o.to) || '').trim();
+    if (!/^[^\s@<>,;]+@[^\s@<>,;.]+(\.[^\s@<>,;.]+)+$/.test(to)) throw new Error('Resend: άκυρη διεύθυνση επαφής');
+    const r = await F('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(Math.max(1000, ms)), headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], reply_to: WL_REPLY, subject: clean(o.subject || 'Alkyon').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Alkyon', text: clean(o.text) }) });
+    if (!r.ok) throw new Error('Resend ' + r.status);
+    return true;
+  };
+}
 export function waitlistMails(row, n = {}) {
   const L = row.lang === 'el' ? 'el' : 'en', t = WL_T[L];
   const welcome = { from: WL_FROM, to: [row.email], reply_to: WL_REPLY, subject: t.subject, text: wlText(t), html: wlHtml(t, L),
@@ -1629,6 +1645,9 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const T0 = Date.now(), F = timedFetch(F0, netMs);
   { const log_ = log; log = (...a) => log_(...a.map(x => typeof x === 'string' ? maskTok(x) : x)); }   /* m-safety-srv-1 δ */
   if (webpush && typeof webpush.sendNotification === 'function') { const wp0 = webpush; webpush = Object.assign(Object.create(wp0), { sendNotification: timedSend((s, p, o) => wp0.sendNotification(s, p, o), sendMs, 'push') }); }
+  /* m-safety-mail (Dinos 23/12/2026 22:10 «Ναι»): στο Supabase ο έλεγχος έτρεχε με sendMail = null, άρα επαφή ΜΟΝΟ με email δεν ειδοποιούνταν ποτέ
+     (το workflow του GitHub που έστελνε με SMTP είναι κλειστό από 27/10). Χωρίς δικό του sendMail, ο server στέλνει μέσω Resend όταν υπάρχει κλειδί. */
+  if (typeof sendMail !== 'function' && env.RESEND_API_KEY) sendMail = resendMail(F, env.RESEND_API_KEY, { ms: sendMs - 3000 });
   if (typeof sendMail === 'function') sendMail = timedSend(sendMail, sendMs, 'email');
   const URL_ = env.SUPABASE_URL, KEY = env.SUPABASE_SERVICE_KEY, TG = env.TELEGRAM_BOT_TOKEN;
   if (!URL_ || !KEY) { log('Λείπουν τα SUPABASE_URL / SUPABASE_SERVICE_KEY.'); return { ok: false }; }
@@ -1832,13 +1851,17 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     } catch (e) { log('Telegram updates: ' + e.message); }
   }
 
-  const notify = async (c, text, trip, withLoc) => {
+  /* m-safety-mail (Dinos 23/12/2026 22:24 «Ναι», Ε1.7): «Δεν γύρισε» και «σιωπή» πάνε ΠΑΝΤΑ σε Telegram + email (mail = true)·
+     «ξεκίνησε», «γύρισε», «χαμηλή μπαταρία», παράταση: email μόνο όταν η επαφή δεν έχει Telegram ή το Telegram απέτυχε.
+     Εξαίρεση (κρίση μας, να το δει ο Dinos): «γύρισε» / παράταση ΜΕΤΑ από συναγερμό ή μήνυμα σιωπής πάνε και στα δύο, όπως εκείνα
+     (αλλιώς όποιος διαβάζει μόνο email βλέπει συναγερμό χωρίς λήξη). */
+  const notify = async (c, text, trip, withLoc, mail = false) => {
     let sent = 0;
     if (c && c.tg_chat_id && TG) {
       try { await tg('sendMessage', { chat_id: c.tg_chat_id, text }); if (withLoc && trip.last_lat != null) await tg('sendLocation', { chat_id: c.tg_chat_id, latitude: trip.last_lat, longitude: trip.last_lon }); sent++; }
       catch (e) { log('Telegram send: ' + e.message); }
     }
-    if (c && c.email && sendMail) {
+    if (c && c.email && sendMail && (mail || !sent)) {
       try { await sendMail({ to: c.email, subject: text.split('\n')[0].slice(0, 90), text }); sent++; }
       catch (e) { log('Email send: ' + e.message); }
     }
@@ -2016,7 +2039,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     if (!Array.isArray(up) || !up.length) return { ok: true, sent: 0, why: 'same', due: prev };
     if (!t.start_sent) return { ok: true, sent: 0, why: 'nostart', due: iso };
     const c = await contactOf(t.user_id);
-    const n = await notify(c, safetyMsg('ext', Object.assign({}, t, { due_at: iso }), { prev, alerted: !!t.alerted_at }), t, false);
+    const n = await notify(c, safetyMsg('ext', Object.assign({}, t, { due_at: iso }), { prev, alerted: !!t.alerted_at }), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
     return { ok: true, sent: n, why: n ? '' : 'nocontact', due: iso };
   }
   if (only) {
@@ -2033,7 +2056,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     }
     if (only.phase === 'end') {
       if (t.status !== 'done' || t.done_sent || !t.start_sent) return { ok: true, sent: 0, why: 'skip' };
-      const n = await notify(c, doneText(t), t, false);
+      const n = await notify(c, doneText(t), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
       await patch(t.id, { done_sent: true });
       return { ok: true, sent: n };
     }
@@ -2074,7 +2097,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     const c = await contactOf(t.user_id);
     const link = mapLink(t.last_lat, t.last_lon);
     const text = safetyMsg('overdue', t, { link });
-    const n = t.nochan ? 0 : await notify(c, text, t, true);   /* m-safety-srv-1: έξοδος «χωρίς αυτόματη ειδοποίηση» δεν δοκιμάζει καν */
+    const n = t.nochan ? 0 : await notify(c, text, t, true, true);   /* m-safety-srv-1: έξοδος «χωρίς αυτόματη ειδοποίηση» δεν δοκιμάζει καν */
     /* m-safety-srv-1: ξεκλείδωμα ΜΟΝΟ του δικού μας κλειδώματος (alerted_at = η ώρα ΑΥΤΗΣ της εκτέλεσης), για το ίδιο due_at, και μόνο αν η έξοδος είναι ακόμη ανοιχτή. Πριν: αν η εφαρμογή την έκλεινε (done) όσο διαρκούσε η αποστολή, το ξεκλείδωμα την ξανάνοιγε ως 'active'. */
     if (!n) { await undoClaim(t, 'status=in.(active,alerted)&due_at=eq.' + encodeURIComponent(t.due_at) + '&alerted_at=eq.' + encodeURIComponent(nowIso), { alerted_at: null, status: 'active' }, 'overdue', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     // 1.14.13: και push στους φίλους του στην εφαρμογή (όπου κι αν βρίσκονται)
@@ -2098,7 +2121,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     if (!(Date.parse(t.alerted_at) > escMax)) { log('safety: escalate skip (πρώτη ειδοποίηση παλιότερη από ' + SAFE_ESCALATE_MAX_MIN + '′) ' + t.id); continue; }   /* και στον κώδικα, όχι μόνο στο φίλτρο */
     if (!(await claim(t.id, 'alert2_at=is.null', { alert2_at: nowIso }))) { log0('safety: overdue2 claimed elsewhere ' + t.id); continue; }   /* m-safety-server: κλείδωμα και στη 2η */
     const c = await contactOf(t.user_id);
-    const n = await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true);
+    const n = await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true, true);
     if (!n) { await undoClaim(t, 'alert2_at=eq.' + encodeURIComponent(nowIso), { alert2_at: null }, 'overdue2', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     stats.alert2 = (stats.alert2 || 0) + 1;
   }
@@ -2142,7 +2165,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     } else if (nowMs - Date.parse(t.ping_at) >= PING_WAIT_MIN * 60000) {
       const c = await contactOf(t.user_id);
       const link = mapLink(t.last_lat, t.last_lon);
-      await notify(c, safetyMsg('silence', t, { link, age }), t, true);
+      await notify(c, safetyMsg('silence', t, { link, age }), t, true, true);
       await patch(t.id, { silence_sent: true }); stats.silence++;
     }
   }
@@ -2159,7 +2182,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const doneList = (await sb(doneQ + `or=(alerted_at.not.is.null,silence_sent.eq.true,lowbat_sent.eq.true,and(start_sent.eq.true,created_at.gt.${since}))`).catch(() => sb(doneQ + 'alerted_at=not.is.null'))) || [];
   for (const t of doneList) {
     const c = await contactOf(t.user_id);
-    await notify(c, doneText(t), t, false);
+    await notify(c, doneText(t), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent));
     await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_sent: true }) });
     stats.clear++;
   }

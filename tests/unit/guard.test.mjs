@@ -91,10 +91,34 @@ test('guard-retry Worker: ούτε heartbeat ούτε guard.json διαβάζο�
   for (const k in _mem) delete _mem[k];
 });
 
-test('ο server τρέχει αλλά ο έλεγχος ασφαλείας αποτυγχάνει 2 φορές → ειδοποίηση με την αιτία· watch κάτω → ειδοποίηση', () => {
-  const d = decide({ hb: { at: new Date(NOW - 60000).toISOString(), safeFails: 2, safeLast: 'Telegram 401' }, watch: { status: 502, json: null }, now: NOW });
-  assert.deepEqual(d.msgs.map(m => m.key).sort(), ['safe', 'watch']);
+// m-guard-watch (23/12/2026): ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ του παλιού test: το «watch κάτω» ειδοποιεί πια στον 2ο συνεχόμενο κύκλο, όχι στον 1ο.
+test('ο server τρέχει αλλά ο έλεγχος ασφαλείας αποτυγχάνει 2 φορές → ειδοποίηση με την αιτία· watch κάτω → ειδοποίηση στον 2ο κύκλο', () => {
+  const hb = t => ({ at: new Date(t - 60000).toISOString(), safeFails: 2, safeLast: 'Telegram 401' }), W = { status: 502, json: null };
+  const d = decide({ hb: hb(NOW), watch: W, now: NOW });
+  assert.deepEqual(d.msgs.map(m => m.key), ['safe']); assert.equal(d.st.watch.fails, 1); assert.ok(!d.st.watch.down);
   assert.match(d.msgs.find(m => m.key === 'safe').text, /Telegram 401/);
+  const d2 = decide({ hb: hb(NOW + 300000), st: d.st, watch: W, now: NOW + 300000 });
+  assert.deepEqual(d2.msgs.map(m => m.key), ['watch']); assert.match(d2.msgs[0].text, /2 ελέγχους \(~10 λεπτά\).*HTTP 502/); assert.ok(d2.st.watch.down);
+});
+
+test('m-guard-watch: 3η αποτυχία → όχι δεύτερο μήνυμα, since αμετάβλητο· επανάληψη μόνο μετά από 6 ώρες· «ξανά εντάξει» μηδενίζει', () => {
+  const H = t => hbAt(1) && { at: new Date(t - 60000).toISOString(), safeFails: 0 }, W = null; let st = {}, t = NOW;
+  const step = (w = W) => { const d = decide({ hb: H(t), st, watch: w, now: t }); st = d.st; t += 300000; return d.msgs.map(m => m.subject); };
+  assert.deepEqual(step(), []); const two = step(); assert.equal(two.length, 1); const since = st.watch.since;
+  assert.deepEqual(step(), []); assert.equal(st.watch.since, since); assert.equal(st.watch.fails, 3);
+  t = NOW + 6.5 * 3600000; assert.equal(step().length, 1);
+  const ok = step(OKW); assert.equal(ok.length, 1); assert.match(ok[0], /^✅/); assert.equal(st.watch.fails, 0); assert.ok(!st.watch.down);
+});
+
+test('m-guard-watch: αποτυχία-επιτυχία-αποτυχία → κανένα μήνυμα και κανένα ψεύτικο «ξανά εντάξει»· παλιά κατάσταση χωρίς μετρητή δουλεύει', () => {
+  let st = {}, t = NOW; const H = () => ({ at: new Date(t - 60000).toISOString(), safeFails: 0 });
+  for (const w of [null, OKW, { status: 500, json: null }, OKW]) { const d = decide({ hb: H(), st, watch: w, now: t }); assert.deepEqual(d.msgs, []); st = d.st; t += 300000; }
+  /* κατάσταση από παλιότερη έκδοση του φύλακα: watch ήδη «κάτω», χωρίς fails → δεν ξαναστέλνει πριν τις 6 ώρες, και κλείνει κανονικά */
+  const old = { watch: { down: true, alerted: NOW - 3600000, since: NOW - 3600000 } };
+  const a = decide({ hb: H(), st: old, watch: null, now: t }); assert.deepEqual(a.msgs, []); assert.ok(a.st.watch.down);
+  const b = decide({ hb: H(), st: a.st, watch: OKW, now: t + 300000 }); assert.equal(b.msgs.length, 1); assert.match(b.msgs[0].subject, /^✅/);
+  /* HTTP 503 αλλά σώμα watch:1 μετρά «ζωντανό», όπως πριν */
+  assert.deepEqual(decide({ hb: H(), watch: { status: 503, json: { watch: 1 } }, now: t }).msgs, []);
 });
 
 test('Worker: email (Resend) ΚΑΙ Telegram στους διαχειριστές, κατάσταση στο guard.json· χωρίς RESEND μόνο Telegram', async () => {

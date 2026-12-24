@@ -10754,7 +10754,8 @@ with sync_playwright() as p:
     # m-tk-stock-c2d-b (Εξοπλισμός, Dinos 23/12 15:13 «Ναι», brief c2d v3 §Β): τεχνικές της Ετοιμασίας από την τελευταία έξοδο / Σχέδιο, «Δική σου επιλογή · ↺ Αυτόματα»
     _ubTK=json.dumps([{'id':'S1','type':'set','name':'Egi','techs':['squid'],'members':[],'_u':1},{'id':'S2','type':'set','name':'Slow','techs':['vert'],'members':[],'_u':1}])
     for _ublg,_ubvw in (('el',390),('en',360)):
-        c=ctx(b,lang=_ublg); c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
+        c=ctx(b,lang=_ublg); import datetime as _dtub; c.clock.install(time=_dtub.datetime.now().replace(hour=12,minute=0,second=0,microsecond=0))  # δηλωμένη (δική μου ενότητα): σταθερή ώρα 12:00 — η «χθεσινή» έξοδος (τώρα − 1 μέρα − 1 ώρα) γινόταν «της Τρίτης» 00:00–01:00
+        c.add_init_script("if(!sessionStorage.__ub){sessionStorage.__ub=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ubTK)); pg=page(c)
         pg.set_viewport_size({'width':_ubvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
         r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, K=AK.tkPack, S=AK.store;
           const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
@@ -10842,6 +10843,230 @@ with sync_playwright() as p:
         check('m-notif-ux4 (%s %d): ο διακόπτης γράφει στο ίδιο κλειδί όπως πριν (B.autoStart) και η γραμμή κατάστασης αλλάζει μόλις κλείσει το φύλλο με το ✕ (m-notif-ux5)'%(_lg,_vw), o.get('xbtn') and o.get('as0') is not None and o.get('as1')==(not o.get('as0')) and o.get('sub0') in ('Όλα ανοιχτά','All on') and o.get('sub1') in ('Ανοιχτά: ρολόι · νέα σημεία','On: watch · new spots'), str([o.get('as0'),o.get('as1'),o.get('sub0'),o.get('sub1')]))
         check('m-notif-ux4 (%s %d): Προφίλ › Ρυθμίσεις › Ψάρεμα έχει γραμμή «Ρυθμίσεις εξόδου» με την ίδια κατάσταση· ανοίγει το ίδιο φύλλο, δείχνει την τιμή που άφησα και ενημερώνεται όταν κλείσει'%(_lg,_vw), o.get('prow') and o.get('pfit') and o.get('pgroup') and o.get('psub')==o.get('sub1') and o.get('psheet')==4 and o.get('pstate')==o.get('as1') and o.get('as2')==o.get('as0') and o.get('psub2')==o.get('sub0'), str([o.get('prow'),o.get('pgroup'),o.get('psub'),o.get('psheet'),o.get('pstate'),o.get('as2'),o.get('psub2')]))
         check('m-notif-ux4 (%s %d): χωρίς σφάλματα JS'%(_lg,_vw), not pg._errs, pg._errs); c.close()
+    print('# m-tk-hooksz')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-hooksz (Εξοπλισμός, Dinos 23/12 21:09 «πρέπει τα size να τα διαλέγεις», 21:12 «Β», 21:35 «Ναι»): κουμπιά μεγεθών, ποσότητα ανά μέγεθος, μία εγγραφή ανά μέγεθος
+    _hzTK=json.dumps([{'id':'HZO','type':'hook','name':'Owner Cutting Point','sz':['1/0','2/0','3/0'],'qty':10,'lowAt':-1,'_u':1},
+                      {'id':'HZA','type':'hook','name':'Gamakatsu Octopus Circle · 10/0','sz':['10/0'],'qty':4,'lowAt':-1,'_u':1},
+                      {'id':'HZB','type':'hook','name':'Gamakatsu Octopus Circle · 2/0','sz':['2/0'],'qty':20,'lowAt':-1,'_u':1}])
+    for _hzlg,_hzvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_hzlg); c.add_init_script("if(!sessionStorage.__hz){sessionStorage.__hz=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_hzTK)); pg=page(c)
+        pg.set_viewport_size({'width':_hzvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
+          const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
+          const chip=z=>[...top().querySelectorAll('.tkhzc')].find(x=>x.textContent.trim()===z);
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          await new Promise(z=>{ const s=document.createElement('script'); s.src='../tackle-lib-hook.js'; s.onload=z; s.onerror=z; document.head.append(s); });
+          const model=async(n)=>{ AK.tackleNew({type:'hook'}); await W(800); const nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value=n; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(500); };
+          /* 1 · από τη Βιβλιοθήκη: κουμπιά, κανένα πατημένο, όχι «Διαθέσιμα μεγέθη, με κόμμα» */
+          await model('Decoy Pike JS-3 Type R');
+          const cs=[...top().querySelectorAll('.tkhzc')]; o.lib=[cs.map(x=>x.textContent.trim()).join(','),cs.filter(x=>x.getAttribute('aria-pressed')==='true').length,/Διαθέσιμα μεγέθη|Available sizes/.test([...top().querySelectorAll('.fld')].filter(vis).map(x=>x.textContent).join('|')),cs.filter(x=>x.getBoundingClientRect().height<44).length];
+          const sh0=top().getBoundingClientRect(); o.fit=cs.filter(x=>x.getBoundingClientRect().right>sh0.right+0.5).length;
+          /* 2 · 2/0 και 4/0 → δύο γραμμές, το κοινό «Ποσότητα» κρύβεται· + από κενό = 1, γράφω 10 */
+          chip('2/0').click(); await W(150); chip('4/0').click(); await W(150);
+          const rows=[...top().querySelectorAll('.tkhzrow')]; o.rows=[rows.map(x=>x.querySelector('.tkhzl').textContent).join(','),rows.map(x=>x.querySelector('input').value).join(','),rows[0].querySelector('input').placeholder,[...top().querySelectorAll('.fld')].some(x=>vis(x)&&/^(Ποσότητα|Quantity)/.test(x.textContent.trim()))];
+          rows[0].querySelectorAll('button')[1].click(); await W(100); o.plus=rows[0].querySelector('input').value; const i0=rows[0].querySelector('input'); i0.value='10'; i0.dispatchEvent(new Event('input',{bubbles:true}));
+          /* ξεπατώ και ξαναπατώ το 2/0: ο αριθμός μένει */
+          chip('2/0').click(); await W(100); chip('2/0').click(); await W(100); o.mem=top().querySelector('.tkhzrow input').value;
+          await save(); const D=R().filter(x=>/^Decoy Pike JS-3 Type R/.test(x.name));
+          o.saved=[D.length,D.map(x=>x.name+'|'+JSON.stringify(x.sz)+'|'+(x.qty==null?'-':x.qty)).sort().join(' ; '),toast()];
+          /* 3 · Αναίρεση σβήνει και τα δύο */
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.undo=R().filter(x=>/^Decoy Pike/.test(x.name)).length;
+          /* 3β · Αναίρεση κρατά όποιο άλλαξε στο μεταξύ (ChatGPT P1)· αποτυχία στο 3ο μέγεθος → τίποτα δεν μένει (όλα ή τίποτα) */
+          await model('Decoy Pike JS-3 Type R'); chip('1/0').click(); await W(80); chip('3/0').click(); await W(80); await save();
+          const d2=R().filter(x=>/^Decoy Pike JS-3 Type R · 3\/0/.test(x.name))[0]; if(d2) S.save('tackle',Object.assign({},d2,{notes:'άλλαξε'})); await W(100);
+          const ub2=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub2){ ub2.click(); await W(500); } o.undo2=R().filter(x=>/^Decoy Pike/.test(x.name)).map(x=>x.name).join(';');
+          if(d2) S.remove('tackle',d2.id); await W(100);
+          await model('Decoy Pike JS-3 Type R'); chip('1/0').click(); await W(80); chip('4/0').click(); await W(80); chip('5/0').click(); await W(80);
+          const sv0=S.save; let nT=0; S.save=function(k,ob,op){ if(k==='tackle'&&/· 5\/0$/.test(ob&&ob.name||'')&&!nT++) return null; return sv0.apply(this,arguments); };
+          await save(); S.save=sv0; o.fail=[R().filter(x=>/^Decoy Pike/.test(x.name)).length,(top()&&top().querySelector('.err')||{}).textContent||'']; await shut();
+          /* 4 · ξανά 2/0 ×10, μετά νέο 2/0 → «Έχεις ήδη το 2/0» · «Θέλω χωριστό κομμάτι» */
+          await model('Decoy Pike JS-3 Type R'); chip('2/0').click(); await W(100); top().querySelector('.tkhzrow input').value='10'; top().querySelector('.tkhzrow input').dispatchEvent(new Event('input',{bubbles:true})); await save(); await shut();
+          await model('Decoy Pike JS-3 Type R'); chip('2/0').click(); await W(100); await save(); const ask=top()&&top().querySelector('.tkhzask'); o.dup=[ask&&vis(ask)?ask.textContent:'',R().filter(x=>/^Decoy Pike/.test(x.name)).length];
+          if(ask){ [...ask.querySelectorAll('button')].find(x=>/χωριστό|separate/.test(x.textContent)).click(); await W(900); }
+          await shut(); await model('Decoy Pike JS-3 Type R'); chip('2/0').click(); await W(80); chip('6/0').click(); await W(80); await save(); const ask3=top()&&top().querySelector('.tkhzask'); const only=ask3&&[...ask3.querySelectorAll('button')].find(x=>/μόνο τα|only/.test(x.textContent)); o.only=[only?only.textContent:'']; if(only){ only.click(); await W(900); } o.only.push(R().filter(x=>/^Decoy Pike JS-3 Type R · 6\/0/.test(x.name)).length,R().filter(x=>/^Decoy Pike JS-3 Type R · 2\/0/.test(x.name)).length); o.dup.push(R().filter(x=>/^Decoy Pike/.test(x.name)).length); await shut();
+          /* 5 · χωρίς μέγεθος → ερώτηση → «Αποθήκευση χωρίς μέγεθος» */
+          await model('Mustad Hoodlum'); await save(); const a2=top()&&top().querySelector('.tkhzask'); o.none=[a2&&vis(a2)?a2.textContent:'',R().filter(x=>/^Mustad Hoodlum/.test(x.name)).length];
+          if(a2){ a2.querySelector('button').click(); await W(900); } const mh=R().filter(x=>/^Mustad Hoodlum/.test(x.name)); o.none.push(mh.length,mh[0]?JSON.stringify(mh[0].sz||null):'x'); await shut();
+          /* 6 · «Άλλο…»: No.12 = #12 */
+          await model('Test Hook'); [...top().querySelectorAll('.tkhzx')][0].click(); await W(100); const oi=top().querySelector('.tkhzo input'); oi.value='No.12'; top().querySelector('.tkhzo button').click(); await W(150); const c12=chip('#12'); o.other=[!!c12,c12?c12.getAttribute('aria-pressed'):'',[...top().querySelectorAll('.tkhzc')].map(x=>x.textContent.trim()).indexOf('#12')]; await shut();
+          /* 6β · γραμμή Βιβλιοθήκης που έχει ήδη το μέγεθος στο όνομα («BKK Spear Double-61 SS 2/0»): όχι «2/0 · 2/0» (agent P1) */
+          await model('BKK Spear Double-61 SS 2/0'); const cb=chip('2/0'); if(cb){ cb.click(); await W(100); } await save(); const bk=R().filter(x=>/^BKK Spear Double-61/.test(x.name)); o.bkk=[!!cb,bk.map(x=>x.name+'|'+JSON.stringify(x.sz)).join(';')]; await shut();
+          /* 7 · επεξεργασία ενός μεγέθους: ένα κάθε φορά, το όνομα αλλάζει κατάληξη */
+          AK.tackleEdit('HZB'); await W(900); o.e1=[[...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(','),!!top().querySelector('.tkhzrow'),[...top().querySelectorAll('.fld')].some(x=>vis(x)&&/^(Ποσότητα|Quantity)/.test(x.textContent.trim())),!!(top().querySelector('.tkhzmore')&&vis(top().querySelector('.tkhzmore')))];
+          chip('3/0').click(); await W(100); o.e1.push([...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(','));
+          await save(); o.e1.push(S.get('tackle','HZB').name,JSON.stringify(S.get('tackle','HZB').sz)); await shut();
+          /* 8 · παλιό με πολλά μεγέθη: μένει ίδιο, σημείωση, κοινή ποσότητα */
+          AK.tackleEdit('HZO'); await W(900); const nt=top().querySelector('.tkhznote'); o.old=[nt&&vis(nt)?nt.textContent:'',[...top().querySelectorAll('.tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').length,!!top().querySelector('.tkhzrow')]; await save(); o.old.push(JSON.stringify(S.get('tackle','HZO').sz),S.get('tackle','HZO').qty,S.get('tackle','HZO').name); await shut();
+          /* 9 · λίστα: 2/0 πριν από 10/0, το μέγεθος όχι δύο φορές */
+          location.hash='#tackle'; await W(900); const tx=document.getElementById('main').innerText; o.list=[tx.indexOf('Gamakatsu Octopus Circle · 3/0'),tx.indexOf('Gamakatsu Octopus Circle · 10/0'),(tx.match(/· 10\\/0/g)||[]).length];
+          return o; }""")
+        pg.screenshot(path='/tmp/m-tk-hooksz-%s-%d.png'%(_hzlg,_hzvw))
+        check('m-tk-hooksz (%s %d): από τη Βιβλιοθήκη τα μεγέθη του μοντέλου γίνονται κουμπιά (κανένα πατημένο, «Άλλο…» τελευταίο), όχι πεδίο «Διαθέσιμα μεγέθη, με κόμμα»· ≥ 44 px, χωρά στο φύλλο'%(_hzlg,_hzvw), r['lib'][0].startswith('#1,1/0,2/0') and r['lib'][0].endswith('8/0,'+('Άλλο…' if _hzlg=='el' else 'Other…')) and r['lib'][1]==0 and not r['lib'][2] and r['lib'][3]==0 and r['fit']==0, r)
+        check('m-tk-hooksz (%s %d): 2/0 + 4/0 → δύο γραμμές με «?» (δεν μετράω), το κοινό «Ποσότητα» κρυμμένο· + από κενό = 1· ξεπάτημα κρατά τον αριθμό'%(_hzlg,_hzvw), r['rows'][0]=='2/0,4/0' and r['rows'][1]==',' and r['rows'][2]=='?' and not r['rows'][3] and r['plus']=='1' and r['mem']=='10', r)
+        check('m-tk-hooksz (%s %d): αποθήκευση = μία εγγραφή ανά μέγεθος («· 2/0» ×10, «· 4/0» χωρίς ποσότητα) · «Αποθηκεύτηκαν 2 μεγέθη» · Αναίρεση σβήνει και τα δύο'%(_hzlg,_hzvw), r['saved'][0]==2 and 'Decoy Pike JS-3 Type R · 2/0|["2/0"]|10' in r['saved'][1] and 'Decoy Pike JS-3 Type R · 4/0|["4/0"]|-' in r['saved'][1] and re.search('2 μεγέθη|2 sizes',r['saved'][2]) and r['undo']==0, r)
+        check('m-tk-hooksz (%s %d): Αναίρεση κρατά το μέγεθος που άλλαξε στο μεταξύ· αποτυχία στο 3ο μέγεθος → κανένα δεν μένει, μήνυμα στη φόρμα'%(_hzlg,_hzvw), r['undo2']=='Decoy Pike JS-3 Type R · 3/0' and r['fail'][0]==0 and re.search('Δεν αποθηκεύτηκαν|weren’t saved',r['fail'][1]), r)
+        check('m-tk-hooksz (%s %d): διπλό 2/0 μαζί με 6/0 → «Αποθήκευσε μόνο τα 6/0» γράφει μόνο το 6/0'%(_hzlg,_hzvw), re.search('6/0',r['only'][0]) and r['only'][1]==1 and r['only'][2]==2, r)
+        check('m-tk-hooksz (%s %d): ίδιο μοντέλο και μέγεθος → «Έχεις ήδη το 2/0» (καμία σιωπηλή αποθήκευση)· «Θέλω χωριστό κομμάτι» → αποθηκεύεται'%(_hzlg,_hzvw), re.search('ήδη το 2/0|already have 2/0',r['dup'][0]) and r['dup'][1]==1 and r['dup'][2]==3, r)   # 2/0, χωριστό 2/0, και το 6/0 του «μόνο τα υπόλοιπα» που τρέχει πριν από τη μέτρηση
+        check('m-tk-hooksz (%s %d): χωρίς μέγεθος → «Χωρίς μέγεθος; Για χύμα αγκίστρια» · «Αποθήκευση χωρίς μέγεθος» → μία εγγραφή χωρίς sz'%(_hzlg,_hzvw), re.search('Χωρίς μέγεθος;|No size\\?',r['none'][0]) and r['none'][1]==0 and r['none'][2]==1 and r['none'][3]=='null', r)
+        check('m-tk-hooksz (%s %d): «Άλλο…» No.12 → κουμπί #12 πατημένο, στη σωστή σειρά (πρώτο)'%(_hzlg,_hzvw), r['other'][0] and r['other'][1]=='true' and r['other'][2]==0, r)
+        check('m-tk-hooksz (%s %d): μοντέλο της Βιβλιοθήκης με το μέγεθος στο όνομα → «… SS · 2/0», όχι «2/0 · 2/0»'%(_hzlg,_hzvw), r['bkk'][0] and r['bkk'][1]=='BKK Spear Double-61 SS · 2/0|["2/0"]', r)
+        check('m-tk-hooksz (%s %d): επεξεργασία «· 2/0»: ένα μέγεθος κάθε φορά, χωρίς γραμμές, με «Ποσότητα» και «＋ Άλλο μέγεθος»· 3/0 → «· 3/0», sz [3/0]'%(_hzlg,_hzvw), r['e1'][0]=='2/0' and not r['e1'][1] and r['e1'][2] and r['e1'][3] and r['e1'][4]=='3/0' and r['e1'][5]=='Gamakatsu Octopus Circle · 3/0' and r['e1'][6]=='["3/0"]', r)
+        check('m-tk-hooksz (%s %d): παλιό με 3 μεγέθη μαζί: σημείωση «κοινή ποσότητα», 3 πατημένα, μένει ίδιο μετά την αποθήκευση'%(_hzlg,_hzvw), re.search('3 μεγέθη μαζί|3 sizes together',r['old'][0]) and r['old'][1]==3 and not r['old'][2] and r['old'][3]=='["1/0","2/0","3/0"]' and r['old'][4]==10 and r['old'][5]=='Owner Cutting Point', r)
+        check('m-tk-hooksz (%s %d): λίστα με σειρά νούμερων (3/0 πριν από 10/0), το μέγεθος μία φορά· χωρίς σφάλματα JS'%(_hzlg,_hzvw), 0<=r['list'][0]<r['list'][1] and r['list'][2]==1 and not pg._errs, (r,pg._errs))
+        c.close()
+
+    print('# m-tk-lurewt')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-lurewt (Εξοπλισμός, Dinos 23/12 23:07 «Ναι»): τεχνητό με πολλά βάρη → «Ποια βάρη έχεις;», ποσότητα ανά βάρος, μία εγγραφή ανά βάρος («Μοντέλο · Χρώμα · 80 g»)
+    _lwTK=json.dumps([{'id':'LWO','type':'lure','name':'Saltiga SL Jig','brand':'Daiwa','w':[80,100,130],'qty':6,'kind':'jig','lowAt':-1,'_u':1},
+                      {'id':'LWA','type':'lure','name':'Saltiga SL Jig · Ροζ · 100 g','brand':'Daiwa','color':'Ροζ','w':[100],'qty':2,'kind':'jig','lowAt':-1,'_u':1}])
+    for _lwlg,_lwvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_lwlg); c.add_init_script("if(!sessionStorage.__lw){sessionStorage.__lw=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_lwTK)); pg=page(c)
+        pg.set_viewport_size({'width':_lwvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
+          const chip=t=>[...top().querySelectorAll('.tklwg .tkhzc')].find(x=>x.textContent.trim()===t);
+          const SJ=()=>R().filter(x=>/^Saltiga SL Jig/.test(x.name)&&x.id!=='LWO'&&x.id!=='LWA');
+          await new Promise(z=>{ const s=document.createElement('script'); s.src='../tackle-lib-lure.js'; s.onload=z; s.onerror=z; document.head.append(s); });
+          const model=async(n)=>{ AK.tackleNew({type:'lure'}); await W(800); const nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value=n; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(600); };
+          /* 1 · Βιβλιοθήκη, 5 βάρη: κουμπιά, κανένα πατημένο, όχι «80, 100, …» στο βάρος, όχι κουμπιά βάρους στο «Μέγεθος» */
+          await model('Daiwa Saltiga SL Jig'); const lf=top().querySelector('.tklw'); const cs=[...top().querySelectorAll('.tklwg .tkhzc')];
+          const wtI=[...top().querySelectorAll('input')].find(x=>/80, 100/.test(x.value));
+          o.lib=[!!lf&&vis(lf),cs.map(x=>x.textContent.trim()).join(','),cs.filter(x=>x.getAttribute('aria-pressed')==='true').length,!!wtI,cs.filter(x=>x.getBoundingClientRect().height<44).length,(top().querySelector('.lpan')||{textContent:''}).querySelectorAll?[...top().querySelectorAll('.lpan .chip')].filter(x=>/ g$|oz$/.test(x.textContent.trim())).length:0];
+          const sh0=top().getBoundingClientRect(); o.fit=cs.filter(x=>x.getBoundingClientRect().right>sh0.right+0.5).length;
+          /* 2 · 80 και 130 → δύο γραμμές, το «Πόσα έχεις» κρύβεται· 3 στο 80, 130 χωρίς αριθμό */
+          chip('80 g').click(); await W(150); chip('130 g').click(); await W(150);
+          const rows=[...top().querySelectorAll('.tklw .tkhzrow')]; o.rows=[rows.map(x=>x.querySelector('.tkhzl').textContent).join(','),vis(top().querySelector('.lqty')),(top().querySelector('.tklwsum')||{}).textContent||''];
+          const i0=rows[0].querySelector('input'); i0.value='3'; i0.dispatchEvent(new Event('input',{bubbles:true}));
+          chip('80 g').click(); await W(100); chip('80 g').click(); await W(100); o.mem=top().querySelector('.tklw .tkhzrow input').value;
+          await save(); const D=SJ(); o.saved=[D.length,D.map(x=>x.name+'|'+JSON.stringify(x.w)+'|'+(x.qty==null?'-':x.qty)).sort().join(' ; '),toast()];
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.undo=SJ().length;
+          /* 3 · αποτυχία στο 2ο → τίποτα δεν μένει */
+          await model('Daiwa Saltiga SL Jig'); chip('80 g').click(); await W(80); chip('160 g').click(); await W(80);
+          const sv0=S.save; let nT=0; S.save=function(k,ob,op){ if(k==='tackle'&&/· 160 g$/.test(ob&&ob.name||'')&&!nT++) return null; return sv0.apply(this,arguments); };
+          await save(); S.save=sv0; o.fail=[SJ().length,(top()&&top().querySelector('.err')||{}).textContent||'']; await shut();
+          /* 4 · ένα βάρος → μία εγγραφή · μετά ίδιο βάρος → «Έχεις ήδη» → «Θέλω χωριστό» */
+          await model('Daiwa Saltiga SL Jig'); chip('200 g').click(); await W(100); await save(); o.one=SJ().map(x=>x.name+'|'+JSON.stringify(x.w)).join(';'); await shut();
+          await model('Daiwa Saltiga SL Jig'); chip('200 g').click(); await W(100); await save(); const ask=top()&&top().querySelector('.tklw .tkhzask'); o.dup=[ask&&vis(ask)?ask.textContent:'',SJ().length];
+          if(ask){ [...ask.querySelectorAll('button')].find(x=>/χωριστό|separate/.test(x.textContent)).click(); await W(900); } o.dup.push(SJ().length); await shut();
+          SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 5 · χωρίς βάρος → ερώτηση → «Αποθήκευση χωρίς βάρος» */
+          await model('Daiwa Saltiga SL Jig'); await save(); const a2=top()&&top().querySelector('.tklw .tkhzask'); o.none=[a2&&vis(a2)?a2.textContent:'',SJ().length];
+          if(a2){ a2.querySelector('button').click(); await W(900); } o.none.push(SJ().map(x=>x.name+'|'+JSON.stringify(x.w||null)).join(';')); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 6 · φύλλο «＋ Άλλο χρώμα»: γραμμές από τα πατημένα βάρη, βάρος από λίστα· η 2η γίνεται Ροζ → δύο εγγραφές */
+          await model('Daiwa Saltiga SL Jig'); chip('80 g').click(); await W(80); chip('130 g').click(); await W(80);
+          const mb=top().querySelector('.tkmcl'); o.mcb=mb?mb.textContent.trim():''; mb.click(); await W(500);
+          const mr=[...top().querySelectorAll('.tkmcr')]; o.sheet=[mr.length,mr.map(x=>{ const s=x.querySelector('select'); return s?s.value:'x'; }).join(',')];
+          const ci=mr[1].querySelector('input[type=text]'); ci.value='Ροζ'; ci.dispatchEvent(new Event('input',{bubbles:true})); await W(80);
+          [...top().querySelectorAll('.tksavebar .btn.pri')].pop().click(); await W(1200);
+          o.sheet.push(SJ().map(x=>x.name+'|'+JSON.stringify(x.w)+'|'+(x.color||'')).sort().join(' ; ')); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 6β · φύλλο με 3 γραμμές (Ροζ 80, Μπλε 130, Σαρδέλα 200): 3 εγγραφές· Αναίρεση → 0· αλλαγή της 2ης πριν την Αναίρεση → μένει μόνο αυτή· αποτυχία στην 3η → 0 (ChatGPT P1) */
+          const sheet3=async()=>{ await model('Daiwa Saltiga SL Jig'); chip('80 g').click(); await W(80); chip('130 g').click(); await W(80); top().querySelector('.tkmcl').click(); await W(500);
+            top().querySelector('.tkmca').click(); await W(150); const rr=[...top().querySelectorAll('.tkmcr')]; const cols=['Ροζ','Μπλε','Σαρδέλα']; rr.forEach((x,i)=>{ const ci=x.querySelector('input[type=text]'); ci.value=cols[i]; ci.dispatchEvent(new Event('input',{bubbles:true})); });
+            const s3=rr[2].querySelector('select'); s3.value='200'; s3.dispatchEvent(new Event('change',{bubbles:true})); await W(80); [...top().querySelectorAll('.tksavebar .btn.pri')].pop().click(); await W(1300); };
+          await sheet3(); o.s3=[SJ().map(x=>x.name+'|'+JSON.stringify(x.w)).sort().join(' ; '),toast()]; let u3=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(u3){ u3.click(); await W(500); } o.s3.push(SJ().length); await shut();
+          await sheet3(); const m2=SJ().find(x=>/Μπλε/.test(x.name)); if(m2) S.save('tackle',Object.assign({},m2,{notes:'άλλαξε'})); await W(100); u3=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(u3){ u3.click(); await W(500); } o.s3.push(SJ().map(x=>x.name).join(';')); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          { const sv1=S.save; let n3=0; S.save=function(k,ob,op){ if(k==='tackle'&&/Σαρδέλα/.test(ob&&ob.name||'')&&!n3++) return null; return sv1.apply(this,arguments); }; await sheet3(); S.save=sv1; o.s3.push(SJ().length); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100); }
+          /* 6γ · oz: τα κουμπιά σε oz, αποθηκεύονται τα γραμμάρια της Βιβλιοθήκης, όνομα σε g (ChatGPT P1) */
+          AK.tkUnits.set('w','oz'); await model('Daiwa Saltiga SL Jig'); const oz=[...top().querySelectorAll('.tklwg .tkhzc')]; o.oz=[oz.map(x=>x.textContent.trim()).join(',')]; oz[0].click(); await W(80); oz[2].click(); await W(80); await save(); o.oz.push(SJ().map(x=>x.name+'|'+JSON.stringify(x.w)).sort().join(' ; ')); await shut(); AK.tkUnits.set('w','g'); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 7 · επεξεργασία ενός βάρους: ένα τη φορά, το όνομα αλλάζει κατάληξη· η αλλαγή χρώματος κρατά το βάρος */
+          AK.tackleEdit('LWA'); await W(1000); const p1=[...top().querySelectorAll('.tklwg .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(','); o.e1=[vis(top().querySelector('.tklw')),p1];
+          const c130=chip('130 g'); if(c130){ c130.click(); await W(100); } await save(); o.e1.push(S.get('tackle','LWA').name,JSON.stringify(S.get('tackle','LWA').w)); await shut();
+          /* 8 · παλιό με πολλά βάρη: μένει ίδιο, σημείωση, κοινή ποσότητα */
+          AK.tackleEdit('LWO'); await W(1000); const nt=top().querySelector('.tklw .tkhznote'); o.old=[nt&&vis(nt)?nt.textContent:'',[...top().querySelectorAll('.tklwg .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').length]; await save(); o.old.push(JSON.stringify(S.get('tackle','LWO').w),S.get('tackle','LWO').qty,S.get('tackle','LWO').name); await shut();
+          return o; }""")
+        pg.screenshot(path='/tmp/m-tk-lurewt-%s-%d.png'%(_lwlg,_lwvw))
+        print(r)
+        en=_lwlg=='en'
+        check('m-tk-lurewt (%s %d): Βιβλιοθήκη με 5 βάρη → κουμπιά «Ποια βάρη έχεις;», κανένα πατημένο, όχι όλα στο πεδίο βάρους, όχι κουμπιά βάρους στο «Μέγεθος», ≥ 44 px, χωρούν'%(_lwlg,_lwvw), r['lib'][0] and r['lib'][1]=='80 g,100 g,130 g,160 g,200 g' and r['lib'][2]==0 and not r['lib'][3] and r['lib'][4]==0 and r['lib'][5]==0 and r['fit']==0, str(r['lib'])+str(r['fit']))
+        check('m-tk-lurewt (%s): δύο βάρη → μία γραμμή το καθένα, το «Πόσα έχεις» κρύβεται, «Θα αποθηκευτούν 2 τεχνητά»· ο αριθμός μένει αν ξεπατήσεις και ξαναπατήσεις'%_lwlg, r['rows'][0]=='80 g,130 g' and not r['rows'][1] and ('2' in r['rows'][2]) and r['mem']=='3', str(r['rows'])+r['mem'])
+        check('m-tk-lurewt (%s): αποθήκευση = δύο εγγραφές «Saltiga SL Jig · 80 g» ×3 και «· 130 g» χωρίς μέτρηση, w ένα βάρος η καθεμία· toast «2 τεχνητά»· Αναίρεση σβήνει και τις δύο'%_lwlg, r['saved'][0]==2 and r['saved'][1]=='Saltiga SL Jig · 130 g|[130]|- ; Saltiga SL Jig · 80 g|[80]|3' and ('2' in r['saved'][2]) and r['undo']==0, str(r['saved'])+str(r['undo']))
+        check('m-tk-lurewt (%s): αποτυχία στο 2ο βάρος → τίποτα δεν μένει, μήνυμα στη φόρμα (όλα ή τίποτα)'%_lwlg, r['fail'][0]==0 and bool(r['fail'][1]), str(r['fail']))
+        check('m-tk-lurewt (%s): ένα βάρος → μία εγγραφή «· 200 g»· ίδιο βάρος ξανά → «Έχεις ήδη το 200 g» χωρίς αποθήκευση· «Θέλω χωριστό» → δεύτερη'%_lwlg, r['one']=='Saltiga SL Jig · 200 g|[200]' and bool(r['dup'][0]) and r['dup'][1]==1 and r['dup'][2]==2, str(r['one'])+str(r['dup']))
+        check('m-tk-lurewt (%s): χωρίς βάρος → ερώτηση· «Αποθήκευση χωρίς βάρος» → μία εγγραφή χωρίς w'%_lwlg, bool(r['none'][0]) and r['none'][1]==0 and r['none'][2]=='Saltiga SL Jig|null', str(r['none']))
+        check('m-tk-lurewt (%s): «＋ Άλλο χρώμα» → φύλλο με μία γραμμή ανά πατημένο βάρος (λίστα βαρών)· 2η γραμμή Ροζ → «· 80 g» και «· Ροζ · 130 g»'%_lwlg, r['mcb'].endswith(('Another colour' if en else 'Άλλο χρώμα')) and r['sheet'][0]==2 and r['sheet'][1]=='80,130' and r['sheet'][2]=='Saltiga SL Jig · 80 g|[80]| ; Saltiga SL Jig · Ροζ · 130 g|[130]|Ροζ', str(r['mcb'])+str(r['sheet']))
+        check('m-tk-lurewt (%s): φύλλο 3 γραμμών (Ροζ 80, Μπλε 130, Σαρδέλα 200) → 3 εγγραφές με «Αναίρεση» που σβήνει όλες· αλλαγμένη 2η μένει· αποτυχία στην 3η → καμία'%_lwlg, r['s3'][0]=='Saltiga SL Jig · Μπλε · 130 g|[130] ; Saltiga SL Jig · Ροζ · 80 g|[80] ; Saltiga SL Jig · Σαρδέλα · 200 g|[200]' and ('3' in r['s3'][1]) and r['s3'][2]==0 and r['s3'][3]=='Saltiga SL Jig · Μπλε · 130 g' and r['s3'][4]==0, str(r['s3']))
+        check('m-tk-lurewt (%s): σε oz τα κουμπιά γράφουν oz, αποθηκεύονται ακριβώς 80 και 130 γραμμάρια, όνομα σε g'%_lwlg, 'oz' in r['oz'][0] and r['oz'][1]=='Saltiga SL Jig · 130 g|[130] ; Saltiga SL Jig · 80 g|[80]', str(r['oz']))
+        check('m-tk-lurewt (%s): επεξεργασία ενός βάρους → ένα κουμπί πατημένο· 130 → «Saltiga SL Jig · Ροζ · 130 g», w [130]'%_lwlg, r['e1'][0] and r['e1'][1]=='100 g' and r['e1'][2]=='Saltiga SL Jig · Ροζ · 130 g' and r['e1'][3]=='[130]', str(r['e1']))
+        check('m-tk-lurewt (%s): παλιό με 3 βάρη μαζί → σημείωση «κοινή ποσότητα», 3 πατημένα· η αποθήκευση το κρατά ίδιο (w, ποσότητα 6, όνομα)'%_lwlg, bool(r['old'][0]) and r['old'][1]==3 and r['old'][2]=='[80,100,130]' and r['old'][3]==6 and r['old'][4]=='Saltiga SL Jig', str(r['old']))
+        c.close()
+
+    # m-fc-storm3 (Πρόγνωση, Dinos 23/12/2026 23:03 «Ναι»): Μ3.35 καταιγίδα «!» από τη μέρα 3 · Μ3.03 καμία κρίση ώρας στις μέρες 5–7 · Μ3.34 Κυνηγός κλειστός ως 14/8
+    print('# m-fc-storm3: καταιγίδα ανά απόσταση στην Πρόγνωση (μέρες 1–2 όπως πριν, 3–4 «!», 5–7 μόνο στη μέρα) · Κυνηγός δεν προτείνεται πριν τις 15/8')
+    import datetime as _fs3dt, urllib.parse as _fs3up
+    from fakeom import val as _fs3val
+    def _fs3resp(_fs3now,_fs3st):
+        def _fs3r(route):
+            q=dict(_fs3up.parse_qsl(_fs3up.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+            hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]; mv=[x for x in q.get('minutely_15','').split(',') if x]
+            st=_fs3now-_fs3dt.timedelta(hours=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0))
+            n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0)
+            tt=[st+_fs3dt.timedelta(hours=k) for k in range(n)]; ts=[t.strftime('%Y-%m-%dT%H:%M') for t in tt]
+            def v(name,i,k):
+                t=tt[k]; dd=(t.date()-_fs3now.date()).days; hit=dd in _fs3st and _fs3st[dd][0]<=t.hour<=_fs3st[dd][1]; nm=name.lower()
+                if 'code' in nm: return 95 if hit else 1
+                if nm=='cape': return 1500 if hit else 50
+                if 'precip' in nm or nm in ('rain','showers'): return 4 if hit else 0
+                if 'gust' in nm: return 9
+                if 'wind_speed' in nm or 'windspeed' in nm: return 5
+                if 'wave_height' in nm: return 0.3
+                return _fs3val(name,i,k)
+            out=[]
+            for i,(la,lo) in enumerate(zip(lats,lons)):
+                o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+                if hv: o['hourly']={'time':ts}; [o['hourly'].__setitem__(x,[v(x,i,k) for k in range(n)]) for x in hv]
+                if cv: o['current']={'time':_fs3now.strftime('%Y-%m-%dT%H:%M')}; [o['current'].__setitem__(x,v(x,i,0)) for x in cv]
+                if mv: o['minutely_15']={'time':ts}; [o['minutely_15'].__setitem__(x,[v(x,i,k) for k in range(n)]) for x in mv]
+                out.append(o)
+            route.fulfill(json=out if len(out)>1 else out[0])
+        return _fs3r
+    def _fs3ctx(_fs3lg,_fs3vw,_fs3now,_fs3st,_fs3extra=''):
+        c=b.new_context(viewport={'width':_fs3vw,'height':780 if _fs3vw==360 else 844},service_workers='block',timezone_id='UTC'); c.grant_permissions(['geolocation']); c.set_geolocation({'latitude':34.68,'longitude':33.05})
+        c.clock.install(time=_fs3now); c.add_init_script(init(lang=_fs3lg)); c.add_init_script("if(!sessionStorage.__fs3){sessionStorage.__fs3=1; localStorage.setItem('alkyon-fc-a','true'); localStorage.setItem('alkyon-v4-fcfull','false'); localStorage.setItem('alkyon-v4-acctask','1'); localStorage.setItem('alkyon-v4-pos',JSON.stringify({lat:34.68,lon:33.05,t:Date.now()}));"+_fs3extra+"}")
+        c.route('**/*open-meteo.com/**',_fs3resp(_fs3now,_fs3st)); c.route(NOT_LOCAL, lambda r: r.abort()); return c
+    _fs3JS=r"""async(i)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), T=()=>[...document.querySelectorAll('.dstrip .dtile:not(.past)')]; if(i!=null){ T()[i].click(); await W(900); }
+      const sea=[...document.querySelectorAll('.fca .fcasea')].map(x=>({c:x.className,t:x.innerText.replace(/\s+/g,' ').trim()}));
+      return {tiles:T().map(t=>t.innerText.replace(/\s+/g,' ').trim()), gate:T().map(t=>{ const g=t.querySelector('.dgate'); return g?[g.textContent,g.className,g.getAttribute('aria-label')||'']:null; }), sea:sea,
+        win:(document.querySelector('.fca .fcaw')||{}).textContent||'', lab:(document.querySelector('.fca .fcak')||{}).textContent||'', conf:(document.querySelector('.fca .fcaconf')||{}).textContent||'', bolt:document.querySelectorAll('.fca .fcabrow .ts b').length, tsr:document.querySelectorAll('.fca .fcabrow .tsr').length,
+        no:document.querySelectorAll('.fca .fcab.ov.g-no').length, amb:document.querySelectorAll('.fca .fcab.ov.g-shel').length, leg:(document.querySelector('.fca .fcawleg .ts')||{}).textContent||'',
+        chips:[...document.querySelectorAll('.fcasprow button')].map(x=>x.textContent.trim()), w:document.documentElement.scrollWidth<=innerWidth+1}; }"""
+    for _fs3lg,_fs3vw in (('el',360),('en',390)):
+        _fs3E=_fs3lg=='el'
+        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2026,12,24,6,0,tzinfo=_fs3dt.timezone.utc),{1:(7,9),2:(7,9),5:(7,9)}); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        poll(pg,"()=>document.querySelectorAll('.dstrip .dtile:not(.past)').length",lambda r:r and r>=7,6000)
+        d2=pg.evaluate(_fs3JS,1); d3=pg.evaluate(_fs3JS,2); d6=pg.evaluate(_fs3JS,5)
+        print('   ',_fs3lg,_fs3vw,json.dumps([d3['tiles'],d2['sea'],d3['sea'],d6['sea'],d3['conf'],d6['win']],ensure_ascii=False)[:1200])
+        check('m-fc-storm3 (%s %d): μέρα 2 όπως πριν: ⛔ στο πλακίδιο, κόκκινο κουτί καταιγίδας, κόκκινες ώρες'%(_fs3lg,_fs3vw), '⛔' in d2['tiles'][1] and any('fcastorm' in x['c'] and 'bad' in x['c'] for x in d2['sea']) and d2['no']>=3 and d2['tsr']>=1, [d2['tiles'][1],d2['sea'],d2['no'],d2['tsr']])
+        check('m-fc-storm3 (%s %d): μέρα 3: Δείκτης + «!» + «⚡» στο πλακίδιο (όχι ⛔), κεχριμπαρί κουτί «λιγότερο βέβαιη» με την ώρα επιστροφής, ώρες κεχριμπαρί ριγέ, τίποτα κόκκινο'%(_fs3lg,_fs3vw),
+              '⛔' not in d3['tiles'][2] and re.search(r' 59 ',d3['tiles'][2]) and '·⚡' in d3['tiles'][2] and '⚡?' not in d3['tiles'][2] and d3['sea'][0]['t'].find('λιγότερο βέβαιη' if _fs3E else 'less certain')<d3['sea'][0]['t'].find('Θάλασσα' if _fs3E else 'Sea ') and d3['gate'][2] and d3['gate'][2][0]=='!' and 'g-shel' in d3['gate'][2][1] and len(d3['gate'][2][2])>10
+              and len(d3['sea'])==1 and 'warn' in d3['sea'][0]['c'] and 'bad' not in d3['sea'][0]['c'] and (('λιγότερο βέβαιη' in d3['sea'][0]['t'] and 'Ξεκίνα επιστροφή ως' in d3['sea'][0]['t']) if _fs3E else ('less certain' in d3['sea'][0]['t'] and 'Head back by' in d3['sea'][0]['t']))
+              and d3['amb']>=3 and d3['no']==0 and d3['tsr']==0 and d3['bolt']>=1, d3)
+        check('m-fc-storm3 (%s %d): μέρα 3: «Βεβαιότητα» όχι «υψηλή»· υπόμνημα «⚡ πιθανή καταιγίδα»'%(_fs3lg,_fs3vw), not re.search(r'υψηλή|high',d3['conf']) and re.search(r'πιθανή καταιγίδα|possible thunderstorm',d3['leg']), [d3['conf'],d3['leg']])
+        check('m-fc-storm3 (%s %d): μέρα 6: καμία ώρα με ⚡ ή εκτός ορίων από καταιγίδα, πλακίδιο Δείκτης + «!» + «⚡?», κουτί κεχριμπαρί «ώρα αβέβαιη» και «(ενδεικτικό)», υπάρχει παράθυρο'%(_fs3lg,_fs3vw),
+              d6['bolt']==0 and d6['no']==0 and d6['amb']==0 and '⚡?' in d6['tiles'][5] and '⛔' not in d6['tiles'][5] and d6['gate'][5] and d6['gate'][5][0]=='!'
+              and len(d6['sea'])==1 and 'warn' in d6['sea'][0]['c'] and (('ώρα αβέβαιη' in d6['sea'][0]['t'] and 'ενδεικτικό' in d6['sea'][0]['t'] and 'δεν την υπολογίζει' in d6['sea'][0]['t']) if _fs3E else ('timing uncertain' in d6['sea'][0]['t'] and 'indicative' in d6['sea'][0]['t']))
+              and re.search(r'\d\d–\d\d',d6['win']) and d6['lab'] in ('ΕΝΔΕΙΚΤΙΚΗ ΩΡΑ','INDICATIVE TIME') and d3['lab'] not in ('ΕΝΔΕΙΚΤΙΚΗ ΩΡΑ','INDICATIVE TIME'), d6)
+        check('m-fc-storm3 (%s %d): μέρες χωρίς καταιγίδα μένουν «✓»· τίποτα δεν βγαίνει από την οθόνη· χωρίς σφάλματα JS'%(_fs3lg,_fs3vw), d3['gate'][0] and d3['gate'][0][0]=='✓' and d3['gate'][3][0]=='✓' and d3['w'] and d6['w'] and not pg._errs, [d3['gate'],pg._errs]); c.close()
+        # Κυνηγός: 10/8/2027, δύο δικά σου ψάρια
+        _fs3b="localStorage.setItem('alkyon-bites',JSON.stringify([{id:'k1',date:'2026-09-20',time:'08:00',species:'Κυνηγός',latin:'Coryphaena hippurus',kg:2.1,lat:34.6,lon:33.0,_u:1},{id:'k2',date:'2026-10-02',time:'08:00',species:'Κυνηγός',latin:'Coryphaena hippurus',kg:3,lat:34.6,lon:33.0,_u:1}]));"
+        c=_fs3ctx(_fs3lg,_fs3vw,_fs3dt.datetime(2027,8,10,6,0,tzinfo=_fs3dt.timezone.utc),{},_fs3b); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3200)
+        k0=pg.evaluate(_fs3JS,None)
+        sh=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); [...document.querySelectorAll('.fcasprow button')].pop().click(); await W(600); const r=[...document.querySelectorAll('.fcspl > *')], i=r.findIndex(x=>/^(Υπόλοιπα|Others)/.test(x.textContent)), k=r.findIndex(x=>/Κυνηγ|Mahi/.test(x.textContent));
+          const o={other:i,dol:k,txt:k>=0?r[k].innerText.replace(/\s+/g,' '):''}; if(k>=0) r[k].click(); await W(3500); return o; }""")
+        poll(pg,"()=>[...document.querySelectorAll('.dstrip .dtile:not(.past)')].filter(t=>/⛔/.test(t.textContent)).length",lambda r:r and r>=5,6000)
+        k1=pg.evaluate(_fs3JS,None); k2=pg.evaluate(_fs3JS,5)
+        print('   ',_fs3lg,_fs3vw,json.dumps([k0['chips'],sh,k1['tiles'],k1['sea'],k1['win'],k2['win']],ensure_ascii=False)[:1100])
+        _fs3tx='κλειστός για ερασιτέχνες ως 14/8' if _fs3E else 'closed to recreational fishing until 14 Aug'
+        check('m-fc-storm3 (%s %d): 10/8 ο Κυνηγός δεν είναι στα είδη-στόχους παρά τα 2 δικά σου ψάρια· στο «Άλλο είδος» είναι στα «Υπόλοιπα» με «%s»'%(_fs3lg,_fs3vw,_fs3tx), not any(re.search(r'Κυνηγ|Mahi',x) for x in k0['chips']) and sh['other']>=0 and sh['dol']>sh['other'] and _fs3tx in sh['txt'], [k0['chips'],sh])
+        check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Little tunny»)'%(_fs3lg,_fs3vw),
+              all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny:' not in x['t'])) for x in k1['sea'])
+              and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and not any('⛔' in x for x in k2['chips']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

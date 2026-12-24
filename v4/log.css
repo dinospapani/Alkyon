@@ -1283,3 +1283,21 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkpglb{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:56px;cursor:pointer}.tkpglb .tkatx{flex:1;min-width:0}
 .tkpgrow:has(>.tkpgminl){flex-wrap:wrap;row-gap:4px}.tkpgrow>.tkpglb{flex:1 1 170px}.tkpgrow>.tkpgminl{margin-left:auto}
 .tkpgsrc{margin:4px 0 6px;font-size:.85em}.tkpgsrc .tkpgauto{min-height:44px;padding:0 6px}
+/* m-tk-hooksz (Dinos 23/12): μεγέθη αγκιστριών ως κουμπιά, ποσότητα ανά μέγεθος */
+.tkhz .tkhzh{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.tkhzg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 2px}
+.tkhzg .tkhzc{min-height:44px;margin:0;padding:0 4px;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tkhzg .tkhzx{font-weight:600;border-style:dashed}
+.tkhzo{display:flex;gap:8px;margin:6px 0}.tkhzo input{flex:1;min-width:0;min-height:44px}
+.tkhzrows{border:1px solid var(--line,#1C4253);border-radius:16px;padding:8px 12px;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.tkhzrh{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.tkhzrow{display:flex;align-items:center;gap:10px;min-height:48px}.tkhzrow .tkhzl{flex:1;font-size:17px}
+.tkhzrow .lqb{flex:none}.tkhzrow .lqb .lqm{flex:none}.tkhzrows .tkhzn{width:64px;max-width:64px;min-height:44px;text-align:center;font-size:18px;font-weight:700;flex:none;padding:0 4px}
+.tkhzask .linkbtn{min-height:44px}
+.tkhzask{border:1px solid var(--line,#1C4253);border-radius:16px;padding:12px;margin:8px 0;display:flex;flex-direction:column;gap:8px}.tkhzask p{margin:0}
+.tkhznote{margin:6px 0}
+@media (max-width:379px){.tkhzg{gap:6px}.tkhzg .tkhzc{font-size:14px}}
+/* m-tk-lurewt: «Ποια βάρη έχεις;» — 4 στη σειρά στα 360 (και «1.75 oz» χωρά), 44 px */
+.tklwg{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+.tklwsum{display:block;margin-top:4px}
+.tkmcw select{min-height:44px;min-width:88px}
