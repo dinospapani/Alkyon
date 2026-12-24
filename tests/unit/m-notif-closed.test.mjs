@@ -32,7 +32,7 @@ test('closed μηχανή: χώρα και «κλειστή μέρα» μέσα 
 
 test('closed ειδοποιήσεις: «έξω από τα όρια» χωριστά από το «κλειστό», πλάνο χωρίς «καλύτερη ώρα», καταιγίδα ≥ 96 ώρες', () => {
   const body = cut(fj, 'async function checkPlaces(cfg,fetchFn){', 'g.AlkClosed=');
-  assert.match(body, /const limOut=\(d,fc\)=>\{[^\n]*h\.safe&&AS\.daylight\(\{rise:d\.rise,set:d\.set\},h\.hr\)/);
+  assert.match(body, /const limOut=\(d,fc\)=>\{[^\n]*return rem\.length>0&&!rem\.some\(h=>h\.safe\); \};/, 'χωρίς ώρες μέρας που απομένουν δεν είναι «πάνω από τα όρια»');
   assert.equal((body.match(/d\.why==='closed'\?\(limOut\(d,fc\)\?'unsafe':null\)/g) || []).length, 2, 'αλλαγές και πλάνα');
   assert.match(body, /\+\(d\.win\?' · '\+t\('καλύτερη ώρα ','best time '\)\+sp2\(d\.win\)\+' · '\+t\('δείκτης ','score '\)\+d\.best:''/);
   assert.match(body, /const STQ_DAY=96, stormFar=\(d,fc\)=>\{ if\(cfg\.legacy\|\|!d\|\|!d\.hours\) return false;/); assert.match(fv, /var STQ=\{amb:48,day:96\};/, 'ίδιο όριο με τη σελίδα');
@@ -41,8 +41,8 @@ test('closed ειδοποιήσεις: «έξω από τα όρια» χωρι�
 
 test('closed σελίδα Ειδοποιήσεις: σημείωση με «Αλλαγή στόχου» και «Γιατί;», ποτέ «αναμένεται ίδιος» / «ασφαλές»', () => {
   const blk = cut(av, 'function closedNote(){', 'function nightOn(n){'); assert.ok(blk.length > 900);
-  assert.match(blk, /κλειστός για ερασιτέχνες ως 14\/8'\+\(y>2026\?' \(κανόνας 2026\)':''\)/); assert.match(blk, /απαγορεύεται για ερασιτέχνες εδώ/); assert.match(blk, /T\('Αλλαγή στόχου','Change target'\)/); assert.match(blk, /T\('Γιατί;','Why\?'\)/);
-  assert.match(blk, /για το '\+y\+' δεν έχει δημοσιευτεί κανόνας/); assert.doesNotMatch(blk, /αναμένεται|ασφαλ|[^a-z]safe[^a-z]|ξαναρχίζουν/i);
+  assert.match(blk, /κλειστός για ερασιτέχνες έως και 14\/8'\+\(y>2026\?' \(με τον κανόνα του 2026\)':''\)/); assert.match(blk, /for\(var j=0;j<8&&k!=='season';j\+\+\)/, '7 μέρες μπροστά, όπως οι ειδοποιήσεις'); assert.match(blk, /απαγορεύεται για ερασιτέχνες εδώ/); assert.match(blk, /T\('Αλλαγή στόχου','Change target'\)/); assert.match(blk, /T\('Γιατί;','Why\?'\)/);
+  assert.match(blk, /Για το '\+y\+' δεν έχει δημοσιευτεί ακόμη κανόνας/); assert.doesNotMatch(blk, /αναμένεται|ασφαλ|[^a-z]safe[^a-z]|ξαναρχίζουν/i);
   assert.match(av, /\[closedNote\(\),moL,lbl\(thr\)\]/);
 });
 

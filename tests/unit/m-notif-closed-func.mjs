@@ -60,6 +60,10 @@ const add = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOSt
     assert(!(p1.msgs || []).some(m => /^⚠️/.test(m.title)), 'πλάνο σε κλειστή μέρα μέσα στα όρια: καμία ψεύτικη προειδοποίηση'); assert((p2.msgs || []).some(m => /^⚠️ Το πλάνο σου/.test(m.title) && /πάνω από τα όριά σου/.test(m.body)), 'πλάνο σε κλειστή μέρα έξω από τα όρια: η προειδοποίηση φεύγει');
     const eveNow = add(D, -1) + 'T17:30:00Z', { r: p3 } = await run(eveNow, cfg({ sp: XIF, plans: plan, places: [] }), F), pe = (p3.msgs || []).filter(m => /^📅/.test(m.title));
     console.log(pe.map(m => m.title + ' — ' + m.body).join('\n')); assert(pe.length === 1 && !/καλύτερη ώρα|δείκτης/.test(pe[0].body), 'βραδινό του πλάνου σε κλειστή μέρα: μόνο θάλασσα, χωρίς «καλύτερη ώρα» και δείκτη');
+    // έλεγχος agent (P1): σήμερα, αφού τελειώσει το φως, η κλειστή μέρα ΔΕΝ είναι «πάνω από τα όρια» (ούτε στη νύχτα, ούτε στο πλάνο)
+    { const st = Object.assign({}, r0.notified, { ['a:' + D]: 1 }), late = D + 'T21:30:00Z'.replace(D, ''), t1 = add(D, 0) + 'T21:30:00Z';
+      const { r: n1 } = await run(t1, cfg({ sp: XIF, notified: st, onlyNight: true }), F); assert((n1.msgs || []).length === 0, 'σήμερα 23:30, ήρεμα, κλειστός στόχος, νυχτερινή επιλογή: κανένα μήνυμα');
+      for (const hh of ['16:30', '19:00']) { const { r: p9 } = await run(D + 'T' + hh + ':00Z', cfg({ sp: XIF, plans: [{ date: D, name: 'Λεμεσός', lat: 34.66, lon: 33.04 }], places: [] }), F); assert(!(p9.msgs || []).some(m => /^⚠️/.test(m.title)), 'πλάνο για σήμερα μετά τη δύση (' + hh + 'Z), κλειστός στόχος: καμία ψεύτικη προειδοποίηση'); } }
     // «Καλή θάλασσα» μένει για κλειστό είδος
     const { r: s1 } = await run(NOW, cfg({ sp: XIF, gd: { m: 'both' } }), meteo({ calm: [add('2026-11-09', 1), add('2026-11-09', 2)] }));
     assert((s1.items || []).some(i => i.type === 'sea') && goods(s1).length === 0, 'κλειστό είδος με «Θάλασσα και ψάρεμα»: μόνο «Καλή θάλασσα»'); } }

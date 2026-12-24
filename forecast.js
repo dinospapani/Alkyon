@@ -521,7 +521,7 @@ async function checkPlaces(cfg,fetchFn){
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;
   /* m-notif-closed: «έξω από τα όρια» μόνο από άνεμο, ριπές, κύμα (το h.safe δεν ξέρει για «κλειστό»): καμία ώρα μέρας που απομένει δεν είναι μέσα */
-  const limOut=(d,fc)=>{ const nD=fc.nowLocal.slice(0,10), nT=fc.nowLocal.slice(0,13)+':00'; return !(d.hours||[]).some(h=>h.safe&&AS.daylight({rise:d.rise,set:d.set},h.hr)&&(d.date!==nD||h.t>=nT)); };
+  const limOut=(d,fc)=>{ const nD=fc.nowLocal.slice(0,10), nT=fc.nowLocal.slice(0,13)+':00'; const rem=(d.hours||[]).filter(h=>AS.daylight({rise:d.rise,set:d.set},h.hr)&&(d.date!==nD||h.t>=nT)); /* έλεγχος agent (P1): όταν δεν απομένει καμία ώρα μέρας (σήμερα μετά τη δύση) η μέρα απλώς τελείωσε, δεν είναι «πάνω από τα όρια» */ return rem.length>0&&!rem.some(h=>h.safe); };
   /* m-notif-closed (Ε4.11): μέρα με ώρα καταιγίδας (κωδικός ≥ 95) που απέχει ≥ 96 ώρες από τώρα δεν ανακοινώνεται ακόμη· δεν σημειώνεται, ξανακρίνεται όταν πλησιάσει.
      Ίδιο όριο με τη σελίδα Πρόγνωση (v4/forecast-view.js STQ.day). Όχι στη legacy διαδρομή του golden. */
   const STQ_DAY=96, stormFar=(d,fc)=>{ if(cfg.legacy||!d||!d.hours) return false; const n0=Date.parse(fc.nowLocal.slice(0,16)+':00Z'); return d.hours.some(h=>h.code!=null&&h.code>=95&&(Date.parse(h.t+':00Z')-n0)/3600000>=STQ_DAY); };
