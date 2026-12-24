@@ -89,13 +89,17 @@ test('ανθεκτικότητα: άγνωστο ή «κληρονομημένο
   assert.ok(f.fixes.every(r => Number.isInteger(r[0])), 'ακέραιοι χρόνοι');
 });
 
-test('υπενθύμιση «Νέο ντριφτ» (Ε6.12): οπλίζει με Μοτέρ ON ή πάνω από 3 kn, φωτίζει όταν σβήσει / πέσει η ταχύτητα, σβήνει με το πάτημα', () => {
-  const S = R.remindStep; let r = S(null, { motor: false, kn: 0.6 }); assert.deepEqual(r, { armed: false, on: false }, 'απλό ντριφτ: τίποτα');
-  r = S(r, { motor: true, kn: 0.4 }); assert.deepEqual(r, { armed: true, on: false }); r = S(r, { motor: true, kn: 1.0 }); assert.equal(r.on, false, 'όσο δουλεύει το μοτέρ δεν φωτίζει');
-  r = S(r, { motor: false, kn: 0.5 }); assert.deepEqual(r, { armed: true, on: true }); r = S(r, { motor: false, kn: 0.7 }); assert.equal(r.on, true, 'μένει ώσπου να πατηθεί');
-  r = S(r, { motor: false, kn: 0.7, mark: 'off' }); assert.deepEqual(r, { armed: false, on: false });
-  r = S(r, { motor: false, kn: 6 }); assert.equal(r.armed, true); r = S(r, { motor: false, kn: 2.4 }); assert.equal(r.on, false, 'ακόμη τσουλά'); r = S(r, { motor: false, kn: 1.2 }); assert.equal(r.on, true);
-  r = S(r, { motor: false, kn: 5 }); assert.deepEqual(r, { armed: true, on: false }, 'ξαναφεύγει με τη μηχανή: σβήνει ώσπου να ξανασταματήσει');
-  r = S({ armed: true, on: false }, { motor: false, kn: null }); assert.equal(r.on, true, 'χωρίς ταχύτητα (λίγα στίγματα) αρκεί το Μοτέρ OFF');
-  assert.deepEqual(S({ armed: false, on: false }, { motor: false, kn: null, mark: 'drop' }), { armed: false, on: false }); assert.ok(R.REM_LO < R.REM_HI);
+test('υπενθύμιση «Νέο ντριφτ» (Ε6.12): οπλίζει με Μοτέρ ON ή ταχύτητα που ΚΡΑΤΑ, φωτίζει όταν σβήσει / πέσει, δεν αναβοσβήνει, σβήνει με πάτημα', () => {
+  const S = R.remindStep, Z = { armed: false, on: false, by: '' }; let r = S(null, { slow: true }); assert.deepEqual(r, Z, 'απλό ντριφτ: τίποτα');
+  r = S(r, { motor: true, slow: true }); assert.deepEqual(r, { armed: true, on: false, by: 'm' }); r = S(r, { motor: true }); assert.equal(r.on, false, 'όσο δουλεύει το μοτέρ δεν φωτίζει');
+  r = S(r, { motor: false }); assert.equal(r.on, true, 'για το μοτέρ αρκεί το OFF, και χωρίς ταχύτητα'); r = S(r, { fast: true }); assert.equal(r.on, true, 'η ταχύτητα δεν τη σβήνει ποτέ');
+  assert.deepEqual(S(r, { mark: 'off' }), Z); assert.deepEqual(S(r, { mark: 'drop' }), Z, '«Έριξα» = συνεχίζω το ίδιο ντριφτ'); assert.equal(S(r, { mark: 'bottom' }).on, true); assert.equal(S(r, { motor: true }).on, false);
+  r = S(Z, { fast: true }); assert.deepEqual(r, { armed: true, on: false, by: 's' }); r = S(r, {}); assert.equal(r.on, false, 'ακόμη τσουλά (ούτε γρήγορα ούτε αργά) ή άγνωστη ταχύτητα'); r = S(r, { slow: true }); assert.equal(r.on, true);
+  assert.ok(R.REM_LO < R.REM_HI && R.REM_HOLD >= 5);
+});
+test('ταχύτητα της υπενθύμισης: από θέσεις, μόνο με πλήρη βάση· κενό ή λίγα στίγματα → άγνωστη', () => {
+  const G = require(path.join(ROOT, 'v4/sectgeo.js')), at = (t, m) => { const p = G.dest(34.6, 33, 90, m); return [t * 1000, p.lat, p.lon]; };
+  const near = (a, b) => Math.abs(a - b) < 0.05;
+  assert.ok(near(R.knOf([at(0, 0), at(5, 10), at(10, 20)], G), G.kn(2))); assert.equal(R.knOf([at(0, 0), at(5, 10)], G), null, 'βάση 5 s: όχι');
+  assert.equal(R.knOf([at(0, 0), at(60, 20)], G), null, 'άκρο πριν από κενό: όχι'); assert.equal(R.knOf([at(0, 0)], G), null); assert.equal(R.knOf([at(0, 0), at(10, 20)], null), null);
 });

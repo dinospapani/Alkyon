@@ -21,14 +21,20 @@ function nextOf(last){ return last==='off'||last==='bottom'||last==='nobottom'?'
 function gpsState(ageMs){ return ageMs==null?'none':ageMs>10000?'gap':ageMs>3000?'stale':'ok'; }
 function fileName(n){ return 'alkyon-sect-track-'+Math.max(0,n|0)+'.json'; }   /* χωρίς ημερομηνία ή ώρα */
 function platform(ua){ ua=String(ua||''); return /Android/i.test(ua)?'android':/iPhone|iPad|iPod/i.test(ua)?'ios':'web'; }   /* ούτε μοντέλο ούτε έκδοση συσκευής */
-/* υπενθύμιση «Νέο ντριφτ» (Dinos 24/12 20:00 «Οκ συμφωνώ», Ε6.12): το μοτέρ πλώρης ON ή ταχύτητα πάνω από REM_HI kn την ΟΠΛΙΖΕΙ· όταν το μοτέρ γίνει OFF
-   και η ταχύτητα πέσει κάτω από REM_LO, το κουμπί φωτίζεται ώσπου να πατηθεί. Ποτέ δεν γράφει σημάδι μόνη της. r: {armed,on}· e: {motor, kn, mark} */
-function remindStep(r,e){ r={armed:!!(r&&r.armed),on:!!(r&&r.on)}; e=e||{};
-  if(e.mark==='off') return {armed:false,on:false};
-  if(e.motor||(typeof e.kn==='number'&&e.kn>L.REM_HI)){ r.armed=true; r.on=false; }
-  else if(r.armed&&!(typeof e.kn==='number'&&e.kn>=L.REM_LO)) r.on=true;
+/* υπενθύμιση «Νέο ντριφτ» (Dinos 24/12 20:00 «Οκ συμφωνώ», Ε6.12). Ποτέ δεν γράφει σημάδι μόνη της. r: {armed,on,by}· e: {motor, fast, slow, mark}.
+   ΟΠΛΙΖΕΙ: Μοτέρ πλώρης ON (by 'm'), ή ταχύτητα πάνω από REM_HI kn συνεχώς για REM_HOLD s (fast, by 's': ένα μόνο δείγμα δεν φτάνει, ο θόρυβος
+   GPS σε βάση 10 s είναι ~1 kn). ΦΩΤΙΖΕΙ: οπλισμένη, μοτέρ OFF, και η ταχύτητα κάτω από REM_LO (slow)· για το μοτέρ αρκεί το OFF.
+   ΣΒΗΝΕΙ μόνο με: πάτημα «Νέο ντριφτ» (off), «Έριξα» (drop: ο χρήστης συνεχίζει το ίδιο ντριφτ), ή Μοτέρ ON. Ποτέ από την ταχύτητα: δεν αναβοσβήνει. */
+function remindStep(r,e){ r={armed:!!(r&&r.armed),on:!!(r&&r.on),by:(r&&r.by)||''}; e=e||{};
+  if(e.mark==='off'||e.mark==='drop') return {armed:false,on:false,by:''};
+  if(e.motor){ r.armed=true; r.on=false; r.by='m'; return r; }
+  if(r.on) return r;
+  if(e.fast&&!r.armed){ r.armed=true; r.by='s'; }
+  if(r.armed&&!e.fast&&(e.slow||r.by==='m')) r.on=true;
   return r; }
-var L={fmtDur:fmtDur,nextOf:nextOf,gpsState:gpsState,fileName:fileName,platform:platform,remindStep:remindStep,UNDO_MS:5000,HOLD_MS:1000,SAVE_MS:30000,REM_HI:3,REM_LO:1.5,REM_SEC:10};
+/* ταχύτητα από ΘΕΣΕΙΣ (όχι της συσκευής): pb = [[t,lat,lon],…] των τελευταίων REM_SEC. null όταν η βάση είναι μικρότερη από REM_SEC ή πολύ παλιά (κενό) */
+function knOf(pb,G){ var n=pb.length; if(n<2||!G) return null; var a=pb[0], b=pb[n-1], dt=(b[0]-a[0])/1000; if(dt<L.REM_SEC*0.9||dt>L.REM_SEC*3) return null; return G.kn(G.dist(a[1],a[2],b[1],b[2])/dt); }
+var L={fmtDur:fmtDur,nextOf:nextOf,gpsState:gpsState,fileName:fileName,platform:platform,remindStep:remindStep,knOf:knOf,UNDO_MS:5000,HOLD_MS:1000,SAVE_MS:30000,REM_HI:4,REM_LO:1.5,REM_SEC:10,REM_HOLD:10,REM_ACC:15};
 if(NODE){ module.exports=L; return; }
 
 /* ---------- οθόνη ---------- */
@@ -68,13 +74,15 @@ function onVis(){ if(!st||st.done) return; if(document.hidden) save(); else { wa
 function onPos(p){ if(!st||st.done||!p||!p.coords) return; var c=p.coords, t=now();
   var r=st.rec.push({t:p.timestamp,lat:c.latitude,lon:c.longitude,acc:c.accuracy,spd:c.speed,hdg:c.heading,rt:t});
   if(r==='ok'){ if(st.lastRt!=null&&t-st.lastRt>10000) st.gaps++; st.lastRt=t; st.acc=c.accuracy; st.err='';
-    /* ταχύτητα από ΘΕΣΕΙΣ των τελευταίων REM_SEC (όχι η ταχύτητα της συσκευής), μόνο για την υπενθύμιση «Νέο ντριφτ» */
-    st.pb.push([p.timestamp,c.latitude,c.longitude]); while(st.pb.length>2&&p.timestamp-st.pb[1][0]>=L.REM_SEC*1000) st.pb.shift();
-    var a=st.pb[0], dt=(p.timestamp-a[0])/1000, G=GEO; st.kn=(G&&dt>=L.REM_SEC/2)?G.kn(G.dist(a[1],a[2],c.latitude,c.longitude)/dt):null;
-    st.rem=remindStep(st.rem,{motor:st.motor,kn:st.kn}); } else if(r==='full') st.err=T('Γέμισε η καταγραφή: πάτα Τέλος.','Recording is full: press End.'); }
+    if(!(c.accuracy>L.REM_ACC)){ var pb=st.pb; if(pb.length&&p.timestamp<=pb[pb.length-1][0]) pb.length=0;   /* άλμα ρολογιού: η βάση ξαναρχίζει */
+      pb.push([p.timestamp,c.latitude,c.longitude]); while(pb.length>2&&p.timestamp-pb[1][0]>=L.REM_SEC*1000) pb.shift();
+      if(pb.length>1&&p.timestamp-pb[0][0]>L.REM_SEC*3000) pb.shift();   /* μετά από κενό: το παλιό άκρο δεν μετρά */
+      st.kn=knOf(pb,GEO);
+      if(st.kn!=null&&st.kn>L.REM_HI){ if(st.hiT==null) st.hiT=p.timestamp; } else st.hiT=null;
+      st.rem=remindStep(st.rem,{motor:st.motor,fast:st.hiT!=null&&p.timestamp-st.hiT>=L.REM_HOLD*1000,slow:st.kn!=null&&st.kn<L.REM_LO}); } } else if(r==='full') st.err=T('Γέμισε η καταγραφή: πάτα Τέλος.','Recording is full: press End.'); }
 function onErr(e){ if(!st||st.done) return; st.err=e&&e.code===1?T('Χωρίς άδεια θέσης.','No location permission.'):T('Χωρίς στίγμα GPS.','No GPS fix.'); refresh(); }
 
-function start(){ css(); st={uid:uid(),rec:TR.recorder(),wid:null,wl:null,lastRt:null,acc:null,err:'',gaps:0,last:null,prev:null,dropRt:null,motor:false,undoAt:0,t0:now(),done:false,pb:[],kn:null,rem:{armed:false,on:false},nD:0,dRt:null};
+function start(){ css(); st={uid:uid(),rec:TR.recorder(),wid:null,wl:null,lastRt:null,acc:null,err:'',gaps:0,last:null,prev:null,dropRt:null,motor:false,undoAt:0,t0:now(),done:false,pb:[],kn:null,hiT:null,rem:{armed:false,on:false,by:''},nD:0,dRt:null};
   try{ st.wid=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000}); }catch(e){ st.err=T('Χωρίς GPS σε αυτή τη συσκευή.','No GPS on this device.'); }
   wake(true); document.addEventListener('visibilitychange',onVis);
   st.tick=setInterval(refresh,1000); st.sv=setInterval(save,L.SAVE_MS); small=false; draw(); }
@@ -83,11 +91,11 @@ function stop(){ if(!st||st.done) return; st.done=true; st.ui=null; try{ if(st.w
 
 function mark(kind,btn){ if(!st||st.done) return false; if(st.lastRt==null){ say(T('Περίμενε το πρώτο στίγμα GPS.','Wait for the first GPS fix.')); return false; }
   var t=now(); if(kind==='undo'&&!(st.undoAt&&t<st.undoAt)) return false; if(!st.rec.mark(kind,null,t-st.lastRt)) return false;
-  if(kind==='undo'){ if(st.undoM) st.motor=!st.motor; else { st.last=st.prev; st.prev=null; if(st.undoDrop!==undefined) st.dropRt=st.undoDrop; if(st.undoOff){ st.nD=st.undoOff[0]; st.dRt=st.undoOff[1]; st.rem=st.undoOff[2]; } } st.undoM=false; st.undoDrop=undefined; st.undoOff=null; st.undoAt=0; beep(440); }
-  else { st.undoM=false; st.undoDrop=undefined; st.undoOff=null;
+  if(kind==='undo'){ if(st.undoM) st.motor=!st.motor; else { st.last=st.prev; st.prev=null; if(st.undoDrop!==undefined) st.dropRt=st.undoDrop; if(st.undoOff){ st.nD=st.undoOff[0]; st.dRt=st.undoOff[1]; } } if(st.undoRem) st.rem=st.undoRem; st.undoM=false; st.undoDrop=undefined; st.undoOff=null; st.undoRem=null; st.undoAt=0; beep(440); }
+  else { st.undoM=false; st.undoDrop=undefined; st.undoOff=null; st.undoRem=st.rem;   /* η Αναίρεση γυρίζει πίσω και την υπενθύμιση, ό,τι κι αν πατήθηκε */
     if(kind==='motor_on'||kind==='motor_off'){ st.motor=kind==='motor_on'; st.undoM=true; }
-    else { st.prev=st.last; st.last=kind; if(kind==='drop'){ st.undoDrop=st.dropRt; st.dropRt=t; } if(kind==='off'){ st.undoOff=[st.nD,st.dRt,st.rem]; st.nD++; st.dRt=t; } }
-    st.rem=remindStep(st.rem,{motor:st.motor,kn:st.kn,mark:kind});
+    else { st.prev=st.last; st.last=kind; if(kind==='drop'){ st.undoDrop=st.dropRt; st.dropRt=t; } if(kind==='off'){ st.undoOff=[st.nD,st.dRt]; st.nD++; st.dRt=t; } }
+    st.rem=remindStep(st.rem,{motor:st.motor,mark:kind});   /* χωρίς ταχύτητα: το πάτημα δεν κρίνει από παλιό στίγμα */
     st.undoAt=t+L.UNDO_MS; beep(880); }
   if(btn){ btn.classList.add('hit'); setTimeout(function(){ btn.classList.remove('hit'); },1000); }
   refresh(); return true; }
