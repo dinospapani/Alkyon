@@ -66,7 +66,9 @@ object P {
     /** κωδικός σύνδεσης (από το κινητό ή γραμμένος στο ρολόι) */
     var code: String
         get() = s("code").uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
-        set(v) = setS("code", v.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), ""))
+        set(v) { val c = v.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
+            if (c != code) setI("ath", null)   // m-watch-bestthr: άλλος κωδικός ή αποσύνδεση → το όριο του προηγούμενου λογαριασμού δεν μένει
+            setS("code", c) }
     fun linked() = code.length >= 6
 }
 
@@ -263,6 +265,14 @@ class Track {
             val out = ArrayList<DoubleArray>(); for (m in 0 until n0) if (keep[m]) out.add(a[m]); return out
         }
     }
+}
+
+/* ---------- Ε10.6 (m-watch-bestthr): από ποιον Δείκτη δονεί το «καλύτερη ώρα σε λίγο» (ίδιος κανόνας στο Shared.swift) ---------- */
+object Best {
+    /** το όριο που διάλεξε ο χρήστης στο κινητό (50..62), αλλιώς 56 = «Καλή» */
+    fun thr(a: Int): Int = if (a >= 50 && a <= 62) a else 56
+    /** τι κρατά το ρολόι: νέο όριο 50..62 → αυτό· 0 = «το κινητό δεν έχει όριο» → 0· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    fun keep(got: Int, old: Int): Int = if (got >= 50 && got <= 62) got else if (got == 0) 0 else old
 }
 
 /* ---------- Ε10.4 / Ε10.9 (m-watch-fishask): ψάρι από το μενού χωρίς έξοδο → «Έναρξη εξόδου;» για 6″ (ίδιος κανόνας στο Core.swift) ---------- */
