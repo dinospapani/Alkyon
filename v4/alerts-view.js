@@ -79,11 +79,11 @@ function unitsCfg(){ try{ var c=window.AlkyonUnits&&window.AlkyonUnits.cfg; retu
    δεν στέλνεται «καλή μέρα» ψαρέματος γι' αυτόν· η σελίδα το γράφει, με «Αλλαγή στόχου» και «Γιατί;». Ο κανόνας είναι του forecast.js (AlkClosed), ίδιος με τον server. */
 function closedNote(){ try{ var sp=spCfg(), AC=window.AlkClosed; if(!sp||!AC||!AC.kind) return null; var d=new Date(), td=d.getFullYear()+'-'+B.pad(d.getMonth()+1)+'-'+B.pad(d.getDate());
     var ps=cfgPlaces().filter(function(p){ return p&&p.watch!==false&&p.lat!=null; }), k=null; ps.forEach(function(p){ var x=AC.kind(sp,+p.lat,+p.lon,td); if(x&&k!=='season') k=x; }); if(!k) return null;
-    var e=(window.SPKB||[]).filter(function(q){ return q.n===sp.n; })[0], nm=T(sp.n,(e&&e.e)||sp.l||sp.n), y=d.getFullYear();
+    var e=(window.SPKB||[]).filter(function(q){ return q.n===sp.n; })[0], nm=T(sp.n,k==='season'?'Mahi-mahi':((e&&e.e)||sp.l||sp.n)) /* ίδιο αγγλικό όνομα με τη σελίδα Πρόγνωση */, y=d.getFullYear();
     var tx=k==='season'?T(nm+': κλειστός για ερασιτέχνες ως 14/8'+(y>2026?' (κανόνας 2026)':'')+'. Ως τότε δεν στέλνουμε «καλή μέρα» γι\' αυτόν.',nm+': closed to recreational fishing until 14 Aug'+(y>2026?' (2026 rule)':'')+'. No good-day alerts for it until then.')
       :T(nm+': απαγορεύεται για ερασιτέχνες εδώ. Δεν στέλνουμε «καλή μέρα» γι\' αυτόν.',nm+': not allowed for recreational fishing here. No good-day alerts for it.');
     var why=T('Σύμφωνα με τον κανόνα της ΕΕ για Κύπρο και Ελλάδα.','Under the EU rule for Cyprus and Greece.')+(k==='season'&&y>2026?T(' Το 2026 ήταν κλειστός ως 14/8· για το '+y+' δεν έχει δημοσιευτεί κανόνας, ως τότε κρατάμε τον ίδιο.',' In 2026 it was closed until 14 Aug; no rule is published for '+y+' yet, so we keep the same one until then.'):'')+T(' Έλεγξε με το Τμήμα Αλιείας. «Καλή θάλασσα», καιρός και έξοδος δεν αλλάζουν.',' Check with the fisheries department. Good sea, weather and trip alerts are not affected.');
-    var det=h('details',{class:'alclw'},h('summary',{text:T('Γιατί;','Why?')}),h('p',{class:'sub',text:why}));
+    var det=h('details',{class:'alclw'},h('summary',{text:T('Γιατί;','Why?')}),h('p',{text:why}));
     var bt=h('button',{class:'btn',type:'button',text:T('Αλλαγή στόχου','Change target')}); bt.addEventListener('click',function(){ location.hash='#forecast'; });
     return h('div',{class:'alblk alclosed','data-k':k,role:'note'},h('p',{text:tx}),h('div',{class:'acts'},bt),det); }catch(e){ return null; } }
 function nightOn(n){ n=n||nt(); return n.quiet!==false&&n.night===true; }

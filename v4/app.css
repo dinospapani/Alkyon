@@ -1993,5 +1993,5 @@ button.li.altrip{width:100%;margin:12px 0 0;background:var(--surface);border:0;b
 .alclosed>p{margin:0 0 8px;font-weight:600}
 .alclosed .acts{margin:0 0 4px}
 .alclosed .btn{min-height:44px}
-.alclosed details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.alclosed details>summary{padding:12px 0;line-height:20px;cursor:pointer;text-decoration:underline}
 .alclosed details>p{margin:0 0 4px}
