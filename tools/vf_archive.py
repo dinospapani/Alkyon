@@ -34,6 +34,8 @@ PREFIX = 'v1/'
 UTC = dt.timezone.utc
 R2_ENV = ('R2_VF_ACCESS_KEY_ID', 'R2_VF_SECRET_ACCESS_KEY', 'CLOUDFLARE_ACCOUNT_ID')
 PG_SECRET = 'VF_READER_PASSWORD'
+# η αρχή πιστοποίησης «Supabase Root 2021 CA» (λήγει 26/4/2031), όπως την κατέβασε ο Dinos από τον πίνακα του Supabase 24/12/2026
+CA_SHA256 = '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7'
 TABLES = ('vf_fc', 'vf_models', 'vf_obs', 'vf_points', 'vf_runs', 'vf_stations')      # οι ΜΟΝΟΙ πίνακες που επιτρέπεται να διαβάζει ο ρόλος
 STRICT_SCHEMAS = ('public', 'auth', 'storage', 'vault')                               # εδώ ο ρόλος δεν πρέπει να διαβάζει τίποτε άλλο
 RECENT_DAYS = 7                                 # κάθε ανάγνωση μετρά στην κίνηση της βάσης (Supabase Free: 5 GB τον μήνα)· ό,τι αλλάξει αργότερα το πιάνει η πλήρης ανάγνωση (full)
@@ -613,11 +615,11 @@ def pg_env(env):
     ca = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'supabase-ca.crt')
     try:
         with open(ca, 'rb') as f:
-            ok = b'-----BEGIN CERTIFICATE-----' in f.read(200000)
+            ok = sha(f.read(200000)) == CA_SHA256        # ακριβώς το αρχείο που ελέγχθηκε: αλλαγμένο ή συμπληρωμένο αρχείο δεν γίνεται δεκτό
     except OSError:
         ok = False
     if not ok:
-        raise VfErr('λείπει η αρχή πιστοποίησης της βάσης (tools/supabase-ca.crt): χωρίς αυτήν δεν συνδέομαι')
+        raise VfErr('λείπει ή δεν είναι η αναμενόμενη η αρχή πιστοποίησης της βάσης (tools/supabase-ca.crt): χωρίς αυτήν δεν συνδέομαι')
     base.update({'PGHOST': host, 'PGPORT': '5432', 'PGUSER': user, 'PGPASSWORD': pw, 'PGSSLMODE': 'verify-full', 'PGSSLROOTCERT': ca, 'PGGSSENCMODE': 'disable'})
     return base
 

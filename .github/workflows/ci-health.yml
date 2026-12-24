@@ -1,29 +1,77 @@
 # Alkyon · ci-health (m-ci-speed-b, σημείο 15, Dinos 19/12/2026): εβδομαδιαία ματιά στο CI (χρόνος, λεπτά runner,
-# επαναλήψεις goto, ασταθή tests). Μόνο ανάγνωση του GitHub API· αναφορά στο Job Summary + artifact ci-health.json.
-# Κάθε Δευτέρα 06:37 ώρα Κύπρου (04:37 UTC) και με το χέρι.
+# επαναλήψεις goto, ασταθή tests). Αναφορά στο Job Summary + artifact ci-health.json.
+# m-ci-health-data (Dinos 24/12/2026): γράφει και στο κλαδί δεδομένων `ci-health-data` (όπως radar-data / wind-data: μόνο δεδομένα,
+#   χωρίς κοινό ιστορικό με το main) το ci-health.json (τελευταία εβδομάδα) και προσθέτει μία γραμμή στο history.jsonl.
+#   Ο εξωτερικός εβδομαδιαίος έλεγχος (Δευτέρα 07:47 ώρα Κύπρου) το διαβάζει ανώνυμα, χωρίς δικαιώματα στο repo.
+#   Το GitHub δεν δίνει δικαίωμα εγγραφής «μόνο για ένα κλαδί»: το `contents: write` ισχύει για το repo· το workflow γράφει
+#   ΜΟΝΟ στο ci-health-data (ένα βήμα, κανονικό push χωρίς force, το checkout δεν κρατά το token). Χωρίς μυστικά στα αρχεία.
+# Κάθε Δευτέρα 03:17 UTC (05:17 ώρα Κύπρου τον χειμώνα, 06:17 το καλοκαίρι: πάντα πριν τις 07:00) και με το χέρι.
 name: Alkyon ci-health
 on:
   schedule:
-    - cron: "37 4 * * 1"
+    - cron: "17 3 * * 1"
   workflow_dispatch:
     inputs:
       days: { description: 'πόσες μέρες πίσω', required: false, default: '7' }
 permissions:
-  contents: read
+  contents: write
   actions: read
+concurrency:
+  group: ci-health-data
+  cancel-in-progress: false
 jobs:
   health:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Προηγούμενα δεδομένα (ci-health-data)
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          set -e
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" ci-health-data >/dev/null; then    # υπάρχει: τα παλιά αρχεία ΠΡΕΠΕΙ να διαβαστούν, αλλιώς σταματά
+            git fetch -q --depth 1 "$URL" ci-health-data
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
+            echo "prev=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          else
+            echo "το ci-health-data δεν υπάρχει ακόμη: πρώτη εκτέλεση"
+          fi
+          ls -la "$RUNNER_TEMP/data"
       - name: Μέτρηση
         env:
           GH_TOKEN: ${{ github.token }}
           CI_DAYS: ${{ github.event.inputs.days || '7' }}
           CI_TARGET_MIN: ${{ vars.CI_TARGET_MIN }}
+          CI_DATA_DIR: ${{ runner.temp }}/data
         run: python3 tools/ci_health.py
       - uses: actions/upload-artifact@v4
         with:
           name: ci-health
           path: ci-health.json
+      - name: Γράψιμο στο ci-health-data
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cd "$RUNNER_TEMP/data"
+          # μόνο αυτά τα δύο αρχεία (+ README)· τίποτα από το repo, κανένα μυστικό
+          python3 -c "import json;json.load(open('ci-health.json'));[json.loads(l) for l in open('history.jsonl') if l.strip()]"
+          if grep -rIlE 'gh[pousr]_[A-Za-z0-9]{20,}|x-access-token|BEGIN [A-Z ]*PRIVATE KEY' . ; then echo "::error::βρέθηκε κάτι που μοιάζει με μυστικό"; exit 1; fi
+          printf '%s\n' "Alkyon · ci-health-data: δεδομένα του workflow «Alkyon ci-health» (μόνο ανάγνωση)." "ci-health.json = τελευταία εβδομάδα · history.jsonl = μία γραμμή ανά εκτέλεση." > README.md
+          git init -q -b ci-health-data
+          git config user.name "alkyon-bot"
+          git config user.email "actions@users.noreply.github.com"
+          REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "${prev:-}" ]; then
+            git fetch -q --depth 1 "$REMOTE" ci-health-data
+            [ "$(git rev-parse FETCH_HEAD)" = "$prev" ] || { echo "::error::το ci-health-data άλλαξε στο μεταξύ"; exit 1; }
+            [ "$(wc -l < history.jsonl)" -gt "$(git show FETCH_HEAD:history.jsonl | wc -l)" ] || { echo "::error::το history.jsonl δεν μεγάλωσε"; exit 1; }
+            git reset -q --soft FETCH_HEAD       # νέο commit ΠΑΝΩ στο προηγούμενο: το ιστορικό μένει, κανένα force
+          fi
+          git add ci-health.json history.jsonl README.md
+          git commit -qm "ci-health $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q "$REMOTE" HEAD:refs/heads/ci-health-data
+          echo "ci-health-data: $(git rev-parse --short HEAD) · γραμμές ιστορικού: $(wc -l < history.jsonl)" | tee -a "$GITHUB_STEP_SUMMARY"
