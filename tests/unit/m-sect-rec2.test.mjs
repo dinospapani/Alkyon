@@ -88,3 +88,14 @@ test('ανθεκτικότητα: άγνωστο ή «κληρονομημένο
   rec.info({ z: 60 }, 1798100000000); const f = rec.dump(); assert.ok(f.info[0][0] <= 20000 + 3600000 && !JSON.stringify(f).includes('17981'));
   assert.ok(f.fixes.every(r => Number.isInteger(r[0])), 'ακέραιοι χρόνοι');
 });
+
+test('υπενθύμιση «Νέο ντριφτ» (Ε6.12): οπλίζει με Μοτέρ ON ή πάνω από 3 kn, φωτίζει όταν σβήσει / πέσει η ταχύτητα, σβήνει με το πάτημα', () => {
+  const S = R.remindStep; let r = S(null, { motor: false, kn: 0.6 }); assert.deepEqual(r, { armed: false, on: false }, 'απλό ντριφτ: τίποτα');
+  r = S(r, { motor: true, kn: 0.4 }); assert.deepEqual(r, { armed: true, on: false }); r = S(r, { motor: true, kn: 1.0 }); assert.equal(r.on, false, 'όσο δουλεύει το μοτέρ δεν φωτίζει');
+  r = S(r, { motor: false, kn: 0.5 }); assert.deepEqual(r, { armed: true, on: true }); r = S(r, { motor: false, kn: 0.7 }); assert.equal(r.on, true, 'μένει ώσπου να πατηθεί');
+  r = S(r, { motor: false, kn: 0.7, mark: 'off' }); assert.deepEqual(r, { armed: false, on: false });
+  r = S(r, { motor: false, kn: 6 }); assert.equal(r.armed, true); r = S(r, { motor: false, kn: 2.4 }); assert.equal(r.on, false, 'ακόμη τσουλά'); r = S(r, { motor: false, kn: 1.2 }); assert.equal(r.on, true);
+  r = S(r, { motor: false, kn: 5 }); assert.deepEqual(r, { armed: true, on: false }, 'ξαναφεύγει με τη μηχανή: σβήνει ώσπου να ξανασταματήσει');
+  r = S({ armed: true, on: false }, { motor: false, kn: null }); assert.equal(r.on, true, 'χωρίς ταχύτητα (λίγα στίγματα) αρκεί το Μοτέρ OFF');
+  assert.deepEqual(S({ armed: false, on: false }, { motor: false, kn: null, mark: 'drop' }), { armed: false, on: false }); assert.ok(R.REM_LO < R.REM_HI);
+});

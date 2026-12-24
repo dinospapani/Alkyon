@@ -190,8 +190,8 @@ class Track {
     var lastFix: DoubleArray? = null
     var lastHd: Double? = null
 
-    fun begin() {
-        active = true; start = nowS(); tid = "wt$start"; n = 0; pts.clear(); lastT = 0; km = 0.0; spd = null; fixAt = 0; p0 = null; lastFix = null; lastHd = null
+    fun begin(at: Long = 0L) {   // fishask: at = ώρα του ψαριού που ξεκίνησε την έξοδο (ποτέ στο μέλλον)
+        active = true; start = if (at in 1..nowS()) at else nowS(); tid = "wt$start"; n = 0; pts.clear(); lastT = 0; km = 0.0; spd = null; fixAt = 0; p0 = null; lastFix = null; lastHd = null
     }
     /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η καταγραφή του ρολογιού μπαίνει στην ενεργή έξοδο του κινητού (ίδιος κωδικός και ώρα έναρξης) */
     fun join(id: String, s: Long) { begin(); tid = id; if (s in 1..nowS()) start = s }
@@ -265,30 +265,60 @@ class Track {
     }
 }
 
+/* ---------- Ε10.4 / Ε10.9 (m-watch-fishask): ψάρι από το μενού χωρίς έξοδο → «Έναρξη εξόδου;» για 6″ (ίδιος κανόνας στο Core.swift) ---------- */
+object Ask {
+    const val WAIT = 6L
+    /** η μέρα του ψαρά αλλάζει στις 04:00 τοπική ώρα */
+    fun day(s: Long, tzMin: Int): Long = Math.floorDiv(s + tzMin * 60L - 14400L, 86400L)
+    /** ρωτάμε μόνο στο πρώτο ψάρι της μέρας, και όχι μέσα σε 30′ από το τέλος μιας εξόδου */
+    fun should(now: Long, lastAsk: Long, lastEnd: Long, tzMin: Int): Boolean = (lastAsk <= 0 || day(lastAsk, tzMin) != day(now, tzMin)) && (lastEnd <= 0 || now < lastEnd || now - lastEnd >= 1800)
+    /** το ψάρι περιμένει στην ουρά ως τη στιγμή hold (= ώρα ψαριού + 8″: δύο δευτερόλεπτα πάνω από την ερώτηση, γιατί η ώρα του ψαριού
+        είναι σε ολόκληρα δευτερόλεπτα)· ρολόι που πήδηξε πίσω δεν το κρατά για πάντα */
+    fun held(hold: Long, now: Long): Boolean = hold > now && hold - now <= WAIT + 2
+    /** η απάντηση μετρά μόνο μέσα στα 6″ από το πάτημα (σύγκριση ώρας σε ms, όχι χρονοδιακόπτης) */
+    fun open(nowMs: Long, atMs: Long): Boolean = atMs > 0 && nowMs >= atMs && nowMs - atMs < WAIT * 1000
+    /** γράφει τον κωδικό εξόδου στο ψάρι που περιμένει (με το cid του) και το ελευθερώνει· false αν έχει ήδη φύγει */
+    fun stamp(q: JSONArray, cid: String, trip: String?): Boolean {
+        for (i in 0 until q.length()) {
+            val o = q.optJSONObject(i) ?: continue
+            if (o.optString("cid") != cid || o.optString("k") != "fish") continue
+            if (!o.has("hold")) return false
+            o.remove("hold"); if (trip != null) o.put("trip", trip)
+            return true
+        }
+        return false
+    }
+}
+
 /* ---------- ουρά αποστολής (Storage «q» του Garmin): χωρίς δίκτυο μένει και στέλνεται αργότερα ---------- */
 object Sender {
     @Volatile private var busy = false
+    @Volatile private var again = false
     fun size(): Int = P.arr("q").length()
     @Synchronized fun add(item: JSONObject) {
         val q = P.arr("q"); q.put(item)
         val out = if (q.length() > 80) JSONArray().also { for (i in q.length() - 80 until q.length()) it.put(q.get(i)) } else q
         P.put("q", out)
     }
+    /** fishask: κωδικός εξόδου στο ψάρι που περιμένει (trip) ή απλή απελευθέρωση (null) */
+    @Synchronized fun stamp(cid: String, trip: String?): Boolean { val q = P.arr("q"); val ok = Ask.stamp(q, cid, trip); if (ok) P.put("q", q); return ok }
     @Synchronized private fun drop1() { val q = P.arr("q"); val o = JSONArray(); for (i in 1 until q.length()) o.put(q.get(i)); P.put("q", o) }
 
     /** στέλνει όσα περιμένουν (σε νήμα): cb(true) εστάλη, cb(null) λάθος κωδικός, cb(false) χωρίς δίκτυο */
     fun flush(cb: ((Boolean?) -> Unit)? = null) {
-        if (busy || !P.linked() || size() == 0) return
-        busy = true
+        if (busy) { again = true; return }   // fishask: ό,τι ελευθερώθηκε όσο έτρεχε η αποστολή φεύγει αμέσως μετά
+        if (!P.linked() || size() == 0) return
+        busy = true; again = false
         Thread {
             var res: Boolean? = true
             try {
                 while (true) {
                     val q = P.arr("q"); if (q.length() == 0) break
                     val it = q.getJSONObject(0)
+                    if (Ask.held(it.optLong("hold", 0L), nowS())) break   // fishask: το ψάρι περιμένει την απάντηση (έως 6″)· η σειρά της ουράς δεν αλλάζει
                     val body = JSONObject().put("code", P.code).put("dev", DEV)
                     val keys = it.keys()
-                    while (keys.hasNext()) { val k = keys.next(); if (k == "k") body.put("kind", it.get(k)) else body.put(k, it.get(k)) }
+                    while (keys.hasNext()) { val k = keys.next(); if (k == "hold") continue; if (k == "k") body.put("kind", it.get(k)) else body.put(k, it.get(k)) }
                     val c = Api.post(body)
                     if (c == 200) { drop1(); continue }
                     if (c in 400..499 && c != 403 && c != 408 && c != 429) { drop1(); continue }   // χαλασμένο στοιχείο: να μη μπλοκάρει την ουρά
@@ -297,6 +327,7 @@ object Sender {
                 }
             } finally { busy = false }
             cb?.invoke(res)
+            if (again && res == true) flush()
         }.start()
     }
 }

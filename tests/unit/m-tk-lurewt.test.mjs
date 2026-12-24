@@ -50,7 +50,7 @@ test('save: one record per weight, all or nothing, Undo only the unchanged', () 
   assert.match(V, /if\(put\(c2,\{quiet:true\}\)\)\{ mcN\+\+; mcIds\.push\(c2\.id\); \} else mcOk=false;/, 'extra colours: no «Try again» sheet that saves only one');
   assert.match(V, /if\(!mcOk\)\{ \[o\.id\]\.concat\(mcIds,hzIds\)\.forEach\(function\(id\)\{ S\(\)\.remove\('tackle',id\);/);
   assert.match(V, /mcExtra=\[\]; if\(busy\) return; lwKs=\[\];/, 'no weights from an earlier tap');
-  assert.match(V, /\(o\.type==='lure'\?T\(' τεχνητά\.',' lures\.'\):T\(' μεγέθη\.',' sizes\.'\)\)/);
+  assert.match(V, /\(o\.type==='lure'\?T\(' τεχνητά\.',' lures\.'\):o\.type==='acc'\?T\(' βάρη\.',' weights\.'\):T\(' μεγέθη\.',' sizes\.'\)\)/); /* m-tk-leadwt (declared): + βάρη αξεσουάρ */
 });
 
 test('duplicates, old records, colour change keeps the weight', () => {
@@ -64,7 +64,7 @@ test('duplicates, old records, colour change keeps the weight', () => {
 test('sheet «＋ Another colour»: rows from the pressed weights, weight from a list, duplicates merged', () => {
   assert.match(V, /rows=lwS&&lwSel\.length>1\?lwSel\.map\(function\(g\)/);
   assert.match(V, /wi=lwS\?h\('select',/);
-  assert.match(V, /if\(d\) d\.n=Math\.min\(999,d\.n\+r\.n\); else ok\.push/);
+  assert.match(V, /if\(d\) d\.n=d\.n===''\|\|r\.n===''\?'':Math\.min\(999,d\.n\+r\.n\); else ok\.push/); /* m-tk-p2fix (δηλωμένη): «?» + μετρημένο = «?» */
   assert.match(V, /mcB\.textContent='＋ '\+T\('Άλλο χρώμα','Another colour'\)/);
 });
 

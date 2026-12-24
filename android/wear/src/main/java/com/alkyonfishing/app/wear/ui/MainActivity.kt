@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
         // στη συρτή η οθόνη μένει αναμμένη (όπως η σελίδα συρτής στο Garmin)
         if (Engine.troll != null && Engine.trip.active) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
-    override fun onPause() { Engine.visible = false; Engine.gpsUpdate(); super.onPause() }
+    override fun onPause() { Engine.askPause(); Engine.visible = false; Engine.gpsUpdate(); super.onPause() }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_STEM_1 || keyCode == KeyEvent.KEYCODE_STEM_PRIMARY) { start(); return true }
@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
         val e = Engine
         if (e.welcome) { e.welcomeOk(); return }
         if (e.anchorAlarm) { e.anchorOff(); return }
+        if (e.askOn && e.afterOn) { e.askStart(); return }   // fishask: το πάνω πλήκτρο = «Έναρξη εξόδου» όσο φαίνεται η ερώτηση
         if (e.page == 2) { opener?.invoke("nav"); return }
         if (e.page == 1 && !e.trip.active) { e.tripStart(); return }
         if (e.trollPage() && e.drop != null) { e.dropSet(); return }

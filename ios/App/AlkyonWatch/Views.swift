@@ -597,8 +597,15 @@ struct AfterOverlay: View {
                 Color.black.opacity(0.95).ignoresSafeArea()
                 RingBG(); RingV(a1: 359.5 * left / 6000, col: pc(2))
                 VStack(spacing: 3) {
-                    RoundBtn(t: "✓", col: pc(2), d: 44) { e.quickFish() }
-                    Tx(L.t("FishN", e.trip.n) + " · " + e.lastHm, 14, pc(5), b: true)
+                    if e.askOn {
+                        /* fishask: πρώτο ψάρι της μέρας χωρίς έξοδο. Χωρίς πάτημα σε 6″ μένει μόνο ψάρι. */
+                        Button { e.askStart() } label: { Tx("▶ " + L.t(e.askJoin ? "AskJoin" : "TripStart"), 13, .black, b: true).padding(.horizontal, 14).padding(.vertical, 9).background(Capsule().fill(hx(0xFF6B5A))) }.buttonStyle(.plain)
+                        if !e.askJoin { VStack(spacing: 0) { Tx(L.t("SafeNo1"), 9, hx(0xF6B744)); Tx(L.t("SafeNo2"), 9, hx(0xF6B744)) } }   // έξοδος του κινητού έχει ειδοποίηση: εκεί δεν το γράφουμε
+                        Tx(L.t("AskElse") + " · \(si((left + 999) / 1000))", 10, pc(6))
+                    } else if e.trip.active {
+                        RoundBtn(t: "✓", col: pc(2), d: 44) { e.quickFish() }
+                    }
+                    Tx((e.trip.active ? L.t("FishN", e.trip.n) : L.up(L.t("Fish"))) + " · " + e.lastHm, 14, pc(5), b: true)
                     if e.troll == "b", let l = e.trLeads { Tx("\(l) " + L.t("LeadsL"), 10, pc(6)) }
                     HStack(spacing: 5) {
                         act(L.t("KUndo"), pc(6)) { e.afterUndo() }

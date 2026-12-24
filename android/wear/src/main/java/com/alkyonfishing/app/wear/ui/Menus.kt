@@ -86,9 +86,9 @@ private fun NavHostController.go(r: String) { popBackStack(); navigate(r) }
 @Composable
 fun LogMenu(nav: NavHostController) {
     E.ver
-    E.afterStop()
+    LaunchedEffect(Unit) { E.afterStop() }   // fishask: μία φορά όταν ανοίγει το μενού (όχι σε κάθε ξαναζωγράφισμα, που θα έκλεινε την οθόνη «μετά το ψάρι» του μενού)
     MenuList(L.t("Log"), hx(0x3DDC97)) {
-        item { Item(L.t("Fish"), L.t("SubFish"), "fish", hx(0x3DDC97)) { nav.popBackStack(); E.logCatch("fish") } }
+        item { Item(L.t("Fish"), L.t("SubFish"), "fish", hx(0x3DDC97)) { nav.popBackStack(); E.menuFish() } }
         if (E.trip.active && E.troll == "b") item { Item(L.t("Drop"), L.t("SubDrop"), "down", hx(0xFFB020)) { nav.go("depth/0") } }
         item { Item(L.t("Lost"), L.t("SubLost"), "x", hx(0xE0583A)) { nav.popBackStack(); E.logCatch("miss") } }
         if (E.trip.active && E.lureNow != null) item { Item(L.t("LureChg"), E.lureNext?.let { L.t("LureSubX", it) } ?: L.t("LureNow", E.lureNow ?: ""), "refresh", hx(0xFF8A2B)) { nav.popBackStack(); E.logLure() } }   // watch-lure
@@ -174,7 +174,7 @@ fun GearMenu(nav: NavHostController) {
 fun NavMenu(nav: NavHostController) {
     E.ver
     MenuList(L.t("Target"), hx(0xF6B744)) {
-        item { Item(L.t("Fish"), null, "fish", hx(0x3DDC97)) { nav.popBackStack(); E.logCatch("fish") } }
+        item { Item(L.t("Fish"), null, "fish", hx(0x3DDC97)) { nav.popBackStack(); E.menuFish() } }
         val c = E.cur
         E.targets().forEachIndexed { i, t ->
             item { Item(t.name, c?.let { Geo.distTxt(Geo.dist(it[0], it[1], t.lat, t.lon) * 1000) }, if (t.home) "home" else "pin", hx(0xF6B744)) { nav.popBackStack(); E.navT = i; E.bump() } }

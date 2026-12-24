@@ -154,7 +154,9 @@ test('app: which trips have no row on the server (the cases the phones must surv
   const p = fn('pushTrip');
   assert.match(p, /if\(!s\.id\|\|!cl\) return Promise\.resolve\(\);/, 'no account → nothing is sent');
   assert.match(p, /if\(s\.noAlert&&!s\.sosAt\)\{ srv=''; return Promise\.resolve\(\); \}/, 'contact alert off → nothing is sent (until SOS)');
-  assert.match(TRIP, /pushContact\(\)\.then\(trackPos\)\.then\(pushTrip\)\.then\(function\(\)\{ nativeStart\(load\(\)\); \}\);/, 'the service starts whether or not the registration worked');
+  /* m-safety-contact-app (24/12, δηλωμένο): η Έναρξη δεν γράφει πια επαφή (pushContact)· η σειρά θέση → δήλωση → υπηρεσία μένει */
+  assert.match(TRIP, /Promise\.resolve\(\)\.then\(trackPos\)\.then\(pushTrip\)\.then\(function\(\)\{ nativeStart\(load\(\)\); \}\);/, 'the service starts whether or not the registration worked');
+  assert.ok(!/pushContact/.test(TRIP), 'no contact write at start');
 });
 /* η απόφαση «δίνω στην υπηρεσία τη διεύθυνση του παλμού;» εκτελείται εδώ, με τον πραγματικό κώδικα της εφαρμογής */
 const hbWant = (s, account) => new Function('Cl', 's', fn('hbWant') + '; return hbWant(s);')(() => account ? {} : null, s);

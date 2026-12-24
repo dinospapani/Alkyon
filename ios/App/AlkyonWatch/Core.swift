@@ -87,7 +87,7 @@ final class Track {
     var lastFix: (Double, Double)? = nil
     var lastHd: Double? = nil
 
-    func begin() { active = true; start = nowS(); tid = "wt\(start)"; n = 0; pts = []; lastT = 0; km = 0; spd = nil; fixAt = 0; p0 = nil; lastFix = nil; lastHd = nil }
+    func begin(_ at: Int = 0) { active = true; start = (at > 0 && at <= nowS()) ? at : nowS(); tid = "wt\(start)"; n = 0; pts = []; lastT = 0; km = 0; spd = nil; fixAt = 0; p0 = nil; lastFix = nil; lastHd = nil }
     /* trip-one (1/12/2026, όπως το Garmin 1.12.27): η καταγραφή του ρολογιού μπαίνει στην ενεργή έξοδο του κινητού (ίδιος κωδικός και ώρα έναρξης) */
     func join(_ id: String, _ s: Int) { begin(); tid = id; if s > 0 && s <= nowS() { start = s } }
     func onPos(_ lat: Double, _ lon: Double, _ speed: Double?, _ heading: Double?, _ acc: Double?) {
@@ -164,24 +164,68 @@ final class Track {
 }
 
 /* ---------- ουρά αποστολής: χωρίς δίκτυο μένει και στέλνεται αργότερα ---------- */
+/* ---------- Ε10.4 / Ε10.9 (m-watch-fishask): ψάρι από το μενού χωρίς έξοδο → «Έναρξη εξόδου;» για 6″ (ίδιος κανόνας στο Core.kt) ---------- */
+enum Ask {
+    static let wait = 6
+    /** η μέρα του ψαρά αλλάζει στις 04:00 τοπική ώρα */
+    static func day(_ s: Int, _ tzMin: Int) -> Int { let x = s + tzMin * 60 - 14400; return x >= 0 ? x / 86400 : -((86399 - x) / 86400) }
+    /** ρωτάμε μόνο στο πρώτο ψάρι της μέρας, και όχι μέσα σε 30′ από το τέλος μιας εξόδου */
+    static func should(_ now: Int, _ lastAsk: Int, _ lastEnd: Int, _ tzMin: Int) -> Bool {
+        (lastAsk <= 0 || day(lastAsk, tzMin) != day(now, tzMin)) && (lastEnd <= 0 || now < lastEnd || now - lastEnd >= 1800)
+    }
+    /** το ψάρι περιμένει στην ουρά ως τη στιγμή hold (= ώρα ψαριού + 8″: δύο δευτερόλεπτα πάνω από την ερώτηση, γιατί η ώρα του ψαριού
+        είναι σε ολόκληρα δευτερόλεπτα)· ρολόι που πήδηξε πίσω δεν το κρατά για πάντα */
+    static func held(_ hold: Int, _ now: Int) -> Bool { hold > now && hold - now <= wait + 2 }
+    /** η απάντηση μετρά μόνο μέσα στα 6″ από το πάτημα (σύγκριση ώρας σε ms, όχι χρονοδιακόπτης) */
+    static func open(_ nowMs: Double, _ atMs: Double) -> Bool { atMs > 0 && nowMs >= atMs && nowMs - atMs < Double(wait) * 1000 }
+    /** γράφει τον κωδικό εξόδου στο ψάρι που περιμένει (με το cid του) και το ελευθερώνει· nil αν έχει ήδη φύγει */
+    static func stamp(_ q: [Any], _ cid: String, _ trip: String?) -> [Any]? {
+        var out = q
+        for i in out.indices {
+            guard var o = out[i] as? JO, js(o, "cid") == cid, js(o, "k") == "fish" else { continue }
+            if o["hold"] == nil { return nil }
+            o["hold"] = nil; if let t = trip { o["trip"] = t }
+            out[i] = o
+            return out
+        }
+        return nil
+    }
+}
+
 enum Sender {
     private static var busy = false
+    private static var again = false
     static func size() -> Int { P.arr("q").count }
+    /* fishask: η ουρά αλλάζει από το κύριο νήμα (add, stamp) και από την αποστολή (drop1)· ένα κλείδωμα, για να μη χαθεί σφραγίδα ή διαγραφή */
+    private static let lock = NSLock()
     static func add(_ item: JO) {
+        lock.lock(); defer { lock.unlock() }
         var q = P.arr("q"); q.append(item)
         if q.count > 80 { q = Array(q.suffix(80)) }
         P.put("q", q)
     }
+    private static func drop1() { lock.lock(); defer { lock.unlock() }; var q = P.arr("q"); if !q.isEmpty { q.removeFirst() }; P.put("q", q) }
+    /** fishask: κωδικός εξόδου στο ψάρι που περιμένει (trip) ή απλή απελευθέρωση (nil) */
+    @discardableResult
+    static func stamp(_ cid: String, _ trip: String?) -> Bool { lock.lock(); defer { lock.unlock() }; guard let q = Ask.stamp(P.arr("q"), cid, trip) else { return false }; P.put("q", q); return true }
     /** true εστάλησαν, nil λάθος κωδικός, false χωρίς δίκτυο */
     @discardableResult
     static func flush() async -> Bool? {
-        if busy || !P.linked || size() == 0 { return true }
-        busy = true; defer { busy = false }
+        if busy { again = true; return true }   // fishask: ό,τι ελευθερώθηκε όσο έτρεχε η αποστολή φεύγει αμέσως μετά
+        if !P.linked || size() == 0 { return true }
+        busy = true; again = false
+        let r = await run()
+        busy = false
+        if again, r == true { return await flush() }
+        return r
+    }
+    private static func run() async -> Bool? {
         while let it = P.arr("q").first as? JO {
+            if Ask.held(ji(it, "hold") ?? 0, nowS()) { break }   // fishask: το ψάρι περιμένει την απάντηση (έως 6″)· η σειρά της ουράς δεν αλλάζει
             var body: JO = ["code": P.code, "dev": DEV]
-            for (k, v) in it { body[k == "k" ? "kind" : k] = v }
+            for (k, v) in it where k != "hold" { body[k == "k" ? "kind" : k] = v }
             let c = await Api.post(body)
-            if c == 200 || (c >= 400 && c < 500 && c != 403 && c != 408 && c != 429) { var q = P.arr("q"); if !q.isEmpty { q.removeFirst() }; P.put("q", q); continue }
+            if c == 200 || (c >= 400 && c < 500 && c != 403 && c != 408 && c != 429) { drop1(); continue }
             return c == 403 ? nil : false
         }
         return true
