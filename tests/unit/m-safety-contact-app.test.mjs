@@ -236,19 +236,21 @@ test('δεύτερη έξοδος, φύλλο πριν από την έναρξ�
   const a = phone(srv); await a.api.pull(); const rows = await a.api.otherOpen(0); let how = null;
   a.api.o2Sheet(rows, false, h => { how = h; }); let sh = a.sheet();
   assert.equal(sh.o.title, 'Υπάρχει ήδη ανοιχτή έξοδος'); const tx = text(sh.o.body);
-  assert.match(tx, /Άλλη συσκευή · ξεκίνησε \d\d:\d\d · επιστροφή \d\d:\d\d/); assert.match(tx, /Άννα έχει ήδη ειδοποιηθεί ότι δεν γύρισες\./); assert.match(tx, /Εκείνη τελείωσε · ξεκίνα νέα/); assert.match(tx, /Κράτα και τις δύο/); assert.match(tx, /Άννα θα ειδοποιηθεί για όποια δεν κλείσει\./);
+  assert.match(tx, /Άλλη συσκευή · ξεκίνησε \d\d:\d\d · επιστροφή \d\d:\d\d/); assert.match(tx, /Άννα έχει ήδη ειδοποιηθεί ότι δεν γύρισες\./); assert.match(tx, /Κλείσε την άλλη έξοδο · ξεκίνα νέα/); assert.match(tx, /Κράτα και τις δύο/); assert.match(tx, /Άννα θα ειδοποιηθεί για όποια δεν κλείσει\./);
   find(sh.o.body, 'o2back').click(); assert.equal(how, null); assert.equal(sh.open, false); assert.equal(srv.trips[0].status, 'alerted');
-  a.api.o2Sheet(rows, false, h => { how = h; }); sh = a.sheet(); a.st.answers.push(false); find(sh.o.body, 'o2end').click(); await tick(5);
-  assert.deepEqual(a.st.asks, ['Σίγουρα γύρισες από εκείνη;']); assert.equal(how, null, '«Όχι» στη δεύτερη ερώτηση: τίποτα'); assert.equal(srv.trips[0].status, 'alerted');
-  a.st.answers.push(true); find(sh.o.body, 'o2end').click(); await tick(20);
+  a.api.o2Sheet(rows, false, h => { how = h; }); sh = a.sheet(); find(sh.o.body, 'o2end').click(); await tick(5);
+  let cf = a.sheet(); assert.equal(cf.o.title, 'Να κλείσει η άλλη έξοδος;'); assert.match(text(cf.o.body), /Αν κάποιος είναι ακόμη στη θάλασσα με το άλλο κινητό, μην την κλείσεις\. Άννα θα λάβει μήνυμα ότι γύρισες\./); assert.ok(!/δεν θα ειδοποιηθεί/.test(text(cf.o.body)));
+  assert.match(find(cf.o.body, 'o2keep').props.class, /pri/, 'τονισμένο το ασφαλές'); find(cf.o.body, 'o2keep').click(); await tick(5); assert.equal(how, null, '«Κράτα την ανοιχτή»: τίποτα'); assert.equal(srv.trips[0].status, 'alerted');
+  find(sh.o.body, 'o2end').click(); await tick(5); a.sheet().close(); await tick(5); assert.equal(srv.trips[0].status, 'alerted', 'το ✕ δεν κλείνει τίποτα');
+  find(sh.o.body, 'o2end').click(); await tick(5); find(a.sheet().o.body, 'o2close').click(); await tick(20);
   assert.equal(how, 'closed'); assert.equal(srv.trips[0].status, 'done'); assert.ok(srv.trips[0].closed_other); assert.equal(srv.trips[0].done_sent, false, 'alerted: η επαφή παίρνει «γύρισε»');
   assert.equal(srv.trips[1].status, 'done'); assert.equal(srv.trips[1].done_sent, true); assert.ok(srv.trips[1].closed_other);
   a.api.o2Sheet([{ id: 'z', status: 'active', created_at: T0, due_at: D0 }], false, h => { how = h; }); sh = a.sheet(); assert.ok(!/έχει ήδη ειδοποιηθεί/.test(text(sh.o.body))); find(sh.o.body, 'o2both').click(); assert.equal(how, 'both');
 });
 test('δεύτερη έξοδος: αν το κλείσιμο δεν φτάσει στον server, το φύλλο μένει και το λέει· βάση χωρίς τη στήλη closed_other → κλείνει χωρίς αυτήν', async () => {
   const srv = new Srv(); srv.trips.push({ uid: 'u1', id: 'o1', status: 'active' }); const a = phone(srv); let how = null;
-  a.api.o2Sheet([{ id: 'o1', status: 'active' }], false, h => { how = h; }); srv.off = true; a.st.answers.push(true); find(a.sheet().o.body, 'o2end').click(); await tick(20);
-  assert.equal(how, null); assert.equal(a.sheet().open, true); assert.match(a.st.toasts.pop(), /Δεν έκλεισε/);
+  a.api.o2Sheet([{ id: 'o1', status: 'active' }], false, h => { how = h; }); srv.off = true; const s0 = a.sheet(); find(s0.o.body, 'o2end').click(); await tick(5); assert.match(text(a.sheet().o.body), /μην την κλείσεις\. Η επαφή σου δεν θα ειδοποιηθεί για αυτήν\./); find(a.sheet().o.body, 'o2close').click(); await tick(20);
+  assert.equal(how, null); assert.equal(s0.open, true); assert.match(a.st.toasts.pop(), /Δεν έκλεισε/);
   srv.off = false; const rest0 = srv.rest.bind(srv); srv.rest = async (u, p, o) => { if (o && o.method === 'PATCH' && /closed_other/.test(o.body)) throw new Error('HTTP 400 {"code":"PGRST204","message":"closed_other"}'); return rest0(u, p, o); };
   assert.equal(await a.api.closeOther([{ id: 'o1' }]), true); assert.equal(srv.trips[0].status, 'done'); assert.equal(srv.trips[0].closed_other, undefined);
 });
@@ -257,7 +259,7 @@ test('μετά την έναρξη: ο έλεγχος ξαναγίνεται (κ
   const a = phone(srv, { safe: { active: true, id: 'mine', o2: 0, o2ids: [] } });
   srv.off = true; await a.api.o2After(); assert.equal(a.st.safe.o2, 0, 'χωρίς απάντηση: θα ξαναδοκιμάσει'); assert.equal(a.st.sheets.length, 0);
   srv.off = false; await a.api.o2After(); assert.equal(a.st.safe.o2, 2); assert.deepEqual(a.st.safe.o2ids, ['other']);
-  const sh = a.sheet(); assert.match(text(sh.o.body), /Εκείνη τελείωσε/); assert.ok(!/ξεκίνα νέα/.test(text(sh.o.body)));
+  const sh = a.sheet(); assert.match(text(sh.o.body), /Κλείσε την άλλη έξοδο/); assert.ok(!/ξεκίνα νέα/.test(text(sh.o.body)));
   assert.equal(find(sh.o.body, 'o2back'), null, 'μετά την έναρξη δεν υπάρχει «Πίσω»'); sh.close(); assert.equal(a.st.safe.active, true); assert.equal(a.st.backs, 0);
   await a.api.o2After(); assert.equal(a.st.sheets.length, 1, 'δεν ξαναρωτά');
   /* «Κράτα και τις δύο» ΠΡΙΝ από την έναρξη → μετά δεν ξαναρωτά για την ίδια, αλλά ρωτά για νέα */
@@ -367,4 +369,7 @@ test('privacy: η αυτόματη ειδοποίηση φεύγει και με
   const P = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
   assert.match(P, /Automatic alerts to your contact are sent through Telegram and, when you have entered an email address for your contact, by email\./);
   assert.match(P, /Οι αυτόματες ειδοποιήσεις στην επαφή πηγαίνουν μέσω Telegram και, αν έχεις γράψει email για την επαφή, με email\./);
+  /* Dinos 24/12 16:15 «Ναι»: όνομα του Resend, τι λαμβάνουν οι πάροχοι, ενημέρωση της επαφής */
+  assert.match(P, /μέσω της υπηρεσίας αποστολής email που χρησιμοποιούμε \(Resend\)\. Ανάλογα με την ειδοποίηση, το Telegram ή το Resend λαμβάνουν το αναγνωριστικό συνομιλίας Telegram ή το email της επαφής σου/); assert.match(P, /through our email delivery service \(Resend\)\. Depending on the alert/);
+  assert.match(P, /Ενημέρωσε την επαφή σου ότι την πρόσθεσες\./); assert.match(P, /Please tell your contact that you have added them\./);
 });
