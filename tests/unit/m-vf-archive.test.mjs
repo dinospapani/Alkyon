@@ -325,6 +325,8 @@ test('workflow: μόνο με το χέρι, ένα job, χωρίς artifact / c
   assert.match(WFC, /if: env\.RUN_MODE != 'dry'\n\s+run: pip install --quiet --require-hashes --only-binary=:all: -r tools\/vf-archive-requirements\.txt/);
   // καμία έκφραση ${{ }} μέσα σε run:
   for (const s of steps) { const i = s.search(/\n\s+run:/); if (i >= 0) assert.doesNotMatch(s.slice(i), /\$\{\{/, 'έκφραση μέσα σε run'); }
+  // ένα «: » μέσα σε όνομα βήματος χωρίς εισαγωγικά κάνει ΟΛΟ το αρχείο άκυρο για το GitHub (έγινε στο πρώτο push)
+  for (const m of WFC.matchAll(/^\s+- name: (.*)$/gm)) assert.ok(m[1].startsWith('"') || !/: |:$/.test(m[1]), m[1]);
   assert.match(WFC, /default: dry/); assert.match(WFC, /if: always\(\)\n\s+run: rm -rf "\$RUNNER_TEMP\/vf-stage" "\$RUNNER_TEMP\/vf-out"/);
   assert.match(WFC, /python3 -I tools\/vf_archive\.py/); assert.doesNotMatch(WFC, /python3 tools\//);
 });
