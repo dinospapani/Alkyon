@@ -33,6 +33,8 @@ def api(path, raw=False):
     r = subprocess.run(['gh', 'api', '-H', 'Accept: application/vnd.github+json', path], capture_output=True, text=True)
     if r.returncode:
         ERRS[0] += 1
+        if ERRS[0] <= 3:   # οι πρώτες αποτυχίες φαίνονται στο log (χωρίς token: μόνο η διαδρομή και το μήνυμα του gh)
+            print('ci-health: αποτυχία API %s → %s' % (path.split('?')[0], (r.stderr or r.stdout or '').strip()[:300]), file=sys.stderr)
         return None if not raw else ''
     return r.stdout if raw else json.loads(r.stdout or 'null')
 
