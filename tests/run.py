@@ -11155,6 +11155,123 @@ with sync_playwright() as p:
         check(_t+': αποσύνδεση με έξοδο σε εξέλιξη → ρωτά («Τέλος εξόδου και αποσύνδεση» / «Πίσω»)· «Πίσω» δεν αποσυνδέει και δεν σβήνει την επαφή', r['fSheet'] and len(r['fBtns'])==2 and r['fCancel'] and r['fFit'], str([r['fSheet'],r['fTitle'],r['fBtns'],r['fCancel'],r['fFit']]))
         check(_t+': χωρίς σήμα η έξοδος δεν τελειώνει: «Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα…» και «Αποσύνδεση έτσι κι αλλιώς»', (('Δεν μπορώ να κλείσω την έξοδο χωρίς σήμα' if _EL else 'I cannot close the trip without signal') in r['fNoSig']) and r['fNoSigBtn'] in ('Αποσύνδεση έτσι κι αλλιώς','Sign out anyway') and r['fStillOut'], str([r['fNoSig'],r['fNoSigBtn'],r['fStillOut']]))
         check(_t+': χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
+    print('# m-tk-leadwt')
+    import re   # αυτόνομη ενότητα (shard.py)
+    # m-tk-leadwt (Εξοπλισμός, Dinos 24/12 02:24 «Ναι»): βαρίδι / φελλός → «Ποια βάρη έχεις;», ποσότητα ανά βάρος, μία εγγραφή ανά βάρος («Οβίδα · 80 g»)
+    _ldTK=json.dumps([{'id':'LDO','type':'acc','kind':'sinker','name':'Οβίδα','w':[50,80,100],'qty':15,'lowAt':-1,'_u':1},
+                      {'id':'LDA','type':'acc','kind':'sinker','name':'Οβίδα · 80 g','w':[80],'qty':5,'lowAt':-1,'_u':1}])
+    for _ldlg,_ldvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_ldlg); c.add_init_script("if(!sessionStorage.__ld){sessionStorage.__ld=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_ldTK)); pg=page(c)
+        pg.set_viewport_size({'width':_ldvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const toast=()=>(document.querySelector('.toast')||{}).textContent||'';
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
+          const chip=t=>[...top().querySelectorAll('.tkaw .tkhzc')].find(x=>x.textContent.trim()===t);
+          const NEW=()=>R().filter(x=>x.type==='acc'&&x.id!=='LDO'&&x.id!=='LDA');
+          const qtI=()=>[...top().querySelectorAll('label, .fld')].filter(x=>/^(Ποσότητα|Quantity)/.test(x.textContent.trim())).map(x=>x.querySelector('input[type=number]')).find(Boolean);
+          const acc=async(kind,name)=>{ AK.tackleNew({type:'acc'}); await W(800); const sel=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); sel.value=kind; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+            const nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value=name; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(300); };
+          /* 1 · βαρίδι: κουμπιά, κανένα πατημένο, όχι πεδίο «20, 30, 40», 44 px, χωρούν */
+          await acc('sinker','Πυραμίδα'); const cs=[...top().querySelectorAll('.tkaw .tkhzc')]; const wtI=[...top().querySelectorAll('input')].find(x=>x.placeholder==='20, 30, 40, 60');
+          const sh0=top().getBoundingClientRect();
+          o.ui=[vis(top().querySelector('.tkaw')),cs.slice(0,5).map(x=>x.textContent.trim()).join(','),cs.length,cs.filter(x=>x.getAttribute('aria-pressed')==='true').length,!!wtI&&vis(wtI),cs.filter(x=>x.getBoundingClientRect().height<44).length,cs.filter(x=>x.getBoundingClientRect().right>sh0.right+0.5).length];
+          /* 2 · 150 ×7 → προσθήκη 80 → το 7 μένει στο 150· 80 ×10· αποθήκευση = 2 εγγραφές· Αναίρεση */
+          chip('150 g').click(); await W(120); const q=qtI(); q.value='7'; q.dispatchEvent(new Event('input',{bubbles:true})); await W(80); chip('80 g').click(); await W(150);
+          const rows=[...top().querySelectorAll('.tkaw .tkhzrow')]; o.rows=[rows.map(x=>x.querySelector('.tkhzl').textContent+'='+x.querySelector('input').value).join(','),vis(qtI()),(top().querySelector('.tkaw .tklwsum')||{}).textContent||''];
+          const i80=rows[0].querySelector('input'); i80.value='10'; i80.dispatchEvent(new Event('input',{bubbles:true}));
+          await save(); o.saved=[NEW().map(x=>x.name+'|'+JSON.stringify(x.w)+'|'+(x.qty==null?'-':x.qty)).sort().join(' ; '),toast()];
+          const ub=[...document.querySelectorAll('.toast button')].find(x=>/Αναίρεση|Undo/.test(x.textContent)); if(ub){ ub.click(); await W(500); } o.undo=NEW().length;
+          /* 3 · αποτυχία στο 2ο → τίποτα */
+          await acc('sinker','Πυραμίδα'); chip('80 g').click(); await W(80); chip('100 g').click(); await W(80);
+          const sv0=S.save; let nT=0; S.save=function(k,ob,op){ if(k==='tackle'&&/· 100 g$/.test(ob&&ob.name||'')&&!nT++) return null; return sv0.apply(this,arguments); };
+          await save(); S.save=sv0; o.fail=[NEW().length,(top()&&top().querySelector('.err')||{}).textContent||'']; await shut();
+          /* 4 · φελλός: πάντα g, «Άλλο…» 3,5 */
+          await acc('float','Φελλός Αστέρι'); const fc=[...top().querySelectorAll('.tkaw .tkhzc')]; o.fl=[fc.slice(0,3).map(x=>x.textContent.trim()).join(',')];
+          top().querySelector('.tkaw .tkhzx').click(); await W(100); const oi=top().querySelector('.tkaw .tkhzo input'); oi.value='3,5'; top().querySelector('.tkaw .tkhzo button').click(); await W(150);
+          await save(); o.fl.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w)).join(';')); await shut(); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 5 · υπάρχει ήδη «Οβίδα · 80 g» → ερώτηση· «μόνο τα 100 g»· Πυραμίδα 80 δεν είναι ίδια */
+          await acc('sinker','Οβίδα'); chip('80 g').click(); await W(80); chip('100 g').click(); await W(80); await save(); const ask=top()&&top().querySelector('.tkaw .tkhzask'); o.dup=[ask&&vis(ask)?ask.textContent:'',NEW().length];
+          if(ask){ [...ask.querySelectorAll('button')].find(x=>/μόνο|only/.test(x.textContent)).click(); await W(900); } o.dup.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w)).join(';')); await shut(); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          await acc('sinker','Πυραμίδα'); chip('80 g').click(); await W(80); await save(); o.dup.push(NEW().map(x=>x.name).join(';')); await shut(); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 6 · χωρίς βάρος → ερώτηση → χωρίς βάρος */
+          await acc('sinker','Σταγόνα'); await save(); const a2=top()&&top().querySelector('.tkaw .tkhzask'); o.none=[a2&&vis(a2)?a2.textContent:'',NEW().length]; if(a2){ a2.querySelector('button').click(); await W(900); } o.none.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w||null)).join(';')); await shut(); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 7 · oz: πραγματικά μεγέθη 1, 2, 3 oz· αποθήκευση σε γραμμάρια, όνομα σε oz */
+          AK.tkUnits.set('w','oz'); await acc('sinker','Οβίδα oz'); const oc=[...top().querySelectorAll('.tkaw .tkhzc')]; o.oz=[oc.slice(0,3).map(x=>x.textContent.trim()).join(',')]; oc[3].click(); await W(80); await save(); o.oz.push(NEW().map(x=>x.name+'|'+JSON.stringify(x.w)).join(';')); await shut(); AK.tkUnits.set('w','g'); NEW().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 7β · είδος πρώτα, μετά Βιβλιοθήκη: τα κουμπιά γίνονται 60 · 80 · 100 · 120 · 150 και το πρώτο πάτημα μένει (agent P1) */
+          await new Promise(z=>{ const sc=document.createElement('script'); sc.src='../tackle-lib-acc.js'; sc.onload=z; sc.onerror=z; document.head.append(sc); });
+          const lr=(window.TACKLE_LIB_K&&window.TACKLE_LIB_K.acc||[]).find(x=>x[3]&&x[3].spec==='sinker · 60/80/100/120/150 g'); await acc('sinker',lr?(lr[1]+' '+lr[2]).trim():'?'); await W(400); o.lib=[[...top().querySelectorAll('.tkaw .tkhzc')].map(x=>x.textContent.trim()).filter(x=>!/Άλλο|Other/.test(x)).join(',')];
+          if(chip('80 g')){ chip('80 g').click(); await W(150); } o.lib.push([...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(',')); await shut();
+          /* 7γ · λίστα: τα βάρη ενός σχήματος με τη σειρά του αριθμού */
+          ['150','40','100'].forEach((w,i)=>S.save('tackle',{id:'LDS'+i,type:'acc',kind:'sinker',name:'Ελιά · '+w+' g',w:[+w],qty:1,lowAt:-1})); await W(300); AK.go&&AK.go('tackle'); await W(600);
+          o.sort=(document.body.innerText.match(/(?:Ελιά|Olive) · \d+ g/g)||[]).map(x=>x.replace('Olive','Ελιά')).filter((x,i,a)=>a.indexOf(x)===i).join(',');
+          ['LDS0','LDS1','LDS2'].forEach(id=>S.remove('tackle',id)); await W(100);
+          /* 8 · επεξεργασία ενός βάρους: 80 → 100, το όνομα αλλάζει */
+          AK.tackleEdit('LDA'); await W(1000); o.e1=[[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent).join(',')]; chip('100 g').click(); await W(100); await save(); o.e1.push(S.get('tackle','LDA').name,JSON.stringify(S.get('tackle','LDA').w)); await shut();
+          /* 9 · παλιό με 3 βάρη: σημείωση με αριθμό, μένει ίδιο */
+          AK.tackleEdit('LDO'); await W(1000); const nt=top().querySelector('.tkaw .tkhznote'); o.old=[nt&&vis(nt)?nt.textContent:'',[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').length]; await save(); o.old.push(JSON.stringify(S.get('tackle','LDO').w),S.get('tackle','LDO').qty,S.get('tackle','LDO').name); await shut();
+          return o; }""")
+        print(r)
+        en=_ldlg=='en'
+        check('m-tk-leadwt (%s %d): βαρίδι → «Ποια βάρη έχεις;» 10 · 20 · 30 · 40 · 50 g…, κανένα πατημένο, χωρίς πεδίο «20, 30, 40, 60», ≥ 44 px, χωρούν'%(_ldlg,_ldvw), r['ui'][0] and r['ui'][1]=='10 g,20 g,30 g,40 g,50 g' and r['ui'][2]==17 and r['ui'][3]==0 and not r['ui'][4] and r['ui'][5]==0 and r['ui'][6]==0, str(r['ui']))
+        check('m-tk-leadwt (%s): 150 ×7 → προσθήκη 80 → το 7 μένει στο 150· γραμμές ανά βάρος, κρυφή «Ποσότητα», «ισχύει σε κάθε βάρος»'%_ldlg, r['rows'][0]=='80 g=,150 g=7' and not r['rows'][1] and ('2' in r['rows'][2]), str(r['rows']))
+        check('m-tk-leadwt (%s): αποθήκευση = «Πυραμίδα · 80 g» ×10 και «· 150 g» ×7· toast «2 βάρη»· Αναίρεση σβήνει και τα δύο'%_ldlg, r['saved'][0]=='Πυραμίδα · 150 g|[150]|7 ; Πυραμίδα · 80 g|[80]|10' and ('2' in r['saved'][1]) and r['undo']==0, str(r['saved'])+str(r['undo']))
+        check('m-tk-leadwt (%s): αποτυχία στο 2ο βάρος → τίποτα δεν μένει, μήνυμα στη φόρμα'%_ldlg, r['fail'][0]==0 and bool(r['fail'][1]), str(r['fail']))
+        check('m-tk-leadwt (%s): φελλός σε g με δεκαδικά (0,5 g …)· «Άλλο…» 3,5 → «Φελλός Αστέρι · 3,5 g», w [3.5]'%_ldlg, r['fl'][0].startswith(('0.5 g' if en else '0,5 g')) and r['fl'][1] in ('Φελλός Αστέρι · 3,5 g|[3.5]','Φελλός Αστέρι · 3.5 g|[3.5]'), str(r['fl']))
+        check('m-tk-leadwt (%s): «Οβίδα · 80 g» υπάρχει → «Έχεις ήδη» χωρίς αποθήκευση· «μόνο τα 100 g» → μία· Πυραμίδα 80 g δεν θεωρείται ίδια'%_ldlg, bool(r['dup'][0]) and r['dup'][1]==0 and r['dup'][2]=='Οβίδα · 100 g|[100]' and r['dup'][3]=='Πυραμίδα · 80 g', str(r['dup']))
+        check('m-tk-leadwt (%s): χωρίς βάρος → ερώτηση· «Αποθήκευση χωρίς βάρος» → μία χωρίς w'%_ldlg, bool(r['none'][0]) and r['none'][1]==0 and r['none'][2]=='Σταγόνα|null', str(r['none']))
+        check('m-tk-leadwt (%s): σε oz τα κουμπιά είναι 1 · 2 · 3 oz· το 4 oz αποθηκεύεται 113,4 g με όνομα «· 4 oz»'%_ldlg, r['oz'][0]=='1 oz,2 oz,3 oz' and r['oz'][1]=='Οβίδα oz · 4 oz|[113.4]', str(r['oz']))
+        check('m-tk-leadwt (%s): είδος πρώτα και μετά Βιβλιοθήκη → κουμπιά 60 · 80 · 100 · 120 · 150 g· το πάτημα 80 μένει'%_ldlg, r['lib'][0]=='60 g,80 g,100 g,120 g,150 g' and r['lib'][1]=='80 g', str(r['lib']))
+        check('m-tk-leadwt (%s): λίστα «Ελιά · 40 g, 100 g, 150 g» με σειρά αριθμού (όχι 100, 150, 40)'%_ldlg, r['sort'] in ('Ελιά · 40 g,Ελιά · 100 g,Ελιά · 150 g',), str(r['sort']))
+        check('m-tk-leadwt (%s): επεξεργασία ενός βάρους → πατημένο 80 g· 100 → «Οβίδα · 100 g», w [100]'%_ldlg, r['e1'][0]=='80 g' and r['e1'][1]=='Οβίδα · 100 g' and r['e1'][2]=='[100]', str(r['e1']))
+        check('m-tk-leadwt (%s): παλιό με 3 βάρη → «3 βάρη μαζί, κοινή ποσότητα (15)»· μένει ίδιο (w, 15, όνομα)'%_ldlg, ('15' in r['old'][0]) and r['old'][1]==3 and r['old'][2]=='[50,80,100]' and r['old'][3]==15 and r['old'][4]=='Οβίδα', str(r['old']))
+        c.close()
+
+    print('# m-tk-serhint')
+    # m-tk-serhint (Εξοπλισμός, Dinos 24/12 05:41 «Ναι»): σειρά Βιβλιοθήκης χωρίς μεγέθη → «PE · lb · m» μόνο σε νήμα· αγκίστρι χωρίς γραμμή· καλάμι γενικό κείμενο
+    for _shlg,_shvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_shlg); pg=page(c); pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          const one=async(type,name)=>{ AK.tackleNew({type}); await W(900); const nm=[...top().querySelectorAll('input[type=text]')].find(x=>x.offsetParent); nm.focus(); await W(600);
+            nm.value=name; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(500);
+            const vb=top().querySelector('.tkvars'); const t=vis(vb)?vb.textContent:''; for(let i=0;i<4&&top();i++){ history.back(); await W(450); } return t; };
+          o.hook=await one('hook','Gamakatsu Circle'); o.line=await one('line','Daiwa UVF Saltiga'); o.rod=await one('rod','Shimano Technium'); return o; }""")
+        check('m-tk-serhint (%s %d): αγκίστρι σειρά → καμία γραμμή «μόνο τη σειρά» / PE'%(_shlg,_shvw), not re.search(r'PE|σειρά|series',r['hook']), r)
+        check('m-tk-serhint (%s): νήμα σειρά → με «PE 1,5 · 20 lb · 150 m»· καλάμι → γενικό, χωρίς PE / lb'%_shlg, re.search(r'PE 1[,.]5 · 20 lb · 150 m',r['line']) and re.search(r'σειρά|series',r['rod']) and not re.search(r'PE|lb',r['rod']), r)
+        c.close()
+
+    print('# m-tk-p2fix')
+    # m-tk-p2fix (Εξοπλισμός, Dinos 24/12 07:03 «Ναι»): «?» στο φύλλο «Άλλο χρώμα» · «Οβίδα 80 g» χωρίς «·» · βάρος στην επεξεργασία όταν αλλάζει το είδος
+    _p2TK=json.dumps([{'id':'P2S','type':'acc','kind':'sinker','name':'Οβίδα · 80 g','w':[80],'qty':4,'lowAt':-1,'_u':1}])
+    for _p2lg,_p2vw in (('el',390),('en',360)):
+        c=ctx(b,lang=_p2lg); c.add_init_script("if(!sessionStorage.__p2){sessionStorage.__p2=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_p2TK)); pg=page(c)
+        pg.set_viewport_size({'width':_p2vw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const shut=async()=>{ for(let i=0;i<4&&top();i++){ history.back(); await W(450); } };
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          const save=async()=>{ [...top().querySelectorAll('.tksavebar button')].find(x=>/^(Αποθήκευση|Save)$/.test(x.textContent.trim())).click(); await W(900); };
+          const SJ=()=>R().filter(x=>/^Saltiga SL Jig/.test(x.name));
+          /* 1. «?» στο φύλλο */
+          AK.tackleNew({type:'lure'}); await W(800); let nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value='Daiwa Saltiga SL Jig'; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(600);
+          const lc=t=>[...top().querySelectorAll('.tklwg .tkhzc')].find(x=>x.textContent.trim()===t); lc('80 g').click(); await W(80); lc('130 g').click(); await W(80);
+          top().querySelector('.tkmcl').click(); await W(500); let rr=[...top().querySelectorAll('.tkmcr')]; o.q=[rr.map(x=>x.querySelector('.lqv').textContent).join(',')];
+          const pl=rr[0].querySelectorAll('.lqm')[1]; pl.click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent); rr[0].querySelectorAll('.lqm')[0].click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent); o.q.push([...top().querySelectorAll('.tksavebar button')].pop().textContent.trim());
+          [...top().querySelectorAll('.tksavebar button')].pop().click(); await W(1200); o.q.push(SJ().map(x=>(x.w||[]).join('')+'|'+(x.qty==null?'?':x.qty)).sort().join(';')); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 2. «Οβίδα 80 g» χωρίς «·» */
+          AK.tackleNew({type:'acc'}); await W(800); const sel=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); sel.value='sinker'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
+          nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value='Πυραμίδα 80 g'; nm.dispatchEvent(new Event('input',{bubbles:true})); await W(200);
+          const ac=t=>[...top().querySelectorAll('.tkaw .tkhzc')].find(x=>x.textContent.trim()===t); ac('100 g').click(); await W(80); await save(); const nw=R().filter(x=>/^Πυραμίδα/.test(x.name)); o.nm=nw.map(x=>x.name+'|'+JSON.stringify(x.w)).join(';'); await shut(); nw.forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* 3. επεξεργασία: βαρίδι 80 g → φελλός */
+          AK.tackleEdit('P2S'); await W(1000); const s2=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); s2.value='float'; s2.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
+          const pr=[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.trim()); await save(); const e2=S.get('tackle','P2S'); o.ed=[pr.join(','),e2.kind,JSON.stringify(e2.w),e2.qty,!!(top()&&top().querySelector('.tkaw .tkhzask:not([hidden])'))]; await shut();
+          return o; }""")
+        check('m-tk-p2fix (%s %d): φύλλο «Άλλο χρώμα» δείχνει «?» για βάρη χωρίς ποσότητα· + → 1, − → «?»· κουμπί «Αποθήκευση · 2 παραλλαγές» (όχι «0 τεμάχια»)· αποθηκεύονται χωρίς ποσότητα'%(_p2lg,_p2vw), r['q'][0]=='?,?' and r['q'][1]=='1' and r['q'][2]=='?' and re.search(r'(Αποθήκευση|Save) · 2 (παραλλαγές|variants)$',r['q'][3]) and r['q'][4]=='130|?;80|?', r)
+        check('m-tk-p2fix (%s): «Πυραμίδα 80 g» + 100 g → «Πυραμίδα · 100 g» (όχι «80 g · 100 g»)'%_p2lg, r['nm']=='Πυραμίδα · 100 g|[100]', r)
+        check('m-tk-p2fix (%s): επεξεργασία βαρίδι 80 g → φελλός: το 80 g μένει πατημένο και αποθηκεύεται (w [80], 4 τεμ.)'%_p2lg, r['ed'][0]=='80 g' and r['ed'][1]=='float' and r['ed'][2]=='[80]' and r['ed'][3]==4 and not r['ed'][4], r)
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
