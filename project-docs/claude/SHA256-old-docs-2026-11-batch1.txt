@@ -1,0 +1,8 @@
+# Αρχείο 3 · παλιά έγγραφα Νοεμβρίου 2026, παρτίδα 1 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-11-batch1.txt
+7bfc1007aa24823e471446378c09da88d40eb46fee92bddf935949a415f3e59d  alkyon-server-fix-2026-11-08.md
+eb7e2b6d9a401e257de094db4f7dfee2b056127fc7e0a13599c9de2ac0ee1d29  alkyon-navigator-sync.md
+e99e496abf922c525bb74220b712ca8fec20281a8148f2d922bbf686b55065a3  alkyon-audit-2026-11-18.md
+30f6dcef947cce667018c8de0975b6c2dae636a4db587f85e4e5b932eb179511  alkyon-p1-audit-plan.md
+a67c8325c02a8b77c939097787073e746d63dd660f15e7694e7b1b319e7dab59  alkyon-a1-audit-2026-11-25.md
+23086182882ac6db87312a3324fd5ce9d1300593633ba7069e846415d0996b59  alkyon-server-check-2026-11-26.md
