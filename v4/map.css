@@ -2020,3 +2020,61 @@ body.lefty .fishbtns.fopp{left:auto;right:12px}
 .tclosed{margin:8px 0;padding:8px 12px;border-radius:12px;font:500 13.5px/1.35 var(--font);background:#fff4d6;color:#4a3500}
 .tclosed span{display:block}
 .tclosed span+span{margin-top:4px}
+/* ---------- m-map-wxcard β + γ (25/12/2026): κάρτα καιρού ΚΑΤΩ, πάνω από το μενού (v4/wxcard.js) · μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)» ---------- */
+body.wxcardon .wxtop:not(.trip){display:none}
+body.mapon.wxcardon:not(:has(.sppage)) .omcred{display:flex!important;left:8px;right:auto;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + 24px + var(--wxcardh,70px))}
+body.wxcardon .omcred .omlink{display:revert}  /* η πάνω κάρτα (που είχε την πηγή) κρύβεται → η αναφορά Open-Meteo ξαναφαίνεται στον χάρτη */
+.wxcard{position:fixed;left:0;right:0;bottom:calc(var(--nav-h,64px) + var(--safe-b,0px) + var(--wxcard-gap,20px));z-index:29;margin:0 auto;max-width:600px;padding:0 6px 5px;box-sizing:border-box;background:var(--wt-bg);color:var(--wt-ink);border-radius:16px 16px 0 0;border:1px solid rgba(var(--wt-rgb),.16);border-bottom:0;box-shadow:0 -6px 20px -10px rgba(0,0,0,.5);font-family:var(--font);user-select:none;-webkit-user-select:none}
+.wxcard[hidden],.wxcard [hidden]{display:none!important}
+.wxcard button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.wxcard button:disabled{opacity:.4}
+.wxcard button:focus-visible,.wxcard .wczone:focus-visible{outline:2px solid var(--wt-ink);outline-offset:1px}
+.wxcard .wchand{position:relative;display:block;width:64px;height:16px;margin:0 auto;padding:0;border:0;background:none}
+.wxcard .wchand::after{content:"";position:absolute;left:-12px;right:-12px;top:-24px;bottom:-4px}  /* περιοχή αφής 88×44 */
+.wxcard .wchand svg{display:block;width:26px;height:16px;margin:0 auto;fill:none;stroke:rgba(var(--wt-rgb),.7);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.wxcard.open .wchand svg{transform:rotate(180deg)}
+.wxcard .wcrow{display:flex;align-items:stretch;gap:6px;height:48px}
+.wxcard .wcplay{flex:none;width:40px;border:0;border-radius:12px;background:rgba(var(--wt-rgb),.1);display:grid;place-items:center;padding:0}
+.wxcard .wcplay svg{width:18px;height:18px;fill:var(--wt-ink);stroke:var(--wt-ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.wxcard .wcdays{flex:1;min-width:0;display:flex;gap:2px}
+.wxcard .wcday{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:3px 0 4px;border:1.5px solid transparent;border-radius:10px;background:none}
+.wxcard .wcday.sel{border-color:var(--wt-ink);background:rgba(var(--wt-rgb),.07)}
+.wxcard .wcday b{font:800 12px/1.1 var(--font);white-space:nowrap}
+.wxcard .wcs{font:800 12.5px/1.1 var(--font);white-space:nowrap;letter-spacing:-.2px}
+.wxcard .wcs.ok{color:var(--wt-okink)}.wxcard .wcs.warn{color:var(--wt-warn)}.wxcard .wcs.bad{color:var(--gate-no-ink,var(--gate-no))}.wxcard .wcs.na,.wxcard .wcs.past{color:rgba(var(--wt-rgb),.55)}
+.wxcard .wcbar{display:flex;align-items:flex-end;gap:1.5px;width:calc(100% - 8px);height:8px}
+.wxcard .wcbar u{flex:1;border-radius:1.5px;text-decoration:none}
+.wxcard .wcbar .l0{height:4px;background:#12804F}.wxcard .wcbar .l1{height:6px;background:#F5C542}.wxcard .wcbar .l2{height:8px;background:#C62828}
+.wxcard .wcbar .lp{height:3px;background:rgba(var(--wt-rgb),.28)}.wxcard .wcbar .ln{height:3px;background:repeating-linear-gradient(90deg,rgba(var(--wt-rgb),.45) 0 2px,transparent 2px 4px)}
+.wxcard .wcday.ind .wcbar u{-webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px)}  /* μέρες 5–7: ενδεικτικό */
+.wxcard .wcnow{flex:none;width:50px;border:0;border-radius:12px;padding:0 2px;background:#F28C28;color:#1b1300;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 12px/1.15 var(--font)}
+.wxcard .wcnow span{font:800 12.5px/1.15 var(--font)}
+.wxcard .wcnow.dim{background:rgba(var(--wt-rgb),.1);color:rgba(var(--wt-rgb),.78);font-size:12.5px}
+.wxcard .wcopen{padding:0 4px 6px}
+.wxcard .wchd{display:flex;align-items:center;gap:6px;min-height:22px;font:700 12px/1.2 var(--font)}
+.wxcard .wchl{flex:none;letter-spacing:.04em;font-weight:800}
+.wxcard .wchl.past{color:rgba(var(--wt-rgb),.6)}
+.wxcard .wchr{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:rgba(var(--wt-rgb),.72)}
+.wxcard .wcinfo{position:relative;flex:none;width:32px;height:22px;border:0;border-radius:8px;background:rgba(var(--wt-rgb),.08);font:700 14px/1 var(--font)}
+.wxcard .wcinfo::after{content:"";position:absolute;left:-6px;right:-6px;top:-11px;bottom:-11px}
+.wxcard .wcver{display:block;width:100%;min-height:36px;margin:3px 0 0;padding:6px 10px;border:0;border-radius:10px;text-align:left;font:800 14px/1.25 var(--font)}
+.wxcard .wcver.ok{background:#12804F;color:#fff}.wxcard .wcver.warn{background:#F5C542;color:#1b1300}.wxcard .wcver.bad{background:#C62828;color:#fff}.wxcard .wcver.night{background:#1B2A55;color:#fff}
+.wxcard .wcver.na,.wxcard .wcver.past{background:rgba(var(--wt-rgb),.12);color:var(--wt-ink)}
+.wxcard .wcnums{display:flex;gap:4px;margin-top:5px}
+.wxcard .wcn{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;padding:0 2px}
+.wxcard .wcn i{font:700 12px/1.2 var(--font);font-style:normal;letter-spacing:.04em;text-transform:uppercase;color:rgba(var(--wt-rgb),.7)}
+.wxcard .wcn b{display:flex;align-items:baseline;gap:2px;font:800 27px/1.1 var(--font);white-space:nowrap}
+.wxcard .wcn b u{text-decoration:none;font:700 12px/1 var(--font);color:rgba(var(--wt-rgb),.75)}
+.wxcard .wcn em{font-style:normal;align-self:center;display:inline-flex}
+.wxcard .wcn .wcg{font-size:13px}
+.wxcard .wcn.warn b{color:var(--wt-warn)}.wxcard .wcn.bad b{color:var(--gate-no-ink,var(--gate-no))}
+.wxcard .wcn.warn b,.wxcard .wcn.bad b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.wxcard .wczone{position:relative;height:66px;margin:6px 0 2px;border-radius:10px;cursor:grab;touch-action:none;outline:none;overflow:hidden}
+.wxcard .wccv{position:absolute;left:0;top:0;display:block}
+.wxcard .wcptr{position:absolute;left:33.333%;top:3px;bottom:12px;width:2px;margin-left:-1px;background:var(--wt-ink);border-radius:1px;box-shadow:0 0 0 1px rgba(127,127,127,.5);pointer-events:none}
+.wxcard .wcscale{display:flex;align-items:center;gap:8px;margin:2px 4px 4px;font:700 12px var(--font);color:rgba(var(--wt-rgb),.8)}
+.wxcard .wtst{flex:none;font-weight:800}.wxcard .wtsw{position:relative;flex:1;min-width:0;height:20px}.wxcard .wtsb{position:absolute;left:0;right:0;top:2px;height:5px;border-radius:3px}
+.wxcard .wtstk{position:absolute;left:0;right:0;top:8px}.wxcard .wtstk span{position:absolute;transform:translateX(-50%);white-space:nowrap}.wxcard .wtstk span:first-child{transform:none}.wxcard .wtstk span:last-child{transform:translateX(-100%)}
+.wxcard .wtlg,.wxcard .wcscale button{display:none}
+@media (max-width:370px){ .wxcard{padding:0 4px 5px} .wxcard .wcrow{gap:4px} .wxcard .wcplay{width:36px} .wxcard .wcnow{width:46px} .wxcard .wcn b{font-size:24px} .wxcard .wcs{font-size:12px} }
+html.nightred .wxcard{background:#120000;border-color:#ff5a45}
