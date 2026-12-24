@@ -1,0 +1,131 @@
+# Alkyon · m-vf-archive · ΑΝΤΙΓΡΑΦΟ των πινάκων vf_* σε ιδιωτικό κάδο R2 (Dinos 24/12/2026 03:36 «Α», 03:47 «Ναι» στο branch και στο ΝΕΟ workflow,
+# με εξαίρεση στον κανόνα «μόνο η Κύρια αλλάζει workflows», όπως του δορυφόρου κύματος· κανένα υπάρχον workflow δεν αλλάζει).
+# ΜΟΝΟ με το χέρι (Run workflow). ΔΕΝ έχει χρονοδιάγραμμα: αυτό θέλει χωριστό «ναι» του Dinos. Κάθε εκτέλεση write θέλει επίσης «ναι».
+#   mode = dry    : διαβάζει τη βάση (μόνο ανάγνωση), φτιάχνει τα κομμάτια σε προσωρινό φάκελο και τα ελέγχει. ΔΕΝ μιλά με τον κάδο.
+#   mode = write  : το ίδιο, και μετά ανεβάζει στον κάδο alkyon-vf-archive ό,τι δεν υπάρχει ήδη. Το μητρώο γράφεται τελευταίο.
+#   mode = verify : δεν διαβάζει τη βάση· ξανακατεβάζει αντικείμενα του κάδου και ελέγχει αποτύπωμα και πλήθος γραμμών.
+# Το repo είναι ΔΗΜΟΣΙΟ και οι μετρήσεις του Τμήματος Μετεωρολογίας δεν έχουν ακόμη άδεια. Γι' αυτό:
+#   - ΕΝΑ job. Τα δεδομένα ζουν μόνο στον προσωρινό δίσκο του runner. Κανένα artifact, καμία cache, τίποτα στο repo.
+#   - Στα logs και στη σύνοψη φαίνονται ΜΟΝΟ πλήθη και μεγέθη· ποτέ σταθμός, τιμή, κείμενο ξένου σφάλματος ή traceback.
+#   - Ο κωδικός της βάσης φτάνει ΜΟΝΟ στο βήμα «Ανάγνωση» και το κλειδί του κάδου ΜΟΝΟ στα βήματα «Αποθήκευση» / «Έλεγχος κάδου»:
+#     δεν βρίσκονται ποτέ στην ίδια διεργασία. Η βάση διαβάζεται με το psql του runner, όχι με πακέτο του pip.
+#   - Καμία τιμή που δίνει άνθρωπος δεν μπαίνει μέσα σε εντολή: περνά ως μεταβλητή περιβάλλοντος και ελέγχεται.
+# Τα μυστικά (VF_READER_PASSWORD, VF_PGHOST, VF_PGUSER, R2_VF_ACCESS_KEY_ID, R2_VF_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID) ζουν ΜΟΝΟ στο
+# Environment «r2-vf-write» (όχι ως μυστικά του repo), που ο Dinos περιορίζει στο main και με δική του έγκριση ανά εκτέλεση. Τα βάζει μόνο ο Dinos.
+# (Διεύθυνση και χρήστης της βάσης ως μυστικά, ώστε να μη γράφονται στο log του βήματος.)
+# Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει εφαρμογή, συλλέκτη, φύλακα ή άλλο workflow.
+name: vf archive (private R2 copy of vf_* tables)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry = διαβάζει και ελέγχει, δεν ανεβάζει · write = ανεβάζει στον κάδο (μόνο με «ναι» Dinos) · verify = ελέγχει τον κάδο"
+        type: choice
+        default: dry
+        options:
+          - dry
+          - write
+          - verify
+      scope:
+        description: "recent = τελευταίες 7 μέρες · full = όλα (πρώτη εγγραφή και περιοδική πλήρης ανάγνωση)"
+        type: choice
+        default: recent
+        options:
+          - recent
+          - full
+      init:
+        description: "ΜΟΝΟ στην πρώτη εγγραφή (με write + full): ο κάδος δεν έχει ακόμη μητρώο"
+        type: boolean
+        default: false
+      sample:
+        description: "verify: πόσα αντικείμενα να ελέγξει (0 = όλα)"
+        default: "25"
+
+permissions: {}
+
+env:
+  RUN_MODE: ${{ inputs.mode }}
+  RUN_SCOPE: ${{ inputs.scope }}
+  RUN_INIT: ${{ inputs.init }}
+  RUN_SAMPLE: ${{ inputs.sample }}
+
+concurrency:
+  group: vf-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    environment: r2-vf-write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09   # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1   # v6
+        with:
+          python-version: '3.12'
+
+      - name: Έλεγχος των επιλογών (κανένα μυστικό εδώ)
+        run: |
+          case "$RUN_MODE" in dry|write|verify) ;; *) echo "::error::mode: μόνο dry, write, verify"; exit 1;; esac
+          case "$RUN_SCOPE" in recent|full) ;; *) echo "::error::scope: μόνο recent, full"; exit 1;; esac
+          case "$RUN_INIT" in true|false) ;; *) echo "::error::init: μόνο true, false"; exit 1;; esac
+          case "$RUN_SAMPLE" in ''|*[!0-9]*) echo "::error::sample: μόνο αριθμός"; exit 1;; esac
+          if [ "$RUN_INIT" = "true" ] && { [ "$RUN_MODE" != "write" ] || [ "$RUN_SCOPE" != "full" ]; }; then echo "::error::init θέλει write και scope full (ο πρώτος κατάλογος πρέπει να έχει όλα τα δεδομένα)"; exit 1; fi
+          if [ "$RUN_MODE" != "verify" ]; then command -v psql >/dev/null || { echo "::error::ο runner δεν έχει psql"; exit 1; }; fi
+          case "$RUNNER_TEMP" in "$GITHUB_WORKSPACE"|"$GITHUB_WORKSPACE"/*) echo "::error::ο προσωρινός φάκελος είναι μέσα στο checkout"; exit 1;; esac
+          rm -rf "$RUNNER_TEMP/vf-stage" "$RUNNER_TEMP/vf-out"
+
+      - name: Ανάγνωση της βάσης (μόνο ανάγνωση· βλέπει ΜΟΝΟ τον κωδικό του ρόλου vf_reader)
+        if: env.RUN_MODE != 'verify'
+        env:
+          VF_READER_PASSWORD: ${{ secrets.VF_READER_PASSWORD }}
+          VF_PGHOST: ${{ secrets.VF_PGHOST }}
+          VF_PGUSER: ${{ secrets.VF_PGUSER }}
+        run: python3 -I tools/vf_archive.py export --stage "$RUNNER_TEMP/vf-stage" --out "$RUNNER_TEMP/vf-out/export" --scope "$RUN_SCOPE"
+
+      - name: Σύνοψη ανάγνωσης (μόνο πλήθη)
+        if: always() && env.RUN_MODE != 'verify'
+        run: |
+          if [ -s "$RUNNER_TEMP/vf-out/export/summary.md" ]; then cat "$RUNNER_TEMP/vf-out/export/summary.md" >> "$GITHUB_STEP_SUMMARY"; else echo "Η ανάγνωση δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Εργαλείο κάδου (καρφωμένο με αποτυπώματα· εγκαθίσταται ΜΕΤΑ την ανάγνωση της βάσης)
+        if: env.RUN_MODE != 'dry'
+        run: |
+          pip install --quiet --require-hashes --only-binary=:all: -r tools/vf-archive-requirements.txt
+
+      - name: Αποθήκευση στον κάδο (μόνο αν δεν υπάρχει· βλέπει ΜΟΝΟ το κλειδί του κάδου)
+        if: env.RUN_MODE == 'write'
+        env:
+          R2_VF_ACCESS_KEY_ID: ${{ secrets.R2_VF_ACCESS_KEY_ID }}
+          R2_VF_SECRET_ACCESS_KEY: ${{ secrets.R2_VF_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ "$RUN_INIT" = "true" ]; then
+            python3 -I tools/vf_archive.py publish --stage "$RUNNER_TEMP/vf-stage" --out "$RUNNER_TEMP/vf-out/publish" --init
+          else
+            python3 -I tools/vf_archive.py publish --stage "$RUNNER_TEMP/vf-stage" --out "$RUNNER_TEMP/vf-out/publish"
+          fi
+
+      - name: Έλεγχος του κάδου (βλέπει ΜΟΝΟ το κλειδί του κάδου)
+        if: env.RUN_MODE == 'verify'
+        env:
+          R2_VF_ACCESS_KEY_ID: ${{ secrets.R2_VF_ACCESS_KEY_ID }}
+          R2_VF_SECRET_ACCESS_KEY: ${{ secrets.R2_VF_SECRET_ACCESS_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 -I tools/vf_archive.py verify --out "$RUNNER_TEMP/vf-out/publish" --sample "$RUN_SAMPLE"
+
+      - name: Σύνοψη κάδου (μόνο πλήθη)
+        if: always() && env.RUN_MODE != 'dry'
+        run: |
+          if [ -s "$RUNNER_TEMP/vf-out/publish/summary.md" ]; then cat "$RUNNER_TEMP/vf-out/publish/summary.md" >> "$GITHUB_STEP_SUMMARY"; else echo "Το βήμα του κάδου δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Καθάρισμα (και σε αποτυχία· τα δεδομένα δεν μένουν πουθενά εκτός κάδου)
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/vf-stage" "$RUNNER_TEMP/vf-out"
