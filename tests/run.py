@@ -3755,7 +3755,7 @@ with sync_playwright() as p:
     print('# 1.14.96 οθόνη Ρολόι: σύνδεση iPhone → Apple Watch')
     def watch96(link, status):
         c=ctx(b); c.add_init_script("window.__wl=[];window.AKN={site:location.origin+'/',platform:'ios',openExternal:function(){},watch:{link:function(o){ window.__wl.push(o.code); return "+link+"; },status:function(){ return "+status+"; }}};"
-          +"if(!sessionStorage.__s){sessionStorage.__s=1;localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));}")
+          +"if(!sessionStorage.__s){sessionStorage.__s=1;localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now(),uid:'u'}));}")
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
         pg.evaluate("()=>{ AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u'}; }; AK.garmin.sheet(); }"); pg.wait_for_timeout(1500)
         st=pg.evaluate("()=>{ const e=document.getElementById('gmwst'); return e?e.textContent:null; }")
@@ -3771,7 +3771,7 @@ with sync_playwright() as p:
 
     print('# 1.14.99 οθόνη Ρολόι: χωρά χωρίς κύλιση, κουμπιά κάτω από τον κωδικό')
     def watch99(akn):
-        c=ctx(b); c.add_init_script(akn+"if(!sessionStorage.__s){sessionStorage.__s=1;localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));}")
+        c=ctx(b); c.add_init_script(akn+"if(!sessionStorage.__s){sessionStorage.__s=1;localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now(),uid:'u'}));}")
         pg=page(c); pg.set_viewport_size({'width':393,'height':802}); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)   # Galaxy (1080×2340) ως εφαρμογή: 393×802
         pg.evaluate("()=>{ AK.cloud.session=function(){ return {name:'T',token:'t',uid:'u'}; }; AK.garmin.sheet(); }"); pg.wait_for_timeout(1500)
         r=pg.evaluate("""()=>{ const sh=document.querySelector('.sheet.on')||document.querySelector('.sheet'), g=sh&&sh.querySelector('.gmn'); if(!g) return null;
@@ -5476,7 +5476,7 @@ with sync_playwright() as p:
                 return route.fulfill(json=[{'last_used_at':None if lu_hours is None else time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(time.time()-lu_hours*3600))}])
             return route.fulfill(json=[])
         c.route('**/*supabase.co/rest/**', rt)
-    _gbs="if(!sessionStorage.__gb){sessionStorage.__gb=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now()}));localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-v4-fcfull','true');}"
+    _gbs="if(!sessionStorage.__gb){sessionStorage.__gb=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'dc58a1b2-0000-4000-8000-000000000001',email:'d+test@x.com'}));localStorage.setItem('alkyon-v4-watch',JSON.stringify({code:'ABCD2345',at:Date.now(),uid:'dc58a1b2-0000-4000-8000-000000000001'}));localStorage.setItem('alkyon-v4-fcopen',JSON.stringify({pw:1}));localStorage.setItem('alkyon-v4-fcfull','true');}"
     # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (watch-baro-a 1.14.240): η πίεση του ρολογιού μετρά μόνο μέσα σε έξοδο → τα tests γραφήματος έχουν μία αποθηκευμένη έξοδο που καλύπτει τις τελευταίες 48 ώρες
     _gbt="if(!localStorage.getItem('alkyon-trips')){ const n=Date.now(); localStorage.setItem('alkyon-trips',JSON.stringify([{id:'t-wb',sid:'t-wb',startMs:n-48*3600e3,endMs:n+3600e3,date:new Date(n).toISOString().slice(0,10),species:[],count:0}])); }"
     c=ctx(b); c.add_init_script(_gbs); c.add_init_script(_gbt); _gb_route(c,30); pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(4500)
@@ -5487,7 +5487,7 @@ with sync_playwright() as p:
           r and r['pml'] and r['segs']>=10 and 'Μετρημένη (Garmin)' in r['k6'] and r['gp'].startswith('⌚ Βαρόμετρο Garmin:') and 'σε 3 ώρες' in r['gp'] and not pg._errs, [r,pg._errs])
     pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
     r=pg.evaluate("()=>{ const s=[...document.querySelectorAll('.sheet.on')].pop(); return s?[(s.querySelector('.gmacct')||{}).textContent||'', !!s.querySelector('.gmwarn')]:null; }")
-    check('garmin-baro: Προφίλ › Ρολόι «Λογαριασμός dc58 · δεν έχει συνδεθεί τις τελευταίες 24 ώρες» + προειδοποίηση για κωδικό άλλου λογαριασμού', r and r[0].startswith('Λογαριασμός dc58 · ') and 'τελευταίες 24 ώρες' in r[0] and r[1], r)
+    check('garmin-baro: Προφίλ › Ρολόι «Λογαριασμός dc58 · δεν έχει συνδεθεί τις τελευταίες 24 ώρες» + προειδοποίηση για κωδικό άλλου λογαριασμού', r and r[0].startswith('d+***@x.com · dc58 · ') and 'τελευταίες 24 ώρες' in r[0] and r[1], r)   # ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ (m-watch-acct): email με αστερίσκους + τα 4 ψηφία, αντί για «Λογαριασμός dc58»
     check('garmin-baro: χωρίς σφάλματα JS', not pg._errs, pg._errs); c.close()
     c=ctx(b); c.add_init_script(_gbs); _gb_route(c,0.5); pg=page(c); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(3000)
     pg.evaluate("()=>AK.garmin.sheet()"); pg.wait_for_timeout(1500)
