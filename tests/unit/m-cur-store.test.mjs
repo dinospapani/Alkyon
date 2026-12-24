@@ -158,11 +158,12 @@ J([rc,[m['sources'][k]['stored'] for k in sorted(m['sources'])],m['manifest_stat
 test('workflow: το «fetch» δεν βλέπει τον κάδο· το «check» (dry) δεν έχει ΚΑΝΕΝΑ secret· το «publish» τρέχει μόνο με write, μέσα σε Environment με έγκριση, και δεν βλέπει Copernicus / Open-Meteo', () => {
   const f = job('fetch'), c = job('check'), p = job('publish'), pr = job('probe');
   assert.doesNotMatch(f, /R2_|CLOUDFLARE|boto3/); assert.equal((f.match(/secrets\./g) || []).length, 3);
-  assert.doesNotMatch(c, /secrets\.|R2_|CLOUDFLARE|COPERNICUS|OM_KEY|boto3|environment:/); assert.match(c, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'dry'/);
+  assert.doesNotMatch(c, /secrets\.|R2_|CLOUDFLARE|COPERNICUS|OM_KEY|boto3|environment:/); assert.match(c, /if: github\.ref == 'refs\/heads\/main' && github\.event_name == 'workflow_dispatch' && inputs\.mode == 'dry'\n/);
   assert.match(c, /run: python3 tools\/cur_store\.py publish --stage stage --out pub --dry\n/);
   assert.doesNotMatch(p, /COPERNICUS|OM_KEY|copernicusmarine|--dry/); assert.equal((p.match(/secrets\./g) || []).length, 3);
   assert.match(p, /secrets\.R2_CUR_ACCESS_KEY_ID/); assert.match(p, /secrets\.R2_CUR_SECRET_ACCESS_KEY/); assert.doesNotMatch(p, /secrets\.R2_ACCESS_KEY_ID|secrets\.R2_SECRET_ACCESS_KEY/);
-  assert.match(p, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'write'\n\s+environment: r2-cur-write\n/);
+  /* m-cur-cron (δηλωμένη αλλαγή): το publish τρέχει και στο χρονοδιάγραμμα, εκεί σε δικό του Environment· το χειροκίνητο write μένει στο r2-cur-write */
+  assert.match(p, /if: github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.mode == 'write'\)\)\n\s+environment: \$\{\{ github\.event_name == 'schedule' && 'r2-cur-cron' \|\| 'r2-cur-write' \}\}\n/);
   const up = p.slice(p.indexOf('- name: Ανέβασμα στον κάδο'), p.indexOf('- name: Σύνοψη αποθήκευσης'));
   assert.equal((up.match(/secrets\./g) || []).length, 3);
   for (const j of [c, p]) { assert.match(j, /needs: fetch/); assert.match(j, /persist-credentials: false/); assert.doesNotMatch(j, /cat stage\//); assert.match(j, /cat pub\/publish\.md/); }
@@ -170,10 +171,10 @@ test('workflow: το «fetch» δεν βλέπει τον κάδο· το «chec
   const req = fs.readFileSync(path.join(ROOT, 'tools/cur-store-requirements.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'));
   assert.ok(req.length >= 5 && req.some(l => l.startsWith('boto3==1.45.6 '))); for (const l of req) assert.match(l, /^[a-z0-9-]+==[0-9.]+ --hash=sha256:[0-9a-f]{64}   # \S+-none-any\.whl$/);
   assert.match(p, /publish --stage stage --out pub\n/);
-  assert.match(f, /if: github\.ref == 'refs\/heads\/main' && \(inputs\.mode == 'dry' \|\| inputs\.mode == 'write'\)/);
-  assert.match(pr, /if: github\.ref == 'refs\/heads\/main' && inputs\.mode == 'probe'/);
+  assert.match(f, /if: github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'schedule' \|\| \(github\.event_name == 'workflow_dispatch' && \(inputs\.mode == 'dry' \|\| inputs\.mode == 'write'\)\)\)\n/);
+  assert.match(pr, /if: github\.ref == 'refs\/heads\/main' && github\.event_name == 'workflow_dispatch' && inputs\.mode == 'probe'\n/);
   assert.match(WF, /mode:\n[\s\S]*?type: choice\n\s+default: probe\n\s+options:\n\s+- probe\n\s+- dry\n\s+- write\n/);
-  assert.doesNotMatch(WF, /schedule:|cron:/);
+  assert.equal((WF.match(/cron:/g) || []).length, 1);   // m-cur-cron: μία γραμμή, βλ. tests/unit/m-cur-cron.test.mjs
 });
 
 test('πακετάρισμα πλέγματος (μόνο όπου υπάρχει netCDF4): ό,τι αποθηκεύεται = η πηγή ± 0,0005 m/s, το κενό μένει κενό, σωστά επίπεδα, ίδιο αποτύπωμα και ίδια bytes σε δεύτερο πέρασμα· άγνωστη μονάδα σταματά', (t) => {
@@ -224,10 +225,15 @@ c=S.R2(e); st=Stubber(c.c); body=b'abc'; md5=base64.b64encode(hashlib.md5(body).
 exp={'Bucket':'alkyon-cur-fc','Key':'v1/data/2026-12-22/x.nc','Body':body,'Metadata':{'fp':'f'},'IfNoneMatch':'*','ContentMD5':md5,'ContentType':'application/octet-stream'}
 st.add_response('put_object',{},exp); st.add_client_error('put_object',service_error_code='PreconditionFailed',http_status_code=412,expected_params=exp)
 st.add_client_error('put_object',service_error_code='AccessDenied',http_status_code=403,expected_params=exp)
+st.add_client_error('put_object',service_error_code='ObjectLockedByBucketPolicy',http_status_code=409,expected_params=exp); st.add_client_error('put_object',service_error_code='ConditionalRequestConflict',http_status_code=409,expected_params=exp)
 st.add_response('head_object',{'Metadata':{'FP':'f','Sha256':'s'}},{'Bucket':'alkyon-cur-fc','Key':'k'}); st.add_client_error('head_object',service_error_code='404',http_status_code=404)
 st.activate(); a=c.put_new(exp['Key'],body,{'fp':'f'}); b=c.put_new(exp['Key'],body,{'fp':'f'})
 try: c.put_new(exp['Key'],body,{'fp':'f'}); d='δέχτηκε'
 except Exception as x: d=S.pub_err(x,'ανέβασμα')
+lk=c.put_new(exp['Key'],body,{'fp':'f'})
+try: c.put_new(exp['Key'],body,{'fp':'f'}); o9='δέχτηκε'
+except Exception as x: o9=S.pub_err(x,'ανέβασμα')
+assert lk is False and o9=='ανέβασμα: κάδος 409 ConditionalRequestConflict', (lk,o9)
 J([a,b,d,c.head('k'),c.head('k2'),c.c.meta.endpoint_url,'AKIDSECRET1' in d or 'R2SECRETVALUE2' in d,[m for m in dir(c) if not m.startswith('_')]])`);
   assert.deepEqual(r, [true, false, 'ανέβασμα: κάδος 403 AccessDenied', { fp: 'f', sha256: 's' }, null, 'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com', false, ['c', 'dry', 'get', 'head', 'put_new']]);
 });
@@ -251,7 +257,7 @@ test('το αρχείο του workflow είναι έγκυρο YAML με τα �
 d=yaml.safe_load(open(sys.argv[1],encoding='utf-8')); j=d['jobs']
 print(json.dumps([sorted(j), j['publish'].get('environment'), j['check'].get('environment'), [s.get('run') for s in j['publish']['steps'] if 'Εργαλείο' in s.get('name','')], d[True]['workflow_dispatch']['inputs']['mode']['options'], j['publish']['needs']]))`,
     path.join(ROOT, '.github/workflows/cur-fc-sync.yml')], { encoding: 'utf8' }));
-  assert.deepEqual(r, [['check', 'fetch', 'probe', 'publish'], 'r2-cur-write', null, ['pip install --quiet --require-hashes --only-binary=:all: -r tools/cur-store-requirements.txt\n'], ['probe', 'dry', 'write'], 'fetch']);
+  assert.deepEqual(r, [['alert', 'check', 'fetch', 'probe', 'publish'], "${{ github.event_name == 'schedule' && 'r2-cur-cron' || 'r2-cur-write' }}", null, ['pip install --quiet --require-hashes --only-binary=:all: -r tools/cur-store-requirements.txt\n'], ['probe', 'dry', 'write'], 'fetch']);
   for (const l of WF.split('\n')) if (/^\s+run: [^|]/.test(l)) assert.doesNotMatch(l.replace(/^\s+run: /, ''), /: /, 'γραμμή run με «: » θέλει μπλοκ |');
 });
 

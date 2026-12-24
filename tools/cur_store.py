@@ -307,10 +307,12 @@ def publish(plan, read_file, cl, now, gh_run=None):
                 h = {str(k).lower(): v for k, v in h.items()}
                 if h.get('fp') != s['data_fingerprint']:
                     raise C.CurErr('στο ίδιο κλειδί υπάρχει ήδη ΑΛΛΟ περιεχόμενο· δεν το πατάμε')
-                if h.get('sha256') != s['file_sha256']:      # ίδιες τιμές, άλλα bytes: «υπάρχει» μόνο αν το αποθηκευμένο είναι ακέραιο
-                    back = cl.get(s['key'])
-                    if back is None or not h.get('sha256') or sha(back) != h.get('sha256'):
-                        raise C.CurErr('το αντικείμενο που υπάρχει ήδη δεν συμφωνεί με το δικό του αποτύπωμα')
+                # m-cur-cron: «υπάρχει» ΜΟΝΟ αν το αποθηκευμένο ξαναδιαβαστεί και είναι ακέραιο (πριν: μόνο όταν διέφεραν τα bytes).
+                # Χωρίς εγκρίνοντα και με Bucket Lock, αντικείμενο με σωστά metadata και άλλα bytes θα έμενε για πάντα ως «αποθηκευμένο».
+                back = cl.get(s['key'])
+                if back is None or not h.get('sha256') or sha(back) != h.get('sha256'):
+                    raise C.CurErr('το αντικείμενο που υπάρχει ήδη δεν συμφωνεί με το δικό του αποτύπωμα')
+                if h.get('sha256') != s['file_sha256']:
                     r['note'] = 'ίδιες τιμές, άλλα bytes από το αρχείο που υπάρχει ήδη (ξαναδιαβάστηκε, ακέραιο)'
                 r['stored'], r['stored_file_sha256'] = 'existing', h.get('sha256')
         except Exception as e:  # noqa: BLE001
@@ -657,6 +659,11 @@ class R2:
         except Exception as e:  # noqa: BLE001
             st, code = self._code(e)
             if st == 412 or code == 'PreconditionFailed':
+                return False
+            if st == 409 and code == 'ObjectLockedByBucketPolicy':
+                # m-cur-cron: με Bucket Lock στον κάδο το R2 ελέγχει ΠΡΩΤΑ το κλείδωμα και μετά το If-None-Match: υπάρχον αντικείμενο → 409 με αυτόν τον κωδικό, όχι 412.
+                # Το lock δεν εμποδίζει ΝΕΑ αντικείμενα, άρα ο κωδικός σημαίνει «υπάρχει ήδη και δεν αλλάχτηκε»· ο καλών το επαληθεύει με head / αποτύπωμα όπως στο 412.
+                # ΜΟΝΟ αυτός ο συνδυασμός: κάθε άλλο 409 μένει σφάλμα.
                 return False
             raise
 

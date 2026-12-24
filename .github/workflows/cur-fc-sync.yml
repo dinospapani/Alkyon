@@ -1,21 +1,32 @@
 # Alkyon · m-cur-fc · ΜΕΤΡΗΣΗ (probe) για τη μελέτη ακρίβειας ρεύματος (Dinos 22/12/2026 11:42 «Ναι»· ΝΕΟ workflow με εξαίρεση,
 # όπως του δορυφόρου κύματος· κανένα υπάρχον workflow δεν αλλάζει).
-# ΜΟΝΟ με το χέρι (Run workflow). ΔΕΝ έχει χρονοδιάγραμμα και ΔΕΝ γράφει ΤΙΠΟΤΑ στο repo ή αλλού: βγάζει σύνοψη + probe.json ως artifact.
+# Το probe: ΜΟΝΟ με το χέρι (Run workflow)· ΔΕΝ γράφει ΤΙΠΟΤΑ στο repo ή αλλού: βγάζει σύνοψη + probe.json ως artifact.
 #   watch_min = 0 (προεπιλογή): μία μέτρηση (Open-Meteo, Copernicus Μεσογείου, SMOC, ευρετήρια μετρήσεων).
 #   watch_min > 0: μετά τη μέτρηση ξαναδιαβάζει ένα σημείο κάθε every_min λεπτά, για να φανεί ΠΟΤΕ αλλάζουν οι τιμές κάθε πηγής.
 #   Η σύνοψη και το probe.json γράφονται μετά από κάθε στάδιο και κάθε ανάγνωση: αν το job κοπεί, μένει ό,τι είχε βρεθεί.
 # Ο λογαριασμός Copernicus και το κλειδί Open-Meteo υπάρχουν μόνο ως secrets και φτάνουν μόνο στο ένα βήμα μέτρησης.
 # Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει βάση, εφαρμογή, vf-collect ή άλλο workflow.
-# m-cur-store βήμα 2 (Dinos 22/12/2026 20:05 «Ναι», μόνο κώδικας): δύο ακόμη λειτουργίες, ΠΑΝΤΑ με το χέρι, χωρίς χρονοδιάγραμμα.
+# m-cur-store βήμα 2 (Dinos 22/12/2026 20:05 «Ναι», μόνο κώδικας): δύο ακόμη λειτουργίες με το χέρι (το χρονοδιάγραμμα: βλ. m-cur-cron πιο κάτω).
 #   mode = dry  : κατεβάζει τις προγνώσεις (job «fetch») και ελέγχει τι ΘΑ ανέβαινε (job «check», χωρίς κανένα κλειδί). Δεν γράφει στον κάδο.
 #   Το job «publish» τρέχει μέσα στο Environment «r2-cur-write»: εκεί ο Dinos ορίζει υποχρεωτική έγκριση και κρατά τα κλειδιά του κάδου.
-#   mode = write: το ίδιο, και το «publish» ανεβάζει στον ιδιωτικό κάδο R2 alkyon-cur-fc. ΚΑΘΕ εκτέλεση write θέλει «ναι» του Dinos.
+#   mode = write: το ίδιο, και το «publish» ανεβάζει στον ιδιωτικό κάδο R2 alkyon-cur-fc. ΚΑΘΕ χειροκίνητη εκτέλεση write θέλει «Approve» του Dinos.
 #   Το «fetch» βλέπει ΜΟΝΟ Copernicus + Open-Meteo· το «publish» βλέπει ΜΟΝΟ το κλειδί του κάδου και ξεκινά από καθαρό checkout:
 #   ό,τι κατέβασε το «fetch» του έρχεται ως artifact (δεδομένα, όχι κώδικας) και ελέγχεται ξανά πριν ανέβει.
 #   Στον κάδο κάθε εγγραφή είναι «μόνο αν δεν υπάρχει»· το script δεν έχει κώδικα για σβήσιμο ή για εγγραφή πάνω σε υπάρχον.
+# m-cur-cron (Dinos 24/12/2026 03:20 «ναι» στο cron, 03:34 «Α, ναι, ναι, ναι»): ΜΙΑ προγραμματισμένη εγγραφή τη μέρα, 17:17 UTC.
+#   Γιατί 17:17: στόχος παράδοσης του Copernicus Μεσογείου 16:00 UTC· το GitHub τρέχει τα cron αυτού του repo 4–8 ώρες αργότερα (μετρήθηκε 24/12),
+#   άρα στην πράξη ~21:00–01:00 UTC, πάντα μετά τη δημοσίευση της μέρας και πριν από την επόμενη. ΜΙΑ γραμμή μόνο: δεύτερη μετά τα μεσάνυχτα UTC ξαναγράφει ~21 MB.
+#   Στο χρονοδιάγραμμα δεν υπάρχουν inputs: τρέχουν μόνο «fetch» → «publish» (+ «alert» αν κάτι δεν πήγε καλά). «probe» και «check» μένουν μόνο με το χέρι.
+#   Έγκριση: το προγραμματισμένο «publish» τρέχει στο Environment «r2-cur-cron» (ΧΩΡΙΣ εγκρίνοντα, μόνο main, ΔΙΚΟ ΤΟΥ κλειδί κάδου)·
+#   το χειροκίνητο write μένει στο «r2-cur-write» με το «Approve» του Dinos. Προϋπόθεση: Bucket Lock στον κάδο (τίποτα δεν σβήνεται / πατιέται, με κανένα κλειδί αντικειμένων).
+#   Το «r2-cur-cron» επιτρέπεται ΜΟΝΟ σε αυτό το αρχείο και μόνο για schedule (tests/unit/m-cur-cron.test.mjs το ελέγχει σε όλα τα workflows).
+#   Χωριστή ουρά για το cron: ένα χειροκίνητο write που περιμένει έγκριση ή ένα probe ωρών δεν το μπλοκάρει (οι παράλληλες εγγραφές είναι ασφαλείς: «μόνο αν δεν υπάρχει»).
+#   Επανάληψη αποτυχημένης εκτέλεσης: ΜΟΝΟ «Re-run all jobs» (το «Re-run failed jobs» βρίσκει τον κατάλογο της ίδιας ταυτότητας και βγαίνει κόκκινο χωρίς λόγο).
 name: Current forecast probe (Copernicus + Open-Meteo)
 
 on:
+  schedule:
+    - cron: '17 17 * * *'
   workflow_dispatch:
     inputs:
       mode:
@@ -39,12 +50,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: cur-fc-sync
+  group: ${{ github.event_name == 'schedule' && 'cur-fc-cron' || 'cur-fc-sync' }}
   cancel-in-progress: false
 
 jobs:
   probe:
-    if: github.ref == 'refs/heads/main' && inputs.mode == 'probe'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'probe'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
@@ -100,7 +111,7 @@ jobs:
           retention-days: 30
 
   fetch:
-    if: github.ref == 'refs/heads/main' && (inputs.mode == 'dry' || inputs.mode == 'write')
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'dry' || inputs.mode == 'write')))
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -146,7 +157,7 @@ jobs:
 
   check:
     needs: fetch
-    if: github.ref == 'refs/heads/main' && inputs.mode == 'dry'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -175,8 +186,8 @@ jobs:
 
   publish:
     needs: fetch
-    if: github.ref == 'refs/heads/main' && inputs.mode == 'write'
-    environment: r2-cur-write
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'write'))
+    environment: ${{ github.event_name == 'schedule' && 'r2-cur-cron' || 'r2-cur-write' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -214,3 +225,25 @@ jobs:
         if: always()
         run: |
           if [ -s pub/publish.md ]; then cat pub/publish.md >> "$GITHUB_STEP_SUMMARY"; else echo "Η αποθήκευση δεν έβγαλε σύνοψη." >> "$GITHUB_STEP_SUMMARY"; fi
+
+  alert:
+    # Μόνο στο χρονοδιάγραμμα, και μόνο όταν «fetch» ή «publish» ΔΕΝ βγήκε success (αποτυχία, ακύρωση, λήξη χρόνου, παράλειψη).
+    # Χωρίς checkout, χωρίς δικαιώματα, χωρίς κείμενο από άλλα jobs: σταθερό μήνυμα + ο αριθμός της εκτέλεσης. Βλέπει μόνο το κλειδί αποστολής email.
+    needs: [fetch, publish]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'schedule' && (needs.fetch.result != 'success' || needs.publish.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Email στον διαχειριστή (σταθερό κείμενο)
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          R_FETCH: ${{ needs.fetch.result }}
+          R_PUBLISH: ${{ needs.publish.result }}
+        run: |
+          if [ -z "$RESEND_API_KEY" ]; then echo "::error::Λείπει το RESEND_API_KEY: η ειδοποίηση δεν στάλθηκε"; exit 1; fi
+          case "$R_FETCH$R_PUBLISH" in *[!a-z]*) echo "::error::απρόσμενη κατάσταση job"; exit 1;; esac
+          body=$(printf '{"from":"Alkyon <hello@alkyonfishing.com>","to":["info@alkyonfishing.com"],"subject":"Alkyon: η καθημερινή εγγραφή ρεύματος δεν ολοκληρώθηκε","text":"Η προγραμματισμένη εγγραφή πρόγνωσης ρεύματος (κάδος alkyon-cur-fc) δεν ολοκληρώθηκε. Λήψη: %s. Αποθήκευση: %s. Εκτέλεση: %s . Αν χρειάζεται επανάληψη: μόνο Re-run all jobs. Οι προγνώσεις της μέρας δεν ξαναβρίσκονται αργότερα."}' "$R_FETCH" "$R_PUBLISH" "$RUN_URL")
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 --retry 2 --retry-delay 5 -X POST https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'Content-Type: application/json' --data "$body")
+          case "$code" in 2*) echo "στάλθηκε ($code)";; *) echo "::error::το email δεν στάλθηκε (HTTP $code)"; exit 1;; esac
