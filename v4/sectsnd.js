@@ -55,7 +55,7 @@ function find(q,list){ var n=norm(q); if(n.length<2) return []; var words=String
 function byId(id,list){ var L=list||LIST, i; for(i=0;i<L.length;i++) if(L[i].id===id) return L[i]; return null; }
 function widest(r){ return Math.max(r.fa[0],r.fa[1],r.ps[0],r.ps[1]); }
 /* όλα τα κανάλια του ίδιου μοντέλου, το φαρδύτερο πρώτο (αυτό είναι η προεπιλογή)· σε ισοπαλία η ψηλότερη συχνότητα */
-function channels(rec,list){ return (list||LIST).filter(function(r){ return r.brand===rec.brand&&r.model===rec.model; })
+function channels(rec,list){ if(!rec||typeof rec!=='object') return []; return (list||LIST).filter(function(r){ return r.brand===rec.brand&&r.model===rec.model; })
   .sort(function(a,b){ return widest(b)-widest(a)||b.khz[1]-a.khz[1]; }); }
 /* ρύθμιση χρήστη «Βυθόμετρο»: αισθητήριο από τη λίστα Ή δική του γωνία Ή τίποτα («Δεν το ξέρω» → κανένας αριθμός) */
 function defaults(){ return {sensor:null,angleDeg:null,pos:'stern',anchorOn:true,driftOn:false}; }

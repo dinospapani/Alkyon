@@ -18,8 +18,8 @@
    - Το GPS δεν ξεχωρίζει αέρα από ρεύμα: ο χρόνος βύθισης δεν λέει ΠΟΥ θα πατώσει. Ο πίνακας βύθισης είναι ανά ΕΙΔΟΣ: δεν ξέρει βάρος, νήμα, ντριφτ
      (40 g και 300 g δίνουν τον ίδιο χρόνο)· μόνο η δική σου μέτρηση το διορθώνει.
    - Πόσο αλλάζει το ντριφτ σε 10–40 λεπτά δεν έχει μετρηθεί. Όταν έχει γυρίσει 40°, δύο μετρήσεις βγαίνουν ψεύτικα «confirmed» στο 3–17 % των
-     κλειδωμάτων (χειρότερα στα 0,5 kn). Με ίδιο ντριφτ το «confirmed» βγαίνει στο 58 / 97 / 100 % στα 0,3 / 0,5 / 0,8 kn (17 / 52 / 73 % με κακό GPS).
-   - Σε πέρασμα με «confirmed» (αναμονή 25 s) μια στροφή του ντριφτ ΔΕΝ προλαβαίνει να φανεί πριν από τον στόχο: ο εκτιμητής θέλει ~107 s και πάνω.
+     κλειδωμάτων (χειρότερα στα 0,5 kn). Με ίδιο ντριφτ το «confirmed» βγαίνει στο ~45–58 / 97 / 100 % στα 0,3 / 0,5 / 0,8 kn (~13–17 / 52 / 73 % με κακό GPS).
+   - Σε πέρασμα με «confirmed» (αναμονή 25 s) μια στροφή του ντριφτ ΔΕΝ προλαβαίνει να φανεί πριν από τον στόχο: ο εκτιμητής θέλει ~120 s και πάνω.
      Η οθόνη δείχνει την ηλικία της μέτρησης και δεν υπόσχεται διόρθωση μέσα στο πέρασμα.
    - Χωρίς επιβεβαίωση, το «σταθερό» έρχεται πριν από τον στόχο στο 79 / 100 / 100 / 100 % στα 0,3 / 0,5 / 0,8 / 1,5 kn, αλλά πριν από τη στιγμή
      της ρίψης μόνο στο 33 / 63 / 85 / 0 %. */
@@ -45,7 +45,7 @@ function make(opt){ opt=opt||{}; var c={}, k;
   /* ταχύτητα πίνακα (m/s) ή λόγος που δεν υπάρχει. Κανένας αριθμός του castsim δεν αντιγράφεται εδώ. */
   function tableMs(kind){ var K=cast(); if(!K||typeof K.sinkTime!=='function'||!K.KIND) return {why:'no-table'};
     if(typeof kind!=='string'||kind==='other'||!HAS.call(K.KIND,kind)) return {why:'unknown-kind'};   /* το castsim θα έδινε σιωπηλά τα 0,5 m/s του «other» */
-    var t=K.sinkTime(kind,1); if(!pos(t)) return {why:'no-sink'};                                     /* πρώτα ο έλεγχος, μετά η διαίρεση */
+    var t=null; try{ t=K.sinkTime(kind,1); }catch(e){ return {why:'no-table'}; } if(!pos(t)) return {why:'no-sink'};                                     /* πρώτα ο έλεγχος, μετά η διαίρεση */
     var s=1/t; return s<c.sinkMinMs?{why:'no-sink'}:{ms:s}; }
   function rigKey(rig){ if(!rig||typeof rig!=='object') return null; if(rig.id!=null&&rig.id!=='') return 'id:'+rig.id;
     return typeof rig.kind==='string'&&pos(rig.w)?rig.kind+'|'+r1(rig.w):null; }
@@ -104,20 +104,20 @@ function make(opt){ opt=opt||{}; var c={}, k;
         else { u.run.sec+=gap/1000; u.run.last=g.t; }
         if(ll(p)) u.run.pos={lat:p.lat,lon:p.lon};   /* η τελευταία γνωστή θέση του διαστήματος: ένας χτύπος χωρίς θέση δεν αχρηστεύει τη μέτρηση */
         if(u.run.sec>=c.weakStableSec) u.meas={kn:g.kn,dir:g.dir,dirErr:G.num(g.dirErr)?g.dirErr:0,t:g.t,sec:Math.round(u.run.sec),pos:u.run.pos||null};   /* η νεότερη μέτρηση κερδίζει: αν ο εκτιμητής ξανάρχισε, το ντριφτ άλλαξε */
-        S.dis={since:null,last:null,latched:false}; }   /* το νέο «σταθερό» λύνει το μάνδαλο της διαφωνίας */
+        S.dis.since=null; S.dis.last=null; if(u.run.sec>=c.weakStableSec) S.dis.latched=false; }   /* το μάνδαλο της διαφωνίας λύνεται μόνο όταν το νέο «σταθερό» γίνει μέτρηση (αλλιώς ένα σύντομο «σταθερό» θα άφηνε το απορριμμένο ντριφτ να ξαναχρησιμοποιηθεί) */
       else u.run=null;
       u.lastT=g.t; return {ok:true,why:[],seq:u.seq,stableSec:u.run?Math.round(u.run.sec):0}; }
-    /* «Νέο ντριφτ». o (προαιρετικά): {target:{lat, lon}, sinkSec} → κλειδώνει την αφετηρία του περάσματος από τις ΚΛΕΙΣΤΕΣ μετρήσεις (εκείνη τη
+    /* «Νέο ντριφτ». o (προαιρετικά): {target:{lat, lon}, sinkSec, sinkHiSec?} → κλειδώνει την αφετηρία του περάσματος από τις ΚΛΕΙΣΤΕΣ μετρήσεις (εκείνη τη
        στιγμή ο εκτιμητής μόλις ξανάρχισε, ζωντανό ντριφτ δεν υπάρχει). g, p: get(now) και θέση τώρα. Γυρίζει {ok, why, lock}· το ντριφτ αλλάζει
        αριθμό ακόμη κι όταν δεν κλειδώνεται αφετηρία (χωρίς στόχο, χωρίς χρόνο, χωρίς μέτρηση: «θέλει ντριφτ»). */
     function next(o,g,p){ var keep=copy(S), was=S.dis.latched; keep.prev=null; close(); S.seq++; S.dis={since:null,last:null,latched:was}; S.lock=null; S.prev=keep;   /* το μάνδαλο ΔΕΝ λύνεται εδώ: μόνο με νέο «σταθερό» */
       if(!o||!ll(o.target)) return {ok:false,why:['no-target'],lock:null};
       if(!now(g)) return {ok:false,why:[g&&g.state==='none'?'nofix':'no-now'],lock:null};
-      var d=pick(g,p,true), st=start({drift:d,sinkSec:o.sinkSec}), a=st.ok?G.dest(o.target.lat,o.target.lon,st.brg,st.m):null;
+      var d=pick(g,p,true), st=start({drift:d,sinkSec:o.sinkSec,sinkHiSec:o.sinkHiSec}), a=st.ok?G.dest(o.target.lat,o.target.lon,st.brg,st.m):null;
       S.lock={t:g.t,seq:S.seq,target:{lat:o.target.lat,lon:o.target.lon},from:a?{lat:a.lat,lon:a.lon}:null,start:st,drift:d};
       return {ok:st.ok,why:st.why.slice(),lock:copy(S.lock)}; }
     /* αναίρεση του τελευταίου «Νέο ντριφτ» (ένα βήμα): γυρίζουν πίσω μετρήσεις, μάνδαλο και κλείδωμα */
-    function undo(){ if(!S.prev) return false; S=S.prev; S.prev=null; return true; }
+    function undo(){ if(!S.prev) return false; S=S.prev; S.prev=null; S.dis.since=null; S.dis.last=null; return true; }   /* ο μετρητής 15 s ξαναρχίζει· το μάνδαλο γυρίζει όπως ήταν */
     function cands(g,p,closedOnly){ var out=[], i, e;
       function add(seq,mode,m){ if(!m||mode!==g.mode) return; var age=(g.t-m.t)/60000; if(!(age>=0&&age<=c.prevMaxMin)) return;   /* αρνητική ηλικία = άλμα ρολογιού */
         if(!ll(p)||!m.pos||G.dist(p.lat,p.lon,m.pos.lat,m.pos.lon)>c.prevMaxM) return;                                             /* χωρίς θέση δεν αποδεικνύεται ότι είσαι κοντά */
@@ -156,9 +156,9 @@ function make(opt){ opt=opt||{}; var c={}, k;
       if(g.motor||!FREE[g.mode]) return no('mode');
       if(!ll(p)) return no('no-pos'); if(g.state!=='stable'||!G.num(g.kn)||!G.num(g.dir)||!(g.kn>0)) return no('need-drift');
       var q=G.plane(p.lat,p.lon).toXY(S.lock.target.lat,S.lock.target.lon), off=G.offLine(0,0,g.dir,q.x,q.y);   /* ο στόχος ως προς τη γραμμή του ντριφτ από τη βάρκα */
-      var u=S.cur, sec=u&&u.run&&u.run.last===g.t?u.run.sec:0, e=Math.min(90,c.sideErrK*(G.num(g.dirErr)?g.dirErr:0));
-      /* errM: το missM έχει σφάλμα όσο και το ίδιο το μέγεθος (p90 12–14 m για αληθινά 15 m, 19–26 m στο πρώτο «σταθερό»)· early = το «σταθερό» είναι
-         ακόμη νεότερο από goodStableSec, η οθόνη δεν το δείχνει ως βέβαιο */
+      var u=S.cur, sec=u&&u.run&&u.run.last===g.t?u.run.sec:0, e=Math.min(90,c.sideErrK*(G.num(g.dirErr)&&g.dirErr>0?g.dirErr:0));
+      /* errM: το missM έχει σφάλμα όσο και το ίδιο το μέγεθος (p90 12–14 m για αληθινά 15 m, 19–26 m στο πρώτο «σταθερό»)· το errM το καλύπτει στο
+         ~80–94 % με καλό GPS και 62–82 % με κακό, ΟΧΙ 95 %. early = το «σταθερό» είναι ακόμη νεότερο από goodStableSec: η οθόνη δεν το δείχνει ως βέβαιο */
       return {ok:true,why:[],missM:Math.round(Math.abs(off.cross)),errM:Math.round(Math.abs(off.along)*Math.sin(e*D2R)+c.passAccM),side:off.cross>=0?'right':'left',alongM:Math.round(off.along),
         etaSec:off.along>0?Math.round(off.along/G.ms(g.kn)):0,passed:off.along<0,early:sec<c.goodStableSec,calcV:CFG.calcV}; }
     function dump(){ return copy(S); }
@@ -178,9 +178,10 @@ function make(opt){ opt=opt||{}; var c={}, k;
   /* o: {drift: αποτέλεσμα του pickDrift, sinkSec, sinkHiSec? (το πάνω άκρο του χρόνου βύθισης)}. Με trust 'confirmed' αναμονή waitConfSec· αλλιώς
      μακριά αναμονή, ώστε ο εκτιμητής να ξαναγίνει «σταθερός» ΠΡΙΝ από τον στόχο.
      confirm = θα ξαναελεγχθεί το ντριφτ μέσα στο πέρασμα;  'done' ήδη επιβεβαιωμένο (ΔΕΝ ξαναελέγχεται πριν από τον στόχο) · 'likely' χωρά όλη η
-     αναμονή (το «σταθερό» έρχεται μέσα της στο ~80–93 %) · 'maybe' · 'none' (η αναμονή που μένει είναι κάτω από recheckMinSec ή από maybeK × αναμονή).
+     αναμονή (το «σταθερό» έρχεται πριν από τη ρίψη στο 85–100 % με καλό GPS, 70–80 % με κακό) · 'maybe' (μένει λιγότερη, αλλά τουλάχιστον recheckMinSec: 27–74 %) · 'none' (κάτω από recheckMinSec: 0–17 %).
+     Μετρά ως τη στιγμή της ΡΙΨΗΣ, όχι ως τον στόχο: στα 0,3 kn το «σταθερό» έρχεται πριν από τη ρίψη στο ~30 %, πριν από τον στόχο στο 56–79 %.
      warn: 'no-bottom' δεν πατώνεις πριν από τον στόχο (shortfallM) · 'bottom-tight' πατώνεις μόνο αν η βύθιση δεν αργήσει · 'capped-max' το όριο
-     των 150 m έκοψε την αναμονή · 'maybe-no-recheck' / 'no-recheck' ίσως / δεν θα ξαναελεγχθεί το ντριφτ πριν από τον στόχο. */
+     των 150 m έκοψε την αναμονή · 'maybe-no-recheck' / 'no-recheck' ίσως / δεν θα ξαναελεγχθεί το ντριφτ πριν από τη ΡΙΨΗ. */
   function start(o){ o=o||{}; var d=o.drift, inp={kn:d&&d.ok?d.kn:null,dir:d&&d.ok?d.dir:null,dirErr:d&&d.ok?d.dirErr:null,src:d&&d.ok?d.src:null,trust:d&&d.ok?d.trust:null,sinkSec:G.num(o.sinkSec)?o.sinkSec:null};
     if(!d||!d.ok) return noStart(d&&d.why&&d.why[0]||'need-drift',inp);
     if(!pos(o.sinkSec)||!G.num(d.kn)||!G.num(d.dir)) return noStart('bad-input',inp);
@@ -195,16 +196,16 @@ function make(opt){ opt=opt||{}; var c={}, k;
     else if(pos(o.sinkHiSec)&&v*(o.sinkHiSec+c.startPadSec)+c.startPadM>m+1e-9) warn.push('bottom-tight');
     if(lim==='max'&&req>m+1e-9) warn.push('capped-max');
     if(conf) cf='done'; else if(left+1e-9>=T) cf='likely';
-    else if(left>=c.recheckMinSec&&left>=c.maybeK*T){ cf='maybe'; warn.push('maybe-no-recheck'); }   /* κάτω από recheckMinSec ο εκτιμητής δεν προλαβαίνει ποτέ (30 s ηρεμία + παράθυρο 90 s) */
+    else if(left>=c.recheckMinSec){ cf='maybe'; warn.push('maybe-no-recheck'); }   /* κάτω από recheckMinSec ο εκτιμητής δεν προλαβαίνει ποτέ (30 s ηρεμία + παράθυρο 90 s) */
     else { cf='none'; warn.push('no-recheck'); }
-    var e=Math.min(90,c.sideErrK*(G.num(d.dirErr)?d.dirErr:0));
+    var e=Math.min(90,c.sideErrK*(G.num(d.dirErr)&&d.dirErr>0?d.dirErr:0));
     return {ok:true,why:[],m:r1(m),requiredM:r1(req),limited:lim,shortfallM:r1(short),waitSec:Math.round(T),waitLeftSec:Math.round(left),confirm:cf,
       toTargetSec:Math.round((m-c.startPadM)/v),brg:G.norm360(d.dir+180),sideM:Math.round(m*Math.sin(e*D2R)),   /* πλάγια αβεβαιότητα: περίπου 85–95 % των περιπτώσεων, ΟΧΙ 95 % */
       ageMin:G.num(d.ageMin)?d.ageMin:0,label:conf?d.src:(d.n<=1?'first-est':'unconfirmed'),warn:warn,calcV:CFG.calcV,in:inp}; }
 
   /* ---------- 7. «ρίξε τώρα» ---------- */
   /* o: {rig, depthM, meas, drift?}. Γυρίζει ΜΟΝΟ χρόνο βύθισης. Το πεδίο leadM υπάρχει μόνο με leadOn και ζωντανό «σταθερό» ντριφτ, πάντα unverified. */
-  function dropNow(o){ o=o||{}; var s=sink(o), out={ok:s.ok,why:s.why.slice(),sinkSec:s.sec,lo:s.lo,hi:s.hi,src:s.src,calcV:CFG.calcV};
+  function dropNow(o){ o=o||{}; var s=sink(o), out={ok:s.ok,why:s.why.slice(),sinkSec:s.sec,lo:s.lo,hi:s.hi,src:s.src,n:s.n,kindOnly:s.kindOnly,calcV:CFG.calcV};   /* kindOnly: «ανά είδος, μέτρησε τη δική σου» */
     if(c.leadOn&&s.ok&&o.drift&&o.drift.ok&&o.drift.src==='live'&&G.num(o.drift.kn)){ out.leadM=Math.round(G.ms(o.drift.kn)*s.sec); out.unverified=true; }
     return out; }
   var cc={}; for(k in c) cc[k]=c[k];

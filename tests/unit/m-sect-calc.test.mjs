@@ -42,7 +42,7 @@ test('βύθιση: άγνωστο είδος, το γενικό «other», εί
   const why = (rig, K2 = C) => { const s = K2.sink({ rig, depthM: 60 }); assert.equal(s.ok, false); assert.equal(s.sec, null); assert.equal(s.lo, null); assert.equal(s.hi, null); return s.why[0]; };
   assert.equal(why({ kind: 'sabiki', w: 40 }), 'unknown-kind'); assert.equal(why({ kind: 'other', w: 40 }), 'unknown-kind'); assert.equal(why({ kind: 'constructor', w: 40 }), 'unknown-kind'); assert.equal(why({ kind: 7, w: 40 }), 'unknown-kind');
   assert.equal(why({ kind: 'popper', w: 40 }), 'no-sink'); assert.equal(why({ kind: 'jerk', w: 20 }), 'no-sink', '0,1 m/s θα έδινε 600 s στα 60 m');
-  assert.equal(why({ kind: 'slow', w: 150 }, K.make({})), 'no-table');
+  assert.equal(why({ kind: 'slow', w: 150 }, K.make({})), 'no-table'); assert.equal(why({ kind: 'slow', w: 150 }, K.make({ cast: { KIND: { slow: 1 }, sinkTime: () => { throw new Error('x'); } } })), 'no-table');
   for (const z of [0, -5, NaN, Infinity, null, '60']) assert.equal(C.sink({ rig: { kind: 'slow', w: 150 }, depthM: z }).why[0], 'bad-input', String(z));
   assert.equal(C.sink({ depthM: 60 }).why[0], 'bad-input'); assert.equal(C.sink().why[0], 'bad-input');
 });
@@ -131,7 +131,9 @@ test('το ζωντανό επιβεβαιώνει παλιά μέτρηση μ�
   const L = C.driftLog(); let t = feed(L, 0, 130); L.next(null, g(t), HOME); t = feed(L, t + MIN, 100, { dir: 140 });
   assert.equal(C.pickDrift(L, g(t, { dir: 140 }), HOME).trust, 'single'); t = feed(L, t + 1000, 25, { dir: 140 }); const d = C.pickDrift(L, g(t, { dir: 140 }), HOME); assert.deepEqual([d.src, d.trust, d.dirErr], ['live', 'confirmed', 6]);
   { const O = C.driftLog(); let u = feed(O, 0, 130); O.next(null, g(u), HOME); u = feed(O, u + 25 * MIN, 130); assert.equal(C.pickDrift(O, g(u), HOME).trust, 'confirmed', 'η νεότερη είναι το ζωντανό· η παλιά ως 40 λεπτά');
-    assert.equal(C.pickDrift(O, g(u + 10 * MIN), HOME).trust, 'single', 'pick χωρίς note για αυτόν τον χτύπο: το ζωντανό δεν μετρά ως ώριμο'); }
+    assert.equal(C.pickDrift(O, g(u + 10 * MIN), HOME).trust, 'single', 'pick χωρίς note για αυτόν τον χτύπο: το ζωντανό δεν μετρά ως ώριμο');
+    const lk = O.next({ target: HOME, sinkSec: 150, sinkHiSec: 175 }, est(u + 1000, { raw: null, state: 'settling' }), HOME).lock; assert.equal(lk.drift.trust, 'confirmed'); const l2 = lk; l2.target.lat = 0; assert.equal(O.lock().target.lat, HOME.lat, 'το κλείδωμα που γυρίζει είναι αντίγραφο'); }
+  { const O = C.driftLog(); let u = feed(O, 0, 130, { kn: 1.6 }); const lk = O.next({ target: HOME, sinkSec: 150, sinkHiSec: 175 }, est(u + 1000, { raw: null, state: 'settling' }), HOME).lock; assert.ok(lk.start.warn.includes('bottom-tight'), 'το πάνω άκρο της βύθισης φτάνει και στην κλειδωμένη αφετηρία: ' + lk.start.warn); }
   const M = C.driftLog(); t = feed(M, 0, 130); const s0 = M.seq(); t = feed(M, t + 1000, 130, { mode: 'drogue' }); assert.equal(M.seq(), s0 + 1); assert.equal(M.list().length, 1); assert.equal(M.list()[0].mode, 'free');
   M.note(g(t + 1000, { mode: 'drogue', motor: true, state: 'estimating', kn: null, dir: null }), HOME); assert.equal(M.seq(), s0 + 2); assert.equal(M.list().length, 2);
 });
@@ -144,13 +146,17 @@ test('διαφωνία: το ζωντανό πρόχειρο ντριφτ απο
   assert.equal(run({ kn: 0.8, dir: 225, dirErr: 10 }, 20, { distM: 10 })[0].ok, true, 'πρόχειρο ντριφτ κάτω από την πύλη του βέλους δεν απορρίπτει'); assert.equal(run({ kn: 0.8, dir: 225, dirErr: 10 }, 20, { why: ['noise'] })[0].ok, true);
   assert.equal(C.pickDrift(L, est(t + 1000, { raw: { kn: 0.8, dir: 135, dirErr: 5 } }), HOME).why[0], 'prev-disagree', 'το μάνδαλο κρατά ακόμη κι αν ξανασυμφωνήσουν');
   const L2 = C.driftLog(L.dump()); assert.equal(C.pickDrift(L2, est(t + 2000, { raw: null }), HOME).why[0], 'prev-disagree', 'το μάνδαλο επιβιώνει από dump → load');
-  L.note(g(t + 3000), HOME); assert.equal(C.pickDrift(L, g(t + 3000), HOME).src, 'live'); assert.equal(C.pickDrift(L, est(t + 4000, { raw: null }), HOME).ok, true, 'το «σταθερό» λύνει το μάνδαλο');
+  let u = feed(L, t + 3000, 50, { dir: 225 }); assert.equal(C.pickDrift(L, g(u, { dir: 225 }), HOME).src, 'live'); assert.equal(L.next({ target: HOME, sinkSec: 60 }, est(u + 1000, { raw: null, state: 'settling' }), HOME).why[0], 'prev-disagree', '50 s «σταθερό» δεν λύνουν το μάνδαλο: το απορριμμένο ντριφτ δεν ξαναχρησιμοποιείται'); assert.equal(L.undo(), true);
+  u = feed(L, u + 1000, 15, { dir: 225 }); const nx2 = L.next({ target: HOME, sinkSec: 60 }, est(u + 1000, { raw: null, state: 'settling' }), HOME); assert.deepEqual([nx2.ok, nx2.lock.drift.dir, nx2.lock.start.brg], [true, 225, 45], 'όταν το νέο «σταθερό» γίνει μέτρηση (60 s), το μάνδαλο λύνεται και ισχύει η ΝΕΑ μέτρηση');
   { const [M, t0] = mk(), bad = { kn: 0.8, dir: 225, dirErr: 5 }; C.pickDrift(M, est(t0, { raw: bad }), HOME); assert.equal(C.pickDrift(M, est(t0 + 15000, { raw: bad }), HOME).ok, true, 'δύο χτύποι με κενό 15 s δεν είναι «συνεχώς»');
     C.pickDrift(M, est(t0 + 16000, { raw: bad }), HOME); for (let s = 17; s <= 60; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: null }), HOME); assert.equal(C.pickDrift(M, est(t0 + 61000, { raw: bad }), HOME).ok, true, 'το πρόχειρο ντριφτ χάθηκε ενδιάμεσα: ο μετρητής ξαναρχίζει'); }
   { const [M, t0] = mk(), bad = { kn: 0.8, dir: 225, dirErr: 5 }; for (let s = 0; s <= 20; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: bad }), HOME); const nx = M.next({ target: HOME, sinkSec: 60 }, est(t0 + 21000, { raw: null, state: 'settling' }), HOME);
     assert.deepEqual([nx.ok, nx.why[0], nx.lock.from], [false, 'prev-disagree', null], '«Νέο ντριφτ» πάνω σε απορριμμένο προηγούμενο: καμία αφετηρία από αυτό'); assert.equal(C.pickDrift(M, est(t0 + 22000, { raw: null }), HOME).why[0], 'prev-disagree'); }
   { const [M, t0] = mk(), bad = { kn: 0.8, dir: 225, dirErr: 5 }; for (let s = 0; s <= 10; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: bad }), HOME); M.next(null, est(t0 + 11000), HOME); const M2 = C.driftLog(JSON.stringify(M.dump())); assert.equal(M2.undo(), true);
     assert.equal(M2.dump().dis.since, null, 'ο μετρητής 15 s δεν επιβιώνει από load, ούτε μέσα από την αναίρεση'); assert.equal(C.pickDrift(M2, est(t0 + 10 * MIN, { raw: bad }), HOME).ok, true); }
+  { const [M, t0] = mk(), bad = { kn: 0.8, dir: 225, dirErr: 5 }; for (let s = 0; s <= 10; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: bad }), HOME); C.pickDrift(M, est(t0 + 11000, { raw: bad, distM: 5 }), HOME); let x; for (let s = 12; s <= 20; s++) x = C.pickDrift(M, est(t0 + s * 1000, { raw: bad }), HOME); assert.equal(x.ok, true, 'ένας χτύπος κάτω από την πύλη μηδενίζει τον μετρητή');
+    M.next(null, est(t0 + 21000), HOME); for (let s = 22; s <= 24; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: null }), HOME); assert.equal(M.undo(), true); assert.equal(C.pickDrift(M, est(t0 + 25000, { raw: bad }), HOME).ok, true, 'η αναίρεση δεν ξαναφέρνει τον μετρητή'); }
+  { const [M, t0] = mk(), bad = { kn: 0.8, dir: 225, dirErr: 5 }; M.note(est(t0), HOME); for (let s = 0; s <= 10; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: bad }), HOME); M.note(est(t0 - 60000), HOME); assert.equal(M.dump().dis.since, null, 'το ρολόι πήγε πίσω: ο μετρητής μηδενίζεται'); }
   { const [M, t0] = mk(); for (let s = 0; s <= 10; s++) C.pickDrift(M, est(t0 + s * 1000, { raw: { kn: 0.8, dir: 225, dirErr: 5 } }), HOME); C.pickDrift(M, est(t0 + 11000, { raw: { kn: 0.8, dir: 135, dirErr: 5 } }), HOME);
     let x; for (let s = 12; s <= 22; s++) x = C.pickDrift(M, est(t0 + s * 1000, { raw: { kn: 0.8, dir: 225, dirErr: 5 } }), HOME); assert.equal(x.ok, true, 'ο μετρητής ξαναρχίζει όταν συμφωνήσουν ενδιάμεσα'); }
 });
@@ -180,15 +186,15 @@ test('αφετηρία χωρίς επιβεβαίωση: αναμονή 30 + ma
   assert.deepEqual([s.confirm, s.warn, s.label, s.brg, s.shortfallM], ['likely', [], 'first-est', 315, 0]); assert.equal(s.toTargetSec, Math.round(T + 87)); assert.equal(s.waitLeftSec, Math.round(T));
   assert.equal(s.sideM, Math.round(s.m * Math.sin(12 * Math.PI / 180)), 'πλάγια: μήκος × ημ(2 × αβεβαιότητα)'); assert.equal(C.start({ drift: dr({ dirErr: 80 }), sinkSec: 67 }).sideM, Math.round(s.m), 'η γωνία κόβεται στις 90° πριν από το ημίτονο');
   assert.equal(C.start({ drift: dr({ n: 2 }), sinkSec: 67 }).label, 'unconfirmed', 'δύο μετρήσεις που δεν συμφωνούν: μακριά αφετηρία, άλλη ετικέτα');
-  assert.equal(C.start({ drift: dr({ dir: 350 }), sinkSec: 67 }).brg, 170);
+  assert.equal(C.start({ drift: dr({ dir: 350 }), sinkSec: 67 }).brg, 170); assert.equal(C.start({ drift: dr({ dirErr: -40 }), sinkSec: 67 }).sideM, 0);
 });
 test('αφετηρία επιβεβαιωμένη: αναμονή 25 s, ετικέτα από την πηγή· ελάχιστο 25 m', () => {
   const s = C.start({ drift: dr({ trust: 'confirmed', src: 'prev', n: 2 }), sinkSec: 67 }); assert.equal(s.waitSec, 25); near(s.m, G.ms(0.8) * 112 + 10, 0.06); assert.deepEqual([s.confirm, s.label, s.warn], ['done', 'prev', []]);
   const lo = C.start({ drift: dr({ trust: 'confirmed', kn: 0.3 }), sinkSec: 30 }); near(lo.requiredM, 21.6, 0.06); assert.deepEqual([lo.m, lo.limited, lo.label], [25, 'min', 'live']);
 });
-test('χωρίς επιβεβαίωση το πολύ 5 λεπτά ως τον στόχο: 0,3 kn «δεν θα ξαναελεγχθεί», 0,5 kn «ίσως»· κάτω από 130 s αναμονής ποτέ «ίσως»', () => {
+test('χωρίς επιβεβαίωση το πολύ 5 λεπτά ως τον στόχο: 0,3 και 0,5 kn «ίσως θα ξαναελεγχθεί»· κάτω από 130 s αναμονής ποτέ «ίσως»', () => {
   let s = C.start({ drift: dr({ kn: 0.3 }), sinkSec: 67 }); near(s.requiredM, G.ms(0.3) * (419.2 + 87) + 10, 0.2); assert.equal(s.limited, 'time'); near(s.m, G.ms(0.3) * 300 + 10, 0.06); assert.equal(s.toTargetSec, 300);
-  assert.deepEqual([s.confirm, s.warn, s.waitLeftSec], ['none', ['no-recheck'], 213]);
+  assert.deepEqual([s.confirm, s.warn, s.waitLeftSec], ['maybe', ['maybe-no-recheck'], 213]);
   s = C.start({ drift: dr({ kn: 0.5 }), sinkSec: 60 }); assert.deepEqual([s.limited, s.confirm, s.warn, s.waitLeftSec, s.waitSec], ['time', 'maybe', ['maybe-no-recheck'], 220, 263]);
   assert.equal(C.start({ drift: dr({ kn: 0.3, trust: 'confirmed' }), sinkSec: 400 }).limited, null, 'το όριο χρόνου δεν αφορά το επιβεβαιωμένο');
 });
@@ -219,7 +225,7 @@ test('κλείδωμα: το «Νέο ντριφτ» παγώνει την αφ�
 
 /* ---------- «ρίξε τώρα» ---------- */
 test('«ρίξε τώρα»: μόνο χρόνος βύθισης με εύρος και πηγή· καμία προπορεία σε μέτρα όσο ο διακόπτης είναι κλειστός', () => {
-  const o = C.dropNow({ rig: { kind: 'slow', w: 150 }, depthM: 60, drift: dr() }); assert.deepEqual(Object.keys(o).sort(), ['calcV', 'hi', 'lo', 'ok', 'sinkSec', 'src', 'why']); assert.ok(!('leadM' in o)); near(o.sinkSec, 66.7);
+  const o = C.dropNow({ rig: { kind: 'slow', w: 150 }, depthM: 60, drift: dr() }); assert.deepEqual(Object.keys(o).sort(), ['calcV', 'hi', 'kindOnly', 'lo', 'n', 'ok', 'sinkSec', 'src', 'why']); assert.ok(!('leadM' in o)); near(o.sinkSec, 66.7); assert.equal(o.kindOnly, true, 'η οθόνη μπορεί να πει «ανά είδος, μέτρησε τη δική σου»');
   const bad = C.dropNow({ rig: { kind: 'popper', w: 30 }, depthM: 60 }); assert.deepEqual([bad.ok, bad.why[0], bad.sinkSec], [false, 'no-sink', null]);
   const K1 = K.make({ cast, leadOn: 1 }), on = K1.dropNow({ rig: { kind: 'slow', w: 150 }, depthM: 60, drift: dr() }); assert.equal(on.leadM, Math.round(G.ms(0.8) * 66.7)); assert.equal(on.unverified, true);
   assert.ok(!('leadM' in K1.dropNow({ rig: { kind: 'slow', w: 150 }, depthM: 60, drift: dr({ src: 'prev' }) })), 'ποτέ με ντριφτ από προηγούμενο πέρασμα'); assert.ok(!('leadM' in K1.dropNow({ rig: { kind: 'slow', w: 150 }, depthM: 60 })));
@@ -249,14 +255,14 @@ test('αισθητήρια: η μία εγγραφή (δύο κανάλια) ε�
   assert.equal(S.LIST.length, 2); for (const r of S.LIST) { assert.deepEqual(S.valid(r), [], r.id); assert.ok(/^https:\/\/www\.airmar\.com\//.test(r.src)); assert.equal(r.checked, '2026-12-24'); assert.equal(r.db, 'unknown'); }
   assert.deepEqual([LOW.khz, LOW.fa, HW.khz, HW.fa], [[42, 65], [25, 16], [150, 250], [25, 25]]);
   const bad = (o, e) => assert.ok(S.valid({ ...HW, ...o }).includes(e), e);
-  bad({ src: undefined }, 'src'); bad({ src: 'http://airmar.com/x' }, 'src'); bad({ src: 'δεν θυμάμαι' }, 'src'); bad({ checked: '' }, 'checked'); bad({ checked: '24/12/2026' }, 'checked'); bad({ checked: '2026-02-31' }, 'checked'); bad({ checked: '2026-13-01' }, 'checked'); assert.equal(S.valid({ ...HW, checked: '2028-02-29' }).length, 0);
+  bad({ src: undefined }, 'src'); bad({ src: 'http://airmar.com/x' }, 'src'); bad({ src: 'δεν θυμάμαι' }, 'src'); bad({ checked: '' }, 'checked'); bad({ checked: '24/12/2026' }, 'checked'); bad({ checked: '2026-02-31' }, 'checked'); bad({ checked: '2027-02-29' }, 'checked'); bad({ checked: '2100-02-29' }, 'checked'); bad({ checked: '2026-13-01' }, 'checked'); assert.equal(S.valid({ ...HW, checked: '2028-02-29' }).length, 0);
   assert.ok(Object.isFrozen(S.LIST) && Object.isFrozen(LOW) && Object.isFrozen(LOW.alias) && LOW.alias !== HW.alias);
   bad({ db: -6 }, 'db'); bad({ beam: 'tube' }, 'beam'); bad({ fa: [25] }, 'fa'); bad({ ps: [25, 200] }, 'ps'); bad({ ps: [20, 20] }, 'cone'); bad({ khz: [250, 150] }, 'khz'); bad({ id: 'Bad Id' }, 'id'); bad({ alias: [''] }, 'alias'); bad({ beam: 'fan' }, 'draw'); bad({ ch: '' }, 'ch');
   assert.deepEqual(S.valid(null), ['rec']); assert.equal(S.valid({ ...HW, db: -3 }).length, 0); assert.equal(S.valid({ ...HW, db: '-10' }).length, 0);
 });
 test('αισθητήρια: αναζήτηση με ό,τι γράφει ο χρήστης, κανάλια με το φαρδύτερο πρώτο, ρύθμιση χρήστη', () => {
   for (const q of ['275', 'tm275lhw', 'TM275LH-W', 'TM275 LHW', 'airmar', 'Airmar 275', 'tm275c-lhw']) assert.equal(S.find(q).length, 2, q); for (const q of ['', '2', 'garmin', 'airmar gt54']) assert.equal(S.find(q).length, 0, q);
-  assert.deepEqual(S.channels(LOW).map((r) => r.ch), ['High Wide', 'Low'], 'ίδια μέγιστη γωνία: πρώτο το κανάλι που την κρατά σε όλη τη ζώνη (ψηλότερη συχνότητα)'); assert.equal(S.byId('x'), null);
+  assert.deepEqual(S.channels(LOW).map((r) => r.ch), ['High Wide', 'Low'], 'ίδια μέγιστη γωνία: πρώτο το κανάλι που την κρατά σε όλη τη ζώνη (ψηλότερη συχνότητα)'); assert.equal(S.byId('x'), null); assert.deepEqual(S.channels(null), []);
   const d = S.defaults(); assert.deepEqual(d, { sensor: null, angleDeg: null, pos: 'stern', anchorOn: true, driftOn: false }); assert.deepEqual(S.validSetting(d), []);
   assert.deepEqual(S.validSetting({ ...d, sensor: HW.id }), []); assert.deepEqual(S.validSetting({ ...d, angleDeg: 20 }), []); assert.deepEqual(S.validSetting({ ...d, sensor: HW.id, angleDeg: 20 }), ['both']);
   assert.deepEqual(S.validSetting({ ...d, sensor: 'nope', pos: 'roof', anchorOn: 1 }), ['sensor', 'pos', 'anchorOn']); assert.deepEqual(S.validSetting({ ...d, angleDeg: 150 }), ['angleDeg']);
