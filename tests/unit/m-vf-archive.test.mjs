@@ -28,7 +28,7 @@ def item(pid, raw, prov=False, model=None, **kw):
     g=S.gz(raw); d={'pid':pid,'kind':pid.split('/')[0],'sha256':S.sha(raw),'gz_sha256':S.sha(g),'rows':S.count_csv(raw),'bytes':len(raw),'gz_bytes':len(g),'hdr':'h','provisional':prov}
     if model: d['model']=model
     d.update(kw); d['key']=S.part_key(pid,d['sha256'],model); return d,g
-def mk(parts, sec=0, scope='recent'):
+def mk(parts, sec=0, scope='full'):
     """parts: [(pid, raw, provisional, model)] → (plan, read_file)"""
     files={'schema.json':S.canon(S.SCHEMA_DOC)}; items=[]
     for i,p in enumerate(parts):
@@ -51,7 +51,7 @@ const RB = fs.readFileSync(path.join(ROOT, 'sql/2026-12-24-vf-reader-rollback.sq
 
 test('το script φορτώνει χωρίς boto3 / psycopg· κάδος, σχήμα και οι 6 πίνακες είναι αυτοί του brief', () => {
   assert.deepEqual(py(`J([S.BUCKET,S.SCHEMA,list(S.TABLES),S.RECENT_DAYS,S.FC_SETTLE_H,S.OBS_SETTLE_H])`),
-    ['alkyon-vf-archive', 'alkyon-vf-archive/1', ['vf_fc', 'vf_models', 'vf_obs', 'vf_points', 'vf_runs', 'vf_stations'], 30, 24, 48]);
+    ['alkyon-vf-archive', 'alkyon-vf-archive/1', ['vf_fc', 'vf_models', 'vf_obs', 'vf_points', 'vf_runs', 'vf_stations'], 7, 24, 48]);
   assert.doesNotMatch(SRC, /^import (boto3|botocore|psycopg)/m);
   assert.doesNotMatch(SRC, /psycopg/);
 });
@@ -83,19 +83,19 @@ J({'begin':[i for i,x in enumerate(L) if x.startswith('begin')],'commit':[i for 
 });
 
 test('έλεγχος δικαιωμάτων: ό,τι περισσεύει σταματά την ανάγνωση (εγγραφή, άλλος πίνακας, security definer, ιδιότητες, λιγότεροι από 6)', () => {
-  const r = py(`ok={'flags':'0','memberships':'0','writable':'0','extra_read':'0','vf_read':'6','other_read':'2','secdef_exec':'0','can_create':'0'}
+  const r = py(`ok={'flags':'0','memberships':'0','writable':'0','extra_read':'0','vf_read':'6','other_read':'2','other_secdef':'1','secdef_exec':'0','can_create':'0'}
 J([S.check_priv(ok)]+[bool(E(lambda k=k,v=v: S.check_priv(dict(ok,**{k:v})))) for k,v in [('flags','1'),('memberships','1'),('writable','1'),('extra_read','1'),('secdef_exec','1'),('can_create','1'),('vf_read','5'),('vf_read','x')]]+[bool(E(lambda: S.check_priv({})))])`);
-  assert.deepEqual(r, [2, true, true, true, true, true, true, true, true, true]);
+  assert.deepEqual(r, [3, true, true, true, true, true, true, true, true, true]);
 });
 
-test('ονόματα στον κάδο: βγαίνουν μόνο από το κομμάτι και το αποτύπωμα· το Τμήμα Μετεωρολογίας σε δικό του φάκελο· @ δεν μπαίνει σε κλειδί', () => {
+test('ονόματα στον κάδο: βγαίνουν μόνο από το κομμάτι και το αποτύπωμα (όχι από το όνομα του μοντέλου)· το Τμήμα Μετεωρολογίας σε δικό του φάκελο· το μητρώο από τη θέση του', () => {
   const r = py(`h='ab'*32
 J([S.part_key('fc/2026-12-21/m012',h,'gfs@grid'),S.part_key('runs/2026-12-21',h),S.part_key('obs/2026-12-21/DoM',h),S.part_key('obs/2026-12-21/METAR',h),S.part_key('obs/2026-12-21/New_Src',h),
-   S.part_key('ref/vf_points',h),S.part_key('ref/schema',h,ext='json'),S.manifest_key('20261224T020000Z-55-1'),S.part_id('fc','2026-12-21',12),S.part_id('obs','2026-12-21',src='DoM'),
-   bool(E(lambda: S.part_key('fc/2026-12-21/m012','xyz'))),bool(E(lambda: S.part_key('../etc',h))),bool(E(lambda: S.part_key('obs/2026-12-21/a b',h))),bool(E(lambda: S.manifest_key('x')))])`);
+   S.part_key('ref/vf_points',h),S.part_key('ref/schema',h,ext='json'),S.manifest_key(7),S.part_key('fc/2026-12-21/m1000',h),S.part_id('fc','2026-12-21',12),S.part_id('obs','2026-12-21',src='DoM'),
+   bool(E(lambda: S.part_key('fc/2026-12-21/m012','xyz'))),bool(E(lambda: S.part_key('../etc',h))),bool(E(lambda: S.part_key('obs/2026-12-21/a b',h))),bool(E(lambda: S.manifest_key('x'))),bool(E(lambda: S.manifest_key(0)))])`);
   const h = 'ab'.repeat(32);
-  assert.deepEqual(r, [`v1/fc/2026/12/21/m012-gfs-grid.${h}.csv.gz`, `v1/runs/2026/12/21/runs.${h}.csv.gz`, `v1/obs-tm/2026/12/21/obs.${h}.csv.gz`, `v1/obs-metar/2026/12/21/obs.${h}.csv.gz`,
-    `v1/obs-new-src/2026/12/21/obs.${h}.csv.gz`, `v1/ref/vf_points.${h}.csv.gz`, `v1/ref/schema.${h}.json`, 'v1/manifest/20261224T020000Z-55-1.json.gz', 'fc/2026-12-21/m012', 'obs/2026-12-21/DoM', true, true, true, true]);
+  assert.deepEqual(r, [`v1/fc/2026/12/21/m012.${h}.csv.gz`, `v1/runs/2026/12/21/runs.${h}.csv.gz`, `v1/obs-tm/2026/12/21/obs.${h}.csv.gz`, `v1/obs-metar/2026/12/21/obs.${h}.csv.gz`,
+    `v1/obs-new-src/2026/12/21/obs.${h}.csv.gz`, `v1/ref/vf_points.${h}.csv.gz`, `v1/ref/schema.${h}.json`, 'v1/manifest/h00000007.json.gz', `v1/fc/2026/12/21/m1000.${h}.csv.gz`, 'fc/2026-12-21/m012', 'obs/2026-12-21/DoM', true, true, true, true, true]);
 });
 
 test('«προσωρινό»: runs ως 24 ώρες μετά το τέλος της μέρας ή όσο κάποιο δεν έχει κλείσει· μετρήσεις ως 48 ώρες· αναφοράς ποτέ', () => {
@@ -186,10 +186,10 @@ e1=E(lambda: S.publish(plan,rd,b,t,init=True,gh_run='55'))
 J({'e0':e0,'n0':n0,'n':len(b.o),'last':puts[-1],'gets':sorted(set(k for a,k in b.log if a=='get'))==sorted(b.o),'entries':sorted(man['entries']),'prev':man['prev'],'stats':man['stats'],
  'fc':man['entries']['fc/2026-12-20/m012']['key'],'md':md,'e1':e1,'stored':json.loads(gzip.decompress(b.o[puts[-1]]))==man})`);
   assert.match(r.e0, /init/); assert.equal(r.n0, 0);
-  assert.equal(r.n, 6); assert.match(r.last, /^v1\/manifest\/20261224T020000Z-55-1\.json\.gz$/); assert.ok(r.gets && r.stored);
+  assert.equal(r.n, 6); assert.equal(r.last, 'v1/manifest/h00000001.json.gz'); assert.ok(r.gets && r.stored);
   assert.deepEqual(r.entries, ['fc/2026-12-20/m012', 'obs/2026-12-20/DoM', 'ref/schema', 'ref/vf_points', 'runs/2026-12-20']);
   assert.equal(r.prev, null); assert.deepEqual(r.stats, { new: 5, unchanged: 0, changed: 0, changed_closed: 0, carried: 0, gone: 0 });
-  assert.match(r.fc, /^v1\/fc\/2026\/12\/20\/m012-gfs-grid\.[0-9a-f]{64}\.csv\.gz$/);
+  assert.match(r.fc, /^v1\/fc\/2026\/12\/20\/m012\.[0-9a-f]{64}\.csv\.gz$/);
   assert.doesNotMatch(r.md, /AA|DoM|gfs/); assert.match(r.md, /νέα 5/);
   assert.match(r.e1, /έχει ήδη μητρώο/);
 });
@@ -197,17 +197,17 @@ J({'e0':e0,'n0':n0,'n':len(b.o),'last':puts[-1],'gets':sorted(set(k for a,k in b
 test('δεύτερη εκτέλεση με ίδια δεδομένα: μόνο νέο μητρώο, δεμένο με το προηγούμενο· αλλαγή σε κλειστό κομμάτι → νέο αντικείμενο, το παλιό μένει', () => {
   const r = py(`plan,rd,t=mk(P0); b=B(); m1,_=S.publish(plan,rd,b,t,init=True,gh_run='55'); n1=len(b.o); k1=m1['entries']['obs/2026-12-20/DoM']['key']
 p2,rd2,t2=mk(P0,60); m2,_=S.publish(p2,rd2,b,t2,gh_run='55'); n2=len(b.o)
-P3=[P0[0],('obs/2026-12-20/DoM',OB.replace(b',50,',b',55,')),P0[2]]
+P3=[P0[0],('obs/2026-12-20/DoM',OB.replace(b',50,',b',55,')),P0[2],P0[3]]
 p3,rd3,t3=mk(P3,120); m3,md3=S.publish(p3,rd3,b,t3,gh_run='55'); e=m3['entries']['obs/2026-12-20/DoM']
+pg,rdg,tg=mk(P3[:3],180); n_before=len(b.o); eg=E(lambda: S.publish(pg,rdg,b,tg,gh_run='55'))
 J({'n':[n1,n2,len(b.o)],'s2':m2['stats'],'prev2':m2['prev']['key'],'prevsha':m2['prev']['sha256']==S.sha(b.o[m2['prev']['key']]),'run_kept':m2['entries']['runs/2026-12-20']['run']==m1['run']['id'],
- 's3':m3['stats'],'newkey':e['key']!=k1,'older':[o['key'] for o in e['older']]==[k1],'oldthere':k1 in b.o,'ref_gone':m3['entries']['ref/vf_points'].get('gone_utc'),'has_ref':'ref/vf_points' in m3['entries'],'md3':md3})`);
+ 's3':m3['stats'],'newkey':e['key']!=k1,'older':[o['key'] for o in e['older']]==[k1],'oldthere':k1 in b.o,'eg':eg,'nog':len(b.o)==n_before,'md3':md3})`);
   assert.deepEqual(r.n, [6, 7, 9]);
   assert.deepEqual(r.s2, { new: 0, unchanged: 5, changed: 0, changed_closed: 0, carried: 0, gone: 0 });
-  assert.match(r.prev2, /20261224T020000Z-55-1/); assert.ok(r.prevsha && r.run_kept);
-  assert.deepEqual(r.s3, { new: 0, unchanged: 3, changed: 1, changed_closed: 1, carried: 0, gone: 1 });
+  assert.equal(r.prev2, 'v1/manifest/h00000001.json.gz'); assert.ok(r.prevsha && r.run_kept);
+  assert.deepEqual(r.s3, { new: 0, unchanged: 4, changed: 1, changed_closed: 1, carried: 0, gone: 0 });
   assert.ok(r.newkey && r.older && r.oldthere, 'το παλιό αντικείμενο μένει στον κάδο και στο older');
-  assert.equal(r.ref_gone, '2026-12-24T02:02:00Z'); assert.ok(r.has_ref, 'κομμάτι που χάθηκε από τη βάση ΔΕΝ βγαίνει από τον κατάλογο');
-  assert.match(r.md3, /ΔΕΝ υπάρχουν πια στη βάση: 1/);
+  assert.match(r.eg, /ΔΕΝ ήρθαν από τη βάση/); assert.ok(r.nog, 'κομμάτι που λείπει από τη βάση: δεν γράφεται νέο μητρώο ούτε αντικείμενο');
 });
 
 test('ό,τι είναι έξω από το εύρος της ανάγνωσης μεταφέρεται αυτούσιο στο νέο μητρώο (πλήρης κατάλογος)', () => {
@@ -251,7 +251,7 @@ test('το publish δεν εμπιστεύεται το plan: κλειδί, αρ
     rd2=f(plan,rd) or rd
     e=E(lambda: S.publish(plan,rd2,b,t,init=init,gh_run='55'))
     return [bool(e), len([1 for a,k in b.log if a=='put'])]
-def k(p,rd): p['items'][0]['key']='v1/fc/2026/12/20/m012-gfs-grid.'+'0'*64+'.csv.gz'
+def k(p,rd): p['items'][0]['key']='v1/fc/2026/12/20/m012.'+'0'*64+'.csv.gz'
 def k2(p,rd): p['items'][1]['key']=p['items'][1]['key'].replace('obs-tm','obs-metar')
 def rows(p,rd): p['items'][0]['rows']=9
 def run(p,rd): p['run']['id']='20261224T020000Z-99-1'
@@ -260,12 +260,13 @@ def dup(p,rd): p['items'].append(dict(p['items'][0]))
 def fil(p,rd): return lambda n: (b'junk' if n=='p000002.csv.gz' else rd(n))
 def sch(p,rd): return lambda n: (b'{}' if n=='schema.json' else rd(n))
 def pid(p,rd): p['items'][0]['pid']='fc/2026-12-20/../x'
-def scope(p,rd): p['scan_from']=None
+def scope(p,rd): p['scan_from']='2026-11-24'
+def initrecent(p,rd): p['scope']='recent'; p['scan_from']='2026-11-24'
 def noprov(p,rd): del p['items'][2]['provisional']
-def junkman(b): b.o['v1/manifest/20261223T020000Z-1-1.json.gz']=S.gz(b'{"schema":"x"}')
-def future(b): b.o['v1/manifest/20270101T000000Z-1-1.json.gz']=S.gz(S.canon({'schema':S.SCHEMA,'run':{'id':'20270101T000000Z-1-1'},'entries':{}}))
-J([bad(x) for x in (k,k2,rows,run,late,dup,fil,sch,pid,scope,noprov)]+[bad(lambda p,rd: None, False, junkman), bad(lambda p,rd: None, False, future)])`);
-  assert.deepEqual(r, Array(13).fill([true, 0]));
+def junkman(b): b.o['v1/manifest/h00000001.json.gz']=S.gz(b'{"schema":"x"}')
+def future(b): b.o['v1/manifest/h00000004.json.gz']=S.gz(S.canon({'schema':S.SCHEMA,'height':3,'run':{'id':'20261223T000000Z-1-1'},'entries':{}}))
+J([bad(x) for x in (k,k2,rows,run,late,dup,fil,sch,pid,scope,noprov,initrecent)]+[bad(lambda p,rd: None, False, junkman), bad(lambda p,rd: None, False, future)])`);
+  assert.deepEqual(r, Array(14).fill([true, 0]));
 });
 
 test('verify: ξαναδιαβάζει τρέχοντα ΚΑΙ παλαιότερα αντικείμενα· χαλασμένο ή χαμένο → κόκκινο, χωρίς ονόματα στη σύνοψη', () => {
@@ -275,8 +276,9 @@ md,rc=S.verify(b,0,'s'); old=m3['entries']['obs/2026-12-20/DoM']['older'][0]['ke
 keep=b.o[old]; b.o[old]=S.gz(b'station\\nXX\\n'); md2,rc2=S.verify(b,0,'s'); b.o[old]=keep
 k=m3['entries']['ref/vf_points']['key']; keep=b.o.pop(k); md3,rc3=S.verify(b,0,'s'); b.o[k]=keep
 md4,rc4=S.verify(b,2,'s')
-J([rc,rc2,rc3,rc4,'ελέγχθηκαν: 6' in md,'ελέγχθηκαν: 2' in md4,'vf_points' in md3 or 'DoM' in md2, bool(E(lambda: S.verify(B(),0,'s')))])`);
-  assert.deepEqual(r, [0, 1, 1, 0, true, true, false, true]);
+h2=b.o['v1/manifest/h00000001.json.gz']; b.o['v1/manifest/h00000001.json.gz']=S.gz(b'x'); md5,rc5=S.verify(b,1,'s'); b.o['v1/manifest/h00000001.json.gz']=h2
+J([rc,rc2,rc3,rc4,rc5,'ελέγχθηκαν: 6' in md,'ελέγχθηκαν: 2' in md4,'vf_points' in md3 or 'DoM' in md2, bool(E(lambda: S.verify(B(),0,'s')))])`);
+  assert.deepEqual(r, [0, 1, 1, 0, 1, true, true, false, true]);
 });
 
 test('ένα ξένο σφάλμα δεν φτάνει ποτέ στο log: μόνο ο τύπος του και το στάδιο', () => {
@@ -314,7 +316,7 @@ test('workflow: μόνο με το χέρι, ένα job, χωρίς artifact / c
   const sec = s => [...s.matchAll(/secrets\.([A-Z0-9_]+)/g)].map(m => m[1]).sort();
   const withSec = steps.filter(s => sec(s).length);
   assert.equal(withSec.length, 3);
-  assert.deepEqual(sec(withSec[0]), ['VF_READER_PASSWORD']); assert.match(withSec[0], /vf_archive\.py export /); assert.match(withSec[0], /if: env\.RUN_MODE != 'verify'/);
+  assert.deepEqual(sec(withSec[0]), ['VF_PGHOST', 'VF_PGUSER', 'VF_READER_PASSWORD']); assert.doesNotMatch(WFC, /vars\./); assert.match(withSec[0], /vf_archive\.py export /); assert.match(withSec[0], /if: env\.RUN_MODE != 'verify'/);
   for (const s of withSec.slice(1)) assert.deepEqual(sec(s), ['CLOUDFLARE_ACCOUNT_ID', 'R2_VF_ACCESS_KEY_ID', 'R2_VF_SECRET_ACCESS_KEY']);
   assert.match(withSec[1], /if: env\.RUN_MODE == 'write'/); assert.match(withSec[1], /vf_archive\.py publish /);
   assert.match(withSec[2], /if: env\.RUN_MODE == 'verify'/); assert.match(withSec[2], /vf_archive\.py verify /);
@@ -335,8 +337,8 @@ test('τα πακέτα του βήματος του κάδου είναι όλ�
 
 test('SQL του ρόλου: μόνο SELECT σε 6 πίνακες και πολιτικές ανάγνωσης· κανένας κωδικός· δεν αλλάζει πίνακα· η αναίρεση σβήνει μόνο τον ρόλο και τις πολιτικές του', () => {
   assert.match(SQL, /ΔΕΝ ΕΧΕΙ ΕΦΑΡΜΟΣΤΕΙ ΣΤΗΝ ΠΑΡΑΓΩΓΗ/);
-  assert.match(SQLC, /create role vf_reader login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 2;/);
-  assert.doesNotMatch(SQLC, /password/i); assert.doesNotMatch(SQLC, /(?<!no)bypassrls|(?<!no)superuser|(?<!no)createrole/);
+  assert.match(SQLC, /create role vf_reader login noinherit connection limit 2;/); assert.match(SQLC, /^begin;$/m); assert.match(SQLC, /^commit;$/m);
+  assert.doesNotMatch(SQLC, /password/i); assert.doesNotMatch(SQLC, /bypassrls|superuser|createrole|createdb|replication/);
   assert.doesNotMatch(SQLC, /grant\s+(insert|update|delete|truncate|all|execute|create)/i);
   assert.equal((SQLC.match(/grant select on public\.%I to vf_reader/g) || []).length, 1);
   assert.match(SQLC, /array\['vf_points', 'vf_models', 'vf_runs', 'vf_fc', 'vf_stations', 'vf_obs'\]/);
@@ -345,4 +347,31 @@ test('SQL του ρόλου: μόνο SELECT σε 6 πίνακες και πολ
   assert.match(SQLC, /default_transaction_read_only = on/);
   assert.match(RB, /drop policy vf_reader_read on public\.%I/); assert.match(RB, /drop role vf_reader;/);
   assert.doesNotMatch(RB.replace(/^\s*--.*$/gm, ''), /drop table|delete from|truncate|alter table/i);
+});
+
+test('δύο εκτελέσεις που διάβασαν το ίδιο μητρώο: περνά μόνο η μία· η άλλη σταματά χωρίς να χαλάσει τον κατάλογο· μετονομασία μοντέλου δεν αλλάζει κλειδί', () => {
+  const r = py(`plan,rd,t=mk(P0); b=B(); m1,_=S.publish(plan,rd,b,t,init=True,gh_run='55')
+class Race(B):
+    # ο αντίπαλος γράφει το επόμενο μητρώο αμέσως αφού εμείς διαβάσαμε το νεότερο
+    def latest_manifest(s):
+        k=B.latest_manifest(s)
+        if not getattr(s,'done',False):
+            s.done=True; s.o[S.manifest_key(2)]=S.gz(S.canon({'schema':S.SCHEMA,'height':2,'run':{'id':'20261224T020030Z-77-1'},'prev':None,'entries':m1['entries']}))
+        return k
+r2=Race(); r2.o=dict(b.o)
+P3=[P0[0],('obs/2026-12-20/DoM',OB.replace(b',50,',b',55,')),P0[2],P0[3]]; p3,rd3,t3=mk(P3,60)
+e=E(lambda: S.publish(p3,rd3,r2,t3,gh_run='55')); other=r2.o[S.manifest_key(2)]
+# ξαναστέλνεται το ΙΔΙΟ μητρώο (π.χ. επανάληψη μετά από διακοπή δικτύου): δεν είναι σφάλμα
+class Twice(B):
+    def put_new(s,k,body):
+        w=B.put_new(s,k,body)
+        return False if k.startswith('v1/manifest/') else w
+tw=Twice(); m,_=S.publish(plan,rd,tw,t,init=True,gh_run='55')
+# μετονομασία μοντέλου: ίδιο κομμάτι, ίδιο κλειδί
+PR=[('fc/2026-12-20/m012',FC,False,'gfs_seamless@grid')]+P0[1:]; p4,rd4,t4=mk(PR,120); m4,_=S.publish(p4,rd4,b,t4,gh_run='55')
+J([e, S.sha(r2.o[S.manifest_key(2)])==S.sha(other), sorted(k for k in r2.o if k.startswith('v1/manifest/')), m['height'], m4['stats'], m4['entries']['fc/2026-12-20/m012']['model'], m4['height']])`);
+  assert.match(r[0], /άλλη εκτέλεση έγραψε πρώτη/); assert.ok(r[1]);
+  assert.deepEqual(r[2], ['v1/manifest/h00000001.json.gz', 'v1/manifest/h00000002.json.gz']);
+  assert.equal(r[3], 1);
+  assert.deepEqual(r[4], { new: 0, unchanged: 5, changed: 0, changed_closed: 0, carried: 0, gone: 0 }); assert.equal(r[5], 'gfs_seamless@grid'); assert.equal(r[6], 2);
 });

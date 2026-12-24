@@ -5,12 +5,16 @@
 -- Ο ρόλος φτιάχνεται ΧΩΡΙΣ κωδικό: δεν μπορεί να συνδεθεί ώσπου ο Dinos να του βάλει κωδικό με το χέρι (βλ. τέλος). Ο κωδικός δεν
 -- γράφεται ποτέ σε αρχείο, συνομιλία ή log. Τρέχει με ασφάλεια και δεύτερη φορά (δεν αγγίζει τον κωδικό αν ο ρόλος υπάρχει).
 
+-- Όλο το αρχείο σε ΜΙΑ συναλλαγή: αν κάτι αποτύχει, δεν μένει μισός ρόλος.
+-- Οι ιδιότητες superuser / createdb / createrole / replication / bypassrls ΔΕΝ γράφονται: η προεπιλογή είναι «όχι», και ο χρήστης του
+-- Supabase (όχι superuser) δεν επιτρέπεται καν να τις αναφέρει. Το tests/sql/vf-reader.test.sql ελέγχει ότι είναι όλες «όχι».
+begin;
 do $$ begin
   if not exists (select 1 from pg_roles where rolname = 'vf_reader') then
-    create role vf_reader login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 2;
+    create role vf_reader login noinherit connection limit 2;
   end if;
 end $$;
-alter role vf_reader login noinherit nosuperuser nocreatedb nocreaterole noreplication nobypassrls connection limit 2;
+alter role vf_reader login noinherit connection limit 2;
 -- προεπιλογές της σύνδεσής του: μόνο ανάγνωση, σύντομα όρια (το εργαλείο ανεβάζει το όριο εντολής μόνο για την εβδομαδιαία πλήρη ανάγνωση)
 alter role vf_reader set default_transaction_read_only = on;
 alter role vf_reader set statement_timeout = '60s';
@@ -32,11 +36,18 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
+commit;
 
 -- ΕΛΕΓΧΟΣ μετά την εφαρμογή (μόνο ανάγνωση· πρέπει να δώσει 6 γραμμές, όλες με privilege_type = SELECT):
 --   select table_schema, table_name, privilege_type from information_schema.role_table_grants where grantee = 'vf_reader' order by 1, 2, 3;
 -- Το εργαλείο (tools/vf_archive.py) ξαναελέγχει σε ΚΑΘΕ εκτέλεση τι μπορεί πραγματικά ο ρόλος (και όσα παίρνει μέσω «όλων») και σταματά
 -- πριν διαβάσει οτιδήποτε αν βρει: εγγραφή οπουδήποτε, ανάγνωση άλλου πίνακα σε public / auth / storage / vault, συνάρτηση security definer.
+
+-- Αν το εργαλείο σταματήσει με «ο ρόλος μπορεί περισσότερα» (π.χ. extra_read=1, secdef_exec=1), ποια αντικείμενα φταίνε (μόνο ανάγνωση):
+--   select n.nspname, c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname in ('public','auth','storage','vault')
+--     and c.relkind in ('r','p','v','m','f') and has_any_column_privilege('vf_reader', c.oid, 'SELECT') and c.relname not like 'vf\_%';
+--   select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public','auth','storage','vault')
+--     and has_schema_privilege('vf_reader', n.oid, 'USAGE') and has_function_privilege('vf_reader', p.oid, 'EXECUTE');
 
 -- ΚΩΔΙΚΟΣ — τον βάζει ΜΟΝΟ ο Dinos, στο SQL editor του Supabase, και τον ίδιο στο GitHub Environment (secret VF_READER_PASSWORD):
 --   alter role vf_reader password '<τυχαίος, 40+ χαρακτήρες, από διαχειριστή κωδικών>';

@@ -10,8 +10,9 @@
 #   - Ο κωδικός της βάσης φτάνει ΜΟΝΟ στο βήμα «Ανάγνωση» και το κλειδί του κάδου ΜΟΝΟ στα βήματα «Αποθήκευση» / «Έλεγχος κάδου»:
 #     δεν βρίσκονται ποτέ στην ίδια διεργασία. Η βάση διαβάζεται με το psql του runner, όχι με πακέτο του pip.
 #   - Καμία τιμή που δίνει άνθρωπος δεν μπαίνει μέσα σε εντολή: περνά ως μεταβλητή περιβάλλοντος και ελέγχεται.
-# Τα μυστικά (VF_READER_PASSWORD, R2_VF_ACCESS_KEY_ID, R2_VF_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID) και οι δύο ρυθμίσεις
-# (VF_PGHOST, VF_PGUSER) ζουν στο Environment «r2-vf-write», που ο Dinos περιορίζει στο main. Τα βάζει μόνο ο Dinos.
+# Τα μυστικά (VF_READER_PASSWORD, VF_PGHOST, VF_PGUSER, R2_VF_ACCESS_KEY_ID, R2_VF_SECRET_ACCESS_KEY, CLOUDFLARE_ACCOUNT_ID) ζουν ΜΟΝΟ στο
+# Environment «r2-vf-write» (όχι ως μυστικά του repo), που ο Dinos περιορίζει στο main και με δική του έγκριση ανά εκτέλεση. Τα βάζει μόνο ο Dinos.
+# (Διεύθυνση και χρήστης της βάσης ως μυστικά, ώστε να μη γράφονται στο log του βήματος.)
 # Τρέχει μόνο από το main (ελεγμένος κώδικας). Δεν αγγίζει εφαρμογή, συλλέκτη, φύλακα ή άλλο workflow.
 name: vf archive (private R2 copy of vf_* tables)
 
@@ -27,14 +28,14 @@ on:
           - write
           - verify
       scope:
-        description: "recent = τελευταίες 30 μέρες · full = όλα (η εβδομαδιαία πλήρης ανάγνωση)"
+        description: "recent = τελευταίες 7 μέρες · full = όλα (πρώτη εγγραφή και περιοδική πλήρης ανάγνωση)"
         type: choice
         default: recent
         options:
           - recent
           - full
       init:
-        description: "ΜΟΝΟ στην πρώτη εγγραφή: ο κάδος δεν έχει ακόμη μητρώο"
+        description: "ΜΟΝΟ στην πρώτη εγγραφή (με write + full): ο κάδος δεν έχει ακόμη μητρώο"
         type: boolean
         default: false
       sample:
@@ -76,7 +77,7 @@ jobs:
           case "$RUN_SCOPE" in recent|full) ;; *) echo "::error::scope: μόνο recent, full"; exit 1;; esac
           case "$RUN_INIT" in true|false) ;; *) echo "::error::init: μόνο true, false"; exit 1;; esac
           case "$RUN_SAMPLE" in ''|*[!0-9]*) echo "::error::sample: μόνο αριθμός"; exit 1;; esac
-          if [ "$RUN_INIT" = "true" ] && [ "$RUN_MODE" != "write" ]; then echo "::error::init έχει νόημα μόνο με write"; exit 1; fi
+          if [ "$RUN_INIT" = "true" ] && { [ "$RUN_MODE" != "write" ] || [ "$RUN_SCOPE" != "full" ]; }; then echo "::error::init θέλει write και scope full (ο πρώτος κατάλογος πρέπει να έχει όλα τα δεδομένα)"; exit 1; fi
           if [ "$RUN_MODE" != "verify" ]; then command -v psql >/dev/null || { echo "::error::ο runner δεν έχει psql"; exit 1; }; fi
           case "$RUNNER_TEMP" in "$GITHUB_WORKSPACE"|"$GITHUB_WORKSPACE"/*) echo "::error::ο προσωρινός φάκελος είναι μέσα στο checkout"; exit 1;; esac
           rm -rf "$RUNNER_TEMP/vf-stage" "$RUNNER_TEMP/vf-out"
@@ -85,8 +86,8 @@ jobs:
         if: env.RUN_MODE != 'verify'
         env:
           VF_READER_PASSWORD: ${{ secrets.VF_READER_PASSWORD }}
-          VF_PGHOST: ${{ vars.VF_PGHOST }}
-          VF_PGUSER: ${{ vars.VF_PGUSER }}
+          VF_PGHOST: ${{ secrets.VF_PGHOST }}
+          VF_PGUSER: ${{ secrets.VF_PGUSER }}
         run: python3 -I tools/vf_archive.py export --stage "$RUNNER_TEMP/vf-stage" --out "$RUNNER_TEMP/vf-out/export" --scope "$RUN_SCOPE"
 
       - name: Σύνοψη ανάγνωσης (μόνο πλήθη)

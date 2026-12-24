@@ -36,7 +36,7 @@ R2_ENV = ('R2_VF_ACCESS_KEY_ID', 'R2_VF_SECRET_ACCESS_KEY', 'CLOUDFLARE_ACCOUNT_
 PG_SECRET = 'VF_READER_PASSWORD'
 TABLES = ('vf_fc', 'vf_models', 'vf_obs', 'vf_points', 'vf_runs', 'vf_stations')      # οι ΜΟΝΟΙ πίνακες που επιτρέπεται να διαβάζει ο ρόλος
 STRICT_SCHEMAS = ('public', 'auth', 'storage', 'vault')                               # εδώ ο ρόλος δεν πρέπει να διαβάζει τίποτε άλλο
-RECENT_DAYS = 30
+RECENT_DAYS = 7                                 # κάθε ανάγνωση μετρά στην κίνηση της βάσης (Supabase Free: 5 GB τον μήνα)· ό,τι αλλάξει αργότερα το πιάνει η πλήρης ανάγνωση (full)
 FC_SETTLE_H = 24                                # run «κλειστό»: ok, ή τελευταία προσπάθεια πριν από τόσες ώρες, ΚΑΙ η μέρα του έκλεισε πριν από τόσες
 OBS_SETTLE_H = 48
 MAX_PART_BYTES = 400 * 1000 * 1000              # ασυμπίεστα, ανά κομμάτι
@@ -47,11 +47,15 @@ SRC_RX = re.compile(r'[A-Za-z0-9_-]{1,20}')
 HEX_RX = re.compile(r'[0-9a-f]{64}')
 DAY_RX = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
 RUN_RX = re.compile(r'[0-9]{8}T[0-9]{6}Z-[0-9]{1,20}-[0-9]{1,4}')
-PID_RX = re.compile(r'(fc/[0-9]{4}-[0-9]{2}-[0-9]{2}/m[0-9]{3}|runs/[0-9]{4}-[0-9]{2}-[0-9]{2}|obs/[0-9]{4}-[0-9]{2}-[0-9]{2}/[A-Za-z0-9_-]{1,20}|ref/[a-z0-9_-]{1,30})')
+PID_RX = re.compile(r'(fc/[0-9]{4}-[0-9]{2}-[0-9]{2}/m[0-9]{3,5}|runs/[0-9]{4}-[0-9]{2}-[0-9]{2}|obs/[0-9]{4}-[0-9]{2}-[0-9]{2}/[A-Za-z0-9_-]{1,20}|ref/[a-z0-9_-]{1,30})')
 KEY_RX = re.compile(r'v1/[a-z0-9/_.-]{1,160}')
 HOST_RX = re.compile(r'[a-z0-9][a-z0-9.-]{1,120}\.supabase\.(co|com)')
 USER_RX = re.compile(r'vf_reader(\.[a-z0-9]{10,40})?')
-SQLSTATE_RX = re.compile(r'ERROR:\s+([0-9A-Z]{5})\b')
+SQLSTATE_RX = re.compile(r'ERROR:\s+([0-9A-Z]{5})\s*$', re.M)
+# αποτυχία ΣΥΝΔΕΣΗΣ (psql 2): από το κείμενο του psql βγαίνει μόνο ΜΙΑ δική μας ετικέτα, ποτέ το ίδιο το κείμενο
+CONN_LABELS = (('certificate', 'tls'), ('SSL', 'tls'), ('password authentication', 'auth'), ('SASL', 'auth'), ('enant', 'tenant'), ('not permitted to log in', 'login'),
+               ('too many connections', 'connections'), ('connection limit', 'connections'), ('translate host name', 'dns'), ('timeout', 'timeout'), ('timed out', 'timeout'),
+               ('refused', 'refused'), ('unreachable', 'network'))
 PRIV_STATE = 'VF001'                            # δικός μας κωδικός: ο ρόλος έχει περισσότερα δικαιώματα από όσα πρέπει
 OBS_DIR = {'METAR': 'obs-metar', 'DoM': 'obs-tm'}      # οι μετρήσεις του Τμήματος Μετεωρολογίας σε ΔΙΚΟ τους φάκελο: αν δεν δοθεί άδεια, βγαίνουν χωριστά
 
@@ -113,6 +117,10 @@ SCHEMA_DOC = {
     },
     'see_also': 'Δορυφορικές μετρήσεις ύψους κύματος για το ίδιο κουτί: branch sat-wave-data του repo (Generated using E.U. Copernicus Marine Service Information; https://doi.org/10.48670/moi-00179).',
 }
+
+
+csv.field_size_limit(MAX_PART_BYTES)             # ένα πεδίο (info, hist, raw) μπορεί να είναι μεγάλο· το προεπιλεγμένο όριο των 131072 θα σταματούσε κάθε εξαγωγή
+MAN_RX = re.compile(r'v1/manifest/h[0-9]{8}\.json\.gz')
 
 
 class VfErr(Exception):
@@ -179,7 +187,7 @@ def part_key(pid, digest, code=None, ext='csv.gz'):
         raise VfErr('άκυρη ταυτότητα ή αποτύπωμα κομματιού')
     p = pid.split('/')
     if p[0] == 'fc':
-        return '%sfc/%s/%s-%s.%s.%s' % (PREFIX, p[1].replace('-', '/'), p[2], slug(code), digest, ext)
+        return '%sfc/%s/%s.%s.%s' % (PREFIX, p[1].replace('-', '/'), p[2], digest, ext)      # ΧΩΡΙΣ το όνομα του μοντέλου: αν μετονομαστεί, το κλειδί δεν αλλάζει (το όνομα είναι στο μητρώο)
     if p[0] == 'runs':
         return '%sruns/%s/runs.%s.%s' % (PREFIX, p[1].replace('-', '/'), digest, ext)
     if p[0] == 'obs':
@@ -187,10 +195,12 @@ def part_key(pid, digest, code=None, ext='csv.gz'):
     return '%sref/%s.%s.%s' % (PREFIX, p[1], digest, ext)
 
 
-def manifest_key(rid):
-    if not RUN_RX.fullmatch(rid):
-        raise VfErr('άκυρη ταυτότητα εκτέλεσης')
-    return '%smanifest/%s.json.gz' % (PREFIX, rid)
+def manifest_key(height):
+    """Το μητρώο ονομάζεται από τη ΘΕΣΗ του στην αλυσίδα (1, 2, 3 …), όχι από την ώρα: δύο εκτελέσεις που διάβασαν το ίδιο προηγούμενο
+    μητρώο διεκδικούν το ΙΔΙΟ όνομα, και το «μόνο αν δεν υπάρχει» αφήνει να περάσει μόνο η μία."""
+    if type(height) is not int or not 1 <= height <= 99999999:
+        raise VfErr('άκυρη θέση μητρώου')
+    return '%smanifest/h%08d.json.gz' % (PREFIX, height)
 
 
 def is_provisional(kind, day, snapshot, settled=True):
@@ -309,26 +319,31 @@ def check_stat(kind, got, want):
 
 # ------------------------------------------------------------------ το σενάριο του psql (μία συναλλαγή, μόνο ανάγνωση)
 def q_priv():
-    """Τι μπορεί ΠΡΑΓΜΑΤΙΚΑ να κάνει ο ρόλος με τον οποίο συνδεθήκαμε (και όσα παίρνει μέσω «όλων»). Αν είναι περισσότερα από όσα πρέπει, δεν διαβάζουμε τίποτα."""
-    rel = ("from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r','p','v','m','f') "
-           "and n.nspname not in ('pg_catalog','information_schema') and n.nspname !~ '^pg_' and has_schema_privilege(n.oid, 'USAGE')")
-    wr = "(has_table_privilege(c.oid, 'INSERT') or has_table_privilege(c.oid, 'UPDATE') or has_table_privilege(c.oid, 'DELETE') or has_table_privilege(c.oid, 'TRUNCATE'))"
-    strict = ', '.join("'%s'" % s for s in STRICT_SCHEMAS)
+    """Τι μπορεί ΠΡΑΓΜΑΤΙΚΑ να κάνει ο ρόλος με τον οποίο συνδεθήκαμε (και όσα παίρνει μέσω «όλων»). Αν είναι περισσότερα από όσα πρέπει, δεν διαβάζουμε τίποτα.
+    Μετρά και δικαιώματα ΑΝΑ ΣΤΗΛΗ (has_any_column_privilege) και τις ακολουθίες (setval)."""
+    ns = "n.nspname not in ('pg_catalog','information_schema') and n.nspname !~ '^pg_' and has_schema_privilege(n.oid, 'USAGE')"
+    rel = "from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind in ('r','p','v','m','f') and " + ns
+    wr = ("(has_any_column_privilege(c.oid, 'INSERT') or has_any_column_privilege(c.oid, 'UPDATE') or has_table_privilege(c.oid, 'DELETE') or has_table_privilege(c.oid, 'TRUNCATE'))")
+    rd = "has_any_column_privilege(c.oid, 'SELECT')"
+    strict = ', '.join("'%s'" % x for x in STRICT_SCHEMAS)
+    tabs = ', '.join("'%s'" % t for t in TABLES)
+    fn = "from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and has_function_privilege(p.oid, 'EXECUTE') and " + ns
     return ("select (select count(*) from pg_roles r where r.rolname = current_user and (r.rolsuper or r.rolcreaterole or r.rolcreatedb or r.rolbypassrls or r.rolreplication or r.rolinherit)) as flags, "
             "(select count(*) from pg_auth_members m join pg_roles r on r.oid = m.member where r.rolname = current_user) as memberships, "
-            "(select count(*) %s and %s) as writable, "
-            "(select count(*) %s and n.nspname in (%s) and has_table_privilege(c.oid, 'SELECT') and not (n.nspname = 'public' and c.relname in (%s))) as extra_read, "
+            "((select count(*) %s and %s) + (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where c.relkind = 'S' and %s and (case when c.relkind = 'S' then has_sequence_privilege(c.oid, 'UPDATE') else false end))) as writable, "
+            "(select count(*) %s and n.nspname in (%s) and %s and not (n.nspname = 'public' and c.relname in (%s))) as extra_read, "
             "(select count(*) %s and n.nspname = 'public' and c.relname in (%s) and has_table_privilege(c.oid, 'SELECT')) as vf_read, "
-            "(select count(*) %s and n.nspname not in (%s) and has_table_privilege(c.oid, 'SELECT')) as other_read, "
-            "(select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in (%s) and has_function_privilege(p.oid, 'EXECUTE')) as secdef_exec, "
+            "(select count(*) %s and n.nspname not in (%s) and %s) as other_read, "
+            "(select count(*) %s and n.nspname in (%s)) as secdef_exec, "
+            "(select count(*) %s and n.nspname not in (%s)) as other_secdef, "
             "(select count(*) from pg_namespace n where n.nspname !~ '^pg_' and n.nspname <> 'information_schema' and has_schema_privilege(n.oid, 'CREATE')) as can_create"
-            % (rel, wr, rel, strict, ', '.join("'%s'" % t for t in TABLES), rel, ', '.join("'%s'" % t for t in TABLES), rel, strict, strict))
+            % (rel, wr, ns, rel, strict, rd, tabs, rel, tabs, rel, strict, rd, fn, strict, fn, strict))
 
 
 def check_priv(row):
     """→ πλήθος πινάκων που διαβάζονται έξω από τα αυστηρά σχήματα (μόνο για την αναφορά). Οτιδήποτε άλλο περισσεύει → σφάλμα."""
     try:
-        v = {k: int(row[k]) for k in ('flags', 'memberships', 'writable', 'extra_read', 'vf_read', 'other_read', 'secdef_exec', 'can_create')}
+        v = {k: int(row[k]) for k in ('flags', 'memberships', 'writable', 'extra_read', 'vf_read', 'other_read', 'secdef_exec', 'other_secdef', 'can_create')}
     except (KeyError, TypeError, ValueError):
         raise VfErr('ο έλεγχος δικαιωμάτων δεν έδωσε απάντηση')
     if v['flags'] or v['memberships']:
@@ -341,7 +356,7 @@ def check_priv(row):
         raise VfErr('ο ρόλος της βάσης εκτελεί συναρτήσεις security definer· δεν διαβάζω τίποτα')
     if v['vf_read'] != len(TABLES):
         raise VfErr('ο ρόλος της βάσης δεν διαβάζει και τους %d πίνακες vf_*' % len(TABLES))
-    return v['other_read']
+    return v['other_read'] + v['other_secdef']
 
 
 def build_script(nonce, scan_from, timeout_s):
@@ -381,7 +396,7 @@ def build_script(nonce, scan_from, timeout_s):
     ]
     out = ['\\set ON_ERROR_STOP on', '\\set VERBOSITY sqlstate', '\\pset pager off',
            'begin isolation level repeatable read read only;',
-           "set local timezone = 'UTC'; set local datestyle = 'ISO, YMD'; set local intervalstyle = 'postgres'; set local extra_float_digits = 1; "
+           "set local search_path = pg_catalog; set local timezone = 'UTC'; set local datestyle = 'ISO, YMD'; set local intervalstyle = 'postgres'; set local extra_float_digits = 1; "
            "set local bytea_output = 'hex'; set local client_encoding = 'UTF8'; set local statement_timeout = '%ds'; set local lock_timeout = '5s';" % int(timeout_s)]
     for name, q in S:
         if '\n' in q or '\\' in q or '$$' in q:
@@ -529,6 +544,8 @@ def make_plan(small, parts, run, scope, scan_from, tool_sha=''):
         settled[(r['d'], int(r['model_id']))] = ok
         day_settled[r['d']] = day_settled.get(r['d'], True) and ok
     got = {p['pid'] for p in parts}
+    if not small['st-runs']['rows'] or not small['st-obs']['rows']:
+        raise VfErr('η βάση δεν έδωσε ΚΑΝΕΝΑ run ή ΚΑΜΙΑ μέτρηση στο εύρος: μάλλον λείπει πολιτική ανάγνωσης ή σταμάτησε ο συλλέκτης. Δεν γράφω αντίγραφο από άδεια ανάγνωση')
     if {k for k in st if st[k]['rows'] > 0} - got:
         raise VfErr('λείπει κομμάτι που η βάση λέει ότι έχει γραμμές')
     items, cols = [], {}
@@ -575,7 +592,7 @@ def pg_env(env):
     base = {'PATH': env.get('PATH', '/usr/bin:/bin'), 'PGDATABASE': 'postgres', 'PGAPPNAME': 'alkyon-vf-archive', 'PGCONNECT_TIMEOUT': '20', 'PGCLIENTENCODING': 'UTF8', 'LC_ALL': 'C.UTF-8'}
     if env.get('VF_LOCAL') == '1':
         # ΜΟΝΟ για τα tests: τοπικό Postgres μέσω unix socket. Δεν γίνεται με κωδικό, με κλειδί κάδου ή με όνομα υπολογιστή.
-        if not host.startswith('/') or pw or any(env.get(k) for k in R2_ENV) or not re.fullmatch(r'[a-z_][a-z0-9_]{0,30}', user or ''):
+        if not re.fullmatch(r'/[A-Za-z0-9._/-]{1,200}', host) or pw or any(env.get(k) for k in R2_ENV) or not re.fullmatch(r'[a-z_][a-z0-9_]{0,30}', user or ''):
             raise VfErr('η τοπική δοκιμή θέλει unix socket και κανένα μυστικό')
         base.update({'PGHOST': host, 'PGPORT': str(int(env.get('VF_PGPORT') or 5432)), 'PGUSER': user})
         return base
@@ -604,7 +621,7 @@ def peek_priv(path, nonce):
             lines = f.read(20000).split(b'\n')
         i = lines.index(('%s priv' % nonce).encode('ascii'))
         row = dict(zip(parse_rec(lines[i + 1] + b'\n'), parse_rec(lines[i + 2] + b'\n')))
-        return ' '.join('%s=%d' % (k, int(row[k])) for k in ('flags', 'memberships', 'writable', 'can_create', 'extra_read', 'secdef_exec', 'vf_read', 'other_read'))
+        return ' '.join('%s=%d' % (k, int(row[k])) for k in ('flags', 'memberships', 'writable', 'can_create', 'extra_read', 'secdef_exec', 'vf_read', 'other_read', 'other_secdef'))
     except Exception:  # noqa: BLE001
         return 'τα πλήθη δεν διαβάστηκαν'
 
@@ -638,7 +655,7 @@ def do_export(stage, scope, env, now):
             f.write(script)
         with open(dp, 'wb') as out:
             try:
-                r = subprocess.run([env.get('VF_PSQL') or 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', sp], env=penv, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.PIPE, timeout=1500)
+                r = subprocess.run([(env.get('VF_PSQL') if env.get('VF_LOCAL') == '1' else None) or 'psql', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-f', sp], env=penv, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.PIPE, timeout=1500)
             except FileNotFoundError:
                 raise VfErr('δεν βρέθηκε το psql')
             except subprocess.TimeoutExpired:
@@ -648,7 +665,9 @@ def do_export(stage, scope, env, now):
             codes = sorted(set(SQLSTATE_RX.findall(r.stderr[:MAX_STDERR].decode('ascii', 'replace')))) if r.returncode == 3 else []
             if PRIV_STATE in codes:
                 raise VfErr('ο ρόλος της βάσης μπορεί περισσότερα από όσα πρέπει· η ανάγνωση σταμάτησε πριν διαβαστεί οτιδήποτε (%s)' % peek_priv(dp, nonce))
-            raise VfErr('η ανάγνωση της βάσης απέτυχε (psql %d%s)' % (r.returncode, ', SQLSTATE ' + ' '.join(codes[:4]) if codes else ''))
+            err = r.stderr[:MAX_STDERR].decode('ascii', 'replace')
+            lab = next((v for k, v in CONN_LABELS if k in err), 'άγνωστο') if r.returncode == 2 else ''
+            raise VfErr('η ανάγνωση της βάσης απέτυχε (psql %d%s%s)' % (r.returncode, ', SQLSTATE ' + ' '.join(codes[:4]) if codes else '', ', σύνδεση: ' + lab if lab else ''))
         with open(dp, 'rb') as f:
             small, parts = read_dump(f, nonce, names, stage)
         run = {'id': run_id(now, env.get('GITHUB_RUN_ID'), env.get('GITHUB_RUN_ATTEMPT')), 'utc': iso(now)}
@@ -729,7 +748,8 @@ def check_plan(plan, now=None, gh_run=None):
 
 
 def check_manifest(man):
-    if not isinstance(man, dict) or man.get('schema') != SCHEMA or not isinstance(man.get('entries'), dict) or not isinstance(man.get('run'), dict):
+    if not isinstance(man, dict) or man.get('schema') != SCHEMA or not isinstance(man.get('entries'), dict) or not isinstance(man.get('run'), dict) or type(man.get('height')) is not int \
+            or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z', str(man.get('snapshot_utc'))):
         raise VfErr('το προηγούμενο μητρώο δεν έχει τη μορφή που περιμένουμε')
     for pid, e in man['entries'].items():
         if not PID_RX.fullmatch(pid) or not isinstance(e, dict) or not KEY_RX.fullmatch(str(e.get('key'))) or not HEX_RX.fullmatch(str(e.get('sha256'))) or type(e.get('rows')) is not int:
@@ -826,7 +846,7 @@ class R2:
             r = self.c.list_objects_v2(**kw)
             for o in r.get('Contents') or []:
                 k = o.get('Key') or ''
-                if re.fullmatch(re.escape(PREFIX) + r'manifest/' + RUN_RX.pattern + r'\.json\.gz', k) and (best is None or k > best):
+                if MAN_RX.fullmatch(k) and (best is None or k > best):
                     best = k
             if not r.get('IsTruncated'):
                 return best
@@ -870,8 +890,10 @@ def publish(plan, read_file, cl, now, init=False, gh_run=None):
         return b
     for pid in ['ref/schema'] + sorted(files):               # ΟΛΟΙ οι έλεγχοι αρχείων πριν από την πρώτη κλήση στον κάδο (ένα αρχείο τη φορά στη μνήμη)
         body(pid, full=True)
+    if init and plan['scope'] != 'full':
+        raise VfErr('η πρώτη εγγραφή (init) θέλει scope full: αλλιώς ο πρώτος κατάλογος δεν θα είχε ό,τι είναι παλαιότερο από %d μέρες' % RECENT_DAYS)
     pk = cl.latest_manifest()
-    prev, prev_ref = None, None
+    prev, prev_ref, height = None, None, 1
     if pk is None:
         if not init:
             raise VfErr('δεν βρέθηκε προηγούμενο μητρώο στον κάδο. Αν είναι η ΠΡΩΤΗ εγγραφή, τρέξε με init· αλλιώς κάτι λείπει και δεν γράφω νέο κατάλογο από την αρχή')
@@ -883,10 +905,13 @@ def publish(plan, read_file, cl, now, init=False, gh_run=None):
             prev = check_manifest(json.loads(gunzip(pb).decode('utf-8')))
         except (ValueError, UnicodeDecodeError):
             raise VfErr('το προηγούμενο μητρώο δεν διαβάζεται')
-        if manifest_key(prev['run'].get('id', '')) != pk or pk >= manifest_key(run['id']):
-            raise VfErr('το προηγούμενο μητρώο δεν είναι παλαιότερο από αυτή την εκτέλεση')
-        prev_ref = {'key': pk, 'sha256': sha(pb)}
+        if manifest_key(prev['height']) != pk or prev['run'].get('id') == run['id']:
+            raise VfErr('το προηγούμενο μητρώο δεν είναι στη θέση που γράφει ή είναι αυτής της ίδιας εκτέλεσης')
+        prev_ref, height = {'key': pk, 'sha256': sha(pb)}, prev['height'] + 1
     ent, st = merge(prev, plan, run['id'])
+    if st['gone']:
+        # τίποτα δεν σβήνεται από τη βάση (απόφαση «Α»). Αν λείπει κομμάτι που είχαμε, κάτι δεν πάει καλά: δεν γράφεται νέο μητρώο, αποφασίζει άνθρωπος
+        raise VfErr('%d κομμάτια που υπάρχουν στο αρχείο ΔΕΝ ήρθαν από τη βάση. Δεν γράφω νέο μητρώο· το αρχείο μένει όπως ήταν' % st['gone'])
     n_written, n_existed, up_bytes = 0, 0, 0
     for pid in sorted(st['upload']):
         how, gs, gb = ensure(cl, ent[pid]['key'], body(pid), ent[pid]['sha256'], is_gz=pid != 'ref/schema')
@@ -894,14 +919,15 @@ def publish(plan, read_file, cl, now, init=False, gh_run=None):
         n_written += how == 'written'
         n_existed += how == 'existed'
         up_bytes += gb if how == 'written' else 0
-    man = {'schema': SCHEMA, 'run': {'id': run['id'], 'utc': iso(now), 'tool_sha': plan.get('tool_sha', '')}, 'snapshot_utc': plan['snapshot_utc'], 'scope': plan['scope'],
+    man = {'schema': SCHEMA, 'height': height, 'run': {'id': run['id'], 'utc': iso(now), 'tool_sha': plan.get('tool_sha', '')}, 'snapshot_utc': plan['snapshot_utc'], 'scope': plan['scope'],
            'scan_from': plan.get('scan_from'), 'server_version': plan.get('server_version', ''), 'prev': prev_ref, 'schema_doc': plan['schema_doc']['key'], 'cols': plan.get('cols', {}),
            'stats': {k: st[k] for k in ('new', 'unchanged', 'changed', 'changed_closed', 'carried', 'gone')}, 'entries': ent}
     mb = gz(canon(man))
-    if not cl.put_new(manifest_key(run['id']), mb):
-        raise VfErr('υπάρχει ήδη μητρώο με την ταυτότητα αυτής της εκτέλεσης· δεν γράφω δεύτερο')
-    if sha(cl.get(manifest_key(run['id']))) != sha(mb):
-        raise VfErr('το μητρώο που γράφτηκε δεν είναι αυτό που στάλθηκε')
+    wrote = cl.put_new(manifest_key(height), mb)
+    if sha(cl.get(manifest_key(height))) != sha(mb):
+        # wrote = False και άλλο περιεχόμενο: άλλη εκτέλεση έγραψε πρώτη το επόμενο μητρώο. (False με ΙΔΙΟ περιεχόμενο = δική μας εγγραφή που ξαναστάλθηκε.)
+        raise VfErr('το μητρώο που γράφτηκε δεν είναι αυτό που στάλθηκε' if wrote else
+                    'άλλη εκτέλεση έγραψε πρώτη το επόμενο μητρώο· το δικό μας ΔΕΝ γράφτηκε και ο κατάλογος μένει έγκυρος. Τα αντικείμενα ανέβηκαν· ξανατρέξε')
     prov = sum(1 for e in ent.values() if e.get('provisional'))
     md = '\n'.join([
         '## vf-archive · αποθήκευση στον κάδο (%s%s)' % (plan['scope'], ' · πρώτη εγγραφή' if init else ''),
@@ -926,15 +952,27 @@ def verify(cl, sample, seed):
         man = check_manifest(json.loads(gunzip(cl.get(pk)).decode('utf-8')))
     except (ValueError, UnicodeDecodeError):
         raise VfErr('το μητρώο δεν διαβάζεται')
-    objs = []
+    objs, bad0 = [], 0
+    if manifest_key(man['height']) != pk:
+        raise VfErr('το νεότερο μητρώο δεν είναι στη θέση που γράφει')
+    if man.get('prev'):                                   # ο κρίκος με το προηγούμενο: υπάρχει και έχει το αποτύπωμα που γράφει το νεότερο
+        try:
+            if man['prev'].get('key') != manifest_key(man['height'] - 1) or sha(cl.get(man['prev']['key'])) != man['prev'].get('sha256'):
+                bad0 += 1
+        except Exception:  # noqa: BLE001
+            bad0 += 1
+    elif man['height'] != 1:
+        bad0 += 1
     for pid, e in man['entries'].items():
         objs.append((pid, e['key'], e['sha256'], e['rows']))
         for o in e.get('older', []):
             if isinstance(o, dict) and KEY_RX.fullmatch(str(o.get('key'))) and HEX_RX.fullmatch(str(o.get('sha256'))):
                 objs.append((pid, o['key'], o['sha256'], o.get('rows')))
+            else:
+                bad0 += 1                                 # εγγραφή παλαιότερου αντικειμένου που δεν διαβάζεται: μετρά ως κακό, δεν προσπερνιέται
     objs.sort(key=lambda x: sha((seed + x[1]).encode('utf-8')))
     pick = objs if not sample else objs[:sample]
-    bad = 0
+    bad = bad0
     for pid, key, want, rows in pick:
         try:
             b = cl.get(key)

@@ -63,7 +63,7 @@ tmp = []
 try:
     # η τοπική βάση της δοκιμής έχει συναρτήσεις security definer που εκτελούνται από «όλους» (στην παραγωγή: καμία, μετρήθηκε 24/12/2026).
     # Πρώτα: με αυτές ανοιχτές το εργαλείο ΔΕΝ διαβάζει. Μετά κλείνουν, όπως είναι στην παραγωγή.
-    n_sd = int(su("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public','auth','storage','vault') and has_function_privilege('vf_reader', p.oid, 'EXECUTE')"))
+    n_sd = int(su("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public','auth','storage','vault') and has_schema_privilege('vf_reader', n.oid, 'USAGE') and has_function_privilege('vf_reader', p.oid, 'EXECUTE')"))
     if n_sd:
         d0 = tempfile.mkdtemp(prefix='vfa-')
         os.rmdir(d0)
@@ -73,7 +73,7 @@ try:
         except S.VfErr as ex:
             say('secdef_exec=%d' % n_sd in str(ex) and not os.path.exists(d0), 'export stops while the role can run security definer functions (through PUBLIC)')
         su("do $$ declare f regprocedure; begin for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.prosecdef and n.nspname in ('public','auth','storage','vault') "
-           "and has_function_privilege('vf_reader', p.oid, 'EXECUTE') loop execute format('revoke execute on function %s from public', f); end loop; end $$")
+           "and has_schema_privilege('vf_reader', n.oid, 'USAGE') and has_function_privilege('vf_reader', p.oid, 'EXECUTE') loop execute format('revoke execute on function %s from public', f); end loop; end $$")
     d1, p1 = export()
     tmp.append(d1)
     kinds = sorted({x['kind'] for x in p1['items']})
@@ -98,8 +98,8 @@ try:
     prov = [x for x in p1['items'] if x['kind'] in ('fc', 'runs') and x.get('day') == today]
     say(bool(prov) and all(x['provisional'] for x in prov), "today's runs are copied from day one, marked provisional")
     fc = [x for x in p1['items'] if x['kind'] == 'fc']
-    say(all(x['checks']['lo'] is not None and x['checks']['sum'] > 0 and '-' in x['key'].split('/')[-1] for x in fc) and any('@' in x['model'] for x in fc) and not any('@' in x['key'] for x in fc),
-        'forecast parts carry sum(n_valid) and run id range; a model code with @ gives a plain key')
+    say(all(x['checks']['lo'] is not None and x['checks']['sum'] > 0 for x in fc) and any('@' in x['model'] for x in fc) and not any('@' in x['key'] or 'grid' in x['key'] for x in fc),
+        'forecast parts carry sum(n_valid) and run id range; the model name is in the plan, not in the key')
 
     d2, p2 = export()
     tmp.append(d2)
@@ -113,15 +113,23 @@ try:
         say(False, 'publish without a previous manifest and without init must stop')
     except S.VfErr:
         say(cl.puts == 0, 'no previous manifest and no init: nothing is written')
-    m1, md1 = S.publish(p1, rd(d1), cl, now, init=True, gh_run='777')
+    try:
+        S.publish(p1, rd(d1), cl, now, init=True, gh_run='777')
+        say(False, 'init with scope recent must stop')
+    except S.VfErr:
+        say(cl.puts == 0, 'init with scope recent is refused: the first catalogue must hold everything')
+    d0, p0 = export('full')
+    tmp.append(d0)
+    p0['run']['id'] = S.run_id(now - dt.timedelta(seconds=5), '777', '1')
+    m1, md1 = S.publish(p0, rd(d0), cl, now, init=True, gh_run='777')
     n1 = cl.puts
-    say(n1 == len(p1['items']) + 2 and len(m1['entries']) == len(p1['items']) + 1 and m1['prev'] is None and max(cl.o) != '' and list(cl.o)[-1].startswith('v1/manifest/'),
-        'first publish writes every part, the schema and, last, the manifest')
+    say(n1 == len(p0['items']) + 2 and len(m1['entries']) == len(p0['items']) + 1 and m1['prev'] is None and m1['height'] == 1 and list(cl.o)[-1] == 'v1/manifest/h00000001.json.gz'
+        and 'obs/%s/DoM' % day40 in m1['entries'], 'first publish (full) writes every part, the schema and, last, manifest 1')
     say('ZZT1' not in md1 and 'DoM' not in md1 and 'γραμμή' not in md1, 'the public summary has counts only')
     p2['run']['id'] = S.run_id(now + dt.timedelta(seconds=5), '777', '1')
     m2, _ = S.publish(p2, rd(d2), cl, now + dt.timedelta(seconds=5), gh_run='777')
-    say(cl.puts == n1 + 1 and m2['stats']['new'] == 0 and m2['stats']['unchanged'] == len(m1['entries']) and m2['stats']['changed'] == 0 and m2['prev']['key'] == S.manifest_key(p1['run']['id']),
-        'second publish of the same data writes only a new manifest, chained to the previous one')
+    say(cl.puts == n1 + 1 and m2['stats']['new'] == 0 and m2['stats']['unchanged'] == len(p2['items']) + 1 and m2['stats']['changed'] == 0 and m2['stats']['carried'] >= 1
+        and m2['prev']['key'] == S.manifest_key(1) and m2['height'] == 2, 'a recent publish of the same data writes only manifest 2, chained to manifest 1, and carries the old day forward')
 
     # αλλαγή εκ των υστέρων σε ΚΛΕΙΣΤΟ κομμάτι (διόρθωση μέτρησης) → νέο αντικείμενο, το παλιό μένει
     su("update public.vf_obs set ws = 130, is_cor = true, updated_utc = now() where station = 'ZZT1' and ws = 125")
@@ -144,8 +152,8 @@ try:
     tmp.append(d5)
     p5['run']['id'] = S.run_id(now + dt.timedelta(seconds=20), '777', '1')
     m5, _ = S.publish(p5, rd(d5), cl, now + dt.timedelta(seconds=20), gh_run='777')
-    say(p4['scan_from'] is None and 'obs/%s/DoM' % day40 in m4['entries'] and m4['stats']['new'] >= 1 and 'obs/%s/DoM' % day40 in m5['entries'] and m5['stats']['carried'] >= 1 and m5['stats']['gone'] == 0,
-        'scope full adds the old day; the next recent run carries it forward untouched')
+    say(p4['scan_from'] is None and m4['stats']['new'] == 0 and m4['stats']['carried'] == 0 and m4['stats']['gone'] == 0 and 'obs/%s/DoM' % day40 in m5['entries'] and m5['stats']['carried'] >= 1
+        and m5['stats']['gone'] == 0 and m5['height'] == 5, 'scope full re-checks everything, old day included; the next recent run carries it forward untouched')
 
     md, rc = S.verify(cl, 0, 'seed')
     k = m5['entries']['ref/vf_points']['key']
@@ -158,6 +166,8 @@ try:
     # ο ρόλος μπορεί περισσότερα από όσα πρέπει → η ανάγνωση σταματά ΜΕΣΑ στη βάση, πριν από το πρώτο δεδομένο, και δεν μένει τίποτα
     for grant, revoke, what in [('grant insert on public.vf_obs to vf_reader', 'revoke insert on public.vf_obs from vf_reader', 'writable=1'),
                                 ('grant select on public.records to vf_reader', 'revoke select on public.records from vf_reader', 'extra_read=1'),
+                                ('grant select (kind) on public.records to vf_reader', 'revoke select (kind) on public.records from vf_reader', 'extra_read=1'),
+                                ('create sequence if not exists public.vf_tseq; grant update on sequence public.vf_tseq to vf_reader', 'drop sequence public.vf_tseq', 'writable=1'),
                                 ('grant service_role to vf_reader', 'revoke service_role from vf_reader', 'memberships=1'),
                                 ('revoke select on public.vf_points from vf_reader', 'grant select on public.vf_points to vf_reader', 'vf_read=5')]:
         su(grant)
