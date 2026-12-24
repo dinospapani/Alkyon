@@ -1,0 +1,12 @@
+# Αρχείο · 10 έγγραφα 21–22/12/2026 (δορυφόρος κύματος, m-tg-retry, m-sync-live, ειδοποιήσεις Δ2), η δουλειά τους είναι στο main · Dinos «ναι» 24/12 03:09
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-wave-sat-safety-notif-2026-12-21-22.txt
+aff6e75194415549b5b0845617a1fe3c50014a7f6f6654d8275b138ed935edd5  alkyon-m-wave-sat-brief-2026-12-21.md
+a4dcc42907ca8ef341193c07d912cdc556de4bae43dc11e073e66835f85f6279  alkyon-wave-sat-step0-2026-12-21.md
+39a7339acc4d25cae9bb3b781450615ca62aad60091606b9f9004833a75cc595  alkyon-m-wave-sat-branch-report-2026-12-21.md
+ba837febfe830ad3114988def1332db7e29a342a0759be92e4967e744817b996  alkyon-m-wave-sat-2-brief-2026-12-22.md
+2af260e5bd3aefe300b87d467648132b33a5156facdd39606e5d3e8dc204a5cc  alkyon-wave-sat-probe-2026-12-22.md
+99d4ce2e838016cac1c8784b680a1f0c528cf57688c2b88c2fcd93bf0e895e33  alkyon-m-tg-retry-brief-2026-12-22.md
+460a88d32006f0204a6a71a173443e1c60b39468363c669a6d2ff1349fa2bb48  alkyon-m-sync-live-brief-2026-12-22.md
+499c15f9e60822e216e6c25b85516256cc2450c9ef1c866a15b81037734f07ef  alkyon-m-notif-d2-step0-2026-12-22.md
+953faf6364f0d657a4853eb974bbf68539d2040a37359c345704456c4cf8e47b  alkyon-m-notif-d2a-branch-report-2026-12-22.md
+5165ac12a7070db3f9311f5d1e91197bd224f1da5a2348a02193eeb4baab4364  alkyon-m-notif-d2b-branch-report-2026-12-22.md
