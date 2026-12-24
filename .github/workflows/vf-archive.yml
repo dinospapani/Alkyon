@@ -97,7 +97,8 @@ jobs:
 
       - name: Εργαλείο κάδου (καρφωμένο με αποτυπώματα· εγκαθίσταται ΜΕΤΑ την ανάγνωση της βάσης)
         if: env.RUN_MODE != 'dry'
-        run: pip install --quiet --require-hashes --only-binary=:all: -r tools/vf-archive-requirements.txt
+        run: |
+          pip install --quiet --require-hashes --only-binary=:all: -r tools/vf-archive-requirements.txt
 
       - name: Αποθήκευση στον κάδο (μόνο αν δεν υπάρχει· βλέπει ΜΟΝΟ το κλειδί του κάδου)
         if: env.RUN_MODE == 'write'
