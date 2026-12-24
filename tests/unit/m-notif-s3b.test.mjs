@@ -23,7 +23,7 @@ test('s3b βραδινό «Αύριο»: ένα μήνυμα, κλειδί με 
 test('s3b νυχτερινή: μόνο «πάνω από τα όρια» για σήμερα / αύριο, η κατάσταση γυρίζει πίσω', () => {
   assert.match(body, /snapN=cfg\.onlyNight\?Object\.assign\(\{\},cfg\.notified\|\|\{\}\):null/);
   assert.match(body, /kc=changes\.filter\(i=>i\.why==='unsafe'&&ok\(i\)\)/); assert.match(body, /Object\.assign\(notified,snapN\); \}/);
-  assert.match(body, /d\.date<nowD\|\|\(d\.date===nowD&&!cfg\.onlyNight\)\) continue;/); assert.match(body, /const bad=d\.date===nowD\?\(\(!d\.safe&&d\.why==='unsafe'\)\?'unsafe':null\)/, 'για τη σημερινή μόνο «πάνω από τα όρια»: όχι «έπεσε ο δείκτης», όχι «νύχτωσε»');
+  assert.match(body, /d\.date<nowD\|\|\(d\.date===nowD&&!cfg\.onlyNight\)\) continue;/); assert.match(body, /:d\.date===nowD\?\(\(!d\.safe&&d\.why==='unsafe'\)\?'unsafe':null\)/ /* m-notif-closed (δηλωμένο): μπροστά μπήκε η περίπτωση «κλειστή μέρα» */, 'για τη σημερινή μόνο «πάνω από τα όρια»: όχι «έπεσε ο δείκτης», όχι «νύχτωσε»');
   assert.match(body, /if\(cfg\.front&&!cfg\.onlyPlans&&!cfg\.onlyNight\)/); assert.match(body, /if\(area&&!cfg\.onlyPlans&&!cfg\.onlyNight&&!areaDone/);
 });
 

@@ -10,7 +10,7 @@
 var B=window.AK, T=B.T, ls=B.ls, C={};
 function spCfg(){ var n=ls.get('alkyon-advsp',''); if(!n) return null; var e=(window.SPKB||[]).filter(function(k){ return k.n===n; })[0]; return e?{n:e.n,l:e.l,sst:e.sst}:{n:n}; }
 /* hours: [{hr,score,safe}] μιας μέρας · h0..h1 ώρες χρήστη → {s,e,best,pk} ή null (καμία ασφαλής ώρα) */
-function bestWin(hours,h0,h1){ var hs=(hours||[]).filter(function(q){ return q&&q.hr>=h0&&q.hr<=h1&&q.safe!==false&&q.score!=null; }).sort(function(a,b){ return a.hr-b.hr; });
+function bestWin(hours,h0,h1){ var hs=(hours||[]).filter(function(q){ return q&&q.hr>=h0&&q.hr<=h1&&q.safe!==false&&!q.closed /* m-notif-closed: στόχος κλειστός ή απαγορευμένος → καμία «καλύτερη ώρα» */&&q.score!=null; }).sort(function(a,b){ return a.hr-b.hr; });
   if(!hs.length) return null; var best=Math.round(Math.max.apply(null,hs.map(function(q){ return q.score; }))), runs=[], cur=null;
   /* συνεχόμενες ώρες ≥ best − 6· μεγαλύτερο παράθυρο, και σε ισοπαλία αυτό με την καλύτερη ώρα */
   hs.forEach(function(q,i){ var ok=Math.round(q.score)>=best-6, cont=i>0&&q.hr===hs[i-1].hr+1; if(ok&&cur&&cont){ cur.e=i; } else if(ok){ cur={s:i,e:i}; runs.push(cur); } else cur=null; });
