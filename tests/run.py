@@ -11078,6 +11078,45 @@ with sync_playwright() as p:
         check('m-notif-s3b (%s %d): η επιλογή υπάρχει στην «Ησυχία τη νύχτα», κλειστή από προεπιλογή, με το κείμενο που εγκρίθηκε'%(_lg,_vw), o.get('grp') and o.get('n')==2 and o.get('def') is False and o.get('txt')==('Να με ειδοποιείς τη νύχτα αν η αυριανή μέρα βγει πάνω από τα όριά μου' if _lg=='el' else 'Notify me at night if tomorrow goes above my limits') and ('Μην ενοχλείτε' in o.get('sm','') or 'Do Not Disturb' in o.get('sm','')), str(o))
         check('m-notif-s3b (%s %d): χωρά στο πλάτος, πατιέται (≥44), αποθηκεύεται, φαίνεται στη γραμμή· με κλειστή ησυχία δεν πατιέται· ποτέ «ασφαλές»'%(_lg,_vw), o.get('fits') and o.get('h',0)>=44 and o.get('on') and o.get('dis') is True and o.get('en') is True and not o.get('bad'), str(o))
         c.close()
+    print('# m-sect-rec2: κρυφή μπάρα καταγραφής στιγμάτων της Τομής, μόνο για διαχειριστή (Dinos 24/12/2026 16:48 «Ναι σε όλα»)')
+    _sr2S="if(!sessionStorage.sr2){sessionStorage.sr2=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__sr2w=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__sr2w.push(ok); return 7; }; navigator.geolocation.clearWatch=function(){ window.__sr2c=1; }; }catch(e){}"
+    _sr2ROW="()=>[...document.querySelectorAll('#main .li')].filter(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)).length"
+    for _sr2lg,_sr2vw,_sr2adm in (('el',360,False),('el',360,True),('en',390,True)):
+        c=ctx(b,lang=_sr2lg); c.add_init_script(_sr2S)
+        _sr2J=json.dumps([{'user_id':'u1'}] if _sr2adm else []); c.route('**/rest/v1/app_admins*', lambda r: r.fulfill(status=200,content_type='application/json',body=_sr2J))
+        pg=page(c); pg.set_viewport_size({'width':_sr2vw,'height':780 if _sr2vw==360 else 844}); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2200)
+        if not _sr2adm:
+            pg.wait_for_timeout(1200); _sr2n=pg.evaluate(_sr2ROW)
+            check('m-sect-rec2 (%s %d): χωρίς δικαίωμα διαχειριστή η γραμμή δεν υπάρχει και το αρχείο δεν φορτώνεται'%(_sr2lg,_sr2vw), _sr2n==0 and pg.evaluate("()=>!window.AK.sectRec&&!document.querySelector('script[src=\"sectrec.js\"]')") and not pg._errs, [_sr2n,pg._errs]); c.close(); continue
+        poll(pg,_sr2ROW,lambda r:r==1,6000)
+        o=pg.evaluate(r"""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, B=window.AK;
+          const row=[...document.querySelectorAll('#main .li')].find(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)); o.row=!!row; if(!row) return o; row.click(); await W(900);
+          const bar=()=>document.querySelector('.srec'), K=k=>bar().querySelector('[data-k="'+k+'"]'); o.bar=!!bar(); if(!o.bar) return o;
+          o.start=!!K('start'); K('start').click(); await W(300); o.watch=window.__sr2w.length; o.wait=bar().textContent;
+          K('drop').click(); await W(150); o.early=B.sectRec._t.state().rec.marks().length;   /* πριν από το πρώτο στίγμα δεν γράφεται σημάδι */
+          const fix=(i)=>B.sectRec._t.pos({coords:{latitude:34.6789+i*1e-5,longitude:33.0456,accuracy:4,speed:null,heading:null},timestamp:1798100000000+i*1000}); for(let i=0;i<5;i++){ fix(i); await W(40); } B.sectRec._t.draw();
+          const big=[...bar().querySelectorAll('.srbig button')]; o.bigH=Math.min(...big.map(x=>Math.round(x.getBoundingClientRect().height))); o.bigN=big.length; o.smallH=Math.min(...[...bar().querySelectorAll('.srrow button:not([hidden])')].map(x=>Math.round(x.getBoundingClientRect().height)));
+          o.fits=bar().getBoundingClientRect().right<=innerWidth+1&&bar().getBoundingClientRect().left>=0&&document.documentElement.scrollWidth<=innerWidth+1; o.next0=(bar().querySelector('.srbig .next')||{}).dataset.k;
+          K('off').click(); await W(120); o.next1=bar().querySelector('.srbig .next').dataset.k; K('drop').click(); await W(120); o.next2=bar().querySelector('.srbig .next').dataset.k; o.undoVis=!K('undo').hidden; o.dropTxt=/Έριξα 0:0|Dropped 0:0/.test(bar().textContent);
+          K('bottom').click(); await W(120); K('undo').click(); await W(120); o.next3=bar().querySelector('.srbig .next').dataset.k; K('bottom').click(); await W(120);
+          K('motor').click(); await W(120); o.mot=K('motor').getAttribute('aria-pressed')+K('motor').textContent; K('motor').click(); await W(120); o.mot2=K('motor').getAttribute('aria-pressed');
+          o.kinds=B.sectRec._t.state().rec.marks().map(m=>m[1]).join(',');
+          K('end').click(); await W(200); o.tapEnd=B.sectRec.on();   /* απλό πάτημα δεν τελειώνει την καταγραφή */
+          K('end').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); await W(1250); o.held=!B.sectRec.on(); o.cleared=window.__sr2c===1;
+          const inp=[...bar().querySelectorAll('.srfm input')]; o.inputs=inp.length; if(inp[0]){ inp[0].value='62,5'; inp[1].value='120'; bar().querySelector('.srfm select').value='free'; }
+          HTMLAnchorElement.prototype.click=function(){ window.__sr2dl=this.download; }; try{ Object.defineProperty(navigator,'canShare',{value:undefined,configurable:true}); }catch(e){}
+          K('export').click(); await W(300); const x=B.sectRec._t.lastExport||{}; o.name=x.name; o.dl=window.__sr2dl; o.text=x.text||''; o.note=bar().querySelector('.srnote').textContent;
+          const sv=await B.sectRec._t.saved(); o.saved=sv?sv.fixes.length:0; o.savedTxt=JSON.stringify(sv||{});
+          K('wipe').click(); await W(300); o.tapWipe=!!(await B.sectRec._t.saved()); K('wipe').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); await W(1400); o.wiped=!(await B.sectRec._t.saved()); o.back=!!K('start'); return o; }""")
+        _sr2f=json.loads(o.get('text') or '{}'); _sr2all=(o.get('text') or '')+(o.get('savedTxt') or '')
+        print('   ',_sr2lg,_sr2vw,json.dumps({k:v for k,v in o.items() if k not in ('text','savedTxt')},ensure_ascii=False)[:900])
+        check('m-sect-rec2 (%s %d): η γραμμή φαίνεται μόνο στον διαχειριστή και ανοίγει τη μπάρα· «Έναρξη» ξεκινά ΕΝΑ δικό της GPS· πριν από το πρώτο στίγμα δεν γράφεται σημάδι'%(_sr2lg,_sr2vw), o.get('row') and o.get('bar') and o.get('start') and o.get('watch')==1 and o.get('early')==0 and re.search(r'GPS',o.get('wait','')), {k:o.get(k) for k in ('row','bar','start','watch','early','wait')})
+        check('m-sect-rec2 (%s %d): τρία μεγάλα κουμπιά (≥ 76 px), τα μικρά ≥ 44 px, τίποτα έξω από την οθόνη· φωτίζεται το επόμενο: Έσβησα → Έριξα → Πάτωσε, και η αναίρεση το γυρίζει πίσω'%(_sr2lg,_sr2vw), o.get('bigN')==3 and o.get('bigH',0)>=76 and o.get('smallH',0)>=44 and o.get('fits') and [o.get('next0'),o.get('next1'),o.get('next2'),o.get('next3')]==['off','drop','bottom','bottom'] and o.get('undoVis') and o.get('dropTxt'), {k:o.get(k) for k in ('bigN','bigH','smallH','fits','next0','next1','next2','next3','undoVis','dropTxt')})
+        check('m-sect-rec2 (%s %d): σημάδια με τη σειρά τους, Μοτέρ ON / OFF ως δύο σημάδια· «Τέλος» μόνο με παρατεταμένο πάτημα, και τότε κλείνει το GPS'%(_sr2lg,_sr2vw), o.get('kinds')=='off,drop,bottom,undo,bottom,motor_on,motor_off' and (o.get('mot') or '').startswith('true') and 'ON' in (o.get('mot') or '') and o.get('mot2')=='false' and o.get('tapEnd') is True and o.get('held') is True and o.get('cleared'), {k:o.get(k) for k in ('kinds','mot','mot2','tapEnd','held','cleared')})
+        check('m-sect-rec2 (%s %d): εξαγωγή: όνομα χωρίς ημερομηνία, μόνο μέτρα και σχετικοί χρόνοι, βάθος / βάρος / τρόπος του ντριφτ μέσα· ούτε στο αρχείο ούτε στην αποθήκη του κινητού συντεταγμένη ή απόλυτος χρόνος'%(_sr2lg,_sr2vw),
+              o.get('name')=='alkyon-sect-track-5.json' and o.get('dl')==o.get('name') and _sr2f.get('alkyon')=='sect-track' and len(_sr2f.get('fixes',[]))==5 and _sr2f['fixes'][0][:3]==[0,0,0] and _sr2f['fixes'][4][0]==4000 and all(m[0]<1e7 for m in _sr2f.get('marks',[]))
+              and _sr2f.get('info')==[[_sr2f['marks'][0][0],{'z':62.5,'w':120,'n':1,'mode':'free'}]] and _sr2f.get('device')=='web' and not re.search(r'34\.67|33\.04|17981|2026-|d\+test|u1"',_sr2all.replace('"uid":"u1"','')) and o.get('inputs')==2 and o.get('saved')==5, [o.get('name'),o.get('dl'),_sr2f.get('info'),_sr2f.get('device'),o.get('saved'),o.get('inputs')])
+        check('m-sect-rec2 (%s %d): το κείμενο λέει τι έχει το αρχείο και ότι το σχήμα μπορεί να αναγνωριστεί· «Σβήσε» μόνο με παρατεταμένο πάτημα, αδειάζει την αποθήκη και γυρίζει στην αρχή· χωρίς σφάλματα JS'%(_sr2lg,_sr2vw), re.search(r'συντεταγμένες|coordinates',o.get('note','')) and re.search(r'λιμάνι|harbour',o.get('note','')) and o.get('tapWipe') is True and o.get('wiped') and o.get('back') and not pg._errs, [o.get('note'),o.get('wiped'),o.get('back'),pg._errs]); c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
