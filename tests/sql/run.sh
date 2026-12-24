@@ -154,3 +154,14 @@ $P -f "$ROOT/sql/2026-12-21-wave-grid.sql" >/dev/null   # idempotent
 $P -t -A -f "$ROOT/tests/sql/wave-grid.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
 $P -f "$ROOT/sql/2026-12-21-wave-grid-rollback.sql" >/dev/null
 $P -t -A -c "select case when (select count(*) from public.vf_points where kind = 'grid') = 3 and exists (select 1 from public.vf_fc f join public.vf_runs r on r.id = f.run_id where r.model_id = 193) then 'ok   grid rollback keeps every grid row' else 'FAIL: grid rollback lost data' end" | tee /dev/stderr | { ! grep -q FAIL; }
+# 24/12/2026 m-vf-archive: ρόλος vf_reader (μόνο ανάγνωση των 6 vf_*) — ΔΕΝ έχει εφαρμοστεί στην παραγωγή. Και το εργαλείο αντιγράφου πάνω σε αληθινή βάση.
+$P -f "$ROOT/sql/2026-12-21-wave-grid.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-24-vf-reader.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-24-vf-reader.sql" >/dev/null   # idempotent
+$P -t -A -f "$ROOT/tests/sql/vf-reader.test.sql" 2>&1 | grep -v "^$" | sed -e 's/^psql:[^ ]* NOTICE:  //' -e 's/^NOTICE:  //' | tee /dev/stderr | { ! grep -q FAIL; }
+VF_SOCK="$D" VF_PORT="$PORT" VF_PSQL="$BIN/psql" VF_SU="$USR" python3 "$ROOT/tests/sql/vf-archive.test.py" 2>&1 | tee /dev/stderr | { ! grep -q FAIL; }
+$P -f "$ROOT/sql/2026-12-24-vf-reader-rollback.sql" >/dev/null
+$P -f "$ROOT/sql/2026-12-24-vf-reader-rollback.sql" >/dev/null   # idempotent
+$P -t -A -c "select case when not exists (select 1 from pg_roles where rolname = 'vf_reader') and not exists (select 1 from pg_policies where policyname = 'vf_reader_read') and (select count(*) from public.vf_obs where station = 'ZZT1') = 4 then 'ok   vf-reader rollback removes the role and its policies, and no vf_* row' else 'FAIL: vf-reader rollback' end" | tee /dev/stderr | grep -q '^ok'
+$P -f "$ROOT/sql/2026-12-24-vf-reader.sql" >/dev/null
+$P -t -A -c "select case when exists (select 1 from pg_roles where rolname = 'vf_reader') and (select count(*) from pg_policies where policyname = 'vf_reader_read') = 6 then 'ok   vf-reader migration re-applies after a rollback' else 'FAIL: vf-reader re-apply' end" | tee /dev/stderr | grep -q '^ok'
