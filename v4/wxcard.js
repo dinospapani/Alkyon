@@ -73,7 +73,7 @@ function verdict(o){ if(o.past) return {cls:'past',txt:T('Ώρα που πέρα
     case 'night': return {cls:'night',txt:'☾ '+T('Νύχτα · άνεμος και κύμα μέσα στα όριά σου','Night · wind and waves within your limits')}; }
   return {cls:cls,txt:o.why||sym+T('Προσοχή','Caution')}; }
 /* από πότε η πρόγνωση είναι ξανά μέσα στα όρια («· ✓ από Σάβ 16:00»): η πρώτη επόμενη ώρα με «✓». Αν ως το τέλος δεν υπάρχει, ή μεσολαβεί ώρα χωρίς συμπέρασμα, δεν γράφεται */
-function untilMs(s,i){ for(var j=i+1;j<s.ms.length;j++){ var q=lvAt(s,j); if(q.lv<0) return null; if(q.lv===0||q.k==='night') return s.ms[j]; } return null; } /* και η νύχτα με καιρό μέσα στα όρια τελειώνει το «!» των ριπών */
+function untilMs(s,i){ for(var j=i+1;j<s.ms.length;j++){ var q=lvAt(s,j); if(q.lv<0||q.k==='night') return null; if(q.lv===0) return s.ms[j]; } return null; } /* αν το «!» κρατά ως τη νύχτα δεν γράφεται ώρα: «✓ από 17:00» σε ώρα νύχτας θα ήταν λάθος, και «✓ από αύριο 07:00» θα έκρυβε ότι οι ριπές πέφτουν νωρίτερα */
 /* πόσο κοντά στο όριο είναι η ώρα (1 = στο όριο): για το ύψος της μπάρας */
 function ratio(w,g,h,L){ var r=0; if(w!=null&&L.wind>0) r=Math.max(r,w/L.wind); if(g!=null&&L.gust>0) r=Math.max(r,g/L.gust); if(h!=null&&L.wave>0) r=Math.max(r,h/L.wave); return r; }
 /* ---------- DOM ---------- */
