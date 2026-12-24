@@ -72,6 +72,8 @@ for f in ['forecast.js', 'quick-processor-index.ts', 'safety-job.mjs', 'v4/trip-
 for a, b in list(pairs.items()):
     if a[:1].islower() and b[:1].islower(): pairs.setdefault(a[0].upper() + a[1:], b[0].upper() + b[1:])
 extra = {'Η θέση μου': 'My location', 'Σημείο χάρτη': 'Map point', 'Έξοδος τώρα': 'Trip now'}
+# m-notif-s3b: φράσεις που δεν γράφονται πια από τον κώδικα αλλά υπάρχουν σε παλιές ειδοποιήσεις στο Ιστορικό, και ο τίτλος της προειδοποίησης του βραδινού
+extra.update({'Αύριο καλή μέρα': 'Good day tomorrow', 'Αύριο καλή θάλασσα': 'Good sea tomorrow', 'Έλεγξε ξανά την πρόγνωση πριν φύγεις.': 'Check the forecast again before you leave.', 'Άνεμος από ': 'Wind from ', 'Κύμα από ': 'Waves from '})
 for k, v in extra.items(): pairs.setdefault(k, v)
 days = [['Κυρ', 'Sun'], ['Δευ', 'Mon'], ['Τρί', 'Tue'], ['Τετ', 'Wed'], ['Πέμ', 'Thu'], ['Παρ', 'Fri'], ['Σάβ', 'Sat']]
 items = sorted(pairs.items(), key=lambda kv: -len(kv[0]))

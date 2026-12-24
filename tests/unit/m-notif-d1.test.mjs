@@ -116,8 +116,8 @@ test('ChatGPT P1: an announced spell that moved (fewer than N common hours) gets
   const r3 = await S.PF.checkPlaces(base({ gd: g2, notified: r2.notified }), F); assert.equal((r3.msgs || []).filter(m => /Άλλαξε η ώρα/.test(m.body)).length, 0, 'once per new spell');
   /* υπενθύμιση το προηγούμενο βράδυ (ώρα server 21:00 τοπική) */
   const E = loadNew({ now: '2026-11-09T19:00:00Z', storage: null }), ra = await E.PF.checkPlaces(base({ gd: { m: 'sea' } }), F), tm = '2026-11-10';
-  if (ra.notified['p1:sea:' + tm]) { const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: ra.notified }), F), ev = (rb.msgs || []).filter(m => /^🌊 Αύριο καλή θάλασσα/.test(m.title));
-    assert.equal(ev.length, 1); assert.match(ev[0].body, /Έλεγξε ξανά την πρόγνωση πριν φύγεις\./); assert.match(ev[0].full, /23:00–07:00/); }
+  if (ra.notified['p1:sea:' + tm]) { const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: ra.notified }), F), ev = (rb.msgs || []).filter(m => /^🌊 Αύριο [Α-Ωά-ώ]+ · /.test(m.title));
+    assert.equal(ev.length, 1); assert.match(ev[0].body, /^Θάλασσα μέσα στα όριά σου \d\d:00–\d\d:00/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-s3b: νέο σχήμα βραδινού· το «έλεγξε ξανά» μένει στο πλήρες κείμενο */ assert.match(ev[0].full, /έλεγξε ξανά την πρόγνωση πριν φύγεις/); assert.match(ev[0].full, /23:00–07:00/); }
 });
 
 test('ChatGPT P1: an hour with unknown wind, gusts or waves is never a good-sea hour (a lake needs no waves); a cancelled day gets no positive reminder', async () => {
@@ -134,5 +134,5 @@ test('ChatGPT P1: an hour with unknown wind, gusts or waves is never a good-sea 
   /* μέρα που ακυρώθηκε: «Άλλαξε», και μετά καμία θετική υπενθύμιση */
   const E = loadNew({ now: '2026-11-09T19:00:00Z', storage: null }), F = fakeMeteo(41), ra = await E.PF.checkPlaces(base({ gd: { m: 'sea' } }), F);
   const rb = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, limits: { wind: 1, wave: 0.05, gust: 2 }, notified: ra.notified }), F); assert.equal((rb.msgs || []).filter(m => /^🌊/.test(m.title)).length, 0);
-  const rc = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: rb.notified }), F); assert.equal((rc.msgs || []).filter(m => /Αύριο καλή θάλασσα/.test(m.title)).length, 0, 'no reminder after «changed»');
+  const rc = await E.PF.checkPlaces(base({ gd: { m: 'sea' }, notified: rb.notified }), F); assert.equal((rc.msgs || []).filter(m => /^🌊 Αύριο /.test(m.title)).length, 0, 'no reminder after «changed»');
 });

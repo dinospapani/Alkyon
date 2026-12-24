@@ -74,12 +74,12 @@ async function runCheck() {
   const cfg = await readCfg();
   if (!cfg || !cfg.on || cfg.server) return;
   /* v31z539: ώρες ησυχίας 23:00–07:00 (ώρα Κύπρου) */
-  if (cfg.quiet !== false) { let hh = new Date().getHours(); try { hh = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }) % 24; } catch (e) {} if (hh >= 23 || hh < 7) { if (!(cfg.plans && cfg.plans.length)) return; cfg.onlyPlans = true; } }
+  if (cfg.quiet !== false) { let hh = new Date().getHours(); try { hh = +new Date().toLocaleString('en-GB', { timeZone: 'Asia/Nicosia', hour: '2-digit', hour12: false }) % 24; } catch (e) {} if (hh >= 23 || hh < 7) { /* m-notif-s3b: με την επιλογή «ειδοποίησέ με τη νύχτα» ελέγχονται και οι τοποθεσίες, αλλά περνά μόνο το «πάνω από τα όριά σου» για σήμερα / αύριο */ if (cfg.night === true) cfg.onlyNight = true; else { if (!(cfg.plans && cfg.plans.length)) return; cfg.onlyPlans = true; } } }
   try {
     if ((cfg.places && cfg.places.length) || (cfg.plans && cfg.plans.length)) {
       cfg.s2wave = cfg.s2d !== true;   // alert-s2 (1.14.169): καμπές/άνοδος στην «πίεση καιρού» · s2-optin (1.14.175): εκτός αν ζήτησες και το καθημερινό κύμα
       const r = await PF.checkPlaces(cfg);
-      cfg.notified = r.notified; delete cfg.onlyPlans; await writeCfg(cfg);
+      cfg.notified = r.notified; delete cfg.onlyPlans; delete cfg.onlyNight; await writeCfg(cfg);
       if (r.msgs && r.msgs.length) { for (const m of r.msgs) await showMsg({ title: m.title, body: m.body, full: m.full, kind: m.kind, id: m.key, place: m.place, t: m.t }, 'local'); }
       else if (r.items.length) await showMsg({ title: r.title, body: r.body, full: r.body, kind: 'info' }, 'local');
     }

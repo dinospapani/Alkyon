@@ -338,6 +338,8 @@ function settingsTab(page){
       sheetOf(T('Τύπος ψαρέματος','Fishing type'),body); }),
     /* m-plan-b: Σενάρια εξόδου (μετονομασία / διαγραφή) */
     B.planScenSheet?row('scen',T('Σενάρια εξόδου','Trip scenarios'),(function(){ var a=B.planScen?B.planScen.list():[]; return a.length?(a.length===1?T('1 σενάριο: ','1 scenario: '):a.length+T(' σενάρια: ',' scenarios: '))+a.slice(0,2).map(function(x){ return x.name; }).join(', ')+(a.length>2?'…':''):T('Κανένα ακόμα · από το Σχέδιο εξόδου','None yet · from the Trip plan'); })(),null,function(){ B.planScenSheet(function(){ setTimeout(draw,50); }); }):null,
+    /* m-notif-ux4: οι 4 ρυθμίσεις εξόδου ήρθαν εδώ από τις Ειδοποιήσεις (ίδιο φύλλο με τον σύνδεσμο εκεί) */
+    B.tripSetSheet?row('flag',T('Ρυθμίσεις εξόδου','Trip settings'),B.tripSetSum?B.tripSetSum():'',null,function(ev){ var sm=ev&&ev.currentTarget&&ev.currentTarget.querySelector('small'); B.tripSetSheet(function(){ if(sm&&B.tripSetSum) sm.textContent=B.tripSetSum(); }); }):null,
     ]));
   page.append(group(T('Ασφάλεια','Safety'),[
     row('phone',T('Επαφή ασφαλείας','Safety contact'),sf.name||sf.phone||sf.email||(sf.tgLinked?'Telegram':T('Δεν έχει οριστεί','Not set')),null,function(){ if(B.safetyCard) sheetOf(T('Επαφή ασφαλείας','Safety contact'),B.safetyCard()); }),

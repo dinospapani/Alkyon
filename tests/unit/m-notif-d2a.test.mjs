@@ -15,7 +15,7 @@ const P1 = { id: 'p1', name: 'Λάτσι', lat: 34.66, lon: 33.04 }, PN = { id: 
 const at = now => loadNew({ now, storage: null });
 const base = o => Object.assign({ places: [P1], threshold: 99, pressure: false, turn: false, notified: {}, lang: 'el', limits: LOOSE, gd: { m: 'sea' } }, o || {});
 const T = (r, re) => (r.msgs || []).filter(m => re.test(m.title));
-const NEWSEA = /^🌊 (Καλή θάλασσα|Good sea)( ·|$)/, EVE = /^🌊 (Αύριο καλή θάλασσα|Good sea tomorrow)/, AM = /^🌅 (Καλή θάλασσα σήμερα|Good sea today)/, CHG = /^⚠️/;
+const NEWSEA = /^🌊 (Καλή θάλασσα|Good sea)( ·|$)/, EVE = /^🌊 (Αύριο|Tomorrow) /, AM = /^🌅 (Καλή θάλασσα σήμερα|Good sea today)/, CHG = /^⚠️/;
 const rd = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const local = (date, hhmm) => new Date(Date.parse(date + 'T' + hhmm + ':00Z') - 2 * 3600e3).toISOString().slice(0, 19) + 'Z';   // ώρα Κύπρου (UTC+2 στα ψεύτικα δεδομένα) → UTC
 /* πρώτος έλεγχος: ανακοινώνει μέρες· επιστρέφει μια ΜΕΛΛΟΝΤΙΚΗ μέρα που το διάστημά της φτάνει τουλάχιστον ως τις 10:00 */
@@ -105,10 +105,10 @@ test('Η: reminders and changes of the same day for several places come as ONE m
   const F = fakeMeteo(41), both = [P1, PN], { r1, days } = await announced(F, both), D = days.find(d => d.date > '2026-11-10'); assert.ok(D);
   const prev = new Date(Date.parse(D.date + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
   const eve = await at(local(prev, '19:30')).PF.checkPlaces(base({ places: both, notified: r1.notified }), F), e = T(eve, EVE);
-  assert.equal(e.length, 1); assert.equal(e[0].title, '🌊 Αύριο καλή θάλασσα'); assert.match(e[0].body, /^Λάτσι: Αύριο .* · \+1\n/); assert.match(e[0].full, /Λάτσι: Αύριο [^\n]+\nΠόμος: Αύριο /); assert.equal(e[0].place, null);
+  assert.equal(e.length, 1); assert.match(e[0].title, /^🌊 Αύριο [Α-Ωά-ώ]+ · Λάτσι και 1 ακόμη$/); assert.match(e[0].body, /^Θάλασσα μέσα στα όριά σου /); assert.ok(e[0].title.length <= 41 && e[0].body.length <= 110); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-notif-s3b */ assert.match(e[0].full, /Λάτσι: Αύριο [^\n]+\nΠόμος: Αύριο /); assert.equal(e[0].place, null);
   assert.equal(eve.notified['p1:seaeve:' + D.date], 1); assert.equal(eve.notified['pn:seaeve:' + D.date], 1);
   const one = T(await at(local(prev, '19:30')).PF.checkPlaces(base({ places: [P1], notified: r1.notified }), F), EVE);
-  assert.equal(one.length, 1); assert.equal(one[0].title, '🌊 Αύριο καλή θάλασσα · Λάτσι'); assert.match(one[0].body, /^Αύριο /); assert.equal(one[0].key, 'p1:seaeve:' + D.date);
+  assert.equal(one.length, 1); assert.match(one[0].title, /^🌊 Αύριο [Α-Ωά-ώ]+ · Λάτσι$/); assert.match(one[0].body, /^Θάλασσα μέσα στα όριά σου /); assert.equal(one[0].key, 'p1:seaeve:' + D.date);
   const chg = await at(NOW).PF.checkPlaces(base({ places: both, notified: r1.notified, limits: NONE }), F), c = T(chg, CHG), dates = c.map(m => m.t);
   assert.ok(c.length >= 1); assert.equal(new Set(dates).size, dates.length, 'one «changed» message per day, not per place'); assert.ok(c.every(m => / · \+1$/.test(m.body) && /Λάτσι, [^\n]+\nΠόμος, /.test(m.full)), c[0].full);
 });

@@ -43,7 +43,7 @@ test('spot-best-time: the score is the Forecast hourly score of that spot; confi
 test('spot-best-time: no data / no safe hour are said plainly', async () => {
   const S = load({ getForecast: () => Promise.reject(new Error('net')) });
   const v = await S.forSpot({ p: { la: 1, lo: 2 }, d: { date: '2026-12-03' } }, { h0: 6, h1: 18 });
-  assert.match(S.text(J(v)), /χωρίς δεδομένα/); assert.match(S.text({ none: true }), /καμία ασφαλής ώρα/);
+  assert.match(S.text(J(v)), /χωρίς δεδομένα/); assert.match(S.text({ none: true }), /καμία ώρα μέσα στα όριά σου/ /* m-notif-s3a (δηλωμένο): ποτέ «ασφαλής», «μέσα στα όριά σου» */);
 });
 
 test('spot-best-time: Best Spots ranking code untouched (only the detail sheet changed); ΕΛ/EN help', () => {
