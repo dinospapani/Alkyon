@@ -377,3 +377,15 @@ J([e, S.sha(r2.o[S.manifest_key(2)])==S.sha(other), sorted(k for k in r2.o if k.
   assert.equal(r[3], 1);
   assert.deepEqual(r[4], { new: 0, unchanged: 5, changed: 0, changed_closed: 0, carried: 0, gone: 0 }); assert.equal(r[5], 'gfs_seamless@grid'); assert.equal(r[6], 2);
 });
+
+test('η αρχή πιστοποίησης της βάσης είναι το αρχείο που έδωσε ο Dinos από τον πίνακα του Supabase (24/12/2026): ένα πιστοποιητικό, ίδιο αποτύπωμα', async () => {
+  const { createHash, X509Certificate } = await import('node:crypto');
+  const b = fs.readFileSync(path.join(ROOT, 'tools/supabase-ca.crt'));
+  assert.equal(createHash('sha256').update(b).digest('hex'), '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7');
+  assert.equal((b.toString('ascii').match(/-----BEGIN CERTIFICATE-----/g) || []).length, 1); assert.doesNotMatch(b.toString('ascii'), /PRIVATE KEY/);
+  const c = new X509Certificate(b);
+  assert.equal(c.fingerprint256, '80:70:25:AD:50:D4:ED:21:9D:2C:9C:7D:29:9C:00:4F:82:4E:B0:0C:F7:F6:5A:FE:F6:07:D0:7B:72:E6:CA:FA');
+  assert.match(c.subject, /CN=Supabase Root 2021 CA/); assert.equal(c.subject, c.issuer); assert.ok(c.ca);
+  assert.match(SRC, /CA_SHA256 = '700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7'/); assert.match(SRC, /sha\(f\.read\(200000\)\) == CA_SHA256/);
+  assert.ok(new Date(c.validTo) > new Date('2027-06-01'), 'το πιστοποιητικό λήγει 26/4/2031· αν πλησιάζει η λήξη, θέλει νέο από τον πίνακα του Supabase');
+});
