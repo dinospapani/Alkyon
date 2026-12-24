@@ -11159,7 +11159,7 @@ with sync_playwright() as p:
           AK.tackleEdit('P2S'); await W(1000); const s2=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); s2.value='float'; s2.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
           const pr=[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.trim()); await save(); const e2=S.get('tackle','P2S'); o.ed=[pr.join(','),e2.kind,JSON.stringify(e2.w),e2.qty,!!(top()&&top().querySelector('.tkaw .tkhzask:not([hidden])'))]; await shut();
           return o; }""")
-        check('m-tk-p2fix (%s %d): φύλλο «Άλλο χρώμα» δείχνει «?» για βάρη χωρίς ποσότητα· + → 1, − → «?»· κουμπί «Αποθήκευση · 2 κομμάτια» (όχι «0 τεμάχια»)· αποθηκεύονται χωρίς ποσότητα'%(_p2lg,_p2vw), r['q'][0]=='?,?' and r['q'][1]=='1' and r['q'][2]=='?' and re.search(r'(Αποθήκευση|Save) · 2 (κομμάτια|items)$',r['q'][3]) and r['q'][4]=='130|?;80|?', r)
+        check('m-tk-p2fix (%s %d): φύλλο «Άλλο χρώμα» δείχνει «?» για βάρη χωρίς ποσότητα· + → 1, − → «?»· κουμπί «Αποθήκευση · 2 παραλλαγές» (όχι «0 τεμάχια»)· αποθηκεύονται χωρίς ποσότητα'%(_p2lg,_p2vw), r['q'][0]=='?,?' and r['q'][1]=='1' and r['q'][2]=='?' and re.search(r'(Αποθήκευση|Save) · 2 (παραλλαγές|variants)$',r['q'][3]) and r['q'][4]=='130|?;80|?', r)
         check('m-tk-p2fix (%s): «Πυραμίδα 80 g» + 100 g → «Πυραμίδα · 100 g» (όχι «80 g · 100 g»)'%_p2lg, r['nm']=='Πυραμίδα · 100 g|[100]', r)
         check('m-tk-p2fix (%s): επεξεργασία βαρίδι 80 g → φελλός: το 80 g μένει πατημένο και αποθηκεύεται (w [80], 4 τεμ.)'%_p2lg, r['ed'][0]=='80 g' and r['ed'][1]=='float' and r['ed'][2]=='[80]' and r['ed'][3]==4 and not r['ed'][4], r)
         c.close()
