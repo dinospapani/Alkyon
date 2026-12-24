@@ -57,6 +57,7 @@ function paint(){ raf=0; if(!enabled()||!eligible()){ hide(); return; } ensure()
   if(cu&&cu.obs) dh=dh<0?dh:0; /* εικόνα ραντάρ / δορυφόρου: τιμές της ώρας του ανέμου, χωρίς ώρα πρόγνωσης μπροστά */
   if(s&&i>=0&&cu&&isFinite(dh)&&(cu.obs||Math.abs(cu.ms-ms)<=HR)&&(s.w[i]!=null||s.h[i]!=null)){ var cur=null; try{ cur=B.curNear?B.curNear(c.lat,c.lng):null; }catch(e){}
     var land=isLand(c), cz=Wt.cause(s,i), lvv=s.lv[i]>=0?Math.max(s.lv[i],cz.lv):s.lv[i]; /* η πάνω κάρτα ανεβάζει 0→1 και από το πλέγμα της Βροχής (lvMap)· ποτέ «✓ ⚡» */
+    try{ if(lvv===0&&B.wxCard&&B.wxCard.stormDay&&B.wxCard.stormDay(ms)){ lvv=1; cz={k:'cap',lv:1}; } }catch(e){} /* m-map-wxcard γ: μέρα με καταιγίδα → καμία ώρα της σκέτο «✓», ίδια με την κάτω κάρτα */
     var ind=false; try{ ind=!!(B.wxUnc&&B.wxUnc.at&&B.wxUnc.at(ms).ind); }catch(e){}
     var r=build({mini:!!(B.wxCard&&B.wxCard.open&&B.wxCard.open()),ind:ind,land:land,w:s.w[i],d:s.d[i],g:s.g[i],h:s.h[i],hd:s.hd[i],cur:cur,lv:lvv,cz:cz,dh:dh,ms:ms});
     if(r.html!==lastHtml){ pill.innerHTML=r.html; lastHtml=r.html; pill.setAttribute('aria-label',r.say); } if(r.cls!==lastCls){ pill.className='wxpill '+r.cls; lastCls=r.cls; } pill.hidden=false;

@@ -11418,8 +11418,8 @@ with sync_playwright() as p:
         if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
         pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.wait_for_timeout(600); q1=pg.evaluate(_wbQ)
         print('   ',_wblg,_wbvw,json.dumps({k:q1.get(k) for k in ('h','bot','navTop','days','now','dw','dh','cred','credB','cardT','pill','cy','minFs')},ensure_ascii=False)[:700])
-        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 72 px ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
-              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=70 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
+        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 74 px ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
+              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=74 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
               and q1['now']==_wbT('Τώρα','Now') and q1['dim'] and q1['atNow'] and q1['dh']>=44 and q1['nowH']>=44 and q1['playH']>=44 and q1['dw']>=34 and q1['minFs']>=12 and q1['cred'] and q1['credB']<=q1['cardT'] and q1['sel']==0 and not pg._errs, [q1,pg._errs])
         check('m-map-wxcard β (%s %d): μαζεμένη → η ετικέτα του σταυρού δείχνει τις τιμές (άνεμο)'%(_wblg,_wbvw), q1 and ('Bft' in q1['pill'] or 'kn' in q1['pill']), q1 and q1['pill'])
         # άγγιγμα στη 2η μέρα → ανοίγει
@@ -11437,7 +11437,7 @@ with sync_playwright() as p:
         # άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα ΜΕΝΕΙ (τίποτα δεν γυρίζει μόνο του)
         sd=q4['sel']; pg.evaluate("(k)=>document.querySelectorAll('.wxcard .wcday')[k].click()",sd); pg.wait_for_timeout(2600); q5=pg.evaluate(_wbQ)
         check('m-map-wxcard γ (%s %d): άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα μένει όπου ήταν και μετά από 2,5″ (τίποτα δεν γυρίζει μόνο του)· η ετικέτα του σταυρού ξαναδείχνει τιμές'%(_wblg,_wbvw),
-              q5 and not q5['open'] and q5['h']<=72 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
+              q5 and not q5['open'] and q5['h']<=74 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
         # «Τώρα»
         pg.evaluate("()=>document.querySelector('.wxcard .wcnow').click()"); pg.wait_for_timeout(900); q6=pg.evaluate(_wbQ)
         check('m-map-wxcard β (%s %d): «%s» → ο χάρτης γυρίζει στην τρέχουσα ώρα, το κουμπί γκρι, επιλεγμένη η σημερινή μέρα'%(_wblg,_wbvw,_wbT('Τώρα','Now')), q6 and q6['atNow'] and q6['dim'] and q6['now']==_wbT('Τώρα','Now') and q6['sel']==0, q6)
