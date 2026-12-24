@@ -256,8 +256,8 @@ fun TripLive() {
                 Stat("fish", "${E.trip.n}", pc(2)); Stat("path", L.f1(E.trip.km) + " km")
                 Stat("speed", E.trip.spd?.let { L.f1(it) + " kn" } ?: "-")
             }
-            /* Μ10.14: μόνο σε έξοδο που ξεκίνησε από το ρολόι. Ως το πρώτο ψάρι μόνιμα· μετά εναλλάξ με το «τελευταίο ψάρι» (4″ στα 12″), γιατί η επαφή συνεχίζει να μην ειδοποιείται */
-            if (E.trip.tid.startsWith("wt") && (E.catchTs.isEmpty() || nowS() % 12 < 4)) T(L.t("SafeNoShort"), 10.sp, hx(0xF6B744))
+            /* Μ10.14 (Dinos 24/12 08:41 «Μόνιμη»): σε έξοδο που ξεκίνησε από το ρολόι η γραμμή μένει σε όλη την έξοδο, στη θέση του «τελευταίο ψάρι» */
+            if (E.trip.tid.startsWith("wt")) T(L.t("SafeNoShort"), 10.sp, hx(0xF6B744))
             else if (E.catchTs.isNotEmpty()) T(L.t("LastAgo", (nowS() - E.catchTs.last()) / 60), 11.sp, pc(6))
             Spacer(Modifier.height(4.dp))
             FishBtn(40.dp)

@@ -339,8 +339,8 @@ struct TripLive: View {
                 Tx(Geo.hms(e.trip.secs()), 34, pc(5))
                 TimeLine()
                 HStack(spacing: 10) { StatV(ic: "fish", v: "\(e.trip.n)", col: pc(2)); StatV(ic: "path", v: L.f1(e.trip.km) + " km"); StatV(ic: "speed", v: e.trip.spd.map { L.f1($0) + " kn" } ?? "-") }
-                /* Μ10.14: μόνο σε έξοδο που ξεκίνησε από το ρολόι. Ως το πρώτο ψάρι μόνιμα· μετά εναλλάξ με το «τελευταίο ψάρι» (4″ στα 12″), γιατί η επαφή συνεχίζει να μην ειδοποιείται */
-                if e.trip.tid.hasPrefix("wt") && (e.catchTs.isEmpty || nowS() % 12 < 4) { Tx(L.t("SafeNoShort"), 10, hx(0xF6B744)) }
+                /* Μ10.14 (Dinos 24/12 08:41 «Μόνιμη»): σε έξοδο που ξεκίνησε από το ρολόι η γραμμή μένει σε όλη την έξοδο, στη θέση του «τελευταίο ψάρι» */
+                if e.trip.tid.hasPrefix("wt") { Tx(L.t("SafeNoShort"), 10, hx(0xF6B744)) }
                 else if let l = e.catchTs.last { Tx(L.t("LastAgo", (nowS() - l) / 60), 10, pc(6)) }
                 FishBtn(d: 34)
             }.padding(.horizontal, 14)

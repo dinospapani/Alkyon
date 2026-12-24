@@ -103,11 +103,11 @@ test('Μ10.12: «Πάνω από τα όρια» / «εκτός ορίων» γ�
   assert.match(WIDG, /"Alkyon " \+ \(d\.tomorrow \? L\.up\(L\.t\("TmrU"\)\) \+ " " : ""\) \+ st/);
 });
 
-test('Μ10.14: «Δεν ειδοποιείται η επαφή ασφαλείας» πριν από την έναρξη και μόνο σε έξοδο του ρολογιού', () => {
+test('Μ10.14: «Δεν ειδοποιείται η επαφή ασφαλείας» πριν από την έναρξη και μόνιμα σε έξοδο του ρολογιού (όχι σε έξοδο του κινητού)', () => {
   assert.match(PAGES, /T\("▶ " \+ L\.t\("TripStart"\)[\s\S]{0,300}if \(E\.phoneTrip\(\) == null\) \{ T\(L\.t\("SafeNo1"\), 10\.sp, hx\(0xF6B744\)\); T\(L\.t\("SafeNo2"\), 10\.sp, hx\(0xF6B744\)\)/);
   assert.match(VIEWS, /L\.t\("TripStart"\)[\s\S]{0,400}if e\.phoneTrip\(\) == nil \{ VStack\(spacing: 0\) \{ Tx\(L\.t\("SafeNo1"\), 9, hx\(0xF6B744\)\); Tx\(L\.t\("SafeNo2"\), 9, hx\(0xF6B744\)\)/);
-  assert.match(PAGES, /if \(E\.trip\.tid\.startsWith\("wt"\) && \(E\.catchTs\.isEmpty\(\) \|\| nowS\(\) % 12 < 4\)\) T\(L\.t\("SafeNoShort"\)[^\n]*\n\s*else if \(E\.catchTs\.isNotEmpty\(\)\) T\(L\.t\("LastAgo"/);
-  assert.match(VIEWS, /if e\.trip\.tid\.hasPrefix\("wt"\) && \(e\.catchTs\.isEmpty \|\| nowS\(\) % 12 < 4\) \{ Tx\(L\.t\("SafeNoShort"\)[^\n]*\n\s*else if let l = e\.catchTs\.last \{/);
+  assert.match(PAGES, /if \(E\.trip\.tid\.startsWith\("wt"\)\) T\(L\.t\("SafeNoShort"\)[^\n]*\n\s*else if \(E\.catchTs\.isNotEmpty\(\)\) T\(L\.t\("LastAgo"/);
+  assert.match(VIEWS, /if e\.trip\.tid\.hasPrefix\("wt"\) \{ Tx\(L\.t\("SafeNoShort"\)[^\n]*\n\s*else if let l = e\.catchTs\.last \{/);
   for (const s of [PAGES, VIEWS]) assert.equal(count(s, 'L.t("SafeNoShort")'), 1);
   /* το αναγνωριστικό εξόδου του ρολογιού αρχίζει ακόμη με «wt» */
   assert.match(CORE, /tid = "wt\$?\{?start/); assert.match(strip(rd('ios/App/AlkyonWatch/Core.swift')), /tid = "wt\\\(start\)"/);
