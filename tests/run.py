@@ -11074,8 +11074,8 @@ with sync_playwright() as p:
         print('   ',_fs3lg,_fs3vw,json.dumps([k0['chips'],sh,k1['tiles'],k1['sea'],k1['win'],k2['win']],ensure_ascii=False)[:1100])
         _fs3tx='κλειστός για ερασιτέχνες ως 14/8' if _fs3E else 'closed to recreational fishing until 14 Aug'
         check('m-fc-storm3 (%s %d): 10/8 ο Κυνηγός δεν είναι στα είδη-στόχους παρά τα 2 δικά σου ψάρια· στο «Άλλο είδος» είναι στα «Υπόλοιπα» με «%s»'%(_fs3lg,_fs3vw,_fs3tx), not any(re.search(r'Κυνηγ|Mahi',x) for x in k0['chips']) and sh['other']>=0 and sh['dol']>sh['other'] and _fs3tx in sh['txt'], [k0['chips'],sh])
-        check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Little tunny»)'%(_fs3lg,_fs3vw),
-              all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny:' not in x['t'])) for x in k1['sea'])
+        check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Mahi-mahi»)'%(_fs3lg,_fs3vw),
+              all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Mahi-mahi:' not in x['t'])) for x in k1['sea'])
               and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and not any('⛔' in x for x in k2['chips']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
     print('# m-notif-s3b: επιλογή «ειδοποίησέ με τη νύχτα» στην «Ησυχία τη νύχτα» (Dinos 24/12/2026 06:00 «Ναι και στα 2»)')
     for _lg,_vw in (('el',360),('en',390)):
