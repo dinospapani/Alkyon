@@ -391,7 +391,7 @@ test('η αρχή πιστοποίησης της βάσης είναι το α�
 });
 
 test('m-vf-archive-2 · SQL του ρόλου και αναίρεση: μία συναλλαγή με όρια χρόνου ως ΠΡΩΤΕΣ εντολές· το κείμενο λέει τα σωστά παράθυρα ώρας', () => {
-  const LIM = /\nbegin;\nset local lock_timeout = '3s';\nset local statement_timeout = '15s';\nset local idle_in_transaction_session_timeout = '10s';\n/;
+  const LIM = /\nbegin;\nset local lock_timeout = '3s';\nset local statement_timeout = '15s';\nset local idle_in_transaction_session_timeout = '10s';\nlock table public\.vf_points, public\.vf_models, public\.vf_runs, public\.vf_fc, public\.vf_stations, public\.vf_obs in access exclusive mode nowait;\n/;
   for (const f of [SQL, RB]) {
     const code = f.split('\n').filter(l => !l.trim().startsWith('--')).join('\n');
     assert.match('\n' + code, LIM); assert.equal((code.match(/^begin;$/gm) || []).length, 1); assert.equal((code.match(/^commit;$/gm) || []).length, 1);
