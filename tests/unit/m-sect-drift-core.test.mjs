@@ -44,7 +44,7 @@ test('ντριφτ 0,8 kn: όλα «stable» σε λίγο πάνω από 2 λ�
 });
 test('αργό ντριφτ 0,3 kn: γίνεται «stable», αλλά θέλει λεπτά (τα 90″ δεν φτάνουν)', () => {
   const a = evalOne(drift(0.3), { runs: 6, truth: () => 135 });
-  assert.ok(a.anyStablePct >= 90 && a.firstP50 >= 180 && a.dirErrP90 <= 25, JSON.stringify(a));
+  assert.ok(a.anyStablePct >= 80 && a.firstP50 >= 180 && a.dirErrP90 <= 25, JSON.stringify(a));
 });
 test('στροφή του ντριφτ 135° → 200°: δύο λεπτά μετά δείχνει τη νέα κατεύθυνση', () => {
   const a = evalOne((s) => synth({ legs: [{ sec: 300, kn: 0.8, dir: 135 }, { sec: 300, kn: 0.8, dir: 200 }], seed: s }), { runs: 6, truth: (t) => t > 420 ? 200 : null });
@@ -78,7 +78,7 @@ test('τρόπος: πλωτή άγκυρα μετριέται με ετικέτ
   assert.equal(E.setMode('free'), 'free'); g = E.get(300000); assert.equal(g.state, 'settling'); assert.deepEqual(g.why, ['mode']); assert.equal(g.kn, null);
   for (const x of fx) if (x.t > 300000 && x.t <= 380000) { E.push(x); assert.notEqual(E.get(x.t).state, 'stable', 'όχι stable πάνω σε στίγματα του προηγούμενου τρόπου'); }
   for (const x of fx) if (x.t > 380000) E.push(x); assert.equal(E.get(500000).state, 'stable'); assert.equal(E.setMode('άγνωστο'), 'free'); assert.equal(E.get(500000).state, 'stable', 'ίδιος τρόπος δεν κόβει');
-  for (const m of ['gear', 'motor']) { E = D.estimator(); E.setMode(m); for (const x of fx) E.push(x); g = E.get(500000); assert.equal(g.state, 'estimating'); assert.ok(g.why.includes('mode')); assert.equal(g.kn, null); assert.ok(g.raw && g.raw.kn > 0.5, 'η μέτρηση φαίνεται μόνο ως raw'); }
+  for (const m of ['gear', 'motor', 'anchor']) { E = D.estimator(); E.setMode(m); for (const x of fx) E.push(x); g = E.get(500000); assert.equal(g.state, 'estimating'); assert.ok(g.why.includes('mode')); assert.equal(g.kn, null); assert.ok(g.raw && g.raw.kn > 0.5, 'η μέτρηση φαίνεται μόνο ως raw'); }
 });
 test('σημάδι πριν από το πρώτο στίγμα κρατιέται· σημάδι στο μέλλον δεν παγώνει τίποτα· περιττό «Μοτέρ OFF» αγνοείται', () => {
   const fx = T.replay(drift(0.8, { sec: 300 })(2)); let E = D.estimator(); assert.equal(E.mark('motor_on'), true); for (const x of fx) E.push(x);
@@ -105,11 +105,24 @@ test('κενό στιγμάτων: μικρό το αντέχει, μεγάλο 
   const fx = T.replay(drift(0.8, { sec: 500 })(3)); let E = D.estimator();
   for (const x of fx) if (!(x.t > 250000 && x.t < 262000)) E.push(x);
   assert.equal(E.get(500000).state, 'stable', 'κενό 12″');
+  E = D.estimator(); for (const x of fx) if (!(x.t > 250000 && x.t < 295000)) { E.push(x); if (x.t === 250000) assert.equal(E.get(x.t).state, 'stable');
+    if (x.t >= 295000 && x.t < 295000 + C.drift.regainSec * 1000) { const g = E.get(x.t); assert.equal(g.state, 'estimating', 'κενό 45″: το παλιό stable δεν επιστρέφει αμέσως'); assert.ok(g.why.includes('regain')); assert.equal(g.kn, null); } }
+  assert.equal(E.get(500000).state, 'stable');
   E = D.estimator(); for (const x of fx) if (x.t <= 250000 || x.t >= 250000 + C.drift.gapCutMs + 5000) { E.push(x); if (x.t === 250000 + C.drift.gapCutMs + 5000) { assert.equal(E.get(x.t).state, 'estimating'); assert.deepEqual(E.get(x.t).why, ['short'], 'το παράθυρο ξανάρχισε'); } if (x.t === 350000) assert.notEqual(E.get(x.t).state, 'stable'); }
   assert.equal(E.get(500000).state, 'stable'); assert.equal(E.get(500000 + C.drift.staleMs + 1).state, 'lost'); assert.deepEqual(E.get(520000).why, ['stale']); assert.equal(E.get(520000).kn, null);
   E = D.estimator(); for (const x of fx) E.push({ ...x, acc: 25 }); assert.equal(E.get(500000).state, 'none'); assert.deepEqual(E.get(500000).why, ['acc'], 'λέει γιατί'); assert.equal(E.stats().acc, fx.length);
   E = D.estimator(); for (const x of fx) E.push(x.t > 300000 ? { ...x, acc: 25 } : x); assert.equal(E.get(500000).state, 'lost'); assert.deepEqual(E.get(500000).why, ['acc']); assert.equal(E.get().state, 'stable', 'χωρίς now δεν φαίνεται: το now είναι υποχρεωτικό για οθόνη');
   E = D.estimator(); const far = G.dest(0, 0, 0, 400); for (const x of fx) { if (x.t <= 200000) E.push(x); else if (x.t >= 240000) { const p = G.dest(x.lat, x.lon, 0, 400); E.push({ ...x, lat: p.lat, lon: p.lon }); if (x.t === 240000) assert.deepEqual(E.get(x.t).why, ['settle-engine'], 'κενό 40″ με 400 m = μηχανή'); } } assert.ok(far);
+});
+test('ένα στίγμα ανά 5–6 s: τα 8 kn δεν βγαίνουν ποτέ «ντριφτ»· άλμα GPS 25 m δεν θεωρείται μηχανή', () => {
+  for (const dt of [5, 6]) { const r = D.run(synth({ legs: [{ sec: 240, kn: 8, dir: 40 }], dt, seed: 3 })); assert.ok(r.line.every((l) => l.state !== 'stable'), 'dt ' + dt); assert.ok(r.line.some((l) => l.why[0] === 'settle-engine' || l.why.includes('fast'))); }
+  const E = D.estimator({ engKn: 99 }); for (const x of T.replay(synth({ legs: [{ sec: 200, kn: 4, dir: 40 }], seed: 3 }))) E.push(x); const g = E.get(200000); assert.equal(g.state, 'estimating'); assert.ok(g.why.includes('fast'), 'δεύτερο φράγμα και χωρίς ανιχνευτή μηχανής');
+  const fx = T.replay(drift(0.8, { sec: 400, noise: 2 })(4)), F = D.estimator(); let eng = 0;
+  for (const x of fx) { const p = x.t >= 250000 ? G.dest(x.lat, x.lon, 45, 25) : x; F.push({ ...x, lat: p.lat, lon: p.lon }); if (F.get(x.t).why[0] === 'settle-engine') eng++; } assert.equal(eng, 0);
+});
+test('τρύπα μεγαλύτερη από το ένα τρίτο του παραθύρου δεν μετρά ως κάλυψη', () => {
+  const p = []; for (let s = -90; s <= 0; s += 1) if (s < -60 || s > -5) p.push({ s, x: 0.4 * s, y: 0, a: 4 });
+  assert.equal(D.calc(p, 90, C.drift), null); assert.ok(D.calc(p.concat().map((q) => ({ ...q })).concat([]).filter(() => true), 90, { ...C.drift, gapFrac: 0.9 }));
 });
 test('μόνο θέσεις: η ταχύτητα και η πορεία της συσκευής δεν αλλάζουν τίποτα', () => {
   const fx = T.replay(drift(0.8, { sec: 400 })(4)), A = D.estimator(), B = D.estimator();

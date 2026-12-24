@@ -9,6 +9,10 @@
    5. Με μοτέρ πλώρης (σημάδι ή τρόπος «motor») ή μηχανή ρελαντί με ταχύτητα (τρόπος «gear») ποτέ «stable»: αυτό που μετριέται δεν είναι ντριφτ.
       Η πλωτή άγκυρα («drogue») μετριέται κανονικά και η έξοδος γράφει τον τρόπο. Κάθε αλλαγή τρόπου κόβει το παράθυρο.
    6. Όσο είναι «stable», τα τελευταία chgSec συγκρίνονται με το μακρύ παράθυρο· μεγάλη διαφορά = νέο παράθυρο από εκεί.
+   ΠΡΟΣΟΧΗ, δεν λύνεται εδώ: βάρκα που γυρίζει στην ΑΓΚΥΡΑ (τόξο 20–50 m, περίοδος 3–5 λεπτά) βγαίνει «stable» 0,4–1 kn στο 10–28 % του χρόνου
+   (προσομοίωση ελέγχου 24/12). Όποιος καλεί τον εκτιμητή δηλώνει setMode('anchor') όταν η βάρκα είναι δεμένη· η οθόνη ντριφτ δεν ανοίγει σε άγκυρα.
+   Το dirErr είναι περίπου 1 σ (το αληθινό σφάλμα είναι μέσα του στο 63–90 % του χρόνου, μέσα στο διπλάσιο στο 88–98 %)· σε ντριφτ που στρίβει
+   αργά (1° / 10 s) το παράθυρο 300 s μένει ~15° πίσω. Κοντά στο κατώφλι η ταχύτητα βγαίνει ψηλή (× 1,1–1,3 στα 0,2–0,3 kn).
    Όρια: η αναίρεση («undo») ισχύει μόνο στην αναπαραγωγή αρχείου (run), όχι ζωντανά· ο τρόπος που δηλώνεται στο τέλος της καταγραφής (info) δεν
    διαβάζεται ακόμη από το run. Το GPS δίνει κίνηση ως προς τον βυθό: πόσο από αυτήν είναι αέρας και πόσο ρεύμα ΔΕΝ το ξέρει (αφορά το «ρίξε εδώ»).
    Καταστάσεις: none (κανένα στίγμα) · settling (η βάρκα ακόμη τσουλά) · estimating («Υπολογίζω ντριφτ…») · stable · lost (χάθηκαν τα στίγματα).
@@ -37,21 +41,22 @@ function rfit(p,c){ var f=fit(p); if(!f) return null;
 /* εκτίμηση πάνω στα τελευταία W δευτερόλεπτα των p (s ≤ 0, το νεότερο στίγμα στο 0). null όταν το παράθυρο δεν καλύπτεται. */
 function calc(p,W,c){ var i=0, n=p.length; while(i<n&&p[i].s<-W) i++; var w=p.slice(i); if(w.length<c.minFix) return null;
   var span=w[w.length-1].s-w[0].s; if(span<c.cover*W) return null;
+  for(i=1;i<w.length;i++) if(w[i].s-w[i-1].s>c.gapFrac*W) return null;   /* μια τρύπα μεγαλύτερη από το gapFrac του παραθύρου: δεν είναι κάλυψη */
   var f=rfit(w,c); if(!f||!isFinite(f.vx)||!isFinite(f.vy)) return null;
   var mid=w[0].s+span/2, a=[], b=[]; for(i=0;i<w.length;i++) (w[i].s<mid?a:b).push(w[i]);
   var fa=rfit(a,c), fb=rfit(b,c), v=Math.sqrt(f.vx*f.vx+f.vy*f.vy), dv=(fa&&fb)?Math.sqrt((fa.vx-fb.vx)*(fa.vx-fb.vx)+(fa.vy-fb.vy)*(fa.vy-fb.vy)):Infinity;
   var ac=[]; for(i=0;i<w.length;i++) if(w[i].a!=null) ac.push(w[i].a); ac.sort(function(u,z){ return u-z; });
   var sv=Math.max(dv/2,c.errK*f.rms/span);   /* εμπειρική αβεβαιότητα του διανύσματος ταχύτητας (m/s) */
   return {winSec:span,n:w.length,vx:f.vx,vy:f.vy,ms:v,kn:G.kn(v),dir:G.vecBearing(f.vx,f.vy),distM:v*span,rel:v>1e-9?dv/v:Infinity,
-    dirErr:v>1e-9?Math.atan2(sv,v)*R2D:90,knErr:G.kn(sv),rms:f.rms,acc:ac.length?ac[Math.floor(ac.length/2)]:null}; }
+    dirErr:v>1e-9?Math.atan2(sv,v)*R2D:90,knErr:G.kn(sv),sv:sv,rms:f.rms,acc:ac.length?ac[Math.floor(ac.length/2)]:null}; }
 function r1(x){ return Math.round(x*10)/10; }
 function r2(x){ return Math.round(x*100)/100; }
 var ZERO_OK={settleOffSec:1,settleEngSec:1,settleMotorSec:1,holdInSec:1,holdOutSec:1,madMinM:1,chgHoldSec:1};
-var MODES={free:1,drogue:1,motor:1,gear:1};   /* ελεύθερο · πλωτή άγκυρα (μετριέται κανονικά, με ετικέτα) · μοτέρ πλώρης · μηχανή ρελαντί με ταχύτητα (τα δύο τελευταία: ποτέ «stable») */
+var MODES={free:1,drogue:1,motor:1,gear:1,anchor:1};   /* ελεύθερο · πλωτή άγκυρα (μετριέται κανονικά, με ετικέτα) · μοτέρ πλώρης · μηχανή ρελαντί με ταχύτητα · αγκυροβολημένη (τα τρία τελευταία: ποτέ «stable») */
 function estimator(opt){ var c={}, k; for(k in CFG.drift) c[k]=CFG.drift[k];
   for(k in (opt||{})) if(k in c&&G.num(opt[k])&&(opt[k]>0||(opt[k]===0&&ZERO_OK[k]))) c[k]=opt[k];   /* άκυρη, αρνητική ή άγνωστη ρύθμιση αγνοείται */
   var tr=T.tracker({keepMs:(c.maxSec+60)*1000,maxAcc:c.maxAcc,gapMs:c.gapCutMs});
-  var from=-Infinity, settleT=-Infinity, cutWhy='', motor=false, mode='free', st='none', okSince=null, badSince=null, chgSince=null, lastEval=-Infinity, cur=null, why=['nofix'], had=false, pend=null, prev=null, rejT=null;
+  var from=-Infinity, settleT=-Infinity, cutWhy='', motor=false, mode='free', st='none', okSince=null, badSince=null, chgSince=null, lastEval=-Infinity, cur=null, why=['nofix'], had=false, pend=null, prev=null, rejT=null, regainT=-Infinity;
   function cut(t,settleSec,w){ from=t+settleSec*1000; settleT=from; cutWhy=w; okSince=null; badSince=null; chgSince=null; cur=null; st=settleSec>0?'settling':'estimating'; why=[w]; lastEval=-Infinity; }
   /* σημάδια του χρήστη, στον χρόνο των στιγμάτων (GPS)· χωρίς t: στο νεότερο στίγμα· ποτέ στο μέλλον. Πριν από το πρώτο στίγμα το σημάδι κρατιέται
      και εφαρμόζεται στο πρώτο στίγμα. Άγνωστο σημάδι, ή «Μοτέρ OFF» με το μοτέρ ήδη σβηστό, αγνοείται (false).
@@ -61,15 +66,21 @@ function estimator(opt){ var c={}, k; for(k in CFG.drift) c[k]=CFG.drift[k];
     else if(kind==='motor_on'||(kind==='motor'&&!motor)){ motor=true; act=[0,'motor']; }
     else if((kind==='motor_off'||kind==='motor')&&motor){ motor=false; act=[c.settleMotorSec,'settle-motor']; }
     if(!act) return false;
-    if(!L){ pend=act; return true; }
+    if(!L){ pend=pend&&pend[0]>act[0]?pend:act; return true; }
     cut(G.num(t)?Math.min(t,L.t):L.t,act[0],act[1]); return true; }
   /* αλλαγή τρόπου κόβει πάντα το παράθυρο: στίγματα με πλωτή άγκυρα ή μοτέρ δεν ανακατεύονται με ελεύθερο ντριφτ */
-  function setMode(m){ m=MODES[m]?m:'free'; if(m!==mode){ mode=m; var L=tr.last(); if(L) cut(L.t,(m==='free'||m==='drogue')?c.settleMotorSec:0,'mode'); else pend=[0,'mode']; } return mode; }
-  function blocked(){ return motor||mode==='motor'||mode==='gear'; }
-  function engine(now){ var w=tr.window(c.engSec,now), n=w.length; if(n<6) return false;
-    var dt=((w[n-1].t+w[n-2].t+w[n-3].t)-(w[0].t+w[1].t+w[2].t))/3000; if(dt<c.engSec/2) return false;   /* χρόνος ανάμεσα στα δύο κέντρα, σωστός και με ακανόνιστα στίγματα */
-    var la0=(w[0].lat+w[1].lat+w[2].lat)/3, lo0=(w[0].lon+w[1].lon+w[2].lon)/3, la1=(w[n-1].lat+w[n-2].lat+w[n-3].lat)/3, lo1=(w[n-1].lon+w[n-2].lon+w[n-3].lon)/3;
-    return G.kn(G.dist(la0,lo0,la1,lo1)/dt)>c.engKn; }
+  function setMode(m){ m=MODES[m]?m:'free'; if(m!==mode){ mode=m; var L=tr.last(); if(L) cut(L.t,(m==='free'||m==='drogue')?c.settleMotorSec:0,'mode'); else if(!pend) pend=[0,'mode']; } return mode; }
+  function blocked(){ return motor||mode==='motor'||mode==='gear'||mode==='anchor'; }
+  /* ταχύτητα μηχανής: το παράθυρο engSec σε δύο χρονικά μισά· η ταχύτητα ΜΕΣΑ σε κάθε μισό (αρχή → τέλος του, μέσος όρος ως 3 στιγμάτων στην κάθε
+     άκρη) πρέπει να είναι πάνω από engKn ΚΑΙ στα δύο. Ένα άλμα του GPS (25 m μια φορά) πέφτει μόνο σε ένα μισό και δεν μοιάζει με μηχανή·
+     δουλεύει και με ένα στίγμα ανά 5–6 s (2 στίγματα σε κάθε μισό). */
+  function legKn(h){ var n=h.length, m=Math.min(3,Math.floor(n/2)), i, a=[0,0,0], b=[0,0,0]; if(n<2) return 0;
+    for(i=0;i<m;i++){ a[0]+=h[i].lat; a[1]+=h[i].lon; a[2]+=h[i].t; b[0]+=h[n-1-i].lat; b[1]+=h[n-1-i].lon; b[2]+=h[n-1-i].t; }
+    var dt=(b[2]-a[2])/m/1000; return dt>0?G.kn(G.dist(a[0]/m,a[1]/m,b[0]/m,b[1]/m)/dt):0; }
+  function engine(now){ var w=tr.window(c.engSec,now), n=w.length, i=0; if(n<4) return false;
+    var span=w[n-1].t-w[0].t, mid=w[0].t+span/2; if(span<c.engSec*500) return false;
+    while(i<n&&w[i].t<mid) i++;
+    return legKn(w.slice(0,i))>c.engKn&&legKn(w.slice(i))>c.engKn; }
   function evaluate(now){ lastEval=now;
     if(engine(now)){ cut(now,c.settleEngSec,'settle-engine'); return; }
     if(now<settleT){ st='settling'; why=[cutWhy]; cur=null; return; }
@@ -89,12 +100,14 @@ function estimator(opt){ var c={}, k; for(k in CFG.drift) c[k]=CFG.drift[k];
         if(now-chgSince>=c.chgHoldSec*1000){ cut(now-c.chgSec*1000,0,'change'); lastEval=now; return; } }
       else chgSince=null; } else chgSince=null;
     var w=[];
-    if(motor) w.push('motor'); if(mode==='motor'||mode==='gear') w.push('mode');
+    if(motor) w.push('motor'); if(mode==='motor'||mode==='gear'||mode==='anchor') w.push('mode');
     if(e.kn<(stable?c.knFloorOut:c.knFloorIn)) w.push('slow');
+    if(e.kn>c.knMax) w.push('fast');   /* δεύτερο φράγμα: ό,τι κι αν έγινε με τον ανιχνευτή μηχανής, τέτοια ταχύτητα δεν είναι ντριφτ */
     if(e.distM<(stable?c.gateOutM:c.gateInM)) w.push('small');
-    if(e.acc!=null&&e.distM<(stable?c.accKOut:c.accKIn)*e.acc) w.push('noise');
+    if(e.distM<(stable?c.accKOut:c.accKIn)*Math.max(e.acc||0,c.rmsGate*e.rms)) w.push('noise');   /* δεν εμπιστεύεται μόνο την ακρίβεια που δηλώνει το κινητό */
     if(e.rel>relMax) w.push('halves');
     if(e.dirErr>(stable?c.dirErrOut:c.dirErrMax)) w.push('err');
+    if(now<regainT) w.push('regain');
     if(!w.length){ badSince=null; cur=e; if(stable){ why=[]; return; }
       if(okSince==null) okSince=now; if(now-okSince>=c.holdInSec*1000){ st='stable'; why=[]; } else { st='estimating'; why=['hold']; } }
     else { okSince=null;
@@ -104,6 +117,9 @@ function estimator(opt){ var c={}, k; for(k in CFG.drift) c[k]=CFG.drift[k];
     if(first&&pend){ cut(L.t,pend[0],pend[1]); pend=null; }
     else if(L.gap){ cut(L.t,0,'gap'); }   /* μεγάλο κενό ή άλμα ρολογιού (η μνήμη άδειασε): όλα ξαναρχίζουν από εδώ, και οι χρόνοι αναμονής */
     else if(prev&&L.t-prev.t>c.engSec*500&&G.kn(G.dist(prev.lat,prev.lon,L.lat,L.lon)/((L.t-prev.t)/1000))>c.engKn) cut(L.t,c.settleEngSec,'settle-engine');   /* μικρότερο κενό, αλλά η βάρκα έφυγε με ταχύτητα μηχανής */
+    /* στίγματα που ξαναήρθαν μετά από «lost» (κενό πάνω από staleMs αλλά κάτω από gapCutMs): το παλιό «stable» δεν επιστρέφει αμέσως,
+       η κίνηση επιβεβαιώνεται ξανά για regainSec (η βάρκα μπορεί να άλλαξε πορεία μέσα στο κενό) */
+    else if(prev&&L.t-prev.t>c.staleMs){ regainT=L.t+c.regainSec*1000; okSince=null; badSince=null; if(st==='stable'){ st='estimating'; why=['regain']; } }
     prev=L; if(L.t<lastEval) lastEval=-Infinity;
     if(L.t-lastEval>=c.evalMs) evaluate(L.t); return r; }
   /* now: στην κλίμακα χρόνου των στιγμάτων (GPS). ΥΠΟΧΡΕΩΤΙΚΟ για οθόνη: χωρίς now δεν φαίνεται ότι τα στίγματα σταμάτησαν («lost»). */
