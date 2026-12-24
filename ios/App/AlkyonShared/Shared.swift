@@ -84,5 +84,5 @@ enum Score {
         if let bg = bg, ji(bg, "s") != nil { return DayScore(s: ji(bg, "s"), w: js(bg, "w"), tomorrow: false, b: nil, v: nil, has: true) }
         return DayScore(s: nil, w: "", tomorrow: false, b: nil, v: nil, has: fc != nil)
     }
-    static func rgb(_ s: Int?) -> UInt32 { guard let s = s else { return 0xFF5A4E }; return s >= 70 ? 0x3DDC97 : s >= 50 ? 0xFFD23A : 0xFF8A50 }
+    static func rgb(_ s: Int?) -> UInt32 { guard let s = s else { return 0xFF5A4E }; return s >= 56 ? 0x3DDC97 : s >= 50 ? 0xFFD23A : 0xFF8A50 } // Μ10.01: Καλή από 56, όπως το scoreCol της εφαρμογής (m-good 1.14.287)
 }

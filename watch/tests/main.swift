@@ -46,5 +46,11 @@ check("a trip left open for more than 36 hours is not resumed", !Track().restore
 var off = back; off["active"] = false
 check("an ended trip is not resumed", !Track().restore(off) && !Track().restore(nil) && !Track().restore([:]))
 
+// Μ10.01: χρώμα widget, Καλή από 56 (ήταν 70)
+let wGreen: UInt32 = 0x3DDC97, wYellow: UInt32 = 0xFFD23A, wOrange: UInt32 = 0xFF8A50, wRed: UInt32 = 0xFF5A4E
+check("widget colour: green from 56", Score.rgb(56) == wGreen && Score.rgb(100) == wGreen)
+check("widget colour: yellow 50-55", Score.rgb(55) == wYellow && Score.rgb(50) == wYellow)
+check("widget colour: orange below 50, red without a score", Score.rgb(49) == wOrange && Score.rgb(nil) == wRed)
+
 print(fails == 0 ? "watch logic: all ok" : "watch logic: \(fails) FAILED")
 exit(fails == 0 ? 0 : 1)
