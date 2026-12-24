@@ -19,12 +19,20 @@ TARGET = float(os.environ.get('CI_TARGET_MIN', '0') or 0)   # λεπτά runner/
 NOW = dt.datetime.now(dt.timezone.utc)
 since = NOW - dt.timedelta(days=DAYS)
 MAC_X = 10          # ο πολλαπλασιαστής χρέωσης του GitHub για macOS runners
-SDB_WF = 'Alkyon depth upload (R2)'   # το workflow του SDB (depth-upload.yml)
+SDB_RE = re.compile(r'\bSDB\b')   # workflows του SDB, με το όνομά τους (π.χ. «Satellite depth world (SDB, night)»)
+# Το GITHUB_TOKEN ενός workflow έχει όριο 1.000 αιτήματα την ώρα ανά repo, και η εβδομάδα έχει > 2.000 runs. Γι' αυτό:
+#  - jobs (ακριβή λεπτά, macOS) ζητούνται μόνο για τα «βαριά» workflows· για τα υπόλοιπα τα λεπτά ΕΚΤΙΜΩΝΤΑΙ από τη διάρκεια του run
+#  - μέτρηση αιτημάτων· πάνω από το BUDGET σταματούν τα ακριβή αιτήματα και το αρχείο γράφει budget_hit: true
+EXACT_WF = ('Alkyon tests', 'Alkyon iOS', 'Alkyon watches', 'Alkyon native build check', 'Alkyon watch video')   # tests + ό,τι τρέχει σε macOS
+BUDGET = int(os.environ.get('CI_API_BUDGET', '950'))
+CALLS, ERRS = [0], [0]
 
 
 def api(path, raw=False):
+    CALLS[0] += 1
     r = subprocess.run(['gh', 'api', '-H', 'Accept: application/vnd.github+json', path], capture_output=True, text=True)
     if r.returncode:
+        ERRS[0] += 1
         return None if not raw else ''
     return r.stdout if raw else json.loads(r.stdout or 'null')
 
@@ -34,17 +42,29 @@ def ts(s):
 
 
 def runs():
-    out, page = [], 1
-    while page < 30:
-        d = api('repos/%s/actions/runs?per_page=100&page=%d&created=>=%s' % (REPO, page, since.strftime('%Y-%m-%d')))
-        if d is None:   # αποτυχία API: καλύτερα καμία γραμμή παρά μόνιμη γραμμή με μηδενικά στο history.jsonl
-            sys.exit('ci-health: το API των runs απέτυχε')
-        rs = (d or {}).get('workflow_runs', [])
-        out += rs
-        if len(rs) < 100:
-            break
-        page += 1
+    # το API κόβει κάθε αναζήτηση στα 1.000 αποτελέσματα: μία αναζήτηση ανά μέρα (η εβδομάδα έχει > 2.000 runs)
+    out, seen = [], set()
+    for k in range(DAYS + 1):
+        day = (since + dt.timedelta(days=k)).strftime('%Y-%m-%d')
+        for page in range(1, 11):
+            d = api('repos/%s/actions/runs?per_page=100&page=%d&created=%s' % (REPO, page, day))
+            if d is None:   # αποτυχία API: καλύτερα καμία γραμμή παρά μόνιμη γραμμή με μηδενικά στο history.jsonl
+                sys.exit('ci-health: το API των runs απέτυχε (%s, σελίδα %d)' % (day, page))
+            rs = d.get('workflow_runs', [])
+            for r in rs:
+                if r['id'] not in seen:
+                    seen.add(r['id'])
+                    out.append(r)
+            if len(rs) < 100:
+                break
+        else:
+            sys.exit('ci-health: πάνω από 1.000 runs σε μία μέρα (%s): η μέτρηση θα ήταν ελλιπής' % day)
     return [r for r in out if ts(r['created_at']) >= since]
+
+
+def wall_min(r):
+    a, b = ts(r.get('run_started_at') or r.get('created_at')), ts(r.get('updated_at'))
+    return (b - a).total_seconds() / 60 if a and b and b > a else 0
 
 
 def jobs(run_id, attempt=None):
@@ -70,9 +90,17 @@ def main():
     by_wf, mac_wf = collections.defaultdict(float), collections.defaultdict(float)
     tests, goto, flaky, cancelled, reran = [], 0, collections.Counter(), 0, 0
     t_all = t_ok = t_fail = t_canc = t_reran = 0
+    est_wf, budget_hit = set(), False
     for r in rs:
-        js = jobs(r['id'])
-        by_wf[r['name']] += sum(mins(j) for j in js)
+        exact = r['name'] in EXACT_WF and not (r['name'] == 'Alkyon tests' and r['conclusion'] == 'cancelled')
+        if exact and CALLS[0] >= BUDGET:
+            exact, budget_hit = False, True
+        js = jobs(r['id']) if exact else []
+        if exact:
+            by_wf[r['name']] += sum(mins(j) for j in js)
+        else:   # εκτίμηση: διάρκεια του run (σωστή για workflows με ένα job· για ακυρωμένα «Alkyon tests» είναι κάτω όριο)
+            by_wf[r['name']] += wall_min(r)
+            est_wf.add(r['name'])
         mac = sum(mins(j) for j in js if is_mac(j))
         if mac:
             mac_wf[r['name']] += mac
@@ -92,10 +120,10 @@ def main():
         wall = (ts(r['updated_at']) - ts(r['run_started_at'] or r['created_at'])).total_seconds() / 60
         tests.append(wall)
         for j in js:
-            if j['name'] == 'complete':
+            if j['name'] == 'complete' and CALLS[0] < BUDGET:
                 m = re.search(r'goto retries: (\d+)', log_of(j['id']))
                 goto += int(m.group(1)) if m else 0
-        if r['conclusion'] == 'success' and (r.get('run_attempt') or 1) > 1:
+        if r['conclusion'] == 'success' and (r.get('run_attempt') or 1) > 1 and CALLS[0] < BUDGET:
             for j in jobs(r['id'], 1):
                 if j.get('conclusion') == 'failure' and j['name'] != 'complete':   # το complete πέφτει μόνο επειδή έπεσε κάποιο κομμάτι
                     m = re.search(r'FAILED: (.*)', log_of(j['id']))
@@ -122,10 +150,16 @@ def main():
                   'reruns': t_reran, 'cancelled': t_canc, 'runner_min': round(tmin)},
         'runner_min': {'total': round(sum(by_wf.values())), 'by_workflow': rep['runner_min_by_workflow'],
                        'macos_raw': round(mac_raw), 'macos_x10': round(mac_raw * MAC_X), 'macos_by_workflow': {k: round(v) for k, v in sorted(mac_wf.items(), key=lambda x: -x[1])},
-                       'sdb': round(by_wf.get(SDB_WF, 0)), 'sdb_workflow': SDB_WF},
+                       'sdb': round(sum(v for k, v in by_wf.items() if SDB_RE.search(k))), 'sdb_workflows': sorted(k for k in by_wf if SDB_RE.search(k)),
+                       'estimated_from_run_duration': sorted(est_wf)},
+        'api_calls': CALLS[0], 'api_errors': ERRS[0], 'budget_hit': budget_hit,
         'target_min': TARGET or None,
     })
+    if ERRS[0] > 20:   # π.χ. όριο αιτημάτων: τα νούμερα θα ήταν λάθος και η γραμμή του history.jsonl δεν σβήνεται
+        sys.exit('ci-health: %d αποτυχημένα αιτήματα API, δεν γράφω τίποτα' % ERRS[0])
     warn = []
+    if budget_hit:
+        warn.append('όριο αιτημάτων API (%d): μέρος των λεπτών / goto / ασταθών είναι εκτίμηση ή λείπει' % BUDGET)
     if rep['tests_wall_avg'] and rep['tests_wall_avg'] > 10:
         warn.append('μέσος χρόνος «Alkyon tests» %.1f′ > 10′' % rep['tests_wall_avg'])
     if goto > 3:
@@ -145,7 +179,7 @@ def main():
                'tests_runs': t_all, 'wall_avg_min': rep['tests_wall_avg'], 'wall_max_min': rep['tests_wall_max'], 'success_pct': rep['tests']['success_pct'],
                'reruns': t_reran, 'cancelled': t_canc, 'goto_retries': goto, 'flaky': sum(flaky.values()), 'tests_runner_min': round(tmin),
                'runner_min_total': rep['runner_min']['total'], 'macos_x10': rep['runner_min']['macos_x10'], 'sdb_min': rep['runner_min']['sdb'],
-               'target_min': TARGET or None, 'warnings': len(warn),
+               'target_min': TARGET or None, 'warnings': len(warn), 'budget_hit': budget_hit,
                'trigger': os.environ.get('GITHUB_EVENT_NAME') or 'local'}   # schedule = η κανονική εβδομαδιαία γραμμή· workflow_dispatch = με το χέρι
         with open(os.path.join(out, 'history.jsonl'), 'a', encoding='utf-8') as f:   # προσθήκη, ποτέ αντικατάσταση
             f.write(json.dumps(row, ensure_ascii=False) + '\n')
