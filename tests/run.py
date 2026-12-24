@@ -11272,6 +11272,21 @@ with sync_playwright() as p:
         check('m-tk-p2fix (%s): επεξεργασία βαρίδι 80 g → φελλός: το 80 g μένει πατημένο και αποθηκεύεται (w [80], 4 τεμ.)'%_p2lg, r['ed'][0]=='80 g' and r['ed'][1]=='float' and r['ed'][2]=='[80]' and r['ed'][3]==4 and not r['ed'][4], r)
         c.close()
 
+    print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
+    for _lg,_vw in (('el',360),('en',390)):
+        c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':780 if _vw==360 else 844}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2400)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const G=document.querySelector('#main .page details.algrp[data-k="gd"]'); o.grp=!!G; if(!G) return o; G.open=true; await W(300);
+          o.kind=window.AlkClosed?AlkClosed.kind({n:'Ξιφίας',l:'Xiphias gladius'},34.66,33.04,'2026-12-24'):null; o.dol=window.AlkClosed?[AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2027-01-01'),AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2026-12-31'),AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2027-08-15')]:null;
+          o.places=(JSON.parse(localStorage.getItem('alkyon-places')||'[]')||[]).length; const N=G.querySelector('.alclosed'); o.note=!!N; if(!N) return o;
+          o.txt=N.querySelector(':scope > p').textContent; o.k=N.dataset.k; const bt=N.querySelector('button.btn'), sm=N.querySelector('details > summary'); o.btn=bt?bt.textContent:''; o.bh=bt?Math.round(bt.getBoundingClientRect().height):0; o.sh=sm?Math.round(sm.getBoundingClientRect().height):0;
+          o.fits=N.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1; sm.click(); await W(300); o.why=N.querySelector('details > p').textContent; o.bad=/ασφαλ[έή]ς|\\bsafe\\b|αναμένεται/i.test(o.txt+o.why); bt.click(); await W(600); o.hash=location.hash; return o; }""")
+        check('m-notif-closed (%s %d): ο κανόνας του κοινού κώδικα: Ξιφίας στη Λεμεσό «ban», Κυνηγός 1/1 «season», 31/12 και 15/8 ανοιχτός'%(_lg,_vw), o.get('kind')=='ban' and o.get('dol')==['season',None,None], str(o))
+        if o.get('note'):
+            check('m-notif-closed (%s %d): σημείωση για τον Ξιφία, «Αλλαγή στόχου» που πάει στην Πρόγνωση, «Γιατί;»· χωρά, πατιέται (≥44), ποτέ «ασφαλές» / «αναμένεται»'%(_lg,_vw), o.get('k')=='ban' and (('απαγορεύεται για ερασιτέχνες εδώ' in o.get('txt','')) if _lg=='el' else ('not allowed for recreational fishing here' in o.get('txt',''))) and o.get('btn') in ('Αλλαγή στόχου','Change target') and o.get('bh',0)>=44 and o.get('sh',0)>=44 and o.get('fits') and not o.get('bad') and ('Κύπρο' in o.get('why','') or 'Cyprus' in o.get('why','')) and o.get('hash')=='#forecast', str(o))
+        else:
+            check('m-notif-closed (%s %d): η σημείωση φαίνεται (υπάρχει ανοιχτή τοποθεσία σε Κύπρο / Ελλάδα)'%(_lg,_vw), False, str(o))
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
