@@ -47,7 +47,8 @@ test('ο κωδικός του Α είναι αδρανής όταν μπει ο
 test('ο Α γυρίζει και βρίσκει τον κωδικό του, και αφού ο Β έφτιαξε δικό του· ο καθένας βλέπει μόνο τον δικό του', async () => {
   const x = mk({ uid: 'B', watch: {}, askAnswer: true, ls: { [KM]: { by: { A: { code: 'AAAA2222', at: 1 } }, last: 'A', asked: {} } } });
   await x.G.boot(); await settle();   /* ερώτηση μία φορά → «Ναι» → νέος κωδικός του Β, στέλνεται */
-  assert.equal(x.st.asks.length, 1); assert.match(x.st.asks[0], /άλλον λογαριασμό/);
+  assert.equal(x.st.asks.length, 1); assert.match(x.st.asks[0], /άλλον λογαριασμό/); assert.match(x.st.asks[0], /Το ρολόι να γράφει σε αυτόν τον λογαριασμό;$/);
+  assert.ok(x.st.toasts.length === 1 && /Ο κωδικός φτιάχτηκε/.test(x.st.toasts[0]) && !/γράφει πλέον/.test(x.st.toasts[0]), 'το μήνυμα δεν υπόσχεται ότι το ρολόι πήρε τον κωδικό');
   const cb = x.B.garmin.code(); assert.ok(cb && cb !== 'AAAA2222'); assert.deepEqual(x.st.links, [cb]);
   assert.equal(x.store[KM].last, 'B'); assert.equal(x.store[KM].by.A.code, 'AAAA2222');
   assert.ok(x.st.rest.some(r => r[1] === 'POST' && /watch_links/.test(r[0])));
@@ -134,13 +135,43 @@ test('παλιά εγγραφή ΜΕ uid (π.χ. από tests): δική μου 
   assert.ok(!y.st.rest.some(r => /select=user_id/.test(r[0]))); assert.equal(y.store[K].code, 'ABCD2345');
 });
 
+test('«Νέος κωδικός»: δεν παίρνει ρολόι άλλου λογαριασμού χωρίς επιβεβαίωση· με «Όχι τώρα» ο παλιός μένει και τίποτα δεν σβήνεται', async () => {
+  const seed = { [KM]: { by: { A: { code: 'AAAA2222', at: 1 }, B: { code: 'BBBB3333', at: 2 } }, last: 'A', asked: { B: 1 } } };
+  const x = mk({ uid: 'B', watch: {}, askAnswer: false, ls: seed });
+  assert.equal(await x.G.newCode('BBBB3333'), false); await settle();
+  assert.equal(x.st.asks.length, 1); assert.match(x.st.asks[0], /όχι στον άλλον/); assert.equal(x.B.garmin.code(), 'BBBB3333'); assert.deepEqual(x.st.links, []); assert.ok(!x.st.rest.some(r => r[1] !== 'GET'));
+  const y = mk({ uid: 'B', watch: {}, askAnswer: true, ls: seed });
+  assert.equal(await y.G.newCode('BBBB3333'), true); await settle();
+  const c = y.B.garmin.code(); assert.ok(c && c !== 'BBBB3333'); assert.deepEqual(y.st.links, [c]); assert.equal(y.store[KM].last, 'B'); assert.equal(y.store[KM].by.A.code, 'AAAA2222');
+  assert.deepEqual(y.st.rest.filter(r => r[1] === 'DELETE').map(r => r[0]), ['watch_links?code=eq.BBBB3333'], 'σβήνεται μόνο ο δικός μου παλιός');
+  const z = mk({ uid: 'B', watch: {}, askAnswer: false, ls: { [KM]: { by: { B: { code: 'BBBB3333', at: 2 } }, last: 'B', asked: {} } } });
+  assert.equal(await z.G.newCode('BBBB3333'), true); assert.equal(z.st.asks.length, 0, 'ο ίδιος λογαριασμός δεν ρωτιέται');
+});
+
+test('«Αποσύνδεση ρολογιού»: σβήνει μόνο τον δικό μου κωδικό· «Στείλε στο ρολόι» σε ρολόι άλλου ρωτά πρώτα', async () => {
+  const seed = { [KM]: { by: { A: { code: 'AAAA2222', at: 1 }, B: { code: 'BBBB3333', at: 2 } }, last: 'A', asked: { B: 1 } } };
+  const x = mk({ uid: 'B', watch: {}, askAnswer: false, ls: seed });
+  assert.equal(await x.G.send('BBBB3333'), null); assert.deepEqual(x.st.links, []); assert.equal(x.st.asks.length, 1);
+  x.st.askAnswer = true; await x.G.send('BBBB3333'); assert.deepEqual(x.st.links, ['BBBB3333']); assert.equal(x.store[KM].last, 'B');
+  await x.G.disc('BBBB3333'); assert.equal(x.B.garmin.code(), null); assert.equal(x.store[KM].by.A.code, 'AAAA2222'); assert.equal(x.store[KM].by.B, undefined);
+  assert.deepEqual(x.st.rest.filter(r => r[1] === 'DELETE').map(r => r[0]), ['watch_links?code=eq.BBBB3333']);
+});
+
+test('η αναμονή ελέγχου του Α δεν δίνεται στον Β: ο Β κάνει δικό του έλεγχο', async () => {
+  let release; const gate = new Promise(r => { release = r; }); let n = 0;
+  const x = mk({ uid: 'A', watch: {}, askAnswer: false, rest: () => (++n === 1 ? gate.then(() => ({ ok: true, json: () => Promise.resolve([{ user_id: 'A' }]) })) : emptyRow()), ls: { [K]: { code: 'OLD23456', at: 5 } } });
+  const pa = x.G.check(); x.st.uid = 'B'; const pb = x.G.check(); assert.notEqual(pa, pb);
+  assert.equal(await pb, 'none'); assert.deepEqual(x.store[K].no, { B: 1 }); release(); await pa; await settle();
+  assert.equal(x.store[KM], undefined, 'η καθυστερημένη απάντηση του Α δεν έγραψε τίποτα');
+});
+
 test('πηγή: η οθόνη διαβάζει μόνο μέσω own(), ο ξένος κωδικός δεν σβήνεται, η αποστολή περνά από επιβεβαίωση', () => {
   assert.doesNotMatch(SRC, /var st=ls\.get\(K,null\)/); assert.match(SRC, /function paint\(err\)\{ var st=own\(\), ws=wstate\(\);/);
   assert.equal((SRC.match(/ls\.set\(K,/g) || []).length, 3, 'το K γράφεται μόνο στη μεταφορά / στο «όχι δικός μου»');
   assert.doesNotMatch(SRC, /ls\.set\(K,\{code:code,at:Date\.now\(\)\}\)/);
-  assert.match(SRC, /function sendNow\(code\)\{ return takeOk\(\)\.then\(/);
+  assert.match(SRC, /function sendNow\(code\)\{ var u=uidNow\(\); return takeOk\(\)\.then\(function\(y\)\{ if\(!y\|\|uidNow\(\)!==u\) return null;/);
   assert.match(SRC, /if\(st&&st\.code&&W\(\)\)\{ if\(!hold\) push\(st\.code\);/);
   assert.match(SRC, /if\(ws==='check'\)\{[^\n]*\n[^\n]*class:'note gmchk'/);
   assert.match(SRC, /B\.garmin=\{sheet:sheet,code:function\(\)\{ var s=own\(\); return s&&s\.code; \}\};/);
-  for (const t of ['Ελέγχω τη σύνδεση του ρολογιού…', 'Checking the watch link…', 'Not now', 'Όχι τώρα', 'Your watch may be saving catches to another account.']) assert.ok(SRC.includes(t), t);
+  for (const t of ['Ελέγχω τη σύνδεση του ρολογιού…', 'Checking the watch link…', 'Not now', 'Όχι τώρα', 'Yes, here', 'Your watch may be saving catches to another account.', 'newCode(st.code).then(', 'discNow(st.code).then(']) assert.ok(SRC.includes(t), t);
 });
