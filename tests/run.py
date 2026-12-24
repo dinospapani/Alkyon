@@ -11120,6 +11120,20 @@ with sync_playwright() as p:
         check('m-tk-leadwt (%s): παλιό με 3 βάρη → «3 βάρη μαζί, κοινή ποσότητα (15)»· μένει ίδιο (w, 15, όνομα)'%_ldlg, ('15' in r['old'][0]) and r['old'][1]==3 and r['old'][2]=='[50,80,100]' and r['old'][3]==15 and r['old'][4]=='Οβίδα', str(r['old']))
         c.close()
 
+    print('# m-tk-serhint')
+    # m-tk-serhint (Εξοπλισμός, Dinos 24/12 05:41 «Ναι»): σειρά Βιβλιοθήκης χωρίς μεγέθη → «PE · lb · m» μόνο σε νήμα· αγκίστρι χωρίς γραμμή· καλάμι γενικό κείμενο
+    for _shlg,_shvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_shlg); pg=page(c); pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={};
+          const vis=el=>!!el&&!el.closest('[hidden]')&&el.offsetParent!==null;
+          const one=async(type,name)=>{ AK.tackleNew({type}); await W(900); const nm=[...top().querySelectorAll('input[type=text]')].find(x=>x.offsetParent); nm.focus(); await W(600);
+            nm.value=name; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(500);
+            const vb=top().querySelector('.tkvars'); const t=vis(vb)?vb.textContent:''; for(let i=0;i<4&&top();i++){ history.back(); await W(450); } return t; };
+          o.hook=await one('hook','Gamakatsu Circle'); o.line=await one('line','Daiwa UVF Saltiga'); o.rod=await one('rod','Shimano Technium'); return o; }""")
+        check('m-tk-serhint (%s %d): αγκίστρι σειρά → καμία γραμμή «μόνο τη σειρά» / PE'%(_shlg,_shvw), not re.search(r'PE|σειρά|series',r['hook']), r)
+        check('m-tk-serhint (%s): νήμα σειρά → με «PE 1,5 · 20 lb · 150 m»· καλάμι → γενικό, χωρίς PE / lb'%_shlg, re.search(r'PE 1[,.]5 · 20 lb · 150 m',r['line']) and re.search(r'σειρά|series',r['rod']) and not re.search(r'PE|lb',r['rod']), r)
+        c.close()
+
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
