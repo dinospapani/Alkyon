@@ -44,7 +44,7 @@ test('form: buttons in place of the comma field, none pressed, own quantity per 
 
 test('save: one record per weight in grams, name «… · 80 g», all or nothing, «n weights» with Undo', () => {
   assert.match(V, /if\(!e\)\{ if\(awK0\.length\)\{ o\.w=\[awK0\[0\]\];/);
-  assert.match(V, /o\.name=lwName\(o\.name,awT\(o\.w\[0\]\)\)/);
+  assert.match(V, /o\.name=lwNameA\(o\.name,awT\(o\.w\[0\]\)\)/); /* m-tk-p2fix (δηλωμένη): «Οβίδα 80 g» → «Οβίδα · 100 g» */
   assert.match(V, /if\(o\.type==='acc'&&!e&&awKs\.length>1&&mcOk\)\{ awKs\.slice\(1\)\.forEach/);
   assert.match(V, /o\.type==='acc'\?T\(' βάρη\.',' weights\.'\)/);
   assert.match(V, /T\('Δεν αποθηκεύτηκαν όλα τα βάρη\. Δοκίμασε ξανά\.','Not all weights were saved\. Try again\.'\)/);
@@ -52,7 +52,7 @@ test('save: one record per weight in grams, name «… · 80 g», all or nothing
 });
 
 test('duplicates: kind + brand + name (shape) + grams; old multi-weight records keep their shared quantity', () => {
-  assert.match(blk, /function awKeyOf\(x\)\{ return \[lwStrip\(x\.name\)\.toLowerCase\(\),String\(x\.brand\|\|''\)\.trim\(\)\.toLowerCase\(\),String\(x\.kind\|\|''\)\]\.join\('\|'\); \}/);
+  assert.match(blk, /function awKeyOf\(x\)\{ return \[lwStripA\(x\.name\)\.toLowerCase\(\),String\(x\.brand\|\|''\)\.trim\(\)\.toLowerCase\(\),String\(x\.kind\|\|''\)\]\.join\('\|'\); \}/); /* m-tk-p2fix (δηλωμένη) */
   assert.match(blk, /T\(' βάρη μαζί, κοινή ποσότητα',' weights share one quantity'\)\+\(e\.qty!=null\?' \('\+e\.qty\+'\)':''\)/);
   assert.match(V, /else if\(awTouched&&awK0\.length\) o\.w=awMulti\?awK0:\[awK0\[0\]\];/);
 });

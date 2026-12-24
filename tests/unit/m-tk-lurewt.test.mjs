@@ -57,7 +57,7 @@ test('duplicates, old records, colour change keeps the weight', () => {
   assert.match(V, /P\.indexOf\(String\(x\.color\|\|''\)\.trim\(\)\.toLowerCase\(\)\+'\|'\+\(\+x\.w\[0\]\)\)>=0/, 'colour + weight, also the sheet rows (agent P1)');
   assert.match(V, /T\('Θέλω χωριστό','I want a separate one'\)/);
   assert.match(V, /T\(' βάρη μαζί, κοινή ποσότητα',' weights share one quantity'\)/);
-  assert.match(V, /var wsf=\(t\.match\(LW_SUF\)\|\|\[''\]\)\[0\]; if\(wsf\) wsf=' · '\+wsf\.replace\(.*?\); return base\+\(curCo\(\)\?' · '\+curCo\(\):''\)\+wsf;/, 'agent P0'); /* m-tk-p2fix (δηλωμένη): η κατάληξη γίνεται πάντα « · 80 g» */
+  assert.match(V, /var wsf=\(t\.match\(LW_SUF\)\|\|\[''\]\)\[0\]; return base\+\(curCo\(\)\?' · '\+curCo\(\):''\)\+wsf;/, 'agent P0');
   assert.match(V, /u\.length\+T\(' παραλλαγές',' variants'\)/, 'group label: variants, not colours (ChatGPT P2)');
 });
 

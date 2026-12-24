@@ -77,7 +77,7 @@ test('Β: «Many colours» sheet — one record per colour, same model/box/techn
   assert.match(V, /if\(o\.type==='lure'&&!e&&mcX\.length\)/, 'new items only');
   assert.match(V, /var nx0=goNext, sm0=goSame, mcX=mcExtra; goNext=goSame=false; mcExtra=\[\];/, 'extras belong to this save only (agent P2)');
   assert.match(V, /r\.w=wi\.value\.replace\(',','\.'\)/, 'decimal comma (agent P1)');
-  assert.match(V, /n:r\.n===''\|\|\(unt&&r\.n===1\)\?'':r\.n/, /* m-tk-p2fix (δηλωμένη): και «?» από το φύλλο */ '«I don\'t track quantity» carries to the other colours (ChatGPT P1)');
+  assert.match(V, /if\(ok\[0\]\.n===''\) qSet\(null\); else qSet\(ok\[0\]\.n\);[^\n]*n:r\.n\}; \}\);/, /* m-tk-p2fix (δηλωμένη): το φύλλο έχει πια «?»· το «δεν μετράω» περνά ως «?» στις γραμμές, ένα «1» που φαίνεται γράφεται 1 */ '«I don\'t track quantity» carries to the other colours (ChatGPT P1)');
   assert.match(V, /if\(r\.n===''\) delete c2\.qty;/);
   assert.match(V, /if\(!lwOn\(\)&&wv>0&&wv<5000\) c2\.w=\[wIn\(wv\)\]/); /* m-tk-lurewt (declared): με κουμπιά βάρους μόνο τα γραμμάρια της Βιβλιοθήκης */
   assert.match(V, /T\('Διάλεξε πρώτα μοντέλο\.','Pick a model first\.'\)/);

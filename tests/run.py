@@ -11149,7 +11149,7 @@ with sync_playwright() as p:
           AK.tackleNew({type:'lure'}); await W(800); let nm=[...top().querySelectorAll('input[type=text]')].find(x=>vis(x)); nm.value='Daiwa Saltiga SL Jig'; nm.dispatchEvent(new Event('input',{bubbles:true})); nm.dispatchEvent(new Event('change',{bubbles:true})); await W(600);
           const lc=t=>[...top().querySelectorAll('.tklwg .tkhzc')].find(x=>x.textContent.trim()===t); lc('80 g').click(); await W(80); lc('130 g').click(); await W(80);
           top().querySelector('.tkmcl').click(); await W(500); let rr=[...top().querySelectorAll('.tkmcr')]; o.q=[rr.map(x=>x.querySelector('.lqv').textContent).join(',')];
-          const pl=rr[0].querySelectorAll('.lqm')[1]; pl.click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent); rr[0].querySelectorAll('.lqm')[0].click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent);
+          const pl=rr[0].querySelectorAll('.lqm')[1]; pl.click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent); rr[0].querySelectorAll('.lqm')[0].click(); await W(50); o.q.push(rr[0].querySelector('.lqv').textContent); o.q.push([...top().querySelectorAll('.tksavebar button')].pop().textContent.trim());
           [...top().querySelectorAll('.tksavebar button')].pop().click(); await W(1200); o.q.push(SJ().map(x=>(x.w||[]).join('')+'|'+(x.qty==null?'?':x.qty)).sort().join(';')); await shut(); SJ().forEach(x=>S.remove('tackle',x.id)); await W(100);
           /* 2. «Οβίδα 80 g» χωρίς «·» */
           AK.tackleNew({type:'acc'}); await W(800); const sel=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); sel.value='sinker'; sel.dispatchEvent(new Event('change',{bubbles:true})); await W(300);
@@ -11159,7 +11159,7 @@ with sync_playwright() as p:
           AK.tackleEdit('P2S'); await W(1000); const s2=[...top().querySelectorAll('select')].find(s=>[...s.options].some(op=>op.value==='sinker')); s2.value='float'; s2.dispatchEvent(new Event('change',{bubbles:true})); await W(400);
           const pr=[...top().querySelectorAll('.tkaw .tkhzc')].filter(x=>x.getAttribute('aria-pressed')==='true').map(x=>x.textContent.trim()); await save(); const e2=S.get('tackle','P2S'); o.ed=[pr.join(','),e2.kind,JSON.stringify(e2.w),e2.qty,!!(top()&&top().querySelector('.tkaw .tkhzask:not([hidden])'))]; await shut();
           return o; }""")
-        check('m-tk-p2fix (%s %d): φύλλο «Άλλο χρώμα» δείχνει «?» για βάρη χωρίς ποσότητα· + → 1, − → «?»· αποθηκεύονται χωρίς ποσότητα'%(_p2lg,_p2vw), r['q'][0]=='?,?' and r['q'][1]=='1' and r['q'][2]=='?' and r['q'][3]=='130|?;80|?', r)
+        check('m-tk-p2fix (%s %d): φύλλο «Άλλο χρώμα» δείχνει «?» για βάρη χωρίς ποσότητα· + → 1, − → «?»· κουμπί «Αποθήκευση · 2 κομμάτια» (όχι «0 τεμάχια»)· αποθηκεύονται χωρίς ποσότητα'%(_p2lg,_p2vw), r['q'][0]=='?,?' and r['q'][1]=='1' and r['q'][2]=='?' and re.search(r'(Αποθήκευση|Save) · 2 (κομμάτια|items)$',r['q'][3]) and r['q'][4]=='130|?;80|?', r)
         check('m-tk-p2fix (%s): «Πυραμίδα 80 g» + 100 g → «Πυραμίδα · 100 g» (όχι «80 g · 100 g»)'%_p2lg, r['nm']=='Πυραμίδα · 100 g|[100]', r)
         check('m-tk-p2fix (%s): επεξεργασία βαρίδι 80 g → φελλός: το 80 g μένει πατημένο και αποθηκεύεται (w [80], 4 τεμ.)'%_p2lg, r['ed'][0]=='80 g' and r['ed'][1]=='float' and r['ed'][2]=='[80]' and r['ed'][3]==4 and not r['ed'][4], r)
         c.close()
