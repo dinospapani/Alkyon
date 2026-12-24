@@ -18,7 +18,7 @@ test('7 μέρες από σήμερα· τμήματα 07–10 / 10–14 / 14�
 test('η μέρα παίρνει τη χειρότερη ώρα 07–17 και γράφει την ώρα που αρχίζει (όχι όταν είναι έτσι από το πρωί)', ()=>{ const C=load(false);
   let {t0,s,at}=ser((h,d)=>d===1&&h>=14?{lv:1,k:'gust'}:d===2&&h>=13&&h<15?{lv:2,k:'storm'}:d===3?{lv:2,k:'wave'}:{lv:0}); let D=C._model(s,t0,at,noUnc,noSd);
   assert.deepEqual([...D[1].segs],[0,0,1]); assert.equal(D[1].at,14); assert.equal(C._daySym(D[1]).t,'!'); assert.equal(C._daySym(D[1]).h,14); assert.equal(C._daySym(D[1]).c,'warn');
-  assert.deepEqual([...D[2].segs],[1,2,2]); /* μέρα με καταιγίδα: κανένα πράσινο τμήμα */ assert.equal(D[2].at,13); assert.equal(C._daySym(D[2]).t,'✕'+BOLT); assert.equal(C._daySym(D[2]).h,null); assert.equal(C._daySym(D[2]).c,'bad'); assert.equal(D[2].hms,new Date(2026,11,25,13).getTime());
+  assert.deepEqual([...D[2].segs],[1,2,2]); /* μέρα με καταιγίδα: κανένα πράσινο τμήμα */ assert.equal(D[2].at,null); assert.equal(C._daySym(D[2]).t,'✕'+BOLT); assert.equal(C._daySym(D[2]).h,null); assert.equal(C._daySym(D[2]).c,'bad'); assert.equal(D[2].hms,new Date(2026,11,25,13).getTime());
   assert.deepEqual([...D[3].segs],[2,2,2]); assert.equal(D[3].at,null); assert.equal(C._daySym(D[3]).t,'✕'); assert.equal(C._daySym(D[3]).c,'bad'); });
 
 test('νύχτα και ώρες εκτός 07–17 ΔΕΝ μετράνε στη μέρα', ()=>{ const C=load(false), {t0,s,at}=ser(h=>h<7||h>=17?{lv:2,k:'wind',n:true}:{lv:0}); const D=C._model(s,t0,at,noUnc,noSd); D.forEach(d=>{ assert.equal(d.lv,0); assert.deepEqual([...d.segs],[0,0,0]); }); });
@@ -35,12 +35,12 @@ test('μία πράσινη ώρα και οι υπόλοιπες χωρίς σ�
   let {t0,s,at}=ser((h,d)=>d===1?(h===9?{lv:0}:{lv:-1}):d===2?(h===11?{lv:1,k:'gust'}:{lv:-1}):{lv:0}); const D=C._model(s,t0,at,noUnc,noSd);
   assert.equal(D[1].lv,-1); assert.equal(C._daySym(D[1]).t,'?'); assert.equal(D[2].lv,1); assert.equal(C._daySym(D[2]).t,'!'); });
 
-test('καταιγίδα: ισόβαθμο «✕» νωρίτερα δεν την κρύβει· καταιγίδα 05–07 ή 17–21 βάφει τη μέρα· 02:00 όχι', ()=>{ const C=load(false);
+test('καταιγίδα: ισόβαθμο «✕» νωρίτερα δεν την κρύβει· καταιγίδα σε όποια ώρα της μέρας (05, 19, 02) τη βάφει', ()=>{ const C=load(false);
   let {t0,s,at}=ser((h,d)=>d===1?(h===10?{lv:2,k:'wave'}:h===13?{lv:2,k:'storm'}:{lv:0}):d===2&&h===5?{lv:2,k:'storm'}:d===3&&h===19?{lv:2,k:'storm'}:d===4&&h===2?{lv:2,k:'storm'}:{lv:0}); const D=C._model(s,t0,at,noUnc,noSd);
-  assert.equal(D[1].k,'storm'); assert.equal(D[1].hms,new Date(2026,11,24,13).getTime()); assert.equal(D[1].sms,new Date(2026,11,24,13).getTime()); /* το άγγιγμα ανοίγει στην καταιγίδα (13:00), όχι στο κύμα των 10:00 */ assert.equal(C._daySym(D[1]).t,'✕'+BOLT); assert.equal(C._daySym(D[1]).c,'bad');
+  assert.equal(D[1].k,'storm'); assert.equal(D[1].at,null); assert.equal(D[1].hms,new Date(2026,11,24,13).getTime()); assert.equal(D[1].sms,new Date(2026,11,24,13).getTime()); /* το άγγιγμα ανοίγει στην καταιγίδα (13:00), όχι στο κύμα των 10:00 */ assert.equal(C._daySym(D[1]).t,'✕'+BOLT); assert.equal(C._daySym(D[1]).c,'bad');
   assert.equal(D[2].lv,2); assert.equal(D[2].k,'storm'); assert.equal(D[2].hms,new Date(2026,11,25,5).getTime()); assert.equal(D[2].sms,new Date(2026,11,25,5).getTime()); assert.equal(C._daySym(D[2]).c,'bad');
-  assert.equal(D[3].lv,2); assert.equal(D[3].at,19); assert.equal(C._daySym(D[3]).t,'✕'+BOLT); assert.deepEqual([...D[3].segs],[1,1,1]);
-  assert.equal(D[4].lv,0); assert.equal(C._daySym(D[4]).t,'✓'); });
+  assert.equal(D[3].lv,2); assert.equal(D[3].hms,new Date(2026,11,26,19).getTime()); assert.equal(C._daySym(D[3]).t,'✕'+BOLT); assert.deepEqual([...D[3].segs],[1,1,1]);
+  assert.equal(D[4].lv,2); assert.equal(C._daySym(D[4]).t,'✕'+BOLT); assert.equal(D[5].lv,0); });
 
 test('16:59 → η ώρα 16:00 μετρά ακόμη (now = αρχή της τρέχουσας ώρας)· μέρες 5–7 χωρίς ώρα', ()=>{ const C=load(false);
   let {t0,s,at}=ser((h,d)=>h===16?{lv:2,k:'wind'}:{lv:0}); let D=C._model(s,t0+16*3600000,at,ms=>({ind:ms>=t0+96*3600000}),noSd);
@@ -90,9 +90,9 @@ test('σειρά που τελειώνει στις 09:00 της 7ης μέρα�
   let {t0,s,at}=ser((h,d)=>d===2&&h>=8&&h<15?{lv:-1}:{lv:0}); s.ms=s.ms.slice(0,6*24+10); const D=C._model(s,t0,at,noUnc,noSd);
   assert.deepEqual([...D[6].segs],[0,-1,-1]); assert.equal(D[6].lv,-1); assert.equal(C._daySym(D[6]).t,'?'); assert.deepEqual([...D[2].segs],[-1,-1,-1]); assert.equal(C._daySym(D[2]).t,'?'); });
 
-test('«μέσα στα όρια από»: θέλει ΤΡΕΙΣ συνεχόμενες ώρες ✓· νύχτα → «ως το σκοτάδι»· κενό → τίποτα', ()=>{ const C=load(false), HRs=3600000, mk=a=>({s:{ms:a.map((_,i)=>i*HRs)},at:j=>a[j]}), ok={lv:0,k:''}, w={lv:1,k:'gust'}, x={lv:2,k:'wave'}, ni={lv:1,k:'night'}, un={lv:-1,k:''};
-  let q=mk([w,w,ok,x,ok,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),4*HRs); /* η μόνη πράσινη ώρα στο 2 δεν μετρά */
-  q=mk([w,ok,ok,x]); assert.equal(C._until(q.s,0,q.at),null); q=mk([w,w,ni,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),'night'); q=mk([w,un,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),null);
+test('«μέσα στα όρια από»: θέλει ΤΡΕΙΣ συνεχόμενες ώρες ✓· νύχτα → «ως το σκοτάδι»· κενό → τίποτα', ()=>{ const C=load(false), HRs=3600000, mk=a=>({s:{ms:a.map((_,i)=>i*HRs)},at:j=>a[j]}), ok={lv:0,k:''}, w={lv:1,k:'gust'}, x={lv:2,k:'wave'}, ni={lv:1,k:'night',n:true}, un={lv:-1,k:''};
+  let q=mk([w,w,ok,w,ok,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),4*HRs); /* η μόνη πράσινη ώρα στο 2 δεν μετρά */
+  q=mk([w,ok,ok,x]); assert.equal(C._until(q.s,0,q.at),null); q=mk([w,w,x,x,ni]); assert.equal(C._until(q.s,0,q.at),null); /* χειροτερεύει πριν το σκοτάδι: όχι «ως το σκοτάδι» */ q=mk([w,{lv:2,k:'storm'},ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),null); q=mk([w,{lv:1,k:'wind',n:true},ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),'night'); /* νύχτα με άνεμο: σταματά εκεί, δεν περνά στην επόμενη μέρα */ q=mk([w,w,ni,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),'night'); q=mk([w,un,ok,ok,ok]); assert.equal(C._until(q.s,0,q.at),null);
   q=mk([w,ok,ok,ok]); q.s.ms[3]=5*HRs; assert.equal(C._until(q.s,0,q.at),null); /* ώρες που δεν είναι διαδοχικές */ });
 
 test('ώρα με φως έξω από το 07–17 εκτός ορίων → η μέρα «! 18ω», όχι «✓»· νυχτερινή ώρα δεν μετρά· μέρα με καταιγίδα δεν δίνει σκέτο ✓ σε καμία ώρα (στον κώδικα)', ()=>{ const C=load(false);
@@ -100,4 +100,10 @@ test('ώρα με φως έξω από το 07–17 εκτός ορίων → η
   assert.equal(D[1].lv,1); assert.equal(D[1].k,'ext'); assert.equal(C._daySym(D[1]).t,'!'); assert.equal(C._daySym(D[1]).h,18); assert.deepEqual([...D[1].segs],[0,0,0]); assert.equal(D[2].lv,0); assert.equal(C._daySym(D[2]).t,'✓');
   const c=R('v4/wxcard.js'); assert.match(c,/if\(q\.lv===0&&SDAY\[dayStart\(s\.ms\[i\]\)\]\) return \{lv:1,k:'sday'/); assert.match(c,/if\(d\.storm&&d\.sms!=null\) W\.to\(d\.sms\)/); assert.match(R('v4/wxpill.js'),/B\.wxCard\.stormDay\(ms\)\)\{ lvv=1; cz=\{k:'cap',lv:1\}/); });
 
-test('νύχτα μέσα στο 07–17 (Αθήνα τον Δεκέμβρη στις 07:00) με καιρό μέσα στα όρια δεν βάφει τη μέρα «!»', ()=>{ const C=load(false), {t0,s,at}=ser(h=>h===7?{lv:1,k:'night',n:true}:{lv:0}); const D=C._model(s,t0,at,noUnc,noSd); assert.deepEqual([...D[1].segs],[0,0,0]); assert.equal(D[1].lv,0); assert.equal(C._daySym(D[1]).t,'✓'); });
+test('νύχτα μέσα στο 07–17 (Αθήνα τον Δεκέμβρη στις 07:00) με καιρό μέσα στα όρια δεν βάφει τη μέρα «!»', ()=>{ const C=load(false), {t0,s,at}=ser(h=>h===7?{lv:1,k:'night',n:true}:{lv:0}); let D=C._model(s,t0,at,noUnc,noSd); assert.deepEqual([...D[1].segs],[0,0,0]); assert.equal(D[1].lv,0); assert.equal(C._daySym(D[1]).t,'✓');
+  const all=ser(()=>({lv:1,k:'night',n:true})); D=C._model(all.s,all.t0,all.at,noUnc,noSd); assert.equal(D[1].past,true); assert.equal(C._daySym(D[1]).t,'–'); /* όλες οι ώρες νύχτα: ποτέ «✓» */ });
+
+test('σήμερα: καταιγίδα που μόλις πέρασε (ως 3 ώρες) δεν σβήνει· σήμερα 17:00 με «✕» στις 18 (φως) → «! 18», όχι «–»', ()=>{ const C=load(false);
+  let {t0,s,at}=ser((h,d)=>d===0&&h===9?{lv:2,k:'storm'}:{lv:0}); let D=C._model(s,t0+10*3600000,at,noUnc,noSd); assert.equal(D[0].storm,true); assert.equal(D[0].lv,1); assert.equal(C._daySym(D[0]).t,BOLT+'?'); assert.ok(![...D[0].segs].includes(0));
+  D=C._model(s,t0+14*3600000,at,noUnc,noSd); assert.equal(D[0].storm,false); assert.equal(C._daySym(D[0]).t,'✓');
+  ({t0,s,at}=ser((h,d)=>d===0&&h===18?{lv:2,k:'wind',n:false}:{lv:0})); D=C._model(s,t0+17*3600000,at,noUnc,noSd); assert.equal(C._daySym(D[0]).t,'!'); assert.equal(C._daySym(D[0]).h,18); });

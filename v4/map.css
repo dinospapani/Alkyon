@@ -2029,12 +2029,12 @@ body.wxcardon .omcred .omlink{display:revert}  /* η πάνω κάρτα (που
 .wxcard button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .wxcard button:disabled{opacity:.4}
 .wxcard button:focus-visible,.wxcard .wczone:focus-visible{outline:2px solid var(--wt-ink);outline-offset:1px}
-.wxcard .wctop{display:flex;align-items:center;height:18px;padding:0 2px 0 6px}
+.wxcard .wctop{display:flex;align-items:center;height:20px;padding:1px 2px 1px 6px;box-sizing:border-box}
 .wxcard .wcwin{flex:1;min-width:0;font:700 12px/18px var(--font);color:rgba(var(--wt-rgb),.78);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wxcard.open .wcwin{visibility:hidden}  /* ανοιχτή: η γραμμή αφορά τη σειρά ημερών, όχι την ταινία 24 ωρών */
-.wxcard .wchand{position:relative;flex:none;display:block;width:56px;height:18px;margin:0;padding:0;border:0;background:none}
+.wxcard .wchand{position:relative;flex:none;display:block;width:48px;height:18px;margin:0 4px 0 8px;padding:0;border:0;border-radius:9px;background:rgba(var(--wt-rgb),.12)}
 .wxcard .wchand::after{content:"";position:absolute;left:-8px;right:-2px;top:-8px;bottom:0}  /* περιοχή αφής 66×26: δεν πατά ούτε στον σύνδεσμο της πηγής από πάνω ούτε στα κουμπιά των ημερών από κάτω */
-.wxcard .wchand svg{display:block;width:26px;height:16px;margin:0 auto;fill:none;stroke:rgba(var(--wt-rgb),.7);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.wxcard .wchand svg{display:block;width:24px;height:18px;margin:0 auto;fill:none;stroke:var(--wt-ink);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .wxcard.open .wchand svg{transform:rotate(180deg)}
 .wxcard .wcrow{display:flex;align-items:stretch;gap:6px;height:48px}
 .wxcard .wcplay{flex:none;width:44px;border:0;border-radius:12px;background:rgba(var(--wt-rgb),.1);display:grid;place-items:center;padding:0}
@@ -2044,7 +2044,7 @@ body.wxcardon .omcred .omlink{display:revert}  /* η πάνω κάρτα (που
 .wxcard .wcday.sel{border-color:var(--wt-ink);background:rgba(var(--wt-rgb),.07)}
 .wxcard .wcday b{font:800 12px/1.1 var(--font);white-space:nowrap}
 .wxcard .wcs{font:800 15px/1.05 var(--font);white-space:nowrap;letter-spacing:-.3px}
-.wxcard .wcbolt{display:inline-block;width:11px;height:14px;vertical-align:-2px;fill:currentColor}
+.wxcard .wcbolt{display:inline-block;width:12px;height:15px;vertical-align:-2px;fill:currentColor}
 .wxcard{--wc-warn:#8A5A00;--wc-ok:#0E5A3A;--wc-bad:#B3261E;--wc-night:#8E99BD;--wc-bar2:#C62828}
 @media (prefers-color-scheme:dark){ :root:not([data-theme=light]):not([data-theme=sun]) .wxcard{--wc-warn:#F5C542;--wc-ok:#7BE0AE;--wc-bad:#FF9B8A;--wc-night:#7C8CD6;--wc-bar2:#E5483F} }
 :root[data-theme=dark] .wxcard{--wc-warn:#F5C542;--wc-ok:#7BE0AE;--wc-bad:#FF9B8A;--wc-night:#7C8CD6;--wc-bar2:#E5483F}
@@ -2053,7 +2053,7 @@ body.wxcardon .omcred .omlink{display:revert}  /* η πάνω κάρτα (που
 .wxcard .wcbar{display:flex;align-items:flex-end;gap:1.5px;width:calc(100% - 8px);height:10px}
 .wxcard .wcbar u{flex:1;border-radius:1.5px;text-decoration:none}
 .wxcard .wcbar .l0{height:3px;background:#12804F}.wxcard .wcbar .l1{height:6px;background:#F5C542;box-shadow:inset 0 0 0 1px #8A5A00}.wxcard .wcbar .l2{height:10px;background:#C62828}
-.wxcard .wcbar .lp{height:3px;background:rgba(var(--wt-rgb),.28)}.wxcard .wcbar .ln{height:3px;background:repeating-linear-gradient(90deg,rgba(var(--wt-rgb),.45) 0 2px,transparent 2px 4px)}
+.wxcard .wcbar .lp{height:4px;background:rgba(var(--wt-rgb),.32)}.wxcard .wcbar .ln{height:6px;background:repeating-linear-gradient(90deg,rgba(var(--wt-rgb),.45) 0 2px,transparent 2px 4px)}
 .wxcard .wcday.ind .wcbar .l1{box-shadow:none}
 .wxcard .wcday.ind .wcbar u{-webkit-mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px);mask:repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 5px)}  /* μέρες 5–7: ενδεικτικό */
 .wxcard .wcnow{flex:none;width:50px;border:0;border-radius:12px;padding:0 2px;background:#F28C28;color:#1b1300;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 12px/1.15 var(--font)}
