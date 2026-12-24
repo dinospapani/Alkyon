@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '27daf3e74cc3';
+globalThis.__ALKYON_EDGE_BUILD = '5a45a87548e9';
 // Alkyon «watch» Edge Function. Παράγεται από build_edge.py (forecast.js + v4/data-el.js + watch-index.ts). Μην το επεξεργάζεσαι στο χέρι.
 globalThis.self = globalThis.self || globalThis;
 // ---- om-route.js ----
@@ -1283,17 +1283,18 @@ async function checkPlaces(cfg,fetchFn){
       let cut=null; for(const h of hs){ if(h.hr<=w.e) continue; const k=(typeof h.wind==='number'&&L.wind!=null&&h.wind>L.wind)?'wind':(typeof h.gust==='number'&&L.gust!=null&&h.gust>L.gust)?'gust':(typeof h.wave==='number'&&L.wave!=null&&h.wave>L.wave)?'wave':null; if(k){ cut={hr:h.hr,k,v:h[k],lim:L[k]}; break; } }
       if(cut&&!(cut.hr<14||(cut.hr-w.s<=6&&cut.hr<=w.e+3))) cut=null; /* νωρίς: πριν τις 14:00, ή ως 6 ώρες από την αρχή και ως 2 ώρες μετά το τέλος του καλού διαστήματος */
       /* έλεγχος ψαρά (P1): ριπές πάνω από το όριο ΜΕΣΑ στο καλό διάστημα = προειδοποίηση, ποτέ «μέσα στα όριά σου» */
-      const g1=inW.find(h=>typeof h.gust==='number'&&L.gust!=null&&h.gust>L.gust), gOver=!!g1; if(g1) cut={hr:g1.hr,k:'gust',v:g1.gust,lim:L.gust};
+      const g1=inW.find(h=>typeof h.gust==='number'&&L.gust!=null&&h.gust>L.gust), gOver=!!g1; if(g1) cut={hr:g1.hr,k:'gust',v:g1.gust,lim:L.gust,inW:true};
       return {wind:mxk(inW,'wind'),wave:mxk(inW,'wave'),gust:mxk(inW,'gust'),dir,cut,gOver}; };
     const word=b=>b>=59?t('Πολύ καλό ψάρεμα','Very good fishing'):t('Καλό ψάρεμα','Good fishing');
     const seaTx=I=>(I.wind!=null?(I.dir?I.dir+' ':t('άνεμος ','wind '))+UF.wind(I.wind):'')+(I.wave!=null?(I.wind!=null?', ':'')+t('κύμα ','waves ')+UF.wave(I.wave):'');
     const cutW=c=>c.k==='wave'?t('κύμα ','waves ')+UF.wave(c.v):(c.k==='gust'?t('ριπές ','gusts '):t('άνεμος ','wind '))+UF.wind(c.v)+(UF.cfg.wind==='bft'?' ('+Math.round(c.v)+' kn)':''), cutL=c=>c.k==='wave'?UF.wave(c.lim):UF.lim(c.lim);
-    const bodyOf=(x,I,sc)=>I.cut?t('Από τις ','From ')+pad(I.cut.hr)+':00'+t(' ',', ')+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+'). '+word(x.best)+' '+span(x.win)+'.'
+    /* έλεγχος ChatGPT (P1): με ριπές πάνω από το όριο μέσα στο διάστημα, το διάστημα δεν παρουσιάζεται ως καλό για θάλασσα: μόνο οι ριπές, το όριο και ο αριθμός του Δείκτη */
+    const bodyOf=(x,I,sc)=>(I.cut&&I.cut.inW)?span(x.win)+' '+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+'). '+t('Δείκτης ψαρέματος ','Fishing score ')+x.best+'.':I.cut?t('Από τις ','From ')+pad(I.cut.hr)+':00'+t(' ',', ')+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+'). '+word(x.best)+' '+span(x.win)+'.'
       :word(x.best)+' '+span(x.win)+(sc?' ('+t('δείκτης ','score ')+x.best+')':'')+'. '+(I.gOver?'':t('Θάλασσα μέσα στα όριά σου: ','Sea within your limits: '))+seaTx(I)+'.';
     /* μπροστά η καλύτερη με θάλασσα που μένει μέσα στα όρια· αν όλες έχουν όριο που περνιέται, η καλύτερη */
     DG.forEach(x=>{ x.I=info(x); }); DG.sort((a,b)=>(a.I.cut?1:0)-(b.I.cut?1:0)||b.best-a.best);
     const x0=DG[0], I0=x0.I, more=DG.length-1, wkd=dayLabel(x0.date).split(' ')[0];
-    const head=(I0.cut?'⚠️ ':'🎣 ')+t('Αύριο ','Tomorrow ')+wkd+' · '+x0.place.name, tail=I0.cut?' · '+(I0.cut.k==='wave'?t('Κύμα','Waves'):t('Άνεμος','Wind'))+t(' από ',' ')+pad(I0.cut.hr)+':00'+t('','+'):(more?t(' και '+more+' ακόμη',' and '+more+' more'):'');
+    const head=(I0.cut?'⚠️ ':'🎣 ')+t('Αύριο ','Tomorrow ')+wkd+' · '+x0.place.name, tail=I0.cut?' · '+(I0.cut.k==='wave'?t('Κύμα','Waves'):I0.cut.k==='gust'?t('Ριπές','Gusts'):t('Άνεμος','Wind'))+(I0.cut.inW?'':t(' από ',' ')+pad(I0.cut.hr)+':00'+t('','+')):(more?t(' και '+more+' ακόμη',' and '+more+' more'):'');
     const vl=s=>s.replace(/\uFE0F/g,'').length; let title=head+tail; if(vl(title)>40) title=head; if(vl(title)>40) title=title.slice(0,title.length-(vl(title)-39))+'…'; /* μακρύ τοπωνύμιο */
     const u1=b=>b.replace(/( Bft) \([^)]*\)/g,'$1'); let body=bodyOf(x0,I0,true); if(!I0.cut){ if(body.length>110) body=u1(body); if(body.length>110) body=u1(bodyOf(x0,I0,false)); }
     const lineOf=x=>{ const I=info(x); return x.place.name+': '+span(x.win)+', '+t('δείκτης ','score ')+x.best+'/100. '+seaTx(I)+(I.gust!=null?', '+t('ριπές ','gusts ')+UF.wind(I.gust):'')+'. '+(I.cut?t('Από τις ','From ')+pad(I.cut.hr)+':00 '+cutW(I.cut)+t(', πάνω από το όριό σου (',', above your limit (')+cutL(I.cut)+').':(I.gOver?'':t('Μέσα στα όριά σου.','Within your limits.'))); };

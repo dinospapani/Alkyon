@@ -15,6 +15,7 @@ test('s3b βραδινό «Αύριο»: ένα μήνυμα, κλειδί με 
   const blk = body.slice(body.indexOf('const DG=dgSent'), body.indexOf('/* m-notif-d1: μηνύματα «Καλή θάλασσα»')); assert.ok(blk.length > 1500);
   assert.doesNotMatch(blk, /ασφαλ|[^a-z]safe[^a-zH]/i); assert.match(blk, /Θάλασσα μέσα στα όριά σου: /); assert.match(blk, /πάνω από το όριό σου \(/);
   assert.match(blk, /I\.gOver\?'':t\('Θάλασσα μέσα στα όριά σου: '/, 'με ριπές πάνω από το όριο ποτέ «μέσα στα όριά σου»');
+  assert.match(blk, /\(I\.cut&&I\.cut\.inW\)\?span\(x\.win\)\+' '\+cutW\(I\.cut\)/, 'ριπές μέσα στο διάστημα: χωρίς «καλό ψάρεμα», με ριπές, όριο και Δείκτη'); assert.match(blk, /t\('Δείκτης ψαρέματος ','Fishing score '\)/);
   assert.match(blk, /b>=59\?t\('Πολύ καλό ψάρεμα','Very good fishing'\):t\('Καλό ψάρεμα','Good fishing'\)/);
   assert.match(blk, /\(a\.I\.cut\?1:0\)-\(b\.I\.cut\?1:0\)\|\|b\.best-a\.best/, 'μπροστά η καλύτερη με θάλασσα μέσα στα όρια');
 });
