@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = '6805706ddd31';
+globalThis.__ALKYON_EDGE_BUILD = 'b7c4601a62a0';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -1823,6 +1823,11 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     return (ADM = c.map(x => Number(x.self_chat_id)).filter(x => x && !isNaN(x)));
   };
   const contactOf = async uid => { const r = await sb(`safety_contacts?user_id=eq.${uid}&select=*`); return r && r[0]; };
+  /* m-safety-contact (έλεγχος 24/12, Dinos 10:42 «Ναι»): στους κύκλους του scheduler η επαφή διαβάζεται με αυτό, ΠΡΙΝ από κάθε κλείδωμα / σημείωση.
+     Σφάλμα ανάγνωσης (βάση 5xx) = βλάβη «safety read», η έξοδος μένει όπως ήταν και ο επόμενος κύκλος ξαναδοκιμάζει· οι υπόλοιπες έξοδοι του ίδιου κύκλου
+     συνεχίζουν. Πριν: το σφάλμα σταματούσε όλη την εκτέλεση, και όπου είχε προηγηθεί κλείδωμα (1η / 2η ειδοποίηση, «ξεκίνησε») το μήνυμα χανόταν οριστικά.
+     Επιστρέφει null στο σφάλμα, αλλιώς { c } (το c μπορεί να είναι κενό = δεν υπάρχει επαφή). */
+  const contactTry = async uid => { try { return { c: await contactOf(uid) }; } catch (e) { log('safety read: contact ' + e.message); return null; } };
 
   // 1) Σύνδεση επαφών Telegram: /start ΚΩΔΙΚΟΣ
   if (TG) {
@@ -2123,10 +2128,10 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   //    Αν η ώρα επιστροφής έχει ήδη περάσει, δεν στέλνουμε «ξεκίνησε» (θα ακολουθήσει η ειδοποίηση ασφαλείας).
   /* m-safety-server: πρώτα «παίρνουμε» τη γραμμή (start_sent=false → true, ατομικά)· στέλνει μόνο όποια εκτέλεση την πήρε, ώστε δύο schedulers να μη στέλνουν διπλό «ξεκίνησε» */
   for (const t of (await sb(`safety_trips?status=eq.active&start_sent=eq.false&select=*`)) || []) {
-    if (!(await claim(t.id, 'start_sent=eq.false', { start_sent: true }))) continue;
     const late = Date.parse(t.due_at) <= Date.now();
+    const cr = late ? { c: null } : await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
+    if (!(await claim(t.id, 'start_sent=eq.false', { start_sent: true }))) continue;
     if (!late) await supersede(t);   /* m-safety-srv-1 β */
-    const c = late ? null : await contactOf(t.user_id);
     const n = (late || t.nochan) ? 0 : await notify(c, startText(t, c), t, false, false, 'start');
     if (n) stats.start++;
   }
@@ -2151,7 +2156,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
       if (!turn) continue; }
     /* m-safety-contact (έλεγχος 24/12): η επαφή διαβάζεται ΠΡΙΝ από το κλείδωμα. Πριν: αν η ανάγνωση αποτύγχανε (βάση 5xx) μετά το κλείδωμα, η εκτέλεση σταματούσε
        με την έξοδο 'alerted' χωρίς να έχει σταλεί τίποτα και χωρίς νέα προσπάθεια. Τώρα: σφάλμα ανάγνωσης = βλάβη («safety read»), η έξοδος μένει active, ο επόμενος κύκλος ξαναδοκιμάζει. */
-    let c; try { c = await contactOf(t.user_id); } catch (e) { log('safety read: contact ' + e.message); continue; }
+    const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
     if (!(await claim(t.id, 'status=eq.active&alerted_at=is.null', { alerted_at: nowIso, status: 'alerted' }))) { log0('safety: overdue claimed elsewhere ' + t.id); continue; }
     const link = mapLink(t.last_lat, t.last_lon);
     const text = safetyMsg('overdue', t, { link });
@@ -2177,8 +2182,8 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const esc = new Date(Date.now() - SAFE_ESCALATE_MIN * 60000).toISOString(), escMax = Date.now() - SAFE_ESCALATE_MAX_MIN * 60000;
   for (const t of (await sb(`safety_trips?status=in.(active,alerted)&alert2_at=is.null&alerted_at=lt.${encodeURIComponent(esc)}&alerted_at=gt.${encodeURIComponent(new Date(escMax).toISOString())}&due_at=lt.${encodeURIComponent(nowIso)}&select=*`).catch(e => { log('safety read: escalate ' + e.message); return []; })) || []) {
     if (!(Date.parse(t.alerted_at) > escMax)) { log('safety: escalate skip (πρώτη ειδοποίηση παλιότερη από ' + SAFE_ESCALATE_MAX_MIN + '′) ' + t.id); continue; }   /* και στον κώδικα, όχι μόνο στο φίλτρο */
+    const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
     if (!(await claim(t.id, 'alert2_at=is.null', { alert2_at: nowIso }))) { log0('safety: overdue2 claimed elsewhere ' + t.id); continue; }   /* m-safety-server: κλείδωμα και στη 2η */
-    const c = await contactOf(t.user_id);
     const n = await notify(c, safetyMsg('overdue2', t, { link: mapLink(t.last_lat, t.last_lon) }), t, true, true, 'overdue2');
     if (!n) { await undoClaim(t, 'alert2_at=eq.' + encodeURIComponent(nowIso), { alert2_at: null }, 'overdue2', c); stats.alertFail = (stats.alertFail || 0) + 1; continue; }
     stats.alert2 = (stats.alert2 || 0) + 1;
@@ -2202,7 +2207,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   // 3β) Χαμηλή μπαταρία
   /* small-1203: σφάλμα ανάγνωσης δεν είναι πια σιωπηλό (πριν .catch(() => []) έκρυβε ότι ο έλεγχος δεν έγινε)· η συμπεριφορά μένει ίδια (κενή λίστα) */
   for (const t of (await sb(`safety_trips?status=eq.active&lowbat_sent=eq.false&battery=lte.${LOWBAT}&select=*`).catch(e => { log('safety read: lowbat ' + e.message); return []; })) || []) {
-    const c = await contactOf(t.user_id);
+    const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
     const link = mapLink(t.last_lat, t.last_lon);
     await notify(c, safetyMsg('lowbat', t, { link }), t, true, false, 'lowbat');
     await patch(t.id, { lowbat_sent: true });
@@ -2218,14 +2223,14 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
     if (t.ping_at && Date.parse(t.ping_at) < hb) { await patch(t.id, { ping_at: null }); t.ping_at = null; }
     if (!t.ping_at) {
       if (age < t.silence_min) continue;
-      const c = await contactOf(t.user_id);
+      const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
       if (!c || c.self_chat_id == null || !TG) continue;
       try {
         await tg('sendMessage', { chat_id: c.self_chat_id, text: safetyMsg('ping', t, { age, wait: PING_WAIT_MIN }), reply_markup: { inline_keyboard: [[{ text: safetyMsg('okBtn', t), callback_data: okData(t.id, nowIso) }]] } });
         await patch(t.id, { ping_at: nowIso }); stats.ping++;
       } catch (e) { log('Telegram ping: ' + e.message); }
     } else if (nowMs - Date.parse(t.ping_at) >= PING_WAIT_MIN * 60000) {
-      const c = await contactOf(t.user_id);
+      const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
       const link = mapLink(t.last_lat, t.last_lon);
       await notify(c, safetyMsg('silence', t, { link, age }), t, true, true, 'silence');
       await patch(t.id, { silence_sent: true }); stats.silence++;
@@ -2243,7 +2248,7 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
   const since = encodeURIComponent(new Date(Date.now() - 6 * 3600e3).toISOString());
   const doneList = (await sb(doneQ + `or=(alerted_at.not.is.null,silence_sent.eq.true,lowbat_sent.eq.true,and(start_sent.eq.true,created_at.gt.${since}))`).catch(() => sb(doneQ + 'alerted_at=not.is.null'))) || [];
   for (const t of doneList) {
-    const c = await contactOf(t.user_id);
+    const cr = await contactTry(t.user_id); if (!cr) continue; const c = cr.c;
     await notify(c, doneText(t), t, false, !!(t.alerted_at || t.alert2_at || t.silence_sent), 'done');
     await sb(`safety_trips?id=eq.${encodeURIComponent(t.id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ done_sent: true }) });
     stats.clear++;

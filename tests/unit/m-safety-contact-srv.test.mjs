@@ -115,3 +115,26 @@ test('η ανάγνωση της επαφής αποτυγχάνει (βάση 5
   await go(w); assert.equal(w.st.rows[0].status, 'active'); assert.equal(w.st.rows[0].alerted_at, null); assert.ok(failKeys(w).some(l => /^safety read: contact/.test(l)));
   bad = false; await go(w); assert.equal(w.st.rows[0].status, 'alerted'); assert.equal(w.st.tg.filter(x => x.chat_id === 42 && /ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ/.test(x.text)).length, 1);
 });
+const failing = w => { let bad = true; const F0 = w.F; w.F = async (url, opt) => (bad && String(url).includes('safety_contacts?user_id=eq.')) ? res({ message: 'boom' }, 500) : F0(url, opt); return () => { bad = false; }; };
+test('2η ειδοποίηση: αποτυχία ανάγνωσης της επαφής δεν «καίει» τη 2η (alert2_at μένει κενό)· στον επόμενο κύκλο φεύγει', async () => {
+  const w = db([trip(60, { status: 'alerted', alerted_at: iso(40) })]); const fix = failing(w);
+  await go(w); assert.equal(w.st.rows[0].alert2_at, null); assert.ok(failKeys(w).some(l => /^safety read: contact/.test(l))); assert.equal(w.st.tg.filter(x => x.chat_id === 42).length, 0);
+  fix(); await go(w); assert.ok(w.st.rows[0].alert2_at); assert.equal(w.st.tg.filter(x => x.chat_id === 42).length, 1);
+});
+test('«ξεκίνησε»: αποτυχία ανάγνωσης της επαφής δεν σημειώνει start_sent· στον επόμενο κύκλο φεύγει', async () => {
+  const w = db([trip(-120, { start_sent: false })]); const fix = failing(w);
+  await go(w); assert.equal(w.st.rows[0].start_sent, false);
+  fix(); await go(w); assert.equal(w.st.rows[0].start_sent, true); assert.equal(w.st.tg.filter(x => x.chat_id === 42 && /ξεκίνησε/.test(x.text)).length, 1);
+});
+test('μία έξοδος με επαφή που δεν διαβάζεται ΔΕΝ σταματά τις υπόλοιπες του ίδιου κύκλου', async () => {
+  const w = db([trip(20, { id: 'bad', user_id: 'uX' }), trip(20, { id: 'good' })]); const F0 = w.F;
+  w.F = async (url, opt) => String(url).includes('safety_contacts?user_id=eq.uX') ? res({ message: 'boom' }, 500) : F0(url, opt);
+  await go(w);
+  assert.equal(w.st.rows.find(r => r.id === 'bad').status, 'active'); assert.equal(w.st.rows.find(r => r.id === 'good').status, 'alerted');
+  assert.equal(w.st.tg.filter(x => x.chat_id === 42 && /ΕΙΔΟΠΟΙΗΣΗ ΑΣΦΑΛΕΙΑΣ/.test(x.text)).length, 1);
+});
+test('γύρισε μετά από συναγερμό: αποτυχία ανάγνωσης δεν σημειώνει done_sent· στον επόμενο κύκλο η επαφή μαθαίνει ότι γύρισε', async () => {
+  const w = db([trip(60, { status: 'done', alerted_at: iso(30), done_sent: false })]); const fix = failing(w);
+  await go(w); assert.equal(w.st.rows[0].done_sent, false);
+  fix(); await go(w); assert.equal(w.st.rows[0].done_sent, true); assert.equal(w.st.tg.filter(x => x.chat_id === 42 && /ΟΛΑ ΚΑΛΑ/.test(x.text)).length, 1);
+});
