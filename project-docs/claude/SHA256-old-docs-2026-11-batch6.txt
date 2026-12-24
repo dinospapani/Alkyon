@@ -1,0 +1,8 @@
+# Αρχείο 3 · παλιά έγγραφα 29–30/11/2026, παρτίδα 6 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-11-batch6.txt
+21aff6ca58e7fb361f487c0221d37b919d4a8bcea1b8f79a06523716b0365fc7  alkyon-fishbase-depth-check-2026-11-29.md
+1e28bd38a052d76653dc68ecd428955c763e261e6a747b0341c8766cb2128a37  alkyon-lure-proposals-2026-11-29.md
+7cf6aad06a25820d745e4fb2cd543ad6d81463f363991037c2d019339ca9468d  alkyon-summary-lure-species-2026-11-29.md
+fd964508500b8eabfde3607fc2d6062fb2f21f1b9465785fd3ad0369d016b045  alkyon-tackle-match-windows-2026-11-30.md
+35efa095301cbb6bc29b12cc2a8e87ff51e92f0f4a581753158888ec19e6b4b9  alkyon-b1-garmin-lure-2026-11-30.md
+c37fc6a570835b0c6fbcb76af909b0c667fa274c575b996fa569f438121c6a37  alkyon-b3-licences-2026-11-30.md
