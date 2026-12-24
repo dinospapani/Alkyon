@@ -1,4 +1,173 @@
 {
+"bh_23p50_m75p30": {
+"rmse": 1.15,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p50_m75p50": {
+"rmse": 1.12,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p50_m75p80": {
+"rmse": 1.17,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p50_m76p00": {
+"rmse": 0.79,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p50_m76p10": {
+"rmse": 0.63,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p65_m76p00": {
+"rmse": 1.59,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p65_m76p10": {
+"rmse": 1.66,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p65_m76p30": {
+"rmse": 0.58,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p65_m77p60": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p65_m77p80": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p65_m78p00": {
+"rmse": NaN,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"bh_23p80_m76p30": {
+"rmse": 1.16,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p80_m77p60": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p80_m77p80": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p80_m78p00": {
+"rmse": 0.94,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"bh_23p95_m76p50": {
+"rmse": 0.78,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_23p95_m77p60": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p95_m77p80": {
+"st": "err",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "max() iterable argument is empty"
+},
+"bh_23p95_m78p00": {
+"rmse": 0.5,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"bh_24p00_m74p50": {
+"rmse": 2.5,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "RMSE 2.5 > 2 m"
+},
+"bh_24p00_m74p60": {
+"rmse": 2.13,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "RMSE 2.13 > 2 m"
+},
+"bh_24p00_m75p50": {
+"rmse": 1.06,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p00_m75p60": {
+"rmse": 1.2,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p00_m76p50": {
+"rmse": 0.71,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p00_m76p60": {
+"rmse": 0.57,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
 "bh_24p00_m77p60": {
 "st": "err",
 "t": "2026-12-24T12:12:04Z",
@@ -22,6 +191,34 @@
 "rmse": 0.39,
 "st": "pass",
 "t": "2026-12-24T12:12:04Z",
+"try": 1,
+"why": null
+},
+"bh_24p15_m75p50": {
+"rmse": 0.87,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p15_m75p60": {
+"rmse": 0.81,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p15_m76p50": {
+"rmse": 1.11,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p15_m76p60": {
+"rmse": 0.8,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
 "try": 1,
 "why": null
 },
@@ -53,6 +250,41 @@
 "try": 1,
 "why": null
 },
+"bh_24p30_m75p50": {
+"rmse": 2.0,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "\u03bb\u03af\u03b3\u03b1 \u03c3\u03b7\u03bc\u03b5\u03af\u03b1 \u03b5\u03bb\u03ad\u03b3\u03c7\u03bf\u03c5"
+},
+"bh_24p30_m75p60": {
+"rmse": 1.02,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p30_m76p60": {
+"rmse": 1.13,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p30_m76p80": {
+"rmse": 0.74,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p30_m77p80": {
+"rmse": 0.79,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
 "bh_24p30_m78p00": {
 "rmse": 0.58,
 "st": "pass",
@@ -71,6 +303,48 @@
 "rmse": 0.73,
 "st": "pass",
 "t": "2026-12-24T12:12:04Z",
+"try": 1,
+"why": null
+},
+"bh_24p45_m75p60": {
+"rmse": 2.0,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p45_m75p80": {
+"rmse": 0.8,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p45_m76p00": {
+"rmse": 2.9,
+"st": "fail",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": "RMSE 2.9 > 2 m"
+},
+"bh_24p45_m76p80": {
+"rmse": 1.63,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p45_m77p00": {
+"rmse": 0.89,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
+"try": 1,
+"why": null
+},
+"bh_24p45_m77p80": {
+"rmse": 1.57,
+"st": "pass",
+"t": "2026-12-24T13:49:45Z",
 "try": 1,
 "why": null
 },
