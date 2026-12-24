@@ -16,11 +16,18 @@ alter table public.safety_contacts
   add column if not exists phone text,
   add column if not exists rev integer not null default 0;
 alter table public.safety_contacts drop constraint if exists safety_contacts_len;
-alter table public.safety_contacts add constraint safety_contacts_len check (char_length(coalesce(name, '')) <= 40 and char_length(coalesce(phone, '')) <= 24 and char_length(coalesce(email, '')) <= 120) not valid;
+alter table public.safety_contacts add constraint safety_contacts_len check (char_length(coalesce(name, '')) <= 40 and char_length(coalesce(phone, '')) <= 24);   -- μόνο οι ΝΕΕΣ στήλες (άδειες σήμερα)· το μήκος του email ελέγχεται στη συνάρτηση, ώστε καμία υπάρχουσα γραμμή να μην μπλοκάρει PATCH του server
 
 create or replace function public.safety_contacts_guard() returns trigger language plpgsql as $$
 declare app boolean := current_user in ('authenticated', 'anon');
 begin
+  if tg_op = 'DELETE' then
+    -- η εφαρμογή σβήνει τη γραμμή της μόνο χωρίς ανοιχτή έξοδο (η διαγραφή λογαριασμού σβήνει πρώτα τις εξόδους). Αλλιώς DELETE + INSERT θα παρέκαμπτε rev και «τελευταίο κανάλι».
+    if app and exists (select 1 from public.safety_trips t where t.user_id = old.user_id and t.status in ('active', 'alerted')) then
+      raise exception 'safety contact: open trip' using errcode = '23514';
+    end if;
+    return old;
+  end if;
   new.email := nullif(btrim(new.email), ''); new.name := nullif(btrim(new.name), ''); new.phone := nullif(btrim(new.phone), '');
   new.tg_code := nullif(btrim(new.tg_code), ''); new.self_code := nullif(btrim(new.self_code), '');
   if tg_op = 'INSERT' then
@@ -29,11 +36,11 @@ begin
   end if;
   if app then
     new.user_id := old.user_id; new.tg_chat_id := old.tg_chat_id; new.tg_name := old.tg_name; new.self_chat_id := old.self_chat_id; new.rev := old.rev;
-    if old.rev > 0 or old.email is not null then new.email := old.email; end if;
-    if old.rev > 0 or old.name is not null then new.name := old.name; end if;
-    if old.rev > 0 or old.phone is not null then new.phone := old.phone; end if;
-    if old.rev > 0 or old.tg_code is not null then new.tg_code := old.tg_code; end if;
-    if old.rev > 0 or old.self_code is not null then new.self_code := old.self_code; end if;
+    if old.rev > 0 or nullif(btrim(old.email), '') is not null then new.email := old.email; end if;
+    if old.rev > 0 or nullif(btrim(old.name), '') is not null then new.name := old.name; end if;
+    if old.rev > 0 or nullif(btrim(old.phone), '') is not null then new.phone := old.phone; end if;
+    if old.rev > 0 or nullif(btrim(old.tg_code), '') is not null then new.tg_code := old.tg_code; end if;
+    if old.rev > 0 or nullif(btrim(old.self_code), '') is not null then new.self_code := old.self_code; end if;
   end if;
   if (new.email, new.name, new.phone, new.tg_code, new.self_code, new.tg_chat_id, new.tg_name, new.self_chat_id)
      is distinct from (old.email, old.name, old.phone, old.tg_code, old.self_code, old.tg_chat_id, old.tg_name, old.self_chat_id) then
@@ -43,24 +50,25 @@ begin
   return new;
 end $$;
 drop trigger if exists safety_contacts_guard on public.safety_contacts;
-create trigger safety_contacts_guard before insert or update on public.safety_contacts for each row execute function public.safety_contacts_guard();
+create trigger safety_contacts_guard before insert or update or delete on public.safety_contacts for each row execute function public.safety_contacts_guard();
 
--- p: μόνο τα κλειδιά που αλλάζουν (email, name, phone, tg_code, self_code)· τιμή null ή κενή = σβήσιμο. p_rev: το rev που είδε η συσκευή (null = χωρίς έλεγχο, μόνο για πρώτη εγγραφή).
+-- p: μόνο τα κλειδιά που αλλάζουν (email, name, phone, tg_code, self_code)· τιμή null ή κενή = σβήσιμο. p_rev: το rev που είδε η συσκευή, ΥΠΟΧΡΕΩΤΙΚΟ (0 όταν δεν υπάρχει ακόμη επαφή).
 -- Απάντηση: {ok:true, contact:{…}} ή {ok:false, why:'rev'|'open_trip'|'bad', contact:{…}}. Δεν πετά σφάλμα για αυτά, ώστε η εφαρμογή να δείχνει τι έγινε.
-create or replace function public.safety_contact_set(p jsonb, p_rev integer default null) returns jsonb
+create or replace function public.safety_contact_set(p jsonb, p_rev integer) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare uid uuid := auth.uid(); c public.safety_contacts; n public.safety_contacts; k text;
 begin
   if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
-  if p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if p_rev is null or p is null or jsonb_typeof(p) <> 'object' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   for k in select jsonb_object_keys(p) loop
     if k not in ('email', 'name', 'phone', 'tg_code', 'self_code') or jsonb_typeof(p -> k) not in ('string', 'null') then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   end loop;
   if char_length(coalesce(p ->> 'name', '')) > 40 or char_length(coalesce(p ->> 'phone', '')) > 24 or char_length(coalesce(p ->> 'email', '')) > 120
      or char_length(coalesce(p ->> 'tg_code', '')) > 24 or char_length(coalesce(p ->> 'self_code', '')) > 24 then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  if nullif(btrim(p ->> 'email'), '') is not null and btrim(p ->> 'email') !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   insert into public.safety_contacts (user_id) values (uid) on conflict (user_id) do nothing;
   select * into c from public.safety_contacts where user_id = uid for update;
-  if p_rev is not null and p_rev <> c.rev then return jsonb_build_object('ok', false, 'why', 'rev', 'contact', to_jsonb(c) - 'user_id'); end if;
+  if p_rev <> c.rev then return jsonb_build_object('ok', false, 'why', 'rev', 'contact', to_jsonb(c) - 'user_id'); end if;
   n := c;
   if p ? 'email' then n.email := nullif(btrim(p ->> 'email'), ''); end if;
   if p ? 'name' then n.name := nullif(btrim(p ->> 'name'), ''); end if;
@@ -74,6 +82,7 @@ begin
   update public.safety_contacts set email = n.email, name = n.name, phone = n.phone, tg_code = n.tg_code, self_code = n.self_code where user_id = uid returning * into c;
   return jsonb_build_object('ok', true, 'contact', to_jsonb(c) - 'user_id');
 end $$;
+revoke truncate on table public.safety_contacts from anon, authenticated;
 revoke all on function public.safety_contact_set(jsonb, integer) from public, anon;
 grant execute on function public.safety_contact_set(jsonb, integer) to authenticated;
 
@@ -81,13 +90,15 @@ alter table public.safety_trips add column if not exists closed_other timestampt
 comment on column public.safety_trips.closed_other is 'm-safety-contact: η έξοδος έκλεισε από άλλη συσκευή του ίδιου λογαριασμού· δεν ξανανοίγει από upsert εφαρμογής';
 create or replace function public.safety_trips_closed_guard() returns trigger language plpgsql as $$
 begin
-  if old.closed_other is not null and current_user in ('authenticated', 'anon') then
-    new.status := old.status; new.closed_other := old.closed_other;
+  if current_user not in ('authenticated', 'anon') then return new; end if;
+  if tg_op = 'INSERT' then if new.status in ('active', 'alerted') then new.closed_other := null; end if; return new; end if;   -- κλείσιμο με upsert: το closed_other πρέπει να φτάσει στο EXCLUDED
+  if old.closed_other is not null then new.status := old.status; new.closed_other := old.closed_other;
+  elsif new.closed_other is not null and new.status in ('active', 'alerted') then new.closed_other := null;   -- μόνο μαζί με κλείσιμο
   end if;
   return new;
 end $$;
 drop trigger if exists safety_trips_closed_guard on public.safety_trips;
-create trigger safety_trips_closed_guard before update on public.safety_trips for each row execute function public.safety_trips_closed_guard();
+create trigger safety_trips_closed_guard before insert or update on public.safety_trips for each row execute function public.safety_trips_closed_guard();
 
 create table if not exists public.safety_quiet (user_id uuid primary key references auth.users on delete cascade, note text, created_at timestamptz not null default now());
 alter table public.safety_quiet enable row level security;   -- καμία πολιτική: μόνο ο server (service_role)

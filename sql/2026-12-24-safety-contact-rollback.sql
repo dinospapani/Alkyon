@@ -7,3 +7,4 @@ drop trigger if exists safety_trips_closed_guard on public.safety_trips;
 drop function if exists public.safety_trips_closed_guard();
 alter table public.safety_contacts drop constraint if exists safety_contacts_len;
 drop table if exists public.safety_quiet;
+grant truncate on table public.safety_contacts to anon, authenticated;   -- όπως πριν

@@ -6,6 +6,7 @@ insert into auth.users (id) values ('00000000-0000-0000-0000-0000000000c1'), ('0
 delete from public.safety_trips where id like 'sc-%'; delete from public.safety_contacts where user_id::text like '%0000000000c_';
 -- αφετηρία όπως στην παραγωγή: γραμμή που υπήρχε πριν από το migration (rev 0), με email
 insert into public.safety_contacts (user_id, email, tg_code) values ('00000000-0000-0000-0000-0000000000c1', 'a@x.gr', 'CODEA');
+alter table public.safety_contacts disable trigger safety_contacts_guard; insert into public.safety_contacts (user_id, email) values ('00000000-0000-0000-0000-0000000000c3', '  '); alter table public.safety_contacts enable trigger safety_contacts_guard;
 set test.uid = '00000000-0000-0000-0000-0000000000c1';
 set role authenticated;
 -- 1) το συμβάν της 24/12: παλιά εφαρμογή, δεύτερο κινητό, άδεια επαφή, upsert στην έναρξη
@@ -39,6 +40,20 @@ select pg_temp.ok((select email = 'a@x.gr' and rev = 3 from public.safety_contac
 select pg_temp.ok((public.safety_contact_set('{"email":"b@x.gr"}', 3) ->> 'ok')::boolean, 'safety-contact: changing the email during a trip is allowed');
 update public.safety_trips set status = 'alerted' where id = 'sc-t1';
 select pg_temp.ok((public.safety_contact_set('{"email":null}', 4) ->> 'why') = 'open_trip', 'safety-contact: nor while a trip is alerted');
+-- 6β) DELETE με ανοιχτή έξοδο, rev υποχρεωτικό, closed_other μόνο μαζί με κλείσιμο
+do $$ begin begin delete from public.safety_contacts; raise exception 'FAIL: safety-contact: a client deleted its contact during an open trip'; exception when check_violation then raise notice 'ok   safety-contact: a client cannot delete its contact while a trip is open'; end; end $$;
+select pg_temp.ok((public.safety_contact_set('{"name":"Zed"}', null) ->> 'why') = 'bad', 'safety-contact: a write without rev is refused');
+update public.safety_trips set closed_other = now() where id = 'sc-t1';
+select pg_temp.ok((select closed_other is null and status = 'alerted' from public.safety_trips where id = 'sc-t1'), 'safety-contact: closed_other cannot be set on a trip that stays open');
+insert into public.safety_trips (id, due_at, status, closed_other) values ('sc-t2', now() + interval '1 hour', 'active', now());
+select pg_temp.ok((select closed_other is null from public.safety_trips where id = 'sc-t2'), 'safety-contact: a new open trip cannot arrive already marked closed_other');
+insert into public.safety_trips (id, due_at, status, closed_other) values ('sc-t2', now() + interval '1 hour', 'done', now()) on conflict (id) do update set status = excluded.status, closed_other = excluded.closed_other;
+insert into public.safety_trips (id, due_at, status) values ('sc-t2', now() + interval '1 hour', 'active') on conflict (id) do update set status = excluded.status;
+select pg_temp.ok((select closed_other is not null and status = 'done' from public.safety_trips where id = 'sc-t2'), 'safety-contact: closing from another device by upsert keeps closed_other, and the trip stays closed');
+update public.safety_contacts set user_id = '00000000-0000-0000-0000-0000000000c2';
+select pg_temp.ok((select count(*) = 1 from public.safety_contacts where user_id = '00000000-0000-0000-0000-0000000000c1'), 'safety-contact: a client cannot move its contact to another account');
+select pg_temp.ok((public.safety_contact_set('{"email":"not an email"}', 4) ->> 'why') = 'bad', 'safety-contact: something that is not an email is refused');
+
 -- 7) έξοδος που έκλεισε από άλλη συσκευή δεν ξανανοίγει από upsert· η «Αναίρεση» (done → active χωρίς closed_other) δουλεύει
 update public.safety_trips set status = 'done' where id = 'sc-t1';
 insert into public.safety_trips (id, due_at, status) values ('sc-t1', now() + interval '1 hour', 'active') on conflict (id) do update set status = excluded.status, due_at = excluded.due_at;
@@ -53,13 +68,15 @@ do $$ begin begin perform 1 from public.safety_quiet; raise exception 'FAIL: saf
 -- 8) άλλος λογαριασμός: πρώτη εγγραφή από τη συνάρτηση και από παλιά εφαρμογή· κανείς δεν βλέπει ξένη επαφή
 set test.uid = '00000000-0000-0000-0000-0000000000c2';
 select pg_temp.ok((select count(*) = 0 from public.safety_contacts), 'safety-contact: another account sees no contact');
-select pg_temp.ok((select (r ->> 'ok')::boolean and r -> 'contact' ->> 'email' = 'n@x.gr' and (r -> 'contact' ->> 'rev')::int = 1 from (select public.safety_contact_set('{"email":"n@x.gr","name":"Nikos"}') r) q), 'safety-contact: first write through the function creates the row');
+select pg_temp.ok((select (r ->> 'ok')::boolean and r -> 'contact' ->> 'email' = 'n@x.gr' and (r -> 'contact' ->> 'rev')::int = 1 from (select public.safety_contact_set('{"email":"n@x.gr","name":"Nikos"}', 0) r) q), 'safety-contact: first write through the function creates the row');
 set test.uid = '00000000-0000-0000-0000-0000000000c3';
-insert into public.safety_contacts (email, updated_at, tg_code, tg_chat_id, rev) values ('first@x.gr', now(), 'CODEC', 5, 7) on conflict (user_id) do update set email = excluded.email;
-select pg_temp.ok((select email = 'first@x.gr' and tg_code = 'CODEC' and tg_chat_id is null and rev = 0 from public.safety_contacts), 'safety-contact: an old app can still create its first contact, without chat id or rev');
+insert into public.safety_contacts (email, updated_at, tg_code, tg_chat_id, rev) values ('first@x.gr', now(), 'CODEC', 5, 7) on conflict (user_id) do update set email = excluded.email, tg_code = excluded.tg_code;
+select pg_temp.ok((select email = 'first@x.gr' and tg_code = 'CODEC' and tg_chat_id is null and rev = 1 from public.safety_contacts), 'safety-contact: an old app fills a legacy row whose email was stored as blanks, without chat id');
+delete from public.safety_contacts;
+select pg_temp.ok((select count(*) = 0 from public.safety_contacts), 'safety-contact: with no open trip a client can delete its own contact (account deletion)');
 reset role;
 set test.uid = '';
-do $$ begin begin perform public.safety_contact_set('{"name":"x"}'); raise exception 'FAIL: safety-contact: the function works without a signed-in user'; exception when invalid_authorization_specification then raise notice 'ok   safety-contact: the function needs a signed-in user'; end; end $$;
+do $$ begin begin perform public.safety_contact_set('{"name":"x"}', 0); raise exception 'FAIL: safety-contact: the function works without a signed-in user'; exception when invalid_authorization_specification then raise notice 'ok   safety-contact: the function needs a signed-in user'; end; end $$;
 -- 9) ο server (bot Telegram) περνά, και η σύνδεση ανεβάζει το rev
 set role service_role;
 update public.safety_contacts set tg_chat_id = 42, tg_name = 'Maria T' where user_id = '00000000-0000-0000-0000-0000000000c1';
