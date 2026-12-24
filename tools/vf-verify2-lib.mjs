@@ -14,7 +14,7 @@ export const REF = 'icon_seamless';                    /* αυτό που δεί
 export const FAMILY = ['ecmwf_ifs', 'icon_eu', 'icon_global', 'gfs_global'];   /* μεμονωμένα ωριαία μοντέλα· παγωμένη οικογένεια σύγκρισης */
 export const DKINDS = ['D1', 'D2'], CLASSES = ['coast', 'land'];
 export const BLOCKS = [3, 5, 7], REPS = 40000, SEED = 1, BAD_MAX = 0.01;
-export const MIN_EPISODES = 30, MIN_BELOW_DAYS = 30, PRACTICAL_PTS = 5, STRICT_KN = 3, SENS_HOURS = 12, DIR_MIN_KN = 5, RUN_MAX_H = 169, PERSIST_MAX_AGE_MIN = 120;
+export const MIN_EPISODES = 30, MIN_BELOW_DAYS = 30, PRACTICAL_PTS = 5, STRICT_KN = 3, SENS_HOURS = 12, DIR_MIN_KN = 5, RUN_MAX_H = 169, PERSIST_MAX_AGE_MIN = 120, MAX_GAP_DAYS = 30;
 const R = (x, d = 1) => (x == null || !isFinite(x) ? null : Math.round(x * 10 ** d) / 10 ** d);
 const T10 = x => Math.round(x * 10);                    /* σύγκριση με το όριο σε δέκατα του κόμβου: 11,0 δεν γίνεται 10,9999 */
 const ge = (x, u) => T10(x) >= T10(u), lt = (x, u) => T10(x) < T10(u);
@@ -87,9 +87,11 @@ export function build(db, opt = {}) {
     const s0 = (db.stations || []).find(s => s.code === p.station && s.colocated_with), lk = s0 ? s0.colocated_with : p.station; if (seenLoc.has(lk)) { meta.skipped[p.code] = 'colocated'; continue; } seenLoc.add(lk);
     st.push({ code: p.code, pid: p.id, row }); us.push(u); meta.stations[p.code] = { src: u.src, sensor: u.sensor, cls: row.cls, coast_m: row.coast_m, edge: !!row.edge }; }
   /* μέρες: από τη σταθερή αρχή ως την τελευταία μέρα με μέτρηση */
-  let tmax = -Infinity; for (const u of us) if (u.rows.length) tmax = Math.max(tmax, u.rows[u.rows.length - 1].t);
-  /* μια μέρα μετρά μόνο όταν το παράθυρό της έχει ΚΛΕΙΣΕΙ μέσα στα δεδομένα (υπάρχει μέτρηση στις 19:00 ή αργότερα): αλλιώς η «μέρα 90» θα έβγαινε με μισή μέρα και θα άλλαζε σε επόμενη εκτέλεση */
-  let last = isFinite(tmax) ? dayKey(tmax) : null; if (last && localTime(last, WIN[1]) > tmax) last = addDays(last, -1); if (last && dayDiff(start, last) < 0) last = null;
+  /* μια μέρα μετρά μόνο όταν το παράθυρό της έχει ΚΛΕΙΣΕΙ μέσα στα δεδομένα (υπάρχει μέτρηση στις 19:00 ή αργότερα εκείνη τη μέρα): αλλιώς η «μέρα 90»
+     θα έβγαινε με μισή μέρα και θα άλλαζε σε επόμενη εκτέλεση. Και η μέτρηση σταματά στο πρώτο κενό πάνω από MAX_GAP_DAYS μέρες χωρίς καμία κλειστή μέρα:
+     μία μέτρηση με λάθος ημερομηνία (π.χ. στο 2028) δεν ξεκλειδώνει σημείο ελέγχου. */
+  const closed = new Set(); for (const u of us) for (const o of u.rows) { const h = new Date(o.t).getUTCHours(); if (h < 16 || h > 21) continue; if (localHourOf(o.t) >= WIN[1]) closed.add(dayKey(o.t)); }
+  let last = null, prev = addDays(start, -1); for (const d of [...closed].sort()) { if (d < start) continue; if (dayDiff(prev, d) > MAX_GAP_DAYS) break; last = prev = d; }
   const nAll = last ? Math.max(0, dayDiff(start, last) + 1) : 0, days = []; for (let i = 0; i < nAll; i++) days.push(outing(addDays(start, i)));
   const sd = st.map((s, si) => { const u = us[si], tol = TOL_MIN[u.src] ?? 10;
     const ixOf = (run, v) => { const k = run + '|' + s.pid; let x = fcIx.get(k); if (!x) { x = fcRaw.has(k) ? verIndex(fcRaw.get(k)) : NONE; fcIx.set(k, x); } return x; };

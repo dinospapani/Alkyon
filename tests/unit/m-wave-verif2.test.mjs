@@ -221,3 +221,10 @@ test('λείπει η αναφορά ή μοντέλο της οικογένει
   assert.ok(V.report(cmpWorld(90), { ...CO, ref: 'nope' }).compare.cells.every(c => c.why === 'no_model'));
   assert.throws(() => parseArgs(['x', '--json']), /όνομα αρχείου/); assert.throws(() => parseArgs(['x', '--json', '--other']), /όνομα αρχείου/);
 });
+
+test('μία μέτρηση με λάθος ημερομηνία στο μέλλον δεν ξεκλειδώνει σημείο ελέγχου', () => {
+  const db = world({ n: 10, codes: ['CA'] }), og = V.outing('2028-06-01'); db.obs.push({ ...db.obs[0], t: iso(og.hours[14]), retrieved_utc: iso(og.hours[14] + 60e3) });
+  const B = V.build(db, O); assert.equal(B.meta.days_all, 10); assert.equal(B.meta.last_day, V.addDays('2027-01-10', 9)); assert.equal(V.report(db, O).gate.stage, 'counts');
+  const gap = world({ n: 40, codes: ['CA'], obs: (si, d) => (d >= 5 && d < 34 ? null : 6) }); assert.equal(V.build(gap, O).meta.days_all, 40, 'κενό 29 ημερών (βλάβη σταθμών) δεν σταματά τη μέτρηση');
+  const long = world({ n: 45, codes: ['CA'], obs: (si, d) => (d >= 5 && d < 40 ? null : 6) }); assert.equal(V.build(long, O).meta.days_all, 5, 'κενό πάνω από 30 μέρες: η μέτρηση σταματά εκεί και το λέει το πλήθος');
+});
