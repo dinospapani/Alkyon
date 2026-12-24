@@ -1,0 +1,12 @@
+# Αρχείο · 10 έγγραφα Εξοπλισμού m-tk-stock (22–23/12/2026), η δουλειά τους είναι στο main · Dinos «ναι» 24/12 03:09
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-tk-stock-2026-12-22-23.txt
+9efe6dc4bfc42d071fffeac2bccc17ade32fe2e788110817acf2edd8e29101c0  alkyon-m-tk-stock-a-branch-report-2026-12-22.md
+57f80e965ca8ffdd3152f776b0a8bb47fb72d64532db50328f382db167a720fd  alkyon-m-tk-stock-c1-branch-report-2026-12-22.md
+3239f7a6d9cacbaa39478b787cbd2c5e1ca445b695cab524a7cda9181820fc71  alkyon-m-tk-stock-c1-brief-2026-12-22.md
+8ead2f293be0de6bd2b1a353e706ecb8070c5e2c100ff9e24ba9d95984cc5a84  alkyon-m-tk-stock-c2-brief-2026-12-23.md
+d10755ddf0926e49fb79ab0eac91731b31682843b802988de534563597383582  alkyon-m-tk-stock-c2a-branch-report-2026-12-23.md
+b5d779722d5268493328c4435240e7185e5f65e78e412a952642ca6b8ee0cb40  alkyon-m-tk-stock-c2b-branch-report-2026-12-23.md
+7fe4d6e476081b68705edbe9ac2ac96473d0b3508e2ad1b8453697eac6a1dbd7  alkyon-m-tk-stock-c2c-branch-report-2026-12-23.md
+6e1f6fe0f07f8e957462f90f3e9611e559a4351f656c2d82661ebe287d8f57fe  alkyon-m-tk-stock-c2c-brief-2026-12-23.md
+f612c4dd768075b39d92ecef465641fc876c38dc99f34950427b18f6707159f9  alkyon-m-tk-stock-c2d-branch-report-2026-12-23.md
+d8011080e8eea53b8cb7de58039cdc7a4ca9ae693dcade681c8afa84aca461da  alkyon-m-tk-stock-c2d-brief-2026-12-23.md
