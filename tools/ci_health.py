@@ -37,6 +37,8 @@ def runs():
     out, page = [], 1
     while page < 30:
         d = api('repos/%s/actions/runs?per_page=100&page=%d&created=>=%s' % (REPO, page, since.strftime('%Y-%m-%d')))
+        if d is None:   # αποτυχία API: καλύτερα καμία γραμμή παρά μόνιμη γραμμή με μηδενικά στο history.jsonl
+            sys.exit('ci-health: το API των runs απέτυχε')
         rs = (d or {}).get('workflow_runs', [])
         out += rs
         if len(rs) < 100:

@@ -30,9 +30,14 @@ jobs:
       - name: Προηγούμενα δεδομένα (ci-health-data)
         run: |
           mkdir -p "$RUNNER_TEMP/data"
-          if git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" ci-health-data 2>/dev/null; then
-            git --work-tree="$RUNNER_TEMP/data" checkout -q FETCH_HEAD -- . || true
+          set -e
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$URL" ci-health-data >/dev/null; then    # υπάρχει: τα παλιά αρχεία ΠΡΕΠΕΙ να διαβαστούν, αλλιώς σταματά
+            git fetch -q --depth 1 "$URL" ci-health-data
+            git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
             echo "prev=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_ENV"
+          else
+            echo "το ci-health-data δεν υπάρχει ακόμη: πρώτη εκτέλεση"
           fi
           ls -la "$RUNNER_TEMP/data"
       - name: Μέτρηση
@@ -56,16 +61,17 @@ jobs:
           python3 -c "import json;json.load(open('ci-health.json'));[json.loads(l) for l in open('history.jsonl') if l.strip()]"
           if grep -rIlE 'gh[pousr]_[A-Za-z0-9]{20,}|x-access-token|BEGIN [A-Z ]*PRIVATE KEY' . ; then echo "::error::βρέθηκε κάτι που μοιάζει με μυστικό"; exit 1; fi
           printf '%s\n' "Alkyon · ci-health-data: δεδομένα του workflow «Alkyon ci-health» (μόνο ανάγνωση)." "ci-health.json = τελευταία εβδομάδα · history.jsonl = μία γραμμή ανά εκτέλεση." > README.md
-          git init -q
+          git init -q -b ci-health-data
           git config user.name "alkyon-bot"
           git config user.email "actions@users.noreply.github.com"
           REMOTE="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           if [ -n "${prev:-}" ]; then
             git fetch -q --depth 1 "$REMOTE" ci-health-data
+            [ "$(git rev-parse FETCH_HEAD)" = "$prev" ] || { echo "::error::το ci-health-data άλλαξε στο μεταξύ"; exit 1; }
+            [ "$(wc -l < history.jsonl)" -gt "$(git show FETCH_HEAD:history.jsonl | wc -l)" ] || { echo "::error::το history.jsonl δεν μεγάλωσε"; exit 1; }
             git reset -q --soft FETCH_HEAD       # νέο commit ΠΑΝΩ στο προηγούμενο: το ιστορικό μένει, κανένα force
           fi
-          git checkout -q -B ci-health-data
           git add ci-health.json history.jsonl README.md
           git commit -qm "ci-health $(date -u +%Y-%m-%dT%H:%MZ)"
-          git push -q "$REMOTE" ci-health-data
+          git push -q "$REMOTE" HEAD:refs/heads/ci-health-data
           echo "ci-health-data: $(git rev-parse --short HEAD) · γραμμές ιστορικού: $(wc -l < history.jsonl)" | tee -a "$GITHUB_STEP_SUMMARY"
