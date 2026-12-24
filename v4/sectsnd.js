@@ -21,6 +21,9 @@ var POS={stern:1,mid:1,bow:1};
 function ang(a){ return G.num(a)&&a>=B.angMin&&a<=B.angMax; }
 function pair(p,f){ return Array.isArray(p)&&p.length===2&&f(p[0])&&f(p[1]); }
 function str(s){ return typeof s==='string'&&s.trim().length>0; }
+/* πραγματική ημερομηνία ΕΕΕΕ-ΜΜ-ΗΗ (όχι 31 Φεβρουαρίου). Αν είναι στο μέλλον δεν ελέγχεται εδώ: το αρχείο δεν διαβάζει ρολόι. */
+function dateOk(s){ var m=typeof s==='string'?/^(20\d\d)-(\d\d)-(\d\d)$/.exec(s):null; if(!m) return false; var y=+m[1], mo=+m[2], d=+m[3];
+  var dim=[31,(y%4===0&&y%100!==0)||y%400===0?29:28,31,30,31,30,31,31,30,31,30,31]; return mo>=1&&mo<=12&&d>=1&&d<=dim[mo-1]; }
 /* έλεγχος μιας εγγραφής (ένα ΚΑΝΑΛΙ ενός αισθητηρίου) → λίστα λαθών· άδεια λίστα = δεκτή.
    khz: [από, ως]· fa / ps: γωνία −dB κατά μήκος / εγκάρσια, [στο κάτω άκρο συχνότητας, στο πάνω]· κώνος: fa = ps. */
 function valid(r){ var e=[]; if(!r||typeof r!=='object') return ['rec'];
@@ -34,15 +37,16 @@ function valid(r){ var e=[]; if(!r||typeof r!=='object') return ['rec'];
   if(!DBS[String(r.db)]) e.push('db');
   if(typeof r.draw!=='boolean'||(r.draw&&!DRAWN[r.beam])) e.push('draw');
   if(!str(r.src)||!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\//i.test(r.src)) e.push('src');             /* χωρίς πηγή κατασκευαστή δεν μπαίνει */
-  if(!str(r.checked)||!/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.checked)) e.push('checked');
+  if(!dateOk(r.checked)) e.push('checked');
   return e; }
 /* Airmar TM275LH-W. Πηγή: σελίδα προϊόντος Airmar (Low 42–65 kHz, 25°–16°· High Wide 150–250 kHz, 25° σταθερή), ελέγχθηκε 24/12/2026.
    Η σελίδα ΔΕΝ γράφει σε ποια στάθμη dB ορίζεται η γωνία → 'unknown'. */
-var AIRMAR='https://www.airmar.com/Product/TM275LHW', AL=['TM275LH-W','TM275LHW','TM275C-LHW','TM275','275'];
+var AIRMAR='https://www.airmar.com/Product/TM275LHW', AL=function(){ return ['TM275LH-W','TM275LHW','TM275C-LHW','TM275','275']; };
 var LIST=[
-  {id:'airmar-tm275lhw-low',brand:'Airmar',model:'TM275LH-W',alias:AL,ch:'Low',khz:[42,65],fa:[25,16],ps:[25,16],db:'unknown',beam:'cone',draw:true,src:AIRMAR,checked:'2026-12-24'},
-  {id:'airmar-tm275lhw-highwide',brand:'Airmar',model:'TM275LH-W',alias:AL,ch:'High Wide',khz:[150,250],fa:[25,25],ps:[25,25],db:'unknown',beam:'cone',draw:true,src:AIRMAR,checked:'2026-12-24'}
+  {id:'airmar-tm275lhw-low',brand:'Airmar',model:'TM275LH-W',alias:AL(),ch:'Low',khz:[42,65],fa:[25,16],ps:[25,16],db:'unknown',beam:'cone',draw:true,src:AIRMAR,checked:'2026-12-24'},
+  {id:'airmar-tm275lhw-highwide',brand:'Airmar',model:'TM275LH-W',alias:AL(),ch:'High Wide',khz:[150,250],fa:[25,25],ps:[25,25],db:'unknown',beam:'cone',draw:true,src:AIRMAR,checked:'2026-12-24'}
 ];
+if(Object.freeze) LIST.forEach(function(r){ Object.freeze(r.alias); Object.freeze(r.khz); Object.freeze(r.fa); Object.freeze(r.ps); Object.freeze(r); }), Object.freeze(LIST);
 function norm(s){ return String(s==null?'':s).toLowerCase().replace(/[^a-z0-9]/g,''); }
 /* αναζήτηση με ό,τι γράφει ο χρήστης («275», «tm275lhw», «TM275LH-W», «airmar 275») → εγγραφές (όλα τα κανάλια) */
 function find(q,list){ var n=norm(q); if(n.length<2) return []; var words=String(q).toLowerCase().split(/\s+/).map(norm).filter(function(w){ return w.length>0; });
@@ -70,6 +74,7 @@ function fail(w,inp){ return {ok:false,why:[w],label:null,ch:null,db:null,angSrc
 function beam(o){ o=o||{}; var inp={depthM:o.depthM,depthSrc:o.depthSrc||null,rec:o.rec?o.rec.id:null,angleDeg:o.angleDeg==null?null:o.angleDeg};
   if(!G.num(o.depthM)||o.depthM<=0) return fail('bad-input',inp);
   if(o.depthSrc!=='chart'&&o.depthSrc!=='mine') return fail('bad-input',inp);
+  if(o.rec&&o.angleDeg!=null) return fail('bad-input',inp);   /* αισθητήριο Ή δική του γωνία, ποτέ και τα δύο */
   var fa, ps, ch=null, db='unknown', asrc, draw=true;
   if(o.rec){ if(valid(o.rec).length) return fail('bad-rec',inp); if(!DRAWN[o.rec.beam]) return fail('text-only',inp);
     fa=o.rec.fa; ps=o.rec.beam==='ellipse'?o.rec.ps:null; ch=o.rec.ch; db=String(o.rec.db); asrc='sensor'; draw=o.rec.draw; }
