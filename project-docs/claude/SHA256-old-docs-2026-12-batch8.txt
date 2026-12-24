@@ -1,0 +1,6 @@
+# Αρχείο 3 · παλιά έγγραφα 2–3/12/2026, παρτίδα 8 (Dinos 24/12/2026)
+# SHA-256 ίδιο με το version του Project πριν από το σβήσιμο. Έλεγχος: sha256sum -c SHA256-old-docs-2026-12-batch8.txt
+c555855d5717183ee8775c1e55637c8ec8095affea7e12d02dedad0daafeb8d2  alkyon-final-prerelease-pass-original-en.md
+1515275a48e92a51f1c3e53eb1ea9811cfaadafccbfadcb0428299d936bd8583  alkyon-master-plan-check-2026-12-02.md
+29b11b3a05ebb64ec1d409029794e77883360fd73a105d45b912b5738d873899  alkyon-route-check-paphos-latchi-2026-12-03.md
+33300cc8728d99cbe2cba7a0fc5c1e442a8c0cf1a2ed7a68b6288721ad505677  alkyon-lure-ai-prompts-2026-12-03.md
