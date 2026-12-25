@@ -2103,3 +2103,8 @@ body.mapon.wxcardon.wxcardopen:not(:has(.sppage)) .omcred{display:none!important
 @keyframes fcpr{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.mk.fcpmk .fcp-load::after,.mk.fcpmk .fcpspin{animation:none}}
 .fcpsheet .fcprow .acts{margin:0 0 10px}
+.fcpsheet .fcpsc.fcpsc-mid{background:var(--idx-mid);color:var(--idx-ink)}
+.fcpsheet .fcpsc.fcpsc-lo,.fcpsheet .fcpsc.fcpsc-nd{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--idx-low)}
+.fcpsheet .fcpsc.fcpsc-nd{font-size:15px;white-space:nowrap}
+.fcpsheet .fcprow .fcpold{font:600 14px/1.3 var(--font)}
+.fcpsheet .fcprow [hidden]{display:none!important}

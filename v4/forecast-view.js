@@ -68,27 +68,30 @@ B.waveFactor=waveFactor; B.wfFetch=wfFetch;
    Κάθε αίτημα έχει αριθμό: στη μνήμη γράφει μόνο το τελευταίο του κλειδιού του, και μόνο αν το σημείο και το είδος είναι ακόμη τα επιλεγμένα
    (Α → Β → Α με απαντήσεις σε αντίστροφη σειρά: μένει η πρόγνωση του Α). Με άλλα όρια ή άλλη διόρθωση κύματος δεν ξαναχρησιμοποιείται το τρέχον αίτημα.
    Η αποτυχία κρατιέται στο ίδιο κλειδί, άρα αποτυχία του Β δεν φαίνεται και δεν μπλοκάρει το Α. */
-var RQ={}, RN=0, RF={};
+var RQ={}, RN=0, RF={}, RE=0;
+window.addEventListener('online',function(){ RE++; }); /* γύρισε το σήμα: το αίτημα που ξεκίνησε χωρίς σήμα δεν μετρά πια ως «σε εξέλιξη» (πριν από τους άλλους ακροατές του online) */
+function rqLim(p){ var l=''; try{ l=JSON.stringify(PF.lims()); }catch(e){} return l+'|'+waveFactor(p.lat,p.lon); } /* με άλλα όρια ή άλλη διόρθωση κύματος η απάντηση δεν ισχύει */
+function rqSame(r,p){ var d=Math.abs(r.la-p.lat)+Math.abs(r.lo-p.lon); return r.e===RE&&d<(p.gps?0.02:1e-6)&&r.lm===rqLim(p); }
 function rqKey(id,spk){ return id+'|'+(spk||''); }
 function rqNow(){ var p=current(), sp=spCfg(); return rqKey(p.id,sp?sp.n:''); }
 function rqLive(k){ var r=RQ[k]; return r&&Date.now()-r.t<90e3?r:null; } /* πάνω από 90″ (κινητό που «πάγωσε»): δεν περιμένουμε άλλο */
-function fcAsk(p,sp){ var spk=sp?sp.n:'', k=rqKey(p.id,spk), f=waveFactor(p.lat,p.lon), ff=wfFetch(f), sg=''; try{ sg=JSON.stringify(PF.lims()); }catch(e){} sg+='|'+f;
-  var cur=rqLive(k); if(cur&&cur.sg===sg&&(!p.gps||Math.abs(cur.la-p.lat)+Math.abs(cur.lo-p.lon)<0.02)) return cur.pr;
-  var r={n:++RN,t:Date.now(),sg:sg,la:p.lat,lo:p.lon}; RQ[k]=r;
+function fcAsk(p,sp){ var spk=sp?sp.n:'', k=rqKey(p.id,spk), f=waveFactor(p.lat,p.lon), ff=wfFetch(f);
+  var cur=rqLive(k); if(cur&&rqSame(cur,p)) return cur.pr;
+  var r={n:++RN,t:Date.now(),e:RE,lm:rqLim(p),la:p.lat,lo:p.lon}; RQ[k]=r;
   function last(){ return RQ[k]===r; }
   r.pr=PF.getForecast(p.lat,p.lon,ff,{days:7,sp:sp,ens:true,chl:chlNow(p),thd:thdNow(p)}).then(function(fc){
     var c={id:p.id,sp:spk,t:Date.now(),fc:fc}, mine=last(); if(mine){ delete RQ[k]; delete RF[k]; }
-    if(mine&&rqNow()===k){ ls.set('alkyon-fc7',c); saveHist(p,fc); fc._sp=spk; try{ B.emit('store','alkyon-fc7'); }catch(e){} }
+    if(mine&&rqNow()===k&&r.lm===rqLim(current())){ c.w=1; ls.set('alkyon-fc7',{id:c.id,sp:c.sp,t:c.t,fc:fc}); saveHist(p,fc); fc._sp=spk; try{ B.emit('store','alkyon-fc7'); }catch(e){} }
     try{ B.emit('fcst',k); }catch(e){} return c;
   },function(e){ if(last()){ delete RQ[k]; RF[k]=Date.now(); } try{ B.emit('fcst',k); }catch(x){} throw e; });
   try{ B.emit('fcst',k); }catch(e){} return r.pr; }
 /* κατάσταση της πρόγνωσης του επιλεγμένου σημείου και είδους (για την πινέζα του Χάρτη): t = ώρα της αποθηκευμένης (0 = καμία) · busy · fail = ώρα τελευταίας αποτυχίας */
 B.fcState=function(){ var p=current(), sp=spCfg(), spk=sp?sp.n:'', k=rqKey(p.id,spk), c=ls.get('alkyon-fc7',null), ok=!!(c&&c.fc&&c.id===p.id&&(c.sp||'')===spk);
-  return {key:k,id:p.id,sp:spk,t:ok?c.t||0:0,busy:!!rqLive(k),fail:RF[k]||0}; };
+  var r=rqLive(k); return {key:k,id:p.id,sp:spk,t:ok?c.t||0:0,busy:!!(r&&p.lat!=null&&rqSame(r,p)),fail:RF[k]||0}; };
 var busy=null;
 function load(force){
   var p=current(); st.place=p; st.err=''; st.note=''; busy={}; /* m-fcpin: απάντηση για προηγούμενο σημείο δεν αλλάζει πια τη σελίδα, ούτε όταν το νέο έχει φρέσκια πρόγνωση */
-  if(p.gps&&p.lat==null){ st.fc=null; st.loading=true; draw(); B.locate().then(function(pos){ if(pos) load(force); else { st.loading=false; st.err='nopos'; draw(); } }); return; }
+  if(p.gps&&p.lat==null){ st.fc=null; st.loading=true; draw(); var gl=busy; B.locate().then(function(pos){ if(busy!==gl) return; /* διάλεξες άλλο σημείο στο μεταξύ */ if(pos) load(force); else { st.loading=false; st.err='nopos'; draw(); } }); return; }
   var sp=spCfg(), spk=sp?sp.n:'', cache=ls.get('alkyon-fc7',null);
   var fresh=cache&&cache.id===p.id&&(cache.sp||'')===spk&&cache.fc&&Date.now()-cache.t<3600e3;
   /* m-fc-fix3 A1: όχι αποθηκευμένη πρόγνωση άλλου είδους (έδειχνε «60 όλα τα ψάρια» μετά από αλλαγή είδους) → κατάσταση φόρτωσης */
@@ -269,7 +272,7 @@ B.fcBg=function(o){ try{
   var p=current(); if(!p||p.lat==null) return Promise.resolve(null);
   var sp=spCfg(), spk=sp?sp.n:'', cache=ls.get('alkyon-fc7',null);
   if(cache&&cache.id===p.id&&(cache.sp||'')===spk&&cache.fc&&Date.now()-cache.t<3600e3) return Promise.resolve(cache);
-  return fcAsk(p,sp).then(function(c){ return rqKey(c.id,c.sp)===rqNow()?c:null; },function(){ return null; }); }catch(e){ return Promise.resolve(null); } };
+  return fcAsk(p,sp).then(function(c){ return c.w?c:null; },function(){ return null; }); }catch(e){ return Promise.resolve(null); } };
 
 /* ---------- καμπύλη ημέρας (το κεντρικό στοιχείο) ---------- */
 function curve(d,opt){
