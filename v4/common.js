@@ -55,7 +55,7 @@ function build(){
       L=trips.filter(function(x){ return b.trip&&b.src!=='watch'?!!x.fromCatches&&near(x,m,0):near(x,m,NEAR); });
       if(b.trip&&L.length>1) L=[L.sort(function(x,y){ return away(x,m)-away(y,m)||Math.abs(x.startMs-m)-Math.abs(y.startMs-m); })[0]]; }   /* ορφανό: ποτέ σε δύο, η πλησιέστερη */
     own[b.id]=L; L.forEach(function(x){ by[x.id].push(b); }); });
-  return {sid:sid,id:id,by:by,own:own,orph:orph}; }
+  return {sid:sid,id:id,by:by,own:own,orph:orph,live:live}; }
 /* ένα χτίσιμο ανά ζωγραφική· ξεχνιέται σε κάθε αλλαγή δεδομένων και στο τέλος του tick */
 function ix(){ if(!IX){ IX=build(); Promise.resolve().then(function(){ IX=null; }); } return IX; }
 if(B.on) B.on('store',function(){ IX=null; });
@@ -69,7 +69,7 @@ function count(t){ var n=sumOf(fishOf(t)), c=Math.max(0,+t.count||0); return typ
 function t2(t){ var x=ix().sid[t.sid]; return x&&x.id===t.id?x:null; }
 function total(L){ var seen={}, n=0; L.forEach(function(t){ var f=fishOf(t); n+=count(t)-sumOf(f); f.forEach(function(b){ if(!seen[b.id]){ seen[b.id]=1; n+=pcs(b); } }); }); return n; }
 var KEEP={};   /* έξοδοι που έχασαν το τελευταίο τους ψάρι σε αυτή τη συνεδρία: μένουν στη θέση τους (μόνο στη μνήμη) */
-B.tripFish={of:of,fish:fishOf,count:count,total:total,key:tkey,has:function(t,b){ return of(t).some(function(x){ return x.id===b.id; }); },
+B.tripFish={of:of,live:function(b){ return !!b.trip&&b.trip===ix().live&&!(ix().own[b.id]||[]).length; } /* ψάρι της εξόδου που τρέχει τώρα */,known:function(t){ return !!(t&&ix().by[t.id]); } /* m-log-stats: έξοδος του κινητού, όχι άλλου χρήστη (admin-cond.js) */,fish:fishOf,count:count,total:total,key:tkey,has:function(t,b){ return of(t).some(function(x){ return x.id===b.id; }); },
   trips:function(b){ return (ix().own[b.id]||[]).slice(); },find:function(k){ return k?(ix().sid[k]||ix().id[k]||null):null; },
   typed:typed,kept:function(t){ return !!KEEP[tkey(t)]; }};
 /* διαγραφή ψαριού από όλες τις οθόνες: ίδιο μήνυμα, ίδια μεταχείριση της εξόδου. del(μήνυμα) κάνει την ίδια τη διαγραφή (με ή χωρίς «Αναίρεση»). */

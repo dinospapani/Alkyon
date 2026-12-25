@@ -1319,3 +1319,40 @@ body:not(.mapon) .btn.shortbtn{display:flex;align-items:center;justify-content:s
 .toast .tact{color:color-mix(in srgb,var(--accent) 45%,var(--bg))}   /* «Αναίρεση» ≥ 4,5:1 πάνω στο σκούρο μήνυμα, σε κάθε θέμα */
 .toast.act>.tact{position:relative}
 .toast.act>.tact::after{content:'';position:absolute;inset:-9px -12px}
+
+/* m-log-stats: Στατιστικά με σωστούς αριθμούς. Ο μήνας της κοινότητας έπαιρνε το πλάτος του κουμπιού .bsm (36 px) και κυλούσε όλη η σελίδα στο πλάι */
+.bscard .bsm{width:auto;min-width:0}
+.bscard .bsmon{grid-template-columns:repeat(12,minmax(0,1fr))}
+.sum.sum2{margin:0 4px 10px}
+.sum.sttop{margin:4px 4px 8px}
+.kpis.sumk{gap:0}.kpis.sumk .kpi{min-width:0}
+.kpis.sumk.k5:not(.k3):not(.k6) .kpi:nth-child(3){border-top:0;border-right:0}.kpis.sumk.k5:not(.k3):not(.k6) .kpi:nth-child(2),.kpis.sumk.k5:not(.k3):not(.k6) .kpi:nth-child(4){border-right:1px solid var(--line)}
+.kpis.sumk .kpi span{display:block;font-size:12.5px;line-height:1.25;letter-spacing:0;text-transform:none;white-space:normal;overflow:visible;color:var(--ink-2)}
+.sumtx{margin:-4px 4px 14px;font-size:14px;line-height:1.4;color:var(--ink-2)}
+.sumtx p{margin:0 0 4px}
+.sumtx .howc summary{display:flex;align-items:center;min-height:48px;cursor:pointer;color:var(--accent);font-weight:700}
+.sumtx .howc ul{margin:0 0 8px;padding:0;list-style:none}
+.sumtx .howc li{display:grid;grid-template-columns:2.4em minmax(0,1fr);padding:3px 0}
+.sumtx .howc li b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* γραμμή ρυθμού: ετικέτα και τιμή · μπάρα (μόνο πάνω από το όριο) · «9 ψάρια σε 5,9 ώρες · 3 έξοδοι» */
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.rrow[hidden],.bar[hidden]{display:none}
+.rrow .bl{font-weight:600;font-size:14.5px;overflow-wrap:break-word}
+.rrow .bv,.nrow .bv,.lost .lostrow .bv{padding:0;min-width:0}
+.rrow .bv{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rrow .bt{grid-column:1/-1;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden;margin:2px 0}
+.rrow .bt i{display:block;height:100%;border-radius:inherit;background:var(--sea)}
+.rrow small{grid-column:1/-1;font-size:13px;color:var(--ink-2)}
+.rhint,.fewmsg{margin:10px 0 0;font-size:14px;line-height:1.4;color:var(--ink)}
+body:not(.mapon) .btn.rmore,body:not(.mapon) .recs .btn.recmore{width:100%;min-height:48px;margin:8px 0 2px}
+.nrow{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:14.5px}
+.nrow .bv{font-variant-numeric:tabular-nums}
+.lost .lostrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:6px 0}
+.lost .lostrow .bl{font-weight:600;font-size:14.5px;overflow-wrap:break-word}
+.lost .lostrow .bv{min-width:0;font-size:13.5px;color:var(--ink-2)}
+.lost .lostrow .bt.lv{grid-column:1/-1;gap:2px;height:8px;border-radius:99px;overflow:hidden;background:none}
+.lost .lostrow .bt.lv i{flex:0 1 0;min-width:0}
+.lost .lostrow .bt.lv i.e{background:var(--surface-2)}
+.recs .rec.rec1{border-bottom:0;padding-bottom:0}.recs .rec.rec2{padding-top:4px}
+.recs .rec .recl{font-style:normal;font-size:12.5px;color:var(--ink-2)}
+html.nightred .rmore{background:#000;color:#fff;outline:1px solid #fff;outline-offset:-1px}
