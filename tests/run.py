@@ -11075,7 +11075,7 @@ with sync_playwright() as p:
         _fs3tx='κλειστός για ερασιτέχνες ως 14/8' if _fs3E else 'closed to recreational fishing until 14 Aug'
         check('m-fc-storm3 (%s %d): 10/8 ο Κυνηγός δεν είναι στα είδη-στόχους παρά τα 2 δικά σου ψάρια· στο «Άλλο είδος» είναι στα «Υπόλοιπα» με «%s»'%(_fs3lg,_fs3vw,_fs3tx), not any(re.search(r'Κυνηγ|Mahi',x) for x in k0['chips']) and sh['other']>=0 and sh['dol']>sh['other'] and _fs3tx in sh['txt'], [k0['chips'],sh])
         check('m-fc-storm3 (%s %d): ως επιλεγμένος στόχος: 10–14/8 ⛔ χωρίς καλύτερη ώρα, 15–16/8 κανονικά με Δείκτη· η κάρτα γράφει τον κανόνα, το 2027 «αναμένεται», στα αγγλικά «Mahi-mahi» (όχι «Little tunny»)'%(_fs3lg,_fs3vw),
-              all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny:' not in x['t'])) for x in k1['sea'])
+              all('⛔' in t for t in k1['tiles'][:5]) and all('⛔' not in t and re.search(r'\d\d',t) for t in k1['tiles'][5:7]) and any('bad' in x['c'] and _fs3tx in x['t'] and ('αναμένεται' in x['t'] if _fs3E else ('expected' in x['t'] and 'Mahi-mahi:' in x['t'] and 'Little tunny' not in x['t'])) for x in k1['sea'])
               and any(re.search(r'Κυνηγός ⛔|Mahi-mahi ⛔',x) for x in k1['chips']) and re.search(r'\d\d–\d\d',k2['win']) and not any('bad' in x['c'] for x in k2['sea']) and not any('⛔' in x for x in k2['chips']) and k1['w'] and not pg._errs, [k1['tiles'],k1['sea'],k1['chips'],k2['win'],k2['sea'],pg._errs]); c.close()
     print('# m-notif-s3b: επιλογή «ειδοποίησέ με τη νύχτα» στην «Ησυχία τη νύχτα» (Dinos 24/12/2026 06:00 «Ναι και στα 2»)')
     for _lg,_vw in (('el',360),('en',390)):
@@ -11311,6 +11311,27 @@ with sync_playwright() as p:
     check('m-start-closed: 10/1/2027 εκτός ΚΥ / ΕΛ (χώρα de) → κανένας κανόνας, όπως πριν', r and r['a']['api'] is None and r['a']['grey']==[] and r['a']['on']==['Κυνηγός'] and r['a']['line']=='', r and r['a'])
     r=_sc_run('el',(2026,7,10),'gr',{'pairs':[{'name':'Ξιφίας','latin':'Xiphias gladius','tech':'troll'}],'techs':['troll']})
     check('m-start-closed: Ξιφίας (ΕΛ) μένει επιλέξιμος και επιλεγμένος· γραμμή ⚠ «απαγορεύεται η κράτηση (ερασιτεχνική αλιεία)» μαζί με τη γραμμή του Κυνηγού, χωρά στα 360', r and r['a']['on']==['Ξιφίας'] and r['a']['grey']==[] and '⚠ Ξιφίας: απαγορεύεται η κράτηση (ερασιτεχνική αλιεία).' in r['a']['line'] and 'Κυνηγός: κλειστός' in r['a']['line'] and r['fit'][0] is True and r['go'][1]['name']=='Ξιφίας', r and [r['a'],r['fit'],r['go']])
+    # m-start-closed (25/12/2026): τα δύο μονοπάτια που είχαν μόνο unit test: είδος με το χέρι («Άλλο είδος ›») και στόχος από το «Σχέδιο για αύριο»
+    def _sc_run2(_lg,_day,_mode):
+        _init="if(!sessionStorage.__sc2){sessionStorage.__sc2=1;localStorage.setItem('alkyon-boat',JSON.stringify({boat:{name:'CAPTAIN SOU',len:7.6}}));localStorage.setItem('alkyon-limits',JSON.stringify({wind:25,wave:2.2,gust:32}));localStorage.setItem('alkyon-country',JSON.stringify('cy'));localStorage.setItem('alkyon-trip-prof-last',JSON.stringify('boat'));localStorage.setItem('alkyon-trip-last-boat',JSON.stringify({pairs:[],techs:[]}));}window.__sc2m=%s;"%json.dumps(_mode)
+        c=ctx(b,lang=_lg); c.add_init_script(_init); c.clock.install(time=_dsc.datetime(_day[0],_day[1],_day[2],10,0,0)); pg=page(c); pg.set_viewport_size({'width':360,'height':780}); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3000)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop(), safe=()=>JSON.parse(localStorage.getItem('alkyon-safe')||'{}'), KY={name:'Κυνηγός',latin:'Coryphaena hippurus'};
+          AK.closeSheet&&AK.closeSheet(); await W(400); AK.flags._set({}); AK.tripStart(window.__sc2m==='plan'?{plan:{tg:[KY,{name:'Παλαμίδα',latin:'Sarda sarda'}]}}:undefined); await W(1500); const s=top(), cl=()=>s.querySelector('.tclosed');
+          const snap=()=>({grey:[...s.querySelectorAll('.tpshut .tpn')].map(x=>x.textContent), on:[...s.querySelectorAll('.tpair[aria-pressed=true] b')].map(x=>x.textContent), line:cl()&&!cl().hidden?cl().textContent:'', api:AK.tripClosed&&AK.tripClosed.dol()});
+          s.querySelector('.tsfish').click(); await W(500); o.a=snap();
+          if(window.__sc2m==='hand'){ AK.speciesPick=cb=>cb('Κυνηγός',{la:'Coryphaena hippurus'}); const ob=s.querySelector('.tpother'); o.other=!!ob; ob&&ob.click(); await W(500); o.b=snap(); }
+          s.querySelector('.tsp-fish .tsdone').click(); await W(400); o.c=snap();
+          s.querySelector('.tsfoot .tgo').click(); await W(500); (document.querySelector('.sheet.on .beforego .linkbtn')||{click(){}}).click(); await W(1500); AK.closeSheet&&AK.closeSheet();
+          const sf=safe(), tg=[].concat(sf.targets||[],sf.target?[sf.target]:[]).map(t=>typeof t==='string'?t:(t&&t.name)); o.go=[!!sf.active,tg]; return o; }""")
+        c.close(); return r
+    r=_sc_run2('el',(2026,7,10),'hand')
+    check('m-start-closed: «Άλλο είδος ›» με το χέρι → ο Κυνηγός 10/7/2026 (ΚΥ) ΔΕΝ γίνεται επιλεγμένο ζευγάρι· μπαίνει γκρι «⛔ … κλειστός ως 14/8» με την κίτρινη γραμμή· το ▶ ξεκινά χωρίς αυτόν στους στόχους',
+          r and r.get('other') and r['a']['api']=='shut' and r['a']['grey']==[] and r['a']['line']=='' and r['b']['grey']==['⛔ Κυνηγός · κλειστός ως 14/8'] and r['b']['on']==[] and 'κλειστός για ερασιτέχνες ως 14/8' in r['c']['line'] and r['go'][0] is True and r['go'][1]==[], r)
+    r=_sc_run2('el',(2026,7,10),'plan')
+    check('m-start-closed: στόχοι από το «Σχέδιο για αύριο» (Κυνηγός + Παλαμίδα) 10/7/2026 → ο Κυνηγός γκρι με την κίτρινη γραμμή, δεν είναι στους στόχους της εξόδου· η Παλαμίδα μένει στόχος',
+          r and r['a']['grey']==['⛔ Κυνηγός · κλειστός ως 14/8'] and 'Κυνηγός' not in r['a']['on'] and 'κλειστός για ερασιτέχνες ως 14/8' in r['c']['line'] and r['go'][0] is True and set(r['go'][1])=={'Παλαμίδα'}, r)
+    r=_sc_run2('el',(2026,8,20),'plan')
+    check('m-start-closed: ίδιο Σχέδιο 20/8/2026 (ανοιχτός) → καμία γκρι γραμμή, καμία κίτρινη γραμμή· και οι δύο στόχοι του Σχεδίου μπαίνουν στην έξοδο', r and r['a']['api'] is None and r['a']['grey']==[] and r['c']['line']=='' and r['go'][0] is True and set(r['go'][1])=={'Κυνηγός','Παλαμίδα'}, r and [r['a'],r['c'],r['go']])
     print('# m-sect-rec2: κρυφή μπάρα καταγραφής στιγμάτων της Τομής, μόνο για διαχειριστή (Dinos 24/12/2026 16:48 «Ναι σε όλα»)')
     _sr2S="if(!sessionStorage.sr2){sessionStorage.sr2=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));} window.__sr2w=[]; try{ navigator.geolocation.watchPosition=function(ok){ window.__sr2w.push(ok); return 7; }; navigator.geolocation.clearWatch=function(){ window.__sr2c=1; }; }catch(e){}"
     _sr2ROW="()=>[...document.querySelectorAll('#main .li')].filter(x=>/Καταγραφή στιγμάτων Τομής|Section fix recorder/.test(x.textContent)).length"
@@ -11357,6 +11378,220 @@ with sync_playwright() as p:
               o.get('name')=='alkyon-sect-track-5.json' and o.get('dl')==o.get('name') and _sr2f.get('alkyon')=='sect-track' and len(_sr2f.get('fixes',[]))==5 and _sr2f['fixes'][0][:3]==[0,0,0] and _sr2f['fixes'][4][0]==4000 and all(m[0]<1e7 for m in _sr2f.get('marks',[]))
               and _sr2f.get('info')==[[_sr2f['marks'][0][0],{'z':62.5,'w':120,'n':1,'mode':'free'}]] and _sr2f.get('device')=='web' and not re.search(r'34\.67|33\.04|17981|2026-|d\+test|u1"',_sr2all.replace('"uid":"u1"','')) and o.get('inputs')==2 and o.get('saved')==5, [o.get('name'),o.get('dl'),_sr2f.get('info'),_sr2f.get('device'),o.get('saved'),o.get('inputs')])
         check('m-sect-rec2 (%s %d): το κείμενο λέει τι έχει το αρχείο και ότι το σχήμα μπορεί να αναγνωριστεί· με προηγούμενη καταγραφή στο κινητό η «Έναρξη» δεν ξεκινά και η φόρμα της θυμάται τα στοιχεία· «Σβήσε» μόνο με παρατεταμένο πάτημα, αδειάζει την αποθήκη και γυρίζει στην αρχή· χωρίς σφάλματα JS'%(_sr2lg,_sr2vw), re.search(r'συντεταγμένες|coordinates',o.get('note','')) and re.search(r'λιμάνι|harbour',o.get('note','')) and o.get('closed') and o.get('prev') and o.get('guard') and o.get('prevZ')=='62.5' and o.get('tapWipe') is True and o.get('wiped') and o.get('back') and not pg._errs, [o.get('note'),o.get('closed'),o.get('prev'),o.get('guard'),o.get('prevZ'),o.get('tapWipe'),o.get('wiped'),o.get('back'),pg._errs]); c.close()
+    print('# m-tk-sheets')
+    # m-tk-sheets (Εξοπλισμός, Dinos 24/12 23:01 «Ναι» στο πακέτο 1 του audit): κανένα φύλλο του Εξοπλισμού δεν χάνει τη φόρμα.
+    # Κάθε έλεγχος γίνεται ≥ 900 ms μετά το κλείσιμο (μετά το καθυστερημένο _kill του ui.js). Ο αναγνώστης ετικέτας είναι ψεύτικος (window.Tesseract).
+    _shTK=json.dumps([{'id':'SHR','type':'rod','name':'Καλάμι Τ','_u':1},{'id':'SHH','type':'hook','name':'Owner SSW','sz':['2/0'],'qty':5,'_u':1}])
+    for _shlg,_shvw in (('el',390),('en',360)):
+        c=ctx(b,lang=_shlg); c.add_init_script("if(!sessionStorage.__sh){sessionStorage.__sh=1;localStorage.setItem('alkyon-tackle',%s);localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));}"%json.dumps(_shTK)); pg=page(c)
+        pg.set_viewport_size({'width':_shvw,'height':780}); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2200)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), top=()=>[...document.querySelectorAll('.sheet.on')].pop(), o={}, S=AK.store, R=()=>S.raw('tackle').filter(x=>!x.deleted);
+          const forms=()=>document.querySelectorAll('section.sheet.tkform').length, onForms=()=>document.querySelectorAll('section.sheet.tkform.on').length, sheets=()=>document.querySelectorAll('section.sheet').length;
+          const shut=async()=>{ for(let i=0;i<5&&top();i++){ history.back(); await W(450); } await W(700); };
+          const nmI=()=>top().querySelector('.tksw input');
+          const btn=(t)=>[...top().querySelectorAll('button')].find(x=>t.test(x.textContent.trim()));
+          const xBtn=()=>top().querySelector('header .iconbtn:not(.shback)'), scrim=()=>[...document.querySelectorAll('.scrim.on')].pop();
+          const st=()=>({top:!!top()&&top().classList.contains('tkform'), on:onForms(), dom:forms(), all:sheets(), nm:top()&&nmI()?nmI().value:null});
+          /* T1 · Ετικέτα: ψεύτικος αναγνώστης */
+          window.__lblText=''; window.__lblFail=0; /* ο headless Chrome ακυρώνει μόνος του τον επιλογέα αρχείου· εδώ δεν ανοίγει καθόλου, σαν ο χρήστης να διαλέγει ακόμη */
+          const oc=HTMLInputElement.prototype.click; HTMLInputElement.prototype.click=function(){ if(this.type==='file') return; return oc.call(this); };
+          window.Tesseract={createWorker:async()=>({recognize:async()=>{ if(window.__lblFail) throw new Error('x'); return {data:{text:window.__lblText}}; }})};
+          const png=await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
+          const label=async(how)=>{ top().querySelector('.tklblbtn').click(); const t0=Date.now(); let inp=null; for(let k=0;k<100&&!inp;k++){ await W(150); inp=document.querySelector('input.tklblin'); } o.lblMs=(o.lblMs||[]).concat(Date.now()-t0); if(!inp) return 'no-input '+((document.querySelector('.toast')||{}).textContent||'');
+            const dt=new DataTransfer(); dt.items.add(new File([png],'l.png',{type:'image/png'})); inp.files=dt.files; inp.dispatchEvent(new Event('change')); await W(900);
+            const t=top(); if(!t||t.classList.contains('tkform')) return 'no-sheet';
+            if(how==='close') btn(/^(Κλείσιμο|Close)$/).click(); else if(how==='x') xBtn().click(); else if(how==='out') scrim().click(); else if(how==='back') history.back(); else if(how==='fill') btn(/Συμπλήρωσε τη φόρμα|Fill in the form/).click();
+            await W(1000); return Object.assign(st(),{inputs:document.querySelectorAll('input.tklblin').length}); };
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Δοκιμή Τ1'; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+          o.t1=[await label('close'), await label('x'), await label('out'), await label('back')];
+          window.__lblFail=1; o.t1.push(await label('close')); window.__lblFail=0;
+          window.__lblText='Shimano Stella SW 8000HG Drag 25kg Ratio 5.7:1'; o.t1.push(await label('fill')); o.t1msg=(top().querySelector('[role=status],.err,.tkmsg')||{}).textContent||top().textContent.includes('ετικέτα')||top().textContent.includes('label');
+          /* T6 · ακύρωση κάμερας */
+          }catch(e){ o.t1err=String(e); } await shut();
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Δοκιμή Τ1'; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+          top().querySelector('.tklblbtn').click(); await W(900); const ci=document.querySelector('input.tklblin'); if(ci) ci.dispatchEvent(new Event('cancel')); await W(300); o.cancel=[document.querySelectorAll('input.tklblin').length, st()];
+          }catch(e){ o.cancel=[-1,{}]; o.cerr=String(e); } HTMLInputElement.prototype.click=oc; await shut(); o.t1end=sheets();
+          /* T2 · Διαγραφή → Άκυρο / ✕ / έξω / Back: η φόρμα μένει */
+          o.t2=[];
+          for(const how of ['no','x','out','back']){ try{ AK.tackleEdit('SHR'); await W(900); nmI().value='Αλλαγή '+how; nmI().dispatchEvent(new Event('input',{bubbles:true}));
+            btn(/^(Διαγραφή|Delete)$/).click(); await W(600); const ask=top(); const isAsk=!!ask&&!ask.classList.contains('tkform');
+            if(how==='no') btn(/^(Άκυρο|Cancel)$/).click(); else if(how==='x') xBtn().click(); else if(how==='out') scrim().click(); else history.back();
+            await W(1000); o.t2.push(Object.assign(st(),{how, isAsk, kept:!!S.get('tackle','SHR')&&!S.get('tackle','SHR').deleted})); }catch(e){ o.t2.push({how,err:String(e)}); } await shut(); }
+          o.t2end=sheets();
+          /* T2/T6 · «＋ Άλλο μέγεθος» με αλλαγές: Άκυρο → μένει· Συνέχεια → μία φόρμα, χωρίς ‹ προς την παλιά */
+          try{ AK.tackleEdit('SHH'); await W(900); nmI().value='Owner SSW x'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          top().querySelector('.tkhzmore').click(); await W(600); btn(/^(Άκυρο|Cancel)$/).click(); await W(1000); o.hzNo=st();
+          top().querySelector('.tkhzmore').click(); await W(600); btn(/^(Συνέχεια|Continue)$/).click(); await W(1000);
+          o.hzGo=Object.assign(st(),{back:!!top().querySelector('header .shback')}); history.back(); await W(1000); o.hzBack={all:sheets(), hash:location.hash}; }catch(e){ o.hzErr=String(e); o.hzNo=o.hzNo||{}; o.hzGo=o.hzGo||{}; o.hzBack=o.hzBack||{}; } await shut();
+          /* T4 · 3 × «Αποθήκευση & επόμενο» */
+          const n0=R().length; try{ AK.tackleNew({type:'rod'}); await W(900);
+          for(let i=1;i<=3;i++){ nmI().value='Επόμενο '+i; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100); const nx=top().querySelector('.tknext'); if(!nx||nx.hidden){ o.nxHidden=i; break; } nx.click(); await W(1500); }
+          o.t4=Object.assign(st(),{added:R().length-n0, names:R().filter(x=>/^Επόμενο /.test(x.name)).map(x=>x.name).sort().join(','), back:!!top().querySelector('header .shback')});
+          history.back(); await W(1000); o.t4b={all:sheets(), hash:location.hash, top:!!top()}; }catch(e){ o.t4err=String(e); o.t4=o.t4||{}; o.t4b=o.t4b||{}; }
+          await shut(); R().filter(x=>/^Επόμενο /.test(x.name)).forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* T4 με γονιό: φόρμα που ανοίγει πάνω από άλλο φύλλο (όπως από κουτί) → μετά το «& επόμενο» το ‹ πάει στον γονιό, όχι στην παλιά φόρμα */
+          try{ AK.sheet({title:'ΓΟΝΙΟΣ',body:AK.h('div',{class:'bform'},AK.h('p',{text:'x'}))}); await W(700); AK.tackleNew({type:'rod'}); await W(900);
+            nmI().value='Γονιός 1'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100); top().querySelector('.tknext').click(); await W(1500);
+            o.t4p=Object.assign(st(),{back:!!top().querySelector('header .shback'), added:R().filter(x=>x.name==='Γονιός 1').length});
+            top().querySelector('header .shback').click(); await W(1000); const tp=top(); o.t4p.after={title:tp?(tp.querySelector('h2')||{}).textContent:null, dom:forms(), all:sheets()};
+          }catch(e){ o.t4p={err:String(e)}; } await shut(); R().filter(x=>/^Γονιός /.test(x.name)).forEach(x=>S.remove('tackle',x.id)); await W(100);
+          /* T3 · «Πού είναι» → ✎ μέρους → Διαγραφή μέρους → Άκυρο / Διαγραφή */
+          try{ const LP=AK.tkLoc; LP.places.add('Αποθήκη Τ3'); await W(200);
+            document.querySelector('.tkmore').click(); await W(500); [...top().querySelectorAll('button.li')].find(x=>/Πού είναι|Where is it/.test(x.textContent)).click(); await W(800); const pls=top();
+            const openRen=async()=>{ [...top().querySelectorAll('.tkplren')].find(x=>/Αποθήκη Τ3/.test(x.getAttribute('aria-label'))).click(); await W(700); return top(); };
+            let rn=await openRen(); btn(/Διαγραφή μέρους|Delete place/).click(); await W(600); const isAsk=top()!==rn; btn(/^(Άκυρο|Cancel)$/).click(); await W(1000);
+            o.t3={isAsk, ren:top()===rn&&rn.classList.contains('on')}; xBtn().click(); await W(1000); o.t3.pls=top()===pls&&pls.classList.contains('on');
+            rn=await openRen(); btn(/Διαγραφή μέρους|Delete place/).click(); await W(600); btn(/^(Διαγραφή|Delete)$/).click(); await W(1000);
+            o.t3.del=!LP.places.list().some(p=>p.n==='Αποθήκη Τ3'); o.t3.back2=top()===pls&&pls.classList.contains('on');
+            for(let i=0;i<3&&top();i++){ history.back(); await W(1000); } o.t3.end={all:sheets(), hash:location.hash}; /* το «Πού είναι» ανοίγει από το μενού «⋯»: το πρώτο Back γυρίζει εκεί */
+          }catch(e){ o.t3=Object.assign(o.t3||{},{err:String(e)}); } await shut();
+          /* T5 · Ετοιμασία → Ξεφόρτωμα → ✕ / Back: η Ετοιμασία μένει */
+          try{ o.t5=[]; for(const how of ['x','back']){ AK.tkPack.open({pl:'pl-boat'}); await W(900); const pk=top(); AK.tkPack.openUnload({pl:'pl-boat'}); await W(800); const un=top(), opened=!!un&&un!==pk;
+              if(how==='x') xBtn().click(); else history.back(); await W(1000); o.t5.push({how, opened, pk:top()===pk&&pk.classList.contains('on'), all:sheets()}); await shut(); }
+          }catch(e){ o.t5=(o.t5||[]).concat([{err:String(e)}]); } await shut();
+          /* T6 · διπλό πάτημα ＋ (150 ms): ακριβώς μία φόρμα, ανοιχτή */
+          try{ const pb=document.querySelector('.tkplus'), r0=pb.getBoundingClientRect(), x=r0.left+r0.width/2, y=r0.top+r0.height/2;
+            pb.click(); await W(150); const el=document.elementFromPoint(x,y); o.dblHit=el?(el.closest('.tkplus')?'plus':(el.className||el.tagName)):'none'; const tb=el&&el.closest('button'); (tb||el).dispatchEvent(new MouseEvent('click',{bubbles:true})); await W(1000); o.dbl=st(); }catch(e){ o.dbl={err:String(e)}; } await shut();
+          /* αποτυχημένη αποθήκευση → η φόρμα μένει με το όνομα */
+          try{ AK.tackleNew({type:'rod'}); await W(900); nmI().value='Χωρίς χώρο'; nmI().dispatchEvent(new Event('input',{bubbles:true})); await W(100);
+          const sv0=S.save; S.save=function(k,x,op){ return k==='tackle'?null:sv0.apply(this,arguments); };
+          try{ btn(/^(Αποθήκευση|Save)$/).click(); await W(1300); o.fail=st(); } finally { S.save=sv0; } }catch(e){ o.fail={err:String(e)}; }
+          await shut(); o.end=sheets();
+          return o; }""")
+        print('   ',_shlg,_shvw,json.dumps(r,ensure_ascii=False)[:1500])
+        _f1=lambda s: isinstance(s,dict) and s.get('top') and s.get('on')==1 and s.get('dom')==1 and s.get('nm')=='Δοκιμή Τ1' and s.get('inputs')==0
+        check('m-tk-sheets T1 (%s %d): Ετικέτα → «Κλείσιμο», ✕, πάτημα έξω, Back, αποτυχία ανάγνωσης: η φόρμα μένει με ό,τι είχε γραφτεί, χωρίς κρυφό <input>'%(_shlg,_shvw), len(r.get('t1',[]))>=5 and all(_f1(x) for x in r['t1'][:5]), [r.get('t1'),r.get('t1err'),r.get('lblMs')])
+        check('m-tk-sheets T1 (%s %d): «Συμπλήρωσε τη φόρμα» γυρίζει στην ΙΔΙΑ φόρμα (μία, ανοιχτή) με τα στοιχεία της ετικέτας'%(_shlg,_shvw), len(r.get('t1',[]))==6 and isinstance(r['t1'][5],dict) and re.search(r'Συμπληρώθηκαν|Filled in',str(r.get('t1msg'))) and r['t1'][5].get('top') and r['t1'][5].get('on')==1 and r['t1'][5].get('dom')==1 and r['t1'][5].get('inputs')==0, r['t1'][5:])
+        check('m-tk-sheets T6 (%s %d): ακύρωση της κάμερας δεν αφήνει <input> και η φόρμα μένει'%(_shlg,_shvw), r['cancel'][0]==0 and r['cancel'][1].get('top') and r['cancel'][1].get('dom')==1, r['cancel'])
+        check('m-tk-sheets T2 (%s %d): «Διαγραφή» → Άκυρο / ✕ / έξω / Back: η ερώτηση ανοίγει πάνω από τη φόρμα, η φόρμα μένει με τις αλλαγές, τίποτα δεν σβήνεται'%(_shlg,_shvw), len(r['t2'])==4 and all(x.get('isAsk') and x.get('top') and x.get('on')==1 and x.get('dom')==1 and x.get('kept') and x.get('nm')=='Αλλαγή '+x['how'] for x in r['t2']), r['t2'])
+        check('m-tk-sheets T2 (%s %d): «＋ Άλλο μέγεθος» → Άκυρο: η φόρμα μένει με τις αλλαγές'%(_shlg,_shvw), r['hzNo'].get('top') and r['hzNo'].get('dom')==1 and r['hzNo'].get('nm')=='Owner SSW x', r['hzNo'])
+        check('m-tk-sheets T6 (%s %d): «Συνέχεια» → μία νέα φόρμα, χωρίς ‹ προς την παλιά· το Back την κλείνει και μένει στον Εξοπλισμό'%(_shlg,_shvw), r['hzGo'].get('top') and r['hzGo'].get('dom')==1 and r['hzGo'].get('back') is False and r['hzBack'].get('all')==0 and r['hzBack'].get('hash')=='#tackle', [r['hzGo'],r['hzBack']])
+        check('m-tk-sheets T4 (%s %d): 3 × «Αποθήκευση & επόμενο» = ακριβώς 3 εγγραφές, 1 φόρμα στη σελίδα, χωρίς ‹ προς παλιά φόρμα· το Back κλείνει και μένει στον Εξοπλισμό'%(_shlg,_shvw), not r.get('nxHidden') and r['t4'].get('added')==3 and r['t4'].get('names')=='Επόμενο 1,Επόμενο 2,Επόμενο 3' and r['t4'].get('dom')==1 and r['t4'].get('all')==1 and r['t4'].get('back') is False and r['t4b'].get('all')==0 and r['t4b'].get('hash')=='#tackle', [r.get('nxHidden'),r['t4'],r['t4b']])
+        _t4p=r.get('t4p') or {}
+        check('m-tk-sheets T4 (%s %d): φόρμα πάνω από άλλο φύλλο (π.χ. κουτί): «& επόμενο» → 1 εγγραφή, 1 φόρμα, το ‹ πάει στο φύλλο-γονιό και η παλιά φόρμα δεν υπάρχει πια'%(_shlg,_shvw), _t4p.get('added')==1 and _t4p.get('dom')==1 and _t4p.get('back') is True and (_t4p.get('after') or {}).get('title')=='ΓΟΝΙΟΣ' and (_t4p.get('after') or {}).get('dom')==0, _t4p)
+        _t3=r.get('t3') or {}
+        check('m-tk-sheets T3 (%s %d): «Πού είναι» → διαγραφή μέρους → Άκυρο: μένει το φύλλο του μέρους· ✕ → πίσω στο «Πού είναι»· Διαγραφή → το μέρος φεύγει και μένει το «Πού είναι»· με Back κλείνουν όλα, μένει #tackle'%(_shlg,_shvw), _t3.get('isAsk') and _t3.get('ren') and _t3.get('pls') and _t3.get('del') and _t3.get('back2') and (_t3.get('end') or {}).get('all')==0 and (_t3.get('end') or {}).get('hash')=='#tackle', _t3)
+        check('m-tk-sheets T5 (%s %d): Ετοιμασία → Ξεφόρτωμα → ✕ / Back: η Ετοιμασία μένει ανοιχτή'%(_shlg,_shvw), len(r.get('t5') or [])==2 and all(x.get('opened') and x.get('pk') for x in r['t5']), r.get('t5'))
+        check('m-tk-sheets T6 (%s %d): διπλό πάτημα στο ＋ (150 ms) → μία φόρμα, ανοιχτή (το 2ο πάτημα δεν την κλείνει)'%(_shlg,_shvw), (r.get('dbl') or {}).get('top') and r['dbl'].get('on')==1 and r['dbl'].get('dom')==1, [r.get('dblHit'),r.get('dbl')])
+        check('m-tk-sheets (%s %d): αποτυχημένη αποθήκευση → η φόρμα μένει ανοιχτή με το όνομα'%(_shlg,_shvw), r['fail'].get('top') and r['fail'].get('dom')==1 and r['fail'].get('nm')=='Χωρίς χώρο', r['fail'])
+        check('m-tk-sheets (%s %d): μετά από κάθε ροή δεν μένει κανένα φύλλο στη σελίδα'%(_shlg,_shvw), r.get('t1end')==0 and r.get('t2end')==0 and r.get('end')==0, [r.get('t1end'),r.get('t2end'),r.get('end')])
+        c.close()
+    print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
+    for _lg,_vw in (('el',360),('en',390)):
+        c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")
+        pg=page(c); pg.set_viewport_size({'width':_vw,'height':780 if _vw==360 else 844}); pg.goto(BASE+'/v4/#alerts'); pg.wait_for_timeout(2400)
+        o=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; const G=document.querySelector('#main .page details.algrp[data-k="gd"]'); o.grp=!!G; if(!G) return o; G.open=true; await W(300);
+          o.kind=window.AlkClosed?AlkClosed.kind({n:'Ξιφίας',l:'Xiphias gladius'},34.66,33.04,'2026-12-24'):null; o.dol=window.AlkClosed?[AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2027-01-01'),AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2026-12-31'),AlkClosed.kind({n:'Κυνηγός',l:'Coryphaena hippurus'},34.66,33.04,'2027-08-15')]:null;
+          o.places=(JSON.parse(localStorage.getItem('alkyon-places')||'[]')||[]).length; const N=G.querySelector('.alclosed'); o.note=!!N; if(!N) return o;
+          o.txt=N.querySelector(':scope > p').textContent; o.k=N.dataset.k; const bt=N.querySelector('button.btn'), sm=N.querySelector('details > summary'); o.btn=bt?bt.textContent:''; o.bh=bt?Math.round(bt.getBoundingClientRect().height):0; o.sh=sm?Math.round(sm.getBoundingClientRect().height):0;
+          o.fits=N.getBoundingClientRect().right<=innerWidth+1&&document.documentElement.scrollWidth<=innerWidth+1; sm.click(); await W(300); o.why=N.querySelector('details > p').textContent; o.bad=/ασφαλ[έή]ς|\\bsafe\\b|αναμένεται/i.test(o.txt+o.why); bt.click(); await W(600); o.hash=location.hash; return o; }""")
+        check('m-notif-closed (%s %d): ο κανόνας του κοινού κώδικα: Ξιφίας στη Λεμεσό «ban», Κυνηγός 1/1 «season», 31/12 και 15/8 ανοιχτός'%(_lg,_vw), o.get('kind')=='ban' and o.get('dol')==['season',None,None], str(o))
+        if o.get('note'):
+            check('m-notif-closed (%s %d): σημείωση για τον Ξιφία, «Αλλαγή στόχου» που πάει στην Πρόγνωση, «Γιατί;»· χωρά, πατιέται (≥44), ποτέ «ασφαλές» / «αναμένεται»'%(_lg,_vw), o.get('k')=='ban' and (('απαγορεύεται για ερασιτέχνες εδώ' in o.get('txt','')) if _lg=='el' else ('not allowed for recreational fishing here' in o.get('txt',''))) and o.get('btn') in ('Αλλαγή στόχου','Change target') and o.get('bh',0)>=44 and o.get('sh',0)>=44 and o.get('fits') and not o.get('bad') and ('Κύπρο' in o.get('why','') or 'Cyprus' in o.get('why','')) and ('Swordfish' in o.get('txt','') if _lg=='en' else 'Ξιφίας' in o.get('txt','')) and o.get('hash')=='#forecast', str(o))
+        else:
+            check('m-notif-closed (%s %d): η σημείωση φαίνεται (υπάρχει ανοιχτή τοποθεσία σε Κύπρο / Ελλάδα)'%(_lg,_vw), False, str(o))
+        c.close()
+    print('# m-map-wxcard β+γ (Dinos 21/12 21:22, 22/12 11:07): κάρτα καιρού ΚΑΤΩ πάνω από το μενού, μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)»· η πάνω κάρτα κρύβεται, τίποτα δεν κινείται μόνο του')
+    # αυτόνομη ενότητα: δικά της αντίγραφα των βοηθητικών, με πρόθεμα _wb
+    import datetime as _wbd, urllib.parse as _wbu
+    from fakeom import val as _wbval
+    def _wbv(v,i,off):   # καταιγίδα στις ώρες +30/+31, ήπιος άνεμος / κύμα αλλού
+        vl=v.lower()
+        if 'code' in vl: return 95 if off in (30,31) else 1
+        if 'precip' in vl or vl=='rain': return 6.0 if off in (30,31) else 0
+        if 'gust' in vl: return 9+((off//5)%4)
+        if 'wind_speed' in vl: return 4+((off//6)%4)
+        if 'wave_height' in vl: return round(0.2+((off//8)%3)*0.1,2)
+        return _wbval(v,i,off)
+    def _wbresp(route):
+        q=dict(_wbu.parse_qsl(_wbu.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=_wbd.datetime.now(_wbd.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_wbd.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_wbd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_wbv(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wbv(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    _wbI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');localStorage.setItem('alkyon-pin-hint','true');if(!sessionStorage.__wb){sessionStorage.__wb=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
+    _wbK="if(!sessionStorage.__wbk){sessionStorage.__wbk=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
+    _wbON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(900); return true; }"""
+    _wbSEA="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=window.AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,m.getZoom(),{animate:false}); await W(1800); AK.wxPill._reset(); AK.wxPill.sync(); AK.wxCard&&AK.wxCard.sync(); await W(900); return 1; }"
+    _wbQ="""()=>{ const c=document.querySelector('.wxcard'), top=document.querySelector('div.wxtop'), nav=document.querySelector('.nav'), cr=document.querySelector('.omcred'), p=document.querySelector('.wxpill'), R=e=>e?e.getBoundingClientRect():null, vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';
+      if(!c) return {none:true,top:vis(top),on:document.body.classList.contains('wxcardon')}; const r=R(c), n=R(nav), w=AK.wxTop, cu=w.cur(), days=[...c.querySelectorAll('.wcday')], nb=c.querySelector('.wcnow'), z=c.querySelector('.wczone'), cv=c.querySelector('.wccv');
+      return {vis:vis(c),top:vis(top),on:document.body.classList.contains('wxcardon'),h:Math.round(r.height),bot:Math.round(r.bottom),navTop:Math.round(n.top),l:r.left,r:r.right,vw:innerWidth,open:c.classList.contains('open'),
+        days:days.map(b=>b.textContent),lab:days.map(b=>b.getAttribute('aria-label')||''),dw:Math.round(R(days[0]).width),dh:Math.round(R(days[0]).height),sel:days.findIndex(b=>b.classList.contains('sel')),exp:days.map(b=>b.getAttribute('aria-expanded')).join(','),bars:c.querySelectorAll('.wcbar u').length,
+        now:nb.textContent,dim:nb.classList.contains('dim'),nowH:Math.round(R(nb).height),play:c.querySelector('.wcplay').getAttribute('aria-pressed'),playH:Math.round(R(c.querySelector('.wcplay')).height),playW:Math.round(R(c.querySelector('.wcplay')).width),
+        ver:vis(c.querySelector('.wcver'))?c.querySelector('.wcver').textContent:'',verC:c.querySelector('.wcver').className,hd:c.querySelector('.wchl').textContent,nums:[...c.querySelectorAll('.wcn')].map(e=>e.textContent),zone:vis(z)?Math.round(R(z).width):0,cvW:cv.width,aria:z.getAttribute('aria-valuetext')||'',
+        ms:cu?cu.ms:null,atNow:w.atNow(),cred:vis(cr),credB:cr?Math.round(R(cr).bottom):null,cardT:Math.round(r.top),pill:p&&!p.hidden?p.textContent:'',cy:AK.crossXY?Math.round(AK.crossXY.y):null,ovf:c.scrollWidth-c.clientWidth,
+        minFs:Math.min(...[...c.querySelectorAll('*')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&vis(e)).map(e=>parseFloat(getComputedStyle(e).fontSize)))}; }"""
+    for _wblg,_wbvw in (('el',390),('en',360)):
+        _wbT=(lambda a,bb: a) if _wblg=='el' else (lambda a,bb: bb)
+        c=ctx(b,lang=_wblg); c.add_init_script(_wbI); c.route('**/*open-meteo.com/**',_wbresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.wait_for_timeout(600); q0=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): ρύθμιση κλειστή (προεπιλογή) → καμία κάτω κάρτα, η πάνω κάρτα όπως ήταν'%(_wblg,_wbvw), q0 and (q0.get('none') or not q0.get('vis')) and q0['top'] and not q0['on'] and not pg._errs, [q0,pg._errs])
+        c.close()
+        c=ctx(b,lang=_wblg); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_wbresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.wait_for_timeout(600); q1=pg.evaluate(_wbQ)
+        print('   ',_wblg,_wbvw,json.dumps({k:q1.get(k) for k in ('h','bot','navTop','days','now','dw','dh','cred','credB','cardT','pill','cy','minFs')},ensure_ascii=False)[:700])
+        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 74 px ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
+              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=74 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
+              and q1['now']==_wbT('Τώρα','Now') and q1['dim'] and q1['atNow'] and q1['dh']>=44 and q1['nowH']>=44 and q1['playH']>=44 and q1['dw']>=34 and q1['minFs']>=12 and q1['cred'] and q1['credB']<=q1['cardT'] and q1['sel']==0 and not pg._errs, [q1,pg._errs])
+        check('m-map-wxcard β (%s %d): μαζεμένη → η ετικέτα του σταυρού δείχνει τις τιμές (άνεμο)'%(_wblg,_wbvw), q1 and ('Bft' in q1['pill'] or 'kn' in q1['pill']), q1 and q1['pill'])
+        # άγγιγμα στη 2η μέρα → ανοίγει
+        pg.evaluate("()=>document.querySelectorAll('.wxcard .wcday')[1].click()"); pg.wait_for_timeout(1300); q2=pg.evaluate(_wbQ)
+        print('   ',_wblg,_wbvw,json.dumps({k:q2.get(k) for k in ('h','ver','verC','hd','nums','now','pill','cy','sel','exp','aria','zone','cvW')},ensure_ascii=False)[:800])
+        check('m-map-wxcard γ (%s %d): άγγιγμα σε μέρα → η κάρτα ανοίγει στη μέρα αυτή: γραμμή «%s · ώρα», συμπέρασμα, 4 αριθμοί (άνεμος, ριπές, κύμα, 4η στήλη), ωριαία ταινία· το «Τώρα» γίνεται πορτοκαλί με την ώρα· ο σταυρός δεν μετακινείται· η ετικέτα του δείχνει μόνο ώρα και σύμβολο'%(_wblg,_wbvw,_wbT('ΠΡΟΓΝΩΣΗ','FORECAST')),
+              q2 and q2['open'] and q2['h']>200 and q2['sel']==1 and q2['exp'].split(',')[1]=='true' and q2['hd'].startswith(_wbT('ΠΡΟΓΝΩΣΗ','FORECAST')) and len(q2['ver'])>4 and re.search(r'wcver (ok|warn|bad|night)',q2['verC']) and len(q2['nums'])==4 and q2['nums'][0].startswith(_wbT('Άνεμος','Wind')) and q2['nums'][1].startswith(_wbT('Ριπές','Gusts'))
+              and q2['zone']>250 and q2['cvW']>250 and not q2['dim'] and not q2['atNow'] and re.search(r'\d\d:\d\d',q2['now']) and q2['cy']==q1['cy'] and q2['pill'] and 'Bft' not in q2['pill'] and 'kn' not in q2['pill'] and re.search(r'\d\d:00',q2['pill']) and q2['bot']<=q2['navTop'] and q2['ovf']<=0 and len(q2['aria'])>8 and not pg._errs, [q2,pg._errs])
+        # ώρα με καταιγίδα
+        pg.evaluate("()=>{ const HR=3600000; AK.wxTop.to(Math.floor(Date.now()/HR)*HR+30*HR); }"); pg.wait_for_timeout(900); q3=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): ώρα με καταιγίδα → «✕ ⚡ %s» σε κόκκινο, ΧΩΡΙΣ ώρα λήξης'%(_wblg,_wbvw,_wbT('Καταιγίδα','Thunderstorm')), q3 and q3['ver'].startswith('✕ ') and _wbT('Καταιγίδα','Thunderstorm') in q3['ver'] and not re.search(r'\d\d:\d\d',q3['ver']) and 'bad' in q3['verC'] and not pg._errs, [q3 and [q3['ver'],q3['verC']],pg._errs])
+        # πληκτρολόγιο στην ταινία
+        m0=q3['ms']; pg.evaluate("()=>document.querySelector('.wxcard .wczone').focus()"); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(700); q4=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): βέλος δεξιά στην ταινία → +1 ώρα'%(_wblg,_wbvw), q4 and q4['ms']==m0+3600000, [m0,q4 and q4['ms']])
+        # άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα ΜΕΝΕΙ (τίποτα δεν γυρίζει μόνο του)
+        sd=q4['sel']; pg.evaluate("(k)=>document.querySelectorAll('.wxcard .wcday')[k].click()",sd); pg.wait_for_timeout(2600); q5=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα μένει όπου ήταν και μετά από 2,5″ (τίποτα δεν γυρίζει μόνο του)· η ετικέτα του σταυρού ξαναδείχνει τιμές'%(_wblg,_wbvw),
+              q5 and not q5['open'] and q5['h']<=74 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
+        # «Τώρα»
+        pg.evaluate("()=>document.querySelector('.wxcard .wcnow').click()"); pg.wait_for_timeout(900); q6=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): «%s» → ο χάρτης γυρίζει στην τρέχουσα ώρα, το κουμπί γκρι, επιλεγμένη η σημερινή μέρα'%(_wblg,_wbvw,_wbT('Τώρα','Now')), q6 and q6['atNow'] and q6['dim'] and q6['now']==_wbT('Τώρα','Now') and q6['sel']==0, q6)
+        # ▶
+        pg.evaluate("()=>document.querySelector('.wxcard .wcplay').click()"); pg.wait_for_timeout(1700); q7=pg.evaluate(_wbQ); pg.evaluate("()=>document.querySelector('.wxcard .wcplay').click()"); pg.wait_for_timeout(500); q8=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): ▶ → οι ώρες προχωρούν· ξανά → παύση'%(_wblg,_wbvw), q7 and q7['play']=='true' and q7['ms']>q6['ms'] and q8['play']=='false' and not pg._errs, [q6 and q6['ms'],q7 and [q7['play'],q7['ms']],q8 and q8['play'],pg._errs])
+        # σε έξοδο: η κάτω κάρτα φεύγει, η παλιά πάνω κάρτα ξαναφαίνεται
+        pg.evaluate("()=>{ document.body.classList.add('ontrip'); AK.wxTop.check(); AK.wxCard.sync(); }"); pg.wait_for_timeout(900); q9=pg.evaluate(_wbQ); pg.evaluate("()=>{ document.body.classList.remove('ontrip'); }")
+        check('m-map-wxcard β (%s %d): σε έξοδο η κάτω κάρτα δεν φαίνεται και η πάνω κάρτα δεν κρύβεται'%(_wblg,_wbvw), q9 and not q9.get('vis') and not q9['on'], q9 and [q9.get('vis'),q9['on'],q9['top']])
+        c.close()
+    print('# m-small-378 (Dinos 25/12 06:24): «Έλεγχος για ενημέρωση» στο Προφίλ › Σχετικά· παλιά πρόγνωση και νύχτα στην Έναρξη εξόδου σε χρώμα προειδοποίησης')
+    for _s3v,_s3exp in (('same','latest'),('newer','bar')):
+        c=ctx(b,lang='el'); pg=page(c)
+        c.add_init_script("localStorage.setItem('alkyon-v4-ptab',JSON.stringify('set'));"); pg.goto(BASE+'/v4/#profile'); pg.wait_for_timeout(2500)
+        cur=pg.evaluate("()=>window.ALKYON_VERSION")
+        # το αίτημα περνά από τον service worker (το page.route δεν το πιάνει): ψεύτικο fetch μόνο για το version.js
+        pg.evaluate("(v)=>{ const f=window.fetch.bind(window); window.fetch=(u,o)=>String(u).includes('version.js')?Promise.resolve(new Response(\"window.ALKYON_VERSION='\"+v+\"';\",{status:200,headers:{date:new Date().toUTCString()}})):f(u,o); }", '9.99.999' if _s3v=='newer' else cur)
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; let ab=null; for(const tb of ['set','acc','mine']){ ab=[...document.querySelectorAll('.li')].find(x=>x.textContent.includes('Σχετικά')&&x.textContent.includes('Alkyon ')); if(ab) break; const sg=[...document.querySelectorAll('.ptabs button')]; const nx=sg[{set:2,acc:0,mine:1}[tb]]; if(nx){ nx.click(); await W(500); } } o.about=!!ab; if(!ab) return o; ab.click(); await W(600);
+          const sh=[...document.querySelectorAll('.sheet.on')].pop(), bt=sh&&[...sh.querySelectorAll('.li')].find(x=>x.textContent.includes('Έλεγχος για ενημέρωση')); o.btn=!!bt; o.sub=bt?bt.textContent:''; o.h=bt?Math.round(bt.getBoundingClientRect().height):0; if(!bt) return o;
+          const seen=[]; const mo=new MutationObserver(()=>{ document.querySelectorAll('.toast,.toasts *,[role=status],[role=alert]').forEach(e=>{ const t=(e.textContent||'').trim(); if(t&&!seen.includes(t)) seen.push(t); }); }); mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+          bt.click(); await W(2500); mo.disconnect(); o.seen=seen; o.sub2=(bt.querySelector('small')||{}).textContent||''; o.busy=bt.getAttribute('aria-busy'); o.bar=!!document.querySelector('.updbar'); o.barTx=(document.querySelector('.updbar')||{}).textContent||''; o.sheet=!!document.querySelector('.sheet.on'); return o; }""")
+        if _s3exp=='latest':
+            check('m-small-378: Προφίλ › Σχετικά › «Έλεγχος για ενημέρωση» (στόχος ≥ 44 px, γράφει την έκδοσή σου)· ίδια έκδοση στον server → «Έχεις την τελευταία έκδοση · … · έλεγχος ΩΩ:ΛΛ» και πάνω στη γραμμή, καμία μπάρα',
+                  r and r.get('about') and r.get('btn') and r['h']>=44 and cur in r['sub'] and any('Έχεις την τελευταία έκδοση · '+cur in t for t in r['seen']) and 'Έχεις την τελευταία έκδοση · '+cur in r.get('sub2','') and r.get('busy') is None and not r['bar'] and not pg._errs, [r,pg._errs])
+        else:
+            check('m-small-378: νεότερη έκδοση στον server → βγαίνει η μπάρα «Νέα έκδοση διαθέσιμη» και το φύλλο κλείνει· ποτέ «Έχεις την τελευταία»',
+                  r and r.get('btn') and r['bar'] and not r['sheet'] and 'Νέα έκδοση' in r['barTx'] and any('Πάτα «Ανανέωση» κάτω' in t for t in r['seen']) and not any('Έχεις την τελευταία έκδοση' in t for t in r['seen']) and not pg._errs, [r,pg._errs])
+        c.close()
+    c=ctx(b,lang='el'); pg=page(c); pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(2500)
+    r=pg.evaluate("""()=>{ const mk=(html)=>{ const d=document.createElement('div'); d.className='tsone'; d.innerHTML=html; document.body.append(d); return d; }, col=e=>getComputedStyle(e).color;
+      const d=mk('<div class="tsafe"><div class="tcond old"><span class="tcico">!</span><b>παλιά</b></div><div class="tcond warn"><b>warn</b></div><div class="tcond nogps"><b>nogps</b></div></div><p class="tsnight"><span>Δύση</span></p>');
+      const o={old:col(d.querySelector('.tcond.old b')),ico:col(d.querySelector('.tcond.old .tcico')),warn:col(d.querySelector('.tcond.warn b')),nogps:col(d.querySelector('.tcond.nogps b')),night:col(d.querySelector('.tsnight')),nw:getComputedStyle(d.querySelector('.tsnight')).fontWeight,acc:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}; d.remove(); return o; }""")
+    check('m-small-378: Έναρξη εξόδου: η γραμμή παλιάς πρόγνωσης και η γραμμή νύχτας έχουν το χρώμα του «!» (κεχριμπαρί), όχι το γκρι του «χωρίς GPS»', r and r['old']==r['warn'] and r['ico']==r['warn'] and r['night']==r['warn'] and r['old']!=r['nogps'] and int(r['nw'])>=600, r)
+    c.close()
+
     print('# m-sect-drift-b1a: αποθήκη συμβάντων της Τομής σε ΠΡΑΓΜΑΤΙΚΗ IndexedDB του browser, και κοινή πηγή στιγμάτων (Dinos 25/12/2026 06:06)')
     _b1S="window.__b1w=[]; window.__b1c=[]; try{ navigator.geolocation.watchPosition=function(ok,er){ window.__b1w.push([ok,er]); return window.__b1w.length; }; navigator.geolocation.clearWatch=function(id){ window.__b1c.push(id); }; }catch(e){}"
     _b1L="async()=>{ await window.AK.loadScripts(['sectgeo.js','sectcfg.js','sectrack.js','sectdb.js','sectev.js','sectrec.js']); return !!(window.AK.sectDb&&window.AK.sectEv&&window.AK.sectRec&&window.AK.sectRec.onFix); }"

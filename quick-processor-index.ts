@@ -1,5 +1,5 @@
 // @ts-nocheck
-globalThis.__ALKYON_EDGE_BUILD = 'b7c4601a62a0';
+globalThis.__ALKYON_EDGE_BUILD = '0fd1d137f409';
 // Alkyon cron: forecast push, ασφάλεια εξόδων (Telegram), πτώση πίεσης. Παράγεται από build_edge.py. Μην το επεξεργάζεσαι στο χέρι.
 import webpush from 'npm:web-push@3.6.7';
 
@@ -584,6 +584,25 @@ g.AlkyonScore={VERSION:CFG0.version,level:level,levels:LV,alertThr:alertThr,VERS
 'use strict';
 const AS=g.AlkyonScore, CFG=g.AlkyonScoreConfig, G2=g.AlkyonScoreConfig2;
 /* score-gate: το είδος με ώρα/μήνα (tod, m) του SPKB για τον νέο βαθμό */
+/* m-notif-closed (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι», Ε4.9–Ε4.14): η χώρα του σημείου μέσα στον κοινό κώδικα, ώστε ο κανόνας «απαγορεύεται / κλειστός» να ισχύει και στον server
+   και στο service worker (εκεί δεν υπάρχει το window.AK.region). ΚΑΘΑΡΟ ΑΝΤΙΓΡΑΦΟ του v4/core.js AK.region· το unit test ελέγχει ότι δίνουν το ίδιο σε πλέγμα σημείων. */
+function regionOf(lat,lon){ if(lat==null||lon==null||lat===''||lon===''||isNaN(lat)||isNaN(lon)) return null; lat=+lat; lon=+lon;
+  if(lat>34.4&&lat<35.8&&lon>32.1&&lon<34.7) return 'cy';
+  if(lat<34.75||lat>41.8||lon<19.2||lon>29.8) return null;
+  if(lat>40.6&&lon>26.65) return null;
+  if(lat>38.45&&lat<=40.6&&lon>26.64) return null;
+  if(lat>38.15&&lat<=38.45&&lon>26.24) return null;
+  if(lat>37.3&&lat<=38.15&&lon>27.15) return null;
+  if(lat>36.93&&lat<=37.3&&lon>27.38) return null;
+  if(lat>36.68&&lat<=36.93&&lon>27.45) return null;
+  if(lat>36.0&&lat<=36.68&&lon>28.3&&!(lat<36.17&&lon>29.5&&lon<29.62)) return null;
+  return 'gr'; }
+/* Κυνηγός (Coryphaena hippurus): κλειστός για ερασιτέχνες πριν τις 15/8 σε Κύπρο και Ελλάδα. ΙΔΙΟΣ κανόνας ημερομηνίας και περιοχής με τη σελίδα Πρόγνωση (v4/forecast-view.js dolShut)
+   και τη φόρμα «Νέο ψάρι» (το ελέγχει το unit test). Ισχύει για κάθε έτος από το 2026 (Ε4.13: και στις 15/8/2027 ανοίγει με τον κανόνα του 2026). */
+function isDolSp(sp){ return !!sp&&/coryphaena hippurus/.test(String(sp.l||'').toLowerCase()); }
+function dolShutDay(sp,cc,date){ date=String(date||''); return isDolSp(sp)&&(cc==='cy'||cc==='gr')&&date.length>=10&&date.slice(0,4)>='2026'&&date.slice(5,10)<'08-15'; }
+/* για τη σημείωση της σελίδας Ειδοποιήσεις: 'season' (Κυνηγός πριν τις 15/8) | 'ban' (απαγορεύεται για ερασιτέχνες) | null */
+function closedKind(sp,lat,lon,date){ try{ const cc=regionOf(lat,lon), s=spFull(sp); if(!s||!cc) return null; if(dolShutDay(s,cc,date)) return 'season'; return (AS.closedFor&&AS.closedFor(s,cc))?'ban':null; }catch(e){ return null; } }
 function spFull(sp){ if(!sp) return null; try{ const kb=(typeof self!=='undefined'&&self.SPKB)||[], l=(sp.l||'').toLowerCase(), n=sp.n||''; const e=kb.find(k=>(l&&(k.l||'').toLowerCase()===l)||k.n===n); return e?Object.assign({},sp,{tod:e.tod,m:e.m,sst:sp.sst||e.sst}):sp; }catch(e){ return sp; } }
 if(!AS||!CFG) throw new Error('forecast.js: φόρτωσε πρώτα score-config.js και score-core.js');
 const clamp=AS.clamp;
@@ -759,7 +778,7 @@ async function getForecast(lat,lon,fetchFn,opt){
   /* score-gate (Στάδια Ι + Λ, 2026.12-2): ο Δείκτης = ΜΟΝΟ ψάρια (AS.hour2), ο παλιός βαθμός κρυφά (scoreOld), πύλη θάλασσας (gate).
      opt.legacy = ακριβώς η παλιά πρόγνωση (tests ισοτιμίας με την 1.14.83· τίποτα νέο στις ώρες). */
   const NEW=!(opt&&opt.legacy)&&!!(AS.hour2&&G2);
-  const ctx0=scoreCtx(UX||{}), sp2=spFull(ctx0.sp), cc2=(opt&&opt.cc)||(()=>{ try{ return typeof window!=='undefined'&&window.AK&&window.AK.region?window.AK.region(lat,lon):null; }catch(e){ return null; } })();
+  const ctx0=scoreCtx(UX||{}), sp2=spFull(ctx0.sp), cc2=(opt&&opt.cc)||(()=>{ try{ return typeof window!=='undefined'&&window.AK&&window.AK.region?window.AK.region(lat,lon):null; }catch(e){ return null; } })()||((opt&&opt.legacy)?null:regionOf(lat,lon)) /* m-notif-closed: server και service worker */;
   const lights2=(opt&&opt.lights!=null)?!!opt.lights:(()=>{ try{ return typeof localStorage!=='undefined'&&localStorage.getItem('alkyon-v4-lights')==='true'; }catch(e){ return false; } })();
   const prof2=ctx0.prof||'boat', ctx2={sp:sp2,prof:prof2,lights:lights2,cc:cc2}, closed2=AS.closedFor?AS.closedFor(sp2,cc2):false;
   /* Β.4: στο σκάφος, όταν ο τόπος ΔΕΝ είναι επιλεγμένο σημείο στη θάλασσα (GPS, λιμάνι, πόλη), τα όρια κρίνονται με το κύμα ΑΝΟΙΧΤΑ */
@@ -767,7 +786,7 @@ async function getForecast(lat,lon,fetchFn,opt){
   const newHour=(h,sm,date,mal,chl,thd)=>{ const w2={sst:h.sst,sstD48:h.sD,rain:h.rain,rain48:h.r48,stormAgo:h.stA,pres:h.pres,ptrend:h.ptrend,cloud:h.cloud,temp:h.temp,wind:h.wind,wave:h.waveOff!=null?h.waveOff:h.wave,month:+date.slice(5,7)-1};
     const s2=AS.hour2(sm,h.hr,w2,ctx2), sOld=hourScore(sm,h.hr,UX?Object.assign({},UX,h):h), safe=SAFE(judge(h));
     return {chl,thd,mal,clp:h.clp,mm:h.mm,t:h.t,hr:h.hr,p:h.p,pres:h.pres,wind:h.wind,wave:h.wave,waveOff:h.waveOff,gust:h.gust,code:h.code,ptrend:h.ptrend,tide:h.tide,dir:h.dir,temp:h.temp,rain:h.rain,cloud:h.cloud,sst:h.sst,period:h.period,rmm:h.rmm,shw:h.shw,vis:h.vis,atp:h.atp,cape:h.cape, /* m-fc-wx: βροχή/μπόρες mm, ορατότητα m, «αισθάνεσαι» °C, CAPE J/kg (μόνο εμφάνιση, όχι Δείκτης) */
-      score:s2,bite:s2,scoreOld:sOld,biteOld:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe,gate:safe?'ok':'no',closed:closed2||undefined,r48:h.r48,sD:h.sD}; };
+      score:s2,bite:s2,scoreOld:sOld,biteOld:hourScore(sm,h.hr,Object.assign({},UX,h,{bite:true})),safe,gate:safe?'ok':'no',closed:(closed2||dolShutDay(sp2,cc2,date))||undefined /* m-notif-closed: και ο Κυνηγός πριν τις 15/8 */,r48:h.r48,sD:h.sD}; };
   const byDay={};
   for(let i=0;i<T.length;i++){
     const t=T[i], date=t.slice(0,10); if(date<past0) continue;
@@ -1078,6 +1097,11 @@ async function checkPlaces(cfg,fetchFn){
   const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
   for(const k of Object.keys(notified)){ if(k.split(':').pop()<today) delete notified[k]; }
   const en=cfg.lang==='en'||(typeof self!=='undefined'&&self.LANG==='en'), t=(el,e)=>en?e:el;
+  /* m-notif-closed: «έξω από τα όρια» μόνο από άνεμο, ριπές, κύμα (το h.safe δεν ξέρει για «κλειστό»): καμία ώρα μέρας που απομένει δεν είναι μέσα */
+  const limOut=(d,fc)=>{ const nD=fc.nowLocal.slice(0,10), nT=fc.nowLocal.slice(0,13)+':00'; const rem=(d.hours||[]).filter(h=>AS.daylight({rise:d.rise,set:d.set},h.hr)&&(d.date!==nD||h.t>=nT)); /* έλεγχος agent (P1): όταν δεν απομένει καμία ώρα μέρας (σήμερα μετά τη δύση) η μέρα απλώς τελείωσε, δεν είναι «πάνω από τα όρια» */ return rem.length>0&&!rem.some(h=>h.safe); };
+  /* m-notif-closed (Ε4.11): μέρα με ώρα καταιγίδας (κωδικός ≥ 95) που απέχει ≥ 96 ώρες από τώρα δεν ανακοινώνεται ακόμη· δεν σημειώνεται, ξανακρίνεται όταν πλησιάσει.
+     Ίδιο όριο με τη σελίδα Πρόγνωση (v4/forecast-view.js STQ.day). Όχι στη legacy διαδρομή του golden. */
+  const STQ_DAY=96, stormFar=(d,fc)=>{ if(cfg.legacy||!d||!d.hours) return false; const n0=Date.parse(fc.nowLocal.slice(0,16)+':00Z'); return d.hours.some(h=>h.code!=null&&h.code>=95&&(Date.parse(h.t+':00Z')-n0)/3600000>=STQ_DAY); };
   const UF=unitFmt(unitsOf(cfg),en); const lateEve=[]; const dgNew=[], dgOld=[]; /* m-notif-s3b: υλικό για το βραδινό «Αύριο» */ const nightD={}, snapN=cfg.onlyNight?Object.assign({},cfg.notified||{}):null;
   DN=en?DNE:DNG;
   const watched=(cfg.places||[]).filter(p=>p.watch!==false&&p.lat!=null);
@@ -1115,10 +1139,10 @@ async function checkPlaces(cfg,fetchFn){
       const PL=placeLim(p), fc=await getForecast(p.lat,p.lon,fetchFn,PL?{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy,limits:Object.assign({},lims(),PL)}:{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy});
       okN++;
       /* 1.14.28: καλή μέρα σε 2+ μέρες, μόνο αν τα μοντέλα συμφωνούν για τον άνεμο (αλλιώς περιμένουμε να ξεκαθαρίσει) */
-      let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)):[]; const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
+      let gd=FISH?goodDays(fc,thr).filter(g=>goodFree(GD,g.date)&&!stormFar(g.d,fc)):[]; const far=fc.nowLocal?new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+2*864e5).toISOString().slice(0,10):null;
       /* m-notif-d2b: ό,τι κρίνει μια ώρα «Καλής θάλασσας» πέρα από τα όρια: τοποθεσία (άνεμος ως προς ακτή), προφίλ (περίοδος, θολό νερό)· «Όχι ειδοποίηση με θολό νερό»: ανοιχτό από προεπιλογή μόνο στο Ψαροντούφεκο */
       const X={lake:LAKE,prof:cfg.prof||null,pl:PL,nl:GD.ns?nightLims(Object.assign({},lims(),PL||{})):null,tb:GD.tb!=null?GD.tb:cfg.prof==='spear'}, TB=(dt,w)=>seaTurb(fc,dt,w.s,X);
-      let sd=[]; if(SEA) for(const d of fc.days){ const w=seaWindow(d,GD,fc.nowLocal,X); if(!w) continue; const tb=TB(d.date,w); if(tb&&X.tb) continue; sd.push({date:d.date,win:w,d,turb:tb}); }
+      let sd=[]; if(SEA) for(const d of fc.days){ if(stormFar(d,fc)) continue; /* m-notif-closed */ const w=seaWindow(d,GD,fc.nowLocal,X); if(!w) continue; const tb=TB(d.date,w); if(tb&&X.tb) continue; sd.push({date:d.date,win:w,d,turb:tb}); }
       if(far&&(gd.some(g=>g.date>=far)||sd.some(g=>g.date>=far))){ try{ const E=await ensSpread(p.lat,p.lon,fetchFn,7); gd=gd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); sd=sd.filter(g=>!(g.date>=far&&E[g.date]&&E[g.date].bad)); }catch(e){ /* έλεγχος ChatGPT 22/12 (P2): χωρίς στοιχεία συμφωνίας μοντέλων οι μακρινές μέρες «Καλής θάλασσας» δεν ανακοινώνονται τώρα (ξαναελέγχονται στον επόμενο έλεγχο)· το «Καλό ψάρεμα» μένει όπως ήταν */ sd=sd.filter(g=>g.date<far); } }
       for(const g of gd){ if(g.date===fc.nowLocal.slice(0,10)&&g.win&&g.win.e>=+fc.nowLocal.slice(11,13)&&(!todayGood||g.best>todayGood.best)) todayGood={place:p.name,date:g.date,best:g.best,win:g.win}; /* 1.14.13: καλύτερη ευκαιρία του Σαββατοκύριακου (Πέμπτη βράδυ) */ { const wdy=new Date(g.date+'T12:00:00Z').getUTCDay(); if((wdy===6||wdy===0)&&g.date>fc.nowLocal.slice(0,10)&&g.win&&(!wkGood||g.best>wkGood.best)) wkGood={place:p.name,date:g.date,best:g.best,win:g.win}; } /* 1.1.0: πρωινό μήνυμα */ { const tm=new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10); if(g.date===tm&&g.win&&(!tmrGood||g.best>tmrGood.best)) tmrGood={place:p.name,pid:p.id,date:g.date,best:g.best,win:g.win}; } /* 1.1.2: βραδινό μήνυμα για αύριο */ if(g.date>fc.nowLocal.slice(0,10)&&(!nextGood||g.date<nextGood.date||(g.date===nextGood.date&&g.best>nextGood.best))) nextGood={place:p.name,date:g.date,best:g.best,win:g.win}; const key=p.id+':'+g.date; if(notified[key]) continue; let why=''; try{ why=whyGood(g.d,g.win,en,UF); }catch(e){} goods.push({type:'good',/* m-notif-s3a: μέρα για αύριο που ανακοινώνεται μετά τις 19:00 δεν ξαναβγαίνει ως «Αύριο καλή μέρα» στις 22:00 */ place:p,key:((+fc.nowLocal.slice(11,13)>=19&&g.date===new Date(Date.parse(fc.nowLocal.slice(0,10)+'T12:00:00Z')+864e5).toISOString().slice(0,10))&&(lateEve.push(p.id+':eve:'+g.date),dgNew.push({place:p,key,date:g.date,best:g.best,win:g.win,d:fc.days.find(x=>x.date===g.date)||null,lim:Object.assign({},lims(),PL||{})})),key),date:g.date,best:g.best,win:g.win,wind:g.wind,why}); }
       /* v31z538: για μέρες που σου προτάθηκαν ήδη: (α) «άλλαξε η πρόγνωση» αν πέσει κάτω από τα όρια ασφαλείας ή αρκετά κάτω από τον στόχο,
@@ -1128,7 +1152,7 @@ async function checkPlaces(cfg,fetchFn){
         if(!FISH||!notified[p.id+':'+d.date]||d.date<nowD||(d.date===nowD&&!cfg.onlyNight)) continue; /* η σημερινή όχι: ο δείκτης της μετρά μόνο τις ώρες που απομένουν. m-notif-s3b: εκτός από τη νυχτερινή ειδοποίηση (μετά τα μεσάνυχτα η «αυριανή» είναι πια η σημερινή), και τότε μόνο για «πάνω από τα όρια» */
         const xk=p.id+':x:'+d.date, ek=p.id+':eve:'+d.date;
         if(!notified[xk]){
-          const bad=d.date===nowD?((!d.safe&&d.why==='unsafe')?'unsafe':null) /* έλεγχος agent (P1): στις 23:xx η σημερινή δεν έχει πια ώρες μέρας (why 'night')· αυτό δεν είναι «πάνω από τα όρια» */:(!d.safe?'unsafe':(d.best<thr-8?'worse':null));
+          const bad=d.why==='closed'?(limOut(d,fc)?'unsafe':null) /* m-notif-closed: μέρα κλειστή για τον στόχο δεν είναι «πάνω από τα όρια»· προειδοποίηση μόνο αν πράγματι καμία ώρα μέρας δεν είναι μέσα στα όρια */:d.date===nowD?((!d.safe&&d.why==='unsafe')?'unsafe':null) /* έλεγχος agent (P1): στις 23:xx η σημερινή δεν έχει πια ώρες μέρας (why 'night')· αυτό δεν είναι «πάνω από τα όρια» */:(!d.safe?'unsafe':(d.best<thr-8?'worse':null));
           if(bad){ changes.push({type:'goodx',place:p,key:xk,date:d.date,best:d.best,why:bad,d}); continue; }
         }
         if(!notified[ek]&&!notified[xk]&&d.date===tmr&&nowH>=19&&d.safe&&d.win&&d.best>=thr-5){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} eves.push({type:'goodeve',place:p,key:ek,date:d.date,best:d.best,win:d.win,why}); dgOld.push({place:p,key:ek,date:d.date,best:d.best,win:d.win,d,lim:Object.assign({},lims(),PL||{})}); }
@@ -1200,7 +1224,7 @@ async function checkPlaces(cfg,fetchFn){
       const fc=await getForecast(+pl.lat,+pl.lon,fetchFn,{days:7,sp:cfg.sp||null,prof:cfg.prof||null,legacy:!!cfg.legacy}); okN++;
       const nowD=fc.nowLocal.slice(0,10), nowM=+fc.nowLocal.slice(11,13)*60+(+fc.nowLocal.slice(14,16)||0), tmr=new Date(Date.parse(nowD+'T12:00:00Z')+864e5).toISOString().slice(0,10);
       if(pl.date<nowD) continue; const d=fc.days.find(x=>x.date===pl.date); if(!d) continue;
-      const xk='plan:x:'+pl.date, ek='plan:eve:'+pl.date, ak='plan:am:'+pl.date, bad=!d.safe?'unsafe':(d.best<thr-8?'worse':null);
+      const xk='plan:x:'+pl.date, ek='plan:eve:'+pl.date, ak='plan:am:'+pl.date, bad=d.why==='closed'?(limOut(d,fc)?'unsafe':null) /* m-notif-closed */:!d.safe?'unsafe':(d.best<thr-8?'worse':null);
       if(bad&&!notified[xk]&&(pl.date>nowD||(d.why!=='night'))){ plans.push({type:'planx',key:xk,pl,d,bad}); continue; }
       if(bad) continue;
       if(pl.date===tmr&&nowM>=19*60&&!notified[ek]){ let why=''; try{ why=whyGood(d,d.win,en,UF); }catch(e){} plans.push({type:'planeve',key:ek,pl,d,why}); }
@@ -1336,7 +1360,7 @@ async function checkPlaces(cfg,fetchFn){
   plans.forEach(i=>{ const nm=i.pl.name||t('το σημείο σου','your spot'), d=i.d;
     if(i.type==='planx'){ const tx=i.bad==='unsafe'?t('η θάλασσα πλέον βγαίνει πάνω από τα όριά σου','the sea is now forecast above your limits')+(d.wx&&d.wx.windMax!=null?' ('+t('άνεμος έως ','wind up to ')+UF.wind(d.wx.windMax)+(d.wx.waveMax!=null?', '+t('κύμα έως ','waves up to ')+UF.wave(d.wx.waveMax):'')+')':''):t('ο δείκτης έπεσε στο ','the score dropped to ')+d.best;
       msgs.push({kind:'good',key:i.key,place:P(i.pl),t:i.pl.date,title:'⚠️ '+t('Το πλάνο σου για ','Your plan for ')+dayLabel(i.pl.date),body:nm+': '+tx+'.',full:nm+', '+dayLabel(i.pl.date)+': '+tx+'. '+t('Δες την Πρόγνωση για άλλη μέρα.','Check the Forecast for another day.')}); }
-    else if(i.type==='planeve'){ const tx=t('Αύριο ','Tomorrow ')+dayLabel(i.pl.date)+' · '+nm+' · '+t('καλύτερη ώρα ','best time ')+sp2(d.win)+' · '+t('δείκτης ','score ')+d.best+(cond(d)?' · '+cond(d):'');
+    else if(i.type==='planeve'){ const tx=t('Αύριο ','Tomorrow ')+dayLabel(i.pl.date)+' · '+nm+(d.win?' · '+t('καλύτερη ώρα ','best time ')+sp2(d.win)+' · '+t('δείκτης ','score ')+d.best:'' /* m-notif-closed: στόχος κλειστός εκείνη τη μέρα → μόνο η θάλασσα, χωρίς «καλύτερη ώρα» και δείκτη */)+(cond(d)?' · '+cond(d):'');
       msgs.push({kind:'good',key:i.key,place:P(i.pl),t:i.pl.date,title:'📅 '+t('Αύριο βγαίνεις για ψάρεμα','Fishing tomorrow'),body:tx,full:tx+(i.why?'\n'+i.why:'')+'\n'+t('Ετοίμασε από απόψε: λίστα ελέγχου, δόλωμα, καύσιμα, επαφή ασφαλείας.','Prepare tonight: checklist, bait, fuel, safety contact.')}); }
     else { const tx=t('Η καλύτερη ώρα ξεκινά σε ~','The best time starts in ~')+i.until+t(' λεπτά (',' min (')+sp2(d.win)+') · '+nm+(cond(d)?' · '+cond(d):'');
       msgs.push({kind:'good',key:i.key,place:P(i.pl),t:i.pl.date,title:'⏰ '+t('Ώρα να ξεκινήσεις','Time to get going'),body:tx,full:tx}); } });
@@ -1376,6 +1400,7 @@ function userPrefs(o){ o=o||{}; const P=Array.isArray(o.places)?o.places:[], S=(
   const spo=(P.find(p=>p&&p.sp&&typeof p.sp==='object'&&(p.sp.n||p.sp.l))||{}).sp||null, sp=spo?{n:spo.n,l:spo.l,sst:Array.isArray(spo.sst)?spo.sst:undefined}:null;
   const L=S['alkyon-limits'], lim={}; if(L&&typeof L==='object') for(const k of ['wind','wave','gust']) if(typeof L[k]==='number'&&isFinite(L[k])&&L[k]>0) lim[k]=L[k];
   return {prof,sp,limits:Object.keys(lim).length?lim:null,src}; }
+/* m-notif-closed: έξω από το PF (η λίστα του δεν αλλάζει) */ g.AlkClosed={kind:closedKind,region:regionOf};
 g.PF={goodCfg,goodFree,nightLims,seaWindow,seaToday,seaDays,seaTurb,placeLim,userPrefs,readiness:(c)=>AS.readiness(c),session:(t)=>AS.session(t),scoreRows,scoreHour,scoreConfig:CFG.version,scoreConfig2:G2?G2.version:null,explainHour,explainHour2,ensSpread,learnPick,learnBins,learnAdj,darkTxt,darkWin,squidEves,nextMoon,moonInfo,lims,moonAlt,moonEvents,moonPhase,solunarPeriods,pressureRise,sunMoon,hourScore,getForecast,findIdeal,message,check,goodDays,checkPlaces,dayLabel,bft,pressureEvent,windEvent,pressureTurns,pressureOutlook};
 g.PFwave=s2wave;
 /* m-fc-wx (Dinos 17/12/2026, mockup «ναι» 10:07): καιρός για την απόφαση «πάω ή όχι». ΜΟΝΟ εμφάνιση· ο Δείκτης και το «safe» δεν αλλάζουν.
@@ -1469,6 +1494,13 @@ export const maskTok = s => String(s == null ? '' : s).replace(/bot\d+:[A-Za-z0-
    π.χ. ψαροντούφεκο μόνος +10′, με ζευγάρι +15′). Χωρίς τη στήλη ή με κενή τιμή: 15′ όπως πριν. Το ερώτημα διαβάζει από το ελάχιστο (5′)
    και ο κώδικας κρατά μόνο όσες πέρασαν το δικό τους περιθώριο, ώστε να δουλεύει και πριν/χωρίς το SQL. */
 export const SAFE_GRACE_MIN_LOW = 5, SAFE_GRACE_MIN_HIGH = 60;
+/* m-wke-closed: 'season' | 'ban' | null. Κλειστός στόχος = ο AlkClosed.kind δίνει τιμή για ΚΑΘΕ σημείο με συντεταγμένες και για Σάββατο ΚΑΙ Κυριακή (thu = η Πέμπτη, τοπική ώρα χρήστη).
+   Αν έστω ένα σημείο ή μία μέρα είναι ανοιχτή, ή λείπει κάτι, null → μένει το παλιό κείμενο. Αν διαφέρει το είδος κλεισίματος, 'ban' μόνο όταν είναι παντού 'ban'. */
+export const WKE_RULE_YEAR = 2026;
+export function wkeClosed(AC, places, thu) { try { if (!AC || !AC.kind || !thu) return null; const P = (places || []).filter(p => p && p.watch !== false && p.lat != null && p.lon != null && p.lat !== '' && p.lon !== '' && isFinite(+p.lat) && isFinite(+p.lon)), /* ίδια σημεία με το checkPlaces: τα ανενεργά (watch:false) δεν μετράνε */ sp = ((places || []).find(p => p && p.sp) || {}).sp || null; if (!sp || !P.length) return null;
+  const ymd = n => { const d = new Date(thu.getTime() + n * 864e5); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, ds = [ymd(2), ymd(3)], ks = [];
+  for (const p of P) for (const d of ds) { const k = AC.kind(sp, +p.lat, +p.lon, d); if (!k) return null; ks.push(k); }
+  return ks.every(k => k === 'ban') ? 'ban' : 'season'; } catch (e) { return null; } }
 export function graceOf(t) { const g = Number(t && t.grace_min); return Number.isInteger(g) && g >= SAFE_GRACE_MIN_LOW && g <= SAFE_GRACE_MIN_HIGH ? g : SAFE_GRACE_MIN; }
 export const SAFE_ESCALATE_MIN = 30;   /* δεύτερη ειδοποίηση αν δεν έχει επιβεβαιώσει 30′ μετά την πρώτη */
 /* r-overdue (15/12, συμβάν 13:00: 4 δεύτερες ειδοποιήσεις για εξόδους που είχαν μείνει «alerted» από τον Οκτ/Νοέ): ΜΟΝΟ αν η πρώτη έγινε τις τελευταίες 2 ώρες */
@@ -2357,12 +2389,26 @@ export async function run({ env, fetch: F0 = fetch, sendMail, log = console.log,
             res.notified = res.notified || {}; res.notified[wk] = 1;
             const en = lang === 'en', t = (a, b) => en ? b : a, g = res.wkGood, pad = x => String(x).padStart(2, '0');
             const DN = en ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
-            const body = g ? t('Καλύτερη ευκαιρία: ', 'Best chance: ') + DN[new Date(g.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(g.win.s) + ':00–' + pad((g.win.e + 1) % 24) + ':00 · ' + g.place + ' · ' + t('δείκτης ', 'score ') + g.best + '.'
+            /* m-wke-closed (Μ12.34, 25/12/2026): όταν ο στόχος είναι κλειστός ή απαγορεύεται ΚΑΙ ΤΙΣ ΔΥΟ μέρες του Σαββατοκύριακου σε ΟΛΑ τα σημεία του χρήστη, το μήνυμα το λέει
+               (πριν έγραφε «καμία μέρα δεν φτάνει τον στόχο σου», σαν να έφταιγε ο καιρός). Ο κανόνας είναι του forecast.js (AlkClosed), ίδιος με τη σελίδα Ειδοποιήσεις. */
+            const ck = (g || res.gdm === 'sea') ? null : wkeClosed(globalThis.AlkClosed || (typeof self !== 'undefined' && self.AlkClosed), r.places, cyNow); /* με «μόνο Καλή θάλασσα» ο χρήστης δεν ζήτησε μέρες ψαρέματος: μένει το κείμενο της θάλασσας */
+            /* για να μην έρχεται το ίδιο κάθε Πέμπτη επί μήνες: το «κλειστό / απαγορεύεται» γράφεται την πρώτη Πέμπτη που ισχύει για αυτό το είδος και μετά μία φορά τον μήνα
+               (κλειδί στο notified ως το τέλος του μήνα)· τις άλλες Πέμπτες μόνο η θάλασσα (αν υπάρχει), αλλιώς κανένα μήνυμα */
+            const spW = ((r.places || []).find(p => p && p.sp) || {}).sp || {}, mEnd = new Date(cyNow.getFullYear(), cyNow.getMonth() + 1, 0);
+            const ckKey = 'wkc:' + String(spW.l || spW.n || '').toLowerCase().replace(/[^a-zα-ωά-ώ]+/g, '-').slice(0, 30) + ':' + mEnd.getFullYear() + '-' + pad(mEnd.getMonth() + 1) + '-' + pad(mEnd.getDate());
+            const ckSay = !!ck && !res.notified[ckKey];
+            const sat = new Date(cyNow.getTime() + 2 * 864e5), unconf = ck === 'season' && sat.getFullYear() > WKE_RULE_YEAR; /* ο κανόνας της κλειστής περιόδου έχει επιβεβαιωθεί μόνο για το 2026 (ίδιο με την Έναρξη εξόδου) */
+            const seaOnly = (ck && res.gdm && res.wkSea) ? '🌊 ' + t('Θάλασσα μέσα στα όριά σου: ', 'Sea within your limits: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '.' : '';
+            const ckTxt = !ckSay ? '' : (ck === 'ban' ? t('Το είδος που διάλεξες απαγορεύεται για ερασιτέχνες στα σημεία σου.', 'The species you chose is not allowed for recreational fishing at your spots.')
+              : unconf ? t('Το είδος που διάλεξες: ο κανόνας του ' + sat.getFullYear() + ' δεν έχει επιβεβαιωθεί· το ' + WKE_RULE_YEAR + ' ήταν κλειστό για ερασιτέχνες αυτή την περίοδο. Να μην κρατηθεί. Διάλεξε άλλο είδος στην Πρόγνωση.', 'The species you chose: the ' + sat.getFullYear() + ' rule is not confirmed yet; in ' + WKE_RULE_YEAR + ' it was closed to recreational fishing at this time of year. Better not to keep it. Choose another species in the Forecast.')
+              : t('Το είδος που διάλεξες είναι κλειστό για ερασιτέχνες αυτή την περίοδο.', 'The species you chose is closed to recreational fishing at this time.')) + (ck === 'season' && unconf ? '' : ' ' + t('Διάλεξε άλλο είδος στην Πρόγνωση για να βλέπεις καλές μέρες.', 'Choose another species in the Forecast to see good days.'));
+            const body = ck ? [ckTxt, seaOnly].filter(Boolean).join(' ')
+              : g ? t('Καλύτερη ευκαιρία: ', 'Best chance: ') + DN[new Date(g.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(g.win.s) + ':00–' + pad((g.win.e + 1) % 24) + ':00 · ' + g.place + ' · ' + t('δείκτης ', 'score ') + g.best + '.'
               /* m-notif-d1: με «Καλή θάλασσα» (res.gdm 'sea' | 'both') και χωρίς καλή μέρα ψαρέματος: το μεγαλύτερο διάστημα μέσα στα όρια, χωρίς Δείκτη */
               : (res.gdm && res.wkSea) ? t('Καλή θάλασσα: ', 'Good sea: ') + DN[new Date(res.wkSea.date + 'T12:00:00Z').getUTCDay()] + ' ' + pad(res.wkSea.win.s) + ':00–' + pad((res.wkSea.win.e + 1) % 24) + ':00 · ' + res.wkSea.place + '. ' + t('Μέσα στα όριά σου.', 'Within your limits.')
               : res.gdm === 'sea' ? t('Αυτό το Σαββατοκύριακο δεν βγαίνει αρκετό διάστημα μέσα στα όριά σου στα σημεία σου. Δες την Πρόγνωση.', 'This weekend there is no long enough spell within your limits at your spots. See the Forecast.')
               : t('Αυτό το Σαββατοκύριακο καμία μέρα δεν φτάνει τον στόχο σου στα σημεία σου. Δες την Πρόγνωση για τις καλύτερες ώρες.', 'This weekend no day reaches your target at your spots. See the Forecast for the best hours.');
-            res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]);
+            if (body) { if (ckSay) res.notified[ckKey] = 1; /* μόνο αφού χτίστηκε το σώμα: αν κάτι σκάσει πιο πάνω, ο χρήστης δεν μένει χωρίς μήνυμα όλο τον μήνα */ res.msgs = (res.msgs || []).concat([{ kind: 'info', key: wk, title: '🎣 ' + t('Το Σαββατοκύριακό σου', 'Your weekend'), body, full: body, place: g ? null : null, t: null }]); } /* m-wke-closed: κενό σώμα (κλειστό είδος, όχι πρώτη Πέμπτη του μήνα, χωρίς καλή θάλασσα) → κανένα μήνυμα */
           }
         } catch (e) { log('weekly: ' + e.message); }
         // 1.1.0 / 1.1.2: «Σήμερα / Αύριο στα σημεία σου»: το προηγούμενο βράδυ (19:00–22:59) για αύριο, ή/και το πρωί (07:00–09:59) για σήμερα.

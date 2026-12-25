@@ -66,7 +66,10 @@ object P {
     /** κωδικός σύνδεσης (από το κινητό ή γραμμένος στο ρολόι) */
     var code: String
         get() = s("code").uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
-        set(v) = setS("code", v.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), ""))
+        set(v) { val c = v.uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
+            if (c != code) setI("aq", null)    // m-watch-quiet: ούτε ο διακόπτης ησυχίας του προηγούμενου λογαριασμού
+            if (c != code) setI("ath", null)   // m-watch-bestthr: άλλος κωδικός ή αποσύνδεση → το όριο του προηγούμενου λογαριασμού δεν μένει
+            setS("code", c) }
     fun linked() = code.length >= 6
 }
 
@@ -263,6 +266,25 @@ class Track {
             val out = ArrayList<DoubleArray>(); for (m in 0 until n0) if (keep[m]) out.add(a[m]); return out
         }
     }
+}
+
+/* ---------- Μ10.22 (m-watch-quiet): ώρες ησυχίας 23:00–07:00 για τις τρεις ειδοποιήσεις παρασκηνίου (ίδιος κανόνας στο Shared.swift) ---------- */
+object Quiet {
+    /** λεπτό της μέρας (0..1439, ώρα του ρολογιού) μέσα στο 23:00–07:00 */
+    fun hours(m: Int): Boolean = m >= 1380 || m < 420
+    /** τι κρατά το ρολόι για τον διακόπτη του κινητού: 0 = ησυχία κλειστή, 1 = ανοιχτή· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    fun keep(got: Int, old: Int): Int = if (got == 0 || got == 1) got else old
+    /** σιγεί τώρα; aq 0 = ο χρήστης έκλεισε την ησυχία στο κινητό (κάθε άλλη τιμή, και το άγνωστο, = ανοιχτή)· awake = το ρολόι είναι σε έξοδο ή επιτηρεί άγκυρα·
+        best + night = η «καλύτερη ώρα» με ανοιχτό τον διακόπτη «Και τη νύχτα» */
+    fun mute(m: Int, aq: Int, awake: Boolean, best: Boolean, night: Boolean): Boolean = hours(m) && aq != 0 && !awake && !(best && night)
+}
+
+/* ---------- Ε10.6 (m-watch-bestthr): από ποιον Δείκτη δονεί το «καλύτερη ώρα σε λίγο» (ίδιος κανόνας στο Shared.swift) ---------- */
+object Best {
+    /** το όριο που διάλεξε ο χρήστης στο κινητό (50..62), αλλιώς 56 = «Καλή» */
+    fun thr(a: Int): Int = if (a >= 50 && a <= 62) a else 56
+    /** τι κρατά το ρολόι: νέο όριο 50..62 → αυτό· 0 = «το κινητό δεν έχει όριο» → 0· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    fun keep(got: Int, old: Int): Int = if (got >= 50 && got <= 62) got else if (got == 0) 0 else old
 }
 
 /* ---------- Ε10.4 / Ε10.9 (m-watch-fishask): ψάρι από το μενού χωρίς έξοδο → «Έναρξη εξόδου;» για 6″ (ίδιος κανόνας στο Core.swift) ---------- */

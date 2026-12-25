@@ -159,27 +159,38 @@ enum Bg {
         var msgs: [String] = []
         var fired = P.obj("fired") ?? [:]
         let now = nowS()
+        /* m-watch-quiet: λεπτό της μέρας (ώρα του ρολογιού) και «ξύπνιος στη θάλασσα» = έξοδος στο ρολόι ή επιτήρηση άγκυρας */
+        let qm = Day.mins(Date()), awake = Engine.shared.trip.active || Engine.shared.anchor != nil
         for (k, v) in fired where now - ((v as? NSNumber)?.intValue ?? 0) > 2 * 86400 { fired.removeValue(forKey: k) }
         if let p = await Baro.read() { Baro.store(p) }
         if P.b("pressAlert"), let d3 = Baro.d3() {
             let thr = max(1, P.d("pressThr")), d = d3.0, key = "baro" + (d < 0 ? "-" : "+")
-            if abs(d) >= thr && now - (ji(fired, key) ?? 0) > 3 * 3600 {
+            /* m-watch-quiet: στην ησυχία ούτε εμφάνιση ούτε σημάδι· η μέτρηση (Baro.store) έγινε ήδη. Εδώ ο διακόπτης του κινητού είναι ο τελευταίος γνωστός */
+            if abs(d) >= thr && now - (ji(fired, key) ?? 0) > 3 * 3600 && !Quiet.mute(qm, P.i("aq") ?? -1, awake, false, false) {
                 fired[key] = now
                 msgs.append(L.t(d < 0 ? "PressDrop" : "PressRise") + " " + (d < 0 ? "-" : "+") + L.f1(abs(d)) + " hPa / 3h")
             }
         }
-        if P.b("turnAlert") || P.b("bestAlert") {
+        /* m-watch-quiet: με ανοιχτή ΜΟΝΟ την πίεση το ρολόι δεν ρωτούσε ποτέ τον server, άρα δεν θα μάθαινε ποτέ τον διακόπτη ησυχίας του κινητού.
+           Μέσα στην ησυχία, και μόνο με κωδικό, ρωτά κι αυτό (η πίεση τον χρησιμοποιεί από τον επόμενο έλεγχο) */
+        if P.b("turnAlert") || P.b("bestAlert") || (P.b("pressAlert") && P.linked && Quiet.hours(qm)) {
             let loc = P.arr("loc")
             let lat = an(loc, 0) ?? P.d("homeLat"), lon = an(loc, 1) ?? P.d("homeLon")
             /* watch-pos-f: η θέση του παρασκηνίου κρατά ώρα και είδος (GPS / Spot / παλιό)· μετά από 30′ το GPS θεωρείται παλιό και ο server παίρνει του κινητού */
             let lt = an(loc, 2), lk = an(loc, 3), pk: String? = lk == nil ? nil : (lk == 1 ? "g" : lk == 2 ? "s" : "o")
             if var d = await Api.forecast(lat, lon, bg: true, pk: pk, pa: lt.map { max(0, Double(now) - $0) }) {
                 d["got"] = now; P.put("bgd", d); WidgetCenter.shared.reloadAllTimelines()
-                if P.b("bestAlert"), let bw = jo(d, "bw"), (ji(bw, "s") ?? 0) >= 60, let ts = ji(bw, "ts") {
+                /* m-watch-bestthr: το όριο του κινητού (ath) αντί για σταθερό 60· το τελευταίο που ήρθε μένει αποθηκευμένο */
+                let ath = Best.keep(ji(d, "ath") ?? -1, P.i("ath") ?? 0)
+                P.setI("ath", ath > 0 ? ath : nil)
+                /* m-watch-quiet: ο διακόπτης «Ησυχία τη νύχτα» του κινητού (aq)· ό,τι σιγεί δεν σημαδεύεται, ώστε μετά τις 07:00 να ξανακριθεί από την αρχή */
+                let aq = Quiet.keep(ji(d, "aq") ?? -1, P.i("aq") ?? -1)
+                P.setI("aq", aq >= 0 ? aq : nil)
+                if P.b("bestAlert"), let bw = jo(d, "bw"), (ji(bw, "s") ?? 0) >= Best.thr(ath), let ts = ji(bw, "ts") {
                     let db = ts - now, key = "best\(ts)"
-                    if db > 0 && db <= 2700 && fired[key] == nil { fired[key] = now; msgs.append(L.t("BestSoon", db / 60, js(bw, "w"), ji(bw, "s") ?? 0)) }
+                    if db > 0 && db <= 2700 && fired[key] == nil && !Quiet.mute(qm, aq, awake, true, P.b("bestNight")) { fired[key] = now; msgs.append(L.t("BestSoon", db / 60, js(bw, "w"), ji(bw, "s") ?? 0)) }
                 }
-                if P.b("turnAlert") {
+                if P.b("turnAlert") && !Quiet.mute(qm, aq, awake, false, false) {
                     for e in (ja(d, "tn") as? [JO]) ?? [] {
                         guard let ts = ji(e, "ts") else { continue }
                         let dt = ts - now, peak = js(e, "k") == "peak"

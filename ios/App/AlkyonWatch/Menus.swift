@@ -251,7 +251,9 @@ struct SettingsV: View {
                 if P.linked { ItemV(label: L.t("Unlink"), ic: "x", col: hx(0xE0583A)) { P.code = ""; P.setD("codeAt", Date().timeIntervalSince1970); e.bump() } }
             }
             Section(header: Tx(L.t("Alerts"), 11, pc(0), b: true)) {
-                tg(L.t("SetTurn"), "turnAlert"); tg(L.t("SetBest"), "bestAlert"); tg(L.t("SetPress"), "pressAlert")
+                tg(L.t("SetTurn"), "turnAlert"); tg(L.t("SetBest"), "bestAlert")
+                if P.b("bestAlert") { tg(L.t("SetBestN"), "bestNight") }   // m-watch-quiet: η καλύτερη ώρα και μέσα στην ησυχία 23–07
+                tg(L.t("SetPress"), "pressAlert")
                 NumRow(label: L.t("SetPressThr"), key: "pressThr", step: 1, minV: 1, maxV: 6, dec: 0)
             }
             Section(header: Tx(L.t("Display"), 11, pc(0), b: true)) { tg(L.t("SetNight"), "nightRed"); tg(L.t("Health"), "health") }

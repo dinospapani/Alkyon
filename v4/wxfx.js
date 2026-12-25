@@ -231,6 +231,7 @@ function crossAt(mc){ if(roMoving&&roXY){ var ll0; try{ ll0=roXY.rot?map.getCent
   function vis(e){ if(!e||e.hidden) return null; var cs=getComputedStyle(e); if(cs.display==='none'||cs.visibility==='hidden') return null; var r=e.getBoundingClientRect(); return r.width&&r.height?r:null; }
   if(document.body.classList.contains('mapclean')) ['.mcbar','.mcpanel','.mcmode','.wxtop'].forEach(function(s2){ var r=vis(document.querySelector(s2)); if(r&&r.bottom>top&&r.bottom<R.top+R.height*0.5) top=r.bottom; });
   var dk=vis(document.getElementById('ndMapDock')), nv=vis(document.querySelector('.nav')); if(dk&&dk.top<bot) bot=dk.top; else if(nv&&nv.top<bot) bot=nv.top;
+  var wc=vis(document.querySelector('.wxcard')); if(wc&&wc.bottom-70<bot) bot=wc.bottom-70; /* m-map-wxcard β: η κάτω κάρτα καιρού. Μετρά πάντα το ΜΑΖΕΜΕΝΟ ύψος της (70 px), ώστε ο σταυρός να μη μετακινείται όταν ανοίγει ή κλείνει */
   var rot=mc.classList.contains('mrot'), x=R.width/2, y=(top+bot)/2-R.top; if(rot||bot-top<120){ x=R.width/2; y=R.height/2; }
   if(crEl){ crEl.style.left=Math.round(x)+'px'; crEl.style.top=Math.round(y)+'px'; } if(roMoving) roXY={x:x,y:y,rot:rot};
   B.crossXY={x:x,y:y,rot:rot}; /* 1.14.115: η θέση του σταυρού στο πλαίσιο του χάρτη, για τον μόνιμο σταυρό (.cross) του map-view.js */

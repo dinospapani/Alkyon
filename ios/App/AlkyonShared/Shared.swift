@@ -63,10 +63,30 @@ enum P {
     }
     static var code: String {
         get { clean(ud.string(forKey: "code") ?? "") }
-        set { ud.set(clean(newValue), forKey: "code") }
+        set { let c = clean(newValue)
+              if c != clean(ud.string(forKey: "code") ?? "") { ud.removeObject(forKey: "ath") }; if c != clean(ud.string(forKey: "code") ?? "") { ud.removeObject(forKey: "aq") }   // m-watch-quiet: ούτε ο διακόπτης ησυχίας · m-watch-bestthr: άλλος κωδικός ή αποσύνδεση → το όριο του προηγούμενου λογαριασμού δεν μένει
+              ud.set(c, forKey: "code") }
     }
     static func clean(_ s: String) -> String { String(s.uppercased().unicodeScalars.filter { CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789").contains($0) }) }
     static var linked: Bool { code.count >= 6 }
+}
+
+/* Μ10.22 (m-watch-quiet): ώρες ησυχίας 23:00–07:00 για τις τρεις ειδοποιήσεις παρασκηνίου (ίδιος κανόνας στο Core.kt) */
+enum Quiet {
+    /** λεπτό της μέρας (0..1439, ώρα του ρολογιού) μέσα στο 23:00–07:00 */
+    static func hours(_ m: Int) -> Bool { m >= 1380 || m < 420 }
+    /** τι κρατά το ρολόι για τον διακόπτη του κινητού: 0 = ησυχία κλειστή, 1 = ανοιχτή· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    static func keep(_ got: Int, _ old: Int) -> Int { (got == 0 || got == 1) ? got : old }
+    /** σιγεί τώρα; aq 0 = ο χρήστης έκλεισε την ησυχία στο κινητό (κάθε άλλη τιμή, και το άγνωστο, = ανοιχτή)· awake = το ρολόι είναι σε έξοδο ή επιτηρεί άγκυρα·
+        best + night = η «καλύτερη ώρα» με ανοιχτό τον διακόπτη «Και τη νύχτα» */
+    static func mute(_ m: Int, _ aq: Int, _ awake: Bool, _ best: Bool, _ night: Bool) -> Bool { hours(m) && aq != 0 && !awake && !(best && night) }
+}
+/* Ε10.6 (m-watch-bestthr): από ποιον Δείκτη δονεί το «καλύτερη ώρα σε λίγο» (ίδιος κανόνας στο Core.kt) */
+enum Best {
+    /** το όριο που διάλεξε ο χρήστης στο κινητό (50..62), αλλιώς 56 = «Καλή» */
+    static func thr(_ a: Int) -> Int { (a >= 50 && a <= 62) ? a : 56 }
+    /** τι κρατά το ρολόι: νέο όριο 50..62 → αυτό· 0 = «το κινητό δεν έχει όριο» → 0· οτιδήποτε άλλο (δεν ήρθε, σφάλμα) → το παλιό */
+    static func keep(_ got: Int, _ old: Int) -> Int { (got >= 50 && got <= 62) ? got : (got == 0 ? 0 : old) }
 }
 
 /* ---------- βαθμός της ημέρας για complications / Smart Stack (σαν το glance του Garmin) ---------- */
