@@ -193,7 +193,8 @@ function fqRun(id,P){ var K=B.tkStock, info=[], cur=st().get('bites',id); P=P||f
   Object.keys(P.ret).forEach(function(tk){ var r=P.ret[tk], evs=r.ev||[]; if(cur&&(cur.tkLost||[]).indexOf(tk)>=0&&(evs.length?((cur.tkLostEv||{})[tk]||[]).some(function(j){ return evs.indexOf(j)>=0; }):flHas(cur,tk,r.g))){ delete P.ret[tk]; return; } /* το ψάρι δεν άλλαξε (ή γύρισε με «Αναίρεση»): καμία επιστροφή */
     if(evs.some(function(j){ return !K||!K.has(j); })){ info.push({tk:tk,wait:true}); return; } /* τα γεγονότα δεν ήρθαν ακόμη από το άλλο κινητό */
     var todo=evs.filter(function(j){ return !K.reversed(j); }), bad=false, did=false, first=!r.dn&&(!evs.length||todo.length===evs.length);
-    if(first){ if(!lostBump(tk,-1)){ info.push({tk:tk,fail:true}); return; } r=P.ret[tk]=Object.assign({},r,{dn:1}); fqPut(id,P); }
+    if(first){ var x0=tkRec(tk), l0=x0?+x0.lost||0:0; if(r.b==null){ r=P.ret[tk]=Object.assign({},r,{b:l0}); if(!fqPut(id,P)){ info.push({tk:tk,fail:true}); return; } } /* b = «Χάθηκαν» πριν από τη μείωση, γραμμένο πρώτα: διακοπή εδώ δεν το κατεβάζει δεύτερη φορά (ChatGPT P2) */
+      if(x0&&l0>=r.b&&l0>0&&!lostBump(tk,-1)){ info.push({tk:tk,fail:true}); return; } r=P.ret[tk]=Object.assign({},r,{dn:1}); fqPut(id,P); }
     todo.forEach(function(j){ if(K.undo(j,true)) did=true; else bad=true; }); if(bad){ info.push({tk:tk,fail:true}); return; }
     delete P.ret[tk]; info.push(Object.assign({tk:tk},evs.length?flBack(tk,evs):{want:0,back:0,parts:[]})); });
   fqPut(id,P); return {ok:!Object.keys(P.add).length&&!Object.keys(P.ret).length,info:info}; }
@@ -221,7 +222,7 @@ function flOld(ids){ var L=ids.filter(function(k){ return tkRec(k); }); adjLost(
 /* Σβήνει ψάρι και επιστρέφει τον εξοπλισμό του. {ok:false} = δεν σβήστηκε (τίποτα άλλο δεν άλλαξε) */
 function fishDel(b,o){ o=o||{}; if(!o.retry) o.retry=function(){ fishDel(b,o); }; var S=st(), K=B.tkStock, id=b.id, cur=S.get('bites',id); if(!cur) return {ok:true,info:[],gone:true}; fqRun(id); var P=fqAll()[id]||{add:{},ret:{}}, legacy=[], n=0, cn={}; P={add:P.add,ret:Object.assign({},P.ret)};
   (cur.tkLost||[]).forEach(function(tk){ if(flNew(cur,tk)){ n++; P.ret[tk]={ev:(P.ret[tk]&&P.ret[tk].ev||[]).concat(cur.tkLostEv[tk]),g:cur.tkLostG&&cur.tkLostG[tk]}; } else legacy.push(tk); });
-  if(n) fqPut(id,P); /* αν το κινητό αρνηθεί την ουρά, η διαγραφή προχωρά (ελευθερώνει χώρο) και η επιστροφή γίνεται αμέσως από τη μνήμη */
+  if(n&&!fqPut(id,P)){ fqRun(id); if(B.storeFail) B.storeFail('bites',{retry:o.retry}); return {ok:false,info:[]}; } /* χωρίς γραμμένη εκκρεμή δεν σβήνεται: αλλιώς ένα κλείσιμο εκείνη τη στιγμή θα έχανε την επιστροφή (ChatGPT P1) */
   if(S.remove('bites',id,{retry:o.retry})===false){ if(n) fqRun(id); return {ok:false,info:[]}; }
   var info=n||Object.keys(P.ret).length?fqRun(id,P).info:[]; info.forEach(function(z){ cn[z.tk]=flCnt(z.tk); }); if(legacy.length) info=info.concat(flOld(legacy)); return {ok:true,info:info,rec:cur,legacy:legacy,cn:cn}; }
 function flCnt(tk){ var m={}; if(B.tkStock) (B.tkStock.index()[tk]||[]).forEach(function(e){ if(e.k==='cnt') m[e.id]=e.box||'-'; }); return m; }
@@ -1775,7 +1776,7 @@ B.quickRec=function(miss,at,tms,quiet,extra){ /* quicklog: extra = {species, lat
 B.quickPest=function(kind,cutId){
   var S=st(), id=B.quickRec(false,null,null,true), r=S.get('bites',id); if(!r) return;
   var o=Object.assign({},r,kind==='stolen'?{species:T('Έφαγε το δόλωμα / έκοψε','Bait taken / cut'),latin:'',pest:'stolen'}:{species:T('Λαγοκέφαλος','Silver-cheeked toadfish'),latin:'Lagocephalus sceleratus',pest:true}), msg=[];
-  (function fin(){ var q=fishPut(o,[],cutId?[cutId]:[],{retry:fin}); if(!q) return; msg=q.lost; B.emit('store','alkyon-bites'); B.emit('trip');
+  (function fin(){ var q=fishPut(o,[],cutId?[cutId]:[],{retry:fin}); if(!q){ if(S.get('bites',id)&&!S.get('bites',id).pest){ S.remove('bites',id,{quiet:true}); if(S.recountTrip) S.recountTrip(r.trip); B.emit('store','alkyon-bites'); B.emit('trip'); } return; } /* δεν γράφτηκε ο λαγοκέφαλος: ούτε σκέτο ψάρι χωρίς είδος που θα μετρούσε στα αλιεύματα (ChatGPT P1)· το «Δοκίμασε ξανά» τον γράφει ολόκληρο */ msg=q.lost; B.emit('store','alkyon-bites'); B.emit('trip');
   B.toast('🐡 '+(kind==='stolen'?T('Καταγράφηκε: έφαγε το δόλωμα','Logged: bait taken'):T('Ο λαγοκέφαλος καταγράφηκε (δεν μετράει στα ψάρια)','Toadfish logged (not counted as a catch)'))+(msg.length?' · '+msg.join(', '):''),5000); })();
   return id; };
 /* αγκίστρια και τεχνητά που έχεις (για «έκοψε»): πρώτα όσα χρησιμοποίησες τελευταία */

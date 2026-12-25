@@ -71,7 +71,7 @@ test('κλείσιμο στη μέση της διαγραφής, μετά απ�
     const a = one(), h = a.item(), id = a.fish([h]); const L = a.ctx.localStorage, f = L.setItem, s = a.ls.set; let k = 0, dead = false;
     a.ls.set = (x, v) => { if (dead || ++k > n) { dead = true; throw new Error('dead'); } s(x, v); }; L.setItem = (x, v) => { if (dead) throw new Error('dead'); return f(x, v); };
     try { a.del(id); } catch (e) { /* κλείσιμο */ } a.ls.set = s; L.setItem = f; a.F.sweep(); a.F.sweep();
-    const has = !!a.f(id); assert.equal(a.q(h), has ? 5 : 6, 'μετά από ' + n); assert.equal(a.pend(), 0);
+    const has = !!a.f(id); assert.equal(a.q(h), has ? 5 : 6, 'μετά από ' + n); assert.equal(a.lost(h), has ? 1 : 0, 'μετρητής μετά από ' + n); assert.equal(a.pend(), 0);
   }
 });
 test('Λ6: δύο κινητά σβήνουν το ίδιο ψάρι εκτός σύνδεσης → 6, όχι 7 (και με κομμάτι που έχει μετρηθεί)', async () => {
@@ -124,6 +124,10 @@ test('βάλε, βγάλε, ξαναβάλε την ίδια απώλεια: κ�
 test('η διαγραφή δεν γράφεται → ok:false, το ψάρι και το απόθεμα μένουν, καμία εκκρεμότητα', () => {
   const a = one(), h = a.item(), id = a.fish([h]), ok = refuse(a, 'alkyon-bites'); assert.equal(a.del(id).ok, false); ok(); a.F.sweep(); assert.ok(a.f(id)); assert.equal(a.q(h), 5); assert.equal(a.lost(h), 1); assert.equal(a.pend(), 0);
 });
+test('διαγραφή με άρνηση στην ουρά: τίποτα δεν σβήνεται και τίποτα δεν χάνεται· «Δοκίμασε ξανά» → 6', () => {
+  const a = one(), h = a.item(), id = a.fish([h]), ok = refuse(a, 'alkyon-tkfish-pend'), D = a.del(id); assert.equal(D.ok, false); assert.equal(a.fails, 1); assert.ok(a.f(id)); assert.equal(a.q(h), 5); assert.equal(a.lost(h), 1);
+  ok(); a.retry(); assert.equal(a.f(id), null); assert.equal(a.q(h), 6); assert.equal(a.lost(h), 0); assert.equal(a.pend(), 0);
+});
 test('διαγραφή με «Αναίρεση» (store.delUndo): μήνυμα +1, επαναφορά −1· αν η επαναφορά δεν γραφτεί, όχι «Επαναφέρθηκε»', () => {
   const a = one(), h = a.item({ name: 'Rapala' }), id = a.fish([h]); a.store.delUndo('bites', a.f(id), 'Διαγράφηκε: Συναγρίδα.'); assert.equal(a.toasts.at(-1), 'Διαγράφηκε: Συναγρίδα.\nRapala: +1 στον Εξοπλισμό.'); assert.equal(a.q(h), 6); const undo = a.last.fn;
   const ok = refuse(a, 'alkyon-bites'), n = a.toasts.length; undo(); assert.equal(a.toasts.slice(n).includes('Επαναφέρθηκε.'), false); ok(); a.F.sweep(); assert.equal(a.q(h), 6);
@@ -161,7 +165,7 @@ test('ψάρι χωρίς απώλεια: κανένα νέο πεδίο, καν
   const a = one(), h = a.item(), id = a.fish([]); assert.deepEqual(Object.keys(a.f(id)).filter(k => /^tk/.test(k)), []); a.edit(id, []); a.del(id); assert.equal(a.recs('stock').length, 0); assert.equal(a.pend(), 0); assert.equal(a.q(h), 6);
 });
 test('όλοι οι δρόμοι διαγραφής ψαριού περνούν από την ίδια επιστροφή· η ουρά δεν συγχρονίζεται', () => {
-  const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), body = BF.slice(BF.indexOf('/* <<< m-tk-fishloss */'));
+  const R = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), body = BF.slice(BF.indexOf('/* <<< m-tk-fishloss */')).replace("S.remove('bites',id,{quiet:true})", ''); // μόνη εξαίρεση: η σκέτη εγγραφή του quickPest, πριν πάρει απώλεια
   assert.doesNotMatch(body, /adjLost\(|remove\('bites'/); for (const f of ['v4/store.js', 'v4/cards.js', 'v4/quicklog.js', 'v4/rodkey.js']) assert.match(R(f), /tkFish/, f);
   assert.doesNotMatch(R('v4/store.js').match(/var SETS=\[[^\]]*\]/)[0], /tkfish/);
 });
