@@ -11596,9 +11596,10 @@ with sync_playwright() as p:
     for _wrn,_wrt in (('watch',{'fromWatch':1,'noAlert':True}),('off',{'noAlert':True}),('on',{})):
         _wrs=dict({'active':True,'id':'wt-'+_wrn,'start':_wr_now-20*60000,'due':_wr_now+8*3600000,'tuid':'u1','hbk':'k','name':'Μαρία','email':'m@x.com','cuid':'u1','crev':1,'cAt':_wr_now},**_wrt)
         c=ctx(b,lang='el'); c.add_init_script("if(!sessionStorage.wr){sessionStorage.wr=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',%s);}"%json.dumps(json.dumps(_wrs)))
+        c.add_init_script("window.__ln=[];window.Capacitor={Plugins:{LocalNotifications:{schedule:o=>{window.__ln.push(['s',o]);return Promise.resolve();},cancel:o=>{window.__ln.push(['c',o]);return Promise.resolve();},addListener:()=>{},registerActionTypes:()=>Promise.resolve()}}};")
         c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True}))
         pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
-        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.tripSheet(); await W(900); const s=[...document.querySelectorAll('.sheet.on')].pop(), card=s&&s.querySelector('.tripcard'); if(!card) return {nocard:1};
+        r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; AK.emit&&AK.emit('trip'); await W(300); o.ln=window.__ln.filter(x=>x[0]==='s').reduce((n,x)=>n+((x[1].notifications||[]).length),0); const pad=n=>('0'+n).slice(-2), dd=new Date(AK.trip.state().due); o.dueHm=pad(dd.getHours())+':'+pad(dd.getMinutes()); o.plan=AK.tripPlanText('plan'); o.sosT=AK.tripPlanText('sos'); AK.tripSheet(); await W(900); const s=[...document.querySelectorAll('.sheet.on')].pop(), card=s&&s.querySelector('.tripcard'); if(!card) return {nocard:1};
           o.title=card.querySelector('b').textContent; o.tc=(card.querySelector('.tcline')||{}).textContent||''; o.tcb=(card.querySelector('.tcline')||{}).tagName||''; const w=card.querySelector('.tcwatch'); o.w=w?w.textContent:''; o.wc=w?getComputedStyle(w).color:''; o.wfs=w?parseFloat(getComputedStyle(w).fontSize):0;
           const pr=document.createElement('div'); pr.className='tsone'; pr.innerHTML='<div class="tsafe"><div class="tcond warn"><b>x</b></div></div>'; document.body.append(pr); o.amber=getComputedStyle(pr.querySelector('b')).color; pr.remove();
           o.ext=s.querySelectorAll('.extb').length; o.endh=(s.querySelector('.slsub')||{}).textContent||''; o.aria=(document.querySelector('.fabtrip')||{getAttribute(){return ''}}).getAttribute('aria-label')||''; o.slide=!!s.querySelector('.slideback'); o.sos=!!s.querySelector('.btn.sos'); o.all=s.textContent;
@@ -11610,14 +11611,25 @@ with sync_playwright() as p:
                   r and r.get('title')=='Χωρίς ειδοποίηση επαφής' and r['tc']=='' and 'δεν ειδοποιείται κανείς' in r['w'] and 'Πες σε κάποιον πότε γυρνάς' in r['w'] and r['wc']==r['amber'] and r['wfs']>=14 and r['ext']==0 and r['endh']=='Τέλος εξόδου.' and r['slide'] and r['sos'] and 'Επιστροφή' not in r['all'] and 'Ειδοποίηση ενεργή' not in r['all'] and not pg._errs, [r,pg._errs])
             check('m-watch-return α: το κεντρικό κουμπί δεν γράφει χρόνο που μένει· η παράταση και το φύλλο ώρας δεν κάνουν τίποτα',
                   r and r['fab']=='' and not r['late'] and r['nd'] is True and r['same'] and not r['dueq'] and 'χωρίς ώρα επιστροφής' in r['aria'] and 'μένουν' not in r['aria'], r)
+            check('m-watch-return α: έξοδος από το ρολόι: καμία τοπική υπενθύμιση «γύρισες;» στο κινητό· το πλάνο και το χειροκίνητο SOS δεν γράφουν την ώρα που δεν δηλώθηκε',
+                  r and r['ln']==0 and r['dueHm'] not in r['plan'] and r['dueHm'] not in r['sosT'] and 'Η εφαρμογή δεν θα σε ειδοποιήσει αν αργήσω' in r['plan'] and 'Ξεκίνησα στις ' in r['plan'] and 'χρειάζομαι βοήθεια' in r['sosT'] and 'είχα δηλώσει' not in r['sosT'], r)
             check('m-watch-return α: μετά από SOS σε έξοδο από το ρολόι η γραμμή επαφής γυρίζει στην κανονική (ο server ειδοποιεί την επαφή ~15′ μετά το SOS)· η ψεύτικη ώρα μένει κρυφή', r and r.get('sosCl','').startswith('✓ Ειδοποίηση ενεργή: Μαρία') and r['sosNd'] is True, r)
         elif _wrn=='off':
             check('m-watch-return α: κανονική έξοδος με κλειστή ειδοποίηση: «Χωρίς ειδοποίηση επαφής» αντί για «✓ Ειδοποίηση ενεργή»· η ώρα επιστροφής και οι παρατάσεις μένουν',
                   r and r.get('tc')=='Χωρίς ειδοποίηση επαφής' and r['tcb']=='P' and r['title'].startswith('Επιστροφή: ') and r['ext']>=2 and r['w']=='' and r['endh']=='Τέλος εξόδου.' and r['fab']!='' and r['nd'] is False and not r['same'], r)
         else:
             check('m-watch-return α: κανονική έξοδος με ειδοποίηση: όπως πριν («✓ Ειδοποίηση ενεργή: Μαρία …», ώρα επιστροφής, παρατάσεις)',
-                  r and r.get('tc','').startswith('✓ Ειδοποίηση ενεργή: Μαρία') and 'σταματά η ειδοποίηση' in r['endh'] and r['title'].startswith('Επιστροφή: ') and r['ext']>=2 and r['w']=='' and r['nd'] is False, r)
+                  r and r.get('tc','').startswith('✓ Ειδοποίηση ενεργή: Μαρία') and 'σταματά η ειδοποίηση' in r['endh'] and r['ln']>=1 and ('Επιστροφή στις '+r['dueHm']) in r['plan'] and r['title'].startswith('Επιστροφή: ') and r['ext']>=2 and r['w']=='' and r['nd'] is False, r)
         c.close()
+    # αληθινό AK.tripJoin (όχι έτοιμη κατάσταση) και αγγλικά
+    c=ctx(b,lang='en'); c.add_init_script("if(!sessionStorage.wj){sessionStorage.wj=1;localStorage.setItem('alkyon-sess',JSON.stringify({access_token:'AT',refresh_token:'RT',exp:Date.now()+9e6,uid:'u1',email:'d+test@x.com'}));localStorage.setItem('alkyon-safe',JSON.stringify({name:'Maria',email:'m@x.com',cuid:'u1',crev:1,cAt:Date.now()}));}")
+    c.route('**/*supabase.co/functions/**', lambda r: r.fulfill(json={'ok':True}))
+    pg=page(c); pg.goto(BASE+'/v4/#forecast'); pg.wait_for_timeout(3500)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}; o.j=AK.tripJoin('wt-join',Date.now()-5*60000); await W(900); const st=AK.trip.state(); o.fw=!!st.fromWatch; o.na=!!st.noAlert; o.nd=AK.tripNoDue(); document.querySelectorAll('.sheet.on .x,.sheet.on [aria-label=Close]').forEach(x=>x.click()); await W(300);
+      AK.tripSheet(); await W(900); const s=[...document.querySelectorAll('.sheet.on')].pop(), card=s&&s.querySelector('.tripcard'); if(!card) return o; o.title=card.querySelector('b').textContent; o.w=(card.querySelector('.tcwatch')||{}).textContent||''; o.ext=s.querySelectorAll('.extb').length; o.endh=(s.querySelector('.slsub')||{}).textContent||''; o.all=s.textContent; o.fab=(document.querySelector('.fabt')||{}).textContent||''; o.plan=AK.tripPlanText('plan'); return o; }""")
+    check('m-watch-return α (EN, αληθινό tripJoin): η έξοδος που μπαίνει από το ρολόι έχει fromWatch + κλειστή ειδοποίηση· “Contact alert off”, “no one is alerted”, καμία “Back by”, κανένα κουμπί παράτασης, “Ends the trip.”',
+          r and r.get('j') is True and r['fw'] and r['na'] and r['nd'] is True and r.get('title')=='Contact alert off' and 'no one is alerted' in r['w'] and r['ext']==0 and r['endh']=='Ends the trip.' and 'Back by' not in r['all'] and 'Alert on' not in r['all'] and r['fab']=='' and 'The app will not alert you if I am late' in r['plan'] and not pg._errs, [r,pg._errs])
+    c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)

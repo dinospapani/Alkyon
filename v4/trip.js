@@ -427,6 +427,7 @@ function trackPos(){ var s=load(); if(!s.active) return Promise.resolve(); lastT
 /* m-watch-return α: έξοδος που ξεκίνησε από το ρολόι δεν έχει ώρα επιστροφής που να έδωσε κάποιος (το s.due = «τώρα + 8 ώρες» μένει μόνο εσωτερικά, για το SOS). Δεν φαίνεται πουθενά, δεν «αργεί», δεν έχει παράταση ούτε υπενθυμίσεις. */
 function wNoDue(s){ return !!(s&&s.fromWatch&&s.noAlert); }
 B.tripNoDue=function(s){ return wNoDue(s||load()); };
+B.tripPlanText=function(kind){ return plan(load(),kind); }; /* για τα tests: το κείμενο του «Στείλε το πλάνο» / χειροκίνητου SOS */
 function late(s){ return s.active&&!wNoDue(s)&&Date.now()>s.due; }
 /* r-overdue Α1 (Dinos 15/12 15:16): ΤΕΛΟΣ η αυτόματη παράταση. Πριν: μετά την ώρα, όσο πατούσες την οθόνη, +30′ μόνη της (έως 3 ώρες),
    χωρίς να το μάθει η επαφή. Τώρα: 15′ πριν, ειδοποίηση στο κινητό [+30′ → ώρα][+1 ώρα → ώρα][Άνοιξε] και φύλλο στην εφαρμογή (dueSync / dueCheck). */
