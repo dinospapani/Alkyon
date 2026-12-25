@@ -60,6 +60,7 @@ function mirrorMain(){ var m=main(); if(!m||mirroring) return false; var w=ofVes
 /* Σ7: μετάβαση — σταθερό id, μία φορά ανά λογαριασμό (όσες φορές κι αν τρέξει) */
 function migrate(){ try{
   if(alive().length||dead(LID)) return null;
+  if(B.cloud&&B.cloud.wiped&&B.cloud.wiped()) return null;   /* m-signout-safe: μόλις σβήστηκαν τα δεδομένα από το κινητό· το σκάφος έρχεται από τον λογαριασμό */
   var g=legacy(); if(!g.hasBoat&&!g.hasLim) return null;
   var fp=null; try{ fp=ls.raw?ls.raw('alkyon-fprof'):localStorage.getItem('alkyon-fprof'); if(fp&&fp.charAt(0)==='"') fp=JSON.parse(fp); }catch(e){ fp=null; }
   var kind=g.hasBoat||fp==='boat'||!fp?'boat':'shore';
