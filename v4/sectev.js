@@ -28,7 +28,7 @@ var ANC={gps:1,rope:1};   /* m-sect-anchor: ποια άγκυρα (mode 'anchor'
 /* m-sect-cast: πόσα μέτρα ρίχνει ο ψαράς και, ΜΟΝΟ αν την έβαλε ο ίδιος, προς τα πού */
 /* βολή που ΔΗΛΩΣΕ ο ψαράς: m = πόσο ρίχνει συνήθως, brg = η κατεύθυνση που είχε βάλει με το χέρι στην οθόνη. Δεν είναι μέτρηση: δεν βγαίνει θέση ψαριού από αυτά */
 function sanPass(x){ if(!x||typeof x!=='object') return null; var d=numIn(x.d,0,2000,0), o; if(d==null) return null; o={d:d}; var m=numIn(x.m,0,500,0), e=numIn(x.e,0,500,0); if(m!=null&&e!=null){ o.m=m; o.e=e; } return o; }   /* πέρασμα από στόχο: απόσταση από τον στόχο στο «Έριξα» και προβλεπόμενη απόκλιση ± σφάλμα· ποτέ η θέση του στόχου */
-function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; return o; }
+function sanThr(x){ if(!x||typeof x!=='object') return null; var m=numIn(x.m,5,200,0), b=numIn(x.brg,0,360,0), o; if(m==null) return null; o={m:m}; if(b!=null) o.brg=b%360; if(b!=null&&x.src==='phone'){ o.src='phone'; if(x.chk===1||x.chk===0) o.chk=x.chk; } return o; }
 var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
 var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, IDRE=/^[a-z0-9]{1,12}-[a-z0-9]{6}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
 function IN(set,x){ return typeof x==='string'&&HAS.call(set,x); }   /* λέξη από κλειστή λίστα: ποτέ πίνακας ή αντικείμενο που «μοιάζει» με λέξη */
