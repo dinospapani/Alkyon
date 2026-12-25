@@ -30,7 +30,7 @@ function coastDist(C,p){ var best=Infinity; C.seg.forEach(function(s){ var l2=s[
 /* stand(): πού στέκεσαι. Μέσος όρος όσο στέκεσαι (ως 300 στίγματα), που ξαναρχίζει όταν ο μέσος των τελευταίων 10 s απομακρυνθεί πάνω από 15 m (περπάτησες). Ένα άλμα δεν τον αδειάζει.
    Προσομοίωση (250 σημεία, αργός θόρυβος σ 4 m, υπόθεση): η απάντηση αλλάζει 0,2 φορές στα 10′ αντί για 11,4. */
 function stand(){ var L=[]; function mean(A){ var a=0, b=0; A.forEach(function(q){ a+=q.lat; b+=q.lon; }); return A.length?{lat:a/A.length,lon:b/A.length}:null; }
-  return {push:function(f){ var e=L[L.length-1]; if(e&&f.t-e.t>120000) L=[]; L.push({lat:f.lat,lon:f.lon,t:f.t}); if(L.length>300) L.shift(); var R=L.filter(function(q){ return f.t-q.t<=10000; }), m=mean(L), r=mean(R); if(R.length>=3&&G.dist(m.lat,m.lon,r.lat,r.lon)>15) L=R; },get:function(){ return mean(L); },n:function(){ return L.length; }}; }
+  return {push:function(f){ var e=L[L.length-1]; if(e&&f.t-e.t>15000) L=[]; L.push({lat:f.lat,lon:f.lon,t:f.t}); if(L.length>300) L.shift(); var R=L.filter(function(q){ return f.t-q.t<=10000; }), m=mean(L), r=mean(R); if(R.length>=3&&G.dist(m.lat,m.lon,r.lat,r.lon)>15) L=R; },get:function(){ return mean(L); },n:function(){ return L.length; }}; }
 /* ---------- πού στέκεσαι ----------
    o.pier: ο ψαράς είπε «είμαι σε προβλήτα», άρα το νερό γύρω δεν σημαίνει σκάφος.
    st: shore (on = πάνω στη στεριά) | pier (ο χάρτης σε έχει σε νερό, αλλά κοντά σε ακτή: μόλος, βράχος ή σφάλμα GPS) | afloat (νερό παντού γύρω) | away (καμία ακτή ως 600 m) |
