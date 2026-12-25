@@ -166,7 +166,8 @@ export function buildEmergency() {
     e.call = ['112'].concat(e.call.filter(x => x !== '112')); e.v = true; e.src = [O.eu112.src].concat(e.src); }
   for (const [iso, o] of Object.entries(O.c)) { const e = c[iso] || (c[iso] = { call: [], v: false, src: [] });
     /* m-emg-b1 (Μ1.46): only:true = η χώρα γράφεται ΜΟΝΟ από την επίσημη πηγή· οι αριθμοί του ανεπίσημου καταλόγου φεύγουν, αλλιώς θα έπαιρναν κι αυτοί το v:true της χώρας */
-    if (o.only) { e.call = []; e.src = []; for (const k of ['police', 'amb', 'fire', 'sea']) delete e[k]; }
+    if (o.only) { if (!o.src || !o.call || O.eu112.iso.includes(iso)) throw new Error('emergency ' + iso + ': το only θέλει δικά του call και src και δεν μπαίνει σε χώρα του eu112');
+      e.call = []; e.src = []; for (const k of ['police', 'amb', 'fire', 'sea']) delete e[k]; }
     if (o.call) e.call = o.call.concat(e.call.filter(x => !o.call.includes(x)));
     for (const k of ['police', 'amb', 'fire', 'note', 'subs', 'checked']) if (o[k] !== undefined) e[k] = o[k];
     if (o.v !== undefined) e.v = o.v; if (o.src) e.src = o.src.concat(e.src);

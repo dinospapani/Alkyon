@@ -19,4 +19,5 @@ test('χώρα με v:true δεν κρατά αριθμούς από τον αν
   for(const [iso,o] of Object.entries(O.c)) if(o.only){ assert.ok(!E[iso].src.some(x=>/wikipedia/.test(x.u)),iso); assert.equal(E[iso].checked,'2026-12-24',iso); }
   /* όσα ΔΕΝ μπήκαν (ΑΝΑΜΟΝΗ / θέλουν τη λέξη του Dinos) μένουν «χωρίς επαλήθευση» */
   assert.equal(E.lb.v,false); assert.equal(E.eg.v,false); assert.equal(E.me.sea[0].v,false);
-  const ver=Object.entries(E).filter(([k,e])=>e.v).map(([k])=>k).sort(); assert.equal(ver.length,27+2+ver.filter(k=>!O.eu112.iso.includes(k)&&!['tr','il'].includes(k)).length); assert.ok(ver.includes('tr')&&ver.includes('il')); });
+  const ver=Object.entries(E).filter(([k,e])=>e.v).map(([k])=>k).sort();
+  assert.deepEqual(ver,['at','be','bg','cy','cz','de','dk','ee','es','fi','fr','gr','hr','hu','ie','il','it','jp','kr','lt','lu','lv','mt','nl','pl','pt','ro','se','si','sk','tr']); assert.equal(Object.keys(E).length,240); });
