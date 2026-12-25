@@ -236,7 +236,7 @@ B.start=start;
     if(navigator.onLine===false||!window.ALKYON_VERSION||document.body.classList.contains('ontrip')) return Promise.resolve();
     err=false; prog=false; via=false; var g=++gen, p=nat()?checkNative(g):checkWeb(g), q, done=function(){ if(inflight===q){ inflight=null; manual=false; } };
     /* όριο 15″ ΜΕΣΑ στον έλεγχο: αίτημα που δεν απαντά ποτέ δεν κρατά το inflight για πάντα (αλλιώς δεν θα ξανάτρεχε κανένας έλεγχος ως την επανεκκίνηση)· η αργή απάντηση αγνοείται (gen) */
-    var to=new Promise(function(res){ setTimeout(function(){ if(g===gen&&inflight===q){ gen++; err=true; } res(); },15000); });
+    var to=new Promise(function(res){ setTimeout(function(){ if(g===gen&&inflight===q){ if(manual) gen++; err=true; } res(); },15000); }); /* ο ΑΥΤΟΜΑΤΟΣ έλεγχος μένει όπως ήταν: η αργή απάντησή του (αργό δίκτυο στη θάλασσα) βγάζει ακόμα μπάρα· ο επόμενος έλεγχος κάνει ++gen, άρα δεν τρέχουν ποτέ δύο μαζί */
     q=Promise.race([Promise.resolve(p),to]).then(done,done); inflight=q; return q; }
   function checkWeb(g){
     return fetch('../version.js?_='+Date.now(),{cache:'no-store'}).then(function(r){ if(g!==gen) return ''; if(!r.ok) err=true; /* ο service worker, όταν το δίκτυο αποτύχει, δίνει το ΑΠΟΘΗΚΕΥΜΕΝΟ version.js με 200: η κεφαλίδα Date του είναι παλιά → δεν είναι απάντηση του server */

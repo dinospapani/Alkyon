@@ -32,7 +32,7 @@ test('Β: παλιά πρόγνωση και νύχτα στο χρώμα της
 
 test('Γ: έξοδος που ξεκινά όσο περιμένει η απάντηση → καμία μπάρα· δύο έλεγχοι μαζί δεν μπερδεύουν το αποτέλεσμα· χωρίς απάντηση σε 15″ → «fail»', async()=>{ const src=R('v4/shell.js');
   assert.match(src,/function showStore\(v,url,notes,forced,play\)\{ if\(bar\|\|document\.body\.classList\.contains\('ontrip'\)\) return;/); assert.match(src,/function show\(v\)\{ if\(bar\|\|\(dis===v&&!manual\)\|\|document\.body\.classList\.contains\('ontrip'\)\) return;/);
-  assert.match(src,/function check\(\)\{ if\(inflight\) return inflight;/); assert.match(src,/if\(g===gen&&inflight===q\)\{ gen\+\+; err=true; \} res\(\); \},15000\)/); assert.match(src,/if\(!forced&&!manual\)\{ try\{/); assert.ok(!/B\.ls\.set\(NK,null\)/.test(src));
+  assert.match(src,/function check\(\)\{ if\(inflight\) return inflight;/); assert.match(src,/if\(g===gen&&inflight===q\)\{ if\(manual\) gen\+\+; err=true; \} res\(\); \},15000\)/); assert.match(src,/if\(!forced&&!manual\)\{ try\{/); assert.ok(!/B\.ls\.set\(NK,null\)/.test(src));
   const L=load({srv:'1.14.379'}); const [a,b]=await Promise.all([L.AK.updCheck(),L.AK.updCheck()]); assert.equal(a,'bar'); assert.equal(b,'bar'); assert.equal(L.bars.length,1); });
 
 test('Γ web: ο service worker δίνει το αποθηκευμένο version.js όταν δεν υπάρχει δίκτυο (200, παλιά κεφαλίδα Date ή καμία) → «fail», όχι «latest»', async()=>{
@@ -63,3 +63,6 @@ test('Γ: «Google Play» στο κείμενο μόνο όταν απάντησ
   const p=R('v4/profile-view.js'); assert.match(p,/if\(li&&li\.isConnected\) B\.closeSheet\(\);/); assert.match(p,/Καμία νεότερη στο Google Play · /); assert.match(p,/Πάτα «Ενημέρωση» κάτω\./); });
 test('Γ: ο χειροκίνητος έλεγχος περιμένει τον αυτόματο που ήδη τρέχει και μετά κάνει δικό του αίτημα', async()=>{
   const calls=[], o={hang:true,calls,srv:'1.14.378'}, L=load(o); L.iv[0](); await tick(); assert.equal(calls.length,1); const p=L.AK.updCheck(); await tick(); assert.equal(calls.length,1); o.hang=false; o.release(); assert.equal(await p,'latest'); assert.equal(calls.length,2); });
+test('Γ: ο ΑΥΤΟΜΑΤΟΣ έλεγχος με απάντηση πάνω από 15″ βγάζει ακόμα τη μπάρα (όπως πριν)· μετά το όριο ο επόμενος έλεγχος τρέχει', async()=>{
+  const calls=[], o={hang:true,calls,srv:'1.14.379'}, L=load(o); L.iv[0](); await tick(); L.tm.find(x=>x[1]===15000)[0](); await tick(); o.release(); await tick(); await tick(); assert.equal(L.bars.length,1);
+  const o2={hang:true,calls:[],srv:'1.14.378'}, L2=load(o2); L2.iv[0](); await tick(); L2.tm.find(x=>x[1]===15000)[0](); await tick(); o2.hang=false; assert.equal(await L2.AK.updCheck(),'latest'); assert.equal(o2.calls.length,2); });
