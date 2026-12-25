@@ -17,9 +17,9 @@ test('καθολικό: το all δίνει όλα τα id ή null, κανένα
 test('απώλεια: σειρά εκκρεμής → γεγονότα → «Χάθηκαν» → έξοδος → σβήσιμο εκκρεμούς· εκτός συγχρονισμού', () => {
   const f = BF.slice(BF.indexOf('function lossDo('), BF.indexOf('function lossUndo('));
   const i = s => { const k = f.indexOf(s); assert.ok(k >= 0, s); return k; };
-  assert.ok(i('lpSet({lid:lid,trip:o.trip||null,ev:{},lost:{}});') < i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})"));
-  assert.ok(i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})") < i('lostBump(z.id,lostD[z.id]);'));
-  assert.ok(i('lostBump(z.id,lostD[z.id]);') < i('ok=!!B.trip.loss.add(e);'));
+  assert.ok(i("if(!lpSet({lid:lid,trip:o.trip||null,ev:{},lost:lostD,base:base})) return {err:'fail'};") < i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})"));
+  assert.ok(i("K.adj(it,-amt,{why:'lost',all:true,lid:lid})") < i('if(!lostBump(items[i].id,lostD[items[i].id])){ lossRoll(e.ev,lostD,base); lpSet(null); return {err:\'fail\'}; }'));
+  assert.ok(i('if(!lostBump(items[i].id,lostD[items[i].id])){') < i('ok=!!B.trip.loss.add(e);'));
   assert.ok(i('ok=!!B.trip.loss.add(e);') < f.lastIndexOf('lpSet(null);'));
   assert.match(f, /if\(have!=null&&have>0&&x\.n>have\) return \{err:'changed',id:x\.id,want:x\.n,have:have\};/, 'όχι σιωπηλό κόψιμο');
   assert.doesNotMatch(ST.match(/var SETS=\[[^\]]*\]/)[0], /alkyon-tkloss-pend/, 'η εκκρεμής δεν συγχρονίζεται');
@@ -28,7 +28,8 @@ test('απώλεια: σειρά εκκρεμής → γεγονότα → «Χ�
 
 test('✕ / Αναίρεση με lid· γεγονός που λείπει → τίποτα· παλιές εγγραφές: μόνο η συγκεκριμένη', () => {
   assert.match(BF, /if\(miss\) return \{err:'sync'\};/);
-  assert.match(BF, /evs\.forEach\(function\(j\)\{ if\(K&&!K\.reversed\(j\)\)\{ K\.undo\(j\); did=true; \} \}\);/, 'γεγονός που αναιρέθηκε ήδη (άλλο κινητό) δεν ξαναεπιστρέφει');
+  assert.match(BF, /evs\.forEach\(function\(j\)\{ if\(K&&!K\.reversed\(j\)\)\{ if\(K\.undo\(j\)\) did=true; else okk=false; \} \}\); if\(!okk\)\{ bad=true; return; \}/, 'γεγονός που αναιρέθηκε ήδη (άλλο κινητό) δεν ξαναεπιστρέφει');
+  assert.match(BF, /if\(bad\) return \{err:'fail'\};/, 'επιστροφή που δεν γράφτηκε: η απώλεια μένει'); assert.match(BF, /if\(!gone\) return \{err:'fail'\};/);
   assert.match(BF, /else lossAdj\(e\.tk\|\|\[\],1,e\.m\);/, 'παλιές χωρίς lid: ο σημερινός δρόμος');
   assert.match(TR, /s\.tkLoss=s\.tkLoss\.filter\(function\(e\)\{ return typeof t==='string'\?e\.lid!==t:e\.t!==t; \}\); if\(s\.tkLoss\.length===n0\) return false;/);
   assert.match(LV, /var u=B\.tkLoss\.undo\(e\.lid\|\|e,t\.id\); if\(u\.err==='sync'\)/);
