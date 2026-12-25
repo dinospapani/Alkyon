@@ -52,7 +52,9 @@ POINTS_SOURCE = 'Cyprus: Alkyon vf-collect points. Greece: IEM station catalog G
 FAR_DEG = 0.25                             # κελί πιο μακριά από το σημείο = λάθος σημείο ή αντιμετάθεση. Το vf-collect έχει 0,6·
                                            # εδώ πιο σφιχτό, γιατί Πάρος–Σύρος απέχουν 0,41°. Ζωντανός έλεγχος 25/12: κελιά ως 0,10° μακριά.
 CREDIT_FC = 'Weather data by Open-Meteo.com (CC BY 4.0, https://open-meteo.com/). Models: ECMWF IFS, DWD ICON-EU / ICON, NOAA NCEP GFS.'
-CREDIT_METAR = 'METAR archive: Iowa Environmental Mesonet, Iowa State University (https://mesonet.agron.iastate.edu/).'
+CREDIT_METAR = ('METAR archive: Iowa Environmental Mesonet, Iowa State University (https://mesonet.agron.iastate.edu/). '
+                'Terms: https://mesonet.agron.iastate.edu/disclaimer.php (public domain, attribution appreciated; checked 2026-12-25). '
+                'Original reports: national meteorological services / airports.')
 METAR_URL = 'https://mesonet.agron.iastate.edu/cgi-bin/request/asos.py'
 METAR_PAUSE_S = 4.0                        # Βήμα 0: τα γρήγορα διαδοχικά αιτήματα γυρίζουν κενά
 PAUSE_S = 0.25
@@ -183,7 +185,10 @@ def parse_fc(body, model, run):
     if not isinstance(data, list) or len(data) != len(POINTS):
         raise Retry('άλλο πλήθος σημείων από όσα ζητήθηκαν')
     pts, n0, want0 = {}, None, run_iso(run)
-    for (code, _lat, _lon), d in zip(POINTS, data):
+    for i_pt, ((code, _lat, _lon), d) in enumerate(zip(POINTS, data)):
+        # Το API γράφει location_id = θέση στο αίτημα (λείπει στο πρώτο· ζωντανός έλεγχος 25/12/2026). Όπου υπάρχει, πρέπει να ταιριάζει.
+        if (d or {}).get('location_id', i_pt) != i_pt:
+            raise Retry('άλλο location_id από τη σειρά που ζητήθηκε')
         h, u = (d or {}).get('hourly'), (d or {}).get('hourly_units') or {}
         t = (h or {}).get('time')
         if not isinstance(t, list) or not t or t[0] != want0:
@@ -311,6 +316,12 @@ def metar_params(icao, month, end):
             ('latlon', 'yes'), ('elev', 'yes'), ('missing', 'M'), ('trace', 'T'), ('direct', 'no'), ('report_type', '3'), ('report_type', '4')]
 
 
+def metar_days(text, month, end):
+    """Μέρες (UTC) του μήνα χωρίς καμία γραμμή METAR: τα κενά μέσα στον μήνα φαίνονται στον κατάλογο."""
+    got = {r.split(',')[1][:10] for r in text.splitlines()[1:] if r.count(',') > 1}
+    return [d.isoformat() for d in month_days(month, end) if d.isoformat() not in got]
+
+
 def parse_metar(text, icao, month, end, edges=True):
     """CSV του αρχείου → (πλήθος γραμμών, lat, lon). Κενό ή άλλη μορφή → Retry."""
     rows = [x for x in text.splitlines() if x.strip()]
@@ -320,8 +331,8 @@ def parse_metar(text, icao, month, end, edges=True):
     if 'lat' not in head or 'lon' not in head or 'sknt' not in head:
         raise Retry('άλλες στήλες METAR')
     for r in rows[1:]:
-        if r.split(',', 1)[0] != icao:
-            raise Retry('γραμμή METAR άλλου σταθμού')
+        if r.count(',') < 6 or r.split(',', 1)[0] != icao:
+            raise Retry('χαλασμένη γραμμή METAR ή άλλου σταθμού')
     c = rows[1].split(',')
     days = month_days(month, end)
     first, last = rows[1].split(',')[1][:10], rows[-1].split(',')[1][:10]
@@ -485,7 +496,7 @@ README = """# vf-retro-data · παλιές προγνώσεις ανέμου κ
 - Πέρα από το ωριαίο εύρος κάθε μοντέλου οι ωριαίες τιμές είναι παρεμβολή του παρόχου και δεν σημαίνονται.
 - Μισός μήνας έχει όνομα «.toΗΗ»· αν αργότερα γραφτεί και ο πλήρης, οι ίδιες εκδόσεις υπάρχουν δύο φορές: κρατιέται μία ανά έκδοση.
 - Αρχείο `verify/*.diff*` σταματά κάθε νέα εγγραφή. Λύνεται μόνο με το χέρι, με γραπτή απόφαση (νέο αρχείο `verify/*.resolved.md`
-  και μετονομασία του diff με κανονικό commit)· τίποτα δεν σβήνεται.
+  και μετονομασία του diff σε όνομα ΧΩΡΙΣ «.diff.», με κανονικό commit)· τίποτα δεν σβήνεται.
 
 Πηγές:
 - %s
@@ -570,20 +581,24 @@ def main(argv=None, net=None):
                     if stop:
                         break
                     rel = 'manifest/metar/%s/%s.json' % (icao, st)
-                    if have(a.data, rel) or (a.metar == 'catalog' and have(a.data, 'manifest/metar-catalog/%s/%s.json' % (icao, st))):
+                    try:
+                        skip = stored_ok(a.data, rel)
+                    except Fatal as e:
+                        stop = e; S.append('| METAR %s | %s | %s |' % (icao, st, public_err(e, 'έλεγχος'))); break
+                    if skip or (a.metar == 'catalog' and have(a.data, 'manifest/metar-catalog/%s/%s.json' % (icao, st))):
                         continue
                     try:
                         text, (n, mla, mlo, v0, v1, eok) = net.metar(icao, month, end)
-                        blob = gz_bytes(text.encode('utf-8'))
+                        blob, nodays = gz_bytes(text.encode('utf-8')), metar_days(text, month, end)
                         if a.metar == 'data':
                             put(a.out, 'metar/%s/%s.csv.gz' % (icao, st), blob)
                         else:
                             rel = 'manifest/metar-catalog/%s/%s.json' % (icao, st)
                         put(a.out, rel, {'schema': SCHEMA, 'kind': 'metar' if a.metar == 'data' else 'metar-catalog', 'stored': a.metar == 'data', 'icao': icao, 'month': month, 'stem': st, 'source': CREDIT_METAR, 'endpoint': METAR_URL,
-                                         'params': metar_params(icao, month, end), 'rows': n, 'first_valid': v0, 'last_valid': v1, 'edges_ok': eok, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
+                                         'params': metar_params(icao, month, end), 'rows': n, 'first_valid': v0, 'last_valid': v1, 'edges_ok': eok, 'days_without_obs': nodays, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
                                          'file': 'metar/%s/%s.csv.gz' % (icao, st), 'bytes': len(blob), 'sha256': hashlib.sha256(blob).hexdigest(), 'tool_commit': sha,
                                          'written_utc': dt.datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')})
-                        wrote += 1; S.append('| METAR %s | %s | %d γραμμές, %.1f km από το σημείο μας |' % (icao, st, n, km(la, lo, mla, mlo)))
+                        wrote += 1; S.append('| METAR %s | %s | %d γραμμές, %.1f km από το σημείο μας, μέρες χωρίς μέτρηση %d%s |' % (icao, st, n, km(la, lo, mla, mlo), len(nodays), '' if eok else ' ⚠ λείπει άκρο του μήνα'))
                     except (Retry, NoData, Fatal) as e:
                         fail += 1; S.append('| METAR %s | %s | ΔΕΝ γράφτηκε (%s) |' % (icao, st, public_err(e, 'λήψη')))
                     net.sleep(METAR_PAUSE_S)
@@ -599,8 +614,11 @@ def main(argv=None, net=None):
         else:
             rep, diff_lines = {'schema': SCHEMA, 'kind': 'verify', 'utc': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'months': months, 'models': {}}, []
             S += ['', '| Μοντέλο | Ελέγχθηκαν | Ίδιες | Διαφέρουν | Δεν απάντησε τώρα (παροδικό) |', '|---|---|---|---|---|']
+            stop = None
             for model in MODELS:
                 stored = []
+                if stop:
+                    break
                 for month in months:
                     p = os.path.join(a.data, 'manifest/%s/%s.json' % (model, stem(month, end)))
                     if os.path.isfile(p):
@@ -623,15 +641,23 @@ def main(argv=None, net=None):
                             diff.append({'run': x['run'], 'was': x.get('sha16'), 'now': 'nodata'}); diff_lines.append({'run': x['run'], 'model': model, 'now': 'nodata'})
                     except Retry:
                         gone.append(x['run'])
+                    except Fatal as e:          # ό,τι διαφορά βρέθηκε ως εδώ ΓΡΑΦΕΤΑΙ (αλλιώς το ΣΤΟΠ δεν θα ίσχυε)
+                        stop = e; S.append('| %s | η εκτέλεση σταμάτησε εδώ (%s) | | | |' % (model, public_err(e, 'λήψη'))); break
                     net.sleep(PAUSE_S)
                 rep['models'][model] = {'checked': len(same) + len(diff) + len(gone), 'same': len(same), 'diff': diff, 'gone': gone}
                 S.append('| %s | %d | %d | %d | %d |' % (model, len(same) + len(diff) + len(gone), len(same), len(diff), len(gone)))
+            rep['complete'] = not stop and not any(v['gone'] for v in rep['models'].values())
+            if stop and not any(v['checked'] for v in rep['models'].values()):
+                raise stop
             if not any(v['checked'] for v in rep['models'].values()):
                 raise RetroErr('δεν βρέθηκε τίποτα αποθηκευμένο για αυτούς τους μήνες')
             tag = now.strftime('%Y%m%dT%H%M')
             put(a.out, 'verify/%s.json' % tag, rep)
-            if diff_lines:
+            if diff_lines or not rep['complete']:
                 put(a.out, 'partial', b'1')
+            if not rep['complete']:
+                S += ['', '**ΜΕΡΙΚΟΣ επανέλεγχος:** δεν απάντησαν όλες οι εκδόσεις. Δεν μετρά ως καθαρός· τρέξε τον ξανά.']
+            if diff_lines:
                 put(a.out, 'verify/%s.diff.jsonl.gz' % tag, gz_bytes(''.join(canon(x) + '\n' for x in diff_lines).encode('utf-8')))
                 S += ['', '**ΣΤΟΠ: το δεύτερο κατέβασμα διαφέρει από το πρώτο.** Οι νέες τιμές κρατήθηκαν χωριστά· το πρώτο αρχείο δεν άλλαξε.']
     except RetroErr as e:

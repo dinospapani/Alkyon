@@ -321,3 +321,34 @@ b,m=W.build_month('ecmwf_ifs','2026-05',END,res,'abc',R('2026-12-25T08:00'))
 print(json.dumps([run([[9,12],[9,12]]), run([[9,12],[2,15,30]]), run([[2,30]]), m['model_changes'][0]['from_run']]))`);
   assert.deepEqual(r, [[2, false, 2], [3, true, 2], [2, true, 1], '2026-05-12T06:00']);
 });
+
+test('verify που κόβεται ή δεν παίρνει απάντηση: οι διαφορές που βρέθηκαν γράφονται (το ΣΤΟΠ ισχύει) και η εκτέλεση δεν φαίνεται καθαρή', () => {
+  const r = py(`os.environ['OM_KEY']=KEY; d=tempfile.mkdtemp(); o=os.path.join(d,'o'); W.main(['--mode','write','--months','2026-04','--out',o], net=net())
+def go(name, op):
+    v=os.path.join(d,name); rc=W.main(['--mode','verify','--months','2026-04','--out',v,'--data',o], net=W.Net(KEY, sleep=lambda s: None, opener=op))
+    j=[f for f in os.listdir(os.path.join(v,'verify')) if f.endswith('.json')][0]; rep=json.load(open(os.path.join(v,'verify',j)))
+    return [rc, os.path.isfile(os.path.join(v,'partial')), rep['complete'], any('.diff.' in f for f in os.listdir(os.path.join(v,'verify')))]
+base,_=fake(drift={'2026-04-02T00:00'}); n=[0]
+def cut(url):
+    n[0]+=1
+    if n[0]>5: raise http(403)
+    return base(url)
+def dead(url): raise http(503)
+clean,_=fake()
+print(json.dumps([go('cut',cut), go('dead',dead), go('clean',clean)]))`);
+  assert.deepEqual(r, [[0, true, false, true], [0, true, false, false], [0, false, true, false]]);
+});
+
+test('METAR: κενά μέσα στον μήνα και χαμένο αρχείο φαίνονται· location_id σε λάθος θέση απορρίπτεται', () => {
+  const r = py(`os.environ['OM_KEY']=KEY; d=tempfile.mkdtemp(); o=os.path.join(d,'o'); W.main(['--mode','write','--months','2026-04','--metar','data','--out',o], net=net())
+m=json.load(open(os.path.join(o,'manifest/metar/LCLK/2026-04.json'))); os.remove(os.path.join(o,'metar/LCLK/2026-04.csv.gz'))
+o2=os.path.join(d,'o2'); rc=W.main(['--mode','write','--months','2026-04','--metar','data','--out',o2,'--data',o], net=net())
+run=R('2026-04-10T12:00'); b=json.loads(body('gfs_global',run))
+for i,x in enumerate(b):
+    if i: x['location_id']=i
+ok=W.parse_fc(json.dumps(b),'gfs_global',run)['n']; b[1]['location_id'],b[2]['location_id']=2,1
+try: W.parse_fc(json.dumps(b),'gfs_global',run); bad='ok'
+except W.Retry: bad='retry'
+print(json.dumps([len(m['days_without_obs']), m['days_without_obs'][0], 'disclaimer' in m['source'], rc, 'ΣΤΟΠ' in open(os.path.join(o2,'summary.md')).read(), ok, bad]))`);
+  assert.deepEqual(r, [26, '2026-04-03', true, 1, true, 5, 'retry']);
+});
