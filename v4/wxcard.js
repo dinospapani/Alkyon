@@ -115,7 +115,7 @@ function build(){
   var hd=mk('div','wchd'); hdL=mk('span','wchl'); infoB=mk('button','wcinfo','ⓘ'); infoB.type='button'; infoB.setAttribute('aria-label',T('Τι δείχνει η κάρτα και από πού είναι τα δεδομένα','What the card shows and where the data comes from'));
   infoB.addEventListener('click',function(){ try{ Wt().info(); }catch(e){} }); staleEl=mk('span','wcstale'); staleEl.hidden=true; hd.append(hdL,staleEl,infoB); /* m-map-wxcard-c Β3: τα όρια είναι κάτω από κάθε αριθμό */
   ver=mk('button','wcver'); ver.type='button'; ver.addEventListener('click',function(){ try{ Wt().limSheet(); }catch(e){} });
-  nums=mk('div','wcnums'); hxEl=mk('div','wchx'); hxEl.hidden=true; hxEl.innerHTML='<i class="wchxs" aria-hidden="true"></i>'; hxEl.append(mk('span','',T('Ριγέ στον χάρτη: τα μοντέλα διαφωνούν εδώ για το κύμα','Hatched on the map: the models disagree on the waves here')));
+  nums=mk('div','wcnums'); hxEl=mk('div','wchx'); hxEl.hidden=true; hxEl.innerHTML='<i class="wchxs" aria-hidden="true"></i>'; hxEl.append(mk('span','',T('Ριγέ στον χάρτη: αβέβαιο κύμα','Hatched on the map: uncertain waves')));
   zone=mk('div','wczone'); zone.tabIndex=0; zone.setAttribute('role','slider'); zone.setAttribute('aria-label',T('Ώρα πρόγνωσης στον χάρτη','Forecast hour on the map')); zone.setAttribute('aria-valuemin','0');
   cv=mk('canvas','wccv'); cv.setAttribute('aria-hidden','true'); zone.append(cv,mk('i','wcptr'));
   scaleEl=mk('div','wcscale'); scaleEl.setAttribute('data-l',T('Χρώμα χάρτη','Map colour'));
@@ -196,7 +196,7 @@ function paintOpen(W,s,c,i,now){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catch(e
   if(has&&!past&&q.lv>0&&q.k!=='storm'&&q.k!=='sday'&&SDAY[dayStart(ms)]&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+BOLT+' '+T('καταιγίδα αυτή τη μέρα','thunderstorm on this day')};
   if(has&&!past&&q.lv<0&&v.cls==='na'&&!isStale(W)&&waiting(s)) v={cls:'na',txt:T('Φορτώνει την πρόγνωση…','Loading the forecast…')};
   /* m-map-labels7: «✕» από άνεμο / κύμα ενώ λείπει ο κωδικός καιρού: δεν σημαίνει «χωρίς καταιγίδα» */
-  if(has&&!past&&q.lv===2&&q.k!=='storm'&&s.code&&s.code[i]==null&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+BOLT+' '+(waiting(s)?T('φορτώνει…','loading…'):T('χωρίς στοιχεία για καταιγίδα','no thunderstorm data'))};
+  if(has&&!past&&q.lv===2&&q.k!=='storm'&&s.code&&s.code[i]==null&&v.txt.indexOf(BOLT)<0) v={cls:v.cls,txt:v.txt+' · '+T('Καταιγίδα: ','Thunderstorm: ')+(waiting(s)?T('φορτώνει…','loading…'):T('άγνωστο','unknown'))};
   if(has&&!past&&s.land) v={cls:'na',txt:T('Στεριά · βάλε τον σταυρό στη θάλασσα','Land · put the crosshair on the sea')}; else
   /* m-map-wxcard-d: το κύμα φορτώνει ακόμη → «Φορτώνει…», ποτέ «✓»· το «✕» φαίνεται αμέσως ως προσωρινό */
   if(has&&!past&&s.wst==='load') v=q.lv<2?{cls:'na',txt:T('Φορτώνει το κύμα…','Loading waves…')}:{cls:v.cls,txt:v.txt+T(' · προσωρινό, φορτώνει ακόμη',' · provisional, still loading')};
@@ -215,7 +215,7 @@ function paintOpen(W,s,c,i,now){ var U=B.wxUnc, x=null; try{ x=W.ext(); }catch(e
     if(q.k!=='steep'&&x&&x.kind==='rain'&&x.v&&x.v.p!=null) parts.push(cell(T('Βροχή','Rain'),num(x.v.p,1),'mm',''));
     else if(cur&&cur.kn!=null) parts.push(cell(T('Ρεύμα','Current'),num(cur.kn,1),'kn','',B.arrowSvg&&cur.dir!=null?'<em class="wca" aria-hidden="true">'+B.arrowSvg(((cur.dir%360)+360)%360,'currentColor',18)+'</em>':''));
     else parts.push(s.tp[i]>=1&&!s.land?cell(T('Περίοδος','Period'),String(Math.round(s.tp[i])),'s',q.k==='steep'?'warn':''):cell(T('Περίοδος','Period'),'–','')); }
-  var hx=has&&!past&&!s.land&&s.wst!=='load'&&hatched(); if(hxEl.hidden===hx){ hxEl.hidden=!hx; fitKey=''; }
+  var hp=false; try{ hp=!!W.playing(); }catch(e){} /* όσο παίζει το ▶ η γραμμή μένει όπως ήταν: η κάρτα δεν αλλάζει ύψος */ var hx=hp?!hxEl.hidden:has&&!past&&!s.land&&s.wst!=='load'&&hatched(); if(hxEl.hidden===hx){ hxEl.hidden=!hx; fitKey=''; }
   var key=[badge,upd,stale?1:0,v.cls,v.txt,parts.join('')].join('§');
   if(key!==openKey){ openKey=key; hdL.textContent=badge; hdL.className='wchl'+(past?' past':isNow?' now':''); staleEl.hidden=!stale; if(stale) staleEl.innerHTML='⚠ '+T('παλιά','old')+(upd?' · <span>'+T('ενημ. ','updated ')+'</span>'+esc(upd):'');
     winL._k='o'; ver.className='wcver '+v.cls; ver.textContent=v.txt;

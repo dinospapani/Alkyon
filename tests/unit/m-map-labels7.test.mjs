@@ -33,3 +33,9 @@ test('«…» μόνο όσο τρέχει αίτημα (ως 20″)· αποτ�
 test('ετικέτες: ονόματα σε εσωτερικό div, καμβάς με τη γωνία του χάρτη, ένα κοινό «alkyon-rotend»', () => {
   assert.match(R('v4/dlsnames.js'), /<div class="dlsr"><i><\/i><span>/); assert.match(R('v4/map.css'), /\.dlsn>\.dlsr\{[^}]*transform-origin:5px 50%/);
   for (const f of ['seastate.js', 'v4/wxfx.js', 'v4/dlsnames.js']) assert.match(R(f), /addEventListener\('alkyon-rotend'/, f); assert.match(R('orient.js'), /new Event\('alkyon-rotend'\)/); });
+test('«alkyon-rotend»: μία φορά όταν σταματήσει· σε συνεχή περιστροφή ως μία ανά 5″ και ≥ 8°· ποτέ με σβηστή οθόνη ή εκτός Χάρτη', () => {
+  const O = R('orient.js'), F = O.slice(O.indexOf('var reT=0'), O.indexOf("document.addEventListener('visibilitychange'")); let now = 1000, tm = null, n = 0, on = true;
+  const ctx = { document: { hidden: false, body: { classList: { contains: () => on } } }, window: { dispatchEvent: () => { n++; } }, Event: class {}, Date: { now: () => now }, Math, setTimeout: (f, ms) => { tm = { f, at: now + ms }; return 1; }, clearTimeout: () => { tm = null; }, isOn: true, shown: 0, delta: (a, b) => a - b };
+  vm.createContext(ctx); vm.runInContext(F, ctx); const go = ms => { now += ms; if (tm && tm.at <= now) { const f = tm.f; tm = null; f(); } }, spin = (d, k, dt) => { for (let i = 0; i < k; i++) { ctx.shown += d; vm.runInContext('rotEnd()', ctx); go(dt); } };
+  spin(3, 10, 50); go(400); assert.equal(n, 1); spin(0.2, 5, 50); go(400); assert.equal(n, 1, 'κάτω από 3°'); n = 0; spin(1, 200, 100); assert.ok(n >= 3 && n <= 4, String(n)); go(400); n = 0;
+  ctx.document.hidden = true; spin(5, 20, 100); go(6000); assert.equal(n, 0); ctx.document.hidden = false; on = false; spin(5, 20, 100); go(6000); assert.equal(n, 0); on = true; vm.runInContext('rotEnd()', ctx); go(400); assert.equal(n, 1, 'στην επιστροφή'); });

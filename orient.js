@@ -55,8 +55,10 @@ function apply(){
   var want=-t; shown+=delta(want,shown); /* συνεχής γωνία, χωρίς άλματα στο 360° */
   lm.style.transform='rotate('+shown.toFixed(1)+'deg)'; lm.style.setProperty('--mc',(-shown).toFixed(1)+'deg'); updBtn(); rotSay();
 }
-/* m-map-labels7: «alkyon-rotend» όταν ο χάρτης σταματήσει να γυρίζει (350 ms), ή κάθε 2,5″ όσο γυρίζει συνέχεια (πορεία / πυξίδα): ξαναζωγραφίζονται όρθιες οι ετικέτες. Μόνο για αλλαγή ≥ 3° */
-var reT=0, reA=0, reL=0; function rotEnd(){ clearTimeout(reT); if(!reL) reL=Date.now(); var w=Math.max(0,Math.min(350,2500-(Date.now()-reL))); reT=setTimeout(function(){ reT=0; reL=0; var a=isOn?shown:0; if(Math.abs(delta(a,reA))<3&&!(a===0&&reA!==0)) return; reA=a; try{ window.dispatchEvent(new Event('alkyon-rotend')); }catch(e){} },w); }
+/* m-map-labels7: «alkyon-rotend» όταν ο χάρτης σταματήσει να γυρίζει (350 ms), ή το πολύ κάθε 5″ όσο γυρίζει συνέχεια (πορεία / πυξίδα): ξαναζωγραφίζονται όρθιες οι ετικέτες. Αλλαγή ≥ 3° όταν σταμάτησε, ≥ 8° όσο γυρίζει. Ποτέ με σβηστή οθόνη ή σε άλλη σελίδα· μία φορά στην επιστροφή */
+var reT=0, reA=0, reL=0; function rotOk(){ return !document.hidden&&document.body.classList.contains('mapon'); }
+function rotEnd(){ if(!rotOk()) return; clearTimeout(reT); if(!reL) reL=Date.now(); var left=5000-(Date.now()-reL), run=left<350; reT=setTimeout(function(){ reT=0; reL=0; if(!rotOk()) return; var a=isOn?shown:0; if(Math.abs(delta(a,reA))<(run?8:3)&&!(a===0&&reA!==0)) return; reA=a; try{ window.dispatchEvent(new Event('alkyon-rotend')); }catch(e){} },Math.max(0,Math.min(350,left))); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) rotEnd(); }); window.addEventListener('hashchange',function(){ setTimeout(rotEnd,300); });
 var rsT=0; function rotSay(){ rotEnd(); if(rsT) return; rsT=setTimeout(function(){ rsT=0; try{ window.dispatchEvent(new Event('alkyon-rot')); }catch(e){} },160); } /* m-map-wxcard-d: ο χάρτης γύρισε → άλλο σημείο κάτω από τον σταυρό */
 var btn=document.createElement('button'); btn.type='button'; btn.id='bOrient'; btn.className='mo-btn';
 btn.addEventListener('click',function(){ setMode(MODES[(MODES.indexOf(mode)+1)%3],true); });
