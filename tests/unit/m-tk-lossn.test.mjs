@@ -30,7 +30,7 @@ test('απώλεια: σειρά εκκρεμής → γεγονότα → «Χ�
 test('✕ / Αναίρεση με lid· γεγονός που λείπει → τίποτα· παλιές εγγραφές: μόνο η συγκεκριμένη', () => {
   assert.match(BF, /if\(miss\) return \{err:'sync'\};/);
   assert.match(BF, /var todo=evs\.filter\(function\(j\)\{ return !K\|\|!K\.reversed\(j\); \}\); if\(!todo\.length\) return;/, 'γεγονός που αναιρέθηκε ήδη (άλλο κινητό) δεν ξαναεπιστρέφει'); assert.match(BF, /if\(first&&!lostBump\(id,-dn\)\)\{ bad=true; return; \}/);
-  assert.match(BF, /if\(bad\) return \{err:'fail'\};/, 'επιστροφή που δεν γράφτηκε: η απώλεια μένει'); assert.match(BF, /if\(!gone\) return \{err:'fail'\};/);
+  assert.match(BF, /if\(bad\) return \{err:'fail'\};/, 'επιστροφή που δεν γράφτηκε: η απώλεια μένει'); assert.match(BF, /if\(!gone\)\{ if\(e\.lid\) bump\(noev,1\); return \{err:'fail'\}; \}/);
   assert.match(BF, /if\(!e\.lid\) lossAdj\(e\.tk\|\|\[\],1,e\.m\);/, 'παλιές χωρίς lid: ο σημερινός δρόμος');
   assert.match(TR, /s\.tkLoss=s\.tkLoss\.filter\(function\(e\)\{ return typeof t==='string'\?e\.lid!==t:e\.t!==t; \}\); if\(s\.tkLoss\.length===n0\) return false;/);
   assert.match(LV, /var u=B\.tkLoss\.undo\(e\.lid\|\|e,t\.id\); if\(u\.err==='sync'\)/);

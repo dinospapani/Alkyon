@@ -138,22 +138,24 @@ function lossUndo(ref,tripId){ var S=st(), K=B.tkStock, f=null, old=null;
   if(e.lid){ var miss=false; (e.tk||[]).forEach(function(id){ (e.ev&&e.ev[id]||[]).forEach(function(j){ if(K&&!K.has(j)) miss=true; }); }); if(miss) return {err:'sync'};
     /* ChatGPT P1: αν μια επιστροφή δεν γραφτεί, η απώλεια ΜΕΝΕΙ για να ξαναδοκιμάσεις· ό,τι γύρισε ήδη δεν ξαναγυρίζει (K.reversed) και ο μετρητής του κατέβηκε μία φορά */
     /* πρώτα ο μετρητής, μετά τα γεγονότα: ο μετρητής κατεβαίνει μόνο στην πρώτη προσπάθεια (κανένα γεγονός γυρισμένο ακόμη)· αν δεν γραφτεί, τίποτα δεν αλλάζει. Αν μετά δεν γυρίσει ΚΑΝΕΝΑ γεγονός, ο μετρητής ξανανεβαίνει. */
-    var bad=false, held=[], tot=function(id){ var y=tkRec(id); return y&&y.qty!=null&&K?+K.state(y).total||0:null; }; (e.tk||[]).forEach(function(id){ var evs=e.ev&&e.ev[id]||[]; if(!evs.length||bad) return; var todo=evs.filter(function(j){ return !K||!K.reversed(j); }); if(!todo.length) return; var first=todo.length===evs.length, y=tkRec(id), dn=y&&isLen(y)?1:lossN(e,id);
-      if(first&&!lostBump(id,-dn)){ bad=true; return; } var t0=tot(id), did=false; todo.forEach(function(j){ if(K.undo(j)) did=true; else bad=true; }); if(first&&!did) lostBump(id,dn);
-      /* Dinos 25/12 13:32 «Συμφωνώ»: μέτρησες μετά την απώλεια → η μέτρηση κερδίζει, το κομμάτι δεν επιστρέφει (ή επιστρέφει μόνο ό,τι δεν μετρήθηκε)· το λέμε στον χρήστη. Σύγκριση συνόλων του καθολικού, όχι κατά ώρα. */
-      if(!bad&&t0!=null){ var want=y&&isLen(y)?+(e.m&&e.m[id])||0:lossN(e,id), t1=tot(id), back=Math.round((t1-t0)*100)/100; if(first&&back<want) held.push({id:id,qty:Math.max(0,t1),back:Math.max(0,back),want:want}); } });
-    if(bad) return {err:'fail'}; }
+    var bad=false, held=[], noev=(e.tk||[]).filter(function(id){ return !(e.ev&&e.ev[id]||[]).length; }), bump=function(ids,sg){ var dn=[]; for(var q=0;q<ids.length;q++){ var y=tkRec(ids[q]); if(!lostBump(ids[q],sg*(y&&isLen(y)?1:lossN(e,ids[q])))){ dn.forEach(function(z){ var w=tkRec(z); lostBump(z,-sg*(w&&isLen(w)?1:lossN(e,z))); }); return false; } dn.push(ids[q]); } return true; }; (e.tk||[]).forEach(function(id){ var evs=e.ev&&e.ev[id]||[]; if(!evs.length||bad) return; var todo=evs.filter(function(j){ return !K||!K.reversed(j); }); if(!todo.length) return; var first=todo.length===evs.length, y=tkRec(id), dn=y&&isLen(y)?1:lossN(e,id);
+      if(first&&!lostBump(id,-dn)){ bad=true; return; } var did=false; todo.forEach(function(j){ if(K.undo(j)) did=true; else bad=true; }); if(first&&!did) lostBump(id,dn); });
+    if(bad) return {err:'fail'};
+    /* Dinos 25/12 13:32 «Συμφωνώ»: μέτρησες μετά την απώλεια → η μέτρηση κερδίζει, το κομμάτι δεν επιστρέφει (ή επιστρέφει μόνο ό,τι δεν μετρήθηκε)· το λέμε στον χρήστη.
+       Πόσα γύρισαν = σύνολο του καθολικού με και χωρίς τις επιστροφές αυτής της απώλειας: δεν εξαρτάται από την ώρα, και βγαίνει ίδιο σε δεύτερη προσπάθεια. */
+    if(K) (e.tk||[]).forEach(function(id){ var evs=e.ev&&e.ev[id]||[], y=tkRec(id); if(!evs.length||!y||y.qty==null) return; var ix=K.index()[id]||[], want=0; ix.forEach(function(z){ if(evs.indexOf(z.id)>=0) want-=+z.n||0; });
+      var t1=+K.ledger(y,ix).total||0, t0=+K.ledger(y,ix.filter(function(z){ return !(z.k==='rev'&&evs.indexOf(z.of)>=0); })).total||0, back=Math.round((t1-t0)*100)/100; want=Math.round(want*100)/100; if(back<want) held.push({id:id,qty:Math.max(0,t1),back:Math.max(0,back),want:want}); });
+    if(!bump(noev,-1)) return {err:'fail'}; } /* κομμάτια χωρίς γεγονότα (×0, άγνωστο, «Δεν ξέρω»): μόνο ο μετρητής· αν η γραμμή δεν σβηστεί, ξανανεβαίνει */
   var gone=false;
   if(f.live) gone=!!B.trip.loss.del(e.lid||e.t);
   else { var t2=S.get('trips',f.trip.id); if(t2){ var done=false, L2=(t2.tkLoss||[]).filter(function(z){ if(done) return true; if(e.lid?z.lid===e.lid:(z.t===e.t&&!z.lid&&JSON.stringify(z.tk||[])===JSON.stringify(e.tk||[]))){ done=true; return false; } return true; }); gone=done&&!!S.save('trips',Object.assign({},t2,{tkLoss:L2}),{quiet:true}); } }
-  if(!gone) return {err:'fail'}; /* η γραμμή δεν σβήστηκε: τα γεγονότα έχουν γυρίσει, η επόμενη προσπάθεια σβήνει μόνο τη γραμμή */
+  if(!gone){ if(e.lid) bump(noev,1); return {err:'fail'}; } /* η γραμμή δεν σβήστηκε: τα γεγονότα έχουν γυρίσει, η επόμενη προσπάθεια σβήνει μόνο τη γραμμή */
   if(!e.lid) lossAdj(e.tk||[],1,e.m); /* παλιές χωρίς lid: ο σημερινός δρόμος, ΑΦΟΥ σβηστεί η γραμμή (ChatGPT P1: ποτέ δεύτερη επιστροφή) */
-  else (e.tk||[]).forEach(function(id){ if(!(e.ev&&e.ev[id]||[]).length){ var y=tkRec(id); lostBump(id,-(y&&isLen(y)?1:lossN(e,id))); } }); /* κομμάτια χωρίς γεγονότα (×0, άγνωστο, «Δεν ξέρω»): μόνο ο μετρητής, αφού σβηστεί η γραμμή */
   return {ok:true,e:e,held:held||[]}; }
 /* μήνυμα για κομμάτια που μετρήθηκαν μετά την απώλεια ('' = τίποτα να ειπωθεί) */
-function lossHeld(u){ var H=u&&u.held||[]; if(!H.length) return ''; var qt=function(h){ var x=tkRec(h.id); return isLen(x)?lenShow(h.qty)+' '+lenU():String(h.qty); }, part=H.some(function(h){ return h.back>0; });
-  var a=H.map(function(h){ return lossFull(tkRec(h.id))+': '+T('έχεις ','you have ')+qt(h); }).join(' · ');
-  return a+'. '+(part?T('Επέστρεψε μόνο ό,τι δεν είχες μετρήσει μετά την απώλεια.','Only what you had not counted after the loss was returned.'):T('Η ποσότητα δεν άλλαξε, γιατί μέτρησες μετά την απώλεια.','The quantity did not change because you counted after the loss.'))+' '+T('Αν βρήκες κάτι, πρόσθεσέ το από τον Εξοπλισμό.','If you found something, add it from Tackle.'); }
+function lossHeld(u){ var H=u&&u.held||[]; if(!H.length) return '';
+  return T('Η απώλεια σβήστηκε. ','Loss deleted. ')+H.map(function(h){ var x=tkRec(h.id), n=lossFull(x)+': ', w=function(v){ return isLen(x)?lenShow(v)+' '+lenU():String(v); };
+    return n+(h.back>0?T('προστέθηκαν '+w(h.back)+' από '+w(h.want)+', τα άλλα τα είχες ήδη μετρήσει',w(h.back)+' of '+w(h.want)+' added back, you had already counted the rest'):T('η ποσότητα μένει '+w(h.qty)+', γιατί μέτρησες μετά','the quantity stays '+w(h.qty)+' because you counted afterwards')); }).join(' · ')+'. '+T('Αν βρήκες κι άλλα μετά τη μέτρηση, πρόσθεσέ τα από τον Εξοπλισμό.','If you found more after counting, add them from Tackle.'); }
 /* ανάκαμψη στο άνοιγμα: μισή απώλεια → αν η έξοδος την έχει, τίποτα· αλλιώς αναίρεση των γεγονότων με αυτό το lid (και του μετρητή) */
 function lossRecover(){ var P=lpGet(); if(!P||!P.lid) return 0; try{ if(lossFind(P.lid,P.trip||null)){ lpSet(null); return 0; } var K=B.tkStock, evs=P.ev||{}, extra=K?K.byLid(P.lid):[], seen={}; Object.keys(evs).forEach(function(id){ (evs[id]||[]).forEach(function(j){ seen[j]=1; }); }); if(extra.some(function(j){ return !seen[j]; })) evs=Object.assign({},evs,{_x:extra.filter(function(j){ return !seen[j]; })});
     if(lossRoll(evs,P.lost||null,P.base||null)) lpSet(null); return 1; }catch(e){ return 0; } }
