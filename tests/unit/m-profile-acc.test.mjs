@@ -42,7 +42,7 @@ test('άλλος λογαριασμός: ρωτά και όταν στο κιν�
 });
 test('διαγραφή: σταματά με έξοδο σε εξέλιξη πριν αγγίξει τον server· μετά από αποτυχία ξανανεβαίνουν όλα· μετά από επιτυχία το κινητό ξεχνά', () => {
   const p = R('v4/profile-view.js'), f = p.slice(p.indexOf('function delAccount('), p.indexOf('/* εικονίδια γραμμής'));
-  assert.ok(f.indexOf('B.trip.active()') > 0 && f.indexOf('B.trip.active()') < f.indexOf('cl.rest(')); assert.match(f, /function fail\(t\)\{[^}]*resetSyncMarks/); assert.match(f, /cl\.forget\(\)/);
+  assert.ok(f.indexOf('B.trip.active()') > 0 && f.indexOf('B.trip.active()') < f.indexOf('cl.rest(')); assert.match(f, /function fail\(t,unk\)\{[^}]*if\(unk\) cl\.hold\(\); else cl\.resetSyncMarks\(\)/); assert.match(f, /cl\.forget\(\)/);
   const w = new Function('return ' + p.match(/function delWord\(v\)\{.*?\n/)[0])(); for (const x of ['ΔΙΑΓΡΑΦΗ', 'διαγραφή', 'Διαγραφη ', 'delete', 'DELETE']) assert.ok(w(x), x); for (const x of ['', 'ΔΙΑΓΡΑΦ', 'ναι', null]) assert.ok(!w(x), String(x));
 });
 test('κείμενα: ούτε «ανώνυμα» ούτε αναπόδεικτα «χωρίς IP» / «90 μέρες» στις συγκαταθέσεις· το Απόρρητο δεν άλλαξε εδώ', () => {
