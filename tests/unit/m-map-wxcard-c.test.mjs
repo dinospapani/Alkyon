@@ -33,3 +33,8 @@ test('ετικέτα σταυρού: εικονίδιο πριν από κάθε
   assert.equal(P._build({...o,ic:1}).html.split('class="wpi"').length,4); assert.ok(!/wpi/.test(P._build(o).html)); assert.ok(!/wpi/.test(P._build({...o,ic:1,mini:true}).html));
   const m=R('v4/map-view.js'); assert.match(m,/classList\.contains\('wxcardopen'\)\); \}/); assert.match(m,/B\.mapTool=\{loc:/); assert.match(m,/visibility=o&&/); /* κρύβεται στη ζωγραφική, δεν σβήνει από το curData */
   const t=R('v4/wxtop.js'); assert.match(t,/limSheet:function\(\)\{ stopPlay\(\)/); assert.match(t,/info:function\(\)\{ stopPlay\(\)/); assert.match(t,/function okUntil\(lv,ms,SD,nw\)/); });
+test('κριτές: μέρα που περνά το όριο βεβαιότητας → «αργότερα»· κενό αργότερα το λέει· νύχτα με «!» ποτέ «ως το σκοτάδι»· παλιά δεδομένα από τα μεταδεδομένα', ()=>{ const C=load(false).wxCard;
+  let {s,at}=ser(i=>i>=12&&i<20?W:null); const lim=s.ms[6]; assert.equal(nb(C._later(s,3,at,m=>m>=lim)),' · ✕ αργότερα');
+  ({s,at}=ser(i=>i===12?{lv:-1,k:''}:null)); assert.equal(C._later(s,3,at,no),' · αργότερα χωρίς δεδομένα');
+  ({s,at}=ser(i=>i<5?{lv:1,k:'gust',n:true}:null)); assert.equal(C._until(s,3,at),null);
+  assert.match(R('v4/wxcard.js'),/function isStale\(W\)\{ try\{ return !!W\.stale\(\)/); assert.match(R('v4/wxpill.js'),/Wt\.stale\(\)/); });
