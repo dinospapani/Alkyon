@@ -39,14 +39,16 @@ MODELS = {
 }
 # Σημεία αναφοράς αεροδρομίων. Κύπρος: ίδια με το vf-collect (ώστε να συγκρίνονται με τον συλλέκτη). Ελλάδα: ο κατάλογος σταθμών
 # του Iowa Environmental Mesonet (GR__ASOS), ελεγμένος 25/12/2026· ο ίδιος κατάλογος δίνει Κύπρο ως 0,7 km από τα δικά μας.
+# ΕΞΑΙΡΕΣΗ Πάρος: ο κατάλογος IEM έχει ακόμη το ΠΑΛΙΟ αεροδρόμιο (37,0103 / 25,1280, έκλεισε 25/7/2016). Εδώ το νέο
+# (37,0206 / 25,1132· GeoNames, SkyVector, Wikipedia, ελεγμένα 25/12/2026), άρα το km_apart της Πάρου θα γράφει ~1,7.
 # Η απόσταση από το σημείο που δίνει το αρχείο METAR γράφεται και στον κατάλογο κάθε μήνα.
 POINTS = (
     ('LCPH', 34.7154, 32.4791), ('LCLK', 34.8735, 33.6173), ('LCRA', 34.5904, 32.9879),
-    ('LGKP', 35.4214, 27.1460), ('LGSR', 36.3992, 25.4793), ('LGPA', 37.0103, 25.1280), ('LGSO', 37.4228, 24.9509),
+    ('LGKP', 35.4214, 27.1460), ('LGSR', 36.3992, 25.4793), ('LGPA', 37.0206, 25.1132), ('LGSO', 37.4228, 24.9509),
     ('LGLM', 39.9171, 25.2363), ('LGIR', 35.3397, 25.1803), ('LGRP', 36.4054, 28.0862),
 )
 CELL_SEL = 'land'
-POINTS_SOURCE = 'Cyprus: Alkyon vf-collect points. Greece: IEM station catalog GR__ASOS (checked 2026-12-25).'
+POINTS_SOURCE = 'Cyprus: Alkyon vf-collect points. Greece: IEM station catalog GR__ASOS (checked 2026-12-25), except LGPA = new Paros airport (IEM still lists the old site, 1.7 km away).'
 FAR_DEG = 0.25                             # κελί πιο μακριά από το σημείο = λάθος σημείο ή αντιμετάθεση. Το vf-collect έχει 0,6·
                                            # εδώ πιο σφιχτό, γιατί Πάρος–Σύρος απέχουν 0,41°. Ζωντανός έλεγχος 25/12: κελιά ως 0,10° μακριά.
 CREDIT_FC = 'Weather data by Open-Meteo.com (CC BY 4.0, https://open-meteo.com/). Models: ECMWF IFS, DWD ICON-EU / ICON, NOAA NCEP GFS.'
@@ -313,8 +315,17 @@ def parse_metar(text, icao, month, end):
         if r.split(',', 1)[0] != icao:
             raise Retry('γραμμή METAR άλλου σταθμού')
     c = rows[1].split(',')
+    days = month_days(month, end)
+    first, last = rows[1].split(',')[1][:10], rows[-1].split(',')[1][:10]
     try:
-        return len(rows) - 1, float(c[head.index('lat')]), float(c[head.index('lon')])
+        f, l = dt.date.fromisoformat(first), dt.date.fromisoformat(last)
+    except ValueError:
+        raise Retry('METAR χωρίς ώρα')
+    # Πληρότητα: η πρώτη και η τελευταία μέτρηση ως 2 μέρες από τα άκρα του μήνα· αλλιώς η απάντηση θεωρείται κομμένη.
+    if (f - days[0]).days > 2 or (days[-1] - l).days > 2 or f < days[0] - dt.timedelta(days=1) or l > days[-1] + dt.timedelta(days=1):
+        raise Retry('METAR που δεν καλύπτει τον μήνα')
+    try:
+        return len(rows) - 1, float(c[head.index('lat')]), float(c[head.index('lon')]), rows[1].split(',')[1], rows[-1].split(',')[1]
     except ValueError:
         raise Retry('METAR χωρίς συντεταγμένες')
 
@@ -407,7 +418,7 @@ def fetch_month(net, model, month, end):
 def open_diffs(data):
     """Αρχεία verify/*.diff* στο κλαδί = δεύτερο κατέβασμα που διέφερε και δεν έχει λυθεί (ΣΤΟΠ του brief §4)."""
     d = os.path.join(data, 'verify') if data else ''
-    return sorted(f for f in os.listdir(d) if '.diff' in f) if d and os.path.isdir(d) else []
+    return sorted(f for f in os.listdir(d) if '.diff.' in f) if d and os.path.isdir(d) else []
 
 
 def put(root, rel, data):
@@ -445,6 +456,13 @@ README = """# vf-retro-data · παλιές προγνώσεις ανέμου κ
 - `manifest/…`: τι περιμέναμε, τι ήρθε, κελιά, παράμετροι, αποτυπώματα.
 - `metar/<ICAO>/<μήνας>.csv.gz`: μετρήσεις αεροδρομίων (μόνο αν εγκριθεί· αλλιώς μόνο κατάλογος στο `manifest/metar-catalog/`, με πλήθος γραμμών και αποτύπωμα).
 - `verify/…`: δεύτερο κατέβασμα δείγματος και σύγκριση με το πρώτο.
+
+Για όποιον τα χρησιμοποιήσει:
+- Η ώρα που ΚΑΤΕΒΗΚΕ μια έκδοση (Δεκέμβριος 2026) δεν λέει πότε έγινε διαθέσιμη τότε. Το αρχείο δεν δίνει ώρα διαθεσιμότητας· τη θέτει το πρωτόκολλο της μελέτης.
+- Πέρα από το ωριαίο εύρος κάθε μοντέλου οι ωριαίες τιμές είναι παρεμβολή του παρόχου και δεν σημαίνονται.
+- Μισός μήνας έχει όνομα «.toΗΗ»· αν αργότερα γραφτεί και ο πλήρης, οι ίδιες εκδόσεις υπάρχουν δύο φορές: κρατιέται μία ανά έκδοση.
+- Αρχείο `verify/*.diff*` σταματά κάθε νέα εγγραφή. Λύνεται μόνο με το χέρι, με γραπτή απόφαση (νέο αρχείο `verify/*.resolved.md`
+  και μετονομασία του diff με κανονικό commit)· τίποτα δεν σβήνεται.
 
 Πηγές:
 - %s
@@ -532,14 +550,14 @@ def main(argv=None, net=None):
                     if have(a.data, rel) or (a.metar == 'catalog' and have(a.data, 'manifest/metar-catalog/%s/%s.json' % (icao, st))):
                         continue
                     try:
-                        text, (n, mla, mlo) = net.metar(icao, month, end)
+                        text, (n, mla, mlo, v0, v1) = net.metar(icao, month, end)
                         blob = gz_bytes(text.encode('utf-8'))
                         if a.metar == 'data':
                             put(a.out, 'metar/%s/%s.csv.gz' % (icao, st), blob)
                         else:
                             rel = 'manifest/metar-catalog/%s/%s.json' % (icao, st)
                         put(a.out, rel, {'schema': SCHEMA, 'kind': 'metar' if a.metar == 'data' else 'metar-catalog', 'stored': a.metar == 'data', 'icao': icao, 'month': month, 'stem': st, 'source': CREDIT_METAR, 'endpoint': METAR_URL,
-                                         'params': metar_params(icao, month, end), 'rows': n, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
+                                         'params': metar_params(icao, month, end), 'rows': n, 'first_valid': v0, 'last_valid': v1, 'archive_latlon': [mla, mlo], 'our_latlon': [la, lo], 'km_apart': round(km(la, lo, mla, mlo), 2),
                                          'file': 'metar/%s/%s.csv.gz' % (icao, st), 'bytes': len(blob), 'sha256': hashlib.sha256(blob).hexdigest(), 'tool_commit': sha,
                                          'written_utc': dt.datetime.now(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')})
                         wrote += 1; S.append('| METAR %s | %s | %d γραμμές, %.1f km από το σημείο μας |' % (icao, st, n, km(la, lo, mla, mlo)))

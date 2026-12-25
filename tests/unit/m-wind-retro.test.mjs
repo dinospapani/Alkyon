@@ -33,7 +33,7 @@ def fake(gone=(), drift=(), boom=(), metar_empty=()):
         seen.append(url); d=q(url)
         if 'mesonet' in url:
             if d['station'] in metar_empty: return Resp('station,valid,lon,lat,elevation,sknt,drct,gust,metar\\n')
-            return Resp('station,valid,lon,lat,elevation,sknt,drct,gust,metar\\n'+''.join('%s,2026-04-02 0%d:20,33.6249,34.8751,2.0,7.0,230.0,M,%s 0200Z 23007KT\\n'%(d['station'],k,d['station']) for k in range(3)))
+            return Resp('station,valid,lon,lat,elevation,sknt,drct,gust,metar\\n'+''.join('%s,2026-04-%02d 00:20,33.6249,34.8751,2.0,7.0,230.0,M,%s 0200Z 23007KT\\n'%(d['station'],k,d['station']) for k in (2,15,30)))
         assert d['apikey']==KEY
         if d['run'] in boom: raise RuntimeError('fail '+url)
         if d['run'] in gone: raise http(400, json.dumps({'error':True,'reason':'The requested model run is not available. Model: x, run: '+d['run']+'Z apikey='+KEY}))
@@ -281,5 +281,14 @@ os.remove(f); n2=net(); rc2=W.main(['--mode','write','--months','2026-05','--out
 man=json.load(open(os.path.join(data,'manifest/gfs_global/2026-04.json')))
 print(json.dumps([rc, len(n.seen), 'ΣΤΟΠ' in open(os.path.join(d,'o','summary.md')).read(), rc2, man['coverage']['LGPA']['ws'], man['coverage']['LGPA']['wg'], [list(p) for p in W.POINTS]]))`);
   assert.deepEqual(r, [1, 0, true, 0, 580, 464, [['LCPH', 34.7154, 32.4791], ['LCLK', 34.8735, 33.6173], ['LCRA', 34.5904, 32.9879], ['LGKP', 35.4214, 27.146], ['LGSR', 36.3992, 25.4793],
-    ['LGPA', 37.0103, 25.128], ['LGSO', 37.4228, 24.9509], ['LGLM', 39.9171, 25.2363], ['LGIR', 35.3397, 25.1803], ['LGRP', 36.4054, 28.0862]]]);
+    ['LGPA', 37.0206, 25.1132], ['LGSO', 37.4228, 24.9509], ['LGLM', 39.9171, 25.2363], ['LGIR', 35.3397, 25.1803], ['LGRP', 36.4054, 28.0862]]]);
+});
+
+test('METAR: απάντηση που δεν φτάνει ως τα άκρα του μήνα θεωρείται κομμένη και δεν γράφεται· στον κατάλογο μπαίνουν πρώτη και τελευταία ώρα', () => {
+  const r = py(`H='station,valid,lon,lat,elevation,sknt,drct,gust,metar\\n'
+def t(days):
+    try: return list(W.parse_metar(H+''.join('LCLK,2026-04-%02d 00:20,33.6,34.87,2.0,7.0,230.0,M,x\\n'%k for k in days),'LCLK','2026-04',END))
+    except W.Retry as e: return str(e)
+print(json.dumps([t([2,15,30]), t([3,28]), t([2,15,20]), t([9,30]), t([]), dict(W.metar_params('LGIR','2026-04',END))['sts'], dict(W.metar_params('LGIR','2026-04',END))['ets']]))`);
+  assert.deepEqual(r, [[3, 34.87, 33.6, '2026-04-02 00:20', '2026-04-30 00:20'], [2, 34.87, 33.6, '2026-04-03 00:20', '2026-04-28 00:20'], 'METAR που δεν καλύπτει τον μήνα', 'METAR που δεν καλύπτει τον μήνα', 'κενή απάντηση METAR', '2026-04-02T00:00:00Z', '2026-05-01T00:00:00Z']);
 });
