@@ -9,7 +9,7 @@ const SRC = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const TR = SRC('v4/trip.js'), BF = SRC('v4/bite-form.js'), MV = SRC('v4/map-view.js'), LV = SRC('v4/log-view.js'), LA = SRC('v4/lure-adv.js');
 const ver = s => s.split('.').map(Number), atLeast = (v, w) => { const a = ver(v), b = ver(w); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return true; };
 test('tackle-loss: kept in the trip (state while running, trip record at the end), never as a catch', () => {
-  assert.match(TR, /function lossAdd\(x\)\{ var s=load\(\); if\(!s\.active\|\|!x\) return false; s\.tkLoss=\(s\.tkLoss\|\|\[\]\)\.concat\(\[x\]\); save\(s\); return true; \}/);
+  assert.match(TR, /function lossAdd\(x\)\{ var s=load\(\); if\(!s\.active\|\|!x\) return false; if\(x\.lid&&\(s\.tkLoss\|\|\[\]\)\.some\(function\(e\)\{ return e\.lid===x\.lid; \}\)\) return true; s\.tkLoss=\(s\.tkLoss\|\|\[\]\)\.concat\(\[x\]\); save\(s\);/); /* m-tk-lossn (δηλωμένη): γυρίζει πραγματικό αποτέλεσμα, όχι δεύτερη φορά το ίδιο lid */
   assert.match(TR, /if\(Array\.isArray\(s\.tkLoss\)&&s\.tkLoss\.length\) rec\.tkLoss=s\.tkLoss\.slice\(\);/);
   const sheet = BF.slice(BF.indexOf('B.tkLossSheet=function('), BF.indexOf("sh=B.sheet({title:T('Έχασα εξοπλισμό','Lost tackle'),body:body,onclose:done}); };"));
   assert.doesNotMatch(sheet, /save\('bites'/, 'no catch record is written');

@@ -5428,7 +5428,7 @@ with sync_playwright() as p:
     check('tackle-loss: φύλλο «Έχασα εξοπλισμό»: πρώτα το κουτί της εξόδου, μόνο ό,τι χάνεται (όχι καλάμι), Αποθήκευση ανενεργή χωρίς επιλογή',
           r['first'] and r['items'][0]=='Egi Pink' and not r['rod'] and r['sv0'], r)
     check('tackle-loss: αποθήκευση → στην έξοδο (ώρα, θέση, αιτία «bottom»), −1 τεχνητό και αγκίστρι, κανένα ψάρι· Αναίρεση → +1 και σβήνει',
-          len(r['loss'])==1 and sorted(r['loss'][0]['tk'])==['H1','L1'] and r['loss'][0]['why']=='bottom' and isinstance(r['loss'][0].get('lat'),(int,float)) and r['q1']==[2,9] and r['nb']==0 and 'Χάθηκε' in r['toast'] and r['undo']==[3,10,0], r)
+          len(r['loss'])==1 and sorted(r['loss'][0]['tk'])==['H1','L1'] and r['loss'][0]['why']=='bottom' and isinstance(r['loss'][0].get('lat'),(int,float)) and r['q1']==[2,9] and r['nb']==0 and 'Έχασες 1 × Egi Pink · μένουν 2' in r['toast'] and r['loss'][0].get('lid') and r['undo']==[3,10,0], r)  # m-tk-lossn (δηλωμένη): νέο μήνυμα «Έχασες n × … · μένουν …», εγγραφή με lid
     check('tackle-loss: παράμαλλο: δεν αφαιρούνται μέτρα, μετρά μόνο «χάθηκαν»', r['q2']==[2,50,1], r)
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, q=id=>JSON.parse(localStorage.getItem('alkyon-tackle')).find(x=>x.id===id).qty, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       AK.tkLossSheet(); await W(600); const s=top(); const ln=[...s.querySelectorAll('.tklit')].find(x=>/Braid PE2/.test(x.textContent)); o.shown=ln?ln.querySelector('small').textContent:''; ln.click(); await W(200);
@@ -5436,7 +5436,7 @@ with sync_playwright() as p:
       s.querySelector('.btn.pri').click(); await W(500); o.q=q('LN1'); o.toast=(document.querySelector('.toast.on')||{}).textContent||''; const L=JSON.parse(localStorage.getItem('alkyon-safe')).tkLoss; o.m=L[L.length-1].m;
       const ub=[...document.querySelectorAll('.toast.on button')].find(x=>/Αναίρεση/.test(x.textContent)); ub&&ub.click(); await W(400); o.undo=q('LN1'); return o; }""")
     check('tackle-loss (10:32): κύριο νήμα σε μέτρα: «Πόσα μέτρα;» υποχρεωτικό, −40 m, «⚠ Σου έμειναν 260 m στο Braid PE2», Αναίρεση → 300',
-          '300 m' in r['shown'] and r['field'] and r['dis0'] and not r['dis1'] and r['q']==260 and r['m']=={'LN1':40} and 'Σου έμειναν 260 m' in r['toast'] and r['undo']==300, r)
+          '300 m' in r['shown'] and r['field'] and r['dis0'] and not r['dis1'] and r['q']==260 and r['m']=={'LN1':40} and '40 m Braid PE2 · μένουν 260 m' in r['toast'] and r['undo']==300, r)  # m-tk-lossn (δηλωμένη): «40 m … · μένουν 260 m»
     r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, top=()=>[...document.querySelectorAll('.sheet.on')].pop();
       AK.trip.back(); await W(900); const seen=[];
       for(let i=0;i<10;i++){ const s=top(); if(!s) break; seen.push(s.querySelector('.lossq')?'lossq':s.querySelector('.zeroq')?'zeroq':s.querySelector('.rateq')?'rateq':'other');
@@ -11455,6 +11455,58 @@ with sync_playwright() as p:
         check('m-tk-sheets (%s %d): αποτυχημένη αποθήκευση → η φόρμα μένει ανοιχτή με το όνομα'%(_shlg,_shvw), r['fail'].get('top') and r['fail'].get('dom')==1 and r['fail'].get('nm')=='Χωρίς χώρο', r['fail'])
         check('m-tk-sheets (%s %d): μετά από κάθε ροή δεν μένει κανένα φύλλο στη σελίδα'%(_shlg,_shvw), r.get('t1end')==0 and r.get('t2end')==0 and r.get('end')==0, [r.get('t1end'),r.get('t2end'),r.get('end')])
         c.close()
+    print('# m-tk-lossn')
+    # m-tk-lossn (Εξοπλισμός · Dinos 25/12/2026 07:16 «Ναι», brief claude/alkyon-m-tk-lossn-brief-2026-12-25.md v3): «Έχασα εξοπλισμό» με πλήθος, μέσω του καθολικού.
+    # Μέρος 1 · δεδομένα (B.tkLoss / B.tkStock.adj με all), χωρίς οθόνη.
+    _lnS="if(!sessionStorage.__ln){sessionStorage.__ln=1;localStorage.setItem('alkyon-tackle',JSON.stringify([{id:'H6',type:'hook',name:'Decoy Pike 2/0',sz:['2/0'],qty:6,_u:1},{id:'HP',type:'hook',name:'Owner 1/0',qty:6,_u:1},{id:'H0',type:'hook',name:'Zero',qty:0,_u:1},{id:'HU',type:'hook',name:'Unknown',_u:1},{id:'LU',type:'lure',kind:'jig',name:'Jig A',qty:5,boxId:'b1',box:'Κουτί 1',_u:1},{id:'LN',type:'line',name:'Braid PE2',qty:300,_u:1},{id:'SK',type:'acc',kind:'sinker',name:'Οβίδα · 80 g',w:[80],qty:8,_u:1}]));localStorage.setItem('alkyon-stock-mig',JSON.stringify({v:1}));localStorage.setItem('alkyon-trips',JSON.stringify([{id:'TD',sid:'TD',startMs:Date.now()-6*3600000,endMs:Date.now()-3600000,prof:'boat',tkLoss:[{t:5,tk:['SK']},{t:5,tk:['H6']}],_u:1}]));localStorage.setItem('alkyon-safe',JSON.stringify({active:true,id:'trip-ln1',prof:'boat',start:Date.now()-50*60000,due:Date.now()+3*3600000,route:'LN',last:{lat:34.7,lon:32.4,t:Date.now()},lure:{mode:'boat',box:[],rods:1,seg:[]}}));}"
+    c=ctx(b); c.add_init_script(_lnS); pg=page(c); pg.goto(BASE+'/v4/#tackle'); pg.wait_for_timeout(2600)
+    r=pg.evaluate("""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), o={}, S=AK.store, K=AK.tkStock, X=AK.tkLoss, G=id=>S.get('tackle',id), q=id=>K.qty(G(id)), lost=id=>+G(id).lost||0, live=()=>(AK.trip.loss.list()||[]);
+      try{
+      /* ×6 −3 → 3 · Αναίρεση → 6 */
+      let a=X.add([{id:'H6',n:3}],{why:'bottom',pos:{lat:34.7,lon:32.4}}); o.a=[a.ok,q('H6'),lost('H6'),a.e&&a.e.n,a.e&&!!a.e.lid,a.e&&a.e.ev.H6.length,live().length,a.e&&a.e.why,a.left&&a.left.H6,localStorage.getItem(X.PEND)];
+      let u=X.undo(a.e.lid); o.au=[u.ok,q('H6'),lost('H6'),live().length]; let u2=X.undo(a.e.lid); o.au2=[u2.err,q('H6'),lost('H6')];
+      /* ×6 −6 → 0 · Αναίρεση 6 */
+      a=X.add([{id:'H6',n:6}]); o.b=[a.ok,q('H6')]; X.undo(a.e.lid); o.bu=q('H6');
+      /* Δήλωσες 7 · έχεις 6: τίποτα δεν γράφεται */
+      a=X.add([{id:'H6',n:7}]); o.c=[a.err,a.want,a.have,q('H6'),live().length,localStorage.getItem(X.PEND)];
+      /* Σπίτι 4 / Βάρκα 2, −3 → κανένα αρνητικό· Αναίρεση στα ίδια μέρη */
+      K.move(G('HP'),'-','pl:pl-home',4); K.move(G('HP'),'-','pl:pl-boat',2); const bx=()=>{ const L=K.state(G('HP')).box, r={}; Object.keys(L).forEach(k=>{ if(L[k]) r[k]=L[k]; }); return r; }; o.p0=[q('HP'),bx()];
+      a=X.add([{id:'HP',n:3}]); o.p1=[a.ok,q('HP'),bx(),a.e.ev.HP.length]; X.undo(a.e.lid); o.p2=[q('HP'),bx()];
+      /* τεχνητό σε δύο κουτιά */
+      K.move(G('LU'),'b1','b2',2); const bl=()=>{ const L=K.state(G('LU')).box, r={}; Object.keys(L).forEach(k=>{ if(L[k]) r[k]=L[k]; }); return r; }; o.l0=bl(); a=X.add([{id:'LU',n:4}]); o.l1=[a.ok,q('LU'),bl(),Object.values(K.state(G('LU')).box).some(v=>v<0)]; X.undo(a.e.lid); o.l2=bl();
+      /* ×0 και άγνωστη ποσότητα: κενό ev, καμία αλλαγή αποθέματος, ✕ χωρίς «συγχρόνισε» */
+      a=X.add([{id:'H0',n:2},{id:'HU',n:3}]); o.z=[a.ok,a.e.ev.H0.length,a.e.ev.HU.length,q('H0'),G('HU').qty==null,lost('H0'),lost('HU'),a.e.n]; u=X.undo(a.e.lid); o.zu=[u.ok,lost('H0'),lost('HU'),q('H0')];
+      /* νήμα: μέτρα με όριο· «Δεν ξέρω» */
+      a=X.add([{id:'LN',m:40}]); o.n1=[a.ok,q('LN'),a.e.m,a.e.n,lost('LN')]; X.undo(a.e.lid); o.n2=[q('LN'),lost('LN')]; a=X.add([{id:'LN',m:999}]); o.n3=[q('LN'),a.e.m]; X.undo(a.e.lid); a=X.add([{id:'LN'}]); o.n4=[a.ok,q('LN'),a.e.m,a.e.ev.LN.length,lost('LN')]; X.undo(a.e.lid);
+      /* 3 αγκίστρια + 2 βαρίδια + 5 m μαζί */
+      a=X.add([{id:'H6',n:3},{id:'SK',n:2},{id:'LN',m:5}],{why:'water'}); o.m=[a.ok,q('H6'),q('SK'),q('LN'),a.e.n,a.e.m,AK.tkLoss.msg(a.e,a.left).text]; X.undo(a.e.lid); o.mu=[q('H6'),q('SK'),q('LN')];
+      /* μερική αποτυχία: το 2ο κομμάτι δεν γράφεται → τίποτα γραμμένο */
+      const sv=S.save; let nfail=0; S.save=function(k,rec,op){ if(k==='alkyon-stock'||k==='stock'){ if(rec&&rec.k==='d'&&rec.tk==='SK'){ nfail++; return false; } } return sv.apply(S,arguments); };
+      const n0=live().length; a=X.add([{id:'H6',n:2},{id:'SK',n:1}]); S.save=sv; o.f=[a.err,nfail,q('H6'),q('SK'),live().length-n0,lost('H6'),lost('SK'),localStorage.getItem(X.PEND)];
+      /* κλείσιμο αμέσως μετά το πρώτο γεγονός: εκκρεμής χωρίς εγγραφή στην έξοδο → ανάκαμψη = μία επιστροφή, ποτέ δύο */
+      const ids=K.adj(G('H6'),-2,{why:'lost',all:true,lid:'Lcrash'}); localStorage.setItem(X.PEND,JSON.stringify({lid:'Lcrash',trip:null,ev:{H6:ids},lost:{}})); o.r0=q('H6'); o.r1=[X.recover(),q('H6'),localStorage.getItem(X.PEND)]; o.r2=[X.recover(),q('H6')];
+      /* κλείσιμο ΜΕΤΑ την εγγραφή στην έξοδο: η ανάκαμψη δεν αγγίζει τίποτα */
+      a=X.add([{id:'H6',n:1}]); localStorage.setItem(X.PEND,JSON.stringify({lid:a.e.lid,trip:null,ev:a.e.ev,lost:{H6:1}})); o.r3=[X.recover(),q('H6'),localStorage.getItem(X.PEND)]; X.undo(a.e.lid); o.r4=q('H6');
+      /* γεγονός που δεν έχει φτάσει από το άλλο κινητό → τίποτα, «συγχρόνισε» */
+      a=X.add([{id:'H6',n:2}]); const st=JSON.parse(localStorage.getItem('alkyon-safe')); st.tkLoss.forEach(e=>{ if(e.lid===a.e.lid) e.ev.H6=['d-H6-missing']; }); localStorage.setItem('alkyon-safe',JSON.stringify(st)); u=X.undo(a.e.lid); o.s=[u.err,q('H6'),live().some(e=>e.lid===a.e.lid)];
+      /* τελειωμένη έξοδος: δύο «μετά την έξοδο» → διαφορετική ώρα· ✕ στη μία αφήνει την άλλη */
+      const a1=X.add([{id:'SK',n:1}],{trip:'TD'}), a2=X.add([{id:'SK',n:2}],{trip:'TD'}); const TL=()=>S.get('trips','TD').tkLoss; o.t1=[a1.ok,a2.ok,a1.e.t!==a2.e.t,a1.e.after,q('SK'),TL().length]; u=X.undo(a1.e.lid,'TD'); o.t2=[u.ok,q('SK'),TL().length,TL().some(e=>e.lid===a2.e.lid)];
+      /* παλιές χωρίς lid με ΙΔΙΑ ώρα (Λ1): ✕ στη μία → +1 μόνο σε αυτήν, η άλλη μένει */
+      const skB=G('SK').qty, hB=G('H6').qty; u=X.undo(TL().find(e=>!e.lid&&e.tk[0]==='SK'),'TD'); o.o1=[u.ok,G('SK').qty-skB,G('H6').qty-hB,TL().filter(e=>!e.lid).map(e=>e.tk[0])];
+      o.nOf=[X.nOf({tk:['a']},'a'),X.nOf({n:{a:4}},'a')];
+      }catch(z){ o.err=String(z&&z.stack||z).slice(0,500); } return o; }""")
+    check('m-tk-lossn δεδομένα: ×6 −3 → 3, εγγραφή με lid / n / ev / αιτία, «Χάθηκαν» +3, καμία εκκρεμής· Αναίρεση → 6 και 0· δεύτερη Αναίρεση δεν επιστρέφει ξανά', not r.get('err') and r.get('a')==[True,3,3,{'H6':3},True,1,1,'bottom',3,None] and r.get('au')==[True,6,0,0] and r.get('au2')==['gone',6,0], [r.get('err'),r.get('a'),r.get('au'),r.get('au2')])
+    check('m-tk-lossn δεδομένα: ×6 −6 → 0 και Αναίρεση 6· «δήλωσες 7 · έχεις 6» δεν γράφει τίποτα', r.get('b')==[True,0] and r.get('bu')==6 and r.get('c')==['changed',7,6,6,0,None], [r.get('b'),r.get('bu'),r.get('c')])
+    check('m-tk-lossn δεδομένα (Λ4): Σπίτι 4 / Βάρκα 2, −3 → Βάρκα 0, Σπίτι 3, κανένα «Χωρίς μέρος −1»· Αναίρεση στα ίδια μέρη', r.get('p0')==[6,{'pl:pl-home':4,'pl:pl-boat':2}] and r.get('p1')==[True,3,{'pl:pl-home':3},2] and r.get('p2')==[6,{'pl:pl-home':4,'pl:pl-boat':2}], [r.get('p0'),r.get('p1'),r.get('p2')])
+    check('m-tk-lossn δεδομένα: τεχνητό σε δύο κουτιά (3 + 2), −4 → κανένα αρνητικό· Αναίρεση στα ίδια κουτιά', r.get('l0')=={'b1':3,'b2':2} and r.get('l1')==[True,1,{'b2':1},False] and r.get('l2')=={'b1':3,'b2':2}, [r.get('l0'),r.get('l1'),r.get('l2')])
+    check('m-tk-lossn δεδομένα (Λ2): ×0 και άγνωστη ποσότητα → κενό ev, καμία αλλαγή αποθέματος, μόνο «Χάθηκαν»· ✕ χωρίς «συγχρόνισε», το ×0 μένει ×0', r.get('z')==[True,0,0,0,True,2,3,{'H0':2,'HU':3}] and r.get('zu')==[True,0,0,0], [r.get('z'),r.get('zu')])
+    check('m-tk-lossn δεδομένα: νήμα μόνο μέτρα (ποτέ n), −40 → 260 και πίσω 300· πάνω από όσα έχεις κόβεται· «Δεν ξέρω» = εγγραφή χωρίς αλλαγή μέτρων', r.get('n1')==[True,260,{'LN':40},None,1] and r.get('n2')==[300,0] and r.get('n3')==[0,{'LN':300}] and r.get('n4')==[True,300,None,0,1], [r.get('n1'),r.get('n2'),r.get('n3'),r.get('n4')])
+    check('m-tk-lossn δεδομένα: 3 αγκίστρια + 2 βαρίδια + 5 m μαζί, μήνυμα με πλήθος και «μένουν»· Αναίρεση όλα πίσω', (r.get('m') or [0])[:6]==[True,3,6,295,{'H6':3,'SK':2},{'LN':5}] and re.search(r'3 × Decoy Pike 2/0 · μένουν 3',r['m'][6]) and re.search(r'2 × Οβίδα · 80 g · μένουν 6',r['m'][6]) and r.get('mu')==[6,8,300], [r.get('m'),r.get('mu')])
+    check('m-tk-lossn δεδομένα: μερική αποτυχία (το 2ο κομμάτι δεν γράφεται) → τίποτα γραμμένο: απόθεμα, «Χάθηκαν», έξοδος, εκκρεμής', r.get('f')==['fail',1,6,8,0,0,0,None], r.get('f'))
+    check('m-tk-lossn δεδομένα: κλείσιμο μετά το πρώτο γεγονός → η ανάκαμψη επιστρέφει μία φορά, ποτέ δύο· κλείσιμο μετά την εγγραφή στην έξοδο → δεν αγγίζει τίποτα', r.get('r0')==4 and r.get('r1')==[1,6,None] and r.get('r2')==[0,6] and r.get('r3')==[0,5,None] and r.get('r4')==6, [r.get(x) for x in ('r0','r1','r2','r3','r4')])
+    check('m-tk-lossn δεδομένα: ✕ με γεγονός που δεν έχει φτάσει → «συγχρόνισε», τίποτα δεν αλλάζει', r.get('s')==['sync',4,True], r.get('s'))
+    check('m-tk-lossn δεδομένα (Λ1): δύο «μετά την έξοδο» έχουν διαφορετική ώρα, ✕ στη μία αφήνει την άλλη· παλιές χωρίς lid με ίδια ώρα: ✕ στη μία → +1 μόνο σε αυτήν· παλιά εγγραφή χωρίς n = 1', r.get('t1')==[True,True,True,1,5,4] and r.get('t2')==[True,6,3,True] and r.get('o1')==[True,1,0,['H6']] and r.get('nOf')==[1,4], [r.get('t1'),r.get('t2'),r.get('o1'),r.get('nOf')])
+    check('m-tk-lossn δεδομένα: κανένα σφάλμα σελίδας', not pg._errs, pg._errs[:3]); c.close()
     print('# m-notif-closed: σημείωση «στόχος κλειστός / απαγορεύεται» στη γραμμή «Η καλή μου μέρα» (Μ4.23 · Dinos 24/12/2026 20:02 «Ναι»)')
     for _lg,_vw in (('el',360),('en',390)):
         c=ctx(b,lang=_lg); c.add_init_script("try{ if(!sessionStorage.__ncl){ sessionStorage.__ncl=1; localStorage.setItem('alkyon-advsp',JSON.stringify('Ξιφίας')); localStorage.setItem('alkyon-places',JSON.stringify([{id:'t1',name:'Λεμεσός',lat:34.66,lon:33.04}])); } }catch(e){}")
