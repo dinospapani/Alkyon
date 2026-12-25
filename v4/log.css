@@ -1335,4 +1335,4 @@ button.tkmcsw{width:44px;height:44px;padding:0;cursor:pointer}
 .tkcolg.tkacg .tkcol.tkacc .tkcolsw:not(.x){border-color:var(--ink-3,#678)}
 .tkact{gap:12px}
 /* m-tk-acccol (Dinos 25/12 13:32): πλέγμα κλειστό ώσπου να πατήσεις θέση */
-.tkacdn{width:100%;min-height:44px;margin-top:8px}
+.tkact .chip.tkacdn{margin-left:auto;font-weight:700;color:var(--ink);border:1.5px solid var(--ink-2)}
