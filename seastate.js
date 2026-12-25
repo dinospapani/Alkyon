@@ -83,7 +83,7 @@ function loadRegion(bounds){
   var pm=WAVE_MODELS.reduce(function(pr,m,i){ return pr.then(function(){ if(i>=2&&R.waves.filter(function(x){ return !R.fail[x.name]; }).length>=2) return; /* μισοφορτωμένο μοντέλο δεν μετρά: ζητιέται το εφεδρικό */ return waveModel(m[0],m[1]); }); },Promise.resolve());
   R.p=Promise.all([pw,pm]).then(function(){ if(!R.waves.length) return waveModel('',T('Open-Meteo (αυτόματο)','Open-Meteo (auto)')); }).then(function(){ if(R.retry) R.at=Date.now()-3300000; R.retry=false; R.waves.sort(function(x,y){ return WAVE_MODELS.findIndex(function(m){ return m[0]===x.id; })-WAVE_MODELS.findIndex(function(m){ return m[0]===y.id; }); }); R.done=true; if(!regFull(R)) R.at=Date.now()-3300000; /* ελλιπής: νέα προσπάθεια σε 5′ */ said(); return R; },function(){ R.done=true; said(); return R; });
   function said(){ try{ window.dispatchEvent(new CustomEvent('alkyon-seareg')); }catch(e){} }
-  REG=R; var rs=window.__ndSeaRegs=(window.__ndSeaRegs||[]).filter(function(x){ return x!==R; }); rs.unshift(R); if(rs.length>4) rs.length=4; return R.p;
+  REG=R; var rs=window.__ndSeaRegs=(window.__ndSeaRegs||[]).filter(function(x){ return x!==R; }); rs.unshift(R); keep4(rs); return R.p;
 }
 /* IDW σε κόμβους πλέγματος με τιμή */
 function latSample(L,lat,lon,fn){
@@ -474,6 +474,8 @@ function modelIn(RG,lat,lon){ var b=RG.b; if(b&&(lat<b.s-0.05||lat>b.n+0.05||lon
 /* m-map-wxcard-d (Dinos 25/12, βίντεο: ίδιο σημείο και ώρα 1,3 → 1,2 → 1,1 m, «✕ → !»): μετακινώντας τον χάρτη, η ΝΕΑ περιοχή έπαιρνε τη θέση της έτοιμης μόλις φόρτωνε το πρώτο της μοντέλο.
    Τώρα προηγείται όποια περιοχή έχει απαντήσει ολόκληρη (ως 3 ώρες παλιά)· η νέα μπαίνει μόνο όταν είναι κι αυτή έτοιμη.
    Ολόκληρη = 2 μοντέλα χωρίς αποτυχία (το 3ο είναι εφεδρικό), ή λιγότερα επειδή τα υπόλοιπα δεν καλύπτουν την περιοχή */
+/* ως 4 περιοχές στη μνήμη. Φεύγει πρώτα η παλιότερη άδεια, μετά η παλιότερη ελλιπής, και μόνο αν δεν υπάρχει τέτοια η παλιότερη έτοιμη: συνεχόμενες αποτυχίες (αδύναμο σήμα) δεν πετούν την καλή πρόγνωση */
+function keep4(rs){ function last(f){ for(var i=rs.length-1;i>0;i--) if(rs[i].done&&f(rs[i])) return i; return -1; } while(rs.length>4){ var i=last(function(x){ return !x.waves||!x.waves.length; }); if(i<0) i=last(function(x){ return !regFull(x); }); rs.splice(i<0?rs.length-1:i,1); } return rs; }
 function regFull(R){ if(!R||!R.done||!R.waves||!R.waves.length) return false; var F=R.fail||{}, ok=R.waves.filter(function(m){ return !F[m.name]; }).length; return ok>=2||!Object.keys(F).length; }
 function readyFirst(a){ var now=Date.now(), f=function(x){ return regFull(x)&&now-(x.t0||x.at)<10800000; }; return a.filter(f).concat(a.filter(function(x){ return !f(x); })); }
 var LOADMAX=12000;
@@ -488,9 +490,9 @@ window.AlkyonSeaState._full=regFull; window.AlkyonSeaState._ready=readyFirst; /*
 /* m-topcard (16/12/2026): σειρά κύματος ανά ώρα σε ένα σημείο, από τα ίδια μοντέλα με το χρώμα του χάρτη (για την ταινία ώρας και την πάνω κάρτα).
    Μέσος όρος των μοντέλων· κατεύθυνση ως διάνυσμα. Δουλεύει και πριν πατηθεί «Κύμα» αν η περιοχή έχει ήδη φορτωθεί (προφόρτωση). Ώρες UTC «YYYY-MM-DDTHH:00». */
 window.AlkyonSeaState.seriesAt=function(lat,lon){ var RG=pickReg(lat,lon); if(!RG||!RG.waves||!RG.waves.length) return null; var worst=!!waveSt(RG); /* ελλιπή μοντέλα: η χειρότερη τιμή, όχι ο μέσος όρος από όσα ήρθαν */
-  var T0=RG.waves[0].t, out={t:T0,h:[],tp:[],dir:[],hx:[],part:[]}, got=RG.waves.map(function(){ return []; }); /* hx = το πιο ψηλό μοντέλο · part = μοντέλο που έχει άλλες ώρες εδώ αλλά όχι αυτήν */
+  var T0=RG.waves[0].t, out={t:T0,h:[],tp:[],dir:[],hx:[],part:[]}, F=RG.fail||{}, WV=RG.waves.filter(function(m){ return !F[m.name]; }); if(worst||WV.length<2) WV=RG.waves; /* μισοφορτωμένο μοντέλο δεν μπαίνει στον μέσο όρο όταν υπάρχουν δύο ολόκληρα */ var got=WV.map(function(){ return []; }); /* hx = το πιο ψηλό μοντέλο · part = μοντέλο που έχει άλλες ώρες εδώ αλλά όχι αυτήν */
   for(var ti=0;ti<T0.length;ti++){ var hs=0, u=0, v=0, tp=0, n=0, tpn=0, hx=0;
-    RG.waves.forEach(function(m,mi){ var k=m.t===T0?ti:m.t.indexOf(T0[ti]); if(k<0) return; var s=latSample(m.L,lat,lon,function(p){ var h=m.h[p][k]; if(h==null) return null; var d=m.wd[p][k], tq=m.tp[p][k]; return [h,d==null?0:Math.sin(d*Math.PI/180),d==null?0:Math.cos(d*Math.PI/180),tq==null?0:tq,tq==null?0:1]; });
+    WV.forEach(function(m,mi){ var k=m.t===T0?ti:m.t.indexOf(T0[ti]); if(k<0) return; var s=latSample(m.L,lat,lon,function(p){ var h=m.h[p][k]; if(h==null) return null; var d=m.wd[p][k], tq=m.tp[p][k]; return [h,d==null?0:Math.sin(d*Math.PI/180),d==null?0:Math.cos(d*Math.PI/180),tq==null?0:tq,tq==null?0:1]; });
       got[mi][ti]=!!s; if(s){ hs+=s[0]; if(s[0]>hx) hx=s[0]; u+=s[1]; v+=s[2]; if(s[4]>0){ tp+=s[3]/s[4]; tpn++; } n++; } });
     out.hx.push(n?hx:null); out.h.push(n?(worst?hx:hs/n):null); out.tp.push(tpn?tp/tpn:null); out.dir.push(n&&(u||v)?(Math.atan2(u,v)*180/Math.PI+360)%360:null); }
   var has=got.map(function(g){ return g.indexOf(true)>=0; }); for(var t2=0;t2<T0.length;t2++){ var pt=got.some(function(g,q){ return has[q]&&!g[t2]; }); out.part.push(pt); if(pt) out.h[t2]=out.hx[t2]; }
