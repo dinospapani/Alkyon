@@ -4,7 +4,7 @@
    Ο χρόνος βύθισης ΔΕΝ μετακινεί τη στιγμή της ρίψης· χρησιμεύει μόνο για το «μη ρίξεις, βγαίνεις».
    plan({zone:{lo,hi}, under, P, kn, sink, coarse, blocked, mismatch, prev}) → {cue, inM, outM, tIn, tOut, sinkSec, more, unk}
      under    βάθος κάτω από τη βάρκα τώρα (φρέσκο βυθόμετρο, αλλιώς χάρτης) ή null. P: [{d, z}] τομή του χάρτη κατά μήκος του ντριφτ (d < 0 πίσω), null χωρίς σταθερό ντριφτ.
-     sink(z)  δευτερόλεπτα βύθισης ή null. coarse: κελί χάρτη πάνω από ~60 m. mismatch: βυθόμετρο και χάρτης διαφωνούν κάτω από τη βάρκα. prev: το προηγούμενο cue (υστέρηση).
+     sink(z)  δευτερόλεπτα βύθισης ή null. coarse: κελί χάρτη πάνω από ~60 m. mismatch: βυθόμετρο και χάρτης διαφωνούν κάτω από τη βάρκα. prev: το προηγούμενο cue (υστέρηση). hold: μόλις δόθηκε «ρίξε» (φαρδύτερο περιθώριο).
    cue: ''         χωρίς ζώνη
         'in'       το βάθος κάτω σου είναι μέσα στη ζώνη → ρίξε. tOut / outM = πότε βγαίνεις (more: συνεχίζει πέρα από την τομή· unk: μετά έχει κενό του χάρτη, δεν ξέρουμε)
         'leave'    μέσα στη ζώνη, αλλά βγαίνεις πριν προλάβει να πατώσει (tOut < βύθιση × leaveK)
@@ -19,7 +19,7 @@
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), X=factory();
   if(node) module.exports=X; else { root.AKSectZone=X; if(root.AK) root.AK.sectZone=X; } })(this,function(){
 'use strict';
-var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,zMin:1,zMax:1500,minSpan:2};
+var KN=0.514444, CFG={readySec:30,reelSec:90,readyHold:45,reelHold:110,minKn:0.15,cueKn:0.3,leaveK:1.4,inSlackM:2.5,holdK:3,zMin:1,zMax:1500,minSpan:2};
 function num(x){ return typeof x==='number'&&isFinite(x); }
 function clean(z){ if(!z||!num(z.lo)||!num(z.hi)) return null; var lo=Math.round(Math.min(z.lo,z.hi)), hi=Math.round(Math.max(z.lo,z.hi));
   lo=Math.max(CFG.zMin,Math.min(CFG.zMax-CFG.minSpan,lo)); hi=Math.max(lo+CFG.minSpan,Math.min(CFG.zMax,hi)); return {lo:lo,hi:hi}; }
@@ -28,7 +28,7 @@ function inside(z,zn){ return num(z)&&z>=zn.lo&&z<=zn.hi; }
 function cross(a,b,lim){ if(!a||!num(a.z)||a.z===b.z) return b.d; var t=(lim-a.z)/(b.z-a.z); return t>=0&&t<=1?a.d+t*(b.d-a.d):b.d; }
 function plan(o){ o=o||{}; var zn=clean(o.zone), r={cue:'',inM:null,outM:null,tIn:null,tOut:null,sinkSec:null,more:false,unk:false,zone:zn}; if(!zn) return r;
   var P=Array.isArray(o.P)&&!o.blocked?o.P.filter(function(p){ return p&&num(p.d); }).sort(function(a,b){ return a.d-b.d; }):null, v=num(o.kn)&&o.kn>=CFG.minKn?o.kn*KN:0, fw=P?P.filter(function(p){ return p.d>1e-6; }):[], i, pv,
-      at0=P?P.filter(function(p){ return Math.abs(p.d)<=1e-6; })[0]:null, held=(o.prev==='in'||o.prev==='leave')&&num(o.under)&&o.under>=zn.lo-CFG.inSlackM&&o.under<=zn.hi+CFG.inSlackM;
+      at0=P?P.filter(function(p){ return Math.abs(p.d)<=1e-6; })[0]:null, sl=CFG.inSlackM*(o.hold?CFG.holdK:1), held=(o.prev==='in'||o.prev==='leave')&&num(o.under)&&o.under>=zn.lo-sl&&o.under<=zn.hi+sl;   /* hold: τα πρώτα δευτερόλεπτα μετά το «ρίξε» (ο καλών το ορίζει) το περιθώριο είναι φαρδύτερο */
   if(inside(o.under,zn)||held){ r.cue='in'; if(fw.length&&v&&!o.mismatch){ pv=at0&&inside(at0.z,zn)?at0:null;
       for(i=0;i<fw.length;i++){ if(!num(fw[i].z)){ r.unk=true; break; } if(!inside(fw[i].z,zn)){ r.outM=cross(pv,fw[i],fw[i].z>zn.hi?zn.hi:zn.lo); break; } pv=fw[i]; }
       if(i===fw.length){ r.more=true; r.outM=fw[fw.length-1].d; } if(r.outM!=null) r.tOut=r.outM/v;

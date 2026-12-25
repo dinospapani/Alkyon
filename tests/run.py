@@ -11523,7 +11523,7 @@ with sync_playwright() as p:
           /* πίσω σε λεπτό χάρτη, για την εικόνα ελέγχου με το μάτι */
           coarse=false; B.sectUI.close(); await W(200); await B.sectUI.open(); await until(()=>S()&&S().ready,4000); for(let i=0;i<400;i++) fix(i); await until(()=>U.chartZ().z!=null,4000); S().rig={kind:'jig',w:150}; const u3=Math.round(U.chartZ().z); o.again=await at(u3+15,u3+25);
           /* ολόκληρο πέρασμα σε βήματα 1 s με θόρυβο GPS σ ≈ 3 m: το «ΡΙΞΕ» χτυπά ΜΙΑ φορά και δεν αναβοσβήνει */
-          let vib=0, goOn=0, was=false, seen={}; navigator.vibrate=p=>{ if(Array.isArray(p)) vib++; return true; }; const gs=()=>{ let x=0; for(let k=0;k<6;k++) x+=Math.random(); return (x-3)*Math.SQRT2*3; };
+          let vib=0, goOn=0, was=false, seen={}; navigator.vibrate=p=>{ if(Array.isArray(p)) vib++; return true; }; let sd=20261225; const rnd=()=>{ sd|=0; sd=sd+0x6D2B79F5|0; let t=Math.imul(sd^sd>>>15,1|sd); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }, gs=()=>{ let x=0; for(let k=0;k<6;k++) x+=rnd(); return (x-3)*Math.SQRT2*3; };   /* σταθερός σπόρος: το CI δεν παίζει ζάρια (με τυχαίο σπόρο έτρεξε 20 περάσματα τοπικά, 25/12) */
           const nfix=i=>{ const m=i*0.31, dn=-m*Math.SQRT1_2+gs(), de=m*Math.SQRT1_2+gs(); window.__znw[window.__znw.length-1]({coords:{latitude:LAT+dn/111320,longitude:LON+de/KX,accuracy:5,speed:null,heading:null},timestamp:Date.now()-400000+i*1000}); };
           U.setZone({lo:u3+4,hi:u3+14}); for(let i=400;i<560;i++){ nfix(i); U.paint(); const p=U.zonePlan(), g=K('zone').classList.contains('go'); seen[p.cue]=(seen[p.cue]||0)+1; if(g&&!was) goOn++; was=g; }
           o.pass=[vib,goOn,U.zonePlan().cue,Object.keys(seen).sort().join(',')];

@@ -58,6 +58,9 @@ test('sectzone: το «μέσα στη ζώνη» κρίνεται από το �
   assert.equal(Z.plan({ zone, under: 65.8, P: null, kn: 0, prev: 'in' }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 65.8, P: null, kn: 0 }).cue, 'in');
   assert.notEqual(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in' }).cue, 'in');
+  assert.equal(Z.plan({ zone, under: 68, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');   /* αμέσως μετά το «ρίξε»: ως 7,5 m */
+  assert.notEqual(Z.plan({ zone, under: 73, P: null, kn: 0, prev: 'in', hold: true }).cue, 'in');
+  assert.notEqual(Z.plan({ zone, under: 68, P: null, kn: 0, hold: true }).cue, 'in');
 });
 test('sectzone: «μη ρίξεις, βγαίνεις» όταν η έξοδος έρχεται πριν από βύθιση × 1,4· ποτέ όταν η ζώνη συνεχίζει', () => {
   const P = prof(d => 60 + d * 0.1);   /* έξοδος σε 50 s */
