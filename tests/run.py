@@ -11372,6 +11372,82 @@ with sync_playwright() as p:
         else:
             check('m-notif-closed (%s %d): η σημείωση φαίνεται (υπάρχει ανοιχτή τοποθεσία σε Κύπρο / Ελλάδα)'%(_lg,_vw), False, str(o))
         c.close()
+    print('# m-map-wxcard β+γ (Dinos 21/12 21:22, 22/12 11:07): κάρτα καιρού ΚΑΤΩ πάνω από το μενού, μόνο με τη ρύθμιση «Νέα κάρτα καιρού (δοκιμή)»· η πάνω κάρτα κρύβεται, τίποτα δεν κινείται μόνο του')
+    # αυτόνομη ενότητα: δικά της αντίγραφα των βοηθητικών, με πρόθεμα _wb
+    import datetime as _wbd, urllib.parse as _wbu
+    from fakeom import val as _wbval
+    def _wbv(v,i,off):   # καταιγίδα στις ώρες +30/+31, ήπιος άνεμος / κύμα αλλού
+        vl=v.lower()
+        if 'code' in vl: return 95 if off in (30,31) else 1
+        if 'precip' in vl or vl=='rain': return 6.0 if off in (30,31) else 0
+        if 'gust' in vl: return 9+((off//5)%4)
+        if 'wind_speed' in vl: return 4+((off//6)%4)
+        if 'wave_height' in vl: return round(0.2+((off//8)%3)*0.1,2)
+        return _wbval(v,i,off)
+    def _wbresp(route):
+        q=dict(_wbu.parse_qsl(_wbu.urlparse(route.request.url).query)); lats=str(q.get('latitude','34.7')).split(','); lons=str(q.get('longitude','32.5')).split(',')
+        hv=[x for x in q.get('hourly','').split(',') if x]; cv=[x for x in q.get('current','').split(',') if x]
+        now=_wbd.datetime.now(_wbd.timezone.utc).replace(minute=0,second=0,microsecond=0); ph=int(q.get('past_hours',0) or 0)+24*int(q.get('past_days',0) or 0); st=now-_wbd.timedelta(hours=ph)
+        n=(int(q.get('forecast_hours',0) or 0) or 24*int(q.get('forecast_days',3) or 3))+ph; ts=[(st+_wbd.timedelta(hours=k)).strftime('%Y-%m-%dT%H:%M') for k in range(n)]; out=[]
+        for i,(la,lo) in enumerate(zip(lats,lons)):
+            o={'latitude':float(la),'longitude':float(lo),'utc_offset_seconds':0,'timezone':'GMT'}
+            if hv: o['hourly']=dict([('time',ts)]+[(v,[_wbv(v,i,k-ph) for k in range(n)]) for v in hv])
+            if cv: o['current']=dict([('time',now.strftime('%Y-%m-%dT%H:%M'))]+[(v,_wbv(v,i,0)) for v in cv])
+            out.append(o)
+        route.fulfill(json=out if len(out)>1 else out[0])
+    _wbI="localStorage.setItem('alkyon-v4-mapui',JSON.stringify('clean'));localStorage.setItem('alkyon-v4-limtip','true');localStorage.setItem('alkyon-pin-hint','true');if(!sessionStorage.__wb){sessionStorage.__wb=1;localStorage.setItem('alkyon-limits',JSON.stringify({wind:9,wave:0.5,gust:14}));}"
+    _wbK="if(!sessionStorage.__wbk){sessionStorage.__wbk=1;localStorage.setItem('alkyon-v4-wxcard','true');}"
+    _wbON="""async()=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)); const b=[...document.querySelectorAll('.mchips .mchip')]; b[0].click(); await W(400); b[1].click(); for(let k=0;k<60;k++){ await W(250); const w=window.AlkyonWindMap; if(document.body.classList.contains('wxtopon')&&w&&w.hours().length&&AK.wxTop.series()) break; } await W(900); return true; }"""
+    _wbSEA="async(ll)=>{ const W=ms=>new Promise(z=>setTimeout(z,ms)), m=window.AlkyonCore.map(); AK.depthAt=()=>Promise.resolve(42.4); m.setView(ll,m.getZoom(),{animate:false}); await W(1800); AK.wxPill._reset(); AK.wxPill.sync(); AK.wxCard&&AK.wxCard.sync(); await W(900); return 1; }"
+    _wbQ="""()=>{ const c=document.querySelector('.wxcard'), top=document.querySelector('div.wxtop'), nav=document.querySelector('.nav'), cr=document.querySelector('.omcred'), p=document.querySelector('.wxpill'), R=e=>e?e.getBoundingClientRect():null, vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none';
+      if(!c) return {none:true,top:vis(top),on:document.body.classList.contains('wxcardon')}; const r=R(c), n=R(nav), w=AK.wxTop, cu=w.cur(), days=[...c.querySelectorAll('.wcday')], nb=c.querySelector('.wcnow'), z=c.querySelector('.wczone'), cv=c.querySelector('.wccv');
+      return {vis:vis(c),top:vis(top),on:document.body.classList.contains('wxcardon'),h:Math.round(r.height),bot:Math.round(r.bottom),navTop:Math.round(n.top),l:r.left,r:r.right,vw:innerWidth,open:c.classList.contains('open'),
+        days:days.map(b=>b.textContent),lab:days.map(b=>b.getAttribute('aria-label')||''),dw:Math.round(R(days[0]).width),dh:Math.round(R(days[0]).height),sel:days.findIndex(b=>b.classList.contains('sel')),exp:days.map(b=>b.getAttribute('aria-expanded')).join(','),bars:c.querySelectorAll('.wcbar u').length,
+        now:nb.textContent,dim:nb.classList.contains('dim'),nowH:Math.round(R(nb).height),play:c.querySelector('.wcplay').getAttribute('aria-pressed'),playH:Math.round(R(c.querySelector('.wcplay')).height),playW:Math.round(R(c.querySelector('.wcplay')).width),
+        ver:vis(c.querySelector('.wcver'))?c.querySelector('.wcver').textContent:'',verC:c.querySelector('.wcver').className,hd:c.querySelector('.wchl').textContent,nums:[...c.querySelectorAll('.wcn')].map(e=>e.textContent),zone:vis(z)?Math.round(R(z).width):0,cvW:cv.width,aria:z.getAttribute('aria-valuetext')||'',
+        ms:cu?cu.ms:null,atNow:w.atNow(),cred:vis(cr),credB:cr?Math.round(R(cr).bottom):null,cardT:Math.round(r.top),pill:p&&!p.hidden?p.textContent:'',cy:AK.crossXY?Math.round(AK.crossXY.y):null,ovf:c.scrollWidth-c.clientWidth,
+        minFs:Math.min(...[...c.querySelectorAll('*')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&vis(e)).map(e=>parseFloat(getComputedStyle(e).fontSize)))}; }"""
+    for _wblg,_wbvw in (('el',390),('en',360)):
+        _wbT=(lambda a,bb: a) if _wblg=='el' else (lambda a,bb: bb)
+        c=ctx(b,lang=_wblg); c.add_init_script(_wbI); c.route('**/*open-meteo.com/**',_wbresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.wait_for_timeout(600); q0=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): ρύθμιση κλειστή (προεπιλογή) → καμία κάτω κάρτα, η πάνω κάρτα όπως ήταν'%(_wblg,_wbvw), q0 and (q0.get('none') or not q0.get('vis')) and q0['top'] and not q0['on'] and not pg._errs, [q0,pg._errs])
+        c.close()
+        c=ctx(b,lang=_wblg); c.add_init_script(_wbI); c.add_init_script(_wbK); c.route('**/*open-meteo.com/**',_wbresp); c.set_geolocation({'latitude':34.55,'longitude':33.04}); pg=page(c)
+        if _wbvw!=390: pg.set_viewport_size({'width':_wbvw,'height':780})
+        pg.goto(BASE+'/v4/#map'); pg.wait_for_timeout(3500); pg.evaluate(_wbON); pg.evaluate(_wbSEA,[34.42,32.90]); pg.wait_for_timeout(600); q1=pg.evaluate(_wbQ)
+        print('   ',_wblg,_wbvw,json.dumps({k:q1.get(k) for k in ('h','bot','navTop','days','now','dw','dh','cred','credB','cardT','pill','cy','minFs')},ensure_ascii=False)[:700])
+        check('m-map-wxcard β (%s %d): ρύθμιση ανοιχτή → μαζεμένη κάρτα ≤ 74 px ακριβώς πάνω από το μενού, μέσα στην οθόνη· η πάνω κάρτα κρυμμένη· ▶, 7 μέρες με μπάρα 3 τμημάτων, «%s» γκρι· στόχοι 48 px ύψος· γράμματα ≥ 12 px· η αναφορά πηγής ορατή πάνω από την κάρτα'%(_wblg,_wbvw,_wbT('Τώρα','Now')),
+              q1 and q1.get('vis') and q1['on'] and not q1['top'] and not q1['open'] and 56<=q1['h']<=74 and q1['bot']<=q1['navTop'] and q1['navTop']-q1['bot']<=24 and q1['l']>=0 and q1['r']<=q1['vw'] and q1['ovf']<=0 and len(q1['days'])==7 and q1['bars']==21 and q1['playW']>=44 and all(q1['days']) and all(q1['lab'])
+              and q1['now']==_wbT('Τώρα','Now') and q1['dim'] and q1['atNow'] and q1['dh']>=44 and q1['nowH']>=44 and q1['playH']>=44 and q1['dw']>=34 and q1['minFs']>=12 and q1['cred'] and q1['credB']<=q1['cardT'] and q1['sel']==0 and not pg._errs, [q1,pg._errs])
+        check('m-map-wxcard β (%s %d): μαζεμένη → η ετικέτα του σταυρού δείχνει τις τιμές (άνεμο)'%(_wblg,_wbvw), q1 and ('Bft' in q1['pill'] or 'kn' in q1['pill']), q1 and q1['pill'])
+        # άγγιγμα στη 2η μέρα → ανοίγει
+        pg.evaluate("()=>document.querySelectorAll('.wxcard .wcday')[1].click()"); pg.wait_for_timeout(1300); q2=pg.evaluate(_wbQ)
+        print('   ',_wblg,_wbvw,json.dumps({k:q2.get(k) for k in ('h','ver','verC','hd','nums','now','pill','cy','sel','exp','aria','zone','cvW')},ensure_ascii=False)[:800])
+        check('m-map-wxcard γ (%s %d): άγγιγμα σε μέρα → η κάρτα ανοίγει στη μέρα αυτή: γραμμή «%s · ώρα», συμπέρασμα, 4 αριθμοί (άνεμος, ριπές, κύμα, 4η στήλη), ωριαία ταινία· το «Τώρα» γίνεται πορτοκαλί με την ώρα· ο σταυρός δεν μετακινείται· η ετικέτα του δείχνει μόνο ώρα και σύμβολο'%(_wblg,_wbvw,_wbT('ΠΡΟΓΝΩΣΗ','FORECAST')),
+              q2 and q2['open'] and q2['h']>200 and q2['sel']==1 and q2['exp'].split(',')[1]=='true' and q2['hd'].startswith(_wbT('ΠΡΟΓΝΩΣΗ','FORECAST')) and len(q2['ver'])>4 and re.search(r'wcver (ok|warn|bad|night)',q2['verC']) and len(q2['nums'])==4 and q2['nums'][0].startswith(_wbT('Άνεμος','Wind')) and q2['nums'][1].startswith(_wbT('Ριπές','Gusts'))
+              and q2['zone']>250 and q2['cvW']>250 and not q2['dim'] and not q2['atNow'] and re.search(r'\d\d:\d\d',q2['now']) and q2['cy']==q1['cy'] and q2['pill'] and 'Bft' not in q2['pill'] and 'kn' not in q2['pill'] and re.search(r'\d\d:00',q2['pill']) and q2['bot']<=q2['navTop'] and q2['ovf']<=0 and len(q2['aria'])>8 and not pg._errs, [q2,pg._errs])
+        # ώρα με καταιγίδα
+        pg.evaluate("()=>{ const HR=3600000; AK.wxTop.to(Math.floor(Date.now()/HR)*HR+30*HR); }"); pg.wait_for_timeout(900); q3=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): ώρα με καταιγίδα → «✕ ⚡ %s» σε κόκκινο, ΧΩΡΙΣ ώρα λήξης'%(_wblg,_wbvw,_wbT('Καταιγίδα','Thunderstorm')), q3 and q3['ver'].startswith('✕ ') and _wbT('Καταιγίδα','Thunderstorm') in q3['ver'] and not re.search(r'\d\d:\d\d',q3['ver']) and 'bad' in q3['verC'] and not pg._errs, [q3 and [q3['ver'],q3['verC']],pg._errs])
+        # πληκτρολόγιο στην ταινία
+        m0=q3['ms']; pg.evaluate("()=>document.querySelector('.wxcard .wczone').focus()"); pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(700); q4=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): βέλος δεξιά στην ταινία → +1 ώρα'%(_wblg,_wbvw), q4 and q4['ms']==m0+3600000, [m0,q4 and q4['ms']])
+        # άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα ΜΕΝΕΙ (τίποτα δεν γυρίζει μόνο του)
+        sd=q4['sel']; pg.evaluate("(k)=>document.querySelectorAll('.wxcard .wcday')[k].click()",sd); pg.wait_for_timeout(2600); q5=pg.evaluate(_wbQ)
+        check('m-map-wxcard γ (%s %d): άγγιγμα ξανά στην ίδια μέρα → μαζεύει· η ώρα μένει όπου ήταν και μετά από 2,5″ (τίποτα δεν γυρίζει μόνο του)· η ετικέτα του σταυρού ξαναδείχνει τιμές'%(_wblg,_wbvw),
+              q5 and not q5['open'] and q5['h']<=74 and q5['ms']==q4['ms'] and not q5['dim'] and ('Bft' in q5['pill'] or 'kn' in q5['pill']) and not pg._errs, [q5,pg._errs])
+        # «Τώρα»
+        pg.evaluate("()=>document.querySelector('.wxcard .wcnow').click()"); pg.wait_for_timeout(900); q6=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): «%s» → ο χάρτης γυρίζει στην τρέχουσα ώρα, το κουμπί γκρι, επιλεγμένη η σημερινή μέρα'%(_wblg,_wbvw,_wbT('Τώρα','Now')), q6 and q6['atNow'] and q6['dim'] and q6['now']==_wbT('Τώρα','Now') and q6['sel']==0, q6)
+        # ▶
+        pg.evaluate("()=>document.querySelector('.wxcard .wcplay').click()"); pg.wait_for_timeout(1700); q7=pg.evaluate(_wbQ); pg.evaluate("()=>document.querySelector('.wxcard .wcplay').click()"); pg.wait_for_timeout(500); q8=pg.evaluate(_wbQ)
+        check('m-map-wxcard β (%s %d): ▶ → οι ώρες προχωρούν· ξανά → παύση'%(_wblg,_wbvw), q7 and q7['play']=='true' and q7['ms']>q6['ms'] and q8['play']=='false' and not pg._errs, [q6 and q6['ms'],q7 and [q7['play'],q7['ms']],q8 and q8['play'],pg._errs])
+        # σε έξοδο: η κάτω κάρτα φεύγει, η παλιά πάνω κάρτα ξαναφαίνεται
+        pg.evaluate("()=>{ document.body.classList.add('ontrip'); AK.wxTop.check(); AK.wxCard.sync(); }"); pg.wait_for_timeout(900); q9=pg.evaluate(_wbQ); pg.evaluate("()=>{ document.body.classList.remove('ontrip'); }")
+        check('m-map-wxcard β (%s %d): σε έξοδο η κάτω κάρτα δεν φαίνεται και η πάνω κάρτα δεν κρύβεται'%(_wblg,_wbvw), q9 and not q9.get('vis') and not q9['on'], q9 and [q9.get('vis'),q9['on'],q9['top']])
+        c.close()
     b.close()
 
 # import-registry (5/12/2026): κάθε δείγμα εισαγωγής (plotter/ρολόι/βυθόμετρο) βγάζει ό,τι και πριν το μητρώο (tests/import-baseline.json)
