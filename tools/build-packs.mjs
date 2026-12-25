@@ -165,8 +165,11 @@ export function buildEmergency() {
   for (const iso of O.eu112.iso) { const e = c[iso] || (c[iso] = { call: [], v: false, src: [] });
     e.call = ['112'].concat(e.call.filter(x => x !== '112')); e.v = true; e.src = [O.eu112.src].concat(e.src); }
   for (const [iso, o] of Object.entries(O.c)) { const e = c[iso] || (c[iso] = { call: [], v: false, src: [] });
+    /* m-emg-b1 (Μ1.46): only:true = η χώρα γράφεται ΜΟΝΟ από την επίσημη πηγή· οι αριθμοί του ανεπίσημου καταλόγου φεύγουν, αλλιώς θα έπαιρναν κι αυτοί το v:true της χώρας */
+    if (o.only) { if (!o.src || !o.call || O.eu112.iso.includes(iso)) throw new Error('emergency ' + iso + ': το only θέλει δικά του call και src και δεν μπαίνει σε χώρα του eu112');
+      e.call = []; e.src = []; for (const k of ['police', 'amb', 'fire', 'sea']) delete e[k]; }
     if (o.call) e.call = o.call.concat(e.call.filter(x => !o.call.includes(x)));
-    for (const k of ['police', 'amb', 'fire', 'note', 'subs']) if (o[k] !== undefined) e[k] = o[k];
+    for (const k of ['police', 'amb', 'fire', 'note', 'subs', 'checked']) if (o[k] !== undefined) e[k] = o[k];
     if (o.v !== undefined) e.v = o.v; if (o.src) e.src = o.src.concat(e.src);
     if (o.sea) e.sea = o.sea; }
   for (const [iso, e] of Object.entries(c)) { if (!e.call.length) throw new Error('emergency ' + iso + ': χωρίς αριθμό'); for (const x of e.call.concat((e.sea || []).map(s => s.tel))) if (!/^\+?\d{2,15}$/.test(x)) throw new Error('emergency ' + iso + ': ' + x); }

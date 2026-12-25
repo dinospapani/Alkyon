@@ -32,7 +32,7 @@ function canon(o){ if(o===null||typeof o!=='object') return JSON.stringify(o); i
 function hsh(o){ var s=canon(o), x=5381; for(var i=0;i<s.length;i++) x=((x<<5)+x+s.charCodeAt(i))|0; return s.length+':'+x; }
 function clean(r){ var c={}; for(var k in r) if(Object.prototype.hasOwnProperty.call(r,k)&&k!=='_su') c[k]=r[k]; return c; }
 var syncing=false;
-function gearSync(){ if(syncing||!B.store||!B.store.raw) return 0; syncing=true; var n=0;
+function gearSync(){ if(syncing||!B.store||!B.store.raw||(B.cloud&&B.cloud.wiped&&B.cloud.wiped())) return 0; syncing=true; var n=0;
   try{
     var S=B.store, recs={}, dead={}, mh=ls.get(MH,{})||{}, g=G(), out=[], blobCh=false, seen={};
     S.raw('gear').forEach(function(r){ if(r&&r.id&&!r.deleted) recs[r.id]=r; });

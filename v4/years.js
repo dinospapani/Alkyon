@@ -73,13 +73,15 @@ function similar(v){ var now=v.yrs[0].cur, best=null; var keys=['sst','ta','wind
   return best; }
 function bc(b){ return +b.cnt>1?+b.cnt:1; }
 function catches(from,to){ var bs=[], ts=[]; try{ bs=B.store.bites().filter(function(b){ return !b.deleted&&!b.gear&&b.date>=from&&b.date<=to; }); ts=B.store.raw('trips').filter(function(t){ return !t.deleted&&t.date>=from&&t.date<=to; }); }catch(e){}
-  var sp={}; bs.forEach(function(b){ var k=b.species||'?'; sp[k]=(sp[k]||0)+bc(b); });
+  var sp={}; bs.forEach(function(b){ var k=b.species?(window.dataName?window.dataName(b.species,b.prof):b.species):T('χωρίς είδος','no species'); /* m-log-stats: γλώσσα οθόνης, ίδιο είδος μαζί */ sp[k]=(sp[k]||0)+bc(b); });
   var top=Object.keys(sp).sort(function(a,b){ return sp[b]-sp[a]; });
   var wk={}; bs.forEach(function(b){ var d=new Date(b.date+'T12:00:00Z'), k=Math.floor((d-new Date(from+'T12:00:00Z'))/(7*864e5)); wk[k]=(wk[k]||0)+bc(b); });
   var bw=Object.keys(wk).sort(function(a,b){ return wk[b]-wk[a]; })[0];
   return {n:bs.reduce(function(s,b){ return s+bc(b); },0),trips:ts.length,top:top.slice(0,2),bestWk:bw!=null&&wk[bw]>=2?[addD(from,7*bw),addD(from,7*bw+6),wk[bw]]:null}; }
+function dec(s){ return EN?s:String(s).replace(/(\d)\.(\d)/g,'$1,$2'); }   /* m-log-stats: κόμμα στα ελληνικά, μόνο εδώ */
+function dN(k,a,b){ var rr=(k==='sst'||k==='ta'||k==='wave')?10:1; return Math.round((Math.round(a*rr)/rr-Math.round(b*rr)/rr)*rr)/rr; }   /* η διαφορά του πίνακα, και για τις φράσεις */
 function fmt(k,x){ if(x==null) return '–'; var U=window.AlkyonUnits;
-  if(k==='sst'||k==='ta') return U&&U.temp?U.temp(x,1):B.num(x,1)+'°'; if(k==='wave') return U&&U.wave?U.wave(x):B.num(x,1)+' m'; if(k==='rain') return Math.round(x)+' mm'; if(k==='windy') return String(Math.round(x)); return B.num(x,1); }
+  if(k==='sst'||k==='ta') return dec(U&&U.temp?U.temp(x,1):B.num(x,1)+'°'); if(k==='wave') return dec(U&&U.wave?U.wave(x):B.num(x,1)+' m'); if(k==='rain') return Math.round(x)+' mm'; if(k==='windy') return String(Math.round(x)); return B.num(x,1); }
 function diff(k,a,b){ if(a==null||b==null) return ''; var rr=(k==='sst'||k==='ta'||k==='wave')?10:1; a=Math.round(a*rr)/rr; b=Math.round(b*rr)/rr;   /* 1.14.43: η διαφορά βγαίνει από τους αριθμούς που φαίνονται (0,7 − 0,5 = 0,2, όχι 0,1) */
   var d=Math.round((a-b)*rr)/rr, s=d>0?'+':d<0?'−':'±', ad=Math.abs(d);
   if(k==='sst'||k==='ta') return s+B.num(ad,1)+'°'; if(k==='wave') return s+B.num(ad,1)+' m'; if(k==='rain') return s+Math.round(ad)+' mm'; return s+Math.round(ad); }
@@ -88,11 +90,11 @@ function dm(s){ return new Date(s+'T12:00:00Z').toLocaleDateString(EN?'en-GB':'e
 /* προτάσεις: απλοί κανόνες, πάντα με την ένδειξη «εκτίμηση» */
 function advice(v,sim){ var now=v.yrs[0].cur, past=v.yrs.slice(1), out=[], avg={};
   MET.forEach(function(m){ avg[m[0]]=mean(past.map(function(y){ return y.cur[m[0]]; })); });
-  if(now.sst!=null&&avg.sst!=null){ var ds=now.sst-avg.sst;
+  if(now.sst!=null&&avg.sst!=null){ var ds=dN('sst',now.sst,avg.sst);
     if(ds>=1) out.push(T('Το νερό είναι ','The water is ')+B.num(ds,1)+T('° πιο ζεστό από τον μέσο όρο. Τα είδη που έρχονται με το κρύο νερό μάλλον θα αργήσουν· τα «ζεστά» είδη (π.χ. λίτσες, μαγιάτικα) μπορεί να μείνουν περισσότερο.','° warmer than average. Cold-water species will probably arrive later; warm-water species (e.g. leerfish, amberjack) may stay longer.'));
     else if(ds<=-1) out.push(T('Το νερό είναι ','The water is ')+B.num(-ds,1)+T('° πιο κρύο από τον μέσο όρο. Η σεζόν του χειμώνα μπορεί να ξεκινήσει νωρίτερα από ό,τι συνήθως.','° colder than average. The winter season may start earlier than usual.')); }
-  if(now.windy!=null&&avg.windy!=null&&now.windy-avg.windy>=3) out.push(T('Είχε ','There were ')+Math.round(now.windy-avg.windy)+T(' μέρες με δυνατό άνεμο περισσότερες από το συνηθισμένο. Τα ήπια παράθυρα είναι πιο σπάνια: αξιοποίησέ τα.',' more windy days than usual. Calm windows are rarer: make the most of them.'));
-  if(now.rain!=null&&avg.rain!=null&&now.rain-avg.rain>=25) out.push(T('Έβρεξε ','It rained ')+Math.round(now.rain-avg.rain)+T(' mm περισσότερο από το συνηθισμένο. Κοντά σε εκβολές και ρέματα το νερό μπορεί να είναι πιο θολό.',' mm more than usual. Near river mouths and streams the water may be murkier.'));
+  if(now.windy!=null&&avg.windy!=null&&dN('windy',now.windy,avg.windy)>=3) out.push(T('Είχε ','There were ')+dN('windy',now.windy,avg.windy)+T(' μέρες με δυνατό άνεμο περισσότερες από το συνηθισμένο. Τα ήπια παράθυρα είναι πιο σπάνια: αξιοποίησέ τα.',' more windy days than usual. Calm windows are rarer: make the most of them.'));
+  if(now.rain!=null&&avg.rain!=null&&dN('rain',now.rain,avg.rain)>=25) out.push(T('Έβρεξε ','It rained ')+dN('rain',now.rain,avg.rain)+T(' mm περισσότερο από το συνηθισμένο. Κοντά σε εκβολές και ρέματα το νερό μπορεί να είναι πιο θολό.',' mm more than usual. Near river mouths and streams the water may be murkier.'));
   /* τι ακολούθησε τα προηγούμενα χρόνια */
   var nd=past.map(function(y){ return y.nxt&&y.nxt.sst!=null&&y.cur.sst!=null?y.nxt.sst-y.cur.sst:null; }).filter(function(x){ return x!=null; });
   if(nd.length>=3){ var m=mean(nd); if(Math.abs(m)>=0.5) out.push(T('Τα προηγούμενα χρόνια, τις επόμενες 30 μέρες το νερό ','In past years, over the next 30 days the water ')+(m<0?T('έπεφτε','dropped'):T('ανέβαινε','rose'))+T(' κατά μέσο όρο ',' by ')+B.num(Math.abs(m),1)+'°.'); }
@@ -135,13 +137,13 @@ B.yearsCard=function(){
     box.append(h('div',{class:'yrth'},h('span'),h('b',{text:T('φέτος','this year')}),h('small',{text:T('μ.ό.','avg')}),h('em',{text:T('διαφορά','diff')})),tb);
     /* η πιο παρόμοια χρονιά */
     var sim=similar(v);
-    if(sim){ var sc=sim.y.cur, bits=[]; if(sc.sst!=null) bits.push(T('νερό ','water ')+fmt('sst',sc.sst)); if(sc.ta!=null) bits.push(T('αέρας ','air ')+fmt('ta',sc.ta)); if(sc.windy!=null) bits.push(fmt('windy',sc.windy)+T(' μέρες ανέμου',' windy days')); if(sc.rain!=null) bits.push(T('βροχή ','rain ')+fmt('rain',sc.rain));
+    if(sim){ var sc=sim.y.cur, bits=[]; if(sc.sst!=null) bits.push(T('νερό ','water ')+fmt('sst',sc.sst)); if(sc.ta!=null) bits.push(T('αέρας ','air ')+fmt('ta',sc.ta)); if(sc.windy!=null) bits.push(fmt('windy',sc.windy)+(Math.round(sc.windy)===1?T(' μέρα ανέμου',' windy day'):T(' μέρες ανέμου',' windy days'))); if(sc.rain!=null) bits.push(T('βροχή ','rain ')+fmt('rain',sc.rain));
       var after=sim.y.nxt&&sim.y.nxt.sst!=null&&sc.sst!=null?' '+T('Μετά από 30 μέρες το νερό ήταν ','30 days later the water was ')+fmt('sst',sim.y.nxt.sst)+'.':'';
       box.append(h('div',{class:'yrsim'},h('b',{text:T('Πιο παρόμοια χρονιά: ','Most similar year: ')+sim.y.y}),h('span',{text:T('Τις ίδιες μέρες: ','Same days: ')+bits.join(', ')+'.'+after}))); }
     /* τα ψάρια σου ανά χρονιά (ίδιες 30 μέρες + επόμενες 30) */
     var rows=v.yrs.map(function(y){ var f=shiftY(v.from,y.k), t=shiftY(v.to,y.k), a=catches(f,t), b=y.k?catches(addD(t,1),addD(t,WIN)):null; return {y:y.y,a:a,b:b}; }).filter(function(r){ return r.a.n||r.a.trips||(r.b&&(r.b.n||r.b.trips)); });
     if(rows.length){ var ct=h('div',{class:'yrfish'},h('span'),h('small',{text:T('ίδιες μέρες','same days')}),h('small',{text:T('επόμενες 30','next 30')}));
-      rows.forEach(function(r){ var cell=function(c){ return c?(c.n+T(' ψάρια',' fish')+(c.trips?' · '+c.trips+T(' έξ.',c.trips===1?' trip':' trips'):'')+(c.top[0]?' · '+c.top[0]:'')):'–'; }; ct.append(h('b',{text:String(r.y)}),h('span',{text:cell(r.a)}),h('span',{text:r.b?cell(r.b):'—'})); });
+      rows.forEach(function(r){ var cell=function(c){ return c?(c.n+(c.n===1?T(' ψάρι',' fish'):T(' ψάρια',' fish'))+(c.trips?' · '+c.trips+T(' έξ.',c.trips===1?' trip':' trips'):'')+(c.top[0]?' · '+c.top[0]:'')):'–'; }; ct.append(h('b',{text:String(r.y)}),h('span',{text:cell(r.a)}),h('span',{text:r.b?cell(r.b):'—'})); });
       box.append(h('h3',{class:'h3',text:T('Τα ψάρια σου','Your catches')}),ct); }
     else box.append(h('p',{class:'foot',text:T('Όταν θα έχεις καταγραφές από περισσότερες χρονιές, εδώ θα φαίνονται τα ψάρια σου ανά χρονιά για τις ίδιες μέρες.','Once you have logs from more years, your catches for the same days will show here year by year.')}));
     /* προτάσεις */

@@ -448,7 +448,7 @@ NOW = RealDate.parse('2026-11-09T10:00:00Z');
   check('Χάρτης: το ✕ γυρίζει εκεί που ήσουν (1.10.6)', /back:o\.back\|\|from\(\)/.test(mv) && /var b=revBack; revBack=null; revClear\(\); if\(b&&/.test(mv));
   check('Πρόγνωση: τη νύχτα το «Γιατί αυτός ο βαθμός» με τις ώρες της νύχτας (1.10.6)', /reasons\(d,tn\?nightHours\(fc,d\):null\)/.test(fv) && /function nightHours\(fc,d\)/.test(fv));
   check('Πρόγνωση: μετρημένη πίεση σε τοπική ώρα, όχι «Z» (1.10.6)', !/slice\(11,16\)\+'Z, '/.test(fv));
-  check('Ημερολόγιο: σύνολο εξόδων με ψάρια από τις εγγραφές και ώρες με δεκαδικό (1.10.6)', /Math\.max\(\+t\.count\|\|0,bsid\[t\.sid\|\|t\.id\]\|\|0\)/.test(lv) && /B\.num\(tot,tot>0&&tot<10\?1:0\)/.test(lv));
+  check('Ημερολόγιο: σύνολο εξόδων με ψάρια από τις εγγραφές και ώρες με δεκαδικό (1.10.6)', /n=B\.tripFish\.total\(a\)/.test(lv) && /B\.num\(tot,tot>0&&tot<10\?1:0\)/.test(lv));
   check('Κοινότητα: τίτλος = το πιο βαρύ ψάρι (1.10.6)', /species:M\.species/.test(cv) && /function mainOf\(\)/.test(cv));
   check('Εμφάνιση: τίτλος αριστερά, χωρίς γραμμή πάνω από τα κουμπιά των ειδοποιήσεων, Σωσμένα με σωστή σειρά (1.10.6)', /\.top>:first-child:last-child\{margin-left:0/.test(css) && /\.list \.li\.ibrow:has\(\+ \.ibacts\)\{border-bottom:0\}/.test(css) && /noSaved\?null:filters\(\)/.test(cv));
   check('Νέα: η έκδοση 1.10.6 υπάρχει στα «Τι νέο»', /\['1\.10\.6',\[T\('Ειδοποιήσεις στη γλώσσα της εφαρμογής/.test(fs.readFileSync(path.join(ROOT, 'v4', 'help.js'), 'utf8')));
