@@ -55,12 +55,16 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
 /* Βάθος χάρτη (m-sect-drift-b2a): ο ίδιος φορτωτής με την παλιά Τομή (EMODnet + πακέτα ΤΚΧ / δορυφόρου / Copernicus όπου υπάρχουν), μέσα από το sectgrid
    που ακολουθεί τη βάρκα. ΔΕΝ δοκιμάστηκε με πραγματικό δίκτυο (στα tests μπαίνει ψεύτικος φορτωτής). Αποτυχία ή «χωρίς κάλυψη» = καμία τιμή, ποτέ 0. */
 function loadDepth(b){ if(testLoad) return Promise.resolve().then(function(){ return testLoad(b); });
-  return B.loadScripts(['sea-tools.js','depthbest.js']).catch(function(){}).then(function(){ var DBs=B.depthBest, PG=function(){ return DBs&&DBs.packGrid?DBs.packGrid(b).catch(function(){ return null; }):Promise.resolve(null); };
-    if(B.inEmod&&!B.inEmod(b.lat,b.lon)) return PG();
-    return B.loadScripts(['../bathy-lines.js']).then(function(){ return root.AlkyonBathy?root.AlkyonBathy.fetchGrid(b,1/960):null; }).then(function(g){ if(!g) return PG(); return DBs&&(DBs.on()||(DBs.any&&DBs.any()))?DBs.improve(b,g):g; }).catch(function(){ return PG(); }); }); }
+  /* ΓΝΩΣΤΟ ΟΡΙΟ (έλεγχος 25/12): το bathy-lines.js ορίζει το AlkyonBathy (EMODnet) μόνο όταν υπάρχει ανοιχτός χάρτης. Αν ο Χάρτης δεν άνοιξε σε αυτή τη συνεδρία, εδώ υπάρχουν
+     μόνο τα πακέτα (ΤΚΧ / δορυφόρος / Copernicus), όπου έχουν κάλυψη. Δεν φορτώνουμε εμείς το bathy-lines.js ούτε το sea-tools.js: τρέχουν ήδη αλλού και δεύτερη εκτέλεση διπλασιάζει ακροατές. */
+  var need=B.depthBest?Promise.resolve():B.loadScripts(['depthbest.js']).catch(function(){});
+  return need.then(function(){ var DBs=B.depthBest, PG=function(){ return DBs&&DBs.packGrid?DBs.packGrid(b).catch(function(){ return null; }):Promise.resolve(null); };
+    if(!root.AlkyonBathy||(B.inEmod&&!B.inEmod(b.lat,b.lon))) return PG();
+    return Promise.resolve().then(function(){ return root.AlkyonBathy.fetchGrid(b,1/960); }).then(function(g){ if(!g) return PG(); return DBs&&(DBs.on()||(DBs.any&&DBs.any()))?DBs.improve(b,g):g; }).catch(function(){ return PG(); }); }); }
 function mono(){ return root.performance&&performance.now?performance.now():wall(); }
 /* βάθος χάρτη κάτω από τη βάρκα ΤΩΡΑ: μόνο με φρέσκο στίγμα. {z, resM} ή {why} */
-function chartZ(){ if(!ses||!ses.grid||!ses.fix) return {why:'nofix'}; var f=ses.trk.last&&ses.trk.last(); if(!f) return {why:'nofix'}; var r=ses.grid.at(f.lat,f.lon); return r.ok?{z:r.z,resM:r.resM}:{why:r.why[0]||'no-grid'}; }
+function chartZ(){ if(!ses||!ses.grid||!ses.fix||wall()-ses.fix.wall>10000) return {why:'nofix'};   /* στίγμα πάνω από 10 s παλιό: η βάρκα μπορεί να έφυγε, δεν λέμε «κάτω σου» */
+  var f=ses.trk.last&&ses.trk.last(); if(!f) return {why:'nofix'}; var r=ses.grid.at(f.lat,f.lon); return r.ok?{z:r.z,resM:r.resM}:{why:r.why[0]||'no-grid'}; }
 /* πλέγμα πάνω από ~60 m δεν δείχνει ξέρα 50 m: ο αριθμός στρογγυλεύεται στα 10 και γράφει «περίπου» */
 function chartTxt(c){ return c.resM>60?T('περίπου ','about ')+Math.round(c.z/10)*10+' m':'~'+Math.round(c.z)+' m'; }
 
@@ -132,7 +136,7 @@ function press(kind,btn){ if(!ses||ses.busy) return; if(!canWrite()){ ses.err=wh
   var g=gpsNow(), t=g!=null?g:wall(), d=ses.est.get(g!=null?g:undefined), dr={state:g!=null?d.state:'lost'}; if(g!=null&&d.kn!=null){ dr.kn=d.kn; dr.dir=d.dir; dr.dirErr=d.dirErr; dr.src='live'; }
   ses.busy=kind; if(btn) btn.classList.add('wait');
   function unwait(){ if(btn) btn.classList.remove('wait'); }
-  var ev={kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr}; if(zState()==='ok'){ ev.z=ses.z.v; ev.zSrc='sounder'; } else { var cz=chartZ(); if(cz.z!=null){ ev.z=Math.round(cz.z*10)/10; ev.zSrc='chart'; } } if(ses.rig) ev.rig={kind:ses.rig.kind,w:ses.rig.w}; if(ses.rod) ev.rod=ses.rod;
+  var ev={kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr}; if(zState()==='ok'){ ev.z=ses.z.v; ev.zSrc='sounder'; } else { var cz=chartZ(); if(cz.z!=null){ ev.z=cz.resM>60?Math.round(cz.z):Math.round(cz.z*10)/10; ev.zSrc='chart'; } } if(ses.rig) ev.rig={kind:ses.rig.kind,w:ses.rig.w}; if(ses.rod) ev.rod=ses.rod;
   ses.ev.add(ev,g!=null?{tracker:ses.trk}:{}).then(function(r){ unwait(); if(!ses) return; ses.busy='';
     if(!r||!r.ok){ ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind])+T(' · δοκίμασε ξανά',' · try again'); beep(220); flash(kind,'fail'); paint(); return; }
     ses.err=''; if(r.dup){ beep(880); flash(kind,'done'); return; }   /* διπλό πάτημα: το ίδιο συμβάν, τίποτα δεν αλλάζει */
@@ -214,7 +218,7 @@ function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why()
   if(zs==='ok'){ lab=T('ΚΑΤΩ ΣΟΥ · ΒΥΘΟΜΕΤΡΟ','UNDER YOU · SOUNDER'); val=ses.z.v+' m'; }
   else if(cz&&cz.z!=null){ lab=T('ΚΑΤΩ ΣΟΥ · ΧΑΡΤΗΣ','UNDER YOU · CHART')+(cz.resM>60?T(' · αδρός',' · coarse'):''); val=chartTxt(cz); }
   else if(zs==='old'){ lab=T('ΒΥΘΟΜΕΤΡΟ · πάτα ξανά','SOUNDER · set again'); val=ses.z.v+' m'+T(' · παλιό',' · old'); old=true; }
-  else { lab=cz&&cz.why==='land'?T('ΧΑΡΤΗΣ: στεριά','CHART: land'):cz&&(cz.why==='no-data'||cz.why==='outside')&&ses.gridSt&&!ses.gridSt.loading?T('ΧΑΡΤΗΣ: χωρίς κάλυψη','CHART: no cover'):T('ΚΑΤΩ ΣΟΥ','UNDER YOU'); val=T('βάλε βάθος','set depth'); }
+  else { lab=cz&&cz.why==='land'?T('ΧΑΡΤΗΣ: στεριά','CHART: land'):cz&&cz.why==='no-data'&&ses.gridSt&&(ses.gridSt.state==='ok'||ses.gridSt.state==='edge')?T('ΧΑΡΤΗΣ: χωρίς κάλυψη','CHART: no cover'):cz&&ses.gridSt&&ses.gridSt.state==='failed'&&ses.gridSt.err!=='no-cover'?T('ΧΑΡΤΗΣ: χωρίς σήμα','CHART: no signal'):T('ΚΑΤΩ ΣΟΥ','UNDER YOU'); val=T('βάλε βάθος','set depth'); }
   u.zc.textContent=''; u.zc.append(h('small',{text:lab+' ›'}),h('b',{text:val})); u.zc.classList.toggle('old',old);
   u.rc.textContent=''; u.rc.append(h('small',{text:T('ΑΡΜΑΤΩΣΙΑ','RIG')+(ses.rod?' · '+T('καλάμι ','rod ')+ses.rod:'')+' ›'}),h('b',{text:ses.rig?rigName(ses.rig):T('δεν δηλώθηκε','not stated')}));
   u.info.textContent=(w?w+' ':'')+T('Δοκιμή διαχειριστή · στίγματα ','Admin test · fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s'+((d.why||[]).length?' · '+d.why.join(','):'')+(ses.gridSt?' · '+T('χάρτης ','chart ')+ses.gridSt.state+(ses.gridSt.resM?' '+ses.gridSt.resM+' m':''):'');
