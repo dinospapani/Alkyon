@@ -15,7 +15,7 @@ function free(force){ tm=0; if((!document.hidden&&force!==true)||freed||onTrip()
   document.querySelectorAll('canvas.wxfill,canvas.wxdash,canvas.wxlab,canvas.wxsst,#ndWindCv').forEach(function(c){ if(c.width*c.height<40000) return; f.cv.push({c:c,w:c.width,h:c.height}); c.width=1; c.height=1; });
   freed=f; B.bgFreed=(B.bgFreed||0)+1; }
 function wake(){ if(!freed) return; var f=freed; freed=null;
-  f.cv.forEach(function(x){ if(x.c.id==='ndWindCv'&&x.c.width<=1){ x.c.width=x.w; x.c.height=x.h; var cx=x.c.getContext('2d'), r=Math.min(window.devicePixelRatio||1,2); cx.setTransform(r,0,0,r,0,0); } });
+  f.cv.forEach(function(x){ if(x.c.id==='ndWindCv'&&x.c.width<=1){ x.c.width=x.w; x.c.height=x.h; var cx=x.c.getContext('2d'), r=Math.min(window.devicePixelRatio||1,2); cx.setTransform(r,0,0,r,0,0); try{ if(window.AlkyonWindMap&&AlkyonWindMap.refit) AlkyonWindMap.refit(); }catch(e){} /* m-map-wxcard-d: αν ο χάρτης άλλαξε μέγεθος στο μεταξύ */ } });
   f.tiles.forEach(function(l){ try{ if(l._map) l.redraw(); }catch(e){} });
   try{ if(B.wxRedraw) B.wxRedraw(); }catch(e){}
   try{ window.dispatchEvent(new Event('alkyon-satwater')); window.dispatchEvent(new Event('alkyon-curs')); }catch(e){} }

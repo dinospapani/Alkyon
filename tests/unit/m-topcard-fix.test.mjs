@@ -43,10 +43,10 @@ test('#12 «Τα όριά μου ⚙», ✓/!/✕ σε κάθε αλλαγή, α
   assert.match(X, /zone\.setAttribute\('aria-description'/);
 });
 
-test('#6 (Α) κάρτα σημείου: κύμα από το ίδιο μοντέλο/ώρα με την πάνω κάρτα, εκτίμηση ακτής δεύτερη γραμμή', () => {
+test('#6 (Α) κάρτα σημείου: κύμα από το ίδιο μοντέλο/ώρα με την πάνω κάρτα, χωρίς εκτίμηση ακτής', () => {
   const V = R('v4/map-view.js');
   assert.match(V, /sw=S2\.seriesAt\?S2\.seriesAt\(wcLL\.lat,wcLL\.lng\):null, W=window\.AlkyonWindMap, hr=W&&W\.hour\?W\.hour\(\):null/);
-  assert.match(V, /T\('στην ακτή ≈ ','at the shore ≈ '\)/);
+  assert.doesNotMatch(V, /T\('στην ακτή ≈ ','at the shore ≈ '\)/); /* ΔΗΛΩΜΕΝΗ ΑΛΛΑΓΗ m-map-wxcard-d (Dinos 25/12 18:05): κρυφή ώσπου να διορθωθεί ο υπολογισμός */
 });
 
 test('#3 πηγές χάρτη μέσα στην κάρτα (© πηγές), όχι γραμμή κάτω από το μενού· #2 γραμμή κατάστασης', () => {

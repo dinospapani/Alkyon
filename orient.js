@@ -50,11 +50,12 @@ function target(){ var a=autoT(); return a!=null?a:man; }
 function apply(){
   if(popOpen&&isOn&&mode!=='NU') return; /* όσο είναι ανοιχτό το μενού, ο χάρτης δεν γυρίζει */
   var t=target();
-  if(t==null){ if(isOn) setOn(false); lm.style.removeProperty('--mc'); updBtn(); return; }
+  if(t==null){ var was=isOn; if(isOn) setOn(false); lm.style.removeProperty('--mc'); updBtn(); if(was) rotSay(); return; }
   if(!isOn){ setOn(true); shown=-t; }
   var want=-t; shown+=delta(want,shown); /* συνεχής γωνία, χωρίς άλματα στο 360° */
-  lm.style.transform='rotate('+shown.toFixed(1)+'deg)'; lm.style.setProperty('--mc',(-shown).toFixed(1)+'deg'); updBtn();
+  lm.style.transform='rotate('+shown.toFixed(1)+'deg)'; lm.style.setProperty('--mc',(-shown).toFixed(1)+'deg'); updBtn(); rotSay();
 }
+var rsT=0; function rotSay(){ if(rsT) return; rsT=setTimeout(function(){ rsT=0; try{ window.dispatchEvent(new Event('alkyon-rot')); }catch(e){} },160); } /* m-map-wxcard-d: ο χάρτης γύρισε → άλλο σημείο κάτω από τον σταυρό */
 var btn=document.createElement('button'); btn.type='button'; btn.id='bOrient'; btn.className='mo-btn';
 btn.addEventListener('click',function(){ setMode(MODES[(MODES.indexOf(mode)+1)%3],true); });
 box.appendChild(btn);
@@ -143,7 +144,9 @@ window.addEventListener('resize',function(){ if(isOn) layout(true); });
 window.addEventListener('orientationchange',function(){ setTimeout(function(){ if(isOn) layout(true); },300); });
 
 /* Δεν φορτώνει τίποτα ακόμα; ο χάρτης δημιουργείται από το app.js, οπότε περιμένουμε λίγο */
-window.AlkyonOrient={mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; }};
+window.AlkyonOrient={mode:function(){ return document.body.classList.contains('ontrip')?mode:'NU'; },
+  /* m-map-wxcard-d: σημείο οθόνης → σημείο του (γυρισμένου) χάρτη. ΜΙΑ μετατροπή για σταυρό, καιρό, βάθος, αποθήκευση σημείου και «Θέση» */
+  on:function(){ return isOn; },local:function(cx,cy){ return isOn?toLocal(cx,cy):null; }};
 try{ new MutationObserver(function(){ apply(); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 var tries=0; (function wait(){ if(getMap()||tries++>40){ hoist(); patch(); if(mode==='HU') startCompass(); apply(); updBtn(); } else setTimeout(wait,250); })();
 })();
