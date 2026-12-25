@@ -253,7 +253,7 @@ function plan(s,kind){
   var link=mapLink(s.last), t;
   if(kind==='sos'&&wNoDue(s)) t=T('ΒΟΗΘΕΙΑ (Alkyon): είμαι έξω για ψάρεμα και χρειάζομαι βοήθεια','HELP (Alkyon): I am out fishing and I need help')+(s.route?T(' (διαδρομή: ',' (route: ')+s.route+')':'')+'.';
   else if(kind==='sos') t=T('ΒΟΗΘΕΙΑ (Alkyon): δεν έχω επιστρέψει ακόμα και είχα δηλώσει επιστροφή στις ','HELP (Alkyon): I have not returned yet and I had declared my return at ')+hm(s.due)+(s.route?T(' (διαδρομή: ',' (route: ')+s.route+')':'')+'.';
-  else if(wNoDue(s)) t=T('Σχέδιο εξόδου (Alkyon): ψαρεύω','Trip plan (Alkyon): fishing')+(s.route?' – '+s.route:'')+T('. Ξεκίνησα στις ','. I started at ')+hm(s.start)+T('. Η εφαρμογή δεν θα σε ειδοποιήσει αν αργήσω. Θα σου πω πότε υπολογίζω να γυρίσω. Αν πιστεύεις ότι κινδυνεύω, κάλεσε το ','. The app will not alert you if I am late. I will tell you when I expect to be back. If you think I am in danger, call ')+emNum(s)+'.';
+  else if(wNoDue(s)) t=T('Σχέδιο εξόδου (Alkyon): ψαρεύω','Trip plan (Alkyon): fishing')+(s.route?' – '+s.route:'')+T('. Ξεκίνησα ','. I started ')+(new Date(s.start).toDateString()===new Date().toDateString()?T('στις ','at ')+hm(s.start):dueTxt(s.start).replace(/^./,function(c){ return c.toLowerCase(); }))+ /* έξοδος που πέρασε τα μεσάνυχτα: «χθες · 23:10» */T('. Η εφαρμογή δεν θα σε ειδοποιήσει αν αργήσω. Θα σου πω πότε υπολογίζω να γυρίσω. Αν πιστεύεις ότι κινδυνεύω, κάλεσε το ','. The app will not alert you if I am late. I will tell you when I expect to be back. If you think I am in danger, call ')+emNum(s)+'.';
   else t=T('Σχέδιο εξόδου (Alkyon): ψαρεύω','Trip plan (Alkyon): fishing')+(s.route?' – '+s.route:'')+T('. Επιστροφή στις ','. Return at ')+hm(s.due)+'.'
     +T(' Αν δεν γυρίσω ως τότε και δεν απαντώ, κάλεσε το ',' If I am not back by then and do not answer, call ')+emNum(s)+'.';   /* r-overdue Α4: ο αριθμός της χώρας, όχι πάντα 112 */
   if(link) t+=T(' Τελευταία θέση',' Last position')+(s.last&&s.last.t?' ('+hm(s.last.t)+')':'')+': '+link;
@@ -698,7 +698,7 @@ function slideBack(onDone){ var knob=h('span',{class:'slk','aria-hidden':'true',
   var up=function(){ if(x0==null) return; x0=null; el.classList.remove('drag'); if(mx>0&&dx>=mx*0.85){ set(mx); fin(); } else set(0); };
   el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
   el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fin(); } });
-  var s9=load(), noal=!!(s9.active&&s9.noAlert&&!s9.sosAt); /* m-watch-return α: με κλειστή ειδοποίηση δεν υπόσχεται «σταματά η ειδοποίηση» */
+  var s9=load(), noal=!!(s9.active&&!s9.sosAt&&(s9.noAlert||!(alertOn(s9)&&chanOk(s9)))); /* και χωρίς λογαριασμό, επαφή ή κανάλι: δεν υπάρχει ειδοποίηση να σταματήσει (κριτής γύρου 2, P2) */ /* m-watch-return α: με κλειστή ειδοποίηση δεν υπόσχεται «σταματά η ειδοποίηση» */
   return h('div',{class:'slidewrap'},el,h('small',{class:'slsub',text:noal?T('Τέλος εξόδου.','Ends the trip.'):T('Τέλος εξόδου· σταματά η ειδοποίηση της επαφής.','Ends the trip and stops the alert to your contact.')})); }
 /* Α1: φύλλο «Επιστροφή στις 17:00;» (με την εφαρμογή ανοιχτή 15′ πριν, μετά την ώρα, ή από την ειδοποίηση) */
 function dueSheet(){ var s=load(); if(!s.active||wNoDue(s)) return; var lt=late(s), on=alertOn(s), sh, mins=Math.max(1,Math.ceil((s.due-Date.now())/60000)), close=function(){ try{ sh.close(); }catch(e){} };
