@@ -110,7 +110,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     if(fresh){ W=W.filter(function(f){ return ll(f); }); r.track=thin(rows(W,e.t,pos),c.trackMax); r.cover.pre=Math.round((e.t-W[0].t)/1000); }
     idx[r.id]=meta(r); pend[r.id]={t:e.t,pos:fresh?pos:null,pre:r.track?r.track.slice():[],wait:!fresh}; last={id:r.id,t:e.t,kind:e.kind,rod:rod,pos:!!pos,undoRod:e.kind==='drop'?undoRod:undefined};
     return chain(function(){ if(!idx[r.id]) return {ok:false,why:['gone'],id:r.id};
-      return store.put(PRE+r.id,r).then(function(){ return cap(r.id); }).then(function(n){ return {ok:true,why:[],id:r.id,cast:r.cast,pos:!!pos,dup:false,dropped:n}; },function(){ delete idx[r.id]; delete pend[r.id]; return {ok:false,why:['store'],id:null}; }); }); }
+      return store.put(PRE+r.id,r).then(function(){ return cap(r.id); }).then(function(n){ return {ok:true,why:[],id:r.id,cast:r.cast,pos:!!pos,stale:!!stale,dup:false,dropped:n}; },function(){ delete idx[r.id]; delete pend[r.id]; return {ok:false,why:['store'],id:null}; }); }); }
   function rewrite(id,fn){ return chain(function(){ if(!idx[id]) return false;   /* σβήστηκε στο μεταξύ: δεν ξαναγράφεται */
       return store.get(PRE+id).then(function(r){ if(!r||!idx[id]) return false; fn(r); return store.put(PRE+id,r).then(function(){ return !!idx[id]; }); }).catch(function(){ return false; }); }); }
   function close(id,tr,now,force){ var p=pend[id]; if(!p) return Promise.resolve(false); delete pend[id];

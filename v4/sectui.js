@@ -36,7 +36,7 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
   '.sx .sxhd{min-height:56px;display:flex;align-items:center;gap:12px;flex:none}.sx .sxhd b{font-size:18px;flex:1;font-variant-numeric:tabular-nums}.sx .sxhd button{height:44px}.sx .sxhd small{font-weight:600;font-size:11px}'+
   '.sx .sxgo{background:var(--surface,#fff);border-radius:16px;padding:4px 4px 4px 12px;display:flex;gap:8px;align-items:center;min-height:72px;flex:none}.sx .sxgo>div{flex:1;min-width:0}'+
   '.sx .sxbig{font-size:20px;font-weight:800;line-height:1.1}.sx .sxl2{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}.sx .sxsrc{font-size:14px;color:var(--ink-2,#4B6570);font-weight:700}'+
-  '.sx .sxmot{height:56px;width:88px;font-size:12px}.sx .sxmot b{font-size:18px}.sx .sxmd{height:56px;width:48px;font-size:11px}.sx .sxmd b{font-size:18px;line-height:.8}.sx .sxon{background:var(--ink,#0A2633);color:var(--surface,#fff)}'+
+  '.sx .sxmot{height:56px;width:100px;font-size:12px;white-space:nowrap}.sx .sxmot b{font-size:18px}.sx .sxmd{height:56px;width:48px;font-size:11px}.sx .sxmd b{font-size:18px;line-height:.8}.sx .sxon{background:var(--ink,#0A2633);color:var(--surface,#fff)}'+
   '.sx .sxst{border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;min-height:32px;display:flex;align-items:center;flex:none}'+
   '.sx .sxst.ok{background:var(--good-bg,#DDF2E7);color:#145C3A}.sx .sxst.calc{background:var(--fair-bg,#FBEFD2);color:#7A4E00}.sx .sxst.bad{background:var(--poor-bg,#FADDD7);color:#7d1d10}'+
   '.sx .sxfr{flex:none;border-radius:16px;background:var(--surface,#fff);padding:10px 12px;font-size:13px;color:var(--ink-2,#4B6570);font-weight:600;min-height:56px}'+
@@ -53,7 +53,7 @@ function css(){ if(document.getElementById('sxCss')) return; var s=document.crea
 function onFix(p,e){ if(!ses) return; if(e){ ses.gpsErr=e.code===1?'deny':'err'; return; } if(!p||!p.coords) return; var c=p.coords, f={t:p.timestamp,lat:c.latitude,lon:c.longitude,acc:c.accuracy};
   ses.gpsErr=''; ses.acc=c.accuracy; var r=ses.est.push(f); ses.trk.push(f); if(r==='ok'||r===undefined) ses.fix={t:p.timestamp,wall:wall()};
   ses.ev.tick(p.timestamp,ses.trk).catch(function(){}); }
-function onVis(){ if(!ses) return; if(document.hidden){ ses.fix=null; ses.ev.flush(gpsNow(),ses.trk).catch(function(){}); wake(false); } else { wake(true); relock(); paint(); } }   /* στο παρασκήνιο το ρολόι τοίχου δεν είναι βάση για χρόνο στίγματος */
+function onVis(){ if(!ses) return; if(document.hidden){ var g0=gpsNow(); ses.fix=null; if(ses.ev) ses.ev.flush(g0,ses.trk).catch(function(){}); wake(false); } else { wake(true); relock(); paint(); } }   /* στο παρασκήνιο το ρολόι τοίχου δεν είναι βάση για χρόνο στίγματος */
 function onHide(){ if(ses&&ses.lock){ ses.lock.release(); ses.lock=null; ses.locked=false; } }
 function wake(on){ if(!ses) return; if(on&&!ses.wl&&navigator.wakeLock&&!document.hidden){ try{ navigator.wakeLock.request('screen').then(function(l){ if(!ses||!el){ try{ l.release(); }catch(e){} return; } ses.wl=l; l.addEventListener('release',function(){ if(ses&&ses.wl===l) ses.wl=null; }); }).catch(function(){}); }catch(e){} }
   if(!on&&ses.wl){ try{ ses.wl.release(); }catch(e){} ses.wl=null; } }
@@ -72,12 +72,14 @@ function end(){ if(!ses) return; var s=ses; try{ s.unsub&&s.unsub(); }catch(e){}
 function canWrite(){ return !!(ses&&ses.ready&&ses.locked&&uid()&&uid()===ses.uid); }
 function nextAfter(kind,cur){ return kind==='drop'?'bottom':kind==='bottom'?'':kind==='bite'?cur:'drop'; }
 function press(kind,btn){ if(!ses||ses.busy) return; if(!canWrite()){ ses.err=why(); paint(); return; }
-  var g=gpsNow(), t=g!=null?g:wall(), d=ses.est.get(g!=null?g:undefined), dr={state:d.state}; if(d.kn!=null){ dr.kn=d.kn; dr.dir=d.dir; dr.dirErr=d.dirErr; dr.src='live'; }
+  var g=gpsNow(), t=g!=null?g:wall(), d=ses.est.get(g!=null?g:undefined), dr={state:g!=null?d.state:'lost'}; if(g!=null&&d.kn!=null){ dr.kn=d.kn; dr.dir=d.dir; dr.dirErr=d.dirErr; dr.src='live'; }
   ses.busy=kind; if(btn) btn.classList.add('wait');
-  ses.ev.add({kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr},g!=null?{tracker:ses.trk}:{}).then(function(r){ if(!ses) return; ses.busy='';
+  function unwait(){ if(btn) btn.classList.remove('wait'); }
+  ses.ev.add({kind:kind,t:t,mode:ses.mode==='free'&&ses.motor?'motor':ses.mode,motor:ses.motor,drift:dr},g!=null?{tracker:ses.trk}:{}).then(function(r){ unwait(); if(!ses) return; ses.busy='';
     if(!r||!r.ok){ ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind])+T(' · δοκίμασε ξανά',' · try again'); beep(220); flash(kind,'fail'); paint(); return; }
-    ses.err=''; ses.undoPrev={next:ses.next,last:ses.last}; ses.last={id:r.id,kind:kind,wall:wall(),pos:!!r.pos,dup:!!r.dup}; ses.next=nextAfter(kind,ses.next); more=false; beep(880); paint(); flash(kind,'done'); },
-    function(){ if(!ses) return; ses.busy=''; ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind]); beep(220); paint(); }); }
+    ses.err=''; if(r.dup){ beep(880); flash(kind,'done'); return; }   /* διπλό πάτημα: το ίδιο συμβάν, τίποτα δεν αλλάζει */
+    var was=more; ses.undoPrev={next:ses.next,last:ses.last}; ses.last={id:r.id,kind:kind,wall:wall(),pos:!!r.pos,stale:!!r.stale}; ses.next=nextAfter(kind,ses.next); more=false; beep(880); if(was) draw(); else paint(); flash(kind,'done'); },
+    function(){ unwait(); if(!ses) return; ses.busy=''; ses.err=T('Δεν αποθηκεύτηκε: ','Not saved: ')+L(KIND[kind]); beep(220); paint(); }); }
 function flash(kind,cls){ if(!el) return; var b=el.querySelector('[data-k="'+kind+'"]'); if(!b) return; b.classList.add(cls); setTimeout(function(){ if(b.isConnected) b.classList.remove(cls); },600); }
 function undo(){ if(!ses||!ses.last||ses.busy||wall()-ses.last.wall>UNDO_MS) return; var g=gpsNow(), k=ses.last.kind; ses.busy='undo';
   ses.ev.undo(g!=null?g:wall()).then(function(ok){ if(!ses) return; ses.busy=''; if(ok){ ses.err=T('Αναιρέθηκε: ','Undone: ')+L(KIND[k]); if(ses.undoPrev){ ses.next=ses.undoPrev.next; ses.last=ses.undoPrev.last; } else ses.last=null; ses.undoPrev=null; beep(440); } else ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); },function(){ if(ses){ ses.busy=''; ses.err=T('Η αναίρεση δεν έγινε.','Undo failed.'); paint(); } }); }
@@ -92,7 +94,7 @@ function view(){ var g=gpsNow(), d=ses.est.get(g!=null?g:undefined), blocked=ses
   var nofix=d.state==='none'||d.state==='lost'||g==null;
   if(ses.gpsErr==='deny'){ o.big=T('Χωρίς άδεια θέσης','No location permission'); o.cls='bad'; o.strip='▲ '+T('Τα πατήματα γράφονται χωρίς θέση','Taps are saved without position'); return o; }
   if(nofix){ o.big=T('Χωρίς GPS','No GPS'); var f=ses.trk.last&&ses.trk.last(); o.src=f&&ses.fix?T('χάθηκε πριν ','lost ')+dur(wall()-ses.fix.wall)+T('',' ago'):(d.why&&d.why[0]==='acc'?T('κακή ακρίβεια στίγματος','poor fix accuracy'):T('περιμένω το πρώτο στίγμα','waiting for the first fix'));
-    o.cls='bad'; o.strip='▲ '+T('Τα πατήματα γράφονται χωρίς θέση','Taps are saved without position'); return o; }
+    o.cls='bad'; o.strip='▲ '+T('Τα πατήματα γράφονται χωρίς φρέσκια θέση','Taps are saved without a fresh position'); return o; }
   var acc=ses.acc!=null?'GPS ±'+Math.round(ses.acc)+' m':'GPS';
   if(blocked){ o.big=ses.motor?T('Μοτέρ πλώρης','Bow motor'):L(MODES.filter(function(m){ return m[0]===ses.mode; })[0].slice(1)); o.src=acc; o.strip='… '+T('Έτσι δεν υπολογίζεται ντριφτ · η θέση γράφεται','No drift is measured like this · position is saved'); return o; }
   if(d.state==='stable'&&d.kn!=null){ o.big=T('Πάω προς ','Drifting ')+dirName(d.dir); o.l2='~'+round10(d.dir)+'° · '+d.kn.toFixed(1).replace('.',T(',','.'))+' kn'; o.src='GPS'; o.cls='ok';
@@ -120,11 +122,11 @@ function draw(){ if(!el||!ses) return; el.textContent='';
 function paint(){ if(!el||!ses||!ses.ui) return; var u=ses.ui, v=view(), w=why();
   u.title.textContent=T('Ντριφτ ','Drift ')+ses.nD+' · '+dur(wall()-ses.d0);
   u.big.textContent=v.big; u.l2.textContent=v.l2; u.src.textContent=v.src; u.strip.textContent=v.strip; u.strip.className='sxst '+v.cls;
-  u.mot.textContent=''; u.mot.append(T('Μοτέρ','Motor'),h('b',{text:ses.motor?'ON':'OFF'})); u.mot.classList.toggle('sxon',ses.motor); u.mot.setAttribute('aria-pressed',ses.motor?'true':'false');
+  u.mot.textContent=''; u.mot.append(T('Μοτέρ πλώρης','Bow motor'),h('b',{text:ses.motor?'ON':'OFF'}));   /* Dinos 25/12 08:02: ολόκληρο το όνομα, για να μη μπερδεύεται με τη μηχανή */ u.mot.classList.toggle('sxon',ses.motor); u.mot.setAttribute('aria-pressed',ses.motor?'true':'false');
   var d=ses.est.get(gpsNow()!=null?gpsNow():undefined), st=ses.trk.stats?ses.trk.stats():null;
   u.fr.textContent=(w||T('Δοκιμαστική οθόνη διαχειριστή. ','Admin test screen. '))+(ses.weak?T(' Χωρίς προστασία από δεύτερη καρτέλα.',' No protection against a second tab.'):'')+' · '+T('στίγματα ','fixes ')+(st&&st.ok!=null?st.ok:'–')+' · '+T('παράθυρο ','window ')+(d.winSec||0)+' s · '+(d.why||[]).join(',');
   var ok=!ses.err||/^(Αναιρέθηκε|Undone)/.test(ses.err); u.last.classList.toggle('err',!!ses.err&&!ok||!!w);
-  u.lastT.textContent=w?w:ses.err?ses.err:ses.last?'✓ '+L(KIND[ses.last.kind])+' · '+hm(ses.last.wall)+(ses.last.pos?'':T(' · χωρίς θέση',' · no position')):T('Κανένα συμβάν ακόμη','No event yet');
+  u.lastT.textContent=w?w:ses.err?ses.err:ses.last?'✓ '+L(KIND[ses.last.kind])+' · '+hm(ses.last.wall)+(ses.last.pos?(ses.last.stale?T(' · παλιά θέση',' · old position'):''):T(' · χωρίς θέση',' · no position')):T('Κανένα συμβάν ακόμη','No event yet');
   u.un.classList.toggle('off',!(ses.last&&wall()-ses.last.wall<=UNDO_MS));
   Array.prototype.forEach.call(el.querySelectorAll('.sxbot [data-k]'),function(b){ b.classList.toggle('next',b.getAttribute('data-k')===ses.next&&!w); }); }
 function open(){ css(); return B.loadScripts(DEPS).then(begin).then(function(){ if(!el){ el=h('section',{class:'sx','aria-label':T('Τομή · Ντριφτ','Section · Drift')}); document.body.appendChild(el); } more=false; sheet=false; wake(true); draw(); if(tick) clearInterval(tick); tick=setInterval(paint,1000); return true; }); }
