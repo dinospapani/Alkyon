@@ -1,0 +1,35 @@
+{
+ "complete": true,
+ "kind": "verify",
+ "models": {
+  "ecmwf_ifs": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  },
+  "gfs_global": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  },
+  "icon_eu": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  },
+  "icon_global": {
+   "checked": 20,
+   "diff": [],
+   "gone": [],
+   "same": 20
+  }
+ },
+ "months": [
+  "2026-04"
+ ],
+ "schema": 1,
+ "utc": "2026-12-25T08:54:06Z"
+}
