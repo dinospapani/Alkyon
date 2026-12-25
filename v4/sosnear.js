@@ -27,7 +27,7 @@ function show(n){ n=String(n); if(n.charAt(0)!=='+') return n; return n.replace(
 function dm(v,pos,neg){ var a=Math.abs(v), d=Math.floor(a), m=(a-d)*60; return d+'°'+B.num(m,3).replace(/^(\d)([.,])/,'0$1$2')+'′'+(v>=0?pos:neg); }
 function posTxt(p){ return dm(p.lat,T('Β','N'),T('Ν','S'))+'  '+dm(p.lon,T('Α','E'),T('Δ','W')); }
 function seaName(x){ return Array.isArray(x.n)?(B.EN?x.n[1]:x.n[0]):(x.n||T('Λιμενικό','Coast guard')); }
-function callBtns(e){ var out=[h('a',{class:'btn pri full sosc soscall',href:tel(e.call[0])},h('b',{text:'📞 '+T('Κάλεσε ','Call ')+show(e.call[0])}),h('small',{text:T('Έκτακτη ανάγκη','Emergency services')}))];
+function callBtns(e){ var out=[h('a',{class:'btn pri full sosc soscall',href:tel(e.call[0])},h('b',{text:'📞 '+T('Κάλεσε ','Call ')+show(e.call[0])}),h('small',{text:(e.police&&e.police===e.call[0]&&(e.amb||e.fire))?T('Αστυνομία (έκτακτη ανάγκη)','Police (emergency)'):T('Έκτακτη ανάγκη','Emergency services')}))]; /* m-emg-b1: όπου ο πρώτος αριθμός είναι της αστυνομίας και υπάρχουν χωριστοί για ασθενοφόρο / πυροσβεστική (Ισραήλ 100), το κουμπί λέει ποιος απαντά */
   (e.sea||[]).forEach(function(x){ out.push(h('a',{class:'btn full sosc',href:tel(x.tel)},h('b',{text:'⚓ '+T('Κάλεσε ','Call ')+seaName(x)+(x.v===false?' *':'')}),h('small',{text:show(x.tel)}))); });
   var more=[]; e.call.slice(1).forEach(function(n){ more.push([T('Επίσης','Also'),n]); });
   [['police',T('Αστυνομία','Police')],['amb',T('Ασθενοφόρο','Ambulance')],['fire',T('Πυροσβεστική','Fire')]].forEach(function(k){ var n=e[k[0]]; if(n&&e.call.indexOf(n)<0&&!more.some(function(m){ return m[1]===n; })) more.push([k[1],n]); });
