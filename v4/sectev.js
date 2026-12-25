@@ -4,6 +4,7 @@
    Καθαρή λογική: χωρίς DOM, ρολόι ή δίκτυο. ΔΕΝ φορτώνεται ακόμη από την εφαρμογή· ο προσαρμογέας IndexedDB γράφεται μαζί με την οθόνη.
    ΙΔΙΩΤΙΚΟΤΗΤΑ: οι εγγραφές έχουν θέση (σημεία ψαρέματος). Μένουν ΜΟΝΟ στη συσκευή: αυτό το αρχείο δεν έχει συγχρονισμό, server ή αναφορές σφαλμάτων,
    και κανένα μήνυμα σφάλματος δεν περιέχει θέση. exportAnon(): μόνο μέτρα από κάθε συμβάν, χρόνοι από το «Έριξα» της ίδιας ριξιάς, βάθος σε κλάσεις.
+   ΜΟΝΗ εξαίρεση: exportFull(), το αντίγραφο ασφαλείας του ίδιου του χρήστη με συντεταγμένες, μόνο με ρητό πάτημά του (Dinos 25/12 06:55).
    make({store, uid, sess, app, rnd?}) → {open, add, tick, flush, patch, undo, remove, wipe, purgeOthers, list, get, exportAnon, pending, count, failed}.
      store: {get(k) → Promise<αντικείμενο | null>, put(k, αντικείμενο), del(k), keys() → Promise<[k]>}. ΟΛΕΣ οι εγγραφές περνούν από μία σειριακή ουρά
        (η αποθήκη δεν έχει συναλλαγές)· ό,τι σβήστηκε δεν ξαναγράφεται από εκκρεμές κλείσιμο παραθύρου.
@@ -14,7 +15,7 @@
    add() γράφει ΑΜΕΣΩΣ την εγγραφή με το πριν-παράθυρο (partial: true)· το tick() τη συμπληρώνει στα +postSec· αν η εφαρμογή κλείσει ενδιάμεσα, μένει το πριν.
    Ριξιά (cast): «Έριξα» ανοίγει νέα για το καλάμι του (rod 1–8, ή ένα καλάμι χωρίς αριθμό)· τα επόμενα συμβάντα του ίδιου καλαμιού δένονται με αυτή.
    Γνωστά όρια: δύο στιγμιότυπα πάνω στην ίδια αποθήκη (δύο καρτέλες) δεν συντονίζονται· το ίχνος πριν είναι 180 s (σε μάχη 5 λεπτών το σημείο της τσιμπιάς
-   είναι στο δικό του συμβάν «Τσίμπησε», όχι στο ίχνος του «Ψάρι»)· χωρίς συνεδρία (uid κενό) δεν γράφεται τίποτα: ο προσαρμογέας της οθόνης δίνει τον τελευταίο γνωστό λογαριασμό.
+   είναι στο δικό του συμβάν «Τσίμπησε», όχι στο ίχνος του «Ψάρι»)· χωρίς συνεδρία (uid κενό) δεν γράφεται και δεν διαβάζεται τίποτα. ΑΝΟΙΧΤΟ για τον προσαρμογέα (Μ6.24): «τελευταίος γνωστός λογαριασμός» μόνο για γράψιμο σε ληγμένη συνεδρία, ΠΟΤΕ μετά από ρητή αποσύνδεση.
    Όρια: τίποτα δεν δοκιμάστηκε σε συσκευή ή με πραγματική αποθήκη· το μέγεθος (ως ~10.000 συμβάντα × ως 240 στίγματα) είναι εκτίμηση. */
 (function(root,factory){ var node=(typeof module==='object'&&module.exports), A=root&&root.AK||{},
     geo=node?require('./sectgeo.js'):(root.AKSectGeo||A.sectGeo), cfg=node?require('./sectcfg.js'):(root.AKSectCfg||A.sectCfg);
@@ -24,15 +25,17 @@
 var V=1, PRE='ev:', HAS=Object.prototype.hasOwnProperty;
 var KINDS={drop:0,bottom:0,nobottom:0,up:0,bite:1,fish:1,lost:1,snag:1};   /* 1 = «κύριο»: φεύγει τελευταίο· up = «ανέβασα άδειο» */
 var PHASE={fall:1,bottom:1,up:1}, MODE={free:1,drogue:1,motor:1,gear:1,anchor:1}, ZSRC={chart:1,mine:1,sounder:1}, DST={none:1,settling:1,estimating:1,stable:1,lost:1}, TRUST={confirmed:1,single:1};
-var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
+var SESS=/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/, IDRE=/^[a-z0-9]{1,12}-[a-z0-9]{6}$/, WORD=/^[a-z0-9][a-z0-9_-]{0,23}$/;   /* κωδικοί από κλειστές λίστες της οθόνης (είδος ψαριού, τύπος / χρώμα τεχνητού): ποτέ ελεύθερο κείμενο */
+function IN(set,x){ return typeof x==='string'&&HAS.call(set,x); }   /* λέξη από κλειστή λίστα: ποτέ πίνακας ή αντικείμενο που «μοιάζει» με λέξη */
+var TMAX=4e12, APPRE=/^[A-Za-z0-9._-]{0,24}$/;   /* t: ms GPS ως το έτος ~2096· app: μόνο αριθμός έκδοσης, ποτέ ελεύθερο κείμενο */
 function ll(p){ return !!p&&G.num(p.lat)&&G.num(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180; }
 function rnd(v,dp){ var m=Math.pow(10,dp||0); return Math.round(v*m)/m; }
 function numIn(v,lo,hi,dp){ return G.num(v)&&v>=lo&&v<=hi?rnd(v,dp):null; }
 function word(v){ return typeof v==='string'&&WORD.test(v)?v:null; }
 /* μόνο γνωστά πεδία, μόνο αριθμοί μέσα σε όρια και λέξεις από λίστες */
 function sanRig(r){ if(!r||typeof r!=='object') return null; var o={}, k=word(r.kind), w=numIn(r.w,1,3000,1), pe=numIn(r.pe,0.1,12,1); if(k) o.kind=k; if(w!=null) o.w=w; if(pe!=null) o.pe=pe; return (k||w!=null)?o:null; }
-function sanDrift(d){ if(!d||typeof d!=='object'||!HAS.call(DST,d.state)) return null; var o={state:d.state}, kn=numIn(d.kn,0,10,2), dir=numIn(d.dir,0,360,0), e=numIn(d.dirErr,0,180,0);
-  if(kn!=null) o.kn=kn; if(dir!=null) o.dir=dir%360; if(e!=null) o.dirErr=e; if(HAS.call(TRUST,d.trust)) o.trust=d.trust; if(d.src==='live'||d.src==='prev') o.src=d.src; return o; }
+function sanDrift(d){ if(!d||typeof d!=='object'||!IN(DST,d.state)) return null; var o={state:d.state}, kn=numIn(d.kn,0,10,2), dir=numIn(d.dir,0,360,0), e=numIn(d.dirErr,0,180,0);
+  if(kn!=null) o.kn=kn; if(dir!=null) o.dir=dir%360; if(e!=null) o.dirErr=e; if(IN(TRUST,d.trust)) o.trust=d.trust; if(d.src==='live'||d.src==='prev') o.src=d.src; return o; }
 function sanExtra(x){ var o={}, v; if(!x||typeof x!=='object') return o;
   if((v=word(x.sp))) o.sp=v; if((v=numIn(x.lenCm,1,500,0))!=null) o.lenCm=v; if((v=numIn(x.kg,0.01,800,2))!=null) o.kg=v;
   if(x.lure&&typeof x.lure==='object'){ var t=word(x.lure.type), c=word(x.lure.color); if(t||c){ o.lure={}; if(t) o.lure.type=t; if(c) o.lure.color=c; } }
@@ -51,7 +54,7 @@ function INT(v,max){ return G.num(v)&&Math.round(v)===v&&Math.abs(v)<=max; }
 function zClass(z){ if(!G.num(z)) return null; var s=z<50?5:z<200?10:50, lo=Math.floor(z/s)*s; return lo+'-'+(lo+s); }
 
 function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; for(k in opt) if(HAS.call(c,k)&&G.num(opt[k])) c[k]=opt[k];
-  var store=opt.store, uidOf=typeof opt.uid==='function'?opt.uid:function(){ return opt.uid||''; }, sess=typeof opt.sess==='string'&&SESS.test(opt.sess)?opt.sess:'s0', app=typeof opt.app==='string'?opt.app.slice(0,24):'', R=typeof opt.rnd==='function'?opt.rnd:Math.random;
+  var store=opt.store, uidOf=typeof opt.uid==='function'?opt.uid:function(){ return opt.uid||''; }, sess=typeof opt.sess==='string'&&SESS.test(opt.sess)?opt.sess:'s0', app=typeof opt.app==='string'&&APPRE.test(opt.app)?opt.app:'', R=typeof opt.rnd==='function'?opt.rnd:Math.random;
   if(!store||typeof store.get!=='function'||typeof store.put!=='function'||typeof store.del!=='function'||typeof store.keys!=='function') throw new Error('sectev: λείπει η αποθήκη');
   var idx=Object.create(null), pend=Object.create(null), skip=Object.create(null), dead=Object.create(null), rods=Object.create(null), opening=null, q=Promise.resolve(), last=null, skipped=0;
   function chain(fn){ var p=q.then(fn,fn); q=p.then(function(){},function(){}); return p; }   /* σειριακή ουρά· μια αποτυχία δεν σταματά τις επόμενες */
@@ -66,13 +69,13 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
   /* μία φορά· το add μπορεί να κληθεί αμέσως μετά (η εγγραφή του μπαίνει στην ουρά πίσω από το διάβασμα) */
   function open(){ if(opening) return opening; opening=chain(function(){ skipped=0; return retryDead().then(function(){ return store.keys(); }).then(function(ks){ ks=ks.filter(function(x){ return typeof x==='string'&&x.indexOf(PRE)===0&&!dead[x]; });
       return ks.reduce(function(p,key){ return p.then(function(){ return store.get(key).then(function(r){
-        var okv=r&&typeof r==='object'&&G.num(r.v)&&r.v<=V&&typeof r.id==='string'&&PRE+r.id===key&&HAS.call(KINDS,r.kind)&&G.num(r.t)&&typeof r.uid==='string'&&!!r.uid;
+        var okv=r&&typeof r==='object'&&G.num(r.v)&&r.v<=V&&typeof r.id==='string'&&PRE+r.id===key&&IN(KINDS,r.kind)&&G.num(r.t)&&typeof r.uid==='string'&&!!r.uid;
         if(!okv){ skipped++; skip[key]=r&&typeof r==='object'&&typeof r.uid==='string'?r.uid:''; return; }   /* νεότερο ή άγνωστο σχήμα: δεν φαίνεται και δεν σβήνεται μόνο του· το «σβήσε όλα» του ίδιου λογαριασμού το σβήνει */
         if(!idx[r.id]) idx[r.id]=meta(r);
         if(r.kind==='drop'&&r.sess===sess&&r.uid===me()&&typeof r.cast==='string'){ var rd=r.rod||0; if(!rods[rd]||rods[rd].t<r.t) rods[rd]={cast:r.cast,t:r.t,prev:null}; }   /* μετά από επανεκκίνηση στην ίδια έξοδο, η τελευταία ριξιά κάθε καλαμιού συνεχίζει */
         },function(){ skipped++; skip[key]=null; }); }); },Promise.resolve()); }).then(function(){ var u=me();
       return {ok:true,why:[],n:mine().length,hidden:all().filter(function(m){ return m.uid!==u; }).length,skipped:skipped}; },function(){ opening=null; return {ok:false,why:['store'],n:0,hidden:0,skipped:0}; }); }); return opening; }   /* αποτυχία: το επόμενο open() ξαναδιαβάζει, και ως τότε το add γυρίζει not-open */
-  function cap(){ var M=mine().sort(function(a,b){ return a.t-b.t; }), out=[], keyN=M.filter(function(m){ return m.key; }).length, n=M.length, i;
+  function cap(keep){ var M=mine().filter(function(m){ return m.id!==keep; }).sort(function(a,b){ return a.t-b.t; }), out=[], keyN=M.filter(function(m){ return m.key; }).length+(keep&&idx[keep]&&idx[keep].key?1:0), n=M.length+(keep&&idx[keep]?1:0), i;   /* keep: η εγγραφή που μόλις γράφτηκε δεν σβήνεται ποτέ από το όριο (αλλιώς το add θα έλεγε «εντάξει» για κάτι που χάθηκε) */
     for(i=0;i<M.length&&n>c.maxEvents;i++) if(!M[i].key){ out.push(M[i].id); n--; }
     for(i=0;i<M.length&&(keyN>c.maxKey||n>c.maxEvents);i++) if(M[i].key&&out.indexOf(M[i].id)<0){ out.push(M[i].id); keyN--; n--; }
     return out.reduce(function(p,id){ return p.then(function(){ delete idx[id]; delete pend[id]; return del(PRE+id); }); },Promise.resolve()).then(function(){ return out.length; },function(){ return out.length; }); }
@@ -80,7 +83,7 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
      Θέση = το τελευταίο στίγμα ΠΡΙΝ ή ΠΑΝΩ στο t (και για συμβάν που δηλώνεται με ώρα λίγο πίσω). Ως maxFixAgeMs: θέση και ίχνος. Ως staleFixMs: θέση με σημάδι
      posStale, χωρίς ίχνος. Πιο παλιά: χωρίς θέση. Στις δύο τελευταίες, το πρώτο στίγμα που θα έρθει μέσα σε lateFixMs γίνεται η θέση (posLateMs). */
   function add(e,x){ var u=me(); if(!u) return Promise.resolve({ok:false,why:['no-user'],id:null}); if(!opening) return Promise.resolve({ok:false,why:['not-open'],id:null});
-    if(!e||typeof e!=='object'||!HAS.call(KINDS,e.kind)) return Promise.resolve({ok:false,why:['bad-kind'],id:null}); if(!G.num(e.t)) return Promise.resolve({ok:false,why:['no-now'],id:null});
+    if(!e||typeof e!=='object'||!IN(KINDS,e.kind)) return Promise.resolve({ok:false,why:['bad-kind'],id:null}); if(!G.num(e.t)||!(e.t>=0)||e.t>TMAX) return Promise.resolve({ok:false,why:['no-now'],id:null});
     var rod=numIn(e.rod,1,8,0)||0;
     if(last&&last.kind===e.kind&&last.rod===rod&&e.t-last.t>=0&&e.t-last.t<c.dupMs&&idx[last.id]) return Promise.resolve({ok:true,why:[],id:last.id,cast:idx[last.id].cast,pos:last.pos,dup:true,dropped:0});   /* διπλό πάτημα */
     var tr=x&&x.tracker, W=tr&&typeof tr.window==='function'?tr.window(c.preSec,e.t).filter(function(f){ return f.t<=e.t; }):[], lf=W.length?W[W.length-1]:null;
@@ -89,16 +92,16 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
     var R0=rods[rod]||null, undoRod=R0;
     if(e.kind==='drop'){ R0=rods[rod]={cast:sess+'.'+rnd6(),t:e.t,prev:undoRod}; }
     var r={v:V,id:Math.max(0,Math.floor(e.t)).toString(36)+'-'+rnd6(),uid:u,sess:sess,t:e.t,kind:e.kind,cast:R0?R0.cast:null,partial:true,
-      fixAgeMs:age!=null?Math.round(age):null,pos:pos,acc:pos&&G.num(lf.acc)?Math.round(lf.acc):null,cfgV:CFG.v,calcV:CFG.calcV,dataV:CFG.dataV,app:app,cover:{pre:0,post:0},track:null}, v;
+      fixAgeMs:age!=null?numIn(age,0,864e5,0):null,pos:pos,acc:pos&&G.num(lf.acc)?Math.round(lf.acc):null,cfgV:CFG.v,calcV:CFG.calcV,dataV:CFG.dataV,app:app,cover:{pre:0,post:0},track:null}, v;
     if(rod) r.rod=rod; if(stale) r.posStale=true;
-    if(R0&&e.t>=R0.t) r.castDt=e.t-R0.t;   /* ms από το «Έριξα» της ριξιάς, μέσα στην ίδια την εγγραφή: μένει σωστό κι αν το «Έριξα» σβηστεί αργότερα (όριο πλήθους) */
-    if(HAS.call(PHASE,e.phase)) r.phase=e.phase; if(HAS.call(MODE,e.mode)) r.mode=e.mode; if(typeof e.motor==='boolean') r.motor=e.motor;
-    if((v=numIn(e.seq,0,1e6,0))!=null) r.seq=v; if((v=numIn(e.z,0.5,1500,1))!=null){ r.z=v; if(HAS.call(ZSRC,e.zSrc)) r.zSrc=e.zSrc; }
+    if(R0&&e.t>=R0.t&&e.t-R0.t<=864e5) r.castDt=e.t-R0.t;   /* ms από το «Έριξα» της ριξιάς, μέσα στην ίδια την εγγραφή: μένει σωστό κι αν το «Έριξα» σβηστεί αργότερα (όριο πλήθους) */
+    if(IN(PHASE,e.phase)) r.phase=e.phase; if(IN(MODE,e.mode)) r.mode=e.mode; if(typeof e.motor==='boolean') r.motor=e.motor;
+    if((v=numIn(e.seq,0,1e6,0))!=null) r.seq=v; if((v=numIn(e.z,0.5,1500,1))!=null){ r.z=v; if(IN(ZSRC,e.zSrc)) r.zSrc=e.zSrc; }
     if((v=sanRig(e.rig))) r.rig=v; if((v=sanDrift(e.drift))) r.drift=v; v=sanExtra(e); for(var kx in v) r[kx]=v[kx];
     if(fresh){ W=W.filter(function(f){ return ll(f); }); r.track=thin(rows(W,e.t,pos),c.trackMax); r.cover.pre=Math.round((e.t-W[0].t)/1000); }
     idx[r.id]=meta(r); pend[r.id]={t:e.t,pos:fresh?pos:null,pre:r.track?r.track.slice():[],wait:!fresh}; last={id:r.id,t:e.t,kind:e.kind,rod:rod,pos:!!pos,undoRod:e.kind==='drop'?undoRod:undefined};
     return chain(function(){ if(!idx[r.id]) return {ok:false,why:['gone'],id:r.id};
-      return store.put(PRE+r.id,r).then(function(){ return cap(); }).then(function(n){ return {ok:true,why:[],id:r.id,cast:r.cast,pos:!!pos,dup:false,dropped:n}; },function(){ delete idx[r.id]; delete pend[r.id]; return {ok:false,why:['store'],id:null}; }); }); }
+      return store.put(PRE+r.id,r).then(function(){ return cap(r.id); }).then(function(n){ return {ok:true,why:[],id:r.id,cast:r.cast,pos:!!pos,dup:false,dropped:n}; },function(){ delete idx[r.id]; delete pend[r.id]; return {ok:false,why:['store'],id:null}; }); }); }
   function rewrite(id,fn){ return chain(function(){ if(!idx[id]) return false;   /* σβήστηκε στο μεταξύ: δεν ξαναγράφεται */
       return store.get(PRE+id).then(function(r){ if(!r||!idx[id]) return false; fn(r); return store.put(PRE+id,r).then(function(){ return !!idx[id]; }); }).catch(function(){ return false; }); }); }
   function close(id,tr,now,force){ var p=pend[id]; if(!p) return Promise.resolve(false); delete pend[id];
@@ -132,15 +135,60 @@ function make(opt){ opt=opt||{}; var c={}, k; for(k in CFG.ev) c[k]=CFG.ev[k]; f
      Κάθε πεδίο ξαναπερνά από τον καθαρισμό: ό,τι άλλο έχει η αποθήκη (παλιά έκδοση, πειραγμένη εγγραφή) δεν βγαίνει. */
   function exportAnon(){ var M=mine().sort(function(a,b){ return a.t-b.t; }), castIx=Object.create(null), n=0;
     M.forEach(function(m){ if(m.cast&&castIx[m.cast]==null) castIx[m.cast]=++n; });
-    return chain(function(){ return M.reduce(function(p,m){ return p.then(function(out){ return store.get(PRE+m.id).then(function(r){ if(!r||!idx[m.id]||!HAS.call(KINDS,r.kind)) return out;
+    return chain(function(){ return M.reduce(function(p,m){ return p.then(function(out){ return store.get(PRE+m.id).then(function(r){ if(!r||!idx[m.id]||!IN(KINDS,r.kind)) return out;
         var cv=r.cover||{}, o={kind:r.kind,cast:m.cast?castIx[m.cast]:null,dtMs:numIn(r.castDt,0,864e5,0),partial:!!r.partial,cover:{pre:numIn(cv.pre,0,3600,0)||0,post:numIn(cv.post,0,3600,0)||0},acc:numIn(r.acc,0,10000,0),
           fixAgeMs:numIn(r.fixAgeMs,0,864e5,0),track:Array.isArray(r.track)?r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }):null}, v;
-        if(HAS.call(PHASE,r.phase)) o.phase=r.phase; if(HAS.call(MODE,r.mode)) o.mode=r.mode; if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
+        if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v; if((v=numIn(r.rod,1,8,0))) o.rod=v;
         if(r.posStale===true) o.posStale=true; if((v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v;
         if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx];
-        if((v=numIn(r.z,0.5,1500,1))!=null){ o.zClass=zClass(v); if(HAS.call(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } out.push(o); return out; },function(){ return out; }); }); },Promise.resolve([]))
+        if((v=numIn(r.z,0.5,1500,1))!=null){ o.zClass=zClass(v); if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } out.push(o); return out; },function(){ return out; }); }); },Promise.resolve([]))
       .then(function(ev){ return {format:'alkyon-sect-events',v:V,app:app,cfgV:CFG.v,calcV:CFG.calcV,dataV:CFG.dataV,units:{track:'[ds, m/2 east, m/2 north, acc m, gap]'},events:ev}; }); }); }
-  return {open:open,add:add,tick:tick,flush:flush,patch:patch,undo:undo,remove:remove,wipe:wipe,purgeOthers:purgeOthers,list:list,get:get,exportAnon:exportAnon,
+  /* ---------- αντίγραφο ασφαλείας (Dinos 25/12 06:55 «Ναι», Ε6.14) ----------
+     exportFull(): ΟΛΑ τα συμβάντα του τωρινού λογαριασμού ΜΕ συντεταγμένες και χρόνους, για αρχείο του ίδιου του χρήστη. Καλείται ΜΟΝΟ από ρητό πάτημα·
+     η οθόνη προειδοποιεί ότι το αρχείο έχει σημεία ψαρέματος. Δεν έχει ταυτότητα λογαριασμού. importFull(): τα ξαναβάζει στον τωρινό λογαριασμό·
+     κάθε εγγραφή ξαναπερνά από καθαρισμό, ό,τι υπάρχει ήδη (ίδιο id) δεν πατιέται, ό,τι δεν έχει το σχήμα μετριέται ως bad. Το αρχείο δεν δένεται με λογαριασμό:
+     όποιος το έχει μπορεί να το φορτώσει (η οθόνη το λέει). Συμβάν που σβήστηκε ξαναγυρίζει από παλιό αντίγραφο (γνωστό όριο). */
+  function cleanRec(r,u){ if(!r||typeof r!=='object'||!INT(r.v,V)||r.v<1||typeof r.id!=='string'||!IDRE.test(r.id)||!IN(KINDS,r.kind)||!G.num(r.t)||!(r.t>=0)||r.t>TMAX) return null;
+    var cv=r.cover||{}, o={v:V,id:r.id,uid:u,sess:typeof r.sess==='string'&&SESS.test(r.sess)?r.sess:'s0',t:r.t,kind:r.kind,cast:null,partial:r.partial!==false,
+      fixAgeMs:numIn(r.fixAgeMs,0,864e5,0),pos:ll(r.pos)?{lat:r.pos.lat,lon:r.pos.lon}:null,acc:numIn(r.acc,0,10000,0),cfgV:numIn(r.cfgV,0,1e6,0),calcV:numIn(r.calcV,0,1e6,0),dataV:numIn(r.dataV,0,1e6,0),app:typeof r.app==='string'&&APPRE.test(r.app)?r.app:'',
+      cover:{pre:numIn(cv.pre,0,3600,0)||0,post:numIn(cv.post,0,3600,0)||0},track:null}, v;
+    if(typeof r.cast==='string'&&/^[A-Za-z0-9._-]{1,48}$/.test(r.cast)&&r.cast.indexOf(o.sess+'.')===0) o.cast=r.cast;   /* η ριξιά ανήκει στην έξοδο της εγγραφής */
+    if(o.pos&&Array.isArray(r.track)) o.track=r.track.filter(function(w){ return Array.isArray(w)&&w.length===5&&INT(w[0],36000)&&INT(w[1],40000)&&INT(w[2],40000)&&(w[3]===null||INT(w[3],10000))&&(w[4]===0||w[4]===1); }).slice(0,c.trackMax);
+    if((v=numIn(r.rod,1,8,0))) o.rod=v; if(o.pos&&r.posStale===true) o.posStale=true; if(o.pos&&(v=numIn(r.posLateMs,0,864e5,0))!=null) o.posLateMs=v; if((v=numIn(r.castDt,0,864e5,0))!=null) o.castDt=v;
+    if(IN(PHASE,r.phase)) o.phase=r.phase; if(IN(MODE,r.mode)) o.mode=r.mode; if(typeof r.motor==='boolean') o.motor=r.motor; if((v=numIn(r.seq,0,1e6,0))!=null) o.seq=v;
+    if((v=numIn(r.z,0.5,1500,1))!=null){ o.z=v; if(IN(ZSRC,r.zSrc)) o.zSrc=r.zSrc; } if((v=sanRig(r.rig))) o.rig=v; if((v=sanDrift(r.drift))) o.drift=v; v=sanExtra(r); for(var kx in v) o[kx]=v[kx]; return o; }
+  function hidden(){ var u=me(); return all().filter(function(m){ return m.uid!==u; }).length; }   /* ζωντανό: πόσα συμβάντα άλλου λογαριασμού υπάρχουν κρυμμένα */
+  /* missed: δικά του συμβάντα που ΔΕΝ μπήκαν στο αντίγραφο (δεν διαβάστηκαν ή δεν πέρασαν τον καθαρισμό)· τότε ok:false, και η οθόνη δεν λέει «έτοιμο». */
+  function exportFull(){ var u=me(); if(!u) return Promise.resolve({ok:false,why:['no-user'],data:null,missed:0}); if(!opening) return Promise.resolve({ok:false,why:['not-open'],data:null,missed:0});
+    return chain(function(){ if(me()!==u) return {ok:false,why:['user-changed'],data:null,missed:0};
+      var M=all().filter(function(m){ return m.uid===u; }).sort(function(a,b){ return a.t-b.t; }), missed=Object.keys(skip).filter(function(key){ return skip[key]===u||skip[key]===null; }).length;
+      return M.reduce(function(p,m){ return p.then(function(out){ return Promise.resolve().then(function(){ return store.get(PRE+m.id); }).then(function(r){ var o=idx[m.id]&&r&&r.uid===u?cleanRec(r,u):null; if(o){ delete o.uid; out.push(o); } else if(idx[m.id]) missed++; return out; },function(){ missed++; return out; }); }); },Promise.resolve([]))
+        .then(function(ev){ if(me()!==u) return {ok:false,why:['user-changed'],data:null,missed:0};
+          return {ok:!missed,why:missed?['missed']:[],missed:missed,data:{format:'alkyon-sect-backup',v:V,app:app,hasPositions:true,n:ev.length,t0:ev.length?ev[0].t:null,t1:ev.length?ev[ev.length-1].t:null,events:ev}}; }); }); }
+  /* Η επαναφορά ΔΕΝ σβήνει ποτέ υπάρχον συμβάν: μετρά τον ελεύθερο χώρο (maxEvents, maxKey), βάζει τα νεότερα του αρχείου που χωρούν και μετρά τα υπόλοιπα ως over.
+     Αρχείο με περισσότερες εγγραφές από maxEvents: too-big, πριν γραφτεί οτιδήποτε. dry:true = μόνο μέτρηση (προεπισκόπηση της οθόνης), χωρίς εγγραφή.
+     added / skipped (υπάρχει ήδη) / bad (άκυρο σχήμα) / over (δεν χωρά) / failed (η αποθήκη αρνήθηκε). Αν αλλάξει λογαριασμός στη μέση: σταματά (user-changed). */
+  function importFull(d,o2){   /* o2: {now (υποχρεωτικό), dry} */ var u=me(), dry=!!(o2&&o2.dry), Z={added:0,skipped:0,bad:0,over:0,failed:0,dropped:0};
+    function no(w){ var r={ok:false,why:[w]}; for(var kz in Z) r[kz]=Z[kz]; return Promise.resolve(r); }
+    if(!u) return no('no-user'); if(!opening) return no('not-open');
+    if(typeof d==='string'){ try{ d=JSON.parse(d); }catch(e){ d=null; } }
+    if(!d||typeof d!=='object'||d.format!=='alkyon-sect-backup'||!INT(d.v,V)||d.v<1||!Array.isArray(d.events)) return no('bad-file');
+    if(d.events.length>c.maxEvents) return no('too-big');
+    var now=o2&&o2.now; if(!G.num(now)||now<0||now>TMAX) return no('no-now');   /* ο καλών δίνει το «τώρα» (ms, ίδια κλίμακα με το t): συμβάν πάνω από μία μέρα στο μέλλον είναι άκυρο, αλλιώς θα έδιωχνε τα πραγματικά από το όριο πλήθους */
+    return chain(function(){ var res={ok:true,why:[],dry:dry}; for(var kz in Z) res[kz]=Z[kz]; if(me()!==u){ res.ok=false; res.why=['user-changed']; return res; }
+      if(d.n!==undefined&&d.n!==d.events.length) res.why.push('n-mismatch');   /* το αρχείο δηλώνει άλλο πλήθος: πιθανόν κομμένο */
+      var cand=[], seen=Object.create(null);
+      d.events.forEach(function(r){ var o=cleanRec(r,u); if(!o||o.t>now+864e5){ res.bad++; return; } var key=PRE+o.id; if(seen[o.id]||idx[o.id]||skip[key]!==undefined||dead[key]){ res.skipped++; return; } seen[o.id]=1; cand.push(o); });
+      cand.sort(function(a,b){ return b.t-a.t; });   /* τα νεότερα πρώτα: αν δεν χωρούν όλα, μένουν έξω τα παλαιότερα του αρχείου */
+      var M=mine(), room=c.maxEvents-M.length, keyRoom=c.maxKey-M.filter(function(m){ return m.key; }).length;
+      return cand.reduce(function(p,o){ return p.then(function(){ if(me()!==u){ if(res.ok){ res.ok=false; res.why.push('user-changed'); } return; }
+          var isKey=!!KINDS[o.kind], key=PRE+o.id; if(room<=0||(isKey&&keyRoom<=0)){ res.over++; return; }
+          return Promise.resolve().then(function(){ return store.get(key); }).then(function(x){ if(x){ res.skipped++; return; }   /* και ό,τι υπάρχει στην αποθήκη χωρίς να φαίνεται (άλλου λογαριασμού) δεν πατιέται */
+            room--; if(isKey) keyRoom--; if(dry){ res.added++; return; }
+            return Promise.resolve().then(function(){ return store.put(key,o); }).then(function(){ idx[o.id]=meta(o); res.added++;
+              if(o.kind==='drop'&&o.sess===sess&&typeof o.cast==='string'){ var rd=o.rod||0; if(!rods[rd]||rods[rd].t<o.t) rods[rd]={cast:o.cast,t:o.t,prev:null}; } },function(){ room++; if(isKey) keyRoom++; res.failed++; res.ok=false; if(res.why.indexOf('store')<0) res.why.push('store'); }); },
+            function(){ res.failed++; res.ok=false; if(res.why.indexOf('store')<0) res.why.push('store'); }); }); },Promise.resolve()).then(function(){ return res; }); }); }
+  return {open:open,add:add,tick:tick,flush:flush,patch:patch,undo:undo,remove:remove,wipe:wipe,purgeOthers:purgeOthers,list:list,get:get,exportAnon:exportAnon,exportFull:exportFull,importFull:importFull,hidden:hidden,
     pending:function(){ return Object.keys(pend).length; },count:function(){ return mine().length; },failed:function(){ return Object.keys(dead).length; },unread:function(){ return Object.keys(skip).filter(function(key){ return skip[key]===null; }).length; },cfg:c}; }
 /* αποθήκη στη μνήμη (tests, ή όταν δεν υπάρχει IndexedDB): αντίγραφα μέσα-έξω, όπως μια πραγματική αποθήκη */
 function memStore(){ var m={}; function cp(o){ return o==null?null:JSON.parse(JSON.stringify(o)); }

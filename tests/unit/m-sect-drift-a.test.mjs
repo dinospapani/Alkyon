@@ -123,6 +123,7 @@ test('Β · το περιθώριο μεγαλώνει με την ταχύτη�
 
 /* ---------- Γ ---------- */
 function track(n = 200, t0 = 1e6, dy = 0.5) { const tr = T.tracker({}); let t = t0; const step = (k = 1) => { for (let i = 0; i < k; i++) { const p = G.dest(HOME.lat, HOME.lon, 0, (t - t0) / 1000 * dy); tr.push({ t, lat: p.lat, lon: p.lon, acc: 5 }); t += 1000; } return t - 1000; }; step(n); return { tr, step, now: () => t - 1000, skip: (sec) => { t += sec * 1000; } }; }
+const NOW = 1e12;
 const mkS = (store, uid = 'u1', o = {}) => { let n = 0; return E.make({ store, uid: typeof uid === 'function' ? uid : () => uid, sess: 'trip1', app: '1.14.378', rnd: () => ((n++ * 7919) % 36) / 36, ...o }); };
 const DR = { state: 'stable', kn: 0.62, dir: 135, dirErr: 8, trust: 'single', src: 'live', junk: 'x' };
 test('Γ · «Έριξα»: γράφεται ΑΜΕΣΩΣ με το πριν-παράθυρο (ελλιπές), και στα +120 s συμπληρώνεται· μόνο γνωστά πεδία μέσα σε όρια', async () => {
@@ -216,6 +217,57 @@ test('Γ · συμπλήρωση μετά (είδος, μέγεθος, τεχν�
   assert.deepEqual([x.events[0].zClass, x.events[0].zSrc, x.events[2].zClass, x.events[0].z], ['60-70', 'chart', '200-250', undefined]); assert.deepEqual(x.events[0].drift, { state: 'stable', kn: 0.62, dir: 135, dirErr: 8, trust: 'single', src: 'live' }); assert.deepEqual(x.events[1].rig, { kind: 'slow', w: 150 });
   for (const bad of ['34.6', '33.0', '"lat"', '"lon"', '"pos"', 'u1', 'trip1', '1798171', d.id, b.id, '"t"', '"uid"', '"sess"', '"id"', 'Γκρέκο', 'κείμενο', '"where"', '"note"', '34.7123', '33.0456']) assert.ok(!txt.includes(bad), 'η εξαγωγή δεν περιέχει ' + bad);
   assert.deepEqual([E.zClass(4.9), E.zClass(50), E.zClass(199), E.zClass(NaN)], ['0-5', '50-60', '190-200', null]);
+});
+test('Γ · αντίγραφο ασφαλείας (Ε6.14): με συντεταγμένες, χωρίς ταυτότητα λογαριασμού· η επαναφορά καθαρίζει κάθε εγγραφή, δεν πατά ό,τι υπάρχει και μπαίνει στον τωρινό λογαριασμό', async () => {
+  const st = E.memStore(), S = mkS(st), K1 = track(200); await S.open(); const tk = { tracker: K1.tr };
+  const d = await S.add({ kind: 'drop', t: K1.now(), z: 63.4, zSrc: 'chart', drift: DR, rig: { kind: 'slow', w: 150 } }, tk), f = await S.add({ kind: 'fish', t: K1.step(60), sp: 'dentex', kg: 2.4, rod: 2 }, tk); await S.flush(K1.now(), K1.tr);
+  const x = await S.exportFull(); assert.deepEqual([x.ok, x.data.format, x.data.v, x.data.n, x.data.hasPositions], [true, 'alkyon-sect-backup', 1, 2, true]); const txt = JSON.stringify(x.data);
+  assert.ok(Math.abs(x.data.events[0].pos.lat - 34.6) < 0.01 && x.data.events[0].track.length > 100, 'έχει θέση και ίχνος'); assert.ok(!txt.includes('"uid"') && !txt.includes('u1'), 'χωρίς ταυτότητα λογαριασμού');
+  assert.deepEqual((await mkS(st, '').exportFull()).why, ['no-user']); assert.deepEqual((await mkS(E.memStore()).exportFull()).why, ['not-open']);
+  const st2 = E.memStore(), S2 = mkS(st2, 'u9'); await S2.open(); const bad = JSON.parse(txt); bad.events.push({ v: 1, id: 'zz', kind: 'fish', t: 5 }, { v: 2, id: 'abc-123456', kind: 'fish', t: 5 }, { v: 1, id: 'abc-123456', kind: 'jump', t: 5 }, null);
+  bad.events[1].uid = 'someone'; bad.events[1].note = 'Κάβο Γκρέκο'; bad.events[1].rig = { kind: 'slow', w: 150, name: 'x' }; bad.events[1].pos = { lat: 999, lon: 0 }; bad.events[1].track = [[0, 0, 0, 5, 0]]; bad.events[1].sp = 'Ελεύθερο';
+  let r = await S2.importFull(JSON.stringify(bad), { now: NOW }); assert.deepEqual([r.ok, r.added, r.skipped, r.bad], [true, 2, 0, 4]); assert.equal(S2.count(), 2);
+  const g1 = await S2.get(d.id), g2 = await S2.get(f.id); assert.deepEqual([g1.uid, g1.kind, g1.z, g1.cast, g1.partial, g1.rig], ['u9', 'drop', 63.4, d.cast, true, { kind: 'slow', w: 150 }]); assert.ok(g1.pos && g1.track.length > 100);
+  assert.deepEqual([g2.uid, g2.kg, g2.rod, g2.pos, g2.track, g2.note, g2.sp, g2.rig, g2.castDt], ['u9', 2.4, 2, null, null, undefined, undefined, { kind: 'slow', w: 150 }, undefined], 'άκυρη θέση → χωρίς θέση και χωρίς ίχνος· ελεύθερο κείμενο δεν περνά');
+  r = await S2.importFull(bad, { now: NOW }); assert.deepEqual([r.added, r.skipped, r.bad], [0, 2, 4], 'δεύτερη φορά: τίποτα δεν πατιέται'); await S2.patch(f.id, { kg: 9 }); await S2.importFull(bad, { now: NOW }); assert.equal((await S2.get(f.id)).kg, 9);
+  const S3 = mkS(st2, 'u1'); await S3.open(); r = await S3.importFull(bad, { now: NOW }); assert.deepEqual([r.added, r.skipped], [0, 2], 'εγγραφή άλλου λογαριασμού με το ίδιο id δεν πατιέται'); assert.equal(S3.count(), 0);
+  for (const junk of [null, 'όχι json', { format: 'alkyon-sect-events', v: 1, events: [] }, { format: 'alkyon-sect-backup', v: 2, events: [] }, { format: 'alkyon-sect-backup', v: 1 }]) assert.deepEqual((await S2.importFull(junk, { now: NOW })).why, ['bad-file']);
+});
+test('Γ · επαναφορά: ποτέ δεν σβήνει υπάρχον συμβάν, αρνείται ό,τι δεν χωρά, προεπισκόπηση χωρίς εγγραφή, και το αντίγραφο λέει πόσα του λείπουν', async () => {
+  const mk = (t, kind, id) => ({ v: 1, id: id + '-aaaaaa', kind, t, sess: 'trip1', pos: { lat: 34.6, lon: 33 } }), file = (ev, x) => Object.assign({ format: 'alkyon-sect-backup', v: 1, n: ev.length, events: ev }, x || {});
+  const st = E.memStore(), S = mkS(st, 'u1', { maxEvents: 5, maxKey: 3 }); await S.open(); let r = await S.importFull(file([mk(10, 'fish', 'a'), mk(20, 'fish', 'b'), mk(30, 'drop', 'c'), mk(40, 'drop', 'd'), mk(50, 'up', 'e')]), { now: NOW });
+  assert.deepEqual([r.ok, r.added, r.over, r.dropped, S.count()], [true, 5, 0, 0, 5]);
+  r = await S.importFull(file([mk(9e11, 'fish', 'f'), mk(9e11 + 1, 'drop', 'g'), mk(1, 'up', 'h')]), { now: NOW }); assert.deepEqual([r.added, r.over, r.dropped, S.count()], [0, 3, 0, 5], 'γεμάτο: νεότερα ή παλαιότερα του αρχείου, τίποτα δικό του δεν φεύγει');
+  for (const id of ['a', 'b', 'c', 'd', 'e']) assert.ok(await S.get(id + '-aaaaaa'), id);
+  await S.remove('a-aaaaaa'); await S.remove('c-aaaaaa'); r = await S.importFull(file([mk(100, 'fish', 'i'), mk(200, 'fish', 'j'), mk(300, 'bite', 'k'), mk(150, 'up', 'l')]), { dry: true, now: NOW });
+  assert.deepEqual([r.dry, r.added, r.over, S.count(), await S.get('k-aaaaaa')], [true, 2, 2, 3, null], 'προεπισκόπηση: μετρά, δεν γράφει');
+  r = await S.importFull(file([mk(100, 'fish', 'i'), mk(200, 'fish', 'j'), mk(300, 'bite', 'k'), mk(150, 'up', 'l')]), { now: NOW }); assert.deepEqual([r.added, r.over, S.count()], [2, 2, 5], 'χώρος 2: μπαίνουν τα νεότερα'); assert.ok(await S.get('k-aaaaaa') && await S.get('j-aaaaaa') && !(await S.get('i-aaaaaa')));
+  assert.deepEqual((await S.importFull(file([1, 2, 3, 4, 5, 6].map((i) => mk(i, 'up', 'z' + i))), { now: NOW })).why, ['too-big'], 'πάνω από το όριο πλήθους: άρνηση πριν γραφτεί κάτι'); assert.equal(S.count(), 5);
+  const S2 = mkS(E.memStore(), 'u1'); await S2.open();
+  r = await S2.importFull(file([mk(5, ['fish'], 'a'), mk(1e300, 'fish', 'b'), mk(4e12 + 1, 'fish', 'c'), mk(-1, 'fish', 'd'), Object.assign(mk(5, 'fish', 'e'), { v: 0.5 }), Object.assign(mk(5, 'fish', 'f'), { v: -1 }),
+    Object.assign(mk(6, 'fish', 'g'), { app: '<img src=x onerror=1>', phase: ['fall'], mode: ['drift'], zSrc: ['chart'], z: 40, drift: { state: ['ok'] } }), mk(7, 'fish', 'g')], { n: 99 }), { now: NOW });
+  assert.deepEqual([r.ok, r.added, r.bad, r.skipped, r.why], [true, 1, 6, 1, ['n-mismatch']], 'πίνακας αντί για λέξη, t εκτός ορίων, έκδοση δεκαδική ή αρνητική → άκυρα· διπλό id μέσα στο αρχείο → μία φορά· άλλο πλήθος από το δηλωμένο → σημάδι');
+  const g = await S2.get('g-aaaaaa'); assert.deepEqual([g.app, g.phase, g.mode, g.zSrc, g.drift, g.z], ['', undefined, undefined, undefined, undefined, 40], 'ελεύθερο κείμενο στο app και πίνακες αντί για λέξεις δεν περνούν');
+  assert.deepEqual((await S2.importFull(file([]))).why, ['no-now'], 'χωρίς «τώρα» δεν γίνεται επαναφορά');
+  r = await S2.importFull(file([mk(NOW + 864e5 + 1, 'fish', 'fut'), mk(NOW + 3600e3, 'fish', 'soon'), Object.assign(mk(50, 'drop', 'oc'), { cast: 'evil.x' })], { n: '3' }), { now: NOW }); assert.deepEqual([r.added, r.bad, r.why, (await S2.get('oc-aaaaaa')).cast], [2, 1, ['n-mismatch'], null], 'πάνω από μία μέρα στο μέλλον → άκυρο· ριξιά άλλης εξόδου δεν περνά· πλήθος ως κείμενο → σημάδι');
+  for (const bad of [file([], { v: 0.5 }), file([], { v: -1 }), file([], { v: 0 }), []]) assert.deepEqual((await S2.importFull(bad, { now: NOW })).why, ['bad-file']);
+  assert.deepEqual((await S2.add({ kind: 'fish', t: 1e300 })).why, ['no-now']); assert.deepEqual((await S2.add({ kind: ['fish'], t: 5 })).why, ['bad-kind']);
+  /* ριξιές: «Έριξα» της ίδιας εξόδου που ήρθε από αντίγραφο συνεχίζει στο ίδιο στιγμιότυπο, όπως μετά από επανεκκίνηση */
+  const S3 = mkS(E.memStore(), 'u1'); await S3.open(); await S3.importFull(file([Object.assign(mk(1000, 'drop', 'q'), { cast: 'trip1.abcdef' })]), { now: NOW }); const f3 = await S3.add({ kind: 'fish', t: 31000 }); assert.deepEqual([f3.cast, (await S3.get(f3.id)).castDt], ['trip1.abcdef', 30000]);
+  /* γεμάτη βάση με νεότερα συμβάντα: το νέο συμβάν ΜΕΝΕΙ (φεύγει το παλαιότερο άλλο), το add δεν λέει «εντάξει» για κάτι που χάθηκε */
+  const S8 = mkS(E.memStore(), 'u1', { maxEvents: 3, maxKey: 3 }); await S8.open(); await S8.importFull(file([mk(9e11, 'fish', 'a'), mk(9e11 + 1, 'fish', 'b'), mk(9e11 + 2, 'fish', 'c')]), { now: NOW }); const f8 = await S8.add({ kind: 'fish', t: 5e11 });
+  assert.deepEqual([f8.ok, f8.dropped, !!(await S8.get(f8.id)), await S8.get('a-aaaaaa'), S8.count()], [true, 1, true, null, 3]);
+  /* αντίγραφο με ελλείψεις: δεν λέει «εντάξει» */
+  const st4 = E.memStore(), S4 = mkS(st4, 'u1'); await S4.open(); await S4.importFull(file([mk(10, 'fish', 'a'), mk(20, 'fish', 'b'), mk(30, 'fish', 'c')]), { now: NOW }); let x = await S4.exportFull(); assert.deepEqual([x.ok, x.missed, x.data.n, x.data.t0, x.data.t1], [true, 0, 3, 10, 30]);
+  const get0 = st4.get; st4.get = (k) => k === 'ev:b-aaaaaa' ? Promise.reject(new Error('io')) : get0(k); x = await S4.exportFull(); assert.deepEqual([x.ok, x.why, x.missed, x.data.n], [false, ['missed'], 1, 2], 'εγγραφή που δεν διαβάστηκε μετριέται'); st4.get = get0;
+  st4._raw['ev:new-bbbbbb'] = { v: 9, id: 'new-bbbbbb', uid: 'u1', kind: 'fish', t: 5 }; const S5 = mkS(st4, 'u1'); await S5.open(); x = await S5.exportFull(); assert.deepEqual([x.ok, x.missed, x.data.n], [false, 1, 3], 'δική του εγγραφή νεότερου σχήματος: λείπει και το λέει');
+  /* η αποθήκη πετά σύγχρονα ή αρνείται: μετριέται ως failed, η υπόλοιπη επαναφορά συνεχίζει, η επανάληψη συμπληρώνει */
+  const st6 = E.memStore(), S6 = mkS(st6, 'u1'); await S6.open(); const put0 = st6.put; st6.put = (k, v) => { if (k === 'ev:b-aaaaaa') throw new Error('sync'); return put0(k, v); };
+  r = await S6.importFull(file([mk(10, 'fish', 'a'), mk(20, 'fish', 'b'), mk(30, 'fish', 'c')]), { now: NOW }); assert.deepEqual([r.ok, r.added, r.failed, r.bad, r.why], [false, 2, 1, 0, ['store']]); st6.put = put0; r = await S6.importFull(file([mk(10, 'fish', 'a'), mk(20, 'fish', 'b'), mk(30, 'fish', 'c')]), { now: NOW }); assert.deepEqual([r.ok, r.added, r.skipped], [true, 1, 2]);
+  /* αλλαγή λογαριασμού ενώ τρέχει: σταματά, τίποτα δεν γράφεται στον νέο ούτε βγαίνει του παλιού */
+  let who = 'u1'; const st7 = E.memStore(), S7 = E.make({ store: st7, uid: () => who, sess: 'trip1', app: '1.0' }); await S7.open(); await S7.importFull(file([mk(10, 'fish', 'a')]), { now: NOW });
+  let p = S7.importFull(file([mk(20, 'fish', 'b'), mk(30, 'fish', 'c')]), { now: NOW }); who = 'u2'; r = await p; assert.deepEqual([r.ok, r.added, r.why], [false, 0, ['user-changed']]); assert.equal(Object.keys(st7._raw).length, 1);
+  who = 'u1'; p = S7.exportFull(); who = 'u2'; x = await p; assert.deepEqual([x.ok, x.why, x.data], [false, ['user-changed'], null]); assert.equal(S7.hidden(), 1); who = 'u1'; assert.equal(S7.hidden(), 0);
 });
 test('Γ · αραίωση ίχνους: κρατά πρώτη, τελευταία, το στίγμα του συμβάντος και τα σημάδια κενού', () => {
   const R0 = []; for (let i = -300; i <= 300; i++) R0.push([i * 10, i, 0, 5, i === 77 || i === -250 ? 1 : 0]); const o = E.thin(R0, 100); assert.ok(o.length <= 100 && o.length >= 95, String(o.length));
