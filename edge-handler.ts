@@ -148,9 +148,13 @@ Deno.serve(async (req) => {
   const logs = [];
   try {
     const r = await run({ env, PF, webpush: (wp || fcmSA() || apnsCfg()) ? pushx(wp) : null, sendMail: null, log: m => { logs.push(String(m)); console.log(m); } });
-    return new Response(JSON.stringify({ ok: r.ok, stats: r.stats, logs }), { headers: { 'Content-Type': 'application/json' } });
+    try { console.log('cron stats: ' + JSON.stringify(r.stats)); } catch (e) { /* */ }
+    /* m-qp-quiet (εύρημα pg_net 24/12, σημείο 2): η απάντηση προς το cron μένει ως 6 ώρες στο net._http_response, που το διαβάζει κάθε ρόλος της βάσης·
+       γι' αυτό ΜΟΝΟ { ok }. Τα stats και οι γραμμές (id εξόδων, προθέματα user id) μένουν στα logs της function (console.log πιο πάνω). */
+    void logs;
+    return new Response(JSON.stringify({ ok: r.ok }), { headers: { 'Content-Type': 'application/json' } });
   } catch (e) {
     console.log('cron error: ' + e.message);
-    return new Response(JSON.stringify({ ok: false, error: e.message, logs }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ ok: false }), { status: 500, headers: { 'Content-Type': 'application/json' } });   /* το μήνυμα σφάλματος μόνο στα logs της function */
   }
 });
