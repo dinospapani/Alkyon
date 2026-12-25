@@ -34,8 +34,8 @@ test('sum: fish per fishing hour includes zero trips; excluded and no-duration t
   const sl = E.slots(E.info(trip('x', 2.5, { startMs: T0 + 30 * 60000, endMs: T0 + 3 * H }), [])); assert.deepEqual(JSON.parse(JSON.stringify(sl.map(q => Math.round(q.dh * 100) / 100))), [0.5, 1, 1]);
 });
 test('Stats KPI and line, trip «Activity» + answer card; What’s new 1.14.153; version; service worker', () => {
-  const L = SRC('v4/log-view.js'); assert.match(L, /if\(EF&&EF\.h\) K\.push\(\[B\.num\(EF\.fph,2\),T\('ψάρια ανά ώρα','catches per hour'\)\]\)/);
-  assert.match(L, /class:'foot effln',text:T\('Ώρες ψαρέματος: '/); assert.match(L, /T\('Έπιασες κάτι σε αυτή την έξοδο;'/); assert.match(L, /B\.tripZero\(t\.id,t\.sid,null,null,null\)/);
+  const L = SRC('v4/log-view.js'); assert.match(L, /\[B\.num\(O\.fph,2\),T\('ψάρια ανά ώρα','catches per hour'\)\]/);   /* m-log-stats (δηλωμένη αλλαγή): η Σύνοψη βγαίνει από το effort.js summary */
+  assert.match(L, /class:'effln',text:T\('Τσιμπήματα ανά ώρα: '/); assert.match(L, /T\('Έπιασες κάτι σε αυτή την έξοδο;'/); assert.match(L, /B\.tripZero\(t\.id,t\.sid,null,null,null\)/);
   const Hh = SRC('v4/help.js'); assert.match(Hh, /\['1\.14\.153',\[T\('Στατιστικά: τα «ψάρια ανά ώρα» είναι πλέον ψάρια ανά ώρα ψαρέματος/); assert.match(Hh, /catches per fishing hour/);
   const v = SRC('version.js').match(/ALKYON_VERSION='([\d.]+)'/)[1]; assert.ok(atLeast(v, '1.14.153'), v); assert.ok(SRC('v4/sw.js').includes("'alkyon4-" + v + "'")); assert.ok(SRC('v4/sw.js').includes("'effort.js'"));
   for (const f of ['score-core.js', 'score-config.js', 'forecast.js']) assert.ok(!/effort/.test(SRC(f)), f);
